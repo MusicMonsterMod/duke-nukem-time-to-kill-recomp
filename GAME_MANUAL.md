@@ -1063,6 +1063,20 @@ save it when launching, use `--weapon-motion on|subtle|off`. Crouching,
 swimming, climbing and one-handed climbs keep their own poses. Vanilla has no
 first-person weapon.
 
+Switching weapons in first person, the old weapon drops out of the bottom of
+the view (about a sixth of a second, nose tipping down) and the new one rises
+in from the lower right, turning into place and settling with a slight lift.
+The new weapon is in your hands in about a quarter to a third of a second and
+ready in under half a second, roughly twice as quick as before, and it is
+always drawn at full size. Pressing fire while it rises brings it straight up
+to fire. Drawing from holstered (left click, Scroll Lock) rises the same way;
+after ladders, mantles, E and water the weapon comes back just as quickly.
+The next Pipe Bomb, grenade or stick of Dynamite after a throw keeps its own
+hand animation. **OPTIONS > GAMEPLAY > WEAPON SWITCH** sets it: **MODERN**
+(default) or **CLASSIC** (the original look, where the weapon grows into view,
+and the original speed). To save it when launching, use
+`--weapon-switch modern|classic`. Third person and Vanilla keep the original.
+
 The weapon models stay whole as they turn: parts that used to vanish for a
 moment (the side of the Energy Weapon beside its green panel, while running,
 turning or at the end of its idle gestures) are drawn at every angle, and

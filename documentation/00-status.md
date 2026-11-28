@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-11-28 - D63 closed out (Done)
+
+User-accepted: "they are absolutely perfect!!! ... lock us in and close it out. I'm so happy with them all". First-person weapon switching in Modernized: the old weapon drops away and the new one rises in from low right at full size, the new gun in hand at 267-367 ms (was 434-751) and ready at 434-501 ms (was 634-901); OPTIONS > GAMEPLAY > WEAPON SWITCH (MODERN / CLASSIC). New backlog job D63A: the RPG's own transition animation. See [note 575](575-d63-weapon-switch.md).
+
+## 2026-11-28 - D63 weapon switching (Needs playtest)
+
+In first person (Modernized, OPTIONS > GAMEPLAY > WEAPON SWITCH MODERN) the old weapon drops out of view in 170 ms and the new one rises in from low right with a subtle settle, always at full size (no more swell). The switch is about twice as quick: the new gun is in hand at 267-367 ms (was 434-751) and ready at 434-501 ms (was 634-901); first shots are 180-420 ms sooner. Fire during the rise brings the gun straight up. Third person and Vanilla unchanged; CLASSIC keeps the original. Playtest: switch between every weapon, standing, running and in the air, with and without fire held; draw from holstered; climb a ladder and use E with a gun out. See [note 575](575-d63-weapon-switch.md).
+
 ## 2026-11-28 - D49G closed out (Done)
 
 User-accepted: "the fix is in! now we have solid looking energy weapons, and freezethrower. lock it in close it out". The Energy Weapon's and Freezer's muzzle flashes are drawn behind the gun, and the flash and beam leave the gun's drawn tip (Modernized first person). See [note 574](574-d49g-muzzle-at-drawn-tip.md).

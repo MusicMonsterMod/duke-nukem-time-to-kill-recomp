@@ -1750,6 +1750,7 @@ bool fp_grip_console_command(const char* line,void (*say)(const char*),bool& clo
     return true;
 }
 #include "viewmodel_motion.inc"   // D36N
+#include "switch_motion.inc"      // D63
 static bool prepare_display_matrix(uint32_t real,uint32_t desc,bool advance=false) {
     if(!advance && display_hand_done)return true;
     live_valid=false;
@@ -1852,6 +1853,8 @@ static bool prepare_display_matrix(uint32_t real,uint32_t desc,bool advance=fals
         }
         double m[6];motion_view(m);
         for(int i=0;i<6;++i) idle_pose[i]+=m[i];
+        double sp[6];switch_view(sp);   // D63: the switch's drop and rise
+        for(int i=0;i<6;++i) idle_pose[i]+=sp[i];
     }
     if(idle_pose[0] || idle_pose[1] || idle_pose[2]) {
         const double d=3.14159265358979/180,p=idle_pose[0]*d,y=idle_pose[1]*d,r=idle_pose[2]*d;
@@ -2960,6 +2963,9 @@ static void first_person_weapon_attached(CPUState* cpu,uint32_t address,uint32_t
         // corrected. Sample before muzzle flashes/other joints change context.
         biomask_light=psx_mod_read_word(render_context+0x54)&0xffffff;
         const double scale=slot_scale(weapon_view_slot());
+        // D63: WEAPON SWITCH modern draws the eye-view weapon at full size;
+        // the original's switch size (player+0x856) stays for third person.
+        if(switch_full_size()) cpu->gpr[7]=4096;
         if(scale!=1) cpu->gpr[7]=(uint32_t)(int32_t)std::lround((int16_t)cpu->gpr[7]*scale);
         ++weapon_draws;
         static const bool axis_trace=std::getenv("DNTTK_FP_AXIS_TRACE")!=nullptr;

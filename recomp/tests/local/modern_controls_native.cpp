@@ -4938,6 +4938,91 @@ int main(int argc,char** argv) {
             psx_mod_write_half(p+0x74,saved_up2);psx_mod_write_half(p+0x76,saved_ut);psx_mod_write_half(p+0x78,saved_uk);
             std::puts("PASS: D36N viewmodel motion: look lag soft-capped and settling without a wobble, walk and run bob, run carry cut by a shot, jump lag, fall float, landing dip and recovery, OFF and Vanilla still; Shotgun grip hold and rack at any setting");
         }
+        {
+            // D63: the first-person weapon switch layer, one player update at a
+            // time (30 Hz frame step), with the eye view stood in for.
+            auto Sv=[](const char* key,int index=-1){
+                const char* t=std::strstr(ttk::controls_debug_json(),"\"switch\":");assert(t);
+                char k[40];std::snprintf(k,sizeof k,"\"%s\":",key);const char* q=std::strstr(t,k);assert(q);q+=std::strlen(k);
+                if(index>=0){q=std::strchr(q,'[')+1;for(int i=0;i<index;++i)q=std::strchr(q,',')+1;}
+                return std::strtod(q,nullptr);
+            };
+            auto phase=[](const char* name){
+                const char* t=std::strstr(ttk::controls_debug_json(),"\"switch\":");assert(t);
+                char k[48];std::snprintf(k,sizeof k,"\"phase\":\"%s\"",name);return std::strstr(t,k)!=nullptr;
+            };
+            const uint32_t saved_step=psx_mod_read_word(0x800d21fc),saved_flags=psx_mod_read_word(p+0x224),saved_w0=psx_mod_read_word(p);
+            const uint8_t saved_eq=psx_mod_read_byte(p+0x3b8),saved_w=psx_mod_read_byte(p+0x3b9),saved_req=psx_mod_read_byte(p+0x3ba);
+            const uint16_t saved_up=psx_mod_read_half(p+0x74),saved_dir=psx_mod_read_half(p+0x7e);
+            auto hand=[&](unsigned eq,unsigned w,unsigned upper,unsigned dir,unsigned req){
+                psx_mod_write_byte(p+0x3b8,eq);psx_mod_write_byte(p+0x3b9,w);psx_mod_write_half(p+0x74,upper);psx_mod_write_half(p+0x7e,dir);psx_mod_write_byte(p+0x3ba,req);
+            };
+            psx_mod_write_word(0x800d21fc,10);psx_mod_write_word(p,saved_w0&~8u);ttk_live_env_set("DNTTK_WEAPON_SWITCH","modern");
+            hand(2,4,5,0,4);psx_mod_write_word(p+0x224,saved_flags&~4u);
+            for(int i=0;i<5;++i)ttk::weapon_switch_test_step(true);
+            assert(std::strstr(std::strstr(ttk::controls_debug_json(),"\"switch\":"),"\"full\":true"));   // always full size in the eye view
+            assert(ttk::weapon_switch_test_factor(5,true)==0);                     // the ready pose is left alone
+            // Pistol to shotgun: the request, then the pistol's holster played backwards.
+            psx_mod_write_word(p+0x224,saved_flags|4u);hand(2,4,6,1,5);
+            assert(ttk::weapon_switch_test_factor(6,true)==1.5);                   // pistol holster: within the 170 ms drop
+            assert(ttk::weapon_switch_test_factor(6,false)==0);                    // third person: the original rules
+            hand(2,5,21,1,4);assert(ttk::weapon_switch_test_factor(21,true)==3.0); // a long gun's holster: 3x
+            psx_mod_write_word(p+0x224,saved_flags&~4u);
+            assert(ttk::weapon_switch_test_factor(21,true)==0);                    // a holster the game starts itself keeps its speed
+            psx_mod_write_word(p+0x224,saved_flags|4u);hand(2,4,6,1,5);
+            const double aways=Sv("aways");
+            ttk::weapon_switch_test_step(true);assert(phase("away") && Sv("aways")==aways+1);
+            const double y1=Sv("pose",4);
+            for(int i=0;i<5;++i)ttk::weapon_switch_test_step(true);
+            assert(y1>0 && y1<120 && Sv("pose",4)>400 && Sv("pose",0)<-35);        // accelerating down, nose tipped
+            // Empty hands: flag 4 is already clear (0x8004d8a0); the drop keys the 4x blend.
+            psx_mod_write_word(p+0x224,saved_flags&~4u);hand(0,4,1,0,5);
+            ttk::weapon_switch_test_step(true);assert(phase("hidden"));
+            assert(ttk::weapon_switch_test_factor(1,true)==4.0 && ttk::weapon_switch_test_factor(0,true)==4.0);
+            assert(ttk::weapon_switch_test_factor(1,false)==0);
+            // The shotgun's draw: it rises from low right, fire held off until in place.
+            hand(2,5,21,0,5);
+            assert(ttk::weapon_switch_test_factor(21,true)==2.5);
+            ttk::weapon_switch_test_step(true);
+            assert(phase("rise") && Sv("pose",3)>60 && Sv("pose",4)>200);
+            for(int i=0;i<6;++i)ttk::weapon_switch_test_step(true);
+            assert(phase("settle"));                                               // in place at 200 ms
+            assert(Sv("pose",0)>0 && Sv("pose",0)<4.01);                           // a subtle settle, muzzle up
+            for(int i=0;i<6;++i)ttk::weapon_switch_test_step(true);
+            assert(phase("idle") && Sv("pose",0)==0 && Sv("pose",4)==0);
+            // A new choice during the rise sends the gun back down from where it is.
+            hand(2,5,21,1,4);psx_mod_write_word(p+0x224,saved_flags|4u);ttk::weapon_switch_test_step(true);
+            hand(0,5,1,1,4);psx_mod_write_word(p+0x224,saved_flags&~4u);ttk::weapon_switch_test_step(true);
+            hand(2,4,6,0,4);ttk::weapon_switch_test_step(true);ttk::weapon_switch_test_step(true);
+            const double mid=Sv("pose",4),turns=Sv("turnarounds");
+            hand(2,4,6,1,5);psx_mod_write_word(p+0x224,saved_flags|4u);ttk::weapon_switch_test_step(true);
+            assert(phase("away") && Sv("turnarounds")==turns+1 && Sv("pose",4)>=mid-1 && Sv("pose",4)<430);
+            // A throw: the next stick is the original's redraw (no drop, no rise).
+            hand(2,12,39,0,12);psx_mod_write_word(p+0x224,saved_flags&~4u);for(int i=0;i<12;++i)ttk::weapon_switch_test_step(true);
+            assert(phase("idle"));
+            hand(0,12,41,0,12);ttk::weapon_switch_test_step(true);assert(phase("hidden"));
+            const double natives=Sv("native_redraws");
+            hand(2,12,39,0,12);ttk::weapon_switch_test_step(true);
+            assert(phase("idle") && Sv("native_redraws")==natives+1 && Sv("pose",4)==0);
+            // Fire pressed during a rise brings the gun into place within 66 ms.
+            hand(2,12,40,1,4);psx_mod_write_word(p+0x224,saved_flags|4u);ttk::weapon_switch_test_step(true);
+            hand(0,12,1,0,4);ttk::weapon_switch_test_step(true);
+            hand(2,4,6,0,4);ttk::weapon_switch_test_step(true);
+            const double quick=Sv("quick");assert(phase("rise") && Sv("pose",4)>200);
+            ttk::weapon_switch_test_step(true,true);assert(Sv("quick")==quick+1 && Sv("pose",4)<200);
+            ttk::weapon_switch_test_step(true,true);assert(phase("settle") && Sv("pose",4)<=0);
+            // CLASSIC and Vanilla: the original look and speed.
+            ttk_live_env_set("DNTTK_WEAPON_SWITCH","classic");hand(2,4,6,1,5);psx_mod_write_word(p+0x224,saved_flags|4u);
+            ttk::weapon_switch_test_step(true);
+            assert(std::strstr(std::strstr(ttk::controls_debug_json(),"\"switch\":"),"\"full\":false") && ttk::weapon_switch_test_factor(6,true)==0 && Sv("pose",4)==0);
+            ttk_live_env_set("DNTTK_WEAPON_SWITCH","modern");ttk::modern=false;ttk::weapon_switch_test_step(true);
+            assert(ttk::weapon_switch_test_factor(6,true)==0 && Sv("pose",4)==0);ttk::modern=true;
+            ttk::weapon_switch_test_step(false);
+            psx_mod_write_word(0x800d21fc,saved_step);psx_mod_write_word(p+0x224,saved_flags);psx_mod_write_word(p,saved_w0);
+            psx_mod_write_byte(p+0x3b8,saved_eq);psx_mod_write_byte(p+0x3b9,saved_w);psx_mod_write_byte(p+0x3ba,saved_req);
+            psx_mod_write_half(p+0x74,saved_up);psx_mod_write_half(p+0x7e,saved_dir);
+            std::puts("PASS: D63 weapon switch: full size in the eye view, holster drop accelerating and nose down, request-only holster speed (pistol 1.5x, long guns 3x), empty hands 4x keyed on the drop, rise from low right, fire finishing a rise within 66 ms, subtle settle, a new choice during the rise turning back down, the native redraw after a throw, CLASSIC, third person and Vanilla unchanged");
+        }
     }
     // D10 recenter: V swings yaw behind Duke's heading and pitch to the first
     // (original) follow pitch; mouse motion cancels a swing. Shoulder offsets

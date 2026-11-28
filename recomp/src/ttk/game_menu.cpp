@@ -468,6 +468,9 @@ std::vector<Screen> make_screens() {
         // D36N: the first-person weapon and arms' motion (viewmodel_motion.inc).
         {"WEAPON MOTION",Section::Controls,"weapon_motion","DNTTK_WEAPON_MOTION",true,"FIRST PERSON GUN SWAY, STEP BOB, JUMPS AND LANDINGS",
          {{"ON","on","\"on\""},{"SUBTLE","subtle","\"subtle\""},{"OFF","off","\"off\""}},0},
+        // D63: the first-person weapon switch (switch_motion.inc).
+        {"WEAPON SWITCH",Section::Controls,"weapon_switch","DNTTK_WEAPON_SWITCH",true,"FIRST PERSON: GUN DROPS AND RISES IN, QUICKER. CLASSIC: ORIGINAL",
+         {{"MODERN","modern","\"modern\""},{"CLASSIC","classic","\"classic\""}},0},
         // D39C: accessibility (D21). REDUCED halves a flash, at most a quarter.
         {"SCREEN FLASHES",Section::Controls,"screen_flashes","DNTTK_SCREEN_FLASHES",true,"COLOURED FULL SCREEN FLASHES. REDUCED: SOFTER",
          {{"ON","on","\"on\""},{"REDUCED","reduced","\"reduced\""},{"OFF","off","\"off\""}},0},

@@ -1,6 +1,6 @@
 # Time to Kill jobs - Weapons and combat
 
-Job descriptions and work logs for D38, D39, D44, D49, D51 and D63. Status and
+Job descriptions and work logs for D38, D39, D44, D49, D51, D63 and D63A. Status and
 dependencies are on [the job board](../MODERNIZATION_JOBS.md); the dated
 session log is in the `log-YYYY-MM.md` files beside this one. Moved verbatim
 from the board on 2026-11-10 (D58), one section per job in ID order.
@@ -616,7 +616,7 @@ by `input_modernized()`. `ttk-input-test`, `ttk-aim-test` pass;
 
 ### D63 - Weapon transitions: investigation, review and rebuild
 
-**Status: Todo (user request 2026-11-28). Dependencies: none.** User: "The
+**Status: Done (2026-11-28, accepted and closed; [note 575](../documentation/575-d63-weapon-switch.md)). Dependencies: none.** User: "The
 bigger thing for me right now is actually weapon transitions ... stand up a
 new weapon transitions investigation/review/rebuild job". Split from D10H,
 which stays shelved for per-weapon fire tuning.
@@ -653,3 +653,107 @@ they are (those belong to D10H). Read
 first for first-person presentation ownership. Tests: `ttk-controls-test`
 (D08A37, D08A52, D08A54 groups), `ttk-input-test`, and new lab measurements.
 Acceptance: user playtest of switching in play, first and third person.
+- 2026-11-28 - started. Cause of the "swell" (S, read from the code, not yet
+  timed): the original draws the held weapon at `player+0x856` (4096 = full),
+  passed as `0x80033e40`'s scale (`0x80035308`). `0x8003f1a4` steps it by
+  (frame step `0x800d21fc` x `0x28f5`) >> 10 per update: down to `0x400` while
+  upper clip 40 plays backwards (`+0x7e` = 1, holster), up to `0x1000` while it
+  plays forwards; the swap at `0x8004e518` starts the new weapon at `0x400`
+  (about 0.9 s of growth, derived). The automatic throwable redraws
+  (`0x8004e5b8-0x8004e654`) start at full size. In first person the seeded
+  weapons (slots 4-11) keep their firing pose through clip 40, so the switch
+  shows only the scale ramp. User decisions: first person only (third person
+  unchanged); switch time equal or shorter (a few ms longer only as a last
+  resort); Quake is the archetype; research the true-3D games (Quake, Quake
+  III by video, Half-Life, Doom 3, Quake Alkaline, System Shock 1 and 2,
+  Hexen II), not Duke 3D.
+- 2026-11-28 - stages 1 and 2 reported (local research, private artifact page
+  "Time to Kill Weapon Switching"; reports in `research/d63/`). Measured
+  (Modernized first person, 180 Hz lab, guest fields per host frame): press to
+  ready 0.63-0.90 s, press to first shot 0.70-1.27 s; most switches hold 333 ms
+  of empty hands; the shrink only reaches 68-78%; long guns appear at 25%, grow
+  to 52-60% and jump to full in one frame (Vanilla too); pistol, RPG, knife and
+  throwables never change size. References: Quake and Alkaline 1.2 (measured)
+  and System Shock 1 swap instantly; Half-Life draws from below with no visible
+  put-away, fire at 500 ms; Quake III 200 ms down and 250 ms up; Doom 3 about
+  220 ms down and 584 ms up, first shot about 660 ms; System Shock 2 a 0.6 s
+  linear rise; Quake II and Hexen II about 0.8-1.2 s. None scales the weapon.
+  Proposal: full size always in first person, a short drop and a Half-Life
+  style rise with settle on the D36N pose, live once in place, newest choice
+  wins. Waiting on the user's three decisions (speed A/B, put-away, shared or
+  per-weapon curve).
+- 2026-11-28 - decisions locked (user: "B, short put-away, shared curve ...
+  i would say everything under 500ms for new gun appears"): 1B motion plus a
+  faster switch, 2A a short put-away (about 170 ms), one shared curve with a
+  weight factor. Target: the new gun appears under 500 ms for every weapon
+  (planned about 170-200 ms, ready about 400 ms). Plan: in Modernized first
+  person only, fast-forward the native holster, empty-hands and draw tracks
+  through the animation timer so the original completion handlers still swap
+  the weapon; full size always in first person; third person keeps the
+  original clip and speed. Stage 3 (rebuild) not started.
+- 2026-11-28 - final lock-in (user form on the research page): put-away
+  170 ms; rise from low right rotating in; subtle 2-4 degree settle; fire as
+  soon as in place; a new choice during the rise sends the gun back down;
+  holstered draws use the same rise; throwables get the new motion for
+  switches only (the redraw after a throw stays native); automatic holsters
+  get the new look and faster in two steps (fast redraw after every automatic
+  holster in D63, then the holster before one traversal type at a time:
+  ladder, ledge, E, water, jetpack, each against its regression routes); an
+  OPTIONS toggle WEAPON SWITCH modern / classic. Stage 3 started.
+- 2026-11-28 - stage 3 built ([note 575](../documentation/575-d63-weapon-switch.md)).
+  `switch_motion.inc`: in the eye view (WEAPON SWITCH MODERN, default) the
+  weapon is always full size; a holster drops it in 170 ms (nose down,
+  swung in, ease-in); the draw raises the new gun from low right in 200 ms
+  (ease-out) with a 120 ms settle scaled by weight; fire during the rise
+  finishes it in 66 ms; a holster mid-rise starts the drop from there; the
+  redraw after a throw stays native. Faster original tracks through the
+  transition hook (the larger of the existing rules and the switch factor;
+  every event still runs): player holsters 1.5x (pistol family) or 3x, empty
+  hands 4x keyed on the drop (the holster end clears flag 4), gun draws
+  1.5-2.5x. Option: profile schema 85, `--weapon-switch modern|classic`,
+  menu entry, manual. Lab (180 Hz): new gun in hand 267-367 ms (was 434-751),
+  ready 434-501 (was 634-901); first shot with fire held 784-1034 (was
+  1034-1368); holstered draws within one field of before. A first version
+  held fire off during the rise and made the left-click holstered draw fire
+  150 ms later; replaced by the quick finish. Tests: ttk-controls-test 173
+  groups (new D63), ttk-input-test, Python 294 OK. Not live-tested:
+  traversal redraws, swimming, flight. Item 8 step 2 (faster holster before
+  each traversal type) not built. Needs playtest.
+- 2026-11-28 - accepted and closed. User: "they are absolutely perfect!!! ...
+  lock us in and close it out. I'm so happy with them all". New backlog job
+  D63A for the RPG's own draw and holster animation. Still open from the
+  lock-in: item 8 step 2 (the faster holster before each traversal type, one
+  at a time), to be scoped when the user asks.
+
+### D63A - RPG transition: research and modernization
+
+**Status: Todo (user request 2026-11-28). Dependencies: D63.** User: "stand up
+one backlog job, which is gonna be to research the RPG transition, which
+exhibits it's own custom animation in comparison to the rest of them, and then
+for us to modernize it."
+
+Context (D63, [note 575](../documentation/575-d63-weapon-switch.md)): the RPG
+(slot 8, the twin cannon launcher; Incendiary RPG record 29 shares its framing)
+draws with its own upper track 36, not the shared 6/21/30/40 tracks; its draw
+end (`0x8005079c`) sets anim 35 and calls `0x8004013c` with the drawn weapon,
+and it never used the swell (drawn at full size from the start). D63 speeds
+its draw 2x in the eye view and lays the shared drop and rise over it, which
+the user accepted, but its own animation still shows through.
+
+Work in two stages, with the user's choice between them:
+
+1. **Research.** Measure the RPG's holster and draw in Modernized first and
+   third person at 180 Hz (tracks 36 and its holster, keys and events, what
+   `0x8004013c` does, how the arms, hands and the twin barrels move through
+   them, and how they read on screen with the D63 rise and the D36N motion).
+   Compare with launcher draws in the D63 references (Quake III, Doom 3,
+   Half-Life RPG) and report what to keep and what to change.
+2. **Modernize.** Implement what the user picks so the RPG's switch matches
+   the D63 switch in feel and timing (new gun in hand under 500 ms), purpose
+   built where the native track fights it. Lab before/after numbers and
+   matched before/after captures.
+
+Modernized first person only unless the user asks for more; third person and
+Vanilla unchanged; WEAPON SWITCH CLASSIC keeps the original. Tests:
+`ttk-controls-test` D63 group plus a new D63A check, lab timings.
+Acceptance: user playtest of switching to and from the RPG.

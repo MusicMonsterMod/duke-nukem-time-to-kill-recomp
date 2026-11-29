@@ -132,7 +132,7 @@ thing" of the D08A53 playtest.
   10 cm.
 - The grip and rack are a pose fix, not a motion preference: they apply at
   every WEAPON MOTION setting. A/B `DNTTK_FP_SHOTGUN_GRIP=0`. Developer:
-  `fpgrip ox oy oz [pitch yaw roll]` / `fpgrip off` (console, session only).
+  `fpgrip ox oy oz [pitch yaw roll]` / `fpgrip off` (console, session only; since D65 it tunes the held Shotgun or Crossbow, on top of the Crossbow's glove seat).
 
 ### Sub-unit viewmodel placement
 

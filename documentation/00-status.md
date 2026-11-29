@@ -1,6 +1,10 @@
 # Current status - 2026-10-04
 
-## 2026-11-29 - D17BF10 closed out (Done)
+## 2026-11-29 - D65 closed out (Done)
+
+User: "thats it! lock it in and close it out". Round 2 after the user's report that round 1 was worse: the Crossbow's left glove is now seated on the stock from the held costume's own glove mesh (each costume's glove box differs; the native top hung 11-19 units below the stock, and round 1's fixed offset had moved it further down). Lifts in full up to 30 units, fading by 60, so draws and switches keep their native path. A/B `DNTTK_FP_CROSSBOW_GRIP=0`; `fpgrip` tunes the held Shotgun or Crossbow. Other weapons, third person and Vanilla unchanged. Tests OK. Waiting for the user's playtest (key 9 twice for the Crossbow).
+
+### Earlier: D17BF10 closed out (Done)
 
 User: "im not seeing any problem with the enemy animations, in combat or death poses etc"; "lock it in and close it out". The native skeleton pose stays on in Modernized with the original's cycle charge ([note 582](582-d17bf10-native-skeleton-pose.md)). The actor hit test moved to D17BF12. Charging the pose no emulated cycles (`DNTTK_NATIVE_POSE_CYC=0,0,0`) is still open for the user. Filed during the playtest: D65 (left hand meets the crossbow grip).
 

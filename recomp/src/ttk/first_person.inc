@@ -1731,22 +1731,37 @@ static void view_locked_transform(CPUState* cpu,uint32_t ra) {
     cpu->gpr[4]=view_lock_camera;cpu->gpr[5]=view_lock_matrix;++view_exact_draws;
 }
 static bool quick_kick_live();   // kick.inc (D08A53)
-// D36N: the Shotgun's support grip (developer: fpgrip in the console, session only).
-static std::array<double,6> shotgun_grip_dev{};static bool shotgun_grip_dev_on;
-static const std::array<double,6>& shotgun_grip() {
-    // Placed for the eye (stills sweep, note 572): under the front of the
-    // fore-end, a little to its left so the knuckles wrap it, rolled 15 degrees.
-    static const std::array<double,6> fixed{-8,72,12,0,0,15};
-    static const std::array<double,6> none{};static const int on=ttk_env_switch("DNTTK_FP_SHOTGUN_GRIP");
-    return shotgun_grip_dev_on ? shotgun_grip_dev : on ? fixed : none;
+// D36N: the Shotgun's support grip; D65: the Crossbow's (developer: fpgrip
+// in the console sets the held one's, session only).
+static std::array<double,6> support_grip_dev{};static int support_grip_dev_slot=-1;
+static const std::array<double,6>& support_grip(unsigned slot) {
+    // Shotgun, placed for the eye (stills sweep, note 572): under the front of
+    // the fore-end, a little to its left so the knuckles wrap it, rolled 15 degrees.
+    static const std::array<double,6> shotgun{-8,72,12,0,0,15};
+    // Crossbow: no fixed offset; the glove is seated on the stock in
+    // display_arm_matrix (D65). fpgrip adds a developer offset on top.
+    static const std::array<double,6> crossbow{};
+    static const std::array<double,6> none{};
+    static const int shotgun_on=ttk_env_switch("DNTTK_FP_SHOTGUN_GRIP");
+    if(support_grip_dev_slot>=0 && unsigned(support_grip_dev_slot)==slot)return support_grip_dev;
+    if(slot==5)return shotgun_on ? shotgun : none;
+    if(slot==3)return crossbow;
+    return none;
 }
+// D65: the Crossbow glove seat (display_arm_matrix); developer A/B DNTTK_FP_CROSSBOW_GRIP=0.
+static bool crossbow_seat_on() {static const int on=ttk_env_switch("DNTTK_FP_CROSSBOW_GRIP");return on!=0;}
 bool fp_grip_console_command(const char* line,void (*say)(const char*),bool& close) {
     if(std::strncmp(line,"fpgrip",6) || (line[6] && line[6]!=' '))return false;
     close=false;double v[6]={0,0,0,0,0,0};
     const int n=line[6]?std::sscanf(line+7,"%lf %lf %lf %lf %lf %lf",&v[0],&v[1],&v[2],&v[3],&v[4],&v[5]):0;
-    if(n>=3) {for(int i=0;i<6;++i)shotgun_grip_dev[i]=v[i];shotgun_grip_dev_on=true;say("Shotgun grip set (session only).");}
-    else if(line[6] && !std::strcmp(line+7,"off")) {shotgun_grip_dev_on=false;say("Shotgun grip back to the build's.");}
-    else say("Usage: fpgrip ox oy oz [pitch yaw roll] | fpgrip off (developer, D36N)");
+    const unsigned slot=weapon_view_slot();
+    if(n>=3) {
+        // The held weapon's grip (the Crossbow or the Shotgun; otherwise the Shotgun's).
+        for(int i=0;i<6;++i)support_grip_dev[i]=v[i];support_grip_dev_slot=slot==3 ? 3 : 5;
+        say(slot==3 ? "Crossbow grip set (session only)." : "Shotgun grip set (session only).");
+    }
+    else if(line[6] && !std::strcmp(line+7,"off")) {support_grip_dev_slot=-1;say("Support grip back to the build's.");}
+    else say("Usage: fpgrip ox oy oz [pitch yaw roll] | fpgrip off (developer: the held Shotgun or Crossbow, D36N/D65)");
     return true;
 }
 #include "viewmodel_motion.inc"   // D36N
@@ -2124,13 +2139,42 @@ static bool display_arm_matrix(uint32_t real,uint32_t desc,unsigned part) {
         for(int r=0;r<3;++r)for(int n=0;n<3;++n)
             native[n][r]+=shift[0]*c[0][r]+shift[1]*c[1][r]+shift[2]*c[2][r];
     }
-    // D36N: the Shotgun's support hand on the fore-end (developer knob while
-    // tuning: DNTTK_FP_SHOTGUN_GRIP=ox,oy,oz[,pitch,yaw,roll]; offset in the
-    // gun's own axes, the hand turned in view axes, degrees).
-    if(part<13 && slot==5) {
-        const std::array<double,6>& grip=shotgun_grip();
-        // The rack: back along the barrel (the gun's +y), scaled by the hold.
-        const double stroke=-motion_tuning.pump_stroke*motion_value(6)*motion_value(7);
+    // D65: seat the Crossbow support glove against the stock. The wrist
+    // joint lands at the same gun point in every costume, but each costume
+    // has its own glove box (part 12's mesh, joint record +0x24), and the
+    // native pose left its top 11-19 units below the stock. Each draw, the
+    // glove's highest vertex along the gun's z (toward the stock) under the
+    // current hand rotation is lifted to the stock's underside: mesh 117's
+    // keel at y 248-256 is z 33, plus one unit of embedding so no sliver of
+    // background shows. Only lifts; A/B DNTTK_FP_CROSSBOW_GRIP=0.
+    if(part<13 && slot==3 && crossbow_seat_on()) {
+        const uint32_t mesh=psx_mod_read_word(desc+0x44+0x28*wrist_joint+0x24);
+        const unsigned count=mesh>=0x80010000 && mesh<0x801fff00 ? psx_mod_read_byte(mesh+6) : 0;
+        const uint32_t verts=count ? psx_mod_read_word(mesh+0x10) : 0;
+        if(count && count<=64 && verts>=0x80010000 && verts<0x801fff00) {
+            double rel[3],wrist=0,top=-1e9;
+            for(int y=0;y<3;++y){rel[y]=0;for(int r=0;r<3;++r)rel[y]+=d[2][r]*posed[2][y][r];}
+            for(int r=0;r<3;++r)wrist+=d[2][r]*(native[2][r]-grip_w[r]);
+            for(unsigned v=0;v<count;++v) {
+                double z=wrist;
+                for(int y=0;y<3;++y)z+=rel[y]*int16_t(psx_mod_read_half(verts+8*v+2*y));
+                top=std::max(top,z);
+            }
+            const double lift=34-top;
+            // Holding only: a draw or switch carries the hand 60-140 units
+            // below the stock; it keeps its native path (full lift to 30,
+            // fading out by 60).
+            const double amount=lift<=0 ? 0 : lift<=30 ? lift : lift<60 ? lift*(60-lift)/30 : 0;
+            for(int r=0;r<3;++r)for(int n2=0;n2<3;++n2)native[n2][r]+=d[2][r]*amount;
+        }
+    }
+    // D36N: the Shotgun's support hand on the fore-end; the Crossbow takes a
+    // developer offset here too (fpgrip in the console; offset in the gun's
+    // own axes, the hand turned in view axes, degrees).
+    if(part<13 && (slot==5 || slot==3)) {
+        const std::array<double,6>& grip=support_grip(slot);
+        // The Shotgun's rack: back along the barrel (the gun's +y), scaled by the hold.
+        const double stroke=slot==5 ? -motion_tuning.pump_stroke*motion_value(6)*motion_value(7) : 0;
         double shift[3];
         for(int r=0;r<3;++r) shift[r]=d[0][r]*grip[0]+d[1][r]*(grip[1]+stroke)+d[2][r]*grip[2];
         for(int r=0;r<3;++r)for(int n2=0;n2<3;++n2)native[n2][r]+=shift[r];

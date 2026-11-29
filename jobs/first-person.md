@@ -2657,8 +2657,8 @@ follow-up if the user wants it closed).
 
 ### D65 - Left hand meets the crossbow grip
 
-**Status: Todo (backlog, filed 2026-11-29 from a user report during the D17BF10
-playtest; not investigated). Dependencies: D36O (Done).**
+**Status: Done, user-accepted 2026-11-29 ("thats it! lock it in and close it out"; filed 2026-11-29
+from a user report during the D17BF10 playtest). Dependencies: D36O (Done).**
 
 User, 2026-11-29: "duke's left hand doesnt connect properly with the bottom of
 the crossbow, so review the pose. it's just a small tweak visibly but i've only
@@ -2680,3 +2680,72 @@ just noticed it".
 - Acceptance: the left hand rests on the crossbow's grip without a visible gap
   in the confirmed views, with matched before/after shots and no change to the
   other weapons. Vanilla unchanged.
+
+#### Work log
+
+**2026-11-29 - round 1: a fixed offset (superseded by round 2).**
+
+- Intake (L, private offscreen runs, player files hash-checked): first
+  person only; the Crossbow is key 9 (shared with the Buffalo), record 3,
+  display slot 3. The native support fist hung below the wooden fore-stock,
+  with the ground showing in a notch between its top-left and the stock's
+  front edge, the same at rest, looking up and down, firing, walking,
+  running and jumping (the hand rides the weapon matrix). Third person was
+  not reported and is not changed.
+- Owner (S): `display_arm_matrix` in `recomp/src/ttk/first_person.inc`,
+  the left chain hung from the weapon matrix. Slot 3 had no support-grip
+  correction (the Gatling, Freezer, Energy Weapon, Buffalo and Shotgun do).
+  Predates D36O: D36O changed culling and depth, not the arm pose.
+- Change (Modernized first person only): the D36N Shotgun grip becomes a
+  per-slot `support_grip(slot)`; the Crossbow gets a whole-chain offset of
+  (20, 0, -15) in the gun's own axes, no rotation and no rack stroke, before
+  the connected endpoint solve. Bone lengths, wrist rotation, the right hand
+  and weapon anchor are unchanged. Chosen from two still sweeps (7 single
+  axis placements, then 10 placements at rest and looking down): +x tucks
+  the fist under the stock, -z lifts it slightly, nothing shows through the
+  top of the stock at the chosen value.
+- Developer: `fpgrip ox oy oz [pitch yaw roll]` / `fpgrip off` now tunes
+  whichever of the Shotgun or Crossbow is held (session only); A/B
+  `DNTTK_FP_CROSSBOW_GRIP=0`. The Shotgun's values and rack are unchanged.
+- Evidence (local): `recomp/analysis/d65/` (probe, sweeps, before/after/off
+  stills); matched before/after pictures in `research/before-after/d65/`.
+- Tests: `ttk-controls-test` 176 groups, `ttk-near-test`, `ttk-input-test`,
+  `ttk-aim-test`, `ttk-console-syntax-test`, Python 294 OK.
+- Limits: offscreen stills at 1024x576, one level-1 spot; not checked
+  crouched, swimming or through the draw and switch.
+
+**2026-11-29 - round 2: the glove seated on the stock (Needs playtest).**
+User, on round 1 (`research/screencaps/crossbow.png`, a medieval level):
+"i would argue to say this is worse than before. his left hand completely
+doesnt even touch the crossbow now".
+
+- Cause of the miss (S/L, lab log of the support wrist in gun axes and a
+  RAM dump of the hand and Crossbow meshes): the wrist joint lands at the
+  same gun point in every costume (-7, 226, -32) with the same rotation;
+  each costume has its own 8-vertex glove box (part 12, joint record
+  +0x24). The stock's underside over the hand (mesh 117, keel at y
+  248-256) is z 33; the native glove top was z 21.9 (street and lava
+  gloves) or 13.7 (medieval gloves): 11-19 units below. Round 1's -15 on
+  z moved the glove down and +20 on x slid it under the stock, which only
+  hid its top from the eye at the level-1 spot (the views from above read
+  as contact); the real gap grew to 26-34 units.
+- Change: the fixed Crossbow offset is gone. Each draw,
+  `display_arm_matrix` reads the held costume's glove mesh, finds its
+  highest vertex along the gun's z under the current hand rotation and
+  lifts the whole support chain so it meets the stock (z 34: one unit of
+  embedding). It only lifts, in full up to 30 units and fading out by 60,
+  so a draw or switch (lifts of 65-142 asked) keeps its native path.
+  Firing poses that raise the hand above the stock are untouched. `fpgrip`
+  still adds a developer offset; A/B `DNTTK_FP_CROSSBOW_GRIP=0`.
+- Evidence (L): lifts at rest 12.1-12.5 (street, lava) and 20.3-20.4 (two
+  medieval glove meshes) as computed; seat off/on pairs in four costumes
+  (slots 2, 4, 6, 7 of private card copies), firing in the medieval
+  costume. Pictures in `research/before-after/d65/`. The draw itself was
+  not captured (the switch sequence kept the Desert Eagle); only the
+  logged lifts cover it.
+- Tests: controls 176 groups, near, input, aim, console syntax, Python 294
+  OK. Remaining: the user's playtest, especially in the medieval costume.
+
+**2026-11-29 - closeout (Done).** User: "thats it! lock it in and close it out". The round 2 glove seat is the
+accepted build. Not covered by pictures: the Crossbow draw (logged lifts
+only), crouching and swimming.

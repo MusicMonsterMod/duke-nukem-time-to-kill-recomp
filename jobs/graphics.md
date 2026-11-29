@@ -2911,9 +2911,9 @@ user), placement format, draw budget. New maps are out of scope.
 
 ### D17BF9 - Patched normalise runs its compiled body
 
-**Status: Todo (backlog, filed at the D17BF7 closeout 2026-11-29).
-Dependencies: D17BF7 (Done).** [Note 580](../documentation/580-d17bf7-fighting-enemy-cost.md)
-sections 5 and 6, proposal 1.
+**Status: Done (closed out 2026-11-29). Dependencies: D17BF7 (Done).**
+[Note 580](../documentation/580-d17bf7-fighting-enemy-cost.md) sections 5 and 6,
+proposal 1; result in [note 581](../documentation/581-d17bf9-normalise-compiled-body.md).
 
 The game rewrites `add` to `addu` at `0x800b3dbc`/`0x800b3dc0` inside the vector
 normalise core `0x800b3d9c` ([note 83](../documentation/83-opening-responsiveness.md)),
@@ -2924,6 +2924,65 @@ these two words (a recorded code-identity equivalence, codegen hash unchanged).
 Validate: the note 83 native/interpreter comparison against the EXE body, PGXP
 equivalence of the ADD/ADDU words, 0 differing pixels, Vanilla screenshots
 byte-identical; measure the thread with 0 and 13 fighting enemies (`recomp/analysis/d17bf7/`).
+
+#### Work log
+
+**2026-11-29 - implemented (Needs playtest).**
+[Note 581](../documentation/581-d17bf9-normalise-compiled-body.md).
+
+- Framework: recorded code-identity equivalences in `memory.c`
+  (`dirty_ram_text_register_equivalent`).
+  - A differing word passes the static-text range check only as a
+    registered (image word, live word) pair at its own address. The check
+    runs only after the byte compare fails, is a pure function of live
+    bytes and image, and is never cached.
+  - New CI runtime test `test_text_equivalent.py`; counter
+    `text_equivalent_accepts` in `dirty_ram_stats`.
+- Title: `record_normalise_equivalence()` in `frame_replay.cpp` records the two
+  ADD -> ADDU pairs when Modernized activates (`DNTTK_NORMALISE_EQUIV=0` for
+  A/B). Codegen hash unchanged.
+- Exactness:
+  - The emitted C for EXE and patched bytes differs only in the two
+    `PGXP_ALU` words, and matches the static body.
+  - PGXP treats ADD and ADDU in one case.
+  - Same-state comparator on entry `0xB3D9C`: 930,049 segments, 0
+    divergences (level 9, 8 enemies, 1,800 frames); off-path negative
+    control 0 segments.
+  - Modernized pictures: an on/off pair with 0 differing pixels.
+- Comparator fixes:
+  - `lockstep_func` reports `observers_quiet` and takes an `entry` filter.
+  - The replay entry state comes from the dispatching `CPUState` (title
+    hooks use copies).
+  - `psx_mod_read_*` reads are suppressed from lockstep record and replay:
+    the `widescreen_active()` read of `0x800C27BC` caused two false
+    divergences.
+- Cost (same binary A/B, 180 Hz, CPU SPEED 150%):
+  - Thread 56% -> 53% with no enemies; 10.9 -> 11.5 updates a second
+    with 13 spawned.
+  - Dispatch 27.2 -> 20.7 ms per update; `overlay_flush_leave` gone.
+- Vanilla does not record the pairs and is unchanged (`run.py --vanilla` lab:
+  0 accepts).
+  - The static path checks pending interrupts at the routine's entry. The
+    overlay route reaches them through wrappers that can defer.
+  - Vanilla times updates from the emulated clock, so byte-identical
+    Vanilla pictures cannot be promised on the static path. Enabling it
+    there is the user's choice.
+- Tests: Python 294 OK, the 7 CI runtime tests OK, framework patch exported
+  and a pristine pinned checkout plus the patch matched all 103 files.
+- Left: the user's playtest (a fight in a crowd).
+
+**2026-11-29 - playtest and closeout (Done).** The user played two crowded
+areas in Modernized with the change on: level 8 from a save state (9 enemies
+to 1), then the level 5 corridor fight (43 to 28 live).
+- A watched session (226 two-second samples, up to 57 live) held 30 game
+  updates a second except one sample at 20 as the corridor fight opened, with
+  no hitch report for it. Emulation thread at most 0.61 of a core.
+- Host quiet (load 1.2-2.8, only the game's threads busy). The one slow second
+  after the first fight came with the emulation thread almost idle and an
+  unanswered debug query (a menu or pause, most likely).
+- User: "felt amazing, i love that corridor sequence"; "im honestly happy to
+  lock it in and close it out, i see no issue with gameplay on these 2
+  character heavy areas".
 
 ### D17BF10 - Native skeleton pose and actor hit test
 

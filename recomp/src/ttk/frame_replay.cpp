@@ -61,6 +61,7 @@
 extern "C" {
 extern int g_psx_call_bail;
 int overlay_loader_prepare_address(uint32_t addr);
+int dirty_ram_text_register_equivalent(uint32_t phys,uint32_t image_word,uint32_t live_word);
 }
 
 extern "C" uint64_t s_frame_count;
@@ -2642,10 +2643,33 @@ void apply_rate(int32_t hz) {
     psx_mod_set_present_divisor(1);
 }
 
+// D17BF9 (Modernized): at start-up the game rewrites ADD to ADDU at these
+// two words of its vector normalise core 0x800B3D9C (note 83). The compiled
+// EXE body is exact for both: the emitter traps neither (no generated ADD
+// checks overflow), its C for the patched bytes differs only in the word
+// handed to PGXP_ALU, and the PGXP hook treats ADD and ADDU identically.
+// Recording the pairs lets the dispatcher run the EXE body instead of the
+// overlay loader's cached variant (5.8% of the emulation thread with no
+// enemies, 9-10% in a crowd; note 580). Any other word there still refuses
+// it. Vanilla keeps the overlay path: that path skips the dispatch-entry
+// interrupt check, and since Vanilla times its updates from the emulated
+// clock, the static path's earlier interrupt moves idle animation phases
+// (note 581). Developer A/B: DNTTK_NORMALISE_EQUIV=0.
+void record_normalise_equivalence() {
+    const char* t=std::getenv("DNTTK_NORMALISE_EQUIV");
+    if(t && t[0]=='0' && !t[1]) return;
+    static constexpr uint32_t pairs[][3]={{0x800B3DBCu,0x016C5820u,0x016C5821u},
+                                          {0x800B3DC0u,0x016D1020u,0x016D1021u}};
+    for(const auto& p:pairs)
+        if(!dirty_ram_text_register_equivalent(p[0],p[1],p[2]))
+            std::fprintf(stderr,"ttk: normalise equivalence refused at %08X\n",p[0]);
+}
+
 void activate() {
     const char* mode=std::getenv("DNTTK_INPUT_MODE");
     if(!mode || std::strcmp(mode,"modernized")) return;
     modernized_session=true;
+    record_normalise_equivalence();
     if(const char* t=std::getenv("DNTTK_INTERP_STEPS")) {steps=std::clamp(std::atoi(t),1,max_steps);steps_fixed=true;}
     if(const char* t=std::getenv("DNTTK_REPLAY_TEST")) {
         interp_off=!std::strcmp(t,"alpha0") || !std::strcmp(t,"interp_off");

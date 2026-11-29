@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-11-29 - D17BF9 closed out (Done)
+
+User: "im honestly happy to lock it in and close it out, i see no issue with gameplay on these 2 character heavy areas". Watched playtest: level 8 and the level 5 corridor, up to 57 live, 30 game updates a second throughout apart from one sample at 20, host quiet ([note 581](581-d17bf9-normalise-compiled-body.md)). Next in order: D17BF10 (native skeleton pose and actor hit test), D17BF11 (joint blending). Vanilla keeps the overlay path: enabling the equivalence there is open for the user.
+
+### Earlier: D17BF9 implemented
+
+Modernized runs the EXE's compiled vector normalise `0x800B3D9C` instead of the overlay loader's cached variant ([note 581](581-d17bf9-normalise-compiled-body.md)). Two recorded word pairs (the game's ADD -> ADDU patch) let it pass the static-text check, and any other word still blocks it. Exact: the emitted C differs only in the PGXP words, PGXP treats both alike, and the same-state comparator matched 930,049 calls with 0 divergences. Emulation thread 56% -> 53% with no enemies; 10.9 -> 11.5 updates a second with 13 spawned (level 9, 180 Hz, CPU SPEED 150%). Vanilla unchanged (it keeps the overlay path). Developer A/B: `DNTTK_NORMALISE_EQUIV=0`. Comparator fixes: `observers_quiet`, an `entry` filter, the dispatching CPUState, host mod reads suppressed.
+
 ## 2026-11-29 - D17BF7 closed out (Done)
 
 User: "I'm very happy with the research piece and lessons learned. let's lock it in and close it out". D17BF7 Done as a report ([note 580](580-d17bf7-fighting-enemy-cost.md)); filed D17BF9 (patched normalise runs its compiled body), D17BF10 (native skeleton pose and actor hit test), D17BF11 (cheaper 180 Hz joint blending).

@@ -49,3 +49,4 @@ jobs:
           python3 recomp/psxrecomp/runtime/tests/test_render_worker_deadline.py
           python3 recomp/psxrecomp/runtime/tests/test_render_worker_epoch.py
           python3 recomp/psxrecomp/runtime/tests/test_starvation_watchdog_wrap.py
+          python3 recomp/psxrecomp/runtime/tests/test_text_equivalent.py

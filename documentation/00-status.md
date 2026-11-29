@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-11-29 - D17BF10 closed out (Done)
+
+User: "im not seeing any problem with the enemy animations, in combat or death poses etc"; "lock it in and close it out". The native skeleton pose stays on in Modernized with the original's cycle charge ([note 582](582-d17bf10-native-skeleton-pose.md)). The actor hit test moved to D17BF12. Charging the pose no emulated cycles (`DNTTK_NATIVE_POSE_CYC=0,0,0`) is still open for the user. Filed during the playtest: D65 (left hand meets the crossbow grip).
+
+### Earlier: D17BF10 part 1 implemented
+
+Modernized runs a native port of the skeleton pose `0x80098204` (drawing and hit tests) and 14 routines it calls, through a new framework native-function table in the game dispatcher ([note 582](582-d17bf10-native-skeleton-pose.md)). Exact: the check mode (`DNTTK_NATIVE_POSE_CHECK=N`) compared 9,114 calls against the original from the same state (all main RAM, scratchpad, enemy pool, registers, GTE) with 0 divergences, and the negative control was caught. Host time a pose 107.8 -> 33.4 us; level 9, 13 spawned: 13.05 -> 14.0 updates a second (desktop dev build, 180 Hz, CPU SPEED 150%). The default cycle charge is the original's fit; charging nothing (`DNTTK_NATIVE_POSE_CYC=0,0,0`, 15.4 updates a second) is the user's undecided choice. Vanilla is unchanged. Developer A/B: `DNTTK_NATIVE_POSE=0`. Remaining in D17BF10: part 2, the actor hit test.
+
 ## 2026-11-29 - D17BF9 closed out (Done)
 
 User: "im honestly happy to lock it in and close it out, i see no issue with gameplay on these 2 character heavy areas". Watched playtest: level 8 and the level 5 corridor, up to 57 live, 30 game updates a second throughout apart from one sample at 20, host quiet ([note 581](581-d17bf9-normalise-compiled-body.md)). Next in order: D17BF10 (native skeleton pose and actor hit test), D17BF11 (joint blending). Vanilla keeps the overlay path: enabling the equivalence there is open for the user.

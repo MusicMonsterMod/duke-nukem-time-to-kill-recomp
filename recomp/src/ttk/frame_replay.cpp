@@ -72,6 +72,7 @@ extern "C" uint64_t ttk_frontend_press_field();
 extern "C" uint8_t* g_psx_ram;
 extern "C" uint32_t g_dirty_ram_code_gen;
 namespace ttk {
+void native_pose_activate();   // D17BF10 (native_pose.cpp)
 const char* frame_replay_debug_json();
 namespace {
 const char* status_json() {return frame_replay_debug_json();}
@@ -2670,6 +2671,7 @@ void activate() {
     if(!mode || std::strcmp(mode,"modernized")) return;
     modernized_session=true;
     record_normalise_equivalence();
+    native_pose_activate();   // D17BF10: after the equivalence its 0x800B3D9C check needs
     if(const char* t=std::getenv("DNTTK_INTERP_STEPS")) {steps=std::clamp(std::atoi(t),1,max_steps);steps_fixed=true;}
     if(const char* t=std::getenv("DNTTK_REPLAY_TEST")) {
         interp_off=!std::strcmp(t,"alpha0") || !std::strcmp(t,"interp_off");

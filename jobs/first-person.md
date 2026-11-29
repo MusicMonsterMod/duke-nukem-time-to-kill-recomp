@@ -1,6 +1,6 @@
 # Time to Kill jobs - First person
 
-Job descriptions and work logs for D11, D12, D14, D35, D36, D47 and D48.
+Job descriptions and work logs for D11, D12, D14, D35, D36, D47, D48 and D65.
 Status and dependencies are on [the job board](../MODERNIZATION_JOBS.md); the
 dated session log is in the `log-YYYY-MM.md` files beside this one. Moved
 verbatim from the board on 2026-11-10 (D58), one section per job in ID order.
@@ -2654,3 +2654,29 @@ weapons"; "lock it in and close it out". The Energy Weapon holds up while
 walking, running, turning and through its idle gestures. Not changed: the
 Crossbow's opening beside the trigger (reads as authored; a possible
 follow-up if the user wants it closed).
+
+### D65 - Left hand meets the crossbow grip
+
+**Status: Todo (backlog, filed 2026-11-29 from a user report during the D17BF10
+playtest; not investigated). Dependencies: D36O (Done).**
+
+User, 2026-11-29: "duke's left hand doesnt connect properly with the bottom of
+the crossbow, so review the pose. it's just a small tweak visibly but i've only
+just noticed it".
+
+- Scope: the left hand's hold on the underside of the crossbow. Review the
+  pose and close the gap so the hand visibly holds the weapon.
+- To confirm at intake: the view or views it shows in (first person, third
+  person or both); whether it shows at rest, walking, firing or reloading; and
+  whether it predates the D36O weapon work.
+- Before changing anything, read the D36 audit
+  ([note 257](../documentation/257-d36-first-person-presentation-audit.md)) and
+  the D36H5 arm notes
+  ([305](../documentation/305-d36h5-contact-arm-rig.md),
+  [306](../documentation/306-d36h5-interaction-arm-coverage.md)).
+- Identify the presentation owner and try a measured offset with the user
+  first, before any rig change.
+- Separate from D36O's note on the Crossbow's opening beside the trigger.
+- Acceptance: the left hand rests on the crossbow's grip without a visible gap
+  in the confirmed views, with matched before/after shots and no change to the
+  other weapons. Vanilla unchanged.

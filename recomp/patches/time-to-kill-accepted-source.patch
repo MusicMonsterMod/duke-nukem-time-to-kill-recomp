@@ -257,10 +257,10 @@ index 2c6b8a87..bf8ef045 100644
  /* Set when psx_fatal_halt fires; the freeze heartbeat includes it so an
   * external reader can tell a fatal halt from a wedge. NULL = healthy. */
 diff --git a/runtime/include/dirty_ram_interp.h b/runtime/include/dirty_ram_interp.h
-index 515a9695..a9ed5b9f 100644
+index 515a9695..89cb305c 100644
 --- a/runtime/include/dirty_ram_interp.h
 +++ b/runtime/include/dirty_ram_interp.h
-@@ -185,6 +185,19 @@ int      dirty_ram_text_image_registered(void);
+@@ -185,6 +185,38 @@ int      dirty_ram_text_image_registered(void);
  void     dirty_ram_text_bless(uint32_t phys, const uint8_t *bytes, uint32_t len);
  uint64_t dirty_ram_text_native_blocked(void);
  uint32_t dirty_ram_text_diverged_pages(void);
@@ -277,6 +277,25 @@ index 515a9695..a9ed5b9f 100644
 +                                            uint32_t live_word);
 +/* Range checks the equivalence table accepted (diagnostics). */
 +uint64_t dirty_ram_text_equivalent_accepts(void);
++
++/* Time to Kill D17BF10: a trusted title's native body for one game function.
++ * The game dispatcher consults the table (one load and branch while it is
++ * empty) before the compiled body of a game-text call. The callback runs after
++ * the same dispatch-entry interrupt check the compiled body gets, with the
++ * call's registers; it returns 1 when it ran the whole call (architectural
++ * state as the routine leaves it, cpu->pc set to the address to resume, the
++ * return address) or 0 to decline, and then the compiled body runs as before.
++ * It is consulted only while the entry's own text is native-safe; the callback
++ * checks any callee text it replaces (psx_game_text_native_ok). Not consulted
++ * while a lockstep comparison window is armed. Registration is per address
++ * (at most 8); fn NULL removes it. Returns 1 on success. */
++typedef int (*DirtyRamNativeFunction)(CPUState* cpu, uint32_t address);
++int      dirty_ram_register_native_function(uint32_t address, DirtyRamNativeFunction fn);
++/* Calls the table ran natively / declined to the compiled body (diagnostics). */
++uint64_t dirty_ram_native_function_calls(void);
++uint64_t dirty_ram_native_function_declines(void);
++/* Exact static-code validity of a game function entry (generated dispatch). */
++int      psx_game_text_native_ok(uint32_t addr);
  
  /* Counters for visibility / TCP debug.  Increment in interpreter; expose
   * via debug_server.c if helpful. */
@@ -1877,7 +1896,7 @@ index 0fe0d272..0863cb1c 100644
  #ifdef _WIN32
            Sleep(1);
 diff --git a/runtime/src/debug_server.c b/runtime/src/debug_server.c
-index 645f055e..87a4ce71 100644
+index 645f055e..dfd5b983 100644
 --- a/runtime/src/debug_server.c
 +++ b/runtime/src/debug_server.c
 @@ -128,6 +128,23 @@ static int    s_resp_overflow = 0;
@@ -1948,11 +1967,13 @@ index 645f055e..87a4ce71 100644
      s_fp_head  = (s_fp_head + 1) % FP_RING_CAP;
      s_fp_total++;
  }
-@@ -2957,13 +2993,15 @@ static void handle_dirty_ram_stats(int id, const char *json)
+@@ -2957,13 +2993,19 @@ static void handle_dirty_ram_stats(int id, const char *json)
                    "\"text_exact_last_mismatch\":\"0x%08X\","
                    "\"text_exact_last_live\":%u,"
                    "\"text_exact_last_ref\":%u,"
 +                  "\"text_equivalent_accepts\":%llu,"
++                  "\"native_function_calls\":%llu,"
++                  "\"native_function_declines\":%llu,"
                    "\"text_modified_bitmap_words\":[",
                    (unsigned long long)dirty_ram_text_native_blocked(),
                    (unsigned)dirty_ram_text_diverged_pages(),
@@ -1961,11 +1982,13 @@ index 645f055e..87a4ce71 100644
                    (unsigned)exact_last[2], (unsigned)exact_last[3],
 -                  (unsigned)exact_last[4]);
 +                  (unsigned)exact_last[4],
-+                  (unsigned long long)dirty_ram_text_equivalent_accepts());
++                  (unsigned long long)dirty_ram_text_equivalent_accepts(),
++                  (unsigned long long)dirty_ram_native_function_calls(),
++                  (unsigned long long)dirty_ram_native_function_declines());
      for (uint32_t i = 0; i < word_count; i++) {
          n += snprintf(buf + n, sizeof(buf) - n,
                        "%s\"0x%08X\"",
-@@ -4975,6 +5013,51 @@ static void handle_ping(int id, const char *json)
+@@ -4975,6 +5017,51 @@ static void handle_ping(int id, const char *json)
               s_unknown_unique_count);
  }
  
@@ -2017,7 +2040,7 @@ index 645f055e..87a4ce71 100644
  static void handle_frame(int id, const char *json)
  {
      (void)json;
-@@ -4999,7 +5082,7 @@ static void handle_frame_fingerprint(int id, const char *json)
+@@ -4999,7 +5086,7 @@ static void handle_frame_fingerprint(int id, const char *json)
      uint32_t avail = (s_fp_total < FP_RING_CAP) ? (uint32_t)s_fp_total : FP_RING_CAP;
      uint32_t start = (s_fp_total < FP_RING_CAP) ? 0 : s_fp_head;
  
@@ -2026,7 +2049,7 @@ index 645f055e..87a4ce71 100644
      char *out = (char *)malloc(BUF);
      if (!out) { send_err(id, "oom"); return; }
      size_t pos = 0;
-@@ -5014,7 +5097,7 @@ static void handle_frame_fingerprint(int id, const char *json)
+@@ -5014,7 +5101,7 @@ static void handle_frame_fingerprint(int id, const char *json)
          pos += snprintf(out + pos, BUF - pos,
                          "%s{\"frame\":%u,\"wr\":\"0x%016llx\",\"pc\":\"0x%016llx\",\"wc\":%llu,"
                          "\"mmio\":\"0x%016llx\",\"mc\":%llu,"
@@ -2035,7 +2058,7 @@ index 645f055e..87a4ce71 100644
                          emitted ? "," : "", e->frame,
                          (unsigned long long)e->wr_hash,
                          (unsigned long long)e->pc_hash,
-@@ -5023,7 +5106,7 @@ static void handle_frame_fingerprint(int id, const char *json)
+@@ -5023,7 +5110,7 @@ static void handle_frame_fingerprint(int id, const char *json)
                          (unsigned long long)e->mmio_count,
                          (unsigned long long)e->sp_hash,
                          (unsigned long long)e->sp_count,
@@ -2044,7 +2067,7 @@ index 645f055e..87a4ce71 100644
          emitted++;
      }
      pos += snprintf(out + pos, BUF - pos, "]}\n");
-@@ -5230,6 +5313,10 @@ static void handle_geom_correction(int id, const char *json)
+@@ -5230,6 +5317,10 @@ static void handle_geom_correction(int id, const char *json)
       * game's vertex path never reaches us in a matchable form, which only
       * full value propagation can fix; a high ambiguous share instead means
       * distinct vertices are landing on the same pixel. */
@@ -2055,7 +2078,7 @@ index 645f055e..87a4ce71 100644
      uint32_t lookups = 0, hits = 0, unrec = 0, ambig = 0;
      gte_geometry_correction_stats(&lookups, &hits, &unrec, &ambig);
      /* PGXP dataflow census (per-vertex): the primary provenance source.
-@@ -5247,6 +5334,7 @@ static void handle_geom_correction(int id, const char *json)
+@@ -5247,6 +5338,7 @@ static void handle_geom_correction(int id, const char *json)
      uint64_t tc_att = 0, tc_arm = 0, tc_off = 0, tc_nosrc = 0, tc_noz = 0;
      gpu_texture_correction_stats(&tc_att, &tc_arm, &tc_off, &tc_nosrc, &tc_noz);
      send_fmt("{\"id\":%d,\"ok\":true,"
@@ -2063,7 +2086,7 @@ index 645f055e..87a4ce71 100644
               "\"geometry_correction\":%d,"
               "\"geometry_vertex_hits\":%u,"
               "\"perspective_triangles\":%u,"
-@@ -5258,7 +5346,10 @@ static void handle_geom_correction(int id, const char *json)
+@@ -5258,7 +5350,10 @@ static void handle_geom_correction(int id, const char *json)
               "\"native\":%llu,\"value_mismatch\":%llu,\"trunc_reject\":%llu,"
               "\"tolerance_reject\":%llu,\"w_valid\":%llu,"
               "\"produced\":%llu,\"swc2_stores\":%llu}}",
@@ -2075,7 +2098,7 @@ index 645f055e..87a4ce71 100644
               gte_geometry_correction_enabled(),
               (unsigned)hits,
               (unsigned)gpu_texture_correction_hits(),
-@@ -6683,6 +6774,7 @@ extern int psx_audio_out_stats(double *fill_ms, double *target_ms,
+@@ -6683,6 +6778,7 @@ extern int psx_audio_out_stats(double *fill_ms, double *target_ms,
                                 uint64_t *overflow_drops, double *correction,
                                 int *legacy, int *host_rate);
  
@@ -2083,7 +2106,7 @@ index 645f055e..87a4ce71 100644
  static void handle_audio_stats(int id, const char *json)
  {
      (void)json;
-@@ -6707,7 +6799,7 @@ static void handle_audio_stats(int id, const char *json)
+@@ -6707,7 +6803,7 @@ static void handle_audio_stats(int id, const char *json)
               "\"mutes\":%llu,\"unmutes\":%llu,\"events_total\":%llu,"
               "\"out\":{\"active\":%d,\"mode\":\"%s\",\"host_rate\":%d,"
               "\"fill_ms\":%.1f,\"target_ms\":%.1f,\"underruns\":%llu,"
@@ -2092,7 +2115,7 @@ index 645f055e..87a4ce71 100644
               "\"correction\":%.5f}}",
               id,
               (unsigned long long)st.tap_frames[0],
-@@ -6733,6 +6825,7 @@ static void handle_audio_stats(int id, const char *json)
+@@ -6733,6 +6829,7 @@ static void handle_audio_stats(int id, const char *json)
               fill_ms, target_ms,
               (unsigned long long)out_underruns,
               (unsigned long long)overflow_drops,
@@ -2100,7 +2123,7 @@ index 645f055e..87a4ce71 100644
               correction);
  }
  
-@@ -7843,6 +7936,86 @@ static void handle_gl_interp(int id, const char *json)
+@@ -7843,6 +7940,86 @@ static void handle_gl_interp(int id, const char *json)
               (unsigned long long)swaps);
  }
  
@@ -2187,7 +2210,7 @@ index 645f055e..87a4ce71 100644
  /* gl_wide_fast on=<0|1>: native-wide centre-blit fast path. 1 (default) = skip
   * the redundant centre mirror and copy the canonical 4:3 frame into the wide
   * surface centre at present (fast). 0 = re-rasterize the whole wide surface
-@@ -8571,7 +8744,7 @@ static void disp_ring_capture(void)
+@@ -8571,7 +8748,7 @@ static void disp_ring_capture(void)
      static int enabled = -1;
      if (enabled < 0) {
          const char *e = getenv("PSX_DISPLAY_RING");
@@ -2196,7 +2219,7 @@ index 645f055e..87a4ce71 100644
      }
      if (!enabled) return;
      if (!s_disp_ring_px) {
-@@ -8859,6 +9032,16 @@ static void handle_present_shot(int id, const char *json)
+@@ -8859,6 +9036,16 @@ static void handle_present_shot(int id, const char *json)
      if (!json_get_str(json, "path", path, sizeof(path)))
          strncpy(path, "psx_present_shot.png", sizeof(path) - 1);
      path[sizeof(path) - 1] = '\0';
@@ -2213,7 +2236,7 @@ index 645f055e..87a4ce71 100644
      if (!present_shot_request(path)) {
          send_err(id, "present_shot unavailable (headless, or the Vulkan backend "
                       "which has no present readback)");
-@@ -13295,14 +13478,23 @@ static void handle_lockstep_func(int id, const char *json) {
+@@ -13295,14 +13482,23 @@ static void handle_lockstep_func(int id, const char *json) {
      extern void ls_func_set_window(uint32_t, uint32_t);
      extern void ls_func_set_record_only(int);
      extern int  ls_get_func_json(char*, int);
@@ -2238,7 +2261,7 @@ index 645f055e..87a4ce71 100644
  }
  
  /* ---- phase_profile: statistical wall-time attribution (always-on) ---------
-@@ -13667,6 +13859,9 @@ static const CmdEntry s_commands[] = {
+@@ -13667,6 +13863,9 @@ static const CmdEntry s_commands[] = {
      { "xprobe_arm",        handle_xprobe_arm },
      { "xprobe_watch",      handle_xprobe_watch },
      { "ce_profile",        handle_ce_profile },
@@ -2248,7 +2271,7 @@ index 645f055e..87a4ce71 100644
      { "frame",             handle_frame },
      { "frame_fingerprint", handle_frame_fingerprint },
      { "record_frame",      handle_record_frame },
-@@ -13702,6 +13897,9 @@ static const CmdEntry s_commands[] = {
+@@ -13702,6 +13901,9 @@ static const CmdEntry s_commands[] = {
      { "present_ring",      handle_present_ring },
      { "frame_perf",        handle_frame_perf },
      { "gl_ws_ablate",      handle_gl_ws_ablate },
@@ -2258,7 +2281,7 @@ index 645f055e..87a4ce71 100644
      { "gl_interp",         handle_gl_interp },
      { "gl_wide_fast",      handle_gl_wide_fast },
      { "synth_recurse",     handle_synth_recurse },
-@@ -14439,14 +14637,23 @@ void debug_server_init(int port)
+@@ -14439,14 +14641,23 @@ void debug_server_init(int port)
  static int recv_line(sock_t c, char *buf, int cap)
  {
      int len = 0;
@@ -2283,7 +2306,7 @@ index 645f055e..87a4ce71 100644
      buf[cap - 1] = '\0';
      return cap - 1;   /* over-long line: take what we have */
  }
-@@ -14463,6 +14670,17 @@ static int io_thread_main(void *arg)
+@@ -14463,6 +14674,17 @@ static int io_thread_main(void *arg)
          int clen = sizeof(caddr);
          sock_t c = accept(s_listen, (struct sockaddr *)&caddr, &clen);
          if (c == SOCK_INVALID) { if (!s_io_running) break; SDL_Delay(5); continue; }
@@ -2301,7 +2324,7 @@ index 645f055e..87a4ce71 100644
  
          char req[RECV_BUF_SIZE];
          int rl = recv_line(c, req, sizeof(req));
-@@ -14665,18 +14883,25 @@ void debug_server_check_watchpoints(void)
+@@ -14665,18 +14887,25 @@ void debug_server_check_watchpoints(void)
  
  void debug_server_shutdown(void)
  {
@@ -2331,7 +2354,7 @@ index 645f055e..87a4ce71 100644
      if (s_client != SOCK_INVALID) {
          sock_close(s_client);
          s_client = SOCK_INVALID;
-@@ -14726,3 +14951,14 @@ int debug_server_turbo_enabled(void)
+@@ -14726,3 +14955,14 @@ int debug_server_turbo_enabled(void)
  {
      return s_turbo_enabled != 0;
  }
@@ -2359,7 +2382,7 @@ index 43468d75..922a42d6 100644
 +#include "psx_obs.h"
 +PSX_OBS_REGISTER(s_ring)
 diff --git a/runtime/src/dirty_ram_interp.c b/runtime/src/dirty_ram_interp.c
-index 1fd738b2..e4f6fc31 100644
+index 1fd738b2..cc540768 100644
 --- a/runtime/src/dirty_ram_interp.c
 +++ b/runtime/src/dirty_ram_interp.c
 @@ -1262,6 +1262,18 @@ static void xprobe_event(uint32_t src_pc, uint8_t op, uint8_t site, uint32_t tar
@@ -2381,16 +2404,42 @@ index 1fd738b2..e4f6fc31 100644
  /* Emit the flight-recorder rings as JSON (called by crash_trace). The detail dump
   * is OLDEST-first so the transition (last normal frame -> first runaway crossings)
   * is visible; the trip fires early enough that the onset is still in the ring. */
-@@ -2759,6 +2771,8 @@ int psx_slice_block_impl(CPUState *cpu, uint32_t block_addr, uint32_t bcyc, int
+@@ -2759,6 +2771,34 @@ int psx_slice_block_impl(CPUState *cpu, uint32_t block_addr, uint32_t bcyc, int
      return 1;
  }
  
 +static int ls_func_window_armed(void);
 +
++/* D17BF10: trusted native bodies (see dirty_ram_interp.h). */
++#define DIRTY_RAM_NATIVE_FN_MAX 8
++static uint32_t g_native_fn_addr[DIRTY_RAM_NATIVE_FN_MAX];
++static DirtyRamNativeFunction g_native_fn[DIRTY_RAM_NATIVE_FN_MAX];
++static int g_native_fn_count;
++static uint64_t g_native_fn_calls, g_native_fn_declines;
++int dirty_ram_register_native_function(uint32_t address, DirtyRamNativeFunction fn) {
++    const uint32_t phys = address & 0x1FFFFFFFu;
++    for (int i = 0; i < g_native_fn_count; ++i) {
++        if (g_native_fn_addr[i] != phys) continue;
++        if (fn) { g_native_fn[i] = fn; return 1; }
++        for (int j = i + 1; j < g_native_fn_count; ++j) {
++            g_native_fn_addr[j - 1] = g_native_fn_addr[j]; g_native_fn[j - 1] = g_native_fn[j];
++        }
++        --g_native_fn_count;
++        return 1;
++    }
++    if (!fn || g_native_fn_count >= DIRTY_RAM_NATIVE_FN_MAX || (phys & 3u)) return 0;
++    g_native_fn_addr[g_native_fn_count] = phys;
++    g_native_fn[g_native_fn_count] = fn;
++    ++g_native_fn_count;
++    return 1;
++}
++uint64_t dirty_ram_native_function_calls(void) { return g_native_fn_calls; }
++uint64_t dirty_ram_native_function_declines(void) { return g_native_fn_declines; }
++
  static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_addr) {
      uint32_t phys = addr & 0x1FFFFFFFu;
      int clean_game_text_miss = 0;
-@@ -2784,12 +2798,27 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
+@@ -2784,12 +2824,48 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
  
  #ifdef PSX_HAS_GAME_DISPATCH
  #ifndef PSX_NO_DEBUG_TOOLS
@@ -2408,6 +2457,27 @@ index 1fd738b2..e4f6fc31 100644
 +     * (it needs the entry bracketed only when the body runs) it is asked
 +     * directly instead of checking twice. Either way a refusal leaves
 +     * clean_game_text_miss = in text. */
++    /* D17BF10: a registered native body, entered like the compiled one (the
++     * same validity and dispatch-entry interrupt check); a decline falls
++     * through to the compiled body. */
++    if (g_native_fn_count && !ls_func_window_armed()) {
++        for (int i = 0; i < g_native_fn_count; ++i) {
++            if (g_native_fn_addr[i] != phys) continue;
++            if (psx_game_text_native_ok(addr)) {
++                psx_check_interrupts_dispatch_entry(cpu, addr);
++                cpu->pc = 0;
++                g_mixed_depth++;
++                int prev_phase = g_exec_phase;
++                g_exec_phase = 3;
++                int _nf = g_native_fn[i](cpu, addr);
++                g_exec_phase = prev_phase;
++                g_mixed_depth--;
++                if (_nf) { g_native_fn_calls++; return 1; }
++                g_native_fn_declines++;
++            }
++            break;
++        }
++    }
 +    if (!ls_func_window_armed()) {
 +        g_mixed_depth++;
 +        int prev_phase = g_exec_phase;
@@ -2421,7 +2491,7 @@ index 1fd738b2..e4f6fc31 100644
          g_mixed_depth++;
          {
              ls_func_enter(addr, cpu);
-@@ -2927,7 +2956,10 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
+@@ -2927,7 +3003,10 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
       * stub" by capturing cpu->gpr[31] (the caller's RA) at dispatch time.
       * Always-on; eviction keeps memory bounded. Honors the capture freeze. */
  #ifndef PSX_NO_DEBUG_TOOLS
@@ -2433,7 +2503,7 @@ index 1fd738b2..e4f6fc31 100644
          uint64_t s = g_dirty_ram_block_log_seq++;
          DirtyRamBlockLogEntry *e =
              &g_dirty_ram_block_log[s & (DIRTY_RAM_BLOCK_LOG_CAP - 1u)];
-@@ -3464,7 +3496,15 @@ static int     s_lsf_div_trace_n = 0, s_lsf_div_idx = 0;
+@@ -3464,7 +3543,15 @@ static int     s_lsf_div_trace_n = 0, s_lsf_div_idx = 0;
  void ls_set_window(uint32_t lo, uint32_t hi) { s_ls_frame_lo = lo; s_ls_frame_hi = hi; }
  void ls_set_record_only(int on) { s_ls_record_only = on; }
  void ls_func_set_window(uint32_t lo, uint32_t hi) { s_lsf_frame_lo = lo; s_lsf_frame_hi = hi; }
@@ -2449,7 +2519,7 @@ index 1fd738b2..e4f6fc31 100644
  
  void ls_note_exception_entry(void) {
      if (s_lsf_active) s_lsf_saw_irq = 1;
-@@ -3812,8 +3852,10 @@ void ls_func_enter(uint32_t entry_pc, CPUState *cpu) {
+@@ -3812,8 +3899,10 @@ void ls_func_enter(uint32_t entry_pc, CPUState *cpu) {
      }
      uint32_t phys = entry_pc & 0x1FFFFFFFu;
      if (phys < 0x00010000u || phys >= 0x00200000u) return;
@@ -2460,7 +2530,7 @@ index 1fd738b2..e4f6fc31 100644
      s_lsf_entry = entry_pc;
      s_lsf_frame = frame;
      s_lsf_saw_irq = 0;
-@@ -3860,7 +3902,7 @@ void ls_func_exit(uint32_t entry_pc, CPUState *cpu, int handled) {
+@@ -3860,7 +3949,7 @@ void ls_func_exit(uint32_t entry_pc, CPUState *cpu, int handled) {
  void ls_at_leader(uint32_t leader_phys, CPUState *cpu) {
      if (s_lsf_active) {
          if (!s_lsf_recording && cpu && !s_lsf_div.found && g_ls_mode == 0) {
@@ -2469,7 +2539,7 @@ index 1fd738b2..e4f6fc31 100644
              s_lsf_entry = leader_phys | 0x80000000u;
              s_ls_trace_n = 0;
              s_ls_trace_idx = 0;
-@@ -3959,3 +4001,10 @@ int ls_get_func_json(char *buf, int buflen) {
+@@ -3959,3 +4048,10 @@ int ls_get_func_json(char *buf, int buflen) {
      p += snprintf(buf + p, buflen - p, "]}");
      return p;
  }
@@ -25851,6 +25921,71 @@ index 00000000..56009e28
 +    (path / 'test.c').write_text(code)
 +    subprocess.run([os.environ.get('CC', 'cc'), '-O2', '-I', str(root / 'runtime/include'), str(path / 'test.c'), '-o', str(path / 'test')], check=True)
 +    subprocess.run([str(path / 'test')], check=True)
+diff --git a/runtime/tests/test_native_function.py b/runtime/tests/test_native_function.py
+new file mode 100644
+index 00000000..228cf71d
+--- /dev/null
++++ b/runtime/tests/test_native_function.py
+@@ -0,0 +1,59 @@
++#!/usr/bin/env python3
++"""D17BF10: the trusted native-function table of the game dispatcher
++(dirty_ram_interp.c), on the real source: registration per physical address,
++replacement, removal, refusals and the table limit."""
++from pathlib import Path
++import os
++import subprocess
++import tempfile
++
++root = Path(__file__).resolve().parents[2]
++src = (root / 'runtime/src/dirty_ram_interp.c').read_text()
++a = src.index('/* D17BF10: trusted native bodies')
++b = src.index('static int dirty_ram_dispatch_inner(', a)
++table = src[a:b]
++code = r'''
++#include <stdint.h>
++#include <assert.h>
++typedef struct CPUState CPUState;
++typedef int (*DirtyRamNativeFunction)(CPUState* cpu, uint32_t address);
++static int one(CPUState* c, uint32_t a) {(void)c;(void)a;return 1;}
++static int two(CPUState* c, uint32_t a) {(void)c;(void)a;return 2;}
++''' + table + r'''
++static int find(uint32_t phys) {
++ for (int i = 0; i < g_native_fn_count; ++i) if (g_native_fn_addr[i] == phys) return i;
++ return -1;
++}
++int main(void) {
++ assert(g_native_fn_count == 0);
++ /* Refusals: misaligned, removing what is not there. */
++ assert(!dirty_ram_register_native_function(0x80098206u, one));
++ assert(!dirty_ram_register_native_function(0x80098204u, 0));
++ /* Keyed by the physical address: KSEG0, KSEG1 and KUSEG are one entry. */
++ assert(dirty_ram_register_native_function(0x80098204u, one));
++ assert(find(0x00098204u) == 0 && g_native_fn[0] == one);
++ assert(dirty_ram_register_native_function(0xA0098204u, two));
++ assert(g_native_fn_count == 1 && g_native_fn[0] == two);
++ /* Removal keeps the others in order. */
++ assert(dirty_ram_register_native_function(0x80010000u, one));
++ assert(dirty_ram_register_native_function(0x80020000u, one));
++ assert(dirty_ram_register_native_function(0x00098204u, 0));
++ assert(g_native_fn_count == 2 && find(0x00098204u) < 0);
++ assert(g_native_fn_addr[0] == 0x00010000u && g_native_fn_addr[1] == 0x00020000u);
++ /* At most eight. */
++ for (uint32_t i = 2; i < 8; ++i) assert(dirty_ram_register_native_function(0x80030000u + 4u * i, one));
++ assert(g_native_fn_count == 8);
++ assert(!dirty_ram_register_native_function(0x80040000u, one));
++ /* Replacing a registered entry still works when full. */
++ assert(dirty_ram_register_native_function(0x80010000u, two) && g_native_fn[0] == two);
++ assert(dirty_ram_native_function_calls() == 0 && dirty_ram_native_function_declines() == 0);
++ return 0;
++}
++'''
++with tempfile.TemporaryDirectory() as d:
++    c = Path(d) / 't.c'
++    c.write_text(code)
++    exe = Path(d) / 't'
++    subprocess.run([os.environ.get('CC', 'cc'), '-std=c11', '-Wall', '-Werror', str(c), '-o', str(exe)], check=True)
++    subprocess.run([str(exe)], check=True)
++print('native function table: ok')
 diff --git a/runtime/tests/test_pgxp.cpp b/runtime/tests/test_pgxp.cpp
 index 59df32f3..2031baa8 100644
 --- a/runtime/tests/test_pgxp.cpp

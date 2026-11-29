@@ -2986,9 +2986,11 @@ to 1), then the level 5 corridor fight (43 to 28 live).
 
 ### D17BF10 - Native skeleton pose and actor hit test
 
-**Status: Todo (backlog, filed at the D17BF7 closeout 2026-11-29).
-Dependencies: D17BF9.** [Note 580](../documentation/580-d17bf7-fighting-enemy-cost.md)
-proposals 2, 3 and 8.
+**Status: Done (user-accepted 2026-11-29: the native skeleton pose; the actor
+hit test moved to [D17BF12](#d17bf12---native-actor-hit-test)). Dependencies:
+D17BF9 (Done).**
+[Note 580](../documentation/580-d17bf7-fighting-enemy-cost.md) proposals 2, 3
+and 8; part 1: [note 582](../documentation/582-d17bf10-native-skeleton-pose.md).
 
 A native host port of the skeleton pose `0x80098204` with its per-joint
 rotation builders (`0x8002a564`-`0x8002b4d8`), normalise and compose, entered
@@ -3001,6 +3003,58 @@ code. A check mode compares every store and GTE state; damage trace A/B. The
 emulated-cycle charge (the original's, or less in Modernized extended) is a user
 choice. Expected 0.8-2.0 ms per fighting enemy per game update.
 
+**Work log, 2026-11-29 (part 1: the native skeleton pose; Needs playtest).**
+[Note 582](../documentation/582-d17bf10-native-skeleton-pose.md).
+
+- Framework: a trusted native-function table in the game dispatcher
+  (`dirty_ram_register_native_function`; one load and branch while empty;
+  entered like the compiled body, a decline runs it). Debug counters in
+  `dirty_ram_stats`. New CI runtime test `test_native_function.py`. Exported
+  into the framework patch; a pristine pinned checkout plus the patch matched
+  all 104 files.
+- Title, `native_pose.cpp` (Modernized only):
+  - `0x80098204` and 14 routines it calls, ported instruction by instruction
+    onto the live CPUState: every register, HI/LO, every store in order with
+    the dead stack frames, and the GTE register file. The four GTE commands it
+    uses run on the register file directly.
+  - The two common aim helpers are native. The head aim runs the game's code
+    as nested guest calls.
+  - The two entry hooks on ported routines are called at their points.
+  - Error paths decline. The text of all 15 routines must be native-safe.
+  - Codegen hash unchanged.
+- Exact: the check mode (`DNTTK_NATIVE_POSE_CHECK`) compares all main RAM, the
+  scratchpad, the enemy pool, all registers and the GTE against the original
+  from the same state.
+  - Final code, level 9, 13 spawned: 9,114 calls, **0 divergences**.
+  - Coverage: both callers (drawing 4,115, hit tests and others 4,999) and
+    every aim branch.
+  - Every development stage was also exact, and so were the redraw workers.
+  - The negative control (`DNTTK_NATIVE_POSE_FAULT=1`) was caught on every
+    check.
+- Cycles: the default charge is the original's least-squares fit (924 a
+  joint + 78 an aim joint - 119 a call; the original averages 12,676 a call).
+  `DNTTK_NATIVE_POSE_CYC=0,0,0` charges nothing (note 580 proposal 8). That is
+  the user's choice and undecided.
+- Cost, desktop dev build, 180 Hz, CPU SPEED 150%:
+  - host time a pose 107.8 -> 33.4 us;
+  - level 9, 5 spawned: 18.4 -> 18.85 updates a second;
+  - 13 spawned: 13.05 -> 14.0, thread 0.99 -> 0.94 of a core;
+  - charging nothing: 20.0 and 15.4.
+- Pictures: on/off pairs 1,255 and 3,973 differing pixels against 221,086 and
+  220,887 for off/off and on/on controls (the frame-landing noise of note 581).
+- Vanilla: not registered (0 native calls).
+- Tests: Python 294 OK, CI runtime tests OK.
+- Remaining: part 2, the actor hit test (proposal 3), and the cycle-charge
+  decision.
+
+**2026-11-29 - closeout (Done).** User playtest with the native pose on: "im
+not seeing any problem with the enemy animations, in combat or death poses
+etc"; "lock it in and close it out". Done for the native pose, with the
+default cycle charge (the original's fit). The actor hit test (note 580
+proposal 3) moved to D17BF12. Charging the pose no emulated cycles
+(`DNTTK_NATIVE_POSE_CYC=0,0,0`, note 582 section 3) stays an open choice for
+the user.
+
 ### D17BF11 - Cheaper 180 Hz joint blending
 
 **Status: Todo (backlog, filed at the D17BF7 closeout 2026-11-29).
@@ -3012,6 +3066,27 @@ proposal 4.
 on the emulation thread). Convert each joint's keyframes once per game update or
 move the blend to the redraw workers; give `psx_mod_function_entry` a direct
 table. Pictures identical at 180 and 120 Hz (0 differing pixels).
+
+### D17BF12 - Native actor hit test
+
+**Status: Todo (backlog, split from D17BF10 at its closeout 2026-11-29).
+Dependencies: D17BF10 (Done).** [Note 580](../documentation/580-d17bf7-fighting-enemy-cost.md)
+proposal 3; [note 582](../documentation/582-d17bf10-native-skeleton-pose.md)
+section 8.
+
+- Port the actor hit test under the round segment query `0x8006d980` (D10G,
+  note 387): `0x80076984` -> `0x80076330` -> `0x80075f0c` -> `0x80074b18`.
+- Use the D17BF10 native-function table and its exactness check (all memory,
+  registers and GTE against the original from the same state, with a negative
+  control).
+- Its skeleton poses already run natively through `0x80098204`.
+- Respect the title hook on `0x80076330`.
+- Validation: the check mode, plus a damage-trace A/B (`DNTTK_AIM_TRACE`).
+- Optionally, reuse a pose already built in the same update with unchanged
+  inputs (repeat rounds of the shotgun or Gatling test the same actors).
+- Cycle charge: the original's by default, as in D17BF10.
+- Expected 0.2-0.8 ms per enemy per game update under heavy fire.
+- Modernized only; Vanilla unchanged.
 
 ### D17BG - Sandstone room ceiling face drops out to black
 

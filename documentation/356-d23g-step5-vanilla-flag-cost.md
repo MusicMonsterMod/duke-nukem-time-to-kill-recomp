@@ -1,8 +1,7 @@
 # D23G step 5 - Vanilla cost of the fast-timing flag tests
 
-Status: **Accepted** (2026-11-02; the user: "the game is feeling better than
-ever ... The save states loaded with no issue in vanilla and modern play
-too"). Executable
+Status: **Accepted** (2026-11-02; the user reported the save states loaded
+with no issue in Vanilla and Modernized play). Executable
 `20c7e77484093a6e7ddbdc8cdd268d50bcf34cb0b3aeefc49a335910a0c51f6e`. Generated
 C, emitter and framework untouched; codegen hash unchanged (`0xebce51ea`),
 existing savestates load.

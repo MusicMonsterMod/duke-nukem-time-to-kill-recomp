@@ -18,8 +18,8 @@ Mouse2 still does something useful, such as `original` weapon aiming, original
 camera, or the aim-held flight lease in D08Q), whether precision aim stays
 available as an unbound or rebindable action in Modernized, and that no
 Modernized code path still reads Mouse2 as `original_aim` once it is Grab.
-**Proposed binding model (user: "alt to grab should probably be legacy",
-2026-09-30; confirm when the job starts):**
+**Proposed binding model (user: Alt for Grab should probably be the legacy
+binding, 2026-09-30; confirm when the job starts):**
 
 | Profile / aiming | Right mouse | Alt | Grab / Manipulate |
 |---|---|---|---|

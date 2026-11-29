@@ -1,10 +1,9 @@
 // D08J11 - a one-armed full hang on a ladder while the sidearm is out.
 // Included from modern_controls.cpp after swim.inc, before climb_aim.inc.
-// User, 2026-11-27: "rather than hang, he immediately pulls up. this can look
-// jarring if you start shooting because he's doing half a pull up while
-// shooting enemies! ... during the hang phase, duke's position reverts to a
-// full hang with one arm if the pistol is drawn ... maybe we build out 3
-// poses and i choose the best one of the 3."
+// User, 2026-11-27: rather than hang, Duke immediately pulls up, which looks
+// jarring when shooting during half a pull-up; with the pistol drawn the hang
+// phase should be a full one-armed hang, with three candidate poses built for
+// the user to choose from.
 //
 // After a catch below the rungs (D08J10) the legs hang (ladder_dangle) while
 // the upper body keeps the climb's rest, 186 or 187 (an armed climb rests,
@@ -30,8 +29,8 @@
 //    share of the view's yaw right of the heading, within -armed_hang_side_left
 //    and armed_hang_side_right), through the D08J6F swing; the chest turn and
 //    the gun arc take the rest.
-// Three candidates were built; the user chose 2, side (2026-11-27: "hangpose
-// 2 is the one, yeah i like it. lets lock it in"), the default. The others
+// Three candidates were built; the user chose 2, side (2026-11-27), the
+// default. The others
 // stay switchable live for tuning with the console (`hangpose 1|2|3|off`) or
 // DNTTK_LADDER_ARMED_HANG=hang|side|pull|off:
 //  1 hang  - hanging straight under the grip hand, arm at full stretch;

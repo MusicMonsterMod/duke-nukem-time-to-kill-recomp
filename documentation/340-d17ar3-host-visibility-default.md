@@ -86,12 +86,12 @@ touched; fixture savestates load.
 ## Remaining for D17AR3
 
 - Playtest of the default switch.
-- Then "how far we can push this renderer" and its name (user's request).
+- Then how far this renderer can be pushed, and its name (user's request).
 - Level 28 boxed sky (pre-existing, not visibility): to scope separately.
 
 ## Revision 2 (2026-10-31): club corruption and crash, stuck muzzle-flash light
 
-User playtest of the default switch: performance and visuals "looking great",
+User playtest of the default switch: performance and visuals good,
 with regressions: firing lights the ground around Duke and the light never
 goes off (slot 12, the medieval level; any slot); walking into the club in
 slot 4 garbles the screen (lines, the whole texture page), the frame rate
@@ -165,9 +165,8 @@ and impacts; the one-frame flash itself falls between captures either way).
 ### Playtest of revision 2 (2026-10-31): accepted
 
 User: no garbled screen walking into the slot-4 club, no stuck muzzle-flash
-light; the club back room "this rendition is perfect"; slot 10 "not one
-single indication of slow down"; "I'm extremely happy with the work and I
-accept this". Follow-up jobs from the same playtest: D19U2, D17AT, D08J6,
+light; the club back room correct; slot 10 with no sign of slowdown;
+accepted. Follow-up jobs from the same playtest: D19U2, D17AT, D08J6,
 D36M (board).
 
 ### Remaining

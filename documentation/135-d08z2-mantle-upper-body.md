@@ -1,12 +1,12 @@
 # D08Z2 - Mantle pose regression since D08Z1
 
-Status: **Done** (2026-10-08, user-accepted after revision 1: "accepted!!"). Modernized only; Vanilla never
+Status: **Done** (2026-10-08, user-accepted after revision 1). Modernized only; Vanilla never
 reaches the changed code.
 
 ## User report (2026-10-08, at D08Z1 acceptance)
 
-"this has also introduced a regression where his mantling animation is now
-some static pose with his legs and looks weird."
+The user reported a regression: the mantling animation had become a static
+leg pose that looked wrong.
 
 ## Reproduction
 
@@ -105,10 +105,9 @@ Executable `9de8da617862f53e545ac3c8be0f23623979fea2265944e2f3cdfaa3ec3f96b0`.
 
 ## Revision 1: legs frozen after a corner bump
 
-User (2026-10-08, first D08Z2 build): "duke's animation is stuck in that pose
-after hitting the side of the statue in slot 8, in such a way that it causes
-the "bump" noise ... Then check out slot 6 ... duke's lower half gets
-completely locked in that pose no matter what you're doing".
+User (2026-10-08, first D08Z2 build): Duke's animation stuck in that pose
+after hitting the side of the statue in slot 8 (where the bump noise plays),
+and in slot 6 Duke's lower half stayed locked in the pose whatever he did.
 
 Private copies of the player's new UI slots 6 and 8 (runtime 5 and 7). In UI
 slot 6, in third person, the legs stay straight and still while idling,

@@ -1,9 +1,8 @@
 # 568 - D26L4: console lists that read at a glance
 
 Part of the [D26L](../jobs/menus-ui.md#d26l---console-review-a-rock-solid-backtick-console)
-console review. User, 2026-11-27: "stuff like "levels" for example, it just
-feels like a brick wall of text. it shows the hidden levels, and the
-multiplayer levels too".
+console review. User, 2026-11-27: lists such as `levels` read as a wall of
+text, and included the hidden and the multiplayer levels.
 
 ## 1. Why the lists were a wall
 
@@ -128,8 +127,7 @@ beside the overlay tag (a follow-up for the user to decide).
   `ttk-inventory-test`, `check_jobs.py` and `check_repo.py` pass. The pinned
   framework plus the exported patch matches all 99 framework files.
 
-User playtest, 2026-11-27: accepted ("absolutely stunning work!! lock it in
-and close it out").
+User playtest, 2026-11-27: accepted.
 
 ## 8. Limits
 

@@ -3,7 +3,7 @@
 2026-10-28. The user accepted the traversal rig in [note 305](305-d36h5-contact-arm-rig.md)
 and selected expansion across interactions, highlighting current slots 6 and 7.
 The user subsequently accepted the expansion and explicitly authorized
-"lock it in, close us out". D36H5 is Done for the accepted contact-arm scope.
+closeout. D36H5 is Done for the accepted contact-arm scope.
 Labels: U user report/acceptance, S source/native tests, L isolated runtime observations.
 
 ## Accepted closeout
@@ -197,7 +197,7 @@ L: after the fix the same route shows the arms continuously through the reach
 into the catch and mantle at 120 Hz (two runs) and 180 Hz. Evidence and route
 scripts: `recomp/analysis/d36h8/` (local). Executable
 `21e023029b3487de97d149e736a9b8f964213cbb588c5f0b59e3b4bc9792bd1b`.
-U: accepted after the playtest ("perfect. lock it in and close us out").
+U: accepted after the playtest.
 
 Launch from the workspace root: `python3 recomp/tools/local/run.py`.
 
@@ -263,10 +263,9 @@ only Polymorph was checked. Executable
 `a87d304b36c72636bab815b3367ecc7ec3e974701ce7d22d63f17a9034a78ec4`.
 
 
-Revision 1 (2026-11-04). User: "the leg view just isnt it.
-can you revert it back to the hanging legs while i make a decision. and the
-arms seem to have changed too because now i can really badly see Duke's
-disembodied shoulders". Both reverted to the earlier presentation: the legs
+Revision 1 (2026-11-04). The user rejected the leg view and asked for the
+hanging legs back while deciding; the arms had also changed, and Duke's
+disembodied shoulders were clearly visible. Both reverted to the earlier presentation: the legs
 are solid dangling legs again (fade kept only as developer A/B
 `DNTTK_FP_HANG_LEGS=fade`), and the contact-rig shoulders are camera-anchored
 again (body-heading frame only as `DNTTK_FP_CONTACT_ARMS=body`). Kept: the
@@ -275,9 +274,8 @@ show no per-tick arm flicker; native controls 147 groups pass. The leg
 treatment waits for the user's decision. Executable
 `0434285d96aba58fdb4980f75fd122a3fdb76f5206127a32120f0bb22c5b4ed6`.
 
-Revision 2 trial (2026-11-04). User: "when hanging, all i
-want you to do is try: moving the legs back a few inches on my screen. lets say
-4 inches back as i perceive it." In a ledge hang the dangling leg rig moves a
+Revision 2 trial (2026-11-04). The user asked to try, when hanging, moving the
+legs back about 4 inches as seen on screen. In a ledge hang the dangling leg rig moves a
 further 140 units back along the view heading (the D36J5 leg setback, plus
 140): at FOV 90, the legs' depth and a 27-inch 16:9 screen, about 4 inches
 toward the bottom of the screen. Looking straight down (the 60-degree limit)
@@ -285,14 +283,13 @@ they now sit just below the bottom edge; before, their top was about 29% up
 the screen. Developer tuning only: `DNTTK_FP_HANG_LEGS_BACK=<units>`. Pull-up,
 standing legs, arms and eye unchanged. Executable
 `074ace53ff13ae7826f85864ace7ae2af884c2254a248c187ef365d6dd08ed7e`.
-Iterated the same day: "bring em forward an inch", then "basically a sliver
-of leg is all it needs to show". Measured leg top above the bottom edge at the
+Iterated the same day: forward an inch, then only a sliver of leg
+showing. Measured leg top above the bottom edge at the
 60-degree look: 0 units 25.5%, 30 15.3%, 60 9.7%, 80 4.5%, 88 2.3%, 92 1.0%,
 105 and 140 none. Now 88 units (a sliver). Executable
 `89fe6df1b40ee15028a96d25041714ba39a988eba9c7c01de6d1d3d2e47b2ebe`.
 
-U: accepted ("thats it, thats a winner. lock it in, close it out"; "the job was
-way simpler than we thought"). Shipped: ownership fix, steady Mantle eye, legs
+U: accepted; the job proved simpler than expected. Shipped: ownership fix, steady Mantle eye, legs
 88 units back. Fade and body-heading shoulders rejected (A/B switches only).
 
 ## D08J7D - armed off hand on the lip (2026-11-04, accepted)
@@ -340,4 +337,4 @@ Limits: recorded at 180 only; slot 9 hang and armed one-handed pull-up not
 re-recorded; third person not visually judged (dark spot). Evidence:
 `recomp/analysis/d36h10/` (local).
 
-U: accepted ("fixed! lock it in and close it out. excellent work").
+U: accepted (fixed).

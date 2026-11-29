@@ -1,7 +1,6 @@
 # D14H - Jetpack arm projection and a body that turns with the view
 
-2026-11-02. Done, user accepted revision 2: "that's a winner. lock it in and
-close it out". Commit/push closeout authorized. Coverage limits below remain
+2026-11-02. Done, user accepted revision 2. Commit/push closeout authorized. Coverage limits below remain
 in force. Evidence labels follow the accepted D36 audit
 ([note 257](257-d36-first-person-presentation-audit.md)): S source/native
 tests, L isolated runtime observations, U user report.
@@ -85,9 +84,9 @@ Candidate SHA-256:
 
 ## Revision 2 - the body turns with the mouse (all first person)
 
-U (first candidate playtest): "they dont seem to move with duke if you turn
-left and right quickly, thats what the issue is"; "duke's whole body in fact
-really"; "and crouching i suppose too"; asked whether Duke's body turn can be
+U (first candidate playtest): the arms did not move with Duke when turning
+left and right quickly; in fact Duke's whole body, and crouching too; asked
+whether Duke's body turn can be
 locked to the mouse, holstered and standing too.
 
 S: gameplay already locks it. `face_view` writes the view yaw into Duke's

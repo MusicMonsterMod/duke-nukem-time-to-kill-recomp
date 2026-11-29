@@ -4,7 +4,7 @@
 
 ## Accepted closeout
 
-User explicitly instructed "lock it in, close it out!" after playtesting the
+User accepted and authorized closeout after playtesting the
 door perspective fix and right-leg polish. This bounded result is D35K1 Done;
 it does not mark the broader D35K scripted-event inventory complete.
 Implementation, tests, manual and documentation are included in the authorized

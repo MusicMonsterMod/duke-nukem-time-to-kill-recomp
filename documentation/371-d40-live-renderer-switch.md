@@ -1,7 +1,7 @@
 # D40 - Switch renderer live in game (Polymorph / Classic)
 
-2026-11-03. Status: Done (accepted 2026-11-03: "this is awesome. confirmed working! lock it in close it out."). User: "i want the ability to switch
-renderer on the fly like in eduke". Before D40, OPTIONS > DISPLAY > RENDERER
+2026-11-03. Status: Done (accepted 2026-11-03). The user asked to switch
+renderer on the fly, as in EDuke32. Before D40, OPTIONS > DISPLAY > RENDERER
 (D17AR6, [note 343](343-d17ar6-renderer-choice.md)) applied on the next launch.
 
 Evidence is local under `recomp/analysis/d40-live-renderer/` (`probe.py`,

@@ -1,6 +1,6 @@
 # D09B - Classic gamepad auto-aim and red dot
 
-Status: Done, 2026-10-28. The user confirms "all working" and explicitly
+Status: Done, 2026-10-28. The user confirms everything working and explicitly
 authorizes closeout after the live-switch marker fix. User-reported playtest
 acceptance is separate from the private injected-input evidence below.
 Earlier candidate statuses and unresolved observations are retained as history.
@@ -190,6 +190,6 @@ and mtimes are unchanged. Needs user playtest; no commit/push or closeout.
 
 ## Acceptance and closeout
 
-User confirmation: "lock it in and close it out!! all working" (2026-10-28).
+User accepted (2026-10-28).
 The final implementation and documentation are accepted for commit and push.
 No remaining D09B work. Vanilla and player save/card contents are unchanged.

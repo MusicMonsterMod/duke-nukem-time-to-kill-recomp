@@ -1,6 +1,6 @@
 # D08Z8 - Mantling while firing
 
-Status: **Done** (user-accepted 2026-11-07 at revision 7: "i accept it"; earlier: walking (rev 2) and run-jump object mantles (rev 3) confirmed by the user). Modernized only; Vanilla unchanged.
+Status: **Done** (user-accepted 2026-11-07 at revision 7; earlier: walking (rev 2) and run-jump object mantles (rev 3) confirmed by the user). Modernized only; Vanilla unchanged.
 Revision 1 executable `e13f554fda1fe6cd2437c38c859075754e9dc9d2ec7342af3fbbf29a7a945779`.
 
 User (2026-11-07): mantling while actively shooting the Desert Eagle fails;
@@ -70,9 +70,9 @@ In a ledge hang E is the D08J8 pull-up and is left alone.
 
 ## Revision 2: the Desert Eagle climbs without a pause
 
-User (2026-11-07): "its not smooth enough ... make this really unintrusive
-when you mantle up. if its already the desert eagle, duke should just be
-able to continuously shoot." Executable `5b370e4507a14a935640556e3a389f89e1dff89fd72c098e40a39c7dab5003ae`.
+User (2026-11-07): not smooth enough; the mantle should be unintrusive, and
+with the Desert Eagle already out Duke should be able to shoot continuously.
+Executable `5b370e4507a14a935640556e3a389f89e1dff89fd72c098e40a39c7dab5003ae`.
 
 ### The original obstacle action (`0x80051cf0`)
 
@@ -140,8 +140,8 @@ the low mantles (`+0x1c4 >= -0x2ff`) and refuses higher ones with
 
 ## Revision 3: run-jump mantles
 
-User (2026-11-07): walking mantles confirmed; "run jump to mantle still
-pauses and isnt smooth". Executable `db919fa00977881b97e2016df12c5a7527c7504c9875b27a1b737602b4aab5c0`.
+User (2026-11-07): walking mantles confirmed; a run-jump to a mantle still
+paused and was not smooth. Executable `db919fa00977881b97e2016df12c5a7527c7504c9875b27a1b737602b4aab5c0`.
 
 Cause (slot 8 post, fire held, run, Space + E): E pressed with fire held set
 revision 1's mask; the upper body settled (10, 8, 9, 5), the E stow ran in
@@ -174,7 +174,7 @@ Limit (fixed in revision 4): a jump at a world ledge with fire held did not grab
 ## Revision 4: jump grabs of world ledges
 
 User (2026-11-07, new UI slot 8 on the alley dumpster): run-jump to the
-ledge ahead while shooting, "he cant mantle it while shooting". Executable
+ledge ahead while shooting: Duke could not mantle it while shooting. Executable
 `3849d05174c4d6300e97f5d6b1d072fbb2021d1680c207310c1be0564914597c`.
 
 The reach `0x800557f8` (first in the airborne handler `0x80055904`): with the
@@ -219,9 +219,8 @@ of the jump; that is the game's reload.
 
 ## Revision 5: any other weapon on a jump grab
 
-User (2026-11-07): the same ledge jump "while open firing with the shotgun.
-duke should still mantle it and pull the sidearm out surely ... (any other
-weapon)". Executable `240ccc9b776a14210b75c2fc9ac09aa869ee834b2f64d291d94123decb4b9263`.
+User (2026-11-07): the same ledge jump while firing the shotgun; Duke should
+still mantle it and draw the sidearm, with any other weapon too. Executable `240ccc9b776a14210b75c2fc9ac09aa869ee834b2f64d291d94123decb4b9263`.
 
 Before (private copy of the new slot 8, shotgun, fire + E): revision 1's mask
 hid fire, the shotgun's pump tracks (25, 26, 23, 24) never settled to idle in
@@ -259,8 +258,8 @@ sidearm usable) but were not run one by one.
 
 ## Revision 6: the Gatling's loop, and object jump mantles with other weapons
 
-User (2026-11-07): "i tried with the gatling gun and the sound just
-continued on!!" Executable `74fc48d7664b1019af65e238ea645939b6bfab97e72d52a50c0ea29fa5d563aa`.
+User (2026-11-07): with the Gatling gun the firing sound kept playing.
+Executable `74fc48d7664b1019af65e238ea645939b6bfab97e72d52a50c0ea29fa5d563aa`.
 
 The Gatling's fire (`0x80058b90..`): spin-up `0x100f` and the loop `0x1010`
 (`0x8006b270(id, Duke + 4, 0x900)`) into `+0x260`, `+0x224 |= 0x800`. Its
@@ -294,8 +293,8 @@ fire also keeps a handle in `+0x260`; the stop applies, no spin-down).
 
 ## Revision 7: the question must never block other E uses
 
-User (2026-11-07): after a Gatling run-jump mantle while shooting, "i cant
-change weapon ... and i cant mantle anymore". Executable `78a37fe292018b8eb293973cc684531dbdabef7c1e8fb20f4f6038c3d04da06b`.
+User (2026-11-07): after a Gatling run-jump mantle while shooting, weapons could
+not be changed and mantles no longer worked. Executable `78a37fe292018b8eb293973cc684531dbdabef7c1e8fb20f4f6038c3d04da06b`.
 
 Reproduction (private copy of the new slot 8; the user's session log showed
 the Gatling ledge climb, then attempts from the dumpster top): after the

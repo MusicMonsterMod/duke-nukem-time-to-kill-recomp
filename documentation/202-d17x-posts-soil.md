@@ -143,8 +143,7 @@ python3 recomp/tools/local/run.py
 
 ## Acceptance and closeout
 
-2026-10-22: user confirmed "the fix is in! fully accepted. lock it in and close
-it out". D17X is Done on user gameplay acceptance of both fixes. No further
+2026-10-22: user confirmed the fix and accepted it. D17X is Done on user gameplay acceptance of both fixes. No further
 implementation changes, rebuild or repeated gameplay checks were needed.
 The framework patch was re-exported and verified against the clean pinned
 dependency, matching all 50 patched files. Implementation, tests and

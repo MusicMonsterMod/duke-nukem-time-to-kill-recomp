@@ -2,7 +2,7 @@
 
 The first measurements on real weak hardware, replacing the Deck-class
 estimates of notes 444 and 459 for this class of machine. The user considers
-this laptop "basically the lower limit".
+this laptop the lower limit of supported hardware.
 
 ## Hardware
 
@@ -39,7 +39,7 @@ UI slot N is savestate file slot N-1 (`SLOT=1`, `7`, `8` for UI slots 2, 8, 9).
 
 Fresh Modernized defaults before this job: FRAME RATE AUTO, internal scale 4x,
 lighting Enhanced with sharp live shadows, extended draw distance. The user's
-first play: "it runs like ass". Measured, offscreen, UI slot 2:
+first play ran very poorly. Measured, offscreen, UI slot 2:
 
 | Setting | Game frames/s | Pictures/s | Busiest thread | GPU busy | Underruns (25 s) |
 | --- | --- | --- | --- | --- | --- |
@@ -140,8 +140,8 @@ by default.
 
 ## 6. Second pass, the user's own settings (2026-11-13)
 
-The user then played with FRAME RATE DISPLAY ("to actually attempt playing at
-60"), RESOLUTION 3x, LIGHTING RELIT and first person. The session log showed
+The user then played with FRAME RATE DISPLAY (to attempt playing at
+60), RESOLUTION 3x, LIGHTING RELIT and first person. The session log showed
 DISPLAY had brought the replay path back: 17-56 game frames a second, 10-30
 pictures, underruns most seconds. DISPLAY now takes the same CPU cap as AUTO
 (`launch_rate`: 2 or fewer cores -> the original 60 presentation); a fixed
@@ -182,8 +182,8 @@ The emulation thread's profile (host profiler, 15,008 samples) is spread thin:
 generated code 16%, memory access 13.5%, host geometry (`near_clip.cpp`) 9.5%,
 cycle timing 8.2%, emulated GPU 6.1%, no single function above 3.4%.
 
-Jumps (user: Duke's jump "seems to have taken on some of the sounds he made
-when doing say, long jump"): no jump code changed this session or this month,
+Jumps (the user reported that Duke's jump seemed to have taken on some of
+the sounds of the long jump): no jump code changed this session or this month,
 and the frame-rate mode does not change which jump runs. Found: walking at a
 step, the step probe switches the gait to run (76) to climb it, and the D08Z6
 quick takeoff accepted only the walk gait, so that jump was the original

@@ -357,7 +357,7 @@ struct Pack {
 // page 0x20, drawing the frame buffer: True Grit's striped band, Modern 4's
 // magenta) draw a borrowed set whenever the game draws its sky: True Grit
 // Duke Hill's (the same layer ids, the same Old West set), Modern 4 TIME TO
-// KILL's (user 2026-11-26: "borrow modern sky").
+// KILL's (user 2026-11-26: borrow a modern sky).
 struct Restored {uint32_t level;int set;};
 constexpr Restored restored_skies[]={{4,0},{13,1}};
 Pack pack;

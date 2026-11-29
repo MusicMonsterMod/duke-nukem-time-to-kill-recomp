@@ -86,11 +86,11 @@ about 75 minutes for a full `pgo` retrain, so it is made only when the user
 asks:
 
 - at the end of a day of jobs, or when the user wants it installed on the desktop;
-- before copying a build to the field laptop or citadel (they always run
+- before copying a build to the field laptop or the TV PC (they always run
   LTO+PGO, never the normal build);
 - for releases;
 - for performance measurements and frame-rate reports (say which build was
-  measured; laptop and citadel figures come from LTO+PGO).
+  measured; laptop and the TV PC figures come from LTO+PGO).
 
 `use` reuses the last training (`-fprofile-partial-training`); retrain with
 `pgo` after large source changes. Install with `optimized_build.py install

@@ -1,14 +1,14 @@
 # D12C - Kick impact sound on a real hit only
 
-Status: **Done** (user-accepted 2026-10-08: "perfect!! fully accepted."). Final tuning: one octave
+Status: **Done** (user-accepted 2026-10-08). Final tuning: one octave
 up, three times the table volume, a still-playing `0x2007` stopped first
 (revisions below). Modernized only; Vanilla unchanged.
 
 User request: when Duke's kick connects (a wall, a breakable object, an enemy)
 there should be a physical impact sound, the non-vocal thud the game plays
 when Duke runs into a wall, never his grunt. A kick that touches nothing stays
-silent. "If Duke's boot actually hits something, I should hear the impact. If
-his boot hits nothing, I should hear nothing."
+silent: an impact sound when the boot hits something, nothing when it hits
+nothing.
 
 ## The sound (acceptance 1-3)
 
@@ -123,8 +123,8 @@ Private Xvfb runs, private profile, copies of the D12A test cards
 
 ## Revision 2026-10-08: one octave up
 
-User playtest: "i think i hear something but i cant tell if it's the right
-noise ... it seems very quiet." Measured: 92% of the `0x2007` sample's energy
+User playtest: something was faintly audible, but it was unclear whether it was
+the right noise, and it seemed very quiet. Measured: 92% of the `0x2007` sample's energy
 is below 150 Hz (a sub-bass thump; on the pad the bump also rumbles), and the
 street ambience runs at about 2,000-2,500 RMS in the mix. The sample itself is
 not weak (RMS about 10,800 against the kick swing's 4,900). Preview clips
@@ -152,7 +152,7 @@ sample, same position, same voice volume.
 
 ## Revision 2026-10-08: twice the volume
 
-User: "double it's volume". A second identical call does not layer: the
+The user asked to double its volume. A second identical call does not layer: the
 routine refuses a second instance of a sound already playing (one KEYON
 measured). The volume comes from the sound table: `0x8006b73c` copies the
 table entry into the sound object (`+0x64`..`+0x73`, `0x8006b850`), and
@@ -174,9 +174,9 @@ the table and every other sound are untouched.
 
 ## Revision 2026-10-08: three times the volume; the first kick at a wall
 
-User: "let's set 3 to the new default multiplier ... sometimes, occasionally,
-the first kick doesnt make a noise ... kicking against random walls ... when
-holding kick down the first one is sometimes silent".
+The user set 3 as the new default multiplier and reported that occasionally the
+first kick made no noise, against random walls, and that with kick held down
+the first one was sometimes silent.
 
 - Default multiplier 3 (`0x2007` table volume 5192 -> 15576, under `0x3fff`);
   live voice `0xC2A` -> `0x2480` (right, exactly x3).

@@ -1,7 +1,7 @@
 # D24B - Savestate menu (F7) in TTK fonts and disc art
 
-Status: **Accepted** (2026-10-06, "im happy with all progress tonight"). Built to the mockup the user approved
-in the D24A font picker ("build it out!").
+Status: **Accepted** (2026-10-06). Built to the mockup the user approved
+in the D24A font picker.
 
 ## Design
 

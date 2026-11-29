@@ -1,10 +1,10 @@
 # D57H - Red candles on iron stands give light
 
-2026-11-23 (overnight session). **Done, user-accepted** ("solid work!!! lock it in and close it out"). Job:
+2026-11-23 (overnight session). **Done, user-accepted**. Job:
 [D57H](../jobs/lighting.md#d57h---red-candles-on-iron-stands-give-light-ui-slot-9).
 
-User, 2026-11-18, from their UI slot 9 save (level 8): "this kind of candle
-doesnt emit light (i dont think) so make it emit".
+User, 2026-11-18, from their UI slot 9 save (level 8): this kind of candle
+probably did not emit light, so make it emit.
 
 Private runs only: lab `recomp/analysis/d57h/` (local; the D57M probe with a
 private profile and its own card copy holding the user's UI slot 9 of
@@ -14,7 +14,7 @@ settings before and after (unchanged).
 
 ## The candle (MEASURED)
 
-The user's "i dont think" was right: the candle gave no light of its own. In
+The user's guess was right: the candle gave no light of its own. In
 the slot's room (level 8, room 36) the nearest lamps are the level file's two
 candle lamps on the larger type-498 props, 2900 and 4500 away; no lamp, prop
 light or scan lamp sits at this candle, and no level's lamp file binds its

@@ -1,10 +1,10 @@
 # D08V1 - Modernized controls lost after a chain top exit
 
-Status: **Accepted** (2026-10-07, user: "you can probably see my playtest log, i'm very happy with how it played, everything felt comfortable replaying that area"). Playtest log `session-20261007-202257.log`: two chain top exits (196), no `[TTK identity]` line, no identity lease loss. Modernized only; Vanilla unchanged.
+Status: **Accepted** (2026-10-07, user-accepted after replaying the area). Playtest log `session-20261007-202257.log`: two chain top exits (196), no `[TTK identity]` line, no identity lease loss. Modernized only; Vanilla unchanged.
 
-User report (2026-10-07): "where i missed a jump, and somehow duke never went
-back into modern controls mode, and ive lost the ability to control him ... we
-must basically make sure that modern controls take precidence over everything".
+User report (2026-10-07): after a missed jump Duke never returned to modern
+controls and could no longer be controlled; modern controls must take
+precedence over everything.
 
 Evidence log: `recomp/analysis/control-loss-20261007/session-20261007-195012.log`
 (binary `3c0ca76e...`). Private test runs: `recomp/analysis/d08v1-20261007/`

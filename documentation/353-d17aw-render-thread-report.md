@@ -4,8 +4,7 @@
 emulates; a host render thread draws and presents the worker redraws, so the
 slot 10 vista and the slot 2 moat hold 180 presents/s with the game at 60
 fields/s, and loads have no slow second. Polymorph only; Classic frozen;
-Vanilla unchanged. Status: Done (user-accepted 2026-11-01: "it plays
-beautifully ... fully accept"). The stage 1 report is below; R2 was chosen
+Vanilla unchanged. Status: Done (user-accepted 2026-11-01). The stage 1 report is below; R2 was chosen
 and is implemented (see Implementation at the end).
 
 Evidence is local under `recomp/analysis/d17aw/`: `budget.py` (per interval:
@@ -185,7 +184,7 @@ playtest.
 
 ## Implementation (stages 2a and 2b, accepted)
 
-User, 2026-11-01: "im so ready, lets go" (R2). Built as reported, with two
+User, 2026-11-01: chose R2. Built as reported, with two
 changes found while measuring: one render thread by default (a second one
 gives no gain on this 8-core machine), and the title's governors adapted to
 an asynchronous feed.
@@ -283,8 +282,7 @@ an asynchronous feed.
 
 ### Acceptance
 
-User, 2026-11-01: "perfect. it plays beautifully. you can check my logs to
-make sure its all in order. fully accept. lock it in, close us out". Their
+User, 2026-11-01: accepted, and asked for the session logs to be checked. Their
 session (slot 2, about 7 minutes): one step down to every 2nd refresh right
 after the load (audio ring 28 of 180 ms), recovered, then 180.0 presents/s in
 every full minute; window-close exit without a crash; RSS 408 to 472 MB,

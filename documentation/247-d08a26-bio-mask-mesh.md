@@ -118,7 +118,7 @@ No framework code changed in this lighting revision.
 
 ## Acceptance and closeout - 2026-10-25
 
-User: "awesome, commit and push!! lock it in and close us out". The mesh,
+User accepted. The mesh,
 framing/motion and final native-lighting candidate are accepted. Documentation
 and implementation commit/push are explicitly authorized as MusicMonsterMod.
 

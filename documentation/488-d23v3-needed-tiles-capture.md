@@ -1,13 +1,13 @@
 # 488 - D23V3: the snapshot capture copies only the tiles redraws read (field laptop)
 
-Autonomous overnight session of 2026-11-16 (laptop lane: code in a desktop
-worktree, built and measured on the field laptop over SSH). User: "D23V3:
-list every reader of the snapshot surface (render threads' lazy loads, the
+Overnight session of 2026-11-16 (laptop lane: code in a desktop
+worktree, built and measured on the field laptop over SSH). Scope (selected
+by the user), D23V3: list every reader of the snapshot surface (render threads' lazy loads, the
 validator, rp_band_direct, the band copy), log the tiles each reads in UI 2,
 8, 9 at 120 and 180, then capture only tiles a redraw can read before
 writing them. Exact: readback check, PSX_RT_VALIDATE, matched shots,
 Vanilla unchanged; measure with d23v2.sh/v2sum.py (target <= 0.53 ms a
-frame)."
+frame).
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 

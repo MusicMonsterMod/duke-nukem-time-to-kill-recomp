@@ -1,6 +1,6 @@
 # D08A17 - Power-up countdowns
 
-Status: **Done** (user-accepted 2026-10-08: "confirmed it's all working as intended"). User request: give invincibility,
+Status: **Done** (user-accepted 2026-10-08). User request: give invincibility,
 invisibility and Double Duke a visible countdown like the steroids box
 (D08A8), Quake-style. Modernized only; Vanilla unchanged.
 

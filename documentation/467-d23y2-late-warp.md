@@ -1,7 +1,6 @@
 # 467 - D23Y2: late warp research spike
 
-**Cancelled (user, 2026-11-13: "lets just absolutely can that warp thing. its
-awful"). The code, the `--late-warp` flag and the manual entry are removed;
+**Cancelled (user decision, 2026-11-13, after the playtest in section 8). The code, the `--late-warp` flag and the manual entry are removed;
 this note stays as the record of what was measured and why it failed
 (sections 8 and 9: a rotation over the game's ~100 ms pipeline smears a third
 to half of the screen on every turn and snaps back on fast ones).**
@@ -13,7 +12,7 @@ field laptop. Acceptance: 120 pictures a second at 2x with CPU as the
 original 60 (all threads under 75%), GPU busy under 80%, input to picture
 under 50 ms (note 462's probe), the artefacts listed. Built as an
 experimental option, off by default; D23Y3 decides the player build.
-Autonomous session, 2026-11-13.
+Session of 2026-11-13.
 
 Evidence labels: MEASURED (the field laptop, this session), CODE, INFERRED.
 
@@ -176,8 +175,8 @@ the user's judgement of the 30-image world motion under a 120 camera.
 
 ## 8. The user's playtest (2026-11-13)
 
-User: "late warp is completely unplayable. it stutters and glitches like
-absolutely crazy." Their session (`--late-warp 120` at 3x): the game itself
+The user found late warp completely unplayable, with severe stutter and
+glitches. Their session (`--late-warp 120` at 3x): the game itself
 fell to 44-46 frames a second (the GPU at 3x, section 4), and 1,623 of about
 5,600 presents in the first minute were refused (drawn unwarped, a snap back
 to the old camera). The host was quiet (no backup, update or other load in
@@ -188,7 +187,7 @@ look was 0-5 degrees at a moderate turn and 5-20 degrees at a fast one
 whenever Duke turns; refusals there were 9-15 (over 35 degrees), so the
 user's turns were faster or the newest look was unavailable (the counters
 now split the two). In the same session the user found FRAME RATE 120 (the
-redraws) "playable", "how the real 60fps should actually feel": its governor
+redraws) playable and closer to how 60 fps should feel: its governor
 held it at every 2nd or 3rd refresh, about 44-46 redrawn pictures a second,
 each with the newest camera and no uncovered edges.
 

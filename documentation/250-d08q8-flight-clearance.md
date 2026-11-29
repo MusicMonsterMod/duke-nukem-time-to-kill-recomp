@@ -214,7 +214,7 @@ evidence; remaining campaign surfaces and user feel still need playtest.
 
 ## Acceptance and closeout - 2026-10-25
 
-User: "lock it in and close us out!!" D08Q8 is Done. This accepts the final
+User accepted. D08Q8 is Done. This accepts the final
 ordinary-flight surface following revision and authorizes the documentation,
 implementation commit and push. The final candidate hash above is the accepted
 executable. No post-acceptance gameplay edits, builds or launches were made.

@@ -272,8 +272,7 @@ missing replay intervals are reported as unavailable, never as zero latency.
 
 ## Acceptance and closeout - 2026-10-26
 
-User: "ok awesome! with these findings, we can mark this job as complete and
-close it out". D23 is Done. This accepts the bounded baseline and documented
+User accepted the findings and marked the job complete. D23 is Done. This accepts the bounded baseline and documented
 measurement limits, and authorizes committing and pushing its report, chart,
 evidence summary and authored repeat/summarize tools.
 

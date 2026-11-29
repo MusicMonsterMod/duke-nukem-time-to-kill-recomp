@@ -1,7 +1,7 @@
 # D08K9 - Crouch held through a jump
 
 Status: Done (user-accepted 2026-10-22). User accepted the functional result
-and final Crouch-toggle/menu revision: "lock it in, close it out!"
+and final Crouch-toggle/menu revision.
 Documentation, commit and push closeout authorized.
 
 ## Change
@@ -80,7 +80,7 @@ coverage remains separate; D08K10 and D08K11 are separate refinements.
 
 ## Menu revision after functional acceptance
 
-User: "functionally its perfect"; requested hiding Landing from Advanced
+The user accepted the function and requested hiding Landing from Advanced
 and making this part of the Crouch toggle. Landing is removed from Advanced,
 and CROUCH's help names crouch walking and crouch on landing. D08K9 now
 follows CROUCH alone; the legacy landing preference cannot disable it.
@@ -96,8 +96,8 @@ No commit or push; revised menu/toggle behavior ready for review.
 
 ## Acceptance
 
-The user accepted the functional behavior as "functionally its perfect",
-then accepted the final menu/toggle revision with "lock it in, close it out!".
+The user accepted the functional behavior,
+then accepted the final menu/toggle revision.
 The accepted baseline is
 `a77ba035cdbbbfa983e6f02ca1d02aca552f97c1bf07531afa672f0e1d0bef91`.
 The earlier pending-review statements above record the diagnostic stages;

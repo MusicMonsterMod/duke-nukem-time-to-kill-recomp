@@ -1,6 +1,6 @@
 # D08A27 - Widescreen toxic gas (accepted)
 
-User accepted the candidate on 2026-10-25: "lock it in and close us out. perfect".
+User accepted the candidate on 2026-10-25.
 D08A27 is Done; implementation, documentation, commit and push are authorized.
 
 ## Implementation

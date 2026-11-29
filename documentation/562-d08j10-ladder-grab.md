@@ -1,6 +1,6 @@
 # D08J10 - Onto a ladder through the climb (LADDER CLIMBING)
 
-2026-11-26 to 2026-11-27. Done (user-accepted 2026-11-27: "great!! the best yet"; follow-up D08J11, a one-armed hang while armed).
+2026-11-26 to 2026-11-27. Done (user-accepted 2026-11-27; follow-up D08J11, a one-armed hang while armed).
 
 ## The complaint
 
@@ -8,11 +8,10 @@ User, 2026-11-14 playthrough: Duke climbs unusually slowly at the start of a
 ladder, until his feet reach it. Proposed: ADVANCED, LADDER CLIMBING, MODERN
 full climbing speed from the grab, CLASSIC the original start.
 
-First candidate (same day): the entry clips played 2.5x faster. User: "i dont
-like the animation at all here unfortunately. it's just the low rungs anim
-speeded up. i think duke could be animated properly climbing more like his
-normal hand climb style like muscling himself up, rather than reusing this
-animation just speeded up." That candidate is gone; this note describes its
+First candidate (same day): the entry clips played 2.5x faster. The user
+rejected it: the low-rungs clip sped up; Duke should be animated properly,
+climbing like his normal hand climb, muscling himself up, rather than reusing
+that clip faster. That candidate is gone; this note describes its
 replacement.
 
 ## Measured (original)
@@ -78,10 +77,9 @@ CLASSIC), live on CONFIRM; profile schema 82 (`ladder_climbing`); `run.py
 
 ## The legs (third candidate)
 
-User, 2026-11-27, on the second candidate: "ok the top part of his body is
-great!! but now you need to sort the legs out, because hes miming as if he's
-on the rungs when hes not ... refine the lower half until his legs get on the
-ladder".
+User, 2026-11-27, on the second candidate: the upper body was right, but the
+legs mimed standing on rungs they were not on; refine the lower half until
+the legs reach the ladder.
 
 Measured offline (`ttk_anim.py` poses of Duke's clips, `recomp/analysis/d08j10/feet.py`)
 against the classic climb: the climb puts the toe joints on rungs at floor -
@@ -116,10 +114,9 @@ after an angled approach), so for the first step his feet climbed in the air
 
 User, 2026-11-27, testing at level 0 room 7 (4346, -9726, 13754), under the
 second alley ladder (bottom about 2060 above the floor; caught with a jump
-and E): "unfortunately i see no change at all. when duke grabs the ladder and
-he hasnt got his whole body on it yet, his legs climb up invisible rungs.
-basically the legs can dangle or sway naturally until they are high enough
-for him to put his feet on the rungs". The third candidate only changed the
+and E): no change at all. When Duke grabs the ladder before his whole body is
+on it, his legs climb invisible rungs; the legs should dangle or sway
+naturally until they are high enough for his feet to reach the rungs. The third candidate only changed the
 ground mount; after a catch 188's legs climbed the air below the ladder.
 
 - After a catch (and 156/210) each leg is held on the original bottom-hang
@@ -139,11 +136,11 @@ ground mount; after a catch 188's legs climbed the air below the ladder.
 
 ## The ledge hang at rest, a slight sway when climbing (sixth candidate)
 
-A fifth candidate solved a straight-down pose (host clip 62); user: "no, the
-legs are now unnaturally close together like a pencil dive, and duke's ass is
-twisted to the side ... what i really wanted was a natural, human hang ... the
-exact hang that duke should do is when you mantle something but leave it
-idle ... this hang while idle, and a slight sway while climbing" (reference:
+A fifth candidate solved a straight-down pose (host clip 62); the user rejected
+it: the legs sat unnaturally close together, like a pencil dive, and the hips
+were twisted to the side. Wanted: a natural human hang, exactly the hang Duke
+does when a mantle is left idle, held at rest, with a slight sway while
+climbing (reference:
 `research/screencaps/Video_2026-11-27_01-34-43.mp4`, the ledge hang 149).
 Clip 62 is gone.
 

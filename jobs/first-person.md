@@ -28,7 +28,7 @@ Build an optional eye-level camera using the verified movement and aiming founda
 
 **Acceptance:** a documented first-level route is playable with correct collision and shot direction, no obstructing head geometry and no missing rooms caused by the camera offset. Mark unsupported states explicitly; moving the camera alone does not complete the job.
 
-**Done - user accepted 2026-09-29** after an extended play session: "i have been playing it for a while, and im insanely happy with it. mark all as accepted. this is phenomenal, and it's like a dream come true."
+**Done - user accepted 2026-09-29** after an extended play session; the user marked all of these jobs as accepted.
 **P** toggles an eye-level view in Modernized
 (independent camera); saved as profile schema 13 `view`, `--view first|third`.
 The eye follows Duke's neck joint through the original camera solve, the head
@@ -71,7 +71,7 @@ wall polygons; third person, Vanilla and the frame budget are unchanged.
 
 ### D11C - Savestates can keep Duke's first-person head hidden (slot 12)
 
-**Done - user accepted 2026-09-30:** "duke's head is back, mark as complete! well done". A stale head-hide bit is reclaimed at Duke's
+**Done - user accepted 2026-09-30:** the user confirmed Duke's head is back. A stale head-hide bit is reclaimed at Duke's
 next draw in either view, so loading slot 12 (or any save taken in first
 person) shows the head again. Verified that the original never sets bit 0 on
 a joint record. The save file itself is not rewritten. See the work log.
@@ -96,7 +96,7 @@ only if the user asks.
 
 ### D11D - First-person eye height from Duke's real proportions (game-wide)
 
-**Accepted - user confirmed 2026-10-05:** "i can confirm that i accept both jobs as complete!" Cause: the cowboy costume (levels 1, 2, 3
+**Accepted - user confirmed 2026-10-05:** both jobs accepted as complete. Cause: the cowboy costume (levels 1, 2, 3
 and 27, the Old West levels) orders Duke's 19 joints differently. The eye
 followed joint 9, which is the neck in every other costume but a hip-height
 part in the cowboy model, so the eye sat about 300 units low (waist height).
@@ -158,7 +158,7 @@ and Vanilla unchanged; user confirms it reads well.
 ### D11F - First person while flying the jetpack (game-wide)
 
 **Done (2026-10-24).** User accepted the final slot-12 correction and explicitly
-requested closeout: "lock it in and accept! close it out!" First person stays
+requested closeout First person stays
 active in Modern, Classic and EDuke32. Modern/EDuke32 keep the pack running at
 floor/platform hover, descend below departed platforms and retain the chosen
 height on release; reflected flames are visible. Native suites and private
@@ -166,7 +166,7 @@ flight/platform routes are recorded in
 [note 220](documentation/220-d11f-first-person-jetpack.md), with coverage limits.
 Implementation and documentation closeout authorized as MusicMonsterMod.
 
-Original user request, 2026-10-06: "add another job in for first person jetpack."
+Original user request, 2026-10-06: a new job for a first-person jetpack view.
 
 Give jetpack flight a first-person eye view for every jetpack scheme (Modern,
 Classic, and the EDuke32 scheme from D08S once it exists): eye anchor through
@@ -184,9 +184,8 @@ well.
 
 ### D11G - New level can start in third person with first person selected
 
-**Cancelled 2026-10-21: cannot reproduce.** User: "cancel the job. i cant
-seem to replicate it either now. if it comes back i'll let you know but close
-it as cant replicate". Reopen if it is seen again. The user later clarified
+**Cancelled 2026-10-21: cannot reproduce.** The user could not
+reproduce it either and asked to close it as cannot reproduce. Reopen if it is seen again. The user later clarified
 that the left click was simply how they restored the view, not the only way.
 
 **Work log (2026-10-21, no repro; no code changed).** Private copy of the
@@ -210,11 +209,10 @@ window losing focus during the level load, an F10 opt-out, or a level-start
 state that keeps the camera lease inactive. A session log from the
 occurrence would decide it.
 
-Opened 2026-10-21 (user, when accepting D20D; not actioned): "starting a new
-level might result in duke loading in third person when first person was
-already selected. an example of this is loading our slot 11 save, and
-starting the next level, and duke starts in 3rd person. when you click the
-left mouse button, it goes back to first person."
+Opened 2026-10-21 (user, when accepting D20D; not actioned): starting a new
+level might load Duke in third person when first person was already selected,
+for example loading the slot 11 save and starting the next level; a left
+mouse click returned the view to first person.
 
 Reproduction to confirm: player UI slot 11, finish the level and CONTINUE
 from the statistics screen (or `endlevel`), with first person selected.
@@ -231,14 +229,13 @@ the user confirms from slot 11.
 
 ### D11E1 - First person drops while swimming underwater (level 6 moat)
 
-**Status:** Done (user-accepted 2026-11-19: "great work. it's very clean playing ... we lock this in"). **Dependencies:** D11E.
+**Status:** Done (user-accepted 2026-11-19). **Dependencies:** D11E.
 
 **Report (2026-11-19 closeout, field laptop playtest):** first person dropped
 to the third-person camera a few times while Duke swam underwater in the
-level 6 moat with Double Duke (logged as seen, not changed). User selection:
-"work on the level 6 moat underwater first-person drop - you can
-autonomously use and test on the field laptop, citadel, and ripspace, using
-the screen".
+level 6 moat with Double Duke (logged as seen, not changed). Selected by the
+user, with testing allowed on the field laptop, the TV PC and the desktop,
+using the screen.
 
 **Scope:** game-wide swim presentation (the shared lease and eye), not the
 moat. **Acceptance:** first person stays in the eye view through underwater
@@ -278,7 +275,7 @@ water near the bottom of that room. One unrelated refusal: anim 191 at 8/0
 
 ### D12 — First-person weapons and state polish
 
-**Done - user accepted 2026-09-30:** "finally, we can mark this as accepted!!"
+**Done - user accepted 2026-09-30.**
 after six framing passes. Duke's own right hand and the
 original weapon meshes are drawn in front of the eye in first person, held in
 each weapon's own firing pose, drawn over walls, with the original muzzle flash
@@ -295,11 +292,11 @@ Resolve held-weapon presentation, body visibility, eye height, recoil, traversal
 
 ### D12A - First-person kick without leaving the eye view
 
-**Done - user accepted 2026-09-30:** "its done! accepted. ... this has been yet another amazing feat of engineering." Queued by the user on 2026-09-29: in first
+**Done - user accepted 2026-09-30.** Queued by the user on 2026-09-29: in first
 person, kicking (Q, the original Boot melee) dropped out of the eye view to
-the original third-person camera. On 2026-09-30 the user asked for no "duke-fu
-spin around" in first person, but a Duke Nukem 3D style kick with Duke's leg,
-"more accurate to aim". Delivered: in the eye view Q is a short quick kick with
+the original third-person camera. On 2026-09-30 the user asked for no spinning
+martial-arts kick in first person, but a Duke Nukem 3D style kick with Duke's leg,
+more accurate to aim. Delivered: in the eye view Q is a short quick kick with
 any weapon, moving or standing, drawn with Duke's own right-leg meshes posed
 from the original front kick (animation 115), hitting along the crosshair with
 the original kick's damage sphere, radius and damage formula. Boot-selected
@@ -346,13 +343,13 @@ map and in LEVEL01, by the same rule; the user confirms. Record the rule so
 later levels inherit it.
 
 **Regression evidence, 2026-10-05 (user, D22B game-wide playtest):** the
-first-person kick already shows Duke's medieval costume ("working beautifully")
-and his Roman / HOG HEAVEN costume ("looks fantastic"). Find out why those eras
+first-person kick already shows Duke's medieval costume
+and his Roman / HOG HEAVEN costume correctly. Find out why those eras
 are right and LEVEL01 is not before changing anything, and keep them right.
 
 ### D12C - Kick impact sound on a real hit only
 
-**Done - user accepted 2026-10-08:** "perfect!! fully accepted." Implemented 2026-10-08. A kick that connects plays the
+**Done - user accepted 2026-10-08.** Implemented 2026-10-08. A kick that connects plays the
 game's own wall-bump thud `0x2007` (bank 2 entry 7, SPU sample `0x1BAA0`, the
 bump call `0x8006b270(0x2007, Duke+4, 0x800)` at `0x800538bc`, no vocal in
 it), played one octave up at three times its table volume (user tuning), once,
@@ -426,8 +423,8 @@ otherwise when selecting it.
     audio.
 12. All existing kick damage and gameplay behaviour is preserved.
 
-Goal: "If Duke's boot actually hits something, I should hear the impact. If his
-boot hits nothing, I should hear nothing."
+Goal (user): if Duke's boot actually hits something, the impact is heard; if
+it hits nothing, nothing is heard.
 
 ### D12D - First-person rocket launcher blocks the view in Challenge Stage 4
 
@@ -436,10 +433,9 @@ the complete base first-person framing, including firing seeds. Challenge
 stages 23/24/25 and all six campaign upgrades checked; native suites pass.
 User fully accepted and authorized closeout. [Note 199](documentation/199-d12d-upgraded-viewmodels.md).
 
-**Original user report, 2026-10-08:** "In challenges, level 24, you spawn in with
-the rocket launcher, however in first person mode, it's view is obscuring your
-vision. We came into a similar bug like this early on when we created first
-person mode for the first time." Evidence: `research/rocket-launcher-challenge.png`
+**Original user report, 2026-10-08:** in challenges, level 24, Duke spawns with
+the rocket launcher, and in first person it obscures the view; a similar bug
+appeared early on when first person was first created. Evidence: `research/rocket-launcher-challenge.png`
 (the launcher fills the middle of the screen in first person).
 
 Historical lead (resolved in note 199): challenge stages 21-26 set upgrade bit (level - 21)
@@ -463,19 +459,16 @@ confirms.
 ### D12E - Third-person quick kick (research report first)
 
 **Status: Done (research closed by the user 2026-11-04; [note 381](documentation/381-d12e-third-person-kick-research.md); implementation D12E1, D12E2). Dependencies: D12A, D12C, D10F1.** User (2026-11-04, playing
-in third person after D10F1): the original third-person kicks ("the like jiu
-jitsu kicks and stuff that he does in third person mode are so slow that you
-will basically get [hurt] if you actually take [it] seriously") make
-third-person play hard; "we want the quick kick to be quick ... exactly the
-same thing as what we do spam it in first person and you have more offense".
-"I underestimated the importance of third person ... it's original identity
-... I want to get third person looking right ... and feeling right and
-playable."
+in third person after D10F1): the original third-person kicks are so slow that
+Duke gets hurt when using them seriously, which makes third-person play hard;
+the quick kick should be as quick and spammable as in first person, giving more
+offense. The user also stressed third person as the game's original identity,
+to be made to look, feel and play right.
 
 Scope: a Modernized option (toggle) between the original kick and a quick
 kick in third person, with the D12A cadence, reach, damage path and D12C
 impact sound; Vanilla, first person and the original-kick setting unchanged.
-It must look professional ("absolutely legit"), not a sped-up spin.
+It must look professional, not a sped-up spin.
 
 Report first (deep research): how third-person action games present a fast
 melee kick or boot (duration, wind-up/recovery, upper-body layering so the
@@ -493,9 +486,8 @@ selects it.
 
 **Status: Done (accepted by the user 2026-11-04, revision 3; [note 382](documentation/382-d12e1-third-person-quick-kick.md)). Dependencies: D12E, D08K4.** Implement the locked design in
 [note 381](documentation/381-d12e-third-person-kick-research.md) section 6
-(user: "let's make this custom kick absolutely spectacular ... try whatever it
-is that you recommend"; inspiration ARPGs and character action, "twitchy third
-person visuals").
+(the user asked for a spectacular custom kick built to the recommendation;
+inspiration ARPGs and character action, twitchy third-person visuals).
 
 - Authored legs-and-pelvis clips on channel 0 (the D08K4 crouch-walk path,
   `ttk-anim.pack`, new `ttk_quick_kick.py`), keyed from 115, foot IK on the
@@ -521,14 +513,14 @@ walking and running; first contact within about 150 ms of the press and
 about 0.45 s per kick, chaining and a held Q repeating; the aim and weapon
 stay up and firing works during the kick; legs alternate; the clip reads as
 an authored snap kick at 60, 120 and 180 Hz (contact sheets plus the user's
-judgement: "absolutely legit"); hit-pause, camera punch and spark only on real
+judgement); hit-pause, camera punch and spark only on real
 hits; damage per kick as in first person; ORIGINAL, first person and Vanilla
 unchanged (native suites, Vanilla route); frame budget unchanged.
 
 ### D12E2 - Third-person kick finisher and enemy payoff
 
-**Status: Cancelled (user decision 2026-11-04: "I'm actually happy with the
-kicks! i wanna leave the kicks at this point"; rumble moved to D09C).
+**Status: Cancelled (user decision 2026-11-04: the kicks stay as they are;
+rumble moved to D09C).
 Dependencies: D12E1.** Scoping found the finisher spec stale (D12E1 revision 2
 replaced the alternating front kick with a single left-leg roundhouse) and the
 reaction 84 shove untraced. Original scope, from
@@ -543,7 +535,7 @@ unchanged.
 
 ### D14 — Widescreen, FOV and visibility
 
-**Done (user-accepted 2026-10-01):** "im very happy with it! i accept!" Modernized opens in true widescreen (default
+**Done (user-accepted 2026-10-01).** Modernized opens in true widescreen (default
 16:9; `run.py --widescreen off|16:9|16:10|21:9|auto`), rendered natively wide
 with the original projection, so nothing is stretched. TTK's portal root
 rectangle is widened so the revealed columns are drawn, the D11B near clip runs
@@ -735,8 +727,8 @@ and default.
 ### D14G - Holstered swimming arms look disembodied in first person
 
 **Status: Done (user-accepted 2026-11-01). Dependencies: D11E, D36H4, D14B, D08O5.** User: in
-first-person swimming with the weapon holstered "the arms looks disembodied"
-(a "weird projection"). Read note 257 (D36) and notes 305/306 (D36H5) first.
+first-person swimming with the weapon holstered the arms looked disembodied,
+as if wrongly projected. Read note 257 (D36) and notes 305/306 (D36H5) first.
 
 Intake research (2026-11-01, private slot-2 moat copy, first person, 60 Hz,
 offscreen; `recomp/analysis/d08o5/shots/sheet.png`, local only): holstered
@@ -772,17 +764,16 @@ checked). Live 60/FOV 90, 120 Hz and FOV 120: connected arms from the screen
 edge, D08O5 draw, restow, private save/load, dive; replay zero failures.
 Limits: one moat route, default costume. [Note 346](documentation/346-d14g-swim-contact-arms.md).
 
-Accepted 2026-11-01. User: "perfect. lock it in, close it out". Closeout,
+Accepted 2026-11-01. User accepted. Closeout,
 commit and push authorized.
 
 ### D14G1 - Swim ascend/descend: arms judder and legs show in first person
 
 **Status: Done (user-accepted 2026-11-19). Dependencies: D14G, D36J5, D11E1.** User (2026-11-19):
-"when swimming in first person, when using space or ctrl to ascend or descend,
-duke's arms judder during the initial button press. this is the only time when
-duke's legs become visible when swimming. if this is shown near a boundary like
-a wall etc, the legs can appear at the torso cuttoff point on screen completely
-disembodied, and in worst case scenario, even backwards."
+when swimming in first person, Duke's arms judder on the initial Space or Ctrl
+press to ascend or descend; this is the only time his legs become visible while
+swimming, and near a boundary such as a wall they can appear at the torso
+cut-off completely disembodied, at worst even backwards.
 
 Scope: first the arm judder on the initial Space/Ctrl press (holstered contact
 rig D14G and armed display arms), then the leg appearance in that phase
@@ -802,7 +793,7 @@ step at the press 2125-2508 -> 106-180 view units; no disembodied thighs in
 matched stills. Python tests OK; controls/near tests do not link on this tree
 (pre-existing). Needs the user's look on the real screen.
 
-Checkpoint 2026-11-19: user: "this part is definitely accepted"; committed
+Checkpoint 2026-11-19: the user accepted this part; committed
 locally (not pushed). Revision 2 (Needs playtest, note 515 section 5): surface
 swimming beside a wall (player UI slot 9 video) - the native camera solver
 pulled the eye 180 down and back toward the pivot when looking down, behind
@@ -811,7 +802,7 @@ D36H9 path), and surface legs use the ladder hip clearance with a 240 margin,
 hidden for a backstroke the setback cannot clear. Slot 9 copy at 180/60 Hz: no
 displaced eye, no shorts in view.
 
-Accepted 2026-11-19. User: "lock it in and close it out. great work". Closeout,
+Accepted 2026-11-19. User accepted. Closeout,
 commit and push authorized.
 
 ### D14H - Jetpack first-person arms: FOV-independent viewmodel projection
@@ -847,9 +838,9 @@ connected with the legs, armed unchanged; replay zero failures. Limits: one
 route, default costume, corner slices at steep pitch as in D36K1.
 [Note 358](documentation/358-d14h-jetpack-arm-projection.md).
 
-Revision 2 (2026-11-02), after the user's first look: "they dont seem to move
-with duke if you turn left and right quickly", "duke's whole body in fact
-really", "and crouching i suppose too". Gameplay heading already follows the
+Revision 2 (2026-11-02), after the user's first look: the arms did not move
+with Duke when turning left and right quickly, nor did his whole body, and
+crouching likely the same. Gameplay heading already follows the
 mouse each game update; the late camera turns each redraw while Duke's
 skeleton is interpolated at 30 Hz, so his body trailed fast turns. Late
 first-person redraws now draw Duke alone through his interpolated yaw at the
@@ -858,14 +849,14 @@ first-person state, holstered or armed. Fixed-offset redraw test at 120 Hz:
 old build swings arms/legs, new holds them; replay zero failures; native
 suites pass. Needs the user's live turn playtest.
 
-Accepted 2026-11-02 (revision 2). User: "that's a winner. lock it in and
-close it out". Closeout, commit and push authorized.
+Accepted 2026-11-02 (revision 2). User accepted. Closeout, commit and push
+authorized.
 
 ### D35 - Comprehensive first-person camera transition audit
 
 **Status:** Done (user-accepted 2026-10-25). **Dependencies:** D11, D11E, D11F, D10B.
 
-**Closeout:** User accepts the first-person work and explicitly closes the overarching D35 job. D35K bounded research and D35K2 toilet use are accepted. D35 remains the category for future reported first-person drops: open a focused child job, reuse notes 222/233-239, and investigate the actual event before widening support. No autonomous campaign sweep or next job is started. Unplayed routes remain evidence limits, not a claim of exhaustive certification. D35N1 is a separate missing-voice report and remains Todo.
+**Closeout:** User accepts the first-person work and explicitly closes the overarching D35 job. D35K bounded research and D35K2 toilet use are accepted. D35 remains the category for future reported first-person drops: open a focused child job, reuse notes 222/233-239, and investigate the actual event before widening support. No campaign sweep or next job is started. Unplayed routes remain evidence limits, not a claim of exhaustive certification. D35N1 is a separate missing-voice report and remains Todo.
 
 Historical research scope follows; accepted child-job statuses above supersede the original planning language.
 
@@ -1013,8 +1004,8 @@ stood in. Not rerun: LEVEL01 box, LEVEL05 movable dumpster. Executable
 [Note 359](documentation/359-d35d1-first-person-push-grip.md). Needs the
 user's playtest.
 
-Revision 2 (2026-11-02), after the user's first look: "functionally, it works
-perfectly. but what is happening is the arms appear to vibrate". Cause: in
+Revision 2 (2026-11-02), after the user's first look: functionally correct,
+but the arms appeared to vibrate. Cause: in
 120/180 Hz redraws the eye (and objects, Duke's joints) are interpolated
 between 30 Hz game ticks, but the grip was anchored to Duke's last-tick
 position (+4..+12); traced in redraws the eye ran up to 29 units ahead of it,
@@ -1027,8 +1018,7 @@ moves with the world within about 0.2 px. Suites pass; slot-12 route at
 180 Hz, replay 0 failures. Executable
 `6872f692f956bd70fda32c29c9fc099246cdbb3e878f0c5d7ee09489f3946bab`.
 
-Accepted 2026-11-02 (revision 2). User: "absolutely solid work! fantastic,
-and accepted" and "lets lock it in and close us out". Closeout, commit and
+Accepted 2026-11-02 (revision 2). User accepted. Closeout, commit and
 push authorized. Follow-up D17AY recorded for draw-time reads of tick-rate
 state.
 
@@ -1122,7 +1112,7 @@ coverage and any remaining limits, then present the result for user playtest.
 
 ### D35G1 - Slot-5 jump edge/corner screen artifact
 
-**Status:** Done, user-accepted 2026-10-25. User: "lock it in and close it out!!".
+**Status:** Done, user-accepted 2026-10-25. User accepted.
 Implementation, tests, backlog research and documentation closeout authorized.
 Explicitly selected for immediate work, 2026-10-25.
 Report: after loading current slot 5, jumping into roughly the ledge edge/corner,
@@ -1200,14 +1190,14 @@ Accepted implementation adds E prompt and native 155-to-198 wall attachment, pre
 position. Player build, controls/input/aim/near suites and private 60/120-setting
 descent/reload/release probes pass. Existing local camera/settings changes retained.
 Evidence and limitations: [note 313](documentation/313-d35i1-wall-top-descent.md).
-User: "lock it in, close it out". Implementation, documentation, commit and push
+User accepted. Implementation, documentation, commit and push
 closeout authorized. No next job selected.
 
 ### D35J - Damage and native inventory transient perspective gaps
 
 **Status:** Done. **Dependencies:** D35.
 
-**Accepted and closed (2026-10-25):** User explicitly requested "lock it all in and close us out" after delivery of the combined idle, inventory, use and mirror candidate. The bounded research result is accepted; enemy-hit variants, knockdown, heavy-fall and water-hazard behavior remain unverified, with no speculative damage fixes or broader acceptance.
+**Accepted and closed (2026-10-25):** User accepted and requested the closeout after delivery of the combined idle, inventory, use and mirror candidate. The bounded research result is accepted; enemy-hit variants, knockdown, heavy-fall and water-hazard behavior remain unverified, with no speculative damage fixes or broader acceptance.
 **Research:** [D35 central audit](documentation/222-d35-first-person-audit.md).
 
 **User-supplied reproduction leads (2026-10-25):** Idle animations may leave
@@ -1242,7 +1232,7 @@ D35J into implementation of those jobs or presume a shared cause.
 
 **Status:** Done. **Dependencies:** D35J.
 
-**Accepted and closed (2026-10-25):** User explicitly requested "lock it all in and close us out" after delivery of the combined idle, inventory, use and mirror candidate. The delivered implementation is accepted. Scope and test limits remain recorded in [note 234](documentation/234-d35j-use-and-idle-first-person.md) and [note 235](documentation/235-d35n-mirror-interaction-and-opacity.md).
+**Accepted and closed (2026-10-25):** User accepted and requested the closeout after delivery of the combined idle, inventory, use and mirror candidate. The delivered implementation is accepted. Scope and test limits remain recorded in [note 234](documentation/234-d35j-use-and-idle-first-person.md) and [note 235](documentation/235-d35n-mirror-interaction-and-opacity.md).
 **Evidence:** [Note 233](documentation/233-d35j-transient-perspective-research.md).
 
 Keep selected first person through native idle fidgets without widening the
@@ -1260,7 +1250,7 @@ Investigate stationary Walk-bit timer reset separately before changing input.
 
 **Status:** Done. **Dependencies:** D35J.
 
-**Accepted and closed (2026-10-25):** User explicitly requested "lock it all in and close us out" after delivery of the combined idle, inventory, use and mirror candidate. The delivered implementation is accepted. Scope and test limits remain recorded in [note 234](documentation/234-d35j-use-and-idle-first-person.md) and [note 235](documentation/235-d35n-mirror-interaction-and-opacity.md).
+**Accepted and closed (2026-10-25):** User accepted and requested the closeout after delivery of the combined idle, inventory, use and mirror candidate. The delivered implementation is accepted. Scope and test limits remain recorded in [note 234](documentation/234-d35j-use-and-idle-first-person.md) and [note 235](documentation/235-d35n-mirror-interaction-and-opacity.md).
 **Evidence:** [Note 233](documentation/233-d35j-transient-perspective-research.md).
 
 Slot 10, hold Scroll Lock, then release: native +0x224 bit 0x200 drops the eye
@@ -1276,7 +1266,7 @@ no redundant view toggle; verify pause/load, third person and Vanilla.
 
 **Status:** Done. **Dependencies:** D35J.
 
-**Accepted and closed (2026-10-25):** User explicitly requested "lock it all in and close us out" after delivery of the combined idle, inventory, use and mirror candidate. The delivered implementation is accepted. Scope and test limits remain recorded in [note 234](documentation/234-d35j-use-and-idle-first-person.md) and [note 235](documentation/235-d35n-mirror-interaction-and-opacity.md).
+**Accepted and closed (2026-10-25):** User accepted and requested the closeout after delivery of the combined idle, inventory, use and mirror candidate. The delivered implementation is accepted. Scope and test limits remain recorded in [note 234](documentation/234-d35j-use-and-idle-first-person.md) and [note 235](documentation/235-d35n-mirror-interaction-and-opacity.md).
 **Evidence:** [Note 233](documentation/233-d35j-transient-perspective-research.md).
 
 Slot 10 E reproduces native lower/upper 277, action bit 0x40 and ordinary
@@ -1290,10 +1280,10 @@ Other NPC variants require explicit evidence rather than numeric-range leases.
 ### D35J4 - Slot-9 time crystal forces third person (bug 5)
 
 **Status:** Done. **Dependencies:** D35J, D35J1-J3, D35M (Done).
-**Selected (2026-10-25):** User instructed "let's go with D35J4 straight away".
+**Selected (2026-10-25):** The user selected D35J4 to start immediately.
 Only D35J4 is selected; the other four reports remain backlog.
 
-**Accepted and closed (2026-10-25):** User instructed "lock it in and close it out!".
+**Accepted and closed (2026-10-25):** User accepted.
 
 **Evidence:** [Note 236](documentation/236-d35j4-time-crystal-perspective.md).
 Slot-9 crystal take/return poses 268/267 now use the existing first-person
@@ -1336,7 +1326,7 @@ and water/gas coverage remain open.
 **Selected scope (2026-10-25):** User supplied current UI slot 5, where opening a door returns Duke to third person, and authorized investigation and a fix. Investigate this event within D35K, reuse accepted use-action policy where supported, and record broader event inventory limits. D35 review does not prevent this bounded investigation.
 **Research:** [D35 central audit](documentation/222-d35-first-person-audit.md).
 
-**Accepted follow-up (2026-10-25):** User: "lock it in, close it out!". The slot-5 perspective fix and visible right-leg kick are Done as D35K1. The broader scripted-event inventory remains Todo; no next job is started.
+**Accepted follow-up (2026-10-25):** User accepted. The slot-5 perspective fix and visible right-leg kick are Done as D35K1. The broader scripted-event inventory remains Todo; no next job is started.
 
 **Slot-5 result (2026-10-25):** Reproduced native hinged-door pose 116 with normal camera ownership. Added it to the existing USE INTERACTION VIEW presentation-only policy; no script override. Player build, four native suites, private 60/120 routes, view-choice comparisons, pause/load and Vanilla action-load completion pass. User accepted the delivered result. [Note 237](documentation/237-d35k-slot5-door.md).
 
@@ -1366,7 +1356,7 @@ the door with Duke's right leg. Existing kick meshes/poses are reused with
 native channel timing; no added damage, sound or door callback changes.
 
 **Acceptance:** User confirms the perspective fix works and explicitly closes
-out the right-leg polish: "lock it in, close it out!". Build, four native
+out the right-leg polish. Build, four native
 suites, 60/120 routes, Third Person comparisons, pause/load and Vanilla
 saved-action completion pass. [Note 237](documentation/237-d35k-slot5-door.md)
 retains evidence and limits. Broader D35K event mapping is not completed.
@@ -1379,7 +1369,7 @@ Current UI slot 5's type-80 toilet uses committed native pose 275 and falls
 back to third person with ordinary camera ownership, then recovers. Reproduced
 at 60/120; [note 238](documentation/238-d35k-interaction-inventory.md).
 
-**Accepted:** User: "its perfect! lock it in." [Note 239](documentation/239-d35k2-toilet-first-person.md). Pose 275 retains first person under USE INTERACTION VIEW; user accepts the delivered framing/comfort. Explicit closeout includes implementation and documentation commit/push.
+**Accepted:** User accepted. [Note 239](documentation/239-d35k2-toilet-first-person.md). Pose 275 retains first person under USE INTERACTION VIEW; user accepts the delivered framing/comfort. Explicit closeout includes implementation and documentation commit/push.
 
 **Scope:** Add bounded presentation support under USE INTERACTION VIEW. Preserve native action lock, event timing, one-time toilet
 effect and weapon stow/redraw. Do not widen locomotion/fire permissions or
@@ -1394,8 +1384,8 @@ are verified. Use only private copies. User playtest required.
 
 **Status:** Done (user-accepted 2026-10-25). **Dependencies:** D35K, D35M, D35K2.
 
-**User report (2026-10-25):** "slot 5, stand up a new background job,
-interacting with the statue goes into 3rd person". Current UI slot 5 is the
+**User report (2026-10-25):** in slot 5, interacting with the statue goes
+into third person (filed as a new background job). Current UI slot 5 is the
 reproduction reference. Do not assume it is the earlier slot-5 door or toilet
 checkpoint. Statue identity, level, pose, trigger route and camera ownership
 remain unverified; this is a user report, not an agent reproduction.
@@ -1421,8 +1411,8 @@ copies. Record limits and obtain user playtest acceptance.
 
 **Accepted:** Current slot 5 is LEVEL09 type-926 statue, native pose 279.
 The bounded USE INTERACTION VIEW fix and validation are recorded in
-[note 240](documentation/240-d35k3-statue-first-person.md). User instructed
-"lock it in and close it out". D35K3, D35 and D35K are Done.
+[note 240](documentation/240-d35k3-statue-first-person.md). User accepted.
+D35K3, D35 and D35K are Done.
 
 ### D35L - First-person death and respawn presentation research
 
@@ -1431,7 +1421,7 @@ The bounded USE INTERACTION VIEW fix and validation are recorded in
 
 **Accepted behavior:** Actor death flags revoke the modern view and the original third-person death presentation runs. Continue/restart/load reset host state and reacquire the selected view when eligible.
 
-**User decision (2026-10-25):** "i like that this one goes into third person and absolutely no issue with how this works"; explicitly requested closing D35L with no action needed. Preserve the existing death and respawn presentation. The proposed first-person death research, DEATH VIEW option and implementation follow-ups are no longer requested.
+**User decision (2026-10-25):** the user likes that this one goes into third person and has no issue with how it works; explicitly requested closing D35L with no action needed. Preserve the existing death and respawn presentation. The proposed first-person death research, DEATH VIEW option and implementation follow-ups are no longer requested.
 
 **Evidence and limits:** Closed on the user's acceptance of existing behavior, not a new agent test of every death variant or recovery route. No gameplay changes, build or launch required. D35 remains Needs review and D35K remains Todo; this decision closes D35L only.
 
@@ -1441,7 +1431,7 @@ The bounded USE INTERACTION VIEW fix and validation are recorded in
 
 **Status:** Done. **Dependencies:** D35A.
 
-**Accepted and closed (2026-10-25):** User explicitly requested "lock it all in and close us out" after delivery of the combined idle, inventory, use and mirror candidate. The delivered implementation is accepted. Scope and test limits remain recorded in [note 234](documentation/234-d35j-use-and-idle-first-person.md) and [note 235](documentation/235-d35n-mirror-interaction-and-opacity.md).
+**Accepted and closed (2026-10-25):** User accepted and requested the closeout after delivery of the combined idle, inventory, use and mirror candidate. The delivered implementation is accepted. Scope and test limits remain recorded in [note 234](documentation/234-d35j-use-and-idle-first-person.md) and [note 235](documentation/235-d35n-mirror-interaction-and-opacity.md).
 **Research:** [D35 central audit](documentation/222-d35-first-person-audit.md).
 
 **D35J baseline evidence (2026-10-25):** [Note 233](documentation/233-d35j-transient-perspective-research.md) reproduces current slot 8 key/door use and slot 9 crystal use (lower 266), plus slot 11 Miner 69er lever use (lower 118). Item upper pose 47 retains first person; the full-body action drops it. All retain normal camera ownership and recover. The implemented presentation-only use path covers these verified selectors.
@@ -1464,7 +1454,7 @@ The bounded USE INTERACTION VIEW fix and validation are recorded in
 
 **Status:** Done. **Dependencies:** D35A.
 
-**Accepted and closed (2026-10-25):** User explicitly requested "lock it all in and close us out" after delivery of the combined idle, inventory, use and mirror candidate. The delivered implementation is accepted. Scope and test limits remain recorded in [note 234](documentation/234-d35j-use-and-idle-first-person.md) and [note 235](documentation/235-d35n-mirror-interaction-and-opacity.md).
+**Accepted and closed (2026-10-25):** User accepted and requested the closeout after delivery of the combined idle, inventory, use and mirror candidate. The delivered implementation is accepted. Scope and test limits remain recorded in [note 234](documentation/234-d35j-use-and-idle-first-person.md) and [note 235](documentation/235-d35n-mirror-interaction-and-opacity.md).
 **Research:** [D35 central audit](documentation/222-d35-first-person-audit.md).
 
 **Scope added by user (2026-10-25):** Current UI slot 12 reproduces the mirror interaction. Current slot 7 reproduces unwanted translucency when Duke approaches a mirror. Both are explicitly part of the ongoing D35J/M candidate work. Keep reflected Duke opaque at close range while preserving intentional power-up effects and Vanilla. The user reported the previous idle/use fixes solid so far, then accepted the combined result and requested closeout.
@@ -1485,7 +1475,7 @@ The bounded USE INTERACTION VIEW fix and validation are recorded in
 
 ### D35N1 - Missing mirror voice line at slot 6 (bug 3)
 
-**Status:** Done (user-accepted 2026-10-30: "working perfectly"; closeout authorized; with D35N2; [note 329](documentation/329-d35n1-n2-mirror-reach.md)). **Dependencies:** D35N (Done).
+**Status:** Done (user-accepted 2026-10-30; closeout authorized; with D35N2; [note 329](documentation/329-d35n1-n2-mirror-reach.md)). **Dependencies:** D35N (Done).
 
 **Cause and fix:** the mirror and its line (pose 278, random line 50-52) are
 native and intact. The mirror stands behind a counter, so the 512-unit E use
@@ -1522,8 +1512,8 @@ line in Modernized with correct timing and repeats, keep Vanilla.
 
 ### D36 - First-person body, arms and interaction presentation quality audit
 
-**Status: Done (research accepted 2026-10-26).** User explicitly requested
-"lock this research job in, and close it out". D36A-F and the roadmap in
+**Status: Done (research accepted 2026-10-26).** User accepted the research
+and requested the closeout. D36A-F and the roadmap in
 [note 257](documentation/257-d36-first-person-presentation-audit.md) are accepted
 as the reference for subsequent first-person presentation work. Source findings,
 private observations, hypotheses and coverage gaps retain their evidence labels.
@@ -1579,7 +1569,7 @@ list coverage gaps instead of claiming comprehensive observation without evidenc
 
 Reproduction reference: load the new Time to Kill level and use the existing
 `dnstuff` cheat. Verify the actual level and weapon identities during research;
-"new Time to Kill level" is the user's description, not a confirmed level ID.
+The level name follows the user's description, not a confirmed level ID.
 Inspect every weapon, alternate weapon sharing an inventory slot, and upgraded
 variant. Do not limit coverage to these reported examples:
 
@@ -1825,13 +1815,13 @@ verification evidence: [note 272](documentation/272-d36h4-unarmed-running-arms.m
 
 **Latest accepted job (2026-10-25): D08Q8 smooth jetpack surface following is Done. User accepted and authorized lock-in/closeout. [Note 250](documentation/250-d08q8-flight-clearance.md). No next job started.**
 
-**Latest accepted job (2026-10-25): D08A24 automatic/instant Bio Mask is Done. User: "lock it in, close it out". Automatic entry/exit, instant use while firing and on/off sound accepted; implementation and documentation closeout authorized. [Note 246](documentation/246-d08a24-auto-bio-mask.md). No next job started.**
+**Latest accepted job (2026-10-25): D08A24 automatic/instant Bio Mask is Done. User accepted. Automatic entry/exit, instant use while firing and on/off sound accepted; implementation and documentation closeout authorized. [Note 246](documentation/246-d08a24-auto-bio-mask.md). No next job started.**
 
-**Latest accepted job (2026-10-25): D08A25 night vision on/off sound is Done. User: "its perfect! lock it in and close us out". Implementation and documentation closeout authorized. [Note 245](documentation/245-d08a25-night-vision-sound.md). No next job started.**
+**Latest accepted job (2026-10-25): D08A25 night vision on/off sound is Done. User accepted. Implementation and documentation closeout authorized. [Note 245](documentation/245-d08a25-night-vision-sound.md). No next job started.**
 
-**Latest accepted job (2026-10-25): D08A23 instant night vision is Done. User: "lock it in, close it out!!". Implementation and documentation closeout authorized. [Note 244](documentation/244-d08a23-instant-night-vision.md). D08A24 remains Todo; no next job started.**
+**Latest accepted job (2026-10-25): D08A23 instant night vision is Done. User accepted. Implementation and documentation closeout authorized. [Note 244](documentation/244-d08a23-instant-night-vision.md). D08A24 remains Todo; no next job started.**
 
-**Latest accepted job (2026-10-25): D08T9 level-5 dumpster repeat grab is Done. User: "perfect! lock it in and close it out". Implementation and documentation closeout authorized. [Note 243](documentation/243-d08t9-level5-dumpster.md). No next job started.**
+**Latest accepted job (2026-10-25): D08T9 level-5 dumpster repeat grab is Done. User accepted. Implementation and documentation closeout authorized. [Note 243](documentation/243-d08t9-level5-dumpster.md). No next job started.**
 
 **Latest accepted job (2026-10-25): D35G1 slot-5 jump edge artifact is Done. User authorized lock-in and closeout. D08A23 instant night vision and D08A24 automatic Bio Mask remain Todo with initial research. [Note 242](documentation/242-d35g1-jump-edge-artifact.md). No next job started.**
 
@@ -1839,23 +1829,23 @@ verification evidence: [note 272](documentation/272-d36h4-unarmed-running-arms.m
 
 **Latest closeout (2026-10-25): D35K2 toilet use, D35K bounded research and overarching D35 are Done by user acceptance. Future first-person drops become focused D35 child jobs; no next job started. D35N1 missing mirror voice remains Todo.**
 
-**Latest accepted job (2026-10-25): D35J4 slot-9 crystal take/return perspective is Done. User: "lock it in and close it out!". [Note 236](documentation/236-d35j4-time-crystal-perspective.md). Other intake jobs remain Todo.**
+**Latest accepted job (2026-10-25): D35J4 slot-9 crystal take/return perspective is Done. User accepted. [Note 236](documentation/236-d35j4-time-crystal-perspective.md). Other intake jobs remain Todo.**
 
 **Backlog intake (2026-10-25): Five user reports queued as Todo only. D35J4 (bug 5, slot-9 time crystal) is first for future work; no job is started. D08Q7, D08T9, D35N1 and D08Q8 record bugs 1-4. Implementation awaits a later instruction.**
 
-**Latest accepted job (2026-10-25): D35I first-person walls and fluid diagonal WASD is Done. User: "fully accepted! lock it in and close it out". [Note 232](documentation/232-d35i-wall-climbing.md).**
+**Latest accepted job (2026-10-25): D35I first-person walls and fluid diagonal WASD is Done. User accepted. [Note 232](documentation/232-d35i-wall-climbing.md).**
 
-**Latest accepted job (2026-10-25): D35F1 chain visibility is Done. User: "totally accept. lock it in and close us out". [Note 231](documentation/231-d35f1-chain-visibility.md).**
+**Latest accepted job (2026-10-25): D35F1 chain visibility is Done. User accepted. [Note 231](documentation/231-d35f1-chain-visibility.md).**
 
-**Latest accepted job (2026-10-24): D35G first-person mantles, ledge hangs and water climb-outs is Done. User: "lock it in, close it out!". [Note 229](documentation/229-d35g-first-person-mantles.md).**
+**Latest accepted job (2026-10-24): D35G first-person mantles, ledge hangs and water climb-outs is Done. User accepted. [Note 229](documentation/229-d35g-first-person-mantles.md).**
 
-**Latest accepted job (2026-10-24): D35F first-person chains/poles is Done. User: "so so good! let's lock it in and close it out!". [Note 228](documentation/228-d35f-first-person-poles.md).**
+**Latest accepted job (2026-10-24): D35F first-person chains/poles is Done. User accepted. [Note 228](documentation/228-d35f-first-person-poles.md).**
 
-**Latest accepted job (2026-10-24): D35E first-person ladder lifecycle is Done. User: "lock it in, close it out!!!". [Note 227](documentation/227-d35e-first-person-ladders.md).**
+**Latest accepted job (2026-10-24): D35E first-person ladder lifecycle is Done. User accepted. [Note 227](documentation/227-d35e-first-person-ladders.md).**
 
-**Latest accepted job (2026-10-24): D35D first-person push/pull/grab is Done. User: "lock it in, and close it out!!". [Note 226](documentation/226-d35d-first-person-push-pull.md).**
+**Latest accepted job (2026-10-24): D35D first-person push/pull/grab is Done. User accepted. [Note 226](documentation/226-d35d-first-person-push-pull.md).**
 
-**Latest accepted job (2026-10-24): D35C jetpack perspective option is Done. User: "lock it in, close it out". [Note 225](documentation/225-d35c-jetpack-perspective.md).**
+**Latest accepted job (2026-10-24): D35C jetpack perspective option is Done. User accepted. [Note 225](documentation/225-d35c-jetpack-perspective.md).**
 
 **Latest accepted job (2026-10-24): D35B swimming perspective option is Done. User fully accepted the First Person / Third Person choice and explicitly requested closeout. [Note 224](documentation/224-d35b-swimming-perspective.md).**
 
@@ -2002,11 +1992,10 @@ the user's playtest.
 
 ### D36H9 - Ledge hang first person: upper arm flicker and legs-only body (slot 9)
 
-**Status: Done (user-accepted 2026-11-04: "thats it, thats a winner. lock it in, close it out"; the flicker fix plus legs moved back to a sliver; [note 306](documentation/306-d36h5-interaction-arm-coverage.md) D36H9 section). Dependencies: D36H8, D35G, D08J7A.** User, reviewing D08J7C
-(video `Video_2026-11-04_08-54-07.mp4`): "when mantling now, the arms
-flicker. for example, from the same save slot, simply jump and grab the
-ledge, and W to climb up, and duke's arms flicker. furthermore you can see
-the disembodied legs in this view too." Slot 9, first person, unarmed: jump
+**Status: Done (user-accepted 2026-11-04; the flicker fix plus legs moved back to a sliver; [note 306](documentation/306-d36h5-interaction-arm-coverage.md) D36H9 section). Dependencies: D36H8, D35G, D08J7A.** User, reviewing D08J7C
+(video `Video_2026-11-04_08-54-07.mp4`): when mantling, the arms flicker, for
+example from the same save slot when jumping to grab the ledge and pressing W
+to climb up; the disembodied legs also show in this view. Slot 9, first person, unarmed: jump
 catch, hang 149, look down and turn right along the wall; an upper arm pops
 in and out at the side of the view, and below the eye only the legs (and the
 holstered pistol) are drawn, no torso.
@@ -2026,12 +2015,11 @@ the torso). Test the slot 9 copy and the D35G alley hang at 60/120/180,
 looking down and sideways; shimmy, pull-up and drop; third person and
 Vanilla unchanged.
 
-**2026-11-04 decision.** User, on what the hang shows when looking down: "he
-could get a torso in this case too"; after the options (D14E already draws the
+**2026-11-04 decision.** User, on what the hang shows when looking down: Duke
+could get a torso here too; after the options (D14E already draws the
 pelvis and vest on the ground, not in hangs) the user chose instead to keep the
-dangling legs and fade them out only while looking down in a hang: "i kinda
-wanna try this. when duke goes transparent when he's in a tight spot, it's
-really the same kind of thing i think". Plan: in first-person ledge hangs
+dangling legs and fade them out only while looking down in a hang, likened
+to Duke turning transparent in a tight spot. Plan: in first-person ledge hangs
 (grab, hang, shimmy) the legs and pelvis use the game's own close-camera fade
 (`first_person.inc` notes it: render context `0x800d67a8` +0x48 semi-transparent,
 +0x4c blend, colors and GTE back color darkened), scaled by downward pitch so
@@ -2070,10 +2058,9 @@ checks were not run). Developer A/B switches: `DNTTK_FP_HANG_EYE=native`,
 `DNTTK_FP_CONTACT_ARMS=camera`, `DNTTK_FP_HANG_LEGS=solid`. Executable
 `a87d304b36c72636bab815b3367ecc7ec3e974701ce7d22d63f17a9034a78ec4`.
 
-**2026-11-04 revision 1 (Needs playtest).** User: "the leg view just isnt it.
-can you revert it back to the hanging legs while i make a decision. and the
-arms seem to have changed too because now i can really badly see Duke's
-disembodied shoulders". Both reverted to the earlier presentation: the legs
+**2026-11-04 revision 1 (Needs playtest).** The user rejected the leg view
+and asked for the hanging legs back pending a decision; the arms had also
+changed, with Duke's disembodied shoulders now clearly visible. Both reverted to the earlier presentation: the legs
 are solid dangling legs again (fade kept only as developer A/B
 `DNTTK_FP_HANG_LEGS=fade`), and the contact-rig shoulders are camera-anchored
 again (body-heading frame only as `DNTTK_FP_CONTACT_ARMS=body`). Kept: the
@@ -2082,9 +2069,8 @@ show no per-tick arm flicker; native controls 147 groups pass. The leg
 treatment waits for the user's decision. Executable
 `0434285d96aba58fdb4980f75fd122a3fdb76f5206127a32120f0bb22c5b4ed6`.
 
-**2026-11-04 revision 2 trial (Needs playtest).** User: "when hanging, all i
-want you to do is try: moving the legs back a few inches on my screen. lets say
-4 inches back as i perceive it." In a ledge hang the dangling leg rig moves a
+**2026-11-04 revision 2 trial (Needs playtest).** The user asked to try
+moving the hanging legs back about 4 inches as seen on the screen. In a ledge hang the dangling leg rig moves a
 further 140 units back along the view heading (the D36J5 leg setback, plus
 140): at FOV 90, the legs' depth and a 27-inch 16:9 screen, about 4 inches
 toward the bottom of the screen. Looking straight down (the 60-degree limit)
@@ -2092,14 +2078,14 @@ they now sit just below the bottom edge; before, their top was about 29% up
 the screen. Developer tuning only: `DNTTK_FP_HANG_LEGS_BACK=<units>`. Pull-up,
 standing legs, arms and eye unchanged. Executable
 `074ace53ff13ae7826f85864ace7ae2af884c2254a248c187ef365d6dd08ed7e`.
-Iterated the same day: "bring em forward an inch", then "basically a sliver
-of leg is all it needs to show". Measured leg top above the bottom edge at the
+Iterated the same day: forward an inch, then only a sliver of leg showing.
+Measured leg top above the bottom edge at the
 60-degree look: 0 units 25.5%, 30 15.3%, 60 9.7%, 80 4.5%, 88 2.3%, 92 1.0%,
 105 and 140 none. Now 88 units (a sliver). Executable
 `89fe6df1b40ee15028a96d25041714ba39a988eba9c7c01de6d1d3d2e47b2ebe`.
 
-**2026-11-04 accepted and closed.** User: "thats it, thats a winner. lock it
-in, close it out", adding "the job was way simpler than we thought". Shipped:
+**2026-11-04 accepted and closed.** User accepted; the job proved simpler
+than expected. Shipped:
 the nested-draw ownership fix, the steady Mantle eye (requested delta through
 the easing hook, 128-unit hang setback) and the hang legs 88 units back (a
 sliver at the lowest look). The leg fade and body-heading shoulders were
@@ -2107,10 +2093,10 @@ rejected and stay off (developer A/B only).
 
 ### D36H10 - Water exit first person: the arms vibrate climbing out of the water (UI slot 12)
 
-**Status: Done (user-accepted 2026-11-05: "fixed! lock it in and close it out"; fix: the pull-up's four animation channels in step, [note 306](documentation/306-d36h5-interaction-arm-coverage.md) D36H10 section); user (2026-11-05): the very next job (after the D10H4 /
-D10H6 closeout). Dependencies: D36H9, D35D1.** User: "my slot 12, when
-climbing out of the water, duke's arms vibrate around ... i feel like this
-may be a small side effect? i am not sure". Quick look on a private copy of
+**Status: Done (user-accepted 2026-11-05; fix: the pull-up's four animation channels in step, [note 306](documentation/306-d36h5-interaction-arm-coverage.md) D36H10 section); user (2026-11-05): the very next job (after the D10H4 /
+D10H6 closeout). Dependencies: D36H9, D35D1.** User: in slot 12, when
+climbing out of the water, Duke's arms vibrate; possibly a small side effect
+(unsure). Quick look on a private copy of
 UI slot 12 (runtime 11; `recomp/analysis/d10h4/slot12.py`, W+E): Duke stows
 the weapon (upper 6, 0, 122), then the water exit runs (mode 8, anim 140,
 first-person action water-exit then mantle, about 1 s) and he walks off. No
@@ -2145,8 +2131,8 @@ the user's playtest. Scripts and evidence: `recomp/analysis/d36h10/` (local).
 
 ### D36H11 - Freezer first person: the left (support) hand does not touch the weapon
 
-**Status: Done (user-accepted 2026-11-07: "perfect, its working! lock it in and close it out"; fix: Freezer support grip held on ready clip 29 key 0 and seated 30 up / 40 toward the eye, implementation below). Dependencies: D36H, D36H1.** User,
-2026-11-07: "the left arm on the freezethrower doesnt connect to the weapon".
+**Status: Done (user-accepted 2026-11-07; fix: Freezer support grip held on ready clip 29 key 0 and seated 30 up / 40 toward the eye, implementation below). Dependencies: D36H, D36H1.** User,
+2026-11-07: the left arm on the Freezer does not connect to the weapon.
 Read the D36 audit (note 257) and the D36H5 notes (305, 306) first, per
 AGENTS.md.
 
@@ -2322,7 +2308,7 @@ view/load/replay restoration and Vanilla. Retain motion/stills, source diagnosis
 measured cost if changed, and explicit limits. If unchanged Q passes review,
 document that finding rather than introduce unnecessary animation changes.
 
-2026-10-28: user accepted revision 3 ("thats it! lock it in and close it out").
+2026-10-28: user accepted revision 3.
 Q uses the same fixed H=256 presentation as weapons, keeping its size/framing
 stable across world FOV 60/75/80/90. Entry/recovery easing remains; the rejected
 adaptive hip translation is removed. Native door projection, weapon framing,
@@ -2372,7 +2358,7 @@ flight, preserving native flight poses and existing grounded arm framing.
 Acceptance: connected visible arms backward/forward/strafe/hover and pitch;
 preserve armed display, fuel/motion, global/action third person, Vanilla,
 semantic costume mapping, draw cleanup, save/load and 60/120 replay.
-User accepted: "lock it in, close it out". Implementation, tests and documentation
+User accepted. Implementation, tests and documentation
 commit/push authorized. [Note 273](documentation/273-d36k1-jetpack-arms.md)
 records source/depth evidence, implementation and bounded verification.
 
@@ -2391,12 +2377,11 @@ night-vision overlays correct. Vanilla unchanged.
 
 ### D47 - First shotgun shot smokes from Duke's left shoulder
 
-**Status: Done (user-accepted 2026-11-08: "lock it in, close it out! good work"; closeout authorized; [note 422](documentation/422-d47-first-shot-smoke.md)). Dependencies: none.**
-User: "the first shoot from the shotgun seems to 'fire' (smoke etc) from
-duke's left shoulder (when viewed from first, and third person). you can see
-the smoke appear for no reason there. why does that happen? small glitch?"
-Only the first shot is reported; seen in both views. User: it has been
-happening "for a good hot minute", before D41B, so D41B did not cause it.
+**Status: Done (user-accepted 2026-11-08; closeout authorized; [note 422](documentation/422-d47-first-shot-smoke.md)). Dependencies: none.**
+User: the first shotgun shot appears to fire (smoke and so on) from Duke's
+left shoulder, seen in both first and third person, with the smoke appearing
+there for no reason. Only the first shot is reported; seen in both views. User:
+it has been happening for a long while, before D41B, so D41B did not cause it.
 Find what places the
 first shot's smoke (and whether the round or flash also starts there), and
 whether it is original behaviour or a regression from the recomp's aim,
@@ -2427,16 +2412,14 @@ aimed muzzle on every press, first and third person, at 60 and 180 Hz (15
 consecutive 180 Hz frames, none at the shoulder). Vanilla: disabled. Input
 and aim suites pass; the controls suite stops at the known D14 HUD check.
 Remaining: at 120/180 Hz the first game frame's redraws still light from the
-old point. User playtest accepted 2026-11-08: "lock it in, close it out! good work"
+old point. User playtest accepted 2026-11-08
 
 ### D48 - Steady left hand on the Gatling gun
 
-**Status: Done (accepted 2026-11-08: "im very happy with it"; [note 423](documentation/423-d48-gatling-steady-hand.md)).**
-User: "can we stabalize duke's left hand with the gatling gun, i dont think
-it needs to violently shake backwards and forwards. you can observe that by
-simply opening the gatling gun and firing with it. is that really how the
-game wants to do it? i think we could aim for a much more professional
-animation". First establish whether the shake is the original firing
+**Status: Done (accepted 2026-11-08; [note 423](documentation/423-d48-gatling-steady-hand.md)).**
+User request: steady Duke's left hand on the Gatling gun, which shakes violently
+backwards and forwards when simply selecting and firing it; asked whether the
+game intends it and asked for a much more professional animation. First establish whether the shake is the original firing
 animation or comes from the recomp (first-person presentation, D36 arms,
 recoil or aim work), in which views it shows, and what the right hand and
 gun do meanwhile. Then hold the left (support) hand steady on the gun, with
@@ -2449,7 +2432,7 @@ Gatling in first and third person.
 
 ### D36N - First-person viewmodel motion and grips
 
-**Status: Done (user-accepted 2026-11-28: "lock this in and close it all out"; [note 572](../documentation/572-d36n-viewmodel-motion.md)); filed 2026-11-28 during D08A53 (user: "I feel like we could do so much better with these weapon animations ... this is one of the most important visual aspects of the game and people are going to remember this"; on the Shotgun: "duke holds the shotgun with his left hand under the gun you know I'd like to see how other games do that same pose ... there is a lack of robustness to it or what you would expect out of a first person shooter"). Dependencies: D08A53.**
+**Status: Done (user-accepted 2026-11-28; [note 572](../documentation/572-d36n-viewmodel-motion.md)); filed 2026-11-28 during D08A53 (the user judged the weapon animations one of the most important, most memorable visual aspects of the game, with much room to improve; on the Shotgun, held with the left hand under the gun, the user asked how other games present the same pose, as it lacks the robustness expected of a first-person shooter). Dependencies: D08A53.**
 
 Today the first-person arms are the native third-person animation attached to a
 weapon held still in front of the eye (D12/D36H): each segment's rotation comes
@@ -2479,9 +2462,8 @@ Vanilla and third person unchanged; frame rate never changes.
 and their playtest finds the first-person weapons and arms clearly better than
 D08A53's.
 
-**2026-11-28 implemented (Needs playtest).** User at selection: "work
-autonomously, including the deep research. all decisions will be yours";
-the research chose the design ([note 572](../documentation/572-d36n-viewmodel-motion.md)).
+**2026-11-28 implemented (Needs playtest).** Selected by the user, including
+the deep research; the research chose the design ([note 572](../documentation/572-d36n-viewmodel-motion.md)).
 
 - **Research:** three studies in `research/d36n/` (local, about 19,000
   words): the released source of Duke 3D/EDuke32, Quake, Quake III,
@@ -2524,8 +2506,8 @@ the research chose the design ([note 572](../documentation/572-d36n-viewmodel-mo
   unchanged; crouch, swim and climbs ease the layer out; the muzzle flash is
   not view-locked.
 
-**2026-11-28 user playtest, round 2 (Needs playtest).** User: "the new
-weapon motion looks fantastic". Fixed ([note 572](../documentation/572-d36n-viewmodel-motion.md) round 2):
+**2026-11-28 user playtest, round 2 (Needs playtest).** The user approved
+the new weapon motion. Fixed ([note 572](../documentation/572-d36n-viewmodel-motion.md) round 2):
 
 - **Gatling and Buffalo wrist twisting** after switching while running
   without stopping: the D08A53 roll lock learned a weapon's rest roll only at
@@ -2537,25 +2519,24 @@ weapon motion looks fantastic". Fixed ([note 572](../documentation/572-d36n-view
   factor per frame now; the Freezer and RPG had the same exposure.
 
 **2026-11-28 user playtest, round 3 (Needs playtest).** User: the Energy
-Weapon's "outer right-most section down the barrel ... continues to
-disappear ... that seems to be the only issue left!" The face sits about 2.5
+Weapon's outer right-most section down the barrel still disappears, the only
+issue left. The face sits about 2.5
 degrees from turning away (the model has nothing behind it); the look lag,
 bob and run carry crossed that. For the Energy Weapon only, the motion's
 muzzle-down, muzzle-left and top-left rotations are softly limited (0.8, 0.5,
 0.8 degrees) and its travel right to 4 units; stills sweeps confirm the face
 draws at the limits ([note 572](../documentation/572-d36n-viewmodel-motion.md) round 3).
 
-**2026-11-28 accepted and closed.** User, after round 3: "i can confirm it
-appears good on my end right now", then "lock this in and close it all out".
+**2026-11-28 accepted and closed.** User accepted after round 3.
 Done. The Energy Weapon's motion limit (round 3) is a safety net: the user
-saw the same face vanish in its idle gestures and asked for "a real fix",
+saw the same face vanish in its idle gestures and asked for a real fix,
 filed as [D36O](#d36o---first-person-weapon-model-repair).
 
 ### D36O - First-person weapon model repair
 
-**Status: Done, user-accepted 2026-11-28 ("lock it in and close it out!! its working!!"; requested 2026-11-28 at the D36N closeout: "i
-think we properly fix the weapon model ... that should also contain a review
-of all the other weapons to see if similar problems occur too. a real fix").
+**Status: Done, user-accepted 2026-11-28; requested 2026-11-28 at the D36N
+closeout: a proper fix of the weapon model, with a review of all the other
+weapons for similar problems.
 Dependencies: D36N.**
 
 In first person the Energy Weapon's housing loses its outer right face
@@ -2636,7 +2617,7 @@ playtest confirms the Energy Weapon at any angle.
 
 **2026-11-28 - round 2: the corner above Duke's right hand (Needs playtest).**
 User, after the first fix: still blinking while walking and turning (video
-15:20), "at the corner, above the top left of Duke's right hand". Not a
+15:20), at the corner above the top left of Duke's right hand. Not a
 culled face (hole detector 0): the viewmodel was painted by mean depth with
 no depth test, and the white bracket and the housing face beside it swapped
 order between game frames and redraws. The held weapon and arms are now
@@ -2648,21 +2629,19 @@ near (D36O group extended), controls 170, input, Python 293 OK. Remaining:
 the user's playtest (walking and turning with the Energy Weapon; the blink
 was not measured away in the lab).
 
-**2026-11-28 - closeout (Done).** User playtest: "its working!! now we have
-extremely professional looking new animations for every single one of the
-weapons"; "lock it in and close it out". The Energy Weapon holds up while
+**2026-11-28 - closeout (Done).** User playtest: working, with the new
+animations judged professional on every weapon. User accepted. The Energy Weapon holds up while
 walking, running, turning and through its idle gestures. Not changed: the
 Crossbow's opening beside the trigger (reads as authored; a possible
 follow-up if the user wants it closed).
 
 ### D65 - Left hand meets the crossbow grip
 
-**Status: Done, user-accepted 2026-11-29 ("thats it! lock it in and close it out"; filed 2026-11-29
+**Status: Done, user-accepted 2026-11-29 (filed 2026-11-29
 from a user report during the D17BF10 playtest). Dependencies: D36O (Done).**
 
-User, 2026-11-29: "duke's left hand doesnt connect properly with the bottom of
-the crossbow, so review the pose. it's just a small tweak visibly but i've only
-just noticed it".
+User, 2026-11-29: Duke's left hand does not connect properly with the bottom
+of the crossbow; review the pose (a small visible tweak, only just noticed).
 
 - Scope: the left hand's hold on the underside of the crossbow. Review the
   pose and close the gap so the hand visibly holds the weapon.
@@ -2716,8 +2695,7 @@ just noticed it".
 
 **2026-11-29 - round 2: the glove seated on the stock (Needs playtest).**
 User, on round 1 (`research/screencaps/crossbow.png`, a medieval level):
-"i would argue to say this is worse than before. his left hand completely
-doesnt even touch the crossbow now".
+worse than before; the left hand no longer touches the crossbow at all.
 
 - Cause of the miss (S/L, lab log of the support wrist in gun axes and a
   RAM dump of the hand and Crossbow meshes): the wrist joint lands at the
@@ -2746,6 +2724,6 @@ doesnt even touch the crossbow now".
 - Tests: controls 176 groups, near, input, aim, console syntax, Python 294
   OK. Remaining: the user's playtest, especially in the medieval costume.
 
-**2026-11-29 - closeout (Done).** User: "thats it! lock it in and close it out". The round 2 glove seat is the
+**2026-11-29 - closeout (Done).** User accepted. The round 2 glove seat is the
 accepted build. Not covered by pictures: the Crossbow draw (logged lifts
 only), crouching and swimming.

@@ -1,6 +1,6 @@
 # D17BN - Floor blood lit from the wrong side of its floor
 
-Status: **Done, user-accepted and closed out 2026-11-21** ("it's now fixed! to an exceptionally high standard", "lock it in and close it out"). Job board: D17BN. Owner code:
+Status: **Done, user-accepted and closed out 2026-11-21**. Job board: D17BN. Owner code:
 `recomp/src/ttk/near_clip.cpp` (`emit`, the lit corners of a host
 polygon) and `recomp/src/ttk/model_depth.inc` (`model_link`, which marks
 D17AT's decals).
@@ -8,9 +8,9 @@ D17AT's decals).
 ## Report
 
 User, 2026-11-20 (UI slot 12, TIME TO KILL, level 0, looking down at a
-large blood pool on the tiled floor): "it's flickering again. i'd like the
-blood splatters to not flicker like i thought we fixed this, this must be
-aggressively fixed." Save copy in `research/savestates/d17bn/` (local).
+large blood pool on the tiled floor): the blood flickered again, after an
+earlier fix; the splatters must not flicker, and the fix must be thorough.
+Save copy in `research/savestates/d17bn/` (local).
 
 ## What flickered
 

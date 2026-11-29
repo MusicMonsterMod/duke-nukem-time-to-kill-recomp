@@ -1,6 +1,6 @@
 # D20I - LEVEL STATS and the FPS row
 
-2026-11-03. Status: Done (user-accepted 2026-11-03: "lock it in and close it out, this is awesome!", after the steady-text fix of playtest round 1). Job: [D20I](../MODERNIZATION_JOBS.md).
+2026-11-03. Status: Done (user-accepted 2026-11-03, after the steady-text fix of playtest round 1). Job: [D20I](../MODERNIZATION_JOBS.md).
 Builds on [note 179](179-d20b-statistics-screen.md),
 [note 181](181-d20d-richer-statistics.md),
 [note 183](183-d20e-statistics-research.md) and the D24A fonts.
@@ -10,9 +10,9 @@ Builds on [note 179](179-d20b-statistics-screen.md),
 User (2026-11-02): EDuke32's level stats in Modernized play, positioned the
 same way (bottom left, above the HUD), called LEVEL STATS, with an ON / OFF row
 in OPTIONS > DISPLAY, and an FPS row there that stays in step with the
-console's `fps` command. The kill total is dynamic, as in EDuke32. User
-(2026-11-03): "fire up eduke32 and check it out. we wanna replicate it. we
-wanna go cleanroom. check the ttk-fonts doc too".
+console's `fps` command. The kill total is dynamic, as in EDuke32. The user
+(2026-11-03) asked for EDuke32 to be run and observed, a clean-room
+replication, and a check of the TTK fonts note.
 
 ## EDuke32, observed (clean room)
 
@@ -140,8 +140,8 @@ files hash-checked unchanged after every run).
 
 ## Playtest round 1: steady text
 
-User (2026-11-03): "incredibly legit, looking excellent, but ... has some kind
-of small amount of motion to the text". Cause: the presenter samples the
+User (2026-11-03): it looked very good, but the text moved slightly.
+Cause: the presenter samples the
 overlay nearest at a fractional scale (720-line units on the window), and the
 image's width followed the text. TTK's digits are proportional, so every
 change of the time changed the width, the scale and which pixel columns were

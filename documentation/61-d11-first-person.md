@@ -1,6 +1,6 @@
 # D11 - First-person playable prototype
 
-**Done - user accepted 2026-09-29:** "i have been playing it for a while, and im insanely happy with it. mark all as accepted. this is phenomenal, and it's like a dream come true." An optional eye-level camera for Modernized
+**Done - user accepted 2026-09-29**, after extended play. An optional eye-level camera for Modernized
 with the independent camera. **P** toggles first/third person in game. The
 view is saved in the profile (schema 13, `--view first|third`, default third).
 Vanilla, and Modernized with the `original` camera option, never use it.

@@ -1,10 +1,9 @@
 # 476 - D23V GPU floor, D23N2B piece 6, D23Y7 and D23AA (field laptop)
 
-Autonomous session of 2026-11-15 (night) on the field laptop (i7-5600U,
-2 cores / 4 threads, Intel HD Graphics 5500, 60.01 Hz panel). User: "work on
-these performance jobs on the field laptop, in this order, autonomously:
-1. D23V GPU floor ... 2. D23N2B, then D23N3, then D23N4 ... 3. D23Y7 ...
-4. D23AA ... Don't stop to ask; make the sensible call, write down why".
+Session of 2026-11-15 (night) on the field laptop (i7-5600U,
+2 cores / 4 threads, Intel HD Graphics 5500, 60.01 Hz panel). Scope (selected
+by the user), in order: 1. D23V GPU floor; 2. D23N2B, then D23N3, then D23N4;
+3. D23Y7; 4. D23AA; each judgement call written down.
 The user was away for the whole session.
 
 Method throughout: the D23Y6 lab `recomp/analysis/d23y6/` (local, untracked),
@@ -222,8 +221,8 @@ geometry: `draw`, `emit`, `world` and recording host vertices, 4.2 ms of
 title code a job against 2.1 ms at DUKE HILL). The drawbridge object itself
 is not the cost: moved out of view (a diagnostic write in the private copy)
 the polygon count is 1,269, because the castle interior shows through the
-gate instead. INFERRED: the stutter "goes away once the drawbridge is
-lowered" because by then Duke has left the start's long view, not because
+gate instead. INFERRED: the stutter goes away once the drawbridge is
+lowered (as reported) because by then Duke has left the start's long view, not because
 of the bridge.
 
 Tried: the recorder's host-vertex table laid out as one slot a cache line

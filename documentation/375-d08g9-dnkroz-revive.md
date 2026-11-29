@@ -5,9 +5,9 @@
 ## Request
 
 Typing `dnkroz` (or `dncornholio`) while dead brings Duke straight back with
-full health and god mode on, where he died, as in Duke 3D (D08G9; user,
-2026-11-03: "typing dnkroz at the death scene doesnt resurect duke there on
-the spot").
+full health and god mode on, where he died, as in Duke 3D (D08G9; user report,
+2026-11-03: typing dnkroz at the death scene did not revive Duke on the
+spot).
 
 ## Change (Modernized, one player)
 

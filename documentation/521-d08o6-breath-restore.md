@@ -2,7 +2,7 @@
 
 Renamed 2026-11-20 at the user's request (first build: UNDERWATER BREATHING, key `underwater_breathing`; Duke is not breathing under water). A saved old key is carried over quietly.
 
-Status: **Done, user-accepted and closed out 2026-11-20** ("fix accepted! great work king", "close it out big boy!"). Executable
+Status: **Done, user-accepted and closed out 2026-11-20** Executable
 `77eba92b84da4060fd4b466a645b1031910f57306ac7fa4627a69b82a6e9e04e`
 (also carries D17BL, D08A43 and D08A47).
 

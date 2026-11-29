@@ -1,14 +1,14 @@
 # D49F - Laser Gatling bolts fly from the drawn barrel
 
-Status: Done (user-accepted 2026-11-09: "lock it in and close it out"). User decision: Option 3 (real launch from
+Status: Done (user-accepted 2026-11-09). User decision: Option 3 (real launch from
 the barrel), with Option 4 (gun toe-in) if the gun still looked off. It did,
 so both are in.
 
 ## Report
 
-User, after the D49E closeout: "in first person, the lasers appear to fire
-from the direction of the gun and then bend to the direction of the
-crosshair".
+User, after the D49E closeout: in first person, the lasers appeared to fire
+in the direction of the gun and then bend towards the
+crosshair.
 
 ## Cause (measured)
 
@@ -60,8 +60,8 @@ shared by the Gatling Gun and the Laser Gatling (record 28), is now (-12,
 -8.8, 16), was (-12, -26, 16). This is the old pose turned in by yaw alone, so
 the accepted raise and side view stay. At first only the Laser Gatling got
 it; the user then asked for the regular Gatling in the same position
-(2026-11-09: "duke should hold the non-upgraded gatling gun in the same new
-position too"). The mesh's barrel (a hexagonal prism along the hand's +y,
+(2026-11-09: Duke should hold the non-upgraded Gatling gun in the same new
+position). The mesh's barrel (a hexagonal prism along the hand's +y,
 y 120 to 396, centred on x 35, z 14, matching the muzzle vector (34, 400, 14))
 now lies on screen along the line to the crosshair (0.0 deg, was 30.4). Its
 axis meets the view ray about 2700 units out. A toe-in to 5000 units

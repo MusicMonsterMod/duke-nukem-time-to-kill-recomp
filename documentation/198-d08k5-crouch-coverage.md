@@ -1,7 +1,6 @@
 # D08K5 - Final crouch-walk coverage
 
-Status: Done (user-accepted 2026-10-22), completing D08K too. User:
-"total acceptance! lets lock it in and close this one out!!!"
+Status: Done (user-accepted 2026-10-22), completing D08K too.
 Documentation, commit and push closeout explicitly authorized. Verification
 of the final accepted feature, with no implementation or player-setting changes.
 

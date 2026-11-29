@@ -1,6 +1,6 @@
 # D57C - LA subway entrance globe lights
 
-2026-11-22. **Done, user-accepted** ("lock it in and close it out"). User, 2026-11-14 playthrough: the round
+2026-11-22. **Done, user-accepted**. User, 2026-11-14 playthrough: the round
 globe lights outside the subway entrances should give light; audit every LA
 level that has them.
 

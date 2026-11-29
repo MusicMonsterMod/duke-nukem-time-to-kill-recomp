@@ -1,15 +1,15 @@
 # D14G1 - Swim ascend/descend: arms judder and legs in first person
 
 Job: [D14G1](../jobs/first-person.md#d14g1---swim-ascenddescend-arms-judder-and-legs-show-in-first-person).
-Status: Done (user-accepted 2026-11-19: "lock it in and close it out. great work"). Evidence labels as note 257: S source/tests, L lab runtime, U user.
+Status: Done (user-accepted 2026-11-19). Evidence labels as note 257: S source/tests, L lab runtime, U user.
 
 ## 1. The report (U)
 
-"when swimming in first person, when using space or ctrl to ascend or descend,
-duke's arms judder during the initial button press. this is the only time when
-duke's legs become visible when swimming. if this is shown near a boundary like
-a wall etc, the legs can appear at the torso cuttoff point on screen completely
-disembodied, and in worst case scenario, even backwards."
+When swimming in first person and pressing Space or Ctrl to ascend or descend,
+Duke's arms judder during the initial press. It is the only time Duke's legs
+become visible while swimming; near a boundary such as a wall they can appear
+at the torso cut-off point on screen, completely disembodied, and at worst
+even backwards.
 
 ## 2. Cause
 
@@ -52,7 +52,7 @@ above them was what showed. It was removed.
 
 ## 4. Evidence
 
-L (ripspace, offscreen SDL on the real GPU, private profile/cards copies, level 6
+L (the desktop, offscreen SDL on the real GPU, private profile/cards copies, level 6
 moat, holster bound to Z in the copy; `recomp/analysis/d14g1/`, local):
 
 | 180 Hz, holstered | base max hand step | fix | base hip ratio | fix |
@@ -79,7 +79,7 @@ look), the wall case near one moat wall. Human review of the motion needed.
 ## 5. Revision 2 - surface swimming beside a wall (player UI slot 9)
 
 U (after accepting revision 1, video 2026-11-19 16:12): the issue is worse
-when surface swimming; "he ends up behind his own disembodied legs".
+when surface swimming, with Duke ending up behind his own disembodied legs.
 Revision 1 is committed as a local checkpoint.
 
 L (private copy of the player's cards, UI slot 9 = runtime 8: level 6, surface

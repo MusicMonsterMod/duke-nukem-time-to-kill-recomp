@@ -4,7 +4,7 @@
 
 ## Acceptance and closeout
 
-User accepted revision 2: "this is perfect! lock it in and close it out!!!!"
+User accepted revision 2
 D08Z6 is Done. Accepted behavior includes forward carry after clearance and
 first-tap response during the grounded stop. Earlier candidate entries below
 are the implementation/test history, superseded as status by this acceptance.

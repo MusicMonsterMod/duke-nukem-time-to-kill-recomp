@@ -1,6 +1,6 @@
 # D23AF - Campaign-wide performance census and hot-spot surgery
 
-**Status: Done (2026-11-17, user: "lock in this work and close us out"); fixes built off by default except D23AF7.** Job:
+**Status: Done (2026-11-17, user-accepted); fixes built off by default except D23AF7.** Job:
 [D23AF](../jobs/campaign-performance.md#d23af---campaign-wide-performance-census-and-hot-spot-surgery).
 
 The D23 programme so far measured a handful of fixed scenes (UI slots 2, 8,
@@ -12,7 +12,7 @@ scripted route, and ranks where the game is actually heavy.
 
 ### 1.1 Machines
 
-| | desktop (ripspace) | field laptop | citadel (TV PC) |
+| | desktop (the desktop) | field laptop | the TV PC (TV PC) |
 | --- | --- | --- | --- |
 | CPU | i7-5960X, 8 cores / 16 threads | i7-5600U, 2 / 4, 15 W package | Ryzen 3 PRO 3200GE, 4 / 4 |
 | GPU | GTX 1080 Ti | Intel HD 5500 (shares the package) | Radeon Vega 8 (integrated) |
@@ -92,7 +92,7 @@ source), INFERRED.
 
 Every second of every level, all runs (MEASURED; after-savestate seconds
 left out). Targets: the desktop's set rate; the field laptop's and
-citadel's 60 Hz screens. The second view of a pass reused the bakes of
+the TV PC's 60 Hz screens. The second view of a pass reused the bakes of
 the first.
 
 | Machine | Settings | View | Seconds | Redraws own the cadence | Game frames/s median (lowest tenth) | Seconds under 57 | Fresh pictures/s lowest tenth (target) | Emulation thread % median | GPU % clock-weighted median | Package W median |
@@ -108,16 +108,16 @@ the first.
 | Field laptop | SIMPLE 120 | third | 689 | 100% | 60.0 (59.3) | 2 | 56 (60) | 62 | 34 | 14.9 |
 | Field laptop | ULTRA 120 | first | 659 | 1% | 57.9 (32.0) | 307 | 32 (60) | 63 | 46 | 14.9 |
 | Field laptop | ULTRA 120 | third | 643 | 1% | 59.4 (52.4) | 154 | 53 (60) | 58 | 56 | 14.9 |
-| Citadel | pure AUTO (cold bakes) | first | 718 | 100% | 60.0 (59.3) | 0 | 59 (60) | 58 | 12 | 10.1 |
-| Citadel | pure AUTO (bakes from the first view) | third | 728 | 100% | 60.0 (59.3) | 0 | 59 (60) | 58 | 12 | 9.8 |
-| Citadel | pure AUTO (warm) | first | 725 | 100% | 60.0 (59.3) | 0 | 59 (60) | 56 | 12 | 9.7 |
+| The TV PC | pure AUTO (cold bakes) | first | 718 | 100% | 60.0 (59.3) | 0 | 59 (60) | 58 | 12 | 10.1 |
+| The TV PC | pure AUTO (bakes from the first view) | third | 728 | 100% | 60.0 (59.3) | 0 | 59 (60) | 58 | 12 | 9.8 |
+| The TV PC | pure AUTO (warm) | first | 725 | 100% | 60.0 (59.3) | 0 | 59 (60) | 56 | 12 | 9.7 |
 
 Per level and run: `recomp/analysis/d23af/census-summary.json` and the
 report page (local). What bounds each machine:
 
 - Desktop: nothing at 120; at 180 only FAMILY JEWELS in first person (three
   workers saturated; D23AF5). Emulation thread 42-47%, GPU 11-16%.
-- Citadel: nothing; 60 game frames and 59-60 fresh pictures a second in the
+- The TV PC: nothing; 60 game frames and 59-60 fresh pictures a second in the
   lowest tenth on every level, the GPU about 12%, the package about 10 W.
 - Field laptop: the 15 W package. At SIMPLE 120 the redraws hold every
   second (fresh pictures lowest tenth 48-56); at pure AUTO (BALANCED 2x)
@@ -136,13 +136,13 @@ report page (local). What bounds each machine:
   17-18 ms. p95 and spikes are compared only within one presentation mode;
   the ranking uses game speed lost and fresh pictures missing, which both
   modes measure the same way.
-- The first census pass on the field laptop and citadel paid every level's
+- The first census pass on the field laptop and the TV PC paid every level's
   first lamp bake (the bake's key changed with D55A); it is kept as the
   first-visit measurement (D23AF1) and repeated warm (`auto2`).
 - The desktop's per-second "emulation" figure is the busiest thread of the
   main process; during a lamp bake that can be a bake thread (same thread
   name). From 09:00 the census also records `emu_main` (the main thread,
-  which is the emulation thread: checked on citadel and the field laptop).
+  which is the emulation thread: checked on the TV PC and the field laptop).
 - The desktop is offscreen (no window present, no compositor): a lower
   bound for the player's whole-GPU figures.
 
@@ -151,10 +151,10 @@ report page (local). What bounds each machine:
 Ranked by the cost a player sees (game speed lost, fresh pictures missing,
 one-off hitches), across machines. Each is a child job of D23AF.
 
-### 3.1 D23AF1: a level's first lamp bake (field laptop, citadel)
+### 3.1 D23AF1: a level's first lamp bake (field laptop, the TV PC)
 
 MEASURED (cold pass): bakes of 15-27 s on the field laptop (TIME TO KILL
-27.2 s, LET THE GAMES BEGIN 22.8 s, MINER 69ER 17.9 s), 5-8 s on citadel,
+27.2 s, LET THE GAMES BEGIN 22.8 s, MINER 69ER 17.9 s), 5-8 s on the TV PC,
 under 4 s on the desktop. On the laptop the seconds with the game under 57
 frames scale with the bake (TIME TO KILL 26 of 36, LET THE GAMES BEGIN 18,
 levels without a bake 0-4), and the governor's fallback (D23Y1) taken
@@ -172,7 +172,7 @@ Class: real code cost on weak machines, made worse by a policy (backoff).
 ### 3.2 D23AF2: redraw worker restarts (every machine)
 
 MEASURED: the session's first shot stalls one present by 50-61 ms on the
-desktop (6 of 6 runs), 44-47 ms on citadel and 30.5 ms on the field laptop;
+desktop (6 of 6 runs), 44-47 ms on the TV PC and 30.5 ms on the field laptop;
 THE REAPER 62-72 ms once. `DNTTK_SPIKE_TRACE=20` placed it in fields
 2771-2773 (44.5 ms of emulation-thread CPU, hooks under 3 ms of it); the
 field-tagged wall-clock profile (`PSX_PROF_FRAMES=1`) put the extra in
@@ -222,7 +222,7 @@ here (section 4).
 
 ### 3.6 Not hot
 
-- Citadel at pure AUTO: 60 game frames and 60 fresh pictures a second in
+- The TV PC at pure AUTO: 60 game frames and 60 fresh pictures a second in
   every second of all three runs (the redraws 100% of the time), GPU about
   12% clock-weighted. Its first-visit bakes (5-8 s) are D23AF1's.
 - Level starts with warm caches, on every machine (section 3.1).
@@ -245,7 +245,7 @@ fallback and its backoff.
 
 Exactness (MEASURED): a lamp bake's charts are independent and the switch
 only changes when work runs. The .bake files written with the switch on and
-off are byte-identical: desktop 5 levels, citadel 4 levels x 2 repeats
+off are byte-identical: desktop 5 levels, the TV PC 4 levels x 2 repeats
 (one yield-on repeat ended early in the D23AF7 abort; every bake it wrote
 matched).
 
@@ -255,13 +255,13 @@ alternating):
 | Machine | Off | On |
 | --- | --- | --- |
 | Desktop (ULTRA 180) | no effect: 16 CPUs, game 60, 180 pictures | the same |
-| Citadel (real TV) | bakes 6.0-9.7 s, game 59.5-60.2 during them, redraws on throughout, 0 fallbacks | bakes 6.1-10.0 s, game 60.0-60.1, the same |
+| The TV PC (real TV) | bakes 6.0-9.7 s, game 59.5-60.2 during them, redraws on throughout, 0 fallbacks | bakes 6.1-10.0 s, game 60.0-60.1, the same |
 | Field laptop, route only (35 s a level, 2 repeats) | seconds under 57 frames: 8-23 a level; redraws after the bake started: none (one fallback a run, held); fresh pictures median 45.9-59.4 | 0-7 a level; redraws on throughout; 59.0-60.0; 0 fallbacks; but most bakes not finished within the 35 s |
 | Field laptop, staying 100 s (levels 0 and 3, 2 repeats) | TIME TO KILL: bake 28.1-28.2 s, 24 of 127 s under 57, redraws 2%; GOLD AND GUNS: bake 16.7-16.8 s, 7-8 s under 57, redraws 72-80% | TIME TO KILL: bake 110 s / over 120 s, 10 and 29 of 119 s under 57, redraws 100%; GOLD AND GUNS: bake 28.6-31.9 s, 0 s under 57, redraws 100% |
 
 Bakes: every bake written on the field laptop (8 runs, 4 levels) is
 byte-identical with the switch on and off, and the same levels' bakes match
-citadel's byte for byte.
+the TV PC's byte for byte.
 
 Verdict (MEASURED): a clean win for a medium bake (GOLD AND GUNS: no slow
 second, the redraws kept, the bake 1.8x longer). For the heaviest
@@ -310,7 +310,7 @@ rotated, two repeats each):
 | Hand-backs / foreign-generation jobs | - | 0 / 0 | 0 / 0 |
 
 The session's restart stall falls about tenfold; the first shot's single
-restart remains (its fork, about 20 ms): D23AF3. Citadel and the field
+restart remains (its fork, about 20 ms): D23AF3. The TV PC and the field
 laptop: section 4.4.
 
 ### 4.3 D23AF7: the watchdog never wraps (always on)
@@ -323,15 +323,15 @@ compiles the expression and checks a heartbeat 149 us after the sample.
 ### 4.4 Remote A/B
 
 D23AF2 on the real displays (pure AUTO, third person, levels 0, 27, 1 from
-a fresh launch, rotated; citadel three repeats, the third on the final
+a fresh launch, rotated; the TV PC three repeats, the third on the final
 build; the field laptop two, on the final build):
 
 | | Off | Async reap | Async reap + coalesce 120 ms |
 | --- | --- | --- | --- |
-| Citadel: restarts | 6-12 | 6-7 | 4 |
-| Citadel: emulation thread held, whole run | 101-214 ms | 81-89 ms | 60-67 ms |
-| Citadel: a restart, max | 27.7-32.9 ms | 18.4-22.1 ms | 18.7-20.9 ms |
-| Citadel: first shot, longest present (its second, the next) | 28.9-32.7, 17.3-17.5 ms | 19.2-29.8, 17.1-19.8 ms | 26.1-30.2, **32.8-38.6 ms** |
+| The TV PC: restarts | 6-12 | 6-7 | 4 |
+| The TV PC: emulation thread held, whole run | 101-214 ms | 81-89 ms | 60-67 ms |
+| The TV PC: a restart, max | 27.7-32.9 ms | 18.4-22.1 ms | 18.7-20.9 ms |
+| The TV PC: first shot, longest present (its second, the next) | 28.9-32.7, 17.3-17.5 ms | 19.2-29.8, 17.1-19.8 ms | 26.1-30.2, **32.8-38.6 ms** |
 | Field laptop: a restart, median / max | 8.6-11.1 / 14.1-25.1 ms | 4.8-5.2 / 7.2-7.4 ms | 4.4-4.7 / 4.8-5.8 ms |
 | Field laptop: emulation thread held, whole run | 46-89 ms | 30 ms | 12-19 ms |
 | Field laptop: first shot (its second, the next) | 25.7-32.0, 19.7-21.5 ms | 19.3-21.4, 20.3-20.7 ms | 21.0-21.8, **58.7-64.3 ms** |
@@ -341,18 +341,18 @@ Verdict (MEASURED on all three machines):
 
 - Asynchronous reap helps everywhere and regresses nothing: a restart's
   worst case falls from 14-41 ms to 7-26 ms (desktop 39-41 to 22-26,
-  citadel 28-33 to 18-22, field laptop 14-25 to 7), the first shot's
+  the TV PC 28-33 to 18-22, field laptop 14-25 to 7), the first shot's
   present gap by about 3-12 ms; exact by construction, detector 0 in every run. **Proposed
   default on.**
 - Coalescing folds a restart storm into one restart, but in the second
   after a coalesced restart every machine shows a new longest gap (field
-  laptop 59-64 ms, citadel 33-39 ms, desktop 16-21 ms against 7-13): the
+  laptop 59-64 ms, the TV PC 33-39 ms, desktop 16-21 ms against 7-13): the
   hand-over from the live frames back to the redraws (redraw-only mode
   re-engages after 8 good frames). It stays off; it needs a smoother
   hand-over (keep redraw-only engaged across a planned restart) before it
   can pay.
 
-The citadel A/B's second coalesce repeat and a cold-bake repeat ended in
+The TV PC A/B's second coalesce repeat and a cold-bake repeat ended in
 D23AF7's watchdog abort (the builds before the fix); none of the three
 runs on the final build did.
 
@@ -387,7 +387,7 @@ to one launch):
   `--graphics auto`; these save the setting): which looks acceptable and
   which feels smoother. The census says SIMPLE keeps the redraws every
   second (fresh pictures lowest tenth 48-56) where BALANCED drops to 31.
-- Citadel: the same `PSX_RW_ASYNC_REAP=1` session on the TV.
+- The TV PC: the same `PSX_RW_ASYNC_REAP=1` session on the TV.
 
 Not pursued, with reasons:
 
@@ -454,10 +454,10 @@ Verdict (MEASURED): the refinement is better than off on both levels and
 keeps the medium-bake win: about 70% fewer slow seconds on TIME TO KILL,
 none on GOLD AND GUNS, the redraws back for the rest of the level instead
 of off for minutes; the bake takes 1.4-1.6x longer (the level is lit by the
-live lamps meanwhile, as before). Citadel (4 cores) keeps the quarter duty,
+live lamps meanwhile, as before). The TV PC (4 cores) keeps the quarter duty,
 which section 4.1 found neutral there; its seconds are now judged, and its
 bakes caused no fallback in the census. **On by default** since the
-closeout (user, 2026-11-17: "turn the bake yield on by default too");
+closeout (user, 2026-11-17: the bake yield on by default too);
 `DNTTK_BAKE_YIELD=0` switches it off.
 
 ### 6.2 D23AF2: asynchronous reap on by default
@@ -467,7 +467,7 @@ closeout (user, 2026-11-17: "turn the bake yield on by default too");
 ten runs of this section the restart cost matches section 4.4's async
 column (INFERRED from cost; the mode line prints only with
 `PSX_REPLAY_PROFILE=1`): field laptop worst restart 5.0-7.3 ms (async
-7.2-7.4, off 14-25), citadel 16.4 ms (async 18-22, off 28-33). Detector:
+7.2-7.4, off 14-25), the TV PC 16.4 ms (async 18-22, off 28-33). Detector:
 0 foreign-generation jobs, 0 hand-backs, no aborts.
 
 ### 6.3 D23AF8: GRAPHICS grades leave FRAME RATE alone
@@ -493,10 +493,10 @@ second):
 | (census SIMPLE 120, first) | 60.0 / 59.3 | 59.9 / 43.4 | 100% | 3 of 744 | 0 |
 | Field laptop, third person | 60.0 / 59.3 | 59.9 / 55.0 | 100% | 2 of 747 | 0 |
 | (census SIMPLE 120, third) | 60.0 / 59.3 | 59.9 / 54.5 | 100% | 2 of 745 | 0 |
-| Citadel, first person | 60.0 / 59.3 | 60.0 / 59.1 | 100% | 0 | 0 |
-| Citadel, third person | 60.0 / 59.2 | 60.0 / 59.3 | 100% | 0 | 0 |
-| (citadel census, pure AUTO = BALANCED) | 60.0 / 59.3 | 60.0 / 59.1-59.3 | 100% | 0 | 0 |
+| The TV PC, first person | 60.0 / 59.3 | 60.0 / 59.1 | 100% | 0 | 0 |
+| The TV PC, third person | 60.0 / 59.2 | 60.0 / 59.3 | 100% | 0 | 0 |
+| (the TV PC census, pure AUTO = BALANCED) | 60.0 / 59.3 | 60.0 / 59.1-59.3 | 100% | 0 | 0 |
 
 Verdict (MEASURED): SIMPLE at AUTO holds the redraws exactly like the
 census's SIMPLE 120 on the field laptop (the 120 there presented at the
-panel's 60 anyway, D23Y6), and like pure AUTO on citadel.
+panel's 60 anyway, D23Y6), and like pure AUTO on the TV PC.

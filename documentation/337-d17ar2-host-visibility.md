@@ -127,9 +127,9 @@ workers, which is how the matched views below were taken). Counters are in
 
 ## User review 2026-10-30: far-end black holes remain
 
-User: "when you look down the end at the far side of the moat and you still see
-those massive black holes at the end when you look left and right ... there's
-still a lot of stuff popping in and out of existence in slot 10". The session
+User report: looking down the far side of the moat still showed large black
+holes when looking left and right, and in slot 10 a lot still popped in and
+out of existence. The session
 log does not record whether the switch was on (neither the environment value
 nor the console reply is logged).
 
@@ -148,7 +148,7 @@ geometry, as D17AQ found). The remaining pop-in there is not yet identified.
 
 ## Revision 2 (2026-10-30): distant pieces drawn by the host, larger frame budget
 
-User: "yes, i want to have a professional rendition of this working properly!"
+The user chose a full, professional implementation.
 
 Live session (user playing slots 10 and 2 with `hostvis on`, counters read
 over the debug port): 24% of host-selected pieces over the session, about a
@@ -221,9 +221,9 @@ shows the same); FOV 60/120, 4:3, third person and full routes.
 
 ## Revision 3 (2026-10-30): the switch reaches the redraw workers
 
-User playtest of revision 2: "the far end of the moat as viewed from slot 2
-was blank at the peripherals. and the panning left and right in slot 10 was
-the same ... i couldnt tell that anything has even been done."
+User playtest of revision 2: the far end of the moat seen from slot 2 was
+blank at the edges, and panning left and right in slot 10 looked the same;
+no change was visible.
 
 Cause: the player runs at `auto` frame rate (up to 120 Hz), where most
 presented frames are redraws by worker processes forked at startup. The
@@ -246,10 +246,9 @@ tests pass.
 
 ## Playtest result (2026-10-30)
 
-User, revision 3 with the switch reaching every process: "Visually,
-fantastic. performance-wise, it needs a lot of work to make this silky
-smooth! Visually you've got it though, nothing is popping in and out of
-existence anymore, so this is certainly the right direction." Live counters
+User, revision 3 with the switch reaching every process: visually correct,
+with nothing popping in and out of existence any more, so the right
+direction; performance still needed a lot of work to be smooth. Live counters
 over the session: about 312000 host pieces, none handed back, no fallbacks;
 most minutes 75-90 presents/s, with brief drops behind real time that also
 occurred with the switch off (main emulation thread at 100% of one core, no

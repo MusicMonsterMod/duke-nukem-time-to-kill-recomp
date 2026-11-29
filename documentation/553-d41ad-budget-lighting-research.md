@@ -2,10 +2,10 @@
 
 [D41AD](../jobs/lighting.md#d41ad---lighting-enhanced-becomes-the-budget-lighting-mode),
 2026-11-23. Sections 1-6: the research (the cost of today's ENHANCED and
-three designs). The user chose design A ("your recommendation!"); section 7
+three designs). The user chose design A, the recommendation; section 7
 is its implementation, now LIGHTING ENHANCED, and its measurements;
 sections 8-9 the user's further trims and the distance fade. Done,
-user-accepted 2026-11-23 ("thats the one!!!").
+user-accepted 2026-11-23.
 
 ## 1. Method
 
@@ -177,13 +177,13 @@ DISTANCE EXTENDED (D41V).
   `laptop/` holds the laptop scripts (`ab.sh`, `r2.sh`-`r4.sh`), every run's
   census output, the Mesa stats runs and `summary.json`.
 - Four levels, one route, third person, BALANCED 60 only. Not measured: first
-  person, the D57 lights' own levels on the laptop, citadel (Vega 8), the
+  person, the D57 lights' own levels on the laptop, the TV PC (Vega 8), the
   desktop at 180 Hz. The design A and B costs are estimates; a prototype must
   be measured on the laptop before acceptance.
 
 ## 7. Implementation: LIGHTING ENHANCED as the budget mode (design A)
 
-User, 2026-11-23: "your recommendation!" (design A). The name stays
+User, 2026-11-23: the recommendation, design A. The name stays
 ENHANCED for now (a menu label change if the user wants LITE or FAST).
 
 ### What ENHANCED does now
@@ -295,12 +295,11 @@ kept as `.pre-d41ad`). Each round has its own ORIGINAL baseline (it drifts
   reaches use the bake-only program (only worth it once the fixed overhead is
   smaller: the loop itself measured within the noise).
 
-## 8. Trimmed further (user: "trim what it does by 25%")
+## 8. Trimmed further (user: trim what it does by 25%)
 
 User, 2026-11-23, after the laptop playtest: the new ENHANCED looked like the
-old one and "even too high fidelity"; "trim what it does by 25%... turn off
-superfluous lighting and make some serious budget cuts. dont even worry
-about the shadows". Taken as: at least a quarter off its cost over ORIGINAL.
+old one, even too high in fidelity; trim what it does by 25%, turn off
+superfluous lighting and make serious budget cuts, shadows included. Taken as: at least a quarter off its cost over ORIGINAL.
 
 ### Cuts (ENHANCED only)
 
@@ -352,12 +351,12 @@ its low tenth 59 / 55 / 39. The limit earns its keep on large levels. Rounds 8
 and 9 disagree on the trimmed mode (+0.2 and +4.0; ORIGINAL itself moves 3-4
 points between rounds): about +2.5 taken together.
 
-User, on the laptop: the cut's edge "looks like a huge hard shadow that just
-creeps around the surface... makes original actually look better" (the cut
+User, on the laptop: the cut's edge looked like a huge hard shadow creeping
+around the surface, making ORIGINAL look better (the cut
 went by each large triangle's nearest corner, so its edge was jagged and slid
 as the camera moved); reference: EDuke32, where a big room's far end darkens
 smoothly (Build's per-sector visibility and shade tables; fullbright texels
-keep their glow). "make it really lovely."
+keep their glow); the user asked for a polished result.
 
 Now (TEX_VS, budget programs): each vertex carries a fade, 1 to 5000 units
 from the eye and 0 at 8000 (smoothstep; 5/8 of `PSX_BUDGET_FAR` to all of

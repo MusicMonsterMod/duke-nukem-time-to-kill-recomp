@@ -1,8 +1,7 @@
 # D26F - Spawning in-game items, continued: level crystals
 
-Status: **Done (2026-10-07, user: "this is awesome. it works! the crystals
-really do work.").** Research, then the approved design
-(user: "that's how it should work, i love it!") is built. Modernized console
+Status: **Done (2026-10-07, user-accepted).** Research, then the
+user-approved design is built. Modernized console
 only; Vanilla unchanged.
 
 This note is also the project's first **custom pickup** contract: how to make

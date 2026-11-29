@@ -4,7 +4,7 @@ Status: Done, user-accepted 2026-10-25. Explicit lock-in and closeout authorized
 
 ## Acceptance and closeout
 
-User: "its perfect! lock it in and close us out". The final on/off cue and
+User accepted. The final on/off cue and
 in-game mix are accepted. Implementation, licensed audio/provenance, tests,
 manual and documentation are authorized for commit/push as MusicMonsterMod.
 Accepted executable: `a92f2378eb3ed1f9502aee095c22632d463b2eb6be37caca5212a94cc2020313`.

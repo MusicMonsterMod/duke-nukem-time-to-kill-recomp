@@ -1,6 +1,6 @@
 # D08O2B - swim-fire aim on every Duke model
 
-2026-10-18. **Accepted** (user: "it certainly is working, duke shoots in the right direction"; the brief-dive forward drift seen in the same playtest is D08O4). User report (2026-10-09): in player UI slot 3
+2026-10-18. **Accepted** (the user confirmed Duke shoots in the right direction; the brief-dive forward drift seen in the same playtest is D08O4). User report (2026-10-09): in player UI slot 3
 the weapon points down again while swimming and firing; UI slot 2 still aims
 forward. Modernized only; Vanilla unchanged.
 

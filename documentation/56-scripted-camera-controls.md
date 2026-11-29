@@ -7,7 +7,7 @@ wades through water, and meets a ceiling-mounted turret. Playtest after the
 first tank-WASD fallback: the room felt a bit more stable, but Duke returned
 to walking, mouse look died, A/D turned him instead of strafing, Escape then
 resume dropped Modernized capture entirely, and the crosshair vanished. The
-water “registered as quite deeply underwater” even though it is only a wade.
+water registered as fairly deep underwater even though it is only a wade.
 
 Iteration 2 (depth gate, L2/R2 tank A/D, Escape-from-player-update) did **not**
 restore play. Reloading **F7 UI slot 2** (the turret-corner save) then left
@@ -69,7 +69,7 @@ strafe fallback remains. This is not the old security-card freeze.
 
 ## Iteration 5 — live Xvfb/xdotool reproduction (binary `b642ab9f…`)
 
-The user reported "exactly the same issues" on iteration 4. Real SDL input
+The user reported exactly the same issues on iteration 4. Real SDL input
 (Xvfb + xdotool, software **and** OpenGL renderers, the user's own
 `player-profiles.json`, debug `savestate` load **and** the real F7 UI
 `F7 → 2 → l`) against the isolated slot 2 copy, `/tmp/d08p_live_probe*.py`:
@@ -86,12 +86,12 @@ The user reported "exactly the same issues" on iteration 4. Real SDL input
 | Explored | flooded room x 37172–45850, z 100200–108500; S doorway → bridge corridor → 6500-unit drop into deep water (127, state 5); N barrel platform → W walkway dead end. No `0x20000000` camera, no depth ≥ `0x200` reached |
 
 So the wade itself runs at dry-ground speed with mouse look. The one
-reproducible defect matching "W only walks, Shift does nothing, after the
-water": **`clear()` at every recapture forgot physically held keys.** Holding
+reproducible defect matching the report (after the water, W only walks and
+Shift does nothing): **`clear()` at every recapture forgot physically held keys.** Holding
 Shift through F10/F7/Escape-resume, then pressing W: **72/74 at 10.7
 units/frame with the Walk pad (L1) injected**; releasing and re-pressing
 Shift: 78 at 48.7. A player who keeps the run modifier down across the F7
-load or a pause sees exactly "walking only, Shift broken" until Shift is
+load or a pause sees exactly that walking-only, broken-Shift state until Shift is
 re-pressed. Slow wading toward a corridor wall is the original slide.
 
 Second defect found on the way: the Escape release offered recapture in the
@@ -199,7 +199,7 @@ Vanilla is unchanged. stderr tank/lease lines remain.
 ## Acceptance
 
 **Accepted 2026-09-29** — user playtest of F7 UI slot 3 on binary `79a3fd5b…`:
-"it really works. perfectly." D08P is Done. The original playtest brief follows
+user-accepted. D08P is Done. The original playtest brief follows
 for reference.
 
 Playtest from **F7 UI slot 3** (right-hand ledge; run forward along

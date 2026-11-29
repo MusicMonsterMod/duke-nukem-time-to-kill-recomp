@@ -125,7 +125,7 @@ no acceptance, commit or push.
 
 ## Acceptance and closeout - 2026-10-27
 
-User: "lock it in and close us out!!". D10E is Done, including the release
+User accepted. D10E is Done, including the release
 steering correction. The final native controls suite passes with the continuous
 input regression; both fixed private 60/120 routes pass. User acceptance supplies
 the final playtest decision while retaining the named coverage limits above.

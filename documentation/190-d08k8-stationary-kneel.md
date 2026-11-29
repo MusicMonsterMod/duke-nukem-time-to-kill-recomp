@@ -2,7 +2,7 @@
 
 Status: Done (user-accepted 2026-10-22).
 
-User: "this is perfect!! lock it in, close it out". The user accepted the
+User accepted. The user accepted the
 player-facing result and authorized documentation, commit and push closeout.
 
 ## Implementation

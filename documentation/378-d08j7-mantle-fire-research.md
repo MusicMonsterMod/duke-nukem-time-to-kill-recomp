@@ -7,11 +7,9 @@ last sections).
 
 ## Request
 
-User, closing D08J6A: "is it gonna be possible to add in the ability to
-shoot when mantling, like that's just huge because currently it prevents you
-from shooting whatsoever and you might take quite a lot of damage during
-that essentially offenseless time - so if we could also add it in for
-mantling". Duke stows before he grabs a ledge (D08J/D08X E stow) and cannot
+User, closing D08J6A: asked for the ability to shoot while mantling, since
+mantling currently prevents any shooting and Duke can take a lot of damage
+in that defenceless time. Duke stows before he grabs a ledge (D08J/D08X E stow) and cannot
 fire through the hang, the pull-up or the mantle. Vanilla unchanged.
 
 ## How current games handle it
@@ -137,8 +135,8 @@ Instead make every part of the mantle either armed or short:
 ### Not recommended
 
 - Firing during 139/140 with the ground upper body over the mantle legs:
-  this is the legs-only pose D08Z2 removed ("some static pose with his legs
-  and looks weird"), now with both arms off the lip.
+  this is the legs-only pose D08Z2 removed (a static, odd-looking leg pose),
+  now with both arms off the lip.
 - Leaving the weapon out through the E stow: the original reach and mantle
   refuse an armed Duke (D08X), and D08Z2 keeps the upper track on the
   climb; changing that touches every grab rule.
@@ -183,9 +181,9 @@ user save state where enemies attack during a mantle is requested.
 
 ## User decisions (2026-11-04)
 
-User: "1 - yes, 2 - let's talk about this one before moving forward, 3 -
-recommended, 4 - need more info again, 5 - recommended, 6 - check my slot 9
-for this, you can jump directly up and hang, dnkroz is on".
+User: 1 yes; 2 to be discussed first; 3 as recommended; 4 needed more
+information; 5 as recommended; 6 to be checked in the user's slot 9, where
+Duke can jump straight up and hang, with dnkroz on.
 
 - 1: hang and fight with the D08J6A sidearm swap.
 - 3: shorter Modernized pull-up, about 1.0-1.2 s.
@@ -207,8 +205,8 @@ on the lip directly above Duke (`slot9b-fire.png`); health stayed 100 with
 dnkroz. Pressing E only 0.3 s before the jump while armed did not stow in
 time: no catch, landing 105 (the known D08X limit).
 
-User correction: "slot 9 has enemies to the left, there just also happens
-to be an enemy up the top too ... sorry, to the right!". The main threat is
+User correction: slot 9 has enemies to the right, plus one more at the top.
+The main threat is
 to Duke's right along the wall; the pig cop on the lip is extra. Turning the
 camera about 90 degrees right in the hang (`slot9c-right*.png`) did not frame
 them in the private run; the armed firing pose there holds the pistol arm out
@@ -428,7 +426,7 @@ fire; Cross masked while the draw waits), `ttk-aim-test`, `ttk-near-test`.
 
 ## Closeout
 
-2026-11-04. User: "excellent work. lock it in and close it out!". D08J7A is
+2026-11-04. User accepted. D08J7A is
 Done. The mantle stage (2b: weapon up on landing; 3: pull-up about 1.0-1.2 s)
 is the new job D08J7B. The runtime patch re-export was unchanged (no framework
 edits). No gameplay edits, builds or launches after acceptance; no player data
@@ -436,8 +434,8 @@ touched.
 
 ## D08J7C - one-handed armed pull-up and the sidearm return (Done, user-accepted 2026-11-04)
 
-User, reviewing D08J7B: "i think Duke could mantle up with 1 hand with the
-sidearm out you know". Decisions (2026-11-04): W in an armed hang (sidearm
+User, reviewing D08J7B: Duke could mantle up one-handed with the sidearm
+out. Decisions (2026-11-04): W in an armed hang (sidearm
 only) always pulls up one-handed, firing or not; the D08J7B speed; shots in
 the late phase only (knee on the lip to standing); one sidearm return rule
 for the armed pull-up, the D08J7A armed drop and the D08J6A armed let-go
@@ -576,8 +574,8 @@ Xvfb (W in the armed sidearm hang is Up with no stow tap, Cross masked),
 
 ### Revision 1: SIDEARM RETURN option (2026-11-04)
 
-User, on the automatic return: "i'm in 2 minds about whether we switch the gun
-back automatically", then chose to make it a setting ("option 3"), defaulting
+User, on the automatic return: undecided whether the gun should switch back
+automatically, then chose to make it a setting (option 3), defaulting
 to the built behavior.
 
 - OPTIONS > ADVANCED > ITEMS > SIDEARM RETURN: AUTO (default, the 0.75 s rule
@@ -601,8 +599,7 @@ hang predate this job (the same on the D08J7B build); they are job D36H9
 
 ### Revision 2: one-handed pull-up clip, NEVER default (2026-11-04)
 
-User: "i wanna go for a proper one handed look to this. And i think never
-should be the default :( ... we should leave the option there".
+User: a proper one-handed look, with NEVER as the default and the option kept.
 
 - SIDEARM RETURN defaults to NEVER. Profile schema 65: a schema 64 `auto`
   (the revision 1 default) migrates to `never` once; a schema 65 `auto` is
@@ -655,8 +652,8 @@ should be the default :( ... we should leave the option there".
 
 ### Revision 3: shooting the whole way up (2026-11-04)
 
-User: "with the one handed pull up, duke actually never needs to stop
-shooting"; "proceed" on the proposal (drop the early mask, let the aim's
+User: with the one-handed pull-up, Duke never needs to stop shooting; the
+user approved the proposal (drop the early mask, let the aim's
 cover handling decide, aim the gun arm while firing).
 
 - `climb_fire.inc`: `armed_pullup_shot_ready()` covers the whole armed
@@ -695,15 +692,15 @@ cover handling decide, aim the gun arm while firing).
 
 ### D08J7C closeout (2026-11-04)
 
-User: "the work here is absolutely quality. legendary work. i'm really happy with it. lock it in close it out". D08J7C is Done at revision 3 and D08J7B
+User accepted. D08J7C is Done at revision 3 and D08J7B
 is closed with it (same accepted build). First-person presentation of the
 one-handed pull-up is job D08J7D.
 
 
 ## D08J7D - the one-handed pull-up in first person (Done, user-accepted 2026-11-04)
 
-User, on D08J7C revision 2: "do we have a backlog job in to get this
-animation into first person too? it's very close already isnt it".
+User, on D08J7C revision 2: asked for a backlog job to bring this animation
+into first person too, as it already looked close.
 
 ### Owner and behavior (Modernized, first person)
 
@@ -780,5 +777,5 @@ copies only; player saves, cards and settings hash-checked after every run).
 
 ### D08J7D closeout (2026-11-04)
 
-User: "i'm really happy with this progress! lock it in and close it out" D08J7D is Done at executable `396f207794e73cf19a59dfd2c4fe7da89bb7e276f4c3871f4d4d893bd0bec862`. The remaining limits
+User accepted. D08J7D is Done at executable `396f207794e73cf19a59dfd2c4fe7da89bb7e276f4c3871f4d4d893bd0bec862`. The remaining limits
 above stay as recorded. Broader first-person arm coverage is still D36H6.

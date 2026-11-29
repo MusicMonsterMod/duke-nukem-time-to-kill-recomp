@@ -1,6 +1,6 @@
 # D53C - no reach into a Duke 3D security TV
 
-2026-11-21. User-accepted ("lock it in and close it out, perfect").
+2026-11-21. User-accepted.
 Labels: U user report/acceptance, S source/native tests, L isolated runtime observations.
 
 ## Report

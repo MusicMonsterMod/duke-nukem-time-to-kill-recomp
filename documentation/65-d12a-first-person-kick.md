@@ -1,12 +1,12 @@
 # D12A - First-person quick kick
 
-**Done - user accepted 2026-09-30:** "its done! accepted. ... this has been yet another amazing feat of engineering." In the Modernized eye view (D11), **Q** is now a
+**Done - user accepted 2026-09-30.** In the Modernized eye view (D11), **Q** is now a
 short Duke 3D style quick kick. Duke's own right leg (the original leg meshes)
 snaps out in front of the eye, the view never leaves first person, and the hit
 goes where the crosshair points. Any weapon stays drawn. Third person and
 Vanilla keep the original kick.
 
-User request (2026-09-30): no "duke-fu spin around and crazy moves" in first
+User request (2026-09-30): no spinning martial-arts moves in first
 person; something like the Duke Nukem 3D kick, using his leg, and more accurate
 to aim.
 
@@ -155,8 +155,8 @@ mode, facing a pig cop about 520 away). Scripts in `recomp/analysis/d12a-kick/pr
 
 ### First playtest follow-up (2026-09-30)
 
-User: "The kick looks amazing"; knockback and lower damage per kick accepted
-("a sign of thoughtful tuning"); a trash can / garbage bags and the pallet by
+User: the kick was accepted, with the knockback and lower damage per kick;
+a trash can / garbage bags and the pallet by
 the subway entrance should be kickable where the crosshair is; left-click with
 key 1 should kick while moving; the missing thigh needs tuning and options.
 Binary `e48dc442889800d962ace3274f2c4b2f019f50928cddb06a9aff5e20e05e37c3`

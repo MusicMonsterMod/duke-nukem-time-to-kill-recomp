@@ -2,8 +2,8 @@
 
 2026-10-22. Status: Done, user-accepted.
 
-User: "Fully accepted as working, tested in the appropriate locations, and
-again in shallow water, all solid. lock this job in."
+The user tested it in the relevant locations and again in shallow water and
+accepted it.
 Implementation and documentation commit/push explicitly authorized after
 adding the unrelated D17R2 sky backlog. The executable below is the accepted
 regression baseline. Framework export is unchanged and verified against the

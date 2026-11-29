@@ -51,7 +51,7 @@ static struct {
     bool waiting=false;double wait_since=0;LampBakeJob ready;
 } bake_state;
 // D23AF1 (on by default since 2026-11-17; DNTTK_BAKE_YIELD=0 turns it off): a level's first
-// bake after an update ran 15-27 s on the field laptop (5-8 s on citadel) and
+// bake after an update ran 15-27 s on the field laptop (5-8 s on the TV PC) and
 // held the game at 38-50 frames a second throughout, on its 2 cores beside
 // the emulation thread; the redraw governor then took the original
 // presentation and its backoff kept the redraws off for minutes after the

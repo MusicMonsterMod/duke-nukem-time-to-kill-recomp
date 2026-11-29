@@ -4,8 +4,8 @@
 Executable measured: `f57c694de9e655fa7d50f1a109b9c31e7bcf2fcae76590809499591cb419e070`
 (the current player build, after D12E1 and D08A35).
 
-User (2026-11-04): "any tightening we should do between that [aiming], and
-even between third person mouse movement". Board questions: sensitivity,
+User (2026-11-04): asked what tightening aiming and third-person mouse
+movement could use. Board questions: sensitivity,
 smoothing and frame-rate independence at 60/120/180; whether the boom
 compression changes the turn per mouse motion; crosshair against muzzle near
 walls; whether a light aim camera fits TTK; D10E free look.
@@ -164,8 +164,7 @@ ORIGINAL aim option unchanged.
 
 ## Decision (2026-11-04)
 
-User: "i wanna go with your recommendation for an easy smooth and
-professional experience". Going with the recommendations: D10G1 point-blank
+The user approved the recommendations. Going with the recommendations: D10G1 point-blank
 aim first, then D10G2 blocked-shot hint and D10G3 newest-look shot direction
 (board jobs). Declined: mouse turn changes, a fire-triggered aim camera,
 shortening native weapon timing; a ready stance was not requested.

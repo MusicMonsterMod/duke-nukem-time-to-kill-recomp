@@ -1,8 +1,8 @@
 # D23K - Performance parity with EDuke32: research and job plan
 
 Status: report for review (2026-11-11). Job board: D23K; the plan's jobs are
-D23L-D23R with D41G and D41F2. User goal: "performance comparable or better
-than eduke32".
+D23L-D23R with D41G and D41F2. User goal: performance comparable to or better
+than EDuke32.
 
 ## 1. Method
 

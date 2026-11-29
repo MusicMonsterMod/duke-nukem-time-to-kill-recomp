@@ -1,6 +1,6 @@
 # D23J - Lighter Polymorph: base cost of the 180 Hz redraws
 
-Status: Done (user-accepted 2026-11-11: "the playtest felt absolutely perfect"; at most about 50% GPU over the castle, about 40% in UI slot 2, whole GPU, windowed). Job board: D23J; follow-up D23K (parity with EDuke32). Framework only
+Status: Done (user-accepted 2026-11-11 after a playtest; at most about 50% GPU over the castle, about 40% in UI slot 2, whole GPU, windowed). Job board: D23J; follow-up D23K (parity with EDuke32). Framework only
 (`recomp/psxrecomp`, exported in `recomp/patches/time-to-kill-accepted-source.patch`).
 No player-facing option changed; Vanilla draws the same pixels.
 

@@ -1,9 +1,10 @@
 # 495 - D23Y10: publishing a redraw image copies only what changed
 
-Autonomous three-machine session of 2026-11-16 (desktop lane, then the
-field laptop). User: "D3. If time remains: D23Y5's image publish without a
+Three-machine session of 2026-11-16 (desktop lane, then the
+field laptop). Scope (selected by the user), D3, if time remained: D23Y5's
+image publish without a
 copy (copy-on-write fork or a double-buffered image the emulation thread
-writes in place), exact by construction, measured on the laptop."
+writes in place), exact by construction, measured on the laptop.
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 
@@ -119,7 +120,7 @@ emulation thread at 2x and 120 (about what its 3.4% publish share of note
 It stays a developer switch, off by default; default on is the user's
 decision.
 
-## 5b. Citadel (MEASURED)
+## 5b. The TV PC (MEASURED)
 
 The build at `2e10fa8`, AUTO's 3 workers, offscreen, host checked before
 every run:
@@ -141,7 +142,7 @@ two interleaved runs a scene, GRAPHICS and FRAME RATE AUTO, the morning's
 level-3 save, UI 2, 8, 9, DUKE HILL town and the FAMILY JEWELS start:
 pictures 59.8-60 a second and the game at 60 either way on both machines
 (the field laptop's town hands over to the original presentation either
-way). The emulation thread (% of a core, off / on): citadel 47 / 45, 52 /
+way). The emulation thread (% of a core, off / on): the TV PC 47 / 45, 52 /
 50, 61 / 58, 63 / 59, 48 / 45, 53 / 50; the field laptop 52 / 51, 63 / 60,
 69 / 69, 87 / 85, 50 / 50, 63 / 61. A little headroom, no visible change;
 both stay off, default on is the user's decision.

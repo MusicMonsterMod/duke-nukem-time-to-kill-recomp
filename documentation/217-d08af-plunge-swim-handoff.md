@@ -2,7 +2,7 @@
 
 2026-10-24. Done, user-accepted.
 
-User: "yep! its a winner, lock it in and close it out". Acceptance and
+User accepted. Acceptance and
 implementation/documentation commit/push explicitly authorized. No gameplay
 changes, rebuild or new live test after acceptance; the evidence below retains
 its original coverage limits.

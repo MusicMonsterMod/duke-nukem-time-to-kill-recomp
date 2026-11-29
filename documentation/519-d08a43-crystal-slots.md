@@ -1,6 +1,6 @@
 # D08A43 - A crystal put into a level device stays visible
 
-Status: **Done, user-accepted and closed out 2026-11-20** ("fix accepted! great work king", "close it out big boy!"). Executable
+Status: **Done, user-accepted and closed out 2026-11-20** Executable
 `c489e33199f31006a1c5ccb2a928488401d247216441584169cb0cff10613a12`
 (also carries D17BL).
 
@@ -56,8 +56,8 @@ spawn (game thread, Modernized only):
   measured in the lab (+0x1c yaw, +0x1e about x, +0x20 about z). On a flat
   device it would stand on top. For the conveyor slot: (-31635, -10799, -330),
   angles 0, 0, 1024. Taken back, the crystal is set upright (0, 0, 0) for the
-  holders. (Revision 2, user 2026-11-20: "the crystal should insert into the
-  central hole horizontally, not sit vertically on the slot".)
+  holders. (Revision 2, user 2026-11-20: the crystal should go into the central hole
+  horizontally, not stand vertically on the slot.)
 - The game's take unlinks it as before. All state is guest RAM, so savestates
   carry it. A crystal this rule placed whose device let go of it without the
   take is unlinked again. A crystal the game itself has linked somewhere is
@@ -92,8 +92,8 @@ Pictures: `research/before-after/D08A43/`.
 
 ## Cheated crystals (user, 2026-11-20, revision 3)
 
-User: "the red crystal in dnstuff does not appear in the slot ... cheated
-crystals do not appear in the slot still" (natural red and green both show).
+User: the red crystal from `dnstuff` did not appear in the slot; cheated
+crystals still did not appear (natural red and green both show).
 `dnstuff` sets the crystals' found flags but leaves the crystal objects in
 the holders they start in (holders +0x35 still 1, 2, 3; each crystal still
 linked in its room), and the rule left any crystal the game had linked
@@ -110,8 +110,8 @@ The user's first-press report turned out to be this: the first try used a
 
 ## Choosing the crystal (user, 2026-11-20, revision 4)
 
-User: "it would be actually fine to just be able to use any of the 3 crystals
-in that slot". The slot takes any crystal, but its handler's mode 2 asks for
+User: being able to use any of the 3 crystals in that slot would be fine. The
+slot takes any crystal, but its handler's mode 2 asks for
 the first one Duke has (red, green, blue), so with several it always took red.
 Now Enter on a browsed crystal in the mission inventory (D08A18) at a device
 that wants a crystal sets the other found crystals aside for that use (their
@@ -138,8 +138,8 @@ was not checked (the warp is Modernized only). Answered: see Cheated crystals ab
 ## LA's switches took the red crystal (found in D57F, 2026-11-20)
 
 User (D57F playtest, UI slot 6, level 0's time machine with `dnstuff`
-crystals): "the thing didnt open ... the red crystal doesnt show in the
-slot". The red crystal had been set into machine holder 7 and was then
+crystals): the machine did not open, and the red crystal did not show in the
+slot. The red crystal had been set into machine holder 7 and was then
 moved by this rule into object 21, a type 477 switch (kind 1, LEVEL00
 overlay handler 0x800cc14c), whose +0x35 is 1 when on, red's number. Its
 revision 3 step emptied holder 7 (+0x35 0) as if the crystal had been left

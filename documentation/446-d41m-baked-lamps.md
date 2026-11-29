@@ -16,7 +16,7 @@ The live path, as it stands after D41G and D41F2 (code map, 2026-11-11):
   at most 8 new maps a tick, and a light with no map yet is dark for that
   tick. A light keeps its slot only while it stays within 1.15x the reach
   its map was drawn for. As Duke walks the set changes, and lights fade in
-  and out: the "lights turn on and off as you go down the corridor".
+  and out: the reported lights switching on and off down the corridor.
 - Relit (CONFIRMED, `relit.inc`): every lamp's gain (to 1.70x) and reach (to
   1.35x radius) follow the camera room's ambient, eased over about half a
   second. Walking from an outdoor room into a lamp room makes every lamp in
@@ -297,8 +297,8 @@ noise. Corridor walk at 180 Hz with the bake: GPU 47.6% (51.0% live),
 
 ## 7. Light slivers (2026-11-11)
 
-User: "various slivers of light in strange places ... fix every single
-one", saved in UI slot 10 (level 6: a lit strip up a wall corner) and UI
+User: various slivers of light in strange places, every one to be fixed,
+saved in UI slot 10 (level 6: a lit strip up a wall corner) and UI
 slot 7 (level 3: one lit floor triangle).
 
 Isolation (CONFIRMED, offscreen, private card copies): both appear with the
@@ -394,7 +394,7 @@ player's cache.
 
 On the real display the user checked UI slots 2, 7, 9 and 10 (slot 2 at most
 40% GPU in btop) and the first-visit switch (level 3 bake deleted, UI slot 9
-loaded: no hitch): "it worked perfectly. in fact it all worked perfectly".
+loaded: no hitch): everything worked.
 
 ### Remaining
 

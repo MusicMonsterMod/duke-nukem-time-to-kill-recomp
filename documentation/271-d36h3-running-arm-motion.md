@@ -1,7 +1,6 @@
 # D36H3 - Restrained two-handed running arms
 
-2026-10-26. Done, user accepted and closeout authorized. User: "lock it in,
-close it out!!!". Final revision 3 is accepted after the weapon-by-weapon review.
+2026-10-26. Done, user accepted and closeout authorized. Final revision 3 is accepted after the weapon-by-weapon review.
 Evidence labels and ownership boundaries follow
 [note 257](257-d36-first-person-presentation-audit.md). Earlier candidate and
 pending-acceptance wording below is historical; the stated coverage limits remain.

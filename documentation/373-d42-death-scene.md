@@ -1,11 +1,10 @@
 # D42 - Death scene: stay on the scene, Open opens the menu, unlimited continues
 
-2026-11-03. Status: Done (user-accepted 2026-11-03: "it's working! it's really working"; D08G9 revive in note 375).
+2026-11-03. Status: Done (user-accepted 2026-11-03; D08G9 revive in note 375).
 
 ## Request
 
-User (backlog intake 2026-11-03, then "lets get started on the new ones we
-just logged"): a death should not open the continues menu at once. Duke stays
+User (backlog intake 2026-11-03, selected for work the same day): a death should not open the continues menu at once. Duke stays
 on a visible death scene, as in Duke 3D / EDuke32, with a line at the top
 naming the Open (USE) key. Open opens the existing death menu in the game's
 own style; Escape on that menu returns to the death scene with Duke still
@@ -125,10 +124,10 @@ hash-checked unchanged after every run. `recomp/analysis/d42/probe.py`
 
 ## Round 2: EDuke32's first-person death view (clean room)
 
-User (playtest round 1): the mouse still moved the dead view, with "a
-vibrating look", and the view was not "at the angle right on the floor like
-with eduke"; asked for a clean-room re-implementation of EDuke32's death
-view, "as close as 1:1" as possible, using the `deathtest` save.
+User (playtest round 1): the mouse still moved the dead view, which looked
+as if it vibrated, and the view was not at EDuke32's angle right on the floor;
+asked for a clean-room re-implementation of EDuke32's death
+view, as close to 1:1 as possible, using the `deathtest` save.
 
 ### What EDuke32 does (its behaviour, from its source and the recording)
 
@@ -189,7 +188,7 @@ Private fixture, offscreen, slot 10 save, first person:
 - E opens the list and Escape returns to the scene as before;
 - `ttk-controls-test` (142 groups), `ttk-input-test`, `ttk-flash-test` pass.
 
-## Round 3 (user, 2026-11-03: "the death scene feels incredible")
+## Round 3 (user, 2026-11-03)
 
 Requests: turn the view toward the killer; CONTINUE without "confirm
 continue" (unlimited now); `dnkroz` on the death scene revives Duke (D08G9,

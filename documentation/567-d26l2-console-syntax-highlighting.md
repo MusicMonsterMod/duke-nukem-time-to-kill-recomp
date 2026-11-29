@@ -2,8 +2,8 @@
 
 Job: [D26L2](../jobs/menus-ui.md#d26l2---console-syntax-highlighting), part of the
 [D26L](../jobs/menus-ui.md#d26l---console-review-a-rock-solid-backtick-console)
-console review. User, 2026-11-27: "another which is syntax highlighting for the
-console"; then "you can make all the decisions on this one, work autonomously".
+console review. Selected by the user 2026-11-27: syntax highlighting for the
+console, with the design decisions left to the agent.
 
 ## 1. What the player sees
 
@@ -156,7 +156,7 @@ it reads the level file, not the console.
   `check_repo.py` pass. The pinned framework plus the exported patch
   matches all 99 framework files.
 
-User playtest, 2026-11-27: accepted ("lock it in and close it out").
+User playtest, 2026-11-27: accepted.
 
 ## 5. Limits
 

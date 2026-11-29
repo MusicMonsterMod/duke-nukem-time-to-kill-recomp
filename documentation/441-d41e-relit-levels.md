@@ -1,7 +1,7 @@
 # D41E - Relit levels
 
 Job D41E (selected 2026-11-10; dependencies D41C, D41D, D41F all Done).
-Status: Done (2026-11-10, user: "lock it in and close it out").
+Status: Done (2026-11-10, user accepted).
 Modernized Polymorph only; Vanilla and the Classic renderer unchanged.
 Builds on the D41A per-pixel path ([note 413](413-d41-lighting-case-study.md)),
 the D41D/D41D1 lamp files ([428](428-d41d-level-lights.md),
@@ -57,9 +57,8 @@ UNKNOWN.
   `lamp signs` scans apply the same check. Helper `shadow_ray`
   (light_shadows.inc) is the D41F console ray, factored out.
 - **Lamps seen from afar** (user's first Relit review, UI slot 8, the
-  level 2 mine corridor: "the lighting isnt visible longer distance ... you
-  can see the lighting fade in the closer you get to the light source
-  directly ahead"). Cause: D41D published a lamp only while its reach came
+  level 2 mine corridor: the lighting was not visible at longer distance and
+  faded in on approaching the light source directly ahead). Cause: D41D published a lamp only while its reach came
   within 6000 of Duke, faded in over the last 2000; D41L prop lamps used
   the same window. The torch lamps on the corridor's end wall (lamps 36 and
   37, 7000-10000 ahead) were left out from the far end and ramped up as
@@ -72,8 +71,8 @@ UNKNOWN.
   limit). Lamps out of sight or broken (D54) take no place in the budget.
   Both modes.
 - **Lamps that stay on when turning** (user's second review, the new UI
-  slot 8: "look to the right 90 deg quickly, and you'll see the light fades
-  in"). Cause: the D41D1 room gate let a lamp light only while Polymorph
+  slot 8: after a quick 90 degree turn to the right, the light faded
+  in). Cause: the D41D1 room gate let a lamp light only while Polymorph
   showed its room, and the rooms shown face the camera. A quick turn swapped
   the lamps (a trace: 6 lamps behind, then 11 for 8 ticks, then 6 others),
   each fading in over 8 ticks (prop lamps 0.25 s). With shadows on (walls

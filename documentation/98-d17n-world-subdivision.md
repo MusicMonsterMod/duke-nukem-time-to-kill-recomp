@@ -2,7 +2,7 @@
 
 Status: **Accepted** (user playtest, 2026-10-04). After substantial play the
 user reported a major improvement to the zigzag/vibrating texture effect, most
-obvious in UI slot 12 and apparent across the game: "The result is excellent."
+obvious in UI slot 12 and apparent across the game.
 The user's message labelled the job D17P; this is D17N (D17P is the separate,
 earlier accepted draw-distance job, note 97). The user authorized
 documentation, commit and push.

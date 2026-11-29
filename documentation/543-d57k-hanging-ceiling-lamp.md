@@ -1,8 +1,8 @@
 # D57K - The LA apartment's hanging ceiling lamp gives light
 
-2026-11-22. **Done, user-accepted** ("lock it in, and close it out"). D57E closes with it. Follow-up: D57L, the room's mood lighting and its light switch.
-User, 2026-11-22, closing D57D: "the next one is the light i have just saved
-in slot 12. can you check that light, and then add it to the backlog."
+2026-11-22. **Done, user-accepted**. D57E closes with it. Follow-up: D57L, the room's mood lighting and its light switch.
+User, 2026-11-22, closing D57D: check the light saved in slot 12 and add it to
+the backlog.
 Acceptance: the room under the lamp takes its light.
 
 Private runs only: lab `recomp/analysis/d57k/` (local; the D57D probe with a

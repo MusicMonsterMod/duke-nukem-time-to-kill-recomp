@@ -1,13 +1,13 @@
 # D19I - In-game menu text at full brightness
 
-Job: [D19I](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-19: "it's working as intended").
+Job: [D19I](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-19).
 Follows [D19H](147-d19h-pause-menu.md) (pause and death lists) and
 [D19](145-d19-game-menu.md) (OPTIONS drawn by the game's own calls).
 
 ## Problem
 
-User at D19H acceptance: the in-game menu text "is dimmed and needs a touch
-of work to make it look right". Our pause list, death list, briefing, YES /
+User at D19H acceptance: the in-game menu text looked dimmed and needed some
+work to look right. Our pause list, death list, briefing, YES /
 NO prompts and the pause OPTIONS screens were drawn at about half the
 original pause text's brightness, while the same calls on the title were
 full brightness. Duke was also drawn in front of the list.

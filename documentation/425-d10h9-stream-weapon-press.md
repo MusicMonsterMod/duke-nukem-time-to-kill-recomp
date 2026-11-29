@@ -1,10 +1,9 @@
 # D10H9 - Press to fire on the energy weapon and flamethrower (measurement and proposals)
 
-2026-11-08/09. Status: Done (user-accepted 2026-11-09: "this one is fully
-accepted. great work"; follow-up D41J: the upgraded flamethrower's light). User report (D49B playtest): "there
-feels to be a lag between mouse click down, and actual firing, for the energy
-weapon, and the flamethrower". The user chose proposals 1, 2 and 3 ("we go
-with your exact recommendation!"); see Implementation at the end. Diagnostic
+2026-11-08/09. Status: Done (user-accepted 2026-11-09; follow-up D41J: the upgraded flamethrower's light). User report (D49B playtest): a lag
+between the mouse button going down and the actual firing, for the energy
+weapon and the flamethrower. The user chose proposals 1, 2 and 3, the
+recommendation; see Implementation at the end. Diagnostic
 trace `DNTTK_FEEL_TRACE=1` (never set by `run.py`): one `ttk-feel-upd` line
 per player update with fire held, upper track, key, units left, `+0x23a`,
 `+0x81c`, `+0x224` flags and the game clock.

@@ -63,7 +63,7 @@ Lease refusals seen (`[TTK lease] inactive (state)`), matching the report:
 
 - Only the ledge reachable from the slot-12 position was exercised; other sewer
   hangs (mode 6/7) follow the same rule but were not reached in these runs.
-- "Mantling felt harder" was not reproduced: the mantle itself is the
+- The report that mantling felt harder was not reproduced: the mantle itself is the
   original routine and plays identically before and after.
 - Ladders (mode 3) keep the original camera, as accepted in D08.
 - After a blocked D08T push the original stagger (82/84, player flag 0x2)

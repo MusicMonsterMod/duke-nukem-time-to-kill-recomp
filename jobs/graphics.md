@@ -32,8 +32,7 @@ Explicit user priority: selectable high-resolution settings. Inspect and reuse a
 
 **Acceptance:** comparison captures demonstrate the effect, settings survive restart, UI/FMV sizing remains correct and tested performance is recorded. Verify the active build actually supports each offered option.
 
-**Done (2026-09-30, user-accepted):** "correct correct correct, D13 is good.
-I'd say let's approve it." Per-profile internal scale 1-4x (OpenGL; the
+**Done (2026-09-30, user-accepted).** Per-profile internal scale 1-4x (OpenGL; the
 software renderer stays 1x), windowed/borderless/exclusive display, window
 width and linear/nearest output filter, via `run.py --settings` choice R or
 flags. Vanilla defaults to 1x, Modernized to 4x (user choice). Alt+Enter and
@@ -204,12 +203,12 @@ User report (2026-10-02, third playthrough at 180 Hz, after D17 was accepted):
 parts of the scene vanish for a moment and show black underneath. Places:
 the apartment right after using the light switch (looking right and walking
 toward where the bed moves from, black patches on the wall to the left); the
-wardrobe ("closet") still flickers; on the highest alley platform looking
+wardrobe still flickers; on the highest alley platform looking
 toward the burnt-out car, strong flicker of the brick wall and the platform for
 a couple of seconds before it settles; occasional popping on the street
 pavement; the subway, where vanished parts show as black areas or squares near
 the edges of the image; the strip club stairs to the balcony, and bar stools
-that disappear and return. Also a slight overall texture "vibration" or
+that disappear and return. Also a slight overall texture vibration or
 shimmer. The user notes it often appears around polygon edges and vertices
 (descriptive, not a diagnosis).
 
@@ -341,7 +340,7 @@ and 180. Do not smooth away normal moving-camera PS1 character.
 
 ### D17G - Strip-club translation jerk during Shift+W / Shift+S
 
-**Done (2026-10-22), no action needed.** The user retested the strip-club area on the current build and could not reproduce the issue: "The graphics and stability is perfect in this area now." They explicitly requested completion. This supersedes the historical Todo and reproduction notes below. No specific adjacent fix is established as the cause of resolution; frame rate and camera were not reported. No implementation change, rebuild or automated test was needed.
+**Done (2026-10-22), no action needed.** The user retested the strip-club area on the current build and could not reproduce the issue and reported the graphics and stability in this area as good. They explicitly requested completion. This supersedes the historical Todo and reproduction notes below. No specific adjacent fix is established as the cause of resolution; frame rate and camera were not reported. No implementation change, rebuild or automated test was needed.
 
 **Historical report:**
 
@@ -365,7 +364,7 @@ late mouse response, original gameplay timing, 180 support and PS1 identity.
 
 ### D17H - Train-control and platform/ledge movement stutters
 
-**Done (2026-10-22), no action needed.** After receiving the train-switch and platform/ledge test route, the user could not reproduce the issue and reported: "play is totally smooth". They explicitly requested completion with no action needed. This supersedes the historical Todo and reproduction notes below. Frame rate was not reported; no specific resolving change is established. No implementation change, rebuild or automated test was needed.
+**Done (2026-10-22), no action needed.** After receiving the train-switch and platform/ledge test route, the user could not reproduce the issue and reported smooth play. They explicitly requested completion with no action needed. This supersedes the historical Todo and reproduction notes below. Frame rate was not reported; no specific resolving change is established. No implementation change, rebuild or automated test was needed.
 
 **Historical report:**
 
@@ -388,7 +387,7 @@ and 180 with unchanged train/AI/gameplay timing and opening/club baseline.
 
 ### D17I - Unlimited stale-camera scheduling episodes
 
-**Done (2026-10-22), no action necessary.** After receiving the manual Unlimited camera test instructions, the user explicitly requested: "mark this as complete and no action necessary". Closed on user acceptance; no detailed test observations or settings were supplied. This supersedes the historical Todo below, without claiming a measured timing improvement or a specific resolving change. No implementation change, rebuild or automated test was needed.
+**Done (2026-10-22), no action necessary.** After receiving the manual Unlimited camera test instructions, the user explicitly asked for the job to be marked complete with no action. Closed on user acceptance; no detailed test observations or settings were supplied. This supersedes the historical Todo below, without claiming a measured timing improvement or a specific resolving change. No implementation change, rebuild or automated test was needed.
 
 **Historical report:**
 
@@ -405,7 +404,7 @@ Do not impose a 120 ceiling or retune normal play solely for this stress mode.
 
 ### D17J - Verify older isolated visual reports against accepted baseline
 
-**Done (2026-10-22), no action necessary.** After receiving the location-by-location visual checklist, the user confirmed "these environments are all stable now" and explicitly requested completion. This supersedes the historical Todo below. Frame rate and camera were not reported; no specific resolving change is established. No implementation change, rebuild or automated test was needed.
+**Done (2026-10-22), no action necessary.** After receiving the location-by-location visual checklist, the user confirmed these environments are now stable and explicitly requested completion. This supersedes the historical Todo below. Frame rate and camera were not reported; no specific resolving change is established. No implementation change, rebuild or automated test was needed.
 
 **Historical report:**
 
@@ -476,7 +475,7 @@ character. User confirms stable tabletop props. D17D/F remain accepted.
 
 ### D17M - Shotgun ammo visible through ladder platform (current slot 10)
 
-**Done (2026-10-22).** User: "lock it in and close it out, fix fully accepted."
+**Done (2026-10-22).** User accepted.
 Implementation and documentation commit/push explicitly authorized. The updated
 slot-10 upper-ladder report is separate D17M1 and does not reopen accepted ammo
 occlusion. [Note 200](documentation/200-d17m-platform-ammo.md).
@@ -558,7 +557,7 @@ See [save identity and regression baseline](documentation/89-d17-playtest-follow
 
 **Accepted (user playtest, 2026-10-04).** After substantial play the user
 reported a major improvement to the zigzag/vibrating texture effect, most
-obviously in UI slot 12 and across the game: "The result is excellent." (The
+obviously in UI slot 12 and across the game. (The
 user's message labelled this job D17P; it is D17N. D17P remains the earlier
 accepted draw-distance job.) Accepted executable
 `12f42ccf0962c67791e467c208e3409b9dbc5fded9e991da7e7ce86919b1c31f` is the new
@@ -582,14 +581,14 @@ confirm on W/S routes in UI 12 and elsewhere. See
 
 ### D17O - Unstable sky appearance when looking up (slot 10)
 
-**Done, user-accepted (2026-10-04).** Autonomous investigation verified that the
+**Done, user-accepted (2026-10-04).** Investigation verified that the
 original sky uses camera-relative meshes. High-refresh object interpolation
 incorrectly recorded their matrices under the last world object, replacing the
 current eye translation with an older one. A guarded exemption for the three
 resident sky calls now retains the original camera-relative draw path and
 animated layers. Sampled displacement fell from up to 1075.397 units to zero.
 Private ground/flight captures cover 60/120/180 and multiple yaw/pitch views;
-the user explicitly accepted the result: "amazing work!!! accepted. well done."
+the user explicitly accepted the result
 Preserve implementation `25734d1` and its recorded coverage limits. See [architecture, evidence and limits](documentation/92-d17o-sky-intake.md).
 The report concerns UI slot 10 (file 09) and is not jetpack-specific.
 
@@ -621,7 +620,7 @@ and documentation, excluding all retail assets and local captures/saves.
 
 ### D17P - Distant horizontal black bands in the new subway slot 8
 
-**Done (user-accepted 2026-10-04):** "i fully accept this fix." Implemented after accepted baseline `8cfd16f`. Separate follow-up
+**Done (user-accepted 2026-10-04).** Implemented after accepted baseline `8cfd16f`. Separate follow-up
 after D15 acceptance and its authorized commit/push. Do not reopen D15 or
 confuse the replacement slot with the accepted old slot 8 door opacity case.
 
@@ -630,8 +629,8 @@ Walk forwards while watching distant geometry/textures. Multiple horizontal
 black lines/bands appear farther down the corridor and seem to follow the
 distant scene, as if sections disappear along horizontal boundaries.
 
-**Investigation:** "possible culling" is a visual report, not an established
-cause. Compare visibility/culling, clipping, polygon gaps, depth behavior,
+**Investigation:** the suspected culling is a visual report, not an
+established cause. Compare visibility/culling, clipping, polygon gaps, depth behavior,
 geometry correction, texture rendering, precision and other rendering paths.
 Use Original/Corrected geometry and textures independently, primary 120 Hz,
 and lower-rate comparisons where useful. Trace the implicated primitives;
@@ -682,9 +681,8 @@ The user's playtest accepted the fix.
 
 ### D17Q - Residual wall/surface flicker: Corrected-renderer stability polish
 
-**Done, user-accepted (2026-10-04).** After extended play the user wrote
-"the whole job is 100% accepted", and praised how cleanly the game now
-plays. Accepted executable
+**Done, user-accepted (2026-10-04).** After extended play the user accepted
+the whole job. Accepted executable
 `a6f8c8cbaa3329028c5aed15fd26ca6a2dc45975e0482be8c17723d4af7cb960` is the new regression baseline. Candidate record follows; see
 [cause, fix and evidence](documentation/99-d17q-uv-seams.md). The remaining diagonal line
 (UI 12 panel at the crosshair on load, flickering on W/S) was a one-texel UV
@@ -732,7 +730,7 @@ and the user confirms steadier surfaces in play.
 
 ### D17R - Sky turns black toward the edges when looking up (game-wide)
 
-**Done (user-accepted 2026-10-21: "Perfect!! Lock this in.").** Executable
+**Done (user-accepted 2026-10-21).** Executable
 `fbab9bc39f40bc820e4acf06dc161b6ada7ae730814ba174cb35f1807606552d`
 is the regression baseline. Follow-up sky artifacts are D17R1.
 
@@ -756,8 +754,8 @@ R01 and the renderer notes.
 
 **Also seen, 2026-10-05 (user, after D22C):** UI slot 2 (savestate file 01,
 SHA-256 `756b0e158f744157fb4a4a3a4c9eca9aa357a905166a112c7a420ba4af7cfe59`,
-written 2026-10-05 09:10), first medieval level: "strange behaviour with the
-sky that's directly ahead of you". The user suspects the same cause as the
+written 2026-10-05 09:10), first medieval level: strange sky behaviour directly ahead of the
+view. The user suspects the same cause as the
 black peripheral sky and asked to record it here rather than as a new job.
 Confirm whether it is the same symptom (edges going black) or a different
 sky artifact before assuming one cause; split it out if it is not.
@@ -788,17 +786,17 @@ hash above) clean at all headings tried in first and third person, 16:9 and
 from black to the level's fill; D17O slot 10 keeps every sky offset at
 0,0,0. New `ttk-sky-test` passes; near, aim and input suites pass. HOG
 HEAVEN runs the same routine with all sky layers, but its outdoor view was
-not reached offscreen. The medieval "strange sky directly ahead" was not
+not reached offscreen. The medieval strange sky directly ahead was not
 separately reproduced. Executable
 `fbab9bc39f40bc820e4acf06dc161b6ada7ae730814ba174cb35f1807606552d`.
 [Cause, change and evidence](documentation/172-d17r-sky-edges.md).
 
 ### D17R1 - Sky artifacts when looking up/down and turning
 
-**Done (user-accepted 2026-10-21: "lock it in and close it out").** Executable
+**Done (user-accepted 2026-10-21).** Executable
 `9b296ae1b7d828c5d9ca5880257cd24e4443dd5919d9b2e5c1097dc98adece3f`
-is the regression baseline. User report, 2026-10-21, while accepting D17R ("Improvements to
-the new skybox rendering"):
+is the regression baseline. User report, 2026-10-21, while accepting D17R
+(improvements to the new skybox rendering):
 
 - UI slot 2 (savestate file 01, SHA-256
   `756b0e158f744157fb4a4a3a4c9eca9aa357a905166a112c7a420ba4af7cfe59`,
@@ -846,7 +844,7 @@ reproduced or isolated. Executable
 [Cause, change and evidence](documentation/173-d17r1-sky-blocks.md).
 
 **Work log, 2026-10-21 (regression fixed, Needs playtest).** User, first
-playtest: "quite a lot of graphically breaking issues ... this is a no go".
+playtest: many graphical breakages, not acceptable.
 The high-refresh redraw workers walked the ordering table with a loop that
 also ended at any bit-23 link, and every new arena address has bit 23 set:
 each in-between image stopped at the first host packet and showed only the
@@ -896,7 +894,7 @@ and the broader hardware matrix remain unmeasured by the agent. [Note 203](docum
 
 ### D17T - Smooth title menu and attract demo at the saved frame rate
 
-**Done (user-accepted 2026-10-18).** User: "i can confirm this works ... it's a good first start." Note [140](documentation/140-d17t-frontend-smoothness.md). User request: the title menu and the attract
+**Done (user-accepted 2026-10-18).** Note [140](documentation/140-d17t-frontend-smoothness.md). User request: the title menu and the attract
 demo behind PRESS START are the first thing a player sees, and they look like
 they run at about 30 fps. Present them at the player's saved Modernized frame
 rate (`controls.frame_rate`, e.g. 120 or Match Display) so the first
@@ -960,7 +958,7 @@ D17 unchanged; the user judges smoothness on their display.
 
 ### D17U - Smooth loading screens (spinning Duke logo) at the saved frame rate
 
-**Done (user-accepted 2026-10-18).** User: "i accept!! absolutely perfect." Note [141](documentation/141-d17u-loading-screens.md). User request after accepting D17T: the loading
+**Done (user-accepted 2026-10-18).** Note [141](documentation/141-d17u-loading-screens.md). User request after accepting D17T: the loading
 screens (the spinning Duke logo) still look low frame rate. Make them present
 smoothly at the saved Modernized rate, as D17T did for the title, demo and
 menu. Vanilla and loading speed/behaviour stay original.
@@ -992,8 +990,8 @@ original. Details in note 141.
 
 ### D17V - Modern view bob: steady Duke 3D-style tempo
 
-**Done (user-accepted 2026-10-19).** The user: "total victory. i even played it
-on strong and i love it." Executable
+**Done (user-accepted 2026-10-19).** The user also played it on the strong
+setting. Executable
 `a1fea19a0a437d9637211d993747a55a8767f8238d1d7773e1ceed6fe9a06193` is the
 regression baseline. Duke 3D's fixed-tempo |sin| dip (deeper, not faster, when
 running) on vblank time, plus a glide that evens out Duke's stride surge.
@@ -1015,7 +1013,7 @@ the feel.
 
 ### D17W - Overturned minecart white triangles in first person
 
-**Done (user-accepted 2026-10-20: "that cart is looking handsome!!").**
+**Done (user-accepted 2026-10-20).**
 Executable `8169621316e555cd08b72367c835c1189e9a8d5ae68216497e2b04391cf4700c`
 is the regression baseline. Cause found and fixed in the near clip
 (`recomp/src/ttk/near_clip.cpp`, no framework change).
@@ -1069,12 +1067,10 @@ Remaining: world meshes (`0x80011020`) are not
 ranked; no coplanar world case is known. Flat/gouraud host pieces still have
 no depth in the GL renderer; ordering, not depth, protects them.
 
-**Opened 2026-10-20 (brief research).** User: "load up slot 10
-and take a look at the overturned minecart right in front of you and it is
-artifacting like crazy it seems to have white triangles all over it where for
-some reason it's texture is not showing properly ... I haven't seen anything
-like this since the very early days of development so there may be something
-unique about this object."
+**Opened 2026-10-20 (brief research).** The user reported that the overturned
+minecart in front of Duke in slot 10 shows heavy artifacts: white triangles
+all over it where its texture does not show. Nothing like it had been seen
+since early development, so the object may be unusual.
 
 Reproduction: player UI slot 10 (file `state_800AB6FC_slot09.pst`, sidecar
 level 3), copied privately to `recomp/analysis/d19k-load/cards-mine`; load and
@@ -1157,7 +1153,7 @@ without opening downstream apertures. See [note 206](documentation/206-d17y-slot
 Build and native regression suites pass. First/third-person, 4:3/16:9,
 60/120 FPS jump captures pass; saved Auto also checked offscreen (60 FPS
 fallback without a physical display). User confirmed the graphical oddities are completely resolved and fully
-accepted the fix: "lock it in. close it out". Player settings/saves were
+accepted the fix. Player settings/saves were
 unchanged by implementation/testing; implementation and documentation are
 included in the authorized closeout.
 
@@ -1207,7 +1203,7 @@ Acceptance: indoor mirror approach has correct sky occlusion, stable HUD and no
 palette corruption through pistol and freeze-shot jumps, repeated approaches,
 load/reload and 60/120 presentation. Preserve reflected geometry/opacity,
 intentional freeze effects, outdoor sky, first/third views and Vanilla behavior.
-User accepted the delivered mirror fixes: "lock it in and close us out!".
+User accepted the delivered mirror fixes.
 Implementation, regression tests and documentation commit/push are authorized.
 [Note 280](documentation/280-d17ab-mirror-rendering.md) retains the cause,
 old/fixed comparison and bounded verification. Existing framework changes are
@@ -1252,7 +1248,7 @@ margins without stretching the art or changing the spinner. Adaptive 4:3
 retains clipped copies for subsequent window growth. Build/native contracts,
 fixed-aspect captures and save-recovery checks pass within
 [note 293](documentation/293-d17ad-loading-background.md)'s limits.
-User accepted: "great work! lock it in and close us out". Implementation,
+User accepted. Implementation,
 tests and documentation commit/push are authorized. No next job started.
 
 ### D17AE - Slot-11 ceiling artifact above door
@@ -1295,7 +1291,7 @@ See `documentation/322-d17ae-ceiling-investigation.md`.
 
 ### D17AF - Latest slot-10 ground water disappears
 
-**Status: Done (user-confirmed 2026-10-29: "the water isn't disappearing underfoot that problem is solved"; [note 326](documentation/326-d17am3-am4-unified-default.md)). Related: D14F, D17AK.**
+**Status: Done (user-confirmed 2026-10-29: the water no longer disappears underfoot; [note 326](documentation/326-d17am3-am4-unified-default.md)). Related: D14F, D17AK.**
 D17AM4 (new slot 10 save, 2026-10-29 19:38): the native water builder skips
 every tile with a corner nearer than H/2 (0x8002f70c), so the tiles around
 Duke never reached the clip hook. Near flags are now cleared while the eye
@@ -1323,7 +1319,7 @@ are gone at FOV 64, 90 and 120, 60 and 120 FPS. Turn sweeps across slots
 
 ### D17AH - Slot-8 sky glitching and popping
 
-**Status: Done (user-confirmed 2026-10-29: "the very best" the sky has looked; [note 326](documentation/326-d17am3-am4-unified-default.md)). Related: D14D, D17AK.**
+**Status: Done (user-confirmed 2026-10-29: the best the sky has looked; [note 326](documentation/326-d17am3-am4-unified-default.md)). Related: D14D, D17AK.**
 The painter-order sky candidate (note 319) holds under unified geometry:
 slot 8 clouds continuous while turning at FOV 90/120, 120 FPS. No change.
 Private current UI slot 8; move/rotate. Inspect previous sky fixes and assumptions first. Stable sky plus representative other sky variants and regression checks.
@@ -1399,7 +1395,7 @@ exist only because of it. Done when D17AM1-AM4 are done.
 
 #### D17AM1 - Inventory and unified rule design (report first)
 
-**Status: Done (user-approved 2026-10-29: "go entirely with your recommendation, end to end"; [note 324](documentation/324-d17am1-unified-geometry-design.md)).** Catalogue every current threshold and special
+**Status: Done (user-approved 2026-10-29: the full recommendation, end to end; [note 324](documentation/324-d17am1-unified-geometry-design.md)).** Catalogue every current threshold and special
 case in `near_clip.cpp` (perspective_z/object_perspective_z handover, platform
 depth, compact/pickup props, static box tops, ladders, phone back, coplanar
 rank, source order and object bias, warped quads, world subdivision bypass,
@@ -1473,7 +1469,7 @@ Same private copy.
 
 ### D17AQ - Slot-10 jetpack height: level sections pop in and out
 
-**Status: Done (user closed 2026-11-01: "close D17AQ"; B max limit, A open sky (Classic), dormant enemies, load crackle fix; [note 335](documentation/335-d17aq-draw-reach-report.md)). Dependencies: D17AM, D14F.** Opened 2026-10-30
+**Status: Done (user closed 2026-11-01; B max limit, A open sky (Classic), dormant enemies, load crackle fix; [note 335](documentation/335-d17aq-draw-reach-report.md)). Dependencies: D17AM, D14F.** Opened 2026-10-30
 from the user's playtest: in UI slot 10 (saved 2026-10-30 12:24) Duke hovers
 high above the level with the jetpack; turning left and right makes parts of
 the level appear and disappear, a little at a time. The user asks whether this
@@ -1515,8 +1511,8 @@ limit to 65535, C1 spawn radius to the Extended limit with despawn
 hysteresis (gameplay change) or C2 fade-in. No player code changed; the
 player executable is byte-identical. Next: user picks which fixes to build.
 
-**Work log 2026-10-30 - B, A, C1 implemented (Needs playtest).** User: "proceed
-with your exact recommendation ... open her up". Modernized Extended only:
+**Work log 2026-10-30 - B, A, C1 implemented (Needs playtest).** The user approved
+the recommendation. Modernized Extended only:
 B raises the room/mesh limit to 0xffff in every level; A opens sky rooms to
 the whole view (or appends them) while the camera is in a sky room and Duke
 can see them over the camera room's walls (mesh-piece bounds sight test);
@@ -1550,8 +1546,8 @@ takes every face (all scenes), and the object pass back on the portal walk's
 list (new hook `0x800374cc`): 28.1 at hover, slot 2 at parity (30.1). Tests
 and a 12-slot sweep pass (note 335, revision 3).
 
-**Work log 2026-11-01 - slot 10 load crackle (Needs playtest).** User: "pay
-attention to the audio crackle when you load this one". Their 17:31 session
+**Work log 2026-11-01 - slot 10 load crackle (Needs playtest).** The user asked
+for attention to the audio crackle when loading this save. Their 17:31 session
 loaded slot 10 and logged the emulation behind real time (46 frames/s) and a
 step to every 2nd refresh; the host was idle (load 0.37, Timeshift's 17:00 run
 had ended, no memory or I/O pressure). Reproduced offscreen at the player's
@@ -1573,7 +1569,7 @@ unchanged (no governor line, no dry pull). `ttk-input-test`,
 `test_auto_frame_rate.py` pass. Note 335 revision 4. Not addressed: the
 vista still runs at 90 presents/s at 180 on this machine (D17AR5 had held
 180 there; not re-measured against that build).
-User follow-up: right after the load it "churns", then is fine. Measured
+User follow-up: right after the load it stutters, then is fine. Measured
 (three loads per session, slot 10, 180 Hz): every load draws its first 3-5
 game frames on the emulation thread (12-24 ms of host world pass each, 47-113
 ms frames) until the first post-load worker redraw exists; then the 180 Hz
@@ -1596,20 +1592,20 @@ to 0-1255 per load, two steps. Player settings: slot 10 0 dry pulls in 3 of
 5 stepped once at 45 ms (near-dry). Native tests (119 PASS) and
 `test_auto_frame_rate.py` pass. The remaining slow first second needs
 D17AW.
-User retest (18:51 log, video): crackle "not perfect, it might be a tiny bit
-better". The log shows the revised check acting (shed at 29 ms after the
+User retest (18:51 log, video): crackle not gone, perhaps
+slightly better. The log shows the revised check acting (shed at 29 ms after the
 first load, 35 ms after the second); a 180 probe failed and the second load
 went to every 3rd refresh (72 presents/s over the minute). The session was
 being screen-recorded, which also loads the machine. Distant black areas
 in the same video are recorded as D17AX.
 
 **2026-11-01 user report (during the D17AX revision playtest, slot 10).**
-"no slowdowns, no crackle, its stable". The Revision 4b crackle check was in
+No slowdowns, no crackle, stable. The Revision 4b crackle check was in
 that build and is committed with D17AX. Status left as Needs playtest for
 the user to close.
 
-**2026-11-01 closed.** After D17AW (render thread) was accepted, the user:
-"close D17AQ". The user reported no crackle on the D17AX and D17AW builds;
+**2026-11-01 closed.** After D17AW (render thread) was accepted, the user
+closed D17AQ. The user reported no crackle on the D17AX and D17AW builds;
 their D17AW session log shows one audio-low step at the load and 180
 presents/s afterwards. D17AQ is Done. Retained: the slow first second after
 loading the slot 10 vista (both builds about 45 fields/s, D17AW note 353).
@@ -1627,7 +1623,7 @@ unchanged. Done when D17AR1-AR4 are done.
 
 #### D17AR1 - Inventory, data-format verification and design (report first)
 
-**Status: Done (user: "the design is approved", 2026-10-30; [note 336](documentation/336-d17ar1-host-visibility-design.md)).**
+**Status: Done (design user-approved 2026-10-30; [note 336](documentation/336-d17ar1-host-visibility-design.md)).**
 Work log 2026-10-30: verified on slot 2 (level 6) that world vertices are
 room min + (1024*b0, 128*b1, 1024*b2) and the room transform is
 R * (room min - eye) (134 traced meshes, max error 2.8); the 120 Hz redraws
@@ -1680,9 +1676,9 @@ the main process (the launch had no environment switch). The switch now rides
 in RenderState to the workers; 120 Hz console-toggle comparisons show the
 moat's far end filled and the slot-10 castle wall continuous.
 Playtest 2026-10-30 (revision 3, `hostvis on` reaching all four processes):
-user: "Visually, fantastic. performance-wise, it needs a lot of work to make
-this silky smooth! ... nothing is popping in and out of existence anymore, so
-this is certainly the right direction." Counters: about 312000 host pieces,
+the user found it visually right, with nothing popping in and out of
+existence any more, but performance needing much work to be smooth: the
+right direction. Counters: about 312000 host pieces,
 none handed back, no fallbacks; 75-90 presents/s most minutes with brief
 emulation-behind drops (also with the switch off; main thread at 100% of a
 core, no host contention). Open: smoothness (D17AR3); the user's launch with
@@ -1720,11 +1716,10 @@ throwaway experiment that skipped the live frame's host world and GPU drawing
 fields/s from about 47); making that real is a design change awaiting the
 user's decision. `run.py` passes `DNTTK_HOST_VISIBILITY` through (all four
 processes log on); the user's earlier launch could not be reproduced.
-Playtest 2026-10-30 (part 1): "it's feeling really good. quality has increased
-by this massive performance hike. especially on my absurd state save on slot
-2. that's actually really smooth now." Part 1 accepted and committed. Next
-(part 2): redraw-only live frames (note 338, last section), then "let's really
-see how far we can push this renderer". The user also wants the renderer
+Playtest 2026-10-30 (part 1): quality improved with the large performance
+gain, and the heavy slot 2 save now plays smoothly. Part 1 accepted and committed. Next
+(part 2): redraw-only live frames (note 338, last section), then seeing how far
+the renderer can be pushed. The user also wants the renderer
 named: the in-game renderer choice will be Classic and our renderer (name to
 come from the user; EDuke32's are classic, Polymost and Polymer).
 Work log 2026-10-30 (part 2, redraw-only live frames, Needs playtest): at 120
@@ -1746,7 +1741,7 @@ ms), slot 2 turning 11 to 24, standing 20 to 24; host off slot 2 20 to 24.
 Forced full rate: slot 10 loaded view 47.7 to 60.0 fields/s. `ttk-near-test`
 passes; patch re-exported and verified. Not automated: pause resume,
 inventory, level changes, split screen (playtest).
-Playtest 2026-10-30 (part 2): "it feels unbelievably smooth." Part 2 accepted
+Playtest 2026-10-30 (part 2): very smooth. Part 2 accepted
 and committed. D17AR3 continues: host visibility default switch, level 28, the
 full regression sweep, then pushing the renderer further and naming it.
 Work log 2026-10-30 (part 3, Needs playtest): host world visibility is on by
@@ -1767,7 +1762,7 @@ game's walk); redraw-only engaged in every 120 Hz route. Vanilla: no
 draw-distance or host frames. `ttk-near-test`, `ttk-input-test` pass; no
 framework changes. Seen, not visibility: level 28 sky drawn as a box with
 black around it in some views (host off the same).
-Playtest 2026-10-31 (part 3): performance and visuals "looking great", with
+Playtest 2026-10-31 (part 3): performance and visuals good, with
 regressions: muzzle-flash light stuck on the ground (slot 12), the slot-4
 club garbled, slow and then halted (GP0 0x1F). Work log 2026-10-31 (revision
 2, Needs playtest): the club failure dates from D17AR2's two-region packet
@@ -1780,19 +1775,15 @@ live RAM; it now applies that clear to its selected pieces. Club at 120 Hz
 scale 4: 16 of 16 seconds at full rate, drawn correctly; light clears after
 firing. Canary, level sweep, 120 Hz routes and `ttk-near-test` clean. Note
 340.
-Playtest 2026-10-31 (part 3, revision 2): accepted. User: "there's no issue
-there with the club ... no problems there with the muzzle flash either";
-the club back room "this rendition is perfect"; slot 10 at jetpack height
-"there is not one single indication of slow down ... we've really really
-succeeded"; "I'm extremely happy with the work and I accept this". D17AR3
+Playtest 2026-10-31 (part 3, revision 2): accepted. The user reported no issue
+with the club or the muzzle flash, the club back room correct, and no sign
+of slowdown in slot 10 at jetpack height. D17AR3
 continues: pushing the renderer further and naming it.
 Closeout 2026-10-31: part 3 committed and pushed (`49085e8`). The user named
-the renderer **Polymorph** ("we're morphing the locked in n-space engine now
-to something far beyond it's 1998 bounds") and chose full 180 Hz as the push,
-then gave AUTO to the agent: "I'm allowing you to now own this. I want the
-best compatibility for the widest array of monitors."
-Work log 2026-10-31 (part 4, accepted the same day: "this is great work. fully
-accepted"): the player's 180 Hz display
+the renderer **Polymorph** (the n-space engine morphed far beyond its 1998
+bounds) and chose full 180 Hz as the push, then left AUTO to the agent, with
+the widest monitor compatibility as the goal.
+Work log 2026-10-31 (part 4, accepted the same day): the player's 180 Hz display
 had AUTO at 90 (D17S `refresh / ceil(refresh / 120)`). AUTO now gives every
 refresh up to 240 Hz its own picture (an even fraction above: 360 -> 180);
 the existing governor drops evenly to every 2nd or 3rd refresh where a scene
@@ -1833,8 +1824,8 @@ handed back, 83 of 84 views within noise, one an enemy's muzzle flash.
 existing `movement_ready()` assertion. No framework changes. Note 344.
 Playtest 2026-11-01 (slot 8 replaced at the user's request with the D17Y
 castle copy; their push/pull save backed up under `recomp/saves/backups/`):
-third-person castle jump in Polymorph and Classic, logs clean. User: "ready
-to accept this, and then you can close us out". Committed and pushed.
+third-person castle jump in Polymorph and Classic, logs clean. User accepted.
+Committed and pushed.
 
 #### D17AR5 - Polymorph: cheaper redraw feed for 180 Hz in the heaviest views
 
@@ -1865,8 +1856,7 @@ the same evening: 92 of 120). Vanilla renders normally. `ttk-near-test`,
 its missing `live_frame_redraw_only` stub and then stops at an existing
 `movement_ready()` assertion that the part 4 executable fails too. Patch
 re-exported and verified. Not moved off the emulation thread. Note 342.
-Playtest 2026-10-31: accepted. User: "fully accepted/ lock it in, close it
-out". Committed and pushed.
+Playtest 2026-10-31: accepted. Committed and pushed.
 
 #### D17AR6 - Renderer choice in OPTIONS: Classic and Polymorph
 
@@ -1886,7 +1876,7 @@ BACKEND. Real-key round trip (confirm CLASSIC, quit, relaunch): host frames 0,
 unified off, redraw-only off, near on; back to Polymorph with the flag. Profile
 tests (112), `ttk-near-test`, `ttk-input-test`, `test_auto_frame_rate` pass.
 No framework changes. Not live (a later option). Note 343.
-Accepted 2026-11-01. User: "lock it in, close us out". Committed and pushed.
+Accepted 2026-11-01. User accepted. Committed and pushed.
 
 ### D17AS - Slot-2 moat: large dark triangle in or under the water
 
@@ -1916,14 +1906,14 @@ Not known whether it predates D17AQ. Next: reproduce from the clip's route
 
 ### D17AT - Ground decals and small props stable on any surface
 
-**Status: Done (user-accepted 2026-11-01: "this is 100% acceptable ... accept this job as closed"). Design approved by the user 2026-11-01 ("i approve the
-recommended design of the proposed fix in 3 stages"; water option A)
+**Status: Done (user-accepted 2026-11-01). Design approved by the user 2026-11-01 (the
+recommended three-stage fix; water option A)
 ([note 348](documentation/348-d17at-decal-stability-report.md)). Dependencies: D17AM, D17K.** User: the shells
 on the ground in slot 12 (file 11, medieval canal) clip in and out as the
 water texture animates; ground blood in slot 11 (file 10) pops in and out
 when walking left and right over it; the blood in slot 7 (file 6, Family
-Jewels castle tower, across the jump) flickers. "I want our renderer to
-absolutely own that ... to never have this problem whatsoever." D17K fixed one
+Jewels castle tower, across the jump) flickers. The renderer must own this
+and never show the problem. D17K fixed one
 case (floor ordering key); this is the general rule. Find for each case which
 path draws the decal or prop (game OT, host world pass, scene depth), where
 it is coplanar or nearly so with the surface under it, and what decides the
@@ -2001,8 +1991,8 @@ the splat). The decal depth pass now writes 4 units up (was 2), so the order
 no longer matters; no dropouts in 15 fast-turn runs, blob order still stable.
 
 **2026-11-01 follow-up D17AT11 (Needs playtest; note 348).** User clip
-`Video_2026-11-01_12-57-03.mp4`: "significantly more stable ... nothing is
-disappearing"; minimal glitching left where splats meet surfaces. Each blood
+`Video_2026-11-01_12-57-03.mp4`: much more stable, nothing
+disappearing; minimal glitching left where splats meet surfaces. Each blood
 model's translation was truncated to whole units by the game, so its plane
 jittered by up to a unit per frame; the host now places blood models with
 the exact translation (object and camera positions through the camera
@@ -2014,18 +2004,15 @@ distance-slot boundaries as the eye moved (about 7% of comparisons). All
 blood decals now share one ordering slot, so their order is always the
 game's object order. A ranked depth rule was tried and left off.
 
-**2026-11-01 accepted and closed.** User: "I want to now accept this this is
-100% acceptable ... it's not perfect however ... accept this job as closed";
-"slot 7 does not exhibit any issues anymore however in slot 11 and 12 you can
-see a very very slight shimmering"; "this is literally the best it's ever
-looked it looks better than the base game". Remaining shimmer moved to D17AU.
+**2026-11-01 accepted and closed.** User accepted, while noting it was not
+perfect: slot 7 no longer showed issues, but slots 11 and 12 showed a very
+slight shimmer. Remaining shimmer moved to D17AU.
 
 ### D17AU - Polymorph decals: no shimmer at all
 
 **Status: Cancelled (user satisfied, 2026-11-01). Dependencies: D17AT.** User, accepting D17AT (2026-11-01):
-"the next job is to aim for perfection with no shimmering whatsoever ... push
-polymorph renderer to the next level to allow for blood splatters to look
-robust." Reference clip `research/screencaps/Video_2026-11-01_14-22-44.mp4`:
+the next job aims for no shimmer at all, pushing Polymorph so blood
+splatters look solid. Reference clip `research/screencaps/Video_2026-11-01_14-22-44.mp4`:
 slot 7 (UI) clean; slots 11 and 12 show a very slight shimmer of the pools
 while panning. Start from note 348 (what D17AT learned: the small-model
 renderer `0x8002e02c`, decal passes, exact placement, slots, the measures
@@ -2052,19 +2039,18 @@ coverage-based edges can remove. Proposed: D17AU2 exact corners by default;
 D17AU3 anti-aliased decal edges with a decal composite (framework, design
 report first). Nothing changes in play until a stage is chosen.
 
-**2026-11-01 cancelled.** User, after playing: "lets shelve this. it looks so
-good right now ... we have bigger fish to fry ... im genuinely so happy with
-how the blood looks now, its better than ever". D17AU2 and D17AU3 are not
+**2026-11-01 cancelled.** After playing, the user shelved the job: the blood
+already looked right and other work had priority. D17AU2 and D17AU3 are not
 built. The report (note 349) and both developer switches stay, off by
 default (`DNTTK_DECAL_EXACT`, `DNTTK_LATE_TEST_YAW_FILE`), for reference if
 the job is ever reopened. Nothing changed in play.
 
 ### D17AV - Polymorph: flickering triangle on corridor walls (slot 8)
 
-**Status: Done (user-accepted 2026-11-01: "it is now fixed! great work. superb"; [note 351](documentation/351-d17av-coplanar-wall-flicker.md)). Dependencies: D17AM, D17W.** User (2026-11-01): in a
+**Status: Done (user-accepted 2026-11-01; [note 351](documentation/351-d17av-coplanar-wall-flicker.md)). Dependencies: D17AM, D17W.** User (2026-11-01): in a
 new state in UI slot 8 (file 7), looking left and right shows a flickering
-triangle on a section of corridor wall. "I don't want this to happen in our
-renderer whatsoever." Find the cause, fix it in Polymorph and check for other
+triangle on a section of corridor wall, which must never happen in our
+renderer. Find the cause, fix it in Polymorph and check for other
 places in the game with the same problem. Classic is frozen: from now on
 renderer work targets Polymorph only (user, 2026-11-01). Vanilla unchanged.
 
@@ -2086,8 +2072,8 @@ different textures on levels 1, 2, 3, 5, 6, 7, 8, 9, 11 and 25, all covered by
 the same rules. `ttk-near-test` and `ttk-controls-test` pass. Not seen: the
 other levels' places in game, 120/180 Hz, third person.
 
-**2026-11-01 follow-up (Needs playtest; note 351).** User: "the issue is
-still present but it's not as flickery" (`Video_2026-11-01_16-30-27.mp4`).
+**2026-11-01 follow-up (Needs playtest; note 351).** The issue was
+still present but flickered less (`Video_2026-11-01_16-30-27.mp4`).
 The order now held; the remaining triangle is a shading break: one corner of
 each panel is lit, and the GPU shades a quad as two triangles on a diagonal,
 so the light stops at a hard edge (as in the original). The panels' extra
@@ -2102,15 +2088,15 @@ levels 1 and 5: no texture or edge changes. Cost at 180 Hz: worker job
 average 9.0 to 9.5 ms, peak and cadence unchanged. Developer
 `DNTTK_SMOOTH_QUADS=0`, console `smoothquads`.
 
-**2026-11-01 accepted and closed.** User: "it is now fixed! great work.
-superb", then authorized the closeout. D17AV is Done. Retained limits: a
+**2026-11-01 accepted and closed.** User accepted and authorized the
+closeout. D17AV is Done. Retained limits: a
 possible cross-room ceiling hairline seen briefly after turns (not tied to
 this change), other levels' lit quads not visited one by one, not measured
 on the player's 180 Hz display.
 
 ### D17AW - Polymorph: present redraws from a host render thread
 
-**Status: Done (user-accepted 2026-11-01: "it plays beautifully ... fully accept"; [note 353](documentation/353-d17aw-render-thread-report.md)). Dependencies: D17AR5, D17AQ.** The emulation
+**Status: Done (user-accepted 2026-11-01; [note 353](documentation/353-d17aw-render-thread-report.md)). Dependencies: D17AR5, D17AQ.** The emulation
 thread also feeds every finished worker redraw into the GL renderer (about
 3 ms each, 46% of the thread at 180 Hz in slot 10; GPU about 7% busy). In
 heavy views (slot 10 jetpack vista, slot 2 moat) that keeps the game under
@@ -2142,8 +2128,8 @@ presentation on the render thread (recommended); R3 workers send ready
 vertex batches (later, if needed). Staged plan 2a/2b/3/4 in note 353. No
 code changed.
 
-**2026-11-01 implementation (Needs playtest; note 353).** User: "im so ready,
-lets go" (R2). Polymorph's redraws are drawn on a host render thread with its
+**2026-11-01 implementation (Needs playtest; note 353).** The user chose
+R2. Polymorph's redraws are drawn on a host render thread with its
 own renderer instance (the renderer sources compiled again with every global
 renamed, `runtime/src/render_copy/`), a shared GL context and a per-publish
 snapshot of the VRAM surfaces, CPU VRAM, GPU emulator and widescreen state.
@@ -2167,8 +2153,7 @@ keep the single-thread path; Vanilla unchanged.
 - Tests: controls 119 PASS, near, input, auto rate; clean quit; the patch
   applies to the pinned commit; codegen hash unchanged.
 
-**2026-11-01 accepted and closed.** User: "perfect. it plays beautifully ...
-fully accept. lock it in, close us out". Their session log (slot 2 load, about
+**2026-11-01 accepted and closed.** User accepted. Their session log (slot 2 load, about
 7 minutes): one step to every 2nd refresh at the load (audio ring 28 ms),
 back to every refresh, then 180.0 presents/s in every full minute with no
 further changes; window-close exit, no crash; RSS 408 to 472 MB, levelling
@@ -2179,7 +2164,7 @@ and the second instance's GPU memory not measured.
 
 ### D17AX - Polymorph: draw the whole level from jetpack height (slot 10)
 
-**Status: Done (user-accepted 2026-11-01: "100% accepted. no slowdowns, no crackle, its stable, no flicker"; [note 352](documentation/352-d17ax-jetpack-vista-report.md)). Dependencies: D17AR, D17AQ; related D17AW.**
+**Status: Done (user-accepted 2026-11-01: no slowdowns, crackle or flicker; [note 352](documentation/352-d17ax-jetpack-vista-report.md)). Dependencies: D17AR, D17AQ; related D17AW.**
 Video review (2026-11-01): hovering in slot 10 (level 6) facing the castle,
 the band between the front wall's top and the mountain backdrop is black
 (the castle interior and anything beyond the wall), and turning left or right
@@ -2229,10 +2214,9 @@ optional. `ttk-controls-test` (119 PASS), `ttk-near-test` and
 `ttk-input-test` pass. The player-facing build is unchanged apart from the
 developer switch and debug field.
 
-**2026-11-01 implementation (Needs playtest; note 352).** User: "i think B4
-is too extreme, at least at this point in time. but other than that, let's
-go with your most educated and informed recommendation" (A, B1, B2; B3
-left for later).
+**2026-11-01 implementation (Needs playtest; note 352).** The user judged B4
+too extreme for now and approved the rest of the recommendation (A, B1, B2;
+B3 left for later).
 - A: from a sky room, every room is offered to the over-the-walls test. Non-sky
   ("scenery") pieces also need a sight line to their top that clears every
   regularly drawn piece's bounds. They are drawn last, dropped (never handed
@@ -2267,10 +2251,9 @@ left for later).
   climb), the gatehouse notch filled (it stays black), the player's display.
 
 **2026-11-01 revision (Needs playtest; note 352 Revision 2).** User after
-the playtest: the fog "doesnt work for me ... visually its not it", and the
-gatehouse is "probably unnecessary"; "all i really wanted was for a couple
-of those draw distance issues ... to not flicker". Then: "let's keep the
-high KB per frame, and if anything go a lot higher". Mist and haze are for
+the playtest: the fog did not look right and the gatehouse was probably
+unnecessary; the aim was only that a few draw distance issues stop
+flickering. The high KB per frame stays, and may go much higher. Mist and haze are for
 a later, better-integrated job; the notes stay in note 352.
 - Removed: A (non-sky rooms over the walls, per-piece occlusion), B1 (mist
   band, sky sampling), B2 (haze API and shader terms).
@@ -2293,8 +2276,8 @@ a later, better-integrated job; the notes stay in note 352.
   field/s, within spread).
 - Developer: `DNTTK_EXTRA_ARENA=0`, `DNTTK_HOST_VIS_ALL`.
 
-**2026-11-01 accepted and closed.** User: "100% accepted. no slowdowns, no
-crackle, its stable, no flicker. lock it in, close it out!" D17AX is Done.
+**2026-11-01 accepted and closed.** User accepted: no slowdowns, crackle or
+flicker. D17AX is Done.
 Retained limits: other outdoor levels' jetpack vistas not flown by script;
 the authored void past level edges stays black; mist and haze are a future
 job (design kept in note 352); the slot 10 vista still needs D17AW to hold
@@ -2468,15 +2451,14 @@ Acceptance:
 
 ### D17BF - Sleeping enemies: visible, not live, as in Duke 3D
 
-**Status: Done (user-accepted 2026-11-09: "it's absolutely perfect!! i can see everything i want in the security cams"; closeout authorized 2026-11-09: "lock it in and close it out"; [note 431](documentation/431-d17bf-sleeping-enemies-report.md)). Delivered: sleeping copies drawn (step 1) and the slot churn fix. Hits waking copies, blasts/flames and the D17AQ review moved to D17BF1.** Dependencies: D17AQ, D17AZ, D52 (Done).**
+**Status: Done (user-accepted 2026-11-09: everything wanted is visible in the security cams; closeout authorized 2026-11-09; [note 431](documentation/431-d17bf-sleeping-enemies-report.md)). Delivered: sleeping copies drawn (step 1) and the slot churn fix. Hits waking copies, blasts/flames and the D17AQ review moved to D17BF1.** Dependencies: D17AQ, D17AZ, D52 (Done).**
 TTK creates spawn-point enemies only near Duke, up to a per-level cap of
 live enemies (`0x800c56a8`, 12 in level 0); every other spawn point is a
 stored position (`*0x800de720`, 48-byte records: +0 type, +4 live actor, +8
 position, +0x14 flags). So security monitors and distant views show empty
 rooms, and D17AQ spends real slots on far dormant enemies just to show them.
-User: "we dont want the enemies live, we want them like duke3d. not live,
-but visible"; on a shot creating the real enemy: "this is basically how
-duke3d works yes".
+The user wants the enemies as in Duke3D: not live,
+but visible; a shot creating the real enemy matches how Duke3D works.
 
 Wanted (Modernized; Vanilla and the "original" draw distance unchanged):
 - **Sleeping copies.** For each spawn point with no live enemy (and not
@@ -2524,8 +2506,8 @@ and flames (`0x800a9ee0`) need new entry hooks; beam lock, auto-aim and kick
 are host-side. Found: `spawn enemy 26` fails in level 0 (also without
 D17AQ). Next: user approves the plan (render-only prototype first).
 
-**Work log (2026-11-09, step 1 drawing, Needs playtest).** User: "yes
-proceed". New `recomp/src/ttk/sleeping_enemies.inc` ([note 431](documentation/431-d17bf-sleeping-enemies-report.md)
+**Work log (2026-11-09, step 1 drawing, Needs playtest).** The user approved
+the plan. New `recomp/src/ttk/sleeping_enemies.inc` ([note 431](documentation/431-d17bf-sleeping-enemies-report.md)
 section 8), Modernized Extended only; no new hook, no regenerated code.
 Up to 48 nearest eligible rows get a stand-in actor in mod memory, built by
 the creation's own type setup `0x80095504` (flag 0x10 during the call, no
@@ -2541,8 +2523,8 @@ unchanged; Vanilla builds nothing. `ttk-near-test`, `ttk-aim-test`,
 Manual updated. Remaining: hits waking copies (step 2), blasts and flames
 (step 3), D17AQ review (step 4), distant view seen on screen, user playtest.
 
-**User playtest (2026-11-09).** "it's absolutely perfect!! i can see
-everything i want in the security cams." Slot 2, watched read-only on the
+**User playtest (2026-11-09).** Accepted: everything wanted is visible
+in the security cams. Slot 2, watched read-only on the
 debug port: the distant static Necro the user saw was a live D17AQ dormant
 enemy (row 0, 32539 away), not a copy; two rockets took it 8000 to 1048
 (woke, `woken` 1) to 111, then dead. After the kill the D52 tie rule let a
@@ -2559,7 +2541,7 @@ the freed slot went to row 18, then nearer rows 23 and 29 within 10 frames
 
 ### D17BF1 - Sleeping enemies wake when hit
 
-**Status: Done (user-accepted and closed out 2026-11-27: "its working. that's genuinely amazing. the test passed playing my slot 2 from far away. lock it in and close it out"). Dependencies: D17BF (Done), D17BF2, D17BF3. Remaining paths moved to D17BF4.**
+**Status: Done (user-accepted and closed out 2026-11-27: the test passed playing slot 2 from far away). Dependencies: D17BF (Done), D17BF2, D17BF3. Remaining paths moved to D17BF4.**
 Steps 2-4 of the D17BF plan ([note 431](documentation/431-d17bf-sleeping-enemies-report.md)
 sections 5 and 7). A round, rocket, kick, beam lock or auto-aim that would
 hit a sleeping copy creates the real enemy at the copy (at the cap the
@@ -2574,17 +2556,16 @@ still needed now that copies cover distant views. Modernized Extended only;
 Vanilla unchanged. Acceptance: a shot copy wakes as a real damaged enemy in
 slot 2 and slot 9, combat counts unchanged, user playtest.
 
-**Work log (2026-11-27, discussion).** User: "im not seeing any issues with
-waking sleeping enemies lately. is this work still outstanding?", then "i
-think there is a tricky one in one of my save slots, where im trying to shoot
-a necro quite far away, and that one just doesnt quite hit it". That Necro
+**Work log (2026-11-27, discussion).** The user had seen no recent issues
+with waking sleeping enemies and asked whether the work was still
+outstanding, then reported one save slot where shots at a Necro quite far
+away do not hit it. That Necro
 (UI slot 2, level 6, row 0, 34,900 units) is a live D17AQ dormant enemy, not a
 copy: rounds stop short of it (with aim within 0.3 degrees, hits at 31,974 or
 nearer, none at 32,986 or farther). The slot's copies are 55,000-65,000 away.
-User: "oh man, yes absolutely. we need to do that ... i totally see that we do
-need to make the extended enemy wake when hit stuff work ... proceed to work
-on this new job and anything else we need to bring us the ability to interact
-with enemies far away ... it's foundational". Filed D17BF2 (round range) and
+The user agreed that waking far enemies when hit must work and selected the
+new job and whatever else is needed to interact with enemies far away, as
+foundational work. Filed D17BF2 (round range) and
 D17BF3 (more enemy slots, found on the way: the cap is the pool size).
 
 **Work log (2026-11-27, Needs playtest).** [Note 564](../documentation/564-d17bf1-far-hits.md)
@@ -2613,7 +2594,7 @@ sections 1-2.
 In Extended draw distance real enemies stand out to the view limit (D17AQ),
 but the original ends a round once its travel counter (`+0x40`) passes its
 kind's range (type table `0x800c4bc0` `+0x1c`: 32767 for bullets), about
-32,500 units from Duke. User: "oh man, yes absolutely. we need to do that".
+32,500 units from Duke. The user approved the fix.
 
 **Work log (2026-11-27, Needs playtest).** `far_hits.inc`, at the round sweep
 called from the round mover `0x8006ed5c` (ra `0x8006efc0`), for Duke's own
@@ -2634,7 +2615,7 @@ section 3.
 The per-level cap of live enemies (12 in most levels) is the size of the enemy
 pool the level load allocates from the game heap (`0x800c56b4[level]`); a far
 copy could not be woken while 12 enemies near Duke filled it. Toward the
-user's "slaughter map" flexibility, the pool grows inside the heap the game
+slaughter-map flexibility the user wants, the pool grows inside the heap the game
 already has.
 
 **Work log (2026-11-27, Needs playtest).** New hook `0x8009934C` (the spawner
@@ -2650,13 +2631,13 @@ Remaining: death and continue, cutscenes and the other levels' heap; frame
 cost at 180 Hz; user playtest. Far larger counts need a pool outside the game
 heap (a later job).
 
-**User playtest and closeout (2026-11-27).** "its working. that's genuinely amazing. the test passed playing my slot 2 from far away. lock it in and close it out". The user hit the far
+**User playtest and closeout (2026-11-27).** User accepted: the test passed playing slot 2 from far away. The user hit the far
 Necro in UI slot 2 from where they stood. D17BF1, D17BF2 and D17BF3 Done;
 follow-ups filed as D17BF4 and D17BF5.
 
 ### D17BF4 - Far wakes from blasts, flames, kick, beam lock and auto-aim
 
-**Status: Done (user-accepted and closed out 2026-11-29: "lock it in and close it out"; [note 577](../documentation/577-d17bf4-far-wakes.md)). Dependencies:
+**Status: Done (user-accepted and closed out 2026-11-29; [note 577](../documentation/577-d17bf4-far-wakes.md)). Dependencies:
 D17BF1 (Done).** [Note 564](../documentation/564-d17bf1-far-hits.md) section 7.
 D17BF1 wakes a sleeping copy when one of Duke's projectiles passes it (rounds,
 rockets). Still to do: a blast (radius damage `0x800a9bf8`, new entry hook)
@@ -2692,19 +2673,19 @@ HITSCAN AUTO AIM 4 degrees off aimed at and hit it (5000 -> 4063 -> 2189).
 chained barrels and enemy sources not seen in the lab, 180 Hz cost, user
 playtest.
 
-**Closeout (2026-11-29).** User: "lock it in and close it out". D17BF4 Done. Not covered and left
+**Closeout (2026-11-29).** User accepted. D17BF4 Done. Not covered and left
 as recorded in note 577 section 6: chained barrels and enemy sources not seen
 in the lab, the 180 Hz cost, copies in reach but beyond the blast room's
 neighbours.
 
 ### D17BF5 - Enemy pool outside the game heap
 
-**Status: Done (report accepted and closed out 2026-11-29: "lock it in and close it out"; [note 578](../documentation/578-d17bf5-enemy-pool-report.md); follow-ups D17BF6, D17BF7, D17BF8; filed at the D17BF3 closeout 2026-11-27).
+**Status: Done (report accepted and closed out 2026-11-29; [note 578](../documentation/578-d17bf5-enemy-pool-report.md); follow-ups D17BF6, D17BF7, D17BF8; filed at the D17BF3 closeout 2026-11-27).
 Dependencies: D17BF3 (Done).** [Note 564](../documentation/564-d17bf1-far-hits.md)
 sections 3 and 7.
-User, 2026-11-27: "Doom, where these slaughter maps with hundreds if not
-thousands of enemies play out so smoothly, and makes our game feel so
-restrictive ... it's foundational for the kind of flexibility i want to see".
+User, 2026-11-27: Doom slaughter maps with hundreds or thousands of
+enemies play smoothly, which makes this game feel restrictive; this is
+foundational for the flexibility wanted.
 D17BF3 grows the enemy pool by 8 inside the game's own heap (at least 19,656
 bytes left, level 6). Many more enemies need the pool (0x2cc-byte actors and
 0x544-byte skeletons) in mod memory: research how the level load's
@@ -2736,15 +2717,15 @@ lighter native AI past the combat count. Recommended: A, then B's profile.
 No code changed.
 
 **Closeout (2026-11-29).** The user asked what option C would achieve (more
-enemies in the existing levels, with near, medium and far tiers), then: "yes,
-proceed to do that, and lock it in and close it out". D17BF5 Done as a report. The three options are
+enemies in the existing levels, with near, medium and far tiers), then approved
+filing them and closed the job. D17BF5 Done as a report. The three options are
 filed as D17BF6 (A), D17BF7 (B) and D17BF8 (C). Not covered and recorded in
 note 578 section 6: continue after death, cutscenes, Expansion 1's current
 use.
 
 ### D17BF6 - Enemy pool in mod memory
 
-**Status: Done (user-accepted and closed out 2026-11-29: "lock it in and close it out"; [note 579](../documentation/579-d17bf6-enemy-pool-in-mod-memory.md); filed at the D17BF5 closeout 2026-11-29).
+**Status: Done (user-accepted and closed out 2026-11-29; [note 579](../documentation/579-d17bf6-enemy-pool-in-mod-memory.md); filed at the D17BF5 closeout 2026-11-29).
 Dependencies: D17BF5 (Done).** [Note 578](../documentation/578-d17bf5-enemy-pool-report.md)
 sections 2-3, option A.
 Serve the enemy pool from Expansion 1 in Modernized extended: one new entry
@@ -2786,20 +2767,20 @@ Python 294 OK, new runtime test `test_mod_memory_pinned.py` (CI). Remaining:
 continue after death and cutscenes (not exercised: the death menu takes no
 test or debug-pad input), user playtest.
 
-**Playtest round 1 (2026-11-29).** User: "enemy behavior confirmed after
-death continue". User: "putting the keycard in the slot ... shows no keycard
-in duke's hand anymore" (level 0 room 77) and "the enemy carrying the card
-also did not visibly drop it either" (room 25). Neither comes from the pool
+**Playtest round 1 (2026-11-29).** The user confirmed enemy behaviour
+after death and continue, and reported that putting the keycard in the slot
+no longer shows a keycard in Duke's hand (level 0 room 77) and that the
+enemy carrying the card did not visibly drop it (room 25). Neither comes from the pool
 (identical with `DNTTK_ENEMY_POOL=0`). The card in hand was D63's switch layer
 holding the dropped gun's pose over the hand that draws the card: fixed (D63
-work log, note 579 section 7; user: "keycard is confirmed working"). The dropped card resting under the floor in
+work log, note 579 section 7; the user confirmed the keycard working). The dropped card resting under the floor in
 part of rooms 17/77 is filed as D64.
 
-**Playtest round 2 (2026-11-29).** User: "i played through the entirety of
-time to kill, then quick loaded it again. looks like a success to me ... it
-felt like for a second there my controls dropped out", recorded
-(`research/screencaps/Video_2026-11-29_11-12-09.mp4`, local; "10:33 mark ... in
-the sewers"). Video against session log (11:11-11:26):
+**Playtest round 2 (2026-11-29).** The user played through the whole
+game, quick loaded it again and judged it a success, but felt the controls
+drop out for a second, recorded
+(`research/screencaps/Video_2026-11-29_11-12-09.mp4`, local; at 10:33, in
+the sewers). Video against session log (11:11-11:26):
 - At 10:33.8-10:35.2 (11:22:43) Duke stands in a sewer doorway for 1.4 s, the
   view not turning, while the game runs (HUD timer counting, weapon sway
   moving); no `[TTK hitch]` report that minute (presents on time), no
@@ -2828,8 +2809,8 @@ the mouse capture held throughout; the only capture and focus changes were
 the level's end screen (11:56:07) and the user leaving the window (11:56:17).
 The 10:33 doorway moment did not recur.
 
-**Closeout (2026-11-29).** User: "i couldnt replicate that fault at all",
-then "lock it in and close it out". D17BF6 Done: the enemy pool in pinned mod
+**Closeout (2026-11-29).** The user could not replicate the fault and
+accepted. D17BF6 Done: the enemy pool in pinned mod
 memory (every spawner row has a slot, the heap given back, savestates carry
 the pool), the D63 held-item fix found in its playtest, D64 filed. Open
 observations left as recorded above: the one-off 548 MB growth with two short
@@ -2837,8 +2818,7 @@ freezes in level 0, the doorway hold at video 10:33 (not reproduced).
 
 ### D17BF7 - What makes a fighting enemy expensive
 
-**Status: Done (2026-11-29, report accepted: "I'm very happy with the research
-piece and lessons learned. let's lock it in and close it out"),
+**Status: Done (2026-11-29, report user-accepted),
 [note 580](../documentation/580-d17bf7-fighting-enemy-cost.md). Follow-ups filed:
 D17BF9 (proposal 1), D17BF10 (proposals 2, 3, 8), D17BF11 (proposal 4).
 Dependencies: D17BF5 (Done).**
@@ -2890,7 +2870,7 @@ Work log, 2026-11-29 (report, [note 580](../documentation/580-d17bf7-fighting-en
   Proposals 1-4 estimated at 31-41% of an enemy's cost. Near-tier sizing for
   D17BF8 in section 7.
 - Not established: emulated cycles per routine, exact call counts, laptop and
-  citadel figures.
+  the TV PC figures.
 
 ### D17BF8 - Horde tier: near, medium, far enemies
 
@@ -2980,9 +2960,7 @@ to 1), then the level 5 corridor fight (43 to 28 live).
 - Host quiet (load 1.2-2.8, only the game's threads busy). The one slow second
   after the first fight came with the emulation thread almost idle and an
   unanswered debug query (a menu or pause, most likely).
-- User: "felt amazing, i love that corridor sequence"; "im honestly happy to
-  lock it in and close it out, i see no issue with gameplay on these 2
-  character heavy areas".
+- User accepted: no gameplay issue in these two character-heavy areas.
 
 ### D17BF10 - Native skeleton pose and actor hit test
 
@@ -3047,9 +3025,9 @@ choice. Expected 0.8-2.0 ms per fighting enemy per game update.
 - Remaining: part 2, the actor hit test (proposal 3), and the cycle-charge
   decision.
 
-**2026-11-29 - closeout (Done).** User playtest with the native pose on: "im
-not seeing any problem with the enemy animations, in combat or death poses
-etc"; "lock it in and close it out". Done for the native pose, with the
+**2026-11-29 - closeout (Done).** User playtest with the native pose on: no
+problem with the enemy animations, in combat or death poses; user accepted.
+Done for the native pose, with the
 default cycle charge (the original's fit). The actor hit test (note 580
 proposal 3) moved to D17BF12. Charging the pose no emulated cycles
 (`DNTTK_NATIVE_POSE_CYC=0,0,0`, note 582 section 3) stays an open choice for
@@ -3094,7 +3072,7 @@ Work log, 2026-11-29 (Needs playtest):
 - Vanilla: lab launch normal, no blends run. Python 294 OK, CI runtime tests OK.
 - Remaining: the user's playtest.
 
-Closed out, 2026-11-29 (Done): user: "perfect. lock it in close it out. excellent".
+Closed out, 2026-11-29 (Done): user accepted.
 
 ### D17BF12 - Native actor hit test
 
@@ -3139,7 +3117,7 @@ section 8.
   Vanilla: 0 native calls.
 - Not done: pose reuse within an update (the optional item).
 
-**Work log, 2026-11-29: closed out (Done).** User playtest: "nothing at all seems off. enemies respond absolutely fine"; "lock it in and close it out".
+**Work log, 2026-11-29: closed out (Done).** User playtest: nothing seemed off and enemies responded normally. User accepted.
 Decided at closeout: the port is tracked title code like `native_pose.cpp`
 (small exact rebuilds of game routines, as a decompilation would make; rule
 added to `AGENTS.md`), and the cycle charge stays the original's (the user
@@ -3160,8 +3138,8 @@ and a one-time main menu notice (install the graphics driver). [Note 440](docume
 ### D40 - Switch renderer live in game (EDuke32-style)
 
 **Status: Done (user-accepted 2026-11-03; closeout authorized; [note 371](documentation/371-d40-live-renderer-switch.md)). Dependencies: D17AR6 (renderer choice), D39G (Done).**
-User, 2026-11-03: "i want the ability to switch renderer on the fly like in
-eduke". In EDuke32 the renderer (`setrendermode` / the video menu) changes
+User, 2026-11-03: switching renderer on the fly, as in EDuke32, was
+requested. In EDuke32 the renderer (`setrendermode` / the video menu) changes
 immediately, mid-game. Here OPTIONS > DISPLAY > RENDERER (Polymorph / Classic)
 applies only on the next launch.
 
@@ -3197,10 +3175,9 @@ playtest.
 
 ### D46 - Apartment mirror shows the outside when Duke turns left
 
-**Status: Done (user-accepted 2026-11-08: "fully accepted. excellent work! absolutely superb. lock it in, close it out"; [note 414](documentation/414-d46-mirror-portal-depth.md)). Dependencies: none known.** User, after the
-D41H playtest: "slot 8 will load you into the apartment, if you turn duke to
-the left, you'll notice that the mirror pops into the outside. i never
-noticed this before". Unknown whether it is a regression and from which job
+**Status: Done (user-accepted 2026-11-08; [note 414](documentation/414-d46-mirror-portal-depth.md)). Dependencies: none known.** User, after the
+D41H playtest: in slot 8 (the apartment), turning Duke to the left makes the
+mirror pop into the outside, not noticed before. Unknown whether it is a regression and from which job
 (candidates to check: the D41C/D41H host-drawn lit Duke and models, D17
 host visibility and unified geometry, the D40 renderer switch); compare with
 dynamic lights off, `light smooth off`, `DNTTK_DUKE_LIGHT=0`, the Classic
@@ -3230,10 +3207,10 @@ surveyed.
 
 ### D52 - Security camera screens: low frame rate and glitches over them
 
-**Status: Done (user-accepted 2026-11-09: "I can confirm the cams are now stable, and cams 2 and 3 show no enemies"; closeout authorized 2026-11-09; [note 430](documentation/430-d52-security-cameras.md)). Dependencies: none known. Follow-up: D17BF.**
-User: "slot 9, the security cameras display at a seemingly low framerate,
-and display graphical glitches over them. check the 3 security cams and then
-investigate why this is happening, and then fix the security camera". Work
+**Status: Done (user-accepted 2026-11-09: the cams are stable, and cams 2 and 3 show no enemies; closeout authorized 2026-11-09; [note 430](documentation/430-d52-security-cameras.md)). Dependencies: none known. Follow-up: D17BF.**
+User: in slot 9 the security cameras display at a seemingly low frame rate
+with graphical glitches over them; check the three cams, find the cause and
+fix them. Work
 only on a private copy of UI slot 9 (file 8); never the player's saves or
 cards. Find the three camera screens, measure how often each screen's image
 changes against the game and display rates, capture the glitches, and name
@@ -3272,10 +3249,9 @@ rebuild. Remaining: user playtest; Vanilla not compared on screen (pad
 injection did not move Duke); other levels' cameras and `0x800da488`
 scripted views not visited.
 
-**Work log (2026-11-09, revision 2, Needs playtest).** User: "while it
-currently looks better than before with the higher frame rate, the enemies
-on the security feed seem to glitch in and out. this seems to affect only
-monitors 2 and 3". Reproduced at 180 Hz on the middle monitor: an enemy in
+**Work log (2026-11-09, revision 2, Needs playtest).** User: better than
+before with the higher frame rate, but enemies on the security feed glitch
+in and out, apparently only on monitors 2 and 3. Reproduced at 180 Hz on the middle monitor: an enemy in
 2 of every 8 shots while the camera barely moves; the same at 60 Hz (no
 redraws), with every host renderer switch off, in Classic and in the build
 from before D52. A per-tick list of the actors the game drew showed actor
@@ -3310,12 +3286,11 @@ playtest.
 
 ### D53 - Security monitors, Duke 3D style: camera overlay, screen art, light, toggle
 
-**Status: Done (user-accepted 2026-11-09: "lock it in and close it out"; revisions 1-7: Duke 3D TV and camera frame, edge culling fix, keypad and power-switch glow, FEED screen text, brighter screens, glow ring; [note 432](documentation/432-d53-security-monitors.md)). Dependencies: D52 (Done), D41D1 (Done). Follow-ups: D53A, D41K.**
-User, slot 9: "In duke3d, there was a recognizable UI over the security
-cameras, you knew you were looking at the security cam view. Duke TTK doesnt
-really have that." And: "Many times have I just walked past those screens in
-the subway because that design just doesnt play into my mental model at all.
-So let's bring this back to duke!" Scope, game-wide (every security monitor
+**Status: Done (user-accepted 2026-11-09; revisions 1-7: Duke 3D TV and camera frame, edge culling fix, keypad and power-switch glow, FEED screen text, brighter screens, glow ring; [note 432](documentation/432-d53-security-monitors.md)). Dependencies: D52 (Done), D41D1 (Done). Follow-ups: D53A, D41K.**
+User, slot 9: Duke3D had a recognizable overlay on the security cameras, so
+the player knew it was a security cam view; TTK lacks it, and the subway
+screens are easy to walk past because their design does not read as
+monitors. Bring that back. Scope, game-wide (every security monitor
 and camera view, not slot 9 only):
 
 - **Camera overlay.** While a monitor view is up (composition camera is the
@@ -3343,10 +3318,10 @@ artifact for user approval, then buildout. Acceptance: user playtest in slot
 
 **Work log (2026-11-09, Needs playtest).** Proposal artifact approved: TV
 face B, overlay in the 4:3 area, screen light. User during the buildout: TVs
-"a little bigger than those in TTK"; then "go a lot closer to how duke3d's
-security screen worked ... even match the colors"; the bezel's bottom "doesnt
-connect/line up well. study the duke3d one even more"; and "lose the subway
-thing ... i want this to be a generic asset". Built: `security_monitor.cpp`
+a little bigger than those in TTK; then much closer to Duke3D's security
+screen, matching its colors; the bezel's bottom did not line up, so study
+the Duke3D one further; and drop the subway element for a generic asset.
+Built: `security_monitor.cpp`
 swaps the LEVEL00 monitor mesh (found by shape) for a guest copy of a 620x620
 TV mesh at the near-clip object entry, drawn from the second texture bank
 (TV atlas at x 0..255, shared with the D17AO1 sky); the original is restored
@@ -3364,7 +3339,7 @@ Remaining: user playtest in slot 9 both ways; light strength tuning; other
 levels' monitor meshes (LEVEL05/09) unverified.
 
 **Revision 2 (2026-11-09, Needs playtest).** User after the first
-playtest: the TV "disappears" entering peripheral vision, the box sides look
+playtest: the TV disappears entering peripheral vision, the box sides look
 like stretched pixels, the record dot's white glow does not work, and the
 console by the door should light at its controls. Cause of the vanish
 confirmed: props are culled by their own bounds (+0x4c), TTK's smaller panel;
@@ -3385,12 +3360,12 @@ TV light range cut is removed. Lab: keypad 1.7x-2x brighter, desk unchanged;
 3 TV lights published along a walk to the far door.
 
 **Revision 4 (2026-11-09, Needs playtest).** Screen text made generic (any
-number of cameras): of four mocked-up row sets the user chose B, "it's gotta
-be B feed!": FEED LIVE / LINK SECURE / TAPE REC. Atlas rebuilt in Photon,
+number of cameras): of four mocked-up row sets the user chose B:
+FEED LIVE / LINK SECURE / TAPE REC. Atlas rebuilt in Photon,
 checked in game (slot 9).
 
 **Revision 5 (2026-11-09, Needs playtest).** User, slot 10: make the power
-button and the sign above it emit light, "make it look really cool". Usable
+button and the sign above it emit light and look striking. Usable
 keypads (type 477, subtype set) glow on walls as on the console; the
 lightning power sign (type 481) beside one is self-lit with an electric
 breath and crackle, and a pulsing electric blue light throws a halo on the
@@ -3398,12 +3373,12 @@ wall. Lab at the user's slot 10 save: before/after and pulse strip in
 `research/before-after/D53/power-*.png`; console keypad unchanged.
 
 **Revision 6 (2026-11-09, Needs playtest).** User, slot 9: brighter
-screens, "just the screens". Screen faces' self-lit level 140 to 230
+screens, only the screens. Screen faces' self-lit level 140 to 230
 (`DNTTK_SCREEN_LEVEL`); bezel, box and wall light unchanged. Matched shots:
 text about 1.6x brighter, bezel and wall equal.
 
 **Revision 7 (2026-11-09, Needs playtest).** User: the border is too dark
-when the lights go off; "a touch of light haze around it". Added a self-lit
+when the lights go off; a touch of light haze around it was wanted. Added a self-lit
 additive glow ring: a haze gradient layer in the atlas (Photon) and four
 mitred strips in front of the bezel, sorted just nearer than the TV's opaque
 faces (translucent faces are painter-only). Lab: full ring, steady at 180 Hz,
@@ -3411,10 +3386,9 @@ third person fine. Also stood up D41K (props in dynamic light).
 
 ### D53A - Security monitors keep a low-res live picture as you walk away
 
-**Status: Done (user-accepted 2026-11-21: "lock it in and close it out! this is insanely good work"; [note 527](../documentation/527-d53a-security-feed.md)). Dependencies: D53 (Done).**
-User: "in duke3d, when you arent watching the screen anymore, it shows a low
-res image on the screen still as you walk away until it resets. i'd love
-this, so much". EDuke32: after the use key, the VIEWSCREEN sprite stays
+**Status: Done (user-accepted 2026-11-21; [note 527](../documentation/527-d53a-security-feed.md)). Dependencies: D53 (Done).**
+User: in Duke3D, after leaving a screen it keeps showing a low-res picture
+as Duke walks away until it resets; that was wanted here. EDuke32: after the use key, the VIEWSCREEN sprite stays
 active and keeps rendering its camera into a small tile (refresh every
 `ud.camera_time` clock ticks, 4 by default, about 30 per second) while the
 player is within `VIEWSCREEN_ACTIVE_DISTANCE` 8192 units; past that the
@@ -3447,14 +3421,14 @@ exported framework patch applies to the pinned framework. Before/after in
 direction it had when the player looked away; needs a FRAME RATE other than
 ORIGINAL. Remaining: the user's look in slot 9 on the real display.
 
-Closed out, 2026-11-21: the user accepted it and authorized the closeout
-("lock it in and close it out! this is insanely good work"). Done. Before/after pairs (local) in
+Closed out, 2026-11-21: the user accepted it and authorized the closeout.
+Done. Before/after pairs (local) in
 `research/before-after/D53A/`.
 
 ### D17BH - Translucent horizontal bands over the bottom of the screen
 
 **Status: Done (user-accepted 2026-11-15, closeout authorized). Dependencies: -.**
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: two or more translucent horizontal bands across roughly
 the bottom quarter of the display, now and then. They disappeared on their
@@ -3470,8 +3444,8 @@ Acceptance: no bands in the user's normal play or after loads.
 
 Work log, 2026-11-15 (Needs playtest; [note 475](../documentation/475-d17bh-redraw-vsync.md)).
 User, 2026-11-15: still seen; slot 1 reproduces best; settings Modernized,
-Polymorph, AUTO (180 Hz), 4x, exclusive fullscreen; "you can use my real
-display".
+Polymorph, AUTO (180 Hz), 4x, exclusive fullscreen; the agent may use the
+real display.
 - D50G does not explain them (all reports predate it; its pre-fix A/B shows
   wrong colours on world polygons that move with the camera; UI slot 1's
   tunnel draws no stand-in).
@@ -3501,7 +3475,7 @@ display".
   and whether the occasional repeated refresh shows in turns. One-launch A/B
   of the old swap: `PSX_REPLAY_VSYNC=0 python3 recomp/tools/local/run.py`.
 
-User, 2026-11-15: "lock it in and close it out". Accepted; closeout
+User accepted, 2026-11-15; closeout
 authorized. In the same closeout the local test `test_primitive_trace` (failing
 since unified geometry became the default; CI skips it, it needs the owned EXE)
 was fixed: the unified fixture's prop draws now pass distinct object pointers
@@ -3511,7 +3485,7 @@ was fixed: the unified fixture's prop draws now pass distinct object pointers
 ### D17BI - OBEY OR DIE magazines on a desk flicker
 
 **Status: Done (user-accepted 2026-11-20, [note 522](../documentation/522-d17bi-flat-props.md)). Dependencies: -.**
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: two magazines on a desk at the far end of an apartment
 room in OBEY OR DIE flicker excessively. Suspected: depth fighting between
@@ -3538,14 +3512,14 @@ loads of 12 lab saves differ only in animation; Vanilla loads; local tests
 268 OK. Test save: UI slot 12 (the ladder save it replaced is in
 `research/savestates/d17bl-2/`). Needs the user's look on their display.
 
-Closed out, 2026-11-20: the user accepted it and authorized the closeout
-("accepted!! lock it in and close it out"). Before/after shots (local) in
+Closed out, 2026-11-20: the user accepted it and authorized the closeout.
+Before/after shots (local) in
 `research/before-after/D17BI/`.
 
 ### D17BJ - GOLD AND GUNS cabin ceiling should show the sky (UI slot 9)
 
 **Status: Done (user-accepted 2026-11-17, [note 504](../documentation/504-d17bj-cabin-sky.md)). Dependencies: D17AO1.**
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14, UI slot 9 (their correction from slot 10; the 13:09 save,
 GOLD AND GUNS): a cabin's ceiling area is bright or open and should look
@@ -3577,15 +3551,15 @@ tunnel 59.88 fields/s, 1442 images, 0 misses (off: 60.0, 1441, 0);
 before or after (pre-existing). Offscreen only; needs the user's look at
 UI slot 9 on their display.
 
-Closed out, 2026-11-17: the user accepted it and authorized the closeout
-("lock it in and close it out"). Done.
+Closed out, 2026-11-17: the user accepted it and authorized the closeout.
+Done.
 
 ### D17BK - The picture pops from 4:3 to 16:9 after a load
 
 **Status: Done (2026-11-17: does not reproduce at HEAD; the user's field laptop test passed; no code change). Dependencies: none.**
 
 User, 2026-11-16 (field laptop, also seen in the automated runs on its
-screen): "when the game loads ... you see the game pop from 4:3 to 16:9".
+screen): when the game loads, the picture pops from 4:3 to 16:9.
 Measured on the desktop (offscreen, UI slot 2's savestate, shots after the
 load): frames 8 and 14 after the load show 4:3 with black margins, frame 20
 on is 16:9. The framework widens the world cull at once
@@ -3653,15 +3627,15 @@ Closeout, 2026-11-17: the field laptop was brought to 87c7fc6 and rebuilt
 (its uncommitted D23AF edits, already in main, kept in a stash); two loads on
 its real screen at pure AUTO were 16:9 from the first shown frame. The user
 ran the load test there (F3 LOAD GAME, F6/F9, the pause menu's LOAD GAME,
-LOAD GAME after a launch, a level change) and accepted: "perfect! lock it in
-and close it out". Done with no code change.
+LOAD GAME after a launch, a level change) and accepted. Done with no code
+change.
 
 ### D17BL - The sky flashes while climbing a ladder (UI slot 12)
 
-**Status: Done (user-accepted 2026-11-20: "fix accepted! great work king", then "close it out big boy!"). Dependencies: none.** [Note 518](../documentation/518-d17bl-eye-room.md).
+**Status: Done (user-accepted 2026-11-20). Dependencies: none.** [Note 518](../documentation/518-d17bl-eye-room.md).
 
-User, 2026-11-18 (desktop): "when you climb up this ladder, the skybox
-appears briefly." Evidence: the user's UI slot 12 savestate at the ladder,
+User, 2026-11-18 (desktop): climbing this ladder, the skybox appears
+briefly. Evidence: the user's UI slot 12 savestate at the ladder,
 copied (read only, the original untouched) to
 `research/savestates/d17bl/` (`state_800AB6FC_slot11.pst` with its `.ttk`
 and `.thumb`, saved 2026-11-18 00:32; local, never committed). Test on a
@@ -3697,8 +3671,8 @@ to UI slot 12 at their request; the save it replaced is kept in
 `research/savestates/slot11-before-d17bl-restore-20261119/`. Needs playtest:
 climb the ladder on the real display at the player's frame rate.
 
-Work log, 2026-11-20 (user: "i can see a kind of small ladder in the
-distance"): the far end of the shaft room's corridor (brick panels between
+Work log, 2026-11-20 (the user saw a kind of small ladder in the
+distance): the far end of the shaft room's corridor (brick panels between
 wooden posts, the level's own frames 11000-15000 units on) reads as a small
 ladder; identical with the rule off, ORIGINAL draw distance and Classic. No
 change; note 518.
@@ -3726,8 +3700,8 @@ undrawn.
 
 ### D53B - No impatient idle lines while watching a security camera
 
-**Status: Done (user-accepted 2026-11-21: "thats excellent. lock it in and close it out. it works exactly as intended"; [note 531](../documentation/531-d53b-no-idle-lines-at-camera.md)). Dependencies: D52 (Done). Follow-up: D53G.**
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+**Status: Done (user-accepted 2026-11-21; [note 531](../documentation/531-d53b-no-idle-lines-at-camera.md)). Dependencies: D52 (Done). Follow-up: D53G.**
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: while watching a security-camera feed Duke sometimes
 says his impatient waiting lines, which does not fit: the player is busy.
@@ -3751,11 +3725,10 @@ the change and passes with it (157 groups); unit tests 268 OK. Remaining: the
 user's playtest; the hold covers every alternate-camera view, not only
 security cameras.
 
-Work log, 2026-11-21, part two (Needs playtest). User: "i'm not sure if any
-of duke's idle animations are playing? ... even when not at a sec cam ... i
-meant idle behavior"; then "fix it in D53B, mouse look counts as activity",
-"make sure he actually snaps out of the idle state the second the user
-interacts", and the choices: a playing line finishes, keep the holster but
+Work log, 2026-11-21, part two (Needs playtest). The user was not sure
+any of Duke's idle behaviour was playing, even away from a security camera;
+then asked for the fix in D53B, with mouse look counting as activity and Duke
+leaving the idle state the moment the player interacts, and chose: a playing line finishes, keep the holster but
 redraw at once, keep the ~10 s delay. Cause: Modernized walk mode held the
 original Walk bit, which the idle routine counts as activity, so Duke never
 idled in walk mode with capture on (25 s, timer 3000); the camera view was the
@@ -3773,11 +3746,11 @@ and both input groups pass), unit tests 268 OK. Remaining: the user's
 playtest, in particular the snap-out pose change in third person; crouched
 idle not covered.
 
-Work log, 2026-11-21, part three (Needs playtest). User: "he should always
-reholster the weapon if he lowers it ... in first person, so just randomly
-lowering the weapon just feels off", "a switch in options for idle animations
-on, voice only, or off", "a duketalk toggle in sound like eduke32", "the
-speech slider can grey out too", then "work autonoomously on it". Built:
+Work log, 2026-11-21, part three (Needs playtest). Requested: Duke always
+reholsters a weapon he lowers (in first person a lowered weapon alone looks
+wrong); an options switch for idle animations on, voice only or off; a Duke
+talk toggle in SOUND as in EDuke32; the speech slider may grey out too.
+Built:
 IDLE ANIMATIONS (GAMEPLAY) ON / VOICE ONLY / OFF and DUKE TALK (SOUND), schema
 81, `--idle-animations`, `--duke-talk`. ON: third person holster, fidget a
 second later, weapon back by itself after the fidget; first person plays as
@@ -3792,12 +3765,11 @@ screens themselves. New backlog D53G (first-person idle poses).
 
 ### D17BM - A wall panel sometimes shows dimmed instead of lit (UI slot 12)
 
-**Status: Done (user-accepted 2026-11-20: "i can confirm thats now fixed!", then "lock us in and close us out"). Dependencies: -.** [Note 524](../documentation/524-d17bm-power-panel-stays-lit.md).
+**Status: Done (user-accepted 2026-11-20). Dependencies: -.** [Note 524](../documentation/524-d17bm-power-panel-stays-lit.md).
 
-User, 2026-11-20: "in slot 12, this panel sometimes shows weirdly dimmed
-like this, rather than lit. switching it on then turns the panel on, and i
-agree it should have a turning on animation or light up or something, but
-this look is just off." The screenshot did not reach the agent's session;
+User, 2026-11-20: in slot 12 this panel sometimes shows oddly dimmed rather
+than lit; switching it on turns the panel on, and a power-on animation or
+light-up would fit, but the dimmed look is wrong. The screenshot did not reach the agent's session;
 first step: ask for it or find the panel in UI slot 12 (private card copy).
 Work: find which panel and what draws the dimmed look (the game's own off
 state, our lighting or bake, D53-style screen art, or a renderer fault), and
@@ -3805,10 +3777,9 @@ why only sometimes. Then give it a clean off look and a short power-on
 light-up when it is switched on. Acceptance: the panel never shows the odd
 dimmed look; switching it on lights it up cleanly; Vanilla unchanged.
 
-User, selecting the job (2026-11-20): "i cant always replicate this one
-unfortunately, but how about we just make sure that interactive wall panel
-stays on ... it doesnt need to be animated or anything, lets just focus on
-actually owning that panel so it presents well". The power-on light-up is
+User, selecting the job (2026-11-20): it does not always reproduce, so the
+interactive wall panel should simply stay on, with no animation, and present
+well. The power-on light-up is
 dropped; acceptance: the panel is always lit, steady, before and after use.
 
 Work log, 2026-11-20 (Needs playtest):
@@ -3832,18 +3803,15 @@ Work log, 2026-11-20 (Needs playtest):
   `research/before-after/D17BM/` (local).
 - Remaining: the user's playtest (UI slot 12, and the room on entering).
 
-User, 2026-11-20: "i can confirm thats now fixed!", then "lock us in and
-close us out". Done; the lab is trimmed to its scripts.
+User, 2026-11-20: confirmed fixed and accepted. Done; the lab is trimmed to its scripts.
 
 ### D17BN - Floor blood splatter flickers again (UI slot 12)
 
 **Status: Done (user-accepted 2026-11-21, [note 525](../documentation/525-d17bn-blood-lit-side.md)). Dependencies: -.**
 
-User, 2026-11-20, after accepting D17BM: "copy over my slot 12, its
-identical as to the slot 12 we just looked at but im looking at the blood
-splatter on the ground. it's flickering again. i'd like the blood splatters
-to not flicker like i thought we fixed this, this must be aggressively
-fixed."
+User, 2026-11-20, after accepting D17BM: a new slot 12, the same spot as the
+slot 12 just examined, shows the blood splatter on the ground flickering
+again; it was thought fixed and must be fixed thoroughly.
 
 Test save: UI slot 12 (saved 2026-11-20 22:18, level 0, TIME TO KILL,
 looking down at a large blood splatter on the tiled floor), copied to
@@ -3890,18 +3858,17 @@ The user offered a full blood reimplementation; not needed for this cause,
 kept as the next step if anything still flickers. Needs the user's look at
 UI slot 12 on their display.
 
-Closed out, 2026-11-21: the user accepted it and authorized the closeout
-("it's now fixed! to an exceptionally high standard", "lock it in and close it out"). Before/after sheets (local) in
+Closed out, 2026-11-21: the user accepted it and authorized the closeout.
+Before/after sheets (local) in
 `research/before-after/D17BN/`.
 
 
 ### D17BO - Subway train flickers as Duke walks (UI slot 12)
 
-**Status: Done (user-accepted 2026-11-22: "lock it in and close it out!"; [note 535](../documentation/535-d17bo-train-floor-origin.md)). Dependencies: -.**
+**Status: Done (user-accepted 2026-11-22; [note 535](../documentation/535-d17bo-train-floor-origin.md)). Dependencies: -.**
 
-User, 2026-11-22, closing D41Y: "load up the new slot 12 i have just saved,
-walk forwards and backwards and notice the train to the left of the shot
-flickers."
+User, 2026-11-22, closing D41Y: in the newly saved slot 12, walking forwards
+and backwards makes the train to the left of the shot flicker.
 
 Test save: UI slot 12 (saved 2026-11-22 03:08, LEVEL00, the subway tunnel:
 Duke at (13571, -6009, 42585) on the track bed, the train car alongside on
@@ -3950,16 +3917,16 @@ quads, open models, depth, and perspective-correct vertex colour (tried,
 no change, reverted). Framework (developer): `present_shot` `count` bursts
 and `.raw` output. Needs the user's look at UI slot 12 on their display.
 
-Closed out, 2026-11-22: the user accepted it and authorized the closeout
-("lock it in and close it out!"). Before/after (local):
+Closed out, 2026-11-22: the user accepted it and authorized the closeout.
+Before/after (local):
 `research/before-after/D17BO/`. Follow-up backlog: D41Z (the caged wall
 lamps in the new UI slot 12 give no light).
 ### D17BP - GOLD AND GUNS sky patch in the cavern ceiling (UI slot 10)
 
-**Status: Done (user-accepted 2026-11-23; closed out: "solid work!!! lock it in and close it out"; [note 550](../documentation/550-d17bp-cavern-roof-gap.md)). Dependencies: -.**
+**Status: Done (user-accepted 2026-11-23; closed out; [note 550](../documentation/550-d17bp-cavern-roof-gap.md)). Dependencies: -.**
 
-User, 2026-11-23: "there's a patch of sky which has opened up in the cavern
-on gold and guns". Evidence: the user's UI slot 10 savestate (runtime file
+User, 2026-11-23: a patch of sky has opened up in the cavern on GOLD AND
+GUNS. Evidence: the user's UI slot 10 savestate (runtime file
 slot09, level 3, saved 2026-11-23 02:13), copied (read only, hash-checked
 identical to the player's file) to `research/savestates/d17bp/`; work from
 private card copies, never the player's slot. The thumbnail shows a dark
@@ -3976,7 +3943,7 @@ per-level data); the cabin of D17BJ must keep its sky. Acceptance: the
 cavern ceiling draws as rock in the user's playtest, D17BJ's sky unchanged.
 
 Work log, 2026-11-23 overnight ([note 550](../documentation/550-d17bp-cavern-roof-gap.md);
-the user's overnight list said "D17BJ", taken as this job, whose lead it
+the user's overnight list named D17BJ, taken as this job, whose lead it
 is): with the borrowed sky off the patch is black: room 16's roof mesh has a
 hole (six unshared, sloped edges, about 2000 across; no face of any room and
 no prop covers it), a gap in the original geometry that the game draws
@@ -3991,7 +3958,7 @@ start shaft: sky as before; Classic the same. Limit: the gap is black, not
 rock (filling it is geometry, a possible follow-up). Needs the user's look.
 
 Revision 2, 2026-11-23 ([note 550](../documentation/550-d17bp-cavern-roof-gap.md)):
-user: "now it's just a black patch on the ceiling" - either add depth and a
+the user saw only a black patch on the ceiling - either add depth and a
 halo, or patch it with the rock texture (their new UI slot 12 shows the
 start shaft's depth). The call: patch with rock. The gap is one missing
 cell of the roof's grid; `find_shafts` now also joins the non-rim unshared
@@ -4005,20 +3972,19 @@ shows seamless rock in all three modes and in 40 consecutive 180 Hz
 presents; cabin and start shaft keep their sky; Classic keeps the black gap;
 Vanilla untouched. Needs the user's look (UI slot 10).
 
-User review of revision 2, 2026-11-23: "accepted". Awaiting the closeout
+User review of revision 2, 2026-11-23: accepted. Awaiting the closeout
 instruction.
 
-Closed out 2026-11-23: user "solid work!!! lock it in and close it out". Done.
+Closed out 2026-11-23: user accepted. Done.
 
 ### D53C - Duke's hand goes into the security screen (UI slot 10)
 
-**Status: Done (user-accepted 2026-11-21: "lock it in and close it out, perfect"; [note 526](documentation/526-d53c-no-reach-at-tv.md)). Dependencies: D53.**
+**Status: Done (user-accepted 2026-11-21; [note 526](documentation/526-d53c-no-reach-at-tv.md)). Dependencies: D53.**
 
-User, 2026-11-20: "slot 10 - the security screens are strange when duke
-interacts with them as he physically puts his hand into the screen. we can
-either make it so he doesnt do any hand animation at all, or make it so his
-hand doesnt physically enter the screen (the touch is presented above the
-screen level entirely)." Work: check the use pose against the screen in
+User, 2026-11-20: in slot 10 the security screens look wrong when Duke uses
+them, as his hand goes into the screen. Either drop the hand animation, or
+keep the hand out of the screen (the touch presented entirely above the
+screen). Work: check the use pose against the screen in
 first and third person (owner: the interaction presentation; read the D36
 audit, note 257, and the D36H5 arm notes first); then either skip the hand
 animation for security screens or keep the touch in front of the screen
@@ -4066,14 +4032,14 @@ Limits: only the LEVEL00 monitors (the only ones the TV replaces); first person
 at 180 and the real display not checked; Vanilla checked in source and the
 native test, not on screen.
 
-**Closed out (2026-11-21).** User: "lock it in and close it out, perfect". Done; note 526.
+**Closed out (2026-11-21).** User accepted. Done; note 526.
 
 ### D53D - Security monitors in LEVEL05 and LEVEL09 (UI slots 9 and 10)
 
-**Status: Done (user-accepted 2026-11-21: "they look aweseom! and work"; [note 528](../documentation/528-d53d-level05-09-monitors.md)). Dependencies: D53, D53A, D53C (Done). Follow-ups: D53E, D61.**
-User, 2026-11-21: "work on D53 TVs in LEVEL05 and LEVEL09. for testing you
-can place a statesave in slots 9 and 10 so i can easily get to those spots
-too". Note 432 left these levels' monitors unverified (D35K camera callbacks:
+**Status: Done (user-accepted 2026-11-21; [note 528](../documentation/528-d53d-level05-09-monitors.md)). Dependencies: D53, D53A, D53C (Done). Follow-ups: D53E, D61.**
+User, 2026-11-21: selected the D53 TVs in LEVEL05 and LEVEL09; for testing,
+savestates in slots 9 and 10 give the user easy access to those spots too.
+Note 432 left these levels' monitors unverified (D35K camera callbacks:
 LEVEL05 subtypes 17-19, LEVEL09 11-13). Acceptance: in both levels the
 monitors are the Duke 3D TV with the camera frame, the live picture after the
 view and no hand through the glass; the TTK look and Vanilla keep the
@@ -4096,20 +4062,19 @@ click held about 150 ms or longer to leave a camera starts a new use of the
 same TV (taps up to 100 ms are clean; every level). Remaining: the user's look
 in slots 9 and 10 on the real display; Vanilla was not run at these spots.
 
-Closed out, 2026-11-21: user playtest in UI slots 9 and 10: "they look
-aweseom! and work"; closeout authorized ("ok to lock in and close out").
-Done. Reported in the same playtest: switching SECURITY MONITORS to TTK while
-playing leaves the TVs (D53E); the D53D savestates show no weapons, "kinda
-cursed" (suspected: they were made after a developer `level N` load, not a
+Closed out, 2026-11-21: user playtest in UI slots 9 and 10: accepted;
+closeout authorized. Done. Reported in the same playtest: switching SECURITY MONITORS to TTK while
+playing leaves the TVs (D53E); the D53D savestates show no weapons and look
+wrong (suspected: they were made after a developer `level N` load, not a
 real arrival), which led to D61.
 
 ### D53E - Security monitors setting does not switch the look live
 
-**Status: Done (user-accepted 2026-11-21: "it's working! looks great"; [note 529](../documentation/529-d53e-live-options-reach-redraws.md)). Dependencies: D53D (Done). Follow-up: D53F.**
-User, 2026-11-21, UI slots 9 and 10: "changing the security monitor type back
-to ttk in settings does not seem to revert these, weirdly the original ones
-show in the pause menu! but when changing the setting, the monitors stay as
-they are and you see their original lamp color." Lead (not yet verified): the
+**Status: Done (user-accepted 2026-11-21; [note 529](../documentation/529-d53e-live-options-reach-redraws.md)). Dependencies: D53D (Done). Follow-up: D53F.**
+User, 2026-11-21, UI slots 9 and 10: changing the security monitor type back
+to TTK in settings does not revert these; the original ones show in the
+pause menu, but after the change the monitors stay as they are with their
+original lamp color. Lead (not yet verified): the
 option is read with `ttk_live_env`, whose values live in the game process;
 the high-refresh frames are drawn by forked redraw workers that keep the
 values they were forked with, while paused frames are drawn live, so the
@@ -4133,15 +4098,14 @@ carries the confirmed table in `RenderState` (`ttk_live_env_pack`/`unpack`,
 and LEVEL09: both directions switch at once in play, paused and resumed;
 TV, REC frame, live feed and the TTK camera view follow; A/B reproduces the
 report with the old behaviour. 60 Hz checked in LEVEL05. The TTK red lamps
-stay for now (user: "lets leave for now and i'll check it when you're
-done"). Needs the user's check in the real OPTIONS screen.
+stay for now (the user will check them after the
+work). Needs the user's check in the real OPTIONS screen.
 
 ### D53F - TTK-look security monitor lamps turned down
 
-**Status: Done (user-accepted 2026-11-21: "its perfect. lock it in and close it out"; [note 530](../documentation/530-d53f-ttk-monitor-lamps.md)). Dependencies: D53E (Done).**
-User, 2026-11-21, after D53E: "let's start by turning down the vanilla monitor
-lamps", "so only the vanilla ones. our ones are perfect". ("Vanilla" here is
-the TTK look of SECURITY MONITORS in Modernized.) Acceptance: with SECURITY
+**Status: Done (user-accepted 2026-11-21; [note 530](../documentation/530-d53f-ttk-monitor-lamps.md)). Dependencies: D53E (Done).**
+User, 2026-11-21, after D53E: turn down the vanilla monitor lamps only; the
+Duke 3D ones stay as they are. (Vanilla here is the TTK look of SECURITY MONITORS in Modernized.) Acceptance: with SECURITY
 MONITORS TTK, the monitor rooms of LEVEL00, LEVEL05 and LEVEL09 are no longer
 flooded red; the DUKE 3D look, other lamps and the Vanilla profile unchanged;
 follows a live option switch.
@@ -4151,17 +4115,17 @@ model (found by model, `security_monitor_object`) are scaled while the TTK
 look is on, in the live lamp list and the bake's per-tick lamp colours
 (`level_lights.inc`, `lamp_bake.inc`); developer `DNTTK_TTK_MONITOR_LAMP` (0-1). First 0.15
 (frame red mean LEVEL00 100 to 47, LEVEL05 214 to 90, LEVEL09 80 to 22);
-user: "a little too dim... let's try 60%", now 0.6 (82, 188, 54); DUKE 3D look 152.8 / 152.5 (unchanged). Live switch
+the user found it a little too dim and asked for 60%, now 0.6 (82, 188, 54); DUKE 3D look 152.8 / 152.5 (unchanged). Live switch
 at 180 Hz matches the launched look. Pairs in `research/before-after/D53F/`
 (local).
 
 ### D53G - First-person idle poses
 
-**Status: Done (user-accepted 2026-11-22: "perfect!! excellent work. this is better than i could have ever imagined it would be. lock it in and close it out"; [note 532](../documentation/532-d53g-first-person-idle-gestures.md)). Dependencies: D53B (Done), D36 (Done).**
+**Status: Done (user-accepted 2026-11-22; [note 532](../documentation/532-d53g-first-person-idle-gestures.md)). Dependencies: D53B (Done), D36 (Done).**
 
-User, 2026-11-21: "you cant actually see him crack his knuckles or whatever in
-first person, so just randomly lowering the weapon just feels off. ... if we
-could provide first person specific poses for the idle animations". D53B makes
+User, 2026-11-21: in first person the knuckle cracking and similar gestures
+cannot be seen, so a lowered weapon alone looks wrong; first-person poses for
+the idle animations were wanted. D53B makes
 IDLE ANIMATIONS ON play as VOICE ONLY in first person (no holster, lines only).
 Work: idle gestures that read in first person (weapon inspect, hand and arm
 moves in the view; read the D36 audit, note 257, and the D36H5 arm rig, note
@@ -4169,8 +4133,8 @@ moves in the view; read the D36 audit, note 257, and the D36H5 arm rig, note
 interruptible first-person idle that snaps out at once like the D53B fidgets;
 third person and Vanilla unchanged.
 
-Work log, 2026-11-22 (Needs playtest). User at selection: "will likely need
-some reposing". In first person the eye sees the display pose (the weapon
+Work log, 2026-11-22 (Needs playtest). The user expected some
+reposing to be needed. In first person the eye sees the display pose (the weapon
 matrix and the arms rebuilt from it, D36), not the native skeleton, so the
 gesture is a layer on that pose. IDLE ANIMATIONS ON in first person is now its
 own mode: VOICE ONLY's cadence (countdown full, no holster, the fidget-66
@@ -4187,34 +4151,32 @@ cut in the shot's own update (frame 3); new `ttk-controls-test` D53G group,
 real display; thrown weapons, crossbow and upgrades not seen; unarmed first
 person stays lines only.
 
-Work log, 2026-11-22, part two (Needs playtest). User: "this is absolutely
-insanely good work ... watching all the weapon idles in first person. they are
-incredible. the only one i want tweaking is 7, energy weapon. can see exposed
-shoulder joint looking disembodied". The support upper arm rose with the gun
+Work log, 2026-11-22, part two (Needs playtest). User, after watching
+all the weapon idles in first person: only 7, the energy weapon, needs a
+tweak, as an exposed shoulder joint looks disembodied. The support upper arm rose with the gun
 until its cut shoulder end showed bottom left; at 0.35 amplitude it still
 did. The energy weapon now has its own inspect, heft and rest that never rise
 above ready (turned while dropped, bounced below, lowered rest); 13 stills
 through the three show the arm running off the bottom. Controls test 159 and
 unit tests 269 OK.
 
-### D53H - Security monitors slow the game on citadel, third TV shows no feed
+### D53H - Security monitors slow the game on the TV PC, third TV shows no feed
 
-**Status: Done (user-accepted 2026-11-24: "lock it in and close it out"; [note 558](../documentation/558-d53h-security-monitors-citadel.md)). Dependencies: D53A (Done).**
+**Status: Done (user-accepted 2026-11-24; [note 558](../documentation/558-d53h-security-monitors-tv-pc.md)). Dependencies: D53A (Done).**
 
-User, 2026-11-24, on citadel (Ryzen 3 3200GE, Vega 8 iGPU, KDE Wayland
-1080p60, the D19Z4 build): "i had some weird problems/dropouts when
-interacting with the security monitor ... it started running very poorly. the
-third monitor doesnt even show the video feed. it only happened this bad when
-i interacted with the third monitor, but i think all 3 werent completely
-happy." The user left the game paused at the spot and asked for the same
+User, 2026-11-24, on the TV PC (Ryzen 3 3200GE, Vega 8 iGPU, KDE Wayland
+1080p60, the D19Z4 build): dropouts when using the security monitors, and
+the game ran very poorly; the third monitor showed no video feed. It was
+worst at the third monitor, though none of the three seemed entirely right.
+The user left the game paused at the spot and asked for the same
 scene on the field laptop as well.
 
-Acceptance: using each of the three LEVEL00 cell-block TVs on citadel keeps
+Acceptance: using each of the three LEVEL00 cell-block TVs on the TV PC keeps
 the game at full speed (60 game frames a second, no audio underruns) and the
 TV last used shows its feed afterwards; the field laptop checked at the same
 scene; the desktop, Vanilla and the TTK monitor look unchanged.
 
-Work log, 2026-11-24 (report and first evidence). Citadel's session log
+Work log, 2026-11-24 (report and first evidence). The TV PC's session log
 (copied to `research/savestates/d53h/`, local): the level ran 60 game frames
 a second until the monitors; at the TVs (Duke near 3361, -6647, 36029) it fell
 to 52-53, then 42, 40 and 36 frames a second with audio underruns, and the
@@ -4226,34 +4188,34 @@ blocked 16 ms at the median and 36 ms at p95, and the workers' jobs averaged
 9.8 ms (69 ms max) against about 2.5 ms on the desktop: the iGPU is the
 bottleneck. The user's slot-1 save from that spot is copied (never the
 original) to `research/savestates/d53h/` and to the laptop's separate
-`recomp/saves/citadel-scene/` folder with its own desktop icon; the laptop
+`recomp/saves/tv-pc-scene/` folder with its own desktop icon; the laptop
 runs the desktop's LTO+PGO D19Z4 build (previous kept as `.pre-d53h`).
 
 Work log, 2026-11-24 (Needs playtest). Two causes
-([note 558](../documentation/558-d53h-security-monitors-citadel.md)).
-Deployment: citadel ran the new executable with a launcher and data from
+([note 558](../documentation/558-d53h-security-monitors-tv-pc.md)).
+Deployment: the TV PC ran the new executable with a launcher and data from
 2026-11-17 (checkout fe18de2 plus lab files), so the D23AO no-fallback
 defaults and the D23AK lighter worker were missing; the switch to the original
-presentation was that launcher's. Citadel's checkout is now at main with the
+presentation was that launcher's. The TV PC's checkout is now at main with the
 current runtime patch (its lab files kept as a git stash and a diff in
 `~/ttk-ab/d53h/` there). Slowdown: the TV screens' (and power sign's) light
 cast live shadows, and at a TV wall they took shadow slots that every pixel of
-the wall sampled (10 shadowed lights instead of 6). Citadel A/B with the
+the wall sampled (10 shadowed lights instead of 6). The TV PC A/B with the
 synced launcher: feed off barely helped, live shadows off did. Change
 (Modernized, Polymorph): those lights no longer cast live shadows (as in
 Duke 3D); developer `DNTTK_SECURITY_LIGHT_SHADOWS=1` keeps the old way.
-MEASURED on citadel's TV, same build interleaved, after the camera at the TV:
+MEASURED on the TV PC's TV, same build interleaved, after the camera at the TV:
 TV3 60 game frames / 58 presents / GPU 69-70 % against 50-53 / 35-37 /
 86-96 %; TV2 60 / 59-60 against 54-55 / 35-36; the feed kept running (107
 pictures). Desktop pictures at the TV: identical (0 pixels over 24 levels).
 Observed, not changed: the first E at a TV is ignored and E does not leave the
 camera view (jump does); the feed redraw is full resolution for a 96x96
-picture (a follow-up if wanted). Waits on the user at the spot on citadel and
+picture (a follow-up if wanted). Waits on the user at the spot on the TV PC and
 the field laptop.
 
-Closeout, 2026-11-24 (Done). User: "lock it in and close it out". The LTO+PGO build with the change
-is installed on the desktop, citadel and the field laptop (each previous
-executable kept as `.pre-d53h`); the laptop keeps its "citadel monitor scene"
+Closeout, 2026-11-24 (Done). User accepted. The LTO+PGO build with the change
+is installed on the desktop, the TV PC and the field laptop (each previous
+executable kept as `.pre-d53h`); the laptop keeps its "TV PC monitor scene"
 icon and save folder. Lab trimmed to its scripts and results. Follow-ups
 noted, not filed: the first E at a TV is ignored and E does not leave the
 camera view; a smaller feed redraw.

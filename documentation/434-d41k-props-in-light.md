@@ -1,11 +1,11 @@
 # D41K - Props respond to dynamic light like walls do
 
-Status: accepted and closed 2026-11-09 (user: "lock it in. close it out").
+Status: accepted and closed 2026-11-09 (user accepted).
 
 Job D41K (stood up from D53, note 432 revisions 2 and 3; selected
 2026-11-09). Report: in Polymorph a dynamic light barely brightens props; a
 green light at strength 25, radius 600 over the LEVEL00 control console only
-"greyed" the desk top, while the same kind of light lights walls clearly.
+greyed the desk top, while the same kind of light lights walls clearly.
 
 Evidence labels: CONFIRMED (seen in code or in our own measurements),
 INFERRED, UNKNOWN.
@@ -37,8 +37,8 @@ Findings:
 - CONFIRMED: strong coloured light washed to grey. The D41A shoulder
   compressed `base + light` per channel above 0.5 toward 1.1, so at strength
   25 every channel saturated equally: green (7.5, 25, 7.5) on the train panel
-  gave (96, 122, 98), against (35, 57, 36) at strength 4. This is the D53
-  "greyed desk top".
+  gave (96, 122, 98), against (35, 57, 36) at strength 4. This is the greyed
+  desk top reported in D53.
 - CONFIRMED: the shoulder started at the neutral 0.5, where prop corners
   sit, so their light was compressed from its first unit, while dark painted
   walls (world corner mean 0.28 on the subway) took it linearly first; and

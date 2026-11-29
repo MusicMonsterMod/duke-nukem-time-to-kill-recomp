@@ -71,7 +71,7 @@ an acquisition failure. A local harness file named `inspect.py` also shadowed a
 Python standard module during exception reporting; it was renamed. These
 attempts do not count as passing routes.
 
-User accepted the feel as "absolutely solid" after several tests and explicitly
+User accepted the feel after several tests and explicitly
 authorized locking in D08T7. Broader approach/placement coverage remains an
 evidence limit, not a claim that every campaign object was tested.
 The native older-beyond-limit check is not a fresh live test of every legacy save.

@@ -1,14 +1,13 @@
 # D20C - Wrong colours after loading a savestate (and D20A)
 
-Job: [D20C](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21: "rock solid. it's working! the artifacting is no longer present upon load"; the user recreated the steps on their own saves). The same cause
+Job: [D20C](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21: the artifacting no longer appeared on load; the user recreated the steps on their own saves). The same cause
 explains [D20A](177-d20-quick-save.md#d20a-savestates-taken-shortly-after-a-load-framework-pre-existing),
 fixed by the same change.
 
 ## Report
 
-User, on accepting D20: "when loading, sometimes the colors are screwed up? i
-cant explain, try loading several times. i was testing with my save in slot
-one." Their UI slot 1 (file slot 00, sidecar `level 3`) is a first-person mine
+User report, on accepting D20: loading sometimes showed wrong colours, visible
+over several loads, tested with the save in slot 1. Their UI slot 1 (file slot 00, sidecar `level 3`) is a first-person mine
 scene, saved with F6 on 2026-10-21. Player settings: OpenGL 4x, 120 Hz,
 corrected geometry and texture precision, first person.
 

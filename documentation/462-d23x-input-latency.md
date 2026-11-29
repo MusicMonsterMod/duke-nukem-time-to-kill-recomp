@@ -1,8 +1,8 @@
 # 462 - D23X: input latency on the field laptop, and VSYNC
 
-The user, playing their settings on the field laptop (note 461): "it plays
-well, but there feels to be a slight latency with it. i cant quite explain.
-am i imagining this?" They are not. Measured below, with the cause, what was
+The user, playing their settings on the field laptop (note 461), reported
+that it played well but with a slight input latency that was hard to pin
+down. The latency is real. Measured below, with the cause, what was
 changed and what remains (D23Y).
 
 Evidence labels: MEASURED (this laptop, this session), CODE (read in the

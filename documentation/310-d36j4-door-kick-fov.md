@@ -106,7 +106,7 @@ python3 recomp/tools/local/run.py
 
 ## Acceptance and closeout - 2026-10-28
 
-User: "lock it in, close it out". D36J4 is Done for the delivered door-kick
+User accepted. D36J4 is Done for the delivered door-kick
 fixed projection, including the thigh attachment. Implementation, regressions,
 manual and this evidence record are included in the authorized MusicMonsterMod
 commit/push. Existing verification and coverage limits stand; acceptance does

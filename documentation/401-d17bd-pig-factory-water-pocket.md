@@ -1,9 +1,9 @@
 # D17BD - PIG FACTORY: the pocket beside the pillar has no water surface
 
-2026-11-06. Status: **Done, user-accepted** ("great work. you can close it out now"). Option 2, Modernized only, all four surfaces.
+2026-11-06. Status: **Done, user-accepted**. Option 2, Modernized only, all four surfaces.
 
-User, after the report: "i can confirm that the surface is indeed treated as
-water", then chose option 2 and asked for before/after shots for the future
+User, after the report: confirmed that the surface is treated as
+water, then chose option 2 and asked for before/after shots for the future
 README.
 
 User clip `research/screencaps/Video_2026-11-06_10-44-51.mp4` (from UI save
@@ -149,8 +149,8 @@ Executable `f850e6e356ca7a38434b20d235d6ad1bcab2e6861faf83f31ca05fc1b3b876ac`.
 
 ## Second pocket (opposite the pillar)
 
-User, after accepting the first pocket in play ("it's working!"): "the one
-on the other side needs doing". The new save is in UI slot 10 (runtime slot 9,
+User, after accepting the first pocket in play: the one on the other side
+needed doing too. The new save is in UI slot 10 (runtime slot 9,
 saved 12:49). UI slot 7 still holds the 09:39 MOLOCH save. Duke stands at
 room-local (7150, 4749). Room 62's second box `0x80191774` (x 6144-7168, y
 3584-5632, z 2048-4096, bit 0 set, same material) is the second shaft. Piece
@@ -185,9 +185,8 @@ Executable `62f98ace28d40d3fb9ebaebcae170ee8425353967abcc6aebde307542098d506`.
 
 ## Beach corners (third and fourth patches)
 
-User: "it's working!" (the second shaft), then the next piece from the same
-slot, and "the final piece is also the opposite to this on the other side of
-the room". New UI slot 10 save: Duke at room-local (1532, 4735), yaw 0.35,
+User: the second shaft worked; then the next piece from the same slot, and
+the final piece, opposite it on the other side of the room. New UI slot 10 save: Duke at room-local (1532, 4735), yaw 0.35,
 facing +z. Room 62's boxes 5 and 6, `0x801917d4` (x 1024-2048) and
 `0x801917ec` (x 6144-7168), both z 5120-6144, y 3584-3968 (384 deep), bit 0
 set, same material. Geometry (pieces `0x801bfd8c` / `0x801c04cc`, and the

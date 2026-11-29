@@ -1,7 +1,6 @@
 # D19Q - SAVE GAME to match LOAD GAME
 
-Job: [D19Q](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20: "im happy with this";
-implemented autonomously at the user's request).
+Job: [D19Q](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20).
 Pairs with [D19K](169-d19k-load-game.md) (LOAD GAME); slots are F7's
 ([D24B](113-d24b-savestate-menu.md)).
 

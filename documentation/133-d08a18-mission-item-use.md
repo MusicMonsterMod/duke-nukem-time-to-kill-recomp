@@ -1,8 +1,8 @@
 # D08A18 - Using a mission item with Enter (research)
 
-Status: **Done (user-accepted 2026-10-08: "accepted and confirmed working!!!").** The user picked mockup B: "it should be
-option B, but in the console steel palette, just like our cheat messages ... in
-fact the font should be exactly the same as our cheat messages". Built as
+Status: **Done (user-accepted 2026-10-08).** The user picked mockup B, in the
+console steel palette and with exactly the same font as the cheat messages.
+Built as
 below.
 
 ## Question

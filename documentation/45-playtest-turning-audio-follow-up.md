@@ -25,8 +25,8 @@ This supersedes the earlier suggestion to retain Enter as pause in all contexts.
 - **D08K Blocked:** original animation/collision audit remains authoritative; no
   safe low gait/override pipeline. **D19B remains deferred** with modern menus.
 
-Speech-to-text references to “pig cups/cocks” mean Pig Cops, and “silent sheet /
-scented confirmations” mean silent cheat entry / centered confirmations.
+Speech-to-text misspellings in the feedback refer to Pig Cops and to silent
+cheat entry / centered confirmations.
 
 ## Selected next work, in order
 
@@ -76,8 +76,8 @@ small-edge grace and its large-fall/headroom guards bounded.
 
 ### D08A1 — contextual Enter activation and clear guidance
 
-User explicitly corrected the plan: “i want enter to be able to select the
-inventory items”. Bracket highlighting already selects the gadget, so implement
+User explicitly corrected the plan: Enter should be able to select the
+inventory items. Bracket highlighting already selects the gadget, so implement
 Enter as **use/activate the highlighted item while the gameplay inventory strip is
 visible**, consuming that press so it does not also pause. Outside that context,
 Enter retains pause. Keep U/item_use and existing custom bindings; no persistent

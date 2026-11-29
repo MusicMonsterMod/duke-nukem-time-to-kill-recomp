@@ -1,13 +1,13 @@
 # D17AU - Polymorph decals: what the remaining shimmer is
 
 2026-11-01. Report first, as the job asks. Starts from note 348 (D17AT).
-Status: Cancelled 2026-11-01 after the report. User, after playing: "lets
-shelve this. it looks so good right now ... its better than ever". The
+Status: Cancelled 2026-11-01 after the report. The user shelved it
+after playing, satisfied with the current look. The
 proposed stages were not built. Two developer switches stay, off by default
 (`DNTTK_LATE_TEST_YAW_FILE`, `DNTTK_DECAL_EXACT`); nothing changes in play.
 
 Reference: the user's clip `research/screencaps/Video_2026-11-01_14-22-44.mp4`
-(slot 7 clean; slots 11 and 12 "a very very slight shimmering" while panning).
+(slot 7 clean; slots 11 and 12 a very slight shimmer while panning).
 
 ## Method: a fixed camera path instead of video
 

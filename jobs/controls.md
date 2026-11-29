@@ -28,9 +28,9 @@ User report (2026-09-30): pressing Escape to open the pause menu should release 
 
 **Work log (2026-09-30, Needs playtest):** cause from code: Escape released capture and set the auto-recapture request, but recapture only waited 12 host frames for a fresh gameplay offer. Escape's Start reached the game only while the key was physically held, so a quick tap could miss the original pad poll; gameplay kept running, offers kept arriving and the mouse was grabbed again about 12 frames later. Change (local `recomp/src/ttk/pc_input.cpp`): Escape holds Start for a six-frame pulse so a tap reaches the pad poll, and a new Escape hold blocks automatic recapture until gameplay offers have stopped for the freshness window (the pause took hold), counted from the Escape press; host overlays clear it. If the pause somehow still does not open, the mouse stays free (F10 or Escape again). Escape releases are now logged as `Mouse released (Escape)`. Evidence: build OK, binary `10d36eb83fbca9892dd954359c14bfcf25ddcfb1b06a0287cecbec59f2f60168`; `ttk-input-test` PASS with the old Escape pad expectation updated to the pulse and a new case (Escape while offers continue stays released; offers stop, then resume recaptures). Not verified: live gameplay pause timing and cursor visibility in windowed mode (no game launched).
 
-**Work log (2026-09-30, playtest fix, Needs playtest):** user: "when hitting esc again, it seems to leave modern controls and my mouse is not recaptured". Session log confirmed `Mouse released (Escape)` with no automatic recapture afterwards (F10 used). Cause: the resume Escape in the pause menu also set the hold, counted from that press; the game resumed within the freshness window, offers never gapped and the hold never cleared. Fix: only an Escape from running gameplay (captured, or offers still fresh) sets the hold; Escape in the pause menu only pulses Start. `ttk-input-test` PASS with a new pause-menu resume case. Game rebuilt after the session closed: binary `198673f5f5643aed5f25c543b79ec69ed0216d69e2f211a075394f3b86ded68e`.
+**Work log (2026-09-30, playtest fix, Needs playtest):** the user reported that pressing Escape again seemed to leave modern controls without recapturing the mouse. Session log confirmed `Mouse released (Escape)` with no automatic recapture afterwards (F10 used). Cause: the resume Escape in the pause menu also set the hold, counted from that press; the game resumed within the freshness window, offers never gapped and the hold never cleared. Fix: only an Escape from running gameplay (captured, or offers still fresh) sets the hold; Escape in the pause menu only pulses Start. `ttk-input-test` PASS with a new pause-menu resume case. Game rebuilt after the session closed: binary `198673f5f5643aed5f25c543b79ec69ed0216d69e2f211a075394f3b86ded68e`.
 
-**Work log (2026-09-30, Done):** user playtest on binary `198673f5...ded68e`: "perfect, accept". Escape opens the pause menu with the cursor free and Escape again resumes with the mouse recaptured.
+**Work log (2026-09-30, Done):** user playtest on binary `198673f5...ded68e`; user accepted. Escape opens the pause menu with the cursor free and Escape again resumes with the mouse recaptured.
 
 ### D04B - Robust Modern controls and settings-only scheme selection
 
@@ -204,7 +204,7 @@ the 2026-09-30 D07D work log.
 
 **User request (2026-09-30):** with modern controls the original red autoaim
 dot is not needed; the player relies on the modern crosshair. Showing both is
-confusing, "like double crosshairs".
+confusing, like two crosshairs.
 
 Context: D07B already has an independent `red_dot` preference
 (`--red-dot off`, settings item 9), but `DEFAULT_CONTROLS` in
@@ -214,8 +214,7 @@ shows it by default. Suppression lives in `marker_hook` in
 `g_precise_mode`, `g_ls_mode` or `g_psx_call_bail` is set, so the dot can
 still appear during right-mouse precision aim and in some other states.
 
-**Acceptance (user, 2026-09-30: "in modernized, it should be off by
-default"):** the red dot is off by default in Modernized, regardless of the
+**Acceptance (user, 2026-09-30: off by default in Modernized):** the red dot is off by default in Modernized, regardless of the
 weapon aiming or camera option, and only the modern crosshair shows, in third
 and first person, for every supported weapon and during held aim, jetpack
 flight, swimming and scripted cameras. A profile migration turns it off for
@@ -229,7 +228,7 @@ keeps the dot. Update the manual examples that pass `--red-dot off`.
 
 ### D07E - Stale-lease shots fall back to the original auto-aim
 
-**Done (user-accepted 2026-10-19: "plays solidly ... both work as intended beautifully"; [note 154](documentation/154-d07e-frame-lease.md)).** Found in D22D (2026-10-19, offscreen lab). The shot adapter only
+**Done (user-accepted 2026-10-19; [note 154](documentation/154-d07e-frame-lease.md)).** Found in D22D (2026-10-19, offscreen lab). The shot adapter only
 adapts a shot while `shot_ready()` holds. `lease_ready` needs the camera hook
 within 4 host input frames (`f.sequence - camera_frame <= 4`); when that
 lapses (seen with Duke idle, animation 63, mode 0, under the load of an
@@ -289,7 +288,7 @@ unchanged.
 
 **Status: Done (user-accepted 2026-10-26).**
 
-User report, 2026-10-26: the crosshair looks "really, really tiny" in windowed
+User report, 2026-10-26: the crosshair looks very small in windowed
 mode. Improve its scaling/readability across window sizes. Exact window size,
 renderer, aspect ratio and display scale were not supplied; no cause established.
 
@@ -312,13 +311,13 @@ consistently without abrupt size jumps, stays centered within the game picture,
 and retains acceptable fullscreen proportions. Verify representative sizes and
 aspect ratios on supported renderer paths; user playtest decides readability.
 
-User accepted: "perfect, lock it in and close it out". Implementation and documentation
+User accepted. Implementation and documentation
 commit/push authorized. [Note 276](documentation/276-d07g-crosshair-scaling.md) records
 the completed verification and remaining platform coverage limits.
 
 ### D07H - Red dot off but drawn on the 180 Hz redraws
 
-**Status: Done (user-accepted 2026-11-10: "it works"; cause CONFIRMED live and fixed, see the work log below).** Earlier: Monitoring (diagnostic build; cause not reproduced). Kept open but not
+**Status: Done (user-accepted 2026-11-10; cause CONFIRMED live and fixed, see the work log below).** Earlier: Monitoring (diagnostic build; cause not reproduced). Kept open but not
 to be actively worked on until the user reports the dot again (user, 2026-11-10).
 The dot had not been seen since early development before this report. When it
 returns, read the `[TTK red dot]` line in that session's log and fix by its reason;
@@ -369,7 +368,7 @@ old build).
 
 ### D09 — Modern controller support
 
-**Status: Done (user-accepted 2026-10-27).** User reports "controller is working solidly" and explicitly authorizes lock-in and closeout. Implementation, tests and documentation commit/push authorized. [Note 289](documentation/289-d09-modern-controller.md) retains bounded test evidence; this acceptance does not establish a diagnosis of the historical two-pad selection report.
+**Status: Done (user-accepted 2026-10-27).** User reports the controller working reliably and authorizes closeout. Implementation, tests and documentation commit/push authorized. [Note 289](documentation/289-d09-modern-controller.md) retains bounded test evidence; this acceptance does not establish a diagnosis of the historical two-pad selection report.
 
 Provide left-stick movement, right-stick look, configurable sensitivity/inversion, dead zones and sensible action bindings using the modern action layer. Support switching input devices and disconnect/reconnect.
 
@@ -403,7 +402,7 @@ part of this job. Record hardware, routing and real-display test evidence.
 
 Implementation and bounded evidence: [note 290](documentation/290-d09a-keyboard-gamepad-seats.md).
 OPTIONS > CONTROLS > TWO PLAYER INPUT selects KEYS AND PAD. User confirms the
-controller/keyboard arrangement "100% works" and two-player works as a
+controller/keyboard arrangement fully works and two-player works as a
 foundational first step. D09A is accepted; modern gameplay/presentation is D34C.
 This is user-reported acceptance, not newly observed exhaustive hardware tests.
 User explicitly authorizes implementation/documentation commit and push closeout.
@@ -429,7 +428,7 @@ Accepted result: scheme transitions apply Legacy auto-aim/red-dot ON and
 crosshair OFF, or the reverse for Modern; manual overrides remain available.
 RED DOT ON suppresses the modern crosshair. Render workers refresh on confirmed
 scheme/marker changes, fixing the stale red dot after switching to Modern.
-The user confirms "all working" and authorizes closeout. This is user-reported
+The user confirms everything working and authorizes closeout. This is user-reported
 playtest acceptance; automated evidence remains separately labeled in
 [note 294](documentation/294-d09b-classic-aim.md).
 
@@ -445,14 +444,14 @@ open; this is not a diagnosis of the user's report. [Note 294](documentation/294
 ### D09C - Controller rumble
 
 **Status: Todo. Dependencies: D09, D09A.** User (2026-11-04, cancelling
-D12E2): "stand rumble up in the backlog as a standalone for later on".
+D12E2): rumble moves to the backlog as a standalone job for later.
 
 Known from earlier notes (not yet verified on hardware): the game drives
 DualShock vibration through `0x8001e840` (wall bump, note 131; jump-wall
 bounce, note 134; damage types, note 370), and the framework already relays
 the guest pad's small/large motor values to `SDL_GameControllerRumble`
 (`update_controller_rumble`, seat routing per D09A note 290). Note 381's
-"no rumble in the host" meant no host-originated rumble. Physical rumble has
+no rumble in the host meant no host-originated rumble. Physical rumble has
 never been tested on this build.
 
 Scope: verify the original vibration reaches a real pad (wall bump, damage,
@@ -467,7 +466,7 @@ additions judged with the user; keyboard-only play and Vanilla unchanged.
 
 ### D10 — Third-person camera polish
 
-**Done - user accepted 2026-09-29** ("it's done, fully accepted"). Distance
+**Done - user accepted 2026-09-29.** Distance
 portion accepted 2026-09-28.
 See [bounded implementation and evidence](documentation/33-controls-shortcuts.md).
 **2026-09-29 options pass (accepted):** V recenter, H shoulder cycle
@@ -506,7 +505,7 @@ constraints intact. Full matrix: [current brief](documentation/45-playtest-turni
 fade while retaining the accepted spatial effect. Tune only body coverage;
 camera collision and shoulder behavior remain as accepted.
 
-**Done - user accepted 2026-10-24:** "fully accept!! lock it in and close it out".
+**Done - user accepted 2026-10-24.**
 Accepted compression, shoulder centering/recovery, Duke-only proximity fade and
 solid near scenery under the agreed policy below. Accepted build `4396ea72a48d95b6de13999501ff8b4f53f46515533b8aa7d7a6ca42d54429eb`.
 Implementation, tests, framework patch and documentation included in authorized
@@ -557,7 +556,7 @@ Vanilla is unchanged.
 
 ### D10B1 - Roll back D10B behavior
 
-**Done - accepted 2026-10-24:** "lock it in and close it out!"
+**Done - accepted 2026-10-24.**
 Implementation, tests and documentation included in authorized closeout.
 Build/controls/clipping checks passed; broad campaign coverage is not claimed.
 
@@ -581,7 +580,7 @@ The earlier unaccepted fade-curve experiment is superseded by this rollback.
 
 ### D10C - Duke 3D look keys
 
-**Done (user-accepted 2026-10-20: "awesome!! ... lock this current one in, and close it out"; [note 161](documentation/161-d10c-look-keys.md)).** Executable `ee9d3adee53e952bce7acb0c9bc36840cf44fe0aba37b3e11a56d96038efaa19` is the regression baseline. Follow-up D10D (arrow-key turning). Opened during D19G. As in Duke 3D:
+**Done (user-accepted 2026-10-20; [note 161](documentation/161-d10c-look-keys.md)).** Executable `ee9d3adee53e952bce7acb0c9bc36840cf44fe0aba37b3e11a56d96038efaa19` is the regression baseline. Follow-up D10D (arrow-key turning). Opened during D19G. As in Duke 3D:
 **Page Up / Page Down** look up / down while held and recenter the camera
 when released; **Home / End** lock the look up / down. New bindable actions
 in KEY BINDINGS (CAMERA group) and `run.py --bind`; decide with the user
@@ -612,7 +611,7 @@ center is the rest pitch (7.7 degrees down here, as V), not level.
 
 ### D10D - Keyboard turning (arrow keys)
 
-**Done (user-accepted 2026-10-20: "perfect, lock it in, close it out"; [note 162](documentation/162-d10d-keyboard-turning.md)).** Executable `02150d53b5bdaf636ce7fb5abfe8b311d7cb61f75e75e347bac2a2e511da2892` is the regression baseline. Opened 2026-10-20, user request after D10C. As in Duke 3D, the
+**Done (user-accepted 2026-10-20; [note 162](documentation/162-d10d-keyboard-turning.md)).** Executable `02150d53b5bdaf636ce7fb5abfe8b311d7cb61f75e75e347bac2a2e511da2892` is the regression baseline. Opened 2026-10-20, user request after D10C. As in Duke 3D, the
 Left / Right arrows turn Duke and the view left / right in Modernized (the
 classic tank-control turn, added to modern controls; WASD still moves and
 strafes, the mouse still looks). Turning eases in like Duke 3D keyboard
@@ -628,8 +627,8 @@ look; rebindable and saved; menus and jetpack flight still work; Vanilla
 unchanged.
 
 **Work log (2026-10-20, Needs playtest; [note 162](documentation/162-d10d-keyboard-turning.md)).**
-User decision: "a simple turn left, turn right, for the arrow keys ... global
-... it doesnt affect the wasd keys"; Duke 3D rates. Two held host actions
+User decision: the arrow keys simply turn left and right, globally,
+without affecting the WASD keys; Duke 3D rates. Two held host actions
 `turn_left` Left, `turn_right` Right (appended; no pad bit, never commands).
 `key_turn` in `orbit_begin` turns the camera yaw on the presenter clock with
 Duke 3D's `getinput` rates (5 build units per 30 Hz tic for 1/8 s, then 15,
@@ -686,8 +685,8 @@ evidence are in note 283.
 
 ### D10F - Third-person camera near close surfaces (research report first)
 
-**Status: Done (research report 2026-11-04, [note 379](documentation/379-d10f-close-surface-camera.md); user review and save states recorded, closed for this session; implementation is D10F1). Dependencies: D10, D10B1, D08J3.** User: "you can get caught
-behind objects and such ... usually when up against close surfaces". Report
+**Status: Done (research report 2026-11-04, [note 379](documentation/379-d10f-close-surface-camera.md); user review and save states recorded, closed for this session; implementation is D10F1). Dependencies: D10, D10B1, D08J3.** The user reported the camera
+getting caught behind objects, usually when up against close surfaces. Report
 first: reproduce with the user's real input (player-like orbits against
 pillars, crates, doorways, ladder walls) on private save copies, record where
 the native solve and its 768 minimum leave the camera behind an occluder,
@@ -720,14 +719,13 @@ states, the floor, the return speed, and whether a compressed camera may look
 into the next room. Limits: one fixture; crates/actors, enemies, climbs and
 other levels not probed. No code, build or executable change.
 
-**2026-11-04 user review and closeout.** User saved UI 12 (closet: "part of
-the closet is obscuring the camera"), UI 11 (crate room: "very playable",
-the native box fade "starts when the camera gets too close") and UI 6
-(monkey bars: "the camera goes above the grill ... you want to be able to
-look down and ... see if there are any enemies down below"). Direction: "go
-through a few of them and just start seeing where we can tighten things up
-where the camera does adjust to it better when it's against walls and not
-clipping into walls". Recorded in note 379; D10F Done; D10F1 added.
+**2026-11-04 user review and closeout.** User saved UI 12 (closet: part of
+the closet obscures the camera), UI 11 (crate room: very playable,
+the native box fade starts when the camera gets too close) and UI 6
+(monkey bars: the camera goes above the grill, where the player wants to
+look down and see any enemies below). Direction: go
+through several of them and tighten the camera so it adjusts better
+against walls instead of clipping into them. Recorded in note 379; D10F Done; D10F1 added.
 
 ### D10F1 - Third-person camera: clear lens against walls and grills
 
@@ -771,7 +769,7 @@ camera update orbiting beside the wardrobe (game still 30 updates/s).
 speed, the doorway rule (a long boom can still ease into the next room), the
 crate room in play and 180 Hz feel.
 
-**2026-11-04 accepted and closed.** User: "I'm very happy with the gameplay and performance in this iteration, and the camera angles have made the game feel solidly playable." Done at the candidate
+**2026-11-04 accepted and closed.** The user was satisfied with gameplay, performance and the camera angles. Done at the candidate
 defaults (floor 450, hold 0.1 s, return 0.35 s, doorways allowed). The other
 open questions (doorway rule, corridor fade, steep monkey-bar framing) were
 not raised and stay with D08J3A/D10G if they come up. Runtime patch re-export
@@ -780,9 +778,9 @@ acceptance. Executable `ac4634201d59a1b6133043becb570c55aec461db5631df071c31a966
 
 ### D10F2 - Camera behind an object when opening a door (UI slot 11)
 
-**Status: Done (2026-11-05, accepted and closed; user: "honestly incredible work"; [note 395](documentation/395-d10f2-use-action-camera.md); the third-person camera lease now covers door kicks, other use actions, the mirror and idle fidgets, so the orbit and clear lens no longer hand over to the native camera, which swung about 900 units out into the wall). Dependencies: D10F1.** User (2026-11-04): "i just saved slot
-11 too, when you open the door, duke exhibits a problem there where the
-camera just goes behind something and looks dumb". Reproduce on a private
+**Status: Done (2026-11-05, accepted and closed; [note 395](documentation/395-d10f2-use-action-camera.md); the third-person camera lease now covers door kicks, other use actions, the mirror and idle fidgets, so the orbit and clear lens no longer hand over to the native camera, which swung about 900 units out into the wall). Dependencies: D10F1.** User (2026-11-04): in the
+saved UI slot 11, when Duke opens the door the camera goes behind
+something and looks wrong. Reproduce on a private
 copy of UI slot 11 (runtime 10): open the door and record the lens, the
 D10F1 probe hits and actors (a door actor may be passed over by the
 crate-fade rule, or the opening door may move into the probed ray between
@@ -790,9 +788,9 @@ updates). Fix in the D10F1 clear lens, game-wide, not for this door only.
 
 ### D10G - Aim and mouse feel in third person (research report first)
 
-**Status: Done (research report 2026-11-04, [note 384](documentation/384-d10g-aim-mouse-feel.md); user closeout 2026-11-04: "i wanna go with your recommendation for an easy smooth and professional experience"; implementation is D10G1, then D10G2 and D10G3). Dependencies: D07, D10, D10E, D10F.** User: "any tightening we
-should do between that [aiming], and even between third person mouse
-movement". Report first: mouse sensitivity, smoothing and frame-rate
+**Status: Done (research report 2026-11-04, [note 384](documentation/384-d10g-aim-mouse-feel.md); user closeout 2026-11-04: the user approved the recommendation; implementation is D10G1, then D10G2 and D10G3). Dependencies: D07, D10, D10E, D10F.** The user asked what tightening
+aiming and third-person mouse movement
+need. Report first: mouse sensitivity, smoothing and frame-rate
 independence of the orbit at 60/120/180, whether the same mouse motion turns
 the view by the same angle when the boom is compressed, crosshair against
 muzzle agreement near walls (close retractions, muzzle cover), and whether a
@@ -802,7 +800,7 @@ to Vanilla or the original aim option.
 
 ### D10G1 - Point-blank aim: fire along the view when the crosshair point is close
 
-**Status: Done (2026-11-04, [note 385](documentation/385-d10g1-point-blank-aim.md); user: "it's gotta be pointblank 0.35 35", then "lock it in and close it out"; default lift 0.35, cap 35 degrees). Dependencies: D10G.** Measured in
+**Status: Done (2026-11-04, [note 385](documentation/385-d10g1-point-blank-aim.md); the user chose point blank 0.35 / 35 and accepted; default lift 0.35, cap 35 degrees). Dependencies: D10G.** Measured in
 [note 384](documentation/384-d10g-aim-mouse-feel.md): against a wall with the
 boom compressed, rounds and the drawn gun arm leave up to 71 degrees off the
 view. Modernized, view aiming, third person: when the crosshair point is close
@@ -817,7 +815,7 @@ person unchanged.
 
 ### D10G2 - Blocked-shot crosshair hint
 
-**Status: Cancelled (2026-11-04; user: "nah cancel this off ... i dont want that, cool idea tho but not in this game"). Dependencies: D10G1.** When something nearer than the
+**Status: Cancelled (2026-11-04; the user decided against it for this game). Dependencies: D10G1.** When something nearer than the
 crosshair point blocks the muzzle-to-point line (one query, already used for
 cover), show a small marker at the muzzle hit or dim the crosshair, as in
 modern third-person shooters. Crosshair stays at screen centre. Judged with
@@ -825,7 +823,7 @@ the user in play; off in Vanilla and with the crosshair off.
 
 ### D10G3 - Shot direction from the newest look
 
-**Status: Done (2026-11-05, [note 386](documentation/386-d10g3-shot-view.md); user: "ok yes, it feels great, it feels like an improvement", then "close us out"). Dependencies: D10G1.** Shots read the previous game update's
+**Status: Done (2026-11-05, [note 386](documentation/386-d10g3-shot-view.md); user-accepted as an improvement). Dependencies: D10G1.** Shots read the previous game update's
 camera, about 33 ms behind the per-redraw late view the player sees
 ([note 384](documentation/384-d10g-aim-mouse-feel.md)). Take the direction
 from the late view when the round leaves. Native weapon timing (100-200 ms
@@ -836,7 +834,7 @@ about 64 ms of Duke's sideways motion ahead, about 186 u at run). Test with
 
 ### D10G4 - Shoot what you see: crosshair tested against enemies where drawn
 
-**Status: Done (2026-11-05, closed; [note 387](documentation/387-d10g4-shoot-what-you-see.md); user: "it's aceeptable as it is ... if we can tighten it more, i'd say let's do it"; further tightening is D10H). Dependencies: D10G3.** Proposed by the 2026-11-05 latency
+**Status: Done (2026-11-05, closed; [note 387](documentation/387-d10g4-shoot-what-you-see.md); user-accepted as it is, with further tightening wanted; further tightening is D10H). Dependencies: D10G3.** Proposed by the 2026-11-05 latency
 investigation (local `recomp/analysis/d10g-latency/REPORT.md`, candidate 1).
 At 120/180 Hz actors are drawn 90 ms in the past (`timeline_pair`) while
 rounds are hit-tested against their current positions, so a running enemy
@@ -853,11 +851,10 @@ judges whether it feels fair at 180 Hz on the real display.
 
 ### D10H - Weapon responsiveness against Duke Nukem 3D (research report)
 
-**Status: Todo (shelved 2026-11-28; report 2026-11-05, [note 388](documentation/388-d10h-duke3d-weapon-feel.md)). Dependencies: D10G4.** User:
-"a great test is chasing a pig cop with the pistol ... you can easily fire a
-trail of bullets at it and not a single one will land", and "I want the
-benchmark to actually be Duke 3D ... each analogue weapon ... should
-essentially respond in the same way ... in terms of their responsiveness".
+**Status: Todo (shelved 2026-11-28; report 2026-11-05, [note 388](documentation/388-d10h-duke3d-weapon-feel.md)). Dependencies: D10G4.** The user
+proposed chasing a pig cop with the pistol as the test (a whole trail of
+bullets can miss it entirely) and set Duke 3D as the benchmark: each
+analog weapon should respond with the same responsiveness.
 From the local EDuke32 source: the pistol fires on the tic after the press
 (33-67 ms), repeats at 6/s, is hitscan, and with autoaim on (the user's
 `cl_autoaim "2"`) goes exactly at the nearest visible enemy within about 8.4
@@ -867,14 +864,12 @@ follow, iterating with the D10H1 lab.
 
 Work log:
 
-- 2026-11-28 - reopened for discussion with the user (user: "no reopen it.
-  we can work on D10H. let's discuss"). The report's six proposed jobs and
+- 2026-11-28 - reopened for discussion at the user's request. The report's six proposed jobs and
   the later D10H7-D10H9 are Done; remaining gaps against the Duke 3D analogs
   are being reviewed before any new work is scoped.
-- 2026-11-28 - shelved. User: "it's not so much weapon fire rate, I'm
-  actually not too sure right now with this one ... probably better to just
-  do in small chunks over time as i notice it 'let's tune the behaviour of
-  weapon X in this way'". Kept open as the home for per-weapon tuning.
+- 2026-11-28 - shelved. The user was unsure of the remaining gap (not
+  mainly fire rate) and preferred small per-weapon tuning requests over
+  time as they notice them. Kept open as the home for per-weapon tuning.
   Open items from the review, for when the user returns: Shotgun and RPG
   repeat faster than Duke 3D (1.22 vs 1.0, 2.23 vs 1.5 per second, left by
   D10H6); throwables and the Mighty Boot / quick kick never measured against
@@ -894,7 +889,7 @@ Duke 3D table re-run after each later job. No gameplay change.
 
 ### D10H2 - Pistol chase: rounds that leave on target land
 
-**Status: Done (2026-11-07, accepted and closed; user: "lock it in and close it out. insane work"; [note 410](documentation/410-d10h2-pistol-chase.md); aim queries use the rounds' own actor test, round follow `roundfollow`). Dependencies: D10H1.** D10H1 measured it on the slide
+**Status: Done (2026-11-07, accepted and closed; user-accepted; [note 410](documentation/410-d10h2-pistol-chase.md); aim queries use the rounds' own actor test, round follow `roundfollow`). Dependencies: D10H1.** D10H1 measured it on the slide
 fixture: about a third of the rounds that leave with the crosshair on a
 moving pig cop miss (still targets 12 of 12). First reproduce that with an
 enemy the game moves itself, because the fixture's host writes can land
@@ -906,8 +901,8 @@ it game-wide. Test: the pistol chase; still targets, D10G1, D10G3, D10G4 and
 
 ### D10H3 - Duke 3D style auto aim for bullet weapons (option)
 
-**Status: Done (2026-11-06, accepted and closed; user: "lock it in and close it out!!"; [note 403](documentation/403-d10h3-eduke32-auto-aim.md); AUTO AIM EDUKE32 / HITSCAN (default) / OFF / ORIGINAL in ADVANCED > COMBAT; never NPCs). Dependencies: D10H1.** User decision (2026-11-05): "on by
-default, and a toggle to turn it off"; they play EDuke32 with autoaim on
+**Status: Done (2026-11-06, accepted and closed; user accepted; [note 403](documentation/403-d10h3-eduke32-auto-aim.md); AUTO AIM EDUKE32 / HITSCAN (default) / OFF / ORIGINAL in ADVANCED > COMBAT; never NPCs). Dependencies: D10H1.** User decision (2026-11-05): on by
+default, with a toggle to turn it off; they play EDuke32 with autoaim on
 hitscan weapons only ("Available settings are full, hitscan, and off ... If
 set to hitscan, this automatic aiming will only apply to hitscan-based
 weapons and not missile type projectiles", wiki.eduke32.com/wiki/Player_setup).
@@ -918,20 +913,20 @@ visible targetable enemy inside the aim cone, roughly on screen vertically,
 and aim the round exactly at it after the muzzle and cover checks. RPG,
 freezer, throws and the TTK-only weapons stay unassisted. Cone: the source
 gives 48/2048 of a turn either side (about 8.4 each side, `AUTO_AIM_ANGLE 48`)
-while the wiki says "approximately 9 degree wide". User (2026-11-05): "we go
-with eduke's code": the default is the source's 48/2048 either side
+while the wiki says "approximately 9 degree wide". User (2026-11-05): follow
+EDuke32's code: the default is the source's 48/2048 either side
 (about 8.4 degrees each side, about 17 across); console tunable. Test: the lab's chase and "enemyshoot" hit
 rates against off; Vanilla unchanged.
 
 ### D10H4 - Shot on press: ready stance, then earlier fire frame
 
-**Status: Done (2026-11-05, accepted and closed; user: "i accept the work we've done here. It's solid", "lock it in and close it out"; [note 390](documentation/390-d10h4-shot-on-press.md); WEAPON FEEL RETRO / MODERN). Dependencies: D10H1.** D10H1 found that TTK fires only if
+**Status: Done (2026-11-05, accepted and closed; user-accepted; [note 390](documentation/390-d10h4-shot-on-press.md); WEAPON FEEL RETRO / MODERN). Dependencies: D10H1.** D10H1 found that TTK fires only if
 fire is still held at the weapon's fire frame: presses under about 150 ms
 fire nothing (rest and gun up), while every Duke 3D click fires. Latch the
 press. User (2026-11-05): changing native
-timing in Modernized is fine, "and make it togglable"; TTK-only weapons
-(crossbow, buffalo rifle, flamethrower) keep their timing ("the dynamic on
-those is actually pretty good"). Keep the gun up while armed in play so
+timing in Modernized is fine, with a toggle; TTK-only weapons
+(crossbow, buffalo rifle, flamethrower) keep their timing (their feel
+is already good). Keep the gun up while armed in play so
 every first shot takes the gun-up path (about 100 ms instead of about 210
 from rest), then investigate firing on an earlier animation frame towards the
 Duke 3D analog (pistol 33-67 ms). Modernized only; ammo, damage, spread and
@@ -940,7 +935,7 @@ person, climbs and swimming.
 
 ### D10H5 - Shorter world delay at high refresh
 
-**Status: Done (2026-11-05, accepted and closed; user: "adaptive it is. i've just played all of time to kill, challenge 1, and a bit of duke hill, and didnt experience a single issue"; [note 392](documentation/392-d10h5-adaptive-world-delay.md); adaptive delay about 63-72 ms at 180 Hz instead of 90, `DNTTK_WORLD_DELAY_MS` fixes it). Dependencies: D10H1.** Bring the 90 ms present timeline delay
+**Status: Done (2026-11-05, accepted and closed; the user chose adaptive after playing the whole of Time to Kill, challenge 1 and part of Duke Hill without an issue; [note 392](documentation/392-d10h5-adaptive-world-delay.md); adaptive delay about 63-72 ms at 180 Hz instead of 90, `DNTTK_WORLD_DELAY_MS` fixes it). Dependencies: D10H1.** Bring the 90 ms present timeline delay
 (`DNTTK_WORLD_DELAY_MS`) towards Duke 3D's one tic, adaptive and about
 55-65 ms first, so the world, muzzle flash and impacts show sooner. Judge at
 180 Hz on the real display for judder (130 ms and faster phase correction
@@ -948,15 +943,15 @@ were rejected before). D10G3/D10G4 follow automatically.
 
 ### D10H6 - Repeat rate parity with Duke 3D analogs
 
-**Status: Done (2026-11-05, accepted and closed; user: fire rate "accepted for how it feels in the water and on land"; [note 391](documentation/391-d10h6-held-fire-clock.md); fire CPU 200 while held, not in water, steadies the rate at CPU SPEED 150; user after the D10H4 build: holding fire on the pistol "has a kind of wonky feel to the shooting consistency ... in comparison to eduke32", then "let's do it now! this might actually get us to the 1:1 i want"). Dependencies: D10H1, D10H4.** Where TTK repeats slower while
+**Status: Done (2026-11-05, accepted and closed; user accepted the fire rate in the water and on land; [note 391](documentation/391-d10h6-held-fire-clock.md); fire CPU 200 while held, not in water, steadies the rate at CPU SPEED 150; user after the D10H4 build: holding fire on the pistol felt inconsistent compared with EDuke32, and the user asked for this job next, towards 1:1 parity). Dependencies: D10H1, D10H4.** Where TTK repeats slower while
 fire is held, match the Duke 3D analog (pistol 6/s, chaingun about 10/s,
 shotgun 1/s, RPG 1.5/s), Modernized only, with a toggle (user, 2026-11-05).
-TTK-only weapons (crossbow, buffalo rifle, flamethrower) unchanged (user:
-"the dynamic on those is actually pretty good"). Test: the lab's repeat table.
+TTK-only weapons (crossbow, buffalo rifle, flamethrower) unchanged (the user
+finds their feel already good). Test: the lab's repeat table.
 
 ### D10H7 - Queue redraws at their exact lead
 
-**Status: Done (2026-11-05, accepted and closed; user: "it works absolutely fine, it's so snappy now"; [note 393](documentation/393-d10h7-submit-lead-margin.md): submits are never early, so the present term was tail margin; halved, about 3 ms less world delay at 180 Hz and 4 at 120, starved 0.044%; `DNTTK_WORLD_DELAY_MARGIN=1` is the D10H5 build). Dependencies: D10H5.** D10H5's adaptive world delay is
+**Status: Done (2026-11-05, accepted and closed; user-accepted; [note 393](documentation/393-d10h7-submit-lead-margin.md): submits are never early, so the present term was tail margin; halved, about 3 ms less world delay at 180 Hz and 4 at 120, starved 0.044%; `DNTTK_WORLD_DELAY_MARGIN=1` is the D10H5 build). Dependencies: D10H5.** D10H5's adaptive world delay is
 p99 pair age + lead + one present period; the period term (5.6 ms at 180 Hz,
 8.3 at 120) covers redraws being submitted up to a present early, because
 `timeline_provider` submits every deadline within the lead at each tick. If
@@ -969,7 +964,7 @@ note 392): a lower percentile, early partial frames, extrapolation.
 
 ### D10H8 - EDuke32-close world delay in first person
 
-**Status: Done (user-accepted 2026-11-08: "it's a whole tonne better!", 16 ms chosen, then "lock it in, close it out"; scoped from D49D; user: "eduke32 feel (cleanroom) IS the goal"; [note 419](documentation/419-d10h8-newest-world-draw.md)). Dependencies: D10H5, D10H7.**
+**Status: Done (user-accepted 2026-11-08, 16 ms chosen; scoped from D49D; user goal: EDuke32 feel (cleanroom); [note 419](documentation/419-d10h8-newest-world-draw.md)). Dependencies: D10H5, D10H7.**
 At 120/180 Hz the view turns at once but the world (hits, smoke, bullet
 holes, enemies, pickups, the beam) is drawn about 50-90 ms in the past,
 because each present blends two finished game frames (`timeline_pair`; D10H5
@@ -1012,23 +1007,23 @@ the user's playtest against EDuke32: turning and firing (pistol, shotgun,
 Gatling at a wall), strafing, stairs and enemies for smoothness; then decide
 which D49/D49A follow tricks are still wanted.
 
-**User playtest (2026-11-08): "it's a whole tonne better!"** The user found
-`DNTTK_WORLD_EXTRAP_MS=16` a little more in sync and saw no wobble at all
-("so let's go for 16 as default then"). Default now 16 ms: level 1 run-strafe
+**User playtest (2026-11-08): a clear improvement.** The user found
+`DNTTK_WORLD_EXTRAP_MS=16` a little more in sync and saw no wobble at all,
+and chose 16 as the default. Default now 16 ms: level 1 run-strafe
 new hits 18.5 ms after their game frame (6.7 degrees at 360 deg/s), delay
 47 ms, 0 starved. Executable
 `289bc12019668f18782a8be599e9934e0baa4a4ef89ad4c40b06ab8599e666f9`.
 
-**Accepted (2026-11-08).** User: "lock it in, close it out". The energy
+**Accepted (2026-11-08).** User accepted. The energy
 beam's D49/D49A follow (glow and sparks) stays as accepted; revisit only if
 the user asks.
 
 ### D10H9 - Press to fire on the energy weapon and flamethrower
 
-**Status: Done (user-accepted 2026-11-09: "this one is fully accepted. great work", "lock it in and close it out!!"; user chose proposals 1-3: "we go with your exact recommendation!"; [note 425](documentation/425-d10h9-stream-weapon-press.md); user report 2026-11-08, D49B playtest: "there feels to be a lag between mouse click down, and actual firing, for the energy weapon, and the flamethrower"). Dependencies: D10H4.**
+**Status: Done (user-accepted 2026-11-09; user chose proposals 1-3, the recommendation; [note 425](documentation/425-d10h9-stream-weapon-press.md); user report 2026-11-08, D49B playtest: a lag between the mouse click and the actual firing on the energy weapon and the flamethrower). Dependencies: D10H4.**
 D10H4 latched the press and kept the gun up for the Duke 3D analogs, but
 left TTK-only weapons, including the flamethrower, on their native timing
-(user, 2026-11-05: "the dynamic on those is actually pretty good"). The
+(user, 2026-11-05: their feel is already good). The
 energy weapon's press to fire was not in its table. Measure press to the
 first launch and to the first shot on screen (D10H1 lab, `ttk-launch`
 types 14 flamethrower and 15 energy beam), from rest and gun up, 180 Hz,
@@ -1058,8 +1053,8 @@ run the raise out on the next update, (2) stay ready about 1 s after a
 release, (3) cut the flame ramp to 1 update, (4) optional fire CPU under the
 flame (changes damage per second). Awaiting the user's choice.
 
-**Work log (2026-11-09, Needs playtest).** User: "we go with your exact
-recommendation!" (1-3). `weapon_feel.inc`, RETRO only. A press with the
+**Work log (2026-11-09, Needs playtest).** The user chose the
+recommendation (1-3). `weapon_feel.inc`, RETRO only. A press with the
 Flamethrower or Energy Weapon drawn latches fire until the stream starts. The
 raise (track 24 forward) runs out and carries into the ready pose 23, and a
 lowering in progress runs out first. The original's ready timer `+0x23a` is
@@ -1074,8 +1069,7 @@ and `ttk-aim-test` pass. Executable
 `381b62070b0bc842475199f487339cafeb25d1cfbd3550bc130040f64355de28`. Needs the
 user's playtest clicking and holding fire with both weapons.
 
-**Accepted (2026-11-09).** User playtest: "this one is fully accepted. great
-work". The user's lighting observation from the same playtest (the upgraded
+**Accepted (2026-11-09).** User playtest; user accepted. The user's lighting observation from the same playtest (the upgraded
 flamethrower glows blue, its light stays warm) is D41J.
 
 ### D27 — Caps Lock RUN MODE quotes and Shift-run clunk silence
@@ -1091,9 +1085,7 @@ gait restart without delaying the switch — not blocking.
 
 ### D27A - Modern Shift/run is silent
 
-**Done - user-accepted (2026-10-08):** "i fully accept this. great work. i
-have wanted this one for a long time so this minor change has a huge impact on
-me as a player." Modern Shift no longer clicks; the heartbeat is unchanged. See
+**Done - user-accepted (2026-10-08).** Modern Shift no longer clicks; the heartbeat is unchanged. See
 [note 130](documentation/130-d27a-silent-shift.md). User request, 2026-10-08.
 Follow-up to D27's deferred "silent Shift-run".
 

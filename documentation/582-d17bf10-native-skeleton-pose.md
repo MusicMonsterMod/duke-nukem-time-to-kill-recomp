@@ -5,9 +5,8 @@ proposals 2 and 8 of [note 580](580-d17bf7-fighting-enemy-cost.md). Modernized
 only; Vanilla never registers it. The actor hit test (proposal 3) is not part of
 this step (section 8); it is now D17BF12.
 
-Status: Done (user-accepted 2026-11-29: "im not seeing any problem with the
-enemy animations, in combat or death poses etc"; "lock it in and close it
-out"). Default cycle charge: the original's. Charging nothing (section 3) stays
+Status: Done (user-accepted 2026-11-29; no problem seen with the
+enemy animations in combat or death poses). Default cycle charge: the original's. Charging nothing (section 3) stays
 the user's open choice.
 
 ## 1. What changed
@@ -199,7 +198,7 @@ Game updates a second, same binary, native off then on, two interleaved rounds
 ## 7. Not established
 
 - Picture equality frame for frame (section 5).
-- Laptop and citadel figures (LTO+PGO): all figures here are the desktop dev
+- Laptop and the TV PC figures (LTO+PGO): all figures here are the desktop dev
   build.
 - Other levels and enemy types beyond the lab's 57, 95, 204 and 623 mix. The
   check covers any actor that reaches the pose, so a playtest with the check on

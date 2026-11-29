@@ -2,7 +2,7 @@
 
 Status: Done, user-accepted 2026-10-25. User selected
 D08A24 and UI slot 11, then explicitly requested instant use while shooting.
-User: "lock it in, close it out". Implementation, tests, licensed edited audio,
+User accepted. Implementation, tests, licensed edited audio,
 manual and documentation closeout, commit and push are explicitly authorized.
 Accepted executable (revision 2): `bc3828d8fc5b2a2cfaf3d82edd92ebda1d382124f4f8a9fafcdbdaddaa1e48b4`.
 
@@ -158,7 +158,7 @@ accepted the exit timing and authorized closeout.
 
 ## Acceptance and closeout
 
-User: "lock it in, close it out". D08A24 is Done. No post-acceptance gameplay
+User accepted. D08A24 is Done. No post-acceptance gameplay
 changes, builds or launches. Existing verification and campaign-coverage limits
 above remain. Runtime patch export is unchanged and matches all 51 modified/new
 files when applied to clean pinned framework 08ec704a974b1f3a16335b4afeb340b9eff19926.

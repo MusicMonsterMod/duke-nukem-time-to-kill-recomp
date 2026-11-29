@@ -1,8 +1,6 @@
 # D49B - Launched rounds leave the gun (covered by D10H8)
 
-2026-11-08. Status: Done (user-accepted 2026-11-08: "it honestly feels pretty
-damn good!", "the rpg felt just phenomenally good!", then "lock it in and close
-us out"). No code change.
+2026-11-08. Status: Done (user-accepted 2026-11-08). No code change.
 
 ## Question
 
@@ -40,7 +38,7 @@ level 1, `dnstuff`, offscreen, 180 Hz, first person.
 ## Outcome
 
 The user chose to playtest before any change. Playtest at 180 Hz: the
-flamethrower and RPG feel right ("the rpg felt just phenomenally good"), so
+flamethrower and RPG feel right (the RPG especially), so
 no barrel blend was built. The user's other observation, a lag between mouse
 button down and the first shot on the energy weapon and flamethrower, is
 D10H9 (press to fire), not a draw problem.

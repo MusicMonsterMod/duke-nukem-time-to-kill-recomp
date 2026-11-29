@@ -131,7 +131,7 @@ argument or RAM, for Duke, enemy and chained sources), `ttk-aim-test`,
 
 ## 6. Accepted, and not done
 
-User, 2026-11-29: "lock it in and close it out".
+User, 2026-11-29 accepted.
 
 
 - The chained-barrel path (`0x80096c9c`) and enemy sources were not seen in

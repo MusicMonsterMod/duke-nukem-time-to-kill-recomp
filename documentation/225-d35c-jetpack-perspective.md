@@ -1,6 +1,6 @@
 # D35C - Jetpack perspective option
 
-2026-10-24. Done. User: "lock it in, close it out".
+2026-10-24. Done. User accepted.
 
 ## Behavior
 

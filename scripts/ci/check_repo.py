@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Reject retail media, personal home paths, oversized files and invalid JSON."""
+"""Reject retail media, personal home paths, user quotes, private machine names,
+oversized files and invalid JSON."""
 
 from __future__ import annotations
 
@@ -21,6 +22,38 @@ PERSONAL_HOME = re.compile(
 
 def has_personal_home(data: bytes) -> bool:
     return PERSONAL_HOME.search(data) is not None
+
+# The repository is public: documentation, comments and logs never quote the
+# user (user rule, 2026-11-29). Acceptance is written "User accepted."; reports
+# and decisions are paraphrased. These catch the attributed forms used before.
+QUOTE = r'["\u201c]'
+USER_QUOTE = re.compile(
+    r"\b(?:[Uu]ser|U)(?:[- ]accepted)?(?: and closed out)?(?:,? 20\d\d-\d\d-\d\d)?: " + QUOTE
+    + r"|\((?:[Uu]ser|U)(?:,? 20\d\d-\d\d-\d\d)?: " + QUOTE
+    + r"|\b[Aa]ccepted(?: and closed out)?,? 20\d\d-\d\d-\d\d: " + QUOTE
+    + r"|\b[Nn]ote \d+ \(" + QUOTE
+    + r"|" + QUOTE + r"[^\"\u201d\n]{0,80}\b(?:lock (?:it|us|this|them|todays?|in)\b[^\"\u201d\n]{0,30}\bin|close (?:it|us|this|them) out)\b"
+)
+TEXT_SUFFIXES = {".md", ".txt", ".py", ".c", ".cpp", ".h", ".inc", ".yml", ".yaml", ".sh", ".patch"}
+
+
+def user_quote_lines(text: str) -> list[int]:
+    return [n for n, line in enumerate(text.splitlines(), 1) if USER_QUOTE.search(line)]
+
+
+def private_names() -> list[str]:
+    """Host names of the user's machines, from an untracked local list.
+
+    One name per line in ~/.config/dnttk/private-names, or comma-separated in
+    DNTTK_PRIVATE_NAMES. The names themselves never enter the repository; CI
+    has no list and skips this check.
+    """
+    import os
+    names = [n for n in os.environ.get("DNTTK_PRIVATE_NAMES", "").split(",") if n.strip()]
+    local = Path.home() / ".config" / "dnttk" / "private-names"
+    if local.is_file():
+        names += local.read_text(encoding="utf-8").split()
+    return sorted({n.strip().lower() for n in names if n.strip()})
 
 FORBIDDEN_SUFFIXES = {
     ".img",
@@ -118,6 +151,8 @@ def main() -> int:
             errors.append(f"unexpected nested-repository pointer: {entry}")
     if not files:
         errors.append("git ls-files returned no tracked files")
+    names = private_names()
+    name_re = re.compile(rb"(?i)\b(?:" + b"|".join(re.escape(n.encode()) for n in names) + rb")\b") if names else None
 
     for relative in files:
         lowered = relative.lower()
@@ -141,6 +176,13 @@ def main() -> int:
         size = path.stat().st_size
         if has_personal_home(path.read_bytes()):
             errors.append(f"personal home path in {relative}; use a relative path or redact the account")
+        if name_re is not None and name_re.search(path.read_bytes()):
+            errors.append(f"private machine name in {relative}; say the desktop, the field laptop or the TV PC")
+        if suffix in TEXT_SUFFIXES and relative != "scripts/ci/check_repo.py":
+            lines = user_quote_lines(path.read_text(encoding="utf-8", errors="replace"))
+            if lines:
+                shown = ", ".join(str(n) for n in lines[:5])
+                errors.append(f"user quote in {relative} (lines {shown}); write 'User accepted.' or paraphrase")
         if size > MAX_BYTES:
             errors.append(f"oversized blob ({size} bytes): {relative}")
         if suffix == ".json":

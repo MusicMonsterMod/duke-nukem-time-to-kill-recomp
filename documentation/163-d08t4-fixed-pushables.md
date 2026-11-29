@@ -1,6 +1,6 @@
 # D08T4 - Pushable objects fixed by the level (slot 10 dumpster)
 
-Status: **Done** (user-accepted 2026-10-20: "lock it in, close it out, another winner"). Modernized only; Vanilla unchanged.
+Status: **Done** (user-accepted 2026-10-20). Modernized only; Vanilla unchanged.
 
 ## Report
 

@@ -1,7 +1,7 @@
 # D08AD - Third-person locomotion animations in deeper shallow water
 
-2026-10-22. Status: Done, user-accepted: "the animation is fixed. lock it in
-and close it out." Implementation and documentation commit/push authorized.
+2026-10-22. Status: Done, user-accepted; the user confirmed the animation
+fixed. Implementation and documentation commit/push authorized.
 Separate reported deep-water entry regression: D08AE, [note 196](196-d08ae-deep-water-entry.md),
 investigated and queued only. No correction to deep-water entry in this closeout.
 

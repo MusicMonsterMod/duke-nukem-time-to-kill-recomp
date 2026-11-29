@@ -1,8 +1,8 @@
 # D44A - Earthquakes (Duke Nukem 3D style)
 
 2026-11-05. Status: Done (user-accepted 2026-11-05, revision 2). Research:
-[note 396](396-d44-earthquake-research.md). Target (user): "make that camera
-shake really look 1:1 like the one in eduke".
+[note 396](396-d44-earthquake-research.md). Target (user): the camera
+shake matches EDuke32's 1:1.
 
 Evidence labels: **S** source read, **M** measured in a private run, **D**
 static disassembly of SLUS_005.83.
@@ -42,8 +42,8 @@ TTK uses the same formula on the same t (`earthquake.inc`, `earthquake_compose`)
   2048), so the bob is 21 units. Game Y grows downward, as Build z does.
 - **Yaw**: 8 of 2048, 1.41 degrees, about the world's vertical; positive
   turns right (TTK yaw: +Z 0, +X 1024).
-- **Everywhere** (revision 2, user, 2026-11-05: "the only problem however, is
-  that the effect stops if you jump"): Duke 3D shakes only `on_ground`; the
+- **Everywhere** (revision 2, user, 2026-11-05: the only problem was
+  that the effect stopped on a jump): Duke 3D shakes only `on_ground`; the
   first build matched that (mode `+0x22c` 0 or 1, no jetpack, mantle, ladder
   mount or climb). Now jumps, falls, swimming, flight and climbs shake too.
 - **Pad**: EDuke32 rumbles both motors at t << 8 of 65535 each frame
@@ -148,8 +148,7 @@ OPTIONS > GAMEPLAY > EARTHQUAKES (live). The launcher passes
 
 ## Limits and open items
 
-- Accepted by the user's playtest (revision 2: "ok, i absolutely accept
-  this"), after asking for the shake to continue in the air.
+- Accepted by the user's playtest (revision 2), after asking for the shake to continue in the air.
 - The vest uses one detonation (16 tics); longer is a one-line change if
   wanted (note 396 left it to the user).
 - Pad rumble is EDuke32's strength (t of 255, at most 16), which is faint;

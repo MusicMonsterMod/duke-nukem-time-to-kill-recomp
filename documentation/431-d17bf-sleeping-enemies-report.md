@@ -1,6 +1,6 @@
 # D17BF - Sleeping enemies: report
 
-2026-11-09. Status: Done, accepted by the user 2026-11-09 ("it's absolutely perfect!! i can see everything i want in the security cams"); hits waking copies continue as D17BF1. Sections 1-7 are the report (no game code changed then); 8-9 the implementation. Evidence: static
+2026-11-09. Status: Done, accepted by the user 2026-11-09 (everything wanted is visible in the security cameras); hits waking copies continue as D17BF1. Sections 1-7 are the report (no game code changed then); 8-9 the implementation. Evidence: static
 disassembly of the owned executable (`recomp/analysis/d17az/mips_dis.py`)
 and offscreen runs on a private copy of UI slot 9 (file 8, level 0) with
 `recomp/analysis/d17bf/lab.py` (`survey`, `sp`); the player's saves and
@@ -150,7 +150,7 @@ Modernized only; Vanilla and the "original" draw distance unchanged.
 
 ## 8. Prototype, step 1: drawing (2026-11-09, Needs playtest)
 
-User approved the plan ("yes proceed"). `recomp/src/ttk/sleeping_enemies.inc`
+User approved the plan. `recomp/src/ttk/sleeping_enemies.inc`
 (Modernized, Extended draw distance; included after `enemy_reach.inc`). No
 new game hook, no regenerated code, no framework change; savestates load.
 
@@ -207,11 +207,11 @@ skeleton template, accepted from shots, not compared with the live idle
 pose. A distant view where a copy is visibly on screen was not found in the
 fixtures (slot 10 now holds a ground save); the host-room path drew copies
 (counter) but they were not identified on screen. Whether the two monitor
-views reached here are the user's "monitors 2 and 3" is not established.
+views reached here are the user's monitors 2 and 3 is not established.
 
 ## 9. Playtest and slot churn fix (2026-11-09)
 
-User: monitors "absolutely perfect". Slot 2 (watched read-only): the
+User: the monitors were accepted. Slot 2 (watched read-only): the
 distant static Necro was a live D17AQ dormant enemy; two rockets woke and
 killed it. With one slot then free, rows 28 (Necro) and 38 (type 57) traded
 the last slot every 19 frames: the D52 tie rule compared the live enemy's

@@ -21,7 +21,7 @@ normal objects are never rebuilt:
 
 D62 build policy: dev sessions on the desktop play the normal build; the
 optimized build is made when the user asks (end of day, copies for the field
-laptop and citadel, releases, performance measurements).
+laptop and the TV PC, releases, performance measurements).
 
 Run build.py first (disc import, generated code). No -march, no fast-math:
 the same instructions and floating point rules as the normal build, only

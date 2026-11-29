@@ -1,9 +1,8 @@
 # D41AA - Subway train lights
 
-2026-11-22. **Done, user-accepted** ("excellent!!! ... close out the job at hand"). User, accepting D41Z: "thoroughly inspect
-the train model ... there are clearly sections here which look like
-lights"; starting the job: "let's see what we can do with it to make it look
-more exciting" (UI slot 10, the train before it moves; UI slot 9, saved at
+2026-11-22. **Done, user-accepted**. User, accepting D41Z: inspect the train model
+thoroughly, since some of its sections clearly look like lights; starting the
+job: make it look more exciting (UI slot 10, the train before it moves; UI slot 9, saved at
 the train's controls: press E and it runs).
 
 Private runs only: lab `recomp/analysis/d41aa/` (local; `probe.py` from the
@@ -123,7 +122,7 @@ one rule found by model data (`train_mesh()`: 69 vertices, first (-2, 46,
 
 ## Flicker report (user, new UI slot 12)
 
-User: "the lights in this shot flicker if you walk a step forward and back"
+User: the lights in this shot flickered when walking a step forward and back
 (a new UI slot 12 at the wreck's nose: its bumper cluster in the gap between
 the nose and the wall; copy in `research/savestates/d41aa/slot12-flicker/`).
 

@@ -2,10 +2,10 @@
 
 ## Report
 
-"im still getting the stuttering, but only on the fmv at the beginning?"
-(2026-09-29 08:42, after the D23A frame-budget fix). Follow-up: "make the
-playback more robust ... this is our port, we dont need to rely ever, on the
-tooling of the psx. if we can do it better, we should".
+User: the stutter remained, but only in the opening FMV (2026-09-29 08:42,
+after the D23A frame-budget fix). Follow-up: make the playback more robust;
+the port need never rely on the PSX tooling, and should do better where it
+can.
 
 ## Cause (measured)
 

@@ -1,6 +1,6 @@
 # D17AR6 - Renderer choice in OPTIONS: Polymorph and Classic
 
-2026-10-31. Status: Done (accepted 2026-11-01: "lock it in, close us out"). The user named our renderer **Polymorph**
+2026-10-31. Status: Done (accepted 2026-11-01). The user named our renderer **Polymorph**
 (note 341); this job offers it and the earlier drawing as a player choice.
 
 Evidence is local under `recomp/analysis/d17ar6/` (`ab.py`, `menu.py`,

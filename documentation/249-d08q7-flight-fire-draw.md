@@ -4,7 +4,7 @@
 
 ## Acceptance
 
-User: "perfect. lock it in, close is out". Gameplay accepted and implementation,
+User accepted. Gameplay accepted and implementation,
 documentation, commit and push closeout authorized. No further gameplay edits,
 builds or launches during closeout. The runtime patch re-export is unchanged
 and reconstructs all 52 modified/new files against the pinned clean framework.

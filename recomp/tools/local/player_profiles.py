@@ -172,8 +172,8 @@ VSYNC_SWAP_INTERVAL = {'on': '1', 'off': '0', 'adaptive': '-1'}
 # player's own row, AUTO by default, never set by a grade (SIMPLE used to drop
 # to 60, the original presentation of about 30 new pictures a second). Fresh installs start at AUTO; profiles from
 # before schema 74 become CUSTOM, keeping every choice. D23Y6: SIMPLE renders
-# at 2x (the user, 2026-11-13: "1x is really bad ... 2x is the first
-# 'acceptible' look"); its other rows stay the lightest.
+# at 2x (the user, 2026-11-13: 1x looked very poor, 2x is the first
+# acceptable look); its other rows stay the lightest.
 GRAPHICS_MODES = ('auto', 'simple', 'balanced', 'pretty', 'ultra', 'custom')
 GRAPHICS_GRADES = ('simple', 'balanced', 'pretty', 'ultra')
 GRAPHICS_PRESETS = {

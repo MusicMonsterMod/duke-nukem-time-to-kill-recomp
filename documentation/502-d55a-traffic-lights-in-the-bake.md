@@ -1,6 +1,6 @@
 # D55A - Traffic lights light the street again (baked lamps)
 
-Status: Done (accepted 2026-11-17: "lock it in and close it out"). Job board: [D55A](../jobs/lighting.md#d55a---traffic-lights-no-longer-light-the-street).
+Status: Done (accepted 2026-11-17). Job board: [D55A](../jobs/lighting.md#d55a---traffic-lights-no-longer-light-the-street).
 Evidence labels: CONFIRMED (code or our own measurement), INFERRED, UNKNOWN.
 
 ## Report
@@ -93,8 +93,8 @@ all 74 modified files. The codegen hash is unchanged (savestates load).
 
 ## Regression found in playtest: bright patches (fixed 2026-11-17)
 
-User, the same day: "in save slot 7, there are now random bright patches?
-... also ... obey or die". CONFIRMED cause: the shader decoded the packed
+User, the same day: random bright patches in save slot 7, and also in
+OBEY OR DIE. CONFIRMED cause: the shader decoded the packed
 ids with `int(c3.z + 0.5)`. The empty marker (three 255s, 16777215 = 2^24 - 1)
 plus 0.5 rounds to 2^24 in 32-bit float, so a face with fewer than four
 channel lamps (most faces) read lamp 4 as id 0: a "wide" chart. Its second

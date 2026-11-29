@@ -1,6 +1,6 @@
 # D17BC - Classic: lightweight visibility
 
-2026-11-03. Status: Done (accepted 2026-11-03: "great work. fixed. lock it in and close it out").
+2026-11-03. Status: Done (accepted 2026-11-03).
 
 ## Request
 
@@ -86,10 +86,10 @@ cost. The user chooses; none is needed to close D17BC.
 ## Playtest round 1 (2026-11-03): shaking after a live switch
 
 User: over the walls, Polymorph shows mostly black (with the gate visible
-when moving forward on slot 10) and that presentation is "totally workable";
+when moving forward on slot 10) and that presentation is workable;
 Classic should be similar (which is what the region rule gives). Then:
-"Start the game on polymorph, and simply switch to classic, and then the
-screen starts basically vibrating when you try to turn the mouse."
+starting the game on Polymorph and switching to Classic made the screen
+vibrate when turning with the mouse.
 
 Investigation (not reproduced so far; private copies, the player's saves
 hash-checked unchanged):
@@ -119,7 +119,7 @@ switch problem from Classic at 180 Hz.
 User video `research/screencaps/Video_2026-11-03_18-03-45.mp4` (local):
 Polymorph launch on slot 10, OPTIONS > DISPLAY > RENDERER Classic, then
 turning. User: a Classic launch does not do it; slot 12 does not do it; it is
-hit and miss ("now its hit and miss as i cant replicate it again").
+hit and miss (the user could not reproduce it again).
 
 **What the video shows** (frame analysis, `video/`): from about 1 s after the
 switch, single presents show a view from earlier in the session (another
@@ -138,7 +138,7 @@ emulation thread then drew into, resized and deleted textures that belong to
 the render thread's renderer instance. `gl_rt_forget_cache()`, written for
 this, was never called. A Classic launch never starts the thread, and whether
 stale entries show depends on what the thread holds at the moment of the
-switch, which fits "hit and miss". In the stress run below every switch found
+switch, which fits the intermittent reports. In the stress run below every switch found
 all 16 cache entries holding render-thread textures.
 
 **Fix** (framework, exported in the accepted patch):

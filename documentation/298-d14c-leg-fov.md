@@ -148,7 +148,7 @@ Weapon/arms keep D14B's accepted framing. FOV remains session-only.
 
 ## Acceptance and closeout - 2026-10-28
 
-User: "lock it in and close it out!!" The investigation and bounded lighting
+User accepted. The investigation and bounded lighting
 correction are accepted; D14C is Done. Authored implementation, regression tests,
 manual, board and status/handoff updates are authorized for commit and push as
 MusicMonsterMod. The preceding verification and coverage limits remain intact.

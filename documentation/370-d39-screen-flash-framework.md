@@ -14,8 +14,8 @@ and the god-mode flash. D08G7 showed the limit of drawing them as PS1 GPU
 commands: the GPU has four fixed blend modes (B/2+F/2, B+F, B-F, B+F/4), so a
 fade toward a colour by a variable amount can only be approximated, and its
 level stepped at the game's 30 Hz (20 Hz on overrun) tick, which staggers on
-a 180 Hz display (user, 2026-11-03: "the fade isnt smooth enough, it kind of
-staggers"). The renderer is ours (Polymorph, `recomp/psxrecomp`, tracked in
+a 180 Hz display (the user reported on 2026-11-03 that the fade was not smooth
+and staggered). The renderer is ours (Polymorph, `recomp/psxrecomp`, tracked in
 `recomp/patches/time-to-kill-accepted-source.patch`); the limit was the
 chosen path, not the stack.
 
@@ -59,7 +59,7 @@ pixel).
 | Onset | Instant: the first frame drawn after the tic that called `palfrom` shows I | Frame log: `pals_time` 32 on the first frame of tic 90; video jumps 0 -> 63.2 in one frame |
 | Fade | `pals_time` falls by exactly 1 a game tic (30 Hz) to 0; a flash of I lasts I tics (32 -> 1.07 s) | Every scripted flash, e.g. 48 -> 1 over tics 270-317 |
 | Sub-tic | None: frames within a tic are identical (60 fps pairs); the drawn level is the integer `pals_time` | Video 60 fps: measured level steps 62.2, 62.2, 61.2, 61.2 ... |
-| Peak hold | No hold: the peak shows for one tic like every other level | Tic and frame logs, CON and `dnkroz`; the "about 2 tics" read from the user's 60 fps recording is capture cadence |
+| Peak hold | No hold: the peak shows for one tic like every other level | Tic and frame logs, CON and `dnkroz`; the apparent 2-tic hold in the user's 60 fps recording is capture cadence |
 | Above 63 | `pals_time` stores the value (100 accepted) and counts down from it; drawn weight clamps at 63, so I > 63 holds full strength for I - 63 tics | `palfrom 100 0 0 63`: 38 tic-steps at 63.3, then the normal fade |
 | New flash | Always replaces intensity and colour, weaker or stronger | 48 red then 16 green 5 tics later: 44 -> 16, green; 16 then 48: 15 -> 48 |
 | Same tic | The last call wins | `palfrom 48 63 0 0` then `palfrom 16 0 63 0` in one tic: 16, green |
@@ -86,8 +86,8 @@ steps), Polymer, flashes across save/load, death or level change.
 - **Layer and pause:** EDuke32 tints menus and its console and keeps the
   flash frozen on screen while paused. For TTK, D39B settles whether that
   holds for the pause screen; loading screens and FMV are never tinted.
-- **Console (user, 2026-11-03: "i'm pretty sure you can issue a color flash
-  just from the console. we should aim for that functionality"):** EDuke32
+- **Console (user request, 2026-11-03: a colour flash issued from the
+  console, believed possible in EDuke32):** EDuke32
   cannot, so ours goes further: D39C adds a developer console command taking
   palfrom arguments directly (`palfrom 48 52`, alias `flash`), with the same
   rules as the game API.
@@ -405,8 +405,7 @@ Suites: `ttk-flash-test`, `ttk-near-test`, `ttk-input-test`, `ttk-aim-test`,
   game frame, so the text can lead the red by about 3 game frames (0.1 s, the
   replay's world delay measured in D39C). One of three first-person captures
   caught that gap. In EDuke32 they start together.
-- Accepted on the user's playtest (2026-11-03): "amazing work! lock it in,
-  close it out".
+- Accepted on the user's playtest (2026-11-03).
 
 ## D39E - Damage flashes from real hits (accepted 2026-11-03)
 
@@ -444,12 +443,11 @@ object type 50. The single slot-2 cancelled hit seen in the survey was the
 same row and attacker.
 
 TTK has no shrinker. The Freezer (type 7) takes Duke3D's frozen blue and the
-Necro (TTK's Octabrain) its purple COOLEXPLOSION1 flash (user, 2026-11-03:
-"when the necros hit you (the analogue to the octobrains), i think it should
-be the same purple flash as eduke32"). The scaffold maps any type, attacker
-or projectile (user, 2026-11-03: "even if we have the ability to
-script it, and you dont spot any analogous scenarious in ttk, that's a win in
-itself").
+Necro (TTK's Octabrain) its purple COOLEXPLOSION1 flash (user request, 2026-11-03:
+a Necro hit, the counterpart of the Octabrain, should give EDuke32's purple
+flash). The scaffold maps any type, attacker
+or projectile (user, 2026-11-03: being able to script it counts as a result
+even where TTK has no analogous scenario).
 
 ### Behaviour
 
@@ -485,8 +483,8 @@ itself").
   frozen (`frozen_eye_state`: alive, bit `0x20000`, timer running) each
   game frame gives `palfrom 16 0 0 24` again (unless a stronger flash is
   fading), in either view; the thaw (or death) clears it at once, as in
-  EDuke32 (user: "it absolutely does not need to fade out. in eduke it's
-  instant"). History: the first version used 16 0 0 24 but the hold never ran
+  EDuke32 (the user ruled that it must not fade out, since in EDuke32 it is
+  instant). History: the first version used 16 0 0 24 but the hold never ran
   in a real freeze (see Per-frame hook), so the user saw nothing; a D35J5
   half blend (32 2 2 16) was tried in between. EDuke32's colour, fitted from
   `freezethrow.mp4` by matching each channel's mean and spread on the world
@@ -573,14 +571,12 @@ change.
 ## D39F - Pickup flashes (accepted 2026-11-03)
 
 Pickups flash 1:1 with Duke3D. Explosions do not flash unless they hurt Duke
-(D39E's blast red): user, 2026-11-03, after playtesting a white blast flash:
-"we should really stick 1:1 with eduke. eduke has a much better lighting
-system than ours to allow for those extreme weapon explosions ... lighting
-tricks are outside the scope really of this job though so i'd say we just
-remove those flashes specifically for now". The blast research below is kept
-for a future lighting system (user, 2026-11-03: "a foundational lighting
-system for this game ... in line with other source ports like gzdoom, uzdoom,
-eduke32, ironwail ... Real, genuine lighting"; board pre-job D41).
+(D39E's blast red): the user decided on 2026-11-03, after playtesting a white blast flash, to stay
+1:1 with EDuke32, whose lighting system supports such explosions; lighting is
+outside this job's scope, so those flashes were removed for now. The blast
+research below is kept for a future lighting system (user, 2026-11-03: a
+foundational, real lighting system in line with source ports such as GZDoom,
+UZDoom, EDuke32 and Ironwail; board pre-job D41).
 
 ### Behaviour
 
@@ -626,9 +622,9 @@ after every run. Executable `1e21fae3a0981cad86548ba9b926d179c210b77bbe9e936c0b2
 
 Suites: `ttk-flash-test` (pickup cases), `ttk-near-test`, `ttk-input-test`,
 `ttk-aim-test`, `ttk-controls-test` (125 PASS) pass. No framework change.
-User playtest of the first build (with blast flashes, since removed): "everything
-works exactly as prescribed ... pickups however look amazing". Accepted
-2026-11-03: "let's lock it in and close us out here".
+User playtest of the first build (with blast flashes, since removed): everything
+worked as specified, and the pickups looked right. Accepted
+2026-11-03.
 
 ### Blast research (kept for D41, the lighting system; not implemented)
 
@@ -679,9 +675,9 @@ favour of real lighting later.
 
 ## D39G - Classic renderer: no god-mode flash (accepted 2026-11-03)
 
-Decision (user, 2026-11-03): "remove the godmode flash unfortunately, and
-leave it there. the freeze one is harmless enough. the godmode one was just
-not smooth enough to have in the game, so we leave classic renderer simple".
+Decision (user, 2026-11-03): remove the god-mode flash and stop there. The
+freeze flash is harmless; the god-mode one was not smooth enough to keep, so
+the Classic renderer stays simple.
 
 ### Change
 
@@ -715,21 +711,19 @@ run.
 
 Suites: `ttk-flash-test`, `ttk-near-test` (D08G7 contract removed),
 `ttk-input-test`, `ttk-aim-test`, `ttk-controls-test` (125 PASS) pass.
-User playtest on Classic, 2026-11-03: "classic renderer looks fine".
+User playtest on Classic, 2026-11-03: the Classic renderer looked fine.
 
 ## D36M - Power-up tints (accepted 2026-11-03)
 
-User, selecting D36M: "i'd honestly be happy with the tint, not a strong
-tint, but just a touch of the tint, just like how quake does it, just how doom
-does it. we learnt how to do the tint already". The job's original plan
+User, selecting D36M: a light view tint, as Quake and Doom do, would be
+enough; the tint technique was already in place. The job's original plan
 (recolouring the first-person body and weapon) is replaced by a view tint.
 
 Reference: Quake's powerup colour shifts (about 30/255 for quad and
 pentagram); Doom colours the whole view too. Colours: the first build used
 Quake's (quad blue, pentagram gold, ring grey); the user then asked for the
-coins' own colours ("take them from the pickups themselves ... the
-invisibility can be a purple, and the double duke can be the more pink hue
-that you get in the aura around the double duke pickup"). Measured from the
+coins' own colours, taken from the pickups: a purple for invisibility, and for
+Double Duke the pinker hue of the aura around its pickup. Measured from the
 spawned coins (`coins.py`, `coins.png`, `zoom.png`): invisibility coin
 violet, mean saturated rgb 71 58 146 (hue 249); Double Duke aura rose,
 118 45 54 (hue 353, pinker on the rim); invincibility coin yellow 247 238 81
@@ -767,9 +761,8 @@ if wanted.
 ### Playtest round 1 (2026-11-03)
 
 User: a pickup (shotgun ammo, health) flashing over a running power-up tint
-"doesn't quite look right ... for pickups don't make the screen flash"; and
-"if you die while you have one of these active the color stays on the
-screen".
+did not look right, so pickups should not flash the screen then; and dying
+with a power-up active left the colour on the screen.
 
 - **Pickups.** `pickup_flash_sound` draws no flash while any coin timer runs
   (`powerup_tint_running`; the coin's own pickup included, its tint starts
@@ -793,7 +786,7 @@ screen".
 `ttk-flash-test`, `ttk-controls-test` (125 groups) and `ttk-input-test`
 pass. Executable
 `ade4c90ca1d56af484fad8ee8dad89ea36bf01c5db6f2016cd6433d228f29427`. Accepted
-after the user's playtest ("lock it in, close us out. this is a winner").
+after the user's playtest.
 
 ## TTK side (known)
 

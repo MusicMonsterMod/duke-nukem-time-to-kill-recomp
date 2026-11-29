@@ -1,12 +1,11 @@
 # D57M - Obey or Die apartment: the dangling bulb
 
-2026-11-23. **Done, user-accepted** ("10/10 lock it in and close it out"). Job:
+2026-11-23. **Done, user-accepted**. Job:
 [D57M](../jobs/lighting.md#d57m---obey-or-die-apartment-dangling-bulb).
 
-User, 2026-11-23: "this is the same apartment but in level 5 obey or die.
-there's this lightbulb dangling here. can we make that emit light properly
-and give it similar moody treatment that we gave the apartment room. it's
-only one light so dont spend too long on it, should be a real quick one."
+User, 2026-11-23: the same apartment in level 5 OBEY OR DIE has a dangling
+light bulb; make it emit light properly with the moody treatment of the
+apartment room. One light only, so a quick job.
 
 Private runs only: lab `recomp/analysis/d57m/` (local; the D57L probe with a
 private profile and its own card copy; offscreen on the real GPU at 180 Hz,

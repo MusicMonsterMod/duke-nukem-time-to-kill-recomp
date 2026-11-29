@@ -5,10 +5,9 @@ change. Executable measured:
 `ac4634201d59a1b6133043becb570c55aec461db5631df071c31a9667a5136d4`
 (the accepted D10F1 build).
 
-User (2026-11-04): the third-person kicks "are so slow that you will
-basically get [hurt] if you actually take [it] seriously"; "we want the quick
-kick to be quick ... exactly the same thing as what we do spam it in first
-person and you have more offense"; it must look "absolutely legit", not a
+User (2026-11-04): the third-person kicks are so slow that using them in
+earnest gets Duke hurt; the quick kick should be quick, spammable as in first
+person for more offence; and it must look genuine, not a
 sped-up spin.
 
 ## 1. The original third-person kick (static read and measurement)
@@ -142,7 +141,7 @@ sources give.
 Takeaway: a spammable armed melee is about 0.4-0.6 s in total, lands in the
 first 0.1-0.2 s, keeps the weapon and aim on the upper body, and spends its
 remaining time on a recovery the next press can cut into. A uniform speed-up
-of a full-body clip is what reads as "sped up".
+of a full-body clip is what reads as sped up.
 
 ## 3. Options
 
@@ -246,9 +245,9 @@ budget unchanged; the Vanilla regression route.
 
 ## 5. Second research pass: ARPGs, character action, fighting games
 
-User (2026-11-04, after reading sections 1-4): the inspiration for "twitchy
-third person visuals" is the action RPG, "not just exclusively ARPG's"; "let's
-make this custom kick absolutely spectacular"; "we seriously want knowledge".
+User (2026-11-04, after reading sections 1-4): the inspiration for twitchy
+third-person visuals is the action RPG, though not exclusively; the custom
+kick should be spectacular, backed by serious research.
 Two further sourced passes, summarized here. Official frame data is rare;
 community and wiki numbers are marked as such.
 
@@ -360,7 +359,7 @@ community and wiki numbers are marked as such.
 - No knockback: the original kick's shove (enemy reaction 84) is chosen inside
   each enemy's AI callback, not traced (D12A).
 
-## 6. Locked design (user: "let's try whatever it is that you recommend")
+## 6. Locked design (user-approved recommendation)
 
 The user selected the recommended option C on 2026-11-04 and asked for the
 research above to shape it. These defaults are locked for D12E1; the user

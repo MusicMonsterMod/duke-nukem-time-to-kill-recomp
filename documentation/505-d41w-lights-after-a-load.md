@@ -1,7 +1,7 @@
 # D41W - Lights present from the first frame after a load
 
-2026-11-17. **Done, user-accepted** (looks awesome to me. i'd say lets lock it in and close it out). User report (2026-11-16, field laptop, LIGHTING
-RELIT): "when the game loads, not only do lights take a while to load in".
+2026-11-17. **Done, user-accepted**. User report (2026-11-16, field laptop, LIGHTING
+RELIT): after the game loads, lights take a while to appear.
 Private runs only: the lab `recomp/analysis/d41w/` (local; `probe.py` from the
 D17BK probe, with a private profile and a copy of the lab cards; `match.py`,
 `diff.py`). Every run checks the player's saves and settings before and after
@@ -103,4 +103,4 @@ no dip in either. While a bake is shown the upload takes one step an image
   about 0.3 mean (DUKE HILL). Holding the picture until the bake is ready
   would make loads longer; not done.
 - While the live lamps show, their shadow maps cost GPU for those frames.
-- Not measured on citadel.
+- Not measured on the TV PC.

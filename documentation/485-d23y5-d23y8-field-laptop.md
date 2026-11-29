@@ -1,12 +1,12 @@
 # 485 - D23Y5 profile and D23Y8's first step sized (field laptop)
 
-Autonomous session of 2026-11-16, part 3 of the chain. User: "Measure on
-the laptop either way: a fresh emulation-thread profile for D23Y5 at the
+Session of 2026-11-16, part 3 of the chain. Scope (selected by the user),
+measured on the laptop either way: a fresh emulation-thread profile for D23Y5 at the
 player's settings, then D23Y8's first step from note 470 (presentation on
 its own shared-context thread), built behind a developer switch, off by
 default, checked exact (PSX_RT_VALIDATE=1, matched shots, Vanilla
 unchanged) and on the real display; measure the emulation thread's share
-before and after."
+before and after.
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 

@@ -1,14 +1,13 @@
 # D08Z9 - Stuck weapon: Duke cannot shoot or change weapons
 
-2026-11-07. Status: Done, user-accepted: "it's all working!! lock it in and close it out". Regression baseline below. Modernized only; Vanilla unchanged. No
+2026-11-07. Status: Done, user-accepted. Regression baseline below. Modernized only; Vanilla unchanged. No
 framework edit; the runtime patch export is unchanged. Executable
 `94bfe4480d9f4a466c848b8fefbb1abb6a6805cb09db49377400a7dc585d75f9`.
 
 ## Report
 
-User (2026-11-07, UI slot 7): "i've just encountered that strange bug where
-i cant shoot or change weapons again. can we please prevent this from
-happening."
+User (2026-11-07, UI slot 7): the bug where Duke can neither shoot nor
+change weapons happened again; the user asked for it to be prevented.
 
 ## The state (measured, private copy of UI slot 7 = runtime slot 6)
 

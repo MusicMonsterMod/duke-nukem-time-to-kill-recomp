@@ -1,11 +1,11 @@
 # D49G - Shots and muzzle effects at the drawn barrel tip
 
-2026-11-28. Status: Done (user-accepted 2026-11-28: "the fix is in! now we have solid looking energy weapons, and freezethrower. lock it in close it out"). User report: "the energy weapon blast
-doesnt line up with the tip of the gun. probably worth a quick review too to
-line everything up after the new animations". After round 1: "i tested both
-and see absolutely no difference whatsoever. the energy weapon seems to fire
-in front of where the weapon is"; asked, the user chose "the blast drawn over
-the gun". Round 2 (below) is the fix for that; round 1's scaled muzzle point is
+2026-11-28. Status: Done (user-accepted 2026-11-28, the energy weapons and the Freezethrower included).
+User report: the energy weapon's blast did not line up with the gun's tip;
+worth a quick review to line everything up after the new animations. After
+round 1: no visible difference in either; the energy weapon seemed to fire in
+front of the weapon; asked, the user chose the blast drawn over the gun.
+Round 2 (below) is the fix for that; round 1's scaled muzzle point is
 kept (it is right but changed little on screen).
 
 Before/after (local, not committed): `research/before-after/D49G/`

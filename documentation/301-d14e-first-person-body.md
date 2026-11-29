@@ -208,7 +208,7 @@ under the local evidence directory; retail-derived screenshots remain untracked.
 
 ## Acceptance and closeout - 2026-10-28
 
-User: "acepted - lock it in and close it out". D14E is Done by user acceptance.
+User accepted. D14E is Done by user acceptance.
 The connected locomotion body, clearance-based torso pose and scoped pelvis
 lighting correction are accepted. Implementation, tests, manual and documentation
 commit/push closeout are explicitly authorized as MusicMonsterMod.

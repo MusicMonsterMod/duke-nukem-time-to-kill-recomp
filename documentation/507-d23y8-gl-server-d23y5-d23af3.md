@@ -1,14 +1,15 @@
-# 507 - D23Y8 GL server, D23Y5 cuts, D23AF3 cheaper forks (field laptop, citadel)
+# 507 - D23Y8 GL server, D23Y5 cuts, D23AF3 cheaper forks (field laptop, the TV PC)
 
-Autonomous session of 2026-11-17 (evening and night), steps 1-3 of the
+Session of 2026-11-17 (evening and night), steps 1-3 of the
 performance chain after the baseline in [note 506](506-d23y-chain-baseline.md).
-User: "Step 1 - D23Y8: move the emulated GPU's command processing and
-presentation off the emulation thread ... Exact: identical VRAM and pictures
-(readback compare); Vanilla unchanged. Behind a developer switch first, then
-measure on vs off. Step 2 - D23Y5: cut the emulation thread's biggest
-remaining host-side costs ... until it's under 50% of a core at 3.1 GHz at the
-original 60 on the laptop, or show with numbers why it can't. Step 3 -
-D23AF3: cheaper worker forks ... Measure fork time and the hitch it causes."
+Scope (selected by the user): Step 1 - D23Y8: move the emulated GPU's command
+processing and presentation off the emulation thread; exact: identical VRAM
+and pictures (readback compare); Vanilla unchanged; behind a developer switch
+first, then measured on against off. Step 2 - D23Y5: cut the emulation
+thread's biggest remaining host-side costs until it is under 50% of a core at
+3.1 GHz at the original 60 on the laptop, or show with numbers why it cannot.
+Step 3 - D23AF3: cheaper worker forks; measure fork time and the hitch it
+causes.
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 Machines, lab and method as in note 506 sections 1-2 (real display unless
@@ -17,11 +18,11 @@ Everything new is behind developer switches, off by default.
 
 ## 1. Summary (MEASURED)
 
-| Job | What was built (developer switch, off) | Exact | Field laptop | Citadel | Recommendation |
+| Job | What was built (developer switch, off) | Exact | Field laptop | The TV PC | Recommendation |
 | --- | --- | --- | --- | --- | --- |
-| D23Y8 | `PSX_GL_SERVER=1`: the GL renderer and presentation on their own thread | VRAM and frame-exact pictures identical on the desktop (Vanilla, Modernized) and in Vanilla on both real screens; Modernized VRAM identical on the field laptop; **not exact on citadel with LIGHTING on** (section 2.4) | the original 60: emulation thread +3 to +6 points unpinned, +3 to +4 with the GL thread pinned to the other core; pure AUTO -4 to +0; ULTRA 120 unchanged (GPU-bound) | the original 60: -1 to +1; pure AUTO -3; ULTRA 120 -4 | **retired** (removed, 2026-11-18) |
+| D23Y8 | `PSX_GL_SERVER=1`: the GL renderer and presentation on their own thread | VRAM and frame-exact pictures identical on the desktop (Vanilla, Modernized) and in Vanilla on both real screens; Modernized VRAM identical on the field laptop; **not exact on the TV PC with LIGHTING on** (section 2.4) | the original 60: emulation thread +3 to +6 points unpinned, +3 to +4 with the GL thread pinned to the other core; pure AUTO -4 to +0; ULTRA 120 unchanged (GPU-bound) | the original 60: -1 to +1; pure AUTO -3; ULTRA 120 -4 | **retired** (removed, 2026-11-18) |
 | D23Y8 (driver) | `PSX_GL_THREAD=1`: Mesa `glthread` / NVIDIA threaded optimizations | identical everywhere tested | no change | no change | **retired** (removed) |
-| D23Y5 | `PSX_STARVATION_COARSE=1`: diagnostic stamps from the tick clock | exact by construction (diagnostics only) | no change (TSC) | -1 to -4 points (HPET) | on for HPET hosts; better: fix citadel's clocksource |
+| D23Y5 | `PSX_STARVATION_COARSE=1`: diagnostic stamps from the tick clock | exact by construction (diagnostics only) | no change (TSC) | -1 to -4 points (HPET) | on for HPET hosts; better: fix the TV PC's clocksource |
 | D23Y5 | target under 50% at 3.1 GHz at the original 60 | | 53-61% | 46-60% | not reachable with exact cuts (section 3.3) |
 | D23AF3 | `PSX_FORK_WIPE=1`: 29 observability rings wipe-on-fork | proven untouched by workers (0 accesses, every scene, 3 machines) | copy-on-write faults 120-190 -> 38-78 a second; fork 3.1-3.4 ms either way | faults 136-222 -> 76-106; fork unchanged | on (small, exact) |
 | D23AF3 | `PSX_FORK_DEV=1`: the GL driver's device maps kept out of the fork | 0 worker deaths in every run | no consistent change | fork -5 to -10% with the wipe | desktop only (-35-40% on NVIDIA); off elsewhere |
@@ -101,8 +102,8 @@ step this note did not take.
 
 ### 2.3 Two defects found and fixed while measuring (MEASURED)
 
-- Citadel at first ran at 7-20 fps with the server on: the GL thread read
-  the clock twice per queued call for its own statistics, and on citadel's
+- The TV PC at first ran at 7-20 fps with the server on: the GL thread read
+  the clock twice per queued call for its own statistics, and on the TV PC's
   HPET a clock read is a system call (note 506 section 1): the GL thread
   spent most of its time reading the clock and the emulation thread queued
   behind it (`full` 3,300 times a second, 62% waiting). The statistics now
@@ -123,14 +124,14 @@ load (+60, +200, +400), so two runs compare byte for byte. Lab slot 4
 | --- | --- | --- | --- |
 | desktop, offscreen | identical (off, off, server) | identical | identical (frame-exact shots) |
 | field laptop | identical, real screen | identical (off, off, server, all switches) | differ between two off runs already (asynchronous host lighting) |
-| citadel | identical, real screen | **+200 and +400 differ** with the server (off, off, two-CPU off, synchronous-neon off all identical) | as VRAM |
+| the TV PC | identical, real screen | **+200 and +400 differ** with the server (off, off, two-CPU off, synchronous-neon off all identical) | as VRAM |
 
-Citadel's difference is small colour changes in the displayed area. It is
+The TV PC's difference is small colour changes in the displayed area. It is
 not timing: off runs restricted to two CPUs and off runs with the neon
 pass's VRAM copy made synchronous (`DNTTK_NEON_CHECK=1`) match the normal
 off runs. It goes away with LIGHTING off and stays with live shadows or
 model shadows off, so an input of the dynamic-light path is read at
-execution time on citadel's GL thread (candidates: the bake store taken in
+execution time on the TV PC's GL thread (candidates: the bake store taken in
 `gl_set_lights`, the time-budgeted lightmap uploads). Not found this
 session; it blocks any default for the server.
 
@@ -139,7 +140,7 @@ session; it blocks any default for the server.
 Emulation thread, % of a core (median of the per-second values, two runs
 a cell, real screens):
 
-| Setting, scene | laptop off | laptop server | citadel off | citadel server |
+| Setting, scene | laptop off | laptop server | the TV PC off | the TV PC server |
 | --- | --- | --- | --- | --- |
 | original 60, DUKE HILL town | 61 | 64 | 60 | 58 |
 | original 60, FAMILY JEWELS start | 56 | 59 | 51 | 52 |
@@ -167,19 +168,19 @@ thread idles between bursts), a drain before each direct VRAM write burst
 (24-90 a second) and the synchronous calls that remain (texture
 uploads, lights, shadows, lamp levels and the present: 300-600 a second,
 each waiting for the GL thread to catch up). Radeonsi already runs most of
-its own work on a driver thread (`gdrv0`), so citadel had little to move.
+its own work on a driver thread (`gdrv0`), so the TV PC had little to move.
 
 ### 2.6 The driver's own thread (`PSX_GL_THREAD=1`)
 
-Mesa's `glthread` (laptop iris, citadel radeonsi) and NVIDIA's threaded
+Mesa's `glthread` (laptop iris, the TV PC radeonsi) and NVIDIA's threaded
 optimizations: VRAM and pictures identical wherever tested; the
 emulation thread within the run-to-run spread at every setting on both
-machines (laptop pure AUTO 63/70/76/59 against 66/69/75/60; citadel
+machines (laptop pure AUTO 63/70/76/59 against 66/69/75/60; the TV PC
 54/61/56/54 against 53/62/55/54). Not worth keeping.
 
 ### 2.7 Retired (2026-11-18)
 
-User: "i continue with your recommendation to retire it". The GL server
+The user approved the recommendation to retire it. The GL server
 and `PSX_GL_THREAD` are removed from the code: the generated wrappers and
 `gl_server_gen.py`, `gpu.c`'s VRAM-write waits and the merged host-triangle
 call (`gl_set_host_triangle`) are gone, the renderer's definitions are as
@@ -195,11 +196,11 @@ lines to about 480. Kept: the developer dump `PSX_VRAM_DUMP_DIR`
 ### 3.1 The diagnostic clock (`PSX_STARVATION_COARSE=1`)
 
 The starvation ring stamps every SIO event, and its watchdog heartbeat, with
-`clock_gettime`: about 2.4% of citadel's emulation thread (HPET), under
+`clock_gettime`: about 2.4% of the TV PC's emulation thread (HPET), under
 0.5% on TSC hosts. With the switch they use `CLOCK_MONOTONIC_COARSE`
 (the kernel tick, read in the vDSO without hardware access); the stamps
 are diagnostics and the watchdog works in hundreds of milliseconds, so
-nothing else changes. Citadel, the original 60: 47/59/46/49 against
+nothing else changes. The TV PC, the original 60: 47/59/46/49 against
 51/60/49/51 (FAMILY JEWELS, town, UI 2, UI 9); pure AUTO 52/60/54/52
 against 53/62/55/54. Field laptop: 57/61/54/57 against 56/61/53/57
 (no change, TSC).
@@ -262,7 +263,7 @@ touch the GPU). 0 worker deaths in every run.
 
 ### 4.4 Results (MEASURED)
 
-| | desktop (indicative) | field laptop | citadel |
+| | desktop (indicative) | field laptop | the TV PC |
 | --- | --- | --- | --- |
 | fork, off | 3.5-3.8 ms | 3.1-3.4 ms | 3.0-3.5 ms |
 | wipe | 3.2-3.3 ms | 2.9-3.3 ms | 3.0-3.2 ms |
@@ -283,7 +284,7 @@ layout savestates record.
 Pure AUTO, real screens, two runs a cell, interleaved; emulation thread %
 and game lowest tenth:
 
-| | laptop off | laptop D23N5 | laptop D23Y10 | citadel off | citadel D23N5 | citadel D23Y10 |
+| | laptop off | laptop D23N5 | laptop D23Y10 | the TV PC off | the TV PC D23N5 | the TV PC D23Y10 |
 | --- | --- | --- | --- | --- | --- | --- |
 | DUKE HILL town | 71, 56.7 | 70, 58.1 | 68, 58.7 | 61, 59.6 | 62, 59.5 | 60, 59.6 |
 | FAMILY JEWELS start | 63, 58.7 | 62, 58.7 | 60, 55.7 | 54, 59.3 | 53, 59.5 | 52, 59.3 |
@@ -291,8 +292,8 @@ and game lowest tenth:
 | UI 9 | 75, 58.8 | 69, 58.9 | 69, 58.7 | 55, 59.2 | 55, 59.5 | 54, 59.4 |
 
 D23N5 (`PSX_RW_RESTORE=1`): the emulation thread 0-6 points lower on the
-laptop, 0-3 on citadel, no frame-rate change; nothing against it.
-D23Y10 (`PSX_PUBLISH_TRACK=1`): 0-6 lower on the laptop, 1-5 on citadel,
+laptop, 0-3 on the TV PC, no frame-rate change; nothing against it.
+D23Y10 (`PSX_PUBLISH_TRACK=1`): 0-6 lower on the laptop, 1-5 on the TV PC,
 but its write tracking costs 1,800-2,250 page faults a second on the
 emulation thread (against 90-190), and the laptop's FAMILY JEWELS start had
 its lowest tenth at 55.7 (one run fell back to the original presentation:
@@ -300,7 +301,7 @@ workers 38% against 58%).
 
 D23AF4 (GRAPHICS SIMPLE against BALANCED, FRAME RATE AUTO):
 
-| | laptop BALANCED | laptop SIMPLE | citadel BALANCED | citadel SIMPLE |
+| | laptop BALANCED | laptop SIMPLE | the TV PC BALANCED | the TV PC SIMPLE |
 | --- | --- | --- | --- | --- |
 | game lowest tenth (town, FJ, UI 2, UI 9) | 57.9, 58.5, 59.0, 59.1 | 58.8, 59.1, 59.0, 58.9 | 59.5, 59.4, 59.5, 59.4 | 59.5, 59.6, 59.6, 59.5 |
 | emulation thread % | 70, 60, 61, 73 | 71, 57, 55, 67 | 62, 53, 54, 55 | 61, 54, 54, 57 |
@@ -310,7 +311,7 @@ D23AF4 (GRAPHICS SIMPLE against BALANCED, FRAME RATE AUTO):
 
 On the field laptop SIMPLE keeps a slightly better lowest tenth in the
 town and at FAMILY JEWELS and a lighter emulation thread in UI 2 and 9;
-both sit at the 15 W package. On citadel both hold 60; SIMPLE saves 0.4-0.7
+both sit at the 15 W package. On the TV PC both hold 60; SIMPLE saves 0.4-0.7
 W and 10 points of GPU. The look is the user's call.
 
 ## 6. State

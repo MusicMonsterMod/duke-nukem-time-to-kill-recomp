@@ -1,7 +1,6 @@
 # D17AR4 - Superseded portal patches: Classic keeps them, Polymorph covers them
 
-2026-11-01. Status: Done (accepted 2026-11-01: "ready to accept this, and then
-you can close us out").
+2026-11-01. Status: Done (accepted 2026-11-01).
 
 D17AR1 planned to retire the portal rules that host visibility supersedes:
 D17P's portal margin, D17Y's open upper edge and D17AQ's open-sky room list

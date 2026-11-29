@@ -1,8 +1,8 @@
 # D08A52 - A steady hand with the Holy Hand Grenade
 
-2026-11-27. Status: **Done, user-accepted 2026-11-27** ("lock it in and close it out"). User, 2026-11-26: "when the holy
-handgrenade is picked, dukes hand/the grenade kinda shakes, we encountered
-stuff like that before. i'd say fix that". Evidence labels: S source (SLUS-00583
+2026-11-27. Status: **Done, user-accepted 2026-11-27**. User, 2026-11-26: with the Holy Hand
+Grenade selected, Duke's hand and the grenade shook, as seen before with
+other weapons; fix it. Evidence labels: S source (SLUS-00583
 read-only disassembly, recomp source), L private runtime (offscreen lab), U
 user report. The first-person rules of the D36 audit
 ([note 257](257-d36-first-person-presentation-audit.md)) apply; the closest
@@ -110,8 +110,8 @@ frames.
 
 ## Limits
 
-- Expected, not a defect (user, 2026-11-27: "we are literally cycling
-  through them! that is truly expected functionality"): a tap that lands after
+- Expected, not a defect (user, 2026-11-27: the taps cycle through the
+  weapons, which is expected): a tap that lands after
   a draw has begun gets one normal change. From the Gatling (short holster,
   the next draw starts about 17 fields after the first `6`) a third tap of
   `6 6 6` at an ordinary pace lands there, so the grenade comes up and Dynamite

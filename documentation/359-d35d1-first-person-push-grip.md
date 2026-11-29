@@ -1,7 +1,6 @@
 # D35D1 - First-person push/pull: a steady grip
 
-2026-11-02. Done: revision 2 accepted by the user ("absolutely solid work!
-fantastic, and accepted"); closeout, commit and push authorized. Labels: U user report, S source/native tests,
+2026-11-02. Done: revision 2 accepted by the user; closeout, commit and push authorized. Labels: U user report, S source/native tests,
 L isolated runtime observations.
 
 ## Problem
@@ -58,8 +57,7 @@ restores the D35D/D36H5 native-hand presentation; it is not saved.
 
 ## Revision 2: vibration
 
-U: "functionally, it works perfectly. but what is happening is the arms appear
-to vibrate". L: render replay interpolates the camera, objects and Duke's
+U: functionally it worked, but the arms appeared to vibrate. L: render replay interpolates the camera, objects and Duke's
 joint matrices between 30 Hz game ticks, but host code reading gameplay state
 at draw time sees the last tick. The grip was anchored to Duke's position
 (+4..+12); an in-draw trace showed redraw eyes up to 29 units ahead of it while

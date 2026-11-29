@@ -4,8 +4,8 @@ Part of the D23Y plan (note 463): with redraws on a 2-core, 4-thread CPU,
 keep the emulation thread's physical core free of redraw workers, one worker
 on the other core, A/B against the default over five runs each. Acceptance:
 redraws at 60 with 60 game frames and the lowest tenth 57 or more, or a
-measured reason why not. Autonomous session on the field laptop, 2026-11-13
-(user: ship it as the default only if it wins clearly).
+measured reason why not. Session on the field laptop, 2026-11-13
+(user condition: ship it as the default only if it wins clearly).
 
 Evidence labels: MEASURED (the field laptop, this session), CODE.
 

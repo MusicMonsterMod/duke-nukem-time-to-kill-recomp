@@ -1,14 +1,14 @@
 # D52 - Security camera screens: low frame rate and glitches over them
 
-Status: Done (user-accepted 2026-11-09: "I can confirm the cams are now
-stable, and cams 2 and 3 show no enemies"). Follow-up: D17BF sleeping
+Status: Done (user-accepted 2026-11-09: the cameras were stable, and
+cameras 2 and 3 showed no enemies). Follow-up: D17BF sleeping
 enemies.
 
 ## Report
 
-User: "slot 9, the security cameras display at a seemingly low framerate,
-and display graphical glitches over them. check the 3 security cams and then
-investigate why this is happening, and then fix the security camera". UI slot
+User: in slot 9 the security cameras displayed at a seemingly low frame rate,
+with graphical glitches over them; the user asked for the three cameras to be
+checked, the cause investigated and the cameras fixed. UI slot
 9 is file index 8 (LEVEL00, first person, Duke facing three SECURITY
 monitors). All work used a private copy of that slot (lab
 `recomp/analysis/d52/lab.py`, offscreen, port 9521); the player's files were
@@ -62,8 +62,8 @@ model, so those faces were drawn across its picture.
 
 ## Fault 3: enemies blink on monitors 2 and 3 (revision 2)
 
-User, after the first fix: "the enemies on the security feed seem to glitch
-in and out. this seems to affect only monitors 2 and 3". On the middle
+User, after the first fix: the enemies on the security feed glitched in and
+out, only on monitors 2 and 3. On the middle
 monitor at 180 Hz an enemy showed in 2 of every 8 shots while the camera
 barely moved. The same at 60 Hz (no redraws), with `DNTTK_NEAR_CLIP`,
 `DNTTK_PRECISE_CULLING`, `DNTTK_UNIFIED_GEOMETRY` or `DNTTK_OPEN_PORTAL_TOP`

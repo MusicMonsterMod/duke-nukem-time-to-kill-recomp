@@ -1,9 +1,8 @@
 # D08A35 - The cowboy hat stays on under the Bio Mask (accepted)
 
-2026-11-04. Revision 2 accepted by the user: "legendary. this is the one. lock
-it in and close us out". User (UI slot 3, third person, Old West costume): the Bio Mask
-comes on in the toxic gas and Duke loses his cowboy hat; "there is no reason
-for this to happen".
+2026-11-04. Revision 2 accepted by the user. User (UI slot 3, third person, Old West costume): the Bio Mask
+comes on in the toxic gas and Duke loses his cowboy hat, with no reason
+for this to happen.
 
 ## Cause
 

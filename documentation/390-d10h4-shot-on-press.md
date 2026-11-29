@@ -4,15 +4,14 @@
 ([note 389](389-d10h1-weapon-feel-lab.md)) and the D10H report
 ([note 388](388-d10h-duke3d-weapon-feel.md)).
 
-User (2026-11-05): changing native timing in Modernized is fine, "and make it
-togglable"; the TTK-only weapons keep their timing. During this job: "ultimately
-we could end up with two weapons profiles here. modern (where we are now) or
-eduke where we will be going" ("just a thought"), named "eduke32". So the
+User (2026-11-05): changing native timing in Modernized is fine, as a
+toggle; the TTK-only weapons keep their timing. During this job the user
+suggested two weapon profiles, modern (the current state) and one toward
+EDuke32, named after EDuke32. So the
 toggle is a profile, **WEAPON FEEL: RETRO / MODERN**, that later EDuke32
 parity work (D10H3 auto aim, D10H6 repeat rate) can join. It was first named
-EDUKE32; user, after playtesting D10H6: "i dont want to call this "eduke" in
-the options because it's only a close simulation of it for now. let's call it
-"retro"".
+EDUKE32; after playtesting D10H6 the user renamed it RETRO, since it is only
+a close simulation of EDuke32 for now.
 
 ## What the original does (measured and read)
 
@@ -117,8 +116,8 @@ Press to shot, ms, third person (4 clicks of 60 ms each):
 
 ## Revision 2 (2026-11-05): the round leaves on the next update
 
-User: "when shooting normally there is a small delay between actually
-shooting first and pressing the mouse button. in eduke it's absolutely RAPID".
+User report: in normal shooting there is a small delay between pressing the
+mouse button and the first shot; in EDuke32 it is immediate.
 Traced from a lowered gun: the game sees the press in update 1 and switches
 the upper track to the raise without advancing it; update 2 ran the 4x raise
 out and carried 16 units into the fire track; the fire key ended in update 3.

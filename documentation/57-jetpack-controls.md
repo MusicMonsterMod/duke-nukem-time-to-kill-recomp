@@ -1,11 +1,11 @@
 # D08Q — Modern jetpack flight controls
 
-**Done - 2026-09-29 (user-accepted):** "Jetpack works great! J to equip it, space to ascend, ctrl to descend, this is beautiful."
+**Done - 2026-09-29 (user-accepted):** J equips the jetpack, Space ascends, Ctrl descends.
 
 ## Report
 
-"When using the jetpack I cannot control it at all aside from spacebar to
-ascend. WASD are blocked, modern controls fail here completely."
+User: the jetpack could not be controlled at all apart from Space to ascend;
+WASD were blocked, and modern controls failed completely.
 
 ## Baseline (binary `79a3fd5b…`, isolated probe)
 
@@ -110,7 +110,7 @@ as J), controller.
 
 # D08R - Selectable jetpack scheme: Modern / Classic
 
-**Done (2026-09-29, user: "it's absolutely rock solid"; revision 2).** A persisted Modernized control
+**Done (2026-09-29, user-accepted; revision 2).** A persisted Modernized control
 `jetpack` = `modern` (default, D08Q unchanged) | `classic`. CLI only:
 `run.py --jetpack classic|modern` (append `--show-settings` to save without
 launching). Profile schema 11 (v10 and older migrate with a
@@ -128,9 +128,9 @@ no host hover on release, no Ctrl descent, no level trim. The original hover
 toggle (physical L1 = Modernized walk, Shift) still reaches the game.
 
 Revision 1 (same day) ran Classic with the original camera and D-pad turning
-(A/D -> Left/Right) and no camera lease. User: "having trouble turning with
-the mouse ... the controls are slipping in and out of our non-modern
-controls". Rejected; revision 2 shares the Modern lease.
+(A/D -> Left/Right) and no camera lease. User: turning with the mouse was
+difficult, and the controls slipped in and out of the non-modern scheme.
+Rejected; revision 2 shares the Modern lease.
 
 ## Runtime
 
@@ -182,8 +182,8 @@ water below, damage in flight, controller.
 
 # D08Q1 - Faster Modern Ctrl descent
 
-**Done (2026-09-29, user: "verified working!!!").** User: "for jetpack modern, i'd like ctrl to
-descend be faster. basically the speed of ctrl in water to descend".
+**Done (2026-09-29, user-verified).** User: in the Modern jetpack, Ctrl should
+descend faster, at about the speed of Ctrl descending in water.
 `k_jet_descend_velocity` 2800 -> 5500 (Modern only).
 
 Target: the underwater Ctrl dive (anim 133, state 5) moved y -1438 -> -888 in

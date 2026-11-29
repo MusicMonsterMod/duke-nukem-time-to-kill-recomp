@@ -1,11 +1,11 @@
 # D08O2A - natural swim-fire pose (v2)
 
-2026-10-07. **Accepted** (user: "this is actually rock solid ... I'm happy with it and its 100% playable"). The final-shot-down issue from the user's capture is fixed (see below). User request (on accepting D08O2 v1): "a more
-natural pose rather than his entire torso standing up, so it will involve
-moving the arms in the position as if firing up and his head looking up."
-During the work the user added: "while duke is swimming, his head is always
-facing in the right direction anyway i think, looking ahead, so probably not
-much if anything to do there at all." The head is therefore left on the
+2026-10-07. **Accepted** (user-accepted as solid and fully playable). The final-shot-down issue from the user's capture is fixed (see below). User request (on accepting D08O2 v1): a more
+natural pose rather than the entire torso standing up, moving the arms into
+the position of firing up, with the head looking up.
+During the work the user added that while swimming Duke's head already faces
+the right direction, looking ahead, so probably little or nothing needs to
+change there. The head is therefore left on the
 original stroke animation.
 
 v2 replaces the v1 mechanism ([note 118](118-d08o2-swim-weapon-forward.md));
@@ -66,9 +66,9 @@ parent at `depth*0x20 - 0x20`). Measured in the private lab:
 - Guards added: `0x800987cc` (672 bytes), `0x800b42ec` (352). `0x80097c04`,
   `0x800411b8` and `0x80042634` were already guarded. Codegen hash unchanged
   (existing savestates load).
-- **Single shots (fix after the first playtest, 2026-10-07).** User: "doing
-  one single shot while swimming forward will result in duke shooting
-  downards. holding shoot then shows him shooting forwards as expected." A
+- **Single shots (fix after the first playtest, 2026-10-07).** The user
+  reported that a single shot while swimming forward fired downwards, while
+  holding fire showed him shooting forwards as expected. A
   shot plays raise, fire and lower upper animations (Desert Eagle `9`, `10`,
   `9`; shotgun `24`-`26`; Gatling `33`/`34`; crossbow `24`, `25`, `27`)
   before the stroke's own upper animation (`5`, `20`, `29`) returns. The
@@ -80,7 +80,7 @@ parent at `depth*0x20 - 0x20`). Measured in the private lab:
   hand stays forward from the press until the stroke animation returns for
   all four weapons (Desert Eagle 198-237 through the lowering).
 - **Last shot pointing down when surfacing (follow-up after acceptance,
-  2026-10-07, accepted: "another rock solid milestone").** User capture (0:16-0:17): as a burst ended,
+  2026-10-07, accepted).** User capture (0:16-0:17): as a burst ended,
   one final shot fired with the gun pointing down. Duke reached the surface
   (mode 4, anim 125) while the shot's upper animations were still playing;
   the arm aim only ran underwater, and the original aims at the surface

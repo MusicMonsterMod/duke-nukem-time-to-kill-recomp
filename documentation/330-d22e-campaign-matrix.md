@@ -118,7 +118,7 @@ boss levels name no mission items, so D22H still has to check their gates
    type has a per-level record. D22B's scripted fire was in every level, but
    it does not show that enemies take damage.
 3. Level 1: D22A's arrival had movement, aim, fire, pause and view checks (A,
-   U accepted "completely playable", 2026-10-04). Its exit was not recorded.
+   user accepted it as playable, 2026-10-04). Its exit was not recorded.
 4. Level 2: D29 recorded the bank-vault notes as a legibility problem, not a
    blocker (D29 cancelled 2026-10-30, covered by the D08A5 mission inventory).
 5. The user loads private saves in these levels (renderer jobs D17W level 3,
@@ -126,14 +126,14 @@ boss levels name no mission items, so D22H still has to check their gates
    does not audit their state.
 6. Level 6: one debug-spawned Family Jewel was picked up live, and a spawned
    skeleton key set item 6 (A, note 114).
-7. Level 6: "Family Jewels played through" (U, 2026-10-29, paraphrased speech
+7. Level 6: Family Jewels played through (U, 2026-10-29, paraphrased speech
    to text, D17AM3/AM4 playtest). Whether the level's exit was reached is not
    recorded. D22O should confirm it.
 8. Level 9: armed dodge rolls good (U, D22B playtest 2026-10-05). D23D notes
    a minor slowdown in the strip-club area.
 9. Level 10: first-person height and costume kick good in the Roman/HOG HEAVEN
    era (U, D22B playtest).
-10. Level 11: played "for ages" with nothing wrong (U, 2026-10-29). D22C fixed
+10. Level 11: played at length with nothing wrong (U, 2026-10-29). D22C fixed
     the Legacy-controls start (U, 2026-10-05).
 11. Ending movies: full playback from a private movie-table fixture (A, D18).
     The natural route through level 29's completion, and the difficulty-3 KILT

@@ -130,8 +130,8 @@ static void crystal_unlink(CPUState* cpu,uint32_t crystal,uint32_t rooms) {
     if(crystal_call(cpu,0x8001c9ac,entry+0x48,crystal,nullptr))++crystal_slot_unlinks;
 }
 
-// Choosing the crystal (user, 2026-11-20: "just be able to use any of the 3
-// crystals in that slot"). A crystal device asks for the first crystal Duke
+// Choosing the crystal (user, 2026-11-20: any of the three crystals can be
+// used in that slot). A crystal device asks for the first crystal Duke
 // has, red, green, blue (its handler's mode 2), so with more than one it always
 // took red. Enter on a browsed crystal in the mission inventory (D08A18) at
 // such a device sets the other found crystals aside for the use: their found

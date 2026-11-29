@@ -1,6 +1,6 @@
 # D17U - Smooth loading screens (spinning logo)
 
-Job: [D17U](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-18: "i accept!! absolutely perfect.").
+Job: [D17U](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-18).
 Builds on [D17T](140-d17t-frontend-smoothness.md) (frontend images) and the
 D17 replay ([note 80](80-d17-high-refresh-audit.md)).
 

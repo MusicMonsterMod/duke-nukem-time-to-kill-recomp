@@ -2,14 +2,14 @@
 
 2026-11-03. Research report (the job's first deliverable). D08J6A accepted and
 closed 2026-11-04 (see Closeout). No gameplay code,
-build or executable change. User direction while the research ran: "I'm open
-to any new animation if you ever wanna do that. we need to aim for absolute
-professionalism! you can use blender if you so need".
+build or executable change. User direction while the research ran: new animation was
+welcome, aiming for a fully professional result, with Blender available if
+needed.
 
 ## Request
 
-User: "the ability to shoot while climbing ... Duke stopping and then shooting
-and then you would be able to resume climbing". Example: slot 7 (file 6), the
+User request: the ability to shoot while climbing, with Duke stopping to
+shoot and then able to resume climbing. Example: slot 7 (file 6), the
 castle tower with two floating enemies near the climb. Expected: fire while
 climbing stops the climb, draws the current weapon, aims and fires; climbing
 input stows the weapon and resumes the climb. Vanilla unchanged.
@@ -19,7 +19,7 @@ input stows the weapon and resumes the climb. Vanilla unchanged.
 | Approach | Examples | Fit for TTK |
 | --- | --- | --- |
 | No weapons on climbs | many stealth/action games | Safe but not what the user asked for |
-| Two-handed weapon kept while climbing | Half-Life (user, 2026-11-04, after playing it: "it's crazy really, having you just hold the weapon with 2 hands while climbing the ladder") | The counter-example this job avoids |
+| Two-handed weapon kept while climbing | Half-Life (user, 2026-11-04, after playing it: holding the weapon two-handed while climbing a ladder felt absurd) | The counter-example this job avoids |
 | Hang and aim, one-handed sidearm | Uncharted (ladders, ledges, pipes), Tomb Raider 2013+ (pistol on ladders/ropes), The Last of Us (none) | Closest to the request: one hand keeps the grip, the other aims |
 | Full weapon kept, climb freezes | Older third-person shooters, TTK's own original (see below) | Works mechanically, looks wrong when both hands leave the rung |
 | First-person overlay unchanged on ladders | Doom-likes, EDuke32 | Fits first person only; TTK first person shows real hands on rungs (D35E/F) |
@@ -171,12 +171,12 @@ and D35I1 wall fixtures.
 
 ## User decisions (2026-11-04)
 
-User: "let's totally go with your recommendation. Uncharted, and Tomb Raider
-are BRILLIANT comparisons ... of course, we go total cleanroom". So: option A
+The user approved the recommendation, endorsed the Uncharted and Tomb Raider
+comparisons, and required a full clean-room approach. So: option A
 (sidearm swap), climbing input stows and climbs, hang-and-aim pose with new
-animation, stages A-D. After playing Half-Life the user added: "it's crazy
-really, having you just hold the weapon with 2 hands while climbing the
-ladder" (the counter-example above).
+animation, stages A-D. After playing Half-Life the user added that holding the
+weapon two-handed while climbing the ladder felt absurd (the counter-example
+above).
 
 ## D08J6A - mechanics (Needs playtest)
 
@@ -257,8 +257,7 @@ Executable SHA-256:
 
 ## Closeout
 
-2026-11-04. User: "great progress so far and i love the direction ... lock us
-in and close us out". D08J6A is Done. Stages B-D continue as D08J6B (third
+2026-11-04. User accepted. D08J6A is Done. Stages B-D continue as D08J6B (third
 person hang-and-aim pose), D08J6C (first person) and D08J6D (monkey bars and
 ledge hangs). User test saves for them, used only as private copies: UI slot
 12 ladder, UI slot 11 chain, UI slot 6 monkey bars, UI slot 8 climbing wall.
@@ -376,8 +375,7 @@ Executable SHA-256 `b293c25036ef3124f1666c76c1a21a3fc531e80e11e71e2d7532a937354c
 
 ### D08J6B closeout
 
-2026-11-04. User: "duke can clearly shoot in the right direction here and it
-looks superb. that one is a winner", then "i love it all, this animation works perfectly fine". D08J6B is Done at executable
+2026-11-04. The user confirmed Duke shoots in the right direction and accepted the animation. D08J6B is Done at executable
 `b293c25036ef3124f1666c76c1a21a3fc531e80e11e71e2d7532a937354c9806`. The arc
 limit (the arm stops, rounds still go to the crosshair) and the high-ready
 idle stay as built; no Blender clips for now. First person is D08J6C.
@@ -491,7 +489,7 @@ Executable SHA-256 `ae9d9f4f6845ce81a400a7269416bf8eae2b173cfe0eeab8916d5f43c93c
 
 ### D08J6D closeout
 
-2026-11-04. User: "it definitely works fine, but i have another reservation which i wanna flag up. your work is absolutely solid here though. excellent work, accepted". D08J6D is Done at executable
+2026-11-04. User accepted, flagging a further reservation. D08J6D is Done at executable
 `ae9d9f4f6845ce81a400a7269416bf8eae2b173cfe0eeab8916d5f43c93c010e`. The reservation
 (camera feel near close surfaces, aim and mouse tightening, monkey-bar
 facing) is the board's blast list: D08J6E, D10F, D08J3A, D10G, D08J6F. No
@@ -499,11 +497,10 @@ gameplay edits, builds or launches after acceptance.
 
 ## D08J6E - monkey bars and chains: Duke turns to the aim (accepted)
 
-2026-11-04. User: "with the monkey bars, duke could easily change his
-direction based on where the mouse is pointing, because you can sometimes end
-up shooting in impossible directions when duke is not facing the right way",
-then, selecting the job: "it's the same for chain climbing too, really,
-identical". So poles and chains are in scope; ladders, climbing walls and
+2026-11-04. User: on the monkey bars Duke could turn to where the mouse
+points, since shots can otherwise go in impossible directions when Duke is not
+facing the right way; then, selecting the job: chain climbing is identical.
+So poles and chains are in scope; ladders, climbing walls and
 ledge hangs stay with D08J6F.
 
 ### What the original does (probe)
@@ -597,7 +594,7 @@ Executable SHA-256 `c0402b1ac27410cf60976b39dd4c00bd3fc0eb6dff1dc6b0a93d917cca52
 
 ### D08J6E closeout
 
-2026-11-04. User: "incredible work as always, you can read my recent logs, but im happy with the results. lets lock it in and close it out!!!" D08J6E is Done at executable
+2026-11-04. User accepted, pointing to the recent session logs. D08J6E is Done at executable
 `c0402b1ac27410cf60976b39dd4c00bd3fc0eb6dff1dc6b0a93d917cca521b14` with the candidate defaults (follow,
 192 yaw units per update, 35-degree chain bias). The user's session log
 showed a steady 180 presents/s. No gameplay edits, builds or launches after
@@ -647,24 +644,22 @@ re-captured (unchanged by construction); user saves not used; no enemies.
 
 ### D08J6C closeout
 
-2026-11-07. User: "honestly it looks so good!!!", then "fully acepted - lock
-it in close it out". D08J6C is Done at executable
+2026-11-07. User accepted. D08J6C is Done at executable
 `bfd83ade959a8b3f2bca73ef0bcb408f5ba119644a9c33b2ed20aae83d9c851a`. No gameplay
 edits, builds or launches after acceptance.
 
 ## D08J6F - swing out on the grip (accepted)
 
-2026-11-07. User: "you can sometimes end up shooting in impossible directions
-when duke is not facing the right way". Since D08J6B, on ladders, climbing
+2026-11-07. User: shots can sometimes go in impossible directions when Duke
+is not facing the right way. Since D08J6B, on ladders, climbing
 walls and ledge hangs the gun arm stopped at its arc (110 degrees right, 60
 left) while the rounds still went to the crosshair, behind Duke included.
 
 User decisions (2026-11-07): first option 1 (swing out on the grip, refuse
 the blind cone left; third person only, first person and Vanilla
-unchanged). After playtesting that build: "this is AWESOME ... i didnt
-realise the pose would be that good ... he could literally reach absolutely
-everywhere. i dont think theres any reason to deny any area where he cant
-shoot! so more like your original option 3". So nothing is refused; the
+unchanged). After playtesting that build, the user found the pose good enough to reach
+everywhere, saw no reason to deny any area, and chose the original option 3
+instead. So nothing is refused; the
 reach was widened instead.
 
 ### Behavior (Modernized, third person, view aiming, sidearm out)
@@ -754,6 +749,6 @@ Executable SHA-256 `b4a6a545ea92e08eadca947e3143e6a61a26f0ccb34e8d24b7ac01adb343
 
 ### D08J6F closeout
 
-2026-11-07. User: "lock it in and close it out, this is phenomenal work. absolutely tight as it gets. very professional. this would have literally been revolutionary if done in 1998". D08J6F is Done at executable
+2026-11-07. User accepted. D08J6F is Done at executable
 `b4a6a545ea92e08eadca947e3143e6a61a26f0ccb34e8d24b7ac01adb3436daf` with the round 2 defaults (no refusals). No gameplay edits, builds or
 launches after acceptance.

@@ -1,18 +1,18 @@
 # D53G - First-person idle gestures
 
-Status: Done (user-accepted 2026-11-22: "perfect!! excellent work. this is better than i could have ever imagined it would be. lock it in and close it out"). Board: `MODERNIZATION_JOBS.md` D53G.
+Status: Done (user-accepted 2026-11-22). Board: `MODERNIZATION_JOBS.md` D53G.
 Dependencies: D53B (Done), D36 (Done). References: the [D36 audit](257-d36-first-person-presentation-audit.md),
 the [D36H5 arm rig](305-d36h5-contact-arm-rig.md), [note 531](531-d53b-no-idle-lines-at-camera.md).
 
 ## Request
 
-User, 2026-11-21 (D53B): "you cant actually see him crack his knuckles or
-whatever in first person, so just randomly lowering the weapon just feels off.
-... if we could provide first person specific poses for the idle animations".
+User, 2026-11-21 (D53B): in first person the knuckle-cracking and similar
+gestures cannot be seen, so a random weapon lowering feels wrong; first-person
+poses for the idle animations were wanted.
 D53B made IDLE ANIMATIONS ON play as VOICE ONLY in first person. Acceptance: a
 visible, interruptible first-person idle that snaps out at once like the D53B
 fidgets; third person and Vanilla unchanged. User at selection (2026-11-22):
-"will likely need some reposing".
+the poses would likely need reworking.
 
 ## Ownership (D36 audit)
 
@@ -45,9 +45,9 @@ kick, per-weapon tilt, the D08J7D high ready.
   Each is a few keys of (pitch muzzle up, yaw muzzle right, roll top left,
   x right, y down, z forward), Catmull-Rom between keys and flat at both ends,
   timed by the game's frame step (300 units a second), so pause holds it.
-- Energy weapon (display slot 10), after the user's review (2026-11-22: "this
-  is absolutely insanely good work ... the only one i want tweaking is 7,
-  energy weapon. can see exposed shoulder joint looking disembodied"): held
+- Energy weapon (display slot 10), after the user's review (2026-11-22: only
+  idle 7, the energy weapon, needed a change: an exposed shoulder joint looked
+  disembodied): held
   toward the middle with the support hand on its front, any lift of the muzzle
   or the gun raised the support upper arm until its cut shoulder end showed
   bottom left. Scaling down was not enough (still visible at 0.35), so it has
@@ -126,8 +126,8 @@ unchanged after every run. Probes in `recomp/analysis/d53g/` (local):
 
 ## Remaining
 
-- User review 2026-11-22: every weapon's idles watched in first person ("they
-  are incredible"); only the energy weapon needed the change above, which
+- User review 2026-11-22: every weapon's idles watched in first person and
+  accepted; only the energy weapon needed the change above, which
   waits on the user's look.
 - Not seen: thrown weapons and the crossbow (animated weapon channels), the
   upgraded weapons (they share their base framing), crouched idle (the beat

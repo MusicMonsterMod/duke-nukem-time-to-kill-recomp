@@ -1,16 +1,14 @@
 # D20J - The air box joins the countdowns on the right
 
-Status: **Done** (user-accepted 2026-11-06: "lock it in and close it out.
-amazing work"). Dependencies: D20I ([note 376](376-d20i-level-stats.md)).
+Status: **Done** (user-accepted 2026-11-06). Dependencies: D20I ([note 376](376-d20i-level-stats.md)).
 
 ## Problem and decision
 
 Under water the original air box (status bar element 3) is drawn above the
 health box, in the bottom-left band where D20I's LEVEL STATS sit, so the stats
 covered it. The job first proposed moving LEVEL STATS out of the way (option
-mockups). The user's decision: "jetpack fuel is displayed on the right. and in
-fact, all countdowns are displayed on the right. ... why not just display the
-oxygen on the right. problem solved". Revision 2 (user): no slide, it appears in
+mockups). The user's decision: jetpack fuel and all other countdowns are shown
+on the right, so the oxygen goes on the right too. Revision 2 (user): no slide, it appears in
 place like the other boxes.
 
 ## The original

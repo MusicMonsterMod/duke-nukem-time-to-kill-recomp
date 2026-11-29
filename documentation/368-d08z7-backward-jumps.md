@@ -1,7 +1,7 @@
 # D08Z7 - Backward jumps use the forward jump's technique
 
 2026-11-02, revision 2 2026-11-03. Status: **Done**, accepted by the user
-2026-11-03 ("it's a winner!!! lock and load") on revision 2. Modernized only (manual and assisted
+2026-11-03 on revision 2. Modernized only (manual and assisted
 jump styles, first and third person); Vanilla is unchanged.
 
 Evidence is local under `recomp/analysis/d08z7-backward-jump/` (`probe.py`,
@@ -15,7 +15,7 @@ of the drop behind the slot 7 start, made by the probe (`CASES=mksave`).
 ## User report
 
 At UI slot 7, holding Shift and pressing S then Space (or holding all three),
-"Duke ends up doing a forward jump". The backward jump should take off like
+Duke ended up doing a forward jump. The backward jump should take off like
 the modern forward jump: a natural FPS hop in the pressed direction.
 
 ## What happens (measured on the D08G8 executable `135a186d...`)
@@ -115,10 +115,9 @@ cases were rerun alone.
 
 ## Revision 2 (2026-11-03): UI slot 11, slope jumps and jump-then-S
 
-User, after revision 1: "for me it's slot 11, and i tried to test using the
-backward jumping but the original problem still exists. interestingly, you
-could jump, and hold S, and it will cause duke to move forward rather than
-backward as you'd expect". The session log shows file slot 10 (UI 11).
+User, after revision 1: the slot was 11, and the original backward-jump
+problem still existed there; also, jumping and then holding S moved Duke
+forward rather than backward. The session log shows file slot 10 (UI 11).
 
 Measured at UI 11 on revision 1 (`s11`; Duke's heading 3136 there, so
 `analyze.py` now uses each route's own heading):

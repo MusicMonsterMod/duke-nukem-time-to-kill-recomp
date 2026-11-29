@@ -3,8 +3,8 @@
 2026-10-30. Second D17AR3 item, approved by the user from the last section of
 [note 338](338-d17ar3-host-visibility-performance.md): at 120 Hz every
 gameplay present is a worker redraw, so stop the emulation thread drawing the
-live frame nobody sees. Status: accepted after the user's playtest ("it
-feels unbelievably smooth").
+live frame nobody sees. Status: accepted after the user's playtest, which
+found it very smooth.
 
 Evidence is local under `recomp/analysis/d17ar3/` (`canary.py`, `loadshot.py`,
 `loadseq.py`, `roprobe.py`, plus part 1's `headroom.py` and `timeline.py`;
@@ -119,4 +119,4 @@ experiment.
   level changes, savestate save/load and thumbnails.
 - The debug `screenshot` commands read the blind VRAM while engaged.
 - D17AR3 continues: default switch for host visibility, level 28, the full
-  regression sweep, then "how far we can push this renderer" and its name.
+  regression sweep, then how far this renderer can be pushed, and its name.

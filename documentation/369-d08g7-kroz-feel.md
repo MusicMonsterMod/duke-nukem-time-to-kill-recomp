@@ -113,7 +113,7 @@ Lab `recomp/analysis/d08g7-kroz-feel/` (ignored: `probe.py` from D08G8,
 - Seen while testing, not caused by this job: at 180 Hz the slot 3 street
   shows black triangles across the top for the first seconds after a load,
   with no cheat typed (distant prop budget fallback).
-- User's playtest (2026-11-03): "a great start, but the fade isnt smooth
-  enough, it kind of staggers". Cause: the level steps once per 30 Hz (20 Hz
+- User's playtest (2026-11-03): a good start, but the fade was not smooth
+  enough and staggered. Cause: the level steps once per 30 Hz (20 Hz
   on overrun) game tick and 180 Hz redraws repeat each step. Not refined
   here: the user chose to own flashes in the renderer instead (D39).

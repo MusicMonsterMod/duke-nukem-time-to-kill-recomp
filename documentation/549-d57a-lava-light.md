@@ -1,6 +1,6 @@
 # D57A - Lava gives light
 
-2026-11-23 (overnight session). **Done, user-accepted** ("solid work!!! lock it in and close it out"). Job:
+2026-11-23 (overnight session). **Done, user-accepted**. Job:
 [D57A](../jobs/lighting.md#d57a---lava-gives-light-gold-and-guns).
 
 User, 2026-11-14 playthrough: the lava in GOLD AND GUNS looks bright but
@@ -117,8 +117,8 @@ build: two pools at once):
 
 ## Revision 2 (2026-11-23): bolder
 
-User: "i wanted the lava boldness turned up a notch - when duke jumps over
-the cavern, would look cool if you could see more of it". The pool light is
+User: make the lava bolder, so more of it shows when Duke jumps over the
+cavern. The pool light is
 now strength 1.4, radius 10000 (was 1.0 / 9000); still the two nearest
 pools. Relit, lava on, rev 1 -> rev 2: over the channel at the hall's level
 42.2 -> 50.5 (lava off 33), in the pit 35.0 -> 40.4 (off 24); Enhanced 37.9

@@ -1,13 +1,12 @@
 # D08A4 - Portable steroids (EDuke32 style)
 
-Status: **Done** (user-accepted 2026-10-07: "mechanically, the steroids work
-perfectly"). Follow-up D08A8 (Done, below): the running countdown is
+Status: **Done** (user-accepted 2026-10-07). Follow-up D08A8 (Done, below): the running countdown is
 in the steroids box instead of the original armor element. Modernized
 only, optional (`steroids` = `portable`, the default, or `original`); Vanilla
 unchanged.
 
-User request (2026-10-06): "Eduke style steroids, where you actually pick up the
-roids as an item, and it appears in our items list. it is invoked with the R key."
+User request (2026-10-06): EDuke32-style steroids, picked up as an item that
+appears in the items list and is used with the R key.
 
 ## Behaviour
 
@@ -130,10 +129,8 @@ written). UI slot 4 (level 0) unless noted; pickups are spawned type 638
 
 ## D08A8 - Countdown in the steroids box
 
-Status: **Done** (user-accepted 2026-10-07: "this is phenomenally good ... i
-accept this as complete"). User request: "why the armor icon is used when
-the coundtown for the steroids is displayed. I'd really love if that entire
-countdown could be delegated to the steroids thing".
+Status: **Done** (user-accepted 2026-10-07). User request: the steroids countdown used the
+armor icon; the whole countdown should move to the steroids box.
 
 ### How the original chooses
 
@@ -297,9 +294,9 @@ frame, worst per-frame drop 9 against 1500 jumps in the original); Vanilla,
 
 ## D08A14 - Death ends steroids
 
-Done (user-accepted 2026-10-08). User request: "if you are using steroids and you
-die, and use a continue, you should not still be using steroids and it should
-be gone from the inventory." User decision when selected: a held, unused dose
+Done (user-accepted 2026-10-08). User request: dying under steroids and using
+a continue should end the steroids, and the dose should be gone from the
+inventory. User decision when selected: a held, unused dose
 is lost at death too (Duke 3D).
 
 ### The original
@@ -351,8 +348,8 @@ written while dead). UI savestate slot 3, a pig cop shooting Duke.
 Done (user-accepted 2026-10-08). `dnstuff`, `dnitems` and `dninventory` also give
 full armor (see [note 38](38-debug-cheats.md)). The original inventory grant
 `0x8003d738` sets item 4 bit 0 and the full amount, so running steroids came
-out refilled and still running (flags 3). User rule when selected: "steroid
-usage stops, full steroids are in inventory". `steroids_cheat_grant()` clears
+out refilled and still running (flags 3). User rule when selected: steroid
+usage stops and full steroids are in the inventory. `steroids_cheat_grant()` clears
 bit 1 after the grant (portable only): flags 1, amount 9000, no box countdown,
 no heartbeat; R starts a fresh dose. Without running steroids the grant is
 unchanged (a held dose). Evidence: `recomp/analysis/d08g4-cheat-armor/`

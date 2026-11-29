@@ -1,14 +1,14 @@
 # D08Y - Gap jump dead band (UI slot 5)
 
-Status: **Done** (user-accepted 2026-10-01: jump made consistently; "the
-stuttering and audio issues, and freezeframes are now fixed"). Research first, then the
+Status: **Done** (user-accepted 2026-10-01: jump made consistently; the
+stuttering, audio issues and freeze frames fixed). Research first, then the
 change and evidence below. Modernized only; Vanilla unchanged.
 
 ## User report
 
 UI save slot 5: Duke stands on a grated walkway facing a gap to a second
 platform. A running jump from the very end of the walkway rarely makes it:
-Duke "comically hits his head on the other platform and just falls down".
+Duke hits his head on the other platform and falls.
 Starting the jump about 3-4 feet before the edge with E held works: Duke
 catches the far edge and mantles up. The user reads this as an oversight in
 the level design and wants more confidence.
@@ -55,7 +55,7 @@ Bounce column: Duke's feet below the far platform's top when he hits its face
 
 - Without E Duke **never** crosses (0/10). From the edge his feet are only
   34..57 below the far top when he meets the face, and the original bounces him
-  off a lip that small. That is the "hits his head" fall.
+  off a lip that small. That is the reported head-hit fall.
 - With E, takeoff 0..200 back lands across; 700..900 back catches the ledge
   (the user's working technique). Between them, **300..600 back is a dead band**:
   feet 270..540 below the top, too high for the hang acquisition and too low to
@@ -217,8 +217,8 @@ cause is the takeoff point, below.
 ## Playtest 1 (2026-10-01): hitch after the jump, and the real cause of the gap
 
 User: the jump is now made consistently (cleared, or a quick mantle), but right
-after the jump there is a brief hard pause, "like a couple of frames where the
-game freezes", that was not there before. The user is open to changing the jump
+after the jump there is a brief hard pause, a couple of frames where the
+game freezes, that was not there before. The user is open to changing the jump
 itself if needed, since the levels may all be tuned to the original jump.
 
 ### Hitch
@@ -311,8 +311,8 @@ once (original). The hitch fix is measured as CPU time, not felt.
 
 ## Playtest 2 (2026-10-01): smoothing the odd freeze frame and pop
 
-User: the jump is made now; the odd freeze frame and pop remain, "not very
-prominent but definitely present". The rail-like original jump is kept; a more
+User: the jump is made now; the odd freeze frame and pop remain, not
+prominent but definitely present. The rail-like original jump is kept; a more
 manual modern jump is backlogged as D08Z.
 
 ### Freeze frames
@@ -445,7 +445,7 @@ available.
 
 ## Playtest 4 (2026-10-01): audio slowdowns with the overclock
 
-User: "all sorts of audio slowdowns" before testing (fresh boot into the
+User: many audio slowdowns before testing (fresh boot into the
 apartment). Reproduced on the real GPU with real audio: a fresh boot at 150%
 fell to ~45 fields/s about 5 s in (startup/loading), audio fill 6 ms, ~14,000
 underruns; 100% clean. Loading busy-waits on devices in loops the runtime does

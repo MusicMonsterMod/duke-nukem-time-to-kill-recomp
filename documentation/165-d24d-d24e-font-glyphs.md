@@ -47,4 +47,4 @@
 - Pack previews at 1x and 2x (messages, console, headings, panel) read as
   parentheses and a percent sign.
 
-Accepted by the user on 2026-10-20: "its perfect! lock it in close it out".
+Accepted by the user on 2026-10-20.

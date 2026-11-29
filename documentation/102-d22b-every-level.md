@@ -1,6 +1,6 @@
 # D22B - Modernized controls and first person in every level
 
-**Accepted (2026-10-05, user: "Accepted.").** A game-wide playtest followed:
+**Accepted (2026-10-05, user accepted).** A game-wide playtest followed:
 height and costume kick good in the medieval and Roman/HOG HEAVEN eras, armed
 rolls good in Level 9; follow-ups D08T2, D08U1, D22C, D23C, D23D, D26B,
 D26C, D26D and a D17R update are on the board. Earlier status: needs playtest
@@ -16,9 +16,9 @@ Candidate executable SHA-256
 
 ## Report
 
-User, accepting D26A: "the modern controls dont carry over, and first person
-etc." Earlier direction: "There should basically be no situation where the
-classic controls override modern controls ideally."
+On accepting D26A the user reported that the modern controls, first person
+and related settings did not carry over. Earlier direction: ideally the
+classic controls should never override the modern controls.
 
 Baseline survey (accepted D26A build, private card copy, `level N` for every
 level, 25 s of play each): LEVEL00 and LEVEL01 keep the lease. In the other 19

@@ -1,7 +1,6 @@
 # D08A46 - Duke 3D-style coloured key cards
 
-Status: **Done**, user-accepted 2026-11-16: "its solid! lock it in, close it
-out". Modernized with the
+Status: **Done**, user-accepted 2026-11-16. Modernized with the
 Polymorph world renderer; Classic and Vanilla keep every card blue.
 
 ## Request

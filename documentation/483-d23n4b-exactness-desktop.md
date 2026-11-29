@@ -1,14 +1,14 @@
 # 483 - D23N4b: three defects fixed, nearly exact, not cheaper (desktop)
 
-Autonomous session of 2026-11-16, part 1 of the chain. User: "D23N4 on the
-desktop: make N4b's accepted rebuilds exact (note 482 sections 8 and 10:
+Session of 2026-11-16, part 1 of the chain. Scope (selected by the user),
+D23N4 on the desktop: make N4b's accepted rebuilds exact (note 482 sections 8 and 10:
 start from the one-packet allocation difference, the dumps and the
 ordering-table diff; log the packet-arena cursor at every hook in the
 reference and the rebuild to find the first difference), port or bound the
 actor hit test 0x80076330 to cut fallbacks, then a lean first-job capture
 (record only what the rebuild needs; drop check-only mask bits). Prove with
 DNTTK_N4_VERIFY_FIRST in UI 2, 8, 9, 5 and the FAMILY JEWELS start at 120 s,
-and measure the game's CPU on vs off (case wcpu, one worker)."
+and measure the game's CPU on vs off (case wcpu, one worker).
 
 Evidence labels: MEASURED, CODE (CONFIRMED by the disassembly or read in the
 source), INFERRED.

@@ -1,13 +1,12 @@
 # D10D - Keyboard turning (arrow keys)
 
-Job: [D10D](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20: "perfect, lock it in, close it out").
+Job: [D10D](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20).
 Executable `02150d53b5bdaf636ce7fb5abfe8b311d7cb61f75e75e347bac2a2e511da2892` is the regression baseline.
 
 ## Decision
 
-User (2026-10-20): "basically i just wanted a simple turn left, turn right,
-for the arrow keys ... this would be global. it doesnt affect the wasd keys,
-it will just always be there as the functionality of the arrow keys". Rates:
+User (2026-10-20): the arrow keys should simply turn left and right,
+globally, without affecting the WASD keys, as their permanent function. Rates:
 Duke 3D's (chosen from the offered options).
 
 ## Reference

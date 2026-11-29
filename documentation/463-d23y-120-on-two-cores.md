@@ -1,10 +1,9 @@
 # 463 - D23Y: 120 fps on 2-core hardware - research and plan
 
-User, 2026-11-13: "we need to put a backlog job in, or series of backlog jobs
-in now to get hardware of this level to work with our 120 fps. ancient aliens
-can do it. eduke can do it. half life can do it. there's no reason why we
-cant do it with enough deep research ... i want it feeling essentially perfect
-on this computer".
+User request, 2026-11-13: file a backlog job, or a series of them, to make
+hardware of this level work at 120 fps. Ancient Aliens (UZDoom), EDuke32 and
+Half-Life manage it on this machine, so with enough research the recomp
+should too; the goal is for it to feel essentially perfect on this computer.
 
 This note is the research and the plan; its first child (D23Y1) is built.
 Evidence labels: MEASURED (the field laptop, this session), CODE, INFERRED.

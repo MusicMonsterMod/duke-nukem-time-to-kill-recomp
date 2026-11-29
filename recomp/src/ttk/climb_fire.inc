@@ -185,7 +185,7 @@ static bool armed_pullup_late_phase() {
     return (unsigned)(psx_mod_read_half(player+0x66)-armed_pullup_first)>=armed_pullup_late;
 }
 // D08J7C revision 3: with one hand on the lip Duke can shoot the whole way up
-// (user: "duke actually never needs to stop shooting"). Shots are view-aimed
+// (user: Duke never needs to stop shooting). Shots are view-aimed
 // from the real muzzle; the aim's body-to-muzzle check keeps a muzzle behind
 // the lip on Duke's side, so a shot into the ledge face hits it, over the lip
 // or along the wall it goes. Only the handoff update stays masked (the hang's

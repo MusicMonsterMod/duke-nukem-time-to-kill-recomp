@@ -28,17 +28,17 @@ Create reproducible player builds with a simple launch flow, settings/save locat
 
 ### D24A - Public clone gives the full experience (assets out of research/)
 
-**Accepted 2026-10-07** (user: "now working significantly better"). **No Duke Nukem 3D art remains** ([note 112](documentation/112-d24a-open-assets.md)). The user confirms the look; the fresh-clone test is re-run after commit. Route (a) chosen, all Duke 3D art removed.
+**Accepted 2026-10-07** (the user found it working significantly better). **No Duke Nukem 3D art remains** ([note 112](documentation/112-d24a-open-assets.md)). The user confirms the look; the fresh-clone test is re-run after commit. Route (a) chosen, all Duke 3D art removed.
 Art direction (2026-10-06): the user will hand-make original, openly licensed
 icons in the TTK style for mission items, keys/key cards and steroids. The disc
 has no 2D art for those. Fonts, digits, buttons and HUD sprites remain disc-derived.
-User: "We are going fully open, so the duke fonts must be removed. we need to
-replace them with 1:1 analogues." Font picker built; waiting for the user's
+User: the project goes fully open, so the Duke fonts must be removed and
+replaced with 1:1 analogues. Font picker built; waiting for the user's
 font/palette choices per use (see work log).
 
-**User request, 2026-10-06.** "the font assets etc need to be moved into
-a proper director, not in the research. i need to make this whole project
-available online for anyone to download and play!"
+**User request, 2026-10-06.** The font assets and similar files move into a
+proper directory, out of `research/`, so the whole project can be published
+online for anyone to download and play.
 
 **Evidence (2026-10-06 fresh-clone test).** A clean `git clone
 --recurse-submodules` of `main` (5f9e705), plus an owned USA disc in `game/`,
@@ -86,8 +86,8 @@ is committed without a permitting licence. The user confirms the look.
 
 ### D24B - Savestate menu (F7) dressed in the TTK fonts and disc art
 
-**Accepted (2026-10-06): "im happy with all progress tonight"; built to the approved mockup** ([note 113](documentation/113-d24b-savestate-menu.md)). User: "i was also wondering if we
-could dress up our save screen while we have the fonts open too". Asked which
+**Accepted (2026-10-06); built to the approved mockup** ([note 113](documentation/113-d24b-savestate-menu.md)). The user asked to
+dress up the save screen while the fonts were open. Asked which
 screen; the user chose the recomp savestate slots (F7).
 
 Proposal: the font picker's "Savestate menu (F7) redesign - mockup".
@@ -107,11 +107,10 @@ and navigation unchanged; the fallback works without the font pack.
 
 ### D24C - TTK-font exclamation mark and `>` console prompt
 
-**Done (user-accepted, 2026-10-08): "all accepted".** User: "in the case of cheats like dnstuff which
-gives the message "giving everything!" we dont have an exclaimation mark in this
-font ... I'm thinking we could fake an exclaimation mark with the I character and
-the period. I want the console prompt character itself to be a > rather than a |
-also." Two small, related font jobs done together at the user's request.
+**Done (user-accepted, 2026-10-08).** User: cheats such as dnstuff print
+"giving everything!", but the font has no exclamation mark; fake one from the
+I character and the period, and make the console prompt character a `>`
+rather than a `|`. Two small, related font jobs done together at the user's request.
 
 - The TTK Big and Medium Italic fonts have no `!`, so it fell back to the 8x8
   system font. `build_ttk_fonts.py` now draws one from each font's own `I` and
@@ -129,9 +128,9 @@ message font; the console prompt and command echoes start with `>`.
 
 ### D24D - `<` and `>` in messages use the system-font fallback
 
-**Done (user-accepted, 2026-10-20): "its perfect! lock it in close it out".** Originally Todo. User report, 2026-10-08:** "Message: original movement <state> but the
-< and > are in fallback font despite that we have those characters
-available." The message font set (built by `build_ttk_fonts.py`) appears to
+**Done (user-accepted, 2026-10-20).** Originally Todo. User report, 2026-10-08:** in the message "original movement <state>"
+the `<` and `>` use the fallback font although the TTK fonts have those
+characters. The message font set (built by `build_ttk_fonts.py`) appears to
 lack `<`/`>` even though the TTK fonts include them (the console already uses
 the native Medium Italic `>`, D24C). Find which set and style the message uses,
 map both glyphs from the disc fonts, and check every other character that
@@ -154,11 +153,10 @@ check.
 
 ### D24E - TTK-font percent sign from period and slash
 
-**Done (user-accepted, 2026-10-20): "its perfect! lock it in close it out".** Originally Todo. User request, 2026-10-08:** "We need to fake the percent symbol for our
-fonts in exactly the same way we constructed the exclamation mark. i think
-period, and forward slash might work like ./. with the first one being
-positioned at the top. This is especially necessary in "medkit 39%" or
-something at the top when using it."
+**Done (user-accepted, 2026-10-20).** Originally Todo. User request, 2026-10-08:** fake the percent sign the same way as the
+exclamation mark, from a period, a forward slash and a period (`./.`) with
+the first period raised to the top; needed especially for messages such as
+"medkit 39%" shown at the top when using an item.
 
 The TTK Big and Medium Italic fonts have `.` and `/` but no `%`, so `%` falls
 back to the system font (`MEDKIT %u%%`, `recomp/src/ttk/shortcuts.inc`). Build
@@ -279,11 +277,11 @@ D25).
 ### D31 - Eye-catching README (hero banner, icon, social preview, art credits)
 
 **Todo, design locked (2026-10-20). Opened 2026-10-20 at the user's request;
-reworked the same day to an own-assets approach (user: "i'd rather go legit
-about this").** Project presentation, not gameplay. No game code changes.
+reworked the same day to an own-assets approach (the user preferred a fully
+legitimate route).** Project presentation, not gameplay. No game code changes.
 
-**Locked design (user, 2026-10-20: "this is the design but it's going to
-remain in the backlog").** Concept version 7 of the artifact below is the
+**Locked design (user, 2026-10-20: the design is final, and the job stays in
+the backlog).** Concept version 7 of the artifact below is the
 approved README; a saved copy is
 `research/artwork/readme-drafts/readme-concept-7.html`. It fixes:
 
@@ -317,7 +315,7 @@ approved README; a saved copy is
 - Disclaimer: unofficial, not affiliated (Gearbox, 3D Realms, n-Space, GT
   Interactive, Sony); images removed on a rights holder's request.
 - Icon: our own in-engine portrait composited in Photon (user, 2026-10-20:
-  "we can then safely say we own this as an icon"). The poster-cut icon is
+  so the project can safely claim the icon as its own). The poster-cut icon is
   retired to `research/`. Duke's character and likeness remain the trademark
   owner's, as in every screenshot; the composite itself is our work.
 
@@ -375,8 +373,8 @@ or public domain/open licence and credited;
 `scripts/ci/check_repo.py` passes.
 
 **Concept 10 (2026-11-24).** User: the README had got ahead of
-the concept ("the FPS's mentioned are totally off using our old scale, and the
-artifact doesnt have our cool buttons up the top"). Republished to the same
+the concept (its frame rates used the old scale and it lacked the README's
+badges at the top). Republished to the same
 artifact (version 10): the README's three live badges (CI, recomp.board,
 PlayPorted) and listing links; frame rates on the D23AG scale (AUTO one new
 picture per refresh up to 240, the rate holds in play, D23AO) instead of
@@ -385,8 +383,8 @@ picture per refresh up to 240, the rate holds in play, D23AO) instead of
 GRAPHICS grades, LIGHTING ENHANCED/RELIT, first-person arms, controller,
 quick kick and console in the comparison table; a LIGHTING ORIGINAL/RELIT
 same-frame pair; full README credits. Captures retaken in the player build
-(LTO+PGO) on the real display at 1920x1080 borderless (user: "you can use the
-monitor"; offscreen SDL presents only 1024x576 and Polymorph's picture is not
+(LTO+PGO) on the real display at 1920x1080 borderless (the user allowed the
+monitor; offscreen SDL presents only 1024x576 and Polymorph's picture is not
 in the internal `screenshot`), GRAPHICS ULTRA, from copies of the user's 12
 savestates in a private card folder (`recomp/analysis/d31-readme/v10/`,
 port 9371; the player's saves hashed before and after: unchanged). Exports in
@@ -394,9 +392,8 @@ port 9371; the player's saves hashed before and after: unchanged). Exports in
 same page: full portrait at 256/128/64, a head crop at 48/32/24/16
 (`research/artwork/d32-icon/`). Artifact version 11 adds the review below.
 
-**User review of concept 10 (2026-11-24), parked until D61.** User: "take
-notes about what we want to improve with this one put it to one side for now
-... I think we should work on the atlas". The README stays as it is. For the
+**User review of concept 10 (2026-11-24), parked until D61.** The user asked
+for notes on what to improve, set it aside and moved to the level atlas. The README stays as it is. For the
 next pass:
 
 - Hero banner, redo: the "RECOMPILED" lettering does not read as Duke; texture
@@ -420,9 +417,8 @@ next pass:
 
 ### D32 - Game icon from the D31 in-engine portrait
 
-**Todo. Opened 2026-10-20 at the user's request** ("this will use the
-in-engine icon also to replace that psxrecomp.ico etc, and that's going to be
-part of a separate job"). Depends on the locked D31 icon design
+**Todo. Opened 2026-10-20 at the user's request** (a separate job that uses
+the in-engine icon to replace `psxrecomp.ico` and similar files). Depends on the locked D31 icon design
 (`research/artwork/d31-photon/ttk-recomp-icon.psd`, `icon-ingame-*.png`).
 
 **Today:** `recomp/assets/psxrecomp.ico` (6 sizes up to 256x256),
@@ -459,8 +455,8 @@ committed only as our own exports (no poster-derived art), and
 ### D33 - Review: Modernized by default, Vanilla behind a flag
 
 **Done (user-accepted 2026-10-20).** Opened 2026-10-20 at the user's request
-("modernized btw, should be the default profile of the game. --vanilla i
-think should be the special flag ... dont take action now"); selected the
+(Modernized as the default profile, `--vanilla` as the special flag; no action
+at the time); selected the
 same day. Decided (user): plain launch always Modernized; `--vanilla` one
 launch, not saved; `--mode` removed; in-game PROFILE row removed; a saved
 Vanilla moves to Modernized once with a notice. Implemented and verified, see
@@ -505,7 +501,7 @@ play; `scripts/ci/check_repo.py` and the launcher tests pass.
 
 ### D34 - Multiplayer investigation: modern split-screen, online play and self-hosting
 
-**Done (research accepted 2026-10-20: "amazing read").** Follow-ups D34A-D34G
+**Done (research accepted 2026-10-20).** Follow-ups D34A-D34G
 stay proposed in note 167 for a later session. Opened 2026-10-20 at the
 user's request. Research and planning only: no gameplay, engine, framework or
 build change. Research note:
@@ -579,9 +575,9 @@ for local play only.
 
 ### D34B - Classic split-screen with two controllers
 
-**Closed for now (user request 2026-10-27; physical-controller acceptance deferred to D09).** Opened 2026-10-20 at the user's request: "fix the split screen
-multiplayer so it can work just oldskool with 2 controllers and thats it,
-nothing particularly fancy there yet". The local, no-frills first step of
+**Closed for now (user request 2026-10-27; physical-controller acceptance deferred to D09).** Opened 2026-10-20 at the user's request: make split-screen
+multiplayer work the old-school way with two controllers, nothing fancier yet.
+The local, no-frills first step of
 [note 167](documentation/167-d34-multiplayer-research.md) phase B1. Modern
 split-screen (per-player modern controls, high refresh per viewport) stays
 in the proposed D34C; online and LAN play (full screen per player) stay in
@@ -695,7 +691,7 @@ entry; implement only after the user selects D34C.
 
 ### D58 - Split the job board into category files
 
-**Status: Done (user-accepted 2026-11-10: "lock it in and close it out").** Dependencies: none.
+**Status: Done (user-accepted 2026-11-10).** Dependencies: none.
 
 `MODERNIZATION_JOBS.md` reached the 2 MiB per-file limit of
 `scripts/ci/check_repo.py` (a guard against binaries such as disc dumps).
@@ -781,10 +777,10 @@ are the linked table rows, the rest the file headers and this status.
 
 ### D59 - Native test suite links and passes again
 
-**Status: Done (user-accepted 2026-11-19: "lock it in close it out").** Dependencies: none.
+**Status: Done (user-accepted 2026-11-19).** Dependencies: none.
 
-User: "restore ttk-controls-test and ttk-near-test linking
-(g_psx_rw_lean_suspend, gpu_vram_peek)". The two native tests had stopped
+User request: restore `ttk-controls-test` and `ttk-near-test` linking
+(`g_psx_rw_lean_suspend`, `gpu_vram_peek`). The two native tests had stopped
 linking as gameplay and runtime code grew new external symbols that the test
 stubs did not provide (noted as pre-existing in the D08J6G and D14G1 logs).
 Scope: make every native `ttk-*-test` target build again and run the ones
@@ -847,8 +843,8 @@ no playtest is needed.
 
 ### D59A - Native controls test runs to the end again
 
-**Status: Done (user-accepted 2026-11-27: "lock it in close it out"; user
-request 2026-11-27: "yes add the check", found in D08A54). Dependencies: D59.**
+**Status: Done (user-accepted 2026-11-27; user
+request 2026-11-27 to add the check, found in D08A54). Dependencies: D59.**
 
 `ttk-controls-test` (not built in CI; run as in D59 with the owned EXE, the
 level-0 guard fixture and the extracted overlays) did not link after D08A51:
@@ -958,24 +954,21 @@ translation of third-party source. This direction does not start an experiment.
 
 ### D61 - Level atlas and teleport entry point for agents
 
-**Status: Done (2026-11-25, user: "right, thats it, lock it in and close it out. lots of potential with this big reveal"). Dependencies: D26E, D08A43 (Done).**
+**Status: Done (2026-11-25, user accepted). Dependencies: D26E, D08A43 (Done).**
 User, 2026-11-21, after the D53D savestates loaded at the right place but
-without weapons ("kinda cursed"): "write a helper function or subroutine
-which can allow you to actually see every part of every level, and teleport
-right to it. this would be particularly helpful if we could actually own
-that. it doesnt really need human interaction at all ... i feel like it would
-open possibilities but not sure exactly what." Starting points: the developer
+without weapons: a helper that lets an agent see every part of every
+level and teleport right to it, owned by the project and needing no human
+interaction, with possibilities the user expected but could not yet name.
+Starting points: the developer
 `warp` (D08A43) keeps the given height (in D53D it put Duke inside LEVEL09's
 platform); `level N` loads leave the D53D states without weapons; the room
 table, prop lists and floor probes already read by the labs. Scope to be
 agreed with the user before any code.
 
 **Scope agreed 2026-11-24** (plan page: a private artifact on the user's
-account). User: "what it opens up also, one of the most exciting parts, is
-discovering forgotten, or cut content ... if we find cut content, this is the
-biggest one for me! but the obvious effect is of course, being able to
-essentially go anywhere for you, to inspect any part of the game essentially
-live." Stages:
+account). User: the most exciting part is discovering forgotten or cut
+content, the user's top interest; the obvious effect is that an agent can go
+anywhere and inspect any part of the game live. Stages:
 
 1. Atlas survey: an offscreen run loads each selectable level and saves,
    from live RAM, every room's box, floors, portals, objects, locks, enemy
@@ -987,8 +980,8 @@ live." Stages:
    triggers, object types placed nowhere, names never shown.
 2. `goto <level> room|object|landmark [quiet]`: floor-snapped, headroom
    checked, cell and facing set; Modernized only, Vanilla unchanged. Arrival
-   in a new level is a normal pistol start (user Q1: "pistol start like
-   normal"); within the current level Duke keeps his inventory; D60
+   in a new level is a normal pistol start (user Q1: a normal
+   pistol start); within the current level Duke keeps his inventory; D60
    used-items rule kept. The weaponless `level N` arrival is traced and fixed
    at the source. `quiet` (Q3, agent's recommendation accepted) makes enemies
    ignore Duke for a few seconds; otherwise the level is left as it is.
@@ -997,7 +990,7 @@ live." Stages:
 4. Room tour and contact sheets: proof on GOLD AND GUNS only (Q2, agent's
    recommendation accepted); the other levels filed later as D61A.
 
-No free camera (Q4: "no"). Cut-content leads on file: level indices 4 and 13
+No free camera (Q4: declined). Cut-content leads on file: level indices 4 and 13
 (`XXX`), 14 (animation test), 15-20 (two-player arenas) and 30-31 (note 101;
 note 185 calls index 4 "the Reaper", to be settled); the GOLD AND GUNS
 skeleton key with no item or lock (note 517). Each find is checked on the
@@ -1061,7 +1054,7 @@ Work log, 2026-11-25 (built; [note 559](../documentation/559-d61-level-atlas.md)
   levels. Correction: the True Grit "statue" in room 48 was Duke himself,
   drawn translucent by `quiet`.
 
-- 2026-11-25, user: "yeah go for it. i'd say lets build it in". `goto ...
+- 2026-11-25, the user approved building it in. `goto ...
   safe`: the game's invincibility timer (`+0x8A0`) for 20 s, like its pickup,
   with `quiet` in either order. GOLD AND GUNS room 53 lava without god mode:
   dead within a second without it, full health for 20 s with it. Manual and
@@ -1074,7 +1067,7 @@ Work log, 2026-11-25 (built; [note 559](../documentation/559-d61-level-atlas.md)
   airborne start drops him onto the floor (note 559). Verified: land mode,
   walked 796 units, air full after 10 s, and swimming still works.
 
-- 2026-11-25, user: the help was "quite hard to follow". `goto help` is now
+- 2026-11-25, user: the help was hard to follow. `goto help` is now
   examples, one per line. `goto N` goes to a level's start (hidden too).
   `face N`, `quiet` and `safe` go anywhere in the line, errors suggest
   examples, and `levels` lists the hidden levels. The console review is filed
@@ -1093,11 +1086,11 @@ Work log, 2026-11-25 (built; [note 559](../documentation/559-d61-level-atlas.md)
   14, 30, 31) from the owned disc, and `--check` matches 26. Verified first
   person and Modernized walking in 4, 13, 14 and 31 (note 559).
 
-- 2026-11-25, user: "right, thats it, lock it in and close it out. lots of potential with this big reveal". Done.
+- 2026-11-25, user accepted. Done.
 
 ### D61A - Cut-content hunt: every level toured, finds checked on the original
 
-**Status: Done (2026-11-26, user: "lock it in and close it out"). Dependencies: D61.**
+**Status: Done (2026-11-26, user accepted). Dependencies: D61.**
 Run `atlas.py tour` and `atlas.py models` on every level and hidden index.
 Spawn the creature types only the hidden levels place (538, 543, 121, 621),
 where their levels load them. Check each lead on the original game (the
@@ -1106,8 +1099,8 @@ Floor in a browser. Write up what is new as its own note, with evidence labels.
 
 Work log:
 
-- 2026-11-26, selected by the user ("work autonomously on all this"; an
-  artifact for the finds welcomed). [Note 560](../documentation/560-d61a-cut-content-hunt.md):
+- 2026-11-26, selected by the user (an artifact for the finds
+  welcomed). [Note 560](../documentation/560-d61a-cut-content-hunt.md):
   - Voice: the line table `0x800c0dac` (396 lines, positions LBA - 23); 132
     lines no code references (about 324 s), machine-transcribed; local
     listening page.
@@ -1132,12 +1125,12 @@ Work log:
     `research/atlas/tour/`.
   - D61B filed. No game code changed.
   Not done: original-game listening, creatures 121 and 621 (carried by D61B).
-- 2026-11-26, user: "lock it in and close it out" after reviewing the gallery. Done.
+- 2026-11-26, user accepted after reviewing the gallery. Done.
 
 ### D61B - Stabilize the hidden levels
 
-**Status: Done (2026-11-26, user: "lock in todays efforts, and close us out"; filed 2026-11-26 by D61A; the user's idea: "try and like,
-stabalize those cut levels"; selected 2026-11-26). Dependencies: D61A.**
+**Status: Done (2026-11-26, user accepted; filed 2026-11-26 by D61A; the user's idea: stabilize the cut
+levels; selected 2026-11-26). Dependencies: D61A.**
 D61A ([note 560](../documentation/560-d61a-cut-content-hunt.md)) found why the
 hidden levels sound and behave unfinished. Modernized only; Vanilla, the
 shipped levels and the disc stay unchanged; nothing derived from the disc is
@@ -1164,11 +1157,10 @@ committed.
 and no placeholder blip remains for an id that ships, by the user's ear;
 shipped levels, savestates and Vanilla unchanged.
 
-Work log, 2026-11-26 (plan): selected with "there are many missing textures
-too, but some of it feels intentional like that zoo map ... I dont want to lose
-what they are, but instead in this iteration, just fix or patch over clearly
-broken elements of them. so missing skyboxes or model textures, then glitchy
-sounds and so on". The D61 tour sheets of 4, 13, 14 and 31 were reviewed room
+Work log, 2026-11-26 (plan): selected with the brief that many textures are
+missing but some of it looks intentional (such as the zoo map); keep what the
+levels are and in this iteration only fix or patch clearly broken elements:
+missing skyboxes or model textures, then glitchy sounds and so on. The D61 tour sheets of 4, 13, 14 and 31 were reviewed room
 by room and each finding sorted Fix / Keep / Ask, written up as a private
 artifact for the user's read (local copy `research/d61b/plan/`, untracked):
 
@@ -1201,10 +1193,9 @@ artifact for the user's read (local copy `research/d61b/plan/`, untracked):
   2026-11-26).
 
 Work log, 2026-11-26 (implementation): the user's decisions on the plan: True
-Grit room 27 "the same look and feel as normal water", Modern 4 room 44 normal
-apart from its water, "borrow modern sky", the surfacing scuba breath filed for
-later (D61C), "use your order as described in the artifact", "proceed
-autonomously". Done, all Modernized only ([note 561](../documentation/561-d61b-hidden-levels.md)):
+Grit room 27 with the same look and feel as normal water, Modern 4 room 44 normal
+apart from its water, a sky borrowed from a modern level, the surfacing scuba
+breath filed for later (D61C), and the order proposed in the artifact. Done, all Modernized only ([note 561](../documentation/561-d61b-hidden-levels.md)):
 
 1. **Sounds**: `hidden_level_sound.cpp` writes a shipped level's gadget group,
    menu group and the ids the hidden level disables (TIME TO KILL for 13, 14,
@@ -1231,8 +1222,8 @@ water not checked on the original; room 44's water not located; offscreen
 llvmpipe.
 
 Work log, 2026-11-26 (totem head): the user: the totem head should look like
-"one of the draks ... colored up nice to match the aesthetic of the totem
-pole" (the wings "look fine"). The head's 20 faces had taken the wing
+one of the Draks, coloured to match the totem pole (the wings were fine).
+The head's 20 faces had taken the wing
 painting; they now take the lizard guardian's own head profile and scales
 from True Grit's VRAM, recoloured into the totem's gold ramp, UVs projected
 from the disc's vertices (`build_ttk_look.py` mode 2, explicit UVs). Checked
@@ -1240,20 +1231,21 @@ first: neither the totem's geometry nor its texture is a Drak's (no mesh or
 recoloured texture match in any level). In game: 20 faces on the new block,
 8 on the wings, teeth and crest unchanged.
 
-Work log, 2026-11-26 (sky): the user: shipped skies "never have the clouds
-rotating in the centre ... its always just the edges", GOLD AND GUNS being the
+Work log, 2026-11-26 (sky): the user: shipped skies never have clouds
+rotating in the centre, only at the edges, GOLD AND GUNS being the
 exception. Checked on DUKE HILL's own sky; a restored sky (True Grit, Modern 4)
 now leaves out the D17AO1 cloud deck, so the bands ring the horizon under the
 plain backdrop. GOLD AND GUNS keeps the deck.
 
-Work log, 2026-11-26 (totem collision): "duke cant walk under their wings".
+Work log, 2026-11-26 (totem collision): the user reported Duke could not walk
+under the totems' wings.
 The poles collided as the whole mesh's bounds (wings included). Each now has
 its own collision header with a box round the plinth; `goto` under a wing now
 stands there (before: pushed out). The draw is unchanged.
 
-Work log, 2026-11-26 (playtest fixes): the user's playtest: "the totems are
-completely absent" and, at the pause menu, "a loud beep ... constantly going,
-like a sine wave". Read from the running game: voice 0 looping inside the first
+Work log, 2026-11-26 (playtest fixes): the user's playtest: the totems were
+completely absent and, at the pause menu, a loud constant beep like a sine wave
+played. Read from the running game: voice 0 looping inside the first
 added sample at `0x653A0` (the menu sound `0x0`), its bytes not the pack's. The
 game's VB upload writes whole DMA blocks past the VB's end; the samples are now
 written again at Duke's first update after the bank load. The totems vanished
@@ -1262,15 +1254,15 @@ plinth box now goes into the mesh's own bounds (radius kept). Verified: all
 added samples intact in 4, 13, 14, 31, no voice left at the pause menu; totems
 drawn; `goto` under a wing stands.
 
-Work log, 2026-11-26 (totem collision rebuilt): "make a brand new accurate
-collision box". Four boxes from the pole's own hexagonal geometry (core and
+Work log, 2026-11-26 (totem collision rebuilt): the user asked for a brand-new
+accurate collision box. Four boxes from the pole's own hexagonal geometry (core and
 points, base and column), wings and head left clear. Duke now stops 541-593
 from the centre (disc 699-899); the rest of the gap is his own collision
 radius (about 370), as at every prop. A tighter-than-geometry fit for this
 pole is the user's call.
 
-Work log, 2026-11-26 (titles): "line up all the real level titles ... currently
-it says XXX". Modernized's level card, pause title, save names and console now
+Work log, 2026-11-26 (titles): the user asked for the real level titles in
+place of XXX. Modernized's level card, pause title, save names and console now
 read TRUE GRIT (4), MODERN 4 (13) and BOSS 4 (30, the game's own unused string)
 through `hidden_titles.h`; no guest data changes (a first try at repointing the
 game's strings broke the level select's and menu's code guards; replaced).
@@ -1281,10 +1273,9 @@ user's ear; plus the user's look at the skies, totems, Modern 4 props and water.
 
 ### D61C - The surfacing breath, a scuba remnant
 
-**Status: Todo (filed 2026-11-26 by D61B; the user: "when duke surfaces he
-makes a breathe sound more like the scuba from duke3d. very, very interesting.
-i understand there was some kind of framework remnant for scuba gear ... I'd
-love to look into bringing back some time, but not today"). Dependencies: D61B.**
+**Status: Todo (filed 2026-11-26 by D61B; the user: when Duke surfaces
+he makes a breath sound like Duke 3D's scuba gear, likely a remnant of a scuba
+framework; worth bringing back some time, not now). Dependencies: D61B.**
 
 In Modern 4, surfacing plays a breath like Duke 3D's scuba gear. Note 560 lists
 the inventory string `SCUBA TABS` (105) with no pickup type found, and D08N (a
@@ -1296,11 +1287,10 @@ to decide.
 
 ### D61D - True Grit's stone circles
 
-**Status: Todo (backlog; user request 2026-11-26, while testing D61B: "improving
-the look and feel of the stone circles in true grit ... they have various
-problems like you cant easily walk over them etc, so the collision factor needs
-reviewing. aesthetically i think we make these just like 'The Abyss' in
-Duke3D. this level is giving such strong vibes of that"). Dependencies: D61B.**
+**Status: Todo (backlog; user request 2026-11-26, while testing D61B: improve the
+look and feel of True Grit's stone circles; they are hard to walk over, so the
+collision needs review, and they should look like those of Duke 3D's The Abyss,
+which the level strongly evokes). Dependencies: D61B.**
 
 Where: True Grit, Duke at 69484 2574 -47094 facing 350 (`goto 4 at 69484 2574
 -47094 350`). Lead, not checked: the circles are likely the ring props D61B's
@@ -1319,10 +1309,9 @@ look and collision need a proper look first.
    Photon where not. Modernized only; Vanilla unchanged.
 
 Review, 2026-11-26 (the user's True Grit review): the circles are the level's
-teleporters ("they do work ... the Aesthetics are just completely off there's
-just this white square on the ground and it's not even centered"; "these
-teleporters are very difficult to walk into ... I'm going to have to jump into
-it"). Investigated: each circle is a type 719 centre (flags `0x1002`; the white
+teleporters (they work, but look wrong: only an off-centre white square on the
+ground; and they are very hard to walk into, so Duke has to jump in).
+Investigated: each circle is a type 719 centre (flags `0x1002`; the white
 square) with type 715 stones round it (flags `0x9002`, solid: the snag), in
 rooms 6, 9, 14, 17, 26, 27, 31 and 38; the centres hold level objects 10-17 in
 order, and jumping on one cycles Duke round them (a tour of the map); room 27's
@@ -1339,7 +1328,7 @@ into a circle teleports him, and the user finds the circles look the part.
 
 **Status: Todo (backlog; user request 2026-11-26, while testing D61B; investigated, not started). Dependencies: D61B.**
 
-"this dumpster should be moveable" (level 13 room 7, Duke at 3137 -9715 15111 facing 186).
+User report: this dumpster should be movable (level 13 room 7, Duke at 3137 -9715 15111 facing 186).
 
 Investigated: the dumpster is type 165, the same object as TIME TO KILL's
 pushable alley dumpster (level 0 room 7 at 2582 -9728 13829, yaw 2048; Modern
@@ -1356,10 +1345,9 @@ Find what level 0's overlay does and give Modern 4 the same, Modernized only.
 
 **Status: Todo (backlog; user request 2026-11-26, while testing D61B; investigated, not started). Dependencies: D61B.**
 
-"if you go to room 8 you can see the woman who is completely static ... if
-you harm her the audio glitches the hell out ... could we animate her just like
-pretty much how she is in time to kill and then prevent the noise thing ... the
-easiest route" (Duke at 10484 -11774 7673 facing 188 is in the room).
+User report: the woman in room 8 is completely static, and harming her makes
+the audio glitch badly; animate her as in TIME TO KILL and stop the noise, by
+the easiest route (Duke at 10484 -11774 7673 facing 188 is in the room).
 
 Investigated: she is spawner type 167, the non-hostile class 8 (note 560's
 club-dancer class), at 10223 -11271 9187; TIME TO KILL has the same type in its
@@ -1378,8 +1366,8 @@ sounds with no glitch.
 
 **Status: Todo (backlog; user request 2026-11-26, while testing D61B; investigated, not started). Dependencies: D61B.**
 
-"There's loads of flickering parts of this map and it looks like blood
-doesn't work either blood just seems to Flick her on the ground".
+User report: many parts of this map flicker, and blood does not work either;
+it just flickers on the ground.
 
 Not investigated beyond the report: start with the blood decal's texture in
 Modern 4 (an unresolved CLUT `0xffff` face, D61B's marker, would sample the
@@ -1393,8 +1381,8 @@ flickering, by the user's eye.
 
 **Status: Todo (backlog; user request 2026-11-26, while testing D61B; investigated, not started). Dependencies: D61B.**
 
-"This window is clipped into the ground. either remove it or fix it on the
-building properly" (level 13 room 8, Duke at 10484 -11774 7673 facing 188).
+User report: this window is clipped into the ground; remove it or fix it on
+the building properly (level 13 room 8, Duke at 10484 -11774 7673 facing 188).
 
 Investigated: the frame is type 196 (model 471) at 9208 -11564 7440, yaw 2048.
 TIME TO KILL places the same type in its room 8 at 7609 -11564 7440 (same y,
@@ -1408,7 +1396,7 @@ it, Modernized only.
 
 **Status: Todo (backlog; user request 2026-11-26, while testing D61B; investigated, not started). Dependencies: D61B.**
 
-"This ladder is cut off/broken half way" (level 13 room 7, Duke at 10513
+User report: this ladder is cut off half way (level 13 room 7, Duke at 10513
 -9724 14226 facing 252).
 
 Investigated: the ladder is type 46 (model 70) at 9226 -9225 13774, yaw 1024;
@@ -1422,8 +1410,8 @@ lower, so half of it is under the alley floor. Raise it to level 0's height
 
 **Status: Todo (backlog; user request 2026-11-26, while testing D61B; investigated, not started). Dependencies: D61B.**
 
-"there is no way to get to this platform because it doesnt have a ladder. can
-we add the ladder in the same way as it exists in time to kill" (level 13 room
+User report: this platform cannot be reached without a ladder; add the
+ladder as it exists in TIME TO KILL (level 13 room
 7, Duke at 3575 -13816 13786 facing 14).
 
 Investigated: TIME TO KILL's room 7 has two type 46 ladders, at 4105 -12299
@@ -1437,7 +1425,7 @@ spawned or relinked type 46 with its climbing panel), Modernized only.
 
 **Status: Todo (backlog; user request 2026-11-26, while testing D61B; investigated, not started). Dependencies: D61B.**
 
-"remove this lone piece of fence" (level 13 room 0, Duke at -2793 -9603 14791
+User report: remove this lone piece of fence (level 13 room 0, Duke at -2793 -9603 14791
 facing 17).
 
 Investigated: the fence is type 159 (model 423, flags `0x190c2`) at -3231
@@ -1451,7 +1439,7 @@ Remove it (unlink or hide it and its collision) in Modern 4 only, Modernized.
 
 **Status: Todo (backlog; user request 2026-11-26, while testing D61B; investigated, not started). Dependencies: D61B.**
 
-"this object should be on the ground" (level 13 room 15, Duke at -18 -9720
+User report: this object should be on the ground (level 13 room 15, Duke at -18 -9720
 26400 facing 306).
 
 Investigated: the big crate is type 596 (model 1103; D61B gave it the level's
@@ -1465,9 +1453,8 @@ the floor (position and collision), Modernized only.
 
 **Status: Todo (backlog; user request 2026-11-26, while testing D61B; investigated, not started). Dependencies: D61B.**
 
-"i think these are meant to be old newspapers, scraps of paper, or something
-like that. can you check to see if we have any textures for them and if so, add
-them in so they look the part. otherwise make it in photon" (level 13 room 0,
+User report: these are probably old newspapers or paper scraps; use existing
+textures if any, otherwise make them in Photon, so they look the part (level 13 room 0,
 Duke at -4047 -9600 12417 facing 309, looking down).
 
 Investigated: the scraps are type 162 (model 426), placed three times (rooms 0,
@@ -1484,10 +1471,9 @@ textures painted in Photon, in the game's style.
 
 **Status: Todo (backlog; user request 2026-11-26, while testing D61B; investigated, not started). Dependencies: D61B.**
 
-"the rocket at this location doesnt have any texture on the fins as shown
-here. it's just white. can you retexture them. make this look really
-spectacular. try and see what we already have, if not, use photon" (level 13
-room 46, Duke at -41814 2559 64874 facing 355).
+User report: the rocket's fins here have no texture, only white; retexture
+them to look spectacular, from existing textures first, otherwise in Photon
+(level 13 room 46, Duke at -41814 2559 64874 facing 355).
 
 Investigated: room 46 holds four type 598 objects (model 1105, about 3000 units
 tall) at -46745/-46695/-42347/-42369 1440 68972-73397, ahead of that spot. The
@@ -1503,8 +1489,8 @@ other levels' sets first; paint the rest in Photon; judge on the real display.
 
 **Status: Todo (backlog; user's True Grit review 2026-11-26; investigated, not started). Dependencies: D61B.**
 
-"there is an unusual green arrow thing right under the crosshair at this view.
-remove it" (level 4 room 1, Duke at 16811 -4294 -3353 facing 267; the review's
+User report: remove the unusual green arrow under the crosshair in this view
+(level 4 room 1, Duke at 16811 -4294 -3353 facing 267; the review's
 first spot, 12933 -4418 -3066, has no floor).
 
 Investigated: the arrow is type 725 at 16896 -3731 -3584, at the end of a row of
@@ -1519,10 +1505,9 @@ developer route marker left in the prototype. Confirm what 724 draws, then hide
 
 **Status: Todo (backlog; user's True Grit review 2026-11-26; investigated, not started). Dependencies: D61B.**
 
-"this lava on the ground is not really lava at all ... I think we use that same
-texture in the lava pit as gold and guns, and get that glow and everything
-looking good in this area ... this bit here's totally meant to be a jump and
-puzzle over a lava pit" (level 4 room 14, Duke at -7246 6656 -19928 facing 81).
+User report: the lava on the ground does not read as lava; use GOLD AND GUNS'
+lava texture and glow here, as the spot is clearly meant as a jump puzzle over
+a lava pit (level 4 room 14, Duke at -7246 6656 -19928 facing 81).
 
 Investigated (shot): the pit floor plays the lava sound but draws as a dull
 floor. Next: which surface it is (a water-renderer material, note 561, or world
@@ -1538,7 +1523,7 @@ over it reads as a lava crossing.
 
 **Status: Todo (backlog; user's True Grit review 2026-11-26; investigated, not started). Dependencies: D61B.**
 
-"we need mission items in this level to actually give it some flow/continuity"
+User report: the level needs mission items to give it flow and continuity
 (the stone shield in room 14 at 4118 6671 -22663, the relics in rooms 38 and 11,
 the key slot in room 38, the locks by the doors in rooms 18 and 30, the red hand
 print in room 1 at 20740 2568 -3849, which plays a voice line).
@@ -1547,7 +1532,7 @@ Investigated:
 - **Relics**: types 702 (room 14, 4914 6573 -22437, the stone shield), 703
   (room 38, 73528 -339 -3796) and 704 (room 11, 66799 -6483 -37048), each on a
   type 714 pedestal; flags `0x2010901a` (the same bit set as shot-breakable
-  props, not a pickup's). The review's "3 ancient artifacts".
+  props, not a pickup's). The review's three ancient artifacts.
 - **Locks** (item-lock flag `0x01000000`, note 517): 717 (room 38 key slot,
   level object 9), 718 (room 30, object 8) and 709 (the hand print, room 1, no
   object index). TIME TO KILL's locks are types 478 and 180-182.
@@ -1606,10 +1591,9 @@ can climb back up the small drop.
 
 **Status: Todo (backlog; user's True Grit review 2026-11-26; investigated, not started). Dependencies: D61B.**
 
-"there are some holes in the Wall where you can clip out of bounds ... this
-area is trecherous for clipping issues - there's an invisible wall here dead
-ahead. this may only be one example though, i will need you to search for them
-and fix them" (room 38 at 73401 -247 -7646; room 39 at 80510 -171 -7093 facing
+User report: holes in the wall let Duke clip out of bounds, and the area has
+an invisible wall dead ahead; this may be one example of many, so search for
+and fix them all (room 38 at 73401 -247 -7646; room 39 at 80510 -171 -7093 facing
 176). The route into room 39 is a run jump through a wall from 75231 -189
 -9354 facing 3 that lands behind the big door.
 
@@ -1626,10 +1610,9 @@ leave the map in room 38.
 
 **Status: Todo (backlog; user's True Grit review 2026-11-26; investigated, not started). Dependencies: D61B.**
 
-"at the end of the river there is a really Glitchy section ... a completely hard
-cut off with the Waters Edge and if you go into it it completely soft locks the
-game and Duke cannot move ... clip into a pool that's just below over the ridge
-... what is the intention here" (room 27, Duke at 31536 3268 -46755 facing 275;
+User report: the end of the river is glitchy, a hard cut-off at the water's
+edge; entering it soft-locks the game with Duke unable to move, clipped into a
+pool just below the ridge; the intent is unclear (room 27, Duke at 31536 3268 -46755 facing 275;
 reached by jumping off the ridge into the river).
 
 Approach: reproduce with the player's own route, trace why Duke is stuck (water
@@ -1643,9 +1626,8 @@ either a proper link or a closed edge. Modernized only.
 
 **Status: Todo (backlog; user's True Grit review 2026-11-26; investigated, not started). Dependencies: D61B.**
 
-"the vibe i want to portray in our rendition of this map is going to be that of
-Ancient Aliens. Doom Ancient Aliens nailed the aesthetic just so perfectly"
-(the relic ledge over the river, room 11 at 66914 -6397 -36655 facing 196; the
+User request: the map's rendition should take the feel of Ancient Aliens,
+the Doom megawad whose aesthetic the user rates highly (the relic ledge over the river, room 11 at 66914 -6397 -36655 facing 196; the
 level's likeness to Duke 3D's The Abyss throughout).
 
 Research first, with sources: Ancient Aliens (the Doom megawad) and The Abyss,
@@ -1660,8 +1642,8 @@ user's choice before building.
 
 **Status: Todo (backlog; user's True Grit review 2026-11-26; investigated, not started). Dependencies: D61B.**
 
-The review's later spots, for a future level-flow pass ("we're not going to
-actually build a true level flow today"):
+The review's later spots, for a future level-flow pass (not built in that
+session):
 - the mystery door (room 18, 47528 1625 -22352 facing 339), maybe the far side
   of the locked door at 45011 1536 -17434;
 - the two-way stone circle up to a ledge (room 27, 28088 -5634 -44739; from room
@@ -1686,16 +1668,15 @@ unfinished hookup, for the user to sort.
 
 ### D62 - Dev builds first, optimized build on request
 
-**Status: Done (2026-11-26, user: "gameplay feels solid lock it in and close it out"). Dependencies: D23AH.** The user,
-2026-11-26: the D08Z11 jump change "took us like 10-15 mins", mostly the
-optimized build; "save the big optimized build for like, end of day? or special
-exports we need for the field laptop". Then: "when we close out a job, you may
-add a one liner for me in your closeout recommendations, offering an optimized
-build", and "delete the old executables too".
+**Status: Done (2026-11-26, user accepted). Dependencies: D23AH.** The user,
+2026-11-26: the D08Z11 jump change took about 10-15 minutes, mostly the
+optimized build; keep the optimized build for the end of the day or for special
+exports for the field laptop. Closeout recommendations may add a one-line offer
+of an optimized build, and old executables are deleted.
 
 **Acceptance:** on the desktop, jobs build and the user plays the normal
 `build-local` build; LTO+PGO is built only when the user asks, offered in one
-line at each closeout; the field laptop and citadel keep LTO+PGO; the launcher
+line at each closeout; the field laptop and the TV PC keep LTO+PGO; the launcher
 says which build runs.
 
 Work log, 2026-11-26: measured on the desktop (16 threads) from the ninja logs
@@ -1722,13 +1703,13 @@ every closeout; the habit grew after D23AH. Done:
 
 Remaining: the user's review of the new workflow over the next sessions.
 
-Work log, 2026-11-26: closed out (user: "gameplay feels solid lock it in and close it out"). Done.
+Work log, 2026-11-26: closed out (user accepted). Done.
 
 ### D66 - Level 9 playtest bug batch
 
 **Status: Todo (backlog, 2026-11-29; user's level 9 playtest notes).
-Dependencies: none.** One job with sub-jobs D66A-D66F. User, 2026-11-29: "i
-want us to be able to hit the task and you work through all the subtasks".
+Dependencies: none.** One job with sub-jobs D66A-D66F. User, 2026-11-29: selecting
+the job works through all its sub-jobs.
 Selecting D66 means working through every sub-job in order in one session (each
 investigated, fixed, tested and logged on its own entry), then presenting the
 batch for one playtest. A sub-job that turns out large or blocked is reported
@@ -1741,9 +1722,9 @@ Research at intake (about a minute each, nothing built or run):
 
 ### D66A - Blue-dot ring behind the wheels
 
-**Status: Todo (part of D66).** User: "Glitchy artifact behind the wheel, like
-blue dots in a circle?" Level 9 room 53 at 69614 -5633 38837 facing 86, and
-"the same glitchy artifacting behind the wheel" in room 40 at 60740 -5242 6125
+**Status: Todo (part of D66).** User: a glitchy artefact behind the wheel, like
+blue dots in a circle, in level 9 room 53 at 69614 -5633 38837 facing 86, and
+the same artefact behind the wheel in room 40 at 60740 -5242 6125
 facing 164.
 
 - Intake: nothing on the board matches. Two places, so likely one cause (the
@@ -1754,8 +1735,8 @@ facing 164.
 
 ### D66B - Quick kick cannot break the room 65 object
 
-**Status: Cancelled (2026-11-29; user: "cancel off D66B, you can just shoot it
-and that's fine").** User: "Can't break this with quick kick".
+**Status: Cancelled (2026-11-29; the user cancelled it, as shooting the object
+is fine).** User: the quick kick cannot break this.
 Level 9 room 65 at 69080 -500 45685 facing 2.
 
 - Intake: kicks break crates and bags elsewhere (D36 kick feedback, the
@@ -1765,8 +1746,8 @@ Level 9 room 65 at 69080 -500 45685 facing 2.
 
 ### D66C - Room 26 ceiling hole shows the sky
 
-**Status: Todo (part of D66).** User: "Hole found in the ceiling showing sky,
-we need to fix it". Level 9 room 26 at 65922 -9715 41063 facing 4.
+**Status: Todo (part of D66).** User: a hole in the ceiling shows the sky
+and needs fixing. Level 9 room 26 at 65922 -9715 41063 facing 4.
 
 - Intake: earlier holes of this kind were D17AO (slot 11 ceiling) and D17BL
   (the gap seen while climbing); a hole can be a real gap in the original's
@@ -1775,8 +1756,8 @@ we need to fix it". Level 9 room 26 at 65922 -9715 41063 facing 4.
 
 ### D66D - Room 21 object will not grab
 
-**Status: Todo (part of D66).** User: "I think you are meant to be able to
-grab this and move it with RMB but it wont let me". Level 9 room 21 at 44641
+**Status: Todo (part of D66).** User: this looks meant to be grabbed and
+moved with the right mouse button, but the grab refuses. Level 9 room 21 at 44641
 -9725 35006 facing 357.
 
 - Intake: Modernized grabs pushables with held right mouse or Alt (manual,
@@ -1786,10 +1767,10 @@ grab this and move it with RMB but it wont let me". Level 9 room 21 at 44641
 
 ### D66E - Quicker weapon return after mantles and climbs
 
-**Status: Todo (part of D66).** User: "Now that we have better weapon
-animations and transitions, I'd like the return of the sidearm/back to the
-weapon in use after mantling etc to be MUCH quicker. It feels really long now
-that we have the modern weapon anims".
+**Status: Todo (part of D66).** User: with the better weapon animations and
+transitions, the return of the sidearm or the weapon in use after mantling and
+similar moves should be much quicker; it now feels very long beside the modern
+weapon animations.
 
 - Intake: the return path comes from D08J (automatic weapon transitions),
   D08J7B (weapon up on landing, shorter pull-up), D08J8 (no fire gaps after
@@ -1800,10 +1781,9 @@ that we have the modern weapon anims".
 
 ### D66F - Duke's weapons take room light differently since earlier today
 
-**Status: Todo (part of D66; do first).** User: "I am fairly sure something
-has changed with how duke responds to being around lighting. im starting to
-notice that duke doesnt pick up the environmental lighting on his weapons quite
-the same way as just earlier today."
+**Status: Todo (part of D66; do first).** User: something seems to have
+changed in how Duke responds to lighting; his weapons do not pick up the
+environmental lighting quite as they did earlier the same day.
 
 - Intake: 2026-11-29's changes were performance work: D17BF9 (normalise
   compiled body), D17BF10 (native skeleton pose), D17BF11 (blend cache),
@@ -1817,3 +1797,31 @@ the same way as just earlier today."
   each day's A/B switch: `DNTTK_NATIVE_POSE=0`, `DNTTK_NATIVE_HIT=0`,
   `DNTTK_BLEND_CACHE=0`, `DNTTK_NORMALISE_EQUIV=0`, and builds before and after
   D65. If none changes the picture, check an earlier build from before today.
+
+### D67 - Public repository wording: no user quotes, no machine names
+
+**Status: Done (user-accepted 2026-11-29).** The repository is public. Job
+logs, notes, status/handoff, the job table and code comments quoted the user
+directly (acceptances, closeout instructions, reports, session instructions)
+and named the user's machines.
+
+- Swept 514 tracked files: about 3,900 direct quotes removed. Acceptance now
+  reads `User accepted.`; reports, decisions and standing rules are
+  paraphrased in neutral technical wording; session framing about autonomous
+  work is gone. Non-user quotes (menu labels, console replies, game text, save
+  names, external sources) are kept.
+- Machine host names replaced by role names (the desktop, the field laptop,
+  the TV PC), also in source comments, three framework comments (patch
+  re-exported; a pristine pinned checkout plus the patch matched all 105
+  files) and note 558, now `558-d53h-security-monitors-tv-pc.md`.
+- Rules: `AGENTS.md` (Writing) and the continue-duke-recomp skill forbid user
+  quotes, autonomy framing and machine names, commit messages included.
+- Guard: `scripts/ci/check_repo.py` rejects attributed user quotes (`User:`,
+  `(user: ...)`, `accepted <date>:`, `Note N (` followed by a quote, quoted
+  closeout phrases) and, when an untracked local list exists
+  (`~/.config/dnttk/private-names` or `DNTTK_PRIVATE_NAMES`), private machine
+  names.
+- Not changed: Git history. Earlier commit messages and file versions keep
+  the old wording; a history rewrite was offered and not selected.
+- Evidence: whole-file multi-line quote scan clean; dev build OK; Python 294
+  OK (2 skipped); CI runtime tests OK; `check_jobs.py` and `check_repo.py` OK.

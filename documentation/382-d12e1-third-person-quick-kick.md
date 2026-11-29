@@ -1,6 +1,6 @@
 # D12E1 - Third-person quick kick (legs layer)
 
-2026-11-04. **Done (accepted by the user 2026-11-04, revision 3: "LOCK IT IN AND CLOSE IT OUT ... accepted").** Implements the locked design in
+2026-11-04. **Done (accepted by the user 2026-11-04, revision 3).** Implements the locked design in
 [note 381](381-d12e-third-person-kick-research.md) section 6. Candidate
 executable `674bf8c7ff7ecf130e5fe6acffd29ded6c45598b0dbdc2123c5527416ca2d02a` (revision 1); revision 2 `eea4298d3c9c5b0356b3b06378b4ebe829331006a1b745cbbdf71181213a83fa`.
 Labels: S source/native tests, L isolated runtime observation (private
@@ -8,8 +8,8 @@ fixture copies, offscreen), U user judgement (pending).
 
 ## Revision 3 (2026-11-04): the left leg
 
-User on revision 2: "10000000% that's our kick big boy. but left leg. LEFT
-LEG!". The clip is solved for the right leg as measured, then mirrored onto
+User on revision 2: the kick was right, but it had to be the left leg.
+The clip is solved for the right leg as measured, then mirrored onto
 the left (`KICK_LEG = 'left'` in `ttk_quick_kick.py`: quaternion
 `(x, -y, -z, w)`, legs swapped; Duke's leg rig is symmetric within a few
 units). The hit point's side offset follows (-10). Timing, hips, jumps and
@@ -18,12 +18,10 @@ Executable `86a5e664e2b495bbdc5b5ff50e91182eba326505d5602705d08ba0b8375f72d8`.
 
 ## Revision 2 (2026-11-04): one leg, MMA roundhouse, jumps
 
-User after the first candidate: "let's make it always the same leg, and let's
-try and go for more of the MMA kick which, well i'm imagining like a faster
-version of this" (a reference roundhouse motion in `research/mma-kick`, local
-only, never committed); "the version you have right now is functional but the
-animation is totally off"; "i want this to work while in a jump too just like
-in first person mode".
+User after the first candidate: always the same leg, and more of an MMA
+kick, like a faster version of a reference roundhouse motion (in `research/mma-kick`, local
+only, never committed); the first candidate worked but its animation was
+wrong; and the kick should also work in a jump, as in first person.
 
 - **Clip:** one right-leg clip (51; clip 52 and the alternation are gone).
   `ttk_quick_kick.py --measure REF.fbx` (Blender) samples the reference at 16

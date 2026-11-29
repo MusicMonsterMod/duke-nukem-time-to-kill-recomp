@@ -1,16 +1,14 @@
 # D08J11 - A one-armed full hang on a ladder while armed
 
-2026-11-27. User-accepted: candidate 2, side, is the default (user: "hangpose 2 is the one, yeah i like it. lets lock it in"). Done (closed out: "close it out").
+2026-11-27. User-accepted: candidate 2, side, is the default (the user chose hang pose 2). Done (closed out).
 
 ## The request
 
-User, 2026-11-27, accepting D08J10: "review duke's pose when hanging from the
-ladder - rather than hang, he immediately pulls up. this can look jarring if
-you start shooting because he's doing half a pull up while shooting enemies!
-so my proposal is that during the hang phase, duke's position reverts to a
-full hang with one arm if the pistol is drawn. this will need some fine
-tuning so we will progressively iterate until we find the one that works, so
-maybe we build out 3 poses and i choose the best one of the 3."
+User, 2026-11-27, accepting D08J10: review Duke's ladder hang. Instead of
+hanging he pulls up at once, which looks jarring when he shoots, since he is
+half-way through a pull-up while firing. Proposal: during the hang phase,
+with the pistol drawn, Duke reverts to a full one-armed hang; this needs
+iteration, so build 3 poses for the user to choose from.
 
 ## Measured
 
@@ -26,8 +24,8 @@ off arm, Duke's left) rot 10-12.
 
 After a catch below the rungs (D08J10) the legs hang (`ladder_dangle`) while
 the upper body keeps the climb. An armed climb rests (D08J6A), and after the
-catch's first step that is 187, with the off hand down at the hip: the "half
-pull-up" while shooting. Offscreen at the user's spot (second alley ladder,
+catch's first step that is 187, with the off hand down at the hip: the half
+pull-up while shooting. Offscreen at the user's spot (second alley ladder,
 standing jump with E, then a fire tap): catch 147, 188, rest 187 armed, the
 legs hanging throughout.
 

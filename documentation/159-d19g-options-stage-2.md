@@ -1,13 +1,13 @@
 # D19G - In-game OPTIONS stage 2: KEY BINDINGS and live settings
 
-Job: [D19G](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20: "looking good!! lock it in and close this job out").
+Job: [D19G](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20).
 Follow-up to D19 ([note 145](145-d19-game-menu.md)).
 Executable `0d42f4523da0c8ec32abd470a6ccc03f1e84ec7dc5bc905265ea33cd3f3b03da`.
 
 ## Design (user, 2026-10-20)
 
 A mockup made from the disc's own interface art, composed in Photon over a
-live capture, was approved as drawn ("Looks right, build it"): five screens,
+live capture, was approved as drawn: five screens,
 PC CONTROLS with a KEY BINDINGS row, the list, waiting for a key, a swap on
 conflict and DEFAULT asking first. User choices: a new key applies and is
 saved at once (no draft); the actions are grouped under section headings.

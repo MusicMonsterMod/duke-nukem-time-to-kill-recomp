@@ -150,7 +150,7 @@ save before repeats. D36H6 must retain these limits after this bounded repair.
 
 ## Accepted closeout
 
-U: "lock it in, close it out" explicitly authorizes the implementation, tests
+The user's acceptance explicitly authorizes the implementation, tests
 and documentation commit/push as MusicMonsterMod. Existing build/native/runtime
 results stand; no post-acceptance gameplay edit, rebuild or launch. No framework
 source or pin change, generated-C edit or original-media write. Future reports

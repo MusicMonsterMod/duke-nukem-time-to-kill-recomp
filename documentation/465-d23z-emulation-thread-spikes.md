@@ -1,6 +1,6 @@
 # 465 - D23Z: one-off CPU spikes on the emulation thread
 
-User, 2026-11-13 (autonomous session on the field laptop): get as much
+Scope (selected by the user, 2026-11-13; session on the field laptop): get as much
 performance as possible out of the 2-core laptop at the user's settings
 without changing pictures or behaviour; profile each one-off event, move the
 work off the emulation thread or spread it, decide with measurements whether

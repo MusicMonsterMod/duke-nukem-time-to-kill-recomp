@@ -1,7 +1,6 @@
 # D17BF7 - what makes a fighting enemy expensive: research report
 
-Status: Done (report accepted and closed out 2026-11-29: "lock it in and close
-it out"). Proposals 1, 2-3 with 8, and 4 are filed as D17BF9, D17BF10 and
+Status: Done (report accepted and closed out 2026-11-29). Proposals 1, 2-3 with 8, and 4 are filed as D17BF9, D17BF10 and
 D17BF11.
 No game code, title code or player setting changed. One developer-only
 framework addition: the profiler's `PSX_PROF_GUEST=1` (section 2), inert unless
@@ -358,7 +357,7 @@ lighter tiers.
   ring stayed empty).
 - The callers of the pose maths whose chain stopped at a helper that keeps
   `$ra` in a register.
-- Laptop and citadel figures (LTO+PGO builds); all figures here are the
+- Laptop and the TV PC figures (LTO+PGO builds); all figures here are the
   desktop's dev build. Other levels and enemy types beyond the lab's 57, 95,
   204 and 623 mix.
 - Whether the PGXP hook treats the ADD and ADDU words identically (a check for

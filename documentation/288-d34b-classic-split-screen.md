@@ -13,8 +13,8 @@ renderer at 120 Hz.
 The initial source audit confirmed the compatibility gate in the job board:
 `MAX_PLAYERS 1` produces a different SIO snapshot layout from `MAX_PLAYERS 2`.
 The existing loader rejects that old section size. The user explicitly
-instructed "proceed" after the proposal to preserve existing saves by adding a
-backward-compatible loader first. No player saves or memory cards are migrated
+approved the proposal to preserve existing saves by adding a
+backward-compatible loader first, and work proceeded. No player saves or memory cards are migrated
 or overwritten.
 
 ## Candidate implementation
@@ -119,8 +119,8 @@ high-refresh split-screen animation. No acceptance, commit or push performed.
 
 ## User-requested closeout, 2026-10-27
 
-User reports being stuck at Red Duke / Blue Duke and requests no further code:
-"lets lock it in and close it out for now". Preserve this implementation and
+User reports being stuck at Red Duke / Blue Duke and requests no further code
+and closeout for now. Preserve this implementation and
 close D34B for now, with the real-controller blocker and remaining match/display
 acceptance carried into D09. The blocker is user-observed; its cause has not
 been diagnosed, and virtual-pad success does not resolve it. D09 remains Todo.

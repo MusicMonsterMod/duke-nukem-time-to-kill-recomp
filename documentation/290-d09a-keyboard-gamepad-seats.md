@@ -1,7 +1,7 @@
 # D09A - Keyboard and gamepad seats
 
 Status: Done, user-accepted 2026-10-27. User confirms controller/keyboard
-routing "100% works" and local two-player works as a foundational first step.
+routing works fully and local two-player works as a foundational first step.
 Implementation, tests and documentation commit/push closeout explicitly authorized.
 Candidate-stage verification and remaining coverage below retain their scope.
 

@@ -13,9 +13,9 @@
 //  * a catch below a high bottom hangs in 207 (it waits for W) and W plays 210
 //    into 156.
 // MODERN enters the ladder through Duke's own hand-over-hand climb instead
-// (the user, 2026-11-26, after a 2.5x speed-up of those clips: "it's just the
-// low rungs anim speeded up ... more like his normal hand climb style like
-// muscling himself up"):
+// (the user, 2026-11-26, after a 2.5x speed-up of those clips: it read as the
+// low-rung animation sped up; it should look like his normal hand-over-hand
+// climb, muscling himself up):
 //  * the ground mount: on 185's first update Duke is attached as the catches
 //    attach him (mode 3, box +0x180 = 0, sub-state +0x1c4 = 0) in the climb
 //    step 188 at his standing height; the step lifts him onto the rungs;
@@ -28,8 +28,8 @@
 // step's opening hold (3 updates), from where he stood, where the original
 // snapped him onto the ladder's centre at the start of 185 and onto the line at
 // its end (the rest pose 186 snaps the same way, so the entry never uses it).
-// Third candidate (user, 2026-11-27: "the top part of his body is great ...
-// hes miming as if he's on the rungs when hes not"): during that ease the
+// Third candidate (user, 2026-11-27: the upper body was right, but the legs
+// mimed standing on the rungs before they reached them): during that ease the
 // ground mount's legs are the host clip from ttk_ladder_entry.py (the right
 // foot planted where he stood, the left stepping onto the bottom rung), then
 // 188's legs take over, which keep that foot on the rung. The
@@ -116,10 +116,9 @@ static void ladder_ground_convert(uint32_t object,const decltype(ladder_floor_po
     if(ladder_enter_climb(object)) {++ladder_ground_entries;ladder_last_mode=3;ladder_legs={true,0};}
 }
 // After a catch the hands climb with 188 while the body hangs (user,
-// 2026-11-27: "the legs can dangle or sway naturally until they are high
-// enough for him to put his feet on the rungs"; then "the exact hang that
-// duke should do is when you mantle something but leave it idle ... this hang
-// while idle, and a slight sway while climbing"). Below the hands Duke takes
+// 2026-11-27: the legs dangle or sway naturally until they are high enough
+// for his feet to reach the rungs; then: the hang to use is the idle mantle
+// hang, with a slight sway while climbing). Below the hands Duke takes
 // the original ledge hang 149 (legs clip 249, shared with the bottom hang 207):
 // its pelvis and legs, with their own slow idle (four frames, 150 ticks each,
 // about 1.8 s). The climb clips roll the pelvis 10-12 degrees (187, 188/189),

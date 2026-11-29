@@ -2,7 +2,7 @@
 
 Status: Done (user-accepted 2026-10-26).
 
-User: "perfect, lock it in and close it out". Readability accepted; implementation,
+User accepted. Readability accepted; implementation,
 manual and documentation commit/push explicitly authorized.
 
 ## Finding and change

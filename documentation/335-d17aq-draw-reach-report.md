@@ -162,8 +162,8 @@ Suggested order: B (small), then A, then C. A and C each need playtesting.
 
 ## Implementation (2026-10-30, user approved B, A, C1 in that order)
 
-User: "proceed with your exact recommendation ... we really need to open her
-up". All three are Modernized with Extended draw distance only
+The user approved the recommendation as given, to open up the draw distance.
+All three are Modernized with Extended draw distance only
 (`recomp/src/ttk/draw_distance.inc`); Original and Vanilla are unchanged.
 
 **B. Maximum limit.** Extended now sets the room/mesh limit to 0xffff in
@@ -250,10 +250,9 @@ each level's cap would be a separate gameplay decision.
 
 ## Revision 2 (2026-10-30): C1 withdrawn, dormant enemies instead
 
-User playtest: "the flow of the game has been altered quite considerably with
-the different enemy reactions ... In Duke3D ... they were just present and
-they didnt react at all until you were in proximity ... If you shoot them, it
-wakes them up". C1 was removed (hook, tests, notes) and replaced by dormant
+User playtest: the different enemy reactions changed the flow of the game
+considerably; in Duke3D distant enemies were present but did not react until
+Duke was near, and shooting them woke them up. C1 was removed (hook, tests, notes) and replaced by dormant
 enemies (`recomp/src/ttk/enemy_reach.inc`), Modernized Extended only. B and A
 are unchanged.
 
@@ -336,7 +335,7 @@ spawner) keep the original behavior.
 
 ## Revision 3 (2026-10-30): slot 10 slowdown
 
-User: the slow slot was 10, not 12, "the issue still persists". The user's
+User: the slow slot was 10, not 12, and the issue persisted. The user's
 16:52 session log shows the slot 10 savestate applied in 21 ms; the slowness
 is the game running slowly after the load. Host checks found no contention.
 With the player's settings (4x, 16:9, 120 Hz, CPU 150%) hovering in slot 10:
@@ -376,7 +375,7 @@ with and without the object-pass cut are identical at matching headings.
 
 ## Revision 4 (2026-11-01): audio crackle after loading slot 10
 
-User: "pay attention to the audio crackle when you load this one too". The
+The user asked to watch for the audio crackle when loading this slot too. The
 player's 17:31 session log loaded slot 10 (file slot 9), then printed
 `emulation behind real time (46.0 frames/s)` and `presents every 2
 refreshes`. Host state at the time: load average 0.37, the hourly Timeshift
@@ -464,7 +463,7 @@ itself remains (D17AW).
 
 ## Closed (2026-11-01)
 
-User: "close D17AQ", after D17AW was accepted. No crackle reported on the
+The user closed D17AQ after D17AW was accepted. No crackle reported on the
 D17AX and D17AW builds. Retained limit: the slow first second after loading
 the slot 10 vista (D17AW note 353).
 

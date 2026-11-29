@@ -1,10 +1,9 @@
 # D08O1 - fire weapons while swimming
 
-2026-10-06. **Accepted** (user: "i completely accept that this works!
-mechanically, it does exactly what it's meant to, but the only issue is the
-animation"; the downward-pointing weapon while swimming is D08O2). User report (2026-10-05, clarified
-2026-10-06): "its when swimming underwater", "you cannot be in motion while
-swimming and shooting", "you can shoot while still in water".
+2026-10-06. **Accepted** (the user accepted the mechanics; the only
+remaining issue was the animation; the downward-pointing weapon while swimming is D08O2). User report (2026-10-05, clarified
+2026-10-06): the problem occurred when swimming underwater: Duke could not be
+in motion while swimming and shooting, though he could shoot while still in water.
 
 ## Cause
 

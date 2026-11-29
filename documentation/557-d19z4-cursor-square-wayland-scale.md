@@ -1,21 +1,20 @@
 # D19Z4 - the light square behind the pointer on a scaled Wayland screen
 
-Job: [D19Z4](../jobs/menus-ui.md#d19z4---a-light-square-behind-the-mouse-cursor-citadel-wayland).
-Machine: citadel, the TV PC (Ryzen 3 PRO 3200GE, Radeon Vega 8 / amdgpu
+Job: [D19Z4](../jobs/menus-ui.md#d19z4---a-light-square-behind-the-mouse-cursor-the-tv-pc-wayland).
+Machine: the TV PC (Ryzen 3 PRO 3200GE, Radeon Vega 8 / amdgpu
 DCN 1.0, CachyOS kernel 7.3.4, KDE Plasma on Wayland, KWin 6.8.3, HDMI TV
 1920x1080 at 60 Hz, KDE scale 145 %, overscan 40). Statuses below are
 MEASURED (debugfs, protocol log, lab), USER (seen on the TV) or CODE.
 
 ## 1. Symptom (USER)
 
-User, 2026-11-16: "whenever the mouse cursor is displayed on the screen,
-there is an unusual lighter colored square that sits behind it with the
-mouse cursor in the top left of this square". Never seen on the desktop or
+User, 2026-11-16: whenever the mouse cursor was on screen, an unusual lighter
+square sat behind it, with the cursor at the square's top left. Never seen on the desktop or
 the field laptop (both X11 at scale 1).
 
 ## 2. Who draws the pointer (MEASURED)
 
-- The game runs **native Wayland** on citadel: SDL 3.4.10 picks it by
+- The game runs **native Wayland** on the TV PC: SDL 3.4.10 picks it by
   default; the process holds one socket to `wayland-1` and none to X.
 - The game sets no cursor image of its own. SDL asks KWin for its default
   pointer through the cursor-shape protocol
@@ -52,16 +51,16 @@ software and never show it).
 
 | Run | Game buffer | Square |
 | --- | --- | --- |
-| unchanged build, `SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY=1` | 1920x1080 | none ("No square") |
-| unchanged build, no hint (as played on 2026-11-16) | 1324x745 scaled | "Square is back" |
-| fixed build, normal launch | 1920x1080 | none ("Clean, no square") |
+| unchanged build, `SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY=1` | 1920x1080 | none |
+| unchanged build, no hint (as played on 2026-11-16) | 1324x745 scaled | present |
+| fixed build, normal launch | 1920x1080 | none |
 
 ## 5. Fix (CODE)
 
 `recomp/psxrecomp/runtime/src/main.cpp`, game window creation (SDL3
 builds): `win_flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY`. On a scaled Wayland
 screen the game now gets a drawable at the screen's real pixels (1920x1080
-on citadel) and presents it unscaled. The renderer already sizes everything
+on the TV PC) and presents it unscaled. The renderer already sizes everything
 from the drawable (`SDL_GL_GetDrawableSize` = `SDL_GetWindowSizeInPixels`);
 window geometry (`SDL_GetWindowSize`) stays logical, which is what those
 callers want (window width memory, adaptive widescreen ratio).
@@ -77,7 +76,7 @@ the field laptop and Vanilla are unchanged by construction. Exclusive
 fullscreen on Wayland already used native pixels; borderless fullscreen
 (the default) and windowed play were the affected modes.
 
-## 6. Cost on citadel (MEASURED, real screen, interleaved)
+## 6. Cost on the TV PC (MEASURED, real screen, interleaved)
 
 Lab `recomp/analysis/d23ab/lab.py`, case `cad` (30 s walk, turn, fire), UI
 slot 1, a copy of the player's profile, FRAME RATE 120 setting, native
@@ -95,9 +94,9 @@ About +3.5 GPU points for the larger final picture; pacing unchanged
 
 ## 7. State
 
-- User-accepted 2026-11-24 ("lock it in and close it out!"). Installed on
-  citadel (its earlier build kept as `.citadel-1118`), launched from a
+- User-accepted 2026-11-24. Installed on
+  the TV PC (its earlier build kept as `.old-1118`), launched from a
   desktop icon; the desktop's LTO+PGO player build rebuilt with the existing
   profile and installed.
 - Not tested: other scaled Wayland setups (integer 200 %, other GPUs) and
-  windowed mode on citadel.
+  windowed mode on the TV PC.

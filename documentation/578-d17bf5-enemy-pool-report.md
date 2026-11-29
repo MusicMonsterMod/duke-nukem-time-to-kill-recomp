@@ -1,12 +1,12 @@
 # D17BF5 - enemy pool outside the game heap: research report
 
-Status: Done (report accepted and closed out 2026-11-29: "lock it in and close it out"). The options
+Status: Done (report accepted and closed out 2026-11-29). The options
 in section 7 are filed as D17BF6 (A), D17BF7 (B) and D17BF8 (C). No game code, framework or player setting changed. Lab scripts:
 `recomp/analysis/d17bf5/` (local): `cost.py`, `heap.py`, `probe.py`.
 
-User, 2026-11-27: "Doom, where these slaughter maps with hundreds if not
-thousands of enemies play out so smoothly, and makes our game feel so
-restrictive ... it's foundational for the kind of flexibility i want to see".
+User, 2026-11-27: Doom's slaughter maps, with hundreds or thousands of
+enemies, play smoothly and make this game feel restrictive by comparison;
+the enemy limit is foundational to the flexibility the user wants.
 
 ## 1. Summary
 

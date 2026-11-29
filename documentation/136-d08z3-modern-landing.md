@@ -1,18 +1,17 @@
 # D08Z3 - Modern landing (no stand-still after a jump)
 
-Status: **Done** (2026-10-08, user-accepted: "Completely accept this work as complete, working, and done."). Modernized option `landing`,
+Status: **Done** (2026-10-08, user-accepted). Modernized option `landing`,
 `modern` by default; `original` and Vanilla keep the original recovery.
 
 ## User report
 
-At D08Z1 acceptance (2026-10-08): "there is the occasional jump where duke
-lands and he's stuck for a second before being able to move again."
+At D08Z1 acceptance (2026-10-08): occasionally Duke lands from a jump and is
+stuck for a second before he can move again.
 
-When selecting the job (2026-10-08): "it may not actually be the bump causing
-it because it happens also when you jump without run on for example. if you
-jump forward, when you land, there's that horrible pause when you land before
-duke starts moving. it's all clunk. I actually want that entire mechanic to be
-totally smoothed out and modernized so that the flow feels much more natural".
+When selecting the job (2026-10-08): the bump may not be the cause, since it
+also happens when jumping without run, for example. After a forward jump there
+is a pause on landing before Duke starts moving. The whole mechanic should be
+smoothed out and modernized so that the flow feels natural.
 
 ## What the original does (static analysis of the owned executable)
 
@@ -149,7 +148,7 @@ are untouched. `ttk-input-test`, `ttk-aim-test` pass. Python 139 OK
 
 User, 2026-11-14: with Space held Duke jumps repeatedly, but with a long pause
 between landing and the next jump; in EDuke32 he jumps again almost at once.
-User-accepted 2026-11-25: "it's working, lock it in and close it out when ready i guess".
+User-accepted 2026-11-25.
 
 Cause (offscreen probe `recomp/analysis/d08z11/hold.py`, the player's
 settings copy, empty cards, DUKE HILL room 0 facing 180, 60 Hz fields): a

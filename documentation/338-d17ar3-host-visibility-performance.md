@@ -1,12 +1,12 @@
 # D17AR3 part 1 - Host visibility at 120 Hz: where the time goes
 
 2026-10-30. First D17AR3 item, chosen by the user after the D17AR2 playtest:
-"make host visibility silky smooth at 120 Hz (slots 10 and 2 drop to every
-second refresh)". Host visibility is still behind `DNTTK_HOST_VISIBILITY=1` /
+make host visibility smooth at 120 Hz (slots 10 and 2 dropped to every
+second refresh). Host visibility is still behind `DNTTK_HOST_VISIBILITY=1` /
 console `hostvis on`; the default switch, level 28 and the full regression
 sweep remain for later D17AR3 parts. Status: part 1 accepted after the user's
-playtest ("it's feeling really good ... especially on my absurd state save on
-slot 2. that's actually really smooth now"); redraw-only live frames (end of
+playtest (smooth, including the heavy state save in
+slot 2); redraw-only live frames (end of
 this note) approved as part 2.
 
 Evidence is local under `recomp/analysis/d17ar3/` (`probe.py`, `timeline.py`,

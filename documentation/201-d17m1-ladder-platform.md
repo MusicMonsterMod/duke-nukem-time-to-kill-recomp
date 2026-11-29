@@ -81,7 +81,7 @@ python3 recomp/tools/local/run.py
 
 ## Acceptance and closeout
 
-2026-10-22: user confirmed "it's fixed!! accepted. lock it in, and close it out".
+2026-10-22: the user confirmed the fix and accepted it.
 D17M1 is Done on user gameplay acceptance. No further implementation changes,
 rebuild or additional automated gameplay tests were needed. The earlier
 scripted traversal limitation remains recorded above. Framework patch export

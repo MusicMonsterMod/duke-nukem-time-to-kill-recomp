@@ -1,9 +1,8 @@
 # D57I - LA street lamp posts give sodium-vapour light
 
-2026-11-22. **Done, user-accepted** ("lock it in and close it out"). User,
-2026-11-22: "add lighting to these lamp post models. im really thinking these
-have got to be sodium vapor lamps. really go for that 90s street at night
-feel."
+2026-11-22. **Done, user-accepted**. User,
+2026-11-22: light these lamp post models as sodium-vapour lamps, for a
+1990s street-at-night feel.
 
 Private runs only: lab `recomp/analysis/d57i/` (local; `probe.py` from the
 D57C probe, private profile and a copy of the lab cards, offscreen on the

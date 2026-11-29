@@ -113,7 +113,7 @@ Offscreen, mouse steps of 25 counts (about 9 degrees), shots every few steps.
 
 ## Acceptance (2026-11-04)
 
-User: "I'm very happy with the gameplay and performance in this iteration, and the camera angles have made the game feel solidly playable." Done at the defaults above (floor 450, hold 0.1 s, return
+User accepted the gameplay, performance and camera angles of this iteration as solidly playable. Done at the defaults above (floor 450, hold 0.1 s, return
 0.35 s, doorways allowed). The open questions were not raised; follow-ups
 belong to D08J3A (climb framing) and D10G (aim and mouse feel). New job D12E
 (third-person quick kick) was logged in the same closeout.

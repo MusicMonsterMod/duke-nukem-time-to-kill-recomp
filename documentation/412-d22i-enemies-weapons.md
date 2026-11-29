@@ -98,19 +98,18 @@ missing move is not a missing reaction.
 1. **Type 540, gatling turret (level 1): bullets do not hurt it.** Shotgun
    rounds met it on the line 50 of 56 times over four spawns without any
    health change. One RPG round or one pipe bomb destroyed it. **Original
-   design (U, 2026-11-08):** "that's actually how the game plays. you have
-   to destroy it with an explosive." The user noted it is not obvious,
+   design (U, 2026-11-08):** that is how the game plays; it has to be
+   destroyed with an explosive. The user noted it is not obvious,
    since level 0's turrets fall to the Desert Eagle, but chose to keep it
    unchanged. Not a defect; D22I2 no longer covers it.
 2. **Type 605, turret (level 3): no damage from anything tested, by
    design.** Health reads 60000 (`-5536` signed). Shotgun (25 rounds on
    line), RPG (28 on line), pipe bomb, dynamite and Desert Eagle left it
-   unchanged. **Original design (U, 2026-11-08):** "this enemy is quite
-   simply a turret. the turret cannot be harmed, you have to deactivate
-   it". The agent first misread the spawn screenshot (the turret drawn over
+   unchanged. **Original design (U, 2026-11-08):** this enemy is simply a
+   turret; it cannot be harmed and has to be deactivated. The agent first misread the spawn screenshot (the turret drawn over
    a pig cop) as a walking robot; that reading is withdrawn.
 3. **Type 44 is the flying enemy (U, 2026-11-08, level 7, user's UI slot
-   8):** "they are your flying enemies. they are famous in this game for not being easy to kill, only really the energy weapon works on them. however with our hitscan logic, you can shoot them now with the desert eagle. this is amazing and a much welcomed change to the game. well done accepted". So the flyers die in play in Modernized, with the
+   8):** these are the flying enemies, known in this game for being hard to kill, with only the energy weapon really working on them; with the hitscan logic the Desert Eagle now hits them too, which the user accepted as a welcome change. So the flyers die in play in Modernized, with the
    Desert Eagle through AUTO AIM HITSCAN (D10H3) and the energy weapon. The
    sweep could not test them: once spawned they fly off along fixed lines
    above Duke and no shot's line met one. Types 847 (level 2) and 848

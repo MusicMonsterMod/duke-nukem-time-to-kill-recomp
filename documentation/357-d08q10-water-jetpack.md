@@ -1,13 +1,13 @@
 # D08Q10 - Start the jetpack in water; the surface is a floor while flying
 
-2026-11-02. Done, user-accepted (revision 10). User: "that's the one!! you absolutely got it. the feature is perfect now" and "i accept this job at hand" (2026-11-02), with closeout authorized.
+2026-11-02. Done, user-accepted (revision 10). User accepted (2026-11-02), with closeout authorized.
 The revision history below is the implementation record; earlier revisions
 are superseded where later ones say so. Modern and EDuke32 jetpack schemes, Modernized only.
 
 ## Revision 10 - Fuel-out splash while moving (revision 9 incomplete)
 
-User (2026-11-02): "i tried to replicate this and let the jetpack run out of
-fuel while submerged, and i still heard the splash sound." A traced player
+User (2026-11-02): letting the jetpack run out of fuel while submerged still
+played the splash sound. A traced player
 session (`DNTTK_SOUND_TRACE=1 DNTTK_JET_TRACE=1`, Modern, first person; local
 copy `recomp/analysis/d08q10/player-session.log`) showed, while flying forward
 (W) under water as fuel reached 0, within one update: the handler's cut-out
@@ -32,8 +32,8 @@ Modern full suite passes. Executable `3afecaf4bc648e19563c25c8af30f859a68e2ab2e0
 
 ## Revision 9 - No splash when fuel runs out under water (incomplete, see revision 10)
 
-User (2026-11-02): "when the jetpack runs out of fuel while underwater, it
-plays a splash sound. as if duke just jumped into the water."
+User (2026-11-02): when the jetpack runs out of fuel underwater, a splash
+sound plays, as if Duke had just jumped into the water.
 
 Cause: fuel-out did not use revision 7's under-water J-off path. EDuke32's
 fuel-out calls the plain host close and Modern's is the native flight
@@ -60,9 +60,8 @@ deferred start itself was traced and accepted. Executable `7087ff4d49370e0ec2ca4
 
 ## Revision 8 - Surfacing sound
 
-User (2026-11-02): "when duke surfaces from the water with the jetpack, it
-should make the water surface sound just like when duke goes above water when
-swimming".
+User (2026-11-02): when Duke surfaces with the jetpack, it should make the
+same water-surface sound as when he surfaces while swimming.
 
 Native surfacing (pre-state step, `80056200`..`8005623c`): when a swimming
 Duke's head point (0x40 above the head) clears the water it plays the surface
@@ -86,8 +85,8 @@ when the head clears the water. Modern full suite passes. Executable `33c58677d8
 
 ## Revision 7 - Surface start lifts like the ground; J off under water
 
-User (2026-11-02): "when duke is on the surface of the water, and starts the
-jetpack, it should lift him up no different to being on the ground."
+User (2026-11-02): starting the jetpack on the water surface should lift Duke
+just as on the ground.
 
 - Surface swimming (state 4, also wading) now takes off with the ground
   start's accelerating lift, to the ground hover height above the surface
@@ -113,9 +112,9 @@ controls work after. Modern full and EDuke32 native suites pass. Executable
 
 ## Revision 6 - Free flight under water; the surface is one-way
 
-User (2026-11-02): "you should still be able to move downwards when the
-jetpack is on while underwater. this really mimics how it works in eduke. you
-simply just cant enter the surface of the water with the jetpack on".
+User (2026-11-02): with the jetpack on underwater, Duke should still be able
+to move downwards, as in EDuke32; he just cannot pass through the water
+surface with the jetpack on.
 
 The surface floor (water - 656) now applies only from above: when the root is
 at or above it, a descent stops there and holds. Under it, Ctrl descends to
@@ -136,8 +135,8 @@ Executable `350a78092d464584ad6eff90b2c6dff7634cd042b8cf4b763b8281ac8ef02db7`.
 
 ## Revision 5 - Air runs out under water
 
-User (2026-11-02): "the oxygen meter just charges back up when you turn the
-jetpack on. So obviously the game thinks duke is breathing, but he's not".
+User (2026-11-02): the oxygen meter recharged when the jetpack was turned on,
+so the game treated Duke as breathing when he was not.
 
 Cause: air is player `+0x236` (12000 full). Duke's update (`80041fd0`..
 `800420b8`) spends it only in swim state 5 (`-= dt`, about 300 per second;
@@ -163,9 +162,9 @@ full suite passes. Executable `bbfd657c9a325f3bd5cb17685abade60cb9e03326f13614e2
 
 ## Revision 4 - Bubbles under water
 
-User (2026-11-02): "mechanically its perfect, but it needs some polish ...
-the bubbles that duke produces when he's swimming ... when the jetpack is on.
-currently there are no bubbles".
+User (2026-11-02): mechanically correct, but needing polish: the bubbles Duke
+produces when swimming should also appear with the jetpack on; there were
+none.
 
 Cause: the native breathing bubbles belong to swim state 5 (`80047084`..
 `800471bc`): timer `+0x85c` counts down by the animation dt (about 280 per
@@ -192,8 +191,8 @@ suite passes. Executable `f61f3807f6be51a7e67f881982567317b50aadbcbbbe9f7f48c05e
 ## Revision 3 - Hold in place (EDuke32 behavior)
 
 User (2026-11-02), after revision 2: Duke was still carried completely out of
-the water, even from the bottom; "the true behaviour in eduke32 is that duke
-doesnt even move". The EDuke32 reference
+the water, even from the bottom; in EDuke32 Duke does not move at all.
+The EDuke32 reference
 (`research/screencaps/Video_2026-11-02_11-39-22.mp4`) shows JETPACK ON
 underwater with the view unchanged for several seconds, then Duke flying
 above the water and descending onto the surface, where he hovers.
@@ -214,8 +213,8 @@ describe a rise.
 
 ## Revision 2 - No launch out of the water (superseded by revision 3)
 
-User (2026-11-02): "great!! the only thing is that the jetpack shouldnt launch
-duke out of the water. otherwise thats fine and a superb first pass". A water
+User (2026-11-02): a good first pass, except that the jetpack should not
+launch Duke out of the water. A water
 start no longer adds the ground start's 640-unit lift: Duke comes up to the
 surface floor (water - 656) and hovers there, feet just above the water.
 Space climbs from there as usual. Live, slot 12 copies, Modern first person

@@ -1,15 +1,13 @@
 # D57L - LA apartment mood lighting: research, plan and build
 
-2026-11-22. **Done, user-accepted** ("its perfect!!"; the user's choice of the mock-ups: L4 lit, D3 switched off; follow-up D41AC). Job:
+2026-11-22. **Done, user-accepted** (the user's choice of the mock-ups: L4 lit, D3 switched off; follow-up D41AC). Job:
 [D57L](../jobs/lighting.md#d57l---la-apartment-mood-lighting-hazy-and-mysterious-with-a-lights-out-glow).
 
-User, 2026-11-22: "when the lights go off (using the switch right in front of
-you), the room dims, but the lights stay bright. i really like this
-aesthetic ... having the big bright "downward lighting" look ... is a bit too
-much! i feel like it should be more hazy and mysterious in there. i dont mind
-for a bit of recolor of the lighting if it suits the occasion. when you switch
-the lights off, we do something where there is still somewhat of a light
-source somewhere ... maybe dim the desk lamp?"
+User, 2026-11-22: with the lights off (the switch right in front of Duke) the
+room dims but the lights stay bright. The user liked the look, but the big
+bright downward lighting was too much; the room should be more hazy and
+mysterious, a recolour of the light was welcome if it suits, and with the
+lights off some light source should remain, perhaps a dimmed desk lamp.
 
 Private runs only: lab `recomp/analysis/d57l/` (local; the D57K probe with a
 private profile and its own card copy; offscreen on the real GPU at 180 Hz,
@@ -32,7 +30,7 @@ input as the noise baseline:
   off. The game applies it to the room's painted light in every mode
   (Original included).
 
-Why "the lights stay bright": the apartment has no lamp in `level00.lights`;
+Why the lights stayed bright: the apartment has no lamp in `level00.lights`;
 its only lights are the two prop lights, the D57D table lamp (type 228,
 (7781, -12060, 7442)) and the D57K hanging lamp (type 229, (11969, -12842,
 9424)). They are emitted by `prop_lights.cpp` at a fixed strength and never
@@ -136,7 +134,7 @@ Rules taken:
   light lower, the hanging lamp a warm pool under its shade instead of a
   bright downward light, dark between the pools, the ceiling dim.
 - Warmth from the bulbs (dimmed tungsten), optionally a rose cast on the
-  hanging lamp (the user's "recolor ... if it suits the occasion").
+  hanging lamp (the user allowed a recolour if it suits).
 - A thin haze round the sources only (a glow on the shades, a faint glow at
   the window), never the club's smoke.
 - Lights out: the ceiling lamp goes out with the switch; one practical stays,
@@ -194,7 +192,7 @@ candidates), `round1-*.png` (first tries, today's look L0 and D0),
 
 ## The user's choice
 
-User, 2026-11-22: "its gotta be the l4 rose, and i think D3". Step 1
+User, 2026-11-22: the user chose L4 (rose) and D3. Step 1
 (game-wide) went unanswered; built as recommended (game-wide), say if not.
 
 ## Build
@@ -275,9 +273,8 @@ apartment off` (before) and `on` (after):
 ## Playtest 1: haze round the switched-off hanging lamp
 
 User, 2026-11-22 (slot 12 resaved 22:39, copy in
-`research/savestates/d57l/haze/`): "the only bit that doesnt look quite right
-is the little bit of haze around the hanging lamp when its switched off ...
-this is wonderful work."
+`research/savestates/d57l/haze/`): only the small haze around the hanging
+lamp while it is switched off looked wrong.
 
 - Loading the slot (room switched off, looking up at the lamp), the area
   round the bulb is pixel-identical with the prop lights on and off, and with
@@ -298,9 +295,8 @@ this is wonderful work."
 
 ## Playtest 2: the bulb's halo back while the light is on
 
-User, 2026-11-22: "the halo is now gone completely. can we bring the halo
-back when the light is on, and make the halo disappear when the light is
-off? it looked awesome". With the light on the rose halo (level 28, 1.00
+User, 2026-11-22: the halo was now gone completely; bring it back while the
+light is on and hide it while the light is off. With the light on the rose halo (level 28, 1.00
 0.62 0.58) was drawn but sank into the rose wall light round it. Lab, lit,
 the lamp up close: the D57K halo (300, 40, warm white) faint against the
 darker rose room; 300 / 60 warm white a clear little glow at the bulb (kept);

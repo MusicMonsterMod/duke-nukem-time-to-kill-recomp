@@ -75,8 +75,7 @@ static void climb_aim_limits() {
 // him into the surface), starting once the view is climb_swing_start right
 // of his heading, eased at climb_swing_rate (real time, the same at
 // 60/120/180). Across the body the arm reaches climb_swing_left. Every shot
-// fires (user, 2026-11-07: "he could literally reach absolutely
-// everywhere"); in the narrow band behind him between the two reaches he
+// fires (user, 2026-11-07: Duke can reach in every direction); in the narrow band behind him between the two reaches he
 // takes the nearer side (with hysteresis) and the arm stops a few degrees
 // short. Chains, poles and the monkey bars turn Duke instead (D08J6E). The
 // swing is applied to the build's root (scratch 0x1f800020 and its stored

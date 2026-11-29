@@ -1,7 +1,6 @@
 # D17V - Modern view bob: steady Duke 3D-style tempo
 
-**Done (user-accepted 2026-10-19):** "total victory. i even played it on
-strong and i love it."
+**Done (user-accepted 2026-10-19),** including play on strong.
 
 Modernized first person only. Vanilla and third person are untouched. Code:
 `recomp/src/ttk/first_person.inc` (`first_person_anchor`).

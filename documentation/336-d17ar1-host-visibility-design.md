@@ -1,8 +1,7 @@
 # D17AR1 - Host-owned world visibility: findings and design (report first)
 
 2026-10-30. Report for approval; no implementation. The user chose option C
-after the D17AQ moat playtest: "I want option C so badly, that's truly exactly
-what i want."
+after the D17AQ moat playtest, as exactly what they wanted.
 
 ## Why owning the renderer did not remove pop-in
 

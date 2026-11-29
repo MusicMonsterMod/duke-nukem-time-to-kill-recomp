@@ -1,6 +1,6 @@
 # D08A32 - A distinct ammo icon for every weapon
 
-Status: **Done** (user-accepted 2026-11-07, revision 2: "that is fixed"). Modernized only; Vanilla unchanged.
+Status: **Done** (user-accepted 2026-11-07, revision 2). Modernized only; Vanilla unchanged.
 Executable `2a6f59a4426c42f5436b73333332967783cacfab2611372d2bdfd69ac6526322`.
 
 The bottom-right ammo box shows each weapon's own icon: the user-approved
@@ -82,8 +82,8 @@ State resets on a weapon change and a savestate load.
 
 ## Revision 2
 
-User (2026-11-07): "the desert eagle always ends before reload with 1 bullet
-in the mag" (holding fire). Two causes found and fixed: the clip
+User (2026-11-07): the Desert Eagle always reached the reload with 1 bullet
+left in the mag (holding fire). Two causes found and fixed: the clip
 is the high byte `+0x231` (the low byte of `+0x230` is written separately, and
 rounding the halfword up showed a leftover round), and the game also reloads a
 part clip (seen offscreen: a press with 2 left reloaded), which the icon only
@@ -102,7 +102,7 @@ user's retest.
 
 ## D08A38 clean-edge energy atom
 
-User (2026-11-08): the same atom and rules, "but none of the fuzzy edges",
+User (2026-11-08): the same atom and rules, but without the fuzzy edges,
 made by editing the frames. The eight shipped energy frames were edited pixel
 by pixel (local `atom5_clean.py` beside the atom design):
 
@@ -118,13 +118,13 @@ Every other pixel equals the shipped frame; at most 15 colours. The cells are
 earlier `energy-N` frames are kept. Animation rules unchanged (a shot plays
 1-7 at 60 ms then 0). Offscreen private run (fixture copy, UI slot 12,
 Modernized 16:9 framed, 60 Hz): held fire drew cells 40-47 and settled on the
-rest pose. User-accepted in play: "its perfect".
+rest pose. User-accepted in play.
 
 
 ## D08A42 Laser Gatling icon: A in rich red
 
 User (2026-11-09): switch the Laser Gatling (record 28) from candidate B to
-candidate A, with A's pink reworked to "richer red tones". A's pink ramp was
+candidate A, with A's pink reworked to richer red tones. A's pink ramp was
 remapped colour for colour onto a red ramp (exact PSX colours); shapes, frames
 and the energy weapon's shot timing are unchanged. B is kept locally in
 `research/d08a40-candidates/`. Offscreen private run: rest on frame 0, held

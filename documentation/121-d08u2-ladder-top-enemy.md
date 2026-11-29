@@ -1,11 +1,11 @@
 # D08U2 - Enemy at a ladder top blocks the climb-off
 
-Status: **Accepted** (2026-10-07, user: "fully accepted. this is exactly what i wanted. well done!"). Modernized only; Vanilla unchanged.
+Status: **Accepted** (2026-10-07, user-accepted). Modernized only; Vanilla unchanged.
 
-User request: "when an enemy is stood at the top of a ladder, duke cannot climb
-onto the surface. Duke should push into the enemy forcing it back." Then:
-"whether duke actually pushes the enemy back or not is not a hard factor in
-this job, but Duke should certainly be able to make the climb". Also, as
+User request: when an enemy stands at the top of a ladder, Duke cannot climb
+onto the surface; Duke should push into the enemy, forcing it back. Then:
+whether Duke actually pushes the enemy back is not a hard requirement, but
+Duke must be able to make the climb. Also, as
 background: in Duke3D, running hard into an enemy pushes it a little.
 
 ## Reproduction (UI slot 5 = savestate file 04)

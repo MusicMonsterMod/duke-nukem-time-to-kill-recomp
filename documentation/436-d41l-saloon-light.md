@@ -1,22 +1,18 @@
 # D41L - Saloon light: woodburners and chandeliers
 
-Status: **Done** (user-accepted 2026-11-10: "i cant believe how good it looks. i love
-the haze on the wood burner in front. the position is perfect, and so is the
-style. lock it in and close it out"). Modernized Polymorph only; Vanilla
+Status: **Done** (user-accepted 2026-11-10). Modernized Polymorph only; Vanilla
 and Classic unchanged. Builds on the D41D lamps
 ([note 428](428-d41d-level-lights.md)) and the D41K light curve
 ([note 434](434-d41k-props-in-light.md)).
 
 ## Report
 
-User, UI slot 7 (runtime slot 6, level 1, the saloon): "the saloon bar is
-just dingy and miserable ... we have the woodburner, that doesnt emit ... we
-also have a chandalier up the top, that should be the light source, basically
-lighting up the stage a bit especially ... the light should be elegant you
-know not this uniform block color. in fact it shouldnt be that much
-different, just pointing out the 2 obvious light sources". Then: "there's
-more than one woodburner btw ... will you make that particular model emit?"
-Yes: both props are recognised by model, not by placement.
+User, UI slot 7 (runtime slot 6, level 1, the saloon): the saloon bar was
+dingy; the woodburner did not emit, and the chandelier at the top should be
+the light source, lighting the stage a little. The light should be elegant,
+not a uniform block of colour, and not very different overall; the point was
+the two obvious light sources. The user then noted there is more than one
+woodburner and asked whether that model would emit. Yes: both props are recognised by model, not by placement.
 
 ## The models (CONFIRMED, level 1)
 
@@ -143,8 +139,8 @@ User report (2026-11-12): the flames were not central to the candles.
 
 ## D57G - the iron-ring chandeliers (2026-11-17)
 
-User (2026-11-15, UI slot 1, RESISTANCE IS FEUDAL): "make the 2 chandeliers
-emit light". Status: **Done** (user-accepted 2026-11-17: "lock it in and close it out").
+User (2026-11-15, UI slot 1, RESISTANCE IS FEUDAL): the two chandeliers
+should emit light. Status: **Done** (user-accepted 2026-11-17).
 
 - **Model (CONFIRMED from the savestate's RAM)**: prop type 372, 51
   vertices, 20 FT4 + 20 FT3. A pentagonal ring (model y 570..950, y down) on

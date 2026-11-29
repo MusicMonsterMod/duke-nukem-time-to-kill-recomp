@@ -6,7 +6,7 @@ Accepted without reopening:
 
 - Aiming feel remains strongly improved.
 - Inventory **Enter** activation works; player is happy with the interaction.
-- Close bed on/off jumps are fully accepted (“superb fix”).
+- Close bed on/off jumps are fully accepted.
 - Rapid turning / Shift-running no longer felt wrong on this pass.
 - No audible crackle during strip-club play on this pass.
 

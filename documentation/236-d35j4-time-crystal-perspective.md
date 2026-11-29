@@ -5,7 +5,7 @@ requesting backlog intake for five reports. The other four remain Todo.
 
 ## Accepted closeout
 
-User explicitly instructed "lock it in and close it out!". The delivered
+User accepted and authorized closeout. The delivered
 D35J4 candidate is accepted, with implementation, regression tests, manual
 and documentation included in the authorized MusicMonsterMod commit/push.
 No post-acceptance gameplay changes, rebuilds or launches. The evidence and

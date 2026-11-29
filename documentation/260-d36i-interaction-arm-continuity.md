@@ -121,8 +121,7 @@ Accepted executable:
 
 ## Closeout - 2026-10-26
 
-User: "correct, the arms are solid. native anim is unaffected as mentioned.
-this is perfectly done and foundational. lock it in and close us out".
+User accepted: the arms are solid and the native animation is unaffected.
 D36I is Done. No gameplay changes, rebuild or game launch during closeout.
 Authored implementation, tests, manual, board, status and handoff are included
 in the authorized commit/push. Existing framework modifications remain untouched.

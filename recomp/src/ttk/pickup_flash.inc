@@ -30,7 +30,7 @@ static void pickup_flash_sound(CPUState* cpu) {
     const unsigned type=psx_mod_read_half(object+0x2c);
     const DamageFlash f=pickup_flash_for(type);
     // D36M: no pickup flash while a power-up tint runs (user, 2026-11-03:
-    // over the tint it "doesn't quite look right"), the coin itself included:
+    // over the tint it did not look right), the coin itself included:
     // its tint starts instead. Hits still flash.
     if(powerup_tint_running()) {
         ++pickup_tint_skips;

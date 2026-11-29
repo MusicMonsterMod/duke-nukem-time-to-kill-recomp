@@ -1,6 +1,6 @@
 # D08A28 - Bio Mask PS1 authenticity pass
 
-2026-10-26. Done. User accepted revision 5: "This is the one", requested the
+2026-10-26. Done. User accepted revision 5, requested the
 style be documented as a foundation for future meshes, and authorized closeout.
 The accepted result is plain five-sided tubing with dark pump-style art and
 Buffalo-barrel-style graded steel. The first ribbed/flat-grey demake was rejected.

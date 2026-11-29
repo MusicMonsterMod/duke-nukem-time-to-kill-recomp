@@ -1,6 +1,6 @@
 # D12 - First-person weapons
 
-**Done - user accepted 2026-09-30:** "finally, we can mark this as accepted!!" In the Modernized eye view (D11) Duke's own
+**Done - user accepted 2026-09-30.** In the Modernized eye view (D11) Duke's own
 right hand and the original weapon mesh from the disc are drawn in front of
 the eye, like a first-person viewmodel. No new or imported assets: every
 polygon, texture and muzzle flash is the game's own, taken from the same

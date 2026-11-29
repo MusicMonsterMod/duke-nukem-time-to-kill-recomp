@@ -1,6 +1,6 @@
 # D17R - sky across the widescreen columns
 
-2026-10-20. **Done (user-accepted 2026-10-21: "Perfect!! Lock this in.").**
+2026-10-20. **Done (user-accepted 2026-10-21).**
 Follow-up sky artifacts while looking up/down and turning are D17R1. User report (2026-10-04, D22A playtest): in
 LEVEL01 UI slot 9, looking up, the central sky is right but it turns
 black/dark toward the left and right edges. Also reported in the first
@@ -80,8 +80,8 @@ D11D/D12B intake; the player's slot files 07/08 have since been overwritten).
 - UI slot 2, file 01, SHA-256
   `756b0e158f744157fb4a4a3a4c9eca9aa357a905166a112c7a420ba4af7cfe59`
   (medieval, fill `060a0d`): top-corner pixels change from (0,0,0) to the
-  fill's (0,8,8). The report of "strange behaviour with the sky directly
-  ahead" was not separately reproduced; no other sky artifact was seen in
+  fill's (0,8,8). The reported strange behaviour of the sky directly
+  ahead was not separately reproduced; no other sky artifact was seen in
   these views.
 - Level-select survey of every selectable level start (0-3, 5-12, 21-29;
   `surv-0-15.json`, whose 13-15 rows repeat level 12, and `surv2.json`).

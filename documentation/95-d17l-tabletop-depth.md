@@ -121,8 +121,8 @@ accepted D17L as complete; this does not establish locked 180 FPS performance.
 Private evidence lives under `recomp/analysis/d17l-20261004` and existing
 `analysis/d17-high-refresh/shots/d17l-*`. No game assets, states, captures,
 reference source or generated code are distributed. Framework source and its
-accepted patch are unchanged. The user subsequently accepted this repair:
-"first off, i accept this as complete!" D17L is closed as Done, preserving
+accepted patch are unchanged. The user subsequently accepted this repair
+as complete. D17L is closed as Done, preserving
 implementation `1e6fb0a`. The acceptance closeout adds no new gameplay evidence.
 
 Final player executable SHA-256:

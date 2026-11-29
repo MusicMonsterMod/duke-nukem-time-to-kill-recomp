@@ -1,6 +1,6 @@
 # D26A - Debug level select
 
-**Accepted 2026-10-04.** User: "excellent! mark as accepted." Follow-up: D22B
+**Accepted 2026-10-04.** User accepted. Follow-up: D22B
 (Modernized controls and first person in every level). Backtick console commands `levels` and
 `level N` let the user travel to any level the original game's own level-select
 cheat offers, then play and use savestates normally. Accepted executable

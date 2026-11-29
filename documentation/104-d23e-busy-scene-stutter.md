@@ -127,7 +127,7 @@ analysis/d22b-20261004/levels/LEVEL01.OVR analysis/d22b-20261004/levels`
 ## Follow-up: is 150% a good default? (2026-10-05)
 
 The user confirmed 150% relieves the stutter but keeps 100% for now: 150% felt
-"different, not smoother", seams looked more visible, and audio seemed
+different rather than smoother, seams looked more visible, and audio seemed
 slightly degraded right at the start. Checks (`seams.py`, `motion.py`):
 
 - Standing still, 300 fields per slot: whole/subdivided wall counts equal at

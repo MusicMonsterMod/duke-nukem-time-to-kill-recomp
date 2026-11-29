@@ -2,8 +2,7 @@
 
 2026-10-23. Done - user accepted and authorized closeout.
 
-User confirmed: "this fix is excellent. it's completely resolved these graphical
-oddities. i fully accept. lock it in. close it out". This accepts both reported
+The user confirmed the graphical oddities fully resolved. This accepts both reported
 slot-8 fixes. Implementation, tests and this evidence are included in the
 requested commit/push closeout. The runtime patch was re-exported unchanged
 and checked against the clean pinned framework.

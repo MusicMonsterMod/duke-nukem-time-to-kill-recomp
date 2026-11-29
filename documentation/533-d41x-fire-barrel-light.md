@@ -1,7 +1,7 @@
 # D41X - The fire barrel's light
 
-2026-11-22. **Done, user-accepted** ("it's absolutely perfect! accepted"). User, while playtesting D53G in UI slot 12:
-"barrel in slot 12, is that really emitting light? hmm".
+2026-11-22. **Done, user-accepted**. User, while playtesting D53G in UI slot 12:
+asked whether the barrel there really emitted light.
 
 Private runs only: lab `recomp/analysis/d41x/` (local; `probe.py` from the
 D17BN probe, private profile, a copy of the lab cards, a private copy of the
@@ -46,8 +46,8 @@ the reliable A/B.
 
 ## Decision
 
-User (2026-11-22, asked with the table above): a real fire light, "every type
-220 fire barrel in every level", out when broken, one rule for all levels.
+User (2026-11-22, asked with the table above): a real fire light, for every type
+220 fire barrel in every level, out when broken, one rule for all levels.
 
 ## Change
 

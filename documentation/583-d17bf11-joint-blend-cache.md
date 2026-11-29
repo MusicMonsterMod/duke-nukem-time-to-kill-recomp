@@ -5,7 +5,7 @@ proposal 4 of [note 580](580-d17bf7-fighting-enemy-cost.md). Title code (the
 redraw blends, Modernized) and one framework change (the entry-hook lookup,
 both profiles, same behaviour).
 
-Status: Done (user-accepted 2026-11-29: "perfect. lock it in close it out. excellent").
+Status: Done (user-accepted 2026-11-29).
 
 ## 1. What changed
 

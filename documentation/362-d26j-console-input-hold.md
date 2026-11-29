@@ -1,6 +1,6 @@
 # D26J - The console holds input; Duke keeps his state
 
-Status: Done (user-accepted 2026-11-02: "excellent work, accepted"). Board: `MODERNIZATION_JOBS.md` D26J.
+Status: Done (user-accepted 2026-11-02). Board: `MODERNIZATION_JOBS.md` D26J.
 
 ## Cause (confirmed)
 
@@ -89,8 +89,8 @@ unchanged after every run.
 
 ## Round 2 (user playtest, 2026-11-02)
 
-User: "it still seems to be taking mouse input and it just vibrates around
-when the console is open", and with the console open, defocusing the window
+The user reported that the view still took mouse input and vibrated while
+the console was open, and that with the console open, defocusing the window
 made a crouched Duke stand and a jetpack Duke land.
 
 - Vibration: the presenter's late look (`input_live_look`) peeks queued SDL

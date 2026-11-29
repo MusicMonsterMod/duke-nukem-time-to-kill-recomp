@@ -134,7 +134,7 @@ base cost is the program's arithmetic and its register pressure.
 
 ## 8. Follow-up: the user's test 1 on the laptop (MEASURED)
 
-User, 2026-11-18, first person: "it literally went down to 22fps". Session
+User, 2026-11-18, first person: the frame rate fell to 22. Session
 log (`recomp/analysis/play/logs/` on the laptop); host idle throughout (AC,
 no backups, updates or timers, nothing in the journal).
 
@@ -153,7 +153,7 @@ no backups, updates or timers, nothing in the journal).
   Worker profile (670 and 945 samples): first person and third person alike,
   about 80% the game's own code, host drawing 22-26%, objects 20-26%. Not a
   GPU pass; D23AL.
-- GOLD AND GUNS at UI slot 9 (user: "like 20 something unique frames"),
+- GOLD AND GUNS at UI slot 9 (user: about 20-something new pictures a second),
   the lab's identical copy, first person, standing: new pictures median
   24.4-26.1, lowest tenth 21; worker 96% (about 19 ms a job against 7.5 facing
   away), 21-35 of 50-55 finished jobs a second shown in time; GPU about 85%
@@ -163,8 +163,8 @@ no backups, updates or timers, nothing in the journal).
 
 ## 9. The slot 9 view itself (MEASURED, desktop, the lab's identical copy)
 
-User: "why dont we try perhaps actually analyzing that area in my statesave
-... if the end user doesnt see any physical difference im 100% here for it".
+The user proposed analysing that area in the save state, and approved any
+cut the player cannot see.
 
 - Not a vast area: a narrow mine tunnel (GOLD AND GUNS). Host visibility:
   10 rooms, 48 world pieces, about 160 world polygons a frame. Objects: about

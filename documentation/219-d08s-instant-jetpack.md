@@ -4,7 +4,7 @@
 
 ## Acceptance
 
-User: "this is it!!! lock it in, close it out". The final revision is accepted.
+User accepted. The final revision is accepted.
 Ground lift and midair height hold are locked in. Build/native and live test
 evidence below remains valid; closeout changes documentation only. Historical
 candidate sections retain the acceptance state at the time of each test.

@@ -254,7 +254,7 @@ constexpr uint32_t mask_blocks=4, region_mask_bytes=mask_frame_bytes*(mask_block
 static_assert(mask_blocks%host_regions==0,"regions share the Bio Mask blocks evenly");
 // D08A53 round 3: rank 0 for the quick/door kick leg, 1 for the weapon, hands
 // and arms; the leg is drawn first, so the guns and hands always cover it (the
-// user: the kick "should always be below his hands and the guns").
+// user: the kick always stays below his hands and the guns).
 struct HeldPacket { uint32_t prim,tag; double z; uint8_t rank; };
 std::vector<HeldPacket> held_packets;
 uint32_t held_frame;
@@ -1669,14 +1669,14 @@ bool repeated_corner_triangle(Poly& p) {
 // 0x80011020 entry: a0 mesh, a1 ordering table, a2 render context, a3 bitmap.
 void scene_glows(CPUState* cpu);   // D41S (after prop_glows)
 // D57O: the one corner of GOLD AND GUNS' lava pit (UI slot 10, room 49)
-// whose striped texture is laid slanted (user, 2026-11-24: "it's just the one
-// texture in that exact spot"). The sloped corner triangle (texture entry
+// whose striped texture is laid slanted (user, 2026-11-24: only that one
+// texture in that exact spot). The sloped corner triangle (texture entry
 // 1782, used by no other face on level 3) carries u along its level top edge,
 // but its bottom corner copied the far end's u, so the stripes ran along the
 // diagonal. Like the lava band's corner triangle to its right (entry 1784),
 // the bottom corner now takes the u of the top corner straight above it in x
 // (u 0), so the stripes run down the slope as on the sloped band beside it,
-// seamless along their shared edge (user: "turned more counter clockwise").
+// seamless along their shared edge (user: turned further counter-clockwise).
 // Developer: DNTTK_SLANT_FIX=0 leaves it.
 bool slant_fix_on() {static const bool on=[] {const char* e=std::getenv("DNTTK_SLANT_FIX");return !(e && e[0]=='0');}();return on;}
 void upright_slanted_triangle(uint32_t mesh,int16_t tex,Poly& p) {

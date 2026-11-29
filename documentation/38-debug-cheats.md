@@ -173,8 +173,8 @@ See [next-session brief](39-next-iteration-brief.md).
 
 ## `dnkroz` gives the jetpack (2026-10-06 follow-up, needs playtest)
 
-User, during the D08Q6 retest: "i think dnkroz isnt applying the jetpack ...
-it should also give the jetpack too". A live check from a clean LEVEL00 start
+User, during the D08Q6 retest: `dnkroz` did not seem to give the jetpack,
+and it should. A live check from a clean LEVEL00 start
 (god off, no jetpack) confirmed it. `dnkroz` turned god mode on, but the pack
 stayed unowned (`+0x358` 0, fuel 0), so J did nothing. Unlimited fuel already
 worked for an owned pack: 600 frames of flight stayed at 9000 in either cheat

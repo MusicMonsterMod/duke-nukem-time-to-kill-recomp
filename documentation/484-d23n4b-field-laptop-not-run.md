@@ -1,11 +1,11 @@
 # 484 - D23N4b on the field laptop: not run (its condition not met)
 
-Autonomous session of 2026-11-16, part 2 of the chain. User: "Only if N4b
-is exact and cheaper: field laptop, update its checkout and build,
-CPU/power/clock/cadence at 120/180/240 on vs off in the same views
+Session of 2026-11-16, part 2 of the chain. Scope (selected by the user):
+only if N4b is exact and cheaper, on the field laptop: update its checkout and
+build, CPU/power/clock/cadence at 120/180/240 on vs off in the same views
 (interleaved runs, at least 2 each), then D23Y7 and D23AA re-measured with
-N4b on, offscreen and once on the real display. Leave the default-on
-decision for me."
+N4b on, offscreen and once on the real display; the default-on decision is
+left to the user.
 
 ## Decision (MEASURED on the desktop, note 483)
 

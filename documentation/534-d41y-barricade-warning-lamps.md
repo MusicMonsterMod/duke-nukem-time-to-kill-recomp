@@ -1,8 +1,7 @@
 # D41Y - Construction barricade warning lamps
 
-2026-11-22. **Done, user-accepted** ("lock it in and close it out!"). User, accepting D41X in a new UI slot 12
-save: "add flashing lights to this object too, this kind of construction
-barrier thing".
+2026-11-22. **Done, user-accepted**. User, accepting D41X in a new UI slot 12
+save: add flashing lights to this construction barrier object too.
 
 Private runs only: lab `recomp/analysis/d41y/` (local; `probe.py` from the
 D41X probe, private profile and a copy of the lab cards, offscreen on the

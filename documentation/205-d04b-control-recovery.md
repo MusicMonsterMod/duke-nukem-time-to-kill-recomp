@@ -90,7 +90,7 @@ before the final recovery fix), `fix2.json`, `rate-*.json`, `rates.txt`,
 
 ## Acceptance and bounded follow-up
 
-User accepted the behavior as "way better" and authorized a quick polish pass,
+User accepted the behavior as a clear improvement and authorized a quick polish pass,
 then commit/push and closeout. They still observe a split-second interruption
 when Escape immediately follows a load, with automatic recovery. This report
 is retained rather than claiming the interruption is entirely gone.

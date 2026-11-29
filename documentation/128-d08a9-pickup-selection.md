@@ -1,13 +1,11 @@
 # D08A9 - Picked-up gadget becomes the switcher selection
 
-Status: **Done** (user-accepted 2026-10-08: "fully accepted, working
-beautifully"). Modernized only; Vanilla
+Status: **Done** (user-accepted 2026-10-08). Modernized only; Vanilla
 unchanged.
 
-User request (2026-10-07): "when an inventory item is picked up, that item
-should be the one selected in the switcher. i.e. you pick up biomask, then that
-should be the selected item. you pick up jetpack, that should be the selected
-item etc. that's how it worked in duke3d and i want that feel to exist here."
+User request (2026-10-07): a picked-up inventory item should become the
+switcher selection (pick up the biomask and it is selected; pick up the
+jetpack and it is selected), as in Duke3D, to carry that feel over.
 
 ## Behaviour
 

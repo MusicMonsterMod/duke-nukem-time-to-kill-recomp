@@ -36,7 +36,7 @@ Local scripts/logs: `recomp/analysis/d21a/`.
 User accepted the revised handoff. No natural low-ceiling
 route was newly played; existing stand-up clearance remains authoritative.
 Closeout, implementation/tests/documentation commit and push are authorized
-as MusicMonsterMod: "perfect! lock it in, close it out". D08K12 and D21A are
+as MusicMonsterMod. D08K12 and D21A are
 Done; no next job started.
 
 ```sh

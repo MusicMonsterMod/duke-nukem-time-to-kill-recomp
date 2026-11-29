@@ -1,6 +1,6 @@
 # D10H2 - Pistol chase: rounds that leave on target land
 
-2026-11-07. Status: Done (accepted and closed 2026-11-07: "lock it in and close it out. insane work"). Follows the D10H1 lab
+2026-11-07. Status: Done (accepted and closed 2026-11-07). Follows the D10H1 lab
 ([note 389](389-d10h1-weapon-feel-lab.md)), D10G4
 ([note 387](387-d10g4-shoot-what-you-see.md)) and D10H3
 ([note 403](403-d10h3-eduke32-auto-aim.md)). Executable

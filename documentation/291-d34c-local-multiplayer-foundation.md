@@ -97,8 +97,8 @@ python3 recomp/tools/local/run.py
 
 ## User acceptance and closeout, 2026-10-28
 
-User: "lock it in, close us out. two player now works and is fundamentally
-how it plays off the disk". The current original-style two-player baseline
+User accepted: two-player works and plays fundamentally as it does from the
+disc. The current original-style two-player baseline
 and D34C ownership foundation are accepted for retention. This explicitly
 authorizes implementation, tests and documentation commit/push closeout as
 MusicMonsterMod.

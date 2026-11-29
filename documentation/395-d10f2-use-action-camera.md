@@ -6,9 +6,8 @@
 
 ## Report
 
-User (2026-11-04), UI slot 11 (runtime 10): "when you open the door, duke
-exhibits a problem there where the camera just goes behind something and looks
-dumb".
+User (2026-11-04), UI slot 11 (runtime 10): when Duke opens the door there,
+the camera goes behind something and looks wrong.
 
 ## Cause (measured)
 
@@ -75,5 +74,5 @@ touch that file. No framework edit; the runtime patch export is unchanged.
 
 ## Acceptance (2026-11-05)
 
-User: "honestly incredible work. lock it in and close it out." Done as implemented; the limits above
+User accepted. Done as implemented; the limits above
 stay recorded.

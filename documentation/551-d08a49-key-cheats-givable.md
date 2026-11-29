@@ -1,11 +1,11 @@
 # D08A49 - Key cheats give only the mission items the level can give
 
-2026-11-23 (overnight session). **Done, user-accepted** ("solid work!!! lock it in and close it out"). Job:
+2026-11-23 (overnight session). **Done, user-accepted**. Job:
 [D08A49](../jobs/items.md#d08a49---key-cheats-never-give-a-mission-item-the-level-cannot-give).
 
-User, 2026-11-23: "when doing dnstuff etc on gold and guns, it gives you that
-mystery key remember? that key we prevented showing in the mission items
-because it doesnt really exist. prevent that."
+User, 2026-11-23: `dnstuff` and the other cheats on GOLD AND GUNS gave the
+mystery key, the one already kept out of the mission items because it does
+not really exist; prevent that.
 
 Private runs only: lab `recomp/analysis/d08a49/` (local; its own card copy,
 offscreen, debug port; the player's saves and settings hashed before and

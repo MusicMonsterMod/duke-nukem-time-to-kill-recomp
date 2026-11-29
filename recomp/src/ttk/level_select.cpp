@@ -107,8 +107,8 @@ void init_hook(CPUState* cpu,uint32_t address) {
     psx_mod_write_word(level,uint32_t(n));
 }
 
-// D26L4: the list as a grid, one row per era (user 2026-11-27: "it just feels
-// like a brick wall of text"). Tabs separate the cells; the console lines a
+// D26L4: the list as a grid, one row per era (user 2026-11-27: the list read as a
+// wall of text). Tabs separate the cells; the console lines a
 // block of tabbed rows up (elastic tab stops) and colours the label, numbers
 // and names. Era rows follow level_era() (the savestate panel's).
 struct Row {const char* label;std::array<int,3> levels;};

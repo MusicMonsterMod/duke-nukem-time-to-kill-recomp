@@ -4,10 +4,9 @@
 [note 390](390-d10h4-shot-on-press.md)); lab of D10H1
 ([note 389](389-d10h1-weapon-feel-lab.md)).
 
-User, after the D10H4 build: "holding down fire for example on the pistol, has
-a kind of wonky feel to the shooting consistency if that makes sense, in
-comparison to eduke32", then "let's do it now! this might actually get us to
-the 1:1 i want for this!!"
+User, after the D10H4 build: holding fire, for example on the pistol, felt
+uneven in its consistency compared with EDuke32; the user selected the job at
+once as a route to 1:1 parity.
 
 ## Why held fire wobbled (measured and read)
 
@@ -85,9 +84,9 @@ unchanged after every run.
 
 ## Playtest 1 (2026-11-05): uneven rate after a reload is CPU SPEED
 
-User: "It feels good, but the shoot rate for the desert eagle still feels
-"inconsistent", especially after a reload. just holding down fire seems to
-have a variable fire rate". Held 9 s through two reloads at the player's CPU
+User: it feels good, but the Desert Eagle's rate of fire still felt
+inconsistent, especially after a reload; held fire seemed to have a variable
+rate. Held 9 s through two reloads at the player's CPU
 SPEED 150: every shot was paced (50 clock units, 55 when an update crossed
 the boundary), but under fire the game drops to three-field (50 ms) updates,
 more often after the first reload (about 3.7 s of firing). A shot can only
@@ -113,9 +112,9 @@ about 1.1 s every 22 rounds (original). Host CPU cost of 200 was not measured.
 
 ## Fire CPU (2026-11-05): steady at CPU SPEED 150
 
-User: "Fix D10H6's uneven rate without changing CPU SPEED ... run the game's
-updates faster only while a RETRO weapon is firing, so swimming and movement
-are untouched."
+User direction: fix D10H6's uneven rate without changing CPU SPEED, by
+running the game's updates faster only while a RETRO weapon is firing, so
+swimming and movement are untouched.
 
 - `weapon_feel_cpu` (`weapon_feel.inc`, from the player update): while fire is
   held on a RETRO weapon (Desert Eagle, Combat Shotgun, Gatling, RPG, Freezer)
@@ -155,15 +154,15 @@ Water (`water.py`, a private copy of the user's UI save slot 2, runtime 1,
 walk forward into the water; swim mode 5, submerged; Desert Eagle): 6-9 shots
 per 2 s strafe and 0 boosted updates; swim strafe left / right 616-637 /
 653-675 units per second with or without fire, the same with the boost forced
-off (100). User playtest 2 (2026-11-05): "it's playable still, the
-difference feels subtle".
+off (100). User playtest 2 (2026-11-05): still playable, the
+difference subtle.
 
 Not verified: the real mouse on the player's display, climbs. The swim pace's dependence on CPU SPEED itself
 (`pace_nominal_dt`) is an open finding, not changed here.
 
 ## Playtest 3 (2026-11-05): the rate changed while running
 
-User: "the weapon rate of fire changes when duke moves". `moving.py` (CPU
+User report: the weapon's rate of fire changed when Duke moved. `moving.py` (CPU
 SPEED 150, 180 Hz, fire held 2.5 s per move): standing, walking, strafing,
 backing up and diagonal runs fired every 167 ms on track 16, but running
 forward, back or sideways the Desert Eagle fires from upper track 10 (keys 57
@@ -189,8 +188,8 @@ Suites after the fix: `ttk-controls-test` (camera fixture, 147 PASS),
 
 ## Revision 4 (2026-11-05): water, a launcher switch, no wall stumble
 
-User: "i can confirm that duke's firing rate is actually different in the
-water. I'd say add a flag in", and "that stumble has gotta go".
+The user confirmed that Duke's firing rate differed in the water, asked for a
+flag, and asked for the stumble to be removed.
 
 - Water (`water_rate.py`, a private copy of UI save slot 2): the Desert Eagle
   fires from track 10 there too, but pacing skipped water (its readiness test

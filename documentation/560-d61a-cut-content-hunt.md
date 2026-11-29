@@ -1,7 +1,6 @@
 # D61A - Cut-content hunt: what Time to Kill left on the disc
 
-Status: **Done 2026-11-26** (selected by the user: "work autonomously on
-all this"; closed: "lock it in and close it out"). Built on D61's atlas and goto ([note 559](559-d61-level-atlas.md)).
+Status: **Done 2026-11-26** (selected and accepted by the user). Built on D61's atlas and goto ([note 559](559-d61-level-atlas.md)).
 
 Everything here is derived from the owned disc and stays local: extracted
 files, sounds, speech, photographs and RAM dumps are under `research/d61a/`

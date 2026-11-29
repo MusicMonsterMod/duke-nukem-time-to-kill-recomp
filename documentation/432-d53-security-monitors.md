@@ -1,20 +1,19 @@
 # D53 - Security monitors, Duke 3D style
 
-Status: Done (user-accepted 2026-11-09: "lock it in and close it out").
+Status: Done (user-accepted 2026-11-09).
 Follow-ups: D53A (the screen keeps a low-res live picture as you walk away),
 D41K (props in dynamic light), D23I (memory growth, seen meanwhile).
 
 ## Request
 
-User, slot 9: "In duke3d, there was a recognizable UI over the security
-cameras, you knew you were looking at the security cam view. Duke TTK doesnt
-really have that." The monitors should look like Duke 3D's ("Many times have I
-just walked past those screens in the subway"), be bigger ("the native TTK ones
-just look insignificant"), give off light, and have a settings switch between
+User, slot 9: Duke 3D had a recognizable UI over the security cameras, so you
+knew you were looking at a security camera view; TTK does not really have one.
+The monitors should look like Duke 3D's (the subway screens were easy to walk
+past), be bigger (the native TTK ones look insignificant), give off light, and have a settings switch between
 the TTK and Duke 3D looks. The design proposal (artifact) was approved with
 option B (a Duke-style TV face), the 4:3 overlay placement and a screen light.
-During the buildout the user asked to go "a lot closer to how duke3d's
-security screen worked", match its colours, its glass and its bezel, fix the
+During the buildout the user asked to go a lot closer to how Duke 3D's
+security screen worked, match its colours, its glass and its bezel, fix the
 bezel's bottom, and keep the screen text generic (no level names) so the same
 asset suits every security screen, custom levels included.
 
@@ -112,12 +111,11 @@ Lab `recomp/analysis/d53/lab.py tour` (private copy of UI slot 9, offscreen):
 
 ## Revision 2 (user, first playtest feedback)
 
-User: "excellent work for the first iteration - now when the 3d object enters
-your peripheral vision, it disappears, maybe a culling thing like we
-experienced with the train. can you also make the texture of the tv borders
-not look like stretched pixels ... the white glow on the record red dot
-[doesn't work]. also can we make the console by the door emit light too,
-right at the controls section!"
+User, on the first iteration: the 3D object disappears as it enters
+peripheral vision, perhaps culling as with the train; the TV border texture
+should not look like stretched pixels; the white glow on the red record dot
+did not work; and the console by the door should emit light too, at its
+controls section.
 
 - **Edge culling (cause confirmed).** The game culls a prop by the bounds it
   keeps (+0x4c: min x,y,z, a fourth half, max x,y,z, radius +0x5a), copied
@@ -143,10 +141,9 @@ right at the controls section!"
 
 ## Revision 3
 
-User: "the only part of the console i want to glow is that section on the
-right hand side where the controls are ... only the part the user would
-interact with", and "when you get far away enough from the control room
-there, the light emission from the security monitors goes off".
+User: only the console's right-hand controls section, the part the player
+interacts with, should glow; and far enough from the control room the
+security monitors' light emission switched off.
 
 - **Keypad.** The controls are a separate prop: type 477 (interactive,
   subtype 21), one 256x192 quad lying on the console's right section, red
@@ -170,15 +167,15 @@ there, the light emission from the security monitors goes off".
 
 User: the CAM 1-3 rows assume three cameras; the screen must suit any
 security monitor. Four row sets were mocked up (status, feed, sweep, log);
-the user chose B, "it's gotta be B feed": FEED LIVE / LINK SECURE / TAPE
+the user chose B, the feed set: FEED LIVE / LINK SECURE / TAPE
 REC, describing the one feed behind the screen, in the same layout and
 density. `make_tv_layers.py` then `assemble_atlas.py` rebuilt the atlas.
 
 ## Revision 5: the power switch (UI slot 10)
 
-User: "in slot 10, i want this power button to emit light ... nothing draws
-the players attention to it. so the button console and the texture above it.
-make it look really cool". At Duke (-7471, 50691) in LEVEL00 a wall power
+User: in slot 10 the power button should emit light, since nothing draws the
+player's attention to it: the button console and the texture above it, made to
+look striking. At Duke (-7471, 50691) in LEVEL00 a wall power
 switch: a type 477 keypad (subtype 38, the same mesh as the console's) under
 a type 481 sign, a 256x260 quad (first corner (-128, 130, 0)) with a yellow
 lightning bolt on blue.
@@ -206,8 +203,8 @@ strength 1.8 (no pulse); the glow block is allocated on the first live frame.
 
 ## Revision 6: brighter screens
 
-User, slot 9: "increase the light emission of the screens themselves ...
-just the screens". The screen faces' fixed colour (flicker around it) rose
+User, slot 9: increase the light emission of the screens themselves, and only
+the screens. The screen faces' fixed colour (flicker around it) rose
 from 140 to 230 (`screen_base`, `DNTTK_SCREEN_LEVEL` 64..251); the bezel,
 box and the wall light are unchanged (the light follows only the flicker).
 Lab at 140 / 200 / 240: 240 read most lit but lifted the glass toward plum;
@@ -216,8 +213,8 @@ bezel and wall pixels equal (`research/before-after/D53/screens-pair.png`).
 
 ## Revision 7: a glow ring around the screen
 
-User: the border "looks a little too dark when the lights go off ... a touch
-of light haze around it". The TV is a glow mesh (no dynamic light), so its
+User: the border looked a little too dark with the lights off; add a slight
+light haze around it. The TV is a glow mesh (no dynamic light), so its
 bezel follows only the room's own light. Added (nothing existing changed):
 
 - **Atlas:** a 32x16 haze gradient at (144,192), new Photon layer

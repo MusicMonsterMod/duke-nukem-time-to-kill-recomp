@@ -1,14 +1,13 @@
 # D08J4 - Climbable ceilings: camera-relative travel, no mid-span drops
 
-Status: **Accepted** (2026-10-07, user: "it's a complete winner for me. I totally accept"). Modernized only; Vanilla unchanged.
+Status: **Accepted** (2026-10-07, user-accepted). Modernized only; Vanilla unchanged.
 
-User report (2026-10-07): "duke is supposed to be able to jump and climb across
-this ceiling like monkey bars but he just randomly falls." With the video
-`research/screencaps/Video_2026-10-07_17-49-43.mp4`: "I firstly just intended
-to jump to the ledge, but Duke grabs the ceiling. this is fine ... The ceiling
-monkey bar stuff is all tank controls! you absolutely do not move the way you
-want, you move the way duke is facing ... i couldnt actually make it to the
-ledge as duke then just falls off."
+User report (2026-10-07): Duke should be able to jump and climb across this
+ceiling like monkey bars, but he randomly falls. With the video
+`research/screencaps/Video_2026-10-07_17-49-43.mp4`: the user meant to jump to
+the ledge and Duke grabbed the ceiling, which was fine; but the ceiling
+traversal used tank controls (Duke moved the way he faced, not the way the
+player pushed), and Duke fell off before reaching the ledge.
 
 Test location: the user's UI slot 3 (savestate file 02), re-saved at the top of
 the medieval chain, SHA-256

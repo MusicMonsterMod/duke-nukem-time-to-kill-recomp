@@ -1,8 +1,7 @@
 # D61 - Level atlas and goto: see every part of every level, and go there
 
-Status: **Done 2026-11-25** (user: "lock it in and close it out"; built the same day, scope agreed with the user
-2026-11-24; full buildout authorized: "you may proceed autonomously until all
-components are done and this feature is working to a high standard").
+Status: **Done 2026-11-25** (user accepted; built the same day, scope agreed with the user
+2026-11-24; full buildout approved, every component to a high standard).
 
 Two parts, built to work together:
 
@@ -103,8 +102,8 @@ above makes any recurrence visible.
 
 ## Fix: Duke's body and gun sound after a goto or warp (2026-11-25)
 
-User report: after `goto room 17` Duke "materializes without a body". His
-shots make "a quite little pip pap sound instead of the real blast". The same
+User report: after `goto room 17` Duke appeared without a body, and his
+shots made a quiet little pop instead of the real blast. The same
 happened in agent-made saves: UI slot 5 lost Duke's body after a 180-degree
 turn, and the D53D security-monitor saves loaded without his body.
 
@@ -147,8 +146,8 @@ follow the same link; the user's ear decides.
 ## Fix: still swimming after a goto out of water (2026-11-25)
 
 User report: in GOLD AND GUNS, `goto room 10` (underwater), then a few seconds
-later `goto room 8` (land), and Duke "still thinks he's underwater, cant
-control properly, and then suffocates".
+later `goto room 8` (land), and Duke still behaved as if underwater, could
+not be controlled properly, and then suffocated.
 
 - **Cause.** Dumps of Duke's struct on land (room 8), underwater (room 10) and
   back. Both mode bytes (`+0x22C`) stayed 5/5 (land 0/0), the animation stayed
@@ -182,7 +181,7 @@ control properly, and then suffocates".
 
 ## Console help and forms (2026-11-25)
 
-User: the help was "quite hard to follow", and they were trying to reach a
+User: the help was hard to follow, and they were trying to reach a
 hidden level.
 
 - `goto help` (and `goto` alone) is now a list of examples, one per line, each
@@ -208,8 +207,8 @@ hidden level.
 
 User report (TIME TO KILL): `goto room 12`, walk into the club and its music
 plays; `goto room 17` and it goes on playing. The user asked whether this is
-the drowning bug again ("the game sets a flag but teleporting somewhere else
-doesnt unset it"), and whether "the bug could affect pretty much any state".
+the drowning bug again (the game sets a flag that teleporting elsewhere
+does not clear), and whether the bug could affect almost any state.
 Yes: any state the game changes when Duke crosses a room boundary.
 
 - **Mechanism** (disassembled):
@@ -249,7 +248,7 @@ Yes: any state the game changes when Duke crosses a room boundary.
 
 ## Modernized controls in the hidden levels (2026-11-25)
 
-User report: in True Grit "modern controls and first person doesnt work".
+User report: in True Grit, modern controls and first person did not work.
 
 - **Cause.** Modernized controls authenticate the loaded level overlay
   (`control_guards.inc` `level_overlays`, made by

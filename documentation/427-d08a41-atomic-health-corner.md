@@ -1,15 +1,13 @@
 # D08A41 - Level 0 atomic health moved out of its corner
 
-Status: **Done** (user-accepted 2026-11-09: "much smoother. great work! lock it
-in and close it out"). Modernized only; Vanilla unchanged.
+Status: **Done** (user-accepted 2026-11-09). Modernized only; Vanilla unchanged.
 
 ## Report
 
-User, UI slot 8 (level 0, the stone room): "the hitbox for this atomic health
-means it's difficult to pick up. i think the original devs put it slightly too
-far into the corner ... you can test by simply walking into the atomic health
-and duke wont always pick it up". Then: "i really dont mind if you just bring
-the atomic health forward!"
+User, UI slot 8 (level 0, the stone room): this atomic health was hard to
+pick up, likely placed slightly too far into the corner by the original
+developers; walking into it, Duke did not always pick it up. The user then
+approved simply bringing the atomic health forward.
 
 ## Cause (measured)
 

@@ -1,7 +1,7 @@
 # Running weapon selection, running presentation and frozen view intake
 
-2026-10-26. Backlog only. User requested three jobs and permitted "a touch of
-investigation now". No new gameplay implementation, build or game launch.
+2026-10-26. Backlog only. User requested three jobs and permitted a little
+investigation now. No new gameplay implementation, build or game launch.
 D36H1 is separately accepted; its closeout does not start these jobs.
 
 Evidence labels follow note 257: U/H = user report or unverified hypothesis;

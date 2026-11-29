@@ -1,14 +1,14 @@
 # D53E - Live options reach the redraw workers
 
-2026-11-21. Done (user-accepted: "it's working! looks great"); follow-up D53F (note 530). Labels: U user request, S source reading, L
+2026-11-21. Done (user-accepted); follow-up D53F (note 530). Labels: U user request, S source reading, L
 isolated runtime observations.
 
 ## Report
 
-U, UI slots 9 and 10: "changing the security monitor type back to ttk in
-settings does not seem to revert these, weirdly the original ones show in the
-pause menu! but when changing the setting, the monitors stay as they are and
-you see their original lamp color."
+U, UI slots 9 and 10: changing the security monitor type back to TTK in
+settings did not revert these; the original ones showed in the pause menu,
+but after the setting changed the monitors stayed as they were, with their
+original lamp colour.
 
 ## Cause
 
@@ -78,7 +78,7 @@ Shots in `recomp/analysis/d53e/shots/` (local).
 ## Not changed
 
 - The TTK look's red light from the monitors' baked sign lamps (note 528), turned down since in D53F (note 530):
-  U 2026-11-21, "i dont mind that red lamp when on regular mode. lets leave
-  for now and i'll check it when you're done and refine from there".
+  U 2026-11-21: the red lamp in the regular mode was acceptable for now, to be
+  checked and refined after the job.
 - Not checked on the real display or in the real OPTIONS screen by hand; the
   console runs the menu's own apply path.

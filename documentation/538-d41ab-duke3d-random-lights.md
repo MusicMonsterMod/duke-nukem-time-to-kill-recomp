@@ -1,10 +1,9 @@
 # D41AB - Duke 3D random lights (train beacon)
 
-2026-11-22. **Done, user-accepted** ("lock it in and close it out. ten out of ten"). User, accepting D41AA: "my crosshair is
-pointing at that overhead light. i wonder if we can make that blink in the
-same way that duke3d's lights can blink. i essentially want to reimplement
-that exact aesthetic ... its essentially a random flickering effect, it
-doesnt look like a glitch, its got a real aesthetic to it."
+2026-11-22. **Done, user-accepted**. User, accepting D41AA (crosshair on the overhead
+light): make it blink the way Duke 3D's lights blink, reimplementing that
+exact look: a random flicker that reads as a deliberate aesthetic, not a
+glitch.
 
 Private runs only: lab `recomp/analysis/d41ab/` (local; `probe.py` from the
 D41AA probe, private profile and a copy of the lab cards with the user's UI

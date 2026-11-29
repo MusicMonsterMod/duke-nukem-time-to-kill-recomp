@@ -101,7 +101,7 @@ text-only revision. Current executable SHA-256: `37b2f270bb73c026ac094963adf283e
 
 ## Acceptance and closeout
 
-User: "great work. fully accept, close it out". D35B is Done, including the
+User accepted. D35B is Done, including the
 requested First Person / Third Person labels. Implementation, regression tests,
 manual, board and supporting documentation are included in authorized closeout
 as MusicMonsterMod. The accepted executable is the display-label revision above.

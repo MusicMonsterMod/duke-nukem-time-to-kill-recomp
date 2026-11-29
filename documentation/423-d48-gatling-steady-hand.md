@@ -1,8 +1,8 @@
 # D48 - Steady left hand on the Gatling gun
 
-2026-11-08. Done, user-accepted. User: "can we stabalize duke's left hand with the
-gatling gun, i dont think it needs to violently shake backwards and forwards
-... is that really how the game wants to do it?" The D36 audit
+2026-11-08. Done, user-accepted. The user asked for Duke's left hand on the
+Gatling gun to be steadied: it shook violently backwards and forwards, and the
+question was whether the game really intends that. The D36 audit
 ([note 257](257-d36-first-person-presentation-audit.md)) and the D36H5 arm
 notes ([305](305-d36h5-contact-arm-rig.md), [306](306-d36h5-interaction-arm-coverage.md))
 apply. Evidence labels: S source, L private runtime, U user report.
@@ -95,7 +95,7 @@ Candidate executable SHA256:
 
 ## Acceptance - 2026-11-08
 
-User playtest: "excellent, once back to the hold you just did, let's lock it
-in and close it out, im very happy with it". An Advanced menu toggle for the
-grip was started and then dropped at the user's request ("stop / revert");
+User playtest: accepted, with the hold of the candidate restored. An Advanced
+menu toggle for the grip was started and then dropped and reverted at the
+user's request;
 no toggle ships. The accepted executable is the candidate above.

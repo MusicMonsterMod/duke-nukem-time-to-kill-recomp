@@ -1,10 +1,10 @@
 # D23A — Modernized frame budget: the code-identity guard cost
 
-**Done - 2026-09-29 (user-accepted):** "the in game stutter fix works fine".
+**Done - 2026-09-29 (user-accepted):** the in-game stutter fix works.
 
 ## Report
 
-"I'm getting that stuttering audio / slowness issue" (2026-09-29, before
+User: the stuttering audio and slowness were back (2026-09-29, before
 the D08Q jetpack playtest). The symptom has recurred across sessions
 (D18A "club starvation": paced captures below normal frame rate, output
 queue starved, crackle).

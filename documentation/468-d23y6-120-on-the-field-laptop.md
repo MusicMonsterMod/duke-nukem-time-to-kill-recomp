@@ -1,9 +1,9 @@
 # 468 - D23Y6: FRAME RATE 120 on the field laptop, SIMPLE at 2x
 
-User, 2026-11-13: "our goal needs to be to make 120fps playable on this
-laptop. even at simple settings. the simple profile needs to ideally be 2x,
-1x is really bad btw ... 120fps does sort of work, but i feel its jerkier now
-than when i playtested it on the gold and guns level a few hours ago."
+User request, 2026-11-13: make 120 fps playable on this laptop, even at
+SIMPLE, with SIMPLE ideally at 2x (1x looks poor). 120 fps partly worked but
+felt jerkier than in a playtest on the gold and guns level a few hours
+earlier.
 
 Machine: the field laptop of note 461 (i7-5600U, 2 cores and 4 threads, HD
 Graphics 5500, one 15 W package, a 1920x1080 panel at 60.01 Hz under the XFCE

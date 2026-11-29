@@ -1,25 +1,25 @@
-# 496 - D23AB: three machines at 60, 120 and 180 (citadel, field laptop, desktop)
+# 496 - D23AB: three machines at 60, 120 and 180 (the TV PC, field laptop, desktop)
 
-Autonomous three-machine session of 2026-11-16. User: "citadel: clone the
-repo, venv, copy my owned disc image ... build, and set up its lab like the
-laptop's ... Record its AUTO choices (cores, GPU probe, GRAPHICS grade). C1.
-Baseline on citadel: FRAME RATE 60/120/180 at AUTO and at ULTRA, UI 2, 8,
+Three-machine session of 2026-11-16. Scope (selected by the user): the TV
+PC: clone the repo, venv, copy the owned disc image, build, and set up its lab
+like the laptop's; record its AUTO choices (cores, GPU probe, GRAPHICS grade). C1.
+Baseline on the TV PC: FRAME RATE 60/120/180 at AUTO and at ULTRA, UI 2, 8,
 9, DUKE HILL town, FAMILY JEWELS start: game and present rates (median,
 lowest tenth), emulation thread %, worker %, GPU busy x clock, CPU clock.
 Same table on the laptop at the player's settings. Write the cross-machine
-picture: what bounds each machine (CPU vs GPU) at 120."
+picture: what bounds each machine (CPU vs GPU) at 120.
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 
-## 1. The machines and citadel's setup
+## 1. The machines and the TV PC's setup
 
-| | desktop (ripspace) | field laptop | citadel (TV PC) |
+| | desktop (the desktop) | field laptop | the TV PC (TV PC) |
 | --- | --- | --- | --- |
 | CPU | i7-5960X, 8 cores / 16 threads | i7-5600U, 2 / 4, 15 W | Ryzen 3 PRO 3200GE, 4 / 4, 35 W |
 | GPU | GTX 1080 Ti | Intel HD 5500 (shares the package) | Radeon Vega 8 (integrated, shares 5.7 GB RAM) |
 | OS | Ubuntu, kernel 6.8 | CachyOS, 7.3 | CachyOS, 7.3 |
 
-Citadel (MEASURED): the repository cloned into `~/CODE` with its
+The TV PC (MEASURED): the repository cloned into `~/CODE` with its
 submodules, a venv with the local requirements (and cmake from pip; no
 system packages changed), the owned disc copied from the desktop's `game/`
 (private, never in git; SHA-256 checked on arrival), the optional local
@@ -30,7 +30,7 @@ FRAME RATE set) and AMD GPU clock sampling; the private card copy is the
 field laptop lab's (UI slots 2, 8, 9, DUKE HILL town in private slot 4,
 the FAMILY JEWELS start in slot 11).
 
-Citadel's AUTO choices: 4 logical CPUs (no SMT), 3 redraw workers;
+The TV PC's AUTO choices: 4 logical CPUs (no SMT), 3 redraw workers;
 GRAPHICS AUTO resolved to BALANCED, but as the fallback: the GPU probe
 fails offscreen (`gpu probe: failed (video init)`), so no probe was
 cached; the real AUTO grade on its TV needs a launch on the display
@@ -41,11 +41,11 @@ Every run: offscreen (SDL's offscreen driver on the real GPU), case `cad`
 (30 s walking, turning, firing), interleaved; the host checked before each
 run (`xm.sh`: CPU idle over 3 s, I/O pressure, no package, backup, build or
 indexer process, logged to `PRE-host.log`). All runs passed the check
-except citadel's very first, which waited 20 minutes on an idle KDE search
+except the TV PC's very first, which waited 20 minutes on an idle KDE search
 runner that the check mistook for the indexer (fixed). Offscreen numbers
 leave out the display's vsync, the window present and the compositor.
 
-## 2. Citadel (MEASURED; two runs each)
+## 2. The TV PC (MEASURED; two runs each)
 
 Pictures are swaps a second from the present ring; "emulation" the
 emulation thread, "workers" the redraw workers together, in % of a core;
@@ -68,7 +68,7 @@ GPU busy at the average shader clock.
 | | FJ start | 59.9 / 57.3 | 76 | 75 | 82 | 82 @ 959 | 3176 |
 | ULTRA, 180 | all five | 59.7-60.0 / 53.2-59.0 | 69-84 | 62-82 | 74-102 | 75-84 @ 882-1058 | 3050-3252 |
 
-At 60, citadel shows 45 pictures a second offscreen while the game runs
+At 60, the TV PC shows 45 pictures a second offscreen while the game runs
 at 60 (a third of the intervals 29-40 ms): the field laptop shows 60 in
 the same runs. Whether this is the offscreen driver on Mesa/AMD or real on
 the TV needs the display (queued for the user).
@@ -101,7 +101,7 @@ the GPU 12-29% busy at 895-1974 MHz, the CPU 3,498 MHz.
 
 - Desktop: nothing at 120 (MEASURED headroom: emulation thread at most
   52%, GPU at most 29%).
-- Citadel at AUTO's 2x: close to 120 with AUTO's three workers (UI 2, 8
+- The TV PC at AUTO's 2x: close to 120 with AUTO's three workers (UI 2, 8
   and the town hold it; UI 9 and the FAMILY JEWELS start 110-114), and 120
   in all five scenes with one worker (MEASURED later the same day, the
   D23N5 A/B's runs without the restore, note 493 section 6b: UI 9 and the
@@ -120,14 +120,14 @@ the GPU 12-29% busy at 895-1974 MHz, the CPU 3,498 MHz.
   (note 494). At SIMPLE (2x) it holds 120 and 180, with the single worker
   then the limit (85% of a core at 180).
 
-So at 120 the field laptop is power-bound (GPU-led), citadel holds 120 at
+So at 120 the field laptop is power-bound (GPU-led), the TV PC holds 120 at
 2x with one worker but not with AUTO's three (CPU contention, INFERRED)
 and is GPU-bound at 4x, and the desktop has headroom. CPU-side cuts (D23N5's restore, D23Y10's tracked publish)
-help where a CPU limit shows: the laptop at 2x and citadel at 180.
+help where a CPU limit shows: the laptop at 2x and the TV PC at 180.
 
 ## 6. Real-display checks queued for the user
 
-- Citadel on its TV: launch once at GRAPHICS AUTO to take the GPU probe
+- The TV PC on its TV: launch once at GRAPHICS AUTO to take the GPU probe
   and record the grade it picks; then FRAME RATE 60 and 120 at that grade
   in UI 2 (the offscreen 45 pictures at 60).
 - Field laptop: DUKE HILL's town at ULTRA and at PRETTY at 120 (note 494).
@@ -141,5 +141,5 @@ count from the measured cores is proposed (not built).
 ## 7. Reproduce
 
 `recomp/analysis/d23ab/` on each machine (local): `xm.sh` (env PRE,
-RATES, GRADES, SLOTS, REPS, CFGS), `xmsum.py PRE`, `citadel_queue.sh`,
-`laptop_queue.sh`, `citadel_probe.sh`.
+RATES, GRADES, SLOTS, REPS, CFGS), `xmsum.py PRE`, `tvpc_queue.sh`,
+`laptop_queue.sh`, `tvpc_probe.sh`.

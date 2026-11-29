@@ -1,6 +1,6 @@
 # D08A12 - Modern dynamite: selecting it is safe
 
-2026-10-08. Status: Done (user-accepted 2026-10-08: "perfectly done"). Selecting dynamite (6, the wheel) must not
+2026-10-08. Status: Done (user-accepted 2026-10-08). Selecting dynamite (6, the wheel) must not
 commit Duke to a lit fuse. Dynamite Behaviour `modern` (Modernized default) /
 `original`; Vanilla always original.
 
@@ -92,8 +92,8 @@ full fuse (live: 3363 left at the throw, against 3510 in a quick Original throw)
 
 ## Next stick after a throw (follow-up, 2026-10-08)
 
-User: "the only thing i want is for the next stick of dynamite to be drawn
-after throwing the first one". The original empties the hand at the end of a
+User request: only that the next stick of dynamite be drawn
+after throwing the first one. The original empties the hand at the end of a
 throw (equipment 0, request byte still 14) and draws again only on the next
 fire press. Modern now queues the next stick:
 - **When it queues:** whenever a stick leaves the hand during throw animations

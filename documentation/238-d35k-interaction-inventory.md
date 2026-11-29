@@ -10,7 +10,7 @@ research result below predates that implementation and acceptance.
 
 ## Scope and result
 
-User authorized autonomous interaction research starting with the current
+User authorized interaction research starting with the current
 slot-5 toilet, building on the accepted NPC, door, mirror and crystal work.
 This pass confirms a new toilet presentation gap, decodes the shared action
 selector, and resolves direct alternate-camera entry calls in three overlays.

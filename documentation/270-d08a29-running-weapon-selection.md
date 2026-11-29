@@ -1,7 +1,6 @@
 # D08A29 - Weapon selection while running
 
-2026-10-26. Done, user-accepted. User: "otherwise this is solid work. lock it
-in and close it out". Implementation and documentation commit/push authorized.
+2026-10-26. Done, user-accepted. Implementation and documentation commit/push authorized.
 No new build or gameplay test during closeout; the evidence and scripted limits
 below are retained. D08A30 separately queues the requested inverse wheel mapping
 (up = next, down = previous); it remains Todo with no implementation.

@@ -64,7 +64,7 @@ python3 recomp/tools/local/run.py
 
 ## Acceptance - 2026-10-26
 
-User: "lock it in and close it out, this current work is a winner". D36H1 is
+User accepted. D36H1 is
 Done on that acceptance, with the candidate hash above now the accepted build.
 No further code change, build or game launch for closeout. D08A29, D36H3 and
 D35J5 were requested as backlog only, with a small source investigation permitted.

@@ -1,16 +1,15 @@
 # 470 - D41R, D41P, D23Y8, D23Y5, D23Y7, D23N2B on the field laptop
 
-Closed 2026-11-14: D41R and D41P accepted and Done (user: "accepted as the
-next incremental performance hike"); D23Y5, D23Y7, D23Y8 Blocked as measured
+Closed 2026-11-14: D41R and D41P accepted and Done (user-accepted as the
+next incremental performance step); D23Y5, D23Y7, D23Y8 Blocked as measured
 here, D23N2B In progress.
 
-User, 2026-11-14: "work on D41R, D41P, D23Y8, then re-measure D23Y5 and
-D23Y7, then D23N2B, on the field laptop, in that order, autonomously. Don't
-stop to ask; make the sensible call, write down why". Later the same day: "if
-we can get to 60hz / 120fps with at least 2x on this hardware i'll be so
-happy, even if that means using original lighting and none of our dynamic
-shadows. but if we can squeeze in some basic lighting and shadow effects, im
-here for it", and to learn from the Quake and Hexen II ports on this laptop
+Scope (selected by the user, 2026-11-14): D41R, D41P, D23Y8, then re-measure
+D23Y5 and D23Y7, then D23N2B, on the field laptop, in that order, with each
+judgement call written down. Later the same day the user set the goal: 60 Hz /
+120 fps with at least 2x on this hardware, even if that means original
+lighting and none of the dynamic shadows, with basic lighting and shadow
+effects welcome if they fit, and to learn from the Quake and Hexen II ports on this laptop
 (section 8).
 
 Machine: the field laptop of notes 461, 468 and 469 (i7-5600U, 2 cores and
@@ -234,7 +233,7 @@ builds):
 - Glows: additive halos at flames, torches and missiles (Hexen II
   `gl_glows`), a cheap impression of light.
 
-So LIVE SHADOWS OFF plus D41P is the Quake recipe; the "basic shadows" the
+So LIVE SHADOWS OFF plus D41P is the Quake recipe; the basic shadows the
 user sees in those games are planar model shadows, which we do not have.
 Proposed as D41S (a cheap shadow and glow tier for LIVE SHADOWS OFF).
 

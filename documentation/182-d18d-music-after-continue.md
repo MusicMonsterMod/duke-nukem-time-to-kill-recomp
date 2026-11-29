@@ -1,6 +1,6 @@
 # D18D - Music silent after death and Continue
 
-Job: [D18D](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21: "i can confirm the music started with no further issue").
+Job: [D18D](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21: the music started with no further issue).
 
 ## Symptom
 

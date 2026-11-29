@@ -85,8 +85,8 @@ Use CROUCH: MODERN; press F10 if gameplay input is not captured.
 
 ## Acceptance and closeout
 
-User confirmed "it works for sure!", then accepted the D21A Ctrl takeover
-correction and explicitly requested "perfect! lock it in, close it out".
+User confirmed it working, then accepted the D21A Ctrl takeover
+correction and explicitly requested closeout.
 D08K12 is Done. Implementation, tests, manual and documentation commit/push
 are authorized as MusicMonsterMod. The verification limits above are retained;
 user acceptance does not turn fixture coverage into a natural vent-route test.

@@ -4,8 +4,8 @@
 Executable measured: `c0402b1ac27410cf60976b39dd4c00bd3fc0eb6dff1dc6b0a93d917cca521b14`
 (the accepted D08J6E build).
 
-User (2026-11-04): "the free look around feels very kinda off ... you can get
-caught behind objects and such ... usually when up against close surfaces".
+User (2026-11-04): the free look felt off; the camera could get caught
+behind objects, usually when up against close surfaces.
 
 ## How the native solve works (static read of the retail executable)
 
@@ -139,26 +139,24 @@ look), D10E free look, D08J6 climb fire and the near-clip suite.
 The user reviewed the report and saved states in awkward positions (UI
 slots; runtime slot = UI - 1; private copies only):
 
-- **UI 12 (runtime 11), the apartment closet:** "part of the closet is
-  obscuring the camera". The same wardrobe case as the sweep above.
-- **UI 11 (runtime 10), the crate room:** "not as bad as I thought because
-  the code which makes objects translucent starts when the camera gets too
-  close ... the box room is playable, very playable". The native box fade
+- **UI 12 (runtime 11), the apartment closet:** part of the closet
+  obscured the camera. The same wardrobe case as the sweep above.
+- **UI 11 (runtime 10), the crate room:** less bad than expected, because
+  objects turn translucent when the camera gets too close; the user found
+  the box room very playable. The native box fade
   works; no change wanted for actor occluders (confirms the D10F1 rule that
   actor hits do not move the camera).
-- **UI 6 (runtime 5), the monkey bars:** "the camera goes above the grill
-  ... you can't really see what's going on there ... it's a bit silly that
-  it doesn't just adjust so that more of the game is visible because you
-  want to be able to look down and ... see if there are any enemies down
-  below". The camera must stay below the climbable ceiling and keep the
+- **UI 6 (runtime 5), the monkey bars:** the camera went above the grill,
+  so the player could not see what was happening; it should adjust to show
+  more of the game, since the player wants to look down and see any enemies
+  below. The camera must stay below the climbable ceiling and keep the
   floor in view (D10F1 lens probe, with D08J3A for the climb framing).
 
-User's direction: "go through a few of them and just start seeing where we
-can tighten things up where the camera does adjust to it better when it's
-against walls and not clipping into walls". Also: "we will never have it as
-good as first person I think but we've done pretty well". The proposed
+User's direction: work through a few of them and tighten the camera so it
+adjusts better against walls instead of clipping into them, accepting that
+third person will not match first person here. The proposed
 floor, return speed and the doorway rule were not answered; D10F1 starts at
 the proposed defaults and checks them with the user.
 
-D10F is Done as a research job (user closeout 2026-11-04: "close this out
-for this session"). Implementation is D10F1.
+D10F is Done as a research job (user closeout
+2026-11-04). Implementation is D10F1.

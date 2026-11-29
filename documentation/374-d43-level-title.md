@@ -1,6 +1,6 @@
 # D43 - Level title card
 
-2026-11-03. Status: Done (user-accepted 2026-11-03: "It's superb"; "I really like the red text"; locked in after the font tweak below).
+2026-11-03. Status: Done (user-accepted 2026-11-03, including the red text; locked in after the font tweak below).
 
 ## Request
 
@@ -44,15 +44,15 @@ savestate load, not after CONTINUE; red, Duke 3D style.
   text is (the game's screen width, `0x800d2210` +4, across the 4:3 picture,
   240 lines down), so it is the menu heading's size: centred horizontally,
   its top just under the crosshair's lower tip (`host_osd_title_top`), as in
-  EDuke32 (user, 2026-11-03: "a touch up" from the first placement; measured
+  EDuke32 (the user asked on 2026-11-03 to move it slightly up from the first placement; measured
   on the D42 reference frame, 1280x720: crosshair rows 353-368, title top
   370). Without a crosshair it uses EDuke32's crosshair size (15 of 720
   lines). The gap is 2 lines on 720, scaled with the picture. 4:3 and widescreen follow the presented picture.
   It sits under the D39 present tint, like the HUD.
 
 First version (2x in 480-line units, spacing 1) read about 1.8 times wider
-than the pause menu's level name; user: "the same size and kerning as the
-menu font". Measured on the same 1024x576 frame after the change: title 326
+than the pause menu's level name; the user asked for the same size and
+kerning as the menu font. Measured on the same 1024x576 frame after the change: title 326
 px wide (shadow included), 40 px tall; the pause heading 308 px wide, the same
 height. After the placement tweak, on 1024x576: crosshair rows 279-296,
 title rows 298-338.

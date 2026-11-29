@@ -1,7 +1,6 @@
 # D36 - First-person body, arms and interaction presentation audit
 
-2026-10-26. Done, research accepted. User: "ok, lock this research job in, and
-close it out. i think it's gonna be integral to working on the rest of the jobs".
+2026-10-26. Done, research accepted; the user expects it to underpin the remaining jobs.
 D36 and D36A-F are accepted, with documentation commit/push closeout authorized.
 This is the reference for subsequent first-person presentation work. Acceptance
 preserves the evidence limits below; it does not authorize implementation of
@@ -61,8 +60,8 @@ can establish visible discontinuity but cannot certify all animation frames.
 A requested weapon key is not proof of selection: the matrix below uses actual
 held record IDs. Early failed grab binding and post-death weapon samples were
 excluded; raw evidence remains for reproducibility. Slots are current reproduction
-pointers, not permanent level identities. The user's phrase "new Time to Kill
-level" is not assumed to identify a particular level. Weapon probes here use the
+pointers, not permanent level identities. The user's mention of a new Time to Kill
+level is not assumed to identify a particular level. Weapon probes here use the
 verified current slot-8 LEVEL05 scene, not an invented identification of that phrase.
 
 The audit is comprehensive in identified source paths and proposed coverage;

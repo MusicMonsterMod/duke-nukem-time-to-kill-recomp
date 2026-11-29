@@ -1,7 +1,7 @@
 # 452 - D23Q renderer restart stall after an early savestate load
 
 Date: 2026-11-12. Status: Done (user-accepted 2026-11-12 after real-display
-play with early loads: "all the save/load stuff is fine"). Lab: `recomp/analysis/perf/lab.py` cases `boot` and
+play with early loads; saving and loading behaved correctly). Lab: `recomp/analysis/perf/lab.py` cases `boot` and
 `idle` (local; offscreen, private card copies, the player's own profile copied
 read-only, player files hashed before and after every run).
 

@@ -1,7 +1,7 @@
 # D08A31 - Number keys while holding run
 
-2026-10-26. Done - closed with no action required by explicit user direction:
-"close this one with no action required and close us out". Documentation
+2026-10-26. Done - closed with no action required by explicit user direction.
+Documentation
 closeout and commit/push authorized. No gameplay fix claimed or required.
 
 ## Findings

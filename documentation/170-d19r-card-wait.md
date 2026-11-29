@@ -1,7 +1,7 @@
 # D19R - Startup card wait at host speed
 
 Job: [D19R](../MODERNIZATION_JOBS.md). Status: Done (2026-10-20; the user delegated
-testing and closeout: "you can easily test that yourself and close it out").
+testing and closeout).
 Follows [D19K](169-d19k-load-game.md), which hid CHECKING MEMORY CARD / CHECKING
 SAVE GAME FILE and skipped the original's waits but kept the card work.
 

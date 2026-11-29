@@ -30,8 +30,8 @@ turn the third-person build into a first-person-only game.
 
 Current player binary SHA256:
 `6efa111e9e838a00273aaef454ac3130563a49c1e03f9e84eb314d8e37e519b6`.
-Earlier delivery evidence: [D08G report](reports/d08g-cheats.json). The user now says
-“the cheats work fine”; D08G is Done for the delivered bounded feature set. That
+Earlier delivery evidence: [D08G report](reports/d08g-cheats.json). The user now reports
+the cheats working; D08G is Done for the delivered bounded feature set. That
 acceptance does not verify hidden-enemy save/load, every boss/era or unsupported
 codes. Show enemies before save/load; use private cards/settings for tests.
 D08G1 tracks the requested label polish independently of core functionality.
@@ -143,7 +143,7 @@ Archive SHA256:
 $continue-duke-recomp
 Read MODERNIZATION_JOBS.md, documentation/00-status.md, documentation/09-handoff.md
 and documentation/39-next-iteration-brief.md in ..
-Implement D08G1, D07C, D08H and D19A in that order, autonomously to a high standard.
+Implement D08G1, D07C, D08H and D19A in that order to a high standard.
 The cheats work; match the original Duke3D confirmation wording. Use Duke3D as the
 Modernized aiming baseline: unify actual shot direction, crosshair and Duke/body/gun
 facing in ordinary and held-aim modes, with pitched RPG shots and weapon-family

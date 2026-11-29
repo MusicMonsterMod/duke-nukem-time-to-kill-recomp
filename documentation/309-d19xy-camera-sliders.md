@@ -109,6 +109,6 @@ was not requested. Earlier pending-review wording records the candidate stage.
 ## 2026-10-28 - Authorized closeout
 
 Following acceptance of D19X/D19Y, the user accepted the D19U/D19U1 HUD work
-and instructed "lock it in, close it out!" The shared implementation, tests,
+and authorized closeout. The shared implementation, tests,
 manual and both engineering notes are included in this MusicMonsterMod
 commit/push closeout. No additional gameplay changes or next job.

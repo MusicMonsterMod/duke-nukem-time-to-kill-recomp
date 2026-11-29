@@ -1,6 +1,6 @@
 # D14 - Widescreen (Modernized)
 
-Status: **Done** (user-accepted 2026-10-01: "im very happy with it! i accept!"). Modernized now opens in true 16:9 by
+Status: **Done** (user-accepted 2026-10-01). Modernized now opens in true 16:9 by
 default (`run.py --widescreen off|16:9|16:10|21:9|auto`). Vanilla and
 `--widescreen off` keep the original 4:3 picture. The file name is historical;
 it held the first-pass notes, kept at the end.

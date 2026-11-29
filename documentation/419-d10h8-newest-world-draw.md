@@ -1,6 +1,6 @@
 # D10H8 - First-person world drawn nearer the present
 
-2026-11-08. Status: Done (accepted and closed 2026-11-08: "it's a whole tonne better!", then "lock it in, close it out"; default changed to 16 ms after the user's A/B). Follows D10H5 and D10H7
+2026-11-08. Status: Done (accepted and closed 2026-11-08; default changed to 16 ms after the user's A/B). Follows D10H5 and D10H7
 ([note 392](392-d10h5-adaptive-world-delay.md),
 [note 393](393-d10h7-submit-lead-margin.md)) and D49D
 ([note 418](418-d49d-holes-with-smoke.md)). Lab scripts (local):
@@ -104,11 +104,10 @@ its composition and the redraw lead.
 
 ## Default 16 ms (user, 2026-11-08)
 
-The first build defaulted to 8 ms. User A/B in play: "it's a whole tonne
-better! ... is it a little more in sync with your "more extrapolation"
-setting on?", then, asked to watch for eye-step deviations on stairs and while
-strafing: "i'm not experiencing any wobble at all ... so let's go for 16 as
-default then". The deviations the lab counts (up to about 28 units on single
+The first build defaulted to 8 ms. User A/B in play: much better, and
+seemingly more in sync with the more-extrapolation setting on; then, asked to
+watch for eye-step deviations on stairs and while strafing, the user saw no
+wobble at all and chose 16 as the default. The deviations the lab counts (up to about 28 units on single
 presents) were not visible to the player. Executable
 `289bc12019668f18782a8be599e9934e0baa4a4ef89ad4c40b06ab8599e666f9`.
 

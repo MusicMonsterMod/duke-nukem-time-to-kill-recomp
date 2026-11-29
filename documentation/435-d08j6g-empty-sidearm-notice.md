@@ -1,12 +1,12 @@
 # D08J6G - Cannot shoot on a ladder: empty sidearm notice, centered toasts
 
-2026-11-09. Status: Done, user-accepted 2026-11-10: "lock it in and close it out". Executable
+2026-11-09. Status: Done, user-accepted 2026-11-10. Executable
 `2a5d4b2a5d4f71207cebacc14cfc3dc70767dff66dcaaa253243c95c744a16dd`.
 
 ## Report
 
-User, UI slot 7: "i cant shoot while on this ladder. stand up a job first,
-and then investigate it".
+User, UI slot 7: Duke could not shoot on this ladder; a job was to be filed
+first and then investigated.
 
 ## Cause (private copy of UI slot 7 = runtime slot 6)
 
@@ -18,8 +18,8 @@ and then investigate it".
   silently, as the manual described. No regression: held fire on the copy
   gave no draw, no Cross, no ladder step-off.
 
-User, after the cause: "so it was user error :')"; chose "Feedback only"
-over firing the selected weapon from a climb.
+User, after the cause: the user agreed it was a usage error and chose
+"Feedback only" over firing the selected weapon from a climb.
 
 ## Change
 

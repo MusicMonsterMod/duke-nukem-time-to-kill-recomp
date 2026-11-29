@@ -1,18 +1,16 @@
 # D17BM - The power switch panel always shows lit
 
-Status: **Done, user-accepted and closed out 2026-11-20** ("i can confirm thats now fixed!", "lock us in and close us out"). Job board: D17BM. Owner code:
+Status: **Done, user-accepted and closed out 2026-11-20**. Job board: D17BM. Owner code:
 `recomp/src/ttk/security_monitor.cpp` (D53's keypad and power sign glow,
 [note 432](432-d53-security-monitors.md) revision 5).
 
 ## Report
 
-User, 2026-11-20 (UI slot 12, TIME TO KILL, level 0): "this panel sometimes
-shows weirdly dimmed like this, rather than lit." Then, selecting the job:
-"i cant always replicate this one unfortunately, but how about we just make
-sure that interactive wall panel stays on. i wanted the player to enter that
-room and be greeted with the lit electricity symbol ... it doesnt need to be
-animated or anything, lets just focus on actually owning that panel so it
-presents well".
+User, 2026-11-20 (UI slot 12, TIME TO KILL, level 0): this panel sometimes
+showed oddly dimmed rather than lit. Then, selecting the job: not always
+reproducible, so the interactive wall panel should simply stay on; the player
+should enter the room to the lit electricity symbol. No animation is needed;
+the work is owning that panel so it presents well.
 
 ## The panel
 

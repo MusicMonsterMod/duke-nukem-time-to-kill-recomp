@@ -142,7 +142,7 @@ still be ambiguous. The tolerance can choose the prop in a contact band where
 a mathematically exact depth test would choose the wall/floor; it must not be
 expanded into a blanket draw-through policy.
 
-**Accepted by the user on 2026-10-03:** "its genuinely fixed". They explicitly
+**Accepted by the user on 2026-10-03** as fixed. They explicitly
 confirm the UI 9 prop, UI 11 closet and closet inside the strip club. D17D
 and the related D17F closet report are closed on this player evidence. This
 adds user acceptance to the bounded automated results above; it does not

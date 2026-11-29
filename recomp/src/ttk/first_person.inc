@@ -1229,7 +1229,7 @@ static ExactArms exact_arm_pose_live() {
         rest=running || (arm_clip(ready_clip,side?1:2,first,count) && frame>=first && frame<first+count);
         double v=running ? .9 : 0;
         // D08A53 round 3: the Shotgun's support hand kept a tenth of the run
-        // swing and slid 12-13 px along the gun ("weird rubbing", user); it is
+        // swing and slid 12-13 px along the gun (a rubbing look, user report); it is
         // held on the ready grip like the Gatling and Freezer support hands.
         if(slot==5 && !side)v=running ? 1 : 0;
         if(slot==7 || slot==11)v=side ? 0 : (running ? 1 : 0);
@@ -1543,8 +1543,8 @@ static void fade_restore(CPUState* cpu) {
 // the 60-degree look limit, through the hang and the pull-up.
 // Computed from the draw's camera and pose, so redraws agree.
 static double hang_legs_alpha() {
-    // Off pending the user's decision (2026-11-04: "the leg view just isnt
-    // it"); developer A/B only: DNTTK_FP_HANG_LEGS=fade.
+    // Off pending the user's decision (2026-11-04: the user rejected the leg
+    // fade); developer A/B only: DNTTK_FP_HANG_LEGS=fade.
     static const bool fade=[]{const char* t=std::getenv("DNTTK_FP_HANG_LEGS");return t && !std::strcmp(t,"fade");}();
     const unsigned a=psx_mod_read_half(player+0x60),mode=psx_mod_read_byte(player+0x22c);
     // A pull-up (140; its previous mode reads 8 after the first tick) keeps

@@ -2056,7 +2056,7 @@ class JumpStyleTest(unittest.TestCase):
         self.assertIn('Jump: assisted',profiles.describe(edited))
 
     def test_modernized_defaults_to_manual_vanilla_stays_assisted(self):
-        # D08Z10 (user, 2026-11-13): "on modern controls its gotta be manual".
+        # D08Z10 (user, 2026-11-13): modern controls use manual jumping.
         self.assertEqual(profiles.defaults()['profiles']['modernized']['controls']['jump'],'manual')
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/'profiles.json'
@@ -3007,6 +3007,6 @@ class VsyncAndGraphicsTest(unittest.TestCase):
             pres,ctrl=profiles.GRAPHICS_PRESETS[grade]
             for key,value in {**pres,**ctrl}.items():
                 self.assertEqual(rows[key][i],str(value),(grade,key))
-        # D23Y6: SIMPLE renders at 2x (1x was "really bad"); the lightest other rows.
+        # D23Y6: SIMPLE renders at 2x (1x looked very poor); the lightest other rows.
         self.assertEqual(profiles.GRAPHICS_PRESETS['simple'][0]['internal_scale'],2)
         self.assertEqual(rows['internal_scale'][0],'2')

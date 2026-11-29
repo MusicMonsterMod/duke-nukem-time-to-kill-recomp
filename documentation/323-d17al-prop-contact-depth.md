@@ -1,7 +1,6 @@
 # D17AL - Embedded prop contact depth (slot-12 payphone)
 
-2026-10-29. Done, user-accepted. User: "absolutely perfect. lock it in and
-close us out". Regression from D17AE scene depth
+2026-10-29. Done, user-accepted. Regression from D17AE scene depth
 ([note 322](322-d17ae-ceiling-investigation.md)); related D17AC
 ([note 292](292-d17ac-phone-wall-depth.md)).
 

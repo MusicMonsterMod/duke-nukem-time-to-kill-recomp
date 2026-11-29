@@ -1,6 +1,6 @@
 # D23G - Renderer feed cost (part 1)
 
-Status: **Accepted** (part 1, user 2026-10-30: "buttery smooth ... the best it's ever been by far"; closed out; D23G remains open). Framework changes only, exported to
+Status: **Accepted** (part 1, user-accepted 2026-10-30: the smoothest play so far; closed out; D23G remains open). Framework changes only, exported to
 `recomp/patches/time-to-kill-accepted-source.patch`; no generated code or
 hashed header changed, so savestates still load.
 

@@ -1,7 +1,7 @@
 # D17AA - Slot-12 wall tear exposes the pushable block
 
-Status: Done, 2026-10-26. User accepted the result with "perfect!!!! Lock it in
-and close us out", authorizing implementation/documentation commit and push
+Status: Done, 2026-10-26. User accepted the result,
+authorizing implementation/documentation commit and push
 for D17AA and the previously accepted D17Z.
 
 ## Reproduction and cause

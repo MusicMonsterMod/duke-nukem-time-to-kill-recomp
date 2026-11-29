@@ -1,13 +1,13 @@
 # D08Z1 - Keep jump momentum when bumping a wall
 
-Status: **Done** (2026-10-08, user-accepted: "mechanically this feels significantly better, where we can call the actual job as accepted."). Known follow-ups: D08Z2 (mantle pose regression; Done, [note 135](135-d08z2-mantle-upper-body.md)), D08Z3 (stuck after some landings). Modernized option `jump_walls`,
+Status: **Done** (2026-10-08, user-accepted). Known follow-ups: D08Z2 (mantle pose regression; Done, [note 135](135-d08z2-mantle-upper-body.md)), D08Z3 (stuck after some landings). Modernized option `jump_walls`,
 `slide` by default; `original` and Vanilla keep the original bounce.
 
 ## User request (2026-10-06)
 
-"i dont want duke to lose his motion when you bump into a wall when jumping, i
-want that behavior to be more like eduke also, duke should be able to jump
-into a wall without consequence."
+Duke should not lose his motion when bumping into a wall during a jump; the
+behaviour should be more like EDuke32, where Duke can jump into a wall without
+consequence.
 
 ## What the original does (static analysis of the owned executable)
 
@@ -125,10 +125,9 @@ exercised natively (no ceiling hit came up in the routes).
 
 ## Revision 1: convex corners (UI slot 6 monument)
 
-User (2026-10-08, after the first build): "I tried jumping into the corner of
-the monument here, and i still get that bounce back. Otherwise, the feel of
-this new mechanic feels much more modern and great, and alleviates one of the
-biggest clunkiness sources of the entire game."
+User (2026-10-08, after the first build): jumping into the corner of the
+monument still bounced Duke back; otherwise the new mechanic felt much more
+modern and removed one of the biggest sources of clunkiness in the game.
 
 Reproduced on a private copy of UI slot 6 (level tag 3, the statue on its
 base), with the user's settings: manual jump, first person, running at the

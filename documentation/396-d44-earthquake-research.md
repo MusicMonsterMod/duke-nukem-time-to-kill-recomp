@@ -9,33 +9,32 @@ framework change.
 User (2026-11-05): in EDuke32, saves `rumbletest` (shoot the fire extinguisher
 in front of Duke), `rumblewall` (left click detonates the placed explosive) and
 `bigrumble` (shoot the gas canisters) show the rumble that big explosions give
-Duke Nukem 3D. "I want to add in the ability for rumbles to happen in Time to
-Kill." Starting points: UI slot 12, an explosive-vest pig ("this should cause a
-rumble right when you shoot those guys"), and UI slot 10, rooms of TNT barrels
-("if we could make rumbles happen for every single explosive barrel that would
-be perfect ... it's pretty anticlimactic"). Then find other things that would
+Duke Nukem 3D. The user wants the same in Time to Kill. Starting points: UI
+slot 12, an explosive-vest pig (shooting them should shake the view at once),
+and UI slot 10, rooms of TNT barrels (every explosive barrel should do it;
+without it they are anticlimactic). Then find other things that would
 work with the rumble.
 
 ## Terms
 
-Follow EDuke32's names (user, 2026-11-05: "reserve rumbles for the pad rumble,
-which is a totally different thing"):
+Follow EDuke32's names (user, 2026-11-05: rumble is reserved for the pad
+rumble, which is a different thing):
 
 - **Earthquake**: the shaking view. EDuke32: `g_earthquakeTime`, sector
   effector `SE_2_EARTHQUAKE` ("Earthquake"), sound `EARTHQUAKE`.
 - **quake**: EDuke32's command, CON `quake <tics>`. The TTK console command
-  is `earthquake <seconds>` (user, 2026-11-05: "earthquake 1 (gives you a
-  second)").
+  is `earthquake <seconds>` (user, 2026-11-05: `earthquake 1` gives one
+  second).
 - **Rumble**: the controller only. EDuke32: `I_AddForceFeedback`,
   `controllerRumble`, the `in_rumble` setting.
 - TTK's own blast effect is the **native shake**: a camera jitter, plus pad
   rumble.
 
-The user's EDuke32 save names (`rumbletest` and so on) and their quoted words
-keep "rumble".
+The user's EDuke32 save names (`rumbletest` and so on) keep the word
+rumble.
 
-Follow-up mid-research (user): "can we try and make that camera shake really
-look 1:1 like the one in eduke. or get bloody close to it". This is the D44A
+Follow-up mid-research (user): make the camera shake match EDuke32's 1:1,
+or very close to it. This is the D44A
 acceptance target.
 
 Evidence labels: **S** source read (EDuke32 r10669 source, `research/eduke32`),
@@ -71,8 +70,8 @@ wherever they are on the map.
 
 ### Why it feels like the ground shaking
 
-User: "the illusion is so good that it doesnt look like a mere camera shake, it
-really feels like the ground shakes". From the code:
+The user noted that the illusion does not look like a mere camera shake; it
+feels like the ground shakes. From the code:
 
 - **It moves the eye, it barely turns it.** The main term is a vertical
   translation of the camera. The whole world goes up and down against the

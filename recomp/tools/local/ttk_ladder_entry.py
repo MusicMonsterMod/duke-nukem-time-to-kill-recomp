@@ -6,7 +6,7 @@ Duke's standing height (ladder_grab.inc); the upper body is 188's own. The
 original grab triggers about 275 units from the panel and the climb line is
 200 from it, so for the step's opening hold the host eases Duke 75 forward.
 On 188's own legs his feet would climb the air in front of the rungs (user,
-2026-11-26: "hes miming as if he's on the rungs when hes not"). This clip
+2026-11-26: he mimed standing on the rungs before reaching them). This clip
 holds the legs for that hold instead:
 
 - the right leg (ROT 5-8) stays planted where he stood: two-bone IK onto its

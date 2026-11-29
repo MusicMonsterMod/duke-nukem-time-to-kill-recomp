@@ -1,6 +1,6 @@
 # D17AZ - Objects that reach out of their room stay drawn
 
-2026-11-02. Status: Done, accepted by the user 2026-11-02 ("excellent work").
+2026-11-02. Status: Done, accepted by the user 2026-11-02.
 Polymorph (host visibility) only;
 Classic and Vanilla are unchanged.
 
@@ -12,8 +12,8 @@ hash-checks the player's saves and profile before and after the run.
 
 ## Cause (confirmed)
 
-The user's EDuke32 comparison was right: this is the "sprite owned by a culled
-sector" case.
+The user's EDuke32 comparison was right: this is the case of a sprite owned by a
+culled sector.
 
 - **Owner.** The train is object `0x801d5d64`, type 77, renderer kind 1 (the
   static-object renderer `0x80031d10`), position (7399, -5784, 39932), local

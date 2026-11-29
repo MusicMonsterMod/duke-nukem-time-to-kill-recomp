@@ -2,7 +2,7 @@
 
 ## Acceptance - 2026-10-26
 
-Done. User: "i have tested it and accept fully". The user requested the status
+Done. The user tested it and accepted it fully. The user requested the status
 correction during D36J selection. The implementation and bounded verification
 below remain unchanged; no new build or test is claimed for this correction.
 Earlier Needs playtest entries below are historical. D19Q3 is separate.

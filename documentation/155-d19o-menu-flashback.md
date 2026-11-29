@@ -1,6 +1,6 @@
 # D19O - Menus no longer step back an image after a stall or a demo/logo switch
 
-Job: [D19O](../MODERNIZATION_JOBS.md), round 2 also [D19L](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-19: "accepted! lets bring this one to a solid close"). D19L accepted with it.
+Job: [D19O](../MODERNIZATION_JOBS.md), round 2 also [D19L](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-19). D19L accepted with it.
 Found in [D19J](150-d19j-title-menu.md#limits). Builds on
 [D19C](142-d19c-menu-response.md) (redraws from the newer image) and
 [D19E](143-d19e-menu-closeout.md) (the same over the loading logo).
@@ -129,10 +129,9 @@ are no redraws, so the flash cannot occur.
 
 ## Round 2: the user's playtest (2026-10-19)
 
-User: "when the scene changes or you reach a loading screen, there is
-definitely still that judder ... you lose your hook into the menu
-momentarily", and holding Down "when the background demo scene changes, it
-stops the menu item changing". Measured on D19J's menu (the player's),
+User report: when the scene changes or a loading screen is reached, the judder
+remains and the menu briefly stops responding; with Down held, a background
+demo scene change stops the menu selection moving. Measured on D19J's menu (the player's),
 slot 3, Down held or tapped across a demo scene load:
 
 | Found | Cause | Change |

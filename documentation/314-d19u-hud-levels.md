@@ -99,7 +99,7 @@ cannot establish host conditions during those stalls.
 
 ## Acceptance and retained limits
 
-User accepted the result and authorized closeout: "lock it in, close it out!"
+User accepted the result and authorized closeout
 The checks remain bounded: not an
 exhaustive campaign, every power-up combination, every aspect/DPI or Windows
 certification. No new full-motion acceptance is inferred from screenshots.

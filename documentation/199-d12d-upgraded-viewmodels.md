@@ -1,7 +1,6 @@
 # D12D - Upgraded first-person weapon framing
 
-Status: Done (user-accepted 2026-10-22). User: "fully accepted!! lock it in,
-and close us out". Implementation, tests and documentation commit/push
+Status: Done (user-accepted 2026-10-22). Implementation, tests and documentation commit/push
 explicitly authorized.
 
 ## Cause and change

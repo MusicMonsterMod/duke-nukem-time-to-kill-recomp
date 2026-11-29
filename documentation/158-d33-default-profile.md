@@ -1,7 +1,7 @@
 # D33 - Modernized by default, Vanilla behind `--vanilla`
 
-2026-10-20. **Done (user-accepted 2026-10-20);** the executable below is the regression baseline. User request: "modernized btw, should be the
-default profile of the game. --vanilla i think should be the special flag".
+2026-10-20. **Done (user-accepted 2026-10-20);** the executable below is the regression baseline. User request: Modernized should be the
+default profile, with `--vanilla` as the special flag.
 Executable `fa415f5e183167b3b8a64b54959a9d3333f247a823527c7451553e2445d3dff2`.
 
 ## Decisions (user, 2026-10-20)

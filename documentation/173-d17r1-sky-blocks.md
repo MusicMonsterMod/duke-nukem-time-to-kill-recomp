@@ -1,6 +1,6 @@
 # D17R1 - stair-stepped holes in the sky clouds
 
-2026-10-21. **Done (user-accepted 2026-10-21: "lock it in and close it out").**
+2026-10-21. **Done (user-accepted 2026-10-21).**
 Executable `9b296ae1b7d828c5d9ca5880257cd24e4443dd5919d9b2e5c1097dc98adece3f` is the regression baseline. User report (2026-10-21, D17R acceptance):
 sky artifacting while looking up/down and turning in medieval UI slot 2 (with a
 possible camera jerk) and LEVEL01 UI slot 8. The user's recording
@@ -78,7 +78,7 @@ Vanilla). The D17R sky widening and D17O camera-relative sky are untouched.
 ## Regression found in the first playtest
 
 The first build (`d632379...`) broke the picture while moving: the user loaded
-slot 2 and reported "quite a lot of graphically breaking issues". Every
+slot 2 and reported many graphical breakages. Every
 high-refresh redraw stopped at the first host packet (the near clouds, drawn
 first), so in-between images showed only the sky fill over stale picture, with
 no weapon or HUD. Still screenshots show the real frames, and the redraws were

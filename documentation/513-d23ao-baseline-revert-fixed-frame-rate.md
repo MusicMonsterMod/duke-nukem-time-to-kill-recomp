@@ -11,23 +11,21 @@ threads, HD 5500, 60 Hz panel). The warp raised the pictures a second there,
 but each user test found a new visible problem: the level 6 sky flicker, the
 smeared screen edges when turning, the edges again after the first fix, then
 judder and edge artefacts on slot 12's run and jump to the ledge. After five
-fix attempts the user asked for the work to be reverted: "maybe we revert and
-just see how it's looking for now. And then carefully add features back in".
+fix attempts the user asked for the work to be reverted, then for the features to be
+added back carefully.
 
 The test build was ef6c866 (D23AG, the overnight chain the user confirmed on
 the morning of 18 November), built beside the main checkout on the laptop.
-User: "yeah it plays well, not glitchy". Features then came back one at a
+User: it played well, without glitches. Features then came back one at a
 time, each played on the laptop:
 
 1. The slot 12 ammo fix (D23AP), alone.
 2. D23AK, the lighter redraw worker (a139fa3, accepted on 18 November).
-3. The frame rate never changes (D23AO). User: "it should just never change
-   framerate", then "we maintain frame rate. let the game struggle if it needs
-   to. we should be focussed on optimizing those struggle points".
+3. The frame rate never changes (D23AO). User: the frame rate should
+   never change; the game may struggle where it needs to, and the work goes
+   into optimising those struggle points.
 
-User, after the session: "honestly look at that. i didnt wanna stop playing.
-how good was that session!!!", then "let's acually lock this work in ... can we
-now make this main".
+User, after the session: accepted, and asked for this work to become main.
 
 ## 2. What main is now
 

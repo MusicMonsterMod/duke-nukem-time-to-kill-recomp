@@ -1,9 +1,8 @@
 # D49 - The energy beam leaves the gun where it points
 
-2026-11-08. Status: Done (user-accepted 2026-11-08 after part 2: "it's
-really working!!", then "close this out then"). User report (D41B playtest):
-"when you move around, the projectile beam lags behind where duke is
-pointing." Follow-ups: D49A (impact glow at the drawn beam's end, then every
+2026-11-08. Status: Done (user-accepted 2026-11-08 after part 2). User report (D41B
+playtest): when moving around, the projectile beam lagged behind where Duke
+was pointing. Follow-ups: D49A (impact glow at the drawn beam's end, then every
 gun's wall hits) and D49B (rounds in flight leave the gun).
 
 Before/after (local, not committed): `research/before-after/d49-beam-follows-gun/`
@@ -100,9 +99,8 @@ record, foreign slot and a slot whose origin is the live muzzle refused) and
 
 ## Part 2 - the root on the drawn barrel (2026-11-08)
 
-User, after the first pass: "the root of the beam still disconnects from the
-barrel of the gun and this is the part of the illusion that i feel is the
-most damaging".
+User, after the first pass: the root of the beam still disconnected from the
+barrel of the gun, the most damaging part of the illusion.
 
 Second cause: the first-person gun is not drawn where the game's muzzle is.
 D12/D36 show it in a presentation pose (`prepare_display_matrix`,

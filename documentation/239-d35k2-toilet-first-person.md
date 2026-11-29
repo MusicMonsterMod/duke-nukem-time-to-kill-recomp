@@ -5,7 +5,7 @@ confirmed toilet gap from [note 238](238-d35k-interaction-inventory.md).
 
 ## Acceptance
 
-User: "its perfect! lock it in." The user also closes the overarching D35 and
+User accepted. The user also closes the overarching D35 and
 will report further first-person drops if encountered. Future reports belong
 in focused D35 child jobs; no further fix or campaign sweep is auto-started.
 No post-acceptance gameplay edits, rebuilds or launches.

@@ -85,8 +85,8 @@ resolve a 20 ms change.
 ## Not verified / limits
 
 - Accepted in play on the real 180 Hz display (user, 2026-11-05: all of
-  Time to Kill, challenge 1 and part of Duke Hill, "didnt experience a single
-  issue"). A blind fixed 70 / 90 comparison was not completed.
+  Time to Kill, challenge 1 and part of Duke Hill, with no issue
+  seen). A blind fixed 70 / 90 comparison was not completed.
 - Follow-up D10H7: submit redraws at their exact lead, dropping the
   one-present margin (about 3-6 ms).
 - No scene heavier than these was measured; at 20 fps the target reaches the

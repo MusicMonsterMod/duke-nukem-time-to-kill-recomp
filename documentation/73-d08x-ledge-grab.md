@@ -153,7 +153,7 @@ toggled words keep identity, a neighbouring word still breaks it; suites PASS.
 ## Playtest fix: first-tier crate hang spins (2026-10-01)
 
 User: grabbing the first tier of a stacked crate glitches, and A/D turns Duke
-round "like a ballerina with his arms in the air". Reproduced at the stack
+round on the spot with his arms in the air. Reproduced at the stack
 (12824, 77305): from 700..1100 away the reach catches the upper crate right at
 the first tier's top and enters the original object hang (mode 7). That hang
 is a pole-style hang: A/D walk Duke round the object (heading swept 2583..3907
@@ -166,8 +166,8 @@ stack climb are unchanged; binary
 
 ## Higher grab confidence: lifted reach retry (2026-10-01)
 
-User: "for jumping to grabbing ledges ... I just want higher confidence"
-(earlier: the misses were ledges "a bit too high").
+User: jumps to ledge grabs should succeed with higher confidence
+(earlier: the misses were ledges slightly too high).
 
 The reach's acquisition probes for a ledge at a fixed point 425 above Duke's
 root (`0x8007b2f4`: root + rotated (0, -0x1a9, 0)), so a ledge a little above
@@ -193,7 +193,7 @@ Evidence (binary `43eda09cfc8b7c7045dc1bd39aa5aac71967c22933fa3e12e2b2328dd9e20f
   precision aim or armed.
 
 Limit: no ledge between about 1300 and 1800 high was found from the available
-private states, so the gain on "a bit too high" ledges is for the playtest
+private states, so the gain on slightly-too-high ledges is for the playtest
 (drained-water area).
 
 ## Angle forgiveness (2026-10-01)

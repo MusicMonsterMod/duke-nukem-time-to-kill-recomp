@@ -1,6 +1,6 @@
 # 450 - D41N moving lights without shadow-map churn; D23S console follow-up
 
-Date: 2026-11-12. Status: Done (both jobs; user-accepted 2026-11-12: "colossally huge improvement in resource usage ... a significant drop in GPU usage in regular gameplay"). Lab:
+Date: 2026-11-12. Status: Done (both jobs; user-accepted 2026-11-12: a large drop in resource and GPU use in regular gameplay). Lab:
 `recomp/analysis/d41n/lab.py` (local; private card copies, the player's own
 profile copied read-only, player files hashed before and after every run).
 Before/after shots: `research/before-after/D41N/` (local).
@@ -8,10 +8,10 @@ Before/after shots: `research/before-after/D41N/` (local).
 ## 1. The reports
 
 - D41N (user, 2026-11-11, UI slot 6, Necros underwater on the level of UI
-  slot 2): GPU "up to 70%" while the Necros fire, "as soon as the necros have
-  been killed the GPU drops down into the 20s".
-- D23S follow-up (user, 2026-11-12): after the D23S fix, "opening the console
-  still adds about 60" (unit unknown: GPU memory MB or GPU %; measure both).
+  slot 2): GPU up to 70% while the Necros fire, dropping into the 20s as soon
+  as they are killed.
+- D23S follow-up (user, 2026-11-12): after the D23S fix, opening the console
+  still added about 60 (unit unknown: GPU memory MB or GPU %; measure both).
 
 ## 2. D23S follow-up: the console costs nothing now; the "60" was D41N
 

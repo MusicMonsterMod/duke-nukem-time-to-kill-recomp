@@ -403,7 +403,7 @@ static void lights_publish() {
     // D53H: the TV screens' soft olive light and the power sign's light cast
     // no live shadows (as in Duke 3D). Standing at a TV wall they were among
     // the strongest lights, so every pixel of the wall sampled their shadow
-    // maps: on citadel (Vega 8, scale 4) that alone took the GPU from about
+    // maps: on the TV PC (Vega 8, scale 4) that alone took the GPU from about
     // 75 to 95 % busy. DNTTK_SECURITY_LIGHT_SHADOWS=1 (developer) keeps them.
     static const bool screen_shadows=[]{const char* t=std::getenv("DNTTK_SECURITY_LIGHT_SHADOWS");return t && t[0]=='1';}();
     if(!screen_shadows) for(unsigned i=lamps_end;i<screens_end;++i) cand[i]=0;

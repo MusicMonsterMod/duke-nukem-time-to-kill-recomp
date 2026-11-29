@@ -116,8 +116,8 @@ covers them. Only slot 8 was looked at in game.
 ## Follow-up: the triangle was a shading break (2026-11-01)
 
 User playtest of the first pass, clip
-`research/screencaps/Video_2026-11-01_16-30-27.mp4`: "the issue is still
-present but it's not as flickery". Frame by frame (60 fps, crops in
+`research/screencaps/Video_2026-11-01_16-30-27.mp4`: the issue was still
+present but flickered less. Frame by frame (60 fps, crops in
 `vid/`), each panel now kept one winner, as the trace said, but a bright
 triangle with a hard diagonal edge stayed in view. Overall brightness was
 steady (no light flicker), and the face entries are not animated
@@ -203,6 +203,5 @@ What the triangle is:
 
 ## Decision
 
-User, 2026-11-01, after playing the second pass: "it is now fixed! great
-work. superb". D17AV is Done and closed. Classic is frozen; renderer work
+User, 2026-11-01, after playing the second pass: fixed, accepted. D17AV is Done and closed. Classic is frozen; renderer work
 continues on Polymorph only.

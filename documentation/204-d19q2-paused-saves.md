@@ -75,7 +75,7 @@ new reproduction to investigate, including its sidecar and load route.
 Physical-display mouse feel and audible sound were not assessed; Xvfb used
 dummy audio. No full campaign or statistics-screen sweep was performed.
 
-User confirmed "it seems to be working" and accepted D19Q2 on 2026-10-23,
+User confirmed it working and accepted D19Q2 on 2026-10-23,
 then explicitly authorized documentation closeout, commit and push.
 
 A separate subsequent user report - loading and pressing Escape shortly

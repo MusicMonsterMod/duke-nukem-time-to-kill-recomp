@@ -1,6 +1,6 @@
 # D08A6 - Selected gadget shown on the HUD
 
-Status: **Accepted** (2026-10-07, "i fully accept!"). Modernized only; Vanilla is
+Status: **Accepted** (2026-10-07). Modernized only; Vanilla is
 unchanged. Built to the approved design A (board entry D08A6; mockups in section
 9 of the local D24A page).
 
@@ -133,10 +133,10 @@ Private Xvfb Modernized runs on a copy of the test cards
 
 ## Playtest fix (2026-10-07): box followed a stale selection at 120 fps
 
-User: "medkit was selected in the new box, but i selected jetpack from the
-inventory picker, and now both medkit and jetpack appear in the bottom right";
-"just by hovering over the item, you should be making it hot. enter is what
-actually uses it."
+User report: the medkit was selected in the new box, but after selecting the
+jetpack from the inventory picker both the medkit and the jetpack appeared in
+the bottom right. Hovering over an item should make it hot; Enter is what
+actually uses it.
 
 - **Cause (reproduced):** with the user's profile (first person, 120 fps) the
   in-between images are redrawn by D17 worker processes that replay the frame

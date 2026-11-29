@@ -1,8 +1,7 @@
 # D13 - Higher internal resolution and display scaling
 
-**Done - 2026-09-30 (user-accepted):** "correct correct correct, D13 is good. I'd say
-let's approve it." 4x held 60 fps on the user's GTX 1080 Ti ("it just looks
-amazing").
+**Done - 2026-09-30 (user-accepted).** 4x held 60 fps on the user's GTX 1080 Ti
+and the user approved the look.
 
 ## What the runtime already had
 

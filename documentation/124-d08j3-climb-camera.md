@@ -1,9 +1,9 @@
 # D08J3 - Free camera on ladders, poles and chains
 
-Status: **Accepted** (2026-10-07, user: "we have an absolute winner once again!! it's working well, very fun, looks great"). Modernized only; Vanilla unchanged.
+Status: **Accepted** (2026-10-07, user-accepted). Modernized only; Vanilla unchanged.
 
-User request (2026-10-07): "free camera while on ladders/climbing, and of
-course this will require deep investigation and user friendliness testing."
+User request (2026-10-07): a free camera while on ladders and climbing, with
+deep investigation and usability testing.
 
 ## What owned the camera
 
@@ -63,9 +63,9 @@ Private Xvfb runs, real keys and mouse, isolated profile and card copies
 
 ## Follow-up: centred view on climbs (binary `5a405e4fdb659cffaf8beb8ff9241a23c7157cf888b18ec57b9b1eb130c7b520`)
 
-User playtest of `2c94f72ffcb081320298ae37b3dd5bf66dee5f1f7dd654ee705d493a6cd6e593`: "it works perfectly! the only thing i think we
-should add is that regardless of whether the player is using over the
-shoulder view for the third person, it should centralize the view on climbs".
+User playtest of `2c94f72ffcb081320298ae37b3dd5bf66dee5f1f7dd654ee705d493a6cd6e593`: it worked; the one
+addition requested was that, whether or not the player uses the
+over-the-shoulder third-person view, climbs should centre the view.
 `orbit_begin()` now eases the D10 shoulder offset to 0 while
 `climb_state_early()` holds (mode 3) and back to the H setting afterwards; the
 saved preference is not changed. Private chain run (`shoulder.py`): shoulder

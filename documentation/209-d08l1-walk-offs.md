@@ -101,7 +101,7 @@ changed. Test saves were written only in the private analysis directory.
 
 ## Final user acceptance
 
-User: "it's definitely working. i'm happy to accept this lock it in and close it out".
+User accepted.
 
 D08L1 is Done. This gameplay confirmation closes the remaining slot-12 acceptance
 gap; it does not turn diagnostic placement into automated route evidence. No

@@ -2,8 +2,7 @@
 
 Part of the [D26L](../jobs/menus-ui.md#d26l---console-review-a-rock-solid-backtick-console)
 console review. The job's starting points list "tab completion of command and
-landmark names" as the last open part; the user selected it on 2026-11-27
-("work on D26L tab completion").
+landmark names" as the last open part; the user selected it on 2026-11-27.
 
 ## 1. Behaviour (bash with show-all-if-ambiguous)
 
@@ -105,7 +104,7 @@ since the console types lower case.
 
 ## 6. Acceptance
 
-User, 2026-11-27: "lock it in and close it out. amazing work". D26L Done.
+User, 2026-11-27 accepted. D26L Done.
 
 ## 7. Limits
 

@@ -1,9 +1,8 @@
 # D17AM2 - Unified host geometry path behind a developer switch
 
-2026-10-29. Done, user-accepted ("slot 12's texture glitch looks fixed to me. Let's commit and push this work now as we stand and close us out"). Design and approval:
-[note 324](324-d17am1-unified-geometry-design.md) (D17AM1, approved by the
-user as recommended: "i'm gonna say i want to go entirely with your
-recommendation, end to end").
+2026-10-29. Done, user-accepted (slot 12's texture glitch fixed; commit, push and closeout authorized). Design and approval:
+[note 324](324-d17am1-unified-geometry-design.md) (D17AM1, the user approved the
+recommendation end to end).
 
 ## What the switch does
 

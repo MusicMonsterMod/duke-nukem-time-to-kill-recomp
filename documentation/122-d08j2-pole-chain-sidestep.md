@@ -1,9 +1,9 @@
 # D08J2 - Poles and chains: A/D sidestep the wrong way
 
-Status: **Accepted** (2026-10-07, user: "fully and completely accept it all"). Modernized only; Vanilla unchanged.
+Status: **Accepted** (2026-10-07, user accepted). Modernized only; Vanilla unchanged.
 
-User request: "when climbing poles or chains, left and right are inverted, A
-turns right, and D turns left! i would like the opposite to happen." Test
+User request: while climbing poles or chains, left and right were inverted (A
+turned right and D turned left); the user wanted them the other way round. Test
 location: the user's UI slot 3 (savestate file 02), the medieval chain.
 
 ## Reproduction (UI slot 3 = savestate file 02)

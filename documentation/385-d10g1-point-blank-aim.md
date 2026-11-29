@@ -1,6 +1,6 @@
 # D10G1 - Point-blank aim
 
-2026-11-04. Status: Done (user closeout 2026-11-04: "great, lock it in and close it out"; defaults lift 0.35, cap 35). Follows the D10G report
+2026-11-04. Status: Done (user closeout 2026-11-04; defaults lift 0.35, cap 35). Follows the D10G report
 ([note 384](384-d10g-aim-mouse-feel.md)).
 Executable: `aece128a2062afb9000d28bbf2f1072d9c5cef6ecd383c81f69c8e252b8a5062` (revision 2, lift; revision 1 was `ae1b0b9f...`).
 
@@ -85,8 +85,8 @@ Local: `recomp/analysis/d10g/` (`agree.py`, `divergence.py`, `door.py`,
 
 ## Revision 2: lift (2026-11-04)
 
-User after playing revision 1: "i think the point blank positioning might be
-a touch low? that's just my instinctive feel". Revision 1 sent close rounds
+User after playing revision 1: the point-blank positioning felt slightly
+low. Revision 1 sent close rounds
 along the view from the muzzle, so they struck the wall at muzzle height.
 
 Now the round aims at a point at the crosshair point's depth, `lift` of the
@@ -120,12 +120,12 @@ ahead, default 26.8; console parse and refusals). Revision 1's numbers above
 Console fix (same day): the backtick console typed `.` only from the numpad
 with Num Lock; the main-keyboard period now types it too (framework
 `runtime/src/main.cpp`, exported into the runtime patch, which applies to the
-pinned clean dependency). User: "i cant use the . in the console". Executable
+pinned clean dependency). The user reported that the `.` key did not type in the console. Executable
 `eb1a3175897a0d503ad44b34c94abfccc86d3884f0700d2520dc02ce058cbe45`.
 
 ## Revision 3: the user's lift (2026-11-04)
 
-After trying the console values: "it's gotta be pointblank 0.35 35". Default
+After trying the console values, the user chose `pointblank 0.35 35`. Default
 lift 0.35, cap 35. Wall sweep: bent side-wall rounds strike 40-132 units below
 the crosshair (91, 132, 86, 40, 79, 97, 95); all 7 record an impact, including
 the corner round revision 1 lost. Round off the view max 35.0, median 32.6.

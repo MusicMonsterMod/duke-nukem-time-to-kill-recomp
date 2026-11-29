@@ -70,7 +70,7 @@ unverified.
 
 ## 2026-09-26 — D01 Vanilla regression recording
 
-User authorized autonomous progression through the prescribed job order. Added
+The work followed the prescribed job order. Added
 `tools/local/vanilla_regression.py` and the D01 route/evidence document. Preserved
 existing local runtime/submodule changes and tested only fresh isolated cards.
 Captured and retained startup timing failures, corrected the test's initial

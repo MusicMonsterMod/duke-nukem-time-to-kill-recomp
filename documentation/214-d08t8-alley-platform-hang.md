@@ -132,7 +132,7 @@ Candidate executable SHA-256: `95b61d027a5b0a3bf152d8fb59a1ab3881a6bc9dc173ef4eb
 
 ## User acceptance and closeout
 
-User: "completely accepted. this works exactly as intended now. lock it in and close it out".
+User accepted: it works as intended.
 
 The reported slot-7 dumpster-to-platform route and intended controls are
 accepted. D08T8 is Done. The tested implementation is unchanged at closeout;

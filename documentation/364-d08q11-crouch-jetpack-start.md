@@ -1,7 +1,6 @@
 # D08Q11 - Jetpack lifts off directly from a crouch
 
-Status: Done (user-accepted 2026-11-02: "this job is now complete and I'm very
-happy with the results so it's fully accepted"). Board: `MODERNIZATION_JOBS.md` D08Q11.
+Status: Done (user-accepted 2026-11-02). Board: `MODERNIZATION_JOBS.md` D08Q11.
 
 ## Cause (confirmed, two parts)
 

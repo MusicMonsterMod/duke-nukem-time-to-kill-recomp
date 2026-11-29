@@ -69,7 +69,7 @@ not disable intentional dumpster mantles or guarantee every approach angle.
 
 ## Final user acceptance
 
-User: "lock it in!! close us out". D08T5 is Done. This accepts the candidate;
+User accepted. D08T5 is Done. This accepts the candidate;
 it does not broaden the automated ladder evidence or remove the existing
 floor-based regrab restrictions recorded above. No gameplay edits or rebuild
 followed acceptance. Authored implementation, tests, manual and evidence are

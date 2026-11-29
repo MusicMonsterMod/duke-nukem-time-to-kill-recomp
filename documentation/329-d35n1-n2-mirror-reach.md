@@ -1,6 +1,6 @@
 # D35N1/D35N2 - Mirrors behind furniture
 
-2026-10-30. Status: Done. User playtest: "working perfectly"; closeout
+2026-10-30. Status: Done. User playtest: working; closeout
 authorized the same day.
 
 ## Report

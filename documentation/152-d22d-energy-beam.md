@@ -2,8 +2,8 @@
 
 **Done (user-accepted 2026-10-19).**
 
-User report, 2026-10-08: "The energy weapon in slot 7 does not work. It fires
-but it has no effect on enemies." (Key 7, weapon slot 10, projectile type 15;
+User report, 2026-10-08: the energy weapon in slot 7 fired but had no effect
+on enemies. (Key 7, weapon slot 10, projectile type 15;
 the upgrade, SUPER ZAPPER, upgrades in place.)
 
 ## Cause

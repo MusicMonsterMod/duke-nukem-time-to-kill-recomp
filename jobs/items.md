@@ -138,14 +138,13 @@ falls back cleanly; Vanilla unchanged. User confirms the look in play.
 
 ### D08A4 - EDuke32-style portable steroids (pick up, store, use with R)
 
-**Done (user-accepted, 2026-10-07):** "mechanically, the steroids work
-perfectly. you pick them up, you can press r to run, and thats it ... i accept
-this job as complete now as it's functional". The countdown display is
+**Done (user-accepted, 2026-10-07):** the user confirmed that the steroids
+work mechanically (pick them up, press R to use them) and accepted the job as
+functional. The countdown display is
 follow-up D08A8. See [note 127](documentation/127-d08a4-portable-steroids.md).
 
-User request, 2026-10-06. "Eduke style steroids, where you actually
-pick up the roids as an item, and it appears in our items list. it is invoked
-with the R key." In TTK steroids activate on pickup and there is no stored
+User request, 2026-10-06: EDuke-style steroids, picked up as an item that
+appears in the items list and is used with the R key. In TTK steroids activate on pickup and there is no stored
 dose (D08A recorded that R had nothing to use; D08A3 extracted the steroids
 icon but kept it out of the switcher).
 
@@ -198,7 +197,7 @@ does not list held steroids.
 
 ### D08A5 - Mission item tracking (shipped design F)
 
-**Done on user acceptance (2026-10-07): "i fully accept!"** Redesigned by the
+**Done on user acceptance (2026-10-07).** Redesigned by the
 user after the first try. The shipped look is **design F**: the mission row on
 its own with `,` / `.` (previous / next) and the info card at the top. Design E
 (row under the gadgets, `\` browsing) was the first playtest and is superseded.
@@ -209,8 +208,8 @@ per-level list (name function `0x80087d4c`). Not done: controller input. See
 [note 114](documentation/114-d08a5-mission-tracking.md). Font-picker section 8
 labels F as shipped and keeps A-E as history.
 
-**User request and approved design, 2026-10-07.** "lock it in and stand
-up a ticket to get that built in the game". For the first time, the game shows
+**User request and approved design, 2026-10-07.** The user approved the
+design and asked for a job to build it in the game. For the first time, the game shows
 which mission items a level asks for and which are found. The design was
 iterated with the user as mockup E in the D24A research page (section 8,
 `research/TTK-UI-and-Font-Research.html`, local). Modernized only; Vanilla and
@@ -284,22 +283,21 @@ the 640x480 overlay space and scale like the switcher.
 
 ### D08A6 - Selected gadget shown on the HUD (approved design A)
 
-**Done on user acceptance (2026-10-07): "i fully accept!"** The selected gadget's box is at the
+**Done on user acceptance (2026-10-07).** The selected gadget's box is at the
 original item slot over ammo, drawn by the status bar's own calls (lit when on,
 dim digits at colour 0x31 when off, medkit always lit); an unselected jetpack
 that is on moves one row up (20 rows, the original's step); Bio Mask / goggles
 keep their original place left of ammo (82,89) when not selected. See
 [note 115](documentation/115-d08a6-selected-gadget-hud.md).
 
-**User request and pick, 2026-10-07.** "Enter has the capability of
-using the currently selected inventory item, however the HUD does not show the
-user what the currently selected inventory item actually is ... say the user
-just presses enter without looking, its pot luck." The look must "truly belong
-in this HUD", with the same borders and style as the rest of it. A full HUD
+**User request and pick, 2026-10-07.** Enter uses the currently selected
+inventory item, but the HUD does not show which item is selected, so pressing
+Enter without looking is a gamble. The look must belong in this HUD, with the
+same borders and style as the rest of it. A full HUD
 redesign is a separate, later matter. Three mockups were drawn in section 9 of
 the local D24A page (`recomp/analysis/d24a-fonts/ttk-font-picker.html`, built
 by `make_picker.py` from `picker.template.html`; retail-derived, local only).
-The user picked **A**: "i think we just go with A. that's my pick." B (left
+The user picked **A**. B (left
 stack) and C (Duke 3D centre box) stay on the page for reference.
 
 **Design A (build this).** Modernized only; Vanilla unchanged.
@@ -358,9 +356,9 @@ from the plan: the live survey found the game fills VRAM x 960-991 from row
 223 down at run time, so the cell is at (960,205), not row 208. Details:
 [note 116](documentation/116-d08a7-medkit-icon.md).
 
-**User request, 2026-10-07.** "Instead of the red cross for the medkit's
-inventory representation, we can go for this sprite that i have made ... The
-health icon red cross remains the same." Art: `research/inv/medkit.png`
+**User request, 2026-10-07.** The medkit's inventory icon uses the user's
+own sprite instead of the red cross; the health icon's red cross stays the
+same. Art: `research/inv/medkit.png`
 (16x16 RGBA, 176 colours, by MusicMonsterMod). A 15-colour reduction for
 the HUD box, made at the user's request: `research/inv/medkit-15col.png`
 (k-means in PSX 15-bit colour, no dithering, about half the error of a
@@ -411,15 +409,14 @@ Check whether the HUD sheet is uploaded once or per level.
 
 ### D08A8 - Steroids countdown in the steroids HUD box
 
-**Done (user-accepted, 2026-10-07):** "you're better at this than i am, because the consideration to move it up a row when switching, and on steroids, was chef's kiss level excellence. this is phenomenally good ... i accept this as complete." See the work log below and
+**Done (user-accepted, 2026-10-07).** See the work log below and
 [note 127](documentation/127-d08a4-portable-steroids.md) (D08A8 section).
 
 User request, 2026-10-07 (after accepting D08A4; video
 `research/screencaps/Video_2026-10-07_22-03-53.mp4`, reference
-`research/screencaps/ttk-roids.png`): "what genuinely doesnt make sense to me is
-why the armor icon is used when the coundtown for the steroids is displayed.
-I'd really love if that entire countdown could be delegated to the steroids
-thing you see there in the screenshot."
+`research/screencaps/ttk-roids.png`): the steroids countdown was shown with
+the armor icon; the user asked for the whole countdown to move to the steroids
+box shown in the screenshot.
 
 While steroids run, the original status bar (`0x8008bd94`) shows their
 remaining percent in the armor element with the armor icon. In Modernized,
@@ -473,15 +470,13 @@ natural (non-spawned) pickup while running were not exercised; with
 
 ### D08A9 - Picked-up inventory item becomes the switcher selection
 
-**Done (user-accepted 2026-10-08: "fully accepted, working beautifully").**
+**Done (user-accepted 2026-10-08).**
 Executable `c4feb970850e28eeaeaecad473926da3056f94057e80de881511230b738a46f6`
 is the regression baseline.
 
-**User request, 2026-10-07** (on accepting D08A8): "when an inventory
-item is picked up, that item should be the one selected in the switcher. i.e.
-you pick up biomask, then that should be the selected item. you pick up
-jetpack, that should be the selected item etc. that's how it worked in duke3d
-and i want that feel to exist here."
+**User request, 2026-10-07** (on accepting D08A8): a picked-up inventory
+item becomes the item selected in the switcher (pick up the Bio Mask and it is
+selected; pick up the jetpack and it is selected), as in Duke 3D.
 
 **Scope (Modernized only; Vanilla unchanged):** when Duke picks up a gadget
 (jetpack, Bio Mask, goggles, medkit, portable steroids), the `[ / ]` selection
@@ -542,13 +537,13 @@ keep the selection consistent; Vanilla unchanged; the user confirms the feel.
 
 ### D08A10 - Experimental: steroids heartbeat sound loop
 
-**Done on user acceptance (2026-10-08): "I love it, that sounds pretty much the same as the one in duke3d now. I accept this job as done!!"** Executable
+**Done on user acceptance (2026-10-08).** Executable
 `146e7ce5a9e5a762d64f3ccd9a878285ea05952d1b8065a0a28e3bc690ecdcca` is the regression baseline.
 
 225 bpm on the steroids timer, with the exact
 sound Shift makes in Modernized (the walk/run toggle click `0x0001` through
-`0x8006bbd8`). User on the first build: "the beat is right but the sound is
-wrong" (it used `0x1012`; the footstep was the wrong guess for the Shift sound).
+`0x8006bbd8`). The user found the first build's beat right but its sound
+wrong (it used `0x1012`; the footstep was the wrong guess for the Shift sound).
 See the work log below and [note 129](documentation/129-d08a10-steroids-heartbeat.md).
 
 **Experimental; user request, 2026-10-08.** The user expects it to be
@@ -556,11 +551,10 @@ simple but may not like the result, so it may be reverted: keep it small,
 isolated and easy to remove (or behind a profile option), and get the user's
 verdict before building on it.
 
-"In duke3d, when taking the steroids, a sound plays of duke swallowing the
-pills over and over for the duration of the steroid use. the rhythm is
-226bpm. ... we could use the sound that duke makes in ttk when you hit shift
-... it sounds good enough like a heartbeat. unless of course there is an
-actual heartbeat sound available like this."
+In Duke 3D a sound of Duke swallowing the pills repeats for the whole steroid
+run, at about 226 bpm. The user suggested the sound TTK plays when Shift is
+pressed, which is close enough to a heartbeat, unless a real heartbeat sound
+is available.
 
 **Reference:** `research/screencaps/Video_2026-10-07_23-59-03.mp4` (local,
 Duke 3D, the latest video when the job was opened): listen for the repeating
@@ -624,9 +618,9 @@ unchanged; the user decides to keep, change or revert it.
   verified by code path only; no profile option (environment variable only)
   until the user decides to keep it.
 
-**Work log (2026-10-08, sound fix, Needs playtest).** User: "the beat is right
-but the sound is wrong. i want the sound specifically when you press shift on
-the keyboard on modern controls. you used the footstep sound." SPU KEYONs
+**Work log (2026-10-08, sound fix, Needs playtest).** The user found the beat
+right but the sound wrong: it was the footstep, and the user wanted the exact
+sound Shift makes on the keyboard with modern controls. SPU KEYONs
 around Shift presses (standing and walking) show sample `0x012F0` at pitch
 `0x228`-`0x22F` on press and release: sound `0x0001`, the walk/run toggle
 click, played by the player update through the non-positional call
@@ -638,14 +632,13 @@ Preview `recomp/analysis/d08a10-beat/preview/beat-shift.wav` (local).
 
 ### D08A11 - `dnhyper` countdown in the steroids HUD box
 
-**Done (user-accepted 2026-10-08: "this job is fully accepted").** Executable
+**Done (user-accepted 2026-10-08).** Executable
 `2ebef6a88598649b2fade42d6306a253d1b7228df7cc57763e5f041791fde892` is the
 regression baseline. Work log below.
 
-**User request, 2026-10-08:** "dnhyper uses the old ui element with the
-armor rather than our new ui element with the steroids to display the
-countdown, we need to make dnhyper use the new dedicated countdown on the
-right hand side."
+**User request, 2026-10-08:** `dnhyper` showed its countdown in the old
+element with the armor instead of the new steroids element; make it use the
+new dedicated countdown on the right-hand side.
 
 With portable steroids (Modernized), a dose taken with R counts down in the
 steroids HUD box on the right (D08A8), and the original armor element shows
@@ -707,7 +700,7 @@ renderer not re-shot (the draw path is D08A8's, unchanged).
 
 ### D08A12 - Modern dynamite handling / safe weapon selection
 
-**Done (user-accepted, 2026-10-08).** User: "perfectly done." Executable
+**Done (user-accepted, 2026-10-08).** Executable
 `2d54e00b64bcf38917e41db47805338f75977b0b63a0868cb962242ffaaadb9d` is the regression baseline. User request, 2026-10-08; selected and
 implemented 2026-10-08. See the work log below and
 [note 138](documentation/138-d08a12-modern-dynamite.md).
@@ -809,8 +802,8 @@ private Xvfb, card copies):
 - **Suites:** `ttk-controls-test` 47 groups (new D08A12 group),
   `ttk-input-test`, Python 142 OK (10 skipped), `level_overlay_guards.py --check`.
 
-Follow-up (2026-10-08, user: "the only thing i want is for the next stick of
-dynamite to be drawn after throwing the first one"):
+Follow-up (2026-10-08; the user asked for the next stick of dynamite to be
+drawn after the first is thrown):
 - **Redraw:** after a throw Modern draws the next stick (unlit) through the 6
   key's request once fire is let go.
 - **When it drops:** another weapon or request, no sticks left, a savestate
@@ -828,7 +821,7 @@ Limits:
 
 ### D08A13 - Steroid duration independent of damage and armor
 
-**Done (user-accepted 2026-10-08: "i accept that this works").** See the
+**Done (user-accepted 2026-10-08).** See the
 work log entries of the same date and
 [note 127](documentation/127-d08a4-portable-steroids.md#d08a13---steroids-independent-of-damage).
 User request, 2026-10-08.
@@ -900,20 +893,20 @@ expiry, pickup selection (D08A9).
    and not reconstructed from armor.
 8. `dnhyper` and an R dose both behave as above.
 9. Vanilla and `steroids` `original` unchanged.
-10. User check: "activate steroids, stand in front of an enemy and get shot;
-    the steroid countdown does not react."
+10. User check: activate steroids, stand in front of an enemy and get shot;
+    the steroid countdown does not react.
 
 ### D08A14 - Death and Continue end steroids
 
-**Done (user-accepted 2026-10-08: "fully accepted").** Death clears running and held steroids in
+**Done (user-accepted 2026-10-08).** Death clears running and held steroids in
 Modernized `portable`; the user chose that a held dose is lost too. See the
 work log entry of the same date and
 [note 127](documentation/127-d08a4-portable-steroids.md#d08a14---death-ends-steroids).
 User request, 2026-10-08.
 
-**Problem (user):** "if you are using steroids and you die, and use a
-continue, you should not still be using steroids and it should be gone from
-the inventory." Since D08A13, Duke can die while steroids run (the original
+**Problem (user):** after dying on steroids and using a continue, Duke should
+no longer be on steroids and the dose should be gone from the inventory.
+Since D08A13, Duke can die while steroids run (the original
 shield made that nearly impossible). Observed in the D08A13 runs: the timer
 pauses while Duke is dead (flags kept, `dnhyper` 0x2 and an R dose 0x3), and
 after Continue (Cross) the effect resumes with the time left and drains.
@@ -943,7 +936,7 @@ question for the user, not to be decided silently. Vanilla and `steroids`
 
 ### D08A15 - Heartbeat silent when steroids restart mid-run
 
-**Done (user-accepted 2026-10-08: "fully accepted").** Cause found and fixed: a refresh to the full
+**Done (user-accepted 2026-10-08).** Cause found and fixed: a refresh to the full
 amount never read above the run's first reading, so the rhythm did not
 restart. **Corrected by the user (2026-10-08) and folded in:** a pickup
 mid-run now stops the run and leaves a full held dose. See the work log
@@ -951,8 +944,8 @@ entries of the same date and
 [note 129](documentation/129-d08a10-steroids-heartbeat.md#d08a15---restart-mid-run-beats-at-once).
 User request, 2026-10-08.
 
-**Correction (user, 2026-10-08, from a Duke 3D playthrough, "that familiar
-feel"):** while steroids run,
+**Correction (user, 2026-10-08, from a Duke 3D playthrough, to match its
+feel):** while steroids run,
 
 | Action | Result |
 | --- | --- |
@@ -963,8 +956,8 @@ feel"):** while steroids run,
 The struck-through parts below assumed the original refresh (a pickup
 mid-run refills and keeps running); that is no longer the design.
 
-**Problem (user):** "if starting steroids before a previous cycle of
-steroids is over, the sound doesnt play for a few seconds at the beginning."
+**Problem (user):** starting steroids before a previous run is over leaves
+the sound silent for the first few seconds.
 
 **Lead (verify):** R refuses while steroids run, so a restart mid-run is
 ~~a pickup that refreshes them (the original refresh, D08A4),~~ `dnhyper`
@@ -1017,7 +1010,7 @@ the picker. No gameplay change in this ticket.
 
 ### D08A17 - Power-up countdowns (invincibility, invisibility, Double Duke)
 
-**Done (user-accepted 2026-10-08: "confirmed it's all working as intended").**
+**Done (user-accepted 2026-10-08).**
 Executable `8f338cde1c2dc4cf73da747621cffafe2478512f6419078a41d11b0d3b9268a9` is the regression baseline. User request,
 2026-10-08. See the work log below and [note 132](documentation/132-d08a17-powerup-countdowns.md).
 
@@ -1090,23 +1083,22 @@ original's 5 s invincibility after Continue shows a box; no expiry warning.
 
 ### D08A18 - Mission inventory: Enter uses the browsed item ("can't use this here")
 
-**Done (user-accepted 2026-10-08: "accepted and confirmed working!!!").**
+**Done (user-accepted 2026-10-08).**
 The user picked mockup B in the cheat-message
-style ("option B, but in the console steel palette, just like our cheat
-messages ... the font should be exactly the same"). It is built and verified
+style (the console steel palette and exactly the same font as the cheat
+messages). It is built and verified
 offscreen. See [note 133](documentation/133-d08a18-mission-item-use.md)
 and the work log below. Modernized only; Vanilla and the original Select
 inventory are unchanged.
 
-**Background (user):** "if you hover over an item and press enter, currently it
-just immediately closes". Today (D08A5, [note
+**Background (user):** pressing Enter on a browsed item just closes the
+inventory. Today (D08A5, [note
 114](documentation/114-d08a5-mission-tracking.md)) Enter or U while the mission
 inventory (`,` / `.`) is open just closes it, and it otherwise closes 2.5 s
 after the last press. Enter was moved off the gadgets there because the user
 instinctively presses it while browsing mission items.
 
-**Picked direction (user, 2026-10-08): option C, use it.** "i actually think
-option C is the only one i really like." No info panel and no hold: Enter makes
+**Picked direction (user, 2026-10-08): option C, use it.** No info panel and no hold: Enter makes
 Duke try to use the browsed item. Where it applies, it does what using it the
 original way does; anywhere else a short centred message appears, such as
 "CAN'T USE THIS HERE". Options A (hold), B (info panel), D (pin then use), E
@@ -1201,11 +1193,11 @@ on a missing (not found yet) item.
 
 ### D08A19 - Used mission items: USED status and a green tick (user art)
 
-**Done (user-accepted 2026-10-08). User request, 2026-10-08:** "When we find a mission item, in the
-switcher it changes to FOUND. When a mission item has been used, change to USED
-and we should indicate that on it's icon in the switcher too. For this, refer
-to the file "Subway Security Key Used.png" inside the research/inv directory. I
-want a placeholder for a GREEN tick i will make".
+**Done (user-accepted 2026-10-08). User request, 2026-10-08:** a found
+mission item shows FOUND in the switcher; once used it should show USED, with
+a mark on its icon in the switcher too, as in the user's reference
+`research/inv/Subway Security Key Used.png`, with a placeholder for a green
+tick the user would draw.
 
 - Today (D08A5) the info panel says FOUND or NOT FOUND YET. Once the item has
   been used (consumed by its door, switch or socket, including through the
@@ -1226,7 +1218,7 @@ icon in the switcher and the info panel, in at least two levels; found but
 unused items still read FOUND; saves keep the state; Vanilla and the original
 Select inventory unchanged; the user confirms.
 
-**Accepted 2026-10-08.** User: "well thats absolutely superb. I fully accept, this is the sort of design extension i wanted, introducing something the original game never had, and it looks completely at home. I'd call this feature finished." Executable `d67705eba48232029a90647cc781f3201d0aae29799678466b2b5b9337b5dbe8` is the regression baseline.
+**Accepted 2026-10-08.** User accepted. Executable `d67705eba48232029a90647cc781f3201d0aae29799678466b2b5b9337b5dbe8` is the regression baseline.
 
 **Work log 2026-10-08 (Needs playtest).** The user delivered the tick
 (`research/inv/mark-used.png`, 8x8 green with a dark outline) and asked for
@@ -1266,16 +1258,16 @@ used items in full colour with the green tick. Details in
 
 ### D08A20 - Challenge item shown on the HUD once found (user art)
 
-**Done (user-accepted, 2026-10-09: "fully accepted. ... this is it, excellent!!!").**
+**Done (user-accepted, 2026-10-09).**
 Shipped layout is **option A**: 14x14 icon in the native box's left cell (divider
 as the right edge), top-right. Executable
 `a047b37bbb833b84902a3ad344fff2e16c22ae3dc0093ad441d80c3eb9235a95`. Note
 [139](documentation/139-d08a20-challenge-hud.md).
 
-**Was Needs playtest. User request, 2026-10-08:** "Challenge item - it says surprise on the
-screen. Should show on screen that we got the timer device thing, as an item on
-our hud. Add the placeholder for me to make an item on the ttk font picker
-document and i will make an original asset based off the in game item."
+**Was Needs playtest. User request, 2026-10-08:** picking up the challenge
+item only shows SURPRISE; the HUD should show that the timer device was
+collected, as an item. Add a placeholder in the TTK font picker document for
+the user's original asset based on the in-game item.
 
 Found (read-only SLUS-00583): the challenge item is object type 633. The pickup
 dispatcher `0x80081a48` sends it (`0x80081d04`) to `0x80082cfc`, which sets
@@ -1300,7 +1292,7 @@ is `recomp/assets/ui/items/16px/hud-challenge.png`. Not drawn yet.
 14x14 inside a 1-pixel transparent border, 152 colours), with its 15-colour
 reduction `research/inv/hud-challenge-15col.png` made by the project tool. Both
 are shown in the picker (read from `research/inv` until the job copies them to
-`recomp/assets/ui/items/`). User: it "will actually sit in the top right". The
+`recomp/assets/ui/items/`). The user placed it in the top right. The
 picker's mockup now shows the top-right corner, with the ammo box's margin, in
 four variants: A icon cell only (the box's left cell, its divider as the
 edge), B the full 46x16 box with an empty number field, C the full box with
@@ -1320,7 +1312,7 @@ Modernized, picking up the challenge item shows it on the HUD as decided, in
 at least two levels, and it survives save/load as the original flag does;
 Vanilla unchanged; the user confirms.
 
-**Work log (2026-10-09, Done - option A accepted):** user: "fully accepted."
+**Work log (2026-10-09, Done - option A accepted):** user accepted.
 During playtest they switched from D to A: 14x14 icon in the box's left cell.
 `gadget_hud.inc` draws `hud-challenge-15col.png` with `cell_only` (box width
 19); right edge matches the ammo box. Font picker section 15 marks A accepted;
@@ -1334,8 +1326,7 @@ Executable then: `ec8633b095aa70d3a2393613b216a75d47e80322fcb29b4b5a3f26210962bc
 
 ### D08A21 - Re-export HUD item icons with 14x14 art inside the 16x16 canvas
 
-**Done (2026-10-09, user-accepted: "completely approve this change so the small
-swapout job can be closed off and accepted").** The user's 14x14 icons are the
+**Done (2026-10-09, user-accepted).** The user's 14x14 icons are the
 active art; the full 16x16 versions are kept in `recomp/assets/ui/items/16px/`.
 At acceptance the user added `research/inv/challenge-16.gif`, the full 16x16
 challenge icon: converted losslessly (single frame, transparency kept) to
@@ -1344,11 +1335,10 @@ adopted as `assets/ui/items/hud-challenge.png` (+ `-15col`), listed in
 `items.json` as CHALLENGE ITEM (`"hud": true`, so the mission pack skips it;
 the pack stays byte-identical). Nothing draws it until D08A20.
 
-Was Todo, waiting for the user's art. User request, 2026-10-08: "re-export the
-medkit, steroids, and invincibility etc coins as those icons all touch the
-border so im still making them 16x16 but the actual image is 14x14 within. so
-we will swap them out. i am working on the images now and will let you know
-when to update the document."
+Was Todo, waiting for the user's art. User request, 2026-10-08: the medkit,
+steroids, invincibility and other icons all touched the border, so the user
+was redrawing them as 14x14 art inside a 16x16 canvas, to be swapped in when
+delivered.
 
 Current art touching the 16x16 edge (opaque bounding boxes): medkit
 `gadget-medkit.png` (0,1)-(16,14), full width; steroids `hud-steroids.png`
@@ -1380,9 +1370,8 @@ No gameplay change. Vanilla unchanged.
 accepted in the picker, tables and tests regenerated, shown correctly in every
 HUD place they appear; the user confirms.
 
-**Work log, 2026-10-08 (Needs playtest).** User: "you will find these new
-icons designed at 14px, which we should use now, but i dont want you to
-totally get rid of the 16px icons ... for now, can you swap those icons in."
+**Work log, 2026-10-08 (Needs playtest).** The user delivered the new icons
+designed at 14px, to be used now, while keeping the 16px icons.
 
 - Delivered in `research/inv/items-14/` (16x16 canvases; art in (1,1)-(15,15),
   medkit (1,2)-(15,13), steroids (5,1)-(11,15)). `hud-invincibility-14.png.png`
@@ -1412,7 +1401,7 @@ Not verified: the user's look in play at their resolution and renderer.
 
 ### D08A22 - Switcher strips and mission card scale with the window like the native HUD
 
-**Done (2026-10-18, user-accepted: "fully accepted!!").** Executable
+**Done (2026-10-18, user-accepted).** Executable
 `67eb7bc2d189b38624879a25f9b8c76c5567aa40a61e357a5e07352f394d4546` is the regression baseline. Was Needs playtest; executable
 `67eb7bc2d189b38624879a25f9b8c76c5567aa40a61e357a5e07352f394d4546`.
 
@@ -1449,11 +1438,10 @@ pixel wider than others, as with the native HUD at the same scale. Below a
 slightly larger than the native HUD (8 vs 7 px), so it stays crisp. Not yet
 seen by the user in real windows or in exclusive fullscreen.
 
-**Was Todo. User request, 2026-10-09:** "the scale of our new UI elements matches
-the scale of the native ui elements, specifically where the icons are used,
-specifically our inventory and mission item switchers. because those icons
-appear smaller than the ones inside the native ui only when the window is
-small. so usually in fullscreen etc this problem doesnt exist."
+**Was Todo. User request, 2026-10-09:** the new UI elements (the icons in the
+inventory and mission item switchers) should match the scale of the native UI;
+they appear smaller than the native icons only when the window is small, not
+in fullscreen.
 
 Lead (read, not yet measured): the strips and the mission info card are
 host-drawn images (`ttk_inventory_image` / `ttk_mission_card_image`,
@@ -1498,7 +1486,7 @@ code identity and all writes. Setting: NIGHT VISION MODERN / ORIGINAL, Modern by
 
 ### D08A24 - Automatic and instant Bio Mask
 
-**Status:** Done, user-accepted 2026-10-25. User: "lock it in, close it out".
+**Status:** Done, user-accepted 2026-10-25. User accepted.
 Implementation and documentation closeout authorized; private slot 11 tested.
 The user also requested instant manual use while shooting and supplied a licensed
 gas-decompression sound for on/off, with edits authorized.
@@ -1680,7 +1668,7 @@ Physical trace shows missing number events and unexpected Shift releases;
 3/4 arrive normally. User reports the same failure in EDuke. Right Shift
 and Caps Lock RUN MODE work, verified by user and trace. Keyboard/host input
 is implicated; the specific hardware cause is not conclusively established.
-User: "close this one with no action required and close us out".
+The user closed it with no action required.
 No gameplay/control changes. Temporary tracing and diagnostic test additions
 removed; normal player rebuilt. Documentation closeout and commit/push
 explicitly authorized. [Evidence and limits](documentation/274-d08a31-running-number-keys.md).
@@ -1712,7 +1700,7 @@ all HUD scales; tracked or disc-derived sources per D24A; Vanilla unchanged.
 
 ### D08A33 - EQUIP PICKUPS: IF NEW (default) / NEVER, with new weapons auto-equipped
 
-**Status: Done (user-accepted 2026-11-02: "i accept the pickups job!!"). Dependencies: D08A9, D08A, D19 (in-game options).** EDuke32
+**Status: Done (user-accepted 2026-11-02). Dependencies: D08A9, D08A, D19 (in-game options).** EDuke32
 has an "equip pickups" choice. TTK should have the same option with two values:
 
 - **IF NEW** (the new default): picking up a weapon Duke does not already own
@@ -1722,8 +1710,8 @@ has an "equip pickups" choice. TTK should have the same option with two values:
 - **NEVER**: nothing is equipped or selected automatically. Today's weapon
   behaviour is NEVER.
 
-User: "having tested it out, this functionality appears to exist perfectly
-for the items, just not the weapons." Items already follow D08A9
+The user found in testing that this already works for items but not for
+weapons. Items already follow D08A9
 (`recomp/src/ttk/pickup_select.inc`): a picked-up gadget becomes the [ / ]
 selection, and refills select it too. The work is mainly new weapons, plus
 making the option govern both parts.
@@ -1780,10 +1768,9 @@ Vanilla unchanged; the user's playtest (Gatling gun and steroids).
   construction and native test. The unrelated `test_primitive_trace`
   (near-renderer, files not touched here) fails in the Python discovery run.
 
-**Work log 2026-11-02 - spawn weapon names; console holster report.** User,
-while testing: "can you add spawn numbers for the weapons, when you type the
-"spawn" command in on its own" and "duke will holster his weapon when you are
-in the terminal". `spawn` (and `items`) now list "Weapons here" and "Ammo
+**Work log 2026-11-02 - spawn weapon names; console holster report.** While
+testing, the user asked for weapon spawn numbers when `spawn` is typed on its
+own, and reported that Duke holsters his weapon while the console is open. `spawn` (and `items`) now list "Weapons here" and "Ammo
 here" by name and type (`spawn.inc`); the types come from the pickup
 dispatcher and were checked live in level 0: every listed weapon gave its slot
 and was drawn under IF NEW, every ammo pickup only added ammo without a switch
@@ -1793,10 +1780,9 @@ for the exact steps, no fix made.
 
 ### D08A34 - The medkit cannot be used in water (underwater or on the surface)
 
-**Status: Done (user-accepted 2026-11-03: "perfect. lock it in, close it out"). Dependencies: D08A7.** User:
-"There seems to be a bug where you can't use the medkit underwater and you
-can't use the Med kit either on the surface of the water. use slot 11 to
-test." Fixture: UI slot 11 (file slot 10, re-saved 2026-11-03, the sewer with
+**Status: Done (user-accepted 2026-11-03). Dependencies: D08A7.** The user
+reported that the medkit cannot be used underwater or on the water's surface,
+with UI slot 11 to test. Fixture: UI slot 11 (file slot 10, re-saved 2026-11-03, the sewer with
 water ahead); test on private copies, spawn the medkit (`spawn medkit`) and
 take damage (`hurt=`) as needed. Not investigated yet: first find whether the
 original game refuses the medkit while swimming (Vanilla, same spot) or
@@ -1840,11 +1826,10 @@ user on 2026-11-03.
 
 ### D08A35 - Cowboy hat stays on under the Bio Mask
 
-**Status: Done (revision 2 user-accepted 2026-11-04; [note 383](documentation/383-d08a35-cowboy-hat-bio-mask.md)). Dependencies: D08A24, D08A26, D08A23.** User
-(2026-11-04, UI slot 3, third person, cowboy costume): "when you walk into the
-toxic gas ... the biomask comes on but Duke loses his cowboy hat ... there is
-no reason for this to happen we could absolutely rework the model so that the
-cowboy hat stays on Duke's Head".
+**Status: Done (revision 2 user-accepted 2026-11-04; [note 383](documentation/383-d08a35-cowboy-hat-bio-mask.md)). Dependencies: D08A24, D08A26, D08A23.** The user
+(2026-11-04, UI slot 3, third person, cowboy costume) reported that in toxic
+gas the Bio Mask comes on but Duke loses his cowboy hat, and asked for the
+model to be reworked so the hat stays on.
 
 Cause (research, 2026-11-04): the mask is not drawn on top of the head. The
 native equip at `8004e894..8004e94c` swaps the head joint's mesh pointer for
@@ -1869,10 +1854,10 @@ Accepted 2026-11-04 at revision 2: a draw-time private head copy, see
 
 ### D08A37 - Weapon switching while firing or jumping
 
-**Status: Done (user-accepted 2026-11-07: "its working"; [note 409](documentation/409-d08a37-switch-while-firing.md)). Dependencies: D08A36, D10H4.** User,
-2026-11-07, at the D08Z8 closeout: "i want a backlog ticket for that yes -
-weapon switching while firing", "and weapon switching while jumping", "i
-cant seem to switch specifically to the desert eagle". Today a number key, the wheel or ; / ' pressed
+**Status: Done (user-accepted 2026-11-07; [note 409](documentation/409-d08a37-switch-while-firing.md)). Dependencies: D08A36, D10H4.** User,
+2026-11-07, at the D08Z8 closeout: a backlog job for weapon switching while
+firing and while jumping; the user also could not switch to the Desert Eagle
+specifically. Today a number key, the wheel or ; / ' pressed
 while fire is held does nothing until fire is released and the weapon settles.
 EDuke32 switches at once while the fire key is still down (the new weapon then
 fires if it is held).
@@ -1924,12 +1909,10 @@ reproduce separately. Executable
 
 ### D08A38 - Energy weapon ammo icon, clean-edge alternate
 
-**Status: Done (user-accepted 2026-11-08: "its perfect"; [note 407](documentation/407-d08a32-ammo-icons.md#d08a38-clean-edge-energy-atom)). Dependencies: D08A32.** User,
-2026-11-08: "can we make an alternate animation for the energy weapon cell
-... i essentially want the exact same thing, exact same rules we came up with
-and everything, but none of the fuzzy edges ... dont disregard what we
-currently have ... i highly recommend simply editing these frames to neaten
-the edges, and those stray pixels etc." The D08A32 atom (8 frames, 60 ms,
+**Status: Done (user-accepted 2026-11-08; [note 407](documentation/407-d08a32-ammo-icons.md#d08a38-clean-edge-energy-atom)). Dependencies: D08A32.** User,
+2026-11-08: an alternate animation for the energy weapon cell, the same design
+and rules without the fuzzy edges, keeping the current one, made by editing
+the existing frames to neaten the edges and remove stray pixels. The D08A32 atom (8 frames, 60 ms,
 shot, held-fire loop and settle on the rest pose) stays as chosen; the
 alternate edits those same frames only at the edges. Acceptance: the user
 picks the chosen atom or the alternate on the review artifact
@@ -1938,11 +1921,10 @@ alternate wins, swap the eight HUD cells in game and keep Vanilla's belt.
 
 ### D08A39 - Mission item HUD text overlap
 
-**Status: Done (user-accepted 2026-11-08: "lock it in and close it out. this is a winner"; [note 114](documentation/114-d08a5-mission-tracking.md#d08a39-label-and-count-never-overlap)). Dependencies: none known.**
-User: "in level 3 there's only one item so when you use the greater than
-less than signs to look through them the word mission and the one slash one
-they're overlapped ... we need some kind of clause in how that looks so
-that doesn't happen in that little UI element". Find the owner of the
+**Status: Done (user-accepted 2026-11-08; [note 114](documentation/114-d08a5-mission-tracking.md#d08a39-label-and-count-never-overlap)). Dependencies: none known.**
+The user reported that in level 3, which has only one item, browsing with
+`,` / `.` overlapped the word MISSION and the count 1/1, and asked for a rule
+that keeps them apart. Find the owner of the
 selected-item label and count (D08A5 mission tracking, D08A6 selected
 gadget HUD, notes 114 and 115) and lay the label and count out so they
 never overlap, whatever the count's width, in every HUD size and aspect.
@@ -1951,14 +1933,13 @@ user review.
 
 ### D08A40 - Laser Gatling ammo icon
 
-**Status: Done (user-accepted 2026-11-09: "lock it all in and close us out"; user picked candidate B: "type B"; user, 2026-11-09: "the laser gatling gun ammo icon needs to change, as it still shows the default ammunition belt"). Dependencies: D08A32, D08A38.**
+**Status: Done (user-accepted 2026-11-09; the user picked candidate B; user report 2026-11-09: the Laser Gatling still showed the default ammunition belt icon). Dependencies: D08A32, D08A38.**
 With the upgrade (record 28) the bottom-right ammo box still shows the
 regular Gatling's ammunition belt, because there has never been a custom
-Laser Gatling icon (user: "we dont have a custom icon for the laser gatling
-gun, and the job will be for us to create one"). Create a Laser Gatling ammo icon in the
+Laser Gatling icon; the job is to create one. Create a Laser Gatling ammo icon in the
 D08A32 process and style (14x14 in a 16x16 canvas, original TTK-style art,
 flat orthographic look, red-pink to match its laser bolts; animated, like the
-energy weapon's frames - user: "i would like it animated of course"), add the
+energy weapon's frames, at the user's request), add the
 candidates to the ammo icon review artifact
 (https://claude.ai/artifact/Aj8Kvjz9NjSpoqXFUUTCqu) for the user's choice,
 then show it in game when the Gatling's upgrade is held. Check the other
@@ -1973,8 +1954,8 @@ looping while held; at most 15 exact PSX colours; red-pink ramp around the
 bolts' colour plus gunmetal): A laser energy cell on the diagonal with a
 surge along its charge; B an industrial laser charge canister (inspired by
 the user's Duke3D freezethrower ammo idea, drawn new) with a steady beam in
-its window and a beam between two emitters, no arcs (user: "we want some
-kind of more stable laser beam type vibe"); C a three-bolt volley with a
+its window and a beam between two emitters, no arcs (the user wanted a more
+stable laser beam); C a three-bolt volley with a
 pulse running down each bolt. Frames in `recomp/assets/ui/ammo/`
 (`laser-gatling-{a,b,c}-0..7.png` and `-15col` copies), on the ammo icon
 artifact. In-game notes: the HUD picks the icon by the status bar weapon
@@ -1984,7 +1965,7 @@ upgrade, so the upgraded Gatling needs its own entry keyed on inventory bit
 read; the HiTemp (27) and Incendiary RPG (29) show their base icons and
 count at `+0x33a`/`+0x332`.
 
-**Work log (2026-11-09, Needs playtest).** User: "type B". `ammo.json` lists
+**Work log (2026-11-09, Needs playtest).** The user chose B. `ammo.json` lists
 B's frames for record 28 (`laser-gatling-b-0..7`); `build_ammo_icons.py`
 covers records 0-29 and regenerated `ammo_icons.h`; `test_ui_art.py` expects
 record 28. `ammo_live_view()` (`ammo_hud.inc`) shows an upgraded weapon's
@@ -2000,11 +1981,9 @@ HUD and other scales not checked separately; same draw path as D08A32).
 
 ### D08A42 - Laser Gatling ammo icon: candidate A in rich red
 
-**Status: Done (user-accepted 2026-11-09: "lock it in and close it out"). Dependencies: D08A40.**
-User, 2026-11-09: "change the laser gatling gun icon to our option A. can you
-also just work over our option A again to make the colors more red, as this to
-my eyes reads more on the pink scale unfortunately. I prefer the richer red
-tones." Replace D08A40's chosen B (laser charge canister) with candidate A
+**Status: Done (user-accepted 2026-11-09). Dependencies: D08A40.**
+User, 2026-11-09: switch the Laser Gatling icon to option A and rework its
+colours, which read as pink, towards richer reds. Replace D08A40's chosen B (laser charge canister) with candidate A
 (laser energy cell) on record 28, recoloured from its pink ramp to rich reds.
 Acceptance: the user approves the red A on the ammo icon artifact
 (https://claude.ai/artifact/Aj8Kvjz9NjSpoqXFUUTCqu) and in play; same
@@ -2028,8 +2007,8 @@ checked: framed HUD and other scales separately (same draw path), 180 Hz.
 
 ### D08A43 - Inserted crystal stays visible in the conveyor power slot (OBEY OR DIE)
 
-**Status: Done (user-accepted 2026-11-20: "fix accepted! great work king", then "close it out big boy!"). Dependencies: -.** [Note 519](../documentation/519-d08a43-crystal-slots.md).
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+**Status: Done (user-accepted 2026-11-20). Dependencies: -.** [Note 519](../documentation/519-d08a43-crystal-slots.md).
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: after putting the green energy crystal into the
 conveyor-belt power slot in OBEY OR DIE, the crystal is not visibly there.
@@ -2055,8 +2034,8 @@ Levels 0 and 9 place nothing at their start. New developer console command
 tests (manual). Limits: red and blue not exercised (colour-independent
 rule); level 9's devices not exercised. Needs playtest in OBEY OR DIE.
 
-Work log, 2026-11-20, revision 2 (user: "the crystal should insert into the
-central hole horizontally"; "this didnt work first time round"): the crystal
+Work log, 2026-11-20, revision 2 (the user asked for the crystal to insert
+into the central hole horizontally; the first revision had not done so): the crystal
 now lies along the slot's normal, pushed into the central hole with 60 units
 showing (angles +0x1e/+0x20, measured in the lab; upright again once taken);
 insert, savestate save and load, and take back pass. The first-press miss is
@@ -2085,8 +2064,8 @@ switches took the red crystal".
 
 ### D08A44 - Duke 3D-style night vision look
 
-**Status: Done, user-accepted 2026-11-16 ("you are right. we will leave it just like this. the duke3d style night vis becomes the default setting in duke ttk. lock it in and close it out"). Dependencies: D08A23 (Done).** [Note 499](documentation/499-d08a44-duke3d-night-vision.md).
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+**Status: Done, user-accepted 2026-11-16 (kept as built; the Duke 3D-style night vision becomes the default). Dependencies: D08A23 (Done).** [Note 499](documentation/499-d08a44-duke3d-night-vision.md).
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: night vision should look like Duke Nukem 3D's,
 especially enemies in bright fluorescent green. Work: research how Duke 3D
@@ -2129,8 +2108,8 @@ Work log, 2026-11-16 (implemented, Needs playtest):
 
 ### D08A45 - FAMILY JEWELS jewels in three colours
 
-**Status: Done, user-accepted 2026-11-17 with the wheel and hand-in fixes ("lock it in and close it out"). Dependencies: -.** [Note 501](../documentation/501-d08a45-family-jewel-colours.md).
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+**Status: Done, user-accepted 2026-11-17 with the wheel and hand-in fixes. Dependencies: -.** [Note 501](../documentation/501-d08a45-family-jewel-colours.md).
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: the three jewels in FAMILY JEWELS are all pink. Give each
 a clearly different colour, same shape and style, consistent for the
@@ -2138,7 +2117,7 @@ pickup, its inventory icon and wherever it is placed. Gameplay unchanged.
 Acceptance: the three jewels distinct in the world and in the inventory.
 
 Work log, 2026-11-17 (implemented, Needs playtest):
-- Colours: the user chose the energy crystals' "blue, green, red": type 854
+- Colours: the user chose the energy crystals' blue, green and red: type 854
   (item 14) blue, 855 (item 15) green, 856 (item 16) red.
 - Audit: three models (1595-1597), the same jewel: 13 textured 4-bit faces,
   four single-hue pink palettes.
@@ -2157,11 +2136,11 @@ Work log, 2026-11-17 (implemented, Needs playtest):
 - Not established: where used jewels are placed (a different model there
   would stay pink), a full level 6 playthrough. Before/after:
   `research/before-after/D08A45/` (local).
-- 2026-11-17, user: "perfect. lock it in and close it out". Done.
+- 2026-11-17, user accepted. Done.
 
 Work log, 2026-11-17 (reopened, Needs playtest):
-- User: "slot 7 - when you put the jewels in the nuke symbol wheel, they show
-  as their original pink models".
+- The user reported (slot 7) that jewels put in the nuke symbol wheel show
+  as their original pink models.
 - Cause: the wheel never draws the jewel models; it switches to its own
   models with 1, 2 and 3 jewels set in (1632-1634 in level 6, sockets top,
   right, left), whose jewel faces use the jewel's four palettes.
@@ -2175,20 +2154,20 @@ Work log, 2026-11-17 (reopened, Needs playtest):
   then red in the wheel as it turns, third person; `original` all pink.
   `ttk-near-test` new holder case (one CLUT, blue on one socket, red on the
   other). Before/after: `research/before-after/D08A45/wheel-*.png` (local).
-- User: "the animation when duke is handing the crystals into the device,
-  shows the blue crystal 3 times". Measured at the wheel: during each hand-in
+- The user reported that Duke's hand-in animation at the device shows the
+  blue crystal all three times. Measured at the wheel: during each hand-in
   equipment `+0x3b8` is 1 (upper 47/48), then pose 266, and `+0x3b9` holds the
   item (14, 15, 16); the game draws the first jewel's model in Duke's hand
   every time. Fix: a jewel model drawn as part of Duke in that state takes
   the held item's colour (the key cards' rule). Evidence: UI slot 7, E three
   times: Duke holds blue, then green, then red
   (`research/before-after/D08A45/hand-in-after.png`, local).
-- 2026-11-17, user: "lock it in and close it out". Done.
+- 2026-11-17, user accepted. Done.
 
 ### D08A46 - Duke 3D-style coloured keycards
 
-**Status: Done, user-accepted 2026-11-16 ("its solid! lock it in, close it out"). Dependencies: -.** [Note 500](../documentation/500-d08a46-coloured-keycards.md).
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+**Status: Done, user-accepted 2026-11-16. Dependencies: -.** [Note 500](../documentation/500-d08a46-coloured-keycards.md).
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: levels with several key cards should use Duke 3D's
 colours (blue, red, yellow). Work: audit key cards per level, decide the
@@ -2222,13 +2201,12 @@ Work log, 2026-11-16 (implemented, Needs playtest):
 - Not established: a real item-7 reader in play, and every level's completion
   (door logic untouched). Before/after: `research/before-after/D08A46/`
   (local).
-- 2026-11-16, user: "its solid! lock it in, close it out, update the main
-  build". Done.
+- 2026-11-16: user accepted; main build updated. Done.
 
 ### D08A47 - Holy Hand Grenade looks like its pickup
 
-**Status: Done (user-accepted 2026-11-20: "fix accepted! great work king", then "close it out big boy!"). Dependencies: -.** [Note 520](../documentation/520-d08a47-holy-hand-grenade-look.md).
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+**Status: Done (user-accepted 2026-11-20). Dependencies: -.** [Note 520](../documentation/520-d08a47-holy-hand-grenade-look.md).
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: the Holy Hand Grenade's held or thrown model does not
 look like its pickup. Work: see if the pickup's geometry and texture can be
@@ -2252,7 +2230,7 @@ load; checked in level 6 only. Needs playtest for size and light in hand.
 
 ### D08A48 - Mission inventory lists only items the level can give
 
-**Status: Done (user-accepted 2026-11-20: "lock it in and close it out"). Dependencies: D22P.** [Note 517](../documentation/517-d22p-gold-and-guns-skeleton-key.md).
+**Status: Done (user-accepted 2026-11-20). Dependencies: D22P.** [Note 517](../documentation/517-d22p-gold-and-guns-skeleton-key.md).
 
 D22P found that GOLD AND GUNS (level 3) names a Skeleton Key (item 6) in the
 game's own item-name table, but nothing in the level gives it and nothing
@@ -2270,10 +2248,9 @@ them). Acceptance: level 3 shows no mission panel; every level with real
 mission items is unchanged (tests over all levels' fresh starts); Vanilla
 unchanged.
 
-User, 2026-11-20: "yes we implement the fix", and in HOLY TERROR, "using ,
-and . left me confused for a minute because nothing appears ... no
-feedback". Agreed design (user: "i like your recommendation ... build it all
-out"): in a level with no listable items, , / . open the panel empty.
+User, 2026-11-20: implement the fix; in HOLY TERROR, `,` and `.` showed
+nothing at all, which left the user confused for lack of feedback. Agreed
+design (the user approved the recommendation in full): in a level with no listable items, , / . open the panel empty.
 
 Work log, 2026-11-20 (note 517, "Fix (D08A48, built)"):
 - Suspects settled: outside the pickup dispatcher no main-executable code
@@ -2298,15 +2275,15 @@ Work log, 2026-11-20 (note 517, "Fix (D08A48, built)"):
   code), the statistics screen's MISSION ITEMS line (unit test only).
 - User review: "This level has none" dropped; the card keeps its shape with
   the heading alone, level with the empty frame (rebuilt, seen in HOLY
-  TERROR). Accepted 2026-11-20: "lock it in and close it out".
+  TERROR). Accepted 2026-11-20.
 
 ### D08A49 - Key cheats never give a mission item the level cannot give
 
-**Status: Done (user-accepted 2026-11-23; closed out: "solid work!!! lock it in and close it out"; [note 551](../documentation/551-d08a49-key-cheats-givable.md)). Dependencies: D08A48, D60.**
+**Status: Done (user-accepted 2026-11-23; closed out; [note 551](../documentation/551-d08a49-key-cheats-givable.md)). Dependencies: D08A48, D60.**
 
-User, 2026-11-23: "when doing dnstuff etc on gold and guns, it gives you that
-mystery key remember? that key we prevented showing in the mission items
-because it doesnt really exist. prevent that."
+User, 2026-11-23: `dnstuff` and the other cheats on GOLD AND GUNS give the
+mystery key that was already kept out of the mission items because it does
+not really exist; prevent that.
 
 Background: D22P ([note 517](../documentation/517-d22p-gold-and-guns-skeleton-key.md))
 found that GOLD AND GUNS (level 3) names a Skeleton Key (item 6) that no
@@ -2345,10 +2322,10 @@ three cheats; Vanilla's cheat path is the game's own (no trace line, flags
 untouched). Limit: a save that already holds the phantom key from an earlier
 cheat keeps it until the level is started again. Needs the user's check.
 
-User review, 2026-11-23: "working fine! accepted". Awaiting the closeout
+User review, 2026-11-23: accepted. Awaiting the closeout
 instruction. Side report: while testing, the HUD briefly showed the icons on
-black backgrounds without their frames (", ." panel / TTK HUD elements, "close
-to loading this slot"); `-` and `=` (status bar modes) set it right; not
+black backgrounds without their frames (the `,` `.` panel / TTK HUD elements, shortly
+after loading this slot); `-` and `=` (status bar modes) set it right; not
 reproducible. A short look: the session log of the test
 (`build-local/logs/session-20261123-080716.log`, local) records nothing for
 the HUD around the slot loads or the cheat (no error, no HUD line). The look
@@ -2359,27 +2336,26 @@ in range); a frame after a load or the cheat's inventory change falling
 outside those checks is a lead, not established. Not pursued further (the
 user's instruction: a short look only).
 
-User, 2026-11-23 (second review): "accepted". Awaiting the closeout instruction.
+User, 2026-11-23 (second review) accepted. Awaiting the closeout instruction.
 
-Closed out 2026-11-23: user "solid work!!! lock it in and close it out". Done.
+Closed out 2026-11-23: user accepted. Done.
 
 ### D60 - FAMILY JEWELS device takes the jewels in any order
 
-**Status: Done (user-accepted 2026-11-20: "lock it in and close us out"). Dependencies: D08A45.** [Note 516](../documentation/516-d60-family-jewels-any-order.md).
+**Status: Done (user-accepted 2026-11-20). Dependencies: D08A45.** [Note 516](../documentation/516-d60-family-jewels-any-order.md).
 
 User, 2026-11-19, on the field laptop (FAMILY JEWELS, level 6, savestate UI
-slot 12): "i cant put the third jewel in the device. that being said, i would
-prefer for this device to just simply accept the gems in any order. i realise
-if you dont have all 3 and put them in in a different order (lets say you got
-the green one first or something), it fails."
+slot 12): the third jewel could not be put in the device. The user would
+prefer the device to accept the gems in any order; inserting them in a
+different order (for example the green one first) fails.
 
-User, later the same evening on ripspace: "i saved that area in slot 12,
-unfortunately i cannot put the green jewel in".
+Later the same evening on the desktop, the user saved that area in slot 12,
+where the green jewel cannot be put in.
 
 The user's saves are copied to `research/savestates/d60/` (local, never
 committed; each `state_800AB6FC_slot11.pst` with its `.ttk` and `.thumb`, UI
 slot 12, level 6): `field-laptop/` (saved 2026-11-19 21:24, the third jewel
-will not go in) and `ripspace/` (saved 2026-11-19 22:54 at the device, the
+will not go in) and `desktop/` (saved 2026-11-19 22:54 at the device, the
 green jewel will not go in). Load private copies, never the player's card.
 
 Known from D08A45 ([note 501](../documentation/501-d08a45-family-jewel-colours.md)):
@@ -2412,11 +2388,11 @@ the device with the right colours in the wheel and in Duke's hand; a save
 loaded mid-sequence continues correctly; Vanilla unchanged (`run.py
 --vanilla`, the original order rule kept).
 
-Work log, 2026-11-19 (user: "work on D60"):
+Work log, 2026-11-19 (selected by the user):
 
 - Cause: the game's own rule. The wheel (type 857, LEVEL06 handler
   `0x800cc338`) wants item 14 + its count (`+0x35`) and accepts only that
-  item's found bit. ripspace save: only green held, the wheel wants blue.
+  item's found bit. desktop save: only green held, the wheel wants blue.
   field-laptop save: the red jewel was never picked up (still in the level)
   and Duke stood about 880 units out of reach; with red given it goes in
   and completes. Vanilla on the same save refuses green alone, as measured.
@@ -2428,7 +2404,7 @@ Work log, 2026-11-19 (user: "work on D60"):
   Places drive D08A45's sockets and hand colour. All in Duke's flag words,
   so savestates carry it. No level data, no overlay patch, no framework edit.
 - Evidence (private offscreen runs, `recomp/analysis/d60/`, local): the
-  user's ripspace save puts green in first; all six orders complete (count 3,
+  user's desktop save puts green in first; all six orders complete (count 3,
   the game's completion objects), with places and hand items right and the
   sockets showing the jewels used; Enter's choice; savestates mid-lend and
   between jewels continue; field-laptop save completes with red; a refused
@@ -2437,29 +2413,28 @@ Work log, 2026-11-19 (user: "work on D60"):
 - Not done: a hand playtest on the player's display; red's reachability in the
   field-laptop save.
 
-Work log, 2026-11-20 (user playtest: "insert the green gem ... then i did
-dnstuff, and the gem in the slot on the wheel turned blue!"): the original
+Work log, 2026-11-20 (user playtest: after inserting the green gem and then
+using `dnstuff`, the gem in the wheel's slot turned blue): the original
 key grant `0x8003d840` sets bit 0 on every mission item, used ones too, so
 green counted as found again and lost its place. The inventory cheats now
 keep used mission items used (`cheats.inc`). Reproduced and verified on the
-ripspace save (green stays in its socket after `dnstuff`; blue and red then
+desktop save (green stays in its socket after `dnstuff`; blue and red then
 complete the wheel). `ttk-controls-test` 155 groups, Python 266 OK.
-User, 2026-11-20: made it a standing rule ("yeah go for it"): inventory
+User, 2026-11-20: made it a standing rule: inventory
 cheats never give back a mission item already used. Recorded in
 `GAME_MANUAL.md` (cheats) and `AGENTS.md` (game work).
 
 ### D08A50 - Shadows do not glow in night vision
 
-**Status: Done, user-accepted 2026-11-24 ("fixed! lock it in and close it out"). Dependencies: D08A44 (Done).**
+**Status: Done, user-accepted 2026-11-24. Dependencies: D08A44 (Done).**
 
-User, 2026-11-24 (mid-session note during D53H): "shadows should not glow in
-the new night vision mode. dont work on it, just scribble it in. we'll look at
-it in the next sesh". In the D08A44 night vision look, shadows currently glow;
+User, 2026-11-24 (mid-session note during D53H): shadows should not glow in
+the new night vision mode; filed for a later session. In the D08A44 night vision look, shadows currently glow;
 they should stay dark.
 
 Work log, 2026-11-24 (implemented, Needs playtest):
-- User: "load up slot 10. it appears to only be an issue with enhanced
-  lighting on". UI slot 10 is savestate slot 9 (saved 2026-11-24 21:10, the
+- The user pointed to slot 10 and found it only happens with enhanced
+  lighting on. UI slot 10 is savestate slot 9 (saved 2026-11-24 21:10, the
   goggles on, two enemies ahead).
 - Cause: the shadows are D41S's MODEL SHADOWS (SHAPE and ROUND), which only
   draw with LIGHTING ENHANCED (or RELIT with LIVE SHADOWS OFF). Both builders
@@ -2483,14 +2458,14 @@ Work log, 2026-11-24 (implemented, Needs playtest):
   `research/before-after/D08A50/` (local).
 - Not checked: on this very dark floor the shadow itself is hardly visible
   (as without the goggles); a brighter floor with the goggles on was not
-  tested. Field laptop and citadel not updated.
-- 2026-11-24, user: "fixed! lock it in and close it out". Done.
+  tested. Field laptop and the TV PC not updated.
+- 2026-11-24: user accepted. Done.
 
 ### D08A51 - Holy Hand Grenade look setting, original or accurate
 
-**Status: Done (user-accepted 2026-11-27: "excellent lock it in close it out"; user request 2026-11-26, while testing D61B: "advanced
-toggle, holy hand grenade, settings could be like, original / accurate. to pick
-between the og model and our real one"). Dependencies: D08A47.** [Note 520](../documentation/520-d08a47-holy-hand-grenade-look.md) section D08A51.
+**Status: Done (user-accepted 2026-11-27; user request 2026-11-26, while testing D61B: an
+advanced setting for the Holy Hand Grenade, ORIGINAL or ACCURATE, to pick
+between the original model and the accurate one). Dependencies: D08A47.** [Note 520](../documentation/520-d08a47-holy-hand-grenade-look.md) section D08A51.
 
 D08A47 (note 520) draws the held and thrown grenade with the pickup's gold mesh.
 Add an advanced setting (Modernized) with two values: ORIGINAL, the game's own
@@ -2524,8 +2499,8 @@ flight is switched by the same code as the held one but was not caught on
 screen in flight this time; level 6 only; offscreen. Needs playtest: switch
 it in the menu on the real display.
 
-Work log, 2026-11-27 (later; user: "it should be the default option in
-settings too", it already is): game-wide. The user's Pig Factory load kept the
+Work log, 2026-11-27 (later; the user asked for it to be the default
+setting, which it already is): game-wide. The user's Pig Factory load kept the
 original grenade with ACCURATE on (log: refusal 6, the pickup loaded
 untextured). Survey of level indices 0-31: untextured in 9, 13, 14 and 30,
 textured elsewhere. The D61B look pack (`build_ttk_look.py`) now gives those
@@ -2539,8 +2514,8 @@ gold thrown. 13, 14, 30 checked from RAM and VRAM only. New pack check in
 `test_hidden_level_packs.py`; 292 local tests pass. Note 520, section
 "Game-wide"; note 561's look table.
 
-Work log, 2026-11-27 (later still): user: "i loaded my time to kill save, and
-the old model still showed. pig factory does indeed show the accurate model".
+Work log, 2026-11-27 (later still): the user reported the old model still
+showing in a TIME TO KILL save, while Pig Factory showed the accurate model.
 TIME TO KILL (level 0) never loads the pickup model (my survey misread its
 `meshes not ready` as no grenade at all). New `build_ttk_hhg.py` ->
 `ttk-hhg.pack` (CMake): level 6's pickup mesh from the disc, its faces moved
@@ -2552,9 +2527,9 @@ pass. Every level index now has the gold grenade under ACCURATE.
 
 ### D08A52 - Holy Hand Grenade hand shake when selected
 
-**Status: Done (user-accepted 2026-11-27: "lock it in and close it out"; user request 2026-11-26: "when the holy handgrenade is
-picked, dukes hand/the grenade kinda shakes, we encountered stuff like that
-before. i'd say fix that"). Dependencies: D08A47, D08A51.**
+**Status: Done (user-accepted 2026-11-27; user request 2026-11-26: Duke's hand and the
+grenade shake when the Holy Hand Grenade is selected, as seen before in other
+cases; fix it). Dependencies: D08A47, D08A51.**
 
 When the grenade is selected, Duke's hand and the grenade shake. Reproduce with
 the player's own selection input, check both looks (D08A51) to see whether the
@@ -2588,20 +2563,20 @@ Work log, 2026-11-27 (implemented, Needs playtest; [note 570](../documentation/5
 - Tests: new `ttk-controls-test` group D08A52, D08K10 expectations updated;
   168 groups pass, `ttk-near-test`, `ttk-input-test`, Python 292 OK (2
   skipped). Pictures: `research/before-after/D08A52/`.
-- Expected (user: "we are literally cycling through them! that is truly
-  expected functionality"): a tap after a draw has begun gets one normal
+- Expected (the user confirmed this is the intended cycling): a tap after a draw has begun gets one normal
   change, e.g. from the Gatling `6 6 6` shows the grenade, then Dynamite.
 - Limits: redraws past the next tick hold the channel hand (2-3 unit steps in
   a draw); offscreen only. Playtest: `6 6` and
   holding the grenade on the real display, first and third person.
-- 2026-11-27, user: "lock it in and close it out". Done.
+- 2026-11-27, user accepted. Done.
 
 ### D08A53 - Weapon steadiness review
 
-**Status: Done (user-accepted 2026-11-28: "lock it in and close it out"; [note 571](../documentation/571-d08a53-steady-weapons.md); scope narrowed by the user: "this is basically gonna be entirely a first person piece - third person is totally unaffected ... our idle anims are absolutely perfect ... when duke walks around there are unusual little shakes, at his wrist, or the gun may very slightly (slightly) vibrate"). User request 2026-11-26: "a review of all the weapons
-for stabilization because i noticed a few vigorous shakes here and there, so
-we just wanna smooth everything out a bit and go for more 'realism' rather than
-jerkiness"). Dependencies: D08A52.**
+**Status: Done (user-accepted 2026-11-28; [note 571](../documentation/571-d08a53-steady-weapons.md); scope narrowed by the user to first person only: third person and the idle
+animations are fine, but while Duke walks there are small shakes at the wrist
+or a slight vibration of the gun). User request 2026-11-26: a review of all the weapons
+for stabilization after a few strong shakes were seen, smoothing them out for
+a more realistic look). Dependencies: D08A52.**
 
 Review every weapon in hand (select, idle, walk, run, fire, reload, switch,
 first and third person) for jerky movement, measure each shake, and smooth it
@@ -2659,9 +2634,9 @@ Limits: offscreen only (the playtest on the real display is the acceptance);
 whole-unit drawn positions still step 1 unit in slow motion; crouch, swim,
 climb and contact actions and the muzzle flash keep their own paths.
 
-**2026-11-28 user playtest of round 1, then round 2 (Needs playtest).** User:
-"the weapons themselves, including the holy hand grenade, are all noticably
-smoother, but the issues i see are in like, arms and wrists". Their test is
+**2026-11-28 user playtest of round 1, then round 2 (Needs playtest).** The
+user found the weapons themselves, the Holy Hand Grenade included, noticeably
+smoother, with the remaining issues in the arms and wrists. Their test is
 running, turning and bunny-hopping. They saw:
 
 - the throwables' wrist vibrating, strongest when jumping;
@@ -2691,14 +2666,14 @@ to 0.1-0.2 on the Gatling, Freezer and Buffalo, and at most 0.3 on the
 others. Native `ttk-controls-test` 169 groups, near and input tests pass.
 Picture (local): `research/before-after/D08A53/hop-trace.png`.
 
-**2026-11-28 user playtest of round 2, then round 3 (Needs playtest).** User:
-"there's no vibration on any of these anymore it's really good". Fine: the
+**2026-11-28 user playtest of round 2, then round 3 (Needs playtest).** The
+user saw no vibration left on these. Fine: the
 Knife, Axe, Eagle, Gatling, RPG, throwables, Energy Weapon and Crossbow. Left:
 
-- the Shotgun's left hand "weird rubbing thing";
-- the Buffalo's left arm "looks like it wants to move but it doesn't";
-- the Freezer's right arm "looks like it was to fiddle";
-- the quick kick "should always be below his hands and the guns".
+- the Shotgun's left hand: an odd rubbing motion;
+- the Buffalo's left arm: looks as if it starts to move but does not;
+- the Freezer's right arm: looks as if it fidgets;
+- the quick kick: should always be below his hands and the guns.
 
 Round 3 ([note 571](../documentation/571-d08a53-steady-weapons.md)):
 
@@ -2715,14 +2690,14 @@ Round 3 ([note 571](../documentation/571-d08a53-steady-weapons.md)):
   changes). A `scroll` test-input word was added for the holster step.
   Pictures (local): `kick-order.png`.
 
-**2026-11-28 accepted and closed.** User: "lock it in and close it out". Done.
+**2026-11-28 accepted and closed.** User accepted. Done.
 Follow-up: [D36N](first-person.md#d36n---first-person-viewmodel-motion-and-grips).
 
 ### D08A54 - Holy Hand Grenade off 6 6 6
 
-**Status: Done (user-accepted 2026-11-27: "lock it in, close it out"; request: "to actually get to it,
-you have to press 6 6 6, which really does not sit well with me at all"; user
-chose "pipe bomb, grenade, dynamite"). Dependencies: none.**
+**Status: Done (user-accepted 2026-11-27; request: reaching
+the grenade took 6 6 6, which the user disliked; the user chose the order pipe
+bomb, grenade, dynamite). Dependencies: none.**
 
 Key 6 cycles its group in the order of `weapon_order` in
 `recomp/src/ttk/shortcuts.inc` (slots 12 Pipe Bomb, 14 Dynamite, 13 Holy Hand
@@ -2757,13 +2732,13 @@ assertion (`!ttk::movement_ready()`, line 2190, the same with the old order),
 so its slot-6 cases did not run; it is not built in CI. Follow-up:
 [D59A](project.md#d59a---native-controls-test-runs-to-the-end-again).
 
-**2026-11-27 accepted and closed.** User: "lock it in, close it out". Done.
+**2026-11-27 accepted and closed.** User accepted. Done.
 
 ### D64 - Dropped key card rests under the floor
 
 **Status: Done 2026-11-29 (user-confirmed, no code change in this job).
-Filed 2026-11-29 from the D17BF6 playtest. Dependencies: none.** User (level 0 room 25, D17BF6 playtest): "the enemy
-carrying the card also did not visibly drop it either". Lab
+Filed 2026-11-29 from the D17BF6 playtest. Dependencies: none.** User (level 0 room 25, D17BF6 playtest): the enemy
+carrying the card did not visibly drop it either. Lab
 ([note 579](../documentation/579-d17bf6-enemy-pool-in-mod-memory.md) section
 7): row 50's carrier (type 57, item 153 in actor `+0x36`, dropped by
 `0x80096b98` through `0x80095a74` at the actor's position and room `+0x2e`,
@@ -2780,9 +2755,8 @@ a dropped card always lands where it can be seen and picked up. Lab script:
 
 - **2026-11-29 - closed, Done (user-confirmed).** Before any work started the
   user reported that enemies now drop the key card where it can be seen and
-  picked up: "the enemies drop the key now. you had fixed it by amending the
-  last parts of the last job you worked on where the key graphic didnt appear
-  at all. now it all works fine". The fix credited is the D63 held-item fix
+  picked up, crediting the change at the end of the previous job that made
+  the missing key graphic appear. The fix credited is the D63 held-item fix
   made in the D17BF6 playtest round 1 (note 579 section 7). No investigation,
   build or code change in this job. Not re-measured: the lab rest height of
   -6204 near the rooms 17/77 east end; if a dropped card is ever out of reach

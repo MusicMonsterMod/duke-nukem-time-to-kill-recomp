@@ -1,15 +1,15 @@
 # D60 - FAMILY JEWELS: the wheel takes the jewels in any order
 
-Status: **Done**, user-accepted 2026-11-20 ("lock it in and close us out")
+Status: **Done**, user-accepted 2026-11-20
 after a playtest that found the `dnstuff` case (fixed, below). Modernized
 only; Vanilla keeps the original order rule.
 
 ## Request
 
-User, 2026-11-19, field laptop (FAMILY JEWELS, level 6, UI slot 12): "i cant
-put the third jewel in the device. that being said, i would prefer for this
-device to just simply accept the gems in any order." Later the same evening on
-ripspace (UI slot 12): "unfortunately i cannot put the green jewel in".
+User, 2026-11-19, field laptop (FAMILY JEWELS, level 6, UI slot 12): the third
+jewel could not be put into the device, and the user preferred the device to
+accept the gems in any order. Later the same evening on the desktop (UI slot
+12): the green jewel could not be put in.
 
 ## Cause (established)
 
@@ -30,13 +30,13 @@ Measured on private copies of the user's two saves:
 
 | Save | Jewel flags (14, 15, 16) | Wheel count | Finding |
 | --- | --- | --- | --- |
-| ripspace (UI 12) | 0, 1, 0 | 0 | only green held; the wheel wants blue. Refused by the order rule |
+| the desktop (UI 12) | 0, 1, 0 | 0 | only green held; the wheel wants blue. Refused by the order rule |
 | field laptop (UI 12) | used, used, **0** | 2 | the red jewel was never picked up (its pickup is still in the level at (13535, -397, 30725)); Duke also stood about 880 units out of reach |
 
 With red given by a RAM write and Duke a step closer, the field-laptop save
 completes in order (count 3, objects 20 and 21 `0x20`), in Modernized as in
-the original protocol. So "the third jewel will not go in" there is the
-missing jewel, not the device. Vanilla on the ripspace save: Cross with green
+the original protocol. So the refused third jewel there is the
+missing jewel, not the device. Vanilla on the desktop save: Cross with green
 alone is refused twice; with blue given, blue and then green go in.
 
 The original protocol, measured per frame at the wheel: the action press
@@ -86,15 +86,15 @@ low bits used are free: the game tests bit 0 and the host's `0x4000`.
 
 ## Inventory cheats (user report, 2026-11-20)
 
-User, after the first build: "i did insert the green gem ... then i did
-dnstuff, and the gem in the slot on the wheel turned blue!" The original key
+User, after the first build: with the green gem inserted, `dnstuff` turned
+the gem in the wheel's slot blue. The original key
 grant `0x8003d840` (run by `dnstuff`, `dnkeys`, `dnitems`) ORs bit 0 into
 every mission item 6..16, used ones too. Green looked found again, so
 D08A19 dropped its used marker, D60 its place, and the wheel's socket fell
 back to the first colour not shown (blue); green could also have gone in a
 second time. Now the host cheat (`cheats.inc`) restores every mission item
 that was used up (no bit 0, `0x4000`) after the grant: the cheats give what
-Duke does not have. Verified on the ripspace save: green in, `dnstuff` (blue
+Duke does not have. Verified on the desktop save: green in, `dnstuff` (blue
 and red given, green still used in place 1, its socket green in third
 person), then E puts blue in second and red third and the wheel completes.
 
@@ -124,7 +124,7 @@ the found bit set by a RAM write, standing in for the pickup.
 
 | Check | Result |
 | --- | --- |
-| ripspace save as saved (real green pickup), E at the wheel | green set in first: count 1, green used place 1, blue back to not found; green in hand and in the wheel |
+| desktop save as saved (real green pickup), E at the wheel | green set in first: count 1, green used place 1, blue back to not found; green in hand and in the wheel |
 | All six orders from that save (flags cleared, each jewel given before its press) | each completes: count 3, objects 20/21 `0x20` (the game's completion); places 1, 2, 3 in the order used; the hand item right at every step; lends only where needed (none for blue, green, red) |
 | First-person shots after green, red, blue | sockets red, green and blue (none pink, none twice) |
 | Enter with blue and red held, red browsed | red set in (preferred over blue, which the wheel wanted); blue kept |
@@ -132,7 +132,7 @@ the found bit set by a RAM write, standing in for the pickup.
 | Savestate after one jewel, loaded, the other two | completes, places 2 and 3 |
 | field-laptop save (blue and green used before D60, no places), red given | blue and green take places 1 and 2; red goes in third and completes; wheel blue, green, red |
 | Lent press refused (wheel's busy halfword forced) | traded straight back (green found, blue not found, count 0); retry after release works |
-| Vanilla, ripspace save, Cross with green only | refused twice; no host bits written |
+| Vanilla, desktop save, Cross with green only | refused twice; no host bits written |
 | Vanilla, blue given | blue, then green go in (original order) |
 
 Suites: `ttk-controls-test` (155 groups, D60 included), `ttk-near-test`,

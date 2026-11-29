@@ -1,10 +1,10 @@
 # 489 - A redraw job run inside a job kept its own clock (desktop)
 
-Autonomous overnight session of 2026-11-16 (desktop lane). User: "the UI 5
-non-repeatability (note 483 section 5): find the host state the
+Overnight session of 2026-11-16 (desktop lane). Scope (selected by the
+user): the UI 5 non-repeatability (note 483 section 5): find the host state the
 sleeping-enemy and object-reach draws keep (DNTTK_N4_SELF=1 bisects it) and
 make a full job repeatable without changing its picture (matched shots,
-PSX_RT_VALIDATE, Vanilla unchanged)."
+PSX_RT_VALIDATE, Vanilla unchanged).
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED. Setup as
 note 487 section 1 (desktop, 180, offscreen, one worker, N4b lean mask).

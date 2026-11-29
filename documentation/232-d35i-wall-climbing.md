@@ -1,6 +1,6 @@
 # D35I - First-person walls and fluid wall climbing
 
-2026-10-25. Done, user-accepted: "fully accepted! lock it in and close it out".
+2026-10-25. Done, user-accepted.
 Explicit implementation, documentation, commit and push closeout authorized.
 User selected D35I, supplied current UI slot 10 and added fluid Modernized
 WASD/diagonal movement to the scope.

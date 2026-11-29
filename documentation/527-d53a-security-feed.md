@@ -1,13 +1,12 @@
 # D53A - Security monitors keep a low-res live picture
 
-Status: Done (user-accepted 2026-11-21: "lock it in and close it out! this is insanely good work"). Dependencies: D53 (Done).
+Status: Done (user-accepted 2026-11-21). Dependencies: D53 (Done).
 
 ## Request
 
-User: "in duke3d, when you arent watching the screen anymore, it shows a low
-res image on the screen still as you walk away until it resets. i'd love
-this, so much". At selection: "this has really got to be done as cheaply as
-possible" (Duke 3D's were deliberately very low resolution).
+User: in Duke 3D, after you stop watching, the screen keeps a low-resolution
+image as you walk away until it resets; the user wanted the same. At
+selection: it must be done as cheaply as possible (Duke 3D's were deliberately very low resolution).
 
 Duke 3D reference (EDuke32, note 432): after the use key the VIEWSCREEN keeps
 rendering its camera into a small tile every `ud.camera_time` ticks while the

@@ -1,10 +1,10 @@
 # D19H - In-game pause menu and death screen as lists
 
-Job: [D19H](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-19: "accepted!! this works and it's functional"); follow-ups D19I-D19L.
+Job: [D19H](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-19); follow-ups D19I-D19L.
 Builds on [D19](145-d19-game-menu.md) (our screens drawn by the game's own
 calls), [D19D](144-d19d-menu-keys.md) (PC menu keys) and
 [D19E](143-d19e-menu-closeout.md). Design: layout B of the D19H artboard on
-the private D19 mockup canvas (user 2026-10-19: "Layout B").
+the private D19 mockup canvas (the user chose layout B, 2026-10-19).
 
 ## Before
 

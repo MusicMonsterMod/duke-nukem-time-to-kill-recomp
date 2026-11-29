@@ -8,10 +8,9 @@ LIGHTS only; Vanilla and Classic unchanged. Builds on the D41D1 sign lamps
 
 ## Report
 
-User, UI slot 6 (level 5 street): "In front of you is a barrel and two
-traffic lights ... destroy all of them and you'll see that the lighting
-effects remain ... when Breaking an object that Emits light then the light
-should also get destroyed ... that's actually game wide".
+User, UI slot 6 (level 5 street): in front of Duke are a barrel and two
+traffic lights; destroying them all leaves their lighting effects behind.
+Breaking an object that emits light should also destroy its light, game-wide.
 
 ## How TTK breaks a prop (CONFIRMED in play, level 5)
 

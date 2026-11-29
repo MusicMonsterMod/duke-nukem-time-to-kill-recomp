@@ -1,9 +1,10 @@
-# 497 - D23V3 on three machines: exact, lighter on the GPU, worse on citadel
+# 497 - D23V3 on three machines: exact, lighter on the GPU, worse on the TV PC
 
-Autonomous three-machine session of 2026-11-16. User: "C2. D23V3 on both:
+Three-machine session of 2026-11-16. Scope (selected by the user), C2:
+D23V3 on both:
 PSX_REPLAY_CAPTURE_NEED=1 vs off, interleaved, 2+ runs; misses; whole-GPU
-effect. If exact and not worse anywhere, propose default-on (leave the
-decision to me)."
+effect. If exact and not worse anywhere, propose default-on (the
+decision left to the user).
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 
@@ -60,7 +61,7 @@ AUTO (ULTRA, 4x), two runs a cell: pictures 120 and 180 in every scene
 either way; work at 120 -12% (UI 2), -10% (the town), equal elsewhere
 (+2% to -2%); at 180 within -8% to +3%.
 
-## 5. Citadel (MEASURED)
+## 5. The TV PC (MEASURED)
 
 AUTO (2x, 3 workers), 120 and 180, two runs a cell, then the doubtful
 cells again: work lower in 9 of 10 cells (3-22%), but pictures:
@@ -72,9 +73,9 @@ cells again: work lower in 9 of 10 cells (3-22%), but pictures:
   pacing at every second refresh. So with `need` UI 2 fell back in 4 of 10
   runs, without it in 1 of about 20.
 - UI 8 at 180: `need` 137, 104, 137, 141, 146; `inc` 147, 137, 145, 137,
-  138: within citadel's spread.
+  138: within the TV PC's spread.
 
-INFERRED: on citadel three workers already crowd four cores (note 496,
+INFERRED: on the TV PC three workers already crowd four cores (note 496,
 D23AC); the redraws `need` draws on the emulation thread add work there
 at the start of a walk, which tips the presenter into "workers behind"
 more often.
@@ -82,14 +83,14 @@ more often.
 ## 6. Decision
 
 Exact everywhere, lighter on the GPU on the field laptop at 2x and on
-the desktop in places, but worse on citadel (UI 2 at 120 falls back to the
-original presentation in 4 of 10 runs). It is not "not worse anywhere", so
-default on is not proposed. D23V3 stays off; Blocked until citadel's
+the desktop in places, but worse on the TV PC (UI 2 at 120 falls back to the
+original presentation in 4 of 10 runs). It fails the condition of being no worse anywhere, so
+default on is not proposed. D23V3 stays off; Blocked until the TV PC's
 worker count (D23AC) is settled, then measured again there.
 
 ## 6b. On the real screens with D23AD (MEASURED, 2026-11-16 evening)
 
-The citadel collapses of section 5 were the pacer's 30-picture step (fixed
+The TV PC collapses of section 5 were the pacer's 30-picture step (fixed
 in D23AD, note 498). Measured again on the real screens, two interleaved
 runs a scene, the D23AD/D23AE build:
 
@@ -97,7 +98,7 @@ runs a scene, the D23AD/D23AE build:
   in all five scenes either way; whole-GPU work inc / need: UI 2 523 /
   523, the town 448 / 487, UI 8 495 / 529, UI 9 450 / 490, the FAMILY
   JEWELS start 490 / 521 (+6 to +9% in four).
-- Citadel, pure AUTO: 59.9-60 either way, work within the spread (106-140 /
+- The TV PC, pure AUTO: 59.9-60 either way, work within the spread (106-140 /
   117-140). ULTRA 120: equal in four scenes; at the FAMILY JEWELS start one
   `need` run dipped (pictures 59 and 48, game lowest tenth 41.3) against 58
   and 59 without.
@@ -109,5 +110,5 @@ stays off, not proposed for default on.
 ## 7. Reproduce
 
 `xm.sh` with `CFGS="inc need" CFG_need=LAB_PSX_REPLAY_CAPTURE_NEED=1`
-(`PRE` c2, c2s, c2b, c2bm on the field laptop; c2, c2m, c2m2 on citadel;
+(`PRE` c2, c2s, c2b, c2bm on the field laptop; c2, c2m, c2m2 on the TV PC;
 c2d on the desktop), `xmsum.py PRE`.

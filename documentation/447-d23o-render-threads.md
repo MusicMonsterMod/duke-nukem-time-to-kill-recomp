@@ -6,7 +6,7 @@ render thread).
 ## Report
 
 Playtest 2026-11-11, session log 19:00 (real display, 180 Hz, after D50A):
-UI slot 9 (the level 3 corridor) "still unplayable", UI slot 1 slow in the
+UI slot 9 (the level 3 corridor) still unplayable, UI slot 1 slow in the
 same level, `light bake on|off` no change. The log: redraw-only switched off
 for 25-50 presents again and again ("workers behind", "a redraw failed"),
 and almost every miss was "render thread drawing": the worker had finished

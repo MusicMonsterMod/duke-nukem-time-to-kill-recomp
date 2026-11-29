@@ -1,9 +1,9 @@
 # 494 - D23Y7 and D23AA re-measured on the field laptop with today's build
 
-Autonomous three-machine session of 2026-11-16 (laptop lane). User: "C3.
-D23Y7 / D23AA re-measured on the laptop with today's build: DUKE HILL town
+Three-machine session of 2026-11-16 (laptop lane). Scope (selected by the
+user), C3: D23Y7 / D23AA re-measured on the laptop with today's build: DUKE HILL town
 and FAMILY JEWELS start at 120, ULTRA and SIMPLE; profile the worst seconds
-(emulation thread, workers, GPU) and name the dominant cost of each dip."
+(emulation thread, workers, GPU) and name the dominant cost of each dip.
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 

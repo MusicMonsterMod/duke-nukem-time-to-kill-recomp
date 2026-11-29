@@ -1,14 +1,14 @@
 # D17AY - Full-refresh presentation: draw-time readers of tick state
 
-2026-11-02. Done: accepted by the user ("great work, fully accept - the
-animations looks super smooth"); closeout, commit and push authorized. Labels: U user report, S source/native tests,
+2026-11-02. Done: accepted by the user (the animations looked
+smooth); closeout, commit and push authorized. Labels: U user report, S source/native tests,
 L isolated runtime observations.
 
 ## Problem
 
-U (while accepting D35D1): "should we stand up a backlog job to spec
-everything up to the full refresh rate rather than having various animations
-etc interpolate at 30hz?"
+U (while accepting D35D1): the user proposed a backlog job to bring
+everything up to the full refresh rate instead of having various animations
+interpolate at 30 Hz.
 
 Game logic, physics and animation stay at the original 30 Hz tick. Render
 replay ([note 80](80-d17-high-refresh-audit.md) and later D17 notes) redraws each
@@ -139,7 +139,7 @@ Replay reported 0 misses and 0 failed jobs in every run.
 - Native actor culling, the sky cloud phase and HUD values stay tick-rate.
 - Vanilla is unchanged by construction (it never runs redraws), and live
   frames read the same guest values as before; Vanilla was not launched.
-- U: the user's playtest found the animations "super smooth"; the last two
+- U: the user's playtest found the animations smooth; the last two
   player session logs show no failures.
 
 Files: `recomp/src/ttk/frame_replay.cpp` (pose table, `draw_object_pose`,

@@ -1,7 +1,7 @@
 # 493 - D23N5: what a frame's redraw jobs share, and the same-image restore (desktop)
 
-Autonomous three-machine session of 2026-11-16 (desktop lane). User: "D1.
-Profile a redraw worker job by host hook (ttk::draw, the near clip, D36
+Three-machine session of 2026-11-16 (desktop lane). Scope (selected by the
+user): D1. Profile a redraw worker job by host hook (ttk::draw, the near clip, D36
 joint callbacks, the world pass, model lighting) in UI 2, 5, 9 and FAMILY
 JEWELS: ms per job, calls, what depends on the in-between camera/pose and
 what is the same for every job of a frame. D2. Build the largest exact cut:
@@ -10,7 +10,7 @@ compute once per game frame what every in-between job of that frame shares
 with a developer check), behind a developer switch; prove with
 verify-first-style stream comparison (0 differences), PSX_RT_VALIDATE,
 Vanilla shots; measure worker CPU at 1 and 2 workers, then on the laptop
-and citadel."
+and the TV PC.
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 
@@ -32,7 +32,7 @@ D23Y5 OSD cache); they existed only in the tracked patch. The profiles and
 A/B in sections 2-5 ran on that tree (neither change runs in a worker job
 with its switches as set); the proofs in section 6 ran after merging this
 work onto HEAD's framework (three-way merge, the exported patch verified
-against a clean pinned checkout on citadel).
+against a clean pinned checkout on the TV PC).
 
 ## 2. Where a worker job goes (MEASURED, D1)
 
@@ -197,10 +197,10 @@ pre-merge proof the same way: one difference, UI 5's level load).
   build: byte-identical, 6 of 6 (before and after the merge).
 - Framework patch: exported, and a clean pinned checkout
   (`08ec704`) plus the patch reproduces all five touched files (SHA-256 on
-  citadel); it differs from HEAD's patch only in memory.c and
+  the TV PC); it differs from HEAD's patch only in memory.c and
   render_worker.c.
 
-## 6b. Longer, and on the field laptop and citadel (MEASURED)
+## 6b. Longer, and on the field laptop and the TV PC (MEASURED)
 
 Desktop, both D23N5 and D23Y10 on with both checks, 120 s in each of UI
 2, 5, 8, 9 and the FAMILY JEWELS start, one worker (`longchk.sh`): 8,815
@@ -221,7 +221,7 @@ every run:
   is saturated, so a cheaper job turns into nothing visible). Pictures
   (120 or 180 every second), game rate and emulation thread unchanged.
 
-Citadel (4 cores, AUTO's 3 workers and 1 worker), the same build, AUTO's
+The TV PC (4 cores, AUTO's 3 workers and 1 worker), the same build, AUTO's
 grade (2x), 120:
 
 - The check, every 2nd same-image job, five scenes, 3 workers: 672 jobs, 0
@@ -253,7 +253,7 @@ two interleaved runs a scene, GRAPHICS and FRAME RATE AUTO, the morning's
 level-3 save, UI 2, 8, 9, DUKE HILL town and the FAMILY JEWELS start:
 pictures 59.8-60 a second and the game at 60 either way on both machines
 (the field laptop's town hands over to the original presentation either
-way). The emulation thread (% of a core, off / on): citadel 47 / 45, 52 /
+way). The emulation thread (% of a core, off / on): the TV PC 47 / 45, 52 /
 50, 61 / 58, 63 / 59, 48 / 45, 53 / 50; the field laptop 52 / 51, 63 / 60,
 69 / 69, 87 / 85, 50 / 50, 63 / 61. A little headroom, no visible change;
 both stay off, default on is the user's decision.

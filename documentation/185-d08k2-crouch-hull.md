@@ -94,9 +94,8 @@ Debug tools (Modernized, backtick console; nothing changes without them):
   jumping and grabbing.
 - So the crouch hull is a safety rule, not a door opener: in the original
   levels a crouch walk can go where walking goes, and the user's reason for
-  the feature is precise combat movement (2026-10-22: "Rolling during combat an
-  arbitrary amount rather than a more precise crouch walk is not favorable in
-  combat at all"). Custom content or object overhangs would use it.
+  the feature is precise combat movement (2026-10-22: rolling an arbitrary
+  distance in combat is a poor substitute for a precise crouch walk). Custom content or object overhangs would use it.
 
 ## Evidence
 

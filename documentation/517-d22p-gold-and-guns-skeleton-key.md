@@ -1,15 +1,15 @@
 # D22P - GOLD AND GUNS: the skeleton key nobody can find
 
 Status: **research answered 2026-11-20**; fix D08A48 built the same day. Both
-user-accepted and closed out 2026-11-20 ("lock it in and close it out"). The gate room is the user's own solution (the lava-pit drop and
+user-accepted and closed out 2026-11-20. The gate room is the user's own solution (the lava-pit drop and
 the lever on the far side, 2026-11-20) and is not part of this answer.
 
 ## Question
 
 User, 2026-11-14 and 2026-11-20 (UI slot 10, GOLD AND GUNS): the mission
 inventory lists a SKELETON KEY for this level, but where is it, and what lock
-is it for? "why there is a mystery key in the inventory that seemingly has no
-need to collect? i dont know where the lock is for this key."
+is it for? The key seemed to need no collecting, and its lock was not to be
+found.
 
 ## Answer
 
@@ -112,7 +112,7 @@ A game-wide rule, no per-level data (custom levels stay possible):
 - The mission inventory and the statistics screen's MISSION ITEMS list a
   named item when the scanned level can give it or its flag has bit 0 or the
   used marker. A level not scanned yet lists every named item, as before.
-- User request (2026-11-20, HOLY TERROR: "no feedback"): in a level with no
+- User request (2026-11-20, HOLY TERROR: the key gave no feedback): in a level with no
   listable items, , / . open an empty panel: one empty grey slot, MISSION /
   NONE, and the card NO MISSION ITEMS (its heading alone, centred on the empty
   frame; user, 2026-11-20). It closes as the

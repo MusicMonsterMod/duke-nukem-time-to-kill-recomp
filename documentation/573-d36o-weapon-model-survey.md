@@ -1,6 +1,6 @@
 # D36O - first-person weapon model survey and repair
 
-2026-11-28. Status: **Done, user-accepted 2026-11-28** ("lock it in and close it out!! its working!!"). Board: `MODERNIZATION_JOBS.md` D36O,
+2026-11-28. Status: **Done, user-accepted 2026-11-28**. Board: `MODERNIZATION_JOBS.md` D36O,
 [jobs/first-person.md](../jobs/first-person.md#d36o---first-person-weapon-model-repair).
 Follows [note 572](572-d36n-viewmodel-motion.md) (D36N round 3 limited the
 Energy Weapon's motion short of a vanishing face).
@@ -15,8 +15,8 @@ Weapon's housing, the outer right section down the barrel beside the green
 panel, disappears while running and turning, and for a moment at the very
 end of the idle gesture (in the video from 7.05 to 7.117 s the housing
 beside the panel ends in a straight edge with the street behind it; at
-7.133 s the triangle pops back). The user asked for "a real fix that would
-allow us to view the weapon at any angle" and a review of every weapon.
+7.133 s the triangle pops back). The user asked for a real fix that allows
+the weapon to be viewed at any angle, and a review of every weapon.
 
 ## 2. Cause: a folded quad culled by its first half
 
@@ -129,9 +129,9 @@ Crossbow (every frame, up to 1,763) and the Freezer (17 frames, up to 13).
 
 ## 6. Round 2 (2026-11-28): the corner above Duke's right hand
 
-U, after the fix (video 15:20, walking down the street and turning): "it
-flick[s] on and off almost constantly"; "a small triangle ... at the corner,
-above the top left of Duke's right hand". In the video the inner corner of
+U, after the fix (video 15:20, walking down the street and turning): a small
+triangle at the corner, above the top left of Duke's right hand, flickered on
+and off almost constantly. In the video the inner corner of
 the white bracket beside the glove changes from one 60 fps frame to the
 next.
 

@@ -2,8 +2,8 @@
 
 2026-11-01. Report (sections 1-6), then the approved implementation
 (D17AT2 blood, D17AT3 water, D17AT4 checks; from "Implementation" on).
-Design approved by the user 2026-11-01 ("i approve the recommended design of
-the proposed fix in 3 stages"; water option A). Status: Done, user-accepted 2026-11-01 (see the end of this note).
+Design approved by the user 2026-11-01 (the recommended design of the
+proposed fix in 3 stages; water option A). Status: Done, user-accepted 2026-11-01 (see the end of this note).
 
 **Correction to the report.** The report attributed the blood to the game's
 per-frame sprite queue (`0x8009b7fc` / `0x8009b1c0`). Instrumented hooks
@@ -17,8 +17,8 @@ holds.
 User: the shells on the ground in slot 12 (file 11, medieval canal) clip in
 and out as the water texture animates; ground blood in slot 11 (file 10) pops
 in and out when walking left and right over it; the blood in slot 7 (file 6,
-castle tower, across the jump) flickers. "I want our renderer to absolutely
-own that ... to never have this problem whatsoever."
+castle tower, across the jump) flickers. The goal: the renderer handles
+this fully and never has this problem.
 
 ## Method
 
@@ -113,7 +113,7 @@ the lower half is deeper and fails the depth test against the water.
 
 The water writes depth only where its texel is not transparent (texel 0 is
 discarded), and the water texture animates. So the cut follows the moving
-texture: "clip in and out as the water texture animates" exactly.
+texture: the shells clip in and out exactly as the water texture animates.
 
 Confirmed by switch: with `DNTTK_WATER_DEPTH=0` (water in painter order, as
 the original) both boxes are complete in every frame (`s11wd0.png`); with
@@ -318,9 +318,9 @@ First implementation executable SHA-256 (superseded by D17AT5 below):
 
 ## Follow-up: shimmer where blobs overlap (D17AT5)
 
-User playtest, 2026-11-01: "it's flickering only when there is blood decals
-on top of other blood decals ... more of a shimmer. the blood decals directly
-on a surface do not flicker." Slot 7 re-saved closer to the pools (new private
+User playtest, 2026-11-01: the flicker appeared only where blood decals lay
+on top of other blood decals, more of a shimmer; blood decals directly on a
+surface did not flicker. Slot 7 re-saved closer to the pools (new private
 copy; the earlier copy kept under `fixture/openbios/old-slot06`).
 
 Cause, measured: every blob wrote its own depth. Blobs of one pool lie on the
@@ -367,8 +367,8 @@ through walls.
 
 ## Follow-up: blood vanishing at the sides of the view (D17AT6)
 
-User playtest of D17AT5, 2026-11-01, slot 7 re-saved closer: "the blood
-shimmers less, but also disappears in the peripherals of the view" when
+User playtest of D17AT5, 2026-11-01, slot 7 re-saved closer: the blood
+shimmered less, but also disappeared at the edges of the view when
 looking left and right.
 
 Cause: the blood objects are drawn by `0x800a2690`, which first tests the
@@ -415,9 +415,9 @@ clean pin. Executable SHA-256
 
 ## Follow-up: the user's clip (D17AT7-9)
 
-User playtest of D17AT6, 2026-11-01: "there is still some shimmering left,
-and the decals disappear at the peripheries of the vision when you look right
-to the edge of left and right". Recorded `research/screencaps/bloody.mp4`
+User playtest of D17AT6, 2026-11-01: some shimmering remained, and the
+decals disappeared at the edges of the view when looking fully left or
+right. Recorded `research/screencaps/bloody.mp4`
 (slot 7, 180 Hz). At 8.4 s the left-wall blood is visible out to the screen
 edge; at 8.8 s, turned slightly further, the whole patch is gone. The harness
 reproduces it from the same spot by pure rotation (which cannot change what
@@ -470,8 +470,8 @@ byte-identical on a clean pin; codegen hash unchanged. Executable SHA-256
 
 ## Follow-up: harsh flicker while turning (D17AT10)
 
-User playtest of D17AT7-9, 2026-11-01: edge disappearance gone, "but now the
-flickering overall is present quite harshly". Clip
+User playtest of D17AT7-9, 2026-11-01: edge disappearance gone, but the
+overall flicker was now harsh. Clip
 `research/screencaps/Video_2026-11-01_12-31-22.mp4`: still, the blood is
 steady; while turning, a large straight-edged patch of a wall splat vanishes
 for single images (frame 415, back at 416).
@@ -509,9 +509,9 @@ byte-identical on a clean pin. Executable SHA-256
 ## Follow-up: blob plane jitter (D17AT11)
 
 User playtest of D17AT10, 2026-11-01, slot 7
-(`research/screencaps/Video_2026-11-01_12-57-03.mp4`): "significantly more
-stable ... minimal glitching of the blood decals now, and nothing is
-disappearing. please continue the robustness". The clip has no dropouts
+(`research/screencaps/Video_2026-11-01_12-57-03.mp4`): significantly more
+stable, minimal glitching of the blood decals and nothing disappearing; the
+user asked for the robustness work to continue. The clip has no dropouts
 (1029 frames); the remaining glitching is speckle where a splat and a
 surface are within a few units (the wall-floor corner looking down).
 
@@ -539,9 +539,9 @@ No framework change this round. Executable SHA-256
 ## Follow-up: blobs swapping while panning (D17AT12)
 
 User report on D17AT11 (`research/screencaps/Video_2026-11-01_13-27-51.mp4`,
-slot 11): "the decals are reordering themselves and some come to the surface
-some go below ... not invasive but it's not how I want this to ultimately
-look"; present in all three saves, most in slot 7. In the clip the small
+slot 11): the decals reordered themselves, some coming to the surface and
+some going below; not invasive, but not the intended final look; present in
+all three saves, most in slot 7. In the clip the small
 gaps where floor shows through the top splat change shape from frame to
 frame while panning.
 
@@ -587,10 +587,7 @@ No framework change. Executable SHA-256
 
 ## Acceptance (2026-11-01)
 
-User, after D17AT12: "I want to now accept this this is 100% acceptable it's
-exactly working fine ... it's not perfect"; "slot 7 does not exhibit any
-issues anymore however in slot 11 and 12 you can see a very very slight
-shimmering"; "this is literally the best it's ever looked it looks better
-than the base game". D17AT is Done. The remaining very slight shimmer in
+User accepted after D17AT12: slot 7 showed no issues any more, while slots
+11 and 12 still showed a very slight shimmer. D17AT is Done. The remaining very slight shimmer in
 slots 11 and 12 (`research/screencaps/Video_2026-11-01_14-22-44.mp4`) is the
 new job D17AU, which starts from the findings above.

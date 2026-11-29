@@ -1,6 +1,6 @@
 # D11B - First-person near-wall clipping
 
-**Done - user accepted 2026-09-29:** "its awesome!!! now it doesnt peek through the doors. amazing work." (the new jetpack sprite "is also available") In the Modernized eye view (D11), walls,
+**Done - user accepted 2026-09-29:** the view no longer peeks through doors (the new jetpack sprite is also available). In the Modernized eye view (D11), walls,
 floors and props right beside or in front of the eye are now clipped and drawn
 correctly instead of tearing or turning black. Third person and Vanilla are
 unchanged: nothing here runs unless the eye view is live.
@@ -88,9 +88,8 @@ Debug JSON: `ttk_input` -> `controls` -> `fp` -> `near` (`world`/`object`:
 
 ## Second pass (user playtest, apartment wardrobe)
 
-User: "it looks very good, but i think there is a kind of popping or
-artifacting ... inside the hooker's apartment ... the closet ... the back wall of
-the closet ... pops through" (the door itself was fixed). Reproduced on fresh
+User: much better, but inside the hooker's apartment the closet's back wall
+popped through, a kind of popping artefact (the door itself was fixed). Reproduced on fresh
 private cards (street spawn -> alley ladder -> window, god mode, monsters
 hidden, debug state saved in `recomp/analysis/d11b-near-clip/apartment-cards`).
 Findings and changes:
@@ -122,11 +121,10 @@ Findings and changes:
 
 ## Third pass: conservative default (user report at 1080p)
 
-User: "everywhere I go now has like black lines over the floor ... a black grid
-when you're outside ... some of the objects have black lines over them quite
-faint ... the floor texture is still popping ... this does not happen in third
-person ... I do wonder whether the previous iteration was actually better",
-asking for the options, and to run tests at 1080p.
+User: black lines everywhere over the floor, a black grid outside, faint black
+lines over some objects, and the floor texture still popping, none of it in
+third person; perhaps the previous iteration was better. The user asked for
+the options, and for tests at 1080p.
 
 Reproduced with the presented window captured from the X display at
 1920x1080 (the runtime's `screenshot_file` reads the internal software raster
@@ -162,7 +160,7 @@ in third person and the original), and polygons sort whole, as in the original.
 
 ## Occluder fade in the eye view (user review)
 
-User verdict: conservative default "looks the very best"; `DNTTK_NEAR_CLIP=0`
+User verdict: the conservative default looks best; `DNTTK_NEAR_CLIP=0`
 stays as Vanilla rendering; `full` is research only. The subway card-reader
 door turned invisible up close in first person; the user's DuckStation
 screenshot shows the original doing the same in third person. It is the

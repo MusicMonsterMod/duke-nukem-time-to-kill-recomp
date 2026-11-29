@@ -474,7 +474,7 @@ float delorean_head_halo[2]={260,90},delorean_vent_halo[2]={320,55};
 // Tuned in the GOLD AND GUNS pit (its walls 6800 tall): radius 3600 lit the
 // bottom of the walls only, unseen from the hall's rim; 9000 warms the walls
 // up to the rim and, faintly, the cave ceiling, as a pool of lava would.
-Tune lava_light{{1.0f,0.42f,0.10f},1.4f,10000};   // user 2026-11-23: "turned up a notch" (was 1.0 / 9000)
+Tune lava_light{{1.0f,0.42f,0.10f},1.4f,10000};   // user 2026-11-23: raised a notch (was 1.0 / 9000)
 float lava_lift=900,lava_pool=12000,lava_throb_depth=0.15f,lava_throb_s=3.6f;
 // At most lava_max pools light at once, the nearest; the last of them fades
 // as the next one comes as near (over lava_handoff), so walking the hall
@@ -507,7 +507,7 @@ float lava_level(uint32_t ms,uint32_t seed) {
 // DNTTK_APARTMENT_PENDANT_HALO="size level r g b", DNTTK_DARK_TABLE_HALO="level r g b".
 constexpr unsigned room_dark_below=0x40;
 Tune apartment_pendant{{1.0f,0.45f,0.42f},0.40f,1700};
-float apartment_pendant_halo[5]={300,60,1.0f,0.90f,0.66f};   // a warm-white bulb glow that reads against the rose (user 2026-11-22: "bring the halo back when the light is on")
+float apartment_pendant_halo[5]={300,60,1.0f,0.90f,0.66f};   // a warm-white bulb glow that reads against the rose (user 2026-11-22: the halo returns while the light is on)
 Tune apartment_table{{1.0f,0.60f,0.32f},0.9f,2300};
 // D57M: the bare bulb in an apartment room (level 5 room 8, its one light):
 // a low, warm dimmed-tungsten pool, dark at the walls. Developer

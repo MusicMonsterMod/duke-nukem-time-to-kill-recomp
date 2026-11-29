@@ -3,7 +3,7 @@
 ## Accepted closeout - 2026-10-25
 
 The user accepted the delivered combined result and explicitly authorized
-closeout ("lock it all in and close us out"). D35J bounded research and
+closeout. D35J bounded research and
 D35J1-J3/D35M/D35N are Done. The evidence below records the earlier candidate
 and its coverage limits; pending-acceptance wording describes that delivery,
 not the current status. No broader damage/hazard or campaign acceptance is
@@ -15,7 +15,7 @@ implied. The final combined executable is
 
 ## Baseline and method
 
-User authorized autonomous tests and supplied current player UI slots 8 (key),
+User authorized agent-run tests and supplied current player UI slots 8 (key),
 9 (crystal), 10 (NPC) and 11 (Miner 69er lever), plus idle-animation reports.
 Private copies use file slots 07-10. The source hash/mtime manifest and all raw
 traces, scripts and screenshots remain local under `recomp/analysis/d35j/`.

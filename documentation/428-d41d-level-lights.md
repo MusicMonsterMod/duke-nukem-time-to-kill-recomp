@@ -1,7 +1,6 @@
 # D41D - Level light sources (first part: lamps, editor, level 0)
 
-Status: **Done** (user-accepted 2026-11-09: "excellent lock it in and close it
-out"). The remaining parts are D41D1. Modernized Polymorph with DYNAMIC LIGHTS
+Status: **Done** (user-accepted 2026-11-09). The remaining parts are D41D1. Modernized Polymorph with DYNAMIC LIGHTS
 only; Vanilla and Classic unchanged. Builds on the D41A per-pixel path
 ([note 413](413-d41-lighting-case-study.md)).
 
@@ -43,7 +42,7 @@ only; Vanilla and Classic unchanged. Builds on the D41A per-pixel path
 
 ## Signs keep their look (user report, 2026-11-09)
 
-User, UI slot 9 (level 0 subway): "the exit sign is smudgy". Cause: the scan
+User, UI slot 9 (level 0 subway): the exit sign looked smudged. Cause: the scan
 puts a red lamp (room 17) beside the EXIT sign, from the red light the sign
 paints on the corridor. The sign's vertices are not bright (its brightness is
 its texture), so the lamp light added to the vertex colour pushed the red

@@ -7,11 +7,10 @@ LIGHTS only; Vanilla and Classic unchanged. Builds on the D41D1 sign lamps
 
 ## Report
 
-User, UI slot 6 (level 5 street), after D54: "I'd like traffic lights to all
-be emitters, but they need to be synced to the color and the flash.
-currently we have a flicker effect that is similar to the fire flicker.
-essentially in the future we could put down a custom traffic light somewhere
-and our colors would be correct".
+User, UI slot 6 (level 5 street), after D54: all traffic lights should be
+emitters, synced to their colour and flash, instead of the current flicker
+that resembles the fire flicker, so that a custom traffic light placed later
+would also show the right colours.
 
 Before: the four traffic light props on the street and the four over it had
 `sign` lamps in a fixed amber (`1.00 0.86 0.00`) with the `candle` style, a

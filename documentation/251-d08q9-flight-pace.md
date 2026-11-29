@@ -87,7 +87,7 @@ python3 recomp/tools/local/run.py
 
 ## Acceptance and closeout - 2026-10-25
 
-User: "lock it in! close us out". D08Q9 is Done. This accepts the tested
+User accepted. D08Q9 is Done. This accepts the tested
 candidate and authorizes implementation/documentation commit and push.
 No post-acceptance gameplay changes, builds or launches were made.
 

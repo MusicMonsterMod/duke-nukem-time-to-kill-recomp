@@ -1,12 +1,10 @@
 # D57O - GOLD AND GUNS: a corner wall texture laid slanted, turned upright
 
-2026-11-24. **Done, user-accepted** ("perfect work. lock it in and close it out"). Job:
+2026-11-24. **Done, user-accepted**. Job:
 [D57O](../jobs/lighting.md#d57o---gold-and-guns-corner-wall-texture-slanted-ui-slot-10).
 
-User, 2026-11-24: "take a look at my slot 10. there is one surface here,
-where the lines just dont line up properly. we did some texture work in this
-area previously. can you rotate this texture so it lines up with the
-adjacent textures."
+User, 2026-11-24: in slot 10 one surface's lines did not line up (an area of
+earlier texture work); rotate that texture to line up with its neighbours.
 
 Private runs only: lab `recomp/analysis/d57o/` (local; its own card copy of
 the user's saves, offscreen, debug port; `probe.py` cases `aim`, `nbr`,
@@ -48,15 +46,14 @@ above it in x (u 0, was 63), as the lava band's corner triangle to its right
 does (record `0x801af4fc`, entry 1784). The rows (v) are unchanged. The
 stripes now run down the slope like the sloped band to its left
 (`0x801af4d0`), seamless along their shared edge (u 0 at both corners), and
-meet the diagonal wall above along the top edge. User, 2026-11-24: "It's
-just the one texture in that exact spot". Developer: `DNTTK_SLANT_FIX=0`
+meet the diagonal wall above along the top edge. User, 2026-11-24: only
+the one texture in that exact spot. Developer: `DNTTK_SLANT_FIX=0`
 leaves it as drawn.
 
 First try (not kept): the bottom corner took the u at the middle of the top
-edge (32), so the stripes ran straight down. User: "it needs to be turned
-more counter clockwise, so it lines up to the textures above and below it
-correctly. in a similar way to the triangle that is sloped, to the right of
-it".
+edge (32), so the stripes ran straight down. User: it needed turning further
+anticlockwise to line up with the textures above and below it, like the
+sloped triangle to its right.
 
 A first version applied this as a rule to every wall triangle with a copied
 u. A survey of levels 0-8 found it would also change the mirror corner in

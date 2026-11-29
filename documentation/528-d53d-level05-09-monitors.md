@@ -1,13 +1,13 @@
 # D53D - Security monitors in LEVEL05 and LEVEL09
 
-2026-11-21. Done (user-accepted: "they look aweseom! and work"). Follow-ups: D53E (the option does
+2026-11-21. Done (user-accepted). Follow-ups: D53E (the option does
 not switch the look live), D61 (level atlas and teleport).
 Labels: U user request, S source reading, L isolated runtime observations.
 
 ## Request
 
-U: "work on D53 TVs in LEVEL05 and LEVEL09. for testing you can place a
-statesave in slots 9 and 10 so i can easily get to those spots too". Note 432
+U: D53 TVs in LEVEL05 and LEVEL09; for testing, save states may be placed in
+slots 9 and 10 so the user can reach those spots too. Note 432
 listed these levels' monitors as unverified (D35K: their camera callbacks are
 LEVEL05 subtypes 17-19 and LEVEL09 subtypes 11-13).
 

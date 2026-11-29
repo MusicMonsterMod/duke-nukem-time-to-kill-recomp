@@ -1,6 +1,6 @@
 # D08A45 - FAMILY JEWELS in blue, green and red
 
-Status: **Done**, user-accepted 2026-11-17 ("lock it in and close it out"),
+Status: **Done**, user-accepted 2026-11-17,
 after a reopening the same day for the jewels in the wheel and in Duke's hand
 during the hand-in (both fixed, below). Modernized with the
 Polymorph world renderer; Classic and Vanilla keep every jewel pink.
@@ -13,8 +13,8 @@ consistent for the pickup, its inventory icon and wherever it is placed.
 Gameplay unchanged. Acceptance: the three jewels distinct in the world and in
 the inventory.
 
-Colours chosen by the user, 2026-11-17: the energy crystals' colours, "blue,
-green, red".
+Colours chosen by the user, 2026-11-17: the energy crystals' colours, blue,
+green and red.
 
 ## Audit
 
@@ -54,8 +54,8 @@ chosen by item (14 blue, 15 green, 16 red) while the colours are on.
 
 ## Placed jewels (the wheel)
 
-User, 2026-11-17: "slot 7 - when you put the jewels in the nuke symbol wheel,
-they show as their original pink models". The wheel does not draw the jewel
+User, 2026-11-17: in slot 7 the jewels placed in the nuke symbol wheel showed
+as their original pink models. The wheel does not draw the jewel
 models: Use at the wheel sets the next jewel's used bit (`0x4000`, items in
 order 14, 15, 16) and the wheel switches to its own model with 1, 2 or 3
 jewels set in (1632, 1633, 1634 in level 6: 47 vertices, 51 faces; 4, 8 and 12
@@ -75,8 +75,8 @@ list changes; levels without jewel models skip all of it.
 
 ## The hand-in
 
-User, 2026-11-17: "the animation when duke is handing the crystals into the
-device, shows the blue crystal 3 times". The game draws the first jewel's
+User, 2026-11-17: the animation of Duke handing the crystals into the device
+showed the blue crystal 3 times. The game draws the first jewel's
 model (type 854) in Duke's hand for every jewel. Measured at the wheel: Use
 sets the jewel's used bit, then equipment `player+0x3b8` is 1 with the upper
 pose 47/48 while he holds it, then pose 266 pushes it in; `+0x3b9` holds the

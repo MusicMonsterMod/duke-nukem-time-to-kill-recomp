@@ -7,12 +7,12 @@ saturated on the field laptop at BALANCED 60) and [note 493](493-d23n5-shared-fr
 JEWELS start). Labels: MEASURED (a run on the named machine), CODE (read
 from the source), INFERRED.
 
-User, 2026-11-18: "Profile the worker per redraw, find what depends only on
-the game frame and not the in-between camera, and compute it once per game
-frame for all of that frame's redraws. It must stay exact (PSX_RT_VALIDATE,
-VRAM dumps) and start behind a developer switch. Measure on the laptop's
-real screen with the d23ag census. Goal: BALANCED at 60 new pictures a
-second in those levels."
+Scope (selected by the user 2026-11-18): profile the worker per redraw, find
+what depends only on the game frame and not the in-between camera, and
+compute it once per game frame for all of that frame's redraws. It must stay
+exact (PSX_RT_VALIDATE, VRAM dumps) and start behind a developer switch.
+Measured on the laptop's real screen with the d23ag census. Goal: BALANCED at
+60 new pictures a second in those levels.
 
 ## 1. Summary
 
@@ -137,8 +137,8 @@ Within the spread (THE REAPER alone moves 45-53 between identical runs).
 
 ## 6. Option 1: exact per-job cuts (`PSX_RW_LEAN=1`)
 
-User, 2026-11-18: "option 1 it is" (resolution 1x ruled out: "we just cant
-play the game like that").
+User, 2026-11-18: the user chose option 1 (resolution 1x ruled out as not
+playable).
 
 ### What changed (CODE, developer switch, off by default)
 
@@ -249,8 +249,7 @@ within the runs' spread. **The goal is not met.** Two findings:
 
 ## 6b. Further: fast CPU timing in the workers (MEASURED)
 
-User, 2026-11-18: "keep pushing forward with it as far as you can ... I think
-the dispatcher yes".
+User, 2026-11-18: continue as far as possible, with the dispatcher next.
 
 - The dispatcher (CODE): every call runs a generated chain (function trace,
   BIOS HLE hook, call stubs, text checks, `dirty_ram_dispatch`, the overlay
@@ -310,7 +309,7 @@ thread at 70-80%). Goal not yet met in every second.
 
 ## 6c. The remaining dips: placement and the fallback wait (MEASURED)
 
-User, 2026-11-18: "keep pushing, tackle the remaining dips too".
+User, 2026-11-18: continue, with the remaining dips too.
 
 - What the dip seconds are (field laptop, per-second census rows, lean): the
   heavy views (walking, firing) with the worker saturated again (93-98%),
@@ -358,7 +357,7 @@ tenth 30.7 (note 509: 47.5 / 29.5); the lowest tenth is the fallback seconds.
 
 ## 6d. THE REAPER and first person on level 29 (MEASURED)
 
-User, 2026-11-18: "keep pushing, fix the reaper dips and first person 29".
+User, 2026-11-18: continue, with THE REAPER dips and first person on level 29.
 
 - What limits them (field laptop, per-second rows, the bundle of 6c): THE
   REAPER's slow seconds come with the game itself at about 19 game frames a
@@ -402,19 +401,18 @@ the package clock).
 User playtest on the field laptop, 2026-11-18, with the bundle (a desktop
 launcher with `PSX_RW_LEAN=1 PSX_RW_RESTORE=1 PSX_PUBLISH_TRACK=1
 PSX_PLACEMENT_RENDER=all DNTTK_REDRAW_ONLY_OBJECTS=1
-DNTTK_REPLAY_FLOOR_WAIT=15`): "the only slowdowns on the reaper is if he
-hits you. i get like a massive framerate drop there". That session's log
+DNTTK_REPLAY_FLOOR_WAIT=15`): the only slowdowns on THE REAPER came when he
+hit Duke, with a large frame rate drop there. That session's log
 (GOD MODE on, first person, weapon 7): two "workers behind" switch-offs with
 the render thread still drawing 779 and 238 finished redraws at their
 presents, and one 15 s fallback. Reproductions on the laptop's real screen
 (the census route with 88-99 REAPER hits in first and third person,
 `hurt=` test hits, then a live recorder while the user played): no such
-drop; the user could not repeat it either ("i cant replicate the issue").
+drop; the user could not repeat it either.
 Recorded as a possible recurrence, not a confirmed cause.
 
-User, 2026-11-18: "lock in the way the game plays right now, and then close
-us out. im impressed with the performance, if it ever happens in the future
-ill just let you know". `run.py` now sets the six switches as Modernized
+User, 2026-11-18: accepted the game as it then played and closed the job; a
+recurrence will be reported if it happens. `run.py` now sets the six switches as Modernized
 defaults (`MODERNIZED_REDRAW_DEFAULTS`, with `setdefault`, so an explicit
 value such as `PSX_RW_LEAN=0` still wins); Vanilla gets none of them
 (checked in the launched process's environment). The developer switches,

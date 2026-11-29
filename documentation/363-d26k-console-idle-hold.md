@@ -1,6 +1,6 @@
 # D26K - No weapon holster while the console is open
 
-Status: Done (user-accepted 2026-11-02: "excellent work! lock it in, close it out"). Board: `MODERNIZATION_JOBS.md` D26K.
+Status: Done (user-accepted 2026-11-02). Board: `MODERNIZATION_JOBS.md` D26K.
 
 ## Cause (confirmed)
 

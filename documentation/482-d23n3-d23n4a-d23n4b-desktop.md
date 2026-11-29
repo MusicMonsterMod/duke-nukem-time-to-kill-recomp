@@ -1,16 +1,15 @@
 # 482 - D23N3 residue, D23N4a ports and detectors, D23N4b built off (desktop)
 
-Autonomous session of 2026-11-15/16 on the desktop (i7-5960X, 8 cores / 16
-threads, GTX 1080 Ti). Part 1 of the three-part D23N plan. User: "Work
-autonomously on the desktop through this chain, in order, as far as exact
-matches allow ... 1. D23N3: find the UI 5 residue ... then widen the check
-... 2. D23N4a: exact host ports of the frustum test 0x80031584 and the
-transform's GTE data registers, checked on their own; then detectors at
-every divergence class of note 481 section 5. Prove with the check: every
-job the rebuild gets wrong is flagged, none accepted. Anything unprovable
-falls back. 3. D23N4b: build it behind a developer switch, off by default
-... Pictures exact (PSX_RT_VALIDATE=1, matched shots), Vanilla unchanged;
-measure worker CPU on the desktop ... don't commit".
+Session of 2026-11-15/16 on the desktop (i7-5960X, 8 cores / 16
+threads, GTX 1080 Ti). Part 1 of the three-part D23N plan. Scope (selected by
+the user): the chain in order, as far as exact matches allow. 1. D23N3: find
+the UI 5 residue, then widen the check. 2. D23N4a: exact host ports of the
+frustum test 0x80031584 and the transform's GTE data registers, checked on
+their own; then detectors at every divergence class of note 481 section 5,
+proved with the check: every job the rebuild gets wrong is flagged, none
+accepted; anything unprovable falls back. 3. D23N4b: build it behind a
+developer switch, off by default. Pictures exact (PSX_RT_VALIDATE=1, matched
+shots), Vanilla unchanged; measure worker CPU on the desktop; no commit.
 
 Evidence labels: MEASURED, CODE (CONFIRMED by the disassembly), INFERRED.
 
@@ -213,7 +212,7 @@ each hook's CPU state of the first job) and the live decision records
 (scratch box tests) cost more than the rebuilds save. A lean production
 capture was not built.
 
-By the user's rule ("pictures exact") **D23N4b stays off**; no default-on
+By the user's rule (pictures exact) **D23N4b stays off**; no default-on
 decision is possible. CPU and power on the field laptop would only measure
 an inexact path.
 
@@ -244,9 +243,9 @@ LAB_DNTTK_REPLAY_WORKERS=1"` for N4b.
 
 ## 8. Part 2 on the field laptop (MEASURED)
 
-User, during the session: "once this set of jobs is finished ... move over
-to the field laptop ... compiling and then testing on the field laptop ...
-then autonomously work on the third task". The laptop (i7-5600U, 2 cores /
+During the session the user asked for this set of jobs to be finished, then
+moved to the field laptop (compiled and tested there), then the third task.
+The laptop (i7-5600U, 2 cores /
 4 threads, 15 W) was fast-forwarded to `8b77275` and this session's changes
 applied there uncommitted (the same patch as the desktop worktree); built;
 lab `recomp/analysis/d23n4/` (this session's scripts with a copy of the

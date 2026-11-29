@@ -1,7 +1,6 @@
 # D10 - Third-person camera polish: recenter, shoulder, saved distance
 
-**Done - user accepted 2026-09-29** ("it's done, fully accepted", after about five
-minutes of play).
+**Done - user accepted 2026-09-29** (after about five minutes of play).
 
 Second bounded D10 pass (2026-09-29). The earlier pass added Alt+wheel
 distance (see [33-controls-shortcuts.md](33-controls-shortcuts.md)). The

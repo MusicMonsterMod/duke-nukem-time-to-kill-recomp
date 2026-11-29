@@ -1,8 +1,8 @@
 # D08J8 - Shoot through traversal (batch)
 
 2026-11-05. Status: Done (user-accepted and closed 2026-11-05 at revision 3; see Closeout). Batch D08J8A-E from the user's live
-commentary over UI save slots 6-12: "you should be able to start shooting
-straight away just like we did with the mantle", the model being the D08J7C
+commentary over UI save slots 6-12: Duke should be able to start shooting
+straight away, as with the mantle, the model being the D08J7C
 armed one-handed pull-up ([note 378](378-d08j7-mantle-fire-research.md)).
 Sidearm rule kept (one hand on the climb, D08J6A,
 [note 377](377-d08j6-climb-fire-research.md)). Modernized only.
@@ -136,14 +136,13 @@ Executable SHA-256
 
 ## Revision 2 (2026-11-05): third-person aim, doors on E
 
-User playtest: the slot 10 mantle fires fine and "in first person especially
-this looks perfect", but in third person "Duke doesn't always point the gun
-in the direction that you're pointing in"; at the slot 8 wall top "in third
-person I could not seem to aim" (fine in first person); the fire rate is
+User playtest: the slot 10 mantle fires fine and looks right, especially in
+first person, but in third person Duke does not always point the gun where
+the player aims; at the slot 8 wall top third-person aiming did not work
+(fine in first person); the fire rate is
 confirmed fixed on ledges, climbing walls, monkey bars and chains. Doors:
-"we don't need left click to open doors and it should be the E key", and
-"you open the door with the E key and you should just be able to shoot
-straight away" (E holstered Duke first, then about 1.3 s to the first round).
+left click should not open doors; the E key should, and Duke should be able
+to shoot straight away after opening one (E holstered Duke first, then about 1.3 s to the first round).
 
 Measured: the rounds already went to the crosshair (aim log: view-adapted,
 no cover rejections); only the pose was wrong. With the camera turned about
@@ -206,13 +205,12 @@ E pressed mid-fire that is the one gap.
 
 ## Revision 3 (2026-11-05): steady mantle pose, wall-top camera, doors at full length
 
-User playtest of revision 2: the slot 10 third-person mantle "works amazing",
-but "when Duke shoots his head jerks backwards and forwards"; the slot 12
+User playtest of revision 2: the slot 10 third-person mantle worked well,
+but Duke's head jerked backwards and forwards when shooting; the slot 12
 water exit is functionally accepted, with the wish that Duke still looks
 like he is pushing himself out while shooting (fine tuning); at the slot 8
-wall top "he's always facing forward in third person"; and the door: "i want
-the door to open in the normal way, but duke is just able to still shoot"
-(the revision 1 quick kick looked wrong and seemed inconsistent).
+wall top Duke always faced forward in third person; and the door should open
+in the normal way while Duke can still shoot (the revision 1 quick kick looked wrong and seemed inconsistent).
 
 - **Head jerk** (measured with `DNTTK_AIM_TRACE` per update): the driven
   track 11 is no loop of its own. At its end the runner moved on to the
@@ -262,8 +260,8 @@ pull-up's host clip 41, built from 142's frames. In third person the slot
 ## Closeout
 
 2026-11-05. User, on the revision 3 build: slots 10, 8, 11 and 12 fully
-accepted ("the head jerk is fixed", "duke points in the right direction",
-"you can shoot and open the door at the same time perfect", "he naturally
-gets out of the water too"), then "this work is complete fully accepted. lock it in and close it out". D08J8 is Done; D08J8F (a
+accepted (the head jerk fixed, Duke pointing in the right direction,
+shooting and opening the door at the same time, and a natural water exit),
+then the work as a whole was accepted. D08J8 is Done; D08J8F (a
 one-handed water-exit push) is cancelled as no longer needed. No framework
 edit; the runtime patch export is unchanged.

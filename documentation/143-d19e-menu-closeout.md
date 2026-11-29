@@ -1,6 +1,6 @@
 # D19E - Menu responsiveness close-out (loading spinner, full sweep)
 
-Job: [D19E](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-18: "excellent work").
+Job: [D19E](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-18).
 Builds on [D19C](142-d19c-menu-response.md) (newer-image frontend redraws),
 [D17U](141-d17u-loading-screens.md) (loading images) and
 [D17T](140-d17t-frontend-smoothness.md) (tap hold).

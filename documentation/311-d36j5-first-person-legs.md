@@ -2,7 +2,7 @@
 
 2026-10-28. Done, user-accepted; closeout authorized.
 
-User accepted the result and authorized closeout on 2026-10-28: "great work. lock it in and close us out". D36J5 and D36H7 are Done. Recorded verification and campaign limits remain unchanged; D19X/D19Y remains pending separately.
+User accepted the result and authorized closeout on 2026-10-28. D36J5 and D36H7 are Done. Recorded verification and campaign limits remain unchanged; D19X/D19Y remains pending separately.
 
 ## Behavior and ownership (S: source/native tests)
 

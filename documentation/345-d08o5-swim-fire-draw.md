@@ -1,13 +1,13 @@
 # D08O5 - Left click draws a holstered weapon while swimming
 
-2026-11-01. Done, user-accepted ("very good work!! i can confirm it works.").
+2026-11-01. Done, user-accepted (confirmed working).
 Follow-up D14G: holstered swimming arms look disembodied in first person.
 
 ## Report
 
-User (2026-10-30, again 2026-10-31): "if you are swimming with the weapon
-holstered, left click doesnt draw your weapon like it does on land. It needs
-to draw the weapon." Land (D08E) and jetpack flight (D08Q7) already draw with
+User report (2026-10-30, again 2026-10-31): swimming with the weapon
+holstered, left click did not draw the weapon as it does on land; it should.
+Land (D08E) and jetpack flight (D08Q7) already draw with
 fire; the native swim states (`player+0x22c` 4 surface, 5 underwater) did not.
 
 ## Cause

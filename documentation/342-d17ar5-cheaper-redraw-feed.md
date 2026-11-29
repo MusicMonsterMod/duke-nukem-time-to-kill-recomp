@@ -4,8 +4,7 @@
 at 180 Hz because each finished worker redraw cost the main thread about 3.5 ms
 to draw into the GL renderer (note 341). Make the feed about a third cheaper,
 or move it off the emulation thread, so the vista holds 180 with the game at
-60. Status: Done (user-accepted 2026-10-31: "fully accepted/ lock it in,
-close it out").
+60. Status: Done (user-accepted 2026-10-31).
 
 Evidence is local under `recomp/analysis/d17ar5/`: `measure.py` (vista still
 and turning; feed and session ms per redraw, game fields/s, presents/s;

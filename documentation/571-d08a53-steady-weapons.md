@@ -1,15 +1,12 @@
 # D08A53 - Steady weapons while walking, running and turning (first person)
 
-2026-11-27, rounds 2 and 3 2026-11-28. Status: **Done, user-accepted 2026-11-28** ("lock it in and close it out"). User, 2026-11-26: "a review of all the
-weapons for stabilization because i noticed a few vigorous shakes here and
-there, so we just wanna smooth everything out a bit and go for more 'realism'
-rather than jerkiness". Scope narrowed by the user on 2026-11-27: "this is basically gonna
-be entirely a first person piece - third person is totally unaffected by this
-stuff. so the positioning on everything is nice. our idle anims are absolutely
-perfect and super realistic. the only thing is really, when walking around.
-when duke walks around there are unusual little shakes, at his wrist, or the
-gun may very slightly (slightly) vibrate", and "walking and running, usually i
-run everywhere so i see it everywhere".
+2026-11-27, rounds 2 and 3 2026-11-28. Status: **Done, user-accepted 2026-11-28**. User, 2026-11-26: review every weapon
+for stabilisation, since there were some vigorous shakes here and there:
+smooth everything a little, towards realism rather than jerkiness. Scope
+narrowed by the user on 2026-11-27: first person only, since third person is
+unaffected; the positioning and the idle animations are right; the problem
+is walking and running (the user runs everywhere), where small shakes appear
+at Duke's wrist or the gun vibrates very slightly.
 
 Evidence labels: S source (recomp source, generated code read only), L private
 runtime (offscreen lab), U user report. The D36 audit
@@ -211,21 +208,21 @@ Eagle grip looking down while walking, before and after.
 
 ## Round 2 (2026-11-28): jumping, wrist roll
 
-U, the user's playtest of round 1: "the weapons themselves, including the holy
-hand grenade, are all noticably smoother, but the issues i see are in like,
-arms and wrists ... like how the wrist on the gatling gun twists around".
+U, the user's playtest of round 1: the weapons themselves, the Holy Hand
+Grenade included, were noticeably smoother; the remaining issues were in the
+arms and wrists, such as the Gatling gun's wrist twisting around.
 Their run, turning and bunny-hopping test, one weapon at a time:
 
 | Weapon | Report |
 | --- | --- |
 | Throwing Knife | Vibrates a little when running and turning, acceptable, low priority |
 | Throwing Axe, Shotgun, RPG | Acceptable |
-| Shotgun | The support hand under the gun "lacks robustness" (a design matter: D36N) |
-| Pipe Bomb, Holy Hand Grenade, Dynamite | "Dukes wrist specifically vibrates", most when turning, stronger when jumping |
-| Energy Weapon | "crazy looking wrist" when jumping |
+| Shotgun | The support hand under the gun lacks robustness (a design matter: D36N) |
+| Pipe Bomb, Holy Hand Grenade, Dynamite | Duke's wrist vibrates, most when turning, stronger when jumping |
+| Energy Weapon | The wrist moves wildly when jumping |
 | Buffalo Rifle | Both wrists vibrate when jumping and turning |
 | Crossbow | The same, milder |
-| Freezer | "the wrist is just going crazy" (right) |
+| Freezer | The (right) wrist moves wildly |
 
 The lab adds a `hop` case: running with Shift, turning with the mouse and
 jumping every 36 ticks, 150-300 ticks per weapon. Jumping is movement mode 9
@@ -328,8 +325,7 @@ host frame counter; the lab measures it. Picture (local):
 `research/before-after/D08A53/hop-trace.png`. Its "before" has all of
 D08A53 off.
 
-Tier 3 (the user: "I think we could do so much better with these weapon
-animations") is its own job: [D36N](../jobs/first-person.md#d36n---first-person-viewmodel-motion-and-grips),
+Tier 3 (the user saw room for much better weapon animations) is its own job: [D36N](../jobs/first-person.md#d36n---first-person-viewmodel-motion-and-grips),
 the arms and weapon as one rig with deliberate motion and camera-designed
 grips, research first.
 
@@ -340,12 +336,11 @@ more:
 
 - **Perfect or good:** the Knife, Axe, Desert Eagle, Gatling, RPG,
   throwables, Energy Weapon and Crossbow.
-- **Shotgun:** "Duke still does this kind of like weird rubbing thing with his
-  left hand", and they would like it "the same kind of thing" as a stable
-  Buffalo.
-- **Buffalo:** "that left arm looks like it wants to move but it doesn't".
-- **Freezer:** "the right arm looks like it was to fiddle".
-- **Quick kick:** "should always be below his hands and the guns". It drew in
+- **Shotgun:** Duke's left hand still makes an odd rubbing motion; they would
+  like it to behave like the stable Buffalo.
+- **Buffalo:** the left arm looks as if it wants to move but does not.
+- **Freezer:** the right arm looks as if it wants to fidget.
+- **Quick kick:** should always stay below his hands and the guns. It drew in
   front of the weapons, and with the weapon holstered over the hands while
   bunny-hopping.
 

@@ -1,8 +1,7 @@
 # D17BO - The subway train flickers as Duke walks
 
-2026-11-22. **Done, user-accepted** ("lock it in and close it out!"). User, closing D41Y: "load up the new slot 12
-i have just saved, walk forwards and backwards and notice the train to the
-left of the shot flickers."
+2026-11-22. **Done, user-accepted**. User, closing D41Y: in the newly saved slot 12,
+walking forwards and backwards made the train on the left of the shot flicker.
 
 Private runs only: lab `recomp/analysis/d17bo/` (local; `probe.py` from the
 D41Y probe, private profile and a copy of the lab cards with the

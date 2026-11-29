@@ -108,7 +108,7 @@ No exact cause of the historical security-card freeze is newly established.
 
 ## Current scope
 
-The user selected autonomous work on the next job in order (D08B) and requested
+The user selected the next job in order (D08B) and requested
 that Modernized lights-off open the apartment bed secret regardless of conversation
 order (D08D). Both remain In progress. The player's game was active throughout
 this investigation; it was not stopped, modified, attached to, or used as a fixture.

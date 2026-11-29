@@ -1,6 +1,6 @@
 # 451 - D50B loads inside our guest calls; D50C the level 3 pit; D41O names
 
-Date: 2026-11-12. Status: Done (D50B, D50C, D41O; user-accepted 2026-11-12: "the game no longer crashes at that point ... testing is solid"). Lab:
+Date: 2026-11-12. Status: Done (D50B, D50C, D41O; user-accepted 2026-11-12: no crash at that point any more, testing solid). Lab:
 `recomp/analysis/perf/lab.py` cases `accept`, `d50b`, `loadloop`, `pit`,
 `death`, `keys` (local; private card copies, the player's own profile copied
 read-only, player files hashed before and after every run).

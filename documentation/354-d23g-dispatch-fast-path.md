@@ -1,7 +1,6 @@
 # D23G - Dispatch fast path and per-call observers (part 2)
 
-Status: **Accepted** (part 2, user 2026-11-01: "the stability now is literally
-next level. lock it in, close us out!"; closed out; D23G remains open).
+Status: **Accepted** (part 2, user-accepted 2026-11-01 for its stability; closed out; D23G remains open).
 Regression baseline executable
 `f53b391249e45ce816b56ef1cf0cb76d7e93cccfcad2001b43faa61da53afd6e`. Steps 1 and 2 of D23G. Framework
 changes exported to `recomp/patches/time-to-kill-accepted-source.patch`.

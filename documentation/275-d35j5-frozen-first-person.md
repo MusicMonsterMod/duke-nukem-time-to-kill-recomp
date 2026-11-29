@@ -5,7 +5,7 @@
 > FLASHES applies; note 370). The half-blend quads below remain Classic's.
 
 2026-10-26. Status: Done - user accepted and explicitly authorized closeout.
-User: "awesome!!! lock it in and close us out".
+User accepted.
 
 User selected D35J5, supplied `research/screencaps/freezethrow.mp4`, and prepared
 UI slot 11. Keep its aim unchanged and shoot. Tests use private copies of saves,

@@ -88,7 +88,7 @@ against the clean pinned dependency; generated code and retail data stay local.
 The user replaced UI slot 8 with a subway corridor reproduction. Load the new
 slot 8, walk forwards and watch the distant scene. Multiple horizontal black
 lines/bands appear to follow distant geometry or textures along a horizontal
-boundary. "Possible culling" is the user's visual description, not a diagnosis.
+boundary. The user described it as possible culling; that is a visual description, not a diagnosis.
 Investigate visibility/culling, clipping, polygon gaps, depth, geometry correction,
 texture rendering, precision or other renderer behavior using controlled
 comparisons and primitive evidence. Preserve this accepted baseline.

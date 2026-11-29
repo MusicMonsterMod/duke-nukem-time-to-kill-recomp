@@ -1,9 +1,9 @@
 # D08AB - SWIMMING option: modern or original water speeds
 
 2026-10-19. **Done (user-accepted 2026-10-20);** executable `c7557a21...` is the
-regression baseline. User request on accepting D08AA: "I want one
-job in the backlog to add a toggle between modern / original swimming in our
-menu". Executable
+regression baseline. User request on accepting D08AA: one
+backlog job for a menu toggle between modern and original
+swimming. Executable
 `c7557a215c099cfb6ae10484af3555b869a1c7acb627bd0ab72506d246922508`.
 
 ## Behaviour

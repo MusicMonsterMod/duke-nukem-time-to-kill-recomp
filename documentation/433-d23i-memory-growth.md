@@ -1,9 +1,8 @@
 # D23I - Memory growth in long sessions
 
-Status: Done (accepted 2026-11-09: "i'm playing the game now, all is fine.
-lock this in and close it out"). User chose the history-ring fix plus
-diagnostics: "we absoltely dont need to be recording audio. yes lets go with
-your recommendation".
+Status: Done (accepted 2026-11-09). User chose the history-ring fix plus
+diagnostics: audio does not need to be recorded, and the recommendation was
+approved.
 
 ## Question
 

@@ -1,10 +1,10 @@
 # 469 - D23Y7, D23Y5, D23N2B: DUKE HILL at 120, the emulation thread, joint matrices
 
-User, 2026-11-14: "work on D23Y7, D23Y5 and D23N2B autonomously and completely
-on this field laptop, in that order ... Goal: squeeze more out of FRAME RATE
-120 here, without changing pictures or behaviour; Vanilla unchanged. The late
-warp stays cancelled ... Keep D23Y6's display cap, placement and one worker
-unless a measured A/B beats them."
+Selected by the user 2026-11-14: D23Y7, D23Y5 and D23N2B on the field
+laptop, in that order. Goal: more out of FRAME RATE 120 there, without
+changing pictures or behaviour; Vanilla unchanged. The late warp stays
+cancelled; D23Y6's display cap, placement and one worker stay unless a
+measured A/B beats them.
 
 Machine: the field laptop of notes 461 and 468 (i7-5600U, 2 cores and 4
 threads, HD Graphics 5500, one 15 W package, 1920x1080 at 60.01 Hz). Host

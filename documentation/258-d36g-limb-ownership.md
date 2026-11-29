@@ -1,6 +1,6 @@
 # D36G - Shared limb presentation ownership
 
-2026-10-26. Done, user-accepted. User: "lock it in and close it out".
+2026-10-26. Done, user-accepted. User accepted.
 Implementation, tests and documentation commit/push closeout are authorized.
 
 ## Scope and implementation

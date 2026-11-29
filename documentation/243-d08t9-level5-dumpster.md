@@ -4,7 +4,7 @@ Status: Done, user-accepted 2026-10-25. Explicit lock-in and closeout authorized
 
 ## Acceptance and closeout
 
-User: "perfect! lock it in and close it out". Implementation, tests, manual
+User accepted. Implementation, tests, manual
 and documentation are authorized for commit and push as MusicMonsterMod.
 The tested candidate below is the accepted executable. No post-acceptance
 gameplay edits, build or launch occurred. No next job is started.

@@ -6,7 +6,7 @@
 > [70-d08t1-grab-manipulate.md](70-d08t1-grab-manipulate.md). The original rules
 > and evidence below remain valid.
 
-Status: **Done** (2026-09-30, user: "it works so much better than the original now. this is it rock solid. confidence level is very high."). Modernized only; Vanilla keeps the
+Status: **Done** (2026-09-30, user-accepted). Modernized only; Vanilla keeps the
 original Action rules. Opened from the user's report about the green dumpster in
 the first map's alley, with a savestate in UI slot 5 in front of it.
 

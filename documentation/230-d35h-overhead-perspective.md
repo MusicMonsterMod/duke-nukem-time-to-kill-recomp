@@ -1,7 +1,7 @@
 # D35H - Separate overhead traversal perspective
 
 2026-10-25. Done, user-accepted. Explicit implementation, documentation,
-commit and push closeout authorized: "lock in this work and close it out".
+commit and push closeout authorized.
 
 ## Finding and behavior
 

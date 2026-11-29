@@ -1,6 +1,6 @@
 # D08Q5 - weapon switching while flying the jetpack
 
-2026-10-06. **Done, user-accepted:** "excellent!! i accept."
+2026-10-06. **Done, user-accepted.**
 
 ## Research
 

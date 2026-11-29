@@ -1,6 +1,6 @@
 # D19J - Title main menu re-implemented
 
-Job: [D19J](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-19: "fully accept").
+Job: [D19J](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-19).
 Builds on [D19](145-d19-game-menu.md) (our screens drawn by the game's own
 calls), [D19H](147-d19h-pause-menu.md) (each choice is the original's own
 result), [D19M](149-d19m-quit-game.md) (QUIT GAME) and

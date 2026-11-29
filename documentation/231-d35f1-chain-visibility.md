@@ -1,6 +1,6 @@
 # D35F1 - Chain visibility across room boundaries
 
-2026-10-25. Done, user-accepted. User: "totally accept. lock it in and close us out".
+2026-10-25. Done, user-accepted. User accepted.
 Explicit implementation, documentation, commit and push closeout authorized.
 
 ## Reproduction and cause

@@ -1429,7 +1429,7 @@ void open_screen(int s) {
 }
 // Apply once on a confirmed scheme transition, never on load or every frame:
 // subsequent manual aiming choices belong to the player. D08Z10 (user,
-// 2026-11-13: "on modern controls its gotta be manual"): MODERN also sets
+// 2026-11-13: modern controls use manual jumping): MODERN also sets
 // JUMP MANUAL, LEGACY sets JUMP ASSISTED.
 void scheme_aim_defaults(bool legacy) {
     for(size_t s=0;s<screens.size();++s) for(size_t i=0;i<screens[s].rows.size();++i) {

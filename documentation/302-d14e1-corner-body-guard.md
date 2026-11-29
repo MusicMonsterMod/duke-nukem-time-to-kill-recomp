@@ -111,7 +111,7 @@ connected downward body returns on leaving the corner. Check P both ways and Q.
 
 ## Acceptance and closeout - 2026-10-28
 
-User: "lock it in and close it out". D14E1 is Done by user acceptance.
+User accepted. D14E1 is Done by user acceptance.
 The displaced-eye body guard is accepted; implementation, regression tests,
 manual and documentation commit/push closeout are explicitly authorized as
 MusicMonsterMod. Prior build, native-suite and bounded runtime evidence remain

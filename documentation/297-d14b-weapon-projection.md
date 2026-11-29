@@ -156,7 +156,7 @@ is implied by this candidate.
 
 ## Acceptance and closeout
 
-The user confirms "arms is now really solid. great work" and explicitly requests
+The user confirms the arms are now solid and explicitly requests
 lock-in and closeout on 2026-10-28. D14B is Done. The evidence limits above remain
 separate from user acceptance. D14C is a new Todo investigation of the reported
 leg-view alteration; its brief intake does not reopen D14B or select leg work.

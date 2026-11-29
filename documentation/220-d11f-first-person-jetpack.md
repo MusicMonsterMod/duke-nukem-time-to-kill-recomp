@@ -1,6 +1,6 @@
 # D11F - First-person jetpack flight
 
-2026-10-24. Accepted and closed out. User: "lock it in and accept! close it out!"
+2026-10-24. Accepted and closed out. User accepted.
 
 Accepted executable SHA-256:
 `85d6969593b96e0dc0b8358e310daca0b83e31e0f12ee95780bcf191042a3fd9`.

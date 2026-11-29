@@ -1,6 +1,6 @@
 # D36H4 - Unarmed locomotion arm continuity
 
-2026-10-26. Done, user accepted: "lock it in and close it out!".
+2026-10-26. Done, user accepted.
 The lowered revision is accepted; implementation, tests, manual and documentation
 commit/push authorized. Earlier candidate and pending-acceptance wording below
 is historical. Evidence labels and boundaries follow the accepted D36 audit

@@ -1,11 +1,9 @@
 # 498 - D23AD: 60 Hz screens keep 60 pictures (no 30-picture step, loads not judged)
 
-Session of 2026-11-16, afternoon, with the user. User: "I feel like on the
-field laptop, the performance is actually worse somehow" ... "both play
-worse than this morning" ... "we have GOT to get this working on lower end
-hardware comfortable. it has to work". Real-display use of the field laptop
-and citadel granted ("you can use as much real display on the laptop and on
-citadel as you want").
+Session of 2026-11-16, afternoon, with the user. User report: performance on
+the field laptop felt worse, and both machines played worse than that
+morning; the game must run comfortably on lower-end hardware. Real-display
+use of the field laptop and the TV PC was granted without limit.
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 
@@ -50,7 +48,7 @@ Two defects in that on 60 Hz screens:
    "game 13.7/s ... presents every 2 refreshes (emulation behind)".
 2. The 30-picture step itself: on a 60 Hz screen it shows half the
    pictures of the original presentation, and the backoff kept it there.
-   On citadel at the player's ULTRA 120 the game held 60 in every run
+   On the TV PC at the player's ULTRA 120 the game held 60 in every run
    (lowest tenth 59.1-59.6) while the pictures sat at 30 for most walks.
 
 ## 3. The change (CODE; on by default)
@@ -73,7 +71,7 @@ profile copied read-only, FRAME RATE 120, host checked before every run:
 old = today's build before this change, fix = the stall fix alone, fix30 =
 both.
 
-Citadel (Ryzen 3 3200GE, Vega 8, 60 Hz TV, native Wayland, ULTRA 4x, 3
+The TV PC (Ryzen 3 3200GE, Vega 8, 60 Hz TV, native Wayland, ULTRA 4x, 3
 workers), pictures a second:
 
 | Scene | old | fix | fix30 |
@@ -109,7 +107,7 @@ the CPU from 60 game frames (note 494). On this laptop 4x is beyond the
 machine; 2x now holds 60. (The host check waited three times in this set,
 for under 2 minutes in all.)
 
-## 4b. Citadel at pure AUTO (MEASURED)
+## 4b. The TV PC at pure AUTO (MEASURED)
 
 GRAPHICS AUTO (BALANCED from the probe taken on the TV, 2x) and FRAME RATE
 AUTO, the real screen, two runs a scene, the D23AD build: 59.9-60 pictures a
@@ -124,12 +122,12 @@ loads, level 3 and level 1; no 30-picture step; hitch seconds 36 of 407
 (9%), the game at 59.8 a second in their median; one audio underrun; one
 hand-over to the original presentation and the redraws back after it;
 presents a minute 58.8, 60.0, 15.6 (a pause or menu), 60.0, 50.3. User:
-"ok now gameplay is looking significantly better!" Accepted; D23AD and
+gameplay looked significantly better. Accepted; D23AD and
 D23AE Done.
 
 ## 5. Also found
 
-- Citadel's GRAPHICS AUTO on its TV (the GPU probe now taken on the real
+- The TV PC's GRAPHICS AUTO on its TV (the GPU probe now taken on the real
   display, native Wayland): 5.46 ms on the Vega, AUTO resolution 2x,
   GRAPHICS BALANCED (offscreen the probe fails, note 496). Its TV runs
   1920x1080 at 60 Hz (it offers no 120 Hz mode) with KDE's scale 1.45;
@@ -137,7 +135,7 @@ D23AE Done.
   60 redraws a second with the newest camera, which the user found
   smoother. The redraw worker count (1, 2 or 3) made no difference on the
   real screen at ULTRA (D23AC).
-- D19Z4 (the light square behind the cursor on citadel): the game creates
+- D19Z4 (the light square behind the cursor on the TV PC): the game creates
   no cursor of its own (SDL's default system cursor; relative mouse mode
   while playing). The setup (KWin on Wayland, fractional scale 1.45, an AMD
   GPU, a fullscreen window) matches known KWin cursor-plane bugs (KDE bugs
@@ -155,7 +153,7 @@ presentation) 60 pictures, game 60.0 / 59.3-59.6; 120 (the redraws at the
 display's 60) 60 pictures, game 59.9-60.0 / 55.7-59.1. The pictures differ
 in content: in busy views the game draws a new image every second field, so
 the original presentation shows each image twice, the redraws 60 fresh ones
-with the newest camera (what the user found "silky" on citadel). Change
+with the newest camera (what the user found smooth on the TV PC). Change
 (`replay_auto_cap_for`, replay_rate.h): 2 physical cores with 4 or more
 logical CPUs take the 120 cap; 2 logical CPUs or fewer keep 60. Pure AUTO
 after it (GRAPHICS AUTO = BALANCED, FRAME RATE AUTO), the real screen: "at
@@ -168,5 +166,5 @@ over to the original presentation for part of each walk.
 
 `recomp/analysis/d23ab/` on each machine (local): `realab.sh` (builds A/B),
 `realset.sh` (settings), `fixab.sh` (env SETS, CFGSET, SLOTS, REPS), with
-`xmr.sh` (the real-display variant of `xm.sh`; on citadel the KDE
+`xmr.sh` (the real-display variant of `xm.sh`; on the TV PC the KDE
 session's environment from `~/ttk-ab/session.env` and `VIDEODRV=wayland`).

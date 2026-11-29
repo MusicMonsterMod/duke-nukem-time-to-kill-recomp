@@ -1,16 +1,15 @@
 # 481 - D23N2B weapon attachments and D23N3 sprites exact; D23N4 groundwork (desktop)
 
-Autonomous session of 2026-11-15 (late evening) on the desktop (i7-5960X,
-8 cores / 16 threads, GTX 1080 Ti). User: "Work autonomously on the desktop
-through this chain, in order, as far as exact matches allow ... 0. Pull main
-(the field-laptop session of note 480) ... First re-run the full check on
-this machine's settings ... 1. D23N3: confirm the line effect run alone ...
-chase the one-off UI 5 worker incident ... 2. D23N2B: make the weapon
-attachments exact ... Then, if worthwhile, a host port of the portal walk
-... 3. D23N4 groundwork: ... Find how a rebuild can know a later job's
-culling before it runs ... Prove it with the check ... Then build D23N4
-behind a developer switch, off by default ... If a step can't be made
-exact, leave it off, record exactly what differs and why, and carry on."
+Session of 2026-11-15 (late evening) on the desktop (i7-5960X,
+8 cores / 16 threads, GTX 1080 Ti). Scope (selected by the user): the chain in
+order, as far as exact matches allow. 0. Pull main (the field-laptop session
+of note 480) and first re-run the full check on this machine's settings.
+1. D23N3: confirm the line effect run alone; chase the one-off UI 5 worker
+incident. 2. D23N2B: make the weapon attachments exact; then, if worthwhile,
+a host port of the portal walk. 3. D23N4 groundwork: find how a rebuild can
+know a later job's culling before it runs, prove it with the check, then
+build D23N4 behind a developer switch, off by default. A step that cannot be
+made exact stays off, with exactly what differs and why recorded.
 
 Evidence labels: MEASURED, CODE (CONFIRMED by the disassembly), INFERRED.
 
@@ -200,7 +199,7 @@ job. Not built in this session: the prop and actor tests need exact ports
 of the frustum test `0x80031584` and the GTE data registers the transform
 leaves (the host transform port gives only the control registers), and the
 water and small-model ports need the unlinked side of their decisions. The
-proof the user asked for ("no job the rebuild gets wrong is accepted") is
+proof the user asked for (no job the rebuild gets wrong is accepted) is
 therefore not made, and by the user's rule **D23N4 was not built and is not
 switched on**; no A/B, no CPU or power measurement (left for the field
 laptop in any case).

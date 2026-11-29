@@ -1,8 +1,8 @@
 # 486 - D23V3 and D23M3B measured, what D23R still needs (field laptop)
 
-Autonomous session of 2026-11-16, part 4 of the chain. User: "If time
-remains: D23V3 and D23M3B measurements; note what D23R (the EDuke32 parity
-benchmark) still needs." Measurements only; nothing built.
+Session of 2026-11-16, part 4 of the chain. Scope (selected by the user),
+if time remained: D23V3 and D23M3B measurements, and what D23R (the EDuke32
+parity benchmark) still needs. Measurements only; nothing built.
 
 Evidence labels: MEASURED, CODE, INFERRED.
 

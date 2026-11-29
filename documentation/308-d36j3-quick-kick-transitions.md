@@ -240,7 +240,7 @@ python3 recomp/tools/local/run.py
 
 ## Acceptance and closeout - 2026-10-28
 
-User: "thats it! lock it in and close it out". Revision 3 is accepted: Q shares
+User accepted. Revision 3 is accepted: Q shares
 the weapon display projection across world FOV, with smooth entry/recovery.
 Revision 2's adaptive translation remains rejected and removed. D36J3 is Done
 for this delivered scope; acceptance does not certify the unrun combinations

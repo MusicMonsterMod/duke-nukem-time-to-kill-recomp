@@ -41,13 +41,25 @@ Mark the selected job In progress and implement a bounded, reviewable result. Us
 
 Keep this game-specific. Modernized is the default profile; Vanilla must remain available (`run.py --vanilla`) and unchanged in play. Modern controls mean independent movement, camera and weapon aiming, not merely keyboard remapping. Third-person comes before the first-person foundation is considered complete. Verify addresses and active overlays before applying game hooks. Existing renderer/framework capabilities are not proof that an option works in the player build.
 
-To test, set up the scenario directly instead of hunting for it in saves (user, 2026-11-03: "to test stuff you can just spawn anything you need"). Spawn what the test needs in front of Duke on a private run: the backtick console `spawn <item>` (D26E, note 111: pickups, weapons, ammo, keys), the debug cheats, `DNTTK_TEST_INPUT` words (`flash=`, `hurt=type,amount` for a hit through Duke's own damage handler) and the debug port. If what you need cannot be spawned yet (enemies, as of 2026-11-03), say so and propose adding it rather than spending long on slot surveys.
+To test, set up the scenario directly instead of hunting for it in saves (user rule, 2026-11-03: tests may spawn whatever they need). Spawn what the test needs in front of Duke on a private run: the backtick console `spawn <item>` (D26E, note 111: pickups, weapons, ammo, keys), the debug cheats, `DNTTK_TEST_INPUT` words (`flash=`, `hurt=type,amount` for a hit through Duke's own damage handler) and the debug port. If what you need cannot be spawned yet (enemies, as of 2026-11-03), say so and propose adding it rather than spending long on slot surveys.
 
 Test according to the selected acceptance criteria and regression risk. Distinguish build/test results, observed gameplay and user reports. The earlier security-card freeze did not reproduce on the user's successful retest; do not claim its exact cause was established. A linked executable or first-level pass does not establish full campaign fidelity.
 
 Update the job's table row and append a work-log entry to its section in `jobs/<category>.md` with implementation, evidence and remaining limitations; add a dated entry at the top of the current month's `jobs/log-YYYY-MM.md`; run `python3 scripts/ci/check_jobs.py`. Use Needs playtest when required gameplay acceptance remains unverified, Monitoring when a job stays open only to catch a recurrence, Blocked with a concrete reason when appropriate, and Done only when the job's actual criteria are met. Update status/handoff and focused engineering notes as needed; update `GAME_MANUAL.md` when player-facing behavior or controls change.
 
 Write with ASCII hyphen-minus `-` only; never U+2014 or U+2013.
+
+## Writing about the user
+
+The repository is public (user rule, 2026-11-29). Never quote the user, in job
+logs, notes, status/handoff, the job table, code comments or commit messages:
+no quoted `User:` lines, no closeout wording, praise or ratings in the user's
+words, and no session instructions such as working autonomously. Record acceptance plainly (`User accepted.`, `Done,
+user-accepted 2026-11-29`) and paraphrase reports and decisions in neutral
+technical wording (`the user reported the arms pointing down after a crouch`,
+`the user chose option 1`). Do not mention that a session was autonomous. Never
+name the user's machines: they are the desktop, the field laptop and the TV PC.
+`scripts/ci/check_repo.py` rejects attributed user quotes.
 
 ## GitHub status
 
@@ -76,7 +88,7 @@ unnoticed on every push for four days):
 
 ## Git
 
-Commit or push only when the user asks. When they do, commit the public repo as MusicMonsterMod only. Never commit retail media, dumps, BIOS, memory cards, `research/`, generated game code, build output, extracted retail assets, or anything under `game/` except `game/README.md`. `scripts/ci/check_repo.py` enforces this; run it before committing.
+Commit or push only when the user asks. When they do, commit the public repo as MusicMonsterMod only. Commit messages follow Writing about the user: state the job, the change and the evidence, and end with `User accepted.` at most, never a quote. Never commit retail media, dumps, BIOS, memory cards, `research/`, generated game code, build output, extracted retail assets, or anything under `game/` except `game/README.md`. `scripts/ci/check_repo.py` enforces this; run it before committing.
 
 ## Finish
 

@@ -4,7 +4,7 @@
 
 ## Acceptance and closeout
 
-User: "lock it in and close it out!!". D35G1 is accepted and closed. The authored
+User accepted. D35G1 is accepted and closed. The authored
 implementation, regression test, backlog research and documentation are included
 in the authorized MusicMonsterMod commit/push. No post-acceptance gameplay edits,
 rebuilds or launches. No player data changed. D08A23 and D08A24 remain Todo;

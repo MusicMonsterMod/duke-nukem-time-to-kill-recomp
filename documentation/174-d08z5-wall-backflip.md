@@ -5,10 +5,10 @@ Status: **Done** (user-accepted 2026-10-21, after the first and second playtest 
 
 ## Report
 
-User (2026-10-21): "When Duke jumps against certain walls or obstacles, the
-original game can automatically trigger a backflip. In third-person mode, this
-is visually apparent. However, in first-person mode, the animation is barely
-noticeable, while the associated backwards displacement still occurs."
+User report (2026-10-21): when Duke jumps against certain walls or obstacles,
+the original game can trigger a backflip automatically. In third person it is
+visible; in first person the animation is barely noticeable, while the
+backwards displacement still occurs.
 Reproduction: UI slot 10, Duke in front of a police car, first person, Shift+W,
 jump into the car at the right angle.
 
@@ -146,9 +146,8 @@ from mode 2, `original` and Vanilla keep it; one fall arms one rotation);
 
 ## First playtest (2026-10-21): the backflip itself
 
-User: "this absolutely doesnt seem to have provided any kind of fix ... the
-backflip still happens, third person or first person. there is even a chance
-duke will slip out of first person" (video `Video_2026-10-21_17-06-55.mp4`).
+The user reported no fix: the backflip still happened in third and first
+person, and Duke could even slip out of first person (video `Video_2026-10-21_17-06-55.mp4`).
 The session logs showed `anim=99 state=9/0` and `anim=100 state=9/9` with the
 lease lost: the backflip is animations 99/100, which the delivery above never
 touched.
@@ -194,7 +193,7 @@ Native: the D08Z5 group checks armed 99 and 100 at mode 2 and 9, a standing
 
 ## Second playtest (2026-10-21): a jump that climbs
 
-User: "i dont like how this feels ... i prefer the idea of when jumping again, duke is actually trying to jump up a gradient slope a little higher ... What we've got right now is that dukes jump feels almost cancelled out".
+The user disliked the feel and preferred that, when jumping again, Duke actually tries to jump a little higher up a gradient slope; as built, the jump felt almost cancelled out.
 
 Cause: the Modern 98 never rose. Duke takes off pressed into the face, so the
 airborne handler's sweep (`0x8003ebf4` then `0x8007a98c`) returns 2, floor,

@@ -79,7 +79,7 @@ plane) and the depth helpers that read `+0x834`. During a natural lapse the
 modern swim steering may still pause; that has not been reported and could
 not be observed without a natural lapse.
 
-## 5. Evidence (ripspace, offscreen, private profile and cards)
+## 5. Evidence (the desktop, offscreen, private profile and cards)
 
 Lab `recomp/analysis/d11e1/` (local). `lapse.py`, level 6 start, four phases
 with 2 s of held `nowater` each; samples with first person effective:
@@ -116,8 +116,8 @@ and the test word needs `DNTTK_TEST_INPUT`; neither path changes.
 
 ## 6. The playtest (accepted)
 
-Field laptop, real screen, 2026-11-19 (`play-20261119-150713.log`). User:
-"great work. it's very clean playing". The log has three natural lapses,
+Field laptop, real screen, 2026-11-19 (`play-20261119-150713.log`). The user
+accepted it as playing cleanly. The log has three natural lapses,
 all kept in first person: room 20, underwater thrust 128 at 5/5, root y
 11932, 11990 and 12694 (3700-4500 below the 8192 surface; the lab swims
 reached about 2650), water mask 0. So the native water query finds no water

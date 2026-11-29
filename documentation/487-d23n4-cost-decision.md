@@ -1,11 +1,11 @@
 # 487 - D23N4b's cost by part, the early stop, and the decision (desktop)
 
-Autonomous overnight session of 2026-11-16 (desktop lane). User: "D23N4
-cost: measure each part of N4b's first-job capture (store log, hook CPU
+Overnight session of 2026-11-16 (desktop lane). Scope (selected by the
+user), D23N4 cost: measure each part of N4b's first-job capture (store log, hook CPU
 states, decision records and box tests, hit-test scratch runs, fallback
 image save) with case wcpu at one worker, interleaved, 2+ runs each, UI 2,
-5 and the FAMILY JEWELS start. Try the leanest exact cuts ... and
-re-measure. Write the decision: can N4b pay, and at how many workers."
+5 and the FAMILY JEWELS start. Try the leanest exact cuts and
+re-measure. Write the decision: can N4b pay, and at how many workers.
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 

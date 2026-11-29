@@ -1,6 +1,6 @@
 # D27A - Modern Shift/run is silent
 
-Status: **Done** (user-accepted 2026-10-08: "i fully accept this. great work. i have wanted this one for a long time so this minor change has a huge impact on me as a player."). Modernized only; Vanilla unchanged.
+Status: **Done** (user-accepted 2026-10-08). Modernized only; Vanilla unchanged.
 
 User request: in Modern controls, pressing and releasing Shift to run played a
 click. Shift should be silent (hold -> run, release -> walk), while the D08A10

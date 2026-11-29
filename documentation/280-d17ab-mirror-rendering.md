@@ -2,7 +2,7 @@
 
 ## Accepted closeout - 2026-10-27
 
-D17AB is Done. User: "lock it in and close us out!". The delivered mirror
+D17AB is Done. User accepted. The delivered mirror
 cloud/HUD/palette correction is accepted; implementation, regression tests and
 documentation commit/push are explicitly authorized. Earlier In progress and
 Needs playtest entries below are historical. Preserve their evidence limits;

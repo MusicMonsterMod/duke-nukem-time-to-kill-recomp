@@ -1,6 +1,6 @@
 # D19S - Delete saves from LOAD GAME and SAVE GAME
 
-Job: [D19S](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21: "perfect. lock it in").
+Job: [D19S](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21).
 Pairs with [D19K](169-d19k-load-game.md) (LOAD GAME) and
 [D19Q](171-d19q-save-game.md) (SAVE GAME).
 

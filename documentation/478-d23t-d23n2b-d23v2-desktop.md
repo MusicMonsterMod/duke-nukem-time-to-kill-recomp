@@ -1,15 +1,15 @@
 # 478 - D23T re-checked, D23N2B small models, water, rooms and sky, D23V2 incremental capture (desktop)
 
-Autonomous session of 2026-11-15 (afternoon) on the desktop (i7-5960X,
-8 cores / 16 threads, GTX 1080 Ti). User: "work on these performance jobs,
-in this order, autonomously, on the desktop: 1. D23T: give the object
+Session of 2026-11-15 (afternoon) on the desktop (i7-5960X,
+8 cores / 16 threads, GTX 1080 Ti). Scope (selected by the user), in order,
+on the desktop: 1. D23T: give the object
 renderer a minimal mesh when our host renderer empties one, proven exact,
 and measure the job cost before and after. 2. D23N2B: host ports of the
 small-model projection (0x8002d848 and its face emitters) and the water grid
 (0x8002ef90), each checked exact with the piece 8 whole-job check, then the
 room walk and sky backdrop differences, as far as exact matches allow (note
 477 section 5). 3. D23V2: build it and prove pictures exact here; leave the
-GPU measurement for the field laptop and say so."
+GPU measurement for the field laptop and say so.
 
 Lab: `recomp/analysis/d23n2b/` (local, untracked), as in note 477: the
 player's cards and savestates copied (hash-checked; the player's files

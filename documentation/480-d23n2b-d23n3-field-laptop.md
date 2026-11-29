@@ -1,12 +1,11 @@
 # 480 - D23N2B and D23N3 on the field laptop: whole later jobs exact, game packets included; D23N4 not switched on
 
-Autonomous session of 2026-11-15 (night) on the field laptop (i7-5600U,
-2 cores / 4 threads, Intel HD Graphics 5500). User: "Work autonomously on
-the field laptop through this performance chain, in order, as far as exact
-matches allow ... 1. D23N2B: finish the rebuild of a later job ... 2. D23N3:
-identify the guest routines behind the game's own camera-dependent packets
-... 3. D23N4: switch it on where exact ... 4. If D23N4 is on: re-measure
-D23Y7 ... and D23AA". Evidence labels: MEASURED, CODE (CONFIRMED by the
+Session of 2026-11-15 (night) on the field laptop (i7-5600U,
+2 cores / 4 threads, Intel HD Graphics 5500). Scope (selected by the user):
+the performance chain in order, as far as exact matches allow: 1. D23N2B,
+finish the rebuild of a later job; 2. D23N3, identify the guest routines
+behind the game's own camera-dependent packets; 3. D23N4, switch it on where
+exact; 4. if D23N4 is on, re-measure D23Y7 and D23AA. Evidence labels: MEASURED, CODE (CONFIRMED by the
 disassembly), INFERRED.
 
 ## 1. Setup and host

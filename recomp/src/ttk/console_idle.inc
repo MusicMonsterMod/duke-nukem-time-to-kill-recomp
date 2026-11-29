@@ -24,8 +24,8 @@
 // advances every update during the view (the console keeps one), so the view
 // hold is latched for the continuous view rather than per epoch. Vanilla
 // keeps the original idle lines.
-// D53B (2026-11-21, user: "duke moves around too so we need to make sure he
-// actually snaps out of the idle state the second the user interacts"): in
+// D53B (2026-11-21, user: Duke moves around too, so he must snap out of the
+// idle state the moment the player interacts): in
 // Modernized walk mode the injected Walk bit was pad activity to 0x8001e070,
 // so Duke never idled at all. The idle is now owned here, with the original's
 // timer, fidgets, lines and holster:
@@ -41,9 +41,9 @@
 //   already playing finishes (user choice);
 // - the original idle holster stays; the next activity draws the weapon it
 //   put away (+0x3ba) at once, through the original weapon request (+0x224
-//   bit 4) at the 2x draw rate (user: "keep the holster but redraw at once");
+//   bit 4) at the 2x draw rate (user: keep the holster but redraw at once);
 //   with no activity the weapon comes back by itself after the fidget (user:
-//   "he should always reholster the weapon if he lowers it"), and the fidget
+//   he should always redraw the weapon if he lowers it), and the fidget
 //   follows the holster after about a second instead of a whole idle period.
 // IDLE ANIMATIONS (D53B part three; DNTTK_IDLE_ANIMATIONS): ON is the above in
 // third person; in first person, where a fidget cannot be seen and a lowered
@@ -66,9 +66,9 @@ static uint32_t idle_rng=0x2545f491u;
 enum class IdleMode {Full,Voice,Off,FirstPerson};
 static unsigned idle_resets, idle_snaps, idle_holsters, idle_draws, idle_draw_drops;
 static bool idle_fidget(unsigned a) {return a>=64 && a<=69;}
-// D53G: first-person idle gestures (user, 2026-11-21: "you cant actually see
-// him crack his knuckles or whatever in first person ... if we could provide
-// first person specific poses for the idle animations"). IDLE ANIMATIONS ON in
+// D53G: first-person idle gestures (user, 2026-11-21: the knuckle crack and
+// other fidgets cannot be seen in first person, so the idle animations get
+// first-person poses). IDLE ANIMATIONS ON in
 // first person keeps the VOICE ONLY cadence (native countdown full, no
 // holster, the fidget-66 beat's line) and, on each idle beat with a weapon
 // ready, plays one of these on the first-person weapon hand. A key is a pose
@@ -96,7 +96,7 @@ static constexpr int fp_idle_gesture_count=int(sizeof fp_idle_gestures/sizeof fp
 // The energy weapon (display slot 10) is held toward the middle with the
 // support hand on its front, so lifting the muzzle or the gun raised the
 // support upper arm until its cut shoulder end showed bottom left (user,
-// 2026-11-22: "can see exposed shoulder joint looking disembodied"). Its
+// 2026-11-22: an exposed, disembodied-looking shoulder joint). Its
 // inspect turns the gun while dropping it a little, and its rest lowers the
 // gun instead of tipping it up; the arm then runs off the bottom of the view.
 // Its heft only bounces below ready. Same lengths as the shared gestures.

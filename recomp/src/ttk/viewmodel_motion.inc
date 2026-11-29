@@ -154,8 +154,8 @@ static void motion_slot_shape(unsigned slot,double* p) {
 
 // D36N Shotgun pump (display slot 5). The native third-person pump (upper
 // clip 26, keys 79-90, after fire 24 and 25) lifts the support fist off the
-// gun toward the top of the receiver, which from the eye read as "a weird
-// rubbing thing" (user, D08A53). The support chain is held on its ready grip
+// gun toward the top of the receiver, which from the eye read as an odd
+// rubbing motion (user report, D08A53). The support chain is held on its ready grip
 // (clip 20 key 0) and the rack is drawn instead: the hand pulls back along
 // the fore-end, holds, drives forward, and the gun cants so the stroke reads.
 // Progress 0..1 through clip 26 from its key and the key's countdown.

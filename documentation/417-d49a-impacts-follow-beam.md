@@ -1,9 +1,7 @@
 # D49A - Impact glow at the drawn beam's end, then every gun's wall hits
 
-2026-11-08. Status: Done (user-accepted 2026-11-08: "its absolutely rock
-solid!"). User (D49 playtest): "it's really
-working!! ... the only thing that doesnt line up as such as the impact point
-lags behind". Follows D49 ([note 416](416-d49-beam-follows-gun.md)).
+2026-11-08. Status: Done (user-accepted 2026-11-08). User (D49 playtest): the beam
+worked, but the impact point did not line up and lagged behind. Follows D49 ([note 416](416-d49-beam-follows-gun.md)).
 
 Before/after (local, not committed): `research/before-after/d49a-impact-follows-beam/`
 (`*-before-*.png` with `DNTTK_IMPACT_FOLLOW=0`, `*-after-*.png` default; energy

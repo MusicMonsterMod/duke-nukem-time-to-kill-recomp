@@ -6,13 +6,13 @@ clipboard. All profiles (the console is the same in Vanilla); nothing reaches
 Duke's controls while it is open (D26J, D26K unchanged). Framework edit,
 exported into `recomp/patches/time-to-kill-accepted-source.patch`.
 
-User, 2026-11-27: "I'm a linux guy so i tend to use a lot of shift insert for
-my pasting, but ctrl c, right click and so on should work, i think those basic
-gnome terminal type things should be possible? ... just something simple".
+User request, 2026-11-27: Shift+Insert paste (the user's usual Linux habit),
+plus Ctrl+C, right-click and the other basic GNOME Terminal conventions,
+kept simple.
 Choices made on a clickable mock-up (a private artifact) before building:
 right-click pastes (no menu), no middle-click, drag / double-click /
-triple-click select, "add the caret in too", "we should have instant copy on
-select too", "multi line paste runs each line", "add ctrl+w and ctrl+u".
+triple-click select, a caret, instant copy on
+select, multi-line paste running each line, and Ctrl+W and Ctrl+U.
 
 ## 1. Behaviour
 
@@ -118,8 +118,7 @@ probe script stayed in the job's scratch folder):
 - Executable `24cd83a04a63052bcf917338db90c860394291e1d9232b0b2ac817a645807a6d`
   (normal build-local).
 
-User playtest on the real display, 2026-11-27: accepted ("lock it in and
-close it out. im so happy with it"). Wayland was not tried
+User playtest on the real display, 2026-11-27: accepted. Wayland was not tried
 (the desktop runs X11; SDL3 has both clipboards).
 
 ## 4. Limits and follow-ups

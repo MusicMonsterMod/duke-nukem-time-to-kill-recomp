@@ -1,6 +1,6 @@
 # D08AC - Normalise Shallow-Water Locomotion and Jump Physics
 
-Status: Done, user-accepted 2026-10-22: "perfect!!! lock it in and close us out".
+Status: Done, user-accepted 2026-10-22.
 
 ## Accepted implementation and evidence
 

@@ -1,13 +1,12 @@
 # D08A33 - EQUIP PICKUPS: IF NEW / NEVER
 
-Status: **Done** (user-accepted 2026-11-02: "i accept the pickups job!! lock it in,
-close us out"). Modernized only; Vanilla unchanged.
+Status: **Done** (user-accepted 2026-11-02). Modernized only; Vanilla unchanged.
 
 User request (2026-11-02, while playtesting D17AY): an EDuke32-style "equip
 pickups" option. IF NEW (default): a weapon Duke does not own is drawn at
 once; a gadget he picks up becomes the selected item, only selected, not used.
-NEVER: nothing is equipped or selected. User: "having tested it out, this
-functionality appears to exist perfectly for the items, just not the weapons."
+NEVER: nothing is equipped or selected. The user found after testing that
+this already worked for the items, just not the weapons.
 Ammo never switches, as in EDuke32.
 
 ## Behaviour
@@ -127,8 +126,8 @@ alley, Gatling gun in front of Duke), 60 Hz, first person:
 
 ## Reported, not reproduced: holster while in the console
 
-User (2026-11-02): "duke will holster his weapon when you are in the
-terminal." Not reproduced offscreen on a private copy of slot 12 with a
+User (2026-11-02): Duke holstered his weapon while the console was
+open. Not reproduced offscreen on a private copy of slot 12 with a
 private copy of the player's settings: opening the console, typing (letters,
 digits, Backspace), Enter on `spawn`, `help` and `spawn 41`, left/middle/right
 clicks and holds, and about 25 seconds open left equipment 2, the drawn weapon

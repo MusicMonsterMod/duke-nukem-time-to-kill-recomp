@@ -170,8 +170,7 @@ changes, rebuild or new live tests were needed for acceptance closeout.
 
 ## Acceptance and closeout
 
-User: "awesome!! in that case, we can now accept the first person swimming.
-lock it in and close it out". D11E is Done. Implementation, tests, manual,
+User accepted the first-person swimming. D11E is Done. Implementation, tests, manual,
 research and this evidence record are included in the authorized closeout.
 The executable hash above is unchanged. Runtime patch re-export was byte-for-byte
 unchanged; application to the clean pinned framework succeeded and all 51

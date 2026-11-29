@@ -1,10 +1,9 @@
 # D08J1 - Hold-E run-up grab for overhead ladders
 
-Status: **Done** (user-accepted 2026-10-01: "genuinely working solidly"). Modernized only; Vanilla unchanged.
+Status: **Done** (user-accepted 2026-10-01). Modernized only; Vanilla unchanged.
 
-User: the ladder at save slot 6 is awkward to get to; "I want to just be able
-to run up to it while holding E and i grab it, but duke seems to bounce off of
-it."
+User: the ladder at save slot 6 is awkward to get to; running up to it with E
+held should grab it, but Duke bounced off it.
 
 ## What the original game does
 

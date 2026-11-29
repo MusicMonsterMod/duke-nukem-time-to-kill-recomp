@@ -1,6 +1,6 @@
 # D17BI - Flat props lie on top of what they rest on
 
-Status: **Done, user-accepted and closed out 2026-11-20** ("accepted!! lock it in and close it out"). Executable
+Status: **Done, user-accepted and closed out 2026-11-20** Executable
 `48ae3028d3fdc618dff593ebfc84d5efa4b2ad9afbae332b3ab5fcfb9bfec580`.
 
 ## Report

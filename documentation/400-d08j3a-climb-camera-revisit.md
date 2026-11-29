@@ -1,6 +1,6 @@
 # D08J3A - Climb camera revisit with aiming
 
-Status: **Accepted** (2026-11-07, user: "excellent work!!! well done! lock it in close it out. testing was solid. i love it"). Modernized third person only;
+Status: **Accepted** (2026-11-07, user-accepted). Modernized third person only;
 Vanilla, the Original camera and first person unchanged.
 
 ## What was measured

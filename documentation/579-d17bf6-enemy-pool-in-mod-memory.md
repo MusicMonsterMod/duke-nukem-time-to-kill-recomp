@@ -1,6 +1,6 @@
 # D17BF6 - enemy pool in mod memory
 
-Status: Done (user-accepted and closed out 2026-11-29: "lock it in and close it out"). Builds on [note 578](578-d17bf5-enemy-pool-report.md)
+Status: Done (user-accepted and closed out 2026-11-29). Builds on [note 578](578-d17bf5-enemy-pool-report.md)
 option A. Lab scripts: `recomp/analysis/d17bf6/` (local): `pool.py`,
 `states.py`, `perf.py`, `crowd.py`, `farwake.py`, `kicktest.py`, `drift.py`,
 `death.py`, `vanilla.py`.
@@ -111,8 +111,8 @@ other callers, Vanilla), `ttk-aim-test` 11, `ttk-near-test`,
 
 ## 6. Not established
 
-- Continue after death: user-confirmed 2026-11-29 ("enemy behavior confirmed
-  after death continue"); the lab cannot drive the death menu. Cutscenes.
+- Continue after death: enemy behaviour after a death and continue
+  user-confirmed 2026-11-29; the lab cannot drive the death menu. Cutscenes.
 - The blast wake in this lab: the fixture's room 25 spot had no clear line to
   the copy (`area_blocked`), in both pools; flame, beam and kick covered the
   far-wake path into the pool.
@@ -121,9 +121,9 @@ other callers, Vanilla), `ttk-aim-test` 11, `ttk-near-test`,
 
 ## 7. Playtest findings (2026-11-29)
 
-User: "putting the keycard in the slot in time to kill (level 0 room 77 at
-19112 -6642 31467 facing 88) shows no keycard in duke's hand anymore" and, in
-room 25, "the enemy carrying the card also did not visibly drop it either".
+User: putting the keycard in the slot in TIME TO KILL (level 0 room 77 at
+19112 -6642 31467 facing 88) no longer showed the keycard in Duke's hand, and,
+in room 25, the enemy carrying the card did not visibly drop it either.
 Both were checked against the heap pool (`DNTTK_ENEMY_POOL=0`): neither comes
 from the pool.
 
@@ -136,7 +136,7 @@ from the pool.
   pose; the gun still rises after. Before/after (matched frame, local):
   `research/before-after/D17BF6/keycard-hand-before.png`, `-after.png`.
   Details in the D63 work log; test in the D63 group of `ttk-controls-test`.
-  User-confirmed: "keycard is confirmed working".
+  User-confirmed working.
 - **The dropped card: not the pool, filed as D64.** Row 50's carrier (type 57,
   item 153 at actor `+0x36`, dropped through `0x80096b98`) drops the card in
   both pools at the same places. Dying in room 17's west end the card bounces
@@ -150,8 +150,8 @@ from the pool.
 
 ## 8. Playtest round 2 (2026-11-29)
 
-The user played the whole game and quickloaded: "looks like a success to me".
-One remark, "it felt like for a second there my controls dropped out", with a
+The user played the whole game and quickloaded: a success. One remark, that
+the controls seemed to drop out for a second, with a
 recording: at 10:33.8-10:35.2 Duke stands in a sewer doorway for 1.4 s while
 the game runs normally (timer, weapon sway, presents on time, no capture or
 focus change). The only frame trouble in the session is two short freezes

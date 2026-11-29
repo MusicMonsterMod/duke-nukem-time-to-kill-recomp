@@ -1,21 +1,19 @@
 # D36N - First-person viewmodel motion and grips
 
-2026-11-28. Status: **Done, user-accepted 2026-11-28** ("lock this in and close it all out"). Follow-up: D36O (weapon model repair). Board: `MODERNIZATION_JOBS.md` D36N,
+2026-11-28. Status: **Done, user-accepted 2026-11-28**. Follow-up: D36O (weapon model repair). Board: `MODERNIZATION_JOBS.md` D36N,
 work log in [jobs/first-person.md](../jobs/first-person.md#d36n---first-person-viewmodel-motion-and-grips).
 Dependencies: D08A53 (Done, [note 571](571-d08a53-steady-weapons.md)).
 References: the [D36 audit](257-d36-first-person-presentation-audit.md), the
 D36H5 arm rig ([305](305-d36h5-contact-arm-rig.md), [306](306-d36h5-interaction-arm-coverage.md)),
 the D53G idle gestures ([note 532](532-d53g-first-person-idle-gestures.md)).
 
-User, 2026-11-28, D08A53: "I feel like we could do so much better with these
-weapon animations ... this is one of the most important visual aspects of
-the game and people are going to remember this"; on the Shotgun: "duke holds
-the shotgun with his left hand under the gun you know I'd like to see how
-other games do that same pose ... there is a lack of robustness to it". At
-selection: "a deep research piece ... which seriously analyzes in detail how
-these or similar weapons are done in other games ... realistic motion with
-the weapons when running/walking/jumping etc. ... all decisions will be
-yours." The board asked for options before implementing; the user handed
+User, 2026-11-28, D08A53: the weapon animations could be much better, and
+they are one of the game's most important and memorable visual aspects; on
+the Shotgun: Duke holds it with his left hand under the gun, and the user
+wanted to see how other games do that pose, since it lacks robustness. At
+selection: a deep research piece analysing in detail how these or similar
+weapons are done in other games, with realistic motion when running,
+walking and jumping; all decisions left to the agent. The board asked for options before implementing; the user handed
 every decision to the agent, so the research chose the design.
 
 Evidence labels: S source, L private runtime (offscreen lab), R research
@@ -114,8 +112,8 @@ once. Developer: `DNTTK_FP_MOTION_PARTS=sway,inertia,bob,carry,breath`,
 L (stills): the native pose put the support fist against the back of the
 wooden fore-end, under the receiver, and the native pump (upper clip 26,
 keys 79-90, after fire clips 24 and 25, then 23 back to ready 20) lifted the
-fist off the gun toward the top of the receiver. That is the "weird rubbing
-thing" of the D08A53 playtest.
+fist off the gun toward the top of the receiver. That is the odd rubbing
+motion of the D08A53 playtest.
 
 - **Grip:** the support chain is held on the ready grip (clip 20 key 0)
   through ready, run (18, 19), fire, pump and return (23-26), eased in 60 ms,
@@ -232,14 +230,14 @@ Pictures and clips (local, `research/before-after/D36N/`): `shotgun-grip.png`,
 
 ## 6. Round 2 (2026-11-28): playtest fixes
 
-U, the user's playtest: "the new weapon motion looks fantastic". Two faults:
+U, the user's playtest: the new weapon motion was accepted. Two faults:
 
 - **Gatling and Buffalo Rifle right wrist twisting** after switching to
   them while running without stopping (wheel, from slot 4 with `dnmonsters`
   and `dnstuff`, running loops and jumping); it stopped for good after one
   stop.
-- **Energy Weapon:** "tearing on the back ... I don't know if Duke's hand is
-  meant to be there like a handle", and parts of the gun's side popping in
+- **Energy Weapon:** tearing on the back, a doubt whether Duke's hand is meant
+  to sit there like a handle, and parts of the gun's side popping in
   and out.
 
 ### 7. A weapon first drawn on the move had no roll lock (pre-existing, D08A53)
@@ -293,9 +291,9 @@ steps, roll ranges at most 2.1 degrees running and hopping.
 
 ## 9. Round 3 (2026-11-28): the Energy Weapon's outer right face
 
-U, the user's video (`research/screencaps`, local): "part of the outer
-right-most section down the barrel of the energy weapon continues to
-disappear ... that seems to be the only issue left!"
+U, the user's video (`research/screencaps`, local): part of the outer
+right-most section down the energy weapon's barrel still disappeared, the
+only issue left.
 
 L, still sweeps with the gun held in poses (`posesweep`, `fpidle pose`,
 motion off): the housing's outer right face, beside the green panel, draws
@@ -324,11 +322,10 @@ Not changed: the D53G Energy Weapon idle gestures turn the gun much further
 
 ## 10. Closeout
 
-User, after round 3: "i can confirm it appears good on my end right now";
-on the limit: "i would have preferred a real fix that would allow us to view
-the weapon at any angle", having seen "the disappearing chunks happen in the
-same spot in the idle animations". Accepted: "lock this in and close it all
-out". The round 3 limit stays as a safety net until
+User, after round 3: it looked right on the user's side; on the limit: a real
+fix that allows the weapon to be viewed at any angle would have been
+preferred, having seen the disappearing chunks in the same spot in the idle
+animations. Accepted. The round 3 limit stays as a safety net until
 [D36O](../jobs/first-person.md#d36o---first-person-weapon-model-repair)
 repairs the models (survey of every weapon first) and removes it.
 

@@ -3,7 +3,7 @@
 2026-10-22. Status: Done (user-accepted).
 Accepted executable:
 `c8524d2c08d0b935b92f54780642d9e2e92e9f218ac88823212278d491aa0318`.
-User: "fully accepted. lock it in, and close us out". Implementation, tests
+User accepted. Implementation, tests
 and documentation closeout, commit and push authorized. Framework export is
 unchanged; its patch applies to the clean pinned dependency and reproduces all
 50 modified/new framework files. No rebuild for this documentation closeout.

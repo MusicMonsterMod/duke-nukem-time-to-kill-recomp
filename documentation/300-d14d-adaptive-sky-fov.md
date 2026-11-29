@@ -1,6 +1,6 @@
 # D14D - Sky backdrop coverage across FOV
 
-2026-10-28. Done: user confirms "all working" and explicitly authorizes
+2026-10-28. Done: user confirms everything working and explicitly authorizes
 lock-in and commit/push closeout.
 
 ## Finding and correction
@@ -67,7 +67,7 @@ only the `verified2`, `verified5`, `verified6` sweeps support the results above.
 
 ## Acceptance and coverage limits
 
-User accepts the result on 2026-10-28: "lock it in close it out! all working".
+User accepts the result on 2026-10-28.
 D14D is Done, with implementation, tests and documentation closeout authorized.
 The bounded sweeps are not whole-campaign or every-angle proof.
 Existing original sky art and intentional dark overhead remain unchanged.

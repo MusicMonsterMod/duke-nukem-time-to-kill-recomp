@@ -1,8 +1,8 @@
 # 471 - D41P2, D41S and D23N2B on the field laptop
 
-Session of 2026-11-14 (afternoon). User: "work on the D41P follow-up, then
-D41S, then D23N2B, on the field laptop, in that order, autonomously. Don't
-stop to ask; make the sensible call, write down why". D41P2 and D41S built
+Session of 2026-11-14 (afternoon). Selected by the user: the D41P follow-up,
+then D41S, then D23N2B, on the field laptop, in that order, with each judgement
+call recorded and its reason. D41P2 and D41S built
 (Needs playtest), D23N2B pieces 4c and 4d measured (In progress). Nothing
 committed.
 
@@ -220,8 +220,8 @@ no shadows in the pause menu's frozen frame.
   screen with MODEL SHADOWS, GLOWS or LIVE SHADOWS changed now restarts them
   (`game_menu.cpp` leave_screen). Not driven by eye (scripted keys do not
   reach the pause menu).
-- **ROUND** (user: "should we add a cheaper model shadow then? we clearly
-  already have it, the cheap sprite circle under duke"): MODEL SHADOWS is now
+- **ROUND** (the user suggested a cheaper model shadow, since the game already
+  has one, the cheap sprite circle under Duke): MODEL SHADOWS is now
   SHAPE / ROUND / OFF (`--model-shadows on|round|off`, no schema change).
   Duke's own shadow is not a model the host draws (no mesh, no host packet
   in the traces); sampled in a picture it is a hard-edged oval taking the

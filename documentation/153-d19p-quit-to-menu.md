@@ -1,6 +1,6 @@
 # D19P - Death screen: QUIT TO MENU and QUIT GAME
 
-Job: [D19P](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-19: "lock it in ... it's great").
+Job: [D19P](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-19).
 Builds on [D19H](147-d19h-pause-menu.md) and [D19M](149-d19m-quit-game.md).
 
 ## What the player gets (Modernized)

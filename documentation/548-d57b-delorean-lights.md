@@ -1,6 +1,6 @@
 # D57B - The secret DeLorean lights its cave
 
-2026-11-23 (overnight session). **Done, user-accepted** ("solid work!!! lock it in and close it out"). Job:
+2026-11-23 (overnight session). **Done, user-accepted**. Job:
 [D57B](../jobs/lighting.md#d57b---light-for-the-secret-delorean-gold-and-guns).
 
 User, 2026-11-14 playthrough: the secret DeLorean in GOLD AND GUNS sits in
@@ -99,13 +99,11 @@ other prop light and no lava pool near the cave):
 
 ## Revision 2 (2026-11-23): a moodier cave, the stands on the floor
 
-User, reviewing the overnight build: "lighting on the car itself is accepted
-- but can we make the room lighting overall moodier so the lighting on the
-car becomes more of a focal point ... also, place the boxes that the car is
-propped up on, on the ground as it's floating above ground awkwardly. i
-think the elevation is actually important so may be worth just making the
-boxes a little taller so they touch the ground but keeping the car the same
-height (you make the call here dont ask me)".
+User, reviewing the overnight build: the light on the car itself was
+accepted; the room's lighting should be moodier overall so the car's lighting
+becomes the focal point; and the boxes the car is propped on should reach the
+ground (they floated awkwardly), keeping the car's height, perhaps by making
+the boxes taller; the agent to decide.
 
 **The room (MEASURED).** Relit took room 37 as an unlit room (no lamp of its
 own: the 80% default ambient), and its two wall torches (the level file's

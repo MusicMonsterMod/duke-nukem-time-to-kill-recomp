@@ -143,7 +143,7 @@ Modernized remains default; `--vanilla` remains the one-launch original profile.
 
 ## Acceptance and closeout - 2026-10-28
 
-User: "teriffic, accepted, done, lock it in and close it out". D36J2 is Done.
+User accepted. D36J2 is Done.
 Closeout records this acceptance and commits/pushes authored implementation,
 tests, manual and documentation as MusicMonsterMod. Prior build/native/runtime
 results stand; no new gameplay change, build, launch or player-file write.

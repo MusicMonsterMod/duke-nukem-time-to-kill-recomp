@@ -144,7 +144,7 @@ spread.
   (ring buffers only), and the per-frame RAM ring keeps small windows.
 - Whether the static path's interrupt timing moves Modernized game state at
   all: the 0-pixel pair suggests not at 60 Hz with fast timing.
-- Laptop and citadel figures (LTO+PGO). All figures here are the desktop dev
+- Laptop and the TV PC figures (LTO+PGO). All figures here are the desktop dev
   build.
 
 ## 7. Playtest (2026-11-29, Done)
@@ -159,8 +159,7 @@ corridor fight (43 to 28 live).
   the corridor fight opened. The log has no hitch report for it.
 - Emulation thread at most 0.61 of a core; host load 1.2-2.8 from the game
   alone.
-- User: "felt amazing, i love that corridor sequence"; "i see no issue with
-  gameplay on these 2 character heavy areas".
+- User: accepted; no gameplay issue seen in these 2 character-heavy areas.
 
 ## 8. Files
 

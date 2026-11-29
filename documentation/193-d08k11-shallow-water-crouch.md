@@ -78,7 +78,7 @@ private settings and copies of saves. Player files were read only for copying.
 
 ## Acceptance and coverage limits
 
-User: "awesome! i accept the behaviour here, very good. lock it in and close it out."
+User accepted the behaviour.
 The tested executable above is now the accepted regression baseline.
 Implementation, manual, job board and status/handoff are included in closeout.
 No next gameplay job started.

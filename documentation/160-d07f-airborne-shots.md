@@ -1,6 +1,6 @@
 # D07F - Airborne shots follow the crosshair
 
-Job: [D07F](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20: "confirmed working").
+Job: [D07F](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20).
 Found by the user while testing [D19G](159-d19g-options-stage-2.md).
 
 ## Problem

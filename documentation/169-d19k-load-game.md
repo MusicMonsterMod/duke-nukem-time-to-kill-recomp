@@ -1,10 +1,10 @@
 # D19K - LOAD GAME from our savestates
 
-Job: [D19K](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20: "confirmed now working as intended. lock it in"). Follow-ups D19Q, D19R.
+Job: [D19K](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20). Follow-ups D19Q, D19R.
 Builds on [D19J](150-d19j-title-menu.md) (title pages), [D19H](147-d19h-pause-menu.md)
 (pause and death lists) and [D24B](113-d24b-savestate-menu.md) (F7 slots, level
-sidecar, eras). Design: layout A of the private D19K mockup canvas (user
-2026-10-20: "it's got to be A!").
+sidecar, eras). Design: layout A of the private D19K mockup canvas (the user
+chose A, 2026-10-20).
 
 ## What the player gets (Modernized)
 

@@ -2,7 +2,7 @@
 
 Date: 2026-10-27. Status: Done (user-accepted).
 
-User: "lock it in and close it out". Acceptance and implementation/documentation
+User accepted. Acceptance and implementation/documentation
 commit and push authorized. Verification limits below remain unchanged.
 
 ## Findings

@@ -1,11 +1,10 @@
 # D17AO1 - A real sky through painted skylights (Duke Hill's sky)
 
-2026-11-05. **Done, user-accepted** at revision 2: "lock it in and close it
-out. its beautiful". Revision 1 report: User report, UI slot 11 (savestate 10): the
-little patch of "sky" above "looks so unbelievably fake" at high FOV and
-resolution; "at minimum just paralax this, or at maximum, add a real skybox in
-(the one from duke hill)". The user also asked how EDuke32 parallaxes its skies
-("the effect is really spectacular in eduke"), then chose the real Duke Hill
+2026-11-05. **Done, user-accepted** at revision 2. Revision 1 report: User report, UI slot 11 (savestate 10): the
+little patch of sky above looked very fake at high FOV and
+resolution; at minimum it should be parallaxed, at most replaced by a real
+skybox (the Duke Hill one). The user also asked how EDuke32 parallaxes its
+skies, an effect the user admires, then chose the real Duke Hill
 sky. Private runs only; no player save, card or setting was a test destination
 (every run checks the player files' hashes before and after).
 
@@ -80,8 +79,8 @@ painted face is in view:
    CLUT rules. Retail packets cannot carry the mark. Revision 1 marked the
    copy's records with CLUT bit 15 (ignored by the PS1 GPU) instead, but 175
    of level 3's own textured model records already set that bit, so while the
-   borrowed sky was wanted they sampled Duke Hill's sheet: the user saw "a
-   texture map" where distant hills usually are, looking right again whenever
+   borrowed sky was wanted they sampled Duke Hill's sheet: the user saw a
+   texture map where distant hills usually are, looking right again whenever
    the game was paused (no composition, so the sky was no longer wanted).
 5. **A cloud deck overhead (the project's own geometry).** Duke Hill's bands
    end 31 degrees above the horizon, so a skylight overhead first showed only

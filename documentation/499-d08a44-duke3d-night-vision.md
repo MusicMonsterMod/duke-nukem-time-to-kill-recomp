@@ -1,7 +1,7 @@
 # D08A44 - Duke 3D-style night vision look
 
-Status: Done, user-accepted 2026-11-16: "the duke3d style night vis becomes the
-default setting in duke ttk. lock it in and close it out". DUKE 3D is the
+Status: Done, user-accepted 2026-11-16, with the Duke 3D-style look made the
+default. DUKE 3D is the
 default NIGHT VISION LOOK; ORIGINAL stays selectable. The user played the
 look with the overlay tint below and accepted it; blood stays as Duke 3D draws
 it (checked in EDuke32: only enemies and players glow, a blood sprite takes the
@@ -10,7 +10,7 @@ palette's orange-yellow; the blood pool and gibs were not clearly in view).
 ## Request
 
 User, 2026-11-14 playthrough: night vision should look like Duke Nukem 3D's,
-"especially enemies in bright fluorescent green". Job: research how Duke 3D and
+especially enemies in bright fluorescent green. Job: research how Duke 3D and
 EDuke32 do it, then a palette or lookup-table step in Polymorph rather than an
 expensive post-process. Acceptance: matched shots against EDuke32, cost
 negligible at 180 Hz, the current look still selectable.
@@ -104,9 +104,9 @@ Three cheap parts, all Modernized and Polymorph only:
 The rule keeps red (255, 0, 0) at (255, 174, 0), yellow-orange as the clip's
 status bar digits; window yellow (101, 101, 68) at G 115 (clip 106).
 
-**Overlay tint (user, 2026-11-16).** "Almost quite easy to forget the night
-vision is on ... just slightly more of a tint ... not like brighter ... a tiny
-tiny touch." After the rule, red is scaled by 0.93 and blue by 0.90, and green
+**Overlay tint (user, 2026-11-16).** The user found it easy to forget the
+night vision was on and asked for slightly more of a tint, not brighter,
+only a very small touch. After the rule, red is scaled by 0.93 and blue by 0.90, and green
 raised by exactly the luma they lose, so no pixel gets brighter or darker and
 dark stays dark (developer `DNTTK_NV_TINT=r,b`, `1,1` none). UI slot 4 frame
 mean with the goggles on: (86.5, 84.2, 39.0) before, (80.6, 88.0, 35.1) after:

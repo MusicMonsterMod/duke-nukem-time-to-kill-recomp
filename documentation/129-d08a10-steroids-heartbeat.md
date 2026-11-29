@@ -1,13 +1,12 @@
 # D08A10 - Steroids heartbeat (experimental)
 
-Status: **Done** (user-accepted 2026-10-08: "I love it, that sounds pretty much the same as the one in duke3d now. I accept this job as done!!"). Earlier: Needs playtest (2026-10-08; sound changed to the Shift click after the user's first test: "the beat is right but the sound is wrong"). Experimental and easy to revert: one
+Status: **Done** (user-accepted 2026-10-08; the user found it close to the Duke3D sound). Earlier: Needs playtest (2026-10-08; sound changed to the Shift click after the user's first test found the beat right but the sound wrong). Experimental and easy to revert: one
 file, `recomp/src/ttk/steroids_beat.inc`, and three hook-ups. Modernized with
 `steroids` = `portable` only; `original` and Vanilla unchanged.
 
-User request: "In duke3d, when taking the steroids, a sound plays of duke
-swallowing the pills over and over for the duration of the steroid use. the
-rhythm is 226bpm. ... we could use the sound that duke makes in ttk when you
-hit shift ... unless of course there is an actual heartbeat sound available".
+User request: in Duke3D, a sound repeats for the duration of steroid use, at
+a rhythm of 226 bpm; TTK could use the sound Duke makes when Shift is pressed,
+unless an actual heartbeat sound is available.
 
 ## Duke 3D reference
 
@@ -118,9 +117,8 @@ Private Xvfb runs, private profile and a copy of the test cards
 
 ## D08A15 - Restart mid-run beats at once
 
-Done (user-accepted 2026-10-08). User report: "if starting steroids before a
-previous cycle of steroids is over, the sound doesnt play for a few seconds at
-the beginning."
+Done (user-accepted 2026-10-08). User report: starting steroids before a
+previous cycle was over left the sound silent for the first few seconds.
 
 **Cause (reproduced).** The beat restarted only when the amount rose above
 `beat_start`, the amount at the first check of a run. Duke's update drains

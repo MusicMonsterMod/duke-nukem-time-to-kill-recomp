@@ -1,6 +1,6 @@
 # D17BJ - GOLD AND GUNS cabin shaft shows the borrowed sky
 
-2026-11-17. **Done, user-accepted** ("lock it in and close it out"). User report (2026-11-14 playthrough, UI slot 9,
+2026-11-17. **Done, user-accepted**. User report (2026-11-14 playthrough, UI slot 9,
 the 13:09 save, GOLD AND GUNS): a cabin's ceiling area is bright or open and
 should show the same sky as the level's start (D17AO1, [note 398](398-d17ao1-borrowed-sky.md)).
 Private runs only: a hash-checked copy of the player's cards in

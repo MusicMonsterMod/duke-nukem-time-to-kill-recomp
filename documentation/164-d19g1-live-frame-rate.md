@@ -1,6 +1,6 @@
 # D19G1 - FRAME RATE live after a 60 launch
 
-Status: **Done** (user-accepted 2026-10-20: "it works! i can confirm it works"). Modernized only; Vanilla unchanged.
+Status: **Done** (user-accepted 2026-10-20). Modernized only; Vanilla unchanged.
 
 ## Problem
 

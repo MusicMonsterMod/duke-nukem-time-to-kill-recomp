@@ -6,12 +6,11 @@ exact (section 6); D23V not started (the session was paused for the user's
 playtest and closed out). A menu fix and a menu grey-out came from that
 playtest (section 7).
 
-Autonomous session of 2026-11-14 (evening) on the field laptop (i7-5600U,
-2 cores / 4 threads, Intel HD Graphics 5500, 60.01 Hz panel). User: "work on
-these performance jobs on the field laptop, in this order, autonomously ...
-1. Resolution headroom at 120 (add it to the board as its own job first) ...
-2. D23V, the GPU floor ... 3. D23N2B: continue from note 471 section 3 ...
-then D23N3 and D23N4 as far as exact matches allow." The user was away for
+Session of 2026-11-14 (evening) on the field laptop (i7-5600U,
+2 cores / 4 threads, Intel HD Graphics 5500, 60.01 Hz panel). Scope (selected
+by the user), in order: 1. resolution headroom at 120 (added to the board as
+its own job first); 2. D23V, the GPU floor; 3. D23N2B, continuing from note
+471 section 3, then D23N3 and D23N4 as far as exact matches allow. The user was away for
 the whole session.
 
 Method throughout: the D23Y6 lab `recomp/analysis/d23y6/` (local), the
@@ -133,11 +132,10 @@ seconds started it; the 20 s retry rarely came within a 30 s walk).
 
 ## 5. Withdrawn (user decision)
 
-User, 2026-11-14, after a playtest: "i just cant accept this dynamic
-resolution thing as a solution when quake alkaline plays at the full 120fps
-at native resolution just stupidly slick, smooth, absolute twitch perfect
-controls ... i dont want to degrade the game that way, and for that reason,
-i request we revert it first, and then scratch it off the board." Removed
+User decision, 2026-11-14, after a playtest: dynamic resolution is not an
+acceptable solution while Quake (Alkaline) plays at a full 120 fps at native
+resolution with smooth, precise controls; the game should not be degraded
+that way, so the feature was to be reverted and then removed from the board. Removed
 completely: the framework live rescale (the exported patch is identical to
 before), the controller, the OPTIONS row, `--dynamic-resolution`, the
 console `scale` command and the manual entry. The profile schema stays at 76
@@ -205,8 +203,8 @@ drawing; not yet checked across jobs).
   measured in UI slot 2 at 120, Relit and Enhanced at ORIGINAL are
   pixel-identical to LIGHTING OFF; the lights are attached in the host world
   pass, which `draw_distance.inc` runs only with EXTENDED. At the user's
-  request ("grey them out today, but add it to the backlog as a fix for
-  another time"): OPTIONS greys out LIGHTING, LIVE SHADOWS, MODEL SHADOWS and
+  request (grey them out now, with the fix added to the backlog for
+  later): OPTIONS greys out LIGHTING, LIVE SHADOWS, MODEL SHADOWS and
   GLOWS while DRAW DISTANCE is ORIGINAL ("NEEDS DRAW DISTANCE EXTENDED, IN
   ADVANCED"; the D19N `needs` mechanism), the manual says so, and the fix is
   backlog job D41V. Not seen in a run (as above).

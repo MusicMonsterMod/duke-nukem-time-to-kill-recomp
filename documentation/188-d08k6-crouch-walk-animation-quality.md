@@ -1,21 +1,20 @@
 # D08K6 - Crouch-walk animation quality, and how to animate Duke
 
-Job: [D08K6](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-22, after revisions 2-4 the same day). User: "that's it!! i'm happy with this end to end. the anim is now fully complete. the technical implementation is now fully complete. this is totally playable in every way at this point. lock it in, close it out".
+Job: [D08K6](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-22, after revisions 2-4 the same day). User accepted the animation and the technical implementation as complete.
 Builds on D08K1 ([note 184](184-d08k1-animation-pipeline.md): formats, tools,
 runtime override), D08K3 ([186](186-d08k3-crouch-walk-loops.md): IK gait) and
 D08K4 ([187](187-d08k4-crouch-walking.md): host-driven crouch walk).
 
-User (2026-10-22): "go from this 'on the toilet' look to a real solid snake
-type look", fix "a slight shake in duke's left arm when crouch walking", and
-"document all of our discoveries in this job. I think this will make it
-possible to add in future custom animations, and even custom models ... this
-is real foundational groundwork". This note is written to be the reference for
+User request (2026-10-22): replace the seated look with a solid
+Solid Snake-style crouch, fix a slight shake in Duke's left arm when crouch
+walking, and document every discovery of the job as groundwork for future
+custom animations and even custom models. This note is written to be the reference for
 that future work: part 1 is what changed in D08K6; part 2 is the reusable
 knowledge, including the mistakes worth not repeating.
 
 ## Part 1 - What D08K6 changed
 
-### Why D08K4 looked like "sitting on a toilet" (measured, not guessed)
+### Why D08K4 looked seated (measured, not guessed)
 
 `ttk_pose_study.py metrics` puts the source capture ("walk crouch" of the CC-BY
 "Modern Army Soldier with +24 pro Animations") and Duke on one scale (leg
@@ -31,7 +30,7 @@ lengths from hip joint to ankle, degrees, game axes):
 | Upper chest pitch | 61-68 (Spine2) | ~44 (pelvis 31 + kneel chest 13) | 48 (designed) |
 | Arms | rifle up at eye line | the kneel's arms, hanging to the knees | fists up front / weapon pose kept |
 
-Four things made the "sitting" read: the pelvis was forced to 300 (thighs
+Four things made the seated read: the pelvis was forced to 300 (thighs
 level, deepest knee bend), the feet were placed at 0.95x Duke's *idle* stance,
 which is itself wide (about 4x the hip joints' spread, a straddle), the lean
 was put in the pelvis (the capture's pelvis stays nearly level and bends at the
@@ -102,7 +101,7 @@ gun's world direction while the hips swing.
 
 ### Revision 2 (2026-10-22): arms straight down after crouching
 
-User: "duke's arms are now pointing straight down after crouch". Reproduced
+The user reported Duke's arms pointing straight down after a crouch. Reproduced
 armed in the lab (`s11.py`): after release every arm joint stayed at identity
 in every later animation. Two causes, both fixed in `crouch_walk.inc`:
 
@@ -129,7 +128,7 @@ the arms match their pre-crouch values (armed shoulder/forearm 56.6/114.4
 degrees, unarmed 17.8/33.8); the still crouch holds the pistol arm at 90.5/114.4
 with no drift. Shots `shots/p-arm.jpg`: the pistol is held up by the shoulder,
 as standing, through crouch, still, release and walking. The earlier
-observation that the pistol "hangs at the thigh" was this bug, not the pose.
+observation that the pistol hung at the thigh was this bug, not the pose.
 Executable `6ca0122ee58dce894263394fa0d1ba7623763e8bba5aa36f6967bf9c6d77dbcf`.
 
 Lesson for part 2: never derive a correction from a joint record you also
@@ -138,8 +137,8 @@ every record every update.
 
 ### Revision 3 (2026-10-22): shooting crouched pointed the gun up
 
-User: "when duke shoots crouched, he shoots directly up ... we did some great
-work with shoot direction being corrected during swimming so can you use that".
+User report: crouched shots fired straight up; the user asked to reuse the
+swimming shot-direction correction.
 Cause, from the build code documented for swimming (notes 118, 119): firing
 sets `+0x224` bit `0x100`, and the aim build `0x80097c04` replaces the chest's
 world rotation with the `0x80097a44` look-at of the view (D07A supplies the
@@ -167,9 +166,9 @@ crosshair target; only the arm pose was.
 
 ### Revision 4 (2026-10-22): variant C, head up, no upright snap when firing
 
-User: "i liked C ... in our game he is constantly looking down ... when duke
-starts shooting, his torso doesnt jerk upwards like bolt upright ... a slight
-raise, if any raise at all".
+The user preferred C: in this game Duke constantly looks down, so when he
+starts shooting the torso should not jerk bolt upright; a slight raise at
+most.
 
 - **Default is variant C** (`TACTICAL`: hip ratio 0.56, chest 62, head 5;
   strafes as before): hip joints 0.57 leg lengths over the ankles, knees

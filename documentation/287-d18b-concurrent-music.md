@@ -1,7 +1,6 @@
 # D18B - Concurrent gameplay music and speech
 
-Status: Done, user-accepted 2026-10-27. User: "perfect!!!! lock it in and close
-it out. absolutely beautiful". Implementation, tests, manual and documentation
+Status: Done, user-accepted 2026-10-27. Implementation, tests, manual and documentation
 commit/push are explicitly authorized as MusicMonsterMod. Modernized enables
 this by default; Vanilla retains the native single-stream behavior.
 

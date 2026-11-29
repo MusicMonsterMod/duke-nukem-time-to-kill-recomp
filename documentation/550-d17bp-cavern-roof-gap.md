@@ -1,12 +1,12 @@
 # D17BP - GOLD AND GUNS: no sky through the cavern roof's gap
 
-2026-11-23 (overnight session). **Done, user-accepted** ("solid work!!! lock it in and close it out"). Job:
+2026-11-23 (overnight session). **Done, user-accepted**. Job:
 [D17BP](../jobs/graphics.md#d17bp---gold-and-guns-sky-patch-in-the-cavern-ceiling-ui-slot-10).
-(The user's overnight list named "D17BJ", which is Done; the new D17BP, whose
+(The user's overnight list named D17BJ, which is Done; the new D17BP, whose
 lead is D17BJ, was taken as meant.)
 
-User, 2026-11-23: "there's a patch of sky which has opened up in the cavern
-on gold and guns". Save: the user's UI slot 10 (runtime slot 9, 02:13), copy
+User, 2026-11-23: a patch of sky had opened up in the cavern on GOLD AND
+GUNS. Save: the user's UI slot 10 (runtime slot 9, 02:13), copy
 in `research/savestates/d17bp/`.
 
 Private runs only: lab `recomp/analysis/d17bp/` (local; its own card copy,
@@ -76,9 +76,9 @@ Same saves, first person, offscreen 180 Hz (lab shots `n1..n3`, `c1..c3`):
 
 ## Revision 2 (2026-11-23): the gap closed with rock
 
-User, reviewing: "now it's just a black patch on the ceiling ... Either we
-add some depth to the rock around the side, and give it a great halo ... or
-we just patch it with the rock texture." (Their new UI slot 12, copy in
+User, reviewing: now a black patch on the ceiling; either add depth to the
+rock around the side with a strong halo, or patch it with the rock texture.
+(Their new UI slot 12, copy in
 `research/savestates/d17bp-idea/`, looks up the level start's deep rock
 shaft with the sky at its top.) The call: patch it with rock, the roof as
 the level clearly meant it.

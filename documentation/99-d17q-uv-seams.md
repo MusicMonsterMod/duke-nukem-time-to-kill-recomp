@@ -1,8 +1,7 @@
 # D17Q residual wall flicker (per-triangle UV seams)
 
 Status: **Accepted** (user playtest, 2026-10-04). After extended play the
-user accepted the whole job: "the whole job is 100% accepted", and
-praised how cleanly the game now plays. The user authorized
+user accepted the whole job. The user authorized
 documentation, commit and push.
 
 Accepted executable SHA256 (new regression baseline):

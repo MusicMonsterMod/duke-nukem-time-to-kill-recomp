@@ -1,9 +1,8 @@
 # D41 - Foundational lighting: case study, options and D41A
 
-Job D41 (pre-job, selected 2026-11-08). User: "make real lighting in this game
-rather than of course the painted/simulated lighting the ps1 does"; "a really
-deep research done so we can truly understand this lighting system"; work
-autonomously, child jobs may be started.
+Job D41 (pre-job, selected 2026-11-08). The user asked for real lighting
+in place of the PS1's painted, simulated lighting, preceded by deep research
+into the game's lighting system; child jobs may be started.
 
 Published case study (private artifact, owner's account):
 https://claude.ai/artifact/M1MNyrZqtgzEFc7s72jSXh
@@ -230,8 +229,8 @@ actor polygon.
 
 ## 8. D41C - Duke and first person in the light (accepted and closed 2026-11-08)
 
-User: the light over the gun is so smooth "it actually now looks like it's
-made of metal"; "fully accepted".
+User: the light over the gun is smooth enough that it now reads as metal.
+Accepted.
 
 Before: `near_clip.cpp` `object()` returned early for every primary-Duke mesh
 that no first-person owner claimed (`duke_skips`), so the original renderer
@@ -264,7 +263,7 @@ and fixed-projection limbs (`f.scene` false) were excluded by `lit_frame`.
 
 ## 9. D41H - Smooth light on models (accepted and closed 2026-11-08)
 
-User: "it looks good still! ... it looks great".
+User accepted.
 
 Before: the shader took each lit triangle's normal from screen derivatives of
 its world position (one flat normal per face, two-sided), so bodies and
@@ -308,8 +307,8 @@ round props showed their facets under a light (D41C limits).
 
 ## 10. D41B shot lights (accepted and closed 2026-11-08)
 
-User: "the brightness of the lighting is so beautiful but not intrusive. i
-love how the light follows the projectiles especially of the freezethrower".
+User accepted: the light is bright but not intrusive, and it follows the
+projectiles, the Freezethrower's especially.
 
 Sources (`recomp/src/ttk/dynamic_lights.inc`, Modernized Polymorph with
 DYNAMIC LIGHTS on; entry hooks registered as `ttk.lights` in
@@ -446,8 +445,7 @@ objects once a second; `DNTTK_LIGHT_PROBE=<hex>[,<hex>]` counts entries of
 game functions that already carry the mod hook (other functions need a
 code generation change).
 
-User: "When I burn an enemy the lighting effects are just beautiful";
-"the lighting looks spectacular".
+User accepted.
 
 Evidence (offscreen, private apartment card copies, level 0 street at
 `DNTTK_LIGHT_AMBIENT=55`, local `recomp/analysis/d41i/`):
@@ -473,10 +471,9 @@ the game sets the same flag on them, and lamps and other emitters are D41D.
 
 ## 12. D41J - Upgraded weapon light colours (accepted and closed 2026-11-09)
 
-User, D10H9 playtest: "the upgraded flamethrower glows blue, but our
-lighting doesnt change from the regular flamethrower"; scope added: "also
-check out the upgraded laser gatling gun, make sure the colors on the laser
-lights are right too".
+User, D10H9 playtest: the upgraded flamethrower glows blue, but its light did
+not change from the regular flamethrower's; scope added: check the upgraded
+Laser Gatling's light colours too.
 
 - **Owners.** The held byte `player+0x3b9` stays 7 or 9; `0x8003df40`
   resolves it with the inventory upgrade bit 8 (`+0x2c4+4*slot`) to record
@@ -502,13 +499,13 @@ lights are right too".
   regular Gatling (type 7) and burning pig cops are unchanged.
   `ttk-input-test` and `ttk-aim-test` pass. Executable
   `d4a2a11f5f052be8a105acad30122ce16b5d4d812a9e51ccb5691e3933f5ad36`.
-- **Accepted.** User: "this current job at hand is fully accepted". The first-person nozzle pilot flame of the
+- **Accepted** by the user. The first-person nozzle pilot flame of the
   HiTemp is drawn orange by the game itself (not a light); unchanged.
 
 ## 13. D41J1 - Laser Gatling light reads red (accepted and closed 2026-11-09)
 
-User: "the laser gatling gun i think reads more white in hts projectile
-lighting ... can we give more of a red tone".
+User: the Laser Gatling's projectile light read more white than red; give it
+more of a red tone.
 
 - **Cause.** One type 27 light was the sampled red-pink; the shader adds it
   correctly (a pure red console test light adds about 44 red, 1.5 green).
@@ -525,7 +522,7 @@ lighting ... can we give more of a red tone".
 - **Evidence.** `recomp/analysis/d41j/lab.py shots` and `probe`, 180 Hz first
   person and 60 Hz third person, before/after in
   `research/before-after/d41j1/` (local).
-- **Accepted.** User: "lock it in and close it out".
+- **Accepted.** User accepted.
 
 ## 14. D41K - Props in dynamic light (accepted and closed 2026-11-09)
 

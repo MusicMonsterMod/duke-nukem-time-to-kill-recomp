@@ -1,6 +1,6 @@
 # D08K7 - Stuck crouch and legacy roll on the slot 10 dumpster
 
-Job: [D08K7](../MODERNIZATION_JOBS.md). Status: **Done** (user-accepted 2026-10-22: "confirmed working! lock it in and close it out").
+Job: [D08K7](../MODERNIZATION_JOBS.md). Status: **Done** (user-accepted 2026-10-22).
 Modernized only; Vanilla never reaches this code.
 
 ## Report

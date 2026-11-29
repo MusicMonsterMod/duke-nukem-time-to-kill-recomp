@@ -98,7 +98,7 @@ unload that exact module after tests. `session.py` runs one job at a time from
 the private session's `job` file; create `finish` to let its owner close the game.
 This routing can capture software output; it cannot certify physical-speaker quality.
 
-User live feedback: background test audio was “really crackly” and perhaps sped up. This is fresh audible evidence, but boot/navigation turbo was active in that interval; separate paced gameplay capture is required before attributing cause.
+User live feedback: background test audio was very crackly and perhaps sped up. This is fresh audible evidence, but boot/navigation turbo was active in that interval; separate paced gameplay capture is required before attributing cause.
 
 D10A club entry reached naturally (door5 route and reviewed `inside-club5.png`).
 24 additional sweeps started in the club but moved back onto the street; do not count them all as interior. A second focused 16-case fast-turn route remained inside (Z -1500..-4523), with walking/running and right mouse released/held; all matched requested yaw within 0.000001 rad. Original bump95

@@ -1,12 +1,12 @@
 # D08Z - Optional manual modern jump
 
-Status: **Done** (2026-10-01, user-accepted: "i love it. lock it in"). Modernized option, `assisted` stays the
+Status: **Done** (2026-10-01, user-accepted). Modernized option, `assisted` stays the
 default; Vanilla unchanged.
 
 ## User report
 
-The D08Y jump reliably makes the slot-5 gap, but it feels "on the rails": "the
-long jump thing really feels like it's just not me", "feels off in the hand".
+The D08Y jump reliably makes the slot-5 gap, but it feels on rails: the long jump
+does not feel like the player's own, and it feels wrong in the hand.
 The user knows it is the original behavior and wants a more modern,
 player-controlled feel as an option.
 

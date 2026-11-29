@@ -2,7 +2,7 @@
 
 ## 2026-10-26 - D36K accepted and closed
 
-User confirmed "fixed, lock it in, and close it out." D36K is Done. The
+User confirmed the fix and accepted. D36K is Done. The
 traversal/special-action coverage and the slot 12 swimming backpack correction
 are accepted. Only the mapped backpack joint is hidden during the effective
 first-person swimming draw; native motion and third-person presentation remain.

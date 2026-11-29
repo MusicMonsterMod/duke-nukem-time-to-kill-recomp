@@ -4,11 +4,11 @@
 The original third-person kicks (112-115) are full-body clips of about one
 second. The quick kick keeps the arms, chest, head and weapon on the original
 aim and plays a fast MMA-style roundhouse on the pelvis and legs only, always
-the left leg (user: "LEFT LEG!"; measured on the reference's right, then mirrored), at the first-person quick kick's cadence (kick.inc,
+the left leg (user's choice; measured on the reference's right, then mirrored), at the first-person quick kick's cadence (kick.inc,
 450 ms).
 
-Revision 2 (user, 2026-11-04: "always the same leg ... more of the MMA kick ...
-like a faster version of this"): the key table below was measured from the
+Revision 2 (user, 2026-11-04: always the same leg, more like the MMA kick, a
+faster version of the reference): the key table below was measured from the
 user's reference motion (a mixed-martial-arts roundhouse, 30 fps, 65 frames,
 kept locally under research/, never in the repository) with --measure, about
 3.5x faster from the first hip move to the strike: the hips turn over (side-on

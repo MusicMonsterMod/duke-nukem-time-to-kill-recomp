@@ -1,6 +1,6 @@
 # D20D - Richer statistics screen
 
-Job: [D20D](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21: "accepted! ... fully accepted"). Builds on
+Job: [D20D](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21). Builds on
 [note 179](179-d20b-statistics-screen.md) (D20B) and
 [note 180](180-d20f-statistics-list.md) (D20F).
 

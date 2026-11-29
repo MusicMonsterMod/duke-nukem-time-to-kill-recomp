@@ -1,6 +1,6 @@
 # D41D1 - Level light sources, second part (signs, waves, more levels)
 
-Status: **Done** (user-accepted 2026-11-09: "lock it in and close it out"). Modernized Polymorph with DYNAMIC
+Status: **Done** (user-accepted 2026-11-09). Modernized Polymorph with DYNAMIC
 LIGHTS only; Vanilla and Classic unchanged. Builds on D41D
 ([note 428](428-d41d-level-lights.md)) and the D41A per-pixel path
 ([note 413](413-d41-lighting-case-study.md)).
@@ -28,8 +28,8 @@ LIGHTS only; Vanilla and Classic unchanged. Builds on D41D
 
 ## User report: club inner sign smudged (fixed, neon signs only)
 
-User, UI slot 7 (level 0, inside the club): "the bootylicious sign suffers
-the same issue as our exit sign from earlier". The inner sign (prop type 51,
+User, UI slot 7 (level 0, inside the club): the Bootylicious sign had the
+same issue as the exit sign earlier. The inner sign (prop type 51,
 one 88 x 64 face) stores its neon dim (max 0.4-1.0, saturation 0.5-0.7) and
 is brightened by its corner colour, so the D41D per-texel keep rule does not
 hold it and lamps fill in its darker strokes and halo.
@@ -38,8 +38,8 @@ A first fix left every glowing prop out of dynamic light, with a `lamp glow`
 compare switch; the user saw no difference in play and it was shelved
 (files local under `recomp/analysis/d41d1/shelved-glow/`). After the
 difference was explained (the lamp's glow on the room stays; only light on
-the sign's own letters goes), the user chose: "limit to the neon signs.
-leave out the lamp glow toggle".
+the sign's own letters goes), the user chose to limit it to the neon signs
+and leave out the lamp glow toggle.
 
 Now: a static prop with a face (64 texels or more, not animated) of neon on
 a dark ground, 40% of texels darker than 0.2 and 10% at max 0.7 or more and

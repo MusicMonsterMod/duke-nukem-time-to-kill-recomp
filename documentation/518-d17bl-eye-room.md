@@ -1,12 +1,12 @@
 # D17BL - The sky through a ceiling hatch: the room the eye is in
 
-Status: **Done, user-accepted and closed out 2026-11-20** ("fix accepted! great work king", "close it out big boy!"). Executable
+Status: **Done, user-accepted and closed out 2026-11-20** Executable
 `37cd47eea6062cd229ceba6dca333d0bfc2ec382367d5653a435857ce3d3a49b`.
 
 ## Report
 
-User, 2026-11-18 (desktop, UI slot 12, level 8 HOLY TERROR): "when you climb
-up this ladder, the skybox appears briefly." The save was copied privately
+User, 2026-11-18 (desktop, UI slot 12, level 8 HOLY TERROR): climbing
+this ladder, the skybox appeared briefly. The save was copied privately
 to `research/savestates/d17bl/` and restored to the player's UI slot 12 on
 2026-11-20 at the user's request (the save it replaced, 2026-11-19, is kept in
 `research/savestates/slot11-before-d17bl-restore-20261119/`).
@@ -96,7 +96,7 @@ copies; the player's saves and profile hash-checked unchanged by every run.
 
 ## The small ladder in the distance (user, 2026-11-20)
 
-"i can see a kind of small ladder in the distance when i climb it." Near the
+The user saw a small ladder in the distance while climbing. Near the
 top of the climb the view runs down the corridor of the shaft room; at its
 far end the brick panels between dark wooden posts (the level's repeated
 frames, objects 148/486 in room 59, about 11000-15000 units on) read as a
@@ -140,7 +140,7 @@ regression.
 ## Revision 4: the ladder through the gap (user and real display, 2026-11-20)
 
 User: pressing W and S at the saved spot still showed the distant ladder
-"through the gaps". It reproduced only on the real display (timing at AUTO
+through the gaps. It reproduced only on the real display (timing at AUTO
 180): a black triangle at the bottom centre with the ladder object of room 60
 in it. A watcher during the user's own play (screenshots plus the developer
 trace `DNTTK_HOST_VIS_TRACE=1`, each frame's eye, start room, selected rooms

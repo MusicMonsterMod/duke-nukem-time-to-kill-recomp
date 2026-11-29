@@ -1,10 +1,9 @@
 # D57J - Strip club lighting: a dark, hazy nightclub in Relit
 
-2026-11-22. **Done, user-accepted** ("lock it in and close it out. im insanely impressed. this is just unfathomably good work.").
-User, 2026-11-22: "in relit, it's like, too bright all in one go, wheras
-what we want is some kinda colored lights that resemble the dark seductive
-atmosphere of a hazy nightclub. this looks more like a room with the lights
-all on bright."
+2026-11-22. **Done, user-accepted**.
+User, 2026-11-22: in Relit the club was too bright all at once, like a room
+with every light on; it should have coloured lights with the dark, seductive
+atmosphere of a hazy nightclub.
 
 Private runs only: lab `recomp/analysis/d57j/` (local; `probe.py` from the
 D57I probe, private profile and a copy of the lab cards, offscreen on the

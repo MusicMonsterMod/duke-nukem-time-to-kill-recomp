@@ -1,8 +1,7 @@
 # 464 - D23P2: GRAPHICS, four gradings and AUTO
 
-User, 2026-11-13: "i think it is more realistic to think we have some graphics
-profiles like simple, pretty etc, maybe 4 gradings. i want the most out of
-this small machine". Built and measured on the field laptop (note 461).
+User request, 2026-11-13: graphics profiles such as simple and pretty,
+perhaps four grades, to get the most out of this small machine. Built and measured on the field laptop (note 461).
 
 ## 1. The grades
 

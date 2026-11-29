@@ -1,6 +1,6 @@
 # D17BA - Open models show their inside
 
-2026-11-02. Status: Done, accepted by the user 2026-11-02 ("fixed! accepted").
+2026-11-02. Status: Done, accepted by the user 2026-11-02.
 Polymorph only; Classic and Vanilla are
 unchanged.
 

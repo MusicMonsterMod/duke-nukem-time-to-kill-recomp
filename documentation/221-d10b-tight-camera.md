@@ -2,7 +2,7 @@
 
 2026-10-24. Historical accepted implementation; default behavior superseded by D10B1.
 
-User: "fully accept!! lock it in and close it out". D10B is Done.
+User accepted. D10B is Done.
 The user accepted the candidate below and explicitly authorized documentation,
 commit and push closeout. No post-acceptance gameplay changes or rebuild.
 
@@ -136,7 +136,7 @@ uses native third-person obstruction handling. See the D10B1 job entry.
 
 ## 2026-10-24 - D10B1 accepted and closed out
 
-User: "lock it in and close it out!" D10B1 is Done. Native third-person
+User accepted. D10B1 is Done. Native third-person
 obstruction handling and Duke/scenery fading are the default again; D10B is
 available only with explicit developer opt-in `DNTTK_TIGHT_CAMERA=1`.
 The earlier fade-curve experiment is superseded and removed. No other job

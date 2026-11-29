@@ -143,9 +143,8 @@ The design and measurements stay here for a future, better-integrated mist
 and haze job.
 
 
-User: "i think B4 is too extreme, at least at this point in time. but other
-than that, let's go with your most educated and informed recommendation".
-That is A, B1 and B2. B3 stays a possible later job; B4 is not wanted now.
+The user judged B4 too extreme for now and otherwise approved the
+recommendation. That is A, B1 and B2. B3 stays a possible later job; B4 is not wanted now.
 All of this is Polymorph only, Modernized with Extended draw distance and
 host visibility. Classic and Vanilla never reach it (Vanilla slot 10 was
 checked: original view, no mist, no host pass).
@@ -281,12 +280,11 @@ few frames.
 
 ## Revision 2 (2026-11-01): flicker fix only
 
-User after the playtest: "the fog doesnt work for me ... visually its not it.
-and being able to see the gatehouse too is probably unnecessary ... all i
-really wanted was for a couple of those draw distance issues i could see in
-the previous iteration to not flicker". Then: "let's keep the high KB per
-frame, and if anything go a lot higher". Mist and haze will come back later,
-"more elegantly".
+After the playtest the user rejected the fog visually and judged seeing the
+gatehouse unnecessary; the aim was only that the draw distance issues seen in
+the previous iteration stop flickering. The user also chose to keep the high
+KB per frame, or go a lot higher. Mist and haze will come back later, more
+elegantly.
 
 ### Removed
 

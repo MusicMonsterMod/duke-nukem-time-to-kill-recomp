@@ -1,12 +1,11 @@
 # 473 - D41U: an explosion chain sounds as one blast
 
-Session of 2026-11-14 (evening), on ripspace. User: "consolidate explosion
-audio the same way D41T consolidated the lights. One voice per explosion
-chain, game-wide ... Decide live while the game runs ... The first bang plays
-at once with no added delay; a barrel far enough away to explode on its own
-keeps its own sound. Tune it so a chain sounds like one big blast rolling
-through the room, not a stack." Built; accepted and closed the same evening
-(user: "working beautifully. i'd give it a 10/10 in fact. lock it in and commit").
+Session of 2026-11-14 (evening), on the desktop. The user asked for explosion
+audio to be consolidated the way D41T consolidated the lights: one voice per
+explosion chain, game-wide, decided live while the game runs; the first bang
+plays at once with no added delay; a barrel far enough away to explode on its
+own keeps its own sound; a chain should sound like one big blast rolling
+through the room, not a stack. Built; accepted and closed the same evening.
 
 Lab: the D41T lab `recomp/analysis/d50e/lab.py` (local, its own cards and
 savestates: slot 0 level 7 RESISTANCE IS FEUDAL, slot 1 level 2 MINER 69ER).

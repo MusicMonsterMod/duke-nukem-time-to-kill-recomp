@@ -1,10 +1,9 @@
 # D08J5 - Climb down chains and poles
 
-Status: **Accepted** (2026-10-07, user: "that definitely works, and i accept it ... it works perfectly"). Modernized only; Vanilla unchanged.
+Status: **Accepted** (2026-10-07, user-accepted). Modernized only; Vanilla unchanged.
 
-User request (2026-10-07): "the ability to climb down chains. Slot 3 is a great
-one for testing this with as theres a chain right in front of us ready to
-attempt climbind down."
+User request (2026-10-07): the ability to climb down chains. Slot 3 suits
+testing, with a chain right in front of Duke.
 
 Test location: the user's UI slot 3 (savestate file 02), SHA-256
 `b4a5d740570335bca3ee41951d3462b53d684e3fc028a0a1c7fcffc8e551acf8`. Private copy

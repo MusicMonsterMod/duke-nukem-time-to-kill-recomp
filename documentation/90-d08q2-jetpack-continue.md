@@ -1,6 +1,6 @@
 # D08Q2 - jetpack pending flag after Continue
 
-2026-10-04. **Done, user-accepted:** "confirmed fixed! accepted."
+2026-10-04. **Done, user-accepted** (confirmed fixed).
 The reported state and a controlled fresh interrupted-deployment/death/Continue
 sequence are repaired. Acceptance closes D08Q2; a natural map-pickup replay was
 not performed in the automated work. The separate jetpack aiming/missing-crosshair

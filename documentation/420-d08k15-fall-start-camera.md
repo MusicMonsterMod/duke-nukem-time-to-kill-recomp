@@ -1,13 +1,13 @@
 # D08K15 - View snaps level when the box under a crouched Duke is kicked apart
 
-Job: [D08K15](../MODERNIZATION_JOBS.md). Status: **Done** (2026-11-08, user-accepted after playtest round 1: "thats a winner. lock it in and close it out").
+Job: [D08K15](../MODERNIZATION_JOBS.md). Status: **Done** (2026-11-08, user-accepted after playtest round 1).
 Modernized only; Vanilla never reaches this code.
 
 ## Report
 
-User: "for slot 9, when you crouch on this box, look down, and then quick kick
-to break it, theres some weird glitch that happens when duke selfrights really
-quickly, like jerks him somehow. this is all boxes of this type in fact."
+User: in slot 9, crouching on this box, looking down and quick-kicking it apart
+gave a glitch as Duke righted himself very quickly, a jerk; every box of this
+type does it.
 UI slot 9 is savestate file `slot08` (MINER 69ER, Duke on a type 303 crate,
 object flags `0x90c2`, Gatling ammo inside).
 
@@ -61,9 +61,8 @@ symbol had broken that harness's link).
 
 ## Playtest round 1 (2026-11-08): the left leg pops while turning
 
-User: "ok while this has essentially fixed it. if you continue to crouch, and
-after you break the box, just simply move the mouse left and right to turn,
-duke's left leg pops in and out".
+User: this essentially fixed it, but staying crouched after breaking the box
+and turning with the mouse left and right made Duke's left leg pop in and out.
 
 Lab trace of the crouched-legs test (`first_person_body_eye_inside`): after
 the crouch landing the eye sat 353-354 above the pelvis against a limit of

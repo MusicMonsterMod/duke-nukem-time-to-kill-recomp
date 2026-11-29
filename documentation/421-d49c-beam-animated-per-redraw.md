@@ -1,9 +1,8 @@
 # D49C - The energy beam animates at the display rate
 
-2026-11-08. Status: Done (user-accepted 2026-11-08: "it's amazing work! lock it in and close it out"). User report (D49A acceptance): "the beam
-itself looks like it's a lower framerate than the game ... it looks like it's
-animated at a lower framerate than how we've got the rest of the game to run
-at our high auto value". Dependencies: D49.
+2026-11-08. Status: Done (user-accepted 2026-11-08). User report (D49A acceptance): the beam
+itself looked animated at a lower frame rate than the rest of the game at
+the high AUTO rate. Dependencies: D49.
 
 Before/after (local, not committed):
 `research/before-after/d49c-beam-animated-per-redraw/` (`before-*.png` with

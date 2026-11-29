@@ -9,7 +9,7 @@ from the board on 2026-11-10 (D58), one section per job in ID order.
 
 ### D19 — Modern in-game menus, settings and input prompts
 
-**Done (user-accepted 2026-10-18: "fully accept!!").** Remaining items continue in D19G (key bindings, live display/camera changes), D19F/D19F1 (PC prompt icons) and D09 (controller navigation). **Stage 1 implemented 2026-10-18.** OPTIONS on the title
+**Done (user-accepted 2026-10-18).** Remaining items continue in D19G (key bindings, live display/camera changes), D19F/D19F1 (PC prompt icons) and D09 (controller navigation). **Stage 1 implemented 2026-10-18.** OPTIONS on the title
 menu and in the pause menu lists SOUND, CONTROLLER, GAME SETTINGS, PC
 CONTROLS, DISPLAY and MODERNIZED. The three new screens are drawn entirely by
 the game's own text, sprite, slider and sound code (no host drawing), on an
@@ -26,7 +26,7 @@ template. The modern menu replicates the existing TTK menu: the same font,
 colours, layout, sliders and button prompts, with the PC/Modernized options as
 extra screens in that style. An interactive HTML mockup (private artifact
 https://claude.ai/artifact/6FxFwzfzdCp2doDjSesfHA, not tracked: it uses
-disc-derived glyphs) was well received ("i love it!!!"). It shows the original screens plus
+disc-derived glyphs) was well received by the user. It shows the original screens plus
 proposed PC CONTROLS, DISPLAY and MODERNIZED screens under OPTIONS. Measured
 from the captures: the menus draw the big italic font (`/DATA/FONTS.RAW`, CLUT
 225 gold, 226 blue highlight, 224 grey) squeezed horizontally to 0.725 of its
@@ -104,7 +104,7 @@ original-menu option. No global simulation-speed change to make menus feel fast.
 
 ### D19C - Interim: more responsive original menus
 
-**Accepted (2026-10-18), demo-backed menus.** User: "its more responsive when the demo is playing, but when the loading spinner plays it is less responsive. lets commit at this point". The loading-spinner case and a sweep of every menu screen continue in D19E. Note [142](documentation/142-d19c-menu-response.md). **Opened 2026-10-18.** User request after D17T: improve responsiveness
+**Accepted (2026-10-18), demo-backed menus.** The user found the menus more responsive while the demo plays but less responsive while the loading spinner plays, and accepted the work at that point. The loading-spinner case and a sweep of every menu screen continue in D19E. Note [142](documentation/142-d19c-menu-response.md). **Opened 2026-10-18.** User request after D17T: improve responsiveness
 on the original menus themselves, before our own menu system (D19/D19B).
 D17T smoothed motion and held short taps, but the frontend logic still runs
 one tick per 6 fields (the flip `0x8001fcbc`), so the cursor, screen changes
@@ -140,7 +140,7 @@ gameplay start, 60 and Vanilla unchanged. The guest's own one-tick wait
 
 ### D19D - Interim: Esc backs out of sub-menus; PC-friendly menu navigation
 
-**Done (accepted 2026-10-18).** User: "amazing work". Note [144](documentation/144-d19d-menu-keys.md). **Opened 2026-10-18.** User request: allow Esc to exit sub-menus, and
+**Done (accepted 2026-10-18).** User accepted. Note [144](documentation/144-d19d-menu-keys.md). **Opened 2026-10-18.** User request: allow Esc to exit sub-menus, and
 improve navigation where the mapped PS1 controls fall short (for example
 having to know which PS1 button means Back or Confirm on the keyboard).
 Interim for the original menus, before D19.
@@ -161,7 +161,7 @@ menu keys.
 
 ### D19E - Menu responsiveness close-out: loading spinner and a full menu sweep
 
-**Done (accepted 2026-10-18).** User: "excellent work". Note [143](documentation/143-d19e-menu-closeout.md). **Opened 2026-10-18.** User report after D19C: menus are more
+**Done (accepted 2026-10-18).** User accepted. Note [143](documentation/143-d19e-menu-closeout.md). **Opened 2026-10-18.** User report after D19C: menus are more
 responsive while the attract demo plays behind them, but **less responsive
 while the loading spinner plays** (the D17U spinning-logo screen between demo
 scenes, which the frontend draws while a menu can be open). Fix that case,
@@ -273,7 +273,7 @@ Vanilla unchanged.
 
 ### D19G - In-game OPTIONS stage 2: key bindings and live display/camera
 
-**Done (user-accepted 2026-10-20: "looking good!! lock it in and close this job out").** PC CONTROLS > KEY BINDINGS: 43 actions in
+**Done (user-accepted 2026-10-20).** PC CONTROLS > KEY BINDINGS: 43 actions in
 five amber-headed groups; Enter, then a key or mouse button binds it at once
 and saves it (a taken key swaps, Escape cancels, Backspace clears, V asks
 RESTORE DEFAULT KEYS?). Now live on CONFIRM: mouse sensitivity and invert,
@@ -308,7 +308,7 @@ D07F, D10C, D19G1.
 
 ### D19G1 - FRAME RATE live after a 60 launch
 
-**Done (user-accepted 2026-10-20: "it works! i can confirm it works").** FRAME RATE in the in-game
+**Done (user-accepted 2026-10-20).** FRAME RATE in the in-game
 OPTIONS now starts replay presentation mid-session from a 60 launch, and 60
 stops it from any launch (back to the original present path); software
 renderer rows say NEXT LAUNCH. Executable
@@ -327,7 +327,7 @@ Vanilla unchanged.
 
 ### D19H - In-game pause menu rebuilt like the title menus
 
-**Done (user-accepted 2026-10-19: "accepted!! this works and it's functional").**
+**Done (user-accepted 2026-10-19).**
 Follow-ups: D19I (dimmed text), D19J (main menu), D19K (integrated LOAD
 GAME), D19L (menus during demo loads). Implemented 2026-10-19. Layout B chosen by the user
 (2026-10-19). In Modernized, Escape opens RESUME / MISSION BRIEFING / OPTIONS
@@ -352,8 +352,8 @@ heading and this job's note.
 
 **Opened 2026-10-19.** User 2026-10-19: the menus
 before gameplay now work well because D19 rebuilt them from the game's own
-calls; the menu Escape opens during gameplay must work the same way and "is
-unusable right now (without modern controls)". Today the pause menu
+calls; the menu Escape opens during gameplay must work the same way and is
+unusable without modern controls. Today the pause menu
 (mode 1, screen `0x800be56a` = 12) is the mission briefing with four
 PlayStation prompts and no cursor (Cross RESUME, Circle LOAD, Square OPTIONS,
 Triangle QUIT, then a RESTART / MAIN MENU / CANCEL prompt). A PC player must
@@ -401,7 +401,7 @@ screens load safely; Vanilla unchanged; the user judges it on their display.
 
 ### D19I - In-game menu text dimmed
 
-**Done (user-accepted 2026-10-19: "it's working as intended").** Implemented 2026-10-19. Cause confirmed: our pages were
+**Done (user-accepted 2026-10-19).** Implemented 2026-10-19. Cause confirmed: our pages were
 drawn at the view composition, into the world's drawing chain, so the paused
 world's darkening quad (`0x80025f28`, drawn in the chain after it) covered
 them and nearer world polygons (Duke) were drawn over them. In gameplay they
@@ -418,8 +418,8 @@ Executable
 [148](documentation/148-d19i-menu-brightness.md). The user judged it on
 the real display.
 
-**Opened 2026-10-19.** User at D19H acceptance: the text "is dimmed and
-needs a touch of work to make it look right".
+**Opened 2026-10-19.** User at D19H acceptance: the text is dimmed and
+needs some work to look right.
 
 Research (2026-10-19, D19H screenshots at 16:9, 4x): the brightest tenth of
 the text pixels averages RGB (133, 101, 58) on our pause list, death list,
@@ -443,7 +443,7 @@ world stays darkened; title menus unchanged; Vanilla unchanged.
 
 ### D19J - Title main menu re-implemented
 
-**Done (user-accepted 2026-10-19: "fully accept").** Implemented 2026-10-19. In Modernized, PRESS START
+**Done (user-accepted 2026-10-19).** Implemented 2026-10-19. In Modernized, PRESS START
 leads to our main menu in the original's look: ONE PLAYER, TWO PLAYER, LOAD
 GAME, OPTIONS, QUIT GAME (QUIT GAME? YES / NO, NO first; YES closes the
 program). CHOOSE DIFFICULTY LEVEL, TWO PLAYER OPTIONS and CHOOSE CHARACTER
@@ -466,9 +466,8 @@ Executable `a0246cadbcdb5ee4719dc6e5b08bfa8a0945cf696e47dd22e4a1af27e6873a3d`,
 [note 150](documentation/150-d19j-title-menu.md). Not verified: the user's
 display; two player past its start. Seen in both builds: D19O.
 
-**Opened 2026-10-19.** User: "completely replace the main menu with a
-re-implementation of it, just like we did options ... exactly the same stuff,
-likely, as how we just accomplished the in-game menu."
+**Opened 2026-10-19.** User request: replace the main menu completely with a
+re-implementation, as done for OPTIONS and the in-game menu.
 
 Scope: the frontend's PRESS START / main menu (ONE PLAYER, TWO PLAYER, LOAD
 GAME, OPTIONS), CHOOSE DIFFICULTY LEVEL, the TWO PLAYER OPTIONS and CHOOSE
@@ -498,13 +497,13 @@ the attract demo is unchanged; Vanilla keeps the original; the user judges it.
 
 ### D19K - LOAD GAME from our savestate menu, inside the menus
 
-**Done (user-accepted 2026-10-20: "confirmed now working as intended. lock it in").**
+**Done (user-accepted 2026-10-20).**
 Executable `37966f924ec6348e1dfcb4a8ce17c5ad320c8b3535c40c4f8610a542abd2afe9` is the regression baseline. Follow-ups: D19Q (SAVE
 GAME screen), D19R (startup card probe hang).
 
 Implemented 2026-10-20; [note 169](documentation/169-d19k-load-game.md).
-Design: layout A of the private D19K mockup canvas (user, 2026-10-20: "it's
-got to be A!"). LOAD GAME on the title, pause and death lists opens our LOAD
+Design: layout A of the private D19K mockup canvas (the user chose A,
+2026-10-20). LOAD GAME on the title, pause and death lists opens our LOAD
 GAME page: the 12 savestate slots in the main menu's font (number and level
 name; EMPTY and saves from another build greyed), opening on slot 01 (revision 2),
 and beside it the chosen slot's thumbnail (a host image placed on the game
@@ -528,18 +527,18 @@ reproduces all 47 framework files. Executable
 `2856af4971e912b38805cf51e43fa949c65f197e721abbcf147a410cd31c9d46`. Not verified: the user's display,
 real mouse capture after a load from the title, two-player.
 
-**Work log (2026-10-20, revision 2, Needs playtest).** User: "superb,
-everything is working as intended! ... item 1 should be selected by default."
+**Work log (2026-10-20, revision 2, Needs playtest).** The user confirmed
+everything works as intended and asked for slot 01 to be selected by default.
 LOAD GAME now always opens on slot 01 (it opened on the newest save, slot 10
 in the user's list). Offscreen: pause and title open on 01. Executable
 `37966f924ec6348e1dfcb4a8ce17c5ad320c8b3535c40c4f8610a542abd2afe9`.
 
-**Work log (2026-10-20, revision 1, Needs playtest).** User: "The
-loading-screen work is looking absolutely fantastic"; three asks: (1) the
+**Work log (2026-10-20, revision 1, Needs playtest).** The user
+approved the loading-screen work; three asks: (1) the
 date / time in Console steel TTK Medium Italic, (2) remove the startup memory
 card checks from Modernized without losing real initialisation, (3) a new
-SAVE GAME backlog job (D19Q, below); plus, mid-turn, "progress since your last
-save will be lost could also be console steel, it looks dark too".
+SAVE GAME backlog job (D19Q, below); plus, mid-turn, the in-game
+warning that progress since the last save will be lost should also be Console steel (it looked dark).
 - (1) The save time and the in-game warning are drawn by the host in the
   console's set (TTK Medium Italic, Console steel, navy drop shadow), one pixel
   of extra letter spacing, at 2x in a 960x720 composition of the 4:3 menu area
@@ -569,10 +568,10 @@ save will be lost could also be console steel, it looks dark too".
   the exported patch reproduces all 47 framework files. Executable
   `2856af4971e912b38805cf51e43fa949c65f197e721abbcf147a410cd31c9d46`.
 
-**Opened 2026-10-19.** User: access to "our load game menu, but more
-integrated into this menu rather than feeling like a totally separate
-screen. This will almost certainly replace the memory card based load game
-entirely", which the user considers safe.
+**Opened 2026-10-19.** User request: access to our load game menu, more
+integrated into this menu rather than a separate
+screen. It is expected to replace the memory card based load game
+entirely, which the user considers safe.
 
 Scope: LOAD GAME on the title menu (D19J), the pause list and the death list
 (D19H) opens a load screen in the same menu style that lists our savestates
@@ -601,8 +600,8 @@ works in Vanilla; the user judges it.
 
 ### D19L - Menus stay up while demo scenes load
 
-**Done (user-accepted 2026-10-19 with D19O; implemented with D19O round 2, [note 155](documentation/155-d19o-menu-flashback.md#round-2-the-users-playtest-2026-10-19)).** User: "menus work seamlessly during load
-screens between demos, just like our modernized menu"; expected to follow
+**Done (user-accepted 2026-10-19 with D19O; implemented with D19O round 2, [note 155](documentation/155-d19o-menu-flashback.md#round-2-the-users-playtest-2026-10-19)).** User request: menus work seamlessly during load
+screens between demos, like the Modernized menu; expected to follow
 partly from D19J.
 
 Research (D19E, note 143): when a demo scene ends behind an open title menu,
@@ -625,7 +624,7 @@ timing are unchanged; Vanilla unchanged.
 
 ### D19M - QUIT GAME closes the program
 
-**Done (user-accepted 2026-10-19: "perfect!! thats working").** Implemented 2026-10-19. QUIT GAME is the last item of
+**Done (user-accepted 2026-10-19).** Implemented 2026-10-19. QUIT GAME is the last item of
 the pause list (after MAIN MENU) and of the death list (after QUIT, or GIVE
 UP in the challenge stages). It asks QUIT GAME? with NO highlighted; NO and
 Escape return to the item; YES pushes `SDL_QUIT`, the window close button's
@@ -644,8 +643,8 @@ original pause. Executable
 window on the user's display. Remaining: the title main menu item (D19J:
 accepted 2026-10-19).
 
-**Opened 2026-10-19.** User: "add a quit menu option, which closes the
-entire program". Today the only menu exits are MAIN MENU (pause list) and
+**Opened 2026-10-19.** User request: a quit menu option that closes the
+entire program. Today the only menu exits are MAIN MENU (pause list) and
 QUIT on the death list, which goes to the original game over screen; closing
 the program needs the window's close button (D19D made Escape never quit).
 
@@ -668,7 +667,7 @@ and Escape return to the item; the death list as decided; Vanilla unchanged.
 
 ### D19N - One OPTIONS screen; the rest under ADVANCED
 
-**Done (user-accepted 2026-10-20: "lock it in and close it out!!").** Layout A built as approved: OPTIONS is
+**Done (user-accepted 2026-10-20).** Layout A built as approved: OPTIONS is
 SOUND (original), CONTROLS, DISPLAY, GAMEPLAY and ADVANCED (one list under
 amber headings). AUTO AIM (profile, default OFF; ADVANCED > ORIGINAL GAME
 beside RED DOT) replaces AIM ASSIST and is written into the game; GORE, STATUS BARS and GAME SPEED are the original's
@@ -678,11 +677,11 @@ dependent rows are dimmed with what they need. A card copy keeps Vanilla's
 AUTO AIM and pad layout in saves made in Modernized. Two hooks regenerated
 (`0x80082F64`, `0x80089920`). Executable
 `6b7f5415dd0f18044358548e80661ca8aa91606a44ea8b1ad4e1417a40cd7a33`,
-[note 166](documentation/166-d19n-options-layout.md). Opened 2026-10-19. User: consolidate "some of the existing vanilla
-menus into the modernized menu, as i think there are likely some unnecessary
-or possibly conflicting crossovers, so the result wont be called Modernized
-menu and it will just be like an options screen, and then all the other stuff
-will be advanced".
+[note 166](documentation/166-d19n-options-layout.md). Opened 2026-10-19. User request: consolidate some of the existing vanilla
+menus into the Modernized menu (likely unnecessary
+or conflicting crossovers), so the result is no longer called the Modernized
+menu but an options screen, with everything else
+under advanced.
 
 Current OPTIONS (D19, note 145): the original SOUND, CONTROLLER and GAME
 SETTINGS screens, then our PC CONTROLS, DISPLAY and MODERNIZED.
@@ -769,7 +768,7 @@ Offscreen at 120 (title and pause) and tests pass; note 166.
 
 ### D19O - Frontend redraws flash back to the previous menu image
 
-**Done (user-accepted 2026-10-19: "accepted! lets bring this one to a solid close"; opened 2026-10-19, found in D19J).** On the title, after a menu
+**Done (user-accepted 2026-10-19; opened 2026-10-19, found in D19J).** On the title, after a menu
 change the screen shows the new image, then the previous real image again
 for up to one guest image, then the new one. Measured at 120 Hz offscreen
 (`recomp/analysis/d19j-title`, note 150): PRESS START -> main menu shows the
@@ -822,7 +821,7 @@ verified: the user's display.
 
 ### D19P - Death screen: QUIT TO MENU and QUIT GAME
 
-**Done (user-accepted 2026-10-19: "lock it in ... it's great").** The death list reads CONTINUE, LOAD GAME,
+**Done (user-accepted 2026-10-19).** The death list reads CONTINUE, LOAD GAME,
 RESTART LEVEL, QUIT TO MENU, QUIT GAME. QUIT TO MENU asks QUIT TO MENU? (NO
 highlighted); YES goes through the game over screen to the title (user
 choice). MAIN MENU, GIVE UP and QUIT GAME unchanged (user choice). Found
@@ -834,8 +833,8 @@ Executable `959bc0d76db2f1af64b666e84a9a57046394cea10ac36305877f3bfc9594fa63`,
 [note 153](documentation/153-d19p-quit-to-menu.md). Not verified: YES in
 level 1 and in first person (harness keys), the user's playtest.
 
-**Opened. User request, 2026-10-19:** "on the death screen you have quit, and
-quit game. maybe that should be quit to menu, and quit game."
+**Opened. User request, 2026-10-19:** the death screen has QUIT and
+QUIT GAME; rename QUIT to QUIT TO MENU beside QUIT GAME.
 
 The death list (D19H, D19M) reads CONTINUE, LOAD GAME, RESTART LEVEL, QUIT,
 QUIT GAME. QUIT keeps the original's meaning (give up: the game over screen,
@@ -855,8 +854,8 @@ program; Vanilla keeps the original death screen; the user confirms.
 
 ### D19Q - SAVE GAME screen to match LOAD GAME
 
-**Done (user-accepted 2026-10-20: "im happy with this"; implemented
-autonomously at the user's request), [note 171](documentation/171-d19q-save-game.md).** SAVE GAME on the
+**Done (user-accepted 2026-10-20),
+[note 171](documentation/171-d19q-save-game.md).** SAVE GAME on the
 pause list (beside LOAD GAME) opens LOAD GAME's page with every slot open: an
 empty slot saves at once, a used one asks OVERWRITE THIS SAVE? (NO first);
 SAVED TO SLOT NN or THE GAME COULD NOT BE SAVED (slot unchanged: the framework
@@ -866,11 +865,11 @@ menu identity guard no longer covers GAME SETTINGS' card-restored values (an
 early F7 load could disable every modern menu). Executable
 `15e3d7b2c761613f7f3999d107b0ae251fc333ad5322d85bf377f44daffe999b`.
 
-**Opened 2026-10-20.** User: "we currently have a Load Game option but
-no corresponding Save Game option. We should introduce a Save Game screen that
-aesthetically matches our newly developed Load Game interface ... a coherent
-pair of Save Game / Load Game interfaces that feel like two parts of the same
-system." Depends on D19K (its page, slot list, host image and steel text are
+**Opened 2026-10-20.** User request: there is a Load Game option but
+no corresponding Save Game option; add a Save Game screen that
+matches the new Load Game interface, so the two form a coherent
+pair that feels like one
+system. Depends on D19K (its page, slot list, host image and steel text are
 the design and code to reuse). Not implemented yet.
 
 Intended behaviour (Modernized; Vanilla keeps the original saves):
@@ -925,7 +924,7 @@ the user judges it.
 
 ### D19Q1 - SAVE GAME thumbnail shows the save screen
 
-**Done (user-accepted 2026-10-20: "confirmed working!").** Cause found and fixed in the framework:
+**Done (user-accepted 2026-10-20).** Cause found and fixed in the framework:
 `savestate_grab_thumb` read CPU VRAM without a sync. The OpenGL renderer
 presents from its own framebuffer, and CPU VRAM only catches up on a readback.
 A savestate write does one, so the picture kept at pause entry was the image
@@ -957,11 +956,11 @@ Remaining: the user's judgement in their own game. A save after an F7 load
 into the pause menu still has no picture of play (note 171 limits). The
 player's existing slot 1 keeps its old picture until it is saved again.
 
-**Opened 2026-10-20 (brief research).** User: "when you save the
-game from the new save screen the screenshot that it saves in the preview
-actually has the text of the save screen in it so it actually says overwrite
-this save and so on inside the screenshot ... within slot one which is my
-actual game."
+**Opened 2026-10-20 (brief research).** The user reported that saving
+from the new save screen stored a preview screenshot
+containing the save screen's own text (the overwrite prompt), seen
+in slot 1, the player's
+real game.
 
 Evidence (read only; the player's files untouched): player UI slot 1
 (`saves/local-play/openbios/state_800AB6FC_slot00.*`, level 3 GOLD AND GUNS,
@@ -1023,10 +1022,10 @@ No automatic acceptance closeout, commit or push.
 Both symptoms reproduced and fixed in the candidate. Private 60/120 FPS load-route
 checks, inventory/controls and D37A regressions pass. [Note 279](documentation/279-d19q4-load-ui-flashes.md)
 records causes, evidence and limits. User accepted and authorized closeout, commit
-and push: "lock it in and close it out".
+and push.
 
-User report, 2026-10-26: sometimes text resembling "overwrite the previous save"
-(user paraphrase, exact wording unconfirmed) briefly blinks on screen while loading.
+User report, 2026-10-26: sometimes text resembling the save screen's overwrite prompt
+(exact wording unconfirmed) briefly blinks on screen while loading.
 Sometimes the inventory selector operated with [ / ] also appears upon loading.
 Record these as two symptoms of load-time UI presentation; a shared cause is not
 established. No particular slot, load route, timing or reproduction frequency has
@@ -1045,8 +1044,7 @@ The original intake did not authorize implementation. User selected D19Q4 on
 
 ### D19R - Startup card probe hang
 
-**Done (2026-10-20; the user delegated testing and closeout: "you can easily
-test that yourself and close it out"), [note 170](documentation/170-d19r-card-wait.md).**
+**Done (2026-10-20; the user delegated testing and closeout), [note 170](documentation/170-d19r-card-wait.md).**
 The card probe and file read (states 1 and 2) now run their VBlanks unpaced
 with the framework idle skip on for that window only (new mod API
 `psx_mod_request_unpaced`): 1.5 s + 0.4 s of black became about 0.24 s, the
@@ -1054,10 +1052,10 @@ same guest fields, saved settings still loaded; blank and fresh cards continue;
 Vanilla unchanged (paced, texts shown). Executable
 `2fb1bd3cc0e8ee78fd94c41da6c66c39a5fe7d5ff4eddd813e321bc2f2833408`.
 
-**Opened 2026-10-20.** User, after D19K: "in place of where it used to
-have the checking memory card message on startup, it now just hangs briefly
-and nothing of note happens. wonder if we can just remove that hang card
-entirely." Depends on D19K (which hid the CHECKING texts and skipped the
+**Opened 2026-10-20.** The user reported after D19K that where the
+checking memory card message used to be, startup now hangs briefly
+with nothing shown, and asked whether that hang can be removed
+entirely. Depends on D19K (which hid the CHECKING texts and skipped the
 original's waits, but kept the card work).
 
 Research (2026-10-20, `recomp/analysis/d19k-load/hang.py`, local; cold boot
@@ -1100,7 +1098,7 @@ statistics screen are unaffected; Vanilla startup unchanged; the user judges it.
 
 ### D19S - Delete saves from the LOAD GAME screen
 
-**Done (user-accepted 2026-10-21: "perfect. lock it in"), [note 175](documentation/175-d19s-delete-saves.md).**
+**Done (user-accepted 2026-10-21), [note 175](documentation/175-d19s-delete-saves.md).**
 Delete on a used slot of LOAD GAME (title, pause, death) or SAVE GAME asks
 DELETE SAVED GAME: with the slot's name in quotes, in Console steel lettering
 (user request), under its picture, YES / NO with NO first. YES removes that
@@ -1113,10 +1111,9 @@ the bottom bar yet (D19F). Executable
 Offscreen tests on private savestate copies passed (note 175). Follow-up:
 D19T (real double quotes in the menu font).
 
-**Opened 2026-10-21.** User: "from the load game screen,
-we can delete saves. for modern keyboard controls, the user can press delete
-against a save, and it should bring up a dialogue "delete saved game:<br>
-"<savegame-name>"". Depends on D19K (the LOAD GAME page and slot list) and
+**Opened 2026-10-21.** User request: saves can be deleted from the LOAD GAME screen;
+with modern keyboard controls, Delete on a save
+opens a DELETE SAVED GAME: prompt with the save's name. Depends on D19K (the LOAD GAME page and slot list) and
 D19Q (its prompts, atomic slot writes and SAVED / failure messages).
 
 Intended behaviour (Modernized; Vanilla keeps the original memory card saves):
@@ -1148,7 +1145,7 @@ on private copies of savestates only; Vanilla unchanged; the user confirms.
 
 ### D19T - Real double quote marks in the menu font
 
-**Done (user-accepted 2026-10-21: "that's awesome. lock it in close it out."), [note 176](documentation/176-d19t-menu-double-quotes.md).**
+**Done (user-accepted 2026-10-21), [note 176](documentation/176-d19t-menu-double-quotes.md).**
 Any `"` in a Modernized menu string now draws as a real double quote in both
 menu sizes: two of the font's own apostrophes, closing as they are, opening
 turned half round (texture flipped on both axes), alternating open / close.
@@ -1159,15 +1156,15 @@ quotes, alternating, and that line shows them. Identity guard passes,
 Vanilla boots, tests pass. Executable
 `52f5f1a3ae67040f6e9d52d544ba914e7115c1e38985a23ce066937c22aea29c`.
 
-**Opened 2026-10-21.** User, accepting D19S: "i want a
-backlog job standing up for a real " and " for this font." The game's menu
+**Opened 2026-10-21.** The user, accepting D19S, asked for a
+backlog job for real opening and closing double quotes in this font. The game's menu
 text call (glyph call `0x8008b210`, `font_small` / `font_menu` in
 `game_menu.cpp`) has no double-quote glyph: `"` comes out as a single quote
 mark (seen in D19S's DELETE SAVED GAME: prompt before its name line moved to
 Console steel, which has real quotes).
 
 Intended behaviour (Modernized; Vanilla unchanged):
-- Opening and closing double quotes (the user's " and ") in the menu font,
+- Opening and closing double quotes in the menu font,
   drawn in the disc font's own style (gold, outline, size and spacing of its
   apostrophe and letters), for both the small and the large menu sizes.
 - Usable by every Modernized menu string that wants quotes; nothing in the
@@ -1183,10 +1180,10 @@ guard still passes; Vanilla unchanged; the user judges it.
 
 ### D19T1 - No quotes around the name on DELETE SAVED GAME:
 
-**Done (user-accepted 2026-10-21: "perfect. again lock it in close it out").**
-Opened 2026-10-21. User (ad hoc): "on the load game menu, i want
-the quotes for the name to be removed when you delete a slot. im glad we
-created the glyphs, but after seeing it, it will look cleaner without them."
+**Done (user-accepted 2026-10-21).**
+Opened 2026-10-21. User request (ad hoc): on the LOAD GAME menu, remove
+the quotes around the name when deleting a slot; with the glyphs
+seen in place, it looks cleaner without them.
 
 Implementation: `draw_delete_ask` in `recomp/src/ttk/game_menu.cpp` builds the
 name line as `SLOT nn - <name>` (or `SLOT nn`) with no surrounding `"`, in
@@ -1258,7 +1255,7 @@ No investigation, source changes, build or launch for either job until selected.
 
 ### D19U2 - Borderless HUD: no black squares behind icons
 
-**Status: Done (user-accepted 2026-11-01: "lock it in close it out!"; [note 350](documentation/350-d19u2-borderless-icons.md)). Dependencies: D19U1.** In Borderless (D19U1, `-` from Full)
+**Status: Done (user-accepted 2026-11-01; [note 350](documentation/350-d19u2-borderless-icons.md)). Dependencies: D19U1.** In Borderless (D19U1, `-` from Full)
 the box borders are removed (`widescreen.inc` zero-width box record
 `0x800c44a4`), but icons such as the health cross and the jetpack gadget icon
 still sit on an opaque black square; the ammo icon has none (offscreen
@@ -1294,8 +1291,8 @@ Their copies now keep column 1020 (blank sheet rows 54 and 100), and the
 cross matches Full pixel for pixel. Pause-menu fonts unchanged; native suite
 passes.
 
-**2026-11-01 accepted and closed.** User: "i like it!", then after the size
-fix: "lock it in close it out!". D19U2 is Done. Commit/push as MusicMonsterMod
+**2026-11-01 accepted and closed.** User accepted after the size
+fix. D19U2 is Done. Commit/push as MusicMonsterMod
 authorized. Retained limits: counter (levels 21-26), air icon under water,
 21:9 and the 180 Hz display were not seen in testing.
 
@@ -1316,8 +1313,8 @@ PERSPECTIVE. They are view selectors; this does not establish all consumers or
 migration requirements. Do not mistake MIRROR VIEW for a rendering enable switch.
 Accepted result removes both rows and makes Use/Mirror follow global VIEW. Schema 57
 removes old overrides without resetting other valid preferences. Player build,
-105 profile tests and native controls/input/aim/near suites pass. User accepted:
-"perfectly done, lock it in and close it out". Implementation, tests and
+105 profile tests and native controls/input/aim/near suites pass. User accepted.
+Implementation, tests and
 documentation commit/push closeout authorized.
 [note 295](documentation/295-d19v-action-view-cleanup.md) preserves evidence
 limits separately from user acceptance.
@@ -1458,31 +1455,31 @@ and scaling checks, correct focus/resume behavior, no duplicate cursor or leaked
 clicks, and Vanilla unchanged. Validate with D19Z1's Back target and D19Z's
 sliders/lists; record platform coverage and any unverified cases.
 
-### D19Z4 - A light square behind the mouse cursor (citadel, Wayland?)
+### D19Z4 - A light square behind the mouse cursor (the TV PC, Wayland?)
 
 **Status: Done (user-accepted and closeout authorized 2026-11-24, [note 557](../documentation/557-d19z4-cursor-square-wayland-scale.md)). Dependencies: none.**
 
-User, 2026-11-16, after playing TIME TO KILL (level 0) on citadel, the TV
-PC (Ryzen 3 3200GE, Vega 8, CachyOS with a KDE session, possibly Wayland):
-"whenever the mouse cursor is displayed on the screen, there is an unusual
-lighter colored square that sits behind it with the mouse cursor in the
-top left of this square". Not seen on the desktop or the field laptop (X11
+User, 2026-11-16, after playing TIME TO KILL (level 0) on the TV PC, the TV
+PC (Ryzen 3 3200GE, Vega 8, CachyOS with a KDE session, possibly Wayland),
+reported that whenever the mouse cursor is shown, an unusual
+lighter square sits behind it, with the cursor in the
+square's top left. Not seen on the desktop or the field laptop (X11
 sessions).
 
-Work: confirm citadel's session type (Wayland or X11, SDL's video driver,
+Work: confirm the TV PC's session type (Wayland or X11, SDL's video driver,
 XWayland or native), then find who draws the square: the system cursor
 image (an SDL cursor surface whose transparent area shows, a cursor theme or
 scale mismatch under the compositor) or a game-drawn pointer or OSD image
 (a host cursor with an opaque background). Compare with
 `SDL_VIDEODRIVER=x11` on the same machine. Acceptance: the pointer shows
-without a box on citadel in menus and paused gameplay, unchanged on the
+without a box on the TV PC in menus and paused gameplay, unchanged on the
 desktop and the field laptop, Vanilla unchanged.
 
 #### Work log 2026-11-24 - cause found and fixed
 
 - **Board.** The D20K closeout (2026-11-20) had set this section's header
   to Done by mistake; no D19Z4 work had been done. Corrected.
-- **Cause.** Citadel runs the game as native Wayland (SDL 3.4.10's default)
+- **Cause.** The TV PC runs the game as native Wayland (SDL 3.4.10's default)
   at KDE's 145 % scale. The window was created without
   `SDL_WINDOW_HIGH_PIXEL_DENSITY`, so the game drew a 1324x745 logical-size
   buffer. KWin put that buffer straight on the primary plane, scaled by the
@@ -1492,15 +1489,15 @@ desktop and the field laptop, Vanilla unchanged.
   (cursor-shape protocol); the game sets none. Why amdgpu draws it that way
   is not established.
 - **A/B on the TV** (user, same session): the unchanged build with SDL's
-  `SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY=1` (a 1920x1080 buffer): "No square";
-  without it: "Square is back"; the fixed build, normal launch: "Clean, no
-  square".
+  `SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY=1` (a 1920x1080 buffer): no square;
+  without it: the square returned; the fixed build, normal launch: clean, no
+  square.
 - **Fix** (`recomp/psxrecomp/runtime/src/main.cpp`, window creation, SDL3):
   `SDL_WINDOW_HIGH_PIXEL_DENSITY`. On scaled Wayland screens the game now
   draws at the screen's real pixels and is presented unscaled, which also
   makes it sharper. Only SDL's Wayland backend reads the flag: X11 (desktop,
   field laptop) and Windows are unchanged, and so is Vanilla.
-- **Cost** (citadel, real screen, lab `cad` on UI slot 1, interleaved
+- **Cost** (the TV PC, real screen, lab `cad` on UI slot 1, interleaved
   old/new/new/old): 60.0 fps and 60 pictures a second in all four runs,
   emulation thread 55-56 %, GPU busy 65/68 % old vs 70/70 % new (about +3.5
   points for the larger final picture).
@@ -1508,11 +1505,11 @@ desktop and the field laptop, Vanilla unchanged.
   from the clean pinned framework; six framework runtime tests fail when run
   standalone, with or without this change (already failing, outside CI).
   Desktop LTO+PGO rebuilt with the existing profile and installed.
-- **Installed on citadel** (user request): the fixed executable replaces
-  citadel's build (the old one kept as `.citadel-1118`, the player's settings
+- **Installed on the TV PC** (user request): the fixed executable replaces
+  the TV PC's build (the old one kept as `.old-1118`, the player's settings
   backed up first), and a desktop icon like the field laptop's launches it
   (`recomp/analysis/play/play.sh`, local).
-- **Accepted.** User: "lock it in and close it out!". Done.
+- **Accepted.** User accepted. Done.
 
 ### D19AC - Crash on opening OPTIONS from the pause menu
 
@@ -1530,13 +1527,13 @@ the OPTIONS list confirmed open. Remaining: user playtest.
 
 ### D20 - EDuke32-style quick save and quick load
 
-**Done (user-accepted 2026-10-21: "its all working!"), [note 177](documentation/177-d20-quick-save.md).**
-Scoped with the user on 2026-10-21: "mimic exactly how this all works in
-duke3d/eduke32 ... quicksave for example is f6 - it is a hotkey that updates
-the last used save slot automatically ... quick load is f9. quicksave, and
-quickload, are also console commands that do exactly this". EDuke32's source
-was read for the behaviour; the user took the recommended choices ("go with
-your recommendations"): the quick slot is the slot last saved to or loaded
+**Done (user-accepted 2026-10-21), [note 177](documentation/177-d20-quick-save.md).**
+Scoped with the user on 2026-10-21: mirror Duke 3D / EDuke32
+exactly (F6 quick save updates
+the last used save slot, F9 quick load, and `quicksave` and
+`quickload` console commands that do the same). EDuke32's source
+was read for the behaviour; the user approved the
+recommended choices: the quick slot is the slot last saved to or loaded
 from (EDuke32's load-resets-last-save quirk not copied), not kept across
 launches, no level-start autosave, Modernized only, and the original memory
 card half of this job split to D20B.
@@ -1599,9 +1596,9 @@ moment after a load before saving" warning is replaced.
 ### D20B - Statistics screen rebuilt; SAVE opens our SAVE GAME
 
 Split from D20 (2026-10-21). Rescoped with the user on 2026-10-21 (option B
-of the statistics screen page): "my inclination is to totally remove the
-built in save feature in every way ... We absolutely dont need 2 places to
-save", then "lets go for option B". Part 1 (this job): rebuild the
+of the statistics screen page): the user preferred to remove the
+built-in save feature entirely rather than keep two places to
+save, and chose option B. Part 1 (this job): rebuild the
 statistics screen as our own, in the original's look, with SAVE opening our
 SAVE GAME; nothing in Modernized writes a game save to the memory card.
 Part 2 is D20D (richer lines), with the counters that need research in D20E.
@@ -1614,7 +1611,7 @@ level; SAVE opens SAVE GAME, a save there returns to the statistics screen
 and its slot loads back onto it; no memory card save is reachable in
 Modernized; two-player and Vanilla unchanged; the user judges it in play.
 
-**Done (user-accepted 2026-10-21: "i can confirm its now working and positioned correctly with the overlap ... i think we can close out the current work, just to break this task down a bit, as it is indeed working fine now."), [note 179](documentation/179-d20b-statistics-screen.md).** Follow-ups opened by the user: D20F (selectable CONTINUE / SAVE GAME) and D20D (richer statistics, already opened).
+**Done (user-accepted 2026-10-21; the user confirmed it works and is positioned correctly with the overlap, and closed it to break the task down), [note 179](documentation/179-d20b-statistics-screen.md).** Follow-ups opened by the user: D20F (selectable CONTINUE / SAVE GAME) and D20D (richer statistics, already opened).
 
 First implementation (2026-10-21):
 Implementation: `game_menu.cpp` Page::Stats. The original mode 2 screen
@@ -1675,9 +1672,9 @@ statistics are the original's (they had no SAVE).
 
 ### D20C - Colours sometimes wrong after loading a savestate
 
-Opened 2026-10-21 (user, after accepting D20): "when loading, sometimes the
-colors are screwed up? i cant explain, try loading several times. i was
-testing with my save in slot one." Intermittent; seen with quick load / LOAD
+Opened 2026-10-21 (user, after accepting D20): when loading, the
+colours are sometimes wrong; try loading several times (seen while
+testing with the save in slot 1). Intermittent; seen with quick load / LOAD
 GAME of the player's UI slot 1. Not investigated yet. Reproduce on a private
 copy of a comparable save (never the player's own files): load repeatedly,
 capture the bad frames, and find which state the load leaves wrong (palette /
@@ -1687,7 +1684,7 @@ whether F7 loads show it too and whether it relates to D20A.
 **Acceptance:** repeated loads of the reported kind of save show correct
 colours every time; the cause is recorded; Vanilla unchanged.
 
-**Done (user-accepted 2026-10-21: "rock solid. it's working! the artifacting is no longer present upon load. i recreated the steps here and it's all fine."), [note 178](documentation/178-d20c-savestate-mod-memory.md).**
+**Done (user-accepted 2026-10-21; the user repeated the steps and the artifacting no longer appears on load), [note 178](documentation/178-d20c-savestate-mod-memory.md).**
 Reproduced on a private level 3 mine save with the player's settings (first
 person, 120 Hz, OpenGL 4x): F6 once, then walk/turn and F9 repeatedly. Before
 the fix, load 4 showed scrambled textures, load 7 wrong textures and colours
@@ -1733,11 +1730,11 @@ the game's fonts; mock-up first, as the user approved the D19 menus.
 **Acceptance:** a user-approved layout; every value matches the game; best
 times persist across launches and are per difficulty; Vanilla unchanged.
 
-**Done (user-accepted 2026-10-21: "accepted! ... close this work out, fully accepted").** D11G opened from the same message.
+**Done (user-accepted 2026-10-21).** D11G opened from the same message.
 
 **Work log (2026-10-21, Needs playtest; [note 181](documentation/181-d20d-richer-statistics.md)).**
-Mock-up drawn in the game (real fonts and values); user: "layout is approved",
-"dont mention cheats", the game timer (rewound by savestate loads) "is fine",
+Mock-up drawn in the game (real fonts and values); the user approved the layout,
+asked not to mention cheats, accepted the game timer (rewound by savestate loads),
 and asked for the real `%` and `!` as in the font picker.
 Implementation (`game_menu.cpp`, `draw_stats`): level name, DIFFICULTY:
 (`0x800c3d7c`, the game's difficulty names), then 13 apart ENEMIES KILLED,
@@ -1770,11 +1767,11 @@ across several levels.
 **Acceptance:** each counter is documented with its source and checked on at
 least three levels; unverified ones stay off the screen.
 
-**Done (user-accepted 2026-10-22: "lock it in, this is complete. close it out").**
+**Done (user-accepted 2026-10-22).**
 
 **Work log (2026-10-22, Needs playtest; [note 183](documentation/183-d20e-statistics-research.md)).**
-User (during the work): "i am not bothered about including accuracy ... we
-can mention it in passing somewhere"; no backlog job for it. Damage taken is
+User (during the work): accuracy need not be included; it
+can be mentioned in passing; no backlog job for it. Damage taken is
 parked with it (the original has no counter; it would need our own hook and a
 savestate sidecar).
 Kills `+0x3b6` come from the credit routine `0x8003d8a4` (Duke as killer
@@ -1801,11 +1798,11 @@ of Y as the game counts them; levels ended with `endlevel`.
 
 ### D20F - Statistics screen choices as a selectable list
 
-Opened 2026-10-21 (user, after accepting D20B): "the statistics screen
-firstly using "V" is legacy controls, and is in no way clear to the end user,
-who currently we can assume is using a mouse and keyboard, that V is the way
-to invoke the save screen for example. so can continue and save game be made
-selectable?" Replace the PS1 prompt pair (Cross CONFIRM / Square SAVE) with
+Opened 2026-10-21 (user, after accepting D20B): the statistics screen
+uses V, a legacy control that is not clear to
+a mouse and keyboard player as the way
+to open the save screen; make CONTINUE and SAVE GAME
+selectable. Replace the PS1 prompt pair (Cross CONFIRM / Square SAVE) with
 a highlighted list in the style of the pause and death lists: CONTINUE and
 SAVE GAME (CONTINUE first), Up / Down and the wheel move, Enter / X choose.
 CONTINUE only where the original offers no SAVE (before the final ending,
@@ -1818,7 +1815,7 @@ may need to move up for the list).
 both choices; CONTINUE and SAVE GAME behave as in D20B; the user approves the
 layout; Vanilla unchanged.
 
-**Done (user-accepted 2026-10-21: "thats so much better! lock it in, close it out, 10/10"), [note 180](documentation/180-d20f-statistics-list.md).**
+**Done (user-accepted 2026-10-21), [note 180](documentation/180-d20f-statistics-list.md).**
 Implementation (`game_menu.cpp`, Page::Stats): the five lines sit 25 higher;
 under them, at a fixed place (row + 95, 19 apart, menu font, blue
 highlighted) CONTINUE and SAVE GAME, with SELECT / CONFIRM at the bottom
@@ -1898,7 +1895,7 @@ and appropriate visual/regression evidence; preserve player originals.
 
 ### D20I - LEVEL STATS (time, kills, secrets) in the bottom-left corner; LEVEL STATS and FPS toggles in DISPLAY
 
-**Status: Done (user-accepted 2026-11-03: "lock it in and close it out, this is awesome!"; [note 376](documentation/376-d20i-level-stats.md)). Dependencies: D20E, D20D, D24A.** EDuke32 shows three
+**Status: Done (user-accepted 2026-11-03; [note 376](documentation/376-d20i-level-stats.md)). Dependencies: D20E, D20D, D24A.** EDuke32 shows three
 small lines above its status bar in the bottom-left corner: `T: 3:03.39`,
 `K: 12/36`, `S: 2/7`, the letters red and the values a light gold-beige
 (reference: `research/screencaps/level-stats.png`). The user wants the same
@@ -1952,10 +1949,10 @@ the user's playtest.
 
 ### D20J - LEVEL STATS make room for status panels (oxygen meter and others)
 
-**Status: Done (user-accepted 2026-11-06; [note 406](documentation/406-d20j-air-box-right.md)). 2026-11-06: the user chose to move the air box to the right with the other countdowns instead of moving LEVEL STATS; see the work log. Dependencies: D20I.** User (2026-11-05): "the oxygen meter
-goes behind the stats panel. that stats panel needs to act dynamically, as
-with our other HUD elements, and the oxygen meter or any other status panels
-that want to appear there move it upwards." Reference screenshot named
+**Status: Done (user-accepted 2026-11-06; [note 406](documentation/406-d20j-air-box-right.md)). 2026-11-06: the user chose to move the air box to the right with the other countdowns instead of moving LEVEL STATS; see the work log. Dependencies: D20I.** User (2026-11-05): the oxygen meter
+goes behind the stats panel; the stats panel should act dynamically, as
+the other HUD elements do, and move up for the oxygen meter or any other status panel
+that appears there. Reference screenshot named
 `stats-oxygen.png` (screencaps folder); not yet on disk as of 2026-11-05, so
 ask the user for it before starting. The D20I `T:` `K:` `S:` block (bottom
 left, above the HUD, [note 376](documentation/376-d20i-level-stats.md)) is
@@ -1973,8 +1970,8 @@ and Vanilla unchanged.
 
 **Status: Done (user-accepted and closeout authorized 2026-11-20). Dependencies: none.**
 
-User, 2026-11-16: "when we grey out lighting, live shadows etc, the options
-kinda blink/flicker as we navigate the menu options". The rows a setting
+User, 2026-11-16: when lighting, live shadows and similar are greyed out, the options
+blink or flicker while navigating the menu. The rows a setting
 disables are drawn grey (game_menu.cpp, D19N: "a row with no effect now:
 dimmed (its label blue under the cursor)"); moving the cursor makes them
 blink.
@@ -2001,7 +1998,7 @@ at 60 and 120, Vanilla menus unchanged.
   "leave it lit" and drew that row at full brightness for one frame. In
   OPTIONS > DISPLAY the menu uses about 7.3 KB of ring a frame, so it wraps
   about 3.3 times a second at a drifting point; cursor moves change the
-  description text and shift that point, hence "blinks as we navigate".
+  description text and shift that point, hence the blinking during navigation.
 - **Fix** (`recomp/src/ttk/game_menu.cpp`, `each_glyph`): walk the packets
   across the wrap with the original's own rule - from the cursor before to the
   last whole packet before the end, then from the start to the cursor after.
@@ -2029,7 +2026,7 @@ at 60 and 120, Vanilla menus unchanged.
 
 #### Work log 2026-11-20 - accepted and closed out
 
-User playtest on the real display: "fixed. lock it in and close it out".
+User playtest on the real display: fixed. User accepted.
 Done.
 
 ### D21 - Reworked SOUND menu and configurable C held crouch
@@ -2077,7 +2074,7 @@ gameplay/capture/menus intact.
 
 ### D26A - Debug level-select panel for whole-game testing
 
-**Accepted - 2026-10-04.** User: "excellent! mark as accepted." Backtick console `levels` lists the 21 levels
+**Accepted - 2026-10-04.** User accepted. Backtick console `levels` lists the 21 levels
 the original title level-select cheat offers (game names from `0x800c3d2c`);
 `level N` ends the current level with the pause menu's restart code (0xfd) and
 switches the index inside the original mode 1 init, which loads level N.
@@ -2127,9 +2124,9 @@ remains unchanged. User gameplay confirmation required.
 
 ### D26C - Console command history
 
-**Accepted (2026-10-06): "im happy with all progress tonight".** Built the same
-evening the user asked again ("please allow me to press up in the console to get
-the last command typed. also a history command would be pretty neat too"):
+**Accepted (2026-10-06).** Built the same
+evening the user asked again (Up in the console recalls
+the last command typed, plus a history command):
 Up/Down recall (newest first; Down past the newest clears the line) and a
 `history` command (64 kept, consecutive duplicates once), in the framework
 `main.cpp` console. Checked through the real console: Up recalled
@@ -2177,9 +2174,9 @@ confirms.
 
 ### D26E - Debug spawn console command
 
-**Accepted (2026-10-06): "im happy with all progress tonight".** User: "is there a command we can use that can
-summon one of these items in front of duke? for debugging purposes", then "yes
-spawn indeed", pointing at EDuke32's `spawn`
+**Accepted (2026-10-06).** User request: a debug command that
+summons one of these items in front of Duke, a `spawn` command,
+pointing at EDuke32's `spawn`
 (https://wiki.eduke32.com/wiki/Spawn). For the D24A icon work.
 
 `spawn <item|type>` and `items` in the backtick console (Modernized only).
@@ -2195,19 +2192,18 @@ unchanged. The user confirms it is useful for the icon work.
 
 ### D26F - Spawning in-game items, continued (mission items)
 
-**Done on user acceptance (2026-10-07): "this is awesome. it works! the
-crystals really do work."** Built as approved: `spawn 1761` / `2761` /
+**Done on user acceptance (2026-10-07; the
+crystals work).** Built as approved: `spawn 1761` / `2761` /
 `3761` drop the real red / blue / green crystal, collected by walking over it.
-Also the project's first custom-pickup contract (user: "the wider effect here
-is we're now about to learn how to make custom pickups. so document this
-heavily"): [note 117](documentation/117-d26f-crystals.md), "Custom pickups".
-Research, as first logged: User: "in the first level (which you can easily reach by going to slot
-4), can you check why spawning the green crystal doesnt show it in the
-inventory? spawning the subway key on the other hand does show it in the
-inventory. My guess was that the crystals are all palette swapped versions of
-the green crystal and the in game items have special properties", then "we can
-stand this up as a logged research job too. 'ability to spawn in game items
-continued' or something".
+Also the project's first custom-pickup contract (the user asked for it to be documented
+heavily, since it shows how to make custom pickups): [note 117](documentation/117-d26f-crystals.md), "Custom pickups".
+Research, as first logged: the user asked why, in the first level (reachable from slot
+4), a spawned green crystal does not show in the
+inventory while a spawned subway key does, guessing
+that the crystals are palette-swapped copies of
+the green crystal and the in-game items have special properties, and asked for
+a logged research job (spawning in-game items,
+continued).
 
 **Findings (verified).** See [note 117](documentation/117-d26f-crystals.md).
 - `spawn green energy crystal` makes type 761, a walk-over pickup whose original
@@ -2225,7 +2221,7 @@ continued' or something".
 - The subway key (153) works because its dispatcher case sets item 6, which
   level 0 names.
 
-**Approved design (2026-10-07, user: "that's how it should work, i love it!").**
+**Approved design (2026-10-07, user-approved).**
 Spawnable mission crystals. It combines what the cheats show (a crystal counts
 once its flag is set) with `spawn` (the real crystal object in front of Duke).
 1. `spawn 1761` / `2761` / `3761` (or `spawn red/blue/green energy crystal`)
@@ -2262,11 +2258,11 @@ play; a spawned crystal across savestate load or level change (forgotten).
 
 ### D26G - Console key repeat
 
-**Done (user-accepted 2026-10-20): "lock it in and close it out!!".** Held Backspace and held characters now take
+**Done (user-accepted 2026-10-20).** Held Backspace and held characters now take
 the OS key repeat (framework `main.cpp` `debug_console_event` no longer drops
 SDL repeat events for them). Checked with real X keys; see the 2026-10-20 work
-log. User request, 2026-10-08:** "Hold down backspace or other characters
-within the console to repeat". Holding Backspace or a character key in the
+log. User request, 2026-10-08:** holding Backspace or other characters
+in the console repeats them. Holding Backspace or a character key in the
 backtick console should repeat it after the usual delay, like a desktop text
 field (SDL key repeat or a host timer), without affecting gameplay input.
 
@@ -2276,9 +2272,9 @@ confirms.
 
 ### D26H - Spawned weapons land far enough ahead of Duke
 
-**Status: Done (user-accepted 2026-11-02). Dependencies: D26E (debug spawn).** User: "make sure the
-weapons spawn a little in front of duke because when i spawn a flamethrower
-for example, duke automatically picks it up." `spawn` places the item
+**Status: Done (user-accepted 2026-11-02). Dependencies: D26E (debug spawn).** User request: spawn
+weapons a little in front of Duke, because a spawned flamethrower,
+for example, was picked up at once. `spawn` places the item
 `spawn_distance` (600 units) along the camera view (`recomp/src/ttk/spawn.inc`),
 then it bounces and settles like a dropped item; a weapon such as the
 flamethrower can end up within Duke's pickup reach straight away.
@@ -2295,8 +2291,8 @@ behave; the user's playtest (flamethrower).
 
 ### D26I - Console: the numpad types
 
-**Status: Done (user-accepted 2026-11-03: "confirmed working"). Dependencies: D26 (console), D26G (key repeat).** User:
-"make the numpad work with the console." The console's key handler
+**Status: Done (user-accepted 2026-11-03). Dependencies: D26 (console), D26G (key repeat).** User request:
+make the numpad work in the console. The console's key handler
 (`debug_console_event` in the runtime `main.cpp`, a framework file tracked
 through `recomp/patches/time-to-kill-accepted-source.patch`) maps only the
 main-row letters, digits, space, `-` and `=`; keypad Enter already runs the
@@ -2393,11 +2389,11 @@ gadget, first and third person):
 ### D26L - Console review: a rock-solid backtick console
 
 **Status: Done (2026-11-27, user-accepted; D26L1-D26L5, shell-style blank lines on Enter and tab completion all Done; note 569). Dependencies: D26, D61.**
-User, 2026-11-25, after the D61 `goto` help was redone: "stand up a backlog
-job for just a review of the cli, and enhance it so it feels like a more rock
-solid experience for the user. im even thinking we add in a caret. fix up some
-missing characters we dont have such as the pipe, in the font that we use.
-dont work on that part yet".
+User, 2026-11-25, after the D61 `goto` help was redone: open a backlog
+job to review the console and make it feel more
+solid, possibly with a caret, and to add
+missing characters such as the pipe to its font; not to be
+worked on yet.
 
 Starting points:
 
@@ -2429,8 +2425,8 @@ Starting points:
 
 Work log:
 
-- 2026-11-27 - tab completion (Done, user-accepted: "lock it in and close it out. amazing work"; D26L closed). Selected by the user ("work
-  on D26L tab completion"). **Tab** completes the word at the caret, as bash
+- 2026-11-27 - tab completion (Done, user-accepted; D26L closed). Selected by the user (D26L
+  tab completion). **Tab** completes the word at the caret, as bash
   does with show-all-if-ambiguous. One match completes the word and adds a
   space. Several extend to their common prefix. A Tab that cannot extend
   echoes `> line` and lists the matches in aligned tabbed rows (D26L4 tab
@@ -2460,9 +2456,9 @@ Work log:
     names are not filtered).
   - See [note 569](../documentation/569-d26l-tab-completion.md) and the
     manual's "Tab completion in the console".
-- 2026-11-27 - shell-style blank lines (Done, user-accepted: "excellent work! lock it in and close it out"). User: "like the linux
-  console, i wanna be able to press enter a few times and it makes a new line
-  ... exactly like pressing enter on a blank line on linux". Enter on an empty
+- 2026-11-27 - shell-style blank lines (Done, user-accepted). User request: as in a Linux
+  shell, pressing Enter on a blank line
+  adds a new line each time. Enter on an empty
   line now echoes the bare `> ` prompt into the scrollback (before, nothing
   happened), so repeated presses open space between commands. A line of only
   spaces is blank too: it echoes as typed and runs nothing (before:
@@ -2481,10 +2477,10 @@ Work log:
 **Status: Done (2026-11-27, user-accepted). Part of the D26L console review; the
 caret from D26L is built here at the user's request. See
 [note 565](../documentation/565-d26l1-console-copy-paste.md).**
-User, 2026-11-27, after testing `goto` lines from a report: "stand up a backlog
-job in the mean time which is to allow copy and paste into the console ...
-they can actually go into that overarcing story we'll look at for improvements
-to the console later on".
+User, 2026-11-27, after testing `goto` lines from a report: open a backlog
+job for copy and paste in the console, as part
+of the wider console
+review to come.
 
 Today the console takes only typed keys: the framework console
 (`recomp/psxrecomp/runtime/src/host_osd.c`) makes no clipboard calls, so a
@@ -2515,11 +2511,11 @@ and runs; Ctrl+C then Ctrl+V of a typed line gives the same line; multi-line
 and over-long pastes behave as documented; user playtest.
 
 **Work log (2026-11-27, Needs playtest).** Discussed first, then a clickable
-mock-up (private artifact) settled the behaviour. User: "i wasnt thinking of
-right click for the menu, i was thinking right click pastes. middle click,
-also scratch that. drag, double, and triple click is solid", "add the caret in
-too", "we should have instant copy on select too", "multi line paste runs each
-line", "build it out. ok fine add ctrl+w and ctrl+u".
+mock-up (private artifact) settled the behaviour. The user chose: right click
+pastes (no menu), no middle click,
+drag, double and triple click as mocked up, the caret,
+instant copy on select, multi-line paste running each
+line, and Ctrl+W and Ctrl+U.
 
 - Caret editing (Left / Right, Ctrl for words, Home / End, Delete, Ctrl+W,
   Ctrl+Backspace, Ctrl+U, Shift selection, Ctrl+A), click to place it.
@@ -2547,7 +2543,7 @@ line", "build it out. ok fine add ctrl+w and ctrl+u".
   Shift+Insert into the game, copy out into another app). Dragging above the
   top row does not auto-scroll.
 
-**Closed out (2026-11-27, Done).** User: "lock it in and close it out. im so happy with it". Left for D26L: drag
+**Closed out (2026-11-27, Done).** User accepted. Left for D26L: drag
 auto-scroll above the top row, wider keyboard typing, the pipe glyph.
 
 ### D26L2 - Console syntax highlighting
@@ -2555,7 +2551,7 @@ auto-scroll above the top row, wider keyboard typing, the pipe glyph.
 **Status: Done (2026-11-27, user-accepted; part of the D26L console review). See
 [note 567](../documentation/567-d26l2-console-syntax-highlighting.md).
 Dependencies: D26L (font glyphs, the command review); best after D26L1.**
-User, 2026-11-27: "another which is syntax highlighting for the console".
+User request, 2026-11-27: syntax highlighting for the console.
 
 Wanted:
 
@@ -2582,8 +2578,7 @@ Acceptance: commands, keywords, numbers and unknown words visibly distinct
 while typing and in `goto help`; no extra GPU cost with the console open at
 180 Hz (D23S measure); user playtest.
 
-**Work log (2026-11-27, Needs playtest).** User: "you can make all the
-decisions on this one, work autonomously".
+**Work log (2026-11-27, Needs playtest).**
 
 - **Colours:**
   - Typing: gold commands, cyan keywords, green numbers, violet run-time
@@ -2626,15 +2621,15 @@ decisions on this one, work autonomously".
   - Reply tones are read from wording (note 567, Limits).
   - Tab completion stays a D26L item; it can use the same table.
 
-**Closed out (2026-11-27, Done).** User: "lock it in and close it out". Left for D26L: the command review, tab completion (from this table), drag auto-scroll.
+**Closed out (2026-11-27, Done).** User accepted. Left for D26L: the command review, tab completion (from this table), drag auto-scroll.
 
 
 ### D26L3 - Every printable character in the TTK fonts
 
 **Status: Done (2026-11-27, user-accepted). Part of the D26L console review. See
 [note 566](../documentation/566-d26l3-full-ascii-glyphs.md).**
-User, 2026-11-27: "work on D26L - can we also get the ttk fonts document
-updated with the new expanded glyph set".
+User request, 2026-11-27, with D26L: update the TTK fonts document
+with the expanded glyph set.
 
 Acceptance: every printable ASCII character draws in the TTK style in the
 console and the other host text (no 8x8 fallback, no `?`); the console takes
@@ -2670,27 +2665,25 @@ look on the real display.
 - Remaining: the user's look on the real display (`&`, `*`, `^`, `~` at 11 px
   are the least certain).
 
-**Revision (2026-11-27).** User: "the only ones to just take a little quick
-look at improving are ~ and ^ as they look extra skinny on the TTK italics,
-and then { and } dont quite land in appearance for me either". `^` and `~`
+**Revision (2026-11-27).** The user asked for a quick
+look at ~ and ^, which looked very thin in the TTK italics,
+and at { and }, whose look did not work. `^` and `~`
 regenerated as thicker strokes in both fonts; `{ }` redrawn as classic braces
 (straight sides, flat hooks, a short point); drawn Medium glyphs keep their
 lit texels on thin diagonals. Font tests pass; page and showcase regenerated
 (note 566 section 5).
 
-**Closed out (2026-11-27, Done).** User: "lock it in and close it out". Left for D26L: the command review (help, errors, Modernized-only refusals), tab completion, drag auto-scroll. Six runtime tests outside CI fail with or without
+**Closed out (2026-11-27, Done).** User accepted. Left for D26L: the command review (help, errors, Modernized-only refusals), tab completion, drag auto-scroll. Six runtime tests outside CI fail with or without
   this change (note 566).
 ### D26L4 - Console lists that read at a glance
 
 **Status: Done (2026-11-27, user-accepted). Part of the D26L console review (its
 command review). See [note 568](../documentation/568-d26l4-console-lists.md).
 Dependencies: D26L, D26L2 (reply colours, the command table).**
-User, 2026-11-27, selecting D26L: "so i dont know if it falls into syntax
-highlighting or not but stuff like "levels" for example, it just feels like a
-brick wall of text. it shows the hidden levels, and the multiplayer levels too
-(it's opened up the ability to warp to the multiplayer levels i believe from
-the level command, if im not mistaken???). anyway, i'd say lets do another
-autonomous session".
+User, 2026-11-27, selecting D26L: output such as `levels` reads
+as a wall of text, and it lists the hidden and multiplayer levels
+(possibly allowing a warp to the multiplayer levels from
+the level command).
 
 Wanted: lists in the console (`levels` first) that read at a glance instead
 of a wall of text, and the D26L review's consistent help and errors.
@@ -2698,7 +2691,7 @@ of a wall of text, and the D26L review's consistent help and errors.
 Acceptance: `levels`, `help`, `items` and the other lists read clearly on the
 real display; Vanilla unchanged in play; user playtest.
 
-**Work log (2026-11-27, Needs playtest).** Autonomous session.
+**Work log (2026-11-27, Needs playtest).**
 
 - Cause found offscreen: the proportional console font never lined up
   space-padded columns, the shared wrap dropped every leading space, all text
@@ -2727,18 +2720,17 @@ real display; Vanilla unchanged in play; user playtest.
   and screenshots in Modernized and Vanilla, patch verified against the pinned
   framework (99 files). Not yet seen on the real display.
 
-User playtest, 2026-11-27: accepted ("absolutely stunning work!! lock it in
-and close it out"). Done.
+User playtest, 2026-11-27: accepted. Done.
 
 ### D26L5 - Bolder ^ and ~, and a redrawn ]
 
 **Status: Done (2026-11-27, user-accepted). Quick follow-up to D26L3 (part of the
 D26L console review). Dependencies: D26L3.**
-User, 2026-11-27: "i want to review some of the glyphs again ~ and ^ are too
-thin still, can we thicken it up. i think you misunderstood me last time when
-i said it's too thin and you horizontally made them a little wider. dont
-change that anymore, but they need a bit of boldness to them / then ] appears
-a bit rough looking, can you redo this one".
+User, 2026-11-27: ~ and ^ are still too
+thin and need bolder strokes (the last revision widened them
+horizontally, which should
+stay as it is); ] looked
+rough and should be redrawn.
 
 Wanted: `^` and `~` in TTK Medium and Big Italic with heavier strokes at their
 current widths; a clean `]`.
@@ -2747,7 +2739,7 @@ Acceptance: the glyphs keep their D26L3 widths; `^` and `~` read with the
 weight of the letters and the hyphen; `]` is a clean mirror of `[`; user look
 on the real display.
 
-**Work log (2026-11-27, Needs playtest).** Autonomous quick job; details and
+**Work log (2026-11-27, Needs playtest).** Quick job; details and
 evidence in [note 566 section 6](../documentation/566-d26l3-full-ascii-glyphs.md#6-d26l5-bolder--and--a-redrawn--2026-11-27).
 
 - `^` (Medium and Big Italic): widths unchanged (13, 21); one row taller, the
@@ -2763,7 +2755,7 @@ evidence in [note 566 section 6](../documentation/566-d26l3-full-ascii-glyphs.md
   console-syntax native tests and the Python suite pass. Remaining: the user's
   look on the real display.
 
-Accepted by the user on 2026-11-27: "this is awesome. lock it in close it out. a solid, and aesthetically pleasing, and functional, easy to use console".
+Accepted by the user on 2026-11-27.
 
 ### D29 - Progression items and objectives legibility (research and design first)
 

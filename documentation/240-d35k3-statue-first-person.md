@@ -4,7 +4,7 @@
 
 ## Acceptance
 
-User: "lock it in and close it out". D35K3 is accepted and closed. The
+User accepted. D35K3 is accepted and closed. The
 implementation, tests, manual and documentation are authorized for commit/push
 as MusicMonsterMod. No post-acceptance gameplay changes, builds or launches.
 The validation limits below remain recorded; no additional coverage is implied.

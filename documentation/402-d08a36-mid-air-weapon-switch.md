@@ -1,14 +1,13 @@
 # D08A36 - Weapon switching in mid air
 
-2026-11-06. Done, user-accepted at revision 2: "confirmed working!! lock it
-in, and close it out". Executable
+2026-11-06. Done, user-accepted at revision 2. Executable
 `c1e6f6239caaac7bdd8421eef3c5d3d404cdaa12457ec1606eee0be8a962772b` is the
 regression baseline. No framework edit; the runtime patch export is
 unchanged.
 
 ## Report and cause
 
-U (2026-11-05): "weapons cannot be changed in mid air". Load any save, jump,
+U (2026-11-05): weapons could not be changed in mid air. Load any save, jump,
 and the number keys, the mouse wheel and ; / ' do nothing.
 
 L, private research run (slot 8, `dnstuff`, shotgun drawn): writing the
@@ -59,7 +58,7 @@ hash unaffected.
 
 ## Revision 2: the switch is ready in the air (2026-11-06)
 
-U: "switching works, but you cant start shooting until you land!"
+U: switching worked, but Duke could not start shooting until he landed.
 
 L, private runs: firing itself works in the air. A jump with no switch fires
 the shotgun in mode 9 (ammo 200 -> 195 before the landing), and after a

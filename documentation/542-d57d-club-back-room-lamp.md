@@ -1,8 +1,8 @@
 # D57D - The strip club's back-room lamp gives light
 
-2026-11-22. **Done, user-accepted** ("lock it in and close it out!! thats excellent."). Follow-up: D57K, the hanging ceiling lamp (prop type 229) in room 8.
-User, 2026-11-14 (playthrough commentary): in the strip club, "the lamp
-inside the secret room should be a real light". Acceptance: the room and
+2026-11-22. **Done, user-accepted**. Follow-up: D57K, the hanging ceiling lamp (prop type 229) in room 8.
+User, 2026-11-14 (playthrough commentary): in the strip club, the lamp
+inside the secret room should be a real light. Acceptance: the room and
 the objects in it take the lamp's light.
 
 Private runs only: lab `recomp/analysis/d57d/` (local; the D57J probe with a

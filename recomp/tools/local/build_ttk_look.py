@@ -15,9 +15,8 @@ faces only), and a source:
   own    a texture the hidden level already has (no upload);
   art    the project's own painting (recomp/assets/hidden-levels), uploaded
          and drawn through a CLUT of the level's own;
-  drak   (True Grit's totem head, user 2026-11-26: "texture the head to be
-         similar to that of one of the draks ... colored up nice to match the
-         aesthetic of the totem pole") the lizard guardian's own head profile
+  drak   (True Grit's totem head, user 2026-11-26: texture the head like
+         one of the Draks, coloured to match the totem pole) the lizard guardian's own head profile
          and scales from True Grit's raw image, recoloured by brightness into
          the totem's gold ramp (CLUT 0x1438), with UVs projected from the
          head's vertices (DB04MOD.BIN): side faces take the profile (snout

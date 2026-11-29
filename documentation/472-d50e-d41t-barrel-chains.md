@@ -1,9 +1,9 @@
 # 472 - D50E and D41T: the barrel crash and one light per explosion chain
 
-Session of 2026-11-14 (evening), on ripspace (the desktop: RTX GPU, 16
-threads). User: "Work on D50E, then D41T, autonomously and completely ... The
-goal is that I can blow up the barrels in RESISTANCE IS FEUDAL and keep
-playing." Both built; accepted and closed the same evening (user: "lock it in and close it out! it 100% works").
+Session of 2026-11-14 (evening), on (the desktop: RTX GPU, 16
+threads). Scope (selected by the user): D50E, then D41T;
+the goal is that the barrels in RESISTANCE IS FEUDAL can be blown up and play
+continues. Both built; accepted and closed the same evening (user-accepted: it works).
 
 Lab: `recomp/analysis/d50e/lab.py` (local), from the perf lab, with its own
 empty card directory: a new game from the title, the console's `level 7` and

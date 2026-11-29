@@ -55,7 +55,7 @@ recorded; volume-channel hooks prepared for D21 without requiring the full menu.
 ### D18C - Load-sensitive crackle at construction signs and train ledge
 
 **Status: Done (user-confirmed 2026-10-30: no audio issues on repeated play of
-the scene "in a long time").** Closed on the user's playtest with no code
+the scene for a long time).** Closed on the user's playtest with no code
 change; no cause was isolated. Reopen if the crackle is heard again. The
 original report and acceptance plan below are retained as history.
 
@@ -79,7 +79,7 @@ coordinate D17G/H without duplicating those movement fixes.
 
 ### D18D - Music silent after death and Continue until Duke's next voice line
 
-**Done (user-accepted 2026-10-21: "i can confirm the music started with no further issue. lock it in, close it out").** Cause found in the emulated CD drive, not
+**Done (user-accepted 2026-10-21: the music started with no further issue).** Cause found in the emulated CD drive, not
 the menus: at Continue the game seeks back to the music's saved position a
 few sectors away from where death paused the drive. The runtime finished
 that near seek in 0x800 cycles, inside libcd's `CdControl`, before the game
@@ -110,9 +110,9 @@ crackle routes or pause/menu audio. Use private save/card copies only.
 
 ### D18E - Challenge stages have no music
 
-**Todo. User request, 2026-10-08:** "challenge level has no music. What are our
-options here? Would be ideal to reuse appropriate music from the game on these
-levels." User's suggested mapping:
+**Todo. User request, 2026-10-08:** the challenge levels have no music; find
+the options, ideally reusing appropriate music from the game on these
+levels. User's suggested mapping:
 
 | Level | Stage | Setting | Music |
 | --- | --- | --- | --- |
@@ -210,8 +210,8 @@ Maintain a level-by-level matrix for loading, progression items, enemies, weapon
 
 ### D22A - Portal transition loses Modernized controls and first person (slot 7)
 
-**Accepted (2026-10-04, user playtest).** "Level 2 is working and is completely
-playable. The teleport/level transition is functioning correctly." Cause found
+**Accepted (2026-10-04, user playtest).** Level 2 works and is completely
+playable; the teleport level transition works correctly. Cause found
 and fixed: the control lease
 authenticated only the LEVEL00 overlay body; the portal loads LEVEL01.OVR over
 the same base, so it failed closed. LEVEL01 is now an authenticated level
@@ -249,9 +249,9 @@ control/view continuity. Do not infer full-campaign support from this one route.
 
 ### D22B - Modern controls and first person in every level and transition
 
-**Accepted (2026-10-05, user: "Accepted.").** The user then played large parts
+**Accepted (2026-10-05, user accepted).** The user then played large parts
 of the game through `level N`: armed rolls (Ctrl) in Level 9 work, and general
-game-wide playability is "very encouraging". Executable
+game-wide playability is very encouraging. Executable
 `5b486ce0ba6ad569d03f0246a8a82edc81631c0c350a50f5eb3153e42c394017` is the
 regression baseline. Candidate summary: all 21 selectable levels now authenticate
 (one rule derived from the owned disc by `tools/local/level_overlay_guards.py`);
@@ -262,8 +262,8 @@ pause, level select) return by themselves. Swimming first person is D11E.
 See the work log and [note 102](documentation/102-d22b-every-level.md).
 
 Selected as the follow-up to D26A, 2026-10-04. User, on
-accepting D26A: "the modern controls dont carry over, and first person etc. so
-stand up the next job ... as making all that work." D26A now reaches every
+accepting D26A: the modern controls, first person and the rest did not carry
+over; the next job is to make all of that work. D26A now reaches every
 level: `levels` / `level N` in the backtick console. Offscreen survey
 (documentation/101): Modernized controls and first person are live only in
 LEVEL00 (TIME TO KILL) and LEVEL01 (DUKE HILL). In the other 19 selectable
@@ -273,9 +273,9 @@ and third-person view return. Scope includes the selected first-/third-person
 view, mouse look, view aiming and the Modernized conveniences, not only
 movement.
 
-Earlier direction, 2026-10-04: "There should basically be no situation
-where the classic controls override modern controls ideally. We want full,
-total modernization, and full ownership of the controls system end to end."
+Earlier direction, 2026-10-04: ideally there should be no situation
+where the classic controls override modern controls; the goal is full
+modernization and full ownership of the controls system end to end.
 
 D22A made the lease accept one more authenticated level (LEVEL01). Every other
 level, and every state the lease does not yet cover, still drops back to the
@@ -305,7 +305,7 @@ individual levels, wherever the evidence allows.
 
 ### D22C - Level 11 starts with Legacy controls (control mode must persist)
 
-**Accepted (2026-10-05, user: "I accept this work").** Earlier: Needs playtest. Reproduced and fixed; not specific to Level
+**Accepted (2026-10-05).** Earlier: Needs playtest. Reproduced and fixed; not specific to Level
 11. An F10 release followed by an F10 recapture left automatic capture opted
 out, so the next host release (opening the backtick console for `level N`,
 menus) arrived in the new level with the mouse free and the original
@@ -332,13 +332,13 @@ unchanged; the user confirms.
 
 ### D22D - Energy weapon fires but has no effect on enemies
 
-**Done (user-accepted 2026-10-19, user: "it's perfect!!").** Modernized
+**Done (user-accepted 2026-10-19, user accepted).** Modernized
 view-aimed beams lock onto the enemy under the crosshair and damage it;
 executable `3442279bb8cdde64dbb8d7239586b7f769d5aa311dfae372d61390d1e374ac98`
 is the regression baseline. See the work log below.
 
-**User report, 2026-10-08:** "The energy weapon in slot 7 does not work.
-It fires but it has no effect on enemies." (Key 7, weapon slot 10; its upgraded
+**User report, 2026-10-08:** the energy weapon in slot 7 did not work:
+it fired but had no effect on enemies. (Key 7, weapon slot 10; its upgraded
 form, SUPER ZAPPER, upgrades in place.)
 
 First establish whether this is the original's behaviour or a recomp/
@@ -399,7 +399,7 @@ keeps a stale aim vector). [Note 152](documentation/152-d22d-energy-beam.md).
 
 ### D22I - Enemies and weapons per level
 
-**Status: Done (user-accepted, 2026-11-08: "they are your flying enemies. they are famous in this game for not being easy to kill, only really the energy weapon works on them. however with our hitscan logic, you can shoot them now with the desert eagle. this is amazing and a much welcomed change to the game. well done accepted"); closed 2026-11-08. [Note 412](documentation/412-d22i-enemies-weapons.md). Dependencies: D22E.** Result: all 14 weapons damaged an enemy in every non-boss level; every placed hostile type took damage except 540 (explosives only), 605 (none) and the flyers 44 (killed in play by the user with the Desert Eagle via hitscan) and the untestable 847/848; bosses take damage; no placed weapon or ammo pickup is missing. Split: D22I1; D22I2 resolved by the user (both turrets are the original design). Original scope: per level, confirm the enemy types present spawn, react, take damage and die, and that every weapon available there fires and damages correctly with Modernized aiming (D22D covered the energy weapon on levels 0 and 1 only). Note pickups and ammo that fail to appear. Bosses are D22J.
+**Status: Done (user-accepted, 2026-11-08: type 44 is the flying enemy, known in this game for being hard to kill, with only the energy weapon really working on it; with the hitscan logic the Desert Eagle now hits it, which the user welcomed); closed 2026-11-08. [Note 412](documentation/412-d22i-enemies-weapons.md). Dependencies: D22E.** Result: all 14 weapons damaged an enemy in every non-boss level; every placed hostile type took damage except 540 (explosives only), 605 (none) and the flyers 44 (killed in play by the user with the Desert Eagle via hitscan) and the untestable 847/848; bosses take damage; no placed weapon or ammo pickup is missing. Split: D22I1; D22I2 resolved by the user (both turrets are the original design). Original scope: per level, confirm the enemy types present spawn, react, take damage and die, and that every weapon available there fires and damages correctly with Modernized aiming (D22D covered the energy weapon on levels 0 and 1 only). Note pickups and ammo that fail to appear. Bosses are D22J.
 
 **Acceptance:** enemies and weapons columns filled per level; failures split into dedicated jobs.
 
@@ -411,7 +411,7 @@ keeps a stale aim vector). [Note 152](documentation/152-d22d-energy-beam.md).
 
 ### D22I2 - Damage rules of turrets 540 and 605
 
-**Status: Done (resolved by user report 2026-11-08; no work). Dependencies: D22I.** The D22I sweep found the level 1 gatling turret (540) ignores bullets and dies to explosives, and the level 3 turret (605, health 60000) takes no damage at all. User: 540 "that's actually how the game plays. you have to destroy it with an explosive" (misleading after level 0's Desert Eagle turrets, but kept as is); 605 "is quite simply a turret. the turret cannot be harmed, you have to deactivate it". Both are the original design. [Note 412](documentation/412-d22i-enemies-weapons.md), findings 1-2.
+**Status: Done (resolved by user report 2026-11-08; no work). Dependencies: D22I.** The D22I sweep found the level 1 gatling turret (540) ignores bullets and dies to explosives, and the level 3 turret (605, health 60000) takes no damage at all. User: 540 is how the game plays and has to be destroyed with an explosive (misleading after level 0's Desert Eagle turrets, but kept as is); 605 is simply a turret that cannot be harmed and has to be deactivated. Both are the original design. [Note 412](documentation/412-d22i-enemies-weapons.md), findings 1-2.
 
 ### D22J - Boss encounters
 
@@ -457,10 +457,10 @@ Define representative hardware and scenes, then measure frame pacing, audio unde
 
 ### D23A — Modernized frame-budget regression (guard identity cost)
 
-**Done - 2026-09-29 (user-accepted):** "the in game stutter fix works fine".
+**Done - 2026-09-29 (user-accepted):** the in-game stutter fix works.
 
-User: "that stuttering audio/slowness
-issue" before the D08Q playtest. Reproduced in isolation on this machine:
+The user hit stuttering audio and
+slowness before the D08Q playtest. Reproduced in isolation on this machine:
 Modernized **47.5–49.3 fps** with continuous audio underruns (output fill
 17–34 ms vs 180 ms target) while Vanilla ran 60.0 fps clean; the Sep-27
 build sat at 57.5. Root cause measured: `ttk::identity()` compared all
@@ -482,8 +482,8 @@ stays near/above target with flat underruns; Vanilla unchanged.
 
 ### D23B - Intro FMV stutter: stranded native movie shard
 
-**Done - 2026-09-29.** User: "im still getting the stuttering, but only on
-the fmv at the beginning?" after D23A, then "make the playback more robust".
+**Done - 2026-09-29.** The user still had stutter, but only on
+the intro FMV, after D23A, and asked for more robust playback.
 Cause measured: the native MOVIE.OVR shard's cache folder is keyed by the
 `game.local.toml` overlay config hash, which includes the host hook list.
 The 28 Sep hook additions moved it from `gc01bd77ae` (last shard, 27 Sep) to
@@ -538,7 +538,7 @@ area, low priority and nonblocking. Level numbers follow the D26A console
 
 ### D23E - Stutter with enemies on screen while walking (UI slots 9 and 10)
 
-**Accepted 2026-10-07** (user: these are "now working significantly better"). **User report, 2026-10-05.** Load UI save slot 9 (file 08), look down
+**Accepted 2026-10-07** (user: significantly better now). **User report, 2026-10-05.** Load UI save slot 9 (file 08), look down
 toward the enemies on the ground, then walk left and right: the game stutters
 in this area. The user suspects the characters on screen cause it. UI slot 10
 (file 09) may show the same effect: turn on `dnkroz` first because enemies
@@ -598,10 +598,9 @@ playtest at 100% (its shedding applies whenever emulation falls behind).
 
 ### D23F - Faster timing model: emulation-thread budget for 150% at high refresh
 
-**Accepted (2026-10-05).** User: "the behaviour is amazing. the behaviour is
-absolutely beautiful, and a real pleasure to play ... the responsiveness is
-literally like PC accurate now", and asked to make it "the entire new default
-method of launch". `cpu_timing` defaults to fast from profile schema 26 (older
+**Accepted (2026-10-05).** User: the responsiveness is now like a
+PC game, and the user asked to make it the new default
+launch method. `cpu_timing` defaults to fast from profile schema 26 (older
 saved `accurate` switches once; Vanilla stays accurate). Follow-up work is
 D23G.
 
@@ -619,8 +618,8 @@ the default.
 **Opened 2026-10-05 from D23E.** The user wants the best gameplay
 as the default and likes the faster timing model concept from the Disruptor
 reference ([note 93](documentation/93-disruptor-reference-research.md),
-section 9). They play at 100% CPU for now: at 150% the game felt "different,
-not smoother" and seams looked more visible.
+section 9). They play at 100% CPU for now: at 150% the game felt different,
+not smoother, and seams looked more visible.
 
 D23E evidence ([note 104](documentation/104-d23e-busy-scene-stutter.md)):
 150% draws pixel-identical still images and the same whole/subdivided wall
@@ -658,11 +657,11 @@ Work, in order:
 3. **Cheaper in-between pictures** (optional): fewer GL state changes per
    redraw feed, or drawing redraws off the emulation thread.
 
-User direction (2026-10-05): "im completely happy to build anything new rather
-than patch over old crap". Prefer a clean, purpose-built timing system over
+User direction (2026-10-05): building new is preferred to patching over old
+code. Prefer a clean, purpose-built timing system over
 layering more patches onto the existing cycle model, even when that is larger;
-keep the framework patch export workflow. Savestates: "i genuinely dont mind
-if we lose save states" (2026-10-05), so D23F may change hashed framework
+keep the framework patch export workflow. Savestates: the user accepts losing save
+states (2026-10-05), so D23F may change hashed framework
 headers or generated code identity; say so when it happens, and tests still
 use private copies (never the player's files).
 
@@ -773,10 +772,8 @@ framework files. Still open: the view right after loading slot 2 needs about
 about 5 s after the load. The slot 10 pop-in is room visibility, not frame
 rate (slot 10 holds 120 at 0.66): new job D17AQ.
 
-**Playtest (2026-10-30): part 1 accepted.** User on slot 2: "Buttery smooth
-this is the best it's ever been by far ... it's playing perfectly the
-stability is just absolutely next level ... studio grade quality in terms of
-performance and feel." Part 1 closed out (commit/push authorized 2026-10-30); D23G stays open.
+**Playtest (2026-10-30): part 1 accepted.** User on slot 2: smoother and more stable
+than ever before. Part 1 closed out (commit/push authorized 2026-10-30); D23G stays open.
 
 **Work log (2026-11-01, part 2: dispatch fast path and per-call observers;
 Needs playtest).** Re-profiled on the D17AW build (slot 10 vista, 180 Hz):
@@ -802,8 +799,7 @@ build; old-hash saves load and a new save reloads; Vanilla 59.9-60.0 fields/s,
 framework files. Playtest: usual play, loads from LOAD GAME (existing saves
 must load), a level change, saving a new game and loading it.
 
-**Playtest (2026-11-01): part 2 accepted.** User: "the stability now is
-literally next level. lock it in, close us out!" Executable
+**Playtest (2026-11-01): part 2 accepted.** Executable
 `f53b391249e45ce816b56ef1cf0cb76d7e93cccfcad2001b43faa61da53afd6e` is the regression baseline
 (codegen hash `0xebce51ea`). Part 2 closed out; D23G stays open for steps 3
 and 5.
@@ -823,8 +819,8 @@ about 0.1 of a point and shift D23F's calibration; compiling level overlays
 would save well under one point. Recommendation: close step 3 as measured;
 step 5 remains.
 
-**Decision (2026-11-02): step 3 closed as measured.** User: "let's go with
-your recommendation, then close it out". D23G stays open for step 5 only.
+**Decision (2026-11-02): step 3 closed as measured.** The user approved
+the recommendation. D23G stays open for step 5 only.
 
 **Work log (2026-11-02, step 5: Vanilla flag cost; Needs playtest).**
 [Note 356](documentation/356-d23g-step5-vanilla-flag-cost.md). Measured with
@@ -848,10 +844,8 @@ pass; framework patch unchanged. Executable
 Playtest: a Vanilla session (`run.py --vanilla`) and usual Modernized play,
 same feel, loads and a level change.
 
-**Playtest (2026-11-02): step 5 accepted; D23G Done.** User: "I was really
-thrilled with the performance, the game is feeling better than ever ... The
-save states loaded with no issue in vanilla and modern play too. So i fully
-accept." Session logs: Vanilla slot 1 load clean; Modernized about 14 minutes
+**Playtest (2026-11-02): step 5 accepted; D23G Done.** User accepted: the save
+states loaded with no issue in Vanilla and Modernized play. Session logs: Vanilla slot 1 load clean; Modernized about 14 minutes
 at 59.9-60.0 game fields/s and 180 presents/s (lower minutes only with the
 pause menu open), one brief audio-low pace step right after a load, saves to
 slots 10 and 11 written. Executable
@@ -860,14 +854,13 @@ regression baseline. All D23G steps are done (step 3 closed as measured).
 
 ### D23H - Presents fall from 120 to about 60 over extended play
 
-**Accepted (2026-10-06).** User, after playing with several saves: "i fully
-accept ... this is absolutely wonderful work." See the work log below and
+**Accepted (2026-10-06)** by the user after playing with several saves. See the work log below and
 [note 106](documentation/106-d23h-present-rate-recovery.md).
 
 **Opened 2026-10-06 from the user's evening play on the D23F default
 build** (fast timing, 150%, 120 Hz, executable `e0737a9f...`). User report:
-"after like 10 mins of gameplay, the frame rate goes from the buttery smooth
-120 to what feels/looks like a lower one, like 60 or something." It does not
+after about 10 minutes of gameplay, the frame rate drops from a smooth
+120 to what looks like a lower rate, about 60. It does not
 come back by itself during play.
 After reviewing the log evidence, the user agrees the drop follows savestate
 use (2026-10-06).
@@ -891,7 +884,7 @@ the last five sessions):
 - The game logic rate itself holds: the `[FPS]` lines in `233139` show a
   steady 59.9 game fps (1.00x) between events. The drop the user sees is in
   presents (in-between pictures), not in game speed.
-- Presents per second are not in the session log, so the "about 60" has not
+- Presents per second are not in the session log, so the reported 60 has not
   been measured directly. It is consistent with a present divisor of 2.
 
 **Likely mechanism (from code reading; not yet reproduced):**
@@ -1014,8 +1007,8 @@ display, audio and combat not covered). Options in the note: drop or shrink
 the forensic rings in player builds, add a per-minute memory breakdown and
 keep more logs, or accept a reasoned ceiling. Waiting for the user's choice.
 
-Work log 2026-11-09 (fix, user: "we absoltely dont need to be recording
-audio. yes lets go with your recommendation"): the SIO, SPU, audio event and
+Work log 2026-11-09 (fix; the user confirmed audio need not be recorded
+and approved the recommendation): the SIO, SPU, audio event and
 PCM history rings (about 180 MiB together) are recorded only with
 `PSX_TRACE_HISTORY=1` (`--diagnostics`, `fmv_reliability.py`); counters and
 audio output unchanged. A `[TTK memory] minute N` line breaks resident memory
@@ -1026,8 +1019,7 @@ Vanilla smoke, `ttk-input-test` pass; framework patch exported and verified.
 Remaining: a long real session (window, audio, combat), and the unreproduced
 893 MB case, which the new line will attribute.
 
-Accepted and closed 2026-11-09. User: "in that case, you've done all the testing this time around. i'm playing
-the game now, all is fine. lock this in and close it out".
+Accepted and closed 2026-11-09; the user's play since was fine.
 
 ### D23J - Lighter Polymorph: base cost of the 180 Hz redraws
 
@@ -1097,8 +1089,7 @@ display, and the feel playtest. Left for later: copy-on-write without the
 wide centre (about 0.05 ms a redraw), skipping repeated small uploads (about
 0.05 ms); the lit path's cost belongs to D41G and D41F2.
 
-Closeout, 2026-11-11. User playtest on the medieval level: "the playtest
-felt absolutely perfect"; GPU at most about 50% looking over the whole castle
+Closeout, 2026-11-11. User playtest on the medieval level passed; GPU at most about 50% looking over the whole castle
 from jetpack height (the heaviest view so far), about 40% in UI slot 2 (the
 most drawn in natural play); whole-GPU figures on the windowed desktop.
 Accepted and closed. The real-display, compositor and low-end measurements
@@ -1106,8 +1097,8 @@ move to D23K, with the goal of performance comparable to EDuke32.
 
 ### D23K - Performance parity with EDuke32: research and job plan
 
-**Status: Done (user, 2026-11-12: "if ive closed any out, then they are accepted"; report accepted 2026-11-11, its jobs approved; [note 444](../documentation/444-d23k-eduke32-parity.md)). Dependencies: D23J.** User
-goal: "performance comparable or better than eduke32" - that is the real
+**Status: Done (user, 2026-11-12: jobs already closed out count as accepted; report accepted 2026-11-11, its jobs approved; [note 444](../documentation/444-d23k-eduke32-parity.md)). Dependencies: D23J.** User
+goal: performance comparable to or better than EDuke32 - that is the real
 target. After D23J the game holds 180 Hz on the player's GTX 1080 Ti with
 about 40-50% whole-GPU use in the heaviest views (castle from jetpack height,
 UI slot 2), against about 13-14% for EDuke32 (Polymost and Polymer, 1280x720,
@@ -1215,8 +1206,8 @@ more. Lab pitfall recorded in the note: an invalid `display` value
 restores the defaults (a maximised window).
 
 
-Playtest, 2026-11-12 (user, real display, after D23L and D23N1): "it was
-smooth across the board"; "gameplay-wise it was a perfect experience". GPU
+Playtest, 2026-11-12 (user, real display, after D23L and D23N1): smooth
+across the board, with no gameplay problems. GPU
 (btop): UI slot 9 the heaviest spot of the session, 50% for about a second
 in one area, dropping as soon as Duke leaves it; average 25-30%; the larger
 views of Family Jewels up to 40%. The fullscreen comparison was not clean:
@@ -1224,7 +1215,7 @@ btop was pinned above the game, so Cinnamon kept compositing; the lab
 measurement of note 453 stands. Accepted; closeout authorized.
 ### D23M - Direct redraws: draw into their own target, not emulated VRAM
 
-**Status: Done (first step accepted, user, 2026-11-12: "if ive closed any out, then they are accepted"; the rest is D23M2; [note 448](../documentation/448-d23m-direct-redraws.md)). Dependencies: D23K.**
+**Status: Done (first step accepted, user, 2026-11-12: jobs already closed out count as accepted; the rest is D23M2; [note 448](../documentation/448-d23m-direct-redraws.md)). Dependencies: D23K.**
 A redraw is drawn into the emulated PS1 VRAM surface, so it saves and
 restores what it overwrites (copy-on-write, 0.14 ms), re-uploads (0.06 ms),
 clears, captures the band and runs an output pass: about 0.35-0.4 ms of the
@@ -1322,7 +1313,7 @@ VRAM-shaped band work (about 0.07 ms), now D23M3. Playtest: 180 Hz in UI slots
 9 and 1, first and third person: no new flicker, stale patches, missing HUD
 rows or lighting pops. [Note 457](../documentation/457-d23m2-shared-snapshot-redraws.md).
 
-Accepted 2026-11-12. User after playing UI slots 9 and 1 at 180 Hz: "performance/gameplay-wise for slots 9 and 1 its perfect ... lock it in and close it out"; the GPU still reaches 49% for a very short time in the heaviest part, "and even then causes absolutely no impediment". Closeout authorized; D23N2 closed with it.
+Accepted 2026-11-12. User after playing UI slots 9 and 1 at 180 Hz: performance and gameplay fine in both; the GPU still reaches 49% for a very short time in the heaviest part, with no effect on play. Closeout authorized; D23N2 closed with it.
 
 ### D23M3 - Redraws straight into an output-sized target
 
@@ -1357,11 +1348,11 @@ and a VRAM-path redo on any read-back. Not built: below the noise, it reaches
 every draw path of the wide pipeline, and the GPU floor found in D23U is far
 larger. The build is D23M3B, after D23V.
 
-Closed 2026-11-12 with D23T and D23U ("close it out"); the build is D23M3B.
+Closed 2026-11-12 with D23T and D23U at the user's instruction; the build is D23M3B.
 
 ### D23M3B - Build the output-sized redraw target
 
-**Status: Cancelled (user 2026-11-23 optimization triage: "close the whole manure pile"; not exact, about 0.5 ms a redraw at best, note 491). Dependencies: D23M3, D23V.**
+**Status: Cancelled (user 2026-11-23 optimization triage; not exact, about 0.5 ms a redraw at best, note 491). Dependencies: D23M3, D23V.**
 Build the design of note 460 section 4: a render thread draws a redraw's
 centre into the cache image with the canonical projection and a viewport
 shifted by whole pixels, its margins with the mirror mapping, one
@@ -1393,11 +1384,11 @@ the GPU rounds window coordinates (INFERRED), so a target drawn at another
 origin than the canonical surface cannot be exact this way. Reverted (the
 diff kept in the local lab); the laptop measurement was not run. Blocked.
 
-Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage: "close the whole manure pile"): not exact, about 0.5 ms a redraw at best, note 491.
+Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage): not exact, about 0.5 ms a redraw at best, note 491.
 
 ### D23N - Captured redraws: replay a recorded frame instead of re-running game code
 
-**Status: Cancelled (user 2026-11-23 optimization triage: "close the whole manure pile"; the captured-redraws line ends with D23N4; D23N1-N3 and N2B stay done, D23N5 stays open as its own switch). Dependencies: D23K.**
+**Status: Cancelled (user 2026-11-23 optimization triage; the captured-redraws line ends with D23N4; D23N1-N3 and N2B stay done, D23N5 stays open as its own switch). Dependencies: D23K.**
 At 180 Hz three worker processes re-run the game's drawing code for every
 redraw with the late camera: about 10 ms of CPU each, 1.5 cores in all (note
 444). RT64 (Zelda64Recomp) records a frame's draw calls once and replays them
@@ -1431,7 +1422,7 @@ on the render thread, removing the workers from redraws. Not built.
 
 
 Work log, 2026-11-12 (review before building; not built). User asked for
-D23N to be built autonomously. A new worker profile (UI slot 2 turning at
+D23N to be built. A new worker profile (UI slot 2 turning at
 180 Hz, offscreen; flat samples and call stacks) and a code read of
 `worker_draw`, `build_params` and `near_clip.cpp` found two errors in the
 design before any code was written: each job blends actor joint matrices,
@@ -1456,7 +1447,7 @@ uploads never change. So N1 can skip the game's code if the few
 camera-dependent packets get host equivalents; note 449 section 7. Next:
 identify those packets' routines, then build N1.
 
-Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage: "close the whole manure pile"): the captured-redraws line ends with D23N4; D23N1-N3 and N2B stay done, D23N5 stays open as its own switch.
+Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage): the captured-redraws line ends with D23N4; D23N1-N3 and N2B stay done, D23N5 stays open as its own switch.
 
 ### D23N1 - Same-job capture and rebuild
 
@@ -1494,8 +1485,8 @@ exact in two runs, 180 Hz held, Vanilla boots; `ttk-input-test` and
 pin. [Note 454](../documentation/454-d23n1-capture-and-rebuild.md).
 
 
-Accepted 2026-11-12 with D23L after the playtest above ("all these tests
-happily passed"); closeout authorized.
+Accepted 2026-11-12 with D23L after the playtest above (all tests
+passed); closeout authorized.
 ### D23N2 - Rebuild for another camera and fraction
 
 **Status: Done (pieces 1-3, accepted with D23M2 2026-11-12, closeout authorized; rest in D23N2B; [note 456](../documentation/456-d23n2-transform-camera-visibility.md), inventory [note 455](../documentation/455-d23n2-what-a-later-job-changes.md)). Dependencies: D23N1.** Rebuild a later job of the same game
@@ -1576,7 +1567,7 @@ differences listed for D23N3, the rebuild's CPU time measured against the
 job's; Vanilla unchanged.
 
 Work log, 2026-11-14 (In progress, piece 4a), [note 469](../documentation/469-d23y7-d23y5-d23n2b-field-laptop.md) section 5.
-Autonomous session on the field laptop (third of D23Y7, D23Y5, D23N2B). The
+Field laptop session (third of D23Y7, D23Y5, D23N2B). The
 matrices built in a later job, by caller (`DNTTK_N2_CHECK=2`, offscreen 180
 Hz): Duke's joint loop (transform call returning to `0x80034c6c`) is most of
 them (UI slot 2 20,247 of 25,080; UI slot 8 12,636 of 18,829; UI slot 9
@@ -1609,8 +1600,8 @@ callers (`0x80033584`, `0x8003133c`, `0x80038c68` / `0x80038d7c` /
 hooks, sprites and particles, a whole later job).
 
 Work log 2026-11-14, afternoon ([note 471](../documentation/471-d41p2-d41s-d23n2b-field-laptop.md)
-section 3; user: "resume after piece 4b ... Go as far as exact matches
-allow, then leave a clear handoff"). `DNTTK_N2_CHECK` bits 32 and 64
+section 3; scope: resume after piece 4b, go as far as exact matches
+allow, then leave a clear handoff). `DNTTK_N2_CHECK` bits 32 and 64
 (`redraw_n2.inc`; `redraw_check.inc` keeps the previous job's record for
 them). Piece 4c (bit 32): the hooks run with the earlier job's registers
 (same frame, another fraction) when its hook list matches call for call:
@@ -1656,9 +1647,9 @@ word (INFERRED: the per-fraction actor position). Next (resumable): run
 the entries word for word; then `0x80031dec` / `0x80032f48`'s 2-7%, piece
 4c's hook-list differences, note 456 section 6. D23N3 and D23N4 not reached.
 
-Work log, 2026-11-15 (pieces 6-8, desktop), [note 477](../documentation/477-d23n2b-whole-later-job.md). Autonomous session
-(user: "D23N2B piece 6 ... then the rest of D23N2B. 2. D23N3, then D23N4 as
-far as exact matches allow"). New desktop lab `recomp/analysis/d23n2b/`
+Work log, 2026-11-15 (pieces 6-8, desktop), [note 477](../documentation/477-d23n2b-whole-later-job.md). Scope:
+D23N2B piece 6, then the rest of D23N2B, then D23N3, then D23N4 as
+far as exact matches allow. New desktop lab `recomp/analysis/d23n2b/`
 (local; card copies, `RATE=180` in the lab's profile copy, settings line
 checked, offscreen). Piece 6 (`DNTTK_N2_CHECK` bit 256): the actor draw
 `0x80032e78` builds the actor's joint table at `0x80032ff8` (`0x80098204`,
@@ -1687,11 +1678,11 @@ of the small-model projection and the water grid, then the room walk and
 backdrop differences, then the rare callers; D23N3's packets (note 477
 section 4).
 
-Work log, 2026-11-15 (In progress), [note 478](../documentation/478-d23t-d23n2b-d23v2-desktop.md) section 2. Autonomous
-session on the desktop (user: "host ports of the small-model projection
+Work log, 2026-11-15 (In progress), [note 478](../documentation/478-d23t-d23n2b-d23v2-desktop.md) section 2. Desktop
+session; scope: host ports of the small-model projection
 (0x8002d848 and its face emitters) and the water grid (0x8002ef90), each
 checked exact with the piece 8 whole-job check, then the room walk and sky
-backdrop differences, as far as exact matches allow"). Developer code only
+backdrop differences, as far as exact matches allow. Developer code only
 (`DNTTK_N2_CHECK` bits 4096-32768, `recomp/src/ttk/redraw_n2.inc`).
 Piece 9 (4096): the small-model draw in host code (GTE transform
 `0x8002df20`, vertex records `0x8002dce0`, the face walk `0x8002d848` with
@@ -1712,9 +1703,9 @@ view), a host port of the portal walk, and D23N3's game packets (whole jobs
 exact UI 9 166 of 169, the other views 2-16). Check off: validator and game
 rate unchanged; Vanilla shots identical.
 
-Work log, 2026-11-15 night (In progress), field laptop, [note 480](../documentation/480-d23n2b-d23n3-field-laptop.md). Autonomous
-(user: "finish the rebuild of a later job ... port the rare transform caller
-at ra 0x8003437c ... then a host port of the portal walk"). Developer code
+Work log, 2026-11-15 night (In progress), field laptop, [note 480](../documentation/480-d23n2b-d23n3-field-laptop.md). Scope:
+finish the rebuild of a later job, port the rare transform caller
+at ra 0x8003437c, then a host port of the portal walk. Developer code
 only (`redraw_n2.inc`; `DNTTK_N2_CHECK=2096904`, `DNTTK_N2_WHOLE="1 1"`).
 Baseline here (note 478's setting): host-exact 94-100% as on the desktop,
 but whole jobs only 2-6 a view and 3-9 runaway rebuilds. Correction to note
@@ -1748,8 +1739,8 @@ skipped). A host port of the portal walk was not built: 0.20-0.35 ms of a
 6-51 ms rebuild here, worth it only once D23N4 runs rebuilds. Check off:
 validator 906 of 907 (the pre-session binary 914 of 915, both a level-load
 frame), Vanilla shots identical. User playtests (weapon, flash and lines in
-UI 8; Duke's sprites and particles in UI 9 and 5; Vanilla): "all 3 play
-beautifully fully accepted". Done; the portal-walk port, if ever wanted,
+UI 8; Duke's sprites and particles in UI 9 and 5; Vanilla): all three
+accepted. Done; the portal-walk port, if ever wanted,
 belongs to D23N4.
 
 ### D23N3 - The game's camera-dependent packets
@@ -1762,7 +1753,7 @@ Acceptance: rebuilt later jobs identical word for word, game packets
 included.
 
 Work log, 2026-11-15: not reached (the user's order was D23N2B, then
-D23N3, then D23N4 "as far as exact matches allow"; D23N2B's whole-job
+D23N3, then D23N4 as far as exact matches allow; D23N2B's whole-job
 rebuild is still open), [note 476](../documentation/476-d23v-d23n2b-d23y7-d23aa-field-laptop.md) section 3.
 
 Work log, 2026-11-15 (listed, not built), [note 477](../documentation/477-d23n2b-whole-later-job.md) section 4. D23N2B's whole-job
@@ -1823,7 +1814,7 @@ detectors (falls back). One FAMILY JEWELS host difference remains unexplained.
 
 ### D23N4 - Later jobs skip the game's code
 
-**Status: Cancelled (user 2026-11-23 optimization triage: "close the whole manure pile"; cannot pay at any number of workers, 4-18% dearer than plain, note 487). Dependencies: D23N3.** Switch the rebuild on: the first job
+**Status: Cancelled (user 2026-11-23 optimization triage; cannot pay at any number of workers, 4-18% dearer than plain, note 487). Dependencies: D23N3.** Switch the rebuild on: the first job
 of a frame captures (with a culling margin wide enough for the late
 camera's turn within the frame, or falls back), the capture is shared
 between worker processes, later jobs rebuild instead of running the game.
@@ -1873,8 +1864,8 @@ copy). So a rebuild can follow the game's decisions and fall back to the
 full job when one differs from the earlier job's. Not built: the prop and
 actor tests need exact ports of `0x80031584` and of the GTE data registers
 the transform leaves, and the water and small-model ports their unlinked
-side, before "no job the rebuild gets wrong is accepted" can be proven; so,
-by the user's rule, no D23N4 switch and no measurement.
+side, before it can be proven that no job the rebuild gets wrong is accepted;
+so, by the user's rule, no D23N4 switch and no measurement.
 
 Work log, 2026-11-16 (desktop, [note 482](../documentation/482-d23n3-d23n4a-d23n4b-desktop.md)): **D23N4a**: the frustum test
 `0x80031584` reads GTE control registers only (TRX/TRY/TRZ, H; not data
@@ -1956,11 +1947,11 @@ accepted rebuilds exact (before 3,122/3,248). The ordinary redraw path does
 not nest and is unchanged (Vanilla shots 6/6, validator 914/915 with the
 level-load frame).
 
-Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage: "close the whole manure pile"): cannot pay at any number of workers, 4-18% dearer than plain, note 487.
+Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage): cannot pay at any number of workers, 4-18% dearer than plain, note 487.
 
 ### D23N5 - One host pass per game frame for a frame's redraws
 
-**Status: Done (closed out 2026-11-18 with D23AK, a139fa3: "lock in the way the game plays right now, and then close us out"; on by default in Modernized, `run.py` MODERNIZED_REDRAW_DEFAULTS; board corrected 2026-11-24). Earlier: (2026-11-16, [note 493](../documentation/493-d23n5-shared-frame-work-desktop.md): built off by default, exact, measured on the desktop, the field laptop and citadel; default on is the user's decision). Dependencies: D23N4 (note 487).**
+**Status: Done (closed out 2026-11-18 with D23AK, a139fa3; on by default in Modernized, `run.py` MODERNIZED_REDRAW_DEFAULTS; board corrected 2026-11-24). Earlier: (2026-11-16, [note 493](../documentation/493-d23n5-shared-frame-work-desktop.md): built off by default, exact, measured on the desktop, the field laptop and the TV PC; default on is the user's decision). Dependencies: D23N4 (note 487).**
 
 Note 487 found that a redraw worker job is mostly our own host work (the
 Polymorph draws, the near clip, the D36 joint callbacks, the world pass,
@@ -1973,7 +1964,7 @@ its inputs and reused by the later jobs, verified word for word by a
 developer check, behind a developer switch. Acceptance: verify-first stream
 comparison 0 differences, `PSX_RT_VALIDATE` exact, Vanilla shots
 byte-identical; worker CPU measured at 1 and 2 workers on the desktop, then
-on the field laptop and citadel.
+on the field laptop and the TV PC.
 
 Work log, 2026-11-16 (desktop lane, [note 493](../documentation/493-d23n5-shared-frame-work-desktop.md)):
 D1: worker profiles by host hook (`PSX_PROF_WORKERS` with stacks, one
@@ -2005,15 +1996,15 @@ framework tree lacked last night's laptop-lane framework commits (D23V3's
 capture, the D23Y5 OSD cache; only in the tracked patch); merged three
 ways onto HEAD's framework, the exported patch verified against a clean
 pinned checkout. Next: the field laptop (one worker, slower memory) and
-citadel. Limitations: offscreen only; the restore needs Linux 6.7+.
+the TV PC. Limitations: offscreen only; the restore needs Linux 6.7+.
 
-Data, 2026-11-17/18 ([note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md) section 5, pure AUTO, real screens, two runs): the emulation thread 0-6 points lower on the field laptop, 0-3 on citadel; game and pictures unchanged (60, lowest tenth 58.1-59.6). The default stays the user's decision.
+Data, 2026-11-17/18 ([note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md) section 5, pure AUTO, real screens, two runs): the emulation thread 0-6 points lower on the field laptop, 0-3 on the TV PC; game and pictures unchanged (60, lowest tenth 58.1-59.6). The default stays the user's decision.
 
 Work log, 2026-11-23 (found during D23AH): this switch has been on by default in Modernized since the D23AK closeout (2026-11-18, `run.py` MODERNIZED_REDRAW_DEFAULTS); the "built off by default" wording above predates that. The player's field-laptop sessions of 2026-11-23 ran with it on.
 
 ### D23O - Leaner render-thread submission
 
-**Status: Done (user, 2026-11-12: "if ive closed any out, then they are accepted"; [note 447](../documentation/447-d23o-render-threads.md)). Dependencies: D23K, D23N.**
+**Status: Done (user, 2026-11-12: jobs already closed out count as accepted; [note 447](../documentation/447-d23o-render-threads.md)). Dependencies: D23K, D23N.**
 The render thread uses about half a core at 180 Hz turning each redraw's GP0
 stream into GL calls. Profile it (perf, `eu-stack`), then apply what pays:
 persistent mapped vertex buffers, fewer state changes, skipping repeated
@@ -2033,8 +2024,7 @@ instead of dropped), CPU +0.4 core; light views +2-5 GPU points. Note 447.
 Part 2 (not started): the per-triangle light work, driver and copies.
 
 User playtest, 2026-11-11 (session 19:39, real display, 180 Hz, UI slots 9
-and 1 through both slow stretches): "amazing work ... i didnt even get the
-slowdowns". Log: 1 redraw-only switch-off (the savestate load) against 60
+and 1 through both slow stretches): no slowdowns were noticed. Log: 1 redraw-only switch-off (the savestate load) against 60
 the session before, 50 render-thread misses (around the load) against
 5,014, every logged second at 60 game frames and 180-181 presents, no
 underruns. Part 1 accepted; part 2 (lighter render thread) stays open.
@@ -2061,7 +2051,7 @@ unmodified build. Note 447, part 2.
 
 ### D23P - Low-end scaling: presets and AUTO from measured headroom
 
-**Status: Done (CPU part accepted, user, 2026-11-12: "if ive closed any out, then they are accepted"; GPU presets are D23P2). Dependencies: D23K, D23M.**
+**Status: Done (CPU part accepted, user, 2026-11-12: jobs already closed out count as accepted; GPU presets are D23P2). Dependencies: D23K, D23M.**
 With 4 logical CPUs the game asks 180 and sheds (177, audio low); with 2 it
 holds 88, with one core 58; a Deck-class GPU (about 1/7 of the 1080 Ti)
 would need 7-10 ms a redraw today (note 444). Work: test on a real weak
@@ -2093,7 +2083,7 @@ a reliable GPU-time estimate at startup.
 
 ### D23P2 - GPU presets picked from measured headroom
 
-**Status: Done (user-accepted 2026-11-13, closeout authorized; 2026-11-13, [note 464](../documentation/464-d23p2-graphics-profiles.md); 2026-11-12: D23W built its first piece, internal scale AUTO from a measured GPU probe at 60 pictures a second, [note 461](../documentation/461-d23w-field-laptop.md). 2026-11-13, user: "i think it is more realistic to think we have some graphics profiles like simple, pretty etc, maybe 4 gradings. i want the most out of this small machine": four named profiles, AUTO choosing one). Dependencies: D23P.** The GPU half of D23P: performance
+**Status: Done (user-accepted 2026-11-13, closeout authorized; 2026-11-13, [note 464](../documentation/464-d23p2-graphics-profiles.md); 2026-11-12: D23W built its first piece, internal scale AUTO from a measured GPU probe at 60 pictures a second, [note 461](../documentation/461-d23w-field-laptop.md). 2026-11-13, user: graphics profiles such as simple and pretty, about four grades, to get the most out of the small machine: four named profiles, AUTO choosing one). Dependencies: D23P.** The GPU half of D23P: performance
 presets (internal scale, redraw rate, light and shadow quality) that AUTO
 picks from headroom measured at startup, the choice shown in the options;
 test on a real weak device if one is available, otherwise simulate (a
@@ -2125,7 +2115,7 @@ rule, the menu table; 141 profile tests pass. The redraw-rate side of the
 original job (refresh-aware presets above 60) is D23Y's on 2 cores and stays
 with D23R elsewhere. Remaining: the user's play of the grades on the laptop.
 
-- 2026-11-13 closeout: the user, playing on the field laptop: "it runs so unbelievably well in this latest iteration. it's now totally playable and acceptable on this laptop ... i am pleased with the settings and quality, so lock this in and close it out". GRAPHICS grades and AUTO kept as built; GEOMETRY and TEXTURES now default to CORRECTED for new and reset profiles.
+- 2026-11-13 closeout: the user, playing on the field laptop, found it fully playable and accepted the settings and quality. GRAPHICS grades and AUTO kept as built; GEOMETRY and TEXTURES now default to CORRECTED for new and reset profiles.
 
 ### D23Q - Renderer restart stall after an early savestate load
 
@@ -2159,14 +2149,14 @@ unchanged (no render threads). Remaining: the 20 real-display launches need
 the user present (real-display runs are not done unattended).
 
 Accepted 2026-11-12. The user played on the real display, loading saves early
-and often: "all the save/load stuff is fine"; no abort. The user's play stands
+and often: saving and loading were fine; no abort. The user's play stands
 in for the 20 unattended real-display launches. Done; closeout authorized.
 
 ### D23S - Console overlay re-uploaded every present
 
 **Status: Done (user-accepted 2026-11-12, closeout authorized; fixed 2026-11-11; follow-up 2026-11-12, note 450). Dependencies: D23K.**
-User (playtest 2026-11-11): "the GPU goes up to like 70% when the console is
-open". Reproduced offscreen at 180 Hz (UI slot 2): GPU work 34% closed, 82%
+User (playtest 2026-11-11): the GPU rose to about 70% with the console
+open. Reproduced offscreen at 180 Hz (UI slot 2): GPU work 34% closed, 82%
 open. Cause: the console's 1280 x 440 image went through the shared OSD
 texture with a full upload (2.25 MB) and a CPU alpha scan at every present,
 about 400 MB/s at 180 Hz, although it changes only when typed into. Fix: the
@@ -2174,20 +2164,20 @@ console keeps its own texture, uploaded only when `host_osd` redraws it
 (`host_osd_console_generation`). After: 35% open against 36% closed; shots
 with the console open, typed into, backspace and closed draw as before.
 
-Follow-up, 2026-11-12 (user: "opening the console still adds about 60",
-GPU memory or GPU %, measure both; also on the real display). Measured GPU
+Follow-up, 2026-11-12 (the user reported that opening the console still added
+about 60, GPU memory or GPU %, measure both; also on the real display). Measured GPU
 work and memory closed / open / typed / closed, offscreen and on the real
 display (one windowed launch each, player presentation, captured mouse):
 UI slot 2 real display 35.6% / 36.5% / 35.1% / 35.7%, game process memory
 +4 MiB while open; pause menu 11.6% throughout; UI slot 6 about 60% open and
-closed alike. So the console adds no GPU work; the "60" was the Necro bolts'
+closed alike. So the console adds no GPU work; the 60 was the Necro bolts'
 shadow maps (D41N, fixed: UI slot 6 now 26-28% on the real display). The
 console's texture is now deleted once the console has fully retracted, so a
 closed console holds no GPU memory. Note 450 section 2. Not built: glyph
 quads from a font atlas (Quake's console), which would only save the 4 MiB
 while open.
 
-Accepted, 2026-11-12. User after playing: "colossally huge improvement in resource usage ... a significant drop in GPU usage in regular gameplay". Closeout authorized.
+Accepted, 2026-11-12. User after playing: a large improvement in resource use, with a significant drop in GPU use in regular gameplay. Closeout authorized.
 
 
 ### D23T - The object renderer projects emptied meshes
@@ -2236,7 +2226,7 @@ emulation thread unchanged; per job 0.10-0.15 ms (1.6%) in UI slot 2 and
 with every store logged by the recorder. Vanilla never reaches this code
 (every path into `object()` needs the Modernized profile).
 
-Accepted 2026-11-12 after the user's playtest (UI slots 8 and 2 and 10 minutes in third person: "plays absolutely beautifully"); closeout authorized.
+Accepted 2026-11-12 after the user's playtest (UI slots 8 and 2 and 10 minutes in third person: plays well); closeout authorized.
 
 
 Work log, 2026-11-15 (re-checked, still Done), [note 478](../documentation/478-d23t-d23n2b-d23v2-desktop.md) section 1. The user
@@ -2300,7 +2290,7 @@ factor 7): UI slot 8 about 0.4 ms a redraw less, UI slot 2 none; the 4 ms bar
 is not reached. Framework patch exported and verified on the pinned
 `08ec704a`.
 
-Accepted 2026-11-12. User, playing with `PSX_GL_ZPREPASS=1`: UI slot 8 "perfectly smooth ... maxing at 42%gpu", the water "completely fine"; closeout authorized. The default is decided on real weak hardware in D23W.
+Accepted 2026-11-12. User, playing with `PSX_GL_ZPREPASS=1`: UI slot 8 perfectly smooth, peaking at 42% GPU, the water fine; closeout authorized. The default is decided on real weak hardware in D23W.
 
 ### D23V - The GPU floor
 
@@ -2318,10 +2308,10 @@ own frames, flat batches, timestamps) and remove the large parts.
 Acceptance: a measured breakdown of the floor in UI slots 2 and 8 at 180 Hz,
 jobs for its parts, pictures exact, Vanilla unchanged.
 
-Work log, 2026-11-15 (Needs playtest), [note 476](../documentation/476-d23v-d23n2b-d23y7-d23aa-field-laptop.md) sections 1-2. Autonomous
-session on the field laptop (user: "1. D23V GPU floor (run
-recomp/analysis/d23y6/d23v.sh, then find and remove the waste; before/after
-at 120 and 180)"). Host quiet; the idle desktop alone keeps the HD 5500 out
+Work log, 2026-11-15 (Needs playtest), [note 476](../documentation/476-d23v-d23n2b-d23y7-d23aa-field-laptop.md) sections 1-2. Field
+laptop session; scope: the D23V GPU floor (run
+`recomp/analysis/d23y6/d23v.sh`, then find and remove the waste; before/after
+at 120 and 180). Host quiet; the idle desktop alone keeps the HD 5500 out
 of RC6 7.5-8.2% at 300 MHz. On this GPU busy hardly moves (75-82%), the
 clock does, so the measure is busy x clock. Developer bounds 128-1024 added
 to `PSX_GL_DEV_SKIP` (capture copies, fills and wide clears in redraws, flat
@@ -2341,13 +2331,13 @@ of one build 0.00-0.95%). Before/after offscreen at 180 and 120: capture
 no redraws, neither path runs (smoke launch). The rest of the capture (the
 canonical surface) is D23V2.
 
-Work log, 2026-11-15 (Done). User playtest on the field laptop: "i think it
-plays smooth, it feels very good to play"; no picture faults reported.
-Closed at the user's request ("lock it in and close it out").
+Work log, 2026-11-15 (Done). User playtest on the field laptop: smooth and
+good to play; no picture faults reported.
+Closed at the user's request.
 
 ### D23V2 - The rest of the snapshot capture
 
-**Status: Done (2026-11-15, user: "it runs fine" ... "yep close it out", accepting a third instead of half; [note 479](../documentation/479-d23v2-field-laptop.md); built, exact, [note 478](../documentation/478-d23t-d23n2b-d23v2-desktop.md) section 3; split from D23V 2026-11-15, [note 476](../documentation/476-d23v-d23n2b-d23y7-d23aa-field-laptop.md) section 7). Dependencies: D23V.**
+**Status: Done (2026-11-15, user-accepted, a third instead of half; [note 479](../documentation/479-d23v2-field-laptop.md); built, exact, [note 478](../documentation/478-d23t-d23n2b-d23v2-desktop.md) section 3; split from D23V 2026-11-15, [note 476](../documentation/476-d23v-d23n2b-d23y7-d23aa-field-laptop.md) section 7). Dependencies: D23V.**
 After D23V the per-frame snapshot capture still costs 1.65-1.70 ms of GPU a
 game frame on the field laptop, nearly all of it the 2x canonical surface
 (2048 x 1024 colour at 2x) and the raw mirror. Copy only what a redraw can
@@ -2360,8 +2350,8 @@ Acceptance: capture GPU time at least halved again, pictures exact
 (validator and matched shots), Vanilla unchanged.
 
 Work log, 2026-11-15 (Needs measurement on the field laptop), [note 478](../documentation/478-d23t-d23n2b-d23v2-desktop.md) section 3.
-Built on the desktop (user: "build it and prove pictures exact here; leave
-the GPU measurement for the field laptop"). Framework (exported): every
+Built on the desktop (scope: build it and prove pictures exact here; leave
+the GPU measurement for the field laptop). Framework (exported): every
 write to the canonical surface stamps its 32 x 32 tiles through
 `coh_invalidate`; a capture copies only the tiles stamped since its
 snapshot slot was last filled (`glCopyImageSubData`, depth-stencil too when
@@ -2376,13 +2366,13 @@ matched shots identical. On the 1080 Ti the capture is too cheap to judge
 the acceptance measurement on the field laptop (capture GPU time, busy x
 clock, CPU clock, cadence at 120 and 180).
 User check on the desktop (water, sky, fire, explosions, HUD, loads and
-menus at 180): "all 3 tests look fantastic"; locked in, the measurement
+menus at 180): all three tests passed; locked in, the measurement
 next on the field laptop.
 
 Work log, 2026-11-15 (In progress), field laptop, [note 479](../documentation/479-d23v2-field-laptop.md).
-User: "work on D23V2 autonomously: measure the incremental snapshot capture
-against the whole copy ... Acceptance (note 478 section 3): capture GPU time
-at least halved again." Lab `recomp/analysis/d23y6/` (`d23v2.sh`,
+Scope: measure the incremental snapshot capture
+against the whole copy; acceptance (note 478 section 3): capture GPU time
+at least halved again. Lab `recomp/analysis/d23y6/` (`d23v2.sh`,
 `d23v2x.sh`, `d23v2v.sh`, `v2sum.py`). Five interleaved rounds, 120 and 180,
 UI 2, 8 and 9, offscreen: capture 1.59-1.65 -> 1.04-1.08 ms of GPU a game
 frame (-33 to -35% in every cell; 245 of 512 tiles copied, the game's two
@@ -2400,12 +2390,12 @@ incremental, because only `rr_rect_blit` set the checked flag for
 938/938; Vanilla matched shots against the pre-D23V2 binary byte-identical.
 
 Closed 2026-11-15 on the user's acceptance after the field-laptop
-measurement (user: "it runs fine" ... "yep close it out"): a third off the
+measurement: a third off the
 capture instead of half; the rest is D23V3.
 
 ### D23V3 - Leave the frame bands out of the capture
 
-**Status: Cancelled (user 2026-11-23 optimization triage: "close the whole manure pile"; no gain on the real screens, more GPU work on the field laptop, note 497). Dependencies: D23V2.**
+**Status: Cancelled (user 2026-11-23 optimization triage; no gain on the real screens, more GPU work on the field laptop, note 497). Dependencies: D23V2.**
 After D23V2 the capture is 1.04-1.08 ms of GPU a game frame on the field
 laptop: 245 of 512 canonical tiles a capture, nearly all of them the game's
 two frame bands (rewritten every frame), and about 0.55 ms (INFERRED) of raw
@@ -2449,24 +2439,24 @@ thread. Field laptop: at SIMPLE the GPU's work -1 to -9% in 9 of 10 cells
 with pictures unchanged; at BALANCED no loss outside the unsteady FAMILY
 JEWELS start; at the player's 4x no conclusion (redraws mostly off).
 Desktop: pictures unchanged, work -10 to -12% in UI 2 and the town at 120,
-equal elsewhere. Citadel: work lower in 9 of 10 cells but UI 2 at 120 fell
+equal elsewhere. The TV PC: work lower in 9 of 10 cells but UI 2 at 120 fell
 back to the original presentation ("workers behind") in 4 of 10 runs with
 `need` against 1 of about 20 without. Not "not worse anywhere": default on
-not proposed; Blocked until citadel's worker count (D23AC) is settled.
+not proposed; Blocked until the TV PC's worker count (D23AC) is settled.
 
 Work log, 2026-11-16 evening ([note 497](../documentation/497-d23v3-three-machines.md) section 6b): the real
 screens, the D23AD/D23AE build, two interleaved runs a scene: at pure AUTO
-60 pictures a second either way on the field laptop and citadel, 0 stale
+60 pictures a second either way on the field laptop and the TV PC, 0 stale
 tiles; whole-GPU work with `need` 6-9% higher on the laptop in four of five
-scenes, equal on citadel; at ULTRA 120 on citadel equal in four scenes, one
+scenes, equal on the TV PC; at ULTRA 120 on the TV PC equal in four scenes, one
 `need` run at the FAMILY JEWELS start dipped (48 pictures). No gain where it
 matters; stays off and Blocked, not proposed for default on.
 
-Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage: "close the whole manure pile"): no gain on the real screens, more GPU work on the field laptop, note 497.
+Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage): no gain on the real screens, more GPU work on the field laptop, note 497.
 
 ### D23W - Field laptop: measure on real weak hardware
 
-**Status: Done (user-accepted 2026-11-13: "it plays well"; closeout authorized; [note 461](../documentation/461-d23w-field-laptop.md)). Dependencies: D23T, D23U.**
+**Status: Done (user-accepted 2026-11-13; closeout authorized; [note 461](../documentation/461-d23w-field-laptop.md)). Dependencies: D23T, D23U.**
 Every weak-hardware figure so far is an estimate (note 444's factor of 7 for a
 Deck-class GPU) or a CPU-limit simulation on the 1080 Ti machine (D23P). On
 the user's field laptop:
@@ -2507,7 +2497,7 @@ logical CPUs), Intel HD Graphics 5500 on Mesa 26.2.6, 8 GB, 1920x1080 at
 amdgpu `gpu_busy_percent`, Intel RC6 residency without root) and a `rates`
 case (game frames, pictures shown, busiest thread, CPU clock, per second).
 
-Found: the user's first play ("it runs like ass") was AUTO slowing the game
+Found: the user's first, poor-running play was AUTO slowing the game
 itself: 4 logical CPUs allowed the replay path, and AUTO keeps replay at any
 cap, so in UI slot 2 the game ran 33 frames a second with 14 underruns in
 25 s, against 60 with no underrun at a fixed 60. Fewer workers did not help;
@@ -2557,20 +2547,20 @@ running jump (the step probe's run gait 76 was outside the takeoff's walk
 gaits); fixed in `modern_controls.cpp`. Tests: 251 local, OK.
 
 Accepted 2026-11-13. User after playing with their settings (DISPLAY, 3x,
-Relit, first person): "it plays well, but there feels to be a slight latency";
-at 120 "the visuals seem way smoother ... but there's so much stuttering the
-gameplay becomes unplayable". Closeout authorized; follow-ups D23X (latency
+Relit, first person): it plays well, but with a slight latency;
+at 120 the visuals were much smoother, but so much stuttering made the
+gameplay unplayable. Closeout authorized; follow-ups D23X (latency
 and vsync), D23Y (120 fps on 2-core hardware), D23Z (one-off CPU spikes) and
 the four graphics profiles of D23P2.
 
 ### D23X - Input latency and vsync on the field laptop
 
-**Status: Done (user-accepted 2026-11-13, closeout authorized; 2026-11-13, [note 462](../documentation/462-d23x-input-latency.md); backlog, user 2026-11-13: "it plays well, but there feels to
-be a slight latency with it. i cant quite explain. am i imagining this?").
+**Status: Done (user-accepted 2026-11-13, closeout authorized; 2026-11-13, [note 462](../documentation/462-d23x-input-latency.md); backlog, user 2026-11-13: it plays well, but with a slight latency that
+was hard to pin down).
 Dependencies: D23W.** On the field laptop (note 461) the original 60
 presentation shows each new game image for two refreshes (the game updates
 about 30 times a second), under the driver's vsync at 60 Hz with the
-wall-clock pacer; 120 on the 60 Hz panel felt like "vsync off" to the user.
+wall-clock pacer; 120 on the 60 Hz panel felt like vsync was off to the user.
 Measure input-to-picture latency (input sample to the present that first shows
 it, the debug latency ring and a camera-free method such as a key-triggered
 colour flash read back from the window) at 60, at DISPLAY and at 120 against
@@ -2605,15 +2595,14 @@ menu pictures compared with the old path: the same. The rest of the latency
 needs the late camera at every present, which on 2 cores is D23Y's work
 (note 463). Remaining: the user's judgement on the laptop.
 
-- 2026-11-13 closeout: the user, playing on the field laptop: "it runs so unbelievably well in this latest iteration. it's now totally playable and acceptable on this laptop ... i am pleased with the settings and quality, so lock this in and close it out". present at the flip and VSYNC kept as built; the remaining latency (the game's 30 Hz pipeline) moves to the late camera and D23Y2-D23Y3.
+- 2026-11-13 closeout: the user, playing on the field laptop, found it fully playable and accepted the settings and quality. Present at the flip and VSYNC kept as built; the remaining latency (the game's 30 Hz pipeline) moves to the late camera and D23Y2-D23Y3.
 
 ### D23Y - 120 fps on 2-core hardware
 
-**Status: Done (research and plan accepted 2026-11-13, closeout authorized; further efficiency continues in D23Y2-D23Y5; [note 463](../documentation/463-d23y-120-on-two-cores.md); child jobs D23Y1-D23Y5; backlog, user 2026-11-13: "we need to put a backlog job in,
-or series of backlog jobs in now to get hardware of this level to work with
-our 120 fps. ancient aliens can do it. eduke can do it. half life can do it.
-there's no reason why we cant do it with enough deep research ... i want it
-feeling essentially perfect on this computer"). Dependencies: D23W;
+**Status: Done (research and plan accepted 2026-11-13, closeout authorized; further efficiency continues in D23Y2-D23Y5; [note 463](../documentation/463-d23y-120-on-two-cores.md); child jobs D23Y1-D23Y5; backlog, user 2026-11-13: a backlog job or series of jobs to make
+hardware of this level run at 120 fps, as other games such as EDuke32 and
+Half-Life do on it, with enough deep research to make it feel essentially
+perfect on this computer). Dependencies: D23W;
 coordinate D23N (captured redraws) and D23X.** On the field laptop (i7-5600U, 2
 cores, 4 threads; HD Graphics 5500) any replay rate slowed the game itself
 (AUTO at 120: 33 game frames a second; note 461): the replay path's share of
@@ -2646,7 +2635,7 @@ likeliest way to 120 here, also the latency fix), D23Y4 thread placement,
 D23Y5 a lighter emulation thread, D23N2B-N4 with a laptop target. Waits for
 the user's review of the plan.
 
-- 2026-11-13 closeout: the user, playing on the field laptop: "it runs so unbelievably well in this latest iteration. it's now totally playable and acceptable on this laptop ... i am pleased with the settings and quality, so lock this in and close it out". the plan stands; D23Y2 (late warp) is the next step when efficiency work resumes.
+- 2026-11-13 closeout: the user, playing on the field laptop, found it fully playable and accepted the settings and quality. The plan stands; D23Y2 (late warp) is the next step when efficiency work resumes.
 
 ### D23Y1 - Game speed first: the governor's last step
 
@@ -2670,11 +2659,11 @@ walks: fallback after 10-11 s, then 58-60 game frames a second (UI slots 2
 and 9); a retry cost one second at 24. Remaining: UI slot 8, and the user's
 play.
 
-- 2026-11-13 closeout: the user, playing on the field laptop: "it runs so unbelievably well in this latest iteration. it's now totally playable and acceptable on this laptop ... i am pleased with the settings and quality, so lock this in and close it out". the fallback to the original 60 kept as built.
+- 2026-11-13 closeout: the user, playing on the field laptop, found it fully playable and accepted the settings and quality. The fallback to the original 60 kept as built.
 
 ### D23Y2 - Late warp research spike
 
-**Status: Cancelled (user, 2026-11-13: "lets just absolutely can that warp thing. its awful"; code removed; [note 467](../documentation/467-d23y2-late-warp.md) keeps the measurements). Dependencies: D23Y.** For each in-between
+**Status: Cancelled (user, 2026-11-13: the warp was rejected; code removed; [note 467](../documentation/467-d23y2-late-warp.md) keeps the measurements). Dependencies: D23Y.** For each in-between
 present, re-draw the newest finished scene image with the newest camera
 look using its host depth, and draw the HUD, first-person weapon and screen
 overlays unwarped on top; measure on the field laptop. Acceptance: 120
@@ -2710,11 +2699,11 @@ unchanged (still views identical). Remaining: D23Y3 decides the player build
 (edge fill, calibration, HUD boundary, presents off the emulation thread,
 OPTIONS); the user's judgement.
 
-- 2026-11-13 playtest: the user: "late warp is completely unplayable. it stutters and glitches like absolutely crazy"; FRAME RATE 120 (redraws) "feels like how the real 60fps should actually feel. it's playable, but i think we can get it even smoother". Their warp session at 3x: game 44-46 frames a second (GPU), 1,623 of about 5,600 presents refused (snap back); host quiet. Lab turns with real mouse events: the warp runs 5-20 degrees ahead of the image on fast turns (the game's ~100 ms pipeline), so a band of 15-26% of the width is uncovered; the note and manual corrected (they had called it a few pixels). The spike's verdict: not playable as built; a warp limited to the change since the image appeared, or a wider image, is the D23Y3 question. Status stays experimental, off by default.
+- 2026-11-13 playtest: the user found the late warp unplayable, with heavy stutter and glitches; FRAME RATE 120 (redraws) felt like a real 60 fps should, playable but with room to get smoother. Their warp session at 3x: game 44-46 frames a second (GPU), 1,623 of about 5,600 presents refused (snap back); host quiet. Lab turns with real mouse events: the warp runs 5-20 degrees ahead of the image on fast turns (the game's ~100 ms pipeline), so a band of 15-26% of the width is uncovered; the note and manual corrected (they had called it a few pixels). The spike's verdict: not playable as built; a warp limited to the change since the image appeared, or a wider image, is the D23Y3 question. Status stays experimental, off by default.
 - 2026-11-13 after the playtest: the stutter's main cause found and fixed ([note 467](../documentation/467-d23y2-late-warp.md) section 9): the game draws a buffer's next frame while its image is still presented, so the world layer was overwritten on screen and the final image re-copied mid-display; those presents (measured: up to 93% of the picture) fell back to the unwarped picture, jumping 30-35 pixels back on a steady turn. Now three world layers and the final image frozen at its flip: no backward steps in 40 shots of a steady turn. Edge band, 3x GPU and 30-image world remain; needs the user's retest.
 - 2026-11-13 retest with the fixed build (user's screen recording, 20:38, and session log): the edge band dominates. In real mouse play the warp ran 10-20 degrees ahead of the image in 1,267 presents, 20-35 in 644 and over 35 in 244 of about 4,700 (lab xdotool turns had shown mostly 5-20), so a third to half of the screen is smeared on every turn; game frames 47-60 at 3x. Conclusion for D23Y3: a rotation warp over this game's ~100 ms pipeline is not usable as the player's picture; only a warp limited to the change since the image appeared (at most about one game image) or a much wider image could be.
 - 2026-11-13 user's recording 20:42 (8.6 s, frame-to-frame motion measured): steady turns move 5-25 pixels a frame (658 wide) with smeared bands of a third to half of the screen, and on fast turns the picture swings back and forth by 135-190 pixels (a quarter of the width) between consecutive frames: presents whose lead passed 35 degrees are drawn unwarped, a snap back to the 100 ms old image. The rotation warp is not playable here.
-- 2026-11-13 cancelled by the user: "lets just absolutely can that warp thing. its awful. our goal needs to be to make 120fps playable on this laptop". Removed: the framework boundary and warp pass (`dma.c`, `gpu_gl_renderer.c`, `main.cpp`, `mod_plugins.h`, the render-copy names), the title's camera, boundary and provider (`frame_replay.cpp`, `modern_controls.cpp`, `near_clip.cpp`, `host_visibility.inc`), `run.py --late-warp` and the manual entry; the patch re-exported; local tests 258 OK. The work continues as D23Y6.
+- 2026-11-13 cancelled by the user, with the goal set as making 120 fps playable on this laptop. Removed: the framework boundary and warp pass (`dma.c`, `gpu_gl_renderer.c`, `main.cpp`, `mod_plugins.h`, the render-copy names), the title's camera, boundary and provider (`frame_replay.cpp`, `modern_controls.cpp`, `near_clip.cpp`, `host_visibility.inc`), `run.py --late-warp` and the manual entry; the patch re-exported; local tests 258 OK. The work continues as D23Y6.
 
 ### D23Y3 - Late warp in the player build
 
@@ -2734,7 +2723,7 @@ second at the guest's own rate, an OPTIONS row, and whether 3x should warp at
 
 ### D23Y4 - Thread placement on 2 cores
 
-**Status: Cancelled (user 2026-11-23 optimization triage: "close the whole manure pile"; placement made no measurable difference, the 15 W package is the wall, note 466). Dependencies: D23Y.** With redraws on a
+**Status: Cancelled (user 2026-11-23 optimization triage; placement made no measurable difference, the 15 W package is the wall, note 466). Dependencies: D23Y.** With redraws on a
 2-core, 4-thread CPU, keep the emulation thread's physical core free of
 redraw workers (affinity), one worker on the other core; A/B against the
 default over five runs each (the laptop's clock varies run to run).
@@ -2765,11 +2754,11 @@ reduce the work or the power. Unblocked by less redraw work: D23Y2/D23Y3
   59): it is now the default on 2-core SMT CPUs once workers start, with one
   worker. This job's status is unchanged (its 3x Relit bar is still not met).
 
-Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage: "close the whole manure pile"): placement made no measurable difference, the 15 W package is the wall, note 466.
+Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage): placement made no measurable difference, the 15 W package is the wall, note 466.
 
 ### D23Y5 - A lighter emulation thread
 
-**Status: Cancelled (user 2026-11-23 optimization triage: "close the whole manure pile"; no exact cut of the needed size left, note 508; PGO/LTO (D23AH) is what moves the emulation thread now). Dependencies: D23Y; coordinate D23Z.** The
+**Status: Cancelled (user 2026-11-23 optimization triage; no exact cut of the needed size left, note 508; PGO/LTO (D23AH) is what moves the emulation thread now). Dependencies: D23Y; coordinate D23Z.** The
 original 60 presentation's emulation thread takes 55-70% of a core at
 3.1 GHz on the field laptop; profile it (`PSX_PROF`, `recomp/analysis/d23x/sym.py`)
 and cut its largest shares (memory access, dispatch lookups, SPU reverb,
@@ -2850,16 +2839,15 @@ readback 0 differing in 6,144 hits on the field laptop and on the desktop;
 Vanilla shots 6/6 identical. Field laptop, UI 2 at 120, two interleaved
 profiles each: `gl_swap_with_osd` 3.4-3.5% -> 1.8-1.9% of the emulation
 thread (`gl_draw_osd_image` 1.8-1.9 -> 0.6%). Target still not met.
-User, after playing the build at ULTRA 120 on the field laptop: "the game
-plays undeniably, phenomenally well ... There is far more at 120 than there
-has ever been on the field laptop. lock it in and close it out": the cut
-is accepted; D23Y5 stays Blocked on its own target.
+User, after playing the build at ULTRA 120 on the field laptop: the game
+plays very well, with far more at 120 than ever before on the field laptop;
+the cut is accepted; D23Y5 stays Blocked on its own target.
 
 Work log, 2026-11-17/18 ([note 506](../documentation/506-d23y-chain-baseline.md), [note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md)): re-measured on both real screens.
 At the original 60 and 3.1 GHz the field laptop's emulation thread is
 53-61% (UI 2 53, UI 9 57, FAMILY JEWELS start 56, DUKE HILL town 61),
-citadel 46-60%. Built `PSX_STARVATION_COARSE=1` (off): the starvation
-ring's stamps and watchdog read the kernel tick clock; citadel -1 to -4
+the TV PC 46-60%. Built `PSX_STARVATION_COARSE=1` (off): the starvation
+ring's stamps and watchdog read the kernel tick clock; the TV PC -1 to -4
 points (its TSC is distrusted, so every clock read is an HPET system call:
 6-8% of its emulation thread, a host setting for the user), laptop
 unchanged. D23Y8's GL server was the only block of the needed size and
@@ -2868,9 +2856,9 @@ host world (about 25 points), device emulation (31) and game code with
 dispatch (30): Blocked with the numbers in note 507 section 3.3.
 
 Work log, 2026-11-18 (field laptop, [note 508](../documentation/508-d23y5-host-world-caches.md)):
-user: "profile the title's host world (object pass, visibility walk, near
+scope: profile the title's host world (object pass, visibility walk, near
 clip, emit, object coplanar ranking) per frame on the field laptop at the
-original 60 and find exact per-frame caches". Fresh profiles of UI 2, UI 9,
+original 60 and find exact per-frame caches. Fresh profiles of UI 2, UI 9,
 DUKE HILL town and FAMILY JEWELS start (real screen): the host world 11-24%
 of the emulation thread, almost all per-face emission that follows the
 view (projection, clipping, subdivision, packets); room and piece
@@ -2893,17 +2881,16 @@ in UI 9: a cheaper pair visit for the 196-face model (about 2 points).
 Also seen: modern controls' step probe (`terrain_step_probe`, game
 collision code, 1-2%) is gameplay, left alone.
 
-Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage: "close the whole manure pile"): no exact cut of the needed size left, note 508; PGO/LTO (D23AH) is what moves the emulation thread now.
+Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage): no exact cut of the needed size left, note 508; PGO/LTO (D23AH) is what moves the emulation thread now.
 
 ### D23Y6 - 120 fps playable on the field laptop, SIMPLE at 2x
 
 **Status: Done (user-accepted 2026-11-14, closeout authorized; [note 468](../documentation/468-d23y6-120-on-the-field-laptop.md)). Dependencies: D23Y; coordinate D23Y5, D23N2B-N4, D23P2.**
-User, 2026-11-13, after the late warp was cancelled: "our goal needs to be
-to make 120fps playable on this laptop. even at simple settings. the simple
-profile needs to ideally be 2x, 1x is really bad btw. 2x is the first
-'acceptible' look, and it does work on here. 120fps does sort of work, but i
-feel its jerkier now than when i playtested it on the gold and guns level a
-few hours ago." On the field laptop (note 461) FRAME RATE 120 runs the
+User, 2026-11-13, after the late warp was cancelled: the goal is to make
+120 fps playable on this laptop, even at SIMPLE settings. SIMPLE should
+ideally be 2x, since 1x looks very poor and 2x is the first acceptable look
+and runs here. 120 fps partly worked, but felt jerkier than in the GOLD AND
+GUNS playtest a few hours earlier. On the field laptop (note 461) FRAME RATE 120 runs the
 late-camera redraws; in the user's sessions the governor settled at every
 3rd refresh (41-46 redrawn pictures a second) with seconds of 13-35 game
 frames (session logs 13:16 and 20:10-20:48 in `recomp/build-local/logs`).
@@ -2937,8 +2924,7 @@ play), pictures unchanged where exact; the regression explained and fixed;
 the user's judgement that 120 feels smooth; Vanilla unchanged.
 
 Work log, 2026-11-13/14 (Needs playtest), [note 468](../documentation/468-d23y6-120-on-the-field-laptop.md).
-Autonomous session on the field laptop (user: "work on D23Y6 autonomously and
-completely ... Don't stop to ask me anything"). Lab `recomp/analysis/d23y6/`
+Field laptop session. Lab `recomp/analysis/d23y6/`
 (local): 30 s walks on the real display (offscreen ran far lighter than the
 window and does not show the compositor's cadence), private settings and
 card copies, runs held while the user was active; per second game frames,
@@ -2985,12 +2971,10 @@ slots 2, 8 and 9.
 Remaining: the user's judgement; BALANCED UI slot 9's 30 spell; PRETTY needs
 less GPU per picture; the emulation thread's share (D23Y5).
 
-- 2026-11-14 playtest and closeout. User: "it's completely playable. yes of
-  course, there are a few slowdowns, but i'm fine ... I'm very happy with the
-  performance. there are a few bits where it dips but they dont usually last
-  long, such as on duke hill. the best overall performance was on time to
-  kill. this job is accepted but i still want to revisit this to squeeze even
-  more out of it ... lock it in and close it out". Their session logs
+- 2026-11-14 playtest and closeout. User accepted: completely playable,
+  with a few short dips (such as on DUKE HILL) and the best overall
+  performance on TIME TO KILL; the user wants to revisit it later to squeeze
+  out more. Their session logs
   (00:30-00:56): TIME TO KILL (level 0) about 12 minutes at 120 with 60
   pictures a second (median) and game frames median 59; DUKE HILL (level 1)
   stepped to an even 30 and twice to the original presentation (game frames
@@ -2998,7 +2982,7 @@ less GPU per picture; the emulation thread's share (D23Y5).
 
 ### D23Y7 - The remaining dips at 120 (Duke Hill)
 
-**Status: Cancelled (user 2026-11-23 optimization triage: "close the whole manure pile"; the 15 W package limit, no single code path, note 494; struggle points go to D23AQ and D23AH). Dependencies: D23Y6; coordinate D23Y5, D23N2B-N4, D23Y8.**
+**Status: Cancelled (user 2026-11-23 optimization triage; the 15 W package limit, no single code path, note 494; struggle points go to D23AQ and D23AH). Dependencies: D23Y6; coordinate D23Y5, D23N2B-N4, D23Y8.**
 After D23Y6 FRAME RATE 120 on the field laptop holds 60 even pictures a
 second in TIME TO KILL and the measured scenes, but DUKE HILL (level 1) steps
 to 30 a second and falls back to the original presentation for minutes
@@ -3012,9 +2996,8 @@ pictures in normal play; pictures and behaviour unchanged; Vanilla unchanged;
 the user's judgement.
 
 Work log, 2026-11-14 (Blocked, measured), [note 469](../documentation/469-d23y7-d23y5-d23n2b-field-laptop.md).
-Autonomous session (user: "work on D23Y7, D23Y5 and D23N2B autonomously and
-completely on this field laptop ... without changing pictures or
-behaviour"). Host quiet (no backups or updates, no thermal throttling). Lab
+Field laptop session on D23Y7, D23Y5 and D23N2B, without changing pictures or
+behaviour. Host quiet (no backups or updates, no thermal throttling). Lab
 `recomp/analysis/d23y6/` extended: DUKE HILL savestates in the private card
 copy (private slot 10 a fresh `level 1` start, KILLS 0/50; private slot 4
 the copy of UI slot 5), per-thread CPU with the worker, worker statistics.
@@ -3074,7 +3057,7 @@ Real-display look at ULTRA and PRETTY in the town queued for the user.
 
 Re-measured, 2026-11-17/18 ([note 506](../documentation/506-d23y-chain-baseline.md), [note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md)): pure AUTO holds 60 / 60 in the town on both machines; ULTRA 120 on the field laptop 41.8-44.3 (lowest tenth 22.7-24.6) in every configuration, the 4x GPU 84-89% busy: still the package. Still Blocked.
 
-Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage: "close the whole manure pile"): the 15 W package limit, no single code path, note 494; struggle points go to D23AQ and D23AH.
+Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage): the 15 W package limit, no single code path, note 494; struggle points go to D23AQ and D23AH.
 
 ### D23Y8 - Emulated GPU commands on their own thread
 
@@ -3121,7 +3104,7 @@ D23Y5 (about 1.6 points, exact); about 2 points of present work are left
 for a presentation thread, whose pacing can only be judged on the real
 display. Still Blocked (measured).
 
-Work log, 2026-11-17/18 (field laptop and citadel real screens, desktop
+Work log, 2026-11-17/18 (field laptop and the TV PC real screens, desktop
 offscreen for exactness, [note 506](../documentation/506-d23y-chain-baseline.md), [note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md)): built. `PSX_GL_SERVER=1` (developer,
 off) creates the renderer's context on its own thread; 147 renderer entry
 points, the backend's vtable among them, and 10 render-thread entry points
@@ -3132,19 +3115,19 @@ for an idle GL thread before writing VRAM directly). `gpu.c` sets a host
 triangle's state in one call (`gl_set_host_triangle`, exact). Exactness
 (`PSX_VRAM_DUMP_DIR`, frame-exact VRAM and pictures): identical on the
 desktop (Vanilla and Modernized) and in Vanilla on both real screens;
-Modernized VRAM identical on the field laptop; **on citadel Modernized
+Modernized VRAM identical on the field laptop; **on the TV PC Modernized
 with LIGHTING on differs from +200 frames** (two-CPU and synchronous-neon
 controls identical, LIGHTING off identical; cause in the dynamic-light
 path not found). Cost: the original 60, field laptop +3 to +6 points
-(also with the GL thread pinned to the other core), citadel -1 to +1;
+(also with the GL thread pinned to the other core), the TV PC -1 to +1;
 pure AUTO -1 to -4; frame rates unchanged. The driver's own thread
 (`PSX_GL_THREAD=1`, Mesa glthread) exact, no gain. Two measuring defects
 fixed (statistics' clock reads on HPET; the lab's per-entry present-ring
-queries). Blocked: not exact on citadel and no net gain on the 2-core
+queries). Blocked: not exact on the TV PC and no net gain on the 2-core
 laptop; a coarser GPU thread (whole GP0 packets) would be the next design.
 
-Cancelled, 2026-11-18. User: "i continue with your recommendation to
-retire it". The GL server and the driver-thread switch are removed from
+Cancelled, 2026-11-18. The user approved the recommendation to
+retire it. The GL server and the driver-thread switch are removed from
 the code (the generated wrappers, `gl_server*.inc`, `gl_server_gen.py`,
 `gpu.c`'s quiesce calls and the merged host-triangle call); the build is
 byte-identical in play to before the work (frame-exact VRAM and pictures,
@@ -3152,12 +3135,12 @@ Vanilla and Modernized, desktop). Kept: the developer exactness dump
 `PSX_VRAM_DUMP_DIR`. Why (note 507 section 2): on a 2-core laptop the
 queue's cost exceeds the drawing it moves, radeonsi already threads its
 driver work, frame rates are GPU- or package-bound where they are not
-already 60, and Modernized was not exact on citadel. A future attempt
+already 60, and Modernized was not exact on the TV PC. A future attempt
 would need a coarser unit (whole GP0 packets or frames), not backend calls.
 
 ### D23Y9 - Resolution headroom at 120
 
-**Status: Cancelled (2026-11-14, user: "i dont want to degrade the game that way ... revert it first, and then scratch it off the board"). Dependencies: D23Y7; coordinate D23P2.**
+**Status: Cancelled (2026-11-14, user: rejected as degrading the game; reverted, then removed from the board). Dependencies: D23Y7; coordinate D23P2.**
 Measure DUKE HILL's town (DH5, private slot 4) and start (DH, private slot
 10) and UI slots 2, 8 and 9 at the player's settings at FRAME RATE 120 on
 the real display at 1x against 2x (and 1.5x if the renderer allows it),
@@ -3184,11 +3167,11 @@ present-rate step, OPTIONS row, schema 76): pictures exact (the 1x stretch
 equals a 1x launch, the return equals 2x, 0.00% at the original 60); on
 against off at 120: the town held 60 (screen fresh 97.6-97.7% against
 76.1-76.5%, no rate changes) but it also dropped to 1x for 57-96% of walks
-that hold 60 at 2x. User 2026-11-14: "i just cant accept this dynamic
-resolution thing as a solution when quake alkaline plays at the full 120fps
-at native resolution ... i dont want to degrade the game that way, and for
-that reason, i request we revert it first, and then scratch it off the
-board". Removed completely (framework patch identical to before, the menu
+that hold 60 at 2x. User 2026-11-14: dynamic resolution is not acceptable
+as a solution when Quake Alkaline plays at the full 120 fps
+at native resolution; the user declined to degrade the game that way and
+asked for it to be reverted first and then removed from the
+board. Removed completely (framework patch identical to before, the menu
 row, flag, console command and manual entry gone); the profile schema stays
 76 and drops the retired key. The measurement stands: the town's cure is
 less CPU and package power per redraw (D23N2B-N4, D23V).
@@ -3198,13 +3181,13 @@ desktop, both D23N5 and D23Y10 on with both checks, 120 s in five views:
 8,815 restored jobs, 0 differing. Field laptop (one worker), SIMPLE: the
 check 2,814 jobs, 0 differing; the worker at 120 up to 5 points lower (UI 9
 71 to 66, the FAMILY JEWELS start 72 to 68), unchanged at 180 where it is
-saturated. Citadel: the check 672 jobs (3 workers), 0 differing; with one
+saturated. The TV PC: the check 672 jobs (3 workers), 0 differing; with one
 worker 1-8 points lower (UI 9 70 to 62, UI 2 80 to 72), with AUTO's three
 within the spread. Needs playtest: default on is the user's decision.
 
 ### D23Y10 - Publish the worker image without a copy
 
-**Status: Done (closed out 2026-11-18 with D23AK, a139fa3: "lock in the way the game plays right now, and then close us out"; on by default in Modernized, `run.py` MODERNIZED_REDRAW_DEFAULTS; board corrected 2026-11-24). Earlier: (2026-11-16, [note 495](../documentation/495-d23y10-tracked-publish.md): built off by default, exact, measured on all three machines; default on is the user's decision). Dependencies: D23Y5.**
+**Status: Done (closed out 2026-11-18 with D23AK, a139fa3; on by default in Modernized, `run.py` MODERNIZED_REDRAW_DEFAULTS; board corrected 2026-11-24). Earlier: (2026-11-16, [note 495](../documentation/495-d23y10-tracked-publish.md): built off by default, exact, measured on all three machines; default on is the user's decision). Dependencies: D23Y5.**
 
 D23Y5 (notes 490, 492): the emulation thread copies its image for the redraw
 workers every published frame. Replace the copy with a copy-on-write fork or
@@ -3233,20 +3216,20 @@ Work log, 2026-11-16 later (three-machine session, [note 495](../documentation/4
 field laptop at SIMPLE 120: 2,032 tracked publishes checked, 0 differing,
 138-148 us a publish; the emulation thread 0-3 points lower (UI 2 59 to 58,
 the FAMILY JEWELS start 63 to 60), pictures 120 either way; at the
-player's 4x the redraws mostly stay off, so little is published. Citadel at
+player's 4x the redraws mostly stay off, so little is published. The TV PC at
 AUTO 120: 3,040 checked, 0 differing; the emulation thread 1-3 points
 lower in all five scenes. Desktop, both D23N5 and D23Y10 on: the emulation
 process 1.1-3.6 points lower in every pair; 17,880 more tracked publishes
 checked in 120 s runs, 0 differing. Needs playtest: default on is the
 user's decision.
 
-Data, 2026-11-17/18 ([note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md) section 5): 0-6 points lower on the field laptop, 1-5 on citadel; its write tracking costs 1,800-2,250 page faults a second on the emulation thread (90-190 without), and one laptop run at FAMILY JEWELS fell back to the original presentation (lowest tenth 55.7). The default stays the user's decision.
+Data, 2026-11-17/18 ([note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md) section 5): 0-6 points lower on the field laptop, 1-5 on the TV PC; its write tracking costs 1,800-2,250 page faults a second on the emulation thread (90-190 without), and one laptop run at FAMILY JEWELS fell back to the original presentation (lowest tenth 55.7). The default stays the user's decision.
 
 Work log, 2026-11-23 (found during D23AH): this switch has been on by default in Modernized since the D23AK closeout (2026-11-18, `run.py` MODERNIZED_REDRAW_DEFAULTS); the "built off by default" wording above predates that. The player's field-laptop sessions of 2026-11-23 ran with it on.
 
 ### D23Z - One-off CPU spikes on the emulation thread
 
-**Status: Done (user-accepted 2026-11-19: "this work is accepted ... lock it in and close it out"; [note 465](../documentation/465-d23z-emulation-thread-spikes.md); found in D23W 2026-11-13). Dependencies: D23W.** On
+**Status: Done (user-accepted 2026-11-19; [note 465](../documentation/465-d23z-emulation-thread-spikes.md); found in D23W 2026-11-13). Dependencies: D23W.** On
 the field laptop the remaining short slowdowns at 60 (one or two seconds of
 45-57 game frames in a 30 s walk, each followed by a 5 s overclock pause)
 lined up with one-off events on the emulation thread: the level-start lamp
@@ -3260,8 +3243,7 @@ slots 2, 8 and 9 on the laptop with the user's settings, pictures and
 behaviour unchanged.
 
 Work log, 2026-11-13 (Needs playtest), [note 465](../documentation/465-d23z-emulation-thread-spikes.md).
-Autonomous session on the field laptop (user: "work on D23Z, D23Y4 and D23Y2
-autonomously and completely"). Lab `recomp/analysis/d23z/` (local): 30 s
+Field laptop session on D23Z, D23Y4 and D23Y2. Lab `recomp/analysis/d23z/` (local): 30 s
 walks of UI slots 2, 8 and 9 at the user's 3x Relit settings on the real
 display, interleaved A/B runs, slow seconds counted from the game's own
 seconds. New developer tools: `DNTTK_SPIKE_TRACE=MS` (slow updates with their
@@ -3302,7 +3284,7 @@ largest 38.0 and 47.5 ms). No one-off event is left; the remaining slow
 seconds are sustained heavy views, written to D23AQ. No code changed.
 Remaining: D23AQ (the heavy views).
 
-2026-11-19, user: "this work is accepted ... lock it in and close it out".
+2026-11-19: user accepted.
 Done: no one-off spike left; the walks' remaining slow seconds are D23AQ's.
 ### D23R - Parity benchmark and acceptance
 
@@ -3338,10 +3320,9 @@ of its dependencies only D23N4 is open (N4b off: not exact, not cheaper);
 the GPU per redraw needs D23M3B; it still needs the real display with the
 user for the EDuke32 and windowed figures, and one repeatable lab case.
 
-Work log, 2026-11-27: cancelled by the user: "we basically decided we'll
-never get parity with eduke32 performance-wise. so no point in this. we'll
-continue to make our game leaner though but we reached a real solid point
-with the optimized compilation." The note 444 bar is retired as an
+Work log, 2026-11-27: cancelled by the user: EDuke32 performance parity is
+not expected, so the job has no point; leanness work continues, and the
+optimized compilation reached a solid point. The note 444 bar is retired as an
 acceptance target; the last readings above stay as the record. Leanness
 work continues in its own jobs (for example D23AQ, the field laptop's
 struggle points) and the D62 LTO+PGO optimized build.
@@ -3398,9 +3379,9 @@ commit/push or repair closeout.
 
 ### D50 - Frame rate halves after loading (audio running low at load)
 
-**Status: Accepted, closeout not yet authorized (user, 2026-11-08: "it is now fixed!!!!"; load-time shed fixed; the energy-weapon stalls traced to native-widescreen mirror framebuffer switches on the render thread and fixed with a deferred mirror, images verified exact; [note 415](documentation/415-d50-load-audio-shed.md)). Dependencies: none.**
-User: slowdown "with the energy weapon in that area" (UI slot 8), and
-"maybe a touch of audio crackle". Session logs: in four of five sessions on
+**Status: Accepted, closeout not yet authorized (user, 2026-11-08: confirmed fixed; load-time shed fixed; the energy-weapon stalls traced to native-widescreen mirror framebuffer switches on the render thread and fixed with a deferred mirror, images verified exact; [note 415](documentation/415-d50-load-audio-shed.md)). Dependencies: none.**
+User: slowdown with the energy weapon in that area (UI slot 8), and
+possibly slight audio crackle. Session logs: in four of five sessions on
 2026-11-08 the governor logged "audio running low" (38-59 of 180 ms) a few
 seconds after the savestate load and shed to every 2nd refresh (90 presents
 at 180 Hz); it steps back up only after 30 clean gameplay seconds, and a
@@ -3458,15 +3439,14 @@ User playtest, 2026-11-11 (session 19:00): no crackle after loads (slots 1
 and 2), F6/F9 saves and loads fine with no hitch or exit, a new game
 started without crackle. Accepted.
 
-Closed out, 2026-11-17: the user authorized the closeout ("D50A can just be
-closed off"). The implementation was already committed with the later
+Closed out, 2026-11-17: the user authorized the closeout. The implementation was already committed with the later
 performance work; this closeout records the status only. Done.
 
 ### D50D - Quick save reports could not be saved while it saves
 
 **Status: Done (user-accepted 2026-11-12, closeout authorized; fixed 2026-11-11). Dependencies: D50A.**
-User (playtest 2026-11-11, UI slots 6 and 2): "the game could not be saved
-... but it does look like it actually did save". Session log: `[TTK cheat]
+User (playtest 2026-11-11, UI slots 6 and 2): the game reported that it could
+not be saved, although it appeared to have saved. Session log: `[TTK cheat]
 THE GAME COULD NOT BE SAVED` right after the save's admission, then
 `save_write ... outcome=success` about 90 ms later. Cause: since D50A the
 file is written on a writer thread; `savestate_pending()` turns false at
@@ -3480,7 +3460,7 @@ delete wait for it. `savestate_pending()` keeps its meaning for the
 framework's own polling. Lab (private card copy, UI slot 6 save): 12 F6
 saves in a row, 12 GAME SAVED, each after its successful write.
 
-Accepted, 2026-11-12. User after playing: "it's working! 'saved to slot 07' every time. solid". Closeout authorized.
+Accepted, 2026-11-12. User after playing: the save reported slot 07 every time. Closeout authorized.
 
 ### D50C - Walking into the level 3 pit halts the emulation
 
@@ -3520,7 +3500,7 @@ third-person loads of UI slot 9, none halted (was the first load). Vanilla:
 same framework path, only for words the console ignores. Remaining: after
 the death the game runs at 53-60 of 60 fields a second; the user's look.
 
-User playtest, 2026-11-12: "the game no longer crashes at that point ... testing is solid". Accepted; closeout authorized.
+User playtest, 2026-11-12: the game no longer crashes at that point. Accepted; closeout authorized.
 
 ### D50B - A save can end the game (PC=0)
 
@@ -3594,7 +3574,7 @@ rerun after the backup (suspected host contention, not established).
 Vanilla: 25 rounds clean. Remaining: the user's playtest of F6/F9 and SAVE
 GAME / LOAD GAME at 180 Hz.
 
-User playtest, 2026-11-12: "the game no longer crashes at that point ... testing is solid". Accepted; closeout authorized.
+User playtest, 2026-11-12: the game no longer crashes at that point. Accepted; closeout authorized.
 
 ### D50E - Exploding barrels crash the game (Resistance Is Feudal)
 
@@ -3644,7 +3624,7 @@ unchanged (`PSX_RT_VALIDATE`).
 Work log:
 
 - 2026-11-14 ([note 472](../documentation/472-d50e-d41t-barrel-chains.md) section 1). `sh_classify_tri` walks the set bits of the mask (same order as before for every mask without bit 31, so no picture can change); `lz_ensure` rows are 64-bit masks and wide surfaces over 2048 px load whole, so no shift reaches the mask width. No other `m >> i` loop in `runtime/src`. Framework patch exported; a pristine pinned checkout plus the patch matched all 90 framework files. Lab (own empty card dir, new game, `level 7`, `light bake off`, 24 test lights round Duke): with only the old loop restored the game crashed when the table filled, same stack as the user's core (`i` 29,109,864 against 29,109,918); the fix ran 2 minutes at 31-32 lights, through a load and a refill, and quit cleanly. `PSX_RT_VALIDATE` (classes on) 12 of 377 differing against 11 of 379 on the old loop, the class cache's usual noise; 384 of 384 with classes and reuse off. Remaining: the user's barrel room, repeatedly and after a load. Needs playtest.
-- 2026-11-14: accepted and closed. User: "lock it in and close it out! it 100% works".
+- 2026-11-14: accepted and closed.
 
 ### D50F - Saving or loading sometimes slows the game and the save notice is unclear
 
@@ -3674,10 +3654,10 @@ save or load in the user's playtest, success and failure each clearly shown.
 
 **Status: Done (user-accepted 2026-11-15, closeout authorized). Dependencies: D17BF.**
 
-User, 2026-11-14 (RESISTANCE IS FEUDAL, level 7, first person): "a
-catastrophic game crash" just after Duke was killed: a frozen image, then on
-the repeat "it's gone absolutely crazy ... my computer itself actually made a
-physical sound". The user saved the spot as UI slot 6 (Duke dies almost at
+User, 2026-11-14 (RESISTANCE IS FEUDAL, level 7, first person): a
+catastrophic game crash just after Duke was killed: a frozen image, then on
+the repeat a much worse failure, with the computer itself making a
+physical sound. The user saved the spot as UI slot 6 (Duke dies almost at
 once after the load).
 
 Observed (session logs 22:07 and 22:26, live captures): the death prompt over
@@ -3755,11 +3735,11 @@ user to decide); D50C's pit not re-checked. Local tests: 259 run, 1 failure,
 `test_primitive_trace` (pre-existing since 2026-11-14, not touched);
 check_jobs and check_repo OK. Remaining: the user's playtest at the spot.
 
-User playtest, 2026-11-15, at UI slot 6: "looks to be working!! lock it in and close it out". Accepted; closeout authorized. The optional DMA loop guard (fix 2) was not taken up.
+User playtest, 2026-11-15, at UI slot 6: working. Accepted; closeout authorized. The optional DMA loop guard (fix 2) was not taken up.
 
 ### D23AA - FAMILY JEWELS start stutters until the drawbridge is lowered
 
-**Status: Cancelled (user 2026-11-23 optimization triage: "close the whole manure pile"; the 15 W package limit, waited on the cancelled D23N4, note 494; struggle points go to D23AQ and D23AH). Dependencies: D23N4.**
+**Status: Cancelled (user 2026-11-23 optimization triage; the 15 W package limit, waited on the cancelled D23N4, note 494; struggle points go to D23AQ and D23AH). Dependencies: D23N4.**
 Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
 
 User, 2026-11-14: noticeable stuttering right at the start of FAMILY
@@ -3804,15 +3784,15 @@ there against 11.8 ms in the best seconds, spread over device service,
 timing edges, GP0 and our world pass in about the clock's proportion: the
 package limit again, not the drawbridge view's own code. Blocked as before.
 
-Re-measured, 2026-11-17/18 ([note 506](../documentation/506-d23y-chain-baseline.md), [note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md)): pure AUTO holds 60 / 60 at the start on both machines; ULTRA 120 on the field laptop 50-56 (GPU-bound), citadel 52.5-60 with occasional fallbacks. Still Blocked.
+Re-measured, 2026-11-17/18 ([note 506](../documentation/506-d23y-chain-baseline.md), [note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md)): pure AUTO holds 60 / 60 at the start on both machines; ULTRA 120 on the field laptop 50-56 (GPU-bound), the TV PC 52.5-60 with occasional fallbacks. Still Blocked.
 
-Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage: "close the whole manure pile"): the 15 W package limit, waited on the cancelled D23N4, note 494; struggle points go to D23AQ and D23AH.
+Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage): the 15 W package limit, waited on the cancelled D23N4, note 494; struggle points go to D23AQ and D23AH.
 
-### D23AB - Three-machine baseline (desktop, field laptop, citadel)
+### D23AB - Three-machine baseline (desktop, field laptop, the TV PC)
 
 **Status: Done (2026-11-16, [note 496](../documentation/496-d23ab-three-machines.md); the real-display questions answered in note 498). Dependencies: D23Y6.**
 
-A third test machine, citadel (a TV media PC: 4-core Ryzen 3 PRO 3200GE,
+A third test machine, the TV PC (a TV media PC: 4-core Ryzen 3 PRO 3200GE,
 Radeon Vega 8 integrated GPU), joins the desktop and the field laptop.
 Work: set it up like the field laptop (checkout, owned disc kept private,
 build, a lab with private card copies), record its AUTO choices (cores,
@@ -3822,31 +3802,31 @@ AUTO and ULTRA in UI 2, 8, 9, DUKE HILL's town and the FAMILY JEWELS start
 clock, CPU clock), the same on the field laptop at the player's settings,
 and write what bounds each machine (CPU or GPU) at 120.
 
-Work log, 2026-11-16 (three-machine session, [note 496](../documentation/496-d23ab-three-machines.md)): citadel cloned
+Work log, 2026-11-16 (three-machine session, [note 496](../documentation/496-d23ab-three-machines.md)): the TV PC cloned
 into `~/CODE` with submodules, a venv (cmake and ninja from pip, no system
 packages changed), the owned disc copied privately from the desktop
 (SHA-256 checked), built in about 50 minutes; its lab is the field
 laptop's with a `GRADE` switch and AMD clock sampling. AUTO there: 4 CPUs,
 3 redraw workers, GRAPHICS BALANCED as the fallback because the GPU probe
 fails offscreen. Offscreen, two interleaved runs a cell, host checked
-before each: citadel at AUTO holds 120 in UI 2, 8 and the town and 110-114
+before each: the TV PC at AUTO holds 120 in UI 2, 8 and the town and 110-114
 in UI 9 and the FAMILY JEWELS start with neither side saturated (the
 Vega's clock stays at 264-432 MHz); 123-166 pictures at 180 (CPU-bound);
 63-104 at ULTRA 120 (GPU-bound); and 45 pictures at 60 offscreen. The
 field laptop at the player's 4x: 45-52 pictures at 120 (package-bound;
 note 494); SIMPLE holds 120 and 180. The desktop at 120: headroom
-everywhere. Needs the real display: citadel's AUTO probe on its TV and its
+everywhere. Needs the real display: the TV PC's AUTO probe on its TV and its
 60-rate pacing.
 
 ### D23AC - AUTO redraw workers on four-core CPUs
 
-**Status: Cancelled (2026-11-16 evening: not needed after D23AD; citadel's pure AUTO with 3 workers holds 60 on its real screen, [note 498](../documentation/498-d23ad-60hz-pacing.md) section 4b). Dependencies: D23AB.**
+**Status: Cancelled (2026-11-16 evening: not needed after D23AD; the TV PC's pure AUTO with 3 workers holds 60 on its real screen, [note 498](../documentation/498-d23ad-60hz-pacing.md) section 4b). Dependencies: D23AB.**
 
-On citadel (Ryzen 3 3200GE, 4 cores without SMT) AUTO starts three redraw
+On the TV PC (Ryzen 3 3200GE, 4 cores without SMT) AUTO starts three redraw
 workers; at FRAME RATE 120 and 2x, UI 9 and the FAMILY JEWELS start then
 show 110-114 pictures a second, while with one worker every scene holds
 120 (offscreen, two runs each; the GPU's clock the same either way). Work:
-measure one, two and three workers on citadel (and one against two on the
+measure one, two and three workers on the TV PC (and one against two on the
 field laptop) at 120 and 180 in the five D23AB scenes, then choose AUTO's
 count from the cores and what the emulation and render threads take.
 Acceptance: AUTO's count at least as good as any fixed count on each
@@ -3857,14 +3837,14 @@ display.
 
 **Status: Done (2026-11-16, accepted by the user on the field laptop, [note 498](../documentation/498-d23ad-60hz-pacing.md)). Dependencies: D23Y6.**
 
-User, 2026-11-16: the field laptop played worse than in the morning; "we
-have GOT to get this working on lower end hardware comfortable". At FRAME
+User, 2026-11-16: the field laptop played worse than in the morning; the game must run
+comfortably on lower-end hardware. At FRAME
 RATE 120 on a 60 Hz screen the governor stepped the redraws to every 2nd
 refresh (30 pictures a second) and stayed there under backoff, and a stall
 at startup or before a load counted as the game falling behind. Acceptance:
 60 pictures a second on 60 Hz screens wherever the game holds 60, the
 original presentation where it cannot, game speed unchanged, faster
-displays unchanged; the user's playtest on the field laptop and citadel.
+displays unchanged; the user's playtest on the field laptop and the TV PC.
 
 Work log, 2026-11-16 ([note 498](../documentation/498-d23ad-60hz-pacing.md)): host and build ruled out first (a
 real-display A/B of this morning's build against today's: no consistent
@@ -3874,13 +3854,13 @@ SIMPLE at 2x, the profile had since moved to RELIT and SMOOTH (60 against
 a stall, not judged (`overclock_lease`); on a timeline under 75 Hz the
 redraws' last step is every refresh, a scene that cannot hold it goes to
 the original presentation (`last_div`; developer `DNTTK_REPLAY_SKIP30=0`
-restores the step). Real screens, interleaved, two runs a cell: citadel at
+restores the step). Real screens, interleaved, two runs a cell: the TV PC at
 ULTRA 120 58.5-59.6 pictures a second in all five scenes (before 36.5-59.5);
 the field laptop at 2x with RELIT or ON 59.8-60 in all three (before
 44-60). GAME_MANUAL updated. Needs the user's playtest.
 
 Closeout, 2026-11-16 evening: the user, after playing on the field laptop
-at pure AUTO: "ok now gameplay is looking significantly better! ... lock it in and close it out" Their session (19:40-19:47, BALANCED, FRAME RATE
+at pure AUTO: gameplay significantly better; accepted. Their session (19:40-19:47, BALANCED, FRAME RATE
 AUTO): no 30-picture step, hitch seconds 9% with the game at 59.8 a second
 in their median, one underrun, one hand-over to the original presentation
 and back; minutes of 58.8, 60.0, 60.0 and 50.3 presents a second (one
@@ -3911,7 +3891,7 @@ test updated; framework patch verified.
 
 ### D23AF - Campaign-wide performance census and hot-spot surgery
 
-**Status: Done (2026-11-17, user: "lock in this work and close us out"; [note 503](../documentation/503-d23af-campaign-census.md)). Dependencies: D23AB, D23AD.**
+**Status: Done (2026-11-17, user-accepted; [note 503](../documentation/503-d23af-campaign-census.md)). Dependencies: D23AB, D23AD.**
 
 User, 2026-11-17: the D23 chain has run out of single-spot fixes (D23N4b
 cannot pay, D23M3B not exact, D23Y5/Y7/Y8/AA Blocked by the field laptop's
@@ -3923,7 +3903,7 @@ Work:
 
 - Phase 0: host state on each machine logged with every run (load,
   backups, updates, I/O pressure, swap, thermals; contention waited out);
-  the field laptop and citadel at the checkout's HEAD plus the tracked
+  the field laptop and the TV PC at the checkout's HEAD plus the tracked
   framework patch; private card and savestate copies only, the player's
   saves, cards and profile hash-checked before and after every run.
 - Phase 1: census. Every level the debug level select offers, entered with
@@ -3931,7 +3911,7 @@ Work:
   a forward walk with turns, look up and down, one weapon burst), the same
   inputs on every machine, first and third person. Desktop at 180 and 120
   (offscreen on the real GPU, GRAPHICS CUSTOM with the ULTRA rows); the
-  field laptop and citadel at pure AUTO on the real display, plus the
+  field laptop and the TV PC at pure AUTO on the real display, plus the
   laptop at SIMPLE 120 and ULTRA 120. Per second: game rate, presents and
   fresh pictures, fallbacks to the original presentation, emulation thread,
   render threads and redraw workers, other host CPU, CPU clocks,
@@ -3954,7 +3934,7 @@ Work log, 2026-11-17 (overnight, started): see note 503 and the entries
 below as each phase ends.
 
 Work log, 2026-11-17 09:00 (checkpoint, phases 0-1 running). Phase 0 done:
-the field laptop and citadel at `fe18de2` with the tracked patch, full
+the field laptop and the TV PC at `fe18de2` with the tracked patch, full
 rebuilds (about 50 min, two runtime headers changed). Harness
 `recomp/analysis/d23af/census.py` (local) with `queue.sh`, `summary.py`,
 `abbake.sh`. Desktop census done (180 and 120, both views, 21 levels each,
@@ -3963,10 +3943,10 @@ desktop holds its target everywhere but FAMILY JEWELS at 180 in first person
 (fresh pictures p10 140, three workers saturated: a first-person job there
 costs 11.9 ms against 7.3 ms in third person at the same spot, a larger
 view, not a different hook). The remote builds finished at 03:24 but the
-completion watcher never reported, so the laptop and citadel census started
+completion watcher never reported, so the laptop and the TV PC census started
 only at 08:37 (lost machine time, recorded). First weak-machine finding,
 D23AF1: a level's first lamp bake after an update (the bake's key changed
-with D55A) runs 15-27 s on the field laptop and 5-8 s on citadel beside the
+with D55A) runs 15-27 s on the field laptop and 5-8 s on the TV PC beside the
 game; on the laptop the game falls to 38-50 frames a second and the
 governor's fallback then keeps the redraws off for minutes. Built behind
 `DNTTK_BAKE_YIELD=1` (off): the bake yields to a game behind real time, one
@@ -3976,7 +3956,7 @@ byte-identical on 5 levels. Remote A/B queued after their census runs.
 
 Work log, 2026-11-17 12:10 (census done, note 503): runs on all three
 machines (desktop ULTRA 180/120, field laptop pure AUTO cold and warm,
-SIMPLE 120, ULTRA 120, citadel pure AUTO, both views), 21 levels each,
+SIMPLE 120, ULTRA 120, the TV PC pure AUTO, both views), 21 levels each,
 host checked before every launch and level, player files unchanged in every
 run. Ranked hot spots and children: D23AF1 (first bakes), D23AF2 (worker
 restarts), D23AF3 (fork cost), D23AF4 (the laptop's package at AUTO),
@@ -3988,12 +3968,12 @@ Tests for the user in note 503 section 5.
 
 ### D23AF1 - A level's first lamp bake yields to the game
 
-**Status: Done (2026-11-17, user: "turn the bake yield on by default too, then lock it in and close it out"; on by default, `DNTTK_BAKE_YIELD=0` turns it off, [note 503](../documentation/503-d23af-campaign-census.md) section 6.1). Dependencies: D23AF.**
+**Status: Done (2026-11-17, user-accepted, with the bake yield on by default; on by default, `DNTTK_BAKE_YIELD=0` turns it off, [note 503](../documentation/503-d23af-campaign-census.md) section 6.1). Dependencies: D23AF.**
 
 Census finding (MEASURED): a level's first bake after any change to the
 bake's inputs (D55A changed every level's key) ran 15-27 s on the field
 laptop (TIME TO KILL 27.2 s, LET THE GAMES BEGIN 22.8 s) and 5-8 s on
-citadel, beside the game on the same cores. On the laptop the game ran at
+the TV PC, beside the game on the same cores. On the laptop the game ran at
 38-50 frames a second throughout and the redraw governor took the original
 presentation; its backoff then kept the redraws off for several levels
 after the bake had ended. With warm caches the level starts are clean on
@@ -4007,13 +3987,13 @@ judged by the governor. Exact by construction (charts are independent; only
 the pace changes); proven on the desktop: the .bake files with the switch on
 and off are byte-identical on 5 levels.
 
-Acceptance: on the field laptop and citadel, cold-bake A/B (fresh cache
+Acceptance: on the field laptop and the TV PC, cold-bake A/B (fresh cache
 folders, levels 0 2 3 5, alternating, repeats): game speed during the bake
 no worse and the redraws back after it; bakes byte-identical; Vanilla
 unchanged (it bakes nothing).
 
 Work log, 2026-11-17 (note 503 section 4.1): A/B with fresh cache folders.
-Desktop and citadel: no effect (game 59.5-60.2 during the bakes either way,
+Desktop and the TV PC: no effect (game 59.5-60.2 during the bakes either way,
 redraws on). Field laptop, route only: 0-7 seconds under 57 a level against
 8-23, redraws kept, 0 fallbacks against 1, but most bakes unfinished within
 the 35 s route; staying 100 s: GOLD AND GUNS 0 slow seconds (7-8 off), bake
@@ -4039,9 +4019,9 @@ fallback retried at the bake's end in every run and the redraws then held
 74-78%). Bakes byte-identical on and off (levels 0, 3, 6, six runs).
 Proposed default on; left off pending the user's decision and playtest.
 Remaining: the bake is 1.4x longer on the laptop (the level is lit by the
-live lamps meanwhile); citadel's quarter duty unchanged (neutral there).
+live lamps meanwhile); the TV PC's quarter duty unchanged (neutral there).
 
-Closeout, 2026-11-17 (user: "turn the bake yield on by default too, then lock it in and close it out"): the yield is on by default
+Closeout, 2026-11-17 (the user asked for the bake yield on by default and accepted): the yield is on by default
 (`DNTTK_BAKE_YIELD=0` switches it off). Desktop smoke on the default, cold
 cache, offscreen ULTRA 120: GOLD AND GUNS and the next level baked (3.5 s
 and 2.3 s), game 59.9, 120 pictures a second (p10 119), 0 fallbacks, player
@@ -4049,10 +4029,10 @@ files unchanged. Local tests OK.
 
 ### D23AF2 - Redraw worker restarts without the hitch
 
-**Status: Done (2026-11-17, user: "turn the bake yield on by default too, then lock it in and close it out"; asynchronous reap on by default (`PSX_RW_ASYNC_REAP=0` turns it off); coalescing off, [note 503](../documentation/503-d23af-campaign-census.md) section 6.2). Dependencies: D23AF.**
+**Status: Done (2026-11-17, user-accepted; asynchronous reap on by default (`PSX_RW_ASYNC_REAP=0` turns it off); coalescing off, [note 503](../documentation/503-d23af-campaign-census.md) section 6.2). Dependencies: D23AF.**
 
 Census finding (MEASURED): the session's first shot hitches on every
-machine (desktop 50-61 ms, citadel 44-47 ms, field laptop 30.5 ms a present
+machine (desktop 50-61 ms, the TV PC 44-47 ms, field laptop 30.5 ms a present
 interval). Field-tagged profile: the emulation thread in
 `submit_job` > `maintain` > `stop_workers`/`start_workers` (framework
 `render_worker.c`): a plugin's lazy mod-memory allocation (+1,300 bytes)
@@ -4074,13 +4054,13 @@ on all three machines, alternating; detector counts 0; Vanilla unchanged.
 
 Work log, 2026-11-17 (note 503 sections 4.2 and 4.4): rotated A/B, levels
 0, 27, 1 from a fresh launch. Asynchronous reap: a restart's worst case
-desktop 39-41 to 22-26 ms, citadel 28-33 to 18-22, field laptop 14-25 to 7;
+desktop 39-41 to 22-26 ms, the TV PC 28-33 to 18-22, field laptop 14-25 to 7;
 the session's restart stall halved (desktop 745-768 to 347-370 ms); first
 shot 3-12 ms shorter; hand-backs and foreign-generation jobs 0 in every
 run; `runtime/tests/test_render_worker_epoch.py` pins the ordering (in CI).
 Proposed default on. Coalescing 120 ms: the desktop's stall 76-81 ms, but
 the second after a coalesced restart shows a new gap on every machine
-(field laptop 59-64 ms, citadel 33-39, desktop 16-21): off. Vanilla 6 of 6
+(field laptop 59-64 ms, the TV PC 33-39, desktop 16-21): off. Vanilla 6 of 6
 shots byte-identical against HEAD's build.
 
 Work log, 2026-11-17 afternoon (note 503 section 6.2): user selection -
@@ -4088,15 +4068,15 @@ the asynchronous reap is on by default (framework `render_worker.c`:
 `PSX_RW_ASYNC_REAP=0` switches it off); `PSX_RW_COALESCE_MS` stays off.
 Patch exported and verified against the pinned framework;
 `test_render_worker_epoch.py` and the other CI runtime tests pass. Ten
-remote runs on the default (field laptop, citadel): worst restart 5.0-7.3
-ms on the laptop and 16.4 ms on citadel, the async figures of section 4.4
+remote runs on the default (field laptop, the TV PC): worst restart 5.0-7.3
+ms on the laptop and 16.4 ms on the TV PC, the async figures of section 4.4
 (INFERRED from cost); detector 0, hand-backs 0, no aborts. Remaining: the
 user's playtest (first shot, level starts). Closed out 2026-11-17 with
-D23AF1 and D23AF8 (user: "turn the bake yield on by default too, then lock it in and close it out").
+D23AF1 and D23AF8 (user-accepted).
 
 ### D23AF3 - Cheaper worker forks
 
-**Status: Done (closed out 2026-11-17 in the performance chain, 4344886: "lock it in and close it out"; `PSX_FORK_WIPE` and `PSX_FORK_DEV` kept as off-by-default options; board corrected 2026-11-24). Earlier: (2026-11-17/18, built off by default; [note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md)). Dependencies: D23AF2.**
+**Status: Done (closed out 2026-11-17 in the performance chain, 4344886; `PSX_FORK_WIPE` and `PSX_FORK_DEV` kept as off-by-default options; board corrected 2026-11-24). Earlier: (2026-11-17/18, built off by default; [note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md)). Dependencies: D23AF2.**
 
 After D23AF2's asynchronous reap a restart still costs about 15 ms on the
 desktop: three forks, each copying the page tables of the game process's
@@ -4132,11 +4112,11 @@ Work log, 2026-11-17/18 ([note 507](../documentation/507-d23y8-gl-server-d23y5-d
 `PSX_FORK_WIPE_CHECK=1` maps them `PROT_NONE` in workers and logs any
 access: two first candidates were touched and removed, the 29 never in any
 scene on any machine. Steady copy-on-write faults of the emulation thread
-halve (laptop 120-190 to 38-78 a second, citadel 136-222 to 64-106); fork
+halve (laptop 120-190 to 38-78 a second, the TV PC 136-222 to 64-106); fork
 time unchanged on the Mesa machines (3.0-3.4 ms). `PSX_FORK_DEV=1` keeps
 the GL driver's `/dev/dri` / `/dev/nvidia` maps out of the fork (0 worker
 deaths): with the wipe -35-40% on the desktop (NVIDIA's PFN maps), -5-10%
-on citadel, nothing on the laptop. Hitch (longest present interval) within
+on the TV PC, nothing on the laptop. Hitch (longest present interval) within
 the spread. Recommendation: the wipe on by default; the device maps off
 except NVIDIA. The remaining fork cost is private memory workers need and
 the mapping count (the no-restart route stays).
@@ -4154,11 +4134,11 @@ comes from a GPU-only probe that cannot see the shared package. Compare the
 census's SIMPLE 120 and AUTO runs and propose AUTO's choice for 2-core 15 W
 machines (the leanest grade that keeps the redraws).
 
-Data, 2026-11-17/18 ([note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md) section 5, FRAME RATE AUTO, real screens): field laptop SIMPLE lowest tenth 58.8-59.1 against BALANCED 57.9-59.1, emulation thread 3-6 points lower in UI 2 and 9, both at the 15 W package; citadel both hold 60, SIMPLE 0.4-0.7 W and 10 GPU points less. The look is the user's call.
+Data, 2026-11-17/18 ([note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md) section 5, FRAME RATE AUTO, real screens): field laptop SIMPLE lowest tenth 58.8-59.1 against BALANCED 57.9-59.1, emulation thread 3-6 points lower in UI 2 and 9, both at the 15 W package; the TV PC both hold 60, SIMPLE 0.4-0.7 W and 10 GPU points less. The look is the user's call.
 
 ### D23AF5 - FAMILY JEWELS start in first person at 180
 
-**Status: Cancelled (user 2026-11-23 optimization triage: "close the whole manure pile"; desktop first person at 180, hung off the cancelled D23AA, note 503). Dependencies: D23AA.**
+**Status: Cancelled (user 2026-11-23 optimization triage; desktop first person at 180, hung off the cancelled D23AA, note 503). Dependencies: D23AA.**
 
 The only desktop census cell under its target: FAMILY JEWELS at 180 in
 first person, fresh pictures p10 140 with three workers saturated (300%).
@@ -4168,9 +4148,9 @@ costs 11.9 ms against 7.3 (the same hooks in the same shares, a bigger view:
 the eye-height camera sees more of the castle and moat). D23AA's geometry
 finding; no new exact cut found.
 
-Re-measured on the field laptop and citadel, 2026-11-17/18 ([note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md)): FAMILY JEWELS start (each machine's own view setting) holds 60 / 60 at the original 60 and pure AUTO on both. The first-person 180 Hz desktop case was not re-run (the desktop was background-only this session).
+Re-measured on the field laptop and the TV PC, 2026-11-17/18 ([note 507](../documentation/507-d23y8-gl-server-d23y5-d23af3.md)): FAMILY JEWELS start (each machine's own view setting) holds 60 / 60 at the original 60 and pure AUTO on both. The first-person 180 Hz desktop case was not re-run (the desktop was background-only this session).
 
-Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage: "close the whole manure pile"): desktop first person at 180, hung off the cancelled D23AA, note 503.
+Work log, 2026-11-23: cancelled in the optimization triage (user 2026-11-23 optimization triage): desktop first person at 180, hung off the cancelled D23AA, note 503.
 
 ### D23AF6 - Render-thread validator differs at ULTRA with three workers
 
@@ -4214,7 +4194,7 @@ skipped. Test `ttk_replay_light_state`.
 
 **Status: Done (2026-11-17, closed with D23AF; fixed in the framework patch, [note 503](../documentation/503-d23af-campaign-census.md)). Dependencies: D23AF.**
 
-MEASURED: a census run on citadel (pure AUTO, real display, MINER 69ER's
+MEASURED: a census run on the TV PC (pure AUTO, real display, MINER 69ER's
 level start, 2026-11-17 09:37) ended with
 `starvation_watchdog: 18446744073709551467 us without heartbeat ... aborting`
 (exit 2): -149 us read as unsigned. CODE: `starvation_ring.c` compared
@@ -4231,11 +4211,10 @@ counts as fresh; `runtime/tests/test_starvation_watchdog_wrap.py`
 
 ### D23AF8 - Graphics grades leave FRAME RATE alone
 
-**Status: Done (2026-11-17, user: "turn the bake yield on by default too, then lock it in and close it out"; launcher schema 78, [note 503](../documentation/503-d23af-campaign-census.md) section 6.3). Dependencies: D23AF.**
+**Status: Done (2026-11-17, user-accepted; launcher schema 78, [note 503](../documentation/503-d23af-campaign-census.md) section 6.3). Dependencies: D23AF.**
 
-User, 2026-11-17: "the only issue i have really with graphics simple is that
-it always downplays the fps. i dont really see any reason why we have to run
-graphics simple on low fps as default. i dont think eduke does that";
+User, 2026-11-17: GRAPHICS SIMPLE always lowered the frame rate, with no
+reason for SIMPLE to default to a low frame rate (EDuke32 does not);
 option 2 chosen: grades stop touching FRAME RATE.
 
 CODE: `GRAPHICS_PRESETS` (`recomp/tools/local/player_profiles.py`) sets
@@ -4260,7 +4239,7 @@ profile's stored `60` becomes AUTO only if it came from the grade, not from
 the player); the OPTIONS menu, launcher text, `run.py --graphics` help,
 GAME_MANUAL and tests follow. Vanilla unchanged (it presents at 60).
 
-Acceptance: SIMPLE at FRAME RATE AUTO on the field laptop and citadel (real
+Acceptance: SIMPLE at FRAME RATE AUTO on the field laptop and the TV PC (real
 60 Hz screens) holds the redraws like the census's SIMPLE 120 (game 60,
 fresh pictures near 60); a player's FRAME RATE survives a grade change;
 `test_player_profiles` covers the migration; the user's playtest.
@@ -4279,16 +4258,16 @@ OK. Measured, real 60 Hz screens, GRAPHICS SIMPLE at AUTO, all 21 levels,
 first and third person: field laptop game 60 (p10 59.3), fresh pictures
 median 59.9 (p10 48.4 first, 55.0 third), redraws 100%, 2 slow seconds,
 0 fallbacks: the census's SIMPLE 120 (p10 43.4 / 54.5, 3 / 2 slow
-seconds); citadel game 60, pictures 60 (p10 59.1-59.3), redraws 100%, 0
-slow seconds. Closed out 2026-11-17 with D23AF1 and D23AF2 (user: "turn the bake yield on by default too, then lock it in and close it out").
+seconds); the TV PC game 60, pictures 60 (p10 59.1-59.3), redraws 100%, 0
+slow seconds. Closed out 2026-11-17 with D23AF1 and D23AF2 (user-accepted).
 
 ### D23AG - FRAME RATE menu counts new pictures, not refreshes
 
-**Status: Done (2026-11-18, user: "ok yes confirmed working. lock it in and close it out"; [note 509](../documentation/509-d23ag-overnight-chain.md) section 1). Dependencies: D23AF8.**
+**Status: Done (2026-11-18, user accepted; [note 509](../documentation/509-d23ag-overnight-chain.md) section 1). Dependencies: D23AF8.**
 
-User, 2026-11-18: "explain to me why 60 looks like the frame rate of the
-ps1, and 120 looks like the real 60 ... our scale isnt hz, its fps", then
-"add that backlog job now". The FRAME RATE scale mixes units (manual,
+User, 2026-11-18: asked why 60 looks like the PS1's frame rate and 120 like
+a real 60, noting that the scale should be in fps rather than Hz, then asked
+for this backlog job. The FRAME RATE scale mixes units (manual,
 "Frame rate (Modernized)"): `60` is the original presentation, a 60 Hz
 output where the game draws about 30 new pictures a second and each is
 shown twice (the PS1's own rhythm); every other number counts new
@@ -4323,17 +4302,17 @@ Vanilla launches `original`; `--frame-rate`, `--settings` F, the summary,
 help and GAME_MANUAL say new pictures. MEASURED: desktop offscreen 60 gives
 59.8-59.9 new pictures a second (redraws every second), `original` the
 original presentation; real 60 Hz screens, BALANCED: field laptop 60 =
-59.9 / 41.6 (levels 0 / 27) against 120 = 60.0 / 44.4, citadel 59.7 / 59.9
+59.9 / 41.6 (levels 0 / 27) against 120 = 60.0 / 44.4, the TV PC 59.7 / 59.9
 against 60.0 / 59.5, both logging the display-timed path; the OPTIONS row
 switches an `original` launch to 60 at once and the launcher keeps it.
 Tests: schema 79 migration, menu choices equal the launcher's.
-User playtest on the field laptop, 2026-11-18: at first "60 looks the same
-as 30, and 120 looks like the smooth motion": the session log showed 60
+User playtest on the field laptop, 2026-11-18: at first 60 looked the same
+as 30 and 120 looked smooth: the session log showed 60
 running display-timed at 60 presents for about 30 s, then the governor's
 fallback (emulation 46.6 frames a second, first person, BALANCED) holding
 the original presentation 120 s; choosing 120 cleared the fallback. With
-that explained and SIMPLE for the comparison: "ok yes confirmed working.
-lock it in and close it out". Closed out the same day with D23AF6 and
+that explained and SIMPLE for the comparison, the user confirmed it
+working. Closed out the same day with D23AF6 and
 D23AJ.
 
 ### D23AG1 - Fixed frame rates between display multiples
@@ -4357,10 +4336,10 @@ say so in the menu), so the label equals the measured new pictures.
 
 ### D23AH - Profile-guided and link-time optimized build
 
-**Status: Done (2026-11-24, user: "the performance increase on d23ah is significant, lock it in and close it out"; [note 554](../documentation/554-d23ah-lto-pgo-build.md): opt-in LTO and LTO+PGO builds, `optimized_build.py`; exact (Vanilla identical; an LTO-only difference traced to the title's constructor order and pinned for every build); field laptop LTO+PGO emulation thread -13 to -32%; both the laptop and the desktop run the LTO+PGO build). Dependencies: D23AF.**
+**Status: Done (2026-11-24, user-accepted: a significant performance increase; [note 554](../documentation/554-d23ah-lto-pgo-build.md): opt-in LTO and LTO+PGO builds, `optimized_build.py`; exact (Vanilla identical; an LTO-only difference traced to the title's constructor order and pinned for every build); field laptop LTO+PGO emulation thread -13 to -32%; both the laptop and the desktop run the LTO+PGO build). Dependencies: D23AF.**
 
-User, 2026-11-18: "new jobs D23AH (PGO/LTO build) ... Goal: BALANCED at 60
-new pictures a second on the laptop". The field laptop (i7-5600U, 2 cores,
+User, 2026-11-18: new job D23AH (PGO/LTO build), goal BALANCED at 60
+new pictures a second on the laptop. The field laptop (i7-5600U, 2 cores,
 15 W shared package) is bound by the emulation thread and the redraw worker
 sharing one package with the GPU (note 503). A profile-guided (PGO) and
 link-time optimized (LTO) build may cut CPU time per game frame and per
@@ -4369,7 +4348,7 @@ redraw without any change to what is drawn.
 Work: measure the release build against LTO and LTO+PGO (profile from a
 scripted campaign route on the desktop, applied to every machine's build);
 the generated recompilation shards are the bulk of the code, so check build
-time and memory on the laptop and citadel. Keep it only where it is exact
+time and memory on the laptop and the TV PC. Keep it only where it is exact
 (same pictures, same game state) and measurably faster; opt-in or default
 by measurement.
 
@@ -4383,18 +4362,18 @@ small runtime helpers called from the generated shards. Separate
 `build-lto` and `build-pgo` directories (player build untouched). MEASURED,
 desktop offscreen BALANCED 60 (levels 27, 22, 29): LTO -5 to -11% on the
 emulation thread, LTO+PGO about -25%, the redraw workers unchanged; field
-laptop with citadel's LTO executable: -8 to -16%, no governor fallback in
-either LTO run, worker still saturated; citadel-trained PGO on the laptop:
+laptop with the TV PC's LTO executable: -8 to -16%, no governor fallback in
+either LTO run, worker still saturated; the TV PC-trained PGO on the laptop:
 -12 to -21%, no fallback, 22 and 27 at 47-59 new pictures (from 39-52),
 29 still worker-bound. The framework's retiring workers now
 write profile counts first (`worker_exit`, weak `__gcov_dump`, a no-op
 outside an instrumented build). Builds: desktop 7-10 min, 1.8-3.6 GB;
-citadel LTO 34 min, 5.7 GB (its RAM). Not done: image-by-image exactness of
+the TV PC LTO 34 min, 5.7 GB (its RAM). Not done: image-by-image exactness of
 the LTO/PGO executables. Proposed: opt-in `build.py --lto` / `--pgo`.
 
 Work log, 2026-11-23/24 ([note 554](../documentation/554-d23ah-lto-pgo-build.md)).
-User: "let's go in HARD with your suggestion now ... the gold and guns ones by
-the lava pit are grizzly feeling too, and maybe even some of time to kill".
+The user approved the suggestion in full and reported GOLD AND GUNS by
+the lava pit, and possibly parts of TIME TO KILL, feeling rough too.
 Built: `recomp/tools/local/optimized_build.py` (lto, instrument, train, use,
 pgo, install in build-lto / build-pgo; the player build untouched),
 `pgo_train.py` (the training route, every level in both views and Vanilla),
@@ -4415,11 +4394,11 @@ its RAM not repeatable within any build. Field laptop, three rounds: LTO+PGO
 -16% level 0, -13% level 3, -32% level 22, -16% / -25% at the lava pit (UI 10
 / 12), game speed 60 throughout; LTO alone -0 to -13%. The laptop runs
 LTO+PGO for the playtest (`.pre-d23ah` kept). Remaining: the user's playtest
-on the laptop; the desktop's default (opt-in install); citadel untested.
+on the laptop; the desktop's default (opt-in install); the TV PC untested.
 
 Closeout, 2026-11-24. User, after playing GOLD AND GUNS on the field laptop
-with the LTO+PGO build: "am i tripping? because it feels like it's playing
-significantly better", then "the performance increase on d23ah is significant, lock it in and close it out". The laptop's session log agrees: 5 min
+with the LTO+PGO build: it played significantly better, and the user
+accepted the performance increase. The laptop's session log agrees: 5 min
 29 s of GOLD AND GUNS with 2 seconds under 57 game frames (one a pause) and no
 audio underrun, against 33 seconds (31 under 50) and 44 underruns in 3 min 11 s
 on 2026-11-23. Done. Both machines run the LTO+PGO executable
@@ -4430,9 +4409,9 @@ laptop); a normal rebuild of build-local replaces it until
 
 ### D23AI - BALANCED GPU passes on the field laptop's HD 5500
 
-**Status: Done (2026-11-18, closed out: "lock in this session and close it out"; [note 511](../documentation/511-d23ai-balanced-gpu-passes-hd5500.md)). Dependencies: D23AF4.**
+**Status: Done (2026-11-18, closed out; [note 511](../documentation/511-d23ai-balanced-gpu-passes-hd5500.md)). Dependencies: D23AF4.**
 
-User, 2026-11-18: "D23AI (BALANCED GPU passes on the laptop's HD 5500)".
+User, 2026-11-18: new job D23AI (BALANCED GPU passes on the laptop's HD 5500).
 D23AF4's evidence: at BALANCED the redraws' GPU work (75-80% busy at
 500-900 MHz) takes the 15 W package from the CPU. Work: time each GPU pass
 of a BALANCED redraw on the laptop (world draw, lights, live shadows and
@@ -4474,8 +4453,8 @@ verified against a clean pinned checkout). Open for the user: LIGHTING
 ORIGINAL on the laptop as a look trade-off, or a larger exact job (lean
 program for triangles no light reaches, run order kept).
 
-Work log, 2026-11-18 (user laptop test 1, "it literally went down to
-22fps"; note 511 section 8): the 22 was a one-second stall of the game
+Work log, 2026-11-18 (user laptop test 1, a drop to
+22 fps; note 511 section 8): the 22 was a one-second stall of the game
 itself with the console open (D23AM, not reproduced); level 6 in first
 person fell back to the original presentation for 15 s and 30 s, worker
 bound (D23AL). Neither is a GPU pass.
@@ -4490,8 +4469,8 @@ branch `shelved/d23al-d23an`. The measurements in note 511 stand.
 
 **Status: Done (2026-11-18, closed with D23AG; [note 509](../documentation/509-d23ag-overnight-chain.md) section 5). Dependencies: D23AG, D23AI.**
 
-User, 2026-11-18: "D23AJ (laptop campaign census, SIMPLE and BALANCED at 30
-and 60 new pictures a second)". The D23AF census (note 503) on the field
+User, 2026-11-18: new job D23AJ (laptop campaign census, SIMPLE and BALANCED at 30
+and 60 new pictures a second). The D23AF census (note 503) on the field
 laptop, real 60 Hz screen, every level-select level, first and third
 person, at GRAPHICS SIMPLE and BALANCED with FRAME RATE ORIGINAL 30 and
 60 (D23AG's names). Goal: BALANCED at 60 new pictures a second.
@@ -4512,7 +4491,7 @@ no fallback; 22, 27, 29 short in both (29 at SIMPLE 41.8).
 
 ### D23AK - A lighter redraw worker
 
-**Status: Done (user-accepted 2026-11-18, closeout authorized: "lock in the way the game plays right now, and then close us out"; the bundle is the Modernized default, [note 510](../documentation/510-d23ak-what-a-redraw-shares.md) section 7). Dependencies: D23AJ.**
+**Status: Done (user-accepted 2026-11-18, closeout authorized; the bundle is the Modernized default, [note 510](../documentation/510-d23ak-what-a-redraw-shares.md) section 7). Dependencies: D23AJ.**
 
 MEASURED (field laptop, real 60 Hz screen, BALANCED, FRAME RATE 60): the
 single redraw worker (D23Y6 placement; a second one starves the emulation
@@ -4547,8 +4526,8 @@ Directions for the user (note 510 section 5): exact per-job cuts (perhaps
 image as one picture of two (not exact, D17B's judder).
 
 Work log, 2026-11-18 later ([note 510](../documentation/510-d23ak-what-a-redraw-shares.md)
-section 6): user, on the directions: "resoliution 1x is unacceptible so that
-one is out", then "option 1 it is". Built, behind developer `PSX_RW_LEAN=1`
+section 6): user, on the directions: resolution 1x is unacceptable, so that
+one is out; option 1 chosen. Built, behind developer `PSX_RW_LEAN=1`
 (off by default): batched host writes and reads for the title's packets and
 mesh records and the replay's DMA walk (`psx_mod_write_words`,
 `psx_mod_read_words`, `rec_words`), the host-vertex record without its hash
@@ -4570,8 +4549,8 @@ The framework edits are exported and verified against a clean pinned
 checkout; local CI passes.
 
 Work log, 2026-11-18 evening ([note 510](../documentation/510-d23ak-what-a-redraw-shares.md)
-section 6b): user: "keep pushing forward with it as far as you can ... I
-think the dispatcher yes". The dispatcher's per-call chain is generated code;
+section 6b): the user asked to continue as far as possible, approving the
+dispatcher. The dispatcher's per-call chain is generated code;
 its cold per-job caches were worth at most 0.2-0.6 ms a job (measured by
 skipping the invalidation, not kept). The larger find: worker jobs ran the
 accurate timing model's per-block hooks because D23F's fast model is leased
@@ -4592,7 +4571,7 @@ emulation thread. Needs playtest: the user's feel on the laptop with the
 switches, and whether to make them the default.
 
 Work log, 2026-11-18 night ([note 510](../documentation/510-d23ak-what-a-redraw-shares.md)
-section 6c): user: "keep pushing, tackle the remaining dips too". The dip
+section 6c): the user asked to continue with the remaining dips. The dip
 seconds are the heavy views with all three threads busy on two cores at the
 package-limited clock; D23Y4's placement had put the worker and the render
 thread on one core. Developer `PSX_PLACEMENT_RENDER=side|emu|all`
@@ -4610,7 +4589,7 @@ the render thread's drawing. Proposed for the user's decision: the bundle as
 the default (Modernized), the render placement and a 15 s first wait with it.
 
 Work log, 2026-11-18 late ([note 510](../documentation/510-d23ak-what-a-redraw-shares.md)
-section 6d): user: "keep pushing, fix the reaper dips and first person 29".
+section 6d): the user asked to continue with the reaper dips and the first-person 29.
 Admission of redraws that would miss their present: tried, within the
 spread, removed. Developer `DNTTK_REDRAW_ONLY_OBJECTS=1`: on a hidden
 redraw-only live frame a world object keeps every decision of the hook and
@@ -4631,7 +4610,7 @@ render thread behind (779 and 238 finished redraws not yet drawn at their
 presents) and one 15 s fallback. Not reproduced (census route with 88-99
 REAPER hits, test hits, a live per-second recorder while the user played;
 the user could not repeat it): a possible recurrence for the user to report.
-User: "lock in the way the game plays right now, and then close us out".
+User accepted the game as it then played.
 `run.py` sets the six switches as Modernized defaults
 (`MODERNIZED_REDRAW_DEFAULTS`, overridable), none in Vanilla (checked in the
 launched process); `test_redraw_defaults.py`; GAME_MANUAL's fallback
@@ -4641,7 +4620,7 @@ schedule (15 s first). Done.
 
 **Status: Cancelled (2026-11-19, reverted; [note 513](../documentation/513-d23ao-baseline-revert-fixed-frame-rate.md)). Dependencies: D23AK.**
 
-User, 2026-11-18: "absolutely! i want you to add it" (the hidden-object rule
+User, 2026-11-18: approved adding it (the hidden-object rule
 as the named first step). Work, in order:
 
 1. Hidden draws: in the object pass and the sleeping stand-ins, skip an
@@ -4668,8 +4647,8 @@ second), the game thread keeps 60 fields, the package swings between 23 W at
 generated code, host drawing 22-26%, objects 20-26%, world walk 6-10%; no
 single hot spot; first person adds a little (its hook 16% against 9%).
 
-User, 2026-11-18: "gold and guns as per slot 9 is also diabolical, it has
-like 20 something unique frames". MEASURED, laptop, real screen, BALANCED 60,
+User, 2026-11-18: GOLD AND GUNS at slot 9 also ran very poorly, at about 20-odd
+unique frames. MEASURED, laptop, real screen, BALANCED 60,
 first person, the lab's identical copy of UI slot 9 (census REPRO, 20-25 s):
 standing, new pictures median 24.4-26.1 / lowest tenth 20.8-21.2 with the
 game at 60 fields; the worker 96% busy finishing 50-55 jobs a second (about
@@ -4680,8 +4659,8 @@ after about 13 s the package falls to 15 W (2.2-2.4 GHz) and the worker to
 Worker profile, 25,095 samples: world walk 29%, sleeping enemies
 (`sleeping_draw`) 18%, objects 23%; `draw_shape` 37%, `emit` 26% inclusive.
 
-Analysis of the slot 9 view (user: "analyzing that area in my statesave ...
-if the end user doesnt see any physical difference im 100% here for it";
+Analysis of the slot 9 view (the user approved analysing that area in the
+savestate, provided the player sees no visible difference;
 desktop, the lab's identical copy, note 511 section 9): a narrow mine
 tunnel, not a vast area: 10 rooms, 48 world pieces, about 160 world
 polygons a frame; about 93 object meshes a frame (about 640 polygons), 5
@@ -4715,9 +4694,8 @@ debug port and typed with real key events (xdotool), 11 attempts, slowest
 second 55.8, longest frame gap 86 ms. Reopen with a recurrence's log
 (`recomp/analysis/play/logs/` on the laptop) and what was typed or pressed.
 
-Work log, 2026-11-27: closed by the user: "i havent been having any
-problems so get rid of this, i'll mention it if it's ever a problem again
-and we just log a new one." No recurrence was reported in the nine days
+Work log, 2026-11-27: closed by the user, who had seen no further
+problems; any recurrence is to be filed as a new job. No recurrence was reported in the nine days
 since 2026-11-18. A future stall is filed as a new job with its log; the
 evidence above stays for comparison.
 
@@ -4725,7 +4703,7 @@ evidence above stays for comparison.
 
 **Status: Cancelled (2026-11-19, reverted; [note 513](../documentation/513-d23ao-baseline-revert-fixed-frame-rate.md)). Dependencies: D23AK.**
 
-User, 2026-11-18: "absolutely! i want you to add it". In heavy views on the
+User, 2026-11-18: approved adding it. In heavy views on the
 field laptop the redraw worker finishes 50-55 pictures a second but only
 21-35 reach their present (note 511 section 8); the others are shown as a
 repeat. Work: when a redraw misses its present, warp the newest finished
@@ -4747,18 +4725,18 @@ laptop the same day (the hidden-draw rule exact but no laptop gain; the warp
 raised the pictures a second, then each user test found a new visible
 problem: the level 6 sky, smeared edges when turning, judder and edge
 artefacts on slot 12's run and jump). After five fix attempts the user
-reverted both: "maybe we revert and just see how it's looking for now. And
-then carefully add features back in". The code and its notes (note 512) are
+reverted both, to see how it looks and then carefully add features back
+in. The code and its notes (note 512) are
 on the local branch `shelved/d23al-d23an`; the slot 12 ammo fix found on the
 way is D23AP. See [note 513](../documentation/513-d23ao-baseline-revert-fixed-frame-rate.md).
 
 ### D23AO - The frame rate never changes
 
-**Status: Done (2026-11-19, user: "let's acually lock this work in and close out this sesh"). Dependencies: D23AK.**
+**Status: Done (2026-11-19, user-accepted). Dependencies: D23AK.**
 
-User, 2026-11-19: "it should just never change framerate", then "we
-maintain frame rate. let the game struggle if it needs to. we should be
-focussed on optimizing those struggle points". Modernized launches set
+User rule, 2026-11-19: the frame rate never changes; the game may struggle
+where it must, and work should focus on optimizing those struggle
+points. Modernized launches set
 `DNTTK_REPLAY_FLOOR=0` (no fallback to the original presentation) and
 `DNTTK_REPLAY_SHED=0` (no 2nd/3rd-refresh steps), overridable from the
 environment; Vanilla unchanged. Main returned to the 18 November build: the
@@ -4770,8 +4748,8 @@ built beside the main checkout on the field laptop as ef6c866, then + D23AP,
 then + D23AK and the fixed frame rate, each played by the user. Playtest
 (level 3, about four minutes, BALANCED 60, real screen): every whole minute
 60.0 presents a second, no governor change, no first-person drop; the game
-fell behind 11 times to 52.7-57.2 frames a second (D23AQ). User: "honestly
-look at that. i didnt wanna stop playing. how good was that session!!!".
+fell behind 11 times to 52.7-57.2 frames a second (D23AQ). User accepted the
+session.
 Desktop: Vanilla VRAM unchanged (69cd1d7f3e), Modernized VRAM 3da3a9be7c;
 local tests 266 OK.
 
@@ -4779,8 +4757,8 @@ local tests 266 OK.
 
 **Status: Done (2026-11-19, user-tested on the field laptop). Dependencies: none.**
 
-User, 2026-11-19: "if you load slot 12 ... the ammo disappears when you take
-a step towards it". Found during D23AL (in every build, not caused by it):
+User, 2026-11-19: in slot 12 the ammo disappears when Duke takes
+a step towards it. Found during D23AL (in every build, not caused by it):
 the ammo box by the mine door has room byte 1 (beyond the doorway) while it
 lies on this side; the renderer culls it against room 1's rectangle, which
 shrinks to the doorway above the box as Duke steps closer. Fix
@@ -4789,8 +4767,8 @@ developer `DNTTK_OBJECT_ROOM=0` off): when the object lies inside the box of
 other shown rooms, the renderer gets a copy of its room entry whose rectangle
 also covers theirs; host depth still hides what is behind their walls. Ported
 on its own onto the 18 November build ([note 513](../documentation/513-d23ao-baseline-revert-fixed-frame-rate.md) section 4).
-User: "the obvious glitch is the disappearing ammo fix we already added in,
-so i simply want you to add that back first".
+User: the obvious glitch is the disappearing ammo, already fixed once;
+add that fix back first.
 
 ### D23AQ - The field laptop's struggle points
 
@@ -4816,18 +4794,15 @@ walk (`CASES=rates`, the player's profile).
 
 ### D23AR - GOLD AND GUNS top level in shot
 
-**Status: Done (2026-11-24, user-accepted: "it plays absolutely insanely well! amazing work"; [note 555](../documentation/555-d23ar-top-level-view.md)). Dependencies: D23AH; coordinate D23AQ.**
+**Status: Done (2026-11-24, user-accepted; [note 555](../documentation/555-d23ar-top-level-view.md)). Dependencies: D23AH; coordinate D23AQ.**
 
 User, 2026-11-24, playing GOLD AND GUNS (level 3) on the field laptop with
-the D23AH build: "for me that's been the heaviest going part. it's
-interesting to note that it's not the lava pit that causes the slowdowns. if
-duke is just looking over the ledge down at the lava pit, the frame rate is
-consistently high. it's the top level, when it's in shot, that causes the
-slowdowns in that area." The player's slot 8 (UI 9) is that view (copied
-read only into the labs as `top08`). "here's an observation for a research
-piece, and we can see what kind of solutions are available really. maybe
-with an artifact. it can go into the backlog happily for now but you may do
-a little research."
+the D23AH build: the heaviest part so far. Not the lava pit: looking over
+the ledge down at it, the frame rate stays consistently high. The top level,
+when in shot, causes the slowdowns in that area. The player's slot 8 (UI 9) is that view (copied
+read only into the labs as `top08`). The user offered it as an observation for
+research into the available solutions, possibly with an artifact, to go into
+the backlog for now with a little research.
 
 Work: measure the view against the lava pit looked down on (which threads,
 how much: emulation thread, redraw worker, GPU), split the cost by DRAW
@@ -4880,7 +4855,7 @@ about 3%. So the big gains stay with options 1 and 2 (screen-size culling of
 far rooms, screen-size level of detail for sleeping actors), which change
 pixels, even if only a few (606 at this view); that choice is the user's.
 
-Built, 2026-11-24 (user: "options 1 then 2"), [note 555](../documentation/555-d23ar-top-level-view.md).
+Built, 2026-11-24 (the user chose option 1, then option 2), [note 555](../documentation/555-d23ar-top-level-view.md).
 Both options were reshaped by measurement before building. Option 1 as a room
 cull does not pay: the far rooms that cost (the tunnel's end, 1.6 of 3.3 ms)
 are visible and are drawn with ORIGINAL too; the tiny rooms cost 0.24 ms. A
@@ -4904,7 +4879,7 @@ new `DNTTK_SLEEPING_TRACE`, process id on both. LTO+PGO rebuilt with the change
 and installed on the desktop and the field laptop (its previous executable kept
 as `.pre-d23ar`).
 
-Closed out, 2026-11-24. User, after playing the build: "it plays absolutely insanely well! amazing work". Lab trimmed to its
+Closed out, 2026-11-24. User accepted after playing the build. Lab trimmed to its
 scripts, counts and key shots; the laptop's copied D23AR test executable
 removed (its previous executable stays as `.pre-d23ar`). Follow-ups not built:
 the redraw-only fallback at this view (D23AQ), the dispatcher's checks on guest
@@ -4912,7 +4887,7 @@ calls inside redraws, smooth quads in the shader (note 555 section 4).
 
 ### D22P - GOLD AND GUNS skeleton key and the closed room in the lava hall (research)
 
-**Status: Done (user-accepted 2026-11-20: "lock it in and close it out"; fixed by D08A48). Dependencies: -.** [Note 517](../documentation/517-d22p-gold-and-guns-skeleton-key.md).
+**Status: Done (user-accepted 2026-11-20; fixed by D08A48). Dependencies: -.** [Note 517](../documentation/517-d22p-gold-and-guns-skeleton-key.md).
 Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
 
 User, 2026-11-14, UI slot 10 (the 13:42 save, GOLD AND GUNS): the mission
@@ -4935,12 +4910,11 @@ Do not invent a route or change progression. Acceptance: a written answer
 a real bug is confirmed.
 
 User update, 2026-11-20: the room behind the gate is solved, and the key is
-not for it. "you drop down through the entrance in the lava pit and then
-through the room at the end of the corridor, you can access the other side of
-the gate, pull the lever and open it - thus proving this mystery key isnt used
-for that." The open question is now the key alone: "why there is a mystery
-key in the inventory that seemingly has no need to collect? i dont know where
-the lock is for this key."
+not for it: dropping through the entrance in the lava pit and then
+through the room at the end of the corridor reaches the other side of
+the gate, where the lever opens it, so the mystery key is not used
+for that. The open question is now the key alone: why the inventory has a
+mystery key with no apparent use, and where its lock is.
 
 Refocused research (the gate route above is the user's, not to re-derive):
 1. The level's mission list: which item the key is (number, name, icon), why

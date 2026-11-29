@@ -157,7 +157,7 @@ Diagnostic processes exited; no player settings or saves were written.
 
 ## Acceptance and closeout - 2026-10-26
 
-User: "lock it in and close us out". The plain left-leg revision is accepted;
+User accepted. The plain left-leg revision is accepted;
 D36J is Done. This accepts the actual left-leg meshes without a holster for Q,
 with the separate right-leg door kick and body visibility corrections retained.
 The first right-leg Q candidate remains rejected and superseded. Existing

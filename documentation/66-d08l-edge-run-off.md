@@ -1,6 +1,6 @@
 # D08L - Inertial platform edge run-off
 
-Status: **Done** (2026-09-30). User: "im happy with that!" The measured brake
+Status: **Done** (2026-09-30, user-accepted). The measured brake
 is removed and the feel was accepted.
 
 ## Failing comparison (before)

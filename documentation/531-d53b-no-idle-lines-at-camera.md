@@ -1,6 +1,6 @@
 # D53B - Duke's idle behaviour: none at a camera, back in walk mode, instant snap-out, IDLE ANIMATIONS and DUKE TALK
 
-Status: Done (user-accepted 2026-11-21: "thats excellent. lock it in and close it out. it works exactly as intended"). Board: `MODERNIZATION_JOBS.md` D53B. Dependencies: D52 (Done). Follow-up: D53G.
+Status: Done (user-accepted 2026-11-21). Board: `MODERNIZATION_JOBS.md` D53B. Dependencies: D52 (Done). Follow-up: D53G.
 
 ## Request
 
@@ -9,13 +9,12 @@ sometimes says his impatient waiting lines, which does not fit: the player is
 busy. Acceptance: no idle lines during a long camera view; normal idle lines
 return after leaving the camera; Vanilla keeps the original.
 
-Widened by the user on 2026-11-21, after the first part ("i'm not sure if any
-of duke's idle animations are playing? ... even when not at a sec cam ... so
-not just animations, i meant idle behavior"): fix idle behaviour in walk mode
-in D53B; "mouse look counts as activity"; "make sure he actually snaps out of
-the idle state the second the user interacts with the mouse and keyboard ...
-in vanilla, when duke goes idle and he animates, it actually takes a sec for
-the player controls to fully kick back in". Choices: a line already playing
+Widened by the user on 2026-11-21, after the first part (it was unclear
+whether any idle animations played, even away from a security camera; the
+request covered idle behaviour, not only animations): fix idle behaviour in
+walk mode in D53B; mouse look counts as activity; Duke must snap out of the
+idle state the moment the player touches the mouse or keyboard (in Vanilla,
+the controls take a moment to come back after an idle animation). Choices: a line already playing
 when Duke snaps out finishes; the original idle holster stays but the weapon
 is redrawn at once; the original ~10 s idle delay stays.
 
@@ -135,15 +134,13 @@ unchanged after every run). The probe polls every 1-2 frames.
 
 ## Part three: IDLE ANIMATIONS and DUKE TALK (2026-11-21)
 
-User: "i dont mind when duke fidgets but i think he should always reholster
-the weapon if he lowers it for any reason. you cant actually see him crack his
-knuckles or whatever in first person, so just randomly lowering the weapon just
-feels off ... I'm thinking we have a switch in options for idle animations on,
-voice only, or off"; "i think we need a duketalk toggle in sound like
-eduke32"; "the 3 tier system for idle can still work, but it needs to
-carefully grey something out"; "yeah the speech slider can grey out too";
-"make something that genuinely fits and has good UX for this predicament";
-then "work autonoomously on it". The agent chose the details below.
+User: fidgets are fine, but whenever Duke lowers the weapon for any reason
+he should always bring it back up; in first person the knuckle-cracking cannot
+be seen, so a random weapon lowering feels wrong. Proposed: an options switch
+for idle animations (on, voice only, off); a DUKE TALK toggle in SOUND as in
+EDuke32; the three-tier idle setting may grey out a dependent control, the
+speech slider included; the result should fit and have good UX. The agent
+chose the details below.
 
 ### Findings
 

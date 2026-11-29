@@ -6,11 +6,10 @@ Code: `recomp/src/ttk/far_hits.inc` (new), `recomp/src/ttk/enemy_reach.inc`.
 One new hook, `0x8009934C` (one generated line, codegen hash `0xebce51ea`
 unchanged, savestates load).
 
-User, 2026-11-27, after a far Necro in UI slot 2 "just doesnt quite hit":
-"we need to do that ... i totally see that we do need to make the extended
-enemy wake when hit stuff work ... there is no issue with doing something like
-this in eduke ... Doom, where these slaughter maps with hundreds if not
-thousands of enemies play out so smoothly ... it's foundational".
+User, 2026-11-27, after shots at a far Necro in UI slot 2 did not quite hit:
+the extended-distance enemy wake on a hit must work. EDuke32 and Doom handle
+this without trouble (slaughter maps with hundreds or thousands of enemies
+play smoothly); it is foundational.
 
 ## 1. Why far enemies could not be hit
 
@@ -162,7 +161,7 @@ the security monitors and in very crowded or very far areas.
 
 ## 7. Accepted, and not done
 
-User, 2026-11-27: "its working. that's genuinely amazing. the test passed playing my slot 2 from far away. lock it in and close it out". Remaining items are D17BF4 and D17BF5.
+User, 2026-11-27: working; the test passed playing UI slot 2 from far away. User-accepted. Remaining items are D17BF4 and D17BF5.
 
 
 - Blasts (`0x800a9bf8`) and flames (`0x800a9ee0`) that land near a copy

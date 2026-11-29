@@ -1,9 +1,8 @@
 # D47 - The first shotgun shot smokes at the barrel
 
-2026-11-08. Status: Done (user-accepted 2026-11-08: "lock it in, close it out! good work"). User report (D41B playtest): "the first
-shoot from the shotgun seems to 'fire' (smoke etc) from duke's left shoulder
-(when viewed from first, and third person)". It had been happening "for a
-good hot minute", before D41B.
+2026-11-08. Status: Done (user-accepted 2026-11-08). User report (D41B playtest): the first
+shotgun shot seemed to fire (smoke and all) from Duke's left shoulder, in first
+and third person. It had been happening for a while, before D41B.
 
 Before/after (local, not committed): `research/before-after/d47-first-shot-smoke/`
 (third person, 180 Hz, 15 frames from 40 to 250 ms after a press from rest;
@@ -28,7 +27,7 @@ the muzzle the previous draw wrote. When the press finds the shotgun at rest
 Duke's left, at the left shoulder. The next draw already poses the gun aimed
 (the muzzle jumps from Duke-relative (-203, -257, -246) to (-374, -120, +68)
 in one frame), so held shots, fired with the gun already up, are right. Only a
-shot from rest is wrong, which is why the user saw it on "the first" shot.
+shot from rest is wrong, which is why the user saw it on the first shot.
 
 Not a regression. It is the original code order (the recomp does not touch
 `+0xbc`): Modernized with the original weapon timing (`DNTTK_WEAPON_FEEL=modern`)

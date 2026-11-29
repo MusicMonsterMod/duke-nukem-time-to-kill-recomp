@@ -1,6 +1,6 @@
 # D08A7 - Custom medkit gadget icon
 
-Status: **Done** (user-accepted 2026-10-07: "amaazing work. i accept"). Modernized only; Vanilla unchanged.
+Status: **Done** (user-accepted 2026-10-07). Modernized only; Vanilla unchanged.
 
 The medkit's inventory picture is the user's own 16x16 sprite instead of the
 HUD health cross, in the `[` / `]` switcher strip and in the D08A6 selected

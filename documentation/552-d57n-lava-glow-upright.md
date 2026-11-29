@@ -1,14 +1,13 @@
 # D57N - GOLD AND GUNS: the lava-glow walls laid upside down, turned upright
 
-2026-11-23. **Done, user-accepted** ("solid work!!! lock it in and close it out"). Job:
+2026-11-23. **Done, user-accepted**. Job:
 [D57N](../jobs/lighting.md#d57n---gold-and-guns-lava-glow-texture-upside-down-ui-slots-10-and-12).
 
-User, 2026-11-23: "can you take a look at save slots 12 and slot 10. this
-texture appears to be upside down. it is a baked in light, to give an extreme
-lava glow effect. admitedly, i dont actually think this texture looks that
-good! the first experiment i want to do is can we vertically invert the two
-that my crosshair is pointed at in those save states, because they dont line
-up with the other use of this texture."
+User, 2026-11-23: in save slots 12 and 10 this texture, a baked-in light for
+a strong lava glow, appeared upside down (the user also did not think the
+texture itself looked good). First experiment: flip vertically the two under
+the crosshair in those saves, since they do not line up with the texture's
+other use.
 
 Private runs only: lab `recomp/analysis/d57n/` (local; its own card copy
 holding the user's UI slots 10 and 12 of 2026-11-23 12:14 / 12:13, copies in
@@ -74,11 +73,10 @@ Classic unchanged. By rule, game-wide:
 
 ## Follow-up (2026-11-23): the ledge's shadow, the atomic health's glow
 
-User: "it looks great! now just 2 things - the shadow of the ledge my NEW
-slot 12 is pointing to seems to shift when you walk around it. furthermore,
-the glow of the atomic health seems to be swallowed up by the glow of the
-lava itself. if that's just a simple limitation of how lighting works, so be
-it. but can you review". The new UI slot 12 (12:59) is copied to
+User: accepted, with two points to review: the shadow of the ledge the new
+slot 12 points at seemed to shift when walking around it, and the atomic
+health's glow seemed swallowed by the lava's glow (acceptable if a plain
+limit of the lighting). The new UI slot 12 (12:59) is copied to
 `research/savestates/d57n-shadow/`: the crosshair is on a flat ledge in the
 pit (room 49, y 4096, about 2700 over the lava) with an atomic health on it.
 
@@ -106,7 +104,7 @@ pit (room 49, y 4096, about 2700 over the lava) with an atomic health on it.
 
 ## Limits
 
-- The user's look decides; the texture itself ("i dont actually think this
-  texture looks that good") is a possible next step.
+- The user's look decides; the texture itself (the user did not think it
+  looks good) is a possible next step.
 - A glow texture used half one way and half the other (no clear majority) is
   left alone.

@@ -1,14 +1,14 @@
 # D14G - Holstered swimming arms use the contact-arm rig
 
-2026-11-01. Done, user accepted: "perfect. lock it in, close it out".
+2026-11-01. Done, user accepted.
 Commit/push closeout authorized. Coverage limits below remain in force. Evidence labels follow the accepted D36 audit
 ([note 257](257-d36-first-person-presentation-audit.md)): S source/native
 tests, L isolated runtime observations, U user report.
 
 ## Problem
 
-U (accepting D08O5): "when swimming with the weapon holstered, duke's arms
-show a weird projection"; "the arms looks disembodied".
+U (accepting D08O5): when swimming with the weapon holstered, Duke's arms
+showed a strange projection and looked disembodied.
 
 L (private copy of the slot-2 moat fixture, first person, offscreen, world
 FOV 90, baseline executable): camera-space joint origins sampled during

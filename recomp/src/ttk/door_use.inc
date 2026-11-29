@@ -1,8 +1,8 @@
 // D08J9: doors and shooting (Modernized; replaces the D08J8C door probe and
 // its host-driven fire tracks). Included in the guarded controls adapter after
-// climb_fire.inc. User (UI slot 10): "we're supposed to be able to shoot
-// completely normally when opening doors"; "im totally opening to rewriting
-// open-door code".
+// climb_fire.inc. User (UI slot 10): Duke should shoot
+// completely normally while opening doors, and the open-door code may be
+// rewritten.
 //
 // The original (measured and read from the executable):
 // - The Action press 0x80051890 runs the finder 0x80077f28 (the object in

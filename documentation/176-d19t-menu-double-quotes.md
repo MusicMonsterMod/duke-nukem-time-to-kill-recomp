@@ -1,6 +1,6 @@
 # D19T - Real double quotes in the menu font
 
-Job: [D19T](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21: "that's awesome. lock it in close it out.").
+Job: [D19T](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21).
 Follows [D19S](175-d19s-delete-saves.md).
 
 ## Finding
@@ -44,8 +44,8 @@ and to the left).
 
 ## Console steel and the other pack fonts (first playtest)
 
-User, first playtest: "the quotes dont seem to show on the load/delete screen?
-it is showing the fallback font quotes". The DELETE SAVED GAME: name line is
+User, first playtest: the double quotes on the load/delete screen were drawn
+in the fallback font. The DELETE SAVED GAME: name line is
 Console steel (`ttk-fonts.pack`, D19S user request), whose `"` fell back to
 the system 8x8 font. Now:
 

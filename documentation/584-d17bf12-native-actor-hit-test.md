@@ -5,8 +5,8 @@ of [note 580](580-d17bf7-fighting-enemy-cost.md), on the D17BF10 native table
 and check pattern ([note 582](582-d17bf10-native-skeleton-pose.md)).
 Modernized only; Vanilla never registers it.
 
-Status: Done (user-accepted 2026-11-29: "nothing at all seems off. enemies
-respond absolutely fine"; "lock it in and close it out"). The cycle charge
+Status: Done (user-accepted 2026-11-29; enemies respond
+normally). The cycle charge
 stays the original's: the user tried charging nothing and felt no difference.
 The port is tracked title code (section 1, `AGENTS.md`).
 
@@ -152,7 +152,7 @@ user's open choice, as for the pose.
 - Frame-for-frame picture equality (as note 582).
 - The fallback paths (`0x800987cc`, `0x8001fe80`, the jump-table fallout)
   were not reached in any run; they are guest calls into the game's own code.
-- Laptop and citadel figures (LTO+PGO).
+- Laptop and the TV PC figures (LTO+PGO).
 - The charge's scene dependence (section 3).
 - Found while reviewing: the native pose (D17BF10) stores through
   `psx_write_word` directly, so a recording or sandboxed CPU (developer redraw

@@ -4,11 +4,9 @@
 executable change. Follows D10G4
 ([note 387](387-d10g4-shoot-what-you-see.md)).
 
-User (2026-11-05), after D10G4: "a great test is chasing a pig cop with the
-pistol for this, and you can easily fire a trail of bullets at it and not a
-single one will land", and: "I want the benchmark to actually be Duke 3D ...
-each analogue weapon ... should essentially respond in the same way ... in
-terms of their responsiveness". Research first, then small jobs that can each
+User (2026-11-05), after D10G4: a good test is chasing a pig cop with the
+pistol, where a whole trail of bullets can miss; the benchmark should be
+Duke 3D, with each analogous weapon responding the same way. Research first, then small jobs that can each
 be tested, iterating towards Duke 3D.
 
 ## Sources
@@ -87,7 +85,7 @@ after the press tic):
 
 Press to seeing your shot (flash, impact), estimated: TTK about 100-230 ms to
 the shot plus 90 ms before the image shows it, 190-320 ms; Duke 3D 33-67 ms
-plus 0-33 ms, about 33-100 ms. This is the "twitchier" feel the user
+plus 0-33 ms, about 33-100 ms. This is the twitchier feel the user
 describes.
 
 ## Why a trail of pistol rounds misses a running pig cop
@@ -120,7 +118,7 @@ damaged it. That is the first measurement to make.
 | Pipe Bomb / Dynamite / Grenade (6) | Pipe bomb | thrown, keep TTK charge |
 | Freezer (0) | Freezethrower | |
 | Mighty Boot (1) / quick kick | Mighty Foot | |
-| Energy Weapon (7) | none (user: "feels great") | keep |
+| Energy Weapon (7) | none (the user is happy with it) | keep |
 | Flamethrower (8), Buffalo Rifle / Crossbow (9), knife, axe | none | match the nearest Duke 3D class only if the user wants |
 
 ## Proposed jobs (iterative, each with its own test)
@@ -158,16 +156,16 @@ then D10H4, D10H5, D10H6, re-running the lab after each.
 
 ## User decisions (2026-11-05)
 
-- Auto aim: "on by default, and a toggle to turn it off". The user plays
+- Auto aim: on by default, with a toggle to turn it off. The user plays
   EDuke32 with autoaim on hitscan weapons only (wiki.eduke32.com/wiki/Player_setup:
   "If set to hitscan, this automatic aiming will only apply to hitscan-based
   weapons and not missile type projectiles such as rockets or shrink rays").
   D10H3 therefore covers the bullet analogs (Desert Eagle, Combat Shotgun,
   Gatling) only. The wiki calls the cone "approximately 9 degree wide"; the
   source tests 48/2048 of a turn either side of the view (about 8.4 degrees
-  each side). User: "we go with eduke's code": the default is the source's
+  each side). The user chose EDuke32's code: the default is the source's
   48/2048 either side (about 17 degrees across), console tunable.
-- Native weapon timing may change in Modernized (D10H4, D10H6): "Yes - and
-  make it togglable". Vanilla unchanged.
+- Native weapon timing may change in Modernized (D10H4, D10H6): yes, as a
+  toggle. Vanilla unchanged.
 - TTK-only weapons (crossbow, buffalo rifle, flamethrower) keep their timing:
-  "No, the dynamic on those is actually pretty good."
+  the user judged their dynamics already good.

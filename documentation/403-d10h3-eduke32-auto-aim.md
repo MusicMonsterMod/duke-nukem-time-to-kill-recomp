@@ -1,12 +1,12 @@
 # D10H3 - EDuke32 auto aim for the bullet weapons
 
-2026-11-06. Status: Done, accepted and closed (user: "lock it in and close it out!!"; revision 3: EDUKE32 all / HITSCAN / OFF / ORIGINAL; revision 2: never NPCs). Follows D10H
+2026-11-06. Status: Done, accepted and closed (user accepted; revision 3: EDUKE32 all / HITSCAN / OFF / ORIGINAL; revision 2: never NPCs). Follows D10H
 ([note 388](388-d10h-duke3d-weapon-feel.md)) and the D10H1 lab
 ([note 389](389-d10h1-weapon-feel-lab.md)).
 
-User decisions (2026-11-05): auto aim "on by default, and a toggle to turn it
-off", in EDuke32's hitscan-only style (the user plays with `cl_autoaim 2`);
-"we go with eduke's code" for the cone.
+User decisions (2026-11-05): auto aim on by default, with a toggle to turn it
+off, in EDuke32's hitscan-only style (the user plays with `cl_autoaim 2`);
+EDuke32's code for the cone.
 
 ## Option
 
@@ -24,8 +24,8 @@ FEEL, since its default is no longer an original-game setting.
 
 ## Revision 3 (2026-11-06): EDUKE32 (all) and HITSCAN
 
-User: "split this out into eduke32 (all auto aim), hitscan only (weapons as
-described + buffalo rifle), off, and original".
+The user asked for the option to be split into EDuke32 (all auto aim), hitscan
+only (the weapons as described plus the Buffalo rifle), off, and original.
 
 - AUTO AIM: **EDUKE32** (`eduke32`, EDuke32 `cl_autoaim 1`) / **HITSCAN**
   (`hitscan`, the default, `cl_autoaim 2`) / **OFF** / **ORIGINAL**
@@ -51,8 +51,8 @@ described + buffalo rifle), off, and original".
 
 ## Revision 2 (2026-11-06): never NPCs, named EDUKE32
 
-User: "the auto aim wants to target the strippers. it should never, ever
-target npc's. let's not actually call it "Duke 3D" but instead "EDuke32"."
+User: the auto aim targeted the strippers; it must never target NPCs, and the
+option is to be named EDuke32 rather than Duke 3D.
 
 - **Cause.** The rooms' targetable lists (the set the D22D beam lock uses) are
   not only enemies. A live dump of level 9 listed pig cops (57, 95; class 6),
@@ -189,7 +189,7 @@ Builds: `psx-runtime` / the game binary, `ttk-aim-test`, `ttk-input-test`.
 
 - The real mouse on the player's 180 Hz display: whether EDUKE32 feels like
   EDuke32's autoaim, too strong or too weak.
-- The user's "enemyshoot" EDuke32 save comparison and a game-moved pistol
+- The user's `enemyshoot` EDuke32 save comparison and a game-moved pistol
   chase (D10H2's fixture) were not run.
 - First person: the lab's turn did not reach the larger offsets at the close
   first-person distance (the crosshair stayed on the pig cop's body), so first

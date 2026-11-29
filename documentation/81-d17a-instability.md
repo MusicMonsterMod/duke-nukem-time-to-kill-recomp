@@ -146,7 +146,7 @@ real-image fallbacks).
 
 ### Near geometry: host precise vertices (D17A)
 
-The user states showed the cause of "warping": large polygons beside the eye
+The user states showed the cause of the warping: large polygons beside the eye
 are mapped affinely by the PS1 (the club table's stripe bent into a chevron).
 The near clip's full mode fixed that by subdividing, but D11B kept it off for
 dotted seams. New runtime channel `psx_mod_gpu_host_vertex(addr, word, x16,
@@ -191,8 +191,8 @@ direction. Needs the exact actions after loading.
 
 ## Playtest regression and late camera default off (2026-10-02, evening)
 
-User: a new one-player game at Match Display was "extremely jerky, not
-playable". Reproduced from boot (fresh private cards, new game, first street):
+User: a new one-player game at Match Display was extremely jerky and not
+playable. Reproduced from boot (fresh private cards, new game, first street):
 at CPU 100% this area runs the game at 20-30 fps and the emulation thread has
 little spare time; redraws reach only about 100 distinct images per second on
 the real display even with the D17 settings, and fewer with the late camera,

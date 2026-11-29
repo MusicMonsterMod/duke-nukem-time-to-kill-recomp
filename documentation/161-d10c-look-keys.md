@@ -1,6 +1,6 @@
 # D10C - Duke 3D look keys
 
-Job: [D10C](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20: "awesome!! ... lock this current one in, and close it out"). Executable `ee9d3adee53e952bce7acb0c9bc36840cf44fe0aba37b3e11a56d96038efaa19` is the regression baseline. Follow-up: D10D (arrow-key turning).
+Job: [D10C](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20). Executable `ee9d3adee53e952bce7acb0c9bc36840cf44fe0aba37b3e11a56d96038efaa19` is the regression baseline. Follow-up: D10D (arrow-key turning).
 
 ## Reference
 

@@ -1,7 +1,6 @@
 # D08K10 - First-person crouched weapon alignment
 
-Status: Done (user-accepted 2026-10-22). User: "perfect!! lock it in, close it
-out. great work". Revision 2 accepted; documentation, commit and push authorized.
+Status: Done (user-accepted 2026-10-22). Revision 2 accepted; documentation, commit and push authorized.
 The diagnostic stages below preserve the first candidate's failure and its fix.
 
 ## Cause and change

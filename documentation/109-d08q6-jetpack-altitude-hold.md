@@ -1,15 +1,15 @@
 # D08Q6 - Modern jetpack holds its altitude
 
-2026-10-06. **Accepted** (user: "i accept this as fixed! the test passes and
-this feels great", revision 5b, binary `2a49b29acbd0de49...`).
-User report: "duke keeps gaining height when using the jetpack in modern mode
-... duke's elevation should just be fixed when jetpacking unless the player
-uses ctrl or space". After revisions 1-4 the user found flight "really
-broken" and asked for a from-scratch re-evaluation.
+2026-10-06. **Accepted** (the user accepted it as fixed: the test passed,
+revision 5b, binary `2a49b29acbd0de49...`).
+User report: Duke kept gaining height when using the jetpack in Modern mode;
+his elevation should stay fixed while jetpacking unless the player
+uses Ctrl or Space. After revisions 1-4 the user found flight badly
+broken and asked for a from-scratch re-evaluation.
 
 ## Revision 5: what was actually wrong, and the new model
 
-**Root cause of "cannot move with WASD unless ascending or descending".** The
+**Root cause of no WASD movement unless ascending or descending.** The
 original root apply `8004ac08` drops the horizontal root whenever the
 vertical root `+0xfe` is 0. At `8004ac28` it branches with `beq` to
 `8004ad1c`, which zeroes `+0xfc`/`+0x100` before the final probe (confirmed in
@@ -36,8 +36,8 @@ that on y. Gravity and drag do not show when bv is rewritten before each
 update. Fed pads add their own thrust on top (W 13-19 units per update,
 Space 13-19 lift, varying with timing).
 
-**New Modern model** (`jetpack.inc`, revision 5b after the user's "now the
-jetpack has no fire etc, and moves very slowly"): the host owns the flight
+**New Modern model** (`jetpack.inc`, revision 5b after the user reported that the
+jetpack had no flame and moved very slowly): the host owns the flight
 velocity, and the original still sees its normal flight inputs.
 - **Speeds from the original.** A post-handler trace (`post.py`, Classic)
   shows original flight reaching a horizontal bv of about 16000 (still
@@ -159,7 +159,7 @@ before this code. The codegen hash is unaffected.
 
 ## Revision 2: jerky flight (user report)
 
-User: "the jetpack does not control smoothly now, it's very jerky". Per-update
+The user reported that the jetpack no longer controlled smoothly and was very jerky. Per-update
 traces (`smooth.py`, `ana.py`, the same route on each build) show the cause:
 
 | Build | Hover dy per update | Stop | Level flight |
@@ -213,8 +213,8 @@ flat peak removes both.
 
 ## Revision 3: Shift and the arrow keys (user report)
 
-User: "something is causing the shift key to change height, and i cant use the
-arrow keys to move around. it goes from jerky to uncontrollable".
+The user reported that the Shift key changed height and the arrow keys could
+not move Duke; flight went from jerky to uncontrollable.
 
 - **Shift** is the Modernized walk binding, which drives the original L1. In
   flight L1 is the original hover toggle (`800d1cf0`), which re-anchors the
@@ -226,7 +226,7 @@ arrow keys to move around. it goes from jerky to uncontrollable".
 - **Arrow keys** are the fixed menu escape hatch and reach the raw D-pad. In
   flight, Up/Down sent original thrust that the host did not count as
   movement. It held the hover pin, which throttles thrust and fought the hold
-  ("uncontrollable"). Left/Right sent D-pad turns that `face_view` overrides,
+  (the uncontrollable flight). Left/Right sent D-pad turns that `face_view` overrides,
   so they did nothing. In flight (both schemes) the arrows now map exactly like
   WASD: Up/Down give forward/back, Left/Right give the layout strafe pads, with
   no D-pad turns. `InputFrame.arrow_x/arrow_y` lets `jetpack_update` count
@@ -241,9 +241,9 @@ passed in Classic. `ttk-controls-test` covers the re-seat.
 
 ## Revision 4: Right Shift dropped capture; idle creep (user report)
 
-User: "duke cannot seem to move when using jetpack, with wasd keys, unless you
-are ascending or descending. also i believe that idly hovering on jetpack makes
-duke creep to the right extremely slowly".
+The user reported that Duke could not move on the jetpack with WASD unless
+ascending or descending, and that idle hovering made Duke creep to the right
+extremely slowly.
 
 Not reproducible with the lab keys, including a private copy of the user's
 profile (120 fps, first person, right shoulder, fast CPU at 150%), 4

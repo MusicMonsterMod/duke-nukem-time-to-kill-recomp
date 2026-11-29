@@ -1,8 +1,8 @@
 # D22A - Portal transition keeps Modernized controls (LEVEL01)
 
-**Accepted 2026-10-04.** User playtest: "Level 2 is working and is completely
-playable. The teleport/level transition is functioning correctly and I can
-proceed into the level and play normally." Executable
+**Accepted 2026-10-04.** In the user's playtest Level 2 was fully playable:
+the teleport/level transition worked and play continued normally in the
+level. Executable
 `9c9e2c3f3b07ddb2ad0dd9fea48b7adcf000037b03f2cd75295dfea7f95b34c0` is the
 regression baseline. Issues found while playing LEVEL01 are separate jobs:
 D11D (eye height), D12B (costume-aware kick), D17R (sky edges), plus D26A

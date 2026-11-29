@@ -1,7 +1,6 @@
 # D44B - Earthquakes from scripted level events
 
-2026-11-05. Status: Done (user-accepted 2026-11-05: "lock it in and close it
-out"). Source added: the TIME TO KILL subway train crash. Builds on [note 397](397-d44a-earthquakes.md) (D44A, the
+2026-11-05. Status: Done (user-accepted 2026-11-05). Source added: the TIME TO KILL subway train crash. Builds on [note 397](397-d44a-earthquakes.md) (D44A, the
 earthquake itself) and [note 396](396-d44-earthquake-research.md) (EDuke32
 research).
 
@@ -11,11 +10,10 @@ overlays, **M** measured in a private run.
 ## Request
 
 Job: survey the level overlays' event code for collapses, crashes and large
-set pieces (Duke 3D's SE 2 analogue) and add them to the D44A timer. User,
-2026-11-05: "the train on time to kill would be SO good for this", with a
-save state at the ticket booth (UI slot 10, runtime 9: "all you need to do is
-press E and it will crash the train"), then "and the gas canisters near that
-spot also".
+set pieces (Duke 3D's SE 2 analogue) and add them to the D44A timer. The user
+(2026-11-05) proposed the TIME TO KILL train, with a save state at the ticket
+booth (UI slot 10, runtime 9: pressing E crashes the train), then the gas
+canisters near that spot too.
 
 ## Survey of the level overlays (D)
 
@@ -100,15 +98,15 @@ framework edit.
 ## Open
 
 - Accepted at 48 tics, crash only (no earthquake while the train runs).
-- The gas canisters near the booth (user: "the gas canisters actually do
-  rumble now! they must have been caught by the barrel logic"): they already
+- The gas canisters near the booth (user: the gas canisters already
+  shook the view, presumably through the barrel logic): they already
   quake through D44A. The user's live game (this executable) counted 2
   trains and 6 barrel blasts (`0x80097090`, return `0x800973e0`) after two
   crashes and the canisters, 0 vests; so the canisters are that game routine
   and need no new source. (The player build has no quake trace, so the
   counter does not name each object.)
-- Later in the same session (user: "its earthquaking the turret too ... the
-  flaming barrels in time to kill"): the counter reached 9 barrel blasts, 2
+- Later in the same session (user: the turret and the flaming
+  barrels in TIME TO KILL caused earthquakes too): the counter reached 9 barrel blasts, 2
   trains, 0 vests, so the turret and the flaming barrels go through the same
   blast routine `0x80097090`. D44A's barrel source covers every object that
   uses it, not only the TNT barrels.

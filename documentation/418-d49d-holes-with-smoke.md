@@ -1,11 +1,10 @@
 # D49D - Pistol and shotgun wall smoke in step with the bullet holes
 
-2026-11-08. Status: Done (user-accepted 2026-11-08: "it trails behind again
-but its so much better"; second pass: bullet hits left at the real hit; the
-first pass, below, was judged worse by the user). User (after D49A): "if you load up the
-pistol, or shotgun, the trailing smoke seems to be out of sync slightly with
-the bullets when you're firing against a wall face ... giving the illusion
-that it \"moves towards\" the bullet hole in the wall". Follows D49A
+2026-11-08. Status: Done (user-accepted 2026-11-08: the smoke trails again but
+looks much better; second pass: bullet hits left at the real hit; the
+first pass, below, was judged worse by the user). User (after D49A): with the
+pistol or shotgun firing at a wall face, the trailing smoke was slightly out of
+sync with the bullets, so it seemed to move towards the bullet hole. Follows D49A
 ([note 417](417-d49a-impacts-follow-beam.md)).
 
 Before/after (local, not committed): `research/before-after/d49d-holes-with-smoke/`
@@ -37,7 +36,7 @@ texture, `+0x38` room. Far walls got no hole in the lab (the room lookup).
 
 ## Outcome (second pass, current)
 
-User playtest of the first pass: "unfortunately i think it looks worse". A
+User playtest of the first pass: it looked worse. A
 hole travelling across the wall with its smoke reads worse than smoke
 travelling onto a fixed hole: anything that moves relative to the wall looks
 wrong. The underlying cause is the high-refresh world delay (50-90 ms, D10H5),
@@ -46,7 +45,7 @@ not hitscan. EDuke32 (research/eduke32) turns the view every drawn frame
 its last two 30 Hz tics (`G_DrawRooms`, `smoothratio`), resolves a bullet with
 one hitscan in the tic and spawns hole and smoke as world sprites at the hit:
 hits trail by at most one tic of turning and never move. The user chose to
-match that ("eduke32 feel (cleanroom) IS the goal"):
+match that (the EDuke32 feel, clean-room, is the goal):
 
 - Bullet wall hits are not moved at all: the hole tagging below and D49A's
   puff following are removed, together with D49A's round impact queue in

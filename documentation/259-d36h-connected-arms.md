@@ -1,6 +1,6 @@
 # D36H - Connected combat and held-item arms
 
-2026-10-26. Done, user accepted and closeout authorized. User: "fully accept! lock it in and close it out!!!!!!".
+2026-10-26. Done, user accepted and closeout authorized. User accepted.
 The accepted [D36 audit](257-d36-first-person-presentation-audit.md)
 and [D36G ownership contract](258-d36g-limb-ownership.md) remain authoritative.
 D37A/D19Q3 retain their separate Needs playtest statuses. D36I-L are unstarted.
@@ -120,7 +120,7 @@ mtimes match the 41-file intake manifest. All private game processes stopped.
 
 ## Buffalo Rifle reload follow-up - 2026-10-26
 
-User reports D36H is "99.9% perfect" except weapon key 9's Buffalo Rifle: the
+User reports D36H is nearly perfect except weapon key 9's Buffalo Rifle: the
 hand cocks/reloads while the rifle stays fixed. This is a bounded follow-up to
 D36H, not acceptance closeout or authorization to commit/push.
 
@@ -219,7 +219,7 @@ processes have stopped. The original media and player saves were not written.
 
 ## Acceptance and closeout - 2026-10-26
 
-User: "fully accept! lock it in and close it out!!!!!!". D36H is Done.
+User accepted. D36H is Done.
 Acceptance includes the connected combat/held-item arms and the final Buffalo
 Rifle motion revision, executable
 `db2e95b17b2faff913f4ba2893bb9d1272c6dfa3fc4d2e8c7d007de286541517`.

@@ -1,6 +1,6 @@
 # D08A5 - Mission item tracking (mission inventory)
 
-Status: **Accepted** (2026-10-07, "i fully accept!"). Modernized only; Vanilla and the
+Status: **Accepted** (2026-10-07). Modernized only; Vanilla and the
 original Select inventory are unchanged. Shipped look is **design F** (board
 entry D08A5; mockup `drawF()` in `recomp/analysis/d24a-fonts/picker.template.html`,
 local). Design E was the first playtest (row under gadgets, `\` browsing) and is
@@ -126,13 +126,13 @@ which sets items 11-13; see [note 117](117-d26f-crystals.md).
 ## Playtest fixes (first design, superseded where noted)
 
 - **Fixes (2026-10-07, user report; the backslash handling was removed again
-  by the redesign).** "\\ did not seem to allow me to
-  cycle": the user's keyboard is UK (`gb`, pc105). There the key that types `\`
+  by the redesign).** The backslash key did not cycle
+  the row: the user's keyboard is UK (`gb`, pc105). There the key that types `\`
   is left of Z (SDL `NONUSBACKSLASH`, 100); scancode 49 types `#`. The default
   binding now also answers that key and any key whose layout keycode is `\`.
   Verified on a private Xvfb run with the `gb` layout set before launch,
   sending the raw key (keycode 94): `]` opened the row and `\` stepped the steel
-  frame 1 -> 2 -> 3. "Bottom border ... looks thinner than the top": the 25x23
+  frame 1 -> 2 -> 3. The bottom border looked thinner than the top: the 25x23
   frame was stretched to 42x39 by plain nearest-neighbour, giving the mission
   slot frames a 2 px top and 1 px bottom (right side thinner too), and the
   orange gadget frame 3 px / 2 px. Both stretchers now sample pixel centres
@@ -141,13 +141,11 @@ which sets items 11-13; see [note 117](117-d26f-crystals.md).
 
 ## Redesign (2026-10-07, user)
 
-"it would be nicer if we separated out the inventory with the mission items.
-simply put, revert the inventory back to [/] and thats it, just inventory.
-then the mission inventory replaces whatever ,/. are bound to (visually looks
-like </> so thats cool). The reason for this is because i wanted to
-instinctively press enter when cycling through the mission inventory, and when
-i did, obviously it just puts the jetpack on. ... then you can remove the usage
-of \ and #."
+The user asked to separate the inventory from the mission items: the
+inventory goes back to [/] alone, and the mission inventory takes whatever
+,/. are bound to (they read as </>). The reason: pressing Enter while cycling
+the mission inventory instinctively put the jetpack on. The \ and # bindings
+could then be removed.
 
 Done as described above; the `\` action, its UK `NONUSBACKSLASH` alias and the
 schema 27 binding are gone. Evidence: `ttk-inventory-test` (gadgets only on
@@ -169,7 +167,7 @@ one item). `mission_panel_width` now takes the larger of that and
 11 (one item) widen to about 105 px; levels with two or more items are
 unchanged pixel for pixel. `ttk-inventory-test` checks levels 3, 11 and 2,
 missing and found. Before/after shots: `research/before-after/D08A39/`
-(local). Accepted by the user 2026-11-08 ("this is a winner").
+(local). Accepted by the user 2026-11-08.
 
 ## Limits
 

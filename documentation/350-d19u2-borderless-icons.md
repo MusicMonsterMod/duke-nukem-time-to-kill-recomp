@@ -1,6 +1,6 @@
 # D19U2 - Borderless HUD icons without black squares
 
-Status: Done, user-accepted 2026-11-01 ("lock it in close it out!"). Dependencies: D19U1 (note 314).
+Status: Done, user-accepted 2026-11-01. Dependencies: D19U1 (note 314).
 
 ## Cause
 

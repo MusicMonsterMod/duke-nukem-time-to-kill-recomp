@@ -1,10 +1,11 @@
 # 491 - D23M3B: the output-sized redraw target is not exact (desktop check)
 
-Autonomous overnight session of 2026-11-16 (laptop lane; the exactness check
-ran on the desktop with the lane's build). User: "D23M3B: build note 460
+Overnight session of 2026-11-16 (laptop lane; the exactness check
+ran on the desktop with the lane's build). Scope (selected by the user),
+D23M3B: build note 460
 section 4's output-sized target behind a developer switch, off by default;
 exact with PSX_RT_VALIDATE in UI 2, 8, 9; measure GPU a redraw and whole GPU
-on the laptop at 120/180 (note 486: ~0.5 ms of 5 ms to win)."
+on the laptop at 120/180 (note 486: ~0.5 ms of 5 ms to win).
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 

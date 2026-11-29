@@ -78,8 +78,8 @@ its own lab runs (note 392 jsonl).
 
 ## Not verified / limits
 
-- Accepted in play on the real 180 Hz display (user, 2026-11-05: "it works
-  absolutely fine, it's so snappy now"). A starved present holds the world for
+- Accepted in play on the real 180 Hz display (user, 2026-11-05: it works fine
+  and feels responsive). A starved present holds the world for
   one present and then catches up. At 0.044% that is about one every 13 s at
   180 Hz, against about one a minute measured today at margin 1.
 - Not measured in heavier scenes; the 90 ms ceiling is unchanged.

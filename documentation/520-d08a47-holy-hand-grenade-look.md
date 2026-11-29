@@ -1,6 +1,6 @@
 # D08A47 - The Holy Hand Grenade held and thrown looks like its pickup
 
-Status: **Done, user-accepted and closed out 2026-11-20** ("fix accepted! great work king", "close it out big boy!"). Executable
+Status: **Done, user-accepted and closed out 2026-11-20** Executable
 `2b152660b12e78d17111267bef9a3748fe1333b25ef0f0e9ee7c32a0224ec4bf`
 (also carries D17BL and D08A43).
 

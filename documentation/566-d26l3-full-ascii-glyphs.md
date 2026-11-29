@@ -1,8 +1,8 @@
 # D26L3 - every printable ASCII character in the TTK fonts (2026-11-27)
 
 Part of the [D26L console review](../jobs/menus-ui.md#d26l---console-review-a-rock-solid-backtick-console).
-User, 2026-11-27: "work on D26L - can we also get the ttk fonts document
-updated with the new expanded glyph set".
+Selected by the user 2026-11-27, with the TTK fonts document to be updated
+for the expanded glyph set.
 
 ## 1. What was missing
 
@@ -123,9 +123,8 @@ no ..." note is corrected; the page's sample text draws `"` with glyph 127.
 
 ## 5. Revision after the user's first look (2026-11-27)
 
-User: "the only ones to just take a little quick look at improving are ~ and ^
-as they look extra skinny on the TTK italics, and then { and } dont quite land
-in appearance for me either".
+User: only `~` and `^` needed a quick look, being very thin in the TTK
+italics; `{` and `}` did not quite land in appearance either.
 
 - `^` and `~` regenerated as strokes of a set thickness (a chevron and one sine
   period): Medium 4.2 px arms over 5 rows and a 2.6-row wave; Big 6 px arms
@@ -142,14 +141,13 @@ in appearance for me either".
   (same source; a fuller rebuild after the patch check touched framework
   timestamps). The fonts page and the Photon showcase were regenerated.
 
-Accepted by the user on 2026-11-27: "lock it in and close it out".
+Accepted by the user on 2026-11-27.
 
 ## 6. D26L5: bolder ^ and ~, a redrawn ] (2026-11-27)
 
-User: "~ and ^ are too thin still, can we thicken it up. i think you
-misunderstood me last time when i said it's too thin and you horizontally made
-them a little wider. dont change that anymore, but they need a bit of boldness
-to them / then ] appears a bit rough looking, can you redo this one". Job
+User: `~` and `^` were still too thin. The previous revision had widened them
+horizontally, which was not what was meant; keep that width but give them
+more boldness. `]` looked rough and needed redoing. Job
 [D26L5](../jobs/menus-ui.md#d26l5---bolder--and--and-a-redrawn-).
 
 - Cause: the section 5 strokes were thin across the stroke, not along it. The
@@ -182,7 +180,7 @@ to them / then ] appears a bit rough looking, can you redo this one". Job
   `ttk-inventory-test`, `ttk-console-syntax-test` and the Python suite pass.
   The local D24A fonts page was regenerated from the shipping code.
 
-Accepted by the user on 2026-11-27: "this is awesome. lock it in close it out. a solid, and aesthetically pleasing, and functional, easy to use console".
+Accepted by the user on 2026-11-27.
 
 ## 7. Limits and follow-ups
 

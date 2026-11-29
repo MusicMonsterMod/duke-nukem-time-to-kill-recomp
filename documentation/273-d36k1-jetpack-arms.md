@@ -1,6 +1,6 @@
 # D36K1 - Unarmed jetpack arm continuity
 
-2026-10-26. Done, user accepted: "lock it in, close it out". Implementation,
+2026-10-26. Done, user accepted. Implementation,
 tests, manual and documentation commit/push authorized. Earlier candidate and
 pending-review wording below is historical. Evidence labels and verification
 limits follow the accepted D36 audit.

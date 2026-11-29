@@ -1,7 +1,7 @@
 # D23AH - link-time and profile-guided optimized builds
 
 [D23AH](../jobs/campaign-performance.md#d23ah---profile-guided-and-link-time-optimized-build),
-2026-11-23/24. Done, user-accepted 2026-11-24 ("the performance increase on d23ah is significant, lock it in and close it out"). Follows the overnight measurements in
+2026-11-23/24. Done, user-accepted 2026-11-24 (a significant performance increase). Follows the overnight measurements in
 [note 509](509-d23ag-overnight-chain.md) sections 4 and 6, which found LTO
 5-16% and PGO 12-25% lighter on the emulation thread but did not check that the
 optimized executables play the same game. This note: the opt-in build tools
@@ -208,9 +208,9 @@ large ones, `optimized_build.py pgo` rebuilds and retrains (about 75 min).
   executable instead of copying a saved `.normal`. A later normal rebuild of
   build-local puts the normal executable back. D62 (2026-11-26): dev sessions
   on the desktop play the normal build; the optimized build is made when the
-  user asks (end of day, laptop and citadel copies, releases, measurements),
+  user asks (end of day, laptop and the TV PC copies, releases, measurements),
   see [04-build-and-run](04-build-and-run.md#dev-builds-and-optimized-builds-d62).
-- Not done: citadel (the build is copied, not built, there as on the laptop;
+- Not done: the TV PC (the build is copied, not built, there as on the laptop;
   untested this round); Modernized RAM and pictures cannot be compared across
   builds (section 3).
 - Lab (local): `recomp/analysis/d23ah/` (`ramdiff.py`, `seqdiff.py`,

@@ -1,6 +1,6 @@
 # D19N - One OPTIONS screen, the rest under ADVANCED
 
-Job: [D19N](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20: "lock it in and close it out!!").
+Job: [D19N](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-20).
 Follows D19 ([note 145](145-d19-game-menu.md)) and D19G
 ([note 159](159-d19g-options-stage-2.md)).
 Executable `6b7f5415dd0f18044358548e80661ca8aa91606a44ea8b1ad4e1417a40cd7a33` (first build `ce2b297e...`; review pass below).

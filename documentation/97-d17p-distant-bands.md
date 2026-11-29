@@ -1,6 +1,6 @@
 # D17P distant horizontal black bands (subway, UI slot 8)
 
-Status: **Done, user-accepted** (2026-10-04): "i fully accept this fix." The
+Status: **Done, user-accepted** (2026-10-04). The
 user authorized documentation, commit and push.
 
 Accepted executable SHA256:

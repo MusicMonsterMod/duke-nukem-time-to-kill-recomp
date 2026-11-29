@@ -1,10 +1,10 @@
 # D41AC - Only light fixtures glow as emitters
 
-2026-11-23. **Done, user-accepted** ("lock it in and close it out. the signs look amazing!"; the world side left as it is: "i like how the gold gets picked up by the light"). Job: [D41AC](../jobs/lighting.md#d41ac---relit-emitter-test-catches-saturated-model-colours).
+2026-11-23. **Done, user-accepted** (the world side left as it is: the user liked how the gold picks up the light). Job: [D41AC](../jobs/lighting.md#d41ac---relit-emitter-test-catches-saturated-model-colours).
 
 User, 2026-11-22 (D57L, UI slot 12, copy in `research/savestates/d57l/red/`):
-"the red of duke's shirt and the med kit red, seem to be quite glowy in this
-dim light. i noticed that in the strip club too?"
+the red of Duke's shirt and the medkit's red looked quite glowy in this dim
+light, and in the strip club too.
 
 Private runs only: lab `recomp/analysis/d41ac/` (local; the D57L probe with
 private card copies of the apartment save and the strip club save
@@ -116,10 +116,9 @@ emitter view before and after.
 
 ## Playtest 1 (2026-11-23): the EXIT sign and the Bootylicious sign
 
-User: "the stuff in the apartment now looks great! but there's a couple of
-issues it has caused - check slot 10 - the exit sign is now illegeble. and
-then check slot 9, the bootylicious sign doesnt actually look illuminated at
-all." Private copies of the player's slots (UI 10 and 9 = slots 9 and 8,
+User: the apartment now looked right, but the change caused two issues: in
+slot 10 the exit sign was illegible, and in slot 9 the Bootylicious sign did
+not look illuminated at all. Private copies of the player's slots (UI 10 and 9 = slots 9 and 8,
 both level 0).
 
 EXIT sign (UI slot 10): a model, not a known fixture, so the new rule lit it

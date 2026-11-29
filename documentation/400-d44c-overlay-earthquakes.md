@@ -1,7 +1,7 @@
 # D44C - Earthquakes for the level overlays' own shakes
 
-2026-11-06. Status: Done (user-accepted 2026-11-06: "i accept it, i played
-this irl, and they are all working!"). Builds on [note 397](397-d44a-earthquakes.md)
+2026-11-06. Status: Done (user-accepted 2026-11-06 after playing it; all
+working). Builds on [note 397](397-d44a-earthquakes.md)
 (D44A, the earthquake) and [note 399](399-d44b-scripted-earthquakes.md) (D44B,
 the overlay survey and the train).
 
@@ -21,7 +21,7 @@ boss attacks all become earthquakes.
 | Level (tag) | Code | What it is | Earthquake |
 | --- | --- | --- | --- |
 | 2 MINER 69ER (`0x5`) | `0x800cc954`, Duke's per-frame room hook | while Duke's room `+0x2e` is 28 or 35 the camera jitter is held at strength 2, room 36 at 4, room 38 at 6 (time 300 each); the pad is latched at 25, 65 or 100 | **held while Duke is inside** |
-| 5 OBEY OR DIE (`0x8`) | `0x800cbaa0`, called at `0x800cc888` | the robot turrets that drive around the level (user: "a robotic turret that drives around", two at the start), types 621-623, blown up by a level copy of the vest's blast routine; its one direct caller is a vest-like proximity fuse on `+0x1f0` (Duke's distance, stored at `0x800cc480`; beeps below 0x2401, blows at 0x800 or less) (blast 2000, 5000 or by size), sound 0x11, native shake from the return `0x800cbcf0` | 16 tics |
+| 5 OBEY OR DIE (`0x8`) | `0x800cbaa0`, called at `0x800cc888` | the robot turrets that drive around the level (as the user described them, two at the start), types 621-623, blown up by a level copy of the vest's blast routine; its one direct caller is a vest-like proximity fuse on `+0x1f0` (Duke's distance, stored at `0x800cc480`; beeps below 0x2401, blows at 0x800 or less) (blast 2000, 5000 or by size), sound 0x11, native shake from the return `0x800cbcf0` | 16 tics |
 | 9 PIG FACTORY (`0xc`) | `0x800cb4a4`, the same code | the same, return `0x800cb4ac` | 16 tics |
 | 28 WING'ED DEATH (`0x1a`) | `0x800cb6fc` | the boss lands (animation 0x143, velocities cleared, landing sound 0x1016 or 0x2007), shake at Duke's camera, return `0x800cb704` | 16 tics |
 | 29 MOLOCH (`0x1b`) | `0x800cb7f4`, `0x800cb95c` | the boss's landing (state flag `+0xb8` 0x100) and stomp (`+0xb8` 2), returns `0x800cb7fc`, `0x800cb964` | 16 tics |
@@ -115,7 +115,7 @@ player's cards:
 | UI 7 MOLOCH | strafe left | the explosive items behind Duke go up through the barrel routine (D44A): 3 or 4 barrel earthquakes per run; his landing and stomp not reached |
 
 The user reports an earthquake when Moloch dies, and the drill section
-tremor: "I am absolutely blown away how effective the rumble is here".
+tremor, where the user found the rumble very effective.
 
 ## Open
 

@@ -1,6 +1,6 @@
 # D10G3 - Shots aim from the view on screen
 
-2026-11-05. Status: Done (user: "ok yes, it feels great, it feels like an improvement", then "close us out"). Follows the D10G report
+2026-11-05. Status: Done (user-accepted as an improvement, then closed out). Follows the D10G report
 ([note 384](384-d10g-aim-mouse-feel.md)) and the 2026-11-05 latency
 investigation (local `recomp/analysis/d10g-latency/REPORT.md`, causes 3 and 4).
 Executable: `b28bb7358fa6166b2b07a292f87c3d3f75671708f47a02d60ac45d8e45bf34cc`.

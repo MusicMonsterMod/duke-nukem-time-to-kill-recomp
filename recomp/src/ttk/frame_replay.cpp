@@ -3214,7 +3214,7 @@ static void display_cap_check() {
 // seconds (backoff). There the redraws' last step is every refresh, so a
 // scene that cannot hold it goes to the original presentation
 // (floor_fallback) instead. Measured on the real 60 Hz screens of the field
-// laptop and citadel at 120, 2026-11-16: 58.5-60 pictures a second in every
+// laptop and the TV PC at 120, 2026-11-16: 58.5-60 pictures a second in every
 // scene against 30-59 before, game rate unchanged. Faster displays keep the
 // 2nd/3rd-refresh steps. DNTTK_REPLAY_SKIP30=0 (developer) restores the step.
 static bool skip30() {static const bool v=[]{const char* t=std::getenv("DNTTK_REPLAY_SKIP30");return !(t && t[0]=='0');}();return v;}

@@ -1,17 +1,17 @@
 # 509 - Overnight chain 2026-11-18: D23AG, D23AF6, D23AH, D23AI, D23AJ
 
-User, 2026-11-18: "work autonomously overnight on all three PCs, in order:
+Scope (selected by the user 2026-11-18), overnight on all three PCs, in order:
 D23AG (FRAME RATE relabel: every value counts new pictures, the original look
-named e.g. ORIGINAL (30); propose wording, leave for my playtest), D23AF6 (fix
-the identical-picture validator), then new jobs D23AH (PGO/LTO build), D23AI
-(BALANCED GPU passes on the laptop's HD 5500) and D23AJ (laptop campaign
-census, SIMPLE and BALANCED at 30 and 60 new pictures a second). Goal:
-BALANCED at 60 new pictures a second on the laptop (FRAME RATE 120 on its
-60 Hz screen)". Later: "you can use the screen on all 3 machines btw".
+named e.g. ORIGINAL (30); wording proposed and left for the user's playtest),
+D23AF6 (fix the identical-picture validator), then new jobs D23AH (PGO/LTO
+build), D23AI (BALANCED GPU passes on the laptop's HD 5500) and D23AJ (laptop
+campaign census, SIMPLE and BALANCED at 30 and 60 new pictures a second).
+Goal: BALANCED at 60 new pictures a second on the laptop (FRAME RATE 120 on
+its 60 Hz screen). Use of the screen on all 3 machines was granted later.
 
 Machines: the desktop (i7-5960X, GTX 1080 Ti, 180 Hz), the field laptop
 (i7-5600U 2 cores / 4 threads at 15 W, Intel HD 5500, 60 Hz panel) and
-citadel (Ryzen 3 3200GE, Vega 8, 60 Hz TV); see note 503 for the census
+the TV PC (Ryzen 3 3200GE, Vega 8, 60 Hz TV); see note 503 for the census
 method. Evidence labels: MEASURED (a run on the named machine), CODE (read
 from the source), PROPOSED (not built).
 
@@ -64,8 +64,8 @@ pictures a second, median / lowest tenth; game 60 everywhere):
 |---|---|---|
 | field laptop, 0 TIME TO KILL | 59.9 / 58.6 | 60.0 / 59.5 |
 | field laptop, 27 THE REAPER | 41.6 / 32.1 | 44.4 / 34.2 |
-| citadel, 0 | 59.7 / 57.0 | 60.0 / 58.6 |
-| citadel, 27 | 59.9 / 58.6 | 59.5 / 57.6 |
+| the TV PC, 0 | 59.7 / 57.0 | 60.0 / 58.6 |
+| the TV PC, 27 | 59.9 / 58.6 | 59.5 / 57.6 |
 
 Both machines log "frame rate 60 on a 60.0x Hz display: presents at the
 display's rate", the line 120 logs; the two are the same path within run
@@ -178,7 +178,7 @@ travel, right after the session's savestate load (state "the same"): the
 load case above, skipped from the fourth run on (0 differences in the
 fourth run's log).
 
-MEASURED, citadel (Vega 8, real TV, PRETTY at 60, RELIT, the governor's
+MEASURED, the TV PC (Vega 8, real TV, PRETTY at 60, RELIT, the governor's
 fallback off with `DNTTK_REPLAY_FLOOR=0` so the redraws run throughout the
 validator's extra draws): 1,277 / 1 over the same travels and routes. The
 one differed in `bake_gen bake_on shadow_gen shadow_stamps shadow_edges
@@ -407,7 +407,7 @@ same worker-bound levels (22, 27, 29: 32-37 at BALANCED) are short; level
 ## 6. D23AH on the field laptop, and what limits BALANCED there
 
 The laptop builds the normal executable itself; the LTO executable came
-from citadel (the same source, GCC 16.2.1 on both, the same paths; LTO
+from the TV PC (the same source, GCC 16.2.1 on both, the same paths; LTO
 there: 34 min, 5.7 GB peak of 5.8 GB plus swap, too tight to make it the
 default build on that machine). MEASURED, real 60 Hz screen, BALANCED 60,
 levels 27, 22, 29, 6, alternating, two runs each (emulation thread % /
@@ -430,8 +430,8 @@ emulation thread, redone for every redraw), 17% self in the title's other
 helpers, 4-8% recording host vertices, 13% asleep; the rest generated
 code and memory helpers.
 
-PGO on the laptop: citadel trained and built it (no LTO, which does not
-fit citadel's memory with instrumentation; instrumented build 77 min,
+PGO on the laptop: the TV PC trained and built it (no LTO, which does not
+fit the TV PC's memory with instrumentation; instrumented build 77 min,
 training on its real TV at BALANCED 60 with the fallback off, 7 levels,
 232 count files; profile-use build 46 min); the executable copied to the
 laptop. MEASURED, same A/B (emulation thread % / worker % / new pictures
@@ -472,7 +472,7 @@ FRAME RATE 60 first looked like 30 and 120 like true 60. The session log
 showed 60 display-timed at 60 presents for about 30 s, then the governor's
 fallback (emulation 46.6 frames a second) holding the original
 presentation 120 s; choosing 120 had cleared the fallback. Compared at
-SIMPLE: "ok yes confirmed working. lock it in and close it out". D23AG,
+SIMPLE: confirmed working; user-accepted. D23AG,
 D23AF6 and D23AJ Done; D23AH (opt-in builds) and D23AI (on D23AK) Blocked;
 D23AG1 and D23AK Todo. Suggested from the playtest, not built: an on-screen
 note when the governor falls back, and a shorter first wait after a brief

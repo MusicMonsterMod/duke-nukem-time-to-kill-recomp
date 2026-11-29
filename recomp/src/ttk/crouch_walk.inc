@@ -98,8 +98,8 @@ static double crouch_frame_pelvis(uint32_t frame) {
 // lost...) but channel 0 still on a crouch-walk frame: hand it back to the
 // first frame of the current animation's own legs clip with that frame's
 // ticks. Left alone, the host frames' 30000 ticks would hold Duke static for
-// two minutes (user report, 2026-10-22: "duke's entire animation is broken and
-// becomes static").
+// two minutes (user report, 2026-10-22: Duke's whole animation broke and went
+// static).
 static unsigned crouch_walk_releases,crouch_walk_upper_fixes,crouch_mask_fixes;
 // Put channel ch (0-3) on the first frame of its animation's own clip.
 static bool crouch_channel_restart(unsigned ch) {
@@ -396,13 +396,13 @@ static void crouch_walk_upper(uint32_t desc,bool owning) {
     // (0x80097c04, 0x80097a44 with the D07A view direction) replaces the chest's
     // world rotation with a look-at of the view; the arms and head hang from
     // that. Our lean and weapon-arm compensation assume the leaned chest, so on
-    // top of the aimed chest the gun pointed 50-58 degrees up ("shoots directly
-    // up", user D08K6). While the bit is set the upper joints get their own
+    // top of the aimed chest the gun pointed 50-58 degrees up (it shot straight
+    // up, user report in D08K6). While the bit is set the upper joints get their own
     // channels' pose (fresh, never the records), and, while the crouch walk
     // owns Duke, the chest's look-at is tilted down by crouch_fire_lean
     // (crouch_fire_direction, called from the 0x80097a44 hook) so he stays
-    // hunched instead of snapping upright (user: "a slight raise, if any ... like
-    // how gracefully we accomplished the swimming animation"); both shoulders are
+    // hunched instead of snapping upright (user: a slight raise at most, as graceful
+    // as the swimming animation); both shoulders are
     // turned back by the same tilt, so the arms and gun keep the original aim
     // (the swim fire pose D08O2A does the same with the shoulders). The head
     // has its own look-at and keeps looking at the view.

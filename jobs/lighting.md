@@ -9,15 +9,13 @@ from the board on 2026-11-10 (D58), one section per job in ID order.
 
 ### D41 - Foundational lighting system (pre-job)
 
-**Status: Done (user-accepted; closeout authorized 2026-11-08; case study published: https://claude.ai/artifact/M1MNyrZqtgzEFc7s72jSXh, [note 413](documentation/413-d41-lighting-case-study.md); child jobs D41A-D41H added; the user authorized autonomous work on the child jobs, and D41A is implemented). Dependencies: none. Lighting itself is implemented under the child jobs, not under this ID.**
-User, 2026-11-03: "i think we make a foundational lighting system for this
-game. to bring it in line with other source ports like gzdoom, uzdoom,
-eduke32, ironwail and so on. Real, genuine lighting"; "that job will actually
-spawn a bunch of other jobs when i want to start this. It should also stand
-up an artifact which can have screenshots and case studies of how lighting
-has been achieved elsewhere, and to see what our options are in terms of the
-implementation of real lighting, in the way that these retro engines have
-acomplished it".
+**Status: Done (user-accepted; closeout authorized 2026-11-08; case study published: https://claude.ai/artifact/M1MNyrZqtgzEFc7s72jSXh, [note 413](documentation/413-d41-lighting-case-study.md); child jobs D41A-D41H added; the user approved work on the child jobs, and D41A is implemented). Dependencies: none. Lighting itself is implemented under the child jobs, not under this ID.**
+User request, 2026-11-03: a foundational lighting system for this game, in
+line with source ports such as GZDoom, UZDoom, EDuke32 and Ironwail (real
+lighting). The job spawns child jobs when started, and stands up an artifact
+with screenshots and case studies of how lighting was achieved elsewhere and
+what the options are for implementing real lighting the way those retro
+engines did.
 
 When selected:
 1. **Case-study artifact** (published page, updated as the study grows):
@@ -26,7 +24,7 @@ When selected:
    lights, light falloff and modern renderers on top (EDuke32: Polymost
    shading and visibility, Polymer per-pixel lights, the explosion world
    light-up measured in D39F); Ironwail / Quake: lightmaps, dynamic lights and
-   lightstyles, a polygon engine closer to TTK's "n-space" engine (the user's
+   lightstyles, a polygon engine closer to TTK's n-space engine (the user's
    name for it). Other relevant ports as found. Captures from the user's own
    installs on private copies where possible.
 2. **TTK today:** survey the engine's own lighting tricks (vertex colours,
@@ -60,7 +58,7 @@ judges look and strength, and confirms no slowdown and the option's off state.
 
 ### D41B - Weapon and projectile lights
 
-**Status: Done (user-accepted after playtest: "the lighting looks absolutely incredible!! the brightness of the lighting is so beautiful but not intrusive. i love how the light follows the projectiles"; closeout authorized 2026-11-08; [note 413](documentation/413-d41-lighting-case-study.md) sections 7 and 10). Dependencies: D41A.**
+**Status: Done (user-accepted after playtest; closeout authorized 2026-11-08; [note 413](documentation/413-d41-lighting-case-study.md) sections 7 and 10). Dependencies: D41A.**
 Rounds carry light in flight (RPG 8, freezer 13, energy 15); every round's
 launch (`0x800718ac`, Duke and enemies) lights a muzzle flash at its launch
 point in its type's colour; wall hits (`0x8006f1b8`) light a short spark; the
@@ -82,7 +80,7 @@ person, no presentation regressions.
 
 ### D41D - Level light sources
 
-**Status: Done (user-accepted 2026-11-09: "excellent lock it in and close it out"; per-level lamp files, `lamp` editor, painted-light scan, level 0 first set, signs keep their look under light; [note 428](documentation/428-d41d-level-lights.md)). The remaining parts are D41D1. Dependencies: D41A.** Lights the levels themselves own: survey
+**Status: Done (user-accepted 2026-11-09; per-level lamp files, `lamp` editor, painted-light scan, level 0 first set, signs keep their look under light; [note 428](documentation/428-d41d-level-lights.md)). The remaining parts are D41D1. Dependencies: D41A.** Lights the levels themselves own: survey
 emitters per level (neon, lamps, braziers, fires, monitors) by texture page and
 CLUT and by peaks in the painted vertex light; decode the colour-index and
 animated light tables (`0x800c37e4`, `ctx+0x68`) into light styles that drive
@@ -93,8 +91,8 @@ casting real light, user review per level.
 
 ### D41D1 - Level light sources, second part
 
-**Status: Done (user-accepted 2026-11-09: "lock it in and close it out"; `lamp signs`, `wave` style, room gate, neon signs take no light on their letters, first sets for all 21 selectable levels; [note 429](documentation/429-d41d1-signs-waves-levels.md)). Dependencies: D41D.** User (2026-11-09): signs emitting real
-light, "i like that idea". Find emitters by texture page and CLUT (EXIT signs,
+**Status: Done (user-accepted 2026-11-09; `lamp signs`, `wave` style, room gate, neon signs take no light on their letters, first sets for all 21 selectable levels; [note 429](documentation/429-d41d1-signs-waves-levels.md)). Dependencies: D41D.** User (2026-11-09): approved the idea of
+signs emitting real light. Find emitters by texture page and CLUT (EXIT signs,
 neon, monitors, lit panels) and give each a lamp in its own colour, the sign
 itself kept crisp by the D41D shader rule; decode the animated light tables
 (`ctx+0x68`) into lamp styles that follow the original flicker; first lamp
@@ -121,10 +119,9 @@ behind a wall and a lamp throwing shadows, measured frame cost.
 ### D41F1 - Hard shadow edges
 
 **Status: Done (user-accepted 2026-11-11; [note 439 section 5](documentation/439-d41f-shadows.md)). Dependencies: D41F (Done).**
-User, 2026-11-10: "there is a clear blurring on the shadows, but i think we
-should use lines without the blur effect at shadow edges ... just hard shadow
-lines and that's it", then "could we anti-alias those shadow edges so they
-aren't jaggy?". Acceptance: shadow edges are hard lines with no soft
+User, 2026-11-10: the shadows showed clear blurring; the user asked for hard
+shadow lines without the blur at the edges, then for those edges to be
+anti-aliased so they are not jagged. Acceptance: shadow edges are hard lines with no soft
 gradient and no stair steps; nothing else about the lights or shadows
 changes.
 
@@ -157,9 +154,9 @@ checked against a clean `08ec704a`. Limit: where a shadow texel is smaller
 than a screen pixel (far from the camera) the edge is the plain filtered
 value, at most one pixel soft.
 
-Work log, 2026-11-10 (second pass): the user still saw jaggies ("i just
-wanted them to match the same effect as the smooth lines of the geometry";
-if not possible, take them off). One filtered tap leaves small kinks at
+Work log, 2026-11-10 (second pass): the user still saw jaggies (the
+edges should match the smooth lines of the geometry; if not possible, take
+them off). One filtered tap leaves small kinks at
 shadow-texel spacing wherever a texel covers several screen pixels (close
 up, high resolution, light grazing a surface). Now 3 x 3 filtered taps one
 texel apart (developer `PSX_SHADOW_TAPS`, 1-4) smooth the kinks out of the
@@ -175,9 +172,9 @@ per shadowed light per pixel (was 4 in D41F), not yet measured on the
 player's GPU. Needs the user's look; if edges still read jaggy, the user
 asked for the anti-aliasing to come off.
 
-Work log, 2026-11-10 (exact edges): user, "look at slot 8 and give it another
-pass. there is still some stepping. and the corners of things are rounded
-... i want it to actually match the shape of the game geometry. go deep".
+Work log, 2026-11-10 (exact edges): the user reported, in slot 8, remaining
+stepping and rounded corners, and asked for the edges to match the shape of
+the game geometry.
 Any filtered texel grid gives stairs or rounded corners, so edges now come
 from the geometry itself: the shadow pass also writes the occluding
 triangle's id per texel (R32UI beside the depth atlas, 100 MB); near an
@@ -200,11 +197,10 @@ triangle smaller than a shadow texel can be missed by the test (as by the
 map); cost on the player's GPU not measured (exact test runs only in the
 edge band, about 16 id fetches and a few triangle tests per edge pixel).
 
-Work log, 2026-11-10 (fast exact edges, SHADOW EDGES): user, "the performance
-is without a doubt choppy now. i have tested and compared with
-psx_shadow_exact=0"; after a talk about options, "We go for A's smooth edges.
-C's menu settings. and simple jaggy shadows as the fallback (also available in
-menu settings)". Measured first on the player's GPU (GTX 1080 Ti, real
+Work log, 2026-11-10 (fast exact edges, SHADOW EDGES): the user found the
+performance choppy, compared against `PSX_SHADOW_EXACT=0`; after a talk about
+options the user chose option A's smooth edges, option C's menu settings, and
+simple jagged shadows as the fallback (also in the menu). Measured first on the player's GPU (GTX 1080 Ti, real
 display, Relit, internal scale 3, 1401 window, UI slot 8 fence view with a test
 light, 30 fps so the main renderer presents; new developer timer
 `PSX_SHADOW_PROF=1`, GPU time of each frame's scene draws): the previous exact
@@ -247,8 +243,8 @@ tests (several overlapping shadow edges) keeps the filtered edge for the
 other lights; sub-texel triangles can still be missed.
 
 Work log, 2026-11-11 (the 180 Hz stutter): the user's playtest stayed at 90
-presents (once 60) on a 180 Hz display, the same with SHADOW EDGES SIMPLE; "go
-deep ... find out what's going wrong". Found, on the player's GPU (lab at the
+presents (once 60) on a 180 Hz display, the same with SHADOW EDGES SIMPLE; the user
+asked for the cause to be found. Found, on the player's GPU (lab at the
 player's settings, `nvidia-smi` utilization, per-thread CPU, `eu-stack`
 samples of the emulation thread):
 - Mechanism: at 180 Hz the emulation thread presents each redraw itself
@@ -287,17 +283,16 @@ checked against a clean `08ec704a`; Vanilla boots and draws. Limits: SMOOTH
 leaves about a quarter of the GPU free at 180 Hz in that view; busier scenes
 are not measured.
 
-Work log, 2026-11-11 (GPU breakdown, measurement only): user, "76% of the gpu
-is so high". Developer `PSX_SHADER_STRIP=exact|shadows|lights`. Level 6 view at
+Work log, 2026-11-11 (GPU breakdown, measurement only): the user found 76%
+GPU use too high. Developer `PSX_SHADER_STRIP=exact|shadows|lights`. Level 6 view at
 180 Hz: lighting code out 35%; lighting off 39%, Relit 43%, SIMPLE 57%, SMOOTH
 76%; exact test out 56%; shadow lookups out 44% (maps on). Scale 2: 33% / 52%
 (off / SMOOTH); widescreen off: 32% / 48%. Unused code now costs 2-4 points;
 the base is redraw volume, not pixels; shadow lookups (14) and the exact test
 (19) follow the pixels. Note 439 section 5.
 
-Work log, 2026-11-11 (optimization pass): user, "work through the entire stack,
-autonomously ... techniques that other games use ... bring this down
-considerably". A research report (decoupled shading, baked shadowmasks,
+Work log, 2026-11-11 (optimization pass): the user asked for work through the whole stack, with techniques
+other games use, to bring the GPU cost down considerably. A research report (decoupled shading, baked shadowmasks,
 silhouette maps, irregular z-buffer and frustum-traced shadows, clustered
 shading, shadow caching, register pressure on Pascal) ranked a precomputed
 edge bit first. Measured on the player's GPU (level 6 view, 180 Hz, player's
@@ -342,16 +337,15 @@ Not done (larger designs the research ranked): a world-space shadow cache for
 static lamps baked per level; reusing shadow results across the 180 Hz
 redraws of one 30 Hz world frame; a cheaper textured PS1 shader.
 
-Closeout, 2026-11-11. User playtest after the optimization pass: "the game is
-genuinely playing better now. i didnt get a single stutter ... looking out over
-the entire castle high up using the jetpack and didnt experience a single
-stutter"; GPU use stayed at about 45% or less everywhere, slot 8 included,
+Closeout, 2026-11-11. User playtest after the optimization pass: the game played
+better, with no stutter, including looking out over the whole castle from
+high up on the jetpack; GPU use stayed at about 45% or less everywhere, slot 8 included,
 with SMOOTH edges. Accepted. Follow-ups on the board: D23J (base cost) and
 D41F2 (shadow reuse and cache).
 
 ### D41F2 - Lighter shadows: cached and reused
 
-**Status: Done (user, 2026-11-12: "if ive closed any out, then they are accepted"; the fixed-lamp cache became the D41M bake). Dependencies: D41F1.** After the
+**Status: Done (user-accepted 2026-11-12 with the jobs already closed out; the fixed-lamp cache became the D41M bake). Dependencies: D41F1.** After the
 D41F1 optimization pass, SMOOTH shadows add about 10 points of GPU use over
 Relit in the level 6 view at 180 Hz (42% against 31%), SIMPLE about 6. The
 two larger designs from the D41F1 research (ranks #2 and #4) were left out
@@ -424,7 +418,7 @@ the user's playtest.
 
 ### D41G - Light scale and cost
 
-**Status: Done (user, 2026-11-12: "if ive closed any out, then they are accepted"). Dependencies: D41A.** Clustered light lists (Ironwail) when
+**Status: Done (user-accepted 2026-11-12 with the jobs already closed out). Dependencies: D41A.** Clustered light lists (Ironwail) when
 lights exceed a few dozen; lighting for untextured polygons (G3/F3), a policy
 for sprites and translucent faces (emissive or lit); measured cost per frame
 at 120/180/240 Hz on busy levels. Acceptance: measured budgets and no
@@ -482,10 +476,10 @@ playtest.
 
 **Status: Done (user-accepted 2026-11-12, closeout authorized; full build 2026-11-11; acceptance pass 2026-11-12, [note 446](../documentation/446-d41m-baked-lamps.md) sections 6-8). Dependencies: D41F2, D41G.**
 User, during the 2026-11-11 playtest of D41G and D41F2 in the level 3
-corridor of UI slot 9: "that area now feels unplayable", "the lights also
-turn on and off in this area as you go down the corridor. i feel like we need
-to basically reimplement these in a much more lightweight way", and "i want us
-to really focus on making this optimized to the highest standard possible".
+corridor of UI slot 9: the area had become unplayable, and the lights turned
+on and off along the corridor; the user asked for the lamps to be
+reimplemented in a much more lightweight way, optimized to the highest
+standard possible.
 Build new rather than tune the live path further.
 
 Evidence (session log 2026-11-11 16:20, real display, 180 Hz): the game held
@@ -558,9 +552,9 @@ the bake's uniform locations. Recommendation and the design choices for
 the user in note 446 section 2 and "Recommendation".
 
 User decisions, 2026-11-11: after the playtest the user preferred the
-baked look ("they just looked brighter") and, once told the bake keeps
-every lamp on and stops the popping (no performance gain), chose "Finish
-the bake". Design choices: lamp reach fixed per lamp (its own room's
+baked look (the lamps looked brighter) and, once told the bake keeps
+every lamp on and stops the popping (no performance gain), chose to finish
+the bake. Design choices: lamp reach fixed per lamp (its own room's
 Relit reach); shadow edges at 32 units; walls always stop baked lamps,
 also with SHADOWS off. Full build: every lit level, models lit from the
 bake (no shadow slots for fixed lamps), default in RELIT and ENHANCED,
@@ -583,8 +577,8 @@ Not built: models from a light probe (they keep the live, shadowed lamps;
 an unshadowed probe would light through walls), the baked-only shader
 variant. GAME_MANUAL: Baked lamps paragraph. Note 446 section 6.
 
-User decision, 2026-11-11 (after the playtest): "we want to go for absolute
-leanness ... keep the bake and fix the leaks". Fixed lamps stay baked (soft
+User decision, 2026-11-11 (after the playtest): the leanest option: keep the
+bake and fix the leaks. Fixed lamps stay baked (soft
 32-unit edges, no live shadow maps for them); next step is to find and fix
 the light slivers reported in the user's UI slot 10 and 7 saves (first
 confirm the bake is the cause, `light bake off` against on, against the
@@ -612,9 +606,9 @@ before and after; `research/before-after/D41M/slivers/` (local).
 `ttk-near-test`, `ttk-flash-test`, `ttk-live-env-test` PASS. Note 446
 section 7. Remaining: the user's check of the two saves and play in general.
 
-User playtest, 2026-11-11 (after the fix): "that patch of light has
-disappeared which is excellent" (UI slot 7), "that light sliver has gone"
-(UI slot 10), "the light slivers have gone" (UI slot 2's level). Other
+User playtest, 2026-11-11 (after the fix): the patch of light was gone
+(UI slot 7), the light sliver was gone (UI slot 10), and the light slivers
+were gone on UI slot 2's level. Other
 findings of that playtest went to D41N, D41O, D50D and D23S.
 
 Work log, 2026-11-12 (acceptance pass, Needs playtest; note 446 section 8).
@@ -639,19 +633,17 @@ figures. Not built (no measured need): model light probe, baked-only shader
 variant.
 
 Accepted 2026-11-12 on the real display. Look and smoothness in UI slots 2,
-7, 9 and 10: "the highest btop reported on slot 2 was 40% so far!
-impressive". First-visit switch: the level 3 bake file deleted, UI slot 9
-loaded; the file was rebuilt (same size) and the switch showed no hitch: "it
-worked perfectly. in fact it all worked perfectly ... and the gameplay was
-perfect". Done; closeout authorized.
+7, 9 and 10: btop peaked at 40% on slot 2. First-visit switch: the level 3
+bake file deleted, UI slot 9 loaded; the file was rebuilt (same size) and the
+switch showed no hitch; the user reported it and the gameplay working perfectly.
+Done; closeout authorized.
 
 ### D41N - Moving live lights without shadow-map churn
 
 **Status: Done (user-accepted 2026-11-12, closeout authorized; fixed 2026-11-12; [note 450](../documentation/450-d41n-moving-lights-d23s-console.md)). Dependencies: D41M.**
 User (playtest 2026-11-11, UI slot 6, Necros underwater on the level of
-UI slot 2): GPU "up to 70%" while the Necros fire many projectiles, "as soon
-as the necros have been killed the GPU drops down into the 20s"; gameplay
-stayed smooth. The biomask Necros of UI slot 12 also fire but the GPU stays
+UI slot 2): GPU up to 70% while the Necros fire many projectiles, dropping
+into the 20s as soon as the Necros are killed; gameplay stayed smooth. The biomask Necros of UI slot 12 also fire but the GPU stays
 at 25-30%.
 
 Measured (offscreen, 180 Hz, private card copies, 10 s each): UI slot 6
@@ -696,15 +688,14 @@ Vanilla unchanged (no lights published there). GAME_MANUAL Shadows
 paragraph updated. Remaining: the user's look check; an unshadowed moving
 light can light the far side of a thin wall it passes (not seen in shots).
 
-Accepted, 2026-11-12. User after playing: "colossally huge improvement in resource usage ... a significant drop in GPU usage in regular gameplay". Closeout authorized.
+Accepted, 2026-11-12. After playing, the user reported a large improvement in resource use, with a significant drop in GPU use in regular gameplay. Closeout authorized.
 
 ### D41O - Shadow setting names after the bake
 
 **Status: Done (user-accepted 2026-11-12, closeout authorized; [note 451](../documentation/451-d50b-d50c-saves-and-the-pit.md)). Dependencies: D41M.**
-User (UI slot 8): the shadows "still exhibit the same kind of view ...
-blurred at the edges, not like the sharp ones that we made beforehand",
-GPU 20-24% there; "if we're gonna have to keep these then we probably think
-about changing the name of the Shadows in the settings". Fixed lamps are
+User (UI slot 8): the shadows were still blurred at the edges, not like the
+sharp ones made before, GPU 20-24% there; if they stay, the Shadows setting
+should probably be renamed. Fixed lamps are
 baked (soft 32-unit edges) whatever the setting; SHADOWS SMOOTH / SIMPLE now
 only change live lights (shots, blasts, projectiles). Rename or regroup the
 options so they say what they do (and GAME_MANUAL), user to choose wording.
@@ -723,22 +714,20 @@ OPTIONS > DISPLAY page shows LIVE SHADOWS: SHARP with the new help line
 (offscreen shot, local). Wording is the agent's proposal; the user may pick
 other words. [Note 451](../documentation/451-d50b-d50c-saves-and-the-pit.md).
 
-Accepted with D50B and D50C, 2026-11-12 ("lock all this in and close it
-out"); the wording stands.
+Accepted with D50B and D50C, 2026-11-12; the wording stands.
 
 ### D41P - Models lit from the bake
 
 **Status: Done (accepted and closed 2026-11-14, [note 470](../documentation/470-d41r-d41p-d23y8-field-laptop.md) section 2; rescoped 2026-11-12). Dependencies: D41M, D41O.**
-User, 2026-11-12: "im noticing that shadows on game geometry is blurred at
-the edges, but on the character, it's still sharp!", and in the playtest:
-"I am still noticing the smooth shadow on duke's gun." Since D41M, fixed
+User, 2026-11-12: shadows on game geometry were blurred at the edges while
+those on the character were still sharp, and in the playtest the smooth
+shadow on Duke's gun still showed. Since D41M, fixed
 lamps are baked for walls and floors (soft 32-unit edges, one lookup a
 pixel), while models (Duke, his first-person weapon, actors, props) are
 still shaded by those lamps live, with LIVE SHADOWS edges.
 
 Rescoped with the user the same day: the mismatch itself is fine; the
-cheapest shading is preferred ("i would say we actually go for the cheapest
-shading in that case possible"; "I'm completely down for trying that").
+cheapest shading possible is preferred, and the user agreed to try it.
 Reference: Duke Nukem 3D's Build engine, where mappers authored a shade per
 floor, ceiling and wall and sprites took the shade of the sector they stood
 in, with no lighting work at draw time.
@@ -780,7 +769,7 @@ their shadow maps for the unbaked surfaces (water, fills): giving those the
 bake too would drop the maps (measured -5% to -8%), a follow-up. Playtest:
 models walking through lamp pools (the town, UI slot 8).
 
-Work log, 2026-11-14 (Done). User: "we can commit and push the current work, thus closing it out. accepted as the next incremental performance hike". Closed with the build as measured
+Work log, 2026-11-14 (Done). User-accepted as the next incremental performance step; closeout authorized. Closed with the build as measured
 above. The follow-up (the unbaked surfaces, water and fills, from the bake
 too, so baked lamps need no shadow maps at all, measured -5% to -8% of the
 GPU scene work) is not part of this job; propose it as its own job when
@@ -789,14 +778,14 @@ selected.
 
 ### D41P2 - Fixed lamps only through the bake
 
-**Status: Done (user-accepted 2026-11-14: "baked lamps look great"; closeout authorized; [note 471](../documentation/471-d41p2-d41s-d23n2b-field-laptop.md) section 1). Dependencies: D41P.**
-User, 2026-11-14: "D41P follow-up (add it to the board as its own job
+**Status: Done (user-accepted 2026-11-14; closeout authorized; [note 471](../documentation/471-d41p2-d41s-d23n2b-field-laptop.md) section 1). Dependencies: D41P.**
+User request, 2026-11-14 (a D41P follow-up, added to the board as its own job
 first): unbaked surfaces (water, fills) take the fixed lamps from the bake
 too; then baked lamps draw no shadow maps at all. Measure first (note 470
 measured -5% to -8% GPU scene work), then matched before/after pictures in UI
 slots 2, 8, 9 and DUKE HILL from the slot 5 copy. Baked lamp shadows on walls
 must look the same; SHARP, SIMPLE, OFF, Classic, ORIGINAL and Vanilla
-otherwise unchanged."
+otherwise unchanged.
 
 Acceptance: what still shades the fixed lamps live gets them from the bake;
 the fixed lamps then leave the live light list (no shadow map, no shader
@@ -829,13 +818,13 @@ on the floor now take the floor's bake (0.8% of pixels darker), UI 9 SIMPLE
 Vanilla, Classic and ORIGINAL: no bake, unchanged by construction. Needs
 playtest.
 
-- 2026-11-14 closeout: user playtest, "baked lamps look great"; then "lock it in and close it out". Done.
+- 2026-11-14 closeout: user playtest; user-accepted. Done.
 
 ### D41Q - Chandelier flames sit on their candles
 
-**Status: Done (user-accepted 2026-11-17: "lock it in and close it out"; [note 436](../documentation/436-d41l-saloon-light.md) section D41Q). Dependencies: D41L.**
-User, 2026-11-12 playtest: "the flames on the chandalier are not actually
-central to the candles themselves". The chandelier's flame glows (D41L,
+**Status: Done (user-accepted 2026-11-17; [note 436](../documentation/436-d41l-saloon-light.md) section D41Q). Dependencies: D41L.**
+User, 2026-11-12 playtest: the flames on the chandelier were not centred on
+the candles. The chandelier's flame glows (D41L,
 `prop_lights.cpp` prop glows) are drawn offset from the candle tips. Work:
 measure each candle tip on the chandelier model in game space, place each
 flame quad on its tip (including the chandelier's turn and sway), and check
@@ -869,15 +858,14 @@ model and its flame then burns alone (both builds). Unit tests 260 OK,
 first and third person, look up at the chandelier from below and from the
 side.
 
-Work log, 2026-11-17 (Done). User: "lock it in and close it out". Closed
+Work log, 2026-11-17 (Done). User accepted. Closed
 with the build as described above; the edge-on lone flame stays a known limit.
 
 ### D41R - Live shadows off
 
 **Status: Done (accepted and closed 2026-11-14, [note 470](../documentation/470-d41r-d41p-d23y8-field-laptop.md) section 1). Dependencies: D41F1, D41O.**
-User, 2026-11-14: "a really, really quick win for improving frame rate on
-these low end systems too which id like you to add in, is the ability to
-turn shadows off in polymorph". Today OPTIONS > DISPLAY > LIVE SHADOWS has
+User request, 2026-11-14: a quick frame-rate win for low-end systems, the
+ability to turn shadows off in Polymorph. Today OPTIONS > DISPLAY > LIVE SHADOWS has
 SHARP and SIMPLE only; turning shadows off exists only as the session
 console command `light shadows off`. Steady lamps are baked (D41M) and keep
 their wall shadows either way, so OFF only removes the shadow maps of live
@@ -898,7 +886,7 @@ Work:
    the live-light shadows gone (baked lamp shadows unchanged); SHARP and
    SIMPLE unchanged; Classic, ORIGINAL and Vanilla unchanged.
 
-Work log, 2026-11-14 (Needs playtest), [note 470](../documentation/470-d41r-d41p-d23y8-field-laptop.md) section 1. Autonomous session on
+Work log, 2026-11-14 (Needs playtest), [note 470](../documentation/470-d41r-d41p-d23y8-field-laptop.md) section 1. Session on
 the field laptop (first of D41R, D41P, D23Y8, D23Y5, D23Y7, D23N2B). Host
 quiet. Measured first, `DNTTK_SHADOWS=off` (as the console `light shadows
 off`) against SIMPLE, interleaved on the real display at the player's
@@ -919,17 +907,17 @@ DISPLAY > LIVE SHADOWS. Not checked by eye: the menu row (scripted keys do
 not reach the pause menu offscreen). Playtest: OPTIONS > DISPLAY > LIVE
 SHADOWS OFF in DUKE HILL's town.
 
-Work log, 2026-11-14 (Done). User: "we can commit and push the current work, thus closing it out. accepted as the next incremental performance hike". Closed with the build as measured
+Work log, 2026-11-14 (Done). User-accepted as the next incremental performance step; closeout authorized. Closed with the build as measured
 above; the user accepted it without a further report. Remaining ideas move
 to D41S (planar model shadows and glows for LIVE SHADOWS OFF).
 
 
 ### D41S - Quake-style model shadows and glows
 
-**Status: Done (user-accepted 2026-11-14: "that flamethrower glow is magical", "lock it in and close it out"; [note 471](../documentation/471-d41p2-d41s-d23n2b-field-laptop.md) sections 2 and 2a). Dependencies: D41R, D41P.**
-User, 2026-11-14: "quake alkaline can clearly do lighting and shadows on this
-computer ... if we can squeeze in some basic lighting and shadow effects, im
-here for it". The Quake and Hexen II ports the user plays on the field
+**Status: Done (user-accepted 2026-11-14; [note 471](../documentation/471-d41p2-d41s-d23n2b-field-laptop.md) sections 2 and 2a). Dependencies: D41R, D41P.**
+User, 2026-11-14: Quake Alkaline manages lighting and shadows on this
+computer, so the user asked for basic lighting and shadow effects if they
+fit. The Quake and Hexen II ports the user plays on the field
 laptop light with baked lightmaps, unshadowed dynamic lights and, for
 characters, planar shadows: the model flattened onto the floor under it and
 drawn dark and translucent (`r_shadows`, Alkaline at 0.6 with a ground
@@ -944,9 +932,9 @@ Acceptance: the user can choose it with LIVE SHADOWS OFF, measured within
 the D23Y7 budget, Vanilla and Classic unchanged.
 
 Work log 2026-11-14 ([note 471](../documentation/471-d41p2-d41s-d23n2b-field-laptop.md)
-section 2; user: "Learn from Ironwail/QSS-M and Hammer of Thyrion on this
-laptop. Measure the cost at my settings at 120; each effect gets its own
-setting if it costs anything; matched pictures; manual entry"). Built for
+section 2; user brief: learn from Ironwail/QSS-M and Hammer of Thyrion on this
+laptop; measure the cost at the player's settings at 120; each effect gets its
+own setting if it costs anything; matched pictures; manual entry). Built for
 LIVE SHADOWS OFF (Polymorph, ENHANCED or RELIT): MODEL SHADOWS
 (`near_clip.cpp` `model_shade`): each enemy mesh flattened along a fixed
 direction onto the plane of the floor under its lowest point (the D41P grid
@@ -969,14 +957,14 @@ driven by eye. Needs playtest.
 
 - 2026-11-14 playtest (user): model shadows show under enemies; the flamethrower glow works; GLOWS OFF and MODEL SHADOWS OFF are kept after a relaunch; baked lamps (D41P2) confirmed. Bug: MODEL SHADOWS OFF did not remove the shadows until a relaunch, because the effects are drawn by the forked replay workers, which keep their own copy of the settings. Fixed: leaving a screen with MODEL SHADOWS, GLOWS or LIVE SHADOWS changed restarts the workers (`game_menu.cpp` leave_screen, as the control scheme already did). Built; not yet retested in the menu. Also reported: no model shadows in the pause menu's frozen frame (not investigated).
 
-- 2026-11-14 D41S2 ([note 471](../documentation/471-d41p2-d41s-d23n2b-field-laptop.md) section 2a). User: "should we add a cheaper model shadow then? we clearly already have it, the cheap sprite circle under duke", then "yes proceed". MODEL SHADOWS is now SHAPE / ROUND / OFF (`--model-shadows on|round|off`, no schema change, manual updated). Duke's shadow is drawn by the game, not by a host mesh; measured in a picture as a hard-edged oval at about 55% (PS1 mode 0 over black). ROUND draws the same under each enemy: a 12-sided fan of the planar shadow's black patch on the floor's plane. The enemy is the object in s3 at the actor draw (callers 0x80033778 and 0x80034448). Its size comes from the limbs' reach in the image before, and the ground check works per wedge. A subtractive soft version was tried and dropped (black centre, red rim on sand). Pictures: a neutral oval matching Duke's. **Correction:** the first D41S cost runs (offscreen and real display) were void: the launcher overrode the lab's `LAB_DNTTK_MODEL_SHADOWS`/`LAB_DNTTK_GLOWS`, and every "off" run logged both on. Redone offscreen at 180 with the modes in the lab's profile copy (each run's settings line checked, 3 interleaved runs per mode). Raw scene ms, none / SHAPE / ROUND / glows only: DH5 + 3 enemies 11.55 / 11.58 / 11.64 / 11.43, DH5 9.50 / 9.49 / 9.62 / 9.53, UI 8 9.22 / 9.25 / 9.25 / 9.27. That is within the noise (spread 5-7%); ROUND is not measurably cheaper than SHAPE. Still to do: the real-display check at 120 (needs the player away), the menu rows by eye, the pause menu frame. Needs playtest.
+- 2026-11-14 D41S2 ([note 471](../documentation/471-d41p2-d41s-d23n2b-field-laptop.md) section 2a). The user proposed a cheaper model shadow, like the cheap sprite circle already under Duke, and approved it. MODEL SHADOWS is now SHAPE / ROUND / OFF (`--model-shadows on|round|off`, no schema change, manual updated). Duke's shadow is drawn by the game, not by a host mesh; measured in a picture as a hard-edged oval at about 55% (PS1 mode 0 over black). ROUND draws the same under each enemy: a 12-sided fan of the planar shadow's black patch on the floor's plane. The enemy is the object in s3 at the actor draw (callers 0x80033778 and 0x80034448). Its size comes from the limbs' reach in the image before, and the ground check works per wedge. A subtractive soft version was tried and dropped (black centre, red rim on sand). Pictures: a neutral oval matching Duke's. **Correction:** the first D41S cost runs (offscreen and real display) were void: the launcher overrode the lab's `LAB_DNTTK_MODEL_SHADOWS`/`LAB_DNTTK_GLOWS`, and every "off" run logged both on. Redone offscreen at 180 with the modes in the lab's profile copy (each run's settings line checked, 3 interleaved runs per mode). Raw scene ms, none / SHAPE / ROUND / glows only: DH5 + 3 enemies 11.55 / 11.58 / 11.64 / 11.43, DH5 9.50 / 9.49 / 9.62 / 9.53, UI 8 9.22 / 9.25 / 9.25 / 9.27. That is within the noise (spread 5-7%); ROUND is not measurably cheaper than SHAPE. Still to do: the real-display check at 120 (needs the player away), the menu rows by eye, the pause menu frame. Needs playtest.
 
-- 2026-11-14 closeout: user, "lock it in and close it out. amazing". Done. The pause menu frame and the real-display cost at 120 move to D41S3.
+- 2026-11-14 closeout: user-accepted. Done. The pause menu frame and the real-display cost at 120 move to D41S3.
 
 
 ### D41S3 - D41S follow-ups
 
-**Status: Cancelled (user 2026-11-23 optimization triage: "close the whole manure pile"; a cosmetic pause-frame shadow and a cost check already within the noise offscreen). Dependencies: D41S.**
+**Status: Cancelled (user 2026-11-23 optimization triage, which closed the whole remaining set; a cosmetic pause-frame shadow and a cost check already within the noise offscreen). Dependencies: D41S.**
 
 Two items left open when D41S closed ([note 471](../documentation/471-d41p2-d41s-d23n2b-field-laptop.md) section 2a):
 
@@ -987,11 +975,11 @@ Two items left open when D41S closed ([note 471](../documentation/471-d41p2-d41s
 
 - 2026-11-14: added at D41S's closeout.
 
-- 2026-11-23: cancelled in the optimization triage (user: "close the whole manure pile"): a cosmetic pause-frame shadow and a cost check already within the noise offscreen.
+- 2026-11-23: cancelled in the optimization triage (the user closed the whole remaining set): a cosmetic pause-frame shadow and a cost check already within the noise offscreen.
 
 ### D41H - Smooth light on models
 
-**Status: Done (user-accepted after playtest: "it looks good still! ... it looks great"; closeout authorized 2026-11-08; [note 413](documentation/413-d41-lighting-case-study.md) section 9). Dependencies: D41C.** Per-vertex normals for actor and prop
+**Status: Done (user-accepted after playtest; closeout authorized 2026-11-08; [note 413](documentation/413-d41-lighting-case-study.md) section 9). Dependencies: D41C.** Per-vertex normals for actor and prop
 meshes (averaged per mesh, cached by mesh) so light rounds over bodies instead
 of showing flat facets; optional later: normal or specular detail. Acceptance:
 matched shots of an enemy under a test light, faceted and smooth.
@@ -1011,7 +999,7 @@ specular detail stays optional later work.
 
 ### D41I - Fire and enemy weapon lights
 
-**Status: Done (user-accepted after playtest: "the lighting looks spectacular"; burned-away tree fix verified in the lab; closeout authorized 2026-11-08; [note 413](documentation/413-d41-lighting-case-study.md) section 11). Dependencies: D41B.**
+**Status: Done (user-accepted after playtest; burned-away tree fix verified in the lab; closeout authorized 2026-11-08; [note 413](documentation/413-d41-lighting-case-study.md) section 11). Dependencies: D41B.**
 The D41B scope not done: burning enemies and fire (find the burn and flame
 effect sources and give them flickering fire light), and per-type values for
 enemy weapons other than the pig cop's rounds (type 2): turrets, flyers and
@@ -1030,9 +1018,8 @@ on|off`. Matched stills: a burning pig cop lights the street around it;
 180 Hz 0 missed redraws. Flyers and types 847, 848 and 901 did not fire in
 the census and take the default warm flash. Needs the user's playtest.
 
-Playtest round 1 (user, 2026-11-08): "When I burn an enemy the lighting
-effects are just beautiful"; the gunship's projectile lights "are very well
-done indeed". Bug: in UI slot 8, burning the tree in front of Duke left its
+Playtest round 1 (user, 2026-11-08): the burning-enemy lighting and the
+gunship's projectile lights were accepted. Bug: in UI slot 8, burning the tree in front of Duke left its
 light on after the tree had burned away. Cause (private slot 8 copy): the
 tree's flag word goes 0x802 while it burns and 0x804 when it is gone,
 keeping 0x800 (two other props read 0x804 from the start); a burning pig
@@ -1044,7 +1031,7 @@ mission item text overlap is D08A39.
 
 ### D41J - Upgraded weapon light colours (HiTemp Flamethrower, Laser Gatling)
 
-**Status: Done (user-accepted 2026-11-09: "this current job at hand is fully accepted"; closeout authorized; [note 413](documentation/413-d41-lighting-case-study.md) section 12; user report 2026-11-09, D10H9 acceptance: "the upgraded flamethrower glows blue, but our lighting doesnt change from the regular flamethrower"). Dependencies: D41I.**
+**Status: Done (user-accepted 2026-11-09; closeout authorized; [note 413](documentation/413-d41-lighting-case-study.md) section 12; user report 2026-11-09, D10H9 acceptance: the upgraded flamethrower glows blue, but its lighting did not differ from the regular flamethrower). Dependencies: D41I.**
 The upgraded (hi-temp) flamethrower's flames are drawn blue, but the D41
 dynamic lights from its stream, hand flash and flames in flight use the
 regular flamethrower's warm, flickering fire colour. Lead:
@@ -1059,8 +1046,8 @@ both flamethrowers firing at a wall and burning an enemy, first and third
 person, 180 Hz (spawn the upgrade with the console). Acceptance: user
 playtest.
 
-Scope added (user, 2026-11-09): "also check out the upgraded laser gatling
-gun, make sure the colors on the laser lights are right too". The Laser
+Scope added (user, 2026-11-09): check the upgraded laser gatling gun too, so
+the colours of its laser lights are right. The Laser
 Gatling (slot 28, the Gatling's upgrade) gets the same check: its muzzle
 flash, rounds in flight and impact lights match the colour of its drawn
 laser shots; the regular Gatling is unchanged.
@@ -1081,7 +1068,7 @@ section 12. Needs the user's playtest (`dnupgrade` upgrades both).
 
 ### D41J1 - Laser Gatling light reads red
 
-**Status: Done (user-accepted 2026-11-09: "lock it in and close it out"; user, 2026-11-09: "the laser gatling gun i think reads more white in hts projectile lighting. the same way we gave the energy weapon green and the freeze thrower blue light, can we give more of a red tone to the laser gatling gun's lighting"). Dependencies: D41J.**
+**Status: Done (user-accepted 2026-11-09; user, 2026-11-09: the laser gatling gun's projectile lighting read more white; as the energy weapon got green and the freeze thrower blue light, it should get a redder tone). Dependencies: D41J.**
 D41J gave the Laser Gatling's projectile type 27 a red-pink muzzle flash,
 wall spark and glow in flight (`recomp/src/ttk/dynamic_lights.inc`
 `shot_lights`), sampled from the drawn bolts. In play the light reads
@@ -1119,7 +1106,7 @@ the user's playtest (`dnupgrade`).
 
 ### D41K - Props respond to dynamic light like walls do
 
-**Status: Done (user-accepted 2026-11-09: "lock it in. close it out"; [note 434](documentation/434-d41k-props-in-light.md)). Dependencies: D41A, D41H (Done).**
+**Status: Done (user-accepted 2026-11-09; [note 434](documentation/434-d41k-props-in-light.md)). Dependencies: D41A, D41H (Done).**
 Seen in D53 (note 432, revisions 2 and 3): in Polymorph a dynamic light
 barely brightens props. A light over the LEVEL00 control console at
 strength 25, radius 600 only greyed the desk top, while the same light
@@ -1166,10 +1153,9 @@ props).
 
 **Status: Done (accepted 2026-11-10; [note 437](documentation/437-d54-broken-lights.md)).**
 
-User, UI slot 6 (level 5 street): "In front of you is a barrel and two
-traffic lights ... destroy all of them and you'll see that the lighting
-effects remain ... when Breaking an object that Emits light then the light
-should also get destroyed ... that's actually game wide". Scope:
+User, UI slot 6 (level 5 street): in front of Duke are a barrel and two
+traffic lights; destroying them leaves their lighting effects behind. Breaking
+an object that emits light should also destroy the light, game-wide. Scope:
 
 - Find how TTK breaks a prop (object freed, mesh or kind swapped, a broken
   model) and every source of our light tied to a prop: D41D1 sign lamps
@@ -1218,11 +1204,10 @@ orange on the wall over the barrel), a possible follow-up.
 
 **Status: Done (accepted 2026-11-10; [note 438](documentation/438-d55-traffic-lights.md)).** Dependencies: D41D1, D54.
 
-User, UI slot 6 (level 5 street), after D54: "I'd like traffic lights to all
-be emitters, but they need to be synced to the color and the flash.
-currently we have a flicker effect that is similar to the fire flicker.
-essentially in the future we could put down a custom traffic light somewhere
-and our colors would be correct". Scope:
+User, UI slot 6 (level 5 street), after D54: every traffic light should be an
+emitter, synced to its colour and flash (it had a flicker like the fire
+flicker), so that a custom traffic light placed anywhere later would also get
+the right colours. Scope:
 
 - Find how TTK shows a traffic light's state (animated texture frames or
   another mechanism) and read it live.
@@ -1267,10 +1252,9 @@ puts its signal lamp out (D54), build OK, `ttk-input-test` and
 
 **Status: Done (user-accepted 2026-11-10; [note 442](documentation/442-d56-necro-atomic-lights.md)).** Dependencies: D41B, D41L, D54.
 
-User, 2026-11-10: "I am starting to feel that a couple of the in-game
-objects could be light emitters too so if you load up my new slot 8, can we
-make the necros blast emit. can we also make atomic health emit light too.
-investigate these 2, stand up a ticket and work on them." Scope:
+User request, 2026-11-10 (from the user's new slot 8): a couple more in-game
+objects could emit light: the Necro's blast and the atomic health. Investigate
+both, file a job and work on them. Scope:
 
 - The Necro's blast lights the world in its own colour while it flies, at
   the Necro when fired and where it hits, every Necro, every level.
@@ -1310,13 +1294,12 @@ code is gated on Modernized and LIGHTING).
 
 ### D57 - Light emitter review: objects and items that should give light
 
-**Status: Todo (backlog; user 2026-11-10: "do not work on this now").** Dependencies: D56.
+**Status: Todo (backlog; user 2026-11-10: not to be worked on now).** Dependencies: D56.
 
-User, 2026-11-10, after asking for D56: "there are many more, so we can
-stand up a backlog job for a review of objects and game items that should be
-light emitters. The first thing we should do in that backlog job is to make
-an artifact of a list of items that should be emitters, ideally with
-images." Scope:
+User, 2026-11-10, after asking for D56: there are many more candidates, so a
+backlog job reviews the objects and game items that should be light emitters;
+its first step is an artifact listing the items that should be emitters,
+ideally with images. Scope:
 
 - First step: survey every level's pickups (items, weapons, ammo, keys,
   power-ups), props, enemy projectiles and effects for things that look like
@@ -1337,7 +1320,7 @@ Acceptance (first step): the published artifact, reviewed by the user.
 ### D55A - Traffic lights no longer light the street
 
 **Status: Done (accepted 2026-11-17; [note 502](../documentation/502-d55a-traffic-lights-in-the-bake.md)). Dependencies: D55.**
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14, OBEY OR DIE: traffic lights used to flash and light the
 level geometry around them (D55); that seems gone. Bullet holes nearby
@@ -1361,12 +1344,10 @@ stop flashing on that face: note 446 counts 314 such faces on level 0, "its
 traffic lights and neon". Check this first. The bullet holes still flash
 because they are lit live, not from the bake.
 
-Direction by profile (user, 2026-11-14: "something like the traffic lights
-should be like, respected by the live lighting etc in the more expensive
-profiles, but in the budget ones, just the plain view, anything to really
-tone it down you know to save resource in those budget views ... if there is
-anything we can do to even fake it in the cheaper views that they flash we
-should certainly do that"):
+Direction by profile (user, 2026-11-14: in the more expensive profiles lights
+such as the traffic lights are respected by the live lighting; in the budget
+ones, the plain view, toned down to save resources, but if their flashing can
+be faked cheaply there, do that):
 
 - Expensive profiles (PRETTY, ULTRA): traffic lights and other animated lamps
   are fully respected: flashing light on walls, props, models and sprites,
@@ -1419,8 +1400,8 @@ LIGHTING ORIGINAL: no lamp light, the game's own flashing lenses; the D41S
 style glow (option 2) is not built. Remaining: user playtest in OBEY OR DIE;
 not measured on the field laptop.
 
-**Work log (2026-11-17, later, Needs playtest).** User: "in save slot 7,
-there are now random bright patches? ... also ... obey or die". My shader
+**Work log (2026-11-17, later, Needs playtest).** The user reported random
+bright patches in save slot 7, and on OBEY OR DIE. My shader
 decode rounded the empty lamp-id marker (2^24 - 1, + 0.5) up to 2^24, so most
 faces looked "wide" and added a neighbouring chart's weights in lamp 0's
 colour (pink slabs in UI slot 7, blue-ish patches on the level 5 street).
@@ -1428,12 +1409,12 @@ Fixed: the ids convert without + 0.5. Reproduced and checked in UI slot 7
 (four views, faulty against fixed build) and on the level 5 street; the
 traffic lights still flash. Patch re-exported, tests pass. Note 502.
 
-**Accepted (2026-11-17).** User: "lock it in and close it out". Done.
+**Accepted (2026-11-17).** User accepted. Done.
 
 ### D56A - GOLD AND GUNS flying enemies' shots give light
 
 **Status: Todo (backlog; user playthrough commentary 2026-11-14). Dependencies: D56.**
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: the flying enemies in GOLD AND GUNS fire projectiles
 that should light their surroundings the way D56 did for the Necro blasts.
@@ -1444,8 +1425,8 @@ light left behind; measured cost at 180 Hz.
 
 ### D57A - Lava gives light (GOLD AND GUNS)
 
-**Status: Done (user-accepted 2026-11-23; closed out: "solid work!!! lock it in and close it out"; [note 549](../documentation/549-d57a-lava-light.md)). Dependencies: D57.**
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+**Status: Done (user-accepted 2026-11-23; closed out; [note 549](../documentation/549-d57a-lava-light.md)). Dependencies: D57.**
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: lava in GOLD AND GUNS looks bright but contributes no
 light. Work: lava faces as warm emitters through the existing level-light
@@ -1472,32 +1453,29 @@ pacing unchanged; GPU +16 points with six pools, +4.6 with two (kept). New
 console `lamp lava off|on`. Before/after: `research/before-after/D57A/`
 (local). Test save left in the user's UI slot 5 (the south walkway).
 
-User review, 2026-11-23: "excellent, accepted - there isnt much visual gain
-though is my only verdict so if we find it's taken a performance hit, not
-opposed to dropping it in the future. we'll leave it as it is for now. the
-only refinement is that when duke is jumping over the lava pit, you can
-really see the orange glow on his weapon/arms as he's grabbing the next
-surface." Read as the one visible gain (the glow on Duke), not a request: a
+User review, 2026-11-23: accepted, with little visual gain; if it turns out
+to cost performance it may be dropped later, but it stays for now. The one
+refinement noted: when Duke jumps over the lava pit, the orange glow shows
+clearly on his weapon and arms as he grabs the next surface. Read as the one visible gain (the glow on Duke), not a request: a
 first-person dimming of lava light was built and tested, then removed again
 (it would take away the gain the user named). Unchanged; awaiting the
 closeout instruction.
 
 Revision 2, 2026-11-23 ([note 549](../documentation/549-d57a-lava-light.md)):
-user: "i wanted the lava boldness turned up a notch - when duke jumps over
-the cavern, would look cool if you could see more of it" (the earlier note
-was a wish for more, not less). The pool light goes from strength 1.0 /
+the user wanted the lava's boldness raised slightly, so more of it shows when
+Duke jumps over the cavern (the earlier note was a wish for more, not less). The pool light goes from strength 1.0 /
 radius 9000 to 1.4 / 10000 (the same two pools, no new light). Relit: over
 the channel at the hall's level 42.2 -> 50.5, in the pit 35.0 -> 40.4
 (lava on; off 24 and 33); Enhanced 37.9 -> 40.5 and 31.5 -> 36.5. 180 Hz
 Relit at the walkway save: pacing p50/p95 6 ms, max 7-8, none over 10; GPU
 off about 17.0%, on 23.5% (+6.5 points; rev 1 +4.6). Needs the user's look.
 
-Closed out 2026-11-23: user "solid work!!! lock it in and close it out". Done.
+Closed out 2026-11-23: user-accepted. Done.
 
 ### D57B - Light for the secret DeLorean (GOLD AND GUNS)
 
-**Status: Done (user-accepted 2026-11-23; closed out: "solid work!!! lock it in and close it out"; [note 548](../documentation/548-d57b-delorean-lights.md)). Dependencies: D57.**
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+**Status: Done (user-accepted 2026-11-23; closed out; [note 548](../documentation/548-d57b-delorean-lights.md)). Dependencies: D57.**
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: the secret DeLorean in GOLD AND GUNS is in an almost
 entirely dark area, which makes the discovery underwhelming. Work: a subtle
@@ -1532,7 +1510,7 @@ mode. 180 Hz pacing unchanged; GPU about +2.5 points. Before/after:
 Revision 2, 2026-11-23 ([note 548](../documentation/548-d57b-delorean-lights.md)):
 user: the car's lighting accepted; the room should be moodier so the car is
 the focal point, and the crates it rests on float: make them taller to the
-ground, the car at its height ("you make the call"). The cave was Relit's
+ground, the car at its height (the user left the call to the agent). The cave was Relit's
 unlit-room default (80%) with two baked wall torches. A room holding the
 DeLorean is now a showcase room: Relit ambient 35% (follows `lamp props`),
 its file lamps at 45% of their colour before the bake. The four crates
@@ -1543,15 +1521,15 @@ workers. Relit 25.5 -> 35.1 (rev 1 45.7), Enhanced 31.1 -> 38.3, Original
 30.4 / 30.4; crates on the floor in 40 consecutive 180 Hz presents; pacing
 unchanged, GPU as rev 1; Vanilla untouched. Needs the user's look (UI slot 9).
 
-User review of revision 2, 2026-11-23: "accepted fully. looks amazing!"
+User review of revision 2, 2026-11-23: accepted in full.
 Awaiting the closeout instruction.
 
-Closed out 2026-11-23: user "solid work!!! lock it in and close it out". Done.
+Closed out 2026-11-23: user-accepted. Done.
 
 ### D57C - LA subway entrance globe lights give light
 
-**Status: Done ([note 539](../documentation/539-d57c-subway-entrance-globes.md)), user-accepted 2026-11-22 ("lock it in and close it out"). Dependencies: D57.**
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+**Status: Done ([note 539](../documentation/539-d57c-subway-entrance-globes.md)), user-accepted 2026-11-22. Dependencies: D57.**
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: the round globe lights outside the subway entrances
 should give light. Work: find every such fixture in the LA levels and make
@@ -1578,14 +1556,14 @@ Work log, 2026-11-22 (Needs playtest):
   stand Duke on that street); the light on the pavement waits on the user's
   look on the real display.
 
-Closed out, 2026-11-22: user "lock it in and close it out". Done; lab trimmed to its scripts and
+Closed out, 2026-11-22: user-accepted. Done; lab trimmed to its scripts and
 results. Follow-up backlog: [D57I](#d57i---street-lamp-posts-give-sodium-vapour-light-la-levels)
 (the street lamp posts give sodium-vapour light).
 
 ### D57D - SOMEONE'S GONNA PAY strip club secret-room lamp gives light
 
-**Status: Done ([note 542](../documentation/542-d57d-club-back-room-lamp.md)), user-accepted 2026-11-22 ("lock it in and close it out!! thats excellent."). Dependencies: D57.**
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+**Status: Done ([note 542](../documentation/542-d57d-club-back-room-lamp.md)), user-accepted 2026-11-22. Dependencies: D57.**
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: in the strip club of SOMEONE'S GONNA PAY, the lamp inside
 the secret room should be a real light. Acceptance: the room and objects in
@@ -1620,7 +1598,7 @@ Work log, 2026-11-22 (Needs playtest):
   a save state there would help. Room 8 may be D57E's apartment lamp (lit by
   the same rule; not confirmed).
 
-Closed out, 2026-11-22: user "lock it in and close it out!! thats excellent." Done; lab
+Closed out, 2026-11-22: user-accepted. Done; lab
 `recomp/analysis/d57d/` trimmed to its scripts and results (shots kept in
 `research/before-after/D57D/`). Follow-up backlog:
 [D57K](#d57k---hanging-ceiling-lamp-gives-light-la-apartment) (the hanging
@@ -1630,7 +1608,7 @@ lamp).
 ### D57E - LA apartment lamp gives light
 
 **Status: Done (closed with D57K, 2026-11-22). Dependencies: D57, D57K.**
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: a lamp in a Los Angeles apartment-building area should
 light its surroundings, following the same conventions as the other lamps.
@@ -1642,7 +1620,7 @@ street. Its shaded table lamp (type 228) has given light since D57D; its
 hanging ceiling lamp (type 229) is [D57K](#d57k---hanging-ceiling-lamp-gives-light-la-apartment).
 Ask the user whether either is this lamp; if so, D57E closes with them.
 
-Work log, 2026-11-22 (Needs playtest; user: "proceed to do them in order",
+Work log, 2026-11-22 (Needs playtest; the user asked for them in order,
 D57K first): D57K lights the room 8 hanging lamp. With D57D, every lamp of
 the LA apartment set now gives light: the table lamp (type 228) and the
 hanging lamp (type 229), in room 8 of levels 0 and 9 (the 21-level surveys
@@ -1652,14 +1630,14 @@ from that day in the screencaps folder), so the user confirms on the D57K
 playtest whether this is the lamp they meant; if so D57E closes with D57K,
 otherwise a save state at the lamp starts it.
 
-Closed out, 2026-11-22, with D57K: user "lock it in, and close it out." The
+Closed out, 2026-11-22, with D57K: user-accepted. The
 user went straight on to the same room's mood lighting (D57L), so the
 apartment lamps of room 8 are taken as this lamp. Done.
 
 ### D57F - Time-portal machine crystal slots glow when filled (OBEY OR DIE)
 
-**Status: Done (user-accepted 2026-11-20: "lock it in and close it out"). Dependencies: D57, D08A43.** [Note 523](../documentation/523-d57f-crystal-slot-glow.md).
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+**Status: Done (user-accepted 2026-11-20). Dependencies: D57, D08A43.** [Note 523](../documentation/523-d57f-crystal-slot-glow.md).
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: when the crystals are put into the final time-portal
 machine, the slots should glow, in the visual language of the original
@@ -1699,8 +1677,8 @@ over the pad; it gives no light. Checked at the user's UI slot 9 save (level
 0's machine, green and blue in): region mean (72, 90, 126) -> (51, 70, 106);
 the green and blue crystals lit there too. Note 523 revision 2.
 
-Work log, 2026-11-20, revision 3 (user: "dont have that as an emitter.
-instead, just emit light from the centre part between it's claws"; the
+Work log, 2026-11-20, revision 3 (the user asked for the top not to be an
+emitter, with light only from the centre part between its claws; the
 blood looked self-lit): the top still glowed because since D41P a model
 takes the bake of the floor under it, here the pad under its blue lamp. The
 top now takes no floor bake (live lamps at their real distance), keeps 0.6
@@ -1710,8 +1688,8 @@ between the claws. UI slot 9: top bright pixels (101, 126, 184) -> (70, 84,
 own look). A general "hanging props skip the floor bake" rule touched 33
 props in a level tour, so it is not in this job. Note 523 revision 3.
 
-Work log, 2026-11-20, revision 4 (user accepted the top: "without a doubt,
-thats the one!"; the blood in UI slot 9 still glowed): revision 3's blood
+Work log, 2026-11-20, revision 4 (user accepted the top; the blood in UI
+slot 9 still glowed): revision 3's blood
 reading was wrong. The game draws a blood pool (flat, additive semi mode 1)
 onto black before the floor (solid crimson, Vanilla (72, 6, 4)); our D17AT
 host draw came after the floor and added it: (125, 28, 27), with or without
@@ -1738,19 +1716,19 @@ into a table shared with the redraw workers. UI slots 6 and 9, RELIT and
 ORIGINAL: portal as Vanilla, blood solid. Note 523 revision 6.
 
 Work log, 2026-11-20, revision 7 (user: the pad under the portal sprite
-flickers; "use the real display"): reproduced on the real display. The pad
+flickers; test on the real display): reproduced on the real display. The pad
 stands exactly on a corner of the bake's 128-unit floor grid, and the floor
 lookup (D41P, from the view with sub-unit rounding) jumped between four
 floors and none as the eye moved. Lookup points snapped to 8 units: one
 floor every frame, the pad steady on the real display. Note 523 revision 7.
 
-Accepted 2026-11-20. User: "lock it in and close it out". Done.
+Accepted 2026-11-20. User accepted. Done.
 
 ### D57G - Iron-ring chandeliers give light (RESISTANCE IS FEUDAL)
 
-**Status: Done (user-accepted 2026-11-17: "lock it in and close it out"; [note 436](../documentation/436-d41l-saloon-light.md) section D57G). Dependencies: D41L, D54.**
+**Status: Done (user-accepted 2026-11-17; [note 436](../documentation/436-d41l-saloon-light.md) section D57G). Dependencies: D41L, D54.**
 User, 2026-11-15, from their UI slot 1 save (runtime slot 0, level 7,
-RESISTANCE IS FEUDAL): "make the 2 chandeliers emit light". Backlog only;
+RESISTANCE IS FEUDAL): make the two chandeliers emit light. Backlog only;
 no code yet.
 
 Investigation (CONFIRMED from the savestate's RAM, not yet seen in game):
@@ -1830,15 +1808,14 @@ Work log, 2026-11-17 (Needs playtest):
   Tuning is the lab's first pass, to set with the user against the D41L
   saloon chandelier.
 
-Closed out 2026-11-17: the user accepted the first-pass tuning ("lock it in
-and close it out").
+Closed out 2026-11-17: the user accepted the first-pass tuning.
 
 ### D57H - Red candles on iron stands give light (UI slot 9)
 
-**Status: Done (user-accepted 2026-11-23; closed out: "solid work!!! lock it in and close it out"; [note 547](../documentation/547-d57h-red-candle-stands.md)). Dependencies: D57G.**
+**Status: Done (user-accepted 2026-11-23; closed out; [note 547](../documentation/547-d57h-red-candle-stands.md)). Dependencies: D57G.**
 
-User, 2026-11-18 (desktop), from their UI slot 9 save: "this kind of
-candle doesnt emit light (i dont think) so make it emit". Backlog only; no
+User, 2026-11-18 (desktop), from their UI slot 9 save: this kind of candle
+seemed not to emit light, so it should. Backlog only; no
 code yet. Evidence: the user's UI slot 9 savestate (runtime file slot08,
 level 8, saved 2026-11-18 00:44), copied (read only, the original
 untouched; SHA-256 `a4c05503de06f520cd562f865df232765b10dd607d4b7368628e9fca0fa5f96c`,
@@ -1847,7 +1824,7 @@ identical to the player's file) to `research/savestates/d57h/` with its
 never the player's slot. The thumbnail shows a squat red candle with a small
 flame on a tall iron stand, beside a log wall.
 
-Work: first confirm the user's "i dont think": check whether the candle
+Work: first confirm the user's impression: check whether the candle
 already gives light (any `.lights` lamp or prop light near it). If not,
 identify the prop (type and mesh signature, as D57G did for the ring
 chandelier), and light it by model in `prop_lights.cpp` so every copy on
@@ -1857,7 +1834,7 @@ slot 9 view lights the wall and floor around it in a matched before/after
 pair, other copies on the level light too, Vanilla unchanged.
 
 Work log, 2026-11-23 overnight ([note 547](../documentation/547-d57h-red-candle-stands.md)):
-the user's "i dont think" was right: no lamp, prop light or scan lamp sat at
+the user's impression was right: no lamp, prop light or scan lamp sat at
 the candle (the nearest, the level file's candle lamps on the type-498
 props, 2900 and 4500 away). The candle is prop type 361, model `0x80131bd8`
 (59 vertices, 190 x 730 x 190: iron foot, pole, drip tray, a hexagonal red
@@ -1877,19 +1854,17 @@ in view (two more shadowed prop lights; a cap to the nearest two changed
 nothing and was not kept). Before/after: `research/before-after/D57H/`
 (local). Needs the user's look on the real display (UI slot 9).
 
-User review, 2026-11-23: "perfect, accepted." Awaiting the closeout
+User review, 2026-11-23: accepted. Awaiting the closeout
 instruction (status kept until then).
 
-Closed out 2026-11-23: user "solid work!!! lock it in and close it out". Done.
+Closed out 2026-11-23: user-accepted. Done.
 
 ### D57I - Street lamp posts give sodium-vapour light (LA levels)
 
 **Status: Done (2026-11-22). Dependencies: D57C.**
 
-User, 2026-11-22, accepting D57C: "the next job is a job that needs going
-into the backlog which is now to add lighting to these lamp post models. im
-really thinking these have got to be sodium vapor lamps. really go for that
-90s street at night feel."
+User, 2026-11-22, accepting D57C: the next backlog job adds lighting to these
+lamp post models, as sodium-vapour lamps with a 1990s street-at-night feel.
 
 - The lamps: the street lamp posts of the LA streets (one stands beside the
   "Subway" entrance in D57C's shots, `research/before-after/D57C/`, local; the
@@ -1934,22 +1909,18 @@ Work log, 2026-11-22 ([note 540](../documentation/540-d57i-sodium-street-lamps.m
   unchanged; 180 Hz pacing unchanged (p95 6 ms both); GPU about +1.5 points
   for all prop lights in view. Tests 270 OK (2 skipped). Waits on the
   user's look on the real display (`research/before-after/D57I/`, local).
-- Closed out 2026-11-22: user "lock it in and close it out". Done. Lab
+- Closed out 2026-11-22: user-accepted. Done. Lab
   `recomp/analysis/d57i/` trimmed to its scripts and results. Next up: D57J.
 
 ### D57J - Strip club lighting: a dark, hazy nightclub in Relit
 
 **Status: Done (accepted 2026-11-22). Dependencies: D57I.**
 
-User, 2026-11-22, closing D57I: "review the lighting inside the strip club.
-the problem is that in relit, it's like, too bright all in one go, wheras
-what we want is some kinda colored lights that resemble the dark seductive
-atmosphere of a hazy nightclub. this looks more like a room with the lights
-all on bright. so we need to play with lighting redone here in a way to
-represent that. if we could even research some other club situations too
-that would be great, because i want the aesthetic to be really good here
-you know. and of course the club comes up more than once in the game so we
-need to pay attention to that too."
+User, 2026-11-22, closing D57I: review the lighting inside the strip club. In
+Relit it is too bright all at once, like a room with every light on; it should
+have coloured lights that give the dark, seductive atmosphere of a hazy
+nightclub. Research other club lighting too, as the aesthetic matters here,
+and the club appears more than once in the game.
 
 - Test spot: the user's UI slot 12 of 2026-11-22 17:15, copied to
   `research/savestates/d57j/` (local, never committed; the lab loads it as
@@ -1964,7 +1935,7 @@ need to pay attention to that too."
   magenta 1.00 0.27 0.67, all at y -10547), and the Bootylicious sign lamp
   (1.00 0.35 0.85, r 3500, flicker). Broad overlapping radii plus Relit's
   lamp gain (1.7x, reach 1.35x) give an even fill over the whole room: the
-  likely cause of the "lights all on" look (not yet proven; first step a
+  likely cause of the all-lights-on look (not yet proven; first step a
   per-lamp off/on study, and whether Relit's dimmed base light is dimmed
   enough here).
 - Look to aim for (research 2026-11-22, see below): a low ambient base;
@@ -2036,15 +2007,15 @@ Work log, 2026-11-22 ([note 541](../documentation/541-d57j-club-lighting.md)):
   tests 270 OK. Shots in `research/before-after/D57J/` (local).
 - Needs playtest: the user's look on the real display.
 
-Closed out, 2026-11-22: user "lock it in and close it out. im insanely impressed. this is just unfathomably good work." Done; lab trimmed to its scripts and
+Closed out, 2026-11-22: user-accepted. Done; lab trimmed to its scripts and
 results (shots kept in `research/before-after/D57J/`).
 
 ### D57K - Hanging ceiling lamp gives light (LA apartment)
 
-**Status: Done (user-accepted 2026-11-22: "lock it in, and close it out"). Dependencies: D57D.** [Note 543](../documentation/543-d57k-hanging-ceiling-lamp.md).
+**Status: Done (user-accepted 2026-11-22). Dependencies: D57D.** [Note 543](../documentation/543-d57k-hanging-ceiling-lamp.md).
 
-User, 2026-11-22, closing D57D: "the next one is the light i have just saved
-in slot 12. can you check that light, and then add it to the backlog."
+User, 2026-11-22, closing D57D: the next one is the light the user had just
+saved in slot 12: check that light, then add it to the backlog.
 
 Checked 2026-11-22 (lab `recomp/analysis/d57k/`, local; the user's UI slot
 12 of 2026-11-22 19:49 copied to `research/savestates/d57k/`, local, never
@@ -2100,7 +2071,7 @@ Work log, 2026-11-22 (Needs playtest):
   the room's painted light further (a follow-up if the lamp should read as
   the only source); level 9's copy not looked at.
 
-Closed out, 2026-11-22: user "lock it in, and close it out." Done; lab
+Closed out, 2026-11-22: user-accepted. Done; lab
 `recomp/analysis/d57k/` trimmed to its scripts and results (shots kept in
 `research/before-after/D57K/`). Follow-up backlog:
 [D57L](#d57l---la-apartment-mood-lighting-hazy-and-mysterious-with-a-lights-out-glow)
@@ -2109,24 +2080,17 @@ Closed out, 2026-11-22: user "lock it in, and close it out." Done; lab
 
 ### D57L - LA apartment mood lighting: hazy and mysterious, with a lights-out glow
 
-**Status: Done (2026-11-22, user-accepted: "its perfect!!"; [note 544](../documentation/544-d57l-apartment-mood-lighting.md)). Dependencies: D57K.**
+**Status: Done (2026-11-22, user-accepted; [note 544](../documentation/544-d57l-apartment-mood-lighting.md)). Dependencies: D57K.**
 
-User, 2026-11-22, closing D57K: "now the next job after this one will be
-what to do when you turn the lights out in that room. i have resaved slot
-12 so you'll want to copy it over. First off, when the lights go off (using
-the switch right in front of you), the room dims, but the lights stay
-bright. i really like this aesthetic, so it made me think what if we did a
-little work in this room overall where we actually make the room a bit more
-seductive - not as in the nightclub, but having the big bright "downward
-lighting" look for the apartment of a "lady of the evening" if you know
-what i mean, is a bit too much! i feel like it should be more hazy and
-mysterious in there. i dont mind for a bit of recolor of the lighting if it
-suits the occasion. when you switch the lights off, we do something where
-there is still somewhat of a light source somewhere because i really like
-that aesthetic somehow of the small amount of light in the room when the
-switch is flicked. maybe dim the desk lamp? so maybe we actually plan this
-one out a bit, and also do some research on lighting that room too just
-like we did with the strip club."
+On closing D57K (2026-11-22) the user filed the next job: what happens when the lights
+go out in that room (slot 12 resaved, to be copied over). When the lights go
+off with the switch in front of Duke, the room dims but the lamps stay
+bright, a look the user liked. The room as a whole should become more
+seductive (not like the nightclub): its big bright downward lighting is too
+much for the apartment it is; it should be more hazy and mysterious, and some
+recolouring of the light is fine if it suits. With the lights switched off,
+some small light source should remain (perhaps the desk lamp, dimmed). Plan
+it first and research the room's lighting, as was done for the strip club.
 
 The spot: level 0 room 8, the furnished upper apartment off the LA street
 (D57K; the same set is room 8 of level 9). The user's resaved UI slot 12 of
@@ -2182,7 +2146,7 @@ Work log:
   plug-in lamps turn low and warmer), an apartment rule found by the hanging
   lamp (Relit ambient 45%, the chosen looks, window glow at portals to
   outdoor rooms, a thin glow round the shades). Waits for the user's choice.
-- 2026-11-22 (build). User: "its gotta be the l4 rose, and i think D3".
+- 2026-11-22 (build). The user chose the L4 rose and D3.
   Game-wide: prop lamps read their room's light colour each image; under
   0x40 (switched off) electric fixtures go out and a table lamp turns low
   and amber (D3). Apartment rooms (holding the hanging lamp): the rose
@@ -2196,35 +2160,31 @@ Work log:
   tests 270 OK. Shots `research/before-after/D57L/` (local). Level 9's copy
   takes the rule without a window glow and was not seen in the lab. Needs
   the user's look on the real display.
-- 2026-11-22 (playtest 1). User: "the only bit that doesnt look quite right
-  is the little bit of haze around the hanging lamp when its switched off ...
-  this is wonderful work." Lab, the resaved slot: no halo of ours round the
+- 2026-11-22 (playtest 1). The user accepted the look apart from a little
+  haze around the hanging lamp when it is switched off. Lab, the resaved slot: no halo of ours round the
   switched-off lamp (pixel-identical with prop lights on/off); the save
   thumbnail's glow also appears with the fix, so it is not the shown image.
   Fixed a real gap: the halo's look was reset by each prop rescan and only
   restored by the light pass, so the old warm halo could show (pause/save
   screens, the image after a rescan); the halo now reads its room's light
   colour itself. Waits for the user's look with this build.
-- 2026-11-22 (playtest 2). User: "can we bring the halo back when the light
-  is on, and make the halo disappear when the light is off? it looked
-  awesome". The lit rose halo (level 28) sank into the rose wall; now a
+- 2026-11-22 (playtest 2). The user asked for the halo back while the light
+  is on, and gone while it is off. The lit rose halo (level 28) sank into the rose wall; now a
   warm-white bulb glow, 300 across at level 60 (lab A/B/C: the D57K halo
   faint, pale rose washed out). Off: none (checked 3x bright, live flick).
 
-Closed out, 2026-11-22: user "its perfect!!", then "lock in and close out the work at
-hand". Done. The user's follow-up report (saturated reds glowy in dim light,
+Closed out, 2026-11-22: user-accepted. Done. The user's follow-up report (saturated reds glowy in dim light,
 Duke's shirt and the medkit, the strip club too) is the Relit emitter test,
 not this job: new job D41AC. Lab trimmed to its scripts and results.
 
 ### D57M - Obey or Die apartment: dangling bulb
 
-**Status: Done (user-accepted 2026-11-23: "10/10 lock it in and close it out"). Dependencies: D57L.**
+**Status: Done (user-accepted 2026-11-23). Dependencies: D57L.**
 
-User, 2026-11-23: "first take a copy of the new slot 12 - this is the same
-apartment but in level 5 obey or die. there's this lightbulb dangling here.
-can we make that emit light properly and give it similar moody treatment
-that we gave the apartment room. it's only one light so dont spend too long
-on it, should be a real quick one." Save copy (UI slot 12, internal slot 11,
+User, 2026-11-23 (new slot 12, to be copied first): the same apartment in
+level 5, OBEY OR DIE, has a dangling light bulb; make it emit light properly
+with a moody treatment like the apartment room's. Only one light, so a quick
+job. Save copy (UI slot 12, internal slot 11,
 2026-11-23 01:07) in `research/savestates/d57m/`.
 
 Work: find the bulb by its model (D57K's survey found the hanging lamp,
@@ -2252,19 +2212,17 @@ identical (slot view 64.7 before and after), Vanilla and Classic not touched.
 Slot view Relit 55 -> 72, Enhanced 65 -> 77; 180 Hz pacing unchanged, no
 measurable GPU cost. Lab only: the user's look on the real display decides.
 
-Closed out 2026-11-23: user "10/10 lock it in and close it out". Done.
+Closed out 2026-11-23: user-accepted. Done.
 
 ### D57N - GOLD AND GUNS lava-glow texture upside down (UI slots 10 and 12)
 
-**Status: Done (user-accepted 2026-11-23; closed out: "solid work!!! lock it in and close it out"; [note 552](../documentation/552-d57n-lava-glow-upright.md)). Dependencies: D57A.**
+**Status: Done (user-accepted 2026-11-23; closed out; [note 552](../documentation/552-d57n-lava-glow-upright.md)). Dependencies: D57A.**
 
-User, 2026-11-23: "can you take a look at save slots 12 and slot 10. this
-texture appears to be upside down. it is a baked in light, to give an extreme
-lava glow effect. admitedly, i dont actually think this texture looks that
-good! the first experiment i want to do is can we vertically invert the two
-that my crosshair is pointed at in those save states, because they dont line
-up with the other use of this texture. stand up a job first and then perform
-the work". Saves: the user's UI slot 10 (runtime slot09, 12:14) and UI slot
+User, 2026-11-23: in save slots 12 and 10 a texture appears upside down (a
+baked-in light for an extreme lava glow, which the user did not think looks
+very good). First experiment: flip vertically the two faces under the
+crosshair in those saves, which do not line up with the texture's other use.
+File a job first, then do the work. Saves: the user's UI slot 10 (runtime slot09, 12:14) and UI slot
 12 (runtime slot11, 12:13), level 3, copied read only (hash-checked) to
 `research/savestates/d57n/`.
 
@@ -2291,7 +2249,7 @@ Both saves: the band now glows at the lava like its neighbours; stable over
 (UI slots 10 and 12).
 
 Follow-up, 2026-11-23 ([note 552](../documentation/552-d57n-lava-glow-upright.md)):
-user: "it looks great!", then the pit ledge's shadow (new UI slot 12) shifts
+the user accepted the look, then reported that the pit ledge's shadow (new UI slot 12) shifts
 as Duke walks, and the atomic health's glow is swallowed by the lava's. The
 shadow: the nearest two of 15 lava pools changed every few thousand units as
 Duke walked; the pools are now one per room (5 on GOLD AND GUNS) with a 4000
@@ -2300,16 +2258,15 @@ hand-off, so along the ledge the same two lights cast it. The atomic health
 their glow in Relit and a soft cyan halo breathes round it. 180 Hz pacing
 unchanged, lava about +4 GPU points at that view. Needs the user's look.
 
-Closed out 2026-11-23: user "solid work!!! lock it in and close it out". Done.
+Closed out 2026-11-23: user-accepted. Done.
 
 ### D57O - GOLD AND GUNS corner wall texture slanted (UI slot 10)
 
-**Status: Done (user-accepted 2026-11-24; closed out: "perfect work. lock it in and close it out"; [note 556](../documentation/556-d57o-slanted-corner-texture.md)). Dependencies: D57N.**
+**Status: Done (user-accepted 2026-11-24; closed out; [note 556](../documentation/556-d57o-slanted-corner-texture.md)). Dependencies: D57N.**
 
-User, 2026-11-24: "take a look at my slot 10. there is one surface here,
-where the lines just dont line up properly. we did some texture work in this
-area previously. can you rotate this texture so it lines up with the
-adjacent textures". Save: the user's UI slot 10 (runtime slot09, 2026-11-24
+User, 2026-11-24: in the user's slot 10 one surface's lines do not line up
+(an area of earlier texture work); rotate this texture so it lines up with
+the adjacent textures. Save: the user's UI slot 10 (runtime slot09, 2026-11-24
 16:57), level 3, copied read only (hash-checked) to
 `research/savestates/d57o/`.
 
@@ -2322,28 +2279,26 @@ above, but its bottom corner copies the top-left corner's u (63) instead of
 the u straight above it (31.5), so the vertical stripes run along the
 diagonal. Fix (`near_clip.cpp`, `upright_slanted_triangle`, Polymorph world
 path, Modernized), for this face only (level 3, texture entry 1782, which
-no other face uses; user: "It's just the one texture in that exact spot").
+no other face uses; the user confirmed it is just the one texture in that spot).
 A first version did it as a game-wide rule, which would have changed dozens
 of faces on other levels. First try: the bottom corner took the u of the
-top edge's middle (stripes straight down). User: "turned more counter
-clockwise ... in a similar way to the triangle that is sloped, to the right
-of it". Final: like that triangle (`0x801af4fc`), the bottom corner takes
+top edge's middle (stripes straight down). The user asked for it turned
+further counter-clockwise, like the sloped triangle to its right. Final: like that triangle (`0x801af4fc`), the bottom corner takes
 the u of the top corner above it in x (u 0). The stripes now carry on
 seamlessly from the wall above and the sloped band beside it
 (`research/before-after/D57O/`, local); 20 presents in a row at 180 Hz are
 identical. Vanilla and Classic unchanged.
 Developer: `DNTTK_SLANT_FIX=0`.
 
-Closed out 2026-11-24: user "perfect work. lock it in and close it out". Done.
+Closed out 2026-11-24: user-accepted. Done.
 
 ### D41T - Explosions light cheaply: one light per chain, no blast shadows
 
 **Status: Done (2026-11-14). Dependencies: D50E.**
-User, 2026-11-14, after the D50E barrel crash: "we can merge every barrel
-chain in the game ... there's a barrel section in miner 69er too so maybe we
-can do like a full optimization ... i think the cheapest option overall is
-gonna be the best one here ... i really hope we can make this effect simple
-and cheap to do. and maybe open our eyes to similar issues within the game".
+User, 2026-11-14, after the D50E barrel crash: merge every barrel chain in
+the game (MINER 69ER has a barrel section too) in a full optimization; the
+cheapest option overall is preferred, keeping the effect simple and cheap,
+and the work should look out for similar issues elsewhere in the game.
 
 How it works today (read 2026-11-14 from `src/ttk/dynamic_lights.inc` and
 `light_shadows.inc`; nothing changed). Every explosion goes through
@@ -2415,13 +2370,13 @@ lights); the user's playtest.
 Work log:
 
 - 2026-11-14 ([note 472](../documentation/472-d50e-d41t-barrel-chains.md) sections 2-4). Barrels spawn in the lab: types with flag bit `0x10000` go to the barrel blast (level 7 type 944, level 2 type 299). Measured before: 11 bunched barrels gave 11 lights, 11 casters, 10 maps and 11 rebuilds in one tick; the blast reserve was counted before D41P2 took the baked lamps out; casters past the maps stayed listed dark. Built: one light per chain for every explosive (within 4500 units and 12 tics; moves 65% toward the newer blast, +12% brightness per blast up to 1.6x, +5% reach up to 1.35x, life +2 tics up to 32); no blast shadows; dark lights leave the list; candidates staged in 64 entries and cut to the 32 most important (the D41F score); nearest 8 rounds in flight; the full source list replaces its dimmest; one rebuild a tick (dirty flag, rebuilt at the image's capture when needed). After: 1 chain light, 0 blast maps, 1-2 rebuilds a tick. 180 Hz offscreen, 12 bunched barrels, 3 interleaved runs (user watching YouTube meanwhile): GPU rise over the chain +1.7 to +3.4 points against +8.6 to +10.6, peak 62-77% against 88-93%, 0 misses either way. Look tuned on ULTRA (one fireball travelling with the chain instead of the corridor flattened white), checked on BALANCED; SIMPLE has no dynamic lights. Pictures: `research/before-after/D41T/` (local). Remaining: the user's playtest (RESISTANCE IS FEUDAL room, MINER 69ER) and the field laptop measurement. Needs playtest.
-- 2026-11-14: accepted and closed. User: "lock it in and close it out! it 100% works". The field laptop measurement was not made; the user accepted on play. Follow-up: D41U (explosion chain audio).
+- 2026-11-14: accepted and closed. The field laptop measurement was not made; the user accepted on play. Follow-up: D41U (explosion chain audio).
 
 ### D41U - Explosion chains sound as one blast
 
 **Status: Done (2026-11-14). Dependencies: D41T.**
-User, 2026-11-14, closing D41T: "make sure that we can consolidate the audio
-too. the same way we have consolidated the explosions there".
+User, 2026-11-14, closing D41T: consolidate the audio too, the same way the
+explosions were consolidated.
 
 How D41T works (so the audio can follow it): nothing is worked out ahead of
 time. The game decides which barrels chain while it runs (a blast damages what
@@ -2456,11 +2411,11 @@ playtest.
 Work log:
 
 - 2026-11-14 ([note 473](../documentation/473-d41u-blast-chain-audio.md)). Found the barrel's bang: the object death-sound dispatcher `0x80098a88` (a switch on type) plays the type's sound, `0x8006b270(0x6002, barrel+4, 0x800)` for type 944 and `0x6001` for TNT 299; a barrel is a type with flag bit `0x10000`, so no per-level data. Measured before: one voice per barrel (8 barrels 8 voices, 5 started in one tick; 20 bunched took all 24 SPU voices, which the game never steals, so other sounds could not start; the mix clipped, -0.5 dBFS). Built (`blast_audio.inc`, Modernized, not Classic): the first blast plays at once; barrels within 4500 units of a chain whose bang began under 15 tics ago are refused and swell and move its voice; the chain's next stage adds one deeper rumble (pitch -2, about 3 semitones down); a chain still going after 15 tics bangs again with the old voices ducked to a tail; rockets, grenades, pipe bombs and dynamite join only when they go off together (RPG blasts 13-14 tics apart each bang). After: 1 barrel unchanged; 8 barrels 3 voices over the chain, 20 bunched 2, MINER 69ER 2; peak 6-8 SPU voices in use; no clipping; held RPG fire identical to before; `chainsound off` reproduces the original. Native group D41U passes (the suite now links; it stops later at older stale groups). Recordings and waveforms in `research/before-after/D41U/` (local). Trade-off for the playtest: the chain's peak is about one close barrel's (one voice is at the SPU ceiling), longer and with a second boom; knobs in note 473 section 5. Not exercised in game: dynamite, pipe bombs, under water. Needs playtest.
-- 2026-11-14: accepted and closed. User: "working beautifully. i'd give it a 10/10 in fact. lock it in and commit".
+- 2026-11-14: accepted and closed.
 
 ### D41V - Lighting with DRAW DISTANCE ORIGINAL
 
-**Status: Todo (user 2026-11-14: "grey them out today, but add it to the backlog as a fix for another time"). Dependencies: D41A, D17AR4.**
+**Status: Todo (user 2026-11-14: grey the options out for now and keep the fix in the backlog). Dependencies: D41A, D17AR4.**
 With DRAW DISTANCE ORIGINAL none of the lighting effects show: LIGHTING
 ENHANCED and RELIT, the baked lamp light, LIVE SHADOWS, MODEL SHADOWS and
 GLOWS. Measured 2026-11-14 (UI slot 2, FRAME RATE 120, matched shots): Relit
@@ -2483,8 +2438,8 @@ the original draw distance unchanged, Vanilla unchanged, the user's check.
 
 **Status: Done (2026-11-17, user-accepted). Dependencies: none.**
 
-User, 2026-11-16 (field laptop): "when the game loads, not only do lights
-take a while to load in" and loading felt slower. At the time the player's
+User, 2026-11-16 (field laptop): when the game loads, the lights take a
+while to appear, and loading felt slower. At the time the player's
 LIGHTING was RELIT, whose bake atlas is about 60% larger (DUKE HILL level 3:
 4096x2746, 90 MB against 4096x1729, 56.7 MB with LIGHTING ON), loaded from
 the cache in 40-137 ms (slower when it was not already in memory), then
@@ -2530,17 +2485,17 @@ runs. Local tests: 262 pass (2 skipped), the five CI runtime tests pass, the
 exported patch applies to the pinned source and matches the tree. Limits:
 the bake still arrives 180-460 ms after the load, the live lamps (about 0.3
 mean difference from it) light the level until then; the first picture comes
-about 75 ms after the load. Not measured on citadel. Needs the user's check
+about 75 ms after the load. Not measured on the TV PC. Needs the user's check
 on the field laptop (rebuilt with this change).
 
-- 2026-11-17: accepted and closed. User: "looks awesome to me. i'd say lets lock it in and close it out".
+- 2026-11-17: accepted and closed.
 
 ### D41X - Does the barrel in UI slot 12 really emit light?
 
 **Status: Done ([note 533](../documentation/533-d41x-fire-barrel-light.md)), accepted 2026-11-22. Dependencies: D41.**
 
-User, 2026-11-22 (while playtesting D53G): "barrel in slot 12, is that really
-emitting light? hmm". Work: on a private copy of UI slot 12, identify the barrel
+User, 2026-11-22 (while playtesting D53G): the user questioned whether the
+barrel in slot 12 really emits light. Work: on a private copy of UI slot 12, identify the barrel
 (object type and level) and what lights it: the original's own vertex
 colours or light, a D41 dynamic or prop light (`prop_lights`), a glow (D41
 glows) or the lamp bake. Compare with the original (Vanilla, `--dynamic-lights
@@ -2562,15 +2517,15 @@ and level 5's barrel lamp line is removed. Original, Vanilla (pixel-identical)
 and Classic unchanged; 180 Hz redraws clean. Waits on the user's look on the
 real display ([note 533](../documentation/533-d41x-fire-barrel-light.md)).
 
-Closed 2026-11-22. User: "it's absolutely perfect! accepted". Follow-up
+Closed 2026-11-22, user-accepted. Follow-up
 backlog: D41Y (construction barricade warning lamps).
 
 ### D41Y - Construction barricade warning lamps flash
 
 **Status: Done (user-accepted 2026-11-22, [note 534](../documentation/534-d41y-barricade-warning-lamps.md)). Dependencies: D41, D41X.**
 
-User, 2026-11-22 (accepting D41X, in a new UI slot 12 save): "add flashing
-lights to this object too, this kind of construction barrier thing". Save
+User, 2026-11-22 (accepting D41X, in a new UI slot 12 save): add flashing
+lights to this construction barrier object too. Save
 copy: `research/savestates/d41y/` (local).
 
 What is there (MEASURED, offscreen on a private copy): the save is LEVEL00
@@ -2631,15 +2586,15 @@ in step (the original's), halo per model, no lamp shadows; not yet seen on
 the real display. Executable `4f4f20a5...`. Before/after:
 `research/before-after/D41Y/` (local).
 
-Closed 2026-11-22. User: "lock it in and close it out!" Follow-up backlog: D17BO (the
+Closed 2026-11-22. User accepted. Follow-up backlog: D17BO (the
 subway train flickers as Duke walks, new UI slot 12).
 
 ### D41Z - Caged wall lamps give light (UI slot 12)
 
-**Status: Done (user-accepted 2026-11-22: "its perfect!! lock it in and close it out"; [note 536](../documentation/536-d41z-caged-wall-lamps.md)). Dependencies: D41, D41X, D41Y.**
+**Status: Done (user-accepted 2026-11-22; [note 536](../documentation/536-d41z-caged-wall-lamps.md)). Dependencies: D41, D41X, D41Y.**
 
-User, 2026-11-22, closing D17BO: "these lamps are not emitters, so we need
-to do the same kind of thing as we have been doing with other objects".
+User, 2026-11-22, closing D17BO: these lamps are not emitters; treat them as
+the other objects were treated.
 
 Test save: UI slot 12 (saved 2026-11-22 12:08, LEVEL00, the subway tunnel:
 Duke at (26354, -6016, 41758) looking at a small caged lamp, pale yellow
@@ -2682,17 +2637,15 @@ Work log, 2026-11-22 ([note 536](../documentation/536-d41z-caged-wall-lamps.md))
 - Remaining: the user's look in UI slot 12 on the real display; levels 5 and
   9 checked by trace only.
 
-Closeout, 2026-11-22: user "its perfect!! lock it in and close it out". Done. Lab `recomp/analysis/d41z/` trimmed
+Closeout, 2026-11-22: user-accepted. Done. Lab `recomp/analysis/d41z/` trimmed
 to its scripts, results and the D41AA train inspection.
 
 ### D41AA - Subway train lights (UI slot 12)
 
-**Status: Done ([note 537](../documentation/537-d41aa-subway-train-lights.md)), user-accepted 2026-11-22 ("excellent!!! ... close out the job at hand"). Dependencies: D41, D41X, D41Y, D41Z.**
+**Status: Done ([note 537](../documentation/537-d41aa-subway-train-lights.md)), user-accepted 2026-11-22. Dependencies: D41, D41X, D41Y, D41Z.**
 
-User, 2026-11-22, accepting D41Z: "thoroughly inspect the train model as
-shown here. i feel like there are spots on the train that could be lit and it
-would add drama to it ... there are clearly sections here which look like
-lights".
+User, 2026-11-22, accepting D41Z: inspect the train model shown here
+thoroughly; some spots on it look like lights and could be lit to add drama.
 
 Test save: UI slot 12 (saved 2026-11-22 12:47, LEVEL00: Duke at (18763,
 -6015, 40290) facing the front of the parked subway train on the tracks),
@@ -2740,7 +2693,7 @@ with the existing type 77 sign lamp; no flicker; no cost at 180 Hz worth
 noting; ORIGINAL and Vanilla unchanged; the user agrees.
 
 Work log 2026-11-22 (Needs playtest; [note 537](../documentation/537-d41aa-subway-train-lights.md)):
-user "let's see what we can do with it to make it look more exciting"; UI
+the user asked to make it look more exciting; UI
 slot 10 (parked) and slot 9 (at the controls, E starts it) copied to
 `research/savestates/d41aa/`.
 
@@ -2765,8 +2718,8 @@ slot 10 (parked) and slot 9 (at the controls, E starts it) copied to
   `research/before-after/D41AA/` (local).
 - Remaining: the user's look on the real display (slot 9: press E; slot
   12), especially the crash strength and the beacon.
-- Same day, user: "the lights in this shot flicker if you walk a step
-  forward and back" (new UI slot 12 at the wreck's nose). Found: the wreck's
+- Same day, the user reported the lights in this shot flickering when Duke
+  walks a step forward and back (new UI slot 12 at the wreck's nose). Found: the wreck's
   intended buzz (dropouts strobing at about 34 Hz; still burst 9 jumps,
   none without it). Room gate, budget and halos ruled out. Fix: the wreck's
   nose cluster holds steady after its impact sputter (0 jumps over 1080
@@ -2774,13 +2727,11 @@ slot 10 (parked) and slot 9 (at the controls, E starts it) copied to
 
 ### D41AB - Train beacon flickers like Duke 3D lights (UI slot 12)
 
-**Status: Done ([note 538](../documentation/538-d41ab-duke3d-random-lights.md)), user-accepted 2026-11-22 ("lock it in and close it out. ten out of ten"). Dependencies: D41AA.**
+**Status: Done ([note 538](../documentation/538-d41ab-duke3d-random-lights.md)), user-accepted 2026-11-22. Dependencies: D41AA.**
 
-User, 2026-11-22, accepting D41AA: "my crosshair is pointing at that
-overhead light. i wonder if we can make that blink in the same way that
-duke3d's lights can blink. i essentially want to reimplement that exact
-aesthetic ... its essentially a random flickering effect, it doesnt look like
-a glitch, its got a real aesthetic to it."
+User, 2026-11-22, accepting D41AA: make the overhead light under the
+crosshair blink the way Duke Nukem 3D's lights blink, reimplementing that
+look: a random flicker that reads as a deliberate effect, not a glitch.
 
 - The light: the subway train's cyan roof beacon over its tail end (model
   face 3; D41AA `train_beacon`, a light that rides with the train, and its
@@ -2825,17 +2776,16 @@ Work log, 2026-11-22 (Needs playtest):
   press E, for the moving train). Limits in the note: the painted beacon
   face stays bright, no palette swap, the pause menu not measured.
 
-Closed out, 2026-11-22: user "lock it in and close it out. ten out of ten". Done; lab trimmed to its scripts and
+Closed out, 2026-11-22: user-accepted. Done; lab trimmed to its scripts and
 results (raw bursts removed).
 
 ### D41AC - Relit emitter test catches saturated model colours
 
-**Status: Done (user-accepted 2026-11-23: "the signs look amazing!"; [note 545](../documentation/545-d41ac-model-emitters.md)). Dependencies: D41D, D41E.**
+**Status: Done (user-accepted 2026-11-23; [note 545](../documentation/545-d41ac-model-emitters.md)). Dependencies: D41D, D41E.**
 
 User, 2026-11-22 (D57L, UI slot 12 resaved 22:55, copy in
-`research/savestates/d57l/red/`): "the red of duke's shirt and the med kit
-red, seem to be quite glowy in this dim light. i noticed that in the strip
-club too?" Then: "lets stand it up as a new job".
+`research/savestates/d57l/red/`): the red of Duke's shirt and the medkit
+looked glowy in this dim light, as in the strip club; filed as a new job.
 
 Found (D57L lab, the apartment's vanity mirror view, room lit): the world
 shader (`recomp/psxrecomp/runtime/src/gpu_gl_renderer.c`, the D41D emitter
@@ -2890,9 +2840,9 @@ Work log:
   floors and walls (levels 3, 12, 27, the club's gold panels) also skip
   Relit's dimming through the world side of the test; not changed, for the
   user to choose. Needs the user's look on the real display.
-- 2026-11-23 (playtest 1). User: "the stuff in the apartment now looks
-  great! but ... the exit sign is now illegeble [UI slot 10] ... the
-  bootylicious sign doesnt actually look illuminated at all [UI slot 9]".
+- 2026-11-23 (playtest 1). The user accepted the apartment, but the EXIT
+  sign had become illegible (UI slot 10) and the Bootylicious sign did not
+  look illuminated at all (UI slot 9).
   EXIT (caused here): a sign model off the fixture list was lit like paint
   and its sign lamp washed it to a red blob (130% of Original). The neon
   scan now also returns glowing static props (the sign-lamp weights and
@@ -2908,26 +2858,23 @@ Work log:
   6 ms; GPU pairs not readable (a Flatpak update and a browser loading the
   host). Tests 270 OK, runtime tests pass. Shots added to
   `research/before-after/D41AC/`. Waits for the user's look.
-- 2026-11-23. User on the world side of the test: "i see no problem with
-  levels 3, 12, and 27. the club also looks absolutely incredible. i like
-  how the gold gets picked up by the light if anything." Left as it is
+- 2026-11-23. User on the world side of the test: no problem on levels 3,
+  12 and 27, and the club is accepted, including how the light picks up the
+  gold. Left as it is
   (noted: held texels take no flashes, blasts or shadows; room switches
   still dim them through the painted light).
 
-Closed out, 2026-11-23: user "lock it in and close it out. the signs look
-amazing!" Done. Lab trimmed to its scripts and results.
+Closed out, 2026-11-23: user-accepted. Done. Lab trimmed to its scripts and results.
 
 ### D41AD - LIGHTING ENHANCED becomes the budget lighting mode
 
 **Status: Done (note 553; user-accepted 2026-11-23). Dependencies: D41M, D41P2.**
 
-User, 2026-11-23, after the field-laptop check of D57A/B/H/N: "i take it that
-enhanced lighting is easier on the system than relit right?" (it is not), then
-"ok so im thinking we stand up a backlog job to reframe "enhanced" as a
-budget-friendly lighting solution. because it seems a bit confusing/pointless
-for it to exist. do some research, see what we could hypothetically do, and
-then add it to the backlog. that is what we will work on next, thus replacing
-the existing enhanced solution".
+User, 2026-11-23, after the field-laptop check of D57A/B/H/N: the user asked
+whether ENHANCED lighting is easier on the system than RELIT (it is not), then
+asked for a backlog job to reframe ENHANCED as a budget-friendly lighting
+mode, since as it stands its purpose is unclear: research the options, add it
+to the backlog, and work on it next, replacing the existing ENHANCED.
 
 **Why (what ENHANCED is today, from the notes).** ENHANCED and RELIT run the
 same pipeline: the game's painted vertex light underneath; per-pixel dynamic
@@ -3026,7 +2973,7 @@ New developer cost switches `PSX_SHADER_STRIP=loop|bake1|bake0` (wrong
 pictures except `loop`; runtime patch exported). Remaining: the user's
 choice of design and name, then the build, laptop and 180 Hz validation.
 
-2026-11-23, design A built (user: "your recommendation!"; [note 553](../documentation/553-d41ad-budget-lighting-research.md)
+2026-11-23, design A built (the user approved the recommendation; [note 553](../documentation/553-d41ad-budget-lighting-research.md)
 section 7). LIGHTING ENHANCED is now the budget mode: the bake's chart read
 per vertex (one lightmap read a pixel; the channel and lamp reads only where
 flickering or breakable lamps are), the cheapest of the lean, bake-only and
@@ -3051,7 +2998,7 @@ laptop playtest (the laptop runs this build, its own binary kept as
 `.pre-d41ad`); the name (ENHANCED, or LITE / FAST). Next levers in note 553
 section 7.
 
-2026-11-23, trimmed (user: "trim what it does by 25%... serious budget cuts";
+2026-11-23, trimmed (the user asked for its work cut by 25%, serious budget cuts;
 note 553 section 8): batches split by the triangle's light class (exact:
 7360 redraws, 0 failures; 95% of textured vertices lean at the subway save),
 8 live lights (the D41T importance ranking), lighting only within 8000 units
@@ -3063,16 +3010,15 @@ these cuts).
 
 2026-11-23, the light distance faded (note 553 section 9). Round 9: without a
 distance limit the trimmed mode costs +6.9 over ORIGINAL (THE REAPER +12), with
-the 8000 cut +4.0, so the limit stays. User: the cut's edge "looks like a huge
-hard shadow that just creeps around the surface"; reference EDuke32's smooth
+the 8000 cut +4.0, so the limit stays. User: the cut's edge looked like a huge
+hard shadow creeping around the surface; reference EDuke32's smooth
 distance darkening. Now the added light fades per vertex from 5000 to 8000
 units (smoothstep), emitters untouched, the CPU dropping only triangles wholly
 past 8000. Round 10: ORIGINAL 37.3%, ENHANCED 39.8 (+2.5); THE REAPER +2.5.
 The laptop runs this build. Remaining: the user's look at the fade; level 22's
 worker-bound dips.
 
-Closed out, 2026-11-23: user "thats the one!!! now lock it in and close it
-out". Done: LIGHTING ENHANCED is the budget mode (the bake read per vertex,
+Closed out, 2026-11-23: user-accepted. Done: LIGHTING ENHANCED is the budget mode (the bake read per vertex,
 the cheapest program per batch and batches split by light class, dark
 surfaces off the bake, 8 live lights, the light fading from 5000 to 8000
 units, no live shadows with model shadows and glows in their place); on the

@@ -1,9 +1,9 @@
 # 490 - D23Y5: publishing only the worker image's changed pages is slower (field laptop)
 
-Autonomous overnight session of 2026-11-16 (laptop lane). User: "D23Y5:
-the published worker image (7.2% of the emulation thread at 120, note 485):
+Overnight session of 2026-11-16 (laptop lane). Scope (selected by the
+user), D23Y5: the published worker image (7.2% of the emulation thread at 120, note 485):
 publish only what redraws read (dirty RAM pages, mod memory in use), exact
-by construction; re-profile with y5n.sh before/after."
+by construction; re-profile with y5n.sh before/after.
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 

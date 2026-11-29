@@ -188,5 +188,5 @@ would save about 0.07 ms more; it is on the board as D23M3.
   what redraws read would need a guaranteed exact fallback for a redraw that
   reads elsewhere; not built.
 - Playtested by the user at 180 Hz in UI slots 9 and 1 and accepted
-  (2026-11-12): "performance/gameplay-wise ... its perfect"; the GPU still
+  (2026-11-12) for performance and gameplay; the GPU still
   reaches 49% for a very short time in the heaviest part, with no impediment.

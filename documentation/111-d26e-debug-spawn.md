@@ -1,6 +1,6 @@
 # D26E - Debug spawn console command
 
-Status: **Accepted** (2026-10-06, "im happy with all progress tonight"). Modernized only; Vanilla unchanged.
+Status: **Accepted** (2026-10-06). Modernized only; Vanilla unchanged.
 
 User request: a debugging command that summons an item in front of Duke, like
 EDuke32's [`spawn`](https://wiki.eduke32.com/wiki/Spawn), to test the open
@@ -97,7 +97,7 @@ with "SPAWNED STEROIDS".
 
 ## Landing height, direction and console recall (2026-10-06)
 
-User: spawned items fall and "wedge half in the ground". Is that us or the game?
+User report: spawned items fall and wedge half into the ground. Is that us or the game?
 - **It is the game.** The original fall (started by `+0x35 = 1`, as
   `0x80096b98` does for a destroyed enemy or crate) overrides the start height
   on its first update, bounces, and rests at a level-defined height. On a
@@ -121,11 +121,11 @@ history: Up/Down recall (newest first, Down past the newest clears the line),
 
 ## D26H: out of Duke's pickup reach (2026-11-02)
 
-Status: **Accepted** (2026-11-02, "fully accepted!!").
+Status: **Accepted** (2026-11-02).
 
-User, testing D08A33: "make sure the weapons spawn a little in front of duke
-because when i spawn a flamethrower for example, duke automatically picks it
-up."
+User request, while testing D08A33: weapons should spawn a little in front of
+Duke, because a spawned flamethrower, for example, was picked up
+automatically.
 
 Cause (original code). The pickup loop `0x8007fd04` touches an item when
 `|dx|` and `|dz|` are **each** below `max(0x100, +0x5a)`: a square, not a

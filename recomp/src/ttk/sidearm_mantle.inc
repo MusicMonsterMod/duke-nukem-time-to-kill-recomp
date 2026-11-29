@@ -1,6 +1,6 @@
 // D08Z8 revision 2: the sidearm climbs without being put away (Modernized).
-// User (2026-11-07): "make this really unintrusive when you mantle up. if its
-// already the desert eagle, duke should just be able to continuously shoot."
+// User (2026-11-07): mantling up should be unintrusive; with the Desert Eagle
+// already out, Duke keeps shooting throughout.
 //
 // The original mantle is the ground obstacle action 0x80051cf0, called by the
 // walk / run handlers (ra 0x80052544, 0x8005349c, 0x8005384c) while Duke walks
@@ -174,7 +174,7 @@ bool sidearm_in_flight() {
 // armed ones: reaching the hang marks it as the climb's sidearm (trav_hang),
 // so W or E held pulls up one-handed (D08J7C). Without fire the E stow
 // runs in flight as before and the original reach grabs unarmed.
-// Revision 5 (user: "any other weapon"): with another weapon firing, a jump at
+// Revision 5 (user: any other weapon too): with another weapon firing, a jump at
 // a ledge swaps to the sidearm as D08J8 does on climbs, but only for a ledge
 // that is really there: each update the original acquisition 0x80055208 is
 // tried on a saved Duke (as the reach calls it from 109) and every byte is put

@@ -2,7 +2,7 @@
 
 Status: Done (user-accepted 2026-10-28).
 
-User: "great work! lock it in and close us out". Implementation, tests, manual
+User accepted. Implementation, tests, manual
 and documentation commit/push closeout are authorized as MusicMonsterMod.
 Acceptance does not add new agent-observed gameplay evidence; the bounded
 verification and title/demo capture limit below remain explicit.

@@ -1,6 +1,6 @@
 # D57F - A crystal set into the time machine shines as in its first holder
 
-Status: **Done, user-accepted and closed out 2026-11-20** ("lock it in and close it out"). Executable
+Status: **Done, user-accepted and closed out 2026-11-20**. Executable
 `92a3d1cd62b75e8f84de21f0b289660ff997d1cdbdb1a66395f4705bd63c22b6`. Job board: D57F.
 
 ## Report
@@ -88,11 +88,10 @@ and profile hash-checked unchanged by every run).
 
 ## Revision 2: the machine's top (user, 2026-11-20)
 
-User: "the top part of the machine does not need to be an emitter, only the
-panel on the ground, and the crystal slots when you put crystals in. the top
-part of the machine looks really weird emitting, like it's a big piece of
-metal. if any part of the top part became an emitter, it should be the area
-in the dead center of it".
+User: the machine's top should not be an emitter, only the panel on the ground
+and the crystal slots once crystals are in; the emitting top looked wrong for
+a big piece of metal, and if any of it emits, it should be the area in its
+dead centre.
 
 - Owner: the hanging top (prop type 192; level 0 object 16 and level 5
   object 8, at 0x80128954 in the user's UI slot 9 save, which is level 0's
@@ -120,10 +119,9 @@ in the dead center of it".
 
 ## Revision 3: the light is the centre between the claws (user, 2026-11-20)
 
-User: "ok this is too crazy. it's even making the blood look like it's
-emitting light on the floor. right so that big hanging thing in the middle,
-dont have that as an emitter. instead, just emit light from the centre part
-between it's claws."
+User: far too strong; even the blood on the floor looked as if it emitted
+light. The big hanging part in the middle should not be an emitter; light
+should come only from the centre between its claws.
 
 - Why revision 2 still looked like a lamp (MEASURED, UI slot 9): with every
   level lamp hidden the top stayed as bright (bright-pixel mean 63, 89, 147;
@@ -153,9 +151,8 @@ between it's claws."
 
 ## Revision 4: the glowing blood (user, 2026-11-20)
 
-User, after accepting the top ("without a doubt, thats the one!"): "check
-the same save slot (copy mine back over), and look at how glowy that blood
-is now. its still glowy". A fresh copy of UI slot 9 (saved 19:02).
+User, after accepting the top: in the same save slot (copied back over), the
+blood still glowed. A fresh copy of UI slot 9 (saved 19:02).
 
 - Measured at the save's own view, blood pixels (one fixed mask) against the
   floor around them: Vanilla (72, 6, 4) on 31; Modernized (125, 28, 27) on
@@ -185,9 +182,9 @@ is now. its still glowy". A fresh copy of UI slot 9 (saved 19:02).
 
 ## Revision 5: the machine did not open (user, 2026-11-20)
 
-User: "check the same slot, slot 6. i used the dnstuff cheat crystals, and
-the thing didnt open. thats never happened before. also the red crystal
-doesnt show in the slot". Not this job's lights: D08A43's slot rule moved
+User: in slot 6, with the `dnstuff` cheat crystals, the machine did not open,
+which had never happened before, and the red crystal did not show in the slot.
+Not this job's lights: D08A43's slot rule moved
 the red crystal out of the time machine into an LA switch whose +0x35 (1,
 on) matched red's number, emptying its holder. Fixed there (device type
 flags, a seated crystal never moves, a repair for crystals already moved);
@@ -196,8 +193,8 @@ back on load, goes into holder 7 and the portal opens.
 
 ## Revision 6: the open portal went black (user, 2026-11-20)
 
-User, new UI slot 6 (the machine open): "the portal itself just shows a
-really weird color, like its gone black". Revision 4 drew every flat
+User, new UI slot 6 (the machine open): the portal itself showed a strange
+colour, as if it had gone black. Revision 4 drew every flat
 additive small-model face opaque, and the open time portal's sparkle is one
 too: its 13 cycling palettes (546c-576c) are mostly near black (0x8421)
 with cyan, and black adds nothing over its pad, while drawn opaque the
@@ -225,10 +222,10 @@ against 13% with the old draw and in Vanilla).
 
 ## Revision 7: the pad flickered (user, 2026-11-20)
 
-User: the portal sprite works, "the only trouble im seeing is that the pad
-itself (as in the model beneath the circular sprite) flickers, when it is
-illuminated" (clip `research/screencaps/Video_2026-11-20_21-15-33.mp4`);
-"use the real display".
+User: the portal sprite works; the only remaining fault was that the pad itself
+(the model beneath the circular sprite) flickered when lit (clip
+`research/screencaps/Video_2026-11-20_21-15-33.mp4`); test on the real
+display.
 
 - Reproduced on the real display (windowed, 180 fps, private copy of UI
   slot 6, strafing past the pad): the pad's dome, rim and top under the
@@ -254,7 +251,7 @@ illuminated" (clip `research/screencaps/Video_2026-11-20_21-15-33.mp4`);
 - Taking a crystal back out of the machine: see the work log (warp-and-press
   contact decides whether the lab's E reaches the holder).
 - No halo was added: the light on the holder is the original holders' look.
-  If the user wants more "glow", a soft additive halo at the crystal (D41S
+  If the user wants more glow, a soft additive halo at the crystal (D41S
   style) is the next step.
 - Offscreen runs; the user's play through OBEY OR DIE is the playtest.
   Levels 0 and 9 use the same rule (not exercised).

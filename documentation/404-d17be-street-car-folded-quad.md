@@ -1,9 +1,9 @@
 # D17BE - TIME TO KILL street car: the sliver under the cabin
 
-2026-11-06. Status: **Done, user-accepted** ("lock it in and close us out").
+2026-11-06. Status: **Done, user-accepted**.
 
-User: "can you check slot 10, there's a small sliver that disappears near the
-rear left wheel of this car. i'm not sure if it's a culling thing or what."
+User: in slot 10 a small sliver near the car's rear left wheel disappears;
+possibly a culling problem.
 UI slot 10 (runtime slot 9, saved 16:41) is TIME TO KILL (level 0). Duke
 stands on the ledge above the street and looks down at the wrecked car, with
 the crosshair on the gap between the cabin's lower corner and the bonnet's

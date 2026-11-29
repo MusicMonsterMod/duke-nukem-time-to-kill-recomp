@@ -1,7 +1,7 @@
 # D09 - Modern controller candidate
 
-Status: Done, user-accepted 2026-10-27. User reports "controller is working
-solidly" and authorizes lock-in/closeout, including implementation, tests and
+Status: Done, user-accepted 2026-10-27. User reports the controller working
+solidly and authorizes lock-in/closeout, including implementation, tests and
 documentation commit/push. The candidate-stage limitations below retain their
 evidence scope; acceptance does not imply unobserved tests were performed.
 

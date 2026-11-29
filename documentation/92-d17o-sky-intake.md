@@ -1,7 +1,7 @@
 # D17O - sky rendering and camera-relative replay repair
 
-2026-10-04. **Done, user-accepted.** User: "amazing work!!! accepted. well done.
-document. commit. push". Preserve implementation `25734d1`. This acceptance
+2026-10-04. **Done, user-accepted**; the user authorized documentation, commit and
+push. Preserve implementation `25734d1`. This acceptance
 closeout adds no new gameplay test, build or launch. The recorded technical
 limits remain; no next job is selected. The historical intake and initial
 investigation plan follow this report.
@@ -333,7 +333,7 @@ identity match. Player cards and settings are never test destinations.
 
 Accepted implementation baseline: D08Q3 `f284dc1`, player binary
 `5b4add2a896a3ab5ae16e5e02fb8163d551ef3b4a9eaad954ebd6c3837500327`.
-D08Q3 is user-accepted: "i accept this! great work."
+D08Q3 is user-accepted.
 
 ## Investigation to perform next
 

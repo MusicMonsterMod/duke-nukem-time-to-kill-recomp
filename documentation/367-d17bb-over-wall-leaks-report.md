@@ -123,7 +123,7 @@ it was not meant to.
 
 ## Implementation: option A (2026-11-02, Needs playtest)
 
-User: "A it is. let's go for it".
+The user chose option A.
 
 **Rule.** `open_sky_clear` (`draw_distance.inc`) takes an eye slack. Polymorph's
 host selection (`host_vis_select`) passes it; Classic's open-sky caller does
@@ -187,7 +187,7 @@ Executable `dfd2cd8751ccc0fef29004a704f5dc05c5ebb5dad50e5d49ed54a3ebeec33028`.
 
 ## Playtest round 1 (2026-11-02): region rule tried and withdrawn
 
-User: "an AMAZING start". New saves: slot 12 on top of a stable (eye
+The user called it a strong start. New saves: slot 12 on top of a stable (eye
 Y 2324, near wall-top height), slot 11 moatside. From the stable roof the gate
 lets other courtyards (rooms 12, 16, 18-21) over the walls, which show as
 chopped wall fragments; from the moat it lets the courtyards (8, 12, 16,
@@ -203,9 +203,9 @@ courtyards (8; 12 and 16; 22). Both saves then matched the game's list
 exactly, and the jetpack hover kept the moat, banks and outer walls, losing
 only courtyard wall tops behind the front wall (`hover-region.png`).
 
-User after seeing it: "this version is extremely stable, but it just isnt
-it ... something about making this area feel grand when you can see some of
-the castles over the wall. let's just go back one version". The region rule
+User after seeing it: very stable, but not right; seeing some of the castles
+over the wall is what makes this area feel grand, so go back one version.
+The region rule
 was removed and option A restored; the rebuilt executable is byte-identical
 to the option A build above
 (`dfd2cd8751ccc0fef29004a704f5dc05c5ebb5dad50e5d49ed54a3ebeec33028`), so its
@@ -216,9 +216,8 @@ walls from near wall-top height.
 
 ## Round 2 (2026-11-02): region rule restored, milestone
 
-User, after seeing option A again: "can you now go forward to the version
-we were just on. i want to see it one more time", then "i think we can work
-with this". The region rule is back (source above; option A's gate code is
+User, after seeing option A again: asked to go forward to the previous
+version to see it once more, then judged it workable. The region rule is back (source above; option A's gate code is
 removed again, `draw_distance.inc` is unchanged from before D17BB).
 Executable `f52724f03a01672b6b9abf00a2c2668562bf6111db220ae2b2b373801691bcc3`. Check after the rebuild: slots 12 and 11 pixel-identical
 to the game's own room list (as in round 1).
@@ -266,9 +265,9 @@ Per-face back-skin hiding was prototyped offline on four RAM dumps
   faces in the level data.
 
 No automatic rule separated "castle worth seeing" from "castle tips" in
-these views, so it was not built. User: "we tried, let's stay at the commit
-for the time being", then accepted: "let's accept this, and push it now. if
-we wanna keep going with it we can always come back in the future".
+these views, so it was not built. The user chose to stay at the commit
+for the time being, then accepted it and asked for it to be pushed, leaving
+further work for the future.
 
 Remaining: from the stable roof (slot 12) the notch where the south wall
 continues into courtyard 22 stays, as in the original. A future route is a

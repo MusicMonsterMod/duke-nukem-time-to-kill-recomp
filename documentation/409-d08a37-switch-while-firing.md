@@ -1,15 +1,13 @@
 # D08A37 - Weapon switching while firing or jumping
 
-2026-11-07. Status: Done, user-accepted: "lock it in and close it out! its
-working". Regression baseline executable
+2026-11-07. Status: Done, user-accepted. Regression baseline executable
 `9adb09035646ff7a2c2745e5ad07cf7f3394cd796b458f4a77f8e853d9c55d79`. No
 framework edit; the runtime patch export is unchanged. No new hook or address.
 
 ## Report
 
-U (2026-11-07, D08Z8 closeout): "weapon switching while firing", "and weapon
-switching while jumping", "i cant seem to switch specifically to the desert
-eagle". A number key, the wheel or ; / ' pressed while fire is held did
+U (2026-11-07, D08Z8 closeout): weapon switching while firing and while
+jumping, and switching to the Desert Eagle in particular. A number key, the wheel or ; / ' pressed while fire is held did
 nothing until fire was released and the weapon settled; a key pressed while
 the weapon was not ready (landing, draw, fire track) was dropped.
 
@@ -97,7 +95,7 @@ throughout unless noted:
 
 - Swimming and jetpack flight use the same code path (their leases), but were
   not run live.
-- The "can't switch to the Desert Eagle" report never reproduced on its own
+- The report of not switching to the Desert Eagle never reproduced on its own
   (D08Z8 closeout); every case above switched to it. If it remains, the
   user's exact situation is needed.
 - The cut to rest is a one-frame pose change before the original holster; its

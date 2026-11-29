@@ -162,7 +162,7 @@ Use Modernized and CROUCH: MODERN; F10 captures gameplay input if needed.
 ## Revision 2 - reference timing and quality rejection
 
 2026-10-27. User rejects revision 1: run still looks sped up, both gaits have
-unnatural arms and the hands read as "sneaky". D08K14 is In progress again;
+unnatural arms and the hands read as furtive. D08K14 is In progress again;
 user explicitly opens the walk gait and hand posture for improvement.
 D08K13's idle-timeout fix stays separate and intact.
 
@@ -265,7 +265,7 @@ no acceptance, documentation closeout, commit or push is implied.
 
 ## Acceptance and maintenance contract - 2026-10-27
 
-User: "lock it in and close it out"; "this work is perfect". The user accepts
+User accepted. The user accepts
 revision 2 and explicitly requests the HTML artifact update and extensive
 recording. Both jobs close as Done on that acceptance, with the evidence limits
 above preserved. No further gait, hand, pace or collision adjustment belongs

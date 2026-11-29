@@ -13558,7 +13558,7 @@ index 62c387d0..3f6fbeb3 100644
              int x = (lw > dw + margin) ? (lw - dw - margin) : margin;
 diff --git a/runtime/src/host_profiler.c b/runtime/src/host_profiler.c
 new file mode 100644
-index 00000000..bf2c3426
+index 00000000..e4e2b9f5
 --- /dev/null
 +++ b/runtime/src/host_profiler.c
 @@ -0,0 +1,268 @@
@@ -13651,7 +13651,7 @@ index 00000000..bf2c3426
 +static uint64_t s_first_frame=0,s_last_frame=0;
 +extern uint64_t s_frame_count;
 +/* D23Y8 lab fix (2026-11-17): backtrace() from this handler segfaulted inside
-+ * libgcc's unwinder when the sample landed in GL driver code (citadel,
++ * libgcc's unwinder when the sample landed in GL driver code (the TV PC,
 + * radeonsi): a driver frame can lead the unwinder to an unreadable address.
 + * When the interrupted PC is outside the executable the unwind runs under a
 + * temporary SIGSEGV/SIGBUS guard; a fault drops that sample (counted in
@@ -25323,7 +25323,7 @@ index dc358955..431697cf 100644
 +#include "psx_obs.h"
 +PSX_OBS_REGISTER(s_events)
 diff --git a/runtime/src/starvation_ring.c b/runtime/src/starvation_ring.c
-index f0d6f913..5fbc5c12 100644
+index f0d6f913..7710535f 100644
 --- a/runtime/src/starvation_ring.c
 +++ b/runtime/src/starvation_ring.c
 @@ -29,9 +29,20 @@ static uint64_t host_us_now(void) {
@@ -25334,7 +25334,7 @@ index f0d6f913..5fbc5c12 100644
 + * and the watchdog heartbeat with the kernel's tick clock. Both are
 + * diagnostics (the watchdog fires after seconds), and a precise read costs a
 + * system call plus an HPET read on hosts whose TSC the kernel distrusts
-+ * (citadel, 2026-11-17: about 2.4% of the emulation thread here). */
++ * (the TV PC, 2026-11-17: about 2.4% of the emulation thread here). */
  static uint64_t host_us_now(void) {
 +    static int coarse = -1;
 +    if (coarse < 0) { const char *e = getenv("PSX_STARVATION_COARSE"); coarse = e && e[0] == '1'; }
@@ -25362,7 +25362,7 @@ index f0d6f913..5fbc5c12 100644
 +/* D23AF: the heartbeat is also refreshed by the debug server's I/O thread
 + * (responses in flight), so it is read and written atomically, and the check
 + * below treats a heartbeat newer than its own clock sample as fresh. Before,
-+ * `now - last` wrapped to ~1.8e19 us and the game aborted (seen on citadel,
++ * `now - last` wrapped to ~1.8e19 us and the game aborted (seen on the TV PC,
 + * 2026-11-17: "18446744073709551467 us without heartbeat"). */
  void starvation_watchdog_heartbeat(void) {
 -    s_last_heartbeat_us = host_us_now();

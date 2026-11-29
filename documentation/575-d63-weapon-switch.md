@@ -1,7 +1,6 @@
 # D63 - First-person weapon switching
 
-2026-11-28. Status: Done, user-accepted: "they are absolutely perfect!!! ... lock us in
-and close it out". Modernized first person only; third person
+2026-11-28. Status: Done, user-accepted. Modernized first person only; third person
 and Vanilla unchanged. Option: OPTIONS > GAMEPLAY > WEAPON SWITCH, MODERN
 (default) or CLASSIC (profile schema 85, `run.py --weapon-switch`,
 `DNTTK_WEAPON_SWITCH`; Vanilla always classic). Code:
@@ -11,10 +10,9 @@ and the placement in `first_person.inc`. No framework edit.
 
 ## Report
 
-User (2026-11-28): the weapon transitions "look like the weapons swell in. it's a
-really weird look and i genuinely havent even seen this happen in any other
-game", and "some of our weapon things are sooooo long ... everything under
-500ms for new gun appears".
+User (2026-11-28): the weapon transitions made the weapons appear to swell in,
+an odd look the user had not seen in any other game, and some transitions
+were far too long; the new gun should appear in under 500 ms.
 
 ## Cause (S, code; M, measured)
 

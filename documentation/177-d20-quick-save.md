@@ -1,6 +1,6 @@
 # D20 - EDuke32-style quick save and quick load
 
-Job: [D20](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21: "its all working!").
+Job: [D20](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21).
 Builds on the savestate slots of [D19K](169-d19k-load-game.md) (LOAD GAME),
 [D19Q](171-d19q-save-game.md) (SAVE GAME) and [D24B](113-d24b-savestate-menu.md) (F7).
 The original memory card saves are split off to D20B; a framework savestate
@@ -26,7 +26,7 @@ Read from EDuke32's source (NBlood mirror, `source/duke3d/src/game.cpp`,
   as the keys; outside a game "Can't quicksave while not in a game."
 - F2 / F3 open the save / load menus; a save from the menu closes it.
 
-## Decisions (user, 2026-10-21: "go with your recommendations")
+## Decisions (user-approved recommendations, 2026-10-21)
 
 | Question | Decision |
 | --- | --- |
@@ -125,5 +125,5 @@ another load in a new session): `FATAL: GPU GP0 unknown command 0xFA (word
 ## D20C: colours after a load (opened, not investigated)
 
 User report on acceptance: loading sometimes shows wrong colours,
-intermittently, with their save in slot 1 ("try loading several times").
+intermittently, with their save in slot 1 (seen over several loads).
 Backlog job D20C.

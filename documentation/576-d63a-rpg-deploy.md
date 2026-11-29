@@ -1,6 +1,6 @@
 # D63A - The RPG's deploy in the eye view
 
-2026-11-29. Status: Done, user-accepted: "its perfect, thats it. lock it in and close it out". Stage 2, option B of the stage 1 report
+2026-11-29. Status: Done, user-accepted. Stage 2, option B of the stage 1 report
 (the user chose option E: B now, a purpose-built Blender launcher later).
 Modernized first person, WEAPON SWITCH MODERN only; third person, Vanilla and
 WEAPON SWITCH CLASSIC keep the original. Code: `recomp/src/ttk/rpg_deploy.inc`

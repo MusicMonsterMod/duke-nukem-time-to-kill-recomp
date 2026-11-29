@@ -1,13 +1,12 @@
 # D46 - Apartment mirror shows the outside when Duke turns left
 
-Status: Done (user-accepted 2026-11-08: "fully accepted. excellent work!
-absolutely superb. lock it in, close it out").
+Status: Done (user-accepted 2026-11-08).
 
 ## Report
 
-User, after the D41H playtest: "slot 8 will load you into the apartment, if
-you turn duke to the left, you'll notice that the mirror pops into the
-outside. i never noticed this before". UI slot 8 is file index 7 (saved
+User, after the D41H playtest: slot 8 loads the apartment; turning Duke to
+the left makes the mirror pop into the outside, which the user had not
+noticed before. UI slot 8 is file index 7 (saved
 2026-11-08 09:50, LEVEL00 apartment, first person).
 
 ## Reproduction

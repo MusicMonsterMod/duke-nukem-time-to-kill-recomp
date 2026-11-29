@@ -1,7 +1,7 @@
 # D23F - Fast CPU timing for the game code
 
-Status: **Accepted** (2026-10-05; the user: "the behaviour is amazing ... the
-responsiveness is literally like PC accurate now"). Modernized default from
+Status: **Accepted** (2026-10-05; the user found the responsiveness PC
+accurate). Modernized default from
 profile schema 26. Executable
 `e0737a9f712aa5622d1b057ee5071e12c33cc9a18de8e6d40ee8eee31083f966`.
 Codegen hash unchanged (`0x8bab543c`): existing savestates still load.

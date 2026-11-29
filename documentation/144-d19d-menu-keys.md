@@ -1,6 +1,6 @@
 # D19D - PC menu keys: Escape backs out, Enter confirms
 
-Job: [D19D](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-18: "amazing work").
+Job: [D19D](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-18).
 Builds on [D19E](143-d19e-menu-closeout.md) (menu map, tap hold) and D04A
 (Escape pauses and frees the mouse).
 

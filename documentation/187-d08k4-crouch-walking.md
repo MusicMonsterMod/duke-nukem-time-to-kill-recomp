@@ -1,8 +1,8 @@
 # D08K4 - Modernized crouch walking (prototype)
 
 Job: [D08K4](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-22; animation quality continues in D08K6). User request
-(2026-10-22): "the options should be vanilla (roll) OR modern crouch walking
-with modern crouch being the default", for precise combat movement.
+(2026-10-22): the options should be vanilla (roll) or modern crouch walking,
+with modern crouch the default, for precise combat movement.
 
 ## Behaviour
 
@@ -54,9 +54,8 @@ while the crouch walk owns), `ttk-controls-test`, `ttk-near-test`,
 
 ## Revision 2 (2026-10-22): the user's glitch, walking pace, Duke3D feel
 
-User: "the crouch walk is very glitched currently. i would prefer if crouch
-speed was the same as walking pace ... I'd like the feel to be generally that
-of how they did it in duke3d" (videos `research/screencaps/crouching-glitch.mp4`
+User report: the crouch walk was badly glitched; crouch speed should match
+walking pace, and the feel should generally follow Duke3D (videos `research/screencaps/crouching-glitch.mp4`
 and `crouching-duke3d.mp4`).
 
 Causes found (lab, armed with the Desert Eagle, as in the video):
@@ -93,7 +92,7 @@ and unarmed squat identical (`k-cmp.png`); no hang. Python 177 OK (2 skipped),
 
 ## Revision 3 (2026-10-22): a captured crouch walk
 
-User (video `crouch-glitch-new.mp4`): "it's closer, but still has a way to go",
+User (video `crouch-glitch-new.mp4`): closer, but still a way to go,
 offering a CC-BY model with animations ("Modern Army Soldier with +24 pro
 Animations" by abdlilah ben, Sketchfab; files under `research/crouchwalk-anim`,
 not committed). Revision 2 already kept Duke low; what remained was the motion
@@ -129,9 +128,9 @@ Executable `3548c78dc3bd6724d004998940870e62e9c011fbc91043c6010e88be295a6239`.
 
 ## Revision 4 (2026-10-22): static legs after crouching
 
-User (video `Video_2026-10-22_10-02-58.mp4`): "dukes animation becomes static
-with his legs after crouching ... only duke's animation ... not fixed upon the
-release of ctrl ... in third person it is clearly broken."
+User (video `Video_2026-10-22_10-02-58.mp4`): after crouching, Duke's leg
+animation became static and was not restored on releasing Ctrl; in third
+person it was clearly broken.
 
 Cause: animation 178 keeps its upper channels (2, 3) in step with the legs by
 frame offset, so while channel 0 played a crouch-walk frame the game moved

@@ -1,11 +1,11 @@
 # D08A19 - Used mission items: USED and the green tick
 
-Status: **Done (user-accepted 2026-10-08):** "well thats absolutely superb. I fully accept, this is the sort of design extension i wanted, introducing something the original game never had, and it looks completely at home. I'd call this feature finished." Executable `d67705eba48232029a90647cc781f3201d0aae29799678466b2b5b9337b5dbe8` is the regression baseline.
+Status: **Done (user-accepted 2026-10-08).** Executable `d67705eba48232029a90647cc781f3201d0aae29799678466b2b5b9337b5dbe8` is the regression baseline.
 
 User request: a mission item that has
 been used reads USED in the mission inventory and its icon carries a green
 tick (mockup `research/inv/Subway Security Key Used.png`). On delivering the
-art: "used, i want full color and green tick".
+art, the user asked for full colour and a green tick on used items.
 
 ## Art
 

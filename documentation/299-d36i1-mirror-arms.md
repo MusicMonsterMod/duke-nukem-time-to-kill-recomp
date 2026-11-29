@@ -54,7 +54,7 @@ the user reported popping, and sparse baseline stills do not capture every pop.
   All private sessions are stopped. Local evidence is `recomp/analysis/d36i1/`.
 
 **Acceptance and limits:** the user accepted the candidate and requested
-"lock it in and close us out". These are sampled
+closeout. These are sampled
 stills and state checks, not frame-by-frame motion certification. Other mirrors,
 costumes, damage interruption, software rendering and a live third-person or
 Vanilla route were not newly surveyed. Those exclusion paths have native tests.

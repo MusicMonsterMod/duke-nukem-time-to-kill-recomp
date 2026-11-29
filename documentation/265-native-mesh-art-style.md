@@ -1,7 +1,7 @@
 # Native mesh art style - accepted Bio Mask reference
 
 2026-10-26. Accepted foundation for new custom Time to Kill meshes. D08A28
-revision 5 is the reference: the user said "This is the one" and explicitly
+revision 5 is the reference: the user chose it and explicitly
 requested that its style be documented and the job closed. This is a production
 recipe derived from an accepted in-game result, not a claim about the original
 studio's internal art process. Read alongside the [D36 presentation contract](257-d36-first-person-presentation-audit.md).

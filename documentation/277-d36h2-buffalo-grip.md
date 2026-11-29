@@ -1,8 +1,8 @@
 # D36H2 - Buffalo Rifle left-hand grip stability
 
 2026-10-26. Done, user accepted both grip corrections and explicitly authorized
-lock-in and closeout: "lock it in, close it out!!". The earlier left-hand
-acceptance was "this is now fixed, and looks awesome". Evidence labels and
+lock-in and closeout. The left hand had been
+accepted earlier as fixed. Evidence labels and
 ownership follow [note 257](257-d36-first-person-presentation-audit.md).
 Earlier candidate/Needs playtest wording below is historical; coverage limits
 remain. Implementation, tests, manual and documentation commit/push authorized.

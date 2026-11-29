@@ -2,7 +2,7 @@
 
 Status: Done (user-accepted 2026-10-23). User expanded D26B from console
 behavior to view/control ownership across menus, focus and loads, then accepted
-the result and explicitly authorized closeout: "perfect! lock it in, close it out."
+the result and explicitly authorized closeout
 
 ## Confirmed problem
 

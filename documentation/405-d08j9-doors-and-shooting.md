@@ -1,14 +1,13 @@
 # D08J9 - Doors and shooting, rewritten
 
-2026-11-06. Status: Done (user-accepted and closed 2026-11-06: "WORKING!!!!! well done"). Modernized only; Vanilla unchanged.
+2026-11-06. Status: Done (user-accepted and closed 2026-11-06). Modernized only; Vanilla unchanged.
 
-User, UI slot 10 (a door on TIME TO KILL): "open the door but try shooting at
-the same time ... rapid fire happening from the shotgun. glitched out shots,
-no shots, or we cant fire and open the door at the same time. kinda
-unpredictable behaviour"; "we're supposed to be able to shoot completely
-normally when opening doors"; test different weapons and the mouse held down;
-"i want this to be really polished". Then: "instead of being hacky around
-this, im totally opening to rewriting open-door code".
+User, UI slot 10 (a door on TIME TO KILL): opening the door while shooting
+gave rapid fire from the shotgun, glitched shots, no shots, or no way to fire
+and open the door at the same time; unpredictable behaviour. Shooting must
+work completely normally while opening doors; test different weapons and the
+mouse held down; the result should be polished. The user was open to
+rewriting the open-door code rather than working around it.
 
 The D08J8C door code (`door_fire.inc`, [note 394](394-d08j8-shoot-through-traversal.md))
 is replaced by `recomp/src/ttk/door_use.inc`.

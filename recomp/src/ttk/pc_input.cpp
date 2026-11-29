@@ -1791,7 +1791,7 @@ uint16_t input_pad() {
     // the release. Host requests used to hold Circle for 4-6 input frames, or
     // for as long as fire was held to draw a holstered weapon; at 15-20 game
     // fps that crossed the threshold: Duke froze while fire was held and an
-    // item was used on release (2026-10-03 playtest, "lost all movement").
+    // item was used on release (2026-10-03 playtest: all movement was lost).
     // A request is now one tap: Circle until the game has sampled it once,
     // then released until the request ends. A bound holster key stays raw.
     // (8 input frames at most if the history cannot be read.)

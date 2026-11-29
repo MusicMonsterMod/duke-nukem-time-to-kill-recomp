@@ -1,8 +1,8 @@
 # D08O3 - E in water keeps the weapon
 
-2026-10-07. **Accepted** (user: "fully passed my playtest. feels great to play"). User report after accepting D08O2A: "pressing
-E while swimming holstered my weapon and i had to press one of the numbers to
-draw it. I dont want that to happen." Agreed behaviour (user's choice of three
+2026-10-07. **Accepted** (passed the user's playtest). User report after accepting D08O2A: pressing
+E while swimming holstered the weapon, and a number key was needed to
+draw it again; the user did not want that. Agreed behaviour (user's choice of three
 options): E keeps stowing first, so it can still climb out at a ledge; if no
 climb-out starts, the weapon is drawn again automatically.
 

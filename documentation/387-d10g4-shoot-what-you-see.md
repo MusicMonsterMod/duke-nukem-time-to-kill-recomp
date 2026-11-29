@@ -1,6 +1,6 @@
 # D10G4 - Shoot what you see: the crosshair meets enemies where drawn
 
-2026-11-05. Status: Done (accepted 2026-11-05: "it's aceeptable as it is"). Follows D10G3
+2026-11-05. Status: Done (accepted as it is, 2026-11-05). Follows D10G3
 ([note 386](386-d10g3-shot-view.md)) and the 2026-11-05 latency
 investigation (local `recomp/analysis/d10g-latency/REPORT.md`, candidate 1).
 Executable: `4f0a0d38419624ed9e95646153210f6102d9b7a7d263432c3a5090da4040c8fb`.

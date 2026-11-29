@@ -36,8 +36,8 @@ playtest.
 ### D39 - Screen flash framework (Duke3D palfrom-style coloured flashes)
 
 **Status: Done (D39A-D39G accepted 2026-11-03; [note 370](documentation/370-d39-screen-flash-framework.md)).**
-User, 2026-11-03: "i want to be able to do any damage or explosion flashes
-that we want ... We need to really own this". Own coloured full-screen
+User, 2026-11-03: the project should be able to make any damage or explosion
+flash it wants and fully own the feature. Own coloured full-screen
 flashes the way EDuke32's `palfrom <intensity> <r> <g> <b>` does: an
 instant tint toward a colour at intensity/64 that fades by one step a 30 Hz
 tic, over the world, weapon, HUD and text. D08G7 drew its flash as PS1 GPU
@@ -80,9 +80,9 @@ with palfrom units and rules, state in guest mod memory (D08G7's word or a
 small versioned record), a developer console command (`flash 48 63 63 63`),
 debug JSON, and an OPTIONS / profile setting Screen Flashes On / Reduced /
 Off (accessibility, D21). **Acceptance:** native tests of the rules; console
-flashes match D39A captures; option persists. User, 2026-11-03: "i'm
-pretty sure you can issue a color flash just from the console. we should aim
-for that functionality". D39A found EDuke32 itself has none (`palfrom` at its
+flashes match D39A captures; option persists. User, 2026-11-03: a colour
+flash should be issued from the console, as the user recalled EDuke32 allowing.
+D39A found EDuke32 itself has none (`palfrom` at its
 OSD: "unknown command or cvar"), so the console command takes palfrom
 arguments directly: `palfrom 48 52` (alias `flash`).
 
@@ -120,11 +120,10 @@ between the D08G7 PS1-quad approximation and no flash, behind the same API.
 
 ### D49 - Shots in step with the gun (energy beam lags the aim)
 
-**Status: Done (user-accepted 2026-11-08: "it's really working!!", then "close this out then"; energy beam, first person; impact glow split to D49A, rounds in flight to D49B; [note 416](documentation/416-d49-beam-follows-gun.md)). Dependencies: none.**
-User: "the latency between weapon projectile and the weapon movement itself,
-really needs to be synchronized. it's most visible with the energy weapon
-itself. when you move around, the projectile beam lags behind where duke is
-pointing." While Duke turns or moves and fires, the gun and view follow the
+**Status: Done (user-accepted 2026-11-08; energy beam, first person; impact glow split to D49A, rounds in flight to D49B; [note 416](documentation/416-d49-beam-follows-gun.md)). Dependencies: none.**
+User: the latency between the weapon's projectile and the weapon movement
+needs synchronizing; it is most visible with the energy weapon, whose beam
+lags behind where Duke is pointing while moving. While Duke turns or moves and fires, the gun and view follow the
 input at once, but the beam (and likely other rounds and their flashes) is
 drawn where the gun pointed a moment earlier. No open job covers this
 (board checked 2026-11-08). Related finished work to read first: D17B
@@ -170,16 +169,15 @@ Lab: every beam draw at 180 and 120 Hz rooted on the barrel; still, fast
 turns and running strafe start at the barrel tip. Suites pass. 60 Hz, third
 person, impact glow and other guns unchanged.
 
-**Closeout (2026-11-08, Done).** User playtest at 180 Hz: "it's really
-working!! as you say the only thing that doesnt line up as such as the
-impact point lags behind", then "close this out then". The impact glow is
+**Closeout (2026-11-08, Done).** User playtest at 180 Hz: working; the only
+part not lined up is the impact point, which lags behind. User accepted. The impact glow is
 D49A; launched rounds are D49B. Matched before/after captures (fast turn,
 slow turn, running strafe; `DNTTK_BEAM_FOLLOW=0` against default) are kept
 locally in `research/before-after/d49-beam-follows-gun/`.
 
 ### D49A - Impact glow at the drawn beam's end (then every gun's wall hits)
 
-**Status: Done (user-accepted 2026-11-08: "its absolutely rock solid!", then "lock us in and close it out"; D41B impact lights stay at the real hit, not raised by the user; beam animation rate split to D49C; user request 2026-11-08, after the D49 playtest: "it's really working!! ... the only thing that doesnt line up as such as the impact point lags behind"; [note 417](documentation/417-d49a-impacts-follow-beam.md)). Dependencies: D49 (beam drawn from the barrel).**
+**Status: Done (user-accepted 2026-11-08; D41B impact lights stay at the real hit, not raised by the user; beam animation rate split to D49C; user request 2026-11-08, after the D49 playtest: the impact point still lags behind; [note 417](documentation/417-d49a-impacts-follow-beam.md)). Dependencies: D49 (beam drawn from the barrel).**
 At 120/180 Hz in first person the energy beam now leaves the barrel toward
 the crosshair (D49), but the bright glow and sparks where it meets a wall
 stay where the beam really hit, about 90 ms of turning behind, so on fast
@@ -225,14 +223,14 @@ whether D41B's impact lights should follow (they stay at the real hit). Needs
 the user's playtest: fast turns firing the energy weapon at near and far
 walls, then the Gatling.
 
-**Accepted (2026-11-08).** User playtest: "its absolutely rock solid!" D41B's
+**Accepted (2026-11-08).** User playtest: solid. D41B's
 impact lights stay at the real hit point (the user did not ask for them to
 follow). The user's next observation, the beam's own animation looking slower
 than the game, is D49C.
 
 ### D49B - Rounds leave the gun (flamethrower fireballs, rockets, rounds in flight)
 
-**Status: Done (user-accepted 2026-11-08, "lock it in and close us out"; no code change: covered by D10H8; [note 424](documentation/424-d49b-rounds-covered-by-d10h8.md); user playtest: "it honestly feels pretty damn good!", "the rpg felt just phenomenally good!"; press-to-fire lag on the energy weapon and flamethrower split to D10H9; scoped 2026-11-08 from the D49 findings). Dependencies: D49.**
+**Status: Done (user-accepted 2026-11-08; no code change: covered by D10H8; [note 424](documentation/424-d49b-rounds-covered-by-d10h8.md); user playtest: the weapons and the RPG felt good; press-to-fire lag on the energy weapon and flamethrower split to D10H9; scoped 2026-11-08 from the D49 findings). Dependencies: D49.**
 Rounds that fly on their own (flamethrower fireballs, RPG rockets, freezer
 shots and other projectiles Duke launches) are world objects drawn about
 90 ms back at 120/180 Hz, so while turning or strafing the newest ones appear
@@ -266,16 +264,16 @@ Otherwise choose between the original barrel blend (risks the D49D sliding
 look) and a smaller birth-point ease, where new rounds start at the drawn
 barrel tip without being turned.
 
-**Accepted (2026-11-08).** User playtest of the current build: "it honestly
-feels pretty damn good!", the RPG "felt just phenomenally good". No code
+**Accepted (2026-11-08).** User playtest of the current build: the weapons
+and the RPG felt good. No code
 change: launched rounds are covered by D10H8. The user's other observation,
 a lag between mouse button down and the first shot on the energy weapon and
-flamethrower ("nothing to do with the work you're doing right now"), is
+flamethrower (unrelated to this work, in the user's view), is
 D10H9.
 
 ### D49C - Energy beam animated at the display rate
 
-**Status: Done (user-accepted 2026-11-08: "it's amazing work! lock it in and close it out"; [note 421](documentation/421-d49c-beam-animated-per-redraw.md); user report 2026-11-08, D49A acceptance: "the beam itself looks like it's a lower framerate than the game ... it looks like it's animated at a lower framerate than how we've got the rest of the game to run at our high auto value"; the user is unsure whether it is real). Dependencies: D49.**
+**Status: Done (user-accepted 2026-11-08; [note 421](documentation/421-d49c-beam-animated-per-redraw.md); user report 2026-11-08, D49A acceptance: the beam itself looks animated at a lower frame rate than the rest of the game runs at the high AUTO setting; the user is unsure whether it is real). Dependencies: D49.**
 At 120/180 Hz the energy beam looks good and stays on the gun (D49) with its
 glow on its end (D49A), but its own look (texture scroll, flicker, width or
 colour pulse, or the beam being respawned every game tick) may only change
@@ -309,14 +307,13 @@ and 120 Hz, still, turning and third person, continuous across frames.
 `2bff2c5ca40aeb384cb738fa3605c9b3a866853454be6e3bbd087a7f6f868160`. Needs
 the user's playtest at AUTO firing the energy weapon, still and turning.
 
-**Accepted (2026-11-08, Done).** User: "it's amazing work! lock it in and
-close it out". Stripes stay at the game rate. Still captures (`beamanim` off
+**Accepted (2026-11-08, Done).** User accepted. Stripes stay at the game rate. Still captures (`beamanim` off
 against default) are kept locally in
 `research/before-after/d49c-beam-animated-per-redraw/`.
 
 ### D49D - Pistol and shotgun wall smoke in step with the bullet holes
 
-**Status: Done (user-accepted 2026-11-08: "it trails behind again but its so much better", then "lock this one in and close it out"; bullet hits left at the real hit like EDuke32, the remaining trail is D10H8; first pass judged worse by the user; user report 2026-11-08, after D49A: "if you load up the pistol, or shotgun, the trailing smoke seems to be out of sync slightly with the bullets when you're firing against a wall face ... giving the illusion that it \"moves towards\" the bullet hole in the wall"; [note 418](documentation/418-d49d-holes-with-smoke.md)). Dependencies: D49A.**
+**Status: Done (user-accepted 2026-11-08: the smoke still trails, but much less; bullet hits left at the real hit like EDuke32, the remaining trail is D10H8; first pass judged worse by the user; user report 2026-11-08, after D49A: with the pistol or shotgun firing at a wall face, the trailing smoke is slightly out of sync with the bullets and appears to move towards the bullet hole; [note 418](documentation/418-d49d-holes-with-smoke.md)). Dependencies: D49A.**
 At 120/180 Hz in first person, rapid pistol or shotgun fire into a wall face
 while moving and turning quickly makes the smoke at each hit look as if it
 travels toward its bullet hole instead of starting on it. Likely lead, to be
@@ -352,7 +349,7 @@ Open: the pair still glides back to the real hit (D49A timing); needs the
 user's playtest, pistol then shotgun, rapid fire at a wall while moving and
 turning quickly.
 
-**User playtest (2026-11-08): "unfortunately i think it looks worse".** The
+**User playtest (2026-11-08): the user judged it worse.** The
 hole sliding across the wall read worse than the smoke sliding onto it.
 Discussion: the cause is the high-refresh world delay (50-90 ms), not hitscan;
 EDuke32 draws its world 0-33 ms behind and never moves a hit (smoke and hole
@@ -360,7 +357,7 @@ are world sprites at the hit). Options discussed: (1) leave bullet hits at the
 real hit, (2) shrink the world delay (new job D10H8), (3) move the decorative
 hit to the crosshair for real (advised against: guessed placement, marks away
 from the damage and lights, everything else still late). User chose (1):
-"eduke32 feel (cleanroom) IS the goal".
+the EDuke32 feel (clean-room) is the goal.
 
 **Work log (2026-11-08, second pass, Needs playtest).** Bullet wall hits are
 no longer moved: the D49D hole tagging and D49A's puff following are removed,
@@ -373,13 +370,13 @@ hole as one world-fixed hit in every frame; energy weapon 64 glows and 220
 sparks tagged, 0 misses. `ttk-aim-test` and `ttk-input-test` pass. Needs the
 user's playtest: pistol, shotgun and Gatling at a wall while turning.
 
-**Accepted (2026-11-08).** User playtest: "it trails behind again but its so
-much better", then "lock this one in and close it out". Shrinking the trail
+**Accepted (2026-11-08).** User playtest: the smoke still trails, but much
+less. User accepted. Shrinking the trail
 itself is D10H8.
 
 ### D49E - Laser Gatling bolts leave from the true muzzle
 
-**Status: Done (user-accepted 2026-11-09: "lock it all in and close us out"; user, 2026-11-09, D41J acceptance: "the laser gatling gun appears to not shoot from the true muzzle like we've been working on, i'd like that to be tightened up and look better, synced properly with the laser gatling gun"). Dependencies: D10H8, D49B, D41J.**
+**Status: Done (user-accepted 2026-11-09; user, 2026-11-09, D41J acceptance: the Laser Gatling does not appear to shoot from its true muzzle like the other weapons now do, and should be tightened up and synced properly with the gun). Dependencies: D10H8, D49B, D41J.**
 The Laser Gatling (record 28, the Gatling's upgrade; launches projectile
 type 27) does not appear to fire from its drawn muzzle the way the other
 guns now do after the D10H8/D49B muzzle work (rounds drawn from the barrel,
@@ -421,7 +418,7 @@ run (code is Modernized only).
 
 ### D49F - Laser Gatling bolts bend from the gun to the crosshair
 
-**Status: Done (user-accepted 2026-11-09: "lock it in and close it out"; user chose Option 3, with Option 4 if the gun still looks off, 2026-11-09; both implemented, regular Gatling in the same pose at the user's request, [note 426](documentation/426-d49f-laser-bolts-from-barrel.md); user, 2026-11-09, after the D49E closeout: "in first person, the lasers appear to fire from the direction of the gun and then bend to the direction of the crosshair. I need some real help with that one as i cant even think of the solution here"). Dependencies: D49E.**
+**Status: Done (user-accepted 2026-11-09; user chose Option 3, with Option 4 if the gun still looks off, 2026-11-09; both implemented, regular Gatling in the same pose at the user's request, [note 426](documentation/426-d49f-laser-bolts-from-barrel.md); user, 2026-11-09, after the D49E closeout: in first person the lasers appear to fire along the gun and then bend toward the crosshair; the user asked for help finding a solution). Dependencies: D49E.**
 In first person the Laser Gatling's bolts (type 27) leave the drawn barrel
 along one line, then turn onto the line to the crosshair. Likely cause, from
 the D49E work (to confirm by measuring): D49E only redraws the streak's first
@@ -489,8 +486,8 @@ original retraction to the body; enemy laser bolts, rockets and fireballs
 unchanged; Vanilla not run (code is Modernized only, asserted in the suite).
 Needs the user's playtest at 180 Hz with `dnupgrade`.
 
-**Work log (2026-11-09, part 2, Needs playtest).** User: "duke should hold the
-non-upgraded gatling gun in the same new position too". Slot 7's tilt itself
+**Work log (2026-11-09, part 2, Needs playtest).** User: Duke should hold the
+non-upgraded Gatling gun in the same new position too. Slot 7's tilt itself
 is now (-12, -8.8, 16), so both Gatlings share it (the Laser Gatling's own
 entry removed; override `DNTTK_FP_WEAPON_TILT7`); `boltlaunch off` shows the
 old pose (-12, -26, 16) for both. Lab: the regular Gatling logs the same pose
@@ -499,10 +496,10 @@ matrix as the Laser Gatling, its rounds are unchanged; stills
 
 ### D49G - Shots and muzzle effects lined up with the new weapon motion
 
-**Status: Done (user-accepted 2026-11-28: "the fix is in! now we have solid looking energy weapons, and freezethrower. lock it in close it out"; [note 574](../documentation/574-d49g-muzzle-at-drawn-tip.md)). Dependencies: D49, D36N, D36O.**
-User: "the energy weapon blast doesnt line up with the tip of the gun.
-probably worth a quick review too to line everything up after the new
-animations". D49 rooted the drawn beam on the barrel tip in first person,
+**Status: Done (user-accepted 2026-11-28; [note 574](../documentation/574-d49g-muzzle-at-drawn-tip.md)). Dependencies: D49, D36N, D36O.**
+User: the energy weapon blast does not line up with the tip of the gun; a
+quick review should line everything up after the new
+animations. D49 rooted the drawn beam on the barrel tip in first person,
 using the placement the muzzle flash uses (display hand matrix and the
 slot's muzzle vector). Since then D36N moves the weapon and both arms as one
 pose about the grip (sway, inertia, bob, air and landing, run carry, breath),
@@ -557,9 +554,9 @@ placement (under 1 unit); third person and Vanilla unchanged (not run, code
 is first-person Modernized only); offscreen only. Executable
 `17f7bbd7a59d8530237903ab927fcb25525dfee697a73d852696796c2a8344dd`.
 
-**Work log (2026-11-28, round 2, Needs playtest).** User: "i tested both and
-see absolutely no difference whatsoever. the energy weapon seems to fire in
-front of where the weapon is"; asked, chose "blast drawn over gun". The blast
+**Work log (2026-11-28, round 2, Needs playtest).** The user saw no
+difference between the two, and the energy weapon still seemed to fire in
+front of the weapon; asked, the user chose the blast drawn over the gun. The blast
 is the native muzzle flash mesh (identified in the lab: beam follow off moves
 the streak, not the blast; a probe throwing the flash away removed it). Cause:
 D36N's view lock draws the gun and arms in a camera space 4 times finer, so
@@ -576,15 +573,15 @@ input, Python 293 OK. Executable
 `4e085dfe6e803f0570e64a8494d7de7ff59d93b0f39346726eac83c87d1ffd2d`.
 [Note 574](../documentation/574-d49g-muzzle-at-drawn-tip.md) round 2.
 
-**Accepted (2026-11-28).** User playtest: "the fix is in! now we have solid looking energy weapons, and freezethrower. lock it in close it out". Closed out as Done: the Energy Weapon and Freezer flashes are drawn behind the gun and the flash and beam leave the drawn tip.
+**Accepted (2026-11-28).** User playtest: the energy weapons and Freezer now look solid. User accepted. Closed out as Done: the Energy Weapon and Freezer flashes are drawn behind the gun and the flash and beam leave the drawn tip.
 
 ### D51 - Continuous fire stops when running into a wall
 
-**Status: Done (user-accepted 2026-11-08: "lock it in, close it out, that is fixed!"; closeout authorized; [note 391](documentation/391-d10h6-held-fire-clock.md)). Dependencies: none.**
-User: "load up slot 8. fire continuously with the energy weapon (selected
-already) or flamethrower, and then holding shift, run backwards, right, or
-forwards into any wall (backwards is easiest). it cuts the flow of fire.
-very annoying". Reproduce on a private copy of UI slot 8 (internal slot 7):
+**Status: Done (user-accepted 2026-11-08; closeout authorized; [note 391](documentation/391-d10h6-held-fire-clock.md)). Dependencies: none.**
+User: in slot 8, firing continuously with the energy weapon (already
+selected) or the flamethrower while holding Shift and running backwards, right
+or forwards into any wall (backwards is easiest) cuts the flow of fire.
+Reproduce on a private copy of UI slot 8 (internal slot 7):
 hold fire with the energy weapon or flamethrower, hold Shift (run) and run
 into a wall backwards, sideways or forwards; the stream stops. Find what
 ends the fire at the wall contact (a wall-bump or blocked-run state, a
@@ -612,13 +609,13 @@ into the same wall never bumps (before or after). Gatling was already covered
 walking forward in open space, unrelated to walls. Vanilla: the swap is gated
 by `input_modernized()`. `ttk-input-test`, `ttk-aim-test` pass;
 `ttk-controls-test` stops at the known D14 HUD check. User playtest accepted
-2026-11-08: "lock it in, close it out, that is fixed!"
+2026-11-08: fixed.
 
 ### D63 - Weapon transitions: investigation, review and rebuild
 
-**Status: Done (2026-11-28, accepted and closed; [note 575](../documentation/575-d63-weapon-switch.md)). Dependencies: none.** User: "The
-bigger thing for me right now is actually weapon transitions ... stand up a
-new weapon transitions investigation/review/rebuild job". Split from D10H,
+**Status: Done (2026-11-28, accepted and closed; [note 575](../documentation/575-d63-weapon-switch.md)). Dependencies: none.** User: weapon
+transitions are the bigger priority; the user asked for a new weapon
+transitions investigation/review/rebuild job. Split from D10H,
 which stays shelved for per-weapon fire tuning.
 
 Scope: every way a weapon leaves or enters Duke's hands in Modernized, in
@@ -653,7 +650,7 @@ they are (those belong to D10H). Read
 first for first-person presentation ownership. Tests: `ttk-controls-test`
 (D08A37, D08A52, D08A54 groups), `ttk-input-test`, and new lab measurements.
 Acceptance: user playtest of switching in play, first and third person.
-- 2026-11-28 - started. Cause of the "swell" (S, read from the code, not yet
+- 2026-11-28 - started. Cause of the weapon swelling in (S, read from the code, not yet
   timed): the original draws the held weapon at `player+0x856` (4096 = full),
   passed as `0x80033e40`'s scale (`0x80035308`). `0x8003f1a4` steps it by
   (frame step `0x800d21fc` x `0x28f5`) >> 10 per update: down to `0x400` while
@@ -682,8 +679,8 @@ Acceptance: user playtest of switching in play, first and third person.
   style rise with settle on the D36N pose, live once in place, newest choice
   wins. Waiting on the user's three decisions (speed A/B, put-away, shared or
   per-weapon curve).
-- 2026-11-28 - decisions locked (user: "B, short put-away, shared curve ...
-  i would say everything under 500ms for new gun appears"): 1B motion plus a
+- 2026-11-28 - decisions locked (the user chose B, a short put-away and a
+  shared curve, with every new gun appearing under 500 ms): 1B motion plus a
   faster switch, 2A a short put-away (about 170 ms), one shared curve with a
   weight factor. Target: the new gun appears under 500 ms for every weapon
   (planned about 170-200 ms, ready about 400 ms). Plan: in Modernized first
@@ -719,13 +716,12 @@ Acceptance: user playtest of switching in play, first and third person.
   groups (new D63), ttk-input-test, Python 294 OK. Not live-tested:
   traversal redraws, swimming, flight. Item 8 step 2 (faster holster before
   each traversal type) not built. Needs playtest.
-- 2026-11-28 - accepted and closed. User: "they are absolutely perfect!!! ...
-  lock us in and close it out. I'm so happy with them all". New backlog job
+- 2026-11-28 - accepted and closed. User accepted. New backlog job
   D63A for the RPG's own draw and holster animation. Still open from the
   lock-in: item 8 step 2 (the faster holster before each traversal type, one
   at a time), to be scoped when the user asks.
-- 2026-11-29 - fix from the D17BF6 playtest. User: "putting the keycard in
-  the slot ... shows no keycard in duke's hand anymore". In the eye view with
+- 2026-11-29 - fix from the D17BF6 playtest. User: putting the keycard in
+  the slot no longer shows a keycard in Duke's hand. In the eye view with
   MODERN, E stows the gun (drop, then the hidden phase holding the dropped
   pose below the view); the card is then drawn in the same hand (equipment 1,
   upper 47, insertion 266), and the pose, added to the weapon and both display
@@ -739,14 +735,13 @@ Acceptance: user playtest of switching in play, first and third person.
   the hand after an E stow (cards, mission items, the remote). Test:
   ttk-controls-test D63 group (new card case). See
   [note 579](../documentation/579-d17bf6-enemy-pool-in-mod-memory.md) section 7.
-  User-confirmed 2026-11-29: "keycard is confirmed working".
+  User-confirmed 2026-11-29: the keycard works.
 
 ### D63A - RPG transition: research and modernization
 
-**Status: Done (user-accepted 2026-11-29, closeout authorized; [note 576](../documentation/576-d63a-rpg-deploy.md)). Dependencies: D63.** User: "stand up
-one backlog job, which is gonna be to research the RPG transition, which
-exhibits it's own custom animation in comparison to the rest of them, and then
-for us to modernize it."
+**Status: Done (user-accepted 2026-11-29, closeout authorized; [note 576](../documentation/576-d63a-rpg-deploy.md)). Dependencies: D63.** User: one backlog
+job to research the RPG transition, which has its own custom animation unlike
+the other weapons, and then modernize it.
 
 Context (D63, [note 575](../documentation/575-d63-weapon-switch.md)): the RPG
 (slot 8, the twin cannon launcher; Incendiary RPG record 29 shares its framing)
@@ -777,10 +772,10 @@ Acceptance: user playtest of switching to and from the RPG.
 #### Work log
 
 - 2026-11-28, stage 1 research (report only; no gameplay code, no build). The
-  user asked for deep research first, is open to "something completely
-  different, or a total reanimation in blender" for first person, aiming for a
-  gold-standard animation, and prefers animating the existing assets "as the
-  easier route, if we can pull it off". Findings (local:
+  user asked for deep research first, is open to something completely
+  different or a total reanimation in Blender for first person, aiming for a
+  gold-standard animation, and prefers animating the existing assets as the
+  easier route if it works. Findings (local:
   `research/d63a/ttk-findings.md`, `research/d63a/references.md`, private
   artifact page "Time to Kill RPG Deploy", lab `recomp/analysis/d63a/`,
   captures `research/before-after/D63A/before/`):
@@ -809,8 +804,8 @@ Acceptance: user playtest of switching to and from the RPG.
     flipbook; purpose-built Blender launcher with hands; B then D).
     Recommended B first, staged so its runtime serves D; stage 2 starts with
     a per-frame vertex override prototype. Waiting for the user's pick.
-- 2026-11-29, stage 2: option B. User: "It's gotta be our option E there for
-  sure! let's begin with B. work autonomously". In the Modernized eye view
+- 2026-11-29, stage 2: option B. The user chose option E, beginning with
+  B. In the Modernized eye view
   (WEAPON SWITCH MODERN) the RPG draws a guest copy of its armed mesh 124 with
   the two tube pods posed per draw from a deploy amount on the D63 switch
   layer (value 8, blended by the redraw workers): retracted in hand (rear
@@ -831,14 +826,13 @@ Acceptance: user playtest of switching to and from the RPG.
   ttk-near-test 16, ttk-aim-test 11, Python 294 OK. Captures:
   `research/before-after/D63A/` (local). Needs the user's playtest; option D
   (purpose-built launcher) is the planned follow-up under E.
-- 2026-11-29, closed out: user-accepted ("its perfect, thats it. lock it in and close it out"). Done. Option D
+- 2026-11-29, closed out: user-accepted. Done. Option D
   stays planned as D63B.
 
 ### D63B - Purpose-built first-person RPG launcher (option D)
 
-**Status: Cancelled 2026-11-29, no action necessary (user: "we dont need the blender version at all i think, cancel that job as no action necessary"). Dependencies: D63A.** The second half
-of the user's choice of D63A option E ("It's gotta be our option E there for
-sure! let's begin with B"): a new eye-view RPG launcher built in Blender to
+**Status: Cancelled 2026-11-29, no action necessary (the user judged the Blender version unnecessary). Dependencies: D63A.** The second half
+of the user's choice of D63A option E (beginning with B): a new eye-view RPG launcher built in Blender to
 the accepted style guide ([note 265](../documentation/265-native-mesh-art-style.md))
 with gloved hands, for example a heft from low right onto the shoulder line,
 panels and tubes deploying in two beats, a lock and a settle, the reverse on

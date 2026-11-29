@@ -1,6 +1,6 @@
 # D07E - Shots and movement keep the lease in slow scenes; original aiming faces the camera
 
-Job: [D07E](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-19: "plays solidly ... both work as intended beautifully").
+Job: [D07E](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-19).
 Follows [D22D](152-d22d-energy-beam.md#limitations-and-findings), where both problems were first seen.
 
 ## Problem 1: the lease lapsed whenever the game slowed down

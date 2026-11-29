@@ -2,8 +2,8 @@
 
 2026-10-28. Done, user-accepted. User selected the missing climb-down prompt
 at current UI slot 7 and explicitly requested a job and work log. After the
-playtest candidate, user authorized acceptance and closeout: "lock it in,
-close it out". Implementation, documentation, commit and push are authorized.
+playtest candidate, user authorized acceptance and closeout.
+Implementation, documentation, commit and push are authorized.
 
 ## Finding and accepted implementation
 

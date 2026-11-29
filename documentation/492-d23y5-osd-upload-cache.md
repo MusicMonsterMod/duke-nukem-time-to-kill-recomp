@@ -1,9 +1,9 @@
 # 492 - D23Y5: OSD images uploaded only when they change; D23Y8 step 1 not built (field laptop)
 
-Autonomous overnight session of 2026-11-16 (laptop lane). User: "If time
-remains: D23Y8 step 1 behind a developer switch (its own small GL path, OSD
+Overnight session of 2026-11-16 (laptop lane). Scope (selected by the
+user), if time remained: D23Y8 step 1 behind a developer switch (its own small GL path, OSD
 as data, present_shot moved, other present paths drained), offscreen checks
-only, real-display check queued for me."
+only, the real-display check queued for the user.
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 

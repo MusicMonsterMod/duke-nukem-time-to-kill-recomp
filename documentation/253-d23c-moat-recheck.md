@@ -88,7 +88,7 @@ slowdown returns; preserve this route and measure before optimizing.
 
 ## Acceptance and closeout - 2026-10-26
 
-User: "I'm happy to close it out". D23C is Done. Acceptance retires the
+User accepted. D23C is Done. Acceptance retires the
 original sustained-slowdown report based on current playtest and bounded
 measurements; it does not assert that the brief water-entry dip was fixed or
 that the historical cause is known. Documentation and evidence-summary commit

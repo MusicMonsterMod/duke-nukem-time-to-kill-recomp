@@ -1,5 +1,5 @@
-// Stuck-weapon guard (Modernized, 2026-11-07). User, UI slot 7: "that strange
-// bug where i cant shoot or change weapons again".
+// Stuck-weapon guard (Modernized, 2026-11-07). User, UI slot 7: the
+// recurring bug where Duke cannot shoot or change weapons.
 //
 // The state: equipment +0x3b8 = 2 (a weapon drawn, +0x3b9) while the upper
 // track +0x74 plays the legs' own clip (63 idle, 72-79 walk / run, the same

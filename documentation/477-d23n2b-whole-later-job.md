@@ -1,11 +1,10 @@
 # 477 - D23N2B pieces 6-8: a whole later job rebuilt from its start (desktop)
 
-Autonomous session of 2026-11-15 (afternoon) on the desktop (i7-5960X,
-8 cores / 16 threads, GTX 1080 Ti). User: "work on these performance jobs,
-in this order, autonomously: 1. D23N2B piece 6: run 0x80098204 after a later
-job's pose patches and get 0x80033584 exact, then the rest of D23N2B.
-2. D23N3, then D23N4 as far as exact matches allow; if N4 switches on,
-measure ...".
+Session of 2026-11-15 (afternoon) on the desktop (i7-5960X,
+8 cores / 16 threads, GTX 1080 Ti). Scope (selected by the user), in order:
+1. D23N2B piece 6: run 0x80098204 after a later job's pose patches and get
+0x80033584 exact, then the rest of D23N2B. 2. D23N3, then D23N4 as far as
+exact matches allow; if N4 switches on, measure it.
 
 Method: a new desktop lab `recomp/analysis/d23n2b/` (local, untracked; the
 field laptop's `d23y6` lab is not on this machine) built from the D17BH
@@ -162,7 +161,7 @@ is exact only in views without actors, small models and water (UI 9: 79-90%
 of later jobs). Switching on now would change pictures elsewhere, so D23N4
 was not built, and the 120 Hz CPU clock, emulation thread and cadence, the
 DUKE HILL town and the FAMILY JEWELS start were not re-measured (the user's
-condition: "if N4 switches on"). What it needs first, in order of how many
+condition: only if N4 switches on). What it needs first, in order of how many
 jobs each blocks: host ports of the small-model projection and face
 emitters, of the water grid projection, the room walk and backdrop
 differences explained, then D23N3's two packet kinds.

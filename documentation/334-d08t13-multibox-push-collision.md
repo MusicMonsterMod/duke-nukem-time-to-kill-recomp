@@ -1,7 +1,6 @@
 # D08T13 - Pushing stops at bars (every collision box)
 
-Status: **Done** (user-accepted 2026-10-30: "the fix is in! and it's absolutely
-perfect"; closed). Modernized manual push/pull only;
+Status: **Done** (user-accepted 2026-10-30; closed). Modernized manual push/pull only;
 Vanilla unchanged.
 
 ## Report

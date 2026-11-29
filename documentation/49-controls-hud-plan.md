@@ -22,7 +22,7 @@ Wiki reference (quotes): [EDuke32 Pre-defined values](https://wiki.eduke32.com/w
 - `RUN MODE ON` (wiki quote 86)
 - `RUN MODE OFF` (wiki quote 85 — **no colon**)
 
-**Shift:** holding Left Shift to run currently plays an unwanted “clunk.” Reproduce, identify source (original gait/footstep vs host), and stop that sound for Modernized speed-modifier hold without muting legitimate footsteps or Vanilla.
+**Shift:** holding Left Shift to run currently plays an unwanted clunk. Reproduce, identify source (original gait/footstep vs host), and stop that sound for Modernized speed-modifier hold without muting legitimate footsteps or Vanilla.
 
 **Acceptance:** Caps Lock shows the two quotes once per toggle; Shift-run has no clunk; walk/run feel and Vanilla preserved.
 
@@ -46,7 +46,7 @@ Use the same centered Duke-font message path as cheats. Keep hard-coded `C` fall
 Replace (or supplement) the full bracket strip-on-use feel so **using/selecting** shows the **currently selected item only**, bottom-left, like EDuke32:
 
 - Icon bottom-left; green %-digits from Duke3D tiles **3010–3021** at bottom-right of the icon; `%` included.
-- **Jetpack / night vision / scuba (biomask) / boots:** status word above the % — `ON` / `OFF` / **`Auto`** (scuba & boots use **Auto**, not “Otto”).
+- **Jetpack / night vision / scuba (biomask) / boots:** status word above the % - `ON` / `OFF` / **`Auto`** (scuba & boots use **Auto**).
 - **Medkit / steroids:** percentage only (no ON/OFF/Auto row).
 - HoloDuke not in TTK — skip.
 - Prefer owned Duke3D ART/GRP assets with provenance; fall back to current Duke font if tiles unavailable. Brackets still cycle; Enter/U still use.

@@ -1,6 +1,6 @@
 # D08A20 - Challenge item on the HUD (option A)
 
-Accepted 2026-10-09. User: "fully accepted. ... this is it, excellent!!!"
+Accepted 2026-10-09. User accepted.
 
 ## Behaviour
 

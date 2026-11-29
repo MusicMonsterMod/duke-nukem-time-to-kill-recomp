@@ -1,7 +1,6 @@
 # D20F - Statistics screen choices as a selectable list
 
-Job: [D20F](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21:
-"thats so much better! lock it in, close it out, 10/10"). Builds on [note 179](179-d20b-statistics-screen.md).
+Job: [D20F](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21). Builds on [note 179](179-d20b-statistics-screen.md).
 
 ## Why
 

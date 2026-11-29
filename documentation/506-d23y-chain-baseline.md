@@ -1,19 +1,19 @@
-# 506 - Performance chain baseline: where the emulation thread's time goes (field laptop, citadel)
+# 506 - Performance chain baseline: where the emulation thread's time goes (field laptop, the TV PC)
 
-Autonomous session of 2026-11-17 (evening), step 0 of the chain D23Y8,
-D23Y5, D23AF3 (acceptance scenes D23Y7, D23AA, D23AF5). User: "Profile
-today's HEAD where the time goes on the emulation thread and the redraw
-workers ... at pure AUTO and at ULTRA 120: DUKE HILL town (D23Y7), FAMILY
+Session of 2026-11-17 (evening), step 0 of the chain D23Y8,
+D23Y5, D23AF3 (acceptance scenes D23Y7, D23AA, D23AF5). Scope (selected by
+the user): profile where the time goes on the emulation thread and the redraw
+workers at today's HEAD, at pure AUTO and at ULTRA 120: DUKE HILL town (D23Y7), FAMILY
 JEWELS start (D23AA/D23AF5), UI slots 2 and 9. Record CPU clock, package
 power, GPU busy, game fps / pictures per second and the lowest tenth. Check
 host state first. Write the ranked cost table into a new note before
-changing anything."
+changing anything.
 
 Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 
 ## 1. Machines and host state (MEASURED)
 
-| | field laptop | citadel |
+| | field laptop | the TV PC |
 | --- | --- | --- |
 | CPU | i7-5600U, 2 cores / 4 threads, 15 W package, max 3.2 GHz | Ryzen 3 PRO 3200GE, 4 / 4, max 3.8 GHz |
 | GPU | Intel HD 5500 (Mesa iris, shares the package) | Radeon Vega 8 (Mesa radeonsi, shares the 5.7 GB) |
@@ -31,16 +31,16 @@ dry run and one I/O blip). An idle `dirmngr` of pacman's keyring (1 s of
 CPU in 10 hours) is excluded from the gate. Kernel logs after the
 real-display batches: no GPU hang, ring timeout or reset on either machine.
 
-**Host finding, citadel: the kernel distrusts the TSC.** At boot
+**Host finding, the TV PC: the kernel distrusts the TSC.** At boot
 (2026-11-16) the clocksource watchdog marked the TSC unstable ("TSC found
 unstable after boot, most likely due to broken BIOS") and the system runs
 on the HPET. Every `clock_gettime` there is a system call plus an HPET
 read (about 1-2 us) instead of a vDSO TSC read (about 25 ns): 6-8% of
-citadel's emulation thread is clock reads (section 4). This is host
-configuration, not a game regression; whether to boot citadel with
+the TV PC's emulation thread is clock reads (section 4). This is host
+configuration, not a game regression; whether to boot the TV PC with
 `tsc=reliable` (or to re-check after a cold boot) is the user's decision.
 
-Also found: one profiled run on citadel crashed (2026-11-17 19:45, ULTRA
+Also found: one profiled run on the TV PC crashed (2026-11-17 19:45, ULTRA
 120, UI 2): the developer stack sampler (`PSX_PROF_STACKS`) called
 `backtrace()` from its signal handler while the sample was inside the Mesa
 driver, and libgcc's unwinder faulted. Fixed in the sampler
@@ -50,7 +50,7 @@ under a fault guard that drops the sample); a measuring-tool defect only.
 ## 2. Method
 
 - Build: HEAD `aed7f7d` plus the tracked framework patch, the same source
-  on both machines (laptop built 19:23, citadel 19:21).
+  on both machines (laptop built 19:23, the TV PC 19:21).
 - Lab `recomp/analysis/d23y8/` (local, not tracked): `lab.py` (the D23AB
   lab, case `cad`: the savestate, then 30 s of walking, turning and firing),
   `y8.sh` (gated runner, real display, interleaved configurations),
@@ -60,7 +60,7 @@ under a fault guard that drops the sample); a measuring-tool defect only.
   machines): DUKE HILL town (lab slot 4), FAMILY JEWELS start (slot 11),
   UI slot 2 (slot 1), UI slot 9 (slot 8).
 - Settings: pure AUTO (AUTO grade rows as `run.py` resolves them, FRAME
-  RATE AUTO; laptop and citadel resolve BALANCED, 2x); ULTRA at FRAME RATE
+  RATE AUTO; laptop and the TV PC resolve BALANCED, 2x); ULTRA at FRAME RATE
   120; and the original 60 (FRAME RATE 60, AUTO grade rows) for D23Y5's
   target. Each machine's own player controls and presentation copied read
   only. Real display.
@@ -94,7 +94,7 @@ under a fault guard that drops the sample); a measuring-tool defect only.
 (RAPL's package figure includes the turbo window above 15 W, hence p90 of
 22-24 W.)
 
-### 3.2 Citadel
+### 3.2 The TV PC
 
 | Setting, scene | game med / low tenth | pictures med / low tenth | emu thread % | workers % | GPU busy @ MHz | package W med (p90) | CPU MHz |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -125,23 +125,23 @@ time at a low clock, not load.)
   behind", workers 14-16%); in the town the CPU drops to 1.9 GHz and the
   game itself falls to 41.8 (lowest tenth 22.7). Nothing on the emulation
   thread grows (65%); it is note 494's finding again.
-- **Citadel at ULTRA 120 is unstable rather than slow:** DUKE HILL and
+- **The TV PC at ULTRA 120 is unstable rather than slow:** DUKE HILL and
   UI 2 hold 60, FAMILY JEWELS start and UI 9 have one bad run each (a
   fallback to the original presentation; emulation thread 42% in that run
   against 63% in the good one). Comparisons there need more runs than two.
 - **D23Y5's target is not met:** at the original 60 and 3.1 GHz the
   laptop's emulation thread is 54-62% of a core (target under 50%);
-  citadel's 48-61% at about 2.7 GHz.
+  the TV PC's 48-61% at about 2.7 GHz.
 
 ## 4. Where the emulation thread's time goes (MEASURED)
 
 Inclusive share of the emulation thread's CPU time, mean over the four
 scenes (one profiled run each; the laptop's ULTRA 120 profile of UI 2 is
-included, citadel's crashed, section 1). A block can contain another
+included, the TV PC's crashed, section 1). A block can contain another
 (indented). "*" = the function was outside the profile's 45 largest in
 some scenes, so the mean is a lower bound; "<0.5" = never in them.
 
-| Block | laptop AUTO | laptop ULTRA 120 | laptop 60 | citadel AUTO | citadel ULTRA 120 | citadel 60 |
+| Block | laptop AUTO | laptop ULTRA 120 | laptop 60 | the TV PC AUTO | the TV PC ULTRA 120 | the TV PC 60 |
 |---|---|---|---|---|---|---|
 | Hooks (title host code, all) | 28.7 | 26.1 | 25.6 | 27.8 | 28.2 | 23.4 |
 | &nbsp;&nbsp;object pass | 10.0 | 9.2 | 9.4 | 8.5 | 8.4 | 7.7 |
@@ -188,11 +188,11 @@ the redraw path, the Mesa driver 4-6%.
    guest RAM there), the GL backend's batching and the driver. Of it, the
    GL backend and the driver (about 10 points with the frame's flush in the
    present) are what **D23Y8** can move.
-3. **The redraw machinery, 11-19% on citadel, about 10% on the laptop at
+3. **The redraw machinery, 11-19% on the TV PC, about 10% on the laptop at
    AUTO:** tick, provider, image publish (D23Y10's tracked publish targets
    the copy), render-thread capture.
 4. **Presentation, 5-9%.**
-5. **Clock reads, 6-8% on citadel only** (HPET). On the laptop's TSC they
+5. **Clock reads, 6-8% on the TV PC only** (HPET). On the laptop's TSC they
    are under 0.5%.
 6. **The Mesa driver, 4-6% on this thread** (Mesa's own `glthread` would
    move it; measured in note 507).

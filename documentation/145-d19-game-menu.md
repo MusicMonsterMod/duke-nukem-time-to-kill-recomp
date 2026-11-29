@@ -1,8 +1,8 @@
 # D19 - In-game OPTIONS: the original menu, extended
 
-Job: [D19](../MODERNIZATION_JOBS.md) (with D19B). Status: Done (user-accepted 2026-10-18: "fully accept!!"); follow-ups D19G, D19F, D19F1.
-Design: the approved mockup (private artifact, user 2026-10-18: "i love it",
-"absolutely rock solid") replicates the existing TTK menu; Sonic 3 A.I.R. is
+Job: [D19](../MODERNIZATION_JOBS.md) (with D19B). Status: Done (user-accepted 2026-10-18); follow-ups D19G, D19F, D19F1.
+Design: the approved mockup (private artifact, approved by the user
+2026-10-18) replicates the existing TTK menu; Sonic 3 A.I.R. is
 no longer the template.
 
 ## What the player gets (Modernized)

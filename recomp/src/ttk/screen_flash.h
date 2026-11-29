@@ -88,8 +88,7 @@ constexpr int damage_heavy_hit=300, damage_heavy_blast=1500, damage_heavy_fall=2
 constexpr unsigned damage_necro_type=50; constexpr int damage_necro_projectile=20;
 // Frozen: EDuke32's frozen colour, palfrom 16 0 0 24 (out = 0.75 x in, blue
 // + 24), given every frame while frozen and gone at once on the thaw (user,
-// 2026-11-03: "it absolutely does not need to fade out. in eduke it's
-// instant"). Fitted from research/screencaps/freezethrow.mp4: every channel
+// 2026-11-03: no fade-out, instant as in EDuke32). Fitted from research/screencaps/freezethrow.mp4: every channel
 // x0.75 and blue +23 on the same view (moment match; the frozen eye is lower).
 constexpr DamageFlash damage_frozen{16,0,0,24,"freeze"};
 inline DamageFlash damage_flash_for(unsigned type,int lost,bool died,bool frozen=false,unsigned source_type=0,int projectile=-1) {
@@ -124,9 +123,9 @@ inline DamageFlash pickup_flash_for(unsigned type) {
     return pickup_is_weapon(type)?DamageFlash{32,0,32,0,"weapon"}:DamageFlash{16,0,32,0,"item"};
 }
 // D36M: power-up tints at a light weight, as Quake tints its powerups
-// (user, 2026-11-03: "not a strong tint, but just a touch"). A steady palfrom
+// (user, 2026-11-03: a light touch, not a strong tint). A steady palfrom
 // hold each game frame while a coin's timer runs, like the frozen blue, in
-// the coin's own colour (user: "take them from the pickups themselves"),
+// the coin's own colour (user: colours taken from the pickups themselves),
 // measured from the spawned coins: invincibility gold, invisibility the
 // coin's violet (hue 249), Double Duke the rose pink of its aura (hue 353).
 // All at intensity 8 (weight 1/8, Quake's quad 30/255). Several at once share

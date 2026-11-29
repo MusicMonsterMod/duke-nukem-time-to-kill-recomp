@@ -1,12 +1,10 @@
 # D17AR3 part 4 - Polymorph: AUTO at the display's full refresh
 
-2026-10-31. Fourth D17AR3 item ("how far we can push this renderer"). The
-user named our renderer **Polymorph** ("It can handle polygons of course! and
-we're morphing the locked in n-space engine now to something far beyond it's
-1998 bounds"). The in-game choice will be Classic and Polymorph (job D17AR6).
-The user then gave this part its goal: "I'm allowing you to now own this. I
-want the best compatibility for the widest array of monitors." Status: Accepted
-2026-10-31 ("this is great work. fully accepted").
+2026-10-31. Fourth D17AR3 item (how far this renderer can be pushed). The
+user named our renderer **Polymorph** (it handles polygons, and it morphs the
+locked-in n-space engine into something far beyond its 1998 bounds). The in-game choice will be Classic and Polymorph (job D17AR6).
+The user then gave this part its goal: the best compatibility for the widest
+array of monitors. Status: Accepted 2026-10-31.
 
 Evidence is local under `recomp/analysis/d17ar3p5/` (`routes.py` from part
 3 with a rate-relative full-rate threshold, `probe9.py`, `probe9b.py`,
@@ -21,8 +19,8 @@ and 60). D17S AUTO chose `refresh / ceil(refresh / 120)`, so every session
 since at least 2026-10-30 presented 90 pictures a second (session logs:
 `[TTK pace] minute: 90.0 presents/s`). The player had been choosing 120 for
 its stability; at a 30 fps game, 60 Hz shows each image twice while 120 gives
-every refresh its own redraw, which is why 120 felt like "how 60 fps should
-feel".
+every refresh its own redraw, which is why 120 felt to the player like 60 fps
+should feel.
 
 ## Headroom (before the change)
 

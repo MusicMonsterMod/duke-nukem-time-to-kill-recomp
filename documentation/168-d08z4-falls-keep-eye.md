@@ -1,6 +1,6 @@
 # D08Z4 - Falls keep the first-person eye (slot 6 cop car)
 
-Status: **Done** (user-accepted 2026-10-20: "thats the one! lock it in and close it out!!"). Modernized first person only; Vanilla and third person unchanged.
+Status: **Done** (user-accepted 2026-10-20). Modernized first person only; Vanilla and third person unchanged.
 
 ## Report
 

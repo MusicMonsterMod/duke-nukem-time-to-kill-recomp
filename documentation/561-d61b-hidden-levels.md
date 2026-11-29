@@ -1,9 +1,8 @@
 # D61B - Stabilize the hidden levels
 
-Status: **Done 2026-11-26** (closed: "lock in todays efforts, and close us out") (selected by the user: "work on D61B ...
-I dont want to lose what they are, but instead in this iteration, just fix or
-patch over clearly broken elements of them"; plan read and approved: "use your
-order as described in the artifact", "proceed autonomously").
+Status: **Done 2026-11-26** (user-accepted) (selected by the user: keep what the levels are, and in
+this iteration only fix or patch over clearly broken elements; the plan was
+read and approved, in the order the artifact described).
 
 The hidden levels are True Grit (4), Modern 4 (13), the animation test (14),
 the empty room / Boss 4 (30) and the sound test (31). They keep their layouts,
@@ -19,8 +18,8 @@ Evidence labels as in [note 560](560-d61a-cut-content-hunt.md): **code**
 ## The plan the user read
 
 A private artifact (local copy `research/d61b/plan/`) sorted every finding as
-Fix, Keep or Ask, by level. User decisions: True Grit room 27 water "the same
-look and feel as normal water used elsewhere"; Modern 4 room 44 is normal (its
+Fix, Keep or Ask, by level. User decisions: True Grit room 27 water with the same
+look and feel as the normal water elsewhere; Modern 4 room 44 is normal (its
 alien section looks right from eye level) and only its water needs stabilizing;
 Modern 4 borrows a modern sky; the surfacing breath in Modern 4 that sounds like
 Duke 3D's scuba is documented for later (D61C); order: sounds, the grenade,
@@ -123,14 +122,13 @@ big-endian words).
 `sky_borrow.cpp` (D17AO1) now also has a restore mode: in True Grit and Modern 4
 when the level's own slow band is wholly unresolved, the borrowed set is drawn
 whenever the game draws its sky. True Grit gets Duke Hill's set as before; Modern
-4 gets TIME TO KILL's (user: "borrow modern sky"). `build_ttk_sky.py` appends
+4 gets TIME TO KILL's (the user chose to borrow a modern sky). `build_ttk_sky.py` appends
 TIME TO KILL's backdrop and bands to `ttk-sky.pack`: Duke Hill owns x 512-1023
 of the second texture bank, so the bands' texels go to page 7's lower half
 (x 464-511, y 256-383, same UVs) and their six CLUTs to x 448 (page `0x3b` ->
 `0x37`, CLUT index -0x10). GOLD AND GUNS' painted skylight works as before. Every shipped sky is drawn
-this way: the cloud bands ring the horizon and nothing turns overhead (user:
-"they never have the clouds rotating in the centre of it, its always just the
-edges"; checked on DUKE HILL's own sky). So a restored sky leaves out D17AO1's
+this way: the cloud bands ring the horizon and nothing turns overhead (the user
+noted the clouds never rotate in the centre, only at the edges; checked on DUKE HILL's own sky). So a restored sky leaves out D17AO1's
 cloud deck (the bands' second polygon group, built for GOLD AND GUNS'
 skylights, which look straight up): the copy's list ends after the bands' own
 group. True Grit's sky overhead is now the plain backdrop, as DUKE HILL's.
@@ -149,7 +147,7 @@ and face counts differ are left alone. `DNTTK_HIDDEN_LOOK=0` off.
 | Level | Model (type, room) | Source |
 | --- | --- | --- |
 | 4 | 87 (81, room 25: the totem poles by the bridge, the user's report), 8 wing faces | **our painting** `recomp/assets/hidden-levels/true-grit-totem-wing.png` (`paint_totem_wing.py`, 96x32, drawn through the totem's CLUT `0x1438`) |
-| 4 | 87, 20 head faces (y above -1380) | a Drak's face (user: "texture the head to be similar to that of one of the draks ... colored up nice to match the aesthetic of the totem pole"): the lizard guardian's own head profile (page `0x2c`, CLUT `0x2171`, u 64-95 v 160-175) and scales (`0x2271`, u 72-95 v 216-231) from True Grit's raw image, recoloured by brightness into the totem's gold ramp (`0x1438`), one 32x32 block at (912,72); UVs projected from the head's vertices in `DB04MOD.BIN` (sides the profile, snout forward; top, underside and back the scales). The teeth and crest keep their own textures. |
+| 4 | 87, 20 head faces (y above -1380) | a Drak's face (user: texture the head like a Drak's, recoloured to match the totem pole): the lizard guardian's own head profile (page `0x2c`, CLUT `0x2171`, u 64-95 v 160-175) and scales (`0x2271`, u 72-95 v 216-231) from True Grit's raw image, recoloured by brightness into the totem's gold ramp (`0x1438`), one 32x32 block at (912,72); UVs projected from the head's vertices in `DB04MOD.BIN` (sides the profile, snout forward; top, underside and back the scales). The teeth and crest keep their own textures. |
 | 13 | 85 (79, the club's bar fronts) | TIME TO KILL's twin: page `0x239` u e0-ff v 20-3f, CLUT `0xe38` |
 | 13 | 528 (232, room 13) | TIME TO KILL: pages `0x2a`, `0x2e` |
 | 13 | 872 (472/594, rooms 6, 8) | TIME TO KILL: page `0x2b` |
@@ -165,8 +163,8 @@ recurs, recoloured, in any level's raw image. Render:
 `research/before-after/D61B/totem-head-drak-render.png`; in game the 20 faces
 name CLUT `0x1438`, page `0x2e`.
 
-**The totems' collision** (user: "duke cant walk under their wings", then
-"not really able to get overly close to the base"): the poles' object `+0x44`
+**The totems' collision** (user: Duke could not walk under their wings, nor
+get very close to the base): the poles' object `+0x44`
 is model 87's mesh, at once the draw's mesh and the collision box list (header
 `+4`'s low byte the box count, `+8` the boxes: min x, y, z, across, max x, y,
 z, corner radius; shipped props use up to 3). The disc gives one box, the
@@ -214,8 +212,8 @@ before the first tick.
 
 ## 4. Titles
 
-User: "line up all the real level titles so they are actually presented to
-the user when warping to one of the lost levels. currently it says XXX".
+User: show the real level titles when warping to one of the lost levels;
+they read XXX.
 Level names are string ids at `0x800c3d2c` into the text table `0x800c60f4`
 (**code**): True Grit and Modern 4 name strings 93 and 102, both "XXX"; index 30
 names 0, while string 235, "BOSS 4", sits in its slot's place; the animation

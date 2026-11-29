@@ -1,13 +1,12 @@
 # 479 - D23V2 incremental capture measured on the field laptop
 
-Autonomous session of 2026-11-15 (evening) on the field laptop (i7-5600U,
-2 cores / 4 threads, Intel HD Graphics 5500). User: "work on D23V2
-autonomously: measure the incremental snapshot capture against the whole
-copy, PSX_REPLAY_CAPTURE_INC=0 against the default, in the field laptop lab
-recomp/analysis/d23y6. Run at 120 and 180, in UI slots 2, 8 and 9,
-offscreen, interleaved A/B, at least 2 rounds ... Prove it exact here too
-... Acceptance (note 478 section 3): capture GPU time at least halved
-again."
+Session of 2026-11-15 (evening) on the field laptop (i7-5600U,
+2 cores / 4 threads, Intel HD Graphics 5500). Scope (D23V2, selected by the
+user): measure the incremental snapshot capture against the whole copy,
+PSX_REPLAY_CAPTURE_INC=0 against the default, in the field laptop lab
+recomp/analysis/d23y6; at 120 and 180, in UI slots 2, 8 and 9, offscreen,
+interleaved A/B, at least 2 rounds; prove it exact here too. Acceptance
+(note 478 section 3): capture GPU time at least halved again.
 
 Evidence labels: MEASURED, CODE, INFERRED.
 
@@ -115,7 +114,7 @@ the code path is the evidence.
 
 The incremental capture is exact, keeps whole-GPU work, the CPU clock and
 cadence where they were, and takes a third off the capture. The user closed
-D23V2 on that ("it runs fine" ... "yep close it out"), accepting a third
+D23V2 on that (it ran fine), accepting a third
 instead of half. The rest is D23V3 (Todo, low priority): leave the frame bands out of the
 capture where no redraw reads their old contents, or cut the mirror and
 margins (about 0.55 ms that tile selection cannot reach).

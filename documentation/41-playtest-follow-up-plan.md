@@ -16,12 +16,12 @@ The canonical scopes and acceptance criteria are in [the job board](../MODERNIZA
 
 ## Accepted results and evidence limits
 
-- **D07C Done for the bounded user-tested scope.** Aiming is “massively improved.”
+- **D07C Done for the bounded user-tested scope.** Aiming is much improved.
   RPG now shoots where aimed, follows the modern crosshair, and the weapons the
   user tried align correctly through their tested firing/aim modes. Do not infer
   exhaustive weapon/era, assistance-setting or full-campaign human coverage.
 - **D08H furniture movement accepted.** Standing right against the bed and jumping
-  onto it was “perfect”; walking and running off no longer pause Duke. Couch entry
+  onto it worked well; walking and running off no longer pause Duke. Couch entry
   is much easier. Preserve these behaviors as explicit regression requirements.
 - **D08H remains Needs playtest for its other acceptance points.** This report did
   not state a fresh concealed/exposed pipe-bomb test or switch-before-NPC result.
@@ -96,7 +96,7 @@ request may retain truthful failure feedback; never claim an effect happened.
 EDuke32 `source/duke3d/src/text.cpp:458`, `G_PrintGameQuotes`, draws ordinary quote
 text at x=160 in its 320-wide logical coordinates using `TEXT_XCENTER`; y is the
 upper quote base plus configured offset. Reserved quotes have special placement.
-Thus “middle of the screen” is interpreted here as **horizontal centering in the
+Thus the requested middle-of-the-screen placement is interpreted here as **horizontal centering in the
 upper message area**, consistent with the user's Duke3D reference, not vertical
 centering over the crosshair. Make placement easy to adjust if the player meant
 literal screen center. Verify composed output in both renderers and three sizes;
@@ -154,7 +154,7 @@ Read MODERNIZATION_JOBS.md, documentation/00-status.md,
 documentation/09-handoff.md and documentation/41-playtest-follow-up-plan.md
 in ..
 
-Work autonomously in this order: D08G2, D08I, D08J, D08K, D08A1.
+Work in this order: D08G2, D08I, D08J, D08K, D08A1.
 These jobs are selected; do not ask me to choose again. D19B is backlog only
 and stays deferred with the modern menu redesign.
 

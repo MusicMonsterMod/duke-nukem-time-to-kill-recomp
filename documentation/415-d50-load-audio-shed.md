@@ -4,8 +4,8 @@ Status: Needs playtest (2026-11-08; the energy-weapon stalls found and fixed, se
 
 ## Report
 
-During the D41B playtest the user felt a slowdown (and "maybe a touch of
-audio crackle") while firing the energy weapon in their UI slot 8. The
+During the D41B playtest the user felt a slowdown (and perhaps a touch of
+audio crackle) while firing the energy weapon in their UI slot 8. The
 session logs of 2026-11-08 showed the cause was not the weapon: in four of
 five sessions (09:44, 10:42, 11:14, 11:26) the governor logged
 `audio running low (38-59 of 180 ms)` a few seconds after the savestate
@@ -77,10 +77,9 @@ private slot 8 copy, 180 Hz, internal scale 3, real audio into the null sink
 
 ## Follow-up: still felt in slot 8 (2026-11-08)
 
-User, after the change: "its still happening! it's very specifically
-triggered when you fire the energy weapon in that corner", "for all i know
-this root may run far deeper", and: fire "all around, left to right up and
-down ... at human speed". The 12:00 session log showed no shed at all (the
+User, after the change: it still happened, specifically when firing the
+energy weapon in that corner; the root might run far deeper; test by firing
+all around, left to right and up and down, at human speed. The 12:00 session log showed no shed at all (the
 change held), so what remains is a cost the governor does not see.
 
 Not reproduced in the lab (private slot 8 copy, first person as saved,
@@ -103,7 +102,7 @@ the player's game will show which of these went wrong.
 
 ## Root cause: the energy beam starves the redraws (2026-11-08)
 
-User: "do whatever it takes. WHATEVER it takes".
+The user asked for a complete fix, whatever it took.
 
 Player profile (12:17 session, `PSX_PROF_WALL=1 PSX_PROF_STACKS`, analysers
 `recomp/analysis/d41b/stalls.py`, `gaps.py`, `lift.py`; local): the stalls
@@ -178,5 +177,5 @@ scale 3, offscreen; `corner` with `SWEEP=1`, `PLUG=1`, `PSX_GL_FLUSH_DIAG=1`):
 
 ## Closeout
 
-User-confirmed in slot 8 ("it is now fixed!!!!") and closed 2026-11-08.
+User-confirmed fixed in slot 8 and closed 2026-11-08.
 The limits above stay as known follow-ups.

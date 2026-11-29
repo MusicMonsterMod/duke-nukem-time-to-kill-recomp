@@ -1,8 +1,7 @@
 # D41Z - Caged wall lamps give light
 
-2026-11-22. **Done, user-accepted** ("its perfect!! lock it in and close it out"). User, closing D17BO: "these lamps are not
-emitters, so we need to do the same kind of thing as we have been doing with
-other objects" (UI slot 12, LEVEL00 subway tunnel).
+2026-11-22. **Done, user-accepted**. User, closing D17BO: these lamps were not
+emitters and needed the same treatment as the other objects (UI slot 12, LEVEL00 subway tunnel).
 
 Private runs only: lab `recomp/analysis/d41z/` (local; `probe.py` from the
 D41Y probe, private profile and a copy of the lab cards with the slot 12

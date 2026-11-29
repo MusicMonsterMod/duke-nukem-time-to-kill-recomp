@@ -2837,9 +2837,12 @@ freezes in level 0, the doorway hold at video 10:33 (not reproduced).
 
 ### D17BF7 - What makes a fighting enemy expensive
 
-**Status: Todo (backlog, filed at the D17BF5 closeout 2026-11-29).
-Dependencies: D17BF5 (Done).** [Note 578](../documentation/578-d17bf5-enemy-pool-report.md)
-section 4, option B.
+**Status: Done (2026-11-29, report accepted: "I'm very happy with the research
+piece and lessons learned. let's lock it in and close it out"),
+[note 580](../documentation/580-d17bf7-fighting-enemy-cost.md). Follow-ups filed:
+D17BF9 (proposal 1), D17BF10 (proposals 2, 3, 8), D17BF11 (proposal 4).
+Dependencies: D17BF5 (Done).**
+[Note 578](../documentation/578-d17bf5-enemy-pool-report.md) section 4, option B.
 Each fighting enemy costs about 4-5 ms of host time per game update on the
 desktop, and the emulation thread is at a full core with 12-13. Profile by
 guest routine (not host stacks) with 15 fighting enemies (level 9, the
@@ -2848,6 +2851,46 @@ and drawing, and the emulation thread's own overhead (`ttk_ft_edge_slow` 15%
 of host time). Report first: which routines to rebuild natively with exact
 validation, and the expected gain. Its numbers set the size of D17BF8's near
 tier.
+
+Work log, 2026-11-29 (report, [note 580](../documentation/580-d17bf7-fighting-enemy-cost.md)):
+
+- Lab (`recomp/analysis/d17bf7/`, local): level 9 fresh, god mode, 0 to 13 enemies
+  fighting near Duke, CPU SPEED 150%, 180 Hz, offscreen on the desktop GPU, dev
+  build. A fighting enemy costs 4.8-8.3 ms of emulation-thread time per game
+  update (light to heavy fire); at 13: guest code 33%, dispatch 30%, title hooks
+  19%, devices 18%.
+- Guest callers: generated calls are CPS, so the host stack holds only the
+  innermost guest function. New developer-only profiler option `PSX_PROF_GUEST=1`
+  (`host_profiler.c`, exported into the framework patch; verified on a pristine
+  pinned checkout, 85 files identical) keeps the guest `$ra`, `$sp` and 256 stack
+  words per sample; `gstack.py` unwinds exactly from each function's prologue.
+- Findings:
+  - The skeleton pose `0x80098204` (drawing and hit tests, per-joint helpers,
+    normalise, compose) is 1.1-2.3 ms per enemy.
+  - Drawing is about 1 ms.
+  - The gunfire hit tests (`0x8006d980` -> `0x80076984` -> `0x80076330` ->
+    `0x80075f0c`) are 0.3-1.3 ms.
+  - The 180 Hz joint blending in `frame_replay.cpp` is 0.3-0.5 ms.
+  - The game's own `add` -> `addu` patch of the normalise core `0x800b3d9c`
+    sends every call through the overlay loader: 6% of the thread with no
+    enemies, 9-10% in a crowd. The generated code never traps, so the EXE body
+    is equivalent.
+  - The AI decision code itself is cheap.
+  - Note 578's "fast-timing edge 15%" was device work nested under the edge.
+- Proposals (note 580 section 6):
+  1. accept the EXE body for that patch;
+  2. a native exact pose;
+  3. a native exact hit test;
+  4. a cheaper joint blend;
+  5. then a native live object pass;
+  6. device work off the thread;
+  7. emitter direct calls;
+  8. the emulated-cycle charge choice.
+
+  Proposals 1-4 estimated at 31-41% of an enemy's cost. Near-tier sizing for
+  D17BF8 in section 7.
+- Not established: emulated cycles per routine, exact call counts, laptop and
+  citadel figures.
 
 ### D17BF8 - Horde tier: near, medium, far enemies
 
@@ -2865,6 +2908,51 @@ and cheaper drawing for hundreds in view (14 dormant enemies in view already
 cost 30 -> 24 updates a second). Design report first: tier rules, handover,
 what the medium tier keeps of TTK's behaviour (a fidelity choice for the
 user), placement format, draw budget. New maps are out of scope.
+
+### D17BF9 - Patched normalise runs its compiled body
+
+**Status: Todo (backlog, filed at the D17BF7 closeout 2026-11-29).
+Dependencies: D17BF7 (Done).** [Note 580](../documentation/580-d17bf7-fighting-enemy-cost.md)
+sections 5 and 6, proposal 1.
+
+The game rewrites `add` to `addu` at `0x800b3dbc`/`0x800b3dc0` inside the vector
+normalise core `0x800b3d9c` ([note 83](../documentation/83-opening-responsiveness.md)),
+so every call runs the cached overlay variant through the overlay loader (5.8%
+of the emulation thread with no enemies, 9-10% in a crowd). No generated `add`
+traps, so the EXE's compiled body is the same function. Accept it for exactly
+these two words (a recorded code-identity equivalence, codegen hash unchanged).
+Validate: the note 83 native/interpreter comparison against the EXE body, PGXP
+equivalence of the ADD/ADDU words, 0 differing pixels, Vanilla screenshots
+byte-identical; measure the thread with 0 and 13 fighting enemies (`recomp/analysis/d17bf7/`).
+
+### D17BF10 - Native skeleton pose and actor hit test
+
+**Status: Todo (backlog, filed at the D17BF7 closeout 2026-11-29).
+Dependencies: D17BF9.** [Note 580](../documentation/580-d17bf7-fighting-enemy-cost.md)
+proposals 2, 3 and 8.
+
+A native host port of the skeleton pose `0x80098204` with its per-joint
+rotation builders (`0x8002a564`-`0x8002b4d8`), normalise and compose, entered
+through an entry hook and writing the same joint matrices and GTE state (the
+D23N2 pattern, note 456; note 477 replays `0x80098204` exactly). Then the actor
+hit test under the round segment query (`0x80076984` -> `0x80076330` ->
+`0x80075f0c` -> `0x80074b18`), optionally reusing a pose already built in the
+same update with unchanged inputs. Modernized only; Vanilla keeps the original
+code. A check mode compares every store and GTE state; damage trace A/B. The
+emulated-cycle charge (the original's, or less in Modernized extended) is a user
+choice. Expected 0.8-2.0 ms per fighting enemy per game update.
+
+### D17BF11 - Cheaper 180 Hz joint blending
+
+**Status: Todo (backlog, filed at the D17BF7 closeout 2026-11-29).
+Dependencies: D17BF7 (Done).** [Note 580](../documentation/580-d17bf7-fighting-enemy-cost.md)
+proposal 4.
+
+`frame_replay.cpp` recomputes joint quaternions at every present (`blend_rot`,
+`to_quat`, `from_quat`, `append_xf`; 0.25-0.4 ms per fighting enemy per update
+on the emulation thread). Convert each joint's keyframes once per game update or
+move the blend to the redraw workers; give `psx_mod_function_entry` a direct
+table. Pictures identical at 180 and 120 Hz (0 differing pixels).
 
 ### D17BG - Sandstone room ceiling face drops out to black
 

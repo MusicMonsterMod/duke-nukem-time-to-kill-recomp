@@ -13381,10 +13381,10 @@ index 62c387d0..3f6fbeb3 100644
              int x = (lw > dw + margin) ? (lw - dw - margin) : margin;
 diff --git a/runtime/src/host_profiler.c b/runtime/src/host_profiler.c
 new file mode 100644
-index 00000000..9dbc0b7d
+index 00000000..bf2c3426
 --- /dev/null
 +++ b/runtime/src/host_profiler.c
-@@ -0,0 +1,243 @@
+@@ -0,0 +1,268 @@
 +/* host_profiler.c - developer sampling profiler for the emulation thread.
 + *
 + * PSX_PROF=FILE samples the thread that calls host_profiler_start() every 1 ms
@@ -13395,6 +13395,10 @@ index 00000000..9dbc0b7d
 + * spends blocked (GPU synchronisation, sleeps) is counted where it waits.
 + * PSX_PROF_STACKS=FILE also keeps each sample's call stack (executable frames,
 + * innermost first; one "#stack" line per sample) for inclusive attribution.
++ * PSX_PROF_GUEST=1 (with PSX_PROF_STACKS) also keeps the guest $ra, $sp and
++ * the 256 words above $sp at each sample ("ra=.. sp=.. g=w,w,..." after the
++ * host frames), so an analyser can rebuild guest callers: generated calls
++ * return through the dispatcher, so the host stack does not hold them (D17BF7).
 + * Thread CPU-clock timers fire at the kernel tick at best, so CPU-time
 + * profiles undercount at short intervals; compare shares, not totals.
 + * Inert unless the variable is set. Linux only. */
@@ -13453,6 +13457,20 @@ index 00000000..9dbc0b7d
 +/* D23Z: PSX_PROF_FRAMES=1 tags each stack sample with the field counter
 + * ("#stack@FIELD ..."), so a one-off slow field can be attributed. */
 +static uint32_t *s_stack_frame = NULL;
++#define GUEST_WORDS 256
++typedef struct { uint32_t ra, sp, w[GUEST_WORDS]; } GuestSample;
++static GuestSample *s_guest = NULL;
++struct CPUState; extern struct CPUState *debug_cpu_ptr; extern uint8_t *g_psx_ram;
++static void guest_sample(GuestSample *g) {
++    memset(g, 0, sizeof *g);
++    const uint32_t *gpr = (const uint32_t *)debug_cpu_ptr;   /* CPUState starts with gpr[32] */
++    if (!gpr || !g_psx_ram) return;
++    g->ra = gpr[31]; g->sp = gpr[29];
++    const uint32_t seg = g->sp >> 24, off = g->sp & 0x00FFFFFFu;
++    if ((seg != 0x80u && seg != 0x00u && seg != 0xA0u) || off >= 0x200000u) return;   /* main RAM stacks only */
++    for (int i = 0; i < GUEST_WORDS && off + 4u * (uint32_t)i + 4u <= 0x200000u; i++)
++        memcpy(&g->w[i], g_psx_ram + off + 4u * (uint32_t)i, 4);
++}
 +static uint64_t s_first_frame=0,s_last_frame=0;
 +extern uint64_t s_frame_count;
 +/* D23Y8 lab fix (2026-11-17): backtrace() from this handler segfaulted inside
@@ -13517,6 +13535,7 @@ index 00000000..9dbc0b7d
 +            if (f >= s_exe_lo && f < s_exe_hi) out[k++] = f;
 +        }
 +        if (s_stack_frame) s_stack_frame[s_stack_count] = (uint32_t)s_frame_count;
++        if (s_guest) guest_sample(&s_guest[s_stack_count]);
 +        s_stack_n[s_stack_count++] = (uint8_t)k;
 +    }
 +    if (s_callers && (pc < s_exe_lo || pc >= s_exe_hi)) {
@@ -13572,6 +13591,11 @@ index 00000000..9dbc0b7d
 +                if (s_stack_frame) fprintf(g, "#stack@%u", s_stack_frame[i]);
 +                else fputs("#stack", g);
 +                for (int k = 0; k < s_stack_n[i]; k++) fprintf(g, " 0x%llx", (unsigned long long)(s_stacks[i][k] - s_base));
++                if (s_guest) {
++                    const GuestSample *q = &s_guest[i];
++                    fprintf(g, " ra=%08x sp=%08x g=", q->ra, q->sp);
++                    for (int k = 0; k < GUEST_WORDS; k++) fprintf(g, k ? ",%x" : "%x", q->w[k]);
++                }
 +                fputc('\n', g);
 +            }
 +            fclose(g);
@@ -13603,7 +13627,8 @@ index 00000000..9dbc0b7d
 +    { const char *c = getenv("PSX_PROF_REPLAY"); s_replay_only = c && c[0] == '1'; }
 +    { const char *c = getenv("PSX_PROF_STACKS");
 +      if (c && *c) { s_stacks = calloc(STACK_SAMPLES, sizeof *s_stacks); s_stack_n = calloc(STACK_SAMPLES, 1); s_stack_count = 0;
-+        const char *fr = getenv("PSX_PROF_FRAMES"); if (fr && fr[0] == '1') s_stack_frame = calloc(STACK_SAMPLES, sizeof *s_stack_frame); } }
++        const char *fr = getenv("PSX_PROF_FRAMES"); if (fr && fr[0] == '1') s_stack_frame = calloc(STACK_SAMPLES, sizeof *s_stack_frame);
++        const char *gs = getenv("PSX_PROF_GUEST"); if (gs && gs[0] == '1') s_guest = calloc(STACK_SAMPLES, sizeof *s_guest); } }
 +    if (s_callers || s_stacks) { void *warm[4]; backtrace(warm, 4); }   /* load the unwinder now */
 +    struct sigaction sa;
 +    memset(&sa, 0, sizeof sa);

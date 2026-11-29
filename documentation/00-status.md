@@ -1,5 +1,27 @@
 # Current status - 2026-10-04
 
+## 2026-11-29 - D17BF7 closed out (Done)
+
+User: "I'm very happy with the research piece and lessons learned. let's lock it in and close it out". D17BF7 Done as a report ([note 580](580-d17bf7-fighting-enemy-cost.md)); filed D17BF9 (patched normalise runs its compiled body), D17BF10 (native skeleton pose and actor hit test), D17BF11 (cheaper 180 Hz joint blending).
+
+## 2026-11-29 - D17BF7 fighting-enemy cost (Report ready)
+
+[Note 580](580-d17bf7-fighting-enemy-cost.md).
+
+- Research only: no game or title code changed. Developer-only profiler option
+  `PSX_PROF_GUEST=1` (framework).
+- A fighting enemy costs 4.8-8.3 ms of emulation-thread time per game update
+  (desktop dev build, level 9, CPU SPEED 150%, 180 Hz).
+- The largest parts:
+  - skeleton poses `0x80098204` with the dispatch of their maths calls: 1.1-2.3
+    ms;
+  - drawing: about 1 ms;
+  - gunfire hit tests: 0.3-1.3 ms;
+  - our 180 Hz joint blending: 0.3-0.5 ms.
+- The game's `add` -> `addu` patch at `0x800b3d9c` costs 6-10% of the thread
+  through the overlay loader in every level.
+- Proposals wait for the user.
+
 ## 2026-11-29 - D17BF6 closed out (Done)
 
 User: "lock it in and close it out". The enemy pool lives in pinned mod memory in Modernized extended (a slot for every spawner row, at most 64; the heap keeps that memory; savestates carry it in a `PIN1` tail). Playtest fix: items held after an E stow show in the eye view (D63). Filed: D64 (dropped key card under the floor). See [note 579](579-d17bf6-enemy-pool-in-mod-memory.md).

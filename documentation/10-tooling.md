@@ -417,7 +417,10 @@ waits); thread CPU-clock samples fire at the kernel tick at best, so compare
 their shares, not totals. `PSX_PROF_STACKS=FILE` also writes each sample's
 call stack (`recomp/analysis/d17ar3/incl.py` and `cats.py` give inclusive
 shares); `PSX_PROF_CALLERS_SKIP=N` attributes external time N frames further
-out. `DNTTK_REPLAY_SHED=0` keeps presents at full rate when emulation falls
+out. `PSX_PROF_GUEST=1` (with `PSX_PROF_STACKS`) appends the guest `$ra`, `$sp`
+and the 256 words above `$sp` to each stack sample: generated calls are CPS, so
+the host stack holds only the innermost guest function. D17BF7's `gstack.py`
+unwinds guest callers exactly from function prologues (note 580). `DNTTK_REPLAY_SHED=0` keeps presents at full rate when emulation falls
 behind, to measure a scene's real cost (note 338). Player
 sessions run with `PSX_FORENSICS=0` (the runtime's always-on forensic rings
 quiet, no per-frame VRAM readback); set `PSX_FORENSICS=1` or launch with

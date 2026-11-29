@@ -1,5 +1,25 @@
 # Next-session handoff
 
+## 2026-11-29 - D17BF7 closed out (Done)
+
+Report accepted ([note 580](580-d17bf7-fighting-enemy-cost.md)). Next in order: D17BF9 (patched normalise, framework, small), then D17BF10 (native pose and hit test), D17BF11 (joint blending) independently. Developer-only `PSX_PROF_GUEST=1` is in the framework patch.
+
+### Earlier: D17BF7 report ready
+
+[Note 580](580-d17bf7-fighting-enemy-cost.md), waiting for the user's choice
+among proposals 1-8 (section 6).
+
+- Recommended order:
+  1. accept the EXE's compiled `0x800b3d9c` for the game's own `add` -> `addu`
+     patch (framework, small, game-wide);
+  2. a native exact skeleton pose `0x80098204`;
+  3. a native exact actor hit test;
+  4. a cheaper 180 Hz joint blend.
+- Developer-only `PSX_PROF_GUEST=1` in `host_profiler.c` (exported into the
+  framework patch).
+- Lab: `recomp/analysis/d17bf7/` (local): `prof.py` then `ana.py`, `gstack.py`,
+  `groups.py`, `tree.py`.
+
 ## 2026-11-29 - D17BF6 closed out (Done)
 
 User: "lock it in and close it out". New hooks `0x8002B8BC` and `0x8002B834` in `game.local.toml`: other machines regenerate (`psxrecomp_cli.py generate`) before building. Open observations, not reproduced (D17BF6 work log): a one-off 548 MB growth with two short freezes in level 0, a 1.4 s doorway hold in the sewers. Next candidate: D17BF7 (what makes a fighting enemy expensive). D64 closed Done: the user confirmed carriers drop the key card where it can be picked up (after the D63 fix).

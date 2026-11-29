@@ -820,7 +820,7 @@ Acceptance: user playtest of switching to and from the RPG.
 
 ### D63B - Purpose-built first-person RPG launcher (option D)
 
-**Status: Todo (user plan 2026-11-29). Dependencies: D63A.** The second half
+**Status: Cancelled 2026-11-29, no action necessary (user: "we dont need the blender version at all i think, cancel that job as no action necessary"). Dependencies: D63A.** The second half
 of the user's choice of D63A option E ("It's gotta be our option E there for
 sure! let's begin with B"): a new eye-view RPG launcher built in Blender to
 the accepted style guide ([note 265](../documentation/265-native-mesh-art-style.md))

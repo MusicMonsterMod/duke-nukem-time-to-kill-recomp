@@ -2,7 +2,7 @@
 
 ## 2026-11-29 - D63A closed out (Done)
 
-User-accepted: "its perfect, thats it. lock it in and close it out". The Modernized first-person RPG deploys its twin tubes smoothly as it rises (armed 383-550 ms from the press, was 517-651) instead of its 30 Hz fold flipbook, with the direct-swap fold, the stale fold and the stray glove fixed. New backlog job D63B: a purpose-built launcher with hands. See [note 576](576-d63a-rpg-deploy.md).
+User-accepted: "its perfect, thats it. lock it in and close it out". The Modernized first-person RPG deploys its twin tubes smoothly as it rises (armed 383-550 ms from the press, was 517-651) instead of its 30 Hz fold flipbook, with the direct-swap fold, the stale fold and the stray glove fixed. Backlog job D63B (a purpose-built launcher with hands) was opened and then cancelled by the user (no action necessary). See [note 576](576-d63a-rpg-deploy.md).
 
 ## 2026-11-29 - D63A RPG deploy (Needs playtest)
 

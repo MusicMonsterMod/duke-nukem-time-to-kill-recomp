@@ -105,6 +105,7 @@ and 0.87 with redraws at 0.43, 0.50, 0.81, 0.86). Captures:
   decides them.
 - The original's panels (fold states 1-2) are not reproduced: option B uses
   the armed mesh's own parts. Option D (a purpose-built launcher with hands)
-  is the planned follow-up under option E: backlog job D63B.
+  was planned as D63B, cancelled by the user on 2026-11-29 (no action
+  necessary).
 - Not exercised live: traversal redraws with the RPG, the Incendiary RPG
   (same meshes and slot mapping), rockets picked up while drawn empty.

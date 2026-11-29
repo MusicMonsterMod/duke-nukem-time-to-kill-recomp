@@ -202,7 +202,13 @@ constexpr uint32_t camera_base=0x800d6eb0, duke=0x800d7198;
 constexpr int max_actors=64, max_joints=48;
 struct Mat {int16_t m[9]; int16_t pad; int32_t t[3];};
 static_assert(sizeof(Mat)==0x20,"PsyQ MATRIX");
-struct ActorState {uint32_t actor=0, mats=0, model=0; int joints=0; Mat mat[max_joints];};
+// D17BF11: each matrix's blend decomposition, filled at its first blend.
+struct Quat {double w,x,y,z;};
+struct RotDec {
+    Quat q; double s[3]; double res[9];
+    uint8_t state=0;   // 0 not computed, 1 ok, 2 degenerate (a column under 256)
+};
+struct ActorState {uint32_t actor=0, mats=0, model=0; int joints=0; Mat mat[max_joints]; mutable RotDec dec[max_joints];};
 // D52: base is the camera's address (camera_base, or the game-owned camera
 // the composition draws from: security monitors, scripted views).
 struct CameraState {int16_t rot[9]; int16_t distance; int32_t anchor[3]; uint32_t room;
@@ -256,7 +262,7 @@ bool read_actor(uint32_t actor,ActorState& a) {
     if(!ram_ok(a.model,4) || !ram_ok(a.mats,0x20)) return false;
     a.joints=psx_mod_read_byte(a.model);
     if(a.joints<=0 || a.joints>max_joints || !ram_ok(a.mats,0x20u*a.joints)) return false;
-    for(int j=0;j<a.joints;++j) a.mat[j]=read_mat(a.mats+0x20u*j);
+    for(int j=0;j<a.joints;++j) {a.mat[j]=read_mat(a.mats+0x20u*j);a.dec[j].state=0;}
     return true;
 }
 void capture_state(InterpState& st) {
@@ -286,7 +292,6 @@ void capture_state(InterpState& st) {
 }
 
 // Rotation part of a Q12 matrix to a unit quaternion and back (row major).
-struct Quat {double w,x,y,z;};
 Quat to_quat(const double r[9]) {
     Quat q;
     const double tr=r[0]+r[4]+r[8];
@@ -338,6 +343,88 @@ bool blend_rot(const int16_t a[9],const int16_t b[9],double alpha,int16_t out[9]
         }
     }
     return true;
+}
+// D17BF11: blend_rot split in two. The half that depends on one matrix only
+// (column scales, unit quaternion, what the quaternion round trip loses) is
+// computed once per captured matrix and kept with its frame; each present
+// then pays only the slerp. The arithmetic is blend_rot's, operation for
+// operation (no -march, no fast-math: the doubles are the same), so the
+// output is the same halfwords; DNTTK_BLEND_CHECK runs both and compares.
+// A negated quaternion gives the same from_quat matrix exactly (every term is
+// a product of two components), so the residual of b does not depend on the
+// sign blend_rot picks for it.
+static_assert(sizeof(RotDec)<=136,"RotDec size");
+bool decompose(const int16_t a[9],RotDec& d) {
+    double ra[9];
+    for(int c=0;c<3;++c) {
+        d.s[c]=std::sqrt((double)a[c]*a[c]+(double)a[3+c]*a[3+c]+(double)a[6+c]*a[6+c]);
+        if(d.s[c]<256) {d.state=2;return false;}
+        for(int r=0;r<3;++r) ra[3*r+c]=a[3*r+c]/d.s[c];
+    }
+    d.q=to_quat(ra);
+    double fa[9];from_quat(d.q,fa);
+    for(int c=0;c<3;++c) for(int r=0;r<3;++r) {const int i=3*r+c;d.res[i]=a[i]-fa[i]*d.s[c];}
+    d.state=1;
+    return true;
+}
+uint64_t blend_decs=0,blend_dec_reuse=0,blend_checks=0,blend_diffs=0;
+const RotDec* dec_of(const int16_t m[9],RotDec& d) {
+    if(d.state==0) {decompose(m,d);++blend_decs;}
+    else ++blend_dec_reuse;
+    return d.state==1 ? &d : nullptr;
+}
+bool blend_dec(const RotDec& da,const RotDec& db,double alpha,int16_t out[9]) {
+    const Quat qa=da.q; Quat qb=db.q;
+    double dot=qa.w*qb.w+qa.x*qb.x+qa.y*qb.y+qa.z*qb.z;
+    if(dot<0) {qb={-qb.w,-qb.x,-qb.y,-qb.z};dot=-dot;}
+    if(dot<0.5) return false;
+    double wa=1-alpha,wb=alpha;
+    if(dot<0.9995) {
+        const double th=std::acos(std::min(dot,1.0)),st=std::sin(th);
+        wa=std::sin((1-alpha)*th)/st; wb=std::sin(alpha*th)/st;
+    }
+    Quat q{wa*qa.w+wb*qb.w,wa*qa.x+wb*qb.x,wa*qa.y+wb*qb.y,wa*qa.z+wb*qb.z};
+    const double n=std::sqrt(q.w*q.w+q.x*q.x+q.y*q.y+q.z*q.z);
+    q={q.w/n,q.x/n,q.y/n,q.z/n};
+    double r[9];from_quat(q,r);
+    for(int c=0;c<3;++c) {
+        const double sc=da.s[c]+(db.s[c]-da.s[c])*alpha;
+        for(int row=0;row<3;++row) {
+            const int i=3*row+c;
+            const double res=(1-alpha)*da.res[i]+alpha*db.res[i];
+            out[i]=(int16_t)std::lround(std::clamp(r[i]*sc+res,-32768.0,32767.0));
+        }
+    }
+    return true;
+}
+// DNTTK_BLEND_CACHE=0: blend_rot at every present (the path before D17BF11).
+// DNTTK_BLEND_CHECK=1: both, every output compared; a summary every 200,000
+// blends and at exit. DNTTK_BLEND_FAULT=1 (negative control) flips the
+// cached result's low bit on every 997th blend so the check must report it.
+const bool blend_cache_on=[]{const char* e=std::getenv("DNTTK_BLEND_CACHE");return !(e && e[0]=='0' && !e[1]);}();
+const bool blend_check=[]{const char* e=std::getenv("DNTTK_BLEND_CHECK");return e && e[0]=='1';}();
+const bool blend_fault=[]{const char* e=std::getenv("DNTTK_BLEND_FAULT");return e && e[0]=='1';}();
+void blend_check_report(const char* when) {
+    std::fprintf(stderr,"[TTK blend check] %s: %llu compared, %llu differing; decompositions %llu made, %llu reused\n",when,
+        (unsigned long long)blend_checks,(unsigned long long)blend_diffs,(unsigned long long)blend_decs,(unsigned long long)blend_dec_reuse);
+}
+// One joint: m0 (cache d0) toward m1 (cache d1). Same result as blend_rot.
+bool blend_joint(const int16_t m0[9],RotDec& d0,const int16_t m1[9],RotDec& d1,double alpha,int16_t out[9]) {
+    if(!blend_cache_on) return blend_rot(m0,m1,alpha,out);
+    const RotDec* a=dec_of(m0,d0); const RotDec* b=a ? dec_of(m1,d1) : nullptr;
+    bool ok=a && b && blend_dec(*a,*b,alpha,out);
+    if(blend_check) {
+        static bool hooked=[]{std::atexit([]{blend_check_report("exit");});return true;}();(void)hooked;
+        int16_t ref[9]; std::memcpy(ref,out,sizeof ref);
+        const bool rok=blend_rot(m0,m1,alpha,ref);
+        if(blend_fault && ok && blend_checks%997==0) out[0]^=1;
+        bool same=rok==ok && (!ok || std::memcmp(ref,out,sizeof ref)==0);
+        if(!same && blend_diffs<20) std::fprintf(stderr,"[TTK blend check] differ: alpha=%.9f ok %d/%d out0 %d ref0 %d\n",alpha,(int)ok,(int)rok,out[0],ref[0]);
+        blend_diffs+=!same;
+        if(++blend_checks%200000==0) blend_check_report("progress");
+        if(blend_fault) {std::memcpy(out,ref,sizeof ref);ok=rok;}
+    }
+    return ok;
 }
 int32_t lerp_i(int32_t a,int32_t b,double alpha) {return (int32_t)std::lround(a+(double)(b-a)*alpha);}
 // D10H8: past the newest pose (alpha > 1) a position runs on at the speed
@@ -418,6 +505,7 @@ struct Frame {
     struct Xf {uint32_t obj; uint16_t seq, pad; Mat m;};
     static constexpr int max_xf=512;
     Xf xf[max_xf];
+    mutable RotDec xf_dec[max_xf];   // D17BF11
     int nxf=0;
     bool xf_done=false;
     bool frontend=false;   // D17T: a frontend image (no mouse look, longer interval)
@@ -542,7 +630,7 @@ uint32_t build_params(const InterpState& a,const InterpState& b,double alpha,uin
             if(tx*tx+ty*ty+tz*tz>(long)1536*1536) {ok=false;break;}
             patch[j].addr=x.mats+0x20u*j;
             patch[j].mat=m0;
-            if(!blend_rot(m0.m,m1.m,ar,patch[j].mat.m)) {ok=false;break;}
+            if(!blend_joint(m0.m,x.dec[j],m1.m,y->dec[j],ar,patch[j].mat.m)) {ok=false;break;}
             for(int k=0;k<3;++k) patch[j].mat.t[k]=lerp_x(m0.t[k],m1.t[k],alpha,w?&w->mat[j].t[k]:nullptr);
         }
         if(!ok) {++skipped_actors;continue;}
@@ -581,7 +669,7 @@ uint32_t append_xf(const Frame& a,const Frame& b,double alpha,uint8_t* out,uint3
             long tx=(long)m1.t[0]-m0.t[0],ty=(long)m1.t[1]-m0.t[1],tz=(long)m1.t[2]-m0.t[2];
             if(tx*tx+ty*ty+tz*tz>(long)1536*1536) {ok=false;break;}
             blend[k]=a.xf[i+k];
-            if(!blend_rot(m0.m,m1.m,ar,blend[k].m.m)) {ok=false;break;}
+            if(!blend_joint(m0.m,a.xf_dec[i+k],m1.m,b.xf_dec[j+k],ar,blend[k].m.m)) {ok=false;break;}
             for(int c=0;c<3;++c) blend[k].m.t[c]=lerp_x(m0.t[c],m1.t[c],alpha,jz>=0?&z->xf[jz+k].m.t[c]:nullptr);
         }
         if(ok && used+n*sizeof(Frame::Xf)<=params_max) {
@@ -1002,6 +1090,23 @@ bool apply_late(const InterpState& a,const InterpState& b,double alpha,Params& p
     }
     return true;
 }
+// D17BF11 DNTTK_BLEND_TIME=1: host time of the gameplay jobs' pose and
+// transform blends (build_params + append_xf), reported every 2,000 jobs as
+// microseconds a job and a game update (the frames the jobs were drawn from).
+const bool blend_time=[]{const char* e=std::getenv("DNTTK_BLEND_TIME");return e && e[0]=='1';}();
+uint64_t blend_time_ns=0,blend_time_jobs=0,blend_time_first=0,blend_time_last=0;
+uint64_t blend_time_mats0=0,blend_time_xf0=0;
+void blend_time_report(uint64_t serial) {
+    if(!blend_time_jobs) {blend_time_first=serial;blend_time_mats0=blended_mats;blend_time_xf0=blended_xf;}
+    blend_time_last=serial;
+    if(++blend_time_jobs<2000) return;
+    const double frames=(double)std::max<uint64_t>(1,blend_time_last-blend_time_first);
+    std::fprintf(stderr,"[TTK blend time] %.2f us a job, %.1f us a game update; %.0f joint and %.0f transform blends a job (%s)\n",
+        blend_time_ns/1e3/blend_time_jobs,blend_time_ns/1e3/frames,
+        (double)(blended_mats-blend_time_mats0)/blend_time_jobs,(double)(blended_xf-blend_time_xf0)/blend_time_jobs,
+        blend_cache_on ? "cached" : "per present");
+    blend_time_ns=0;blend_time_jobs=0;
+}
 // Build and submit one redraw job of base toward next at alpha.
 uint32_t submitted_menu=0;   // D19C: menu signature of the image the last job draws from
 int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_ms) {
@@ -1052,7 +1157,9 @@ int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_
     if(back && (back->frontend || !back->xf_done)) back=nullptr;
     extrap.on=back!=nullptr;
     if(back) {extrap.sab=std::max(next.time_ms-base.time_ms,1.0);extrap.sza=std::max(base.time_ms-back->time_ms,1.0);extrap.ext_ms=(alpha-1.0)*extrap.sab;}
+    const auto bt0=blend_time ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     uint32_t len=build_params(base.state,next.state,interp_off ? 0.0 : interp_full ? 1.0 : alpha,param_buffer,back?&back->state:nullptr);
+    if(blend_time) blend_time_ns+=(uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-bt0).count();
     {
         Params p; std::memcpy(&p,param_buffer,sizeof p);
         p.near=drawn.near; p.serial=base.serial;
@@ -1087,7 +1194,12 @@ int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_
             else render_state_blend_mask(param_buffer+at,next.render,ra);
         }
     }
+    const auto bt1=blend_time ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     len=append_xf(base,next,interp_off ? 0.0 : interp_full ? 1.0 : alpha,param_buffer,len,back);
+    if(blend_time) {
+        blend_time_ns+=(uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-bt1).count();
+        blend_time_report(base.serial);
+    }
     extrap.on=false;
     // Tagged with the base serial: released with the base frame, which is
     // older, so the newer frame's slot is still held (oldest slot reused first).
@@ -2816,6 +2928,7 @@ void transform_load(CPUState* cpu,uint32_t) {
     if(!psx_mod_replay_active()) {
         if(!rec_frame || rec_frame->xf_done || rec_frame->nxf>=Frame::max_xf) return;
         if(!(m>=0x80010000u && m+0x20u<=0x80200000u) && !((m&0x1fffffffu)>=0x1f000000u)) return;
+        rec_frame->xf_dec[rec_frame->nxf].state=0;
         rec_frame->xf[rec_frame->nxf++]={xf_obj,seq,0,read_mat(m)};
         return;
     }

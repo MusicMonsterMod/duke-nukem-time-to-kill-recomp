@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-11-29 - D17BF11 closed out (Done)
+
+User: "perfect. lock it in close it out. excellent". The cached blend decompositions and the direct entry-hook table stay on ([note 583](583-d17bf11-joint-blend-cache.md)).
+
+### Earlier: D17BF11 implemented
+
+Modernized redraws reuse each captured joint matrix's and object transform's blend decomposition (column scales, quaternion, residual) instead of recomputing it at every present. The framework's `psx_mod_function_entry` probes a direct table instead of scanning all 83 hook addresses ([note 583](583-d17bf11-joint-blend-cache.md)). Exact: `DNTTK_BLEND_CHECK=1` compared 3,052,483 blends at 180 Hz and 1,227,071 at 120 Hz (level 9, up to 13 spawned) against the old path: 0 differing; the negative control (`DNTTK_BLEND_FAULT=1`) was caught. Cost: the blend per game update is down by 23-37% (13 spawned: 653-1,719 -> 415-1,135 us); the hook lookup is 1.50% -> 0.30% of samples; with no enemies the emulation thread is 0.58 -> 0.51-0.55 of a core. Updates a second with enemies stay inside the fight noise. A/B `DNTTK_BLEND_CACHE=0`. Framework patch exported and verified (105 files). New CI runtime test `test_function_entry_table.py`. Vanilla normal. Waiting for the user's playtest.
+
 ## 2026-11-29 - D65 closed out (Done)
 
 User: "thats it! lock it in and close it out". Round 2 after the user's report that round 1 was worse: the Crossbow's left glove is now seated on the stock from the held costume's own glove mesh (each costume's glove box differs; the native top hung 11-19 units below the stock, and round 1's fixed offset had moved it further down). Lifts in full up to 30 units, fading by 60, so draws and switches keep their native path. A/B `DNTTK_FP_CROSSBOW_GRIP=0`; `fpgrip` tunes the held Shotgun or Crossbow. Other weapons, third person and Vanilla unchanged. Tests OK. Waiting for the user's playtest (key 9 twice for the Crossbow).

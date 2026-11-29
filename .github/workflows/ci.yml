@@ -51,3 +51,4 @@ jobs:
           python3 recomp/psxrecomp/runtime/tests/test_starvation_watchdog_wrap.py
           python3 recomp/psxrecomp/runtime/tests/test_text_equivalent.py
           python3 recomp/psxrecomp/runtime/tests/test_native_function.py
+          python3 recomp/psxrecomp/runtime/tests/test_function_entry_table.py

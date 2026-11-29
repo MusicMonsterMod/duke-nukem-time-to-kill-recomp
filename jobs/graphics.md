@@ -3057,15 +3057,44 @@ the user.
 
 ### D17BF11 - Cheaper 180 Hz joint blending
 
-**Status: Todo (backlog, filed at the D17BF7 closeout 2026-11-29).
-Dependencies: D17BF7 (Done).** [Note 580](../documentation/580-d17bf7-fighting-enemy-cost.md)
-proposal 4.
+**Status: Done (user-accepted 2026-11-29). Dependencies: D17BF7 (Done).** [Note 580](../documentation/580-d17bf7-fighting-enemy-cost.md)
+proposal 4; result in [note 583](../documentation/583-d17bf11-joint-blend-cache.md).
 
 `frame_replay.cpp` recomputes joint quaternions at every present (`blend_rot`,
 `to_quat`, `from_quat`, `append_xf`; 0.25-0.4 ms per fighting enemy per update
 on the emulation thread). Convert each joint's keyframes once per game update or
 move the blend to the redraw workers; give `psx_mod_function_entry` a direct
 table. Pictures identical at 180 and 120 Hz (0 differing pixels).
+
+Work log, 2026-11-29 (Needs playtest):
+- `blend_rot` split into `decompose` and `blend_dec`. Each captured joint
+  matrix and object transform keeps its decomposition beside it
+  (`ActorState::dec`, `Frame::xf_dec`): computed at its first blend, reset at
+  recapture, reused about 17 times. Same arithmetic operation for operation
+  (no `-march`, no fast-math).
+- Framework: `psx_mod_function_entry` probes an open-addressed table of each
+  address's callbacks in registration order instead of scanning all 83 hook
+  addresses. A registration builds a new table and old tables stay allocated.
+  New CI runtime test `test_function_entry_table.py`, added to `ci.yml`.
+  Framework patch exported; a pristine pinned checkout plus the patch matched
+  all 105 files.
+- Exact: `DNTTK_BLEND_CHECK=1` compared every blend against `blend_rot`.
+  - 180 Hz, level 9, 0/5/13 spawned: 3,052,483 compared, 0 differing.
+  - 120 Hz, 0/13 spawned: 1,227,071 compared, 0 differing.
+  - Negative control `DNTTK_BLEND_FAULT=1`: 676 of 673,460 caught.
+- Cost (dev build, 180 Hz, CPU SPEED 150%, `DNTTK_BLEND_TIME=1`, A/B
+  `DNTTK_BLEND_CACHE=0`): the blend per game update fell from 138-140 to
+  91-106 us with no enemies, and from 653-1,719 to 415-1,135 us with 13
+  spawned. In `perf`, `psx_mod_function_entry` fell from 1.50% to 0.30% of
+  the game's samples. With no enemies the emulation thread fell from 0.58 to
+  0.51-0.55 of a core. Updates a second with 5 or 13 spawned stayed inside
+  the fight noise (12.4-13.7 at 13).
+- The worker-side blend was not pursued: after the cache the blend is 0.4% of
+  samples. The camera blends keep the old path.
+- Vanilla: lab launch normal, no blends run. Python 294 OK, CI runtime tests OK.
+- Remaining: the user's playtest.
+
+Closed out, 2026-11-29 (Done): user: "perfect. lock it in close it out. excellent".
 
 ### D17BF12 - Native actor hit test
 

@@ -19737,10 +19737,18 @@ index 9d55ad16..25984840 100644
          }
      }
 diff --git a/runtime/src/mod_runtime.cpp b/runtime/src/mod_runtime.cpp
-index e481779f..e204e2fc 100644
+index e481779f..bda773aa 100644
 --- a/runtime/src/mod_runtime.cpp
 +++ b/runtime/src/mod_runtime.cpp
-@@ -41,8 +41,13 @@ extern "C" void psx_write_half(uint32_t addr, uint16_t value);
+@@ -12,6 +12,7 @@
+ #endif
+ 
+ #include <algorithm>
++#include <memory>
+ #include <array>
+ #include <cctype>
+ #include <cstdlib>
+@@ -41,8 +42,13 @@ extern "C" void psx_write_half(uint32_t addr, uint16_t value);
  extern "C" uint32_t psx_read_word(uint32_t addr);
  extern "C" void psx_write_word(uint32_t addr, uint32_t value);
  extern "C" uint32_t psx_mod_memory_alloc(uint32_t size, uint32_t alignment);
@@ -19754,21 +19762,61 @@ index e481779f..e204e2fc 100644
  extern "C" int psx_ws_x_margin(void);
  extern "C" void dirty_ram_mark_executable_range(uint32_t phys, uint32_t len);
  extern "C" int fntrace_is_game_started(void);
-@@ -88,6 +93,13 @@ std::vector<FunctionEntryPlugin>& function_entry_plugins() {
+@@ -88,6 +94,53 @@ std::vector<FunctionEntryPlugin>& function_entry_plugins() {
      return value;
  }
  
-+/* Addresses of function_entry_plugins() in the same order: every hooked game
-+ * function entry scans this compact list instead of the plugin records. */
-+std::vector<uint32_t>& function_entry_addresses() {
-+    static std::vector<uint32_t> value;
++/* Direct lookup of a hooked entry's callbacks (Time to Kill D17BF11): an
++ * open-addressed table from address to its callbacks, grouped in
++ * registration order. Each hooked game function entry probes one or two
++ * slots instead of scanning every registered address. A registration builds
++ * a new table; older tables stay allocated, so a dispatch that is already
++ * running (a callback that registers) keeps reading the table it started
++ * with. The time to kill title registers every hook at startup. */
++struct FunctionEntryTable {
++    uint32_t mask = 0;                       /* slots - 1 (power of two) */
++    std::vector<uint32_t> key;               /* 0 = empty slot */
++    std::vector<uint32_t> first, count;      /* range in callbacks */
++    std::vector<PSXModFunctionEntryCallback> callbacks;
++};
++std::vector<std::unique_ptr<FunctionEntryTable>>& function_entry_tables() {
++    static std::vector<std::unique_ptr<FunctionEntryTable>> value;
 +    return value;
++}
++const FunctionEntryTable* g_function_entry_table = nullptr;
++inline uint32_t function_entry_slot(uint32_t address, uint32_t mask) {
++    return ((address >> 2) * 0x9E3779B1u >> 7) & mask;
++}
++void rebuild_function_entry_table() {
++    const auto& plugins = function_entry_plugins();
++    auto table = std::make_unique<FunctionEntryTable>();
++    std::vector<uint32_t> order;             /* distinct addresses, first-seen order */
++    for (const FunctionEntryPlugin& p : plugins)
++        if (std::find(order.begin(), order.end(), p.address) == order.end())
++            order.push_back(p.address);
++    uint32_t slots = 16;
++    while (slots < order.size() * 4) slots <<= 1;
++    table->mask = slots - 1;
++    table->key.assign(slots, 0);
++    table->first.assign(slots, 0);
++    table->count.assign(slots, 0);
++    for (uint32_t address : order) {
++        uint32_t slot = function_entry_slot(address, table->mask);
++        while (table->key[slot]) slot = (slot + 1) & table->mask;
++        table->key[slot] = address;
++        table->first[slot] = (uint32_t)table->callbacks.size();
++        for (const FunctionEntryPlugin& p : plugins)
++            if (p.address == address) table->callbacks.push_back(p.callback);
++        table->count[slot] = (uint32_t)table->callbacks.size() - table->first[slot];
++    }
++    g_function_entry_table = table.get();
++    function_entry_tables().push_back(std::move(table));
 +}
 +
  const ModPackage* selected_package(const std::string& id) {
      return state().manager.selected_package(id);
  }
-@@ -1341,8 +1353,15 @@ extern "C" int psx_mod_current_resource_path(const char* resource_id,
+@@ -1341,8 +1394,15 @@ extern "C" int psx_mod_current_resource_path(const char* resource_id,
      return 0;
  }
  
@@ -19785,7 +19833,7 @@ index e481779f..e204e2fc 100644
  }
  
  extern "C" void psx_mod_write_byte(uint32_t address, uint8_t value) {
-@@ -1350,7 +1369,10 @@ extern "C" void psx_mod_write_byte(uint32_t address, uint8_t value) {
+@@ -1350,7 +1410,10 @@ extern "C" void psx_mod_write_byte(uint32_t address, uint8_t value) {
  }
  
  extern "C" uint16_t psx_mod_read_half(uint32_t address) {
@@ -19797,7 +19845,7 @@ index e481779f..e204e2fc 100644
  }
  
  extern "C" void psx_mod_write_half(uint32_t address, uint16_t value) {
-@@ -1358,7 +1380,10 @@ extern "C" void psx_mod_write_half(uint32_t address, uint16_t value) {
+@@ -1358,7 +1421,10 @@ extern "C" void psx_mod_write_half(uint32_t address, uint16_t value) {
  }
  
  extern "C" uint32_t psx_mod_read_word(uint32_t address) {
@@ -19809,7 +19857,7 @@ index e481779f..e204e2fc 100644
  }
  
  extern "C" void psx_mod_write_word(uint32_t address, uint32_t value) {
-@@ -1375,11 +1400,23 @@ extern "C" uint32_t psx_mod_alloc_guest_memory(uint32_t size,
+@@ -1375,11 +1441,23 @@ extern "C" uint32_t psx_mod_alloc_guest_memory(uint32_t size,
      return psx_mod_memory_alloc(size, alignment);
  }
  
@@ -19833,11 +19881,11 @@ index e481779f..e204e2fc 100644
  extern "C" int32_t psx_mod_widescreen_x_margin(void) {
      return (int32_t)psx_ws_x_margin();
  }
-@@ -1416,15 +1453,29 @@ extern "C" int psx_mod_register_function_entry_plugin(
+@@ -1416,15 +1494,33 @@ extern "C" int psx_mod_register_function_entry_plugin(
          });
      if (duplicate != plugins.end()) return 0;
      plugins.push_back(FunctionEntryPlugin{id, address, callback});
-+    function_entry_addresses().push_back(address);
++    rebuild_function_entry_table();
      return 1;
  }
  
@@ -19853,12 +19901,16 @@ index e481779f..e204e2fc 100644
      if (!cpu) return;
 -    for (const FunctionEntryPlugin& plugin : function_entry_plugins()) {
 -        if (plugin.address == address) plugin.callback(cpu, address);
-+    const std::vector<uint32_t>& addresses = function_entry_addresses();
 +    void (*const observer)(CPUState*, uint32_t, int) = g_psx_mod_hook_depth == 0 ? g_psx_mod_hook_observer : nullptr;
 +    if (observer) observer(cpu, address, 0);
 +    ++g_psx_mod_hook_depth;
-+    for (size_t i = 0; i < addresses.size(); ++i) {
-+        if (addresses[i] == address) function_entry_plugins()[i].callback(cpu, address);
++    if (const FunctionEntryTable* table = g_function_entry_table) {
++        uint32_t slot = function_entry_slot(address, table->mask);
++        while (table->key[slot] && table->key[slot] != address) slot = (slot + 1) & table->mask;
++        if (table->key[slot] == address) {
++            const uint32_t first = table->first[slot], end = first + table->count[slot];
++            for (uint32_t i = first; i < end; ++i) table->callbacks[i](cpu, address);
++        }
      }
 +    --g_psx_mod_hook_depth;
 +    if (observer) observer(cpu, address, 1);
@@ -25581,6 +25633,103 @@ index 37961c90..ab68d5c3 100644
      puts("dma_gpu_linked_list_timing_test: PASS");
      return 0;
  }
+diff --git a/runtime/tests/test_function_entry_table.py b/runtime/tests/test_function_entry_table.py
+new file mode 100644
+index 00000000..27aa1983
+--- /dev/null
++++ b/runtime/tests/test_function_entry_table.py
+@@ -0,0 +1,91 @@
++#!/usr/bin/env python3
++"""D17BF11: the direct function-entry hook table (mod_runtime.cpp), on the
++real source: callbacks run in registration order for their address only,
++duplicates are refused, colliding addresses and many hooks still resolve, and
++a registration made from inside a callback does not disturb the dispatch in
++progress."""
++from pathlib import Path
++import os
++import subprocess
++import tempfile
++
++root = Path(__file__).resolve().parents[2]
++src = (root / 'runtime/src/mod_runtime.cpp').read_text()
++a = src.index('struct FunctionEntryPlugin {')
++b = src.index('const ModPackage* selected_package(', a)
++c = src.index('extern "C" int psx_mod_register_function_entry_plugin(')
++d = src.index('extern "C" void mod_runtime_patch_disc_sector(', c)
++code = r'''
++#include <algorithm>
++#include <cassert>
++#include <cstdint>
++#include <memory>
++#include <string>
++#include <vector>
++struct CPUState {int dummy;};
++typedef void (*PSXModFunctionEntryCallback)(struct CPUState* cpu, uint32_t address);
++namespace PSXRecompV4 {
++''' + src[a:b] + r'''
++}
++''' + src[c:d].replace('extern "C" int g_psx_mod_hook_depth', 'int g_psx_mod_hook_depth').replace('extern "C" void (*g_psx_mod_hook_observer)', 'void (*g_psx_mod_hook_observer)') + r'''
++static std::vector<std::pair<int, uint32_t>> calls;
++static void f1(CPUState*, uint32_t a) {calls.push_back({1, a});}
++static void f2(CPUState*, uint32_t a) {calls.push_back({2, a});}
++static void f3(CPUState*, uint32_t a) {calls.push_back({3, a});}
++static void many(CPUState*, uint32_t a) {calls.push_back({4, a});}
++static void late(CPUState*, uint32_t a) {calls.push_back({5, a});}
++static void registers(CPUState*, uint32_t a) {
++    calls.push_back({6, a});
++    /* A new hook at the same address: the dispatch in progress keeps its table. */
++    psx_mod_register_function_entry_plugin("late", a, late);
++}
++int main() {
++    CPUState cpu{};
++    psx_mod_function_entry(&cpu, 0x80010000u);          /* nothing registered */
++    assert(calls.empty());
++    assert(!psx_mod_register_function_entry_plugin("", 0x80010000u, f1));
++    assert(!psx_mod_register_function_entry_plugin("a", 0, f1));
++    assert(!psx_mod_register_function_entry_plugin("a", 0x80010000u, nullptr));
++    assert(psx_mod_register_function_entry_plugin("a", 0x80010000u, f1));
++    assert(psx_mod_register_function_entry_plugin("b", 0x80020000u, f2));
++    assert(psx_mod_register_function_entry_plugin("c", 0x80010000u, f3));
++    assert(!psx_mod_register_function_entry_plugin("a", 0x80010000u, f2));   /* same id and address */
++    psx_mod_function_entry(&cpu, 0x80010000u);
++    assert((calls == std::vector<std::pair<int, uint32_t>>{{1, 0x80010000u}, {3, 0x80010000u}}));
++    calls.clear();
++    psx_mod_function_entry(&cpu, 0x80020000u);
++    psx_mod_function_entry(&cpu, 0x80030000u);
++    assert((calls == std::vector<std::pair<int, uint32_t>>{{2, 0x80020000u}}));
++    calls.clear();
++    /* Many hooks, addresses spaced to collide in the table: each still hits. */
++    for (uint32_t i = 0; i < 300; ++i)
++        assert(psx_mod_register_function_entry_plugin("m", 0x80100000u + (i << 9), many));
++    for (uint32_t i = 0; i < 300; ++i) {
++        calls.clear();
++        psx_mod_function_entry(&cpu, 0x80100000u + (i << 9));
++        assert(calls.size() == 1 && calls[0].first == 4 && calls[0].second == 0x80100000u + (i << 9));
++    }
++    calls.clear();
++    psx_mod_function_entry(&cpu, 0x80100004u);          /* between hooks */
++    assert(calls.empty());
++    psx_mod_function_entry(&cpu, 0x80010000u);           /* earlier hooks survive rebuilds */
++    assert(calls.size() == 2 && calls[0].first == 1 && calls[1].first == 3);
++    calls.clear();
++    /* Registration from inside a callback: seen by the next dispatch. */
++    assert(psx_mod_register_function_entry_plugin("r", 0x80040000u, registers));
++    psx_mod_function_entry(&cpu, 0x80040000u);
++    assert((calls == std::vector<std::pair<int, uint32_t>>{{6, 0x80040000u}}));
++    calls.clear();
++    psx_mod_function_entry(&cpu, 0x80040000u);
++    assert(calls.size() == 2 && calls[0].first == 6 && calls[1].first == 5);
++    assert(g_psx_mod_hook_depth == 0);
++    return 0;
++}
++'''
++with tempfile.TemporaryDirectory() as d:
++    c = Path(d) / 't.cpp'
++    c.write_text(code)
++    exe = Path(d) / 't'
++    subprocess.run([os.environ.get('CXX', 'c++'), '-std=c++17', '-Wall', '-Werror', str(c), '-o', str(exe)], check=True)
++    subprocess.run([str(exe)], check=True)
++print('function entry table: ok')
 diff --git a/runtime/tests/test_gte_register_access.cpp b/runtime/tests/test_gte_register_access.cpp
 index 8fd223de..369e3128 100644
 --- a/runtime/tests/test_gte_register_access.cpp

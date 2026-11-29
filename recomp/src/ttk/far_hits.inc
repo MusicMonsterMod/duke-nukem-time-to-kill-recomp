@@ -97,9 +97,13 @@ static double far_segment_column2(const double p0[3],const double p1[3],const do
     }
     return std::min({f(0),f(1),f1,f2});
 }
-static bool far_wake_row(CPUState* cpu,uint32_t row) {
+// yield: at the cap another enemy may give way (its removal unlinks it from
+// the actor lists, D17BF4: never inside a chained blast, whose walk 0x800a9d98
+// holds the next node across the hit).
+static bool far_wake_row(CPUState* cpu,uint32_t row,bool yield=true) {
     const uint32_t duke=player+4;far_last_yield=0;
     if((int32_t)(int16_t)psx_mod_read_half(0x800c56a4)>=(int32_t)(int16_t)psx_mod_read_half(0x800c56a8)) {
+        if(!yield) {++far_wake_full;return false;}
         const uint32_t other=reach_yielding(duke,true);
         if(!other || other==row) {++far_wake_full;return false;}
         if(!cheat_call(cpu,0x80098d70,other) || (psx_mod_read_word(other+0x14)&1)) {++far_wake_fail;return false;}
@@ -152,6 +156,169 @@ static void far_hits_sweep(CPUState* cpu) {
     if(round) {++far_rounds;if(far_range_enabled()) far_stretch(p);}
     if(far_wake_enabled() && psx_mod_read_word(0x800c27bc)==1) far_wake(cpu,p);
 }
+// D17BF4: blasts, flames and kicks that reach a sleeping copy (note 577).
+// The radius damage 0x800a9bf8 (blasts) and the flame damage 0x800a9ee0 take
+// a0 the centre, a1 the radius and the source at sp+0x10. Both walk the
+// centre's room and its neighbours (room table *0x800da454, lists +0x48 and
+// +0x4c) and test each actor with 0x800a9390: |actor+4 - centre|^2 below
+// radius^2 + R^2, R the actor's own size (the sphere list +0x44, or the
+// model's +0x12); a blast also needs a clear line from the centre to the
+// actor (0x80060980). At their entry, before the walk, every copy inside the
+// same reach (and, for a blast, on a clear line by that same 0x80060980) is
+// made real with the spawner's creation, so the walk that follows meets it
+// and hurts it through the type's own handler. The kick sphere 0x800a979c
+// (Duke's ankle or the quick kick's point, radius 96) starts with the same
+// reach test (then a model box test); its copies wake just before each call,
+// with no line test (the sphere ignores walls, as the original does).
+// Sources: Duke, Duke's own projectiles (flames, the rocket's blast), and an
+// exploding object (0x80096c94, ra 0x80096c9c, a barrel and its chain: the copy wakes only
+// into a free slot there, never by making another enemy give way, because
+// the outer blast's walk may hold that enemy's node).
+// Developer: DNTTK_FAR_TRACE=1 logs each blast and flame call and each copy
+// it reaches.
+static uint64_t far_area_calls[3]={},far_area_wakes[3]={},far_area_near=0,far_area_blocked=0,far_area_skipped=0;
+static uint32_t far_los_block=0;
+static const DistanceGuard far_area_guards[]={
+    {0x800a9390,0x1a4,"dc91d6458c865ad87dd5537b9c0b4f118b9cb411a8028840b1f99a39c7d2319d"},   // the reach test
+    {0x800a95f8,0x38,"263dc8978414a5991951289f0024b46384d401e3c2c2049b40debacab03803c2"},    // the blast walk's line test call
+    {0x800a9bf8,0x1a0,"3b81bdd0a58d12153f6477b3dddbf7792f25de964c8834a362d9b5adbca2f650"},   // blast damage
+    {0x800a9d98,0x148,"cd75915d1af68d775a8d5854b47551ae2894903c6de0d1fa9cd41086b71e3ea1"},   // flame walk
+    {0x800a9ee0,0x18c,"836cac553e4c935a7ec24052d74aa753581ce7bf59097545d4848ddf3b59e65e"},   // flame damage
+    {0x80096c74,0x28,"21ff72332ae2fef5f2b0a7a6c27f3cc3544ffc21687a4863770ec4757a9b20cd"},    // an exploding object's blast call
+    {0x80060980,0x40,"98f07c6c4a8fdc036a2ddf00c0ffa865578f6a7eeb6924feb55cd64d549ec8e8"},    // the line test
+};
+static std::array<std::vector<uint32_t>,7> far_area_words;
+static bool far_trace() {static const bool v=[]{const char* t=std::getenv("DNTTK_FAR_TRACE");return t && !std::strcmp(t,"1");}();return v;}
+// Game RAM, or the mod memory at physical 0x1f000000 (1 MB) that holds the
+// stand-ins and their skeleton copies.
+static bool far_mem(uint32_t a,uint32_t n) {
+    const uint32_t phys=a&0x1fffffffu;
+    return !(a&3) && (sleep_ram(a,n) || (phys>=0x1f000000u && phys+n<=0x1f100000u));
+}
+// The actor's own size as 0x800a9390 reads it: the largest sphere of its
+// list (+0x44: count +4, 16-byte spheres from +8, radius +0xe) or, without
+// one, its model's radius (+0x40 -> +0x12; types with flag 0x2000 keep a part
+// list there instead, read here as the bounding radius +0x5a).
+static double far_body_radius(uint32_t a) {
+    const double bound=std::max<double>(64,(int16_t)psx_mod_read_half(a+0x5a));
+    const uint32_t parts=psx_mod_read_word(a+0x44);
+    if(parts) {
+        if(!far_mem(parts,12)) return bound;
+        const unsigned n=psx_mod_read_byte(parts+4);const uint32_t list=psx_mod_read_word(parts+8);
+        if(!n || n>32 || !far_mem(list,16*n)) return bound;
+        double r=0;for(unsigned i=0;i<n;++i) r=std::max<double>(r,(int16_t)psx_mod_read_half(list+16*i+0xe));
+        return r>0?r:bound;
+    }
+    const uint32_t types=psx_mod_read_word(0x800d2660),type=psx_mod_read_half(a+0x2c),model=psx_mod_read_word(a+0x40);
+    if(types<0x80010000u || types>0x801f0000u || type>=4096 || (psx_mod_read_word(types+28*type)&0x2000) || !far_mem(model,0x14)) return bound;
+    const double r=(int16_t)psx_mod_read_half(model+0x12);
+    return r>0?r:bound;
+}
+// A guest call with four register and two stack arguments (stack and
+// scratch pad restored afterwards), for the blast's own line test.
+static bool far_guest_call(CPUState* source,uint32_t address,const uint32_t (&args)[6],uint32_t& result) {
+    const uint32_t top=source->gpr[29];
+    if(guest_busy || top<0x801f4000 || top>0x801ffff0 || (top&3) || g_precise_mode || g_ls_mode || g_psx_call_bail) return false;
+    uint32_t saved[1024],scratch[256];
+    for(unsigned i=0;i<1024;++i) saved[i]=psx_mod_read_word(top-4096+4*i);
+    for(unsigned i=0;i<256;++i) scratch[i]=psx_mod_read_word(0x1f800000+4*i);
+    CPUState cpu=*source;cpu.pc=0;cpu.gpr[29]=top-0x100;cpu.gpr[31]=0x800000fc;
+    for(int i=0;i<4;++i) cpu.gpr[4+i]=args[i];
+    psx_mod_write_word(cpu.gpr[29]+0x10,args[4]);psx_mod_write_word(cpu.gpr[29]+0x14,args[5]);
+    guest_busy=true;psx_mod_host_call_begin();psx_dispatch_call(&cpu,address,0x800000fc);psx_mod_host_call_end();guest_busy=false;
+    const bool ok=cpu.pc==0 && !g_psx_call_bail;result=ok?cpu.gpr[2]:0;
+    for(unsigned i=0;i<1024;++i) psx_mod_write_word(top-4096+4*i,saved[i]);
+    for(unsigned i=0;i<256;++i) psx_mod_write_word(0x1f800000+4*i,scratch[i]);
+    return ok;
+}
+// kind: 0 blast, 1 flame, 2 kick. centre: a guest vector (s32 x, y, z).
+static unsigned far_wake_area(CPUState* cpu,uint32_t centre,int32_t radius,int kind,bool yield) {
+    if(!far_wake_enabled() || psx_mod_read_word(0x800c27bc)!=1 || !far_mem(centre,12) || radius<=0 || radius>0x4000) return 0;
+    const uint32_t n=sleep_table?psx_mod_read_word(sleep_table):0;
+    if(!n || n>sleep_max) return 0;
+    ++far_area_calls[kind];
+    double c[3];for(int k=0;k<3;++k) c[k]=(int32_t)psx_mod_read_word(centre+4*k);
+    const double r2=(double)radius*radius;
+    unsigned woke=0;double nearest2=-1;uint32_t nearest_row=0,nearest_actor=0;
+    for(uint32_t i=0;i<n && woke<4;++i) {
+        const uint32_t e=sleep_table+16+16*i,row=psx_mod_read_word(e),a=psx_mod_read_word(e+4);
+        if(!sleep_ram(row,0x30) || !far_mem(a,0x60) || (psx_mod_read_word(row+0x14)&0x17)) continue;
+        double d2=0;for(int k=0;k<3;++k) {const double d=(int32_t)psx_mod_read_word(a+4+4*k)-c[k];d2+=d*d;}
+        if(nearest2<0 || d2<nearest2) {nearest2=d2;nearest_row=row;nearest_actor=a;}
+        // The walk's own reach test (0x800a979c starts with it too, then
+        // tests the model's box; a copy woken by a near miss stays an
+        // ordinary dormant enemy).
+        const double R=far_body_radius(a),reach2=r2+R*R;
+        if(d2>=reach2) continue;
+        ++far_area_near;
+        if(kind==0) {
+            if(!far_los_block) far_los_block=psx_mod_alloc_guest_memory(64,16);
+            uint32_t blocked=0;
+            if(far_los_block) {
+                for(unsigned k=0;k<64;k+=4) psx_mod_write_word(far_los_block+k,0);
+                if(far_guest_call(cpu,0x80060980,{centre,a+4,far_los_block,far_los_block+0x10,far_los_block+0x20,far_los_block+0x30},blocked) && blocked) {++far_area_blocked;continue;}
+            }
+        }
+        if(far_wake_row(cpu,row,yield)) {++woke;++far_area_wakes[kind];}
+        if(far_trace()) std::fprintf(stderr,"[TTK far hits] %s near row %u at %.0f (reach %.0f) woke %d\n",kind==0?"blast":kind==1?"flame":"kick",
+            (row-psx_mod_read_word(0x800de720))/0x30,std::sqrt(d2),std::sqrt(reach2),psx_mod_read_word(row+0x14)&1);
+    }
+    if(far_trace() && nearest_row) std::fprintf(stderr,"[TTK far hits] %s: %u copies, nearest row %u at %.0f (stand-in at %d,%d,%d, size %.0f, bound %d)\n",kind==0?"blast":kind==1?"flame":"kick",n,
+        (nearest_row-psx_mod_read_word(0x800de720))/0x30,std::sqrt(nearest2),(int32_t)psx_mod_read_word(nearest_actor+4),(int32_t)psx_mod_read_word(nearest_actor+8),(int32_t)psx_mod_read_word(nearest_actor+12),far_body_radius(nearest_actor),(int16_t)psx_mod_read_half(nearest_actor+0x5a));
+    return woke;
+}
+// Entry of 0x800a9bf8 / 0x800a9ee0.
+static void far_area_entry(CPUState* cpu,bool blast) {
+    if(psx_mod_replay_active() || guest_busy || g_precise_mode || g_ls_mode || g_psx_call_bail) return;
+    const uint32_t sp=cpu->gpr[29],ra=cpu->gpr[31];
+    if(sp<0x801f4000 || sp>0x801ffff0 || (sp&3)) return;
+    const uint32_t source=psx_mod_read_word(sp+0x10);
+    const bool duke=source==player || far_projectile(source),chained=blast && ra==0x80096c9cu;   // return address of the call at 0x80096c94
+    if(far_trace() && far_area_calls[0]+far_area_calls[1]+far_area_skipped<400) std::fprintf(stderr,"[TTK far hits] %s ra %08x source %08x (type %u) radius %d at %d,%d,%d\n",blast?"blast":"flame",ra,source,
+        sleep_ram(source,0x30)?psx_mod_read_half(source+0x2c):0,(int32_t)cpu->gpr[5],sleep_ram(cpu->gpr[4],12)?(int32_t)psx_mod_read_word(cpu->gpr[4]):0,
+        sleep_ram(cpu->gpr[4],12)?(int32_t)psx_mod_read_word(cpu->gpr[4]+4):0,sleep_ram(cpu->gpr[4],12)?(int32_t)psx_mod_read_word(cpu->gpr[4]+8):0);
+    if(!duke && !chained) {++far_area_skipped;return;}
+    if(!far_wake_enabled() || !sleep_table || !psx_mod_read_word(sleep_table)) return;
+    if(!code_identity(far_area_guards,far_area_words) || !code_identity(far_guards,far_words)) {++far_refusals;return;}
+    far_wake_area(cpu,cpu->gpr[4],(int32_t)cpu->gpr[5],blast?0:1,!chained);
+}
+// The kick sphere 0x800a979c: the original kick's own call (its entry) or the
+// host's call for the eye-view and third-person quick kicks (just before it).
+static void far_kick(CPUState* cpu,uint32_t point,int32_t radius) {
+    if(psx_mod_replay_active() || guest_busy || g_precise_mode || g_ls_mode || g_psx_call_bail || radius<=0 || radius>512) return;
+    if(!far_wake_enabled() || !sleep_table || !psx_mod_read_word(sleep_table)) return;
+    if(!code_identity(far_guards,far_words)) {++far_refusals;return;}
+    far_wake_area(cpu,point,radius,2,true);
+}
+static void far_kick_entry(CPUState* cpu) {
+    const uint32_t sp=cpu->gpr[29];
+    if(sp<0x801f4000 || sp>0x801ffff0 || (sp&3) || psx_mod_read_word(sp+0x10)!=player) return;
+    far_kick(cpu,cpu->gpr[4],(int32_t)cpu->gpr[5]);
+}
+// Auto aim and the beam lock (weapon_aim.cpp): copies as targets.
+int far_copy_targets(uint32_t* rows,double (*points)[3],double* radii,int max) {
+    if(!far_wake_enabled() || !sleep_table || max<=0) return 0;
+    const uint32_t n=psx_mod_read_word(sleep_table);
+    if(n>sleep_max) return 0;
+    int out=0;
+    for(uint32_t i=0;i<n && out<max;++i) {
+        const uint32_t e=sleep_table+16+16*i,row=psx_mod_read_word(e),a=psx_mod_read_word(e+4);
+        if(!sleep_ram(row,0x30) || !far_mem(a,0x60) || (psx_mod_read_word(row+0x14)&0x17)) continue;
+        const double rad=std::max<double>(256,(int16_t)psx_mod_read_half(a+0x5a));
+        for(int k=0;k<3;++k) points[out][k]=(int32_t)psx_mod_read_word(a+4+4*k);
+        points[out][1]-=rad;   // the body's middle (y grows down)
+        rows[out]=row;radii[out]=rad;++out;
+    }
+    return out;
+}
+static uint64_t far_beam_wakes=0,far_beam_fail=0;
+static uint64_t far_aim_copies=0;   // auto aim shots that took a copy (weapon_aim.cpp)
+void far_note_aim_copy() {++far_aim_copies;}
+uint32_t far_copy_wake(CPUState* cpu,uint32_t row) {
+    if(!far_wake_enabled() || !sleep_ram(row,0x30) || (psx_mod_read_word(row+0x14)&0x17) || !code_identity(far_guards,far_words)) {++far_beam_fail;return 0;}
+    if(!far_wake_row(cpu,row,true)) {++far_beam_fail;return 0;}
+    ++far_beam_wakes;return psx_mod_read_word(row+4);
+}
 // Developer "farhits probe": which copies Duke can see from where he stands
 // (the game's own segment query from his eye to each copy's body), written to
 // the log (row:distance:clear) with the count in the debug JSON.
@@ -183,6 +350,14 @@ static void far_probe(CPUState* cpu) {
 }
 static bool far_hits_console(const char* line,void (*say)(const char*)) {
     if(!std::strcmp(line,"farhits probe")) {far_probe_request.store(true);say("Far hits: probing the sleeping enemies in view (see the log)");return true;}
+    if(!std::strncmp(line,"farhits hold",12)) {
+        const char* v=line+12;while(*v==' ') ++v;
+        char text[120];
+        if(!*v || !std::strcmp(v,"off")) {reach_hold_row.store(-1);say("Far hits: no row held");return true;}
+        const int r=std::atoi(v);
+        if(r<0 || r>=512) {say("Usage: farhits hold ROW|off (developer: the spawner never creates that row; session only)");return true;}
+        reach_hold_row.store(r);std::snprintf(text,sizeof text,"Far hits: row %d held asleep against the spawner (developer, session only)",r);say(text);return true;
+    }
     if(std::strcmp(line,"farhits") && std::strncmp(line,"farhits ",8)) return false;
     const char* v=line[7]?line+8:"";
     if(!std::strcmp(v,"on")) far_override.store(1);
@@ -195,9 +370,12 @@ static bool far_hits_console(const char* line,void (*say)(const char*)) {
     say(text);return true;
 }
 static const char* far_hits_debug_json() {
-    static char buffer[320];
-    std::snprintf(buffer,sizeof buffer,"{\"range\":%s,\"wake\":%s,\"far_range\":%d,\"rounds\":%llu,\"stretched\":%llu,\"tests\":%llu,\"wakes\":%llu,\"yield\":%llu,\"full\":%llu,\"fail\":%llu,\"refusals\":%llu,\"probe_clear\":%u}",
+    static char buffer[640];
+    std::snprintf(buffer,sizeof buffer,"{\"range\":%s,\"wake\":%s,\"far_range\":%d,\"rounds\":%llu,\"stretched\":%llu,\"tests\":%llu,\"wakes\":%llu,\"yield\":%llu,\"full\":%llu,\"fail\":%llu,\"refusals\":%llu,\"probe_clear\":%u,"
+        "\"blasts\":%llu,\"flames\":%llu,\"kicks\":%llu,\"blast_wakes\":%llu,\"flame_wakes\":%llu,\"kick_wakes\":%llu,\"area_near\":%llu,\"area_blocked\":%llu,\"area_skipped\":%llu,\"aim_copies\":%llu,\"beam_wakes\":%llu,\"beam_fail\":%llu}",
         far_range_enabled()?"true":"false",far_wake_enabled()?"true":"false",far_last_range,(unsigned long long)far_rounds,(unsigned long long)far_stretched,
-        (unsigned long long)far_tests,(unsigned long long)far_wakes,(unsigned long long)far_wake_yield,(unsigned long long)far_wake_full,(unsigned long long)far_wake_fail,(unsigned long long)far_refusals,far_probe_clear);
+        (unsigned long long)far_tests,(unsigned long long)far_wakes,(unsigned long long)far_wake_yield,(unsigned long long)far_wake_full,(unsigned long long)far_wake_fail,(unsigned long long)far_refusals,far_probe_clear,
+        (unsigned long long)far_area_calls[0],(unsigned long long)far_area_calls[1],(unsigned long long)far_area_calls[2],(unsigned long long)far_area_wakes[0],(unsigned long long)far_area_wakes[1],(unsigned long long)far_area_wakes[2],
+        (unsigned long long)far_area_near,(unsigned long long)far_area_blocked,(unsigned long long)far_area_skipped,(unsigned long long)far_aim_copies,(unsigned long long)far_beam_wakes,(unsigned long long)far_beam_fail);
     return buffer;
 }

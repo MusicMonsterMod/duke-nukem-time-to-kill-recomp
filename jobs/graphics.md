@@ -2656,7 +2656,7 @@ follow-ups filed as D17BF4 and D17BF5.
 
 ### D17BF4 - Far wakes from blasts, flames, kick, beam lock and auto-aim
 
-**Status: Todo (backlog, filed at the D17BF1 closeout 2026-11-27). Dependencies:
+**Status: Done (user-accepted and closed out 2026-11-29: "lock it in and close it out"; [note 577](../documentation/577-d17bf4-far-wakes.md)). Dependencies:
 D17BF1 (Done).** [Note 564](../documentation/564-d17bf1-far-hits.md) section 7.
 D17BF1 wakes a sleeping copy when one of Duke's projectiles passes it (rounds,
 rockets). Still to do: a blast (radius damage `0x800a9bf8`, new entry hook)
@@ -2666,6 +2666,36 @@ beam lock and EDUKE32/HITSCAN auto-aim taking copies as targets (host code in
 `weapon_aim.cpp`). Check the codegen hash for the new hooks. Copies in direct
 view are rare with 20 slots (note 564 section 5), so test with
 `DNTTK_ENEMY_SLOTS=0` or the lab radius as in D17BF1.
+
+**Work log (2026-11-29, Needs playtest).** [Note 577](../documentation/577-d17bf4-far-wakes.md).
+Two new entry hooks, `0x800A9BF8` (radius damage) and `0x800A9EE0` (flame
+damage); one generated line each, codegen hash `0xebce51ea` unchanged. Both
+take the centre, radius and source and walk the centre's rooms with the
+reach test `0x800a9390` (`d^2 < r^2 + R^2`, R the actor's own size; blasts
+also the line test `0x80060980`). At their entry each copy inside that reach
+(for a blast on a clear line, by the game's own test) is created with the
+spawner's creation, so the walk hurts it. Sources: Duke, his projectiles and an
+exploding object; from a chained blast (ra `0x80096c9c`, inside another
+blast's walk, which holds the next node) a copy wakes only into a free slot.
+The kick sphere's copies wake just before each sphere call (original kick at
+its entry, eye-view and third-person quick kicks in the host). AUTO AIM takes
+copies as candidates (both traces must reach the body); the beam wakes and
+locks an auto aimed copy, or one its line passes inside its range (6000). Lab
+(UI slot 1, level 9, row 18, new developer `farhits hold N`): a rocket at a
+wall 2,659 away woke and killed the copy (its flight never near it); the
+flamethrower woke it at 411 and burned it; kicks at 129-330 woke and hurt it,
+one at 627 does not (game size 532, not the bounding radius 1002); the beam
+locked it (5000 -> 2876) with AUTO AIM off and with EDUKE32 4 degrees off;
+HITSCAN AUTO AIM 4 degrees off aimed at and hit it (5000 -> 4063 -> 2189).
+`ttk-controls-test` 175 groups (new D17BF4 group), `ttk-aim-test`,
+`ttk-near-test`, `ttk-input-test`, Python 294 OK. Manual updated. Remaining:
+chained barrels and enemy sources not seen in the lab, 180 Hz cost, user
+playtest.
+
+**Closeout (2026-11-29).** User: "lock it in and close it out". D17BF4 Done. Not covered and left
+as recorded in note 577 section 6: chained barrels and enemy sources not seen
+in the lab, the 180 Hz cost, copies in reach but beyond the blast room's
+neighbours.
 
 ### D17BF5 - Enemy pool outside the game heap
 

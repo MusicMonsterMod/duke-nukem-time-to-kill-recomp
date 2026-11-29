@@ -292,4 +292,9 @@ bool first_person_set_fov(double degrees);
 double first_person_fov_setting();
 double camera_distance_setting();
 void camera_set_distance(double distance);
+// D17BF4: sleeping copies (far_hits.inc) as auto aim and beam targets: their
+// rows, body middles and radii; far_copy_wake makes a copy real (0 if it cannot).
+int far_copy_targets(uint32_t* rows,double (*points)[3],double* radii,int max);
+uint32_t far_copy_wake(CPUState* cpu,uint32_t row);
+void far_note_aim_copy();
 }

@@ -460,8 +460,10 @@ and in distant views alike. When the game brings that enemy into play it takes
 the sleeping one's place. A round or rocket that hits a sleeping enemy wakes
 it: the real enemy takes its place and the hit, and a far enemy you have not
 hurt gives way for it. An enemy you have hurt stays, however far away it is.
-Blasts and flames that land near a sleeping enemy without hitting it do not
-wake it yet. Console: `farhits off` turns these far hits off for the session,
+The same goes for a blast or flames that reach a sleeping enemy (a rocket
+bursting by it, the flamethrower's stream), a kick, AUTO AIM, which aims at
+sleeping enemies too, and the Energy Weapon's beam, which locks on to one it
+is aimed at. Console: `farhits off` turns these far hits off for the session,
 `farhits on` or `farhits default` turns them back on.
 
 `original` keeps the original limits and behavior. Choose **D** in

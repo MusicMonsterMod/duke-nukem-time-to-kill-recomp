@@ -205,6 +205,7 @@ static void tp_kick_update(CPUState* cpu) {
     const uint32_t delta=psx_mod_read_word(0x800d21fc);
     const uint32_t damage=delta*5*((psx_mod_read_half(player+0x364)&2)?16:4);
     bool struck=false;
+    far_kick(cpu,tp_point,kick_radius);   // D17BF4: a sleeping copy the sphere reaches wakes first
     if(kick_call(cpu,kick_damage_routine,{tp_point,(uint32_t)kick_radius,(uint32_t)kick_type,damage,player,0},&struck)) ++tp_hit_calls;
     if(tp_impacted || !(struck || wall)) return;
     tp_impacted=true;++(struck?tp_hits:tp_walls);

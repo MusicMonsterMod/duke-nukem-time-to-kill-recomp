@@ -190,6 +190,9 @@ static uint64_t reach_spared=0,reach_yielded=0;
 // The range test, by caller: spawn (0x800991ec, 0x80099288) or removal
 // (0x80099310). The three types the original never tests (0x3d, 0x385, 0x3e)
 // and every other caller are left to it.
+// D17BF4 lab (developer console "farhits hold N"): the spawner never creates
+// row N, so its sleeping copy can stand near Duke; only a far hit wakes it.
+static std::atomic<int> reach_hold_row{-1};
 static void reach_range(CPUState* cpu) {
     const uint32_t ra=cpu->gpr[31];
     const bool spawn=ra==0x800991ecu || ra==0x80099288u,remove=ra==0x80099310u;
@@ -201,6 +204,8 @@ static void reach_range(CPUState* cpu) {
     const double reach=reach_extended()+(remove?4096.0:0.0);
     if(reach<=4096) {++reach_refusals;return;}
     bool in=reach_distance2(duke,record+8)<=reach*reach;
+    const int hold=reach_hold_row.load(std::memory_order_relaxed);
+    if(spawn && hold>=0 && record==psx_mod_read_word(0x800de720)+0x30u*(uint32_t)hold) in=false;
     if(in && spawn && (int32_t)psx_mod_read_word(0x800c56a4)>=(int32_t)psx_mod_read_word(0x800c56a8)) {
         const uint32_t victim=reach_victim(duke,record);
         // D17BF: the victim counts at the nearer of where it stands and where

@@ -381,6 +381,14 @@ D14 note above); one generated line, codegen hash unchanged. Developer:
 `DNTTK_FAR_WAKE=0`, console `farhits on|off|default|probe`. See
 [note 564](564-d17bf1-far-hits.md).
 
+## Far wakes from blasts and flames (D17BF4)
+
+Two hooks (`0x800A9BF8`, the radius damage; `0x800A9EE0`, the flame damage)
+were added to `game.local.toml` and regenerated with `psxrecomp_cli.py
+generate` (see the D14 note above); one generated line each, codegen hash
+unchanged. Developer: `DNTTK_FAR_TRACE=1`, console `farhits hold N`. See
+[note 577](577-d17bf4-far-wakes.md).
+
 ## Steroids independent of damage (D08A13)
 
 One hook (`0x800A40A8`, Duke's damage handler) was added to

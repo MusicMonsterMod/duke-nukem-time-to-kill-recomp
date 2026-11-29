@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-11-29 - D17BF4 closed out (Done)
+
+User-accepted: "lock it in and close it out". Blasts, flames, the kick, AUTO AIM and the Energy Weapon's beam lock wake sleeping far enemies in Modernized extended. See [note 577](577-d17bf4-far-wakes.md).
+
+## 2026-11-29 - D17BF4 far wakes (Needs playtest)
+
+Modernized extended: blasts and flames that reach a sleeping copy (new entry hooks `0x800A9BF8`, `0x800A9EE0`, codegen hash unchanged), the kick, AUTO AIM and the Energy Weapon's beam lock wake it as the real enemy, which takes the hit, as D17BF1's rounds and rockets do. Lab tests for every path in UI slot 1 (level 9) with the new developer `farhits hold N`. See [note 577](577-d17bf4-far-wakes.md). Next: user playtest (a rocket at a wall beside a far enemy; the beam and AUTO AIM only reach copies when the enemy pool is full).
+
 ## 2026-11-29 - D63A closed out (Done)
 
 User-accepted: "its perfect, thats it. lock it in and close it out". The Modernized first-person RPG deploys its twin tubes smoothly as it rises (armed 383-550 ms from the press, was 517-651) instead of its 30 Hz fold flipbook, with the direct-swap fold, the stale fold and the stray glove fixed. Backlog job D63B (a purpose-built launcher with hands) was opened and then cancelled by the user (no action necessary). See [note 576](576-d63a-rpg-deploy.md).

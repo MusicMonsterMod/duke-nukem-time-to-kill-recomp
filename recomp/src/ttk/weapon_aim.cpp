@@ -287,7 +287,7 @@ static constexpr int duke_aim_cone_default=48;
 static constexpr double duke_aim_min=256,duke_aim_range=16384,duke_aim_screen=100.0/160.0;
 static std::atomic<int> duke_aim_cone{duke_aim_cone_default};
 static unsigned duke_aim_shots,duke_aim_searches,duke_aim_misses;
-static uint32_t last_duke_aim_actor;
+static uint32_t last_duke_aim_actor,last_duke_aim_row;
 static double last_duke_aim_angle;
 static int last_duke_aim_candidates;
 // 0 none, 1 HITSCAN, 2 EDUKE32 (all).
@@ -365,7 +365,7 @@ static void seen_restore(SeenRewind& r) {
     r.nwords=0;
 }
 static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const double* muzzle,const SeenRewind& seen,uint32_t prefer,double* target) {
-    ++duke_aim_searches;last_duke_aim_actor=0;last_duke_aim_angle=0;last_duke_aim_candidates=0;
+    ++duke_aim_searches;last_duke_aim_actor=0;last_duke_aim_row=0;last_duke_aim_angle=0;last_duke_aim_candidates=0;
     const double h=std::hypot(forward[0],forward[2]);
     if(h<1e-6)return false;
     const double fx=forward[0]/h,fz=forward[2]/h,view_slope=forward[1]/h;
@@ -373,7 +373,8 @@ static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const
     const uint32_t rooms=psx_mod_read_word(0x800da454),count=psx_mod_read_word(0x800da47c);
     if(rooms<0x80010000u || rooms>0x801f0000u || count>256)return false;
     double body[3];read_vector(player+4,body);
-    struct Candidate {uint32_t actor;double depth,angle;};
+    // row: a D17BF4 sleeping copy (no actor yet), aimed at its body's middle.
+    struct Candidate {uint32_t actor;double depth,angle;uint32_t row;double point[3],rad;};
     Candidate found[33];int n=0;
     if(prefer && duke_aim_enemy(prefer))found[n++]={prefer,-1,0};
     for(unsigned room=0;room<count && n<32;++room) {
@@ -396,11 +397,46 @@ static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const
             found[n++]={actor,depth,angle};
         }
     }
+    // D17BF4: sleeping copies by the same cone, depth and screen tests. They
+    // are in none of the game's lists, so only a round's own path wakes them
+    // (far_hits.inc): the aim point is enough.
+    {
+        uint32_t rows[48];double points[48][3],radii[48];
+        const int m=far_copy_targets(rows,points,radii,48);
+        for(int j=0;j<m && n<32;++j) {
+            const double* point=points[j];
+            const double vx=point[0]-eye[0],vz=point[2]-eye[2],along=vx*fx+vz*fz;
+            const double depth=(point[0]-body[0])*fx+(point[2]-body[2])*fz;
+            if(along<=0 || depth<=duke_aim_min || depth>duke_aim_range)continue;
+            const double angle=std::atan2(std::abs(vx*fz-vz*fx),along);
+            if(angle>cone)continue;
+            const double slope=(point[1]-eye[1])/std::hypot(vx,vz);
+            if(std::abs(slope-view_slope)>=duke_aim_screen)continue;
+            found[n]={0,depth,angle,rows[j],{point[0],point[1],point[2]},radii[j]};++n;
+        }
+    }
     last_duke_aim_candidates=n;
     std::sort(found,found+n,[](const Candidate& a,const Candidate& b){return a.depth<b.depth;});   // the crosshair's enemy (-1) first
     // Nearest first; at most four pairs of traces per shot.
     for(int i=0;i<n && i<4;++i) {
-        double point[3],hit[3];read_vector(found[i].actor+0xec,point);
+        double point[3],hit[3];
+        if(found[i].row) {
+            // Nothing of the game's may stand in the way: each trace reaches
+            // the point, or ends on a wall inside the copy's body.
+            std::copy(found[i].point,found[i].point+3,point);
+            auto clear=[&](const double* from){
+                int k=0;uint32_t met=0;
+                if(!trace(cpu,from,point,hit,k,&met,player,round_test()) || k==2)return false;
+                double d=0;for(int j=0;j<3;++j)d+=(hit[j]-point[j])*(hit[j]-point[j]);
+                return k==0 || d<=found[i].rad*found[i].rad;
+            };
+            if(!clear(eye) || !clear(muzzle))continue;
+            std::copy(point,point+3,target);
+            last_duke_aim_row=found[i].row;last_duke_aim_angle=found[i].angle*180/3.141592653589793;
+            far_note_aim_copy();
+            return true;
+        }
+        read_vector(found[i].actor+0xec,point);
         int kind=0;uint32_t met=0;
         if(!trace(cpu,eye,point,hit,kind,&met,player,round_test()) || met!=found[i].actor)continue;
         if(!trace(cpu,muzzle,point,hit,kind,&met,player,round_test()) || met!=found[i].actor)continue;
@@ -503,6 +539,37 @@ static bool beam_reach(uint32_t actor) {
     return d<(double)(int32_t)psx_mod_read_word(0x800c3b58);
 }
 static uint32_t beam_target, beam_displaced;
+// D17BF4: the nearest sleeping copy whose body the beam's line (eye to the
+// crosshair point) passes, inside the beam's range and in clear view; woken.
+static uint32_t beam_copy(CPUState* cpu,const double* eye,const double* to,uint32_t fallback) {
+    uint32_t rows[48];double points[48][3],radii[48];
+    const int m=far_copy_targets(rows,points,radii,48);
+    if(!m)return fallback;
+    double duke[3];read_vector(player+4,duke);
+    const double range2=(double)(int32_t)psx_mod_read_word(0x800c3b58);
+    double d[3];for(int i=0;i<3;++i)d[i]=to[i]-eye[i];
+    const double len2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2];
+    if(len2<1)return fallback;
+    int best=-1;double best_t=2;
+    for(int j=0;j<m;++j) {
+        const double* p=points[j];
+        double r2=0;for(int i=0;i<3;++i)r2+=(p[i]-duke[i])*(p[i]-duke[i]);
+        if(r2>=range2)continue;
+        double t=0;for(int i=0;i<3;++i)t+=(p[i]-eye[i])*d[i];
+        t=std::clamp(t/len2,0.0,1.0);
+        double miss=0;for(int i=0;i<3;++i) {const double q=eye[i]+d[i]*t-p[i];miss+=q*q;}
+        const double reach=1.25*radii[j];
+        if(miss>reach*reach || t>=best_t)continue;
+        double hit[3];int k=0;uint32_t met=0;
+        if(!trace(cpu,eye,p,hit,k,&met,player,round_test()) || k==2)continue;
+        double h=0;for(int i=0;i<3;++i)h+=(hit[i]-p[i])*(hit[i]-p[i]);
+        if(k==1 && h>radii[j]*radii[j])continue;
+        best=j;best_t=t;
+    }
+    if(best<0)return fallback;
+    const uint32_t actor=far_copy_wake(cpu,rows[best]);
+    return actor?actor:fallback;
+}
 static double beam_eye[3], beam_forward[3];
 static unsigned beam_locks, beam_extra_locks;
 // The upgrade's extra beams keep the original's other locks within its own
@@ -928,6 +995,11 @@ static void aim_hook_body(CPUState* cpu,uint32_t address) {
             // assisted original lock once both of its cover checks passed;
             // D10H3 EDUKE32: the auto aimed enemy.
             beam_target=duke_aimed?last_duke_aim_actor:last_assisted?psx_mod_read_word(player+0x288):view_actor;
+            // D17BF4: a beam aimed at a sleeping copy (auto aimed, or the
+            // crosshair's line passing it short of what it met) wakes it now
+            // and locks the real enemy.
+            if(duke_aimed && last_duke_aim_row)beam_target=far_copy_wake(cpu,last_duke_aim_row);
+            else if(!targetable(beam_target))beam_target=beam_copy(cpu,eye,target,beam_target);
             std::copy(eye,eye+3,beam_eye);std::copy(forward,forward+3,beam_forward);
         }
         if(barrel)++barrel_launches;

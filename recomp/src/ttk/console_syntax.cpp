@@ -52,7 +52,7 @@ const Command table[]={
     {"spawn","enemy enemies",spawn_rest,0,"spawn X","Spawn item X (name or type) in front of Duke"},
     {"enemies","",0,0,"enemies","List enemies spawn enemy can create here"},
     {"warp","object",0,1,"warp x y z [degrees]","Move Duke (warp object N [distance] [degrees])"},
-    {"farhits","probe on off default",0,1,"farhits [on|off|default]","Duke's rounds reach the extended view"},
+    {"farhits","probe hold on off default",0,1,"farhits [on|off|default]","Duke's rounds reach the extended view"},
     // game_menu.cpp
     {"option","",option_kv,0,"option KEY VALUE","Set one OPTIONS choice for this session"},
     // screen_flash.cpp

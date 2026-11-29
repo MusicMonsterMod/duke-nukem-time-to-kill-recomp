@@ -9922,6 +9922,30 @@ int main(int argc,char** argv) {
         prep(actor_a);assert(psx_mod_read_byte(actor_a+0x15)==6);
         std::puts("PASS: D17AQ dormant enemies: extended spawner range, hysteresis, hold/release, hurt wake and callers");
 
+        // D17BF4: blasts (0x800a9bf8) and flames (0x800a9ee0) reach sleeping
+        // copies at their entry. With no copies (and in Vanilla) the entries
+        // change nothing: registers, the caller's stack arguments and RAM.
+        {
+            assert(hooks().count(0x800a9bf8) && hooks().count(0x800a9ee0));
+            constexpr uint32_t centre=0x80188000,sp=0x801fe000;
+            for(int i=0;i<3;++i) psx_mod_write_word(centre+4*i,1000);
+            for(uint32_t source:{0x800d7198u,0x80185000u}) for(uint32_t ra:{0x8009c67cu,0x80096c9cu,0x8003d1b4u}) for(bool m:{true,false}) {
+                for(uint32_t address:{0x800a9bf8u,0x800a9ee0u}) {
+                    ttk::modern=m;
+                    CPUState cpu{};cpu.gpr[4]=centre;cpu.gpr[5]=3328;cpu.gpr[6]=0x13;cpu.gpr[7]=500;cpu.gpr[29]=sp;cpu.gpr[31]=ra;
+                    psx_mod_write_word(sp+0x10,source);psx_mod_write_word(sp+0x14,0);
+                    uint32_t before[64];for(int i=0;i<64;++i) before[i]=psx_mod_read_word(sp-0x100+4*i);
+                    const CPUState was=cpu;
+                    hooks().at(address)(&cpu,address);
+                    assert(!std::memcmp(&cpu,&was,sizeof cpu));
+                    for(int i=0;i<64;++i) assert(psx_mod_read_word(sp-0x100+4*i)==before[i]);
+                    assert(psx_mod_read_word(sp+0x10)==source && psx_mod_read_word(centre)==1000);
+                }
+            }
+            ttk::modern=true;
+            std::puts("PASS: D17BF4 blast and flame entries registered; without sleeping copies (or Vanilla) they change nothing");
+        }
+
     }
     assert(ttk::camera_body_coverage(650,0)==0);
     assert(ttk::camera_body_coverage(1700,0)==1);

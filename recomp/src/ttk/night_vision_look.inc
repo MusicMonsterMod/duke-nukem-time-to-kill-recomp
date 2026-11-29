@@ -58,7 +58,7 @@ void night_vision_look_compose() {
 // Object loop: which object is being drawn, and whether it glows.
 void night_vision_object_entry(CPUState* cpu,uint32_t) {
     nv_object=cpu->gpr[5];nv_object_sp=cpu->gpr[29];nv_object_glows=false;
-    if(!night_vision_look_live() || nv_object==player || nv_object<0x80010000u || nv_object>0x801ffc00u || (nv_object&3)) return;
+    if(!night_vision_look_live() || nv_object==player || !guest_actor_ok(nv_object)) return;
     const uint32_t types=psx_mod_read_word(0x800d2660),type=psx_mod_read_half(nv_object+0x2c);
     if(types<0x80010000u || types>=0x801f0000u || type>=1024) return;
     nv_object_glows=psx_mod_read_byte(types+28*type+6)==6;

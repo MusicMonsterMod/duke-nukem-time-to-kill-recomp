@@ -57,7 +57,7 @@ static void damage_flash_entry(CPUState* cpu) {
     // D42: the source of the latest hit on Duke (the death view turns to it).
     if(cpu->gpr[4]==player && input_modernized()) {
         const uint32_t at=cpu->gpr[29]>=0x80000000u && cpu->gpr[29]<0x801ffff0u ? psx_mod_read_word(cpu->gpr[29]+0x10) : 0;
-        last_hit_source=at>=0x80010000u && at<=0x801fffa0u && !(at&3) ? at : 0;last_hit_ms=input_clock_ms();
+        last_hit_source=!(at&3) && guest_data_ok(at,0x60) ? at : 0;last_hit_ms=input_clock_ms();
     }
     if(cpu->gpr[4]!=player || !input_modernized() || screen_flash_classic() || !player_identity_ready()) return;
     const uint32_t sp=cpu->gpr[29],ra=cpu->gpr[31];
@@ -65,7 +65,7 @@ static void damage_flash_entry(CPUState* cpu) {
     h={};
     h.pending=true;h.type=cpu->gpr[7];h.amount=(int)cpu->gpr[6];h.ra=ra;h.loads=psx_mod_savestate_loads();
     if(sp>=0x80000000u && sp<0x801ffff0u) h.source=psx_mod_read_word(sp+0x10);
-    if(h.source<0x80010000u || h.source>0x801fffa0u || (h.source&3)) h.source=0;
+    if((h.source&3) || !guest_data_ok(h.source,0x60)) h.source=0;
     // Projectile hits (0x8006feb4, 0x80073848): s1 is the projectile, its
     // byte +0x30 the row of the table 0x800c4bc0 the type came from.
     const uint32_t s1=cpu->gpr[17];

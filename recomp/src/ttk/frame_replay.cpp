@@ -30,6 +30,7 @@
 #include "near_clip.h"
 #include "security_monitor.h"
 #include "screen_flash.h"
+#include "enemy_pool.h"
 #include "live_env.h"
 #include "sky_render.h"
 #include "psx_sdl.h"
@@ -223,7 +224,8 @@ uint32_t drawn_kind[max_actors];
 extern uint32_t drawing_kind[max_actors];
 uint32_t drawing[max_actors]; int ndrawing=0;  // the live frame in progress
 
-bool ram_ok(uint32_t a,uint32_t n) {return a>=0x80010000u && a+n<=0x80200000u && !(a&3);}
+// D17BF6: enemy actors, skeletons and their matrices may be in the pool (enemy_pool.h).
+bool ram_ok(uint32_t a,uint32_t n) {return !(a&3) && guest_data_ok(a,n);}
 Mat read_mat(uint32_t a) {
     Mat m{};
     for(int i=0;i<9;++i) m.m[i]=(int16_t)psx_mod_read_half(a+2*i);

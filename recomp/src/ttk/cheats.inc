@@ -46,7 +46,7 @@ static bool toggle_monsters(CPUState* cpu) {
             if(psx_mod_read_byte(types+type*28+6)!=6 || (flags&0x16))continue;
             uint32_t actor=psx_mod_read_word(row+4);
             if(flags&1) {
-                if(!cheat_ram(actor,0x2cc) || psx_mod_read_half(actor+0x2c)!=type ||
+                if(!guest_actor_ok(actor) || psx_mod_read_half(actor+0x2c)!=type ||
                    psx_mod_read_byte(actor+0x15)!=6)return false;
                 if((psx_mod_read_word(actor)&2) || (int16_t)psx_mod_read_half(actor+0x32)<=0)continue;
             }
@@ -70,7 +70,7 @@ static bool toggle_monsters(CPUState* cpu) {
             psx_mod_write_word(entry.row+20,psx_mod_read_word(entry.row+20)&~16u);
             if(entry.active && !(psx_mod_read_word(entry.row+20)&6) && cheat_call(cpu,0x80098f3c,entry.row)) {
                 auto actor=psx_mod_read_word(entry.row+4);
-                if(cheat_ram(actor,0x2cc) && psx_mod_read_half(actor+0x2c)==entry.type)
+                if(guest_actor_ok(actor) && psx_mod_read_half(actor+0x2c)==entry.type)
                     psx_mod_write_half(actor+0x32,entry.health);
             }
         }

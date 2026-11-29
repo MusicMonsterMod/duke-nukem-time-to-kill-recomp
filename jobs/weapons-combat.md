@@ -724,6 +724,22 @@ Acceptance: user playtest of switching in play, first and third person.
   D63A for the RPG's own draw and holster animation. Still open from the
   lock-in: item 8 step 2 (the faster holster before each traversal type, one
   at a time), to be scoped when the user asks.
+- 2026-11-29 - fix from the D17BF6 playtest. User: "putting the keycard in
+  the slot ... shows no keycard in duke's hand anymore". In the eye view with
+  MODERN, E stows the gun (drop, then the hidden phase holding the dropped
+  pose below the view); the card is then drawn in the same hand (equipment 1,
+  upper 47, insertion 266), and the pose, added to the weapon and both display
+  arms, held that hand out of view until the next gun. Now a held item
+  (equipment 1) in the hidden phase clears the pose, so the item and its arm
+  show as the original draws them; the gun still rises after
+  (`switch_motion.inc`, debug JSON `switch.items`, developer A/B
+  `DNTTK_FP_SWITCH_ITEMS=0`). Lab (level 0 room 77 slot, first person):
+  CLASSIC and the fix show the blue card in the gloved hand, the old layer
+  none; the redraw rises and settles as before. Applies to every item drawn in
+  the hand after an E stow (cards, mission items, the remote). Test:
+  ttk-controls-test D63 group (new card case). See
+  [note 579](../documentation/579-d17bf6-enemy-pool-in-mod-memory.md) section 7.
+  User-confirmed 2026-11-29: "keycard is confirmed working".
 
 ### D63A - RPG transition: research and modernization
 

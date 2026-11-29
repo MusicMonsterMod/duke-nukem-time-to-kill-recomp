@@ -206,7 +206,7 @@ static void sleeping_update_body(CPUState* cpu) {
     static unsigned sample_tick=0;
     if(!(++sample_tick&7)) for(uint32_t r=0;r<count;++r) {
         const uint32_t row=records+0x30*r,actor=psx_mod_read_word(row+4);
-        if((psx_mod_read_word(row+0x14)&0x17)==1 && sleep_ram(actor,0x2cc)) sleep_rest_sample(types,row,actor);
+        if((psx_mod_read_word(row+0x14)&0x17)==1 && guest_actor_ok(actor)) sleep_rest_sample(types,row,actor);
     }
     for(unsigned i=0;i<sleep_max;++i) {
         SleepSlot& s=sleep_slots[i];

@@ -381,6 +381,17 @@ D14 note above); one generated line, codegen hash unchanged. Developer:
 `DNTTK_FAR_WAKE=0`, console `farhits on|off|default|probe`. See
 [note 564](564-d17bf1-far-hits.md).
 
+## Enemy pool in mod memory (D17BF6)
+
+Two hooks (`0x8002B8BC`, the bump allocator, and `0x8002B834`, after the
+level load's skeleton loop) were added to `game.local.toml` and regenerated
+with `psxrecomp_cli.py generate`; one generated line each, codegen hash
+unchanged. Framework: `psx_mod_alloc_guest_memory_pinned` (Expansion 1's top,
+`PIN1` savestate tail; test `runtime/tests/test_mod_memory_pinned.py`).
+Developer: `DNTTK_ENEMY_POOL=0` (the D17BF3 heap pool), `DNTTK_ENEMY_SLOTS=N`
+(the level's own count + N, at most 64; default: every spawner row plus 6).
+See [note 579](579-d17bf6-enemy-pool-in-mod-memory.md).
+
 ## Far wakes from blasts and flames (D17BF4)
 
 Two hooks (`0x800A9BF8`, the radius damage; `0x800A9EE0`, the flame damage)

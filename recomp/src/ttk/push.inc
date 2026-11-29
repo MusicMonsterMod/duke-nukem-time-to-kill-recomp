@@ -25,7 +25,7 @@ static constexpr uint32_t object_pushable=0x08000000u, object_climbable=0xc0u;
 static constexpr unsigned object_type_count=0x7428u/28u;
 static unsigned push_masks, push_idle_masks;
 static uint32_t object_type_flags(uint32_t object) {
-    if(object<0x80010000u || object>=0x80200000u || (object&3))return 0;
+    if((object&3) || ((object<0x80010000u || object>=0x80200000u) && !enemy_pool_has(object,0x2cc)))return 0;
     const uint32_t table=psx_mod_read_word(0x800d2660);
     const unsigned type=psx_mod_read_half(object+0x2c);
     if(table<0x80010000u || table>=0x80200000u || (table&3) || type>=object_type_count)return 0;

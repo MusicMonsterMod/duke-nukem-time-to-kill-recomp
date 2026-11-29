@@ -92,22 +92,154 @@ static unsigned slots_extra() {
         if(!t) return 8u;const long n=std::strtol(t,nullptr,10);return n<0?0u:n>16?16u:(unsigned)n;}();
     return v;
 }
+// D17BF6 enemy pool in mod memory (note 578 section 3). In Modernized
+// extended the pool, its pointer table and the skeletons come from a block
+// pinned at the top of Expansion 1 at startup (enemy_pool.h), so the heap keeps
+// count * 2068 bytes and a level can have up to pool_slots slots. The load's
+// three requests to the bump allocator 0x8002b8bc (pool ra 0x80024708, table
+// ra 0x80024774, one skeleton per slot ra 0x800247c0) become zero-byte
+// requests, which return the current pointer without bumping it. The clear
+// 0x800bb61c (ra 0x80024758) then zeroes count * 0x2cc bytes of free heap
+// (checked to fit); at the table request the pool pointer 0x800ddb04 is
+// pointed at the block (cleared here), at the first skeleton request the
+// table pointer 0x800ddb08 (the game then stores its zero-byte results into
+// the block's table), and at 0x8002b834 (ra 0x8002480c, right after the loop)
+// the table entries become the block's skeletons. Nothing reads the pool in
+// between. Vanilla and "original" always load the original pool in the heap;
+// a savestate keeps whichever pool it was saved with (guest pointers), and the
+// block survives a load whatever order this process allocated mod memory in
+// (framework PIN1 tail).
+static constexpr uint32_t pool_slots=64,pool_actor=0x2cc,pool_skeleton=0x544;
+static constexpr uint32_t pool_bytes=pool_slots*(pool_actor+4+pool_skeleton);
+static uint32_t pool_base=0;
+static const DistanceGuard pool_guards[]={
+    {0x800246c4,0x14c,"9d0aa85eba7507a45067787a2a048a02a8aab458b297b5cb66f5f699dc8d21f8"},
+    {0x8002b834,0xc8,"b8ed744c4798314adab193850a9c5ac5b267a8bd8b460c4305aa4bf038ab7094"},
+};
+static std::array<std::vector<uint32_t>,2> pool_words;
+static uint32_t pool_state=0,pool_count=0,pool_level=0,pool_skeletons_seen=0;
+static uint64_t pool_moved=0,pool_heap_loads=0,pool_aborted=0;
+static uint32_t pool_heap_kept=0;
+// Startup (registration): pin the block once, at its largest size.
+static void enemy_pool_reserve() {
+    if(pool_base) return;
+    pool_base=psx_mod_alloc_guest_memory_pinned(pool_bytes,16);
+    if(pool_base) {enemy_pool_lo=pool_base;enemy_pool_hi=pool_base+pool_bytes;}
+    std::fprintf(stderr,"[TTK enemy pool] %u slots pinned in Expansion 1 at %08x (%u bytes)\n",pool_base?pool_slots:0,pool_base,pool_bytes);
+}
+static uint32_t pool_actors() {return pool_base;}
+static uint32_t pool_table() {return pool_base+pool_slots*pool_actor;}
+static uint32_t pool_skeletons() {return pool_table()+pool_slots*4;}
+static bool pool_usable() {
+    static const bool enabled=[]{const char* t=std::getenv("DNTTK_ENEMY_POOL");return !t || std::strcmp(t,"0");}();
+    return enabled && pool_base && code_identity(pool_guards,pool_words);
+}
+static void pool_clear(uint32_t at,uint32_t bytes) {for(uint32_t o=0;o<bytes;o+=4) psx_mod_write_word(at+o,0);}
+// Leave the sequence. Once the pool request was made zero-byte (state 2+),
+// the pool must still move into the block, and any skeleton request already
+// made zero-byte must get the block's skeleton, or heap data would overlap
+// them; the rest comes from the heap as in the original.
+static void pool_abort(const char* why) {
+    if(!pool_state) return;
+    ++pool_aborted;
+    std::fprintf(stderr,"[TTK enemy pool] level %u: load sequence left (%s) in state %u\n",pool_level,why,pool_state);
+    if(pool_state==2) {pool_clear(pool_actors(),pool_count*pool_actor);psx_mod_write_word(0x800ddb04,pool_actors());}
+    if(pool_state==3) for(uint32_t i=0;i<pool_skeletons_seen;++i)
+        psx_mod_write_word(pool_table()+4*i,pool_skeletons()+i*pool_skeleton);
+    pool_state=0;
+}
+// Entry of the bump allocator 0x8002b8bc (a0 bytes). Requests from other
+// callers pass unchanged.
+static void pool_alloc_entry(CPUState* cpu) {
+    if(!pool_state) return;
+    const uint32_t ra=cpu->gpr[31],bytes=cpu->gpr[4];
+    if(ra!=0x80024708u && ra!=0x80024774u && ra!=0x800247c0u) return;
+    if(pool_state==1) {
+        if(ra!=0x80024708u || bytes!=pool_count*pool_actor) {pool_abort("pool request");return;}
+        cpu->gpr[4]=0;pool_state=2;return;
+    }
+    if(pool_state==2) {
+        if(ra!=0x80024774u || bytes!=pool_count*4) {pool_abort("table request");return;}
+        cpu->gpr[4]=0;
+        pool_clear(pool_actors(),pool_count*pool_actor);
+        psx_mod_write_word(0x800ddb04,pool_actors());
+        pool_skeletons_seen=0;pool_state=3;return;
+    }
+    if(pool_state==3) {
+        // The game stores the previous result before the next request.
+        if(pool_skeletons_seen) psx_mod_write_word(pool_table()+4*(pool_skeletons_seen-1),pool_skeletons()+(pool_skeletons_seen-1)*pool_skeleton);
+        if(ra!=0x800247c0u || bytes!=pool_skeleton || pool_skeletons_seen>=pool_count) {pool_abort("skeleton request");return;}
+        cpu->gpr[4]=0;
+        if(!pool_skeletons_seen++) psx_mod_write_word(0x800ddb08,pool_table());
+    }
+}
+// Entry of 0x8002b834, right after the skeleton loop.
+static void pool_after_load(CPUState* cpu) {
+    if(cpu->gpr[31]!=0x8002480cu || !pool_state) return;
+    if(pool_state!=3) {pool_abort("after the loop");return;}
+    pool_state=0;
+    pool_clear(pool_skeletons(),pool_skeletons_seen*pool_skeleton);
+    for(uint32_t i=0;i<pool_skeletons_seen;++i) psx_mod_write_word(pool_table()+4*i,pool_skeletons()+i*pool_skeleton);
+    if(pool_skeletons_seen!=pool_count || psx_mod_read_word(0x800ddb04)!=pool_actors() || psx_mod_read_word(0x800ddb08)!=pool_table()) {
+        ++pool_aborted;
+        std::fprintf(stderr,"[TTK enemy pool] level %u: sequence incomplete (%u of %u skeletons)\n",pool_level,pool_skeletons_seen,pool_count);
+        return;
+    }
+    ++pool_moved;
+    std::fprintf(stderr,"[TTK enemy pool] level %u: %u enemy slots in Expansion 1, heap kept %u bytes (free now %u)\n",
+        pool_level,pool_count,pool_heap_kept,psx_mod_read_word(0x800d269c)-psx_mod_read_word(0x800d2698));
+}
+// D17BF3/D17BF6 slots: at the spawner setup (single caller 0x800246c4), right
+// before the pool is allocated. In Modernized extended with the pool in mod
+// memory: room for every row the level file places plus its 6 spare rows, at
+// least the own count plus slots_extra, at most pool_slots
+// (DNTTK_ENEMY_SLOTS=N: the own count plus N instead). Without the pool
+// (DNTTK_ENEMY_POOL=0, guards) the D17BF3 rule: own + slots_extra (at most
+// 16) inside the heap when 100 KB stay spare. Vanilla and "original": own.
 static void reach_slots_setup(CPUState* cpu) {
     if(cpu->gpr[31]!=0x800246ccu) return;
+    pool_abort("new load");
     const uint32_t level=psx_mod_read_word(0x800be570);
     if(level>=slots_levels || slots_original[level]<2) return;
     const uint16_t own=slots_original[level],now=psx_mod_read_half(slots_table+2*level);
-    const bool grow=input_modernized() && draw_distance_extended() && slots_extra();
-    uint16_t want=grow?uint16_t(own+slots_extra()):own;
-    if(now!=own && now!=uint16_t(own+slots_extra())) {++slots_refused;return;}   // not ours: leave it
+    const bool grow=input_modernized() && draw_distance_extended();
+    if(now<own || now>pool_slots) {++slots_refused;return;}   // not ours: leave it
     slots_heap_free=psx_mod_read_word(0x800d269c)-psx_mod_read_word(0x800d2698);
-    // The rest of the load takes 63-85 KB after the pool (levels 1-12
-    // measured): grow only with 100 KB to spare beyond the extra slots.
-    if(grow && slots_heap_free<100000u+slots_extra()*2068u) {want=own;++slots_refused;}
     slots_heap_low=0xffffffffu;
+    uint16_t want=own;
+    bool pool=false;
+    if(grow && pool_usable()) {
+        const uint32_t rows=cpu->gpr[4];   // the setup stores it to 0x800c56a0 itself
+        const char* t=std::getenv("DNTTK_ENEMY_SLOTS");
+        uint32_t n=t?own+std::min<uint32_t>((uint32_t)std::max(0L,std::strtol(t,nullptr,10)),pool_slots):
+                     std::max<uint32_t>(own+slots_extra(),rows<=512?rows+6:0);
+        n=std::min(n,pool_slots);
+        // The clear still zeroes count * 0x2cc bytes at the heap's current pointer.
+        if(n*pool_actor<=slots_heap_free) {want=uint16_t(n);pool=true;}
+        else ++slots_refused;
+    }
+    if(grow && !pool && slots_extra()) {
+        want=uint16_t(std::min<unsigned>(own+slots_extra(),own+16u));
+        // The rest of the load takes 63-85 KB after the pool (levels 1-12
+        // measured): grow only with 100 KB to spare beyond the extra slots.
+        if(slots_heap_free<100000u+(want-own)*2068u) {want=own;++slots_refused;}
+    }
     if(now!=want) psx_mod_write_half(slots_table+2*level,want);
-    ++(grow?slots_grown:slots_restored);
-    std::fprintf(stderr,"[TTK enemy slots] level %u: %u enemy slots (own %u), heap free before the pool %u\n",level,want,own,slots_heap_free);
+    ++(want>own?slots_grown:slots_restored);
+    if(pool) {pool_state=1;pool_count=want;pool_level=level;pool_heap_kept=want*2068u;}
+    else ++pool_heap_loads;
+    std::fprintf(stderr,"[TTK enemy slots] level %u: %u enemy slots (own %u, rows %u) in %s, heap free before the pool %u\n",
+        level,want,own,cpu->gpr[4],pool?"mod memory":"the heap",slots_heap_free);
+}
+static const char* enemy_pool_debug_json() {
+    static char buffer[320];
+    const uint32_t actors=psx_mod_read_word(0x800ddb04);
+    std::snprintf(buffer,sizeof buffer,"{\"base\":%u,\"slots\":%u,\"in_pool\":%s,\"moved\":%llu,\"heap_loads\":%llu,\"aborted\":%llu,\"heap_kept\":%u,"
+        "\"pinned\":%u,\"bump\":%u,\"count\":%u}",
+        pool_base,pool_slots,enemy_pool_has(actors)?"true":"false",(unsigned long long)pool_moved,(unsigned long long)pool_heap_loads,
+        (unsigned long long)pool_aborted,pool_heap_kept,psx_mod_guest_memory_pinned_bytes(),psx_mod_guest_memory_bump_bytes(),
+        (unsigned)psx_mod_read_half(slots_table+2*(psx_mod_read_word(0x800be570)%slots_levels)));
+    return buffer;
 }
 struct ReachActor {uint32_t record,actor;int16_t health;bool woken,dormant;uint8_t grace=0;};
 static std::vector<ReachActor> reach_actors;
@@ -143,7 +275,7 @@ static uint32_t reach_victim(uint32_t duke,uint32_t record) {
     for(uint32_t i=0;i<count;++i) {
         const uint32_t row=records+0x30*i,actor=psx_mod_read_word(row+4);
         if(!(psx_mod_read_word(row+0x14)&1)) continue;
-        if(actor<0x80010000u || actor>0x801ffc00u || (actor&3)) return 0;
+        if(!guest_actor_ok(actor)) return 0;
         if(psx_mod_read_word(actor)&2) continue;
         const uint32_t d=reach_saturated(duke,actor+4);
         if(most<d) {most=d;victim=row;}
@@ -177,7 +309,7 @@ static uint32_t reach_yielding(uint32_t duke,bool dormant_only,double* distance2
     for(uint32_t i=0;i<count;++i) {
         const uint32_t row=records+0x30*i,actor=psx_mod_read_word(row+4);
         if((psx_mod_read_word(row+0x14)&0x17)!=1 || psx_mod_read_half(row+0x16)) continue;
-        if(actor<0x80010000u || actor>0x801ffc00u || (actor&3) || (psx_mod_read_word(actor)&6)) continue;
+        if(!guest_actor_ok(actor) || (psx_mod_read_word(actor)&6)) continue;
         if(reach_woken_actor(actor)) continue;
         if(dormant_only && !reach_dormant(actor)) continue;
         const double d=std::min(reach_distance2(duke,actor+4),reach_distance2(duke,row+8));
@@ -255,7 +387,7 @@ static void reach_tick(CPUState* cpu) {
     std::vector<ReachActor> next;
     for(uint32_t i=0;i<count;++i) {
         const uint32_t record=records+0x30*i,actor=psx_mod_read_word(record+4);
-        if(!(psx_mod_read_word(record+0x14)&1) || actor<0x80010000u || actor>0x801ffc00u || (actor&3)) continue;
+        if(!(psx_mod_read_word(record+0x14)&1) || !guest_actor_ok(actor)) continue;
         if(heal && !psx_mod_read_byte(actor+0x15)) {
             const uint32_t types=psx_mod_read_word(0x800d2660),type=psx_mod_read_half(actor+0x2c);
             const uint8_t cls=types>=0x80010000u && types<0x801f0000u && type<4096 ? psx_mod_read_byte(types+28*type+6) : 0;
@@ -333,12 +465,12 @@ static void reach_release(CPUState* cpu) {
 static const char* sleeping_debug_json();
 static const char* far_hits_debug_json();
 static const char* enemy_reach_debug_json() {
-    static char buffer[1024];
+    static char buffer[2560];
     unsigned dormant=0;for(const auto& a:reach_actors) dormant+=a.dormant;
     std::snprintf(buffer,sizeof buffer,"{\"spawn_in\":%llu,\"spawn_out\":%llu,\"kept\":%llu,\"removed\":%llu,\"refusals\":%llu,"
-        "\"held\":%llu,\"woken\":%llu,\"healed\":%llu,\"churn\":%llu,\"spared\":%llu,\"yielded\":%llu,\"waiting\":%llu,\"engaged\":%u,\"slots\":{\"grown\":%llu,\"restored\":%llu,\"refused\":%llu,\"heap_low\":%u},\"spawned\":%u,\"dormant\":%u,\"live\":%u,\"cap\":%u,\"sleeping\":%s,\"far_hits\":%s}",
+        "\"held\":%llu,\"woken\":%llu,\"healed\":%llu,\"churn\":%llu,\"spared\":%llu,\"yielded\":%llu,\"waiting\":%llu,\"engaged\":%u,\"slots\":{\"grown\":%llu,\"restored\":%llu,\"refused\":%llu,\"heap_low\":%u},\"spawned\":%u,\"dormant\":%u,\"live\":%u,\"cap\":%u,\"sleeping\":%s,\"far_hits\":%s,\"pool\":%s}",
         (unsigned long long)reach_spawn_in,(unsigned long long)reach_spawn_out,(unsigned long long)reach_kept,
         (unsigned long long)reach_removed,(unsigned long long)reach_refusals,(unsigned long long)reach_held,
-        (unsigned long long)reach_woken,(unsigned long long)reach_healed,(unsigned long long)reach_churn,(unsigned long long)reach_spared,(unsigned long long)reach_yielded,(unsigned long long)reach_waiting,(unsigned)reach_engaged.size(),(unsigned long long)slots_grown,(unsigned long long)slots_restored,(unsigned long long)slots_refused,slots_heap_low,(unsigned)reach_actors.size(),dormant,psx_mod_read_word(0x800c56a4),psx_mod_read_word(0x800c56a8),sleeping_debug_json(),far_hits_debug_json());
+        (unsigned long long)reach_woken,(unsigned long long)reach_healed,(unsigned long long)reach_churn,(unsigned long long)reach_spared,(unsigned long long)reach_yielded,(unsigned long long)reach_waiting,(unsigned)reach_engaged.size(),(unsigned long long)slots_grown,(unsigned long long)slots_restored,(unsigned long long)slots_refused,slots_heap_low,(unsigned)reach_actors.size(),dormant,psx_mod_read_word(0x800c56a4),psx_mod_read_word(0x800c56a8),sleeping_debug_json(),far_hits_debug_json(),enemy_pool_debug_json());
     return buffer;
 }

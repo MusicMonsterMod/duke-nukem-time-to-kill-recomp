@@ -1,6 +1,6 @@
 # Time to Kill jobs - Items, inventory and HUD
 
-Job descriptions and work logs for D08A and its children, and D60: weapon and
+Job descriptions and work logs for D08A and its children, D60 and D64: weapon and
 item shortcuts, inventory, gadgets, HUD icons and mission items. Status and dependencies are on
 [the job board](../MODERNIZATION_JOBS.md); the dated session log is in the
 `log-YYYY-MM.md` files beside this one. Moved verbatim from the board on
@@ -2758,4 +2758,21 @@ so its slot-6 cases did not run; it is not built in CI. Follow-up:
 [D59A](project.md#d59a---native-controls-test-runs-to-the-end-again).
 
 **2026-11-27 accepted and closed.** User: "lock it in, close it out". Done.
+
+### D64 - Dropped key card rests under the floor
+
+**Status: Todo (backlog, filed 2026-11-29 from the D17BF6 playtest).
+Dependencies: none.** User (level 0 room 25, D17BF6 playtest): "the enemy
+carrying the card also did not visibly drop it either". Lab
+([note 579](../documentation/579-d17bf6-enemy-pool-in-mod-memory.md) section
+7): row 50's carrier (type 57, item 153 in actor `+0x36`, dropped by
+`0x80096b98` through `0x80095a74` at the actor's position and room `+0x2e`,
+then the bounce engine `0x8008f150`) drops the card object `0x800de6c0`.
+Dying in room 17's west end it bounces and rests on the floor (-6460); dying
+near rooms 17/77's east end it rests at -6204, about 260 below the floor, out
+of sight and reach, with the enemy pool in mod memory or in the heap alike.
+Find out whether the original does this (Vanilla or DuckStation, the same
+death spot), which room and floor the bounce uses there, and fix the cause so
+a dropped card always lands where it can be seen and picked up. Lab script:
+`recomp/analysis/d17bf6/drop.py`, `droptrace.py` (local).
 

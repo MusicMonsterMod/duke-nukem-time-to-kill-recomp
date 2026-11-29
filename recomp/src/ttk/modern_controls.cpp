@@ -26,6 +26,7 @@
 #include "mod_plugins.h"
 #include "live_env.h"
 #include "code_identity.h"
+#include "enemy_pool.h"
 #include "near_clip.h"
 #include "jewel_device_rules.h"
 #include "lamp_bake.h"
@@ -2896,6 +2897,11 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     psx_mod_register_function_entry_plugin("ttk.far.hits",0x8006dd2c,[](CPUState* cpu,uint32_t){ttk::far_hits_sweep(cpu);});
     // D17BF3: the spawner setup at level load (more enemy slots).
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8009934c,[](CPUState* cpu,uint32_t){ttk::reach_slots_setup(cpu);});
+    // D17BF6: the enemy pool in mod memory (pinned now, once) and the level
+    // load's heap requests.
+    ttk::enemy_pool_reserve();
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8002b8bc,[](CPUState* cpu,uint32_t){ttk::pool_alloc_entry(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8002b834,[](CPUState* cpu,uint32_t){ttk::pool_after_load(cpu);});
     // D08A44: the object loop's draws and its step (night-vision creatures).
     for(uint32_t address:ttk::nv_draws) psx_mod_register_function_entry_plugin("ttk.night.vision.look",address,ttk::night_vision_object_entry);
     psx_mod_register_function_entry_plugin("ttk.night.vision.look",0x8001ca4cu,ttk::night_vision_object_step);

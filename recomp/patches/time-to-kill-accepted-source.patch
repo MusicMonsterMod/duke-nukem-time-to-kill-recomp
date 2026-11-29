@@ -495,7 +495,7 @@ index 7406c39a..64088220 100644
  }
  #endif
 diff --git a/runtime/include/mod_plugins.h b/runtime/include/mod_plugins.h
-index a1e4645e..a48a99ce 100644
+index a1e4645e..487b7755 100644
 --- a/runtime/include/mod_plugins.h
 +++ b/runtime/include/mod_plugins.h
 @@ -25,6 +25,11 @@ int psx_mod_register_function_entry_plugin(
@@ -525,7 +525,24 @@ index a1e4645e..a48a99ce 100644
  /*
   * Replace one guest instruction and route that address through the runtime's
   * executable-RAM path. Use this instead of psx_mod_write_word for code so a
-@@ -54,6 +67,13 @@ uint32_t psx_mod_alloc_guest_memory(uint32_t size, uint32_t alignment);
+@@ -48,12 +61,30 @@ void psx_mod_write_code_word(uint32_t address, uint32_t value);
+  */
+ uint32_t psx_mod_alloc_guest_memory(uint32_t size, uint32_t alignment);
+ 
++/*
++ * D17BF6: Expansion 1 memory pinned at the top of the region. Its address does
++ * not depend on the order of psx_mod_alloc_guest_memory calls, and savestates
++ * carry it in a tail of their own, restored into a process that pinned the
++ * same amount: pin blocks at registration, in a fixed order and size. Never
++ * freed. Bytes: pinned total; bump: psx_mod_alloc_guest_memory's watermark.
++ */
++uint32_t psx_mod_alloc_guest_memory_pinned(uint32_t size, uint32_t alignment);
++uint32_t psx_mod_guest_memory_pinned_bytes(void);
++uint32_t psx_mod_guest_memory_bump_bytes(void);
++
+ /*
+  * Allocate guest memory that is also addressable by 24-bit GPU linked-list
+  * tags. This is intended for opt-in enhanced primitive/ordering-table arenas;
   * without an allocation the aperture remains unmapped and DMA stays faithful.
   */
  uint32_t psx_mod_alloc_gpu_dma_memory(uint32_t size, uint32_t alignment);
@@ -539,7 +556,7 @@ index a1e4645e..a48a99ce 100644
  
  /* Current per-side widescreen reveal in native game pixels (zero at 4:3). */
  int32_t psx_mod_widescreen_x_margin(void);
-@@ -153,6 +173,334 @@ enum {
+@@ -153,6 +184,334 @@ enum {
      PSX_MOD_FRAME_INTERPOLATION_MOTION_ADAPTIVE = 1
  };
  int psx_mod_set_frame_interpolation_blend(uint32_t blend_mode);
@@ -874,7 +891,7 @@ index a1e4645e..a48a99ce 100644
  int psx_mod_set_auto_skip_fmv(int enabled);
  /*
   * Draw still artwork behind the game image in OpenGL letterbox/pillarbox
-@@ -195,6 +543,20 @@ int psx_mod_set_load_acceleration(uint32_t wall_clock_multiplier,
+@@ -195,6 +554,20 @@ int psx_mod_set_load_acceleration(uint32_t wall_clock_multiplier,
  int psx_mod_set_disc_speed(uint32_t divisor,
                             uint32_t instant_max_per_frame);
  
@@ -18137,7 +18154,7 @@ index fe317583..c098cb65 100644
       * PSX_EXIT_HALT set, halt-and-serve here instead of shutting down so the
       * still-loaded overlays + full guest state are live-inspectable over TCP. */
 diff --git a/runtime/src/memory.c b/runtime/src/memory.c
-index 9d55ad16..65c01913 100644
+index 9d55ad16..3ee1c7e8 100644
 --- a/runtime/src/memory.c
 +++ b/runtime/src/memory.c
 @@ -8,12 +8,14 @@
@@ -18155,7 +18172,7 @@ index 9d55ad16..65c01913 100644
  #include "mdec.h"
  #include "mod_memory.h"
  #include "sio.h"
-@@ -36,13 +38,73 @@
+@@ -36,13 +38,79 @@
  #define MOD_MEMORY_BASE 0x1F000000u
  #define MOD_MEMORY_SIZE (1u * 1024u * 1024u)
  
@@ -18168,6 +18185,12 @@ index 9d55ad16..65c01913 100644
 +static uint8_t mod_memory[MOD_MEMORY_SIZE] __attribute__((aligned(4096)));
  static uint32_t mod_memory_used;
 -static uint8_t mod_gpu_dma_memory[PSX_MOD_GPU_DMA_APERTURE_SIZE];
++/* D17BF6: bytes pinned at the top of Expansion 1 (psx_mod_memory_alloc_pinned).
++ * Their addresses never depend on the order of the bump allocations below, so
++ * guest data that lives for a whole level (a title's actor pool) survives a
++ * savestate load whatever order this process allocated in. */
++static uint32_t mod_memory_pinned;
++#define MOD_PIN_START (MOD_MEMORY_SIZE - mod_memory_pinned)
 +/* The two GPU DMA apertures as one window: the extra aperture first (lower
 + * addresses), then the saved one. Guest accesses index the window. */
 +static uint8_t mod_gpu_dma_window[PSX_MOD_GPU_DMA_WINDOW_SIZE] __attribute__((aligned(4096)));
@@ -18232,17 +18255,38 @@ index 9d55ad16..65c01913 100644
  
  /*
   * Trusted mods may opt into host-backed guest memory in Expansion 1. Before
-@@ -57,9 +119,399 @@ uint32_t psx_mod_memory_alloc(uint32_t size, uint32_t alignment) {
-     if (start > MOD_MEMORY_SIZE || size > MOD_MEMORY_SIZE - start) return 0u;
+@@ -54,17 +122,452 @@ uint32_t psx_mod_memory_alloc(uint32_t size, uint32_t alignment) {
+     if (alignment == 0u) alignment = 1u;
+     if ((alignment & (alignment - 1u)) != 0u || alignment > 4096u) return 0u;
+     start = (mod_memory_used + alignment - 1u) & ~(alignment - 1u);
+-    if (start > MOD_MEMORY_SIZE || size > MOD_MEMORY_SIZE - start) return 0u;
++    if (start > MOD_PIN_START || size > MOD_PIN_START - start) return 0u;
      memset(mod_memory + start, 0, size);
      mod_memory_used = start + size;
 +    mod_alloc_note(&mod_allocs, start, size);
++    return 0x9F000000u + start;
++}
++/* D17BF6: a block from the top of Expansion 1, downwards. Allocate pinned
++ * blocks at startup in a fixed order and size: a savestate restores the pinned
++ * bytes only into a process that pinned the same amount. Never freed. */
++uint32_t psx_mod_memory_alloc_pinned(uint32_t size, uint32_t alignment) {
++    uint32_t start;
++    if (size == 0u) return 0u;
++    if (alignment == 0u) alignment = 1u;
++    if ((alignment & (alignment - 1u)) != 0u || alignment > 4096u) return 0u;
++    if (size > MOD_PIN_START) return 0u;
++    start = (MOD_PIN_START - size) & ~(alignment - 1u);
++    if (start < mod_memory_used) return 0u;
++    memset(mod_memory + start, 0, MOD_PIN_START - start);
++    mod_memory_pinned = MOD_MEMORY_SIZE - start;
      return 0x9F000000u + start;
  }
- 
++uint32_t psx_mod_memory_pinned_bytes(void) { return mod_memory_pinned; }
++uint32_t psx_mod_memory_bump_bytes(void) { return mod_memory_used; }
++
 +/* Guest memory image for render replay (render_replay.h): main RAM,
 + * scratchpad and the allocated parts of both mod-memory regions. */
-+uint32_t psx_mod_memory_used_bytes(void) { return mod_memory_used + mod_gpu_dma_memory_used + mod_gpu_dma_extra_used; }
++uint32_t psx_mod_memory_used_bytes(void) { return mod_memory_used + mod_memory_pinned + mod_gpu_dma_memory_used + mod_gpu_dma_extra_used; }
 +size_t render_replay_image_bytes(void) {
 +    return 16u + RAM_SIZE + SCRATCHPAD_SIZE + MOD_MEMORY_SIZE + PSX_MOD_GPU_DMA_APERTURE_SIZE +
 +           PSX_MOD_GPU_DMA_EXTRA_SIZE;
@@ -18250,11 +18294,14 @@ index 9d55ad16..65c01913 100644
 +/* The extra aperture travels too: a published frame (and the frame a
 + * savestate resumes) links into packets already written there. */
 +void render_replay_image_save(uint8_t *dst) {
-+    uint32_t hdr[4] = {mod_memory_used, mod_gpu_dma_memory_used, mod_gpu_dma_extra_hwm, 0u};
++    uint32_t hdr[4] = {mod_memory_used, mod_gpu_dma_memory_used, mod_gpu_dma_extra_hwm, mod_memory_pinned};
 +    memcpy(dst, hdr, sizeof hdr); dst += sizeof hdr;
 +    memcpy(dst, ram, RAM_SIZE); dst += RAM_SIZE;
 +    memcpy(dst, scratchpad, SCRATCHPAD_SIZE); dst += SCRATCHPAD_SIZE;
-+    memcpy(dst, mod_memory, mod_memory_used); dst += MOD_MEMORY_SIZE;
++    memcpy(dst, mod_memory, mod_memory_used);
++    /* hdr[3]: the pinned top, at its own offset (image layout unchanged). */
++    memcpy(dst + MOD_PIN_START, mod_memory + MOD_PIN_START, mod_memory_pinned);
++    dst += MOD_MEMORY_SIZE;
 +    memcpy(dst, mod_gpu_dma_memory, mod_gpu_dma_memory_used); dst += PSX_MOD_GPU_DMA_APERTURE_SIZE;
 +    memcpy(dst, mod_gpu_dma_window, mod_gpu_dma_extra_hwm);
 +}
@@ -18277,6 +18324,8 @@ index 9d55ad16..65c01913 100644
 +        mod_memory_used = hdr[0];
 +        mod_alloc_trim(&mod_allocs, mod_memory_used);
 +    }
++    if (hdr[3] && hdr[3] == mod_memory_pinned)
++        memcpy(mod_memory + MOD_PIN_START, src + MOD_PIN_START, mod_memory_pinned);
 +    src += MOD_MEMORY_SIZE;
 +    if (hdr[1] <= PSX_MOD_GPU_DMA_APERTURE_SIZE) {
 +        memcpy(mod_gpu_dma_memory, src, hdr[1]);
@@ -18309,11 +18358,15 @@ index 9d55ad16..65c01913 100644
 +    memcpy(hdr, src, sizeof hdr); src += sizeof hdr;
 +    out[0] = pages_differ(ram, src, RAM_SIZE); src += RAM_SIZE;
 +    out[1] = pages_differ(scratchpad, src, SCRATCHPAD_SIZE); src += SCRATCHPAD_SIZE;
-+    out[2] = hdr[0] <= MOD_MEMORY_SIZE ? pages_differ(mod_memory, src, hdr[0]) : 0; src += MOD_MEMORY_SIZE;
++    out[2] = hdr[0] <= MOD_MEMORY_SIZE ? pages_differ(mod_memory, src, hdr[0]) : 0;
++    if (hdr[3] && hdr[3] == mod_memory_pinned)
++        out[2] += pages_differ(mod_memory + MOD_PIN_START, src + MOD_PIN_START, mod_memory_pinned);
++    src += MOD_MEMORY_SIZE;
 +    out[3] = hdr[1] <= PSX_MOD_GPU_DMA_APERTURE_SIZE ? pages_differ(mod_gpu_dma_memory, src, hdr[1]) : 0;
 +    src += PSX_MOD_GPU_DMA_APERTURE_SIZE;
 +    out[4] = hdr[2] <= mod_gpu_dma_extra_used ? pages_differ(mod_gpu_dma_window, src, hdr[2]) : 0;
 +    out[5] = RAM_SIZE + SCRATCHPAD_SIZE + (hdr[0] <= MOD_MEMORY_SIZE ? hdr[0] : 0) +
++             (hdr[3] && hdr[3] == mod_memory_pinned ? hdr[3] : 0) +
 +             (hdr[1] <= PSX_MOD_GPU_DMA_APERTURE_SIZE ? hdr[1] : 0) + (hdr[2] <= mod_gpu_dma_extra_used ? hdr[2] : 0);
 +}
 +
@@ -18440,6 +18493,15 @@ index 9d55ad16..65c01913 100644
 +            for (uint32_t p = 0; p < MOD_MEMORY_SIZE / 4096u; ++p)
 +                if (trk_marked(trk_first(1) + p)) trk_copy_page(mod_memory, mod, p * 4096u, hdr[0]);
 +            mod_memory_used = hdr[0];
++            /* The pinned top is page aligned only by chance: copy each written
++             * page's pinned part. */
++            if (hdr[3] && hdr[3] == mod_memory_pinned)
++                for (uint32_t p = MOD_PIN_START / 4096u; p < MOD_MEMORY_SIZE / 4096u; ++p)
++                    if (trk_marked(trk_first(1) + p)) {
++                        const uint32_t o = p * 4096u < MOD_PIN_START ? MOD_PIN_START : p * 4096u;
++                        memcpy(mod_memory + o, mod + o, (p + 1u) * 4096u - o);
++                        ++g_trk_pages_copied;
++                    }
 +            mod_alloc_trim(&mod_allocs, mod_memory_used);
 +        }
 +        /* The window holds the extra aperture, then the saved one; each part
@@ -18513,7 +18575,7 @@ index 9d55ad16..65c01913 100644
 +static int s_pub_state = 0;   /* 0 not tried, 1 ready, -1 unavailable */
 +static int s_pub_uffd = -1, s_pub_pagemap = -1;
 +static uint32_t s_pub_pend[PUB_SLOTS][PUB_WORDS];
-+static uint32_t s_pub_ext[PUB_SLOTS][3];
++static uint32_t s_pub_ext[PUB_SLOTS][4];
 +static uint8_t s_pub_valid[PUB_SLOTS];
 +uint64_t g_pub_saves = 0, g_pub_whole = 0, g_pub_pages = 0, g_pub_written = 0;
 +static int pub_init(void) {
@@ -18601,12 +18663,12 @@ index 9d55ad16..65c01913 100644
 +    }
 +    for (unsigned s = 0; s < PUB_SLOTS; ++s)
 +        for (unsigned w = 0; w < PUB_WORDS; ++w) s_pub_pend[s][w] |= written[w];
-+    const uint32_t now[3] = {mod_memory_used, mod_gpu_dma_memory_used, mod_gpu_dma_extra_hwm};
++    const uint32_t now[4] = {mod_memory_used, mod_gpu_dma_memory_used, mod_gpu_dma_extra_hwm, mod_memory_pinned};
 +    int partial = 0;
-+    if (!s_pub_valid[slot]) {
++    if (!s_pub_valid[slot] || s_pub_ext[slot][3] != mod_memory_pinned) {
 +        render_replay_image_save(dst); ++g_pub_whole;
 +    } else {
-+        uint32_t hdr[4] = {mod_memory_used, mod_gpu_dma_memory_used, mod_gpu_dma_extra_hwm, 0u};
++        uint32_t hdr[4] = {mod_memory_used, mod_gpu_dma_memory_used, mod_gpu_dma_extra_hwm, mod_memory_pinned};
 +        memcpy(dst, hdr, sizeof hdr);
 +        uint8_t *img = dst + sizeof hdr;
 +        const uint32_t *pend = s_pub_pend[slot];
@@ -18615,6 +18677,12 @@ index 9d55ad16..65c01913 100644
 +        uint8_t *mod = img + RAM_SIZE + SCRATCHPAD_SIZE;
 +        uint8_t *dma = mod + MOD_MEMORY_SIZE, *extra = dma + PSX_MOD_GPU_DMA_APERTURE_SIZE;
 +        pub_copy(mod, mod_memory, 1, trk_first(1), pend, s_pub_ext[slot][0], now[0]);
++        for (uint32_t p = MOD_PIN_START / 4096u; mod_memory_pinned && p < MOD_MEMORY_SIZE / 4096u; ++p)
++            if (pub_marked(pend, trk_first(1) + p)) {
++                const uint32_t o = p * 4096u < MOD_PIN_START ? MOD_PIN_START : p * 4096u;
++                memcpy(mod + o, mod_memory + o, (p + 1u) * 4096u - o);
++                ++g_pub_pages;
++            }
 +        pub_copy(dma, mod_gpu_dma_memory, 2, trk_first(2) + PSX_MOD_GPU_DMA_EXTRA_SIZE / 4096u, pend, s_pub_ext[slot][1], now[1]);
 +        pub_copy(extra, mod_gpu_dma_window, 2, trk_first(2), pend, s_pub_ext[slot][2], now[2]);
 +        partial = 1;
@@ -18628,11 +18696,21 @@ index 9d55ad16..65c01913 100644
 +int render_replay_image_save_tracked(uint8_t *dst, int slot) { (void)slot; render_replay_image_save(dst); return 0; }
 +#endif
 +
-+
+ 
  static int mod_memory_offset(uint32_t phys, uint32_t width, uint32_t *offset) {
      uint32_t off;
      if (phys < MOD_MEMORY_BASE) return 0;
-@@ -80,16 +532,223 @@ uint32_t psx_mod_gpu_dma_memory_alloc(uint32_t size, uint32_t alignment) {
+     off = phys - MOD_MEMORY_BASE;
+-    if (off > mod_memory_used || width > mod_memory_used - off) return 0;
++    if (off > mod_memory_used || width > mod_memory_used - off) {
++        /* D17BF6: the pinned top. */
++        if (!mod_memory_pinned || off < MOD_PIN_START || off > MOD_MEMORY_SIZE ||
++            width > MOD_MEMORY_SIZE - off) return 0;
++    }
+     if (offset) *offset = off;
+     return 1;
+ }
+@@ -80,16 +583,248 @@ uint32_t psx_mod_gpu_dma_memory_alloc(uint32_t size, uint32_t alignment) {
          return 0u;
      memset(mod_gpu_dma_memory + start, 0, size);
      mod_gpu_dma_memory_used = start + size;
@@ -18691,10 +18769,15 @@ index 9d55ad16..65c01913 100644
 + * without the tail never linked into this aperture, so nothing is touched;
 + * any other tail (another layout) fills it with end-of-list headers. */
 +#define MODMEM_EXTRA_TAG 0x32525458u /* "XTR2" */
++/* D17BF6: then, when anything is pinned, u32 MODMEM_PIN_TAG, u32 pinned
++ * bytes, those bytes (the top of Expansion 1). A load restores them when this
++ * process pinned the same amount; a save without it leaves them alone. */
++#define MODMEM_PIN_TAG 0x314e4950u   /* "PIN1" */
 +uint32_t psx_mod_memory_snapshot_bytes(void) {
 +    return 4u + modmem_region_bytes(&mod_allocs, mod_memory_used) +
 +           modmem_region_bytes(&mod_gpu_dma_allocs, mod_gpu_dma_memory_used) +
-+           (mod_gpu_dma_extra_used ? 12u + mod_gpu_dma_extra_hwm : 0u);
++           (mod_gpu_dma_extra_used ? 12u + mod_gpu_dma_extra_hwm : 0u) +
++           (mod_memory_pinned ? 8u + mod_memory_pinned : 0u);
 +}
 +static uint8_t *modmem_put32(uint8_t *p, uint32_t v) {
 +    p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
@@ -18722,6 +18805,12 @@ index 9d55ad16..65c01913 100644
 +        p = modmem_put32(p, mod_gpu_dma_extra_used);
 +        p = modmem_put32(p, mod_gpu_dma_extra_hwm);
 +        memcpy(p, mod_gpu_dma_window, mod_gpu_dma_extra_hwm);
++        p += mod_gpu_dma_extra_hwm;
++    }
++    if (mod_memory_pinned) {
++        p = modmem_put32(p, MODMEM_PIN_TAG);
++        p = modmem_put32(p, mod_memory_pinned);
++        memcpy(p, mod_memory + MOD_PIN_START, mod_memory_pinned);
 +    }
 +}
 +
@@ -18806,21 +18895,35 @@ index 9d55ad16..65c01913 100644
 +        saved_mod_gpu_dma_allocs.rec[i].size = modmem_get32(dma.recs + 8u * i + 4u);
 +    }
 +    memcpy(saved_mod_gpu_dma_memory, dma.bytes, dma.used);
-+    exp1_ok = modmem_region_restore(&exp1, &mod_allocs, mod_memory, &mod_memory_used);
++    /* D17BF6: a saved bump area reaching into this process's pinned top would
++     * overwrite it: restore nothing of it then. */
++    exp1_ok = exp1.used <= MOD_PIN_START ? modmem_region_restore(&exp1, &mod_allocs, mod_memory, &mod_memory_used) : 0u;
 +    dma_ok = modmem_region_restore(&dma, &mod_gpu_dma_allocs, mod_gpu_dma_memory, &mod_gpu_dma_memory_used);
 +    if (dma_ok < mod_gpu_dma_memory_used)
 +        modmem_fill_end_of_list(dma_ok, mod_gpu_dma_memory_used);
-+    if (end - cur >= 12 && modmem_get32(cur) == MODMEM_EXTRA_TAG && mod_gpu_dma_extra_used &&
-+        modmem_get32(cur + 4) == mod_gpu_dma_extra_used &&
-+        modmem_get32(cur + 8) <= mod_gpu_dma_extra_used &&
-+        (uint64_t)(end - cur) >= 12ull + modmem_get32(cur + 8)) {
++    int pin_ok = 1;
++    if (end - cur >= 12 && modmem_get32(cur) == MODMEM_EXTRA_TAG) {
 +        const uint32_t n = modmem_get32(cur + 8);
-+        memcpy(mod_gpu_dma_window, cur + 12, n);
-+        if (n > mod_gpu_dma_extra_hwm) mod_gpu_dma_extra_hwm = n;
-+    } else if (end - cur >= 4) {
++        if (mod_gpu_dma_extra_used && modmem_get32(cur + 4) == mod_gpu_dma_extra_used &&
++            n <= mod_gpu_dma_extra_used && (uint64_t)(end - cur) >= 12ull + n) {
++            memcpy(mod_gpu_dma_window, cur + 12, n);
++            if (n > mod_gpu_dma_extra_hwm) mod_gpu_dma_extra_hwm = n;
++        } else {
++            modmem_fill_extra_end_of_list();
++        }
++        cur = (uint64_t)(end - cur) >= 12ull + n ? cur + 12 + n : end;
++    } else if (end - cur >= 4 && !(end - cur >= 8 && modmem_get32(cur) == MODMEM_PIN_TAG)) {
 +        modmem_fill_extra_end_of_list();
 +    }
-+    s_modmem_outcome = (exp1_ok >= exp1.used && dma_ok >= dma.used) ? "restored" : "partial";
++    if (end - cur >= 8 && modmem_get32(cur) == MODMEM_PIN_TAG) {
++        const uint32_t n = modmem_get32(cur + 4);
++        pin_ok = 0;
++        if (n && n == mod_memory_pinned && (uint64_t)(end - cur) >= 8ull + n) {
++            memcpy(mod_memory + MOD_PIN_START, cur + 8, n);
++            pin_ok = 1;
++        }
++    }
++    s_modmem_outcome = (exp1_ok >= exp1.used && dma_ok >= dma.used && pin_ok) ? "restored" : "partial";
 +    return 1;
 +}
 +void psx_mod_memory_snapshot_missing(void) {
@@ -18858,7 +18961,7 @@ index 9d55ad16..65c01913 100644
      return psx_mod_gpu_dma_resolve_address_for(
          address, mod_gpu_dma_memory_used);
  }
-@@ -400,6 +1059,8 @@ void dirty_ram_clear_image_baseline(void) {
+@@ -400,6 +1135,8 @@ void dirty_ram_clear_image_baseline(void) {
   * code — see dirty_ram_text_native_ok / dirty_ram_text_bless. */
  static uint8_t *text_ref_image = NULL;
  static uint32_t text_ref_lo = 0, text_ref_hi = 0;
@@ -18867,7 +18970,7 @@ index 9d55ad16..65c01913 100644
  static uint32_t text_modified_bitmap[DIRTY_RAM_BITMAP_WORDS];
  static uint32_t text_diverged_bitmap[DIRTY_RAM_BITMAP_WORDS];
  static uint64_t g_text_native_blocked = 0;
-@@ -410,12 +1071,18 @@ static uint32_t g_text_exact_last_range_len = 0;
+@@ -410,12 +1147,18 @@ static uint32_t g_text_exact_last_range_len = 0;
  static uint32_t g_text_exact_last_mismatch = 0;
  static uint32_t g_text_exact_last_live = 0;
  static uint32_t g_text_exact_last_ref = 0;
@@ -18886,7 +18989,7 @@ index 9d55ad16..65c01913 100644
      text_ref_lo = phys_lo;
      text_ref_hi = phys_lo + len;
      memset(text_modified_bitmap, 0, sizeof(text_modified_bitmap));
-@@ -440,7 +1107,9 @@ static inline void text_guard_note_write(uint32_t phys, uint32_t val, int size)
+@@ -440,7 +1183,9 @@ static inline void text_guard_note_write(uint32_t phys, uint32_t val, int size)
                         (uint8_t)(val >> 16), (uint8_t)(val >> 24) };
      if (memcmp(ref, buf, (size_t)size) != 0) {
          uint32_t page = phys >> DIRTY_RAM_PAGE_SHIFT;
@@ -18897,7 +19000,7 @@ index 9d55ad16..65c01913 100644
      }
  }
  
-@@ -529,9 +1198,96 @@ static int aot_blocked(uint32_t phys) {
+@@ -529,9 +1274,96 @@ static int aot_blocked(uint32_t phys) {
   * Every emitted range is validated in full. A continuation can follow a
   * backward edge and fetch instructions before exec_pc, so clipping at the
   * resume address can admit stale static code. */
@@ -18994,7 +19097,7 @@ index 9d55ad16..65c01913 100644
      if (!text_ref_image || !lo_len_pairs || count == 0) return 0;
      uint32_t at = exec_pc & 0x1FFFFFFFu;
      if (aot_blocked(at ? at : (lo_len_pairs[0] & 0x1FFFFFFFu))) {
-@@ -575,6 +1331,7 @@ int dirty_ram_text_native_ok_ranges_from(const uint32_t *lo_len_pairs,
+@@ -575,6 +1407,7 @@ int dirty_ram_text_native_ok_ranges_from(const uint32_t *lo_len_pairs,
              }
              if (clean) continue;
          }
@@ -19002,7 +19105,7 @@ index 9d55ad16..65c01913 100644
          if (memcmp(ram + phys, text_ref_image + (phys - text_ref_lo), len) != 0) {
              uint32_t off = 0;
              const uint8_t *live = ram + phys;
-@@ -637,6 +1394,8 @@ void dirty_ram_text_bless(uint32_t phys, const uint8_t *bytes, uint32_t len) {
+@@ -637,6 +1470,8 @@ void dirty_ram_text_bless(uint32_t phys, const uint8_t *bytes, uint32_t len) {
      const uint8_t *src = bytes + (lo - phys);
      if (memcmp(ref, src, hi - lo) == 0) return;                     /* already in sync */
      memcpy(ref, src, hi - lo);
@@ -19011,7 +19114,7 @@ index 9d55ad16..65c01913 100644
      /* Re-open the affected pages: clear the sticky diverged bit so the next
       * dispatch re-runs the compare against the now-updated reference. */
      uint32_t first_page = lo >> DIRTY_RAM_PAGE_SHIFT;
-@@ -761,6 +1520,7 @@ void dirty_ram_reset_for_boot(void) {
+@@ -761,6 +1596,7 @@ void dirty_ram_reset_for_boot(void) {
      memset(text_modified_bitmap, 0, sizeof(text_modified_bitmap));
      memset(text_diverged_bitmap, 0, sizeof(text_diverged_bitmap));
      g_text_diverged_pages = 0;
@@ -19019,7 +19122,7 @@ index 9d55ad16..65c01913 100644
      memset(overlay_watch_bitmap, 0, sizeof(overlay_watch_bitmap));
      memset(overlay_page_gen, 0, sizeof(overlay_page_gen));
      memset(g_dirty_ram_exec_page_bitmap, 0, sizeof(g_dirty_ram_exec_page_bitmap));
-@@ -808,19 +1568,85 @@ uint32_t overlay_watch_pagegen_sum(uint32_t phys, uint32_t len) {
+@@ -808,19 +1644,85 @@ uint32_t overlay_watch_pagegen_sum(uint32_t phys, uint32_t len) {
   * bumps overlay_page_gen. Without this, ENTRY_VALID overlays keep the gen-gated
   * fast path and run native code against restored bytes they were not validated
   * for — hang / freeze after the restored frame presents. */
@@ -19114,7 +19217,7 @@ index 9d55ad16..65c01913 100644
  }
  
  void overlay_watch_invalidate_after_ram_restore(void) {
-@@ -829,7 +1655,10 @@ void overlay_watch_invalidate_after_ram_restore(void) {
+@@ -829,7 +1731,10 @@ void overlay_watch_invalidate_after_ram_restore(void) {
      extern void overlay_loader_note_code_write(void);
      extern void overlay_loader_resync_validation_after_restore(void);
      overlay_loader_note_code_write();
@@ -19126,7 +19229,7 @@ index 9d55ad16..65c01913 100644
      psx_kernel_bless_resync_after_restore();
      overlay_loader_resync_validation_after_restore();
  }
-@@ -912,6 +1741,9 @@ uint64_t g_mmio_access_count = 0;
+@@ -912,6 +1817,9 @@ uint64_t g_mmio_access_count = 0;
   * ANY store is not a pure poll loop. CPU stores and in-flight DMA writes
   * both funnel through the psx_write_*_raw chokepoints. */
  uint64_t g_guest_store_count = 0;
@@ -19136,7 +19239,7 @@ index 9d55ad16..65c01913 100644
  
  /* ---- Card protocol trace: tracks I_MASK bit 7 transitions ---- */
  #define IMASK_TRACE_CAP 4096
-@@ -1175,6 +2007,7 @@ static uint32_t mmio_read32_impl(uint32_t addr) {
+@@ -1175,6 +2083,7 @@ static uint32_t mmio_read32_impl(uint32_t addr) {
   * single (side-effecting) read. Callers use mmio_read32; the body is _impl, so
   * the device read executes exactly once. */
  static uint32_t mmio_read32(uint32_t addr) {
@@ -19144,7 +19247,7 @@ index 9d55ad16..65c01913 100644
      psx_devices_mmio_sync();
      uint32_t v = mmio_read32_impl(addr);
      debug_server_trace_mmio_read(addr, v, 4);
-@@ -1182,6 +2015,7 @@ static uint32_t mmio_read32(uint32_t addr) {
+@@ -1182,6 +2091,7 @@ static uint32_t mmio_read32(uint32_t addr) {
  }
  
  static void mmio_write32(uint32_t addr, uint32_t val) {
@@ -19152,7 +19255,7 @@ index 9d55ad16..65c01913 100644
      psx_devices_mmio_sync();
      SHADOW_NOTE_MMIO();
      debug_server_trace_mmio_write(addr, val, 4);
-@@ -1292,6 +2126,7 @@ static uint16_t mmio_read16_impl(uint32_t addr) {
+@@ -1292,6 +2202,7 @@ static uint16_t mmio_read16_impl(uint32_t addr) {
  }
  
  static uint16_t mmio_read16(uint32_t addr) {
@@ -19160,7 +19263,7 @@ index 9d55ad16..65c01913 100644
      psx_devices_mmio_sync();
      uint16_t v = mmio_read16_impl(addr);
      debug_server_trace_mmio_read(addr, (uint32_t)v, 2);
-@@ -1299,6 +2134,7 @@ static uint16_t mmio_read16(uint32_t addr) {
+@@ -1299,6 +2210,7 @@ static uint16_t mmio_read16(uint32_t addr) {
  }
  
  static void mmio_write16(uint32_t addr, uint16_t val) {
@@ -19168,7 +19271,7 @@ index 9d55ad16..65c01913 100644
      psx_devices_mmio_sync();
      SHADOW_NOTE_MMIO();
      debug_server_trace_mmio_write(addr, (uint32_t)val, 2);
-@@ -1411,6 +2247,7 @@ static uint8_t mmio_read8_impl(uint32_t addr) {
+@@ -1411,6 +2323,7 @@ static uint8_t mmio_read8_impl(uint32_t addr) {
  }
  
  static uint8_t mmio_read8(uint32_t addr) {
@@ -19176,7 +19279,7 @@ index 9d55ad16..65c01913 100644
      psx_devices_mmio_sync();
      uint8_t v = mmio_read8_impl(addr);
      debug_server_trace_mmio_read(addr, (uint32_t)v, 1);
-@@ -1418,6 +2255,7 @@ static uint8_t mmio_read8(uint32_t addr) {
+@@ -1418,6 +2331,7 @@ static uint8_t mmio_read8(uint32_t addr) {
  }
  
  static void mmio_write8(uint32_t addr, uint8_t val) {
@@ -19184,7 +19287,7 @@ index 9d55ad16..65c01913 100644
      psx_devices_mmio_sync();
      SHADOW_NOTE_MMIO();
      debug_server_trace_mmio_write(addr, (uint32_t)val, 1);
-@@ -1562,7 +2400,7 @@ static uint32_t psx_read_word_raw(uint32_t addr) {
+@@ -1562,7 +2476,7 @@ static uint32_t psx_read_word_raw(uint32_t addr) {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 4u, &off)) {
              uint32_t v;
@@ -19193,7 +19296,7 @@ index 9d55ad16..65c01913 100644
              return v;
          }
      }
-@@ -1649,7 +2487,9 @@ void psx_write_word(uint32_t addr, uint32_t val) {
+@@ -1649,7 +2563,9 @@ void psx_write_word(uint32_t addr, uint32_t val) {
      s_ls_op_active = 0;
  }
  static void psx_write_word_raw(uint32_t addr, uint32_t val) {
@@ -19203,7 +19306,7 @@ index 9d55ad16..65c01913 100644
      /* (pgxp) plain-store shadow invalidation retired: the PGXP engine
       * validates tracked words against the actual packet word on read, so an
       * overwritten word can never be believed (ENHANCEMENTS.md G1). */
-@@ -1749,7 +2589,8 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
+@@ -1749,7 +2665,8 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 4u, &off)) {
@@ -19213,7 +19316,7 @@ index 9d55ad16..65c01913 100644
              return;
          }
      }
-@@ -1787,6 +2628,56 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
+@@ -1787,6 +2704,56 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
      unmapped_fatal(addr, phys, "WRITE");
  }
  
@@ -19270,7 +19373,7 @@ index 9d55ad16..65c01913 100644
  static uint16_t psx_read_half_raw(uint32_t addr);
  uint16_t psx_read_half(uint32_t addr) {
      if (g_ls_mode == 2) return (uint16_t)ls_read_hook(addr, 2, 0u);
-@@ -1810,8 +2701,8 @@ static uint16_t psx_read_half_raw(uint32_t addr) {
+@@ -1810,8 +2777,8 @@ static uint16_t psx_read_half_raw(uint32_t addr) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 2u, &off))
@@ -19281,7 +19384,7 @@ index 9d55ad16..65c01913 100644
      }
      {
          uint32_t off;
-@@ -1851,7 +2742,9 @@ void psx_write_half(uint32_t addr, uint16_t val) {
+@@ -1851,7 +2818,9 @@ void psx_write_half(uint32_t addr, uint16_t val) {
      s_ls_op_active = 0;
  }
  static void psx_write_half_raw(uint32_t addr, uint16_t val) {
@@ -19291,7 +19394,7 @@ index 9d55ad16..65c01913 100644
      if (sr_ptr && (*sr_ptr & 0x10000u)) return;
  
          /* KSEG2 guard — see psx_read_word_raw. */
-@@ -1875,8 +2768,9 @@ static void psx_write_half_raw(uint32_t addr, uint16_t val) {
+@@ -1875,8 +2844,9 @@ static void psx_write_half_raw(uint32_t addr, uint16_t val) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 2u, &off)) {
@@ -19303,7 +19406,7 @@ index 9d55ad16..65c01913 100644
              return;
          }
      }
-@@ -1929,7 +2823,7 @@ static uint8_t psx_read_byte_raw(uint32_t addr) {
+@@ -1929,7 +2899,7 @@ static uint8_t psx_read_byte_raw(uint32_t addr) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 1u, &off))
@@ -19312,7 +19415,7 @@ index 9d55ad16..65c01913 100644
      }
      {
          uint32_t off;
-@@ -2186,7 +3080,9 @@ void psx_write_byte(uint32_t addr, uint8_t val) {
+@@ -2186,7 +3156,9 @@ void psx_write_byte(uint32_t addr, uint8_t val) {
      s_ls_op_active = 0;
  }
  static void psx_write_byte_raw(uint32_t addr, uint8_t val) {
@@ -19322,7 +19425,7 @@ index 9d55ad16..65c01913 100644
      if (sr_ptr && (*sr_ptr & 0x10000u)) return;
  
          /* KSEG2 guard — see psx_read_word_raw. */
-@@ -2209,7 +3105,8 @@ static void psx_write_byte_raw(uint32_t addr, uint8_t val) {
+@@ -2209,7 +3181,8 @@ static void psx_write_byte_raw(uint32_t addr, uint8_t val) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 1u, &off)) {
@@ -19333,11 +19436,16 @@ index 9d55ad16..65c01913 100644
          }
      }
 diff --git a/runtime/src/mod_runtime.cpp b/runtime/src/mod_runtime.cpp
-index e481779f..0d5c4ca8 100644
+index e481779f..98e99f92 100644
 --- a/runtime/src/mod_runtime.cpp
 +++ b/runtime/src/mod_runtime.cpp
-@@ -43,6 +43,8 @@ extern "C" void psx_write_word(uint32_t addr, uint32_t value);
+@@ -41,8 +41,13 @@ extern "C" void psx_write_half(uint32_t addr, uint16_t value);
+ extern "C" uint32_t psx_read_word(uint32_t addr);
+ extern "C" void psx_write_word(uint32_t addr, uint32_t value);
  extern "C" uint32_t psx_mod_memory_alloc(uint32_t size, uint32_t alignment);
++extern "C" uint32_t psx_mod_memory_alloc_pinned(uint32_t size, uint32_t alignment);
++extern "C" uint32_t psx_mod_memory_pinned_bytes(void);
++extern "C" uint32_t psx_mod_memory_bump_bytes(void);
  extern "C" uint32_t psx_mod_gpu_dma_memory_alloc(uint32_t size,
                                                    uint32_t alignment);
 +extern "C" uint32_t psx_mod_gpu_dma_extra_memory_alloc(uint32_t size,
@@ -19345,7 +19453,7 @@ index e481779f..0d5c4ca8 100644
  extern "C" int psx_ws_x_margin(void);
  extern "C" void dirty_ram_mark_executable_range(uint32_t phys, uint32_t len);
  extern "C" int fntrace_is_game_started(void);
-@@ -88,6 +90,13 @@ std::vector<FunctionEntryPlugin>& function_entry_plugins() {
+@@ -88,6 +93,13 @@ std::vector<FunctionEntryPlugin>& function_entry_plugins() {
      return value;
  }
  
@@ -19359,7 +19467,19 @@ index e481779f..0d5c4ca8 100644
  const ModPackage* selected_package(const std::string& id) {
      return state().manager.selected_package(id);
  }
-@@ -1380,6 +1389,11 @@ extern "C" uint32_t psx_mod_alloc_gpu_dma_memory(uint32_t size,
+@@ -1375,11 +1387,23 @@ extern "C" uint32_t psx_mod_alloc_guest_memory(uint32_t size,
+     return psx_mod_memory_alloc(size, alignment);
+ }
+ 
++extern "C" uint32_t psx_mod_alloc_guest_memory_pinned(uint32_t size,
++                                                       uint32_t alignment) {
++    return psx_mod_memory_alloc_pinned(size, alignment);
++}
++extern "C" uint32_t psx_mod_guest_memory_pinned_bytes(void) { return psx_mod_memory_pinned_bytes(); }
++extern "C" uint32_t psx_mod_guest_memory_bump_bytes(void) { return psx_mod_memory_bump_bytes(); }
++
+ extern "C" uint32_t psx_mod_alloc_gpu_dma_memory(uint32_t size,
+                                                   uint32_t alignment) {
      return psx_mod_gpu_dma_memory_alloc(size, alignment);
  }
  
@@ -19371,7 +19491,7 @@ index e481779f..0d5c4ca8 100644
  extern "C" int32_t psx_mod_widescreen_x_margin(void) {
      return (int32_t)psx_ws_x_margin();
  }
-@@ -1416,15 +1430,29 @@ extern "C" int psx_mod_register_function_entry_plugin(
+@@ -1416,15 +1440,29 @@ extern "C" int psx_mod_register_function_entry_plugin(
          });
      if (duplicate != plugins.end()) return 0;
      plugins.push_back(FunctionEntryPlugin{id, address, callback});
@@ -25359,6 +25479,106 @@ index 0daa0613..03ddaf8e 100644
 +
      return failures ? 1 : 0;
  }
+diff --git a/runtime/tests/test_mod_memory_pinned.py b/runtime/tests/test_mod_memory_pinned.py
+new file mode 100644
+index 00000000..56009e28
+--- /dev/null
++++ b/runtime/tests/test_mod_memory_pinned.py
+@@ -0,0 +1,94 @@
++#!/usr/bin/env python3
++"""D17BF6: Expansion 1's pinned top (memory.c, lifted): allocation limits, guest
++bounds and the savestate PIN1 tail, whatever order the bump allocations ran in."""
++from pathlib import Path
++import os
++import subprocess
++import tempfile
++
++root = Path(__file__).resolve().parents[2]
++src = (root / 'runtime/src/memory.c').read_text()
++def cut(start, end):
++    a = src.index(start)
++    return src[a:src.index(end, a)]
++top = cut('#define RAM_SIZE', '/* Guest memory image for render replay')
++offset = cut('static int mod_memory_offset(', 'uint32_t psx_mod_gpu_dma_memory_alloc(')
++gpu_alloc = cut('uint32_t psx_mod_gpu_dma_memory_alloc(', '\n}\n') + '\n}\n'
++snapshot = cut('static void modmem_fill_extra_end_of_list(void) {', '\n/* Offset into mod_gpu_dma_window')
++code = r'''
++#include <stdint.h>
++#include <stdio.h>
++#include <string.h>
++#include <stdlib.h>
++#include <assert.h>
++#include "mod_memory.h"
++''' + top + offset + gpu_alloc + snapshot + r'''
++static uint8_t image[1u << 21];
++static uint32_t rd(uint32_t a) {uint32_t off; assert(mod_memory_offset(a & 0x1fffffffu, 4u, &off)); uint32_t v; memcpy(&v, mod_memory + off, 4); return v;}
++static void wr(uint32_t a, uint32_t v) {uint32_t off; assert(mod_memory_offset(a & 0x1fffffffu, 4u, &off)); memcpy(mod_memory + off, &v, 4);}
++static void reset(void) {
++    memset(mod_memory, 0, sizeof mod_memory); mod_memory_used = 0; mod_memory_pinned = 0;
++    memset(&mod_allocs, 0, sizeof mod_allocs);
++}
++int main(void) {
++    /* Process A: bump allocations, then the pinned block, more bump. */
++    const uint32_t a1 = psx_mod_memory_alloc(0x20, 16);
++    const uint32_t pin = psx_mod_memory_alloc_pinned(132352u, 16);
++    const uint32_t a2 = psx_mod_memory_alloc(0x1000, 16);
++    assert(a1 == 0x9F000000u && a2 == 0x9F000020u);
++    assert(pin == 0x9F000000u + MOD_MEMORY_SIZE - 132352u && (pin & 15u) == 0);
++    assert(psx_mod_memory_pinned_bytes() == 132352u && psx_mod_memory_bump_bytes() == 0x1020u);
++    /* Guest bounds: the bump area and the pinned top, nothing between or past. */
++    uint32_t off;
++    assert(mod_memory_offset(0x1F000000u, 4u, &off) && off == 0);
++    assert(!mod_memory_offset(0x1F002000u, 4u, &off));
++    assert(mod_memory_offset((pin & 0x1fffffffu), 4u, &off) && off == MOD_MEMORY_SIZE - 132352u);
++    assert(mod_memory_offset(0x1F000000u + MOD_MEMORY_SIZE - 4u, 4u, &off));
++    assert(!mod_memory_offset(0x1F000000u + MOD_MEMORY_SIZE - 2u, 4u, &off));
++    assert(!mod_memory_offset((pin & 0x1fffffffu) - 4u, 4u, &off));
++    /* The bump allocator never grows into the pinned top. */
++    assert(psx_mod_memory_alloc(MOD_MEMORY_SIZE - 132352u - 0x1020u + 1u, 1) == 0);
++    assert(psx_mod_memory_alloc_pinned(MOD_MEMORY_SIZE, 16) == 0);
++    for (uint32_t i = 0; i < 132352u; i += 4u) wr(pin + i, 0xA5000000u + i);
++    wr(a1, 0x11111111u);
++    const uint32_t n = psx_mod_memory_snapshot_bytes();
++    assert(n < sizeof image);
++    psx_mod_memory_snapshot_write(image);
++    /* Process B: different bump order and sizes, the same pinned block. */
++    reset();
++    psx_mod_memory_alloc(0x40, 16);
++    const uint32_t pinb = psx_mod_memory_alloc_pinned(132352u, 16);
++    assert(pinb == pin);
++    assert(psx_mod_memory_snapshot_read(image, n));
++    assert(!strcmp(psx_mod_memory_snapshot_outcome(), "partial"));   /* bump layouts differ */
++    for (uint32_t i = 0; i < 132352u; i += 4u) assert(rd(pin + i) == 0xA5000000u + i);
++    /* Process C: same layout as A: everything restored. */
++    reset();
++    psx_mod_memory_alloc(0x20, 16); psx_mod_memory_alloc_pinned(132352u, 16);
++    assert(psx_mod_memory_snapshot_read(image, n));
++    assert(!strcmp(psx_mod_memory_snapshot_outcome(), "restored"));
++    assert(rd(a1) == 0x11111111u && rd(pin + 8u) == 0xA5000008u);
++    /* A process that pinned another amount keeps its own block. */
++    reset();
++    const uint32_t pind = psx_mod_memory_alloc_pinned(4096u, 16);
++    wr(pind, 7u);
++    assert(psx_mod_memory_snapshot_read(image, n));
++    assert(!strcmp(psx_mod_memory_snapshot_outcome(), "partial") && rd(pind) == 7u);
++    /* An older save (no PIN1 tail) leaves the pinned bytes alone. */
++    reset();
++    psx_mod_memory_alloc(0x20, 16);
++    const uint32_t old_n = psx_mod_memory_snapshot_bytes();
++    psx_mod_memory_snapshot_write(image);
++    const uint32_t pine = psx_mod_memory_alloc_pinned(132352u, 16);
++    wr(pine, 9u);
++    assert(psx_mod_memory_snapshot_read(image, old_n));
++    assert(!strcmp(psx_mod_memory_snapshot_outcome(), "restored") && rd(pine) == 9u);
++    puts("PASS: D17BF6 pinned Expansion 1 top: limits, bounds, PIN1 tail across bump layouts");
++    return 0;
++}
++'''
++with tempfile.TemporaryDirectory() as tmp:
++    path = Path(tmp)
++    (path / 'test.c').write_text(code)
++    subprocess.run([os.environ.get('CC', 'cc'), '-O2', '-I', str(root / 'runtime/include'), str(path / 'test.c'), '-o', str(path / 'test')], check=True)
++    subprocess.run([str(path / 'test')], check=True)
 diff --git a/runtime/tests/test_pgxp.cpp b/runtime/tests/test_pgxp.cpp
 index 59df32f3..2031baa8 100644
 --- a/runtime/tests/test_pgxp.cpp

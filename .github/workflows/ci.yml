@@ -44,6 +44,7 @@ jobs:
         run: |
           python3 -m unittest discover -s recomp/tests/local -v
           python3 recomp/psxrecomp/runtime/tests/test_dirty_text_restore.py
+          python3 recomp/psxrecomp/runtime/tests/test_mod_memory_pinned.py
           python3 recomp/psxrecomp/runtime/tests/test_pipeline_batch_deadlines.py
           python3 recomp/psxrecomp/runtime/tests/test_render_worker_deadline.py
           python3 recomp/psxrecomp/runtime/tests/test_render_worker_epoch.py

@@ -11,6 +11,7 @@
 #include "mod_plugins.h"
 #include "live_env.h"
 #include "code_identity.h"
+#include "enemy_pool.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -119,7 +120,7 @@ static bool trace(CPUState* source,const double* from,const double* to,double* h
     uint32_t raw=(uint32_t)kind;
     // Original return contract: 0 miss, 1 world, otherwise actor pointer.
     // A world boundary hit can legitimately report room -1.
-    bool hit_actor=raw>=0x80010000u && raw<=0x801ffffcu && !(raw&3);
+    bool hit_actor=(raw>=0x80010000u && raw<=0x801ffffcu && !(raw&3)) || guest_actor_ok(raw);   // D17BF6: or a pool enemy
     bool ok=cpu.pc==0 && !g_psx_call_bail && (kind==0 || kind==1 || hit_actor) && room>=-1 && room<128 && (kind || room>=0);
     if(ok) {if(kind)read_vector(sp+0x60,hit);else std::copy(to,to+3,hit);}
     for(unsigned i=0;i<1024;++i)psx_mod_write_word(top-4096+4*i,saved[i]);
@@ -160,7 +161,7 @@ static bool assist(CPUState* cpu,const double* eye,const double* muzzle,const do
     const char* mode=ttk_live_env("DNTTK_AIM_ASSIST");
     if(!mode || std::strcmp(mode,"original-lock"))return false;
     uint32_t actor=psx_mod_read_word(player+0x288);
-    if(!psx_mod_read_word(player+0x2b0) || actor<0x800d0000 || actor>0x801ff000 ||
+    if(!psx_mod_read_word(player+0x2b0) || ((actor<0x800d0000 || actor>0x801ff000) && !enemy_pool_has(actor,0x2cc)) ||
         (actor&3) || actor==player || (psx_mod_read_word(actor)&2))return false;
     double point[3],direction[3],hit[3];read_vector(actor+0xec,point);
     for(int i=0;i<3;++i)direction[i]=point[i]-eye[i];
@@ -327,7 +328,7 @@ struct SeenRewind {
 static unsigned seen_shots,seen_rewinds;
 static double last_seen_shift;
 static int last_seen_actors;
-static bool ram_word(uint32_t a,uint32_t n) {return a>=0x80010000u && a+n<=0x80200000u && !(a&3);}
+static bool ram_word(uint32_t a,uint32_t n) {return !(a&3) && guest_data_ok(a,n);}   // D17BF6: or the enemy pool
 static void seen_rewind(SeenRewind& r) {
     r.n=r.nwords=0;
     uint32_t obj[seen_max];double pos[seen_max][3];
@@ -382,7 +383,7 @@ static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const
         for(unsigned i=0;node && i<64 && n<32;++i,node=psx_mod_read_word(node+4)) {
             if(node<0x80010000u || node>0x801ffff0u || (node&3))break;
             const uint32_t actor=psx_mod_read_word(node+8);
-            if(actor<0x80010000u || actor>0x801ffc00u || (actor&3) || actor==player || (psx_mod_read_word(actor)&2))continue;
+            if(!guest_actor_ok(actor) || actor==player || (psx_mod_read_word(actor)&2))continue;
             bool twice=false;for(int k=0;k<n;++k)twice|=found[k].actor==actor;
             if(twice || !duke_aim_enemy(actor))continue;
             double point[3];read_vector(actor+0xec,point);
@@ -521,7 +522,7 @@ static void observe(CPUState* cpu,uint32_t address) {
 // range at 0x800C3B58 (squared) and in a cone round Duke's aim (0x80 base,
 // 0x200 with the upgrade's bit 8 = several beams).
 static bool targetable(uint32_t actor) {
-    if(actor<0x80010000u || actor>0x801ffc00u || (actor&3) || actor==player || (psx_mod_read_word(actor)&2))return false;
+    if(!guest_actor_ok(actor) || actor==player || (psx_mod_read_word(actor)&2))return false;
     const uint32_t rooms=psx_mod_read_word(0x800da454),count=psx_mod_read_word(0x800da47c);
     const int room=(int8_t)psx_mod_read_byte(actor+0x2e);
     if(rooms<0x80010000u || rooms>0x801f0000u || count>256 || room<0 || unsigned(room)>=count)return false;

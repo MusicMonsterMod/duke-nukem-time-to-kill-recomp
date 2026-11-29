@@ -385,10 +385,12 @@ static void spawn_enemy(CPUState* cpu,int type) {
     for(unsigned i=0;i<count;++i) {
         const uint32_t row=table+48*i,flags=psx_mod_read_word(row+20);
         if(flags&0x16)continue;
-        const bool live=(flags&1) && cheat_ram(psx_mod_read_word(row+4),0x2cc);
+        const bool live=(flags&1) && guest_actor_ok(psx_mod_read_word(row+4));
         if(live && far2(row)>most){most=far2(row);farthest=row;}
         if(psx_mod_read_word(row)!=unsigned(type))continue;
-        if(!pick || rank(row)<rank(pick))pick=row;
+        // D17BF6: with room for every row, all of a type may be in play: move
+        // the one farthest from Duke, so repeated spawns gather a crowd.
+        if(!pick || rank(row)<rank(pick) || (rank(row)==rank(pick) && live && far2(row)>far2(pick)))pick=row;
     }
     if(!pick) {input_notice("Spawn: that enemy is not placed in this level");return;}
     auto remove=[&](uint32_t row){return cheat_call(cpu,0x80098d70,row);};
@@ -408,7 +410,7 @@ static void spawn_enemy(CPUState* cpu,int type) {
     char text[48];std::snprintf(text,sizeof text,"SPAWNED ENEMY %d",type);
     input_notice(text);
     std::fprintf(stderr,"[TTK spawn] enemy %d record %08x actor %08x class %u at %d,%d,%d\n",type,pick,actor,
-        cheat_ram(actor,0x2cc)?psx_mod_read_byte(actor+0x15):0,(int32_t)psx_mod_read_word(actor+4),(int32_t)psx_mod_read_word(actor+8),(int32_t)psx_mod_read_word(actor+12));
+        guest_actor_ok(actor)?psx_mod_read_byte(actor+0x15):0,(int32_t)psx_mod_read_word(actor+4),(int32_t)psx_mod_read_word(actor+8),(int32_t)psx_mod_read_word(actor+12));
 }
 static bool spawn_same(const char* a,const char* b) {
     for(;*a && *b;++a,++b)if(std::tolower((unsigned char)*a)!=std::tolower((unsigned char)*b))return false;

@@ -25,6 +25,7 @@ extern "C" {uint64_t s_frame_count=0;void (*g_psx_mod_hook_observer)(struct CPUS
 // Owned-data integration harness. Models call contracts, not terrain/animation.
 #include "modern_controls.h"
 #include "level_select.h"
+#include "enemy_pool.h"
 #include "control_math.h"
 #include "first_person_fov.h"
 #include "contact_arm_ik.h"
@@ -63,6 +64,14 @@ extern "C" uint32_t psx_mod_alloc_guest_memory(uint32_t size,uint32_t align){
     assert(next<0x801e1000);return result;
 }
 extern "C" uint32_t psx_mod_alloc_gpu_dma_memory(uint32_t,uint32_t){return 0;}
+// D17BF6: the pinned enemy pool. Reads fold with & 0x1fffff here, so the
+// block's Expansion 1 address lands on an unused stretch (0x80120000).
+static uint32_t pinned_bytes=0;
+extern "C" uint32_t psx_mod_alloc_guest_memory_pinned(uint32_t size,uint32_t){
+    assert(!pinned_bytes && size<=0x60000);pinned_bytes=size;return 0x9F120000u;
+}
+extern "C" uint32_t psx_mod_guest_memory_pinned_bytes(void){return pinned_bytes;}
+extern "C" uint32_t psx_mod_guest_memory_bump_bytes(void){return 0;}
 // D17AX: no second aperture here (the region keeps its D17AR2 size).
 extern "C" uint32_t psx_mod_alloc_gpu_dma_extra_memory(uint32_t,uint32_t){return 0;}
 extern "C" uint8_t psx_mod_read_byte(uint32_t a) {return ram[a&0x1fffff];}
@@ -5011,6 +5020,21 @@ int main(int argc,char** argv) {
             const double quick=Sv("quick");assert(phase("rise") && Sv("pose",4)>200);
             ttk::weapon_switch_test_step(true,true);assert(Sv("quick")==quick+1 && Sv("pose",4)<200);
             ttk::weapon_switch_test_step(true,true);assert(phase("settle") && Sv("pose",4)<=0);
+            // D17BF6 playtest: E at a key card slot stows the gun, then the
+            // card is drawn in the hand (equipment 1, upper 47, insertion 266):
+            // the item shows as the original draws it, and the gun still rises after.
+            for(int i=0;i<6;++i)ttk::weapon_switch_test_step(true);
+            hand(2,4,6,1,0);psx_mod_write_word(p+0x224,saved_flags&~4u);ttk::weapon_switch_test_step(true);
+            for(int i=0;i<5;++i)ttk::weapon_switch_test_step(true);
+            hand(0,4,0,1,0);ttk::weapon_switch_test_step(true);assert(phase("hidden") && Sv("pose",4)>400);
+            const double items=Sv("items");
+            hand(1,6,47,0,0);ttk::weapon_switch_test_step(true);
+            assert(phase("hidden") && Sv("items")==items+1 && Sv("pose",0)==0 && Sv("pose",3)==0 && Sv("pose",4)==0);
+            hand(1,6,266,0,0);ttk::weapon_switch_test_step(true);assert(Sv("pose",4)==0 && Sv("items")==items+1);
+            hand(0,6,266,0,0);ttk::weapon_switch_test_step(true);assert(phase("hidden") && Sv("pose",4)==0);
+            hand(2,4,6,0,0);ttk::weapon_switch_test_step(true);assert(phase("rise") && Sv("pose",4)>200);   // the gun rises as after any switch
+            for(int i=0;i<14;++i)ttk::weapon_switch_test_step(true);
+            assert(phase("idle"));
             // CLASSIC and Vanilla: the original look and speed.
             ttk_live_env_set("DNTTK_WEAPON_SWITCH","classic");hand(2,4,6,1,5);psx_mod_write_word(p+0x224,saved_flags|4u);
             ttk::weapon_switch_test_step(true);
@@ -5021,7 +5045,7 @@ int main(int argc,char** argv) {
             psx_mod_write_word(0x800d21fc,saved_step);psx_mod_write_word(p+0x224,saved_flags);psx_mod_write_word(p,saved_w0);
             psx_mod_write_byte(p+0x3b8,saved_eq);psx_mod_write_byte(p+0x3b9,saved_w);psx_mod_write_byte(p+0x3ba,saved_req);
             psx_mod_write_half(p+0x74,saved_up);psx_mod_write_half(p+0x7e,saved_dir);
-            std::puts("PASS: D63 weapon switch: full size in the eye view, holster drop accelerating and nose down, request-only holster speed (pistol 1.5x, long guns 3x), empty hands 4x keyed on the drop, rise from low right, fire finishing a rise within 66 ms, subtle settle, a new choice during the rise turning back down, the native redraw after a throw, CLASSIC, third person and Vanilla unchanged");
+            std::puts("PASS: D63 weapon switch: full size in the eye view, holster drop accelerating and nose down, request-only holster speed (pistol 1.5x, long guns 3x), empty hands 4x keyed on the drop, rise from low right, fire finishing a rise within 66 ms, subtle settle, a new choice during the rise turning back down, the native redraw after a throw, a key card or mission item shown in the hand after an E stow, CLASSIC, third person and Vanilla unchanged");
         }
         {
             // D63A: the RPG's deploy in the eye view (switch layer values 7
@@ -9944,6 +9968,57 @@ int main(int argc,char** argv) {
             }
             ttk::modern=true;
             std::puts("PASS: D17BF4 blast and flame entries registered; without sleeping copies (or Vanilla) they change nothing");
+        }
+
+        // D17BF6: the level load's pool, table and skeletons from the pinned
+        // block (Modernized extended), every other heap request unchanged,
+        // Vanilla's original pool in the heap.
+        {
+            assert(hooks().count(0x8002b8bc) && hooks().count(0x8002b834));
+            const uint32_t lo=ttk::enemy_pool_lo,table=lo+64*0x2cc,skeletons=table+64*4;
+            assert(lo==0x9F120000u && ttk::enemy_pool_hi==lo+64*2068);
+            assert(ttk::guest_actor_ok(lo+0x2cc) && !ttk::guest_actor_ok(lo+2) && !ttk::guest_actor_ok(0x9F000000u) &&
+                   ttk::guest_actor_ok(0x80100000u) && !ttk::guest_actor_ok(0x801ffc04u) && ttk::guest_data_ok(skeletons+63*0x544,0x544) &&
+                   !ttk::guest_data_ok(ttk::enemy_pool_hi-2,4));
+            const uint32_t level_was=psx_mod_read_word(0x800be570),slots_was=psx_mod_read_half(0x800c56b4+18);
+            const uint32_t heap_was[2]={psx_mod_read_word(0x800d2698),psx_mod_read_word(0x800d269c)};
+            const uint32_t pool_was[2]={psx_mod_read_word(0x800ddb04),psx_mod_read_word(0x800ddb08)};
+            constexpr uint32_t heap=0x80150000;
+            psx_mod_write_word(0x800be570,9);psx_mod_write_half(0x800c56b4+18,12);
+            psx_mod_write_word(0x800d2698,heap);psx_mod_write_word(0x800d269c,heap+138572);
+            auto run=[&](uint32_t address,uint32_t a0,uint32_t ra){
+                CPUState c{};c.gpr[4]=a0;c.gpr[31]=ra;c.gpr[29]=0x801f0000;hooks().at(address)(&c,address);return c.gpr[4];};
+            ttk::modern=true;
+            run(0x8009934c,39,0x800246cc);
+            assert(psx_mod_read_half(0x800c56b4+18)==45);                  // the 39 rows and 6 spare
+            assert(run(0x8002b8bc,100,0x80012340)==100);                    // another caller: unchanged
+            assert(run(0x8002b8bc,45*0x2cc,0x80024708)==0);                 // pool: zero bytes
+            psx_mod_write_word(0x800ddb04,heap);                            // the game stores the result
+            psx_mod_write_word(lo+8,0x1234);
+            assert(run(0x8002b8bc,45*4,0x80024774)==0);                     // table: zero bytes
+            assert(psx_mod_read_word(0x800ddb04)==lo && psx_mod_read_word(lo+8)==0);
+            psx_mod_write_word(0x800ddb08,heap);
+            for(uint32_t i=0;i<45;++i) {
+                assert(run(0x8002b8bc,0x544,0x800247c0)==0);
+                if(!i) assert(psx_mod_read_word(0x800ddb08)==table);
+                psx_mod_write_word(table+4*i,heap);                         // the game's zero-byte result
+            }
+            run(0x8002b834,0,0x80012340);                                   // another caller: nothing yet
+            assert(psx_mod_read_word(table+44*4)==heap);
+            run(0x8002b834,0,0x8002480c);
+            for(uint32_t i=0;i<45;++i) assert(psx_mod_read_word(table+4*i)==skeletons+i*0x544);
+            assert(psx_mod_read_word(0x800d2698)==heap);                    // the heap kept every byte
+            assert(run(0x8002b8bc,45*0x2cc,0x80024708)==45*0x2cc);          // sequence over: unchanged
+            // Vanilla (and "original"): the level's own count, the original heap pool.
+            ttk::modern=false;
+            run(0x8009934c,39,0x800246cc);
+            assert(psx_mod_read_half(0x800c56b4+18)==12);
+            assert(run(0x8002b8bc,12*0x2cc,0x80024708)==12*0x2cc && run(0x8002b8bc,12*4,0x80024774)==12*4);
+            ttk::modern=true;
+            psx_mod_write_word(0x800be570,level_was);psx_mod_write_half(0x800c56b4+18,slots_was);
+            psx_mod_write_word(0x800d2698,heap_was[0]);psx_mod_write_word(0x800d269c,heap_was[1]);
+            psx_mod_write_word(0x800ddb04,pool_was[0]);psx_mod_write_word(0x800ddb08,pool_was[1]);
+            std::puts("PASS: D17BF6 enemy pool in the pinned block: zero-byte requests, pool/table/skeletons pointed, other callers and Vanilla unchanged");
         }
 
     }

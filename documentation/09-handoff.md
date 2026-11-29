@@ -1,5 +1,17 @@
 # Next-session handoff
 
+## 2026-11-29 - D17BF6 closed out (Done)
+
+User: "lock it in and close it out". New hooks `0x8002B8BC` and `0x8002B834` in `game.local.toml`: other machines regenerate (`psxrecomp_cli.py generate`) before building. Open observations, not reproduced (D17BF6 work log): a one-off 548 MB growth with two short freezes in level 0, a 1.4 s doorway hold in the sewers. Next candidates: D17BF7 (what makes a fighting enemy expensive), D64.
+
+### Earlier: D17BF6 enemy pool in mod memory (Accepted)
+
+User played the whole game and quickloaded: "looks like a success to me". Open observations (D17BF6 work log): at video 10:33 Duke stood 1.4 s in a sewer doorway with the game running normally (input not logged); two short freezes (0.30 s, 0.23 s) earlier with a one-off 548 MB process growth, cause unknown.
+
+### Earlier (Needs playtest)
+
+[Note 579](579-d17bf6-enemy-pool-in-mod-memory.md). Waiting for the rest of the user's playtest: fight through a level (level 9 has 45 enemy slots, level 1 64), quicksave and reload, load an older slot (death and continue user-confirmed). Round 1 findings (note 579 section 7): the key card missing from Duke's hand was D63's switch layer (fixed and user-confirmed, `DNTTK_FP_SWITCH_ITEMS=0` A/B); the dropped card under the floor is filed as D64. New hooks `0x8002B8BC` and `0x8002B834` in `game.local.toml`: other machines regenerate (`psxrecomp_cli.py generate`) before building. Framework change (pinned Expansion 1, `PIN1` savestate tail) is exported into the accepted patch; CI runs the new `test_mod_memory_pinned.py`. Developer A/B: `DNTTK_ENEMY_POOL=0` (D17BF3 heap pool), `DNTTK_ENEMY_SLOTS=N`. Not exercised: continue after death (the death menu takes no test or debug-pad input), cutscenes. Lab: `recomp/analysis/d17bf6/` (local).
+
 ## 2026-11-29 - D17BF5 closed out (Done)
 
 Research only ([note 578](578-d17bf5-enemy-pool-report.md)): the enemy pool can move to Expansion 1 through entry hooks; fighting enemies are CPU-bound (level 9, CPU SPEED 150%, 180 Hz: 30 -> 7.5 updates a second from 0 to 15 near Duke). Filed D17BF6 (pool in mod memory), D17BF7 (guest-PC profile of fighting enemies, report first) and D17BF8 (horde tier, design report first). Lab: `recomp/analysis/d17bf5/` (local; `cost.py`, `heap.py`).

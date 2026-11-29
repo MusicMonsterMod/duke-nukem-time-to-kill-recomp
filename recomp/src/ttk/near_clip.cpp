@@ -51,6 +51,7 @@
 #include "bio_mask_mesh.h"
 #include "bio_mask_atlas.h"
 #include "pgxp.h"
+#include "enemy_pool.h"
 #include "modern_controls.h"
 #include "pc_input.h"
 #include "cpu_state.h"
@@ -2808,7 +2809,7 @@ constexpr double round_scale=0.6,round_min=80,round_max=300,round_first=150;
 uint64_t round_discs=0;
 struct RoundSeen {uint32_t serial=~0u;double cur=0,last=0;};
 void model_round(Frame& f,const std::vector<Poly>& polys,uint32_t obj) {
-    if(!light_eye_valid || polys.empty() || obj<0x80010000u || obj>0x801fff00u || (obj&3)) return;
+    if(!light_eye_valid || polys.empty() || (obj&3) || ((obj<0x80010000u || obj>0x801fff00u) && !enemy_pool_has(obj,0x100))) return;
     const double ox=(int32_t)psx_mod_read_word(obj+4),oy=(int32_t)psx_mod_read_word(obj+8),oz=(int32_t)psx_mod_read_word(obj+12);
     static thread_local std::unordered_map<uint32_t,RoundSeen> seen;
     if(seen.size()>512) seen.clear();

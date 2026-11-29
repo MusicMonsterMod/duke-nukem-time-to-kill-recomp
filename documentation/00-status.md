@@ -1,5 +1,17 @@
 # Current status - 2026-10-04
 
+## 2026-11-29 - D17BF6 closed out (Done)
+
+User: "lock it in and close it out". The enemy pool lives in pinned mod memory in Modernized extended (a slot for every spawner row, at most 64; the heap keeps that memory; savestates carry it in a `PIN1` tail). Playtest fix: items held after an E stow show in the eye view (D63). Filed: D64 (dropped key card under the floor). See [note 579](579-d17bf6-enemy-pool-in-mod-memory.md).
+
+## 2026-11-29 - D17BF6 playtest round 1
+
+Death and continue user-confirmed. Key card missing from Duke's hand at its slot: D63's switch layer (fixed: items held after an E stow show as in the original). Dropped card resting under the floor in part of level 0 rooms 17/77: independent of the pool, filed as D64. See [note 579](579-d17bf6-enemy-pool-in-mod-memory.md) section 7.
+
+## 2026-11-29 - D17BF6 enemy pool in mod memory (Needs playtest)
+
+Modernized extended: the enemy pool, its table and skeletons live in a block pinned at the top of Expansion 1 (new hooks `0x8002B8BC`, `0x8002B834`, codegen hash unchanged); each level has room for every spawner row (level 9 45 slots, was 20; at most 64) and the heap keeps that memory. Framework: pinned Expansion 1 (`PIN1` savestate tail, carried by render replay images). Old savestates keep their heap pool. See [note 579](579-d17bf6-enemy-pool-in-mod-memory.md). Next: user playtest (combat, saves, far hits; death and continue).
+
 ## 2026-11-29 - D17BF5 closed out (Done)
 
 User: "yes, proceed to do that, and lock it in and close it out". D17BF5 Done as a report ([note 578](578-d17bf5-enemy-pool-report.md)); its options are filed as D17BF6 (pool in mod memory), D17BF7 (what makes a fighting enemy expensive) and D17BF8 (horde tier).

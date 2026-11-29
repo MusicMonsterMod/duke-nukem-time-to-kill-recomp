@@ -115,7 +115,7 @@ static bool far_wake_row(CPUState* cpu,uint32_t row,bool yield=true) {
         ++far_wake_fail;return false;
     }
     const uint32_t actor=psx_mod_read_word(row+4);
-    if(actor<0x80010000u || actor>0x801ffc00u || (actor&3)) {++far_wake_fail;return false;}
+    if(!guest_actor_ok(actor)) {++far_wake_fail;return false;}
     reach_note_created(row,actor);
     ++far_wakes;
     if(far_wakes<=64) std::fprintf(stderr,"[TTK far hits] wake row %08x (gave way: %08x) flags %x->%x frame %u projectile %08x type %u actor %08x at %d,%d,%d\n",row,far_last_yield,before,psx_mod_read_word(row+0x14),psx_mod_read_word(0x800bcba4),cpu->gpr[4],psx_mod_read_word(row),actor,

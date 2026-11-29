@@ -76,7 +76,7 @@ static void sidearm_swap_in() {
 // (+0x44), a multi-box model (type flag 0x2000: model +0x68 -> +8) or the
 // model's single box (+0x40, +4). Eight halfwords: x, y, z, pad min and max.
 static bool object_box(uint32_t object,int16_t* box) {
-    auto valid=[](uint32_t a){return a>=0x80010000u && a<0x80200000u;};
+    auto valid=[](uint32_t a){return (a>=0x80010000u && a<0x80200000u) || enemy_pool_has(a);};   // D17BF6: skeletons in the pool
     uint32_t base=0;
     const uint32_t list=psx_mod_read_word(object+0x44);
     if(list) {

@@ -227,7 +227,7 @@ static void ladder_end_update(CPUState* cpu) {
 // crates and other objects still refuse the exit; Vanilla is unchanged.
 static unsigned ladder_actor_exits,ladder_actor_checks;
 static bool ladder_actor(uint32_t object) {
-    if(object<0x80010000u || object>=0x801ffd00u || (object&3))return false;
+    if((object&3) || ((object<0x80010000u || object>=0x801ffd00u) && !enemy_pool_has(object,0x2cc)))return false;
     const unsigned kind=psx_mod_read_byte(object+0x15);
     if(kind!=6 && kind!=8)return false;
     const uint32_t types=psx_mod_read_word(0x800d2660);

@@ -272,7 +272,7 @@ static void lights_fire_collect() {
     struct B {uint32_t a;double d;} burn[16];unsigned nb=0;
     const uint32_t table=psx_mod_read_word(0x800de720),count=psx_mod_read_word(0x800de724);
     auto consider=[&](uint32_t a){
-        if(a<0x80000000u || a>0x801fff00u || !object_burning(psx_mod_read_word(a))) return;
+        if(((a<0x80000000u || a>0x801fff00u) && !enemy_pool_has(a,0x100)) || !object_burning(psx_mod_read_word(a))) return;
         for(unsigned j=0;j<nb;++j) if(burn[j].a==a) return;
         const double dx=(int32_t)psx_mod_read_word(a+4)-duke[0],dz=(int32_t)psx_mod_read_word(a+12)-duke[2];
         if(nb<std::size(burn)) burn[nb++]={a,dx*dx+dz*dz};
@@ -523,7 +523,7 @@ static void lights_particle_trace() {
         unsigned burning=0;char bb[256];int bn=0;
         for(uint32_t i=0;table>=0x80000000u && i<count && i<1024;++i) {
             const uint32_t a=psx_mod_read_word(table+i*0x30+4);
-            if(a<0x80000000u || a>0x801fff00u || !object_burning(psx_mod_read_word(a))) continue;
+            if(((a<0x80000000u || a>0x801fff00u) && !enemy_pool_has(a,0x100)) || !object_burning(psx_mod_read_word(a))) continue;
             ++burning;if(bn<200) bn+=std::snprintf(bb+bn,sizeof bb-bn," %08x@%d,%d,%d",a,(int32_t)psx_mod_read_word(a+4),(int32_t)psx_mod_read_word(a+8),(int32_t)psx_mod_read_word(a+12));
         }
         if(burning || object_burning(psx_mod_read_word(player))) std::fprintf(stderr,"[TTK light] burning %u%s duke %u\n",burning,bn?bb:"",object_burning(psx_mod_read_word(player))?1u:0u);
@@ -644,7 +644,7 @@ static void light_chain_blast(const double p[3],const BlastLight& b) {
     s.age=std::min(s.age,1);s.life=std::min(std::max(s.life,b.life)+chain_life_step,chain_life_max);
 }
 static void light_blast_at(uint32_t pos,const char* why,const BlastLight& b=blast_round) {
-    if(!lights_enabled() || !gameplay_context() || pos<0x80000000u || pos>0x801ffff0u) return;
+    if(!lights_enabled() || !gameplay_context() || ((pos<0x80000000u || pos>0x801ffff0u) && !enemy_pool_has(pos,16))) return;
     const double p[3]={(double)(int32_t)psx_mod_read_word(pos),(double)(int32_t)psx_mod_read_word(pos+4)-400,(double)(int32_t)psx_mod_read_word(pos+8)};
     light_chain_blast(p,b);++light_blasts;
     light_dirty=true;
@@ -656,7 +656,7 @@ static void light_blast_at(uint32_t pos,const char* why,const BlastLight& b=blas
 static void lights_launch(CPUState* cpu) {
     if(!lights_enabled() || !gameplay_context()) return;
     const uint32_t shooter=cpu->gpr[4],origin=cpu->gpr[5],type=cpu->gpr[7];
-    if(origin<0x80000000u || origin>0x801ffff0u) return;
+    if((origin<0x80000000u || origin>0x801ffff0u) && !enemy_pool_has(origin,16)) return;
     const bool duke=shooter==player;
     if(duke) {if(light_duke_launch_tick==light_ticks) return;light_duke_launch_tick=light_ticks;light_duke_flash_pending=false;}
     else {

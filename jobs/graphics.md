@@ -2744,7 +2744,7 @@ use.
 
 ### D17BF6 - Enemy pool in mod memory
 
-**Status: Todo (backlog, filed at the D17BF5 closeout 2026-11-29).
+**Status: Done (user-accepted and closed out 2026-11-29: "lock it in and close it out"; [note 579](../documentation/579-d17bf6-enemy-pool-in-mod-memory.md); filed at the D17BF5 closeout 2026-11-29).
 Dependencies: D17BF5 (Done).** [Note 578](../documentation/578-d17bf5-enemy-pool-report.md)
 sections 2-3, option A.
 Serve the enemy pool from Expansion 1 in Modernized extended: one new entry
@@ -2760,6 +2760,80 @@ states keep their heap pool), the host cost of the slow load path, death and
 continue, cutscenes. The combat count stays the level's own. Vanilla always
 loads the original pool. Acceptance: more slots per level with the heap
 given back, no regressions in combat, saves and far hits, user playtest.
+
+**Work log (2026-11-29, Needs playtest).** [Note 579](../documentation/579-d17bf6-enemy-pool-in-mod-memory.md).
+In Modernized extended the pool, its table and the skeletons come from a block
+pinned at the top of Expansion 1 at startup (64 slots, 132,352 bytes): new
+entry hooks `0x8002B8BC` (the load's three heap requests become zero-byte
+requests) and `0x8002B834` (after the skeleton loop); codegen hash
+`0xebce51ea` unchanged. Slots: every spawner row plus the 6 spare (at least
+own + 8, at most 64): level 9 45, level 1 64; the heap keeps `count * 2068`
+bytes (level 9 free after load 62,716, was 21,356). Framework: pinned
+Expansion 1 (`psx_mod_alloc_guest_memory_pinned`), saved in a `PIN1`
+savestate tail and carried by render replay images, so a state restores its
+pool whatever order a process allocated mod memory in (lab: same process
+`restored` 22/22 enemies; fresh process with another bump layout `partial`,
+pool intact 22/22; old states keep their heap pool). Host checks: shared
+`enemy_pool.h`; two audits found no list walk that stops at a pool enemy;
+16 files changed (aim, beam, auto-aim, 180 Hz blending and shot rewind, far
+wakes, cheats, death view, lights, night vision, shadows, ladder top, push,
+ledges, sleeping copies, spawn). Cost at 180 Hz, CPU SPEED 150%: level 1
+start 62 live vs 28, 30.0 updates a second and 0.40 core both; crowd of 9
+near Duke 12.7 vs 13.0 (within variation). Far wakes into the pool (flame,
+beam) and kicks on pool enemies match the heap. Tests: `ttk-controls-test` 176
+groups (new D17BF6 group), `ttk-aim-test`, `ttk-near-test`, `ttk-input-test`,
+Python 294 OK, new runtime test `test_mod_memory_pinned.py` (CI). Remaining:
+continue after death and cutscenes (not exercised: the death menu takes no
+test or debug-pad input), user playtest.
+
+**Playtest round 1 (2026-11-29).** User: "enemy behavior confirmed after
+death continue". User: "putting the keycard in the slot ... shows no keycard
+in duke's hand anymore" (level 0 room 77) and "the enemy carrying the card
+also did not visibly drop it either" (room 25). Neither comes from the pool
+(identical with `DNTTK_ENEMY_POOL=0`). The card in hand was D63's switch layer
+holding the dropped gun's pose over the hand that draws the card: fixed (D63
+work log, note 579 section 7; user: "keycard is confirmed working"). The dropped card resting under the floor in
+part of rooms 17/77 is filed as D64.
+
+**Playtest round 2 (2026-11-29).** User: "i played through the entirety of
+time to kill, then quick loaded it again. looks like a success to me ... it
+felt like for a second there my controls dropped out", recorded
+(`research/screencaps/Video_2026-11-29_11-12-09.mp4`, local; "10:33 mark ... in
+the sewers"). Video against session log (11:11-11:26):
+- At 10:33.8-10:35.2 (11:22:43) Duke stands in a sewer doorway for 1.4 s, the
+  view not turning, while the game runs (HUD timer counting, weapon sway
+  moving); no `[TTK hitch]` report that minute (presents on time), no
+  capture or focus change logged (a focus loss releases the mouse and its
+  return logs a recapture). The game does not log input, so whether keys or
+  the mouse arrived is not known; Duke may have been held at the doorway.
+- The one bad report (line 719, minute 9-10, level 0 coming down the ladder
+  shaft past room 73) is two short freezes in the video, 0.30 s at 9:01.7 and
+  0.23 s at 9:10.8 (the two presents over 20 ms; its "39.1 updates a second"
+  overstates it; the HUD timer lost about 0.4 s there and runs smoothly
+  elsewhere, 1% slower than the recording). In the same minute the process grew
+  once by 548 MB (rss 621 -> 1172 MB, malloc 965 -> 1511 MB), then stayed flat;
+  no earlier session (13 checked) shows such a step. Cause not established.
+- Host: journal quiet (a 60 ms fwupd refresh at 11:20:44, a multipass image
+  check at 11:22:01; the PCIe correctable errors are the Wi-Fi card's), no
+  NVIDIA shader cache writes, no files written by the game. Ruled out for the
+  548 MB: replay images (shared mmap, about 6 MB each), the neon snapshot
+  (level loads only), lamp breaks (no re-bake), a shader compile; the lab at
+  the same level 0 positions (offscreen) shows no step.
+
+**Watched session (2026-11-29, 11:48-11:56).** User played level 0 to its end
+while a read-only watcher (`recomp/analysis/d17bf6/watch.py`, local) polled the
+debug port: no forward hold of a second or more without Duke moving (once the
+check counted climbs as movement), no game-update gap, modern controls and
+the mouse capture held throughout; the only capture and focus changes were
+the level's end screen (11:56:07) and the user leaving the window (11:56:17).
+The 10:33 doorway moment did not recur.
+
+**Closeout (2026-11-29).** User: "i couldnt replicate that fault at all",
+then "lock it in and close it out". D17BF6 Done: the enemy pool in pinned mod
+memory (every spawner row has a slot, the heap given back, savestates carry
+the pool), the D63 held-item fix found in its playtest, D64 filed. Open
+observations left as recorded above: the one-off 548 MB growth with two short
+freezes in level 0, the doorway hold at video 10:33 (not reproduced).
 
 ### D17BF7 - What makes a fighting enemy expensive
 

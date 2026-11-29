@@ -444,9 +444,9 @@ range and removes them past it, which `extended` would show in the open. With
 `extended`, enemies are placed out to the new view limit, as in Duke 3D: a
 distant enemy stands where it is and does not react until you come within the
 original range, or until you hurt it (a shot, a kick or a blast wakes it for
-good). Each level also has eight more places for enemies than the original
-(20 where it had 12), used for these distant ones and for the ones you wake
-from afar. Near you the game plays as the original: no more enemies come at
+good). Each level also has room for every enemy it places (for example 45
+where the original had 12), so the distant ones and the ones you wake from
+afar never have to give way to each other. Near you the game plays as the original: no more enemies come at
 you at once than the original allowed; any more wait standing until one of
 them falls or you hurt them.
 
@@ -1079,7 +1079,8 @@ comes into place the tubes swing up and slide out to the firing line and lock
 with a small jolt, and putting it away pulls them in as it drops. It is ready
 about a tenth of a second sooner than before; pressing fire while it rises
 locks the tubes at once. An RPG drawn with no rockets stays folded until you
-pick some up. **OPTIONS > GAMEPLAY > WEAPON SWITCH** sets it: **MODERN**
+pick some up. A key card or mission item you use with E shows in Duke's hand
+as in the original while the weapon is away. **OPTIONS > GAMEPLAY > WEAPON SWITCH** sets it: **MODERN**
 (default) or **CLASSIC** (the original look, where the weapon grows into view
 and the RPG unfolds after its draw, and the original speed). To save it when launching, use
 `--weapon-switch modern|classic`. Third person and Vanilla keep the original.

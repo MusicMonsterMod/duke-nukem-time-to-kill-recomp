@@ -28,6 +28,10 @@
 //    settle short;
 //  - the redraw of the next throwable after a throw keeps its native hand
 //    animation (no drop, no rise);
+//  - an item drawn in the hand between a drop and the next gun (equipment
+//    1: a key card at its slot, a mission item, the remote) shows as the
+//    original draws it: the dropped gun's pose would hold the hand below the
+//    view (the card was invisible at its slot, D17BF6 playtest);
 //  - the original holster, empty-hands and draw tracks run faster so the new
 //    gun is in the hand about 250 ms after the press (switch_track_factor,
 //    used by the transition speed hook in modern_controls.cpp). The original
@@ -39,7 +43,8 @@
 // the weapon and both display arms about the grip. Stepped once per player
 // update on the game's frame step, published with the render state and
 // blended between ticks by the redraw workers.
-// Developer: DNTTK_FP_SWITCH_LOG=1 (one line per phase change).
+// Developer: DNTTK_FP_SWITCH_LOG=1 (one line per phase change),
+// DNTTK_FP_SWITCH_ITEMS=0 (A/B: a held item keeps the dropped gun's pose).
 
 static bool weapon_switch_modern() {
     static const char* parsed=nullptr; static bool v=true; static bool have=false;
@@ -92,6 +97,7 @@ static double switch_pose_live[switch_values];
 static double override_switch_pose[switch_values];
 static uint32_t rpg_copy, rpg_copy_source;   // D63A: guest copy of the armed mesh, and the mesh it copies (rpg_deploy.inc)
 static uint64_t rpg_deploy_draws;     // D63A: eye-view RPG draws with the posed copy (rpg_deploy.inc)
+static uint64_t switch_items;          // D17BF6 playtest: held items shown natively in the hidden phase
 static uint64_t switch_track_boosts;   // updates the switch factor sped up (modern_controls.cpp)
 
 static bool switch_transition_anim(unsigned upper) {
@@ -174,6 +180,12 @@ static void switch_tick(bool fire) {
         }
         break;
     case SwitchPhase::Hidden:
+        // A held item (equipment 1) in the hand the gun dropped out of: the
+        // original's pose, so the item and the arm holding it are in view.
+        static const bool items=[]{const char* t=std::getenv("DNTTK_FP_SWITCH_ITEMS");return !t || std::strcmp(t,"0");}();
+        if(items && eq==1 && (sw.pose[3]!=0 || sw.pose[4]!=0 || sw.pose[0]!=0)) {
+            std::memset(sw.pose,0,sizeof sw.pose);++switch_items;switch_log("item in hand");
+        }
         if(eq2 && slot<32) {
             sw.slot=slot;sw.switching=false;
             if(sw.thrown==slot) {
@@ -259,10 +271,10 @@ static void switch_view(double* out) {
 static bool switch_full_size() {return (render_override ? override_switch_pose : switch_pose_live)[6]>0.5;}
 static const char* switch_debug_json() {
     static char buf[768];
-    std::snprintf(buf,sizeof buf,"{\"modern\":%s,\"live\":%s,\"phase\":\"%s\",\"slot\":%u,\"t\":%.3f,\"aways\":%llu,\"rises\":%llu,\"settles\":%llu,\"native_redraws\":%llu,\"cuts\":%llu,\"quick\":%llu,\"turnarounds\":%llu,\"track_boosts\":%llu,\"rpg\":{\"owned\":%s,\"dep\":%.3f,\"empty\":%s,\"deploys\":%llu,\"retracts\":%llu,\"draws\":%llu,\"copy\":%u,\"source\":%u},\"appear_ms\":%.0f,\"full\":%s,\"pose\":[%.2f,%.2f,%.2f,%.1f,%.1f,%.1f]}",
+    std::snprintf(buf,sizeof buf,"{\"modern\":%s,\"live\":%s,\"phase\":\"%s\",\"slot\":%u,\"t\":%.3f,\"aways\":%llu,\"rises\":%llu,\"settles\":%llu,\"native_redraws\":%llu,\"cuts\":%llu,\"quick\":%llu,\"turnarounds\":%llu,\"track_boosts\":%llu,\"items\":%llu,\"rpg\":{\"owned\":%s,\"dep\":%.3f,\"empty\":%s,\"deploys\":%llu,\"retracts\":%llu,\"draws\":%llu,\"copy\":%u,\"source\":%u},\"appear_ms\":%.0f,\"full\":%s,\"pose\":[%.2f,%.2f,%.2f,%.1f,%.1f,%.1f]}",
         weapon_switch_modern()?"true":"false",switch_fp_live()?"true":"false",switch_phase_name(sw.phase),sw.slot,sw.t,
         (unsigned long long)sw.aways,(unsigned long long)sw.rises,(unsigned long long)sw.settles,(unsigned long long)sw.native_redraws,
-        (unsigned long long)sw.cuts,(unsigned long long)sw.quick,(unsigned long long)sw.turnarounds,(unsigned long long)switch_track_boosts,switch_pose_live[7]>0.5?"true":"false",sw.dep,sw.empty?"true":"false",(unsigned long long)sw.deploys,(unsigned long long)sw.retracts,(unsigned long long)rpg_deploy_draws,rpg_copy,rpg_copy_source,sw.last_appear_ms,
+        (unsigned long long)sw.cuts,(unsigned long long)sw.quick,(unsigned long long)sw.turnarounds,(unsigned long long)switch_track_boosts,(unsigned long long)switch_items,switch_pose_live[7]>0.5?"true":"false",sw.dep,sw.empty?"true":"false",(unsigned long long)sw.deploys,(unsigned long long)sw.retracts,(unsigned long long)rpg_deploy_draws,rpg_copy,rpg_copy_source,sw.last_appear_ms,
         switch_pose_live[6]>0.5?"true":"false",switch_pose_live[0],switch_pose_live[1],switch_pose_live[2],switch_pose_live[3],switch_pose_live[4],switch_pose_live[5]);
     return buf;
 }

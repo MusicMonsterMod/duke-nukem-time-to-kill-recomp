@@ -5023,6 +5023,108 @@ int main(int argc,char** argv) {
             psx_mod_write_half(p+0x74,saved_up);psx_mod_write_half(p+0x7e,saved_dir);
             std::puts("PASS: D63 weapon switch: full size in the eye view, holster drop accelerating and nose down, request-only holster speed (pistol 1.5x, long guns 3x), empty hands 4x keyed on the drop, rise from low right, fire finishing a rise within 66 ms, subtle settle, a new choice during the rise turning back down, the native redraw after a throw, CLASSIC, third person and Vanilla unchanged");
         }
+        {
+            // D63A: the RPG's deploy in the eye view (switch layer values 7
+            // owned, 8 deploy amount) and the posed copy of its armed mesh.
+            auto Rv=[](const char* key){
+                const char* t=std::strstr(ttk::controls_debug_json(),"\"rpg\":{");assert(t);
+                char k[40];std::snprintf(k,sizeof k,"\"%s\":",key);const char* q=std::strstr(t,k);assert(q);q+=std::strlen(k);
+                if(!std::strncmp(q,"true",4))return 1.0;
+                if(!std::strncmp(q,"false",5))return 0.0;
+                return std::strtod(q,nullptr);
+            };
+            auto phase=[](const char* name){
+                const char* t=std::strstr(ttk::controls_debug_json(),"\"switch\":");assert(t);
+                char k[48];std::snprintf(k,sizeof k,"\"phase\":\"%s\"",name);return std::strstr(t,k)!=nullptr;
+            };
+            const uint32_t saved_step=psx_mod_read_word(0x800d21fc),saved_flags=psx_mod_read_word(p+0x224),saved_w0=psx_mod_read_word(p);
+            const uint8_t saved_eq=psx_mod_read_byte(p+0x3b8),saved_w=psx_mod_read_byte(p+0x3b9),saved_req=psx_mod_read_byte(p+0x3ba);
+            const uint16_t saved_up=psx_mod_read_half(p+0x74),saved_dir=psx_mod_read_half(p+0x7e),saved_ammo=psx_mod_read_half(p+0x2c6+4*8);
+            auto hand=[&](unsigned eq,unsigned w,unsigned upper,unsigned dir,unsigned req){
+                psx_mod_write_byte(p+0x3b8,eq);psx_mod_write_byte(p+0x3b9,w);psx_mod_write_half(p+0x74,upper);psx_mod_write_half(p+0x7e,dir);psx_mod_write_byte(p+0x3ba,req);
+            };
+            auto step=[](bool fire=false){ttk::weapon_switch_test_step(true,fire);};
+            psx_mod_write_word(0x800d21fc,10);psx_mod_write_word(p,saved_w0&~8u);ttk_live_env_set("DNTTK_WEAPON_SWITCH","modern");
+            psx_mod_write_half(p+0x2c6+4*8,8);
+            // Pistol in hand, then pistol to RPG through empty hands.
+            hand(2,4,5,0,4);psx_mod_write_word(p+0x224,saved_flags&~4u);for(int i=0;i<8;++i)step();
+            assert(Rv("owned")==0 && Rv("dep")==1);
+            psx_mod_write_word(p+0x224,saved_flags|4u);hand(2,4,6,1,8);step();assert(phase("away"));
+            for(int i=0;i<5;++i)step();
+            psx_mod_write_word(p+0x224,saved_flags&~4u);hand(0,4,1,0,8);step();assert(phase("hidden"));
+            hand(2,8,36,0,8);step();
+            assert(phase("rise") && Rv("owned")==1 && Rv("dep")==0);               // in hand retracted
+            double last=0;bool rose=false;
+            for(int i=0;i<5;++i){step();const double d=Rv("dep");assert(d>=last-1e-9 && d<=1);rose|=d>0;last=d;}
+            assert(rose && last>0.7);                                              // the tubes out during the rise
+            step();assert(phase("settle") && Rv("dep")>=1);                        // seated as the rise ends
+            double peak=0;for(int i=0;i<4 && phase("settle");++i){peak=std::max(peak,Rv("dep"));step();}
+            assert(peak>1.01 && peak<1.07);                                        // the lock: a little past
+            for(int i=0;i<6;++i)step();
+            assert(phase("idle") && Rv("dep")==1);
+            const double deploys=Rv("deploys"),retracts=Rv("retracts");assert(deploys>=1);
+            // RPG to pistol: the tubes retract in the first part of the drop.
+            psx_mod_write_word(p+0x224,saved_flags|4u);hand(2,8,36,1,4);step();assert(phase("away"));
+            for(int i=0;i<4;++i)step();
+            assert(Rv("dep")<0.01);
+            psx_mod_write_word(p+0x224,saved_flags&~4u);hand(0,8,1,0,4);step();
+            assert(phase("hidden") && Rv("retracts")==retracts+1);
+            hand(2,4,6,0,4);for(int i=0;i<14;++i)step();
+            assert(phase("idle") && Rv("owned")==0);
+            // Shotgun to RPG, a direct swap (no empty hands): the RPG rises as
+            // the new weapon, deploying from retracted.
+            hand(2,5,20,0,5);for(int i=0;i<8;++i)step();
+            psx_mod_write_word(p+0x224,saved_flags|4u);hand(2,5,21,1,8);step();assert(phase("away"));
+            step();psx_mod_write_word(p+0x224,saved_flags&~4u);hand(2,8,36,0,8);step();
+            assert(phase("rise") && Rv("owned")==1 && Rv("dep")==0);
+            for(int i=0;i<16;++i)step();
+            assert(phase("idle") && Rv("dep")==1);
+            // Drawn empty: it stays folded (as 0x8004013c leaves it); rockets
+            // picked up deploy it.
+            psx_mod_write_word(p+0x224,saved_flags|4u);hand(2,8,36,1,4);for(int i=0;i<6;++i)step();
+            psx_mod_write_word(p+0x224,saved_flags&~4u);hand(0,8,1,0,8);step();
+            psx_mod_write_half(p+0x2c6+4*8,0);hand(2,8,36,0,8);for(int i=0;i<16;++i)step();
+            assert(phase("idle") && Rv("empty")==1 && Rv("dep")==0);
+            psx_mod_write_half(p+0x2c6+4*8,4);step();step();
+            assert(Rv("empty")==0 && Rv("dep")>0 && Rv("dep")<1);
+            for(int i=0;i<8;++i)step();
+            assert(Rv("dep")==1);
+            // Fire during the rise: seated with the quick finish.
+            psx_mod_write_word(p+0x224,saved_flags|4u);hand(2,8,36,1,4);for(int i=0;i<6;++i)step();
+            psx_mod_write_word(p+0x224,saved_flags&~4u);hand(0,8,1,0,8);step();
+            hand(2,8,36,0,8);step();step(true);step(true);
+            assert(phase("settle") && Rv("dep")>=1);
+            // CLASSIC: the original fold meshes.
+            ttk_live_env_set("DNTTK_WEAPON_SWITCH","classic");step();assert(Rv("owned")==0);
+            ttk_live_env_set("DNTTK_WEAPON_SWITCH","modern");
+            // The posed copy, on a stand-in armed mesh (the table 0x800c2790
+            // entry 6 and the model table 0x800ddb18 pointed at it).
+            const uint32_t saved_table=psx_mod_read_word(0x800c2790+24),saved_models=psx_mod_read_word(0x800ddb18);
+            const uint32_t mesh=0x801f8000,verts=0x801f8100,models=0x801f8400;
+            uint32_t saved_area[0x110];for(unsigned i=0;i<0x110;++i)saved_area[i]=psx_mod_read_word(mesh+4*i);
+            for(unsigned i=0;i<0x18;i+=4)psx_mod_write_word(mesh+i,0);
+            psx_mod_write_byte(mesh+6,60);psx_mod_write_word(mesh+0x10,verts);psx_mod_write_word(mesh+0x14,0x801f8300);
+            for(unsigned i=0;i<60;++i){
+                const int16_t x=int16_t(i<16?-250:i<32?76:-60),y=int16_t(-400+7*int(i)),z=int16_t(100+int(i));
+                psx_mod_write_half(verts+8*i,(uint16_t)x);psx_mod_write_half(verts+8*i+2,(uint16_t)y);psx_mod_write_half(verts+8*i+4,(uint16_t)z);psx_mod_write_half(verts+8*i+6,0);
+            }
+            psx_mod_write_word(0x800c2790+24,3);psx_mod_write_word(models+12,mesh);psx_mod_write_word(0x800ddb18,models);
+            const uint32_t copy=ttk::weapon_rpg_deploy_test(1);assert(copy);
+            assert(psx_mod_read_byte(copy+6)==60 && psx_mod_read_word(copy+0x10)==copy+0x18 && psx_mod_read_word(copy+0x14)==0x801f8300);
+            for(unsigned i=0;i<60*4;++i)assert(psx_mod_read_half(copy+0x18+2*i)==psx_mod_read_half(verts+2*i));   // seated: the armed mesh itself
+            ttk::weapon_rpg_deploy_test(0);
+            const int16_t y12=(int16_t)psx_mod_read_half(copy+0x18+8*12+2),y28=(int16_t)psx_mod_read_half(copy+0x18+8*28+2);
+            assert(y12>(-400+7*12)+120 && y28>(-400+7*28)+120);                    // both rear collars slid in
+            for(unsigned i=32;i<60;++i)for(unsigned k=0;k<3;++k)
+                assert(psx_mod_read_half(copy+0x18+8*i+2*k)==psx_mod_read_half(verts+8*i+2*k));   // the block stays
+            psx_mod_write_word(0x800c2790+24,saved_table);psx_mod_write_word(0x800ddb18,saved_models);
+            for(unsigned i=0;i<0x110;++i)psx_mod_write_word(mesh+4*i,saved_area[i]);
+            ttk::weapon_switch_test_step(false);
+            psx_mod_write_word(0x800d21fc,saved_step);psx_mod_write_word(p+0x224,saved_flags);psx_mod_write_word(p,saved_w0);
+            psx_mod_write_byte(p+0x3b8,saved_eq);psx_mod_write_byte(p+0x3b9,saved_w);psx_mod_write_byte(p+0x3ba,saved_req);
+            psx_mod_write_half(p+0x74,saved_up);psx_mod_write_half(p+0x7e,saved_dir);psx_mod_write_half(p+0x2c6+4*8,saved_ammo);
+            std::puts("PASS: D63A RPG deploy: in hand retracted, tubes out during the rise and seated at its end with the lock, retracted in the drop, a direct swap rising as the RPG, drawn empty staying folded until rockets arrive, fire finishing the deploy, CLASSIC native; the posed copy is the armed mesh when seated, collars in when retracted, block unchanged");
+        }
     }
     // D10 recenter: V swings yaw behind Duke's heading and pitch to the first
     // (original) follow pitch; mouse motion cancels a swing. Shoulder offsets

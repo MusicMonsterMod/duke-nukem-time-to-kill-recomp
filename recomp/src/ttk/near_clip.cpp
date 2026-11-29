@@ -2984,7 +2984,8 @@ void object(CPUState* cpu) {
     const bool glow_copy=security_glow_owns(mesh) && security_glow_owns(vertices) && security_glow_owns(list);
     // D57B rev 2: a DeLorean stand's copy: its corners in mod memory, its faces the model's own.
     const bool stand=prop_stand_owns(mesh) && prop_stand_owns(vertices) && list>=0x80010000 && list<=0x801ffff0;
-    if(!count || ((vertices<0x80010000 || vertices>0x801ffff0 || list<0x80010000 || (list>0x801ffff0 && list!=missing_texture_copy+0x20)) && !hat && !borrowed && !tv && !glow_copy && !stand)) return;
+    const bool rpg=rpg_deploy_owns(mesh) && rpg_deploy_owns(vertices) && list>=0x80010000 && list<=0x801ffff0;   // D63A
+    if(!count || ((vertices<0x80010000 || vertices>0x801ffff0 || list<0x80010000 || (list>0x801ffff0 && list!=missing_texture_copy+0x20)) && !hat && !borrowed && !tv && !glow_copy && !stand && !rpg)) return;
     Frame f{};if(!begin(f,cpu,true)) return;
     f.nv_glow=night_vision_glow_object();
     // D08A46: a red or yellow key card (in the world or in Duke's hand).
@@ -3486,7 +3487,7 @@ void near_hook_body(CPUState* cpu,uint32_t address) {
     if(!enabled() && !object_filter) return;
     const uint32_t mesh=cpu->gpr[4];
     if(!mesh || cpu->gpr[5]!=ordering || cpu->gpr[6]!=context || cpu->gpr[7]!=bitmap) return;
-    if((mesh<0x80010000 || mesh>0x801f0000 || (mesh&3)) && !sky_borrow_owns(mesh) && !security_tv_owns(mesh) && !roof_cap_owns(mesh)) return;   // D17AO1, D53 copies, D17BP roof caps in mod memory
+    if((mesh<0x80010000 || mesh>0x801f0000 || (mesh&3)) && !sky_borrow_owns(mesh) && !security_tv_owns(mesh) && !roof_cap_owns(mesh) && !rpg_deploy_owns(mesh)) return;   // D17AO1, D53 copies, D17BP roof caps in mod memory
     if(!identity()) {++refused;return;}
     if(object_filter) {third_person_mesh_begin(cpu);first_person_mesh_begin(cpu);filter_missing_animation(cpu);cowboy_hat_mesh_begin(cpu);}
     if(!clip_live || !enabled()) return;

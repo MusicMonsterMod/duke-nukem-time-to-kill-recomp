@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-11-29 - D63A closed out (Done)
+
+User-accepted: "its perfect, thats it. lock it in and close it out". The Modernized first-person RPG deploys its twin tubes smoothly as it rises (armed 383-550 ms from the press, was 517-651) instead of its 30 Hz fold flipbook, with the direct-swap fold, the stale fold and the stray glove fixed. New backlog job D63B: a purpose-built launcher with hands. See [note 576](576-d63a-rpg-deploy.md).
+
+## 2026-11-29 - D63A RPG deploy (Needs playtest)
+
+Stage 2, option B (the user chose E: B now, a purpose-built launcher later). In the Modernized eye view the RPG no longer plays its 30 Hz fold flipbook after the draw: it draws its armed mesh with the twin tubes posed per frame (collars slid in and dipped while it rises, then swung up and slid out to seat with a small lock as the rise ends; retracted during the drop), blended at 180 Hz. Armed 383-550 ms from the press (was 517-651); rocket timing unchanged. Also fixed: direct swaps (shotgun or Gatling to RPG) showing the native fold, the stale fold that closed and reopened the launcher, and a glove swinging across the view on direct swaps. Third person, Vanilla and WEAPON SWITCH CLASSIC unchanged. See [note 576](576-d63a-rpg-deploy.md).
+
 ## 2026-11-28 - D63 closed out (Done)
 
 User-accepted: "they are absolutely perfect!!! ... lock us in and close it out. I'm so happy with them all". First-person weapon switching in Modernized: the old weapon drops away and the new one rises in from low right at full size, the new gun in hand at 267-367 ms (was 434-751) and ready at 434-501 ms (was 634-901); OPTIONS > GAMEPLAY > WEAPON SWITCH (MODERN / CLASSIC). New backlog job D63A: the RPG's own transition animation. See [note 575](575-d63-weapon-switch.md).

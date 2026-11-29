@@ -1751,6 +1751,7 @@ bool fp_grip_console_command(const char* line,void (*say)(const char*),bool& clo
 }
 #include "viewmodel_motion.inc"   // D36N
 #include "switch_motion.inc"      // D63
+#include "rpg_deploy.inc"         // D63A
 static bool prepare_display_matrix(uint32_t real,uint32_t desc,bool advance=false) {
     if(!advance && display_hand_done)return true;
     live_valid=false;
@@ -2931,7 +2932,15 @@ static void first_person_weapon_joint(CPUState* cpu,uint32_t ra) {
         const bool support=slot==3 || (slot>=5 && slot<=11);
         // Developer A/B diagnostics only, never a player preference.
         static const bool arms=[] {const char* t=std::getenv("DNTTK_FP_ARMS");return !(t && !std::strcmp(t,"0"));}();
-        if(arms && (part>=13 || support) && prepare_display_matrix(real,desc) &&
+        // D63A: the RPG's own draw/holster track (36) is the third-person
+        // reach over the shoulder; posed about the eye-view grip it swung a
+        // glove across the view on direct swaps (shotgun or Gatling to RPG),
+        // also while the skeleton blends from it into the ready hold (35).
+        // Its arms are out of view at rest and while firing (lab: no pixel
+        // with DNTTK_FP_ARMS=0), so while the deploy owns the launcher they
+        // stay hidden.
+        const bool rpg_reach=slot==8 && rpg_deploy_owned();
+        if(arms && !rpg_reach && (part>=13 || support) && prepare_display_matrix(real,desc) &&
            display_arm_matrix(real,desc,part)) {
             limb_claim(cpu,LimbOwner::DisplayArm,part,true);
             cpu->gpr[5]=hidden_matrix;return;
@@ -2968,6 +2977,7 @@ static void first_person_weapon_attached(CPUState* cpu,uint32_t address,uint32_t
         if(switch_full_size()) cpu->gpr[7]=4096;
         if(scale!=1) cpu->gpr[7]=(uint32_t)(int32_t)std::lround((int16_t)cpu->gpr[7]*scale);
         ++weapon_draws;
+        rpg_deploy_draw(cpu);   // D63A: the RPG's posed deploy instead of its fold flipbook
         static const bool axis_trace=std::getenv("DNTTK_FP_AXIS_TRACE")!=nullptr;
         if(axis_trace) std::fprintf(stderr,"[TTK fp mesh] slot %u mesh %08x scale %d\n",weapon_view_slot(),cpu->gpr[5],(int16_t)cpu->gpr[7]);
     }

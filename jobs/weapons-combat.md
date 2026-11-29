@@ -1,6 +1,6 @@
 # Time to Kill jobs - Weapons and combat
 
-Job descriptions and work logs for D38, D39, D44, D49, D51, D63 and D63A. Status and
+Job descriptions and work logs for D38, D39, D44, D49, D51, D63, D63A and D63B. Status and
 dependencies are on [the job board](../MODERNIZATION_JOBS.md); the dated
 session log is in the `log-YYYY-MM.md` files beside this one. Moved verbatim
 from the board on 2026-11-10 (D58), one section per job in ID order.
@@ -727,7 +727,7 @@ Acceptance: user playtest of switching in play, first and third person.
 
 ### D63A - RPG transition: research and modernization
 
-**Status: Todo (user request 2026-11-28). Dependencies: D63.** User: "stand up
+**Status: Done (user-accepted 2026-11-29, closeout authorized; [note 576](../documentation/576-d63a-rpg-deploy.md)). Dependencies: D63.** User: "stand up
 one backlog job, which is gonna be to research the RPG transition, which
 exhibits it's own custom animation in comparison to the rest of them, and then
 for us to modernize it."
@@ -757,3 +757,80 @@ Modernized first person only unless the user asks for more; third person and
 Vanilla unchanged; WEAPON SWITCH CLASSIC keeps the original. Tests:
 `ttk-controls-test` D63 group plus a new D63A check, lab timings.
 Acceptance: user playtest of switching to and from the RPG.
+
+#### Work log
+
+- 2026-11-28, stage 1 research (report only; no gameplay code, no build). The
+  user asked for deep research first, is open to "something completely
+  different, or a total reanimation in blender" for first person, aiming for a
+  gold-standard animation, and prefers animating the existing assets "as the
+  easier route, if we can pull it off". Findings (local:
+  `research/d63a/ttk-findings.md`, `research/d63a/references.md`, private
+  artifact page "Time to Kill RPG Deploy", lab `recomp/analysis/d63a/`,
+  captures `research/before-after/D63A/before/`):
+  - The RPG (records 8 and 29) is a folding launcher drawn as one of seven
+    meshes chosen by `player+0x850` (0..6, table `0x800c2790`: meshes
+    1080-1085 fold poses, 124 armed; draw at `0x80035280`). The holster
+    (`0x8004f55c`, track 36 backwards) starts the fold with `0x800401c0`; the
+    draw end (`0x8005079c`) starts the unfold with `0x8004013c` (with ammo;
+    without, it stays folded); `0x800401f0` steps one state per game update
+    (33 ms), gated only at `0x80042484`. Track 36 is 3 keys of 40 ticks.
+    Firing is not gated by the mechanism.
+  - Third person shows the intent: reach over the shoulder, lift overhead
+    folded, tubes swing forward and lock. In the eye view only the flipbook
+    shows: the folded block rises, then after the rise the tubes flip out
+    across the whole view in 33 ms steps; armed 517-651 ms from the press
+    (MODERN, 180 Hz lab), rocket with fire held 817 ms.
+  - Defects: 30 Hz flipbook at 180 Hz; two motions in series; mid-fold meshes
+    span the view; no hands or heft; the faster Modernized holster ends
+    mid-fold and the next draw folds the rest before reopening (MODERN and
+    CLASSIC); holster fold cut off; unfold and fire start on separate clocks.
+  - The fold meshes share no vertex set (no morph), but in mesh 124 each tube
+    is a clean 16-vertex group (0-15, 16-31) identical to state 5's.
+  - References (18 games): launchers switch no slower than light weapons;
+    weight comes from the curve, the heft and a settle while usable.
+  - Options A-E (armed mesh only; procedural deploy on mesh 124; retimed
+    flipbook; purpose-built Blender launcher with hands; B then D).
+    Recommended B first, staged so its runtime serves D; stage 2 starts with
+    a per-frame vertex override prototype. Waiting for the user's pick.
+- 2026-11-29, stage 2: option B. User: "It's gotta be our option E there for
+  sure! let's begin with B. work autonomously". In the Modernized eye view
+  (WEAPON SWITCH MODERN) the RPG draws a guest copy of its armed mesh 124 with
+  the two tube pods posed per draw from a deploy amount on the D63 switch
+  layer (value 8, blended by the redraw workers): retracted in hand (rear
+  collars slid 220 toward the block, pods pitched 16 degrees down), extended
+  with a smoothstep over the last 75% of the 200 ms rise, a 6% lock in the
+  settle, retracted in the first 120 ms of a drop, finished with the quick
+  rise on fire; drawn empty it stays folded until rockets arrive. Fixes on the
+  way: direct swaps (shotgun or Gatling to RPG) now rise as the new weapon
+  (the layer had kept the old slot, so the native fold showed); the RPG's
+  display arms are hidden while the deploy owns it (track 36's reach swung a
+  glove across the view on direct swaps, also at HEAD; at rest and firing the
+  arms are out of view); the near-clip object path admits the copy
+  (`rpg_deploy_owns`, like the DeLorean stand) - outside main RAM it had been
+  left to the original routine and drew the launcher higher. Lab (180 Hz):
+  armed 383-550 ms from the press (was 517-651), rocket unchanged (817 / 751
+  with fire held), copy at u = 1 matches the native armed launcher.
+  Tests: ttk-controls-test 174 groups (new D63A group), ttk-input-test,
+  ttk-near-test 16, ttk-aim-test 11, Python 294 OK. Captures:
+  `research/before-after/D63A/` (local). Needs the user's playtest; option D
+  (purpose-built launcher) is the planned follow-up under E.
+- 2026-11-29, closed out: user-accepted ("its perfect, thats it. lock it in and close it out"). Done. Option D
+  stays planned as D63B.
+
+### D63B - Purpose-built first-person RPG launcher (option D)
+
+**Status: Todo (user plan 2026-11-29). Dependencies: D63A.** The second half
+of the user's choice of D63A option E ("It's gotta be our option E there for
+sure! let's begin with B"): a new eye-view RPG launcher built in Blender to
+the accepted style guide ([note 265](../documentation/265-native-mesh-art-style.md))
+with gloved hands, for example a heft from low right onto the shoulder line,
+panels and tubes deploying in two beats, a lock and a settle, the reverse on
+holster, authored keys sampled at 180 Hz. Reuse D63A's runtime (the posed
+guest copy on the weapon mesh hook, the switch layer's deploy amount, redraw
+blending, `rpg_deploy_owns`, the arm rule) so only the art and its motion
+change. Modernized first person only; third person, Vanilla and WEAPON SWITCH
+CLASSIC unchanged; D63A's timing (armed 383-550 ms) is the bar. Read the D36
+audit and the D36H5 arm notes first. Acceptance: matched before/after
+captures against D63A's and the user's playtest.
+

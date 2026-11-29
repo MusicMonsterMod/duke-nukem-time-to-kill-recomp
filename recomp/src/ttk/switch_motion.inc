@@ -61,6 +61,11 @@ struct SwitchTuning {
     // Start of the rise: low right, nose down and turned out, rolled.
     double rise[6]={-35,20,14,130,400,40};
     double settle_pitch=3.0, settle_y=-6;   // past rest: muzzle up, a little high
+    // D63A: the RPG's deploy (rpg_deploy.inc). The tubes stay retracted for
+    // the first deploy_delay of a rise, then extend (smoothstep) to seat
+    // as the rise ends; a drop retracts them in deploy_away_s; seating
+    // overshoots by deploy_clack at the settle's peak (the lock).
+    double deploy_delay=0.25, deploy_away_s=0.120, deploy_clack=0.06, deploy_fill_s=0.200;
 };
 static const SwitchTuning switch_tuning;
 // Weight per display slot: heavier guns overshoot less and settle slower.
@@ -76,12 +81,17 @@ struct SwitchState {
     double hidden_ms=0;
     uint64_t aways=0, rises=0, settles=0, native_redraws=0, cuts=0, quick=0, turnarounds=0;
     double last_appear_ms=0, clock_ms=0, press_ms=-1;
+    // D63A: RPG deploy, 0 retracted to 1 seated (above 1 in the lock).
+    double dep=1, dep_from=1; bool empty=false; uint64_t deploys=0, retracts=0;
 };
 static SwitchState sw;
-// Published pose: pitch, yaw, roll, x, y, z, then full size (1) or not (0).
-static constexpr int switch_values=7;
+// Published pose: pitch, yaw, roll, x, y, z, then full size (1) or not (0),
+// then D63A's RPG deploy: owned (1) or native (0), and the deploy amount.
+static constexpr int switch_values=9;
 static double switch_pose_live[switch_values];
 static double override_switch_pose[switch_values];
+static uint32_t rpg_copy, rpg_copy_source;   // D63A: guest copy of the armed mesh, and the mesh it copies (rpg_deploy.inc)
+static uint64_t rpg_deploy_draws;     // D63A: eye-view RPG draws with the posed copy (rpg_deploy.inc)
 static uint64_t switch_track_boosts;   // updates the switch factor sped up (modern_controls.cpp)
 
 static bool switch_transition_anim(unsigned upper) {
@@ -100,11 +110,19 @@ static void switch_log(const char* what) {
         sw.slot,psx_mod_read_byte(player+0x3b8),psx_mod_read_half(player+0x74),psx_mod_read_half(player+0x7e));
 }
 static void switch_begin(SwitchPhase p) {
-    std::memcpy(sw.from,sw.pose,sizeof sw.from);sw.t=0;sw.phase=p;sw.rise_s=switch_tuning.rise_s;
+    std::memcpy(sw.from,sw.pose,sizeof sw.from);sw.t=0;sw.phase=p;sw.rise_s=switch_tuning.rise_s;sw.dep_from=sw.dep;
 }
+static bool switch_rpg() {return sw.slot==8;}   // weapon_view_slot: the Incendiary RPG (29) shows as 8
 static void switch_publish(bool full) {
     for(int i=0;i<6;++i) switch_pose_live[i]=sw.pose[i];
     switch_pose_live[6]=full?1:0;
+    switch_pose_live[7]=switch_rpg()?1:0;
+    switch_pose_live[8]=sw.dep;
+}
+// The drawn RPG record's rockets (0x8004013c reads the same word).
+static int switch_rpg_ammo() {
+    const unsigned rec=psx_mod_read_byte(player+0x3b9);
+    return rec<32 ? (int16_t)psx_mod_read_half(player+0x2c6+4*rec) : 0;
 }
 static void switch_reset() {
     const uint64_t a=sw.aways,r=sw.rises,s=sw.settles,n=sw.native_redraws,c=sw.cuts,m=sw.quick,t=sw.turnarounds;const double l=sw.last_appear_ms;
@@ -137,17 +155,23 @@ static void switch_tick(bool fire) {
             // Empty hands without a holster track: a throw (the next stick
             // is the original's redraw) or a direct swap by a traversal.
             sw.thrown=sw.slot>=12 && sw.slot<=14 && was==SwitchPhase::Idle ? sw.slot : 255;
-            std::memset(sw.pose,0,sizeof sw.pose);sw.phase=SwitchPhase::Hidden;sw.switching=false;switch_log("empty");
+            std::memset(sw.pose,0,sizeof sw.pose);sw.phase=SwitchPhase::Hidden;sw.switching=false;sw.dep=0;switch_log("empty");
         }
         break;
     case SwitchPhase::Away:
         if(!eq2) {
-            for(int i=0;i<6;++i) sw.pose[i]=T.away[i];sw.phase=SwitchPhase::Hidden;sw.thrown=255;
+            if(switch_rpg())++sw.retracts;for(int i=0;i<6;++i) sw.pose[i]=T.away[i];sw.phase=SwitchPhase::Hidden;sw.thrown=255;sw.dep=0;
             sw.switching=psx_mod_read_byte(player+0x3ba)!=0;sw.hidden_ms=sw.clock_ms;switch_log("gone");
         }
         // Still in hand without a holster track (the same weapon chosen
         // again, a cancelled stow): bring it back up from where it is.
-        else if(!holster) {switch_begin(SwitchPhase::Rise);++sw.rises;++sw.turnarounds;switch_log("turned back");}
+        // A different weapon in hand (a direct swap between guns that share
+        // their holster type, no empty hands): it rises as the new one
+        // (D63A: the RPG then deploys from retracted).
+        else if(!holster) {
+            if(slot<32 && slot!=sw.slot) {sw.slot=slot;sw.dep=0;sw.empty=switch_rpg() && switch_rpg_ammo()<=0;sw.last_appear_ms=sw.clock_ms;}
+            switch_begin(SwitchPhase::Rise);++sw.rises;++sw.turnarounds;switch_log("turned back");
+        }
         break;
     case SwitchPhase::Hidden:
         if(eq2 && slot<32) {
@@ -157,6 +181,7 @@ static void switch_tick(bool fire) {
                 std::memset(sw.pose,0,sizeof sw.pose);sw.phase=SwitchPhase::Idle;sw.thrown=255;++sw.native_redraws;switch_log("native redraw");
             } else {
                 for(int i=0;i<6;++i) sw.pose[i]=T.rise[i];
+                sw.dep=0;sw.empty=switch_rpg() && switch_rpg_ammo()<=0;   // drawn empty: it stays folded (0x8004013c)
                 switch_begin(SwitchPhase::Rise);++sw.rises;sw.last_appear_ms=sw.clock_ms;switch_log("appear");
             }
         }
@@ -167,11 +192,17 @@ static void switch_tick(bool fire) {
     if(sw.phase==SwitchPhase::Away) {
         sw.t+=dt;const double k=ease_in2(sw.t/T.away_s);
         for(int i=0;i<6;++i) sw.pose[i]=sw.from[i]+(T.away[i]-sw.from[i])*k;
+        sw.dep=std::min(sw.dep_from,1.0)*(1-ease_in2(sw.t/T.deploy_away_s));
     } else if(sw.phase==SwitchPhase::Rise) {
         if(fire && sw.rise_s-sw.t>T.quick_s) {switch_begin(SwitchPhase::Rise);sw.rise_s=T.quick_s;++sw.quick;}
         sw.t+=dt;const double u=sw.t/sw.rise_s,k=ease_out3(u);
         for(int i=0;i<6;++i) sw.pose[i]=sw.from[i]*(1-k);
-        if(u>=1) {sw.phase=SwitchPhase::Settle;sw.t=0;sw.settle=1;std::memset(sw.pose,0,sizeof sw.pose);switch_log("in place");}
+        // D63A: the tubes start out once the gun is part way up (less of a
+        // wait when they are already part out), seated as the rise ends.
+        const double from=std::clamp(sw.dep_from,0.0,1.0),lead=T.deploy_delay*(1-from);
+        const double v=std::clamp((u-lead)/(1-lead),0.0,1.0);   // smoothstep: the tubes accelerate out and stop in the lock
+        sw.dep=sw.empty ? 0 : from+(1-from)*v*v*(3-2*v);
+        if(u>=1) {if(switch_rpg() && !sw.empty)++sw.deploys;sw.phase=SwitchPhase::Settle;sw.t=0;sw.settle=1;std::memset(sw.pose,0,sizeof sw.pose);switch_log("in place");}
     }
     if(sw.phase==SwitchPhase::Settle) {
         // A shot (the flash bit) cuts the settle short.
@@ -179,8 +210,17 @@ static void switch_tick(bool fire) {
         sw.t+=dt;const double d=T.settle_s*w,u=sw.t/d;
         std::memset(sw.pose,0,sizeof sw.pose);
         if(u>=1 || sw.settle<=0) {sw.phase=SwitchPhase::Idle;++sw.settles;switch_log("settled");}
-        else {const double s=std::sin(3.14159265358979*u)*sw.settle/w;sw.pose[0]=T.settle_pitch*s;sw.pose[4]=T.settle_y*s;}
+        else {const double s=std::sin(3.14159265358979*u)*sw.settle/w;sw.pose[0]=T.settle_pitch*s;sw.pose[4]=T.settle_y*s;
+            if(!sw.empty) sw.dep=1+T.deploy_clack*std::sin(3.14159265358979*std::min(1.0,2*u))*sw.settle;}   // the lock
+        if(sw.phase==SwitchPhase::Idle && !sw.empty) sw.dep=1;
     }
+    if(sw.phase==SwitchPhase::Idle && switch_rpg()) {
+        // Rockets picked up while drawn empty: deploy now (the original
+        // stays folded until the next draw).
+        if(sw.empty && switch_rpg_ammo()>0) sw.empty=false;
+        const double target=sw.empty?0:1;
+        sw.dep+=std::clamp(target-sw.dep,-dt/T.deploy_fill_s,dt/T.deploy_fill_s);
+    } else if(sw.phase==SwitchPhase::Idle) sw.dep=1;
     sw.last_eq2=eq2;
     switch_publish(true);
 }
@@ -218,19 +258,19 @@ static void switch_view(double* out) {
 }
 static bool switch_full_size() {return (render_override ? override_switch_pose : switch_pose_live)[6]>0.5;}
 static const char* switch_debug_json() {
-    static char buf[512];
-    std::snprintf(buf,sizeof buf,"{\"modern\":%s,\"live\":%s,\"phase\":\"%s\",\"slot\":%u,\"t\":%.3f,\"aways\":%llu,\"rises\":%llu,\"settles\":%llu,\"native_redraws\":%llu,\"cuts\":%llu,\"quick\":%llu,\"turnarounds\":%llu,\"track_boosts\":%llu,\"appear_ms\":%.0f,\"full\":%s,\"pose\":[%.2f,%.2f,%.2f,%.1f,%.1f,%.1f]}",
+    static char buf[768];
+    std::snprintf(buf,sizeof buf,"{\"modern\":%s,\"live\":%s,\"phase\":\"%s\",\"slot\":%u,\"t\":%.3f,\"aways\":%llu,\"rises\":%llu,\"settles\":%llu,\"native_redraws\":%llu,\"cuts\":%llu,\"quick\":%llu,\"turnarounds\":%llu,\"track_boosts\":%llu,\"rpg\":{\"owned\":%s,\"dep\":%.3f,\"empty\":%s,\"deploys\":%llu,\"retracts\":%llu,\"draws\":%llu,\"copy\":%u,\"source\":%u},\"appear_ms\":%.0f,\"full\":%s,\"pose\":[%.2f,%.2f,%.2f,%.1f,%.1f,%.1f]}",
         weapon_switch_modern()?"true":"false",switch_fp_live()?"true":"false",switch_phase_name(sw.phase),sw.slot,sw.t,
         (unsigned long long)sw.aways,(unsigned long long)sw.rises,(unsigned long long)sw.settles,(unsigned long long)sw.native_redraws,
-        (unsigned long long)sw.cuts,(unsigned long long)sw.quick,(unsigned long long)sw.turnarounds,(unsigned long long)switch_track_boosts,sw.last_appear_ms,
+        (unsigned long long)sw.cuts,(unsigned long long)sw.quick,(unsigned long long)sw.turnarounds,(unsigned long long)switch_track_boosts,switch_pose_live[7]>0.5?"true":"false",sw.dep,sw.empty?"true":"false",(unsigned long long)sw.deploys,(unsigned long long)sw.retracts,(unsigned long long)rpg_deploy_draws,rpg_copy,rpg_copy_source,sw.last_appear_ms,
         switch_pose_live[6]>0.5?"true":"false",switch_pose_live[0],switch_pose_live[1],switch_pose_live[2],switch_pose_live[3],switch_pose_live[4],switch_pose_live[5]);
     return buf;
 }
 // The debug server's fp_motion object with the switch state added.
 static const char* fp_motion_debug_json() {
-    static char buf[3300];
+    static char buf[4096];
     const char* m=motion_debug_json();const size_t n=std::strlen(m);
-    if(n<2 || n+600>sizeof buf) return m;
+    if(n<2 || n+800>sizeof buf) return m;
     std::snprintf(buf,sizeof buf,"%.*s,\"switch\":%s}",(int)(n-1),m,switch_debug_json());
     return buf;
 }

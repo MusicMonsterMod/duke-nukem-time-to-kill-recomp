@@ -1072,9 +1072,14 @@ always drawn at full size. Pressing fire while it rises brings it straight up
 to fire. Drawing from holstered (left click, Scroll Lock) rises the same way;
 after ladders, mantles, E and water the weapon comes back just as quickly.
 The next Pipe Bomb, grenade or stick of Dynamite after a throw keeps its own
-hand animation. **OPTIONS > GAMEPLAY > WEAPON SWITCH** sets it: **MODERN**
-(default) or **CLASSIC** (the original look, where the weapon grows into view,
-and the original speed). To save it when launching, use
+hand animation. The RPG rises with its twin tubes pulled in and dipped; as it
+comes into place the tubes swing up and slide out to the firing line and lock
+with a small jolt, and putting it away pulls them in as it drops. It is ready
+about a tenth of a second sooner than before; pressing fire while it rises
+locks the tubes at once. An RPG drawn with no rockets stays folded until you
+pick some up. **OPTIONS > GAMEPLAY > WEAPON SWITCH** sets it: **MODERN**
+(default) or **CLASSIC** (the original look, where the weapon grows into view
+and the RPG unfolds after its draw, and the original speed). To save it when launching, use
 `--weapon-switch modern|classic`. Third person and Vanilla keep the original.
 
 The weapon models stay whole as they turn: parts that used to vanish for a

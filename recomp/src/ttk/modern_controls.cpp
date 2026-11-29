@@ -2589,6 +2589,7 @@ void render_state_blend_mask(void* out,const void* next,double alpha) {
     if(a.weapon_slot==b.weapon_slot) for(int i=0;i<6;++i) a.fp_idle[i]+=(b.fp_idle[i]-a.fp_idle[i])*alpha;
     if(a.weapon_slot==b.weapon_slot) for(int i=0;i<motion_values;++i) a.fp_motion[i]+=(b.fp_motion[i]-a.fp_motion[i])*alpha;
     if(a.weapon_slot==b.weapon_slot) for(int i=0;i<6;++i) a.fp_switch[i]+=(b.fp_switch[i]-a.fp_switch[i])*alpha;
+    if(a.weapon_slot==b.weapon_slot && a.fp_switch[7]>0.5 && b.fp_switch[7]>0.5) a.fp_switch[8]+=(b.fp_switch[8]-a.fp_switch[8])*alpha;   // D63A deploy
     std::memcpy(out,&a,sizeof a);
 }
 // D10H8: the draw-time state for a redraw of the newer frame's display list.
@@ -2865,6 +2866,7 @@ bool first_person_weapon_drawing() {return first_person_limb_presentation().view
 // stood in for, and the transition hook's factor for an upper track.
 void weapon_switch_test_step(bool eye,bool fire) {switch_test_fp=eye;switch_tick(fire);switch_test_fp=false;}
 double weapon_switch_test_factor(unsigned upper,bool eye) {switch_test_fp=eye;const double k=switch_track_factor(upper);switch_test_fp=false;return k;}
+uint32_t weapon_rpg_deploy_test(double deploy) {rpg_copy_source=0;if(!rpg_deploy_prepare())return 0;rpg_deploy_pose(deploy);return rpg_copy;}
 void viewmodel_motion_test_step(const double rows[9]) {
     double c[3][3];for(int i=0;i<9;++i)c[i/3][i%3]=rows[i];
     motion_update(c);

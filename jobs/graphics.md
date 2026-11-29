@@ -2699,7 +2699,7 @@ neighbours.
 
 ### D17BF5 - Enemy pool outside the game heap
 
-**Status: Todo (backlog, filed at the D17BF3 closeout 2026-11-27).
+**Status: Done (report accepted and closed out 2026-11-29: "lock it in and close it out"; [note 578](../documentation/578-d17bf5-enemy-pool-report.md); follow-ups D17BF6, D17BF7, D17BF8; filed at the D17BF3 closeout 2026-11-27).
 Dependencies: D17BF3 (Done).** [Note 564](../documentation/564-d17bf1-far-hits.md)
 sections 3 and 7.
 User, 2026-11-27: "Doom, where these slaughter maps with hundreds if not
@@ -2712,6 +2712,85 @@ allocations (`0x800246d4`-`0x80024804`) can be served from outside the heap,
 what else is sized by the pool, AI and draw cost per live enemy at 180 Hz,
 and the heap after death and continue, cutscenes and every level. Report
 first.
+
+**Work log (2026-11-29, report).** [Note 578](../documentation/578-d17bf5-enemy-pool-report.md).
+Memory is not the limit: the pool's three heap requests (ra `0x80024708`,
+`0x80024774`, `0x800247c0`) can become zero-byte requests through one new
+entry hook at `0x8002b8bc`, with the pool, table and skeletons pointed at
+Expansion 1 before first use (`0x800bb61c`, `0x8002b834`). No game code in
+the EXE or the 50 overlay files packs enemy pointers into 24 bits or tests
+them against main RAM (the sound system's 24-bit handles hold its own voice
+records); the D17BF sleeping copies are already actors there drawn by the
+game's renderer; Expansion 1 has no emulated wait. Other limits: spawner rows
+(`(rows + 6) * 0x30` from the heap), the combat count, the packet arena,
+about 280 host checks of `< 0x80200000`. The CPU is the limit: level 9, 180
+Hz, CPU SPEED 150%, 30 updates a second with no enemies, 19.8 with 4
+fighting near Duke, 13.8 with 9, 7.5 with 15; the emulation thread reaches a
+full core at 12-13 and 150/200% converge. Same 14 in view dormant (no AI):
+24.2. Heap with the grown pool, every selectable level: nothing allocates in
+play; lowest 19,656 (level 6), unchanged through a death. Not covered:
+continue (the death menu ignores test input), cutscenes, Expansion 1's
+current use, a guest-PC profile. Options: A pool in mod memory (foundation),
+B cheaper fighting enemies (profile, native rebuilds), C a horde tier with a
+lighter native AI past the combat count. Recommended: A, then B's profile.
+No code changed.
+
+**Closeout (2026-11-29).** The user asked what option C would achieve (more
+enemies in the existing levels, with near, medium and far tiers), then: "yes,
+proceed to do that, and lock it in and close it out". D17BF5 Done as a report. The three options are
+filed as D17BF6 (A), D17BF7 (B) and D17BF8 (C). Not covered and recorded in
+note 578 section 6: continue after death, cutscenes, Expansion 1's current
+use.
+
+### D17BF6 - Enemy pool in mod memory
+
+**Status: Todo (backlog, filed at the D17BF5 closeout 2026-11-29).
+Dependencies: D17BF5 (Done).** [Note 578](../documentation/578-d17bf5-enemy-pool-report.md)
+sections 2-3, option A.
+Serve the enemy pool from Expansion 1 in Modernized extended: one new entry
+hook at `0x8002b8bc` turns the pool's three requests (ra `0x80024708`,
+`0x80024774`, `0x800247c0`) into zero-byte requests, and the pool, table
+and skeletons are pointed at mod memory before first use (`0x800bb61c` ra
+`0x80024758`, `0x8002b834` ra `0x8002480c`). The pool is allocated once at
+startup at its largest size (for example 64 slots, 132 KB); measure
+Expansion 1's current use first and grow `MOD_MEMORY_SIZE` only if needed.
+The enemy-related host checks of `< 0x80200000` move to one helper that also
+admits the pool. Check the codegen hash, savestates across the move (old
+states keep their heap pool), the host cost of the slow load path, death and
+continue, cutscenes. The combat count stays the level's own. Vanilla always
+loads the original pool. Acceptance: more slots per level with the heap
+given back, no regressions in combat, saves and far hits, user playtest.
+
+### D17BF7 - What makes a fighting enemy expensive
+
+**Status: Todo (backlog, filed at the D17BF5 closeout 2026-11-29).
+Dependencies: D17BF5 (Done).** [Note 578](../documentation/578-d17bf5-enemy-pool-report.md)
+section 4, option B.
+Each fighting enemy costs about 4-5 ms of host time per game update on the
+desktop, and the emulation thread is at a full core with 12-13. Profile by
+guest routine (not host stacks) with 15 fighting enemies (level 9, the
+`cost.py` lab), split AI, their projectiles and effects, collision, animation
+and drawing, and the emulation thread's own overhead (`ttk_ft_edge_slow` 15%
+of host time). Report first: which routines to rebuild natively with exact
+validation, and the expected gain. Its numbers set the size of D17BF8's near
+tier.
+
+### D17BF8 - Horde tier: near, medium, far enemies
+
+**Status: Todo (backlog, filed at the D17BF5 closeout 2026-11-29).
+Dependencies: D17BF6, D17BF7.** [Note 578](../documentation/578-d17bf5-enemy-pool-report.md)
+option C.
+Toward the user's slaughter maps in the existing levels: the nearest enemies
+(the combat count) run the game's own AI; a medium tier runs a lighter,
+purpose-built native AI (chase, attack, take damage and die through the
+game's own damage, projectiles and animations); a far tier stands, patrols
+or masses with little simulation. Enemies are promoted and demoted as the
+fight moves, without a visible seam. Also needed: a source of placements
+beyond each level's spawner rows (extra placements, waves or spawn points)
+and cheaper drawing for hundreds in view (14 dormant enemies in view already
+cost 30 -> 24 updates a second). Design report first: tier rules, handover,
+what the medium tier keeps of TTK's behaviour (a fidelity choice for the
+user), placement format, draw budget. New maps are out of scope.
 
 ### D17BG - Sandstone room ceiling face drops out to black
 

@@ -1,5 +1,9 @@
 # Next-session handoff
 
+## 2026-11-29 - D17BF5 closed out (Done)
+
+Research only ([note 578](578-d17bf5-enemy-pool-report.md)): the enemy pool can move to Expansion 1 through entry hooks; fighting enemies are CPU-bound (level 9, CPU SPEED 150%, 180 Hz: 30 -> 7.5 updates a second from 0 to 15 near Duke). Filed D17BF6 (pool in mod memory), D17BF7 (guest-PC profile of fighting enemies, report first) and D17BF8 (horde tier, design report first). Lab: `recomp/analysis/d17bf5/` (local; `cost.py`, `heap.py`).
+
 ## 2026-11-29 - D17BF4 closed out (Done)
 
 User-accepted: "lock it in and close it out". Blasts, flames, the kick, AUTO AIM and the Energy Weapon's beam lock wake sleeping far enemies in Modernized extended. See [note 577](577-d17bf4-far-wakes.md).

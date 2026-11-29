@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-11-29 - D17BF5 closed out (Done)
+
+User: "yes, proceed to do that, and lock it in and close it out". D17BF5 Done as a report ([note 578](578-d17bf5-enemy-pool-report.md)); its options are filed as D17BF6 (pool in mod memory), D17BF7 (what makes a fighting enemy expensive) and D17BF8 (horde tier).
+
+## 2026-11-29 - D17BF5 enemy pool report (Report ready)
+
+[Note 578](578-d17bf5-enemy-pool-report.md). Research only, no code changed. The enemy pool can be served from Expansion 1 through entry hooks (no pointer packing of enemies in the EXE or any overlay; sleeping copies already live there). Fighting enemies are CPU-bound: level 9 at CPU SPEED 150%, 180 Hz: 30 updates a second with none, 13.8 with 9 and 7.5 with 15 near Duke; dormant (drawn, no AI) 14 enemies 24.2. Heap with the grown pool measured in every selectable level (lowest 19,656). Waits for the user's choice of options A/B/C.
+
 ## 2026-11-29 - D17BF4 closed out (Done)
 
 User-accepted: "lock it in and close it out". Blasts, flames, the kick, AUTO AIM and the Energy Weapon's beam lock wake sleeping far enemies in Modernized extended. See [note 577](577-d17bf4-far-wakes.md).

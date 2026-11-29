@@ -904,6 +904,8 @@ int native_pose(CPUState* c,u32) {
     return 1;
 }
 
+#include "native_hit.inc"   // D17BF12: the actor hit test, on this file's Ctx
+
 } // namespace
 
 void native_pose_activate() {
@@ -922,9 +924,31 @@ void native_pose_activate() {
     }
     if(!dirty_ram_register_native_function(0x80098204u,native_pose))
         std::fprintf(stderr,"ttk: native pose refused\n");
-    else std::fprintf(stderr,"ttk: native skeleton pose 0x80098204 (cycle charge %d + %d a joint + %d an aim joint%s)\n",
+    else if((pose_registered=true)) std::fprintf(stderr,"ttk: native skeleton pose 0x80098204 (cycle charge %d + %d a joint + %d an aim joint%s)\n",
                       cyc_base,cyc_joint,cyc_aim,run_orig?"; developer: the original through the entry":"");
     std::atexit([]{if(check_on) report();});
+}
+
+// D17BF12: the native actor hit test 0x80076330 (native_hit.inc). After
+// native_pose_activate, whose pose it calls directly.
+void native_hit_activate() {
+    const char* t=std::getenv("DNTTK_NATIVE_HIT");
+    if(t && t[0]=='0' && !t[1]) return;
+    hit_run_orig=t && !std::strcmp(t,"orig");
+    if(const char* k=std::getenv("DNTTK_NATIVE_HIT_TIME")) hit_time_on=k[0]=='1';
+    if(const char* k=std::getenv("DNTTK_NATIVE_HIT_CHECK")) {
+        hit_check_every=std::strtoull(k,nullptr,10);hit_check_on=hit_check_every>0;
+    }
+    if(const char* k=std::getenv("DNTTK_NATIVE_HIT_FAULT")) hit_fault=std::atoi(k);
+    if(const char* k=std::getenv("DNTTK_NATIVE_HIT_CYC")) {
+        int b=0,i=0,d=0;if(std::sscanf(k,"%d,%d,%d",&b,&i,&d)>=1) {hit_cyc_base=b;hit_cyc_insn_m=i;hit_cyc_div=d;}
+    }
+    if(!dirty_ram_register_native_function(0x80076330u,native_hit))
+        std::fprintf(stderr,"ttk: native hit test refused\n");
+    else std::fprintf(stderr,"ttk: native actor hit test 0x80076330 (cycle charge %d + %d.%03d an instruction + %d a divide%s%s)\n",
+                      hit_cyc_base,hit_cyc_insn_m/1000,hit_cyc_insn_m%1000,hit_cyc_div,pose_registered?"":"; the pose as a guest call",
+                      hit_run_orig?"; developer: the original through the entry":"");
+    std::atexit([]{if(hit_check_on || hit_time_on) hit_report();});
 }
 
 } // namespace ttk

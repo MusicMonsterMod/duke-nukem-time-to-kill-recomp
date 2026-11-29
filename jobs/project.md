@@ -1723,3 +1723,97 @@ every closeout; the habit grew after D23AH. Done:
 Remaining: the user's review of the new workflow over the next sessions.
 
 Work log, 2026-11-26: closed out (user: "gameplay feels solid lock it in and close it out"). Done.
+
+### D66 - Level 9 playtest bug batch
+
+**Status: Todo (backlog, 2026-11-29; user's level 9 playtest notes).
+Dependencies: none.** One job with sub-jobs D66A-D66F. User, 2026-11-29: "i
+want us to be able to hit the task and you work through all the subtasks".
+Selecting D66 means working through every sub-job in order in one session (each
+investigated, fixed, tested and logged on its own entry), then presenting the
+batch for one playtest. A sub-job that turns out large or blocked is reported
+and parked with its reason; the rest go on. Positions are the in-game landmark
+lines (`NAME level x y z facing`); spawn or `goto` there on a private run.
+Order: D66F first (a possible regression from today's work), then A, C, D, E
+(D66B cancelled).
+
+Research at intake (about a minute each, nothing built or run):
+
+### D66A - Blue-dot ring behind the wheels
+
+**Status: Todo (part of D66).** User: "Glitchy artifact behind the wheel, like
+blue dots in a circle?" Level 9 room 53 at 69614 -5633 38837 facing 86, and
+"the same glitchy artifacting behind the wheel" in room 40 at 60740 -5242 6125
+facing 164.
+
+- Intake: nothing on the board matches. Two places, so likely one cause (the
+  wheel's model, its texture or how it is drawn), classified game-wide or
+  level-specific first (memory: fix the system, not the level, D57O).
+- Check Polymorph and Classic, and the real display (offscreen llvmpipe runs
+  show their own artefacts, D17BG).
+
+### D66B - Quick kick cannot break the room 65 object
+
+**Status: Cancelled (2026-11-29; user: "cancel off D66B, you can just shoot it
+and that's fine").** User: "Can't break this with quick kick".
+Level 9 room 65 at 69080 -500 45685 facing 2.
+
+- Intake: kicks break crates and bags elsewhere (D36 kick feedback, the
+  breakable-box tests in traversal). First establish whether the object is
+  breakable in the original at all (Vanilla's standing Boot kick, other
+  weapons), then whether the quick kick's hit reaches it.
+
+### D66C - Room 26 ceiling hole shows the sky
+
+**Status: Todo (part of D66).** User: "Hole found in the ceiling showing sky,
+we need to fix it". Level 9 room 26 at 65922 -9715 41063 facing 4.
+
+- Intake: earlier holes of this kind were D17AO (slot 11 ceiling) and D17BL
+  (the gap seen while climbing); a hole can be a real gap in the original's
+  geometry (D17AO) or a culling or near-clip loss in ours. Compare with
+  Vanilla and Classic first.
+
+### D66D - Room 21 object will not grab
+
+**Status: Todo (part of D66).** User: "I think you are meant to be able to
+grab this and move it with RMB but it wont let me". Level 9 room 21 at 44641
+-9725 35006 facing 357.
+
+- Intake: Modernized grabs pushables with held right mouse or Alt (manual,
+  pushing objects). Find whether the object is a pushable in the game's data
+  (and pushable in Vanilla), or only looks like one; then why the grab
+  refuses (touch range, facing, weapon stow, room rules).
+
+### D66E - Quicker weapon return after mantles and climbs
+
+**Status: Todo (part of D66).** User: "Now that we have better weapon
+animations and transitions, I'd like the return of the sidearm/back to the
+weapon in use after mantling etc to be MUCH quicker. It feels really long now
+that we have the modern weapon anims".
+
+- Intake: the return path comes from D08J (automatic weapon transitions),
+  D08J7B (weapon up on landing, shorter pull-up), D08J8 (no fire gaps after
+  climbs, mantles and doors) and the D63 transition rebuild. Measure the
+  current gap from the end of each traversal to a raised weapon, and shorten
+  the wait itself; never speed up an animation (memory: no sped-up
+  animations).
+
+### D66F - Duke's weapons take room light differently since earlier today
+
+**Status: Todo (part of D66; do first).** User: "I am fairly sure something
+has changed with how duke responds to being around lighting. im starting to
+notice that duke doesnt pick up the environmental lighting on his weapons quite
+the same way as just earlier today."
+
+- Intake: 2026-11-29's changes were performance work: D17BF9 (normalise
+  compiled body), D17BF10 (native skeleton pose), D17BF11 (blend cache),
+  D17BF12 (native hit test, uncommitted), plus D65 (crossbow grip). The
+  lighting code (D41C Duke in the light, D41P models lit from the bake, D41H
+  smooth light on models) hooks none of the routines the native pose or hit
+  test now run without the dispatcher (checked: only comments and a shader
+  hash name them).
+- First compare the player's settings with the lab profile (memory: settings
+  before build), then bisect on matched shots in first and third person with
+  each day's A/B switch: `DNTTK_NATIVE_POSE=0`, `DNTTK_NATIVE_HIT=0`,
+  `DNTTK_BLEND_CACHE=0`, `DNTTK_NORMALISE_EQUIV=0`, and builds before and after
+  D65. If none changes the picture, check an earlier build from before today.

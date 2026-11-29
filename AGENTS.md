@@ -15,6 +15,7 @@ Original media under `game/`, research, generated game code, builds, captures, p
 - When authorized, commit authored implementation changes as well as documentation. Never restore a blanket ignore of `recomp/`. After framework edits, run `python3 recomp/tools/local/export_runtime_patch.py` and verify the patch against the pinned clean dependency.
 - When authorized, commit and push as MusicMonsterMod. Do not attribute work to any other GitHub user.
 - Never commit retail media, GRP/ISO/BIN dumps, BIOS, memory cards, `research/`, generated game code, build output, extracted retail assets, or anything under `game/` except `game/README.md`.
+- "Generated game code" means the recompiler's output (`recomp/generated/`) and anything that reproduces the game. Small exact ports of individual game routines written for a job (`recomp/src/ttk/native_pose.cpp`, `native_hit.inc`: the kind of matching rebuild a decompilation makes, useless without the owned disc) are tracked title code. Keep them narrow and purpose-built. User decision, 2026-11-29 (D17BF12).
 
 ## Game work
 

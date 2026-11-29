@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-11-29 - D17BF12 closed out (Done)
+
+User playtest: "nothing at all seems off. enemies respond absolutely fine"; "lock it in and close it out". The native actor hit test stays on ([note 584](584-d17bf12-native-actor-hit-test.md)); the cycle charge stays the original's. Small exact ports of game routines (native_pose.cpp, native_hit.inc) are tracked title code; the rule is in AGENTS.md. Filed D66 (level 9 playtest bug batch, D66B cancelled).
+
+### Earlier: D17BF12 implemented
+
+Modernized now runs the actor hit test `0x80076330` natively: the bounding-box pre-test, all three actor tests (model box, box list, plain box), the box clipper with its face and plane tests and the GTE leaves are ported instruction by instruction on the D17BF10 native table, and the skeleton pose is called directly on the native pose ([note 584](584-d17bf12-native-actor-hit-test.md)). Title only; no framework edit. Exact: the check mode (`DNTTK_NATIVE_HIT_CHECK`) compared 80,000+ calls on level 9 (13 spawned) and level 8 (native pose off), all main RAM, scratchpad, enemy pool, registers and GTE: 0 divergences; the negative control was caught. Cycles: the fitted charge is +0.5% of the original on level 9, -8.5% on level 8. Cost: host time a call 65.0 -> 29.4 us; the gunfire hit-test group 0.476 -> 0.125 ms per enemy per update plus 0.161 for the native itself (net about 0.19). Updates a second with enemies stay inside the fight noise. Damage A/B: the first centred shot matched (same check, 3750 -> 1876). Vanilla: 0 native calls. Waiting for the user's playtest.
+
 ## 2026-11-29 - D17BF11 closed out (Done)
 
 User: "perfect. lock it in close it out. excellent". The cached blend decompositions and the direct entry-hook table stay on ([note 583](583-d17bf11-joint-blend-cache.md)).

@@ -12,7 +12,7 @@ in the table links to its description and work log under [`jobs/`](jobs/):
 - [Lighting](jobs/lighting.md) - D41 and its children, D54-D57
 - [Menus and UI](jobs/menus-ui.md) - D19-D21, D26, D29, D42 and D43
 - [Campaign, audio and performance](jobs/campaign-performance.md) - D18, D22, D23, D37, D45 and D50
-- [Release and project](jobs/project.md) - D01, D02, D24, D25, D30-D34, D58 and later project jobs, R01, PRIV01
+- [Release and project](jobs/project.md) - D01, D02, D24, D25, D30-D34, D58, D66 and later project jobs, R01, PRIV01
 
 The dated session log is in `jobs/log-YYYY-MM.md`, one file per month, newest
 first: [2026-11](jobs/log-2026-11.md), [2026-10](jobs/log-2026-10.md), [2026-09](jobs/log-2026-09.md).
@@ -83,7 +83,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D17BF9](jobs/graphics.md#d17bf9---patched-normalise-runs-its-compiled-body) | Patched normalise runs its compiled body (note 580 proposal 1): accept the EXE's compiled `0x800b3d9c` for the game's own add -> addu patch instead of the overlay path (6-10% of the emulation thread, every level) | Done (2026-11-29) | D17BF7 |
 | [D17BF10](jobs/graphics.md#d17bf10---native-skeleton-pose-and-actor-hit-test) | Native skeleton pose and actor hit test (note 580 proposals 2, 3 and 8): exact native `0x80098204` with its per-joint helpers, then the hit test under the round segment query; emulated-cycle charge as a user choice | Done (2026-11-29; the native pose; the hit test moved to D17BF12) | D17BF9 (Done) |
 | [D17BF11](jobs/graphics.md#d17bf11---cheaper-180-hz-joint-blending) | Cheaper 180 Hz joint blending (note 580 proposal 4): quaternions once per game update or blending on the redraw workers, direct entry-hook table; pictures identical | Done (2026-11-29) | D17BF7 |
-| [D17BF12](jobs/graphics.md#d17bf12---native-actor-hit-test) | Native actor hit test (note 580 proposal 3, split from D17BF10): `0x80076984` -> `0x80076330` -> `0x80075f0c` -> `0x80074b18` under the round segment query, exact with the D17BF10 native table and check pattern; damage trace A/B | Todo (backlog, 2026-11-29) | D17BF10 (Done) |
+| [D17BF12](jobs/graphics.md#d17bf12---native-actor-hit-test) | Native actor hit test (note 580 proposal 3, split from D17BF10): `0x80076984` -> `0x80076330` -> `0x80075f0c` -> `0x80074b18` under the round segment query, exact with the D17BF10 native table and check pattern; damage trace A/B | Done (2026-11-29; user-accepted after playtest; [note 584](documentation/584-d17bf12-native-actor-hit-test.md)) | D17BF10 (Done) |
 | [D17BG](jobs/graphics.md#d17bg---sandstone-room-ceiling-face-drops-out-to-black) | Sandstone room ceiling face drops out to black (D41F finding): offscreen llvmpipe only, not a player fault; software OpenGL notice | Done (user-accepted 2026-11-10; note 440) | - |
 | [D14F](jobs/first-person.md#d14f---90-degree-default-and-120-degree-maximum-world-fov) | 90-default / 120-maximum world FOV | Done (user-confirmed 2026-10-30) | Implemented in afd4ad6 (note 317); re-verified 2026-10-29 |
 | [D17AE](jobs/graphics.md#d17ae---slot-11-ceiling-artifact-above-door) | Slot-11 sign post through door header | Done (user-confirmed 2026-10-29) | Scene depth for native world/scenery packets; replay precedence fix; world backface cull restored |
@@ -255,6 +255,13 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D61W](jobs/project.md#d61w---true-grits-level-flow) | True Grit's level flow and exit | Todo (backlog; user's True Grit review 2026-11-26, investigated, not started) | D61B |
 | [D61X](jobs/project.md#d61x---true-grits-prototype-leftovers-survey) | Survey True Grit for other prototype leftovers | Todo (backlog; user's True Grit review 2026-11-26, investigated, not started) | D61B |
 | [D62](jobs/project.md#d62---dev-builds-first-optimized-build-on-request) | Dev efficiency: desktop dev sessions build and play the normal build (seconds per edit); the LTO+PGO build (about 10 min, 75 with retraining) only on request (end of day, field laptop and citadel copies, releases, measurements), offered in one line at closeouts; run.py says which build it launches | Done (2026-11-26, user: "gameplay feels solid lock it in and close it out"; policy in 04-build-and-run, AGENTS.md and both skills; `install` stamp and `run.py` build line, `install --restore` relinks; 34 old executables removed, about 16 GB) | D23AH |
+| [D66](jobs/project.md#d66---level-9-playtest-bug-batch) | Level 9 playtest bug batch (user notes 2026-11-29): one job, worked through sub-job by sub-job (D66A, D66C-D66F; D66B cancelled) in one go when selected | Todo (backlog, 2026-11-29) | - |
+| [D66A](jobs/project.md#d66a---blue-dot-ring-behind-the-wheels) | Glitchy ring of blue dots behind the wheel, level 9 rooms 53 and 40 | Todo (backlog; part of D66) | D66 |
+| [D66B](jobs/project.md#d66b---quick-kick-cannot-break-the-room-65-object) | Quick kick does not break the object in level 9 room 65 | Cancelled 2026-11-29 (user: shooting breaks it, that's fine) | D66 |
+| [D66C](jobs/project.md#d66c---room-26-ceiling-hole-shows-the-sky) | Hole in the ceiling shows the sky, level 9 room 26 | Todo (backlog; part of D66) | D66 |
+| [D66D](jobs/project.md#d66d---room-21-object-will-not-grab) | The level 9 room 21 object looks pushable but right mouse will not grab it | Todo (backlog; part of D66) | D66 |
+| [D66E](jobs/project.md#d66e---quicker-weapon-return-after-mantles-and-climbs) | Much quicker return to the sidearm / the weapon in use after mantles and other traversal, now that the modern weapon animations exist | Todo (backlog; part of D66) | D66 |
+| [D66F](jobs/project.md#d66f---dukes-weapons-take-room-light-differently-since-earlier-today) | Duke's weapons seem to take the room's lighting differently than earlier on 2026-11-29 (suspected regression; bisect today's changes first) | Todo (backlog; part of D66) | D66 |
 | [D39G](jobs/weapons-combat.md) | Classic renderer fallback for flashes | Done (accepted 2026-11-03) | D39C |
 | [D40](jobs/graphics.md#d40---switch-renderer-live-in-game-eduke32-style) | Switch renderer (Polymorph / Classic) live in game, as EDuke32 does | Done | D17AR6, D39G |
 | [D08H](jobs/traversal.md#d08h--apartment-furniture-hidden-pickup-and-switch-targeting) | Apartment furniture, hidden pickup and switch targeting | Done | D08 |

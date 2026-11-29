@@ -3098,7 +3098,7 @@ Closed out, 2026-11-29 (Done): user: "perfect. lock it in close it out. excellen
 
 ### D17BF12 - Native actor hit test
 
-**Status: Todo (backlog, split from D17BF10 at its closeout 2026-11-29).
+**Status: Done (user-accepted 2026-11-29 after playtest; split from D17BF10 at its closeout).
 Dependencies: D17BF10 (Done).** [Note 580](../documentation/580-d17bf7-fighting-enemy-cost.md)
 proposal 3; [note 582](../documentation/582-d17bf10-native-skeleton-pose.md)
 section 8.
@@ -3116,6 +3116,35 @@ section 8.
 - Cycle charge: the original's by default, as in D17BF10.
 - Expected 0.2-0.8 ms per enemy per game update under heavy fire.
 - Modernized only; Vanilla unchanged.
+
+**Work log, 2026-11-29 (Needs playtest).** [Note 584](../documentation/584-d17bf12-native-actor-hit-test.md).
+
+- Native body at `0x80076330` (every caller: gunfire actor query, movement
+  segment query, E use finder) in `recomp/src/ttk/native_hit.inc`, included
+  by `native_pose.cpp`. Ported: `0x80076330`, the pre-test `0x800755ac`, all
+  three actor tests (`0x80075f0c`, `0x80075840`, `0x80075bfc`), the box
+  clipper `0x80074b18` with its faces and planes, `0x8002afe4` and the GTE
+  leaves. The pose runs on the native pose directly. Drafted with a lab
+  translator from the owned EXE (`analysis/d17bf12/xlate.py`, local) and
+  reviewed. The entry hook of `0x80076330` is called at its point. Declines on
+  a sandboxed or recording CPU. No framework edit.
+- Exact: 0 divergences over 80,000+ compared calls (level 9 with 13 spawned;
+  level 8 with the native pose off); negative control caught.
+- Cycle charge: 356 + 1.332 an instruction + 30 a divide (+0.5% of the
+  original on level 9, -8.5% on level 8).
+- Cost: host time a call 65.0 -> 29.4 us. The hit-test group goes from 0.476
+  to 0.125 ms per enemy per update, plus 0.161 ms for the native itself (net
+  about 0.19).
+- Damage A/B: the first centred shot matched (same check, same damage).
+  Vanilla: 0 native calls.
+- Not done: pose reuse within an update (the optional item).
+
+**Work log, 2026-11-29: closed out (Done).** User playtest: "nothing at all seems off. enemies respond absolutely fine"; "lock it in and close it out".
+Decided at closeout: the port is tracked title code like `native_pose.cpp`
+(small exact rebuilds of game routines, as a decompilation would make; rule
+added to `AGENTS.md`), and the cycle charge stays the original's (the user
+tried `DNTTK_NATIVE_POSE_CYC=0,0,0 DNTTK_NATIVE_HIT_CYC=0,0,0` and felt no
+difference).
 
 ### D17BG - Sandstone room ceiling face drops out to black
 

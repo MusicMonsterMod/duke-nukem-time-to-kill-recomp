@@ -2,7 +2,7 @@
 
 ## 2026-11-29 - D17BF6 closed out (Done)
 
-User: "lock it in and close it out". New hooks `0x8002B8BC` and `0x8002B834` in `game.local.toml`: other machines regenerate (`psxrecomp_cli.py generate`) before building. Open observations, not reproduced (D17BF6 work log): a one-off 548 MB growth with two short freezes in level 0, a 1.4 s doorway hold in the sewers. Next candidates: D17BF7 (what makes a fighting enemy expensive), D64.
+User: "lock it in and close it out". New hooks `0x8002B8BC` and `0x8002B834` in `game.local.toml`: other machines regenerate (`psxrecomp_cli.py generate`) before building. Open observations, not reproduced (D17BF6 work log): a one-off 548 MB growth with two short freezes in level 0, a 1.4 s doorway hold in the sewers. Next candidate: D17BF7 (what makes a fighting enemy expensive). D64 closed Done: the user confirmed carriers drop the key card where it can be picked up (after the D63 fix).
 
 ### Earlier: D17BF6 enemy pool in mod memory (Accepted)
 

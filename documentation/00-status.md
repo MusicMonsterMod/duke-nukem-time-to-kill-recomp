@@ -6,7 +6,7 @@ User: "lock it in and close it out". The enemy pool lives in pinned mod memory i
 
 ## 2026-11-29 - D17BF6 playtest round 1
 
-Death and continue user-confirmed. Key card missing from Duke's hand at its slot: D63's switch layer (fixed: items held after an E stow show as in the original). Dropped card resting under the floor in part of level 0 rooms 17/77: independent of the pool, filed as D64. See [note 579](579-d17bf6-enemy-pool-in-mod-memory.md) section 7.
+Death and continue user-confirmed. Key card missing from Duke's hand at its slot: D63's switch layer (fixed: items held after an E stow show as in the original). Dropped card resting under the floor in part of level 0 rooms 17/77: independent of the pool, filed as D64, since closed Done: the user confirmed carriers drop the card where it can be picked up after the D63 fix. See [note 579](579-d17bf6-enemy-pool-in-mod-memory.md) section 7.
 
 ## 2026-11-29 - D17BF6 enemy pool in mod memory (Needs playtest)
 

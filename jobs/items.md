@@ -2761,8 +2761,8 @@ so its slot-6 cases did not run; it is not built in CI. Follow-up:
 
 ### D64 - Dropped key card rests under the floor
 
-**Status: Todo (backlog, filed 2026-11-29 from the D17BF6 playtest).
-Dependencies: none.** User (level 0 room 25, D17BF6 playtest): "the enemy
+**Status: Done 2026-11-29 (user-confirmed, no code change in this job).
+Filed 2026-11-29 from the D17BF6 playtest. Dependencies: none.** User (level 0 room 25, D17BF6 playtest): "the enemy
 carrying the card also did not visibly drop it either". Lab
 ([note 579](../documentation/579-d17bf6-enemy-pool-in-mod-memory.md) section
 7): row 50's carrier (type 57, item 153 in actor `+0x36`, dropped by
@@ -2775,4 +2775,16 @@ Find out whether the original does this (Vanilla or DuckStation, the same
 death spot), which room and floor the bounce uses there, and fix the cause so
 a dropped card always lands where it can be seen and picked up. Lab script:
 `recomp/analysis/d17bf6/drop.py`, `droptrace.py` (local).
+
+#### Work log
+
+- **2026-11-29 - closed, Done (user-confirmed).** Before any work started the
+  user reported that enemies now drop the key card where it can be seen and
+  picked up: "the enemies drop the key now. you had fixed it by amending the
+  last parts of the last job you worked on where the key graphic didnt appear
+  at all. now it all works fine". The fix credited is the D63 held-item fix
+  made in the D17BF6 playtest round 1 (note 579 section 7). No investigation,
+  build or code change in this job. Not re-measured: the lab rest height of
+  -6204 near the rooms 17/77 east end; if a dropped card is ever out of reach
+  again, reopen with the death spot.
 

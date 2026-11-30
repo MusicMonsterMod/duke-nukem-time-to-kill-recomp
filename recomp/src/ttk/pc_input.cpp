@@ -531,6 +531,12 @@ bool input_airborne_reach_held() {
 bool input_jump_pending() {
     return modern && focused && captured && jump_deadline && sequence<=jump_deadline;
 }
+// D66E A/B: DNTTK_MANTLE_RESTORE=0 leaves an E-stowed weapon to the landing restore.
+bool input_restore_owned() {
+    static const bool on=[]{const char* t=std::getenv("DNTTK_MANTLE_RESTORE");return !(t && t[0]=='0');}();
+    return on && modern && restore_owned && !push_request && !push_latched;
+}
+void input_restore_served() {cancel_restore();}
 bool input_push_grab_owns_cross() {
     return modern && focused && captured && (push_request || push_latched);
 }
@@ -1133,7 +1139,7 @@ void input_frame() {
             {"7",SDL_SCANCODE_7},{"8",SDL_SCANCODE_8},{"9",SDL_SCANCODE_9},{"comma",SDL_SCANCODE_COMMA},{"period",SDL_SCANCODE_PERIOD}};
         bool was[sizeof named/sizeof named[0]];
         for(size_t i=0;i<sizeof named/sizeof named[0];++i){was[i]=keys[named[i].code];keys[named[i].code]=false;}
-        mouse[1]=false;mouse[2]=false;
+        mouse[1]=false;mouse[2]=false;mouse[3]=false;
         bool no_water=false;
         if(FILE* f=std::fopen(test_input,"r")) {
             char word[64];
@@ -1192,6 +1198,8 @@ void input_frame() {
                 else if(!std::strcmp(word,"nowater")) no_water=true;
                 else if(!std::strcmp(word,"mouse1")) mouse[1]=true;
                 else if(!std::strcmp(word,"mouse3")) mouse[2]=true;
+                // D66D: the right button (SDL 3, the default Grab "Mouse2").
+                else if(!std::strcmp(word,"mouse2")) mouse[3]=true;
                 else if(!std::strncmp(word,"dx=",3)) dx+=std::atof(word+3);
                 else if(!std::strncmp(word,"dy=",3)) dy+=std::atof(word+3);
                 else for(const auto& n:named) if(!std::strcmp(word,n.name)) keys[n.code]=true;

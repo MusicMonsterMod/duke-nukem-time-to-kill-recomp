@@ -68,7 +68,22 @@ def grenade(block, clut):
 
 
 FIXES = {
-    9: grenade((628, 136), (816, 86)),
+    9: grenade((628, 136), (816, 86)) + [
+        # D66A: the valve wheel (type 1001, model 482; rooms 40 and 53): faces
+        # 0-5 load CLUT 0xffff with local UVs on a missing 16x32 box, and drew
+        # the frame buffer (a flickering ring of blue and pink dots behind the
+        # hub). Level 0 ships the same model whole: faces 0-2 on page 0x2a
+        # (u 0-23 v 104-127, CLUT 0x1d79), faces 3-5 on page 0x38 (u 128-139
+        # v 160-191, CLUT 0x3838), with UVs of their own layout, so they take
+        # the donor's own UVs (explicit, moved onto the copied blocks).
+        dict(model=482, verts=24, faces=[0, 1, 2], total=17, donor=(0, 640, 104, 6, 24, 912, 117),
+             place=(786, 140), clut=(880, 0), uvs={0: [(23, 116), (17, 127), (17, 104), (5, 104)],
+                                                   1: [(23, 116), (17, 104), (5, 127), (5, 104)],
+                                                   2: [(5, 104), (17, 127), (0, 116), (5, 127)]}, uv0=(0, 104)),
+        dict(model=482, verts=24, faces=[3, 4, 5], total=17, donor=(0, 544, 416, 3, 32, 896, 224),
+             place=(537, 132), clut=(880, 1), uvs={i: [(138, 162), (138, 189), (128, 160), (128, 191)] for i in (3, 4, 5)},
+             uv0=(128, 160)),
+    ],
     14: grenade((552, 32), (608, 32)),
     30: grenade((776, 32), (800, 32)),
     13: grenade((812, 76), (912, 32)) + [
@@ -272,6 +287,12 @@ def main():
                 put(px, py, w, h, block)
                 put(cx, cy, 16, 1, clut)
                 clut_id, page = cy << 6 | cx // 16, page5(px, py)
+                if 'uvs' in f:   # D66A: the donor's own UVs, moved onto the copied block (4-bit pages)
+                    u0, v0 = f['uv0']
+                    pu, pv = (px % 64) * 4, py % 256
+                    uvs = {i: [((v - v0 + pv) << 8) | (u - u0 + pu) for u, v in f['uvs'][i]] for i in f['faces']}
+                    entries.append((f['model'], f['verts'], f['total'], clut_id, page, 0, 0, 2, f['faces'], uvs))
+                    continue
             elif 'drak' in f:
                 px, py = f['place']
                 put(px, py, 8, 32, drak_block(own, f['drak']))

@@ -34,7 +34,7 @@
 // No savestate is taken or loaded while the loan is open.
 static std::atomic<int> sidearm_request{0};   // 0 idle, 1 asked, 2 mantled, 3 no mantle
 static unsigned sidearm_asks,sidearm_mantles,sidearm_misses,sidearm_loans,sidearm_handoffs,sidearm_expiries;
-static unsigned sidearm_reaches,sidearm_reach_hangs;
+static unsigned sidearm_reaches,sidearm_reach_hangs,sidearm_stand_ins,sidearm_pose_keeps;
 static unsigned sidearm_loan_repairs;   // non-mantle loans whose upper followed the legs
 // sidearm_climb_live (ledge_reach.inc): the armed climb in progress.
 static unsigned sidearm_wait;                 // player updates since the question
@@ -51,8 +51,13 @@ static uint32_t sidearm_loan_block[0x14/4];
 static uint32_t sidearm_loan_word,sidearm_loan_pad;
 static constexpr unsigned sidearm_tap_updates=12,sidearm_hold_updates=20;   // 0.4 s / 0.67 s
 static unsigned sidearm_refusals;   // obstacle actions in a row that did not mantle
+// D66E: with SIDEARM RETURN AUTO a two-handed gun asks too: the climb starts
+// at once (no stow, no empty hands) and the sidearm takes over with it; the
+// gun comes back when Duke is up (climb_fire_ground_restore).
+static bool sidearm_stand_in(unsigned w) {return w>=5 && w<=11 && w!=climb_sidearm;}
 static bool sidearm_owner() {
-    return door_owner() && base_weapon(psx_mod_read_byte(player+0x3b9))==climb_sidearm &&
+    const unsigned w=base_weapon(psx_mod_read_byte(player+0x3b9));
+    return door_owner() && (w==climb_sidearm || (sidearm_stand_in(w) && sidearm_return_auto() && usable_weapon(climb_sidearm))) &&
         psx_mod_read_byte(player+0x27d)==0 && !(psx_mod_read_word(player+0x224)&0x241u) &&
         psx_mod_read_half(player+0x74)<280;
 }
@@ -87,11 +92,35 @@ static void sidearm_loan_close() {
     }
     sidearm_refusals=0;
     ++sidearm_mantles;sidearm_request.store(2);
+    // D66E: a two-handed gun: the sidearm comes out as the climb starts, its
+    // draw from the first frame (as D08J8's), the gun kept for the return.
+    const unsigned held=psx_mod_read_byte(player+0x3b9);
+    if(base_weapon(held)!=climb_sidearm && sidearm_loan_equip==2) {
+        if(climb_swap_from==climb_no_swap) climb_swap_from=psx_mod_read_byte(player+0x3ba);
+        weapon_loop_stop_from=held;
+        psx_mod_write_byte(player+0x3ba,climb_sidearm);psx_mod_write_byte(player+0x3b9,climb_sidearm);
+        psx_mod_write_byte(player+0x3b8,2);
+        psx_mod_write_half(player+0x74,6);psx_mod_write_half(player+0x7c,0);psx_mod_write_half(player+0x7e,0);
+        trav_drawn=true;sidearm_climb_live=true;++sidearm_stand_ins;++selections;
+        weapon_feel_draw_press();
+        return;
+    }
     // This climb's sidearm, as if D08J8 had drawn it: an armed 139 that ends
     // in the ledge hang pulls up one-handed (trav_hang, D08J7C) as W / E ask.
     trav_drawn=true;sidearm_climb_live=true;
     const auto& f=input_snapshot(Context::Gameplay);
-    if(!(f.active && f.held[fire])) {mantle_upper_handoff(lower);++sidearm_handoffs;}
+    if(!(f.active && f.held[fire])) {
+        mantle_upper_handoff(lower);++sidearm_handoffs;
+        // D66E: the original already put the upper track on the climb, so the
+        // handoff kept nothing: keep the lent weapon pose for the climb's end
+        // (mantle_upper_restore), or the original redrew the gun after it.
+        if(!mantle_upper_pending && psx_mod_read_half(player+0x74)==lower) {
+            static_assert(sizeof mantle_upper_block==sizeof sidearm_loan_block,"upper blocks");
+            std::memcpy(mantle_upper_block,sidearm_loan_block,sizeof mantle_upper_block);
+            mantle_upper_pending=true;mantle_upper_equip=sidearm_loan_equip;mantle_upper_loads=psx_mod_savestate_loads();
+            ++sidearm_pose_keeps;
+        }
+    }
 }
 // 0x80051cf0 entry from the walk / run handlers.
 static void sidearm_obstacle_action(CPUState* cpu,uint32_t ra) {

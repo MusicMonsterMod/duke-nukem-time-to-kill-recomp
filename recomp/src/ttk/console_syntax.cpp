@@ -450,7 +450,7 @@ void console_help(void (*say)(const char*),bool all) {
     }
     bool first=true;
     for(int i=0;i<table_n;++i)if(!shown[size_t(i)] && listed(table[i]))row("OTHER",first,table[i]);
-    say("Paste: Shift+Insert, Ctrl+V or right-click. Selecting copies; Ctrl+C copies the line");
+    say("Paste: Shift+Insert, Ctrl+V, right-click. Copy: Ctrl+Shift+C. Ctrl+C clears the line");
     say("Tab completes a command or name; Tab again lists the choices");
 }
 // D26L4: a known command whose arguments no handler took: its usage, so it

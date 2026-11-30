@@ -256,27 +256,75 @@ static void hang_fire_update() {
 // the swapped weapon comes back after sidearm_return_ms off the trigger (real
 // time, the same at every frame rate), so taps never start the swap between
 // them. The player's own weapon choice cancels it (climb_swap_cancel).
-static constexpr double sidearm_return_ms=750;
+// D66E: the weapon comes back the moment the trigger is let go (was 750 ms
+// off the trigger): the sidearm only ever fills in while Duke climbs.
+static constexpr double sidearm_return_ms=0;
+// D66E: a sidearm return in flight (the request written above): once the
+// sidearm's drop has ended (empty hands), the weapon's own draw starts at once
+// (sidearm_return_draw) instead of after the original's empty-hands wait.
+static unsigned sidearm_return_target=255;
+static double sidearm_return_since;
+static unsigned sidearm_return_direct;
+// Each weapon's draw track (upper 6/13/21/22/30/36/40...), learned from the
+// original's own draws; seeded with the measured Desert Eagle, Shotgun and Gatling.
+static uint16_t weapon_draw_track[16]={0,0,0,0,6,21,0,30,0,0,0,0,0,0,0,0};
+static unsigned draw_learn_eq=255;
+static void weapon_draw_learn() {
+    const unsigned eq=psx_mod_read_byte(player+0x3b8),upper=psx_mod_read_half(player+0x74);
+    const unsigned w=base_weapon(psx_mod_read_byte(player+0x3b9));
+    if(draw_learn_eq==0 && eq==2 && psx_mod_read_half(player+0x7e)!=1 && w<16 &&
+       (upper==6 || upper==13 || upper==21 || upper==22 || upper==30 || upper==36 || upper==40))
+        weapon_draw_track[w]=(uint16_t)upper;
+    draw_learn_eq=eq;
+}
+static void weapon_feel_draw_press();   // weapon_feel.inc
+static void sidearm_return_draw() {
+    if(sidearm_return_target==255) return;
+    const unsigned w=base_weapon(sidearm_return_target);
+    if(input_clock_ms()-sidearm_return_since>2000 || w>=16) {sidearm_return_target=255;return;}
+    const unsigned eq=psx_mod_read_byte(player+0x3b8),upper=psx_mod_read_half(player+0x74);
+    if(eq==2 && base_weapon(psx_mod_read_byte(player+0x3b9))==w) {sidearm_return_target=255;return;}   // already drawn
+    if(eq!=0 || (upper!=0 && upper!=1) || !weapon_draw_track[w] || !usable_weapon(w) ||
+       psx_mod_read_byte(player+0x22c)!=0 || psx_mod_read_byte(player+0x3ba)!=sidearm_return_target) return;
+    // The D08J8 draw: the weapon in hand, its draw track from the start.
+    psx_mod_write_byte(player+0x3b9,sidearm_return_target);
+    psx_mod_write_byte(player+0x3b8,2);
+    psx_mod_write_half(player+0x74,weapon_draw_track[w]);psx_mod_write_half(player+0x7c,0);psx_mod_write_half(player+0x7e,0);
+    psx_mod_write_word(player+0x224,psx_mod_read_word(player+0x224)&~4u);
+    sidearm_return_target=255;++sidearm_return_direct;++selections;
+    weapon_feel_draw_press();
+}
+static bool trav_clip_any(unsigned a) {return (a>=134 && a<=142) || a==149 || a==190 || a==196 || a==206;}
 static double sidearm_fire_ms;
 static unsigned sidearm_return_waits,sidearm_return_cancels;
 static void climb_swap_cancel() {
     if(climb_swap_from==climb_no_swap)return;
     climb_swap_from=climb_no_swap;++sidearm_return_cancels;
 }
-// OPTIONS > SIDEARM RETURN: NEVER (the default) keeps the sidearm on the
-// ground (the swap is forgotten; on a climb a holster still gives the
-// selection back). AUTO runs the timer above.
+// OPTIONS > SIDEARM RETURN: AUTO (the default since D66E) runs the timer
+// above; NEVER keeps the sidearm on the ground (the swap is forgotten; on a
+// climb a holster still gives the selection back).
 static bool sidearm_return_auto() {
     const char* v=ttk_live_env("DNTTK_SIDEARM_RETURN");
-    return v && !std::strcmp(v,"auto");
+    return !(v && !std::strcmp(v,"never"));
+}
+// D66E: Duke is on the ground and out of any climb. The movement lease
+// (movement_ready) opens only once Duke moves after a climb (the previous
+// mode stays 8), so standing still the weapon never came back; the original
+// weapon request is served here (as the D08J7B queue's).
+static bool sidearm_ground_settled() {
+    if(!player_identity_ready() || !gameplay_context())return false;
+    const unsigned a=psx_mod_read_half(player+0x60),mode=psx_mod_read_byte(player+0x22c);
+    return mode==0 && !trav_clip_any(a);
 }
 static void climb_fire_ground_restore(const InputFrame& f,unsigned equipment,uint32_t flags) {
     if(climb_swap_from==climb_no_swap)return;
     if(!interaction_alive()) {climb_swap_from=climb_no_swap;return;}
     if(!sidearm_return_auto() && movement_ready()) {climb_swap_cancel();return;}
+    const bool settled=movement_ready() || sidearm_ground_settled();
     const double now=input_clock_ms();
     if(f.held[fire])sidearm_fire_ms=now;
-    if(!movement_ready() || f.held[fire] || f.held[original_aim] || (flags&0x2cd))return;
+    if(!settled || f.held[fire] || f.held[original_aim] || (flags&0x2cd))return;
     const unsigned from=climb_swap_from;
     if(equipment==0) {
         psx_mod_write_byte(player+0x3ba,from);
@@ -284,7 +332,10 @@ static void climb_fire_ground_restore(const InputFrame& f,unsigned equipment,uin
     }
     const unsigned upper=psx_mod_read_half(player+0x74);
     if(equipment!=2 || base_weapon(psx_mod_read_byte(player+0x3b9))!=climb_sidearm) {climb_swap_from=climb_no_swap;return;}
-    if(!(upper==5 || upper==20 || upper==29 || upper==35 || upper==39))return;
+    // D66E: from the idle pose or straight out of a shot (the sidearm's fire
+    // tracks: 8-11 on a climb, 14-16 on the ground, whose hold after the last
+    // shot ran about 0.5 s): the drop starts wherever the gun is (D63).
+    if(!(upper==5 || upper==20 || upper==29 || upper==35 || upper==39 || (upper>=8 && upper<=11) || (upper>=14 && upper<=16)))return;
     if(base_weapon(from)>14) {climb_swap_from=climb_no_swap;return;}
     if(now-sidearm_fire_ms<sidearm_return_ms) {++sidearm_return_waits;return;}
     // D08J7A: the original can report a weapon unusable for a moment (seen
@@ -292,8 +343,31 @@ static void climb_fire_ground_restore(const InputFrame& f,unsigned equipment,uin
     // holster or another selection ends the wait above.
     if(!usable_weapon(base_weapon(from)))return;
     climb_swap_from=climb_no_swap;
+    // D66E: the switch starts the moment the trigger is let go: the sidearm
+    // drops away (D63) and the weapon rises, the empty hands between them
+    // skipped (sidearm_return_draw). Out of a shot or the aim hold the
+    // original would first finish its fire track (about 0.1 s) and then hold
+    // the gun from the aim (track 13, about 0.25 s): the sidearm is put on
+    // its idle pose first, whose holster (6) starts at once and ends within
+    // the drop. Developer DNTTK_SIDEARM_DIRECT=1: no put-away, the weapon's
+    // own draw at once.
+    static const bool direct=[]{const char* t=std::getenv("DNTTK_SIDEARM_DIRECT");return t && t[0]=='1';}();
+    if(!direct && ((upper>=8 && upper<=11) || (upper>=14 && upper<=16))) {
+        psx_mod_write_half(player+0x74,5);psx_mod_write_half(player+0x7c,0);psx_mod_write_half(player+0x7e,0);
+    }
+    const unsigned fw=base_weapon(from);
+    if(direct && fw<16 && weapon_draw_track[fw] && psx_mod_read_byte(player+0x22c)==0) {
+        weapon_loop_stop_from=psx_mod_read_byte(player+0x3b9);
+        psx_mod_write_byte(player+0x3ba,from);psx_mod_write_byte(player+0x3b9,from);
+        psx_mod_write_half(player+0x74,weapon_draw_track[fw]);psx_mod_write_half(player+0x7c,0);psx_mod_write_half(player+0x7e,0);
+        psx_mod_write_word(player+0x224,flags&~4u);
+        ++selections;++climb_ground_restores;++sidearm_return_direct;
+        weapon_feel_draw_press();
+        return;
+    }
     psx_mod_write_byte(player+0x3ba,from);
     psx_mod_write_word(player+0x224,flags|4);++selections;++climb_ground_restores;
+    sidearm_return_target=from;sidearm_return_since=input_clock_ms();
 }
 static const char* climb_fire_debug_json() {
     static char buffer[512];
@@ -316,7 +390,7 @@ static const char* climb_fire_debug_json() {
 static constexpr unsigned pullup_scale_num=8,pullup_scale_den=5;
 static bool mantle_draw_queued,mantle_draw_boost,pullup_boosted[4];
 static unsigned mantle_draw_weapon,mantle_draw_updates;
-static unsigned mantle_draw_queues,mantle_draw_requests,mantle_draw_drops,pullup_boosts;
+static unsigned mantle_draw_queues,mantle_draw_requests,mantle_draw_drops,pullup_boosts,mantle_restore_queues;
 static bool mantle_clip(unsigned a) {return a>=134 && a<=140;}
 // Duke climbing on: a mantle clip, or the hang between the two climbs of a
 // platform route while W is held (the original pulls up from it).
@@ -361,6 +435,17 @@ static bool trav_draw_ready(const InputFrame& f) {
     return f.active && f.held[fire] && !f.held[holster] && trav_weapon_ready() &&
         psx_mod_read_byte(player+0x3b8)==0 && !(psx_mod_read_word(player+0x224)&0x2cd) && usable_weapon(climb_sidearm);
 }
+// D66E: E put a two-handed weapon away for this climb: the sidearm comes out
+// at once inside it, fire or not, so Duke climbs armed (one hand on the
+// climb) and the weapon he had comes back the moment he is up (SIDEARM
+// RETURN: AUTO, climb_fire_ground_restore). NEVER keeps the old stow.
+static unsigned trav_auto_draws;
+static bool trav_auto_ready(const InputFrame& f) {
+    if(!f.active || f.held[holster] || !sidearm_return_auto() || !input_restore_owned() || !trav_weapon_ready()) return false;
+    if(psx_mod_read_byte(player+0x3b8)!=0 || (psx_mod_read_word(player+0x224)&0x2cd) || !usable_weapon(climb_sidearm)) return false;
+    const unsigned w=base_weapon(psx_mod_read_byte(player+0x3ba));
+    return w>=1 && w<=14 && w!=climb_sidearm;
+}
 // Once per player update, before the D08J7B queue (which it replaces when
 // the sidearm can come out; without sidearm ammo the queue still serves).
 static void trav_fire_update(const InputFrame& f) {
@@ -370,7 +455,9 @@ static void trav_fire_update(const InputFrame& f) {
         trav_drawn=false;return;
     }
     trav_hang=false;
-    if(trav_draw_ready(f)) {
+    const bool auto_draw=!trav_draw_ready(f) && trav_auto_ready(f);
+    if(trav_draw_ready(f) || auto_draw) {
+        if(auto_draw) {input_restore_served();++trav_auto_draws;}
         const unsigned selected=psx_mod_read_byte(player+0x3ba);
         if(base_weapon(selected)!=climb_sidearm && climb_swap_from==climb_no_swap) {climb_swap_from=selected;++trav_swaps;}
         if(base_weapon(psx_mod_read_byte(player+0x3b9))!=climb_sidearm)weapon_loop_stop_from=psx_mod_read_byte(player+0x3b9);
@@ -404,15 +491,28 @@ static void mantle_fire_update() {
     const unsigned equipment=psx_mod_read_byte(player+0x3b8),upper=psx_mod_read_half(player+0x74);
     const uint32_t flags=psx_mod_read_word(player+0x224);
     const unsigned mode=psx_mod_read_byte(player+0x22c);
+    // D66E: the weapon-selection hook (select_weapon) runs only on some player
+    // updates: standing still after a climb it never came, so the sidearm's
+    // return waited for Duke to move. Settled on the ground outside the lease,
+    // the return runs here, every update (select_weapon keeps the lease case).
+    if(climb_swap_from!=climb_no_swap && f.active && !movement_ready() && sidearm_ground_settled())
+        climb_fire_ground_restore(f,equipment,flags);
+    weapon_draw_learn();
+    sidearm_return_draw();
     if(mantle_draw_boost && ((equipment==2 && (upper==5 || upper==20 || upper==29 || upper==35 || upper==39)) ||
        (mode==0 && ++mantle_draw_updates>360)))mantle_draw_boost=false;
     if(!f.active)return;
     const bool climbing=mantle_climbing(f);
-    if(!mantle_draw_queued && climbing && f.held[fire] && !f.held[holster] && equipment==0 && !(flags&4) &&
+    // D66E: a weapon E stowed for this climb queues the same way without fire,
+    // so it comes back at the climb's end instead of after the landing's
+    // movement lease, settle and Circle tap (standing still, it never came).
+    const bool restore=input_restore_owned();
+    if(!mantle_draw_queued && climbing && (f.held[fire] || restore) && !f.held[holster] && equipment==0 && !(flags&4) &&
        player_identity_ready()) {
         const unsigned w=climb_swap_from!=climb_no_swap?climb_swap_from:psx_mod_read_byte(player+0x3ba);
         if(base_weapon(w)>=1 && base_weapon(w)<=14 && usable_weapon(base_weapon(w))) {
             mantle_draw_queued=true;mantle_draw_weapon=w;++mantle_draw_queues;
+            if(!f.held[fire])++mantle_restore_queues;
         }
     }
     // In the pull-up (no hang follows it) the original keeps the request
@@ -429,6 +529,7 @@ static void mantle_fire_update() {
     psx_mod_write_byte(player+0x3ba,mantle_draw_weapon);
     psx_mod_write_word(player+0x224,flags|4);++selections;++mantle_draw_requests;
     mantle_draw_boost=true;mantle_draw_updates=0;
+    if(restore)input_restore_served();
 }
 // Animation runner 0x80059db0, once per player update and channel: the legs
 // from the player update (ra 0x8005a3d4, delta at sp+0x10 of that frame, a3 0)
@@ -459,9 +560,9 @@ static const char* door_use_debug_json();   // door_use.inc
 static const char* trav_drive_debug_json();  // weapon_feel.inc
 static const char* mantle_fire_debug_json() {
     static char buffer[768];
-    std::snprintf(buffer,sizeof buffer,"{\"queued\":%s,\"weapon\":%u,\"boost\":%s,\"queues\":%u,\"requests\":%u,\"drops\":%u,\"pullup_boosts\":%u,\"trav\":{\"ready\":%s,\"shot\":%s,\"drawn\":%s,\"draws\":%u,\"swaps\":%u,\"pullups\":%u,\"drive\":%s},\"door\":%s}",
+    std::snprintf(buffer,sizeof buffer,"{\"queued\":%s,\"weapon\":%u,\"boost\":%s,\"queues\":%u,\"requests\":%u,\"drops\":%u,\"restore_queues\":%u,\"pullup_boosts\":%u,\"trav\":{\"ready\":%s,\"shot\":%s,\"drawn\":%s,\"draws\":%u,\"swaps\":%u,\"pullups\":%u,\"drive\":%s},\"door\":%s}",
         mantle_draw_queued?"true":"false",mantle_draw_weapon,mantle_draw_boost?"true":"false",
-        mantle_draw_queues,mantle_draw_requests,mantle_draw_drops,pullup_boosts,
+        mantle_draw_queues,mantle_draw_requests,mantle_draw_drops,mantle_restore_queues,pullup_boosts,
         trav_weapon_ready()?"true":"false",trav_shot_ready()?"true":"false",trav_drawn?"true":"false",trav_draws,trav_swaps,trav_pullups,
         trav_drive_debug_json(),door_use_debug_json());
     return buffer;

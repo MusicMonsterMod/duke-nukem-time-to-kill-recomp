@@ -118,6 +118,9 @@ bool input_rejump_held();   // D08Z11
 void input_jetpack_started(bool ground);
 // Bounded E-owned stow, including its post-holster airborne blend.
 bool input_auto_stow_pending();
+// D66E: an E stow still owns the weapon's return; served hands it to the mantle queue.
+bool input_restore_owned();
+void input_restore_served();
 // D08X: E asks for an airborne reach (held, pending or already reaching).
 bool input_airborne_reach_held();
 // D08T1: Grab / Manipulate is requesting or holding a pushable object, so any

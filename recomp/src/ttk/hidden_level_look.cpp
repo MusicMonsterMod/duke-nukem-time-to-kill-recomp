@@ -29,6 +29,8 @@
 #else
 #include <SDL.h>
 #endif
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -197,11 +199,72 @@ void totem_collision() {
     ++pole_writes;
 }
 
+// D66A: Pig Factory's valve wheel (model 482, rooms 40 and 53). Its hub is a
+// hexagonal tube (vertices 12-23, z 2 to 77, faces 0-5) with its far end open:
+// seen through the wheel's open texture it read as a lone rim. Once those
+// faces carry their texture, the hub's end behind the front face (vertices
+// 18-23, seen through the wheel's open texture) is closed with the rim's own
+// yellow stripes (face 9's texture), drawn one way round (two coplanar copies
+// fought over the same pixels; the other end sits inside the pipe). The
+// mesh's polygon list is copied to mod memory with the cap appended; a
+// savestate restores both as saved. Developer: DNTTK_WHEEL_CAP=0 off.
+uint32_t wheel_list=0;uint64_t wheel_caps=0;
+void wheel_cap() {
+    // 0 off, 1 or 2: which way round the cap is drawn (2 the reverse winding).
+    static const int mode=[]{const char* t=std::getenv("DNTTK_WHEEL_CAP");return t?std::atoi(t):4;}();
+    if(mode<=0) return;
+    const uint32_t table=psx_mod_read_word(models_word);
+    if(!ram(table,4*4096)) return;
+    const uint32_t mesh=psx_mod_read_word(table+4*482);
+    if(!ram(mesh,0x18) || psx_mod_read_byte(mesh+6)!=24) return;
+    const uint32_t list=psx_mod_read_word(mesh+0x14),vlist=psx_mod_read_word(mesh+0x10);
+    if(wheel_list && list==wheel_list) return;   // ours
+    if(!ram(list,4) || !ram(vlist,8*24)) return;
+    // The disc's list: 15 textured quads then 2 textured triangles.
+    if(psx_mod_read_word(list)!=(0x2cu|15u<<16)) return;
+    const uint32_t tris=list+4+15*16;
+    // The end marker's low half is 0xff (its high half is kept as found).
+    if(!ram(tris,4+2*16+4) || psx_mod_read_word(tris)!=(0x24u|2u<<16) || (psx_mod_read_word(tris+4+32)&0xffffu)!=0xffu) return;
+    const uint32_t end_word=psx_mod_read_word(tris+4+32);
+    auto rec=[&](unsigned i){return i<15 ? list+4+16*i : tris+4+16*(i-15);};
+    if((psx_mod_read_word(rec(0)+4)>>16)==0xffffu) return;   // the hub's texture first (look_update)
+    auto vx=[&](unsigned i,int k){return (double)(int16_t)psx_mod_read_half(vlist+8*i+2*k);};
+    if(vx(12,0)!=51 || vx(12,2)!=77 || vx(0,2)!=0) return;
+    if(psx_mod_replay_active()) return;
+    if(!wheel_list) {wheel_list=psx_mod_alloc_guest_memory(4+15*16+4+2*16+4+2*16+4,16);if(!wheel_list) return;}
+    // The texture: the rim's side band (face 9: the solid yellow stripes), its
+    // four corners laid on each half of the hub's end hexagon.
+    const uint32_t clut=psx_mod_read_word(rec(9)+4)>>16,page=psx_mod_read_word(rec(9)+8)>>16;
+    const uint32_t side[4]={psx_mod_read_word(rec(9)+4)&0xffff,psx_mod_read_word(rec(9)+8)&0xffff,psx_mod_read_word(rec(9)+12)&0xffff,psx_mod_read_word(rec(9)+12)>>16};
+    uint32_t cur=wheel_list;
+    for(uint32_t k=0;k<4+15*16+4+2*16;k+=4) psx_mod_write_word(cur+k,psx_mod_read_word(list+k));
+    cur+=4+15*16+4+2*16;
+    psx_mod_write_word(cur,0x2cu|2u<<16);cur+=4;
+    // GT4 corners run 0 1 3 2 round the quad: the hub's outer end (12-17) in
+    // two halves, 12-13-14-15 and 15-16-17-12, one way round only (two
+    // coplanar copies fought over the same pixels).
+    // mode 1/2: the outer end (12-17), 3/4: the end behind the front face (18-23).
+    const unsigned quads[4][2][4]={{{12,13,15,14},{15,16,12,17}},{{15,14,12,13},{12,17,15,16}},
+                                   {{18,19,21,20},{21,22,18,23}},{{21,20,18,19},{18,23,21,22}}};
+    for(const auto& q:quads[std::clamp(mode,1,4)-1]) {
+        psx_mod_write_word(cur,q[0]|q[1]<<8|q[2]<<16|q[3]<<24);
+        psx_mod_write_word(cur+4,side[0]|clut<<16);
+        psx_mod_write_word(cur+8,side[1]|page<<16);
+        psx_mod_write_word(cur+12,side[2]|side[3]<<16);
+        cur+=16;
+    }
+    psx_mod_write_word(cur,end_word);
+    psx_mod_write_word(mesh+0x14,wheel_list);
+    ++wheel_caps;
+    std::fprintf(stderr,"[TTK look] level 9: the valve wheel's hub closed (model 482, behind the front face, D66A)\n");
+}
+
 void look_update(CPUState* cpu,uint32_t) {
     if(cpu->gpr[4]!=player || !ttk::input_modernized()) return;
     static const bool enabled=[]{const char* t=std::getenv("DNTTK_HIDDEN_LOOK");return !t || std::strcmp(t,"0");}();
     if(!enabled) return;
     if(psx_mod_read_word(level_word)==4) totem_collision();
+    if(psx_mod_read_word(level_word)==9) wheel_cap();
     std::call_once(pack_once,load_pack);
     if(pack.empty()) return;
     const uint32_t level=psx_mod_read_word(level_word);
@@ -301,6 +364,12 @@ void water_fix(CPUState*,uint32_t) {
         std::memcpy(water_last[i],h,sizeof h);water_have[i]=true;
     }
 }
+}
+
+namespace ttk {
+// D66A: near_clip host-draws a model only from game RAM or a known copy: the
+// valve wheel's list in mod memory is one (else it went to the native draw).
+bool wheel_list_owns(uint32_t list) {return wheel_list && list==wheel_list;}
 }
 
 TTK_REGISTER(register_ttk_hidden_level_look, TTK_RANK_HIDDEN_LEVEL_LOOK) {

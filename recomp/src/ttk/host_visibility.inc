@@ -470,7 +470,8 @@ static bool host_vis_walk(CPUState* cpu) {
             picks.push_back({d2,piece,room});
         }
         // D17BP: the room's roof caps (sky_borrow.h), as its own pieces.
-        if(sky_borrow_ready) for(unsigned ci=0,cn=roof_cap_count(psx_mod_read_word(0x800be570u));ci<cn;++ci) if(roof_cap_room(ci)==room) {
+        // D66C: caps on a level without a painted sky too (roof_cap_count names its level).
+        for(unsigned ci=0,cn=roof_cap_count(psx_mod_read_word(0x800be570u));ci<cn;++ci) if(roof_cap_room(ci)==room) {
             const uint32_t piece=roof_cap_piece(ci);if(!roof_cap_owns(piece)) continue;
             double lo[3],hi[3],d2=0;
             for(int k=0;k<3;++k) {

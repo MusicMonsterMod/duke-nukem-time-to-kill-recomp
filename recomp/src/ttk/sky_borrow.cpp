@@ -91,6 +91,11 @@ void find_shafts(uint32_t level) {
     std::vector<bool> tex_seen(65536,false);
     struct Pending {uint32_t room;int32_t org[3];std::vector<P> ring;std::vector<int16_t> tex;std::vector<uint16_t> flags;std::vector<uint32_t> rgb;uint32_t header_from;};
     std::vector<Pending> pending;
+    // D66C: a flat ring of missing whole tiles (level 9 room 26: two roof
+    // tiles of a barn): each tile copies the roof tile across its edge, moved
+    // one tile over (texture, corner order and painted colours kept).
+    struct TilePending {uint32_t room;int32_t org[3];uint32_t header_from;std::vector<std::array<P,4>> tiles;std::vector<int16_t> tex;std::vector<uint16_t> flags;std::vector<std::array<uint32_t,4>> rgb;};
+    std::vector<TilePending> tile_pending;
     const bool caps_on=build && !(std::getenv("DNTTK_ROOF_CAPS") && !std::strcmp(std::getenv("DNTTK_ROOF_CAPS"),"0"));
     const bool trace=std::getenv("DNTTK_SKY_SHAFT_TRACE")!=nullptr;
     for(uint32_t r=0;r<rooms;++r) {
@@ -202,6 +207,39 @@ void find_shafts(uint32_t level) {
             for(const P& q:ring) ring_ok&=std::abs(q.x-cx)<=1024 && std::abs(q.z-cz)<=1024 && !(q.x==cx && q.z==cz);
             if(trace) std::fprintf(stderr,"[TTK sky] level %u room %u: open loop of %zu edges, x %d..%d y %d..%d z %d..%d: %s\n",level,r,ring.size(),lo[0],hi[0],lo[1],hi[1],lo[2],hi[2],
                                    ring_ok?"a roof gap, capped":roof?"a roof gap, not round one grid point (left open)":"not a roof gap");
+            if(!ring_ok && roof && hi[1]==lo[1]) {
+                // Point in the ring (x, z), the cell centres.
+                auto inside=[&](double px,double pz){bool in=false;for(size_t a2=0,b2=ring.size()-1;a2<ring.size();b2=a2++){
+                    const P& u=ring[a2];const P& w=ring[b2];
+                    if((u.z>pz)!=(w.z>pz) && px<(double)(w.x-u.x)*(pz-u.z)/(double)(w.z-u.z)+u.x) in=!in;}return in;};
+                TilePending tp{};tp.room=r;std::copy(org,org+3,tp.org);tp.header_from=first_piece;bool tiles_ok=true;
+                for(int32_t x=lo[0];x<hi[0] && tiles_ok;x+=1024) for(int32_t z=lo[2];z<hi[2] && tiles_ok;z+=1024) {
+                    if(!inside(x+512.0,z+512.0)) continue;
+                    // A ring edge on this cell's border, and the whole-tile quad across it.
+                    bool got=false;
+                    for(size_t e=0;e<loop.size() && !got;++e) {
+                        const Edge& oe=open[loop[e]];
+                        const bool on_x=(oe.a.x==oe.b.x) && (oe.a.x==x || oe.a.x==x+1024) && std::min(oe.a.z,oe.b.z)>=z && std::max(oe.a.z,oe.b.z)<=z+1024;
+                        const bool on_z=(oe.a.z==oe.b.z) && (oe.a.z==z || oe.a.z==z+1024) && std::min(oe.a.x,oe.b.x)>=x && std::max(oe.a.x,oe.b.x)<=x+1024;
+                        if(!on_x && !on_z) continue;
+                        const unsigned fi=oe.face;
+                        if(corners[fi]!=4) continue;
+                        int32_t fx0=INT32_MAX,fx1=INT32_MIN,fz0=INT32_MAX,fz1=INT32_MIN;bool flat=true;
+                        for(unsigned k=0;k<4;++k) {fx0=std::min(fx0,faces[fi][k].x);fx1=std::max(fx1,faces[fi][k].x);fz0=std::min(fz0,faces[fi][k].z);fz1=std::max(fz1,faces[fi][k].z);flat&=faces[fi][k].y==lo[1];}
+                        if(!flat || fx1-fx0!=1024 || fz1-fz0!=1024) continue;
+                        std::array<P,4> t{};std::array<uint32_t,4> c{};
+                        for(unsigned k=0;k<4;++k) {
+                            t[k]={faces[fi][k].x-fx0+x,faces[fi][k].y,faces[fi][k].z-fz0+z};
+                            c[k]=0x808080;for(const auto& pc:colour) if(pc.first==faces[fi][k]) {c[k]=pc.second;break;}
+                        }
+                        tp.tiles.push_back(t);tp.tex.push_back(info[fi].tex);tp.flags.push_back((uint16_t)(info[fi].flags|0x200));tp.rgb.push_back(c);got=true;
+                    }
+                    tiles_ok&=got;
+                }
+                if(trace) std::fprintf(stderr,"[TTK sky] level %u room %u: flat tile gap, %zu tiles %s\n",level,r,tp.tiles.size(),tiles_ok && !tp.tiles.empty()?"filled":"left open (no whole tile across an edge)");
+                if(tiles_ok && !tp.tiles.empty()) tile_pending.push_back(tp);
+                continue;
+            }
             if(!ring_ok) continue;
             Pending pd{};pd.room=r;std::copy(org,org+3,pd.org);pd.ring=ring;pd.header_from=first_piece;
             for(size_t e=0;e<ring.size();++e) {
@@ -305,6 +343,38 @@ void find_shafts(uint32_t level) {
         psx_mod_write_word(cur,0xffu);
         caps.push_back({pd.room,piece});
         if(trace) std::fprintf(stderr,"[TTK sky] level %u room %u: roof gap capped (%u corners, %zu triangles, piece %08x)\n",level,pd.room,nv,tris.size(),piece);
+    }
+    for(const TilePending& tp:tile_pending) {
+        const unsigned nt=(unsigned)tp.tiles.size(),nv=4*nt,read_v=(nv+2)/3*3;
+        auto encode=[&](const P& q,uint32_t& w0)->bool{
+            const int32_t rx=q.x-tp.org[0],ry=q.y-tp.org[1],rz=q.z-tp.org[2];
+            const uint32_t xb=((uint32_t)rx>>10)&0xff,yb=((uint32_t)ry>>7)&0xff,zb=((uint32_t)rz>>10)&0xff;
+            w0=xb|yb<<8|zb<<16;
+            return (int16_t)((xb<<10)&0xffff)==rx && (int16_t)((yb<<7)&0xffff)==ry && (int16_t)((zb<<10)&0xffff)==rz;
+        };
+        std::vector<uint32_t> w0s,rgbs;bool ok=true;
+        for(unsigned t=0;t<nt;++t) for(unsigned k=0;k<4;++k) {uint32_t w;ok&=encode(tp.tiles[t][k],w);w0s.push_back(w);rgbs.push_back(tp.rgb[t][k]);}
+        if(!ok) {if(trace) std::fprintf(stderr,"[TTK sky] room %u tile cap: a corner off the room grid\n",tp.room);continue;}
+        const uint32_t list_off=(0x1c+8*read_v+15)&~15u,bytes=list_off+4+8*nt+4;
+        static uint32_t tile_used_note=0;(void)tile_used_note;
+        uint32_t used_now=0x100;for(const auto& cp:caps) used_now=std::max(used_now,cp.second-roof_cap_block+0x400u);
+        if(caps.size()>=roof_cap_table_max || used_now+bytes>roof_cap_block_size) break;
+        const uint32_t piece=roof_cap_block+(caps.empty()?0x100u:used_now);
+        for(uint32_t k=0;k<0x1c;k+=4) psx_mod_write_word(piece+k,tp.header_from?psx_mod_read_word(tp.header_from+k):0);
+        int32_t lo3[3]={INT32_MAX,INT32_MAX,INT32_MAX},hi3[3]={INT32_MIN,INT32_MIN,INT32_MIN};
+        for(const auto& t:tp.tiles) for(const P& q:t) {const int32_t v[3]={q.x-tp.org[0],q.y-tp.org[1],q.z-tp.org[2]};for(int k=0;k<3;++k) {lo3[k]=std::min(lo3[k],v[k]);hi3[k]=std::max(hi3[k],v[k]);}}
+        for(int k=0;k<3;++k) {psx_mod_write_half(piece+4+2*k,(uint16_t)(int16_t)lo3[k]);psx_mod_write_half(piece+12+2*k,(uint16_t)(int16_t)hi3[k]);}
+        psx_mod_write_half(piece+0x14,(uint16_t)nv);psx_mod_write_word(piece+0x18,list_off);
+        for(unsigned k=0;k<read_v;++k) {const unsigned src=k<nv?k:nv-1;psx_mod_write_word(piece+0x1c+8*k,w0s[src]);psx_mod_write_word(piece+0x20+8*k,rgbs[src]);}
+        uint32_t cur=piece+list_off;
+        psx_mod_write_word(cur,0x61u|nt<<16);cur+=4;
+        for(unsigned t=0;t<nt;++t) {
+            const unsigned b=4*t;
+            psx_mod_write_word(cur,b|(b+1)<<8|(b+2)<<16|(b+3)<<24);psx_mod_write_half(cur+4,(uint16_t)tp.tex[t]);psx_mod_write_half(cur+6,tp.flags[t]);cur+=8;
+        }
+        psx_mod_write_word(cur,0xffu);
+        caps.push_back({tp.room,piece});
+        if(trace) std::fprintf(stderr,"[TTK sky] level %u room %u: tile gap filled (%u tiles, piece %08x)\n",level,tp.room,nt,piece);
     }
     if(build) {
         psx_mod_write_word(roof_cap_block+4,(uint32_t)caps.size());
@@ -577,10 +647,14 @@ void hook(CPUState* cpu,uint32_t address) {
         painted&=sky_borrow_ready && restore<0;
         // D17BP: what this composition may open onto (see sky_borrow_wanted).
         sky_borrow_face_left_prev.store(sky_borrow_face_left.exchange(false,std::memory_order_relaxed),std::memory_order_relaxed);
-        if(painted) {
+        // D66C: levels whose roofs have gaps but no painted sky: the caps only.
+        static constexpr uint32_t cap_levels[]={9};
+        bool caps_only=false;
+        for(uint32_t l:cap_levels) caps_only|=l==level && input_modernized() && roof_cap_block;
+        if(painted || caps_only) {
             const uint32_t loads=psx_mod_savestate_loads();
             if(level!=shaft_level || loads!=shaft_loads) {shaft_level=level;shaft_loads=loads;find_shafts(level);}
-            sky_borrow_shaft_shown.store(shaft_shown(),std::memory_order_relaxed);
+            sky_borrow_shaft_shown.store(painted && shaft_shown(),std::memory_order_relaxed);
         } else {
             sky_borrow_shaft_shown.store(false,std::memory_order_relaxed);
             shaft_level=~0u;   // D17BP: a level without a painted sky (its caps table names another level)

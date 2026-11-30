@@ -1,5 +1,17 @@
 # Current status - 2026-10-04
 
+## 2026-11-30 - D66 and D68 closed out (Done)
+
+User accepted. D66A wheel hub textured and closed, D66C roof tile gaps filled, D66D tall pushables, D66E seamless sidearm mantle swap (SIDEARM RETURN AUTO default), D66F first-person Duke lit at his real place; D68 Ctrl+C clears the console line. Details in [jobs/project.md](../jobs/project.md#d66---level-9-playtest-bug-batch).
+
+## 2026-11-30 - D66 second round (D66E, D66F accepted; D66A, D66C, D68 Needs playtest)
+
+D66F: first-person Duke lit at his real place (accepted). D66E: sidearm takes over for mantles, the weapon back the moment fire is let go, SIDEARM RETURN AUTO the default (accepted). D66A: the level 9 wheel textured from level 0 (look pack). D66C: roof caps fill whole-tile gaps (level 9 rooms 26, 24). D68: Ctrl+C clears the console line. Details in [jobs/project.md](../jobs/project.md#d66---level-9-playtest-bug-batch).
+
+## 2026-11-29 - D66 level 9 playtest batch (Needs playtest)
+
+D66D fixed (pushable blocks taller than their ceiling move; level 9 room 21 cabinet wall) and D66E fixed (an E-stowed weapon returns at the mantle's end, about a third of a second). D66F not reproduced (blocked on a spot or screenshot); D66A diagnosed, not a regression, parked; D66C an authored roof gap, waits on a decision. Details in [jobs/project.md](../jobs/project.md#d66---level-9-playtest-bug-batch).
+
 ## 2026-11-29 - D17BF12 closed out (Done)
 
 User playtest: nothing seemed off and enemies responded normally. User accepted. The native actor hit test stays on ([note 584](584-d17bf12-native-actor-hit-test.md)); the cycle charge stays the original's. Small exact ports of game routines (native_pose.cpp, native_hit.inc) are tracked title code; the rule is in AGENTS.md. Filed D66 (level 9 playtest bug batch, D66B cancelled).

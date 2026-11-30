@@ -85,6 +85,7 @@
 extern "C" uint8_t* g_psx_ram;
 extern "C" uint32_t g_dirty_ram_code_gen;
 namespace ttk {
+bool wheel_list_owns(uint32_t list);   // D66A (hidden_level_look.cpp)
 // D17AT6 (host_visibility.inc): rooms Polymorph showed this frame.
 bool host_visibility_room_shown(uint32_t room);
 namespace {
@@ -482,6 +483,7 @@ struct Frame {
     // D41C: a primary-Duke presentation draw (first-person weapon layer,
     // display or contact limbs) that takes the frame's lights.
     bool duke_lit=false;
+    double light_scale=1.0;   // D66F: view offsets to world scale for the light (first-person model)
     bool nv_glow=false;   // D08A44: a night-vision creature (renderer remap)
     bool glow=false; // D41D1: a neon sign prop: gives light, never lit
     int64_t floor_surf=-1;   // D41P: the baked floor under this mesh's origin (-1 not looked up)
@@ -730,6 +732,18 @@ inline float bake_snap(double v) {return (float)(std::floor(v/8.0+0.5)*8.0);}
 // exact_origin). DNTTK_EXACT_ORIGIN=0 (developer) keeps the view's snapped one.
 uint64_t exact_origin_used=0,exact_origin_far=0;
 bool exact_origin_on() {static const bool v=env_int("DNTTK_EXACT_ORIGIN",1,0,1)!=0;return v;}
+// D66F: Duke's first-person model is drawn in its own enlarged view space
+// (its pieces' origins 2000-2500 units from the eye), so for the light it
+// stood that far ahead, under the floor: no floor bake, the room's lamps out
+// of reach, and the gun lost the coloured light Duke's body takes. For the
+// light only (screen and depth unchanged), its view offsets are scaled so the
+// piece's origin sits at arm's length; DNTTK_VIEWMODEL_LIGHT_AT=0 A/B.
+double viewmodel_light_scale(const Frame& f) {
+    static const int at=env_int("DNTTK_VIEWMODEL_LIGHT_AT",260,0,4000);
+    if(!f.viewmodel || at<=0) return 1.0;
+    const double t=std::sqrt((double)f.g.tr[0]*f.g.tr[0]+(double)f.g.tr[1]*f.g.tr[1]+(double)f.g.tr[2]*f.g.tr[2]);
+    return t>at ? at/t : 1.0;
+}
 bool lit_frame(const Frame& f,const Poly& poly) {
     if(!light_frame || f.sky || f.biomask || poly.depth_only || f.glow || poly.glow) return false;
     if(f.duke_lit) return unified() && !(f.viewmodel && (poly.command&0x02000000u));
@@ -935,7 +949,9 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
             } else
             (poly.depth_only?psx_mod_gpu_host_vertex_depth_only:(poly.depth_test_only || vm_test_only)?psx_mod_gpu_host_vertex_test_only:(f.borrowed || poly.foreign)?psx_mod_gpu_host_vertex_foreign:psx_mod_gpu_host_vertex_coverage)(addr,word,x16,y16,(float)v[i].p[2],poly.textured?(float)std::clamp(v[i].uv[0],0.0,255.0):-1.0f,poly.textured?(float)std::clamp(v[i].uv[1],0.0,255.0):-1.0f,(float)(painter?-v[i].p[2]:depth), (float)f.coverage);
             if(lit) {
-                const double* p=v[i].p;const double* m=light_inv;
+                const double ls=viewmodel_light_scale(f);
+                const double ps[3]={v[i].p[0]*ls,v[i].p[1]*ls,v[i].p[2]*ls};
+                const double* p=ps;const double* m=light_inv;
                 const float wx=(float)(m[0]*p[0]+m[1]*p[1]+m[2]*p[2]+decal_lift[0]),wy=(float)(m[3]*p[0]+m[4]*p[1]+m[5]*p[2]+decal_lift[1]),wz=(float)(m[6]*p[0]+m[7]*p[1]+m[8]*p[2]+decal_lift[2]);
                 const double* nv=v[i].n;
                 if(light_probe_on() && n>=3) {
@@ -953,7 +969,7 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
                 if(f.floor_surf<0) {
                     f.floor_surf=0;
                     if(light_eye_valid) {
-                        const double t[3]={(double)f.g.tr[0],(double)f.g.tr[1],(double)f.g.tr[2]};
+                        const double t[3]={(double)f.g.tr[0]*ls,(double)f.g.tr[1]*ls,(double)f.g.tr[2]*ls};
                         double o[3];for(int k=0;k<3;++k) o[k]=m[3*k]*t[0]+m[3*k+1]*t[1]+m[3*k+2]*t[2]+light_eye[k];
                         // D17BO: from the view back to the world, the origin
                         // carries the view's rounding (under a unit), and the
@@ -999,7 +1015,7 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
                         if(!smooth && f.floor_surf>0) poly_floor=(uint32_t)f.floor_surf;   // a prop: its own floor first
                         else {
                             double c[3]={0,0,0};
-                            for(unsigned j=0;j<n;++j) for(int k=0;k<3;++k) c[k]+=(m[3*k]*v[j].p[0]+m[3*k+1]*v[j].p[1]+m[3*k+2]*v[j].p[2])/n;
+                            for(unsigned j=0;j<n;++j) for(int k=0;k<3;++k) c[k]+=ls*(m[3*k]*v[j].p[0]+m[3*k+1]*v[j].p[1]+m[3*k+2]*v[j].p[2])/n;
                             poly_floor=lamp_bake_floor(bake_snap(c[0]+light_eye[0]),(float)(c[1]+light_eye[1]),bake_snap(c[2]+light_eye[2]));
                         }
                         if(poly_floor && !smooth && n>=3) {
@@ -2986,7 +3002,7 @@ void object(CPUState* cpu) {
     // D57B rev 2: a DeLorean stand's copy: its corners in mod memory, its faces the model's own.
     const bool stand=prop_stand_owns(mesh) && prop_stand_owns(vertices) && list>=0x80010000 && list<=0x801ffff0;
     const bool rpg=rpg_deploy_owns(mesh) && rpg_deploy_owns(vertices) && list>=0x80010000 && list<=0x801ffff0;   // D63A
-    if(!count || ((vertices<0x80010000 || vertices>0x801ffff0 || list<0x80010000 || (list>0x801ffff0 && list!=missing_texture_copy+0x20)) && !hat && !borrowed && !tv && !glow_copy && !stand && !rpg)) return;
+    if(!count || ((vertices<0x80010000 || vertices>0x801ffff0 || list<0x80010000 || (list>0x801ffff0 && list!=missing_texture_copy+0x20 && !wheel_list_owns(list))) && !hat && !borrowed && !tv && !glow_copy && !stand && !rpg)) return;   // D66A: the wheel's capped list
     Frame f{};if(!begin(f,cpu,true)) return;
     f.nv_glow=night_vision_glow_object();
     // D08A46: a red or yellow key card (in the world or in Duke's hand).

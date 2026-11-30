@@ -397,7 +397,11 @@ documentation/80-d17-high-refresh-audit.md.
 
 Scripted offscreen play (D17 third pass): `STEER=1` makes `d17.py up` pass
 `DNTTK_TEST_INPUT=steer.input`; `steer.py` writes held keys and mouse counts to
-it (`face(yaw)`, `inp('w shift dx=2')`). `monitor.py SECONDS [keys]` prints
+it (`face(yaw)`, `inp('w shift dx=2')`). Mouse words: `mouse1` left, `mouse3` middle, `mouse2`
+right (the default Grab, D66D). Lab games also receive a real gamepad
+(the runtime allows background joystick events): run them with
+`SDL_GAMECONTROLLER_IGNORE_DEVICES=0xVID/0xPID` (and
+`SDL_JOYSTICK_BLACKLIST_DEVICES`) for any connected pad. `monitor.py SECONDS [keys]` prints
 per-second guest fields, game images, presents, distinct images, redraw
 sessions and GPU load; `popsweep.py TAG [yaws]` walks into walls and
 strafe-turns while dumping present sequences and listing one-present pops;

@@ -1707,7 +1707,7 @@ Work log, 2026-11-26: closed out (user accepted). Done.
 
 ### D66 - Level 9 playtest bug batch
 
-**Status: Todo (backlog, 2026-11-29; user's level 9 playtest notes).
+**Status: Done (user-accepted 2026-11-30; from the user's level 9 playtest notes; D66A, D66C-D66F, D66B cancelled).
 Dependencies: none.** One job with sub-jobs D66A-D66F. User, 2026-11-29: selecting
 the job works through all its sub-jobs.
 Selecting D66 means working through every sub-job in order in one session (each
@@ -1722,7 +1722,7 @@ Research at intake (about a minute each, nothing built or run):
 
 ### D66A - Blue-dot ring behind the wheels
 
-**Status: Todo (part of D66).** User: a glitchy artefact behind the wheel, like
+**Status: Done (user-accepted 2026-11-30).** User: a glitchy artefact behind the wheel, like
 blue dots in a circle, in level 9 room 53 at 69614 -5633 38837 facing 86, and
 the same artefact behind the wheel in room 40 at 60740 -5242 6125
 facing 164.
@@ -1732,6 +1732,61 @@ facing 164.
   level-specific first (memory: fix the system, not the level, D57O).
 - Check Polymorph and Classic, and the real display (offscreen llvmpipe runs
   show their own artefacts, D17BG).
+
+Work log, 2026-11-29 (diagnosis, no code change). Same lab (`survey.py`,
+`specks.py`, `trace40.py`). The artefact reproduces at both wheels: short
+one-pixel pink and blue strokes in a rough ring inside the wheel's hexagon,
+over the pipe behind it (objects at both spots: type 1001 at eye height, type
+888 below it).
+- Present in Polymorph, Classic and the native path (`DNTTK_NEAR_CLIP=0`), at
+  internal scale 1, 2 and 4 (the player uses 4), with original and corrected
+  geometry and texture precision, and with dynamic lights off. Also in the
+  2026-11-26 build. Not a regression, not upscaling, not lighting.
+- It blinks: at scale 1 it is in every other shot; in steady runs it stays for
+  several shots and then goes, with the idle sway.
+- A primitive trace of a frame with it narrows the covering faces to the
+  wheel's quad (mesh `0x80127628`, UVs u 208-225, v 48-71), the pipe behind
+  it (`0x80145474`), the far wall and a semi-transparent mesh; naming the one
+  that draws the strokes needs a main-thread trace of a matching frame.
+- Next: that trace, then the classification (a texel at the wheel texture's
+  edge, a seam between the wheel and pipe, or the original's own drawing) and
+  the fix, which would be per texture or game-wide accordingly.
+
+Work log, 2026-11-30 (fixed; the user identified a missing texture). Lab
+`wheelscan.py`: the wheel is type 1001, model 482 (24 vertices, 17 textured
+faces). In level 9 faces 0-5 load CLUT `0xffff` on page `0x20` with local UVs
+on a missing 16x32 box, the D61B marker: they draw the frame buffer, which
+changes every frame (the blinking ring). Level 0 ships the same model whole:
+faces 0-2 on page `0x2a` (u 0-23, v 104-127, CLUT `0x1d79`), faces 3-5 on page
+`0x38` (u 128-139, v 160-191, CLUT `0x3838`), in a UV layout of their own.
+- Fix (the D61B look pack, `build_ttk_look.py` level 9): the two donor blocks
+  and CLUTs copied from level 0's raw images into free VRAM of level 9 (blocks
+  at (786,140) 6x24 and (537,132) 3x32 words, CLUTs (880,0) and (880,1); the
+  builder checks the zeros and overlaps), and the faces take the donor's own
+  UVs moved onto the blocks (new explicit-UV donor entries, pack mode 2). The
+  game logs `level 9: 29 faces textured` (23 before).
+- After: the speck count at both wheels 0 in 11 of 12 shots (the twelfth an
+  enemy's fireball); the six faces show the wheel's yellow and grey.
+- Retail-derived pack: build output only, never committed (`ttk-look.pack`).
+- 2026-11-30, after the user's look: a red tint was tried and dropped. The
+  real fault is the shape: the six faces are the hub, a hexagonal tube
+  (vertices 12-23, z 2 to 77) open at both ends, seen through the wheel's
+  open texture as a lone rim. Fix (`hidden_level_look.cpp`, `wheel_cap`): once
+  the hub is textured, its two end hexagons are closed (8 quads, both
+  windings) with the wheel's own striped texture, its UVs fitted from the
+  front face's six corners so the stripes continue over the hub; model 482's
+  polygon list is copied to mod memory with the caps appended (the end word,
+  `0x000100ff` in RAM, kept as found). The game logs `the valve wheel's hub
+  closed`. Before/after: the rim lines gone, the inner circle filled.
+  Developer: `DNTTK_WHEEL_CAP=0`.
+- Playtest of that build: parts of the wheel flickered and no yellow centre
+  showed. Causes: near_clip host-draws a model only from game RAM (or a known
+  copy), so the wheel with its list in mod memory went to the native draw
+  (`wheel_list_owns` now names it); both windings put two coplanar copies on
+  the same pixels; the far end sits inside the pipe; and the front face's
+  mapping is open at the hub. Now: one cap, the end behind the front face,
+  one way round, with the rim's yellow stripes (face 9's texture). Six shots
+  at each wheel: the striped centre steady, no flicker.
 
 ### D66B - Quick kick cannot break the room 65 object
 
@@ -1746,7 +1801,7 @@ Level 9 room 65 at 69080 -500 45685 facing 2.
 
 ### D66C - Room 26 ceiling hole shows the sky
 
-**Status: Todo (part of D66).** User: a hole in the ceiling shows the sky
+**Status: Done (user-accepted 2026-11-30).** User: a hole in the ceiling shows the sky
 and needs fixing. Level 9 room 26 at 65922 -9715 41063 facing 4.
 
 - Intake: earlier holes of this kind were D17AO (slot 11 ceiling) and D17BL
@@ -1754,9 +1809,37 @@ and needs fixing. Level 9 room 26 at 65922 -9715 41063 facing 4.
   geometry (D17AO) or a culling or near-clip loss in ours. Compare with
   Vanilla and Classic first.
 
+Work log, 2026-11-29 (diagnosis, no code change). Same lab (`survey.py`,
+`trace26.py`). A rectangle of night sky between two roof beams of the barn
+roof, visible standing in first person and plainly when looking up.
+- The same gap in Polymorph and Classic, with `DNTTK_NEAR_CLIP=0` (native) and
+  with `DNTTK_UNIFIED_GEOMETRY=0`: no world face is there to draw, as in D17AO
+  (slot 11 ceiling, also an authored gap). The original's fixed camera
+  probably never looks up into it; the independent first-person view does.
+- No mechanism in the tree adds world faces. Options for the user: leave it as
+  authored; a level-specific fill for this spot (a new textured, bake-lit roof
+  quad between the beams: new world geometry, its own small job); or a
+  game-wide gap-sealing rule (larger, and riskier where gaps are meant).
+
+Work log, 2026-11-30 (fixed; game-wide roof cap rule). Lab `survey.py` with
+`DNTTK_SKY_SHAFT_TRACE=1`. The gap is a flat ring of six unshared edges in
+room 26 at y -11264 (x 65536-66560, z 41984-44032): two missing 1024x1024
+roof tiles. The D17BP roof caps (note 550) close a ring round one missing grid
+point and ran only on painted-sky levels.
+- Fix (`sky_borrow.cpp`, `host_visibility.inc`): a flat, on-grid ring of
+  missing whole tiles is filled tile by tile with a copy of the roof tile
+  across its edge, moved one tile over (its texture entry, corner order and
+  painted colours; double-sided), as one more cap piece of the room. The caps
+  run on painted-sky levels as before and on a short caps-only list (level 9,
+  `cap_levels`); they draw wherever the cap table names the level. The scan
+  also filled the same two-tile gap in room 24 (the twin barn).
+- After: looking up and ahead in room 26 the roof is planked across, in line
+  with its neighbours. Polymorph only (Classic keeps the original).
+  `DNTTK_ROOF_CAPS=0` A/B.
+
 ### D66D - Room 21 object will not grab
 
-**Status: Todo (part of D66).** User: this looks meant to be grabbed and
+**Status: Done (user-accepted 2026-11-29).** User: this looks meant to be grabbed and
 moved with the right mouse button, but the grab refuses. Level 9 room 21 at 44641
 -9725 35006 facing 357.
 
@@ -1765,9 +1848,32 @@ moved with the right mouse button, but the grab refuses. Level 9 room 21 at 4464
   (and pushable in Vanilla), or only looks like one; then why the grab
   refuses (touch range, facing, weapon stow, room rules).
 
+Work log, 2026-11-29 (fixed, game-wide). Lab `grab.py`. The object is level
+object type 979 at (44545, -9735, 36211): a filing-cabinet wall section whose
+type flags (0x081890e2) carry the pushable bit, on a floor with the grab bit;
+pushing it opens a hidden passage with a chute.
+- Touching it shows HOLD RMB TO GRAB and the grab starts (the pistol stows,
+  grab 121), but W and S never moved it: the D08T mover refused every step.
+  The original's own push (`DNTTK_PUSH=original`) moves it about 1,100 units,
+  so the level means it to move.
+- Cause: `push_step_clear` demands headroom of the block's height minus 32 at
+  every sample. The block is 1,026 high and stands 130 into an 896 ceiling
+  (the room query 0x8007765c is floor minus ceiling, no cap), so no step was
+  ever clear. Fix (push.inc): the headroom needed is the block's height, or the
+  smaller headroom of the same sample where the block stands and at its
+  authored placement, so it moves under the ceiling it was placed under and
+  can always come back; a lower ceiling or lintel than both still stops it.
+- After: pushes 15 steps until a wall stops it (the sweep), pulls back 95
+  steps; with a full push Duke follows into the chute. The level 0 alley
+  dumpster grabs, pushes and pulls as before.
+- Diagnostics: `DNTTK_PUSH_TRACE` lines now name the refusing check (`why=`
+  1-9, with the step, headroom and box height); test input gained `mouse2`
+  (the right button, the default Grab; `mouse3` is the middle button, which
+  is why earlier lab grabs did nothing).
+
 ### D66E - Quicker weapon return after mantles and climbs
 
-**Status: Todo (part of D66).** User: with the better weapon animations and
+**Status: Done (user-accepted 2026-11-30).** User: with the better weapon animations and
 transitions, the return of the sidearm or the weapon in use after mantling and
 similar moves should be much quicker; it now feels very long beside the modern
 weapon animations.
@@ -1779,9 +1885,61 @@ weapon animations.
   the wait itself; never speed up an animation (memory: no sped-up
   animations).
 
+Work log, 2026-11-29 (Modernized only). Lab `mantle.py`: Shotgun or Eagle
+drawn, W+E onto the level 0 alley dumpster (climb 139, pull-up 140), no fire,
+180 Hz, first person; time from the climb's end to the weapon raised and
+fireable.
+- Before: with the Shotgun the E stow's return waited for the movement lease
+  (previous mode 8 clears only when Duke moves), then a 6-frame settle, a
+  Circle tap and the draw. Standing still the weapon never came back; a step
+  4 s later brought it up 600 ms after the step.
+- Change (climb_fire.inc, pc_input.cpp): a weapon E stowed for the climb
+  (`input_restore_owned`) joins the D08J7B queue that held fire already used,
+  so the original's weapon request draws it on the first ground frame (or in
+  the pull-up) at the D08J7B draw rate; the landing restore is cancelled once
+  served (`input_restore_served`). No animation runs faster than before. A/B:
+  `DNTTK_MANTLE_RESTORE=0`; the mantle status gains `restore_queues`.
+- After: Shotgun raised 328-356 ms after the climb ends standing still (3 of
+  3), 333 ms walking on. The Eagle (D08Z8 sidearm mantle, never stowed) is
+  unchanged: fireable about 370 ms after, with the existing short redraw, the
+  same with the switch off.
+- Limits: the ladder, chain and wall tops (190, 196, 206) and the water exit
+  (142) are not in this queue (they are outside the mantle clips; whether the
+  original serves a queued request through them is unverified); third person
+  not measured.
+
+Work log, 2026-11-30 (rework after the playtest; user-accepted). The user
+asked for a seamless swap: Gatling to sidearm as the mantle starts, sidearm to
+Gatling the moment the trigger is let go, with the drop and rise shown. Lab
+`mantle2.py`/`mantle3.py`/`film.py`/`film2.py` (Gatling, level 0 alley
+dumpster, 180 Hz, first person; a harness fault found on the way: an empty
+test-input line reads as uncaptured input and froze the return).
+- Start (`sidearm_mantle.inc`): with SIDEARM RETURN AUTO a two-handed gun
+  (weapons 5-11) asks the original whether E mantles, as the Desert Eagle
+  already did (D08Z8 loan), and the sidearm takes over as the climb starts
+  (its draw from the first frame; the gun's loop sound stopped). E to climb
+  317 -> about 100 ms, E to the sidearm ready 383 -> 132-166 ms, no empty
+  hands. The Eagle's own mantle keeps its pose through the climb (it was put
+  away and redrawn after it): idle again 33-66 ms after landing.
+- Climbs without the loan (`climb_fire.inc`): E's stow draws the sidearm at
+  once inside the climb (`trav_auto_ready`).
+- Return (`climb_fire.inc`): no movement lease (it opened only when Duke
+  moved), every player update, the moment fire is let go (was 750 ms), from
+  the sidearm's idle, fire or aim pose (put on its idle so the holster starts
+  at once); the empty hands between the drop and the next draw are skipped
+  (the weapon's draw track, learned from the original's draws). Release to
+  the drop 60-95 ms, the gun ready 430-460 ms; filmstrip: the sidearm drops
+  out, the gun rises, no stray frame, no stray round.
+- SIDEARM RETURN AUTO is the default for new settings (game menu, profiles;
+  old profiles keep their choice). Developer A/B: `DNTTK_MANTLE_RESTORE=0`,
+  `DNTTK_SIDEARM_DIRECT=1` (no put-away). Tests updated for the new rule.
+- Limits: ladder, chain and wall tops and the water exit keep their own
+  paths; third person not timed; a weapon's draw track is known only after
+  the original has drawn it once (seeded: Eagle, Shotgun, Gatling).
+
 ### D66F - Duke's weapons take room light differently since earlier today
 
-**Status: Todo (part of D66; do first).** User: something seems to have
+**Status: Done (user-accepted 2026-11-30).** User: something seems to have
 changed in how Duke responds to lighting; his weapons do not pick up the
 environmental lighting quite as they did earlier the same day.
 
@@ -1797,6 +1955,49 @@ environmental lighting quite as they did earlier the same day.
   each day's A/B switch: `DNTTK_NATIVE_POSE=0`, `DNTTK_NATIVE_HIT=0`,
   `DNTTK_BLEND_CACHE=0`, `DNTTK_NORMALISE_EQUIV=0`, and builds before and after
   D65. If none changes the picture, check an earlier build from before today.
+
+Work log, 2026-11-29 (not reproduced; no code change). Lab: `recomp/analysis/d66/`
+(`fprobe.py`, `cmp.py`; local only), private copies of the player's profile and
+the D10G apartment cards, offscreen on the real GPU at 180 Hz, first person,
+Eagle drawn, matched shots at the four level 9 report spots (rooms 53, 40, 26,
+21), three shots a spot.
+- Settings: the player's profile against the 2026-11-28 23:09 copy changed only
+  AUTO AIM, camera distance, shoulder and WEAPON SWITCH; no lighting option.
+- Session logs: the reported session (18:37-19:12, the D17BF12 build) was the
+  day's first on level 9; the earlier sessions played levels 0, 5, 6 and 8,
+  whose lamps differ. The bake and lamp lines of the level 9 session are normal.
+- Code: the day's commits touched the lighting files only in D17BF6 (pool
+  enemies take light) and D67 (comments).
+- A/B switches: `DNTTK_NATIVE_POSE=0`, `DNTTK_BLEND_CACHE=0`,
+  `DNTTK_NORMALISE_EQUIV=0`, `DNTTK_NATIVE_HIT=0` and all four together. Every
+  run falls into one of two idle-sway variants per spot, independent of the
+  switches; within a variant the weapon box differs by 0.3-3.6 of 255 (mean
+  absolute), the weapon's mean colour by up to about 4. Room 53's red frames
+  are an enemy fireball hit, not light.
+- The 2026-11-26 LTO+PGO build (before all of 2026-11-28/29's work): room 26,
+  where the pose matches, gives the same weapon colour within noise
+  (75.8/51.2/27.3 against 76.8/51.9/27.3). At room 40 the newer build raises
+  the pistol against the wheel (pose, not light).
+- Remaining: a concrete spot (landmark line), weapon and view, or a screenshot
+  of the difference, would let the comparison target it.
+
+Work log, 2026-11-30 (fixed; user-accepted). The user narrowed it down: Duke
+is lit right in third person, but his first-person model does not take the
+room's coloured light as it used to. Five landmarks (`lprobe.py`).
+- Regression confirmed: level 0 room 77, the 2026-11-26 build lights the
+  first-person shotgun a strong red (box 99/23/22), the current build 56/21/20.
+- Cause (`near_clip.cpp`): Duke's first-person model is drawn in its own
+  enlarged view space (piece origins 2000-2500 units from the eye), and the
+  host world positions that feed the light were taken from it directly: for
+  the light the gun stood 2000 units ahead, under the floor (no floor bake,
+  the lamps out of reach). Fix: for the light only (screen and depth
+  unchanged) the model's view offsets are scaled so each piece's origin is at
+  arm's length (260 units; `viewmodel_light_scale`, A/B
+  `DNTTK_VIEWMODEL_LIGHT_AT=0`). Room 77 then 113/24/23, matching the old
+  build in the other rooms too.
+- The interim boosts (a Duke-only fill light, sheen, lifted paint, a Duke
+  surface mark in the renderer) were removed: first-person Duke takes exactly
+  the third-person lighting. No framework change remains.
 
 ### D67 - Public repository wording: no user quotes, no machine names
 
@@ -1825,3 +2026,20 @@ and named the user's machines.
   the old wording; a history rewrite was offered and not selected.
 - Evidence: whole-file multi-line quote scan clean; dev build OK; Python 294
   OK (2 skipped); CI runtime tests OK; `check_jobs.py` and `check_repo.py` OK.
+
+### D68 - Ctrl+C clears the console
+
+**Status: Done (user-accepted 2026-11-30). Dependencies: none.** The user asked
+for Ctrl+C in the backtick console to clear the command line instead of
+copying, with copy kept on the other shortcuts.
+
+Work log, 2026-11-29. Framework (`main.cpp`, the console key handler): plain
+Ctrl+C clears the command line and any selection, as a terminal abandons a
+line; Ctrl+Shift+C and Ctrl+Insert still copy the selection, else the line.
+Shift+Insert stays paste (with Ctrl+V, Ctrl+Shift+V and right-click), as it is
+in desktop text fields and in the console's own help; making it copy instead
+is a one-line change if wanted. The console's `help` paste line and the
+manual (console keys) say so. Framework patch exported; a pristine pinned
+checkout plus the patch matched all 90 changed files. Not exercised live (the
+test input cannot type into the console); the player's check is the test.
+

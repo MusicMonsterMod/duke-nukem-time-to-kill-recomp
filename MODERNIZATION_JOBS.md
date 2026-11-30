@@ -12,7 +12,7 @@ in the table links to its description and work log under [`jobs/`](jobs/):
 - [Lighting](jobs/lighting.md) - D41 and its children, D54-D57
 - [Menus and UI](jobs/menus-ui.md) - D19-D21, D26, D29, D42 and D43
 - [Campaign, audio and performance](jobs/campaign-performance.md) - D18, D22, D23, D37, D45 and D50
-- [Release and project](jobs/project.md) - D01, D02, D24, D25, D30-D34, D58, D66, D67 and later project jobs, R01, PRIV01
+- [Release and project](jobs/project.md) - D01, D02, D24, D25, D30-D34, D58, D66-D68 and later project jobs, R01, PRIV01
 
 The dated session log is in `jobs/log-YYYY-MM.md`, one file per month, newest
 first: [2026-11](jobs/log-2026-11.md), [2026-10](jobs/log-2026-10.md), [2026-09](jobs/log-2026-09.md).
@@ -255,14 +255,15 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D61W](jobs/project.md#d61w---true-grits-level-flow) | True Grit's level flow and exit | Todo (backlog; user's True Grit review 2026-11-26, investigated, not started) | D61B |
 | [D61X](jobs/project.md#d61x---true-grits-prototype-leftovers-survey) | Survey True Grit for other prototype leftovers | Todo (backlog; user's True Grit review 2026-11-26, investigated, not started) | D61B |
 | [D62](jobs/project.md#d62---dev-builds-first-optimized-build-on-request) | Dev efficiency: desktop dev sessions build and play the normal build (seconds per edit); the LTO+PGO build (about 10 min, 75 with retraining) only on request (end of day, field laptop and the TV PC copies, releases, measurements), offered in one line at closeouts; run.py says which build it launches | Done (user-accepted 2026-11-26; policy in 04-build-and-run, AGENTS.md and both skills; `install` stamp and `run.py` build line, `install --restore` relinks; 34 old executables removed, about 16 GB) | D23AH |
-| [D66](jobs/project.md#d66---level-9-playtest-bug-batch) | Level 9 playtest bug batch (user notes 2026-11-29): one job, worked through sub-job by sub-job (D66A, D66C-D66F; D66B cancelled) in one go when selected | Todo (backlog, 2026-11-29) | - |
-| [D66A](jobs/project.md#d66a---blue-dot-ring-behind-the-wheels) | Glitchy ring of blue dots behind the wheel, level 9 rooms 53 and 40 | Todo (backlog; part of D66) | D66 |
+| [D66](jobs/project.md#d66---level-9-playtest-bug-batch) | Level 9 playtest bug batch (user notes 2026-11-29): one job, worked through sub-job by sub-job (D66A, D66C-D66F; D66B cancelled) in one go when selected | Done (user-accepted 2026-11-30; D66A, D66C-D66F; D66B cancelled) | - |
+| [D66A](jobs/project.md#d66a---blue-dot-ring-behind-the-wheels) | Glitchy ring of blue dots behind the wheel, level 9 rooms 53 and 40 | Done (user-accepted 2026-11-30; the wheel's hub textured from level 0 and closed with the rim's stripes) | D66 |
 | [D66B](jobs/project.md#d66b---quick-kick-cannot-break-the-room-65-object) | Quick kick does not break the object in level 9 room 65 | Cancelled 2026-11-29 (user: shooting breaks it, that's fine) | D66 |
-| [D66C](jobs/project.md#d66c---room-26-ceiling-hole-shows-the-sky) | Hole in the ceiling shows the sky, level 9 room 26 | Todo (backlog; part of D66) | D66 |
-| [D66D](jobs/project.md#d66d---room-21-object-will-not-grab) | The level 9 room 21 object looks pushable but right mouse will not grab it | Todo (backlog; part of D66) | D66 |
-| [D66E](jobs/project.md#d66e---quicker-weapon-return-after-mantles-and-climbs) | Much quicker return to the sidearm / the weapon in use after mantles and other traversal, now that the modern weapon animations exist | Todo (backlog; part of D66) | D66 |
-| [D66F](jobs/project.md#d66f---dukes-weapons-take-room-light-differently-since-earlier-today) | Duke's weapons seem to take the room's lighting differently than earlier on 2026-11-29 (suspected regression; bisect today's changes first) | Todo (backlog; part of D66) | D66 |
+| [D66C](jobs/project.md#d66c---room-26-ceiling-hole-shows-the-sky) | Hole in the ceiling shows the sky, level 9 room 26 | Done (user-accepted 2026-11-30; the roof caps fill flat whole-tile gaps; rooms 26 and 24 closed) | D66 |
+| [D66D](jobs/project.md#d66d---room-21-object-will-not-grab) | The level 9 room 21 object looks pushable but right mouse will not grab it | Done (user-accepted 2026-11-29; the push mover's headroom rule refused a block taller than its ceiling) | D66 |
+| [D66E](jobs/project.md#d66e---quicker-weapon-return-after-mantles-and-climbs) | Much quicker return to the sidearm / the weapon in use after mantles and other traversal, now that the modern weapon animations exist | Done (user-accepted 2026-11-30; the sidearm takes over for the climb, the weapon comes back the moment fire is let go) | D66 |
+| [D66F](jobs/project.md#d66f---dukes-weapons-take-room-light-differently-since-earlier-today) | Duke's weapons seem to take the room's lighting differently than earlier on 2026-11-29 (suspected regression; bisect today's changes first) | Done (user-accepted 2026-11-30; first-person model lit at its real place) | D66 |
 | [D67](jobs/project.md#d67---public-repository-wording-no-user-quotes-no-machine-names) | Public repository wording: no user quotes or machine names in docs, comments and commit messages; `check_repo.py` guard | Done (user-accepted 2026-11-29) | - |
+| [D68](jobs/project.md#d68---ctrlc-clears-the-console) | Ctrl+C clears the console command line; Ctrl+Shift+C and Ctrl+Insert copy | Done (user-accepted 2026-11-30) | - |
 | [D39G](jobs/weapons-combat.md) | Classic renderer fallback for flashes | Done (accepted 2026-11-03) | D39C |
 | [D40](jobs/graphics.md#d40---switch-renderer-live-in-game-eduke32-style) | Switch renderer (Polymorph / Classic) live in game, as EDuke32 does | Done | D17AR6, D39G |
 | [D08H](jobs/traversal.md#d08h--apartment-furniture-hidden-pickup-and-switch-targeting) | Apartment furniture, hidden pickup and switch targeting | Done | D08 |

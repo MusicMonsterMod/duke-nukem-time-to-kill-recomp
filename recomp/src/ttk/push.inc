@@ -223,8 +223,26 @@ static int push_ladder_limit(uint32_t object,int dx) {
     const int64_t remaining=7292-int64_t(int32_t(psx_mod_read_word(object+4)));
     return int(std::max<int64_t>(0,std::min<int64_t>(dx,remaining)));
 }
+// D66D: authored placement minus current position (x, z) from the level's
+// placement rows (as push_displaced_axes); 0, 0 when not found.
+static void push_authored_offset(uint32_t object,int32_t& ox,int32_t& oz) {
+    ox=oz=0;
+    const uint32_t table=psx_mod_read_word(0x800de720),count=psx_mod_read_word(0x800de724);
+    if(!count || count>1024 || (table&3) || table<0x80010000u || table>0x80200000u-48*count)return;
+    for(uint32_t row=table;row<table+48*count;row+=48) {
+        if(psx_mod_read_word(row+4)!=object)continue;
+        if(psx_mod_read_word(row)!=psx_mod_read_half(object+0x2c))return;
+        ox=int32_t(psx_mod_read_word(row+8))-int32_t(psx_mod_read_word(object+4));
+        oz=int32_t(psx_mod_read_word(row+16))-int32_t(psx_mod_read_word(object+12));
+        return;
+    }
+}
+// D66D: why the last step was refused (DNTTK_PUSH_TRACE): 1 no box, 2 block floor
+// query, 3 block step/clearance, 4 Duke floor query, 5 Duke floor, 6 block face sweep,
+// 7 Duke sweep, 8 object list (push_why_object), 9 room table.
+static int push_why;static uint32_t push_why_object;static int32_t push_why_step,push_why_clear,push_why_height;
 static bool push_step_clear(CPUState* cpu,uint32_t object,int dx,int dz) {
-    PushBounds b;if(!push_bounds(object,b))return false;
+    push_why=1;PushBounds b;if(!push_bounds(object,b))return false;
     const HullState saved=hull_save();const uint32_t feet=psx_mod_read_word(player+0x1c8);
     HullScratch scratch(cpu->gpr[29]);
     auto finish=[&](bool ok){hull_restore(saved);psx_mod_write_word(player+0x1c8,feet);return ok;};
@@ -232,27 +250,39 @@ static bool push_step_clear(CPUState* cpu,uint32_t object,int dx,int dz) {
     // same support and enough room for its full height. No gravity or puzzle
     // grid snapping: stop at the last supported position.
     psx_mod_write_word(player+0x1c8,b.y1);
+    // D66D: the headroom needed is the block's height, or less where the level
+    // placed it under a lower ceiling: level 9's room 21 block (type 979, 1026
+    // high) stands 130 into an 896 ceiling, and the original's own push moves
+    // it. The allowance is the smaller headroom of this sample where the block
+    // stands and at its authored placement, so it can always come back the way
+    // it went; a lower ceiling or lintel than both still stops it.
+    int32_t ax=0,az=0;
+    if(dx || dz)push_authored_offset(object,ax,az);
     for(int x:{b.x0+16,(b.x0+b.x1)/2,b.x1-16})for(int z:{b.z0+16,(b.z0+b.z1)/2,b.z1-16}) {
-        int32_t clearance=0;
-        if(!original_call(cpu,0x8007765c,scratch.point(0,x+dx,b.y1-64,z+dz),&clearance))return finish(false);
+        int32_t clearance=0,need=b.y1-b.y0-32;
+        if(dx || dz)for(int k=0;k<((ax || az)?2:1);++k) {
+            int32_t here=0;
+            if(original_call(cpu,0x8007765c,scratch.point(0,x+(k?ax:0),b.y1-64,z+(k?az:0)),&here) && here!=0xffff && here>0 && here<need)need=here;
+        }
+        push_why=2;if(!original_call(cpu,0x8007765c,scratch.point(0,x+dx,b.y1-64,z+dz),&clearance))return finish(false);
         const int32_t step=int32_t(psx_mod_read_word(player+0x1c4));
-        if(std::abs(int64_t(step))>48 || clearance<b.y1-b.y0-32 || clearance==0xffff)return finish(false);
+        push_why=3;push_why_step=step;push_why_clear=clearance;push_why_height=b.y1-b.y0;if(std::abs(int64_t(step))>48 || clearance<need || clearance==0xffff)return finish(false);
     }
     // Duke must also have supported floor behind him when pulling, and
     // standing clearance. This room query does not collide with the held box.
     psx_mod_write_word(player+0x1c8,feet);
     int32_t clearance=0;
     const int32_t px=int32_t(psx_mod_read_word(player+4)),pz=int32_t(psx_mod_read_word(player+12));
-    if(!original_call(cpu,0x8007765c,scratch.point(0,px+dx,int32_t(feet)-64,pz+dz),&clearance) ||
+    push_why=4;if(!original_call(cpu,0x8007765c,scratch.point(0,px+dx,int32_t(feet)-64,pz+dz),&clearance) ||
        std::abs(int64_t(int32_t(psx_mod_read_word(player+0x1c4))))>64 || clearance<0x370 || clearance==0xffff)return finish(false);
     // Sweep the leading face at foot and head height as well as checking
     // destination floors: thin walls cannot be crossed between samples.
     for(int x:{b.x0+16,b.x1-16})for(int z:{b.z0+16,b.z1-16})for(int y:{b.y0+32,b.y1-32}) {
         int32_t hit=0;
         const uint32_t from=scratch.point(0,x,y,z),to=scratch.point(1,x+dx,y,z+dz);
-        if(!original_call(cpu,0x800774cc,from,&hit,to) || hit)return finish(false);
+        push_why=6;if(!original_call(cpu,0x800774cc,from,&hit,to) || hit)return finish(false);
     }
-    int32_t hit=0;
+    int32_t hit=0;push_why=7;
     const uint32_t from=scratch.point(0,px,int32_t(feet)-0x370,pz),to=scratch.point(1,px+dx,int32_t(feet)-0x370,pz+dz);
     if(!original_call(cpu,0x800774cc,from,&hit,to) || hit)return finish(false);
     // Duke's nearby list is culled for his body and can discover an obstacle
@@ -279,14 +309,14 @@ static bool push_step_clear(CPUState* cpu,uint32_t object,int dx,int dz) {
                     const int64_t after=area(px+dx-220,px+dx+220,pz+dz-220,pz+dz+220,0);
                     const int64_t before=area(px-220,px+220,pz-220,pz+220,0);
                     const bool away=int64_t(dx)*(px-(q.x0+q.x1)/2)+int64_t(dz)*(pz-(q.z0+q.z1)/2)>0;
-                    if(after>before || (after && after==before && (dx || dz) && !away))return false;
+                    if(after>before || (after && after==before && (dx || dz) && !away)){push_why=8;push_why_object=other;return false;}
                 }
                 if(b.y0<q.y1-8 && b.y1>q.y0+8) {
                     const int64_t after=area(b.x0+dx,b.x1+dx,b.z0+dz,b.z1+dz,8);
                     const int64_t before=area(b.x0,b.x1,b.z0,b.z1,8);
                     // Only back out toward Duke, never on through the obstacle.
                     const bool pull=int64_t(dx)*(px-(b.x0+b.x1)/2)+int64_t(dz)*(pz-(b.z0+b.z1)/2)>0;
-                    if(after>before || (after && after==before && (dx || dz) && !pull))return false;
+                    if(after>before || (after && after==before && (dx || dz) && !pull)){push_why=8;push_why_object=other;return false;}
                 }
             }
         }
@@ -294,7 +324,7 @@ static bool push_step_clear(CPUState* cpu,uint32_t object,int dx,int dz) {
     };
     if(!list_clear(psx_mod_read_word(player+0x220)))return finish(false);
     const uint32_t rooms=psx_mod_read_word(0x800da454),count=psx_mod_read_word(0x800da47c);
-    if(count>128 || (count && (rooms<0x80010000 || rooms>0x80200000-count*88 || (rooms&3))))return finish(false);
+    push_why=9;if(count>128 || (count && (rooms<0x80010000 || rooms>0x80200000-count*88 || (rooms&3))))return finish(false);
     for(unsigned room=0;room<count;++room)
         if(!list_clear(psx_mod_read_word(rooms+88*room+0x48)))return finish(false);
     return finish(true);
@@ -436,5 +466,5 @@ static void push_manual_dispatch(CPUState* cpu,uint32_t ra) {
             hull_call(&sound,0x8006b270,0x7008,&ignored);push_sound_distance=0;
         }
     }
-    if(std::getenv("DNTTK_PUSH_TRACE"))std::fprintf(stderr,"ttk-push object=%08x pad=%u amount=%d moved=%d blocks=%u\n",push_manual_object,pad,amount,moved,push_manual_blocks);
+    if(std::getenv("DNTTK_PUSH_TRACE"))std::fprintf(stderr,"ttk-push object=%08x pad=%u amount=%d moved=%d blocks=%u why=%d by=%08x step=%d clear=%d height=%d\n",push_manual_object,pad,amount,moved,push_manual_blocks,push_why,push_why_object,push_why_step,push_why_clear,push_why_height);
 }

@@ -1073,6 +1073,14 @@ ready in under half a second, roughly twice as quick as before, and it is
 always drawn at full size. Pressing fire while it rises brings it straight up
 to fire. Drawing from holstered (left click, Scroll Lock) rises the same way;
 after ladders, mantles, E and water the weapon comes back just as quickly.
+Mantling with a two-handed gun (D66E, SIDEARM RETURN: AUTO, the default):
+**W + E** at a ledge starts the climb at once and the Desert Eagle comes up in
+Duke's free hand as he starts it (about a sixth of a second after E), so he
+climbs armed and can shoot the whole way. Once he stands, the moment you let go
+of fire (or at once if you are not firing) the gun you had rises in place of the
+Eagle, ready about a quarter of a second later, standing still or moving. With the Eagle already out it simply stays in
+his hand. With SIDEARM RETURN: NEVER, E puts the gun away for the climb as
+before, and it comes back when Duke is up.
 The next Pipe Bomb, grenade or stick of Dynamite after a throw keeps its own
 hand animation. The RPG rises with its twin tubes pulled in and dipped; as it
 comes into place the tubes swing up and slide out to the firing line and lock
@@ -2584,7 +2592,8 @@ caret, and you type and delete where it is:
 - **Shift+Left / Shift+Right** (with Ctrl for words) and **Shift+Home / End**
   select in the command line; **Ctrl+A** selects the whole line. Typing,
   Backspace or Delete replace or remove a selection in the line.
-- **Copy:** **Ctrl+C**, **Ctrl+Shift+C** or **Ctrl+Insert** copy the
+- **Clear:** **Ctrl+C** clears the command line, as in a terminal (D68).
+- **Copy:** **Ctrl+Shift+C** or **Ctrl+Insert** copy the
   selection, or the whole command line when nothing is selected.
 - **Paste** at the caret: **Shift+Insert**, **Ctrl+V**, **Ctrl+Shift+V** or a
   **right-click**. Middle-click does nothing. The text comes from the desktop
@@ -3068,6 +3077,10 @@ moved on, wherever it ended up, so pushing one into a recess or a corner no
 longer leaves it stuck (D08T11, awaiting playtest). Objects the level placed
 as fixed scenery, such as the street dumpster in level 5, still cannot be moved. A pushed object stops
 against bars, gates and frames like any wall, and so does Duke while pushing (D08T13).
+A block the level placed taller than the room's ceiling over it (the filing
+cabinet wall in PIG FACTORY, level 9 room 21) moves under that same ceiling;
+only a ceiling lower than where it was placed, or lower than where it stands,
+stops it (D66D).
 
 Mouse look keeps working while you hold an object. With global VIEW set to
 FIRST PERSON, **PUSH/PULL VIEW** in OPTIONS > ADVANCED > ACTION PERSPECTIVE
@@ -3383,11 +3396,12 @@ either side; `autoaim default` is EDuke32's 48) changes it for the session.
 On a ladder, chain, pole, climbing wall or ledge hang, left click swaps your
 selected weapon for the one-handed sidearm. **OPTIONS > ADVANCED > ITEMS >
 SIDEARM RETURN** decides what happens once Duke is back on the ground with the
-sidearm still out (after letting go armed or an armed pull-up). **NEVER** (the
-default): he keeps the sidearm until you choose a weapon. **AUTO**: he keeps
-the sidearm while you keep shooting, and your weapon comes back by itself
-about 0.75 seconds after your last shot; choosing a weapon yourself first
-keeps your choice. Holstering while still on a climb gives your selection back
+sidearm still out (after letting go armed, an armed pull-up or a mantle you
+shot through). **AUTO** (the default since D66E): he keeps the sidearm while
+you keep shooting, and your weapon comes back the moment you let go of fire
+once he is up, standing still or moving; choosing a
+weapon yourself first keeps your choice. **NEVER**: he keeps the sidearm until
+you choose a weapon. Settings saved before keep their choice. Holstering while still on a climb gives your selection back
 either way. Confirm applies and saves the choice immediately. Vanilla has no
 sidearm swap. The launcher accepts `--sidearm-return auto|never` (saves the
 preference); terminal `--settings` uses **A Sidearm return**.

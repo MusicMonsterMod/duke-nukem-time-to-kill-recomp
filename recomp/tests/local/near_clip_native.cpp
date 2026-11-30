@@ -79,6 +79,7 @@ extern "C" int psx_mod_gpu_host_vertex_mode(uint32_t a,uint32_t w,int32_t x,int3
     return psx_mod_gpu_host_vertex_coverage(a,w,x,y,z,u,v,d,coverage);
 }
 namespace ttk {bool night_vision_glow_object(){return test_glow;}}
+namespace ttk {bool wheel_list_owns(uint32_t){return false;}}   // D66A (hidden_level_look.cpp)
 static bool test_keycard=false;
 namespace ttk {
 struct KeycardRecolour {uint16_t clut=0,page=0,bank_clut=0;uint8_t rect[4]={0,0,0,0};};

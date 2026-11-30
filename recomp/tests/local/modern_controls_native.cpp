@@ -322,6 +322,7 @@ extern "C" void psx_dispatch_call(CPUState* cpu,uint32_t address,uint32_t) {
     cpu->pc=0;
 }
 namespace ttk {bool input_live_look(uint64_t&,double&,double&,double){return false;} void input_state_loaded(){}}
+namespace ttk {bool wheel_list_owns(uint32_t){return false;}}   // D66A (hidden_level_look.cpp)
 // D08K9: opt-in clip availability for landing ownership fixtures.
 static bool landing_clips;
 namespace ttk {bool anim_extra_clip(unsigned clip,uint32_t& first,uint32_t& count){
@@ -409,6 +410,8 @@ bool mission_open;bool mission_visible(){return mission_open;}void mission_close
 static bool modern;
 static bool running, jump_pending, auto_stow;
 bool input_auto_stow_pending(){return auto_stow;}
+bool input_restore_owned(){return false;}
+void input_restore_served(){}
 bool input_jump_pending(){return jump_pending;}
 void input_jetpack_started(bool){}
 bool input_take_jump(){bool result=jump_pending;jump_pending=false;return result;}
@@ -3344,7 +3347,7 @@ int main(int argc,char** argv) {
         assert(!ttk::climb_fire_hold_ready());
         ttk::modern=false;assert(!ttk::climb_weapon_ready() && !ttk::climb_stow_ready() && !ttk::climb_shot_ready());ttk::modern=true;
         // Let go armed with the swapped sidearm: on settled ground the
-        // original request switches back to the swapped weapon.
+        // swapped weapon comes back (D66E: its own draw at once).
         psx_mod_write_byte(p+0x3b8,0);psx_mod_write_half(p+0x74,187);psx_mod_write_byte(p+0x3ba,5);
         ttk::input.held[ttk::fire]=true;call(0x80043eb8,p,0,0x8004b60c,0x801ff000);ttk::input.held[ttk::fire]=false;
         assert(psx_mod_read_byte(p+0x3ba)==4 && std::strstr(ttk::controls_debug_json(),"\"swap_from\":5,"));
@@ -3354,7 +3357,7 @@ int main(int argc,char** argv) {
         ++ttk::input.sequence;call(0x8003ade4,c,p,0x80025ee8);assert(ttk::movement_ready() && !ttk::climb_weapon_ready());
         ++ttk::input.command_serial;call(0x80058120,p,0,0x80041c44,0x801ff000);
         assert(psx_mod_read_byte(p+0x3ba)==5 && (psx_mod_read_word(p+0x224)&4) && std::strstr(ttk::controls_debug_json(),"\"ground_restores\":1,"));
-        psx_mod_write_word(p+0x224,0);psx_mod_write_byte(p+0x3ba,4);
+        psx_mod_write_word(p+0x224,0);psx_mod_write_byte(p+0x3ba,4);psx_mod_write_byte(p+0x3b9,4);psx_mod_write_half(p+0x74,5);
         psx_mod_write_half(p+0x2c6+4*4,sidearm_ammo);psx_mod_write_half(p+0x2c4+4*4,sidearm_owned);
         std::puts("PASS: D08J6A climb fire-draw, sidearm swap and return, stow/shot gates, clips and Vanilla");
     }
@@ -4044,17 +4047,16 @@ int main(int argc,char** argv) {
         assert(json().find("\"armed_pullup\":false,")!=std::string::npos && !ttk::armed_pullup_fire_masked());
         // D08J8: an armed sidearm in a pull-up is shot-ready by the traversal rule.
         psx_mod_write_byte(p+0x22c,8);psx_mod_write_half(p+0x60,140);psx_mod_write_half(p+0x66,1486);assert(ttk::climb_shot_ready());
-        // Return: kept while fire is held and for 0.75 s after it.
+        // Return: kept while fire is held; D66E: the moment it is let go the
+        // switch is requested (out of a shot, from the sidearm's idle pose).
         psx_mod_write_byte(p+0x22c,0);psx_mod_write_half(p+0x60,63);psx_mod_write_word(p+0x224,0);
         ++ttk::input.sequence;call(0x8003ade4,c,p,0x80025ee8);assert(ttk::movement_ready());
         select();assert(psx_mod_read_byte(p+0x3ba)==4); // fire still held
+        ttk::clock_ms+=200;select();assert(psx_mod_read_byte(p+0x3ba)==4);
         ttk::input.held[ttk::fire]=false;
-        ttk::clock_ms+=500;select();assert(psx_mod_read_byte(p+0x3ba)==4 && !(psx_mod_read_word(p+0x224)&4));
-        assert(json().find("\"return_waits\":1,")!=std::string::npos);
-        ttk::input.held[ttk::fire]=true;select();ttk::input.held[ttk::fire]=false; // a tap restarts the pause
-        ttk::clock_ms+=500;select();assert(psx_mod_read_byte(p+0x3ba)==4);
-        ttk::clock_ms+=300;select();
+        select();
         assert(psx_mod_read_byte(p+0x3ba)==5 && (psx_mod_read_word(p+0x224)&4) && json().find("\"swap_from\":-1,")!=std::string::npos);
+        psx_mod_write_word(p+0x224,0);psx_mod_write_byte(p+0x3ba,4);
         // Refused by the original (still hanging): the block comes back, no pull-up tracked.
         hang_draw();ttk::input.held[ttk::move_forward]=true;update();assert(psx_mod_read_half(p+0x74)==149);
         ttk::input.held[ttk::move_forward]=false;update();
@@ -4066,9 +4068,9 @@ int main(int argc,char** argv) {
         assert(json().find("\"swap_from\":-1,")!=std::string::npos && json().find("\"return_cancels\":1,")!=std::string::npos);
         psx_mod_write_word(p+0x224,0);
         ttk::clock_ms+=1000;select();assert(!(psx_mod_read_word(p+0x224)&4));
-        // OPTIONS > SIDEARM RETURN NEVER (the default, unset here): the sidearm
-        // stays, the swap is forgotten.
-        ttk_live_env_set("DNTTK_SIDEARM_RETURN",nullptr);
+        // OPTIONS > SIDEARM RETURN NEVER (AUTO is the default since D66E): the
+        // sidearm stays, the swap is forgotten.
+        ttk_live_env_set("DNTTK_SIDEARM_RETURN","never");
         hang_draw();
         psx_mod_write_byte(p+0x22c,0);psx_mod_write_byte(p+0x22d,0);psx_mod_write_half(p+0x60,63);psx_mod_write_word(p+0x224,0);
         ++ttk::input.sequence;call(0x8003ade4,c,p,0x80025ee8);
@@ -4080,7 +4082,7 @@ int main(int argc,char** argv) {
         psx_mod_write_byte(p+0x3ba,4);
         psx_mod_write_half(p+0x2c6+4*4,sidearm_ammo);psx_mod_write_half(p+0x2c4+4*4,sidearm_owned);
         ++ttk::input.sequence;call(0x8003ade4,c,p,0x80025ee8);
-        std::puts("PASS: D08J7C armed one-handed pull-up handoff, handoff-only fire mask and view shots throughout, sidearm return timer, choice cancel, SIDEARM RETURN NEVER default and Vanilla");
+        std::puts("PASS: D08J7C armed one-handed pull-up handoff, handoff-only fire mask and view shots throughout, sidearm return timer, choice cancel, SIDEARM RETURN NEVER and Vanilla");
     }
     {
         // D08J6B: the hang-and-aim pose. Sidearm out on a mode 3 climb under

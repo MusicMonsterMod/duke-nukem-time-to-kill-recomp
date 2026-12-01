@@ -48,7 +48,8 @@ after an Xbox stick push.
 - **Headings** (settings pages and KEY BINDINGS) in a neutral silver: their
   glyph packets point at palette (1008,216), built each page from the
   lettering's live palette by brightness onto a silver ramp. A steel-blue
-  first try read too close to the highlight blue.
+  first try read too close to the highlight blue. Since D19B (note 592) the
+  headings are Stats beige and the silver is the descriptions' colour.
 - **Sliders**: the disc's slider (its 96x96 disc sprite squeezed onto a
   line) is replaced on our pages by original art at the lettering's density
   (`recomp/assets/ui/menu/`): a 6-texel track, gold up to the knob and a dark

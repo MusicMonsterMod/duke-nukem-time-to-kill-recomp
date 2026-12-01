@@ -480,6 +480,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D19AA](jobs/menus-ui.md) | Remove the Tab fast-forward key (Tab reserved for a future game action) | Done | - |
 | [D19AB](jobs/menus-ui.md) | FIRST-PERSON FOV and CAMERA DISTANCE moved to OPTIONS > DISPLAY after FRAME RATE (as in EDuke32) | Done | D19X, D19Y, D19N |
 | [D19AC](jobs/menus-ui.md#d19ac---crash-on-opening-options-from-the-pause-menu) | Crash on opening OPTIONS from the pause menu (D19AB regression) | Done (user-confirmed 2026-10-30) | D19AB; note 328 |
+| [D19AD](jobs/menus-ui.md#d19ad---game-speed-out-of-the-modernized-menus) | GAME SPEED out of the Modernized menus, held at 50 there; Vanilla keeps the original slider | Todo | D19B, D19N |
 | [D19Z](jobs/menus-ui.md#d19z---full-mouse-support-for-the-menu-ui) | Full mouse support for menu UI | Todo (backlog only) | D19; closeout includes D19Z1/Z3 |
 | [D19Z1](jobs/menus-ui.md#d19z1---design-and-implement-the-top-left-menu-back-control) | Top-left menu Back icon and control | Todo (backlog only) | D19Z core pointer support |
 | [D19Z2](jobs/menus-ui.md#d19z2---design-a-time-to-kill-mouse-cursor) | Design a Time to Kill mouse cursor | Todo (backlog only) | - |
@@ -494,7 +495,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D19P](jobs/menus-ui.md#d19p---death-screen-quit-to-menu-and-quit-game) | Death screen: QUIT becomes QUIT TO MENU, beside QUIT GAME (two quits read as the same thing) | Done (user-accepted 2026-10-19) | D19H, D19M |
 | [D19N](jobs/menus-ui.md#d19n---one-options-screen-the-rest-under-advanced) | Consolidate the original OPTIONS screens with ours: one plain OPTIONS screen for the everyday settings, the rest under ADVANCED; remove duplicated or conflicting settings | Done (user-accepted 2026-10-20) | D19, D19G |
 | [D19A](jobs/menus-ui.md#d19a--duke-font-assets-for-host-messages-and-modern-ui) | Duke font assets for host messages and modern UI | Done | D04 |
-| [D19B](jobs/menus-ui.md#d19b--responsive-modern-menu-navigation-and-transitions) | Responsive modern menu navigation and transitions | Todo | D02, D04 |
+| [D19B](jobs/menus-ui.md#d19b--responsive-modern-menu-navigation-and-transitions) | Responsive modern menu navigation and transitions: measured per route, even held repeat, controller repeat, no lost title taps; beige headings, silver descriptions | Done (user-accepted 2026-12-01) | D02, D04 |
 | [D19C](jobs/menus-ui.md#d19c---interim-more-responsive-original-menus) | Interim: more responsive original menus (faster cursor and screen response, no 10 Hz feel) | Done (user-accepted; closed 2026-10-30; demo-backed menus; loading spinner and full sweep in D19E) | D17T |
 | [D19D](jobs/menus-ui.md#d19d---interim-esc-backs-out-of-sub-menus-pc-friendly-menu-navigation) | Interim: Esc backs out of sub-menus; PC-friendly navigation where the mapped PS1 buttons fall short | Done (user-accepted) | D04, D17T |
 | [D19E](jobs/menus-ui.md#d19e---menu-responsiveness-close-out-loading-spinner-and-a-full-menu-sweep) | Menu responsiveness close-out: menus over the loading spinner are less responsive; sweep every frontend menu and screen for best response | Done (accepted 2026-10-18) | D19C, D17U |

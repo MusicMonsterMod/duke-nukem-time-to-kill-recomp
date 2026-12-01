@@ -1,4 +1,5 @@
 #include "pc_input.h"
+#include "menu_latency.h"
 #include "modern_controls.h"
 #include "host_osd.h"
 #include "inventory_hud.h"
@@ -83,6 +84,9 @@ static void note_menu_down(int code) {
     default: return;
     }
     if(menu_downs[k].load()<6)++menu_downs[k];
+    ttk_menu_press(0); // D19B diagnostics: event receipt
+    static const bool trace=std::getenv("DNTTK_MENU_TRACE")!=nullptr;
+    if(trace) std::fprintf(stderr,"[TTK menu trace] field %llu key down %d (menu key %d, %d waiting)\n",(unsigned long long)s_frame_count,code,k,menu_downs[k].load());
 }
 static uint64_t escape_start_deadline,escape_at;
 static bool quick_press(int code,int mods); // D20
@@ -802,6 +806,7 @@ void input_event(const SDL_Event& e) {
         if(e.wheel.direction==SDL_MOUSEWHEEL_FLIPPED)amount=-amount;
         if(!std::isfinite(amount) || !amount)return;
         const int step=amount>0?1:-1, pending=menu_wheel.load();
+        ttk_menu_press(0); // D19B diagnostics
         if(pending*step<0)menu_wheel.store(step);
         else if(std::abs(pending)<6)menu_wheel.store(pending+step);
     } else if (e.type == SDL_MOUSEWHEEL && captured && e.wheel.windowID == SDL_GetWindowID(window)) {

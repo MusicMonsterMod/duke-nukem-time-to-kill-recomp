@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-01 - Closed out: D19B (menu response); filed D19AD
+
+User accepted: menus highly responsive; settings section headings in Stats beige, descriptions in Menu silver, page titles kept gold. Filed D19AD: GAME SPEED only scales animation rates (about 13-15%) and does not suit Modernized; to be taken out of the Modernized menus and held at 50 there.
+
+## 2026-12-01 - D19B menu response (Needs playtest)
+
+Our menu pages measured per route (note 592): title taps about 100-110 ms press to screen at 120-180, pause about 80-90 ms, set by the guest's own image pace (10 Hz title tick, 30 Hz paused tick). Fixed: held repeat now 100 ms per step and one row per picture (was 67-100 ms, and some title pictures skipped a row), the controller D-pad repeats (it gave one step), and a title tap is no longer lost while the frontend reopens its main menu at an attract-demo scene change. Diagnostics `render_replay` -> `plugin.frontend.latency`, `DNTTK_MENU_TRACE`. Not seen on the real display. Proposed follow-ups: paused loop ticking every field while our pages are up, and a title menu layer redrawn at the present rate.
+
 ## 2026-12-01 - Closed out: D26M (console chains, straight exit)
 
 User accepted after a playtest: a pasted `goto 9 room 25; spawn enemy 57 x3; spawn enemy 95 x2` chain ran through the level travel, and `exit` ended the game at once.

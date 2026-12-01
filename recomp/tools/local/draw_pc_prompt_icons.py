@@ -337,9 +337,16 @@ MENU_PALETTE = [None, OUTLINE] + RAMP + GOLD + GROOVE
 MENU_BLUE = [None, OUTLINE] + RAMP + BLUE + GROOVE
 MENU_CELL_Y, MENU_CLUTS = 96, ((1008, 214), (1008, 215))
 HEADING_CLUT = (1008, 216)
-# The section headings' ramp (project palette, neutral silver, apart from the
-# rows' gold and the highlight's blue), applied by brightness to the
-# lettering's own palette at run time.
+DESC_CLUT = (1008, 217)
+# The section headings' ramp: the font picker's "Stats beige" (project
+# palette, the D20I LEVEL STATS values), its steps in brightness order (the
+# brightest also at 14), applied by brightness to the lettering's own palette
+# at run time (D19B; silver, then Title red, before).
+HEADING_RAMP = [(0, 0, 0), (24, 12, 4), (40, 20, 12), (60, 32, 20), (108, 68, 40), (128, 82, 52), (152, 100, 68), (168, 116, 80),
+                (188, 142, 102), (204, 172, 128), (220, 194, 152), (236, 216, 176), (244, 228, 196), (252, 240, 220), (252, 240, 220), (0, 0, 0)]
+# The settings descriptions' ramp (D19B): the D19F2 heading silver, neutral,
+# apart from the rows' gold, the highlight's blue and the headings' beige; in the
+# font picker as "Menu silver".
 SILVER = ['000000', '101012', '1c1c20', '2c2c30', '484850', '60606a', '787882', '90909a', 'a4a4ae',
           'b8b8c0', 'c8c8d0', 'd8d8de', 'e4e4ea', 'f0f0f4', 'fcfcff', '000000']
 O, F1, F2, F3, G1, G2, G3 = 1, 10, 11, 12, 13, 14, 15
@@ -433,16 +440,22 @@ def silver15():
     return [bgr15(tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))) for h in SILVER]
 
 
+def heading15():
+    return [bgr15(c) for c in HEADING_RAMP]
+
+
 def menu_inc_lines():
     cells = menu_cells()
     lines = ['// D19F2 menu sliders and scroll bar (assets/ui/menu/): cells in the HUD',
              '// sheet block rows 96-107 from x 993, palettes A (gold fill) and B (blue).',
              f'static constexpr uint16_t menu_cell_x={MENU_ART[0][1]},menu_cell_y={MENU_CELL_Y},menu_block_words=19,menu_block_rows=12;',
              f'static constexpr uint16_t menu_clut_x={MENU_CLUTS[0][0]},menu_clut_y={MENU_CLUTS[0][1]},menu_blue_clut_y={MENU_CLUTS[1][1]};',
-             f'static constexpr uint16_t heading_clut_x={HEADING_CLUT[0]},heading_clut_y={HEADING_CLUT[1]};']
+             f'static constexpr uint16_t heading_clut_x={HEADING_CLUT[0]},heading_clut_y={HEADING_CLUT[1]};',
+             f'static constexpr uint16_t desc_clut_x={DESC_CLUT[0]},desc_clut_y={DESC_CLUT[1]};']
     for tag, pal in (('menu', MENU_PALETTE), ('menu_blue', MENU_BLUE)):
         lines.append(f'static const uint16_t k_{tag}_clut[16]={{' + ','.join(f'0x{v:04x}u' for v in [0] + [bgr15(c) for c in pal[1:]]) + '};')
-    lines.append('static const uint16_t k_heading_ramp[16]={' + ','.join(f'0x{v:04x}u' for v in silver15()) + '};')
+    lines.append('static const uint16_t k_heading_ramp[16]={' + ','.join(f'0x{v:04x}u' for v in heading15()) + '};')
+    lines.append('static const uint16_t k_desc_ramp[16]={' + ','.join(f'0x{v:04x}u' for v in silver15()) + '};')
     block = [[0] * (19 * 4) for _ in range(12)]
     for name, x, row, words in MENU_ART:
         tex = cells[name]

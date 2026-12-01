@@ -61,6 +61,7 @@
 // the pad, and its text is hidden); CONFIRM hands it the result its own Cross
 // gives (documentation/179-d20b-statistics-screen.md).
 #include "game_menu.h"
+#include "menu_latency.h"
 #include "enemy_pool.h"
 #include "console_syntax.h"
 #include "hidden_titles.h"
@@ -946,19 +947,34 @@ void write_settings() {
 }
 
 // ---- input (from input_pad) ----
-struct Repeat {bool held=false;uint64_t next=0,since=0;};
+struct Repeat {bool held=false;uint64_t next=0,since=0,drawn=0,stepped=0;};
 Repeat rep_up,rep_down,rep_left,rep_right;
-// A press, then 350 ms, then every 80 ms while held (D19B: predictable repeat).
 // A press (a key-down event since the last read, so a tap shorter than the
 // gap between two reads still counts and a key held when the screen opened
-// does not), then 350 ms, then every 80 ms while held (D19B: predictable repeat).
+// does not), then 21 video fields (350 ms), then one step every 6 fields
+// (100 ms) while held, and never two steps in one drawn image.
+// D19B: our pages read keys at every field but are drawn once per guest image
+// (every 6 fields on the title, every 2 over the paused game). The old 80 ms
+// clock gave steps of 67-100 ms over the paused game and, on the title, two
+// steps in some images and none in others. 6 fields is a whole number of
+// images in both, so every step shows for the same time. since stays in ms
+// (slider acceleration).
+extern "C" uint64_t s_frame_count;
+constexpr uint64_t repeat_delay_fields=21, repeat_step_fields=6, repeat_wait_fields=12;
+uint64_t repeat_due=0;   // D19B diagnostics: the field the last repeat step was due
 int repeat(Repeat& r,bool held,int taps,uint64_t now) {
-    if(taps>0) {r.held=held;r.since=now;r.next=now+350;return taps;}
+    const uint64_t field=s_frame_count;
+    if(taps>0) {r.held=held;r.since=now;r.next=field+repeat_delay_fields;r.drawn=draws;r.stepped=field;return taps;}
     if(!held || !r.held) {r.held=false;return 0;}
-    if(now<r.next) return 0;
+    if(field<r.next) return 0;
+    // The last step is not on screen yet: wait for the page to be drawn (at
+    // most 12 fields, for screens drawn elsewhere such as the statistics).
+    if(draws==r.drawn && field<r.stepped+repeat_wait_fields) return 0;
+    repeat_due=r.next;
     // D19O: after a gap with no read the steps go on from now; replaying the
     // missed ones ran the cursor through the list in a burst.
-    r.next=now>r.next+80 ? now+80 : r.next+80;
+    r.next=field>r.next+repeat_step_fields ? field+repeat_step_fields : r.next+repeat_step_fields;
+    r.drawn=draws;r.stepped=field;
     return 1;
 }
 // More than five rows: the compact layout (14 apart), nine at a time.
@@ -1673,15 +1689,24 @@ QuickResult game_menu_quick(Quick q) {
 }
 
 // Sampled once per runtime pad poll. Keyboard events retain their existing path.
+// D19B: the d-pad each controller holds (PS1 bits, set = held). Every menu
+// read adds them to the held keys, so a held d-pad repeats like a held arrow
+// key (before, a controller gave one step per press however long it was held).
+std::atomic<uint16_t> pad_held[2]{};
+std::atomic<uint64_t> pad_held_field[2]{};   // the poll that set it (a pad unplugged mid-hold stops polling)
 bool game_menu_controller(unsigned seat,uint16_t buttons) {
     static uint16_t previous[2]={0xffff,0xffff};
     if(seat>=2) return false;
     const uint16_t pressed=previous[seat]&~buttons;
     previous[seat]=buttons;
+    pad_held_field[seat].store(s_frame_count);
+    pad_held[seat].store(enabled() && !(owned && page==Page::Character && seat==1) ? (uint16_t)(~buttons&0x00f0) : 0);
     if(!enabled()) return false;
     std::lock_guard<std::recursive_mutex> lock(mutex);
-    // Idle controller polls must not clear the keyboard's held-key repeat.
+    // Idle controller polls must not clear the keyboard's held-key repeat
+    // (the keyboard's read adds the held d-pad).
     if(!pressed) return owned;
+    ttk_menu_press(0); // D19B diagnostics: the poll that saw the press
     if(owned && page==Page::Character && seat==1) {
         if(pressed&0x80) second_character_cmds.push_back(Cmd::Left);
         if(pressed&0x20) second_character_cmds.push_back(Cmd::Right);
@@ -1697,7 +1722,21 @@ bool game_menu_controller(unsigned seat,uint16_t buttons) {
     return game_menu_input(k);
 }
 
+// D19B: a frontend tick that title_entry will turn into one of our title pages
+// (it runs under the same conditions); at most 12 fields, so the keys are never
+// held for a page that does not come.
+uint64_t title_gap_since=0, title_gap_taps=0;
+bool title_gap() {
+    // identity_ok as title_entry found it (authentic() here could run the check before init).
+    if(psx_mod_replay_active() || g_precise_mode || g_ls_mode || g_psx_call_bail || !identity_checked || !identity_ok ||
+       psx_mod_read_half(game_mode)!=0 || handoff!=Handoff::None || pending_state>=0) {title_gap_since=0;return false;}
+    const uint16_t state=psx_mod_read_half(fe_state);
+    if(!(state==6 || state==7 || state==state_difficulty || state==state_character)) {title_gap_since=0;return false;}
+    if(!title_gap_since) title_gap_since=s_frame_count;
+    return s_frame_count-title_gap_since<=12;
+}
 uint64_t drops=0; int drop_why=0; uint16_t drop_state=0, drop_sub=0;   // diagnostic
+uint64_t tap_drops=0; int tap_drop_why=0, tap_drop_page=0; uint16_t tap_drop_state=0, tap_drop_sub=0, tap_drop_mode=0;   // D19B diagnostic
 bool game_menu_input(const MenuKeys& keys) {
     if(!enabled()) return false;
     std::lock_guard<std::recursive_mutex> lock(mutex);
@@ -1705,9 +1744,19 @@ bool game_menu_input(const MenuKeys& keys) {
     // Taps that arrive while the menu cannot act yet wait for the next read.
     static MenuKeys carry;
     MenuKeys k=keys;
+    {
+        uint16_t held=0;
+        for(int p=0;p<2;++p) if(s_frame_count-pad_held_field[p].load()<=30) held|=pad_held[p].load();
+        k.up=k.up || (held&0x10);k.down=k.down || (held&0x40);
+        k.left=k.left || (held&0x80);k.right=k.right || (held&0x20);
+    }
     k.up_taps+=carry.up_taps;k.down_taps+=carry.down_taps;k.left_taps+=carry.left_taps;k.right_taps+=carry.right_taps;
     k.confirm_taps+=carry.confirm_taps;k.back_taps+=carry.back_taps;k.square_taps+=carry.square_taps;k.delete_taps+=carry.delete_taps;
     carry=MenuKeys{};
+    static const bool trace=std::getenv("DNTTK_MENU_TRACE")!=nullptr;
+    if(trace && (k.up_taps || k.down_taps || k.confirm_taps || k.back_taps))
+        std::fprintf(stderr,"[TTK menu trace] field %llu read taps u%d d%d c%d b%d: owned %d busy %d quitting %d handoff %d loading %d saving %d pending %d/%d/%d\n",
+            (unsigned long long)s_frame_count,k.up_taps,k.down_taps,k.confirm_taps,k.back_taps,owned?1:0,busy?1:0,quitting?1:0,(int)handoff,loading?1:0,saving?1:0,pending_sub,(int)pending_final,pending_state);
     // Busy drawing, or a screen change waits for the next tick: keys wait too.
     if(quitting) return owned;
     // D19J: starting a game; no key reaches the original handler meanwhile.
@@ -1737,12 +1786,30 @@ bool game_menu_input(const MenuKeys& keys) {
     // Return to MAIN MENU after that choice, not the setup-page stack.
     if(stats && psx_mod_read_word(players)==2 && k.back_taps) split_return_main=true;
     const MenuContext* c=stats ? nullptr : current_context();
+    // D19B: the frontend reopens its main menu (state 6, e.g. when an attract
+    // demo scene changes) or a savestate restores the original's pages (8, 9);
+    // title_entry makes them ours again at the next tick, before any handler
+    // reads the pad. Until then the keys stay ours and taps wait for that
+    // page: one in 24 title taps was lost in this gap.
+    if(!stats && title_gap()) {
+        if(k.up_taps || k.down_taps || k.left_taps || k.right_taps || k.confirm_taps || k.back_taps || k.square_taps || k.delete_taps) ++title_gap_taps;
+        carry=k;return true;
+    }
+    title_gap_since=0;
     if(stats ? !(owned && stats_open) : (!owned || !c || !our_screen(c,psx_mod_read_half(c->sub)))) {
         if(rep_up.held || rep_down.held || rep_left.held || rep_right.held || k.up || k.down) {
             ++drops; drop_why=!owned?1:!c?2:3; drop_state=psx_mod_read_half(fe_state); drop_sub=c?psx_mod_read_half(c->sub):0xffff;
         }
+        // D19B diagnostics: key-down events no page took.
+        if(k.up_taps || k.down_taps || k.left_taps || k.right_taps || k.confirm_taps || k.back_taps || k.square_taps || k.delete_taps) {
+            static const bool trace=std::getenv("DNTTK_MENU_TRACE")!=nullptr;
+            if(trace) std::fprintf(stderr,"[TTK menu trace] field %llu tap dropped: owned %d context %d state %u mode %u page %d\n",(unsigned long long)s_frame_count,owned?1:0,c?1:0,psx_mod_read_half(fe_state),psx_mod_read_half(game_mode),(int)page);
+            ++tap_drops; tap_drop_why=!owned?1:!c?2:3; tap_drop_state=psx_mod_read_half(fe_state); tap_drop_sub=c?psx_mod_read_half(c->sub):0xffff;
+            tap_drop_page=(int)page; tap_drop_mode=psx_mod_read_half(game_mode);
+        }
         rep_up=rep_down=rep_left=rep_right=Repeat{};
         key_wait_end();
+        ttk_menu_forget_press();
         return false;
     }
     // D19G: waiting for a new key, only that key counts.
@@ -1755,10 +1822,13 @@ bool game_menu_input(const MenuKeys& keys) {
         }
     }
     const uint64_t now=SDL_GetTicks();
-    for(int n=repeat(rep_up,k.up,k.up_taps,now);n>0;--n) move(-1);
-    for(int n=repeat(rep_down,k.down,k.down_taps,now);n>0;--n) move(1);
-    for(int n=repeat(rep_left,k.left,k.left_taps,now);n>0;--n) change(-1,now-rep_left.since);
-    for(int n=repeat(rep_right,k.right,k.right_taps,now);n>0;--n) change(1,now-rep_right.since);
+    // D19B diagnostics: one timed change per tap, repeat step or wheel notch.
+    int tap_steps=0,repeat_steps=0;
+    auto steps=[&](int n,int taps) {if(n>0) {if(taps>0) tap_steps+=n; else ++repeat_steps;} return n;};
+    for(int n=steps(repeat(rep_up,k.up,k.up_taps,now),k.up_taps);n>0;--n) move(-1);
+    for(int n=steps(repeat(rep_down,k.down,k.down_taps,now),k.down_taps);n>0;--n) move(1);
+    for(int n=steps(repeat(rep_left,k.left,k.left_taps,now),k.left_taps);n>0;--n) change(-1,now-rep_left.since);
+    for(int n=steps(repeat(rep_right,k.right,k.right_taps,now),k.right_taps);n>0;--n) change(1,now-rep_right.since);
     const bool camera_slider=page==Page::Options && screen>=0 && view_slider(screens[screen].rows[cursor]);
     for(int w=k.wheel;w>0;--w) {if(camera_slider)change(1,0);else move(-1);}
     for(int w=k.wheel;w<0;++w) {if(camera_slider)change(-1,0);else move(1);}
@@ -1766,6 +1836,9 @@ bool game_menu_input(const MenuKeys& keys) {
     else if(k.back_taps) back(stats ? 2 : c->mode);
     else if(k.square_taps) defaults();
     else if(k.delete_taps) delete_ask();
+    if(k.wheel) ttk_menu_change(menu_change_wheel,0);
+    else if(tap_steps || k.confirm_taps || k.back_taps || k.square_taps || k.delete_taps) ttk_menu_change(menu_change_tap,0);
+    else if(repeat_steps) ttk_menu_change(menu_change_repeat,ttk_menu_now_ms()-(double)(s_frame_count-repeat_due)*(1000.0/59.94));
     // D19J: any key keeps the main menu from going back to PRESS START.
     if(k.up || k.down || k.left || k.right || k.confirm || k.back || k.square || k.wheel || k.up_taps || k.down_taps
        || k.left_taps || k.right_taps || k.confirm_taps || k.back_taps || k.square_taps || k.delete_taps) title_activity=true;
@@ -1926,7 +1999,7 @@ struct Guest {
     // VRAM x, y, flags) in the text buffer's tail; the art and palettes are
     // loaded once a page by art_flush, linked last so the GPU runs it first.
     // Within OT slot 0 the first primitive added is drawn last (on top).
-    bool art_used=false,heading_used=false;uint16_t heading_source=0;
+    bool art_used=false,heading_used=false,desc_used=false;uint16_t heading_source=0;
     int units(int texels) {return texels*(int16_t)psx_mod_read_half(0x800d22a4)/320;}
     void art(const MenuArt& a,int x,int y,bool blue,int w=-1,int h=-1) {
         if(!ok) return;
@@ -1976,33 +2049,36 @@ struct Guest {
         art(art_thumb_bottom,gx,y0+th-4,false);
         for(int y=g0;y<g1;y+=7) art(art_groove,gx,y,false,-1,std::min(7,g1-y));
     }
-    // A section heading in silver: the lettering's own palette recoloured by
-    // brightness (art_flush builds it from live VRAM).
-    void say_heading(const char* s,int x,int y,uint32_t flags) {
+    // Text in a project palette: the lettering's own palette recoloured by
+    // brightness (art_flush builds it from live VRAM). D19B: section headings
+    // in Stats beige (the D20I LEVEL STATS values), descriptions in the D19F2 silver.
+    void say_recoloured(const char* s,int x,int y,uint32_t flags,uint16_t clut_x,uint16_t clut_y) {
         const uint32_t before=psx_mod_read_word(glyph_next);
         say(s,x,y,flags);
-        each_glyph(before,psx_mod_read_word(glyph_next),1,[this](uint32_t p) {
+        each_glyph(before,psx_mod_read_word(glyph_next),1,[this,clut_x,clut_y](uint32_t p) {
             if(!heading_source) heading_source=psx_mod_read_half(p+14);
-            psx_mod_write_half(p+14,(uint16_t)(heading_clut_y<<6|heading_clut_x>>4));
+            psx_mod_write_half(p+14,(uint16_t)(clut_y<<6|clut_x>>4));
         });
-        heading_used=true;
     }
+    void say_heading(const char* s,int x,int y,uint32_t flags) {say_recoloured(s,x,y,flags,heading_clut_x,heading_clut_y);heading_used=true;}
+    void say_desc(const char* s,int x,int y,uint32_t flags) {say_recoloured(s,x,y,flags,desc_clut_x,desc_clut_y);desc_used=true;}
     void art_flush() {
-        if(!ok || (!art_used && !heading_used)) return;
-        uint16_t steel[16]{};
-        bool steel_ok=false;
-        if(heading_used && heading_source) if(const uint16_t* vram=gpu_get_vram()) {
+        if(!ok || (!art_used && !heading_used && !desc_used)) return;
+        uint16_t steel[16]{},desc[16]{};
+        bool steel_ok=false,desc_ok=false;
+        if((heading_used || desc_used) && heading_source) if(const uint16_t* vram=gpu_get_vram()) {
             const uint16_t* gold=vram+(heading_source>>6)*1024+(heading_source&63)*16;
             for(int i=0;i<16;++i) {
                 const uint16_t c=gold[i];
-                if(!(c&0x7fffu)) {steel[i]=c;continue;}
-                const int lum=((c&31)*3+((c>>5)&31)*6+((c>>10)&31))*14/(31*10);
-                steel[i]=(uint16_t)(k_heading_ramp[std::clamp(lum,1,14)]|(c&0x8000u));
+                if(!(c&0x7fffu)) {steel[i]=desc[i]=c;continue;}
+                const int lum=std::clamp(((c&31)*3+((c>>5)&31)*6+((c>>10)&31))*14/(31*10),1,14);
+                steel[i]=(uint16_t)(k_heading_ramp[lum]|(c&0x8000u));
+                desc[i]=(uint16_t)(k_desc_ramp[lum]|(c&0x8000u));
             }
-            steel_ok=true;
+            steel_ok=heading_used;desc_ok=desc_used;
         }
         const unsigned block=menu_block_words*menu_block_rows/2;
-        const unsigned words=1+(art_used?3+block+2*(3+8):0)+(steel_ok?3+8:0)+1;
+        const unsigned words=1+(art_used?3+block+2*(3+8):0)+(steel_ok?3+8:0)+(desc_ok?3+8:0)+1;
         uint32_t load=psx_mod_read_word(glyph_next);
         const uint32_t start=psx_mod_read_word(glyph_next+4),end=psx_mod_read_word(glyph_next+8);
         if(end<load+4*words) load=start;
@@ -2022,9 +2098,10 @@ struct Guest {
             palette(menu_clut_x,menu_blue_clut_y,k_menu_blue_clut);
         }
         if(steel_ok) palette(heading_clut_x,heading_clut_y,steel);
+        if(desc_ok) palette(desc_clut_x,desc_clut_y,desc);
         put(0x01000000u);
         call(0x8002bc18,0,load,0,0);
-        art_used=heading_used=false;
+        art_used=heading_used=desc_used=false;
     }
     // D19F: the prompt button 0x8008b678 just added (the last 40-byte packet
     // of the ring at 0x800d67a8, a POLY_FT4 in the HUD sheet's texture page)
@@ -2223,7 +2300,7 @@ void draw_settings(Guest& g,const Geometry& geo) {
     std::vector<std::string> lines;
     wrap(g,desc.c_str(),geo.w*3/4,lines);
     const int ybase=-geo.y0-(geo.h>>4)-19-14-12*((int)std::min<size_t>(lines.size(),2)-1);
-    for(size_t l=0;l<lines.size() && l<2;++l) g.say(lines[l].c_str(),0,ybase+12*(int)l,font_small|centre);
+    for(size_t l=0;l<lines.size() && l<2;++l) g.say_desc(lines[l].c_str(),0,ybase+12*(int)l,font_small|centre);
     prompts(g,geo,true);
     g.art_flush();
 }
@@ -2260,7 +2337,6 @@ void draw_keys(Guest& g,const Geometry& geo) {
     }
     if(top>0 || top+key_rows_visible<key_row_count)
         g.scroll_bar(scroll_x(geo),y0-2,y0+spacing*key_rows_visible-6,top,key_rows_visible,key_row_count);
-    g.art_flush();
     std::string desc=key_note;
     std::vector<std::string> lines;
     if(!desc.empty()) wrap(g,desc.c_str(),geo.w*3/4,lines);
@@ -2269,7 +2345,8 @@ void draw_keys(Guest& g,const Geometry& geo) {
     else wrap(g,(std::string(key_rows[cursor].label)+". CONFIRM, THEN PRESS THE NEW KEY").c_str(),geo.w*3/4,lines);
     const int py=-geo.y0-(geo.h>>4)-19;
     const int ybase=py-14-12*((int)std::min<size_t>(lines.size(),2)-1);
-    for(size_t l=0;l<lines.size() && l<2;++l) g.say(lines[l].c_str(),0,ybase+12*(int)l,font_small|centre);
+    for(size_t l=0;l<lines.size() && l<2;++l) g.say_desc(lines[l].c_str(),0,ybase+12*(int)l,font_small|centre);
+    g.art_flush();   // D19B: after the description, whose silver palette it loads
     if(key_wait) {g.prompt(icon_triangle,"CANCEL",0,py);return;}
     g.prompt(icon_select,"SELECT",-geo.w/4,py);
     g.prompt(icon_cross,"CHANGE",0,py);
@@ -3386,6 +3463,11 @@ void title_entry(CPUState* cpu) {
     savestate_check();
     if(handoff==Handoff::Armed) handoff=Handoff::None; // the handler never ran
     const uint16_t state=psx_mod_read_half(fe_state);
+    // D19B (developer, DNTTK_MENU_TRACE): frontend state changes at tick entry.
+    static const bool trace=std::getenv("DNTTK_MENU_TRACE")!=nullptr;
+    static uint32_t traced=0xffffffffu;
+    const uint32_t now_state=(uint32_t)state<<16|psx_mod_read_half(contexts[0].sub);
+    if(trace && now_state!=traced) {std::fprintf(stderr,"[TTK menu trace] field %llu tick state %u sub %u owned %d page %d demo %u\n",(unsigned long long)s_frame_count,state,psx_mod_read_half(contexts[0].sub),owned?1:0,(int)page,psx_mod_read_half(demo_load));traced=now_state;}
     // D19R: the card probe (state 1) and the file read (state 2) block the
     // main loop in the BIOS card driver, which advances once per VBlank, for
     // about 90 fields with nothing new on screen. Those VBlanks run unpaced:
@@ -3439,6 +3521,7 @@ void draw_page(CPUState* cpu,const MenuContext* c) {
     if(image==last_image && cpu->gpr[31]==last_draw_ra) {++skip_image;skip_ra=cpu->gpr[31];return;}
     ++drawn_calls;
     last_image=image;last_draw_ra=cpu->gpr[31];
+    ttk_menu_drawn(); // D19B diagnostics
     if(page!=Page::Load && page!=Page::LoadAsk && page!=Page::Save && page!=Page::SaveAsk && page!=Page::DeleteAsk) thumb_hide();
     busy=true;
     {
@@ -3838,13 +3921,14 @@ extern "C" int ttk_load_ui_present_ready() {
 
 extern "C" const char* ttk_game_menu_json() {
     using namespace ttk;
-    static char buffer[1280];
-    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu],\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu]}",
+    static char buffer[1536];
+    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu],\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu}",
         psx_mod_read_half(settings_word),psx_mod_read_half(game_speed),(unsigned long long)enforced,(unsigned long long)card_packs,(unsigned long long)card_loads,card.auto_aim?"true":"false",
         owned?"true":"false",(int)page,screen,cursor,top,(int)list.size(),(unsigned long long)entries,(unsigned long long)draws,(unsigned long long)writes,
         (unsigned long long)finals,(int)handoff,pending_state,loading?"true":"false",(unsigned long long)card_skips,(unsigned long long)card_hidden,(unsigned long long)psx_mod_unpaced_vblanks(),identity_checked?(identity_ok?"true":"false"):"null",(unsigned long long)drops,drop_why,drop_state,drop_sub,(unsigned long long)skip_owned,(unsigned long long)skip_screen,(unsigned long long)skip_image,(unsigned long long)drawn_calls,skip_ra,quick_slot,direct_open?1:0,(int)direct,stats_open?1:0,stats_wait,(unsigned long long)stats_entries,(unsigned long long)stats_continues,
         death_scene?1:0,(unsigned)death_state,(unsigned long long)death_holds,(unsigned long long)death_opens,(unsigned long long)death_returns,
-        (unsigned long long)level_card.shown,level_card.left,(unsigned long long)glyph_wraps[0],(unsigned long long)glyph_wraps[1]);
+        (unsigned long long)level_card.shown,level_card.left,(unsigned long long)glyph_wraps[0],(unsigned long long)glyph_wraps[1],
+        (unsigned long long)tap_drops,tap_drop_why,tap_drop_page,(unsigned)tap_drop_mode,(unsigned)tap_drop_state,(unsigned)tap_drop_sub,(unsigned long long)title_gap_taps);
     return buffer;
 }
 

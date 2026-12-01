@@ -16,6 +16,7 @@ extern "C" int ttk_aim_crosshair_enabled(void) {
     return 1;
 }
 extern "C" const char* ttk_fast_timing_json(void) { return "{}"; }
+extern "C" void ttk_menu_press(double) {} // D19B: menu timing diagnostics (menu_latency.cpp)
 extern "C" void ttk_aim_toggle_crosshair(void) {
     crosshair_forced=ttk_aim_crosshair_enabled()?0:1;
 }

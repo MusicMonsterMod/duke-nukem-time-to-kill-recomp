@@ -2307,6 +2307,11 @@ the PS1 buttons. The keyboard works the same way on every menu screen:
 | **Escape** or **Backspace** | Back one level / cancel (Triangle) |
 | **X** / **C** / **Z** / **V** | Cross / Circle / Triangle / Square, for the buttons the screen shows |
 
+Holding an arrow key, or a controller's D-pad, repeats the move: one step,
+a pause of about a third of a second, then one step every tenth of a second,
+evenly, one row per picture (D19B). Every tap counts once, also when the
+title menu is being redrawn as an attract demo scene changes behind it.
+
 - **Title main menu:** ONE PLAYER, TWO PLAYER, LOAD GAME, OPTIONS and QUIT
   GAME, in the original's look over the attract demo. Arrows or the wheel
   choose (hold to repeat), Enter confirms. ONE PLAYER opens CHOOSE DIFFICULTY

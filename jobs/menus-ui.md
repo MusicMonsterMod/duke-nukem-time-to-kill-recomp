@@ -86,7 +86,11 @@ Do not silently download substitute assets or remove original credits.
 
 ### D19B — Responsive modern menu navigation and transitions
 
-**Todo; deferred with D19 menu design.** The user wants the responsiveness
+**Done (user-accepted 2026-12-01), [note 592](../documentation/592-d19b-menu-response.md).** User accepted. Follow-up: D19AD (GAME SPEED).
+Measured our menu pages (title, OPTIONS, pause) per route and fixed uneven
+held repeat, the missing controller repeat and a lost title tap; press-to-screen
+latency stays at the guest's image pace (budgets in the note). Earlier status:
+Todo; deferred with D19 menu design. The user wants the responsiveness
 overhaul done on the hacked original in-game menu as part of the D19 design
 (2026-09-29). User reports the menu system is clunky,
 laggy and has terrible responsiveness. Profile navigation, selection, back,
@@ -101,6 +105,54 @@ predictable, rapid navigation/back works, and modern transitions do not impose
 avoidable dead time. Define budgets from measurements, not an unsupported FPS
 promise. Preserve safe pause/resume, focus handling, settings, audio/FMV and the
 original-menu option. No global simulation-speed change to make menus feel fast.
+
+#### Work log 2026-12-01 - measured, even repeat, no lost taps
+
+- Diagnostics: `menu_latency.cpp` times every visible change of our pages
+  (press, read, drawn, first present showing it; replay redraws and the paused
+  game's own images), `render_replay` -> `plugin.frontend.latency`;
+  `tap_drops`, `title_gap_taps`, `DNTTK_MENU_TRACE`. Harness
+  `recomp/analysis/d19b-menus` (local): steer-file keys stamped on SDL's
+  clock, a virtual Xbox 360 pad (uinput) for the controller route.
+- Baseline at 120: title taps 106 ms mean (70-127), one tap in 16-24 lost;
+  pause taps 82 ms (72-105); held repeat uneven (pause steps shown 67 / 100 ms
+  apart in turn, title images moving two rows or none); a held controller
+  D-pad gave one step in 2 s.
+- Fixes (`game_menu.cpp`): repeat in fields, 21 then every 6 (100 ms), at most
+  one step per drawn image; the held D-pad joins the held keys (stale after
+  30 fields); in the frontend's state 6 / 8 / 9 gap before `title_entry` makes
+  the page ours again, keys stay ours and taps wait (at most 12 fields). An
+  early version called the identity check before init and kept the original
+  menus; fixed before the measurements below.
+- After, at 60 / 120 / 180: title taps 138 / 99-131 / 103 ms, pause taps
+  89 / 87 / 79 ms, every tap one step (16/16, 24/24, 12/12; three traced
+  180 Hz runs: every key-down that arrived moved the cursor once), held repeat
+  100 ms per step (pause exactly, title within one present), controller taps
+  95 ms 16/16 and its hold 18 steps 100 ms apart. Vanilla keeps the original
+  main menu. Unit tests (300) and `ttk-input-test` pass.
+- Not changed: the guest's pace. Proposed follow-ups in the note: tick the
+  paused loop every field while our pages are up (about -30 ms), and a title
+  menu layer redrawn at the present rate (frame replay).
+- Not verified: the real display and the user's feel; death list, LOAD / SAVE
+  GAME and statistics share the path but were not measured; mouse is the
+  wheel only (D19Z).
+
+#### Work log 2026-12-01 - playtest; red headings, silver descriptions
+
+- The user found the menus highly responsive and asked, before closing, for
+  the settings section headings in the title red and descriptions in another
+  colour than the rows.
+- Headings now use the Title red ramp (D43, font picker "Title red
+  (project)"); descriptions on the settings pages and KEY BINDINGS use the
+  D19F2 silver (added to the font picker as "Menu silver (project)") at the
+  free palette (1008,217). Generated through `draw_pc_prompt_icons.py --inc`.
+  Offscreen shots of ADVANCED, CONTROLS and KEY BINDINGS; 300 tests pass.
+  Note 592.
+- The user found the red wrong for those titles and kept the silver
+  descriptions: headings now use the font picker's Stats beige (D20I), its
+  steps in brightness order. Offscreen shots of ADVANCED and KEY BINDINGS.
+  The page titles stay gold (user choice).
+- Closed out 2026-12-01: User accepted. Filed D19AD (GAME SPEED).
 
 ### D19C - Interim: more responsive original menus
 
@@ -1671,6 +1723,31 @@ vector; it crashed whenever that memory held an invalid pointer. Fix: guard
 with `screen>=0`. Reproduced offscreen on the previous build (5 of 6 runs
 died, same stack); fixed build 10 of 10 survived on UI slots 11 and 2 with
 the OPTIONS list confirmed open. Remaining: user playtest.
+
+### D19AD - GAME SPEED out of the Modernized menus
+
+**Todo. Opened 2026-12-01 during the D19B playtest.** The user found the
+GAME SPEED slider (ADVANCED > ORIGINAL GAME) had no visible effect. Read from
+the original's apply routine `0x80089920`: with d = GAME SPEED - 50 it sets
+Duke's animation rate base `0x800c3c80` = 4600 + 14d (read into `player+0xb0`
+at `0x80041478`, plus `player+0x8a2`; a fixed 0x1000 in the frontend and the
+attract demo, flag `0x800bda74`) and the enemies' `0x800c3d14` = 5350 + 14d
+(doubled on difficulty 3, capped at 7168; into each enemy's `+0xb0` / `+0xb2`
+at `0x80065138`). So it scales animation playback about 13-15% either way, not
+the game clock. In Modernized, Duke's movement runs at its own pace, so the
+row promises more than it does, and values away from 50 would put
+animation-timed Modernized work (the held-fire clock, mantles, ladders,
+landings, jumps) out of step. The user chose to take it out of Modernized.
+
+Scope: measure first (Duke's rate and run distance, an enemy's rate, at 0 /
+50 / 100 in Modernized and Vanilla); remove the row from the Modernized
+ADVANCED page; hold the value at 50 in Modernized as the original controller
+layout is held (a card saved at another value must not apply there); Vanilla
+keeps the original GAME SETTINGS slider and the card's value.
+
+**Acceptance:** measured effect recorded; no GAME SPEED row in the Modernized
+menus; Modernized plays at 50 whatever the card holds; Vanilla's slider and
+saved value unchanged; GAME_MANUAL updated.
 
 ### D20 - EDuke32-style quick save and quick load
 

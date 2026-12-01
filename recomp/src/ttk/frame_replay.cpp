@@ -24,6 +24,7 @@
 #include "ttk_register.h"
 #include "mod_plugins.h"
 #include "game_menu.h"
+#include "menu_latency.h"
 #include "pc_input.h"
 #include "modern_controls.h"
 #include "weapon_aim.h"
@@ -517,6 +518,8 @@ struct Frame {
     uint32_t menu=0;       // D19C: frontend state and cursor (diagnostic)
     bool menu_mode=false;  // D19E: captured in game mode 0 (frontend menus can be drawn)
     uint32_t shows[max_jobs]; // D19C: menu signature of the image each redraw is drawn from
+    uint32_t menu_rev=0;      // D19B: our menu page revision drawn into this image (diagnostic)
+    uint32_t shows_rev[max_jobs]; // D19B: the revision each redraw shows
     FlashState flash;      // D39B: the screen flash at composition
     bool night_vision=false;   // D08A44: the Duke 3D night-vision look at composition
     uint32_t duke_word=0;  // D39E trace: Duke's word 0 at composition (bit 0x20000 frozen)
@@ -1112,8 +1115,9 @@ void blend_time_report(uint64_t serial) {
 }
 // Build and submit one redraw job of base toward next at alpha.
 uint32_t submitted_menu=0;   // D19C: menu signature of the image the last job draws from
+uint32_t submitted_rev=0;    // D19B: our menu revision of that image
 int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_ms) {
-    submitted_menu=base.menu;
+    submitted_menu=base.menu; submitted_rev=base.menu_rev;
     // Callers store this job at base.njobs.
     const int view_at=base.njobs<max_jobs ? base.njobs : -1;
     if(view_at>=0) base.view_ok[view_at]=false;
@@ -1132,7 +1136,7 @@ int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_
         // Tagged with the base serial (released with the base frame).
         const int job=psx_mod_replay_submit(drawn.slot,param_buffer,len,base.serial);
         if(job>=0) ++submits;
-        submitted_menu=drawn.menu;
+        submitted_menu=drawn.menu; submitted_rev=drawn.menu_rev;
         return job;
     }
     if(base.frontend && next.frontend && !next.loading && frontend_newest()) {
@@ -1146,7 +1150,7 @@ int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_
         // list (released with it, before the newer frame's slot is reused).
         const int job=psx_mod_replay_submit(next.slot,param_buffer,len,base.serial);
         if(job>=0) ++submits;
-        submitted_menu=next.menu;
+        submitted_menu=next.menu; submitted_rev=next.menu_rev;
         return job;
     }
     submitted_menu=base.menu;
@@ -1156,6 +1160,7 @@ int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_
     const bool fp=late_fp_blend()>=0.999;
     const bool newer=late && fp && world_draw>=1 && &next!=&base && !base.frontend && !next.frontend && next.serial==base.serial+1;
     const Frame& drawn=newer ? next : base;
+    submitted_rev=drawn.menu_rev;
     const Frame* back=alpha>1.0 ? frame_by_serial(base.serial-1) : nullptr;
     if(back && (back->frontend || !back->xf_done)) back=nullptr;
     extrap.on=back!=nullptr;
@@ -1317,7 +1322,7 @@ void submit_due(const PSXModPresentInfo* info,Frame* shown) {
             const int job=submit_job(*f,*to,alpha,!f->frontend,look_ms);
             if(job<0) return;   // no free worker job: try again at the next tick
             const int n=f->njobs++;
-            f->alpha[n]=(float)alpha; f->failed[n]=false; f->jobs[n]=job; f->submitted[n]=true; f->shows[n]=submitted_menu;
+            f->alpha[n]=(float)alpha; f->failed[n]=false; f->jobs[n]=job; f->submitted[n]=true; f->shows[n]=submitted_menu; f->shows_rev[n]=submitted_rev;
             f->look_time[n]=look_ms; f->late_yaw[n]=last_late_yaw; f->target[n]=t; f->submit_ms[n]=now_ms; ++late_jit;
             static const bool log=std::getenv("DNTTK_LATE_LOG")!=nullptr;
             if(log) std::fprintf(stderr,"[late] serial %llu k %d t %+.1f now %+.1f end %+.1f alpha %.2f pending %d n %d\n",
@@ -1555,6 +1560,7 @@ void capture(CPUState* cpu,int kind) {
     f->logo=f->loading ? drawn_logo_angle() : 0;
     f->menu_mode=psx_mod_read_half(game_mode)==0;
     f->menu=kind==frontend_image || (f->loading && f->menu_mode) ? menu_signature() : 0;
+    f->menu_rev=ttk_menu_drawn_rev();
     if(f->menu && f->menu!=captured_menu) {
         // D19C diagnostics: a new menu image. Pair it with a press made since
         // the previous change (within 1 s).
@@ -2490,6 +2496,8 @@ void trace(const PSXModPresentInfo* info,double alpha,const Frame* f,int shown,b
     else if(shown==-1) last_look=0;
     e.age=last_look>0 ? (float)(e.t*1000-last_look) : -1.0f;
     e.njobs=f?(int8_t)f->njobs:0; e.ready=0; e.cached=0;
+    // D19B diagnostics: the first present showing our menu page's revision.
+    if(f && shown>=0) ttk_menu_shown(f->shows_rev[shown],e.t*1000.0);
     // D19C diagnostics: the first present showing a new menu image.
     if(f && shown>=0 && f->frontend && f->menu_mode) {
         const uint32_t m=f->shows[shown];
@@ -2510,6 +2518,8 @@ void trace(const PSXModPresentInfo* info,double alpha,const Frame* f,int shown,b
 int timeline_provider(const PSXModPresentInfo* info) {
     static bool suspended=false;
     if(!replay_context()) {
+        // D19B diagnostics: the guest's own image is on screen.
+        if(info->due && info->frequency) ttk_menu_present(psx_mod_present_flips(),1000.0*(double)info->now/(double)info->frequency);
         if(info->due && menu_hold()) {++menu_held;trace(info,0,nullptr,-2,false);return last_shown_cache+1;}
         if(!info->due && menu_hold()) return 0;
         suspended=true;return 0;
@@ -2563,7 +2573,7 @@ int timeline_provider(const PSXModPresentInfo* info) {
         if(next==f) ++menu_alone_jobs;
         const int i=f->njobs++;
         f->alpha[i]=(float)alpha;f->jobs[i]=job;f->failed[i]=false;f->submitted[i]=true;
-        f->shows[i]=submitted_menu;
+        f->shows[i]=submitted_menu; f->shows_rev[i]=submitted_rev;
         f->target[i]=t;f->look_time[i]=look_ms;f->late_yaw[i]=last_late_yaw;f->submit_ms[i]=now_ms;++late_jit;
     }
     if(!info->due) {
@@ -3420,11 +3430,11 @@ const char* frame_replay_debug_json() {
         n+=std::snprintf(buffer+n,sizeof buffer-n,",\"redraw_only\":%s",redraw_only_json());
         n+=std::snprintf(buffer+n,sizeof buffer-n,",\"security_feed\":{\"submits\":%llu,\"images\":%llu,\"lost\":%llu,\"job\":%d,\"drawing\":%s,\"monitor\":%s}",
             (unsigned long long)feed_submits,(unsigned long long)feed_images,(unsigned long long)feed_lost,feed_job,feed_drawing?"true":"false",security_monitor_debug_json());   // D53A
-        n+=std::snprintf(buffer+n,sizeof buffer-n,",\"timeline\":{\"slack_ms\":%.2f,\"pose_lag_ms\":%.2f,\"oldest_age_ms\":%.2f,\"future_evictions\":%llu,\"world_delay_ms\":%.1f,\"world_delay_wanted_ms\":%.1f,\"world_delay_fixed\":%s,\"pair_age_p99_ms\":%.1f,\"presents\":%llu,\"starved\":%llu,\"margin_scale\":%.2f,\"submit_samples\":%u,\"ahead_ms\":[%.2f,%.2f,%.2f,%.2f],\"need_ms\":[%.2f,%.2f,%.2f,%.2f],\"world_draw\":%d,\"extrap_ms\":%.1f,\"extrapolated\":%llu},\"frontend\":{\"live\":%s,\"captures\":%llu,\"resets\":%llu,\"interval_ms\":%.1f,\"delay_ms\":%.1f,\"input\":%s,\"newest\":%s,\"kept\":%llu,\"alone\":%llu,\"held\":%llu,\"game_menu\":%s,\"menu\":%s},\"loading\":{\"live\":%s,\"captures\":%llu,\"resets\":%llu,\"interval_ms\":%.1f},\"trace\":\"",response_slack,response_pose_lag,response_oldest_age,(unsigned long long)response_future_evictions,world_delay_ms,world_delay_wanted,world_delay_fixed?"true":"false",pair_age_p99,(unsigned long long)timeline_presents,(unsigned long long)timeline_starved,
+        n+=std::snprintf(buffer+n,sizeof buffer-n,",\"timeline\":{\"slack_ms\":%.2f,\"pose_lag_ms\":%.2f,\"oldest_age_ms\":%.2f,\"future_evictions\":%llu,\"world_delay_ms\":%.1f,\"world_delay_wanted_ms\":%.1f,\"world_delay_fixed\":%s,\"pair_age_p99_ms\":%.1f,\"presents\":%llu,\"starved\":%llu,\"margin_scale\":%.2f,\"submit_samples\":%u,\"ahead_ms\":[%.2f,%.2f,%.2f,%.2f],\"need_ms\":[%.2f,%.2f,%.2f,%.2f],\"world_draw\":%d,\"extrap_ms\":%.1f,\"extrapolated\":%llu},\"frontend\":{\"live\":%s,\"captures\":%llu,\"resets\":%llu,\"interval_ms\":%.1f,\"delay_ms\":%.1f,\"input\":%s,\"newest\":%s,\"kept\":%llu,\"alone\":%llu,\"held\":%llu,\"game_menu\":%s,\"menu\":%s,\"latency\":%s},\"loading\":{\"live\":%s,\"captures\":%llu,\"resets\":%llu,\"interval_ms\":%.1f},\"trace\":\"",response_slack,response_pose_lag,response_oldest_age,(unsigned long long)response_future_evictions,world_delay_ms,world_delay_wanted,world_delay_fixed?"true":"false",pair_age_p99,(unsigned long long)timeline_presents,(unsigned long long)timeline_starved,
             world_delay_margin_scale,submit_sample_count,
             sample_pct(submit_ahead_samples,submit_sample_count,0),sample_pct(submit_ahead_samples,submit_sample_count,500),sample_pct(submit_ahead_samples,submit_sample_count,990),sample_pct(submit_ahead_samples,submit_sample_count,1000),
             sample_pct(submit_need_samples,submit_sample_count,500),sample_pct(submit_need_samples,submit_sample_count,990),sample_pct(submit_need_samples,submit_sample_count,999),sample_pct(submit_need_samples,submit_sample_count,1000),world_draw,world_extrap_ms,(unsigned long long)timeline_extrapolated,
-            frontend_live()?"true":"false",(unsigned long long)frontend_captures,(unsigned long long)frontend_resets,frontend_interval_ms,newest_frontend(),ttk_frontend_input_json(),frontend_newest()?"true":"false",(unsigned long long)menu_kept,(unsigned long long)menu_alone_jobs,(unsigned long long)menu_held,ttk_game_menu_json(),menu_latency_json(),
+            frontend_live()?"true":"false",(unsigned long long)frontend_captures,(unsigned long long)frontend_resets,frontend_interval_ms,newest_frontend(),ttk_frontend_input_json(),frontend_newest()?"true":"false",(unsigned long long)menu_kept,(unsigned long long)menu_alone_jobs,(unsigned long long)menu_held,ttk_game_menu_json(),menu_latency_json(),ttk_menu_latency_json(),
             loading_live()?"true":"false",(unsigned long long)loading_captures,(unsigned long long)loading_resets,loading_interval_ms);
         const unsigned first=trace_n>128?trace_n-128:0;
         for(unsigned i=first;i<trace_n && n<(int)sizeof buffer-200;++i) {

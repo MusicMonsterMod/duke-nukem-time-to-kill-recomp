@@ -575,6 +575,54 @@ input, Python 293 OK. Executable
 
 **Accepted (2026-11-28).** User playtest: the energy weapons and Freezer now look solid. User accepted. Closed out as Done: the Energy Weapon and Freezer flashes are drawn behind the gun and the flash and beam leave the drawn tip.
 
+### D49H - Laser Gatling auto aim sends bolts off target
+
+**Status: Todo (user report 2026-12-01; facts gathered from the source, cause not measured). Dependencies: D10H3, D49E, D49F.**
+
+**Report.** With auto aim on, the Laser Gatling's bolts sometimes fly away
+from the enemies, toward the ceiling: seen in the level 9 horde room (above
+the red-lit area) and earlier in Holy Terror's end sequence, so probably not
+horde-specific. The user has not seen it with any other weapon and suspects
+the Laser Gatling's auto aim locks onto something that is not an enemy. The
+user considers HITSCAN the right auto aim setting for this game.
+
+**Facts (source, 2026-12-01; not yet measured in play).**
+- AUTO AIM HITSCAN (the default, D10H3) assists weapon records 4, 5, 6, 7 and
+  28 (`weapon_aim.cpp` `duke_aim_hitscan`). Record 28 is the Laser Gatling,
+  whose rounds are projectile bolts, not hitscan: it is the only projectile
+  weapon in the HITSCAN list (the manual names the Gatling Gun, key 4).
+- The auto aim (`duke_aim`) picks only enemies by cone, depth and a vertical
+  screen test, then aims at the candidate's point after two traces:
+  - a live enemy: its aim centre `+0xec`, which the game writes only when the
+    enemy is drawn (note 586 section 1), so a point can be stale;
+  - a D17BF4 sleeping copy (a horde stand-in): a point from its row
+    (`far_copy_targets`), accepted when each trace reaches it or ends on a
+    wall within the copy's radius.
+- Only the Laser Gatling has the D49F barrel launch (`barrel_launch_record`,
+  record 28): its bolt starts at the drawn barrel, and when the line from the
+  barrel to the aim point is over 20 degrees off the view or meets a wall
+  short of it, the origin steps back toward the eye. With auto aim the aim
+  point is the enemy's, not the crosshair's.
+- After an assisted shot the round follows its target's first step (D10H2,
+  `follow_arm`), at most 512 units and only for actors in main RAM.
+
+**Hypotheses to test.**
+1. A stale or wrong aim point: an enemy's `+0xec` from an earlier draw, or a
+   stand-in's row point, above the enemy (the ceiling).
+2. A stand-in accepted through its wall rule while embedded in geometry.
+3. The D49F barrel start and step-back combined with an auto-aim point far off
+   the view.
+4. The original game's own target lock or projectile behaviour for this weapon
+   still acting with Modernized auto aim.
+
+**Research first.** Reproduce with the developer aim trace (`DNTTK_AIM_TRACE`,
+the weapon aim debug JSON: `last_duke_aim_actor`, `last_duke_aim_row`,
+`target`, `origin`, `barrel_steps`) in the level 9 horde room and with no
+horde (Holy Terror's end sequence or a spawned group): record each shot's
+chosen target, aim point and the bolt's path; compare HITSCAN, OFF and
+EDUKE32, and the regular Gatling. Then a fix proposal for the user, including
+whether the Laser Gatling should stay in HITSCAN's list as a projectile
+weapon.
 ### D51 - Continuous fire stops when running into a wall
 
 **Status: Done (user-accepted 2026-11-08; closeout authorized; [note 391](documentation/391-d10h6-held-fire-clock.md)). Dependencies: none.**

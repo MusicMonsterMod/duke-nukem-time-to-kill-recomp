@@ -23513,10 +23513,10 @@ index 00000000..09a158cb
 +#endif
 diff --git a/runtime/src/render_worker.c b/runtime/src/render_worker.c
 new file mode 100644
-index 00000000..ad0d619e
+index 00000000..45b6c5d6
 --- /dev/null
 +++ b/runtime/src/render_worker.c
-@@ -0,0 +1,1088 @@
+@@ -0,0 +1,1094 @@
 +/* render_worker.c - render replay worker processes (Time to Kill D17).
 + *
 + * Re-running a game's view composition costs as much host time as the game's
@@ -23577,8 +23577,12 @@ index 00000000..ad0d619e
 +/* A redraw's GP0 stream. Host precise vertices take ten words each, so a
 + * frame drawn by a title's own renderer (Time to Kill host visibility: about
 + * 220K words at the castle) overflowed the former 192K and the redraw was
-+ * dropped. Pages are touched only as far as a stream reaches. */
-+#define RW_OUT_WORDS   (1024u * 1024u)
++ * dropped. Time to Kill D17BF8A: a horde in view needs more (1.39M words
++ * with 100 spawned, 1.59M with 200); at 1M every such redraw overflowed and
++ * failed, and the failed redraws showed the live frames (the 4:3 picture).
++ * Pages are touched only as far as a stream reaches, so ordinary scenes use
++ * no more memory. */
++#define RW_OUT_WORDS   (4u * 1024u * 1024u)
 +#define RW_JOB_DEADLINE_MS 250
 +
 +enum { RW_FREE = 0, RW_QUEUED = 1, RW_RUNNING = 2, RW_DONE = 3, RW_FAILED = 4 };
@@ -23667,6 +23671,7 @@ index 00000000..ad0d619e
 +    return v;
 +}
 +extern uint32_t  psx_mod_memory_used_bytes(void);
++static uint32_t s_words_max = 0;
 +static uint64_t  s_spawns = 0, s_deaths = 0, s_kills = 0, s_jobs_done = 0, s_jobs_failed = 0, s_jobs_overflow = 0;
 +static uint64_t  s_job_us_total = 0, s_job_us_max = 0;
 +
@@ -24361,6 +24366,7 @@ index 00000000..ad0d619e
 +        s_jobs_done++;
 +        s_job_us_total += us;
 +        if (us > s_job_us_max) s_job_us_max = us;
++        if (j->out_words > s_words_max) s_words_max = j->out_words;   /* the longest stream */
 +    } else if (st == RW_FAILED) {
 +        s_jobs_failed++;
 +        s_jobs_overflow += j->overflow;
@@ -24558,7 +24564,7 @@ index 00000000..ad0d619e
 +        }
 +    snprintf(out, cap, "{\"workers\":%d,\"spawns\":%llu,\"deaths\":%llu,\"kills\":%llu,"
 +             "\"done\":%llu,\"failed\":%llu,\"overflows\":%llu,\"job_us_avg\":%.0f,\"job_us_max\":%llu,"
-+             "\"queued\":%u,\"running\":%u,\"ready\":%u,\"restarts\":%llu,\"restart_us_avg\":%.0f,\"restart_us_max\":%llu,\"fork_us_avg\":%.0f,\"fork_us_max\":%llu,\"dev_marked\":%llu,\"dev_mb\":%.1f,\"dying\":%d,\"handbacks\":%u,\"epoch_bad\":%llu}",
++             "\"queued\":%u,\"running\":%u,\"ready\":%u,\"restarts\":%llu,\"restart_us_avg\":%.0f,\"restart_us_max\":%llu,\"fork_us_avg\":%.0f,\"fork_us_max\":%llu,\"dev_marked\":%llu,\"dev_mb\":%.1f,\"dying\":%d,\"handbacks\":%u,\"epoch_bad\":%llu,\"words_max\":%u}",
 +             s_count, (unsigned long long)s_spawns, (unsigned long long)s_deaths,
 +             (unsigned long long)s_kills, (unsigned long long)s_jobs_done,
 +             (unsigned long long)s_jobs_failed, (unsigned long long)s_jobs_overflow,
@@ -24567,7 +24573,7 @@ index 00000000..ad0d619e
 +             s_restarts ? (double)s_restart_us_total / (double)s_restarts : 0.0,
 +             (unsigned long long)s_restart_us_max,
 +             s_forks ? (double)s_fork_us_total / (double)s_forks : 0.0, (unsigned long long)s_fork_us_max,
-+             (unsigned long long)s_dev_marked, s_forks ? (double)s_dev_bytes / 1048576.0 / (double)s_forks : 0.0, s_ndying, s_sh ? atomic_load(&s_sh->handbacks) : 0u, (unsigned long long)s_epoch_bad);
++             (unsigned long long)s_dev_marked, s_forks ? (double)s_dev_bytes / 1048576.0 / (double)s_forks : 0.0, s_ndying, s_sh ? atomic_load(&s_sh->handbacks) : 0u, (unsigned long long)s_epoch_bad, s_words_max);
 +}
 +
 +void render_worker_shutdown(void) {

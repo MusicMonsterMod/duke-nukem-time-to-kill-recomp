@@ -75,6 +75,7 @@ namespace ttk {
 void native_pose_activate();   // D17BF10 (native_pose.cpp)
 void native_hit_activate();    // D17BF12 (native_hit.inc, in native_pose.cpp)
 void native_draw_activate();   // D17BF8A (native_draw.inc, in native_pose.cpp)
+void native_ctl_activate();    // D17BF8C (native_ctl.inc, in native_pose.cpp)
 const char* frame_replay_debug_json();
 namespace {
 const char* status_json() {return frame_replay_debug_json();}
@@ -1410,7 +1411,7 @@ void redraw_only_decide(bool gameplay) {
                 (unsigned long long)(ro_miss_cls[0]-seen_cls[0]),(unsigned long long)(ro_miss_cls[1]-seen_cls[1]),(unsigned long long)(ro_miss_cls[2]-seen_cls[2]),(unsigned long long)(ro_miss_cls[3]-seen_cls[3]),
                 (unsigned long long)(ro_nopair-seen_np),(unsigned long long)(ro_nojob-seen_nj));
             for(int k=0;k<4;++k) seen_cls[k]=ro_miss_cls[k];seen_np=ro_nopair;seen_nj=ro_nojob;
-            if(logged<60) {char w[256];render_worker_stats(w,sizeof w);
+            if(logged<60) {char w[768];render_worker_stats(w,sizeof w);   // the whole JSON (words_max is last)
                 std::fprintf(stderr,"[TTK redraw-only] in-worker misses: render thread drawing %llu, image gone %llu, job freed %llu, worker failed %llu, queued %llu, running %llu, job age at its present mean %.1f max %.1f ms; lead %.1f, ready p99 %.1f ms; workers %s\n",
                 (unsigned long long)ro_miss_rt_pending,(unsigned long long)ro_miss_rt_gone,(unsigned long long)ro_miss_free,(unsigned long long)ro_miss_wfail,
                 (unsigned long long)ro_miss_queued,(unsigned long long)ro_miss_running,ro_miss_age_n?ro_miss_age_sum/ro_miss_age_n:0.0,ro_miss_age_max,late_lead_ms,late_ready_ms,w);}
@@ -2794,6 +2795,7 @@ void activate() {
     native_pose_activate();   // D17BF10: after the equivalence its 0x800B3D9C check needs
     native_hit_activate();    // D17BF12: after the pose, which it calls directly
     native_draw_activate();   // D17BF8A: after the hit test, whose leaves it reuses
+    native_ctl_activate();    // D17BF8C: the class 6 controller shell
     if(const char* t=std::getenv("DNTTK_INTERP_STEPS")) {steps=std::clamp(std::atoi(t),1,max_steps);steps_fixed=true;}
     if(const char* t=std::getenv("DNTTK_REPLAY_TEST")) {
         interp_off=!std::strcmp(t,"alpha0") || !std::strcmp(t,"interp_off");

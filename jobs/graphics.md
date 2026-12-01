@@ -2935,7 +2935,7 @@ child-job order D17BF8A-E (crowd draw first).
 
 ### D17BF8A - Crowd draw path
 
-**Status: In progress (2026-11-30; A1b step 1, the exact native actor renderer, is on in Modernized and needs the user's playtest). Dependencies: the D17BF8 design.**
+**Status: Done (user-accepted 2026-12-01; foundational; the remaining stages continue in D17BF8I). Dependencies: the D17BF8 design.**
 [Note 585](../documentation/585-d17bf8-horde-tier-design.md) sections 6 and 11.8.
 Enemies in view are drawn without the guest actor renderer `0x80032e78`, its
 joint loop and vertex renderer: visibility first (the game's room list, a
@@ -3014,9 +3014,44 @@ differing pixels; security monitors and game-owned views still show them; the
 - Left: the user's playtest (enemy fights and crowds, monitors, 180 Hz);
   then step 2 (crowd records without the guest object renderer).
 
+**2026-12-01 - near clip mesh topology cache (needs playtest).**
+[Note 586](../documentation/586-d17bf8a-crowd-draw-design.md) section 7.
+
+- `near_clip.cpp`: each object mesh's smooth-normal weld, face lists and
+  coplanar candidates are built once and kept (keyed by list and vertices,
+  checked by a signature of the positions and the list), instead of at every
+  draw. Exact by construction: the weld from model space under a nonzero
+  rotation determinant; the coplanar search on proven candidates only, under
+  a Gershgorin bound on the rotation.
+- Check: 37,625 lit meshes and 37,640 coplanar rankings, 0 differing (level 9,
+  up to a 60 horde); negative control caught 151 meshes. The original object
+  search found no coplanar pair in 433,480 draws over 12 levels.
+- Speed, a real crowd (horde mode on at the load, 100 created, `fighters 1`):
+  11.4 / 11.7 -> 11.8 / 12.3 real updates a second (about 4%). The crowd is
+  host-limited (the game in slow motion, 36-38 video frames a second).
+  Correction: earlier runs had only about 19 created (cap 45, horde mode
+  turned on after the load); their "100 hold 30" is withdrawn.
+
+**2026-12-01 - the horde's 4:3 picture: redraw stream overflows (needs playtest).**
+[Note 586](../documentation/586-d17bf8a-crowd-draw-design.md) section 8.
+- The user's session: 532 of 536 failed 180 Hz redraws overflowed their GP0
+  stream (`RW_OUT_WORDS`, 1,048,576 words), then redraw-only switched off
+  repeatedly and the picture turned 4:3.
+- Measured peaks: 1,390,535 words (100 spawned), 1,591,185 (200).
+- Framework `render_worker.c`: `RW_OUT_WORDS` 4M words (pages touched only as
+  far as a stream reaches), a `words_max` counter; the title's stats line
+  prints the whole JSON. Patch exported and verified (105 files); CI runtime
+  tests pass.
+- Lab: 0 overflows with 100 and 200 spawned (12-16 before); no switch-off
+  from a failure. The 4:3 picture did not reproduce offscreen; the user's
+  retest on the real display decides.
+- Modernized only; no framework or generated change.
+
+**2026-12-01 - closed out.** User accepted: the horde played with 6 fighting and the 4:3 picture gone after the redraw stream fix. Remaining stages (host-only stand-in draw, GPU stage, crowd records, faster redraw jobs) move to D17BF8I.
+
 ### D17BF8B - Tier manager and Doom wake
 
-**Status: Needs playtest (first version 2026-11-30, [note 588](../documentation/588-d17bf8b-far-tier.md)). Dependencies: the D17BF8 design.**
+**Status: Done (user-accepted 2026-12-01). Dependencies: the D17BF8 design.**
 Note 585 sections 4 and 11.3-11.5. Near budget as a setting (default the
 level's own count) with hurt enemies counted; far enemies as host records that
 cost a counter; a wake ladder (a room-pair table built at level load from the
@@ -3096,7 +3131,7 @@ playtest).** Note 588 section 7.
 
 ### D17BF8C - Native horde brain
 
-**Status: In progress (step 1, Doom sight, 2026-12-01; [note 589](../documentation/589-d17bf8c-horde-brain.md)). Dependencies: D17BF8B.**
+**Status: Done (user-accepted 2026-12-01; foundational; target 6-8 fighting at 30 at CPU SPEED 150% continues in D17BF8J). Dependencies: D17BF8B.**
 Note 585 sections 5 and 11.1-11.2. A native state machine for the class 6
 ground shooters on the game's clips (locomotion 72-85, pain 220/221, death
 157-263): looks 3-4 times a second, re-chooses direction every few steps or
@@ -3120,9 +3155,37 @@ distance roll, sight by the world line test; promotion and demotion through
   native calls.
 - Next: waking by sound (a gunshot room flood), then the real-display check.
 
+**2026-12-01 - what limits a horde fight; the exact controller shell.**
+[Note 589](../documentation/589-d17bf8c-horde-brain.md) section 5.
+- Measured at CPU SPEED 150%: the standing crowd costs almost nothing; each
+  enemy running the game's AI does. 60 spawned: 4 fighting 29.9 updates a
+  second, 6 26.3, 8 21.6, 12 19; 12 spawned and fighting 19.4, with 1
+  fighting 30.0.
+- The limit is the emulated CPU budget (an update must finish under 2 fields;
+  the host is 60-87% busy). A fighter costs about 140,000 emulated cycles an
+  update, its controller about 68,700.
+- New developer `native_ctl.inc`: the class 6 controller `0x80065040` ported
+  instruction by instruction with every callee a nested guest call; check 891
+  exact, 0 diverged, negative control caught 1,279 of 1,279; per-part profile
+  (animation runner 24,100, object gather 21,400, brain 15,300).
+- Tried and removed: running distant controllers at a cadence (slower, or
+  enemies at half speed).
+- The user chose to keep CPU SPEED at 150% with native code billing the
+  original's cycles; target 6-8 fighting at once at 30.
+- Correction: those runs had horde mode turned on after the load (live cap
+  45, so only 15-19 created). A real crowd of 100 (horde mode on before the
+  load) runs at about 11-12 real updates a second with 1 fighting, limited by
+  the host (drawing the crowd).
+- The user's session: 100 spawned in level 9, dozens killed; the picture
+  turned 4:3. Cause in the log: 180 Hz redraw jobs overflowing their
+  1,048,576-word GP0 stream (532 overflows), workers behind, redraw-only off.
+  Reproduced (16 overflows in 15 s); the fix belongs to D17BF8A.
+
+**2026-12-01 - closed out.** User accepted as foundational work. The 6-8 fighters target, the medium-ring work and waking by sound move to D17BF8J.
+
 ### D17BF8D1 - The second cast list
 
-**Status: Needs playtest (2026-11-30, [note 587](../documentation/587-d17bf8d1-second-cast-list.md)). Dependencies: D17BF6 (Done).**
+**Status: Done (user-accepted 2026-12-01). Dependencies: D17BF6 (Done).**
 Found in the D17BF8A playtest setup: `spawn enemy 57 x20` in level 9 used only
 the level's own 11 rows of type 57; from the 12th spawn on, the farthest live
 one was moved, so enemies seemed to vanish. They also landed on one spot.
@@ -3200,6 +3263,47 @@ Flyers, turrets, alarm units and bosses whose class handlers live in their own
 level's overlay (note 585 section 3): run the handler from a copy beside the
 current overlay, or rebuild it natively, one family at a time. Mounted types
 need D22I1's wall and ceiling placement.
+
+### D17BF8H - Horde on without a level reload
+
+**Status: Todo. Dependencies: D17BF8D1.**
+Today `horde on` grows the enemy limit (0x800c56a8) to 1,024 only at the next
+level load (`pool_after_load`); after a savestate load, or a `goto` inside the
+level already loaded, the limit stays at the load's (45 in level 9) and a
+large `spawn enemy` creates only a few, the rest trickling in as kills free
+slots. Grow it at once: when the level's pool lives in the horde block (the
+game's pool and table pointers point at it), the console request is applied
+at the next spawner tick: the slots at and above the current limit cleared,
+their skeletons linked, the limit raised. If the pool is not ours, `horde on`
+says to reload the level. `horde off` keeps the limit until the next load.
+The spawn limit message names `horde on`. Test: a savestate, then `horde on`
+and `spawn enemy 57 100` with no `goto`.
+
+### D17BF8I - A cheaper crowd on the host
+
+**Status: Todo. Dependencies: D17BF8A.**
+Note 586 stages A1b step 2, A2 and A3, and note 586 section 8. A real crowd of
+100 (horde mode on at the load) runs at about 11-12 real updates a second
+with 1 fighting, host-limited (the game in slow motion). Drawing about 100
+stand-ins is the cost; redraw jobs take about 40 ms with the crowd, so the
+workers still fall behind now and then (13 switch-offs in 20 s, none from a
+failure). Steps: the host-only stand-in draw (no guest vertex pass, no
+transform record for static stand-ins), then the GPU skinned instanced stage
+(Polymorph), then D17BF8B's records drawn by it. Measured in real-time
+updates a second with horde mode on before the load.
+
+### D17BF8J - 6-8 fighting at 30 at CPU SPEED 150
+
+**Status: Todo. Dependencies: D17BF8C.**
+Note 589 sections 5 and 6. The user's decision: CPU SPEED stays 150% and
+native code bills the original's cycles. A fighting enemy costs about 140,000
+emulated cycles an update (with about 45 live: 4 fighting 30 updates a second,
+6 26.3, 8 21.6). Distant fighters do less of the original work, each change
+measured and shown to the user: the object gather (21,400 cycles), the three
+overlay blend channels (about 7,000), head and torso aim (3,500), then a
+native brain in place of `0x800a87cc` (15,300; note 585 option M2). The
+developer controller shell `native_ctl.inc` (exact, with a per-part profile)
+is the base. Then waking by sound (a gunshot room flood).
 
 ### D17BF9 - Patched normalise runs its compiled body
 

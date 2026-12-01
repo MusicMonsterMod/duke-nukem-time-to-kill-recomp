@@ -4,9 +4,10 @@ Job [D17BF8A](../jobs/graphics.md#d17bf8a---crowd-draw-path), from
 [note 585](585-d17bf8-horde-tier-design.md) sections 6 and 11.8 (the rundown
 the user chose 2026-11-30).
 
-Status: design and measurements 2026-11-30. Built: a developer cost bound
-(section 2) and stage A1b step 1, the exact native actor renderer, on in
-Modernized (section 6); it needs the user's playtest. Labels: **[V]** verified from
+Status: closed out 2026-12-01 (user accepted; foundational; the remaining stages continue in D17BF8I). Design and measurements 2026-11-30. Built: a developer cost bound
+(section 2), stage A1b step 1, the exact native actor renderer, on in
+Modernized (section 6), the near clip's mesh topology cache (section 7) and the horde's redraw stream
+(section 8); they need the user's playtest. Labels: **[V]** verified from
 disassembly, source or a run; **[I]** inferred; **[E]** estimate.
 
 ## 1. What the game does to draw one enemy
@@ -318,3 +319,115 @@ precedence.
 - Crowd records drawn without the guest object renderer: cached decoded
   meshes and shared poses into the near clip's emit.
 - Then A2's GPU stage.
+
+## 7. The near clip's mesh topology cache (2026-12-01)
+
+`recomp/src/ttk/near_clip.cpp` (`MeshTopology`, `mesh_topology`,
+`smooth_model_normals_cached`, `rank_coplanar_object`). Every Modernized
+object draw (enemies' joints, pickups, props). No framework or generated
+change; Vanilla draws through the original renderer and never reaches it.
+
+**What was rebuilt at every draw.** Two pieces of the object emit depended
+only on the mesh, yet ran for every joint of every enemy each frame:
+- the weld of smooth model normals (D41H): the corners sorted by view
+  position, then the faces listed by welded corner;
+- the coplanar search (D17W, D23Y5) over every drawn face, in view space.
+
+**Exact by construction [V].**
+- View positions are exact (`near_project`: integer MAC / 4096). Two corners
+  share one exactly when R (p - q) = 0, so with a nonzero integer determinant
+  of the GTE rotation the view weld is the model-space weld (the smallest
+  index of equal model positions, as the sort's tie order gave). A singular
+  rotation takes the full path.
+- Only which faces are degenerate this draw (the 1e-12 test on world
+  positions) can change the face lists: that set is compared at every draw
+  and the lists rebuilt when it differs. The sums then run over the same
+  faces in the same order, so the normals are bit-identical.
+- Coplanar: each mesh keeps the records that could ever be in a pair (model
+  normals within sin 0.1, one face's corners within 8 units of the other's
+  plane, a quad's whole face and its folded half). A per-draw bound on the
+  rotation (Gershgorin discs of the exact integer R R^T: lmin >= 0.01 * 4096^2
+  and lmin / lmax >= 0.3) proves no other pair can pass the rule: angles
+  shrink at most by lmin / lmax, distances by s3 (comment in the source). The
+  unchanged rule runs on the candidates only. R R^T rather than R^T R:
+  with the view's aspect on row 0 (R = A Q) it is diagonal, so the discs are
+  tight (with R^T R about 60% of draws fell back to the full search).
+- Keyed by (list, vertices), checked against a signature of the vertex
+  positions, record headers and corner words that `object()` folds in as it
+  reads them.
+
+**Check (`DNTTK_TOPOLOGY_CHECK=1`, runs both).** Level 9 room 25, 5 then 8
+spawned, then horde mode with 60, CPU SPEED 150%, 180 Hz:
+
+| | Checked | Differing |
+| --- | --- | --- |
+| smooth normals | 37,625 meshes | 0 |
+| coplanar ranking | 37,640 draws (29,146 on candidates, 8,494 none, 4 full search) | 0 |
+
+- Negative control (`DNTTK_TOPOLOGY_FAULT=1`: no weld, no candidates): 151 of
+  18,435 meshes differed.
+- In 12 levels (433,480 object draws) the original object search accepted
+  no coplanar pair at all, so the coplanar half of the negative control has
+  no case to catch; the proof and the check stand for it.
+
+**Speed** (a real crowd: horde mode on at the level load, `spawn enemy 57 100`,
+100 created and 115 alive, `fighters 1`, CPU SPEED 150%, 180 Hz; real-time
+updates a second, the game step times the video frames shown over 60):
+
+| Topology cache | Run 1 | Run 2 |
+| --- | --- | --- |
+| off | 11.4 | 11.7 |
+| on | 11.8 | 12.3 |
+
+- About 4%. The crowd is limited by the host: only 36-38 video frames a
+  second pass (the game runs in slow motion), and with the stand-ins' cycles
+  not charged as well it still plays at about 11.
+- Correction: earlier runs of this session turned horde mode on after the
+  level had loaded, so the live cap stayed at 45 and `spawn enemy 57 100`
+  created only 19. Their "a standing horde of 100 holds 30 updates a second"
+  was a crowd of about 45; withdrawn.
+
+**Developer switches:** `DNTTK_TOPOLOGY_CACHE=0` (off),
+`DNTTK_TOPOLOGY_CHECK=1`, `DNTTK_TOPOLOGY_FAULT=1`; counters in
+`near_clip_debug_json` `topology`.
+
+## 8. The redraw stream for a horde (2026-12-01)
+
+**The report.** In the user's session (horde mode, `goto 9 room 25`, `spawn
+enemy 57 100`) the picture turned to a 4:3 image while the crowd was in view.
+
+**The log.** The 180 Hz redraw workers failed 536 jobs, 532 of them
+overflows; redraw-only switched off again and again ("workers behind", 45-72
+presents without a redraw). An overflow is a redraw whose GP0 stream passes
+the job's buffer, `RW_OUT_WORDS` (`render_worker.c`): 1,048,576 words. Host
+vertices take ten words each, and a crowd in view passes it.
+
+**Measured** (lab, horde mode on at the load, real crowds, 6 fighting, a
+temporary 4M-word buffer and a peak counter): 1,390,535 words with 100
+spawned, 1,591,185 with 200 (stand-ins are drawn at most 256 a frame).
+
+**Fix (framework, `render_worker.c`):**
+- `RW_OUT_WORDS` 1M -> 4M words, more than twice the measured peak. The
+  buffers are one shared anonymous mapping whose pages are touched only as far
+  as a stream reaches, so ordinary scenes (about 220K words at most) use no
+  more memory.
+- The worker stats JSON gains `words_max` (the longest stream), and the title's
+  stats line (`frame_replay.cpp`) now prints the whole JSON (its buffer was 256
+  bytes and cut it).
+- Patch exported; a pristine pinned checkout plus the patch matched all 105
+  files; the 9 CI runtime tests pass.
+
+**Results** (lab, final build, 20 s windows):
+
+| Crowd | Overflows | Peak stream | Fallbacks to live frames |
+| --- | --- | --- | --- |
+| 100 spawned (before: 1M buffer) | 12-16 | over 1M | 1-11 |
+| 100 spawned | 0 | 1,593,258 words | 13, all "workers behind", none from a failure |
+| 200 spawned | 0 | 1,451,190 words | 1 |
+
+**Not established.** The 4:3 picture itself did not reproduce offscreen: the
+lab's presented-image shots stayed 16:9, and live frames forced on with the
+crowd in view (`redrawonly off`) are 16:9 too. In the user's session the
+overflows starved the workers before every switch-off; the remaining "workers
+behind" switch-offs come from slow redraw jobs (about 40 ms each with the
+crowd). The user's retest on the real display decides.

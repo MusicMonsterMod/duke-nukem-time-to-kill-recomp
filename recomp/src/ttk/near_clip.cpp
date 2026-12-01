@@ -2333,6 +2333,234 @@ void rank_coplanar_world(const Frame& f,std::vector<Poly>& polys,uint32_t mesh,u
     }
     apply_coplanar(f,polys,pairs);
 }
+// D17BF8A: per-mesh topology, kept between draws. An enemy's joint meshes
+// are drawn every frame by every enemy of the type, and two pieces of the
+// work below depended only on the mesh, not on the view, yet were rebuilt at
+// every draw (about 12% of a crowd's game time, note 588 section 4):
+// - the weld (corners at one position share a normal) sorted the corners by
+//   view position. View positions are exact (near_project: integer MAC / 4096),
+//   so two corners share one exactly when R (p - q) = 0, which for a GTE
+//   rotation with a nonzero integer determinant means p = q: the weld is the
+//   model-space weld, the smallest index of each set of equal model positions,
+//   which is what the sort produced (ties by index).
+// - the face lists by welded corner: only which faces are degenerate this
+//   draw (the 1e-12 test, on world positions) can change them, so that set is
+//   compared at every draw and the lists rebuilt when it differs.
+// The per-corner sums run as before, over the same faces in the same order,
+// so the normals are bit-identical. Keyed by (list, vertices) and checked
+// against a signature of the vertex positions, record headers and corner
+// words, folded in as object() reads them. A rotation with a zero
+// determinant takes the full path. Developer DNTTK_TOPOLOGY_CACHE=0 turns it
+// off; DNTTK_TOPOLOGY_CHECK=1 runs both and counts meshes that differ
+// (near_clip_debug_json "topology").
+struct TopoFace {int idx[4];unsigned n;uint32_t record;};
+struct MeshTopology {
+    uint64_t sig=0;unsigned count=0;bool valid=false;
+    std::vector<int> rep;std::vector<TopoFace> faces;
+    // Adjacency for one degenerate set (dead): faces by welded corner.
+    std::vector<uint8_t> dead;std::vector<int> fstart,fend,fadj;bool adj=false;
+    // Coplanar candidates (records) and whether they were built.
+    bool cop_built=false;std::vector<uint32_t> cop_records;
+};
+std::unordered_map<uint64_t,MeshTopology> mesh_topologies;
+uint64_t topo_builds=0,topo_hits=0,topo_adj_builds=0,topo_singular=0,topo_checked=0,topo_mismatch=0;
+uint64_t topo_cop_skipped=0,topo_cop_subset=0,topo_cop_full=0,topo_cop_checked=0,topo_cop_mismatch=0,topo_cop_meshes=0,topo_cop_records=0;
+bool topology_cache() {static const bool v=env_int("DNTTK_TOPOLOGY_CACHE",1,0,1)!=0;return v;}
+bool topology_check() {static const bool v=env_int("DNTTK_TOPOLOGY_CHECK",0,0,1)!=0;return v;}
+inline uint64_t topo_mix(uint64_t h,uint32_t w) {return (h^w)*0x100000001b3ull;}
+int64_t gte_det(const NearGte& g) {
+    const int64_t a=g.r[0][0],b=g.r[0][1],c=g.r[0][2],d=g.r[1][0],e=g.r[1][1],h=g.r[1][2],i=g.r[2][0],j=g.r[2][1],k=g.r[2][2];
+    return a*(e*k-h*j)-b*(d*k-h*i)+c*(d*j-e*i);
+}
+// The mesh's entry, rebuilt when the signature changed. nullptr: no cache.
+MeshTopology* mesh_topology(uint32_t list,uint32_t vertices,unsigned count,uint64_t sig) {
+    if(!topology_cache() || !count) return nullptr;
+    MeshTopology& t=mesh_topologies[(uint64_t)list<<32|vertices];
+    if(t.sig==sig && t.count==count && (t.valid || t.sig)) {++topo_hits;return t.valid?&t:nullptr;}
+    t=MeshTopology{};t.sig=sig;t.count=count;++topo_builds;
+    // The weld: the smallest index of each set of equal model positions.
+    std::vector<std::array<int32_t,4>> pos(count);
+    for(unsigned i=0;i<count;++i) {
+        const uint32_t xy=psx_mod_read_word(vertices+8*i);
+        pos[i]={(int16_t)xy,(int16_t)(xy>>16),(int16_t)psx_mod_read_half(vertices+8*i+4),(int32_t)i};
+    }
+    std::vector<std::array<int32_t,4>> sorted=pos;std::sort(sorted.begin(),sorted.end());
+    t.rep.resize(count);
+    for(unsigned i=0;i<count;++i) {
+        const auto& q=sorted[i];
+        t.rep[q[3]]=i && sorted[i-1][0]==q[0] && sorted[i-1][1]==q[1] && sorted[i-1][2]==q[2]?t.rep[sorted[i-1][3]]:q[3];
+    }
+    // Negative control (developer DNTTK_TOPOLOGY_FAULT=1): no weld, no
+    // coplanar candidates; DNTTK_TOPOLOGY_CHECK=1 must count mismatches.
+    static const bool fault=env_int("DNTTK_TOPOLOGY_FAULT",0,0,1)!=0;
+    if(fault) for(unsigned i=0;i<count;++i) t.rep[i]=(int)i;
+    // Every face of the list (smooth_model_normals_full's walk).
+    uint32_t cursor=list;bool ok=false;
+    for(unsigned guard=0;guard<=256 && !ok;++guard) {
+        const uint32_t header=psx_mod_read_word(cursor);cursor+=4;
+        const uint32_t type=header&0xffff,n=header>>16;
+        if(type==0xff) {ok=true;break;}
+        const unsigned size=object_record_size(type);
+        if(!size || !n || n>4096) return nullptr;
+        const unsigned corners=(type&8)?4:3;
+        for(uint32_t k=0;k<n;++k,cursor+=size) {
+            const uint32_t word=psx_mod_read_word(cursor);TopoFace face{{0,0,0,0},corners,cursor};
+            for(unsigned j=0;j<corners;++j) {face.idx[j]=(int)((word>>(8*j))&0xff);if(face.idx[j]>=(int)count) return nullptr;}
+            t.faces.push_back(face);
+        }
+    }
+    // Without a terminator the full walk also stops after 257 groups and uses
+    // the faces it read (object() rejects such lists before this).
+    (void)ok;t.valid=true;
+    return &t;
+}
+// The face lists by welded corner for the faces not dead (in face order).
+void topology_adjacency(MeshTopology& t,const std::vector<uint8_t>& dead) {
+    const unsigned count=t.count;
+    t.dead=dead;t.adj=true;++topo_adj_builds;
+    t.fstart.assign(count+1,0);
+    for(size_t f=0;f<t.faces.size();++f) if(!dead[f]) for(unsigned j=0;j<t.faces[f].n;++j) ++t.fstart[t.rep[t.faces[f].idx[j]]+1];
+    for(unsigned i=0;i<count;++i) t.fstart[i+1]+=t.fstart[i];
+    t.fadj.assign(t.fstart[count],0);t.fend.assign(t.fstart.begin(),t.fstart.end()-1);
+    for(size_t f=0;f<t.faces.size();++f) {
+        if(dead[f]) continue;
+        for(unsigned j=0;j<t.faces[f].n;++j) {
+            const int r=t.rep[t.faces[f].idx[j]];
+            bool seen=false;for(int a=t.fstart[r];a<t.fend[r];++a) seen|=t.fadj[a]==(int)f;
+            if(!seen) t.fadj[t.fend[r]++]=(int)f;
+        }
+    }
+}
+// D17BF8A: object meshes (enemies' joints, pickups, props) ran the coplanar
+// search over every drawn face at every draw, in view space. Which pairs the
+// rule accepts can change with the view, so the pairs are not cached as for
+// world pieces; instead each mesh keeps the records that could ever be in a
+// pair, and the unchanged rule runs only on those (usually none: nothing to
+// rank). Proof that no other pair can pass, for the draw's rotation L = R/4096
+// (view = L p + t exactly, near_project):
+// - with det R != 0, corners equal in view are equal in model space, so each
+//   face keeps the same distinct corners and plane-defining triple, and its
+//   view plane is the image of its model plane, normal cof(L) n.
+// - angle: for any linear M, sin(Mx, My) >= s2(M) s3(M) / s1(M)^2 sin(x, y)
+//   (|Mx x My| = |cof(M)(x x y)|); for M = cof(L) that is s3^2 / (s1 s2) >=
+//   lmin / lmax of R^T R. The rule needs |dot| >= 0.9999 (sin <= 0.01415).
+//   A model pair with sin > 0.1 has sin >= 0.03 in view when lmin / lmax >=
+//   0.3.
+// - distance: a corner h model units off a face's plane lies at least
+//   h * s3(L) off its view plane (n' . L n = 1 / |L^-T n| >= s3). The rule
+//   needs every corner of b within 0.5 of a's plane; a model corner more than
+//   8 units off lies at least 0.8 off when s3 >= 0.1.
+// - lmin and lmax come from Gershgorin discs of the exact integer R R^T, so
+//   both bounds are rigorous; a draw outside them runs the full search.
+// - a degenerate face (collinear corners) never passes the overlap test
+//   (zero width on its own edge axes), with or without a plane.
+// Candidates: pairs of faces (both variants of a quad: whole and folded half)
+// whose model normals have sin <= 0.1 and one face's corners all within 8
+// units of the other's plane. DNTTK_TOPOLOGY_CHECK=1 also runs the full
+// search and compares ranks, order and sort depths.
+bool cop_bounds(const NearGte& g) {
+    int64_t m[3][3];
+    // R R^T has the eigenvalues of R^T R; with the view's aspect on row 0
+    // (R = A Q) it is A^2, diagonal, so its discs are tight.
+    for(int i=0;i<3;++i) for(int j=0;j<3;++j) {int64_t s=0;for(int k=0;k<3;++k) s+=(int64_t)g.r[i][k]*g.r[j][k];m[i][j]=s;}
+    int64_t lo=INT64_MAX,hi=0;
+    for(int i=0;i<3;++i) {
+        int64_t off=0;for(int j=0;j<3;++j) if(j!=i) off+=std::llabs(m[i][j]);
+        lo=std::min(lo,m[i][i]-off);hi=std::max(hi,m[i][i]+off);
+    }
+    // lmin >= 0.01 * 4096^2 (s3 >= 0.1) and lmin / lmax >= 0.3.
+    return lo>0 && lo>=167773 && (double)lo>=0.3*(double)hi;
+}
+void topology_coplanar_build(MeshTopology& t,uint32_t vertices) {
+    t.cop_built=true;++topo_cop_meshes;
+    struct Shape {uint32_t record;unsigned n;double c[4][3];double nrm[3];bool plane;};
+    std::vector<Shape> shapes;
+    auto model=[&](int i,double out[3]) {
+        const uint32_t xy=psx_mod_read_word(vertices+8*i);
+        out[0]=(int16_t)xy;out[1]=(int16_t)(xy>>16);out[2]=(int16_t)psx_mod_read_half(vertices+8*i+4);
+    };
+    auto add=[&](uint32_t record,const int* idx,unsigned n) {
+        Shape s{record,0,{},{0,0,0},false};
+        for(unsigned j=0;j<n;++j) {
+            double c[3];model(idx[j],c);bool repeat=false;
+            for(unsigned k=0;k<s.n;++k) repeat|=s.c[k][0]==c[0] && s.c[k][1]==c[1] && s.c[k][2]==c[2];
+            if(!repeat) {for(int q=0;q<3;++q) s.c[s.n][q]=c[q];++s.n;}
+        }
+        if(s.n>=3) {
+            const double u[3]={s.c[1][0]-s.c[0][0],s.c[1][1]-s.c[0][1],s.c[1][2]-s.c[0][2]};
+            const double v[3]={s.c[2][0]-s.c[0][0],s.c[2][1]-s.c[0][1],s.c[2][2]-s.c[0][2]};
+            const double x=u[1]*v[2]-u[2]*v[1],y=u[2]*v[0]-u[0]*v[2],z=u[0]*v[1]-u[1]*v[0];
+            const double l=std::sqrt(x*x+y*y+z*z);
+            if(l>0) {s.nrm[0]=x/l;s.nrm[1]=y/l;s.nrm[2]=z/l;s.plane=true;}
+        }
+        if(s.plane) shapes.push_back(s);
+    };
+    static const int order4[4]={0,1,3,2};
+    for(const TopoFace& face:t.faces) {
+        if(face.n==4) {
+            int q[4];for(int j=0;j<4;++j) q[j]=face.idx[order4[j]];
+            add(face.record,q,4);
+            const int half[3]={face.idx[1],face.idx[3],face.idx[2]};
+            add(face.record,half,3);
+        } else add(face.record,face.idx,3);
+    }
+    auto near_plane=[](const Shape& a,const Shape& b) {
+        for(unsigned k=0;k<b.n;++k) {
+            const double h=a.nrm[0]*(b.c[k][0]-a.c[0][0])+a.nrm[1]*(b.c[k][1]-a.c[0][1])+a.nrm[2]*(b.c[k][2]-a.c[0][2]);
+            if(std::abs(h)>8) return false;
+        }
+        return true;
+    };
+    std::vector<uint32_t> out;
+    for(size_t i=0;i<shapes.size();++i)
+        for(size_t j=i+1;j<shapes.size();++j) {
+            const Shape& a=shapes[i];const Shape& b=shapes[j];
+            if(a.record==b.record) continue;
+            const double x=a.nrm[1]*b.nrm[2]-a.nrm[2]*b.nrm[1],y=a.nrm[2]*b.nrm[0]-a.nrm[0]*b.nrm[2],z=a.nrm[0]*b.nrm[1]-a.nrm[1]*b.nrm[0];
+            if(x*x+y*y+z*z>0.01) continue;   // sin > 0.1
+            if(!near_plane(a,b) && !near_plane(b,a)) continue;
+            out.push_back(a.record);out.push_back(b.record);
+        }
+    std::sort(out.begin(),out.end());out.erase(std::unique(out.begin(),out.end()),out.end());
+    static const bool fault=env_int("DNTTK_TOPOLOGY_FAULT",0,0,1)!=0;
+    if(fault) out.clear();
+    t.cop_records=std::move(out);topo_cop_records+=t.cop_records.size();
+}
+void rank_coplanar_object(const Frame& f,std::vector<Poly>& polys,MeshTopology* t,uint32_t vertices) {
+    if(!coplanar_on()) return;
+    if(!t || t->faces.empty() || !gte_det(f.g) || !cop_bounds(f.g)) {++topo_cop_full;rank_coplanar(f,polys);return;}
+    if(!t->cop_built) topology_coplanar_build(*t,vertices);
+    const bool check=topology_check();
+    std::vector<Poly> want;
+    if(check) {want.assign(polys.begin(),polys.end());rank_coplanar(f,want);}
+    struct Check {const std::vector<Poly>& got;const std::vector<Poly>& want;bool on;
+        ~Check() {
+            if(!on) return;
+            ++topo_cop_checked;bool same=got.size()==want.size();
+            for(size_t i=0;same && i<got.size();++i)
+                same=got[i].source==want[i].source && got[i].coplanar_rank==want[i].coplanar_rank &&
+                     !std::memcmp(&got[i].key_z,&want[i].key_z,sizeof(double)) && got[i].idx[0]==want[i].idx[0];
+            topo_cop_mismatch+=!same;
+        }} verify{polys,want,check};
+    if(t->cop_records.empty()) {++topo_cop_skipped;return;}
+    std::vector<size_t> sub;
+    for(size_t i=0;i<polys.size();++i) if(std::binary_search(t->cop_records.begin(),t->cop_records.end(),polys[i].source)) sub.push_back(i);
+    if(sub.size()<2) {++topo_cop_skipped;return;}
+    ++topo_cop_subset;
+    static const int order4[4]={0,1,3,2};
+    std::vector<CoplanarFace> faces(sub.size());std::vector<bool> planar(sub.size(),false);
+    for(size_t s=0;s<sub.size();++s) {
+        const Poly& p=polys[sub[s]];
+        for(unsigned j=0;j<p.count;++j) {
+            const auto& v=f.verts[p.idx[p.count==4?order4[j]:j]];
+            for(int k=0;k<3;++k) faces[s].c[j][k]=v.view[k];
+        }
+        planar[s]=coplanar_face(faces[s],p.count);
+    }
+    std::vector<std::pair<size_t,size_t>> pairs;
+    for(const auto& [i,j]:coplanar_pairs(faces,planar,false)) pairs.push_back({sub[i],sub[j]});
+    apply_coplanar(f,polys,pairs);
+}
 // D17AC: authenticate the retail payphone shape, not a scene address, slot,
 // texture page or a type-table index that another level can reuse. Modified
 // models fail closed. Only its opaque FT4 rear panel gets the allowance.
@@ -2492,7 +2720,77 @@ bool folded_quads_on() {static const bool v=env_int("DNTTK_FOLDED_QUADS",1,0,1)!
 double smooth_crease_cos() {
     static const double v=std::cos(env_int("DNTTK_SMOOTH_CREASE",65,0,180)*3.14159265358979323846/180.0);return v;
 }
-void smooth_model_normals(const Frame& f,std::vector<Poly>& polys,uint32_t list,unsigned count,uint32_t flags) {
+void smooth_model_normals_full(const Frame& f,std::vector<Poly>& polys,uint32_t list,unsigned count,uint32_t flags);
+void smooth_model_normals_cached(const Frame& f,std::vector<Poly>& polys,MeshTopology& t,uint32_t flags) {
+    const unsigned count=t.count;
+    struct V3 {double x,y,z;};
+    thread_local std::vector<V3> w,fn;thread_local std::vector<uint8_t> dead;thread_local std::vector<double> flen;
+    w.resize(count);
+    const double* m=light_inv;
+    for(unsigned i=0;i<count;++i) {
+        const double* p=f.verts[i].view;
+        w[i]={m[0]*p[0]+m[1]*p[1]+m[2]*p[2],m[3]*p[0]+m[4]*p[1]+m[5]*p[2],m[6]*p[0]+m[7]*p[1]+m[8]*p[2]};
+    }
+    const double a0=light_inv[0],a1=light_inv[1],a2=light_inv[2],a3=light_inv[3],a4=light_inv[4],a5=light_inv[5],a6=light_inv[6],a7=light_inv[7],a8=light_inv[8];
+    const double det_m=a0*(a4*a8-a5*a7)-a1*(a3*a8-a5*a6)+a2*(a3*a7-a4*a6);
+    const double orient=((flags&0x400)?1.0:-1.0)*(det_m<0?-1.0:1.0);
+    auto face_normal=[&](const int* idx,unsigned corners) {
+        const V3& p0=w[idx[0]];const V3& p1=w[idx[1]];const V3& p2=w[idx[2]];
+        V3 e1,e2;
+        if(corners==4) {const V3& p3=w[idx[3]];e1={p3.x-p0.x,p3.y-p0.y,p3.z-p0.z};e2={p2.x-p1.x,p2.y-p1.y,p2.z-p1.z};}
+        else {e1={p1.x-p0.x,p1.y-p0.y,p1.z-p0.z};e2={p2.x-p0.x,p2.y-p0.y,p2.z-p0.z};}
+        return V3{orient*(e1.y*e2.z-e1.z*e2.y),orient*(e1.z*e2.x-e1.x*e2.z),orient*(e1.x*e2.y-e1.y*e2.x)};
+    };
+    const size_t nf=t.faces.size();
+    fn.resize(nf);dead.resize(nf);
+    for(size_t i=0;i<nf;++i) {
+        const V3 v=face_normal(t.faces[i].idx,t.faces[i].n);fn[i]=v;
+        dead[i]=v.x*v.x+v.y*v.y+v.z*v.z<=1e-12;
+    }
+    if(!t.adj || t.dead!=dead) topology_adjacency(t,dead);
+    const double crease=smooth_crease_cos();
+    const bool lean_len=lean_cut(64);
+    if(lean_len) {flen.resize(nf);for(size_t i=0;i<nf;++i) {const V3& q=fn[i];flen[i]=std::sqrt(q.x*q.x+q.y*q.y+q.z*q.z);}}
+    const int* fstart=t.fstart.data();const int* fend=t.fend.data();const int* fadj=t.fadj.data();const int* rep=t.rep.data();
+    for(auto& p:polys) {
+        const V3 own=face_normal(p.idx,p.count);
+        const double ol=std::sqrt(own.x*own.x+own.y*own.y+own.z*own.z);
+        if(ol<=1e-6) continue;
+        const double scale=p.two_sided?0.4:1.0;
+        for(unsigned j=0;j<p.count;++j) {
+            const int r=rep[p.idx[j]];V3 sum{0,0,0};
+            for(int a=fstart[r];a<fend[r];++a) {
+                const V3& q=fn[fadj[a]];
+                const double ql=lean_len?flen[fadj[a]]:std::sqrt(q.x*q.x+q.y*q.y+q.z*q.z);
+                if((q.x*own.x+q.y*own.y+q.z*own.z)<crease*ql*ol) continue;
+                sum.x+=q.x;sum.y+=q.y;sum.z+=q.z;
+            }
+            double sl=std::sqrt(sum.x*sum.x+sum.y*sum.y+sum.z*sum.z);
+            if(sl<=1e-9) {sum=own;sl=ol;}
+            p.n[j][0]=(float)(scale*sum.x/sl);p.n[j][1]=(float)(scale*sum.y/sl);p.n[j][2]=(float)(scale*sum.z/sl);
+        }
+    }
+}
+void smooth_model_normals(const Frame& f,std::vector<Poly>& polys,uint32_t list,unsigned count,uint32_t flags,MeshTopology* t) {
+    if(polys.empty() || !count) return;
+    static const bool smooth_trace=std::getenv("DNTTK_SMOOTH_TRACE")!=nullptr;
+    if(t && !t->faces.empty() && !smooth_trace) {
+        if(!gte_det(f.g)) ++topo_singular;
+        else {
+            if(topology_check()) {
+                std::vector<Poly> want=polys;smooth_model_normals_full(f,want,list,count,flags);
+                smooth_model_normals_cached(f,polys,*t,flags);
+                bool same=true;for(size_t i=0;i<polys.size() && same;++i) same=!std::memcmp(polys[i].n,want[i].n,sizeof polys[i].n);
+                ++topo_checked;topo_mismatch+=!same;
+                return;
+            }
+            smooth_model_normals_cached(f,polys,*t,flags);
+            return;
+        }
+    }
+    smooth_model_normals_full(f,polys,list,count,flags);
+}
+void smooth_model_normals_full(const Frame& f,std::vector<Poly>& polys,uint32_t list,unsigned count,uint32_t flags) {
     if(polys.empty() || !count) return;
     // DNTTK_SMOOTH_TRACE=1 (developer): every 4000 meshes, the mean cost and
     // how many drawn faces' outward normals face the eye (should be all but
@@ -3066,9 +3364,14 @@ void object(CPUState* cpu) {
     // D17AC: the payphone shape at the verified static-prop loop.
     const bool phone=!actor && !viewmodel && cpu->gpr[31]==0x80032288 && phone_mesh(vertices,count);
     bool any=viewmodel || body;
+    // D17BF8A: the mesh topology's signature (vertex positions here, the
+    // list's headers and corner words below).
+    uint64_t topo_vsig=topo_mix(0xcbf29ce484222325ull,count),topo_lsig=0;
     for(unsigned i=0;i<count;++i) {
         const uint32_t xy=psx_mod_read_word(vertices+8*i);
-        f.verts[i]=near_project(f.g,(int16_t)xy,(int16_t)(xy>>16),(int16_t)psx_mod_read_half(vertices+8*i+4));
+        const uint16_t vz=psx_mod_read_half(vertices+8*i+4);
+        topo_vsig=topo_mix(topo_mix(topo_vsig,xy),vz);
+        f.verts[i]=near_project(f.g,(int16_t)xy,(int16_t)(xy>>16),(int16_t)vz);
         any|=!f.verts[i].safe || f.verts[i].sz<std::max<uint32_t>(object_perspective_z,2048);
     }
     // D17BI: flat props take the decal allowance (prop_contact_shift).
@@ -3104,10 +3407,11 @@ void object(CPUState* cpu) {
     // D17AM2: see world(); an unaffordable mesh keeps the earlier rules.
     for(;;) {
     groups.clear();taken.clear();
-    uint32_t cursor=list;
+    uint32_t cursor=list;topo_lsig=topo_vsig;
     for(unsigned guard=0;;++guard) {
         if(guard>256) return;
         const uint32_t header=psx_mod_read_word(cursor);cursor+=4;
+        topo_lsig=topo_mix(topo_lsig,header);
         const uint32_t type=header&0xffff,n=header>>16;
         if(type==0xff) break;
         const unsigned size=object_record_size(type);
@@ -3116,6 +3420,7 @@ void object(CPUState* cpu) {
         const unsigned corners=(type&8)?4:3;
         for(uint32_t k=0;k<n;++k,cursor+=size) {
             const uint32_t word=psx_mod_read_word(cursor);
+            topo_lsig=topo_mix(topo_lsig,word);
             bool unsafe=false,all_near=true;int idx[4];
             for(unsigned j=0;j<corners;++j) {
                 const unsigned i=(word>>(8*j))&0xff;if(i>=count) return;idx[j]=(int)i;
@@ -3326,9 +3631,10 @@ void object(CPUState* cpu) {
         for(const auto& p:polys) if(!(p.command&0x02000000u) && p.native_order && p.native_slot>=0) nearest=std::min(nearest,p.native_slot);
         if(nearest<=0x7ff) for(auto& p:polys) if(p.command&0x02000000u) {p.native_order=true;p.native_slot=std::max(0,nearest-1);}
     }
-    if(!viewmodel && !small) rank_coplanar(f,polys);
-    if(light_frame && light_smooth && !small && !f.sky && !f.biomask && (unified_scene(f) || f.duke_lit))
-        smooth_model_normals(f,polys,list,count,flags);
+    const bool want_smooth=light_frame && light_smooth && !small && !f.sky && !f.biomask && (unified_scene(f) || f.duke_lit);
+    MeshTopology* topo=(!viewmodel && !small) || want_smooth ? mesh_topology(list,vertices,count,topo_lsig) : nullptr;
+    if(!viewmodel && !small) rank_coplanar_object(f,polys,topo,vertices);
+    if(want_smooth) smooth_model_normals(f,polys,list,count,flags,topo);
     for(const auto& p:polys) draw(f,p);
     // D41S: moving objects only (not the static-prop loop), not the sky, a
     // TV, the first-person layer or Duke's own body in first person.
@@ -3860,6 +4166,13 @@ const char* near_clip_debug_json() {
         (unsigned long long)model_faces_taken,(unsigned long long)model_faces_native,(unsigned long long)model_faces_dropped,(unsigned long long)model_faces_budget,(unsigned long long)model_flat,(unsigned long long)model_faces_decal,(unsigned long long)object_room_lifts,(unsigned long long)model_sides_cleared,(unsigned long long)model_flags_lifted,(unsigned long long)model_backface,(unsigned long long)model_refined,(unsigned long long)model_refine_skipped,model_refine_max,model_refine_last[0],model_refine_last[1],model_refine_last[2],model_refine_last[3],model_refine_last[4],model_refine_last[5],
         (unsigned long long)open_model_builds,(unsigned long long)open_model_meshes,(unsigned long long)open_model_faces,(unsigned long long)open_model_drawn,(unsigned long long)folded_quads,(unsigned long long)viewmodel_folded,(unsigned long long)game_view_drops,(unsigned long long)security_tv_fallbacks,
         (unsigned long long)exact_origin_used,(unsigned long long)exact_origin_far);
+    // D17BF8A: the mesh topology cache.
+    if(const size_t len=std::strlen(buffer);len>1 && buffer[len-1]=='}')
+        std::snprintf(buffer+len-1,sizeof buffer-(len-1),",\"topology\":{\"meshes\":%zu,\"builds\":%llu,\"hits\":%llu,\"adjacency_builds\":%llu,\"singular\":%llu,\"checked\":%llu,\"mismatch\":%llu,"
+            "\"coplanar\":{\"meshes\":%llu,\"records\":%llu,\"skipped\":%llu,\"subset\":%llu,\"full\":%llu,\"checked\":%llu,\"mismatch\":%llu}}}",
+            mesh_topologies.size(),(unsigned long long)topo_builds,(unsigned long long)topo_hits,(unsigned long long)topo_adj_builds,(unsigned long long)topo_singular,
+            (unsigned long long)topo_checked,(unsigned long long)topo_mismatch,(unsigned long long)topo_cop_meshes,(unsigned long long)topo_cop_records,
+            (unsigned long long)topo_cop_skipped,(unsigned long long)topo_cop_subset,(unsigned long long)topo_cop_full,(unsigned long long)topo_cop_checked,(unsigned long long)topo_cop_mismatch);
     return buffer;
 }
 }

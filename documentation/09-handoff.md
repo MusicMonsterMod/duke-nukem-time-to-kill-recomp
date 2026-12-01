@@ -1,5 +1,21 @@
 # Next-session handoff
 
+## 2026-12-01 - Closed out: D17BF8A, D17BF8B, D17BF8C, D17BF8D1 (horde foundations)
+
+User accepted: a horde of 100 played in level 9 with 6 fighting, and the 4:3 picture is gone after the redraw stream fix (`RW_OUT_WORDS` 1M -> 4M words). Foundational work for the version after the first release: near clip topology cache, exact native actor renderer, Doom sight, the far tier and second cast list, the fight's cost measured (about 140,000 emulated cycles per fighting enemy per update at CPU SPEED 150%) and the exact class 6 controller shell. CPU SPEED stays 150% with exact cycle billing (user decision). Continues in D17BF8H (`horde on` without a reload), D17BF8I (a cheaper crowd on the host) and D17BF8J (6-8 fighting at 30). Horde commands: `horde on`, `goto 1`, `goto 9 room 25`, `spawn enemy 57 100`, `fighters 6`. Notes [586](586-d17bf8a-crowd-draw-design.md), [588](588-d17bf8b-far-tier.md), [589](589-d17bf8c-horde-brain.md).
+
+## 2026-12-01 - D17BF8A horde 4:3 picture: redraw stream overflow fixed (Done)
+
+A horde in view made the 180 Hz redraws overflow their 1,048,576-word GP0 stream (532 overflows in the user's session) and the picture fell back to 4:3. `RW_OUT_WORDS` is now 4M words (framework `render_worker.c`; peaks 1.39M words with 100 spawned, 1.59M with 200; pages touched only as needed). Lab: 0 overflows. The 4:3 image itself did not reproduce offscreen; the user's retest decides. Horde commands: `horde on`, `goto 1`, `goto 9 room 25`, `spawn enemy 57 100`, `fighters 6` (horde mode must be on when the level loads). See [note 586](586-d17bf8a-crowd-draw-design.md) section 8.
+
+## 2026-12-01 - D17BF8C fight budget measured (Done)
+
+At CPU SPEED 150% with about 45 live, a fight is limited by the emulated CPU: about 140,000 cycles per fighting enemy per update (4 fighting 29.9 updates a second, 6 26.3, 8 21.6). A real crowd of 100 needs horde mode on before the level loads (`horde on`, then `goto`); it runs at about 11-12 real updates a second, host-limited, and its 180 Hz redraws overflow the 1,048,576-word GP0 stream (`RW_OUT_WORDS`), which turned the user's picture 4:3. Next: that overflow and the crowd's host draw cost (D17BF8A). New developer exact class 6 controller shell with a per-part cycle profile (`DNTTK_NATIVE_CTL=1`, `_CHECK`, `_PROFILE`). Decision: CPU SPEED stays 150% and native code keeps billing the original's cycles; target 6-8 fighting at 30 by distant fighters doing less work. Foundational for the version after the first release. See [note 589](589-d17bf8c-horde-brain.md) section 5.
+
+## 2026-12-01 - D17BF8A near clip topology cache (Done)
+
+Object meshes keep their smooth-normal weld, face lists and coplanar candidates between draws (exact: 0 of 37,625 meshes and 37,640 rankings differ). On a real crowd of 100 (horde mode on before the level loads) about 4%: 11.4-11.7 -> 11.8-12.3 real updates a second; the crowd is host-limited (slow motion). An earlier claim that 100 hold 30 came from runs where only about 19 were created; withdrawn. See [note 586](586-d17bf8a-crowd-draw-design.md) section 7.
+
 ## 2026-12-01 - D17BF8 horde mode opt-in; D17BF8C step 1 Doom sight (In progress)
 
 The horde machinery now waits behind developer horde mode (`DNTTK_HORDE=1`, console `horde on`); the default plays as before the tier work. In horde mode, enemies see Duke through other enemies (Doom sight): 60 spawned with 12 fighting run at about 19.5 updates a second (was 8.5), and more of the horde attacks. See [note 588](588-d17bf8b-far-tier.md) section 8 and [note 589](589-d17bf8c-horde-brain.md).

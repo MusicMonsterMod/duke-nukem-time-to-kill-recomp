@@ -1,5 +1,9 @@
 # Current status - 2026-10-04
 
+## 2026-12-01 - Closed out: D17BF8A, D17BF8B, D17BF8C, D17BF8D1 (horde foundations)
+
+User accepted: a horde of 100 played in level 9 with 6 fighting, and the 4:3 picture is gone after the redraw stream fix (`RW_OUT_WORDS` 1M -> 4M words). Foundational work for the version after the first release: near clip topology cache, exact native actor renderer, Doom sight, the far tier and second cast list, the fight's cost measured (about 140,000 emulated cycles per fighting enemy per update at CPU SPEED 150%) and the exact class 6 controller shell. CPU SPEED stays 150% with exact cycle billing (user decision). Continues in D17BF8H (`horde on` without a reload), D17BF8I (a cheaper crowd on the host) and D17BF8J (6-8 fighting at 30). Horde commands: `horde on`, `goto 1`, `goto 9 room 25`, `spawn enemy 57 100`, `fighters 6`. Notes [586](586-d17bf8a-crowd-draw-design.md), [588](588-d17bf8b-far-tier.md), [589](589-d17bf8c-horde-brain.md).
+
 ## 2026-12-01 - D17BF8 horde mode opt-in; D17BF8C step 1 Doom sight (In progress)
 
 The horde machinery now waits behind developer horde mode (`DNTTK_HORDE=1`, console `horde on`); the default plays as before the tier work. In horde mode, enemies see Duke through other enemies (Doom sight): 60 spawned with 12 fighting run at about 19.5 updates a second (was 8.5), and more of the horde attacks. See [note 588](588-d17bf8b-far-tier.md) section 8 and [note 589](589-d17bf8c-horde-brain.md).

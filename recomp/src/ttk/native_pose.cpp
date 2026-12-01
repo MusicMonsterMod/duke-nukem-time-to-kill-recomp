@@ -53,6 +53,9 @@
 #include <chrono>
 #include <vector>
 #include <unordered_map>
+#include <algorithm>
+#include <map>
+extern "C" uint64_t g_psx_overclock_rewound;   // D17BF8C: the controller profile's uncompressed clock
 
 extern "C" {
 uint32_t psx_read_word(uint32_t addr);
@@ -908,6 +911,7 @@ int native_pose(CPUState* c,u32) {
 
 #include "native_hit.inc"   // D17BF12: the actor hit test, on this file's Ctx
 #include "native_draw.inc"  // D17BF8A: the actor renderer, on the hit test's HitCtx
+#include "native_ctl.inc"   // D17BF8C: the class 6 controller shell
 
 } // namespace
 
@@ -976,6 +980,21 @@ void native_draw_activate() {
     else std::fprintf(stderr,"ttk: native actor renderer 0x80032e78 (cycle charge %d + %d.%03d an instruction%s)\n",
                       draw_cyc_base,draw_cyc_insn_m/1000,draw_cyc_insn_m%1000,draw_run_orig?"; developer: the original through the entry":"");
     std::atexit([]{if(draw_check_on || draw_time_on) draw_report();});
+}
+
+// D17BF8C: the class 6 controller shell 0x80065040 (native_ctl.inc).
+void native_ctl_activate() {
+    // Developer only until the medium brain uses it: by itself the exact shell
+    // changes nothing (DNTTK_NATIVE_CTL=1, or the profile).
+    const char* t=std::getenv("DNTTK_NATIVE_CTL");
+    if(!(t && t[0]=='1') && !std::getenv("DNTTK_NATIVE_CTL_PROFILE")) return;
+    if(const char* k=std::getenv("DNTTK_NATIVE_CTL_PROFILE")) ctl_profile_on=k[0]=='1';
+    if(const char* k=std::getenv("DNTTK_NATIVE_CTL_CHECK")) ctl_check_every=std::strtoull(k,nullptr,10);
+    if(const char* k=std::getenv("DNTTK_NATIVE_CTL_FAULT")) ctl_fault=std::atoi(k);
+    if(ctl_profile_on) dirty_ram_register_native_function(0x8005a210u,native_anim);
+    if(!dirty_ram_register_native_function(0x80065040u,native_ctl))
+        std::fprintf(stderr,"ttk: native class 6 controller refused\n");
+    else std::fprintf(stderr,"ttk: native class 6 controller shell 0x80065040%s\n",ctl_profile_on?" (developer profile)":"");
 }
 
 } // namespace ttk

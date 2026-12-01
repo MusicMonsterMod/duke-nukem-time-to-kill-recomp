@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-01 - Closed out: D19AD (GAME SPEED out of Modernized)
+
+User accepted: no GAME SPEED row in the Modernized menus, Modernized held at 50 through the original's apply call, Vanilla's slider and the card's value unchanged.
+
+## 2026-12-01 - D19AD GAME SPEED out of Modernized (Needs playtest)
+
+GAME SPEED (original GAME SETTINGS) only scales animation rates: Duke 3900 / 4600 / 5300 at 0 / 50 / 100, enemies 5350 + 14 (speed - 50), doubled on difficulty 3. Vanilla measured: Duke runs about a third further at 100, barely less at 0. Modernized movement has its own pace, so the row did nothing visible there. Now: no row in the Modernized ADVANCED page; Modernized holds 50 through the original's `0x80089920(50)` whenever the setting or Duke's base differs; the memory card keeps its own value for Vanilla. Checked offscreen.
+
 ## 2026-12-01 - Closed out: D19B (menu response); filed D19AD
 
 User accepted: menus highly responsive; settings section headings in Stats beige, descriptions in Menu silver, page titles kept gold. Filed D19AD: GAME SPEED only scales animation rates (about 13-15%) and does not suit Modernized; to be taken out of the Modernized menus and held at 50 there.

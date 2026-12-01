@@ -587,10 +587,9 @@ std::vector<Screen> make_screens() {
         heading("ORIGINAL GAME"),
         {"RED DOT",Section::Controls,"red_dot","DNTTK_RED_DOT",true,"ORIGINAL AIM MARKER. HIDES THE MODERN CROSSHAIR",
          {{"OFF","0","false"},{"ON","1","true"}},0},
-        // 0x80089920 sets Duke's (0x800c3c80) and the enemies' (0x800c3d14)
-        // animation rate from it; 50 is the original's default.
-        {"GAME SPEED",Section::Game,"game_speed",nullptr,true,"HOW FAST DUKE AND THE ENEMIES MOVE. NOT THE FRAME RATE",
-         {},50,true,0,100,5,1},
+        // D19AD: no GAME SPEED here. It only scales animation rates and
+        // Modernized holds it at 50 (hold_game_speed); Vanilla keeps the
+        // original GAME SETTINGS slider.
     }};
     return s;
 }
@@ -617,7 +616,6 @@ int fps_seen=-1;          // D20I: the fps block as last seen (-1 not yet)
 int pending_sub=-1, pending_cursor=-1, pending_sound=-1;
 int sound_want[5]={-1,-1,-1,-1,-1};
 bool sound_master_pending=false;
-int pending_speed=-1;     // D19N: GAME SPEED for 0x80089920 at the next tick
 
 // D19H: the pause menu and death screen as lists. Page::Options is D19's
 // OPTIONS (screen -1) and settings screens; the rest are gameplay pages.
@@ -1418,7 +1416,6 @@ void apply_live(const Row& r,int v) {
         // D19N: the original's own values, as its GAME SETTINGS CONFIRM leaves them.
         const uint16_t w=psx_mod_read_half(settings_word);
         if(key=="gore") psx_mod_write_half(settings_word,(uint16_t)((w&~gore_bits)|((v&3)<<1)));
-        else if(key=="game_speed") {psx_mod_write_half(game_speed,(uint16_t)v);pending_speed=v;}
         return;
     }
     if(key=="frame_rate" && !frame_rate_set(value)) return;
@@ -1456,15 +1453,14 @@ void refresh_from_game(int s) {
         const int i=row_of(s,key);
         if(i>=0) committed[s][i]=choice_from_env(screens[s].rows[i],value);
     };
-    // D19N: GORE, STATUS BARS and GAME SPEED as the game has them now (a
-    // memory card may have loaded others).
+    // D19N: GORE and STATUS BARS as the game has them now (a memory card may
+    // have loaded others).
     const uint16_t w=psx_mod_read_half(settings_word);
     for(size_t i=0;i<screens[s].rows.size();++i) {
         const Row& r=screens[s].rows[i];
         if(r.section!=Section::Game) continue;
         const std::string key=r.key;
         if(key=="gore") committed[s][i]=std::min((w&gore_bits)>>1,2);
-        else if(key=="game_speed") committed[s][i]=std::clamp<int>(psx_mod_read_half(game_speed),r.lo,r.hi);
     }
     set("status_bars",ttk_live_env("DNTTK_STATUS_BARS"));
     set("fps",psx_mod_fps_display() ? "1" : "0");
@@ -3223,13 +3219,6 @@ void game_menu_tick(CPUState* cpu) {
         busy=false;
         pending_sound=-1;
     }
-    if(pending_speed>=0) {
-        // D19N: GAME SPEED confirmed: the original's CONFIRM call.
-        busy=true;
-        {Guest g(cpu);g.call(fn_game_speed,(uint32_t)pending_speed,0,0,0);}
-        busy=false;
-        pending_speed=-1;
-    }
     if(c->mode==1) {
         if(gameplay_tick(cpu)) return;
     }
@@ -3680,13 +3669,14 @@ void stats_flip(CPUState* cpu) {
 // what Vanilla (or the card) had: the card's pack gets those values back for
 // the save (the next frame restores ours), and a card load updates them.
 namespace {
-struct CardCopy {bool known=false;uint8_t layouts[2*layout_size];bool auto_aim=true;bool status_bars=true;};
+struct CardCopy {bool known=false;uint8_t layouts[2*layout_size];bool auto_aim=true;bool status_bars=true;uint16_t speed=50;};
 CardCopy card;
 uint64_t enforced=0, card_packs=0, card_loads=0;
 void card_capture() {
     for(uint32_t i=0;i<2*layout_size;++i) card.layouts[i]=psx_mod_read_byte(pad_layouts+i);
     card.auto_aim=psx_mod_read_half(settings_word)&auto_aim_bit;
     card.status_bars=psx_mod_read_half(settings_word)&status_bars_bit;
+    card.speed=psx_mod_read_half(game_speed);   // D19AD
     card.known=true;
 }
 bool want_auto_aim() {const char* v=ttk_live_env("DNTTK_AIM_ASSIST");return v && !std::strcmp(v,"original-lock");}
@@ -3714,7 +3704,27 @@ void card_pack_entry() {
     const uint16_t w=psx_mod_read_half(settings_word);
     const uint16_t aim=card.auto_aim ? w|auto_aim_bit : w&~auto_aim_bit;
     psx_mod_write_half(settings_word,(uint16_t)(card.status_bars ? aim|status_bars_bit : aim&~status_bars_bit));
+    psx_mod_write_half(game_speed,card.speed);   // D19AD: the card keeps its own GAME SPEED
     ++card_packs;
+}
+// D19AD: GAME SPEED (0-100, 50 the original's default) only sets animation
+// rates: 0x80089920 makes Duke's base 0x800c3c80 = 4600 + 14 (speed - 50) and
+// the enemies' 0x800c3d14 = 5350 + 14 (speed - 50), doubled on difficulty 3
+// and capped at 0x1c00. Modernized movement has its own pace and its
+// animation-timed work is tuned at 50, so Modernized holds 50: when the
+// setting or Duke's base differs (a memory card applies its own value through
+// the same call), the original's call is made again with 50. The card keeps
+// its value (card_pack_entry); Vanilla is untouched.
+constexpr uint16_t speed_default=50, duke_rate_default=0x11f8;
+constexpr uint32_t duke_rate_base=0x800c3c80;
+uint64_t speed_holds=0;
+void hold_game_speed(CPUState* cpu) {
+    if(psx_mod_read_half(game_speed)==speed_default && psx_mod_read_half(duke_rate_base)==duke_rate_default) return;
+    psx_mod_write_half(game_speed,speed_default);
+    busy=true;
+    {Guest g(cpu);g.call(fn_game_speed,speed_default,0,0,0);}
+    busy=false;
+    ++speed_holds;
 }
 void card_unpack_done(CPUState* cpu) {
     if(cpu->gpr[31]!=card_unpacked || !modern_settings_ready()) return;
@@ -3782,6 +3792,7 @@ void game_menu_frame(CPUState* cpu) {
         level_stats_tick();
         fps_sync();
         enforce_modern_settings();apply_sound(cpu);
+        {std::lock_guard<std::recursive_mutex> lock(mutex);hold_game_speed(cpu);}   // D19AD
         while(const int step=input_take_hud_step()) {
             if(psx_mod_read_half(game_mode)!=1 || psx_mod_read_half(paused)) continue;
             std::lock_guard<std::recursive_mutex> lock(mutex);
@@ -3922,13 +3933,13 @@ extern "C" int ttk_load_ui_present_ready() {
 extern "C" const char* ttk_game_menu_json() {
     using namespace ttk;
     static char buffer[1536];
-    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu],\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu}",
+    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu],\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"speed_holds\":%llu}",
         psx_mod_read_half(settings_word),psx_mod_read_half(game_speed),(unsigned long long)enforced,(unsigned long long)card_packs,(unsigned long long)card_loads,card.auto_aim?"true":"false",
         owned?"true":"false",(int)page,screen,cursor,top,(int)list.size(),(unsigned long long)entries,(unsigned long long)draws,(unsigned long long)writes,
         (unsigned long long)finals,(int)handoff,pending_state,loading?"true":"false",(unsigned long long)card_skips,(unsigned long long)card_hidden,(unsigned long long)psx_mod_unpaced_vblanks(),identity_checked?(identity_ok?"true":"false"):"null",(unsigned long long)drops,drop_why,drop_state,drop_sub,(unsigned long long)skip_owned,(unsigned long long)skip_screen,(unsigned long long)skip_image,(unsigned long long)drawn_calls,skip_ra,quick_slot,direct_open?1:0,(int)direct,stats_open?1:0,stats_wait,(unsigned long long)stats_entries,(unsigned long long)stats_continues,
         death_scene?1:0,(unsigned)death_state,(unsigned long long)death_holds,(unsigned long long)death_opens,(unsigned long long)death_returns,
         (unsigned long long)level_card.shown,level_card.left,(unsigned long long)glyph_wraps[0],(unsigned long long)glyph_wraps[1],
-        (unsigned long long)tap_drops,tap_drop_why,tap_drop_page,(unsigned)tap_drop_mode,(unsigned)tap_drop_state,(unsigned)tap_drop_sub,(unsigned long long)title_gap_taps);
+        (unsigned long long)tap_drops,tap_drop_why,tap_drop_page,(unsigned)tap_drop_mode,(unsigned)tap_drop_state,(unsigned)tap_drop_sub,(unsigned long long)title_gap_taps,(unsigned long long)speed_holds);
     return buffer;
 }
 

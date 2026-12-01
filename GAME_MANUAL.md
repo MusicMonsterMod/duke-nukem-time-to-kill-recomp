@@ -2501,7 +2501,7 @@ the original's style:
   COMBAT: kick (third person: quick / original), weapon feel, **auto aim**.
   ITEMS: dynamite, steroids. GRAPHICS: backend (OpenGL / software), filter, draw distance,
   geometry, textures.
-  PERFORMANCE: CPU speed, CPU timing. ORIGINAL GAME: red dot, game speed.
+  PERFORMANCE: CPU speed, CPU timing. ORIGINAL GAME: red dot.
 
 **Auto aim** (**HITSCAN** by default, see [Auto aim](#auto-aim-d10h3)) gives
 the Desert Eagle, Combat Shotgun, Buffalo Rifle and Gatling EDuke32's auto aim
@@ -2515,9 +2515,13 @@ it is not a permanently visible crosshair. **RED DOT ON hides the modern
 crosshair**, including its hotkey, to avoid two markers. Turning RED DOT OFF
 restores the previous crosshair preference. Auto aim remains independent.
 In Legacy, draw the weapon with
-Circle/B, then fire with Cross/A. **Gore** and **game speed** remain the original GAME SETTINGS options,
-kept on the memory card as before. Game speed is how fast Duke and the enemies move (50 is the
-original's default); it is not the frame rate. **Status bars** now offers **Full**, **Borderless** and **Hidden** in
+Circle/B, then fire with Cross/A. **Gore** remains the original GAME SETTINGS option,
+kept on the memory card as before. **Game speed** is not in the Modernized menus (D19AD):
+it only changes how fast Duke's and the enemies' animations play (about 15% either way).
+In the original that also moves Duke: at 100 he covers about a third more ground, below
+50 barely less. Modernized movement has its own pace, so there it changed only the
+animations; Modernized always plays at the original's default, 50. Vanilla keeps the original GAME SETTINGS slider, and the value saved on your
+memory card is kept for it. **Status bars** now offers **Full**, **Borderless** and **Hidden** in
 Options > Gameplay. During Modernized gameplay, **-** steps Full -> Borderless
 -> Hidden, and **= / +** steps back. Each press moves one level and stops at
 an endpoint. Borderless retains the icons and numbers, removing their frames
@@ -2546,7 +2550,7 @@ Up/Down choose (hold to repeat; the list scrolls), Left/Right change the value
 defaults. The line above the buttons describes the highlighted option.
 These apply as soon as you confirm: mouse sensitivity, invert mouse, window,
 widescreen, camera, view, shoulder, camera distance, weapon aim, crosshair,
-auto aim, gore, status bars, game speed, red dot, jump, jump walls, landing,
+auto aim, gore, status bars, red dot, jump, jump walls, landing,
 swimming, dynamite, view bob and renderer. Frame rate applies at once too, from any launch rate (choosing ORIGINAL 30
 returns to the original presentation); with the software renderer it says
 **NEXT LAUNCH**, like backend, resolution, filter, draw distance,

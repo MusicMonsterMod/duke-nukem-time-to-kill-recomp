@@ -1726,7 +1726,7 @@ the OPTIONS list confirmed open. Remaining: user playtest.
 
 ### D19AD - GAME SPEED out of the Modernized menus
 
-**Todo. Opened 2026-12-01 during the D19B playtest.** The user found the
+**Done (user-accepted 2026-12-01).** User accepted. Opened 2026-12-01 during the D19B playtest. The user found the
 GAME SPEED slider (ADVANCED > ORIGINAL GAME) had no visible effect. Read from
 the original's apply routine `0x80089920`: with d = GAME SPEED - 50 it sets
 Duke's animation rate base `0x800c3c80` = 4600 + 14d (read into `player+0xb0`
@@ -1748,6 +1748,31 @@ keeps the original GAME SETTINGS slider and the card's value.
 **Acceptance:** measured effect recorded; no GAME SPEED row in the Modernized
 menus; Modernized plays at 50 whatever the card holds; Vanilla's slider and
 saved value unchanged; GAME_MANUAL updated.
+
+#### Work log 2026-12-01 - removed from Modernized, held at 50
+
+- Measured offscreen (level 1, private cards; the setting and the two rates
+  written as `0x80089920` leaves them for 0 / 50 / 100): Vanilla Duke's
+  `+0xb0` 3900 / 4600 / 5300 and his run distance over a fixed hold
+  2534 / 2517-2572 / 3442 forward (1807 / 1744-1772 / 2465 back): about a
+  third faster at 100, barely different at 0. Modernized before the hold
+  would have changed only animations: its run distance stayed about 2400 at
+  every value (its own pace).
+- `game_menu.cpp`: the GAME SPEED row is gone from ADVANCED > ORIGINAL GAME
+  (now RED DOT only; its apply / read paths and `pending_speed` removed).
+  `hold_game_speed` (every image, from `game_menu_frame`): when the setting
+  `0x800c3fa0` is not 50 or Duke's base `0x800c3c80` is not 4600 (a memory
+  card applies its own value through the same call), the setting is written
+  50 and the original's `0x80089920(50)` is called, so the enemies' rate and
+  its difficulty-3 doubling come from the original code. The card copy keeps
+  the card's value and `card_pack_entry` writes it back for a save, so
+  Vanilla keeps it. `game_menu.speed_holds` counts the holds.
+- Checked: written 0 and 100 returned to 50 and 4600 at once (3 holds), run
+  distance unchanged; Vanilla still 3900 / 5300 and the faster run at 100;
+  ADVANCED ends with RED DOT (offscreen shot). GAME_MANUAL updated.
+- Not checked: a memory card actually saved at another value (the unpack
+  path is the same call the hold answers).
+- Closed out 2026-12-01: User accepted.
 
 ### D20 - EDuke32-style quick save and quick load
 

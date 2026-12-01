@@ -1,5 +1,9 @@
 # Next-session handoff
 
+## 2026-12-01 - Closed out: D26M (console chains, straight exit)
+
+User accepted after a playtest: a pasted `goto 9 room 25; spawn enemy 57 x3; spawn enemy 95 x2` chain ran through the level travel, and `exit` ended the game at once.
+
 ## 2026-12-01 - Closed out: D19F1 and D19F2
 
 User accepted after a real-display playtest: the prompts switched live between the keyboard and a PlayStation 5 pad; silver headings, scroll bar and the new sliders with the radiation-disc knob approved. The Xbox set was tested only with an emulated pad: D19F3 (backlog) checks it on a real Xbox controller before release.

@@ -2906,7 +2906,7 @@ Accepted by the user on 2026-11-27.
 
 ### D26M - Console chains and a straight exit
 
-**Status: Needs playtest (2026-11-30). Dependencies: D26L.** Asked for during
+**Status: Done (user-accepted 2026-12-01). Dependencies: D26L.** Asked for during
 the D17BF8A playtest setup: a multi-line paste stopped at the first command
 that closes the console (`spawn`), so a test setup could not be pasted.
 
@@ -2941,6 +2941,10 @@ that closes the console (`spawn`), so a test setup could not be pasted.
 - Tests: console syntax test, `ttk-console-syntax-test`, `ttk-controls-test`
   176 groups, Python 294 OK, the 9 CI runtime tests.
 - Left: the user's try.
+
+**2026-12-01 - closed out (Done).** The user pasted the level 9 setup chain in
+the console (travel, room 25, both spawns) and ended the game with `exit`;
+both worked. User accepted.
 
 ### D29 - Progression items and objectives legibility (research and design first)
 

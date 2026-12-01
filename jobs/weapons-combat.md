@@ -577,7 +577,7 @@ input, Python 293 OK. Executable
 
 ### D49H - Laser Gatling auto aim sends bolts off target
 
-**Status: Todo (user report 2026-12-01; facts gathered from the source, cause not measured). Dependencies: D10H3, D49E, D49F.**
+**Status: Done (user-accepted 2026-12-01; closeout authorized). Dependencies: D10H3, D49E, D49F.**
 
 **Report.** With auto aim on, the Laser Gatling's bolts sometimes fly away
 from the enemies, toward the ceiling: seen in the level 9 horde room (above
@@ -623,6 +623,93 @@ chosen target, aim point and the bolt's path; compare HITSCAN, OFF and
 EDUKE32, and the regular Gatling. Then a fix proposal for the user, including
 whether the Laser Gatling should stay in HITSCAN's list as a projectile
 weapon.
+
+**Work log (2026-12-01, Needs playtest).** Lab `recomp/analysis/d49h/lab.py`
+(offscreen, 180 Hz, first person, private card copies; developer line
+`ttk-duke-aim` added to the `DNTTK_AIM_TRACE` output with the chosen enemy or
+stand-in, its aim point and position).
+- Reproduced: level 9 room 25, 60 pig cops, Laser Gatling held while sweeping
+  the view: every auto aimed shot (8 of 109; 96 others had a pig cop against
+  Duke, `cover=2`, which skips auto aim) went to a D17BF sleeping stand-in,
+  27-30 degrees above the view, and the bolts struck about 1,700 units over
+  the eye. Not horde-specific: stand-ins sit at every empty spawn point in
+  Modernized extended draw distance (Holy Terror has pig cop stand-ins at
+  rows 1, 2, 3, 26, 27, 29, 30 in normal play).
+- Cause 1: `far_copy_targets` aimed at the stand-in's position +4 minus its
+  bounding radius +0x5a (1022 for a pig cop), taken as the body's middle. +4
+  is already the body's centre height: live pig cops' aim centre +0xec is
+  121-124 units above it (measured), Duke's eye 293 above his. The point sat
+  about 900 units above the body, over the head of a near stand-in.
+- Cause 2: in horde mode a round wakes only the first copy along its path,
+  and a copy level with the barrel (behind the path's start, within 0.6 of
+  its bounding radius) counted as first: the aimed copy stayed asleep and the
+  bolt passed through it into the floor or wall behind.
+- Fix (Modernized only; stand-ins and AUTO AIM exist only there): the
+  stand-in's point is its own aim centre +0xec once the renderer has drawn it
+  (copies never move), else its position. Auto aim's "trace ends on a wall
+  inside the body" rule uses the game's body size (`far_body_radius`, 576
+  for a pig cop) instead of the 1022 bounding radius. A round auto aimed at a
+  stand-in wakes it at the shot (`far_copy_wake`, as the Energy Weapon beam
+  already did), so its first sweep meets the real enemy. The beam lock's
+  reach is unchanged and gets the corrected point.
+- After, same scenario: auto aimed shots 11-19 degrees below the view (the
+  bodies about 1,000 units away, lower than the eye), none above; each aimed
+  stand-in woken by its own shot, the round's line check meets that enemy, no
+  world impact after any auto aimed shot. Regular Gatling (record 7): aim at
+  aim centres. No horde, level 9 room 25 (242 shots) and Holy Terror near the
+  first stand-in group (245 shots): auto aimed shots all at live pig cops'
+  aim centres, none off target; neither spot reproduced the report.
+- Holy Terror's final room fight is not set up yet (no landmark for that
+  room): live-enemy causes there (stale aim centres, hypotheses 1, 3, 4) are
+  not ruled out. HITSCAN keeps the Laser Gatling.
+- Tests: Python 294 OK (2 skipped), `ttk-aim-test` (stub updated for the new
+  `far_copy_targets` argument), `ttk-controls-test`, `ttk-input-test` pass.
+
+**Work log (2026-12-01, second report, Needs playtest).** The user, in the
+level 9 horde room with the Laser Gatling, was killed, went on with dnkroz,
+and then had no gun in view while the Laser Gatling's bolts and then the
+Combat Shotgun's rounds flew from where Duke had died. Read live from the
+user's running game over the debug port (no writes): Duke at 53304, -10103,
+53914 with his muzzle +0xbc still at the death point 49700, -8807, 50383; his
+draw stamp +0x5c stopped at the death frame (459306, frame then 463071). The
+object pass 0x800374cc draws a living Duke from his room's actor list (+0x4c,
+first loop) and a dying one from the draw list *0x800c5698 (second loop); he
+was in neither. His list entry (0x800cf894) still held him but nothing
+reached it, its next field overwritten. The game's 1024 list entries
+(0x800ce418, free count 0x800d141a) never ran low (lowest 442 free). Every
+round starts at +0xbc and the held gun is drawn with Duke's body, so both
+symptoms follow. Lab (killed by hurt=, revived by dnkroz after 2, 6 and 10 s,
+20 or 40 pig cops, also at the reported death spot): the entry moves to the
+draw list at death and back to room 25's list at the revive every time; the
+cause of the detached entry is not reproduced.
+- Repair (Modernized, `goto.inc` `duke_link_repair`, each of Duke's updates
+  while he is alive): when no room's actor list and not the draw list holds
+  Duke, he is linked into his room's list with the game's own link
+  0x8001c6dc, logged once as `[TTK duke link]`. Lab: Duke's entry cut out of
+  room 25's list by hand: relinked within the update, drawn again, the muzzle
+  follows him, bolts start at the drawn barrel, the gun is in view. A normal
+  death and dnkroz revive with the repair: unchanged, no repair.
+- Developer `DNTTK_DUKE_LINK_TRACE=1` (hooks registered only then) logs each
+  unlink of Duke (0x8001c918, 0x8001c9ac) and each free of an entry holding
+  him (0x8001c6ac) with the caller, to name what detaches the entry.
+- Tests: Python 294 OK (2 skipped), `ttk-aim-test`, `ttk-controls-test`
+  pass. `ttk-input-test` (pc_input.cpp only, unchanged) hung in this run while
+  the player's game was open; it passed earlier in the session.
+
+**Work log (2026-12-01, third report, Needs playtest).** The user reported
+that auto aim moved shots to the body, so head shots were impossible. D10H3
+aimed an enemy already under the crosshair at its body centre +0xec too.
+Now an enemy under the crosshair (the crosshair ray's actor, targetable and
+hostile) keeps the crosshair's own point; auto aim only searches when the
+crosshair meets no enemy (`crosshair_enemy_shots` in the aim JSON; developer
+`DNTTK_AIM_CROSSHAIR_ENEMY=centre` keeps the old snap). Head hits are real:
+a pinned pig cop (test mover, damage log), Desert Eagle, crosshair swept up
+its body: rounds meeting it 374-394 units above its position (its head point
++0xdc at 373) took 1,874 health, elsewhere (308, 357, 492) 468, about four
+times; the body centre (124 above) never reached the head. Manual updated
+(Auto aim).
+
+**Closeout (2026-12-01, Done).** User accepted the three fixes after play. Holy Terror's final room was not separately reproduced; the revive's detached list entry keeps its developer trace for a recurrence.
 ### D51 - Continuous fire stops when running into a wall
 
 **Status: Done (user-accepted 2026-11-08; closeout authorized; [note 391](documentation/391-d10h6-held-fire-clock.md)). Dependencies: none.**

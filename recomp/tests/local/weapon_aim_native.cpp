@@ -34,7 +34,7 @@ extern "C" int psx_mod_register_function_entry_plugin(const char*,uint32_t a,PSX
 namespace ttk {bool auto_aim_console_command(const char*,void (*)(const char*),bool&);bool round_follow_console_command(const char*,void (*)(const char*),bool&);}
 namespace ttk {bool free_look_active(){return false;}bool free_look_aim(double*,double*){return false;}static InputFrame f;const InputFrame& input_snapshot(Context){return f;}uint64_t input_host_frame(){return f.sequence;}bool input_modernized(){return modern;}bool input_modern_controls(){return modern;}bool movement_ready(){return ready;}const char* movement_lease_miss(){return "test";}bool locomotion_input_ready(){return false;}bool jetpack_input_ready(){return modern && jet_ready;}bool swim_weapon_ready(){return modern && swim_ready;}bool airborne_shot_ready(){return modern && air_ready;}bool climb_shot_ready(){return modern && climb_ready;}bool player_identity_ready(){return ready;}void weapon_feel_shot(){}static bool fp_view;bool first_person_view_live(){return fp_view;}bool frame_trace_on(){return false;}void frame_trace_account(uint32_t,long){}
 // D17BF4: no sleeping copies here.
-int far_copy_targets(uint32_t*,double (*)[3],double*,int){return 0;}uint32_t far_copy_wake(CPUState*,uint32_t){return 0;}void far_note_aim_copy(){}
+int far_copy_targets(uint32_t*,double (*)[3],double*,int,double*){return 0;}uint32_t far_copy_wake(CPUState*,uint32_t){return 0;}void far_note_aim_copy(){}
 // D10G3: the view the last present showed.
 static bool sv_ok;static double sv_eye[3],sv_fwd[3],sv_age;bool shot_view(double* e,double* f,double& age){if(!sv_ok)return false;for(int i=0;i<3;++i){e[i]=sv_eye[i];f[i]=sv_fwd[i];}age=sv_age;return true;}
 // D10G4: where that view drew the fixture actor.

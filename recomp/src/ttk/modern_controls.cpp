@@ -2893,6 +2893,7 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
         psx_mod_register_function_entry_plugin("ttk.modern.controls",address,ttk::hook);
     // D17AQ dormant enemies: spawner range, spawner tick, actor prep, the empty
     // class handler and the call after the actor loop.
+    if(ttk::duke_link_trace()) for(uint32_t a:{0x8001c918u,0x8001c9acu,0x8001c6acu})psx_mod_register_function_entry_plugin("ttk.duke.link",a,ttk::duke_link_trace_hook);   // D49H developer trace
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80099164,[](CPUState* cpu,uint32_t){ttk::reach_range(cpu);});
     ttk::crowd_bound_register();   // D17BF8A developer cost bound
     ttk::doom_sight_register();    // D17BF8C Doom sight (horde mode only)

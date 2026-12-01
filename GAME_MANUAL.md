@@ -3398,8 +3398,10 @@ aim in Modernized view aiming:
   across) that you can see and that the gun can reach, and that is roughly on
   screen vertically. It only ever picks enemies: dancers, civilians and other
   NPCs, and props, are never targeted (you can still shoot them by aiming at
-  them yourself). An enemy already under the crosshair is chosen first, so
-  you can pick the farther of two. The shotgun's pellets still spread around
+  them yourself). An enemy already under the crosshair is never moved: the
+  round goes exactly where the crosshair is, so you can pick the farther of
+  two and aim for the head (a head hit does about four times the damage).
+  Auto aim only helps a crosshair that misses. The shotgun's pellets still spread around
   that line. Walls, doors and other cover still stop the round. The RPG,
   Freezer, Crossbow, Flamethrower, Energy Weapon and throwables are not
   assisted.

@@ -306,17 +306,33 @@ static void far_kick_entry(CPUState* cpu) {
     far_kick(cpu,cpu->gpr[4],(int32_t)cpu->gpr[5]);
 }
 // Auto aim and the beam lock (weapon_aim.cpp): copies as targets.
-int far_copy_targets(uint32_t* rows,double (*points)[3],double* radii,int max) {
+// D49H: the aim point is the one a live enemy of the type is aimed at, its
+// aim centre +0xec, which the actor renderer writes when it draws the copy
+// (copies never move, so a written centre stays current): pig cops 121-124
+// units above the position +4, which is the body's centre height, not its
+// feet. Until the copy is drawn (+0xec still zero) the position itself. The
+// earlier position minus the bounding radius +0x5a (1022 for a pig cop) sat
+// about 900 units above the body: near copies drew auto aimed bolts 27-30
+// degrees over the crowd into the ceiling. bodies (optional): the game's own
+// size of the body (far_body_radius), for "a trace ending on a wall inside
+// the body" (radii stays the bounding radius the beam lock's reach uses).
+int far_copy_targets(uint32_t* rows,double (*points)[3],double* radii,int max,double* bodies) {
     if(!far_wake_enabled() || !sleep_table || max<=0) return 0;
     const uint32_t n=psx_mod_read_word(sleep_table);
     if(n>sleep_max) return 0;
     int out=0;
     for(uint32_t i=0;i<n && out<max;++i) {
         const uint32_t e=sleep_table+16+16*i,row=psx_mod_read_word(e),a=psx_mod_read_word(e+4);
-        if(!guest_data_ok(row,0x30) || !far_mem(a,0x60) || (psx_mod_read_word(row+0x14)&0x17)) continue;
+        if(!guest_data_ok(row,0x30) || !far_mem(a,0x100) || (psx_mod_read_word(row+0x14)&0x17)) continue;
         const double rad=std::max<double>(256,(int16_t)psx_mod_read_half(a+0x5a));
-        for(int k=0;k<3;++k) points[out][k]=(int32_t)psx_mod_read_word(a+4+4*k);
-        points[out][1]-=rad;   // the body's middle (y grows down)
+        double pos[3],centre[3],d2=0;
+        for(int k=0;k<3;++k) {
+            pos[k]=(int32_t)psx_mod_read_word(a+4+4*k);centre[k]=(int32_t)psx_mod_read_word(a+0xec+4*k);
+            d2+=(centre[k]-pos[k])*(centre[k]-pos[k]);
+        }
+        const bool drawn=d2<=rad*rad;
+        for(int k=0;k<3;++k) points[out][k]=drawn?centre[k]:pos[k];
+        if(bodies) bodies[out]=far_body_radius(a);
         rows[out]=row;radii[out]=rad;++out;
     }
     return out;

@@ -175,6 +175,74 @@ static bool goto_relink(CPUState* cpu,const char* why) {
     std::fprintf(stderr,"[TTK goto] relink (%s): listed in room %d -> %d, cell %d%s\n",why,before,after,cell,ok && after==cell?"":" (MISMATCH)");
     return ok && after==cell;
 }
+// D49H (user report 2026-12-01, level 9 room 25 horde, killed, dnkroz to go
+// on): Duke was alive but in no list the object pass draws, neither his
+// room's actor list (+0x4C, the first object loop of 0x800374CC) nor the
+// draw list *0x800C5698 (the second loop, where a dying Duke is drawn). His
+// list entry (the game's 1024 12-byte entries at 0x800CE418, free count
+// 0x800D141A: 442 at the lowest, so never exhausted) still held him but no
+// list reached it. Undrawn, his skeleton points stopped at the death: the
+// muzzle +0xBC every round starts from (rounds flew from where he died, the
+// Laser Gatling and the Combat Shotgun alike), and the held gun drawn with
+// his body was gone. Not reproduced in the lab (killed by hurt=, revived by
+// dnkroz after 2, 6 and 10 s, 40 pig cops, at the reported spot: relinked
+// each time), so what detached the entry is unknown; DNTTK_DUKE_LINK_TRACE=1
+// logs every list unlink and entry free of Duke with its caller.
+// Repair, each of Duke's updates while he is alive (Modernized): when his
+// own room's list does not hold him, look in every room's and in the draw
+// list; when none does, link him into his room's list with the game's own
+// link 0x8001C6DC(head, actor), the new head stored as the game does.
+static uint64_t duke_link_repairs=0,duke_link_checks=0;
+static bool duke_link_listed(uint32_t head_word) {
+    uint32_t node=psx_mod_read_word(head_word);
+    for(unsigned n=0;node && n<2048;++n) {
+        if(node<0x80010000u || node>0x801ffff0u || (node&3))return false;
+        if(psx_mod_read_word(node+8)==player)return true;
+        node=psx_mod_read_word(node+4);
+    }
+    return false;
+}
+static bool duke_link_call(CPUState* source,uint32_t address,uint32_t a0,uint32_t a1,uint32_t& v0) {
+    const uint32_t top=source->gpr[29];
+    if(guest_busy || top<0x801f4000 || top>0x801ffff0 || g_precise_mode || g_ls_mode || g_psx_call_bail)return false;
+    uint32_t saved[1024],scratch[256];
+    const uint32_t base=(top-4096)&~3u;
+    for(unsigned i=0;i<1024;++i)saved[i]=psx_mod_read_word(base+4*i);
+    for(unsigned i=0;i<256;++i)scratch[i]=psx_mod_read_word(0x1f800000+4*i);
+    CPUState cpu=*source;cpu.pc=0;cpu.gpr[29]=top-0x100;cpu.gpr[31]=0x800000fc;cpu.gpr[4]=a0;cpu.gpr[5]=a1;
+    guest_busy=true;psx_mod_host_call_begin();psx_dispatch_call(&cpu,address,0x800000fc);psx_mod_host_call_end();guest_busy=false;
+    for(unsigned i=0;i<1024;++i)if(psx_mod_read_word(base+4*i)!=saved[i])psx_mod_write_word(base+4*i,saved[i]);
+    for(unsigned i=0;i<256;++i)if(psx_mod_read_word(0x1f800000+4*i)!=scratch[i])psx_mod_write_word(0x1f800000+4*i,scratch[i]);
+    v0=cpu.gpr[2];
+    return cpu.pc==0 && !g_psx_call_bail;
+}
+static void duke_link_repair(CPUState* cpu) {
+    if(!input_modernized() || !goto_ready() || psx_mod_read_word(0x800c27bc)!=1)return;
+    if((psx_mod_read_word(player)&2) || (int16_t)psx_mod_read_half(player+0x32)<=0)return;   // dying: the draw list holds him
+    const uint32_t rooms=psx_mod_read_word(goto_rooms),count=psx_mod_read_word(goto_room_count);
+    const int room=(int8_t)psx_mod_read_byte(player+0x2e);
+    if(!count || count>256 || rooms<0x80010000u || rooms>0x80200000u-count*88 || room<0 || unsigned(room)>=count)return;
+    ++duke_link_checks;
+    const uint32_t entry=rooms+88*uint32_t(room);
+    if(duke_link_listed(entry+0x4c) || goto_listed_room()>=0 || duke_link_listed(0x800c5698))return;
+    uint32_t head=0;
+    const bool ok=duke_link_call(cpu,0x8001c6dc,psx_mod_read_word(entry+0x4c),player,head) && head>=0x80010000u && head<=0x801ffff0u && !(head&3) && psx_mod_read_word(head+8)==player;
+    if(ok)psx_mod_write_word(entry+0x4c,head);
+    ++duke_link_repairs;
+    std::fprintf(stderr,"[TTK duke link] Duke was in no drawn list: %s room %d's actor list (entry %08x, free entries %d)\n",
+        ok?"linked into":"COULD NOT link into",room,head,(int16_t)psx_mod_read_half(0x800d141a));
+}
+// DNTTK_DUKE_LINK_TRACE=1: every unlink of Duke (0x8001C918 / 0x8001C9AC,
+// a1 the object) and every free of an entry holding him (0x8001C6AC, a0).
+static bool duke_link_trace() {static const bool on=[]{const char* t=std::getenv("DNTTK_DUKE_LINK_TRACE");return t && !std::strcmp(t,"1");}();return on;}
+static void duke_link_trace_hook(CPUState* cpu,uint32_t address) {
+    if(!duke_link_trace())return;
+    const bool unlink=(address==0x8001c918u || address==0x8001c9acu) && cpu->gpr[5]==player;
+    const bool freed=address==0x8001c6acu && cpu->gpr[4]>=0x80010000u && cpu->gpr[4]<=0x801ffff0u && !(cpu->gpr[4]&3) && psx_mod_read_word(cpu->gpr[4]+8)==player;
+    if(!unlink && !freed)return;
+    std::fprintf(stderr,"[TTK duke link] %s %08x a0 %08x ra %08x frame %u hp %d flags %x room %d\n",freed?"free":"unlink",address,cpu->gpr[4],cpu->gpr[31],
+        psx_mod_read_word(0x800bcba4),(int16_t)psx_mod_read_half(player+0x32),psx_mod_read_word(player),(int8_t)psx_mod_read_byte(player+0x2e));
+}
 // D61 (user report 2026-11-25, TIME TO KILL: the club music went on playing
 // after goto room 17). Walking, Duke's update (0x800412A4) relinks him and,
 // when his room changes, calls the room-transition handler 0x8006C138(old,
@@ -307,6 +375,7 @@ static void goto_resolve(CPUState* cpu,const GotoRequest& g) {
     goto_refuse("no standing point found in that room");
 }
 static void goto_update(CPUState* cpu) {
+    duke_link_repair(cpu);   // D49H
     if(goto_fix_request.exchange(false) && goto_ready()) {
         const int before=goto_listed_room();
         const bool ok=goto_relink(cpu,"fix");

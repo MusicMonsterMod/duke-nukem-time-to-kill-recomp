@@ -287,7 +287,7 @@ static void screen_view(double* eye,double* forward) {
 static constexpr int duke_aim_cone_default=48;
 static constexpr double duke_aim_min=256,duke_aim_range=16384,duke_aim_screen=100.0/160.0;
 static std::atomic<int> duke_aim_cone{duke_aim_cone_default};
-static unsigned duke_aim_shots,duke_aim_searches,duke_aim_misses;
+static unsigned duke_aim_shots,duke_aim_searches,duke_aim_misses,duke_aim_copy_wakes,crosshair_enemy_shots;
 static uint32_t last_duke_aim_actor,last_duke_aim_row;
 static double last_duke_aim_angle;
 static int last_duke_aim_candidates;
@@ -365,6 +365,7 @@ static void seen_restore(SeenRewind& r) {
     for(int i=r.nwords-1;i>=0;--i)psx_mod_write_word(r.addr[i],r.old[i]);
     r.nwords=0;
 }
+static bool diagnostics();
 static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const double* muzzle,const SeenRewind& seen,uint32_t prefer,double* target) {
     ++duke_aim_searches;last_duke_aim_actor=0;last_duke_aim_row=0;last_duke_aim_angle=0;last_duke_aim_candidates=0;
     const double h=std::hypot(forward[0],forward[2]);
@@ -402,8 +403,8 @@ static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const
     // are in none of the game's lists, so only a round's own path wakes them
     // (far_hits.inc): the aim point is enough.
     {
-        uint32_t rows[48];double points[48][3],radii[48];
-        const int m=far_copy_targets(rows,points,radii,48);
+        uint32_t rows[48];double points[48][3],radii[48],bodies[48];
+        const int m=far_copy_targets(rows,points,radii,48,bodies);
         for(int j=0;j<m && n<32;++j) {
             const double* point=points[j];
             const double vx=point[0]-eye[0],vz=point[2]-eye[2],along=vx*fx+vz*fz;
@@ -413,7 +414,7 @@ static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const
             if(angle>cone)continue;
             const double slope=(point[1]-eye[1])/std::hypot(vx,vz);
             if(std::abs(slope-view_slope)>=duke_aim_screen)continue;
-            found[n]={0,depth,angle,rows[j],{point[0],point[1],point[2]},radii[j]};++n;
+            found[n]={0,depth,angle,rows[j],{point[0],point[1],point[2]},bodies[j]};++n;
         }
     }
     last_duke_aim_candidates=n;
@@ -423,7 +424,9 @@ static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const
         double point[3],hit[3];
         if(found[i].row) {
             // Nothing of the game's may stand in the way: each trace reaches
-            // the point, or ends on a wall inside the copy's body.
+            // the point, or ends on a wall inside the copy's body (D49H: the
+            // game's own body size, not the bounding radius, which let a copy
+            // up to 1022 units behind a wall or ceiling pass).
             std::copy(found[i].point,found[i].point+3,point);
             auto clear=[&](const double* from){
                 int k=0;uint32_t met=0;
@@ -432,6 +435,7 @@ static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const
                 return k==0 || d<=found[i].rad*found[i].rad;
             };
             if(!clear(eye) || !clear(muzzle))continue;
+            if(diagnostics())std::fprintf(stderr,"ttk-duke-aim row=%08x point=%.0f,%.0f,%.0f rad=%.0f depth=%.0f angle=%.2f try=%d of %d eye=%.0f,%.0f,%.0f\n",found[i].row,point[0],point[1],point[2],found[i].rad,found[i].depth,found[i].angle*180/3.141592653589793,i,n,eye[0],eye[1],eye[2]);
             std::copy(point,point+3,target);
             last_duke_aim_row=found[i].row;last_duke_aim_angle=found[i].angle*180/3.141592653589793;
             far_note_aim_copy();
@@ -441,6 +445,10 @@ static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const
         int kind=0;uint32_t met=0;
         if(!trace(cpu,eye,point,hit,kind,&met,player,round_test()) || met!=found[i].actor)continue;
         if(!trace(cpu,muzzle,point,hit,kind,&met,player,round_test()) || met!=found[i].actor)continue;
+        if(diagnostics()) {
+            double pos[3];read_vector(found[i].actor+4,pos);
+            std::fprintf(stderr,"ttk-duke-aim actor=%08x type=%u point=%.0f,%.0f,%.0f pos=%.0f,%.0f,%.0f depth=%.0f angle=%.2f try=%d of %d eye=%.0f,%.0f,%.0f muzzle=%.0f,%.0f,%.0f\n",found[i].actor,psx_mod_read_half(found[i].actor+0x2c),point[0],point[1],point[2],pos[0],pos[1],pos[2],found[i].depth,found[i].angle*180/3.141592653589793,i,n,eye[0],eye[1],eye[2],muzzle[0],muzzle[1],muzzle[2]);
+        }
         std::copy(point,point+3,target);
         last_duke_aim_actor=found[i].actor;last_duke_aim_angle=found[i].angle*180/3.141592653589793;
         return true;
@@ -917,9 +925,25 @@ static void aim_hook_body(CPUState* cpu,uint32_t address) {
     last_assisted=ok && !cover && assist(cpu,eye,muzzle,forward,target);
     bool duke_aimed=false;
     const int duke_mode=duke_aim_mode();
-    if(ok && !cover && duke_mode && (duke_mode==2 ? gun || continuous : gun && duke_aim_hitscan(cpu->gpr[7])))
-        duke_aimed=last_assisted=duke_aim(cpu,eye,forward,muzzle,seen,kind==2 && targetable(view_actor)?view_actor:0,target);
+    // D49H: an enemy already under the crosshair keeps the crosshair's own
+    // point (head shots); auto aim helps only a crosshair that meets none.
+    // It used to aim that enemy's body centre +0xec too (D10H3), so a
+    // crosshair on the head hit the chest. DNTTK_AIM_CROSSHAIR_ENEMY=centre
+    // keeps the old snap (developer A/B).
+    const bool crosshair_enemy=kind==2 && targetable(view_actor) && duke_aim_enemy(view_actor);
+    static const bool snap_centre=[]{const char* v=std::getenv("DNTTK_AIM_CROSSHAIR_ENEMY");return v && !std::strcmp(v,"centre");}();
+    if(ok && !cover && duke_mode && (!crosshair_enemy || snap_centre) && (duke_mode==2 ? gun || continuous : gun && duke_aim_hitscan(cpu->gpr[7])))
+        duke_aimed=last_assisted=duke_aim(cpu,eye,forward,muzzle,seen,crosshair_enemy?view_actor:0,target);
+    if(crosshair_enemy && !snap_centre && duke_mode)++crosshair_enemy_shots;
     if(duke_aimed)++duke_aim_shots;
+    // D49H: a round auto aimed at a sleeping copy wakes it now, as the beam
+    // does, so its first sweep meets the real enemy. Left to the round's own
+    // path (far_wake), horde mode's one wake a sweep went to the first copy
+    // along the path, often one beside the barrel, and the round passed
+    // through the still sleeping target into the floor or wall behind it.
+    if(duke_aimed && gun && last_duke_aim_row) {
+        if(const uint32_t woke=far_copy_wake(cpu,last_duke_aim_row)) {last_duke_aim_actor=woke;++duke_aim_copy_wakes;}
+    }
     double convergence=0;for(int i=0;i<3;++i)convergence+=(target[i]-muzzle[i])*forward[i];
     if(ok && convergence<64) {
         // A close screen-ray hit can be behind a long/offset animated muzzle.
@@ -1170,7 +1194,7 @@ bool test_move_console_command(const char* line,void (*say)(const char*),bool& c
 }
 const char* aim_debug_json() {
     static char out[3072];
-    std::snprintf(out,sizeof out,"{\"bolt_launch\":%s,\"barrel_launches\":%u,\"barrel_refused\":%u,\"barrel_guarded\":%u,\"barrel_steps\":%u,\"last_barrel_offset\":%.0f,\"round_test\":%u,\"round_follow\":%s,\"follow_arms\":%u,\"follow_shifts\":%u,\"last_follow_shift\":%.0f,\"auto_aim\":\"%s\",\"duke_aim_cone\":%d,\"duke_aim_shots\":%u,\"duke_aim_searches\":%u,\"duke_aim_misses\":%u,\"last_duke_aim_actor\":\"%08x\",\"last_duke_aim_angle\":%.2f,\"last_duke_aim_candidates\":%d,\"shoot_seen\":%s,\"seen_shots\":%u,\"seen_rewinds\":%u,\"last_seen_actors\":%d,\"last_seen_shift\":%.0f,\"shot_view\":%s,\"screen_view_shots\":%u,\"screen_view_refused\":%u,\"last_screen_view\":%s,\"last_view_shift\":%.0f,\"last_view_turn\":%.2f,\"last_view_age\":%.1f,\"point_blank_shots\":%u,\"point_blank_lift\":%.2f,\"last_bend\":%.1f,\"beam_locks\":%u,\"beam_extra_locks\":%u,\"close_retractions\":%u,\"assisted_shots\":%u,\"hidden_markers\":%u,\"last_assisted\":%s,\"reticle\":%s,\"shots\":%u,\"rejected\":%u,\"queries\":%u,\"lease_misses\":%u,\"last_lease_miss\":\"%s\",\"identity_calls\":%llu,\"identity_checks\":%llu,\"weapon\":%d,\"hit_kind\":%d,\"origin\":[%.0f,%.0f,%.0f],\"target\":[%.0f,%.0f,%.0f],\"direction\":[%.0f,%.0f,%.0f]}",bolt_launch_enabled()?"true":"false",barrel_launches,barrel_refused,barrel_guarded,barrel_steps,last_barrel_offset,round_test(),round_follow_enabled()?"true":"false",follow_arms,follow_shifts,last_follow_shift,ttk_live_env("DNTTK_AIM_ASSIST")?ttk_live_env("DNTTK_AIM_ASSIST"):"off",duke_aim_cone.load(std::memory_order_relaxed),duke_aim_shots,duke_aim_searches,duke_aim_misses,last_duke_aim_actor,last_duke_aim_angle,last_duke_aim_candidates,shoot_seen_enabled()?"true":"false",seen_shots,seen_rewinds,last_seen_actors,last_seen_shift,shot_view_enabled()?"true":"false",screen_view_shots,screen_view_refused,last_screen_view?"true":"false",last_view_shift,last_view_turn,last_view_age,point_blank_shots,lift_setting(),last_bend,beam_locks,beam_extra_locks,close_retractions,assisted_shots,hidden_markers,last_assisted?"true":"false",ttk_aim_reticle()?"true":"false",shots,rejected,queries,lease_misses,last_lease_miss,(unsigned long long)aim_identity_calls,(unsigned long long)aim_identity_checks,last_weapon,last_kind,last_origin[0],last_origin[1],last_origin[2],last_target[0],last_target[1],last_target[2],last_direction[0],last_direction[1],last_direction[2]);return out;
+    std::snprintf(out,sizeof out,"{\"bolt_launch\":%s,\"barrel_launches\":%u,\"barrel_refused\":%u,\"barrel_guarded\":%u,\"barrel_steps\":%u,\"last_barrel_offset\":%.0f,\"round_test\":%u,\"round_follow\":%s,\"follow_arms\":%u,\"follow_shifts\":%u,\"last_follow_shift\":%.0f,\"auto_aim\":\"%s\",\"duke_aim_cone\":%d,\"duke_aim_shots\":%u,\"duke_aim_searches\":%u,\"duke_aim_misses\":%u,\"duke_aim_copy_wakes\":%u,\"crosshair_enemy_shots\":%u,\"last_duke_aim_row\":\"%08x\",\"last_duke_aim_actor\":\"%08x\",\"last_duke_aim_angle\":%.2f,\"last_duke_aim_candidates\":%d,\"shoot_seen\":%s,\"seen_shots\":%u,\"seen_rewinds\":%u,\"last_seen_actors\":%d,\"last_seen_shift\":%.0f,\"shot_view\":%s,\"screen_view_shots\":%u,\"screen_view_refused\":%u,\"last_screen_view\":%s,\"last_view_shift\":%.0f,\"last_view_turn\":%.2f,\"last_view_age\":%.1f,\"point_blank_shots\":%u,\"point_blank_lift\":%.2f,\"last_bend\":%.1f,\"beam_locks\":%u,\"beam_extra_locks\":%u,\"close_retractions\":%u,\"assisted_shots\":%u,\"hidden_markers\":%u,\"last_assisted\":%s,\"reticle\":%s,\"shots\":%u,\"rejected\":%u,\"queries\":%u,\"lease_misses\":%u,\"last_lease_miss\":\"%s\",\"identity_calls\":%llu,\"identity_checks\":%llu,\"weapon\":%d,\"hit_kind\":%d,\"origin\":[%.0f,%.0f,%.0f],\"target\":[%.0f,%.0f,%.0f],\"direction\":[%.0f,%.0f,%.0f]}",bolt_launch_enabled()?"true":"false",barrel_launches,barrel_refused,barrel_guarded,barrel_steps,last_barrel_offset,round_test(),round_follow_enabled()?"true":"false",follow_arms,follow_shifts,last_follow_shift,ttk_live_env("DNTTK_AIM_ASSIST")?ttk_live_env("DNTTK_AIM_ASSIST"):"off",duke_aim_cone.load(std::memory_order_relaxed),duke_aim_shots,duke_aim_searches,duke_aim_misses,duke_aim_copy_wakes,crosshair_enemy_shots,last_duke_aim_row,last_duke_aim_actor,last_duke_aim_angle,last_duke_aim_candidates,shoot_seen_enabled()?"true":"false",seen_shots,seen_rewinds,last_seen_actors,last_seen_shift,shot_view_enabled()?"true":"false",screen_view_shots,screen_view_refused,last_screen_view?"true":"false",last_view_shift,last_view_turn,last_view_age,point_blank_shots,lift_setting(),last_bend,beam_locks,beam_extra_locks,close_retractions,assisted_shots,hidden_markers,last_assisted?"true":"false",ttk_aim_reticle()?"true":"false",shots,rejected,queries,lease_misses,last_lease_miss,(unsigned long long)aim_identity_calls,(unsigned long long)aim_identity_checks,last_weapon,last_kind,last_origin[0],last_origin[1],last_origin[2],last_target[0],last_target[1],last_target[2],last_direction[0],last_direction[1],last_direction[2]);return out;
 }
 }
 static int crosshair_forced=-1; // -1 follow env; 0/1 override (I key, EDuke-style)

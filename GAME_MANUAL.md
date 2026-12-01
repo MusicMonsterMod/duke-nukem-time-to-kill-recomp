@@ -2564,7 +2564,7 @@ outside the game.
 
 **Backtick (`)** opens a Quake-style drop-down developer console (TTK Medium
 Italic font in both profiles, `>` prompt). Typed commands and their replies stay in the console scrollback (`help`, `help all`,
-`fps`, `clear`, `quit`, `palfrom` (see Screen flashes), `earthquake` (see Earthquakes), `renderer` (see Renderer), `light` (see Dynamic lights), unknown-command errors). `fps` also toggles a compact
+`fps`, `clear`, `quit` (or `exit`: ends the game at once, nothing is saved on the way out), `palfrom` (see Screen flashes), `earthquake` (see Earthquakes), `renderer` (see Renderer), `light` (see Dynamic lights), unknown-command errors). `fps` also toggles a compact
 persistent statistics block in the top-left of the game view after you close the
 console (F remains unbound for gameplay); in Modernized it is the same setting as
 OPTIONS > DISPLAY > FPS and is saved. Escape or backtick closes the console.
@@ -2601,6 +2601,14 @@ caret, and you type and delete where it is:
   straight in. Each complete line of a multi-line paste runs in turn, as if you
   had typed it and pressed Enter; text after the last line break stays on the
   command line for you to edit or run.
+- **Chains (D26M):** separate commands with `;` to run them in turn, and end
+  one with `x5` (up to `x64`) to repeat it. For example
+  `goto 9 room 25; spawn enemy 57 x6; spawn enemy 95 x6`.
+  - Each command waits until the game is ready for it: in play, after a
+    level change has loaded and Duke has been placed, not paused. It also
+    waits at least a third of a second after the last one.
+  - Commands that close the console do not cut the rest off.
+  - `chain stop` cancels a chain that is still running.
 - A paste is tidied the way the console types: letters become lowercase, tabs
   and no-break spaces become spaces, a copied `> ` prompt is dropped (so an
   echoed command from the scrollback runs again), and characters the console
@@ -2833,6 +2841,26 @@ level's own spawner: an enemy of that type not yet in play is moved there and
 created the original way (one already in play is moved instead), and if the
 level's limit of live enemies is reached the farthest one is removed first.
 Only types the level places can be spawned.
+
+**Hordes (Modernized, D17BF8D1).** `spawn enemy TYPE COUNT` brings up to 256
+of that enemy at once, for example `spawn enemy 57 100`.
+- Developer **horde mode** (console `horde on`, or `DNTTK_HORDE=1`) is needed
+  for crowds beyond the level's own enemy limit. Its growth to 1,024 enemies
+  applies from the next level load. It is still in development (the far
+  stand-ins, the fighting cost).
+- They stand on open floor around Duke, the nearest in front of the view.
+- Once the level's own enemies of that type are all in play, new ones are
+  added: nobody is taken from elsewhere in the level.
+- A level holds up to 1,024 live enemies.
+- `fighters N` sets how many of them fight at once for this session
+  (`fighters default`: the level's own number). The others stand until a place
+  frees, or until you hurt them.
+- Enemies that are only standing away from Duke are kept as lightweight
+  stand-ins, which costs far less. Walking near one, a free fighting place or
+  a shot brings it back as the real enemy.
+- The enemies fighting you cost the most: with 60 spawned on the desktop
+  about 8.5 updates a second with the level's own 12 fighting, 20-30 with
+  `fighters 4`.
 
 **Debug warp (testing, Modernized).** `warp x y z [degrees]` moves Duke to that point
 (the room is found from the level's room boxes; with degrees he and the view

@@ -1,5 +1,41 @@
 # Current status - 2026-10-04
 
+## 2026-12-01 - D17BF8 horde mode opt-in; D17BF8C step 1 Doom sight (In progress)
+
+The horde machinery now waits behind developer horde mode (`DNTTK_HORDE=1`, console `horde on`); the default plays as before the tier work. In horde mode, enemies see Duke through other enemies (Doom sight): 60 spawned with 12 fighting run at about 19.5 updates a second (was 8.5), and more of the horde attacks. See [note 588](588-d17bf8b-far-tier.md) section 8 and [note 589](589-d17bf8c-horde-brain.md).
+
+## 2026-11-30 - D17BF8B arrival glitch fixed (Needs playtest)
+
+The 4:3 picture and the aim marker when a horde arrived: a busy render thread counted as a failed redraw (framework fix, patch verified). Large spawns are made 8 a frame. A 60-strong horde with the default 12 fighters near Duke runs at about 8.5 updates a second; `fighters 4` keeps it at 20-30. Next: D17BF8C's native horde brain. See [note 588](588-d17bf8b-far-tier.md) section 7.
+
+## 2026-11-30 - D17BF8B playtest fixes (Needs playtest)
+
+Shooting into a crowd no longer wakes it: one wake per round, a hold, hurt enemies counted in the fighting number (health kept). Level 9, 60 spawned: first person about 29 updates a second while firing, 100 spawned 22-25; third person is limited by the 12 fighters' original AI (next: D17BF8C's native horde brain). See [note 588](588-d17bf8b-far-tier.md) section 6.
+
+## 2026-11-30 - D17BF8B far tier, first version (Needs playtest)
+
+Far, standing ground shooters become records drawn as stand-ins and come back near Duke (600 units), into a free fighting place, or when hit. Level 9: 60 spawned 19 updates a second (was 10.8), 100 spawned about 10.5; the rest is drawing (next: near clip topology caching, the host-only stand-in draw, the GPU stage). Expansion 1 8 MB. See [note 588](588-d17bf8b-far-tier.md).
+
+## 2026-11-30 - D17BF8D1 the second cast list (Needs playtest)
+
+`spawn enemy TYPE COUNT` (up to 256 at once) creates new enemies beside the level's own spawner list, up to 1,024 live; `fighters N` sets how many fight at once. Framework: Expansion 1 4 MB with a high region and the PIN2 savestate tail; the D17BF6 pool address and older savestates are unchanged. A crowd in view plays in slow motion until D17BF8A's crowd draw and the tiers. See [note 587](587-d17bf8d1-second-cast-list.md).
+
+## 2026-11-30 - D26M console chains (Needs playtest)
+
+The backtick console runs `A; B; C` in turn and repeats `cmd x5`, waiting for level travel and goto placement; `chain stop` cancels. `quit` and `exit` end the game at once. Framework `main.cpp` (patch exported, a pristine pinned checkout plus the patch matched all 105 files). See [jobs/menus-ui.md](../jobs/menus-ui.md#d26m---console-chains-and-a-straight-exit).
+
+## 2026-11-30 - D17BF8A step 1: exact native actor renderer (Needs playtest)
+
+Modernized runs the actor renderer `0x80032e78` and its per-joint transform natively (exact: 8,320 checked calls, 7.3 million GPU packet words identical; [note 586](586-d17bf8a-crowd-draw-design.md) section 6). Fights at CPU SPEED 150% gain about 1.3-2 updates a second (5 and 13 spawned). A/B `DNTTK_NATIVE_DRAW=0`. Next after the playtest: step 2, crowd records without the guest object renderer.
+
+## 2026-11-30 - D17BF8 rundown chosen; D17BF8A in progress
+
+The user chose the horde rundown (note 585 section 11); child jobs D17BF8A-E filed. D17BF8A: engineering design and a measured cost bound in [note 586](586-d17bf8a-crowd-draw-design.md) (developer `DNTTK_CROWD_DRAW_BOUND=1`; a standing enemy in view 1.11 ms of work per update drawn, 0.66 ms not drawn). Next: stage A1b, the native crowd body at `0x80032e78`.
+
+## 2026-11-30 - D17BF8 design report (In progress)
+
+Horde tier design report, [note 585](585-d17bf8-horde-tier-design.md). Measured: a fighting enemy about 3.6 ms per game update, a standing one in view about 1.4 ms (the guest draw), out of view almost nothing. Proposed child jobs D17BF8A-E, crowd draw path first. Waits for the user's choices in section 9. No code changed.
+
 ## 2026-11-30 - D66 and D68 closed out (Done)
 
 User accepted. D66A wheel hub textured and closed, D66C roof tile gaps filled, D66D tall pushables, D66E seamless sidearm mantle swap (SIDEARM RETURN AUTO default), D66F first-person Duke lit at his real place; D68 Ctrl+C clears the console line. Details in [jobs/project.md](../jobs/project.md#d66---level-9-playtest-bug-batch).

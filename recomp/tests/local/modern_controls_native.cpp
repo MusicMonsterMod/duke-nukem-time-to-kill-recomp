@@ -23,6 +23,9 @@ extern "C" void gte_nclip_culling_stats(uint64_t* checks,uint64_t* flips) {*chec
 extern "C" int gpu_vram_copy_async(uint16_t*,int) {return 0;}
 extern "C" {uint64_t s_frame_count=0;void (*g_psx_mod_hook_observer)(struct CPUState*,uint32_t,int)=nullptr;}
 // Owned-data integration harness. Models call contracts, not terrain/animation.
+#include "dirty_ram_interp.h"
+// D17BF8A: the developer crowd draw bound registers a native body (inert here).
+extern "C" int dirty_ram_register_native_function(uint32_t,DirtyRamNativeFunction) {return 0;}
 #include "modern_controls.h"
 #include "level_select.h"
 #include "enemy_pool.h"
@@ -72,6 +75,15 @@ extern "C" uint32_t psx_mod_alloc_guest_memory_pinned(uint32_t size,uint32_t){
 }
 extern "C" uint32_t psx_mod_guest_memory_pinned_bytes(void){return pinned_bytes;}
 extern "C" uint32_t psx_mod_guest_memory_bump_bytes(void){return 0;}
+// D17BF8D1: no high region here (the 64-slot pool, no second cast list).
+extern "C" uint32_t psx_mod_alloc_guest_memory_high(uint32_t,uint32_t){return 0;}
+extern "C" uint32_t psx_mod_guest_memory_high_bytes(void){return 0;}
+extern "C" void psx_cycles_free_begin(void){}
+// D17BF8C: Doom sight compares the CPU's store callbacks with these (never registered here).
+extern "C" void psx_write_word(uint32_t,uint32_t){}
+extern "C" void psx_write_half(uint32_t,uint16_t){}
+extern "C" void psx_write_byte(uint32_t,uint8_t){}
+extern "C" uint64_t psx_cycles_free_end(void){return 0;}
 // D17AX: no second aperture here (the region keeps its D17AR2 size).
 extern "C" uint32_t psx_mod_alloc_gpu_dma_extra_memory(uint32_t,uint32_t){return 0;}
 extern "C" uint8_t psx_mod_read_byte(uint32_t a) {return ram[a&0x1fffff];}

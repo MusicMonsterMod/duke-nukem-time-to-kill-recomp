@@ -53,8 +53,9 @@ static std::atomic<unsigned> spawn_requests;
 // 0x800c56a8) the farthest live enemy is removed first, as the original's
 // own nearest-first replacement does. Only types this level places (their
 // models are loaded) can be spawned.
-static std::atomic<int> enemy_request{-1};
-static void spawn_enemy(CPUState* cpu,int type);
+static std::atomic<int> enemy_request{-1},enemy_request_count{1};
+static void spawn_enemy(CPUState* cpu,int type,int count);
+static void spawn_pending_update(CPUState* cpu);   // D17BF8B: a large batch over several frames
 static constexpr unsigned enemy_distance=1500;
 
 // A model is needed and loaded, or not needed (the original's own rule).
@@ -307,9 +308,10 @@ static void spawn_update(CPUState* cpu) {
     spawn_crystal_update(cpu);
     warp_update(cpu);
     goto_update(cpu);   // D61
+    spawn_pending_update(cpu);   // D17BF8B: the rest of a large batch
     if(const int e=enemy_request.exchange(-1);e>=0) {
         if(player_identity_ready() && psx_mod_read_word(0x800c27bc)==1 && !guest_busy && cpu->gpr[29]>=0x801f4000 &&
-           !g_precise_mode && !g_ls_mode && !g_psx_call_bail) spawn_enemy(cpu,e);
+           !g_precise_mode && !g_ls_mode && !g_psx_call_bail) spawn_enemy(cpu,e,enemy_request_count.exchange(1));
         else input_notice("Spawn unavailable here");
     }
     const int fresh=spawn_request.exchange(-1);
@@ -369,48 +371,260 @@ static void spawn_update(CPUState* cpu) {
     std::fprintf(stderr,"[TTK spawn] type %d object %08x at %d,%d,%d cell %d\n",type,object,(int32_t)psx_mod_read_word(object+4),
                  (int32_t)position[1],(int32_t)psx_mod_read_word(object+12),(int)int8_t(psx_mod_read_byte(object+0x2e)));
 }
-static void spawn_enemy(CPUState* cpu,int type) {
+// D17BF8D1: the second cast list. The level's spawner rows (*0x800de720,
+// 0x30 bytes) hold its enemy rows ([0, count 0x800c56a0): the file's K enemy
+// rows, then 6 spares from half 0x800d253e), then every placed object's row
+// (to the total 0x800de724: player starts, props). Objects keep their row
+// index (+0x30), so new rows can only go after the total. At the first new
+// enemy of a level the whole array (with a zero guard row before it: a
+// CreateObject's +0x30 of -1 would reach row -1) and the AI node table
+// (*0x800d2548, 32 bytes an entry, int16 count 0x800d2668; +0/+4/+8 position,
+// +0xc 0x8000 valid, +0xe row, +0x10 six neighbour ids, +0x1c owner) are
+// copied into the horde block at the same indices and both pointers moved
+// there; nothing in the game caches either. The game's own counts stay.
+// A new enemy is a row of our own past the total: type, facing, AI kind and
+// +0x28 from a row of that type, its own position, flags without spawned /
+// dead / disabled bits and without a script hold, no item (+0x2c), no script
+// tag (+0x2f), and a node of its own at its spot (valid, linked to the nearest
+// node and its neighbours, so it has a local patrol graph). The game's creation
+// 0x80098f3c makes it. The game never visits rows past its count (no tick, no
+// death write-back: 0x800964e4 only writes rows below the count), so
+// cast_tick does what it would: a row whose enemy is gone gets its live count
+// back, the one-shot flag 0x10 and no actor. The header lives in guest memory
+// beside them, so savestates carry the list; a level load (new heap arrays)
+// ends it. Note 587.
+static constexpr uint32_t cast_rows_cap=4096,cast_nodes_cap=4096,cast_batch_max=256;
+static constexpr uint32_t cast_magic=0x31545343u;   // "CST1"
+static uint32_t cast_base=0;   // header (64 bytes), guard row, rows, nodes
+static uint32_t cast_rows_at() {return cast_base+64+0x30;}
+static uint32_t cast_nodes_at() {return cast_rows_at()+cast_rows_cap*0x30;}
+static uint32_t cast_reserve() {
+    if(!cast_base) cast_base=psx_mod_alloc_guest_memory_high(64+0x30+cast_rows_cap*0x30+cast_nodes_cap*32,16);
+    return cast_base?cast_nodes_at()+cast_nodes_cap*32:0;
+}
+// Header words: 0 magic, 1 first new row, 2 next row, 3 rows copied from, 4 nodes copied from.
+static bool cast_live() {
+    return cast_base && psx_mod_read_word(cast_base)==cast_magic && psx_mod_read_word(0x800de720)==cast_rows_at() &&
+           psx_mod_read_word(0x800d2548)==cast_nodes_at();
+}
+static bool cast_range(uint32_t& first,uint32_t& end) {
+    if(!cast_live()) return false;
+    first=psx_mod_read_word(cast_base+4);end=psx_mod_read_word(cast_base+8);
+    return first<=end && end<=cast_rows_cap;
+}
+static void cast_copy(uint32_t to,uint32_t from,uint32_t bytes) {for(uint32_t o=0;o<bytes;o+=4) psx_mod_write_word(to+o,psx_mod_read_word(from+o));}
+static bool cast_begin() {
+    if(cast_live()) return true;
+    if(!cast_base) return false;
+    const uint32_t rows=psx_mod_read_word(0x800de720),total=psx_mod_read_word(0x800de724);
+    const uint32_t nodes=psx_mod_read_word(0x800d2548);const int ncount=(int16_t)psx_mod_read_half(0x800d2668);
+    if(!total || total>=cast_rows_cap || !guest_data_ok(rows,total*0x30) || ncount<1 || uint32_t(ncount)>=cast_nodes_cap || !guest_data_ok(nodes,uint32_t(ncount)*32)) return false;
+    for(uint32_t o=0;o<64+0x30;o+=4) psx_mod_write_word(cast_base+o,0);
+    cast_copy(cast_rows_at(),rows,total*0x30);
+    cast_copy(cast_nodes_at(),nodes,uint32_t(ncount)*32);
+    psx_mod_write_word(cast_base+4,total);psx_mod_write_word(cast_base+8,total);
+    psx_mod_write_word(cast_base+12,rows);psx_mod_write_word(cast_base+16,nodes);
+    psx_mod_write_word(0x800de720,cast_rows_at());
+    psx_mod_write_word(0x800d2548,cast_nodes_at());
+    psx_mod_write_word(cast_base,cast_magic);
+    std::fprintf(stderr,"[TTK cast] second cast list: %u rows (count %u) and %d nodes moved to %08x / %08x\n",
+        total,psx_mod_read_word(0x800c56a0),ncount,cast_rows_at(),cast_nodes_at());
+    return true;
+}
+// A node of our own at (x, y, z), linked to the nearest valid node and its neighbours.
+static uint32_t cast_node(int32_t x,int32_t y,int32_t z,uint32_t row_index) {
+    const uint32_t nodes=cast_nodes_at();const int count=(int16_t)psx_mod_read_half(0x800d2668);
+    if(count<1 || uint32_t(count)>=cast_nodes_cap) return 0;
+    int best=0;double most=-1;
+    for(int i=1;i<count;++i) {
+        const uint32_t n=nodes+32u*uint32_t(i);
+        if(!(psx_mod_read_half(n+0xc)&0x8000)) continue;
+        const double dx=(int32_t)psx_mod_read_word(n)-x,dy=(int32_t)psx_mod_read_word(n+4)-y,dz=(int32_t)psx_mod_read_word(n+8)-z,d=dx*dx+dy*dy+dz*dz;
+        if(most<0 || d<most) {most=d;best=i;}
+    }
+    const uint32_t n=nodes+32u*uint32_t(count);
+    for(uint32_t o=0;o<32;o+=4) psx_mod_write_word(n+o,0);
+    psx_mod_write_word(n,uint32_t(x));psx_mod_write_word(n+4,uint32_t(y));psx_mod_write_word(n+8,uint32_t(z));
+    psx_mod_write_half(n+0xc,0x8000);psx_mod_write_half(n+0xe,uint16_t(row_index));
+    if(best) {
+        psx_mod_write_half(n+0x10,uint16_t(best));
+        const uint32_t b=nodes+32u*uint32_t(best);
+        for(int k=0,j=1;k<6 && j<6;++k) {const uint16_t l=psx_mod_read_half(b+0x10+2*k);if(l && l<count) psx_mod_write_half(n+0x10+2*j++,l);}
+    }
+    psx_mod_write_half(0x800d2668,uint16_t(count+1));
+    return uint32_t(count);
+}
+// The spawner tick (before the actor loop): the death and removal write-back
+// the game does for its own rows.
+static uint64_t cast_made=0,cast_returned=0;
+static void cast_promote(CPUState* cpu,uint32_t first,uint32_t end);
+static void cast_tick(CPUState* cpu) {
+    uint32_t first=0,end=0;
+    if(!cast_range(first,end)) return;
+    cast_promote(cpu,first,end);
+    const uint32_t rows=cast_rows_at();
+    for(uint32_t i=first;i<end;++i) {
+        const uint32_t row=rows+0x30*i,flags=psx_mod_read_word(row+0x14);
+        if(!(flags&1)) continue;
+        const uint32_t actor=psx_mod_read_word(row+4);
+        if(guest_actor_ok(actor) && (psx_mod_read_word(actor)&1) && (int16_t)psx_mod_read_half(actor+0x30)==int16_t(i)) continue;
+        const int16_t live=(int16_t)psx_mod_read_half(0x800c56a4);
+        if(live>0) psx_mod_write_half(0x800c56a4,uint16_t(live-1));
+        psx_mod_write_word(row+0x14,(flags&~1u)|0x10u);
+        psx_mod_write_word(row+4,0);
+        if(cast_returned++<64) std::fprintf(stderr,"[TTK cast] row %u: its enemy is gone (actor %08x hp %d), live %d\n",i,actor,
+            guest_actor_ok(actor)?(int16_t)psx_mod_read_half(actor+0x32):0,(int16_t)psx_mod_read_half(0x800c56a4));
+    }
+}
+// D17BF8B: the game never visits the second cast list's rows, so a record
+// there comes back here, by the spawner's own rule for its rows (reach_range):
+// within tier_near of Duke, or inside the original radius with a fighting
+// place free; nearest first, at most tier_promote_per_tick a tick.
+static void cast_promote(CPUState* cpu,uint32_t first,uint32_t end) {
+    if(!tier_on() || !enemy_reach_live()) return;
+    const uint32_t duke=cpu->gpr[4];
+    if(duke<0x80010000u || duke>0x801ffff0u || (duke&3)) return;
+    const uint32_t rows=cast_rows_at();
+    const double r2=(double)psx_mod_read_word(0x800dd9e0);
+    struct C {double d;uint32_t row;};
+    static std::vector<C> c;c.clear();
+    for(uint32_t i=first;i<end;++i) {
+        const uint32_t row=rows+0x30*i;
+        if(psx_mod_read_word(row+0x14)&0x17) continue;
+        const double d=reach_distance2(duke,row+8);
+        if(d<=std::max(tier_near2(),r2)) c.push_back({d,row});
+    }
+    if(c.empty()) return;
+    std::sort(c.begin(),c.end(),[](const C& a,const C& b){return a.d<b.d;});
+    size_t engaged=reach_engaged.size();unsigned made=0;
+    const int16_t cap=(int16_t)psx_mod_read_half(0x800c56a8);
+    for(const auto& x:c) {
+        if(made>=tier_promote_per_tick || (int16_t)psx_mod_read_half(0x800c56a4)>=cap) break;
+        const bool near=x.d<=tier_near2();
+        if(!near && engaged>=tier_fighters()) continue;
+        const uint32_t before=psx_mod_read_word(x.row+0x14);
+        if(!cheat_call(cpu,0x80098f3c,x.row) || !(psx_mod_read_word(x.row+0x14)&1)) {psx_mod_write_word(x.row+0x14,before&~0x10u);continue;}
+        ++made;++tier_promoted;if(!near) ++engaged;
+    }
+}
+// One enemy of type: a level row of that type not yet in play, else a new
+// row of the second cast list; at (x, y, z).
+static bool spawn_one(CPUState* cpu,int type,int32_t x,int32_t y,int32_t z,bool& made_new) {
+    made_new=false;
     const uint32_t table=psx_mod_read_word(0x800de720),count=psx_mod_read_word(0x800c56a0);
-    if(!count || count>512 || !cheat_ram(table,count*48)) {input_notice("Spawn: no enemy records here");return;}
-    const int32_t px=(int32_t)psx_mod_read_word(player+4),pz=(int32_t)psx_mod_read_word(player+12);
-    auto far2=[&](uint32_t row){const uint32_t a=psx_mod_read_word(row+4);
-        const double dx=(int32_t)psx_mod_read_word(a+4)-px,dz=(int32_t)psx_mod_read_word(a+12)-pz;return dx*dx+dz*dz;};
-    // D22I: the half +0x16 marks a row a level script holds (levels 0-2 wake
-    // them through 0x80091828); its actor is created dormant (actor +0 bit
-    // 0x10000) and neither moves nor takes damage until the script wakes it.
-    // Prefer an ordinary row, then one not in play.
-    auto rank=[&](uint32_t row){const uint32_t f=psx_mod_read_word(row+20);
-        return ((f>>16)?2:0)+((f&1)?1:0);};
-    uint32_t pick=0,farthest=0;double most=-1;
+    if(!spawner_rows_ok(table,count)) return false;
+    uint32_t pick=0,templ=0;
     for(unsigned i=0;i<count;++i) {
         const uint32_t row=table+48*i,flags=psx_mod_read_word(row+20);
-        if(flags&0x16)continue;
-        const bool live=(flags&1) && guest_actor_ok(psx_mod_read_word(row+4));
-        if(live && far2(row)>most){most=far2(row);farthest=row;}
-        if(psx_mod_read_word(row)!=unsigned(type))continue;
-        // D17BF6: with room for every row, all of a type may be in play: move
-        // the one farthest from Duke, so repeated spawns gather a crowd.
-        if(!pick || rank(row)<rank(pick) || (rank(row)==rank(pick) && live && far2(row)>far2(pick)))pick=row;
+        if(psx_mod_read_word(row)!=unsigned(type)) continue;
+        if(!templ && !(flags&0x16)) templ=row;
+        if(flags&0x17) continue;   // in play, held by a script, dead or disabled
+        if(!pick) pick=row;
     }
-    if(!pick) {input_notice("Spawn: that enemy is not placed in this level");return;}
-    auto remove=[&](uint32_t row){return cheat_call(cpu,0x80098d70,row);};
-    if(psx_mod_read_word(pick+20)&1) {if(!remove(pick)){input_notice("Spawn could not complete");return;}}
-    else if((int16_t)psx_mod_read_half(0x800c56a4)>=(int16_t)psx_mod_read_half(0x800c56a8) && farthest && farthest!=pick)
-        remove(farthest);
-    const double a=view_yaw();
-    psx_mod_write_word(pick+8,uint32_t(px+int32_t(std::lround(std::sin(a)*enemy_distance))));
-    psx_mod_write_word(pick+12,psx_mod_read_word(player+8));
-    psx_mod_write_word(pick+16,uint32_t(pz+int32_t(std::lround(std::cos(a)*enemy_distance))));
+    if(!templ) {
+        for(unsigned i=0;i<count;++i) if(psx_mod_read_word(table+48*i)==unsigned(type)) {templ=table+48*i;break;}
+        if(!templ) return false;
+    }
+    if(!pick) {
+        if(!cast_begin()) return false;
+        uint32_t first=0,end=0;
+        if(!cast_range(first,end) || end>=cast_rows_cap) return false;
+        const uint32_t rows=cast_rows_at();templ=rows+(templ-table);
+        pick=rows+0x30*end;
+        for(uint32_t o=0;o<0x30;o+=4) psx_mod_write_word(pick+o,0);
+        psx_mod_write_word(pick,uint32_t(type));
+        for(uint32_t o=0x18;o<0x28;o+=4) psx_mod_write_word(pick+o,psx_mod_read_word(templ+o));
+        psx_mod_write_byte(pick+0x28,psx_mod_read_byte(templ+0x28));
+        psx_mod_write_byte(pick+0x29,psx_mod_read_byte(templ+0x29));
+        psx_mod_write_word(pick+0x14,psx_mod_read_word(templ+0x14)&0xffffu&~0x17u);
+        const uint32_t node=cast_node(x,y,z,end);
+        if(!node) return false;
+        psx_mod_write_half(pick+0x2a,uint16_t(node));
+        psx_mod_write_word(cast_base+8,end+1);
+        made_new=true;
+    }
+    psx_mod_write_word(pick+8,uint32_t(x));psx_mod_write_word(pick+12,uint32_t(y));psx_mod_write_word(pick+16,uint32_t(z));
     const uint32_t before=psx_mod_read_word(pick+20);
     if(!cheat_call(cpu,0x80098f3c,pick) || !(psx_mod_read_word(pick+20)&1)) {
         psx_mod_write_word(pick+20,before&~0x10u);   // never leave the record disabled for good
-        input_notice("Spawn could not complete");return;
+        return false;
     }
+    if(made_new) ++cast_made;
     const uint32_t actor=psx_mod_read_word(pick+4);
-    char text[48];std::snprintf(text,sizeof text,"SPAWNED ENEMY %d",type);
+    std::fprintf(stderr,"[TTK spawn] enemy %d record %08x actor %08x class %u at %d,%d,%d%s\n",type,pick,actor,
+        guest_actor_ok(actor)?psx_mod_read_byte(actor+0x15):0,(int32_t)psx_mod_read_word(actor+4),(int32_t)psx_mod_read_word(actor+8),
+        (int32_t)psx_mod_read_word(actor+12),made_new?" (second cast list)":"");
+    return true;
+}
+struct CastPending {int type=-1,count=0,made=0,fresh=0;int32_t y=0;size_t next=0;unsigned tried=0;std::vector<std::pair<double,double>> spots;};
+static CastPending cast_pending;
+static constexpr unsigned cast_batch_per_frame=8;
+static void spawn_pending_update(CPUState* cpu);
+// count enemies of type on open floor around Duke: rings from 700 units out
+// (300 apart) and, in each ring, directions from the view's outward (front
+// first, behind last), each spot with a clear way from Duke at his height
+// (no world hit up to it + spawn_wall_margin) and floor within
+// spawn_drop_limit below his feet (the item spawn's rules), at least
+// cast_spacing from every other spot of the batch.
+static constexpr double cast_spacing=260.0;
+static void spawn_enemy(CPUState* cpu,int type,int count) {
+    const int32_t px=(int32_t)psx_mod_read_word(player+4),py=(int32_t)psx_mod_read_word(player+8),pz=(int32_t)psx_mod_read_word(player+12);
+    const int32_t feet=(int32_t)psx_mod_read_word(player+0x1c8);
+    const double view=view_yaw();
+    std::vector<std::pair<double,double>> spots;
+    unsigned tried=0;
+    for(double d=700;d<=6000 && int(spots.size())<count;d+=300) {
+        const int steps=std::max(8,int(2*3.141592653589793*d/cast_spacing));
+        for(int k=0;k<steps && int(spots.size())<count;++k) {
+            const int side=(k+1)/2*(k%2?1:-1);   // 0, +1, -1, +2, -2 ...
+            const double a=view+side*2*3.141592653589793/steps;
+            if(std::fabs(side*2*3.141592653589793/steps)>3.141592653589793+1e-9) continue;
+            const double sx=px+std::sin(a)*d,sz=pz+std::cos(a)*d;
+            bool near=false;for(auto& q:spots) near|=(q.first-sx)*(q.first-sx)+(q.second-sz)*(q.second-sz)<cast_spacing*cast_spacing;
+            if(near) continue;
+            ++tried;
+            const double from[3]={double(px),double(py),double(pz)};
+            const double ahead[3]={px+std::sin(a)*(d+spawn_wall_margin),double(py),pz+std::cos(a)*(d+spawn_wall_margin)};
+            const double spot[3]={sx,double(py),sz},below[3]={sx,double(feet+spawn_drop_limit),sz};
+            double hit[3];int wall=0,floor=0;
+            if(!view_segment_query(cpu,from,ahead,hit,wall) || wall==1 ||
+               !view_segment_query(cpu,spot,below,hit,floor) || floor!=1) continue;
+            spots.push_back({sx,sz});
+        }
+    }
+    // D17BF8B: a large batch is made over several frames (cast_batch_per_frame
+    // a frame, spawn_pending_update): 60 creations in one frame was a spike.
+    cast_pending.type=type;cast_pending.count=count;cast_pending.y=py;cast_pending.spots=spots;cast_pending.next=0;
+    cast_pending.made=cast_pending.fresh=0;cast_pending.tried=tried;
+    spawn_pending_update(cpu);
+}
+// One frame's share of a pending batch, and the notice when it ends.
+static void spawn_pending_update(CPUState* cpu) {
+    if(cast_pending.type<0) return;
+    const int type=cast_pending.type,count=cast_pending.count;const int32_t py=cast_pending.y;
+    const auto& spots=cast_pending.spots;
+    int& made=cast_pending.made;int& fresh=cast_pending.fresh;
+    bool stopped=false;
+    for(unsigned k=0;k<cast_batch_per_frame && cast_pending.next<spots.size();++k) {
+        const auto& q=spots[cast_pending.next++];
+        bool made_new=false;
+        if(!spawn_one(cpu,type,int32_t(std::lround(q.first)),py,int32_t(std::lround(q.second)),made_new)) {stopped=true;break;}
+        ++made;fresh+=made_new;
+    }
+    if(!stopped && cast_pending.next<spots.size()) return;
+    cast_pending.type=-1;
+    const unsigned tried=cast_pending.tried;
+    char text[64];
+    if(!made) {
+        const int16_t live=(int16_t)psx_mod_read_half(0x800c56a4),cap=(int16_t)psx_mod_read_half(0x800c56a8);
+        if(spots.empty()) std::snprintf(text,sizeof text,"SPAWN: NO OPEN FLOOR NEARBY");
+        else std::snprintf(text,sizeof text,live>=cap?"SPAWN: ENEMY LIMIT %d REACHED":"SPAWN COULD NOT COMPLETE",cap);
+    } else if(made<count) std::snprintf(text,sizeof text,"SPAWNED %d OF %d (%s)",made,count,int(spots.size())<count?"NO MORE ROOM":"LIMIT");
+    else if(count>1) std::snprintf(text,sizeof text,"SPAWNED %d ENEMY %d",made,type);
+    else std::snprintf(text,sizeof text,"SPAWNED ENEMY %d",type);
     input_notice(text);
-    std::fprintf(stderr,"[TTK spawn] enemy %d record %08x actor %08x class %u at %d,%d,%d\n",type,pick,actor,
-        guest_actor_ok(actor)?psx_mod_read_byte(actor+0x15):0,(int32_t)psx_mod_read_word(actor+4),(int32_t)psx_mod_read_word(actor+8),(int32_t)psx_mod_read_word(actor+12));
+    std::fprintf(stderr,"[TTK spawn] %d of %d enemy %d (%d new in the second cast list; %zu open spots of %u tried), live %d of %d\n",made,count,type,fresh,
+        spots.size(),tried,(int16_t)psx_mod_read_half(0x800c56a4),(int16_t)psx_mod_read_half(0x800c56a8));
 }
 static bool spawn_same(const char* a,const char* b) {
     for(;*a && *b;++a,++b)if(std::tolower((unsigned char)*a)!=std::tolower((unsigned char)*b))return false;
@@ -430,7 +644,7 @@ static const char* enemy_name(unsigned type) {
 static void enemy_list(void (*say)(const char*)) {
     if(!input_modernized() || psx_mod_read_half(0x800bcbb0)!=1) {say("Spawn enemy: Modernized gameplay only");return;}
     const uint32_t table=psx_mod_read_word(0x800de720),count=psx_mod_read_word(0x800c56a0),types=psx_mod_read_word(spawn_types);
-    if(!count || count>512 || !cheat_ram(table,count*48) || !cheat_ram(types,28*spawn_type_count)) {say("Spawn enemy: no enemies placed in this level");return;}
+    if(!spawner_rows_ok(table,count) || !cheat_ram(types,28*spawn_type_count)) {say("Spawn enemy: no enemies placed in this level");return;}
     unsigned seen[64]={},n[64]={},k=0;
     for(unsigned i=0;i<count;++i) {
         const unsigned t=psx_mod_read_word(table+48*i);
@@ -454,6 +668,32 @@ bool spawn_console_command(const char* line,void (*say)(const char*),bool& close
     close=false;
     if(goto_console_command(line,say,close))return true;   // D61 (goto.inc)
     if(far_hits_console(line,say))return true;   // D17BF2 (far_hits.inc)
+    // D17BF8D1: how many enemies the player has not hurt fight at once
+    // (enemy_reach.inc's combat count); the rest stand until a place frees.
+    // D17BF8 developer horde mode for this session (enemy_pool.h); the pool's
+    // growth applies from the next level load.
+    if(!std::strcmp(line,"horde") || !std::strncmp(line,"horde ",6)) {
+        if(!std::strcmp(line,"horde on")) horde_mode_state=1;
+        else if(!std::strcmp(line,"horde off")) horde_mode_state=0;
+        else if(line[5]) {say("Usage: horde on|off");return true;}
+        say(horde_mode()?"Horde mode on (far tier, 1,024-slot pool from the next level load, horde stand-ins)":
+                         "Horde mode off: enemies as before (horde on: developer, for this session)");
+        return true;
+    }
+    if(!std::strcmp(line,"fighters") || !std::strncmp(line,"fighters ",9)) {
+        char reply[96];
+        if(line[8]) {
+            const char* v=line+9;
+            if(!std::strcmp(v,"default")) reach_fighters=0;
+            else {char* end=nullptr;const long n=std::strtol(v,&end,10);
+                if(end==v || *end || n<1 || n>1024) {say("Usage: fighters N (1-1024) or fighters default");return true;}
+                reach_fighters=int(n);}
+        }
+        const int f=reach_fighters.load();
+        if(f) std::snprintf(reply,sizeof reply,"Fighters: %d at once (this session; fighters default: the level's own count)",f);
+        else std::snprintf(reply,sizeof reply,"Fighters: the level's own count (fighters N sets it for this session)");
+        say(reply);return true;
+    }
     if(!std::strncmp(line,"warp ",5)) {
         if(!input_modernized()) {say("Warp: Modernized profile only");return true;}
         WarpRequest w;w.on=true;
@@ -525,9 +765,15 @@ bool spawn_console_command(const char* line,void (*say)(const char*),bool& close
     while(*what==' ')++what;
     if(!std::strncmp(what,"enemy",5) && (what[5]==' ' || !what[5])) {
         char* e=nullptr;const long t=std::strtol(what+5,&e,10);
-        if(e==what+5 || *e || t<=0 || unsigned(t)>=spawn_type_count) {say("Spawn enemy: give a type number from the list:");enemy_list(say);return true;}
+        long n=1;
+        if(e!=what+5 && *e==' ') {char* e2=nullptr;n=std::strtol(e,&e2,10);if(e2==e || n<1 || n>cast_batch_max) e=e2=nullptr;else e=e2;}
+        if(!e || e==what+5 || *e || t<=0 || unsigned(t)>=spawn_type_count) {say("Spawn enemy: spawn enemy TYPE [COUNT 1-256], a type from the list:");enemy_list(say);return true;}
+        enemy_request_count.store(int(n));
         enemy_request.store(int(t));
-        char reply[64];std::snprintf(reply,sizeof reply,"Spawning enemy %ld...",t);say(reply);
+        char reply[64];
+        if(n>1) std::snprintf(reply,sizeof reply,"Spawning %ld of enemy %ld...",n,t);
+        else std::snprintf(reply,sizeof reply,"Spawning enemy %ld...",t);
+        say(reply);
         close=true;return true;
     }
     int type=-1;

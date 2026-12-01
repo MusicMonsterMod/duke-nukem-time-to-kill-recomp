@@ -162,7 +162,7 @@ int main() {
     expect_tab("crouchw","crouchwalk |");
     expect_tab("crouch","LIST: crouchgo crouchscan crouchstand crouchwalk");
     expect_tab("he","help |");
-    expect_tab("h","LIST: hangpose help history hostvis");
+    expect_tab("h","LIST: hangpose help history horde hostvis");
     expect_tab("help a","help all |");
     expect_tab("spawn d","spawn desert eagle|");        // spawn names have spaces
     expect_tab("spawn desert eagle","LIST: desert eagle desert eagle ammo");

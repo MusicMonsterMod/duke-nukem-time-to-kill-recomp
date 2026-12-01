@@ -3543,6 +3543,12 @@ void near_clip_host_world_unlit(uint32_t mesh) {
     if(count && count<=1024 && mesh>=0x80010000u && mesh+0x1c+8*((count+2)/3*3)<=0x80200000u) clear_color_index(mesh,count);
 }
 uint32_t near_clip_object_animation() {return last_object_animation;}
+uint32_t near_clip_packet_cursor() {return frame_host_bytes;}
+void near_clip_set_packet_cursor(uint32_t bytes) {frame_host_bytes=bytes;}
+void near_clip_packet_words(uint32_t from,uint32_t to,std::vector<uint32_t>& out) {
+    out.clear();
+    for(uint32_t o=from&~3u;o<to;o+=4) out.push_back(psx_mod_read_word(region_address(o)));
+}
 int near_clip_object_null(int mode) {const int old=object_null_mode;if(mode>=0) object_null_mode=mode;return old;}
 uint64_t near_clip_object_null_count() {return object_stats.skipped;}
 void near_clip_set_vram(std::shared_ptr<const std::vector<uint16_t>> vram,uint32_t level) {

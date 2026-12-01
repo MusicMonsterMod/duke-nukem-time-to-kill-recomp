@@ -2757,6 +2757,44 @@ evidence in [note 566 section 6](../documentation/566-d26l3-full-ascii-glyphs.md
 
 Accepted by the user on 2026-11-27.
 
+### D26M - Console chains and a straight exit
+
+**Status: Needs playtest (2026-11-30). Dependencies: D26L.** Asked for during
+the D17BF8A playtest setup: a multi-line paste stopped at the first command
+that closes the console (`spawn`), so a test setup could not be pasted.
+
+- **Chains.** `A; B; C` runs the commands in turn, and a trailing `xN` repeats
+  one (at most 64), so a setup is one typed line:
+  `goto 9 room 25; spawn enemy 57 x6; spawn enemy 95 x6`.
+  - The next command waits until the game is ready: one-player play, no level
+    travel or goto placement pending, not paused or ending. It also waits at
+    least 0.35 s, as a typed command would.
+  - Commands that close the console no longer cut the rest off.
+  - `chain stop` cancels; a chain the game is not ready for within 90 s stops
+    with a message.
+  - Pumped from the gameplay event loop (framework `main.cpp`). Readiness
+    comes from the title (`console_chain_ready`, `level_select.cpp`; `goto_busy`,
+    `goto.inc`).
+  - The debug port's console runs chains the same way.
+- **`quit` and `exit`** end the process at once (`std::_Exit`), with no
+  shutdown sequence. The debug port's `quit` is unchanged.
+
+#### Work log
+
+**2026-11-30 - implemented (Needs playtest).**
+- Framework `main.cpp`: chain parse and queue, the pump, `chain` / `chain
+  stop`, `exit` and the straight `quit`. Patch exported; a pristine pinned
+  checkout plus the patch matched all 105 files.
+- Title: `console_chain_ready` (`level_select.cpp`), `goto_busy` (`goto.inc`).
+- Command table: `exit` (alias), `chain`.
+- Lab (offscreen, private copies):
+  - from level 0, `goto 9 room 25; spawn enemy 57 x3; spawn enemy 95 x2`
+    travelled to level 9, placed Duke in room 25 and made all five spawns;
+  - `exit` ended the process 0.12 s later.
+- Tests: console syntax test, `ttk-console-syntax-test`, `ttk-controls-test`
+  176 groups, Python 294 OK, the 9 CI runtime tests.
+- Left: the user's try.
+
 ### D29 - Progression items and objectives legibility (research and design first)
 
 **Cancelled 2026-10-30 (user decision): covered by D08A5/D08A18/D08A19.** The

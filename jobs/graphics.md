@@ -2874,7 +2874,7 @@ Work log, 2026-11-29 (report, [note 580](../documentation/580-d17bf7-fighting-en
 
 ### D17BF8 - Horde tier: near, medium, far enemies
 
-**Status: Todo (backlog, filed at the D17BF5 closeout 2026-11-29).
+**Status: Accepted design, in progress as the parent of D17BF8A-E (the user chose [note 585](../documentation/585-d17bf8-horde-tier-design.md) section 11's rundown 2026-11-30; filed at the D17BF5 closeout 2026-11-29).
 Dependencies: D17BF6, D17BF7.** [Note 578](../documentation/578-d17bf5-enemy-pool-report.md)
 option C.
 Toward the user's slaughter maps in the existing levels: the nearest enemies
@@ -2888,6 +2888,318 @@ and cheaper drawing for hundreds in view (14 dormant enemies in view already
 cost 30 -> 24 updates a second). Design report first: tier rules, handover,
 what the medium tier keeps of TTK's behaviour (a fidelity choice for the
 user), placement format, draw budget. New maps are out of scope.
+
+#### Work log
+
+**2026-11-30 - design report (In progress, waits for the user's choices).**
+[Note 585](../documentation/585-d17bf8-horde-tier-design.md). No game, title,
+framework or setting change. Lab (local): `recomp/analysis/d17bf8/cost.py`,
+`prof.py`.
+
+- Measured after D17BF9-BF12 (level 9, 180 Hz, desktop dev build): a fighting
+  enemy costs about 3.6 ms of emulation-thread time per game update, a
+  standing enemy in view about 1.4 ms (mostly the guest actor renderer, joint
+  loop and vertex renderer), out of view almost nothing. 13 spawned: 13.3
+  updates a second at CPU SPEED 150%, 20.0 at 200%; the same enemies dormant
+  in view 28.5 and 30.0.
+- Disassembly: the ground shooters (26, 57, 95, 634, 635, 1044) share the
+  data-driven class 6 controller `0x80065040` (AI mode `+0x2ab`, action
+  `+0x2a7`/`+0x2a6`, body clip `+0x60`); flyers, alarm units, turrets and
+  bosses have handlers in each level overlay; the class handler table is per
+  level. Sight is the full round segment query. Corrections to note 431: row
+  `+0x29` is the AI kind, `0x800d2548` the AI node table.
+- Design: near tier (the game's AI, hurt enemies now counted), medium tier
+  for class 6 (M1 the game's controller at a reduced rate, or M2 a native
+  horde brain on the game's clips, fire and damage), far tier standing or
+  massing; promotion and demotion through the game's AI fields at safe
+  moments with hysteresis; a host crowd draw path that skips the guest actor
+  renderer; horde rows and nodes in pinned mod memory from a per-level
+  placement file with console authoring.
+- Proposed child jobs D17BF8A-E (crowd draw first); choices for the user in
+  section 9.
+
+**2026-11-30 - UZDoom study and recommended rundown (In progress).** Note 585
+sections 10 and 11. UZDoom 5.0.3 on a 23,241-monster slaughter map (local
+research copy, private config, Xvfb): 28,434 thinkers asleep cost 6.1 ms a
+tic, hundreds awake 7.0-7.6 ms (action functions 1.2-1.3 ms). The source shows
+no horde path: Doom thinks on state changes with cadences, wakes by a sight
+ladder (REJECT, distance and view cone, then a line walk) and a one-off sound
+flood, skips movement at zero velocity, uses a 128-unit grid, draws only what
+the BSP walk reaches, and skins models on the GPU from one bone buffer.
+Recommended for every choice: the native horde brain built on those cadences,
+Doom-gated fire through the game's projectiles, a host-record far tier woken by
+a room-pair table and a sound flood, near budget as a setting, fixed budgets,
+no emulated cycles for native tiers, the placement file, plus a GPU-skinned
+crowd draw with shared poses and instancing and a native grid. Revised
+child-job order D17BF8A-E (crowd draw first).
+
+### D17BF8A - Crowd draw path
+
+**Status: In progress (2026-11-30; A1b step 1, the exact native actor renderer, is on in Modernized and needs the user's playtest). Dependencies: the D17BF8 design.**
+[Note 585](../documentation/585-d17bf8-horde-tier-design.md) sections 6 and 11.8.
+Enemies in view are drawn without the guest actor renderer `0x80032e78`, its
+joint loop and vertex renderer: visibility first (the game's room list, a
+distance cull), poses computed once per game update and shared per type, clip
+and frame, each type's joint meshes uploaded once, skinning on the GPU from one
+bone buffer, instanced draws per type. Near enemies keep the guest draw until
+the path is validated. Validation: one enemy drawn by both paths with 0
+differing pixels; security monitors and game-owned views still show them; the
+180 Hz redraw blends them. Target: 1.4 ms per standing enemy in view down to
+0.02-0.05 ms on the emulation thread.
+
+#### Work log
+
+**2026-11-30 - engineering design and cost bound (In progress).**
+[Note 586](../documentation/586-d17bf8a-crowd-draw-design.md).
+
+- Mapped the actor renderer `0x80032e78` (kind 2, reached only by `jalr` from
+  the object passes and the sleeping copies): early-outs, pose, gameplay
+  points (`+0xbc..+0xf4`, `+0x240`), lighting into the render context, the
+  joint loop through `0x800292a0` and `0x80010000`, the `+0x5c` frame stamp;
+  the plain path for types 57 and 95 has no random draws; the flags a native
+  body declines on.
+- New developer switch `DNTTK_CROWD_DRAW_BOUND=1` (`enemy_reach.inc`): the
+  actor renderer returns at once for a dormant enemy (a native body on the
+  D17BF10 table), for measuring only. Default off; Vanilla never reaches it.
+- Measured (level 9, 10-12 dormant in view, CPU SPEED 200%, work = thread time
+  minus the VSync wait and devices): a standing enemy in view costs 1.11 ms of
+  work per update drawn and 0.66 ms not drawn. The guest draw is about 0.45 ms;
+  the rest is being a game actor (actor loop, segment queries that pose it,
+  redraw publishing), which goes only with D17BF8B's host records.
+- Design: crowd records drawn by a native body at `0x80032e78` (stage A1b,
+  the near clip's own emit from cached meshes, shared poses at the game-update
+  rate, root interpolation outside the redraw's 64-actor table), then a
+  skinned instanced vertex stage in the GL backend feeding its existing
+  textured fragment program (A2), then D17BF8B's records drawn by it (A3).
+- Tests: `ttk-controls-test` 176 groups (stub for the new registration),
+  `ttk-input-test`, `ttk-near-test`, `ttk-aim-test`, Python suite OK.
+- Next: stage A1b.
+
+**2026-11-30 - stand-in rest poses cached.** Note 588 section 2.
+- The native renderer serves the static joint builder `0x800987cc` from a
+  cache for stand-ins with unchanged inputs (30,048 reused, 2,174 built in a
+  run): a stand-in's draw about 630 -> 470 us.
+- A perf profile of the crowd puts the near clip's per-mesh topology
+  (`smooth_model_normals`, `coplanar_pairs`) at about 12% and the emit at about
+  20%: the next cuts (note 588 section 5).
+
+**2026-11-30 - A1b step 1: exact native actor renderer (needs playtest).**
+[Note 586](../documentation/586-d17bf8a-crowd-draw-design.md) section 6.
+
+- `recomp/src/ttk/native_draw.inc` (new):
+  - the actor renderer `0x80032e78` with every branch, plus the transform
+    `0x800292a0` and its leaves, ported instruction by instruction on the
+    D17BF10 table;
+  - entry hooks called at the compiled points;
+  - the object renderer, the attachment points, effects and `rand` stay guest
+    calls.
+- Modernized only; no framework or generated change. `near_clip.cpp` gains
+  three developer read-outs for check modes (the host packet cursor and the
+  packet words).
+- Check: 8,320 calls exact, 0 diverged, 7,332,905 GPU packet words identical
+  (level 9, 0 to 13 enemies and 13 dormant). The negative control caught
+  3,511 of 3,701.
+- Cycle charge: 1.034 cycles a counted instruction (within about 2% of the
+  original's).
+- Stills against off differ by a capture-moment shift: the HUD timer differs
+  by 0.04 s; the original through the entry matches off within 124 pixels.
+- Speed at CPU SPEED 150%: 5 spawned 19.1-19.7 -> 20.5-21.1 updates a
+  second, 13 spawned 14.4-14.6 -> 15.6-15.9, the emulation thread lighter in
+  every window.
+- Vanilla: no native calls.
+- Tests:
+  - native suite all 16 programs (`ttk-controls-test` 176 groups);
+  - Python 294 OK;
+  - `check_jobs.py`, `check_repo.py`.
+- Left: the user's playtest (enemy fights and crowds, monitors, 180 Hz);
+  then step 2 (crowd records without the guest object renderer).
+
+### D17BF8B - Tier manager and Doom wake
+
+**Status: Needs playtest (first version 2026-11-30, [note 588](../documentation/588-d17bf8b-far-tier.md)). Dependencies: the D17BF8 design.**
+Note 585 sections 4 and 11.3-11.5. Near budget as a setting (default the
+level's own count) with hurt enemies counted; far enemies as host records that
+cost a counter; a wake ladder (a room-pair table built at level load from the
+room portals, distance and view cone, then the game's line test) and a sound
+flood over the room portals on each of Duke's shots; fixed budgets; native
+tiers charge no emulated cycles.
+
+#### Work log
+
+**2026-11-30 - first version (Needs playtest).**
+[Note 588](../documentation/588-d17bf8b-far-tier.md).
+
+- A dormant ground shooter away from Duke goes back to its row (the game's
+  removal); the D17BF stand-in shows it. It comes back through the game's
+  creation within 600 units of Duke, or inside the original radius with a
+  fighting place free, or when hit.
+- Stand-ins: 1,024 in a high block, up to 256 drawn a frame, second-cast-list
+  rows included. Two bugs fixed (stand-ins not drawn and not wakeable once the
+  rows moved).
+- Framework: Expansion 1 is 8 MB; cycle-free spans
+  (`psx_cycles_free_begin/end`, developer use only, measured to turn the
+  limit into slow motion).
+- Real-time updates a second in level 9 room 25: 60 spawned 10.8 -> 18.7-19.0,
+  100 spawned 8.6-9.4 -> 10.4-10.5. With stand-ins not drawn, 100 run at 29.9;
+  the rest is drawing (D17BF8A).
+- A stand-in shot woke and took the hit.
+- Tests: native suite 16 programs, Python 294 OK, CI runtime tests, patch
+  verified (105 files), Vanilla 0 native calls.
+- Left:
+  - hurt enemies still fight outside the fighting number;
+  - the wake ladder and sound flood;
+  - the user's playtest.
+
+**2026-11-30 - playtest fixes (Needs playtest).** Note 588 section 6.
+- The user's 60-enemy session was a slideshow: every round woke about two
+  stand-ins, so firing made the crowd real again, with churn.
+- Fixes:
+  - one wake per round (the first copy whose body column the path crosses,
+    0.6 radius);
+  - a 120-tick hold after a wake;
+  - hurt enemies counted in the fighting number (strict ranking with 20%
+    hysteresis);
+  - hurt enemies demoted away from Duke keep their health.
+- Level 9, 60 spawned, firing:
+  - first person 29 updates a second throughout (100 spawned: 22-25);
+  - third person with fighters 4: 13 after firing (was 8.6);
+  - with the default 12 fighting near Duke: about 7, the original AI's own
+    cost (D17BF8C).
+- Tests: `ttk-controls-test` 176, aim, near, input, Python 294, Vanilla 0
+  native calls.
+
+**2026-11-30 - the arrival glitch fixed; the fighting cost measured (Needs
+playtest).** Note 588 section 7.
+- The 4:3 picture and the aim marker on arrival:
+  - the render thread's busy refusal counted as a failed redraw and switched
+    redraw-only off;
+  - framework: `psx_mod_replay_render_job` returns -1 for busy, and the
+    title skips that redraw;
+  - large spawns are made 8 a frame.
+- With the strict ranking the default 12 nearest really fight: 60 spawned,
+  first person, about 8.5 updates a second; `fighters 4` 20-30, `fighters 1`
+  30. Next: D17BF8C.
+- Tests:
+  - `ttk-controls-test` 176, Python 294;
+  - the 9 CI runtime tests;
+  - patch verified (105 files);
+  - Vanilla 0 native calls.
+
+**2026-11-30 - horde mode becomes opt-in.** Note 588 section 8.
+- After the user's next session (4:3 title card at arrival, the horde
+  standing, a slideshow once woken), the far tier, the 1,024-slot growth, the
+  horde stand-in limits and the horde wake rule moved behind developer horde
+  mode (`DNTTK_HORDE=1`, console `horde on|off`), off by default.
+- Default arrival with a 60 spawn: no pillarboxed frames.
+- Rebuild one piece at a time, each checked on the real display, starting
+  with D17BF8C.
+
+### D17BF8C - Native horde brain
+
+**Status: In progress (step 1, Doom sight, 2026-12-01; [note 589](../documentation/589-d17bf8c-horde-brain.md)). Dependencies: D17BF8B.**
+Note 585 sections 5 and 11.1-11.2. A native state machine for the class 6
+ground shooters on the game's clips (locomotion 72-85, pain 220/221, death
+157-263): looks 3-4 times a second, re-chooses direction every few steps or
+when blocked, fires through `0x80064bd4` gated by a step counter and a
+distance roll, sight by the world line test; promotion and demotion through
+`+0x2ab`, `+0x2a6`/`+0x2a7`, `+0x2bc` and `+0x29e` at safe moments.
+
+#### Work log
+
+**2026-12-01 - step 1: Doom sight (horde mode).**
+[Note 589](../documentation/589-d17bf8c-horde-brain.md).
+- An enemy's sight of Duke (`0x800a5958`, the full round segment query
+  through every actor on the line) becomes, in horde mode, the world line test
+  `0x80060980` alone, as Doom's `P_CheckSight`.
+  - A native body on the D17BF10 table, with code-identity guards.
+  - It declines outside horde mode, on a wrapped CPU or with changed bytes.
+- Level 9, 60 spawned, first person, firing, with the default 12 fighting:
+  8.5 -> 19.5 updates a second.
+- In 10 samples: 129 attacking and seeing Duke (was 50, with 76 searching).
+- Tests: `ttk-controls-test` 176, console syntax, aim, Python 294, Vanilla 0
+  native calls.
+- Next: waking by sound (a gunshot room flood), then the real-display check.
+
+### D17BF8D1 - The second cast list
+
+**Status: Needs playtest (2026-11-30, [note 587](../documentation/587-d17bf8d1-second-cast-list.md)). Dependencies: D17BF6 (Done).**
+Found in the D17BF8A playtest setup: `spawn enemy 57 x20` in level 9 used only
+the level's own 11 rows of type 57; from the 12th spawn on, the farthest live
+one was moved, so enemies seemed to vanish. They also landed on one spot.
+
+- The level's own spawner rows stay untouched.
+- New rows of our own, with an AI node each, live in mod memory beside them
+  (the array moved there at level load, its count raised as rows are added).
+- `spawn enemy TYPE` then creates a new, separate enemy through the game's own
+  creation, spread over the floor in front of Duke. The enemy pool grows well
+  beyond 64.
+- Host limits sized for today's crowds (mod memory size, the 180 Hz blend's
+  64 drawn actors, the per-frame packet arena) are measured and raised where a
+  horde needs it.
+- Only types the level loads can be spawned (other levels: D17BF8F and
+  D17BF8G).
+
+#### Work log
+
+**2026-11-30 - implemented (Needs playtest).**
+[Note 587](../documentation/587-d17bf8d1-second-cast-list.md).
+
+- Framework:
+  - Expansion 1 from 1 to 4 MB; the first megabyte keeps its layout (the
+    D17BF6 pool stays at `0x9F0DFB00`);
+  - high blocks from `0x9F100000` (`psx_mod_alloc_guest_memory_high`);
+  - the PIN2 savestate tail (PIN1 saves still restore);
+  - `test_mod_memory_pinned.py` extended;
+  - patch exported and verified (105 files).
+- Title:
+  - a 1,024-slot horde pool (the load sees at most 64, then it grows);
+  - the second cast list: rows and AI nodes copied to the horde block at the
+    same indices, new rows past the total with their own node, created by
+    `0x80098f3c`, and a death write-back at the spawner tick;
+  - `spawn enemy TYPE [COUNT]` on open floor in rings round Duke;
+  - `fighters N`;
+  - pool-aware row checks in eight files.
+- Lab (level 9 room 25):
+  - 100 of 100 new pig cops, live 132 of 1,024;
+  - a new one shot dead and its row returned;
+  - the list restored by savestates in the same and in a fresh process;
+  - 8.6-9.4 updates a second with 132 live at CPU SPEED 150%;
+  - Vanilla untouched.
+- Tests: native suite, Python 294 OK, CI runtime tests.
+- Left: the user's horde playtest. Speed comes from D17BF8A's next steps and
+  D17BF8B and C; the 180 Hz blend's 64-actor cap stays.
+
+### D17BF8D2 - Horde placement file, waves and grid
+
+**Status: Todo. Dependencies: D17BF8D1, D17BF8B.**
+Note 585 sections 7, 11.7 and 11.9, on the second cast list: a per-level
+placement file (groups with count and spread, waves) and developer console
+words to author and save it, waves and spawn points, and a native 128-unit
+grid for enemy pushes and medium-tier moves.
+
+### D17BF8E - First horde
+
+**Status: Todo. Dependencies: D17BF8A-C, D17BF8D1, D17BF8D2.**
+A first horde in an existing level chosen with the user; figures on the field
+laptop and the TV PC.
+
+### D17BF8F - Enemies from other levels: ground shooters
+
+**Status: Todo. Dependencies: D17BF8D1.**
+A class 6 ground shooter of another level (for example a GOLD AND GUNS gunman
+in TIME TO KILL) spawned into the current one. Their controller is the EXE's
+own (note 585 section 3), so what must come along is the type's model,
+skeleton template, animations, textures (through the second texture bank, as
+the borrowed sky and the D66A wheel hub) and sounds, read from that level's
+files on the owned disc into mod memory.
+
+### D17BF8G - Enemies from other levels: other families
+
+**Status: Todo. Dependencies: D17BF8F, D22I1.**
+Flyers, turrets, alarm units and bosses whose class handlers live in their own
+level's overlay (note 585 section 3): run the handler from a copy beside the
+current overlay, or rebuild it natively, one family at a time. Mounted types
+need D22I1's wall and ceiling placement.
 
 ### D17BF9 - Patched normalise runs its compiled body
 

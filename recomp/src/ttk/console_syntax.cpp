@@ -38,7 +38,9 @@ const Command table[]={
     {"fps","",0,0,"fps","Toggle FPS statistics"},
     {"help","all",0,0,"help [all]","These commands; help all adds the developer ones"},
     {"history","",0,0,"history","List typed commands (Up/Down recall them)"},
-    {"quit","",0,0,"quit","Exit the game"},
+    {"quit","",0,0,"quit","Exit the game at once (alias exit)"},
+    {"exit","",0,2,"exit","quit"},
+    {"chain","stop",0,0,"A; B  or  A x5","Run commands in turn; repeat one (chain stop)"},
     // level_select.cpp
     {"endlevel","",0,0,"endlevel","Finish the level (statistics screen)"},
     {"levels","",0,0,"levels","List levels for level select"},
@@ -51,6 +53,8 @@ const Command table[]={
     {"items","",0,0,"items","List items spawn can create here"},
     {"spawn","enemy enemies",spawn_rest,0,"spawn X","Spawn item X (name or type) in front of Duke"},
     {"enemies","",0,0,"enemies","List enemies spawn enemy can create here"},
+    {"fighters","default",0,0,"fighters [N|default]","How many enemies fight at once (this session)"},
+    {"horde","on off",0,1,"horde [on|off]","Developer horde mode (far tier, big pool) for this session"},
     {"warp","object",0,1,"warp x y z [degrees]","Move Duke (warp object N [distance] [degrees])"},
     {"farhits","probe hold on off default",0,1,"farhits [on|off|default]","Duke's rounds reach the extended view"},
     // game_menu.cpp

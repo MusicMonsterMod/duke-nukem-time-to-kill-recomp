@@ -80,6 +80,43 @@ static uint32_t reach_far_point=0;
 static constexpr uint32_t slots_table=0x800c56b4,slots_levels=32;
 static constexpr uint16_t slots_original[slots_levels]={12,20,10,12,12,12,12,12,12,12,12,12,12,12,20,1,1,1,1,1,1,10,18,16,16,20,10,1,1,1,1,20};
 static std::vector<uint32_t> reach_engaged;
+static std::atomic<int> reach_fighters{0};   // D17BF8D1: 0 = the level's own count
+// D17BF8B far tier: an enemy that would only stand dormant away from Duke
+// becomes a record again (the game's removal 0x80098d70; its row keeps its
+// place and the stand-in of D17BF draws it), and comes back through the
+// game's own creation when it is wanted: within tier_near of Duke (where it
+// must block him), or inside the original radius with a fighting place free.
+// Hits on a record wake it as before (far_hits.inc). Only rows the player has
+// not hurt, not dying, not held by a level script, not the level's spare
+// (reinforcement) rows, ground shooters only (class 6 and 15), after
+// tier_wait ticks dormant, at most tier_per_tick a tick. DNTTK_TIER=0 off;
+// DNTTK_TIER_NEAR=units (default 600).
+static bool tier_on() {static const bool on=[]{const char* t=std::getenv("DNTTK_TIER");return !t || std::strcmp(t,"0");}();return on && horde_mode();}
+static double tier_near2() {static const double r=[]{const char* t=std::getenv("DNTTK_TIER_NEAR");const long v=t?std::strtol(t,nullptr,10):600;return double(std::clamp<long>(v,0,20000));}();return r*r;}
+static constexpr unsigned tier_wait=20,tier_per_tick=8,tier_promote_per_tick=6;
+static uint64_t tier_demoted=0,tier_promoted=0;
+// Why live enemies stayed real at the last tick (developer, debug JSON).
+static unsigned tier_why[8]={};   // engaged, dying, held, near, grace, script, class, spare/other
+static std::unordered_map<uint32_t,unsigned> tier_streak;   // actor -> ticks dormant
+// An enemy Duke woke (a far hit) stays real for tier_hold_ticks spawner ticks.
+static constexpr unsigned tier_hold_ticks=120;
+static std::unordered_map<uint32_t,unsigned> tier_held;   // actor -> ticks left
+static void tier_hold_actor(uint32_t actor) {tier_held[actor]=tier_hold_ticks;}
+// A hurt enemy that went back to its row: its health, given back when the
+// row's enemy is created again (it returns hurt and woken, never healed).
+static std::unordered_map<uint32_t,int16_t> tier_hurt;   // row -> health
+static bool tier_class_ok(uint32_t type) {
+    const uint32_t types=psx_mod_read_word(0x800d2660);
+    if(type>=1024 || !guest_data_ok(types+28*type,28)) return false;
+    const uint8_t cls=psx_mod_read_byte(types+28*type+6);
+    return (cls==6 || cls==15) && type!=61 && type!=62 && type!=901;
+}
+// How many unhurt enemies may fight at once (fighters N, or the level's own count).
+static uint32_t tier_fighters() {
+    const int f=reach_fighters.load(std::memory_order_relaxed);
+    const uint32_t level=psx_mod_read_word(0x800be570),cap=psx_mod_read_word(0x800c56a8);
+    return f>0?uint32_t(f):level<slots_levels?slots_original[level]:cap;
+}
 static uint64_t reach_waiting=0,slots_grown=0,slots_restored=0,slots_refused=0;
 static uint32_t slots_heap_free=0,slots_heap_low=0xffffffffu;
 // The lowest free heap seen at a spawner tick since the level loaded.
@@ -111,7 +148,20 @@ static unsigned slots_extra() {
 // (framework PIN1 tail).
 static constexpr uint32_t pool_slots=64,pool_actor=0x2cc,pool_skeleton=0x544;
 static constexpr uint32_t pool_bytes=pool_slots*(pool_actor+4+pool_skeleton);
-static uint32_t pool_base=0;
+// D17BF8D1: the horde pool, a high block of Expansion 1 (above the first
+// megabyte, framework PIN2) with room for horde_slots enemies. The level load
+// still sees at most pool_slots (its heap clear zeroes count * 0x2cc bytes at
+// the heap's pointer), then pool_after_load grows the level to horde_slots:
+// the extra actors cleared, their table entries pointed at their skeletons,
+// the level's slot count and live cap raised. The 64-slot block stays pinned
+// below it, so savestates whose pool lives there load as before. The two
+// blocks are contiguous (the pinned block ends at the first megabyte, where
+// the high region starts): enemy_pool_lo/hi cover both. Spawner rows and AI
+// nodes of the second cast list follow the pool in the same block.
+static constexpr uint32_t horde_slots=1024;
+static constexpr uint32_t horde_pool_bytes=horde_slots*(pool_actor+4+pool_skeleton);
+static uint32_t pin_base=0,horde_base=0;
+static uint32_t pool_base=0,pool_cap=pool_slots;   // the block new loads use, and its layout
 static const DistanceGuard pool_guards[]={
     {0x800246c4,0x14c,"9d0aa85eba7507a45067787a2a048a02a8aab458b297b5cb66f5f699dc8d21f8"},
     {0x8002b834,0xc8,"b8ed744c4798314adab193850a9c5ac5b267a8bd8b460c4305aa4bf038ab7094"},
@@ -121,15 +171,29 @@ static uint32_t pool_state=0,pool_count=0,pool_level=0,pool_skeletons_seen=0;
 static uint64_t pool_moved=0,pool_heap_loads=0,pool_aborted=0;
 static uint32_t pool_heap_kept=0;
 // Startup (registration): pin the block once, at its largest size.
+static uint32_t cast_reserve();   // the second cast list's rows and nodes (spawn.inc)
+static void sleep_reserve();      // D17BF8B: the stand-ins (sleeping_enemies.inc)
 static void enemy_pool_reserve() {
-    if(pool_base) return;
-    pool_base=psx_mod_alloc_guest_memory_pinned(pool_bytes,16);
-    if(pool_base) {enemy_pool_lo=pool_base;enemy_pool_hi=pool_base+pool_bytes;}
-    std::fprintf(stderr,"[TTK enemy pool] %u slots pinned in Expansion 1 at %08x (%u bytes)\n",pool_base?pool_slots:0,pool_base,pool_bytes);
+    if(pin_base) return;
+    pin_base=psx_mod_alloc_guest_memory_pinned(pool_bytes,16);
+    if(pin_base) {enemy_pool_lo=pin_base;enemy_pool_hi=pin_base+pool_bytes;pool_base=pin_base;pool_cap=pool_slots;}
+    std::fprintf(stderr,"[TTK enemy pool] %u slots pinned in Expansion 1 at %08x (%u bytes)\n",pin_base?pool_slots:0,pin_base,pool_bytes);
+    // D17BF8D1 (DNTTK_HORDE_POOL=0: the 64-slot block only).
+    const char* t=std::getenv("DNTTK_HORDE_POOL");
+    if(t && !std::strcmp(t,"0")) return;
+    horde_base=psx_mod_alloc_guest_memory_high(horde_pool_bytes,16);
+    const uint32_t cast=horde_base?cast_reserve():0;
+    if(horde_base && pin_base && pin_base+pool_bytes<=horde_base) {
+        pool_base=horde_base;pool_cap=horde_slots;
+        enemy_pool_hi=std::max(horde_base+horde_pool_bytes,cast);
+    }
+    std::fprintf(stderr,"[TTK enemy pool] horde pool: %u slots at %08x (%u bytes), second cast list to %08x\n",
+        horde_base?horde_slots:0,horde_base,horde_pool_bytes,cast);
+    if(horde_base) sleep_reserve();   // after the pool range: never taken for an enemy
 }
 static uint32_t pool_actors() {return pool_base;}
-static uint32_t pool_table() {return pool_base+pool_slots*pool_actor;}
-static uint32_t pool_skeletons() {return pool_table()+pool_slots*4;}
+static uint32_t pool_table() {return pool_base+pool_cap*pool_actor;}
+static uint32_t pool_skeletons() {return pool_table()+pool_cap*4;}
 static bool pool_usable() {
     static const bool enabled=[]{const char* t=std::getenv("DNTTK_ENEMY_POOL");return !t || std::strcmp(t,"0");}();
     return enabled && pool_base && code_identity(pool_guards,pool_words);
@@ -186,8 +250,18 @@ static void pool_after_load(CPUState* cpu) {
         return;
     }
     ++pool_moved;
-    std::fprintf(stderr,"[TTK enemy pool] level %u: %u enemy slots in Expansion 1, heap kept %u bytes (free now %u)\n",
-        pool_level,pool_count,pool_heap_kept,psx_mod_read_word(0x800d269c)-psx_mod_read_word(0x800d2698));
+    uint32_t grown=pool_count;
+    if(pool_cap>pool_count && horde_mode()) {   // D17BF8: horde mode only
+        // D17BF8D1: the rest of the horde pool, as the load leaves its slots.
+        pool_clear(pool_actors()+pool_count*pool_actor,(pool_cap-pool_count)*pool_actor);
+        pool_clear(pool_skeletons()+pool_count*pool_skeleton,(pool_cap-pool_count)*pool_skeleton);
+        for(uint32_t i=pool_count;i<pool_cap;++i) psx_mod_write_word(pool_table()+4*i,pool_skeletons()+i*pool_skeleton);
+        psx_mod_write_half(slots_table+2*pool_level,uint16_t(pool_cap));
+        psx_mod_write_half(0x800c56a8,uint16_t(pool_cap));
+        grown=pool_cap;
+    }
+    std::fprintf(stderr,"[TTK enemy pool] level %u: %u enemy slots in Expansion 1 (%u at the load), heap kept %u bytes (free now %u)\n",
+        pool_level,grown,pool_count,pool_heap_kept,psx_mod_read_word(0x800d269c)-psx_mod_read_word(0x800d2698));
 }
 // D17BF3/D17BF6 slots: at the spawner setup (single caller 0x800246c4), right
 // before the pool is allocated. In Modernized extended with the pool in mod
@@ -203,7 +277,7 @@ static void reach_slots_setup(CPUState* cpu) {
     if(level>=slots_levels || slots_original[level]<2) return;
     const uint16_t own=slots_original[level],now=psx_mod_read_half(slots_table+2*level);
     const bool grow=input_modernized() && draw_distance_extended();
-    if(now<own || now>pool_slots) {++slots_refused;return;}   // not ours: leave it
+    if(now<own || now>std::max(pool_slots,pool_cap)) {++slots_refused;return;}   // not ours: leave it
     slots_heap_free=psx_mod_read_word(0x800d269c)-psx_mod_read_word(0x800d2698);
     slots_heap_low=0xffffffffu;
     uint16_t want=own;
@@ -236,7 +310,7 @@ static const char* enemy_pool_debug_json() {
     const uint32_t actors=psx_mod_read_word(0x800ddb04);
     std::snprintf(buffer,sizeof buffer,"{\"base\":%u,\"slots\":%u,\"in_pool\":%s,\"moved\":%llu,\"heap_loads\":%llu,\"aborted\":%llu,\"heap_kept\":%u,"
         "\"pinned\":%u,\"bump\":%u,\"count\":%u}",
-        pool_base,pool_slots,enemy_pool_has(actors)?"true":"false",(unsigned long long)pool_moved,(unsigned long long)pool_heap_loads,
+        pool_base,pool_cap,enemy_pool_has(actors)?"true":"false",(unsigned long long)pool_moved,(unsigned long long)pool_heap_loads,
         (unsigned long long)pool_aborted,pool_heap_kept,psx_mod_guest_memory_pinned_bytes(),psx_mod_guest_memory_bump_bytes(),
         (unsigned)psx_mod_read_half(slots_table+2*(psx_mod_read_word(0x800be570)%slots_levels)));
     return buffer;
@@ -270,7 +344,7 @@ static uint32_t reach_saturated(uint32_t a,uint32_t b) {
 }
 static uint32_t reach_victim(uint32_t duke,uint32_t record) {
     const uint32_t records=psx_mod_read_word(0x800de720),count=psx_mod_read_word(0x800c56a0);
-    if(records<0x80010000u || count>512 || records>0x80200000u-count*0x30) return 0;
+    if(!spawner_rows_ok(records,count)) return 0;
     uint32_t most=0,victim=0;
     for(uint32_t i=0;i<count;++i) {
         const uint32_t row=records+0x30*i,actor=psx_mod_read_word(row+4);
@@ -287,6 +361,7 @@ static uint32_t reach_victim(uint32_t duke,uint32_t record) {
 // far it is. An enemy created by a far hit (far_hits.inc) is listed at once
 // with its health at creation, so damage in the same update still wakes it.
 static bool reach_dormant(uint32_t actor);
+static bool cast_range(uint32_t& first,uint32_t& end);   // D17BF8D1 (spawn.inc)
 // Hurt by the player, or just created by a far hit (30 ticks of grace, so a
 // round that only grazed it does not see it replaced and created again).
 static bool reach_woken_actor(uint32_t actor) {
@@ -304,7 +379,7 @@ static void reach_note_created(uint32_t record,uint32_t actor) {
 // dormant_only, past the original radius. 0 when there is none.
 static uint32_t reach_yielding(uint32_t duke,bool dormant_only,double* distance2=nullptr) {
     const uint32_t records=psx_mod_read_word(0x800de720),count=psx_mod_read_word(0x800c56a0);
-    if(records<0x80010000u || count>512 || records>0x80200000u-count*0x30) return 0;
+    if(!spawner_rows_ok(records,count)) return 0;
     uint32_t best=0;double most=-1;
     for(uint32_t i=0;i<count;++i) {
         const uint32_t row=records+0x30*i,actor=psx_mod_read_word(row+4);
@@ -336,6 +411,12 @@ static void reach_range(CPUState* cpu) {
     const double reach=reach_extended()+(remove?4096.0:0.0);
     if(reach<=4096) {++reach_refusals;return;}
     bool in=reach_distance2(duke,record+8)<=reach*reach;
+    // D17BF8B: a record comes back only where it is wanted (see tier_on).
+    if(spawn && in && tier_on() && tier_class_ok(type)) {
+        const double d2=reach_distance2(duke,record+8),r2=(double)psx_mod_read_word(0x800dd9e0);
+        in=d2<=tier_near2() || (d2<=r2 && reach_engaged.size()<tier_fighters());
+        if(!in) ++reach_spawn_out;
+    }
     const int hold=reach_hold_row.load(std::memory_order_relaxed);
     if(spawn && hold>=0 && record==psx_mod_read_word(0x800de720)+0x30u*(uint32_t)hold) in=false;
     if(in && spawn && (int32_t)psx_mod_read_word(0x800c56a4)>=(int32_t)psx_mod_read_word(0x800c56a8)) {
@@ -371,6 +452,42 @@ static void reach_range(CPUState* cpu) {
     }
     if(spawn) ++(in?reach_spawn_in:reach_spawn_out); else ++(in?reach_kept:reach_removed);
 }
+// D17BF8B: dormant enemies away from Duke go back to their rows.
+static void tier_demote(CPUState* cpu,uint32_t duke,uint32_t records,uint32_t count) {
+    if(!tier_on()) {tier_streak.clear();return;}
+    const uint32_t first_spare=psx_mod_read_half(0x800d253e);
+    uint32_t cast_first=0,cast_end=0;
+    if(!cast_range(cast_first,cast_end)) cast_first=cast_end=0;
+    for(auto it=tier_held.begin();it!=tier_held.end();) {if(it->second<=1) it=tier_held.erase(it); else {--it->second;++it;}}
+    std::unordered_map<uint32_t,unsigned> next;
+    unsigned done=0;
+    for(auto& w:tier_why) w=0;
+    for(const auto& a:reach_actors) {
+        if(psx_mod_read_word(a.actor)&6) {++tier_why[1];continue;}
+        if(!a.dormant) {++tier_why[0];continue;}
+        if(tier_held.count(a.actor)) {++tier_why[2];continue;}
+        if(a.grace) {++tier_why[4];continue;}
+        const uint32_t index=(a.record-records)/0x30;
+        const bool own=index<first_spare,cast=index>=cast_first && index<cast_end;
+        if(!own && !cast) {++tier_why[7];continue;}
+        if(psx_mod_read_half(a.record+0x16)) {++tier_why[5];continue;}
+        if(!tier_class_ok(psx_mod_read_word(a.record))) {++tier_why[6];continue;}
+        if(reach_distance2(duke,a.actor+4)<=tier_near2()) {++tier_why[3];continue;}
+        const auto it=tier_streak.find(a.actor);
+        const unsigned streak=(it==tier_streak.end()?0:it->second)+1;
+        if(streak<tier_wait || done>=tier_per_tick) {next[a.actor]=streak;continue;}
+        const int16_t hp=(int16_t)psx_mod_read_half(a.actor+0x32);
+        if(a.woken && hp<=0) continue;
+        if(!cheat_call(cpu,0x80098d70,a.record,0,nullptr,0,nullptr)) continue;
+        if(a.woken) tier_hurt[a.record]=hp;
+        // A cast row past the spares is one-shot to the game (flag 0x10 on
+        // removal); it stays a record here.
+        if(cast) psx_mod_write_word(a.record+0x14,psx_mod_read_word(a.record+0x14)&~0x10u);
+        ++done;++tier_demoted;
+    }
+    tier_streak.swap(next);
+    (void)count;
+}
 // Spawner tick (a0 Duke's position), before the actor loop: decide which
 // spawned enemies are dormant this frame.
 static void reach_tick(CPUState* cpu) {
@@ -378,14 +495,20 @@ static void reach_tick(CPUState* cpu) {
     if(!enemy_reach_live()) {reach_actors.clear();return;}
     const uint32_t duke=cpu->gpr[4],records=psx_mod_read_word(0x800de720),count=psx_mod_read_word(0x800c56a0);
     const uint32_t r2=psx_mod_read_word(0x800dd9e0);
-    if(duke<0x80010000u || duke>0x801ffff0u || (duke&3) || !count || count>512 ||
-       records<0x80010000u || records>0x80200000u-count*0x30 || (records&3) || !r2) {reach_actors.clear();return;}
+    if(duke<0x80010000u || duke>0x801ffff0u || (duke&3) || !spawner_rows_ok(records,count) || !r2) {reach_actors.clear();return;}
     static uint32_t loads=psx_mod_savestate_loads();
     const bool heal=loads!=psx_mod_savestate_loads();
     loads=psx_mod_savestate_loads();
     if(heal) reach_swaps.clear();
+    // D17BF8B: a level load (a new row table) or a savestate load ends the
+    // tier's bookkeeping (row and actor addresses change meaning).
+    {static uint32_t tier_rows=0;if(records!=tier_rows || heal) {tier_rows=records;tier_hurt.clear();tier_held.clear();tier_streak.clear();}}
     std::vector<ReachActor> next;
-    for(uint32_t i=0;i<count;++i) {
+    // D17BF8D1: the second cast list's rows too (past the level's total).
+    uint32_t cast_first=0,cast_end=0;
+    if(!cast_range(cast_first,cast_end)) cast_first=cast_end=0;
+    for(uint32_t k=0;k<count+(cast_end-cast_first);++k) {
+        const uint32_t i=k<count?k:cast_first+(k-count);
         const uint32_t record=records+0x30*i,actor=psx_mod_read_word(record+4);
         if(!(psx_mod_read_word(record+0x14)&1) || !guest_actor_ok(actor)) continue;
         if(heal && !psx_mod_read_byte(actor+0x15)) {
@@ -393,8 +516,17 @@ static void reach_tick(CPUState* cpu) {
             const uint8_t cls=types>=0x80010000u && types<0x801f0000u && type<4096 ? psx_mod_read_byte(types+28*type+6) : 0;
             if(cls) {psx_mod_write_byte(actor+0x15,cls);++reach_healed;}
         }
-        const int16_t health=(int16_t)psx_mod_read_half(actor+0x32);
-        ReachActor a{record,actor,health,false,false};
+        int16_t health=(int16_t)psx_mod_read_half(actor+0x32);
+        bool returned_hurt=false;
+        if(!tier_hurt.empty()) {
+            const auto it=tier_hurt.find(record);
+            bool known=false;for(const auto& old:reach_actors) if(old.actor==actor && old.record==record) {known=true;break;}
+            if(it!=tier_hurt.end() && !known) {
+                if(it->second>0 && it->second<health) {psx_mod_write_half(actor+0x32,uint16_t(it->second));health=it->second;}
+                tier_hurt.erase(it);returned_hurt=true;
+            }
+        }
+        ReachActor a{record,actor,health,returned_hurt,false};
         for(const auto& old:reach_actors) if(old.actor==actor && old.record==record) {
             a.grace=old.grace?uint8_t(old.grace-1):0;
             a.woken=old.woken || health<old.health;
@@ -415,15 +547,27 @@ static void reach_tick(CPUState* cpu) {
     // places go nearest first, and the rest wait dormant (standing) until a
     // place frees or a hit wakes them.
     const uint32_t level=psx_mod_read_word(0x800be570),cap=psx_mod_read_word(0x800c56a8);
-    const uint32_t own=level<slots_levels?slots_original[level]:cap;
+    // D17BF8D1: "fighters N" (console, this session) sets how many fight at once.
+    const int fighters=reach_fighters.load(std::memory_order_relaxed);
+    const uint32_t own=fighters>0?uint32_t(fighters):level<slots_levels?slots_original[level]:cap;
     if(cap>own && own) {
         std::vector<std::pair<double,size_t>> near;
         unsigned active=0;
+        // D17BF8B: hurt enemies count toward the fighting number too, so a
+        // crowd shot into stays bounded; one Duke woke in the last seconds,
+        // and a dying one, always fights. The rest wait dormant (and, away
+        // from Duke, go back to their rows with their health kept).
+        const bool count_hurt=tier_on();
         for(size_t i=0;i<reach_actors.size();++i) {
             auto& a=reach_actors[i];
-            if(a.woken || a.dormant) continue;
+            if(count_hurt && a.woken && ((psx_mod_read_word(a.actor)&6) || tier_held.count(a.actor))) {++active;continue;}
+            if((a.woken && !count_hurt) || a.dormant) continue;
             const bool was=std::find(reach_engaged.begin(),reach_engaged.end(),a.actor)!=reach_engaged.end();
-            if(was) ++active; else near.push_back({reach_distance2(duke,a.actor+4),i});
+            // D17BF8B: with the tier, everyone is ranked (those already
+            // fighting 20% nearer, so the set does not flap); without it the
+            // D17BF3 rule: those already active stay so.
+            if(was && !count_hurt) ++active;
+            else near.push_back({reach_distance2(duke,a.actor+4)*(was?0.64:1.0),i});
         }
         std::sort(near.begin(),near.end());
         for(const auto& n:near) {
@@ -431,12 +575,32 @@ static void reach_tick(CPUState* cpu) {
             else {reach_actors[n.second].dormant=true;++reach_waiting;}
         }
         reach_engaged.clear();
-        for(const auto& a:reach_actors) if(!a.woken && !a.dormant) reach_engaged.push_back(a.actor);
+        for(const auto& a:reach_actors) if((count_hurt || !a.woken) && !a.dormant) reach_engaged.push_back(a.actor);
     } else reach_engaged.clear();
+    tier_demote(cpu,duke,records,count);
 }
 static bool reach_dormant(uint32_t actor) {
     for(const auto& a:reach_actors) if(a.actor==actor) return a.dormant;
     return false;
+}
+// D17BF8A (developer, DNTTK_CROWD_DRAW_BOUND=1): the cost bound of a crowd
+// draw. The actor renderer 0x80032e78 (kind 2) returns at once for a dormant
+// enemy, so it is not drawn at all; every other actor draws as before. Only
+// for measuring what a host crowd path can take off the emulation thread
+// (note 586); the entry hooks inside the routine do not run for those actors.
+static uint64_t crowd_bound_skips=0;
+static int crowd_bound_draw(CPUState* cpu,uint32_t) {
+    if(!enemy_reach_live() || !reach_dormant(cpu->gpr[5])) return 0;
+    ++crowd_bound_skips;
+    cpu->pc=cpu->gpr[31];
+    return 1;
+}
+static void crowd_bound_register() {
+    const char* t=std::getenv("DNTTK_CROWD_DRAW_BOUND");
+    if(!t || std::strcmp(t,"1")) return;
+    if(dirty_ram_register_native_function(0x80032e78u,crowd_bound_draw))
+        std::fprintf(stderr,"ttk: developer crowd draw bound (dormant enemies not drawn)\n");
+    std::atexit([]{std::fprintf(stderr,"[TTK crowd bound] %llu dormant draws skipped\n",(unsigned long long)crowd_bound_skips);});
 }
 static void reach_restore() {
     for(const auto& s:reach_swaps) if(!psx_mod_read_byte(s.actor+0x15)) psx_mod_write_byte(s.actor+0x15,s.cls);
@@ -468,9 +632,9 @@ static const char* enemy_reach_debug_json() {
     static char buffer[2560];
     unsigned dormant=0;for(const auto& a:reach_actors) dormant+=a.dormant;
     std::snprintf(buffer,sizeof buffer,"{\"spawn_in\":%llu,\"spawn_out\":%llu,\"kept\":%llu,\"removed\":%llu,\"refusals\":%llu,"
-        "\"held\":%llu,\"woken\":%llu,\"healed\":%llu,\"churn\":%llu,\"spared\":%llu,\"yielded\":%llu,\"waiting\":%llu,\"engaged\":%u,\"slots\":{\"grown\":%llu,\"restored\":%llu,\"refused\":%llu,\"heap_low\":%u},\"spawned\":%u,\"dormant\":%u,\"live\":%u,\"cap\":%u,\"sleeping\":%s,\"far_hits\":%s,\"pool\":%s}",
+        "\"held\":%llu,\"woken\":%llu,\"healed\":%llu,\"churn\":%llu,\"spared\":%llu,\"yielded\":%llu,\"waiting\":%llu,\"engaged\":%u,\"slots\":{\"grown\":%llu,\"restored\":%llu,\"refused\":%llu,\"heap_low\":%u},\"spawned\":%u,\"dormant\":%u,\"live\":%u,\"cap\":%u,\"tier\":{\"on\":%s,\"demoted\":%llu,\"promoted\":%llu,\"why\":[%u,%u,%u,%u,%u,%u,%u,%u]},\"sleeping\":%s,\"far_hits\":%s,\"pool\":%s}",
         (unsigned long long)reach_spawn_in,(unsigned long long)reach_spawn_out,(unsigned long long)reach_kept,
         (unsigned long long)reach_removed,(unsigned long long)reach_refusals,(unsigned long long)reach_held,
-        (unsigned long long)reach_woken,(unsigned long long)reach_healed,(unsigned long long)reach_churn,(unsigned long long)reach_spared,(unsigned long long)reach_yielded,(unsigned long long)reach_waiting,(unsigned)reach_engaged.size(),(unsigned long long)slots_grown,(unsigned long long)slots_restored,(unsigned long long)slots_refused,slots_heap_low,(unsigned)reach_actors.size(),dormant,psx_mod_read_word(0x800c56a4),psx_mod_read_word(0x800c56a8),sleeping_debug_json(),far_hits_debug_json(),enemy_pool_debug_json());
+        (unsigned long long)reach_woken,(unsigned long long)reach_healed,(unsigned long long)reach_churn,(unsigned long long)reach_spared,(unsigned long long)reach_yielded,(unsigned long long)reach_waiting,(unsigned)reach_engaged.size(),(unsigned long long)slots_grown,(unsigned long long)slots_restored,(unsigned long long)slots_refused,slots_heap_low,(unsigned)reach_actors.size(),dormant,psx_mod_read_half(0x800c56a4),psx_mod_read_half(0x800c56a8),tier_on()?"true":"false",(unsigned long long)tier_demoted,(unsigned long long)tier_promoted,tier_why[0],tier_why[1],tier_why[2],tier_why[3],tier_why[4],tier_why[5],tier_why[6],tier_why[7],sleeping_debug_json(),far_hits_debug_json(),enemy_pool_debug_json());
     return buffer;
 }

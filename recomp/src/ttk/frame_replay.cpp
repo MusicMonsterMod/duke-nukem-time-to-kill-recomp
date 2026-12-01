@@ -74,6 +74,7 @@ extern "C" uint32_t g_dirty_ram_code_gen;
 namespace ttk {
 void native_pose_activate();   // D17BF10 (native_pose.cpp)
 void native_hit_activate();    // D17BF12 (native_hit.inc, in native_pose.cpp)
+void native_draw_activate();   // D17BF8A (native_draw.inc, in native_pose.cpp)
 const char* frame_replay_debug_json();
 namespace {
 const char* status_json() {return frame_replay_debug_json();}
@@ -2297,6 +2298,7 @@ double due_wait_ms=4.0;   // D17AW: DNTTK_RT_DUE_WAIT_MS
 // D17AW: redraws are drawn on the render thread. Queueing one costs the
 // emulation thread almost nothing, so the slack and budget governors (which
 // kept feeds out of the game's own time) do not hold them back.
+uint64_t rt_busy_skips=0;   // D17BF8B: redraws the busy render thread refused
 bool rt_async() {return psx_mod_replay_render_async()!=0;}
 bool render(Frame& f,int index,const PSXModPresentInfo* info,bool due=false) {
     uint64_t tag=0;
@@ -2315,12 +2317,17 @@ bool render(Frame& f,int index,const PSXModPresentInfo* info,bool due=false) {
     const int c=cache_victim();
     cache[c]={0,-1,0};
     const uint64_t t0=SDL_GetPerformanceCounter();
-    const bool ok=psx_mod_replay_render_job(f.jobs[index],c);
+    const int queued=psx_mod_replay_render_job(f.jobs[index],c);
     const double ms=(double)(SDL_GetPerformanceCounter()-t0)*1000.0/(double)info->frequency;
     tokens_ms-=ms;
     feed_ms+=(ms-feed_ms)*0.2;
     window_feed_sum+=ms;++window_feed_n;
-    if(!ok) {++failures;f.failed[index]=true;return false;}
+    // D17BF8B: the render thread busy (a heavy crowd's redraws) is not a
+    // failed redraw: counting it as one turned redraw-only off and showed the
+    // live frames (4:3, the original aim marker) in the user's horde playtest.
+    // This image is simply not drawn now; a later present may draw it.
+    if(queued<0) {if(++rt_busy_skips<=8 || rt_busy_skips%256==0) std::fprintf(stderr,"[TTK redraw] %llu redraws skipped: the render thread was busy (not a failure)\n",(unsigned long long)rt_busy_skips);return false;}
+    if(!queued) {++failures;f.failed[index]=true;return false;}
     cache[c]={f.serial,index,++cache_clock};
     {
         const Frame* next=frame_by_serial(f.serial+1);
@@ -2367,7 +2374,7 @@ void feed_poll() {
         const int st=psx_mod_replay_job_state(feed_job,&tag);
         if(st==3 && tag==feed_serial) {
             if(psx_mod_replay_cache_pending(feed_cache)) return;
-            const bool ok=psx_mod_replay_render_job(feed_job,feed_cache)!=0;
+            const bool ok=psx_mod_replay_render_job(feed_job,feed_cache)>0;   // D17BF8B: -1 busy
             psx_mod_replay_release(feed_job); feed_job=-1;
             feed_drawing=ok; if(!ok) ++feed_lost;
         } else if(st!=1 && st!=2) {psx_mod_replay_release(feed_job); feed_job=-1; ++feed_lost;}
@@ -2786,6 +2793,7 @@ void activate() {
     record_normalise_equivalence();
     native_pose_activate();   // D17BF10: after the equivalence its 0x800B3D9C check needs
     native_hit_activate();    // D17BF12: after the pose, which it calls directly
+    native_draw_activate();   // D17BF8A: after the hit test, whose leaves it reuses
     if(const char* t=std::getenv("DNTTK_INTERP_STEPS")) {steps=std::clamp(std::atoi(t),1,max_steps);steps_fixed=true;}
     if(const char* t=std::getenv("DNTTK_REPLAY_TEST")) {
         interp_off=!std::strcmp(t,"alpha0") || !std::strcmp(t,"interp_off");

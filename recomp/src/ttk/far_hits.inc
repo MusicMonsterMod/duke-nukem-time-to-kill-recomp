@@ -117,6 +117,7 @@ static bool far_wake_row(CPUState* cpu,uint32_t row,bool yield=true) {
     const uint32_t actor=psx_mod_read_word(row+4);
     if(!guest_actor_ok(actor)) {++far_wake_fail;return false;}
     reach_note_created(row,actor);
+    tier_hold_actor(actor);   // D17BF8B: woken by Duke, not demoted again at once
     ++far_wakes;
     if(far_wakes<=64) std::fprintf(stderr,"[TTK far hits] wake row %08x (gave way: %08x) flags %x->%x frame %u projectile %08x type %u actor %08x at %d,%d,%d\n",row,far_last_yield,before,psx_mod_read_word(row+0x14),psx_mod_read_word(0x800bcba4),cpu->gpr[4],psx_mod_read_word(row),actor,
         (int32_t)psx_mod_read_word(actor+4),(int32_t)psx_mod_read_word(actor+8),(int32_t)psx_mod_read_word(actor+12));
@@ -131,20 +132,29 @@ static void far_wake(CPUState* cpu,uint32_t p) {
     // reach is generous, the original sweep decides the actual hit.
     double lo[3],hi[3];
     for(int k=0;k<3;++k) {lo[k]=std::min(p0[k],p1[k]);hi[k]=std::max(p0[k],p1[k]);}
-    unsigned woke=0;
-    for(uint32_t i=0;i<n && woke<2;++i) {
+    // D17BF8B: in a crowd every round passed several copies, and waking up to
+    // two a round turned a whole horde real within seconds. In horde mode only the first
+    // copy along the path whose body column the path crosses (0.6 of its
+    // radius) wakes; the original sweep decides the hit.
+    const double dx=p1[0]-p0[0],dy=p1[1]-p0[1],dz=p1[2]-p0[2],len2=dx*dx+dy*dy+dz*dz;
+    uint32_t best_row=0;double best_t=2;
+    const bool horde=horde_mode();unsigned woke=0;   // horde mode: the first copy only
+    for(uint32_t i=0;i<n;++i) {
         const uint32_t e=sleep_table+16+16*i,row=psx_mod_read_word(e),a=psx_mod_read_word(e+4);
-        if(!sleep_ram(row,0x30) || !a || (psx_mod_read_word(row+0x14)&0x17)) continue;
+        if(!guest_data_ok(row,0x30) || !a || (psx_mod_read_word(row+0x14)&0x17)) continue;
         const double rad=std::max<double>(256,(int16_t)psx_mod_read_half(a+0x5a));
         double c[3];for(int k=0;k<3;++k) c[k]=(int32_t)psx_mod_read_word(a+4+4*k);
         // Body column: from the actor's position up two radii (y grows down)
         // and half a radius below; reach 1.25 radii.
-        const double ylo=c[1]-2*rad,yhi=c[1]+0.5*rad,reach=1.25*rad;
+        const double ylo=c[1]-2*rad,yhi=c[1]+0.5*rad,reach=(horde?0.6:1.25)*rad;
         if(c[0]+reach<lo[0] || c[0]-reach>hi[0] || c[2]+reach<lo[2] || c[2]-reach>hi[2] || yhi+reach<lo[1] || ylo-reach>hi[1]) continue;
         ++far_tests;
         if(far_segment_column2(p0,p1,c,ylo,yhi)>reach*reach) continue;
-        if(far_wake_row(cpu,row)) ++woke;
+        if(!horde) {if(far_wake_row(cpu,row) && ++woke>=2) break;continue;}   // the D17BF1 rule (up to two a round)
+        const double t=len2>0?std::clamp(((c[0]-p0[0])*dx+(c[1]-p0[1])*dy+(c[2]-p0[2])*dz)/len2,0.0,1.0):0.0;
+        if(t<best_t) {best_t=t;best_row=row;}
     }
+    if(best_row) far_wake_row(cpu,best_row);
 }
 // Round sweep entry (a0 the projectile).
 static void far_hits_sweep(CPUState* cpu) {
@@ -193,7 +203,7 @@ static bool far_trace() {static const bool v=[]{const char* t=std::getenv("DNTTK
 // stand-ins and their skeleton copies.
 static bool far_mem(uint32_t a,uint32_t n) {
     const uint32_t phys=a&0x1fffffffu;
-    return !(a&3) && (sleep_ram(a,n) || (phys>=0x1f000000u && phys+n<=0x1f100000u));
+    return !(a&3) && (sleep_ram(a,n) || (phys>=0x1f000000u && phys+n<=0x1f800000u));
 }
 // The actor's own size as 0x800a9390 reads it: the largest sphere of its
 // list (+0x44: count +4, 16-byte spheres from +8, radius +0xe) or, without
@@ -242,7 +252,7 @@ static unsigned far_wake_area(CPUState* cpu,uint32_t centre,int32_t radius,int k
     unsigned woke=0;double nearest2=-1;uint32_t nearest_row=0,nearest_actor=0;
     for(uint32_t i=0;i<n && woke<4;++i) {
         const uint32_t e=sleep_table+16+16*i,row=psx_mod_read_word(e),a=psx_mod_read_word(e+4);
-        if(!sleep_ram(row,0x30) || !far_mem(a,0x60) || (psx_mod_read_word(row+0x14)&0x17)) continue;
+        if(!guest_data_ok(row,0x30) || !far_mem(a,0x60) || (psx_mod_read_word(row+0x14)&0x17)) continue;
         double d2=0;for(int k=0;k<3;++k) {const double d=(int32_t)psx_mod_read_word(a+4+4*k)-c[k];d2+=d*d;}
         if(nearest2<0 || d2<nearest2) {nearest2=d2;nearest_row=row;nearest_actor=a;}
         // The walk's own reach test (0x800a979c starts with it too, then
@@ -303,7 +313,7 @@ int far_copy_targets(uint32_t* rows,double (*points)[3],double* radii,int max) {
     int out=0;
     for(uint32_t i=0;i<n && out<max;++i) {
         const uint32_t e=sleep_table+16+16*i,row=psx_mod_read_word(e),a=psx_mod_read_word(e+4);
-        if(!sleep_ram(row,0x30) || !far_mem(a,0x60) || (psx_mod_read_word(row+0x14)&0x17)) continue;
+        if(!guest_data_ok(row,0x30) || !far_mem(a,0x60) || (psx_mod_read_word(row+0x14)&0x17)) continue;
         const double rad=std::max<double>(256,(int16_t)psx_mod_read_half(a+0x5a));
         for(int k=0;k<3;++k) points[out][k]=(int32_t)psx_mod_read_word(a+4+4*k);
         points[out][1]-=rad;   // the body's middle (y grows down)
@@ -315,7 +325,7 @@ static uint64_t far_beam_wakes=0,far_beam_fail=0;
 static uint64_t far_aim_copies=0;   // auto aim shots that took a copy (weapon_aim.cpp)
 void far_note_aim_copy() {++far_aim_copies;}
 uint32_t far_copy_wake(CPUState* cpu,uint32_t row) {
-    if(!far_wake_enabled() || !sleep_ram(row,0x30) || (psx_mod_read_word(row+0x14)&0x17) || !code_identity(far_guards,far_words)) {++far_beam_fail;return 0;}
+    if(!far_wake_enabled() || !guest_data_ok(row,0x30) || (psx_mod_read_word(row+0x14)&0x17) || !code_identity(far_guards,far_words)) {++far_beam_fail;return 0;}
     if(!far_wake_row(cpu,row,true)) {++far_beam_fail;return 0;}
     ++far_beam_wakes;return psx_mod_read_word(row+4);
 }
@@ -333,7 +343,7 @@ static void far_probe(CPUState* cpu) {
     eye[1]-=1000;
     for(uint32_t i=0;i<n && i<sleep_max;++i) {
         const uint32_t e=sleep_table+16+16*i,row=psx_mod_read_word(e),a=psx_mod_read_word(e+4);
-        if(!sleep_ram(row,0x30) || !a) continue;
+        if(!guest_data_ok(row,0x30) || !a) continue;
         const double rad=std::max<double>(256,(int16_t)psx_mod_read_half(a+0x5a));
         double c[3],hit[3];for(int k=0;k<3;++k) c[k]=(int32_t)psx_mod_read_word(a+4+4*k);
         c[1]-=rad;
@@ -368,6 +378,63 @@ static bool far_hits_console(const char* line,void (*say)(const char*)) {
     std::snprintf(text,sizeof text,"Far hits %s: round range %d, %llu far wakes (session only). Default on with Extended draw distance.",
         far_range_enabled()||far_wake_enabled()?"on":"off",far_range_enabled()?far_range():0,(unsigned long long)far_wakes);
     say(text);return true;
+}
+// D17BF8C step 1, Doom sight (horde mode only). An enemy's sight of Duke,
+// 0x800a5958(a0 the looker, a1 a segment: start +0, end +0x10), runs the
+// round segment query 0x8006d980 and sees Duke only when the first thing the
+// segment hits is Duke (type 32). In a crowd that query tests and poses every
+// enemy along the line, and close fighters look almost every update (note
+// 588 section 7: about 7-8 ms an update per fighter in a crowd). As in Doom
+// (P_CheckSight), other monsters do not block sight here: the world line test
+// 0x80060980 alone, then Duke if his body lies on the segment. A native body
+// on the D17BF10 table; it declines (the game's own routine runs) outside
+// horde mode and Modernized extended, on a wrapped CPU or when the routine's
+// bytes differ. DNTTK_DOOM_SIGHT=0 off.
+static const DistanceGuard doom_sight_guards[]={
+    {0x800a5958,0x74,"30afba7c9e3b1e55c3447ddd92f6f8b9dc4780a7ea6985bcb4ca813668c87ee8"},
+    {0x80060980,0x40,"98f07c6c4a8fdc036a2ddf00c0ffa865578f6a7eeb6924feb55cd64d549ec8e8"},
+};
+extern "C" void psx_write_word(uint32_t addr,uint32_t val);   // the default store callbacks (memory.c)
+extern "C" void psx_write_half(uint32_t addr,uint16_t val);
+extern "C" void psx_write_byte(uint32_t addr,uint8_t val);
+static std::array<std::vector<uint32_t>,2> doom_sight_words;
+static uint64_t doom_sight_calls=0,doom_sight_seen=0,doom_sight_blocked=0,doom_sight_declined=0;
+static uint32_t doom_sight_block=0;
+static int doom_sight(CPUState* c,uint32_t) {
+    static const bool on=[]{const char* t=std::getenv("DNTTK_DOOM_SIGHT");return !(t && !std::strcmp(t,"0"));}();
+    if(!on || !horde_mode() || !enemy_reach_live() || guest_busy) return 0;
+    if(c->write_word!=psx_write_word || c->write_half!=psx_write_half || c->write_byte!=psx_write_byte) return 0;
+    if(!code_identity(doom_sight_guards,doom_sight_words)) {++doom_sight_declined;return 0;}
+    const uint32_t seg=c->gpr[5];
+    if(!guest_data_ok(seg,0x20) && !((seg&0x1fffffffu)>=0x1f800000u && (seg&0x1fffffffu)+0x20<=0x1f800400u)) {++doom_sight_declined;return 0;}
+    if(!doom_sight_block) {++doom_sight_declined;return 0;}
+    // The segment's ends, copied out of the caller's frame (the nested call
+    // uses the stack below it), then the line test's four outputs.
+    const uint32_t pts=doom_sight_block+0x40;
+    for(uint32_t o=0;o<0x20;o+=4) psx_mod_write_word(pts+o,psx_mod_read_word(seg+o));
+    uint32_t blocked=1;
+    if(!far_guest_call(c,0x80060980,{pts,pts+0x10,doom_sight_block,doom_sight_block+0x10,doom_sight_block+0x20,doom_sight_block+0x30},blocked)) {++doom_sight_declined;return 0;}
+    ++doom_sight_calls;
+    uint32_t result=0;
+    if(!blocked) {
+        // Duke on the segment: his position within 1.5 of his radius of it.
+        const uint32_t duke=player;
+        double p0[3],p1[3],d[3];
+        for(int k=0;k<3;++k) {p0[k]=(int32_t)psx_mod_read_word(pts+4*k);p1[k]=(int32_t)psx_mod_read_word(pts+0x10+4*k);d[k]=(int32_t)psx_mod_read_word(duke+4+4*k);}
+        const double rad=std::max(256.0,(double)(int16_t)psx_mod_read_half(duke+0x5a));
+        const double c2=far_segment_column2(p0,p1,d,d[1]-2*rad,d[1]+0.5*rad);
+        if(c2<=2.25*rad*rad && psx_mod_read_half(duke+0x2c)==32) result=duke;
+    } else ++doom_sight_blocked;
+    if(result) ++doom_sight_seen;
+    c->gpr[2]=result;c->gpr[4]=result;
+    c->pc=c->gpr[31];
+    return 1;
+}
+static void doom_sight_register() {
+    // Allocated at registration, so the bump layout does not depend on play.
+    doom_sight_block=psx_mod_alloc_guest_memory(0x60,16);
+    if(dirty_ram_register_native_function(0x800a5958u,doom_sight))
+        std::fprintf(stderr,"ttk: Doom sight for enemies 0x800a5958 (horde mode only)\n");
 }
 static const char* far_hits_debug_json() {
     static char buffer[640];

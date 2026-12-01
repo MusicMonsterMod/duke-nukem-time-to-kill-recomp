@@ -521,7 +521,7 @@ static void lights_particle_trace() {
     {   // Burning objects: flag word +0 bit 0x800 (the draw adds flame sprites per joint).
         const uint32_t table=psx_mod_read_word(0x800de720),count=psx_mod_read_word(0x800de724);
         unsigned burning=0;char bb[256];int bn=0;
-        for(uint32_t i=0;table>=0x80000000u && i<count && i<1024;++i) {
+        for(uint32_t i=0;table>=0x80000000u && i<count && i<spawner_rows_max;++i) {
             const uint32_t a=psx_mod_read_word(table+i*0x30+4);
             if(((a<0x80000000u || a>0x801fff00u) && !enemy_pool_has(a,0x100)) || !object_burning(psx_mod_read_word(a))) continue;
             ++burning;if(bn<200) bn+=std::snprintf(bb+bn,sizeof bb-bn," %08x@%d,%d,%d",a,(int32_t)psx_mod_read_word(a+4),(int32_t)psx_mod_read_word(a+8),(int32_t)psx_mod_read_word(a+12));

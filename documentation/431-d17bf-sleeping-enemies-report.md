@@ -9,6 +9,8 @@ verified from disassembly or a run, **[I]** inferred.
 
 ## 1. Which spawn points get a sleeping copy
 
+Correction (2026-11-30, [note 585](585-d17bf8-horde-tier-design.md) section 3): row `+0x29` is the AI kind (an index into `0x800c5ef4`), not a room, and the position table `0x800d2548` is the AI node table.
+
 Spawner records `*0x800de720` (count `0x800c56a0`, 48 bytes) **[V]**:
 
 | Offset | Meaning |

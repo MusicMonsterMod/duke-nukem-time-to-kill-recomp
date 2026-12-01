@@ -176,6 +176,9 @@ bool level_title(unsigned n, char* out, unsigned cap) {
     return true;
 }
 
+bool goto_busy();   // goto.inc (modern_controls.cpp)
+bool console_chain_ready() {return pending<0 && !goto_busy() && !travel_refusal();}
+
 bool level_console_command(const char* line, void (*say)(const char*), bool& close) {
     close=false;
     if(spawn_console_command(line,say,close))return true;

@@ -49,6 +49,8 @@ static constexpr int goto_stand=0x500,goto_offset=498,goto_quiet_ticks=2400,goto
 static constexpr uint32_t goto_rooms=0x800da454,goto_room_count=0x800da47c,goto_level_index=0x800be570;
 static std::atomic<unsigned> goto_arrivals{0},goto_refusals{0};
 // The indices the level select skips (note 101): developer "level force" only.
+// D26M: a goto still waiting to place Duke (the console chain waits for it).
+bool goto_busy() {std::lock_guard<std::mutex> lock(goto_mutex);return goto_request.on;}
 static bool goto_hidden_level(long n) {return n==4 || (n>=13 && n<=20) || n>=30;}
 // Where goto may stand Duke: authenticated Modernized gameplay, or (developer,
 // a hidden index whose overlay is not authenticated) plain one-player

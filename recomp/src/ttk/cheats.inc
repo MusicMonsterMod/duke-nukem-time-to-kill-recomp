@@ -32,7 +32,7 @@ static bool cheat_call(CPUState* cpu,uint32_t address,uint32_t actor,uint32_t a1
 static bool toggle_monsters(CPUState* cpu) {
     uint32_t table=psx_mod_read_word(0x800de720),count=psx_mod_read_word(0x800c56a0);
     uint32_t types=psx_mod_read_word(0x800d2660);
-    if(!count || count>512 || !cheat_ram(table,count*48) || !cheat_ram(types,28*1024))return false;
+    if(!spawner_rows_ok(table,count) || !cheat_ram(types,28*1024))return false;
     if(monsters_hidden && (table!=hidden_table || count!=hidden_count)) {
         hidden_enemies.clear();monsters_hidden=false;
     }

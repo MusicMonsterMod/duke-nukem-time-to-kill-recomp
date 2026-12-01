@@ -84,7 +84,7 @@ static const PushLane* push_lane(uint32_t object) {
 static unsigned push_displaced_axes(uint32_t object) {
     if(!input_modernized() || !(object_type_flags(object)&object_pushable) || !identity())return 0;
     const uint32_t table=psx_mod_read_word(0x800de720),count=psx_mod_read_word(0x800de724);
-    if(!count || count>1024 || (table&3) || table<0x80010000u || table>0x80200000u-48*count)return 0;
+    if(!spawner_rows_ok(table,count))return 0;
     const unsigned type=psx_mod_read_half(object+0x2c);
     for(uint32_t row=table;row<table+48*count;row+=48) {
         if(psx_mod_read_word(row+4)!=object)continue;
@@ -228,7 +228,7 @@ static int push_ladder_limit(uint32_t object,int dx) {
 static void push_authored_offset(uint32_t object,int32_t& ox,int32_t& oz) {
     ox=oz=0;
     const uint32_t table=psx_mod_read_word(0x800de720),count=psx_mod_read_word(0x800de724);
-    if(!count || count>1024 || (table&3) || table<0x80010000u || table>0x80200000u-48*count)return;
+    if(!spawner_rows_ok(table,count))return;
     for(uint32_t row=table;row<table+48*count;row+=48) {
         if(psx_mod_read_word(row+4)!=object)continue;
         if(psx_mod_read_word(row)!=psx_mod_read_half(object+0x2c))return;

@@ -61,6 +61,7 @@
 // the pad, and its text is hidden); CONFIRM hands it the result its own Cross
 // gives (documentation/179-d20b-statistics-screen.md).
 #include "game_menu.h"
+#include "enemy_pool.h"
 #include "console_syntax.h"
 #include "hidden_titles.h"
 #include "ttk_register.h"
@@ -2891,7 +2892,7 @@ void death_update_entry(CPUState* cpu) {
         const uint32_t rows=psx_mod_read_word(0x800de720);
         const int row=(int16_t)psx_mod_read_half(0x800d82f8+2*cp);
         const uint32_t at=rows+48u*(uint32_t)row;
-        if(cp>=0 && row>=0 && rows>=0x80010000u && at+0x30<=0x80200000u) {
+        if(cp>=0 && row>=0 && rows>=0x80010000u && guest_data_ok(at,0x30)) {
             for(uint32_t i=0;i<0x30;++i) revive_saved[i]=psx_mod_read_byte(at+i);
             for(uint32_t i=0;i<16;i+=4) psx_mod_write_word(at+8+i,psx_mod_read_word(player+4+i));
             revive_row=at;

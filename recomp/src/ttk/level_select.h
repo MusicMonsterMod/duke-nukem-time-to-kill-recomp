@@ -5,6 +5,9 @@ namespace ttk {
 // between guest frames). Handles "levels" and "level N"; returns false for any
 // other line. close is set when the console should close so play resumes.
 bool level_console_command(const char* line, void (*say)(const char*), bool& close);
+// D26M: true when the console chain may run its next command: in one-player
+// play, no level travel or goto placement pending, not paused or ending.
+bool console_chain_ready();
 // D26E: "items" and "spawn <item>" (modern_controls.cpp, spawn.inc). Queues the
 // request; the emulation thread creates the object. Returns false otherwise.
 bool spawn_console_command(const char* line, void (*say)(const char*), bool& close);

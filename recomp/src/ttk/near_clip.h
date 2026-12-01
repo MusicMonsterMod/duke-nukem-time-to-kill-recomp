@@ -72,6 +72,13 @@ uint32_t composition_camera();
 bool game_camera_view();
 // D41D1: the object animation table last seen while objects drew (0 if none).
 uint32_t near_clip_object_animation();
+// D17BF8A (developer check modes): the host packet cursor of this frame's
+// region, so a check that runs a draw twice can rewind it between the runs.
+uint32_t near_clip_packet_cursor();
+void near_clip_set_packet_cursor(uint32_t bytes);
+// The packet words this frame's region holds between two cursors (the same
+// check modes: both runs' packets compared word for word).
+void near_clip_packet_words(uint32_t from,uint32_t to,std::vector<uint32_t>& out);
 // D23T: the object renderer's null mesh for an object whose every face is
 // host-drawn: 1 on (default), 0 the original's vertex pass (developer
 // DNTTK_OBJECT_NULL=0), 2 on with the skipped pass's leftovers poisoned (the

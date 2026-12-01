@@ -43,6 +43,7 @@
 #include "dirty_ram_interp.h"
 #include "psx_cycles.h"
 #include "enemy_pool.h"
+#include "near_clip.h"
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -51,6 +52,7 @@
 #include <utility>
 #include <chrono>
 #include <vector>
+#include <unordered_map>
 
 extern "C" {
 uint32_t psx_read_word(uint32_t addr);
@@ -905,6 +907,7 @@ int native_pose(CPUState* c,u32) {
 }
 
 #include "native_hit.inc"   // D17BF12: the actor hit test, on this file's Ctx
+#include "native_draw.inc"  // D17BF8A: the actor renderer, on the hit test's HitCtx
 
 } // namespace
 
@@ -949,6 +952,30 @@ void native_hit_activate() {
                       hit_cyc_base,hit_cyc_insn_m/1000,hit_cyc_insn_m%1000,hit_cyc_div,pose_registered?"":"; the pose as a guest call",
                       hit_run_orig?"; developer: the original through the entry":"");
     std::atexit([]{if(hit_check_on || hit_time_on) hit_report();});
+}
+
+
+// D17BF8A: the native actor renderer 0x80032e78 (native_draw.inc). After
+// native_hit_activate: it reuses the hit test's and pose's leaves.
+void native_draw_activate() {
+    const char* t=std::getenv("DNTTK_NATIVE_DRAW");
+    if(t && t[0]=='0' && !t[1]) return;
+    // The developer cost bound (DNTTK_CROWD_DRAW_BOUND, enemy_reach.inc) holds the same entry.
+    if(const char* b=std::getenv("DNTTK_CROWD_DRAW_BOUND"); b && !std::strcmp(b,"1")) return;
+    draw_run_orig=t && !std::strcmp(t,"orig");
+    if(const char* k=std::getenv("DNTTK_NATIVE_DRAW_TIME")) draw_time_on=k[0]=='1';
+    if(const char* k=std::getenv("DNTTK_NATIVE_DRAW_CHECK")) {
+        draw_check_every=std::strtoull(k,nullptr,10);draw_check_on=draw_check_every>0;
+    }
+    if(const char* k=std::getenv("DNTTK_NATIVE_DRAW_FAULT")) draw_fault=std::atoi(k);
+    if(const char* k=std::getenv("DNTTK_NATIVE_DRAW_CYC")) {
+        int b=0,i=0;if(std::sscanf(k,"%d,%d",&b,&i)>=1) {draw_cyc_base=b;draw_cyc_insn_m=i;}
+    }
+    if(!dirty_ram_register_native_function(0x80032e78u,native_draw))
+        std::fprintf(stderr,"ttk: native actor renderer refused\n");
+    else std::fprintf(stderr,"ttk: native actor renderer 0x80032e78 (cycle charge %d + %d.%03d an instruction%s)\n",
+                      draw_cyc_base,draw_cyc_insn_m/1000,draw_cyc_insn_m%1000,draw_run_orig?"; developer: the original through the entry":"");
+    std::atexit([]{if(draw_check_on || draw_time_on) draw_report();});
 }
 
 } // namespace ttk

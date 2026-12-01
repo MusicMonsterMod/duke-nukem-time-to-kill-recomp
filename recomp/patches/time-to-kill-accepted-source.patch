@@ -551,7 +551,7 @@ index 7406c39a..64088220 100644
  }
  #endif
 diff --git a/runtime/include/mod_plugins.h b/runtime/include/mod_plugins.h
-index a1e4645e..487b7755 100644
+index a1e4645e..23cc99e3 100644
 --- a/runtime/include/mod_plugins.h
 +++ b/runtime/include/mod_plugins.h
 @@ -25,6 +25,11 @@ int psx_mod_register_function_entry_plugin(
@@ -581,7 +581,7 @@ index a1e4645e..487b7755 100644
  /*
   * Replace one guest instruction and route that address through the runtime's
   * executable-RAM path. Use this instead of psx_mod_write_word for code so a
-@@ -48,12 +61,30 @@ void psx_mod_write_code_word(uint32_t address, uint32_t value);
+@@ -48,12 +61,36 @@ void psx_mod_write_code_word(uint32_t address, uint32_t value);
   */
  uint32_t psx_mod_alloc_guest_memory(uint32_t size, uint32_t alignment);
  
@@ -595,6 +595,12 @@ index a1e4645e..487b7755 100644
 +uint32_t psx_mod_alloc_guest_memory_pinned(uint32_t size, uint32_t alignment);
 +uint32_t psx_mod_guest_memory_pinned_bytes(void);
 +uint32_t psx_mod_guest_memory_bump_bytes(void);
++/* D17BF8D1: a block above the first megabyte of Expansion 1, upwards
++ * (0x9F100000 on), for large tables a title keeps for a whole session.
++ * Allocate at registration in a fixed order and size, as the pinned blocks;
++ * savestates carry it with them (PIN2). Never freed. */
++uint32_t psx_mod_alloc_guest_memory_high(uint32_t size, uint32_t alignment);
++uint32_t psx_mod_guest_memory_high_bytes(void);
 +
  /*
   * Allocate guest memory that is also addressable by 24-bit GPU linked-list
@@ -612,7 +618,7 @@ index a1e4645e..487b7755 100644
  
  /* Current per-side widescreen reveal in native game pixels (zero at 4:3). */
  int32_t psx_mod_widescreen_x_margin(void);
-@@ -153,6 +184,334 @@ enum {
+@@ -153,6 +190,342 @@ enum {
      PSX_MOD_FRAME_INTERPOLATION_MOTION_ADAPTIVE = 1
  };
  int psx_mod_set_frame_interpolation_blend(uint32_t blend_mode);
@@ -700,6 +706,12 @@ index a1e4645e..487b7755 100644
 + * to a sentinel) is running: no state is saved or loaded until it returns,
 + * since the save/load longjmp would abandon the plugin's host frames and
 + * leave the guest inside the call. Begin/end nest; emulation thread only. */
++/* Time to Kill D17BF8B: a span of a title's own host-side guest work whose
++ * charged cycles the guest never sees (stand-ins of enemies that are not part
++ * of the original game's frame); end returns the cycles taken back
++ * (psx_cycles.c). Gameplay only, not nested. */
++void psx_cycles_free_begin(void);
++uint64_t psx_cycles_free_end(void);
 +void psx_mod_host_call_begin(void);
 +void psx_mod_host_call_end(void);
 +int psx_mod_replay_begin(void);
@@ -754,6 +766,8 @@ index a1e4645e..487b7755 100644
 +int  psx_mod_replay_present_job(int job);
 +/* Draw a finished job into the provider's image cache entry 0..5, ahead of the
 + * present that shows it; psx_mod_replay_cache_valid reports a usable entry. */
++/* 1 drawn or queued, 0 failed, -1 (Time to Kill D17BF8B) the render thread
++ * is busy (queue full or that image still drawing): try again later. */
 +int  psx_mod_replay_render_job(int job, int cache);
 +int  psx_mod_replay_cache_valid(int cache);
 +/* D17AW: a redraw for the entry is queued on (or being drawn by) the render
@@ -947,7 +961,7 @@ index a1e4645e..487b7755 100644
  int psx_mod_set_auto_skip_fmv(int enabled);
  /*
   * Draw still artwork behind the game image in OpenGL letterbox/pillarbox
-@@ -195,6 +554,20 @@ int psx_mod_set_load_acceleration(uint32_t wall_clock_multiplier,
+@@ -195,6 +568,20 @@ int psx_mod_set_load_acceleration(uint32_t wall_clock_multiplier,
  int psx_mod_set_disc_speed(uint32_t divisor,
                             uint32_t instant_max_per_frame);
  
@@ -14066,7 +14080,7 @@ index 3a43a141..2d9ed690 100644
              if (horizon_kind == 2) {
                  s_extra_horizon_hits++;
 diff --git a/runtime/src/main.cpp b/runtime/src/main.cpp
-index fe317583..5073c2ee 100644
+index fe317583..d2a55a91 100644
 --- a/runtime/src/main.cpp
 +++ b/runtime/src/main.cpp
 @@ -5,6 +5,9 @@
@@ -14107,7 +14121,15 @@ index fe317583..5073c2ee 100644
  #if defined(PSX_SDL3)
  /*
   * SDL_main.h is a single-header implementation in SDL3. Keep it in the one
-@@ -592,11 +602,676 @@ static void fps_telemetry_toggle(void) {
+@@ -128,6 +138,7 @@ extern "C" void psx_game_codegen_forward_if_built(int argc, char** argv);
+ #include <cstdio>
+ #include <cstring>
+ #include <cstdlib>
++#include <deque>
+ #include <exception>
+ #include <array>
+ #include <filesystem>
+@@ -592,11 +603,764 @@ static void fps_telemetry_toggle(void) {
      if (!enabled && sdl_window && !s_fps_base_title.empty())
          SDL_SetWindowTitle(sdl_window, s_fps_base_title.c_str());
      if (!enabled)
@@ -14194,6 +14216,81 @@ index fe317583..5073c2ee 100644
 +    host_osd_console_append(line);
 +    if (s_console_capture) { *s_console_capture += line; *s_console_capture += '\n'; }
 +}
++/* D26M: console chains. "A; B; C" runs the commands in turn and "cmd x5"
++ * repeats one (at most 64), so a test setup is one typed line: the next
++ * command waits until the last has had its effect (a level travel or goto has
++ * placed Duke, the game is in one-player play, not paused or ending) and at
++ * least 0.35 s, as a person typing would (spawns need their frame). Commands
++ * that close the console no longer cut the rest off. "chain stop" cancels.
++ * Pumped from the gameplay event loop (console_chain_pump). */
++static std::deque<std::string> s_console_chain;
++static uint64_t s_console_chain_next = 0, s_console_chain_wait = 0;
++static void debug_console_run(void);
++static std::string console_trim(const std::string& t) {
++    const size_t a = t.find_first_not_of(' ');
++    if (a == std::string::npos) return std::string();
++    return t.substr(a, t.find_last_not_of(' ') - a + 1);
++}
++/* Splits a chain line into the queue; false for a single plain command. */
++static bool console_chain_take(const char *line) {
++    std::vector<std::string> parts(1);
++    for (const char *p = line; *p; ++p) { if (*p == ';') parts.emplace_back(); else parts.back() += *p; }
++    std::vector<std::string> cmds;
++    bool repeat = false;
++    for (std::string& part : parts) {
++        std::string c = console_trim(part);
++        if (c.empty()) continue;
++        int n = 1;
++        const size_t sp = c.find_last_of(' ');
++        if (sp != std::string::npos && sp + 2 < c.size() + 1 && c[sp + 1] == 'x' && sp + 2 < c.size() &&
++            c.find_first_not_of("0123456789", sp + 2) == std::string::npos) {
++            n = std::atoi(c.c_str() + sp + 2);
++            if (n >= 1 && n <= 64) { c = console_trim(c.substr(0, sp)); repeat = true; } else n = 1;
++        }
++        for (int i = 0; i < n && !c.empty(); ++i) cmds.push_back(c);
++    }
++    if (parts.size() < 2 && !repeat) return false;
++    if (cmds.empty()) return true;
++    if (!std::strncmp(cmds.front().c_str(), "chain", 5) && cmds.size() == 1) return false;
++    for (std::string& c : cmds) s_console_chain.push_back(c);
++    char reply[96];
++    std::snprintf(reply, sizeof reply, "Chain: %zu commands (chain stop cancels)", cmds.size());
++    debug_console_say(reply);
++    s_console_chain_next = 0;
++    s_console_chain_wait = 0;
++    return true;
++}
++static void console_chain_pump(void) {
++    if (s_console_chain.empty()) return;
++    const uint64_t now = SDL_GetTicks();
++    if (!ttk::console_chain_ready()) {
++        if (!s_console_chain_wait) s_console_chain_wait = now;
++        else if (now - s_console_chain_wait > 90000) {
++            char reply[96];
++            std::snprintf(reply, sizeof reply, "Chain stopped: the game was not ready for 90 s (%zu left out)", s_console_chain.size());
++            s_console_chain.clear();
++            debug_console_say(reply);
++        }
++        return;
++    }
++    s_console_chain_wait = 0;
++    if (now < s_console_chain_next) return;
++    /* Run the next one as if typed, keeping whatever the player has on the line. */
++    char saved[sizeof s_console_line];
++    std::memcpy(saved, s_console_line, sizeof saved);
++    const size_t saved_len = s_console_len, saved_caret = s_console_caret;
++    const std::string cmd = s_console_chain.front();
++    s_console_chain.pop_front();
++    std::snprintf(s_console_line, sizeof s_console_line, "%s", cmd.c_str());
++    s_console_len = std::strlen(s_console_line);
++    s_console_caret = s_console_len;
++    debug_console_run();
++    std::memcpy(s_console_line, saved, sizeof saved);
++    s_console_len = saved_len;
++    s_console_caret = saved_caret;
++    if (s_debug_console) debug_console_refresh();
++    s_console_chain_next = now + 350;
++}
 +static void debug_console_run(void) {
 +    s_console_line[s_console_len] = 0;
 +    console_drop_prompt_sel();
@@ -14224,6 +14321,13 @@ index fe317583..5073c2ee 100644
 +        if (s_console_cmds.size() > 64) s_console_cmds.erase(s_console_cmds.begin());
 +    }
 +    s_console_recall = s_console_cmds.size();
++    if (console_chain_take(s_console_line)) {
++        s_console_len = 0;
++        s_console_caret = 0;
++        s_console_line[0] = 0;
++        if (s_debug_console) debug_console_refresh();
++        return;
++    }
 +    if (!std::strcmp(s_console_line, "history")) {
 +        if (s_console_cmds.empty()) debug_console_say("No commands typed yet.");
 +        for (size_t i = 0; i < s_console_cmds.size(); ++i) {
@@ -14242,11 +14346,17 @@ index fe317583..5073c2ee 100644
 +        host_osd_console_clear();
 +        s_console_sel = false;
 +        s_console_drag = 0;
-+    } else if (!std::strcmp(s_console_line, "quit")) {
-+        debug_console_say("Quitting...");
-+        SDL_Event quit{};
-+        quit.type = SDL_QUIT;
-+        SDL_PushEvent(&quit);
++    } else if (!std::strcmp(s_console_line, "quit") || !std::strcmp(s_console_line, "exit")) {
++        /* D26M: a straight end, at once: no shutdown sequence. */
++        std::fflush(nullptr);
++        std::_Exit(0);
++    } else if (!std::strcmp(s_console_line, "chain stop") || !std::strcmp(s_console_line, "chain")) {
++        if (s_console_line[5]) {
++            char reply[64];
++            std::snprintf(reply, sizeof reply, s_console_chain.empty() ? "No chain running" : "Chain stopped (%zu left out)", s_console_chain.size());
++            s_console_chain.clear();
++            debug_console_say(reply);
++        } else debug_console_say("A; B; C runs commands in turn; cmd x5 repeats one. chain stop cancels.");
 +    } else if (bool close = false; ttk::level_console_command(s_console_line, debug_console_say, close)) {
 +        if (close) debug_console_close();
 +    } else if (s_console_len) {
@@ -14787,7 +14897,7 @@ index fe317583..5073c2ee 100644
  /* Hold-to-act host hotkeys must not fire while the game window does not hold
   * keyboard focus.
   *
-@@ -1006,11 +1681,20 @@ static void post_load_probe_on_vblank(int turbo_active, int present_reached) {
+@@ -1006,11 +1770,20 @@ static void post_load_probe_on_vblank(int turbo_active, int present_reached) {
   * longjmp). Clears present latches and forces the next vblank to show the
   * restored VRAM — including a blank if display was disabled in the snapshot. */
  static void savestate_input_guard_arm(void);
@@ -14809,7 +14919,7 @@ index fe317583..5073c2ee 100644
      if (is_load && ok)
          savestate_input_guard_arm();
      if (is_load) {
-@@ -1029,7 +1713,61 @@ extern "C" void psx_frontend_on_savestate_notify(int is_load, int slot, int ok)
+@@ -1029,7 +1802,61 @@ extern "C" void psx_frontend_on_savestate_notify(int is_load, int slot, int ok)
      host_osd_push(buf, 2000);
  }
  
@@ -14871,7 +14981,7 @@ index fe317583..5073c2ee 100644
      mod_runtime_on_savestate_loaded();
      s_disabled_frame_presented = false;
      s_force_present_after_load = true;
-@@ -1266,6 +2004,18 @@ static int           g_frame_interpolation_blend =
+@@ -1266,6 +2093,18 @@ static int           g_frame_interpolation_blend =
      PSX_MOD_FRAME_INTERPOLATION_LINEAR;
  static int           g_frame_interpolation_blend_default =
      PSX_MOD_FRAME_INTERPOLATION_LINEAR;
@@ -14890,7 +15000,7 @@ index fe317583..5073c2ee 100644
  static std::array<int, PSX_MAX_PLAYERS> g_mod_controller_mode_override =
      [] {
          std::array<int, PSX_MAX_PLAYERS> modes{};
-@@ -1308,6 +2058,74 @@ static Uint32 psx_fullscreen_flag_for_mode(int mode) {
+@@ -1308,6 +2147,74 @@ static Uint32 psx_fullscreen_flag_for_mode(int mode) {
      return 0;                                            /* windowed */
  }
  
@@ -14965,7 +15075,7 @@ index fe317583..5073c2ee 100644
  /* FMV auto-skip detection hooks (cdrom.c / mdec.c). */
  extern "C" int      cdrom_xa_stream_active(void);
  extern "C" uint32_t mdec_get_decode_count(void);
-@@ -1455,6 +2273,72 @@ extern "C" int psx_mod_set_frame_interpolation(
+@@ -1455,6 +2362,72 @@ extern "C" int psx_mod_set_frame_interpolation(
      return 1;
  }
  
@@ -15038,7 +15148,7 @@ index fe317583..5073c2ee 100644
  extern "C" int psx_mod_set_frame_interpolation_blend(
      uint32_t blend_mode) {
      if (blend_mode != PSX_MOD_FRAME_INTERPOLATION_LINEAR &&
-@@ -1515,6 +2399,23 @@ extern "C" int psx_mod_set_load_acceleration(
+@@ -1515,6 +2488,23 @@ extern "C" int psx_mod_set_load_acceleration(
      return 1;
  }
  
@@ -15062,7 +15172,7 @@ index fe317583..5073c2ee 100644
  extern "C" int psx_mod_set_disc_speed(
      uint32_t divisor, uint32_t instant_max_per_frame) {
      /* Any positive divisor is arithmetically safe: cdrom.c divides the sector
-@@ -1749,6 +2650,109 @@ static void update_adaptive_widescreen() {
+@@ -1749,6 +2739,109 @@ static void update_adaptive_widescreen() {
      refresh_widescreen_projection();
  }
  
@@ -15172,7 +15282,7 @@ index fe317583..5073c2ee 100644
  /* SDL GL attributes are global inputs to the next context creation.  Set the
   * runtime requirements immediately before every GL window, because launcher
   * teardown resets them and macOS otherwise supplies a legacy 2.1 context. */
-@@ -1770,6 +2774,32 @@ extern "C" void psx_ws_set_native_wide(int on) {
+@@ -1770,6 +2863,32 @@ extern "C" void psx_ws_set_native_wide(int on) {
  extern "C" int psx_ws_get_native_wide(void) { return g_ws_native_wide; }
  
  static bool          g_gl_active = false;    /* GL context live -> GL present path */
@@ -15205,7 +15315,7 @@ index fe317583..5073c2ee 100644
  static bool          g_vk_active = false;    /* Vulkan context live -> VK present path */
  
  /* present_shot — capture the COMPOSED present surface, i.e. the frame after the
-@@ -1802,6 +2832,31 @@ static char             s_present_shot_path[512];
+@@ -1802,6 +2921,31 @@ static char             s_present_shot_path[512];
  static bool             s_present_shot_pending = false;
  static std::atomic<int> s_present_shot_seq{0};   /* bumps on every completion */
  static std::atomic<int> s_present_shot_ok{0};    /* 1 = last completion wrote a PNG */
@@ -15237,7 +15347,7 @@ index fe317583..5073c2ee 100644
  
  extern "C" int present_shot_request(const char *path)
  {
-@@ -1816,6 +2871,7 @@ extern "C" int present_shot_request(const char *path)
+@@ -1816,6 +2960,7 @@ extern "C" int present_shot_request(const char *path)
          std::lock_guard<std::mutex> lk(s_present_shot_mtx);
          std::snprintf(s_present_shot_path, sizeof(s_present_shot_path), "%s", path);
          s_present_shot_pending = true;
@@ -15245,7 +15355,7 @@ index fe317583..5073c2ee 100644
      }
      return 1;
  }
-@@ -1827,6 +2883,11 @@ extern "C" int present_shot_take(char *out, int n)
+@@ -1827,6 +2972,11 @@ extern "C" int present_shot_take(char *out, int n)
      if (!out || n <= 0) return 0;
      std::lock_guard<std::mutex> lk(s_present_shot_mtx);
      if (!s_present_shot_pending) return 0;
@@ -15257,7 +15367,7 @@ index fe317583..5073c2ee 100644
      std::snprintf(out, (size_t)n, "%s", s_present_shot_path);
      s_present_shot_pending = false;   /* claimed */
      return 1;
-@@ -2900,7 +3961,7 @@ static int present_vsync_owns_cadence(void) {
+@@ -2900,7 +4050,7 @@ static int present_vsync_owns_cadence(void) {
          return 0;
      if (g_frame_period_ms <= 0.0)
          return 0;
@@ -15266,7 +15376,7 @@ index fe317583..5073c2ee 100644
          return 0;
      if (g_netplay_vsync_forced_off || psx_netplay_active())
          return 0;
-@@ -2938,6 +3999,8 @@ static void present_track_video_standard(void) {
+@@ -2938,6 +4088,8 @@ static void present_track_video_standard(void) {
  static int present_effective_swap_interval(void) {
      if (g_netplay_vsync_forced_off || psx_netplay_active())
          return 0;
@@ -15275,7 +15385,7 @@ index fe317583..5073c2ee 100644
      if (g_frame_interpolation)
          return 0;
      if (g_frame_period_ms <= 0.0)
-@@ -2953,6 +4016,7 @@ static int present_should_wall_pace(void) {
+@@ -2953,6 +4105,7 @@ static int present_should_wall_pace(void) {
      if (g_frame_interpolation && g_gl_active &&
          gl_renderer_interpolation_owns_cadence())
          return 0;
@@ -15283,7 +15393,7 @@ index fe317583..5073c2ee 100644
      /* Run the pacer even when driver vsync is SUPPOSED to own the cadence.
       *
       * Skipping it here trusts the swap to block, and a swap that does not
-@@ -2985,6 +4049,108 @@ static void apply_present_cadence(void) {
+@@ -2985,6 +4138,108 @@ static void apply_present_cadence(void) {
  #endif
  }
  
@@ -15392,7 +15502,7 @@ index fe317583..5073c2ee 100644
  static void log_present_cadence(void) {
      if (present_vsync_owns_cadence()) {
          /* The pacer still runs underneath as a deadline cap (see
-@@ -3050,7 +4216,20 @@ static void netplay_soft_exit(const char *origin) {
+@@ -3050,7 +4305,20 @@ static void netplay_soft_exit(const char *origin) {
      std::exit(0);
  }
  
@@ -15413,7 +15523,7 @@ index fe317583..5073c2ee 100644
      /* (sljit removed 2026-07-15: overlay_compile_worker_stop joined the
       * off-thread JIT worker here; the worker no longer exists.) */
      psx_netplay_shutdown();
-@@ -3074,6 +4253,19 @@ static void shutdown_runtime(void) {
+@@ -3074,6 +4342,19 @@ static void shutdown_runtime(void) {
      debug_server_shutdown();
  }
  
@@ -15433,7 +15543,7 @@ index fe317583..5073c2ee 100644
  /* Tear down the game window/GL/audio after a lobby soft-return. Leaves SDL
   * subsystems and the lobby WebSocket intact for the next launcher session. */
  static void teardown_game_session_keep_lobby(void) {
-@@ -3133,6 +4325,13 @@ static void sdl_audio_gain_ramp(int16_t* buf, int frames, float g0, float g1) {
+@@ -3133,6 +4414,13 @@ static void sdl_audio_gain_ramp(int16_t* buf, int frames, float g0, float g1) {
   * sdl_audio_fadein_left is declared with present_session_reset. */
  static const int sdl_audio_fade_samples = 44100 * 40 / 1000;  /* 40 ms */
  
@@ -15447,7 +15557,7 @@ index fe317583..5073c2ee 100644
  static void sdl_audio_pump(bool discard_output = false) {
      /* Guest-cycle SPU advance must not depend on host audio device/backpressure.
       * Win↔Linux rollback forked on aux/spu when one peer skipped spu_render
-@@ -3197,13 +4396,29 @@ static void sdl_audio_pump(bool discard_output = false) {
+@@ -3197,13 +4485,29 @@ static void sdl_audio_pump(bool discard_output = false) {
      static uint64_t cycle_carry = 0;
      const uint64_t now_cycles = psx_cycle_count;
      if (g_audio_cycle_resync) {
@@ -15478,7 +15588,7 @@ index fe317583..5073c2ee 100644
          return;
      }
      if (last_cycles == 0) last_cycles = now_cycles;
-@@ -3230,7 +4445,10 @@ static void sdl_audio_pump(bool discard_output = false) {
+@@ -3230,7 +4534,10 @@ static void sdl_audio_pump(bool discard_output = false) {
      int host_frames = 0;
      while (remaining > 0) {
          const int chunk = remaining > 2048 ? 2048 : remaining;
@@ -15489,7 +15599,7 @@ index fe317583..5073c2ee 100644
          remaining -= chunk;
          host_frames = chunk;
          if (discard_output) {
-@@ -3321,6 +4539,16 @@ extern "C" int psx_audio_out_stats(double *fill_ms, double *target_ms,
+@@ -3321,6 +4628,16 @@ extern "C" int psx_audio_out_stats(double *fill_ms, double *target_ms,
      return 1;
  }
  
@@ -15506,7 +15616,7 @@ index fe317583..5073c2ee 100644
  /* Lightweight production-safe cadence probe. Unlike the TCP debug build this
   * adds no per-block or per-instruction recording. All counter/timer work below
   * is opt-in via PSX_RUNTIME_PERF_DIAG; the normal Release path pays only the
-@@ -3671,6 +4899,18 @@ static void sdl_audio_pump_midframe(void) {
+@@ -3671,6 +4988,18 @@ static void sdl_audio_pump_midframe(void) {
      }
  }
  
@@ -15525,7 +15635,7 @@ index fe317583..5073c2ee 100644
  static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
      {   /* Tag audio events with the vblank frame counter. */
          extern uint64_t s_frame_count;
-@@ -3682,6 +4922,8 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
+@@ -3682,6 +5011,8 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
      static int sink_was_active = 0;
  
      if (hard_mute_active) {
@@ -15534,7 +15644,7 @@ index fe317583..5073c2ee 100644
          if (!muted) {
              int tail = sdl_audio_fade_samples;
              const int buf_cap = (int)(sizeof(sdl_audio_buf) / (2 * sizeof(int16_t)));
-@@ -3718,6 +4960,7 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
+@@ -3718,6 +5049,7 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
          audio_trace_event(AUDIO_EV_UNMUTE, (uint32_t)sdl_audio_fadein_left, 0);
          extern int g_audio_unmute_resync;
          g_audio_unmute_resync = 1;
@@ -15542,7 +15652,7 @@ index fe317583..5073c2ee 100644
      }
      if (turbo_sink_active) {
          if (!sink_was_active) {
-@@ -3736,6 +4979,7 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
+@@ -3736,6 +5068,7 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
          audio_trace_event(AUDIO_EV_UNMUTE,
                            (uint32_t)sdl_audio_fadein_left, 2);
          g_audio_unmute_resync = 1;
@@ -15550,7 +15660,7 @@ index fe317583..5073c2ee 100644
      }
      s_audio_gate = AUDIO_GATE_NORMAL;
      sdl_audio_pump(false);
-@@ -4233,6 +5477,14 @@ static void close_controller(void) {
+@@ -4233,6 +5566,14 @@ static void close_controller(void) {
          close_player(g_players[s]);
  }
  
@@ -15565,7 +15675,7 @@ index fe317583..5073c2ee 100644
  static int device_claimed_by_other(int self_slot, SDL_JoystickID inst) {
      for (int o = 0; o < PSX_MAX_PLAYERS; o++) {
          if (o == self_slot) continue;
-@@ -4276,8 +5528,8 @@ static void open_player(PlayerInput& p, int self_slot) {
+@@ -4276,8 +5617,8 @@ static void open_player(PlayerInput& p, int self_slot) {
              SDL_JoystickGetGUIDString(g, p.guid, (int)sizeof(p.guid));
          }
          const char* name = SDL_GameControllerName(p.handle);
@@ -15576,7 +15686,7 @@ index fe317583..5073c2ee 100644
          p.rumble_known = false;
          p.rumble_warned = false;
      }
-@@ -4298,7 +5550,9 @@ static void update_controller_rumble(void) {
+@@ -4298,7 +5639,9 @@ static void update_controller_rumble(void) {
              host, g_controller_ports_swapped ? 1 : 0);
          PlayerInput& p = g_players[host];
          uint8_t small = 0, large = 0;
@@ -15587,7 +15697,7 @@ index fe317583..5073c2ee 100644
          if (!p.handle) {
              p.rumble_small = small;
              p.rumble_large = large;
-@@ -4478,6 +5732,8 @@ static bool controller_source_pressed_h(SDL_GameController* h, const ControllerS
+@@ -4478,6 +5821,8 @@ static bool controller_source_pressed_h(SDL_GameController* h, const ControllerS
   * (arrows=d-pad, X/S/Z/A=Cross/Circle/Square/Triangle, Q/W/E/R=L1/R1/L2/R2,
   * Return=Start, RShift=Select) plus T/Y=L3/R3 stick clicks. */
  static uint16_t pad_from_keyboard(int player) {
@@ -15596,7 +15706,7 @@ index fe317583..5073c2ee 100644
      const Uint8* keys = SDL_GetKeyboardState(NULL);
      return psx_keybinds_pad_word(keys, player);
  }
-@@ -4575,6 +5831,7 @@ static uint16_t pad_buttons_for(const PlayerInput& p, int player, bool suppress_
+@@ -4575,6 +5920,7 @@ static uint16_t pad_buttons_for(const PlayerInput& p, int player, bool suppress_
  static void pad_sticks_for(const PlayerInput& p, int player, uint8_t out[4]) {
      out[0] = out[1] = out[2] = out[3] = 0x80;
      if (p.kind == 1) {
@@ -15604,7 +15714,7 @@ index fe317583..5073c2ee 100644
          /* Keyboard analog: the configurable left/right stick-direction binds
           * (default = arrow keys on the LEFT stick; RIGHT stick unbound), so the
           * old keyboard analog behaviour is preserved unless the user rebinds. */
-@@ -5033,6 +6290,33 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5033,6 +6379,33 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
      out->analog = 0;
      out->connected = 0;
  
@@ -15638,7 +15748,7 @@ index fe317583..5073c2ee 100644
      const int host = host_player_for_sio_slot(s);
      PlayerInput& p = g_players[host];
      const int  player  = host + 1;          /* keybinds.ini section (1..5) */
-@@ -5086,6 +6370,9 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5086,6 +6459,9 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
                                : (uint16_t)0xFFFF;
      /* kind==1 already consumed the binds inside pad_buttons_for — ANDing the
       * same word twice is idempotent, so this stays a plain source check. */
@@ -15648,7 +15758,7 @@ index fe317583..5073c2ee 100644
      if (src.keybinds)
          btn &= pad_from_keyboard(player);
      if (src.all_pads)
-@@ -5100,7 +6387,7 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5100,7 +6476,7 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
       * inside pad_sticks_for; psx_keybinds_sticks only widens a deflection, so
       * applying it twice is idempotent. */
      if (eff_analog) {
@@ -15657,7 +15767,7 @@ index fe317583..5073c2ee 100644
              const Uint8* keys = SDL_GetKeyboardState(NULL);
              psx_keybinds_sticks(keys, player, st);
          }
-@@ -5109,6 +6396,17 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5109,6 +6485,17 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
      }
      controller_pad_compose_physical(effective_mode, st, st); /* centred unless ANALOG; never D-pad-derived */
  
@@ -15675,7 +15785,7 @@ index fe317583..5073c2ee 100644
      out->buttons = btn;
      out->lx = st[0]; out->ly = st[1]; out->rx = st[2]; out->ry = st[3];
      out->analog = eff_analog ? 1u : 0u;
-@@ -5153,6 +6451,11 @@ static int capture_pad_slot_exclusive(int s, PsxNetPad* out, int present_sio_slo
+@@ -5153,6 +6540,11 @@ static int capture_pad_slot_exclusive(int s, PsxNetPad* out, int present_sio_slo
  
      controller_pad_compose_physical(effective_mode, st, st); /* centred unless ANALOG; never D-pad-derived */
  
@@ -15687,7 +15797,7 @@ index fe317583..5073c2ee 100644
      out->buttons = btn;
      out->lx = st[0]; out->ly = st[1]; out->rx = st[2]; out->ry = st[3];
      out->analog = eff_analog ? 1u : 0u;
-@@ -5550,6 +6853,7 @@ static void netplay_barrier_admit(int override) {
+@@ -5550,6 +6942,7 @@ static void netplay_barrier_admit(int override) {
          if (!g_headless) {
              SDL_Event ev;
              while (SDL_PollEvent(&ev)) {
@@ -15695,7 +15805,7 @@ index fe317583..5073c2ee 100644
                  if (ev.type == SDL_QUIT) {
                      netplay_soft_exit("sdl_window_close");
                      if (psx_return_to_lobby_requested()) return;
-@@ -5616,6 +6920,9 @@ static void sample_pad_into_sio(int override) {
+@@ -5616,6 +7009,9 @@ static void sample_pad_into_sio(int override) {
      for (int s = 0; s < n; s++) {
          PsxNetPad pad;
          if (!capture_pad_slot(s, &pad)) continue;  /* no device in this port */
@@ -15705,7 +15815,7 @@ index fe317583..5073c2ee 100644
          /* Push sticks every frame; request the pad type (digital/analog) through
           * the coherent channel so a policy switch is applied only at an idle,
           * non-config bus boundary (never mid-poll / mid-handshake). This is the
-@@ -6086,9 +7393,11 @@ static int runtime_ui_set_value(void*, const RecompRuntimeUiItem *item,
+@@ -6086,9 +7482,11 @@ static int runtime_ui_set_value(void*, const RecompRuntimeUiItem *item,
      if (std::strcmp(item->key, RECOMP_RUNTIME_UI_KEY_FULLSCREEN) == 0) {
          if (value < 0 || value > 2) return 0;
          g_fullscreen = value;
@@ -15718,7 +15828,7 @@ index fe317583..5073c2ee 100644
      } else if (std::strcmp(item->key,
                             RECOMP_RUNTIME_UI_KEY_WINDOW_SCALE) == 0) {
          if (value < 1 || value > 4) return 0;
-@@ -6702,9 +8011,11 @@ static void rewind_pause_present(void) {
+@@ -6702,9 +8100,11 @@ static void rewind_pause_present(void) {
  
  /* Freeze guest in vblank present while the rewind filmstrip is open. */
  static void rewind_host_pause_loop(void) {
@@ -15730,7 +15840,7 @@ index fe317583..5073c2ee 100644
              if (ev.type == SDL_QUIT) {
                  psx_crash_trace_set_exit_origin("sdl_window_close");
                  shutdown_runtime();
-@@ -6712,7 +8023,7 @@ static void rewind_host_pause_loop(void) {
+@@ -6712,7 +8112,7 @@ static void rewind_host_pause_loop(void) {
              } else if (ev.type == SDL_CONTROLLERDEVICEADDED) {
                  refresh_player_devices();
              } else if (ev.type == SDL_CONTROLLERDEVICEREMOVED) {
@@ -15739,7 +15849,7 @@ index fe317583..5073c2ee 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6744,9 +8055,11 @@ static void rewind_host_pause_loop(void) {
+@@ -6744,9 +8144,11 @@ static void rewind_host_pause_loop(void) {
  
  /* Freeze guest in vblank present while the save-state slot menu is open. */
  static void savestate_menu_host_pause_loop(void) {
@@ -15751,7 +15861,7 @@ index fe317583..5073c2ee 100644
              if (ev.type == SDL_QUIT) {
                  psx_crash_trace_set_exit_origin("sdl_window_close");
                  shutdown_runtime();
-@@ -6754,7 +8067,7 @@ static void savestate_menu_host_pause_loop(void) {
+@@ -6754,7 +8156,7 @@ static void savestate_menu_host_pause_loop(void) {
              } else if (ev.type == SDL_CONTROLLERDEVICEADDED) {
                  refresh_player_devices();
              } else if (ev.type == SDL_CONTROLLERDEVICEREMOVED) {
@@ -15760,7 +15870,7 @@ index fe317583..5073c2ee 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6792,9 +8105,11 @@ static void savestate_menu_host_pause_loop(void) {
+@@ -6792,9 +8194,11 @@ static void savestate_menu_host_pause_loop(void) {
   * Applying the routing permutation here means no guest instruction or SIO byte
   * transfer runs concurrently with the change. */
  static void runtime_settings_menu_host_pause_loop(void) {
@@ -15772,7 +15882,7 @@ index fe317583..5073c2ee 100644
              if (ev.type == SDL_QUIT) {
                  psx_crash_trace_set_exit_origin("sdl_window_close");
                  shutdown_runtime();
-@@ -6802,7 +8117,7 @@ static void runtime_settings_menu_host_pause_loop(void) {
+@@ -6802,7 +8206,7 @@ static void runtime_settings_menu_host_pause_loop(void) {
              } else if (ev.type == SDL_CONTROLLERDEVICEADDED) {
                  refresh_player_devices();
              } else if (ev.type == SDL_CONTROLLERDEVICEREMOVED) {
@@ -15781,7 +15891,7 @@ index fe317583..5073c2ee 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6842,1178 +8157,1289 @@ struct NetplayVblankEpilogue {
+@@ -6842,1178 +8246,1290 @@ struct NetplayVblankEpilogue {
  };
  
  /* Called from gpu_vblank_tick() at each simulated vblank. */
@@ -15808,16 +15918,6 @@ index fe317583..5073c2ee 100644
 -    debug_server_poll();
 -    debug_server_record_frame();
 -    debug_server_check_watchpoints();
--
--    /* Check debug server input override. */
--    int override = debug_server_get_input_override();
--#else
--    /* Production: skip debug server. Still need to advance frame counter
--     * locally so anything else that reads it continues to work. */
--    extern uint64_t s_frame_count;
--    s_frame_count++;
--    int override = -1;
--#endif
 +static NetplayVblankEpilogue sdl_present_display(NetplayVblankEpilogue ep, int override);
 +static void flip_present_display(int override) {
 +    (void)sdl_present_display(NetplayVblankEpilogue{}, override);
@@ -15832,6 +15932,16 @@ index fe317583..5073c2ee 100644
 +    return 1;
 +}
  
+-    /* Check debug server input override. */
+-    int override = debug_server_get_input_override();
+-#else
+-    /* Production: skip debug server. Still need to advance frame counter
+-     * locally so anything else that reads it continues to work. */
+-    extern uint64_t s_frame_count;
+-    s_frame_count++;
+-    int override = -1;
+-#endif
+-
 -    runtime_perf_frame_begin();
 -    RuntimePerfFrameScope runtime_perf_frame_scope;
 -    runtime_perf_diag_tick();
@@ -15948,14 +16058,14 @@ index fe317583..5073c2ee 100644
 +                    }
                  }
 -                host_osd_set_status(osd);
--            }
+             }
 -            if (fps_telemetry_log_enabled()) {
 -                std::fprintf(stderr,
 -                    "[GUEST] vblank=%.2f Hz nominal=%.2f speed=%.3fx realtime=%.3f "
 -                    "host_loop=%.1f fps window=%.2fs cycles=%llu\n",
 -                    ro.guest_hz, ro.nominal_hz, ro.speed, ro.realtime, host_fps,
 -                    seconds, (unsigned long long)d_cycles);
-             }
+-            }
 -            if (netplay_timing_on() && s_np_timing_frames > 0) {
 -                const double invf = 1000.0 / (double)frequency;
 -                const double admit_ms =
@@ -17176,6 +17286,7 @@ index fe317583..5073c2ee 100644
 -                    }
 +    if (!g_headless) {
 +        ttk::input_allow_capture(!savestate_menu_open && !runtime_settings_menu_open && !psx_rewind_is_open());
++        console_chain_pump();   /* D26M */
 +        /* Pump SDL events to prevent window freeze. */
 +        SDL_Event ev;
 +        while (SDL_PollEvent(&ev)) {
@@ -18157,7 +18268,7 @@ index fe317583..5073c2ee 100644
  static void sdl_vblank_present(void) {
      NetplayVblankEpilogue ep = sdl_vblank_present_body();
      /* Selfcheck span-end rewind: after present-body C++ RAII, before any
-@@ -11437,7 +12863,16 @@ namespace {
+@@ -11437,7 +12953,16 @@ namespace {
  }  // namespace
  #endif
  
@@ -18174,7 +18285,7 @@ index fe317583..5073c2ee 100644
      /* Force line-buffered output so messages appear even if killed. */
      std::setvbuf(stdout, nullptr, _IOLBF, BUFSIZ);
      std::setvbuf(stderr, nullptr, _IOLBF, BUFSIZ);
-@@ -11481,6 +12916,12 @@ int main(int argc, char** argv) {
+@@ -11481,6 +13006,12 @@ int main(int argc, char** argv) {
      int         cli_renderer   = -1;   /* 0=software 1=opengl 2=vulkan */
      const char* cli_window_title = nullptr;  /* label windows in a fleet */
      const char* cli_memcard_dir = nullptr;   /* isolate writable state in a fleet */
@@ -18187,7 +18298,7 @@ index fe317583..5073c2ee 100644
      std::vector<std::string> cli_path_arg_storage;
      cli_path_arg_storage.reserve((size_t)argc);
      auto is_cli_option = [](const char* arg) {
-@@ -11551,6 +12992,33 @@ int main(int argc, char** argv) {
+@@ -11551,6 +13082,33 @@ int main(int argc, char** argv) {
              if      (std::strcmp(r, "software") == 0) cli_renderer = 0;
              else if (std::strcmp(r, "opengl")   == 0) cli_renderer = 1;
              else if (std::strcmp(r, "vulkan")   == 0) cli_renderer = 2;
@@ -18221,7 +18332,7 @@ index fe317583..5073c2ee 100644
          } else if (std::strcmp(argv[i], "--window-title") == 0 && i + 1 < argc) {
              cli_window_title = argv[++i];
          } else if (std::strcmp(argv[i], "--launcher") == 0) {
-@@ -13568,6 +15036,22 @@ int main(int argc, char** argv) {
+@@ -13568,6 +15126,22 @@ int main(int argc, char** argv) {
      if (cli_debug_port >= 0) debug_port      = (uint16_t)cli_debug_port;
      if (cli_renderer   >= 0) g_video_renderer = cli_renderer;
      if (cli_window_title)    window_title     = cli_window_title;
@@ -18244,7 +18355,7 @@ index fe317583..5073c2ee 100644
      if (cli_memcard_dir) {
          memcard_dir = std::filesystem::path(cli_memcard_dir);
          if (memcard_dir.is_relative())
-@@ -13764,6 +15248,13 @@ session_reboot:
+@@ -13764,6 +15338,13 @@ session_reboot:
      gpu_texture_correction_set(g_video_perspective_texturing);
      pgxp_set_cpu_mode(g_video_pgxp_cpu_mode);
      pgxp_set_tolerance(g_video_pgxp_tolerance);
@@ -18258,7 +18369,7 @@ index fe317583..5073c2ee 100644
      if (g_video_geometry_correction || g_video_perspective_texturing) {
          std::fprintf(stdout,
                       "psxrecomp: geometry correction %s, perspective texturing %s%s\n",
-@@ -14078,6 +15569,17 @@ session_reboot:
+@@ -14078,6 +15659,17 @@ session_reboot:
  #endif
  
      Uint32 win_flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE;
@@ -18276,7 +18387,7 @@ index fe317583..5073c2ee 100644
      if (g_video_renderer == 1) {
          configure_core_gl_context_attributes();
          win_flags |= SDL_WINDOW_OPENGL;
-@@ -14086,7 +15588,7 @@ session_reboot:
+@@ -14086,7 +15678,7 @@ session_reboot:
      /* Fullscreen on launch (launcher's tri-state Fullscreen control): 1 =
       * borderless desktop fullscreen (keeps the desktop resolution, letterboxes
       * the image), 2 = exclusive fullscreen (real display-mode change), 0 =
@@ -18285,7 +18396,7 @@ index fe317583..5073c2ee 100644
      win_flags |= psx_fullscreen_flag_for_mode(g_fullscreen);
      /* Open at the user-chosen window size (default 1280 wide) instead of the
       * old hardcoded 640x480, so the game doesn't boot into a tiny window. The
-@@ -14105,7 +15607,9 @@ session_reboot:
+@@ -14105,7 +15697,9 @@ session_reboot:
          std::fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
          return 1;
      }
@@ -18295,7 +18406,7 @@ index fe317583..5073c2ee 100644
  
      /* Maximise instead of computing the frame size ourselves.
       *
-@@ -14210,6 +15714,19 @@ session_reboot:
+@@ -14210,6 +15804,19 @@ session_reboot:
                                            ? 1000.0 / g_frame_period_ms
                                            : 59.94,
                                        g_frame_interpolation_blend);
@@ -18315,7 +18426,7 @@ index fe317583..5073c2ee 100644
      }
      /* Vulkan backend: create the instance/device/swapchain on the
       * SDL_WINDOW_VULKAN window. On failure, fall back to software (vkb_init
-@@ -14576,6 +16093,8 @@ session_reboot:
+@@ -14576,6 +16183,8 @@ session_reboot:
      psx_selfcheck_init(&cpu, memory_get_bios_checksum(), game_entry_pc);
  
      /* Execute. */
@@ -18324,7 +18435,7 @@ index fe317583..5073c2ee 100644
      std::fprintf(stdout, "psxrecomp runtime: executing from PC=0x%08X\n", cpu.pc);
  
  #if defined(PSX_ORACLE_BUILD)
-@@ -14766,6 +16285,7 @@ session_reboot:
+@@ -14766,6 +16375,7 @@ session_reboot:
          }
      }
  
@@ -18332,7 +18443,7 @@ index fe317583..5073c2ee 100644
      psx_scheduler_run(&cpu);
      if (psx_return_to_lobby_requested() && g_netplay_from_lobby)
          goto soft_return_lobby;
-@@ -14805,11 +16325,28 @@ session_reboot:
+@@ -14805,11 +16415,28 @@ session_reboot:
                  std::fprintf(tf, "    {\"addr\":\"0x%08X\",\"val\":\"0x%08X\"}%s\n",
                               a, v, (w < 39) ? "," : "");
              }
@@ -18363,7 +18474,7 @@ index fe317583..5073c2ee 100644
       * PSX_EXIT_HALT set, halt-and-serve here instead of shutting down so the
       * still-loaded overlays + full guest state are live-inspectable over TCP. */
 diff --git a/runtime/src/memory.c b/runtime/src/memory.c
-index 9d55ad16..25984840 100644
+index 9d55ad16..507edbb3 100644
 --- a/runtime/src/memory.c
 +++ b/runtime/src/memory.c
 @@ -8,12 +8,14 @@
@@ -18381,11 +18492,21 @@ index 9d55ad16..25984840 100644
  #include "mdec.h"
  #include "mod_memory.h"
  #include "sio.h"
-@@ -36,13 +38,79 @@
+@@ -34,15 +36,92 @@
+ #define SCRATCHPAD_SIZE 1024
+ #define BIOS_ROM_SIZE   (512 * 1024)
  #define MOD_MEMORY_BASE 0x1F000000u
- #define MOD_MEMORY_SIZE (1u * 1024u * 1024u)
- 
+-#define MOD_MEMORY_SIZE (1u * 1024u * 1024u)
+-
 -static uint8_t ram[RAM_SIZE];
++/* D17BF8D1: 8 MB, the whole Expansion 1 window (0x1F000000-0x1F7FFFFF; the
++ * scratchpad follows at 0x1F800000). The first megabyte keeps its layout: the
++ * bump allocations from its bottom and the pinned blocks below MOD_PIN_TOP, at
++ * the addresses savestates since D17BF6 hold. The high blocks
++ * (psx_mod_memory_alloc_high) start at MOD_PIN_TOP and grow up. */
++#define MOD_MEMORY_SIZE (8u * 1024u * 1024u)
++#define MOD_PIN_TOP     (1u * 1024u * 1024u)
++
 +/* D23N5: page-aligned so a redraw worker can track its writes per page. */
 +static uint8_t ram[RAM_SIZE] __attribute__((aligned(4096)));
  static uint8_t scratchpad[SCRATCHPAD_SIZE];
@@ -18399,7 +18520,12 @@ index 9d55ad16..25984840 100644
 + * guest data that lives for a whole level (a title's actor pool) survives a
 + * savestate load whatever order this process allocated in. */
 +static uint32_t mod_memory_pinned;
-+#define MOD_PIN_START (MOD_MEMORY_SIZE - mod_memory_pinned)
++/* D17BF8D1: bytes of high blocks above MOD_PIN_TOP. The pinned span
++ * [MOD_PIN_START, MOD_PIN_END) holds both kinds and travels as one. */
++static uint32_t mod_memory_high;
++#define MOD_PIN_START (MOD_PIN_TOP - mod_memory_pinned)
++#define MOD_PIN_END   (MOD_PIN_TOP + mod_memory_high)
++#define MOD_PIN_SPAN  (mod_memory_pinned + mod_memory_high)
 +/* The two GPU DMA apertures as one window: the extra aperture first (lower
 + * addresses), then the saved one. Guest accesses index the window. */
 +static uint8_t mod_gpu_dma_window[PSX_MOD_GPU_DMA_WINDOW_SIZE] __attribute__((aligned(4096)));
@@ -18464,7 +18590,7 @@ index 9d55ad16..25984840 100644
  
  /*
   * Trusted mods may opt into host-backed guest memory in Expansion 1. Before
-@@ -54,17 +122,452 @@ uint32_t psx_mod_memory_alloc(uint32_t size, uint32_t alignment) {
+@@ -54,17 +133,470 @@ uint32_t psx_mod_memory_alloc(uint32_t size, uint32_t alignment) {
      if (alignment == 0u) alignment = 1u;
      if ((alignment & (alignment - 1u)) != 0u || alignment > 4096u) return 0u;
      start = (mod_memory_used + alignment - 1u) & ~(alignment - 1u);
@@ -18473,8 +18599,8 @@ index 9d55ad16..25984840 100644
      memset(mod_memory + start, 0, size);
      mod_memory_used = start + size;
 +    mod_alloc_note(&mod_allocs, start, size);
-     return 0x9F000000u + start;
- }
++    return 0x9F000000u + start;
++}
 +/* D17BF6: a block from the top of Expansion 1, downwards. Allocate pinned
 + * blocks at startup in a fixed order and size: a savestate restores the pinned
 + * bytes only into a process that pinned the same amount. Never freed. */
@@ -18487,15 +18613,31 @@ index 9d55ad16..25984840 100644
 +    start = (MOD_PIN_START - size) & ~(alignment - 1u);
 +    if (start < mod_memory_used) return 0u;
 +    memset(mod_memory + start, 0, MOD_PIN_START - start);
-+    mod_memory_pinned = MOD_MEMORY_SIZE - start;
++    mod_memory_pinned = MOD_PIN_TOP - start;
 +    return 0x9F000000u + start;
 +}
++/* D17BF8D1: a block above MOD_PIN_TOP, upwards (a title's large actor pool
++ * and spawner tables). Allocate at startup in a fixed order and size, as the
++ * pinned blocks: a savestate restores them into a process that allocated the
++ * same amount. Never freed. */
++uint32_t psx_mod_memory_alloc_high(uint32_t size, uint32_t alignment) {
++    uint32_t start;
++    if (size == 0u) return 0u;
++    if (alignment == 0u) alignment = 1u;
++    if ((alignment & (alignment - 1u)) != 0u || alignment > 4096u) return 0u;
++    start = (MOD_PIN_END + alignment - 1u) & ~(alignment - 1u);
++    if (start > MOD_MEMORY_SIZE || size > MOD_MEMORY_SIZE - start) return 0u;
++    memset(mod_memory + MOD_PIN_END, 0, start + size - MOD_PIN_END);
++    mod_memory_high = start + size - MOD_PIN_TOP;
+     return 0x9F000000u + start;
+ }
++uint32_t psx_mod_memory_high_bytes(void) { return mod_memory_high; }
 +uint32_t psx_mod_memory_pinned_bytes(void) { return mod_memory_pinned; }
 +uint32_t psx_mod_memory_bump_bytes(void) { return mod_memory_used; }
 +
 +/* Guest memory image for render replay (render_replay.h): main RAM,
 + * scratchpad and the allocated parts of both mod-memory regions. */
-+uint32_t psx_mod_memory_used_bytes(void) { return mod_memory_used + mod_memory_pinned + mod_gpu_dma_memory_used + mod_gpu_dma_extra_used; }
++uint32_t psx_mod_memory_used_bytes(void) { return mod_memory_used + MOD_PIN_SPAN + mod_gpu_dma_memory_used + mod_gpu_dma_extra_used; }
 +size_t render_replay_image_bytes(void) {
 +    return 16u + RAM_SIZE + SCRATCHPAD_SIZE + MOD_MEMORY_SIZE + PSX_MOD_GPU_DMA_APERTURE_SIZE +
 +           PSX_MOD_GPU_DMA_EXTRA_SIZE;
@@ -18503,13 +18645,13 @@ index 9d55ad16..25984840 100644
 +/* The extra aperture travels too: a published frame (and the frame a
 + * savestate resumes) links into packets already written there. */
 +void render_replay_image_save(uint8_t *dst) {
-+    uint32_t hdr[4] = {mod_memory_used, mod_gpu_dma_memory_used, mod_gpu_dma_extra_hwm, mod_memory_pinned};
++    uint32_t hdr[4] = {mod_memory_used, mod_gpu_dma_memory_used, mod_gpu_dma_extra_hwm, MOD_PIN_SPAN};
 +    memcpy(dst, hdr, sizeof hdr); dst += sizeof hdr;
 +    memcpy(dst, ram, RAM_SIZE); dst += RAM_SIZE;
 +    memcpy(dst, scratchpad, SCRATCHPAD_SIZE); dst += SCRATCHPAD_SIZE;
 +    memcpy(dst, mod_memory, mod_memory_used);
 +    /* hdr[3]: the pinned top, at its own offset (image layout unchanged). */
-+    memcpy(dst + MOD_PIN_START, mod_memory + MOD_PIN_START, mod_memory_pinned);
++    memcpy(dst + MOD_PIN_START, mod_memory + MOD_PIN_START, MOD_PIN_SPAN);
 +    dst += MOD_MEMORY_SIZE;
 +    memcpy(dst, mod_gpu_dma_memory, mod_gpu_dma_memory_used); dst += PSX_MOD_GPU_DMA_APERTURE_SIZE;
 +    memcpy(dst, mod_gpu_dma_window, mod_gpu_dma_extra_hwm);
@@ -18533,8 +18675,8 @@ index 9d55ad16..25984840 100644
 +        mod_memory_used = hdr[0];
 +        mod_alloc_trim(&mod_allocs, mod_memory_used);
 +    }
-+    if (hdr[3] && hdr[3] == mod_memory_pinned)
-+        memcpy(mod_memory + MOD_PIN_START, src + MOD_PIN_START, mod_memory_pinned);
++    if (hdr[3] && hdr[3] == MOD_PIN_SPAN)
++        memcpy(mod_memory + MOD_PIN_START, src + MOD_PIN_START, MOD_PIN_SPAN);
 +    src += MOD_MEMORY_SIZE;
 +    if (hdr[1] <= PSX_MOD_GPU_DMA_APERTURE_SIZE) {
 +        memcpy(mod_gpu_dma_memory, src, hdr[1]);
@@ -18568,14 +18710,14 @@ index 9d55ad16..25984840 100644
 +    out[0] = pages_differ(ram, src, RAM_SIZE); src += RAM_SIZE;
 +    out[1] = pages_differ(scratchpad, src, SCRATCHPAD_SIZE); src += SCRATCHPAD_SIZE;
 +    out[2] = hdr[0] <= MOD_MEMORY_SIZE ? pages_differ(mod_memory, src, hdr[0]) : 0;
-+    if (hdr[3] && hdr[3] == mod_memory_pinned)
-+        out[2] += pages_differ(mod_memory + MOD_PIN_START, src + MOD_PIN_START, mod_memory_pinned);
++    if (hdr[3] && hdr[3] == MOD_PIN_SPAN)
++        out[2] += pages_differ(mod_memory + MOD_PIN_START, src + MOD_PIN_START, MOD_PIN_SPAN);
 +    src += MOD_MEMORY_SIZE;
 +    out[3] = hdr[1] <= PSX_MOD_GPU_DMA_APERTURE_SIZE ? pages_differ(mod_gpu_dma_memory, src, hdr[1]) : 0;
 +    src += PSX_MOD_GPU_DMA_APERTURE_SIZE;
 +    out[4] = hdr[2] <= mod_gpu_dma_extra_used ? pages_differ(mod_gpu_dma_window, src, hdr[2]) : 0;
 +    out[5] = RAM_SIZE + SCRATCHPAD_SIZE + (hdr[0] <= MOD_MEMORY_SIZE ? hdr[0] : 0) +
-+             (hdr[3] && hdr[3] == mod_memory_pinned ? hdr[3] : 0) +
++             (hdr[3] && hdr[3] == MOD_PIN_SPAN ? hdr[3] : 0) +
 +             (hdr[1] <= PSX_MOD_GPU_DMA_APERTURE_SIZE ? hdr[1] : 0) + (hdr[2] <= mod_gpu_dma_extra_used ? hdr[2] : 0);
 +}
 +
@@ -18704,11 +18846,12 @@ index 9d55ad16..25984840 100644
 +            mod_memory_used = hdr[0];
 +            /* The pinned top is page aligned only by chance: copy each written
 +             * page's pinned part. */
-+            if (hdr[3] && hdr[3] == mod_memory_pinned)
-+                for (uint32_t p = MOD_PIN_START / 4096u; p < MOD_MEMORY_SIZE / 4096u; ++p)
++            if (hdr[3] && hdr[3] == MOD_PIN_SPAN)
++                for (uint32_t p = MOD_PIN_START / 4096u; p < (MOD_PIN_END + 4095u) / 4096u; ++p)
 +                    if (trk_marked(trk_first(1) + p)) {
 +                        const uint32_t o = p * 4096u < MOD_PIN_START ? MOD_PIN_START : p * 4096u;
-+                        memcpy(mod_memory + o, mod + o, (p + 1u) * 4096u - o);
++                        const uint32_t e = (p + 1u) * 4096u < MOD_PIN_END ? (p + 1u) * 4096u : MOD_PIN_END;
++                        memcpy(mod_memory + o, mod + o, e - o);
 +                        ++g_trk_pages_copied;
 +                    }
 +            mod_alloc_trim(&mod_allocs, mod_memory_used);
@@ -18872,12 +19015,12 @@ index 9d55ad16..25984840 100644
 +    }
 +    for (unsigned s = 0; s < PUB_SLOTS; ++s)
 +        for (unsigned w = 0; w < PUB_WORDS; ++w) s_pub_pend[s][w] |= written[w];
-+    const uint32_t now[4] = {mod_memory_used, mod_gpu_dma_memory_used, mod_gpu_dma_extra_hwm, mod_memory_pinned};
++    const uint32_t now[4] = {mod_memory_used, mod_gpu_dma_memory_used, mod_gpu_dma_extra_hwm, MOD_PIN_SPAN};
 +    int partial = 0;
-+    if (!s_pub_valid[slot] || s_pub_ext[slot][3] != mod_memory_pinned) {
++    if (!s_pub_valid[slot] || s_pub_ext[slot][3] != MOD_PIN_SPAN) {
 +        render_replay_image_save(dst); ++g_pub_whole;
 +    } else {
-+        uint32_t hdr[4] = {mod_memory_used, mod_gpu_dma_memory_used, mod_gpu_dma_extra_hwm, mod_memory_pinned};
++        uint32_t hdr[4] = {mod_memory_used, mod_gpu_dma_memory_used, mod_gpu_dma_extra_hwm, MOD_PIN_SPAN};
 +        memcpy(dst, hdr, sizeof hdr);
 +        uint8_t *img = dst + sizeof hdr;
 +        const uint32_t *pend = s_pub_pend[slot];
@@ -18886,10 +19029,11 @@ index 9d55ad16..25984840 100644
 +        uint8_t *mod = img + RAM_SIZE + SCRATCHPAD_SIZE;
 +        uint8_t *dma = mod + MOD_MEMORY_SIZE, *extra = dma + PSX_MOD_GPU_DMA_APERTURE_SIZE;
 +        pub_copy(mod, mod_memory, 1, trk_first(1), pend, s_pub_ext[slot][0], now[0]);
-+        for (uint32_t p = MOD_PIN_START / 4096u; mod_memory_pinned && p < MOD_MEMORY_SIZE / 4096u; ++p)
++        for (uint32_t p = MOD_PIN_START / 4096u; MOD_PIN_SPAN && p < (MOD_PIN_END + 4095u) / 4096u; ++p)
 +            if (pub_marked(pend, trk_first(1) + p)) {
 +                const uint32_t o = p * 4096u < MOD_PIN_START ? MOD_PIN_START : p * 4096u;
-+                memcpy(mod + o, mod_memory + o, (p + 1u) * 4096u - o);
++                const uint32_t e = (p + 1u) * 4096u < MOD_PIN_END ? (p + 1u) * 4096u : MOD_PIN_END;
++                memcpy(mod + o, mod_memory + o, e - o);
 +                ++g_pub_pages;
 +            }
 +        pub_copy(dma, mod_gpu_dma_memory, 2, trk_first(2) + PSX_MOD_GPU_DMA_EXTRA_SIZE / 4096u, pend, s_pub_ext[slot][1], now[1]);
@@ -18913,13 +19057,13 @@ index 9d55ad16..25984840 100644
 -    if (off > mod_memory_used || width > mod_memory_used - off) return 0;
 +    if (off > mod_memory_used || width > mod_memory_used - off) {
 +        /* D17BF6: the pinned top. */
-+        if (!mod_memory_pinned || off < MOD_PIN_START || off > MOD_MEMORY_SIZE ||
-+            width > MOD_MEMORY_SIZE - off) return 0;
++        if (!MOD_PIN_SPAN || off < MOD_PIN_START || off > MOD_PIN_END ||
++            width > MOD_PIN_END - off) return 0;
 +    }
      if (offset) *offset = off;
      return 1;
  }
-@@ -80,16 +583,248 @@ uint32_t psx_mod_gpu_dma_memory_alloc(uint32_t size, uint32_t alignment) {
+@@ -80,16 +612,263 @@ uint32_t psx_mod_gpu_dma_memory_alloc(uint32_t size, uint32_t alignment) {
          return 0u;
      memset(mod_gpu_dma_memory + start, 0, size);
      mod_gpu_dma_memory_used = start + size;
@@ -18982,11 +19126,16 @@ index 9d55ad16..25984840 100644
 + * bytes, those bytes (the top of Expansion 1). A load restores them when this
 + * process pinned the same amount; a save without it leaves them alone. */
 +#define MODMEM_PIN_TAG 0x314e4950u   /* "PIN1" */
++/* D17BF8D1: written instead of PIN1: u32 MODMEM_PIN2_TAG, u32 pinned bytes
++ * below MOD_PIN_TOP, u32 high bytes above it, then the span's bytes. A load
++ * restores each part into a process that allocated the same amount of it; a
++ * PIN1 save restores the part below MOD_PIN_TOP as before. */
++#define MODMEM_PIN2_TAG 0x324e4950u  /* "PIN2" */
 +uint32_t psx_mod_memory_snapshot_bytes(void) {
 +    return 4u + modmem_region_bytes(&mod_allocs, mod_memory_used) +
 +           modmem_region_bytes(&mod_gpu_dma_allocs, mod_gpu_dma_memory_used) +
 +           (mod_gpu_dma_extra_used ? 12u + mod_gpu_dma_extra_hwm : 0u) +
-+           (mod_memory_pinned ? 8u + mod_memory_pinned : 0u);
++           (MOD_PIN_SPAN ? 12u + MOD_PIN_SPAN : 0u);
 +}
 +static uint8_t *modmem_put32(uint8_t *p, uint32_t v) {
 +    p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
@@ -19016,10 +19165,11 @@ index 9d55ad16..25984840 100644
 +        memcpy(p, mod_gpu_dma_window, mod_gpu_dma_extra_hwm);
 +        p += mod_gpu_dma_extra_hwm;
 +    }
-+    if (mod_memory_pinned) {
-+        p = modmem_put32(p, MODMEM_PIN_TAG);
++    if (MOD_PIN_SPAN) {
++        p = modmem_put32(p, MODMEM_PIN2_TAG);
 +        p = modmem_put32(p, mod_memory_pinned);
-+        memcpy(p, mod_memory + MOD_PIN_START, mod_memory_pinned);
++        p = modmem_put32(p, mod_memory_high);
++        memcpy(p, mod_memory + MOD_PIN_START, MOD_PIN_SPAN);
 +    }
 +}
 +
@@ -19121,7 +19271,7 @@ index 9d55ad16..25984840 100644
 +            modmem_fill_extra_end_of_list();
 +        }
 +        cur = (uint64_t)(end - cur) >= 12ull + n ? cur + 12 + n : end;
-+    } else if (end - cur >= 4 && !(end - cur >= 8 && modmem_get32(cur) == MODMEM_PIN_TAG)) {
++    } else if (end - cur >= 4 && !(end - cur >= 8 && (modmem_get32(cur) == MODMEM_PIN_TAG || modmem_get32(cur) == MODMEM_PIN2_TAG))) {
 +        modmem_fill_extra_end_of_list();
 +    }
 +    if (end - cur >= 8 && modmem_get32(cur) == MODMEM_PIN_TAG) {
@@ -19130,6 +19280,15 @@ index 9d55ad16..25984840 100644
 +        if (n && n == mod_memory_pinned && (uint64_t)(end - cur) >= 8ull + n) {
 +            memcpy(mod_memory + MOD_PIN_START, cur + 8, n);
 +            pin_ok = 1;
++        }
++    } else if (end - cur >= 12 && modmem_get32(cur) == MODMEM_PIN2_TAG) {
++        const uint32_t lo = modmem_get32(cur + 4), hi = modmem_get32(cur + 8);
++        pin_ok = 0;
++        if ((uint64_t)(end - cur) >= 12ull + lo + hi) {
++            const int lo_ok = lo == mod_memory_pinned, hi_ok = hi == mod_memory_high;
++            if (lo && lo_ok) memcpy(mod_memory + MOD_PIN_START, cur + 12, lo);
++            if (hi && hi_ok) memcpy(mod_memory + MOD_PIN_TOP, cur + 12 + lo, hi);
++            pin_ok = lo_ok && hi_ok;
 +        }
 +    }
 +    s_modmem_outcome = (exp1_ok >= exp1.used && dma_ok >= dma.used && pin_ok) ? "restored" : "partial";
@@ -19170,7 +19329,7 @@ index 9d55ad16..25984840 100644
      return psx_mod_gpu_dma_resolve_address_for(
          address, mod_gpu_dma_memory_used);
  }
-@@ -400,6 +1135,8 @@ void dirty_ram_clear_image_baseline(void) {
+@@ -400,6 +1179,8 @@ void dirty_ram_clear_image_baseline(void) {
   * code — see dirty_ram_text_native_ok / dirty_ram_text_bless. */
  static uint8_t *text_ref_image = NULL;
  static uint32_t text_ref_lo = 0, text_ref_hi = 0;
@@ -19179,7 +19338,7 @@ index 9d55ad16..25984840 100644
  static uint32_t text_modified_bitmap[DIRTY_RAM_BITMAP_WORDS];
  static uint32_t text_diverged_bitmap[DIRTY_RAM_BITMAP_WORDS];
  static uint64_t g_text_native_blocked = 0;
-@@ -410,12 +1147,18 @@ static uint32_t g_text_exact_last_range_len = 0;
+@@ -410,12 +1191,18 @@ static uint32_t g_text_exact_last_range_len = 0;
  static uint32_t g_text_exact_last_mismatch = 0;
  static uint32_t g_text_exact_last_live = 0;
  static uint32_t g_text_exact_last_ref = 0;
@@ -19198,7 +19357,7 @@ index 9d55ad16..25984840 100644
      text_ref_lo = phys_lo;
      text_ref_hi = phys_lo + len;
      memset(text_modified_bitmap, 0, sizeof(text_modified_bitmap));
-@@ -440,7 +1183,9 @@ static inline void text_guard_note_write(uint32_t phys, uint32_t val, int size)
+@@ -440,7 +1227,9 @@ static inline void text_guard_note_write(uint32_t phys, uint32_t val, int size)
                         (uint8_t)(val >> 16), (uint8_t)(val >> 24) };
      if (memcmp(ref, buf, (size_t)size) != 0) {
          uint32_t page = phys >> DIRTY_RAM_PAGE_SHIFT;
@@ -19209,7 +19368,7 @@ index 9d55ad16..25984840 100644
      }
  }
  
-@@ -529,9 +1274,160 @@ static int aot_blocked(uint32_t phys) {
+@@ -529,9 +1318,160 @@ static int aot_blocked(uint32_t phys) {
   * Every emitted range is validated in full. A continuation can follow a
   * backward edge and fetch instructions before exec_pc, so clipping at the
   * resume address can admit stale static code. */
@@ -19370,7 +19529,7 @@ index 9d55ad16..25984840 100644
      if (!text_ref_image || !lo_len_pairs || count == 0) return 0;
      uint32_t at = exec_pc & 0x1FFFFFFFu;
      if (aot_blocked(at ? at : (lo_len_pairs[0] & 0x1FFFFFFFu))) {
-@@ -575,11 +1471,16 @@ int dirty_ram_text_native_ok_ranges_from(const uint32_t *lo_len_pairs,
+@@ -575,11 +1515,16 @@ int dirty_ram_text_native_ok_ranges_from(const uint32_t *lo_len_pairs,
              }
              if (clean) continue;
          }
@@ -19387,7 +19546,7 @@ index 9d55ad16..25984840 100644
              g_text_exact_mismatches++;
              g_text_exact_last_range_lo = phys;
              g_text_exact_last_range_len = len;
-@@ -637,6 +1538,8 @@ void dirty_ram_text_bless(uint32_t phys, const uint8_t *bytes, uint32_t len) {
+@@ -637,6 +1582,8 @@ void dirty_ram_text_bless(uint32_t phys, const uint8_t *bytes, uint32_t len) {
      const uint8_t *src = bytes + (lo - phys);
      if (memcmp(ref, src, hi - lo) == 0) return;                     /* already in sync */
      memcpy(ref, src, hi - lo);
@@ -19396,7 +19555,7 @@ index 9d55ad16..25984840 100644
      /* Re-open the affected pages: clear the sticky diverged bit so the next
       * dispatch re-runs the compare against the now-updated reference. */
      uint32_t first_page = lo >> DIRTY_RAM_PAGE_SHIFT;
-@@ -761,6 +1664,7 @@ void dirty_ram_reset_for_boot(void) {
+@@ -761,6 +1708,7 @@ void dirty_ram_reset_for_boot(void) {
      memset(text_modified_bitmap, 0, sizeof(text_modified_bitmap));
      memset(text_diverged_bitmap, 0, sizeof(text_diverged_bitmap));
      g_text_diverged_pages = 0;
@@ -19404,7 +19563,7 @@ index 9d55ad16..25984840 100644
      memset(overlay_watch_bitmap, 0, sizeof(overlay_watch_bitmap));
      memset(overlay_page_gen, 0, sizeof(overlay_page_gen));
      memset(g_dirty_ram_exec_page_bitmap, 0, sizeof(g_dirty_ram_exec_page_bitmap));
-@@ -808,19 +1712,85 @@ uint32_t overlay_watch_pagegen_sum(uint32_t phys, uint32_t len) {
+@@ -808,19 +1756,85 @@ uint32_t overlay_watch_pagegen_sum(uint32_t phys, uint32_t len) {
   * bumps overlay_page_gen. Without this, ENTRY_VALID overlays keep the gen-gated
   * fast path and run native code against restored bytes they were not validated
   * for — hang / freeze after the restored frame presents. */
@@ -19499,7 +19658,7 @@ index 9d55ad16..25984840 100644
  }
  
  void overlay_watch_invalidate_after_ram_restore(void) {
-@@ -829,7 +1799,10 @@ void overlay_watch_invalidate_after_ram_restore(void) {
+@@ -829,7 +1843,10 @@ void overlay_watch_invalidate_after_ram_restore(void) {
      extern void overlay_loader_note_code_write(void);
      extern void overlay_loader_resync_validation_after_restore(void);
      overlay_loader_note_code_write();
@@ -19511,7 +19670,7 @@ index 9d55ad16..25984840 100644
      psx_kernel_bless_resync_after_restore();
      overlay_loader_resync_validation_after_restore();
  }
-@@ -912,6 +1885,9 @@ uint64_t g_mmio_access_count = 0;
+@@ -912,6 +1929,9 @@ uint64_t g_mmio_access_count = 0;
   * ANY store is not a pure poll loop. CPU stores and in-flight DMA writes
   * both funnel through the psx_write_*_raw chokepoints. */
  uint64_t g_guest_store_count = 0;
@@ -19521,7 +19680,7 @@ index 9d55ad16..25984840 100644
  
  /* ---- Card protocol trace: tracks I_MASK bit 7 transitions ---- */
  #define IMASK_TRACE_CAP 4096
-@@ -1175,6 +2151,7 @@ static uint32_t mmio_read32_impl(uint32_t addr) {
+@@ -1175,6 +2195,7 @@ static uint32_t mmio_read32_impl(uint32_t addr) {
   * single (side-effecting) read. Callers use mmio_read32; the body is _impl, so
   * the device read executes exactly once. */
  static uint32_t mmio_read32(uint32_t addr) {
@@ -19529,7 +19688,7 @@ index 9d55ad16..25984840 100644
      psx_devices_mmio_sync();
      uint32_t v = mmio_read32_impl(addr);
      debug_server_trace_mmio_read(addr, v, 4);
-@@ -1182,6 +2159,7 @@ static uint32_t mmio_read32(uint32_t addr) {
+@@ -1182,6 +2203,7 @@ static uint32_t mmio_read32(uint32_t addr) {
  }
  
  static void mmio_write32(uint32_t addr, uint32_t val) {
@@ -19537,7 +19696,7 @@ index 9d55ad16..25984840 100644
      psx_devices_mmio_sync();
      SHADOW_NOTE_MMIO();
      debug_server_trace_mmio_write(addr, val, 4);
-@@ -1292,6 +2270,7 @@ static uint16_t mmio_read16_impl(uint32_t addr) {
+@@ -1292,6 +2314,7 @@ static uint16_t mmio_read16_impl(uint32_t addr) {
  }
  
  static uint16_t mmio_read16(uint32_t addr) {
@@ -19545,7 +19704,7 @@ index 9d55ad16..25984840 100644
      psx_devices_mmio_sync();
      uint16_t v = mmio_read16_impl(addr);
      debug_server_trace_mmio_read(addr, (uint32_t)v, 2);
-@@ -1299,6 +2278,7 @@ static uint16_t mmio_read16(uint32_t addr) {
+@@ -1299,6 +2322,7 @@ static uint16_t mmio_read16(uint32_t addr) {
  }
  
  static void mmio_write16(uint32_t addr, uint16_t val) {
@@ -19553,7 +19712,7 @@ index 9d55ad16..25984840 100644
      psx_devices_mmio_sync();
      SHADOW_NOTE_MMIO();
      debug_server_trace_mmio_write(addr, (uint32_t)val, 2);
-@@ -1411,6 +2391,7 @@ static uint8_t mmio_read8_impl(uint32_t addr) {
+@@ -1411,6 +2435,7 @@ static uint8_t mmio_read8_impl(uint32_t addr) {
  }
  
  static uint8_t mmio_read8(uint32_t addr) {
@@ -19561,7 +19720,7 @@ index 9d55ad16..25984840 100644
      psx_devices_mmio_sync();
      uint8_t v = mmio_read8_impl(addr);
      debug_server_trace_mmio_read(addr, (uint32_t)v, 1);
-@@ -1418,6 +2399,7 @@ static uint8_t mmio_read8(uint32_t addr) {
+@@ -1418,6 +2443,7 @@ static uint8_t mmio_read8(uint32_t addr) {
  }
  
  static void mmio_write8(uint32_t addr, uint8_t val) {
@@ -19569,7 +19728,7 @@ index 9d55ad16..25984840 100644
      psx_devices_mmio_sync();
      SHADOW_NOTE_MMIO();
      debug_server_trace_mmio_write(addr, (uint32_t)val, 1);
-@@ -1512,8 +2494,11 @@ static uint32_t psx_read_word_raw(uint32_t addr);
+@@ -1512,8 +2538,11 @@ static uint32_t psx_read_word_raw(uint32_t addr);
   * capture window is armed. Same exclusions as the lockstep hooks: never in
   * exception context (ISR work replays live), never under DMA (DMA writes
   * poison the window via ds_note_dma_write instead). */
@@ -19582,7 +19741,7 @@ index 9d55ad16..25984840 100644
      if (g_ds_recording && g_dma_exec_depth == 0 && !psx_get_in_exception())
          ds_note_read(addr, 4);
      if (g_ls_mode != 1 || s_ls_op_active || g_ls_suppress_record || g_dma_exec_depth > 0) return psx_read_word_raw(addr);
-@@ -1562,7 +2547,7 @@ static uint32_t psx_read_word_raw(uint32_t addr) {
+@@ -1562,7 +2591,7 @@ static uint32_t psx_read_word_raw(uint32_t addr) {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 4u, &off)) {
              uint32_t v;
@@ -19591,7 +19750,7 @@ index 9d55ad16..25984840 100644
              return v;
          }
      }
-@@ -1649,7 +2634,9 @@ void psx_write_word(uint32_t addr, uint32_t val) {
+@@ -1649,7 +2678,9 @@ void psx_write_word(uint32_t addr, uint32_t val) {
      s_ls_op_active = 0;
  }
  static void psx_write_word_raw(uint32_t addr, uint32_t val) {
@@ -19601,7 +19760,7 @@ index 9d55ad16..25984840 100644
      /* (pgxp) plain-store shadow invalidation retired: the PGXP engine
       * validates tracked words against the actual packet word on read, so an
       * overwritten word can never be believed (ENHANCEMENTS.md G1). */
-@@ -1749,7 +2736,8 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
+@@ -1749,7 +2780,8 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 4u, &off)) {
@@ -19611,7 +19770,7 @@ index 9d55ad16..25984840 100644
              return;
          }
      }
-@@ -1787,9 +2775,59 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
+@@ -1787,9 +2819,59 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
      unmapped_fatal(addr, phys, "WRITE");
  }
  
@@ -19672,7 +19831,7 @@ index 9d55ad16..25984840 100644
      if (g_ds_recording && g_dma_exec_depth == 0 && !psx_get_in_exception())
          ds_note_read(addr, 2);
      if (g_ls_mode != 1 || s_ls_op_active || g_ls_suppress_record || g_dma_exec_depth > 0) return psx_read_half_raw(addr);
-@@ -1810,8 +2848,8 @@ static uint16_t psx_read_half_raw(uint32_t addr) {
+@@ -1810,8 +2892,8 @@ static uint16_t psx_read_half_raw(uint32_t addr) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 2u, &off))
@@ -19683,7 +19842,7 @@ index 9d55ad16..25984840 100644
      }
      {
          uint32_t off;
-@@ -1851,7 +2889,9 @@ void psx_write_half(uint32_t addr, uint16_t val) {
+@@ -1851,7 +2933,9 @@ void psx_write_half(uint32_t addr, uint16_t val) {
      s_ls_op_active = 0;
  }
  static void psx_write_half_raw(uint32_t addr, uint16_t val) {
@@ -19693,7 +19852,7 @@ index 9d55ad16..25984840 100644
      if (sr_ptr && (*sr_ptr & 0x10000u)) return;
  
          /* KSEG2 guard — see psx_read_word_raw. */
-@@ -1875,8 +2915,9 @@ static void psx_write_half_raw(uint32_t addr, uint16_t val) {
+@@ -1875,8 +2959,9 @@ static void psx_write_half_raw(uint32_t addr, uint16_t val) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 2u, &off)) {
@@ -19705,7 +19864,7 @@ index 9d55ad16..25984840 100644
              return;
          }
      }
-@@ -1910,7 +2951,7 @@ static void psx_write_half_raw(uint32_t addr, uint16_t val) {
+@@ -1910,7 +2995,7 @@ static void psx_write_half_raw(uint32_t addr, uint16_t val) {
  
  static uint8_t psx_read_byte_raw(uint32_t addr);
  uint8_t psx_read_byte(uint32_t addr) {
@@ -19714,7 +19873,7 @@ index 9d55ad16..25984840 100644
      if (g_ls_mode != 1 || s_ls_op_active || g_ls_suppress_record || g_dma_exec_depth > 0) return psx_read_byte_raw(addr);
      s_ls_op_active = 1;
      uint8_t v = psx_read_byte_raw(addr);
-@@ -1929,7 +2970,7 @@ static uint8_t psx_read_byte_raw(uint32_t addr) {
+@@ -1929,7 +3014,7 @@ static uint8_t psx_read_byte_raw(uint32_t addr) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 1u, &off))
@@ -19723,7 +19882,7 @@ index 9d55ad16..25984840 100644
      }
      {
          uint32_t off;
-@@ -2186,7 +3227,9 @@ void psx_write_byte(uint32_t addr, uint8_t val) {
+@@ -2186,7 +3271,9 @@ void psx_write_byte(uint32_t addr, uint8_t val) {
      s_ls_op_active = 0;
  }
  static void psx_write_byte_raw(uint32_t addr, uint8_t val) {
@@ -19733,7 +19892,7 @@ index 9d55ad16..25984840 100644
      if (sr_ptr && (*sr_ptr & 0x10000u)) return;
  
          /* KSEG2 guard — see psx_read_word_raw. */
-@@ -2209,7 +3252,8 @@ static void psx_write_byte_raw(uint32_t addr, uint8_t val) {
+@@ -2209,7 +3296,8 @@ static void psx_write_byte_raw(uint32_t addr, uint8_t val) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 1u, &off)) {
@@ -19744,7 +19903,7 @@ index 9d55ad16..25984840 100644
          }
      }
 diff --git a/runtime/src/mod_runtime.cpp b/runtime/src/mod_runtime.cpp
-index e481779f..bda773aa 100644
+index e481779f..593d4047 100644
 --- a/runtime/src/mod_runtime.cpp
 +++ b/runtime/src/mod_runtime.cpp
 @@ -12,6 +12,7 @@
@@ -19755,12 +19914,14 @@ index e481779f..bda773aa 100644
  #include <array>
  #include <cctype>
  #include <cstdlib>
-@@ -41,8 +42,13 @@ extern "C" void psx_write_half(uint32_t addr, uint16_t value);
+@@ -41,8 +42,15 @@ extern "C" void psx_write_half(uint32_t addr, uint16_t value);
  extern "C" uint32_t psx_read_word(uint32_t addr);
  extern "C" void psx_write_word(uint32_t addr, uint32_t value);
  extern "C" uint32_t psx_mod_memory_alloc(uint32_t size, uint32_t alignment);
 +extern "C" uint32_t psx_mod_memory_alloc_pinned(uint32_t size, uint32_t alignment);
 +extern "C" uint32_t psx_mod_memory_pinned_bytes(void);
++extern "C" uint32_t psx_mod_memory_alloc_high(uint32_t size, uint32_t alignment);
++extern "C" uint32_t psx_mod_memory_high_bytes(void);
 +extern "C" uint32_t psx_mod_memory_bump_bytes(void);
  extern "C" uint32_t psx_mod_gpu_dma_memory_alloc(uint32_t size,
                                                    uint32_t alignment);
@@ -19769,7 +19930,7 @@ index e481779f..bda773aa 100644
  extern "C" int psx_ws_x_margin(void);
  extern "C" void dirty_ram_mark_executable_range(uint32_t phys, uint32_t len);
  extern "C" int fntrace_is_game_started(void);
-@@ -88,6 +94,53 @@ std::vector<FunctionEntryPlugin>& function_entry_plugins() {
+@@ -88,6 +96,53 @@ std::vector<FunctionEntryPlugin>& function_entry_plugins() {
      return value;
  }
  
@@ -19823,7 +19984,7 @@ index e481779f..bda773aa 100644
  const ModPackage* selected_package(const std::string& id) {
      return state().manager.selected_package(id);
  }
-@@ -1341,8 +1394,15 @@ extern "C" int psx_mod_current_resource_path(const char* resource_id,
+@@ -1341,8 +1396,15 @@ extern "C" int psx_mod_current_resource_path(const char* resource_id,
      return 0;
  }
  
@@ -19840,7 +20001,7 @@ index e481779f..bda773aa 100644
  }
  
  extern "C" void psx_mod_write_byte(uint32_t address, uint8_t value) {
-@@ -1350,7 +1410,10 @@ extern "C" void psx_mod_write_byte(uint32_t address, uint8_t value) {
+@@ -1350,7 +1412,10 @@ extern "C" void psx_mod_write_byte(uint32_t address, uint8_t value) {
  }
  
  extern "C" uint16_t psx_mod_read_half(uint32_t address) {
@@ -19852,7 +20013,7 @@ index e481779f..bda773aa 100644
  }
  
  extern "C" void psx_mod_write_half(uint32_t address, uint16_t value) {
-@@ -1358,7 +1421,10 @@ extern "C" void psx_mod_write_half(uint32_t address, uint16_t value) {
+@@ -1358,7 +1423,10 @@ extern "C" void psx_mod_write_half(uint32_t address, uint16_t value) {
  }
  
  extern "C" uint32_t psx_mod_read_word(uint32_t address) {
@@ -19864,7 +20025,7 @@ index e481779f..bda773aa 100644
  }
  
  extern "C" void psx_mod_write_word(uint32_t address, uint32_t value) {
-@@ -1375,11 +1441,23 @@ extern "C" uint32_t psx_mod_alloc_guest_memory(uint32_t size,
+@@ -1375,11 +1443,25 @@ extern "C" uint32_t psx_mod_alloc_guest_memory(uint32_t size,
      return psx_mod_memory_alloc(size, alignment);
  }
  
@@ -19873,6 +20034,8 @@ index e481779f..bda773aa 100644
 +    return psx_mod_memory_alloc_pinned(size, alignment);
 +}
 +extern "C" uint32_t psx_mod_guest_memory_pinned_bytes(void) { return psx_mod_memory_pinned_bytes(); }
++extern "C" uint32_t psx_mod_alloc_guest_memory_high(uint32_t size, uint32_t alignment) { return psx_mod_memory_alloc_high(size, alignment); }
++extern "C" uint32_t psx_mod_guest_memory_high_bytes(void) { return psx_mod_memory_high_bytes(); }
 +extern "C" uint32_t psx_mod_guest_memory_bump_bytes(void) { return psx_mod_memory_bump_bytes(); }
 +
  extern "C" uint32_t psx_mod_alloc_gpu_dma_memory(uint32_t size,
@@ -19888,7 +20051,7 @@ index e481779f..bda773aa 100644
  extern "C" int32_t psx_mod_widescreen_x_margin(void) {
      return (int32_t)psx_ws_x_margin();
  }
-@@ -1416,15 +1494,33 @@ extern "C" int psx_mod_register_function_entry_plugin(
+@@ -1416,15 +1498,33 @@ extern "C" int psx_mod_register_function_entry_plugin(
          });
      if (duplicate != plugins.end()) return 0;
      plugins.push_back(FunctionEntryPlugin{id, address, callback});
@@ -20096,7 +20259,7 @@ index 654f4ca4..b78f41fd 100644
 +    return corners;
 +}
 diff --git a/runtime/src/psx_cycles.c b/runtime/src/psx_cycles.c
-index 1057093f..2b699312 100644
+index 1057093f..344b36eb 100644
 --- a/runtime/src/psx_cycles.c
 +++ b/runtime/src/psx_cycles.c
 @@ -21,26 +21,41 @@
@@ -20142,7 +20305,7 @@ index 1057093f..2b699312 100644
          s_cycle_replay_active = 0;
      }
      return replay_cycle;
-@@ -180,8 +195,86 @@ static void psx_devices_recompute_deadline(void) {
+@@ -180,8 +195,117 @@ static void psx_devices_recompute_deadline(void) {
      psx_next_service_cycle = psx_cycle_count + (uint64_t)next;
  }
  
@@ -20218,6 +20381,37 @@ index 1057093f..2b699312 100644
 +    oc_shift(&s_idle_last_cycle, floor, rewind);
 +}
 +
++/* Time to Kill D17BF8B: a span of a title's own host-side guest work whose
++ * charged cycles the guest never sees (stand-ins of enemies that are not part
++ * of the original game's frame). Begin services the devices to now, so the
++ * span starts at a service, and sets the overclock scale to zero; every device
++ * service inside the span then takes back all of its CPU-charged cycles, as
++ * the overclock takes back part of them (psx_overclock_compress, its host-side
++ * stamps moved back and g_psx_overclock_rewound kept). End services the
++ * devices again, so the span's last cycles go too, and restores the scale.
++ * Only in gameplay (the overclock lease) with the fast event step; otherwise
++ * the cycles stay charged. Not nested. Returns the cycles taken back. */
++static uint32_t s_free_q16 = 0;
++static int s_free_on = 0;
++static uint64_t s_free_rewound0 = 0;
++void psx_cycles_free_begin(void) {
++    if (s_free_on || s_in_device_service) return;
++    psx_cyc_batch_flush();
++    psx_devices_service_to_now();
++    s_free_q16 = g_psx_overclock_q16;
++    s_free_rewound0 = g_psx_overclock_rewound;
++    g_psx_overclock_q16 = 0u;
++    s_free_on = 1;
++}
++uint64_t psx_cycles_free_end(void) {
++    if (!s_free_on) return 0;
++    psx_cyc_batch_flush();
++    psx_devices_service_to_now();
++    g_psx_overclock_q16 = s_free_q16;
++    s_free_on = 0;
++    return g_psx_overclock_rewound - s_free_rewound0;
++}
++
 +static void (*s_service_tick)(void) = 0;
 +static uint64_t s_next_service_tick = 0;
 +/* Host presentation tick at device-service edges (Time to Kill D17). */
@@ -20229,7 +20423,7 @@ index 1057093f..2b699312 100644
      if (g_plp_cycle_diag) g_plp_svc_calls++;
      g_psx_cycle_fast_limit = 0;
      s_in_device_service = 1;
-@@ -233,6 +326,13 @@ void psx_devices_service_to_now(void) {
+@@ -233,6 +357,13 @@ void psx_devices_service_to_now(void) {
          s_next_pc_sample = target + 1048576ull;
          psx_cycles_pc_sample_fire();
      }
@@ -20243,7 +20437,7 @@ index 1057093f..2b699312 100644
  }
  
  /* memory.c hook: called at the top of every device-MMIO read/write wrapper.
-@@ -397,6 +497,7 @@ enum {
+@@ -397,6 +528,7 @@ enum {
  };
  
  int      g_idle_skip_enabled = -1;   /* -1 = read PSX_IDLE_SKIP once; TCP-togglable */
@@ -20251,7 +20445,7 @@ index 1057093f..2b699312 100644
  uint64_t g_idle_skip_count  = 0;     /* skips performed                */
  uint64_t g_idle_skip_cycles = 0;     /* guest cycles fast-forwarded    */
  uint32_t g_idle_skip_last_pc = 0;    /* loop PC of the last skip       */
-@@ -418,6 +519,14 @@ static int32_t  s_idle_progress_delta = 0;
+@@ -418,6 +550,14 @@ static int32_t  s_idle_progress_delta = 0;
  static uint64_t s_idle_last_cycle = 0;
  static uint64_t s_idle_last_stores = 0;
  static uint64_t s_idle_last_mmio = 0;
@@ -20266,7 +20460,7 @@ index 1057093f..2b699312 100644
  
  static void idle_snapshot_regs(const CPUState *cpu) {
      for (int i = 1; i < 32; i++) s_idle_gpr[i] = cpu->gpr[i];
-@@ -440,7 +549,7 @@ static int idle_skip_on(void) {
+@@ -440,7 +580,7 @@ static int idle_skip_on(void) {
          const char *e = getenv("PSX_IDLE_SKIP");
          g_idle_skip_enabled = e ? (e[0] == '1') : 0;
      }
@@ -20275,7 +20469,7 @@ index 1057093f..2b699312 100644
  }
  
  int psx_idle_skip_is_enabled(void) { return idle_skip_on(); }
-@@ -457,6 +566,7 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
+@@ -457,6 +597,7 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
      /* A speculative replay must not clear or train the authoritative live idle
       * detector. Its clock/device view is transactional and cannot be skipped. */
      if (g_ls_replay_active) return;
@@ -20283,7 +20477,7 @@ index 1057093f..2b699312 100644
      if (!idle_skip_on() || g_idle_note_suppress) return;
      if (check_pc == 0 || psx_get_in_exception() || g_psx_call_bail ||
          g_precise_mode || g_ls_mode != 0) {
-@@ -467,8 +577,33 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
+@@ -467,8 +608,33 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
      }
  
      uint64_t cyc = psx_cycle_count;
@@ -20319,7 +20513,7 @@ index 1057093f..2b699312 100644
          g_mmio_access_count == s_idle_last_mmio) {
          int changed = -1, changed_count = 0;
          for (int i = 1; i < 32; i++) {
-@@ -487,16 +622,24 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
+@@ -487,16 +653,24 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
           * executes. No stores/MMIO are allowed, so there is no hidden work. */
          int progress_reg = changed_count == 0 ? -1
                           : (changed_count == 1 && progress_delta == -1 ? changed : -2);
@@ -20345,7 +20539,7 @@ index 1057093f..2b699312 100644
                  s_idle_streak = 1;
              }
          } else {
-@@ -504,10 +647,10 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
+@@ -504,10 +678,10 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
              s_idle_quantum = 0;
              s_idle_progress_reg = -2;
              s_idle_progress_delta = 0;
@@ -20358,7 +20552,7 @@ index 1057093f..2b699312 100644
                 g_mmio_access_count == s_idle_last_mmio) {
          /* Second consecutive observation of this PC with no stores/MMIO —
           * take the baseline snapshot; the next hit can compare. Defers the
-@@ -519,14 +662,18 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
+@@ -519,14 +693,18 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
          s_idle_quantum = 0;
          s_idle_progress_reg = -2;
          s_idle_progress_delta = 0;
@@ -20377,7 +20571,7 @@ index 1057093f..2b699312 100644
      s_idle_last_cycle  = cyc;
      s_idle_last_stores = g_guest_store_count;
      s_idle_last_mmio   = g_mmio_access_count;
-@@ -536,12 +683,26 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
+@@ -536,12 +714,26 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
      uint32_t dist = devices_cycles_to_next_idle_event();
      if (dist <= q) return;               /* one real iteration reaches it */
      uint32_t k = (dist + q - 1u) / q;    /* first check boundary >= event */
@@ -20404,7 +20598,7 @@ index 1057093f..2b699312 100644
      uint64_t skip = (uint64_t)k * q;
      if (skip > IDLE_SKIP_MAX_CYCLES) return;
  
-@@ -553,11 +714,20 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
+@@ -553,11 +745,20 @@ void psx_idle_note_check(CPUState *cpu, uint32_t check_pc) {
      g_idle_skip_last_pc = check_pc;
      g_idle_skip_last_quantum = q;
      psx_advance_cycles((uint32_t)skip);  /* replays device events exactly */
@@ -20425,7 +20619,7 @@ index 1057093f..2b699312 100644
      idle_snapshot_regs(cpu);
      s_idle_have_snap = 1;
      s_idle_last_cycle  = psx_cycle_count;
-@@ -673,23 +843,35 @@ uint32_t psx_mult_latency_u(uint32_t rs) {  /* MULTU (unsigned) */
+@@ -673,23 +874,35 @@ uint32_t psx_mult_latency_u(uint32_t rs) {  /* MULTU (unsigned) */
  
  /* DIV/DIVU latency is the fixed constant 37 — emitted directly at the op site. */
  
@@ -20465,7 +20659,7 @@ index 1057093f..2b699312 100644
          uint8_t w = cpu->read_absorb_which;          /* fixed during the stall */
          uint32_t give = cpu->read_absorb[w];
          cpu->read_absorb[w] = (uint8_t)(give > stall ? give - stall : 0u);  /* consume */
-@@ -703,8 +885,10 @@ void psx_muldiv_stall(CPUState* cpu) {
+@@ -703,8 +916,10 @@ void psx_muldiv_stall(CPUState* cpu) {
   * §1+DO_LDS that bracket this ran in the instruction's psx_cyc_step (COP2 is non-load).
   * MTC2/CTC2 (writes) use psx_gte_stall (stall only, no give-back). */
  void psx_gte_read(CPUState* cpu, uint32_t rt) {
@@ -20478,7 +20672,7 @@ index 1057093f..2b699312 100644
          cpu->ld_absorb = stall;
          psx_advance_cycles(stall);
      } else {
-@@ -760,15 +944,19 @@ uint32_t psx_gte_cmd_latency(uint32_t cmd) {
+@@ -760,15 +975,19 @@ uint32_t psx_gte_cmd_latency(uint32_t cmd) {
  }
  
  void psx_gte_set(CPUState* cpu, uint32_t latency) {
@@ -23319,10 +23513,10 @@ index 00000000..09a158cb
 +#endif
 diff --git a/runtime/src/render_worker.c b/runtime/src/render_worker.c
 new file mode 100644
-index 00000000..113a3484
+index 00000000..ad0d619e
 --- /dev/null
 +++ b/runtime/src/render_worker.c
-@@ -0,0 +1,1086 @@
+@@ -0,0 +1,1088 @@
 +/* render_worker.c - render replay worker processes (Time to Kill D17).
 + *
 + * Re-running a game's view composition costs as much host time as the game's
@@ -24218,7 +24412,9 @@ index 00000000..113a3484
 +            }
 +            return 1;
 +        }
-+        if (q < 0) return 0;
++        /* Time to Kill D17BF8B: the render thread is busy (its queue full or
++         * that image still drawing): not a failure, the caller may try again. */
++        if (q < 0) return -1;
 +        /* q == 0: no snapshot for the slot yet; draw it here. */
 +    }
 +    if (!gl_replay_set_capture_cache(cache)) return 0;
@@ -25979,13 +26175,15 @@ index 0daa0613..03ddaf8e 100644
  }
 diff --git a/runtime/tests/test_mod_memory_pinned.py b/runtime/tests/test_mod_memory_pinned.py
 new file mode 100644
-index 00000000..56009e28
+index 00000000..0777e3f4
 --- /dev/null
 +++ b/runtime/tests/test_mod_memory_pinned.py
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,145 @@
 +#!/usr/bin/env python3
 +"""D17BF6: Expansion 1's pinned top (memory.c, lifted): allocation limits, guest
-+bounds and the savestate PIN1 tail, whatever order the bump allocations ran in."""
++bounds and the savestate PIN1 tail, whatever order the bump allocations ran in.
++D17BF8D1: the pinned top stays at 1 MB (MOD_PIN_TOP) in a 4 MB Expansion 1, high
++blocks above it, the PIN2 tail, and an older PIN1 save still restoring."""
 +from pathlib import Path
 +import os
 +import subprocess
@@ -26008,11 +26206,11 @@ index 00000000..56009e28
 +#include <assert.h>
 +#include "mod_memory.h"
 +''' + top + offset + gpu_alloc + snapshot + r'''
-+static uint8_t image[1u << 21];
++static uint8_t image[1u << 21], old[1u << 21];
 +static uint32_t rd(uint32_t a) {uint32_t off; assert(mod_memory_offset(a & 0x1fffffffu, 4u, &off)); uint32_t v; memcpy(&v, mod_memory + off, 4); return v;}
 +static void wr(uint32_t a, uint32_t v) {uint32_t off; assert(mod_memory_offset(a & 0x1fffffffu, 4u, &off)); memcpy(mod_memory + off, &v, 4);}
 +static void reset(void) {
-+    memset(mod_memory, 0, sizeof mod_memory); mod_memory_used = 0; mod_memory_pinned = 0;
++    memset(mod_memory, 0, sizeof mod_memory); mod_memory_used = 0; mod_memory_pinned = 0; mod_memory_high = 0;
 +    memset(&mod_allocs, 0, sizeof mod_allocs);
 +}
 +int main(void) {
@@ -26021,18 +26219,19 @@ index 00000000..56009e28
 +    const uint32_t pin = psx_mod_memory_alloc_pinned(132352u, 16);
 +    const uint32_t a2 = psx_mod_memory_alloc(0x1000, 16);
 +    assert(a1 == 0x9F000000u && a2 == 0x9F000020u);
-+    assert(pin == 0x9F000000u + MOD_MEMORY_SIZE - 132352u && (pin & 15u) == 0);
++    assert(pin == 0x9F000000u + MOD_PIN_TOP - 132352u && pin == 0x9F0DFB00u && (pin & 15u) == 0);
 +    assert(psx_mod_memory_pinned_bytes() == 132352u && psx_mod_memory_bump_bytes() == 0x1020u);
 +    /* Guest bounds: the bump area and the pinned top, nothing between or past. */
 +    uint32_t off;
 +    assert(mod_memory_offset(0x1F000000u, 4u, &off) && off == 0);
 +    assert(!mod_memory_offset(0x1F002000u, 4u, &off));
-+    assert(mod_memory_offset((pin & 0x1fffffffu), 4u, &off) && off == MOD_MEMORY_SIZE - 132352u);
-+    assert(mod_memory_offset(0x1F000000u + MOD_MEMORY_SIZE - 4u, 4u, &off));
-+    assert(!mod_memory_offset(0x1F000000u + MOD_MEMORY_SIZE - 2u, 4u, &off));
++    assert(mod_memory_offset((pin & 0x1fffffffu), 4u, &off) && off == MOD_PIN_TOP - 132352u);
++    assert(mod_memory_offset(0x1F000000u + MOD_PIN_TOP - 4u, 4u, &off));
++    assert(!mod_memory_offset(0x1F000000u + MOD_PIN_TOP - 2u, 4u, &off));
++    assert(!mod_memory_offset(0x1F000000u + MOD_PIN_TOP, 4u, &off));   /* no high block yet */
 +    assert(!mod_memory_offset((pin & 0x1fffffffu) - 4u, 4u, &off));
 +    /* The bump allocator never grows into the pinned top. */
-+    assert(psx_mod_memory_alloc(MOD_MEMORY_SIZE - 132352u - 0x1020u + 1u, 1) == 0);
++    assert(psx_mod_memory_alloc(MOD_PIN_TOP - 132352u - 0x1020u + 1u, 1) == 0);
 +    assert(psx_mod_memory_alloc_pinned(MOD_MEMORY_SIZE, 16) == 0);
 +    for (uint32_t i = 0; i < 132352u; i += 4u) wr(pin + i, 0xA5000000u + i);
 +    wr(a1, 0x11111111u);
@@ -26068,7 +26267,55 @@ index 00000000..56009e28
 +    wr(pine, 9u);
 +    assert(psx_mod_memory_snapshot_read(image, old_n));
 +    assert(!strcmp(psx_mod_memory_snapshot_outcome(), "restored") && rd(pine) == 9u);
-+    puts("PASS: D17BF6 pinned Expansion 1 top: limits, bounds, PIN1 tail across bump layouts");
++    /* D17BF8D1: high blocks above MOD_PIN_TOP, upwards; the pinned block keeps its address. */
++    reset();
++    psx_mod_memory_alloc(0x20, 16);
++    const uint32_t pinf = psx_mod_memory_alloc_pinned(132352u, 16);
++    const uint32_t h1 = psx_mod_memory_alloc_high(0x3000u, 16), h2 = psx_mod_memory_alloc_high(0x100u, 4096);
++    assert(pinf == 0x9F0DFB00u && h1 == 0x9F100000u && h2 == 0x9F103000u);
++    assert(psx_mod_memory_high_bytes() == 0x3100u);
++    assert(psx_mod_memory_alloc_high(MOD_MEMORY_SIZE, 16) == 0);
++    assert(mod_memory_offset(h1 & 0x1fffffffu, 4u, &off) && off == MOD_PIN_TOP);
++    assert(mod_memory_offset((h2 & 0x1fffffffu) + 0xfcu, 4u, &off));
++    assert(!mod_memory_offset((h2 & 0x1fffffffu) + 0x100u, 4u, &off));
++    for (uint32_t i = 0; i < 0x3000u; i += 4u) wr(h1 + i, 0xB6000000u + i);
++    wr(pinf + 16u, 0x22222222u); wr(h2, 0x33333333u);
++    const uint32_t n2 = psx_mod_memory_snapshot_bytes();
++    assert(n2 < sizeof image);
++    psx_mod_memory_snapshot_write(image);
++    /* PIN2 into the same layout: both parts. */
++    reset();
++    psx_mod_memory_alloc(0x20, 16); psx_mod_memory_alloc_pinned(132352u, 16);
++    psx_mod_memory_alloc_high(0x3000u, 16); psx_mod_memory_alloc_high(0x100u, 4096);
++    assert(psx_mod_memory_snapshot_read(image, n2));
++    assert(!strcmp(psx_mod_memory_snapshot_outcome(), "restored"));
++    assert(rd(pinf + 16u) == 0x22222222u && rd(h1 + 8u) == 0xB6000008u && rd(h2) == 0x33333333u);
++    /* PIN2 into a process with another high amount: the pinned part only. */
++    reset();
++    psx_mod_memory_alloc(0x20, 16); psx_mod_memory_alloc_pinned(132352u, 16);
++    const uint32_t h3 = psx_mod_memory_alloc_high(0x200u, 16);
++    wr(h3, 5u);
++    assert(psx_mod_memory_snapshot_read(image, n2));
++    assert(!strcmp(psx_mod_memory_snapshot_outcome(), "partial"));
++    assert(rd(pinf + 16u) == 0x22222222u && rd(h3) == 5u);
++    /* An older save with a PIN1 tail (its pinned block at the same address)
++     * restores into a process that also has high blocks. */
++    {
++        uint32_t at = 0; for (uint32_t i = 0; i + 4u <= n2; i += 1u) { uint32_t w; memcpy(&w, image + i, 4); if (w == 0x324e4950u) at = i; }
++        assert(at);
++        uint32_t lo; memcpy(&lo, image + at + 4, 4); assert(lo == 132352u);
++        memcpy(old, image, at);
++        const uint32_t tag1 = 0x314e4950u; memcpy(old + at, &tag1, 4); memcpy(old + at + 4, &lo, 4);
++        memcpy(old + at + 8, image + at + 12, lo);
++        const uint32_t n1 = at + 8u + lo;
++        reset();
++        psx_mod_memory_alloc(0x20, 16); psx_mod_memory_alloc_pinned(132352u, 16);
++        psx_mod_memory_alloc_high(0x3000u, 16); psx_mod_memory_alloc_high(0x100u, 4096);
++        assert(psx_mod_memory_snapshot_read(old, n1));
++        assert(!strcmp(psx_mod_memory_snapshot_outcome(), "restored"));
++        assert(rd(pinf + 16u) == 0x22222222u && rd(h1) == 0u);
++    }
++    puts("PASS: D17BF6 pinned Expansion 1 top: limits, bounds, PIN1 tail across bump layouts; D17BF8D1 high blocks and PIN2");
 +    return 0;
 +}
 +'''

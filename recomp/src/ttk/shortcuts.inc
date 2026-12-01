@@ -125,7 +125,7 @@ static void mission_givable_scan() {
         }
     }
     const uint32_t enemies=psx_mod_read_word(0x800de720),records=psx_mod_read_word(0x800c56a0);
-    if(records>256 || (records && !valid(enemies,48*records)))return;
+    if(records && !spawner_rows_ok(enemies,records))return;
     for(unsigned i=0;i<records;++i)items|=gives((int16_t)psx_mod_read_half(enemies+48*i+0x2c));
     givable_scan_items=items;givable_scan_ready=true;
     mission_givable(level,items);

@@ -149,6 +149,45 @@ class ProjectUiArt(unittest.TestCase):
         im = Image.open(UI / 'item-frame.png')
         self.assertEqual((im.mode, im.size), ('RGBA', (25, 23)))
 
+@unittest.skipUnless(Image, 'Pillow required')
+class PcPromptIcons(unittest.TestCase):
+    """D19F: assets/ui/prompts is the generator's own drawing, and the game's
+    prompt_icons.inc is those PNGs as 4bpp cells and one palette."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / 'tools/local'))
+        import draw_pc_prompt_icons
+        cls.gen = draw_pc_prompt_icons
+
+    def test_pngs_are_the_generator_drawing(self):
+        drawn = self.gen.build('action')
+        tracked = sorted(p.stem for p in (UI / 'prompts').glob('*.png'))
+        self.assertEqual(tracked, sorted(drawn))
+        for name, im in drawn.items():
+            with Image.open(UI / 'prompts' / f'{name}.png') as png:
+                self.assertEqual(list(png.convert('RGBA').getdata()), list(im.getdata()), name)
+        self.assertIn('key-f11', drawn)
+
+    def test_inc_matches_pngs(self):
+        self.assertEqual((ROOT / 'src/ttk/prompt_icons.inc').read_text(), self.gen.inc_text())
+
+    def test_cells_fit_the_empty_block(self):
+        # rows 54-69, x 995-1019 of the HUD sheet; the D19U2 copy starts at 1020
+        cells = sorted((x, x + words) for _, _, x, words in self.gen.PROMPT_CELLS)
+        self.assertGreaterEqual(cells[0][0], 995)
+        self.assertLessEqual(cells[-1][1], 1020)
+        for (a0, a1), (b0, b1) in zip(cells, cells[1:]):
+            self.assertLessEqual(a1, b0)
+        self.assertEqual(self.gen.PROMPT_CELL_Y, 54)
+        self.assertEqual(self.gen.PROMPT_CLUT, (1008, 213))
+        self.assertLessEqual(len(self.gen.PALETTE), 16)
+        for record, name, x, words in self.gen.PROMPT_CELLS:
+            with Image.open(UI / 'prompts' / f'{name}.png') as im:
+                self.assertEqual(im.height, 16)
+                self.assertLessEqual(im.width, 4 * words)
+        self.assertEqual([r for r, *_ in self.gen.PROMPT_CELLS], [4, 5, 6, 7, 11, 12])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -217,7 +217,13 @@ unchanged. Executable
 
 ### D19F - PC button icons in the exact style of the original prompts
 
-**Todo (opened 2026-10-18).** User request after the D19 menu mockup. The
+**Done (user-accepted 2026-12-01), [note 590](../documentation/590-d19f-pc-prompt-icons.md).** The user
+playtested the title, LOAD GAME, OPTIONS, DISPLAY and in-game menus on the
+real display: the PC keys show throughout. User accepted. Follow-ups: the
+automatic device choice and controller glyph sets (D19F1), the menu polish
+from the same playtest (D19F2).
+
+**Opened 2026-10-18.** User request after the D19 menu mockup. The
 original prompts (SELECT, CONFIRM, CANCEL, CHANGE, DEFAULT...) show PS1 button
 sprites: 16x16, 16-colour, from the HUD sprite table in `SLUS_005.83`
 (Up/Down `0x800c4474`, Cross `0x800c4414`, Square `0x800c4424`, Circle
@@ -253,6 +259,52 @@ sprites at 1x and at in-game scale; every Modernized menu prompt shows the
 key that actually does that action; Vanilla and the controller prompts
 unchanged; provenance and licence recorded.
 
+**Work log 2026-12-01 - art draft 1 (In progress).** Provenance decided:
+the set is original project art, every pixel computed by
+`tools/local/draw_pc_prompt_icons.py` (no disc pixels read; legends for named
+keys in the tracked CC0 3x5 Microfont), so once approved it is tracked under
+`recomp/assets/ui/prompts/`. The disc sprites were studied from the build's
+`ttk-ui.pack`: 16x16 cells, outline `#080808` with a one-pixel bottom-right
+shadow, an eight-step grey ramp `#41`-`#9c` lit from the top left, faint grain,
+a flat one-pixel legend in one colour (11 colours); Up/Down is a flat
+three-grey shape with no outline. Draft 1 has Enter, Escape, Backspace,
+Delete, Space, the Up/Down and Left/Right pairs, four arrow keys, X/C/Z/V, the
+left/right mouse buttons and the wheel, and a generic keycap that widens for
+names (TAB, F7, CTRL, PGUP, SHIFT); Esc and Del are 18x16. Two legend
+variants: A, each key in the colour of the PS1 button it replaces, and B, white.
+In-game scale was measured from captures (2.25x in a 1024x576 window, 24x16 in
+the native 512x240 frame) and the set composited into the pause and title
+prompt bars for review in a private artifact. The menus' prompt map: SELECT
+Up/Down, CHANGE Left/Right, CONFIRM Enter, CANCEL/RETURN/RESUME Escape,
+DEFAULT V. Remaining: the user's choice of art, then the runtime draw path,
+a setting for the PS1 icons, Vanilla and controller prompts unchanged.
+
+**Work log 2026-12-01 - in the game (Needs playtest).** User approved the
+draft-1 set (legend variant A) and asked for an F11 key as well; F11 (18x16) is
+in the set though nothing shows it yet. The 24 PNGs are tracked in
+`recomp/assets/ui/prompts/` (`draw_pc_prompt_icons.py --assets`, a README row);
+`--inc` compiles the six the menus use into `src/ttk/prompt_icons.inc` (4bpp
+cells, one 15-colour palette). Runtime, no new hook and no regeneration: the
+prompt helper `0x8008411c` (69 call sites) draws its button and then its label
+through the text routine the menu already hooks; at that call (return address
+`0x800841a8`, s0 = record * 16) and after our own pages' sprite calls,
+`Guest::pc_icon` retargets the button's POLY_FT4 to the PC cell (UVs, palette,
+an 18-texel key widened to the left) and links a VRAM load of the cell and
+palette in front of it (OT slot 0, the D08A7 method). Cells at rows 54-69,
+x 995-1019 of the HUD sheet, palette (1008,213): the first choice (1008,212)
+turned out to be the D08A32 ammo palette, found by a live survey; with PS1
+icons the block and row 213 read zero in the title, 20 s of play and the
+pause menu. Setting: OPTIONS > CONTROLS > PROMPT ICONS, KEYBOARD (default) or
+PLAYSTATION, live after CONFIRM; profile schema 86 `prompt_icons`,
+`run.py --prompt-icons`, Vanilla `playstation`. Offscreen lab on private
+settings and cards: title, OPTIONS, SOUND (original handler), CONTROLS,
+CHOOSE DIFFICULTY LEVEL, the pause menu and MISSION BRIEFING show the keys,
+pixel-exact; PLAYSTATION and Vanilla show the PS1 buttons. Tests: 298 OK
+(new PcPromptIcons and PromptIconsTest). [Note 590](../documentation/590-d19f-pc-prompt-icons.md).
+Remaining: the user's look on the real display at 180 Hz; the death and
+statistics screens use the same helper path but were not captured; no Delete
+prompt on LOAD GAME yet; controller prompts are D19F1.
+
 ### D19F1 - Prompt icons follow the input device in use
 
 **Todo (opened 2026-10-18).** User request: once controller support (D09)
@@ -270,6 +322,40 @@ Vanilla keeps the original PS1 prompts.
 Modernized prompt shows the device last used and changes within one image
 of switching; no flicker from idle devices; the fixed settings hold;
 Vanilla unchanged.
+
+**Scope extended 2026-12-01** (user playtest of D19F): tell a PlayStation pad
+from an Xbox pad and show that pad's own glyphs, the PlayStation set for
+DualShock / DualSense pads and a new Xbox set (A, B, X, Y and the rest,
+original art in the D19F style) for Xbox pads, switching live between
+keyboard/mouse and either pad as the user moves between them in the same
+menu. The title's PRESS START names the device's key (Enter on the keyboard).
+The PROMPT ICONS setting gains the automatic choice. No Xbox pad is at hand:
+tests use an emulated Xbox controller (a virtual input device reporting an
+Xbox pad's identity) so screenshots show the Xbox set as a real pad would.
+
+### D19F2 - Menu polish: headings, order, scroll bar and new sliders
+
+**Todo (opened 2026-12-01).** The user's D19F playtest notes for the
+Modernized settings pages:
+
+- Section headings inside a page (CAMERA AND AIM, ITEMS, ADVANCED and the
+  rest) in a clearly different colour scheme from the option rows, which
+  they are hard to tell apart from today.
+- WALL BACKFLIP's description says it launches off steep cars and slopes
+  (the car was only the test case): a generic wording for steep slopes and
+  objects.
+- CONTROLS: KEY BINDINGS right below CONTROL SCHEME.
+- The arrow-pair scroll mark on the right overlaps the sliders: a proper
+  scroll bar on the right built around the D19F arrow-pair icon, sliders
+  shortened to make room.
+- The sliders do not fit the menu's look (their pixel density is far from
+  the menu lettering's): a new slider drawing at the right density, original
+  art.
+
+**Acceptance:** the user approves the new heading colours, scroll bar and
+sliders on the real display; the order and wording changes are in; Vanilla
+and the original pages' own sliders unchanged unless the user chooses
+otherwise.
 
 ### D19G - In-game OPTIONS stage 2: key bindings and live display/camera
 

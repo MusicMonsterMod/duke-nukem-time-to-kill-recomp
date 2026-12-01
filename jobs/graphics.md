@@ -2933,6 +2933,10 @@ no emulated cycles for native tiers, the placement file, plus a GPU-skinned
 crowd draw with shared poses and instancing and a native grid. Revised
 child-job order D17BF8A-E (crowd draw first).
 
+2026-12-01 / D17BF8 / V2:
+Scope and decisions: the user moved the horde line to the version after the first release; it leans on level design. D17BF8 and the unfinished D17BF8D2-J are **V2** in the board's Post-release (V2) table, kept and not cancelled. D17BF8A-C and D17BF8D1 stay Done; horde mode stays opt-in (`horde on`) and the default plays as before.
+Remaining limitations / next action: none for the release; resume by selecting a D17BF8 child by ID.
+
 ### D17BF8A - Crowd draw path
 
 **Status: Done (user-accepted 2026-12-01; foundational; the remaining stages continue in D17BF8I). Dependencies: the D17BF8 design.**

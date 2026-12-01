@@ -1,5 +1,17 @@
 # Current status - 2026-10-04
 
+## 2026-12-01 - Closed out: D19F (PC prompt icons)
+
+User accepted after a real-display playtest of the title, LOAD GAME, OPTIONS, DISPLAY and in-game menus. Follow-ups: D19F1 (live keyboard / PlayStation / Xbox prompts) and D19F2 (menu polish from the same playtest).
+
+## 2026-12-01 - D19F PC prompt icons in the menus (Needs playtest)
+
+Modernized menu prompts show the PC keys: Up/Down SELECT, Left/Right CHANGE, Enter CONFIRM, Escape CANCEL/RETURN/RESUME, V DEFAULT, C for Circle, on the original pages (the helper `0x8008411c`, through the existing text hook) and ours alike. The art is the user-approved original set (variant A, 24 icons including F11) in `recomp/assets/ui/prompts/`, compiled into `src/ttk/prompt_icons.inc`; each button's packet is retargeted to a cell in an empty HUD-sheet block (rows 54-69, x 995-1019; palette 1008,213), loaded in front of it every frame. OPTIONS > CONTROLS > PROMPT ICONS (KEYBOARD / PLAYSTATION; schema 86, `run.py --prompt-icons`). No regeneration; savestates unaffected. Offscreen lab: title, OPTIONS, SOUND, CONTROLS, difficulty, pause and briefing show the keys; PLAYSTATION and Vanilla show the PS1 buttons; the block reads zero in play without the icons. 298 tests OK. [Note 590](590-d19f-pc-prompt-icons.md). Remaining: real-display check at 180 Hz and the user's look.
+
+## 2026-12-01 - Board: Post-release (V2) table
+
+The horde jobs (D17BF8, D17BF8D2-J) and the hidden-level jobs (D61C-X) are now **V2**, held for the version after the first release in the board's [Post-release (V2)](../MODERNIZATION_JOBS.md#post-release-v2) table; kept, not cancelled. They are not release prerequisites. See [jobs/log-2026-12.md](../jobs/log-2026-12.md).
+
 ## 2026-12-01 - Closed out: D49H (Laser Gatling auto aim, revive draw, head shots)
 
 User accepted. Three Modernized fixes from the level 9 horde room playtest. AUTO AIM aimed sleeping stand-ins (present at every empty spawn point, not only in horde mode) about 900 units over their bodies, so near ones drew bolts into the ceiling: a stand-in is now aimed at its own aim centre, its wall rule uses the body size, and an auto aimed round wakes it at the shot. After a death and a dnkroz revive Duke could be left in no list the object pass draws, so his muzzle (where every round starts) and his gun stayed at the death point: he is now linked back into his room's actor list when that happens (cause of the detached entry not reproduced; developer `DNTTK_DUKE_LINK_TRACE=1`). An enemy already under the crosshair keeps the crosshair's point instead of its body centre, so head shots land (measured about four times a body hit's damage). Holy Terror's final room was not separately tested. [Work log](../jobs/weapons-combat.md#d49h---laser-gatling-auto-aim-sends-bolts-off-target).

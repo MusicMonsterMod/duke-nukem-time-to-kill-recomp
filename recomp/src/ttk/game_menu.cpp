@@ -398,6 +398,9 @@ std::vector<Screen> make_screens() {
          "STICK CENTRE DEADZONE IN PERCENT",{},20,true,5,50,5},
         {"INVERT CONTROLLER",Section::Controls,"controller_invert_y","DNTTK_CONTROLLER_INVERT_Y",true,
          "MOVING THE RIGHT STICK UP LOOKS DOWN",{{"OFF","0","false"},{"ON","1","true"}},0},
+        // D19F: the menu prompts' buttons (pc_prompts).
+        {"PROMPT ICONS",Section::Controls,"prompt_icons","DNTTK_PROMPT_ICONS",true,"BUTTONS SHOWN IN MENU PROMPTS",
+         {{"KEYBOARD","keyboard","\"keyboard\""},{"PLAYSTATION","playstation","\"playstation\""}},0},
         {"KEY BINDINGS",Section::Controls,nullptr,nullptr,true,"THE KEY OR MOUSE BUTTON FOR EACH ACTION. CONFIRM OPENS THE LIST",
          {{">",">",">"}},0,false,0,0,1,1,true},
     }};
@@ -838,6 +841,22 @@ bool authentic() {
 bool enabled() {
     static const bool v=[]{const char* t=std::getenv("DNTTK_GAME_MENU");return !(t && !std::strcmp(t,"off"));}();
     return v && input_modernized();
+}
+
+// ---- D19F: PC prompt icons ----
+// Modernized menus show the PC keys they answer to (D19D) in place of the PS1
+// prompt buttons: Triangle Escape, Circle C, Cross Enter, Square V, CHANGE
+// Left/Right, SELECT Up/Down. Original art (assets/ui/prompts/), loaded into an
+// empty block of the HUD sheet in front of every button that uses it.
+#include "prompt_icons.inc"
+bool pc_prompts() {
+    if(!enabled()) return false;
+    const char* t=ttk_live_env("DNTTK_PROMPT_ICONS");
+    return !(t && !std::strcmp(t,"playstation"));
+}
+const PromptArt* prompt_art_for(unsigned record) {
+    for(const PromptArt& a:prompt_art) if(a.record==record) return &a;
+    return nullptr;
 }
 
 // ---- D19G: key names ----
@@ -1884,7 +1903,51 @@ struct Guest {
     void prompt(Icon icon,const char* label,int x,int y) {
         const int w=width(label,font_small);
         call(fn_sprite,sprites+16*icon,(uint32_t)(x-w/2-26),(uint32_t)(y-3),0,100);
+        pc_icon(icon);
         say(label,x,y,font_small|centre);
+    }
+    // D19F: the prompt button 0x8008b678 just added (the last 40-byte packet
+    // of the ring at 0x800d67a8, a POLY_FT4 in the HUD sheet's texture page)
+    // drawn as its PC key: the cell's UVs and the shared palette, the quad
+    // widened for an 18-texel key, and a CPU-to-VRAM load of the cell and
+    // palette linked after it in OT slot 0, so the GPU runs it first (the
+    // D08A7 gadget art's way: nothing in VRAM has to survive a level load, a
+    // savestate or a redraw worker).
+    void pc_icon(unsigned record) {
+        if(!ok || !pc_prompts()) return;
+        const PromptArt* art=prompt_art_for(record);
+        if(!art) return;
+        const uint32_t p=psx_mod_read_word(glyph_next)-glyph_size;
+        if(p<0x80010000u || p+glyph_size>0x80200000u) return;
+        if((psx_mod_read_byte(p+7)&0xfcu)!=0x2c || psx_mod_read_half(p+0xe)!=psx_mod_read_half(sprites+16*record)) return;
+        const uint8_t u0=(uint8_t)((art->cell_x%64)*4),u1=(uint8_t)(u0+art->width);
+        const uint8_t v0=(uint8_t)(prompt_cell_y%256),v1=(uint8_t)(v0+16);
+        const uint8_t uv[8]={u0,v0,u1,v0,u0,v1,u1,v1};
+        for(unsigned i=0;i<4;++i) {psx_mod_write_byte(p+0xc+8*i,uv[2*i]);psx_mod_write_byte(p+0xd+8*i,uv[2*i+1]);}
+        psx_mod_write_half(p+0xe,(uint16_t)(prompt_clut_y<<6|prompt_clut_x>>4));
+        // A wider key grows to the left, so the gap to its label stays the original's.
+        if(art->width!=16) for(uint32_t xo:{0x8u,0x18u}) {
+            const int16_t left=(int16_t)psx_mod_read_half(p+xo),right=(int16_t)psx_mod_read_half(p+xo+8);
+            psx_mod_write_half(p+xo,(uint16_t)(right-(right-left)*art->width/16));
+        }
+        // The load: tag, A0 cell (3 + 8 words a VRAM word column), A0 palette
+        // (3 + 8), texture-cache clear; from the same ring, back to its start
+        // when it would pass the end.
+        const unsigned cell_words=8u*art->words,words=1+3+cell_words+3+8+1;
+        uint32_t load=psx_mod_read_word(glyph_next);
+        const uint32_t start=psx_mod_read_word(glyph_next+4),end=psx_mod_read_word(glyph_next+8);
+        if(end<load+4*words) load=start;
+        if(load<0x80010000u || load+4*words>0x80200000u || end<start+4*words) return;
+        psx_mod_write_word(glyph_next,load+4*words);
+        uint32_t a=load;
+        auto put=[&](uint32_t v) {psx_mod_write_word(a,v);a+=4;};
+        put((words-1)<<24|0xffffffu);
+        put(0xa0000000u);put((uint32_t)prompt_cell_y<<16|art->cell_x);put(16u<<16|art->words);
+        for(unsigned i=0;i<cell_words;++i) put((uint32_t)art->cell[2*i+1]<<16|art->cell[2*i]);
+        put(0xa0000000u);put((uint32_t)prompt_clut_y<<16|prompt_clut_x);put(1u<<16|16u);
+        for(unsigned i=0;i<16;i+=2) put((uint32_t)k_prompt_clut[i+1]<<16|k_prompt_clut[i]);
+        put(0x01000000u);
+        call(0x8002bc18,0,load,0,0);
     }
 };
 struct Geometry {int x0,y0,w,h;};
@@ -2024,7 +2087,7 @@ void draw_settings(Guest& g,const Geometry& geo) {
     }
     if(tight) {
         // Scroll marks: the SELECT button beside the list while rows are hidden.
-        if(top>0 || last<n-1) g.call(fn_sprite,sprites+16*icon_select,(uint32_t)(geo.w/2-geo.w/8),(uint32_t)(y0+spacing*vis/2-8),0,100);
+        if(top>0 || last<n-1) {g.call(fn_sprite,sprites+16*icon_select,(uint32_t)(geo.w/2-geo.w/8),(uint32_t)(y0+spacing*vis/2-8),0,100);g.pc_icon(icon_select);}
     }
     const Row& r=s.rows[cursor];
     std::string desc=r.desc;
@@ -2068,7 +2131,7 @@ void draw_keys(Guest& g,const Geometry& geo) {
         }
     }
     if(top>0 || top+key_rows_visible<key_row_count)
-        g.call(fn_sprite,sprites+16*icon_select,(uint32_t)(geo.w/2-geo.w/8),(uint32_t)(y0+spacing*key_rows_visible/2-8),0,100);
+        {g.call(fn_sprite,sprites+16*icon_select,(uint32_t)(geo.w/2-geo.w/8),(uint32_t)(y0+spacing*key_rows_visible/2-8),0,100);g.pc_icon(icon_select);}
     std::string desc=key_note;
     std::vector<std::string> lines;
     if(!desc.empty()) wrap(g,desc.c_str(),geo.w*3/4,lines);
@@ -2417,7 +2480,7 @@ void draw_load(Guest& g,const Geometry& geo,bool save=false) {
         } else {g.say_dim(number,x,y,font_small);g.say_dim(name.c_str(),x+28,y,font_small);}
     }
     if(top>0 || top+load_rows_visible<SAVESTATE_SLOTS)
-        g.call(fn_sprite,sprites+16*icon_select,(uint32_t)(x-26),(uint32_t)(y0+spacing*load_rows_visible/2-8),0,100);
+        {g.call(fn_sprite,sprites+16*icon_select,(uint32_t)(x-26),(uint32_t)(y0+spacing*load_rows_visible/2-8),0,100);g.pc_icon(icon_select);}
     // 4:3 on screen: the menu area is 4:3, so w = h * geo.w / geo.h.
     const SlotInfo& s=slot_info[cursor];
     const int cx=geo.w/4+12, th=84, tw=th*geo.w/geo.h, ty=-68;
@@ -3775,6 +3838,15 @@ bool game_menu_saved(int slot) {
 // and 2 with the text call 0x8008b454: the call draws the string's empty end
 // instead. The title above them stays, as on PRESS START that follows.
 namespace ttk {
+// D19F: the original's own prompts (the helper 0x8008411c on every menu page)
+// call the text with the label right after their button; s0 is the record
+// index * 16 there.
+void prompt_text_entry(CPUState* cpu) {
+    if(cpu->gpr[31]!=0x800841a8u) return;
+    ensure_init();
+    if(!authentic() || !pc_prompts()) return;
+    Guest g(cpu);g.pc_icon(cpu->gpr[16]>>4);
+}
 void card_text_entry(CPUState* cpu) {
     if(!enabled() || psx_mod_read_half(game_mode)!=0) return;
     const uint32_t ra=cpu->gpr[31];
@@ -3805,7 +3877,7 @@ TTK_REGISTER(register_ttk_game_menu, TTK_RANK_GAME_MENU) {
     for(uint32_t a:{ttk::fn_death_update,ttk::fn_death_update_alt})
         psx_mod_register_function_entry_plugin("ttk.game.menu",a,[](CPUState* cpu,uint32_t){ttk::death_update_entry(cpu);});
     // D19K: the startup memory card texts. D20B: the statistics screen's.
-    psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::fn_text,[](CPUState* cpu,uint32_t){ttk::card_text_entry(cpu);ttk::stats_text_entry(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::fn_text,[](CPUState* cpu,uint32_t){ttk::card_text_entry(cpu);ttk::stats_text_entry(cpu);ttk::prompt_text_entry(cpu);});
     // D20B: gameplay's exit (the level's last image) and the statistics screen's flip.
     psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::gameplay_exit,[](CPUState*,uint32_t){ttk::gameplay_exit_entry();});
     psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::flip,[](CPUState* cpu,uint32_t){ttk::stats_flip(cpu);});

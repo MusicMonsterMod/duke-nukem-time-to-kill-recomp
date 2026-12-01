@@ -2288,8 +2288,13 @@ operable after rebinding. Vanilla keeps the different original keys below. Escap
 
 #### Menu keys (Modernized)
 
-The original menus show PlayStation buttons. In Modernized the keyboard works
-the same way on every menu screen:
+In Modernized the menu prompts show the keys that do each action (D19F):
+Up / Down for SELECT, Left / Right for CHANGE, Enter for CONFIRM, Escape
+for CANCEL, RETURN and RESUME, V for DEFAULT and C where a screen shows
+Circle. **OPTIONS > CONTROLS > PROMPT ICONS** chooses **KEYBOARD** (the
+default) or **PLAYSTATION** (the original PS1 buttons); `run.py
+--prompt-icons keyboard|playstation` saves the same choice. Vanilla keeps the
+PS1 buttons. The keyboard works the same way on every menu screen:
 
 | Key | In the menus |
 | --- | --- |
@@ -2474,8 +2479,9 @@ the original's style:
   MASTER uses the existing host volume, including its numpad shortcuts.
   Modernized keeps level music playing under speech, with independent MUSIC
   and SPEECH levels. Vanilla retains the original alternating playback.
-- **CONTROLS**: mouse sensitivity (slider), invert mouse and **KEY
-  BINDINGS** (below).
+- **CONTROLS**: mouse sensitivity (slider), invert mouse, **PROMPT ICONS**
+  (KEYBOARD or PLAYSTATION buttons in the menu prompts, see Menu keys) and
+  **KEY BINDINGS** (below).
 - **DISPLAY**: window (windowed / borderless / exclusive), resolution,
   widescreen, frame rate, renderer (Polymorph / Classic), first-person FOV,
   camera distance, **LEVEL STATS** and **FPS** (see Level stats below).

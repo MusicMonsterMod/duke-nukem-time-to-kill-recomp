@@ -1271,6 +1271,10 @@ Vanilla keeps XXX.
 **Acceptance (unchanged):** the jetpack sounds as in a shipped level, by the
 user's ear; plus the user's look at the skies, totems, Modern 4 props and water.
 
+2026-12-01 / D61C-X / V2:
+Scope and decisions: the user moved the hidden-level follow-ups (D61C-X, Modern 4 and True Grit) to the version after the first release; they lean on level design. They are **V2** in the board's Post-release (V2) table, kept and not cancelled. D61, D61A and D61B stay Done.
+Remaining limitations / next action: none for the release; resume by selecting one by ID.
+
 ### D61C - The surfacing breath, a scuba remnant
 
 **Status: Todo (filed 2026-11-26 by D61B; the user: when Duke surfaces

@@ -161,16 +161,35 @@ class PcPromptIcons(unittest.TestCase):
         cls.gen = draw_pc_prompt_icons
 
     def test_pngs_are_the_generator_drawing(self):
-        drawn = self.gen.build('action')
+        drawn = {**self.gen.build('action'), **self.gen.build_xbox()}  # D19F1: the Xbox set too
         tracked = sorted(p.stem for p in (UI / 'prompts').glob('*.png'))
         self.assertEqual(tracked, sorted(drawn))
         for name, im in drawn.items():
             with Image.open(UI / 'prompts' / f'{name}.png') as png:
                 self.assertEqual(list(png.convert('RGBA').getdata()), list(im.getdata()), name)
         self.assertIn('key-f11', drawn)
+        for _, name in self.gen.XBOX_CELLS:
+            self.gen.indexed(Image.open(UI / 'prompts' / f'{name}.png'), self.gen.XBOX_PALETTE)
 
     def test_inc_matches_pngs(self):
         self.assertEqual((ROOT / 'src/ttk/prompt_icons.inc').read_text(), self.gen.inc_text())
+
+    def test_menu_art_pngs_and_block(self):
+        # D19F2: sliders and scroll bar, rows 96-107 from x 993, palettes 214-215
+        cells = self.gen.menu_cells()
+        tracked = sorted(p.stem for p in (UI / 'menu').glob('*.png'))
+        self.assertEqual(tracked, sorted(cells))
+        for name, tex in cells.items():
+            with Image.open(UI / 'menu' / f'{name}.png') as png:
+                self.assertEqual(list(png.convert('RGBA').getdata()), list(self.gen.menu_image(tex).getdata()), name)
+        spans = sorted((x, x + w, row, row + len(cells[n])) for n, x, row, w in self.gen.MENU_ART)
+        for i, a in enumerate(spans):
+            self.assertGreaterEqual(a[0], 993)
+            self.assertLessEqual(a[1], 1012)
+            self.assertLessEqual(a[3], 12)
+            for b in spans[i + 1:]:
+                self.assertFalse(a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3], (a, b))
+        self.assertEqual(len(self.gen.MENU_PALETTE), 16)
 
     def test_cells_fit_the_empty_block(self):
         # rows 54-69, x 995-1019 of the HUD sheet; the D19U2 copy starts at 1020

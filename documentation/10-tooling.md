@@ -805,3 +805,16 @@ savestate loads). Both lab tools run another tree's executable from
   from a mark screenshot). Two lab games started at the same moment can
   refuse to launch ("cannot publish state"); start them a little apart.
   See [note 573](573-d36o-weapon-model-survey.md).
+
+## virtual_pad.py (D19F1)
+
+`recomp/tools/local/virtual_pad.py xbox|dualsense` creates a Linux uinput
+gamepad with a real pad's USB identity (Xbox 360 045e:028e, DualSense
+054c:0ce6), so SDL types it as that pad, for tests on a machine without one.
+Commands on stdin: `tap a`, `tap dpad_down`, `hold b`, `release b`,
+`stick lx 30000`, `quit`; `VirtualPad` is importable. SDL's HIDAPI driver
+claims Sony's identity and then ignores an evdev device with it: run the
+test game with `SDL_JOYSTICK_HIDAPI=0` for a virtual DualSense. The game opens
+two pads at most, so a real pad that is connected takes a slot first.
+`DNTTK_PROMPT_TRACE=1` logs each change of the prompts' device with SDL's pad
+type.

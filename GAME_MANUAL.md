@@ -2291,10 +2291,14 @@ operable after rebinding. Vanilla keeps the different original keys below. Escap
 In Modernized the menu prompts show the keys that do each action (D19F):
 Up / Down for SELECT, Left / Right for CHANGE, Enter for CONFIRM, Escape
 for CANCEL, RETURN and RESUME, V for DEFAULT and C where a screen shows
-Circle. **OPTIONS > CONTROLS > PROMPT ICONS** chooses **KEYBOARD** (the
-default) or **PLAYSTATION** (the original PS1 buttons); `run.py
---prompt-icons keyboard|playstation` saves the same choice. Vanilla keeps the
-PS1 buttons. The keyboard works the same way on every menu screen:
+Circle. **OPTIONS > CONTROLS > PROMPT ICONS** is **AUTOMATIC** by default:
+the prompts follow the device you used last and switch at once, the PC keys
+after a key, click or mouse move, the PlayStation buttons after a PlayStation
+pad press and A / B / X / Y with the D-pad after an Xbox (or other) pad
+press. The title reads PRESS ENTER while you are on the keyboard. KEYBOARD,
+PLAYSTATION and XBOX fix one set; `run.py --prompt-icons
+automatic|keyboard|playstation|xbox` saves the same choice. Vanilla keeps
+the PS1 buttons. The keyboard works the same way on every menu screen:
 
 | Key | In the menus |
 | --- | --- |
@@ -2479,9 +2483,9 @@ the original's style:
   MASTER uses the existing host volume, including its numpad shortcuts.
   Modernized keeps level music playing under speech, with independent MUSIC
   and SPEECH levels. Vanilla retains the original alternating playback.
-- **CONTROLS**: mouse sensitivity (slider), invert mouse, **PROMPT ICONS**
-  (KEYBOARD or PLAYSTATION buttons in the menu prompts, see Menu keys) and
-  **KEY BINDINGS** (below).
+- **CONTROLS**: control scheme, **KEY BINDINGS** (below), mouse sensitivity
+  (slider), invert mouse and **PROMPT ICONS** (AUTOMATIC, KEYBOARD,
+  PLAYSTATION or XBOX buttons in the menu prompts, see Menu keys).
 - **DISPLAY**: window (windowed / borderless / exclusive), resolution,
   widescreen, frame rate, renderer (Polymorph / Classic), first-person FOV,
   camera distance, **LEVEL STATS** and **FPS** (see Level stats below).

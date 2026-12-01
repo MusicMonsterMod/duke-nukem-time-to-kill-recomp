@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-01 - Closed out: D19F1 and D19F2
+
+User accepted after a real-display playtest: the prompts switched live between the keyboard and a PlayStation 5 pad; silver headings, scroll bar and the new sliders with the radiation-disc knob approved. The Xbox set was tested only with an emulated pad: D19F3 (backlog) checks it on a real Xbox controller before release.
+
+## 2026-12-01 - D19F1 and D19F2 (Needs playtest)
+
+D19F1: Modernized menu prompts follow the device used last, the PC keys, a PlayStation pad's disc buttons or a new original Xbox set, switching at once; PRESS ENTER on the keyboard; OPTIONS > CONTROLS > PROMPT ICONS AUTOMATIC (default), KEYBOARD, PLAYSTATION, XBOX (schema 87). Tested with emulated Xbox 360 and DualSense pads (`recomp/tools/local/virtual_pad.py`). D19F2: silver section headings, KEY BINDINGS second on CONTROLS, WALL BACKFLIP worded for slopes and objects, new sliders at the lettering's density and a scroll bar with the arrow keys. [Note 591](591-d19f1-d19f2-device-prompts-and-menu-polish.md). 300 tests OK. Remaining: the user's look on the real display and a real Xbox pad.
+
 ## 2026-12-01 - Closed out: D19F (PC prompt icons)
 
 User accepted after a real-display playtest of the title, LOAD GAME, OPTIONS, DISPLAY and in-game menus. Follow-ups: D19F1 (live keyboard / PlayStation / Xbox prompts) and D19F2 (menu polish from the same playtest).

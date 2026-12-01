@@ -556,8 +556,43 @@ bool input_rejump_held() {
     return true;
 }
 
+// ---- D19F1: the prompts' device ----
+static std::atomic<int> prompt_device{(int)PromptDevice::Keyboard};
+static double prompt_mouse_travel;static uint64_t prompt_mouse_at;
+PromptDevice input_prompt_device() {return (PromptDevice)prompt_device.load(std::memory_order_relaxed);}
+static void prompt_keyboard_event(const SDL_Event& e) {
+    if((e.type==SDL_KEYDOWN && !e.key.repeat) || e.type==SDL_MOUSEBUTTONDOWN || e.type==SDL_MOUSEWHEEL) {
+        prompt_device.store((int)PromptDevice::Keyboard,std::memory_order_relaxed);prompt_mouse_travel=0;return;
+    }
+    if(e.type==SDL_MOUSEMOTION) {
+        // a resting hand's twitch never switches: 24 px within 300 ms does
+        const uint64_t now=SDL_GetTicks();
+        if(now-prompt_mouse_at>300) prompt_mouse_travel=0;
+        prompt_mouse_at=now;
+        prompt_mouse_travel+=std::fabs((double)e.motion.xrel)+std::fabs((double)e.motion.yrel);
+        if(prompt_mouse_travel>24) prompt_device.store((int)PromptDevice::Keyboard,std::memory_order_relaxed);
+    }
+}
+static void prompt_pad_sample(unsigned seat,SDL_GameController* handle,uint32_t buttons,const int16_t* axes) {
+    static uint32_t previous[2];static uint8_t pushed[2];
+    uint8_t now=0;
+    for(int a=0;a<4;++a) if(axes[a]>16384 || axes[a]<-16384) now|=1u<<a;
+    for(int a=4;a<6;++a) if(axes[a]>16384) now|=1u<<a;
+    const bool fresh=(buttons&~previous[seat]) || (now&~pushed[seat]);
+    previous[seat]=buttons;pushed[seat]=now;
+    if(!fresh || !handle) return;
+    const auto type=SDL_GameControllerGetType(handle);
+    const bool playstation=type==SDL_CONTROLLER_TYPE_PS3 || type==SDL_CONTROLLER_TYPE_PS4 || type==SDL_CONTROLLER_TYPE_PS5;
+    const int next=(int)(playstation?PromptDevice::PlayStation:PromptDevice::Xbox);
+    static const bool trace=std::getenv("DNTTK_PROMPT_TRACE")!=nullptr;
+    if(trace && prompt_device.load()!=next) std::fprintf(stderr,"[TTK prompts] seat %u type %d: %s\n",seat,(int)type,playstation?"playstation":"xbox");
+    prompt_device.store(next,std::memory_order_relaxed);
+    prompt_mouse_travel=0;
+}
+
 void input_event(const SDL_Event& e) {
     if (!window) return;
+    prompt_keyboard_event(e); // D19F1
 #if defined(PSX_SDL3)
     if ((e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_MINIMIZED)
         && e.window.windowID == SDL_GetWindowID(window)) {
@@ -853,6 +888,7 @@ void input_controller_sample(SDL_GameController* pad, SDL_GameController* second
         for(int b=0;b<SDL_CONTROLLER_BUTTON_MAX;++b)
             if(SDL_GameControllerGetButton(handle,(SDL_GameControllerButton)b))sample.buttons|=1u<<b;
         for(int a=0;a<6;++a)sample.axes[a]=SDL_GameControllerGetAxis(handle,(SDL_GameControllerAxis)a);
+        prompt_pad_sample(seat,handle,sample.buttons,sample.axes); // D19F1
     }
     const auto& sample=controller_samples[0];
     controller_connections.store(connections);

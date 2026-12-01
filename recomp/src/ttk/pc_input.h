@@ -12,6 +12,11 @@ enum Action {
 };
 enum class Context { Menu, Gameplay };
 enum class Device { None, Keyboard, Mouse, Controller };
+// D19F1: the device the player used last, for the menu prompts: a key, click,
+// wheel or a real mouse move is the keyboard; a new pad button or a stick
+// past half travel is that pad, by its type.
+enum class PromptDevice { Keyboard, PlayStation, Xbox };
+PromptDevice input_prompt_device();
 struct InputFrame {
     uint64_t sequence = 0, epoch = 0;
     double total_x = 0, total_y = 0;

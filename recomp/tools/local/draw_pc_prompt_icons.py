@@ -278,6 +278,198 @@ def build(legend):
     return {k: v.image() for k, v in icons.items()}
 
 
+# ---- D19F1: the Xbox set ----
+# Round buttons in the disc buttons' own shape and bevel, the letters as
+# one-pixel lines in the Xbox colours; a plus-shaped D-pad in the SELECT
+# sprite's flat greys with the two used arms marked.
+XBOX_INK = {'A': (0x20, 0xd8, 0x20), 'B': (0xff, 0x20, 0x20), 'X': (0x20, 0x80, 0xff), 'Y': (0xff, 0xd0, 0x00)}
+LETTERS = {
+    'A': ['..#..', '.#.#.', '#...#', '#...#', '#####', '#...#', '#...#'],
+    'B': ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
+    'X': BIG['X'],
+    'Y': ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'],
+}
+
+
+def round_button(letter, salt):
+    ic = Icon()
+    body = {(x, y) for y in range(1, 14) for x in range(2, 15) if (x - 8) ** 2 + (y - 7) ** 2 <= 41}
+    ic.dome(body, lo=0.0, hi=7.0, salt=salt)
+    ic.outline(body)
+    ic.ink(bitmap(LETTERS[letter], 6, 4), XBOX_INK[letter])
+    return ic
+
+
+def dpad(vertical=True):
+    ic = Icon()
+    dark, mid, light = FLAT
+    arm = {(x, y) for y in range(1, 15) for x in range(6, 11)} | {(x, y) for y in range(5, 10) for x in range(2, 15)}
+    used = (lambda x, y: y < 5 or y > 9) if vertical else (lambda x, y: x < 6 or x > 10)
+    centre = lambda x, y: 6 <= x <= 10 and 5 <= y <= 9
+    for (x, y) in arm:
+        edge = (x + 1, y) not in arm or (x, y + 1) not in arm
+        if used(x, y):
+            ic.px[(x, y)] = mid if edge else light
+        else:
+            ic.px[(x, y)] = mid if centre(x, y) else dark
+    marks = [(8, 2), (7, 3), (8, 3), (9, 3), (8, 12), (7, 11), (8, 11), (9, 11)]
+    if not vertical:
+        # centred on the horizontal arm (rows 5-9) and mirrored: arms x 2-5 and 11-14
+        marks = [(3, 7), (4, 6), (4, 7), (4, 8), (13, 7), (12, 6), (12, 7), (12, 8)]
+    ic.ink(set(marks), dark)
+    return ic
+
+
+def build_xbox():
+    icons = {'xbox-y': round_button('Y', 41), 'xbox-b': round_button('B', 42), 'xbox-a': round_button('A', 43),
+             'xbox-x': round_button('X', 44), 'xbox-dpad-lr': dpad(False), 'xbox-dpad-ud': dpad(True)}
+    return {k: v.image() for k, v in icons.items()}
+
+
+# ---- D19F2: menu sliders and scroll bar ----
+# One 16-colour palette: transparent, outline, the eight greys, the fill
+# (the menu lettering's gold; the highlighted row swaps in its blue) and a
+# dark groove. Cells in the HUD sheet's empty block rows 96-107, x 993-1011.
+GOLD = [(0xf8, 0xb0, 0x38), (0xf8, 0x98, 0x00), (0xc0, 0x78, 0x00)]
+BLUE = [(0x18, 0xa8, 0xf8), (0x00, 0x98, 0xe0), (0x00, 0x80, 0xc0)]
+GROOVE = [(0x1c, 0x1c, 0x1c), (0x26, 0x26, 0x26), (0x34, 0x34, 0x34)]
+MENU_PALETTE = [None, OUTLINE] + RAMP + GOLD + GROOVE
+MENU_BLUE = [None, OUTLINE] + RAMP + BLUE + GROOVE
+MENU_CELL_Y, MENU_CLUTS = 96, ((1008, 214), (1008, 215))
+HEADING_CLUT = (1008, 216)
+# The section headings' ramp (project palette, neutral silver, apart from the
+# rows' gold and the highlight's blue), applied by brightness to the
+# lettering's own palette at run time.
+SILVER = ['000000', '101012', '1c1c20', '2c2c30', '484850', '60606a', '787882', '90909a', 'a4a4ae',
+          'b8b8c0', 'c8c8d0', 'd8d8de', 'e4e4ea', 'f0f0f4', 'fcfcff', '000000']
+O, F1, F2, F3, G1, G2, G3 = 1, 10, 11, 12, 13, 14, 15
+MENU_ART = [  # name, VRAM x, row offset, words
+    ('track-full', 993, 0, 4), ('track-empty', 993, 6, 4), ('knob', 997, 0, 3),
+    ('cap-left-full', 1000, 0, 1), ('cap-left-empty', 1000, 6, 1),
+    ('cap-right-full', 1001, 0, 1), ('cap-right-empty', 1001, 6, 1),
+    ('groove', 1002, 0, 2), ('thumb-top', 1002, 8, 2),
+    ('thumb-mid', 1004, 0, 2), ('thumb-bottom', 1004, 2, 2),
+    ('arrow-up', 1006, 0, 3), ('arrow-down', 1009, 0, 3)]
+
+
+def grid(rows):
+    return [[{'.': 0, 'O': O, 'a': F1, 'b': F2, 'c': F3, 'x': G1, 'y': G2, 'z': G3}.get(ch, None) if ch in '.Oabcxyz'
+             else 2 + int(ch) for ch in row] for row in rows]
+
+
+def menu_cells():
+    """Texel grids (indices into MENU_PALETTE) of the slider and scroll-bar pieces."""
+    cells = {
+        # a 16-texel run of the track: outline, three fill rows, outline, shadow
+        'track-full': grid(['O' * 16, 'a' * 16, 'b' * 16, 'c' * 16, 'O' * 16, 'O' * 16]),
+        'track-empty': grid(['O' * 16, 'x' * 16, 'y' * 16, 'z' * 16, 'O' * 16, 'O' * 16]),
+        'cap-left-full': grid(['.O', 'Oa', 'Ob', 'Oc', 'OO', '.O']),
+        'cap-left-empty': grid(['.O', 'Ox', 'Oy', 'Oz', 'OO', '.O']),
+        'cap-right-full': grid(['O..', 'cO.', 'cOO', 'cOO', 'OOO', 'OO.']),
+        'cap-right-empty': grid(['O..', 'zO.', 'zOO', 'zOO', 'OOO', 'OO.']),
+        # the vertical groove, 8 rows a run: outline, dark to light, outline, shadow
+        'groove': grid(['Oxyyyz' + 'OO'] * 8),
+        'thumb-top': grid(['.OOOOO..', 'O76665OO', 'O65554OO']),
+        'thumb-mid': grid(['O65543OO'] * 2),
+        'thumb-bottom': grid(['O54432OO', 'O32210OO', '.OOOOOOO', '..OOOOO.']),
+    }
+    # The knob: the title's radiation disc redrawn small (original pixels):
+    # a lit metal rim, three light blades with dark gaps, the hub in the fill
+    # colour (gold, blue on the highlighted row).
+    import math
+    knob = [[0] * 12 for _ in range(12)]
+    cx, cy, r = 5.0, 5.0, 4.75
+    body = {(x, y) for y in range(12) for x in range(12) if (x - cx) ** 2 + (y - cy) ** 2 <= r * r}
+    for (x, y) in body:
+        d = math.hypot(x - cx, y - cy)
+        light = 0.5 - ((x - cx) + (y - cy)) / (4 * r)        # lit from the top left
+        if (x, y) == (5, 5):                                   # hub
+            knob[y][x] = F1
+            continue
+        if d > r - 1.0:                                        # rim
+            lv = 1.8 + 3.4 * light
+        elif d < 1.1:                                          # dark ring round the hub
+            lv = 0.3
+        else:
+            a = (math.degrees(math.atan2(-(y - cy), x - cx)) - 90) % 120
+            blade = a < 30 or a > 90                           # three 60-degree blades, one up
+            lv = (5.2 + 2.6 * light) if blade else 0.2
+        knob[y][x] = 2 + max(0, min(7, round(lv)))
+    ring = set()
+    for (x, y) in body:
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                ring.add((x + dx, y + dy))
+        ring.add((x + 1, y + 2)); ring.add((x + 2, y + 1))
+    for (x, y) in ring - body:
+        if 0 <= x < 12 and 0 <= y < 12:
+            knob[y][x] = O
+    cells['knob'] = knob
+    # Scroll ends: the two keys of the D19F Up/Down pair.
+    pair = arrow_pair(True).image()
+    for name, top in (('arrow-up', 1), ('arrow-down', 8)):
+        g = []
+        for y in range(top, top + 7):
+            row = []
+            for x in range(3, 14):
+                r, gg, b, a = pair.getpixel((x, y))
+                row.append(0 if not a else 2 + RAMP.index((r, gg, b)))
+            g.append(row)
+        cells[name] = g
+    return cells
+
+
+def menu_image(texels, palette=MENU_PALETTE):
+    h, w = len(texels), max(len(r) for r in texels)
+    im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    for y, row in enumerate(texels):
+        for x, i in enumerate(row):
+            if i:
+                im.putpixel((x, y), palette[i] + (255,))
+    return im
+
+
+def silver15():
+    return [bgr15(tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))) for h in SILVER]
+
+
+def menu_inc_lines():
+    cells = menu_cells()
+    lines = ['// D19F2 menu sliders and scroll bar (assets/ui/menu/): cells in the HUD',
+             '// sheet block rows 96-107 from x 993, palettes A (gold fill) and B (blue).',
+             f'static constexpr uint16_t menu_cell_x={MENU_ART[0][1]},menu_cell_y={MENU_CELL_Y},menu_block_words=19,menu_block_rows=12;',
+             f'static constexpr uint16_t menu_clut_x={MENU_CLUTS[0][0]},menu_clut_y={MENU_CLUTS[0][1]},menu_blue_clut_y={MENU_CLUTS[1][1]};',
+             f'static constexpr uint16_t heading_clut_x={HEADING_CLUT[0]},heading_clut_y={HEADING_CLUT[1]};']
+    for tag, pal in (('menu', MENU_PALETTE), ('menu_blue', MENU_BLUE)):
+        lines.append(f'static const uint16_t k_{tag}_clut[16]={{' + ','.join(f'0x{v:04x}u' for v in [0] + [bgr15(c) for c in pal[1:]]) + '};')
+    lines.append('static const uint16_t k_heading_ramp[16]={' + ','.join(f'0x{v:04x}u' for v in silver15()) + '};')
+    block = [[0] * (19 * 4) for _ in range(12)]
+    for name, x, row, words in MENU_ART:
+        tex = cells[name]
+        assert len(tex) + row <= 12 and max(len(r) for r in tex) <= 4 * words, name
+        for y, r in enumerate(tex):
+            for xx, i in enumerate(r):
+                block[row + y][(x - 993) * 4 + xx] = i
+    words = []
+    for r in block:
+        words += [r[4 * i] | r[4 * i + 1] << 4 | r[4 * i + 2] << 8 | r[4 * i + 3] << 12 for i in range(19)]
+    lines.append(f'static const uint16_t k_menu_block[{len(words)}]={{  // 19 VRAM words x 12 rows')
+    for i in range(0, len(words), 19):
+        lines.append('    ' + ','.join(f'0x{v:04x}u' for v in words[i:i + 19]) + ',')
+    lines.append('};')
+    lines.append('struct MenuArt {uint16_t x,y,w,h;};  // VRAM x (words), row, texels')
+    for name, x, row, wds in MENU_ART:
+        tex = cells[name]
+        lines.append(f'static constexpr MenuArt art_{name.replace("-", "_")}={{{x},{MENU_CELL_Y + row},{max(len(r) for r in tex)},{len(tex)}}};')
+    return lines
+
+
+def write_menu(out):
+    out.mkdir(parents=True, exist_ok=True)
+    for name, tex in menu_cells().items():
+        menu_image(tex).save(out / f'{name}.png')
+
+
 ASSETS = ROOT / 'assets/ui/prompts'
 INC = ROOT / 'src/ttk/prompt_icons.inc'
 # The prompt cells: an empty block of the HUD sheet (/DATA/FONTS.RAW at VRAM
@@ -289,14 +481,18 @@ PROMPT_CELLS = [  # record, image, VRAM x, words
     (7, 'key-v', 1008, 4), (11, 'leftright', 1012, 4), (12, 'updown', 1016, 4)]
 PROMPT_CELL_Y, PROMPT_CLUT = 54, (1008, 213)
 PALETTE = [None, OUTLINE] + RAMP + [INK[k] for k in ('cross', 'triangle', 'circle', 'square', 'white')]
+# The Xbox set: the same records and cells, its own palette (one set draws at a time).
+XBOX_CELLS = [(4, 'xbox-y'), (5, 'xbox-b'), (6, 'xbox-a'), (7, 'xbox-x'), (11, 'xbox-dpad-lr'), (12, 'xbox-dpad-ud')]
+XBOX_PALETTE = [None, OUTLINE] + RAMP + [XBOX_INK[k] for k in 'ABXY']
 
 
 def bgr15(rgb):
     return (rgb[0] >> 3) | (rgb[1] >> 3) << 5 | (rgb[2] >> 3) << 10
 
 
-def indexed(im):
+def indexed(im, palette=None):
     """Texel indices into PALETTE; transparent is 0."""
+    palette = palette or PALETTE
     im = im.convert('RGBA')
     out = []
     for y in range(im.height):
@@ -306,7 +502,7 @@ def indexed(im):
             if a == 0:
                 row.append(0)
                 continue
-            row.append(PALETTE.index((r, g, b)))  # raises on a colour outside the set
+            row.append(palette.index((r, g, b)))  # raises on a colour outside the set
         out.append(row)
     return out
 
@@ -338,12 +534,37 @@ def inc_text(folder=ASSETS):
     lines.append('static constexpr PromptArt prompt_art[]={')
     lines += table
     lines.append('};')
+    # D19F1: the Xbox set in the same cells, with its own palette
+    xclut = [0] + [bgr15(c) for c in XBOX_PALETTE[1:]]
+    xclut += [0] * (16 - len(xclut))
+    lines.append('static const uint16_t k_xbox_clut[16]={' + ','.join(f'0x{v:04x}u' for v in xclut) + '};')
+    xtable = []
+    cell_of = {record: (x, words) for record, _, x, words in PROMPT_CELLS}
+    for record, name in XBOX_CELLS:
+        x, words = cell_of[record]
+        im = Image.open(folder / f'{name}.png')
+        tex = indexed(im, XBOX_PALETTE)
+        cells = []
+        for row in tex:
+            row = row + [0] * (4 * words - len(row))
+            cells += [row[4 * i] | row[4 * i + 1] << 4 | row[4 * i + 2] << 8 | row[4 * i + 3] << 12 for i in range(words)]
+        ident = 'k_prompt_' + name.replace('-', '_')
+        lines.append(f'static const uint16_t {ident}[{len(cells)}]={{  // {name}.png, {im.width}x{im.height}')
+        for i in range(0, len(cells), words * 2):
+            lines.append('    ' + ','.join(f'0x{v:04x}u' for v in cells[i:i + words * 2]) + ',')
+        lines.append('};')
+        xtable.append(f'    {{{record},{x},{words},{im.width},{ident}}},  // {name}')
+    lines.append('static constexpr PromptArt xbox_art[]={')
+    lines += xtable
+    lines.append('};')
+    lines += menu_inc_lines()
     return '\n'.join(lines) + '\n'
 
 
 def write_set(out, legend='action'):
     out.mkdir(parents=True, exist_ok=True)
     icons = build(legend)
+    icons.update(build_xbox())
     for name, im in icons.items():
         im.save(out / f'{name}.png')
     (out / 'icons.json').write_text(json.dumps({k: list(v.size) for k, v in icons.items()}, indent=2) + '\n')
@@ -358,6 +579,7 @@ def main():
     args = ap.parse_args()
     if args.assets:
         write_set(ASSETS)
+        write_menu(ROOT / 'assets/ui/menu')
         print(ASSETS)
     if args.inc:
         INC.write_text(inc_text())

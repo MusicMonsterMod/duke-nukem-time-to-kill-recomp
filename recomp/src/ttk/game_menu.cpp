@@ -69,6 +69,7 @@
 #include <cmath>
 #include "host_osd.h"
 #include "live_env.h"
+#include "gpu.h"
 #include "cpu_state.h"
 #include "mod_plugins.h"
 #include "code_identity.h"
@@ -385,6 +386,9 @@ std::vector<Screen> make_screens() {
         {"CONTROL SCHEME",Section::Controls,"scheme","DNTTK_CONTROL_SCHEME",true,
          "ALSO SETS AIM, MARKER AND JUMP. TWEAK AFTERWARD",
          {{"MODERN","modern","\"modern\""},{"LEGACY","legacy","\"legacy\""}},0},
+        // D19F2: KEY BINDINGS right below CONTROL SCHEME.
+        {"KEY BINDINGS",Section::Controls,nullptr,nullptr,true,"THE KEY OR MOUSE BUTTON FOR EACH ACTION. CONFIRM OPENS THE LIST",
+         {{">",">",">"}},0,false,0,0,1,1,true},
         {"MOUSE SENSITIVITY",Section::Controls,"mouse_sensitivity","DNTTK_MOUSE_SENSITIVITY",true,
          "HOW FAR THE CAMERA TURNS FOR EACH MOUSE MOVE",{},12,true,1,200,1,0.01},
         {"INVERT MOUSE",Section::Controls,"invert_y","DNTTK_MOUSE_INVERT_Y",true,
@@ -399,10 +403,8 @@ std::vector<Screen> make_screens() {
         {"INVERT CONTROLLER",Section::Controls,"controller_invert_y","DNTTK_CONTROLLER_INVERT_Y",true,
          "MOVING THE RIGHT STICK UP LOOKS DOWN",{{"OFF","0","false"},{"ON","1","true"}},0},
         // D19F: the menu prompts' buttons (pc_prompts).
-        {"PROMPT ICONS",Section::Controls,"prompt_icons","DNTTK_PROMPT_ICONS",true,"BUTTONS SHOWN IN MENU PROMPTS",
-         {{"KEYBOARD","keyboard","\"keyboard\""},{"PLAYSTATION","playstation","\"playstation\""}},0},
-        {"KEY BINDINGS",Section::Controls,nullptr,nullptr,true,"THE KEY OR MOUSE BUTTON FOR EACH ACTION. CONFIRM OPENS THE LIST",
-         {{">",">",">"}},0,false,0,0,1,1,true},
+        {"PROMPT ICONS",Section::Controls,"prompt_icons","DNTTK_PROMPT_ICONS",true,"AUTOMATIC: THE KEYS OR PAD YOU USED LAST",
+         {{"AUTOMATIC","automatic","\"automatic\""},{"KEYBOARD","keyboard","\"keyboard\""},{"PLAYSTATION","playstation","\"playstation\""},{"XBOX","xbox","\"xbox\""}},0},
     }};
     s[1]={"DISPLAY",{
         // D23P2: a grade sets RESOLUTION, LIGHTING, LIVE SHADOWS and DRAW
@@ -519,7 +521,7 @@ std::vector<Screen> make_screens() {
          {{"ASSISTED","assisted","\"assisted\""},{"MANUAL","manual","\"manual\""}},1},
         {"JUMP WALLS",Section::Controls,"jump_walls","DNTTK_JUMP_WALLS",true,"SLIDE: A WALL ONLY STOPS THE MOTION INTO IT",
          {{"SLIDE","slide","\"slide\""},{"ORIGINAL","original","\"original\""}},0},
-        {"WALL BACKFLIP",Section::Controls,"wall_backflip","DNTTK_WALL_BACKFLIP",true,"MODERN: NO BACKWARDS LAUNCH OFF STEEP CARS AND SLOPES",
+        {"WALL BACKFLIP",Section::Controls,"wall_backflip","DNTTK_WALL_BACKFLIP",true,"MODERN: NO BACKWARDS LAUNCH OFF STEEP SLOPES AND OBJECTS",
          {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
         {"CROUCH",Section::Controls,"crouch","DNTTK_CROUCH",true,"MODERN: CROUCH WALK AND CROUCH ON LANDING",
          {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
@@ -849,12 +851,25 @@ bool enabled() {
 // Left/Right, SELECT Up/Down. Original art (assets/ui/prompts/), loaded into an
 // empty block of the HUD sheet in front of every button that uses it.
 #include "prompt_icons.inc"
-bool pc_prompts() {
-    if(!enabled()) return false;
+// D19F1: AUTOMATIC (the default) follows the device used last
+// (input_prompt_device): the keyboard's keys, a PlayStation pad's own disc
+// buttons, an Xbox pad's (or any other pad's) A / B / X / Y set.
+enum class PromptSet {PlayStation, Keyboard, Xbox};
+PromptSet prompt_set() {
+    if(!enabled()) return PromptSet::PlayStation;
     const char* t=ttk_live_env("DNTTK_PROMPT_ICONS");
-    return !(t && !std::strcmp(t,"playstation"));
+    if(t && !std::strcmp(t,"playstation")) return PromptSet::PlayStation;
+    if(t && !std::strcmp(t,"keyboard")) return PromptSet::Keyboard;
+    if(t && !std::strcmp(t,"xbox")) return PromptSet::Xbox;
+    switch(input_prompt_device()) {
+        case PromptDevice::PlayStation: return PromptSet::PlayStation;
+        case PromptDevice::Xbox: return PromptSet::Xbox;
+        default: return PromptSet::Keyboard;
+    }
 }
-const PromptArt* prompt_art_for(unsigned record) {
+bool pc_prompts() {return prompt_set()!=PromptSet::PlayStation;}
+const PromptArt* prompt_art_for(unsigned record,PromptSet set) {
+    if(set==PromptSet::Xbox) {for(const PromptArt& a:xbox_art) if(a.record==record) return &a;return nullptr;}
     for(const PromptArt& a:prompt_art) if(a.record==record) return &a;
     return nullptr;
 }
@@ -1906,6 +1921,111 @@ struct Guest {
         pc_icon(icon);
         say(label,x,y,font_small|centre);
     }
+    // ---- D19F2: our menu art (sliders, scroll bar) and steel headings ----
+    // A piece is drawn by the sprite call from a record of our own (CLUT, w, h,
+    // VRAM x, y, flags) in the text buffer's tail; the art and palettes are
+    // loaded once a page by art_flush, linked last so the GPU runs it first.
+    // Within OT slot 0 the first primitive added is drawn last (on top).
+    bool art_used=false,heading_used=false;uint16_t heading_source=0;
+    int units(int texels) {return texels*(int16_t)psx_mod_read_half(0x800d22a4)/320;}
+    void art(const MenuArt& a,int x,int y,bool blue,int w=-1,int h=-1) {
+        if(!ok) return;
+        const uint32_t rec=text+0x68;
+        psx_mod_write_half(rec,(uint16_t)((blue?menu_blue_clut_y:menu_clut_y)<<6|menu_clut_x>>4));
+        psx_mod_write_byte(rec+2,(uint8_t)(w<0?a.w:w));psx_mod_write_byte(rec+3,(uint8_t)(h<0?a.h:h));
+        psx_mod_write_word(rec+4,a.x);psx_mod_write_word(rec+8,a.y);psx_mod_write_word(rec+12,0);
+        call(fn_sprite,rec,(uint32_t)x,(uint32_t)y,0,100);
+        art_used=true;
+    }
+    // A slider from x0 to x1 (menu units) on the text row at y: the knob first
+    // (on top), then the filled track up to it and the empty groove after.
+    void slider(int x0,int x1,int y,int lo,int hi,int v,bool blue) {
+        const int gw=(int16_t)psx_mod_read_half(0x800d22a4);
+        if(gw<=0) return;
+        const int T=(x1-x0)*320/gw;
+        if(T<16) return;
+        const int K=2+(hi>lo?(int)((long long)(std::clamp(v,lo,hi)-lo)*(T-6)/(hi-lo)):0);
+        art(art_knob,x0+units(K-3),y-2,blue);
+        const int ty=y+1;
+        art(K>2?art_cap_left_full:art_cap_left_empty,x0,ty,blue);
+        for(int t=2;t<T-3;) {
+            const bool full=t<K;
+            // runs of at most 15 texels (+1 overlap): the sample never reaches
+            // the next cell's first column
+            int end=std::min(t+14,T-3);
+            if(full) end=std::min(end,K);
+            if(end<=t) end=t+1;
+            // one texel of overlap so the scaled runs never leave a gap
+            art(full?art_track_full:art_track_empty,x0+units(t),ty,blue,std::min(15,end-t+(end<T-3?1:0)));
+            t=end;
+        }
+        art(K>=T-4?art_cap_right_full:art_cap_right_empty,x0+units(T-3),ty,blue);
+    }
+    // A scroll bar centred on cx from ytop to ybot: the Up/Down keys at its
+    // ends, a groove between and a thumb sized to the visible share.
+    void scroll_bar(int cx,int ytop,int ybot,int first,int visible,int count) {
+        art(art_arrow_up,cx-units(5),ytop,false);
+        art(art_arrow_down,cx-units(5),ybot-7,false);
+        const int g0=ytop+9,g1=ybot-9,len=g1-g0;
+        if(len<10 || count<=0) return;
+        const int th=std::clamp(len*visible/std::max(count,1),8,len);
+        const int pos=count>visible?(len-th)*first/(count-visible):0;
+        const int gx=cx-units(3),y0=g0+pos;
+        art(art_thumb_top,gx,y0,false);
+        for(int y=y0+3;y<y0+th-4;++y) art(art_thumb_mid,gx,y,false,-1,1);
+        art(art_thumb_bottom,gx,y0+th-4,false);
+        for(int y=g0;y<g1;y+=7) art(art_groove,gx,y,false,-1,std::min(7,g1-y));
+    }
+    // A section heading in silver: the lettering's own palette recoloured by
+    // brightness (art_flush builds it from live VRAM).
+    void say_heading(const char* s,int x,int y,uint32_t flags) {
+        const uint32_t before=psx_mod_read_word(glyph_next);
+        say(s,x,y,flags);
+        each_glyph(before,psx_mod_read_word(glyph_next),1,[this](uint32_t p) {
+            if(!heading_source) heading_source=psx_mod_read_half(p+14);
+            psx_mod_write_half(p+14,(uint16_t)(heading_clut_y<<6|heading_clut_x>>4));
+        });
+        heading_used=true;
+    }
+    void art_flush() {
+        if(!ok || (!art_used && !heading_used)) return;
+        uint16_t steel[16]{};
+        bool steel_ok=false;
+        if(heading_used && heading_source) if(const uint16_t* vram=gpu_get_vram()) {
+            const uint16_t* gold=vram+(heading_source>>6)*1024+(heading_source&63)*16;
+            for(int i=0;i<16;++i) {
+                const uint16_t c=gold[i];
+                if(!(c&0x7fffu)) {steel[i]=c;continue;}
+                const int lum=((c&31)*3+((c>>5)&31)*6+((c>>10)&31))*14/(31*10);
+                steel[i]=(uint16_t)(k_heading_ramp[std::clamp(lum,1,14)]|(c&0x8000u));
+            }
+            steel_ok=true;
+        }
+        const unsigned block=menu_block_words*menu_block_rows/2;
+        const unsigned words=1+(art_used?3+block+2*(3+8):0)+(steel_ok?3+8:0)+1;
+        uint32_t load=psx_mod_read_word(glyph_next);
+        const uint32_t start=psx_mod_read_word(glyph_next+4),end=psx_mod_read_word(glyph_next+8);
+        if(end<load+4*words) load=start;
+        if(load<0x80010000u || load+4*words>0x80200000u || end<start+4*words) return;
+        psx_mod_write_word(glyph_next,load+4*words);
+        uint32_t a=load;
+        auto put=[&](uint32_t v) {psx_mod_write_word(a,v);a+=4;};
+        auto palette=[&](uint16_t x,uint16_t y,const uint16_t* c) {
+            put(0xa0000000u);put((uint32_t)y<<16|x);put(1u<<16|16u);
+            for(int i=0;i<16;i+=2) put((uint32_t)c[i+1]<<16|c[i]);
+        };
+        put((words-1)<<24|0xffffffu);
+        if(art_used) {
+            put(0xa0000000u);put((uint32_t)menu_cell_y<<16|menu_cell_x);put((uint32_t)menu_block_rows<<16|menu_block_words);
+            for(unsigned i=0;i<block;++i) put((uint32_t)k_menu_block[2*i+1]<<16|k_menu_block[2*i]);
+            palette(menu_clut_x,menu_clut_y,k_menu_clut);
+            palette(menu_clut_x,menu_blue_clut_y,k_menu_blue_clut);
+        }
+        if(steel_ok) palette(heading_clut_x,heading_clut_y,steel);
+        put(0x01000000u);
+        call(0x8002bc18,0,load,0,0);
+        art_used=heading_used=false;
+    }
     // D19F: the prompt button 0x8008b678 just added (the last 40-byte packet
     // of the ring at 0x800d67a8, a POLY_FT4 in the HUD sheet's texture page)
     // drawn as its PC key: the cell's UVs and the shared palette, the quad
@@ -1914,8 +2034,11 @@ struct Guest {
     // D08A7 gadget art's way: nothing in VRAM has to survive a level load, a
     // savestate or a redraw worker).
     void pc_icon(unsigned record) {
-        if(!ok || !pc_prompts()) return;
-        const PromptArt* art=prompt_art_for(record);
+        if(!ok) return;
+        const PromptSet set=prompt_set();
+        if(set==PromptSet::PlayStation) return;
+        const PromptArt* art=prompt_art_for(record,set);
+        const uint16_t* clut=set==PromptSet::Xbox?k_xbox_clut:k_prompt_clut;
         if(!art) return;
         const uint32_t p=psx_mod_read_word(glyph_next)-glyph_size;
         if(p<0x80010000u || p+glyph_size>0x80200000u) return;
@@ -1945,7 +2068,7 @@ struct Guest {
         put(0xa0000000u);put((uint32_t)prompt_cell_y<<16|art->cell_x);put(16u<<16|art->words);
         for(unsigned i=0;i<cell_words;++i) put((uint32_t)art->cell[2*i+1]<<16|art->cell[2*i]);
         put(0xa0000000u);put((uint32_t)prompt_clut_y<<16|prompt_clut_x);put(1u<<16|16u);
-        for(unsigned i=0;i<16;i+=2) put((uint32_t)k_prompt_clut[i+1]<<16|k_prompt_clut[i]);
+        for(unsigned i=0;i<16;i+=2) put((uint32_t)clut[i+1]<<16|clut[i]);
         put(0x01000000u);
         call(0x8002bc18,0,load,0,0);
     }
@@ -2027,6 +2150,8 @@ const char* needs(const Row& r) {
     if(k=="sound_speech" && is("duke_talk","off")) return "MUTED: DUKE TALK IS OFF";
     return nullptr;
 }
+// D19F2: the scroll bar's centre, where the SELECT scroll mark stood.
+int scroll_x(const Geometry& geo) {return geo.w/2-geo.w/8+12;}
 void draw_settings(Guest& g,const Geometry& geo) {
     const Screen& s=screens[screen];
     const Values& v=draft[screen];
@@ -2044,7 +2169,7 @@ void draw_settings(Guest& g,const Geometry& geo) {
         used+=row_units(s,i);last=i;
         const Row& r=s.rows[i];
         const uint32_t hi=i==cursor?blue:0;
-        if(r.heading) {g.say_clut(r.label,0,y,font_small|centre,clut_amber);continue;}
+        if(r.heading) {g.say_heading(r.label,0,y,font_small|centre);continue;}
         if(needs(r) && !r.slider) {
             // D19N: a row with no effect now: dimmed (its label blue under the cursor).
             const std::string label=std::string(r.label)+":";
@@ -2067,8 +2192,10 @@ void draw_settings(Guest& g,const Geometry& geo) {
             const char* label=tight && r.key && !std::strcmp(r.key,"mouse_sensitivity") ? "MOUSE LOOK" : r.label;
             if(view_slider(r)) g.say(label,geo.x0+16,y-14,font_small|hi);
             else g.say(label,geo.x0+geo.w/3,y,font_small|right|hi);
-            g.call(fn_slider_init,obj,0,(uint32_t)(y+(view_slider(r)?10:5)),(uint32_t)r.lo,(uint32_t)r.hi,(uint32_t)v[i],(uint32_t)r.step);
-            g.call(fn_slider_draw,obj,hi,0,0);
+            // D19F2: our own slider at the lettering's density, ending clear
+            // of the scroll bar's column.
+            const int sx=view_slider(r)?geo.x0+16:geo.x0+geo.w/3+20;
+            g.slider(sx,scroll_x(geo)-g.units(10),y+(view_slider(r)?7:2),r.lo,r.hi,v[i],hi!=0);
             if(view_slider(r)) {
                 char value[32];
                 if(!std::strcmp(r.key,"first_person_fov"))std::snprintf(value,sizeof value,"%d DEG",v[i]);
@@ -2086,8 +2213,8 @@ void draw_settings(Guest& g,const Geometry& geo) {
         }
     }
     if(tight) {
-        // Scroll marks: the SELECT button beside the list while rows are hidden.
-        if(top>0 || last<n-1) {g.call(fn_sprite,sprites+16*icon_select,(uint32_t)(geo.w/2-geo.w/8),(uint32_t)(y0+spacing*vis/2-8),0,100);g.pc_icon(icon_select);}
+        // D19F2: a scroll bar beside the list while rows are hidden.
+        if(top>0 || last<n-1) g.scroll_bar(scroll_x(geo),y0-2,y0+spacing*vis-6,top,vis,n);
     }
     const Row& r=s.rows[cursor];
     std::string desc=r.desc;
@@ -2098,6 +2225,7 @@ void draw_settings(Guest& g,const Geometry& geo) {
     const int ybase=-geo.y0-(geo.h>>4)-19-14-12*((int)std::min<size_t>(lines.size(),2)-1);
     for(size_t l=0;l<lines.size() && l<2;++l) g.say(lines[l].c_str(),0,ybase+12*(int)l,font_small|centre);
     prompts(g,geo,true);
+    g.art_flush();
 }
 
 // D19G: a key name; [ and ] (the menu font has no brackets) are built from
@@ -2117,7 +2245,7 @@ void draw_keys(Guest& g,const Geometry& geo) {
     for(int j=0;j<key_rows_visible && top+j<key_row_count;++j) {
         const int i=top+j, y=y0+j*spacing;
         const KeyRow& k=key_rows[i];
-        if(k.action<0) {g.say_clut(k.label,0,y,font_small|centre,clut_amber);continue;}
+        if(k.action<0) {g.say_heading(k.label,0,y,font_small|centre);continue;}
         g.say((std::string(k.label)+":").c_str(),-10,y,font_small|right|(i==cursor?blue:0));
         if(i==cursor && key_wait) g.say("PRESS A KEY",10,y,font_small|blue);
         else {
@@ -2131,7 +2259,8 @@ void draw_keys(Guest& g,const Geometry& geo) {
         }
     }
     if(top>0 || top+key_rows_visible<key_row_count)
-        {g.call(fn_sprite,sprites+16*icon_select,(uint32_t)(geo.w/2-geo.w/8),(uint32_t)(y0+spacing*key_rows_visible/2-8),0,100);g.pc_icon(icon_select);}
+        g.scroll_bar(scroll_x(geo),y0-2,y0+spacing*key_rows_visible-6,top,key_rows_visible,key_row_count);
+    g.art_flush();
     std::string desc=key_note;
     std::vector<std::string> lines;
     if(!desc.empty()) wrap(g,desc.c_str(),geo.w*3/4,lines);
@@ -2479,8 +2608,10 @@ void draw_load(Guest& g,const Geometry& geo,bool save=false) {
             g.say(name.c_str(),x+28,y,font_small|(i==cursor?blue:0));
         } else {g.say_dim(number,x,y,font_small);g.say_dim(name.c_str(),x+28,y,font_small);}
     }
-    if(top>0 || top+load_rows_visible<SAVESTATE_SLOTS)
-        {g.call(fn_sprite,sprites+16*icon_select,(uint32_t)(x-26),(uint32_t)(y0+spacing*load_rows_visible/2-8),0,100);g.pc_icon(icon_select);}
+    if(top>0 || top+load_rows_visible<SAVESTATE_SLOTS) {
+        g.scroll_bar(x-26+g.units(8),y0-2,y0+spacing*load_rows_visible-6,top,load_rows_visible,SAVESTATE_SLOTS);
+        g.art_flush();
+    }
     // 4:3 on screen: the menu area is 4:3, so w = h * geo.w / geo.h.
     const SlotInfo& s=slot_info[cursor];
     const int cx=geo.w/4+12, th=84, tw=th*geo.w/geo.h, ty=-68;
@@ -3841,7 +3972,19 @@ namespace ttk {
 // D19F: the original's own prompts (the helper 0x8008411c on every menu page)
 // call the text with the label right after their button; s0 is the record
 // index * 16 there.
+// D19F1: the title's PRESS START (text 0xdd) names Enter while the keyboard
+// is the prompts' device. The string lives in the D19 sound slider object's
+// memory, which our own sliders (D19F2) no longer use.
+constexpr int text_press_start=0xdd;
+void press_start_entry(CPUState* cpu) {
+    if(!sound_slider || prompt_set()!=PromptSet::Keyboard) return;
+    if(cpu->gpr[4]!=psx_mod_read_word(strings+4u*text_press_start)) return;
+    static const char press_enter[]="PRESS ENTER";
+    for(unsigned i=0;i<sizeof press_enter;++i) psx_mod_write_byte(sound_slider+i,(uint8_t)press_enter[i]);
+    cpu->gpr[4]=sound_slider;
+}
 void prompt_text_entry(CPUState* cpu) {
+    if(enabled()) {ensure_init();if(authentic()) press_start_entry(cpu);}
     if(cpu->gpr[31]!=0x800841a8u) return;
     ensure_init();
     if(!authentic() || !pc_prompts()) return;

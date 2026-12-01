@@ -307,7 +307,12 @@ prompt on LOAD GAME yet; controller prompts are D19F1.
 
 ### D19F1 - Prompt icons follow the input device in use
 
-**Todo (opened 2026-10-18).** User request: once controller support (D09)
+**Done (user-accepted 2026-12-01), [note 591](../documentation/591-d19f1-d19f2-device-prompts-and-menu-polish.md).**
+The user saw the prompts switch live between the keyboard and a PlayStation 5
+pad on the real display. User accepted. The Xbox set was tested only with an
+emulated pad; a real one is D19F3.
+
+**Opened 2026-10-18.** User request: once controller support (D09)
 can tell keyboard/mouse input from controller input, the menu and in-game
 prompts switch icons automatically, like any modern game: the D19F PC
 icons after a key, click or mouse move, the PS1 button sprites (or the
@@ -333,9 +338,29 @@ The PROMPT ICONS setting gains the automatic choice. No Xbox pad is at hand:
 tests use an emulated Xbox controller (a virtual input device reporting an
 Xbox pad's identity) so screenshots show the Xbox set as a real pad would.
 
+**Work log 2026-12-01 (Needs playtest).** The prompts' device is tracked in
+`pc_input.cpp` (a key, click, wheel or 24 px of mouse travel in 300 ms is the
+keyboard; a new pad button or a stick past half travel is that pad, typed by
+SDL: PS3/PS4/PS5 PlayStation, others Xbox). PROMPT ICONS gains AUTOMATIC
+(default) and XBOX (profile schema 87; schema 86's default keyboard becomes
+automatic; `run.py --prompt-icons`). The Xbox set (A, B, X, Y as round
+buttons in the disc buttons' bevel with one-pixel letters in Xbox colours, a
+D-pad with the used arms marked) shares the prompt cells with its own
+palette; a PlayStation pad shows the disc's own buttons. On the keyboard the
+title's PRESS START reads PRESS ENTER. Tests without the pad:
+`tools/local/virtual_pad.py` (uinput Xbox 360 / DualSense identities;
+`SDL_JOYSTICK_HIDAPI=0` for a virtual DualSense). Offscreen lab: keys, Xbox
+and PlayStation sets switched live in OPTIONS, PRESS ENTER / PRESS START on
+the title. 300 tests OK. [Note 591](../documentation/591-d19f1-d19f2-device-prompts-and-menu-polish.md).
+Remaining: the user's real-display look and a real Xbox pad.
+
 ### D19F2 - Menu polish: headings, order, scroll bar and new sliders
 
-**Todo (opened 2026-12-01).** The user's D19F playtest notes for the
+**Done (user-accepted 2026-12-01), [note 591](../documentation/591-d19f1-d19f2-device-prompts-and-menu-polish.md).**
+User accepted the silver headings, the scroll bar and the new sliders with
+the radiation-disc knob on the real display.
+
+**Opened 2026-12-01.** The user's D19F playtest notes for the
 Modernized settings pages:
 
 - Section headings inside a page (CAMERA AND AIM, ITEMS, ADVANCED and the
@@ -356,6 +381,42 @@ Modernized settings pages:
 sliders on the real display; the order and wording changes are in; Vanilla
 and the original pages' own sliders unchanged unless the user chooses
 otherwise.
+
+**Work log 2026-12-01 - first version (Needs playtest).** WALL BACKFLIP now
+reads NO BACKWARDS LAUNCH OFF STEEP SLOPES AND OBJECTS; KEY BINDINGS is the
+second CONTROLS row. Section headings (settings pages and KEY BINDINGS) are
+drawn in a neutral silver ramp: the heading's glyph packets point at palette
+(1008,216), built each page from the lettering's live palette by brightness
+(a steel-blue first try was too close to the highlight blue). The disc's
+slider (its 96x96 disc sprite squeezed onto a line) is replaced on our pages
+by original art in `recomp/assets/ui/menu/`: a 6-texel track filled in the
+lettering's gold up to a knob (the title's radiation disc redrawn at 12x12
+in original pixels, at the user's request; a bevelled knob came first), a dark groove after it, blue on
+the highlighted row by palette swap, drawn at the prompt icons' density by
+the game's sprite call from our own records. The SELECT scroll mark became a
+scroll bar on the right (the D19F Up/Down keys at its ends, a groove and a
+thumb sized to the visible share) on the settings pages, KEY BINDINGS and
+LOAD / SAVE GAME, and the sliders end clear of it. Cells in the HUD sheet
+block rows 96-107, x 993-1011, palettes rows 214-216, loaded once a page in
+front of everything (OT slot 0); with PS1 icons the block and rows read zero
+in the title, play and pause. Runs stop one texel short of a cell edge (the
+renderer sampled the next cell: seams). Offscreen captures of SOUND,
+CONTROLS, KEY BINDINGS, GAMEPLAY and ADVANCED. Remaining: the user's look on
+the real display.
+
+### D19F3 - Real Xbox pad beta test
+
+**Todo (backlog; opened 2026-12-01, not now).** The D19F1 Xbox prompt set
+(A, B, X, Y and the D-pad, AUTOMATIC switching) was tested only with an
+emulated Xbox 360 pad (`recomp/tools/local/virtual_pad.py`); there is no Xbox
+controller on the project's machines. Before release, have it checked on a
+real one: send a build to a friend with an Xbox controller for a beta test,
+or present a pad to the game as an Xbox pad through Steam Input.
+
+**Acceptance:** on a real Xbox controller (or Steam Input's Xbox
+presentation), every Modernized menu prompt shows the Xbox set after a pad
+press and the keys after a key press, PRESS START names the pad's key, and
+the pad navigates every menu; findings fixed or filed.
 
 ### D19G - In-game OPTIONS stage 2: key bindings and live display/camera
 

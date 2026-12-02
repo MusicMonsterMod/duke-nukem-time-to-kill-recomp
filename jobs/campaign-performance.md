@@ -381,9 +381,19 @@ keeps a stale aim vector). [Note 152](documentation/152-d22d-energy-beam.md).
 
 ### D22F - Level load and level-to-level handoff sweep
 
-**Status: Todo. Dependencies: D22E.** For every level, using background/offscreen runs and the debug console (`level N`, `endlevel`): the level loads from a new game route and from level select, play starts in Modernized with controls and the selected view, and the level-complete/statistics screen hands off to the correct next level. Record any hang, wrong destination, missing overlay or fallback. Load and handoff only; it does not prove the level can be completed by play.
+**Status: Done (user-accepted and closed 2026-12-02; [note 600](../documentation/600-d22f-load-handoff-sweep.md)). Dependencies: D22E.** For every level, using background/offscreen runs and the debug console (`level N`, `endlevel`): the level loads from a new game route and from level select, play starts in Modernized with controls and the selected view, and the level-complete/statistics screen hands off to the correct next level. Record any hang, wrong destination, missing overlay or fallback. Load and handoff only; it does not prove the level can be completed by play.
 
 **Acceptance:** matrix load and handoff columns filled for every level, with failures split into dedicated jobs.
+
+**Work log, 2026-12-02.** Offscreen sweep on the dev build (`ffa8649`), private card copies, player files hash-checked unchanged ([note 600](../documentation/600-d22f-load-handoff-sweep.md); matrix [note 330](../documentation/330-d22e-campaign-matrix.md) row note 13).
+
+- Expected destinations decoded from the game's own `next(index)` (`0x80027fc0`, jump table `0x800135c4`): 0, 1, 2, 3, 27, 5, 6, 7, 8, 28, 9, 10, 11, 12, 29, ending; levels 0, 2, 5, 7, 9 and 11 branch to stages 21-26 when the challenge item was found.
+- Load: all 15 campaign levels from a new game (title, Enter, then `endlevel` chained; first person) and from `level N` (third person). Each overlay byte-equal to the disc (level 0: two data bytes the level writes), health 100, W moved Duke 1,114-1,181 units, lease active in first person, no dispatch misses, fallbacks or freeze dumps in the logs.
+- Handoff: `endlevel`, the statistics screen and CONTINUE reached the expected next level 14 of 14 on both routes; level 29 reached the title (the ending stays D22M's).
+- Challenge: all six detours entered their stage and returned to the expected next level.
+- Real exits: the per-level routine `0x800c5580[index]` calls `0x80094a38(2|3)` (exit state `0x800c5684`), then the game's end sequence writes end code 4. Fired and handed off correctly in levels 2, 6, 7 and 10 (`goto room`) and 8, 11 and 12 (`goto object` and interact). Levels 0, 1, 3, 5 and 9 gate their exit on objectives (GOLD AND GUNS: three progress flags), left to D22H and D22O; boss exits are D22J's.
+- No failure found, so no follow-up job. Report with screenshots published as a private artifact for review.
+- 2026-12-02: User accepted. The review filed backlog jobs D20L (level-end screen over the level), D19AI (sound test page) and D36P (first-person time-machine exit).
 
 ### D22G - Per-level native/interpreted coverage measurement
 

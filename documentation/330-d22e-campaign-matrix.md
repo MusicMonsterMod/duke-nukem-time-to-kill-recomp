@@ -83,21 +83,21 @@ level), **Prog** (progression items and gates), **Enemies**, **Weapons**,
 
 | Idx | Name | Load | Handoff | Prog | Enemies | Weapons | Boss | Saves | Scripted | Native | Played |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | TIME TO KILL | A | U (portal, D22A); A (D20B) | I items; U partial (1) | A (12) | A 14/14 (12) | n/a | A (D20B) | - | - | U partial (1) |
-| 1 | DUKE HILL | A | - | I items | A; 540 explosives only, original (U) (12) | A 14/14 (12) | n/a | A (D26A) | - | - | U partial (3) |
-| 2 | MINER 69ER | A | - | I items (4) | A; 847 untested (12) | A 14/14 (12) | n/a | - | - | - | - |
-| 3 | GOLD AND GUNS | A | - | I items | A; 605 turret cannot be harmed, original (U); 44 flyer: see level 7 (12) | A 14/14 (12) | n/a | U load (5) | - | - | - |
-| 5 | OBEY OR DIE | A | - | I items | A (12) | A 14/14 (12) | n/a | - | - | - | - |
-| 6 | FAMILY JEWELS | A | - | I items; A partial (6) | A (12) | A 14/14 (12) | n/a | U load (5) | - | - | U reported (7) |
-| 7 | RESISTANCE IS FEUDAL | A | - | I items | A; 44 flyer U (12) | A 14/14 (12) | n/a | - | - | - | - |
-| 8 | HOLY TERROR | A | - | I none | A (12) | A 14/14 (12) | n/a | - | - | - | - |
-| 9 | PIG FACTORY | A | - | I items | A (12) | A 14/14 (12) | n/a | U load (5) | - | - | - |
-| 10 | HOG HEAVEN | A | - | I items | A (12) | A 14/14 (12) | n/a | - | - | - | U partial (9) |
-| 11 | LET THE GAMES BEGIN | A | - | I items | A; 44 flyer: see level 7 (12) | A 14/14 (12) | n/a | - | - | - | U partial (10) |
-| 12 | BLOOD BATHS | A | - | I none | A; 848 untested (12) | A 14/14 (12) | n/a | - | - | - | - |
-| 27 | THE REAPER | A | - | n/a | boss damaged A (12) | D22J | - | - | - | - | - |
-| 28 | WING'ED DEATH | A | - | n/a | boss damaged A (12) | D22J | - | - | - | - | - |
-| 29 | MOLOCH THE GATEKEEPER | A | n/a (ending) | n/a | boss damaged A (12) | D22J | - | - | - | - | - |
+| 0 | TIME TO KILL | A new game + select, 1st/3rd (13) | U (portal, D22A); A (D20B); A endlevel (13); real exit gated, D22H (13) | I items; U partial (1) | A (12) | A 14/14 (12) | n/a | A (D20B) | - | - | U partial (1) |
+| 1 | DUKE HILL | A new game + select, 1st/3rd (13) | A endlevel (13); real exit gated, D22H (13) | I items | A; 540 explosives only, original (U) (12) | A 14/14 (12) | n/a | A (D26A) | - | - | U partial (3) |
+| 2 | MINER 69ER | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 50 (13) | I items (4) | A; 847 untested (12) | A 14/14 (12) | n/a | - | - | - | - |
+| 3 | GOLD AND GUNS | A new game + select, 1st/3rd (13) | A endlevel (13); real exit gated, D22H (13) | I items | A; 605 turret cannot be harmed, original (U); 44 flyer: see level 7 (12) | A 14/14 (12) | n/a | U load (5) | - | - | - |
+| 5 | OBEY OR DIE | A new game + select, 1st/3rd (13) | A endlevel (13); real exit gated, D22H (13) | I items | A (12) | A 14/14 (12) | n/a | - | - | - | - |
+| 6 | FAMILY JEWELS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 27 (13) | I items; A partial (6) | A (12) | A 14/14 (12) | n/a | U load (5) | - | - | U reported (7) |
+| 7 | RESISTANCE IS FEUDAL | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 32 (13) | I items | A; 44 flyer U (12) | A 14/14 (12) | n/a | - | - | - | - |
+| 8 | HOLY TERROR | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 11 (13) | I none | A (12) | A 14/14 (12) | n/a | - | - | - | - |
+| 9 | PIG FACTORY | A new game + select, 1st/3rd (13) | A endlevel (13); real exit gated, D22H (13) | I items | A (12) | A 14/14 (12) | n/a | U load (5) | - | - | - |
+| 10 | HOG HEAVEN | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 43 (13) | I items | A (12) | A 14/14 (12) | n/a | - | - | - | U partial (9) |
+| 11 | LET THE GAMES BEGIN | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 20 (13) | I items | A; 44 flyer: see level 7 (12) | A 14/14 (12) | n/a | - | - | - | U partial (10) |
+| 12 | BLOOD BATHS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 9 (13) | I none | A; 848 untested (12) | A 14/14 (12) | n/a | - | - | - | - |
+| 27 | THE REAPER | A new game + select, 1st/3rd (13) | A endlevel (13); real exit is the boss, D22J | n/a | boss damaged A (12) | D22J | - | - | - | - | - |
+| 28 | WING'ED DEATH | A new game + select, 1st/3rd (13) | A endlevel (13); real exit is the boss, D22J | n/a | boss damaged A (12) | D22J | - | - | - | - | - |
+| 29 | MOLOCH THE GATEKEEPER | A new game + select, 1st/3rd (13) | A endlevel to the title (13); ending D22M | n/a | boss damaged A (12) | D22J | - | - | - | - | - |
 | - | Ending (VICTRY, KILT, CREDIT) | n/a | - | n/a | n/a | n/a | n/a | n/a | A fixture only (11) | - | - |
 
 In every row, Load stands on the shared D26A/D22B baseline. The **Prog** "I
@@ -147,6 +147,15 @@ boss levels name no mission items, so D22H still has to check their gates
     explosive damage, the original design (U, 2026-11-08); 605 (a turret) cannot be harmed and must be deactivated, also the original (U); the flyers (44) die in play with the
     Desert Eagle via AUTO AIM HITSCAN (U, 2026-11-08); 847 and 848 could not be
     placed by the spawn tool (D22I1). D22I accepted 2026-11-08.
+13. D22F (A, 2026-12-02, [note 600](600-d22f-load-handoff-sweep.md)): every
+    campaign level loaded from a new game and from `level N`, in first and third
+    person, with its overlay byte-equal to the disc (level 0: two data bytes),
+    health 100 and Modernized movement; `endlevel`, the statistics screen and
+    CONTINUE reached the next level of the game's own table (`0x80027fc0`) on
+    both routes; the six challenge detours went in and back out. The real exit
+    was fired in levels 2, 6, 7 and 10 (room) and 8, 11 and 12 (object
+    interaction) and handed off correctly; levels 0, 1, 3, 5 and 9 gate their
+    exit on objectives (D22H, D22O).
 
 The user also reported medieval-era play (first-person height and kick good,
 D22B; D23C moat/Necro slowdown). The level index for those reports was not
@@ -172,7 +181,7 @@ recorded, so they are not placed in a row.
 
 | Mode | Status |
 | --- | --- |
-| Challenge stages 21-26 | Load A (D26A); statistics-screen variants drawn by rewriting the level index (A, D20B); no music (D18E Todo); completion unverified |
+| Challenge stages 21-26 | Load A (D26A); entry from levels 0, 2, 5, 7, 9, 11 and return to the next level A (D22F, note 600); statistics-screen variants drawn by rewriting the level index (A, D20B); no music (D18E Todo); completion unverified |
 | Two-player split-screen | D34B/D34C closed for now; not part of campaign acceptance |
 | Two-player arenas 15-20 | Not reachable by level select; untested |
 | Character and difficulty pages | Title pages re-implemented (D19J, user-accepted); difficulty effects on the campaign unverified |

@@ -2635,6 +2635,28 @@ walking, running, turning and through its idle gestures. Not changed: the
 Crossbow's opening beside the trigger (reads as authored; a possible
 follow-up if the user wants it closed).
 
+### D36P - First-person time-machine exit
+
+**Status: Todo (backlog; user request 2026-12-02, from the D22F review; research first; not started). Dependencies: D22F (exit mechanism, note 600), D36 audit (note 257).**
+When Duke uses a level's teleporter / time machine at the end of a level, the
+exit sequence switches to a third-person view (seen in D22F, for example
+BLOOD BATHS' exit teleporter, object 9). In Modernized first person it should
+stay in first person and feel spectacular. The game's own lighting during the
+effect already helps; embellishment is expected, chosen after research.
+
+Research: which levels end through a time machine or teleporter and which
+other exits share the sequence; who owns the camera during the exit state
+(`0x800c5684`, started by `0x80094a38`, about 4 s to the statistics screen,
+note 600); what the first-person body and arms show there (start from notes
+257, 305 and 306); references for a spectacular first-person teleport (light,
+screen flash with `palfrom`, field of view, sound) with sources. Present a
+short proposal before implementation, in line with the measured, simple
+tuning first preference.
+
+Acceptance: in Modernized first person every time-machine exit plays in first
+person with the chosen embellishment, then reaches the statistics screen and
+the correct next level as now; third person and Vanilla unchanged.
+
 ### D65 - Left hand meets the crossbow grip
 
 **Status: Done, user-accepted 2026-11-29 (filed 2026-11-29

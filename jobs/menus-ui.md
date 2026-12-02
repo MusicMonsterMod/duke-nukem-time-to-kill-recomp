@@ -2287,6 +2287,25 @@ Modernized only).
   check_repo passes. Not verified: the real display.
 - 2026-12-02: User accepted. Closed.
 
+### D19AI - Sound test page
+
+**Status: Todo (backlog; user request 2026-12-02; not started). Dependencies: design artifact approved first.**
+A Modernized page that lists the game's sounds and plays each one, cycled
+with Left / Right (and the mouse), so the player can browse and listen to the
+whole set. It starts as a design: a private artifact mock-up of the page
+(where it lives in the menus, layout, what each entry shows: bank and index,
+a name where one is known, length) for the user to approve before any
+runtime work. Research input: the console's `sfx ID` (bank<<12|index) already
+plays any effect; the hidden developer sound-test level (index 31, D61B)
+shows what the developers had; level-specific banks may only be resident in
+their own level, which decides whether the page lists every bank or the
+loaded ones. Retail audio stays local: the page plays the owned disc's
+sounds and the design artifact carries no audio.
+
+Acceptance: the user approves the design artifact; the page then plays every
+listed sound with correct volume through the SOUND settings, returns cleanly,
+and does not disturb a game in progress; Vanilla unchanged.
+
 ### D20 - EDuke32-style quick save and quick load
 
 **Done (user-accepted 2026-10-21), [note 177](documentation/177-d20-quick-save.md).**
@@ -2790,6 +2809,43 @@ at 60 and 120, Vanilla menus unchanged.
 
 User playtest on the real display: fixed. User accepted.
 Done.
+
+### D20L - Level-end screen over the level, not black
+
+**Status: Todo (backlog; user request 2026-12-02, from the D22F review; not started). Dependencies: D20D, D20F; research first.**
+Today the statistics screen after a level cuts to a silent black screen with
+the level name small and blue (note 179). Modernized should present it over
+the level that was just finished:
+
+- **Backdrop:** the last view of the level, or a fixed spot in it (the exit or
+  teleporter room is fine), blurred or dimmed behind the statistics, in the
+  manner of Half-Life 2's level transitions. Valve's loading screen is a static
+  blurred screenshot, and its menu background maps fade from that still into
+  the live 3D scene ([Valve wiki, Menu Background Map](https://developer.valvesoftware.com/wiki/Menu_Background_Map)).
+  Options to compare: a held, blurred copy of the last presented gameplay
+  frame (smallest); the world redrawn live from a fixed camera behind the
+  blur (the D17U loading-screen capture and Polymorph redraw jobs are
+  starting points); a looped gameplay recording (local only, never shipped
+  as retail-derived video). The result must read as elegant, not as a frozen
+  bug.
+- **Sound:** the level's own ambience continues under the screen (Half-Life 2
+  plays the level ambience, no music). A level-end music track may come
+  later, once the user chooses one: build the screen so a track can be added
+  without rework. Duke Nukem 3D's single end-of-level tune is the reference
+  for that later step.
+- **Title:** the level name large and red at the top, in the style of the text
+  the game shows when a level starts, instead of the small blue line.
+
+Research first: what the statistics screen (mode 2) still has resident from
+the finished level (world, camera, ambient voices), which backdrop option the
+renderer supports at the player's frame rate, and a mock-up for the user to
+pick from. Vanilla keeps the original black screen.
+
+Acceptance: the user chooses the backdrop and title from the research
+mock-ups; in Modernized the statistics screen shows them with the ambience
+playing, at the player's frame rate, on every campaign level and the
+challenge stages; CONTINUE and SAVE GAME behave as now (D22F handoffs
+unchanged); Vanilla unchanged.
 
 ### D21 - Reworked SOUND menu and configurable C held crouch
 

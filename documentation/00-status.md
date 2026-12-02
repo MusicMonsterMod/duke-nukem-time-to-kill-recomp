@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-02 - Closed out: D22F (level load and handoff sweep)
+
+User accepted (note 600, matrix note 330). Backlog filed from the review: D20L (level-end screen over the level), D19AI (sound test page, design artifact first), D36P (first-person time-machine exit).
+
+## 2026-12-02 - D22F level load and handoff sweep (Needs playtest)
+
+Offscreen, no game change (note 600; matrix note 330 row note 13). All 15 campaign levels load from a new game and from level select, first and third person, overlays equal to the disc, Modernized movement working; `endlevel` hands off to the game's own next level 14 of 14 (decoded from `0x80027fc0`), level 29 to the title; challenge detours 6 of 6; real exits fired and correct in levels 2, 6, 7, 8, 10, 11 and 12, the other five gated on objectives (D22H/D22O). Next: the user reviews the report.
+
 ## 2026-12-02 - Closed out: D19Z5 (no cursor over the intro)
 
 User accepted. Modernized shows no system cursor and no dart over the boot screen, the intro movies and the title's loading splash; a click still skips as Enter; PRESS ENTER and the menus keep the dart (note 599).

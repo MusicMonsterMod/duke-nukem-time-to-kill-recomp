@@ -83,6 +83,8 @@ static MenuKeys::Pointer pointer_state;
 static double pointer_travel;
 static bool pointer_armed;
 static float captured_key_x=-1, captured_key_y=-1;   // where a captured mouse button was pressed
+static bool cursor_menu, os_cursor_hidden; // D19Z3 (cursor_context)
+static void cursor_sync();
 static void pointer_disarm() {std::lock_guard<std::mutex> lock(pointer_mutex);pointer_travel=0;pointer_armed=false;pointer_state.moved=false;}
 static void note_menu_down(int code) {
     int k=-1;
@@ -1148,6 +1150,8 @@ static void controller_frame() {
 }
 void input_frame() {
     test_controllers();
+    if(!modern || !focused) cursor_menu=false;
+    cursor_sync(); // D19Z3: capture, focus and console changes
     if(modern && psx_mod_read_word(0x800c27bc)==2 && psx_mod_read_half(0x800bcbb0)!=0) {
         if(captured) input_release_for_menu();
         capture_offer=false;
@@ -1773,17 +1777,51 @@ static bool menu_owns_keys() {
         escape_start_deadline=0;
     }
     menu_had_keys=owns;
+    if(owns) cursor_menu=true;
     return owns;
+}
+// D19Z3: while a menu that takes the pointer is up (our pages, PRESS START and
+// the intro, uncaptured), the game draws the approved cursor over the picture
+// (ttk_menu_cursor_image) and the system cursor is hidden over the window, so
+// the two never show together. Anywhere else (uncaptured gameplay waiting
+// for recovery, the console, an unfocused window, Vanilla) the system cursor
+// shows as before. Synced from the main thread: the pad read and every frame.
+static bool cursor_context() {
+    return modern && focused && !captured && !console_hold && !console_open && cursor_menu;
+}
+static void cursor_sync() {
+    if(!window) return;
+    const bool hide=cursor_context();
+    if(hide==os_cursor_hidden) return;
+    os_cursor_hidden=hide;
+#if defined(PSX_SDL3)
+    if(hide) SDL_HideCursor(); else SDL_ShowCursor();
+#else
+    SDL_ShowCursor(hide ? SDL_DISABLE : SDL_ENABLE);
+#endif
+}
+// Where to draw it: the latest pointer sample (window fractions), shown once
+// the pointer has armed (D19Z: 8 points of travel since a key, pad press or
+// capture change, or a click), inside the window, and not while KEY BINDINGS
+// waits for a key.
+bool input_menu_cursor(float& x,float& y,bool& held,bool& ours) {
+    if(!window || !cursor_context() || key_capture.load()) return false;
+    std::lock_guard<std::mutex> lock(pointer_mutex);
+    const MenuKeys::Pointer& p=pointer_state;
+    if(!p.valid || !pointer_armed || p.x<0 || p.y<0 || p.x>=1 || p.y>=1) return false;
+    x=p.x;y=p.y;held=p.held;ours=menu_had_keys;
+    return true;
 }
 void input_menu_poll() {
     if(cheat_typing.active() || !modern || !focused) return;
-    (void)menu_owns_keys();
+    if(!menu_owns_keys()) cursor_menu=false;
+    cursor_sync();
 }
 uint16_t input_pad() {
     if(cheat_typing.active())return 65535;
     uint16_t value = 0xffff;
-    if (!modern || !focused) return value;
-    if(menu_owns_keys())return value;
+    if (!modern || !focused) {cursor_menu=false;cursor_sync();return value;}
+    if(menu_owns_keys()) {cursor_sync();return value;}
     if(modern && focused && menu_select_deadline && sequence<=menu_select_deadline)value &= ~1u;
     // D19D: Escape (its Start pulse included), Backspace and Enter as menu keys.
     value &= ~latched(latch_escape,keys[SDL_SCANCODE_ESCAPE] || (escape_start_deadline && sequence<=escape_start_deadline),MenuKey::Back);
@@ -1792,8 +1830,11 @@ uint16_t input_pad() {
     {   // D19Z: a held left click is Enter on PRESS START and the intro (the
         // original frontend's; our pages take the pointer themselves).
         const uint16_t mode=psx_mod_read_half(0x800bcbb0);
+        const bool front=mode==0xffff || (mode==0 && psx_mod_read_half(0x800d24e4)==5);
         bool held=false;
-        if(!captured && (mode==0xffff || (mode==0 && psx_mod_read_half(0x800d24e4)==5))) {
+        cursor_menu=front; // D19Z3: the cursor shows there too
+        cursor_sync();
+        if(!captured && front) {
             std::lock_guard<std::mutex> lock(pointer_mutex);held=pointer_state.held;
         }
         value &= ~latched(latch_click,held,MenuKey::Confirm);

@@ -4777,6 +4777,21 @@ extern "C" int ttk_menu_thumb_image(const uint32_t** pixels,int* width,int* heig
     return 1;
 }
 
+// D19Z3: the approved menu cursor (D19Z2, note 597), drawn by the presenter
+// over the picture (gpu_gl_renderer / host_osd) in menu texels, hotspot texel
+// (0, 0) under the pointer. Hover: over any D19Z hotspot of our page; press:
+// the left button held. The system cursor is hidden meanwhile (pc_input).
+#include "menu_cursor_art.inc"
+extern "C" int ttk_menu_cursor_image(const uint32_t** pixels,int* width,int* height,int* hot_x,int* hot_y,float* fx,float* fy) {
+    using namespace ttk;
+    float x=0,y=0;bool held=false,ours=false;
+    if(!pixels || !width || !height || !hot_x || !hot_y || !fx || !fy || !input_menu_cursor(x,y,held,ours)) return 0;
+    const bool hover=ours && pointer_active && hover_kind>=0 && layout_current();
+    *pixels=held ? k_cursor_press : hover ? k_cursor_hover : k_cursor_normal;
+    *width=k_cursor_w;*height=k_cursor_h;*hot_x=k_cursor_hot_x;*hot_y=k_cursor_hot_y;*fx=x;*fy=y;
+    return 1;
+}
+
 // D19Q: the framework wrote a savestate slot (ttk_savestate_saved). A save
 // taken while our pause menu is up gets the picture of play from when the
 // pause opened. True when it is SAVE GAME's own save (it then resumes play

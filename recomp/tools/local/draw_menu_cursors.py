@@ -12,6 +12,7 @@ the font picker's Stats beige.
     python3 tools/local/draw_menu_cursors.py --out DIR      # every candidate: PNGs + cursors.json
     python3 tools/local/draw_menu_cursors.py --sheet FILE   # enlarged contact sheet
     python3 tools/local/draw_menu_cursors.py --assets       # the approved cursor: assets/ui/cursor/
+                                                            # and src/ttk/menu_cursor_art.inc
 
 The approved design (D19Z2, user-accepted 2026-12-02) is the font dart in the
 font picker's Stats red: assets() draws it, tests/local/test_ui_art.py keeps
@@ -391,6 +392,8 @@ def designs():
 
 
 ASSETS = Path(__file__).resolve().parents[2] / 'assets/ui/cursor'
+# D19Z3: the game draws the approved cursor from this include (ARGB, 0 clear).
+INCLUDE = Path(__file__).resolve().parents[2] / 'src/ttk/menu_cursor_art.inc'
 
 
 def assets():
@@ -422,6 +425,25 @@ def write_assets():
     for fn, im in images.items():
         im.save(ASSETS / fn)
     (ASSETS / 'cursor.json').write_text(json.dumps(spec, indent=1) + '\n')
+    INCLUDE.write_text(include(images, spec))
+
+
+def include(images, spec):
+    """src/ttk/menu_cursor_art.inc: the three state PNGs as ARGB tables."""
+    w, h = spec['size_texels']
+    hx, hy = spec['hotspot_texels']
+    out = ['// D19Z3: the approved menu cursor (D19Z2, note 597), the font dart in Stats red.',
+           '// Written by tools/local/draw_menu_cursors.py --assets from assets/ui/cursor/;',
+           '// tests/local/test_ui_art.py keeps it equal to the PNGs. Do not edit by hand.',
+           f'static constexpr int k_cursor_w={w}, k_cursor_h={h}, k_cursor_hot_x={hx}, k_cursor_hot_y={hy};']
+    for st in ('normal', 'hover', 'press'):
+        im = images[f'font-dart-{st}.png']
+        px = [((a << 24) | (r << 16) | (g << 8) | b) if a else 0 for r, g, b, a in im.getdata()]
+        out.append(f'static const uint32_t k_cursor_{st}[{w * h}]={{')
+        for y in range(h):
+            out.append('    ' + ','.join(f'0x{v:08x}u' for v in px[y * w:(y + 1) * w]) + ',')
+        out.append('};')
+    return '\n'.join(out) + '\n'
 
 
 def build(out):

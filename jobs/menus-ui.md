@@ -1838,7 +1838,7 @@ D19Z3: install it (the host overlay path) and validate it on the real display.
 
 ### D19Z3 - Implement the approved custom menu cursor
 
-**Status: Todo. Backlog only; not started. Dependencies: D19Z2, D19Z core pointer support.**
+**Status: Done (user-accepted and closeout authorized 2026-12-02, [note 598](../documentation/598-d19z3-menu-cursor.md)). Dependencies: D19Z2, D19Z core pointer support. Follow-up: D19Z5 (no cursor over the intro).**
 Integrate the approved cursor using the appropriate existing host/UI path after
 inspecting its capabilities. Apply the specified hotspot, scaling and any
 approved states. Show the pointer when menus accept mouse input, avoid duplicate
@@ -1852,6 +1852,37 @@ consistent movement and visibility across supported menus, windowed/fullscreen
 and scaling checks, correct focus/resume behavior, no duplicate cursor or leaked
 clicks, and Vanilla unchanged. Validate with D19Z1's Back target and D19Z's
 sliders/lists; record platform coverage and any unverified cases.
+
+Work log, 2026-12-02 (Needs playtest, [note 598](../documentation/598-d19z3-menu-cursor.md)):
+the font dart is drawn by the host overlay (note 597's path 2) in both
+present paths, OpenGL (`gl_swap_with_osd`, after the tint) and the software
+renderer (`host_osd_draw_sdl`), in menu texels (presented picture height /
+240, nearest) with the hotspot texel's center on the latest pointer sample,
+through D19Z's own picture transform. States: hover over any D19Z hotspot
+of our pages, press while the left button is held. `draw_menu_cursors.py
+--assets` also writes `src/ttk/menu_cursor_art.inc`, checked against the
+PNGs by `test_ui_art.py`. `pc_input.cpp` hides the system cursor exactly
+while a pointer menu is up (our pages, PRESS START and the intro; Modernized,
+focused, uncaptured, console closed) and shows it again otherwise; the drawn
+cursor follows the D19Z arming rule and hides while KEY BINDINGS waits.
+An `s_osd_overhang` flag lets it clip at the right and bottom edges instead
+of being squeezed. Offscreen checks (`t12.py`, every opaque texel compared
+by color): OpenGL 16:9 11/11 exact across title, pause, KEY BINDINGS, play
+and RESUME; 21:9 and the software renderer 6/6; Vanilla draws nothing.
+Unit tests 316 pass, `ttk-input-test` and CI's runtime tests pass, the patch
+applies to the pinned framework. Remaining: the real display (feel at 180 Hz,
+fullscreen, resizing), the TV PC's scaled Wayland session, Windows.
+
+Work log, 2026-12-02 (Done, user-accepted): the user played the build on the
+TV PC (KDE Wayland at 145 %, borderless fullscreen, OpenGL) and found the
+cursor working well. The intro showing the cursor goes to D19Z5 (PRESS START
+keeps it). The first TV session drew the run mode notice and the F7 menu in
+the framework font: only the binary had been copied, and the TV PC's
+18 Nov font pack (TTKFONT2) is rejected by this binary (TTKFONT3); its
+animation and sky packs were older and three packs were missing. With the
+desktop's current packs copied beside the binary the fonts were right. A
+deployment gap, not a game defect. Not seen: Windows, and the desktop's real
+display at 180 Hz.
 
 ### D19Z4 - A light square behind the mouse cursor (the TV PC, Wayland?)
 
@@ -1908,6 +1939,21 @@ desktop and the field laptop, Vanilla unchanged.
   backed up first), and a desktop icon like the field laptop's launches it
   (`recomp/analysis/play/play.sh`, local).
 - **Accepted.** User accepted. Done.
+
+### D19Z5 - No cursor during the intro and splash screens
+
+**Status: Todo. Backlog only; not started. Dependencies: D19Z3.**
+D19Z3 counts the intro (the opening movies and splash screens, game mode
+0xffff) as a pointer screen with PRESS START, because a click there is Enter,
+so the menu cursor appears over the intro once the mouse moves. Before D19Z3
+the system cursor showed there. The user wants no cursor at all during the
+intro: hide the system cursor and draw no menu cursor there, keep a click as
+Enter (skip), and keep the dart on PRESS START and every menu after it.
+
+Acceptance: no cursor of either kind over the intro movies and splash
+screens with the mouse moving, a click still skips as Enter, the dart shows
+on PRESS START and the menus as in D19Z3, Vanilla unchanged. When the intro
+is later rebuilt natively, its player owns this rule.
 
 ### D19AC - Crash on opening OPTIONS from the pause menu
 

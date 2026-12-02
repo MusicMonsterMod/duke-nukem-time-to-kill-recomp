@@ -170,6 +170,10 @@ uint16_t input_last_pad();
 // D19O: our menu's keys while the game reads no pad (a demo scene's blocking
 // load behind the title menu).
 void input_menu_poll();
+// D19Z3: the menu cursor's place (window fractions) and left button, when the
+// game draws it (a pointer menu is up, uncaptured, the pointer armed); ours:
+// one of our pages has the keys (not PRESS START or the intro).
+bool input_menu_cursor(float& x,float& y,bool& held,bool& ours);
 void input_release();
 // D26J: the console opens over gameplay (no new input) or closes (resume).
 void input_console(bool open);

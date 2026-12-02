@@ -2341,6 +2341,13 @@ works with the mouse alone, from the intro to play:
   anywhere except CANCEL to bind that mouse button. Clicking **CANCEL** leaves
   the old key.
 - A click on the intro or PRESS START is Enter.
+- **The menu cursor (D19Z3)** is the game's own red dart, drawn in the
+  menu's pixels instead of the system arrow; its point is where a click
+  lands. It brightens over anything you can point at or click and darkens
+  while the left button is held. It appears when you move the mouse and hides
+  after a key or controller press (move the mouse again to bring it back),
+  while KEY BINDINGS waits for a key, and in play. Outside the menus (the
+  console, an unfocused window) the system cursor shows as before.
 
 A click acts when you let go over the same row or prompt it was pressed on,
 so it never acts on the page it opens, and nothing of it reaches play after

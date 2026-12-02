@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-02 - Closed out: D19Z3 (the menu cursor installed)
+
+User accepted after playing it on the TV PC (KDE Wayland at 145 %, borderless fullscreen). The Modernized menus draw the font dart over the picture (OpenGL and software renderers) and hide the system cursor meanwhile (note 598). Follow-up D19Z5 (backlog): no cursor over the intro and splash screens; PRESS START keeps it. A build copied to another machine needs its changed `build-local` packs too: with only the binary, the TV PC's older font pack was rejected and the OSD fell back to the framework font.
+
+## 2026-12-02 - D19Z3 the menu cursor installed (Needs playtest)
+
+The Modernized menus draw the approved font dart (note 597) over the picture through the host overlay, in menu texels (presented picture height / 240, nearest), hotspot texel centered on the pointer, in both the OpenGL and software present paths (note 598). Hover over any D19Z hotspot of our pages, press while the left button is held; it appears with D19Z's arming rule, hides after a key or pad press, while KEY BINDINGS waits and in play. `pc_input.cpp` hides the system cursor exactly while a pointer menu is up and restores it on capture, focus loss, the console and uncaptured gameplay. Vanilla unchanged. Offscreen screenshots match the art texel for texel at 16:9 and 21:9 and on the software renderer. Next: the user's real-display playtest (feel at 180 Hz, fullscreen, resizing) and the TV PC's scaled Wayland session.
+
 ## 2026-12-02 - Closed out: D19Z2 (the menu cursor: the font dart in Stats red)
 
 User accepted the font dart in Stats red (note 597): an upright notched pointer drawn in TTK Big Italic's style (the font's outline, shading and texture by index, the picker's navy drop shadow), 11x15 texels on the menu grid (picture height / 240), hotspot (0, 0), normal / hover / press. Tracked in `recomp/assets/ui/cursor/` (PNGs and `cursor.json` with the spec and index grids), drawn by `recomp/tools/local/draw_menu_cursors.py --assets`, kept equal by `test_ui_art.py`. Design only: the game still shows the system cursor; D19Z3 installs it, likely through the host overlay that draws the crosshair.

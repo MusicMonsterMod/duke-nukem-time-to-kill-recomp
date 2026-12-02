@@ -221,7 +221,8 @@ cannot animate. Local, untracked: `recomp/analysis/d19z2-cursor/research/`
 
 ## Remaining
 
-- D19Z3 installs the cursor (the host overlay path above) and validates it in
-  game on the real display, including the TV PC's scaled Wayland session.
+- D19Z3 installed the cursor on the host overlay path above
+  ([note 598](598-d19z3-menu-cursor.md)); the real display, including the TV
+  PC's scaled Wayland session, waits for a playtest.
 - A louder, themed second round in Photon (the research's ideas) was planned
   but not needed: the user settled on the font dart.

@@ -249,6 +249,19 @@ class MenuCursor(unittest.TestCase):
             self.assertEqual(im.getpixel((hx, hy))[3], 255, name)
             self.assertEqual({a for *_, a in im.getdata()} - {0, 255}, set(), name)
 
+    def test_game_include_is_the_pngs(self):
+        # D19Z3: the game draws src/ttk/menu_cursor_art.inc.
+        source = (ROOT / 'src/ttk/menu_cursor_art.inc').read_text()
+        import draw_menu_cursors
+        self.assertEqual(source, draw_menu_cursors.include(self.images, self.spec))
+        w, h = self.spec['size_texels']
+        for st in ('normal', 'hover', 'press'):
+            table = re.search(rf'k_cursor_{st}\[{w * h}\]=\{{(.*?)\}};', source, re.S).group(1)
+            compiled = [int(v, 16) for v in re.findall(r'0x([0-9a-f]{8})u', table)]
+            with Image.open(UI / f'cursor/font-dart-{st}.png') as png:
+                expected = [((a << 24) | (r << 16) | (g << 8) | b) if a else 0 for r, g, b, a in png.convert('RGBA').getdata()]
+            self.assertEqual(compiled, expected, st)
+
 
 if __name__ == '__main__':
     unittest.main()

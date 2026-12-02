@@ -161,7 +161,8 @@ class PcPromptIcons(unittest.TestCase):
         cls.gen = draw_pc_prompt_icons
 
     def test_pngs_are_the_generator_drawing(self):
-        drawn = {**self.gen.build('action'), **self.gen.build_xbox()}  # D19F1: the Xbox set too
+        # D19F1: the Xbox set too; D19AG: the gamepad list's glyphs, device icons and the Switch Pro set
+        drawn = {**self.gen.build('action'), **self.gen.build_xbox(), **self.gen.build_pad(), **self.gen.build_switch()}
         tracked = sorted(p.stem for p in (UI / 'prompts').glob('*.png'))
         self.assertEqual(tracked, sorted(drawn))
         for name, im in drawn.items():
@@ -170,6 +171,17 @@ class PcPromptIcons(unittest.TestCase):
         self.assertIn('key-f11', drawn)
         for _, name in self.gen.XBOX_CELLS:
             self.gen.indexed(Image.open(UI / 'prompts' / f'{name}.png'), self.gen.XBOX_PALETTE)
+
+    def test_pad_art_fits_its_scratch_cell(self):
+        # D19AG: every piece is drawn through Escape's 5-word cell with its own palette
+        for name in self.gen.PAD_ART:
+            with Image.open(UI / 'prompts' / f'{name}.png') as im:
+                self.assertLessEqual(im.height, 16, name)
+                self.assertLessEqual((im.width + 3) // 4, 5, name)
+                self.assertLessEqual(len(self.gen.own_palette(im)), 16, name)
+        self.assertIn((self.gen.PAD_CELL[0], 5), [(x, w) for _, _, x, w in self.gen.PROMPT_CELLS])
+        for _, name in self.gen.SWITCH_CELLS:
+            self.gen.indexed(Image.open(UI / 'prompts' / f'{name}.png'))
 
     def test_inc_matches_pngs(self):
         self.assertEqual((ROOT / 'src/ttk/prompt_icons.inc').read_text(), self.gen.inc_text())

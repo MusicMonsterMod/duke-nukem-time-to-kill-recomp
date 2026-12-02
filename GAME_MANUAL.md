@@ -2595,7 +2595,12 @@ settings are saved to your profile when the game closes, the same settings
 `run.py` and `--settings` change. There is no profile choice here: Vanilla,
 with the original menus, is `run.py --vanilla`.
 
-**KEY BINDINGS** (CONTROLS, highlight it and press Enter) lists every
+**KEY BINDINGS** (CONTROLS) shows two icons: the keyboard and a gamepad,
+drawn as the pad you have connected (the original PlayStation pad for a
+PlayStation pad, a Switch Pro pad for a Switch Pro pad or Joy-Cons, an Xbox pad
+for any other). The device you used last is picked when CONTROLS opens;
+Left / Right picks the other, and Enter (or a click on an icon) opens its list.
+The keyboard's list holds every
 Modernized action in groups: MOVEMENT, WEAPONS, ITEMS, CAMERA and ORIGINAL
 CONTROLS (the weapon keys are named after the first weapon of their group;
 CROSSHAIR is the I key's action; USE ITEM shows ENTER, which always uses the
@@ -2611,6 +2616,19 @@ key or mouse button:
 - A change works straight away and is saved to your profile.
 - **V** (DEFAULT) asks RESTORE DEFAULT KEYS? and puts every key back on YES.
 - **Escape** returns to CONTROLS.
+
+The **gamepad's list** has the same actions and groups, each showing the
+connected pad's own button (the disc's Cross, Circle, Square and Triangle on a
+PlayStation pad; A, B, X, Y on an Xbox pad; B, A, Y, X as printed on a Switch
+Pro pad). One map serves every pad: buttons are kept by position, so the bottom
+face button is the same binding on any pad. Movement stays on the left stick and
+looking and turning on the right stick (shown, not changeable); a dash is an
+action with no button. Highlight an action, press **Enter** (or Cross / A), then
+press the new button: a button another action had swaps, as keys do; **Start**
+or **Escape** cancels; **Backspace** leaves the action with no button. **V**
+(DEFAULT) asks RESTORE DEFAULT BUTTONS? and puts back the map in the table
+under *Modern single-player controller controls*. Start always pauses and is
+never bound. Classic split-screen keeps the original controller controls.
 
 `run.py --bind` and `--settings` (6 PC bindings) still set the same bindings
 outside the game.
@@ -2978,8 +2996,8 @@ it. Gameplay capture happens automatically; Start opens pause.
 **OPTIONS > CONTROLS** offers controller look speed (30-360 degrees/second),
 radial stick deadzone (5-50 percent) and independent vertical inversion. Defaults
 are 180 degrees/second, 20 percent and inversion off. Confirm changes to save.
-Controller action mappings are fixed; KEY BINDINGS edits
-keyboard/mouse actions. Stick direction is analog; walking/running retain the
+The table is the default map; **OPTIONS > CONTROLS > KEY BINDINGS**, gamepad
+icon, rebinds every button action (see KEY BINDINGS above). Stick direction is analog; walking/running retain the
 accepted game speeds. Buttons/triggers held through a menu or focus transition
 must be released before they can act again.
 

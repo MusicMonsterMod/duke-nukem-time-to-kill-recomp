@@ -154,6 +154,42 @@ int main() {
     focus(true);capture_fixture();CHECK(!sample().held[ttk::fire]); // held through recapture needs release
     SDL_SetJoystickVirtualAxis(joystick,5,-32768);sample();
     SDL_SetJoystickVirtualAxis(joystick,5,32767);CHECK(sample().held[ttk::fire]);
+    // D19AG: the pad map: defaults are D09's, a rebind moves the action, a
+    // press does what its key's press does, Start and the sticks' actions
+    // never bind, and KEY BINDINGS captures only a fresh press.
+    SDL_SetJoystickVirtualAxis(joystick,5,-32768);sample();
+    CHECK(ttk::input_pad_binding(ttk::jump)==1 && ttk::input_pad_binding(ttk::fire)==ttk::pad_code_rt);
+    CHECK(ttk::input_pad_fixed(ttk::move_forward) && !ttk::input_pad_code_bindable(ttk::pad_code_start));
+    {
+        int codes[ttk::action_count];
+        for(int a=0;a<ttk::action_count;++a) codes[a]=ttk::input_pad_binding(ttk::Action(a));
+        codes[ttk::jump]=2;codes[ttk::crouch]=1;codes[ttk::medkit]=12;codes[ttk::item_use]=0;codes[ttk::move_back]=13;
+        ttk::input_set_pad_bindings(codes);
+        CHECK(ttk::input_pad_binding(ttk::move_back)==0); // the stick's action stays unbound
+        SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_EAST,true);cf=sample();CHECK(cf.held[ttk::jump] && !cf.held[ttk::crouch]);
+        SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_EAST,false);sample();
+        SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_SOUTH,true);cf=sample();CHECK(cf.held[ttk::crouch] && !cf.held[ttk::jump]);
+        SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_SOUTH,false);sample();
+        ttk::input_ack_commands(cf.command_serial);
+        SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_DPAD_UP,true);cf=sample();
+        CHECK(cf.command_count && cf.commands[cf.command_count-1]==ttk::medkit);
+        ttk::input_ack_commands(cf.command_serial);
+        SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_DPAD_UP,false);sample();
+        // capture: the held button is ignored until released; Start reads as Start
+        SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_NORTH,true);sample();
+        ttk::input_capture_pad(true);sample();CHECK(ttk::input_take_captured_pad()==ttk::input_no_key());
+        SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_NORTH,false);sample();
+        SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_NORTH,true);sample();CHECK(ttk::input_take_captured_pad()==4);
+        SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_NORTH,false);sample();
+        SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_START,true);sample();CHECK(ttk::input_take_captured_pad()==ttk::pad_code_start);
+        SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_START,false);sample();
+        SDL_SetJoystickVirtualAxis(joystick,4,32767);sample();CHECK(ttk::input_take_captured_pad()==ttk::pad_code_lt);
+        SDL_SetJoystickVirtualAxis(joystick,4,-32768);sample();
+        ttk::input_capture_pad(false);
+        for(int a=0;a<ttk::action_count;++a) codes[a]=ttk::input_pad_default(ttk::Action(a));
+        ttk::input_set_pad_bindings(codes);
+        CHECK(ttk::input_pad_binding(ttk::jump)==1 && ttk::input_pad_binding(ttk::medkit)==0);
+    }
     // D34C: sample both actual SDL assignments without merging either seat.
     const auto id2=SDL_AttachVirtualJoystick(&desc);CHECK(id2);
     auto* joystick2=SDL_OpenJoystick(id2);auto* pad2=SDL_OpenGamepad(id2);

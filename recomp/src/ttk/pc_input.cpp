@@ -228,13 +228,56 @@ static const uint16_t pads[action_count] = {
 static std::atomic<bool> key_capture{false};
 static std::atomic<int> captured_key{0};
 static constexpr int no_key=0x7fffffff;
-static void hud_press(int code) {
-    const int step=code==binds[hud_less] ? -1 : code==binds[hud_more] ? 1 : 0;
+// ---- D19AG: the gamepad's bindings (pad codes, pc_input.h) ----
+namespace pad_token {enum {South=1,East,West,North,Back,Guide,Start,LStick,RStick,LShoulder,RShoulder,DUp,DDown,DLeft,DRight,LTrigger,RTrigger};}
+static const int* pad_defaults() {
+    static int codes[action_count];
+    static bool built=false;
+    if(!built) {
+#define TTK_PAD(action, token) codes[action]=pad_token::token;
+#include "pad_bindings.def"
+#undef TTK_PAD
+        built=true;
+    }
+    return codes;
+}
+static int pad_binds[action_count];
+bool input_pad_fixed(Action a) {
+    return a==move_forward || a==move_back || a==move_left || a==move_right ||
+        a==turn_left || a==turn_right || a==look_up || a==look_down;
+}
+bool input_pad_code_bindable(int code) {return code>0 && code<pad_code_count && code!=pad_token::Guide && code!=pad_token::Start;}
+int input_pad_binding(Action a) {return a>=0 && a<action_count ? pad_binds[a] : 0;}
+int input_pad_default(Action a) {return a>=0 && a<action_count ? pad_defaults()[a] : 0;}
+void input_set_pad_bindings(const int* codes) {
+    for(int i=0;i<action_count;++i) pad_binds[i]=input_pad_fixed(Action(i)) || !input_pad_code_bindable(codes[i]) ? 0 : codes[i];
+}
+// "1:" and one code per action; fixed actions 0, no button twice.
+static bool parse_pad_bindings(const char* spec,int* out) {
+    if(!spec || std::strncmp(spec,"1:",2)) return false;
+    const char* cursor=spec+2;
+    for(int i=0;i<action_count;++i) {
+        char* end;
+        const long v=std::strtol(cursor,&end,10);
+        if(end==cursor || v<0 || v>=pad_code_count || (v && (!input_pad_code_bindable((int)v) || input_pad_fixed(Action(i))))) return false;
+        if(*end!=(i+1==action_count ? '\0' : ',')) return false;
+        for(int j=0;j<i;++j) if(v && out[j]==v) return false;
+        out[i]=(int)v;
+        cursor=end+(*end ? 1 : 0);
+    }
+    return true;
+}
+static std::atomic<bool> pad_capture{false};
+static std::atomic<int> captured_pad{no_key};
+void input_capture_pad(bool on) {captured_pad.store(no_key);pad_capture.store(on);}
+int input_take_captured_pad() {return captured_pad.exchange(no_key);}
+static void hud_step(int step) {
     if(!step) return;
     uint64_t pending=hud_steps.load();
     while(!(pending>>62))
         if(hud_steps.compare_exchange_weak(pending,(pending<<2)|(step<0?1u:2u))) break;
 }
+static void hud_press(int code) {hud_step(code==binds[hud_less] ? -1 : code==binds[hud_more] ? 1 : 0);}
 static void clear() {
     hud_steps.store(0);
     controller_blocked|=controller_buttons;
@@ -400,7 +443,13 @@ void input_init(SDL_Window* w) {
 #undef TTK_ACTION
     };
     std::copy(defaults, defaults + action_count, binds);
+    std::copy(pad_defaults(), pad_defaults() + action_count, pad_binds);
     if (!modern) return;
+    if (const char* pad_spec = std::getenv("DNTTK_PAD_BINDINGS")) {
+        int parsed[action_count]{};
+        if (parse_pad_bindings(pad_spec, parsed)) std::copy(parsed, parsed + action_count, pad_binds);
+        else std::fprintf(stderr, "[TTK input] Invalid pad binding payload; using the default pad buttons.\n");
+    }
     const char* spec = std::getenv("DNTTK_INPUT_BINDINGS");
     if (spec) {
         bool valid = std::strncmp(spec, "1:", 2) == 0;
@@ -598,6 +647,18 @@ static void prompt_keyboard_event(const SDL_Event& e) {
         if(prompt_mouse_travel>24) prompt_device.store((int)PromptDevice::Keyboard,std::memory_order_relaxed);
     }
 }
+// D19AG: SDL's pad type as a glyph family: PS3 / PS4 / PS5 pads PlayStation,
+// a Switch Pro pad or Joy-Cons Switch, any other pad (Xbox pads, Steam
+// Input's virtual Xbox pad) Xbox.
+static std::atomic<int> pad_type{(int)PromptDevice::Xbox};
+PromptDevice input_pad_type() {return (PromptDevice)pad_type.load(std::memory_order_relaxed);}
+static PromptDevice pad_kind(SDL_GameController* handle) {
+    const auto type=SDL_GameControllerGetType(handle);
+    if(type==SDL_CONTROLLER_TYPE_PS3 || type==SDL_CONTROLLER_TYPE_PS4 || type==SDL_CONTROLLER_TYPE_PS5) return PromptDevice::PlayStation;
+    if(type==SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO || type==SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR ||
+       type==SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT || type==SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT) return PromptDevice::Switch;
+    return PromptDevice::Xbox;
+}
 static void prompt_pad_sample(unsigned seat,SDL_GameController* handle,uint32_t buttons,const int16_t* axes) {
     static uint32_t previous[2];static uint8_t pushed[2];
     uint8_t now=0;
@@ -607,12 +668,13 @@ static void prompt_pad_sample(unsigned seat,SDL_GameController* handle,uint32_t 
     previous[seat]=buttons;pushed[seat]=now;
     if(!fresh || !handle) return;
     pointer_disarm(); // D19Z: the pad has the selection now
-    const auto type=SDL_GameControllerGetType(handle);
-    const bool playstation=type==SDL_CONTROLLER_TYPE_PS3 || type==SDL_CONTROLLER_TYPE_PS4 || type==SDL_CONTROLLER_TYPE_PS5;
-    const int next=(int)(playstation?PromptDevice::PlayStation:PromptDevice::Xbox);
+    const PromptDevice kind=pad_kind(handle);
+    const int next=(int)kind;
     static const bool trace=std::getenv("DNTTK_PROMPT_TRACE")!=nullptr;
-    if(trace && prompt_device.load()!=next) std::fprintf(stderr,"[TTK prompts] seat %u type %d: %s\n",seat,(int)type,playstation?"playstation":"xbox");
+    static const char* const names[]={"keyboard","playstation","xbox","switch"};
+    if(trace && prompt_device.load()!=next) std::fprintf(stderr,"[TTK prompts] seat %u type %d: %s\n",seat,(int)SDL_GameControllerGetType(handle),names[next]);
     prompt_device.store(next,std::memory_order_relaxed);
+    pad_type.store(next,std::memory_order_relaxed);
     prompt_mouse_travel=0;
 }
 
@@ -940,6 +1002,7 @@ static void test_controllers() {
 // D09: native stick/action input, independent of keyboard bindings.
 unsigned input_controller_connections() {return controller_connections.load();}
 static ControllerSample controller_samples[2];
+static uint64_t controller_samples_generation0=~0ull;
 static SDL_JoystickID controller_ids[2]{};
 const ControllerSample& input_controller_sample_at(unsigned host) {
     static const ControllerSample neutral{};
@@ -961,9 +1024,32 @@ void input_controller_sample(SDL_GameController* pad, SDL_GameController* second
         for(int b=0;b<SDL_CONTROLLER_BUTTON_MAX;++b)
             if(SDL_GameControllerGetButton(handle,(SDL_GameControllerButton)b))sample.buttons|=1u<<b;
         for(int a=0;a<6;++a)sample.axes[a]=SDL_GameControllerGetAxis(handle,(SDL_GameControllerAxis)a);
+        // D19AG: a pad plugged in names the gamepad's icon and glyphs at once.
+        if(seat==0 && generation!=controller_samples_generation0) pad_type.store((int)pad_kind(handle),std::memory_order_relaxed);
         prompt_pad_sample(seat,handle,sample.buttons,sample.axes); // D19F1
     }
+    controller_samples_generation0=controller_samples[0].generation;
     const auto& sample=controller_samples[0];
+    {   // D19AG: KEY BINDINGS waits for a button: the first new press of the
+        // gameplay pad (a trigger past half travel counts), never one already
+        // held when the wait began (the CONFIRM that started it).
+        static bool was=false;static uint32_t blocked=0;
+        const bool on=pad_capture.load();
+        uint32_t now=sample.connected ? sample.buttons&0x7fffu : 0;
+        if(sample.connected && sample.axes[4]>16384) now|=1u<<20;
+        if(sample.connected && sample.axes[5]>16384) now|=1u<<21;
+        if(on && !was) blocked=now;
+        was=on;
+        if(on) {
+            blocked&=now;
+            const uint32_t fresh=now&~blocked;
+            for(int b=0;b<22 && fresh;++b) if(fresh&(1u<<b)) {
+                const int code=b<15 ? b+1 : b==20 ? pad_code_lt : b==21 ? pad_code_rt : 0;
+                if(code==pad_code_start || input_pad_code_bindable(code)) {captured_pad.store(code);break;}
+            }
+            blocked|=fresh;
+        }
+    }
     controller_connections.store(connections);
     if(controller_connected && !sample.connected && device==Device::Controller) {
         input_release();input_state_loaded();initial_capture=true;
@@ -993,6 +1079,7 @@ static void controller_stick(int x,int y,float& ox,float& oy,double deadzone) {
     const double scale=length>deadzone ? std::min(1.0,(length-deadzone)/(1-deadzone))/length : 0;
     ox=float(nx*scale);oy=float(ny*scale);
 }
+static bool controller_lt_down,controller_rt_down,controller_jump_down,controller_crouch_down; // D19AG: press edges
 static void controller_frame() {
     const double now=input_clock_ms();
     const double dt=controller_at?std::clamp((now-controller_at)/1000.0,0.0,0.05):0;
@@ -1012,29 +1099,42 @@ static void controller_frame() {
     float lx=0,ly=0;controller_stick(controller_axes[2],controller_axes[3],lx,ly,dz);
     controller_held[move_left]=controller_x<0;controller_held[move_right]=controller_x>0;
     controller_held[move_forward]=controller_y>0;controller_held[move_back]=controller_y<0;
-    controller_held[fire]=!(controller_trigger_blocked&2) && controller_axes[5]>8192;
-    controller_held[grab]=!(controller_trigger_blocked&1) && controller_axes[4]>8192;
-    controller_held[jump]=button(SDL_CONTROLLER_BUTTON_A);
-    controller_held[crouch]=button(SDL_CONTROLLER_BUTTON_B);
-    controller_held[interact]=button(SDL_CONTROLLER_BUTTON_X);
-    controller_held[holster]=button(SDL_CONTROLLER_BUTTON_Y);
-    controller_held[walk]=button(SDL_CONTROLLER_BUTTON_LEFTSTICK);
-    if(edge(SDL_CONTROLLER_BUTTON_A)) {
+    // D19AG: every bound pad button (pad_binds) holds its action as a key
+    // does (action_down), and its press does what the key's press does. The
+    // triggers count past a quarter of their travel.
+    const bool lt=!(controller_trigger_blocked&1) && controller_axes[4]>8192;
+    const bool rt=!(controller_trigger_blocked&2) && controller_axes[5]>8192;
+    const bool lt_edge=lt && !controller_lt_down, rt_edge=rt && !controller_rt_down;
+    controller_lt_down=lt;controller_rt_down=rt;
+    auto pad_down=[&](int code) {return code==pad_code_lt ? lt : code==pad_code_rt ? rt : code>0 && code<=15 && button(code-1);};
+    auto pad_edge=[&](int code) {return code==pad_code_lt ? lt_edge : code==pad_code_rt ? rt_edge : code>0 && code<=15 && edge(code-1);};
+    auto pressed_now=[&](int a) {return pad_binds[a] && pad_edge(pad_binds[a]);};
+    const bool jump_was=controller_jump_down, crouch_was=controller_crouch_down;
+    for(int a=0;a<action_count;++a) if(pad_binds[a]) controller_held[a]=pad_down(pad_binds[a]);
+    controller_jump_down=controller_held[jump];controller_crouch_down=controller_held[crouch];
+    if(pressed_now(jump)) {
         crouch_jump_press();
         if(!push_latched && !crouch_jump_consumed){jump_deadline=sequence+8;jump_pressed_at=sequence;}
     }
-    if(edge(SDL_CONTROLLER_BUTTON_B))momentary_crouch_press();
-    if(edge(SDL_CONTROLLER_BUTTON_X)) {
+    if(jump_was && !controller_jump_down && !action_down(jump)) crouch_jump_consumed=false;
+    if(pressed_now(crouch))momentary_crouch_press();
+    if(crouch_was && !controller_crouch_down && !action_down(crouch)) crouch_cancel_held=false;
+    if(pressed_now(crouch_alt))toggle_crouch();
+    if(pressed_now(interact)) {
         if(push_latched || push_request)push_let_go();
         interaction_pending=true;interaction_deadline=sequence+120;interaction_pulse=0;interaction_started=false;holster_pulse=0;
     }
-    if(edge(SDL_CONTROLLER_BUTTON_Y)) {cancel_restore();airborne_interact=false;interaction_pending=false;interaction_pulse=holster_pulse=swim_redraw=0;}
-    for(const auto pair : {std::pair<int,int>{SDL_CONTROLLER_BUTTON_LEFTSHOULDER,weapon_previous},
-        {SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,weapon_next},{SDL_CONTROLLER_BUTTON_RIGHTSTICK,quick_kick},
-        {SDL_CONTROLLER_BUTTON_DPAD_LEFT,item_previous},{SDL_CONTROLLER_BUTTON_DPAD_RIGHT,item_next},
-        {SDL_CONTROLLER_BUTTON_DPAD_UP,item_use},{SDL_CONTROLLER_BUTTON_DPAD_DOWN,jetpack}})
-        if(edge(pair.first))command(pair.second);
-    if(edge(SDL_CONTROLLER_BUTTON_BACK))camera_action(camera_view);
+    if(pressed_now(holster)) {cancel_restore();airborne_interact=false;interaction_pending=false;interaction_pulse=holster_pulse=swim_redraw=0;}
+    if(pressed_now(inventory)) {
+        ttk_aim_toggle_crosshair();
+        input_notice(ttk_aim_crosshair_enabled()?"CROSSHAIR ON":"CROSSHAIR OFF");
+    }
+    if(pressed_now(hud_less)) hud_step(-1);
+    if(pressed_now(hud_more)) hud_step(1);
+    for(int i=weapon_previous;i<=mission_next;++i) if(pressed_now(i)) command(i);
+    for(int i:{camera_recenter,camera_shoulder,camera_view}) if(pressed_now(i)) camera_action(i);
+    if(pressed_now(quick_save)) input_quick(Quick::Save);
+    else if(pressed_now(quick_load)) input_quick(Quick::Load);
     // Convert angular velocity into the common camera accumulator. Cancel the
     // mouse-specific scale/inversion so pad preferences remain independent.
     const double speed=controller_setting("DNTTK_CONTROLLER_SPEED",180,30,360);

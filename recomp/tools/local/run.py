@@ -10,6 +10,7 @@ import sys
 import player_profiles as profiles
 import gpu_auto
 import pc_input
+import pad_input
 import optimized_build
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -300,6 +301,7 @@ def main(argv=None):
     env.setdefault('PSX_GL_PERF', '1' if env.get('PSX_REPLAY_PROFILE') == '1' else '0')
     env['DNTTK_INPUT_MODE'] = settings['active']
     env['DNTTK_INPUT_BINDINGS'] = pc_input.wire(settings['profiles'][settings['active']]['bindings'])
+    env['DNTTK_PAD_BINDINGS'] = pad_input.wire(settings['profiles'][settings['active']]['pad_bindings'])  # D19AG
     controls = settings['profiles'][settings['active']]['controls']
     env['DNTTK_CONTROL_SCHEME'] = controls['scheme'] if settings['active'] == 'modernized' else 'legacy'
     env['DNTTK_AIM_ASSIST'] = controls['aim_assist'] if settings['active'] == 'modernized' else 'off'

@@ -388,8 +388,10 @@ std::vector<Screen> make_screens() {
          "ALSO SETS AUTO AIM, CROSSHAIR AND JUMP. CHANGE THEM AFTER",
          {{"MODERN","modern","\"modern\""},{"LEGACY","legacy","\"legacy\""}},0},
         // D19F2: KEY BINDINGS right below CONTROL SCHEME.
-        {"KEY BINDINGS",Section::Controls,nullptr,nullptr,true,"THE KEY OR MOUSE BUTTON FOR EACH ACTION. CONFIRM OPENS THE LIST",
-         {{">",">",">"}},0,false,0,0,1,1,true},
+        // D19AG: the keyboard's list or the gamepad's: CHANGE picks one (shown
+        // as their icons), CONFIRM opens it; the device used last is picked.
+        {"KEY BINDINGS",Section::Controls,nullptr,nullptr,true,"KEYS OR GAMEPAD BUTTONS. CHANGE PICKS, CONFIRM OPENS",
+         {{"KEYBOARD","keyboard","\"keyboard\""},{"GAMEPAD","gamepad","\"gamepad\""}},0,false,0,0,1,1,true},
         {"MOUSE SENSITIVITY",Section::Controls,"mouse_sensitivity","DNTTK_MOUSE_SENSITIVITY",true,
          "HOW FAR THE CAMERA TURNS FOR EACH MOUSE MOVE",{},12,true,1,200,1,0.01},
         {"INVERT MOUSE",Section::Controls,"invert_y","DNTTK_MOUSE_INVERT_Y",true,
@@ -721,6 +723,8 @@ uint32_t sound_slider=0;
 // screens reopen from the loaded state (our screens: OPTIONS, the lists, the
 // title main menu).
 bool key_wait=false; // D19G: KEY BINDINGS waits for the new key (input_capture_key)
+bool keys_pad=false; // D19AG: the gamepad's list (else the keyboard's)
+uint64_t pad_quiet_until=0; // D19AG: after a button is taken, the pad steers no menu for a moment
 uint32_t seen_loads=0;
 bool loading=false;  // D19K: a slot load is requested; keys wait for it
 // D19Q: a SAVE GAME save is requested (keys wait for it); its slot, and
@@ -779,7 +783,7 @@ void savestate_check() {
     resume_load=psx_mod_read_half(game_mode)==1 && psx_mod_read_half(paused)!=0;
     quiet_resume=false;
     pending_state=-1;handoff=Handoff::None;title_cmds.clear();second_character_cmds.clear();split_return_main=false;title_enter=false;
-    if(key_wait) {key_wait=false;input_capture_key(false);}
+    if(key_wait) {key_wait=false;input_capture_key(false);input_capture_pad(false);}
     loading=false;saving=false;thumb_hide();
     // D20B: a state loaded on the statistics screen opens it with its prompts.
     stats_open=false;stats_continue=false;stats_after_load=psx_mod_read_half(game_mode)==2;
@@ -855,7 +859,7 @@ bool enabled() {
 // D19F1: AUTOMATIC (the default) follows the device used last
 // (input_prompt_device): the keyboard's keys, a PlayStation pad's own disc
 // buttons, an Xbox pad's (or any other pad's) A / B / X / Y set.
-enum class PromptSet {PlayStation, Keyboard, Xbox};
+enum class PromptSet {PlayStation, Keyboard, Xbox, Switch};
 PromptSet prompt_set() {
     if(!enabled()) return PromptSet::PlayStation;
     const char* t=ttk_live_env("DNTTK_PROMPT_ICONS");
@@ -865,14 +869,96 @@ PromptSet prompt_set() {
     switch(input_prompt_device()) {
         case PromptDevice::PlayStation: return PromptSet::PlayStation;
         case PromptDevice::Xbox: return PromptSet::Xbox;
+        case PromptDevice::Switch: return PromptSet::Switch;   // D19AG: what a Switch Pro pad prints
         default: return PromptSet::Keyboard;
     }
 }
 bool pc_prompts() {return prompt_set()!=PromptSet::PlayStation;}
 const PromptArt* prompt_art_for(unsigned record,PromptSet set) {
     if(set==PromptSet::Xbox) {for(const PromptArt& a:xbox_art) if(a.record==record) return &a;return nullptr;}
+    if(set==PromptSet::Switch) {for(const PromptArt& a:switch_art) if(a.record==record) return &a;return nullptr;}
     for(const PromptArt& a:prompt_art) if(a.record==record) return &a;
     return nullptr;
+}
+
+// ---- D19AG: the gamepad's buttons, in the connected pad's own look ----
+// Pad codes (pc_input.h): 1 South, 2 East, 3 West, 4 North, 5 Back, 8 / 9 stick
+// clicks, 10 / 11 shoulders, 12-15 D-pad up, down, left, right, 16 / 17 triggers.
+int pad_glyph_art(int code,PromptDevice type) {
+    switch(code) {
+    case 12: return pa_dpad_up;
+    case 13: return pa_dpad_down;
+    case 14: return pa_dpad_left;
+    case 15: return pa_dpad_right;
+    default: break;
+    }
+    if(type==PromptDevice::PlayStation) switch(code) {
+        case 5: return pa_ps_select;
+        case 8: return pa_ps_l3;
+        case 9: return pa_ps_r3;
+        case 10: return pa_ps_l1;
+        case 11: return pa_ps_r1;
+        case 16: return pa_ps_l2;
+        case 17: return pa_ps_r2;
+        default: return -1;   // the face buttons are the disc's (Guest::pad_glyph)
+    }
+    if(type==PromptDevice::Switch) switch(code) {
+        case 1: return pa_nx_b;
+        case 2: return pa_nx_a;
+        case 3: return pa_nx_y;
+        case 4: return pa_nx_x;
+        case 5: return pa_nx_minus;
+        case 8: return pa_xb_ls;
+        case 9: return pa_xb_rs;
+        case 10: return pa_nx_l;
+        case 11: return pa_nx_r;
+        case 16: return pa_nx_zl;
+        case 17: return pa_nx_zr;
+        default: return -1;
+    }
+    switch(code) {
+    case 1: return pa_xbox_a;
+    case 2: return pa_xbox_b;
+    case 3: return pa_xbox_x;
+    case 4: return pa_xbox_y;
+    case 5: return pa_xb_view;
+    case 8: return pa_xb_ls;
+    case 9: return pa_xb_rs;
+    case 10: return pa_xb_lb;
+    case 11: return pa_xb_rb;
+    case 16: return pa_xb_lt;
+    case 17: return pa_xb_rt;
+    default: return -1;
+    }
+}
+// What the pad prints there, for the list's messages.
+const char* pad_name(int code,PromptDevice type) {
+    static const char* const ps[]={"NONE","CROSS","CIRCLE","SQUARE","TRIANGLE","SELECT","","START","L3","R3","L1","R1",
+        "D-PAD UP","D-PAD DOWN","D-PAD LEFT","D-PAD RIGHT","L2","R2"};
+    static const char* const xb[]={"NONE","A","B","X","Y","VIEW","","MENU","LS","RS","LB","RB",
+        "D-PAD UP","D-PAD DOWN","D-PAD LEFT","D-PAD RIGHT","LT","RT"};
+    static const char* const nx[]={"NONE","B","A","Y","X","MINUS","","PLUS","LS","RS","L","R",
+        "D-PAD UP","D-PAD DOWN","D-PAD LEFT","D-PAD RIGHT","ZL","ZR"};
+    if(code<0 || code>=pad_code_count) return "";
+    return type==PromptDevice::PlayStation ? ps[code] : type==PromptDevice::Switch ? nx[code] : xb[code];
+}
+// The rows the sticks own: the stick and its direction.
+int pad_fixed_art(int action) {
+    switch(action) {
+    case move_forward: return pa_lstick_up;
+    case move_back: return pa_lstick_down;
+    case move_left: return pa_lstick_left;
+    case move_right: return pa_lstick_right;
+    case look_up: return pa_rstick_up;
+    case look_down: return pa_rstick_down;
+    case turn_left: return pa_rstick_left;
+    case turn_right: return pa_rstick_right;
+    default: return -1;
+    }
+}
+int pad_device_art() {
+    const PromptDevice t=input_pad_type();
+    return t==PromptDevice::PlayStation ? pa_dev_ps1 : t==PromptDevice::Switch ? pa_dev_switch : pa_dev_xbox;
 }
 
 // ---- D19G: key names ----
@@ -936,7 +1022,15 @@ void write_settings() {
     // D19G: the bindings in the profile's terms (run.py validates them).
     for(int a=0;a<action_count;++a)
         bindings+=std::string(a?",":"")+"\""+action_names[a]+"\":\""+token_of(input_binding_code(Action(a)))+"\"";
-    const std::string text="{\"version\":1,\"active\":\"modernized\",\"controls\":{"+controls+"},\"presentation\":{"+presentation+"},\"bindings\":{"+bindings+"}}\n";
+    // D19AG: the gamepad's, by position (tools/local/pad_input.py TOKENS).
+    static const char* const pad_tokens[pad_code_count]={"Unbound","South","East","West","North","Back","Unbound","Unbound",
+        "LStick","RStick","LShoulder","RShoulder","DUp","DDown","DLeft","DRight","LTrigger","RTrigger"};
+    std::string pads;
+    for(int a=0;a<action_count;++a) {
+        const int c=input_pad_binding(Action(a));
+        pads+=std::string(a?",":"")+"\""+action_names[a]+"\":\""+pad_tokens[c>=0 && c<pad_code_count ? c : 0]+"\"";
+    }
+    const std::string text="{\"version\":1,\"active\":\"modernized\",\"controls\":{"+controls+"},\"presentation\":{"+presentation+"},\"bindings\":{"+bindings+"},\"pad_bindings\":{"+pads+"}}\n";
     const std::string temp=std::string(path)+".tmp";
     if(FILE* f=std::fopen(temp.c_str(),"wb")) {
         const bool ok=std::fwrite(text.data(),1,text.size(),f)==text.size();
@@ -1112,14 +1206,18 @@ const char* action_label(int a) {
     for(const KeyRow& k:key_rows) if(k.action==a) return k.label;
     return "";
 }
-void key_wait_end() {if(key_wait) {key_wait=false;input_capture_key(false);}}
+void key_wait_end() {
+    if(!key_wait) return;
+    key_wait=false;input_capture_key(false);
+    if(keys_pad) {input_capture_pad(false);pad_quiet_until=s_frame_count+20;}
+}
 // The cursor's row visible, with its section heading when that is just above.
 void keys_scroll() {
     if(cursor<top) top=cursor;
     if(cursor>=top+key_rows_visible) top=cursor-key_rows_visible+1;
     if(top==cursor && top>0 && key_rows[top-1].action<0) --top;
 }
-void open_keys() {page=Page::Keys;cursor=1;top=0;key_note.clear();key_wait_end();sound(0);}
+void open_keys(bool pad) {page=Page::Keys;keys_pad=pad;cursor=1;top=0;key_note.clear();key_wait_end();sound(0);}
 void keys_move(int dir) {
     do cursor=(cursor+dir+key_row_count)%key_row_count; while(key_rows[cursor].action<0);
     keys_scroll();key_note.clear();sound(1);
@@ -1137,17 +1235,30 @@ void keys_ask_default() {
 void keys_return() {page=Page::Keys;cursor=keys_cursor;top=keys_top;}
 void restore_keys() {
     int codes[action_count];
-    for(int a=0;a<action_count;++a) codes[a]=input_default_code(Action(a));
-    input_set_binding_codes(codes);
+    if(keys_pad) {
+        for(int a=0;a<action_count;++a) codes[a]=input_pad_default(Action(a));
+        input_set_pad_bindings(codes);
+    } else {
+        for(int a=0;a<action_count;++a) codes[a]=input_default_code(Action(a));
+        input_set_binding_codes(codes);
+    }
     write_settings();
-    keys_return();key_note="DEFAULT KEYS RESTORED";sound(0);
+    keys_return();key_note=keys_pad ? "DEFAULT BUTTONS RESTORED" : "DEFAULT KEYS RESTORED";sound(0);
 }
 bool capture_cancel_click(int code); // D19Z
 // The key pressed while waiting: Escape cancels, Backspace clears; a key
 // another action has swaps with it (that action takes this one's old key).
+void pad_pressed(int code);
 void key_pressed(int code) {
     const Action a=Action(key_rows[cursor].action);
     if(code==SDL_SCANCODE_ESCAPE || capture_cancel_click(code)) {key_wait_end();sound(0);return;}
+    // D19AG: the gamepad's list takes a button; on the keyboard only Escape
+    // (above) and Backspace (clears) count.
+    if(keys_pad) {
+        if(code==SDL_SCANCODE_BACKSPACE) pad_pressed(0);
+        else {key_note="PRESS A BUTTON ON THE GAMEPAD";sound(1);}
+        return;
+    }
     if(code==SDL_SCANCODE_BACKSPACE) code=0;
     else if(code==SDL_SCANCODE_RSHIFT) code=SDL_SCANCODE_LSHIFT;  // either Shift, as in play
     else if(code==SDL_SCANCODE_RALT) code=SDL_SCANCODE_LALT;      // either Alt
@@ -1166,6 +1277,28 @@ void key_pressed(int code) {
         }
         codes[a]=code;
         input_set_binding_codes(codes);
+        write_settings();
+    }
+    key_wait_end();sound(0);
+}
+// D19AG: the button pressed while the gamepad's list waits: Start cancels;
+// a button another action has swaps with it, as keys do.
+void pad_pressed(int code) {
+    const Action a=Action(key_rows[cursor].action);
+    if(code==pad_code_start) {key_wait_end();sound(0);return;}
+    if(code && !input_pad_code_bindable(code)) {sound(1);return;}
+    int codes[action_count];
+    for(int i=0;i<action_count;++i) codes[i]=input_pad_binding(Action(i));
+    const int old=codes[a];
+    const PromptDevice type=input_pad_type();
+    key_note.clear();
+    if(code!=old) {
+        for(int b=0;code && b<action_count;++b) if(b!=a && codes[b]==code) {
+            codes[b]=old;
+            key_note=std::string(pad_name(code,type))+" WAS "+action_label(b)+": "+(old ? "THAT IS ON "+std::string(pad_name(old,type))+" NOW" : "THAT HAS NO BUTTON NOW");
+        }
+        codes[a]=code;
+        input_set_pad_bindings(codes);
         write_settings();
     }
     key_wait_end();sound(0);
@@ -1491,7 +1624,11 @@ void refresh_from_game(int s) {
 }
 void open_screen(int s) {
     refresh_from_game(s);
-    screen=s;cursor=first_row(screens[s]);top=0;draft[s]=committed[s];sound(0);
+    screen=s;cursor=first_row(screens[s]);top=0;
+    // D19AG: KEY BINDINGS picks the device used last.
+    for(size_t i=0;i<screens[s].rows.size();++i)
+        if(screens[s].rows[i].link) committed[s][i]=input_prompt_device()==PromptDevice::Keyboard ? 0 : 1;
+    draft[s]=committed[s];sound(0);
 }
 // Apply once on a confirmed scheme transition, never on load or every frame:
 // subsequent manual aiming choices belong to the player. D08Z10 (user,
@@ -1607,7 +1744,17 @@ void confirm() {
         if(cursor==0) act_now(ask_act);
         else ask_cancel();
         return;
-    case Page::Keys: if(!key_wait) {key_wait=true;key_note.clear();input_capture_key(true);sound(0);} return;
+    case Page::Keys:
+        if(key_wait) return;
+        // D19AG: the sticks' rows are shown, not changed.
+        if(keys_pad && input_pad_fixed(Action(key_rows[cursor].action))) {
+            const Action a=Action(key_rows[cursor].action);
+            key_note=a==move_forward || a==move_back || a==move_left || a==move_right ? "THE LEFT STICK MOVES. IT CANNOT BE CHANGED" : "THE RIGHT STICK LOOKS. IT CANNOT BE CHANGED";
+            sound(1);return;
+        }
+        key_wait=true;key_note.clear();input_capture_key(true);
+        if(keys_pad) input_capture_pad(true);
+        sound(0);return;
     case Page::Load: if(loadable(cursor)) {page=Page::LoadAsk;load_note.clear();sound(0);} return;
     case Page::LoadAsk: load_now();return;
     case Page::Stats: stats_choose();return;
@@ -1617,7 +1764,7 @@ void confirm() {
     case Page::Options: break;
     default: title_cmds.push_back(Cmd::Confirm);return; // D19J: the title pages
     }
-    if(screen>=0 && screens[screen].rows[cursor].link) {open_keys();return;}
+    if(screen>=0 && screens[screen].rows[cursor].link) {open_keys(draft[screen][cursor]==1);return;}
     if(screen>=0) {leave_screen(true);return;}
     const Item& it=options_items[cursor];
     if(it.guest_sub>=0) {pending_cursor=cursor;pending_sub=it.guest_sub;sound(0);}
@@ -1664,7 +1811,8 @@ void back(uint16_t mode) {
 // real travel, pc_input); a press starts a slider or scroll drag; a release
 // over the hotspot it was pressed on acts, on the page it was pressed on, so a
 // click never acts on the page it opens and a held button never reaches play.
-enum class Hot {Row, Slider, Prompt, ScrollUp, ScrollDown, ScrollBar, Delete};
+enum class Hot {Row, Slider, Prompt, ScrollUp, ScrollDown, ScrollBar, Delete, Device};
+// Device (D19AG): index the KEY BINDINGS row, a 0 keyboard / 1 gamepad.
 // Slider: index the row, c track start, d its texels, e the units' scale (0x800d22a4).
 // ScrollBar: a / b groove top / bottom, c visible, d count, e first. Prompt: index the icon.
 struct Hotspot {Hot kind;int x0,y0,x1,y1,index;int a=0,b=0,c=0,d=0,e=0;};
@@ -1714,10 +1862,10 @@ const Hotspot* hot_at(int mx,int my) {
 struct PointerPress {bool on=false,drag=false;Hotspot hot{};Page page=Page::Options;int screen=-1,grab=0;};
 PointerPress ptr_press;
 bool pointer_active=false;    // the mouse is in use: DELETE shows, prompts light under it
-int hover_kind=-1, hover_index=-1;
+int hover_kind=-1, hover_index=-1, hover_device=-1; // D19AG: the KEY BINDINGS icon under the pointer
 Repeat rep_arrow;
 uint64_t pointer_acts=0, pointer_hovers=0; // diagnostics (game_menu json)
-void pointer_forget() {ptr_press=PointerPress{};rep_arrow=Repeat{};hover_kind=hover_index=-1;}
+void pointer_forget() {ptr_press=PointerPress{};rep_arrow=Repeat{};hover_kind=hover_index=hover_device=-1;}
 // The pointer's row becomes the selection, as the arrow keys make it (their
 // sound); the title pages through their commands.
 void pointer_select(int i) {
@@ -1814,6 +1962,13 @@ void pointer_activate(const Hotspot& h,uint16_t mode) {
         }
         return;
     case Hot::Delete: delete_ask();return;
+    case Hot::Device:   // D19AG: an icon on KEY BINDINGS opens its list
+        if(page==Page::Options && screen>=0 && h.index>=0 && h.index<(int)screens[screen].rows.size()) {
+            pointer_select(h.index);
+            draft[screen][h.index]=h.a;
+            confirm();
+        }
+        return;
     case Hot::Row: break;
     default: return;
     }
@@ -1846,17 +2001,17 @@ void pointer_input(const MenuKeys::Pointer& p,uint16_t mode,uint64_t now) {
         rehover=false;
         if(pointer_units(p.x,p.y,mx,my)) {
             const Hotspot* h=hot_at(mx,my);
-            hover_kind=h ? (int)h->kind : -1;hover_index=h ? h->index : -1;
-            if(h && (h->kind==Hot::Row || h->kind==Hot::Slider)) pointer_select(h->index);
+            hover_kind=h ? (int)h->kind : -1;hover_index=h ? h->index : -1;hover_device=h && h->kind==Hot::Device ? h->a : -1;
+            if(h && (h->kind==Hot::Row || h->kind==Hot::Slider || h->kind==Hot::Device)) pointer_select(h->index);
         }
     }
     if(p.presses && layout_current() && pointer_units(p.press_x,p.press_y,mx,my)) {
         pointer_active=true;ptr_press=PointerPress{};rep_arrow=Repeat{};
         if(const Hotspot* h=hot_at(mx,my)) {
             ptr_press.on=true;ptr_press.hot=*h;ptr_press.page=page;ptr_press.screen=screen;
-            hover_kind=(int)h->kind;hover_index=h->index;
+            hover_kind=(int)h->kind;hover_index=h->index;hover_device=h->kind==Hot::Device ? h->a : -1;
             switch(h->kind) {
-            case Hot::Row: pointer_select(h->index);break;
+            case Hot::Row: case Hot::Device: pointer_select(h->index);break;
             case Hot::Slider: pointer_select(h->index);ptr_press.drag=true;pointer_slider(*h,mx);break;
             case Hot::ScrollBar: {
                 const int len=h->b-h->a, th=std::clamp(len*h->c/std::max(h->d,1),8,std::max(len,8));
@@ -1884,10 +2039,10 @@ void pointer_input(const MenuKeys::Pointer& p,uint16_t mode,uint64_t now) {
     } else if(p.moved && !p.held && layout_current() && pointer_units(p.x,p.y,mx,my)) {
         pointer_active=true;
         const Hotspot* h=hot_at(mx,my);
-        const int kind=h ? (int)h->kind : -1, index=h ? h->index : -1;
-        if(kind!=hover_kind || index!=hover_index) {
-            hover_kind=kind;hover_index=index;
-            if(h && (h->kind==Hot::Row || h->kind==Hot::Slider)) pointer_select(h->index);
+        const int kind=h ? (int)h->kind : -1, index=h ? h->index : -1, device=h && h->kind==Hot::Device ? h->a : -1;
+        if(kind!=hover_kind || index!=hover_index || device!=hover_device) {
+            hover_kind=kind;hover_index=index;hover_device=device;
+            if(h && (h->kind==Hot::Row || h->kind==Hot::Slider || h->kind==Hot::Device)) pointer_select(h->index);
             if(pointer_trace()) std::fprintf(stderr,"[TTK pointer] hover %d,%d hot %d/%d page %d cursor %d\n",mx,my,kind,index,(int)page,cursor);
         }
     }
@@ -1972,6 +2127,8 @@ bool game_menu_controller(unsigned seat,uint16_t buttons) {
     if(seat>=2) return false;
     const uint16_t pressed=previous[seat]&~buttons;
     previous[seat]=buttons;
+    // D19AG: the button the gamepad's list just took steers nothing.
+    if(s_frame_count<pad_quiet_until) return owned;
     pad_held_field[seat].store(s_frame_count);
     pad_held[seat].store(enabled() && !(owned && page==Page::Character && seat==1) ? (uint16_t)(~buttons&0x00f0) : 0);
     if(!enabled()) return false;
@@ -2093,6 +2250,10 @@ bool game_menu_input(const MenuKeys& keys) {
         else {
             const int code=input_take_captured_key();
             if(code!=input_no_key()) key_pressed(code);
+            else if(keys_pad) {
+                const int button=input_take_captured_pad();
+                if(button!=input_no_key()) pad_pressed(button);
+            }
             return true;
         }
     }
@@ -2107,7 +2268,7 @@ bool game_menu_input(const MenuKeys& keys) {
     if(k.wheel) wheel_input(k.wheel); // D19Z
     // D19Z: a key or pad press takes the selection back from the pointer.
     if(k.up_taps || k.down_taps || k.left_taps || k.right_taps || k.confirm_taps || k.square_taps || k.delete_taps) {
-        pointer_active=false;hover_kind=hover_index=-1;rehover=false;
+        pointer_active=false;hover_kind=hover_index=hover_device=-1;rehover=false;
     }
     if(k.confirm_taps) confirm();
     else if(k.back_taps) back(stats ? 2 : c->mode);
@@ -2469,6 +2630,58 @@ struct Guest {
         put(0x01000000u);
         call(0x8002bc18,0,load,0,0);
     }
+    // D19AG: a gamepad-list glyph or device icon (pad_art, prompt_icons.inc),
+    // drawn as the prompts are: the sprite call from a record of our own, then
+    // a load of its cell and palette linked after it, so the GPU loads it just
+    // before drawing it. Every piece shares one scratch cell. dim: the palette
+    // darkened (the unpicked device icon).
+    void pad_piece(int id,int x,int y,bool dim=false) {
+        if(!ok || id<0 || id>=pa_count) return;
+        const PadArt& art=pad_art[id];
+        const uint32_t rec=text+0x68;
+        const uint16_t clut_id=(uint16_t)(prompt_clut_y<<6|prompt_clut_x>>4);
+        psx_mod_write_half(rec,clut_id);
+        psx_mod_write_byte(rec+2,(uint8_t)art.w);psx_mod_write_byte(rec+3,(uint8_t)art.h);
+        psx_mod_write_word(rec+4,pad_cell_x);psx_mod_write_word(rec+8,pad_cell_y);psx_mod_write_word(rec+12,0);
+        call(fn_sprite,rec,(uint32_t)x,(uint32_t)y,0,100);
+        if(!ok) return;
+        const uint32_t p=psx_mod_read_word(glyph_next)-glyph_size;
+        if(p<0x80010000u || p+glyph_size>0x80200000u) return;
+        if((psx_mod_read_byte(p+7)&0xfcu)!=0x2c || psx_mod_read_half(p+0xe)!=clut_id) return;
+        const unsigned halves=art.h*art.words,cell_words=(halves+1)/2,words=1+3+cell_words+3+8+1;
+        uint32_t load=psx_mod_read_word(glyph_next);
+        const uint32_t start=psx_mod_read_word(glyph_next+4),end=psx_mod_read_word(glyph_next+8);
+        if(end<load+4*words) load=start;
+        if(load<0x80010000u || load+4*words>0x80200000u || end<start+4*words) return;
+        psx_mod_write_word(glyph_next,load+4*words);
+        uint32_t a=load;
+        auto put=[&](uint32_t v) {psx_mod_write_word(a,v);a+=4;};
+        put((words-1)<<24|0xffffffu);
+        put(0xa0000000u);put((uint32_t)pad_cell_y<<16|pad_cell_x);put((uint32_t)art.h<<16|art.words);
+        for(unsigned i=0;i<cell_words;++i) put((uint32_t)(2*i+1<halves ? art.cell[2*i+1] : 0)<<16|art.cell[2*i]);
+        uint16_t clut[16];
+        for(int i=0;i<16;++i) {
+            const uint16_t c=art.clut[i];
+            if(!dim || !c) {clut[i]=c;continue;}
+            const int r=(c&31)*42/100,g=((c>>5)&31)*42/100,b=((c>>10)&31)*42/100;
+            clut[i]=(uint16_t)((r|g<<5|b<<10) ? (r|g<<5|b<<10) : 0x8000u);
+        }
+        put(0xa0000000u);put((uint32_t)prompt_clut_y<<16|prompt_clut_x);put(1u<<16|16u);
+        for(unsigned i=0;i<16;i+=2) put((uint32_t)clut[i+1]<<16|clut[i]);
+        put(0x01000000u);
+        call(0x8002bc18,0,load,0,0);
+    }
+    // A pad code's glyph in the connected pad's own look: a PlayStation pad's
+    // face buttons are the disc's own sprites; everything else is ours.
+    void pad_glyph(int code,int x,int y) {
+        const PromptDevice type=input_pad_type();
+        if(type==PromptDevice::PlayStation && code>=1 && code<=4) {
+            static const unsigned disc[]={0,6,5,7,4};   // Cross, Circle, Square, Triangle
+            call(fn_sprite,sprites+16*disc[code],(uint32_t)x,(uint32_t)y,0,100);
+            return;
+        }
+        pad_piece(pad_glyph_art(code,type),x,y);
+    }
 };
 struct Geometry {int x0,y0,w,h;};
 Geometry read_geometry() {
@@ -2601,7 +2814,17 @@ void text_audit(Guest& g,const Geometry& geo) {
         label(where,k.label);
         if(k.hint) hint(where,k.hint); // drawn as one line, above the CONFIRM line
         else desc(where,std::string(k.label)+". CONFIRM, THEN PRESS THE NEW KEY");
+        // D19AG: the gamepad's list says the same in its own words.
+        desc(where+" (gamepad)",std::string(k.label)+". CONFIRM, THEN PRESS A BUTTON");
+        if(k.action>=0 && input_pad_fixed(Action(k.action))) {hint(where+" (gamepad)",k.label);}
     }
+    // D19AG: the gamepad list's fixed lines and its longest message.
+    for(const char* t:{"PRESS A BUTTON ON THE GAMEPAD.","START CANCELS, BACKSPACE CLEARS","ON A STICK. IT CANNOT BE CHANGED",
+                       "CONFIRM, THEN PRESS A BUTTON","DEFAULT BUTTONS RESTORED"}) hint("KEY BINDINGS (gamepad)",t);
+    value("KEY BINDINGS (gamepad)","PRESS A BUTTON");
+    for(const char* t:{"THE LEFT STICK MOVES. IT CANNOT BE CHANGED","THE RIGHT STICK LOOKS. IT CANNOT BE CHANGED",
+                       "PRESS A BUTTON ON THE GAMEPAD","D-PAD RIGHT WAS PREVIOUS MISSION ITEM: THAT IS ON D-PAD DOWN NOW",
+                       "TRIANGLE WAS PREVIOUS MISSION ITEM: THAT HAS NO BUTTON NOW"}) desc("KEY BINDINGS (gamepad)",t);
     if(std::FILE* f=std::fopen((std::string(dir)+"/strings.txt").c_str(),"r")) {
         char line[512];
         while(std::fgets(line,sizeof line,f)) {
@@ -2714,6 +2937,22 @@ void draw_settings(Guest& g,const Geometry& geo) {
             char value[16];std::snprintf(value,sizeof value,"%.2f",v[i]*r.scale);
             g.say((std::string(r.label)+":").c_str(),-10,y,font_small|right|hi);
             g.say(value,10,y,font_small);
+        } else if(r.link) {
+            // D19AG: the keyboard and the gamepad (in the connected pad's look),
+            // the picked one bright, underlined in the row's blue under the cursor.
+            g.say((std::string(r.label)+":").c_str(),-10,y,font_small|right|hi);
+            const int icons[2]={pa_dev_keyboard,pad_device_art()};
+            int x=10;
+            // D19AG: under the mouse, the icon it is over stands out instead.
+            const bool over=pointer_active && hover_kind==(int)Hot::Device && hover_index==i && (hover_device==0 || hover_device==1);
+            const int lit=over ? hover_device : v[i];
+            for(int d=0;d<2;++d) {
+                const int w=g.units(20);
+                g.pad_piece(icons[d],x,y-2,lit!=d);
+                if((hi || over) && lit==d) g.art(MenuArt{art_track_full.x,(uint16_t)(art_track_full.y+1),14,1},x+g.units(3),y+11,true);
+                hot_add(Hot::Device,x-2,y-4,x+w+2,y+12,i,d);
+                x+=w+6;
+            }
         } else {
             g.say((std::string(r.label)+":").c_str(),-10,y,font_small|right|hi);
             g.say(r.choices[v[i]].label,10,y,font_small);
@@ -2749,6 +2988,8 @@ void say_key(Guest& g,const std::string& key,int x,int y,uint32_t flags) {
 void draw_keys(Guest& g,const Geometry& geo) {
     const int hy=geo.y0+(171*geo.h>>11);
     g.say("KEY BINDINGS",0,hy,font_menu|centre);
+    // D19AG: the device whose list this is, left of the heading.
+    g.pad_piece(keys_pad ? pad_device_art() : pa_dev_keyboard,-g.width("KEY BINDINGS",font_menu)/2-g.units(20)-8,hy);
     const int spacing=14, y0=geo.y0/2-14;
     for(int j=0;j<key_rows_visible && top+j<key_row_count;++j) {
         const int i=top+j, y=y0+j*spacing;
@@ -2756,8 +2997,13 @@ void draw_keys(Guest& g,const Geometry& geo) {
         if(k.action<0) {g.say_heading(k.label,0,y,font_small|centre);continue;}
         hot_band(Hot::Row,i,geo.x0+12,scroll_x(geo)-g.units(12)-6,y,spacing,small_text_h); // D19Z
         g.say((std::string(k.label)+":").c_str(),-10,y,font_small|right|(i==cursor?blue:0));
-        if(i==cursor && key_wait) g.say("PRESS A KEY",10,y,font_small|blue);
-        else {
+        if(i==cursor && key_wait) g.say(keys_pad ? "PRESS A BUTTON" : "PRESS A KEY",10,y,font_small|blue);
+        else if(keys_pad) {
+            // D19AG: the pad's glyph (the sticks' rows their stick), a dash for none.
+            if(input_pad_fixed(Action(k.action))) g.pad_piece(pad_fixed_art(k.action),10,y-3);
+            else if(const int code=input_pad_binding(Action(k.action))) g.pad_glyph(code,10,y-3);
+            else g.say("-",10,y,font_small);
+        } else {
             const int code=input_binding_code(Action(k.action));
             int x=10;
             if(k.fixed) {
@@ -2772,14 +3018,24 @@ void draw_keys(Guest& g,const Geometry& geo) {
     std::string desc=key_note;
     std::vector<std::string> lines;
     if(!desc.empty()) wrap(g,desc.c_str(),geo.w*3/4,lines);
+    else if(key_wait && keys_pad) lines={"PRESS A BUTTON ON THE GAMEPAD.","START CANCELS, BACKSPACE CLEARS"};
     else if(key_wait) lines={"PRESS A KEY OR MOUSE BUTTON.","ESCAPE CANCELS, BACKSPACE CLEARS"};
+    else if(keys_pad) {
+        // D19AG: the keyboard's hints that speak of keys are left out here.
+        const KeyRow& k=key_rows[cursor];
+        if(input_pad_fixed(Action(k.action))) lines={k.label,"ON A STICK. IT CANNOT BE CHANGED"};
+        else if(k.hint && !k.fixed && !std::strstr(k.hint,"KEY")) lines={k.hint,"CONFIRM, THEN PRESS A BUTTON"};
+        else wrap(g,(std::string(k.label)+". CONFIRM, THEN PRESS A BUTTON").c_str(),geo.w*3/4,lines);
+    }
     else if(key_rows[cursor].hint) lines={key_rows[cursor].hint,"CONFIRM, THEN PRESS THE NEW KEY"};
     else wrap(g,(std::string(key_rows[cursor].label)+". CONFIRM, THEN PRESS THE NEW KEY").c_str(),geo.w*3/4,lines);
     const int py=-geo.y0-(geo.h>>4)-19;
     const int ybase=py-14-12*((int)std::min<size_t>(lines.size(),2)-1);
     for(size_t l=0;l<lines.size() && l<2;++l) g.say_desc(lines[l].c_str(),0,ybase+12*(int)l,font_small|centre);
     g.art_flush();   // D19B: after the description, whose silver palette it loads
-    if(key_wait) {g.prompt(icon_triangle,"CANCEL",0,py);return;}
+    // D19AG: waiting for a pad button, the pad's own Triangle / Y would be
+    // taken as the button: CANCEL shows only as the keyboard's Escape.
+    if(key_wait) {if(!keys_pad || prompt_set()==PromptSet::Keyboard) g.prompt(icon_triangle,"CANCEL",0,py);return;}
     g.prompt(icon_select,"SELECT",-geo.w/4,py);
     g.prompt(icon_cross,"CHANGE",0,py);
     g.prompt(icon_triangle,"RETURN",geo.w/4,py);
@@ -2844,7 +3100,7 @@ void draw_brief(Guest& g,const Geometry& geo) {
 }
 void draw_ask(Guest& g,const Geometry& geo) {
     const int heading=ask_heading();
-    if(heading<0) g.say(heading==-1 ? "QUIT GAME?" : heading==-2 ? "QUIT TO MENU?" : "RESTORE DEFAULT KEYS?",0,-40,font_menu|centre);
+    if(heading<0) g.say(heading==-1 ? "QUIT GAME?" : heading==-2 ? "QUIT TO MENU?" : keys_pad ? "RESTORE DEFAULT BUTTONS?" : "RESTORE DEFAULT KEYS?",0,-40,font_menu|centre);
     else g.say_id(heading,0,-40,font_menu|centre);
     g.say_id(text_yes,0,-6,font_menu|centre|(cursor==0?blue:0));
     g.say_id(text_no,0,13,font_menu|centre|(cursor==1?blue:0));

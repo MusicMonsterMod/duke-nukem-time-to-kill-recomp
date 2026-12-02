@@ -1986,6 +1986,125 @@ bars about 120 px long at 1024 wide; the user chose to keep their wide line
 
 Closed out 2026-12-02: User accepted. Option B was not needed.
 
+### D19AG - Gamepad bindings in KEY BINDINGS, chosen by device icon
+
+**Status: Done, user-accepted 2026-12-02, [note 596](../documentation/596-d19ag-gamepad-bindings.md); opened 2026-12-02. Dependencies:
+D19G, D09, D19F1. Related: D09A (two-player seats), D19F3 (real Xbox pad).**
+User request: OPTIONS > CONTROLS > KEY BINDINGS only lists the keyboard and
+mouse; the gamepad must be rebindable there too. Today the pad's map is fixed
+in `pc_input.cpp` `controller_frame()` (Cross / A jump, Circle / B crouch,
+Square / X use, Triangle / Y holster, R2 / RT fire, L2 / LT grab, L3 walk,
+R3 quick kick, L1 / R1 weapons, D-pad items and jetpack, SELECT / VIEW
+first or third person).
+
+The KEY BINDINGS row's `>` is replaced by two device icons, original art
+in the D19F style: a keyboard and one gamepad. The gamepad icon follows the
+pad type D19F1 already reads from SDL: the original gray PlayStation pad
+(the first model, no sticks) for PS3 / PS4 / PS5 pads, an Xbox pad for any
+other (Xbox pads, and Steam controllers and the Steam Deck, which Steam
+Input presents as an Xbox pad); with no pad connected, the type used last,
+Xbox if none. CHANGE (Left / Right) picks keyboard or gamepad; the device
+last used is picked when CONTROLS opens; CONFIRM opens that list, and a
+click on an icon opens it directly. The unpicked icon is drawn in a dimmed
+palette; on the highlighted row the picked one is underlined in the row's
+blue.
+
+One gamepad list and one map for every pad (decided 2026-12-02): SDL
+reports buttons by position, so a binding means the same button on any pad,
+and only the glyphs change, live, with the pad connected. The list holds the
+same actions and sections as the keyboard list. Each row shows the connected
+pad's own button glyph: a PlayStation pad the disc's symbol buttons and new
+L1 / R1 / L2 / R2 / L3 / R3 / SELECT / START, an Xbox pad the D19F1 A B X Y
+and new LB / RB / LT / RT / LS / RS / VIEW / MENU; the D-pad arms are
+shared. The second player's pad (D09A) uses the same map unless the user
+wants the seats to differ.
+
+Switch Pro pads (added 2026-12-02): SDL3 reports buttons by position, so the
+bottom button jumps on a Switch Pro pad as on any other and the one map
+holds; only the letters differ. SDL3 reports a Switch Pro or Joy-Con pair
+as its own pad type, and those pads get their own glyphs: the letters
+Nintendo prints at each position (B bottom, A right, Y left, X top) in plain
+white on the round buttons, L / R, ZL / ZR and + / - (for START / SELECT);
+sticks and D-pad shared. Their gamepad icon is a Switch Pro variant of the
+Xbox icon (same shape and dark body; face buttons plain light gray, - / +
+beside the center button), since the two outlines are nearly the same. The
+prompts (D19F1) switch to this set too. Tests use `tools/local/virtual_pad.py`
+with a Switch Pro identity. Movement stays on the left stick and the look on the right
+stick (shown, not rebindable); an unbound row shows a dash. CONFIRM, then
+press the new button; a conflict swaps like the keyboard list; DEFAULT
+restores the D09 map. START / MENU always pauses and is not bindable. The
+heading carries the device icon of the list shown. Vanilla unchanged.
+
+Row pitch: the keyboard list's 14 units, as in the approved mockups (16
+remains possible if the glyphs feel crowded on the real display).
+
+**Acceptance:** the user approves the icons and the mockups; every pad action
+rebinds, saves, swaps on conflict and plays as bound on a PlayStation pad and
+an (emulated) Xbox pad, one map shown with each pad's glyphs; an emulated
+Switch Pro pad shows its own letters in the list and the prompts; DEFAULT restores the D09 map; the keyboard list and
+Vanilla unchanged.
+
+Work log, 2026-12-02 (mockup, In progress): draft art by
+`recomp/analysis/d19ag/draw_d19ag.py` (local until approved; it reuses the
+D19F generator's palette, outline, bevel and grain): the three 20 x 13 device
+icons with dimmed versions, and 28 pad glyphs (shoulders, triggers, stick
+clicks, stick directions, D-pad arms, SELECT / START, VIEW / MENU). Mockups
+composited into offscreen captures of the dev build (a paused level, so the
+backdrop is identical in every frame; the value column repainted from a
+backdrop plate built from 77 captures; prompt bars from the same pages
+captured with PROMPT ICONS on PLAYSTATION and XBOX) at the game's sprite scale.
+Published to the D19F artifact for review.
+
+Work log, 2026-12-02 (art revisions): the stick, VIEW and MENU glyphs use
+the round buttons' circle (flat runs on every side, no corner points);
+PlayStation SELECT is a plain rectangle and START a right-facing triangle,
+no legends, about the size of L1 / R1.
+
+Tried and reverted, 2026-12-02: the pad icons redrawn as 25 x 14 hand-drawn
+silhouettes (dipped top and long grips; rounded top, lower belly, round
+offset sticks), with the keyboard resized to match. The Xbox one read as a
+different console's pad; the user preferred the earlier pads and keyboard,
+which are back.
+
+Work log, 2026-12-02 (one gamepad entry): the separate PlayStation and Xbox
+entries were dropped. The row shows the keyboard and one gamepad icon in the
+connected pad's look; one list and one map; mockups updated.
+
+Work log, 2026-12-02 (Switch Pro): ten draft glyphs (A B X Y, L R, ZL ZR,
++ -) in `draw_d19ag.py`; the gamepad list mocked with a Switch Pro pad (its
+prompt bar built from the Xbox capture with each glyph replaced by the
+letter printed at that position).
+
+Work log, 2026-12-02 (Switch Pro icon): `dev-switch` (and its dimmed form)
+drawn from the approved Xbox icon; the KEY BINDINGS row and the gamepad list
+heading mocked with it.
+
+Work log, 2026-12-02 (built, Needs playtest): the art is tracked
+(`draw_pc_prompt_icons.py`, 42 new PNGs in `assets/ui/prompts/`, compiled into
+`prompt_icons.inc` with a palette each and the Switch prompt set); the pad map
+(`pad_bindings.def`, `pad_binds[]` read by `controller_frame()`, presses doing
+what their keys do), schema 88 `pad_bindings` (`pad_input.py`, run.py
+`DNTTK_PAD_BINDINGS`, the menu side file), the row's icons, the gamepad list,
+button capture (fresh presses only; the menu ignores the pad meanwhile and for
+20 fields after), swap, DEFAULT, and Switch Pro detection in prompts and list.
+`virtual_pad.py` gains a Switch Pro identity. Offscreen with emulated Xbox,
+DualSense and Switch Pro pads (the machine's own Sony pad hidden from the lab
+launch so the emulated one held the gameplay seat): binding JUMP to East
+swapped CROUCH to South (message and side file), Start canceled, the stick
+row refused, DEFAULT restored; the Switch Pro list and prompt bar showed its
+letters, CONTROLS opened on GAMEPAD after a pad press. The text audit, extended
+with the list's strings, passes for every new string (the PREVIOUS MISSION ITEM
+and ORIGINAL STRAFE RIGHT keyboard labels were already over and stay). Tests:
+312 unit tests OK; `ttk-input-test` with a D19AG block. Not seen: the real
+display, a real Xbox or Switch Pro pad. [Note 596](../documentation/596-d19ag-gamepad-bindings.md).
+
+Work log, 2026-12-02 (mouse hover): the user's look found the row's icons did
+not answer the mouse as the other values do. Hovering an icon now selects the
+KEY BINDINGS row (its label blue) and that icon stands out (bright, underlined,
+the other dimmed) until the mouse leaves; checked offscreen with the pointer.
+
+Closed out 2026-12-02: User accepted.
+
 ### D20 - EDuke32-style quick save and quick load
 
 **Done (user-accepted 2026-10-21), [note 177](documentation/177-d20-quick-save.md).**

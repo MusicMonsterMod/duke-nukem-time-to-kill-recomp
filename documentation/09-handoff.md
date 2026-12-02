@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-02 - Closed out: D19AG (gamepad bindings in KEY BINDINGS)
+
+User accepted: KEY BINDINGS shows the keyboard and one gamepad icon in the connected pad's look (original PlayStation pad, Xbox pad, Switch Pro variant); the device used last is picked, CHANGE or the mouse switches, CONFIRM or a click opens the list. The gamepad list rebinds every button action with the connected pad's own glyphs (the disc's symbols, A / B / X / Y, or the Switch Pro's printed letters by position), sticks shown but fixed, swap on conflict, Start cancels, DEFAULT restores the D09 map; one map for every pad (profile schema 88 `pad_bindings`, `DNTTK_PAD_BINDINGS`), and Switch Pro pads get their letters in the menu prompts too. The icons answer the mouse as the other values do (note 596).
+
+## 2026-12-02 - D19AG gamepad bindings in KEY BINDINGS (Needs playtest)
+
+KEY BINDINGS covers the gamepad (note 596): the row shows the keyboard and one gamepad icon in the connected pad's look (original PlayStation pad, Xbox pad, or the Switch Pro variant), the device used last is picked, CHANGE switches, CONFIRM or a click opens the list. The gamepad list has every action with the connected pad's own glyphs (the disc's symbols on PlayStation, A / B / X / Y on Xbox, the Switch Pro's printed letters by position), sticks shown but fixed, swap on conflict, Start cancels, DEFAULT restores the D09 map; one map for every pad, profile schema 88 `pad_bindings`, `DNTTK_PAD_BINDINGS`. `controller_frame()` now reads the map, presses acting as their keys do. Switch Pro pads also get their letters in the menu prompts. Offscreen with emulated Xbox, DualSense and Switch Pro pads: binding, swap, cancel, fixed rows, DEFAULT and the side file checked; text audit clean for the new strings; 312 unit tests and the native input test pass. Needs the real display and real pads.
+
 ## 2026-12-02 - Closed out: D19AF (wider inline menu sliders)
 
 User accepted: on SOUND, CONTROLS and DISPLAY an inline slider's value comes first, right-aligned in a slot sized per page to the widest value its sliders show, and the bar runs from just after it to the rows' right edge: about 190 px at 1024 wide, from about 100. Every slider takes one row like the other rows (the original's tall disc took two), so SOUND and CONTROLS fit without a scroll bar; FIELD OF VIEW and CAMERA DISTANCE keep their wide bar on the line under the label, in two rows. Art, thickness, keys and wheel unchanged; Vanilla untouched. Putting those two inline as well was tried and reverted (CAMERA DISTANCE's ORIGINAL left both bars about 120 px).

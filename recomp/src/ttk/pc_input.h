@@ -15,8 +15,27 @@ enum class Device { None, Keyboard, Mouse, Controller };
 // D19F1: the device the player used last, for the menu prompts: a key, click,
 // wheel or a real mouse move is the keyboard; a new pad button or a stick
 // past half travel is that pad, by its type.
-enum class PromptDevice { Keyboard, PlayStation, Xbox };
+enum class PromptDevice { Keyboard, PlayStation, Xbox, Switch };
 PromptDevice input_prompt_device();
+// D19AG: the type of the pad used or connected last (PlayStation, Xbox or
+// Switch; Xbox before any pad), for the gamepad's icon and glyphs.
+PromptDevice input_pad_type();
+// D19AG: the gamepad's bindings. Codes are the DNTTK_PAD_BINDINGS wire codes:
+// 0 none, an SDL gamepad button + 1 (by position: 1 South, 2 East, 3 West,
+// 4 North, 5 Back, 8 / 9 the stick clicks, 10 / 11 the shoulders, 12-15 the
+// D-pad up, down, left, right), 16 / 17 the left / right trigger. Guide (6)
+// and Start (7, it pauses) are never bound.
+enum { pad_code_start=7, pad_code_lt=16, pad_code_rt=17, pad_code_count=18 };
+int input_pad_binding(Action action);
+int input_pad_default(Action action);
+// The sticks own it (movement, turning and looking): shown, never bound.
+bool input_pad_fixed(Action action);
+bool input_pad_code_bindable(int code);
+void input_set_pad_bindings(const int* codes);
+// While on, the next new pad press goes to the menu only (pad_code_start for
+// Start); input_no_key() when none.
+void input_capture_pad(bool on);
+int input_take_captured_pad();
 struct InputFrame {
     uint64_t sequence = 0, epoch = 0;
     double total_x = 0, total_y = 0;

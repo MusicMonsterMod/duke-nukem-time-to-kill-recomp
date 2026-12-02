@@ -326,6 +326,262 @@ def build_xbox():
     return {k: v.image() for k, v in icons.items()}
 
 
+# ---- D19AG: gamepad bindings ----
+# The KEY BINDINGS row's device icons (20x13: the keyboard and the one gamepad
+# in the connected pad's look, PlayStation, Xbox or Switch Pro) and the pad
+# glyphs a gamepad list needs beyond the face buttons: shoulders, triggers,
+# stick clicks and directions, D-pad arms, SELECT / START, VIEW / MENU and the
+# Switch Pro's letters, L / R, ZL / ZR, + / -. Each has its own palette (the
+# game dims an unpicked icon by darkening it); they are drawn one at a time
+# through a scratch cell (Guest::pad_art).
+FONT = None  # the Microfont, loaded by build_pad / build_switch
+WHITE = INK['white']
+
+
+def ellipse(cx, cy, rx, ry, x0=0, x1=40, y0=0, y1=40):
+    return {(x, y) for y in range(y0, y1) for x in range(x0, x1)
+            if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0}
+
+
+# ---- device icons (20x13 cells; the outline and shadow fit inside) ----
+
+def dev_keyboard():
+    ic = Icon(20, 13)
+    body = rounded(1, 2, 17, 10, 1)
+    ic.dome(body, lo=0.6, hi=3.6, salt=61, rim=True)
+    # key rows: light caps with dark gaps, a space bar on the bottom row
+    for y, xs in ((3, range(3, 16, 2)), (5, range(4, 16, 2)), (7, range(3, 16, 2))):
+        for x in xs:
+            ic.px[(x, y)] = RAMP[7]
+            ic.px[(x, y + 1)] = RAMP[0]
+    for x in range(5, 14):
+        ic.px[(x, 9)] = RAMP[7]
+    ic.outline(body)
+    return ic
+
+
+def dev_ps1():
+    """The original PlayStation pad (no sticks): light gray, two long grips,
+    a D-pad, SELECT / START, the four symbol buttons in their colors."""
+    ic = Icon(20, 13)
+    top = rounded(3, 2, 14, 6, 2)
+    left = ellipse(4.0, 6.5, 2.6, 4.2, y1=11)
+    right = ellipse(13.0, 6.5, 2.6, 4.2, y1=11)
+    body = top | left | right
+    ic.dome(body, lo=3.4, hi=7.0, salt=62, rim=True)
+    # shoulder buttons (L1 / R1) peeking over the top edge
+    for x in (3, 4, 5, 12, 13, 14):
+        ic.px[(x, 1)] = RAMP[4]
+    body |= {(x, 1) for x in (3, 4, 5, 12, 13, 14)}
+    # D-pad: a dark plus
+    for p in ((4, 4), (3, 5), (4, 5), (5, 5), (4, 6)):
+        ic.px[p] = RAMP[1]
+    # SELECT / START
+    ic.px[(7, 5)] = RAMP[2]
+    ic.px[(10, 5)] = RAMP[2]
+    # symbol buttons: triangle green on top, circle red right, cross blue below, square pink left
+    ic.px[(13, 4)] = INK['triangle']
+    ic.px[(14, 5)] = INK['circle']
+    ic.px[(13, 6)] = (0x20, 0x80, 0xff)
+    ic.px[(12, 5)] = INK['square']
+    ic.outline(body)
+    return ic
+
+
+def dev_xbox():
+    """A modern Xbox-style pad: dark body, offset sticks (left high, right
+    low), a D-pad, the A B X Y colors."""
+    ic = Icon(20, 13)
+    top = rounded(1, 2, 16, 7, 3)
+    left = ellipse(4.0, 7.2, 3.1, 3.4, y1=11)
+    right = ellipse(13.0, 7.2, 3.1, 3.4, y1=11)
+    body = top | left | right
+    ic.dome(body, lo=0.0, hi=1.7, salt=63, rim=True)
+    for x in (3, 4, 5, 12, 13, 14):
+        ic.px[(x, 1)] = RAMP[2]
+    body |= {(x, 1) for x in (3, 4, 5, 12, 13, 14)}
+    # left stick high, right stick low: a light cap ringed in black
+    for cx, cy in ((4, 4), (11, 7)):
+        for p, v in (((cx, cy), 7), ((cx + 1, cy), 6), ((cx, cy + 1), 5), ((cx + 1, cy + 1), 4)):
+            ic.px[p] = RAMP[v]
+    # D-pad low left
+    for p in ((7, 7), (6, 8), (7, 8), (8, 8), (7, 9)):
+        ic.px[p] = RAMP[5]
+    # guide button: a plain light dot, no logo
+    ic.px[(9, 3)] = RAMP[7]
+    # A B X Y: Y top, B right, A bottom, X left
+    ic.px[(13, 3)] = XBOX_INK['Y']
+    ic.px[(14, 4)] = XBOX_INK['B']
+    ic.px[(13, 5)] = XBOX_INK['A']
+    ic.px[(12, 4)] = XBOX_INK['X']
+    ic.outline(body)
+    return ic
+
+
+def dev_switch():
+    """A Switch Pro pad: the Xbox icon's shape and dark body (the Pro pad's
+    outline is nearly the same), its face buttons plain light gray like the
+    pad's, and - / + either side of the center button."""
+    ic = dev_xbox()
+    for p in ((13, 3), (14, 4), (13, 5), (12, 4)):
+        ic.px[p] = (0xd8, 0xd8, 0xd8)
+    ic.px[(13, 4)] = RAMP[0]
+    ic.px[(8, 3)] = RAMP[7]    # -
+    ic.px[(10, 3)] = RAMP[7]   # +
+    ic.px[(9, 3)] = RAMP[3]    # home: a dark dot between them
+    return ic
+
+
+# ---- pad glyphs (16x16, the prompt cell) ----
+
+def bumper(text, salt):
+    """L1 / R1 / LB / RB: a low wide button seen from the front."""
+    ic = Icon()
+    body = rounded(1, 4, 13, 11, 2)
+    ic.dome(body, lo=0.6, hi=7.0, salt=salt)
+    ic.outline(body)
+    tw = micro_width(text)
+    ic.ink(micro_text(FONT, text, 1 + (13 - tw) // 2, 5), WHITE)
+    return ic
+
+
+def trigger(text, salt):
+    """L2 / R2 / LT / RT: a taller button, rounded on top."""
+    ic = Icon()
+    body = rounded(2, 1, 12, 13, 3)
+    ic.dome(body, lo=0.6, hi=7.0, salt=salt)
+    ic.outline(body)
+    tw = micro_width(text)
+    ic.ink(micro_text(FONT, text, 2 + (11 - tw) // 2, 6), WHITE)
+    return ic
+
+
+def stick(letter, salt, mark=None, click=False):
+    """A thumbstick from above: a lit cap with a dark ring. mark: the
+    direction it is pushed (an arrow notch on that side); click: L3 / R3."""
+    ic = Icon()
+    # the round buttons' own circle (D19F1 round_button): flat runs on every side
+    ring = {(x, y) for y in range(1, 14) for x in range(2, 15) if (x - 8) ** 2 + (y - 7) ** 2 <= 41}
+    cap = {(x, y) for (x, y) in ring if (x - 8) ** 2 + (y - 7) ** 2 <= 20}
+    for p in ring - cap:
+        ic.px[p] = RAMP[1]
+    ic.dome(cap, lo=1.5, hi=7.0, salt=salt)
+    ic.outline(ring)
+    text = letter + ('3' if click and len(letter) == 1 else '')
+    tw = micro_width(text)
+    ic.ink(micro_text(FONT, text, 8 - tw // 2, 5), WHITE)
+    if mark:
+        arrows = {'up': [(8, 1), (7, 2), (8, 2), (9, 2)], 'down': [(8, 13), (7, 12), (8, 12), (9, 12)],
+                  'left': [(2, 7), (3, 6), (3, 7), (3, 8)], 'right': [(14, 7), (13, 6), (13, 7), (13, 8)]}
+        ic.ink(arrows[mark], WHITE)
+    return ic
+
+
+def dpad_arm(direction):
+    """The D19F1 D-pad in the SELECT sprite's flat grays, one arm marked."""
+    ic = Icon()
+    dark, mid, light = FLAT
+    arm = {(x, y) for y in range(1, 15) for x in range(6, 11)} | {(x, y) for y in range(5, 10) for x in range(2, 15)}
+    used = {'up': lambda x, y: y < 5, 'down': lambda x, y: y > 9,
+            'left': lambda x, y: x < 6, 'right': lambda x, y: x > 10}[direction]
+    for (x, y) in arm:
+        edge = (x + 1, y) not in arm or (x, y + 1) not in arm
+        ic.px[(x, y)] = (RAMP[5] if edge else RAMP[7]) if used(x, y) else ((0x2c, 0x2c, 0x2c) if edge else (0x38, 0x38, 0x38))
+    marks = {'up': [(8, 2), (7, 3), (8, 3), (9, 3)], 'down': [(8, 12), (7, 11), (8, 11), (9, 11)],
+             'left': [(3, 7), (4, 6), (4, 7), (4, 8)], 'right': [(13, 7), (12, 6), (12, 7), (12, 8)]}[direction]
+    ic.ink(marks, (0x08, 0x08, 0x08))
+    ic.outline(arm)
+    return ic
+
+
+def ps_select(salt):
+    """PS SELECT: a plain rectangle, about the size of L1 / R1."""
+    ic = Icon()
+    body = {(x, y) for y in range(5, 11) for x in range(2, 14)}
+    ic.dome(body, lo=0.4, hi=6.6, salt=salt)
+    ic.outline(body)
+    return ic
+
+
+def ps_start(salt):
+    """PS START: a right-facing triangle, about the size of L1 / R1."""
+    ic = Icon()
+    body = {(x, y) for y in range(3, 12) for x in range(3, 3 + 2 * (4 - abs(y - 7)) + 1)}
+    ic.dome(body, lo=0.4, hi=6.6, salt=salt)
+    ic.outline(body)
+    return ic
+
+
+def round_small(symbol, salt):
+    """Xbox VIEW / MENU: a small round button with its symbol."""
+    ic = Icon()
+    body = {(x, y) for y in range(1, 14) for x in range(2, 15) if (x - 8) ** 2 + (y - 7) ** 2 <= 41}
+    ic.dome(body, lo=0.0, hi=5.5, salt=salt)
+    ic.outline(body)
+    if symbol == 'view':   # two overlapping windows
+        pts = bitmap(['###..', '#.###', '###.#', '..#.#', '..###'], 6, 5)
+    else:                  # three lines
+        pts = bitmap(['#####', '.....', '#####', '.....', '#####'], 6, 5)
+    ic.ink(pts, WHITE)
+    return ic
+
+
+def build_pad():
+    global FONT
+    FONT = FONT or micro_glyphs()
+    icons = {
+        'dev-keyboard': dev_keyboard(), 'dev-ps1': dev_ps1(), 'dev-xbox': dev_xbox(), 'dev-switch': dev_switch(),
+        'ps-l1': bumper('L1', 71), 'ps-r1': bumper('R1', 72), 'ps-l2': trigger('L2', 73), 'ps-r2': trigger('R2', 74),
+        'ps-l3': stick('L', 75, click=True), 'ps-r3': stick('R', 76, click=True),
+        'ps-select': ps_select(77), 'ps-start': ps_start(78),
+        'xb-lb': bumper('LB', 81), 'xb-rb': bumper('RB', 82), 'xb-lt': trigger('LT', 83), 'xb-rt': trigger('RT', 84),
+        'xb-ls': stick('LS', 85, click=True), 'xb-rs': stick('RS', 86, click=True),
+        'xb-view': round_small('view', 87), 'xb-menu': round_small('menu', 88),
+    }
+    for d in ('up', 'down', 'left', 'right'):
+        icons[f'dpad-{d}'] = dpad_arm(d)
+        icons[f'lstick-{d}'] = stick('L', 90, mark=d)
+        icons[f'rstick-{d}'] = stick('R', 91, mark=d)
+    return {k: v.image() for k, v in icons.items()}
+
+
+# ---- Switch Pro set: what the pad prints at each position (SDL3 reports
+# positions; Nintendo's B is the bottom button, A the right, Y the left, X the
+# top). Plain white letters: the Pro pad's face buttons are not colored. ----
+NX_LETTERS = dict(LETTERS)
+
+
+def nx_button(letter, salt):
+    ic = Icon()
+    body = {(x, y) for y in range(1, 14) for x in range(2, 15) if (x - 8) ** 2 + (y - 7) ** 2 <= 41}
+    ic.dome(body, lo=0.0, hi=7.0, salt=salt)
+    ic.outline(body)
+    ic.ink(bitmap(NX_LETTERS[letter], 6, 4), WHITE)
+    return ic
+
+
+def nx_sign(sign, salt):
+    """+ and -: a small round button with the sign, as on the pad."""
+    ic = Icon()
+    body = {(x, y) for y in range(1, 14) for x in range(2, 15) if (x - 8) ** 2 + (y - 7) ** 2 <= 41}
+    ic.dome(body, lo=0.0, hi=5.5, salt=salt)
+    ic.outline(body)
+    pts = {(x, 7) for x in range(5, 12)}
+    if sign == '+':
+        pts |= {(8, y) for y in range(4, 11)}
+    ic.ink(pts, WHITE)
+    return ic
+
+
+def build_switch():
+    global FONT
+    FONT = FONT or micro_glyphs()
+    icons = {'nx-a': nx_button('A', 101), 'nx-b': nx_button('B', 102), 'nx-x': nx_button('X', 103), 'nx-y': nx_button('Y', 104),
+             'nx-l': bumper('L', 105), 'nx-r': bumper('R', 106), 'nx-zl': trigger('ZL', 107), 'nx-zr': trigger('ZR', 108),
+             'nx-plus': nx_sign('+', 109), 'nx-minus': nx_sign('-', 110)}
+    return {k: v.image() for k, v in icons.items()}
+
+
 # ---- D19F2: menu sliders and scroll bar ----
 # One 16-color palette: transparent, outline, the eight grays, the fill
 # (the menu lettering's gold; the highlighted row swaps in its blue) and a
@@ -499,6 +755,65 @@ XBOX_CELLS = [(4, 'xbox-y'), (5, 'xbox-b'), (6, 'xbox-a'), (7, 'xbox-x'), (11, '
 XBOX_PALETTE = [None, OUTLINE] + RAMP + [XBOX_INK[k] for k in 'ABXY']
 
 
+# The Switch Pro set: records 4 Triangle (top: X), 5 Circle (right: A),
+# 6 Cross (bottom: B), 7 Square (left: Y); the D-pads are the Xbox set's.
+SWITCH_CELLS = [(4, 'nx-x'), (5, 'nx-a'), (6, 'nx-b'), (7, 'nx-y'), (11, 'xbox-dpad-lr'), (12, 'xbox-dpad-ud')]
+# D19AG: the gamepad list's glyphs and the row's device icons, in this order
+# (PadArtId in the generated include).
+PAD_ART = ['dev-keyboard', 'dev-ps1', 'dev-xbox', 'dev-switch',
+           'ps-l1', 'ps-r1', 'ps-l2', 'ps-r2', 'ps-l3', 'ps-r3', 'ps-select', 'ps-start',
+           'xb-lb', 'xb-rb', 'xb-lt', 'xb-rt', 'xb-ls', 'xb-rs', 'xb-view', 'xb-menu',
+           'nx-a', 'nx-b', 'nx-x', 'nx-y', 'nx-l', 'nx-r', 'nx-zl', 'nx-zr', 'nx-plus', 'nx-minus',
+           'xbox-a', 'xbox-b', 'xbox-x', 'xbox-y',
+           'dpad-up', 'dpad-down', 'dpad-left', 'dpad-right',
+           'lstick-up', 'lstick-down', 'lstick-left', 'lstick-right',
+           'rstick-up', 'rstick-down', 'rstick-left', 'rstick-right']
+# Their scratch cell (Escape's, 5 words: every piece is drawn right after a load
+# of its own cell and palette, as the prompts are) and palette slot (the prompts').
+PAD_CELL = (995, 54)
+
+
+def own_palette(im):
+    """An image's colors in first-seen order (at most 15; index 0 is transparent)."""
+    colors = []
+    for c in im.convert('RGBA').getdata():
+        if c[3] and c[:3] not in colors:
+            colors.append(c[:3])
+    if len(colors) > 15:
+        raise ValueError(f'{len(colors)} colors: a 4-bit cell holds 15')
+    return [None] + colors
+
+
+def pad_inc_lines(folder=ASSETS):
+    lines = ['// D19AG: the gamepad list glyphs and device icons (assets/ui/prompts/), each with',
+             '// its own palette; drawn through one scratch cell (Guest::pad_art).',
+             f'static constexpr uint16_t pad_cell_x={PAD_CELL[0]},pad_cell_y={PAD_CELL[1]};',
+             'enum PadArtId {' + ','.join('pa_' + n.replace('-', '_') for n in PAD_ART) + ',pa_count};',
+             'struct PadArt {uint16_t w,h,words;const uint16_t* cell;uint16_t clut[16];};']
+    rows = []
+    for name in PAD_ART:
+        im = Image.open(folder / f'{name}.png')
+        pal = own_palette(im)
+        tex = indexed(im, pal)
+        words = (im.width + 3) // 4
+        cells = []
+        for row in tex:
+            row = row + [0] * (4 * words - len(row))
+            cells += [row[4 * i] | row[4 * i + 1] << 4 | row[4 * i + 2] << 8 | row[4 * i + 3] << 12 for i in range(words)]
+        ident = 'k_pad_' + name.replace('-', '_')
+        lines.append(f'static const uint16_t {ident}[{len(cells)}]={{  // {name}.png, {im.width}x{im.height}')
+        for i in range(0, len(cells), words * 4):
+            lines.append('    ' + ','.join(f'0x{v:04x}u' for v in cells[i:i + words * 4]) + ',')
+        lines.append('};')
+        clut = [0] + [bgr15(c) | (0x8000 if bgr15(c) == 0 else 0) for c in pal[1:]]
+        clut += [0] * (16 - len(clut))
+        rows.append(f'    {{{im.width},{im.height},{words},{ident},{{' + ','.join(f'0x{v:04x}u' for v in clut) + f'}}}},  // {name}')
+    lines.append('static const PadArt pad_art[pa_count]={')
+    lines += rows
+    lines.append('};')
+    return lines
+
+
 def bgr15(rgb):
     return (rgb[0] >> 3) | (rgb[1] >> 3) << 5 | (rgb[2] >> 3) << 10
 
@@ -570,6 +885,27 @@ def inc_text(folder=ASSETS):
     lines.append('static constexpr PromptArt xbox_art[]={')
     lines += xtable
     lines.append('};')
+    # D19AG: the Switch Pro set in the same cells, the PC set's palette (outline,
+    # grays, white): what the pad prints at each position.
+    stable = []
+    for record, name in SWITCH_CELLS:
+        x, words = cell_of[record]
+        im = Image.open(folder / f'{name}.png')
+        tex = indexed(im)
+        cells = []
+        for row in tex:
+            row = row + [0] * (4 * words - len(row))
+            cells += [row[4 * i] | row[4 * i + 1] << 4 | row[4 * i + 2] << 8 | row[4 * i + 3] << 12 for i in range(words)]
+        ident = 'k_switch_' + name.replace('-', '_')
+        lines.append(f'static const uint16_t {ident}[{len(cells)}]={{  // {name}.png, {im.width}x{im.height}')
+        for i in range(0, len(cells), words * 2):
+            lines.append('    ' + ','.join(f'0x{v:04x}u' for v in cells[i:i + words * 2]) + ',')
+        lines.append('};')
+        stable.append(f'    {{{record},{x},{words},{im.width},{ident}}},  // {name}')
+    lines.append('static constexpr PromptArt switch_art[]={')
+    lines += stable
+    lines.append('};')
+    lines += pad_inc_lines(folder)
     lines += menu_inc_lines()
     return '\n'.join(lines) + '\n'
 
@@ -578,6 +914,8 @@ def write_set(out, legend='action'):
     out.mkdir(parents=True, exist_ok=True)
     icons = build(legend)
     icons.update(build_xbox())
+    icons.update(build_pad())
+    icons.update(build_switch())
     for name, im in icons.items():
         im.save(out / f'{name}.png')
     (out / 'icons.json').write_text(json.dumps({k: list(v.size) for k, v in icons.items()}, indent=2) + '\n')

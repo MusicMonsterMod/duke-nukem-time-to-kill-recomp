@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import uuid
 import pc_input
+import pad_input
 
 MODES = ('vanilla', 'modernized')
 RENDERERS = ('opengl', 'software')
@@ -260,7 +261,8 @@ DEFAULT_CONTROLS.update(SOUND_DEFAULTS)
 DEFAULT_CONTROLS.update(CONTROLLER_DEFAULTS)
 
 DEFAULT_PRESENTATION = {'renderer': 'opengl', 'internal_scale': 1, 'display': 'windowed', 'fullscreen_mode': 'borderless', 'window_width': 0, 'output_filter': 'linear'}
-DEFAULT_PROFILE = {'presentation': DEFAULT_PRESENTATION, 'bindings': pc_input.DEFAULTS, 'controls': DEFAULT_CONTROLS}
+# D19AG (schema 88): pad_bindings, the gamepad's buttons by position (pad_input.py).
+DEFAULT_PROFILE = {'presentation': DEFAULT_PRESENTATION, 'bindings': pc_input.DEFAULTS, 'pad_bindings': pad_input.DEFAULTS, 'controls': DEFAULT_CONTROLS}
 # Modernized renders at four times the original resolution (user choice after
 # the D13 playtest: 60 fps on a GTX 1080 Ti); Vanilla keeps the original.
 MODE_PRESENTATION = {'vanilla': {}, 'modernized': {'internal_scale': 0}}
@@ -520,15 +522,18 @@ def absorb_menu_settings(settings_path, settings):
             bindings = pc_input.add_missing_actions(bindings)
         else:
             bindings = pc_input.validate(bindings)
+        # D19AG: files from before D19AG carry no pad bindings: the profile's stay.
+        pad_bindings = pad_input.complete(dict(data['pad_bindings'])) if 'pad_bindings' in data else profile['pad_bindings']
     except (ValueError, TypeError, KeyError, AttributeError, UnicodeError):
         controls = None
     state.unlink(missing_ok=True)
     if controls is None:
         return False
     profile = settings['profiles']['modernized']
-    if controls == profile['controls'] and presentation == profile['presentation'] and bindings == profile['bindings']:
+    if controls == profile['controls'] and presentation == profile['presentation'] and bindings == profile['bindings'] and pad_bindings == profile['pad_bindings']:
         return False
     profile['controls'], profile['presentation'], profile['bindings'] = controls, presentation, dict(bindings)
+    profile['pad_bindings'] = dict(pad_bindings)
     return True
 
 
@@ -537,7 +542,7 @@ VANILLA_NOTICE = ('Modernized is now the default profile; your Vanilla settings 
 
 
 def defaults():
-    return {'version': 87, 'active': 'modernized',
+    return {'version': 88, 'active': 'modernized',
             'profiles': {mode: default_profile(mode) for mode in MODES}}
 
 
@@ -583,7 +588,7 @@ def load(path):
         notices.append('Unreadable profile settings; restored Modernized defaults.')
     else:
         version = data.get('version')
-        if type(version) is int and version > 87:
+        if type(version) is int and version > 88:
             raise ValueError(f'Profile settings version {version} is newer than this launcher; file left unchanged.')
         if type(version) is int and version == 0:
             mode = data.get('mode', 'modernized')
@@ -592,8 +597,8 @@ def load(path):
                 if renderer in RENDERERS:
                     result['profiles'][mode]['presentation']['renderer'] = renderer
             changed = True
-            notices.append('Migrated version 0 profile settings to version 87.')
-        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87):
+            notices.append('Migrated version 0 profile settings to version 88.')
+        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88):
             if data.get('active') == 'vanilla':
                 notices.append(VANILLA_NOTICE)
             profiles = data.get('profiles', {})
@@ -629,6 +634,12 @@ def load(path):
                         result['profiles'][mode]['bindings'] = dict(pc_input.migrate_bindings(profile['bindings']) if version < 8 else pc_input.migrate_grab(profile['bindings']) if version < 53 else pc_input.add_missing_actions(profile['bindings']) if version < 60 else pc_input.validate(profile['bindings']))
                     except ValueError as exc:
                         notices.append(f'{mode}: {exc} Restored action defaults.')
+                # Schema 88 (D19AG): the gamepad's own bindings; older files get today's map.
+                if version >= 88 and isinstance(profile, dict) and 'pad_bindings' in profile:
+                    try:
+                        result['profiles'][mode]['pad_bindings'] = dict(pad_input.complete(profile['pad_bindings']))
+                    except ValueError as exc:
+                        notices.append(f'{mode}: {exc} Restored the default pad buttons.')
             if version < 6:
                 for profile in result['profiles'].values():
                     if profile['bindings']['holster'] == 'H':
@@ -704,8 +715,8 @@ def load(path):
                 return result, notices
             changed = result != data
             if changed and result != {**data, 'active': 'modernized'}:
-                notices.append(f'Migrated version {version} profile settings to version 87; retained preferences and added control and presentation defaults.'
-                               if version < 87 else
+                notices.append(f'Migrated version {version} profile settings to version 88; retained preferences and added control and presentation defaults.'
+                               if version < 88 else
                                'Invalid or unsupported profile fields were reset; valid preferences were retained.')
         else:
             changed = True

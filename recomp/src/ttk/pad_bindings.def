@@ -1,0 +1,21 @@
+// D19AG: the gamepad's default buttons, by action (input_bindings.def names).
+// Pad codes (DNTTK_PAD_BINDINGS wire codes): 0 none, SDL gamepad button + 1
+// (positions: South, East, West, North, Back, Guide, Start, the stick clicks,
+// the shoulders, the D-pad), 16 / 17 the left / right trigger. Guide and Start
+// are never bindable (Start pauses). These are D09's fixed buttons, so the
+// default map plays as before. Actions not listed have no button.
+TTK_PAD(jump, South)
+TTK_PAD(crouch, East)
+TTK_PAD(interact, West)
+TTK_PAD(holster, North)
+TTK_PAD(walk, LStick)
+TTK_PAD(quick_kick, RStick)
+TTK_PAD(weapon_previous, LShoulder)
+TTK_PAD(weapon_next, RShoulder)
+TTK_PAD(item_use, DUp)
+TTK_PAD(jetpack, DDown)
+TTK_PAD(item_previous, DLeft)
+TTK_PAD(item_next, DRight)
+TTK_PAD(camera_view, Back)
+TTK_PAD(grab, LTrigger)
+TTK_PAD(fire, RTrigger)

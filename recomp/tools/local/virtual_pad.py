@@ -3,8 +3,9 @@
 
 D19F1: the menu prompts follow the pad's type, which SDL reads from the
 device's USB identity. `xbox` reports a Microsoft X-Box 360 pad (045e:028e),
-`dualsense` a Sony DualSense (054c:0ce6), with the usual evdev buttons and
-axes, so SDL's gamepad database types them as XBOX360 and PS5.
+`dualsense` a Sony DualSense (054c:0ce6), `switch` a Nintendo Switch Pro
+Controller (057e:2009, D19AG), with the usual evdev buttons and axes, so SDL's
+gamepad database types them as XBOX360, PS5 and NINTENDO_SWITCH_PRO.
 
     python3 tools/local/virtual_pad.py xbox            # then type commands:
     tap a | tap dpad_down | hold b | release b | stick lx 30000 | stick lx 0 | quit
@@ -20,6 +21,8 @@ from evdev import AbsInfo, UInput, ecodes as e
 KINDS = {
     'xbox': dict(vendor=0x045e, product=0x028e, version=0x0110, name='Microsoft X-Box 360 pad'),
     'dualsense': dict(vendor=0x054c, product=0x0ce6, version=0x8111, name='Sony Interactive Entertainment DualSense Wireless Controller'),
+    # D19AG: a Switch Pro pad (057e:2009), so its own letters can be tested.
+    'switch': dict(vendor=0x057e, product=0x2009, version=0x8111, name='Nintendo Switch Pro Controller'),
 }
 BUTTONS = {'a': e.BTN_SOUTH, 'b': e.BTN_EAST, 'x': e.BTN_WEST, 'y': e.BTN_NORTH, 'lb': e.BTN_TL, 'rb': e.BTN_TR,
            'back': e.BTN_SELECT, 'start': e.BTN_START, 'guide': e.BTN_MODE, 'ls': e.BTN_THUMBL, 'rs': e.BTN_THUMBR}

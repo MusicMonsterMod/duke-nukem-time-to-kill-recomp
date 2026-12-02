@@ -269,7 +269,7 @@ screen (an i7-5600U with HD Graphics 5500, at 2x with LIGHTING ON or RELIT)
 and on a 4-core TV PC (a Ryzen 3 3200GE with Vega graphics, at ULTRA), at
 full game speed (D23AD).
 
-**VSYNC** (OPTIONS > DISPLAY, Modernized; `--vsync`; D23X, D17BH) applies to
+**VERTICAL SYNC** (OPTIONS > DISPLAY, Modernized; `--vsync`; D23X, D17BH) applies to
 every frame rate up to your display's refresh: `on` (the default) waits for the display's refresh,
 so the picture never tears; `off` shows each picture as soon as it is ready,
 about 10-15 ms less delay between a mouse move and the picture (in a window a
@@ -503,7 +503,7 @@ after a load or a new level), until you use it again. The live picture needs
 a FRAME RATE other than ORIGINAL. The monitors work the same as before; only
 their look changes. Keypads you can use are lit up
 too, so the part you use stands out, and the lightning power sign beside a
-power switch pulses with electric blue light on the wall (either setting). **TTK** keeps the original
+power switch pulses with electric blue light on the wall (either setting). **ORIGINAL** keeps the original
 monitors and camera views, with their red lamps turned down. A change applies at once, also while you play. Change it in **OPTIONS > GAMEPLAY > SECURITY
 MONITORS** (it switches at once and saves) or with the launcher's
 `--security-monitors duke3d|ttk`. The Classic renderer and Vanilla always
@@ -1386,7 +1386,7 @@ In Modernized Duke jumps up the face instead: he rises and drifts uphill,
 lands on it a little higher and slips again, so with well-timed jumps you can
 work your way up (as in Duke Nukem 3D), and sometimes onto the car.
 First and third person behave the same. Wall contact in the air is the
-separate JUMP WALLS setting above. In game: OPTIONS > ADVANCED > MOVEMENT >
+separate WALLS MID-JUMP setting above. In game: OPTIONS > ADVANCED > MOVEMENT >
 WALL BACKFLIP. To get the original back:
 
 ```
@@ -1776,7 +1776,7 @@ kick with any weapon (see below).
 Distance is clamped and smoothed, retains wall collision, and remembers your
 preference despite wall compression. It is now **saved in the Modernized profile**
 and restored on the next launch. It does not change FOV or switch weapons.
-You can also use **Options > Display > Camera Distance** (after First-person FOV). This third-person
+You can also use **Options > Display > Camera Distance** (after Field of View). This third-person
 slider offers **Original** (the native follow distance) or 768-6144 game units,
 with 128-unit adjustments. Existing custom distances are retained. Left/right
 adjusts the selected slider (or drag it with the mouse); Confirm applies and saves it,
@@ -2425,7 +2425,7 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
   box), the Desert Eagle's magazine follows its 22-round clip and is swapped
   for a full one when Duke reloads, the energy weapon's atom tumbles and
   flares on each shot, a surge runs along the Laser Gatling's cell on each shot and the freezer charge flashes icy bright. Vanilla
-  keeps the original belt. **FPS** on the same page shows or hides the
+  keeps the original belt. **PERFORMANCE STATS** on the same page shows or hides the
   frame rate statistics block at the top left: it is the same block as the
   console's `fps` command, and the two stay in step (typing `fps` changes the
   setting, which is saved). Both apply as soon as you confirm. The launcher
@@ -2491,7 +2491,7 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
   The F7 savestate menu and the console keep their own keys.
 - Vanilla keeps the original keyboard layout.
 
-**KEY BINDINGS > HELD CROUCH** (C by default) toggles the crouch stance:
+**KEY BINDINGS > CROUCH TOGGLE** (C by default) toggles the crouch stance:
 press once to stay crouched after releasing the key, then press again to stand
 when there is room. **CROUCH** (Left Ctrl) remains momentary: hold to crouch,
 release to stand. Pressing Ctrl while C has crouch toggled on takes over the
@@ -2500,34 +2500,34 @@ Ctrl stands him up when there is room. **Space** cancels
 C's crouch toggle and stands Duke up without jumping. Release Space and press
 again to jump; this follows the configured JUMP binding.
 
-HELD CROUCH remains set across pause/focus changes. Loading, death, rebinding,
+CROUCH TOGGLE remains set across pause/focus changes. Loading, death, rebinding,
 switching away from Modern controls or entering swimming, jetpack or unsupported
 traversal clears it. C does not toggle underwater/jetpack descent; Ctrl retains
 its existing dive/descent action. A custom C mapping is preserved during profile
-migration; HELD CROUCH then starts unbound.
+migration; CROUCH TOGGLE then starts unbound.
 
 #### In-game OPTIONS (Modernized)
 
 OPTIONS, on the title menu and in the pause menu, lists five screens, all in
 the original's style:
 
-- **SOUND**: MASTER, SOUND EFFECTS, MUSIC and SPEECH volume sliders, plus
-  stereo / mono MODE and **DUKE TALK** (Modernized, D53B, like EDuke32's):
+- **SOUND**: MASTER VOLUME, SOUND EFFECTS, MUSIC and SPEECH volume sliders, plus
+  stereo / mono SOUND MODE and **DUKE TALK** (Modernized, D53B, like EDuke32's):
   OFF and Duke says nothing (his lines play silently, so nothing else in the
   game changes); SPEECH then shows MUTED in grey and keeps its value for
   when you turn him back on. Launcher:
   `--duke-talk on|off` (saved). Left/Right changes the highlighted value; CONFIRM
   applies and saves the page, CANCEL discards edits, and DEFAULTS resets the
   draft to full volume and stereo. Confirmed settings survive game loads.
-  MASTER uses the existing host volume, including its numpad shortcuts.
+  MASTER VOLUME uses the existing host volume, including its numpad shortcuts.
   Modernized keeps level music playing under speech, with independent MUSIC
   and SPEECH levels. Vanilla retains the original alternating playback.
 - **CONTROLS**: control scheme, **KEY BINDINGS** (below), mouse sensitivity
   (slider), invert mouse and **PROMPT ICONS** (AUTOMATIC, KEYBOARD,
   PLAYSTATION or XBOX buttons in the menu prompts, see Menu keys).
 - **DISPLAY**: window (windowed / borderless / exclusive), resolution,
-  widescreen, frame rate, renderer (Polymorph / Classic), first-person FOV,
-  camera distance, **LEVEL STATS** and **FPS** (see Level stats below).
+  widescreen, frame rate, renderer (Polymorph / Classic), field of view,
+  camera distance, **LEVEL STATS** and **PERFORMANCE STATS** (see Level stats below).
 - **GAMEPLAY**: view, shoulder, camera distance, crosshair, gore, status bars,
   view bob and **weapon motion** (see Weapon motion above).
 - **ADVANCED**: one list under headings. CAMERA AND AIM: camera, weapon aim, first-person legs.
@@ -2620,7 +2620,7 @@ Italic font in both profiles, `>` prompt). Typed commands and their replies stay
 `fps`, `clear`, `quit` (or `exit`: ends the game at once, nothing is saved on the way out), `palfrom` (see Screen flashes), `earthquake` (see Earthquakes), `renderer` (see Renderer), `light` (see Dynamic lights), unknown-command errors). `fps` also toggles a compact
 persistent statistics block in the top-left of the game view after you close the
 console (F remains unbound for gameplay); in Modernized it is the same setting as
-OPTIONS > DISPLAY > FPS and is saved. Escape or backtick closes the console.
+OPTIONS > DISPLAY > PERFORMANCE STATS and is saved. Escape or backtick closes the console.
 The console keeps 512 lines: **PgUp / PgDn** or the **mouse wheel** scroll back
 through them, **Ctrl+Home** jumps to the oldest and **End** to the newest. New
 output scrolls back to the bottom. **Up / Down** recall the commands you typed
@@ -2744,7 +2744,7 @@ Time in the console does not count as standing idle: Duke does not put his
 weapon away or start an idle fidget while it is open, and the idle countdown
 continues where it was when you close it.
 
-**First-person FOV.** In Modernized, **Options > Display > First-person FOV**
+**First-person FOV.** In Modernized, **Options > Display > Field of View**
 is directly after Frame Rate, followed by Camera Distance (as in EDuke32's display menu). The slider ranges from **60 to 120**, in one-degree
 steps, measured horizontally at 4:3; widescreen
 shows more horizontally at the same setting. Select the row with Up/Down,

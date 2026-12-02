@@ -372,20 +372,20 @@ Row view_row(const char* label,const char* key,const char* env,const char* help,
 std::vector<Screen> make_screens() {
     std::vector<Screen> s(5);
     s[4]={"SOUND",{
-        {"MASTER",Section::Sound,"sound_master","DNTTK_SOUND_MASTER",true,"VOLUME OF ALL GAME AUDIO",{},100,true,0,100,5},
+        {"MASTER VOLUME",Section::Sound,"sound_master","DNTTK_SOUND_MASTER",true,"VOLUME OF ALL GAME AUDIO",{},100,true,0,100,5},
         {"SOUND EFFECTS",Section::Sound,"sound_effects","DNTTK_SOUND_EFFECTS",true,"WEAPONS, WORLD SOUNDS AND GADGET CUES",{},100,true,0,100,5},
         {"MUSIC",Section::Sound,"sound_music","DNTTK_SOUND_MUSIC",true,"THE ORIGINAL GAME MUSIC VOLUME",{},100,true,0,100,5},
         {"SPEECH",Section::Sound,"sound_speech","DNTTK_SOUND_SPEECH",true,"THE ORIGINAL GAME SPEECH VOLUME",{},100,true,0,100,5},
-        {"MODE",Section::Sound,"sound_mode","DNTTK_SOUND_MODE",true,"STEREO OR MONO SOUND",
+        {"SOUND MODE",Section::Sound,"sound_mode","DNTTK_SOUND_MODE",true,"STEREO OR MONO SOUND",
          {{"STEREO","0","0"},{"MONO","1","1"}},0},
         // D53B: EDuke32's Duke talk. A controls value (not one of the five
         // sound slots, which stay rows 0-4); OFF plays his lines silently.
-        {"DUKE TALK",Section::Controls,"duke_talk","DNTTK_DUKE_TALK",true,"OFF: DUKE SAYS NOTHING, AS IN EDUKE32",
+        {"DUKE TALK",Section::Controls,"duke_talk","DNTTK_DUKE_TALK",true,"OFF: DUKE NEVER SPEAKS. EDUKE32 HAS THE SAME OPTION",
          {{"ON","on","\"on\""},{"OFF","off","\"off\""}},0},
     }};
     s[0]={"CONTROLS",{
         {"CONTROL SCHEME",Section::Controls,"scheme","DNTTK_CONTROL_SCHEME",true,
-         "ALSO SETS AIM, MARKER AND JUMP. TWEAK AFTERWARD",
+         "ALSO SETS AUTO AIM, CROSSHAIR AND JUMP. CHANGE THEM AFTER",
          {{"MODERN","modern","\"modern\""},{"LEGACY","legacy","\"legacy\""}},0},
         // D19F2: KEY BINDINGS right below CONTROL SCHEME.
         {"KEY BINDINGS",Section::Controls,nullptr,nullptr,true,"THE KEY OR MOUSE BUTTON FOR EACH ACTION. CONFIRM OPENS THE LIST",
@@ -395,16 +395,16 @@ std::vector<Screen> make_screens() {
         {"INVERT MOUSE",Section::Controls,"invert_y","DNTTK_MOUSE_INVERT_Y",true,
          "MOVING THE MOUSE UP LOOKS DOWN",{{"OFF","0","false"},{"ON","1","true"}},0},
         {"TWO PLAYER INPUT",Section::Controls,"split_devices","DNTTK_SPLIT_DEVICES",true,
-         "KEYBOARD = PLAYER 1. FIRST GAMEPAD = PLAYER 2",
+         "TWO PADS: A PAD EACH. KEYS AND PAD: PLAYER 1 ON THE KEYBOARD",
          {{"TWO PADS","two-pads","\"two-pads\""},{"KEYS AND PAD","keyboard-pad","\"keyboard-pad\""}},0},
-        {"PAD LOOK",Section::Controls,"controller_speed","DNTTK_CONTROLLER_SPEED",true,
+        {"STICK LOOK",Section::Controls,"controller_speed","DNTTK_CONTROLLER_SPEED",true,
          "RIGHT STICK TURN SPEED IN DEGREES PER SECOND",{},180,true,30,360,15},
-        {"DEADZONE",Section::Controls,"controller_deadzone","DNTTK_CONTROLLER_DEADZONE",true,
-         "STICK CENTRE DEADZONE IN PERCENT",{},20,true,5,50,5},
+        {"STICK DEADZONE",Section::Controls,"controller_deadzone","DNTTK_CONTROLLER_DEADZONE",true,
+         "HOW FAR THE STICKS MOVE BEFORE THEY COUNT, IN PERCENT",{},20,true,5,50,5},
         {"INVERT CONTROLLER",Section::Controls,"controller_invert_y","DNTTK_CONTROLLER_INVERT_Y",true,
          "MOVING THE RIGHT STICK UP LOOKS DOWN",{{"OFF","0","false"},{"ON","1","true"}},0},
         // D19F: the menu prompts' buttons (pc_prompts).
-        {"PROMPT ICONS",Section::Controls,"prompt_icons","DNTTK_PROMPT_ICONS",true,"AUTOMATIC: THE KEYS OR PAD YOU USED LAST",
+        {"PROMPT ICONS",Section::Controls,"prompt_icons","DNTTK_PROMPT_ICONS",true,"BUTTONS SHOWN IN MENUS. AUTOMATIC: THE LAST DEVICE USED",
          {{"AUTOMATIC","automatic","\"automatic\""},{"KEYBOARD","keyboard","\"keyboard\""},{"PLAYSTATION","playstation","\"playstation\""},{"XBOX","xbox","\"xbox\""}},0},
     }};
     s[1]={"DISPLAY",{
@@ -417,7 +417,7 @@ std::vector<Screen> make_screens() {
         {"WINDOW",Section::Presentation,"display",nullptr,true,"HOW THE GAME OPENS. F11 SWITCHES TO FULLSCREEN",
          {{"WINDOWED","windowed","\"windowed\""},{"BORDERLESS","borderless","\"borderless\""},{"EXCLUSIVE","exclusive","\"exclusive\""}},0},
         // D23W: AUTO (0) is measured from the GPU at launch (gpu_auto.py).
-        {"RESOLUTION",Section::Presentation,"internal_scale",nullptr,false,"INTERNAL 3D RESOLUTION. AUTO MEASURES THE GPU. 1X IS THE ORIGINAL",
+        {"RESOLUTION",Section::Presentation,"internal_scale",nullptr,false,"3D DETAIL. AUTO MEASURES YOUR GPU. 1X IS THE ORIGINAL",
          {{"AUTO","0","0"},{"1X","1","1"},{"2X","2","2"},{"3X","3","3"},{"4X","4","4"}},0},
         {"WIDESCREEN",Section::Controls,"widescreen","DNTTK_WIDESCREEN",true,"A WIDER VIEW, HUD IN THE CORNERS. MOVIES STAY 4:3",
          {{"16:9","16:9","\"16:9\""},{"16:10","16:10","\"16:10\""},{"21:9","21:9","\"21:9\""},{"AUTO","auto","\"auto\""},{"OFF","off","\"off\""}},0},
@@ -429,7 +429,7 @@ std::vector<Screen> make_screens() {
           {"165","165","\"165\""},{"180","180","\"180\""},{"240","240","\"240\""},{"UNLIMITED","unlimited","\"unlimited\""}},0},
         // D23X: the swap interval (psx_mod_request_vsync). D17BH: also for the
         // extra pictures above 60, up to the display's refresh.
-        {"VSYNC",Section::Controls,"vsync","DNTTK_VSYNC",true,"ON: NO TEARING. OFF: LESS INPUT LAG",
+        {"VERTICAL SYNC",Section::Controls,"vsync","DNTTK_VSYNC",true,"ON: NO TEARING. OFF: LESS INPUT LAG",
          {{"ON","on","\"on\""},{"OFF","off","\"off\""},{"ADAPTIVE","adaptive","\"adaptive\""}},0},
         // D17AR6: the world renderer (D17AM/D17AR switches). D40: live, from the next frame.
         {"RENDERER",Section::Controls,"world_renderer","DNTTK_WORLD_RENDERER",true,"POLYMORPH: OUR RENDERER. CLASSIC: THE ORIGINAL DRAWING",
@@ -437,58 +437,58 @@ std::vector<Screen> make_screens() {
         // D41A: real light from blasts and muzzle flashes (Polymorph). D41E:
         // LIGHTING, with RELIT (the painted light dimmed, relit.inc). D41AD:
         // ENHANCED is the budget mode (no live shadows; dynamic_lights.inc).
-        {"LIGHTING",Section::Controls,"dynamic_lights","DNTTK_LIGHTS",true,"ENHANCED: REAL LIGHTS, FAST. RELIT: LAMPS CARRY THE SCENE",
+        {"LIGHTING",Section::Controls,"dynamic_lights","DNTTK_LIGHTS",true,"ENHANCED: LIGHT FROM SHOTS AND BLASTS. RELIT: LAMPS AND SHADOWS",
          {{"ENHANCED","on","\"on\""},{"RELIT","relit","\"relit\""},{"ORIGINAL","off","\"off\""}},0},
         // D41F1: the shadow edge (light_shadows.inc, the GL renderer's shadow_vis).
         // D41O: since the D41M bake it only changes live lights (blasts, flickering
         // and breakable lamps); the stored values stay smooth/simple. D41R: OFF
         // ("off") draws no live shadow maps (light_shadows.inc shadows_on).
-        {"LIVE SHADOWS",Section::Controls,"shadow_edges","DNTTK_SHADOW_EDGES",true,"FLICKERING LAMPS. STEADY LAMPS ARE BAKED",
+        {"LIVE SHADOWS",Section::Controls,"shadow_edges","DNTTK_SHADOW_EDGES",true,"FROM BLASTS AND FLICKERING LAMPS. STEADY LAMPS ARE BAKED IN",
          {{"SHARP","smooth","\"smooth\""},{"SIMPLE","simple","\"simple\""},{"OFF","off","\"off\""}},0},
         // D41S: Quake-style effects for LIVE SHADOWS OFF (near_clip.cpp model_shade, scene_glows).
-        {"MODEL SHADOWS",Section::Controls,"model_shadows","DNTTK_MODEL_SHADOWS",true,"NO LIVE SHADOWS: SHAPE OF EACH ENEMY, OR A ROUND SHADOW",
+        {"MODEL SHADOWS",Section::Controls,"model_shadows","DNTTK_MODEL_SHADOWS",true,"WITH LIVE SHADOWS OFF: SHADOWS SHAPED LIKE EACH ENEMY, OR ROUND",
          {{"SHAPE","on","\"on\""},{"ROUND","round","\"round\""},{"OFF","off","\"off\""}},0},
-        {"GLOWS",Section::Controls,"glows","DNTTK_GLOWS",true,"NO LIVE SHADOWS: HALOS AT FLAMES AND SHOTS IN FLIGHT",
+        {"GLOWS",Section::Controls,"glows","DNTTK_GLOWS",true,"WITH LIVE SHADOWS OFF: HALOS AROUND FLAMES AND SHOTS IN FLIGHT",
          {{"ON","on","\"on\""},{"OFF","off","\"off\""}},0},
         // D19AB: view settings follow FRAME RATE here, as in EDuke32's display menu.
-        {"FIRST-PERSON FOV",Section::Controls,"first_person_fov","DNTTK_FP_FOV",true,
-         "HORIZONTAL DEGREES AT 4:3. CONFIRM TO APPLY",{},90,true,60,120,1},
+        {"FIELD OF VIEW",Section::Controls,"first_person_fov","DNTTK_FP_FOV",true,
+         "FIRST PERSON. DEGREES ACROSS A 4:3 SCREEN. CONFIRM TO APPLY",{},90,true,60,120,1},
         {"CAMERA DISTANCE",Section::Controls,"camera_distance","DNTTK_CAMERA_DISTANCE",true,
-         "THIRD PERSON. ALT AND WHEEL ALSO SET IT IN GAME",{},0,true,0,6144,128},
+         "THIRD PERSON. IN GAME, ALT AND THE MOUSE WHEEL SET IT TOO",{},0,true,0,6144,128},
         // D20I: EDuke32's level stats, and the console's fps block (the command
         // and this row stay in step: fps_sync).
-        {"LEVEL STATS",Section::Controls,"level_stats","DNTTK_LEVEL_STATS",true,"LEVEL TIME AND KILL AND SECRET COUNTS. BOTTOM LEFT",
+        {"LEVEL STATS",Section::Controls,"level_stats","DNTTK_LEVEL_STATS",true,"LEVEL TIME, KILLS AND SECRETS AT THE BOTTOM LEFT",
          {on_off[0],on_off[1]},0},
-        {"FPS",Section::Controls,"fps",nullptr,true,"FRAME RATE STATISTICS AT THE TOP LEFT. THE CONSOLE FPS COMMAND TOO",
+        {"PERFORMANCE STATS",Section::Controls,"fps",nullptr,true,"FRAMES PER SECOND AND TIMING AT THE TOP LEFT, AS THE FPS COMMAND",
          {on_off[0],on_off[1]},1},
     }};
     s[2]={"GAMEPLAY",{
-        view_row("VIEW","view","DNTTK_CAMERA_VIEW","THE FIRST / THIRD PERSON KEY SWITCHES IN GAME"),
-        {"SHOULDER",Section::Controls,"shoulder","DNTTK_CAMERA_SHOULDER",true,"THE SHOULDER KEY CYCLES IN GAME",
+        view_row("VIEW","view","DNTTK_CAMERA_VIEW","FIRST OR THIRD PERSON. THE FIRST / THIRD PERSON KEY SWITCHES IN GAME"),
+        {"SHOULDER",Section::Controls,"shoulder","DNTTK_CAMERA_SHOULDER",true,"THIRD PERSON CAMERA SIDE. THE SHOULDER KEY SWITCHES IT IN GAME",
          {{"CENTER","center","\"center\""},{"RIGHT","right","\"right\""},{"LEFT","left","\"left\""}},0},
         {"CROSSHAIR",Section::Controls,"crosshair","DNTTK_CROSSHAIR",true,"SHOWS OR HIDES THE CROSSHAIR",
          {on_off[0],on_off[1]},0},
         {"GORE",Section::Game,"gore",nullptr,true,"HOW MUCH BLOOD",{{"NONE","0","0"},{"SOME","1","1"},{"LOTS","2","2"}},2},
-        {"STATUS BARS",Section::Controls,"status_bars","DNTTK_STATUS_BARS",true,"FULL, BORDERLESS OR HIDDEN. MINUS / PLUS CHANGE LIVE",{{"FULL","full","\"full\""},{"BORDERLESS","borderless","\"borderless\""},{"HIDDEN","hidden","\"hidden\""}},0},
+        {"STATUS BARS",Section::Controls,"status_bars","DNTTK_STATUS_BARS",true,"THE HUD AT THE BOTTOM. MINUS AND PLUS CHANGE IT IN GAME",{{"FULL","full","\"full\""},{"BORDERLESS","borderless","\"borderless\""},{"HIDDEN","hidden","\"hidden\""}},0},
         {"VIEW BOB",Section::Controls,"view_bob","DNTTK_VIEW_BOB",true,"FIRST PERSON HEAD BOB WHILE WALKING",
          {{"OFF","off","\"off\""},{"SUBTLE","subtle","\"subtle\""},{"ON","on","\"on\""},{"STRONG","strong","\"strong\""}},2},
         // D36N: the first-person weapon and arms' motion (viewmodel_motion.inc).
         {"WEAPON MOTION",Section::Controls,"weapon_motion","DNTTK_WEAPON_MOTION",true,"FIRST PERSON GUN SWAY, STEP BOB, JUMPS AND LANDINGS",
          {{"ON","on","\"on\""},{"SUBTLE","subtle","\"subtle\""},{"OFF","off","\"off\""}},0},
         // D63: the first-person weapon switch (switch_motion.inc).
-        {"WEAPON SWITCH",Section::Controls,"weapon_switch","DNTTK_WEAPON_SWITCH",true,"FIRST PERSON: GUN DROPS AND RISES IN, QUICKER. CLASSIC: ORIGINAL",
+        {"WEAPON SWITCH",Section::Controls,"weapon_switch","DNTTK_WEAPON_SWITCH",true,"MODERN: A QUICKER DROP AND RISE OF THE GUN. CLASSIC: THE ORIGINAL",
          {{"MODERN","modern","\"modern\""},{"CLASSIC","classic","\"classic\""}},0},
         // D39C: accessibility (D21). REDUCED halves a flash, at most a quarter.
-        {"SCREEN FLASHES",Section::Controls,"screen_flashes","DNTTK_SCREEN_FLASHES",true,"COLOURED FULL SCREEN FLASHES. REDUCED: SOFTER",
+        {"SCREEN FLASHES",Section::Controls,"screen_flashes","DNTTK_SCREEN_FLASHES",true,"FULL SCREEN COLOR FLASHES. REDUCED: SOFTER AND NEVER BRIGHT",
          {{"ON","on","\"on\""},{"REDUCED","reduced","\"reduced\""},{"OFF","off","\"off\""}},0},
         // D44A: Duke 3D's map-wide earthquake for TNT barrels and characters blown apart.
         {"EARTHQUAKES",Section::Controls,"earthquakes","DNTTK_EARTHQUAKES",true,"BIG EXPLOSIONS SHAKE THE LEVEL, DUKE 3D STYLE",
          {{"ON","on","\"on\""},{"OFF","off","\"off\""}},0},
         // D53: Duke 3D-style security monitors (larger lit TVs, camera frame).
-        {"SECURITY MONITORS",Section::Controls,"security_monitors","DNTTK_SECURITY_MONITORS",true,"DUKE 3D: BIG LIT SCREENS AND A REC FRAME. POLYMORPH ONLY",
-         {{"DUKE 3D","duke3d","\"duke3d\""},{"TTK","ttk","\"ttk\""}},0},
+        {"SECURITY MONITORS",Section::Controls,"security_monitors","DNTTK_SECURITY_MONITORS",true,"DUKE 3D: BIGGER LIT SCREENS IN A CAMERA FRAME. POLYMORPH ONLY",
+         {{"DUKE 3D","duke3d","\"duke3d\""},{"ORIGINAL","ttk","\"ttk\""}},0},
         // D53B: what Duke does when left alone (console_idle.inc).
-        {"IDLE ANIMATIONS",Section::Controls,"idle_animations","DNTTK_IDLE_ANIMATIONS",true,"DUKE LEFT ALONE. FIRST PERSON: GUN GESTURES",
+        {"IDLE ANIMATIONS",Section::Controls,"idle_animations","DNTTK_IDLE_ANIMATIONS",true,"WHAT DUKE DOES WHEN LEFT ALONE. FIRST PERSON: GUN GESTURES",
          {{"ON","on","\"on\""},{"VOICE ONLY","voice","\"voice\""},{"OFF","off","\"off\""}},0},
     }};
     s[3]={"ADVANCED",{
@@ -502,39 +502,39 @@ std::vector<Screen> make_screens() {
          {{"ON","on","\"on\""},{"OFF","off","\"off\""}},0},
         heading("ACTION PERSPECTIVE"),
         view_row("SWIMMING VIEW","swim_view","DNTTK_SWIM_VIEW",
-                 "FIRST PERSON ONLY. MODERN CONTROLS / INDEPENDENT CAMERA",true),
+                 "IN FIRST PERSON PLAY: THE VIEW WHILE SWIMMING",true),
         view_row("JETPACK VIEW","jetpack_view","DNTTK_JETPACK_VIEW",
-                 "FIRST PERSON ONLY. INDEPENDENT OF JETPACK FLIGHT SCHEME",true),
+                 "IN FIRST PERSON PLAY: THE VIEW WHILE FLYING THE JETPACK",true),
         view_row("PUSH/PULL VIEW","push_view","DNTTK_PUSH_VIEW",
-                 "FIRST PERSON ONLY. GRAB, PUSH AND PULL OBJECTS",true),
+                 "IN FIRST PERSON PLAY: THE VIEW TO GRAB, PUSH AND PULL OBJECTS",true),
         view_row("LADDER VIEW","ladder_view","DNTTK_LADDER_VIEW",
-                 "FIRST PERSON ONLY. LADDER MOUNTS, CLIMBING AND EXITS",true),
+                 "IN FIRST PERSON PLAY: THE VIEW ON LADDERS, MOUNTS AND EXITS TOO",true),
         view_row("CHAIN/POLE VIEW","pole_view","DNTTK_POLE_VIEW",
-                 "FIRST PERSON ONLY. CHAIN AND POLE CLIMBING",true),
+                 "IN FIRST PERSON PLAY: THE VIEW CLIMBING CHAINS AND POLES",true),
         view_row("MANTLE VIEW","mantle_view","DNTTK_MANTLE_VIEW",
-                 "FIRST PERSON ONLY. LEDGES, HANGS AND WATER CLIMB-OUTS",true),
+                 "IN FIRST PERSON PLAY: THE VIEW ON LEDGES, HANGS AND CLIMB-OUTS",true),
         view_row("OVERHEAD VIEW","overhead_view","DNTTK_OVERHEAD_VIEW",
-                 "FIRST PERSON ONLY. CEILING HANGS AND MONKEY BARS",true),
+                 "IN FIRST PERSON PLAY: THE VIEW IN CEILING HANGS AND ON MONKEY BARS",true),
         view_row("WALL CLIMB VIEW","wall_view","DNTTK_WALL_VIEW",
-                 "FIRST PERSON ONLY. CLIMBING WALLS AND THEIR EXITS",true),
+                 "IN FIRST PERSON PLAY: THE VIEW CLIMBING WALLS AND LEAVING THEM",true),
         heading("MOVEMENT"),
-        {"JUMP",Section::Controls,"jump","DNTTK_JUMP",true,"MANUAL: LEAVE ON THE PRESS AND STEER IN THE AIR",
+        {"JUMP",Section::Controls,"jump","DNTTK_JUMP",true,"MANUAL: JUMP THE MOMENT YOU PRESS AND STEER IN THE AIR",
          {{"ASSISTED","assisted","\"assisted\""},{"MANUAL","manual","\"manual\""}},1},
-        {"JUMP WALLS",Section::Controls,"jump_walls","DNTTK_JUMP_WALLS",true,"SLIDE: A WALL ONLY STOPS THE MOTION INTO IT",
+        {"WALLS MID-JUMP",Section::Controls,"jump_walls","DNTTK_JUMP_WALLS",true,"SLIDE: A WALL HIT IN THE AIR STOPS ONLY THE MOTION INTO IT",
          {{"SLIDE","slide","\"slide\""},{"ORIGINAL","original","\"original\""}},0},
         {"WALL BACKFLIP",Section::Controls,"wall_backflip","DNTTK_WALL_BACKFLIP",true,"MODERN: NO BACKWARDS LAUNCH OFF STEEP SLOPES AND OBJECTS",
          {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
         {"CROUCH",Section::Controls,"crouch","DNTTK_CROUCH",true,"MODERN: CROUCH WALK AND CROUCH ON LANDING",
          {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
         // D08J10: the ladder grabs climb on at once (ladder_grab.inc).
-        {"LADDER CLIMBING",Section::Controls,"ladder_climbing","DNTTK_LADDER_CLIMBING",true,"MODERN: ONTO THE LADDER WITH THE HAND-OVER-HAND CLIMB",
+        {"LADDER CLIMBING",Section::Controls,"ladder_climbing","DNTTK_LADDER_CLIMBING",true,"MODERN: GRAB ON AND CLIMB HAND OVER HAND AT ONCE",
          {{"MODERN","modern","\"modern\""},{"CLASSIC","classic","\"classic\""}},0},
         {"SWIMMING",Section::Controls,"swimming","DNTTK_SWIMMING",true,"MODERN: SHIFT WALKS OR RUNS IN WATER AS ON LAND",
          {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
         // D08O6: air on surfacing (swim.inc).
         {"BREATH RESTORE",Section::Controls,"breath_restore","DNTTK_BREATH_RESTORE",true,"INSTANT: FULL AIR THE MOMENT DUKE SURFACES",
          {{"INSTANT","instant","\"instant\""},{"CLASSIC","classic","\"classic\""}},0},
-        {"JETPACK",Section::Controls,"jetpack","DNTTK_JETPACK",false,"EDUKE32: INSTANT J FLIGHT, 61 SECONDS OF FUEL",
+        {"JETPACK",Section::Controls,"jetpack","DNTTK_JETPACK",false,"EDUKE32: INSTANT FLIGHT, 61 SECONDS OF FUEL",
          {{"MODERN","modern","\"modern\""},{"CLASSIC","classic","\"classic\""},{"EDUKE32","eduke32","\"eduke32\""}},0},
         // D12E1: the third-person quick kick (tp_kick.inc); ORIGINAL keeps 112..115.
         heading("COMBAT"),
@@ -555,7 +555,7 @@ std::vector<Screen> make_screens() {
          {{"IF NEW","if-new","\"if-new\""},{"NEVER","never","\"never\""}},0},
         {"SIDEARM RETURN",Section::Controls,"sidearm_return","DNTTK_SIDEARM_RETURN",true,"AUTO: YOUR WEAPON COMES BACK WHEN YOU STOP FIRING",
          {{"AUTO","auto","\"auto\""},{"NEVER","never","\"never\""}},0},
-        {"AUTO BIO MASK",Section::Controls,"auto_bio_mask","DNTTK_AUTO_BIO_MASK",true,"ON: AUTO GAS PROTECTION AND INSTANT USE WHILE FIRING",
+        {"AUTO BIO MASK",Section::Controls,"auto_bio_mask","DNTTK_AUTO_BIO_MASK",true,"ON: PUTS ITSELF ON IN GAS AT ONCE, EVEN WHILE FIRING",
          {{"ON","on","\"on\""},{"OFF","off","\"off\""}},0},
         {"NIGHT VISION",Section::Controls,"night_vision","DNTTK_NIGHT_VISION",true,"MODERN: INSTANT ON/OFF WITHOUT INTERRUPTING FIRE",
          {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
@@ -566,18 +566,18 @@ std::vector<Screen> make_screens() {
          {{"ACCURATE","accurate","\"accurate\""},{"ORIGINAL","original","\"original\""}},0},
         {"DYNAMITE",Section::Controls,"dynamite","DNTTK_DYNAMITE",true,"MODERN: A DRAWN STICK STAYS UNLIT UNTIL YOU FIRE",
          {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
-        {"STEROIDS",Section::Controls,"steroids","DNTTK_STEROIDS",false,"PORTABLE: A PICKUP IS STORED, R TAKES IT",
+        {"STEROIDS",Section::Controls,"steroids","DNTTK_STEROIDS",false,"PORTABLE: STORED, THE STEROIDS KEY TAKES THEM",
          {{"PORTABLE","portable","\"portable\""},{"ORIGINAL","original","\"original\""}},0},
         heading("GRAPHICS"),
         {"BACKEND",Section::Presentation,"renderer",nullptr,false,"OPENGL OR SOFTWARE. SOFTWARE IS THE ORIGINAL LOOK",
          {{"OPENGL","opengl","\"opengl\""},{"SOFTWARE","software","\"software\""}},0},
         {"FILTER",Section::Presentation,"output_filter",nullptr,false,"HOW THE FINISHED IMAGE IS SCALED TO THE WINDOW",
          {{"LINEAR","linear","\"linear\""},{"NEAREST","nearest","\"nearest\""}},0},
-        {"DRAW DISTANCE",Section::Controls,"draw_distance","DNTTK_DRAW_DISTANCE",false,"EXTENDED: MAXIMUM VIEW, DISTANT ENEMIES WAIT UNTIL NEAR",
+        {"DRAW DISTANCE",Section::Controls,"draw_distance","DNTTK_DRAW_DISTANCE",false,"EXTENDED: SEE FAR. DISTANT ENEMIES WAIT UNTIL NEAR",
          {{"EXTENDED","extended","\"extended\""},{"ORIGINAL","original","\"original\""}},0},
         {"GEOMETRY",Section::Controls,"geometry_precision","DNTTK_GEOMETRY_PRECISION",false,"CORRECTED: STEADIER POLYGON EDGES",
          {{"ORIGINAL","original","\"original\""},{"CORRECTED","corrected","\"corrected\""}},1},
-        {"TEXTURES",Section::Controls,"texture_precision","DNTTK_TEXTURE_PRECISION",false,"CORRECTED: NO TEXTURE WARP",
+        {"TEXTURES",Section::Controls,"texture_precision","DNTTK_TEXTURE_PRECISION",false,"CORRECTED: NO TEXTURE WARPING",
          {{"ORIGINAL","original","\"original\""},{"CORRECTED","corrected","\"corrected\""}},1},
         heading("PERFORMANCE"),
         {"CPU SPEED",Section::Controls,"cpu_overclock","PSX_CPU_OVERCLOCK",false,"150 KEEPS BUSY SCENES SMOOTH. 100 IS THE ORIGINAL",
@@ -1070,27 +1070,27 @@ void open_list(Page p,Act highlight) {
 struct KeyRow {const char* label;int action;const char* fixed=nullptr;const char* hint=nullptr;};
 const KeyRow key_rows[]={
     {"MOVEMENT",-1},{"MOVE FORWARD",move_forward},{"MOVE BACK",move_back},{"STRAFE LEFT",move_left},{"STRAFE RIGHT",move_right},
-    {"JUMP",jump},{"CROUCH",crouch},{"HELD CROUCH",crouch_alt,nullptr,"PRESS TO KEEP CROUCHING. PRESS AGAIN TO STAND"},{"WALK / RUN",walk},{"USE / MANTLE",interact},
-    {"GRAB",grab,nullptr,"HOLD TO GRAB, PUSH AND PULL"},{"GRAB 2",grab_alt,nullptr,"A SECOND GRAB KEY"},
+    {"JUMP",jump},{"CROUCH",crouch},{"CROUCH TOGGLE",crouch_alt,nullptr,"PRESS TO CROUCH, AGAIN TO STAND"},{"WALK / RUN",walk},{"USE / MANTLE",interact},
+    {"GRAB",grab,nullptr,"HOLD TO GRAB, PUSH AND PULL"},{"SECOND GRAB",grab_alt,nullptr,"ANOTHER KEY THAT GRABS"},
     // The weapon keys select a group; each is named after its first weapon.
     {"WEAPONS",-1},{"FIRE",fire},{"QUICK KICK",quick_kick},{"HOLSTER",holster},{"PREVIOUS WEAPON",weapon_previous},
     {"NEXT WEAPON",weapon_next},{"LAST WEAPON",weapon_last},
     {"MIGHTY BOOT",weapon_group_1,nullptr,"ALSO THROWING KNIFE AND AXE"},{"DESERT EAGLE",weapon_group_2},
     {"COMBAT SHOTGUN",weapon_group_3},{"GATLING GUN",weapon_group_4},{"RPG",weapon_group_5},
-    {"PIPE BOMB",weapon_group_6,nullptr,"ALSO HOLY HAND GRENADE AND DYNAMITE"},{"ENERGY WEAPON",weapon_group_7},
+    {"PIPE BOMB",weapon_group_6,nullptr,"ALSO HAND GRENADE AND DYNAMITE"},{"ENERGY WEAPON",weapon_group_7},
     {"FLAMETHROWER",weapon_group_8},{"BUFFALO RIFLE",weapon_group_9,nullptr,"ALSO THE CROSSBOW"},{"FREEZER",weapon_group_0},
     // inventory's key toggles the crosshair (the inventory screen is Right Shift).
     {"ITEMS",-1},{"CROSSHAIR",inventory,nullptr,"SHOWS OR HIDES THE CROSSHAIR"},{"PREVIOUS ITEM",item_previous},{"NEXT ITEM",item_next},
-    {"USE ITEM",item_use,"ENTER","ENTER USES IT. A SECOND KEY IS OPTIONAL"},
+    {"USE ITEM",item_use,"ENTER","ENTER USES IT. ADD A SECOND KEY"},
     {"MEDKIT",medkit},{"STEROIDS",steroids},{"JETPACK",jetpack},{"GOGGLES",goggles},{"BIO MASK",biomask},
     {"PREVIOUS MISSION ITEM",mission_previous},{"NEXT MISSION ITEM",mission_next},
     {"CAMERA",-1},{"FIRST / THIRD PERSON",camera_view},{"SHOULDER",camera_shoulder},{"RECENTER CAMERA",camera_recenter},
     {"LESS HUD",hud_less,nullptr,"FULL TO BORDERLESS TO HIDDEN"},
     {"MORE HUD",hud_more,nullptr,"HIDDEN TO BORDERLESS TO FULL"},
-    {"FREE LOOK",camera_free_look,nullptr,"HOLD TO ORBIT. MOVEMENT AND AIM KEEP THEIR HEADING"},
+    {"FREE LOOK",camera_free_look,nullptr,"HOLD TO LOOK AROUND DUKE"},
     {"LOOK UP",look_up,nullptr,"HOLD, EASES BACK ON RELEASE"},{"LOOK DOWN",look_down,nullptr,"HOLD, EASES BACK ON RELEASE"},
-    {"LOCK LOOK UP",lock_look_up,nullptr,"HOLD, STAYS UNTIL A LOOK KEY"},{"LOCK LOOK DOWN",lock_look_down,nullptr,"HOLD, STAYS UNTIL A LOOK KEY"},
-    {"TURN LEFT",turn_left,nullptr,"HOLD, SPEEDS UP, FASTER RUNNING"},{"TURN RIGHT",turn_right,nullptr,"HOLD, SPEEDS UP, FASTER RUNNING"},
+    {"LOCK LOOK UP",lock_look_up,nullptr,"HOLD. STAYS UNTIL A LOOK KEY"},{"LOCK LOOK DOWN",lock_look_down,nullptr,"HOLD. STAYS UNTIL A LOOK KEY"},
+    {"TURN LEFT",turn_left,nullptr,"HOLD. FASTER WHILE RUNNING"},{"TURN RIGHT",turn_right,nullptr,"HOLD. FASTER WHILE RUNNING"},
     // D20: EDuke32's quick keys (F2 / F3 always open SAVE / LOAD GAME).
     {"SAVES",-1},{"QUICK SAVE",quick_save,nullptr,"SAVES OVER THE LAST SLOT USED"},
     {"QUICK LOAD",quick_load,nullptr,"LOADS THE LAST SLOT USED"},
@@ -2539,13 +2539,85 @@ const char* needs(const Row& r) {
     // D53B: with DUKE TALK OFF Duke never speaks: VOICE ONLY is an OFF, and
     // SPEECH is muted (every speech line goes through the one say 0x8006cad8 /
     // line table 0x800c0dac; no other speaker was found, note 531).
-    if(k=="idle_animations" && is("idle_animations","voice") && is("duke_talk","off")) return "DUKE TALK IS OFF, IN SOUND: NO IDLE";
+    if(k=="idle_animations" && is("idle_animations","voice") && is("duke_talk","off")) return "VOICE ONLY IS SILENT: DUKE TALK IS OFF, IN SOUND";
     if(k=="sound_speech" && is("duke_talk","off")) return "MUTED: DUKE TALK IS OFF";
     return nullptr;
 }
 // D19F2: the scroll bar's centre, where the SELECT scroll mark stood.
 int scroll_x(const Geometry& geo) {return geo.w/2-geo.w/8+12;}
+// D19AE: a test-only text audit (DNTTK_MENU_TEXT_AUDIT=<dir>). When <dir>/go
+// exists at a settings draw, every row's label, values and description (and
+// its NEXT LAUNCH form), every KEY BINDINGS row and hint (one line), and each extra
+// "label|value|desc|hint|line<TAB>text" line of <dir>/strings.txt (line: one
+// centred line across the screen) are measured in the
+// menu's own font against their room: labels end at -10 and must clear the
+// row's left edge, values start at +10 and must clear the scroll bar, and a
+// description must wrap to at most the two lines drawn. Writes
+// <dir>/report.txt (FAIL lines first), then removes go. Off in play.
+void text_audit(Guest& g,const Geometry& geo) {
+    static const char* dir=std::getenv("DNTTK_MENU_TEXT_AUDIT");
+    if(!dir || !*dir) return;
+    const std::string go=std::string(dir)+"/go";
+    if(std::FILE* f=std::fopen(go.c_str(),"r")) std::fclose(f); else return;
+    std::remove(go.c_str());
+    const int label_room=-10-(geo.x0+12), value_room=scroll_x(geo)-g.units(12)-10, desc_room=geo.w*3/4;
+    std::vector<std::string> fails, oks;
+    auto add=[&](bool ok,const std::string& line) {(ok?oks:fails).push_back((ok?"ok   ":"FAIL ")+line);};
+    auto label=[&](const std::string& where,const char* t) {
+        const int w=g.width((std::string(t)+":").c_str(),font_small);
+        add(w<=label_room,where+" label \""+t+"\" "+std::to_string(w)+"/"+std::to_string(label_room));
+    };
+    auto value=[&](const std::string& where,const char* t) {
+        const int w=g.width(t,font_small);
+        add(w<=value_room,where+" value \""+t+"\" "+std::to_string(w)+"/"+std::to_string(value_room));
+    };
+    auto desc=[&](const std::string& where,const std::string& t) {
+        std::vector<std::string> lines;wrap(g,t.c_str(),desc_room,lines);
+        int widest=0;for(const std::string& l:lines) widest=std::max(widest,g.width(l.c_str(),font_small));
+        add(lines.size()<=2 && widest<=desc_room,where+" desc \""+t+"\" lines "+std::to_string(lines.size())+" widest "+std::to_string(widest)+"/"+std::to_string(desc_room));
+    };
+    auto hint=[&](const std::string& where,const char* t) {
+        const int w=g.width(t,font_small);
+        add(w<=desc_room,where+" hint \""+t+"\" "+std::to_string(w)+"/"+std::to_string(desc_room));
+    };
+    for(const Screen& s:screens) for(const Row& r:s.rows) {
+        const std::string where=std::string(s.title)+" / "+r.label;
+        if(r.heading) {const int w=g.width(r.label,font_small);add(w<=2*value_room,where+" heading "+std::to_string(w));continue;}
+        label(where,r.label);
+        for(const Choice& c:r.choices) value(where,c.label);
+        desc(where,r.desc);
+        if(!row_live(r)) desc(where,std::string(r.desc)+". NEXT LAUNCH");
+    }
+    for(const KeyRow& k:key_rows) {
+        const std::string where=std::string("KEY BINDINGS / ")+k.label;
+        if(k.action<0) continue;
+        label(where,k.label);
+        if(k.hint) hint(where,k.hint); // drawn as one line, above the CONFIRM line
+        else desc(where,std::string(k.label)+". CONFIRM, THEN PRESS THE NEW KEY");
+    }
+    if(std::FILE* f=std::fopen((std::string(dir)+"/strings.txt").c_str(),"r")) {
+        char line[512];
+        while(std::fgets(line,sizeof line,f)) {
+            std::string l=line;while(!l.empty() && (l.back()=='\n' || l.back()=='\r')) l.pop_back();
+            const size_t tab=l.find('\t');if(tab==std::string::npos) continue;
+            const std::string kind=l.substr(0,tab),text=l.substr(tab+1);
+            if(kind=="label") label("EXTRA",text.c_str());
+            else if(kind=="value") value("EXTRA",text.c_str());
+            else if(kind=="hint") hint("EXTRA",text.c_str());
+            else if(kind=="line") {const int w=g.width(text.c_str(),font_small);add(w<=geo.w-24,"EXTRA line \""+text+"\" "+std::to_string(w)+"/"+std::to_string(geo.w-24));}
+            else desc("EXTRA",text);
+        }
+        std::fclose(f);
+    }
+    if(std::FILE* f=std::fopen((std::string(dir)+"/report.txt").c_str(),"w")) {
+        std::fprintf(f,"geo %d %d %d %d label_room %d value_room %d desc_room %d\n",geo.x0,geo.y0,geo.w,geo.h,label_room,value_room,desc_room);
+        for(const std::string& l:fails) std::fprintf(f,"%s\n",l.c_str());
+        for(const std::string& l:oks) std::fprintf(f,"%s\n",l.c_str());
+        std::fclose(f);
+    }
+}
 void draw_settings(Guest& g,const Geometry& geo) {
+    text_audit(g,geo);
     const Screen& s=screens[screen];
     const Values& v=draft[screen];
     // GAME SETTINGS: heading y0 + 171h/2048, rows from y0/2 + 10, 20 apart,
@@ -2609,7 +2681,7 @@ void draw_settings(Guest& g,const Geometry& geo) {
                 if(gw>0) hot_add(Hot::Slider,sx-6,sy-5,sx1+6,sy+11,i,0,0,sx,(sx1-sx)*320/gw,gw);
             }
             char value[32];
-            if(r.key && !std::strcmp(r.key,"first_person_fov")) std::snprintf(value,sizeof value,"%d DEG",v[i]);
+            if(r.key && !std::strcmp(r.key,"first_person_fov")) std::snprintf(value,sizeof value,"%d",v[i]);
             else if(r.key && !std::strcmp(r.key,"camera_distance") && v[i]==0) std::snprintf(value,sizeof value,"ORIGINAL");
             else if(r.scale==1) std::snprintf(value,sizeof value,"%d",v[i]);
             else std::snprintf(value,sizeof value,"%.2f",v[i]*r.scale);
@@ -2852,7 +2924,7 @@ void draw_character(Guest& g,const Geometry& geo) {
     }
     const int y=prompt_y(geo);
     const unsigned connected=input_controller_connections();
-    const char* hint=input_split_keyboard() ? (!(connected&1) ? "P1 KEYBOARD - CONNECT P2 GAMEPAD" : locks!=3 ? "P1 KEYBOARD - P2 FIRST GAMEPAD" : "BOTH READY - CONFIRM TO START") : connected!=3 ? "CONNECT TWO CONTROLLERS" : locks!=3 ? "CONFIRM ON EACH CONTROLLER" : "BOTH READY - CONFIRM TO START";
+    const char* hint=input_split_keyboard() ? (!(connected&1) ? "CONNECT A GAMEPAD FOR PLAYER 2" : locks!=3 ? "KEYBOARD: PLAYER 1. FIRST GAMEPAD: PLAYER 2" : "BOTH READY - CONFIRM TO START") : connected!=3 ? "CONNECT TWO CONTROLLERS" : locks!=3 ? "CONFIRM ON EACH CONTROLLER" : "BOTH READY - CONFIRM TO START";
     g.say(hint,0,y-15,font_small|centre);
     if(locks!=3) {g.prompt_id(icon_change,-(geo.w/4),y,text_change);g.prompt_id(icon_cross,0,y,text_confirm);}
     else g.prompt_id(icon_cross,geo.x0+geo.w/3,y,text_start);
@@ -3345,7 +3417,7 @@ void level_stats_tick() {
 }
 
 // D20I: the console `fps` command and the performance key turn the fps block
-// on and off behind the menu's back; DISPLAY > FPS follows and is saved.
+// on and off behind the menu's back; DISPLAY > PERFORMANCE STATS follows and is saved.
 void fps_sync() {
     const int now=psx_mod_fps_display();
     if(now==fps_seen) return;

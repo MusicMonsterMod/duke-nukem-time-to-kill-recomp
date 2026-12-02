@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-02 - Closed out: D19AE (menu text that fits and reads whole)
+
+User accepted: 59 Modernized menu entries reworded (note 594) so every label, value, description and KEY BINDINGS hint draws whole and reads plainly; cut RESOLUTION / DRAW DISTANCE descriptions and the off-screen FREE LOOK hint fixed; FPS is PERFORMANCE STATS, FIRST-PERSON FOV FIELD OF VIEW, VSYNC VERTICAL SYNC. No behaviour change. A test-only text audit (`DNTTK_MENU_TEXT_AUDIT`) measures menu strings in the game font.
+
+## 2026-12-02 - D19AE menu text that fits and reads whole (Needs playtest)
+
+Every Modernized settings and KEY BINDINGS string was measured in the menu font on the 512 x 240 guest screen (a test-only audit, `DNTTK_MENU_TEXT_AUDIT`; note 594) and 59 entries reworded: RESOLUTION and DRAW DISTANCE (NEXT LAUNCH) descriptions had lost their last line, FREE LOOK's hint was wider than the screen (cut at 4:3), and abbreviations went (FPS is PERFORMANCE STATS, FIRST-PERSON FOV FIELD OF VIEW, VSYNC VERTICAL SYNC, TTK ORIGINAL, P1 / P2). Keys, saved values and console names unchanged; manual updated. Final audit and before/after offscreen shots show all text whole at 16:9 and 4:3. Needs the user's wording review; PREVIOUS MISSION ITEM / ORIGINAL STRAFE RIGHT labels are tight but whole (kept).
+
 ## 2026-12-02 - Closed out: D19Z (the mouse in the Modernized menus)
 
 User accepted: every Modernized menu page works with the mouse alone (hover after real travel, click on release, slider and scroll drags, clickable prompts, right click Back, DELETE on used slots, KEY BINDINGS cancel by click, click through the intro and PRESS START). The wheel only scrolls lists that have a scroll bar. Settings sliders line up with the rows; FOV and CAMERA DISTANCE have wide bars on their own line; the settings scroll bar reaches the list's end; slider caps are joined to the bar. Also: GAMEPLAY > EARTHQUAKES reworded; D69 (US English sweep) and D19AE (menu text that fits) filed as backlog. D19Z1 / D19Z3 (Back icon, custom cursor) remain.

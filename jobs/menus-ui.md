@@ -1881,8 +1881,9 @@ saved value unchanged; GAME_MANUAL updated.
 
 ### D19AE - Menu text that fits and reads whole
 
-**Status: Todo. Backlog only; not started. Dependencies: none. Related: D69
-(US English), D19N, D19F2.** Intake 2026-12-02. Some menu text reads as cut
+**Status: Done, user-accepted 2026-12-02,
+[note 594](../documentation/594-d19ae-menu-text.md). Dependencies: none.
+Related: D69 (US English), D19N, D19F2.** Intake 2026-12-02. Some menu text reads as cut
 off or abbreviated, which is jarring: the user named the DISPLAY row FPS as
 reading that way.
 
@@ -1907,6 +1908,29 @@ Acceptance: a list of every string found and what it became (with the page);
 offscreen screenshots of each changed page showing the text whole; the user
 reviews the wording; `check_jobs.py`, `check_repo.py` and the unit tests pass.
 No behaviour changes.
+
+Work log, 2026-12-02: a test-only text audit (`text_audit()` in
+`game_menu.cpp`, `DNTTK_MENU_TEXT_AUDIT=<dir>`) measures every settings row's
+label, values and description (with NEXT LAUNCH), every KEY BINDINGS label and
+hint, and candidate strings from a file, in the menu's own font on the 512 x 240
+guest screen (the same at 16:9 and WIDESCREEN OFF). Found: RESOLUTION and DRAW
+DISTANCE (NEXT LAUNCH) descriptions lost their last line; five KEY BINDINGS
+hints were wider than the description width, FREE LOOK's wider than the whole
+screen (cut at 4:3); many abbreviated or cryptic strings. 59 entries changed
+(the full list is in note 594): FPS is PERFORMANCE STATS, FIRST-PERSON FOV is
+FIELD OF VIEW (value 90, no DEG), VSYNC is VERTICAL SYNC, PAD LOOK STICK LOOK,
+DEADZONE STICK DEADZONE, MASTER MASTER VOLUME, MODE SOUND MODE, JUMP WALLS
+WALLS MID-JUMP, HELD CROUCH CROUCH TOGGLE, GRAB 2 SECOND GRAB, the monitors'
+TTK ORIGINAL, the ACTION PERSPECTIVE descriptions say they apply in first person
+play, and the TWO PLAYER hints drop P1 / P2. Keys, saved values and console
+names unchanged; GAME_MANUAL.md updated. Evidence: final audit 482 ok;
+before/after offscreen shots of every row (135 each) and 4:3 shots, all text
+whole; unit tests 300 OK (2 skipped). Open: PREVIOUS MISSION ITEM and ORIGINAL
+STRAFE RIGHT pass the label margin but draw whole (kept); the TWO PLAYER hints
+were measured, not seen. The user reviews the wording.
+
+Closed out 2026-12-02: User accepted. The two long KEY BINDINGS labels stay as
+they are.
 
 ### D20 - EDuke32-style quick save and quick load
 

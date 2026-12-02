@@ -191,7 +191,8 @@ static void command(int action) {
     if(action>=weapon_previous && action<=weapon_last || action>=weapon_group_1 && action<=weapon_group_0)cancel_restore();
 }
 static InputFrame frame, empty;
-// HELD CROUCH is a press-to-toggle stance, distinct from the momentary key.
+// CROUCH TOGGLE (KEY BINDINGS; HELD CROUCH before D19AE) is a press-to-toggle
+// stance, distinct from the momentary key.
 static bool crouch_latched, crouch_cancel_held, crouch_jump_consumed;
 static double total_x, total_y;
 // D17B: consumed mouse motion with its event time (presenter clock, ms), so a

@@ -52,7 +52,7 @@ The capped timing repeat measures 59.88-59.95 guest FPS and 16.683 ms average
 frame time. Recording/diagnostic evidence does not establish sustained 120 FPS
 or uncapped performance. All 41 player files retain hashes/mtimes. No framework
 changes, commit or push. User visual acceptance and broader coverage remain
-pending. The earlier evidence/limitations below remain labelled by revision.
+pending. The earlier evidence/limitations below remain labeled by revision.
 
 Current executable:
 `03bc00541d1db674ee9811c03b32042e6132b548dad2aa7fd14351c7ae881abe`.
@@ -164,7 +164,7 @@ they do not replace human visual acceptance or certify every display frame.
   candidate. Default/60/80/90 use the pistol; FOV 90 additionally uses actual
   records 7, 8 and 11, plus equipment 0. Actual recorded poses include 63, 72,
   76, 78, 96, 97, 105, 176 and 178. Pose 176 is an observed native transition,
-  not relabelled as crouch. Airborne Q is observed with pose 97. Held/repeated Q,
+  not relabeled as crouch. Airborne Q is observed with pose 97. Held/repeated Q,
   pitch sweeps, recovery, private save/load and first/third/first are retained.
 - `aspect43` uses widescreen `off` at 60; `aspect219` uses 21:9 at 120. Both
   sample FOV 60/pistol and FOV 90/record 8 with movement and Q. These are sampled

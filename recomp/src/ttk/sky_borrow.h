@@ -5,7 +5,7 @@
 // opening to the outside with one world face textured with a small sky
 // picture. In Modernized that face is left out and the native sky routine
 // draws another level's sky behind it (sky_borrow.cpp), as EDuke32 draws a
-// parallaxed ceiling: an eye-centred ring that turns with the view and never
+// parallaxed ceiling: an eye-centered ring that turns with the view and never
 // moves with position. D17BJ: such a level draws the borrowed sky behind
 // every frame, so an opening left without any face (the GOLD AND GUNS cabin
 // shaft) shows the same sky instead of black. Shared with near_clip.cpp, which is also linked into

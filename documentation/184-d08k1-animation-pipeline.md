@@ -99,7 +99,7 @@ DB00 model parses to its end. Duke's 19 meshes use only `0x2c` and `0x24`.
   at 279, the rolls return to about 279); z is forward travel per frame (walk
   about 100 per 50 ticks, roll about 300 per frame).
 
-### Pose maths
+### Pose math
 
 `0x8002a5ac` turns a quaternion into the transpose of the textbook matrix (a
 zero quaternion gives the identity). `0x800987cc` builds the scratchpad chain
@@ -120,8 +120,8 @@ from the actor rotation, and stores the transposed matrices in the actor array
   original texture pages (nearest filtering), and one action per clip with a
   key per original frame (250 ticks/s). The import samples an action at a
   template clip's frame times. A game quaternion `(x, y, z, w)` is the Blender
-  quaternion `(w, -x, -y, -z)` normalised; the encoder keeps w >= 0 and within
-  the signed 13-bit field (the game normalises, so scale does not matter).
+  quaternion `(w, -x, -y, -z)` normalized; the encoder keeps w >= 0 and within
+  the signed 13-bit field (the game normalizes, so scale does not matter).
 - `recomp/tests/local/test_ttk_anim.py`: encoding, pose layout, Blender
   conversion, pack layout, the 19-joint hierarchy, track channels, the crouch
   root continuity and the byte-exact re-encode of every clip.
@@ -182,7 +182,7 @@ made by the lab). No player card, save or preference was used.
 | --- | --- |
 | `ttk_anim.py roundtrip` | 9,481 clips in DB00-DB09 decode and re-encode **byte for byte** (0 mismatches) |
 | Live VRAM (x 512-1023) vs `DBnnA/B.RAW` placement | identical (except a 64-pixel strip at x 960-1023, y 0-255 that A.RAW does not cover) |
-| Offline FK from live joint quaternions vs the game's joint matrices (`verify.py`, 40 torn-free samples) | positions within 4.4 units, rotations within 24/4096 (fixed-point rounding; the exact integer path and `0x800b3e5c` renormalisation are not emulated) |
+| Offline FK from live joint quaternions vs the game's joint matrices (`verify.py`, 40 torn-free samples) | positions within 4.4 units, rotations within 24/4096 (fixed-point rounding; the exact integer path and `0x800b3e5c` renormalization are not emulated) |
 | Decoded frames slerped at the channel's (previous, current, t) vs the live joint quaternions | idle 63: 1.0/4096; walk 76/78: 6.0; crouch transition 176/178: 4.2; crouch 216: 7.8; roll 181: 6.8 |
 | Render of anim 63 vs the game's camera view | same model, textures and pose (`preview/compare.png`); keyframe renders of 63, 176, 178 and 181 (`preview/sheet1.png`) |
 | In-game captures of anims 178 and 181 beside renders of the decoded pose (`preview/e-side-by-side.png`) | torso, arms and lean agree; the chase camera crops the legs and the screenshot trails the state read by a frame or two, so these are illustrations |

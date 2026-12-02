@@ -17,8 +17,8 @@
 // held steroids (the original has no box for either) is drawn here, the medkit
 // and steroids with their own icons (D08A7, D08A4, below). Running steroids
 // (D08A8) are drawn here too, lit, in the slot when selected, else stacked above
-// the slot after an unselected jetpack; element 2 then shows only armour.
-// Running power-up coins (D08A17) stack above those, a row each. An off gadget's digits are the same glyph packets at colour 0x31
+// the slot after an unselected jetpack; element 2 then shows only armor.
+// Running power-up coins (D08A17) stack above those, a row each. An off gadget's digits are the same glyph packets at color 0x31
 // instead of 0x80 (38%: PSX texture modulation). A jetpack that is on but not
 // selected moves one box row up (box height + 4, the original's own step);
 // Bio Mask / goggles keep their own place left of ammo. Layout changes live in
@@ -185,7 +185,7 @@ static uint32_t art_load_packet(const GadgetArt& art) {
 struct KeyedIcon {uint32_t record,word0,cell_x,cell_y;uint16_t keyed_x,keyed_y;};
 static constexpr KeyedIcon keyed_icons[]={
     {0x800c44e4,0x101039ffu,1020,189,1020,54},   // health cross
-    {0x800c44f4,0x10103b3fu,1016,173,988,205},   // armour
+    {0x800c44f4,0x10103b3fu,1016,173,988,205},   // armor
     {0x800c44b4,0x1010397fu,1008,137,992,205},   // jetpack
     {0x800c44c4,0x10103affu,1020,173,1020,100},  // Bio Mask
     {0x800c4504,0x1010393fu,1008,121,1000,205},  // night-vision goggles
@@ -391,7 +391,7 @@ static void gadget_hud(CPUState* cpu) {
     const unsigned item=psx_mod_read_half(0x800c3f94);
     const bool selected=gadget_owned(item);
     // D08A8: running steroids are drawn here (lit, the pill icon, the same
-    // percent the original showed in the armour element), never by element 2.
+    // percent the original showed in the armor element), never by element 2.
     const bool steroids=steroids_running();
     if(steroids) steroids_hud_hide();
     const uint32_t jet=hud_layout+32,vision=hud_layout+40;

@@ -6,7 +6,7 @@ here, D23N2B In progress.
 
 Scope (selected by the user, 2026-11-14): D41R, D41P, D23Y8, then re-measure
 D23Y5 and D23Y7, then D23N2B, on the field laptop, in that order, with each
-judgement call written down. Later the same day the user set the goal: 60 Hz /
+judgment call written down. Later the same day the user set the goal: 60 Hz /
 120 fps with at least 2x on this hardware, even if that means original
 lighting and none of the dynamic shadows, with basic lighting and shadow
 effects welcome if they fit, and to learn from the Quake and Hexen II ports on this laptop
@@ -87,7 +87,7 @@ It matters (about a tenth of the GPU's scene work in two of three views), so
 it was built as agreed on 2026-11-12 (the cheapest shading), after Quake's
 `R_LightPoint` (a model takes the light of the floor under it; section 8):
 
-- When a bake goes live, its job (off the game thread) rasterises the level's
+- When a bake goes live, its job (off the game thread) rasterizes the level's
   floor faces (normal within 45 degrees of vertical) into a 128-unit grid
   (DUKE HILL 473 x 369 cells, 264,888 floor entries; level 6 545 x 585,
   359,928; level 3 753 x 665, 388,584). The grid is published with the face
@@ -163,7 +163,7 @@ pictures). The town meets the game-frame part but still steps between 60
 and 30 pictures; under the governor OFF shows no difference there (held at a
 steady 60 it gains about 5 points of game lowest tenth, section 1). D23Y6's
 cap, placement and one worker stay (note 469's A/B); the late warp stays
-cancelled. Blocked: the town at 2x needs less work a redraw (D23N2B-N4) or
+canceled. Blocked: the town at 2x needs less work a redraw (D23N2B-N4) or
 a lighter picture.
 
 ## 6. D23N2B piece 4b: joint matrices from the job start (MEASURED)
@@ -213,7 +213,7 @@ The user's own settings on this laptop (read from their configs, not
 changed): Alkaline (QuakeSpasm-Spiked-M build, with an `ironwail.cfg` beside
 it) at 1600x900, `r_dynamic 1`, `r_shadows 0.6` with
 `r_shadows_groundcheck 1`, no FSAA; Hexen II (Hammer of Thyrion 1.5.9,
-`glhexen2`) at 1600x900, FSAA 8, `r_shadows 1`, coloured dynamic lights,
+`glhexen2`) at 1600x900, FSAA 8, `r_shadows 1`, colored dynamic lights,
 `gl_glows` and missile glows.
 
 How they light (from their published sources; INFERRED for these exact

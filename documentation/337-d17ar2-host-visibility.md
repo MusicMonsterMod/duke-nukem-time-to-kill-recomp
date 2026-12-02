@@ -33,8 +33,8 @@ path live. Vanilla and Original never reach it. At the room walk's entry
 3. **Drawing.** Each piece goes through the D17AM emission exactly as the room
    walk's call would: GTE rotation from the camera matrix, translation computed
    as `0x80029660`/ApplyMatrixLV does (hi/lo split, halving of offsets of 32768
-   or more), context `+0x50 = 0x300` with bit 1 and `+0x54` for flat-coloured
-   rooms (or the global flat colour `0x800c0bb8`), the rectangle test off, and
+   or more), context `+0x50 = 0x300` with bit 1 and `+0x54` for flat-colored
+   rooms (or the global flat color `0x800c0bb8`), the rectangle test off, and
    the walk's own preamble values (`+0x10`, `+0x14`, animation table `+0x60`).
 4. **The game's walk** then gets only the rooms of pieces the frame budget sent
    back (see Cost), with the whole view rectangle, and the near-clip hook
@@ -59,7 +59,7 @@ workers, which is how the matched views below were taken). Counters are in
   a barrel disappeared). Fixed with the outline 0, 1, 3, 2. Afterwards the host
   walk reaches every room the game lists in 83 of 84 sweep views (one level-2
   view still relies on the union rule).
-- The view rectangle `0x800d2210` is centred (x from -341 at 16:9). The
+- The view rectangle `0x800d2210` is centered (x from -341 at 16:9). The
   camera's `+0x42` is not the projection in use; the host takes the GTE H
   register at the walk.
 - Level 28: the existing draw-distance code refuses its limits on every frame
@@ -80,7 +80,7 @@ workers, which is how the matched views below were taken). Counters are in
    castle wall the game cut along a vertical line, which is the pop-in this job
    is about.
 2. **Moving or changing pieces.** In every selectable level, two RAM images
-   4 s apart: no world piece's header, vertices (colour-index nibble masked, as
+   4 s apart: no world piece's header, vertices (color-index nibble masked, as
    the renderer clears it) or polygon list changed, and no portal is flagged
    closed at load. Doors and lifts are objects. The host reads the live data
    every frame anyway, so a piece that did change would be drawn as changed.

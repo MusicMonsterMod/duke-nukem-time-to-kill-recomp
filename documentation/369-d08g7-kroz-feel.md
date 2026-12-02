@@ -43,7 +43,7 @@ and, if Duke lives, plays a pain sound through `0x8006b270(id, pos, 0)`:
 
 The byte `[actor+0x40]+2 = 255` the handler writes is the hit-part index of
 the collision record (readers at `0x80063dd8`, `0x800a3520`), not a tint.
-Offscreen screenshots of Duke being shot in slot 3 show no colour change.
+Offscreen screenshots of Duke being shot in slot 3 show no color change.
 
 ## Change
 
@@ -52,7 +52,7 @@ Offscreen screenshots of Duke being shot in slot 3 show no colour change.
   `god_mode_off_feel`: the flash starts and, half the time (host random, so
   the game's own random sequence is untouched), one of the ordinary-hit
   grunts `0x2009` / `0x200a` plays at Duke's position through `0x8006b270`
-  (`cheat_call` gains a plain a1). No damage, no rumble, no health or armour
+  (`cheat_call` gains a plain a1). No damage, no rumble, no health or armor
   change. ON shows neither.
 - The flash level is in frame-delta units (300 a second, `0x800d21fc`):
   starts at 340, drawn at min(level, 320)/320 of the peak, so it holds two
@@ -92,7 +92,7 @@ Lab `recomp/analysis/d08g7-kroz-feel/` (ignored: `probe.py` from D08G8,
   ON: no change.
 - 180 Hz (redraws): the flash shows in presented redraws and fades the same.
 - 40 OFF attempts: 21 toggled off, 9 grunts (43%); `0x2009` and `0x200a` both heard in the log.
-- Slot 4 (calm): health 10000 and armour 2428 unchanged across every OFF.
+- Slot 4 (calm): health 10000 and armor 2428 unchanged across every OFF.
 - Vanilla: the codes do nothing, no flash.
 - Suites: `ttk-near-test` (new D08G7 group: slot 0 tail after the HUD, empty
   slot 0, fixed slot leaves the cursor, page restored, level scaling),
@@ -103,7 +103,7 @@ Lab `recomp/analysis/d08g7-kroz-feel/` (ignored: `probe.py` from D08G8,
 ## Limits
 
 - The fade is additive/subtractive, not Duke3D's proportional palette mix:
-  very bright pixels keep more of their colour (blue jeans read purple at the
+  very bright pixels keep more of their color (blue jeans read purple at the
   peak), very dark ones go a little deeper red.
 - The host-drawn Modernized inventory box (D08A5) and the OSD text are not
   tinted; Duke3D tints its quote text.

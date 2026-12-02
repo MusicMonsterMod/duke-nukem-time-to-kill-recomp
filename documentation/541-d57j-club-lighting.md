@@ -2,7 +2,7 @@
 
 2026-11-22. **Done, user-accepted**.
 User, 2026-11-22: in Relit the club was too bright all at once, like a room
-with every light on; it should have coloured lights with the dark, seductive
+with every light on; it should have colored lights with the dark, seductive
 atmosphere of a hazy nightclub.
 
 Private runs only: lab `recomp/analysis/d57j/` (local; `probe.py` from the
@@ -68,7 +68,7 @@ every 30 ticks for 30 s after a load while it has found nothing.
 ## Research (sources)
 
 Real venues:
-- Gentlemen's club rigs: colour LED washes on the stages, focal fixtures above
+- Gentlemen's club rigs: color LED washes on the stages, focal fixtures above
   them, LED tape on the bar and wall panels, dimmable ambient zones
   ([ADJ, Grandview Live](https://www.adj.com/blogs/news/a-grandview-over-120-adj-fixtures-installed-at-new-daytona-beach-venue));
   haze systems in the room ([LSi, Scarlett's Cabaret](https://lsionline.co.uk/news/martin-lc-series-at-scarlett-s-cabaret-3v6tyv)).
@@ -78,7 +78,7 @@ Real venues:
   ([Rosco Spectrum](https://spectrum.rosco.com/index.php/2012/01/spectrum-wavelengths-designer-series-louis-hartmann));
   paired with a cool blue as a contrast
   ([Rosco Spectrum](https://spectrum.rosco.com/index.php/2015/11/subtle-warmth-with-bastard-ambers)).
-- Theatre colour: pale warm on the performer's front, deep colour from the
+- Theater color: pale warm on the performer's front, deep color from the
   side and back, warm against cool
   ([Theatrecrafts](https://theatrecrafts.com/pages/%68ome/topics/lighting/choosing-and-using-colour/)).
 - Haze makes the light visible in the air; keep it thin
@@ -116,7 +116,7 @@ are derived from the sources, not quoted. Not verified: Duke Nukem 3D's Red
 Light District under Polymer, GTA V's club, John Wick's Red Circle.
 
 Rules taken: low ambient; every light belongs to a visible fixture; pools
-with dark gaps (take lights away for contrast); a two-colour scheme (magenta
+with dark gaps (take lights away for contrast); a two-color scheme (magenta
 and red, a cool blue accent) against one warm, near-skin key on each
 performer, the brightest point in the room; halos only on the sources and
 weaker than their light.
@@ -131,7 +131,7 @@ canopy or the back bar is a nightclub room. Once the level's rooms are built
 - **Relit ambient 30%** there (other indoor rooms with lamps: 60%). A level
   file's `ambient P room N` still wins.
 - **Scan lamps out** of those rooms (the even glow).
-- **Every other lamp there to a pool**: same colour, more saturated
+- **Every other lamp there to a pool**: same color, more saturated
   (each channel / max raised to 1.6), 55% of its reach.
 - **Added lamps** (not written by `lamp save`; steady, baked):
   - a warm key under each pole canopy: 1.00 0.68 0.55 (the Bastard Amber
@@ -146,7 +146,7 @@ canopy or the back bar is a nightclub room. Once the level's rooms are built
   lens in its gel and a soft shaft down its aim (two crossed quads, a new
   32x32 beam texture in the second bank at u 128), the canopy's bulb ring and
   the inside of its shade.
-- `lamp save` writes the file's own values (reshaped lamps' colour and
+- `lamp save` writes the file's own values (reshaped lamps' color and
   radius, the scan lamps taken out); the rule is applied at every load.
 - LIGHTING ORIGINAL: no lamps and no club haze (the club as the game drew
   it). Vanilla and Classic never run it.

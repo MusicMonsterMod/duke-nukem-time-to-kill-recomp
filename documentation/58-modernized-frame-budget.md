@@ -58,7 +58,7 @@ When the frame overruns, the audio bridge is not fed: fill fell to
 
 1. **Fast compare.** One `memcmp` per guard straight against the
    runtime's RAM image (`g_psx_ram`, memory.c) instead of 20k bus reads.
-   A mismatch falls back to the exact per-word path (which honours the
+   A mismatch falls back to the exact per-word path (which honors the
    Modernized apartment word substitution) before a range is judged
    foreign. A full verification is now **~28 µs**.
 2. **Per-frame verdict memo** (`IdentityMemo`). The verdict is reused

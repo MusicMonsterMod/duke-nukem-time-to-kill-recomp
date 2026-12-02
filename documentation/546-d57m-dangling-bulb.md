@@ -21,12 +21,12 @@ prop type 929, model `0x80141e40` at (8455, -13012, 8393), yaw 0.
 
 - 16 vertices, 84 x 604 x 84: a cord of two crossed quads 22 wide from the
   ceiling (model y -302, world -13314) down to y 181, and the bulb, two
-  crossed quads 84 wide at y 181..302 (centre y 241, world about -12771).
+  crossed quads 84 wide at y 181..302 (center y 241, world about -12771).
   First vertex (-42, 181, 0), the last (0, 181, -11).
 - Before D57M the bulb gave no light (no prop-light kind, no level lamp in
   the room: `lamp list` has none in room 8), and the D57L apartment rule
   found no apartment room in level 5 (it keys on the hanging lamp).
-- The room's light colour (+0x54) is `80 80 80` (a plain room) and stays so;
+- The room's light color (+0x54) is `80 80 80` (a plain room) and stays so;
   no room of level 5 is dimmed by the game (D57L survey). Whether this
   apartment's switch dims anything in level 5 was not looked at.
 - Survey, all 21 levels loaded in turn (the bulb by model, and prop type
@@ -43,7 +43,7 @@ ORIGINAL, Vanilla and Classic unchanged.
   hanging lamp in every rule. It is an electric fixture (it goes out when
   the game darkens its room, as D57L), it marks its room as an apartment
   room, and its halo follows its own prop record (the D57L draw lookup).
-  The light stands just under the glass (model y 420; at the bulb's centre,
+  The light stands just under the glass (model y 420; at the bulb's center,
   y 330 tried first, it threw a hard hot spot on the ceiling 640 above).
 - **In an apartment room** (any room holding a hanging lamp or a bare bulb;
   today level 0 and 9 room 8, and level 5 room 8): the D57L mood. Relit
@@ -52,7 +52,7 @@ ORIGINAL, Vanilla and Classic unchanged.
   one: `level 5: 1 apartment rooms, 1 window glows`), and the bulb a low,
   warm dimmed-tungsten pool (1.00 0.58 0.34, strength 0.45, radius 2000)
   with a hot glow on the glass (300 across, level 140, 1.00 0.86 0.58).
-  The glow is strong on purpose: in Relit the lower room ambient greys the
+  The glow is strong on purpose: in Relit the lower room ambient grays the
   bulb's own white texture, and at level 60 the glow sank into the warm
   ceiling round it (lab zooms, `za`/`zb`/`zc`).
 - Outside an apartment room (none today) the bulb takes the shaded lamp's
@@ -77,7 +77,7 @@ before D57M in this room: it had no prop light and no apartment rule):
 | Original | 65.2 | 65.2 (identical) |
 
 - Shots: `research/before-after/D57M/` (local), `slot-<mode>-before|after.png`.
-- Room views (third person from the room's centre, five spots): Relit
+- Room views (third person from the room's center, five spots): Relit
   before 33-41, after 34-58, the pool round the bulb and dark corners;
   Enhanced 53-80 before, 51-78 after (the room's own light kept; the Relit
   ambient applies to Relit only); Original within 0.6 of before at every

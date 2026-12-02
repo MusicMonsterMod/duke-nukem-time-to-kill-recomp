@@ -51,7 +51,7 @@ unchanged after every run.
 | Walk strafe 684 u/s, 180 Hz | eye 42 u off the screen eye | 0.5 u (-2.5..3.1) |
 | Run strafe, 180 Hz | eye about 186 u off | about 1 u (shot eye moved 181-213 u back to the screen eye) |
 | Still, 180 Hz | 0.01 deg | 0.01 deg, 1 u |
-| Turn, 180 Hz, `DNTTK_SHOT_VIEW=0` | - | 2.49 deg (34.7 ms): the old behaviour |
+| Turn, 180 Hz, `DNTTK_SHOT_VIEW=0` | - | 2.49 deg (34.7 ms): the old behavior |
 | Walk strafe, 60 Hz | - | 19/19 shots on the game camera (no redraws at 60 Hz) |
 
 The two 1.2 degree outliers are 16-17 ms: a shot on a present boundary, where

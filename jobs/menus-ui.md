@@ -23,13 +23,13 @@ changes, PC prompt icons (D19F). Executable
 
 **Direction revised by the user 2026-10-18:** Sonic 3 A.I.R. is no longer the
 template. The modern menu replicates the existing TTK menu: the same font,
-colours, layout, sliders and button prompts, with the PC/Modernized options as
+colors, layout, sliders and button prompts, with the PC/Modernized options as
 extra screens in that style. An interactive HTML mockup (private artifact
 https://claude.ai/artifact/6FxFwzfzdCp2doDjSesfHA, not tracked: it uses
 disc-derived glyphs) was well received by the user. It shows the original screens plus
 proposed PC CONTROLS, DISPLAY and MODERNIZED screens under OPTIONS. Measured
 from the captures: the menus draw the big italic font (`/DATA/FONTS.RAW`, CLUT
-225 gold, 226 blue highlight, 224 grey) squeezed horizontally to 0.725 of its
+225 gold, 226 blue highlight, 224 gray) squeezed horizontally to 0.725 of its
 height scale, each glyph overlapping the previous one by about 3 px (the
 captures fit 5 px; 3 px reads better, user 2026-10-18). EDuke32
 (`research/eduke32-menu.odt`) remains an optional reference only. The
@@ -141,7 +141,7 @@ original-menu option. No global simulation-speed change to make menus feel fast.
 
 - The user found the menus highly responsive and asked, before closing, for
   the settings section headings in the title red and descriptions in another
-  colour than the rows.
+  color than the rows.
 - Headings now use the Title red ramp (D43, font picker "Title red
   (project)"); descriptions on the settings pages and KEY BINDINGS use the
   D19F2 silver (added to the font picker as "Menu silver (project)") at the
@@ -203,7 +203,7 @@ and confirm. Then give Modernized PC keys consistent meaning: Esc backs out
 of a sub-menu (and does what Back does at the top level, never quitting the
 game by surprise); Enter confirms; arrow keys move; consider Backspace as an
 alias for Back and mouse wheel/click where it is safe. Keep the existing Esc
-behaviour in gameplay (D04A pause/mouse release) and the escape-hatch keys.
+behavior in gameplay (D04A pause/mouse release) and the escape-hatch keys.
 Show the correct key names if prompts are drawn by us.
 
 **Acceptance:** in every frontend menu and sub-menu, Esc goes back one level
@@ -238,7 +238,7 @@ PLAYER / difficulty and the path into gameplay, TWO PLAYER, LOAD GAME
 (empty and with a private test card save), OPTIONS and each sub-screen, the
 in-game pause menu and its sub-menus, the statistics/level-end screens -
 measuring press-to-screen latency, missed or doubled inputs, and repeat
-behaviour on held keys, at 120 and 180 and at 60/Vanilla. Fix what can be
+behavior on held keys, at 120 and 180 and at 60/Vanilla. Fix what can be
 improved without changing the guest's pace while the demo or a load runs;
 record what cannot. Keep D19D (Esc/Enter mapping) separate unless the user
 merges it.
@@ -277,7 +277,7 @@ from the same playtest (D19F2).
 
 **Opened 2026-10-18.** User request after the D19 menu mockup. The
 original prompts (SELECT, CONFIRM, CANCEL, CHANGE, DEFAULT...) show PS1 button
-sprites: 16x16, 16-colour, from the HUD sprite table in `SLUS_005.83`
+sprites: 16x16, 16-color, from the HUD sprite table in `SLUS_005.83`
 (Up/Down `0x800c4474`, Cross `0x800c4414`, Square `0x800c4424`, Circle
 `0x800c4404`, Triangle `0x800c43f4`; cells and CLUTs in `/DATA/FONTS.RAW`,
 extracted by `tools/local/build_ttk_fonts.py` `ui_pack()`). CHANGE is the
@@ -288,7 +288,7 @@ buttons.
 
 Make a PC set replicated in the absolutely exact style of the originals:
 same 16x16 cell and baseline, the same light direction, bevel, outline,
-metal finish and colour count, readable at the game's prompt scale. At
+metal finish and color count, readable at the game's prompt scale. At
 least: Enter, Escape, Backspace, Space, the arrow keys (up/down pair and
 left/right pair, matching SELECT and CHANGE), V, C, left/right mouse
 button and the wheel, plus a generic keycap that can carry a key name for
@@ -309,7 +309,7 @@ and the D19 menus use the same set. Vanilla keeps the original prompts.
 **Acceptance:** the user approves the set side by side with the original
 sprites at 1x and at in-game scale; every Modernized menu prompt shows the
 key that actually does that action; Vanilla and the controller prompts
-unchanged; provenance and licence recorded.
+unchanged; provenance and license recorded.
 
 **Work log 2026-12-01 - art draft 1 (In progress).** Provenance decided:
 the set is original project art, every pixel computed by
@@ -317,13 +317,13 @@ the set is original project art, every pixel computed by
 keys in the tracked CC0 3x5 Microfont), so once approved it is tracked under
 `recomp/assets/ui/prompts/`. The disc sprites were studied from the build's
 `ttk-ui.pack`: 16x16 cells, outline `#080808` with a one-pixel bottom-right
-shadow, an eight-step grey ramp `#41`-`#9c` lit from the top left, faint grain,
-a flat one-pixel legend in one colour (11 colours); Up/Down is a flat
-three-grey shape with no outline. Draft 1 has Enter, Escape, Backspace,
+shadow, an eight-step gray ramp `#41`-`#9c` lit from the top left, faint grain,
+a flat one-pixel legend in one color (11 colors); Up/Down is a flat
+three-gray shape with no outline. Draft 1 has Enter, Escape, Backspace,
 Delete, Space, the Up/Down and Left/Right pairs, four arrow keys, X/C/Z/V, the
 left/right mouse buttons and the wheel, and a generic keycap that widens for
 names (TAB, F7, CTRL, PGUP, SHIFT); Esc and Del are 18x16. Two legend
-variants: A, each key in the colour of the PS1 button it replaces, and B, white.
+variants: A, each key in the color of the PS1 button it replaces, and B, white.
 In-game scale was measured from captures (2.25x in a 1024x576 window, 24x16 in
 the native 512x240 frame) and the set composited into the pause and title
 prompt bars for review in a private artifact. The menus' prompt map: SELECT
@@ -336,7 +336,7 @@ draft-1 set (legend variant A) and asked for an F11 key as well; F11 (18x16) is
 in the set though nothing shows it yet. The 24 PNGs are tracked in
 `recomp/assets/ui/prompts/` (`draw_pc_prompt_icons.py --assets`, a README row);
 `--inc` compiles the six the menus use into `src/ttk/prompt_icons.inc` (4bpp
-cells, one 15-colour palette). Runtime, no new hook and no regeneration: the
+cells, one 15-color palette). Runtime, no new hook and no regeneration: the
 prompt helper `0x8008411c` (69 call sites) draws its button and then its label
 through the text routine the menu already hooks; at that call (return address
 `0x800841a8`, s0 = record * 16) and after our own pages' sprite calls,
@@ -396,7 +396,7 @@ keyboard; a new pad button or a stick past half travel is that pad, typed by
 SDL: PS3/PS4/PS5 PlayStation, others Xbox). PROMPT ICONS gains AUTOMATIC
 (default) and XBOX (profile schema 87; schema 86's default keyboard becomes
 automatic; `run.py --prompt-icons`). The Xbox set (A, B, X, Y as round
-buttons in the disc buttons' bevel with one-pixel letters in Xbox colours, a
+buttons in the disc buttons' bevel with one-pixel letters in Xbox colors, a
 D-pad with the used arms marked) shares the prompt cells with its own
 palette; a PlayStation pad shows the disc's own buttons. On the keyboard the
 title's PRESS START reads PRESS ENTER. Tests without the pad:
@@ -416,7 +416,7 @@ the radiation-disc knob on the real display.
 Modernized settings pages:
 
 - Section headings inside a page (CAMERA AND AIM, ITEMS, ADVANCED and the
-  rest) in a clearly different colour scheme from the option rows, which
+  rest) in a clearly different color scheme from the option rows, which
   they are hard to tell apart from today.
 - WALL BACKFLIP's description says it launches off steep cars and slopes
   (the car was only the test case): a generic wording for steep slopes and
@@ -429,7 +429,7 @@ Modernized settings pages:
   the menu lettering's): a new slider drawing at the right density, original
   art.
 
-**Acceptance:** the user approves the new heading colours, scroll bar and
+**Acceptance:** the user approves the new heading colors, scroll bar and
 sliders on the real display; the order and wording changes are in; Vanilla
 and the original pages' own sliders unchanged unless the user chooses
 otherwise.
@@ -637,7 +637,7 @@ original's ordering-table depth. Check the D17 redraws keep the result.
 
 **Acceptance:** text on the pause list, death list, briefing, prompts and
 pause OPTIONS and its settings screens matches the original pause text's
-brightness and colour (measured and judged on the real display); the paused
+brightness and color (measured and judged on the real display); the paused
 world stays darkened; title menus unchanged; Vanilla unchanged.
 
 ### D19J - Title main menu re-implemented
@@ -704,7 +704,7 @@ Implemented 2026-10-20; [note 169](documentation/169-d19k-load-game.md).
 Design: layout A of the private D19K mockup canvas (the user chose A,
 2026-10-20). LOAD GAME on the title, pause and death lists opens our LOAD
 GAME page: the 12 savestate slots in the main menu's font (number and level
-name; EMPTY and saves from another build greyed), opening on slot 01 (revision 2),
+name; EMPTY and saves from another build grayed), opening on slot 01 (revision 2),
 and beside it the chosen slot's thumbnail (a host image placed on the game
 picture), era and save time. Enter asks LOAD THIS GAME? (thumbnail, SLOT NN -
 LEVEL, and in game UNSAVED PROGRESS WILL BE LOST, revision 1); Enter loads
@@ -735,7 +735,7 @@ in the user's list). Offscreen: pause and title open on 01. Executable
 **Work log (2026-10-20, revision 1, Needs playtest).** The user
 approved the loading-screen work; three asks: (1) the
 date / time in Console steel TTK Medium Italic, (2) remove the startup memory
-card checks from Modernized without losing real initialisation, (3) a new
+card checks from Modernized without losing real initialization, (3) a new
 SAVE GAME backlog job (D19Q, below); plus, mid-turn, the in-game
 warning that progress since the last save will be lost should also be Console steel (it looked dark).
 - (1) The save time and the in-game warning are drawn by the host in the
@@ -944,7 +944,7 @@ bit 0 AUTO AIM, bits 1-2 GORE, bit 3 STATUS BARS, bit 4 vibration; GAME SPEED
 `0x800c3fa0` applied by `0x80089920` to Duke `0x800c3c80` and enemies
 `0x800c3d14`), the pad layouts (`0x800d1b60`, default `0x800bda7c`) and the
 card pack / unpack (`0x80082f64` / `0x80083070`). STATUS BARS already hides
-our HUD boxes (they hook the status bar call the game skips). The grey CLUT
+our HUD boxes (they hook the status bar call the game skips). The gray CLUT
 row drew boxes, so dimmed rows lower the glyph modulation instead. Offscreen
 (`recomp/analysis/d19n-options`): every screen, SOUND round trip (title and
 pause), ADVANCED scroll and headings, dimmed RED DOT / WEAPON AIM, GAME SPEED
@@ -1071,7 +1071,7 @@ pair that feels like one
 system. Depends on D19K (its page, slot list, host image and steel text are
 the design and code to reuse). Not implemented yet.
 
-Intended behaviour (Modernized; Vanilla keeps the original saves):
+Intended behavior (Modernized; Vanilla keeps the original saves):
 - SAVE GAME in an appropriate menu place (candidates: the pause list beside
   LOAD GAME; the statistics screen's SAVE GAME between levels, which today
   writes the memory card).
@@ -1151,7 +1151,7 @@ savestates `recomp/analysis/d19k-load/cards-q1`, `k.py`; local). Executable
   pristine pinned framework plus the exported patch reproduces all 48
   modified framework files. No hashed header touched.
 
-Remaining: the user's judgement in their own game. A save after an F7 load
+Remaining: the user's judgment in their own game. A save after an F7 load
 into the pause menu still has no picture of play (note 171 limits). The
 player's existing slot 1 keeps its old picture until it is saved again.
 
@@ -1315,7 +1315,7 @@ with modern keyboard controls, Delete on a save
 opens a DELETE SAVED GAME: prompt with the save's name. Depends on D19K (the LOAD GAME page and slot list) and
 D19Q (its prompts, atomic slot writes and SAVED / failure messages).
 
-Intended behaviour (Modernized; Vanilla keeps the original memory card saves):
+Intended behavior (Modernized; Vanilla keeps the original memory card saves):
 - On LOAD GAME's page (title, pause and death lists), Delete on a used slot
   opens a prompt in the page's style, two lines:
   `DELETE SAVED GAME:` then the save's name in quotes, e.g.
@@ -1327,7 +1327,7 @@ Intended behaviour (Modernized; Vanilla keeps the original memory card saves):
 - After a delete the slot shows EMPTY at once (thumbnail, era and save time
   cleared); a short DELETED confirmation, or a visible failure with the slot
   unchanged if the files cannot be removed.
-- Delete on an EMPTY slot does nothing. Greyed saves from another build can
+- Delete on an EMPTY slot does nothing. Grayed saves from another build can
   be deleted (they cannot be loaded, so this is how to clear them).
 - Decide during the job whether SAVE GAME's page (D19Q) offers the same key,
   and whether the Delete key should be rebindable in KEY BINDINGS (MENU) and
@@ -1362,7 +1362,7 @@ text call (glyph call `0x8008b210`, `font_small` / `font_menu` in
 mark (seen in D19S's DELETE SAVED GAME: prompt before its name line moved to
 Console steel, which has real quotes).
 
-Intended behaviour (Modernized; Vanilla unchanged):
+Intended behavior (Modernized; Vanilla unchanged):
 - Opening and closing double quotes in the menu font,
   drawn in the disc font's own style (gold, outline, size and spacing of its
   apostrophe and letters), for both the small and the large menu sizes.
@@ -1463,7 +1463,7 @@ check, fixture slot 10, `recomp/analysis/d17ar3p4/hud-b-crop.png`). The
 with transparent backgrounds, so suitable art is likely available. Inventory
 every Borderless element (native and our own boxes: health, armor, ammo,
 gadget, power-up and steroids countdowns, challenge item), find whether each
-square comes from the icon cell (CLUT colour 0 opaque, a filled cell) or a
+square comes from the icon cell (CLUT color 0 opaque, a filled cell) or a
 separate fill, and draw the contents without it, reusing switcher art where
 the native art has no transparent version. Full and Hidden unchanged; Vanilla
 unchanged. Visual review at the player's window sizes.
@@ -1471,7 +1471,7 @@ unchanged. Visual review at the player's window sizes.
 **2026-11-01 implementation (Needs playtest; note 350).** The squares are in
 the icon cells: each native HUD icon's background is an opaque black palette
 entry (`0x8000`); the ammo strip's is transparent and the air icon is a full
-water tile. In Borderless the cross, armour, jetpack, Bio Mask, goggles and
+water tile. In Borderless the cross, armor, jetpack, Bio Mask, goggles and
 counter are drawn from keyed copies built each frame from live VRAM: black
 connected to the cell edge becomes the palette's transparent entry (the
 switcher's rule; black inside an icon stays), loaded through OT slot 1 into
@@ -1907,7 +1907,7 @@ or console help quotes are updated there too. Coordinate spelling with D69
 Acceptance: a list of every string found and what it became (with the page);
 offscreen screenshots of each changed page showing the text whole; the user
 reviews the wording; `check_jobs.py`, `check_repo.py` and the unit tests pass.
-No behaviour changes.
+No behavior changes.
 
 Work log, 2026-12-02: a test-only text audit (`text_audit()` in
 `game_menu.cpp`, `DNTTK_MENU_TEXT_AUDIT=<dir>`) measures every settings row's
@@ -1939,7 +1939,7 @@ Scoped with the user on 2026-10-21: mirror Duke 3D / EDuke32
 exactly (F6 quick save updates
 the last used save slot, F9 quick load, and `quicksave` and
 `quickload` console commands that do the same). EDuke32's source
-was read for the behaviour; the user approved the
+was read for the behavior; the user approved the
 recommended choices: the quick slot is the slot last saved to or loaded
 from (EDuke32's load-resets-last-save quirk not copied), not kept across
 launches, no level-start autosave, Modernized only, and the original memory
@@ -2077,10 +2077,10 @@ for drawing only. The original's 5-second wait before the prompts is kept
 (part 1 is faithful); whether to shorten it can go with D20D. Two-player
 statistics are the original's (they had no SAVE).
 
-### D20C - Colours sometimes wrong after loading a savestate
+### D20C - Colors sometimes wrong after loading a savestate
 
 Opened 2026-10-21 (user, after accepting D20): when loading, the
-colours are sometimes wrong; try loading several times (seen while
+colors are sometimes wrong; try loading several times (seen while
 testing with the save in slot 1). Intermittent; seen with quick load / LOAD
 GAME of the player's UI slot 1. Not investigated yet. Reproduce on a private
 copy of a comparable save (never the player's own files): load repeatedly,
@@ -2089,12 +2089,12 @@ CLUT VRAM, texture page, renderer cache, D17 replay presentation). Check
 whether F7 loads show it too and whether it relates to D20A.
 
 **Acceptance:** repeated loads of the reported kind of save show correct
-colours every time; the cause is recorded; Vanilla unchanged.
+colors every time; the cause is recorded; Vanilla unchanged.
 
 **Done (user-accepted 2026-10-21; the user repeated the steps and the artifacting no longer appears on load), [note 178](documentation/178-d20c-savestate-mod-memory.md).**
 Reproduced on a private level 3 mine save with the player's settings (first
 person, 120 Hz, OpenGL 4x): F6 once, then walk/turn and F9 repeatedly. Before
-the fix, load 4 showed scrambled textures, load 7 wrong textures and colours
+the fix, load 4 showed scrambled textures, load 7 wrong textures and colors
 that persisted, and load 8 halted (`GP0 unknown command 0xF4`). Third-person
 debug loads with no play in between were always clean.
 
@@ -2260,7 +2260,7 @@ restores per build (32 diagnostic, eight menu plus setup), no fatal on accepted
 D08T7 or pre-D08T7 D08T5. Cause and regression origin remain unresolved. No
 behavioral fix justified; concrete packet/aperture diagnostic follow-up in
 [note 213](documentation/213-d20g-slot11-load-halt.md). If another savestate
-reload produces a GPU halt, bad colours or scrambled geometry, consult this
+reload produces a GPU halt, bad colors or scrambled geometry, consult this
 Done job and its recurrence checklist before investigating anew. D08T8 remains Todo.
 
 At 08:46:44 BST, UI slot 11 (internal/file index 10) restored successfully, then
@@ -2284,14 +2284,14 @@ Acceptance:
   scope a bounded follow-up with regression tests rather than guess a patch.
 - Record a reviewable investigation result before returning to push/pull work.
 
-### D20H - Slot-5 intermittent extreme colour corruption on load
+### D20H - Slot-5 intermittent extreme color corruption on load
 
 **Status: Done (user-confirmed 2026-10-30; earlier: cause found and fixed in D17AM4, [note 326](documentation/326-d17am3-am4-unified-default.md)). Related: D20C, D37A.**
 D17AM4: reproduced on a private level-2 pose pair (load mid-frame state,
-captures, load another): corrupted colours, then a GP0 0x1F halt. A load
+captures, load another): corrupted colors, then a GP0 0x1F halt. A load
 resumes the saved frame, whose OT links into the mirrored host packet
 region, but the near path kept this process's cursor until the next frame
-boundary and could overwrite those packets. Now re-synchronised at every
+boundary and could overwrite those packets. Now re-synchronized at every
 hook: the rest of a loaded frame goes to the next region. HEAD unified 3
 corrupted captures and 1 halt in 27 cycles; fixed 0 in 50.
 Private current UI slot 5, repeated loads and screencaps/crazy-colors.png. Record attempts/outcomes and transient versus persistent corruption; inspect restore/resource/state lifecycle independently until a shared cause is proven.
@@ -2373,34 +2373,34 @@ one step as the user prefers, never hidden by a meter. Test underwater with
 the oxygen meter, then with the others, at 60 and 180 Hz; LEVEL STATS off
 and Vanilla unchanged.
 
-### D20K - Greyed-out options flicker while navigating the menu
+### D20K - Grayed-out options flicker while navigating the menu
 
 **Status: Done (user-accepted and closeout authorized 2026-11-20). Dependencies: none.**
 
-User, 2026-11-16: when lighting, live shadows and similar are greyed out, the options
+User, 2026-11-16: when lighting, live shadows and similar are grayed out, the options
 blink or flicker while navigating the menu. The rows a setting
-disables are drawn grey (game_menu.cpp, D19N: "a row with no effect now:
+disables are drawn gray (game_menu.cpp, D19N: "a row with no effect now:
 dimmed (its label blue under the cursor)"); moving the cursor makes them
 blink.
 
-Work: reproduce in OPTIONS > DISPLAY with a setting that greys rows out
-(for example a GRAPHICS grade, or LIGHTING off greying LIVE SHADOWS), with
-matched shots across cursor moves; find whether the grey rows are redrawn
-in their normal colour for a frame (the dim decided after the draw, or per
+Work: reproduce in OPTIONS > DISPLAY with a setting that grays rows out
+(for example a GRAPHICS grade, or LIGHTING off graying LIVE SHADOWS), with
+matched shots across cursor moves; find whether the gray rows are redrawn
+in their normal color for a frame (the dim decided after the draw, or per
 row only while the cursor is on it), drawn twice, or alternate between the
-original menu's palette and the host's grey CLUT. Acceptance: greyed rows
+original menu's palette and the host's gray CLUT. Acceptance: grayed rows
 stay steady while the cursor moves, the cursor row's highlight unchanged,
 at 60 and 120, Vanilla menus unchanged.
 
 #### Work log 2026-11-20 - cause found and fixed
 
-- **Cause.** `say_dim` (and `say_clut`, the amber headings) recolour the
+- **Cause.** `say_dim` (and `say_clut`, the amber headings) recolor the
   glyph packets a text call just added, between the ring cursor before and
   after the call. The glyph routine `0x8008b210` takes its 40-byte packets
   from the render ring shared with the world draw (cursor `0x800d67a8`, start
   +4, end +8, 139744 bytes) and moves the cursor to the start when a packet
   would pass the end (disassembly: `end < cursor+0x28`). The ring does not
-  restart per frame. When the wrap fell inside a greyed string, the cursor
+  restart per frame. When the wrap fell inside a grayed string, the cursor
   after the call was below the cursor before it; the old code treated that as
   "leave it lit" and drew that row at full brightness for one frame. In
   OPTIONS > DISPLAY the menu uses about 7.3 KB of ring a frame, so it wraps
@@ -2413,10 +2413,10 @@ at 60 and 120, Vanilla menus unchanged.
   in the debug port's `game_menu` JSON counts strings that crossed the wrap.
   Modernized only: the host menu is not used in Vanilla.
 - **Evidence** (offscreen, private fixture copy, draw distance ORIGINAL so
-  LIGHTING, LIVE SHADOWS, MODEL SHADOWS and GLOWS are greyed; local probe
+  LIGHTING, LIVE SHADOWS, MODEL SHADOWS and GLOWS are grayed; local probe
   `recomp/analysis/d20k/probe.py`):
 
-  | Run | Greyed strings across the wrap |
+  | Run | Grayed strings across the wrap |
   | --- | --- |
   | 60, 30 s on DISPLAY, cursor still | 15 |
   | 60, 48 cursor moves | 6 |
@@ -2429,7 +2429,7 @@ at 60 and 120, Vanilla menus unchanged.
   `research/before-after/d20k/`); fixed build 80.5 in all 300. Cursor row
   highlight (blue label) unchanged.
 - **Remaining.** Player confirmation on the real display at 180, with a
-  setting that greys rows.
+  setting that grays rows.
 
 #### Work log 2026-11-20 - accepted and closed out
 
@@ -2472,7 +2472,7 @@ User accepted the correction and authorized closeout, commit and push.
 
 ### D26 — Backtick debug console (fps and helpers)
 
-**Done — explicit user acceptance (2026-09-28).** Console look and behaviour signed
+**Done — explicit user acceptance (2026-09-28).** Console look and behavior signed
 off: scrollback echo, multi-line `help`, unknown/errors in console only, `fps`
 persistent top-left debug block, `clear` / `quit`. F unbound; Scroll Lock is holster.
 
@@ -2567,7 +2567,7 @@ bosses, challenge stages).
 
 The console should distinguish campaign levels (gameplay order, campaign
 number and name), boss levels (chronological position or clearly marked),
-challenge stages (separate or clearly labelled), and other valid maps
+challenge stages (separate or clearly labeled), and other valid maps
 (multiplayer, test, unused, special) that load safely, listed separately.
 For each entry record the display/campaign number, name, internal level/map
 ID, category and chronological order. Keep the UI simple; correctness and
@@ -2655,7 +2655,7 @@ removal routines; crystal models in levels 5 and 9; receptacle acceptance in
 play; a spawned crystal across savestate load or level change (forgotten).
 
 **Acceptance.**
-- In levels 0, 5 and 9, each of 1761 / 2761 / 3761 appears as the right colour
+- In levels 0, 5 and 9, each of 1761 / 2761 / 3761 appears as the right color
   and is collected by walking over it, with the original message and sound.
 - The crystal then shows in the Select inventory and the mission inventory, and
   the level's receptacle accepts it.
@@ -2778,7 +2778,7 @@ Investigation:
   frame or a new input epoch (`holster_pulse`, interaction and push state
   cleared by `clear()`).
 - Determine whether console time counts as player inactivity, and suppress
-  only the console's share without changing normal idle behaviour.
+  only the console's share without changing normal idle behavior.
 - Check that opening/closing the console never resets the weapon animation
   (upper-body animation `+0x74`, equipment `+0x3b8/+0x3b9`).
 
@@ -2849,11 +2849,11 @@ Work log:
     trimmed before a line runs. Before, `fps ` answered "Unknown command"; a
     completed word ends in a space. The echo stays as typed, history stores
     the line trimmed.
-  - **Colours:** the listing's echo marks its last word as still being typed
+  - **Colors:** the listing's echo marks its last word as still being typed
     (plain, not a red typo). Listed keywords are cyan, spawn names and option
     keys violet. `help` gains a Tab footer line.
   - **Evidence:** `ttk-console-syntax-test` (29 Tab cases, the empty-line
-    list, the 120 cap, colours) passes. The offscreen lab
+    list, the 120 cap, colors) passes. The offscreen lab
     `recomp/analysis/d26l-tab/probe.py` (local; private copies, the player's
     files hash-checked; level 0, Modernized) completed and listed as designed,
     and `spawn armor ` spawned armor. Python suite (291, 2 skipped), the five
@@ -2918,7 +2918,7 @@ and runs; Ctrl+C then Ctrl+V of a typed line gives the same line; multi-line
 and over-long pastes behave as documented; user playtest.
 
 **Work log (2026-11-27, Needs playtest).** Discussed first, then a clickable
-mock-up (private artifact) settled the behaviour. The user chose: right click
+mock-up (private artifact) settled the behavior. The user chose: right click
 pastes (no menu), no middle click,
 drag, double and triple click as mocked up, the caret,
 instant copy on select, multi-line paste running each
@@ -2962,19 +2962,19 @@ User request, 2026-11-27: syntax highlighting for the console.
 
 Wanted:
 
-- **As you type,** the command line is coloured by what each word is: a
+- **As you type,** the command line is colored by what each word is: a
   known command, a known keyword of that command (`room`, `at`, `face`,
   `quiet`, `safe`, `object`, landmark names), a number, and an unknown or
   misspelt word (for example red), so a typo shows before Enter.
-- **In replies,** the same colours for example commands in help text and
-  "Try:" suggestions, and distinct colours for errors, warnings and the
+- **In replies,** the same colors for example commands in help text and
+  "Try:" suggestions, and distinct colors for errors, warnings and the
   echoed command.
 - **One table of commands and keywords** that the highlighter, the help and
   (later) tab completion share, so they cannot drift apart. This is the D26L
   command review's output; today each command parses its own words in the
   game side (`recomp/src/ttk/*.inc`) and the framework console only draws.
   Decide how the game hands its table to the framework console.
-- **Colour in the font path:** the console draws with the game's font pack
+- **Color in the font path:** the console draws with the game's font pack
   (`build_ttk_fonts.py`) and a system fallback; per-character tint must work
   for both and stay within D23S's cost (the console image is uploaded only
   when it changes).
@@ -2987,14 +2987,14 @@ while typing and in `goto help`; no extra GPU cost with the console open at
 
 **Work log (2026-11-27, Needs playtest).**
 
-- **Colours:**
+- **Colors:**
   - Typing: gold commands, cyan keywords, green numbers, violet run-time
     names (spawn items, goto landmarks, option keys / values), red unknown
     words. The word at the caret stays plain while it can still become a
     known word.
-  - Replies: the echoed command and `history` rows coloured as typed;
+  - Replies: the echoed command and `history` rows colored as typed;
     errors soft red, `Usage:` / `Try:` / warnings amber. Command examples
-    in help, `goto help` and `Try:` lines coloured, help placeholders dim
+    in help, `goto help` and `Try:` lines colored, help placeholders dim
     blue.
 - **One table** `src/ttk/console_syntax.cpp` holds every first word (45 with
   aliases, the framework built-ins included) and the words each knows. The
@@ -3054,7 +3054,7 @@ look on the real display.
   slash mirrored, Medium `[ ]` from the L, `` ` `` the apostrophe turned, `$`
   the S with stem ends, `&` painted after the 8); the rest our own upright
   silhouettes leaned by the font's slant and lit by `style_shade()`, a model of
-  the font's own colours fitted at build time. 8x8 additions `SYSTEM_EXTRA`;
+  the font's own colors fitted at build time. 8x8 additions `SYSTEM_EXTRA`;
   Microfont to `~`.
 - Pack TTKFONT3 (96 glyphs; the opening double quote moved to 127 so `` ` `` is a
   real backquote); `ttk_font.cpp` reads it.
@@ -3086,7 +3086,7 @@ lit texels on thin diagonals. Font tests pass; page and showcase regenerated
 
 **Status: Done (2026-11-27, user-accepted). Part of the D26L console review (its
 command review). See [note 568](../documentation/568-d26l4-console-lists.md).
-Dependencies: D26L, D26L2 (reply colours, the command table).**
+Dependencies: D26L, D26L2 (reply colors, the command table).**
 User, 2026-11-27, selecting D26L: output such as `levels` reads
 as a wall of text, and it lists the hidden and multiplayer levels
 (possibly allowing a warp to the multiplayer levels from
@@ -3102,12 +3102,12 @@ real display; Vanilla unchanged in play; user playtest.
 
 - Cause found offscreen: the proportional console font never lined up
   space-padded columns, the shared wrap dropped every leading space, all text
-  was one colour, and scrollback rows were cut at 95 bytes.
+  was one color, and scrollback rows were cut at 95 bytes.
 - Elastic tab stops: replies separate columns with tabs and the framework
   console (`host_osd.c`) lines up each block of tabbed rows; console rows keep
   their indents, a wrapped tabbed row hangs under its cell, rows hold 191
   bytes. Copy keeps the tabs. Menus and cards lay out as before.
-- Colours: a near-white heading tone (headings, row labels, `Levels:`), green
+- Colors: a near-white heading tone (headings, row labels, `Levels:`), green
   numbers and violet names in list cells, the current level's `*` white.
 - `levels` is an era grid (PRESENT DAY, OLD WEST, MEDIEVAL, ANCIENT ROME,
   BOSSES, CHALLENGE STAGES) with the hidden levels below as CUT LEVELS, TEST
@@ -3196,7 +3196,7 @@ that closes the console (`spawn`), so a test setup could not be pasted.
 - Command table: `exit` (alias), `chain`.
 - Lab (offscreen, private copies):
   - from level 0, `goto 9 room 25; spawn enemy 57 x3; spawn enemy 95 x2`
-    travelled to level 9, placed Duke in room 25 and made all five spawns;
+    traveled to level 9, placed Duke in room 25 and made all five spawns;
   - `exit` ended the process 0.12 s later.
 - Tests: console syntax test, `ttk-console-syntax-test`, `ttk-controls-test`
   176 groups, Python 294 OK, the 9 CI runtime tests.
@@ -3208,7 +3208,7 @@ both worked. User accepted.
 
 ### D29 - Progression items and objectives legibility (research and design first)
 
-**Cancelled 2026-10-30 (user decision): covered by D08A5/D08A18/D08A19.** The
+**Canceled 2026-10-30 (user decision): covered by D08A5/D08A18/D08A19.** The
 mission inventory on `,` / `.` answers the job's core questions: it lists every
 mission item the level needs (papers included) with found/total, unfound items
 as silhouettes, a name card with FOUND / NOT FOUND YET / USED, Enter to use the
@@ -3288,7 +3288,7 @@ Document, in a new engineering note:
    The user is considering presentation options and will bring them to
    this job (2026-10-06); fold those in before proposing a design.
 9. **Objective guidance recommendation**: how much extra guidance to add
-   without spoiling puzzles. Favour goals ("Find a way into the bank vault.")
+   without spoiling puzzles. Favor goals ("Find a way into the bank vault.")
    over solutions ("Collect all three notes ... enter 1234."). Objectives may
    become slightly more specific after relevant discoveries, never revealing
    the full answer.
@@ -3314,7 +3314,7 @@ in this phase.
 Today a death in Modernized goes straight to the D19H death list under the
 original's "N CONTINUES REMAINING" (`game_menu.cpp` `draw_death`, menu value
 `0x800be56a` = 15, continues byte `0x800d7411`). The user wants Duke 3D /
-EDuke32 behaviour with TTK's own menu:
+EDuke32 behavior with TTK's own menu:
 
 1. **Death scene.** Duke dies and the game stays on the death scene; no menu
    opens. Third person keeps the original death animation and camera.
@@ -3363,7 +3363,7 @@ unchanged (original death screen and continues).
 
 **Open decisions (ask when selected):**
 1. First-person death camera. D35L (user, 2026-10-25) accepted the current
-   behaviour, where death drops first person to the original third-person
+   behavior, where death drops first person to the original third-person
    death presentation, and closed the DEATH VIEW research with no action.
    This request asks for a floor-level first-person death view: confirm it
    reverses D35L for first person (and whether gibbed/drowned deaths, where
@@ -3388,7 +3388,7 @@ D39 death fades and D18D music after Continue must not regress.
 ### D43 - Level title card: the level's name over the start of play (Duke 3D style)
 
 **Status: Done (user-accepted 2026-11-03; [note 374](documentation/374-d43-level-title.md)). Dependencies: none required (uses D19A fonts, D08A22 scaling, D19 menu text). Independent of D42.**
-When a level begins, show its name prominently near the centre of the
+When a level begins, show its name prominently near the center of the
 screen, as Duke 3D shows "HOLLYWOOD HOLOCAUST": over live play, no input,
 gameplay never paused, then it fades out by itself (the reference holds
 about 1.5 s and fades within about 2 s). Same in first and third person.
@@ -3404,12 +3404,12 @@ Investigate: the level-entry event for a new level, the next level after
 statistics, RESTART LEVEL, CONTINUE and a savestate load; challenge stages
 (21-26) and two-player arenas; any original loading card or mission
 briefing on entry that already names the level; collisions with the D08A22
-mission card, top-centre notices and cheat confirmations, the HUD and
+mission card, top-center notices and cheat confirmations, the HUD and
 widescreen margins; scaling across 4:3 / 16:9 and window sizes (follow the
 presented game rect as the native HUD does).
 
-**Acceptance:** the correct name on every level entered; centred, large,
-in a Duke 3D-like treatment in the game's own font and colours; gone after a
+**Acceptance:** the correct name on every level entered; centered, large,
+in a Duke 3D-like treatment in the game's own font and colors; gone after a
 short interval with no input; play never interrupted; 4:3 and 16:9 at 120
 and 180 Hz; first and third person; the defined load / restart / continue
 rules tested; Vanilla unchanged.
@@ -3420,5 +3420,5 @@ rules tested; Vanilla unchanged.
    level, RESTART LEVEL and savestate load; not on CONTINUE after a death or
    a quickload within the same level (decide).
 2. Treatment: the red menu font as in Duke 3D or TTK's large title font;
-   colour, hold and fade times; an OPTIONS > DISPLAY toggle (as LEVEL STATS
+   color, hold and fade times; an OPTIONS > DISPLAY toggle (as LEVEL STATS
    in D20I).

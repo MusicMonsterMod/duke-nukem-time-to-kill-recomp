@@ -101,10 +101,10 @@ levels 0, 5 and 9:
 
 The numbers are console-only: the type table has 1062 entries (`0x7428 / 28`),
 so 1761-3761 never collide with a real type. They are the generic crystal's
-number 761 with the colour's position in the TTK font picker order (red, blue,
+number 761 with the color's position in the TTK font picker order (red, blue,
 green) in front.
 
-Behaviour:
+Behavior:
 - The crystal drops a few steps ahead along the camera view, falls, bounces and
   rests like any dropped item.
 - Walking over it collects it: original message and sound, then it leaves the
@@ -138,7 +138,7 @@ routine or an original field write, in the order the game itself uses them.
   object+0x5a)`, then calls the dispatcher `0x80081a48(player, object)`.
 - **The dispatcher** switches on `object+0x2c` and does the item's effect
   (flags, ammo, health), then a common tail. A type with no case does nothing.
-- **Per-type behaviour** (fall, spin) is the pickup update `0x800814d4(object)`,
+- **Per-type behavior** (fall, spin) is the pickup update `0x800814d4(object)`,
   which only pickup types run. Static types (class 0, like the crystals) never
   run it.
 - **Mission items** in the inventory are flag halfwords
@@ -205,7 +205,7 @@ Private Xvfb Modernized runs on a copy of the user's cards
   only 11, 12, 13 (0 -> 1). Message ids 113, 114, 115 showed on screen. The
   object went back to the free list (the next spawn reused its address). 3761
   was collected mid-bounce, 4 frames after spawning.
-- The `.` mission inventory showed 3/5 with the three crystals in colour. A
+- The `.` mission inventory showed 3/5 with the three crystals in color. A
   second `spawn 1761` showed "SPAWNED RED ENERGY CRYSTAL (ALREADY FOUND)".
   `spawn 761` showed the note.
 - Level 5 and level 9 (via `level N`): all three spawned and collected. On the

@@ -35,12 +35,12 @@ the user's open choice.
   | `0x80098204` | the pose: root, then each joint into the actor's table |
   | `0x8002ae14` | angles to matrix (sine `0x800b3a9c`/`0x800b3ad8`, cosine `0x800b3b6c`) |
   | `0x8002a5ac` | joint quaternion to matrix |
-  | `0x800b3e5c` | matrix normalise (vector normalise core `0x800b3d9c`) |
+  | `0x800b3e5c` | matrix normalize (vector normalize core `0x800b3d9c`) |
   | `0x800b42ec` | compose (its D08O2A entry hook is called at the same point) |
   | `0x80010d60` | the table copy |
   | `0x80097b90`, `0x800b444c` | the joint offset (ApplyMatrixLV) |
   | `0x80097a44`, `0x800978f8` | the aim joints (look along a direction); `0x80097a44`'s entry hook is called |
-  | `0x80067344`, `0x800b3d3c` | scale and normalise a long vector |
+  | `0x80067344`, `0x800b3d3c` | scale and normalize a long vector |
 
   - Every general register, HI/LO and every store is done in program order,
     including the dead stack frames.

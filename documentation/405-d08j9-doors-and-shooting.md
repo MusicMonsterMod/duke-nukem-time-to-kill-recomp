@@ -4,7 +4,7 @@
 
 User, UI slot 10 (a door on TIME TO KILL): opening the door while shooting
 gave rapid fire from the shotgun, glitched shots, no shots, or no way to fire
-and open the door at the same time; unpredictable behaviour. Shooting must
+and open the door at the same time; unpredictable behavior. Shooting must
 work completely normally while opening doors; test different weapons and the
 mouse held down; the result should be polished. The user was open to
 rewriting the open-door code rather than working around it.

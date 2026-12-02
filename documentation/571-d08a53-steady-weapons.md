@@ -1,7 +1,7 @@
 # D08A53 - Steady weapons while walking, running and turning (first person)
 
 2026-11-27, rounds 2 and 3 2026-11-28. Status: **Done, user-accepted 2026-11-28**. User, 2026-11-26: review every weapon
-for stabilisation, since there were some vigorous shakes here and there:
+for stabilization, since there were some vigorous shakes here and there:
 smooth everything a little, towards realism rather than jerkiness. Scope
 narrowed by the user on 2026-11-27: first person only, since third person is
 unaffected; the positioning and the idle animations are right; the problem
@@ -28,7 +28,7 @@ every display arm segment (`arm10`-`arm15`, and `x` points off each along all
 three axes, so a rotation shows too), the weapon's axes (`weapon_axis`), and
 the translation the GTE gets for the weapon (`gte_weapon`) and the arms (`garm10`-`garm15`).
 `jitter.py` measures each point's screen path at 2560 wide as the residual
-from a 9-redraw centred mean, plus the share of steps that reverse direction.
+from a 9-redraw centered mean, plus the share of steps that reverse direction.
 A vibration reverses about half its steps; motion does not. `summary.py`
 gives the worst arm point per weapon and phase, `placement.py` the mean drawn
 position (rest look), `series.py` single paths, and `plot.py` the

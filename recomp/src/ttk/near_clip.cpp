@@ -167,7 +167,7 @@ bool unified() {
     static const int v=ttk_env_switch("DNTTK_UNIFIED_GEOMETRY");
     return (v<0 ? !ttk_world_classic() : v==1) && input_modernized();
 }
-// The vertex pass of the mesh renderer (0x80011170) clears the colour-index
+// The vertex pass of the mesh renderer (0x80011170) clears the color-index
 // nibble of every vertex it reads (vertex groups of three). Lights such as the
 // muzzle flash set it on the vertices they reach, so a mesh that is never
 // drawn keeps its light.
@@ -250,7 +250,7 @@ uint64_t mask_draws,mask_triangles;
 // not fill the aperture while this process still has a null mask_arena.
 constexpr uint32_t mask_frame_bytes=47*1024;
 // The Bio Mask allocation keeps its four blocks (savestate layout); each
-// region takes two neighbouring ones (94 KB) after its host block.
+// region takes two neighboring ones (94 KB) after its host block.
 constexpr uint32_t mask_blocks=4, region_mask_bytes=mask_frame_bytes*(mask_blocks/host_regions);
 static_assert(mask_blocks%host_regions==0,"regions share the Bio Mask blocks evenly");
 // D08A53 round 3: rank 0 for the quick/door kick leg, 1 for the weapon, hands
@@ -318,7 +318,7 @@ uint32_t host_arena() {
 // from whatever it drew before the load. Continuing at that cursor (until the
 // next frame boundary, where this used to be checked) could overwrite those
 // packets in the same region, so the GPU followed links into the middle of
-// new packets: garbage commands that corrupted VRAM (the extreme colours)
+// new packets: garbage commands that corrupted VRAM (the extreme colors)
 // and could halt on an unknown GP0 command. Checked at every hook and packet,
 // the rest of a loaded frame goes to the next region from its start, and
 // first-person packets held from before the load are dropped.
@@ -426,7 +426,7 @@ NearGte read_gte(const CPUState* cpu) {
 
 // e: the GTE's integer screen position minus the true projection (original
 // corners); new points carry it interpolated along their edge, so a piece's
-// edge runs exactly where the original renderer's neighbouring polygon has it.
+// edge runs exactly where the original renderer's neighboring polygon has it.
 // n (D41H): world-space shading normal of a lit model corner (0: none).
 struct Vertex { double p[3],uv[2],rgb[3]; int original; double ex=0,ey=0; double n[3]={0,0,0}; };
 // One polygon to draw here: attributes resolved as its renderer would.
@@ -455,7 +455,7 @@ struct Poly {
     double depth_push=0;
     // D17AT3: test depth but never write it (water surfaces).
     bool depth_test_only=false;
-    // D17AT5: write depth without colour (the depth pass of a decal).
+    // D17AT5: write depth without color (the depth pass of a decal).
     bool depth_only=false;
     // D17AT6: raster depth from the unshifted plane, then scaled (below 1:
     // nearer). Moving a plane toward the eye by s scales every depth on it by
@@ -720,7 +720,7 @@ void shadow_probe_corner(float x,float y,float z) {
 // D41C: Duke's own layers too (weapon, held item, display arms and legs):
 // their view-space corners are where they appear before the eye, so world
 // lights reach them where the player sees them. The first-person layer's
-// translucent faces (the muzzle flash itself) keep their own colour.
+// translucent faces (the muzzle flash itself) keep their own color.
 // D57F: a point for the bake's floor lookup, from the view back to the world,
 // carries the view's rounding (under a unit). A model on a 128-unit cell
 // line (the LA time portal's pad at x 23552, z 48128, a cell corner) took a
@@ -735,7 +735,7 @@ bool exact_origin_on() {static const bool v=env_int("DNTTK_EXACT_ORIGIN",1,0,1)!
 // D66F: Duke's first-person model is drawn in its own enlarged view space
 // (its pieces' origins 2000-2500 units from the eye), so for the light it
 // stood that far ahead, under the floor: no floor bake, the room's lamps out
-// of reach, and the gun lost the coloured light Duke's body takes. For the
+// of reach, and the gun lost the colored light Duke's body takes. For the
 // light only (screen and depth unchanged), its view offsets are scaled so the
 // piece's origin sits at arm's length; DNTTK_VIEWMODEL_LIGHT_AT=0 A/B.
 double viewmodel_light_scale(const Frame& f) {
@@ -750,7 +750,7 @@ bool lit_frame(const Frame& f,const Poly& poly) {
     return unified_scene(f) && !f.viewmodel;
 }
 // D41K: DNTTK_LIGHT_PROBE=1 (developer): the shader's light terms evaluated
-// per lit corner (vertex colour, normal kind, N.L, falloff, gain after the
+// per lit corner (vertex color, normal kind, N.L, falloff, gain after the
 // light limit), summed by owner (world, prop, actor) and by prop mesh, with
 // why prop polygons went unlit (sky, glow face, ...) and the image's lights,
 // logged every 120 images, to compare how one light reaches walls and props.
@@ -829,7 +829,7 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
     }
     const uint32_t prim=packet_alloc(f,size);
     if(!prim) {++packet_skips;trace_record(f,"packet_budget",poly.source);return;}
-    // Gouraud packets: colour, position and (textured) CLUT/TPAGE/UV per corner.
+    // Gouraud packets: color, position and (textured) CLUT/TPAGE/UV per corner.
     const uint32_t stride=poly.textured?12:8,quad=n==4?0x08000000u:0;
     // D23AK (developer PSX_RW_LEAN=1): the corner words in one batched write,
     // the same words in the same order; when it took the batched path the
@@ -865,7 +865,7 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
     }
     // Host precise vertices (D17A): new corners at their exact sub-pixel
     // position, original mesh corners at the GTE's integer one (they meet the
-    // original renderer's neighbouring polygons exactly), every corner with its
+    // original renderer's neighboring polygons exactly), every corner with its
     // view depth so the GPU maps the texture with correct perspective instead
     // of the PS1's affine warp across a polygon beside the eye.
     double trace_raster[4][4];
@@ -1005,7 +1005,7 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
                 }
                 // D41P2: a mesh whose origin finds no floor (a door or lift at its
                 // room's corner, a prop beside a ledge) and flat object faces take
-                // the floor under the polygon's own centre; a flat face is sent
+                // the floor under the polygon's own center; a flat face is sent
                 // with its face normal (two-sided, as the shader derives it), so
                 // the shader reads the floor's lit side as for a model.
                 const bool smooth=nv[0]!=0 || nv[1]!=0 || nv[2]!=0;
@@ -1169,7 +1169,7 @@ double det(const double* a,const double* b,const double* c) {
 // Clip and draw one polygon. Quads are PS1 order (v0 v1 v2 v3 = two rows),
 // so the outline is 0 1 3 2.
 // World and object matrices quantize their translations independently.
-// Resolve the resulting contact uncertainty in favour of static props,
+// Resolve the resulting contact uncertainty in favor of static props,
 // matching their existing foreground OT priority, within two game units
 // along the surface normal. Never give actors or weapons this tolerance.
 // D17AC: the retail payphone's textured back is embedded about 10-11 world
@@ -1198,7 +1198,7 @@ double prop_contact_shift(double d,bool phone_back,bool flat=false) {
 // D17AV: smooth quad shading (draw). The break shows as a change of slope
 // along the diagonal, which the eye picks out even when small: slot 8's left
 // panel breaks at a twist of 7 (corner 0x39 against 0x32), clearly visible.
-// Below 2 (one colour step) there is nothing to see.
+// Below 2 (one color step) there is nothing to see.
 constexpr int smooth_quad_twist=2;
 uint64_t smooth_quad_count=0,smooth_quad_joins=0;
 // Developer console "smoothquads [on|off|default]" overrides it for the
@@ -1265,7 +1265,7 @@ bool one_texture_map(const Vertex& p,const Vertex& q,const Vertex& r,const Verte
 // share an edge, lie in one plane, form a convex quad, carry one texture
 // mapping (the fourth corner's texture coordinates follow from the other
 // triangle's) and the same rank are drawn as that quad, so draw() shades it
-// smoothly; only when the colours would break. polys: one mesh's, ranked.
+// smoothly; only when the colors would break. polys: one mesh's, ranked.
 void join_smooth_pairs(const Frame& f,std::vector<Poly>& polys) {
     std::vector<bool> gone(polys.size(),false);
     auto sub=[](const double* a,const double* b,double* o) {for(int k=0;k<3;++k) o[k]=a[k]-b[k];};
@@ -1338,7 +1338,7 @@ struct ShapeFull {
     void push_back(const Vertex& x) {v[n++]=x;}
     void clear() {n=0;}
 };
-// D23AK (developer PSX_RW_LEAN=1): the same shape without initialising or
+// D23AK (developer PSX_RW_LEAN=1): the same shape without initializing or
 // copying the unused corners (a Vertex is 112 bytes; only the first n are
 // ever read).
 static_assert(std::is_trivially_copyable<Vertex>::value,"Vertex is copied as bytes");
@@ -1410,14 +1410,14 @@ template<class Shape> void draw_shape(Frame& f,const Poly& poly) {
     // D17AV: the GPU shades a quad as two triangles on its 1-2 diagonal, so
     // a quad with one lit corner shows a hard-edged bright triangle (slot 8's
     // wall panels; the original does the same). A flat world quad whose
-    // corner colours do not blend evenly is drawn as four triangles meeting
-    // at its centre, which takes the average of the four corner colours: the
+    // corner colors do not blend evenly is drawn as four triangles meeting
+    // at its center, which takes the average of the four corner colors: the
     // break along one diagonal becomes a blend across the whole face.
     // DNTTK_SMOOTH_QUADS=0 (developer) keeps the two-triangle shading.
     bool smooth=false;
     // Only where one texture map covers the quad (corner 3's coordinates
     // follow from corners 0-2): otherwise its two halves map the texture
-    // differently (D17Z) and a centre corner would move it.
+    // differently (D17Z) and a center corner would move it.
     if(smooth_quads() && unified_scene(f) && !f.object && poly.count==4 && !warped && smooth_twist(poly.colors) && smooth_quad_large(f,shape))
         smooth=!poly.textured || one_texture_map(shape[0],shape[1],shape[3],shape[2]);
     bool whole=false;
@@ -1468,8 +1468,8 @@ template<class Shape> void draw_shape(Frame& f,const Poly& poly) {
     }
     Shape pieces[4];unsigned piece_count=1;
     if(smooth) {
-        // shape is the outline (corners 0 1 3 2). The centre of a flat quad
-        // is the mean of its corners in position, texture and colour; it
+        // shape is the outline (corners 0 1 3 2). The center of a flat quad
+        // is the mean of its corners in position, texture and color; it
         // follows the corners' snap to the GTE's integer positions.
         Vertex centre{};centre.original=-1;
         for(const auto& v:shape) {
@@ -1522,7 +1522,7 @@ bool front_facing(const Frame& f,const Poly& poly,uint32_t flags,bool second_tri
 // post over the door header) and adjacent panels can swap at some angles.
 // Every opaque packet the original draws for a world or scenery mesh is given
 // its corners' view depth through the host-vertex channel, so the depth test
-// resolves real overlap. Packets, ordering slots, UVs and colours stay
+// resolves real overlap. Packets, ordering slots, UVs and colors stay
 // native. Translucent packets, sprites, sky, water and the first-person
 // layer keep painter order. A mesh's packets are matched by their integer
 // corner positions after it is drawn; ambiguous or unmatched packets keep
@@ -1726,7 +1726,7 @@ void world(CPUState* cpu) {
     f.verts.resize(count);
     bool any=false;
     // Vertex positions and the polygon list, hashed as they are read
-    // (rank_coplanar_world). The colour-index nibble is not geometry.
+    // (rank_coplanar_world). The color-index nibble is not geometry.
     uint64_t sig=coplanar_mix(0xcbf29ce484222325ull,count);
     // D23AK (developer PSX_RW_LEAN=1): the vertex records in one batched read.
     const bool lean=lean_cut(2);
@@ -1989,7 +1989,7 @@ bool coplanar_face(CoplanarFace& a,unsigned count) {
 }
 // Pairs of planar faces (i<j) on one plane that overlap by more than half a
 // unit. bucketed: compare only faces whose planes fall in the same or a
-// neighbouring bucket (world meshes have hundreds of faces).
+// neighboring bucket (world meshes have hundreds of faces).
 std::vector<std::pair<size_t,size_t>> coplanar_pairs(const std::vector<CoplanarFace>& faces,const std::vector<bool>& planar,bool bucketed) {
     // Separating axes in the plane of a: overlap of more than half a unit.
     auto overlap=[](const CoplanarFace& a,const CoplanarFace& b) {
@@ -2042,7 +2042,7 @@ std::vector<std::pair<size_t,size_t>> coplanar_pairs(const std::vector<CoplanarF
     // - normals: unit length, so |dot| >= 0.9999 means |a - s b| <= 0.01415
     //   (s the sign of dot), and each |component| then differs by at most
     //   that: faces are bucketed by |n.x| in steps of 0.015 (a pair lies in
-    //   one bucket or two neighbours), then |n.x|, |n.y|, |n.z| are compared
+    //   one bucket or two neighbors), then |n.x|, |n.y|, |n.z| are compared
     //   within 0.015.
     // - plane offset: the rule is unchanged by moving the origin, so offsets
     //   are taken from O, the first planar face's first corner:
@@ -2155,7 +2155,7 @@ std::vector<std::pair<size_t,size_t>> coplanar_pairs(const std::vector<CoplanarF
         ++coplanar_prune_fallbacks;
     }
     // D17AM2: world meshes have hundreds of faces; compare only faces whose
-    // planes fall in the same or a neighbouring bucket (normal to 1/64,
+    // planes fall in the same or a neighboring bucket (normal to 1/64,
     // distance to 4 units, sign-canonical). Props keep the full comparison.
     if(bucketed) {
         std::vector<std::pair<std::array<int64_t,4>,size_t>> keys;
@@ -2584,10 +2584,10 @@ bool phone_mesh(uint32_t vertices,unsigned count) {
 // twin in another one-sided face, other than at its base (the model's lowest
 // corners, standing on the floor); double-sided faces (flames, cards) do not
 // close it. Of an open model, a one-sided face gets its back side when that
-// side faces the model's centre (an inner wall: a flat panel or sign does
+// side faces the model's center (an inner wall: a flat panel or sign does
 // not), it is opaque, and no opposite-facing face lies within 8 units of its
 // plane (a back-to-back panel, which would fight it). The inside shows the
-// face's own texture and colour. Static scene props only: actors, Duke, the
+// face's own texture and color. Static scene props only: actors, Duke, the
 // first-person layer and the sky keep the original rule.
 // DNTTK_OPEN_MODELS=0 (developer) keeps the original cull everywhere.
 uint64_t open_model_builds=0,open_model_meshes=0,open_model_faces=0,open_model_drawn=0;
@@ -2658,7 +2658,7 @@ const std::vector<uint32_t>& open_model_faces_of(uint32_t mesh,uint32_t vertices
         ++open_model_meshes;
         for(const auto& face:faces) {
             // With y down, (v1-v0) x (v2-v0) of a front face points into the
-            // model: the centre lies on the side its back faces.
+            // model: the center lies on the side its back faces.
             const double inside=face.normal[0]*centre[0]+face.normal[1]*centre[1]+face.normal[2]*centre[2]-face.d;
             bool twin=false;
             for(const auto& other:faces) {
@@ -3037,7 +3037,7 @@ bool gp0_word_packet(const Frame& f,int index,uint32_t word) {
 constexpr double shade_dx=0.25,shade_dz=0.2,shade_lift=4.0,shade_ground=24.0,shade_rank=0.1;
 void model_shade(Frame& f,const std::vector<Poly>& polys) {
     if(!light_eye_valid || polys.empty()) return;
-    // The mesh's corners in the world; its lowest point and footprint centre.
+    // The mesh's corners in the world; its lowest point and footprint center.
     std::vector<std::array<double,3>> w(f.verts.size());std::vector<uint8_t> have(f.verts.size(),0);
     double low=-1e30,cx=0,cz=0;unsigned nc=0;
     for(const Poly& p:polys) for(unsigned j=0;j<p.count;++j) {
@@ -3114,7 +3114,7 @@ void model_shade(Frame& f,const std::vector<Poly>& polys) {
 // enemy is the object in s3 at the actor draw (callers 0x80033778 and
 // 0x80034448; position at +4, the hips). One disc per enemy and image, at its
 // first limb; its size follows how far the enemy's limbs reached from its
-// centre in the image before. A fan of round_sides triangles on the floor's
+// center in the image before. A fan of round_sides triangles on the floor's
 // plane with the planar shadow's black patch; a triangle is dropped where the
 // floor under a rim corner is not on that plane (the ground check). Drawn and
 // ordered as the planar shadow's faces.
@@ -3130,7 +3130,7 @@ void model_round(Frame& f,const std::vector<Poly>& polys,uint32_t obj) {
     RoundSeen& r=seen[obj];
     const bool first=r.serial!=image_serial;
     if(first) {r.last=r.cur>0?r.cur:r.last;r.cur=0;r.serial=image_serial;}
-    // This limb's reach from the centre (a limb far from it: another object).
+    // This limb's reach from the center (a limb far from it: another object).
     double reach=0;
     for(const auto& v:f.verts) {
         double w[3];view_to_world(v.view,w);
@@ -3147,7 +3147,7 @@ void model_round(Frame& f,const std::vector<Poly>& polys,uint32_t obj) {
     // (it inverts luma, so the black patch would glow pale lime).
     Frame s=f;s.verts.clear();s.floor_surf=-1;s.glow=true;s.nv_glow=false;
     bool ok[round_sides+1];double zsum=0;unsigned zn=0;
-    for(int i=0;i<=round_sides;++i) {   // 0: the centre, then the rim
+    for(int i=0;i<=round_sides;++i) {   // 0: the center, then the rim
         const double a=2*3.14159265358979*(i-1)/round_sides;
         double g[3]={ox+(i?std::cos(a)*R:0),0,oz+(i?std::sin(a)*R:0)};
         const double expect=fy+sl[0]*(g[0]-ox)+sl[1]*(g[2]-oz);
@@ -3381,7 +3381,7 @@ void object(CPUState* cpu) {
     // sleeping stand-in at the end of a tunnel, whose limbs are 1-2 pixels)
     // skips the coplanar ranking and the smoothed normals below: nothing of
     // either shows at that size (the GOLD AND GUNS top-level pictures are
-    // identical to the colour step) and they were 11% of a stand-in's cost.
+    // identical to the color step) and they were 11% of a stand-in's cost.
     // Developer DNTTK_SMALL_MODEL_PX=<native pixels> (default 6, 0 off).
     bool small=false;
     {
@@ -3540,7 +3540,7 @@ void object(CPUState* cpu) {
         bool folded=false;
         // D36O: the held weapon's folded quads too (Modernized). Lab only:
         // DNTTK_VIEWMODEL_CULL=both draws its faces two-sided, =mark paints
-        // the faces it still culls magenta (a hole where the colour shows);
+        // the faces it still culls magenta (a hole where the color shows);
         // DNTTK_VIEWMODEL_CULL_LOG=1 prints the culled faces on change.
         static const int vm_cull=[]{const char* e=std::getenv("DNTTK_VIEWMODEL_CULL");return !e?0:!std::strcmp(e,"both")?2:!std::strcmp(e,"mark")?3:0;}();
         bool mark=false;
@@ -3580,7 +3580,7 @@ void object(CPUState* cpu) {
             t2|=tpage_bits;
             p.clut=t1>>16;p.tpage=t2>>16;
             p.uv[0]=t1&0xffff;p.uv[1]=t2&0xffff;p.uv[2]=t3&0xffff;p.uv[3]=t3>>16;
-            // Page position and colour depth only: the context adds its
+            // Page position and color depth only: the context adds its
             // blend bits (0x60) to the model's page.
             if(keycard_on && p.clut==keycard.clut && (p.tpage&0x19f)==(keycard.page&0x19f)) {
                 bool inside=true;
@@ -3609,7 +3609,7 @@ void object(CPUState* cpu) {
             }
             p.colors[j]=c&0xffffff;
         }
-        // The colour carries q = the record's offset in its face list / 4
+        // The color carries q = the record's offset in its face list / 4
         // (lab): red 196+8*(q&7), green 4+8*((q>>3)&7), blue 196+8*(q>>6),
         // each in the middle of a 5-bit step so dithering keeps the level.
         if(mark) {

@@ -143,7 +143,7 @@ unshadowed fire is the D41I look the user accepted before D41F shadows
 existed (2026-11-08).
 
 Unchanged: ORIGINAL publishes no lights (0 shadowed, no new slots with the
-old behaviour forced on); Classic and Vanilla refuse the light commands
+old behavior forced on); Classic and Vanilla refuse the light commands
 (code unreachable there); the Vanilla console opens and closes at 8.7-8.8%.
 `ttk-near-test`, `ttk-flash-test`, `ttk-live-env-test` PASS.
 

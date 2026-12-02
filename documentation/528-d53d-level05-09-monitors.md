@@ -19,7 +19,7 @@ LEVEL05 subtypes 17-19 and LEVEL09 subtypes 11-13).
   LEVEL05 (mesh `0x8013f688`), 1000 in LEVEL09 (mesh `0x801437d0`). Every D53
   part is found by model, not type, so all of it already applies there.
 - LEVEL05 OBEY OR DIE: three monitors at x -17395, y -9856, z -15360 / -14592
-  / -13824 (room 18), facing +x, screen centre at Duke's eye height.
+  / -13824 (room 18), facing +x, screen center at Duke's eye height.
 - LEVEL09 PIG FACTORY: three monitors at y -10178, z 55260, x 50619 / 52620 /
   54745 (room 25), facing -z, on a raised platform (top y about -10120, about
   780 above the hall floor at -9340, about 2300 deep), beside the game's
@@ -69,7 +69,7 @@ build); a later build that changes the codegen hash will refuse to load them.
   baked (D41P2), so `lamp off` does not hide them. In LEVEL05's pale room the
   TTK look turns the wall and floor deep red (frame mean 202,47,48; without the
   three lamps 42,47,48; LIGHTING off 59,67,69). In the Duke 3D look the wall
-  stays its own colour (mean 88,79,67); why the bake shows them weaker there
+  stays its own color (mean 88,79,67); why the bake shows them weaker there
   was not traced. LEVEL00's brick room shows only a pink cast. A fix is a
   lighting choice (weaker or no monitor lamps, or tie them to the TTK glass);
   left for the user.

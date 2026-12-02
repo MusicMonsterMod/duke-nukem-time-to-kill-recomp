@@ -37,13 +37,13 @@ static bool portable_steroids() {
 }
 // D08A13: Duke's damage handler 0x800a40a8 (class table 0x800c5ed4; a0 the
 // victim player, a1 attacker, a2 damage, a3 type) checks +0x364 bit 1 at
-// 0x800a4154, before difficulty scaling, armour or health: running steroids
+// 0x800a4154, before difficulty scaling, armor or health: running steroids
 // take 1500 from +0x366 (or end, bits 0-1 cleared, at 1500 or less) and the
 // handler returns 0 with no damage at all. The original steroids are a shield
 // that each hit spends. In Modernized portable steroids are their own timed
-// effect (user rule: steroids and armour are independent), so for Duke's
+// effect (user rule: steroids and armor are independent), so for Duke's
 // damage call, and only for it, bit 1 is off: the hit takes the original's
-// normal path (armour, health, pain, death and its return value) and the
+// normal path (armor, health, pain, death and its return value) and the
 // timer is untouched. Nothing else in the handler reads +0x364, and every
 // other reader (the drain inside Duke's update 0x800412a4, the kick in
 // 0x80048410, the status bar 0x8008ba30, the heartbeat) runs from a hooked
@@ -91,9 +91,9 @@ static void steroids_damage_entry(CPUState* cpu) {
 }
 // D08A8: running steroids count down in their own HUD box (gadget_hud.inc).
 // The status bar's element 2 (0x8008bcf4..0x8008be00) shows the steroids'
-// percent with the armour icon while +0x364 bit 1 is on (and so shows even
-// with no armour); it reads that bit only there. So for the status bar draw,
-// and only for it, bit 1 is off: element 2 is the original armour element.
+// percent with the armor icon while +0x364 bit 1 is on (and so shows even
+// with no armor); it reads that bit only there. So for the status bar draw,
+// and only for it, bit 1 is off: element 2 is the original armor element.
 // It goes back on at the first hook after the status bar returns
 // (0x80026590): 0x8001fc44 or 0x8002e850, which every path of the view
 // composition 0x80026164 reaches before anything else runs (and at the next
@@ -113,7 +113,7 @@ static void steroids_hud_restore() {
 // D08G4: the inventory cheats (dnstuff, dnitems, dninventory) grant every
 // gadget through the original grant 0x8003d738 (bit 0, full amount). Running
 // steroids would come out refilled and still running. User rule (2026-10-08):
-// they stop and a full dose is held, ready for R; armour is separate.
+// they stop and a full dose is held, ready for R; armor is separate.
 static void steroids_cheat_grant() {
     if(!portable_steroids()) return;
     steroid_hud_hidden=steroid_damage_hidden=false;

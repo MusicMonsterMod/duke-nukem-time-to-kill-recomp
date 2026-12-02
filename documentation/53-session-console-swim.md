@@ -33,7 +33,7 @@ No commits this session. Profile settings migrate to **version 9**.
 
 ### Inventory / Bio Mask (D08A follow-up)
 - Default **B** = Bio Mask with centered `BIO MASK ON/OFF` (TTK’s own gadget).
-- Underwater air still works automatically (no scuba toast; scuba item cancelled).
+- Underwater air still works automatically (no scuba toast; scuba item canceled).
 - Also: `JETPACK ON/OFF`, `NIGHT VISION ON/OFF`. Profile settings **v10**.
 
 ### D08M — underwater interim

@@ -168,7 +168,7 @@ D08K13's idle-timeout fix stays separate and intact.
 
 Revisited full-resolution clips, consecutive sequences, front/side/rear views,
 starts, stops and turns. Measured the steady run at 0-2s and the walk at 3-8s,
-excluding later held poses and stops. A simple image-space colour-region track
+excluding later held poses and stops. A simple image-space color-region track
 of the near arm, detrended for camera drift, has repeating peaks at 43 frames
 for run and 105 frames for walk (60 fps source): approximately 0.72s and 1.75s
 per complete left/right cycle. Correlations are about 0.79 and 0.98. These are

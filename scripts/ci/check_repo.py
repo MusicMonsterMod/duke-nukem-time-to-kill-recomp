@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reject retail media, personal home paths, user quotes, private machine names,
-oversized files and invalid JSON."""
+oversized files, invalid JSON and British spellings (check_spelling.py)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+import check_spelling
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_BYTES = 2 * 1024 * 1024
@@ -191,6 +193,10 @@ def main() -> int:
             except (OSError, json.JSONDecodeError) as exc:
                 errors.append(f"invalid JSON {relative}: {exc}")
 
+    # D69: the project writes US English (exceptions: spelling-allow.txt).
+    for finding in check_spelling.check_repository():
+        errors.append(f"British spelling {finding} (US English; see scripts/ci/spelling-allow.txt)")
+
     if errors:
         print("Repository hygiene checks failed:")
         for error in errors:
@@ -200,7 +206,7 @@ def main() -> int:
     json_count = sum(1 for relative in files if relative.lower().endswith(".json"))
     print(
         f"OK: {len(files)} tracked files, {json_count} JSON reports valid, "
-        f"no retail media, no file over {MAX_BYTES} bytes."
+        f"no retail media, no file over {MAX_BYTES} bytes, US spelling."
     )
     return 0
 

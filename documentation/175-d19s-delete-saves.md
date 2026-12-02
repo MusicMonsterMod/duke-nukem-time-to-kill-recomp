@@ -17,7 +17,7 @@ Pairs with [D19K](169-d19k-load-game.md) (LOAD GAME) and
   beside the list; SAVE GAME: NEW SAVE) and says DELETED SLOT NN. If the
   slot file cannot be removed the slot is unchanged and the page says SLOT NN
   COULD NOT BE DELETED.
-- Delete on an empty slot does nothing. A save from another build (greyed,
+- Delete on an empty slot does nothing. A save from another build (grayed,
   not loadable) can be deleted.
 - Vanilla is unchanged (no LOAD / SAVE GAME pages; the menu keys are
   Modernized only).

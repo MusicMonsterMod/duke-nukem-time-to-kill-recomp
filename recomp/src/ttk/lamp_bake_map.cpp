@@ -33,14 +33,14 @@ Shared* lbm_get() {
     if(lbm) return lbm;
 #ifdef LBM_SHARED
     void* m=mmap(nullptr,sizeof(Shared),PROT_READ|PROT_WRITE,MAP_SHARED|MAP_ANONYMOUS|MAP_NORESERVE,-1,0);
-    if(m!=MAP_FAILED) lbm=new(m) Shared;   // D41P: no value-initialisation (the mapping is zero; 40 MB untouched)
+    if(m!=MAP_FAILED) lbm=new(m) Shared;   // D41P: no value-initialization (the mapping is zero; 40 MB untouched)
 #endif
     if(!lbm) lbm=new Shared;   // counts set below; arrays read only up to them
     lbm->active.store(0);lbm->half[0].n=lbm->half[1].n=0;lbm->half[0].floor.n=lbm->half[1].floor.n=0;
     return lbm;
 }
 
-// Before the workers fork (static initialisation).
+// Before the workers fork (static initialization).
 struct Init {Init(){lbm_get();}} lbm_init;
 
 } // namespace
@@ -63,7 +63,7 @@ void lamp_bake_map_clear() {
     s->active.store(idle,std::memory_order_release);
 }
 
-// D41P: faces facing up or down (|normal y| at least 0.7), each cell centre
+// D41P: faces facing up or down (|normal y| at least 0.7), each cell center
 // they cover with the face's height there.
 LampFloorGrid lamp_bake_floor_build(const std::vector<float>& tris,const std::vector<std::pair<uint32_t,uint32_t>>& faces) {
     LampFloorGrid g;
@@ -159,7 +159,7 @@ uint32_t lamp_bake_floor(float x,float y,float z) {
     };
     const int ix=(int)cx,iz=(int)cz;
     scan(ix,iz);
-    // D41P2: a floor smaller than a cell covers no cell centre (a beam, a
+    // D41P2: a floor smaller than a cell covers no cell center (a beam, a
     // step, a ledge): the eight cells around.
     if(!best) for(int dj=-1;dj<=1;++dj) for(int di=-1;di<=1;++di) if(di || dj) scan(ix+di,iz+dj);
     return best;
@@ -174,7 +174,7 @@ uint32_t lamp_bake_floor_height(float x,float y,float z,float* floor_y,float* sl
     const float cx=(x-f.x0)/f.cell,cz=(z-f.z0)/f.cell;
     if(!(cx>=0) || !(cz>=0) || cx>=(float)f.w || cz>=(float)f.h) return 0;
     // The exact height of each floor of the cell under (x,z) (its plane from
-    // the cell centre and its slope); the nearest at or below y. With ring,
+    // the cell center and its slope); the nearest at or below y. With ring,
     // a cell without one takes the eight around (their planes carried over).
     uint32_t best=0;float by=1e30f,bgx=0,bgz=0;
     auto scan=[&](int i,int j){

@@ -148,7 +148,7 @@ stack jumps with W + E held 3/3 catch, release (108), land and end with the
 modern lease ready; no identity reports, no `ORIGINAL MOVEMENT`. The other
 stack: mantle then the original climb to the top 2/3, one landing. Crate A
 mantle 3/3, slot-12 wall grab and ladder mount unchanged. Native: the three
-toggled words keep identity, a neighbouring word still breaks it; suites PASS.
+toggled words keep identity, a neighboring word still breaks it; suites PASS.
 
 ## Playtest fix: first-tier crate hang spins (2026-10-01)
 
@@ -232,7 +232,7 @@ Findings: the crate mantle only fired on a bounce (107) roughly facing the
 crate; at an angle the reach (109) slides along the face without a bounce; a
 crate beside the one Duke stands on is hit just after takeoff with its top
 about 1140 above his feet (beyond the 134..138 mantles); during a bounce the
-velocity is already reversed; at contact Duke's centre is ~370 off the face
+velocity is already reversed; at contact Duke's center is ~370 off the face
 (his collision radius).
 
 Change (`ledge_reach_mantle()`, still generic: original object flags 0xc0,
@@ -240,7 +240,7 @@ the object's own box via the 0x80073ae8 rules for box lists, multi-box models
 and single model boxes, no room-specific data):
 - runs through any E jump or fall (97/98/103/104/108/109 in mode 9) and the
   first updates of a bounce, not only the bounce;
-- proximity against the object's rotated box (Duke's centre within 450 of a
+- proximity against the object's rotated box (Duke's center within 450 of a
   face), moving toward it within about 75 degrees (heading during a bounce);
 - skips an object with another object sitting on it (a stack: no room);
 - every jump mantle first runs the ground action's original line-up

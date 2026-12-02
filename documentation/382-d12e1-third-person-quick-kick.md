@@ -4,7 +4,7 @@
 [note 381](381-d12e-third-person-kick-research.md) section 6. Candidate
 executable `674bf8c7ff7ecf130e5fe6acffd29ded6c45598b0dbdc2123c5527416ca2d02a` (revision 1); revision 2 `eea4298d3c9c5b0356b3b06378b4ebe829331006a1b745cbbdf71181213a83fa`.
 Labels: S source/native tests, L isolated runtime observation (private
-fixture copies, offscreen), U user judgement (pending).
+fixture copies, offscreen), U user judgment (pending).
 
 ## Revision 3 (2026-11-04): the left leg
 
@@ -50,7 +50,7 @@ wrong; and the kick should also work in a jump, as in first person.
   were refused before the air rule); a spawned pig cop down in three kicks;
   `ttk-controls-test` PASS; stills in game (`shots/sheet-r2.png`) and key sheets
   (`sheets2/`, side/front/quarter/behind). Needs the user's look and feel
-  judgement.
+  judgment.
 
 ## What the player gets (revision 1, superseded where revision 2 differs)
 

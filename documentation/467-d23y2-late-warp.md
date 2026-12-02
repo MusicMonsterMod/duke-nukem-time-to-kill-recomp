@@ -1,6 +1,6 @@
 # 467 - D23Y2: late warp research spike
 
-**Cancelled (user decision, 2026-11-13, after the playtest in section 8). The code, the `--late-warp` flag and the manual entry are removed;
+**Canceled (user decision, 2026-11-13, after the playtest in section 8). The code, the `--late-warp` flag and the manual entry are removed;
 this note stays as the record of what was measured and why it failed
 (sections 8 and 9: a rotation over the game's ~100 ms pipeline smears a third
 to half of the screen on every turn and snaps back on fast ones).**
@@ -10,7 +10,7 @@ newest finished scene image with the newest camera look, and draw the HUD,
 first-person weapon and screen overlays unwarped on top; measured on the
 field laptop. Acceptance: 120 pictures a second at 2x with CPU as the
 original 60 (all threads under 75%), GPU busy under 80%, input to picture
-under 50 ms (note 462's probe), the artefacts listed. Built as an
+under 50 ms (note 462's probe), the artifacts listed. Built as an
 experimental option, off by default; D23Y3 decides the player build.
 Session of 2026-11-13.
 
@@ -41,7 +41,7 @@ Evidence labels: MEASURED (the field laptop, this session), CODE, INFERRED.
   world layer (the weapon, the HUD, anything drawn after the world),
   otherwise the world layer re-projected. The game's camera rows carry its
   pixel aspect (it draws 512 pixels across): horizontal focal 256, vertical
-  160 at the default field of view; the centre is the GTE offset plus the GPU
+  160 at the default field of view; the center is the GTE offset plus the GPU
   draw offset. The tint, LEVEL STATS and the runtime's overlays are drawn at
   present as before, unwarped. A turn of more than 35 degrees (a cut) is not
   warped.
@@ -70,7 +70,7 @@ UI slot 2, still view, the user's 3x Relit settings, 120 presents a second:
 +3 degrees (`DNTTK_LATE_WARP_TEST_YAW=3`) of the unturned view against a real
 3-degree turn without the warp (phase correlation over the upper world
 region): no horizontal shift, 1 window pixel vertically, mean difference 5.5
-grey levels (the water's animation and the clock); against the unturned view
+gray levels (the water's animation and the clock); against the unturned view
 the shift is 27 window pixels. The warp is geometrically right.
 
 A 10-degree warp in UI slot 9 against a real 10-degree turn: 2 window pixels
@@ -118,7 +118,7 @@ frames 60 (lowest tenth 59.1-59.5), but the replay timeline presented only
 phase with the guest's fields and every other one is missed (to fix in
 D23Y3); the latency is already a third of the original's.
 
-## 5. Artefacts
+## 5. Artifacts
 
 1. **Uncovered edges (the main problem).** A turn uncovers a band on the
    side the view turns toward; the spike clamps to the last column, so it
@@ -161,7 +161,7 @@ D23Y3); the latency is already a third of the original's.
 - GPU busy under 80%: met at 2x (73-77%), not at 3x (87-89%).
 - Input to picture under 50 ms: met, 20 ms at 2x and 30 ms at 3x (from
   110-119 ms), the first time this title is as direct as EDuke32 here.
-- Artefacts: listed above.
+- Artifacts: listed above.
 
 For D23Y3 (the player build decision): as built, the warp is not playable
 (section 8). Its latency figure is real, but it is bought by showing the
@@ -171,7 +171,7 @@ image, about 33 ms: a third of the edge), with less latency gain, or needs a
 wider-than-screen image to warp from. Needed there:
 edge fill, the pitch calibration, the HUD boundary for frames without a
 weapon, presents off the emulation thread or cheaper, an OPTIONS row, and
-the user's judgement of the 30-image world motion under a 120 camera.
+the user's judgment of the 30-image world motion under a 120 camera.
 
 ## 8. The user's playtest (2026-11-13)
 

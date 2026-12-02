@@ -67,7 +67,7 @@ Before (build of 2026-11-14, ULTRA), developer `DNTTK_SHADOW_COUNT=1`:
 
 Also found: the 8 slots kept for blasts were counted before D41P2 took the
 baked lamps out, so blasts could be refused while the final table had room;
-casters past the 16 maps stayed listed at colour 0 (in the 32-light lab, 23
+casters past the 16 maps stayed listed at color 0 (in the 32-light lab, 23
 test lights showed 16 lit and the rest dark but listed); `light_add`, when
 full of test lights, overwrote test light 0.
 
@@ -116,7 +116,7 @@ Same chains, new build:
 
 **180 Hz**, offscreen on the real GPU (FRAME RATE 180, CUSTOM with ULTRA's
 rows), 12 barrels bunched in front of Duke (11 go off in one tick), 3
-interleaved runs per build, GPU utilisation x clock sampled every 50 ms. The
+interleaved runs per build, GPU utilization x clock sampled every 50 ms. The
 user was watching YouTube during these runs, so the absolute GPU figures
 include that load; the before/after runs alternate.
 

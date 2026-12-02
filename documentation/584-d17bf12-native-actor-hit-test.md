@@ -30,7 +30,7 @@ movement segment query (ra `0x800775f0`) and the E use finder. Ported routines:
 | `0x80074b18` | box clipper (outcodes, faces, a 22-entry jump table at `0x80016c38`) |
 | `0x8007492c`, `0x800749d0`, `0x80074a74` | the face tests |
 | `0x80074778`, `0x800745c4`, `0x8007441c` | their plane intersections (divides) |
-| `0x8002afe4` | angles to matrix (on the pose's sine, cosine, normalise) |
+| `0x8002afe4` | angles to matrix (on the pose's sine, cosine, normalize) |
 | `0x800b4c9c`, `0x80010dc0`, `0x800b4ccc` | GTE rotation and translation loads |
 | `0x80010e20` -> `0x800b4478` | ApplyMatrixLV with the current rotation |
 
@@ -125,7 +125,7 @@ user's open choice, as for the pose.
 ## 5. Damage A/B and Vanilla
 
 - Damage (`analysis/d17bf12/shots_ab.py`): level 9, first person, a pig cop
-  spawned in front of Duke, centred pistol shots, native off then on. The first
+  spawned in front of Duke, centered pistol shots, native off then on. The first
   shot matches: the same aim check (the spawned actor, check kind 2), the same
   target point, the same damage, 3750 -> 1876. Later shots part because the
   lab's turn-to-aim does not converge in that crowded spot; the shots land on

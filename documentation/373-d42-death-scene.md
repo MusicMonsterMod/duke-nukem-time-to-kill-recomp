@@ -58,7 +58,7 @@ the original already allows Escape during the dying states.
   RESUME returns to the scene. SAVE GAME is left off the list while Duke is
   dead (quick save already says CAN'T SAVE WHILE DEAD).
 - **Prompt**: "PRESS E TO OPEN MENU" (the bound key's name, upper case) in
-  the centred top notice. It never replaces another notice (a cheat message
+  the centered top notice. It never replaces another notice (a cheat message
   shows first), and goes when a menu opens or Duke is up again. Framework:
   `host_osd_text_is()` (`host_osd.c`) tells whether a given text is the
   visible notice.
@@ -129,7 +129,7 @@ as if it vibrated, and the view was not at EDuke32's angle right on the floor;
 asked for a clean-room re-implementation of EDuke32's death
 view, as close to 1:1 as possible, using the `deathtest` save.
 
-### What EDuke32 does (its behaviour, from its source and the recording)
+### What EDuke32 does (its behavior, from its source and the recording)
 
 From `research/eduke32` (`P_FragPlayer`, `P_Dead`, `G_MovePlayers`, the
 camera setup in `game.cpp`) and the user's recording
@@ -171,7 +171,7 @@ file `~/.config/eduke32/eduke32.log`).
   between game frames that kept the frozen view.
 - Body: a dying Duke is drawn from the game's second object loop (call
   `0x8003771c`, list step `0x80037724`), which the eye-view draw hooks did
-  not recognise; while the death eye runs that draw is Duke's, and every
+  not recognize; while the death eye runs that draw is Duke's, and every
   joint takes the camera matrix (the native depth test rejects it), so
   nothing of Duke shows.
 - Not reproduced: the turn toward the killer (TTK's attacker is not known
@@ -203,7 +203,7 @@ continue" (unlimited now); `dnkroz` on the death scene revives Duke (D08G9,
   based, so the same at any refresh), for as long as the object keeps its
   type id (+0x2c). Self-inflicted and test hits do not turn. Evidence: slot 3,
   health 1, the pig cop (id 57) kills Duke; the trace named it as the killer
-  and the rolled view kept the pig cop centred while it moved (yaw
+  and the rolled view kept the pig cop centered while it moved (yaw
   2.49 -> 2.11 over 1.75 s following it).
 - **CONTINUE**: acts at once from the death list (REPLAY LEVEL too); the
   other prompts stay (NO first).

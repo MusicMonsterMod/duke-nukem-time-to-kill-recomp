@@ -224,7 +224,7 @@ void classify_command(const char* text,int from,int to,int caret,Syn* out,int n)
 
 bool starts(const char* text,const char* p) {return !std::strncmp(text,p,std::strlen(p));}
 bool contains(const char* text,const char* p) {return std::strstr(text,p)!=nullptr;}
-// The reply's own colour from its wording (the handlers' shared phrases).
+// The reply's own color from its wording (the handlers' shared phrases).
 Syn reply_tone(const char* t) {
     while(*t==' ')++t;
     static const char* const errors[]={"Unknown ","Cannot ","Can't ","No such","Already "};
@@ -269,7 +269,7 @@ bool span_word(const char* text,const Word& x,const Command& c,int& depth,Syn* o
     depth=std::max(d,0);
     return true;
 }
-// Colours command examples inside a reply: a known command at the line's
+// Colors command examples inside a reply: a known command at the line's
 // start or after Try: / type / or / Also: / ( / , / : / |, then the words
 // that command knows, up to a column gap (two spaces) or other text.
 void classify_examples(const char* text,int len,Syn* out,int n) {
@@ -341,7 +341,7 @@ void console_classify(const char* text,bool typed,int caret,Syn* out,int n) {
          fill(out,n,i,d,Syn::number);classify_command(text,d+2,len,-1,out,n);return;}}
     if(starts(text,"Unknown command: ")) {
         fill(out,n,0,len,Syn::error);
-        // D26L4: the suggestion after "Try:" is coloured as an example; the
+        // D26L4: the suggestion after "Try:" is colored as an example; the
         // typed word before it stays error.
         if(const char* t=std::strstr(text,"Try: ")) {
             const int off=int(t-text);
@@ -362,7 +362,7 @@ void console_classify(const char* text,bool typed,int caret,Syn* out,int n) {
         if(tab)fill(out,n,0,int(tab-text),Syn::heading);
         else if(e>0 && text[e-1]==':')fill(out,n,0,len,Syn::heading);
         else {
-            // A label of one or two capitalised words before ':' ("Levels:",
+            // A label of one or two capitalized words before ':' ("Levels:",
             // "Hidden levels:", "Renderer:").
             int c=0;while(c<len && c<24 && text[c]!=':' && (std::isalpha((unsigned char)text[c]) || text[c]==' ' || text[c]=='-'))++c;
             int spaces=0;for(int i=0;i<c;++i)spaces+=text[i]==' ';
@@ -506,7 +506,7 @@ void console_unknown(const char* line,void (*say)(const char*)) {
     say(reply);
 }
 // D26L: tab completion, from the same table and run-time names as the
-// colours (documentation/569-d26l-tab-completion.md).
+// colors (documentation/569-d26l-tab-completion.md).
 namespace {
 std::string lower(std::string s) {for(char& c:s)c=char(std::tolower((unsigned char)c));return s;}
 }

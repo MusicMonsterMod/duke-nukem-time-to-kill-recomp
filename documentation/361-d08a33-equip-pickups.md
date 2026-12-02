@@ -9,7 +9,7 @@ NEVER: nothing is equipped or selected. The user found after testing that
 this already worked for the items, just not the weapons.
 Ammo never switches, as in EDuke32.
 
-## Behaviour
+## Behavior
 
 - **IF NEW**: picking up an unowned weapon draws it through the original
   weapon request, so the stow/draw animation, ammo and HUD are native. The

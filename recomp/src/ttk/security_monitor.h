@@ -13,7 +13,7 @@ namespace ttk {
 inline uint32_t security_tv_copy=0,security_tv_copy_end=0;
 inline bool security_tv_owns(uint32_t address) {return security_tv_copy && address>=security_tv_copy && address<security_tv_copy_end;}
 // Self-lit copies of retail meshes (the console keypad): retail textures,
-// fixed bright colour, drawn without room or dynamic light.
+// fixed bright color, drawn without room or dynamic light.
 inline uint32_t security_glow_copy=0,security_glow_copy_end=0;
 inline bool security_glow_owns(uint32_t address) {return security_glow_copy && address>=security_glow_copy && address<security_glow_copy_end;}
 // The TV mesh (or a self-lit copy) for a mesh the object renderer is about to draw, or 0

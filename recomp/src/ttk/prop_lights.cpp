@@ -1,7 +1,7 @@
 // D41L: props that are light sources (prop_lights.h). See
 // documentation/436-d41l-saloon-light.md.
 //
-// Time to Kill paints its room light into vertex colours; a saloon's
+// Time to Kill paints its room light into vertex colors; a saloon's
 // woodburner and candle chandelier give none. In Modernized (Polymorph):
 //
 // - The iron woodburner (28 vertices, a 540 x 460 body on a pipe, the grate
@@ -16,7 +16,7 @@
 // D57F: an energy crystal (types 176-178) set into a crystal holder other
 // than the one it starts in (the time machine's three holders in OBEY OR
 // DIE) shines there as in its first holder: a light in the
-// colour, reach and strength of the level lamp bound to it there (D41D1 sign
+// color, reach and strength of the level lamp bound to it there (D41D1 sign
 // lamp), at the same offset; it goes when the crystal is taken.
 //
 // Both are found by their model data, so every copy in every level takes
@@ -90,7 +90,7 @@ bool ring_mesh(uint32_t mesh) {
 // D41X: the fire barrel (prop type 220; levels 0 and 5): 20 vertices, the
 // drum (y 374 at the floor up to its open rim at -122, 320 x 276) with a
 // fire cross standing in it up to y -374. The original paints its glow into
-// the room's vertex colours; it gives no light of its own. First vertex
+// the room's vertex colors; it gives no light of its own. First vertex
 // (0, -122, 0), the last (80, 374, -138).
 bool barrel_mesh(uint32_t mesh) {
     uint32_t vp,list;
@@ -131,7 +131,7 @@ bool train_mesh(uint32_t mesh) {
 }
 // D57C: the subway entrance globe lamp (prop type 315; level 0, the two on
 // the posts at the top of the "Subway" stairs): a sphere of 25 vertices,
-// 222 wide and 200 tall about its own centre, its texture a bright yellow
+// 222 wide and 200 tall about its own center, its texture a bright yellow
 // glass (lamp_colour also requires most of it lit: a plain ball with the
 // same mesh would not pass). First vertex (0, -100, 0), the last (29, 100,
 // 29).
@@ -300,14 +300,14 @@ BlinkSlot* blink_slot(uint32_t mesh,bool add) {
     return nullptr;
 }
 // D41Z: the caged wall lamp: a steady light just before its bulb in the
-// bulb's own colour (cage_colour: pale warm white, or red), and a soft halo
+// bulb's own color (cage_colour: pale warm white, or red), and a soft halo
 // over the bulb. Developer: DNTTK_PROP_LIGHT_CAGE="r g b strength radius"
-// (r g b: the colour when the texture cannot be read), DNTTK_PROP_CAGE_AT=
+// (r g b: the color when the texture cannot be read), DNTTK_PROP_CAGE_AT=
 // "z" its model depth, DNTTK_PROP_CAGE_HALO="size level".
 Tune cage_light{{1.0f,0.90f,0.62f},0.8f,1600};
 float cage_at[3]={0,0,-90};
 float cage_halo_size=300,cage_halo_level=60;
-// The colour per lamp model (any thread reads it for the halo): written by
+// The color per lamp model (any thread reads it for the halo): written by
 // the game thread's prop scan.
 struct CageSlot {std::atomic<uint32_t> mesh{0};std::atomic<float> rgb[3]{{1.0f},{0.90f},{0.62f}};};
 CageSlot cage_slots[16];
@@ -315,7 +315,7 @@ const CageSlot* cage_slot(uint32_t mesh) {
     for(const CageSlot& c:cage_slots) if(c.mesh.load(std::memory_order_relaxed)==mesh) return &c;
     return nullptr;
 }
-// The bulb's colour: the mean of the model's lit texels (brightest channel
+// The bulb's color: the mean of the model's lit texels (brightest channel
 // 0.4 and up, read from VRAM through each face's CLUT), scaled to its
 // brightest channel and deepened (power 1.5) so a pale bulb gives a warm
 // light and a red one a red light. False when the texture is not readable.
@@ -360,10 +360,10 @@ bool lamp_colour(uint32_t mesh,unsigned vertices,float rgb[3],float* lit=nullptr
     return true;
 }
 bool cage_colour(uint32_t mesh,float rgb[3]) {return lamp_colour(mesh,26,rgb);}
-// D57C: the subway entrance globe: a light at the globe's centre in its
-// glass's colour (lamp_colour: warm yellow), reaching down the posts to the
+// D57C: the subway entrance globe: a light at the globe's center in its
+// glass's color (lamp_colour: warm yellow), reaching down the posts to the
 // pavement and the stair head, and a soft halo over the globe. Developer:
-// DNTTK_PROP_LIGHT_GLOBE="r g b strength radius" (r g b: the colour when the
+// DNTTK_PROP_LIGHT_GLOBE="r g b strength radius" (r g b: the color when the
 // texture cannot be read), DNTTK_PROP_GLOBE_HALO="size level".
 Tune globe_light{{1.0f,0.82f,0.40f},1.0f,3600};
 float globe_halo_size=460,globe_halo_level=80;
@@ -375,7 +375,7 @@ const GlobeSlot* globe_slot(uint32_t mesh) {
     return nullptr;
 }
 // D57I: the street lamp post: high-pressure sodium, a 90s city street at
-// night. HPS (Philips SON, colour 220: about 1900-2000 K, x 0.540 y 0.420,
+// night. HPS (Philips SON, color 220: about 1900-2000 K, x 0.540 y 0.420,
 // Ra about 20) lies outside sRGB (it clips to 1.0 0.25 0); the eye's night
 // adaptation sees a warm orange-amber with a little pink (the usual
 // rendering is 255 183 76), so the light sits between the two. A lamp 2820
@@ -419,7 +419,7 @@ float pendant_at[3]={0,520,0};
 constexpr float pendant_bulb_at[3]={0,455,0};
 float pendant_halo_size=300,pendant_halo_level=40,pendant_halo_rgb[3]={1.0f,0.90f,0.66f};
 // D57M: the bare bulb: its light just under the glass, and a glow on the
-// bulb (model y 181..302, its centre y 241). Outside an apartment room the
+// bulb (model y 181..302, its center y 241). Outside an apartment room the
 // shaded lamp's warm tungsten. Developer: DNTTK_PROP_LIGHT_BULB="r g b
 // strength radius", DNTTK_PROP_BULB_AT="y", DNTTK_PROP_BULB_HALO="size level r g b".
 Tune bulb_light{{1.0f,0.78f,0.50f},0.5f,2200};
@@ -458,7 +458,7 @@ float delorean_head_halo[2]={260,90},delorean_vent_halo[2]={320,55};
 // D57A: lava gives light. Time to Kill draws its lava as world faces (GOLD
 // AND GUNS: the channel at the bottom of the long hall's pit, level 3 rooms
 // 49-53, a plane at y 6784): a dark orange, flowing texture (mean 71 34 1)
-// under vertex colours painted to a full red (about 255 120 120), which is
+// under vertex colors painted to a full red (about 255 120 120), which is
 // what makes it glow; the walls round it take none of that light. Found by
 // rule, game-wide, once a level (and after each load): a world face is lava
 // when it is flat (every corner at one height), every corner's painted red
@@ -490,7 +490,7 @@ float lava_level(uint32_t ms,uint32_t seed) {
 }
 // D57L (documentation/544-d57l-apartment-mood-lighting.md): lamps follow their
 // room's switch, and the LA apartment's mood.
-// - The game dims a room by its light colour (room record +0x54, 80 80 80 a
+// - The game dims a room by its light color (room record +0x54, 80 80 80 a
 //   plain room): the apartment's switch takes it 60 -> 10. A room under
 //   room_dark_below is switched off: its electric fixtures (the hanging,
 //   caged, globe and street lamps) go out with it, and a table lamp (it
@@ -513,13 +513,13 @@ Tune apartment_table{{1.0f,0.60f,0.32f},0.9f,2300};
 // a low, warm dimmed-tungsten pool, dark at the walls. Developer
 // DNTTK_APARTMENT_BULB="r g b strength radius", DNTTK_APARTMENT_BULB_HALO="size level r g b".
 Tune apartment_bulb{{1.0f,0.58f,0.34f},0.45f,2000};
-float apartment_bulb_halo[5]={300,140,1.0f,0.86f,0.58f};   // hot: Relit's low ambient greys the bulb's own texture
+float apartment_bulb_halo[5]={300,140,1.0f,0.86f,0.58f};   // hot: Relit's low ambient grays the bulb's own texture
 Tune dark_table{{1.0f,0.55f,0.22f},0.80f,2200};
 float dark_table_halo[4]={45,1.0f,0.62f,0.30f};
 // The look each lamp's halo takes, worked out by the draw itself (1 an
 // apartment lamp, 2 switched off, 0 as before): the scan records each lamp's
 // prop, model, room and whether it is an apartment room, and the draw reads
-// the room's light colour from RAM as it draws. (A look published by the
+// the room's light color from RAM as it draws. (A look published by the
 // light pass went stale whenever that pass did not run - the pause and save
 // screens, and the image after each rescan - and the old halo showed round a
 // switched-off lamp; user, 2026-11-22.)
@@ -561,7 +561,7 @@ int look_of(uint32_t o,uint32_t mesh) {
 // flash sparks" (halo levels), DNTTK_PROP_TRAIN_TRACE=1 (state changes).
 Tune train_lamps{{1.0f,0.45f,0.06f},0.7f,1300};     // a bumper cluster (amber, red, amber)
 Tune train_beam{{1.0f,0.80f,0.50f},1.6f,8000};      // the headlight, well ahead of the nose (it lights the tunnel, not its own cab)
-Tune train_beacon{{0.14f,0.76f,1.0f},1.2f,3000};    // the cyan roof beacon (the D41D1 sign lamp's colour); D41AB: its strength at shade 0
+Tune train_beacon{{0.14f,0.76f,1.0f},1.2f,3000};    // the cyan roof beacon (the D41D1 sign lamp's color); D41AB: its strength at shade 0
 // D41AB: a prop light's style. duke: Duke Nukem 3D's random light (SE 4,
 // duke_flicker.h): hitag, lit shade (+0..15 a flash), unlit shade; the light
 // and its halo take the level together. steady: 1. Developer:
@@ -638,7 +638,7 @@ TrainLook train_look(uint32_t ms) {
     l.beacon*=prop_style_level(train_beacon_style);
     return l;
 }
-// D57G: the iron ring's five candles (one light at the ring's centre, among
+// D57G: the iron ring's five candles (one light at the ring's center, among
 // the flames) and its fill on the hall below.
 Tune ring_light{{1.0f,0.80f,0.52f},0.9f,2400};
 Tune ring_fill{{1.0f,0.74f,0.46f},0.6f,6000};
@@ -649,7 +649,7 @@ Tune ring_fill{{1.0f,0.74f,0.46f},0.6f,6000};
 Tune atomic_light{{0.42f,0.82f,1.30f},0.85f,1700};
 float atomic_halo[2]={380,90};   // D57N: size, level (developer DNTTK_ATOMIC_HALO="size level")
 // D57F: an energy crystal away from its first holder, when the level binds
-// no lamp of its type (a custom level): the D41D1 sign scan's colours.
+// no lamp of its type (a custom level): the D41D1 sign scan's colors.
 Tune crystal_red{{1.00f,0.09f,0.36f},1.0f,1791},crystal_blue{{0.26f,0.19f,1.00f},1.0f,1758},crystal_green{{0.31f,1.00f,0.25f},1.0f,1710};
 struct PickupLight {uint16_t type;const Tune* tune;float lift;};
 const PickupLight pickup_lights[]={{581,&atomic_light,260}};
@@ -665,19 +665,19 @@ float flame_w=40,flame_h=84,flame_rgb=175,halo_size=240,halo_rgb=80;
 // "size level y") reads as candlelight from the hall below.
 float ring_halo_size=420,ring_halo_rgb=70,ring_halo_y=500;
 // D57F: the machine's top. The game lights it nearly white over a dark room,
-// so the whole metal read as a lamp; its colours are scaled to
-// portal_top_tone, and the light comes from its centre between the claws,
+// so the whole metal read as a lamp; its colors are scaled to
+// portal_top_tone, and the light comes from its center between the claws,
 // over the pad: a live light there (portal_light) and a soft glow at that
 // point (developer: DNTTK_PROP_PORTAL_TOP="tone size level y").
 float portal_top_tone=0.6f,portal_top_halo=520,portal_top_level=95,portal_top_y=260;
-// Its light, in the pad lamp's colour (the D41D1 sign lamp of type 179),
-// from the centre between the claws onto them and down to the pad
+// Its light, in the pad lamp's color (the D41D1 sign lamp of type 179),
+// from the center between the claws onto them and down to the pad
 // (developer: DNTTK_PROP_LIGHT_PORTAL).
 Tune portal_light{{0.35f,0.63f,1.00f},0.9f,1900};
 float portal_breath(uint32_t ms) {return 0.925f+0.075f*std::sin((float)(ms/1000.0*2*pi/3.0));}
 // Model points (y down; the stove's door faces model +z).
 // D41Q: each arm plane maps texture u 96 at its outer corner to u 127 at the
-// column; the candle is texel column u 100 (centre 100.5), its tip the top
+// column; the candle is texel column u 100 (center 100.5), its tip the top
 // row (v 64, y -212). So a candle stands 26.5/31 of the arm's length out:
 // radius 766 on the 896 arm (D41L had 795, one texel outward).
 float candle_at_u=(127-100.5f)/31,candle_y=-212;
@@ -729,7 +729,7 @@ void place(double out[3],const double prop[3],double yaw,const float m[3]) {
 // floor. Each such model gets a copy whose bottom corners go down to the
 // floor under the lowest of its copies (the others sink into the floor,
 // unseen); the car keeps its height. The floor: the nearest flat world face
-// of the room under the stand's centre. Developer: DNTTK_DELOREAN_STANDS=0
+// of the room under the stand's center. Developer: DNTTK_DELOREAN_STANDS=0
 // keeps them as they are; DNTTK_PROP_LIGHT_TRACE=1 reports them.
 bool stands_enabled() {const char* e=std::getenv("DNTTK_DELOREAN_STANDS");return !(e && e[0]=='0');}
 // The height (y, down positive) of the nearest flat face of the room at or
@@ -817,7 +817,7 @@ void build_stands(uint32_t car,uint32_t room) {
     for(const Need& nd:needs) {
         if(count>=6) break;
         const unsigned nv=psx_mod_read_byte(nd.mesh+6);const uint32_t vp=psx_mod_read_word(nd.mesh+0x10);
-        const uint32_t bytes=0x18+nv*8+nv*4+16;   // header, corners, the colour words after them
+        const uint32_t bytes=0x18+nv*8+nv*4+16;   // header, corners, the color words after them
         if(used+bytes>prop_stand_block_size) break;
         const uint32_t copy=prop_stand_block+used,verts=copy+0x18;used+=(bytes+15)&~15u;
         for(uint32_t i=0;i<0x18;i+=4) psx_mod_write_word(copy+i,psx_mod_read_word(nd.mesh+i));
@@ -882,7 +882,7 @@ void scan_props() {
             } else if(kind==prop_light_cage) {
                 // D41Z: a lamp the level's lamp file binds to this prop (a
                 // D41D1 sign lamp: level 5's red ones) keeps that lamp alone.
-                // The model's colour first: the halo uses it either way.
+                // The model's color first: the halo uses it either way.
                 CageSlot* slot=nullptr;
                 for(unsigned i=0;i<cage_models && !slot;++i) if(cage_slots[i].mesh.load(std::memory_order_relaxed)==mesh) slot=&cage_slots[i];
                 if(!slot && cage_models<16) {
@@ -900,7 +900,7 @@ void scan_props() {
                 if(slot) for(int c=0;c<3;++c) e.own.rgb[c]=slot->rgb[c].load(std::memory_order_relaxed);
                 emitters.push_back(e);++cages;
             } else if(kind==prop_light_globe) {
-                // D57C: the colour and the lit check, once per model.
+                // D57C: the color and the lit check, once per model.
                 GlobeSlot* slot=nullptr;
                 for(unsigned i=0;i<globe_models && !slot;++i) if(globe_slots[i].mesh.load(std::memory_order_relaxed)==mesh) slot=&globe_slots[i];
                 if(!slot && globe_models<8) {
@@ -911,7 +911,7 @@ void scan_props() {
                     slot->lit.store(read && lit>=0.4f,std::memory_order_relaxed);
                     slot->mesh.store(mesh,std::memory_order_relaxed);
                     if(std::getenv("DNTTK_PROP_LIGHT_TRACE"))
-                        std::fprintf(stderr,"[TTK prop light] globe model %08x colour %.2f %.2f %.2f lit %.2f (read %d)\n",mesh,rgb[0],rgb[1],rgb[2],lit,(int)read);
+                        std::fprintf(stderr,"[TTK prop light] globe model %08x color %.2f %.2f %.2f lit %.2f (read %d)\n",mesh,rgb[0],rgb[1],rgb[2],lit,(int)read);
                 }
                 if(!slot || !slot->lit.load(std::memory_order_relaxed)) continue;
                 const int32_t at[3]={(int32_t)p[0],(int32_t)p[1],(int32_t)p[2]};
@@ -962,7 +962,7 @@ void scan_props() {
                 place(e.p,p,yaw,delorean_head_at);e.tune=&delorean_head;e.steady=true;emitters.push_back(e);
                 place(e.p,p,yaw,delorean_vent_at);e.tune=&delorean_vent;e.seed=o+1;emitters.push_back(e);++deloreans;
             } else if(kind==prop_light_portal_top) {
-                // D57F: the light is the centre between the claws, not the metal.
+                // D57F: the light is the center between the claws, not the metal.
                 const float at[3]={0,portal_top_y,0};
                 place(e.p,p,yaw,at);e.tune=&portal_light;e.portal=true;emitters.push_back(e);
             } else if(kind==prop_light_stove) {
@@ -986,7 +986,7 @@ void scan_props() {
     if(std::getenv("DNTTK_PROP_LIGHT_TRACE"))
         std::fprintf(stderr,"[TTK prop light] level %u: %zu stoves, %zu chandeliers, %zu rings, %zu fire barrels, %zu barricades, %zu caged lamps (%zu lit by the level file), %zu globes, %zu street lamps, %zu table lamps, %zu hanging lamps, %zu bare bulbs, %zu candle stands, %zu DeLoreans, %zu lights\n",scan_level,stoves,chandeliers,rings,barrels,barricades,cages,cages_bound,globes,street_lamps,table_lamps,pendants,bulbs,candle_stands,deloreans,emitters.size());
     if(std::getenv("DNTTK_PROP_LIGHT_TRACE")) for(const CageSlot& c:cage_slots) if(const uint32_t m=c.mesh.load(std::memory_order_relaxed))
-        std::fprintf(stderr,"[TTK prop light] caged lamp model %08x colour %.2f %.2f %.2f\n",m,c.rgb[0].load(),c.rgb[1].load(),c.rgb[2].load());
+        std::fprintf(stderr,"[TTK prop light] caged lamp model %08x color %.2f %.2f %.2f\n",m,c.rgb[0].load(),c.rgb[1].load(),c.rgb[2].load());
     for(Emitter& e:emitters) if(e.blink_mesh || e.cage) e.tune=&e.own;   // after the moves
     // D57L: apartment rooms (holding a hanging lamp, D57M: or a bare bulb) and the halo slots.
     std::vector<uint32_t> apt;
@@ -1002,7 +1002,7 @@ void scan_props() {
     }
     for(unsigned i=slots;i<16;++i) look_slots[i].mesh.store(0,std::memory_order_relaxed);
 }
-// D57L: the room's light colour (+0x54, its red byte; 0x80 a plain room).
+// D57L: the room's light color (+0x54, its red byte; 0x80 a plain room).
 unsigned room_light(uint32_t table,uint32_t rooms,uint32_t room) {
     if(room>=rooms) return 0x80;
     return psx_mod_read_byte(table+88*room+0x54);
@@ -1034,7 +1034,7 @@ void blink_update() {
 // again while the level's textures are not yet in VRAM).
 std::vector<Emitter> lava;
 uint32_t lava_level_seen=~0u,lava_loads_seen=~0u,lava_frame=0;unsigned lava_tries=0;bool lava_pending=false;
-// The mean colour (0..1) of a world texture entry's texels (its UV box,
+// The mean color (0..1) of a world texture entry's texels (its UV box,
 // through its CLUT); false when nothing readable is there (not loaded yet).
 // It reads the level's VRAM snapshot that the neon scan (or, in LIGHTING
 // ORIGINAL, D57F's share) already takes a moment after each load, delivered
@@ -1083,7 +1083,7 @@ void scan_glow_flips(uint32_t level) {
     struct Face {uint32_t record;uint32_t key;int dir;};   // key: page << 16 | clut; dir: +1 v grows downward
     std::vector<Face> faces;
     std::vector<std::pair<uint32_t,float>> gradient;   // per key: brighter quarter / darker quarter (0: not read, or not a fiery glow)
-    std::vector<std::array<float,3>> glow_rgb;          // per key: the brighter quarter's colour
+    std::vector<std::array<float,3>> glow_rgb;          // per key: the brighter quarter's color
     for(uint32_t r=0;r<rooms;++r) {
         const uint32_t a=table+88*r;
         const double org1=(double)(int32_t)psx_mod_read_word(a+4);
@@ -1447,7 +1447,7 @@ unsigned publish(PSXModLight* out,unsigned room,bool (*shown)(uint32_t)) {
         e.standing=0;e.broke_ms=ms;
         std::fprintf(stderr,"[TTK prop light] %s light goes out: its prop %08x broke\n",e.fire?"fire":e.portal?"portal":e.blink_mesh?"barricade lamp":e.cage?"caged lamp":"candle",e.ref.o);
     }
-    // D57L: each lamp's room switched off or not (the game's room light colour);
+    // D57L: each lamp's room switched off or not (the game's room light color);
     // an electric fixture in a dark room gives no light (a table lamp turns low).
     {
         const uint32_t table=psx_mod_read_word(0x800da454),rooms=psx_mod_read_word(0x800da47c);
@@ -1645,7 +1645,7 @@ unsigned glows(uint32_t mesh,int kind,PropGlow* out,unsigned max) {
             out[n++]=billboard(x,candle_y-30,z,halo_size,halo_size,0.5f,0,prop_halo_u,0,prop_halo_w,prop_halo_h,halo_rgb*k,halo_rgb*k,halo_rgb*k);
         }
     } else if(kind==prop_light_portal_top) {
-        // A slow breath, about 0.85..1.0 (3 s), in the pad lamp's colour.
+        // A slow breath, about 0.85..1.0 (3 s), in the pad lamp's color.
         const float l=portal_top_level*portal_breath(ms);   // in step with its light
         if(n<max) out[n++]=billboard(0,portal_top_y,0,portal_top_halo,portal_top_halo,0.5f,0,prop_white_halo_u,0,prop_white_halo_w,prop_white_halo_h,l*0.55f,l*0.80f,l);
     } else if(kind==prop_light_barricade) {
@@ -1659,14 +1659,14 @@ unsigned glows(uint32_t mesh,int kind,PropGlow* out,unsigned max) {
         }
     } else if(kind==prop_light_cage) {
         // D41Z: a soft warm-white halo over the bulb, just before its bars.
-        // In the bulb's colour (a lamp the level file lights keeps the halo too).
+        // In the bulb's color (a lamp the level file lights keeps the halo too).
         const CageSlot* c=cage_slot(mesh);
         const float r=c?c->rgb[0].load(std::memory_order_relaxed):cage_light.rgb[0],g=c?c->rgb[1].load(std::memory_order_relaxed):cage_light.rgb[1],
                     b=c?c->rgb[2].load(std::memory_order_relaxed):cage_light.rgb[2];
         if(n<max) out[n++]=billboard(0,0,-40,cage_halo_size,cage_halo_size,0.5f,0,prop_white_halo_u,0,prop_white_halo_w,prop_white_halo_h,
                                      cage_halo_level*r,cage_halo_level*g,cage_halo_level*b);
     } else if(kind==prop_light_globe) {
-        // D57C: a soft halo over the globe in its glass's colour.
+        // D57C: a soft halo over the globe in its glass's color.
         const GlobeSlot* g=globe_slot(mesh);
         if(g && g->lit.load(std::memory_order_relaxed) && n<max)
             out[n++]=billboard(globe_at[0],globe_at[1],globe_at[2],globe_halo_size,globe_halo_size,0.5f,0,prop_white_halo_u,0,prop_white_halo_w,prop_white_halo_h,

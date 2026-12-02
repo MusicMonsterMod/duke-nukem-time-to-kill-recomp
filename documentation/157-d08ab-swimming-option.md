@@ -6,7 +6,7 @@ backlog job for a menu toggle between modern and original
 swimming. Executable
 `c7557a215c099cfb6ae10484af3555b869a1c7acb627bd0ab72506d246922508`.
 
-## Behaviour
+## Behavior
 
 A SWIMMING row in OPTIONS > MODERNIZED, after LANDING: MODERN (default) /
 ORIGINAL, live (`ttk_live_env`), saved in the profile (`swimming`, schema
@@ -70,5 +70,5 @@ migration 32 -> 33, CLI / env, Vanilla, invalid value, terminal menu).
 
 - The deep-wade (80/81) ORIGINAL band was checked by the native test, not
   measured in the lab (the save starts in land-gait water).
-- The menu description shows the MODERN meaning only, as the neighbouring
+- The menu description shows the MODERN meaning only, as the neighboring
   rows do.

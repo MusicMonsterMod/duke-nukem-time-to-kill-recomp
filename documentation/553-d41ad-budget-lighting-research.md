@@ -113,7 +113,7 @@ light's distance from the plane).
   per vertex (the chart is planar, so the UV interpolates exactly) and per
   triangle (the eye's side of a plane is constant over it).
 - One composited RGBA8 lightmap: the steady light plus every lamp channel at
-  its current colour, so the pixel reads one texel instead of chart, steady,
+  its current color, so the pixel reads one texel instead of chart, steady,
   channel and lamp textures. Flickering and breakable lamps are re-composited
   on the CPU for their texels only (Quake's lightstyles), dirty sub-rectangles
   uploaded.
@@ -125,7 +125,7 @@ light's distance from the plane).
   Quake dlights added into the lightmap texels on the CPU (A2: cheaper on the
   GPU, but every redraw worker's picture needs the texels of its own snapshot;
   more work and more risk).
-- Models: one colour from the floor's lightmap a model (D41P), on the CPU.
+- Models: one color from the floor's lightmap a model (D41P), on the CPU.
 - Estimated +3 to +5 over ORIGINAL (the `bake0` plumbing +3.5 less the lean
   batches, plus one cache-friendly RGBA8 fetch); lamps and fixtures keep
   their baked pools and wall shadows, blasts and flashes stay lit. No live
@@ -137,7 +137,7 @@ light's distance from the plane).
 ### B. Glows only (Quake's `gl_flashblend`)
 
 GLQuake's cheap path: each dynamic light is an untextured, additive,
-camera-facing disc (radius 0.35 x the light's, orange centre fading to black,
+camera-facing disc (radius 0.35 x the light's, orange center fading to black,
 depth writes off), and no surface is lit. Here: ORIGINAL's shader everywhere,
 the existing halos (D41M, D57) and new glows for blasts and flashes.
 

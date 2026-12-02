@@ -31,14 +31,14 @@ the puff. `0x8006d848` finds the room for the point and calls `0x800a291c`
 the head of the active list `0x800e1ef8` (`+0` next, `+4` prev). Pool base
 `*0x800c5984`, count `*0x800c5988` (96; at most 256). Record: `+8` flags (bit
 0 persistent), `+0xc` scale matrix (size, size, 4096), `+0x20..+0x28` the
-position (exactly the puff's point), `+0x2c` flags, `+0x30` colour, `+0x34`
+position (exactly the puff's point), `+0x2c` flags, `+0x30` color, `+0x34`
 texture, `+0x38` room. Far walls got no hole in the lab (the room lookup).
 
 ## Outcome (second pass, current)
 
 User playtest of the first pass: it looked worse. A
-hole travelling across the wall with its smoke reads worse than smoke
-travelling onto a fixed hole: anything that moves relative to the wall looks
+hole traveling across the wall with its smoke reads worse than smoke
+traveling onto a fixed hole: anything that moves relative to the wall looks
 wrong. The underlying cause is the high-refresh world delay (50-90 ms, D10H5),
 not hitscan. EDuke32 (research/eduke32) turns the view every drawn frame
 (`drawframe_do` -> `P_GetInput` -> `P_UpdateAngles`), blends the world between
@@ -113,7 +113,7 @@ path. `ttk-aim-test recomp/disc/SLUS_005.83` and `ttk-input-test` pass.
 
 - The pair still settles from the crosshair back to the real hit over about
   0.15 s after the first 0.1 s (D49A timing); now the hole travels with its
-  smoke instead of the smoke travelling onto the hole. If the moving hole
+  smoke instead of the smoke traveling onto the hole. If the moving hole
   reads worse in play, the alternatives are a shorter settle (developer
   `DNTTK_IMPACT_SPARK_HOLD` / `DNTTK_IMPACT_SPARK_FADE`) or leaving bullet
   puffs at the real hit.

@@ -18,16 +18,16 @@ copies as empty air. This job closes those paths.
 The radius damage `0x800a9bf8` (blasts) and the flame damage `0x800a9ee0`
 share one shape:
 
-- a0 the centre (an s32 x, y, z vector), a1 the radius, the source at sp+0x10;
-- the centre's room (`0x8005d790`, room table `*0x800da454`, 0x58 bytes) and
-  each neighbour through its portal list (+0x38, count byte +0x30, 0x24-byte
+- a0 the center (an s32 x, y, z vector), a1 the radius, the source at sp+0x10;
+- the center's room (`0x8005d790`, room table `*0x800da454`, 0x58 bytes) and
+  each neighbor through its portal list (+0x38, count byte +0x30, 0x24-byte
   entries, room +0xe, entries with flag 2 skipped);
 - in each room both actor lists (+0x48, +0x4c) are walked
   (`0x800a9534` for blasts, `0x800a9d98` for flames) and each actor is tested
   by `0x800a9390`: `|actor+4 - centre|^2 < radius^2 + R^2`, R the actor's own
   size (the largest sphere of its list +0x44, or its model's +0x12; types
   with flag 0x2000 hold a part list there). A blast also needs a clear line
-  from the centre to the actor: `0x80060980(centre, actor+4, ...)`, non-zero
+  from the center to the actor: `0x80060980(centre, actor+4, ...)`, non-zero
   when blocked. Flames have no line test.
 - The hit goes through the type's handler table `0x800c5ecc`.
 
@@ -124,7 +124,7 @@ argument or RAM, for Duke, enemy and chained sources), `ttk-aim-test`,
   `area_blocked` (blast line refused), `area_skipped` (enemy sources),
   `aim_copies`, `beam_wakes`, `beam_fail`.
 - `DNTTK_FAR_TRACE=1`: each blast and flame call (caller, source, radius,
-  centre) and each copy in reach, with the nearest copy per call.
+  center) and each copy in reach, with the nearest copy per call.
 - Console `farhits hold N|off` (developer, session only): the spawner never
   creates row N; only a far hit wakes it.
 - `DNTTK_FAR_WAKE=0` and `farhits off` turn every far wake off, as before.
@@ -136,8 +136,8 @@ User, 2026-11-29 accepted.
 
 - The chained-barrel path (`0x80096c9c`) and enemy sources were not seen in
   the lab; both follow from the caller and source checks above.
-- The original walk reaches only the centre's room and its direct
-  neighbours. A copy inside the reach but in a room farther along wakes
+- The original walk reaches only the center's room and its direct
+  neighbors. A copy inside the reach but in a room farther along wakes
   unhurt (an ordinary dormant enemy, as after a near miss); the walk does
   not reach it.
 - Frame cost: each blast or flame entry costs the code checks plus one pass

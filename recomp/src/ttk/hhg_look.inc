@@ -17,14 +17,14 @@
 // Here the held and thrown meshes are rewritten in place (main RAM, inside
 // their own vertex and face storage, which the pickup's fit) with the pickup's
 // faces and vertices: the thrown mesh gets the pickup scaled to the thrown
-// mesh's original height, standing where it stood (base at its base, centred
+// mesh's original height, standing where it stood (base at its base, centered
 // across); the held mesh gets that with the transform that took the thrown
 // mesh to the held one, solved from their 42 matching vertices (least squares,
 // refused unless every vertex fits within 8 units). Faces, texture and CLUTs
 // are the pickup's own, so the grenade in the hand, in flight and on the floor
 // is one object at the game's own sizes. Models load with each level, so this
 // runs again after every level or savestate load (a converted mesh is
-// recognised and left alone).
+// recognized and left alone).
 //
 // D08A51: OPTIONS > ADVANCED > HOLY HAND GRENADE (DNTTK_HHG_LOOK, read live):
 // ACCURATE (the default) converts as above, ORIGINAL keeps the game's own
@@ -305,7 +305,7 @@ static void hhg_look_update() {
         worst=std::max(worst,std::fabs(M[k][0]*vt[i][0]+M[k][1]*vt[i][1]+M[k][2]*vt[i][2]+M[k][3]-vh[i][k]));
     hhg_fit_error=worst;
     if(worst>8) {hhg_refuse(4);return;}
-    // The pickup in the thrown frame: the thrown mesh's height, base and centre.
+    // The pickup in the thrown frame: the thrown mesh's height, base and center.
     double tlo[3]={1e9,1e9,1e9},thi[3]={-1e9,-1e9,-1e9},plo[3]={1e9,1e9,1e9},phi[3]={-1e9,-1e9,-1e9};
     for(auto& q:vt)for(int k=0;k<3;++k){tlo[k]=std::min(tlo[k],q[k]);thi[k]=std::max(thi[k],q[k]);}
     for(auto& q:vp)for(int k=0;k<3;++k){plo[k]=std::min(plo[k],q[k]);phi[k]=std::max(phi[k],q[k]);}

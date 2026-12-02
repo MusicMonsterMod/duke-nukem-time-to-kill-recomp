@@ -113,7 +113,7 @@ candle lamps on prop type 376, strength 1.0, radius 2545) are baked lamps
 **Showcase room** (`club_lights.inc`, `relit.inc`; by model, game-wide): a
 room holding the DeLorean is a showcase room. In RELIT its painted light is
 turned down to 35% (it follows `lamp props off|on`), and its other lamps (the
-level file's: the two torches) shine at 45% of their colour, set before the
+level file's: the two torches) shine at 45% of their color, set before the
 bake reads them (so the level re-bakes once; `lamp save` writes the file's
 values back). Developer: `DNTTK_SHOWCASE_AMBIENT`, `DNTTK_SHOWCASE_LAMPS`
 (percent). The trace line `[TTK showcase]` counts the rooms and lamps.
@@ -122,7 +122,7 @@ values back). Developer: `DNTTK_SHOWCASE_AMBIENT`, `DNTTK_SHOWCASE_LAMPS`
 the car rests on four crates (prop type 237, one model `0x80128048`, 8
 vertices, 262 x 125 x 268, bottom at model y 0). Their bottoms are at y 927
 (three) and 894 (one), the cave floor at 1024: 97 and 130 in the air. The
-rule: a prop under the car's body (within 1300 of its centre) whose top meets
+rule: a prop under the car's body (within 1300 of its center) whose top meets
 the car's underside (within 64) is a stand; the floor under it is the nearest
 flat world face of the room. Its model gets a copy whose bottom corners go
 down to the floor under its highest copy (+8 into the floor; the lower

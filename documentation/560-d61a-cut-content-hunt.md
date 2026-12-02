@@ -18,7 +18,7 @@ files, sounds, speech, photographs and RAM dumps are under `research/d61a/`
 | **online** | already described in a public source |
 
 The recomp runs the original's code, so **memory** and **seen** results are the
-original's behaviour unless a Modernized feature touches them (named where it
+original's behavior unless a Modernized feature touches them (named where it
 does). The key RAM facts were also read on the original game (section
 "Checked on the original game").
 
@@ -112,7 +112,7 @@ standard VAB bank.
   `group << 12 | index` (index `& 0x7ff`; `0x8006b270` and its siblings take
   the id). Entry byte 0 is the VAB program, byte 1 the tone, bytes 6-7 the
   playback rate in Hz (8000-16000), byte 4 bit `0x80` disables the entry.
-  Every tone's centre note is 64.
+  Every tone's center note is 64.
 - **Groups.** 0-7 are common to all levels (group 0 the menu sounds), 8-27
   level-specific, 28 (`0x1c`, 11 entries) the gadget sounds. The jetpack's
   open/close (`0x8003fffc`) plays `0x1c007`; the cluster at
@@ -245,7 +245,7 @@ items (Mortimer: True Grit's stone altars held a STONE KEY in July).
   converts the meshes in every level, hidden ones included).
 - **A side effect of that fix (seen):** in Modern 4 the converted grenade in
   Duke's hand draws magenta. The pickup's CLUTs (`0xc7a`/`0xcba`) hold other
-  colours in that level's VRAM. Filed under D61B.
+  colors in that level's VRAM. Filed under D61B.
 
 ## 9. The hidden creatures (memory, seen)
 

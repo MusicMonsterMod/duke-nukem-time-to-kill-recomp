@@ -49,7 +49,7 @@ authenticated by tag and body; any other overlay still fails closed. See
 ## Verified state and units
 
 Addresses are KSEG0; trace physical addresses compare after masking with
-`0x1fffffff`. Position values are signed raw game units, not metres or feet.
+`0x1fffffff`. Position values are signed raw game units, not meters or feet.
 
 | State | Address/offset | Evidence |
 | --- | --- | --- |

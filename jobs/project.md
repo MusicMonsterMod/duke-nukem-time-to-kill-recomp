@@ -33,7 +33,7 @@ Art direction (2026-10-06): the user will hand-make original, openly licensed
 icons in the TTK style for mission items, keys/key cards and steroids. The disc
 has no 2D art for those. Fonts, digits, buttons and HUD sprites remain disc-derived.
 User: the project goes fully open, so the Duke fonts must be removed and
-replaced with 1:1 analogues. Font picker built; waiting for the user's
+replaced with 1:1 analogs. Font picker built; waiting for the user's
 font/palette choices per use (see work log).
 
 **User request, 2026-10-06.** The font assets and similar files move into a
@@ -72,7 +72,7 @@ build. Missing from the fresh build (present only in the ignored
      tracked in the repo;
    - (c) an optional "supply your own Duke Nukem 3D files" import with a
      documented path, falling back to (a) or (b).
-   Do not publish Duke 3D-derived art without a licence that permits it.
+   Do not publish Duke 3D-derived art without a license that permits it.
 3. `check_repo.py` and the docs updated so the build never reads `research/`,
    and the README states exactly what a clone plus a disc gives.
 4. Re-run the fresh-clone test (empty folder, README steps only, owned disc)
@@ -82,7 +82,7 @@ build. Missing from the fresh build (present only in the ignored
 **Acceptance:** a fresh clone, plus the README steps and an owned USA disc,
 produces a build with the message font, inventory icons and digits (by the
 chosen route) and no dependency on `research/`. No retail or third-party art
-is committed without a permitting licence. The user confirms the look.
+is committed without a permitting license. The user confirms the look.
 
 ### D24B - Savestate menu (F7) dressed in the TTK fonts and disc art
 
@@ -310,7 +310,7 @@ approved README; a saved copy is
 - Screenshots: a few of our own captures from this build, captioned with the
   feature they show; no FMV frames, box art or menu art; compressed, modest
   resolution. Link videos rather than hosting them.
-- Extras only when public domain or open licence (U.S. government photos,
+- Extras only when public domain or open license (U.S. government photos,
   SIL OFL fonts), always credited.
 - Disclaimer: unofficial, not affiliated (Gearbox, 3D Realms, n-Space, GT
   Interactive, Sony); images removed on a rights holder's request.
@@ -343,7 +343,7 @@ under ignored `research/` and `recomp/analysis/`):
   `survey.py`, private profile, card and savestate copies, port 9371).
   Offscreen real GPU, `screenshot` gives the 4x internal render (2728x960,
   scale to 16:9); `present_shot` is only the 1024x576 window. Facing-camera
-  portraits: `run_shot.py` (private launcher copy) honours
+  portraits: `run_shot.py` (private launcher copy) honors
   `D31_WEAPON_AIM=none` so Modernized stops turning Duke with the camera;
   `front(off, pitch)` orbits to his front; Fire (bound to Q) shoots toward
   the lens. Levels via debug `level N`, `cheat=dnkroz` for the shoot.
@@ -369,7 +369,7 @@ icon role (README now, executable and window in D32).
 
 **Acceptance:** the user approves the images and README text; it renders
 well on GitHub in light and dark and on a phone; every image is our capture
-or public domain/open licence and credited;
+or public domain/open license and credited;
 `scripts/ci/check_repo.py` passes.
 
 **Concept 10 (2026-11-24).** User: the README had got ahead of
@@ -480,7 +480,7 @@ Vanilla moves to Modernized once with a notice. Implemented and verified, see
 **Review questions:**
 
 1. Should a plain launch always mean Modernized, or the remembered profile
-   (today's behaviour)? Should `--vanilla` be one-shot (not saved) or
+   (today's behavior)? Should `--vanilla` be one-shot (not saved) or
    saved like `--mode`?
 2. Keep `--mode` as an alias, deprecate it, or remove it; does a matching
    `--modernized` exist for symmetry?
@@ -493,9 +493,9 @@ Vanilla moves to Modernized once with a notice. Implemented and verified, see
    scripts, the debug ports, `DNTTK_*` env passing) and CI.
 7. Docs and rules: AGENTS.md and the skills' "Modernized is optional"
    wording needs the user's approval to change; Vanilla must still be fully
-   available and untouched in behaviour.
+   available and untouched in behavior.
 
-**Acceptance:** the user approves the decided behaviour; launcher, profiles,
+**Acceptance:** the user approves the decided behavior; launcher, profiles,
 tests and docs agree with it; Vanilla remains reachable and unchanged in
 play; `scripts/ci/check_repo.py` and the launcher tests pass.
 
@@ -516,7 +516,7 @@ and the frame rate is about 30-60 instead of 120. Leaving goes through the
 original results screen and back out through the two-player setup pages. The
 whole flow is disconnected from the modern experience.
 
-**Vision:** keep the original local two-player game, modernised (controllers,
+**Vision:** keep the original local two-player game, modernized (controllers,
 independent movement / camera / aim per player, our renderer, smooth
 pacing), and build towards online play where each player has a full-screen
 view on their own machine, with self-hosted matches (LAN, direct IP, a
@@ -529,7 +529,7 @@ only if the engine allows it.
    cameras, viewports, rendering, arenas, characters, rules) and why it
    bypasses the modern input, rendering and frame rate.
 2. Modern local split-screen options.
-3. Online feasibility: architecture, replication or synchronisation,
+3. Online feasibility: architecture, replication or synchronization,
    prediction, latency, combat, match lifecycle, timing changes, player
    count.
 4. Hosting, connectivity, security and trust model.
@@ -555,7 +555,7 @@ references.
 - psxrecomp already ships MIT-licensed input-sync netplay (`recomp-net`,
   `retcomm-rbengine`: delay-sync, rollback, LAN, direct IP, ICE, digests). It
   is disabled in our build and has no encryption.
-- Recommendation: deterministic input-synchronised play of the game's own
+- Recommendation: deterministic input-synchronized play of the game's own
   two-player mode, with per-peer presentation through D17 replay (own view
   full screen). Modern controls become a synced per-tick intent record. Use a
   self-hostable input relay and authenticated encryption for internet
@@ -854,8 +854,8 @@ now links but aborts at `modern_controls_native.cpp:2190`
 reverted, so a later accepted job changed what that case expects (or the test
 state no longer models it). Everything after it, including the weapon-group
 cases (D08A54's new slot-6 order), does not run. Scope as D59: find which
-accepted change moved the behaviour and update the expectation to the
-accepted behaviour, never the code to the old test; then run the remaining
+accepted change moved the behavior and update the expectation to the
+accepted behavior, never the code to the old test; then run the remaining
 cases and fix or list what fails. Consider also building the native targets in
 CI where they can run without retail data.
 
@@ -994,7 +994,7 @@ No free camera (Q4: declined). Cut-content leads on file: level indices 4 and 13
 (`XXX`), 14 (animation test), 15-20 (two-player arenas) and 30-31 (note 101;
 note 185 calls index 4 "the Reaper", to be settled); the GOLD AND GUNS
 skeleton key with no item or lock (note 517). Each find is checked on the
-original game (DuckStation portable copy), labelled by evidence and searched
+original game (DuckStation portable copy), labeled by evidence and searched
 online before it is called undocumented.
 
 
@@ -1174,7 +1174,7 @@ artifact for the user's read (local copy `research/d61b/plan/`, untracked):
   Grenade draws magenta in Modern 4 (the D08A47 rewrite's CLUTs, ours); plus
   items 1-2 above (sounds).
 - **Ask:** True Grit room 27's flat green polygon over the channel; Modern 4
-  room 44, grey on every face. Not defects: tour shots with the camera inside a
+  room 44, gray on every face. Not defects: tour shots with the camera inside a
   wall (True Grit room 18).
 - **Order:** 1 sounds for all five levels as one load-time system; 2 the
   grenade; 3 sky and textures, each checked on the original (DuckStation copy)
@@ -1222,17 +1222,17 @@ water not checked on the original; room 44's water not located; offscreen
 llvmpipe.
 
 Work log, 2026-11-26 (totem head): the user: the totem head should look like
-one of the Draks, coloured to match the totem pole (the wings were fine).
+one of the Draks, colored to match the totem pole (the wings were fine).
 The head's 20 faces had taken the wing
 painting; they now take the lizard guardian's own head profile and scales
-from True Grit's VRAM, recoloured into the totem's gold ramp, UVs projected
+from True Grit's VRAM, recolored into the totem's gold ramp, UVs projected
 from the disc's vertices (`build_ttk_look.py` mode 2, explicit UVs). Checked
 first: neither the totem's geometry nor its texture is a Drak's (no mesh or
-recoloured texture match in any level). In game: 20 faces on the new block,
+recolored texture match in any level). In game: 20 faces on the new block,
 8 on the wings, teeth and crest unchanged.
 
 Work log, 2026-11-26 (sky): the user: shipped skies never have clouds
-rotating in the centre, only at the edges, GOLD AND GUNS being the
+rotating in the center, only at the edges, GOLD AND GUNS being the
 exception. Checked on DUKE HILL's own sky; a restored sky (True Grit, Modern 4)
 now leaves out the D17AO1 cloud deck, so the bands ring the horizon under the
 plain backdrop. GOLD AND GUNS keeps the deck.
@@ -1257,7 +1257,7 @@ drawn; `goto` under a wing stands.
 Work log, 2026-11-26 (totem collision rebuilt): the user asked for a brand-new
 accurate collision box. Four boxes from the pole's own hexagonal geometry (core and
 points, base and column), wings and head left clear. Duke now stops 541-593
-from the centre (disc 699-899); the rest of the gap is his own collision
+from the center (disc 699-899); the rest of the gap is his own collision
 radius (about 370), as at every prop. A tighter-than-geometry fit for this
 pole is the user's call.
 
@@ -1272,7 +1272,7 @@ Vanilla keeps XXX.
 user's ear; plus the user's look at the skies, totems, Modern 4 props and water.
 
 2026-12-01 / D61C-X / V2:
-Scope and decisions: the user moved the hidden-level follow-ups (D61C-X, Modern 4 and True Grit) to the version after the first release; they lean on level design. They are **V2** in the board's Post-release (V2) table, kept and not cancelled. D61, D61A and D61B stay Done.
+Scope and decisions: the user moved the hidden-level follow-ups (D61C-X, Modern 4 and True Grit) to the version after the first release; they lean on level design. They are **V2** in the board's Post-release (V2) table, kept and not canceled. D61, D61A and D61B stay Done.
 Remaining limitations / next action: none for the release; resume by selecting one by ID.
 
 ### D61C - The surfacing breath, a scuba remnant
@@ -1283,7 +1283,7 @@ framework; worth bringing back some time, not now). Dependencies: D61B.**
 
 In Modern 4, surfacing plays a breath like Duke 3D's scuba gear. Note 560 lists
 the inventory string `SCUBA TABS` (105) with no pickup type found, and D08N (a
-Duke 3D scuba item) was cancelled as out of scope. Research first: which sound
+Duke 3D scuba item) was canceled as out of scope. Research first: which sound
 id the surfacing plays in Modern 4 (`DNTTK_SOUND_TRACE`) and in a shipped level,
 its sample in each bank, and any scuba code path (oxygen, item flags) in the
 executable; then whether a scuba item could return in Modernized, for the user
@@ -1298,8 +1298,8 @@ which the level strongly evokes). Dependencies: D61B.**
 
 Where: True Grit, Duke at 69484 2574 -47094 facing 350 (`goto 4 at 69484 2574
 -47094 350`). Lead, not checked: the circles are likely the ring props D61B's
-sweep found, a type 719 centre with eight type 715 stones round it, placed in
-rooms 6, 9, 14, 17, 26, 27, 31 and 38 (room 26's centre at 70144 3072 -45568);
+sweep found, a type 719 center with eight type 715 stones round it, placed in
+rooms 6, 9, 14, 17, 26, 27, 31 and 38 (room 26's center at 70144 3072 -45568);
 note 561's sweep shot them from inside walls and saw nothing drawn, so their
 look and collision need a proper look first.
 
@@ -1313,16 +1313,16 @@ look and collision need a proper look first.
    Photon where not. Modernized only; Vanilla unchanged.
 
 Review, 2026-11-26 (the user's True Grit review): the circles are the level's
-teleporters (they work, but look wrong: only an off-centre white square on the
+teleporters (they work, but look wrong: only an off-center white square on the
 ground; and they are very hard to walk into, so Duke has to jump in).
-Investigated: each circle is a type 719 centre (flags `0x1002`; the white
+Investigated: each circle is a type 719 center (flags `0x1002`; the white
 square) with type 715 stones round it (flags `0x9002`, solid: the snag), in
-rooms 6, 9, 14, 17, 26, 27, 31 and 38; the centres hold level objects 10-17 in
+rooms 6, 9, 14, 17, 26, 27, 31 and 38; the centers hold level objects 10-17 in
 order, and jumping on one cycles Duke round them (a tour of the map); room 27's
 ledge circle (14) and room 31's (16) work as a two-way pair. Look: a flame
 rising from each circle, as in Duke 3D's The Abyss (the user made an EDuke32
 savestate there named STONECIRCLE for reference); Photon and Blender available.
-Also: map the teleport links (which centre sends where, and why the tour is
+Also: map the teleport links (which center sends where, and why the tour is
 cyclic) and make walking into a circle trigger it.
 
 **Acceptance:** Duke walks over and among the stones without snagging, walking
@@ -1376,7 +1376,7 @@ it just flickers on the ground.
 Not investigated beyond the report: start with the blood decal's texture in
 Modern 4 (an unresolved CLUT `0xffff` face, D61B's marker, would sample the
 frame buffer), then the flickering surfaces (z-fighting or untextured faces),
-on the real display (offscreen llvmpipe artefacts, memory). Modernized only.
+on the real display (offscreen llvmpipe artifacts, memory). Modernized only.
 
 **Acceptance:** blood shows as in shipped levels and the map's surfaces stop
 flickering, by the user's eye.
@@ -1711,7 +1711,7 @@ Work log, 2026-11-26: closed out (user accepted). Done.
 
 ### D66 - Level 9 playtest bug batch
 
-**Status: Done (user-accepted 2026-11-30; from the user's level 9 playtest notes; D66A, D66C-D66F, D66B cancelled).
+**Status: Done (user-accepted 2026-11-30; from the user's level 9 playtest notes; D66A, D66C-D66F, D66B canceled).
 Dependencies: none.** One job with sub-jobs D66A-D66F. User, 2026-11-29: selecting
 the job works through all its sub-jobs.
 Selecting D66 means working through every sub-job in order in one session (each
@@ -1720,25 +1720,25 @@ batch for one playtest. A sub-job that turns out large or blocked is reported
 and parked with its reason; the rest go on. Positions are the in-game landmark
 lines (`NAME level x y z facing`); spawn or `goto` there on a private run.
 Order: D66F first (a possible regression from today's work), then A, C, D, E
-(D66B cancelled).
+(D66B canceled).
 
 Research at intake (about a minute each, nothing built or run):
 
 ### D66A - Blue-dot ring behind the wheels
 
-**Status: Done (user-accepted 2026-11-30).** User: a glitchy artefact behind the wheel, like
+**Status: Done (user-accepted 2026-11-30).** User: a glitchy artifact behind the wheel, like
 blue dots in a circle, in level 9 room 53 at 69614 -5633 38837 facing 86, and
-the same artefact behind the wheel in room 40 at 60740 -5242 6125
+the same artifact behind the wheel in room 40 at 60740 -5242 6125
 facing 164.
 
 - Intake: nothing on the board matches. Two places, so likely one cause (the
   wheel's model, its texture or how it is drawn), classified game-wide or
   level-specific first (memory: fix the system, not the level, D57O).
 - Check Polymorph and Classic, and the real display (offscreen llvmpipe runs
-  show their own artefacts, D17BG).
+  show their own artifacts, D17BG).
 
 Work log, 2026-11-29 (diagnosis, no code change). Same lab (`survey.py`,
-`specks.py`, `trace40.py`). The artefact reproduces at both wheels: short
+`specks.py`, `trace40.py`). The artifact reproduces at both wheels: short
 one-pixel pink and blue strokes in a rough ring inside the wheel's hexagon,
 over the pipe behind it (objects at both spots: type 1001 at eye height, type
 888 below it).
@@ -1770,7 +1770,7 @@ faces 0-2 on page `0x2a` (u 0-23, v 104-127, CLUT `0x1d79`), faces 3-5 on page
   UVs moved onto the blocks (new explicit-UV donor entries, pack mode 2). The
   game logs `level 9: 29 faces textured` (23 before).
 - After: the speck count at both wheels 0 in 11 of 12 shots (the twelfth an
-  enemy's fireball); the six faces show the wheel's yellow and grey.
+  enemy's fireball); the six faces show the wheel's yellow and gray.
 - Retail-derived pack: build output only, never committed (`ttk-look.pack`).
 - 2026-11-30, after the user's look: a red tint was tried and dropped. The
   real fault is the shape: the six faces are the hub, a hexagonal tube
@@ -1783,18 +1783,18 @@ faces 0-2 on page `0x2a` (u 0-23, v 104-127, CLUT `0x1d79`), faces 3-5 on page
   `0x000100ff` in RAM, kept as found). The game logs `the valve wheel's hub
   closed`. Before/after: the rim lines gone, the inner circle filled.
   Developer: `DNTTK_WHEEL_CAP=0`.
-- Playtest of that build: parts of the wheel flickered and no yellow centre
+- Playtest of that build: parts of the wheel flickered and no yellow center
   showed. Causes: near_clip host-draws a model only from game RAM (or a known
   copy), so the wheel with its list in mod memory went to the native draw
   (`wheel_list_owns` now names it); both windings put two coplanar copies on
   the same pixels; the far end sits inside the pipe; and the front face's
   mapping is open at the hub. Now: one cap, the end behind the front face,
   one way round, with the rim's yellow stripes (face 9's texture). Six shots
-  at each wheel: the striped centre steady, no flicker.
+  at each wheel: the striped center steady, no flicker.
 
 ### D66B - Quick kick cannot break the room 65 object
 
-**Status: Cancelled (2026-11-29; the user cancelled it, as shooting the object
+**Status: Canceled (2026-11-29; the user canceled it, as shooting the object
 is fine).** User: the quick kick cannot break this.
 Level 9 room 65 at 69080 -500 45685 facing 2.
 
@@ -1833,12 +1833,12 @@ point and ran only on painted-sky levels.
 - Fix (`sky_borrow.cpp`, `host_visibility.inc`): a flat, on-grid ring of
   missing whole tiles is filled tile by tile with a copy of the roof tile
   across its edge, moved one tile over (its texture entry, corner order and
-  painted colours; double-sided), as one more cap piece of the room. The caps
+  painted colors; double-sided), as one more cap piece of the room. The caps
   run on painted-sky levels as before and on a short caps-only list (level 9,
   `cap_levels`); they draw wherever the cap table names the level. The scan
   also filled the same two-tile gap in room 24 (the twin barn).
 - After: looking up and ahead in room 26 the roof is planked across, in line
-  with its neighbours. Polymorph only (Classic keeps the original).
+  with its neighbors. Polymorph only (Classic keeps the original).
   `DNTTK_ROOF_CAPS=0` A/B.
 
 ### D66D - Room 21 object will not grab
@@ -1900,7 +1900,7 @@ fireable.
 - Change (climb_fire.inc, pc_input.cpp): a weapon E stowed for the climb
   (`input_restore_owned`) joins the D08J7B queue that held fire already used,
   so the original's weapon request draws it on the first ground frame (or in
-  the pull-up) at the D08J7B draw rate; the landing restore is cancelled once
+  the pull-up) at the D08J7B draw rate; the landing restore is canceled once
   served (`input_restore_served`). No animation runs faster than before. A/B:
   `DNTTK_MANTLE_RESTORE=0`; the mantle status gains `restore_queues`.
 - After: Shotgun raised 328-356 ms after the climb ends standing still (3 of
@@ -1947,7 +1947,7 @@ test-input line reads as uncaptured input and froze the return).
 changed in how Duke responds to lighting; his weapons do not pick up the
 environmental lighting quite as they did earlier the same day.
 
-- Intake: 2026-11-29's changes were performance work: D17BF9 (normalise
+- Intake: 2026-11-29's changes were performance work: D17BF9 (normalize
   compiled body), D17BF10 (native skeleton pose), D17BF11 (blend cache),
   D17BF12 (native hit test, uncommitted), plus D65 (crossbow grip). The
   lighting code (D41C Duke in the light, D41P models lit from the bake, D41H
@@ -1976,10 +1976,10 @@ Eagle drawn, matched shots at the four level 9 report spots (rooms 53, 40, 26,
   `DNTTK_NORMALISE_EQUIV=0`, `DNTTK_NATIVE_HIT=0` and all four together. Every
   run falls into one of two idle-sway variants per spot, independent of the
   switches; within a variant the weapon box differs by 0.3-3.6 of 255 (mean
-  absolute), the weapon's mean colour by up to about 4. Room 53's red frames
+  absolute), the weapon's mean color by up to about 4. Room 53's red frames
   are an enemy fireball hit, not light.
 - The 2026-11-26 LTO+PGO build (before all of 2026-11-28/29's work): room 26,
-  where the pose matches, gives the same weapon colour within noise
+  where the pose matches, gives the same weapon color within noise
   (75.8/51.2/27.3 against 76.8/51.9/27.3). At room 40 the newer build raises
   the pistol against the wheel (pose, not light).
 - Remaining: a concrete spot (landmark line), weapon and view, or a screenshot
@@ -1987,7 +1987,7 @@ Eagle drawn, matched shots at the four level 9 report spots (rooms 53, 40, 26,
 
 Work log, 2026-11-30 (fixed; user-accepted). The user narrowed it down: Duke
 is lit right in third person, but his first-person model does not take the
-room's coloured light as it used to. Five landmarks (`lprobe.py`).
+room's colored light as it used to. Five landmarks (`lprobe.py`).
 - Regression confirmed: level 0 room 77, the 2026-11-26 build lights the
   first-person shotgun a strong red (box 99/23/22), the current build 56/21/20.
 - Cause (`near_clip.cpp`): Duke's first-person model is drawn in its own
@@ -2049,7 +2049,7 @@ test input cannot type into the console); the player's check is the test.
 
 ### D69 - US English spelling sweep
 
-**Status: Todo. Backlog only; not started. Dependencies: none.** Intake
+**Status: Done (user-accepted 2026-12-02; [note 595](../documentation/595-d69-us-english.md)). Dependencies: none.** Intake
 2026-12-02. All project text uses US English: it is the common language of
 the players and the game's country of origin. The user noticed British
 spellings, for example COLOURED in the GAMEPLAY > SCREEN FLASHES description.
@@ -2058,10 +2058,10 @@ Scope: every player-facing string first (menu labels, values and
 descriptions, prompts, notices and toasts, console help and replies, launcher
 and `run.py` output), then the repository (README, GAME_MANUAL, documentation,
 job board and job files, code comments, test names and messages). Typical
-pairs: colour / color, behaviour / behavior, centre / center, grey / gray,
-organise / organize, -ise / -ize verbs, travelled / traveled, metre / meter.
+pairs: color / color, behavior / behavior, center / center, gray / gray,
+organize / organize, -ise / -ize verbs, traveled / traveled, meter / meter.
 
-Rules: change wording only, never behaviour. Identifiers, environment
+Rules: change wording only, never behavior. Identifiers, environment
 variables, profile keys, console command names and saved setting values stay
 as they are unless a rename is separately agreed with migration (for example
 `centre` or `colour` in a key a profile stores); list any such candidates
@@ -2076,4 +2076,48 @@ became; menus checked in game where text changed; `check_jobs.py`,
 `check_repo.py` and the unit tests pass. Optionally a small guard in
 `scripts/ci/check_repo.py` for common British spellings in player-facing
 strings, if the user wants one.
+
+Work log, 2026-12-02. Implemented; Needs playtest (user review). A
+token-for-token converter (explicit British to US word list, no blanket -ise
+rule, so advertise, surprise, cancellation and analyses stay) ran over every
+tracked text file: Markdown prose outside code spans, fences, URLs, paths and
+link targets (heading anchors converted with their headings, link fragments
+checked before and after: no new broken link), and comments and string
+literals in code. Anything with an underscore or camelCase is an identifier and
+stayed; a keep list covers aliases, data keys, environment values and
+historical lines. Framework: only the lines the accepted patch adds, patch
+exported and verified on a clean pinned checkout (105 files identical, 83
+spelling-only lines). 3133 words in 444 files.
+
+Player-facing changes: the console `level` reply (Traveling to), the level
+select refusal (unrecognized game code), `light` usage and `lamp` help (color;
+the `lamp colour` alias keeps its name), `run.py` cancel and help text, and
+stderr diagnostics. No menu row changed: D19AE had already rewritten
+`COLOURED`. `performance_audit.py` accepts both spellings of the travel reply;
+the console syntax test mask is one character shorter.
+
+Evidence: dev build; Python unit tests OK (2 skipped); native tests aim,
+console syntax, controls (owned EXE and guard fixture), font, gas, inventory,
+loading, music, scene and sky pass; check_jobs and check_repo pass. Live,
+offscreen with a private profile and fresh cards: `level 3` replied
+`Traveling to 3 GOLD AND GUNS...` and arrived; `light` and `lamp` help show
+the new text.
+
+Kept and listed as rename candidates in note 595: `DNTTK_JEWEL_COLOURS`,
+`DNTTK_KEYCARD_COLOURS`, `DNTTK_NORMALISE_EQUIV`, the value
+`DNTTK_AIM_CROSSHAIR_ENEMY=centre`, the `lamp colour` alias, file names
+(`jewel_colours.inc`, `keycard_colours.inc`, notes 318, 500, 501), the
+`colour_of` items key and code identifiers. The optional check_repo guard is
+not added; it waits for the user's choice.
+
+Work log, 2026-12-02 (closeout). User accepted. The rule is now enforced:
+`scripts/ci/check_spelling.py` reads every tracked text file (prose outside
+code spans, fences, URLs and paths; comments and strings in code; the lines
+the framework patch adds) and reports British words with the US spelling.
+`check_repo.py` runs it, so CI's hygiene job and the local pre-commit check
+both fail on a new British spelling. Kept names and history are listed in
+`scripts/ci/spelling-allow.txt`. `recomp/tests/local/test_us_spelling.py`
+pins the word forms, the contexts and the whole-repository pass. AGENTS.md,
+the continue skill and the Cursor writing rule state the rule, including US
+English in replies to the user.
 

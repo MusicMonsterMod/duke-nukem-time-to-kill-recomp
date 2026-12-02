@@ -773,7 +773,7 @@ int main() {
     key(SDL_SCANCODE_ESCAPE,true);key(SDL_SCANCODE_ESCAPE,false);
     ttk::input_offer_gameplay_capture();tick();
     CHECK(!SDL_GetWindowRelativeMouseMode(win));
-    ttk::input_release_for_menu(); // pause acknowledgement before eight frames
+    ttk::input_release_for_menu(); // pause acknowledgment before eight frames
     key(SDL_SCANCODE_ESCAPE,true);key(SDL_SCANCODE_ESCAPE,false);
     // The restored host menu consumes this resume press in the same frame.
     ttk::input_set_menu_handler(+[](const ttk::MenuKeys&){return true;});

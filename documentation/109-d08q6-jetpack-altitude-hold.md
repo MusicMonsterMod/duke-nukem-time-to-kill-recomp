@@ -51,7 +51,7 @@ velocity, and the original still sees its normal flight inputs.
   Square). They bring back the flame, the lean poses (165-170, 163 on
   climbs), the thrust state and the original's own fuel drain. Shift (L1 hover
   toggle) is withheld, and Space with Ctrl gives no Square. The thrust the pads
-  add is cancelled. `jet_post_update` (the `0x80058120` hook, right after the
+  add is canceled. `jet_post_update` (the `0x80058120` hook, right after the
   handler) reads the handler's thrust `+0x1e4..+0x1ec`, and the next update
   writes `target - (v*dt + v/2)` (8003ea58). The thrust changes slowly (81 →
   14 as speed rises; -37/-83 lift), so the prediction holds.

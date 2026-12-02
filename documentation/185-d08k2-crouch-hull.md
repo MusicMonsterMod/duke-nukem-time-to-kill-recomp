@@ -75,7 +75,7 @@ Debug tools (Modernized, backtick console; nothing changes without them):
 - `crouchscan [radius] [grid]`: around Duke, count floor points by clearance
   band and list spots that fit a crouched Duke but not a standing one, and
   overhang steps (standing head ray hits, crouch head ray and knee ray clear),
-  and the nearest cliffs (a neighbouring floor more than 0x100 lower).
+  and the nearest cliffs (a neighboring floor more than 0x100 lower).
 
 ## Findings
 

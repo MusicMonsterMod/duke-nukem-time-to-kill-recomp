@@ -21,7 +21,7 @@
 // light replaces it: a room without a lamp keeps most of its own.
 //
 // Readability: the shader (gpu_gl_renderer.c lit_col) does not scale the
-// painted colour flat. Dark texels keep more of their light than bright ones
+// painted color flat. Dark texels keep more of their light than bright ones
 // (factor amb + (1 - amb) k / (k + brightest channel), k 0.08, monotone), so
 // dimming takes the painted pools down and never crushes a dark corner to
 // black. Enhanced (ambient 1) is unchanged bit for bit.

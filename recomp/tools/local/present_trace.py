@@ -87,7 +87,7 @@ def analyse(samples, h, width, ref=None, view=False):
         a, b = pts[i - 1], pts[i]
         if not (a and b):
             continue
-        # Only neighbouring base frames (a gap is a missed present, not a step).
+        # Only neighboring base frames (a gap is a missed present, not a step).
         if keys[i][0] - keys[i - 1][0] > 1:
             continue
         # Movement per game frame: the redraw cadence varies (a busy machine

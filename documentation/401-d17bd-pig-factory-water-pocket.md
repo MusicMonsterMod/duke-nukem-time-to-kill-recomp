@@ -19,7 +19,7 @@ hash-checked by every run. Harness `recomp/analysis/d17bd/probe.py` (from the
 D44C probe), plus helpers:
 
 - `ov.py`: traced emits over the matching shot (native x maps 964 to the
-  shot width; y is 240 lines about the centre).
+  shot width; y is 240 lines about the center).
 - `world.py`: traced water corners back to room-local space through the
   inverse room matrix.
 - `gap.py`, `animgrid.py`: per-pixel max-min over 10 shots, which marks the
@@ -75,7 +75,7 @@ camera stands on the far ledge and does.
   the native artifact, not a missing surface.
 - The channel behind the corner (turn left from the save) has very dark
   water, with a hard straight seam where the lit water starts. That is the
-  game's per-tile flat colour, and the native packets show it the same way.
+  game's per-tile flat color, and the native packets show it the same way.
 - The dark patch at the pillar's foot in the saved view does have water
   (88% of its pixels animate). The floor under it is dark.
 
@@ -83,8 +83,8 @@ camera stands on the far ledge and does.
 
 1. Leave it as authored (as D17AS). No code change.
 2. Level patch, Modernized only: draw a water surface over the pocket's box
-   top (one 1024 x 2048 patch at y 3584, room 62), using the neighbouring
-   tile's texture, colour and animation, at the water's depth (like the
+   top (one 1024 x 2048 patch at y 3584, room 62), using the neighboring
+   tile's texture, color and animation, at the water's depth (like the
    D17AO1 tunnel sky patch). Small and contained. It would be identified by
    level tag, room and box values, not by address.
 3. A game-wide rule: give a surface to any field-0 box whose top matches an
@@ -113,7 +113,7 @@ has walls at x 1024 and 2048 and at z 2048 and 4096, from the rim at y 3456
 down to 6656, and floor at y 3456 around it. So the pocket box is exactly the
 shaft opening, and the water at 3584 sits 128 below the rim, as in the main
 pool. (The report's "635 below Duke's feet" was wrong: Duke's position is
-his centre, about 510 above the floor.)
+his center, about 510 above the floor.)
 
 `recomp/src/ttk/water_pocket.cpp`, Modernized only, entry hook on
 `0x8002ef90` (added to `game.local.toml`'s `mod_function_entry_funcs`; one

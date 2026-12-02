@@ -108,7 +108,7 @@ Executable `a1fea19a0a437d9637211d993747a55a8767f8238d1d7773e1ceed6fe9a06193`.
 
 ## Limits
 
-- The depth (16 units walking at "on") is a judgement call. Duke 3D's own dip
+- The depth (16 units walking at "on") is a judgment call. Duke 3D's own dip
   is deeper relative to eye height (about 9% walking, 19% running). **strong**
   doubles ours toward it. `DNTTK_VIEW_BOB` also takes a numeric scale (0..3)
   for tuning.

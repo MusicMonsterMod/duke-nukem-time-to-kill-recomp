@@ -61,7 +61,7 @@ registers and return addresses (the camera render's frame in the failing
 states), a return to PC 0, or a stop. Fresh-process loads never land inside
 our calls at that moment, which is why the same files load cleanly there.
 
-Established: the load path's behaviour (code), the zeroed live frame in the
+Established: the load path's behavior (code), the zeroed live frame in the
 failing states (file), Modernized only (Vanilla clean), and the fix's effect
 (section 4). Not caught live: a load landing inside one of our calls (no
 probe of it was run); the mechanism is the one the code allows and the fix

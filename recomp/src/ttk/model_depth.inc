@@ -20,7 +20,7 @@
 // or the model stays as the game draws it. Near flags are cleared so every
 // face is built; when a face reaches 0x8002bd48 its packet's corners are
 // matched to the model's vertices and the face is drawn by the host from
-// their view-space positions: same colours, texture, semi-transparency and
+// their view-space positions: same colors, texture, semi-transparency and
 // ordering slot, host clipping, plane depth and the prop contact allowance
 // (D17D), like any other prop. The native packet is then left as a
 // zero-length link. A face the host cannot take stays native, unless it has
@@ -250,7 +250,7 @@ void object_room_lift(CPUState* cpu) {
     psx_mod_write_word(word,value|bit);object_room_word=word;object_room_bit=bit;++object_room_lifts;
 }
 // D57F: a 4-bit palette (CLUT word) whose blended (STP) entries are all
-// coloured, none near black (every channel 3 or less of 31): a stain such as
+// colored, none near black (every channel 3 or less of 31): a stain such as
 // blood, not a glow. Judged on the game thread from the level's VRAM
 // snapshot (near_clip_set_vram: the neon scan's, no GPU readback here) into a
 // table the redraw workers share (mapped before they fork, as the D41P floor
@@ -308,7 +308,7 @@ void model_link(CPUState* cpu) {
     const bool gouraud=command&0x10000000u,quad=command&0x08000000u,textured=command&0x04000000u;
     const unsigned corners=quad?4:3;
     // Packet words after the tag: flat, the command then per corner xy
-    // [uv]; gouraud, per corner colour (the command for the first) xy [uv].
+    // [uv]; gouraud, per corner color (the command for the first) xy [uv].
     const unsigned per=1+(textured?1:0)+(gouraud?1:0);
     const bool shaped=polygon && size==(gouraud?0:1)+corners*per;
     bool ok=shaped;
@@ -391,7 +391,7 @@ void model_link(CPUState* cpu) {
     // keeping the floor off it: solid dark crimson splats (Vanilla: blood
     // (72, 6, 4) on a floor of 31). Host-drawn after the host floor, the same
     // blend added the floor under it and the blood glowed (125, 28, 27).
-    // Added onto black is the texel times its colour: the face drawn opaque
+    // Added onto black is the texel times its color: the face drawn opaque
     // (palette entry 0 stays transparent). 4-bit pages only (blood's).
     // Developer DNTTK_BLOOD_OPAQUE=0.
     static const bool blood_opaque=env_int("DNTTK_BLOOD_OPAQUE",1,0,1)!=0;
@@ -420,7 +420,7 @@ void model_link(CPUState* cpu) {
     // raster fallback. Decals keep the game's ordering slots. Translucent
     // faces stay painter-only, as for any prop.
     // Developer: DNTTK_DECAL_RANK=0 restores the D17AT10 rule (a depth-only
-    // pass decal_write up, a test-only colour pass decal_lift up, distance
+    // pass decal_write up, a test-only color pass decal_lift up, distance
     // slots); DNTTK_DECAL_LIFT=0 the plain prop rule.
     static const int lift=env_int("DNTTK_DECAL_LIFT",6,0,64),write=env_int("DNTTK_DECAL_WRITE",4,0,64);
     static const bool ranked=env_int("DNTTK_DECAL_RANK",0,0,1)!=0;

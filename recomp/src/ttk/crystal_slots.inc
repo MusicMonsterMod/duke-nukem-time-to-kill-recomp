@@ -25,7 +25,7 @@
 // whose model the game has switched from its first is preferred. The
 // crystal object is then linked into that device's room at the device: for a
 // wall plate (its thinnest axis horizontal) lying along the plate's normal,
-// pushed into the plate's centre from the face that looks into its room with
+// pushed into the plate's center from the face that looks into its room with
 // 60 units showing; for a flat device standing on its top. Taken back, the
 // crystal is set upright again for the holders. The game's
 // take unlinks it as before. Everything lives in guest RAM, so savestates and
@@ -88,7 +88,7 @@ static bool crystal_slot_spot(uint32_t device,uint32_t crystal,uint32_t rooms,in
     double pos[3];for(int k=0;k<3;++k) pos[k]=(int32_t)psx_mod_read_word(device+4+4*k);
     double mc[3],wc[3];for(int k=0;k<3;++k) mc[k]=0.5*(lo[k]+hi[k]);rot(mc,wc);
     double centre[3];for(int k=0;k<3;++k) centre[k]=pos[k]+wc[k];
-    const double crystal_mid=0.5*(clo[1]+chi[1]);   // crystal centre above its origin (y down)
+    const double crystal_mid=0.5*(clo[1]+chi[1]);   // crystal center above its origin (y down)
     const double ex=hi[0]-lo[0],ey=hi[1]-lo[1],ez=hi[2]-lo[2];
     if(ey<=ex && ey<=ez) {           // flat: on top
         out[0]=int32_t(std::lround(centre[0]));out[2]=int32_t(std::lround(centre[2]));
@@ -109,7 +109,7 @@ static bool crystal_slot_spot(uint32_t device,uint32_t crystal,uint32_t rooms,in
     // The crystal lies along the plate's normal, pushed into its central hole
     // with crystal_out units of its length showing. A quarter turn about z
     // (+0x20) lays its long axis (model y) along world x, about x (+0x1e)
-    // along z; its centre, crystal_mid down its axis from the origin, turns
+    // along z; its center, crystal_mid down its axis from the origin, turns
     // with it.
     static const double crystal_out=[]{const char* t=std::getenv("DNTTK_CRYSTAL_OUT");return t?std::atof(t):60.0;}();
     const double length=chi[1]-clo[1];
@@ -275,7 +275,7 @@ static void crystal_slots_update(CPUState* cpu) {
                 const double dz=(int32_t)psx_mod_read_word(o+12)-(int32_t)psx_mod_read_word(crystal+12);
                 if(dx*dx+dz*dz<600.0*600.0)holder=o;
                 // D57F: put there by the holder itself (its use: 194 above it,
-                // centred), not left from the level's start (a cheat).
+                // centered), not left from the level's start (a cheat).
                 seated=holder && dx==0 && dz==0 &&
                     (int32_t)psx_mod_read_word(o+8)-(int32_t)psx_mod_read_word(crystal+8)==crystal_holder_lift;
             }

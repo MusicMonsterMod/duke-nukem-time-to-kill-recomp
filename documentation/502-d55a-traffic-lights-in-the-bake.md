@@ -13,13 +13,13 @@ that seemed gone, while bullet holes near them still followed the flashing.
 
 Since D41M ([note 446](446-d41m-baked-lamps.md)) the level's lamps light the
 world through the bake, and since D41P2 only through it. A lamp that varies
-keeps a channel: a stored light shape scaled live by the lamp's colour each
+keeps a channel: a stored light shape scaled live by the lamp's color each
 tick (`lamp_bake_levels`). Two faults stopped the traffic lights there:
 
 1. **No brightness in the bake's lamp levels.** D55 reads a signal lamp's
-   frame (colour and brightness) inside the live lamp loop
-   (`level_lamps_publish`). The bake's levels took only the colour, from
-   `signal_last` (the colour last seen lit), at full strength: on walls and
+   frame (color and brightness) inside the live lamp loop
+   (`level_lamps_publish`). The bake's levels took only the color, from
+   `signal_last` (the color last seen lit), at full strength: on walls and
    floors every traffic light was on all the time, amber and red together.
    It was also refreshed only for the nearest 12 lamps (the live list), while
    the bake lights every lamp.
@@ -35,8 +35,8 @@ lit live, not from the bake (INFERRED from the report; not traced).
 ## Fix
 
 - `level_lights.inc`: every signal lamp's frame is read once a tick for all
-  signal lamps (`signal_state`: colour and brightness; held while the props
-  cannot be read; a broken one keeps the colour last shown and sputters out
+  signal lamps (`signal_state`: color and brightness; held while the props
+  cannot be read; a broken one keeps the color last shown and sputters out
   as D54). The live loop and the bake's levels both apply it
   (`signal_lamp_now`).
 - `lamp_bake.cpp`: a chart that more than four varying lamps may reach takes
@@ -67,7 +67,7 @@ Level sweep, first bake (faces with 5-6 varying lamps; overflows after the fix):
 
 No face on these levels has more than six.
 
-Level 5 street (Duke placed at 15600, -9600, 4000 facing the kerb lights;
+Level 5 street (Duke placed at 15600, -9600, 4000 facing the curb lights;
 the pre-fix build kept beside the fixed one), warmth (R + G - 2B) of the lit
 building corner in 16 shots about 0.25 s apart:
 
@@ -98,8 +98,8 @@ OBEY OR DIE. CONFIRMED cause: the shader decoded the packed
 ids with `int(c3.z + 0.5)`. The empty marker (three 255s, 16777215 = 2^24 - 1)
 plus 0.5 rounds to 2^24 in 32-bit float, so a face with fewer than four
 channel lamps (most faces) read lamp 4 as id 0: a "wide" chart. Its second
-fetch read the neighbouring chart in the atlas and added those weights in
-lamp 0's colour: pink and purple slabs on pavements, roads and signs (UI
+fetch read the neighboring chart in the atlas and added those weights in
+lamp 0's color: pink and purple slabs on pavements, roads and signs (UI
 slot 7, level 0), blue-ish patches on the level 5 street. The ids are exact
 integers in the float; they are now converted without the 0.5. UI slot 7,
 four views, RELIT: 82,000-199,000 pixels brighter by more than 12 levels in

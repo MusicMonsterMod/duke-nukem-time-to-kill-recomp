@@ -20,7 +20,7 @@
 
 - `parenthesis()`: `(` and `)` from the font's own `O`. Each row keeps the
   stroke on that side of the hole. On the closed top and bottom rows it keeps
-  the half of the bar on that side of the row's own centre, so the halves
+  the half of the bar on that side of the row's own center, so the halves
   follow the italic slant.
 - `percent()`: `./.` from the font's own `/` and two periods. The periods
   are trimmed as for `!` (Big 2 rows, Medium 1). One sits at the top left of

@@ -1,7 +1,7 @@
 # D17AU - Polymorph decals: what the remaining shimmer is
 
 2026-11-01. Report first, as the job asks. Starts from note 348 (D17AT).
-Status: Cancelled 2026-11-01 after the report. The user shelved it
+Status: Canceled 2026-11-01 after the report. The user shelved it
 after playing, satisfied with the current look. The
 proposed stages were not built. Two developer switches stay, off by default
 (`DNTTK_LATE_TEST_YAW_FILE`, `DNTTK_DECAL_EXACT`); nothing changes in play.
@@ -50,7 +50,7 @@ pixels.
 
 Measurement switch `DNTTK_DECAL_EXACT=1` (default 0): decal faces are
 projected from their exact view positions (`Poly::exact_screen`), so blobs
-move only with the camera. Depth, slots, order, UVs and colours unchanged.
+move only with the camera. Depth, slots, order, UVs and colors unchanged.
 
 | Save, view | Default | Exact corners |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ With exact corners, what still pops in slot 11 is single pixels scattered
 along the edges of the blood's speckles (texels against transparent texel 0,
 red against dark floor). The floor beside it, low in contrast, shows
 practically none (0.00%). That is texel-edge aliasing: an edge passing near
-a pixel centre flips that pixel with tiny changes of the view. Supersampling
+a pixel center flips that pixel with tiny changes of the view. Supersampling
 alone (scale 2 against 4) barely moves the count, and the game's optional
 bilinear filter would not help: it keeps cutout edges hard (texel 0 still
 discards).
@@ -99,12 +99,12 @@ distances).
   check and player playtest. Small, title code only, no framework change.
   Expected: blobs no longer slide against each other or the floor; about a
   third to half of the pan-induced pops go.
-- **D17AU3 - Anti-aliased blood edges (framework).** For decal colour
+- **D17AU3 - Anti-aliased blood edges (framework).** For decal color
   passes only: the fragment shader takes several samples of the cutout
   across the pixel's texture footprint and turns the share of opaque samples
   into coverage, blended over what is beneath, so a speckle edge fades by
   fractions instead of flipping whole pixels. It needs the surface under the
-  decal to be drawn first, so the decal colour pass moves after the opaque
+  decal to be drawn first, so the decal color pass moves after the opaque
   surfaces of its ordering slot range (a true decal composite: blobs of one
   pool still in the game's object order), while translucent surfaces such as
   the canal water keep painting over it as now. New host-vertex mode in

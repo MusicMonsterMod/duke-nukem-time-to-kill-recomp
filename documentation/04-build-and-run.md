@@ -588,7 +588,7 @@ positions, light lists in the replay stream, the GL textured shader) are in
 the GPU sources, rerun `runtime/src/render_copy/gen_names.py` on the object
 directory (`build-local/CMakeFiles/psx-runtime.dir/psxrecomp/runtime/src`) or
 the render-thread copies fail to link. Developer: `DNTTK_LIGHT_TRACE=1` logs
-light sources, `DNTTK_LIGHT_AMBIENT=<percent>` scales the original colour of
+light sources, `DNTTK_LIGHT_AMBIENT=<percent>` scales the original color of
 lit surfaces. See [note 413](413-d41-lighting-case-study.md).
 D41H: models take smoothed per-corner normals (console `light smooth
 on|off|default` for a session comparison; developer `DNTTK_SMOOTH_LIGHT=0`,

@@ -1,7 +1,7 @@
 # D08A12 - Modern dynamite: selecting it is safe
 
 2026-10-08. Status: Done (user-accepted 2026-10-08). Selecting dynamite (6, the wheel) must not
-commit Duke to a lit fuse. Dynamite Behaviour `modern` (Modernized default) /
+commit Duke to a lit fuse. Dynamite Behavior `modern` (Modernized default) /
 `original`; Vanilla always original.
 
 ## Original state machine (SLUS-00583, read-only disassembly)
@@ -166,7 +166,7 @@ local; the D08A19 private copies, savestate slot 5, `dnweapons`).
 - **Jetpack and first person:** not run live. The hook does not depend on the
   movement mode.
 - **Health:** the in-hand Original explosion did not lower health in this
-  state, armour 100. Damage is the original's and was not changed.
+  state, armor 100. Damage is the original's and was not changed.
 - **Hold past the fuse:** a lit stick held past its fuse explodes in hand as
   in the original. That is the "once armed, normal fuse rules" choice. The
   original also throws on its own at full charge (`+0x24c` 700), so a long

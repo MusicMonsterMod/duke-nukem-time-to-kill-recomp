@@ -526,7 +526,7 @@ def quat_to_blender(q):
     """Game Q12 quaternion -> unit Blender pose quaternion (w, x, y, z).
 
     The game's matrix is the textbook matrix of the conjugate, so the bone
-    rotation is (w, -x, -y, -z) normalised; a zero quaternion is identity."""
+    rotation is (w, -x, -y, -z) normalized; a zero quaternion is identity."""
     x, y, z, w = q
     n = math.sqrt(x * x + y * y + z * z + w * w)
     if n == 0:
@@ -536,7 +536,7 @@ def quat_to_blender(q):
 
 def blender_to_quat(bq):
     """Unit Blender quaternion (w, x, y, z) -> game Q12 (x, y, z, w), w >= 0 and
-    scaled so w fits the signed 13-bit field (the game normalises anyway)."""
+    scaled so w fits the signed 13-bit field (the game normalizes anyway)."""
     w, x, y, z = bq
     if w < 0:
         w, x, y, z = -w, -x, -y, -z

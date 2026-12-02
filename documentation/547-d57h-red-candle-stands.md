@@ -38,7 +38,7 @@ found by model, game-wide. Modernized Polymorph, LIGHTING ENHANCED and RELIT
 (the prop-light path); ORIGINAL, Vanilla and Classic unchanged.
 
 - One small warm candle light just over the flame's tip (model y -390), the
-  level files' candle colour (1.00 0.70 0.30), strength 0.7, radius 1400.
+  level files' candle color (1.00 0.70 0.30), strength 0.7, radius 1400.
   Strength 0.9 / radius 1500 was tried first: the wall right beside the
   candle went hot in Relit (slot view p90 81 -> 136).
 - The chandeliers' gentle candle flicker (`prop_candle_level`, about 0.93 to

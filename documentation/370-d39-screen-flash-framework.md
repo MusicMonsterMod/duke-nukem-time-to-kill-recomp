@@ -1,4 +1,4 @@
-# D39 - Screen flash framework (Duke3D `palfrom`-style colour flashes)
+# D39 - Screen flash framework (Duke3D `palfrom`-style color flashes)
 
 Job: [D39](../MODERNIZATION_JOBS.md) and D39A-D39G. Status: D39A accepted
 2026-11-03 (spec table below, locked); D39B accepted 2026-11-03
@@ -8,29 +8,29 @@ accepted as preliminary.
 
 ## Why
 
-The user wants to own coloured screen flashes the way EDuke32 does: hit,
+The user wants to own colored screen flashes the way EDuke32 does: hit,
 damage, pickup, explosion (white on a big blast, as in their own CON mods)
 and the god-mode flash. D08G7 showed the limit of drawing them as PS1 GPU
 commands: the GPU has four fixed blend modes (B/2+F/2, B+F, B-F, B+F/4), so a
-fade toward a colour by a variable amount can only be approximated, and its
+fade toward a color by a variable amount can only be approximated, and its
 level stepped at the game's 30 Hz (20 Hz on overrun) tick, which staggers on
 a 180 Hz display (the user reported on 2026-11-03 that the fade was not smooth
 and staggered). The renderer is ours (Polymorph, `recomp/psxrecomp`, tracked in
 `recomp/patches/time-to-kill-accepted-source.patch`); the limit was the
 chosen path, not the stack.
 
-## Duke3D / EDuke32 behaviour (the spec)
+## Duke3D / EDuke32 behavior (the spec)
 
 `palfrom <intensity> [red] [green] [blue]` (EDuke32 wiki "Palfrom",
 "Pals_time"): intensity 0-63 (63 fully opaque; above 63 prolongs full
-opacity; the wiki allows up to 255), colour components 0-63 (6-bit palette units), omitted components
-0. It sets the player's `pals` (colour) and `pals_time` (intensity); a new
+opacity; the wiki allows up to 255), color components 0-63 (6-bit palette units), omitted components
+0. It sets the player's `pals` (color) and `pals_time` (intensity); a new
 palfrom replaces the current flash.
 
 Measured from the user's EDuke32 recording (D08G7, three god-off flashes;
 mean red dominance per 60 fps frame):
 
-- weight = intensity / 64 toward the colour (x4 to 8-bit): the god-off
+- weight = intensity / 64 toward the color (x4 to 8-bit): the god-off
   flash is intensity 32 toward red 32 (G, B x0.47; R x0.47 + 63 in video
   levels, i.e. half way to red ~128);
 - onset instant; about 2 tics at the peak (D39A: capture cadence, there is
@@ -40,7 +40,7 @@ mean red dominance per 60 fps frame):
 
 ## D39A - measured spec (EDuke32 r10669, 2026-11-03)
 
-Clean room: behaviour only, no engine source read. Setup: a private copy of
+Clean room: behavior only, no engine source read. Setup: a private copy of
 the user's EDuke32 (`-usecwd`, copied config and `kroztest` save, the user's
 GRP read in place, sound off) on an offscreen X display, 640x480, 32-bit
 Polymost (the user's renderer: `Polymer = 0`, `ScreenBPP = 32`), capped at
@@ -55,13 +55,13 @@ pixel).
 | --- | --- | --- |
 | Blend | `out = in * (1 - w) + 4 * C * w` per channel, in display (8-bit sRGB) values, no gamma or palette step | Six steady holds; per-channel linear fits, max error 0.4-1.5 levels over the whole frame |
 | Weight | `w = min(I, 63) / 64`; at 63 the frame is 1/64 original (never fully opaque) | Fitted `1 - w`: I 8 0.876, 16 0.749, 32 0.499, 48 0.248, 63 0.016 |
-| Colour scale | 8-bit colour = 4 x 6-bit component (63 -> 252, 32 -> 128, 16 -> 64); omitted components 0 | Fitted offsets / w: 251.9, 252.6, 126.7, 62.3 |
+| Color scale | 8-bit color = 4 x 6-bit component (63 -> 252, 32 -> 128, 16 -> 64); omitted components 0 | Fitted offsets / w: 251.9, 252.6, 126.7, 62.3 |
 | Onset | Instant: the first frame drawn after the tic that called `palfrom` shows I | Frame log: `pals_time` 32 on the first frame of tic 90; video jumps 0 -> 63.2 in one frame |
 | Fade | `pals_time` falls by exactly 1 a game tic (30 Hz) to 0; a flash of I lasts I tics (32 -> 1.07 s) | Every scripted flash, e.g. 48 -> 1 over tics 270-317 |
 | Sub-tic | None: frames within a tic are identical (60 fps pairs); the drawn level is the integer `pals_time` | Video 60 fps: measured level steps 62.2, 62.2, 61.2, 61.2 ... |
 | Peak hold | No hold: the peak shows for one tic like every other level | Tic and frame logs, CON and `dnkroz`; the apparent 2-tic hold in the user's 60 fps recording is capture cadence |
 | Above 63 | `pals_time` stores the value (100 accepted) and counts down from it; drawn weight clamps at 63, so I > 63 holds full strength for I - 63 tics | `palfrom 100 0 0 63`: 38 tic-steps at 63.3, then the normal fade |
-| New flash | Always replaces intensity and colour, weaker or stronger | 48 red then 16 green 5 tics later: 44 -> 16, green; 16 then 48: 15 -> 48 |
+| New flash | Always replaces intensity and color, weaker or stronger | 48 red then 16 green 5 tics later: 44 -> 16, green; 16 then 48: 15 -> 48 |
 | Same tic | The last call wins | `palfrom 48 63 0 0` then `palfrom 16 0 63 0` in one tic: 16, green |
 | Repeated each tic | Holds the level (re-set each tic before it is drawn) | Six 60-tic holds read constant |
 | God mode off | Exactly `palfrom 32 32 0 0` (the engine path, not a CON call) | `dnkroz` x6: `pals_time` 32, 31, ... 1; onset frame I 32.6, C (31.6, 0.1, 0.1) |
@@ -74,7 +74,7 @@ steps), Polymer, flashes across save/load, death or level change.
 
 ### What D39B/C implement from this
 
-- **Faithful core:** exactly the table: `w = min(I, 63) / 64`, colour x4,
+- **Faithful core:** exactly the table: `w = min(I, 63) / 64`, color x4,
   replace on every call, I > 63 extends the full-strength hold, minus 1 per
   game tic.
 - **Our improvement (D39B):** evaluate `w` per present from the flash's
@@ -86,7 +86,7 @@ steps), Polymer, flashes across save/load, death or level change.
 - **Layer and pause:** EDuke32 tints menus and its console and keeps the
   flash frozen on screen while paused. For TTK, D39B settles whether that
   holds for the pause screen; loading screens and FMV are never tinted.
-- **Console (user request, 2026-11-03: a colour flash issued from the
+- **Console (user request, 2026-11-03: a color flash issued from the
   console, believed possible in EDuke32):** EDuke32
   cannot, so ours goes further: D39C adds a developer console command taking
   palfrom arguments directly (`palfrom 48 52`, alias `flash`), with the same
@@ -145,9 +145,9 @@ load the save, then read `TIC`/`FRM` lines from `eduke32.log`.
 
 | Event | palfrom | Look |
 | --- | --- | --- |
-| Item pickup (health, armour, ammo, inventory; quick get) | 16 0 32 | light green |
+| Item pickup (health, armor, ammo, inventory; quick get) | 16 0 32 | light green |
 | Weapon pickup | 32 0 32 | green |
-| Shield (pigcop armour) | 24 0 32 | green |
+| Shield (pigcop armor) | 24 0 32 | green |
 | Hit by fire laser, shark bite | 32 32 | red |
 | Hit by RPG / radius explosion | 48 52 | strong red |
 | Knee (kick) hit | 16 32 | light red |
@@ -175,7 +175,7 @@ Night vision and steroids are palette swaps in Duke3D, not palfrom.
   asked.
 - `gpu_gl_renderer.c` `gl_draw_present_tint`: one quad with constant-alpha
   blending (`glBlendColor(w)`, `CONSTANT_ALPHA / ONE_MINUS_CONSTANT_ALPHA`,
-  colour from a 1x1 texel), so `out = in * (1 - w) + rgb * w` in display
+  color from a 1x1 texel), so `out = in * (1 - w) + rgb * w` in display
   values with the exact weight and no shader of its own. Idle (callback
   returns 0) it draws nothing.
 - **Layer, settled:** over the fitted picture and the title's HUD overlays
@@ -217,7 +217,7 @@ Night vision and steroids are palette swaps in Duke3D, not palfrom.
   Classic returns no tint (D39G decides). The D08G7 god-mode quads are
   untouched until D39D.
 - Diagnostics: `render_replay` debug JSON `plugin.flash` (record, level,
-  colour, seq, tint counters, last tint, the last 2048 presents as
+  color, seq, tint counters, last tint, the last 2048 presents as
   `ms/slot/weight`); `DNTTK_TEST_INPUT` `flash=I,r,g,b[,hold]` starts a flash
   (hold 1 restarts it every update: Duke3D's palfrom each tic, a steady
   level). No player-facing trigger yet: D39C adds the API, console command
@@ -233,7 +233,7 @@ Player saves and profile hash-checked unchanged after every run.
 
 | Check | Result |
 | --- | --- |
-| Colour (180 Hz, eight held flashes, per-channel least squares of the whole frame against an unflashed one) | Drawn weight exactly I/64 (8 -> 0.125 ... 63 -> 0.984). Fitted `1 - w` within 0.015 of the spec (0.861-0.872 for 0.875; 0.488-0.501 for 0.5; 0.017-0.020 for 0.016); offsets within 0.2 levels of `4 C w` (31.94 for 31.5 at the darkest, 63.83 for 64, 155.89 for 156, 247.9 for 248.06, 144.0 for 144); mean residual 0.14-0.54 levels |
+| Color (180 Hz, eight held flashes, per-channel least squares of the whole frame against an unflashed one) | Drawn weight exactly I/64 (8 -> 0.125 ... 63 -> 0.984). Fitted `1 - w` within 0.015 of the spec (0.861-0.872 for 0.875; 0.488-0.501 for 0.5; 0.017-0.020 for 0.016); offsets within 0.2 levels of `4 C w` (31.94 for 31.5 at the darkest, 63.83 for 64, 155.89 for 156, 247.9 for 248.06, 144.0 for 144); mean residual 0.14-0.54 levels |
 | Fade, god-off 32 32 0 0, 180 Hz | 193 presents over 1066.7 ms (32 tics), 193 distinct weights, onset 0.4994, slope -0.468/s (spec 0.469), max residual from a straight line 0.0065, largest present-to-present drop 0.0052; three repetitions identical |
 | Fade, 120 Hz | 129 presents, 129 distinct weights over 1066 ms, same slope and residual |
 | Fade, FRAME RATE 60 | No in-between redraws at 60: the game presents only its own images (30 a second), so the fade has 33 even steps over 1068 ms, like the picture it is drawn on (onset 0.494) |
@@ -246,7 +246,7 @@ Player saves and profile hash-checked unchanged after every run.
 | Coverage (captures) | world, Duke, crosshair and status bar tinted; developer console's translucent panel and text over the tint |
 | Vanilla (60) / Classic (180) | captures with a requested flash identical to without (mean RGB equal to 0.1); Classic draws 0 tints |
 
-Suites: new `ttk-flash-test` (mix rules: weight, colour, linear fade, steps,
+Suites: new `ttk-flash-test` (mix rules: weight, color, linear fade, steps,
 instant onset, replacement, 20 fps line), `ttk-controls-test`,
 `ttk-input-test`, `ttk-aim-test`, `ttk-near-test`, animation save/restore
 pass; Python 223 with the one failure that predates this job
@@ -317,7 +317,7 @@ terminal choice X; env `DNTTK_SCREEN_FLASHES`, live; Vanilla always `off`).
 
 `render_replay` `plugin.flash` gains `option` (`on` / `reduced` / `off`) and
 `requests` (console and test-input requests), beside D39B's record, level,
-colour, seq, tint counters and per-present notes.
+color, seq, tint counters and per-present notes.
 
 ### Evidence (local lab `recomp/analysis/d39c-flash-api/`, ignored)
 
@@ -334,7 +334,7 @@ unchanged after every run. Executable
 | `flash 16 0 32` | 533.3 ms (16 tics), onset 0.249 (0.25) |
 | `palfrom 63 63 63 63` | 2099.9 ms (63 tics), onset 0.982 (0.984) |
 | `palfrom 100 0 0 63` | full strength 0.984 held 1227.8 ms (37 tics, I - 63), then the same line |
-| Colour (whole-frame per-channel fit of six console flashes, mid-fade) | one weight for all three channels (within 0.004); implied 6-bit colour within 0.2 of the request for five, about 1 unit for 48 48 0 48 |
+| Color (whole-frame per-channel fit of six console flashes, mid-fade) | one weight for all three channels (within 0.004); implied 6-bit color within 0.2 of the request for five, about 1 unit for 48 48 0 48 |
 | Replace | `palfrom 48 63 0 0`, then `flash 16 0 63 0`: level 160, green, seq + 1; `palfrom 0` clears (level 0) |
 | Refusals | empty, 256, component 64, words, negative, five numbers: the reason and usage; `flashy` stays an unknown command |
 | Reduced | held 32 32: weight 0.25; 63 white: 0.25; 16 green: 0.125 |
@@ -386,11 +386,11 @@ hash-checked unchanged after every run. Executable
 
 | Check | Result (spec: D39A god mode off, `palfrom 32 32 0 0`) |
 | --- | --- |
-| Trigger | one OFF pulse: one flash (seq + 1, colour 32 0 0, level 320); ON: none |
+| Trigger | one OFF pulse: one flash (seq + 1, color 32 0 0, level 320); ON: none |
 | Fade, 180 Hz, third person, x3 | 193-194 presents, 1066.7-1072 ms (32 tics), 193-194 distinct weights, onset 0.4997 (0.5), slope -0.468/s (0.469), max residual 0.007 |
 | Fade, 120 Hz | 130 presents, 1075 ms, slope -0.468/s |
-| First person | same fade (193 presents, 1066 ms); held flashes of eight colours fit within 0.003 of the spec weight and 0.3 levels of the colour |
-| Colour, god-off frame against an unflashed one | red: w 0.499, colour 31.8 (0.5, 32); green and blue: w 0.49-0.55 (idle animation between the two frames) |
+| First person | same fade (193 presents, 1066 ms); held flashes of eight colors fit within 0.003 of the spec weight and 0.3 levels of the color |
+| Color, god-off frame against an unflashed one | red: w 0.499, color 31.8 (0.5, 32); green and blue: w 0.49-0.55 (idle animation between the two frames) |
 | D08G7 quads (Polymorph) | level 0 throughout |
 | Reduced / Off | peak weight 0.25 / 0 tints drawn |
 | Classic | quad peak 340 (as D08G7), 0 tints |
@@ -425,21 +425,21 @@ from the 64-byte projectile table `0x800c4bc0` (+0x12; 37 rows, types 0-7, 10,
 | Attacker | `0x800a4114` | an attacking player (id 32) counts the hit (+0x3b4) and doubles it with +0x89e |
 | Steroid shield | `0x800a4154` | the original shield (Modernized hides it for Duke, D08A13) |
 | Difficulty | `0x800a41c8` | skill `0x800c3d7c` scales the amount (1000 -> 750 in the test state) |
-| Type switch | `0x800a42b0`, table `0x80018aec` | 1, 2, 3, 10, 17, 19 hit-part armour, armour, blood; 4, 13, 16 knockback (`0x800a3e80`), armour, big rumble; 5, 14 armour; 6, 9 rumble only; 7 the Freezer: freezes Duke (word bit `0x20000`, timer +0x214 3000, sound `0x101e`; note 275) and deals nothing; 12 gas, nothing when the Bio Mask is worn; 20 lowers +0x8a2; 8, 11, 15, 18 plain |
-| Gate | `0x800a44ec` | god mode `0x800c3cc6`, victim word bit `0x10000`, +0x8a0 invincibility: no health change. Armour was already taken above (god mode still wears armour, as the original does) |
+| Type switch | `0x800a42b0`, table `0x80018aec` | 1, 2, 3, 10, 17, 19 hit-part armor, armor, blood; 4, 13, 16 knockback (`0x800a3e80`), armor, big rumble; 5, 14 armor; 6, 9 rumble only; 7 the Freezer: freezes Duke (word bit `0x20000`, timer +0x214 3000, sound `0x101e`; note 275) and deals nothing; 12 gas, nothing when the Bio Mask is worn; 20 lowers +0x8a2; 8, 11, 15, 18 plain |
+| Gate | `0x800a44ec` | god mode `0x800c3cc6`, victim word bit `0x10000`, +0x8a0 invincibility: no health change. Armor was already taken above (god mode still wears armor, as the original does) |
 | Health / death | `0x800a4528` / `0x800a4638` | health falls, pain sound (fall `0x200a`, gas `0x1c004` 10%, under water `0x1c000` 15%, else `0x2009 + rand % 2`); or death |
 
 Runtime (`DNTTK_DAMAGE_TRACE=1`, `probe.py survey`, slots 0-11 standing for
 15 s): slot 3's pig cop (id 57) shoots projectile row 2, type 2, 1000 -> 750
-health a hit, 12 hits; slot 2 one type-2 hit cancelled by the gate; slots 9
-and 10 thousands of type-15 calls with Duke as his own source, all cancelled at
+health a hit, 12 hits; slot 2 one type-2 hit canceled by the gate; slots 9
+and 10 thousands of type-15 calls with Duke as his own source, all canceled at
 entry. Frozen (type 7, slot 4): the timer +0x214 runs from 3000 to 0 over
 about 3-4.6 s and Duke loses no health while frozen. (A first draft called
 this "set alight"; note 275 had already identified it as the Freezer.)
 
 Necro: `spawn enemy 50` in level 6 (the debug enemy spawn added for this job)
 and walking into it: its bolt is projectile row 20 (type 2, 1000), fired by
-object type 50. The single slot-2 cancelled hit seen in the survey was the
+object type 50. The single slot-2 canceled hit seen in the survey was the
 same row and attacker.
 
 TTK has no shrinker. The Freezer (type 7) takes Duke3D's frozen blue and the
@@ -449,14 +449,14 @@ flash). The scaffold maps any type, attacker
 or projectile (user, 2026-11-03: being able to script it counts as a result
 even where TTK has no analogous scenario).
 
-### Behaviour
+### Behavior
 
 - `damage_flash.inc`, entry hook on `0x800a40a8` (after the D08A13 steroid
   pass and the D08A24 Bio Mask), Modernized, Polymorph, Duke only. The entry
-  notes health, armour, the gate and the frozen bit; the outcome is read
+  notes health, armor, the gate and the frozen bit; the outcome is read
   after the call returns (at the next handler entry or the next player
   update), so a flash follows what the original actually did, never the
-  arguments. A hit counts when it took health, armour with the gate open, his
+  arguments. A hit counts when it took health, armor with the gate open, his
   life, or (type 7) froze him. Hits in one game frame add up (a shotgun
   blast's pellets are separate calls).
 - `damage_flash_for` (`screen_flash.h`, native-tested), Duke3D's catalog
@@ -469,12 +469,12 @@ even where TTK has no analogous scenario).
 | Blast (4, 13, 16), 15% or more or fatal | 48 52 | RPG / radius |
 | Blast under 15% | 32 32 | a hit |
 | Necro bolt (attacker type 50 or projectile row 20), any size | 48 48 0 48 | Octabrain COOLEXPLOSION1 |
-| Frozen (7), then held every frame while frozen, cleared at once on the thaw | 16 0 0 24 | frozen (each tic while frozen), EDuke32's colour |
+| Frozen (7), then held every frame while frozen, cleared at once on the thaw | 16 0 0 24 | frozen (each tic while frozen), EDuke32's color |
 | Fall (11), 25% or more or fatal | 32 32 | a hit |
 | Fall under 25% | 16 32 | knee |
 | Toxic gas (12), each frame it hurts | 16 24 32 0 | ours: Duke3D has no gas flash; yellow-green to tell poison from pickups (green) |
 
-  Percentages are of health plus armour taken (10000 = 100%).
+  Percentages are of health plus armor taken (10000 = 100%).
 - **Stronger flash kept (ours):** a hit draws only when its intensity is at
   least the level still fading (`I x 10 >= level`), so a light hit never cuts
   a heavy one short. The raw `screen_flash` / console keep palfrom's replace
@@ -486,7 +486,7 @@ even where TTK has no analogous scenario).
   EDuke32 (the user ruled that it must not fade out, since in EDuke32 it is
   instant). History: the first version used 16 0 0 24 but the hold never ran
   in a real freeze (see Per-frame hook), so the user saw nothing; a D35J5
-  half blend (32 2 2 16) was tried in between. EDuke32's colour, fitted from
+  half blend (32 2 2 16) was tried in between. EDuke32's color, fitted from
   `freezethrow.mp4` by matching each channel's mean and spread on the world
   area of a frozen frame and an after-thaw frame of the same view (the frozen
   eye is lower, so pixel fits misalign): every channel x0.75 (0.744-0.763),
@@ -537,7 +537,7 @@ Executable `fbf48386913386d70a7277a5f4a83debd041bf85b23831f2536f8df618f0f45d` (N
 | Real hits, slot 3 pig cop, 12 s | 9 hits, 9 flashes (seq + 1 each), 466 tinted presents, peak weight 0.4998; hit frame against an unflashed one: red 1 - w 0.504, offset 62.7 (spec 0.5, 64); green and blue 0.49 / 0.48 with offsets near 1 |
 | Types 1-20 through the handler (`hurt=t,1000`, 750 taken) | each flashes as the table: 4, 13, 16 blast 32 32; 7 freeze 16 0 0 24 (nothing taken, frozen); 11 fall 16 32; 12 gas 16 24 32 0; the rest 32 32 |
 | Size | type 2: 74 and 224 taken 16 32, 749 32 32; type 4: 374, 1124 32 32, 3000 48 52; fall 2250 16 32; a killing shot 32 32 |
-| God mode (`dnkroz`) | types 2, 4, 11, 12, 7: no flash; health unchanged (2 and 4 still took armour, as the original) |
+| God mode (`dnkroz`) | types 2, 4, 11, 12, 7: no flash; health unchanged (2 and 4 still took armor, as the original) |
 | Stronger kept | blast 48 (level 460), then hits of 74 and 749 taken: not drawn (level 410, 360 fading on, same seq); later at level 290 a 32 replaces it (seq + 1) |
 | Necro, level 6, `spawn enemy 50`, no god mode | 6 bolts (row 20, attacker 50, 750 each): 6 flashes `48 48 0 48`; drawn tint weight 0.734 toward (192, 0, 192) mid-fade (spec 0.75) |
 | Frozen, third person (`hurt=7`) | record held at 160, blue (0, 0, 24), drawn weight 0.25 for the 3.0 s freeze; thaw: fade to 0 in 0.55 s (16 tics) |
@@ -578,7 +578,7 @@ research below is kept for a future lighting system (user, 2026-11-03: a
 foundational, real lighting system in line with source ports such as GZDoom,
 UZDoom, EDuke32 and Ironwail; board pre-job D41).
 
-### Behaviour
+### Behavior
 
 - `pickup_flash.inc`: the dispatcher `0x80081a48` (s1 Duke, s3 the object,
   type +0x2c) plays a taken pickup's sound in its common tail, `0x8006bbd8` at
@@ -594,8 +594,8 @@ UZDoom, EDuke32 and Ironwail; board pre-job D41).
   every item, ammo, key and inventory pickup (`getcode`, `quikget`)
   `palfrom 16 0 32`; a weapon pickup (`getweaponcode`, `quikweaponget`)
   `32 0 32`, owned or not, for the 14 weapon pickup types (`spawn.inc` group
-  1). Duke3D's `24 0 32` is only the pig cop's dropped shield; TTK armour takes
-  `16 0 32` like Duke3D's armour (no TTK counterpart to the shield was looked
+  1). Duke3D's `24 0 32` is only the pig cop's dropped shield; TTK armor takes
+  `16 0 32` like Duke3D's armor (no TTK counterpart to the shield was looked
   for).
 - A pickup replaces whatever is fading (palfrom's rule, measured in D39A), so
   it shows over a hit's red, as in EDuke32.
@@ -603,7 +603,7 @@ UZDoom, EDuke32 and Ironwail; board pre-job D41).
   `DNTTK_DAMAGE_TRACE=1` also prints `[TTK pickup]` lines; debug JSON
   `plugin.flash` gains `pickups` and `pickup` (the last one and what it drew).
 
-The values come from GAME.CON with D39A's measured palfrom behaviour; live
+The values come from GAME.CON with D39A's measured palfrom behavior; live
 pickups were not captured in EDuke32.
 
 ### Evidence (local lab `recomp/analysis/d39f-pickup-blast/`, ignored)
@@ -614,7 +614,7 @@ after every run. Executable `1e21fae3a0981cad86548ba9b926d179c210b77bbe9e936c0b2
 
 | Check | Result |
 | --- | --- |
-| Pickups, slots 3 and 4 (`spawn <item>`, walk over) | health, armour, RPG ammo, Desert Eagle ammo, medkit, goggles, steroids: 16 0 32; RPG, combat shotgun, pipe bomb, dynamite: 32 0 32; one flash each (steroids drew two before the per-call guard) |
+| Pickups, slots 3 and 4 (`spawn <item>`, walk over) | health, armor, RPG ammo, Desert Eagle ammo, medkit, goggles, steroids: 16 0 32; RPG, combat shotgun, pipe bomb, dynamite: 32 0 32; one flash each (steroids drew two before the per-call guard) |
 | Refused pickups (slot 4: RPG 8/8, shotgun ammo full, medkit full) | no flash |
 | RPG blasts at 4808 and 603 units, god mode | no flash started, 0 tints drawn |
 | SCREEN FLASHES OFF | the record runs (pickup noted), 0 tints drawn |
@@ -628,7 +628,7 @@ worked as specified, and the pickups looked right. Accepted
 
 ### Blast research (kept for D41, the lighting system; not implemented)
 
-**EDuke32 experiment** (behaviour only; setup as D39A: private copy, r10669,
+**EDuke32 experiment** (behavior only; setup as D39A: private copy, r10669,
 Polymost 640x480, 60 fps, offscreen X, lossless capture; lab
 `recomp/analysis/d39f-pickup-blast/eduke32/`). Test CON `blast0.con` (ours)
 spawns an RPG explosion sprite (EXPLOSION2, no damage) straight ahead of Duke
@@ -643,7 +643,7 @@ every 2.5 s at 512 to 8192 units; `blast2.con` adds 1024 and 6144 behind and
 | HUD | Status bar +1, weapon +1: a lighting change of the world (dark +12, mid tones +14-25), not a tint |
 | A blast that hurts Duke | GAME.CON `ifwasweapon RPG` / `RADIUSEXPLOSION`: `palfrom 48 52` (D39E) |
 
-A white `palfrom 32` held for its full fade (1.07 s) read as grey haze up
+A white `palfrom 32` held for its full fade (1.07 s) read as gray haze up
 close, not a flash. The user also notes Duke3D does use a white flash for some
 large events, most prominently the nuke button that ends a level (EDuke32 save
 `explosiontest`, press E); not measured here.
@@ -671,7 +671,7 @@ The first D39F build drew a Duke3D-style kick (`palfrom 6` white for a blast
 in the picture, measured 0.092 over 217 ms) and a close white (up to 20 within
 1500 units of Duke, 0 at 6000; measured 0.310 over 661 ms) on these hooks;
 the user's playtest confirmed it worked as specified, and it was removed in
-favour of real lighting later.
+favor of real lighting later.
 
 ## D39G - Classic renderer: no god-mode flash (accepted 2026-11-03)
 
@@ -706,7 +706,7 @@ run.
 | --- | --- |
 | Classic, third person, god off x3 | frame mean RGB before OFF and 4 captures after within 0.05 levels; 0 tints drawn; log `flash none (Classic)` with the pain grunt |
 | Classic, first person, frozen (`hurt=7`) | D35J5 quads drawn: whole-frame fit (0.508, 3.85), (0.508, 3.83), (0.513, 30.89), equal to D39E's |
-| Polymorph, third person, god off x3 | 193 presents, 1066.7 ms, onset 0.498-0.499, slope -0.468/s (as D39D); onset frame colour fit w 0.49-0.55 toward (31.8, 0.3, 0.4) on two reps, the third capture missed the onset |
+| Polymorph, third person, god off x3 | 193 presents, 1066.7 ms, onset 0.498-0.499, slope -0.468/s (as D39D); onset frame color fit w 0.49-0.55 toward (31.8, 0.3, 0.4) on two reps, the third capture missed the onset |
 | Polymorph, third person, frozen | fit (0.384, 25.99), (0.390, 14.25), (0.412, 31.02), equal to D39E's |
 
 Suites: `ttk-flash-test`, `ttk-near-test` (D08G7 contract removed),
@@ -717,12 +717,12 @@ User playtest on Classic, 2026-11-03: the Classic renderer looked fine.
 
 User, selecting D36M: a light view tint, as Quake and Doom do, would be
 enough; the tint technique was already in place. The job's original plan
-(recolouring the first-person body and weapon) is replaced by a view tint.
+(recoloring the first-person body and weapon) is replaced by a view tint.
 
-Reference: Quake's powerup colour shifts (about 30/255 for quad and
-pentagram); Doom colours the whole view too. Colours: the first build used
-Quake's (quad blue, pentagram gold, ring grey); the user then asked for the
-coins' own colours, taken from the pickups: a purple for invisibility, and for
+Reference: Quake's powerup color shifts (about 30/255 for quad and
+pentagram); Doom colors the whole view too. Colors: the first build used
+Quake's (quad blue, pentagram gold, ring gray); the user then asked for the
+coins' own colors, taken from the pickups: a purple for invisibility, and for
 Double Duke the pinker hue of the aura around its pickup. Measured from the
 spawned coins (`coins.py`, `coins.png`, `zoom.png`): invisibility coin
 violet, mean saturated rgb 71 58 146 (hue 249); Double Duke aura rose,
@@ -733,9 +733,9 @@ Rule (`screen_flash.h` `powerup_tint_for`, `pickup_flash.inc`
 `powerup_tint_update`, called from `flash_frame` before the frozen blue):
 while a coin timer runs (+0x8a0 invincibility, +0x89c invisibility, +0x89e
 Double Duke; gadget_hud.inc, D08A17) each game frame holds palfrom 8 (weight
-1/8) in its colour: invincibility 63 50 0 (gold), invisibility 30 25 63
+1/8) in its color: invincibility 63 50 0 (gold), invisibility 30 25 63
 (the coin's violet), Double Duke 63 24 32 (the aura's rose pink). Several at once share intensity 8 and
-average their colours. The same hold as the frozen blue: it never cuts a
+average their colors. The same hold as the frozen blue: it never cuts a
 stronger fading flash short, so a hit or pickup shows over it and fades back
 to it; frozen (palfrom 16) wins over it. The tint ends with the frame whose
 update drains the last of the timer (the drain runs after this hook), and
@@ -744,17 +744,17 @@ JSON `powerups.tint` and `tint_holds`.
 
 Evidence (private copy of UI slot 11, offscreen, console spawn; local
 `recomp/analysis/d36m/`, `compare2.png`; `compare.png` is the first
-colours): invisibility drawn as rgb 30 25 63 level 80 (weight about 0.12);
+colors): invisibility drawn as rgb 30 25 63 level 80 (weight about 0.12);
 Double Duke 63 24 32; invincibility 63 50 0; Double Duke plus invincibility
-mixed 63 37 16. With the first colours: the mix went back to gold alone when
+mixed 63 37 16. With the first colors: the mix went back to gold alone when
 Double Duke ended, and to none (level 0) the moment invincibility ended. A test hit
 (`hurt=2,300`) while invisible drew the red (level 120) and returned to the
-grey; a hit while invincible took nothing and drew nothing. Classic: no tint,
+gray; a hit while invincible took nothing and drew nothing. Classic: no tint,
 no holds. `ttk-flash-test` (new power-up cases), `ttk-controls-test` (125
 groups) and `ttk-input-test` pass. Executable
 `1b5e816502944ced135a647ada1445111444e1fcc1a37bc1b7283afce04d7de4`.
 
-Limits: mixed colours are an average (gold and pink give orange). No expiry
+Limits: mixed colors are an average (gold and pink give orange). No expiry
 blink (Doom blinks its invulnerability in the last seconds); it can be added
 if wanted.
 
@@ -762,7 +762,7 @@ if wanted.
 
 User: a pickup (shotgun ammo, health) flashing over a running power-up tint
 did not look right, so pickups should not flash the screen then; and dying
-with a power-up active left the colour on the screen.
+with a power-up active left the color on the screen.
 
 - **Pickups.** `pickup_flash_sound` draws no flash while any coin timer runs
   (`powerup_tint_running`; the coin's own pickup included, its tint starts
@@ -804,9 +804,9 @@ after the user's playtest.
 ## Design direction (to settle in D39B/C)
 
 1. **Polymorph present tint (framework).** A final full-frame pass: out =
-   mix(frame, colour, weight), applied to the composed image after the game
+   mix(frame, color, weight), applied to the composed image after the game
    chains (choose: before or after host overlays such as the inventory box
-   and OSD; Duke3D tints its text). Exact, any colour and weight.
+   and OSD; Duke3D tints its text). Exact, any color and weight.
 2. **Display-rate fade.** The renderer evaluates the weight per present from
    the flash's start and the interpolated game time (redraw fraction), so a
    fade is smooth at 120/180/240 Hz while the game logic stays 30 Hz;

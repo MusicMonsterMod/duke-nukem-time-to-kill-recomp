@@ -72,7 +72,7 @@ and Unlimited stress/debug. There is no 120 FPS ceiling. See the
 - **[recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui)**, the shared
   launcher and in-game UI, by RetroPortingToolkit (MIT), pinned as `recomp/recomp-ui`.
 - **[3x5 Microfont](https://github.com/nimaid/microfont)** by nimaid (CC0 1.0):
-  the Modernized inventory switcher digits. It is kept with its licence in
+  the Modernized inventory switcher digits. It is kept with its license in
   `recomp/assets/ui/fonts/microfont/`.
 - **Original UI art** by MusicMonsterMod: 17 distinct designs covering the
   inventory selection frame, crosshair, mission-item icons (keys/keycards,

@@ -22,7 +22,7 @@ second game frames, presents, the CPU clock, all threads and the emulation
 thread; every swap's time (`gl_present_ring`) over the walk. Scenes: Gold and
 Guns (level 3, savestate slot 0, the 13:16 playtest's level) and UI slots 2,
 8 and 9 (savestate slots 1, 7 and 8). Configurations interleaved and rotated
-per repetition (`abc.sh`), summarised by `comb2.py`: medians and the lowest
+per repetition (`abc.sh`), summarized by `comb2.py`: medians and the lowest
 tenth over the seconds of all runs (the first two seconds of each walk
 skipped), the CPU clock per run.
 
@@ -145,7 +145,7 @@ batch has one.
 
 ## 6. BALANCED and PRETTY (MEASURED)
 
-Final build against the old behaviour (`DNTTK_DISPLAY_CAP=0
+Final build against the old behavior (`DNTTK_DISPLAY_CAP=0
 PSX_PLACEMENT=0 DNTTK_REPLAY_WORKERS=3`, the same build), FRAME RATE 120, 2
 interleaved runs per scene and grade (SIMPLE repeated in the same batch):
 
@@ -191,12 +191,12 @@ pixels in UI slot 8 at SIMPLE, all in the sky, the menu title's glow and a
 flame; two runs of the same new build differ by 48,751 there and two of the
 old by 68,003, in the same places. World geometry, HUD and menu text match.
 
-Behaviour: game speed is unchanged by construction (presentation only);
+Behavior: game speed is unchanged by construction (presentation only);
 in every measured walk the game ran at a median of 59.6-60.1 frames a second.
 
 ## 8. Remaining
 
-- The user's judgement that 120 feels smooth (Needs playtest), at SIMPLE
+- The user's judgment that 120 feels smooth (Needs playtest), at SIMPLE
   and at their own BALANCED-like settings.
 - On a 60 Hz panel "120" now presents 60: half the pictures were never shown,
   but a present that lands just after the compositor's refresh waits up to

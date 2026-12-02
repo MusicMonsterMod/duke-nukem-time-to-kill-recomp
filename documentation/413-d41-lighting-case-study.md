@@ -12,11 +12,11 @@ UNKNOWN.
 
 ## 1. How Time to Kill lights its world today
 
-- CONFIRMED: room-mesh vertices are 8 bytes (x/y/z grid bytes, a colour-index
-  byte, an RGB word) drawn as PS1 Gouraud vertex colour on GT3/GT4 records; a
-  room flag (`ctx+0x50` bit 2) substitutes one flat colour (`ctx+0x54`)
+- CONFIRMED: room-mesh vertices are 8 bytes (x/y/z grid bytes, a color-index
+  byte, an RGB word) drawn as PS1 Gouraud vertex color on GT3/GT4 records; a
+  room flag (`ctx+0x50` bit 2) substitutes one flat color (`ctx+0x54`)
   (`recomp/src/ttk/near_clip.cpp` header; notes 62, 336).
-- CONFIRMED: a non-zero colour-index nibble replaces the vertex colour from
+- CONFIRMED: a non-zero color-index nibble replaces the vertex color from
   the table at `0x800c37e4`. The muzzle flash sets that nibble on the vertices
   it reaches; the vertex pass `0x80011170` clears it after drawing (note 340
   revision 2, stuck muzzle-flash light). It is the only dynamic world light
@@ -24,12 +24,12 @@ UNKNOWN.
 - CONFIRMED: an animated light table (`ctx+0x68`) applies when every corner of
   a polygon has index bit 4; the canal's lights animate (note 325) and level 10
   flickers (note 331). INFERRED: these are TTK's light styles. UNKNOWN: the
-  writers and formulas of the colour-index and animated tables.
+  writers and formulas of the color-index and animated tables.
 - CONFIRMED: fog is the GTE depth cue (DPCS) from the level's fog start
-  (`ctx+0x6c`) toward a black far colour; past the far limit there is only the
+  (`ctx+0x6c`) toward a black far color; past the far limit there is only the
   cleared background (note 97).
 - CONFIRMED: model vertices carry no normals (note 184); props and actors use a
-  per-mesh colour table or the flat colours at `ctx+0x54/+0x5c`, Duke starting
+  per-mesh color table or the flat colors at `ctx+0x54/+0x5c`, Duke starting
   from the brightness byte `player+0x1b` (note 247).
 - CONFIRMED (local generated code scan): the GTE normal-lighting library
   routines (NCS/NCT/NCDS/NCDT/NCCS/NCCT/CC/CDP, `0x800B4DEC`-`0x800B4F3C`) have
@@ -47,8 +47,8 @@ UNKNOWN.
   space and emits PS1 packets plus host vertices (16.16 screen position, view
   depth, exact UV, depth-test value, coverage).
 - At emission it has view-space corners, the draw kind (world, prop, actor,
-  sky, first-person layer), the texture page and CLUT, the original colour,
-  colour index and fog. The host walk (`host_visibility.inc`) reads the
+  sky, first-person layer), the texture page and CLUT, the original color,
+  color index and fog. The host walk (`host_visibility.inc`) reads the
   frame's camera (camera block `+0x14` eye, `+0x20` matrix with row 0's 1.6
   aspect).
 - The GPU received screen-space triangles only: no normals, no world
@@ -67,13 +67,13 @@ ray-tracing hardware and the player's GTX 1080 Ti has none.
 
 | Engine | Light model | Source of lights | Notes |
 | --- | --- | --- | --- |
-| EDuke32 Polymost | Sector shade tables, visibility fog, palette emulation in a shader | Map sector shade | Keeps the 8-bit look in true colour |
+| EDuke32 Polymost | Sector shade tables, visibility fog, palette emulation in a shader | Map sector shade | Keeps the 8-bit look in true color |
 | EDuke32 Polymer | Multipass forward per-pixel point and spot lights, shadowed spots | SE49/SE50 placed by mappers; code lights for muzzle flashes and blasts | Each surface redrawn per light (up to 10); slow. Captured: an RPG blast lights floor and skylight in Polymer, nothing in Polymost |
 | Duke-RT | Path tracing (Raze fork, NVIDIA NRI, DLSS RR) | Hand-authored `LIGHTOVR` overlay: `actorrule`, `muzzleflashrule`, per-map lights, emissive overrides; sector light as a signal; `sectorcolor` | Episode 1 relit by hand |
 | GZDoom / UZDoom | Sector light modes plus GLDEFS dynamic lights per pixel from a uniform buffer; 1D shadow maps; SSAO, bloom, tonemap; opt-in ZDRay lightmaps | Lights bound to actor frames | 1D shadow maps only work for 2.5D maps. Captured: a TechLamp lights pillars and floor; a rocket washes the corridor |
 | Ironwail / Quake | Baked lightmaps (bounce, AO), 4 light styles per surface, dynamic lights | Map light entities (ericw-tools), effects (muzzle 200, rocket 200, blast 350 units) | Ironwail: GPU lightmap updates and clustered forward dlights. Captured: lightmap vs fullbright, a rocket lighting a dark corridor |
 | DarkPlaces / FTEQW | Real-time world lights, stencil then shadow maps | `.rtlights` files, generated or hand-authored | Community light packs |
-| RTX Remix | Path tracing over captured D3D9 draws | Converted fixed-function lights; hand-authored lights and emissive masks | Closest analogue to Polymorph's draw interception |
+| RTX Remix | Path tracing over captured D3D9 draws | Converted fixed-function lights; hand-authored lights and emissive masks | Closest analog to Polymorph's draw interception |
 | RT64 (N64 recomps) | Planned path tracing | Game memory scripts, light editor | N64 data has no lights either; still planned |
 | Tomb Raider I-III Remastered, Nightdive KEX | Added real-time light over vertex-lit originals | Authored | Old graphics one toggle away; reviews cite areas too dark to read |
 
@@ -145,8 +145,8 @@ actor polygon.
    - `gpu_gl_renderer.c`: `TexVert` +12 bytes (world position), lit flag in
      the spare `drs` byte, attribute 12, uniforms `u_nlights`, `u_lights[64]`,
      `u_amb`; changing lights flushes the open batch first. The textured
-     fragment shader adds, per light, colour x (1 - d/r)^2 x (0.15 + 0.85
-     |N.L|) to the vertex colour (N from `cross(dFdx, dFdy)` of the world
+     fragment shader adds, per light, color x (1 - d/r)^2 x (0.15 + 0.85
+     |N.L|) to the vertex color (N from `cross(dFdx, dFdy)` of the world
      position, two-sided), with a soft shoulder above the neutral 0.5 (max
      about 2.2x texture) instead of clipping to white, before the PS1 x2
      modulation. Unlit and raw-texture triangles are bit-identical to before.
@@ -156,7 +156,7 @@ actor polygon.
    schema 71 `dynamic_lights` (migration adds `on`), `run.py
    --dynamic-lights`, terminal `--settings` **I**, `DNTTK_LIGHTS` (Vanilla
    always `off`). Developer: `DNTTK_LIGHT_AMBIENT=<percent>` scales the
-   original colour of lit surfaces; `DNTTK_LIGHT_TRACE=1` logs sources.
+   original color of lit surfaces; `DNTTK_LIGHT_TRACE=1` logs sources.
 
 ### Evidence
 
@@ -190,7 +190,7 @@ actor polygon.
 - No shadows: light passes through walls.
 - Untextured (G3/F3) polygons, sprites and translucent faces are not lit.
 - Muzzle light is ahead of Duke at shoulder height, not at the real muzzle;
-  all colours, radii and lives are first values for the playtest.
+  all colors, radii and lives are first values for the playtest.
 - Lights update at the game tick (30 Hz); redraws in between show the tick's
   lights.
 - Light reaches across room boundaries the host did not draw only where
@@ -224,7 +224,7 @@ actor polygon.
 - Muzzle light at `player+0xbc` (the launch point rounds start from, about
   400 units from Duke's feet) when within 1500 units of Duke; otherwise the
   D41A point. Gatling at 180 Hz: firing frames +9 levels over the crop mean.
-- Remaining: per-weapon muzzle colours and sizes, enemy muzzle flashes,
+- Remaining: per-weapon muzzle colors and sizes, enemy muzzle flashes,
   impacts, per-blast sizes, fire.
 
 ## 8. D41C - Duke and first person in the light (accepted and closed 2026-11-08)
@@ -234,7 +234,7 @@ Accepted.
 
 Before: `near_clip.cpp` `object()` returned early for every primary-Duke mesh
 that no first-person owner claimed (`duke_skips`), so the original renderer
-drew him with his painted colours; the first-person layer (`f.viewmodel`)
+drew him with his painted colors; the first-person layer (`f.viewmodel`)
 and fixed-projection limbs (`f.scene` false) were excluded by `lit_frame`.
 
 - Third person: `lit_body` - this image has lights (`light_frame`), unified
@@ -249,7 +249,7 @@ and fixed-projection limbs (`f.scene` false) were excluded by `lit_frame`.
   unified geometry; the first-person layer's translucent faces (the muzzle
   flash) are not lit. Their view-space corners are where they appear before
   the eye, so `light_inv` gives eye-relative world positions as for the room.
-- `DNTTK_DUKE_LIGHT=0` (developer) restores the D41A behaviour. Lights off,
+- `DNTTK_DUKE_LIGHT=0` (developer) restores the D41A behavior. Lights off,
   Classic and Vanilla: `light_frame` is false and nothing changes.
 - Evidence (local, `recomp/analysis/d41c/`): apartment, ambient 55%: crop of
   Duke's back, mean RGB none/warm/blue before (45,31,24)/(135,71,35)/(65,60,62),
@@ -317,7 +317,7 @@ DYNAMIC LIGHTS on; entry hooks registered as `ttk.lights` in
 - Launch: the projectile launcher `0x800718ac` (a0 shooter, a1 origin
   vector, a3 projectile type), for Duke and every enemy. A muzzle light at
   the launch origin (the real muzzle point the round starts from) in the
-  type's colour, one per shooter and tic (shotgun pellets share it); enemy
+  type's color, one per shooter and tic (shotgun pellets share it); enemy
   flashes at 0.8 x radius. This replaces the D41B first part's
   `player+0xbc` point for every weapon that launches rounds.
 - Impact: `0x8006f1b8` (a0 the round, a1 the point) is called when a round
@@ -362,7 +362,7 @@ for stills, local):
   `test_player_profiles` OK; `ttk-controls-test` stops at the known D14
   `hud_intact` check (line 1755); no test source changed.
 - Pistol, flamethrower, energy weapon, freezer, shotgun: the flash lights
-  Duke and the ground around the gun in the weapon's colour (energy weapon
+  Duke and the ground around the gun in the weapon's color (energy weapon
   changed from cyan to green and freezer to violet-blue after comparing
   with the game's own effects). Pig cop by the club door: its shot lights
   the wall and door frame around it for that tic.
@@ -428,7 +428,7 @@ DYNAMIC LIGHTS on; no framework change, no new game hook):
 
   Enemy flashes keep D41B's 0.8 x radius. The gunship's bolts were set
   violet after measuring the game's own glow when they reach Duke (about
-  R76 G46 B77 added over the tunnel walls); the others show no coloured
+  R76 G46 B77 added over the tunnel walls); the others show no colored
   effect of their own and stay warm.
 
 The projectile type table `0x800c4bc0` (37 entries of 64 bytes, indexed by
@@ -469,11 +469,11 @@ when the visible flames have shrunk; light still passes through walls
 default warm flash; level fires (braziers, burning barrels) light only if
 the game sets the same flag on them, and lamps and other emitters are D41D.
 
-## 12. D41J - Upgraded weapon light colours (accepted and closed 2026-11-09)
+## 12. D41J - Upgraded weapon light colors (accepted and closed 2026-11-09)
 
 User, D10H9 playtest: the upgraded flamethrower glows blue, but its light did
 not change from the regular flamethrower's; scope added: check the upgraded
-Laser Gatling's light colours too.
+Laser Gatling's light colors too.
 
 - **Owners.** The held byte `player+0x3b9` stays 7 or 9; `0x8003df40`
   resolves it with the inventory upgrade bit 8 (`+0x2c4+4*slot`) to record
@@ -486,7 +486,7 @@ Laser Gatling's light colours too.
   as one lit by the regular flamethrower, and burns with the same orange
   joint sprites (matched lab stills), so burning objects keep the warm fire
   light.
-- **Values.** Colours sampled from offscreen stills (blue or violet pixels of
+- **Values.** Colors sampled from offscreen stills (blue or violet pixels of
   the HiTemp flame: 0.67 0.24 1.00; the laser bolts: 1.00 0.18 0.41), scaled
   like the warm fire values. HiTemp hand flash 0.75 0.38 1.20 x flicker,
   radius 5200; HiTemp flames in flight 0.72 0.34 1.18 x flicker, radius
@@ -511,12 +511,12 @@ more of a red tone.
   correctly (a pure red console test light adds about 44 red, 1.5 green).
   The Laser Gatling's fire rate overlaps several muzzle flashes and bolt
   glows near the gun; the soft shoulder caps red near 1.1 while green and
-  blue grow linearly, so the stack turned pale pink-white, and the blue-grey
+  blue grow linearly, so the stack turned pale pink-white, and the blue-gray
   street added lavender.
 - **Values.** Type 27 muzzle 1.25 0.05 0.02 (3000, 2 tics), spark 1.30 0.07
   0.03 (1300, 2 tics), in flight 1.05 0.04 0.02 (1500). Keeping some green
   and blue (0.12-0.14, 0.05-0.08) still stacked to salmon in first person.
-- **Rule for coloured lights that fire fast.** Keep the off channels near
+- **Rule for colored lights that fire fast.** Keep the off channels near
   zero; the shoulder means a stack saturates the main channel and then only
   the others can grow.
 - **Evidence.** `recomp/analysis/d41j/lab.py shots` and `probe`, 180 Hz first
@@ -526,7 +526,7 @@ more of a red tone.
 
 ## 14. D41K - Props in dynamic light (accepted and closed 2026-11-09)
 
-The soft shoulder of section 5 is replaced: the painted colour stays as it
+The soft shoulder of section 5 is replaced: the painted color stays as it
 is and only the added light is soft-limited, on its brightest channel (hue
 kept). The D41D1 neon rule leaves only neon faces unlit, not their whole
 prop. [Note 434](434-d41k-props-in-light.md).

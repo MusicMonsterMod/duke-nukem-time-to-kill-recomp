@@ -17,7 +17,7 @@ had the same problem.
 
 ## What the player gets (Modernized)
 
-Pause (Escape), in the original menu font and colours, RESUME highlighted:
+Pause (Escape), in the original menu font and colors, RESUME highlighted:
 
     <LEVEL NAME>
     RESUME / MISSION BRIEFING / OPTIONS / LOAD GAME / RESTART LEVEL / MAIN MENU

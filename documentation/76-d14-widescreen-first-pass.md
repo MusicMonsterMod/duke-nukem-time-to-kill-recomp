@@ -8,19 +8,19 @@ it held the first-pass notes, kept at the end.
 ## What the player gets
 
 - A wider view rendered natively: the world is not stretched. The projection
-  (GTE H, centre) is the original one, so the vertical view and everything in
+  (GTE H, center) is the original one, so the vertical view and everything in
   the old 4:3 area are pixel-for-pixel where they were; the extra columns at
   both sides are real rendering (Hor+). At 16:9 the third-person horizontal
   field of view grows from about 67 to 83 degrees.
 - No geometry holes in the revealed columns (rooms, props, enemies, effects,
   near walls).
 - HUD boxes in the screen corners at their original size and edge spacing
-  (health/armour bottom left, ammo and the active item bottom right).
+  (health/armor bottom left, ammo and the active item bottom right).
 - Movies, the title, main menus and the memory-card screens stay 4:3
-  (pillarboxed, centred). Pause and Select screens show the wide world behind
-  their centred text; the pause dim covers the full width. Night vision tints
+  (pillarboxed, centered). Pause and Select screens show the wide world behind
+  their centered text; the pause dim covers the full width. Night vision tints
   the whole width.
-- Aiming is unchanged: the crosshair is at the true screen centre and view
+- Aiming is unchanged: the crosshair is at the true screen center and view
   aiming uses the same projection.
 - 16:10 and 21:9 work the same way; `auto` follows the window between 4:3 and
   21:9 (borderless fullscreen then matches the monitor).
@@ -45,7 +45,7 @@ not `off`. The runtime's default native-wide mode then:
 
 ### Why the first preview was "tremendously broken"
 
-1. **Off centre and tearing:** the preview config had `nw_hud_corners = true`.
+1. **Off center and tearing:** the preview config had `nw_hud_corners = true`.
    For a title without a sprite anchor that option shifts *every* untagged
    polygon by thirds (left third -85, right third +85), i.e. world geometry
    too. The canonical frame itself came out shifted left (Duke at x 170 of
@@ -53,7 +53,7 @@ not `off`. The runtime's default native-wide mode then:
 2. **Holes at the widened edges:** TTK's own visibility (below).
 
 The squash path (`ws_nw on=0`, DuckStation-style) was A/B tested on the same
-frames: it is centred, but it stretches Duke, every 2D element and the HUD by
+frames: it is centered, but it stretches Duke, every 2D element and the HUD by
 4/3. Native-wide was kept.
 
 ### TTK visibility: the portal root rectangle
@@ -88,9 +88,9 @@ fade change stays first-person only. Measured cost: none (fps identical with
 ### HUD corners
 
 The status bar layout table **`0x800dd778`** holds (x, y) pairs relative to the
-screen centre, two per element (player slots). It is built once at level start
+screen center, two per element (player slots). It is built once at level start
 by `0x8008c7b0` (from `0x800257a8`), using the view rectangle: health
-`(-246,89)`, armour `(-165,89)`, the third left element `(-246,69)`, ammo
+`(-246,89)`, armor `(-165,89)`, the third left element `(-246,69)`, ammo
 `(169,89)`, item `(169,69)`, `(82,89)`, `(169,-105)`. New hooks (regenerated,
 `game.local.toml` `mod_function_entry_funcs`):
 
@@ -123,7 +123,7 @@ Private copies of the player's UI savestates (no memory cards), Xvfb window
 captures at 1920x1080 / 2520x1080, OpenGL 4x. Captures and harness in
 `recomp/analysis/d14-widescreen/r2/` (`ws2.py`, `sweep.py`, `shots/`).
 
-- Centring: canonical frame with/without `nw_hud_corners` (`shots/ab.png`).
+- Centering: canonical frame with/without `nw_hud_corners` (`shots/ab.png`).
 - Portal rectangle A/B at fixed headings: right-margin near-black fraction
   0.39-0.41 off vs 0.10-0.14 on; full sweeps (6-12 headings, slots 3 and 12)
   better in every heading (`sw2`). Remaining dark areas inspected: real dark
@@ -170,7 +170,7 @@ emulated, the game's own decisions can be changed where they assume 4:3: the
 portal root rectangle is widened so the revealed columns are actually drawn,
 near walls are clipped properly in third person, and the status bar layout is
 moved to the real corners for the frame it is drawn in. Movies and 2D menus are
-recognised and kept at 4:3, and 16:10, 21:9 and window-following `auto` use the
+recognized and kept at 4:3, and 16:10, 21:9 and window-following `auto` use the
 same path.
 
 Result on identical frames: the same wider field of view, with DuckStation's
@@ -195,5 +195,5 @@ text and HUD visibly 33% wider and the recomp's at their authored shape
 
 The first pass added the inert activation plugin and package, found that a
 private 16:9 experiment rendered wider but with black bands and an unanchored
-ammo box, and the user preview (with `nw_hud_corners`) was off centre and
+ammo box, and the user preview (with `nw_hud_corners`) was off center and
 torn. The causes are explained above.

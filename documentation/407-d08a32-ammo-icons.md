@@ -42,7 +42,7 @@ not swapped at that call.
 - live frames choose the cell; D17 redraws (workers with stale host state)
   take it from `RenderState.ammo_view`.
 
-Art: `recomp/assets/ui/ammo/` (full colour and `-15col` per frame,
+Art: `recomp/assets/ui/ammo/` (full color and `-15col` per frame,
 `ammo.json` manifest, README). `recomp/tools/local/build_ammo_icons.py`
 writes `recomp/src/ttk/ammo_icons.h` (55 unique cells for 59 frames);
 `tests/local/test_ui_art.py` checks the header against the PNGs (`--check`)
@@ -52,7 +52,7 @@ and that every weapon 1-14 except the Gatling has frames.
 
 Shots are taken from the count the box shows (Desert Eagle: the clip).
 
-| Weapon | Behaviour |
+| Weapon | Behavior |
 | --- | --- |
 | Crossbow | Rest by bolts (3+ frame 0, two 4, one 10, none 13). A shot plays 1-2-3 (from 4+), 1-2-6 (from 3), 7-8-9 (from 2), 11-12 (from 1) at 60 ms steps, rest at 200 ms. |
 | Desert Eagle | Clip = player `+0x231`, the high byte of `+0x230` (5632 = 22 rounds; live probe: it reaches 0 at the clip's last shot and is refilled about 1.06 s later, at the end of the game's reload). Rest 0-4 by rounds; a shot from a clip of n plays 5 + 3 * (min(n, 5) - 1) + 0..2 over 160 ms; when the game reloads (upper track `+0x74` = 17, also for a part clip) the magazine drops once the last shot's frames are done (20 for 150 ms, then 21), and at 0 with a reserve before the track starts, from 200 ms, until the refill raises a loaded one (22, 23 for 150 ms each when four or more go in). A shot wins over the reload frames. |
@@ -108,12 +108,12 @@ by pixel (local `atom5_clean.py` beside the atom design):
 
 - the halo pass's pixels outside the drawn rings, nucleus and electrons are
   cleared (23 to 40 per frame);
-- grey flecks on the outline take the most common neighbouring green (2 to 6
+- gray flecks on the outline take the most common neighboring green (2 to 6
   per frame); flecks inside the atom stay;
 - lone pixels and darkest-green tips are cleared (none remained once the
   halo was gone). Thin rest-pose spokes are kept (8-connected, one pass).
 
-Every other pixel equals the shipped frame; at most 15 colours. The cells are
+Every other pixel equals the shipped frame; at most 15 colors. The cells are
 `energy-clean-0..7-15col.png`; `ammo.json` lists them for slot 10 and the
 earlier `energy-N` frames are kept. Animation rules unchanged (a shot plays
 1-7 at 60 ms then 0). Offscreen private run (fixture copy, UI slot 12,
@@ -125,7 +125,7 @@ rest pose. User-accepted in play.
 
 User (2026-11-09): switch the Laser Gatling (record 28) from candidate B to
 candidate A, with A's pink reworked to richer red tones. A's pink ramp was
-remapped colour for colour onto a red ramp (exact PSX colours); shapes, frames
+remapped color for color onto a red ramp (exact PSX colors); shapes, frames
 and the energy weapon's shot timing are unchanged. B is kept locally in
 `research/d08a40-candidates/`. Offscreen private run: rest on frame 0, held
 fire cycles 1-7 and settles; the regular Gatling keeps its belt. User-accepted

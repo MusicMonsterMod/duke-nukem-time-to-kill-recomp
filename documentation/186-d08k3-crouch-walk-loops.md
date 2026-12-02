@@ -64,7 +64,7 @@ Private outputs under `recomp/analysis/d08k3-gait/` and lab
 ## Limits
 
 - Modernized movement sets its own pace (D08AA), so in the preview Duke
-  travelled about 1,100 units/s with crouch feet: D08K4 must drive the crouch
+  traveled about 1,100 units/s with crouch feet: D08K4 must drive the crouch
   walk at the clips' 200 units/s (or scale the clips' ticks to the chosen
   speed) to keep the planted feet planted.
 - Entry from and exit to the kneel (178) are the game's own channel blends;

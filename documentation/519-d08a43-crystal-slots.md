@@ -154,7 +154,7 @@ Fix (`crystal_slots.inc`, see note 523 revision 5):
   0x00409002, 582 0x00009022, 169 0x80109022) lack one or both. (Object
   kind or an overlay handler does not tell them apart: every level's own
   devices run overlay code, LA's switches too.)
-- A crystal a holder seated (exactly 194 above it, centred: the holder's
+- A crystal a holder seated (exactly 194 above it, centered: the holder's
   own use) never leaves it; only a crystal still at the level's start spot
   (a cheat's flag) does, as revision 3 meant.
 - Repair: a used crystal lying exactly where this rule shows one in an
@@ -172,7 +172,7 @@ taken back.
 ## Limits
 
 - Tested with the green crystal; the red holder was not reached by the lab's
-  warp spots (the rule does not depend on the colour).
+  warp spots (the rule does not depend on the color).
 - In the lab, E at the slot sometimes needs several presses to insert or
   take (before the fix too): warp-and-press timing, not the rule.
 - Level 9's crystal devices (LEVEL09 overlay) were not exercised; at its

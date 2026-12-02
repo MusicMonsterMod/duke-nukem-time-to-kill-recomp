@@ -23,7 +23,7 @@ user's save, saved 17:33, copy in `research/savestates/d17bm/`, local):
 | 0x801d9384 (room list only) | 481 | 0x801305ec | the lightning sign above it, one 256x260 quad, never animated by the game |
 
 Since D53 revision 5 both are drawn self-lit in Modernized Polymorph (a copy
-of the quad whose corners take one fixed colour), and a blue-white light
+of the quad whose corners take one fixed color), and a blue-white light
 (0.38, 0.62, 1.0) in front of them lights the wall. Without the self-lit
 copy the sign is lit as an ordinary prop by that light: the blue disc stays
 bright and the yellow bolt turns dark olive, the keypad's buttons lavender.
@@ -54,12 +54,12 @@ bright and the yellow bolt turns dark olive, the keypad's buttons lavender.
 
 ## Fix (Modernized Polymorph, game-wide)
 
-- The keypad and the sign are recognised by their models when drawn
+- The keypad and the sign are recognized by their models when drawn
   (`keypad_mesh`, `sign_mesh`: vertex and face list data), in the game
   thread and in every redraw worker alike. No host list, no scan dependency.
   The keypad's switched-on model matches too, so the panel stays lit before
   and after it is used.
-- The sign is steady at 255 (the most a vertex colour gives, twice the
+- The sign is steady at 255 (the most a vertex color gives, twice the
   neutral 128), like the keypads; its breath and crackle (170..255) are gone.
   Its wall light is steady at the pulse's former peak (strength 1.8, radius
   1200). Developer: `DNTTK_POWER_SIGN_GLOW=64..255`, `DNTTK_POWER_LIGHT`.
@@ -93,5 +93,5 @@ hash-checked unchanged by every run).
 - Shots: `research/before-after/D17BM/` (local): `before-unlit.png`,
   `after-lit.png`, `thumb-oldunlit-oldlit-new.png`.
 
-Not done: a check on the real display (the change is colour only, the same
+Not done: a check on the real display (the change is color only, the same
 self-lit path as before; the pulse removal is visible there).

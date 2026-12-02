@@ -5,7 +5,7 @@ Status: **Done (user-accepted 2026-10-08).** Executable `d67705eba48232029a90647
 User request: a mission item that has
 been used reads USED in the mission inventory and its icon carries a green
 tick (mockup `research/inv/Subway Security Key Used.png`). On delivering the
-art, the user asked for full colour and a green tick on used items.
+art, the user asked for full color and a green tick on used items.
 
 ## Art
 
@@ -46,11 +46,11 @@ found.
 - The marker lives in the guest flag halfword. Savestates and card saves
   carry it, a level reset clears it, and no original code reads it.
 - `inventory_hud.cpp`: used = marker set and bit 0 clear.
-  - Icon: full colour plus the tick, in the strip and on the card.
+  - Icon: full color plus the tick, in the strip and on the card.
   - Card status: USED, in font set 12 `mission_used` (system font, `#ffdc30`,
     the mockup's gold).
   - It counts toward found/total.
-  - The name keeps the FOUND colour.
+  - The name keeps the FOUND color.
 - `ttk_font.cpp` accepts up to 16 sets (was 12).
 - D08A18 `mission_use`: Enter on a used item says "ALREADY USED" (it said
   "NOT FOUND YET").

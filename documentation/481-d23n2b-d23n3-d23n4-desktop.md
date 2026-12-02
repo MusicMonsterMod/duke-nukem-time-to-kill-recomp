@@ -97,7 +97,7 @@ rebuilds instead of jobs, and is not worthwhile before that.
 ## 4. The line effect and the game's sprites (D23N3; CODE, MEASURED)
 
 **The line effect** (bit 1048576). CONFIRMED: `0x8009022c(start, end,
-colour)` appends a 3D line to the list `0x800c4580` (count `0x800c4584`,
+color)` appends a 3D line to the list `0x800c4580` (count `0x800c4584`,
 capacity `0x800c458c`, allocated by `0x8008f694`, cleared after the camera
 render by `0x800900a0`); `0x8008ffc4` draws it. The orange lines (`81 56
 04`, GP0 colour `045681`) come from `0x8006f7a4` (`0x80070230`), reached

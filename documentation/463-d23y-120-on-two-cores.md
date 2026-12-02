@@ -117,7 +117,7 @@ retry cost one second at 24 frames and returned.
 | --- | --- | --- |
 | D23Y1 | Game speed first: the governor's last step is the original presentation (built) | no second under 57 game frames after the fallback |
 | D23Y2 | Late warp research spike: reproject the newest scene image with the newest look on the GPU for in-between presents; HUD and weapon unwarped | 120 pictures a second at 2x with CPU as the original 60 (all threads under 75%), GPU under 80%, input to picture under 50 ms |
-| D23Y3 | Late warp, the player build: edges, transparent layers, moving objects, OPTIONS (FRAME RATE above 60 on 2 cores uses it), Vanilla unchanged | the user's judgement at 120; game 60 throughout |
+| D23Y3 | Late warp, the player build: edges, transparent layers, moving objects, OPTIONS (FRAME RATE above 60 on 2 cores uses it), Vanilla unchanged | the user's judgment at 120; game 60 throughout |
 | D23Y4 | Placement on 2 cores: the emulation thread's core kept free of workers, one worker, A/B over five runs each | redraws at 60 with game frames 60, lowest tenth 57 or more |
 | D23Y5 | A lighter emulation thread (with D23Z): profile the original 60 and cut its largest shares | emulation thread under 50% at 3.1 GHz in UI slots 2, 8 and 9 |
 | D23N2B-N4 | Captured redraws (existing jobs), with the laptop as a measured target | a later job's CPU under 5 ms here |
@@ -127,7 +127,7 @@ D23Y4 in parallel (small), then D23Y3; D23N continues for 4+ core machines
 and for moving objects. Acceptance for the series stays D23Y's: a steady 120
 on the laptop's 60 Hz panel (and a 120 Hz display if available), UI slots 2,
 8 and 9 with the user's settings, game speed never lowered, and the user's
-judgement.
+judgment.
 
 ## 6. Reproduce
 

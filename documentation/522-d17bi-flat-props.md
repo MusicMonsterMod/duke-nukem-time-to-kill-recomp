@@ -82,7 +82,7 @@ the apartment's far corner facing the desk, about 5,300 units away; walk
 toward it. Copy in `research/savestates/d17bi/`; the D17BL ladder save it
 replaced is in `research/savestates/d17bl-2/` (byte-identical).
 
-Lab note: the `warp` command drops Duke through upper-storey floors when it
+Lab note: the `warp` command drops Duke through upper-story floors when it
 moves him far (player `+0x220`, the ground reference, is cleared); a short
 warp in place keeps it. The save was set up by flying the jetpack, warping
 while hovering and switching it off in the room.

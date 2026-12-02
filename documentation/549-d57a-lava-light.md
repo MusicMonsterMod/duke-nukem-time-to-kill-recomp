@@ -23,7 +23,7 @@ port). Every run checks the player's saves and settings before and after
 - It is world geometry (not a prop): flat 1024 x 1024 faces with textures
   1696-1699, 1822, 1915, 1916 and 1926 (page `0xa`, CLUT `0x11b8`), a dark
   orange flowing texture (its mean as read from VRAM about 0.29 0.14 0.00)
-  under vertex colours painted to a full red (about 255 120 120). The paint
+  under vertex colors painted to a full red (about 255 120 120). The paint
   is what makes it glow; no texel of it passes a "bright texture" test, and
   the level's other textures are never this red and saturated.
 - Nothing lit the pit: the level file's three scan lamps of the hall (red,

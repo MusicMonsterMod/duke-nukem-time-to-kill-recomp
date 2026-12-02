@@ -193,7 +193,7 @@ Native: the D08Z5 group checks armed 99 and 100 at mode 2 and 9, a standing
 
 ## Second playtest (2026-10-21): a jump that climbs
 
-The user disliked the feel and preferred that, when jumping again, Duke actually tries to jump a little higher up a gradient slope; as built, the jump felt almost cancelled out.
+The user disliked the feel and preferred that, when jumping again, Duke actually tries to jump a little higher up a gradient slope; as built, the jump felt almost canceled out.
 
 Cause: the Modern 98 never rose. Duke takes off pressed into the face, so the
 airborne handler's sweep (`0x8003ebf4` then `0x8007a98c`) returns 2, floor,

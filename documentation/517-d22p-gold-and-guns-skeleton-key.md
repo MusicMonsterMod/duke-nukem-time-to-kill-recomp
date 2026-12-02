@@ -113,8 +113,8 @@ A game-wide rule, no per-level data (custom levels stay possible):
   named item when the scanned level can give it or its flag has bit 0 or the
   used marker. A level not scanned yet lists every named item, as before.
 - User request (2026-11-20, HOLY TERROR: the key gave no feedback): in a level with no
-  listable items, , / . open an empty panel: one empty grey slot, MISSION /
-  NONE, and the card NO MISSION ITEMS (its heading alone, centred on the empty
+  listable items, , / . open an empty panel: one empty gray slot, MISSION /
+  NONE, and the card NO MISSION ITEMS (its heading alone, centered on the empty
   frame; user, 2026-11-20). It closes as the
   normal panel does; Enter only closes it.
 - Vanilla is unchanged (the mission inventory is Modernized only).

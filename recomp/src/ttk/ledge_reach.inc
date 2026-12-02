@@ -232,7 +232,7 @@ static void ledge_reach_mantle(CPUState* cpu) {
         const double nx=std::clamp(lx,double(b[0]),double(b[4])),nz=std::clamp(lz,double(b[2]),double(b[6]));
         const double ex=lx-nx,ez=lz-nz,d=std::hypot(ex,ez);
         if(std::getenv("DNTTK_MANTLE_DEBUG"))std::fprintf(stderr,"mantle-cand %08x anim=%u rel=%d local=%.0f,%.0f box=%d..%d,%d..%d d=%.0f\n",object,animation,rel,lx,lz,b[0],b[4],b[2],b[6],d);
-        // Duke's own collision radius keeps his centre ~370 off a face he touches.
+        // Duke's own collision radius keeps his center ~370 off a face he touches.
         if(d<1 || d>450)return false;   // inside its footprint (on top) or out of reach
         // Nearest face point back in world space; Duke must be moving toward it.
         const double tx=-(c*ex+s*ez)/d,tz=-(-s*ex+c*ez)/d;

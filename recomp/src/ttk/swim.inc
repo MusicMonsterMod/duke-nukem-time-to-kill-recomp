@@ -32,7 +32,7 @@
 // D08O.3 — wade ledge assist (subway platforms from shallow water):
 //   • The directed jump 98 rises only ~560 units; the subway ledge is ~635
 //     above the water floor. It lands only from a ~700–1250-unit run-up; from
-//     the wall the 98 is cancelled on frame one (splash), and from 300–600
+//     the wall the 98 is canceled on frame one (splash), and from 300–600
 //     units it hits the wall face (107) and falls back (105).
 //   • Fix: when the standing probe (repeated 0/320/…/1280 units along the
 //     view) sees a ledge ≥256 above the feet, the ordinary directed jump 98
@@ -41,7 +41,7 @@
 //     integrates ≈vy/96 per tick so −9000 rises ≈840 vs its own ≈560), XZ
 //     speed scaled to the measured distance, and — within one probe step of
 //     the wall — XZ held at zero until the animated foot clears the lip, since
-//     98's first stride into the wall face is what bumped (107) / cancelled.
+//     98's first stride into the wall face is what bumped (107) / canceled.
 //     A first version used vertical 97 → 98; the user found that hop far too
 //     high, so the arc is 98's own, only ≈280 taller.
 
@@ -494,7 +494,7 @@ static void swim_try_wade_jump(CPUState* cpu,const InputFrame& f) {
     if(!standing)return;
     if(psx_mod_read_word(player+0x224)&0x202002c1)return;
     if(!input_take_jump())return;
-    // A directed 98 straight into a plain wall is cancelled by the original on
+    // A directed 98 straight into a plain wall is canceled by the original on
     // its first frame (Duke just splashes); give the vertical hop instead.
     const bool directed=(f.move_x || f.move_y) && !(blocked && f.move_y>0.05f);
     auto dir=directed?movement(view_yaw(),f.move_x,f.move_y):Vec2{0,0};

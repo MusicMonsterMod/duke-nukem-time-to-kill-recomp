@@ -42,15 +42,15 @@ for the render thread, so they rank the work but overstate busy time.
 ## 3. Changes (`runtime/src/gpu_gl_renderer.c`, `render_thread.c`, `render_worker.c`)
 
 1. **Raw copies.** Copy-on-write saves and restores, the band capture and the
-   wide centre copy use `glCopyImageSubData` (GL_ARB_copy_image) instead of
+   wide center copy use `glCopyImageSubData` (GL_ARB_copy_image) instead of
    framebuffer blits. The first copy is checked; a GL error keeps the blits
    for the rest of the run. Developer `PSX_REPLAY_COPY_IMAGE=0` keeps them.
-2. **Colour-only copy-on-write on the render thread.** The render thread's
+2. **Color-only copy-on-write on the render thread.** The render thread's
    surfaces only ever serve redraws of a loaded snapshot. Depth is never
    observable there (every session and drawing area clears its depth before
    the first host triangle), nor is stencil while it is stale
-   (`s_stencil_valid` 0, as opaque batches leave it; it is rebuilt from colour
-   alpha before any mask test). Such a session saves and restores colour only.
+   (`s_stencil_valid` 0, as opaque batches leave it; it is rebuilt from color
+   alpha before any mask test). Such a session saves and restores color only.
    The emulation thread's own sessions keep everything. Developer
    `PSX_REPLAY_DS_SKIP=0`.
 3. **Identical redraws reused.** The render thread keeps a copy of the last
@@ -104,7 +104,7 @@ developer switches off.
 | turning all the time | RELIT + SMOOTH | 26.7% | 21.9% |
 
 Each change alone (same conditions): raw copies about 0.5-0.7 points;
-colour-only copy-on-write cut copy-on-write from about 0.26 to 0.17 ms a
+color-only copy-on-write cut copy-on-write from about 0.26 to 0.17 ms a
 redraw; reuse about 20% of the still-view redraws (14.8% -> 12.1% ORIGINAL),
 hardly any while turning; lean program while turning, ORIGINAL 17.6% ->
 14.7%. When the GPU has less to do it also drops a clock tier.
@@ -115,11 +115,11 @@ hardly any while turning; lean program while turning, ORIGINAL 17.6% ->
   whole GPU on the desktop; headless the game alone measured about 16%. A
   windowed game at 180 Hz is also composited by Cinnamon 180 times a second
   (`org.cinnamon.muffin unredirect-fullscreen-windows` is false; SDL asks for
-  a compositor bypass, which Muffin honours for fullscreen windows). To check
+  a compositor bypass, which Muffin honors for fullscreen windows). To check
   with the monitor on: windowed against F11 borderless, per program
   (`nvidia-smi pmon`: the game, cinnamon, Xorg).
-- Copy-on-write could skip the wide surface's centre (the band capture would
-  take the centre from the canonical surface): about 0.05 ms a redraw.
+- Copy-on-write could skip the wide surface's center (the band capture would
+  take the center from the canonical surface): about 0.05 ms a redraw.
 - The repeated small uploads (about 0.05 ms a redraw) could be skipped when
   the bytes already match and the rect holds no GPU drawing.
 - With lights (ENHANCED, RELIT) the textured draw is most of the remaining

@@ -63,7 +63,7 @@ def snap():
 def savejson(name,data): (OUT/name).write_text(json.dumps(data,indent=2))
 def travel(n):
  inp();t=time.monotonic();r=call('console',line=f'level {n}');print('TRAVEL',n,r,flush=True)
- if 'Travelling to ' not in r.get('reply',''):
+ if not any(w in r.get('reply','') for w in ('Traveling to ','Travelling to ')):
   raise RuntimeError(('travel refused',r))
  left=False
  while time.monotonic()-t<60:

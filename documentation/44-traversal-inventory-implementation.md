@@ -14,7 +14,7 @@ D08J, D08K, D08A1; D19B remains deferred. No campaign-wide acceptance is implied
 
 ## Silent cheat entry (D08G2)
 
-Partial/invalid/expired/cancelled typed input no longer publishes notices. Exact
+Partial/invalid/expired/canceled typed input no longer publishes notices. Exact
 completed-result wording and effect guards remain unchanged. Dedicated centered
 message API and Duke-font style2 center each wrapped line in the upper quote
 area in OpenGL and Software. Volume/status panels retain their placement.

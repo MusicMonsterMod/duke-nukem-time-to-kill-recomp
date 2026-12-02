@@ -75,7 +75,7 @@ LANDINGS = ('modern', 'original')
 AUTO_BIO_MASK_MODES = ('on', 'off')
 # D08A33 equip pickups (Modernized only; Vanilla keeps the original). if-new:
 # a weapon Duke did not own is drawn and a picked-up gadget becomes the [ / ]
-# selection (D08A9); never: neither, the original behaviour.
+# selection (D08A9); never: neither, the original behavior.
 EQUIP_PICKUPS_MODES = ('if-new', 'never')
 NIGHT_VISION_MODES = ('modern', 'original')
 # D08A44: the night-vision picture: Duke 3D's green world and glowing enemies, or TTK's flat green.
@@ -115,7 +115,7 @@ WEAPON_SWITCHES = ('modern', 'classic')
 # automatic. Vanilla: playstation.
 PROMPT_ICONS = ('automatic', 'keyboard', 'playstation', 'xbox')
 # D39C Screen Flashes (Modernized only; Vanilla never flashes). on: Duke3D
-# palfrom-style coloured flashes as measured; reduced: half strength, at most
+# palfrom-style colored flashes as measured; reduced: half strength, at most
 # a quarter; off: none drawn.
 SCREEN_FLASHES_MODES = ('on', 'reduced', 'off')
 # D08J7C (Modernized only): after a climb, hang or pull-up swapped in the
@@ -768,7 +768,7 @@ def describe(settings):
         lines.append(f"Security monitors: {controls['security_monitors']} (duke3d: larger lit TV screens and a camera frame with REC, Duke 3D style; ttk: the original monitors; Polymorph renderer only)")
         lines.append(f"Third-person kick: {controls['third_person_kick']} (quick: a fast legs-only kick with any weapon, on the move; original: the holstered Boot's full-body kicks)")
         lines.append(f"Sidearm return: {controls['sidearm_return']} (never: keep a climb sidearm until you choose; auto: your weapon comes back 0.3 s after the last shot once Duke is up)")
-        lines.append(f"Screen flashes: {controls['screen_flashes']} (Duke3D-style coloured flashes; reduced is half strength, at most a quarter)")
+        lines.append(f"Screen flashes: {controls['screen_flashes']} (Duke3D-style colored flashes; reduced is half strength, at most a quarter)")
         lines.append(f"Level stats: {'on' if controls['level_stats'] else 'off'} (time, kills and secrets in the bottom-left corner)")
         lines.append(f"FPS display: {'on' if controls['fps'] else 'off'} (the console's statistics block, top left)")
         lines.append(f"Night vision: {controls['night_vision']} (Modern toggles instantly without interrupting fire)")
@@ -1097,7 +1097,7 @@ def menu(settings, read=input, write=print):
                 write('Choose one of the listed values; night vision look unchanged.')
         elif choice.lower() == 't':
             if edited['active'] != 'modernized':
-                write('Vanilla always lights dynamite on drawing it; select Modernized for the dynamite behaviour.')
+                write('Vanilla always lights dynamite on drawing it; select Modernized for the dynamite behavior.')
                 continue
             write('modern: selecting dynamite only draws it, unlit; fire lights and throws it, and you can switch away first. '
                   'original: drawing it lights the fuse, so it must be thrown or it explodes in Duke\'s hand.')

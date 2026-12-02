@@ -67,7 +67,7 @@ arguments and (world) a known caller:
    scale, plus the polygon's bias bits and -4 for props; both skip past
    `ctx+0x78`). Vertices that are safe original corners keep the GTE's exact
    screen position, so seams with original polygons match; new corners round
-   away from the piece centre so neighbouring pieces overlap instead of
+   away from the piece center so neighboring pieces overlap instead of
    cracking.
 7. Point a0 at a copy of the mesh (Expansion 1, 64 KB) whose polygon list
    omits the taken polygons, so every other polygon still takes the original
@@ -89,7 +89,7 @@ Debug JSON: `ttk_input` -> `controls` -> `fp` -> `near` (`world`/`object`:
 ## Second pass (user playtest, apartment wardrobe)
 
 User: much better, but inside the hooker's apartment the closet's back wall
-popped through, a kind of popping artefact (the door itself was fixed). Reproduced on fresh
+popped through, a kind of popping artifact (the door itself was fixed). Reproduced on fresh
 private cards (street spawn -> alley ladder -> window, god mode, monsters
 hidden, debug state saved in `recomp/analysis/d11b-near-clip/apartment-cards`).
 Findings and changes:
@@ -110,7 +110,7 @@ Findings and changes:
   3072 units.
 - **Hairline cracks** (single-frame 1-2 pixel slivers while walking) came from
   T-junctions between pieces split differently; new corners now round away
-  from the piece centre.
+  from the piece center.
 - **Packet arena.** The render arena is a 139,744-byte ring filled continuously;
   per frame the original uses about 13 KB (apartment) to 29 KB (club). Heavier
   splitting overran it within a frame (screen garbage). Host packets are now

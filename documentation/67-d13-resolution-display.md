@@ -11,7 +11,7 @@ The pinned runtime (`psxrecomp`) already implements, but this build never expose
 | --- | --- | --- |
 | Internal-resolution supersampling 1..4 | `g_video_scale` -> `gr_set_scale` | OpenGL: hr FBO at N times VRAM. Software: N times VRAM mirror. Clamped to `SW_MAX_INTERNAL_SCALE` (4). |
 | Windowed / borderless / exclusive fullscreen | `g_fullscreen` (0/1/2) | Applied at window creation; Alt+Enter toggles the configured mode. |
-| Window width | `g_video_win_w` | 0 = maximise to fit the display (default). |
+| Window width | `g_video_win_w` | 0 = maximize to fit the display (default). |
 | Output (present) filter | `g_video_aa` | Linear (default) or nearest when the finished image is scaled to the window. |
 
 The only way to set them was `build-local/settings.toml` (written by the
@@ -39,7 +39,7 @@ cache). Neither is a per-profile preference.
   `--output-filter` save for the selected profile; `--settings` menu choice
   **R** edits all four.
 
-Scene detail versus enlargement: **internal scale** rasterises polygons at
+Scene detail versus enlargement: **internal scale** rasterizes polygons at
 N times the PSX resolution (512x240 gameplay -> 1024x480 at 2x, 2048x960 at
 4x), so model edges, thin geometry and distant detail gain real pixels.
 Textures keep their original texels (filtering and replacement are D16).
@@ -78,7 +78,7 @@ timings are a worst case, not the user's GTX 1080 Ti.
 - Persistence: preferences saved with `--show-settings`, then a launch with no
   presentation flags logged `internal scale 4x, display borderless, window
   width 1280, output filter nearest`; the window was 1280x960.
-- Display modes under metacity on Xvfb (`runs/fs-*`): windowed opens maximised
+- Display modes under metacity on Xvfb (`runs/fs-*`): windowed opens maximized
   (1920x1043); borderless and exclusive report `_NET_WM_STATE_FULLSCREEN` at
   1920x1080 with a centered 1440x1080 4:3 image. Xvfb has one display mode, so
   a real exclusive mode change is not verified.
@@ -93,7 +93,7 @@ Initial binary `14fde30b76f3907effa6680603a367d28458dda0ed5aea69cb65c79711bee71d
 ## Playtest follow-up fixes
 
 - **Alt+Enter / Ctrl+F did nothing.** `host_keymap_match_event` compared
-  modifiers exactly: an event with left Alt (`0x0100`) never equalled the
+  modifiers exactly: an event with left Alt (`0x0100`) never equaled the
   stored `KMOD_ALT` (`0x0300`, both Alt keys). This is an upstream runtime bug
   that affected every modifier hotkey. Fixed by comparing Ctrl/Alt/Shift
   groups (`mod_groups`). New `test_host_keymap.c` cases cover left Alt, right
@@ -133,7 +133,7 @@ Initial binary `14fde30b76f3907effa6680603a367d28458dda0ed5aea69cb65c79711bee71d
   `{"display", "fullscreen_mode", "window_width"}`. It records the real
   window state after any F11 toggle, the fullscreen kind (SDL3: whether a
   fullscreen display mode is set), and the last windowed width (0 when
-  maximised), which window resize/maximise/restore events keep up to date.
+  maximized), which window resize/maximize/restore events keep up to date.
   `run.py` absorbs it into the profile that was played and prints `Saved
   display ...`. An invalid file is discarded.
 - Verified (`runs/st2`, `runs/st3`, metacity on Xvfb): see the work log. A

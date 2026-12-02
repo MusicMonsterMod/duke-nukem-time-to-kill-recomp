@@ -23,7 +23,7 @@ packets. At yaw 0/60 degrees, pitch -20, the portal walk lists only room 28
 sky (`0x80062898..0x800628b4`). The renderer returns that request from its
 stack +0x28 (`0x8002e830`); the composition saves it in s5 and skips the
 entire sky routine when zero (`0x800265b4`). Room 28 has an exposed roof view
-but no sky flag. Turning away from its outdoor neighbour therefore turns the
+but no sky flag. Turning away from its outdoor neighbor therefore turns the
 background black. Setting bit 8 in private loaded room-28 RAM immediately
 restored the sky, then reverting it reproduced the omission.
 
@@ -115,7 +115,7 @@ the LEVEL01 slot 8 used by D17R1 without checking the current save.
   the world-object interpolation path; that is a hypothesis to trace, not a
   diagnosis of this report. Compare real frames and redraws during movement.
 - D17R ([note 172](172-d17r-sky-edges.md)): `sky_widescreen.cpp` separately
-  widens the sky colour fill, scales row 0 of the camera-facing backdrop and
+  widens the sky color fill, scales row 0 of the camera-facing backdrop and
   expands the object-renderer clip rectangle. The rectangle helper acts only
   on an exact -256/+256 pair; the margin also requires a valid sky identity
   and a single-player view. Capture the actual rectangle/matrix/caller at the
@@ -129,7 +129,7 @@ the LEVEL01 slot 8 used by D17R1 without checking the current save.
   failing frame's GP0 packets before ruling out dropped geometry. Preserve
   the aperture-aware redraw walker and vertex-address keys in the exported
   framework patch. Their existence is not proof the current angle is covered.
-- The prior sky survey found city levels 0/5/9 have zero fill colour and
+- The prior sky survey found city levels 0/5/9 have zero fill color and
   original black overhead. That is context to compare with Vanilla, not an
   explanation for the current slot-8 symptom. Establish the level and missing
   layer first. No texture corruption or missing art has been demonstrated.
@@ -144,7 +144,7 @@ the LEVEL01 slot 8 used by D17R1 without checking the current save.
 2. Compare 4:3/16:9, first/third person, 60/saved high refresh, original/extended
    draw distance and Vanilla. Use `DNTTK_SKY_WIDE=0` and `DNTTK_SKY_CAMERA=0`
    only as controlled diagnostic comparisons, not proposed player workarounds.
-3. Trace `DNTTK_SKY_TRACE=1`, sky selectors/fill colour, backdrop matrices,
+3. Trace `DNTTK_SKY_TRACE=1`, sky selectors/fill color, backdrop matrices,
    clip bounds, per-polygon projection/culling, near-clip budget and OT/GP0
    coverage. Determine whether pixels were never submitted, clipped, culled,
    overdrawn or lost only in a redraw. Inspect motion sequences as well as

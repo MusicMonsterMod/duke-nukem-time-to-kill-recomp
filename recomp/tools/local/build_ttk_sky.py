@@ -14,7 +14,7 @@ Source (owned USA SLUS-00583 disc, read only), DUKE HILL (level 1):
 
 Cloud deck (the project's own geometry, D17AO1): the cloud bands cover only
 10..31 degrees above the horizon, so a skylight overhead would show the flat
-fill colour. Each band's top ring (36 vertices, y -250, radius ~410) is closed
+fill color. Each band's top ring (36 vertices, y -250, radius ~410) is closed
 by a flat deck in its plane: an 8x8 grid cut to the ring and fanned into FT3
 faces, each cell one panorama tile of the band (page 0x3b, UV 0..63), mirrored
 in alternate cells so the tiling is seamless. The deck turns with its band, so
@@ -162,7 +162,7 @@ def cloud_deck(blob):
                 s, t = (p[0] - x0) / size, (p[1] - z0) / size
                 s, t = min(max(s, 0), 1), min(max(t, 0), 1)
                 if i & 1:
-                    s = 1 - s   # mirrored neighbours tile seamlessly
+                    s = 1 - s   # mirrored neighbors tile seamlessly
                 if j & 1:
                     t = 1 - t
                 return round(u0 + s * (u1 - u0)) | round(v0 + t * (v1 - v0)) << 8

@@ -120,11 +120,11 @@ int main() {
            "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE");
     expect("Spawn: unknown item - type items for the list",false,
            "EEEEEEEEEEEEEEEEEEEEEEEEEEECCCCCEEEEEEEEEEEEE");
-    expect("Travelling to 3 TOXIC WASTE...",false,"..............................");
+    expect("Traveling to 3 TOXIC WASTE...",false,".............................");
     expect("Lamp: lamp list | scan [threshold] | signs",false,"HHHHH.CCCC.KKKK...KKKK..ppppppppp....KKKKK");
     expect("  face 90                 face that compass direction",false,"..KKKK.00............................................");
     expect("  quiet                   invisible for 8 seconds",false,"..KKKKK..........................................");
-    expect("  on   the light",false,"................");   // a word many commands know: not coloured
+    expect("  on   the light",false,"................");   // a word many commands know: not colored
     // D26L4: headings and tabbed lists.
     expect("Weapons here:",false,"HHHHHHHHHHHHH");
     expect("OLD WEST\t1 DUKE HILL\t2 MINER 69ER",false,"HHHHHHHH.0.nnnnnnnnn.0.nnnnnnnnnn");
@@ -208,7 +208,7 @@ int main() {
     const int everyday=lines;lines=0;
     ttk::console_help([](const char* l){assert(std::strlen(l)<96);++lines;},true);
     assert(everyday>10 && lines>everyday);
-    // Tints: 0 for plain, a colour otherwise.
+    // Tints: 0 for plain, a color otherwise.
     uint32_t t[8]={};
     assert(ttk_console_tints("fps",0,-1,t,3)==1 && t[0]==ttk::console_colour(Syn::command));
     assert(ttk_console_tints("ok",1,-1,t,2)==0 && t[0]==0);
@@ -216,7 +216,7 @@ int main() {
     {
         const char* rows[]={"  goto room 12            room 12 of this level (goto rooms: how many)",
             "Try: goto room 12, or goto 3 room 12 (goto rooms: how many)","> spawn desert eagle",
-            "Usage: beamfollow [on|off|default] (on: energy beams)","Travelling to 3 TOXIC WASTE..."};
+            "Usage: beamfollow [on|off|default] (on: energy beams)","Traveling to 3 TOXIC WASTE..."};
         uint32_t tints[96];
         const auto t0=std::chrono::steady_clock::now();
         for(int page=0;page<1000;++page)for(int r=0;r<25;++r){const char* l=rows[r%5];ttk_console_tints(l,1,-1,tints,int(std::strlen(l)));}

@@ -47,7 +47,7 @@ first-person ownership, door opening and return to idle 63. It produces 134
 The wide-FOV strike exposes the long thigh/attachment appearance.
 
 The initial baseline still filenames reused each channel key across FOVs;
-only their last captures survive. The continuous recording and labelled state
+only their last captures survive. The continuous recording and labeled state
 trace retain the earlier runs. Candidate filenames include FOV to avoid that
 loss. No claim of exact phase matching is made for asynchronous screenshots.
 

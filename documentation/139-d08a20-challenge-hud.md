@@ -2,7 +2,7 @@
 
 Accepted 2026-10-09. User accepted.
 
-## Behaviour
+## Behavior
 
 - Object type 633 sets `player+0x85e` and queues message 204 ("SURPRISE").
 - Modernized only: while that flag is set, the top-right HUD shows the challenge
@@ -23,7 +23,7 @@ Accepted 2026-10-09. User accepted.
 ## Implementation
 
 - `recomp/src/ttk/gadget_hud.inc`: `challenge_hud`, `k_challenge_*` from the
-  14x14 15-colour PNG, `hud_box_draw(..., cell_only=true)`.
+  14x14 15-color PNG, `hud_box_draw(..., cell_only=true)`.
 - Tests: `recomp/tests/local/test_ui_art.py` (cell equals PNG).
 - Local font picker (`recomp/analysis/d24a-fonts/`, not tracked) marks A accepted.
 

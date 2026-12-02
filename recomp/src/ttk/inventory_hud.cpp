@@ -91,7 +91,7 @@ void blit(const uint32_t* src,int sw,int sh,int dx,int dy,int width,int height,i
 void blit_stretch(const uint32_t* src,int sw,int sh,int dx,int dy,int dw,int dh,int width,int height){
     if(sw<=0||sh<=0||dw<=0||dh<=0)return;
     for(int y=0;y<dh;++y)for(int x=0;x<dw;++x){
-        // Sample pixel centres so both edges of a frame keep the same width.
+        // Sample pixel centers so both edges of a frame keep the same width.
         int sx=(2*x+1)*sw/(2*dw),sy=(2*y+1)*sh/(2*dh);
         uint32_t c=src[sy*sw+sx];if(!(c>>24))continue;
         int px=dx+x,py=dy+y;
@@ -218,7 +218,7 @@ bool load_mission(){
     mission_art=std::move(art);
     return true;
 }
-// D08A46: the key cards of mission slot 7 are red in the Duke 3D colours; with
+// D08A46: the key cards of mission slot 7 are red in the Duke 3D colors; with
 // them off they show the blue card's icon, as in the world.
 std::atomic<bool> keycard_colours{true};
 // D08A45: the Family Jewels (items 14, 15, 16) are blue, green and red in the
@@ -254,7 +254,7 @@ struct Canvas {
         for(int yy=0;yy<s.h*scale;++yy)for(int xx=0;xx<s.w*scale;++xx)set(x+xx,y+yy,s.rgba[(yy/scale)*s.w+xx/scale]);
     }
     void stretch(const Sprite& s,int x,int y,int dw,int dh){
-        // Pixel-centre sampling: the 25x23 frame at 42x39 keeps equal top/bottom
+        // Pixel-center sampling: the 25x23 frame at 42x39 keeps equal top/bottom
         // and left/right borders (plain y*h/dh gave a 2 px top, 1 px bottom).
         for(int yy=0;yy<dh;++yy)for(int xx=0;xx<dw;++xx)
             set(x+xx,y+yy,s.rgba[((2*yy+1)*s.h/(2*dh))*s.w+(2*xx+1)*s.w/(2*dw)]);
@@ -270,9 +270,9 @@ void framed_icon(Canvas& c,const Sprite& frame,const MissionDef& d,int x,int y){
 }
 unsigned found_count(){unsigned n=0;for(int i=0;i<slot_count;++i)n+=collected(*slots[i]);return n;}
 // D08A39: the panel is at least as wide as "MISSION", a gap and the widest
-// count this level can show ("N/N" in either colour), so the label and the
+// count this level can show ("N/N" in either color), so the label and the
 // count never overlap (one-item levels 3 and 11 were 58 px wide); the icons
-// stay centred in it.
+// stay centered in it.
 int mission_panel_width(int max_width){
     char widest[16];std::snprintf(widest,sizeof widest,"%d/%d",slot_count,slot_count);
     if(!slot_count)std::snprintf(widest,sizeof widest,"NONE"); // D08A48: empty panel
@@ -289,7 +289,7 @@ void draw_mission_row(uint32_t* px,int w,int h,int y0){
     const bool art=load_mission();
     if(!slot_count) {
         // D08A48: a level without mission items answers Comma/Period with one
-        // empty grey slot and MISSION / NONE, so the press is never silent.
+        // empty gray slot and MISSION / NONE, so the press is never silent.
         if(art)c.stretch(frame_grey,x0+(pw-42)/2,y0+6,42,39);
         ttk_font_draw(TTK_FONT_MISSION_LABEL,"MISSION",px,w,h,x0+8,y0+52);
         const int tw=ttk_font_text_width(TTK_FONT_MISSION_COUNT,"NONE");
@@ -395,7 +395,7 @@ extern "C" int ttk_mission_card_image(const uint32_t** out,int* width,int* heigh
         std::fill(card_pixels,card_pixels+w*h,0u);
         c.panel(0,0,w,h);
         c.stretch(frame_steel,10,6,42,39);
-        // The heading alone, centred on the frame (user, 2026-11-20: no second line).
+        // The heading alone, centered on the frame (user, 2026-11-20: no second line).
         ttk_font_draw(TTK_FONT_PANEL_SLOT_SELECTED,"NO MISSION ITEMS",card_pixels,w,h,64,19);
         *out=card_pixels;*width=w;*height=h;return 1;
     }

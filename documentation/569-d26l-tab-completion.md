@@ -4,7 +4,7 @@ Part of the [D26L](../jobs/menus-ui.md#d26l---console-review-a-rock-solid-backti
 console review. The job's starting points list "tab completion of command and
 landmark names" as the last open part; the user selected it on 2026-11-27.
 
-## 1. Behaviour (bash with show-all-if-ambiguous)
+## 1. Behavior (bash with show-all-if-ambiguous)
 
 - **Tab** completes the word that ends at the caret.
 - **One candidate:** the word is replaced by it and a space follows. When a
@@ -56,7 +56,7 @@ since the console types lower case.
   and still echo as typed. The debug port's `console` runs through the same
   path.
 
-## 4. Listing rows and colours
+## 4. Listing rows and colors
 
 - **Rows.** Each row starts with a tab, so the first cell is not taken for a
   heading. There are up to 6 columns, `84 / (widest + 3)`. At most 120
@@ -67,7 +67,7 @@ since the console types lower case.
   so `> goto ro ` shows `ro` plain rather than as a red typo. An echoed
   command that ran (no trailing space) keeps its typo red, as accepted in
   D26L2.
-- **Cell colours.** Commands are gold and landmarks violet, as before. New: a
+- **Cell colors.** Commands are gold and landmarks violet, as before. New: a
   tabbed cell that is exactly a known keyword is cyan, and one that is a spawn
   name or option key is violet. `enemies` in the spawn list is gold, because
   it is also a command.
@@ -80,7 +80,7 @@ since the console types lower case.
   29 Tab cases (unique, common prefix, list, mid-word, an existing space,
   spawn names with spaces, `spawn enemy`, option keys and values, landmarks,
   `lamp note`, unknown commands), the empty-line list (every command), the
-  120 cap, the listing echo's colours and the candidate-cell colours. All
+  120 cap, the listing echo's colors and the candidate-cell colors. All
   checks pass; classifying costs 36 us per 25-row page.
 - Offscreen lab `recomp/analysis/d26l-tab/probe.py` (local; private profile
   and card copies, the player's files hash-checked; slot 5, level 0,
@@ -110,6 +110,6 @@ User, 2026-11-27 accepted. D26L Done.
 
 - No cycling (Tab Tab through candidates in turn) and no Shift+Tab. Listing is
   the shell's way to see the choices.
-- `option` keys come from live rows only, but the highlighter still colours
+- `option` keys come from live rows only, but the highlighter still colors
   any key (unchanged).
 - Not yet seen on the real display; offscreen shots use llvmpipe.

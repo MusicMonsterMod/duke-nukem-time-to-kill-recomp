@@ -15,7 +15,7 @@ Measured on the offscreen console before the change (`levels`, `help`,
 - **Indents were lost.** The shared word wrap (`ttk_font.cpp wrap()`) drops
   every space at the start of a row, so `  3 GOLD AND GUNS` started at the
   left edge like a heading.
-- **One colour.** Headings, labels, numbers and names were the same steel.
+- **One color.** Headings, labels, numbers and names were the same steel.
 - **Long replies were cut.** Scrollback rows held 95 bytes, so the long
   `lamp help` lines and the `gag-lava-corner` landmark note were cut short.
 - **No grouping.** `levels` listed indices in order (0 1 2 3 5 6 ...) and a
@@ -45,14 +45,14 @@ A reply separates its columns with a tab. The console lines the columns up.
   terminal as columns. Double-click word selection treats a tab as a space.
   Pasting into the console still turns tabs into spaces.
 
-## 3. Colours for lists (`console_syntax.cpp`)
+## 3. Colors for lists (`console_syntax.cpp`)
 
-| Tone | Colour | Where |
+| Tone | Color | Where |
 | --- | --- | --- |
-| heading | near white `f4f8ff` | an unindented line ending in `:`; the label cell that starts a tabbed row (`OLD WEST`); a one- or two-word capitalised label before `:` (`Levels:`, `Renderer:`) |
+| heading | near white `f4f8ff` | an unindented line ending in `:`; the label cell that starts a tabbed row (`OLD WEST`); a one- or two-word capitalized label before `:` (`Levels:`, `Renderer:`) |
 | number / name | green / violet | in the cells after the label: a number then a name (`12 BLOOD BATHS`, `*0 TIME TO KILL`), a name then a number (`armor 320`), a cell of numbers only (`54 155 156`), a landmark name |
 
-Error and warning replies are never recoloured as headings. Tabs end a command
+Error and warning replies are never recolored as headings. Tabs end a command
 example (like a two-space column gap) and a cell's first word may start one,
 so `help`'s usage column is gold and cyan as before. The `*` that marks the
 current level is white.
@@ -133,8 +133,8 @@ User playtest, 2026-11-27: accepted.
 
 - Alignment needs the tab: a reply that pads with spaces still does not line
   up. Use tabs for any new list.
-- Colours of list cells are read from their shape (number and name), like the
-  reply tones (note 567): a cell shaped like an entry is coloured as one.
+- Colors of list cells are read from their shape (number and name), like the
+  reply tones (note 567): a cell shaped like an entry is colored as one.
 - A block is found by rows that hold tabs; two different tabbed replies with
   only one untabbed line between them and no echoed command would share
   columns (no current command does this).

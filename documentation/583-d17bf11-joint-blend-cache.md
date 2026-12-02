@@ -3,7 +3,7 @@
 Job [D17BF11](../jobs/graphics.md#d17bf11---cheaper-180-hz-joint-blending),
 proposal 4 of [note 580](580-d17bf7-fighting-enemy-cost.md). Title code (the
 redraw blends, Modernized) and one framework change (the entry-hook lookup,
-both profiles, same behaviour).
+both profiles, same behavior).
 
 Status: Done (user-accepted 2026-11-29).
 

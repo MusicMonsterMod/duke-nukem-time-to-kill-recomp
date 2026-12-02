@@ -6,7 +6,7 @@ no fix is planned.
 
 User clip `research/screencaps/triangle.mp4`: around 1.5-2.5 s a large
 sharp-edged dark triangle covers the moat floor while Duke wades, and around
-7-9 s a dark wedge crosses the centre of the view underwater. User theory: an
+7-9 s a dark wedge crosses the center of the view underwater. User theory: an
 authored quirk in the level, like the slot-11 ceiling gap (D17AO, note 327).
 
 ## Method
@@ -29,7 +29,7 @@ Private copy of the D17AQ fixture (`recomp/analysis/d17aq/fixture`, file slot
 Wading forward from the start (steps 2-11 of `shots/r1`) shows the dark
 triangle at the lower left, growing as Duke moves in, as in the clip.
 Diving and turning underwater (`shots/u2`, steps 45-54) shows the dark wedge
-with a straight edge across the centre and the castle to the right, as in the
+with a straight edge across the center and the castle to the right, as in the
 clip at 7-9 s.
 
 ## Not a renderer regression

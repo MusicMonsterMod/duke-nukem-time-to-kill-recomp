@@ -41,7 +41,7 @@ barrel and does not break.
 | Placed lamps (editor) | file | stayed lit |
 | D41L woodburner fire, chandelier candles and fill | prop scan by model, every 300 frames | stayed until the rescan (up to 10 s at 30 Hz) |
 | D53 TV screen light, power sign light | prop scan by model, every 300 frames | as D41L; the bounds writer kept writing into the unlinked object's memory |
-| Painted-light scan lamps (`scan room N`) | world vertex colours | not tied to a prop |
+| Painted-light scan lamps (`scan room N`) | world vertex colors | not tied to a prop |
 | Drawn extras (flames, embers, keypad glow, TV mesh) | drawn with the prop | already gone with the prop |
 
 ## What is in
@@ -107,7 +107,7 @@ saves, cards and profile hash-checked unchanged after every run.
 ## Limits
 
 - **The original painted light stays.** TTK bakes its lamps' light into
-  vertex colours; the barrel's orange on the wall above it (and any baked
+  vertex colors; the barrel's orange on the wall above it (and any baked
   pool under a traffic light) is the original game's and is not changed. A
   follow-up could dim baked light around a broken emitter in the host world
   path; not done here.

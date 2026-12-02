@@ -11,7 +11,7 @@ measurement or code), INFERRED.
 ## 1. What a render thread paid that the redraw timeline did not show
 
 A redraw on a render thread (D17AW, D23O) draws into that thread's own copy of
-the emulated PS1 VRAM surfaces: the colour surface at the internal scale with
+the emulated PS1 VRAM surfaces: the color surface at the internal scale with
 its depth-stencil, the 1 MB raw mirror the textured shader samples, and the
 widescreen surfaces. The D23J/D23M figures per redraw (`PSX_GPU_PHASES=2`) are
 the GPU timeline from the redraw's begin to its end. Two copies sit outside
@@ -45,7 +45,7 @@ updates), and **all 7 repeat the snapshot's bytes**, over pixels the redraw
 has not drawn yet.
 
 Then, with copy-on-read in place (section 3), the tiles a redraw actually
-loads (`[lazy load]`, `[lazy rows]`): 16 colour tiles and 22 wide-surface
+loads (`[lazy load]`, `[lazy rows]`): 16 color tiles and 22 wide-surface
 tiles a redraw, all in tile row 7 (VRAM rows 224-255, the bottom of the drawn
 buffer the frame's clearing fill does not reach), while 266 tiles a redraw
 are written whole by a fill, an upload or a wide clear before anything reads
@@ -63,10 +63,10 @@ the first time the session reads a tile or writes it in part:
 - every write already reports its rectangle (`rr_cow_hr`, `rr_cow_wide`: the
   draw area at a primitive, fills, VRAM copies, uploads, depth clears, wide
   clears, the band); a tile under a write that covers it whole (an upload, a
-  non-wrapping fill, a wide clear: colour, stencil and depth replaced) becomes
+  non-wrapping fill, a wide clear: color, stencil and depth replaced) becomes
   valid without a copy, any other is copied first;
 - every read that is not a draw goes through `lz_ensure`: the pack pass (also
-  behind the 16-bit texture check), the centre copy into the wide surface,
+  behind the 16-bit texture check), the center copy into the wide surface,
   the band capture, VRAM copy sources; the stencil rebuild reads whole
   surfaces and loads everything first;
 - the raw mirror (1 MB) is copied whole with a new snapshot, and again for a
@@ -75,8 +75,8 @@ the first time the session reads a tile or writes it in part:
 - nothing is put back at the end of a session: the D23M deferred restores
   are no longer needed on this path;
 - depth-stencil is copied with a tile only when the session can observe the
-  stencil (D23J rule `s_rr_ds_skip`), and so the capture copies colour only
-  while the stencil is stale (rebuilt from colour before any mask test, and
+  stencil (D23J rule `s_rr_ds_skip`), and so the capture copies color only
+  while the stencil is stale (rebuilt from color before any mask test, and
   depth is cleared by every redraw before its first host triangle);
 - a remembered fully valid rectangle per surface keeps the per-primitive
   check to one comparison.
@@ -87,9 +87,9 @@ turns copy-on-read off (its check compares restored surfaces).
 
 ### 3.2 Uploads that repeat the snapshot
 
-A byte comparison alone would not prove an upload redundant: the colour
+A byte comparison alone would not prove an upload redundant: the color
 surface there could hold a later draw over the same bytes. The renderer now
-keeps, in every instance, a short list of rectangles whose colour, stencil and
+keeps, in every instance, a short list of rectangles whose color, stencil and
 raw mirror are exactly an upload of the CPU array's current bytes (an upload
 adds its rectangle once it has landed; every draw, fill, copy, depth clear and
 pack over it removes it). A snapshot carries the list (`GlRtSnap.coh`). A
@@ -116,7 +116,7 @@ firing at 180 Hz:
 | --- | --- | --- |
 | copy-on-read | 303 of 303 | 603 of 604 |
 | + upload skip | 536 of 537 | 605 of 606 |
-| + colour-only capture | 554 of 554 | 602 of 603 |
+| + color-only capture | 554 of 554 | 602 of 603 |
 | + fast path (final) | 581 of 582 | 610 of 610 |
 | baseline (matched, unmodified) | - | 607 of 608 |
 
@@ -183,7 +183,7 @@ would save about 0.07 ms more; it is on the board as D23M3.
 
 ## 8. Limits and next
 
-- The capture still copies the whole colour surfaces (0.09-0.1 ms, 30 a
+- The capture still copies the whole color surfaces (0.09-0.1 ms, 30 a
   second); redraws read only tile row 7 and what they pack. A capture of only
   what redraws read would need a guaranteed exact fallback for a redraw that
   reads elsewhere; not built.

@@ -354,7 +354,7 @@ void input_console(bool open) {
 }
 void input_release_for_menu() {
     if(captured)input_release();
-    // The guest acknowledged the pause. Do not infer that acknowledgement
+    // The guest acknowledged the pause. Do not infer that acknowledgment
     // from a gap in host frames: a load/resume can finish before that gap.
     escape_hold=false;capture_offer=false;
 }
@@ -1069,7 +1069,7 @@ void input_frame() {
     // No offers arrive while captured, so the gap counts from the Escape press.
     // A load may consume/replace Start, or two fast Escape presses may merge
     // into one pulse. Fresh authenticated gameplay AFTER that pulse is also
-    // acknowledgement: never wait forever for a pause which did not happen.
+    // acknowledgment: never wait forever for a pause which did not happen.
     if(escape_hold && (!allow_capture ||
        sequence-std::max<uint64_t>(capture_offer_at.load(),escape_at)>capture_offer_window ||
        (sequence>escape_start_deadline+capture_offer_window &&

@@ -102,7 +102,7 @@ EDuke32 source (`research/eduke32/source/duke3d/src`, local):
   the halo and the light flicker (Duke's SE 4 also shades the sector's
   surfaces, which here is the light's reach).
 - No palette swap: Duke's SE 4 can swap the sector palette while lit; a lamp
-  here keeps its colour.
+  here keeps its color.
 - The tick comes from the draw clock, sampled when a game frame is composed
   (the prop lights) or the light list is built (level lamps); the pause
   menu was not measured (Duke's lights freeze while paused).

@@ -7,7 +7,7 @@ User request (2026-10-07): a picked-up inventory item should become the
 switcher selection (pick up the biomask and it is selected; pick up the
 jetpack and it is selected), as in Duke3D, to carry that feel over.
 
-## Behaviour
+## Behavior
 
 - Picking up a jetpack, Bio Mask, goggles, medkit or (portable) steroids makes
   it the `[ / ]` selection at once: the D08A6 HUD box shows it and Enter / U
@@ -16,7 +16,7 @@ jetpack and it is selected), as in Duke3D, to carry that feel over.
   sets `inven_icon` on every inventory pickup, refills included). Steroids
   picked up while they run are refreshed by the original and selected.
 - A full gadget stays on the ground (the original rule), so the selection does
-  not change. Keys, mission items, weapons, ammo, health and armour leave it
+  not change. Keys, mission items, weapons, ammo, health and armor leave it
   alone.
 - The original inventory grant (`dninventory`, `dnstuff`, `dnitems`) keeps the
   current selection.

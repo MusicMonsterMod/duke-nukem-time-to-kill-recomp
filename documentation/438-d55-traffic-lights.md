@@ -1,4 +1,4 @@
-# D55 - Traffic lights light the street in their own colour and flash
+# D55 - Traffic lights light the street in their own color and flash
 
 Status: **Done** (accepted 2026-11-10). Modernized Polymorph with DYNAMIC
 LIGHTS only; Vanilla and Classic unchanged. Builds on the D41D1 sign lamps
@@ -8,9 +8,9 @@ LIGHTS only; Vanilla and Classic unchanged. Builds on the D41D1 sign lamps
 ## Report
 
 User, UI slot 6 (level 5 street), after D54: all traffic lights should be
-emitters, synced to their colour and flash, instead of the current flicker
+emitters, synced to their color and flash, instead of the current flicker
 that resembles the fire flicker, so that a custom traffic light placed later
-would also show the right colours.
+would also show the right colors.
 
 Before: the four traffic light props on the street and the four over it had
 `sign` lamps in a fixed amber (`1.00 0.86 0.00`) with the `candle` style, a
@@ -20,7 +20,7 @@ random fire flicker, unrelated to what the lights show.
 
 Read live on a private copy of UI slot 6 (file slot 5):
 
-- Two traffic light models: type 217 (on poles at the kerb, mesh
+- Two traffic light models: type 217 (on poles at the curb, mesh
   `0x80127a5c`) and type 216 (hanging over the road, mesh `0x8012783c`).
   Each has one animated face (texture word 2, bit `0x20 << 25`).
 - An animated face takes its frame from its mesh's animation table: the
@@ -38,7 +38,7 @@ Read live on a private copy of UI slot 6 (file slot 5):
   (dark) and `0x42` (lit red). Both run in step, so the amber lights are lit
   while the red ones are dark and the other way round (sampled 20 s: a
   change every 0.58-0.63 s).
-- Colours, read from VRAM through each frame's CLUT: 217 lit frame amber
+- Colors, read from VRAM through each frame's CLUT: 217 lit frame amber
   texels up to `(240, 208, 0)`, dark frame at most `(64, 48, 0)`; 216 lit
   frame red up to `(248, 0, 0)`, dark frame at most `(40, 0, 0)`.
 
@@ -48,13 +48,13 @@ Read live on a private copy of UI slot 6 (file slot 5):
   lamp finds its standing prop (the D54 `prop TYPE x y z` entries, through
   the shared prop snapshot), reads the prop's animated faces' current frames
   and takes:
-  - the colour of the frame's lit texels (the sign scan's emitter rule and
+  - the color of the frame's lit texels (the sign scan's emitter rule and
     dominant hue), and
   - its brightness against the animation's brightest frame (all frames from
     the script), so a dark frame is a dark lamp.
   The switch is on the game tick the texture changes, as the original's.
   Frame glows are cached per face and frame (cleared on level and savestate
-  loads). When the prop breaks the lamp keeps the colour last shown while it
+  loads). When the prop breaks the lamp keeps the color last shown while it
   sputters out (D54).
 - **The sign scan picks it by itself**, whatever the prop's type or level:
   an animated sign whose animation runs 100 ms frames or slower and has a
@@ -65,7 +65,7 @@ Read live on a private copy of UI slot 6 (file slot 5):
   lamps reach at least 3000 (the over-road lights hang about 2000 above the
   street; at the old 1629 they lit nothing). A traffic light placed or
   spawned anywhere and scanned (`lamp signs`), or a lamp given `lamp style
-  signal` and tied to it with `lamp bind`, shows its colours.
+  signal` and tied to it with `lamp bind`, shows its colors.
 - The scan scores animated faces on their animation's brightest frame,
   through the mesh's own animation table (`+0x0c`). Before, it used the frame
   showing and the table of the last object drawn: the red lights were scored
@@ -73,13 +73,13 @@ Read live on a private copy of UI slot 6 (file slot 5):
   and 9 the traffic lights, dark at scan time, got no lamp at all.
 - Level files (only these lamps changed; every other lamp as it was):
   - level 5: the eight traffic light lamps take `signal`, radius 3000; 216's
-    fallback colour is red;
+    fallback color is red;
   - levels 0 and 9: the same eight traffic lights (the streets are shared),
     added from the scan;
   - level 29: the 16 pulsing cyan neon lamps (types 1014, 1015: 7 frames of
     142 ms, bright to dark and back) go from `flicker` (a random buzz) to
     `signal`, at their old places.
-- `DNTTK_SIGNAL_TRACE=1` logs each signal lamp's level and colour per tick.
+- `DNTTK_SIGNAL_TRACE=1` logs each signal lamp's level and color per tick.
 
 ## Evidence
 
@@ -99,7 +99,7 @@ profile hash-checked unchanged after every run.
   local): before, the amber pool stays through both phases; after, it is lit
   in the amber phase and dark in the red one. `diff-after3.png` (red phase
   minus amber phase): red on the brick wall under the over-road lights,
-  amber gone from the road around the kerb lights.
+  amber gone from the road around the curb lights.
 - D54: bit 2 set by hand on a traffic light: `lamp 26 goes out`, and its
   signal reading stops.
 - Build OK; `ttk-input-test`, `ttk-near-test` pass. No framework change.

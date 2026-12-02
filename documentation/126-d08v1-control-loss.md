@@ -33,7 +33,7 @@ player's file was only read).
   exit. It was not caught in D08J5 because its runs did not check the lease
   after the W exit.
 - With the lease off, the WASD tank fallback gave forward/back and L2/R2
-  strafes but no turn (the arrow keys did turn, as an unlabelled escape hatch).
+  strafes but no turn (the arrow keys did turn, as an unlabeled escape hatch).
   In the private repro W stood still against the platform, so the player was
   effectively stuck.
 
@@ -98,7 +98,7 @@ Private Xvfb runs, real keys and mouse, isolated profile and card copies:
 - The bonus-level (`BONUS.OVR`) mask comes from the static audit only. No bonus
   level was played.
 - A real code mismatch still turns the lease off (fail closed). The fallback is
-  now steerable and labelled, and it recovers when the bytes return. It is still
+  now steerable and labeled, and it recovers when the bytes return. It is still
   the original tank movement with the original camera, not Modernized.
 - The `PAUSED` message appears after about a second of WASD in the fallback,
   not on mouse movement alone.

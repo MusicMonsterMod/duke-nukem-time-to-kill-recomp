@@ -27,11 +27,11 @@
 // drafted from the owned EXE by the lab translator (analysis/d17bf12/xlate.py,
 // local) and reviewed; each statement carries its guest address. "n+=K"
 // counts the instructions of each basic block entered (the pose's sine,
-// cosine and matrix normalise by their usual lengths): with the divides it is
+// cosine and matrix normalize by their usual lengths): with the divides it is
 // the cycle charge's measure (below). The two other actor tests are ported as
 // well: 0x80075840 (actors with a +0x44 box list) and 0x80075bfc (the plain
 // box), with their angles-to-matrix builder 0x8002afe4 (on the pose's sine,
-// cosine and normalise). The rarer branches run the game's own code as nested
+// cosine and normalize). The rarer branches run the game's own code as nested
 // guest calls with the original's registers: 0x800987cc (flag 2: the pose of
 // an attached model), 0x8001fe80 (the no-boxes report), and the skeleton pose
 // when the native pose is off or would decline (no table, too many joints).
@@ -2432,7 +2432,7 @@ struct HitCtx : Ctx {
 constexpr u32 hit_replaced[]={0x80076330u,0x800755acu,0x80075f0cu,0x80074b18u,0x8007492cu,0x800749d0u,
                               0x80074a74u,0x8007441cu,0x800745c4u,0x80074778u,0x800b4cccu,0x800b4c9cu,
                               0x80010dc0u,0x80010e20u,0x800b444cu,0x80075840u,0x80075bfcu,0x8002afe4u};
-// (text_ok: the native pose's routines, whose sine, cosine and normalise the
+// (text_ok: the native pose's routines, whose sine, cosine and normalize the
 // port uses even when the pose itself is off.)
 bool hit_text_ok() {
     for(u32 a:hit_replaced) if(!psx_game_text_native_ok(a)) return false;

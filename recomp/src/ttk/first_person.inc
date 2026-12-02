@@ -386,7 +386,7 @@ static bool first_person_anchor(const double* forward,double* anchor) {
         target[0]=-hang_setback*std::sin(yaw);target[2]=-hang_setback*std::cos(yaw);
     }
     if(dying) {target[0]=target[2]=0;target[1]=-death_eye_height();} // over the body (D42)
-    // D15: the slow centring drift was still feeding idle neck animation into
+    // D15: the slow centering drift was still feeding idle neck animation into
     // the camera after locomotion stopped. Hold within the existing dead band
     // while stationary; actual travel, posture changes beyond the band and
     // pivot height changes keep their existing response. No extra camera state.
@@ -394,7 +394,7 @@ static bool first_person_anchor(const double* forward,double* anchor) {
         root[0]==bob_last[0] && root[2]==bob_last[2];
     for(int i=0;i<3;++i) {
         // Dead band: idle breathing and gait stay inside it and are held
-        // (a very slow drift keeps the moving eye centred); beyond it the eye follows
+        // (a very slow drift keeps the moving eye centered); beyond it the eye follows
         // the excess promptly.
         const double d=target[i]-eye_rel[i],band=i==1?64.0:24.0;
         const double step=std::abs(d)>band ? (d-std::copysign(band,d))*0.5 : (hold_centre?0.0:d*0.004);
@@ -770,7 +770,7 @@ static void limb_claim(CPUState* cpu,LimbOwner owner,int part,bool bridge=false)
 }
 static void weapon_release() {weapon_live=false;limb_scope_end(nullptr);}
 // Refreshed at every Duke draw, including replay workers. The weapon draw
-// replaces this fallback with the native per-joint environment colour.
+// replaces this fallback with the native per-joint environment color.
 static uint32_t biomask_light;
 static void weapon_draw_bounds(bool duke_entry,bool list_step_after_duke) {
     joint_light_save={}; // the native actor epilogue restores its caller's s2
@@ -2654,7 +2654,7 @@ static bool push_grip(uint32_t desc,int first,const contact_arm::Vec* native,Pus
         out.rows[n][r][0]=w.x;out.rows[n][r][1]=w.y;out.rows[n][r][2]=w.z;
     }
     // Anchor to the eye, not Duke's position: the eye is the view's own
-    // in-between point (and the late camera's centre), and the push eye sits
+    // in-between point (and the late camera's center), and the push eye sits
     // straight over Duke's position, so in a live frame this is the same place.
     const Vec eye={double(int32_t(psx_mod_read_word(camera+20))),
                    double(int32_t(psx_mod_read_word(camera+24))),
@@ -2665,7 +2665,7 @@ static bool push_grip(uint32_t desc,int first,const contact_arm::Vec* native,Pus
     // D14H draws Duke through the body camera (interpolated yaw) while the
     // object uses the late mouse camera. Place the grip where the late camera
     // sees it: p' = eye + B^T L (p - eye), rows likewise.
-    // D17AY trace reference: the object's centre, seen like the grip.
+    // D17AY trace reference: the object's center, seen like the grip.
     Vec centre={object_seen[0],object_seen[1]+(box.y0+box.y1)*.5-object_at[1],object_seen[2]};
     int16_t late[9];
     if(replay_late_rotation(late)) {

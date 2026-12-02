@@ -182,7 +182,7 @@ centers horizontally, not over the vertical-center aiming reticle. Record this
 placement interpretation and verify the actual captures.
 
 **Acceptance:** valid complete codes produce one correct result; partial, invalid,
-cancelled and timed-out typing stays silent. A recognized but refused request may
+canceled and timed-out typing stays silent. A recognized but refused request may
 retain a concise truthful refusal (never a false success); no unsolicited typing
 status. Preserve input isolation/reset and added debug-code result labels. Verify
 both toggles/aliases, resize/wrapping/transparency/expiry, repeated messages, both
@@ -277,7 +277,7 @@ disrupting normal play. Reported during the D08A20 playtest.
 2. Movement can interrupt a partial sequence immediately and normally;
    completing a valid cheat still triggers it once, with the existing silent
    entry and confirmation behavior preserved.
-3. Invalid/cancelled sequences leave no lingering input suppression or camera
+3. Invalid/canceled sequences leave no lingering input suppression or camera
    disturbance; Vanilla behavior remains unchanged.
 
 **Work log (2026-10-18):** cause, from `pc_input.cpp`: while a prefix of at
@@ -345,7 +345,7 @@ D08G1 Duke3D confirmation style.
 
 **Acceptance:** dnkroz and dncornholio identical; ON text with no tint; OFF
 text with the red flash and, sometimes, the short pain sound; no health or
-armour change; Vanilla unchanged; the user's playtest against the video.
+armor change; Vanilla unchanged; the user's playtest against the video.
 
 ### D08G8 - Cheats work anywhere, not only on solid ground
 
@@ -586,7 +586,7 @@ confirms.
 ### D08J3 - Free camera while on ladders, poles and chains
 
 **Accepted (2026-10-07).** Executable
-`5a405e4fdb659cffaf8beb8ff9241a23c7157cf888b18ec57b9b1eb130c7b520` (with climbs centring the view) is the
+`5a405e4fdb659cffaf8beb8ff9241a23c7157cf888b18ec57b9b1eb130c7b520` (with climbs centering the view) is the
 new regression baseline.
 **Built 2026-10-07 (Needs playtest).** Executable
 `2c94f72ffcb081320298ae37b3dd5bf66dee5f1f7dd654ee705d493a6cd6e593`. Finding: the climb keeps the
@@ -594,14 +594,14 @@ normal camera and Duke's pivot; in mode 3 the original only swaps in a high
 look-down boom (0, 2000, -2000), and the host orbit lease stopped there (it
 already covered mounts, the top exit, mantles, hangs and ceilings). Change
 (Modernized): mode-3 climbs (147..156, 185..211, with entry frames) join the
-camera-only traversal lease, so the mouse orbit, zoom, shoulder and V recentre
+camera-only traversal lease, so the mouse orbit, zoom, shoulder and V recenter
 work while climbing; the original still moves Duke. First-person profile shows
 the orbit during climbs (the D08V hang rule). Poles/chains: A/D follow the
 screen from any side (D08J2 swap undone when the camera looks at Duke's
 front, latched while a key is held). Private runs: ladder slot 5 full orbit
 and climb, chain slot 3 A screen-left / D screen-right from behind, front and
 side, ladder top mount / enemy exit / descent regression unchanged, Vanilla
-original boom; suites pass. User playtest passed; follow-up built: climbs centre the
+original boom; suites pass. User playtest passed; follow-up built: climbs center the
 view whatever the H shoulder setting (eases back after), executable
 `5a405e4fdb659cffaf8beb8ff9241a23c7157cf888b18ec57b9b1eb130c7b520`.
 [Note 124](documentation/124-d08j3-climb-camera.md).
@@ -618,7 +618,7 @@ down / sideways, mount and dismount, the D08U ladder-top mount and D08J
 grabs), and what breaks if the view is free (direction of climb input when
 looking away, collision with the wall the ladder is on, first-person).
 Prototype behind the Modernized profile and test usability with the user
-before settling defaults (for example free orbit with automatic recentre,
+before settling defaults (for example free orbit with automatic recenter,
 or a limited look range). Chain climbing: the user's UI slot 3 (see D08J2).
 
 **Acceptance:** in Modernized, the camera can be moved freely while
@@ -633,7 +633,7 @@ usability testing.
 ladders, poles, chains, walls, hangs and monkey bars uses the ground solve
 with the pivot against the climb surface. With firing on every climb (D08J6),
 check orbiting into the wall behind a ladder or chain, framing while armed
-(Duke and the crosshair target both visible, the gun side open), the centred
+(Duke and the crosshair target both visible, the gun side open), the centered
 shoulder rule (D08J3 follow-up) against aiming, and the camera when the aim
 leaves the gun arc. Apply D10F's result to climbs; user saves UI 12 (ladder),
 11 (chain), 8 (wall), 6 (monkey bars), 9 (ledge hang), private copies only.
@@ -653,7 +653,7 @@ the lens stops in front of the surface; the ground keeps 450;
 `DNTTK_CLIMB_CAMERA_FLOOR` tunes it. After: chain views stop at 219-348
 with the room beyond clear (60 and 180 Hz identical), ledge at 128-422
 without the ghost, ladder and wall unchanged, bars 298-331 (Duke's arm can
-come into frame). Centred shoulder and the out-of-arc aim (D08J6E/F) left as
+come into frame). Centered shoulder and the out-of-arc aim (D08J6E/F) left as
 they are. `ttk-controls-test` 153 groups (new D08J3A case; D14 HUD block
 bypassed for the run only), `ttk-aim-test` pass. Limit: from the surface
 side Duke is not visible (no room for a camera behind him); raising the lens
@@ -833,7 +833,7 @@ and wall fixtures: off hand within about 12 units of its contact (86 before
 the IK), firing arm within 13 degrees of the aim, the same at 60/120/180;
 D08J6A routes unchanged; Vanilla unchanged; native controls 149 groups (new
 D08J6B group), input, aim and near suites pass. Limits: no Blender clips yet
-(waiting on the user's judgement of the prototype), idle keeps the original
+(waiting on the user's judgment of the prototype), idle keeps the original
 high ready, beyond the arc the arm stops while rounds still go to the
 crosshair, user saves and the slot 7 tower not used, no enemies framed. A/B
 `DNTTK_CLIMB_AIM=0`. Executable
@@ -1011,7 +1011,7 @@ bars, chains and poles are D08J6E (Duke turns or goes round to the aim).
 **Status: Done (D08J7A user-accepted and closed 2026-11-04; the mantle stage is job D08J7B; [note 378](documentation/378-d08j7-mantle-fire-research.md)). Dependencies: D08J6, D08X, D08Z2, D35G.** User, closing
 D08J6A: asked for shooting while mantling, since mantling then prevented
 shooting entirely and Duke could take a lot of damage during that
-defenceless time.
+defenseless time.
 Duke stows before grabbing a ledge (D08J/D08X E stow) and cannot fire through
 the hang, pull-up and mantle. Research first, as D08J6 did (note 377): what
 the original mantle/hang states allow (draw request, Circle, Cross, the
@@ -1020,7 +1020,7 @@ track during the mantle clips), how current games handle it (Uncharted and
 Tomb Raider: sidearm while hanging from a ledge, no shooting during the
 pull-up itself, or a quick cancel), and which phases can shoot (hang,
 shimmy, pull-up start/end). Then build on D08J6A's lease, sidearm swap,
-view-aimed shots and automatic stow so mantling is never a defenceless
+view-aimed shots and automatic stow so mantling is never a defenseless
 window, keeping the D08Z2 mantle upper-body handoff, D35G first person and
 Vanilla unchanged. Test with private copies of the user's saves and spawned
 pickups; ask the user for a save state where enemies attack during a mantle.
@@ -1151,7 +1151,7 @@ the sewer climb is a direct mantle (no hang) and its D08J7B route is
 unchanged. D08J6A/D08J7A/D08J7B regressions pass (D08J7A's W now pulls up
 armed, as intended); native controls (146 groups, new D08J7C group), input,
 aim and near suites pass. Pose is the original sidearm pose over the pull-up;
-the Blender one-handed clip waits for the user's in-game judgement.
+the Blender one-handed clip waits for the user's in-game judgment.
 Executable `908d46a985d9ceb4ec56ae61ef3c655f7d7f1627d09cdf7e2a0072d39e62b3d6`.
 
 **2026-11-04 revision 1 (Needs playtest).** The user was undecided about
@@ -1180,7 +1180,7 @@ armed pull-up gets a one-handed upper body: host extra clip 41
 (`recomp/tools/local/ttk_onehand_pullup.py`, in `ttk-anim.pack`), frame for
 frame with 140 on Duke's skeleton - chest leaned onto the left arm (22 deg
 yaw, 12 roll, 6 pitch, unwinding from frame 5 to standing), left hand
-two-bone IK onto 140's own lip contact moved 35% under his centre, head on
+two-bone IK onto 140's own lip contact moved 35% under his center, head on
 the ledge, the pistol held muzzle up beside the head (high ready) until it
 comes down into the sidearm pose by frame 6. `onehand_pullup.inc` writes it on
 the joint records at `0x800411b8` after the channel blend, sampled at
@@ -1208,7 +1208,7 @@ sidearm pose over 70 ms and returns after; the original aim look-at
 (`0x80097a44`) now takes the view direction during the armed pull-up
 (`armed_pullup_view_aim()`, view aiming only), so the chest and pistol turn to
 the crosshair (before, they pointed along Duke's heading while the round went
-to the crosshair). The D08J7A hang keeps its accepted behaviour. Fire held at
+to the crosshair). The D08J7A hang keeps its accepted behavior. Fire held at
 60/120/180: 4 view-aimed rounds through the pull-up (revision 2: 1), pull-up
 56-61 frames, the same end position at every rate, lands armed; side, chase
 and first-person screenshots; user slot 9 copy with fire: 67 frames, 9
@@ -1377,12 +1377,12 @@ PASS, input and aim pass. Executable
 animations good); slot 8 (Duke points where he is shooting); slot 11
 (shooting and opening the door at the same time);
 slot 12 (Duke points the right way getting out of the water and climbs out
-naturally), then the whole job. D08J8 is Done at revision 3; D08J8F is cancelled (no longer
+naturally), then the whole job. D08J8 is Done at revision 3; D08J8F is canceled (no longer
 needed). No framework edit; the runtime patch export is unchanged.
 
 ### D08J8F - Water exit: one-handed push while shooting
 
-**Status: Cancelled (2026-11-05). User, on the revision 3 build: Duke climbs out of the water naturally and looks much better; fully accepted.** Dependencies: D08J8, D08J7C. User (2026-11-05, slot 12,
+**Status: Canceled (2026-11-05). User, on the revision 3 build: Duke climbs out of the water naturally and looks much better; fully accepted.** Dependencies: D08J8, D08J7C. User (2026-11-05, slot 12,
 third person): functionally accepted, but the third-person animation was
 slightly rigid; even while shooting he should push himself out of the water
 onto the ledge. While Duke fires during
@@ -1398,7 +1398,7 @@ game in third and first person; holstered exit and Vanilla unchanged.
 UI slot 10, a door): opening the door while shooting gave
 rapid fire from the shotgun, glitched shots, no shots, or no way to
 fire and open the door at the same time - unpredictable
-behaviour; Duke should shoot completely normally when
+behavior; Duke should shoot completely normally when
 opening doors; test with different weapons and with the mouse held down; the
 result should be really polished. The user then approved rewriting the
 open-door code instead of working around it. Replace the D08J8C door
@@ -1446,7 +1446,7 @@ No substitute slow-roll/sliding prototype was shipped. User wants held
 crouch plus direction to walk low, not automatically roll. Treat this as a new
 locomotion feature, not proof the present fast crouch transition is wrong. Inspect
 original TTK lower-body animation clips, skeleton/event tables, collision height,
-root motion and roll handlers; IDs labelled movement in source are not evidence
+root motion and roll handlers; IDs labeled movement in source are not evidence
 of an existing usable crouch-walk animation.
 
 **Acceptance:** document available original animation assets and whether a viable
@@ -1623,7 +1623,7 @@ accepts it; then D08K closes too.
 The crouch refinements D08K7 (stuck crouch / roll on objects), D08K8 (kneel
 idle), D08K9 (crouch on landing), D08K10 (first-person crouched weapons) and
 D08K11 (shallow-water crouching), opened 2026-10-22, are best done first
-so the coverage pass tests the final behaviour.
+so the coverage pass tests the final behavior.
 
 ### D08K6 - Crouch-walk animation quality (Solid Snake, not a squat)
 
@@ -1859,7 +1859,7 @@ The investigation below records the pre-fix behavior.
 Reproduction (player UI slot 4, `dnmonsters` optional): Shift + W run, Space
 to jump, hold LCtrl in the air and through the landing. A short pause or
 judder between touching down and crouching. Wanted: Duke3D / Half-Life feel.
-Crouch held in the air is honoured on landing with no standing frame, pause
+Crouch held in the air is honored on landing with no standing frame, pause
 or snap. Jumps, landings, fall damage and collision stay intact.
 
 Code findings (2026-10-22, reading only; which path the run jump takes
@@ -2026,7 +2026,7 @@ playtest accepts the look.
 
 **Done (accepted 2026-10-22).**
 Accepted implementation and evidence: [note 193](documentation/193-d08k11-shallow-water-crouch.md).
-Additional job in the Crouch Behaviour Refinement workstream (D08K7-D08K10).
+Additional job in the Crouch Behavior Refinement workstream (D08K7-D08K10).
 Implementation and private-copy runtime testing authorized by the user selection.
 
 **Original reproduction report (subsequently reproduced in the private lab):**
@@ -2039,8 +2039,8 @@ though he can stand and walk. The implementation lab used private save/card and 
 Ctrl permits stationary kneeling and crouch walking in every direction with
 the existing crouch speed and responsiveness. Releasing Ctrl stands Duke
 when clearance permits. All stance transitions remain smooth, with no
-legacy roll. Preserve dry-land behaviour, normal water walk/run speeds,
-surface/underwater swimming, and Vanilla / CROUCH ORIGINAL behaviour.
+legacy roll. Preserve dry-land behavior, normal water walk/run speeds,
+surface/underwater swimming, and Vanilla / CROUCH ORIGINAL behavior.
 Crouching while surface swimming or underwater is outside this job.
 
 **Initial investigation (2026-10-22; historical pre-implementation findings):**
@@ -2097,7 +2097,7 @@ and D08K8 kneel ([note 190](documentation/190-d08k8-stationary-kneel.md)).
 Preserve D08AA shared water pace and D08AB SWIMMING MODERN/ORIGINAL choices
 ([notes 156](documentation/156-d08aa-unified-pace.md) and
 [157](documentation/157-d08ab-swimming-option.md)); the latter intentionally
-retains its existing standing forced-run behaviour. Coordinate transition
+retains its existing standing forced-run behavior. Coordinate transition
 coverage with D08K9 and camera/weapon pose coverage with D08K10; neither is
 a prerequisite for investigation. Complete this refinement before D08K5's
 final game-wide coverage pass.
@@ -2318,13 +2318,13 @@ deep polish (A/D, Ctrl↓, mantle-only exit) → **D08O**. See
 
 ### D08N — Duke3D-style scuba gear item
 
-**Cancelled — out of scope, 2026-09-28.** The user directed that a scuba device
+**Canceled — out of scope, 2026-09-28.** The user directed that a scuba device
 must not be added to this game. Do not reopen, prototype, or treat this as a
 follow-on to swimming. TTK has automatic underwater air and no scuba gadget;
 that remains the product. Bio Mask stays TTK's gas mask. No auto-equip scuba,
 breath extension, `SCUBA GEAR ON` toast, inventory slot, or HRP scuba art.
 
-**Acceptance:** this ID stays cancelled. Underwater air is original and
+**Acceptance:** this ID stays canceled. Underwater air is original and
 automatic in both modes. Do not add a scuba item.
 
 ### D08O — Deep free-swim polish (strafe, Ctrl dive, mantle-only exit)
@@ -2363,7 +2363,7 @@ can still exit at a ledge. Root causes and fixes (`swim.inc`, `pc_input.cpp`):
    shallow → platform jump still fails often. Lab measurement on the west
    platform (room 21 → 57, ledge 635 above the water floor): the directed jump
    98 rises only ~560, so it landed only from a 700–1250-unit run-up; touching
-   the wall it was cancelled on frame one (splash), from 300–600 units it hit
+   the wall it was canceled on frame one (splash), from 300–600 units it hit
    the wall face (107) and fell back (105) — 4/5 far, 0/6 near. The standing
    probe `800797f4` reaches ~350 units, so `swim_climb_ahead` never saw the
    ledge either. Fix: `swim_ledge_ahead` repeats the standing probe from the
@@ -2380,14 +2380,14 @@ can still exit at a ledge. Root causes and fixes (`swim.inc`, `pc_input.cpp`):
    within one probe step of the wall (offset 0/320) XZ is held at zero until
    the animated foot (`+0x10`) is 32 above the ledge top, then 3400/4000,
    because 98's first stride into the wall face is exactly what bumped (107) or
-   cancelled; further back XZ is 1900 + 3.5/unit (max 6400 ≈ 98's own 6007) from
+   canceled; further back XZ is 1900 + 3.5/unit (max 6400 ≈ 98's own 6007) from
    takeoff so Duke lands just past the lip. Result on the final code:
    **15/15** lab jumps landed on the platform (`ledge18`; plus 13/15 on the
    previous cut, both misses the near-oblique bump this hold fixes) — at the
    wall, 350–1350 units back, standing or running, Space alone or with W,
    headings up to ±40° off perpendicular. Beyond ~1650 the ledge is out of probe
    reach and the plain 98 falls short (too far to see). At a plain wall (no
-   floor ahead) W+Space gives the vertical hop instead of the cancelled splash.
+   floor ahead) W+Space gives the vertical hop instead of the canceled splash.
    A stale-assist bug (pending flag surviving a landing) was fixed at the same
    time: the flag now drops whenever anim ≠ 98 or state ≠ 9. Debug counter
    `ledge_assists`; `DNTTK_SWIM_TRACE=1` prints `ttk-ledge probe/launch/clear/
@@ -2438,7 +2438,7 @@ original allows in each water state (surface, shallow, deep), which weapons it
 permits underwater, and how the weapon is stowed/drawn on entering and leaving
 water; separate missing Modernized eligibility (aim/reticle/lease guards that
 exclude swim modes 4/5) from an original restriction. Where the original
-forbids firing, propose the modern behaviour (and any weapons that should stay
+forbids firing, propose the modern behavior (and any weapons that should stay
 unusable) to the user before changing rules. Reuse the D08Q3 approach: swim
 eligibility in the weapon-aim and reticle paths, weapon presentation, beam and
 projectile completion, transitions into and out of water. Work with D11E
@@ -2899,7 +2899,7 @@ the original `8004ac08`, which drops horizontal motion whenever the
 vertical root is 0. A precisely held height made that common. Modern now owns
 the flight velocity at the original's speeds (16000 horizontal, -11800
 climb). The original still gets its flight pads (flame, lean poses, fuel), and
-their thrust is cancelled from the post-handler reading. Height is held with
+their thrust is canceled from the post-handler reading. Height is held with
 the floor cap, and a corrected +-2 vertical step keeps horizontal moves
 applied. History follows.
 
@@ -3076,7 +3076,7 @@ Scope: add a persisted Modernized profile setting (for example `jetpack` =
 `modern` | `classic`) in `player_profiles.py`, a `run.py` flag and the
 environment passed to the runtime. The terminal settings menu may list it
 only if that is trivial; in-game menu exposure belongs to D19. **Modern** is the
-current D08Q behaviour and stays the default. **Classic** runs the original
+current D08Q behavior and stays the default. **Classic** runs the original
 TTK mode-10 flight as the game intended: body-relative thrust, original
 hover toggle, original lift and gravity, no host hover-on-release, no Ctrl
 descent and no `face_view` camera coupling. The only change is WASD mapped
@@ -3108,7 +3108,7 @@ restart while its native close animation is still running.
 arrest vertical movement and hold the activation height without that boost.
 This supersedes the original requirement below to leave Modern activation unchanged.
 
-**Original request, reopened 2026-10-06** (previously cancelled 2026-09-29). User: an EDuke32-style jetpack, where J starts flying immediately, fuel
+**Original request, reopened 2026-10-06** (previously canceled 2026-09-29). User: an EDuke32-style jetpack, where J starts flying immediately, fuel
 lasts 61 seconds as in EDuke32, and pressing J again stops flying.
 
 **Scope.** A third Modernized jetpack scheme, alongside Modern and Classic
@@ -3741,7 +3741,7 @@ its hash first and never use the player's cards.
 **Research start:** how the original ladder-top exit (the climb-off from the
 ladder anims, compare D08U / D08U1 and `traversal_state_ready()`) tests for
 room on the landing, and whether an actor in that space makes it refuse,
-wait or loop; whether this also happens in Vanilla (original behaviour) or
+wait or loop; whether this also happens in Vanilla (original behavior) or
 only through our ladder handling. Prefer the original actor-push / collision
 response (the way Duke and enemies already shove each other on the ground)
 over moving the enemy by hand; keep it game-wide, not per level, and make
@@ -4134,7 +4134,7 @@ per frame, and compare `jump_walls original`.
 
 Fix the system, not the car: first person should only leave the eye when the
 eye would really be inside geometry (a full mantle or hang), and brief or
-cancelled traversal states (a bump, an undone 107, a few-frame fall, a
+canceled traversal states (a bump, an undone 107, a few-frame fall, a
 step-up onto a low object) should keep the eye or hold off before blending.
 
 **Acceptance:** in Modernized first person, jumping into the slot-6 cop car
@@ -4242,7 +4242,7 @@ Vanilla for reference.
 - What moves Duke back: animation root motion, a velocity write (reflection,
   slope slide), a position correction, or a mix.
 - Whether it differs between first and third person (presentation only, or
-  also behaviour).
+  also behavior).
 - Dependencies: D08Z1 slide and safety net, D08X/D08Y mantles and step-ups,
   D08Z3 landing, D08L edge run-off, D08Z4 first-person falls, swimming and
   jetpack paths, scripted moves.
@@ -4261,7 +4261,7 @@ overlapping row; do not ship two settings that fight each other.
   automatic backflip or its forced backwards movement. Normal collision,
   gravity and jumping stay; no wall climbing, no clipping into geometry, no
   other movement change.
-- **Legacy:** the original behaviour exactly, animation and movement.
+- **Legacy:** the original behavior exactly, animation and movement.
 
 Fix the system, not the car: the rule must hold for every wall and obstacle in
 every level.
@@ -4273,7 +4273,7 @@ every level.
 - Modern: no automatic wall backflip and no backwards displacement at the slot
   10 car from several headings and gaits (standing, walking, running; manual
   and assisted jump), and at other walls and obstacles in other levels.
-- Legacy keeps the original behaviour; Vanilla is unchanged.
+- Legacy keeps the original behavior; Vanilla is unchanged.
 - Works the same in first and third person.
 - The setting persists across sessions (profile, menu and CLI agree).
 - Normal jumping, collision and platforming unaffected: D08Z1 slide routes,
@@ -4358,7 +4358,7 @@ Python 162 OK (2 skipped), `check_repo.py` OK. The D08Z1 regression routes
 were not rerun: the rule acts only after the slide's jump branch, and none of
 those routes slides.
 
-**2026-10-21, second playtest: the slope jump now climbs.** The user disliked the feel: on a repeated jump Duke should try to jump a little higher up the slope, whereas the jump felt almost cancelled out.
+**2026-10-21, second playtest: the slope jump now climbs.** The user disliked the feel: on a repeated jump Duke should try to jump a little higher up the slope, whereas the jump felt almost canceled out.
 Cause: the 98 that replaced the backflip never left the face. Duke takes off
 pressed into it, so the airborne sweep `0x8007a98c` returns 2 (floor) on the
 first update even while he moves away; the handler then moves him only
@@ -4462,7 +4462,7 @@ Game-wide rule, not slot 7 only.
 
 **Acceptance:** at UI slot 7 and elsewhere, Shift+S then Space and holding
 Shift+S+Space give a backward hop like the forward jump (same takeoff
-timing and height behaviour, moving backwards, no forward-jump or running
+timing and height behavior, moving backwards, no forward-jump or running
 jump technique); forward, sideways and standing jumps unchanged unless the
 user asks; manual and assisted jump styles; first and third person; Vanilla
 unchanged; the user's playtest.
@@ -4506,7 +4506,7 @@ the legs' clip 63 (no weapon bit), following the legs; fire and the weapon
 keys do nothing.
 
 Cause (reproduced): the D08Z8 sidearm loan's close restored the upper id
-only when it still equalled the lower clip of the loan; when the walk handler
+only when it still equaled the lower clip of the loan; when the walk handler
 changed the clip inside the loan (wall + E: 74 -> 63) the lent free upper had
 copied it. Change: the loan keeps and returns the weapon's whole upper block
 (no-mantle closes); `weapon_pose_guard.inc` redraws the weapon through the
@@ -4597,7 +4597,7 @@ workarounds.
 - Underwater swimming always moves at running speed.
 - Shallow water (including ankle-deep) forces running speed even without Shift.
 
-**Expected behaviour (Modernized):**
+**Expected behavior (Modernized):**
 - Shift released = normal walking speed; Shift held = normal running speed.
 - Both speeds match the existing land walking and running baselines in every
   movement state, regardless of water depth.
@@ -4647,11 +4647,11 @@ playtest.
 Queued 2026-10-19. User request, on accepting D08AA: a backlog
 job to add a menu toggle between modern and original swimming.
 
-**Expected behaviour:** a SWIMMING row in OPTIONS > PC CONTROLS (Modernized
+**Expected behavior:** a SWIMMING row in OPTIONS > PC CONTROLS (Modernized
 controls section, beside JUMP WALLS, LANDING and DYNAMITE), values MODERN and
 ORIGINAL, default MODERN, saved with the other preferences and with a CLI /
-`DNTTK_SWIMMING` override like the neighbouring rows.
-- MODERN: the D08AA behaviour - one walk/run pace in shallow water, the
+`DNTTK_SWIMMING` override like the neighboring rows.
+- MODERN: the D08AA behavior - one walk/run pace in shallow water, the
   mid-depth wade, surface strokes and underwater thrust; Shift decides.
 - ORIGINAL: the pre-D08AA water speeds with modern controls still on -
   the original fixed stroke and thrust speeds (`0x1333` / `0xaaa` / `0x444` /
@@ -4671,7 +4671,7 @@ the D08AA "before" table in [note 156](documentation/156-d08aa-unified-pace.md)
 for the swim states; toggling mid-swim changes speed without a hitch; Vanilla
 unchanged; the user confirms.
 
-### D08AC - Normalise Shallow-Water Locomotion and Jump Physics
+### D08AC - Normalize Shallow-Water Locomotion and Jump Physics
 
 **Accepted (2026-10-22).** User accepted.
 Implemented shared land gaits, takeoffs,
@@ -4722,7 +4722,7 @@ Test open floor separately from walls and assisted platform exits.
 and has separate ledge lift/hold logic. D08AA shares pace but did not unify
 jump physics. D08AC bypasses that path for grounded MODERN water, and
 scoped authenticated native branch changes prevent mid-water gait/landing
-rewrites from cancelling ordinary jumps. Water queries and effects remain.
+rewrites from canceling ordinary jumps. Water queries and effects remain.
 
 ### D08AD - Fix third-person locomotion animations in deeper shallow water
 
@@ -4887,7 +4887,7 @@ Space held 18, 18 -> 2-3 fields (78, 76, 104); Shift + W + Space 17, 18 ->
 with W held unchanged (one jump, no repeat). No mid-air jumps (ground states
 only). Seen in both builds, not caused here: after a tapped directional jump
 with W held the probe showed 78 -> 63 and no stride; unconfirmed, possibly a
-probe artefact. Open: the standing re-jump keeps the 96 wind-up (about
+probe artifact. Open: the standing re-jump keeps the 96 wind-up (about
 0.1 s).
 
 Closeout, 2026-11-25: user playtest accepted. Native `ttk-controls-test`
@@ -4946,7 +4946,7 @@ over the step's opening hold the right foot stays planted (two-bone IK) while
 the left steps onto the bottom rung, then 188's legs take over across 4
 updates. The ground conversion also runs at 0x800411b8 of the update the
 original sets 185, from where Duke stood, so the original's snap onto the
-ladder's centre (up to 200 sideways after an angled approach) is never drawn;
+ladder's center (up to 200 sideways after an angled approach) is never drawn;
 the ease takes 3 updates. Offscreen: alley and room 68 sewer (angled), catch
 lattice unchanged, Classic unchanged; native group extended (late conversion,
 floor pose, legs). Needs playtest.
@@ -5047,7 +5047,7 @@ User, 2026-11-14: a choice between Time to Kill's gradual air recovery and
 Duke 3D's instant refill. Proposed setting ADVANCED, BREATH RESTORE:
 CLASSIC (air refills gradually after surfacing) and INSTANT (100% the moment
 Duke surfaces). Air use underwater unchanged in both. Acceptance: consistent
-behaviour when surfacing, including quick dips in and out; the air box
+behavior when surfacing, including quick dips in and out; the air box
 (D20J) follows.
 
 Work log, 2026-11-20 ([note 521](../documentation/521-d08o6-breath-restore.md)):

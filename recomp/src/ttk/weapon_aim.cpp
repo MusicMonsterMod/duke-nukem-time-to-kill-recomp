@@ -927,8 +927,8 @@ static void aim_hook_body(CPUState* cpu,uint32_t address) {
     const int duke_mode=duke_aim_mode();
     // D49H: an enemy already under the crosshair keeps the crosshair's own
     // point (head shots); auto aim helps only a crosshair that meets none.
-    // It used to aim that enemy's body centre +0xec too (D10H3), so a
-    // crosshair on the head hit the chest. DNTTK_AIM_CROSSHAIR_ENEMY=centre
+    // It used to aim that enemy's body center +0xec too (D10H3), so a
+    // crosshair on the head hit the chest. DNTTK_AIM_CROSSHAIR_ENEMY=center
     // keeps the old snap (developer A/B).
     const bool crosshair_enemy=kind==2 && targetable(view_actor) && duke_aim_enemy(view_actor);
     static const bool snap_centre=[]{const char* v=std::getenv("DNTTK_AIM_CROSSHAIR_ENEMY");return v && !std::strcmp(v,"centre");}();

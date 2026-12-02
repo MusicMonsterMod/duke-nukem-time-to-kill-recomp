@@ -39,11 +39,11 @@ user report or a hypothesis, and Phase A (section 10) checks them.
    *pad input*, and each peer runs the whole game. It is disabled in our
    build and has no encryption.
 4. **Recommended architecture (recommendation):** deterministic
-   input-synchronised simulation (lockstep first, rollback later) of the
+   input-synchronized simulation (lockstep first, rollback later) of the
    game's own two-player mode, with *presentation decoupled per peer*. Each
    machine runs the identical two-player simulation, and our D17 replay
    renderer draws only the local player's view, full screen and at high
-   refresh. Modern controls become a synchronised per-tick "intent" record
+   refresh. Modern controls become a synchronized per-tick "intent" record
    instead of direct host writes. A server that does not run the game (input
    relay, no disc needed) gives self-hosting with no central service.
 5. **More than two players is not feasible on this route without major
@@ -51,7 +51,7 @@ user report or a hypothesis, and Phase A (section 10) checks them.
    tables, the frame function and the arenas are sized for two. A
    server-authoritative design that replicates world state would need most of
    the game's actor system reverse-engineered first, and is a separate,
-   much larger programme (section 9).
+   much larger program (section 9).
 6. **Smallest proof of concept (section 12):** two game instances on one
    machine (then LAN) in the original two-player mode, joined by pad-level
    delay-sync, reaching the arena and staying in sync (digests match) for ten
@@ -134,7 +134,7 @@ design. The PS1 hid it by leaving the other half of the frame buffer intact.
 
 ### 1.4 How the modern layer treats two players (verified)
 
-| System | Where | Behaviour with `0x800c27bc` = 2 |
+| System | Where | Behavior with `0x800c27bc` = 2 |
 | --- | --- | --- |
 | Pad ports | `recomp/CMakeLists.txt:38` `MAX_PLAYERS 1`; `game.toml` `players = 1` | the framework's `pad_buttons[PSX_MAX_PLAYERS]` has one entry (`psxrecomp/runtime/src/sio.c:48`): **port 2 has no controller** |
 | Modernized controls, aim, first person | `modern_controls.cpp:29` fixes `player=0x800d7198`, `camera=0x800d6eb0` | player 1 only, by construction |
@@ -211,7 +211,7 @@ purpose-built multi-player model for the modern layer (sections 4 and 10).
   (section 1.4), which is not.
 - Modern controls write guest memory from host state sampled at host times
   (`pc_input.cpp:150`, mouse look, the D07E lease, late-sampled yaw). In a
-  synchronised session every such write must come from synced data.
+  synchronized session every such write must come from synced data.
 - The framework's netplay disables mods for sessions (`NETPLAY.md`,
   "Mods: disabled for all netplay sessions"). Our modern layer is statically
   linked game code rather than a mod package, but how that policy applies to
@@ -269,20 +269,20 @@ instead of stepping back through the setup pages.
 
 ### 5.1 The two families of design
 
-| | Input-synchronised (lockstep / rollback) | Server-authoritative state replication |
+| | Input-synchronized (lockstep / rollback) | Server-authoritative state replication |
 | --- | --- | --- |
 | What travels | Each player's input per tick (a few bytes) | World state from the server (positions, actors, projectiles, events) |
 | Who simulates | Every peer runs the identical whole game | The server; clients predict and interpolate |
-| Needs | Bit-exact determinism | A complete model of the game's entities, to serialise them |
+| Needs | Bit-exact determinism | A complete model of the game's entities, to serialize them |
 | Used by | Doom, Duke Nukem 3D (original), StarCraft, fighting games (GGPO), emulator netplay (RetroArch, Dolphin), psxrecomp `recomp-net` | Quake/QuakeWorld, Source, Unreal, Zandronum, Odamex |
 | Fit for TTK | **High**: the game is a black-box PS1 simulation we can run identically. The game already has two-player rules. | **Low now**: TTK's actors, collision, scripts and weapons are mostly unmapped. Replicating them means reverse-engineering most of the game. |
 
-**Verdict (recommendation):** input-synchronised simulation is the only
+**Verdict (recommendation):** input-synchronized simulation is the only
 realistic route to online play with the game's own rules. Server-authoritative
 replication is a possible long-term path for more than two players (section
 9), not a starting point.
 
-### 5.2 Input-synchronised design for TTK
+### 5.2 Input-synchronized design for TTK
 
 - **Simulation:** every peer runs the same two-player match. A simulation tick
   is one game frame (the player update, about 33 ms). Lockstep waits for both
@@ -315,13 +315,13 @@ replication is a possible long-term path for more than two players (section
   frame. Rollback is therefore a **measured** later step: lockstep first.
 - **Lag compensation:** not needed in the input-sync model. Every peer
   simulates the same shots against the same state; the trade-off is input
-  delay, or rollback corrections, instead of "favour the shooter".
+  delay, or rollback corrections, instead of "favor the shooter".
 - **Combat, pickups, inventory, deaths, respawns, scoring and match rules:**
   all come from the game's simulation and are identical on every peer by
   construction, once determinism holds. Nothing to replicate.
 - **Animations, audio, effects, world events:** simulated identically. Audio
   is produced per peer. Rollback re-simulation must not play sounds twice
-  (the framework handles SPU state in snapshots; audible artefacts on
+  (the framework handles SPU state in snapshots; audible artifacts on
   correction need testing).
 - **Join, disconnect, reconnect:** lockstep requires both players from the
   start. Late join or reconnect means a full state transfer (the framework
@@ -329,7 +329,7 @@ replication is a possible long-term path for more than two players (section
   in place or handed to an idle input until they return. The match never
   needs AI.
 - **Desync detection:** the framework hashes state per tick
-  (`netplay_state_digest.c`). On a mismatch, resynchronise from the host's
+  (`netplay_state_digest.c`). On a mismatch, resynchronize from the host's
   state and log the first diverging tick for diagnosis.
 
 ### 5.3 What the timing architecture must change
@@ -348,17 +348,17 @@ replication is a possible long-term path for more than two players (section
 
 ## 6. Networking technology comparison
 
-Licences and features are from each project's public documentation (not
+Licenses and features are from each project's public documentation (not
 re-verified in this session, except the two vendored libraries).
 
-| Option | Purpose and fit | Strengths | Weaknesses | Security | Platforms | Licence | Integration |
+| Option | Purpose and fit | Strengths | Weaknesses | Security | Platforms | License | Integration |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **recomp-net + retcomm-rbengine** (vendored in `psxrecomp/lib`) | Delay-sync and rollback of opaque per-slot inputs; LAN, direct IP, ICE, lobby | Already wired to this runtime (`psx_netplay*.c`), proven on MotK, digests and state transfer exist | Pad-level design, our intent record needs a wider input blob; default online lobby is a third-party host (`netplay.retcomm.net`); v0.1 | **No encryption or authentication**; LAN lobby password is plaintext | Linux, Windows | MIT (libjuice for ICE: MPL-2.0) | Lowest: build flags plus TTK seats and intent |
 | **ENet** | Reliable and unreliable UDP channels, connection management | Small, stable, used by many games (including Duke3D source ports such as EDuke32) | No encryption, no NAT traversal, no rollback | Add your own (libsodium) | All | MIT | Low; we would write session and sync logic |
 | **GameNetworkingSockets** (Valve) | Message transport with reliability, fragmentation, encryption | Encrypted and authenticated connections by default, good congestion handling, optional P2P with ICE | Larger dependency (OpenSSL or libsodium, protobuf), C++ | Strong built-in | All | BSD-3-Clause | Medium |
 | **yojimbo / netcode** (Glenn Fiedler) | Secure client/server connections with connect tokens | Designed against spoofing and amplification, small | Client/server only, connect tokens assume a web backend (can be self-issued) | Strong (libsodium) | All | BSD-3-Clause | Medium |
-| **GGPO** | Rollback for deterministic games | The reference rollback design | Windows-centred, unmaintained upstream, duplicates what retcomm-rbengine does here | None built-in | Windows (ports exist) | MIT | Medium, and redundant |
-| **libdatachannel** (WebRTC data channels) | P2P with ICE, DTLS encryption | NAT traversal plus encryption in one | Heavier; still needs signalling | DTLS | All | MPL-2.0 | Medium |
+| **GGPO** | Rollback for deterministic games | The reference rollback design | Windows-centered, unmaintained upstream, duplicates what retcomm-rbengine does here | None built-in | Windows (ports exist) | MIT | Medium, and redundant |
+| **libdatachannel** (WebRTC data channels) | P2P with ICE, DTLS encryption | NAT traversal plus encryption in one | Heavier; still needs signaling | DTLS | All | MPL-2.0 | Medium |
 | **QUIC** (msquic, quiche) | Encrypted transport | Modern and robust | Overkill for small input packets, large | TLS 1.3 | All | MIT / BSD-2 | High |
 | **libsodium** (with any of the above) | Crypto primitives | Small, audited, easy | Not a transport | Key exchange and authenticated encryption | All | ISC | Low |
 
@@ -417,8 +417,8 @@ reason, before any match state is exchanged.
 **Cross-platform:** Linux and Windows peers must produce identical
 simulation. The generated C and timing are integer code, but the compiler,
 floating point in host hooks (the modern layer uses `double`/`float` in
-control math) and library differences must be checked. Modern-hook maths that
-feeds the simulation should be fixed-point or quantised into the intent record
+control math) and library differences must be checked. Modern-hook math that
+feeds the simulation should be fixed-point or quantized into the intent record
 before use. Cross-platform determinism gets its own Phase C test.
 
 ## 8. Security and trust model
@@ -507,7 +507,7 @@ local split-screen still stands on its own.
 
 | Risk or unknown | Impact | How to retire it |
 | --- | --- | --- |
-| Hidden non-determinism (host time in hooks, uninitialised memory, CD timing, audio or IRQ timing, renderer readback into guest memory) | Online infeasible | Phase C digest test; framework already lockstep-tested on another title |
+| Hidden non-determinism (host time in hooks, uninitialized memory, CD timing, audio or IRQ timing, renderer readback into guest memory) | Online infeasible | Phase C digest test; framework already lockstep-tested on another title |
 | CD loading time differs per machine and changes simulation timing | Desync at level start | The framework netplay already handles CD/FMV lockstep (`NETPLAY.md`); verify on TTK arenas |
 | Rollback too expensive (snapshot plus re-simulation within a frame) | Online feel limited to delay-based | Measure in Phase D; delay-based at 30 Hz may be acceptable |
 | `MAX_PLAYERS 2` changes the savestate format | Old savestates rejected | Check in Phase A; plan a migration or accept with notice |
@@ -515,7 +515,7 @@ local split-screen still stands on its own.
 | Modern controls need a full rewrite to an intent path | Large Phase C/D cost | Do it once, behind a single-player-tested interface |
 | Framework netplay disables mods in sessions | Our layer could be switched off online | Read the policy in `psx_netplay.c` / mod runtime in Phase A |
 | Arena data limits (two spawn sets, item tables) | Limits on rules and player count | Phase A mapping |
-| Cross-platform float differences in host hooks | Linux-Windows desync | Quantise intent; cross-platform digest test |
+| Cross-platform float differences in host hooks | Linux-Windows desync | Quantize intent; cross-platform digest test |
 | Framework upstream changes to netplay | Merge cost | Keep TTK code behind our own interface; pin as now |
 
 Open questions for the user:

@@ -70,7 +70,7 @@ static void rpg_deploy_pose(double d) {
     const RpgDeployShape& S=rpg_deploy_shape();
     const double r=1-d,deg=3.14159265358979/180;
     for(unsigned pod=0;pod<2;++pod) {
-        // Hinge: the pod's rear centre (x centre of its body, behind its rear ring).
+        // Hinge: the pod's rear center (x center of its body, behind its rear ring).
         const double hx=pod?76:-250,hy=30,hz=180,side=pod?-1:1;   // side: swing both fronts toward the middle
         const double a=S.yaw*r*deg*side,b=S.pitch*r*deg,c=S.roll*r*deg*side;
         const double ca=std::cos(a),sa=std::sin(a),cb=std::cos(b),sb=std::sin(b),cc=std::cos(c),sc=std::sin(c);

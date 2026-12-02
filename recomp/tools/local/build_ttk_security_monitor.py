@@ -5,7 +5,7 @@ Sources, all original project art tracked in assets/ui/security-monitor (made
 in Photon Studio: tv-atlas.photon, camera-overlay.photon; no disc input, so
 every build makes it):
   tv-atlas.png               - 256x256 RGBA texture atlas for the TV mesh, in
-                               the style and colours of Duke 3D's security
+                               the style and colors of Duke 3D's security
                                screen and bezel (original pixels): bezel
                                (0,0 128x128, screen opening 16..111 clear),
                                screen with the cursor off (128,0 96x96) and

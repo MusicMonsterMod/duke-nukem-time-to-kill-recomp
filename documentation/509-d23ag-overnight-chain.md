@@ -137,7 +137,7 @@ shadow mesh generation and slot stamps, shadow edges, scale) is now stored
 with each render-thread image and compared by the validator after its own
 draw; a differing image prints the fields that differed. MEASURED, 153 of
 153 bad: `lamps bake_eye` only. CODE: the bake's lamp levels (channel lamp
-colours, steady gain, eye; `psx_mod_gpu_set_lamp_levels`, kind 9 in the
+colors, steady gain, eye; `psx_mod_gpu_set_lamp_levels`, kind 9 in the
 redraw stream) were sent only by the title's host walk (`lights_upload`)
 and only when a bake had lamps. A loading-screen image is never walked, so
 its stream had none, and each renderer instance drew it with the levels
@@ -257,7 +257,7 @@ its passes.
   extended draw distance and LIGHTING ENHANCED each cost about 15 GPU points
   and 10-25 worker points here; 1x halves the GPU.
 
-## 4. D23AH - link-time and profile-guided optimisation
+## 4. D23AH - link-time and profile-guided optimization
 
 ### Where the laptop's CPU goes
 

@@ -5,7 +5,7 @@
 // sky routine 0x800388e4 only when the render requested sky (sky_widescreen
 // sky_background forces that request while a painted face was left out); it
 // calls 0x8002e850 next (ra 0x800265d4). For that one sky call the routine's
-// level words are swapped: the four layer selectors and the fill colour
+// level words are swapped: the four layer selectors and the fill color
 // (0x800da344..0x800da46c, note 92) take Duke Hill's values and the model
 // table pointer 0x800ddb18 points just before a guest copy of Duke Hill's
 // four meshes, so its entries for 0x611..0x614 are those meshes. All six
@@ -72,7 +72,7 @@ uint32_t shaft_level=~0u,shaft_loads=~0u;
 // point (at their mean height), a fan of triangles each within one 1024
 // tile, each textured like the roof face across its edge (an entry of the
 // level's texture table with the same page and palette whose corners fit the
-// tile) and painted with the roof's own vertex colours. host_visibility.inc
+// tile) and painted with the roof's own vertex colors. host_visibility.inc
 // draws a room's caps with its pieces (Polymorph); Classic and Vanilla are
 // unchanged. Developer: DNTTK_ROOF_CAPS=0 leaves the gaps open.
 void find_shafts(uint32_t level) {
@@ -93,7 +93,7 @@ void find_shafts(uint32_t level) {
     std::vector<Pending> pending;
     // D66C: a flat ring of missing whole tiles (level 9 room 26: two roof
     // tiles of a barn): each tile copies the roof tile across its edge, moved
-    // one tile over (texture, corner order and painted colours kept).
+    // one tile over (texture, corner order and painted colors kept).
     struct TilePending {uint32_t room;int32_t org[3];uint32_t header_from;std::vector<std::array<P,4>> tiles;std::vector<int16_t> tex;std::vector<uint16_t> flags;std::vector<std::array<uint32_t,4>> rgb;};
     std::vector<TilePending> tile_pending;
     const bool caps_on=build && !(std::getenv("DNTTK_ROOF_CAPS") && !std::strcmp(std::getenv("DNTTK_ROOF_CAPS"),"0"));
@@ -104,7 +104,7 @@ void find_shafts(uint32_t level) {
         const unsigned n=psx_mod_read_byte(a+0x32);const uint32_t list=psx_mod_read_word(a+0x40);
         if(!n || list<0x80010000u || list>0x80200000u-n*4 || (list&3)) continue;
         std::vector<Edge> edges;std::vector<std::array<P,4>> faces;std::vector<unsigned> corners;std::vector<FaceInfo> info;
-        std::vector<std::pair<P,uint32_t>> colour;   // a corner's painted colour (w1)
+        std::vector<std::pair<P,uint32_t>> colour;   // a corner's painted color (w1)
         uint32_t first_piece=0;
         for(unsigned i=0;i<n;++i) {
             const uint32_t piece=psx_mod_read_word(list+4*i);
@@ -208,7 +208,7 @@ void find_shafts(uint32_t level) {
             if(trace) std::fprintf(stderr,"[TTK sky] level %u room %u: open loop of %zu edges, x %d..%d y %d..%d z %d..%d: %s\n",level,r,ring.size(),lo[0],hi[0],lo[1],hi[1],lo[2],hi[2],
                                    ring_ok?"a roof gap, capped":roof?"a roof gap, not round one grid point (left open)":"not a roof gap");
             if(!ring_ok && roof && hi[1]==lo[1]) {
-                // Point in the ring (x, z), the cell centres.
+                // Point in the ring (x, z), the cell centers.
                 auto inside=[&](double px,double pz){bool in=false;for(size_t a2=0,b2=ring.size()-1;a2<ring.size();b2=a2++){
                     const P& u=ring[a2];const P& w=ring[b2];
                     if((u.z>pz)!=(w.z>pz) && px<(double)(w.x-u.x)*(pz-u.z)/(double)(w.z-u.z)+u.x) in=!in;}return in;};
@@ -272,8 +272,8 @@ void find_shafts(uint32_t level) {
         };
         bool ok=true;std::vector<uint32_t> w0s;
         for(const P& q:verts) {uint32_t w;ok&=encode(q,w);w0s.push_back(w);}
-        // Each triangle (centre, ring[e], ring[e+1]) is three corners of one tile:
-        // find a texture entry with the neighbour's page and palette whose first
+        // Each triangle (center, ring[e], ring[e+1]) is three corners of one tile:
+        // find a texture entry with the neighbor's page and palette whose first
         // three corners are the tile corners these take (any mirror of the tile).
         struct Tri {uint8_t i[3];int16_t tex;uint16_t flags;};
         std::vector<Tri> tris;
@@ -405,7 +405,7 @@ bool shaft_shown() {
 }
 constexpr uint32_t level_index=0x800be570u,table_pointer=0x800ddb18u,players=0x800c27bcu;
 // The routine's level words (note 92): fixed ring, slow band, backdrop, fill
-// colour, fast band. Duke Hill's values, read from LEVEL01 on a private run.
+// color, fast band. Duke Hill's values, read from LEVEL01 on a private run.
 constexpr uint32_t sky_words[5]={0x800da344u,0x800da45cu,0x800da464u,0x800da468u,0x800da46cu};
 constexpr uint32_t duke_hill_words[5]={0x612u,0x613u,0x611u,0x00661f29u,0x614u};
 constexpr uint32_t first_id=0x611u,mesh_count=4;

@@ -6,7 +6,7 @@ authorized closeout and asked that these lessons be consulted if similar symptom
 
 ## Recurrence checklist for future Done-job reviews
 
-If a savestate reload causes another GPU GP0 halt, wrong colours or scrambled
+If a savestate reload causes another GPU GP0 halt, wrong colors or scrambled
 geometry, revisit D20G and [D20C](178-d20c-savestate-mod-memory.md) before
 starting a new diagnosis. A matching opcode alone does not establish the same cause.
 

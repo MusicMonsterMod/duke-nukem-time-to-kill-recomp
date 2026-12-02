@@ -22,7 +22,7 @@ or overwritten.
 - Build and game configuration expose two digital controller seats. Each seat
   requests a separate SDL controller; the runtime already avoids assigning the
   same device to two seats. Keyboard input remains available to player 1.
-- The SIO reader recognises the old one-seat section, including its pre-rumble
+- The SIO reader recognizes the old one-seat section, including its pre-rumble
   variant, and reads fields with the saved seat count. Missing seat state starts
   neutral. Current two-seat saves retain the existing two-seat wire format.
 - PC menus accept mapped digital controller buttons. Character selection assigns

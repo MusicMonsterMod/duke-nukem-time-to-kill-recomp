@@ -23,7 +23,7 @@ and to the left).
 
 - `Guest::say` sends any string with `"` to `say_quoted`. The runs between
   the quotes are drawn with the original text call, left-aligned from the
-  start the text call would use (centre or right as before). Each `"` is two
+  start the text call would use (center or right as before). Each `"` is two
   of the font's own apostrophes, drawn with the glyph call
   (`QuoteMetrics`: pair step 5 small, 6 menu).
 - `"` opens and closes in turn. A closing quote is the two apostrophes as
@@ -34,7 +34,7 @@ and to the left).
   and right, which is the shape of an opening quote, in the same pixels,
   gold, outline and slant.
 - `Guest::width` counts a quote as pair step plus the apostrophe's width, so
-  centring, right alignment and wrapping stay exact.
+  centering, right alignment and wrapping stay exact.
 - `say_dim` / `say_clut` work unchanged (they post-process every glyph
   packet the string added).
 - No guest memory or texture change. The glyph tables stay guarded by the
@@ -67,7 +67,7 @@ savestates (`recomp/analysis/d19k-load`, `k.py`; local). Executable
 
 | Check | Result |
 | --- | --- |
-| Pause list, `DELETE "SLOT 01 - TIME TO KILL"? IT'S "OK"` in both sizes | opening and closing double quotes in the font's gold and outline in both sizes; apostrophe in IT'S unchanged; no neighbouring-glyph pixels at the flipped edges; centred lines centred |
+| Pause list, `DELETE "SLOT 01 - TIME TO KILL"? IT'S "OK"` in both sizes | opening and closing double quotes in the font's gold and outline in both sizes; apostrophe in IT'S unchanged; no neighboring-glyph pixels at the flipped edges; centered lines centered |
 | Pause list items, prompts | unchanged |
 | Pause > LOAD GAME, Delete on slot 01 (second build) | `"SLOT 01 - TIME TO KILL"` in steel with real opening and closing quotes; rest of the page unchanged; no slot deleted |
 | Font pack | `"` no longer in any set's system-font fallback list; `test_ttk_fonts` OK |

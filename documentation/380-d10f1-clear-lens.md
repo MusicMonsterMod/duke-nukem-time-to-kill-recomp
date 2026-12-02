@@ -4,7 +4,7 @@
 ([note 379](379-d10f-close-surface-camera.md)). Status: Done (user-accepted
 2026-11-04). Executable: `ac4634201d59a1b6133043becb570c55aec461db5631df071c31a9667a5136d4`.
 
-## Behaviour
+## Behavior
 
 Modernized, independent camera, third person only (`fp_blend == 0`, the
 orbit lease). Vanilla, the Original camera, first person and its blends keep

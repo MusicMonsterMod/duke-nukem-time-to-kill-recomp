@@ -1,7 +1,7 @@
 // D61B: the hidden levels' titles (user 2026-11-26: show the real level
 // titles when warping to one of the lost levels, in place of XXX). On the disc True Grit (4) and
 // Modern 4 (13) are named by strings 93 and 102, both "XXX", and index 30, the
-// empty room, names nothing; its slot's neighbour, string 235, is the game's
+// empty room, names nothing; its slot's neighbor, string 235, is the game's
 // own "BOSS 4". Modernized draws its own level card, pause title, save names
 // and console replies (game_menu.cpp, level_select.cpp): there these levels
 // take "TRUE GRIT" (its prototype title in Mortimer's prototype notes, "Level

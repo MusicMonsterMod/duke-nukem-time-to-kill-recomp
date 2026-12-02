@@ -77,7 +77,7 @@ Mapped from `worker_draw` (frame_replay.cpp) down:
   RenderState (kick, door frame, projection blend and the rest) and the
   held draw clock. `world()` and `object()` read the GTE rotation and
   translation the camera sets, so every projection (`near_project`), fog
-  colour (`near_dpcs` on depth), back-face and rectangle cull, depth slot,
+  color (`near_dpcs` on depth), back-face and rectangle cull, depth slot,
   clip and `emit` is per job; so are the D36 callbacks (camera, joints,
   blended state) and the normals of `smooth_model_normals` (view space).
 - The same for every job of the image: the guest image itself, the mesh,

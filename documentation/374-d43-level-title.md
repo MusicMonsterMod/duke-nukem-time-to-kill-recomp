@@ -5,7 +5,7 @@
 ## Request
 
 User (backlog intake 2026-11-03): when a level begins, show its name
-prominently near the centre, as Duke 3D shows "HOLLYWOOD HOLOCAUST", briefly,
+prominently near the center, as Duke 3D shows "HOLLYWOOD HOLOCAUST", briefly,
 fading by itself, never interrupting play, in first and third person.
 Reference: `research/screencaps/Video_2026-11-03_20-09-20.mp4` (and the D42
 reference, where EDuke32 shows it again after a load).
@@ -42,7 +42,7 @@ savestate load, not after CONTINUE; red, Duke 3D style.
 - Framework (`host_osd.c` `host_osd_title_image`, `gpu_gl_renderer.c`, the
   SDL presenter path): drawn in the game's screen pixels, as the pause menu's
   text is (the game's screen width, `0x800d2210` +4, across the 4:3 picture,
-  240 lines down), so it is the menu heading's size: centred horizontally,
+  240 lines down), so it is the menu heading's size: centered horizontally,
   its top just under the crosshair's lower tip (`host_osd_title_top`), as in
   EDuke32 (the user asked on 2026-11-03 to move it slightly up from the first placement; measured
   on the D42 reference frame, 1280x720: crosshair rows 353-368, title top

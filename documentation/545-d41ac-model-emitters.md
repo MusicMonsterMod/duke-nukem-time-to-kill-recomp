@@ -1,6 +1,6 @@
 # D41AC - Only light fixtures glow as emitters
 
-2026-11-23. **Done, user-accepted** (the world side left as it is: the user liked how the gold picks up the light). Job: [D41AC](../jobs/lighting.md#d41ac---relit-emitter-test-catches-saturated-model-colours).
+2026-11-23. **Done, user-accepted** (the world side left as it is: the user liked how the gold picks up the light). Job: [D41AC](../jobs/lighting.md#d41ac---relit-emitter-test-catches-saturated-model-colors).
 
 User, 2026-11-22 (D57L, UI slot 12, copy in `research/savestates/d57l/red/`):
 the red of Duke's shirt and the medkit's red looked quite glowy in this dim
@@ -15,14 +15,14 @@ run: unchanged.
 ## The rule before (MEASURED)
 
 The world shader's lit path (`recomp/psxrecomp/runtime/src/gpu_gl_renderer.c`,
-D41D) keeps any texel that is bright and strongly coloured at its unlit look:
+D41D) keeps any texel that is bright and strongly colored at its unlit look:
 `em = smoothstep(0.3, 0.55, max) * smoothstep(0.6, 0.85, saturation)`, mixed
 toward `rgb * v_col * 2`, skipping Relit's dimmed ambient and the lamps. Meant
 for sign letters and neon.
 
 A developer view shows what it catches: `PSX_EMITTER_VIEW=1` tints emitter
 texels magenta on the world and green on models (shading normals), over
-grey; `PSX_EMITTER_VIEW=2` shows the raw texel, unlit. Both are compiled in
+gray; `PSX_EMITTER_VIEW=2` shows the raw texel, unlit. Both are compiled in
 only when set (no cost otherwise).
 
 What it caught, by surface (raw texel max and saturation, medians):

@@ -147,4 +147,4 @@ separate. Interrupted probes flush their completed assertions incrementally. Vir
 audible output, controller hardware, Windows or full-campaign fidelity.
 
 The user's high-standard playtest report applies to the preceding candidate.
-It is preserved as regression confidence, not labelled as user testing of D04.
+It is preserved as regression confidence, not labeled as user testing of D04.

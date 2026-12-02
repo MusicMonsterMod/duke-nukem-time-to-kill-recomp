@@ -39,6 +39,8 @@ Original media under `game/`, research, generated game code, builds, captures, p
 
 Use ASCII hyphen-minus `-` only. Do not use Unicode em dashes (U+2014) or en dashes (U+2013).
 
+Write US English everywhere: menus, in-game text, notices, console replies, launcher output, documentation, job files, code comments, test names and messages, commit messages, and replies to the user (color, center, behavior, canceled, gray, `-ize`; not `colour`, `centre`, `behaviour`, `cancelled`, `grey`, `-ise`). Names that a profile, save, script or player types (environment variables, settings keys, console commands and aliases, file names) keep their spelling unless a rename is agreed with migration. `scripts/ci/check_spelling.py` (run by `scripts/ci/check_repo.py` and CI) rejects British spellings in prose, comments and strings; add a genuine exception (a kept alias, a quotation, history) to `scripts/ci/spelling-allow.txt`. User rule, 2026-12-02, D69 (note 595).
+
 Never quote the user anywhere tracked or pushed: job logs, notes, status/handoff, the job table, code comments and commit messages. Write `User accepted.` for acceptance, paraphrase reports and decisions in neutral technical wording, and leave out session framing such as working autonomously. Never name the user's machines; they are the desktop, the field laptop and the TV PC. `scripts/ci/check_repo.py` rejects attributed user quotes, and private host names when a local list exists (`~/.config/dnttk/private-names`). User rule, 2026-11-29.
 
 ## Private paths

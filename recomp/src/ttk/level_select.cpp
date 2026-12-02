@@ -109,7 +109,7 @@ void init_hook(CPUState* cpu,uint32_t address) {
 
 // D26L4: the list as a grid, one row per era (user 2026-11-27: the list read as a
 // wall of text). Tabs separate the cells; the console lines a
-// block of tabbed rows up (elastic tab stops) and colours the label, numbers
+// block of tabbed rows up (elastic tab stops) and colors the label, numbers
 // and names. Era rows follow level_era() (the savestate panel's).
 struct Row {const char* label;std::array<int,3> levels;};
 const Row campaign[]={
@@ -153,7 +153,7 @@ const char* level_travel(long n, bool any_index) {
     // D61: the travel of "level N" for goto and the atlas. any_index (developer
     // "level force N") also takes the indices the title cheat skips (4, 13-20,
     // 30, 31: note 101), for the cut-content survey; they may not be levels.
-    if(!authentic())return "Level select unavailable: unrecognised game code";
+    if(!authentic())return "Level select unavailable: unrecognized game code";
     if(any_index ? (n<0 || n>31) : !selectable(n))return "Unknown level - type levels for the list";
     if(!any_index && name(unsigned(n)).empty())return "Level select unavailable: level names not found";
     if(const char* refusal=travel_refusal())return refusal;
@@ -219,7 +219,7 @@ bool level_console_command(const char* line, void (*say)(const char*), bool& clo
     // D20B (testing): end the level as reaching its exit does (end code 4):
     // the statistics screen, then the next level.
     if(!std::strcmp(line,"endlevel")) {
-        if(!authentic()) {say("endlevel unavailable: unrecognised game code");return true;}
+        if(!authentic()) {say("endlevel unavailable: unrecognized game code");return true;}
         if(const char* refusal=travel_refusal()) {
             char reply[96];std::snprintf(reply,sizeof reply,"Cannot end the level now: %s",refusal);
             say(reply);return true;
@@ -249,7 +249,7 @@ bool level_console_command(const char* line, void (*say)(const char*), bool& clo
         if(!console_usage(line,say))console_unknown(line,say);
         return true;
     }
-    if(!authentic()) {say("Level select unavailable: unrecognised game code");return true;}
+    if(!authentic()) {say("Level select unavailable: unrecognized game code");return true;}
     if(all) {list(say);return true;}
     char* end=nullptr;
     const long n=std::strtol(line+6,&end,10);
@@ -274,7 +274,7 @@ bool level_console_command(const char* line, void (*say)(const char*), bool& clo
     pending=n;pending_loads=psx_mod_savestate_loads();
     psx_mod_write_byte(end_code,restart);
     std::fprintf(stderr,"[TTK level] travel to %ld %s\n",n,title.c_str());
-    char reply[96];std::snprintf(reply,sizeof reply,"Travelling to %ld %s...",n,title.c_str());
+    char reply[96];std::snprintf(reply,sizeof reply,"Traveling to %ld %s...",n,title.c_str());
     say(reply);
     close=true;
     return true;

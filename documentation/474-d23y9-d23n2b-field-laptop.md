@@ -1,9 +1,9 @@
-# 474 - D23Y9 resolution headroom (cancelled), D23N2B piece 5 (field laptop)
+# 474 - D23Y9 resolution headroom (canceled), D23N2B piece 5 (field laptop)
 
 Outcome: D23Y9 measured, DYNAMIC RESOLUTION built and measured, then
 withdrawn and removed at the user's request (section 5); D23N2B piece 5
 exact (section 6); D23V not started (the session was paused for the user's
-playtest and closed out). A menu fix and a menu grey-out came from that
+playtest and closed out). A menu fix and a menu gray-out came from that
 playtest (section 7).
 
 Session of 2026-11-14 (evening) on the field laptop (i7-5600U,
@@ -66,7 +66,7 @@ resolution, a setting, OFF by default until the user's playtest:
 - Framework (`gpu_gl_renderer.c`, exported): `live_rescale` changes the
   internal scale between two presents. The hr and wide surfaces (and the
   scratch copy) are re-created at the new size under the same FBO names, the
-  colour (filtered going down, nearest going up), depth and stencil blitted
+  color (filtered going down, nearest going up), depth and stencil blitted
   across on the emulation thread, the geometry shift uniforms re-set, the
   hold image dropped. Requested with `gl_renderer_request_scale` (applied
   after the next swap outside a redraw session); never above the configured
@@ -140,7 +140,7 @@ completely: the framework live rescale (the exported patch is identical to
 before), the controller, the OPTIONS row, `--dynamic-resolution`, the
 console `scale` command and the manual entry. The profile schema stays at 76
 (the user's profile had migrated) and drops the retired
-`dynamic_resolution` key. D23Y9 Cancelled; its measurement (section 1)
+`dynamic_resolution` key. D23Y9 Canceled; its measurement (section 1)
 stands: the town at 2x is power-bound, and its cure is less CPU and package
 power per redraw (D23N2B-N4, D23V), not a lower resolution.
 
@@ -168,7 +168,7 @@ Note 471 section 3 left the sky's three transform calls and `0x8003133c`
   core per row) with the eye as translation.
 - `0x8003133c` is not from the camera (note 471 inferred that): its function
   `0x80030fe8` builds a yaw matrix from an object's record (`*(s1 +0x3c) + 32
-  * byte[*(s1 +0x40) +0x24]`, the larger of two normal pairs normalised) and
+  * byte[*(s1 +0x40) +0x24]`, the larger of two normal pairs normalized) and
   a height argument.
 
 Host ports of all of it (`redraw_n2.inc` namespace `sk`, developer
@@ -203,8 +203,8 @@ drawing; not yet checked across jobs).
   measured in UI slot 2 at 120, Relit and Enhanced at ORIGINAL are
   pixel-identical to LIGHTING OFF; the lights are attached in the host world
   pass, which `draw_distance.inc` runs only with EXTENDED. At the user's
-  request (grey them out now, with the fix added to the backlog for
-  later): OPTIONS greys out LIGHTING, LIVE SHADOWS, MODEL SHADOWS and
+  request (gray them out now, with the fix added to the backlog for
+  later): OPTIONS grays out LIGHTING, LIVE SHADOWS, MODEL SHADOWS and
   GLOWS while DRAW DISTANCE is ORIGINAL ("NEEDS DRAW DISTANCE EXTENDED, IN
   ADVANCED"; the D19N `needs` mechanism), the manual says so, and the fix is
   backlog job D41V. Not seen in a run (as above).

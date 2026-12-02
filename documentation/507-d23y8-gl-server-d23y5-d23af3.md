@@ -126,7 +126,7 @@ load (+60, +200, +400), so two runs compare byte for byte. Lab slot 4
 | field laptop | identical, real screen | identical (off, off, server, all switches) | differ between two off runs already (asynchronous host lighting) |
 | the TV PC | identical, real screen | **+200 and +400 differ** with the server (off, off, two-CPU off, synchronous-neon off all identical) | as VRAM |
 
-The TV PC's difference is small colour changes in the displayed area. It is
+The TV PC's difference is small color changes in the displayed area. It is
 not timing: off runs restricted to two CPUs and off runs with the neon
 pass's VRAM copy made synchronous (`DNTTK_NEON_CHECK=1`) match the normal
 off runs. It goes away with LIGHTING off and stays with live shadows or

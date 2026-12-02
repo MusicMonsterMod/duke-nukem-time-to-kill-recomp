@@ -119,7 +119,7 @@ wall time):
 The near clip's per-polygon work leads:
 - per-mesh topology recomputed at every draw: `smooth_model_normals` 7.2%,
   `coplanar_pairs` 4.5%, `rank_coplanar` 0.6%;
-- the emit itself: `draw_shape` 6.7%, `emit` 6.0%, `object` 4.7%, colour and
+- the emit itself: `draw_shape` 6.7%, `emit` 6.0%, `object` 4.7%, color and
   depth packing;
 - the redraw's transform record (3.9%) and guest stores.
 

@@ -153,7 +153,7 @@ OPTIONS > GAMEPLAY > EARTHQUAKES (live). The launcher passes
   wanted (note 396 left it to the user).
 - Pad rumble is EDuke32's strength (t of 255, at most 16), which is faint;
   not felt in testing (no pad).
-- Scripted level events (collapses, crashes, Duke 3D's SE 2 analogue) are not
+- Scripted level events (collapses, crashes, Duke 3D's SE 2 analog) are not
   sources yet: D44B.
 - In first person, an effect drawn as its own object at the weapon (not part
   of Duke's draw) shakes with the world; none was seen in the test scenes.

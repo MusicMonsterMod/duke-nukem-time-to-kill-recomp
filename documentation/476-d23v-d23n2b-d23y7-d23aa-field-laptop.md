@@ -3,7 +3,7 @@
 Session of 2026-11-15 (night) on the field laptop (i7-5600U,
 2 cores / 4 threads, Intel HD Graphics 5500, 60.01 Hz panel). Scope (selected
 by the user), in order: 1. D23V GPU floor; 2. D23N2B, then D23N3, then D23N4;
-3. D23Y7; 4. D23AA; each judgement call written down.
+3. D23Y7; 4. D23AA; each judgment call written down.
 The user was away for the whole session.
 
 Method throughout: the D23Y6 lab `recomp/analysis/d23y6/` (local, untracked),
@@ -69,16 +69,16 @@ different; that machine is not power-bound.)
 Framework (`gpu_gl_renderer.c`, exported):
 
 - **Direct band** (`rp_band_direct`): a redraw's wide band went into its
-  cache image in two copies: the canonical centre into the wide surface
+  cache image in two copies: the canonical center into the wide surface
   (`wide_blit_center`, after saving those rows for the restore), then the
   whole wide band into the image. Now the two margins come from the wide
-  surface and the centre straight from the canonical surface: the same
+  surface and the center straight from the canonical surface: the same
   texels (nearest, 1:1), one large copy fewer, nothing saved or put back.
-  Redraw sessions only; the live surfaces keep their centre. Developer
+  Redraw sessions only; the live surfaces keep their center. Developer
   `PSX_REPLAY_BAND_DIRECT=0` restores the two copies.
 - **Margins-only capture**: with the fast wide path every redraw takes its
-  band's centre from the canonical surface (either path above), and nothing
-  else a redraw does reads a wide surface's centre, so the capture copies
+  band's center from the canonical surface (either path above), and nothing
+  else a redraw does reads a wide surface's center, so the capture copies
   only the two margin columns of each wide surface. Developer
   `PSX_REPLAY_CAPTURE_MARGINS=0` copies them whole.
 - Developer bounds 128, 256, 512 and 1024 of `PSX_GL_DEV_SKIP` (above).
@@ -105,7 +105,7 @@ spoiled by an overlapping run on the same debug port and discarded):
 
 The two pieces fell 27% and 45%; whole-GPU work and the CPU clock moved
 within the spread (UI 2 up, UI 8 down). The capture's remaining 1.65-1.70
-ms is the canonical surface (8 MB of colour a frame at 2x) and the raw
+ms is the canonical surface (8 MB of color a frame at 2x) and the raw
 mirror. Note 469 tried an exact incremental capture (only the tiles written
 since a snapshot slot was filled; about half the canonical tiles, because
 the game's two frame bands are rewritten every frame) and an overlay image

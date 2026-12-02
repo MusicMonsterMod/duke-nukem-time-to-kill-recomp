@@ -76,7 +76,7 @@ Guards added (`control_guards.inc`): `8004aaf8` (272), `8004ac08` (472),
 * **Trim 29** (the full directional lift): flight sank ~5 units/update.
   18 is level within ±25 units over 55 frames.
 
-## Evidence (binary `481dd2ec…`; behaviour re-probed unchanged on `81a4a909…` after the D23A frame-budget fix)
+## Evidence (binary `481dd2ec…`; behavior re-probed unchanged on `81a4a909…` after the D23A frame-budget fix)
 
 `/tmp` harness: Xvfb + xdotool real keys/mouse, isolated cards, debug
 port, `savestate load` slot 1 (turret room) / 2 (ledge).
@@ -134,7 +134,7 @@ Rejected; revision 2 shares the Modern lease.
 
 ## Runtime
 
-| Piece | Behaviour |
+| Piece | Behavior |
 | --- | --- |
 | `jetpack_classic()` (`modern_controls.cpp`) | `DNTTK_JETPACK == "classic"`, cached. |
 | `state()`, `jetpack_input_ready()`, `input_pad()`, `shortcuts.inc` | Identical in both schemes: camera-only `jet` lease, W/S -> Up/Down, A/D -> layout strafe pads, J in flight. |

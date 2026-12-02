@@ -14,7 +14,7 @@ Evidence labels: MEASURED, CODE (read in the source), INFERRED.
 ## 1. Every reader of the snapshot (CODE)
 
 `gl_rt_capture` (emulation thread) fills one of three snapshot slots
-(`GlRtSnap`): the canonical colour and depth-stencil (`hr_tex`, `hr_rb`),
+(`GlRtSnap`): the canonical color and depth-stencil (`hr_tex`, `hr_rb`),
 the raw mirror, the wide surfaces, the CPU VRAM array. Since D23V2 the
 canonical surface is copied by 32 x 32 tiles stamped since the slot was
 last filled. Its readers:

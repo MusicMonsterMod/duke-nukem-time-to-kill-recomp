@@ -56,7 +56,7 @@ struct SleepCycles {
     SleepCycles() {if(sleep_free_cycles() && !psx_mod_replay_active()) {psx_cycles_free_begin();on=true;}}
     ~SleepCycles() {if(on) sleep_cycles_back+=psx_cycles_free_end();}
 };
-static unsigned sleep_draw_cap() {   // read at first use (registration runs before this file's initialisers)
+static unsigned sleep_draw_cap() {   // read at first use (registration runs before this file's initializers)
     static const unsigned v=[]{const char* t=std::getenv("DNTTK_SLEEPING_DRAW_MAX");
         const long n=t?std::strtol(t,nullptr,10):256;return unsigned(std::clamp<long>(n,1,sleep_max));}();
     return horde_mode()?v:16u;   // outside horde mode the D17BF limit

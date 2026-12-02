@@ -66,7 +66,7 @@ def main(argv=None):
     p.add_argument('--swimming', choices=profiles.SWIMMING_MODES, help='save Modernized swimming: modern (default; Shift walks or runs in water at the land speeds) or original (the original water speeds, shallow water always runs); Vanilla always uses original')
     p.add_argument('--auto-bio-mask', choices=profiles.AUTO_BIO_MASK_MODES, help='save automatic gas protection and instant Bio Mask use: on (default) or off (original manual use)')
     p.add_argument('--equip-pickups', choices=profiles.EQUIP_PICKUPS_MODES, help='save Modernized equip pickups: if-new (default; a new weapon is drawn and a new item selected) or never (the original); Vanilla always uses never')
-    p.add_argument('--screen-flashes', choices=profiles.SCREEN_FLASHES_MODES, help='save Modernized screen flashes: on (default; Duke3D-style coloured flashes), reduced (half strength, at most a quarter) or off; Vanilla never flashes')
+    p.add_argument('--screen-flashes', choices=profiles.SCREEN_FLASHES_MODES, help='save Modernized screen flashes: on (default; Duke3D-style colored flashes), reduced (half strength, at most a quarter) or off; Vanilla never flashes')
     p.add_argument('--third-person-kick', choices=profiles.THIRD_PERSON_KICKS, help='save the Modernized third-person KICK: quick (default; a fast legs-only kick with any weapon, on the move) or original (the holstered Boot kicks 112-115); Vanilla always uses original')
     p.add_argument('--fire-cpu', choices=('on', 'off'), help='this launch only: off keeps CPU SPEED unchanged while you hold fire on a WEAPON FEEL RETRO gun (on, the default, runs CPU SPEED 200 for a steady fire rate)')
     p.add_argument('--earthquakes', choices=profiles.EARTHQUAKE_MODES, help='save Modernized EARTHQUAKES: on (default; TNT barrels and explosive vests shake the whole level like Duke Nukem 3D) or off (the original short camera jitter); Vanilla never has earthquakes')
@@ -229,7 +229,7 @@ def main(argv=None):
     except (OSError, ValueError) as exc:
         p.error(str(exc))
     except (EOFError, KeyboardInterrupt):
-        print('\nSettings cancelled; no selection saved.')
+        print('\nSettings canceled; no selection saved.')
         return 0
     print(profiles.describe(settings), flush=True)
     if a.show_bindings:

@@ -79,7 +79,7 @@ idle frames with the recorded tip.
 | Gatling (7, 1) | (232, 224, 1083) | identical |
 | Flamethrower (9, 1), firing | (76, 238, 908) | identical |
 
-Projection check: with the screen centre (512, 288) of the 1024x576 lab image
+Projection check: with the screen center (512, 288) of the 1024x576 lab image
 and f = 572 px (fitted on both axes from the Gatling's tip, where both builds
 agree), the marks land on the Gatling's barrel tip and, after the change, on
 the front end of the Energy Weapon and Freezer meshes. Before, they land

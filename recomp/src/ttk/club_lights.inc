@@ -15,12 +15,12 @@
 //   indoor 60): the room is dark, the fixtures carry it.
 // - The scan lamps (the even glow) are taken out of those rooms.
 // - Every other lamp there (the signs, neon, tables, the bar) keeps its
-//   colour, more saturated, and reaches club_reach as far: a pool round its
+//   color, more saturated, and reaches club_reach as far: a pool round its
 //   fixture with dark between.
 // - New lamps (not written by "lamp save"): a warm amber-pink key under each
 //   pole canopy (the brightest light in the room, on the dancer) and a gel
 //   pool down the aim of each spot can on the neon bars (magenta outside,
-//   a cool blue inside: the two-colour scheme against the warm key).
+//   a cool blue inside: the two-color scheme against the warm key).
 // prop_lights.cpp draws the haze round them (Enhanced and Relit only).
 // Lighting ORIGINAL draws no lamps (the club as the game drew it); Vanilla
 // and Classic never run this. "lamp club off" (session) reloads the lamps
@@ -49,7 +49,7 @@ static float apt_ambient=0.45f;
 // the room's old light back). Developer: DNTTK_SHOWCASE_AMBIENT=<percent>.
 static float show_ambient=0.35f;
 // Its other lamps (the level file's: GOLD AND GUNS's two wall torches in the
-// car's cave) shine at show_lamps of their colour, so the car's own lights
+// car's cave) shine at show_lamps of their color, so the car's own lights
 // lead; set before the bake (they are baked lamps), for the level, so "lamp
 // props off" does not bring them back (developer: DNTTK_SHOWCASE_LAMPS=<percent>).
 static float show_lamps=0.45f;
@@ -91,7 +91,7 @@ static float show_ambient_now() {club_tune_once();return show_ambient;}
 static float show_lamps_now() {club_tune_once();return show_lamps;}
 static float club_ambient_now() {club_tune_once();return club_ambient;}
 static bool club_room(int room) {return room>=0 && (size_t)room<club_st.room.size() && club_st.room[(size_t)room];}
-// The colour pushed away from white, its brightest channel kept.
+// The color pushed away from white, its brightest channel kept.
 static void club_saturate_rgb(float rgb[3]) {
     const float m=std::max({rgb[0],rgb[1],rgb[2]});
     if(m<=0) return;

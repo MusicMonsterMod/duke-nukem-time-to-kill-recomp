@@ -63,7 +63,7 @@ Real-time updates a second:
 
 (settled / firing / after)
 
-**Behaviour** (10 samples of every live enemy's AI mode `+0x2ab` and sight
+**Behavior** (10 samples of every live enemy's AI mode `+0x2ab` and sight
 `+0x2b0`, 60 spawned):
 
 | Sight | Attacking (mode 2) | Searching (mode 3) | Idle | Seeing Duke |
@@ -153,7 +153,7 @@ fighting):
 | - skeleton blend `0x80059004`, four channels | 7,000 + 2,400 + 2,300 + 2,200 |
 | - clip handler `0x80065904` (per-frame table) | 2,900 |
 | - `0x800598f0` | 2,500 |
-| object gather `0x80077c00` (`0x80076f30` over the room and its neighbours' `+0x4c` lists, a rotated box test per object, a list node per hit) | 21,400 |
+| object gather `0x80077c00` (`0x80076f30` over the room and its neighbors' `+0x4c` lists, a rotated box test per object, a list node per hit) | 21,400 |
 | brain `0x800a87cc` | 15,300 |
 | turn, head and torso aim `0x80066130` | 3,500 |
 | floor height `0x8005b85c` | 1,900 |
@@ -229,6 +229,6 @@ created, 6 fighting: 16 overflows in 15 s). Not yet fixed: next in D17BF8A.
   fighter: candidates from section 5.3 for fighters away from Duke are the
   object gather (21,400), the three overlay blend channels (about 7,000), head
   and torso aim (3,500) and a native brain in place of `0x800a87cc` (15,300).
-  Each is a behaviour change, measured and shown to the user before it stays.
+  Each is a behavior change, measured and shown to the user before it stays.
 - **The real-display check** of each step before it is handed over (note 588
   section 8).

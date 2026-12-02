@@ -58,11 +58,11 @@ header, asset or settings change; no runtime patch export needed.
 5. **D17AF: water tiles near Duke (fixed).** See below.
 6. Debug JSON `near.water` (seen/taken/guard/grid/near_cleared/near_dropped).
 
-## D20H - extreme colour corruption after a load (cause found)
+## D20H - extreme color corruption after a load (cause found)
 
 Reproduced during the sweep: the A/B harness loads pose 0 of a scene, takes
 captures, then loads pose 1. On level 2 (MINER 69ER) at 120 FPS that
-sequence corrupted the picture (fine-grained wrong colours across walls and
+sequence corrupted the picture (fine-grained wrong colors across walls and
 floor, the reference look of `research/screencaps/crazy-colors.png`) and,
 one cycle later, halted with `FATAL: GPU GP0 unimplemented command 0x1F
 (word 0x1F801C00)`: the GPU had walked into memory that is not a packet.
@@ -74,7 +74,7 @@ pose states resume at 0x80031FA4 and 0x80033000, inside the prop and object
 loops), and the loaded game finishes that frame. Its ordering table links
 into the packets already written to the host packet region recorded in the
 D20C mirror. This process's packet cursor (region and offset) came from
-whatever it drew before the load, and it was only re-synchronised at the
+whatever it drew before the load, and it was only re-synchronized at the
 next frame boundary. Until then new packets could be written over the
 restored ones in the same region, so the ordering table pointed into the
 middle of different packets: garbage commands that overwrite VRAM, and in

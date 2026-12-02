@@ -13,7 +13,7 @@ Current design **F** (user revision after the first playtest, 2026-10-07; see
 
 - `,` / `.` (Comma / Period) open the **mission inventory** in a level with
   mission items. It takes the gadget switcher's place: one framed slot per
-  item, missing items as dim grey silhouettes, "MISSION" and found/total at the
+  item, missing items as dim gray silhouettes, "MISSION" and found/total at the
   bottom (green when all are found). The selected slot's frame is steel blue,
   and an **item card** at the top shows the icon, name (gold when found, blue
   when missing), type, and FOUND / NOT FOUND YET.
@@ -86,15 +86,15 @@ which sets items 11-13; see [note 117](117-d26f-crystals.md).
   the mission actions and strafe unbound. Older launchers refuse schema 28.
 - `tools/local/build_ttk_mission_items.py` (every build, no disc): pack
   `ttk-mission-items.pack` (TTKMIS1) with each item icon, its silhouette
-  (greyscale, brightness 0.45, contrast 0.8, alpha 0.85) and the project
-  frame in grey, tile0020 orange and Console steel (brightness-normalised
+  (grayscale, brightness 0.45, contrast 0.8, alpha 0.85) and the project
+  frame in gray, tile0020 orange and Console steel (brightness-normalized
   palette swap, as the mockup).
 - `tools/local/build_ttk_fonts.py`: sets 8-11: FOUND (system 8x8 `#5fd35f`) and
   the 2x Microfont "MISSION" (`#848484`), count (`#989c58`) and complete count
   (`#5fd35f`). `ttk_font.cpp` takes up to 12 sets and gained
   `ttk_font_text_width`.
 - Framework (exported to the accepted patch): `host_osd_card_image` in
-  `host_osd.h/.c`, drawn top centre at y 14 (480-line units) by the GL
+  `host_osd.h/.c`, drawn top center at y 14 (480-line units) by the GL
   presenter and both SDL presenters, after the switcher. `host_osd.h` is not
   in the codegen hash; the baked hash is unchanged, so savestates still load.
 
@@ -116,7 +116,7 @@ which sets items 11-13; see [note 117](117-d26f-crystals.md).
     frame moves with each press; after 3 s everything is closed; `\` with the
     switcher closed opens it with the card;
   - a real pickup (`spawn family jewel`, walked over) set item 14 and the row
-    showed the jewel in colour and 1/5;
+    showed the jewel in color and 1/5;
   - level 0 shows 0/5 (keycards and crystals); level 8 shows the gadget strip
     only and `\` shows no card.
 - Vanilla private run: `]` and `\` show nothing.
@@ -133,9 +133,9 @@ which sets items 11-13; see [note 117](117-d26f-crystals.md).
   Verified on a private Xvfb run with the `gb` layout set before launch,
   sending the raw key (keycode 94): `]` opened the row and `\` stepped the steel
   frame 1 -> 2 -> 3. The bottom border looked thinner than the top: the 25x23
-  frame was stretched to 42x39 by plain nearest-neighbour, giving the mission
+  frame was stretched to 42x39 by plain nearest-neighbor, giving the mission
   slot frames a 2 px top and 1 px bottom (right side thinner too), and the
-  orange gadget frame 3 px / 2 px. Both stretchers now sample pixel centres
+  orange gadget frame 3 px / 2 px. Both stretchers now sample pixel centers
   (2/2 and 3/3). The mission panel's outline was also the surface's last line;
   the surface now has 2 transparent lines under it (132 lines).
 
@@ -162,8 +162,8 @@ with the jetpack flag unchanged (1), the next Enter switched the jetpack on
 User, level 3 (2026-11-08): with one mission item the word MISSION and the
 "1/1" count overlapped. The panel width was `46 * items + 12` only (58 px for
 one item). `mission_panel_width` now takes the larger of that and
-`8 + width("MISSION") + 10 + width of the widest "N/N" in either count colour
-+ 8`, clamped to the surface, and the icons are centred in it. Levels 3 and
+`8 + width("MISSION") + 10 + width of the widest "N/N" in either count color
++ 8`, clamped to the surface, and the icons are centered in it. Levels 3 and
 11 (one item) widen to about 105 px; levels with two or more items are
 unchanged pixel for pixel. `ttk-inventory-test` checks levels 3, 11 and 2,
 missing and found. Before/after shots: `research/before-after/D08A39/`
@@ -174,8 +174,8 @@ missing and found. Before/after shots: `research/before-after/D08A39/`
 - **Controller is not implemented.** Modernized controls are keyboard and
   mouse; a physical controller drives the original PlayStation pad and has no
   input for the switcher or the mission inventory yet.
-- The card is centred; in 4:3 that is the mockup's x 24, in widescreen it stays
-  centred.
+- The card is centered; in 4:3 that is the mockup's x 24, in widescreen it stays
+  centered.
 - Found state is bit 0 of the original flag only. Real pickups of every
   mission item were not walked in every level; only the spawned family jewel
   was picked up live. A debug-spawned skeleton key in level 6 set item 6,

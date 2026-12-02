@@ -308,7 +308,7 @@ add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ttk-inv-digits.pack"
     VERBATIM)
 add_custom_target(ttk-inv-digit-assets DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ttk-inv-digits.pack")
 add_dependencies(psx-runtime ttk-inv-digit-assets)
-# D08A5: mission item icons and the frame colours from the project's own art
+# D08A5: mission item icons and the frame colors from the project's own art
 # (assets/ui/items, item-frame.png), generated in every build.
 file(GLOB TTK_MISSION_ICONS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/ui/items/*")
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ttk-mission-items.pack"
@@ -425,7 +425,7 @@ endif()
 
 # D23AH (developer): PSX_NO_LTO_GLOB is a list of file patterns compiled without
 # link-time optimization in an LTO build (tools/local/optimized_build.py), to
-# find which sources change behaviour under LTO. Empty (the default): no effect.
+# find which sources change behavior under LTO. Empty (the default): no effect.
 if(PSX_NO_LTO_GLOB)
     file(GLOB _ttk_no_lto ${PSX_NO_LTO_GLOB})
     foreach(_ttk_source IN LISTS _ttk_no_lto)

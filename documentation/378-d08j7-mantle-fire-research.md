@@ -9,7 +9,7 @@ last sections).
 
 User, closing D08J6A: asked for the ability to shoot while mantling, since
 mantling currently prevents any shooting and Duke can take a lot of damage
-in that defenceless time. Duke stows before he grabs a ledge (D08J/D08X E stow) and cannot
+in that defenseless time. Duke stows before he grabs a ledge (D08J/D08X E stow) and cannot
 fire through the hang, the pull-up or the mantle. Vanilla unchanged.
 
 ## How current games handle it
@@ -17,7 +17,7 @@ fire through the hang, the pull-up or the mantle. Vanilla unchanged.
 | Approach | Examples | Fit for TTK |
 | --- | --- | --- |
 | Sidearm while hanging from a ledge, one hand on the lip | Uncharted 2-4 (pistol from ledge hangs), Tomb Raider 2013+ (sidearm on climbs and ropes) | Closest to the request, and the same rule D08J6A uses on climbs |
-| No shooting during the pull-up itself; the pull-up is short | Uncharted, Tomb Raider, The Last of Us (roughly 0.5-1.0 s over a lip) | The defenceless window is kept short rather than made armed |
+| No shooting during the pull-up itself; the pull-up is short | Uncharted, Tomb Raider, The Last of Us (roughly 0.5-1.0 s over a lip) | The defenseless window is kept short rather than made armed |
 | Fire buffered through the mantle, weapon up the moment the feet land | Common in modern third-person shooters (input is queued, not dropped) | Fits TTK's original deferred weapon request (below) |
 | Cancel the pull-up back into the hang | Uncharted (drop back), Tomb Raider (hold position) | Useful: a player caught mid-climb can stop and fight from the hang |
 
@@ -63,7 +63,7 @@ the hang for a few frames because W is still held.
 | Second Circle tap | stows: 5 -> 6 -> 3 -> 149, about 0.4 s | - |
 | W after stowing | pull-up 140 and on to the platform | - |
 | Holstered: A, Space | shimmy 152; Space lets go (108), lands | - |
-| One `hurt=` hit through Duke's damage handler | not repeated (see Limits) | during 139: health word `+0x32` 9250 -> 9249 (armour 100 absorbed most), the climb and pull-up ran on unchanged |
+| One `hurt=` hit through Duke's damage handler | not repeated (see Limits) | during 139: health word `+0x32` 9250 -> 9249 (armor 100 absorbed most), the climb and pull-up ran on unchanged |
 
 Pose (third person, `hang-armed.png`, `hang-fire.png`): with the pistol out
 the original keeps **one hand on the lip** and holds the pistol low in the
@@ -524,7 +524,7 @@ pull-up frames 4 and 5, the knee between 5 and 6.
 | Lands with the sidearm out (weapon 4) | yes | yes | yes |
 | Swapped shotgun requested after fire release (pull-up route) | 0.81 s | 0.82 s | 0.80 s |
 | Five taps 0.53 s apart: no swap; after the last | 0.79 s | 0.78 s | 0.78 s |
-| `1` pressed 0.3 s after release: return cancelled | yes | yes | yes |
+| `1` pressed 0.3 s after release: return canceled | yes | yes | yes |
 | D08J7A armed drop (S): shotgun back after landing | 1.47 s | 1.47 s | 1.47 s |
 
 Without fire: W pulls up armed at once (no holster), lands with the pistol,

@@ -1,4 +1,4 @@
-# D17AG - Slot-6 wooden panelling investigation
+# D17AG - Slot-6 wooden paneling investigation
 
 2026-10-29. In progress; reproduced, native painter-order cause confirmed. Linked to the
 D17AK quality sweep, without an established shared cause.

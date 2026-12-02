@@ -1,4 +1,4 @@
-# D08AC - Normalise Shallow-Water Locomotion and Jump Physics
+# D08AC - Normalize Shallow-Water Locomotion and Jump Physics
 
 Status: Done, user-accepted 2026-10-22.
 
@@ -11,7 +11,7 @@ wade path, including jump boosts and ledge help. Vanilla remains unchanged.
 
 `grounded_water.inc` converts eligible mid-wade gait states to ordinary
 land gaits and applies scoped, authenticated native branch substitutions.
-These prevent post-gait water rewrites from cancelling run jumps, bypass
+These prevent post-gait water rewrites from canceling run jumps, bypass
 the depth-only directional jump veto, and retain normal shallow landings.
 Original collision, water queries, effects and deep-water handoff remain.
 The helper does not overwrite water masks, volume, position or velocities.

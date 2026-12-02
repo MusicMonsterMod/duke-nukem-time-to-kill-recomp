@@ -325,7 +325,7 @@ void look_update(CPUState* cpu,uint32_t) {
 // list. A shipped level's frames are 32x32 caustic tiles (16 of them on page
 // 0x1f). True Grit's and Modern 4's are an earlier set: 64x64 boxes of which
 // only the top-left 32x32 holds a caustic tile (the rest of the box is flat
-// light grey in VRAM, drawn as a bright sheet), and some frames are all zero
+// light gray in VRAM, drawn as a bright sheet), and some frames are all zero
 // (the water then sampled the frame buffer for a tick: the flashing stripes
 // and flat slabs). At the renderer's entry, in those two levels only, a 64x64
 // frame is narrowed to its caustic tile and an all-zero frame keeps the last

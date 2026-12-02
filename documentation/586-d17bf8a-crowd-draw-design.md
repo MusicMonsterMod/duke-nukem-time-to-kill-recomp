@@ -39,10 +39,10 @@ No `jal` reaches it **[V]**.
 3. Gameplay points from the joint table:
    - `0x80032364`: muzzle `+0xbc..+0xc8`, `+0xcc..+0xd8`;
    - `0x80032bd8`: head `+0xdc..+0xe8`;
-   - `0x80032da4`: aim centre `+0xec..+0xf4`.
+   - `0x80032da4`: aim center `+0xec..+0xf4`.
 4. Lighting into the render context `0x800d67a8`:
    - ambient `+0x5c..+0x5e` from byte `+0x1a`;
-   - the light colour `+0x54..+0x56` from `+0x1b` or the room's `+0x54`;
+   - the light color `+0x54..+0x56` from `+0x1b` or the room's `+0x54`;
    - both fogged by DPCS past the fog start ctx `+0x6c`.
 5. The joint loop: for each joint record (skeleton `+0x44 + 40j`, mesh at
    `+0x24`):
@@ -114,7 +114,7 @@ dormant outside the combat count were not drawn.
   - segment queries that meet the enemy and build its pose (the third-person
     camera and the crosshair; the native hit test ran 7.4 ms a second there);
   - the redraw's publishing of the memory those enemies dirty;
-  - `+0.155` ms of pose maths whose caller the unwind lost.
+  - `+0.155` ms of pose math whose caller the unwind lost.
 - **So a crowd draw alone recovers about 40% of a standing enemy.** The rest
   goes only when far and medium enemies stop being game actors: D17BF8B's
   host records. That confirms note 585's choice 3, and fixes the order:
@@ -158,7 +158,7 @@ dormant outside the combat count were not drawn.
 ### 3.3 GPU skinning in the GL backend (framework)
 
 **Inputs.** The GL backend's textured program takes a per-vertex record (screen
-position, UV, colour, texture page, CLUT, colour depth, raw flag, limits,
+position, UV, color, texture page, CLUT, color depth, raw flag, limits,
 host depth and world position for lights). It decodes PS1 textures from the
 raw VRAM mirror in its fragment shader, which also does the D41 lights,
 shadows and lightmap (`gpu_gl_renderer.c`) **[V]**.
@@ -167,7 +167,7 @@ shadows and lightmap (`gpu_gl_renderer.c`) **[V]**.
 - the joint meshes decoded from guest memory (the object mesh format of
   `0x80010000`: vertices, polygon list, record kinds F3 to GT4, flags);
 - uploaded as one static vertex buffer: model-space position, joint index,
-  UV, texture page, CLUT, colour-table index, flags.
+  UV, texture page, CLUT, color-table index, flags.
 
 **New, per frame:**
 - one bone buffer (UZDoom's `BoneBuffer` pattern) holding:
@@ -181,7 +181,7 @@ shadows and lightmap (`gpu_gl_renderer.c`) **[V]**.
 clip computes on the CPU today:
 - view position and host depth;
 - the screen position with the current H and widescreen;
-- the vertex colour from the colour table, light colour, ambient and fog
+- the vertex color from the color table, light color, ambient and fog
   (the object renderer's rule);
 - world position and normal for the lights.
 
@@ -216,7 +216,7 @@ same cached meshes (stage A1b). Same pictures, more CPU.
 | --- | --- | --- | --- |
 | A1 (done) | developer cost bound | section 2 | measured: 0.45 ms of 1.11 is the draw |
 | A1b | native body at `0x80032e78` for dormant plain enemies: pose cache, host root transform, the near clip's own emit from cached meshes, the kept fields, the redraw's transform sequence | one enemy drawn by the guest and by the native body: 0 differing pixels at 60 and 180 Hz; `+0x5c`, `+0x240`, `+0xbc..+0xf4` equal (check mode); monitors | about 0.45 -> 0.15 ms per drawn dormant enemy |
-| A2 | GL backend skinned instanced stage (Polymorph renderer), per-type mesh buffers, bone buffer, redraw carriage | the same pictures as A1b (a pixel threshold set with the user, since GPU and CPU rasterise edges differently) at 180 and 120 Hz on the real display; GPU % at 180 Hz in every graphics mode | about 0.15 -> 0.02-0.05 ms per drawn enemy on the emulation thread |
+| A2 | GL backend skinned instanced stage (Polymorph renderer), per-type mesh buffers, bone buffer, redraw carriage | the same pictures as A1b (a pixel threshold set with the user, since GPU and CPU rasterize edges differently) at 180 and 120 Hz on the real display; GPU % at 180 Hz in every graphics mode | about 0.15 -> 0.02-0.05 ms per drawn enemy on the emulation thread |
 | A3 | host records from D17BF8B drawn by A2 (no game actor) | the D17BF8B lab | the 0.66 ms of being an actor goes for far enemies |
 
 Vanilla and the `original` draw distance are untouched at every stage: the

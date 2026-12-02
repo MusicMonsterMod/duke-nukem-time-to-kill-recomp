@@ -25,7 +25,7 @@ Modernized; the Duke 3D TVs stay as they are.
   either look; cached per lamp) is scaled while the TTK look is on
   (`security_monitors_ttk`: Modernized, Polymorph, SECURITY MONITORS TTK).
   Applied to the live lamp list (`level_lamps_publish`) and to the bake's lamp
-  colours, which are set every game tick (`lamp_bake_levels`), so it follows a
+  colors, which are set every game tick (`lamp_bake_levels`), so it follows a
   live option switch with no rebake and reaches the redraw workers in
   `LightView`.
 - Default 0.6. Developer `DNTTK_TTK_MONITOR_LAMP` (0-1; 1 the old light).
@@ -48,7 +48,7 @@ Frame mean RGB, TTK look, Duke 900-1100 in front of the monitors
 - DUKE 3D look, LEVEL05: 152.8 / 152.5 red mean with scale 1 / 0.3
   (unchanged within noise).
 - Live switch at 180 Hz (DUKE 3D to TTK and back, play, pause, resume): the
-  TTK picture matches the launched TTK look (centre 97.4); back to DUKE 3D as
+  TTK picture matches the launched TTK look (center 97.4); back to DUKE 3D as
   before.
 - `ttk-near-test`, `ttk-aim-test`, `ttk-controls-test`, `ttk-input-test`,
   `ttk-live-env-test` pass.

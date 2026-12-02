@@ -124,7 +124,7 @@ the low mantles (`+0x1c4 >= -0x2ff`) and refuses higher ones with
 | Running in, fire held, E tap | 139 at 0.57 s (revision 1: 1.14 s), firing over the post |
 | No fire, W+E | armed climb, upper 139 / 140, gun pose 5 on top (one hand-off) |
 | Shotgun, fire held | no question; revision 1 stow, D08J8 sidearm through the climb |
-| E, then a fire press | the E is cancelled, Duke fires |
+| E, then a fire press | the E is canceled, Duke fires |
 | E standing still | stow at once (0.13 s) |
 | Slot 10 door, E with or without fire | the armed door kick (116) as D08J9; the question withdrawn |
 | `ttk-input-test` | pass; revision 2 group: no stow or fire mask while asked, "mantled" consumes E, "no mantle" stows |

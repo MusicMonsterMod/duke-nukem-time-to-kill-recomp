@@ -8,7 +8,7 @@ LIGHTS only; Vanilla and Classic unchanged. Builds on D41D
 ## What is in
 
 - **Signs give light (`lamp signs`).** Glowing props are found by their
-  textures and each gets a lamp in its own colour, just in front of the
+  textures and each gets a lamp in its own color, just in front of the
   glowing faces: EXIT and SECURITY signs, the club neon, red tube lights,
   blue, green and pink lit panels, mine lanterns. Game-wide rule, no list of
   types (`level_lights.inc`, `level_lamps_signs`).
@@ -21,7 +21,7 @@ LIGHTS only; Vanilla and Classic unchanged. Builds on D41D
   longer tints the room in front of it. `lamp gate off` compares.
 - **Scans keep each other's lamps.** `lamp scan` replaces only earlier scan
   lamps; `lamp signs` replaces only earlier sign lamps; placed lamps stay. A
-  sign already lit by a placed lamp of a similar colour within 2500 gets no
+  sign already lit by a placed lamp of a similar color within 2500 gets no
   second lamp (level 0's accepted Bootylicious lamp).
 - **First lamp sets for every selectable level** (`recomp/assets/lights/`),
   each `lamp scan` + `lamp signs`, for the user's review per level.
@@ -31,7 +31,7 @@ LIGHTS only; Vanilla and Classic unchanged. Builds on D41D
 User, UI slot 7 (level 0, inside the club): the Bootylicious sign had the
 same issue as the exit sign earlier. The inner sign (prop type 51,
 one 88 x 64 face) stores its neon dim (max 0.4-1.0, saturation 0.5-0.7) and
-is brightened by its corner colour, so the D41D per-texel keep rule does not
+is brightened by its corner color, so the D41D per-texel keep rule does not
 hold it and lamps fill in its darker strokes and halo.
 
 A first fix left every glowing prop out of dynamic light, with a `lamp glow`
@@ -47,7 +47,7 @@ saturation 0.5 or more outside flame hues (12-70 degrees), takes no dynamic
 light (`near_clip.cpp` `lit_frame`, `near_clip_set_glow_meshes`). The set
 is found 45 ticks after each level or savestate load and once more when the
 object animation table appears (18-39 ms once, offscreen). Its lamp still
-lights the room around it. Lanterns, torches (animated or flame-coloured)
+lights the room around it. Lanterns, torches (animated or flame-colored)
 and lit panels still take light. No console switch.
 
 | Level (private slot) | Neon meshes | What |
@@ -71,13 +71,13 @@ on average before, 0.1 after.
   `0x800da350 + 4 * phase`, phase 0-31, then wraps. The table holds 64
   entries, `3072 * |sin(pi k / 32)|` (0 at k = 0, 3072 at k = 16, two
   periods), so `pointer + 4 * 31` is always inside it.
-- A world vertex with colour-index bit 4 (`w0 >> 24 & 0x10`) carries its
-  phase in the colour word's top byte (`w1 >> 24`, 0-31; never written at
+- A world vertex with color-index bit 4 (`w0 >> 24 & 0x10`) carries its
+  phase in the color word's top byte (`w1 >> 24`, 0-31; never written at
   run time, 3727 vertices on level 0 unchanged over 30 samples). A polygon
-  whose corners all have bit 4 is drawn with DPCS toward the far colour by
+  whose corners all have bit 4 is drawn with DPCS toward the far color by
   `table[pointer + 4 * phase] / 4096` (`0x80011908`; `near_clip.cpp` does the
-  same). So the original light is a travelling ripple, darkening each vertex
-  from 1.0 to 0.25 of its painted colour on a 32-tick period.
+  same). So the original light is a traveling ripple, darkening each vertex
+  from 1.0 to 0.25 of its painted color on a 32-tick period.
 - On level 0 the phases inside a painted-light cluster mostly disagree
   (coherence 0.03-0.25: a shimmer that averages out); four clusters agree
   enough (0.35-0.55, rooms 63, 70, 72) and their scan lamps now follow the
@@ -113,12 +113,12 @@ than the D41D shader rule that keeps signs crisp). Line art on a dark ground
 (40% or more of the texels below 0.2: neon outlines) counts three times its
 fraction. A prop with glowing area (face area x fraction) of 3000 or more
 gets a lamp, radius `1200 + 6 * sqrt(glow)` within 1500-5000, strength 1.0.
-Its colour is the dominant hue: lit texels (max 0.6-0.9, saturation 0.3-0.6)
-in 12 hue bins weighted by face area, the top bin and its neighbours averaged
+Its color is the dominant hue: lit texels (max 0.6-0.9, saturation 0.3-0.6)
+in 12 hue bins weighted by face area, the top bin and its neighbors averaged
 (the club sign is pink by its neon, not yellow by its bulb ring). Props whose
 glow is mostly animated get `candle` when warm (lanterns) or `flicker`
 (neon). Pickups (type flag `0x20000000`) are skipped. Props of one place and
-colour within 600 give one lamp.
+color within 600 give one lamp.
 
 Rule check on level 0 (offline prototype `tex_scan.py`, `obj_scan.py`,
 `rule_eval.py`, then in game): the first, looser rule also took sand, wood,
@@ -171,7 +171,7 @@ hash-checked unchanged after every run. Shots local under
   wall; with the gate it is gone.
 - Club street (UI slot 4, walked to the door, god mode;
   `cl5-trip.png`): the sign scan finds the Bootylicious sign (animated
-  neon) and colours it pink; on level 0 the accepted placed lamp already
+  neon) and colors it pink; on level 0 the accepted placed lamp already
   lights it, so no second lamp is added.
 - Mine lantern, level 3 (UI slot 1, `l3-trip.png`): warm candle glow on
   the timbers around the lantern.

@@ -934,7 +934,7 @@ void note_ready(double ms) {
     double sorted[64];std::copy(ready_samples,ready_samples+n,sorted);
     std::sort(sorted,sorted+n);
     // Deadlines need the tail, not the average: dancer redraws have a
-    // 12 ms centre but regularly take 20+ ms. Keep a bounded p99 window.
+    // 12 ms center but regularly take 20+ ms. Keep a bounded p99 window.
     late_ready_ms=sorted[(n-1)*99/100];
 }
 bool late_lead_fixed=false;
@@ -1780,7 +1780,7 @@ void beam_roots_at_barrel() {
 // D49C: the energy beam's look moves with the redraw's clock. The beam draw
 // 0x80072868 bends each of its +0x1c strands into a wave over N segments
 // (short 0x800c3b3c): strand phase from +0x40, advanced 2*(4096/N) per strand
-// each draw, and alternates its stripe colours by the draw count +0x58. The
+// each draw, and alternates its stripe colors by the draw count +0x58. The
 // game draws once per game frame and every redraw reloads that frame's
 // memory, so between two game frames the wave and stripes stood still (about
 // 30 steps a second under 120/180 Hz redraws). Here, in the worker's copy
@@ -2027,7 +2027,7 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
         }
     }
     // D17AY developer comparison: DNTTK_DRAW_POSE=tick keeps every draw-time
-    // reader on the last game tick (the behaviour before D17AY).
+    // reader on the last game tick (the behavior before D17AY).
     static const bool pose_tick=[]{const char* t=std::getenv("DNTTK_DRAW_POSE");return t && !std::strcmp(t,"tick");}();
     draw_poses={};
     draw_poses.valid=true; draw_poses.tick=pose_tick; draw_poses.serial=p.serial; draw_poses.alpha=p.alpha;
@@ -2737,7 +2737,7 @@ int present_tint(int slot,float rgbw[4],void*) {
     return on;
 }
 
-// D08A44: the present colour lookup of the Duke 3D night-vision look. A
+// D08A44: the present color lookup of the Duke 3D night-vision look. A
 // replay image carries its frame's state; anything else, the live state.
 uint64_t nv_lut_presents=0;
 int present_lut(int slot,void*) {
@@ -2776,7 +2776,7 @@ void apply_rate(int32_t hz) {
 }
 
 // D17BF9 (Modernized): at start-up the game rewrites ADD to ADDU at these
-// two words of its vector normalise core 0x800B3D9C (note 83). The compiled
+// two words of its vector normalize core 0x800B3D9C (note 83). The compiled
 // EXE body is exact for both: the emitter traps neither (no generated ADD
 // checks overflow), its C for the patched bytes differs only in the word
 // handed to PGXP_ALU, and the PGXP hook treats ADD and ADDU identically.
@@ -2794,7 +2794,7 @@ void record_normalise_equivalence() {
                                           {0x800B3DC0u,0x016D1020u,0x016D1021u}};
     for(const auto& p:pairs)
         if(!dirty_ram_text_register_equivalent(p[0],p[1],p[2]))
-            std::fprintf(stderr,"ttk: normalise equivalence refused at %08X\n",p[0]);
+            std::fprintf(stderr,"ttk: normalize equivalence refused at %08X\n",p[0]);
 }
 
 void activate() {
@@ -3195,7 +3195,7 @@ static void floor_retry() {
 }
 // D23Y6: a fixed FRAME RATE above the display's refresh presents at the
 // display's rate. Pictures past the panel's refresh never reach the screen
-// (the window is unsynchronised and the compositor shows the newest at each
+// (the window is unsynchronized and the compositor shows the newest at each
 // refresh), yet each costs a redraw: on the field laptop's 60 Hz panel 120
 // redraws a second used the 15 W package's headroom for pictures nobody saw,
 // the game fell behind and the governor swung between every 1st, 2nd and 3rd

@@ -21,14 +21,14 @@ parts of the sky are therefore still sized for 4:3:
 
 | Part | Original code | 16:9 symptom |
 | --- | --- | --- |
-| Flat sky-colour fill | When the RGB at `0x800da468` is non-zero, an F4 (`0x800b39bc`) from the root rectangle's x/y down to the horizon, drawn at OT 0x7ff by `0x8002bc18` (ra `0x80038bb4`). | Black rectangles in both top corners, vertical edges at the 4:3 boundary. |
+| Flat sky-color fill | When the RGB at `0x800da468` is non-zero, an F4 (`0x800b39bc`) from the root rectangle's x/y down to the horizon, drawn at OT 0x7ff by `0x8002bc18` (ra `0x80038bb4`). | Black rectangles in both top corners, vertical edges at the 4:3 boundary. |
 | Camera-facing backdrop | Selector `0x800da464`, 18 vertices / 8 full-width rows, X -416..416, elevation 2-38 degrees, rotated to the camera's look direction (`+0xc/+0x10`), matrix load `0x800292a0` ra `0x80038c68`. | A slanted edge past which the cloud layers are drawn over black: the "night" edges. |
 | Object-renderer clip rectangle | The routine copies `0x800d22a0` (always 4:3) into context `0x800d67a8` +0x18..+0x1e and sets flag 0x80. `0x80010000` ORs per-vertex outcodes against it and rejects a polygon whose corners are all outside one side. | Cloud and horizon-ring polygons wholly inside a margin are dropped. |
 
 The horizon ring (`0x800da344`, radius 480) and both cloud bands (`0x800da45c`,
 `0x800da46c`, radius 474) cover 360 degrees; only the backdrop is partial.
 
-Levels whose sky has no fill colour (the city levels 0, 5 and 9: fill
+Levels whose sky has no fill color (the city levels 0, 5 and 9: fill
 `000000`) skip the fill and are black overhead in 4:3 as well (note 92); that
 original look is unchanged.
 
@@ -46,7 +46,7 @@ entry hooks that already existed (no regeneration):
   the backdrop off the view yaw everywhere except yaw 0. Because the backdrop
   faces the look direction, its X axis is the view's horizontal right axis, so
   its screen edges move out by exactly the widescreen factor and its vertical
-  colour gradient is unchanged.
+  color gradient is unchanged.
 - `0x80010000` from the four sky draws (ra `0x80038c94`, `0x80038cf0`,
   `0x80038da8`, `0x80038e44`) with context `0x800d67a8`: clip x becomes
   `-256-m..256+m`.
@@ -80,12 +80,12 @@ D11D/D12B intake; the player's slot files 07/08 have since been overwritten).
 - UI slot 2, file 01, SHA-256
   `756b0e158f744157fb4a4a3a4c9eca9aa357a905166a112c7a420ba4af7cfe59`
   (medieval, fill `060a0d`): top-corner pixels change from (0,0,0) to the
-  fill's (0,8,8). The reported strange behaviour of the sky directly
+  fill's (0,8,8). The reported strange behavior of the sky directly
   ahead was not separately reproduced; no other sky artifact was seen in
   these views.
 - Level-select survey of every selectable level start (0-3, 5-12, 21-29;
   `surv-0-15.json`, whose 13-15 rows repeat level 12, and `surv2.json`).
-  Sky with a fill colour: 1 (`291f66`), 6, 8 and 28 (`060a0d`), 10 and 11
+  Sky with a fill color: 1 (`291f66`), 6, 8 and 28 (`060a0d`), 10 and 11
   (`000099`). The city levels 0, 5 and 9 have layers but no fill; the others
   load no sky at their start. HOG HEAVEN uses the
   same authenticated routine with fill, backdrop, ring and both cloud layers;

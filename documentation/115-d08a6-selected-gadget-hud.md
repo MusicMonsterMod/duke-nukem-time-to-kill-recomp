@@ -29,7 +29,7 @@ If another gadget is on, its original box stays visible:
 
 Status bar `0x8008ba30` (called from `0x80026588`, player in a0) draws each
 element from the layout `0x800dd778` (8 bytes per element, one (x,y) pair per
-player slot `player+0x233`, relative to the screen centre) and a per-element
+player slot `player+0x233`, relative to the screen center) and a per-element
 state at `0x800dd7b8` (bit 0 visible, then a slide-in offset). Live values in
 level 1 (single player, before the D14 shift):
 
@@ -37,7 +37,7 @@ level 1 (single player, before the D14 shift):
 | --- | --- | --- | --- | --- |
 | health | 0 | (-246,89) | always | `0x800c44e4` |
 | ammo | 8 | (169,89) | always | per weapon |
-| armour / steroids | 16 | (-165,89) | `+0x364` bit 1 or armour `+0x234` > 0 | `0x800c44f4` |
+| armor / steroids | 16 | (-165,89) | `+0x364` bit 1 or armor `+0x234` > 0 | `0x800c44f4` |
 | air | 24 | (-246,69) | `+0x22c` == 5 or `+0x236` < 12000 | `0x800c44d4` |
 | jetpack | 32 | (169,69) | `+0x358` bit 1 | `0x800c44b4` |
 | Bio Mask / goggles | 40 | (82,89) | `+0x35c` or `+0x360` bit 1 | `0x800c44c4` / `0x800c4504` |
@@ -49,7 +49,7 @@ Each gadget box is three calls:
    `0x800c2712 + 4 * item`);
 2. `0x8008b454(buffer, x + [0x800d22a4] / 16, y + 2, 0x310)`: text in HUD font
    3 (the red digits); each glyph is one 0x28-byte POLY_FT4 packet (code 0x2c,
-   colour 0x80 0x80 0x80) written at the packet cursor `0x800d67a8` by
+   color 0x80 0x80 0x80) written at the packet cursor `0x800d67a8` by
    `0x8008b210`, wrapping to the buffer start (`+4`) before its end (`+8`);
 3. `0x8008b678(icon, x + 1, y, 0, 100)` then `0x8008b678(0x800c44a4, x, y, 0,
    100)`: the icon and the 46x16 box (fifth argument on the stack: scale %).
@@ -83,7 +83,7 @@ single player, `ra == 0x80026590`).
 - **Selected and off, or the medkit:** the box is drawn with the original's
   own three calls (on a saved stack and scratchpad, like `original_call`), so
   it uses the game's sprites, CLUTs, OT and widescreen position. For dim
-  digits, the glyph packets the text call wrote get colour 0x31 instead of
+  digits, the glyph packets the text call wrote get color 0x31 instead of
   0x80: PSX texture modulation at 38%, matching the mockup.
 - **Another gadget on:** element 4 (jetpack) moves up by the box record height
   + 4 when it is not the selection.

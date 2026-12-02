@@ -111,7 +111,7 @@ other callers, Vanilla), `ttk-aim-test` 11, `ttk-near-test`,
 
 ## 6. Not established
 
-- Continue after death: enemy behaviour after a death and continue
+- Continue after death: enemy behavior after a death and continue
   user-confirmed 2026-11-29; the lab cannot drive the death menu. Cutscenes.
 - The blast wake in this lab: the fixture's room 25 spot had no clear line to
   the copy (`area_blocked`), in both pools; flame, beam and kick covered the

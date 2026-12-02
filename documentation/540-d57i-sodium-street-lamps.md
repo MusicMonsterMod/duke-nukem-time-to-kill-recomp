@@ -1,7 +1,7 @@
-# D57I - LA street lamp posts give sodium-vapour light
+# D57I - LA street lamp posts give sodium-vapor light
 
 2026-11-22. **Done, user-accepted**. User,
-2026-11-22: light these lamp post models as sodium-vapour lamps, for a
+2026-11-22: light these lamp post models as sodium-vapor lamps, for a
 1990s street-at-night feel.
 
 Private runs only: lab `recomp/analysis/d57i/` (local; `probe.py` from the
@@ -27,10 +27,10 @@ settings before and after (unchanged).
 ## Research (sources)
 
 - Philips SON high-pressure sodium datasheets: nominal CCT 1900-2000 K
-  (colour code 220), chromaticity x 0.540 y 0.420
+  (color code 220), chromaticity x 0.540 y 0.420
   ([SON 70W E CO](https://www.signify.com/api/assets/v1/file/Signify/content/928486700091_EU.en_IE.PROF.FP/SON_70W_E_E27_CO_1CT_24.pdf),
   [SON-T 70W](https://www.signify.com/api/assets/v1/file/Signify/content/928152800035_EU.en_SG.PROF.FP/SON_T_70W_220_E27_1CT_12.pdf)).
-  Colour rendering about Ra 20; the spectrum is the broadened sodium D line
+  Color rendering about Ra 20; the spectrum is the broadened sodium D line
   near 589 nm ([Wikipedia, sodium-vapor lamp](https://wikipedia.com/wiki/Lucalox)).
 - That chromaticity lies outside sRGB: it converts (D65, clipped) to linear
   1.00 0.25 0.00, a pure orange. The eye at night adapts and sees a warm
@@ -57,7 +57,7 @@ rule found by model data, no per-level data.
   renderer's light is a point with (1 - d/R)^2 falloff; at the lens it barely
   reached the street, and under the lens it lit its own pole as a bright
   column (moving it out halved that).
-- A soft halo on the lens (size 560, level 100, colour 1.00 0.72 0.38).
+- A soft halo on the lens (size 560, level 100, color 1.00 0.72 0.38).
 - A lamp the level file binds to the post would keep that lamp alone (none
   does). It goes out if the prop breaks (D54).
 - `lamp signs` skips the model (`prop_light_lit_mesh`); `lamp props off|on`

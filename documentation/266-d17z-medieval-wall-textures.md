@@ -18,14 +18,14 @@ S/L: primitive traces identify wall mesh `0x801b7370`, including faces
 is planar, but its UV mapping is not affine across the quad. The native renderer
 splits PS1 corners along 1-2. The host clipper ordered the outline 0,1,3,2 and
 triangulated it as a fan along 0-3. Those choices produce different interpolation:
-at the centre of this rectangular face the difference is 0.5 U / 4.5 V texels.
+at the center of this rectangular face the difference is 0.5 U / 4.5 V texels.
 Crossing the takeover threshold therefore changes the painted wall, even with
 Corrected textures. Clipping the entire perimeter could also change its internal
 triangle boundaries. This is separate from D17Q's mirrored-sprite correction.
 
 `recomp/src/ttk/near_clip.cpp:draw` now splits Corrected-texture world quads into
 the original two triangles before clipping/subdivision. Each half retains its
-source UVs/colours and the whole quad's maximum-depth ordering key. This extends
+source UVs/colors and the whole quad's maximum-depth ordering key. This extends
 the existing warped-quad split to planar textured world quads. Original-texture
 behavior, depth-only bridge faces and object/viewmodel split policy are unchanged.
 No geometry, retail textures, generated C, framework, save format, gameplay,

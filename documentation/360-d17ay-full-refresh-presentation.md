@@ -59,7 +59,7 @@ Discrete decisions: animation ids and gates (+0x60, +0x22c, +0x3b8, +0x35c,
 visibility, the eye room walk (`duke+4` and its room are a consistent pair;
 the result is a room index), HUD values and the inventory overlay (fixed
 screen positions), the red dot (native, only hidden by the host), the
-crosshair (screen centre). Time animations that are not spatial: the sky
+crosshair (screen center). Time animations that are not spatial: the sky
 cloud phase `0x800c0c64`. Native actor culling (guest code) is outside host
 scope.
 

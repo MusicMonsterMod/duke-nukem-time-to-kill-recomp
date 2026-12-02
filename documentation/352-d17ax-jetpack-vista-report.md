@@ -43,7 +43,7 @@ developer mode (`shots/sky`, `shots/outer`, `shots/inner`, `shots/high`,
 | Behind the camera (yaw about 2.5 to -2.5) | Authored void | No room exists past room 1's outer bank (Z -6144). With every sky room or every other room drawn whole-view, the same 0-1 pieces are in view. |
 | Both side banks (past the moat's outer edge) | Authored void | The moat rooms (2, 3, 4, 20, 21) end at the level's outer bounds. Forcing any room group adds nothing beside the moat. |
 | Castle interior band: towers and gatehouse | Geometry the host pass does not select | With the interior rooms drawn, the keep tower and the gatehouse above the gate appear above the front wall (`crop-inner.png`, `crop-hl.png`). Rooms 33, 34, 38 and 43-49 carry them. The over-the-walls test (D17AQ/D17AR) considers sky rooms only, so these rooms are never candidates. |
-| Rest of the band above the wall | Authored void plus the backdrop's dark lower part | The yard floor lies below the wall top. Past the castle's far end nothing exists. The sky model's mountain ring is a black silhouette with only the clear colour below it, so the band is backdrop and void, not missing geometry. |
+| Rest of the band above the wall | Authored void plus the backdrop's dark lower part | The yard floor lies below the wall top. Past the castle's far end nothing exists. The sky model's mountain ring is a black silhouette with only the clear color below it, so the band is backdrop and void, not missing geometry. |
 
 The host selection already covers every sky room with geometry in view. At
 heading 0 it selects 14 rooms with 103 pieces in view. Drawing all 12 sky
@@ -108,18 +108,18 @@ the pieces seen). Host selection only: the game's own room list, the props
 pass and the object pass stay as today. Guard: rooms added this way stop
 before the arena passes a set share (for example 75%), farthest first,
 and are never passed back to the game's renderer. Risk to check in play:
-an interior room whose outer shell is not modelled could show its inside
+an interior room whose outer shell is not modeled could show its inside
 through a culled roof or wall from above. The gatehouse needs a close look.
 
 **B. Fill the authored void** (choose one or combine):
 
 - **B1. Backdrop to the ground.** Continue the sky model's mountain ring
   below the horizon with a dark ground band and haze in the backdrop's
-  colours, so nothing below the mountains is the clear colour. No geometry.
+  colors, so nothing below the mountains is the clear color. No geometry.
   Every outdoor level at once, at almost no cost. The moat banks then end
   at a distant haze, not at black.
 - **B2. Distance haze.** Fade far geometry towards the backdrop's lower
-  colour so the island's edges blend into B1 rather than ending in a hard
+  color so the island's edges blend into B1 rather than ending in a hard
   line. Small per-vertex cost; needs a choice of strength per level type.
 - **B3. Horizon skirt.** A host-drawn ground ring from each level's outer
   room bounds out to the horizon, at the level's outer ground height, using
@@ -154,7 +154,7 @@ checked: original view, no mist, no host pass).
 - While the camera room is a sky room, the over-the-walls test offers every
   room, not only sky rooms. A non-sky room it adds is a scenery room.
 - Scenery pieces pass a per-piece sight test: a line from the eye to the
-  centre or a corner of the piece's top must not pass through the bounds of
+  center or a corner of the piece's top must not pass through the bounds of
   any regularly drawn piece (walls, banks, towers in front). Bounds
   over-cover their geometry, so a little scenery behind a gap can stay
   hidden, but nothing a wall hides is drawn. In the slot 10 vista, 37 of
@@ -203,11 +203,11 @@ overrides 320 KB.
 
 ### B1. Mist below the horizon (`near_clip.cpp`)
 
-- The mist colour is a running average of the level's sky texels, read from
-  VRAM as the sky is drawn (corners and centre of each sky face, near-black
+- The mist color is a running average of the level's sky texels, read from
+  VRAM as the sky is drawn (corners and center of each sky face, near-black
   texels left out, modulated as the GPU would).
-- The band is an eye-centred ring from 4 degrees above the horizon to
-  straight down: 55% of the mist colour at the horizon, falling to 3% below.
+- The band is an eye-centered ring from 4 degrees above the horizon to
+  straight down: 55% of the mist color at the horizon, falling to 3% below.
 - It is emitted in the farthest ordering-table slot, painter order, with no
   depth test, so the sky's mountain ring and every surface cover it. It is
   clipped to the view in view space.
@@ -216,15 +216,15 @@ overrides 320 KB.
 
 ### B2. Distance haze (GL renderer and `host_visibility.inc`)
 
-- `psx_mod_gpu_set_haze` (framework) sets a colour, amount and distance
+- `psx_mod_gpu_set_haze` (framework) sets a color, amount and distance
   range. The GL shaders recover view distance from host depth
-  (`z = 16 / (1 - depth)`) and mix towards the colour.
+  (`z = 16 / (1 - depth)`) and mix towards the color.
 - It applies only to primitives with host depth (world, props, actors). The
   sky, HUD, weapon and 2D layers are never hazed, and neither are
   semi-transparent texels.
 - Range: from the level's original fog start (original mesh limit less
   0x13d0; 20480 in level 6) to the extended limit, at most 55%, in the band's
-  horizon colour.
+  horizon color.
 - It is on only while the camera room is a sky room, and off whenever the
   host pass does not run. Developer: `DNTTK_HAZE=0`.
 
@@ -271,7 +271,7 @@ stepped in some runs and not others. Game fields held 60 with the governor
 in every run, and slot 2 is unchanged (150 presents/s, 60 fields/s). D17AW
 (a host render thread) is the route back to 180 here.
 
-Limits: the mist colour adapts over about a second after a level change.
+Limits: the mist color adapts over about a second after a level change.
 Mist and haze key on the camera room being a sky room, so a covered
 courtyard room flagged as sky gets them too. Each new save in a vista is a
 little larger (about 90 KB). A build from before D17AX loading a new save
@@ -291,7 +291,7 @@ elegantly.
 All of A, B1 and B2 above is removed from the code:
 - the non-sky rooms in the over-the-walls test, and the per-piece occlusion
   test;
-- the mist band, the sky colour sampling, and the outdoor step in the host
+- the mist band, the sky color sampling, and the outdoor step in the host
   pass;
 - the framework haze API and its shader terms.
 

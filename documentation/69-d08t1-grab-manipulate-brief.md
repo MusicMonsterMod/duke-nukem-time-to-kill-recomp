@@ -52,10 +52,10 @@ inconsistent control rule for objects that are both:
 This task should preserve the existing push/pull functionality while giving
 physical object manipulation its own dedicated input.
 
-## Current behaviour
+## Current behavior
 
 Normal mantleable objects use **E -> mantle/climb**. This is established
-behaviour throughout effectively the entire game.
+behavior throughout effectively the entire game.
 
 Pushable objects currently behave differently. When Duke approaches a pushable
 object such as the dumpster and presses **E**, Duke enters the push/pull
@@ -104,7 +104,7 @@ additional manipulation capability. Therefore:
 > exactly like an equivalent non-pushable object.
 
 Push/pull should be an **additional verb**, not a replacement for the object's
-normal interaction/mantle behaviour.
+normal interaction/mantle behavior.
 
 ## New control model
 
@@ -112,7 +112,7 @@ Introduce a dedicated rebindable action: **Grab / Manipulate**, default
 keyboard binding **Right Mouse Button / Mouse2** in Modernized (see
 the note above; Vanilla keeps right-mouse precision aim).
 
-- **E -> existing interaction / mantle behaviour**
+- **E -> existing interaction / mantle behavior**
 - **Space -> jump**
 - **LMB / Mouse1 -> fire**
 - **RMB / Mouse2 -> grab/manipulate physical objects** (hold)
@@ -122,9 +122,9 @@ Do not hardcode manipulation logic directly around Mouse2. Create/use a proper
 logical input action so that Grab / Manipulate can be rebound like other
 controls. Mouse2 is simply its default binding.
 
-## Pushable object behaviour
+## Pushable object behavior
 
-- **Press E:** perform the normal mantle behaviour. The object being pushable
+- **Press E:** perform the normal mantle behavior. The object being pushable
   must not alter this. E against the dumpster mantles the dumpster exactly as
   E would mantle any other valid object.
 - **Hold RMB / Grab:** Duke grabs/engages with the object. While Grab remains
@@ -140,7 +140,7 @@ Grab should behave as a **held physical action**, not a modal toggle: the
 player holds RMB because Duke is holding the object; when the player releases
 RMB, Duke releases the object. Avoid requiring a second press or another key
 to leave manipulation unless an existing technical constraint makes this
-necessary. This eliminates the current **E -> LET GO** behaviour.
+necessary. This eliminates the current **E -> LET GO** behavior.
 
 ## Mantling must remain independent
 
@@ -160,12 +160,12 @@ object-specific control exceptions.
 While a valid object is grabbed: **Hold RMB + W -> Push**, **Hold RMB + S ->
 Pull**, **Release RMB -> Let Go**.
 
-Determine appropriate behaviour for other inputs while manipulating: A/D,
+Determine appropriate behavior for other inputs while manipulating: A/D,
 Space, E, weapon firing, weapon switching, camera movement, taking damage,
 falling, the object becoming obstructed, Duke becoming separated from the
 object, the object becoming invalid/destroyed, entering menus or pausing.
 
-Do not invent complex new behaviour unnecessarily. The priority is predictable
+Do not invent complex new behavior unnecessarily. The priority is predictable
 state cleanup: there must be no circumstance where Duke remains logically
 attached to an object after the manipulation should have ended.
 
@@ -221,7 +221,7 @@ This task is about **control semantics and interaction consistency**. Do not
 unnecessarily redesign the existing E mantle system, Duke's general traversal,
 the push/pull physics, object collision, jumping or unrelated interaction
 controls. E-to-mantle works for the overwhelming majority of the game and
-stays the baseline. We are fixing the exceptional behaviour of objects that
+stays the baseline. We are fixing the exceptional behavior of objects that
 gained push/pull, not redesigning the game around that exception.
 
 ## Testing

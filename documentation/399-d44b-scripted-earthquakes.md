@@ -10,7 +10,7 @@ overlays, **M** measured in a private run.
 ## Request
 
 Job: survey the level overlays' event code for collapses, crashes and large
-set pieces (Duke 3D's SE 2 analogue) and add them to the D44A timer. The user
+set pieces (Duke 3D's SE 2 analog) and add them to the D44A timer. The user
 (2026-11-05) proposed the TIME TO KILL train, with a save state at the ticket
 booth (UI slot 10, runtime 9: pressing E crashes the train), then the gas
 canisters near that spot too.
@@ -46,7 +46,7 @@ The LEVEL00 handler switches on its `+0x35` through the table at
 `0x800caa2c`; the level state is `0x800dd878` (`+0x38` the sound, `+0x40` the
 speed):
 
-| State | Code | Behaviour |
+| State | Code | Behavior |
 | --- | --- | --- |
 | 0 | `0x800cc8b8` | E at the booth: three map changes, speed 1, train sound `0xa002`, state 1 |
 | 1 | `0x800cc920` | X -= speed, speed doubles to 256, state 2 |

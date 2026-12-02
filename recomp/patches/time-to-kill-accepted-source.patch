@@ -344,7 +344,7 @@ index 0ae2ad2c..5e6afc5a 100644
  /* Shaded quad vertex capture (Phase 4.5 debug). */
  typedef struct {
 diff --git a/runtime/include/gpu_gl_renderer.h b/runtime/include/gpu_gl_renderer.h
-index 9f64b4ab..f768ab92 100644
+index 9f64b4ab..a19b9ef0 100644
 --- a/runtime/include/gpu_gl_renderer.h
 +++ b/runtime/include/gpu_gl_renderer.h
 @@ -30,6 +30,36 @@ void gl_renderer_set_interpolation(int enabled, double host_hz, double target_hz
@@ -361,7 +361,7 @@ index 9f64b4ab..f768ab92 100644
 +void gl_renderer_set_replay_host_hz(double host_hz);
 +/* Time to Kill D39B: present tint (mod_plugins.h psx_mod_set_present_tint). */
 +void gl_renderer_set_present_tint(int (*fn)(int slot, float rgbw[4], void *user), void *user);
-+/* Time to Kill D08A44: present colour lookup (mod_plugins.h psx_mod_set_present_lut). */
++/* Time to Kill D08A44: present color lookup (mod_plugins.h psx_mod_set_present_lut). */
 +void gl_renderer_set_present_lut(const uint8_t *rgb, int n, int (*fn)(int slot, void *user), void *user);
 +void gl_renderer_present_lut_diag(uint64_t *asked, uint64_t *drawn);
 +void gl_renderer_present_tint_diag(uint64_t *asked, uint64_t *drawn, float last[4]);
@@ -407,7 +407,7 @@ index ace31f11..fc3a6fb6 100644
  
  #ifdef __cplusplus
 diff --git a/runtime/include/host_osd.h b/runtime/include/host_osd.h
-index e4e6f307..46fca17e 100644
+index e4e6f307..cbf179f5 100644
 --- a/runtime/include/host_osd.h
 +++ b/runtime/include/host_osd.h
 @@ -16,11 +16,80 @@ extern "C" {
@@ -446,7 +446,7 @@ index e4e6f307..46fca17e 100644
 +void host_osd_stats_rect(int lx, int ly, int lw, int lh, int w, int h, int hud,
 +                         int *x, int *y, int *dw, int *dh);
 +int host_osd_inventory_image(const uint32_t **pixels, int *w, int *h, int available_width);
-+/* Title card surface drawn at the top centre (y 14 in 480-line units). */
++/* Title card surface drawn at the top center (y 14 in 480-line units). */
 +int host_osd_card_image(const uint32_t **pixels, int *w, int *h, int available_width);
 +/* Available text width in the same logical pixel space as host_osd_image. */
 +void host_osd_set_text_width(int width);
@@ -556,7 +556,7 @@ index 7406c39a..64088220 100644
  }
  #endif
 diff --git a/runtime/include/mod_plugins.h b/runtime/include/mod_plugins.h
-index a1e4645e..23cc99e3 100644
+index a1e4645e..3333c1be 100644
 --- a/runtime/include/mod_plugins.h
 +++ b/runtime/include/mod_plugins.h
 @@ -25,6 +25,11 @@ int psx_mod_register_function_entry_plugin(
@@ -654,7 +654,7 @@ index a1e4645e..23cc99e3 100644
 +int psx_mod_set_present_replay(PSXModPresentReplayFn fn, void *user, int32_t target_hz);
 +/* Present every d-th period of the replay rate (1..16); 1 = every period. */
 +void psx_mod_set_present_divisor(int d);
-+/* Time to Kill D39B: a full-picture colour tint on every present (OpenGL),
++/* Time to Kill D39B: a full-picture color tint on every present (OpenGL),
 + * mixed in display values: out = in * (1 - w) + rgb * w, over the presented
 + * picture and the title's own HUD overlays, under the developer console and
 + * the runtime's overlays (volume, rewind, savestate panel). fn runs on the
@@ -665,7 +665,7 @@ index a1e4645e..23cc99e3 100644
 + * tint; 0 draws nothing. Blank presents are never tinted. */
 +typedef int (*PSXModPresentTintFn)(int slot, float rgbw[4], void *user);
 +void psx_mod_set_present_tint(PSXModPresentTintFn fn, void *user);
-+/* Time to Kill D08A44: a colour lookup on the presented game picture
++/* Time to Kill D08A44: a color lookup on the presented game picture
 + * (OpenGL): rgb holds 32 x 32 x 32 RGB8 entries, red fastest, then green,
 + * then blue (copied; NULL or n != 32 clears). fn(slot, user), called before
 + * each picture is drawn with the slot as the present tint's, returns
@@ -819,8 +819,8 @@ index a1e4645e..23cc99e3 100644
 + * still draws over it in painter order (a water surface). A triangle with any
 + * such vertex is test-only. */
 +int psx_mod_gpu_host_vertex_test_only(uint32_t addr, uint32_t word, int32_t x16, int32_t y16, float z, float u, float v, float depth_z, float coverage);
-+/* Depth only: the triangle tests and writes depth but draws no colour (its
-+ * transparent texels still write nothing). Paired with a test-only colour
++/* Depth only: the triangle tests and writes depth but draws no color (its
++ * transparent texels still write nothing). Paired with a test-only color
 + * draw slightly nearer, overlapping decals keep painter order among
 + * themselves while later surfaces behind them still lose. */
 +int psx_mod_gpu_host_vertex_depth_only(uint32_t addr, uint32_t word, int32_t x16, int32_t y16, float z, float u, float v, float depth_z, float coverage);
@@ -838,7 +838,7 @@ index a1e4645e..23cc99e3 100644
 +#define PSX_MOD_HOST_REMAP 8u
 +/* Time to Kill D08A46: a 4- or 8-bit textured triangle whose three vertices
 + * carry PSX_MOD_HOST_CLUT_BANK reads its texels from VRAM as usual and only
-+ * its palette (the CLUT) from the second bank, so a title can recolour a
++ * its palette (the CLUT) from the second bank, so a title can recolor a
 + * retail texture with its own palette. Ignored with PSX_MOD_HOST_BANK. */
 +#define PSX_MOD_HOST_CLUT_BANK 16u
 +int psx_mod_gpu_host_vertex_mode(uint32_t addr, uint32_t word, int32_t x16, int32_t y16, float z, float u, float v, float depth_z, float coverage, uint32_t mode);
@@ -860,16 +860,16 @@ index a1e4645e..23cc99e3 100644
 +/* Time to Kill D41AC: OR'd into the surface word of either _surface call, the
 + * triangle is never an emitter (the D41D shader rule that keeps bright,
 + * saturated texels at their unlit look): a model that is not a light
-+ * fixture, so its painted colours dim with the room. The renderer takes the
++ * fixture, so its painted colors dim with the room. The renderer takes the
 + * bit off before the surface index is used; it rides the redraw records with
 + * the surface. */
 +#define PSX_MOD_SURF_NO_EMITTER 0x80000000u
 +/* The frame's dynamic lights, for the triangles drawn after this call
 + * (until the next call). Positions share the host vertices' world space.
-+ * radius: falloff distance (0 = light off); r, g, b: added vertex colour
-+ * at the light (PS1 colour units / 128, so 1.0 doubles a neutral surface).
-+ * ambient: scale for the original vertex colours of lit triangles (1 keeps
-+ * them; below 1 dark colours keep more than bright ones, D41E Relit). n = 0 clears. At most PSX_MOD_MAX_LIGHTS are used. */
++ * radius: falloff distance (0 = light off); r, g, b: added vertex color
++ * at the light (PS1 color units / 128, so 1.0 doubles a neutral surface).
++ * ambient: scale for the original vertex colors of lit triangles (1 keeps
++ * them; below 1 dark colors keep more than bright ones, D41E Relit). n = 0 clears. At most PSX_MOD_MAX_LIGHTS are used. */
 +#define PSX_MOD_MAX_LIGHTS 32
 +typedef struct { float x, y, z, radius, r, g, b, flags; } PSXModLight;
 +void psx_mod_gpu_set_lights(const PSXModLight *lights, int n, float ambient);
@@ -956,7 +956,7 @@ index a1e4645e..23cc99e3 100644
 + * keeps drawing the one before, or none). */
 +int psx_mod_lightmap_shown(void);
 +/* Per image: the eye (world; host world positions are relative to it), the
-+ * gain on the steady light, and the channel lamps' current colours (rgb per
++ * gain on the steady light, and the channel lamps' current colors (rgb per
 + * lamp id, n <= 255). Recorded into redraw streams like the lights. */
 +#define PSX_MOD_BAKE_LAMPS 255
 +void psx_mod_gpu_set_lamp_levels(const float eye[3], float steady_gain, const float *rgb, int n);
@@ -1196,7 +1196,7 @@ index 00000000..c8edc573
 +#endif
 diff --git a/runtime/include/render_thread.h b/runtime/include/render_thread.h
 new file mode 100644
-index 00000000..714d8d6d
+index 00000000..565b4b02
 --- /dev/null
 +++ b/runtime/include/render_thread.h
 @@ -0,0 +1,108 @@
@@ -1257,7 +1257,7 @@ index 00000000..714d8d6d
 +    uint32_t gpu_len;
 +    uint8_t *ws;                    /* gpu_rt_ws_export */
 +    uint32_t ws_len;
-+    /* Synchronisation. */
++    /* Synchronization. */
 +    void    *fence;                 /* GLsync: emulation thread's copies done (it deletes it) */
 +    void    *read_fence[RT_INSTANCES];   /* GLsync: each render thread's reads done */
 +    uint64_t gen;                   /* bumped at every capture */
@@ -2805,7 +2805,7 @@ index 52c8e86b..ce2d0637 100644
 +#include "psx_obs.h"
 +PSX_OBS_REGISTER(s_ring)
 diff --git a/runtime/src/gpu.c b/runtime/src/gpu.c
-index aaf69df7..53734261 100644
+index aaf69df7..d4d57ad9 100644
 --- a/runtime/src/gpu.c
 +++ b/runtime/src/gpu.c
 @@ -14,6 +14,7 @@
@@ -3261,7 +3261,7 @@ index aaf69df7..53734261 100644
 +extern void gl_set_host_clut_bank(int on);   /* D08A46 */
 +extern void gl_set_host_world(int enabled, const float *w, const float *n);
 +extern void gl_set_host_surface(uint32_t surf);   /* D41M */
-+/* depth_mode: 0 test and write, 1 test only, 2 depth only (no colour);
++/* depth_mode: 0 test and write, 1 test only, 2 depth only (no color);
 + * bit 4 (D17AO1): the title's second texture bank. */
 +void gpu_host_vertex_store(uint32_t addr, uint32_t word, int32_t x16, int32_t y16, float z, float u, float v, float depth_z, float coverage, int depth_mode) {
 +    const uint32_t a = hpv_key(addr);
@@ -3854,7 +3854,7 @@ index aaf69df7..53734261 100644
 +#undef X
 +}
 diff --git a/runtime/src/gpu_gl_renderer.c b/runtime/src/gpu_gl_renderer.c
-index d0ccc3d5..2ebaae1d 100644
+index d0ccc3d5..c971bafb 100644
 --- a/runtime/src/gpu_gl_renderer.c
 +++ b/runtime/src/gpu_gl_renderer.c
 @@ -1,3 +1,7 @@
@@ -4159,7 +4159,7 @@ index d0ccc3d5..2ebaae1d 100644
  static GLint         s_interp_uPrev = -1, s_interp_uCurr = -1;
  static GLint         s_interp_uAlpha = -1, s_interp_uUvRect = -1;
  static GLint         s_interp_uBlendMode = -1;
-+/* Time to Kill D08A44: present colour lookup (gl_renderer_set_present_lut).
++/* Time to Kill D08A44: present color lookup (gl_renderer_set_present_lut).
 + * The LUT is a 1024 x 32 strip (blue slices of 32 x 32 red x green) sampled
 + * with two bilinear taps; the picture's own draw applies it through these
 + * program variants, used only while the present's picture takes the LUT. */
@@ -4258,7 +4258,7 @@ index d0ccc3d5..2ebaae1d 100644
 + * draw from the mapped (system memory) ring itself fetched every vertex over
 + * the bus and cost about 18 points of GPU. TEX_RING_SEGS segments of
 + * TEX_RING_SEGV vertices; a fence closes each segment when the ring leaves it
-+ * and is waited on (normally long signalled) before the ring comes back.
++ * and is waited on (normally long signaled) before the ring comes back.
 + * Without ARB_buffer_storage, or with developer PSX_GL_VERTEX_RING=0,
 + * glBufferData as before. */
 +#define TEX_RING_SEGV 32768
@@ -4606,7 +4606,7 @@ index d0ccc3d5..2ebaae1d 100644
 + * and lit textured triangles that are translucent or raw (unmodulated). */
 +static uint64_t s_lm_untex = 0, s_lm_untex_w = 0, s_lm_semi = 0, s_lm_raw_w = 0;
 +static uint64_t s_bk_tris = 0, s_bk_seen = 0;   /* D41M: lit triangles on a baked surface; with any surface id */
-+/* D23O part 2: the lights as structure-of-arrays (centre and squared reach),
++/* D23O part 2: the lights as structure-of-arrays (center and squared reach),
 + * padded to a multiple of four with lights no box can meet, so four lights
 + * are tested at once (SSE2 where available). Same arithmetic as the one-light
 + * loop it replaces (the gap per axis is max(lo - c, c - hi, 0)): the same
@@ -4699,7 +4699,7 @@ index d0ccc3d5..2ebaae1d 100644
 +static void flush_tex_batch(void);
 +static void hz_clear_area(void);
 +/* mode: 0 painter only, 1 depth test and write, 2 depth test only,
-+ * 3 depth test and write without colour (decal depth pass). */
++ * 3 depth test and write without color (decal depth pass). */
 +void gl_set_host_depth(int mode, const float *z) {
 +    const int enabled = mode >= 1 && mode <= 3;
 +    s_hz_valid = enabled ? mode : 0;
@@ -4729,7 +4729,7 @@ index d0ccc3d5..2ebaae1d 100644
 +static void up_repeat_note(const DirtyRect *rects, int nrects);   /* D23M2 developer */
 +static int up_skip_repeats(DirtyRect *rects, int nrects);   /* D23M2 */
 +static int rr_check_enabled(void);
-+/* D23M2: rectangles whose colour, stencil and raw mirror are exactly what an
++/* D23M2: rectangles whose color, stencil and raw mirror are exactly what an
 + * upload of the CPU array's current bytes there would produce (the last write
 + * to every pixel was such an upload). Uploads add them; every draw, fill,
 + * copy, depth clear and pack over them removes them. A snapshot carries the
@@ -4958,7 +4958,7 @@ index d0ccc3d5..2ebaae1d 100644
      "  frag=mix(prev,curr,alpha);\n"
      "}\n";
 +/* Time to Kill D08A44: the plain present sample and the interpolation blend,
-+ * each followed by the colour lookup. */
++ * each followed by the color lookup. */
 +static const char *PRESENT_LUT_FS =
 +    "#version 330\n"
 +    "in vec2 v_uv; uniform sampler2D u_tex; out vec4 frag;\n"
@@ -5268,7 +5268,7 @@ index d0ccc3d5..2ebaae1d 100644
 +    "#endif\n"
 +    "  return texture(u_shmap, vec3((org + clamp(uv * T, vec2(1.5), vec2(T - 1.5))) * u_shgeo.zw, ref));\n"
 +    "}\n"
-+    "/* D41A: the original vertex colour, scaled, plus each light's colour by\n"
++    "/* D41A: the original vertex color, scaled, plus each light's color by\n"
 +    " * a smooth falloff and the face's facing (normal from screen derivatives,\n"
 +    " * turned toward the light so either side of a wall takes it). */\n"
 +    "bool s_one = false; bool s_clbad = false; bool s_model = false;\n"    "vec3 s_dbg = vec3(-1.0);\n"
@@ -5408,8 +5408,8 @@ index d0ccc3d5..2ebaae1d 100644
 +    "  }\n"
 +    "#endif\n"
 +    "  /* D41K: the light itself is soft-limited (linear to 0.35, then toward\n"
-+    "   * +1.0, 2x texture), on its brightest channel so a strong coloured\n"
-+    "   * light keeps its hue instead of washing to grey; the painted colour\n"
++    "   * +1.0, 2x texture), on its brightest channel so a strong colored\n"
++    "   * light keeps its hue instead of washing to gray; the painted color\n"
 +    "   * is left as it is, so a neutral prop (128) takes the same light as a\n"
 +    "   * dark wall and bright painted texels never dim when a light appears. */\n"
 +    "#ifdef SH_BUDGET\n"
@@ -5504,7 +5504,7 @@ index d0ccc3d5..2ebaae1d 100644
 +    "  if (v_raw == 0) {\n"
 +    "#if SH_LIGHTS\n"
 +    "    if (v_lit != 0 && (u_nlights > 0 || u_amb != 1.0 || (u_bk_on != 0 && v_surf != 0u))) {\n"
-+    "      /* D41D: emitter texels (bright and strongly coloured: sign letters,\n"
++    "      /* D41D: emitter texels (bright and strongly colored: sign letters,\n"
 +    "       * neon) keep their original look; light never clips them flat. */\n"
 +    "      float mx = max(rgb.r, max(rgb.g, rgb.b)), mn = min(rgb.r, min(rgb.g, rgb.b));\n"
 +    "      /* D41AC: a model that is not a light fixture (v_lit 2) is never one:\n"
@@ -5516,7 +5516,7 @@ index d0ccc3d5..2ebaae1d 100644
 +    "      rgb = clamp(mix(rgb * lit_col(v_col.rgb, wn), rgb * v_col.rgb, em) * 2.0, 0.0, 1.0);\n"
 +    "#if SH_EMV\n"
 +    "      /* D41AC developer view (PSX_EMITTER_VIEW=1): the emitter test's catch,\n"
-+    "       * magenta on the world, green on models (shading normals), over grey;\n"
++    "       * magenta on the world, green on models (shading normals), over gray;\n"
 +    "       * 2: the texel itself, unlit. */\n"
 +    "      rgb = SH_EMV == 2 ? tx : mix(vec3(dot(rgb, vec3(0.299, 0.587, 0.114)) * 0.6), s_model ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 1.0), em);\n"
 +    "#endif\n"
@@ -5529,7 +5529,7 @@ index d0ccc3d5..2ebaae1d 100644
 +     * palette 6 at shade 0): no light or shade, the texel's luminance inverted
 +     * onto a pale-lime ramp, so dark texels glow brightest. */
 +    "    float p = clamp(NV_HI - dot(rgb, vec3(0.299, 0.587, 0.114)) * NV_K, 0.0, 1.0) * 4.0;\n"
-+    /* Piecewise linear through five colours by chained mixes: a constant
++    /* Piecewise linear through five colors by chained mixes: a constant
 +     * array indexed at run time would go to local memory on NVIDIA (D41F1),
 +     * a cost every fragment pays. */
 +    "    rgb = mix(vec3(0.0), vec3(69.0, 65.0, 40.0) / 255.0, clamp(p, 0.0, 1.0));\n"
@@ -5549,7 +5549,7 @@ index d0ccc3d5..2ebaae1d 100644
 +/* D23U depth prepass: TEX_VS with only the decisions of TEX_FS that remove a
 + * fragment of an opaque textured prim (screen-door coverage, texel 0 in the
 + * nearest and bilinear paths), so the depth it leaves is exactly the depth the
-+ * full program leaves; no colour is written. Keep in step with TEX_FS. */
++ * full program leaves; no color is written. Keep in step with TEX_FS. */
 +static const char *ZPRE_FS =
 +    "#version 330\n"
 +    "noperspective in vec2 v_uv;\n"
@@ -5688,7 +5688,7 @@ index d0ccc3d5..2ebaae1d 100644
 +    nrects = up_skip_repeats(rects, nrects);   /* D23M2 */
 +    if (!nrects) return;
 +    for (int i = 0; i < nrects; i++) {
-+        s_lz_overwrite = 1;   /* D23M2: the data is final per pixel (colour and stencil) */
++        s_lz_overwrite = 1;   /* D23M2: the data is final per pixel (color and stencil) */
 +        rr_cow_hr(rects[i].x0, rects[i].y0, rects[i].x1, rects[i].y1);
 +    }
  
@@ -5861,7 +5861,7 @@ index d0ccc3d5..2ebaae1d 100644
 +/* D23Z: all of VRAM for a snapshot read off the emulation thread, without
 + * stalling it. ensure_cpu's readback waits for the GPU to finish the frame in
 + * flight (8-24 ms at 3x on the field laptop's HD 5500, at a level start);
-+ * this one realises the same queued work (draws, CPU uploads, the pack into
++ * this one realizes the same queued work (draws, CPU uploads, the pack into
 + * the raw mirror), reads the raw mirror into a mapped pixel-pack buffer behind
 + * a fence, and is polled on later ticks. The content is VRAM as of the begin
 + * call (GL executes in order). The CPU mirror and its dirty state are left
@@ -5961,9 +5961,9 @@ index d0ccc3d5..2ebaae1d 100644
      p_glUniform1f(uXhalf, (float)g_wide_w / 2.0f);
  }
 +/* D41F1 (cost): the mirror pass only has to produce the reveal margins when
-+ * the fast path copies the canonical centre over the wide surface at present
++ * the fast path copies the canonical center over the wide surface at present
 + * (wide_blit_center); scissoring the full width shaded every lit pixel of the
-+ * centre a second time, only to be overwritten. Each mirror draw runs once per
++ * center a second time, only to be overwritten. Each mirror draw runs once per
 + * non-empty margin, scissored to it (Y as wide_target_begin). part 0 returns
 + * -1 when the whole width must be drawn, else a mask of margins. Developer
 + * PSX_WIDE_MARGINS=0 keeps the full-width mirror. */
@@ -6050,8 +6050,8 @@ index d0ccc3d5..2ebaae1d 100644
   * one per batch (see gpu_textured_triangle), so this batch holds a single prim
   * whose two passes do not self-overlap. */
 -static void tex_batch_draw_passes(int nverts, int semi) {
-+/* Depth-only host runs (mode 3) draw no colour; the stencil fixup below
-+ * restores this instead of full colour. */
++/* Depth-only host runs (mode 3) draw no color; the stencil fixup below
++ * restores this instead of full color. */
 +static int s_depth_only_run = 0;
 +static void host_depth_run_state(int hz) {
 +    if (!hz) return;
@@ -6127,13 +6127,13 @@ index d0ccc3d5..2ebaae1d 100644
 + *      fragment (screen-door coverage, texel 0, the STP pass split): the depth
 + *      buffer ends exactly as the LEQUAL pass leaves it, the minimum of the
 + *      run's depths and what was there before;
-+ *   2. colour, in submission order, depth test EQUAL without depth writes: a
++ *   2. color, in submission order, depth test EQUAL without depth writes: a
 + *      fragment shades only at the final depth. Equal depths still resolve as
 + *      before (the later primitive in the original order draws last and wins),
 + *      and a fragment equal to depth from before the run still passes as it
 + *      did under LEQUAL. Alpha (mask bit) and stencil are those of the same
 + *      winning fragments; blending is off (an opaque prim's dual-source factor
-+ *      is 0, so the colour is the same).
++ *      is 0, so the color is the same).
 + * Everything else (translucent and depthless primitives, depth-test-only and
 + * depth-only runs, destination masking) keeps the ordering table exactly.
 + * PSX_GL_ZPREPASS=0 draws every run as before (matched comparisons). */
@@ -6224,7 +6224,7 @@ index d0ccc3d5..2ebaae1d 100644
 +    p_glUniform1i(s_uSemimode, 0);
 +    p_glUniform1i(s_uSemipass, 0);
 +    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-+    /* 2. Colour at the final depth, in submission order. */
++    /* 2. Color at the final depth, in submission order. */
 +    glDepthMask(GL_FALSE);
 +    glDepthFunc(GL_EQUAL);
 +    if (s_tb_mask) mask_stencil(1); else { gs_disable(GL_STENCIL_TEST); s_stencil_valid = 0; }
@@ -6607,7 +6607,7 @@ index d0ccc3d5..2ebaae1d 100644
  /* Flat / gouraud GEO batch — MotK title/char-select starfields issue ~30k/s
   * GP0(68h) 1x1 dots; each was two immediate gpu_triangle draws (BufferData +
   * DrawArrays each). Coalesce opaque/semi-uniform tris into one draw. */
-+#define GEOV 8 /* position, colour, host depth (negative for painter order) */
++#define GEOV 8 /* position, color, host depth (negative for painter order) */
  #define FLATBATCH_MAXV 8190                 /* multiple of 3 */
 -static float s_fb[FLATBATCH_MAXV * 6];
 +static float s_fb[FLATBATCH_MAXV * GEOV];
@@ -6821,7 +6821,7 @@ index d0ccc3d5..2ebaae1d 100644
 + * every prepassed fragment deeper than M is overwritten by the fragment at M
 + * that comes after it, or fails its test after it; what is drawn after the
 + * fragment at M (painter and depth-test-only primitives, flat host triangles,
-+ * which test and write as before) meets the same depth and colour as before.
++ * which test and write as before) meets the same depth and color as before.
 + * Primitives drawn before that fragment are overwritten by it in both. What
 + * this argument does not cover ends a segment: depth-only runs (a decal's
 + * depth pass), translucent runs that write depth, destination mask checks,
@@ -7400,7 +7400,7 @@ index d0ccc3d5..2ebaae1d 100644
      if (!s_raster_ok) return;
 -    gpu_fill(x,y,w,h,c);
 +    if (x < 0 || y < 0 || x + w > VRAM_W || y + h > VRAM_H) rr_cow_hr(0, 0, VRAM_W - 1, VRAM_H - 1);
-+    else { s_lz_overwrite = 1; rr_cow_hr(x, y, x + w - 1, y + h - 1); }   /* D23M2: colour, stencil, depth cleared */
++    else { s_lz_overwrite = 1; rr_cow_hr(x, y, x + w - 1, y + h - 1); }   /* D23M2: color, stencil, depth cleared */
 +    if ((dev_skip_bits() & 256) && s_rr_active) return;   /* D23V developer bound */
 +    ph_push(9); gpu_fill(x,y,w,h,c); ph_pop();
  }
@@ -7658,7 +7658,7 @@ index d0ccc3d5..2ebaae1d 100644
 +    "void main(){ gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0); }\n";
 +/* D41F1 edge passes, drawn with each map (needs its ids). Pass 1 (per tile,
 + * into a tile-sized R8): 1 where the surface nearest the light jumps between
-+ * this texel and a neighbour, i.e. neither one's plane, followed along the
++ * this texel and a neighbor, i.e. neither one's plane, followed along the
 + * other's ray, meets the other's surface (an outline against what lies
 + * behind, or against nothing). Creases between connected planes and the
 + * inside of a many-faced occluder are no jump. Pass 2: grown by four texels
@@ -7941,7 +7941,7 @@ index d0ccc3d5..2ebaae1d 100644
 +        edges = 1;
 +    }
 +    /* Developer PSX_SHADOW_DUMP=<dir>: this slot's six tiles of ids (hashed to
-+     * colour) and edge flags as PPM files, the first 40 slot renders. */
++     * color) and edge flags as PPM files, the first 40 slot renders. */
 +    {
 +        static int dumps = 0; const char *dd = getenv("PSX_SHADOW_DUMP");
 +        if (dd && edges && dumps < 40) {
@@ -8070,7 +8070,7 @@ index d0ccc3d5..2ebaae1d 100644
 +    p_glUniform4f(s_uShGeo, (float)s_sh_tile, (float)SH_COLS, s_sh_w ? 1.0f / (float)s_sh_w : 0.0f, s_sh_h ? 1.0f / (float)s_sh_h : 0.0f);
 +    /* Normal offset and depth bias in texels at the receiver (measured, note
 +     * 439); developer PSX_SHADOW_TUNE="offset bias spread [view]", view 1 the
-+     * classification colours. Since D41F1 the third value is the shadow edge
++     * classification colors. Since D41F1 the third value is the shadow edge
 +     * width in screen pixels (1: a hard, anti-aliased line); view 2 turns the
 +     * exact edge test off, view 3 shows view 1 with exact-test pixels yellow. */
 +    static float tune[4] = { -1, 0, 0, 0 };
@@ -8623,7 +8623,7 @@ index d0ccc3d5..2ebaae1d 100644
              s_interp_uUvRect = p_glGetUniformLocation(s_interp_prog, "u_uv_rect");
              s_interp_uBlendMode =
                  p_glGetUniformLocation(s_interp_prog, "u_blend_mode");
-+            /* D08A44: the colour lookup variants (none: no lookup is drawn). */
++            /* D08A44: the color lookup variants (none: no lookup is drawn). */
 +            s_present_lut_prog = build_program(PRESENT_VS, PRESENT_LUT_FS);
 +            s_interp_lut_prog = build_program(PRESENT_VS, INTERP_LUT_FS);
 +            if (s_present_lut_prog) {
@@ -8883,7 +8883,7 @@ index d0ccc3d5..2ebaae1d 100644
      flush_tex_batch();
      GLuint fbo = wide_fbo_for(base_x);
      if (!fbo) { s_cw_wide_ms += cw_ms() - t0; return; }
-+    s_lz_overwrite = 1;   /* D23M2: colour, stencil and depth of the rows cleared */
++    s_lz_overwrite = 1;   /* D23M2: color, stencil and depth of the rows cleared */
 +    rr_cow_wide(fbo, y, y + h - 1);
      gl_perf_mirror_begin();
      int H = VRAM_H * s_scale;
@@ -9072,7 +9072,7 @@ index d0ccc3d5..2ebaae1d 100644
      return 1;
  }
  
-+/* Time to Kill D08A44: present colour lookup. The title sets the table once
++/* Time to Kill D08A44: present color lookup. The title sets the table once
 + * (any thread); the window's thread uploads it and asks, per picture,
 + * whether that picture takes it (s_lut_slot: the replay image, as the tint). */
 +static int (*volatile s_lut_fn)(int, void *) = NULL;
@@ -9189,7 +9189,7 @@ index d0ccc3d5..2ebaae1d 100644
 +/* ---- Render replay (Time to Kill D17) ------------------------------------
 + * render_replay.c freezes the guest while a title plugin re-runs the game's
 + * view composition. Everything the GPU can mutate is saved here first and put
-+ * back afterwards: the hr FBO (colour + mask stencil), the raw texture mirror,
++ * back afterwards: the hr FBO (color + mask stencil), the raw texture mirror,
 + * every native-wide surface, the CPU VRAM array, the coherence bookkeeping and
 + * the mirrored draw state. The replayed frame is copied out before the
 + * restore, so presenting it never touches guest-visible VRAM. */
@@ -9355,7 +9355,7 @@ index d0ccc3d5..2ebaae1d 100644
 +}
 +
 +/* Copy-on-write save of what a replay session writes. Saving every surface
-+ * whole (hr colour + stencil, each native-wide surface) in and out of every
++ * whole (hr color + stencil, each native-wide surface) in and out of every
 + * session moved about 300 MB per redraw at 4x and saturated the GPU's memory
 + * bus at 180 Hz. A session only writes its draw areas, fill/copy/upload
 + * destinations and the row bands of the wide surface it mirrors into, so each
@@ -9424,9 +9424,9 @@ index d0ccc3d5..2ebaae1d 100644
 + * what a later session can observe. Depth never is: every session and every
 + * new drawing area clears the depth of its area before the first host
 + * triangle (s_hz_clear_pending). Stencil is not either while it is stale
-+ * (s_stencil_valid 0, as opaque batches leave it): it is rebuilt from colour
++ * (s_stencil_valid 0, as opaque batches leave it): it is rebuilt from color
 + * alpha before any mask test reads it. Such a session then saves and restores
-+ * colour only, half the bytes. Developer PSX_REPLAY_DS_SKIP=0 keeps them. */
++ * color only, half the bytes. Developer PSX_REPLAY_DS_SKIP=0 keeps them. */
 +static int s_rr_ds_skip = 0;
 +static int rr_ds_skip_on(void) {
 +#ifdef PSX_RENDER_COPY
@@ -9560,7 +9560,7 @@ index d0ccc3d5..2ebaae1d 100644
 +    }
 +}
 +/* D23M2: copy-on-read loads. A render thread used to copy every surface of a
-+ * snapshot (colour, depth-stencil, the wide surfaces: about 60 MB at scale 3)
++ * snapshot (color, depth-stencil, the wide surfaces: about 60 MB at scale 3)
 + * into its own before its first redraw of that snapshot, 30 times a second,
 + * and to put back what each redraw overwrote before the next one. A redraw
 + * only ever reads its own band, what it packs and the pages and copies it
@@ -9571,7 +9571,7 @@ index d0ccc3d5..2ebaae1d 100644
 + * or partly writes it; a write that covers a tile whole (an upload, a fill,
 + * a wide clear) makes it valid without a copy. Every read and partial write
 + * of the surfaces in a session goes through rr_cow_hr / rr_cow_wide or an
-+ * explicit lz_ensure (pack, the centre and band copies, VRAM copy sources);
++ * explicit lz_ensure (pack, the center and band copies, VRAM copy sources);
 + * the stencil rebuild reads whole surfaces and loads everything first. The
 + * raw mirror (1 MB) is copied whole at every session start. Developer
 + * PSX_REPLAY_LAZY_LOAD=0 keeps the full loads and the restores. */
@@ -10120,13 +10120,13 @@ index d0ccc3d5..2ebaae1d 100644
 +static int rp_copy_band(int slot, int y) { ph_push(6); int r = rp_copy_band_body(slot, y); ph_pop(); return r; }
 +static int dev_skip_bits(void) { static int v = -1; if (v < 0) { const char *e = getenv("PSX_GL_DEV_SKIP"); v = e ? atoi(e) : 0; } return v; }
 +/* D23V (Time to Kill): a redraw's wide band straight into the cache image:
-+ * the two margins from the wide surface and the centre from the canonical
-+ * surface. That centre is exactly what wide_blit_center would copy into the
++ * the two margins from the wide surface and the center from the canonical
++ * surface. That center is exactly what wide_blit_center would copy into the
 + * wide surface before the band copy (the same texels, nearest, 1:1), so the
 + * image is the same with one large copy fewer (on an Intel HD Graphics 5500
 + * about 0.66 ms of GPU a redraw went to the two copies), and the wide surface
 + * is not written, so nothing is saved for it or put back. Redraw sessions
-+ * only (the live surfaces keep their centre for everything else that reads
++ * only (the live surfaces keep their center for everything else that reads
 + * them). Developer PSX_REPLAY_BAND_DIRECT=0 keeps the two copies. */
 +static int rp_band_direct(int slot, GLuint src, int y) {
 +    static int on = -1;
@@ -10143,7 +10143,7 @@ index d0ccc3d5..2ebaae1d 100644
 +    const int S = s_scale > 0 ? s_scale : 1, y1 = y + s_rp_h - 1, rx = g_wide_off + native_w;
 +    mirror_drain();   /* D50: queued margin draws land before the copy, as in wide_blit_center */
 +    s_lz_overwrite = 0;
-+    if (g_wide_off > 0) {   /* D23M2: the margins and the centre are read */
++    if (g_wide_off > 0) {   /* D23M2: the margins and the center are read */
 +        lz_ensure(i, 0, y, g_wide_off - 1, y1, 0);
 +        lz_ensure(i, rx, y, g_wide_w - 1, y1, 0);
 +    }
@@ -10164,7 +10164,7 @@ index d0ccc3d5..2ebaae1d 100644
 +}
 +static int rp_copy_band_body(int slot, int y) {
 +    int S = s_scale > 0 ? s_scale : 1;
-+    /* D23M3 developer bound (wrong pictures): 32 skips the centre and band
++    /* D23M3 developer bound (wrong pictures): 32 skips the center and band
 +     * copies of render-thread redraws. */
 +    if ((dev_skip_bits() & 32) && s_rr_active) { rp_ensure_tex(slot, s_rp_w * S, s_rp_h * S); s_rp_valid[slot] = 1; s_rp_gen[slot]++; return 1; }
 +    GLuint src = 0;
@@ -10437,7 +10437,7 @@ index d0ccc3d5..2ebaae1d 100644
 +    gs_bind_fb(PSXGL_READ_FRAMEBUFFER, s_rp_fbo[slot]);
 +    gs_bind_fb(PSXGL_DRAW_FRAMEBUFFER, fbo);
 +    gs_disable(GL_SCISSOR_TEST);
-+    /* The centre 4:3, as the displayed VRAM picture a thumbnail otherwise has. */
++    /* The center 4:3, as the displayed VRAM picture a thumbnail otherwise has. */
 +    int sw = s_rp_th[slot] * 4 / 3;
 +    if (sw > s_rp_tw[slot]) sw = s_rp_tw[slot];
 +    const int sx = (s_rp_tw[slot] - sw) / 2;
@@ -10687,7 +10687,7 @@ index d0ccc3d5..2ebaae1d 100644
 +    uint64_t period = (uint64_t)((double)f / target);
 +    if (period == 0) return 0;
 +    if (s_rp_next_deadline == 0 || now > s_rp_next_deadline + period * 8u)
-+        s_rp_next_deadline = now;               /* start, or resynchronise */
++        s_rp_next_deadline = now;               /* start, or resynchronize */
 +    if (now < s_rp_next_deadline) {
 +        /* Between deadlines the provider may prepare images (at most every
 +         * 0.5 ms), so drawing them never delays a present. */
@@ -10970,7 +10970,7 @@ index d0ccc3d5..2ebaae1d 100644
 -    p_glUseProgram(0);
 +}
 +
-+/* Time to Kill D39B: the title's colour tint over the presented picture,
++/* Time to Kill D39B: the title's color tint over the presented picture,
 + * out = in * (1 - w) + rgb * w in display values (Duke3D palfrom), as one
 + * constant-alpha blended quad: exact weight, no shader of its own. Only the
 + * fitted picture is tinted; letterbox bars and bezels stay as they are. */
@@ -11133,7 +11133,7 @@ index d0ccc3d5..2ebaae1d 100644
 +                }
 +                {
 +                    /* D19K: the LOAD GAME image (thumbnail, steel text), placed by the menu in
-+                     * its 4:3 area (fractions), centred in the fitted picture: the rect
++                     * its 4:3 area (fractions), centered in the fitted picture: the rect
 +                     * this frame was presented in (D20B: a 4:3 menu frame in a window
 +                     * taller than the display aspect sat lower than the 16:9 fit). */
 +                    float r[4];
@@ -11244,7 +11244,7 @@ index d0ccc3d5..2ebaae1d 100644
      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, linear ? GL_LINEAR : GL_NEAREST);
      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, linear ? GL_LINEAR : GL_NEAREST);
 -    p_glUseProgram(s_present_prog);
-+    /* D08A44: a native picture may take the colour lookup; a drawable copy
++    /* D08A44: a native picture may take the color lookup; a drawable copy
 +     * (hold-last, v_flip 0) already has it. */
 +    const int lut = v_flip && s_present_lut_prog && present_lut_take();
 +    if (lut) {
@@ -11383,7 +11383,7 @@ index d0ccc3d5..2ebaae1d 100644
 +    int y0=(s_rr_active||!full)?disp_y:0, y1=(s_rr_active||!full)?disp_y+disp_h:VRAM_H;
 +    if(y0<0)y0=0; if(y1>VRAM_H)y1=VRAM_H;
 +    if(y1<=y0)return;
-+    lz_ensure(-1, base_x, y0, base_x + native_w - 1, y1 - 1, 0);   /* D23M2: the centre is read */
++    lz_ensure(-1, base_x, y0, base_x + native_w - 1, y1 - 1, 0);   /* D23M2: the center is read */
      /* Copy the canonical framebuffer column into the wide surface CENTRE over the
       * FULL VRAM height, not just the current display band [disp_y, disp_y+disp_h].
       * The wide surface holds BOTH vertical double-buffer bands (Ape flips
@@ -11600,9 +11600,9 @@ index d0ccc3d5..2ebaae1d 100644
 +    ph_init();
 +    ct_mark(0, 0);
 +    /* D23M2: while the stencil is stale (s_stencil_valid 0: rebuilt from
-+     * colour alpha before any mask test reads it) and depth is cleared by
++     * color alpha before any mask test reads it) and depth is cleared by
 +     * every redraw before its first host triangle, no redraw of this
-+     * snapshot reads its depth-stencil (rr_ds_skip): copy colour only.
++     * snapshot reads its depth-stencil (rr_ds_skip): copy color only.
 +     * Developer PSX_REPLAY_CAPTURE_DS=1 keeps the full copy. */
 +    static int cap_ds = -1;
 +    if (cap_ds < 0) { const char *e = getenv("PSX_REPLAY_CAPTURE_DS"); cap_ds = e && e[0] == '1'; }
@@ -11611,7 +11611,7 @@ index d0ccc3d5..2ebaae1d 100644
 +    /* D23V2: only the tiles written since this slot was last filled (see
 +     * cap_dirty), by runs along each tile row; the slot's depth-stencil too
 +     * when it is copied. A new slot, another scale, a slot last filled with
-+     * colour only and now wanted whole, or no glCopyImageSubData: the whole
++     * color only and now wanted whole, or no glCopyImageSubData: the whole
 +     * surface. Developer PSX_REPLAY_CAPTURE_INC=0 copies it whole always;
 +     * PSX_REPLAY_CAPTURE_CHECK=N reads both back after every Nth incremental
 +     * capture and counts the tiles that differ from a whole copy. */
@@ -11674,9 +11674,9 @@ index d0ccc3d5..2ebaae1d 100644
 +    if (inc) cap_check(s, hw, hh);
 +    rr_blit(s_raw_fbo, s->m_raw_fbo, VRAM_W, VRAM_H, GL_COLOR_BUFFER_BIT);
 +    /* D23V (Time to Kill): with the fast wide path every redraw takes its
-+     * band's centre from the canonical surface (rp_band_direct, or
-+     * wide_blit_center over the wide centre before the band copy), and
-+     * nothing else a redraw does reads a wide surface's centre: what lands
++     * band's center from the canonical surface (rp_band_direct, or
++     * wide_blit_center over the wide center before the band copy), and
++     * nothing else a redraw does reads a wide surface's center: what lands
 +     * there in a session is never shown. So only the two margin columns are
 +     * copied (on an Intel HD Graphics 5500 the capture was about 2.3 ms of
 +     * GPU a game frame). Developer PSX_REPLAY_CAPTURE_MARGINS=0 copies the
@@ -11807,7 +11807,7 @@ index d0ccc3d5..2ebaae1d 100644
 +        ph_init();
 +        ct_mark(1, 0);
 +        /* D23M2: with copy-on-read only the raw mirror is copied here; the
-+         * colour, depth-stencil and wide surfaces come tile by tile. */
++         * color, depth-stencil and wide surfaces come tile by tile. */
 +        static int snap_restore_env = -1;
 +        if (snap_restore_env < 0) { const char *e = getenv("PSX_REPLAY_SNAP_RESTORE"); snap_restore_env = !(e && e[0] == '0'); }
 +        const int lazy = lz_enabled() && snap_restore_env && rr_copy_image_on() && s_rr_ci_checked && !rr_check_enabled() && s->raw_tex && s->hr_tex && s->hr_rb && s->wide_w <= LZ_MAX_W;   /* D50E */
@@ -11968,7 +11968,7 @@ index d0ccc3d5..2ebaae1d 100644
 +        if (!make_fbo(&s_bank_fbo, s_foreign_tex, 0)) { s_bank_fbo = 0; return 0; }
 +        s_bank_fbo_tex = s_foreign_tex;
 +    }
-+    /* The image's 4:3 picture: the wide band's centre, else all of it. */
++    /* The image's 4:3 picture: the wide band's center, else all of it. */
 +    const int S = s_scale > 0 ? s_scale : 1, tw = s_rp_tw[slot], th = s_rp_th[slot];
 +    int px = 0, pw = tw;
 +    if (g_wide_w > 0 && g_wide_off > 0 && tw == g_wide_w * S) { px = g_wide_off * S; pw = (g_wide_w - 2 * g_wide_off) * S; }
@@ -12029,7 +12029,7 @@ index d0ccc3d5..2ebaae1d 100644
 +}
 diff --git a/runtime/src/gpu_probe.c b/runtime/src/gpu_probe.c
 new file mode 100644
-index 00000000..2bee8de5
+index 00000000..aa026409
 --- /dev/null
 +++ b/runtime/src/gpu_probe.c
 @@ -0,0 +1,249 @@
@@ -12138,7 +12138,7 @@ index 00000000..2bee8de5
 +    "  uv=p*0.5+0.5+vec2(layer*0.013,layer*0.007);\n"
 +    "  gl_Position=vec4(p,0.0,1.0);\n"
 +    "}\n";
-+/* Shaped like the scene shader: an indexed-colour style nearest fetch, a
++/* Shaped like the scene shader: an indexed-color style nearest fetch, a
 + * texel-0 discard, a linear lightmap fetch and a few dynamic-light terms. */
 +static const char *FS =
 +    "#version 330 core\n"
@@ -12520,7 +12520,7 @@ index 5f66e0a9..b8b8c751 100644
      return 0;
  }
 diff --git a/runtime/src/host_osd.c b/runtime/src/host_osd.c
-index 62c387d0..b232d052 100644
+index 62c387d0..675b2217 100644
 --- a/runtime/src/host_osd.c
 +++ b/runtime/src/host_osd.c
 @@ -11,19 +11,20 @@
@@ -13089,7 +13089,7 @@ index 62c387d0..b232d052 100644
 +static int console_draw_row(long long row, const char *text, int skip, uint32_t *buf, int bottom, int min_top,
 +                            int *th_out) {
 +    int tw = 0, th = 0;
-+    /* D26L2: syntax colours. The prompt's command line is classified on its
++    /* D26L2: syntax colors. The prompt's command line is classified on its
 +     * own (skip: the "> " before it), with the caret's word still being typed. */
 +    uint32_t tints[CONSOLE_VIS_BYTES];
 +    int tinted = 0;
@@ -13615,7 +13615,7 @@ index 62c387d0..b232d052 100644
              int x = (lw > dw + margin) ? (lw - dw - margin) : margin;
 diff --git a/runtime/src/host_profiler.c b/runtime/src/host_profiler.c
 new file mode 100644
-index 00000000..e4e2b9f5
+index 00000000..d22414a4
 --- /dev/null
 +++ b/runtime/src/host_profiler.c
 @@ -0,0 +1,268 @@
@@ -13626,12 +13626,12 @@ index 00000000..e4e2b9f5
 + * one line per sampled program counter: "count offset" where offset is
 + * relative to the executable's load base (symbolize with addr2line -f -e EXE).
 + * PSX_PROF_WALL=1 samples every 1 ms of wall time instead, so time the thread
-+ * spends blocked (GPU synchronisation, sleeps) is counted where it waits.
++ * spends blocked (GPU synchronization, sleeps) is counted where it waits.
 + * PSX_PROF_STACKS=FILE also keeps each sample's call stack (executable frames,
 + * innermost first; one "#stack" line per sample) for inclusive attribution.
 + * PSX_PROF_GUEST=1 (with PSX_PROF_STACKS) also keeps the guest $ra, $sp and
 + * the 256 words above $sp at each sample ("ra=.. sp=.. g=w,w,..." after the
-+ * host frames), so an analyser can rebuild guest callers: generated calls
++ * host frames), so an analyzer can rebuild guest callers: generated calls
 + * return through the dispatcher, so the host stack does not hold them (D17BF7).
 + * Thread CPU-clock timers fire at the kernel tick at best, so CPU-time
 + * profiles undercount at short intervals; compare shares, not totals.
@@ -14123,7 +14123,7 @@ index 3a43a141..2d9ed690 100644
              if (horizon_kind == 2) {
                  s_extra_horizon_hits++;
 diff --git a/runtime/src/main.cpp b/runtime/src/main.cpp
-index fe317583..d2a55a91 100644
+index fe317583..2bc9deb1 100644
 --- a/runtime/src/main.cpp
 +++ b/runtime/src/main.cpp
 @@ -5,6 +5,9 @@
@@ -15075,7 +15075,7 @@ index fe317583..d2a55a91 100644
 +
 +/* Time to Kill D13: the fullscreen kind the fullscreen key (F11) enters from a windowed
 + * launch (1 borderless, 2 exclusive), the last windowed width seen (0 while
-+ * maximised = fit the display, -1 = none yet), and the launcher's state file. */
++ * maximized = fit the display, -1 = none yet), and the launcher's state file. */
 +static int         s_fullscreen_target = 1;
 +static int         s_last_windowed_w   = -1;
 +static std::string s_presentation_state_path;
@@ -15291,7 +15291,7 @@ index fe317583..d2a55a91 100644
 +            }
 +            refresh_widescreen_projection();
 +            /* A plain window takes the new shape at its width; fullscreen and
-+             * maximised windows letterbox it. */
++             * maximized windows letterbox it. */
 +            if (sdl_window && !(SDL_GetWindowFlags(sdl_window) &
 +                                (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED))) {
 +                int w = 0, h = 0;
@@ -16101,7 +16101,7 @@ index fe317583..d2a55a91 100644
 +                    }
                  }
 -                host_osd_set_status(osd);
-             }
+-            }
 -            if (fps_telemetry_log_enabled()) {
 -                std::fprintf(stderr,
 -                    "[GUEST] vblank=%.2f Hz nominal=%.2f speed=%.3fx realtime=%.3f "
@@ -16141,7 +16141,7 @@ index fe317583..d2a55a91 100644
 -            } else {
 -                std::fprintf(stderr, "[FPS] game: %.1f fps (%.2fx) | frames: %llu\n",
 -                             fps, speed, (unsigned long long)s_frame_count);
--            }
+             }
 -            std::fflush(stderr);
 -            s_fps_last_time = now;
 -            s_fps_last_frame = s_frame_count;
@@ -16758,10 +16758,10 @@ index fe317583..d2a55a91 100644
 +                          (int)(pad_w * sizeof(uint32_t)));
      }
 -#endif
- 
+-
 -    bool manual_turbo_active = false;
 -    bool turbo_load_paced = false;
--
+ 
 -    /* Manual fast-forward: bounded by default so the game visibly advances and
 -     * audio is less hostile. PSX_FAST_FORWARD_SPEED=2..16 changes the cap;
 -     * PSX_FAST_FORWARD_SPEED=max restores the old unbounded simulation rate. */
@@ -16856,7 +16856,7 @@ index fe317583..d2a55a91 100644
 +    SDL_RenderClear(sdl_renderer);
 +    SDL_RenderCopy(sdl_renderer, sdl_texture, &src, &dst);
 +    host_osd_draw_sdl(sdl_renderer);
-+    /* Fulfil a staged present_shot here: after RenderCopy + OSD, before
++    /* Fulfill a staged present_shot here: after RenderCopy + OSD, before
 +     * RenderPresent, the renderer holds exactly the composed frame the player
 +     * sees — including the logical-size aspect fit that every buffer-level
 +     * capture misses. Reading back costs a GPU sync, so it only runs when a
@@ -17496,7 +17496,7 @@ index fe317583..d2a55a91 100644
 +                    } else {
 +                        /* If the configured mode is "off", the hotkey still
 +                         * needs a mode to switch INTO — default to borderless,
-+                         * matching the historical (pre-tri-state) behaviour. */
++                         * matching the historical (pre-tri-state) behavior. */
 +                        Uint32 target = psx_fullscreen_flag_for_mode(g_fullscreen);
 +                        if (target == 0) target = SDL_WINDOW_FULLSCREEN_DESKTOP;
 +                        const int kind = g_fullscreen ? g_fullscreen : s_fullscreen_target;
@@ -17940,12 +17940,12 @@ index fe317583..d2a55a91 100644
 +                runtime_perf_section_end(perf_start,
 +                                         &g_runtime_perf.pacer_ticks);
 +                latency_ring_mark(LAT_PACED);
-+            }
+             }
 +            turbo_skip = (turbo_skip + 1) % present_every;
 +            if (turbo_skip != 0) {
 +                ep.skip_pace = 1;
 +                return ep;  /* skip render this frame */
-             }
++            }
 +        } else {
 +            turbo_skip = 0;
 +            turbo_was_down = 0;
@@ -18033,18 +18033,6 @@ index fe317583..d2a55a91 100644
 +            ep.skip_pace = 1;
 +            return ep;
 +        }
-+    }
-+
-+    /* FMV auto-skip: run uncapped (no wall-clock pacing) and suppress nearly all
-+     * presents so the fast-forwarded movie is invisible. Present 1-in-30 only so
-+     * the window keeps pumping and never looks hung during the brief skip. */
-+    if (fmv_skip_active) {
-+        const int FMV_PRESENT_EVERY = 30;
-+        s_fmv_skip_present_skip = (s_fmv_skip_present_skip + 1) % FMV_PRESENT_EVERY;
-+        if (s_fmv_skip_present_skip != 0) {
-+            ep.skip_pace = 1;
-+            return ep;
-+        }
      }
  
 -    /* FMV (24-bit) frames are authored 4:3 with no GTE squash to compensate
@@ -18060,35 +18048,7 @@ index fe317583..d2a55a91 100644
 -        if (content_h < 1) content_h = 1;
 -        dst.y = (dst_h - content_h) / 2;
 -        dst.h = content_h;
-+    /* Netplay FMV: present 1 of every N depth24 vblanks while MDEC is hot.
-+     * §98: default N=2 (was 4). 1/4 made present_gap_p95≈80–100 ms look like
-+     * hitches; SW scanout is batched so 1/2 is affordable. Admit + wall pace
-+     * still run every tick. During MDEC-idle cutover present every frame.
-+     * Override: PSX_NET_FMV_PRESENT_DIV (1=every frame, 2=default, 4=legacy). */
-+    if (psx_netplay_active() && gpu_display_is_depth24() &&
-+        mdec_recently_active(8)) {
-+        static int s_fmv_present_div = -1;
-+        int div;
-+        if (s_fmv_present_div < 0) {
-+            const char *e = getenv("PSX_NET_FMV_PRESENT_DIV");
-+            unsigned v = 2u;
-+            if (e && e[0] && sscanf(e, "%u", &v) == 1 && v >= 1u && v <= 8u)
-+                s_fmv_present_div = (int)v;
-+            else
-+                s_fmv_present_div = 2;
-+        }
-+        div = s_fmv_present_div;
-+        if (div <= 1) {
-+            s_netplay_depth24_present_skip = 0;
-+        } else if (s_netplay_depth24_present_skip > 0) {
-+            s_netplay_depth24_present_skip--;
-+            return ep;
-+        } else {
-+            s_netplay_depth24_present_skip = div - 1;
-+        }
-+    } else {
-+        s_netplay_depth24_present_skip = 0;
-     }
+-    }
 -    /* Match GL depth24 nearest present — linear AA fringes short FMV bands
 -     * into the pad/unwritten row. Restore AA scale mode for 15-bit frames. */
 -    {
@@ -18099,31 +18059,15 @@ index fe317583..d2a55a91 100644
 -                                    want_nearest ? SDL_ScaleModeNearest
 -                                                 : SDL_ScaleModeLinear);
 -            s_sw_scale_nearest = want_nearest;
-+
-+    /* Offline wall-clock pacing before present. Skipped when driver vsync
-+     * owns cadence (~60 Hz panel) so the two waits cannot double-block.
-+     * Netplay paces in the epilogue AFTER present so Swap overlaps the
-+     * peer's guest quantum. Self-check replay runs uncapped like netplay
-+     * resim. */
-+    if (!psx_netplay_active() && !psx_selfcheck_resim_active()) {
-+        uint64_t perf_start = runtime_perf_section_begin();
-+        present_track_video_standard();
-+        if (!manual_turbo_active && !turbo_load_paced && present_should_wall_pace())
-+            frame_pacer_wait(&s_frame_pacer, present_effective_frame_period_ms());
-+        runtime_perf_section_end(perf_start, &g_runtime_perf.pacer_ticks);
-+        latency_ring_mark(LAT_PACED);
-+
-+        /* Low-latency input: the early sample above is now ~one pacer-wait old.
-+         * Refresh the device state and re-sample right before present so the next
-+         * CPU frame reads near-fresh input (the dominant input->photon cost on a
-+         * vsync-light box). Re-stamp the ring's input mark to measure from here.
-+         * Self-check record keeps pads boundary-latched (netplay tick
-+         * semantics) — the mid-frame re-sample would fork the resim. */
-+        if (g_low_latency_input && !psx_selfcheck_input_locked()) {
-+            SDL_GameControllerUpdate();  /* refresh pad state after the wait */
-+            SDL_PumpEvents();            /* refresh keyboard state */
-+            sample_pad_into_sio(override);
-+            latency_ring_restamp_input();
++    /* FMV auto-skip: run uncapped (no wall-clock pacing) and suppress nearly all
++     * presents so the fast-forwarded movie is invisible. Present 1-in-30 only so
++     * the window keeps pumping and never looks hung during the brief skip. */
++    if (fmv_skip_active) {
++        const int FMV_PRESENT_EVERY = 30;
++        s_fmv_skip_present_skip = (s_fmv_skip_present_skip + 1) % FMV_PRESENT_EVERY;
++        if (s_fmv_skip_present_skip != 0) {
++            ep.skip_pace = 1;
++            return ep;
          }
      }
 -    /* Always clear black: hot-path RenderClear used to inherit the backend
@@ -18160,6 +18104,120 @@ index fe317583..d2a55a91 100644
 -                SDL_DestroySurface(conv);
 -            }
 +
++    /* Netplay FMV: present 1 of every N depth24 vblanks while MDEC is hot.
++     * §98: default N=2 (was 4). 1/4 made present_gap_p95≈80–100 ms look like
++     * hitches; SW scanout is batched so 1/2 is affordable. Admit + wall pace
++     * still run every tick. During MDEC-idle cutover present every frame.
++     * Override: PSX_NET_FMV_PRESENT_DIV (1=every frame, 2=default, 4=legacy). */
++    if (psx_netplay_active() && gpu_display_is_depth24() &&
++        mdec_recently_active(8)) {
++        static int s_fmv_present_div = -1;
++        int div;
++        if (s_fmv_present_div < 0) {
++            const char *e = getenv("PSX_NET_FMV_PRESENT_DIV");
++            unsigned v = 2u;
++            if (e && e[0] && sscanf(e, "%u", &v) == 1 && v >= 1u && v <= 8u)
++                s_fmv_present_div = (int)v;
++            else
++                s_fmv_present_div = 2;
+         }
+-#else
+-        /* Size the buffer from the renderer's REAL output, not from a
+-         * viewport*scale reconstruction: SDL_RenderReadPixels(NULL) fills the
+-         * current viewport, and deriving that region from
+-         * SDL_RenderGetViewport x SDL_RenderGetScale rounds independently of
+-         * what SDL actually writes. The output size is a hard upper bound, so
+-         * a full-output allocation cannot be overrun whatever SDL picks. */
+-        int rw = 0, rh = 0;
+-        if (SDL_GetRendererOutputSize(sdl_renderer, &rw, &rh) == 0 && rw > 0 && rh > 0) {
+-            SDL_Rect vp; SDL_RenderGetViewport(sdl_renderer, &vp);
+-            float sx = 1.0f, sy = 1.0f; SDL_RenderGetScale(sdl_renderer, &sx, &sy);
+-            ow = (int)(vp.w * sx); oh = (int)(vp.h * sy);
+-            if (ow <= 0 || ow > rw) ow = rw;
+-            if (oh <= 0 || oh > rh) oh = rh;
+-            packed = (uint8_t *)std::malloc((size_t)rw * rh * 3);   /* upper bound */
+-            if (packed && SDL_RenderReadPixels(sdl_renderer, NULL,
+-                                               SDL_PIXELFORMAT_RGB24,
+-                                               packed, ow * 3) != 0) {
+-                std::free(packed); packed = NULL;
+-            }
++        div = s_fmv_present_div;
++        if (div <= 1) {
++            s_netplay_depth24_present_skip = 0;
++        } else if (s_netplay_depth24_present_skip > 0) {
++            s_netplay_depth24_present_skip--;
++            return ep;
++        } else {
++            s_netplay_depth24_present_skip = div - 1;
+         }
+-#endif
+-        int wrote = 0;
+-        if (packed && ow > 0 && oh > 0) {
+-            FILE *pf = std::fopen(shot_path, "wb");
+-            if (pf) {
+-                wrote = png_write_rgb(pf, packed, (uint32_t)ow, (uint32_t)oh);
+-                std::fclose(pf);
+-            }
++    } else {
++        s_netplay_depth24_present_skip = 0;
++    }
++
++    /* Offline wall-clock pacing before present. Skipped when driver vsync
++     * owns cadence (~60 Hz panel) so the two waits cannot double-block.
++     * Netplay paces in the epilogue AFTER present so Swap overlaps the
++     * peer's guest quantum. Self-check replay runs uncapped like netplay
++     * resim. */
++    if (!psx_netplay_active() && !psx_selfcheck_resim_active()) {
++        uint64_t perf_start = runtime_perf_section_begin();
++        present_track_video_standard();
++        if (!manual_turbo_active && !turbo_load_paced && present_should_wall_pace())
++            frame_pacer_wait(&s_frame_pacer, present_effective_frame_period_ms());
++        runtime_perf_section_end(perf_start, &g_runtime_perf.pacer_ticks);
++        latency_ring_mark(LAT_PACED);
++
++        /* Low-latency input: the early sample above is now ~one pacer-wait old.
++         * Refresh the device state and re-sample right before present so the next
++         * CPU frame reads near-fresh input (the dominant input->photon cost on a
++         * vsync-light box). Re-stamp the ring's input mark to measure from here.
++         * Self-check record keeps pads boundary-latched (netplay tick
++         * semantics) — the mid-frame re-sample would fork the resim. */
++        if (g_low_latency_input && !psx_selfcheck_input_locked()) {
++            SDL_GameControllerUpdate();  /* refresh pad state after the wait */
++            SDL_PumpEvents();            /* refresh keyboard state */
++            sample_pad_into_sio(override);
++            latency_ring_restamp_input();
+         }
+-        std::free(packed);
+-        present_shot_done(wrote);
+     }
+-    /* §33: remember active rect for resim hold-last (not full 640x512). */
+-    s_sw_hold_src = src;
+-    s_sw_hold_dst = dst;
+-    s_sw_hold_valid = 1;
+ 
+-    /* Vsync self-heal. PRESENTVSYNC is only armed when driver vsync owns
+-     * cadence; the wall-clock pacer otherwise holds 59.94 Hz. Under some
+-     * driver states (observed: NVIDIA GL with the swap queue wedged)
+-     * SwapBuffers blocks ~1.5 s per present, dragging the whole
+-     * emulation to ~0.7 fps for minutes (freeze dump 1781045865:
+-     * 8/8 main-thread samples inside wglSwapBuffers). If presents
+-     * block pathologically several times in a row, drop driver vsync
+-     * for the rest of the session; wall-clock pacing takes over. */
+-    {
+-        latency_ring_mark(LAT_SWAP_BEGIN);
+-        const Uint64 t0 = SDL_GetPerformanceCounter();
+-        SDL_RenderPresent(sdl_renderer);
+-        const Uint64 t1 = SDL_GetPerformanceCounter();
+-        latency_ring_mark(LAT_SWAP_END);
+-        netplay_note_present();
+-        const Uint64 freq = SDL_GetPerformanceFrequency();
+-        const Uint64 present_ms = (t1 >= t0 && freq) ? ((t1 - t0) * 1000u) / freq : 0;
+-        if (!g_present_vsync_disabled && present_ms > 250) {
+-            g_present_slow_count++;
+-            if (g_present_slow_count >= 3 &&
+-                SDL_RenderSetVSync(sdl_renderer, 0) == 0) {
+-                g_present_vsync_disabled = 1;
+-            }
 +    /* Mod hooks. Run after all normal input sampling. */
 +    mod_call_frame_hooks();
 +
@@ -18184,27 +18242,7 @@ index fe317583..d2a55a91 100644
 +            g_ws_engaged = true;
 +            g_ws_projection_mode = -1;
 +            refresh_widescreen_projection();
-         }
--#else
--        /* Size the buffer from the renderer's REAL output, not from a
--         * viewport*scale reconstruction: SDL_RenderReadPixels(NULL) fills the
--         * current viewport, and deriving that region from
--         * SDL_RenderGetViewport x SDL_RenderGetScale rounds independently of
--         * what SDL actually writes. The output size is a hard upper bound, so
--         * a full-output allocation cannot be overrun whatever SDL picks. */
--        int rw = 0, rh = 0;
--        if (SDL_GetRendererOutputSize(sdl_renderer, &rw, &rh) == 0 && rw > 0 && rh > 0) {
--            SDL_Rect vp; SDL_RenderGetViewport(sdl_renderer, &vp);
--            float sx = 1.0f, sy = 1.0f; SDL_RenderGetScale(sdl_renderer, &sx, &sy);
--            ow = (int)(vp.w * sx); oh = (int)(vp.h * sy);
--            if (ow <= 0 || ow > rw) ow = rw;
--            if (oh <= 0 || oh > rh) oh = rh;
--            packed = (uint8_t *)std::malloc((size_t)rw * rh * 3);   /* upper bound */
--            if (packed && SDL_RenderReadPixels(sdl_renderer, NULL,
--                                               SDL_PIXELFORMAT_RGB24,
--                                               packed, ow * 3) != 0) {
--                std::free(packed); packed = NULL;
--            }
++        }
 +    } else {
 +        refresh_widescreen_projection();
 +    }
@@ -18235,52 +18273,14 @@ index fe317583..d2a55a91 100644
 +        if (psx_netplay_rb_fmv_media_active()) {
 +            netplay_hold_last_present_tick();
 +            return ep;
-         }
--#endif
--        int wrote = 0;
--        if (packed && ow > 0 && oh > 0) {
--            FILE *pf = std::fopen(shot_path, "wb");
--            if (pf) {
--                wrote = png_write_rgb(pf, packed, (uint32_t)ow, (uint32_t)oh);
--                std::fclose(pf);
--            }
++        }
 +        if (!beyond_shown && !netplay_replay_catchup_should_live_present(rem)) {
 +            netplay_hold_last_present_tick();
 +            return ep;
          }
--        std::free(packed);
--        present_shot_done(wrote);
 +        /* Fall through to real VRAM present (new frame, or wall-clock gate). */
-     }
--    /* §33: remember active rect for resim hold-last (not full 640x512). */
--    s_sw_hold_src = src;
--    s_sw_hold_dst = dst;
--    s_sw_hold_valid = 1;
--
--    /* Vsync self-heal. PRESENTVSYNC is only armed when driver vsync owns
--     * cadence; the wall-clock pacer otherwise holds 59.94 Hz. Under some
--     * driver states (observed: NVIDIA GL with the swap queue wedged)
--     * SwapBuffers blocks ~1.5 s per present, dragging the whole
--     * emulation to ~0.7 fps for minutes (freeze dump 1781045865:
--     * 8/8 main-thread samples inside wglSwapBuffers). If presents
--     * block pathologically several times in a row, drop driver vsync
--     * for the rest of the session; wall-clock pacing takes over. */
-     {
--        latency_ring_mark(LAT_SWAP_BEGIN);
--        const Uint64 t0 = SDL_GetPerformanceCounter();
--        SDL_RenderPresent(sdl_renderer);
--        const Uint64 t1 = SDL_GetPerformanceCounter();
--        latency_ring_mark(LAT_SWAP_END);
--        netplay_note_present();
--        const Uint64 freq = SDL_GetPerformanceFrequency();
--        const Uint64 present_ms = (t1 >= t0 && freq) ? ((t1 - t0) * 1000u) / freq : 0;
--        if (!g_present_vsync_disabled && present_ms > 250) {
--            g_present_slow_count++;
--            if (g_present_slow_count >= 3 &&
--                SDL_RenderSetVSync(sdl_renderer, 0) == 0) {
--                g_present_vsync_disabled = 1;
--            }
--        }
++    }
++    {
 +        /* Raise the display watermark for any frame that falls through to a
 +         * real present (live or Replay). Hold-last paths return above and
 +         * never raise it. */
@@ -18335,7 +18335,7 @@ index fe317583..d2a55a91 100644
 +    /* Time to Kill D13: launcher-owned presentation. -1 = not set on the CLI. */
 +    int         cli_internal_scale = -1;     /* 1..SW_MAX_INTERNAL_SCALE */
 +    int         cli_display_mode   = -1;     /* 0 windowed, 1 borderless, 2 exclusive */
-+    int         cli_window_width   = -1;     /* 0 = fit the display (maximise) */
++    int         cli_window_width   = -1;     /* 0 = fit the display (maximize) */
 +    int         cli_output_filter  = -1;     /* 0 nearest, 1 linear */
 +    int         cli_fullscreen_target = -1;  /* 1 borderless, 2 exclusive (F11 target) */
      std::vector<std::string> cli_path_arg_storage;
@@ -18517,7 +18517,7 @@ index fe317583..d2a55a91 100644
       * PSX_EXIT_HALT set, halt-and-serve here instead of shutting down so the
       * still-loaded overlays + full guest state are live-inspectable over TCP. */
 diff --git a/runtime/src/memory.c b/runtime/src/memory.c
-index 9d55ad16..507edbb3 100644
+index 9d55ad16..b3372194 100644
 --- a/runtime/src/memory.c
 +++ b/runtime/src/memory.c
 @@ -8,12 +8,14 @@
@@ -19149,7 +19149,7 @@ index 9d55ad16..507edbb3 100644
 + * not restored is filled with end-of-list
 + * packet headers (0x00FFFFFF): a stale ordering-table link from the loaded RAM
 + * then ends the list instead of walking another frame's packets, which could
-+ * draw garbage or upload into VRAM (wrong textures and colours until the level
++ * draw garbage or upload into VRAM (wrong textures and colors until the level
 + * reloads them, or a halt on an unknown GP0 command). States without the
 + * section (older saves) get the same fill. */
 +static const char *s_modmem_outcome = "none";
@@ -20302,7 +20302,7 @@ index 654f4ca4..b78f41fd 100644
 +    return corners;
 +}
 diff --git a/runtime/src/psx_cycles.c b/runtime/src/psx_cycles.c
-index 1057093f..344b36eb 100644
+index 1057093f..f40e839f 100644
 --- a/runtime/src/psx_cycles.c
 +++ b/runtime/src/psx_cycles.c
 @@ -21,26 +21,41 @@
@@ -20543,7 +20543,7 @@ index 1057093f..344b36eb 100644
 +    int mem_ok = stores == 0;
 +    uint32_t mem_addr = 0, mem_val = 0;
 +    static int mem_rule = -1;
-+    /* Opt-in (PSX_IDLE_MEM=1): device and MMIO behaviour stay identical, but
++    /* Opt-in (PSX_IDLE_MEM=1): device and MMIO behavior stay identical, but
 +     * the interrupt can land at a different instruction of the loop, so saved
 +     * registers in dead stack memory differ until overwritten. */
 +    if (mem_rule < 0) { const char *v = getenv("PSX_IDLE_MEM"); mem_rule = v && v[0] == '1'; }
@@ -23556,7 +23556,7 @@ index 00000000..09a158cb
 +#endif
 diff --git a/runtime/src/render_worker.c b/runtime/src/render_worker.c
 new file mode 100644
-index 00000000..45b6c5d6
+index 00000000..51629aca
 --- /dev/null
 +++ b/runtime/src/render_worker.c
 @@ -0,0 +1,1094 @@
@@ -23632,7 +23632,7 @@ index 00000000..45b6c5d6
 +
 +/* D23AF3 (psx_obs.h): observability-only objects, registered by constructors
 + * in their own files. Only the whole pages inside an object are kept, so a
-+ * neighbour sharing its first or last page is never affected. */
++ * neighbor sharing its first or last page is never affected. */
 +#include "psx_obs.h"
 +#define OBS_MAX 64
 +static struct { uintptr_t lo, hi; const char *name; } s_obs[OBS_MAX];

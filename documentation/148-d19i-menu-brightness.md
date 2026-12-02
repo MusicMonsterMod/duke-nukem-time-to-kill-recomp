@@ -27,7 +27,7 @@ Gameplay frames are drawn in two chains:
 Our pages were drawn at the composition entry (`game_menu_frame`, from D19),
 so their glyphs went into the world's chain: under the darkening quad and
 behind nearer world polygons. Glyph prims are opaque textured quads with
-colour 0x80 (`0x8008b210`), so the dimming came only from the quad.
+color 0x80 (`0x8008b210`), so the dimming came only from the quad.
 
 ## Change
 
@@ -70,7 +70,7 @@ Brightest tenth of the orange text pixels (mean RGB):
 | Death list | - | 255, 187, 68 | 255, 180, 46 |
 | CONFIRM CONTINUE | - | 255, 187, 67 | 255, 187, 68 |
 
-- The paused world is darkened as before: mean colour of two text-free
+- The paused world is darkened as before: mean color of two text-free
   regions identical in the original, D19H and D19I images.
 - 120 Hz, 24 presents each: opening the pause list, moving, the briefing,
   OPTIONS and the death list show no image without the text. RESUME shows

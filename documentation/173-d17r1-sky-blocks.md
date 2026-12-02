@@ -6,7 +6,7 @@ sky artifacting while looking up/down and turning in medieval UI slot 2 (with a
 possible camera jerk) and LEVEL01 UI slot 8. The user's recording
 (`research/screencaps/Video_2026-10-21_07-02-29.mp4`, 13 s, medieval canal,
 first person) shows the clouds cut into screen-aligned, stair-stepped blocks:
-where a block is missing, only the flat sky-colour fill and the backdrop
+where a block is missing, only the flat sky-color fill and the backdrop
 gradient show. Looking further up, the blocks fill in again.
 
 ## Finding
@@ -122,6 +122,6 @@ hashes verified: slot 2 = file 01 `756b0e15...`, slot 8 = file 07
   recording shows the blocks, not a separate jerk. If it remains after this
   fix it belongs with D17B.
 - The sky's own geometry is unchanged: a view that shows the original's black
-  overhead (city levels without a fill colour, note 172) stays as it was.
+  overhead (city levels without a fill color, note 172) stays as it was.
 - Host packets past 128 KB in one frame still fall back to the original path;
   the heaviest sampled frame used about 50 KB.

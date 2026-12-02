@@ -19,7 +19,7 @@ display), 4x, exclusive fullscreen, VSYNC ON. UI slot 1 (level 7 tunnel,
   session (2026-11-15 00:02) is a one-minute check of level 7.
 - A/B on a private copy of the D50G spot (UI slot 6) with a temporary build
   of the pre-D50G code (180 Hz, offscreen, shots every 0.3 s): the
-  overwritten packets show as wrong colours and textures on world polygons
+  overwritten packets show as wrong colors and textures on world polygons
   (lava turning flat green or flat orange), moving with the camera; not fixed
   translucent stripes. In UI slot 1's tunnel no stand-in is drawn at all
   (stand-in draw counter 0 over a 40 s walk with the pre-D50G build).
@@ -112,7 +112,7 @@ walking 70 s, one game at a time, closed through the debug port; no
 
 The cost of tear-free presents at 180: about 1-2 % of presents show one
 refresh later (a repeated refresh, 8-12 ms interval) and a few short swap
-waits; the game rate is unchanged. VSYNC OFF keeps the old behaviour.
+waits; the game rate is unchanged. VSYNC OFF keeps the old behavior.
 
 ## 7. Vanilla and other checks
 

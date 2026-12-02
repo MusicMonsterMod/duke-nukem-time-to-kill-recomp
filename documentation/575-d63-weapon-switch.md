@@ -34,7 +34,7 @@ were far too long; the new gun should appear in under 500 ms.
 
 ## Research (local, clean room)
 
-Behaviour and timing only, no code taken (reports in `research/d63/`, private
+Behavior and timing only, no code taken (reports in `research/d63/`, private
 artifact page "Time to Kill Weapon Switching"):
 
 | Game | Put away | Draw | First shot | Motion |

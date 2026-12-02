@@ -16,8 +16,8 @@ faces only), and a source:
   art    the project's own painting (recomp/assets/hidden-levels), uploaded
          and drawn through a CLUT of the level's own;
   drak   (True Grit's totem head, user 2026-11-26: texture the head like
-         one of the Draks, coloured to match the totem pole) the lizard guardian's own head profile
-         and scales from True Grit's raw image, recoloured by brightness into
+         one of the Draks, colored to match the totem pole) the lizard guardian's own head profile
+         and scales from True Grit's raw image, recolored by brightness into
          the totem's gold ramp (CLUT 0x1438), with UVs projected from the
          head's vertices (DB04MOD.BIN): side faces take the profile (snout
          forward), the top, underside and back the scales.
@@ -146,7 +146,7 @@ def model_mesh(mod, ident):
 
 
 def texels(vram, x0, u0, v0, w, h, clut):
-    """Colours (15-bit) of a 4-bit texture box through its CLUT."""
+    """Colors (15-bit) of a 4-bit texture box through its CLUT."""
     cx, cy = (clut & 0x3f) * 16, clut >> 6
     out = []
     for v in range(v0, v0 + h):
@@ -164,7 +164,7 @@ def drak_block(vram, ramp_clut):
     """The head block, 32x32 4-bit (8x32 words): profile on top, scales below, in the ramp's order."""
     cx, cy = (ramp_clut & 0x3f) * 16, ramp_clut >> 6
     ramp = [luma(vram.px(cx + i, cy)) for i in range(16)]
-    usable = [i for i in range(16) if vram.px(cx + i, cy)]   # colour 0 is transparent
+    usable = [i for i in range(16) if vram.px(cx + i, cy)]   # color 0 is transparent
     profile = texels(vram, *DRAK_PROFILE)
     x0, u0, v0, w, h, clut = DRAK_SCALES
     scales = texels(vram, x0, u0, v0, w, h, clut)
@@ -236,7 +236,7 @@ def art_words(name, w, h):
         raise SystemExit(f'{name}: expected a {4 * w}x{h} indexed image')
     px = list(img.getdata())
     if max(px) > 15:
-        raise SystemExit(f'{name}: more than 16 colours')
+        raise SystemExit(f'{name}: more than 16 colors')
     return [sum(px[y * 4 * w + 4 * i + k] << (4 * k) for k in range(4)) for y in range(h) for i in range(w)]
 
 

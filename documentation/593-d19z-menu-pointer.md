@@ -13,7 +13,7 @@ goes), [D19F / D19F1](590-d19f-pc-prompt-icons.md) (prompts) and
 ## Design
 
 **Hotspots drawn with the page.** Each Modernized page records, while it
-draws, where its targets are, in menu units (the text call's own centred
+draws, where its targets are, in menu units (the text call's own centered
 space, `Geometry` x0 .. x0 + w, y0 .. y0 + h): rows, slider tracks, scroll
 bar arrows and grooves, prompts and buttons. The list is swapped in when the
 page finishes (`hot_begin` / `hot_end` in `draw_page` and `stats_flip`), with
@@ -21,15 +21,15 @@ the page, screen, first row and KEY BINDINGS wait state it was drawn for. The
 pointer only uses a list that matches the page now on screen, so a stale list
 from a page just left is never hit. Widths come from the game's own width
 call (`fn_width`), so every target follows the text it covers; heights use
-the lettering's height (small font 9, menu font 13 units) centred in its row
-place, so neighbouring rows meet without dead gaps.
+the lettering's height (small font 9, menu font 13 units) centered in its row
+place, so neighboring rows meet without dead gaps.
 
 **Window to menu units.** The presenter notes the picture rect of every
 present that shows one, with the drawable size (`host_osd_note_picture`: GL
 `pres_record`, and the SDL software path's logical presentation rect). The
 input layer keeps the pointer as fractions of the window (points), so window
 points, drawable pixels and HiDPI scaling cancel out. The menu area is the
-4:3 rectangle of the picture's height, centred in the picture, as
+4:3 rectangle of the picture's height, centered in the picture, as
 `ttk_menu_thumb_image` places the LOAD GAME image; menu x = x0 + (X - ax) *
 w / aw, y = y0 + (Y - py) * h / ph.
 
@@ -44,7 +44,7 @@ press goes to the capture as before (it binds LEFT MOUSE) and its place is
 kept (`input_captured_key_at`). The menu reads all of this at its usual pad
 read (`menu_owns_keys`, `MenuKeys::pointer`).
 
-**Behaviour (game_menu `pointer_input`).**
+**Behavior (game_menu `pointer_input`).**
 
 | Pointer | What happens |
 | --- | --- |

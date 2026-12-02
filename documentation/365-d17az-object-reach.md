@@ -58,7 +58,7 @@ distance, unified geometry, Polymorph), for each room the portal walk did
 At most 32 such draws are made per frame. The call uses the whole view
 rectangle `0x800d2210` and runs on a copy of the CPU with the stack and
 scratchpad restored, the method D35F1's pole draw uses. The renderer keeps its
-own far, near, sphere and box tests, clipping, colours and depth, and host
+own far, near, sphere and box tests, clipping, colors and depth, and host
 depth keeps it behind nearer walls. Nothing else changes: the game's room
 list, object membership, the props/actors pass and the object pass are
 untouched, and the pass still draws listed rooms as before, so nothing is
@@ -110,7 +110,7 @@ existed).
 ## Limitations
 
 - Actors are not covered: 48 kind-2 and 2 kind-3 records (enemies and Duke,
-  radius about 900-2400) whose sphere crosses into a neighbouring room. Their
+  radius about 900-2400) whose sphere crosses into a neighboring room. Their
   radius is much larger than their body, so most never show. One that really
   stands in a doorway can still pop when its room's opening leaves the view.
   Drawing actors outside the pass needs a check of the actor renderer

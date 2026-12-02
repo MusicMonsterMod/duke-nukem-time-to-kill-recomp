@@ -10,8 +10,8 @@ gadget box. The health box keeps the cross.
 
 | File | Use |
 | --- | --- |
-| `recomp/assets/ui/items/gadget-medkit.png` | Full colour (176 colours), switcher strip |
-| `recomp/assets/ui/items/gadget-medkit-15col.png` | 15 colours + transparent (k-means in PSX 15-bit colour, no dither), HUD box |
+| `recomp/assets/ui/items/gadget-medkit.png` | Full color (176 colors), switcher strip |
+| `recomp/assets/ui/items/gadget-medkit-15col.png` | 15 colors + transparent (k-means in PSX 15-bit color, no dither), HUD box |
 
 Both are listed in `items.json` (entry `MEDKIT`, `"gadget": 5`); the mission
 item builder skips gadget entries.
@@ -55,7 +55,7 @@ so the medkit needs its own cell, palette and record.
   guest memory) all get the cell from the frame that draws the box. It is 47
   words, only while the medkit is the selected gadget in Modernized.
 - **Tables.** `k_medkit_cell` / `k_medkit_clut` in `src/ttk/gadget_hud.inc`:
-  palette index 0 transparent, then colours in raster order.
+  palette index 0 transparent, then colors in raster order.
   `tests/local/test_ui_art.py` re-derives both from the PNG.
 
 ## Evidence (private Xvfb runs, `recomp/analysis/d08a7-medkit/`, local)
@@ -65,7 +65,7 @@ so the medkit needs its own cell, palette and record.
   `[` / `]` moves away (nothing else writes there).
 - Captures: GL 16:9 and 4:3 (`widescreen off`), Software 4:3: box shows the
   medkit at the slot, scale and grid of the other icons; health box keeps the
-  cross; strip shows the full-colour medkit (`m3-medkit`, `m5gl43`, `m5sw43`).
+  cross; strip shows the full-color medkit (`m3-medkit`, `m5gl43`, `m5sw43`).
 - 120 fps, first person, 16:9, 150% CPU (`m4`): four consecutive captures with
   the medkit; savestate saved with the medkit selected, level change, reload:
   medkit right away; M use: still the medkit, charge 92.

@@ -8,7 +8,7 @@
 #ifdef __cplusplus
 namespace ttk {
 enum class Syn : uint8_t {
-    plain,       // the font's own colour
+    plain,       // the font's own color
     prompt,      // the "> " before a typed line
     command,     // a known command word
     keyword,     // a word that command knows (room, face, on, off ...)
@@ -63,7 +63,7 @@ const char* console_command_name(int i);
 extern "C" {
 #endif
 // The framework console's hook (host_osd.c): tints for each byte of a row,
-// 0 to keep the font's colour. kind 0: the command line (caret: the caret's
+// 0 to keep the font's color. kind 0: the command line (caret: the caret's
 // byte or -1); kind 1: a scrollback row. Returns 0 to leave the row untinted.
 int ttk_console_tints(const char* text,int kind,int caret,uint32_t* tints,int n);
 #ifdef __cplusplus

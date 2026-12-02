@@ -8,7 +8,7 @@ User accepted the completed SOUND menu and HELD CROUCH behavior and explicitly
 authorized closeout. D21 is Done. SOUND provides Master, Sound Effects, Music,
 Speech and stereo/mono mode with confirm/cancel/defaults and persistence.
 C toggles crouch; Ctrl or Space cancels it and stands Duke up where there is
-room. The cancelling hold is consumed; fresh Ctrl crouches and fresh Space
+room. The canceling hold is consumed; fresh Ctrl crouches and fresh Space
 jumps. Both actions remain configurable. No accessibility panel was added;
 VIEW BOB remains in GAMEPLAY and Vanilla keeps its existing play behavior.
 
@@ -208,7 +208,7 @@ press while the latch is active; no sound or collision code changed.
 Native SDL regression covers cancellation, continued hold, key repeat, release,
 next-press crouch and a rebound mouse button. Player build and fourteen Python
 tests pass. Private real-SDL gameplay with copied cards/save and DNKROZ isolation
-verified C toggle, Ctrl cancellation, staying upright throughout the cancelling
+verified C toggle, Ctrl cancellation, staying upright throughout the canceling
 hold, next-press momentary crouch, pause preservation and load reset. No player
 saves/cards touched. Candidate SHA-256:
 `b2677119331a777ddbdb630dcd3d2f57702268bdeb89827ddee233a83122c5af`.
@@ -217,7 +217,7 @@ Cancellation is ready for user playtest; no closeout, commit or push.
 ## 2026-10-27 - D21 Space exits HELD CROUCH
 
 Space now cancels C's crouch toggle and stands Duke up where there is room,
-without jumping. The cancelling jump hold is consumed until release; a fresh
+without jumping. The canceling jump hold is consumed until release; a fresh
 press jumps normally. This follows the configurable JUMP binding. Ctrl's
 previous cancellation remains intact. SOUND is unchanged.
 

@@ -156,7 +156,7 @@ Use this note and [note 305](305-d36h5-contact-arm-rig.md) as the starting point
    `python3 recomp/tools/local/test_animation_save_restore.py` as appropriate.
    Inspect the real player build in motion; arithmetic tests alone do not
    establish visual quality.
-7. Append labelled source/runtime/user evidence and the precise regression
+7. Append labeled source/runtime/user evidence and the precise regression
    route here or in a linked follow-up note. Retain before/after motion,
    rejected approaches, binary identity and explicit coverage limits. Obtain
    visual acceptance before closeout; commit/push still needs explicit user

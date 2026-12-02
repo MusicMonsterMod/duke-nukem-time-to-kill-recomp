@@ -34,7 +34,7 @@ first person, 60 and 120 fps:
 `0x8007926c` (every standing step) never refuses a contact outright:
 
 1. Object probe `0x800780b4(player, delta)`: a box Duke's radius wide,
-   centred 250 above the feet, +-0x226 high (so it reaches 300 below the
+   centered 250 above the feet, +-0x226 high (so it reaches 300 below the
    feet: the object Duke stands on is a contact). It skips `player+0x17c`.
 2. With a contact, `0x80077748(player, point)` (not `0x8007765c`) writes the
    step onto the object's top to `+0x1c4` and its normal to `+0x1a4..`.
@@ -54,7 +54,7 @@ first person, 60 and 120 fps:
 - `crouch_floor()`: the floor at a point as `0x8007926c` judges it: object
   probe; with a contact, the `0x80077748` step onto its top; taller than a
   step refuses (unless Duke already overlaps it and steps away from its
-  centre, so he is never pinned); a walkable top (`0x1000`) is the floor,
+  center, so he is never pinned); a walkable top (`0x1000`) is the floor,
   with the headroom measured from it to the room's ceiling
   (`clearance - room step + top step`); any other object is ignored and the
   room decides.

@@ -3,7 +3,7 @@
 **Status: Done (2026-11-17, user-accepted); fixes built off by default except D23AF7.** Job:
 [D23AF](../jobs/campaign-performance.md#d23af---campaign-wide-performance-census-and-hot-spot-surgery).
 
-The D23 programme so far measured a handful of fixed scenes (UI slots 2, 8,
+The D23 program so far measured a handful of fixed scenes (UI slots 2, 8,
 9, DUKE HILL's town, the FAMILY JEWELS start). This note measures every
 level the debug level select offers, on all three test machines, with one
 scripted route, and ranks where the game is actually heavy.
@@ -215,7 +215,7 @@ moat. D23AA's geometry finding; real code cost, no new exact cut.
 MEASURED: `PSX_RT_VALIDATE=1` reported differing pixels in every one of
 158 and 166 comparisons with the new switches off (desktop, ULTRA 180,
 third person, levels 0, 27, 1): 80,000-280,000 pixels, 1-174 levels, in
-boxes inside the centre of the picture. D23Y10 measured 908 of 908 exact
+boxes inside the center of the picture. D23Y10 measured 908 of 908 exact
 with one worker in UI slots 2, 8, 9. Unexplained; left as an investigation.
 It also means this validator could not serve as D23AF2's exactness proof
 here (section 4).

@@ -1,0 +1,34 @@
+# Exceptions for scripts/ci/check_spelling.py (D69, note 595).
+# The project writes US English. List only names that must keep a British
+# spelling, and history or quotations that must stay as written.
+#
+#   path                      the whole file
+#   path :: line substring    lines of that file containing the substring
+#   word: Word                one word anywhere (third-party names)
+
+# The checker, this list and its test name British words on purpose.
+scripts/ci/check_spelling.py
+scripts/ci/spelling-allow.txt
+recomp/tests/local/test_us_spelling.py
+
+# The D69 word list itself (British column, kept names).
+documentation/595-d69-us-english.md
+
+# History: the D69 intake names the reported word; D19AE's Before column.
+MODERNIZATION_JOBS.md :: (COLOURED on GAMEPLAY
+jobs/project.md :: for example COLOURED in the GAMEPLAY
+jobs/log-2026-12.md :: (COLOURED on GAMEPLAY
+documentation/594-d19ae-menu-text.md :: STICK CENTRE DEADZONE
+documentation/594-d19ae-menu-text.md :: | COLOURED FULL SCREEN FLASHES
+
+# Quotation of an outside source and a third-party name (note 541).
+documentation/541-d57j-club-lighting.md :: to theatre"
+word: Theatrecrafts
+
+# Names kept for compatibility: console alias, environment value, data keys.
+recomp/src/ttk/console_syntax.cpp :: move nudge color colour radius
+recomp/src/ttk/level_lights.inc :: "colour"
+recomp/src/ttk/level_lights.inc :: (also colour)
+recomp/src/ttk/weapon_aim.cpp :: std::strcmp(v,"centre")
+recomp/tools/local/build_ttk_inv_digits.py :: 'colour': 'rgb(
+recomp/tools/local/performance_audit.py :: 'Travelling to '

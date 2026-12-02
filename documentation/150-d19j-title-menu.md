@@ -144,7 +144,7 @@ executable `a0246cadbcdb5ee4719dc6e5b08bfa8a0945cf696e47dd22e4a1af27e6873a3d`.
 | Check | Result |
 | --- | --- |
 | Original screens (`DNTTK_GAME_MENU=off`) | main menu, difficulty, two player options, choose character captured for comparison |
-| PRESS START, Enter | state 12 / 12, our main menu with QUIT GAME, same font, colours, title and prompts as the original |
+| PRESS START, Enter | state 12 / 12, our main menu with QUIT GAME, same font, colors, title and prompts as the original |
 | Up from ONE PLAYER | QUIT GAME; Enter: QUIT GAME? NO highlighted; Escape back; Escape on the menu: nothing |
 | ONE PLAYER | CHOOSE DIFFICULTY LEVEL as the original; Down moves; Escape restores the difficulty and returns on ONE PLAYER |
 | TWO PLAYER | TWO PLAYER OPTIONS; Right / Left change MESA -> CASTLE, 5 -> 10 MINUTES, KILLS 5 -> UNLIMITED, SPLIT VERTICAL -> HORIZONTAL |

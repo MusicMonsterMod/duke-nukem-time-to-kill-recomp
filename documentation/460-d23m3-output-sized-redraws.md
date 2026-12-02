@@ -6,9 +6,9 @@ CONFIRMED (our measurement or code), INFERRED.
 
 ## 1. What the job would remove
 
-A render thread's redraw draws into VRAM-shaped surfaces (the colour surface
+A render thread's redraw draws into VRAM-shaped surfaces (the color surface
 at the internal scale with its depth-stencil, and the widescreen surface),
-then copies the canonical centre into the wide surface (`wide_blit_center`),
+then copies the canonical center into the wide surface (`wide_blit_center`),
 copies the displayed band into the cache image (`rp_copy_band`), mirrors every
 batch that reaches a margin into the wide surface, and clears depth over the
 VRAM draw area and the wide rows (`hz_clear_area`). D23M2's GPU timeline put
@@ -17,7 +17,7 @@ render thread, per redraw (CONFIRMED, `PSX_GPU_PHASES=2`):
 
 | Kind | UI slot 2 | UI slot 8 |
 | --- | --- | --- |
-| band (centre and band copies) | 0.030 ms | 0.030 ms |
+| band (center and band copies) | 0.030 ms | 0.030 ms |
 | depth-clear | 0.023-0.030 ms | 0.016-0.017 ms |
 | mirror | 0.009-0.011 ms | 0.010-0.011 ms |
 | wide-clear | 0.009 ms | 0.009 ms |
@@ -36,7 +36,7 @@ never be taken.
 ## 3. What it would save (CONFIRMED)
 
 The bound, measured directly: a developer switch (`PSX_GL_DEV_SKIP=96`,
-wrong pictures) drops the centre and band copies and the redraw depth clear
+wrong pictures) drops the center and band copies and the redraw depth clear
 altogether, which is more than an output-sized target could remove (it still
 needs one output-sized depth clear). Same binary, alternating, two render
 threads, turning at 180 Hz, offscreen, the player's profile:
@@ -54,7 +54,7 @@ timeline the removable part is about 0.05 ms a redraw at full clock, about
 
 From reading the code (CONFIRMED in code, not built):
 
-- **Centre pixels must rasterize exactly as now.** Drawing the centre with the
+- **Center pixels must rasterize exactly as now.** Drawing the center with the
   wide surface's projection (`u_xoff`, `u_xhalf` of the wide width) changes
   the float mapping (a division by a width that is not a power of two), so
   edge pixels could differ from the VRAM surface's. The exact way is to keep
@@ -66,11 +66,11 @@ From reading the code (CONFIRMED in code, not built):
   scissored to the margins, as today; only their target changes.
 - **One target per cache image**: the cache texture itself (wide width by
   band height at the scale) with one output-sized depth-stencil per render
-  thread. The band copy and the centre copy disappear, and one depth clear
+  thread. The band copy and the center copy disappear, and one depth clear
   replaces the VRAM area's and the wide rows'.
 - **Copy-on-read for the output**: the frame's clearing fill does not reach
   tile row 7 (VRAM rows 224-255, note 457), so those output tiles must be
-  loaded from the snapshot's colour (centre) and wide surface (margins) on
+  loaded from the snapshot's color (center) and wide surface (margins) on
   first touch, as the VRAM surfaces' are.
 - **Fills, wide clears and lines** map through the same viewport and scissor;
   uploads stay on the VRAM surfaces and the raw mirror (they are never in the
@@ -91,4 +91,4 @@ textured scene drawn, against a bar of 7.2%) is far larger. The board now has
 D23V for the floor, then D23M3B for this design.
 
 Developer additions: `[m3 reads]` counters, `PSX_GL_DEV_SKIP` bits 32 (skip
-the centre and band copies) and 64 (skip the redraw depth clear).
+the center and band copies) and 64 (skip the redraw depth clear).

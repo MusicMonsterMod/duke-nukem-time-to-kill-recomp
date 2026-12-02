@@ -55,7 +55,7 @@ presentation; the plugin passes `enable(0)` every frame).
   displayed and disengage (`psx_mod_savestate_loads()` changed), so the first
   frames after a load are drawn.
 - **Thumbnails.** `savestate_grab_thumb` (save, pause entry, level end) takes
-  the centre 4:3 of the last presented redraw while the displayed image is
+  the center 4:3 of the last presented redraw while the displayed image is
   blind; otherwise the displayed VRAM picture as before.
 - Not covered: the developer debug-port `screenshot`/`screenshot_file`
   commands still read VRAM (blind while engaged); `present_shot` and

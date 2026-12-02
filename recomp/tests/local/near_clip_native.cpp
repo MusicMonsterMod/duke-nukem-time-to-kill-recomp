@@ -374,7 +374,7 @@ static void packet_contracts(const char* executable) {
         }
         std::puts("PASS: D08A45 jewel faces read their own palette's blue, green or red ramp from the second bank, other faces never");
         // D08A45 holder (the wheel with jewels set in): each socket's faces take
-        // that socket's colour; the same CLUT gives blue on one socket, red on
+        // that socket's color; the same CLUT gives blue on one socket, red on
         // the other.
         {
             const int bank0=observed_clut_bank;observed_bank_cluts.clear();
@@ -395,7 +395,7 @@ static void packet_contracts(const char* executable) {
             assert(observed_clut_bank-bank0==6);
             assert(observed_bank_cluts.count(0x7850)==1 && observed_bank_cluts.count(0x7870)==1 && !observed_bank_cluts.count(0x7860));
         }
-        std::puts("PASS: D08A45 a jewel holder's sockets each take their own jewel's colour");
+        std::puts("PASS: D08A45 a jewel holder's sockets each take their own jewel's color");
         // D17AP: a warped prop quad is drawn as its two native halves
         // (0-1-2, 2-1-3), each with its own plane depth, as D17X requires;
         // as one packet its snapped corners took raw vertex depth.
@@ -515,7 +515,7 @@ static void packet_contracts(const char* executable) {
             assert(!host_corners.empty() && (psx_mod_read_word(pk)>>24)==0);
             for(const auto& v:host_corners) assert(v.depth>0);
             // D17AT5/AT12: a flat model is a decal: a depth-only pass and a
-            // test-only colour pass (in the one decal slot).
+            // test-only color pass (in the one decal slot).
             const int depth_corners=observed_depth_only-depth_only_before,colour_corners=observed_test_only-test_only_model;
             assert(depth_corners>0 && depth_corners==colour_corners && (int)host_corners.size()==2*depth_corners);
             // Another transform (the sprite queue): not this model.
@@ -546,7 +546,7 @@ static void packet_contracts(const char* executable) {
                 assert(psx_mod_read_word(bits+4)==(1u<<5)); // a bit the game set stays
                 shown_room=false;
             }
-            std::puts("D17AT2/AT5 small models: re-projected, near faces kept, flat faces drawn as decals (depth pass, test-only colour, one slot), other transforms and Vanilla untouched; D17AT6 host-shown rooms pass the object room test for that object only PASS");
+            std::puts("D17AT2/AT5 small models: re-projected, near faces kept, flat faces drawn as decals (depth pass, test-only color, one slot), other transforms and Vanilla untouched; D17AT6 host-shown rooms pass the object room test for that object only PASS");
         }
         // D36O: a one-sided held-weapon quad is culled by its first half (0 1 2)
         // alone, as the original's NCLIP. A quad folded along its diagonal (the
@@ -653,7 +653,7 @@ static void packet_contracts(const char* executable) {
     std::puts("D17AE scene depth: native world packet corners carry view depth; translucent and Vanilla keep painter order PASS");
     // D17Z: a flat wall with skewed UVs must retain the native texture
     // interpolation across the 1-2 diagonal, including subdivision vertices.
-    // The alternative diagonal moves V by 4.5 texels at this quad's centre.
+    // The alternative diagonal moves V by 4.5 texels at this quad's center.
     // The far corner crosses the angular guard band (x/z 3.0: 768 pixels at
     // H 256) only when shifted; D17AE replaced the 480-pixel band.
     if(pgxp_mesh_textures()) for(int shift:{0,2560}) {
@@ -1417,7 +1417,7 @@ int main(int argc,char** argv) {
     assert(ttk::near_raster_depth(degenerate,g,0,100,1500)==1500);
     assert(ttk::near_raster_depth(floor,g,0,-256,1500)==1500);
     assert(ttk::near_raster_depth(floor,g,0,-255.99,1500)==1500);
-    // Translation of the projection centre leaves the same physical ray.
+    // Translation of the projection center leaves the same physical ray.
     g.ofx=123*65536;g.ofy=42*65536;
     assert(std::abs(ttk::near_raster_depth(floor,g,123,142,1500)-2000.0/(1+100/256.0))<1e-9);
     const bool unified_run=std::getenv("DNTTK_UNIFIED_GEOMETRY") && std::string_view(std::getenv("DNTTK_UNIFIED_GEOMETRY"))=="1";

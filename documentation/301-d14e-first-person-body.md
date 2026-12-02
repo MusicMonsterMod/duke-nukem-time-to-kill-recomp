@@ -101,7 +101,7 @@ sustained performance from the requested presentation rate alone.
   state field, second skeleton, mesh asset, new guest hook or framework change.
   Reflection/third-person/Vanilla paths retain their own representation.
 - L/S: admitting the pelvis exposed its native fade initialization after the
-  transform hook. `pelvis` traces show back colours 544/512/512/496 at
+  transform hook. `pelvis` traces show back colors 544/512/512/496 at
   H=277/256/191/160, with subtractive command 0x02000000. The guarded mesh-entry
   correction now catches this late root fade. `pelvisfixed` shows 2640 in standing
   and 2368 in crouched samples at all four H values, with command 0. Actor,
@@ -141,7 +141,7 @@ L: final `pelvisfixed` covers standing/crouch and Q at 16:9 with all four FOVs;
 and 18 movement/turn/look/jump/Q samples at 90. Reviewed one-second video samples
 and individual captures show the torso remaining below the play view. Equipment
 state confirms empty hands (equipment 0), crossbow (record 8) and dynamite
-(record 12); the labelled holster attempt retained the pistol and is excluded
+(record 12); the labeled holster attempt retained the pistol and is excluded
 from holster coverage. `handoffs` separately verifies physical-key crossbow and
 dynamite selections, and a vending action (lower 277, equipment 0, Use policy).
 Other attempted use routes did not reach their action and are not counted.
@@ -202,7 +202,7 @@ All completed harnesses assert player save/card/settings SHA-256 and mtime
 preservation; writes use private copies. The failed initial diagnostic also
 runs its cleanup/integrity check. Test processes have exited. Build, native
 suites, whitespace and repository/privacy checks pass. No acceptance, commit
-or push performed. `before-after.png` is a labelled standing/crouch comparison
+or push performed. `before-after.png` is a labeled standing/crouch comparison
 under the local evidence directory; retail-derived screenshots remain untracked.
 
 

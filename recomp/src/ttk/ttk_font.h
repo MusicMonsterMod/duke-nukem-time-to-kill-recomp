@@ -19,7 +19,7 @@ int ttk_font_layout(const char* text,int style,int capacity_w,int capacity_h,int
                     int* xs,int* ws,int* rows,int max_bytes,int* line_height,int* top);
 // D26L2: the console's text in either profile (the console is a developer tool
 // in Vanilla too): as above, byte i of text drawn in tints[i] (ARGB, 0 keeps the
-// font's colour, the tint keeps its shading; the shadow is never tinted).
+// font's color, the tint keeps its shading; the shadow is never tinted).
 int ttk_font_rasterize_console(const char* text,int style,uint32_t* pixels,int capacity_w,int capacity_h,
                                int available_w,int* width,int* height,const uint32_t* tints,int tint_count);
 int ttk_font_layout_console(const char* text,int style,int capacity_w,int capacity_h,int available_w,
@@ -48,7 +48,7 @@ enum {TTK_FONT_MISSION_FOUND=8,TTK_FONT_MISSION_LABEL=9,TTK_FONT_MISSION_COUNT=1
 // D43: the level title card (TTK Big Italic, red, 1x, spacing -1, near-black shadow).
 enum {TTK_FONT_LEVEL_TITLE=13};
 // D20I: LEVEL STATS letters (red; also a finished count) and values (beige),
-// TTK Medium Italic 1x in EDuke32's colours.
+// TTK Medium Italic 1x in EDuke32's colors.
 enum {TTK_FONT_STATS_LABEL=14,TTK_FONT_STATS_VALUE=15};
 int ttk_font_draw(int set,const char* text,uint32_t* dst,int dst_w,int dst_h,int x,int y);
 // D19T: the same with `spacing` extra pixels after each letter (one call per

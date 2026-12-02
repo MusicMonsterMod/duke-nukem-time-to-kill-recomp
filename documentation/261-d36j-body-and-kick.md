@@ -46,7 +46,7 @@ extra skeleton submission, model asset or serialized state is added.
 The admitted ordinary legs also use the existing guarded close-camera fade
 correction. This removes native distance-induced transparency/dimming while
 preserving intentional actor transparency flags. Render context and GTE back
-colours restore at the next joint, intervening transform or draw boundary.
+colors restore at the next joint, intervening transform or draw boundary.
 The correction does not force the body into weapon-overlay depth.
 
 Q's 27-frame cycle, frames 8-20 damage window, damage/radius/type/attacker,
@@ -101,7 +101,7 @@ overlay and is excluded from visual acceptance. The SDL offscreen input suite
 cannot enable relative mouse mode; its Xvfb rerun passes. An offscreen frame-perf
 request had no GL timer samples; the Xvfb comparison supplies the measurements
 above. `act=camera_view` is a queued gameplay command, not the physical camera
-event, so those labelled toggle attempts do not establish view switching.
+event, so those labeled toggle attempts do not establish view switching.
 The first added fade-test fixture omitted the required stack pointer; correcting
 the fixture exercises the real hook and passes. These failures remain in local
 logs rather than being counted as successful coverage.

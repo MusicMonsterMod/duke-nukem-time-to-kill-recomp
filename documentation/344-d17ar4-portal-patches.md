@@ -44,7 +44,7 @@ the player's saves and profile before and after.
 - `host_visibility.inc`:
   - the host portal walk applies `upper_edge_open` itself: an opening from the
     camera room that qualifies gives the target room the camera room's
-    (guard-banded) top, as Classic does for that one direct neighbour;
+    (guard-banded) top, as Classic does for that one direct neighbor;
     downstream openings keep their apertures. Counter `open_tops`.
   - over-the-walls selection no longer reads `DNTTK_OPEN_SKY`; that switch is
     Classic-only.

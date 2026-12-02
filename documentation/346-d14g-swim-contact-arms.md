@@ -20,8 +20,8 @@ strokes (`recomp/analysis/d14g/probe.py`, local only):
   With the default H=160 the native whole-joint cull drops the upper arms and
   often the forearms, so only the hands and cuffs reach the screen, low and
   unconnected. This matches the intake stills.
-- Looking down at the surface puts an upper-arm joint near screen centre
-  (for example depth 138, 20 units below centre). The parent torso is hidden
+- Looking down at the surface puts an upper-arm joint near screen center
+  (for example depth 138, 20 units below center). The parent torso is hidden
   at the eye, so plainly admitting the arm chain (the D36H4/D36K1 Body
   approach) would expose open shoulder ends: the D36H5 problem.
 - Underwater strokes (127/128, mode 5): hands and arms stay mostly below

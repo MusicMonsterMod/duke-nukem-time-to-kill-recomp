@@ -25,7 +25,7 @@ lengths from hip joint to ankle, degrees, game axes):
 | Hip joints over the ankles | 0.69 | 0.47 | 0.63 |
 | Thigh pitch from vertical | 56-60 | 83-85 (level) | 70-72 |
 | Knee flexion | 81-88 | 106-109 | 94-96 |
-| Ankles from the body centre | 0.02 / 0.19 | 0.28 / 0.28 | 0.11 / 0.10 |
+| Ankles from the body center | 0.02 / 0.19 | 0.28 / 0.28 | 0.11 / 0.10 |
 | Pelvis pitch | 0-5 | 31 | 12 |
 | Upper chest pitch | 61-68 (Spine2) | ~44 (pelvis 31 + kneel chest 13) | 48 (designed) |
 | Arms | rifle up at eye line | the kneel's arms, hanging to the knees | fists up front / weapon pose kept |
@@ -106,7 +106,7 @@ armed in the lab (`s11.py`): after release every arm joint stayed at identity
 in every later animation. Two causes, both fixed in `crouch_walk.inc`:
 
 1. **Channel masks.** Armed, animation 178's frame-offset sync walked the left
-   arm and chest channels onto neighbouring clips (the right arm's and the
+   arm and chest channels onto neighboring clips (the right arm's and the
    chest's), so channel 2's mask grew from `0x00c00` to `0x1fe00` (chest, head,
    right arm) and channel 3's to `0x11fe00`. Masks only grow, so every later
    animation faded both arms to identity. `crouch_channels_sanitize` now keeps
@@ -236,7 +236,7 @@ over 40, C is about 48, D08K4 about 20), `ttk-input-test`, `ttk-near-test`,
 - Not judged by the user in play; footstep sounds still absent; diagonals use
   the dominant clip.
 
-## Part 2 - Reference: animating (and eventually remodelling) Duke
+## Part 2 - Reference: animating (and eventually remodeling) Duke
 
 ### The data, where it lives, what is proven
 
@@ -273,7 +273,7 @@ offsets by ROT id.
 - Q12 fixed point; quaternion fields signed 14/14/14/13 bits; the encoder keeps
   w >= 0 and scales by 4095 when w would overflow.
 - Blender (glTF Mixamo rigs) to game: x = -X, y = -Z, z = -Y; Blender's
-  armature import carries a 0.01 scale, so orthonormalise bone matrices (SVD).
+  armature import carries a 0.01 scale, so orthonormalize bone matrices (SVD).
   The source rig's actions start at frame 0.8, are in place (no root motion),
   and its rifle poses yaw the hips 11-40 degrees: measure facing from the toes,
   not the hip line.
@@ -326,7 +326,7 @@ offsets by ROT id.
    relevant hull (`pose_top`), planted-foot slide (`metrics` in
    `ttk_crouch_walk.py`), render (`ttk_anim.py render`, `ttk_pose_study.py
    flipbook`), then the lab.
-6. Licence: only motion we may use (CC-BY with credit in README, the asset and
+6. License: only motion we may use (CC-BY with credit in README, the asset and
    the extractor, or our own); commit derived descriptions, never retail data
    or the source files.
 

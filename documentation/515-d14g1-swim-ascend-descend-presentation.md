@@ -64,7 +64,7 @@ moat, holster bound to Z in the copy; `recomp/analysis/d14g1/`, local):
 (present_trace.py --view rates; largest raw per-redraw hand move after the fix
 about 45 units, comparable to the stroke itself.) Vertical travel at 0.2-1.0 s
 matches base within sampling jitter. Matched stills (`runs/ab2.png`): base shows
-thigh pieces at the bottom centre when ascending/looking down and beside the
+thigh pieces at the bottom center when ascending/looking down and beside the
 wall; the fix shows none, the contact arms stay connected; surface legs return.
 60 Hz: same easing. Zero first-person fallbacks. Player files hash-checked.
 
@@ -86,7 +86,7 @@ L (private copy of the player's cards, UI slot 9 = runtime 8: level 6, surface
 idle 122 at mode 4, armed, beside the channel wall): looking down to about 60
 degrees, the eye jumped in one update from 290 above the root to 108 above it
 and about 55 back (84 below the 8192 surface) and stayed there at rest; Duke's
-shorts then sat in the centre of the view. The native camera solver casts rays
+shorts then sat in the center of the view. The native camera solver casts rays
 from Duke's pivot to the requested eye plus its forward distance; beside the
 wall they hit and the nearest hit pulled the eye toward the pivot (the D36H9
 hang problem). Even with the eye in place, looking down showed the open tops of
@@ -98,7 +98,7 @@ S, change:
   (`unsolved_eye_owner()`). The eye stays over Duke's root, inside his hull.
   Underwater keeps the native solve. A/B: `DNTTK_FP_SWIM_EYE=native`.
 - Surface legs use the D36J5 r5 ladder clearance (`leg_hip_clearance()`,
-  factored out, ladder behaviour unchanged) with a 240-unit margin: the shorts'
+  factored out, ladder behavior unchanged) with a 240-unit margin: the shorts'
   mesh rises far above the hip joints. A stroke the 192-unit setback cannot
   clear hides the legs for that draw (HiddenBody, as underwater). Tuning A/B:
   `DNTTK_FP_SWIM_LEG_MARGIN=<units>` (160 left a shorts edge on the backstroke;

@@ -2,8 +2,8 @@
 
 Original 14x14 icons in Time to Kill's style, inside a 16x16 transparent
 canvas, one per weapon for the bottom-right ammo box in Modernized. Each frame
-has a full-colour PNG and its 15-colour HUD cell (`-15col.png`: 15 colours in
-PSX 15-bit colour plus transparent). `ammo.json` lists the frames per weapon
+has a full-color PNG and its 15-color HUD cell (`-15col.png`: 15 colors in
+PSX 15-bit color plus transparent). `ammo.json` lists the frames per weapon
 slot; `tools/local/build_ammo_icons.py` writes them into
 `src/ttk/ammo_icons.h` as 4bpp cells and palettes (`--check` verifies the
 header). The Gatling gun has no frames: it keeps the game's own cartridge belt.

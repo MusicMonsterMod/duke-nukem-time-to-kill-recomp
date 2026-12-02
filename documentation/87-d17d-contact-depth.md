@@ -111,7 +111,7 @@ to stabilize this almost-coplanar shelf through all sampled turns.
 - Python suite: 100 tests, 98 pass and two skip. Runtime independent-depth
   replay-codec, pipeline deadline, worker deadline and dirty-text restore tests
   pass. New math assertions check source-plane depth order, invariance under
-  subdivision, shifted projection centres and degenerate/horizon fallbacks.
+  subdivision, shifted projection centers and degenerate/horizon fallbacks.
 - Fresh-card headless Vanilla boot/intro/title/gameplay route completes and
   exits cleanly. Intro, spawn, fire and turn captures were reviewed; no new
   full-campaign or audible-FMV acceptance is inferred from this bounded run.

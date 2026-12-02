@@ -170,7 +170,7 @@ static void switch_tick(bool fire) {
             sw.switching=psx_mod_read_byte(player+0x3ba)!=0;sw.hidden_ms=sw.clock_ms;switch_log("gone");
         }
         // Still in hand without a holster track (the same weapon chosen
-        // again, a cancelled stow): bring it back up from where it is.
+        // again, a canceled stow): bring it back up from where it is.
         // A different weapon in hand (a direct swap between guns that share
         // their holster type, no empty hands): it rises as the new one
         // (D63A: the RPG then deploys from retracted).

@@ -23,7 +23,7 @@ and 36% at FOV 120.
 L (private copy of the D36 audit cards, slot 8 LEVEL05, offscreen, 60 Hz,
 baseline executable `3afecaf4...7bd6f4`): verified equipment 0 and poses
 hover 164, forward 165, backward 166 and strafe 170. At FOV 90 and 120 the
-arms shrink toward screen centre; looking down in forward, strafe and hover
+arms shrink toward screen center; looking down in forward, strafe and hover
 flight exposes the open upper-arm ends with the hands floating beside them,
 out of scale with the fixed-projection legs.
 

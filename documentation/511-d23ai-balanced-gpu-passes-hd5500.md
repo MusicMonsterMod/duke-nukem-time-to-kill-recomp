@@ -163,7 +163,7 @@ no backups, updates or timers, nothing in the journal).
 
 ## 9. The slot 9 view itself (MEASURED, desktop, the lab's identical copy)
 
-The user proposed analysing that area in the save state, and approved any
+The user proposed analyzing that area in the save state, and approved any
 cut the player cannot see.
 
 - Not a vast area: a narrow mine tunnel (GOLD AND GUNS). Host visibility:

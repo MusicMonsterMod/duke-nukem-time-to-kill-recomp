@@ -24,13 +24,13 @@ CON scripts read and set player fields (`actors_killed`, `max_actors_killed`,
 No EDuke32 source was read for this job. Under Xvfb the game stalls after 4
 tics unless `r_vsync 0` (the stall seen in D39E and D42).
 
-| Behaviour | Observed |
+| Behavior | Observed |
 | --- | --- |
-| Lines | `T: 0:19.18`, `K: 0/35`, `S: 0/8`, letters and values in separate colours, value column aligned |
+| Lines | `T: 0:19.18`, `K: 0/35`, `S: 0/8`, letters and values in separate colors, value column aligned |
 | Time | minutes:seconds.hundredths; minutes uncapped (113000 tics read `62:47.26`), no hours, minutes unpadded |
 | Kill total | rises at once when an enemy is spawned mid-level (33 -> 34 -> 35 with two spawned) |
 | Complete count | the value turns red when X = Y: `33/33`, `8/8`, and `0/0` on a map with no secrets |
-| Colours (720p) | letters #8C200C..#D83414 (dark outline #180400 / #280400); values #986444..#ECD8B0 (outline browns) |
+| Colors (720p) | letters #8C200C..#D83414 (dark outline #180400 / #280400); values #986444..#ECD8B0 (outline browns) |
 | Size and place (720p) | glyphs 9 px tall, 12.5 px line pitch; x = 8; over the mini HUD, 17 px gap; HUD hidden, 10 px over the bottom |
 | Other | shown while dead; dimmed under the menu; the FPS counter is top right, so they never meet |
 

@@ -78,14 +78,14 @@ load 5.1% outside the job.
 
 `world()` (near_clip.cpp) for each visible room piece: every vertex record
 is projected through the GTE matrix the job's camera set (`near_project`),
-its fog colour taken from that depth (`near_dpcs`); faces are taken or
+its fog color taken from that depth (`near_dpcs`); faces are taken or
 left by those positions (unsafe, oversize, near), back-face culled with the
 view-space determinant (`front_facing`), rectangle culled on screen,
 given their ordering slot from view depth, and ranked. `draw()` clips each
 face against the near and four guard planes in view space, splits by
 screen size (`unified_oversize`, `subdivide`), and `emit()` allocates its
 packet from the frame's arena (an address that depends on everything
-emitted before it), writes colour and screen positions into guest memory,
+emitted before it), writes color and screen positions into guest memory,
 links it into the ordering table and records the host vertices (exact
 sub-pixel screen position, view depth, the depth-plane fix at the raster
 position) and, with LIGHTING ENHANCED, each corner's world position
@@ -97,7 +97,7 @@ Camera-free in the walk: the vertex and face records, texture entries and
 animation frames read from guest memory, `lamp_bake_surface` (D41M), the
 list's coplanar signature (already cached per mesh by D17AR3). About 2% of
 a job; note 493 section 3 lists the hidden state that also stands against
-reusing them (the colour-index nibble clear, the packet allocator's order).
+reusing them (the color-index nibble clear, the packet allocator's order).
 
 The sleeping enemies (level 22): each stand-in is drawn by the game's own
 actor renderer 0x80032e78 through the GTE, joints composed with the camera;
@@ -174,14 +174,14 @@ Title (`near_clip.cpp`, `live_env.cpp`, `frame_replay.cpp`,
 - `emit` writes a packet's corner words in one batch and, when that took the
   batched path, uses the screen words it wrote instead of reading them back.
 - `world` reads a mesh's vertex records in one batch.
-- `draw` runs on a shape type that neither initialises nor copies unused
+- `draw` runs on a shape type that neither initializes nor copies unused
   corners (`ShapeLean`; a `Vertex` is 112 bytes, a shape holds 12); `draw`
   is a template over the two shape types.
 - `subdivide` (unified geometry) emits a piece that is not split before
   computing the edge lengths it reads only for a split.
 - `lround_exact`: for finite |x| < 2^52, rounding half away from zero from
   the exact fraction x - trunc(x), lround's result without the library
-  call; colour, texture and depth words.
+  call; color, texture and depth words.
 - `ttk_live_env` caches what a name resolves to per thread by the name's
   address and the slot list's generation (every caller passes a literal;
   nothing sets a `DNTTK_` variable after start); a slot's value is still

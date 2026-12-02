@@ -11,7 +11,7 @@ The original weapon resolver at `0x8003df40` maps upgraded records
 records 4, 5 and 10. Challenge Stage 4 directly equips record 29.
 The baseline first-person offset, tilt, scale and firing-pose tables only
 initialize the base records. Record 29 therefore falls through to zero
-offset/tilt, scale 1 and an unseeded pose. Its launcher fills the centre
+offset/tilt, scale 1 and an unseeded pose. Its launcher fills the center
 of the screen before the first shot; learning a pose does not supply the
 missing framing.
 
@@ -37,7 +37,7 @@ dummy audio, private profile and copies of existing test savestates/cards.
 No player saves or settings were written.
 
 - Baseline and candidate Challenge Stage 4, 120 Hz: live held record 29;
-  presented images before/after firing reproduce the centre obstruction and
+  presented images before/after firing reproduce the center obstruction and
   show the candidate using the low base-RPG framing from its first draw.
 - Campaign level 0: `dnupgrade` sets mask 63 but ordinary weapon selection
   keeps the base held IDs. This path already uses the seeded base framing.

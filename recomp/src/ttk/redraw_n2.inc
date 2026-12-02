@@ -720,7 +720,7 @@ namespace sm {
 //     y > bottom (+6), 0x10 SZ >> 2 < near (+8), 0x20 > far (+0xa); the last
 //     triple's padding records too;
 //   0x8002d848 (header, records): the face walk (flag word list +4, index
-//     list +8, colour list +0x10, uv list +0x18): corners 1-4 from the top
+//     list +8, color list +0x10, uv list +0x18): corners 1-4 from the top
 //     flag bits; 0x400 culls a face with a corner flagged 0x30
 //     (0x8002d7a8), 0x800 a face whose corners' flags share a bit
 //     (0x8002d7f8), 0x200 the screen facing (0x8002d604 / 0x8002d6a8,
@@ -919,14 +919,14 @@ void after(const CPUState& cpu,uint32_t addr) {
 // 0x8002f508/f5b0/f65c) and its tiles against the previous: a tile is skipped
 // when its corners' flags share a bit, any has 0x10, or s3 = (sum of the four
 // SZ) >> 4 is over 0x4000; else an FT4 at the arena (corners: previous row
-// i, i+1, this row i, i+1), its colour the type's or, under *(0x800d67a8
-// +0x6c) < the first corner's SZ, DPCS 0x800b4dd0 toward the far colour by
+// i, i+1, this row i, i+1), its color the type's or, under *(0x800d67a8
+// +0x6c) < the first corner's SZ, DPCS 0x800b4dd0 toward the far color by
 // that difference (at most 0x1000) unless *0x800c3d28, linked by
 // 0x8002bc18 at s3 >> 3: the ordering-table add (key clamped to 0..0x7ff,
 // bucket key of 0x800d27a0 as 0x8002bd48 links, bitmap word key >> 5).
 // In the copy each triple's positions and depths are written at its first
 // vertex's hook, each flag after its vertex's hook (the game's flag stores
-// are not replayed), each tile's corners, colour and key before its hook;
+// are not replayed), each tile's corners, color and key before its hook;
 // every 0x8002bc18 call is linked here after its hook.
 bool w_active=false;uint32_t w_box=0,w_rect=0;std::unordered_map<uint32_t,uint32_t>* n4_capture_sz=nullptr;   // D23N4a: the source's SZ words
 int w_vertex(uint32_t ra,int& pass) {

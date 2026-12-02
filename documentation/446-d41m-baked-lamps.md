@@ -12,7 +12,7 @@ The live path, as it stands after D41G and D41F2 (code map, 2026-11-11):
   shadows on), sorted by distance minus radius from Duke, capped at 12
   (`level_lamp_max`), the last ones faded over 4000 units toward the first
   one left out. Shadow slots (`light_shadows.inc`): the strongest 16 by
-  colour x r^2 / (d^2 + r^2) from Duke; lights past the 16th are darkened;
+  color x r^2 / (d^2 + r^2) from Duke; lights past the 16th are darkened;
   at most 8 new maps a tick, and a light with no map yet is dark for that
   tick. A light keeps its slot only while it stays within 1.15x the reach
   its map was drawn for. As Duke walks the set changes, and lights fade in
@@ -37,12 +37,12 @@ The live path, as it stands after D41G and D41F2 (code map, 2026-11-11):
 
 ## 2. Options
 
-What is fixed: each lamp's position, colour and radius (the level's
+What is fixed: each lamp's position, color and radius (the level's
 `.lights` file), and the walls that stop it (the static room mesh of D41F).
 What varies: the brightness of animated lamps (candle 0.78-1.0 random each
 tick, flicker, pulse, strobe, wave from the game's own table), traffic
-lights' colour (D55), lamps that go out with their props (D54), and the
-Relit gain. So a lamp's light at a point is its colour times a scalar that
+lights' color (D55), lamps that go out with their props (D54), and the
+Relit gain. So a lamp's light at a point is its color times a scalar that
 changes, times a geometric term that never does: falloff, facing and
 visibility. Precomputing that term is the bake.
 
@@ -50,7 +50,7 @@ visibility. Precomputing that term is the bake.
   static lighting). Each world triangle gets a chart in an atlas; per texel
   the steady lamps' summed light and, for the strongest animated lamps of
   that triangle, one weight per lamp, scaled live by the lamp's current
-  colour. Per pixel: one chart record, two or three filtered fetches, no
+  color. Per pixel: one chart record, two or three filtered fetches, no
   loop, no shadow maps. Exact walls (rays against the same mesh). Needs a
   surface id per drawn world triangle (the face record is known at
   emission, note 413 / near_clip `world()`), a chart transform from world
@@ -68,7 +68,7 @@ visibility. Precomputing that term is the bake.
 
 Choice: **A for the world, a light probe term for models** (Duke, enemies,
 props; at most a few hundred pixels' worth of triangles): per model, per
-tick, the fixed lamps that reach its centre and see it (rays against the
+tick, the fixed lamps that reach its center and see it (rays against the
 same mesh), as a handful of unshadowed lights. Live lights stay live: shots,
 blasts, muzzle flashes, Necro blasts, fire, security TVs, test lights.
 
@@ -106,14 +106,14 @@ bake on|off|default` for this session):
   and visibility by rays against the same mesh, 2 x 2 samples. Steady lamps
   that no prop can break are summed (RGB9_E5); the strongest four lamps of
   each face that vary (styles, signals, breakable props) keep a weight each
-  (RGBA8), scaled live by the lamp's colour. A few threads at the lowest
+  (RGBA8), scaled live by the lamp's color. A few threads at the lowest
   priority; cached beside the executable (`cache/lamp-bake/levelNN-<hash>`),
   keyed by the mesh, the lamps and the lighting mode.
 - Title (`lamp_bake.inc`, `lamp_bake_map.cpp`): faces from the shadow mesh
   build carry their record address; a shared map (made before the redraw
   workers fork, two halves flipped atomically) gives each drawn world face
   its surface; `near_clip` sends it with the face's corners. Per game tick
-  every lamp's current colour (style, wave, signal, prop dying, Relit gain)
+  every lamp's current color (style, wave, signal, prop dying, Relit gain)
   goes with the lights. The live lamps stay for models, marked so baked
   surfaces skip them.
 - Framework: a shared lightmap store (one reference-counted copy for the
@@ -214,7 +214,7 @@ After the user's review of the design choices above:
 1. Every lit level: bake on load (cached), checked level by level against
    the live path in matched shots (`research/before-after/D41M/`).
 2. Models (Duke, enemies, props): a probe term (the fixed lamps that reach
-   and see the model's centre, few rays a model a tick) instead of the live
+   and see the model's center, few rays a model a tick) instead of the live
    lamp list, so no fixed lamp needs a shadow slot; the 16 slots then serve
    live lights only and no map is drawn for a lamp.
 3. Memory: share the lightmap textures across the three GL contexts (one
@@ -314,7 +314,7 @@ Causes and fixes (CONFIRMED by before/after shots):
    triangles and strips lit by lamps that never reach them. The bake now
    stores the chart's size in the record's spare float (`w * 4096 + h`;
    charts with a side past 4095 texels are left to the live path) and
-   `baked_light()` clamps `st` to the chart's texel centres, so the rest of
+   `baked_light()` clamps `st` to the chart's texel centers, so the rest of
    the face keeps the chart's unlit border. Fixed both reported spots.
 2. **Seams where faces meet.** Texel samples outside the face were clamped
    exactly onto its edge; where the face meets a wall or floor, the ray

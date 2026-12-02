@@ -140,7 +140,7 @@ the GPU walking garbage lists.
 Reproduced on slot 12: after one shot the floor around Duke stayed lit
 seconds later and after turning; only with host visibility and redraw-only
 live frames both on. Cause: the mesh renderer clears each vertex's
-colour-index nibble as it reads it (`0x80011170`), and lights such as the
+color-index nibble as it reads it (`0x80011170`), and lights such as the
 muzzle flash set that nibble on the vertices they reach. The host emission
 applies the clear, but a redraw-only live frame emits no pieces, so the marks
 were never cleared in live RAM, and every redraw worker copied that RAM and

@@ -26,12 +26,12 @@ Level 5 (lab dump, fresh `level 5`; slots in the level object table
   `level00` and `level09`: "sign type 176/177/178 ... prop 17x x y z"), red
   (1.00, 0.09, 0.36) reach 1791, green (0.31, 1.00, 0.25) 1710, blue
   (0.26, 0.19, 1.00) 1758, strength 1, 20 units below the crystal. It floods
-  the holder and its walls in the crystal's colour.
+  the holder and its walls in the crystal's color.
 - That lamp is bound to the crystal by type and place (D54, `prop_state.h`):
   when the crystal is taken it sputters out, as a broken lamp. The generic
   holder's mode 3 links the crystal into its room 194 units above the
   holder, a new place, so a crystal set into the machine (or put back into
-  any holder) had no light: dark grey holders with a small green crystal.
+  any holder) had no light: dark gray holders with a small green crystal.
 
 ## Fix (Modernized, Polymorph, game-wide)
 
@@ -44,9 +44,9 @@ glowing pickups:
   within 64 units across; seated crystals sit 194 above) is checked against the level's
   lamps (`level_lamp_bound`, new in `level_lights.inc`, game thread): a lamp
   bound to it at exactly that place lights it already (the start holders,
-  unchanged); otherwise it gets a live light with the colour, reach and
+  unchanged); otherwise it gets a live light with the color, reach and
   strength of the level's lamp for that crystal type, at the same offset.
-  A level with no such lamp (a custom level) uses the sign scan's colours.
+  A level with no such lamp (a custom level) uses the sign scan's colors.
 - The light is steady (as the sign lamps), on at once, through the room
   gate like every prop light; the Relit gain applies as for the lamps. A
   crystal in Duke's hand is in no room, so it gives no light; taken from a
@@ -63,7 +63,7 @@ glowing pickups:
 
 Developer: console `lamp crystals off|on` (session, for A/B);
 `DNTTK_PROP_LIGHT_CRYSTAL_RED|GREEN|BLUE="r g b strength radius"` for the
-fallback colours; `DNTTK_PROP_LIGHT_TRACE=1` logs
+fallback colors; `DNTTK_PROP_LIGHT_TRACE=1` logs
 `[TTK prop light] level N: K crystals away from their first holder lit`.
 
 Vanilla, Classic and LIGHTING ORIGINAL: unchanged (prop lights are
@@ -78,7 +78,7 @@ and profile hash-checked unchanged by every run).
 - Fresh `level 5`, `dnkroz`; blue and green taken from their holders with E
   and set into machine holders 10 and 11 (+0x35 = 3, 2; crystals linked at
   y -6751): trace "2 crystals away from their first holder lit". Matched
-  shots, same frame, `lamp crystals off` / `on`: off, dark grey holders with
+  shots, same frame, `lamp crystals off` / `on`: off, dark gray holders with
   the crystal; on, the green holder and the floor around it green, the blue
   holder behind it blue, the empty red holder dark.
 - Savestate saved, another loaded, this one loaded: both still lit, the
@@ -91,50 +91,50 @@ and profile hash-checked unchanged by every run).
 User: the machine's top should not be an emitter, only the panel on the ground
 and the crystal slots once crystals are in; the emitting top looked wrong for
 a big piece of metal, and if any of it emits, it should be the area in its
-dead centre.
+dead center.
 
 - Owner: the hanging top (prop type 192; level 0 object 16 and level 5
   object 8, at 0x80128954 in the user's UI slot 9 save, which is level 0's
   time machine) has no lamp; no level lamp is bound to it. Its faces are
   ordinary Gouraud-shaded textured polygons (GPU 0x34) drawn by the
   static-prop loop (caller 0x80032288); the game itself lights it nearly
-  white (bright grey with LIGHTING ORIGINAL too), and in Modernized the bake
+  white (bright gray with LIGHTING ORIGINAL too), and in Modernized the bake
   and the pad lamp add a blue cast. Over a dark room it read as a lamp.
 - Fix (`prop_lights.cpp` kind `prop_light_portal_top`, found by its model
-  data; `near_clip.cpp` object colours): in Modernized Polymorph its vertex
-  colours are scaled to 0.45, so it is dark metal that takes the room's and
-  the pad's light; a soft cool halo (the pad lamp's colour, a 3 s breath
-  0.85-1.0) sits at its centre, the swirl disc between the prongs over the
+  data; `near_clip.cpp` object colors): in Modernized Polymorph its vertex
+  colors are scaled to 0.45, so it is dark metal that takes the room's and
+  the pad's light; a soft cool halo (the pad lamp's color, a 3 s breath
+  0.85-1.0) sits at its center, the swirl disc between the prongs over the
   pad. It gives no light of its own. Developer:
   `DNTTK_PROP_PORTAL_TOP="tone size level y"` (default "0.45 520 95 260";
   "1 0 0 260" is the old look).
 - Evidence: the user's UI slot 9 (private copy), 600 frames after the load
   (the bake shown), two runs, old look against new: the top's screen region
-  mean (72, 90, 126) -> (51, 70, 106); the halo at the centre disc.
+  mean (72, 90, 126) -> (51, 70, 106); the halo at the center disc.
   `research/before-after/D57F/top-zoom-before-after.png`, `before-top-slot9.png`,
   `after-top-slot9.png`.
 - The console `lamp props off|on` does not reach the redraw workers, which
   draw the static props (they keep the setting they were forked with), so it
   is no A/B for these props; the env setting is.
 
-## Revision 3: the light is the centre between the claws (user, 2026-11-20)
+## Revision 3: the light is the center between the claws (user, 2026-11-20)
 
 User: far too strong; even the blood on the floor looked as if it emitted
 light. The big hanging part in the middle should not be an emitter; light
-should come only from the centre between its claws.
+should come only from the center between its claws.
 
 - Why revision 2 still looked like a lamp (MEASURED, UI slot 9): with every
   level lamp hidden the top stayed as bright (bright-pixel mean 63, 89, 147;
-  the crystal and centre lights add a little). Since D41P a model takes the
+  the crystal and center lights add a little). Since D41P a model takes the
   bake of the floor under its origin (Quake's R_LightPoint); under the top
   is the pad, the brightest floor of the room (its blue sign lamp sits on
   it), so the metal 2450 (level 0) to 4200 (level 5) units above was lit as
   if beside the lamp.
 - Fix: the top takes no floor bake (`near_clip.cpp` `Frame::hanging`, set
   for the `prop_light_portal_top` kind while the extras are on): it is lit
-  by the live lamps at their real distance. Its colours are scaled to 0.6.
-  A live light at its centre between the claws (`portal_light`, the pad
-  lamp's colour 0.35 0.63 1.00, strength 0.9, reach 1900, the halo's 3 s
+  by the live lamps at their real distance. Its colors are scaled to 0.6.
+  A live light at its center between the claws (`portal_light`, the pad
+  lamp's color 0.35 0.63 1.00, strength 0.9, reach 1900, the halo's 3 s
   breath; developer `DNTTK_PROP_LIGHT_PORTAL`) lights the claws from inside,
   with the soft halo at that point. The metal itself gives nothing.
 - Evidence: UI slot 9, two views, old look against new: top bright pixels
@@ -164,13 +164,13 @@ blood still glowed. A fresh copy of UI slot 9 (saved 19:02).
   made no difference; that change was reverted.)
 - Cause (D17AT small-model renderer, `model_depth.inc`): a blood pool's
   faces are flat textured quads, semi-transparent in mode 1 (additive; trace:
-  command 0x2e, pages 0x3c/0x3d/0x3f, colours 3f3f3f/7e7e7e/ffffff), their
+  command 0x2e, pages 0x3c/0x3d/0x3f, colors 3f3f3f/7e7e7e/ffffff), their
   palettes' texels STP (13-15 of 16 entries). The game draws them before the
   floor, onto black, and the PS1 mask bit keeps the floor off: solid dark
   crimson. Our host draw comes after the host floor, so the same blend added
   the floor under it and the blood glowed.
 - Fix: a flat small-model face in semi mode 1 is drawn opaque (texel times
-  its colour, which is what adding it onto black gives; palette entry 0
+  its color, which is what adding it onto black gives; palette entry 0
   stays transparent). As an opaque flat face it takes D17AT's decal path
   (depth, rank). Developer `DNTTK_BLOOD_OPAQUE=0` restores the old draw.
   Game-wide (every blood pool); Vanilla and Classic unchanged.
@@ -194,7 +194,7 @@ back on load, goes into holder 7 and the portal opens.
 ## Revision 6: the open portal went black (user, 2026-11-20)
 
 User, new UI slot 6 (the machine open): the portal itself showed a strange
-colour, as if it had gone black. Revision 4 drew every flat
+color, as if it had gone black. Revision 4 drew every flat
 additive small-model face opaque, and the open time portal's sparkle is one
 too: its 13 cycling palettes (546c-576c) are mostly near black (0x8421)
 with cyan, and black adds nothing over its pad, while drawn opaque the
@@ -202,7 +202,7 @@ black texels showed as black speckles (black share of the pad's region 41%
 against 13% with the old draw and in Vanilla).
 
 - Fix: only a stain is drawn opaque: a 4-bit palette whose blended entries
-  are all coloured (none with every channel 3 of 31 or less). Blood (57ac,
+  are all colored (none with every channel 3 of 31 or less). Blood (57ac,
   darkest 0x8007) is one; the portal's are glows and stay additive.
 - Palettes are read from the level's VRAM snapshot the neon scan already
   takes (D23Z async, no GPU wait), shared with the renderer
@@ -230,7 +230,7 @@ display.
 - Reproduced on the real display (windowed, 180 fps, private copy of UI
   slot 6, strafing past the pad): the pad's dome, rim and top under the
   sprite change shade from frame to frame. Not this job's lights (the
-  claw-centre light off: still flickers), not the redraw workers (one
+  claw-center light off: still flickers), not the redraw workers (one
   worker: still); gone with models on the live lamps (`DNTTK_MODEL_BAKE=0`),
   so the floor bake.
 - Cause (D41P, `near_clip.cpp`): a model takes the bake of the floor under

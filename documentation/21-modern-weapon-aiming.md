@@ -147,7 +147,7 @@ Remaining coverage still includes natural use of every enabled family, damaging
 beam/hitscan integration, close-wall and camera-around-corner cases, high/low
 pitch, moving/firing, original precision aim, holster/draw and progression
 transitions, original-auto-aim on/off comparisons, desktop rendering and full
-Vanilla route playtesting. Automated replays and image review are labelled
+Vanilla route playtesting. Automated replays and image review are labeled
 separately in the report. D07 must not be marked Done from a linked executable,
 fixture success, or the single pistol impact.
 

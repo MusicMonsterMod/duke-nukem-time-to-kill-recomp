@@ -85,7 +85,7 @@ Measured offline (`ttk_anim.py` poses of Duke's clips, `recomp/analysis/d08j10/f
 against the classic climb: the climb puts the toe joints on rungs at floor -
 234 - 259 n, and reaches about 200 forward of the pelvis, so the rungs are
 under the toes only on the climbing line. The original 185 places Duke on the
-ladder's centre 275 from the panel (snapping him up to about 200 sideways
+ladder's center 275 from the panel (snapping him up to about 200 sideways
 after an angled approach), so for the first step his feet climbed in the air
 75 short of the ladder. Note: joints 1-4 are Duke's left leg, 5-8 his right
 (x negative is his left).

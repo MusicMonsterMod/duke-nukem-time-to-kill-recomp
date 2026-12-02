@@ -4,7 +4,7 @@
 // model-box hit test 0x80075f0c) builds every joint of an actor's skeleton
 // through a cascade of tiny calls: angles to matrix 0x8002ae14 (sin/cos
 // 0x800b3a9c/0x800b3b6c), the joint quaternion 0x8002a5ac, the matrix
-// normalise 0x800b3e5c (vector normalise core 0x800b3d9c), compose 0x800b42ec,
+// normalize 0x800b3e5c (vector normalize core 0x800b3d9c), compose 0x800b42ec,
 // the table copy 0x80010d60 and the joint offset 0x80097b90 (ApplyMatrixLV
 // 0x800b444c). Each call and return goes through the dispatcher (note 580).
 //
@@ -287,7 +287,7 @@ struct Ctx {
         r[AT]=0x800d0000u+r[V0];r[V0]=lh(r[AT]-0x78a8u);
         r[V0]=0u-r[V0];
     }
-    // 0x800b3d9c: normalise (t0, t1, t2) (leaf; t0-t6, v0, v1, at).
+    // 0x800b3d9c: normalize (t0, t1, t2) (leaf; t0-t6, v0, v1, at).
     void vnorm_core() {
         mtc2(9,r[T0]);mtc2(10,r[T1]);mtc2(11,r[T2]);
         cop2(0x0A00428u);
@@ -307,7 +307,7 @@ struct Ctx {
         r[T0]=mfc2(25);r[T1]=mfc2(26);r[T2]=mfc2(27);
         r[T0]=sra(r[T0],r[T6]);r[T1]=sra(r[T1],r[T6]);r[T2]=sra(r[T2],r[T6]);
     }
-    // 0x800b3e5c: normalise the matrix at a0 into a1 (no frame; ra kept in a3).
+    // 0x800b3e5c: normalize the matrix at a0 into a1 (no frame; ra kept in a3).
     void mnorm() {
         r[T0]=lh(r[A0]);r[T1]=lh(r[A0]+2u);r[T2]=lh(r[A0]+4u);
         r[T3]=lh(r[A0]+6u);r[T4]=lh(r[A0]+8u);r[T5]=lh(r[A0]+0xau);
@@ -334,7 +334,7 @@ struct Ctx {
     }
     // x = lo; if x < 0 x += 0xfff  (the rounding the game's /4096 uses)
     u32 lo_round() {u32 x=mflo();if((s32)x<0) x+=0xfffu;return x;}
-    // 0x8002ae14: angles at a0 (3 halves) to the matrix at a1, normalised.
+    // 0x8002ae14: angles at a0 (3 halves) to the matrix at a1, normalized.
     void rotmat() {
         r[SP]-=0x30u;
         sw(r[SP]+0x10u,r[S0]);r[S0]=r[A0];sw(r[SP]+0x28u,r[RA]);sw(r[SP]+0x24u,r[S5]);
@@ -372,7 +372,7 @@ struct Ctx {
         r[S2]=lw(r[SP]+0x18u);r[S1]=lw(r[SP]+0x14u);r[S0]=lw(r[SP]+0x10u);
         r[SP]+=0x30u;
     }
-    // 0x8002a5ac: the quaternion at a0 (4 words) to the matrix at a1, normalised.
+    // 0x8002a5ac: the quaternion at a0 (4 words) to the matrix at a1, normalized.
     void quatmat() {
         r[SP]-=0x18u;sw(r[SP]+0x14u,r[RA]);sw(r[SP]+0x10u,r[S0]);
         r[V0]=lw(r[A0]+0xcu);mult(r[V0],r[V0]);r[A3]=mflo();
@@ -493,7 +493,7 @@ struct Ctx {
         sw(r[A1],r[T0]);sw(r[A1]+4u,r[T4]);sw(r[A1]+8u,r[A0]);sw(r[A1]+0xcu,r[T1]);
         sw(r[A1]+0x10u,r[V0]);
     }
-    // 0x800b3d3c: normalise the long vector at a0 into a1 (ra kept in a3).
+    // 0x800b3d3c: normalize the long vector at a0 into a1 (ra kept in a3).
     void vnorm() {
         r[T0]=lw(r[A0]);r[T1]=lw(r[A0]+4u);r[T2]=lw(r[A0]+8u);
         r[A3]=r[RA];r[RA]=0x800b3d54u;vnorm_core();
@@ -501,7 +501,7 @@ struct Ctx {
         r[RA]=r[A3];
     }
     // 0x80067344: scale the long vector at a0 by its leading-zero count, then
-    // normalise it into a1.
+    // normalize it into a1.
     void vscale_norm() {
         r[SP]-=0x30u;sw(r[SP]+0x28u,r[RA]);
         r[V0]=lw(r[A0]);sw(r[SP]+0x10u,r[V0]);r[V1]=lw(r[A0]+4u);
@@ -524,7 +524,7 @@ struct Ctx {
         sw(r[SP]+0x18u,r[V1]);r[RA]=0x8006740cu;vnorm();
         r[RA]=lw(r[SP]+0x28u);r[SP]+=0x30u;
     }
-    // The shared head of 0x80097a44 / 0x800978f8: the frame, the normalised
+    // The shared head of 0x80097a44 / 0x800978f8: the frame, the normalized
     // (dir.z, 0, -dir.x) at sp+0x20.
     void aim_head(u32 ret) {
         r[SP]-=0x40u;sw(r[SP]+0x34u,r[S1]);r[S1]=r[A0];sw(r[SP]+0x30u,r[S0]);r[S0]=r[A1];sw(r[SP]+0x38u,r[RA]);

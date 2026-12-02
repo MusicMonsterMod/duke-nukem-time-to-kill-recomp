@@ -8,14 +8,14 @@ the upgrade, SUPER ZAPPER, upgrades in place.)
 
 ## Cause
 
-A Modernized regression from D07C, not the original's behaviour.
+A Modernized regression from D07C, not the original's behavior.
 
 The original beam is a lock-on weapon:
 
 | Address | Role |
 | --- | --- |
 | `0x80073220` | Beam constructor. Calls the acquisition, then makes one beam per target (`s4` beams, `s1` index) and stores the target in projectile `+0x14`, origin pointer `player+0x80C` in `+0x18`. After each projectile it calls the list advance `0x8001CA4C` (ra `0x80073380`). |
-| `0x800587C8` | Acquisition. Actors in a room's targetable list (room table `*0x800DA454`, 0x58 bytes per room, count `*0x800DA47C`, list head `+0x4C`, node `+4` next / `+8` actor) in Duke's room and its neighbours; distance squared from `player+4` below `*0x800C3B58` (36000000, a reach of 6000); clear world line from `player+0xDC` to the actor's `+0xEC`; angle to Duke's aim vector `player+0x144` at most 0x80 (11.25 degrees), or 0x200 (45 degrees) with the upgrade (bit 8 of the weapon's inventory word). Up to 3 targets, nearest first, kept in `player+0x858`. Without the upgrade only one beam is made. |
+| `0x800587C8` | Acquisition. Actors in a room's targetable list (room table `*0x800DA454`, 0x58 bytes per room, count `*0x800DA47C`, list head `+0x4C`, node `+4` next / `+8` actor) in Duke's room and its neighbors; distance squared from `player+4` below `*0x800C3B58` (36000000, a reach of 6000); clear world line from `player+0xDC` to the actor's `+0xEC`; angle to Duke's aim vector `player+0x144` at most 0x80 (11.25 degrees), or 0x200 (45 degrees) with the upgrade (bit 8 of the weapon's inventory word). Up to 3 targets, nearest first, kept in `player+0x858`. Without the upgrade only one beam is made. |
 | `0x800733C8` | Beam updater. With a target in `+0x14` the beam ends on it and, when no wall (`0x80060980`) or other actor (`0x80076984`) is in between, calls the target type's handler from the table `0x800C5ECC` (indexed by the actor's `+0x16` type) with the weapon table damage. **Without a target it travels 6000 straight ahead and never calls a damage handler.** |
 
 D07C's beam completion (`beam_finish` at the list advance) wrote 0 to `+0x14`

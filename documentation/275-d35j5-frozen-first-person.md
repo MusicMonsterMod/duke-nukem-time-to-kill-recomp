@@ -49,7 +49,7 @@ L: `lifecycle60b` and `lifecycle120` pass private slot-11 reflected-shot tests:
 frozen eye retained, position/yaw stable while W/Space/Q/mouse are held, no active
 kick, third/first toggles, loading a frozen save, native thaw and loading a normal
 save. Screenshots show blue world/arms with readable health and armor, clear
-colour on thaw, and mask mesh still visible. Goggles and mask activation bits
+color on thaw, and mask mesh still visible. Goggles and mask activation bits
 were observed with the corresponding item inputs. At 120 Hz the worker rendered
 1626 jobs, showed 1587 frames and reported zero failures in the sampled sequence.
 Local logs, RAM samples and PNGs are under `recomp/analysis/d35j5/`.

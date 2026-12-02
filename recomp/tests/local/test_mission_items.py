@@ -94,7 +94,7 @@ class MissionItems(unittest.TestCase):
             colours = {frames[kind][i:i + 3].hex() for i in range(0, len(frames[kind]), 4) if frames[kind][i + 3]}
             self.assertTrue(colours <= set(ramp), kind)
             self.assertGreater(len(colours), 3, kind)  # the bevel keeps several steps
-        # Silhouettes are grey and dimmer than the icons.
+        # Silhouettes are gray and dimmer than the icons.
         for kind, name, w, h, px in found:
             if kind == 1:
                 self.assertTrue(all(px[i] == px[i + 1] == px[i + 2] and px[i] <= 160 for i in range(0, len(px), 4)), name)

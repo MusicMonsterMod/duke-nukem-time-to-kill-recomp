@@ -8,7 +8,7 @@ isolated runtime observations.
 U, UI slots 9 and 10: changing the security monitor type back to TTK in
 settings did not revert these; the original ones showed in the pause menu,
 but after the setting changed the monitors stayed as they were, with their
-original lamp colour.
+original lamp color.
 
 ## Cause
 
@@ -43,7 +43,7 @@ frame's values.
   shows on the next frame in play, also after a GRAPHICS grade. The D41S
   re-fork stays for worker state outside this table.
 - Developer `DNTTK_REPLAY_LIVE_ENV=0`: workers keep their fork-time values
-  (the old behaviour, for A/B).
+  (the old behavior, for A/B).
 - Developer console `option KEY VALUE` (`game_menu.cpp`): confirms one live
   choice row through the menu's own `apply_live` (and the D41S re-fork for
   its rows) for this session; nothing is saved. Example:
@@ -58,7 +58,7 @@ Lab: `recomp/analysis/d53e/d53e.py` (local; `switch LEVEL`, `use LEVEL`).
 Shots in `recomp/analysis/d53e/shots/` (local).
 
 - A/B in LEVEL05 at 180 Hz, same build, 1.2 s after `option security_monitors
-  ttk` in play: the centre of the picture is (176, 43, 46), the original
+  ttk` in play: the center of the picture is (176, 43, 46), the original
   monitors in their lamps' red, with the fix; (55, 42, 40), still the Duke 3D
   TV, with `DNTTK_REPLAY_LIVE_ENV=0`. This reproduces the report.
 - LEVEL00, LEVEL05 (UI slot 9) and LEVEL09 (UI slot 10) at 180 Hz, each:

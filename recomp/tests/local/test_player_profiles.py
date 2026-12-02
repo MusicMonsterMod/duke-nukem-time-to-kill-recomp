@@ -2372,7 +2372,7 @@ class LandingOptionTest(unittest.TestCase):
 
 
 class DynamiteOptionTest(unittest.TestCase):
-    # D08A12: schema 32 adds the Modernized dynamite behaviour, modern by
+    # D08A12: schema 32 adds the Modernized dynamite behavior, modern by
     # default; Vanilla always lights the fuse on drawing.
     def test_schema_31_gains_modern_cli_and_env(self):
         with tempfile.TemporaryDirectory() as d:

@@ -1,8 +1,16 @@
 # Next-session handoff
 
+## 2026-12-02 - Closed out: D69 (US English everywhere)
+
+User accepted: the project's text is in US English (note 595), 3133 words in 444 files and 83 framework patch lines, with kept names (`DNTTK_JEWEL_COLOURS` and others, the `lamp colour` alias, file names) listed as rename candidates. `scripts/ci/check_spelling.py`, run by `check_repo.py` and CI, now rejects British spellings in prose, comments and strings (exceptions in `scripts/ci/spelling-allow.txt`); AGENTS.md and the skills state the rule.
+
+## 2026-12-02 - D69 US English spelling sweep (Needs playtest)
+
+All project text in US English (note 595): 3133 British spellings in 444 tracked files and 83 lines of the framework patch (`colour`, `centre`, `behaviour`, `cancelled`, `armour`, `grey` and the `-ise` forms, among others) now read color, center, behavior, canceled, armor, gray, -ize. Wording only: identifiers, environment variables (`DNTTK_JEWEL_COLOURS` and others), file names, data keys and the `lamp colour` alias are unchanged and listed as rename candidates. No menu row changed (D19AE had already fixed `COLOURED`); console replies now say Traveling to, unrecognized and color, checked live offscreen. Unit tests, all native tests with the owned EXE, check_jobs and check_repo pass; the exported framework patch reproduces the working tree on a clean pinned checkout.
+
 ## 2026-12-02 - Closed out: D19AE (menu text that fits and reads whole)
 
-User accepted: 59 Modernized menu entries reworded (note 594) so every label, value, description and KEY BINDINGS hint draws whole and reads plainly; cut RESOLUTION / DRAW DISTANCE descriptions and the off-screen FREE LOOK hint fixed; FPS is PERFORMANCE STATS, FIRST-PERSON FOV FIELD OF VIEW, VSYNC VERTICAL SYNC. No behaviour change. A test-only text audit (`DNTTK_MENU_TEXT_AUDIT`) measures menu strings in the game font.
+User accepted: 59 Modernized menu entries reworded (note 594) so every label, value, description and KEY BINDINGS hint draws whole and reads plainly; cut RESOLUTION / DRAW DISTANCE descriptions and the off-screen FREE LOOK hint fixed; FPS is PERFORMANCE STATS, FIRST-PERSON FOV FIELD OF VIEW, VSYNC VERTICAL SYNC. No behavior change. A test-only text audit (`DNTTK_MENU_TEXT_AUDIT`) measures menu strings in the game font.
 
 ## 2026-12-02 - D19AE menu text that fits and reads whole (Needs playtest)
 
@@ -54,11 +62,11 @@ Modernized menu prompts show the PC keys: Up/Down SELECT, Left/Right CHANGE, Ent
 
 ## 2026-12-01 - Board: Post-release (V2) table
 
-The horde jobs (D17BF8, D17BF8D2-J) and the hidden-level jobs (D61C-X) are now **V2**, held for the version after the first release in the board's [Post-release (V2)](../MODERNIZATION_JOBS.md#post-release-v2) table; kept, not cancelled. They are not release prerequisites. See [jobs/log-2026-12.md](../jobs/log-2026-12.md).
+The horde jobs (D17BF8, D17BF8D2-J) and the hidden-level jobs (D61C-X) are now **V2**, held for the version after the first release in the board's [Post-release (V2)](../MODERNIZATION_JOBS.md#post-release-v2) table; kept, not canceled. They are not release prerequisites. See [jobs/log-2026-12.md](../jobs/log-2026-12.md).
 
 ## 2026-12-01 - Closed out: D49H (Laser Gatling auto aim, revive draw, head shots)
 
-User accepted. Three Modernized fixes from the level 9 horde room playtest. AUTO AIM aimed sleeping stand-ins (present at every empty spawn point, not only in horde mode) about 900 units over their bodies, so near ones drew bolts into the ceiling: a stand-in is now aimed at its own aim centre, its wall rule uses the body size, and an auto aimed round wakes it at the shot. After a death and a dnkroz revive Duke could be left in no list the object pass draws, so his muzzle (where every round starts) and his gun stayed at the death point: he is now linked back into his room's actor list when that happens (cause of the detached entry not reproduced; developer `DNTTK_DUKE_LINK_TRACE=1`). An enemy already under the crosshair keeps the crosshair's point instead of its body centre, so head shots land (measured about four times a body hit's damage). Holy Terror's final room was not separately tested. [Work log](../jobs/weapons-combat.md#d49h---laser-gatling-auto-aim-sends-bolts-off-target).
+User accepted. Three Modernized fixes from the level 9 horde room playtest. AUTO AIM aimed sleeping stand-ins (present at every empty spawn point, not only in horde mode) about 900 units over their bodies, so near ones drew bolts into the ceiling: a stand-in is now aimed at its own aim center, its wall rule uses the body size, and an auto aimed round wakes it at the shot. After a death and a dnkroz revive Duke could be left in no list the object pass draws, so his muzzle (where every round starts) and his gun stayed at the death point: he is now linked back into his room's actor list when that happens (cause of the detached entry not reproduced; developer `DNTTK_DUKE_LINK_TRACE=1`). An enemy already under the crosshair keeps the crosshair's point instead of its body center, so head shots land (measured about four times a body hit's damage). Holy Terror's final room was not separately tested. [Work log](../jobs/weapons-combat.md#d49h---laser-gatling-auto-aim-sends-bolts-off-target).
 
 ## 2026-12-01 - Closed out: D17BF8A, D17BF8B, D17BF8C, D17BF8D1 (horde foundations)
 
@@ -126,11 +134,11 @@ D66D fixed (pushable blocks taller than their ceiling move; level 9 room 21 cabi
 
 ## 2026-11-29 - D17BF12 closed out (Done)
 
-User playtest found nothing off and enemies responding normally; user accepted. The native actor hit test stays on ([note 584](584-d17bf12-native-actor-hit-test.md)); the cycle charge stays the original's. Small exact ports of game routines (native_pose.cpp, native_hit.inc) are tracked title code; the rule is in AGENTS.md. Filed D66 (level 9 playtest bug batch, D66B cancelled).
+User playtest found nothing off and enemies responding normally; user accepted. The native actor hit test stays on ([note 584](584-d17bf12-native-actor-hit-test.md)); the cycle charge stays the original's. Small exact ports of game routines (native_pose.cpp, native_hit.inc) are tracked title code; the rule is in AGENTS.md. Filed D66 (level 9 playtest bug batch, D66B canceled).
 
 ### Earlier: D17BF12 implemented
 
-Modernized now runs the actor hit test `0x80076330` natively: the bounding-box pre-test, all three actor tests (model box, box list, plain box), the box clipper with its face and plane tests and the GTE leaves are ported instruction by instruction on the D17BF10 native table, and the skeleton pose is called directly on the native pose ([note 584](584-d17bf12-native-actor-hit-test.md)). Title only; no framework edit. Exact: the check mode (`DNTTK_NATIVE_HIT_CHECK`) compared 80,000+ calls on level 9 (13 spawned) and level 8 (native pose off), all main RAM, scratchpad, enemy pool, registers and GTE: 0 divergences; the negative control was caught. Cycles: the fitted charge is +0.5% of the original on level 9, -8.5% on level 8. Cost: host time a call 65.0 -> 29.4 us; the gunfire hit-test group 0.476 -> 0.125 ms per enemy per update plus 0.161 for the native itself (net about 0.19). Updates a second with enemies stay inside the fight noise. Damage A/B: the first centred shot matched (same check, 3750 -> 1876). Vanilla: 0 native calls. Waiting for the user's playtest.
+Modernized now runs the actor hit test `0x80076330` natively: the bounding-box pre-test, all three actor tests (model box, box list, plain box), the box clipper with its face and plane tests and the GTE leaves are ported instruction by instruction on the D17BF10 native table, and the skeleton pose is called directly on the native pose ([note 584](584-d17bf12-native-actor-hit-test.md)). Title only; no framework edit. Exact: the check mode (`DNTTK_NATIVE_HIT_CHECK`) compared 80,000+ calls on level 9 (13 spawned) and level 8 (native pose off), all main RAM, scratchpad, enemy pool, registers and GTE: 0 divergences; the negative control was caught. Cycles: the fitted charge is +0.5% of the original on level 9, -8.5% on level 8. Cost: host time a call 65.0 -> 29.4 us; the gunfire hit-test group 0.476 -> 0.125 ms per enemy per update plus 0.161 for the native itself (net about 0.19). Updates a second with enemies stay inside the fight noise. Damage A/B: the first centered shot matched (same check, 3750 -> 1876). Vanilla: 0 native calls. Waiting for the user's playtest.
 
 ## 2026-11-29 - D17BF11 closed out (Done)
 
@@ -158,11 +166,11 @@ User accepted: no gameplay issue in these two character-heavy areas. Watched pla
 
 ### Earlier: D17BF9 implemented
 
-Modernized runs the EXE's compiled vector normalise `0x800B3D9C` instead of the overlay loader's cached variant ([note 581](581-d17bf9-normalise-compiled-body.md)). Two recorded word pairs (the game's ADD -> ADDU patch) let it pass the static-text check, and any other word still blocks it. Exact: the emitted C differs only in the PGXP words, PGXP treats both alike, and the same-state comparator matched 930,049 calls with 0 divergences. Emulation thread 56% -> 53% with no enemies; 10.9 -> 11.5 updates a second with 13 spawned (level 9, 180 Hz, CPU SPEED 150%). Vanilla unchanged (it keeps the overlay path). Developer A/B: `DNTTK_NORMALISE_EQUIV=0`. Comparator fixes: `observers_quiet`, an `entry` filter, the dispatching CPUState, host mod reads suppressed.
+Modernized runs the EXE's compiled vector normalize `0x800B3D9C` instead of the overlay loader's cached variant ([note 581](581-d17bf9-normalise-compiled-body.md)). Two recorded word pairs (the game's ADD -> ADDU patch) let it pass the static-text check, and any other word still blocks it. Exact: the emitted C differs only in the PGXP words, PGXP treats both alike, and the same-state comparator matched 930,049 calls with 0 divergences. Emulation thread 56% -> 53% with no enemies; 10.9 -> 11.5 updates a second with 13 spawned (level 9, 180 Hz, CPU SPEED 150%). Vanilla unchanged (it keeps the overlay path). Developer A/B: `DNTTK_NORMALISE_EQUIV=0`. Comparator fixes: `observers_quiet`, an `entry` filter, the dispatching CPUState, host mod reads suppressed.
 
 ## 2026-11-29 - D17BF7 closed out (Done)
 
-Report accepted ([note 580](580-d17bf7-fighting-enemy-cost.md)). Next in order: D17BF9 (patched normalise, framework, small), then D17BF10 (native pose and hit test), D17BF11 (joint blending) independently. Developer-only `PSX_PROF_GUEST=1` is in the framework patch.
+Report accepted ([note 580](580-d17bf7-fighting-enemy-cost.md)). Next in order: D17BF9 (patched normalize, framework, small), then D17BF10 (native pose and hit test), D17BF11 (joint blending) independently. Developer-only `PSX_PROF_GUEST=1` is in the framework patch.
 
 ### Earlier: D17BF7 report ready
 
@@ -206,7 +214,7 @@ Modernized extended: blasts and flames that reach a sleeping copy (new entry hoo
 
 ## 2026-11-29 - D63A closed out (Done)
 
-User-accepted. The Modernized first-person RPG deploys its twin tubes smoothly as it rises (armed 383-550 ms from the press, was 517-651) instead of its 30 Hz fold flipbook, with the direct-swap fold, the stale fold and the stray glove fixed. Backlog job D63B (a purpose-built launcher with hands) was opened and then cancelled by the user (no action necessary). See [note 576](576-d63a-rpg-deploy.md).
+User-accepted. The Modernized first-person RPG deploys its twin tubes smoothly as it rises (armed 383-550 ms from the press, was 517-651) instead of its 30 Hz fold flipbook, with the direct-swap fold, the stale fold and the stray glove fixed. Backlog job D63B (a purpose-built launcher with hands) was opened and then canceled by the user (no action necessary). See [note 576](576-d63a-rpg-deploy.md).
 
 ## 2026-11-29 - D63A RPG deploy (Needs playtest)
 
@@ -288,9 +296,9 @@ User-accepted. The Holy Hand Grenade look setting is Done; ACCURATE is gold in e
 
 OPTIONS > ADVANCED > ITEMS > HOLY HAND GRENADE: ACCURATE (gold pickup model, default) or ORIGINAL (the game's own), switching live both ways and saved (schema 83, `--hhg-look`); Vanilla always ORIGINAL. Game-wide: Pig Factory, Modern 4, the animation test and the empty room load the pickup untextured; the D61B look pack now gives them level 6's art, and TIME TO KILL, which never loads the pickup, gets level 6's mesh and art from the new `ttk-hhg.pack`; so ACCURATE is gold in every level. Playtest: switch it in the menu with the grenade in hand on the real display. See [note 520](520-d08a47-holy-hand-grenade-look.md) section D08A51.
 
-## 2026-11-27 - D23R and D23AM cancelled (board tidy)
+## 2026-11-27 - D23R and D23AM canceled (board tidy)
 
-User decisions: D23R (EDuke32 parity benchmark) cancelled, parity will not be chased; leanness work continues (D23AQ, the D62 optimized build). D23AM (console-open stall, Monitoring) cancelled after no recurrence; a future stall is a new job.
+User decisions: D23R (EDuke32 parity benchmark) canceled, parity will not be chased; leanness work continues (D23AQ, the D62 optimized build). D23AM (console-open stall, Monitoring) canceled after no recurrence; a future stall is a new job.
 
 ## 2026-11-27 - D26L closed out (Done)
 
@@ -322,7 +330,7 @@ User-accepted. D26L continues with the command review and tab completion (which 
 
 ## 2026-11-27 - D26L2 console syntax highlighting (Needs playtest)
 
-The backtick console colours its text as you type and in replies: gold commands, cyan keywords, green numbers, violet game names (spawn items, landmarks, option keys / values), red typos (not the word still being typed), soft red errors, amber usage hints. One command table (`src/ttk/console_syntax.cpp`) feeds the colours and `help` / `help all`; `test_console_syntax.py` keeps it in step with every handler. Vanilla's console now uses the TTK font with scrollback like Modernized's. No GPU change (tints in the CPU rasterize). See [note 567](567-d26l2-console-syntax-highlighting.md). Next: the user's look on the real display; then the rest of D26L (command review, tab completion from the same table).
+The backtick console colors its text as you type and in replies: gold commands, cyan keywords, green numbers, violet game names (spawn items, landmarks, option keys / values), red typos (not the word still being typed), soft red errors, amber usage hints. One command table (`src/ttk/console_syntax.cpp`) feeds the colors and `help` / `help all`; `test_console_syntax.py` keeps it in step with every handler. Vanilla's console now uses the TTK font with scrollback like Modernized's. No GPU change (tints in the CPU rasterize). See [note 567](567-d26l2-console-syntax-highlighting.md). Next: the user's look on the real display; then the rest of D26L (command review, tab completion from the same table).
 
 ## 2026-11-27 - D26L3 closed out (Done)
 
@@ -450,7 +458,7 @@ Modernized extended: Duke's rounds reach the view limit (D17BF2), each level's e
 
 ## 2026-11-23 - D41AD closed out (Done)
 
-- D41AD ([note 553](553-d41ad-budget-lighting-research.md)): user-accepted. Done. LIGHTING ENHANCED is the budget mode: the bake's chart read per vertex (one lightmap read a pixel), the cheapest shader program per batch with batches split by light class, surfaces no lamp lights off the bake, the 8 most important live lights, the added light fading from 5000 to 8000 units (Build-style distance shade; emitters keep their glow), no live shadows (MODEL SHADOWS and GLOWS instead; LIVE SHADOWS grey under ENHANCED). Field laptop (BALANCED 60): +2.5 GPU points over ORIGINAL, from +11.9; desktop 180 Hz holds in every mode. RELIT, ORIGINAL, Vanilla, Classic unchanged; `light budget off` shows the old ENHANCED. Open for the laptop: level 22's worker-bound dips (CPU).
+- D41AD ([note 553](553-d41ad-budget-lighting-research.md)): user-accepted. Done. LIGHTING ENHANCED is the budget mode: the bake's chart read per vertex (one lightmap read a pixel), the cheapest shader program per batch with batches split by light class, surfaces no lamp lights off the bake, the 8 most important live lights, the added light fading from 5000 to 8000 units (Build-style distance shade; emitters keep their glow), no live shadows (MODEL SHADOWS and GLOWS instead; LIVE SHADOWS gray under ENHANCED). Field laptop (BALANCED 60): +2.5 GPU points over ORIGINAL, from +11.9; desktop 180 Hz holds in every mode. RELIT, ORIGINAL, Vanilla, Classic unchanged; `light budget off` shows the old ENHANCED. Open for the laptop: level 22's worker-bound dips (CPU).
 
 ## 2026-11-23 - closed out: D57H, D57B, D57A, D17BP, D08A49, D57N (Done)
 
@@ -462,7 +470,7 @@ Modernized extended: Duke's rounds reach the view limit (D17BF2), each level's e
 
 ## 2026-11-23 - D57N lava-glow walls turned upright (Needs playtest)
 
-- D57N ([note 552](552-d57n-lava-glow-upright.md)): GOLD AND GUNS's lava pit glow texture (page `0x18`, palette `0x278`) is laid upside down on 18 of its 98 wall faces (the two under the user's crosshair in UI slots 10 and 12 among them). By rule, game-wide: a baked-glow wall texture (strong gradient, fiery bright end) mostly laid one way up has its other faces drawn flipped vertically (list in mod memory for the redraw workers). The band now glows at the lava like its neighbours. Modernized; Vanilla and Classic unchanged.
+- D57N ([note 552](552-d57n-lava-glow-upright.md)): GOLD AND GUNS's lava pit glow texture (page `0x18`, palette `0x278`) is laid upside down on 18 of its 98 wall faces (the two under the user's crosshair in UI slots 10 and 12 among them). By rule, game-wide: a baked-glow wall texture (strong gradient, fiery bright end) mostly laid one way up has its other faces drawn flipped vertically (list in mod memory for the redraw workers). The band now glows at the lava like its neighbors. Modernized; Vanilla and Classic unchanged.
 
 ## 2026-11-23 - second review: D57B, D17BP, D08A49 accepted; D57A bolder (Needs playtest)
 
@@ -473,7 +481,7 @@ Modernized extended: Duke's rounds reach the view limit (D17BF2), each level's e
 
 - D57H, D57A, D08A49: user-accepted; closeouts wait for the user's instruction.
 - D57B rev 2 ([note 548](548-d57b-delorean-lights.md)): the DeLorean's cave is a showcase room (Relit ambient 35%, its two baked torches at 45%), so the car's own lights lead (Relit 45.7 -> 35.1 with the car lit); the four crates under it are drawn from a taller copy of their model that reaches the floor (by geometry, the car at its height). Original unchanged in light; Vanilla untouched; 180 Hz unchanged.
-- D17BP rev 2 ([note 550](550-d17bp-cavern-roof-gap.md)): the cavern's roof gap is closed with rock: a cap piece (the gap's corners round one missing grid point, tile triangles with the neighbouring roof's textures and colours) found and built from the level's mesh; cabin and start shaft keep their sky; Classic keeps the black gap.
+- D17BP rev 2 ([note 550](550-d17bp-cavern-roof-gap.md)): the cavern's roof gap is closed with rock: a cap piece (the gap's corners round one missing grid point, tile triangles with the neighboring roof's textures and colors) found and built from the level's mesh; cabin and start shaft keep their sky; Classic keeps the black gap.
 
 ## 2026-11-23 - D08A49 key cheats and phantom mission items (Needs playtest)
 
@@ -517,7 +525,7 @@ Modernized extended: Duke's rounds reach the view limit (D17BF2), each level's e
 
 ## 2026-11-22 - D57L closed out (Done); new D41AC
 
-- D57L ([note 544](544-d57l-apartment-mood-lighting.md)): user-accepted. Done. The LA apartment is hazy and warm in ENHANCED and RELIT (a rose hanging lamp with a warm bulb halo, a warmer table lamp, Relit ambient 45%, a sodium glow at the street window); flick the switch and the hanging lamp and its halo go out while the table lamp stays on, low and amber. Game-wide, prop lamps follow their room's light colour (+0x54). New job D41AC: Relit's emitter test keeps saturated model colours (Duke's red shirt, the medkit) glowing in dim rooms.
+- D57L ([note 544](544-d57l-apartment-mood-lighting.md)): user-accepted. Done. The LA apartment is hazy and warm in ENHANCED and RELIT (a rose hanging lamp with a warm bulb halo, a warmer table lamp, Relit ambient 45%, a sodium glow at the street window); flick the switch and the hanging lamp and its halo go out while the table lamp stays on, low and amber. Game-wide, prop lamps follow their room's light color (+0x54). New job D41AC: Relit's emitter test keeps saturated model colors (Duke's red shirt, the medkit) glowing in dim rooms.
 
 ## 2026-11-22 - D57K and D57E closed out (Done)
 
@@ -546,7 +554,7 @@ Modernized extended: Duke's rounds reach the view limit (D17BF2), each level's e
 
 ## 2026-11-22 - D57I closed out (Done)
 
-- D57I ([note 540](540-d57i-sodium-street-lamps.md)): user-accepted. The LA street lamp posts (prop type 160, by model; levels 0, 5 and 9) give high-pressure sodium light in ENHANCED and RELIT: a pool out over the road and a glow on the lens. Next up by user request: D57J (the strip club in Relit read as a room with every light on at full brightness; redo it as a dark, hazy, coloured nightclub, every level it appears in; test spot the user's UI slot 12, copied to `research/savestates/d57j/`; lab `recomp/analysis/d57j/`; research started in the job).
+- D57I ([note 540](540-d57i-sodium-street-lamps.md)): user-accepted. The LA street lamp posts (prop type 160, by model; levels 0, 5 and 9) give high-pressure sodium light in ENHANCED and RELIT: a pool out over the road and a glow on the lens. Next up by user request: D57J (the strip club in Relit read as a room with every light on at full brightness; redo it as a dark, hazy, colored nightclub, every level it appears in; test spot the user's UI slot 12, copied to `research/savestates/d57j/`; lab `recomp/analysis/d57j/`; research started in the job).
 
 ## 2026-11-22 - D57I sodium street lamps (Needs playtest)
 
@@ -554,7 +562,7 @@ Modernized extended: Duke's rounds reach the view limit (D17BF2), each level's e
 
 ## 2026-11-22 - D57C closed out (Done)
 
-- D57C ([note 539](539-d57c-subway-entrance-globes.md)): user-accepted. The LA subway entrance globes (prop type 315, by model; levels 0, 5 and 9) cast a steady warm light with a soft halo in ENHANCED and RELIT. Next up by user request: D57I (the LA street lamp posts give sodium-vapour light, a 90s street at night; first step a prop survey for the lamp post models, D57C lab `recomp/analysis/d57c/`).
+- D57C ([note 539](539-d57c-subway-entrance-globes.md)): user-accepted. The LA subway entrance globes (prop type 315, by model; levels 0, 5 and 9) cast a steady warm light with a soft halo in ENHANCED and RELIT. Next up by user request: D57I (the LA street lamp posts give sodium-vapor light, a 90s street at night; first step a prop survey for the lamp post models, D57C lab `recomp/analysis/d57c/`).
 
 ## 2026-11-22 - D57C subway entrance globe lights (Needs playtest)
 
@@ -578,19 +586,19 @@ Modernized extended: Duke's rounds reach the view limit (D17BF2), each level's e
 
 ## 2026-11-22 - D41Z closed out (Done)
 
-- D41Z ([note 536](536-d41z-caged-wall-lamps.md)): user-accepted. Every caged wall lamp (types 665, 667, 851; by model) casts a steady light in its texture's colour with a soft halo, in ENHANCED and RELIT; levels 0, 5 and 9. Next up by user request: D41AA (subway train lights: bumper lamp clusters, red markers, cyan panel; type 77, UI slot 12 save copy in `research/savestates/d41aa/`).
+- D41Z ([note 536](536-d41z-caged-wall-lamps.md)): user-accepted. Every caged wall lamp (types 665, 667, 851; by model) casts a steady light in its texture's color with a soft halo, in ENHANCED and RELIT; levels 0, 5 and 9. Next up by user request: D41AA (subway train lights: bumper lamp clusters, red markers, cyan panel; type 77, UI slot 12 save copy in `research/savestates/d41aa/`).
 
 ## 2026-11-22 - D41Z caged wall lamps (Needs playtest)
 
-- D41Z ([note 536](536-d41z-caged-wall-lamps.md)): every caged wall lamp (types 665, 667 and level 5's red 851; one cage model, found by model) casts a steady light in its texture's colour (pale 1.00 0.99 0.60, red 1.00 0.06 0.06) with a soft halo on the bulb, in ENHANCED and RELIT. Level 0: 24, level 5: 24 lit plus 8 red ones that keep their existing D41D1 sign lamps (no doubling), level 9: 7. Slot 12 wall 34 -> 71 (Relit); Original unchanged; Vanilla pixel-identical; 180 Hz pacing unchanged. Executable `eb706942...`. Waits on the user's look in UI slot 12 on the real display.
+- D41Z ([note 536](536-d41z-caged-wall-lamps.md)): every caged wall lamp (types 665, 667 and level 5's red 851; one cage model, found by model) casts a steady light in its texture's color (pale 1.00 0.99 0.60, red 1.00 0.06 0.06) with a soft halo on the bulb, in ENHANCED and RELIT. Level 0: 24, level 5: 24 lit plus 8 red ones that keep their existing D41D1 sign lamps (no doubling), level 9: 7. Slot 12 wall 34 -> 71 (Relit); Original unchanged; Vanilla pixel-identical; 180 Hz pacing unchanged. Executable `eb706942...`. Waits on the user's look in UI slot 12 on the real display.
 
 ## 2026-11-22 - D17BO closed out (Done)
 
-- D17BO ([note 535](535-d17bo-train-floor-origin.md)): user-accepted. Static props find their D41P floor light from their exact position; the slot 12 train no longer blinks lit/grey as Duke walks. Next up by user request: D41Z (caged wall lamps give light; LEVEL00, UI slot 12 save copy in `research/savestates/d41z/`).
+- D17BO ([note 535](535-d17bo-train-floor-origin.md)): user-accepted. Static props find their D41P floor light from their exact position; the slot 12 train no longer blinks lit/gray as Duke walks. Next up by user request: D41Z (caged wall lamps give light; LEVEL00, UI slot 12 save copy in `research/savestates/d41z/`).
 
 ## 2026-11-22 - D17BO subway train flicker (Needs playtest)
 
-- D17BO ([note 535](535-d17bo-train-floor-origin.md)): the UI slot 12 train blinked lit/grey image by image in RELIT and ENHANCED (D41P model bake: its view-rebuilt origin sat on the 8-unit snap boundary, so live images and redraws found different floors). Static props now find their floor from their exact position; bursts of 360 images at 180 Hz show no flashes (was 67/79). Waiting for the user's look at UI slot 12 on the real display.
+- D17BO ([note 535](535-d17bo-train-floor-origin.md)): the UI slot 12 train blinked lit/gray image by image in RELIT and ENHANCED (D41P model bake: its view-rebuilt origin sat on the 8-unit snap boundary, so live images and redraws found different floors). Static props now find their floor from their exact position; bursts of 360 images at 180 Hz show no flashes (was 67/79). Waiting for the user's look at UI slot 12 on the real display.
 
 ## 2026-11-22 - D41Y closed out (Done)
 
@@ -622,9 +630,9 @@ Modernized extended: Duke's rounds reach the view limit (D17BF2), each level's e
 
 ## 2026-11-21 - D53B IDLE ANIMATIONS and DUKE TALK (Needs playtest)
 
-- D53B part three ([note 531](531-d53b-no-idle-lines-at-camera.md)): OPTIONS > GAMEPLAY > IDLE ANIMATIONS on/voice/off (third person ON: holster, fidget a second later, weapon back by itself; first person ON and VOICE ONLY: weapon kept, the fidget-66 lines via the original say 0x8006cad8; OFF: none) and OPTIONS > SOUND > DUKE TALK (off: speech at zero CD gain in `concurrent_music.cpp`, guest SPEECH untouched; SPEECH shows MUTED grey, VOICE ONLY grey). Schema 81. The OPTIONS screens were not seen by the agent. Backlog D53G: first-person idle poses.
+- D53B part three ([note 531](531-d53b-no-idle-lines-at-camera.md)): OPTIONS > GAMEPLAY > IDLE ANIMATIONS on/voice/off (third person ON: holster, fidget a second later, weapon back by itself; first person ON and VOICE ONLY: weapon kept, the fidget-66 lines via the original say 0x8006cad8; OFF: none) and OPTIONS > SOUND > DUKE TALK (off: speech at zero CD gain in `concurrent_music.cpp`, guest SPEECH untouched; SPEECH shows MUTED gray, VOICE ONLY gray). Schema 81. The OPTIONS screens were not seen by the agent. Backlog D53G: first-person idle poses.
 
-## 2026-11-21 - D53B Duke's idle behaviour (Needs playtest)
+## 2026-11-21 - D53B Duke's idle behavior (Needs playtest)
 
 - D53B ([note 531](531-d53b-no-idle-lines-at-camera.md)): Modernized walk mode held the original Walk bit, so Duke never idled; it is now let go after 0.5 s idle (`idle_walk_release`, `pc_input.cpp`). The idle owner in `console_idle.inc` resets the idle on any player activity (keys, movement, mouse or stick look of 3+ counts; `input_activity_serial`), ends a fidget 64-69 in the same update, redraws an idle-holstered weapon at 2x on the next activity, and holds the countdown during camera views (+0x224 bit 0x20000000) and the console. Vanilla unchanged. Offscreen evidence and native groups; waits for the user's playtest (judge the snap-out pose change in third person).
 
@@ -657,11 +665,11 @@ Modernized extended: Duke's rounds reach the view limit (D17BF2), each level's e
 
 ## 2026-11-21 - D17BN floor blood flicker closed out (Done)
 
-- D17BN ([note 525](525-d17bn-blood-lit-side.md)): the floor blood in UI slot 12 flickered between bright red and near black in straight-edged patches while the view moved. Cause: the shader lights a decal from its floor's bake on the side of the floor plane each fragment lies on (D41P), and blood lies on that plane. A D17AT decal's lighting position is now lifted 16 units toward the eye (`near_clip.cpp`, `model_depth.inc`); nothing moves. Developer `DNTTK_DECAL_LIGHT_LIFT=0`. Not D57F (this pool is opaque in the game's packets). Offscreen 180/120 Hz and one real-display run steady; colour as Vanilla; Vanilla loads. User accepted (fixed).
+- D17BN ([note 525](525-d17bn-blood-lit-side.md)): the floor blood in UI slot 12 flickered between bright red and near black in straight-edged patches while the view moved. Cause: the shader lights a decal from its floor's bake on the side of the floor plane each fragment lies on (D41P), and blood lies on that plane. A D17AT decal's lighting position is now lifted 16 units toward the eye (`near_clip.cpp`, `model_depth.inc`); nothing moves. Developer `DNTTK_DECAL_LIGHT_LIFT=0`. Not D57F (this pool is opaque in the game's packets). Offscreen 180/120 Hz and one real-display run steady; color as Vanilla; Vanilla loads. User accepted (fixed).
 
 ## 2026-11-20 - D17BM power switch panel closed out (Done)
 
-- D17BM ([note 524](524-d17bm-power-panel-stays-lit.md)): LEVEL00's wall power switch (a lightning sign over a type 477 keypad) is always drawn self-lit in Modernized Polymorph, steady at full glow, before and after it is used. Cause: D53's glowing-model slots were host state that every second rescan emptied, and redraw workers keep the state they were forked with, so the panel showed unlit (bolt dark olive in the blue power light) for long stretches. Now recognised by the models when drawn (`security_monitor.cpp`); the sign's pulse and its light's pulse are gone; the glow block is allocated on the first live frame. Vanilla pixel-identical. User accepted (confirmed fixed). Test save: UI slot 12 (copy in `research/savestates/d17bm/`). Backlog: D17BN, the floor blood in the user's newer UI slot 12 save (`research/savestates/d17bn/`) flickers again.
+- D17BM ([note 524](524-d17bm-power-panel-stays-lit.md)): LEVEL00's wall power switch (a lightning sign over a type 477 keypad) is always drawn self-lit in Modernized Polymorph, steady at full glow, before and after it is used. Cause: D53's glowing-model slots were host state that every second rescan emptied, and redraw workers keep the state they were forked with, so the panel showed unlit (bolt dark olive in the blue power light) for long stretches. Now recognized by the models when drawn (`security_monitor.cpp`); the sign's pulse and its light's pulse are gone; the glow block is allocated on the first live frame. Vanilla pixel-identical. User accepted (confirmed fixed). Test save: UI slot 12 (copy in `research/savestates/d17bm/`). Backlog: D17BN, the floor blood in the user's newer UI slot 12 save (`research/savestates/d17bn/`) flickers again.
 
 ## 2026-11-20 - D17BI flat props closed out (Done)
 
@@ -675,9 +683,9 @@ Modernized extended: Duke's rounds reach the view limit (D17BF2), each level's e
 - D08O6 ([note 521](521-d08o6-breath-restore.md)): OPTIONS > ADVANCED BREATH RESTORE, INSTANT (default) or CLASSIC; profile schema 80.
 - Follow-ups accepted the same day: the crystal lies horizontally in the hole, cheated crystals show, Enter on a browsed crystal picks it; the room under the ladder hatch is drawn while the eye is over or beside the opening (caught on the real display with `DNTTK_HOST_VIS_TRACE=1`). All four user-accepted and closed out.
 
-## 2026-11-20 - D20K closed out (Done): greyed options no longer blink
+## 2026-11-20 - D20K closed out (Done): grayed options no longer blink
 
-Greyed OPTIONS rows (LIGHTING, LIVE SHADOWS and the others a setting disables) blinked for one frame whenever the shared packet ring (`0x800d67a8`) wrapped inside their text: the dim gave up on such a string. `game_menu.cpp` now dims (and recolours amber headings) across the wrap, with the original glyph routine's own rule. Offscreen 60/120 and a matched 300-frame burst showed the lit frames gone; the user confirmed the fix on the real display and accepted. Modernized only; Vanilla menus unchanged. [D20K](../jobs/menus-ui.md#d20k---greyed-out-options-flicker-while-navigating-the-menu).
+Grayed OPTIONS rows (LIGHTING, LIVE SHADOWS and the others a setting disables) blinked for one frame whenever the shared packet ring (`0x800d67a8`) wrapped inside their text: the dim gave up on such a string. `game_menu.cpp` now dims (and recolors amber headings) across the wrap, with the original glyph routine's own rule. Offscreen 60/120 and a matched 300-frame burst showed the lit frames gone; the user confirmed the fix on the real display and accepted. Modernized only; Vanilla menus unchanged. [D20K](../jobs/menus-ui.md#d20k---grayed-out-options-flicker-while-navigating-the-menu).
 
 ## 2026-11-20 - D22P and D08A48 closed out (Done): mission inventory lists only what the level can give
 
@@ -769,11 +777,11 @@ State: committed from the main checkout (the user asked for the bake yield on by
 
 [Note 502](502-d55a-traffic-lights-in-the-bake.md). Title: `level_lights.inc` (`signal_state`, `signal_lamp_now`: every signal lamp read each tick, used by the live loop and `lamp_bake_levels`), `lamp_bake.cpp/.h/.inc` (wide charts with channels 4-5 beside them, three ids a float, ranking by light x swing via `lamp_style_swing`, cache key version 6, histogram in the bake log). Framework: the `baked_light()` shader in `gpu_gl_renderer.c` (exported patch, verified on a clean pin). Lab `recomp/analysis/d55a/` (local: `street.py TAG AIM TO` teleports Duke and shoots across the phases, `sweep.py LEVELS` logs each level's bake, `perf.py`). Later the same day the user found bright patches (UI slot 7, OBEY OR DIE): the shader's id decode rounded the empty marker up (`int(x + 0.5)` at 2^24); fixed, see note 502. Accepted and committed from the main checkout; the player build already carries it. Open follow-up: a lens glow for the SIMPLE grade (not on the board).
 
-## 2026-11-17 (early morning) - D08A45 Family Jewel colours closed out (Done; wheel and hand-in included)
+## 2026-11-17 (early morning) - D08A45 Family Jewel colors closed out (Done; wheel and hand-in included)
 
 [Note 501](501-d08a45-family-jewel-colours.md). Title only: `jewel_colours.inc` (12 ramps at bank x 256-447, y 481; `jewel_frame(mesh)` matches the model of types 854-856 and collects its four CLUTs in first-use order), hook in `near_clip.cpp` after the key card one, `mission_jewel_colours()` and `art_for(name,item)` in the inventory HUD, three icons in `assets/ui/items/`. Developer `DNTTK_JEWEL_COLOURS=original`. Lab `recomp/analysis/d08a45/` (local: `probe.py` cases `dump`, `world`, `grab`, `vanilla`; `gen.py` makes the ramps and icons from the measured palettes). Built in the main checkout; `.claude/settings.local.json` turns the background worktree guard off at the user's request. Wheel (reopened): holder meshes (1632-1634) found by the jewel palettes, sockets by shared vertices, fill order from the previous model; held jewel in the hand-in by `+0x3b9` (equipment 1 or pose 266), as the key cards; probe cases `handin`/`handshots` and `wheel` (UI slot 7 = internal 6, `PRESSES`, `GAP=240`, `BACKOFF=40`).
 
-## 2026-11-16 (late night) - D08A46 coloured key cards closed out (Done)
+## 2026-11-16 (late night) - D08A46 colored key cards closed out (Done)
 
 [Note 500](500-d08a46-coloured-keycards.md). Framework (in the exported patch, verified on a clean `08ec704a`): `PSX_MOD_HOST_CLUT_BANK` (16) for `psx_mod_gpu_host_vertex_mode` (the entry point's mode mask is now 5 bits), palette-only second-bank reads (`clut_at`, `v_depth + 8`) in both textured programs, `render_copy` names regenerated. Title: `keycard_colours.inc` (palettes at bank x 256-287, y 480; held card from `player+0x3b8` / `+0x3b9` / pose 266), hook in `near_clip.cpp`, `mission_keycard_colours()` in the inventory HUD; developer `DNTTK_KEYCARD_COLOURS=original`. Built and tested in a worktree, merged to `main` and the player build rebuilt. Test spots: level-0 reader route = slot 10 of `recomp/analysis/d08a28-missing/cards` (walk forward 54 frames, E). Spawned key cards land inside walls when Duke faces a building; turn down the street first.
 
@@ -831,7 +839,7 @@ D23V closed after the user's playtest (it played well). Next: D23N2B piece 6 (ru
 
 ## 2026-11-15 - D23V built (Needs playtest); D23N2B piece 6; D23Y7 and D23AA Blocked (measured)
 
-[Note 476](476-d23v-d23n2b-d23y7-d23aa-field-laptop.md). Field laptop session. Built (framework, exported, verified against the pinned commit): `rp_band_direct` (a redraw's band: margins from the wide surface, centre from the canonical surface) and the margins-only wide capture in `gl_rt_capture`; developer `PSX_REPLAY_BAND_DIRECT=0`, `PSX_REPLAY_CAPTURE_MARGINS=0`, and `PSX_GL_DEV_SKIP` bits 128-1024 (capture copies, fills and wide clears in redraws, flats, the presents' quad). `redraw_n2.inc`: piece 6 counts in `DNTTK_N2_CHECK` bit 64. Needs the user's look: nothing should change in the picture at 120/180; on the laptop UI 8 and 9 should step to 30 less often. Next: D23N2B (run `0x80098204` after a later job's pose patches, note 476 section 3), D23V2; D23Y7 and D23AA wait on D23N4. Lab (local): `recomp/analysis/d23y6/` (`d23vb.sh`, `vsum.py`, cases `seq`, `polys`, `objs`; FAMILY JEWELS start in private slot 11 of the lab card copy).
+[Note 476](476-d23v-d23n2b-d23y7-d23aa-field-laptop.md). Field laptop session. Built (framework, exported, verified against the pinned commit): `rp_band_direct` (a redraw's band: margins from the wide surface, center from the canonical surface) and the margins-only wide capture in `gl_rt_capture`; developer `PSX_REPLAY_BAND_DIRECT=0`, `PSX_REPLAY_CAPTURE_MARGINS=0`, and `PSX_GL_DEV_SKIP` bits 128-1024 (capture copies, fills and wide clears in redraws, flats, the presents' quad). `redraw_n2.inc`: piece 6 counts in `DNTTK_N2_CHECK` bit 64. Needs the user's look: nothing should change in the picture at 120/180; on the laptop UI 8 and 9 should step to 30 less often. Next: D23N2B (run `0x80098204` after a later job's pose patches, note 476 section 3), D23V2; D23Y7 and D23AA wait on D23N4. Lab (local): `recomp/analysis/d23y6/` (`d23vb.sh`, `vsum.py`, cases `seq`, `polys`, `objs`; FAMILY JEWELS start in private slot 11 of the lab card copy).
 
 ## 2026-11-15 - D17BH closed; test_primitive_trace fixed
 
@@ -849,12 +857,12 @@ User accepted. D50G is Done.
 
 The RESISTANCE IS FEUDAL death freeze (GPU at 100 %, a field every few seconds): the D17BF sleeping-enemy draw restored the whole render context, rewinding the packet ring cursor over the stand-ins' linked packets; links landed mid-packet and the DMA walker looped to its node cap. Now the cursor is kept (`recomp/src/ttk/sleeping_enemies.inc`). Lab at the user's UI slot 6 spot: 0 bad lists in 11,400 (was broken by list ~1,800 every run); stand-ins drawn intact. Optional DMA loop guard left for the user. Job: D50G in `jobs/campaign-performance.md`.
 
-## 2026-11-14 - D23Y9 cancelled, D23N2B piece 5 exact, D41V added
+## 2026-11-14 - D23Y9 canceled, D23N2B piece 5 exact, D41V added
 
 [Note 474](474-d23y9-d23n2b-field-laptop.md). Session on the field laptop (D23Y9, then D23V, then D23N2B-N4), paused for the user's playtest and closed out at their request.
-- D23Y9 (added, then Cancelled): at the player's settings at 120 on the real display, 1x holds 60 even pictures in DUKE HILL's town and start and UI slots 2, 8 and 9; 2x steps to 30 in the town, UI 8 and UI 9, power-bound (GPU 69-76% busy, but its share of the 15 W package lowers the CPU clock). DYNAMIC RESOLUTION was built (live rescale between presents, exact pictures) and measured (the town held 60, but it also lowered the resolution in scenes that hold 60 at 2x), then removed. The user did not want the game degraded that way and asked for it to be reverted and removed from the board. Framework patch identical to before; profile schema 76 drops the retired key.
+- D23Y9 (added, then Canceled): at the player's settings at 120 on the real display, 1x holds 60 even pictures in DUKE HILL's town and start and UI slots 2, 8 and 9; 2x steps to 30 in the town, UI 8 and UI 9, power-bound (GPU 69-76% busy, but its share of the 15 W package lowers the CPU clock). DYNAMIC RESOLUTION was built (live rescale between presents, exact pictures) and measured (the town held 60, but it also lowered the resolution in scenes that hold 60 at 2x), then removed. The user did not want the game degraded that way and asked for it to be reverted and removed from the board. Framework patch identical to before; profile schema 76 drops the retired key.
 - D23N2B piece 5 exact: the sky's three camera-built matrices and `0x8003133c` (an object's yaw matrix, not the camera's) built in host code, 0 differ in UI 2, 8, 9 and DUKE HILL's town (developer `DNTTK_N2_CHECK=128`). In progress.
-- From the user's playtest: a LIGHTING change at FRAME RATE 120 now reaches the redraw workers when OPTIONS is left (it showed only after a relaunch); with DRAW DISTANCE ORIGINAL no lighting effect works (measured), so OPTIONS greys out LIGHTING, LIVE SHADOWS, MODEL SHADOWS and GLOWS there, and the fix is the new backlog job [D41V](../jobs/lighting.md#d41v---lighting-with-draw-distance-original).
+- From the user's playtest: a LIGHTING change at FRAME RATE 120 now reaches the redraw workers when OPTIONS is left (it showed only after a relaunch); with DRAW DISTANCE ORIGINAL no lighting effect works (measured), so OPTIONS grays out LIGHTING, LIVE SHADOWS, MODEL SHADOWS and GLOWS there, and the fix is the new backlog job [D41V](../jobs/lighting.md#d41v---lighting-with-draw-distance-original).
 - D23V not started; D23N3 and D23N4 not reached.
 
 Next: the user's choice. Resumable: D23N2B (what differs in `0x80033584` and the other transform callers, piece 4c's hook lists, then note 456 section 6; note 474 section 6), D23V (the GPU floor, the offscreen skip-and-measure script `recomp/analysis/d23y6/d23v.sh` is written, not run), D41V. Lab: `recomp/analysis/d23y6/` (`comb3.py`, `d23y9.sh`). Launch: `python3 recomp/tools/local/run.py`.
@@ -911,13 +919,13 @@ Next: the user's playtest of D41R (OPTIONS > DISPLAY > LIVE SHADOWS OFF, DUKE HI
 
 ## 2026-11-14 - D23Y7 and D23Y5 Blocked (measured), D23N2B piece 4a; D23Y8 proposed
 
-[Note 469](469-d23y7-d23y5-d23n2b-field-laptop.md). Session on the field laptop: D23Y7, D23Y5 and D23N2B, without changing pictures or behaviour; Vanilla unchanged. No player-facing change; the framework is unchanged. D23Y7: DUKE HILL savestates added to the lab's private card copy; at the player's settings the level start holds 60 even pictures (game lowest tenth 58.8, 0 rate changes), the open town from UI slot 5 steps to 30 (4-5 changes a walk) because at 60 redraws the 15 W package takes the CPU to 2.0 GHz (GPU busy 79%; lights off: game lowest tenth 57.1; 1x: 59.1). The D23U prepass, an exact incremental snapshot capture and two present-path cuts showed no measurable gain and were taken out; D23Y6's cap, placement and one worker kept by A/B. Blocked. D23Y5: UI slot 2 at the original 60 57-59% of a core; spread shares (GPU commands 13.7%, host emission 11%, presentation 6.4%, memory access 11%); exact cuts no gain; Blocked, structural step proposed as [D23Y8](../jobs/campaign-performance.md#d23y8---emulated-gpu-commands-on-their-own-thread). D23N2B: new developer check (bit 8): most matrices built in a later job are Duke's joints; all entries as at the job start, every matrix the transform reads comes from our D36 code (UI slots 2, 8, 9); In progress. Local CI run; nothing committed.
+[Note 469](469-d23y7-d23y5-d23n2b-field-laptop.md). Session on the field laptop: D23Y7, D23Y5 and D23N2B, without changing pictures or behavior; Vanilla unchanged. No player-facing change; the framework is unchanged. D23Y7: DUKE HILL savestates added to the lab's private card copy; at the player's settings the level start holds 60 even pictures (game lowest tenth 58.8, 0 rate changes), the open town from UI slot 5 steps to 30 (4-5 changes a walk) because at 60 redraws the 15 W package takes the CPU to 2.0 GHz (GPU busy 79%; lights off: game lowest tenth 57.1; 1x: 59.1). The D23U prepass, an exact incremental snapshot capture and two present-path cuts showed no measurable gain and were taken out; D23Y6's cap, placement and one worker kept by A/B. Blocked. D23Y5: UI slot 2 at the original 60 57-59% of a core; spread shares (GPU commands 13.7%, host emission 11%, presentation 6.4%, memory access 11%); exact cuts no gain; Blocked, structural step proposed as [D23Y8](../jobs/campaign-performance.md#d23y8---emulated-gpu-commands-on-their-own-thread). D23N2B: new developer check (bit 8): most matrices built in a later job are Duke's joints; all entries as at the job start, every matrix the transform reads comes from our D36 code (UI slots 2, 8, 9); In progress. Local CI run; nothing committed.
 
 Next: the user's choice. Measured options for DUKE HILL at 120 on this laptop: dynamic LIGHTING off (game lowest tenth 57.1 at a steady 60 in the heavy view) or 1x (59.1); otherwise D23N2B (resume: the inputs our D36 joint callbacks read at a later job's start, then those callbacks run from the start and compared word for word) and D23Y8 (GPU command thread). Lab: `recomp/analysis/d23y6/` (DUKE HILL in private slots 10 and 4; `comb2.py` names them DH and DH5; `incl.py`; the reverted experiments as `d23y7-*` patches). Launch: `python3 recomp/tools/local/run.py`.
 
 ## 2026-11-14 - D23Y6 closed: FRAME RATE 120 plays on the field laptop
 
-User accepted: fully playable with a few short dips (such as on DUKE HILL), the best overall performance on TIME TO KILL; the user wants to revisit it later for more. D23Y6 Done ([note 468](468-d23y6-120-on-the-field-laptop.md)); their session logs: TIME TO KILL about 12 minutes at 60 pictures a second (median), DUKE HILL stepping to 30 and twice to the original presentation. New job [D23Y7](../jobs/campaign-performance.md#d23y7---the-remaining-dips-at-120-duke-hill) for DUKE HILL's dips; D23Y5 and D23N2B-N4 stay the deeper cuts. Committed with the session's earlier uncommitted work (D23Z, Needs playtest; D23Y4, Blocked; the late warp's removal, D23Y2/D23Y3 Cancelled), which the accepted build contains.
+User accepted: fully playable with a few short dips (such as on DUKE HILL), the best overall performance on TIME TO KILL; the user wants to revisit it later for more. D23Y6 Done ([note 468](468-d23y6-120-on-the-field-laptop.md)); their session logs: TIME TO KILL about 12 minutes at 60 pictures a second (median), DUKE HILL stepping to 30 and twice to the original presentation. New job [D23Y7](../jobs/campaign-performance.md#d23y7---the-remaining-dips-at-120-duke-hill) for DUKE HILL's dips; D23Y5 and D23N2B-N4 stay the deeper cuts. Committed with the session's earlier uncommitted work (D23Z, Needs playtest; D23Y4, Blocked; the late warp's removal, D23Y2/D23Y3 Canceled), which the accepted build contains.
 
 ## 2026-11-14 - D23Y6: FRAME RATE 120 on the field laptop (built; accepted and closed 2026-11-14)
 
@@ -925,9 +933,9 @@ User accepted: fully playable with a few short dips (such as on DUKE HILL), the 
 
 Next: the user's playtest at FRAME RATE 120 (GRAPHICS SIMPLE, then their own settings): `python3 recomp/tools/local/run.py --graphics simple --frame-rate 120` (saves those preferences). Developer switches to compare: `DNTTK_DISPLAY_CAP=0`, `PSX_PLACEMENT=0`, `DNTTK_REPLAY_WORKERS=3`. Lab: `recomp/analysis/d23y6/` (`abc.sh`, `comb2.py`, `final.sh`).
 
-## 2026-11-13 - Late warp cancelled; D23Y6 is next (not closed out)
+## 2026-11-13 - Late warp canceled; D23Y6 is next (not closed out)
 
-The user rejected the warp outright and set the goal of playable 120 fps on this laptop, even at simple settings; the simple profile should ideally be 2x (1x looked poor); 120 fps sort of worked but felt jerkier than in the GOLD AND GUNS playtest a few hours earlier; the work stayed open. D23Y2 and D23Y3 cancelled; the warp code, `--late-warp` and its manual entry removed (patch re-exported, local tests 258 OK). Also this session: the user's screen recorder (GPU Screen Recorder, Flatpak) aborted a few seconds into recordings inside Intel's iHD VA-API driver on the HD 5500; its CPU encoder avoids it. New job [D23Y6](../jobs/campaign-performance.md#d23y6---120-fps-playable-on-the-field-laptop-simple-at-2x): the 120 regression first (suspect the D23Z pacer sleep under load), SIMPLE at 2x, then 120 playable at SIMPLE. D23Z (Needs playtest) and D23Y4 (Blocked) stay as they are; nothing committed.
+The user rejected the warp outright and set the goal of playable 120 fps on this laptop, even at simple settings; the simple profile should ideally be 2x (1x looked poor); 120 fps sort of worked but felt jerkier than in the GOLD AND GUNS playtest a few hours earlier; the work stayed open. D23Y2 and D23Y3 canceled; the warp code, `--late-warp` and its manual entry removed (patch re-exported, local tests 258 OK). Also this session: the user's screen recorder (GPU Screen Recorder, Flatpak) aborted a few seconds into recordings inside Intel's iHD VA-API driver on the HD 5500; its CPU encoder avoids it. New job [D23Y6](../jobs/campaign-performance.md#d23y6---120-fps-playable-on-the-field-laptop-simple-at-2x): the 120 regression first (suspect the D23Z pacer sleep under load), SIMPLE at 2x, then 120 playable at SIMPLE. D23Z (Needs playtest) and D23Y4 (Blocked) stay as they are; nothing committed.
 
 ## 2026-11-13 - D23Y2: the warp's stutter found and fixed (needs retest)
 
@@ -939,7 +947,7 @@ The user found late warp unplayable (heavy stutter and glitches); FRAME RATE 120
 
 ## 2026-11-13 - D23Y2: late warp research spike (Needs playtest, experimental)
 
-[Note 467](467-d23y2-late-warp.md). Built as an experimental launch option, off by default: `python3 recomp/tools/local/run.py --late-warp 120` (this launch only, Modernized). Each picture re-points the newest game image's world layer at the newest mouse look on the GPU (rotation only), with the weapon and HUD as drawn; no redraw workers. Checked against real turns (3 and 10 degrees: within 2 pixels). On the field laptop at 2x: 120 pictures a second, game frames 60, GPU 73-77%, all threads 67-78%; input to picture from 110-119 ms to about 20 ms (30 ms at the user's 3x, where the GPU is too slow for 120). Artefacts listed (edges on turns, world at 30 images a second, no warp without the weapon on screen, a 1-pixel pitch offset). D23Y3 decides the player build. Manual updated.
+[Note 467](467-d23y2-late-warp.md). Built as an experimental launch option, off by default: `python3 recomp/tools/local/run.py --late-warp 120` (this launch only, Modernized). Each picture re-points the newest game image's world layer at the newest mouse look on the GPU (rotation only), with the weapon and HUD as drawn; no redraw workers. Checked against real turns (3 and 10 degrees: within 2 pixels). On the field laptop at 2x: 120 pictures a second, game frames 60, GPU 73-77%, all threads 67-78%; input to picture from 110-119 ms to about 20 ms (30 ms at the user's 3x, where the GPU is too slow for 120). Artifacts listed (edges on turns, world at 30 images a second, no warp without the weapon on screen, a 1-pixel pitch offset). D23Y3 decides the player build. Manual updated.
 
 ## 2026-11-13 - D23Y4: thread placement on 2 cores (Blocked, measured)
 
@@ -971,7 +979,7 @@ User after playing their settings on the field laptop: it played well with sligh
 
 ## 2026-11-13 - D23W second pass: DISPLAY capped too, 2 ms less GPU a frame, walking jump at a step (Needs playtest)
 
-The user's settings (DISPLAY, 3x, Relit, first person) on the field laptop. DISPLAY had brought the replay path back (17-56 game frames a second in their session); it now takes AUTO's CPU cap. Mesa `INTEL_MEASURE` showed about 3.6 ms of GPU a frame around the scene; the hold-last drawable copy now runs only for rewind or netplay, the widescreen centre copy covers the band its caller reads, and a pillarboxed present clears only its bars (picture unchanged; opening and bars checked). Lowest tenth 56/55/55 -> 58/59/58 in UI slots 2/8/9, GPU busy 80/78/75% -> 72/73/68%; UZDoom on Ancient Aliens with the user's settings: 62% GPU. Remaining dips are one-off CPU events. A walking jump at a step had become the original running (long) jump; fixed. [Note 461](461-d23w-field-laptop.md) section 6.
+The user's settings (DISPLAY, 3x, Relit, first person) on the field laptop. DISPLAY had brought the replay path back (17-56 game frames a second in their session); it now takes AUTO's CPU cap. Mesa `INTEL_MEASURE` showed about 3.6 ms of GPU a frame around the scene; the hold-last drawable copy now runs only for rewind or netplay, the widescreen center copy covers the band its caller reads, and a pillarboxed present clears only its bars (picture unchanged; opening and bars checked). Lowest tenth 56/55/55 -> 58/59/58 in UI slots 2/8/9, GPU busy 80/78/75% -> 72/73/68%; UZDoom on Ancient Aliens with the user's settings: 62% GPU. Remaining dips are one-off CPU events. A walking jump at a step had become the original running (long) jump; fixed. [Note 461](461-d23w-field-laptop.md) section 6.
 
 ## 2026-11-12 - D23W on the field laptop: AUTO no longer slows weak laptops; AUTO resolution (Needs playtest)
 
@@ -991,11 +999,11 @@ User after playing UI slots 9 and 1: performance and gameplay right in both; the
 
 ## 2026-11-12 - D23N2 pieces 1-3 (Needs review); D23M2 (Needs playtest)
 
-D23N2 ([note 456](456-d23n2-transform-camera-visibility.md)): a later redraw job's transforms (host port of `0x800292a0`, about 1.13 million calls exact), camera and room visibility (the game's portal walk run at the job start, 12,190 of 12,190 jobs exact) are now predicted and checked (`DNTTK_N2_CHECK`); only 5.9% of a job's game code is reusable as it is, so the rest of the rebuild (D23N2B) needs host versions of the camera-dependent routines. D23M2 ([note 457](457-d23m2-shared-snapshot-redraws.md)): render threads load snapshot tiles on first touch instead of copying about 60 MB per frame, repeated uploads (all 7 a redraw) are skipped exactly, the capture is colour-only while the stencil is stale; pictures exact, whole GPU 0.8-1.8 points lower at 180 Hz, CPU unchanged; a third less a redraw is not met. New jobs: D23N2B, D23M3 (output-sized target), D23T (object renderer projects emptied meshes, 6-8% of a job), D23U (front-to-back opaque drawing, 2.8-2.9x overdraw measured). Playtest for D23M2: 180 Hz in UI slots 9 and 1, first and third person.
+D23N2 ([note 456](456-d23n2-transform-camera-visibility.md)): a later redraw job's transforms (host port of `0x800292a0`, about 1.13 million calls exact), camera and room visibility (the game's portal walk run at the job start, 12,190 of 12,190 jobs exact) are now predicted and checked (`DNTTK_N2_CHECK`); only 5.9% of a job's game code is reusable as it is, so the rest of the rebuild (D23N2B) needs host versions of the camera-dependent routines. D23M2 ([note 457](457-d23m2-shared-snapshot-redraws.md)): render threads load snapshot tiles on first touch instead of copying about 60 MB per frame, repeated uploads (all 7 a redraw) are skipped exactly, the capture is color-only while the stencil is stale; pictures exact, whole GPU 0.8-1.8 points lower at 180 Hz, CPU unchanged; a third less a redraw is not met. New jobs: D23N2B, D23M3 (output-sized target), D23T (object renderer projects emptied meshes, 6-8% of a job), D23U (front-to-back opaque drawing, 2.8-2.9x overdraw measured). Playtest for D23M2: 180 Hz in UI slots 9 and 1, first and third person.
 
 ## 2026-11-12 - D23L and D23N1 closed; D23N2 inventory; D41P, D41Q on the board
 
-User playtest on the real display after both: smooth throughout, no gameplay problems; btop 25-30% GPU on average, 50% for about a second in one area of UI slot 9, up to 40% in Family Jewels' larger views. D23L ([note 453](453-d23l-compositor.md)): windowed costs 4.8-5.0 GPU points over fullscreen, EDuke32's window of the same size 3.7-6.3: the desktop compositor's cost, equal for both; GAME_MANUAL says a maximised window is still composited. D23N1 ([note 454](454-d23n1-capture-and-rebuild.md)): a redraw job is recorded and rebuilt without the game's code, word for word identical over about 12,000 jobs (developer check `DNTTK_N1_CHECK`); redraws now hold one draw clock and one lamp bake table each. D23N2 ([note 455](455-d23n2-what-a-later-job-changes.md)): the camera drives the game's whole view pipeline; plan and next step recorded. D41P (soft shadow still seen on Duke's gun) and D41Q (chandelier flames off their candles) are Todo.
+User playtest on the real display after both: smooth throughout, no gameplay problems; btop 25-30% GPU on average, 50% for about a second in one area of UI slot 9, up to 40% in Family Jewels' larger views. D23L ([note 453](453-d23l-compositor.md)): windowed costs 4.8-5.0 GPU points over fullscreen, EDuke32's window of the same size 3.7-6.3: the desktop compositor's cost, equal for both; GAME_MANUAL says a maximized window is still composited. D23N1 ([note 454](454-d23n1-capture-and-rebuild.md)): a redraw job is recorded and rebuilt without the game's code, word for word identical over about 12,000 jobs (developer check `DNTTK_N1_CHECK`); redraws now hold one draw clock and one lamp bake table each. D23N2 ([note 455](455-d23n2-what-a-later-job-changes.md)): the camera drives the game's whole view pipeline; plan and next step recorded. D41P (soft shadow still seen on Duke's gun) and D41Q (chandelier flames off their candles) are Todo.
 
 ## 2026-11-12 - D23Q and D41M closed
 
@@ -1032,7 +1040,7 @@ The user confirmed the D41M light slivers gone (UI slots 7, 10 and the level of 
 
 ## 2026-11-11 - D41M light slivers fixed (Needs playtest)
 
-The light slivers the user saved in UI slots 10 and 7 were the bake's (they show with SHADOWS off and vanish with `light bake off`; the D23O shadow classes are not involved). Fixed in the bake: lookups clamp to each face's chart (they read the neighbouring chart in the atlas past a lamp's reach), and texel samples sit 2 units inside the face (lit seams at wall feet). Cache version 5, one rebake per level. All 12 slots swept in four directions before and after. [Note 446](446-d41m-baked-lamps.md) section 7.
+The light slivers the user saved in UI slots 10 and 7 were the bake's (they show with SHADOWS off and vanish with `light bake off`; the D23O shadow classes are not involved). Fixed in the bake: lookups clamp to each face's chart (they read the neighboring chart in the atlas past a lamp's reach), and texel samples sit 2 units inside the face (lit seams at wall feet). Cache version 5, one rebake per level. All 12 slots swept in four directions before and after. [Note 446](446-d41m-baked-lamps.md) section 7.
 
 ## 2026-11-11 - Performance stack session: D23O part 2, D41M, D23M, D23L, D23P (Needs playtest); D23N research; D50B in progress
 
@@ -1058,11 +1066,11 @@ User playtest: no problems (medieval level; about 50% GPU at most over the whole
 
 ## 2026-11-11 - D23J: lighter 180 Hz redraws (Needs playtest)
 
-Framework-only optimization of the Polymorph redraws: raw `glCopyImageSubData` copies for the redraw copy-on-write and band capture, colour-only copy-on-write on the render thread while stencil is stale, reuse of a redraw identical to the thread's last one, and a lean textured program (no lighting layer) for batches with no light in effect. Headless on the player's GPU at 180 Hz, slot 8: still view ORIGINAL 16% -> 10-13%, ENHANCED + SMOOTH 21% -> 15-16%; turning ORIGINAL 19% -> 14%, ENHANCED + SMOOTH 25% -> 21%. Images exact against full redraws (5016 render-thread and 2112 lean comparisons). Next: measure on the real display (windowed against F11 borderless, per program, Cinnamon's compositing at 180 Hz) and playtest the feel. Developer switches and checks: [note 443](documentation/443-d23j-lighter-polymorph.md).
+Framework-only optimization of the Polymorph redraws: raw `glCopyImageSubData` copies for the redraw copy-on-write and band capture, color-only copy-on-write on the render thread while stencil is stale, reuse of a redraw identical to the thread's last one, and a lean textured program (no lighting layer) for batches with no light in effect. Headless on the player's GPU at 180 Hz, slot 8: still view ORIGINAL 16% -> 10-13%, ENHANCED + SMOOTH 21% -> 15-16%; turning ORIGINAL 19% -> 14%, ENHANCED + SMOOTH 25% -> 21%. Images exact against full redraws (5016 render-thread and 2112 lean comparisons). Next: measure on the real display (windowed against F11 borderless, per program, Cinnamon's compositing at 180 Hz) and playtest the feel. Developer switches and checks: [note 443](documentation/443-d23j-lighter-polymorph.md).
 
 ## 2026-11-11 - D41F1 accepted and closed
 
-User playtest: the game played better, with no stutter. D41F1 is Done: hard shadow edges from the occluding triangles, anti-aliased (OPTIONS > DISPLAY > SHADOW EDGES SMOOTH / SIMPLE), plus the optimization pass at 180 Hz on the player's GPU (SMOOTH 76% -> 42%, lighting off 39% -> 28%: cube-face tables out of local memory, widescreen margins no longer reshade the centre, an edge texture so the exact test runs only near outlines). Comparisons the same day: EDuke32 (Polymost and Polymer) does about a third of our base work at full clock. Backlog follow-ups: D23J (Polymorph base cost of the 180 Hz redraws) and D41F2 (shadow reuse and a run-time cache for fixed lamps). [Note 439](documentation/439-d41f-shadows.md) section 5.
+User playtest: the game played better, with no stutter. D41F1 is Done: hard shadow edges from the occluding triangles, anti-aliased (OPTIONS > DISPLAY > SHADOW EDGES SMOOTH / SIMPLE), plus the optimization pass at 180 Hz on the player's GPU (SMOOTH 76% -> 42%, lighting off 39% -> 28%: cube-face tables out of local memory, widescreen margins no longer reshade the center, an edge texture so the exact test runs only near outlines). Comparisons the same day: EDuke32 (Polymost and Polymer) does about a third of our base work at full clock. Backlog follow-ups: D23J (Polymorph base cost of the 180 Hz redraws) and D41F2 (shadow reuse and a run-time cache for fixed lamps). [Note 439](documentation/439-d41f-shadows.md) section 5.
 
 ## 2026-11-10 - D58 accepted and closed
 
@@ -1191,11 +1199,11 @@ look and feel. [Note 439](documentation/439-d41f-shadows.md).
 
 ## 2026-11-10 - D55 accepted and closed
 
-User accepted. D55 is Done: traffic lights light the street in the colour they show and flash with it (lamp style `signal`, read live from the game's texture animation; levels 0, 5 and 9), level 29's pulsing neon pulses its light. [Note 438](documentation/438-d55-traffic-lights.md).
+User accepted. D55 is Done: traffic lights light the street in the color they show and flash with it (lamp style `signal`, read live from the game's texture animation; levels 0, 5 and 9), level 29's pulsing neon pulses its light. [Note 438](documentation/438-d55-traffic-lights.md).
 
 ## 2026-11-10 - D55: traffic lights flash their light (Needs playtest)
 
-Traffic lights now light the street in the colour they
+Traffic lights now light the street in the color they
 show and flash with it, read live from the game's texture animation (new
 lamp style `signal`); the sign scan finds any such light by its animation,
 whatever its type. Levels 0, 5 and 9 (24 traffic light lamps) and level 29's
@@ -1262,18 +1270,18 @@ every toast (save, load, slot empty, fullscreen...) is centered the same way
 ## 2026-11-09 - D41K accepted and closed
 
 User accepted. D41K is Done: in Modernized (Polymorph,
-DYNAMIC LIGHTS), props brighten under lamps, blasts and coloured lights like
+DYNAMIC LIGHTS), props brighten under lamps, blasts and colored lights like
 the walls beside them; the shader soft-limits only the added light on its
-brightest channel (hue kept, painted colour untouched), and the neon rule
+brightest channel (hue kept, painted color untouched), and the neon rule
 leaves only neon faces unlit. Curve constants (knee 0.35, ceiling +1.0)
 stay open to tuning. [Note 434](434-d41k-props-in-light.md).
 
 ## 2026-11-09 - D41K: props take light like walls (Needs playtest)
 
 In Modernized (Polymorph, DYNAMIC LIGHTS), props brighten under lamps,
-blasts and coloured lights as much as walls: the shader keeps the painted
-colour and soft-limits only the added light on its brightest channel (a
-strong green light no longer greys a prop), and the neon rule leaves only
+blasts and colored lights as much as walls: the shader keeps the painted
+color and soft-limits only the added light on its brightest channel (a
+strong green light no longer grays a prop), and the neon rule leaves only
 the neon face unlit instead of the whole prop. Club lamps on a table: +9 ->
 +24 levels over lights off; floor +36 -> +42. Needs the user's playtest.
 [Note 434](434-d41k-props-in-light.md).
@@ -1349,8 +1357,8 @@ the control console by the first level's door glows green over its controls.
 Design approved (TV face B, 4:3 frame, screen light), then reworked with the
 user to match Duke 3D's security screen and bezel closely, with generic
 screen text. In Modernized (Polymorph), SECURITY MONITORS: DUKE 3D (default)
-draws each TTK monitor as a larger 620x620 TV in Duke 3D's style and colours
-(warm grey bezel, glass screen, olive SECURITY, blinking cursor) from the
+draws each TTK monitor as a larger 620x620 TV in Duke 3D's style and colors
+(warm gray bezel, glass screen, olive SECURITY, blinking cursor) from the
 second texture bank, lights the wall in the screen's olive, and frames camera
 views with Duke 3D's corners, REC and blinking record light. TTK keeps the
 originals; Classic and Vanilla unchanged. OPTIONS > GAMEPLAY > SECURITY
@@ -1446,7 +1454,7 @@ User, UI slot 7: the BOOTYLICIOUS sign had the same issue as the earlier
 exit sign. A first fix (every glowing prop unlit, `lamp glow`
 switch) was shelved at the user's request; after the explanation, the user
 chose neon signs only, without the lamp glow toggle. Now a prop with
-a face of neon on a dark ground (not animated, not flame-coloured) takes no
+a face of neon on a dark ground (not animated, not flame-colored) takes no
 dynamic light: its lamp still lights the room around it, its letters stay as
 drawn. Slot 7 sign pixels match lamps off (0.1, was 24.5). Per level: 0: 18
 meshes, 5: 12, 2: 14 (a blue lamp lens), 3: 1, 1 and 6: 0; lanterns and
@@ -1456,9 +1464,9 @@ torches still take light. No toggle.
 ## 2026-11-09 - D41D1 signs, waves and every level (Needs playtest)
 
 `lamp signs` gives glowing props (signs, neon, tubes, lanterns, torches,
-braziers) real light in their own colour; the `wave` lamp style follows TTK's
+braziers) real light in their own color; the `wave` lamp style follows TTK's
 animated light table live (decoded: `ctx+0x68` pointer over a 64-entry sine
-table, vertex colour byte = phase); a lamp lights only while its room is
+table, vertex color byte = phase); a lamp lights only while its room is
 shown. First lamp sets for all 21 selectable levels in
 `recomp/assets/lights/`, each for the user's review. Light still passes
 between rooms that are both in view (D41F). Not measured at 180 Hz on the
@@ -1480,7 +1488,7 @@ the painted light. Level 0 has a first set (51 scan lamps, a flickering pink
 lamp at the club sign). Light still passes through walls (D41F). Not measured
 at 180 Hz on the player's GPU. Next: texture emitters, animated light tables,
 more levels. User report fixed: the subway EXIT sign was smudged by a scan lamp
-beside it; bright, strongly coloured texels (signs, neon) now keep their
+beside it; bright, strongly colored texels (signs, neon) now keep their
 original look under any light (shader rule, framework patch re-exported).
 [Note 428](428-d41d-level-lights.md).
 
@@ -1493,7 +1501,7 @@ picked up by walking into it; Vanilla keeps the original spot.
 ## 2026-11-09 - D08A41 atomic health out of its corner (Done)
 
 The level 0 atomic health in the stone room corner (user's UI slot 8) was hard
-to pick up: the walls keep Duke's centre about 100 and 170-220 units off it,
+to pick up: the walls keep Duke's center about 100 and 170-220 units off it,
 inside a 256 reach, leaving a 150 x 85 unit pocket. Modernized moves it +128 X,
 -160 Z (`pickup_nudge.inc`, also in existing saves); Vanilla keeps it.
 Private slot 8 copy: walk-ins 5 of 5 and faster, corner slides 3 of 3 (was 2
@@ -1539,7 +1547,7 @@ User accepted. D41J is Done. New jobs:
 D49E (Laser Gatling bolts from the true muzzle, in step with the gun) and
 D08A40 (Laser Gatling ammo icon instead of the ammunition belt).
 
-## 2026-11-09 - D41J upgraded weapon light colours (Done)
+## 2026-11-09 - D41J upgraded weapon light colors (Done)
 
 The HiTemp Flamethrower's hand flash and flames in flight (pool type 26)
 now light blue-violet (0.72 0.34 1.18 x flicker, sampled 0.67 0.24 1.00 from
@@ -1561,7 +1569,7 @@ update. Lab, first person, 180 Hz: Energy Weapon about 82 ms from rest (was
 MODERN and Vanilla are unchanged. [Note 425](425-d10h9-stream-weapon-press.md).
 User-accepted. New job D41J: the
 upgraded flamethrower glows blue but its dynamic light stays the regular warm
-fire colour.
+fire color.
 
 ## 2026-11-08 - D10H9 press to fire on the energy weapon and flamethrower (In progress, measured)
 
@@ -1651,7 +1659,7 @@ beam's batch splits remain (renderer follow-up, not on the board).
 ## 2026-11-08 - D08A38 clean-edge energy weapon ammo icon (Done)
 
 The user liked the D08A32 energy atom but not its fuzzy edges. The same eight
-frames were edited at the edges only: the smudgy dark halo cleared, grey
+frames were edited at the edges only: the smudgy dark halo cleared, gray
 flecks on the outline turned to the green around them (inner flecks kept),
 no stray pixels; dither, poses, flare and timing unchanged. In game
 (Modernized) through `energy-clean-N` cells in `recomp/assets/ui/ammo/`;
@@ -1664,7 +1672,7 @@ Executable `5e6d2d9204e8a28c9dfc0609bc023d8a5378b77ac0724d9853fe096a03d717cb`.
 ## 2026-11-08 - D49C energy beam animates at the display rate (Done)
 
 The user saw the energy beam look lower frame rate than the game. Real: the
-beam draw advances the beam's wave and stripe colours itself, once per game
+beam draw advances the beam's wave and stripe colors itself, once per game
 frame (about 30 Hz), and every redraw reloads that frame's memory, so the
 wave stood still for six presents at 180 Hz. Redraws now advance each beam's
 wave phase to their own time between game frames (worker copy only); the
@@ -1848,7 +1856,7 @@ reproduced here. [Note 415](415-d50-load-audio-shed.md).
 ## 2026-11-08 - D41B weapon and projectile lights (Needs playtest)
 
 Selected by the user. Every round's launch now lights a muzzle flash
-at its real launch point in its weapon's colour, for Duke and for enemies
+at its real launch point in its weapon's color, for Duke and for enemies
 (the projectile launcher `0x800718ac`); a round that hits a wall lights a
 short spark there (`0x8006f1b8`); the energy weapon and flamethrower, which
 fire no rounds, light from Duke's hand flash (green; a flickering fire light
@@ -1862,7 +1870,7 @@ dynamite 12, freezer 13, energy round 15, knife 16, axe 17, crossbow bolt
 `ttk-flash-test`, `ttk-live-env-test` PASS, profiles OK;
 `ttk-controls-test` stops at the known D14 HUD check. Offscreen (private
 apartment cards, lab `recomp/analysis/d41b/`, local): each gun's flash lights
-Duke and the ground in its colour; a pig cop's shot lights the wall around
+Duke and the ground in its color; a pig cop's shot lights the wall around
 it; 180 Hz with Gatling and enemies firing: 0 missed redraws. Not done:
 burning enemies and fire, other enemy weapon types (default warm values).
 Needs playtest per weapon in first and third person
@@ -1947,14 +1955,14 @@ carry world positions; power-up effects, the eye view and its blend, the
 death eye and reflections stay as before. First person: the weapon layer,
 held items, display and contact arms and the legs pass their view-space
 corners as lit corners too (the muzzle flash's own translucent faces keep
-their colour). Developer `DNTTK_DUKE_LIGHT=0` restores the old behaviour.
+their color). Developer `DNTTK_DUKE_LIGHT=0` restores the old behavior.
 No framework change (no patch export), no new setting. Build OK;
 `ttk-near-test` PASS (stub added), `ttk-flash-test`, `ttk-live-env-test`
 PASS; `ttk-controls-test` stops at the known D14 HUD check (line 1754).
 Offscreen (private apartment cards, `DNTTK_LIGHT_AMBIENT=55`, lab
 `recomp/analysis/d41c/`, local): before, Duke and the pistol stayed bright
 under the dimmed room and ignored warm and blue test lights; after, both dim
-with the room and take the lights' colour, in third and first person. 180 Hz
+with the room and take the lights' color, in third and first person. 180 Hz
 rate lab: 0 missed redraws with and without the change; the close-camera
 proximity fade looks the same; the muzzle flash now also lights Duke's body.
 Needs playtest: look and strength on Duke and the gun in both views.
@@ -1982,7 +1990,7 @@ D41A-D41H are on the board. The user selected them for work.
 
 D41A: Polymorph's world, prop and actor corners carry world
 positions and the OpenGL textured shader adds per-pixel lights to the
-original vertex colour. Blasts and Duke's muzzle flash are the first sources;
+original vertex color. Blasts and Duke's muzzle flash are the first sources;
 console `light`; OPTIONS > DISPLAY > DYNAMIC LIGHTS (profile schema 71,
 `--dynamic-lights`). Framework edits (`mod_plugins.h`, `gpu.c`,
 `render_replay.c`, `gpu_gl_renderer.c`, render-copy name headers) exported
@@ -2323,7 +2331,7 @@ Executable `5b370e4507a14a935640556e3a389f89e1dff89fd72c098e40a39c7dab5003ae`.
 
 ## 2026-11-07 - D08Z8 mantling while firing (Needs playtest)
 
-Cause: E with fire already held did nothing. Held fire cancelled the pending
+Cause: E with fire already held did nothing. Held fire canceled the pending
 E interaction (`pc_input.cpp`), and the E stow waits for an idle upper body,
 which the fire track never reaches; without the stow the original refuses the
 mantle (Duke walks into the post, 72 / 74, then stands). Fix (Modernized): an E pressed
@@ -2852,7 +2860,7 @@ user's playtest. Executable
 User accepted. D08J8 is Done at revision 3 (executable
 `ab126a7f258b67539359d708d6d25cb9ce6c585fc6113ec7d1db23c419c715da` is the
 regression baseline; [note 394](documentation/394-d08j8-shoot-through-traversal.md)).
-D08J8F cancelled. No framework edit; the runtime patch export is unchanged.
+D08J8F canceled. No framework edit; the runtime patch export is unchanged.
 
 ## 2026-11-05 - D08J8 revision 3: steady mantle pose, wall-top camera, full door kick (Needs playtest)
 
@@ -3157,7 +3165,7 @@ them (about 90 ms ago) and the round aims at the same point on the enemy
 where it is now, so a running pig cop under the crosshair is hit instead of
 the wall behind it. Measured offscreen with a pig cop slid at about 1900 u/s:
 the rewound query hits within about 190 u of the drawn position and follows it;
-60 Hz and `shootseen off` unchanged. Needs the user's judgement at 180 Hz
+60 Hz and `shootseen off` unchanged. Needs the user's judgment at 180 Hz
 against real running enemies; A/B in the backtick console: `shootseen off`.
 [Note 387](387-d10g4-shoot-what-you-see.md). Launch: `python3 recomp/tools/local/run.py`.
 
@@ -3188,9 +3196,9 @@ rotation from the view on screen), then a proposed "shoot what you see" job.
 Local report `recomp/analysis/d10g-latency/REPORT.md`. No code change.
 Launch: `python3 recomp/tools/local/run.py`.
 
-## 2026-11-04 - D10G2 cancelled
+## 2026-11-04 - D10G2 canceled
 
-The user cancelled it: not wanted in this game. No blocked-shot crosshair hint; D10G3 remains open. No code or
+The user canceled it: not wanted in this game. No blocked-shot crosshair hint; D10G3 remains open. No code or
 build change.
 
 ## 2026-11-04 - D10G1 closed: point-blank aim, lift 0.35
@@ -3239,10 +3247,10 @@ Proposed D10G1 point-blank aim (recommended), D10G2 blocked-shot hint, D10G3
 newest-look shot direction; waiting on the user's choice. Launch:
 `python3 recomp/tools/local/run.py`.
 
-## 2026-11-04 - D12E2 cancelled; D09C controller rumble added
+## 2026-11-04 - D12E2 canceled; D09C controller rumble added
 
 The user was satisfied with the kicks and left them at this
-point. D12E2 (finisher, knockback, enemy shake, magnetism) is Cancelled; the
+point. D12E2 (finisher, knockback, enemy shake, magnetism) is Canceled; the
 D12E1 kick stays as accepted. Rumble is a standalone backlog job, D09C (Todo).
 No code or build change. Launch: `python3 recomp/tools/local/run.py`.
 
@@ -3276,7 +3284,7 @@ third-person quick kick is Done: a left-leg MMA-style roundhouse on the legs
 and hips (arms and weapon on the aim), any weapon, on the move and in jumps,
 D12A cadence and damage, hit-only spark, hold and camera punch; ADVANCED >
 COMBAT > KICK: QUICK / ORIGINAL ([note 382](382-d12e1-third-person-quick-kick.md)).
-Next in the kick line was D12E2 (since cancelled). Launch:
+Next in the kick line was D12E2 (since canceled). Launch:
 `python3 recomp/tools/local/run.py`.
 
 ## 2026-11-04 - D12E1 revision 3: left-leg roundhouse
@@ -3307,7 +3315,7 @@ and a camera punch on real hits only, walking pace and a 35 unit step during
 the kick. ADVANCED > COMBAT > KICK: QUICK (default) / ORIGINAL (profile schema
 66, `--third-person-kick`). ORIGINAL, first person and Vanilla unchanged
 (native suites, Vanilla route). Measured offscreen: pig cop down in three
-kicks, first contact 135-155 ms. Needs the user's look and feel judgement at
+kicks, first contact 135-155 ms. Needs the user's look and feel judgment at
 180 Hz ([note 382](382-d12e1-third-person-quick-kick.md)). Executable
 `674bf8c7ff7ecf130e5fe6acffd29ded6c45598b0dbdc2123c5527416ca2d02a`. Launch:
 `python3 recomp/tools/local/run.py`.
@@ -3443,7 +3451,7 @@ firing pistol pointed along Duke's heading at the ladder or wall. Off hand
 within about 12 units of its contact and the firing gun arm within 13 degrees
 of the aim on all three families at 60/120/180; Vanilla unchanged; native
 controls 149 groups. Prototype on the original poses; Blender clips wait for
-the user's in-game judgement. [Note 377](377-d08j6-climb-fire-research.md)
+the user's in-game judgment. [Note 377](377-d08j6-climb-fire-research.md)
 D08J6B section. A/B `DNTTK_CLIMB_AIM=0`. Executable
 `b293c25036ef3124f1666c76c1a21a3fc531e80e11e71e2d7532a937354c9806`.
 
@@ -3617,16 +3625,16 @@ hang-and-aim with new animation, staged D08J6A-D. Decisions and a slot 7
 tower save state requested. [Note 377](377-d08j6-climb-fire-research.md).
 No code, build or executable change.
 
-## 2026-11-03 - D17AR2 and D17AR3 closed; D17AO cancelled
+## 2026-11-03 - D17AR2 and D17AR3 closed; D17AO canceled
 
-The user closed the accepted jobs and cancelled D17AO with no action
+The user closed the accepted jobs and canceled D17AO with no action
 required. D17AR2 (host visibility behind a developer switch, accepted
 2026-10-30, [note 337](337-d17ar2-host-visibility.md)) and D17AR3
 (regression sweep, performance and default switch, parts 1-4 accepted
 2026-10-31, notes 338-341; renderer named Polymorph) are Done; their remaining
 speed work was D17AR5, already Done. D17AO (slot-11 ceiling hole showing the
 sky, an authored level gap, [note 327](327-d17an-ao-ap-renderer-followups.md))
-is Cancelled with no action required. Board bookkeeping only; no code,
+is Canceled with no action required. Board bookkeeping only; no code,
 build or executable change.
 
 ## 2026-11-03 - D20I accepted and closed: LEVEL STATS and the FPS row
@@ -3702,7 +3710,7 @@ naming the bound Open key; Open opens the existing D19H death list, Escape
 returns to the scene; unlimited continues, no "N CONTINUES REMAINING";
 console usable while dead. D08G9 (existing dnkroz revive) updated in place
 and now depends on D42. D43 (new, independent): the level's name near the
-centre at level start, Duke 3D style, fading by itself. Open decisions are
+center at level start, Duke 3D style, fading by itself. Open decisions are
 listed under each job on the board, notably that D42's first-person floor
 view reverses D35L's accepted third-person death view.
 
@@ -3756,7 +3764,7 @@ the surface. `ttk-controls-test` (new D08A34 case), `ttk-input-test`,
 
 User accepted. D36M is Done: while a
 power-up runs, Modernized Polymorph gives the view a light tint in the coin's
-own colour (gold invincibility, violet invisibility, the rose pink of the
+own color (gold invincibility, violet invisibility, the rose pink of the
 Double Duke aura; palfrom 8, mixed when several run). Hits flash over it,
 pickups do not flash while it runs, it ends with the power-up and at death,
 and the killing hit's flash now fades on the death screen instead of
@@ -3780,15 +3788,15 @@ report).
 ## 2026-11-03 - D36M: power-up tints (Needs playtest)
 
 User: a light Quake/Doom-style screen tint for the power-ups, using the D39
-tint, instead of recolouring the first-person model. While a coin runs,
-Modernized Polymorph holds palfrom 8 in its colour each game frame, in the
-coins' own colours (user's follow-up): gold for invincibility, the coin's
+tint, instead of recoloring the first-person model. While a coin runs,
+Modernized Polymorph holds palfrom 8 in its color each game frame, in the
+coins' own colors (user's follow-up): gold for invincibility, the coin's
 violet for invisibility, the rose pink of the Double Duke aura; several at
 once average. It is the frozen-blue hold: hits and pickups flash
 over it and fade back to it, it ends with the timer, it follows SCREEN
 FLASHES; Classic and Vanilla draw nothing. Evidence on a private copy with
 console spawns: each tint, the mix, the hand-back when one ends, the clear at
-the end, a hit over the grey; Classic none. `ttk-flash-test` (new cases),
+the end, a hit over the gray; Classic none. `ttk-flash-test` (new cases),
 `ttk-controls-test` 125 groups and `ttk-input-test` pass. Manual updated;
 [note 370](documentation/370-d39-screen-flash-framework.md), D36M section.
 Needs the user's playtest.
@@ -3928,7 +3936,7 @@ measurements and the explosion code map stay in note 370 for a future
 lighting system.
 
 Evidence (180 Hz, private cards, player files unchanged): eleven pickup types
-flashed with their colours, refused ones did not, steroids once; RPG blasts
+flashed with their colors, refused ones did not, steroids once; RPG blasts
 draw nothing; OFF draws nothing; Classic and Vanilla unchanged. Suites pass
 (flash, near, input, aim, controls 125 PASS). Test:
 `recomp/analysis/d39f-pickup-blast/probe.py` cases `pickups` (`SLOT=3 GOD=1`),
@@ -3970,7 +3978,7 @@ explosions), D39G (Classic).
 
 ## 2026-11-03 - D39E follow-up: Necro purple, frozen blue on the framework, enemy spawn (Needs playtest)
 
-User: Necro hits (the analogue of the Octabrains) should give the same
+User: Necro hits (the analog of the Octabrains) should give the same
 purple flash as EDuke32, and the Freezethrower tint should be reimplemented
 on this framework too; user rule: tests may spawn whatever they need (now
 in the skill and memory). Correction: damage type 7 is the Freezer (note 275), not fire as the
@@ -4002,8 +4010,8 @@ counts "cleared with the thaw frame". Suites pass (the input test hung on the
 desktop display and passed on a private Xvfb). Executable
 `ca2c7f814dbd44d4364e33de58162f6d6b1345672c6b94c1ad6c41df15b4c2f7`.
 
-Frozen colour final: EDuke32's own, `palfrom 16 0 0 24`, held every frame and
-cleared at once on the thaw (the user wanted the same colouring, cleared
+Frozen color final: EDuke32's own, `palfrom 16 0 0 24`, held every frame and
+cleared at once on the thaw (the user wanted the same coloring, cleared
 instantly as in EDuke32). Fitted from `freezethrow.mp4` (each channel x0.75,
 blue +23); measured in UI slot 11 first person: frame mean within 0.5 of the
 formula, blue gone the first frame after the thaw. Executable
@@ -4035,10 +4043,10 @@ the level can spawn (type, verified name, count, non-hostile).
 Survey of Duke's damage handler `0x800a40a8` from the owned executable:
 arguments, the 20-type switch and its families, the cancel gate (god mode,
 invincibility, scene bit, the original steroid shield, a worn Bio Mask) and
-the fact that armour is taken before the god-mode test. The Freezer (type 7)
+the fact that armor is taken before the god-mode test. The Freezer (type 7)
 deals nothing itself. New `damage_flash.inc`: an entry
-hook notes Duke's health, armour, gate and frozen bit and judges the hit
-after the call returns, so only a hit that took health, armour (gate open),
+hook notes Duke's health, armor, gate and frozen bit and judges the hit
+after the call returns, so only a hit that took health, armor (gate open),
 his life, or froze him flashes. `damage_flash_for` (`screen_flash.h`)
 gives Duke3D's catalog values: shots and most hits `32 32` (under 3% `16 32`),
 blasts `32 32` / heavy (15%+) `48 52`, freeze (corrected in the follow-up), falls `16 32` / heavy
@@ -4081,7 +4089,7 @@ before. `screen_flash_classic()` is the one Classic check (console, tint,
 quads).
 
 Measured offscreen on the NVIDIA GPU, third person, slot 4, private card
-copies: each OFF starts exactly one flash (seq + 1, colour 32 0 0); at 180 Hz
+copies: each OFF starts exactly one flash (seq + 1, color 32 0 0); at 180 Hz
 193 presents over 1066.7 ms (32 tics), 193 distinct weights, onset 0.4997,
 slope -0.468/s (spec 0.469), max residual 0.007, three repetitions; 120 Hz 130
 presents, same line; first person the same fade, and held first-person flashes
@@ -4124,7 +4132,7 @@ gate there. Open for review: Reduced strength (half, capped at a quarter).
 
 User accepted. D39B is Done
 ([note 370](370-d39-screen-flash-framework.md)): Polymorph's present tint
-with the Duke3D palfrom mix and a per-redraw fade; layer and pause behaviour
+with the Duke3D palfrom mix and a per-redraw fade; layer and pause behavior
 kept as implemented. Next: D39C (flash API, `palfrom` console command, Screen
 Flashes option).
 
@@ -4146,7 +4154,7 @@ review: the layer (console above the tint), pause tint at full strength.
 
 Spec table in [note 370](370-d39-screen-flash-framework.md), measured in a
 private offscreen EDuke32 copy with a test CON (appendix) and per-pixel fits.
-D39B should implement `w = min(I,63)/64`, colour x4, replace-always, minus 1
+D39B should implement `w = min(I,63)/64`, color x4, replace-always, minus 1
 per game tic, I > 63 hold, then add the sub-tic interpolation on top (the
 original steps at 30 Hz with no interpolation). Open for D39B: tint the TTK
 pause screen or not (EDuke32 tints and freezes). Console flash: EDuke32 has
@@ -4161,7 +4169,7 @@ User: the D08G7 flash is a good start but staggers, and the effect needs to be
 fully ours. D08G7 is Done as preliminary (GOD MODE text, PS1-quad red flash,
 50% grunt; [note 369](369-d08g7-kroz-feel.md)). New D39 parent with
 D39A-D39G ([note 370](370-d39-screen-flash-framework.md)): Duke3D
-palfrom-style flashes owned in Polymorph (exact colour mix, display-rate
+palfrom-style flashes owned in Polymorph (exact color mix, display-rate
 fade), a game flash API and Screen Flashes option, the god-mode flash moved
 over (D39D), damage, pickup and explosion flashes, Classic fallback. Next:
 D39A, measure palfrom in EDuke32.
@@ -4283,7 +4291,7 @@ user's playtest.
 
 User chose option A ([note 367](documentation/367-d17bb-over-wall-leaks-report.md)).
 Polymorph's over-the-walls test now also needs the eye to be within 1024
-units (about one storey) of the camera room's wall top where the sight line
+units (about one story) of the camera room's wall top where the sight line
 leaves the room; with no piece at that point the nearest one within 1024
 counts. From the slot-12 courtyard floor (3300+ below the wall tops) no moat
 room is admitted, so the castle walls show what the original shows: no spire,
@@ -4341,8 +4349,8 @@ original NCLIP culls them, so the open top showed the floor and wall behind.
 No host culling difference is involved. Fix (Polymorph unified geometry,
 static props only): an open model (an edge of a one-sided face has no reversed
 twin, other than at its base) draws both sides of its inner faces (back side
-facing the model's centre, opaque, no back-to-back twin within 8 units), with
-the face's own texture, colour and host depth. Actors, Duke, the first-person
+facing the model's center, opaque, no back-to-back twin within 8 units), with
+the face's own texture, color and host depth. Actors, Duke, the first-person
 layer, the sky, Classic and Vanilla keep the original cull.
 `DNTTK_OPEN_MODELS=0` (developer) turns it off. Evidence: private slot-12
 views up close, walking around it in first and third person at 180 Hz: the
@@ -4904,20 +4912,20 @@ unchanged. No next job selected.
 ## 2026-11-01 - D19U2: Borderless icons without black squares
 
 The black squares were the icons' own opaque-black backgrounds. In Borderless
-the cross, armour, jetpack, Bio Mask, goggles and counter now draw from keyed
+the cross, armor, jetpack, Bio Mask, goggles and counter now draw from keyed
 copies made each frame from live VRAM (edge black made transparent, black
 inside an icon kept), loaded just before the status bar. Full, Hidden and
 Vanilla unchanged. Offscreen 60/120 Hz checks and the native controls suite
 pass (note 350). Playtest: `-` once from Full, with jetpack/goggles/Bio Mask.
 
-## 2026-11-01 - D17AU reported, then cancelled
+## 2026-11-01 - D17AU reported, then canceled
 
 Report (note 349): the remaining blood shimmer is decal corners drawn at the
 game's rounded screen positions (developer switch `DNTTK_DECAL_EXACT=1`
 removes a third to a half of it), the canal's authored translucent water
 over the slot-12 pool (same in Vanilla), and aliased speckle edges. User,
 after playing, shelved it: the game already looks better than ever. D17AU is
-Cancelled; no stage built; switches stay off by default. New developer
+Canceled; no stage built; switches stay off by default. New developer
 switch `DNTTK_LATE_TEST_YAW_FILE` turns redraws along a fixed path for
 repeatable render measurements.
 
@@ -4927,7 +4935,7 @@ User accepted; slot 7 clean, a very
 slight shimmer left in slots 11 and 12 (the user judged it the best yet and
 better than the base game). D17AT is Done (note 348): blood pools are host
 decals (exact placement, one slot, depth pass), wide-view culls bypassed,
-Polymorph rooms honoured, water tested but not written. New job D17AU: no
+Polymorph rooms honored, water tested but not written. New job D17AU: no
 shimmer at all, reference clip `Video_2026-11-01_14-22-44.mp4`. Not started.
 
 ## 2026-11-01 - D17AT12: blood blobs keep one order while panning (Needs playtest)
@@ -4981,7 +4989,7 @@ offsets made robust (scaled depth). Playtest slot 7 (closer save), 11, 12 at
 User report after the first D17AT build: shimmer only where blood blobs
 overlap. Cause: blobs of a pool z-fought (each model's rounded transform moves
 its plane by fractions of a unit as the camera moves). Flat small models are
-now drawn as decals: a depth-only pass 2 units up and a test-only colour pass
+now drawn as decals: a depth-only pass 2 units up and a test-only color pass
 6 units up, keeping the game's own order among blobs. New framework mode
 `psx_mod_gpu_host_vertex_depth_only` (patch exported). Playtest slot 7 (the
 closer save), 11 and 12 at 180 Hz. Note 348.
@@ -5354,10 +5362,10 @@ issues for a long time; D18C is Done with no action required and no cause
 isolated. Reopen if the crackle returns. Documentation only; no build or game
 run. No next job selected.
 
-## 2026-10-30 - D29 cancelled (covered by the mission inventory)
+## 2026-10-30 - D29 canceled (covered by the mission inventory)
 
 User decision: D29 (progression items and objectives legibility) is
-Cancelled. The D08A5/D08A18/D08A19 mission inventory already shows every
+Canceled. The D08A5/D08A18/D08A19 mission inventory already shows every
 mission item a level needs, found/total, FOUND / NOT FOUND YET / USED and use
 at the lock; the Level 2 papers are combo pieces, not codes. D22H no longer
 references D29. Documentation only; no build or game run. No next job selected.
@@ -5386,7 +5394,7 @@ No open Needs playtest items. No next job selected.
 
 E at a mirror behind a counter (slot 6) or dresser (Old West) now plays the
 native mirror pose and line in Modernized: the use finder's first ray is aimed
-through a mirror's centre up to 896 units (note 329). Uncommitted:
+through a mirror's center up to 896 units (note 329). Uncommitted:
 `recomp/src/ttk/apartment_interaction.inc`, `modern_controls.cpp`,
 `recomp/tests/local/modern_controls_native.cpp`, `GAME_MANUAL.md`, docs.
 Harness `recomp/analysis/d35n1/` (`verify.py SLOT TAG`, `CARDS=cards-s6`
@@ -5411,7 +5419,7 @@ playtest items from the D17AM/D17AN batches; D17AO stays Deferred.
 ## 2026-10-30 - Batch closed and pushed
 
 D14F, D17AN, D17AP, D19AC Done; D17AO Deferred (authored gap). Next
-playtests: D20H (slot 5 repeated loads), D17AG (slot 6 panelling pan),
+playtests: D20H (slot 5 repeated loads), D17AG (slot 6 paneling pan),
 D17AI (slot 12 cube wall), D17AK (FOV sweep). The `recomp/psxrecomp`
 submodule's local edits predate this batch and are already in the exported
 patch; no framework edits here.
@@ -5539,7 +5547,7 @@ host packets in the native OT slot using painter depth. Opt-in: `DNTTK_WATER_CLI
 Gameplay playtest in slot-10 remains. Note: [321-d17af-water-clip.md](321-d17af-water-clip.md).
 
 D14F, D17AE/AG/AH/AI, D20H and D17AK remain in progress per their individual
-notes (316-322). D17AH sky candidate tested and passing; D17AG panelling root
+notes (316-322). D17AH sky candidate tested and passing; D17AG paneling root
 cause confirmed (native painter-order). No commit/push or acceptance implied for
 any batch job. [note 316](316-fov-renderer-quality.md). Do not infer shared
 causes from FOV alone.
@@ -6197,7 +6205,7 @@ Launch: `python3 recomp/tools/local/run.py`.
 ## 2026-10-28 - D17AD loading background accepted and closed
 
 The native tiled loading backdrop now fills widescreen margins with translated
-copies of its original artwork. The centre image, texture scale and spinner
+copies of its original artwork. The center image, texture scale and spinner
 remain unchanged. Adaptive 4:3 retains clipped side tiles for window growth
 during a held loading frame. Build/native packet and save-recovery checks pass;
 private fixed-aspect and resize captures are recorded in
@@ -6551,7 +6559,7 @@ User accepted the completed SOUND menu and HELD CROUCH behavior and explicitly
 authorized closeout. D21 is Done. SOUND provides Master, Sound Effects, Music,
 Speech and stereo/mono mode with confirm/cancel/defaults and persistence.
 C toggles crouch; Ctrl or Space cancels it and stands Duke up where there is
-room. The cancelling hold is consumed; fresh Ctrl crouches and fresh Space
+room. The canceling hold is consumed; fresh Ctrl crouches and fresh Space
 jumps. Both actions remain configurable. No accessibility panel was added;
 VIEW BOB remains in GAMEPLAY and Vanilla keeps its existing play behavior.
 
@@ -6565,7 +6573,7 @@ Launch: `python3 recomp/tools/local/run.py` from the workspace root.
 ## 2026-10-27 - D21 Space exits HELD CROUCH
 
 Space now cancels C's crouch toggle and stands Duke up where there is room,
-without jumping. The cancelling jump hold is consumed until release; a fresh
+without jumping. The canceling jump hold is consumed until release; a fresh
 press jumps normally. This follows the configurable JUMP binding. Ctrl's
 previous cancellation remains intact. SOUND is unchanged.
 
@@ -6579,7 +6587,7 @@ Launch: `python3 recomp/tools/local/run.py` from the workspace root.
 ## 2026-10-27 - D21 Ctrl cancels HELD CROUCH
 
 At the user's request, pressing Ctrl while C has crouch latched now clears
-that latch and stands Duke up when there is room. The cancelling hold stays
+that latch and stands Duke up when there is room. The canceling hold stays
 consumed until release; the next Ctrl press works as momentary crouch again.
 This follows the configurable CROUCH binding, including mouse bindings.
 Player build, native SDL input suite, fourteen Python tests and private real-SDL
@@ -7123,7 +7131,7 @@ requested documentation and closeout. [Style guide 265](265-native-mesh-art-styl
 is the required starting point for future custom mesh art; [note 264](264-d08a28-biomask-ps1-authenticity.md)
 records the revision history and bounded validation. Accepted source:
 `recomp/assets/models/biomask/ps1/`; 184 triangles / 90 emitted, effective 32x16
-art regions, 48 source RGB colours, dark five-sided tubing and Buffalo-barrel
+art regions, 48 source RGB colors, dark five-sided tubing and Buffalo-barrel
 steel gradients. Both exporters need explicit `--asset-dir` for this revision.
 Original high-detail source remains restorable. Current executable SHA256:
 `93cf0b9bbe3c88cd26ab3ec131ac5dd3923698feacef39a5c477bcf51a526c89`.
@@ -7135,9 +7143,9 @@ remind the user of `research/screencaps/medieval-glitch-wall.mp4` for comparison
 ## 2026-10-26 - D08A28 dark pump tubing and painted steel
 
 User requested darker Buffalo-pump-style tubing and stronger Flamethrower-style
-metallic textures. Current texture pass uses the pump's four near-black greys,
+metallic textures. Current texture pass uses the pump's four near-black grays,
 narrow painted groove highlights, stepped steel bands, dark recesses and scuffs.
-Exported geometry/UVs/face colours are byte-identical to the preceding five-sided
+Exported geometry/UVs/face colors are byte-identical to the preceding five-sided
 plain-tube revision. Slot-3 allocation fix retained. Build/near suite, private
 120 load/warm/cross-level restoration, 60 weapon comparisons, native lighting
 and software smoke pass. [Note 264](264-d08a28-biomask-ps1-authenticity.md) has evidence.
@@ -7443,7 +7451,7 @@ User explicitly requested lock-in and closeout of the research, identifying it
 as integral to future jobs. D36 and D36A-F are Done. The accepted
 [note 257](257-d36-first-person-presentation-audit.md) is the reference for future
 first-person body/arms, interactions, clipping, kick and presentation-restoration
-work. Read its source catalogue, evidence labels, traceability matrix and
+work. Read its source catalog, evidence labels, traceability matrix and
 regression contracts before implementing related changes. Existing uncertainty
 and coverage limits remain; acceptance does not turn hypotheses into findings.
 
@@ -7459,7 +7467,7 @@ Launch: `python3 recomp/tools/local/run.py`.
 ## 2026-10-26 - D36 presentation audit ready for review
 
 D36 and D36A-F are Needs review. [Note 257](257-d36-first-person-presentation-audit.md)
-contains the state/source catalogue, geometry and weapon matrices, current private
+contains the state/source catalog, geometry and weapon matrices, current private
 interaction evidence, body/kick diagnosis, architecture options, traceability and
 proposed D36G-L implementation scopes. Those IDs are report-only proposals, not
 selected or started jobs. Suggested order: shared ownership contract, slot-8
@@ -7556,7 +7564,7 @@ No acceptance closeout, commit, push or next job.
 ## 2026-10-26 - D36/D37 backlog intake only
 
 Registered D36 comprehensive first-person body/arms/interaction quality research,
-with D36A-F research tasks for the existing-system catalogue, weapon arms,
+with D36A-F research tasks for the existing-system catalog, weapon arms,
 body/quick kick, interactions, architecture alternatives and final roadmap.
 Preserved all user reproduction references and research/regression boundaries in
 MODERNIZATION_JOBS.md. D37 separately records the approximately 07:26 UK movement
@@ -9251,7 +9259,7 @@ D20G is Done by explicit user instruction. 82 private restores across accepted
 D08T7 and pre-D08T7 D08T5 passed; the original slot-11 GPU halt remains
 unreproduced, with cause and regression origin unresolved. No fix is claimed.
 
-**If similar save/load GPU halts, wrong colours or scrambled geometry recur,
+**If similar save/load GPU halts, wrong colors or scrambled geometry recur,
 consult Done job D20G and [note 213's recurrence checklist](213-d20g-slot11-load-halt.md#recurrence-checklist-for-future-done-job-reviews).**
 Capture live mod-memory aperture/Expansion 1 as well as RAM before quitting;
 the earlier RAM-only DMA walk was invalid after its aperture link. Retain load
@@ -9393,7 +9401,7 @@ Candidate history below predates acceptance.
 ## 2026-10-23 - D08T5 dumpster ladder limit (Needs playtest)
 
 User selected a new job and authorized immediate work. Current UI slot 7's
-LEVEL00 dumpster centre is (7292,-9728,13829); Modern push now stops at X 7292,
+LEVEL00 dumpster center is (7292,-9728,13829); Modern push now stops at X 7292,
 1126 units before the former boundary. Held reverse and exact return verified;
 other pushable support/collision checks and Vanilla retained. Native suites pass.
 Real-input slot-7 approach catches the ladder and reaches climbing animation 187.
@@ -9585,7 +9593,7 @@ changed. Launch: `python3 recomp/tools/local/run.py`; no F10 step required.
 
 Quickload plus rapid Escape reproduced a permanent host capture hold on the
 accepted D17S baseline. The candidate ends that hold on explicit menu
-acknowledgement or fresh gameplay after the Start pulse. F10 is inert; no
+acknowledgment or fresh gameplay after the Start pulse. F10 is inert; no
 implicit tank fallback. OPTIONS > CONTROLS > CONTROL SCHEME is the persistent
 MODERN / LEGACY choice (schema 40, default Modern). Identity guards retained.
 
@@ -9872,7 +9880,7 @@ for documentation closeout. No next job started; wait for user selection.
 ## 2026-10-22 - D17R2 sky-pass omission (Needs playtest)
 
 Current UI slot 8 is LEVEL06 room 28. Turning away from a sky-flagged
-neighbour culls that neighbour and skips the entire original sky pass.
+neighbor culls that neighbor and skips the entire original sky pass.
 Modernized now draws the loaded sky background independently of that flag,
 after its original far-limit use. No world visibility or Vanilla changes.
 Candidate `c8524d2c08d0b935b92f54780642d9e2e92e9f218ac88823212278d491aa0318`.
@@ -9978,7 +9986,7 @@ Implementation and documentation commit/push authorized. No next job started.
 
 ## 2026-10-22 - D08K11 accepted (Done)
 
-User accepted the behaviour.
+User accepted the behavior.
 Shallow/mid-water Modern crouch and crouch walking accepted; documentation,
 commit and push authorized. [Note 193](193-d08k11-shallow-water-crouch.md).
 Executable `1e16b7eaabeef854bddc5f777cbc2f487b89f839491a9dfca4a78b576039c1f8`
@@ -10259,9 +10267,9 @@ No commit or push; D08K7 remains the accepted baseline.
   Not yet heard on the real audio device. Note 182. Executable
   `23bea317011d6444d73fe58140fb80f5e8ae149bc0ea98c06b7b262bd911842a`.
 
-## 2026-10-21 - D11G cancelled (cannot reproduce)
+## 2026-10-21 - D11G canceled (cannot reproduce)
 
-- The user cancelled the job: it no longer reproduces; it is closed as
+- The user canceled the job: it no longer reproduces; it is closed as
   not reproducible and will be reported if it returns. No code changed.
 - Six routes from a private copy of UI slot 11 all started the next level in
   first person with no input (debug load, pause LOAD GAME, title LOAD GAME,
@@ -10349,12 +10357,12 @@ No commit or push; D08K7 remains the accepted baseline.
   Note 178. Executable
   `03bbe5f438a99b402b07e18ce25ade8685da787b6584d93f0950d8f711ebb0e5`.
 
-## 2026-10-21 - D20C wrong colours after a load fixed (Needs playtest); D20A same cause
+## 2026-10-21 - D20C wrong colors after a load fixed (Needs playtest); D20A same cause
 
 - Cause: savestates did not carry mod memory (Expansion 1 and the GPU-DMA
   aperture). The first-person near clip's packet arena is in the aperture and
   linked from the game's ordering table, so a load could walk another frame's
-  packets: scrambled textures, wrong colours kept in VRAM, or a GP0 halt.
+  packets: scrambled textures, wrong colors kept in VRAM, or a GP0 halt.
   D20A's halting list `0x80F40BD0` is in that arena: same bug.
 - Fix: framework section `BS_SEC_MODMEM` (restored on matching layout; the
   aperture is otherwise filled with end-of-list headers, also for older
@@ -10367,7 +10375,7 @@ No commit or push; D08K7 remains the accepted baseline.
 ## 2026-10-21 - D20 accepted (quick save and quick load); D20C opened
 
 - User confirmed it all working. D20 Done. Note 177.
-- D20C (Todo, not actioned): colours sometimes wrong after loading a
+- D20C (Todo, not actioned): colors sometimes wrong after loading a
   savestate (their slot 1, intermittent; it may take several loads to see).
 
 ## 2026-10-21 - D20 quick save and quick load (Needs playtest); D20A, D20B opened
@@ -10421,7 +10429,7 @@ No commit or push; D08K7 remains the accepted baseline.
 
 ## 2026-10-21 - D08Z5 second playtest: slope jump climbs (Needs playtest)
 
-- The user disliked the feel: a jump up a gradient slope should carry Duke a little higher, but his jump felt almost cancelled out. The Modern slope jump (98) never rose: Duke took off
+- The user disliked the feel: a jump up a gradient slope should carry Duke a little higher, but his jump felt almost canceled out. The Modern slope jump (98) never rose: Duke took off
   pressed into the face, so the air sweep `0x8007a98c` called it floor on the
   first update and landed him. Modern now keeps the jump's rise, drifts up the
   slope only as fast as the arc clears the face (k 0.25 of the rise against
@@ -10619,7 +10627,7 @@ No commit or push; D08K7 remains the accepted baseline.
 - LOAD GAME on the title, pause and death lists now opens our page (layout A
   of the mockup): the 12 savestate slots by level name, newest selected, the
   chosen slot's thumbnail, era and save time beside them, then LOAD THIS
-  GAME? and a load like F7's. Empty and other-build slots are greyed; a failed
+  GAME? and a load like F7's. Empty and other-build slots are grayed; a failed
   load keeps the game and says so. The memory card LOAD stays Vanilla's.
   Framework: thumbnail draw in both present paths; `boot_state_check_buffer`
   no longer passes every slot when given no reason buffer. Offscreen loads
@@ -11322,7 +11330,7 @@ No commit or push; D08K7 remains the accepted baseline.
   `72429e350806e0639f36e50cff0cb969f18df1662a2336794e17bd2263614c21` is the regression baseline.
 - Challenge item icons tracked: `assets/ui/items/hud-challenge.png` (14x14 art)
   and `16px/hud-challenge.png` (from the user's `challenge-16.gif`), both with
-  15-colour copies; items.json lists CHALLENGE ITEM (not drawn until D08A20).
+  15-color copies; items.json lists CHALLENGE ITEM (not drawn until D08A20).
 - New: D08A22, host switcher strips scale with an integer floor of
   output height / 480, so they read small in small windows.
 
@@ -11330,7 +11338,7 @@ No commit or push; D08K7 remains the accepted baseline.
 
 - The user's 14x14-in-16x16 medkit, steroids, invincibility, invisibility and
   Double Duke icons (`research/inv/items-14/`) are now the active art in
-  `recomp/assets/ui/items/` under the same names; 15-colour copies remade with
+  `recomp/assets/ui/items/` under the same names; 15-color copies remade with
   `reduce_icon_15col.py`; the five cell/CLUT tables in
   `recomp/src/ttk/gadget_hud.inc` regenerated.
 - The full 16x16 versions are kept, unused by the build, in
@@ -11380,7 +11388,7 @@ No commit or push; D08K7 remains the accepted baseline.
 ## 2026-10-08 - D08A19 used mission items (Needs playtest)
 
 - User art delivered (`mark-used.png`, 8x8 green tick); font picker section 14
-  shows it. Used mission items keep their full-colour icon with the tick in the
+  shows it. Used mission items keep their full-color icon with the tick in the
   strip and on the card, status USED (gold), counted as collected; Enter on one
   says ALREADY USED.
 - "Used" = bit 0 cleared while Duke holds that item (animation 47); marker
@@ -11536,7 +11544,7 @@ No commit or push; D08K7 remains the accepted baseline.
 - D08A16 In progress: local picker `recomp/analysis/d24a-fonts/ttk-font-picker.html`
   section 11 has placeholders, in-game coin references (all one radiation
   coin; gold/orange invincibility, silver-violet/blue invisibility,
-  silver/pink-red Double Duke), 15-colour previews and a stacked HUD mockup.
+  silver/pink-red Double Duke), 15-color previews and a stacked HUD mockup.
   Next: the user delivers `hud-invincibility.png`, `hud-invisibility.png`,
   `hud-double-duke.png` to `recomp/assets/ui/items/`; reduce them with
   `reduce_icon_15col.py`, rerun `make_picker.py`, user accepts. No gameplay
@@ -11584,7 +11592,7 @@ No commit or push; D08K7 remains the accepted baseline.
 ## 2026-10-08 - D08A13 steroids independent of damage (Needs playtest)
 
 - **Found:** the coupling is original. Duke's damage handler `0x800a40a8`
-  checks running steroids first (`0x800a4154`): the hit is cancelled entirely
+  checks running steroids first (`0x800a4154`): the hit is canceled entirely
   (no armor or health loss) and costs the steroids 1500 of 9000. The armor
   element only displayed the countdown.
 - **Changed (Modernized, `steroids` `portable`):** new entry hook
@@ -11680,19 +11688,19 @@ No commit or push; D08K7 remains the accepted baseline.
   Modern Shift path only and keep the D08A10 heartbeat, which uses it.
 - New Todo D08A12: Modern dynamite - selecting it (6 twice, mouse wheel) must
   not commit Duke to a fuse; research the original equip/arm/fuse state
-  machine first; Dynamite Behaviour Modern (Modernized default) / Original.
+  machine first; Dynamite Behavior Modern (Modernized default) / Original.
 
 ## 2026-10-08 - D08A11 `dnhyper` in the steroids box (Needs playtest)
 
 - **What:** with portable steroids, `dnhyper` now counts down in the D08A8
   steroids box (lit pill icon, stacked or selected like a used dose) and the
-  armour element shows only armour. It ends with nothing held.
+  armor element shows only armor. It ends with nothing held.
 - **Cause and fix:** `dnhyper` sets the running bit without the owned bit;
   the HUD predicates in `steroids.inc` now treat the running bit alone as
   running steroids, and the status-bar hide/restore no longer depends on the
   owned bit (savestate-safe). A pickup during a `dnhyper` run selects steroids
   (`pickup_select.inc`). R still takes only a held dose.
-- **Evidence:** 60 and 120 fps private runs (no armour, armour 50, savestate
+- **Evidence:** 60 and 120 fps private runs (no armor, armor 50, savestate
   reload, end, pickup refresh, R dose regression, `original` profile); suites
   and Python 131 pass. Executable
   `2ebef6a88598649b2fade42d6306a253d1b7228df7cc57763e5f041791fde892`.
@@ -11780,8 +11788,8 @@ No commit or push; D08K7 remains the accepted baseline.
 - **What:** in Modernized (`steroids` `portable`), running steroids count down
   in their own HUD box with the pill icon, lit: in the item slot while selected
   (they now stay selected after R, so the box counts down in place), otherwise
-  one box row above (above an unselected jetpack that is on). The armour element
-  on the left shows only armour, and stays hidden with no armour.
+  one box row above (above an unselected jetpack that is on). The armor element
+  on the left shows only armor, and stays hidden with no armor.
 - **How:** status bar element 2 shows steroids whenever `+0x364` bit 1 is on.
   For the status bar draw only, bit 1 is off; it comes back at the first hook
   after the status bar returns (`0x8001fc44`, or new lightweight hook
@@ -11895,10 +11903,10 @@ No commit or push; D08K7 remains the accepted baseline.
 - Backlog: D08J5, climbing down chains (UI slot 3, re-saved with a chain in
   front of Duke).
 
-## 2026-10-07 - D08J3 follow-up: climbs centre the view (Needs playtest)
+## 2026-10-07 - D08J3 follow-up: climbs center the view (Needs playtest)
 
-- User confirmed it working and asked that climbs centre the view whatever
-  the over-the-shoulder setting. Built: the shoulder offset eases to centre
+- User confirmed it working and asked that climbs center the view whatever
+  the over-the-shoulder setting. Built: the shoulder offset eases to center
   during ladder/pole/chain climbs and back afterwards; the saved preference is
   unchanged. Chain run and suites pass. Executable
   `5a405e4fdb659cffaf8beb8ff9241a23c7157cf888b18ec57b9b1eb130c7b520`. [Note 124](124-d08j3-climb-camera.md).
@@ -11907,7 +11915,7 @@ No commit or push; D08K7 remains the accepted baseline.
 
 - **What:** in Modernized, the mouse camera stays free while Duke climbs
   ladders, poles, chains and climbing walls (orbit, look up/down, Alt+wheel,
-  V recentre). On poles and chains A/D go left/right on screen from any
+  V recenter). On poles and chains A/D go left/right on screen from any
   camera side. Vanilla unchanged.
 - **Finding:** the climb keeps the normal camera; in mode 3 the original only
   swaps in a high look-down boom, and the host orbit lease stopped there.
@@ -12053,7 +12061,7 @@ No commit or push; D08K7 remains the accepted baseline.
 ## 2026-10-07 - D08A7 built: custom medkit gadget icon (Needs playtest)
 
 - **What:** in Modernized the medkit's inventory picture is the user's own
-  sprite, full colour in the `[` / `]` strip and 15 colours in the D08A6 HUD
+  sprite, full color in the `[` / `]` strip and 15 colors in the D08A6 HUD
   box. The health box keeps the cross. Vanilla unchanged.
 - **How:** the strip pack takes item 5 from `assets/ui/items/gadget-medkit.png`;
   the HUD box draws a medkit record whose 4bpp cell and palette sit in rows the
@@ -12090,7 +12098,7 @@ No commit or push; D08K7 remains the accepted baseline.
   one row up; Bio Mask / goggles keep their original place left of ammo.
 - **How:** the status bar's own calls, from its entry hook after the D14 shift
   (`src/ttk/gadget_hud.inc`); dim digits are the original glyph packets at
-  colour 0x31. The whole HUD layout is now saved and restored each draw.
+  color 0x31. The whole HUD layout is now saved and restored each draw.
 - **Evidence:** private Xvfb runs: every selection, cycling, N / J / Enter,
   stacking, savestate load, level change, GL 4:3 / 16:9, Software 4:3, Vanilla
   unchanged; native tests and Python 120 OK.
@@ -12125,7 +12133,7 @@ No commit or push; D08K7 remains the accepted baseline.
   shows the item card at the top (FOUND / NOT FOUND YET), clearing 2.5 s after
   the last press. The gadget frame is the tile0020 orange swap.
 - **Playtest fixes:** `\` now works on UK keyboards (the key left of Z, SDL
-  `NONUSBACKSLASH`); mission and gadget frame borders are even (pixel-centre
+  `NONUSBACKSLASH`); mission and gadget frame borders are even (pixel-center
   stretch) and the panel outline has margin below it.
 - **Profiles:** schema 27 adds the `\` binding to saved profiles (custom
   bindings kept); older launchers refuse the migrated file.
@@ -12204,7 +12212,7 @@ A fresh-clone test of `main` built and played the same as the working copy,
 but lacked the TTK inventory icons (disc-derived, not built by `build.py`),
 the Duke message font and the green digits (Duke 3D art in `research/`). New
 Todo D24A covers moving them into a proper build route. It notes that Duke 3D
-art cannot be committed without a licence, and lists the options (derive from
+art cannot be committed without a license, and lists the options (derive from
 the TTK disc, an original font, or user-supplied files).
 
 ## 2026-10-06 - D08Q6 accepted
@@ -12218,7 +12226,7 @@ flame and poses. Not committed.
 Modern flight now moves at the original jetpack's top speed (about 10x the
 5a cut) and shows the original flame (moving, climbing and hovering) and lean
 poses. The original's flight inputs are fed again and their thrust is
-cancelled so the host still owns the velocity. Height hold, landing, J, fire,
+canceled so the host still owns the velocity. Height hold, landing, J, fire,
 switching and fuel are verified live; Classic and Vanilla are unchanged; all
 suites pass. Next: the user's playtest. See
 [note 109](109-d08q6-jetpack-altitude-hold.md).
@@ -12537,8 +12545,8 @@ User accepted. D22C is Accepted; candidate
 `f9d4a09a8a6c946f5717d4ca6eb20164f99bf7757bd88504e672ca60fd646c8b` is the new
 regression baseline. D08T2 selected (UI slot 1, file 00, medieval
 Duke-symbol block). New Todo D08O1: fire weapons while swimming (UI slot 2,
-file 01), modelled on the D08Q3 jetpack work. D17R gained the UI slot 2
-medieval sky report (strange behaviour of the sky directly ahead).
+file 01), modeled on the D08Q3 jetpack work. D17R gained the UI slot 2
+medieval sky report (strange behavior of the sky directly ahead).
 
 ## 2026-10-05 - D22C control mode persists through level select, Needs playtest
 
@@ -12688,7 +12696,7 @@ Launch: `python3 recomp/tools/local/run.py`.
 User playtest accepted. D17N (world subdivision zigzag; the
 user's message called it D17P) is Accepted. Accepted executable
 `12f42ccf0962c67791e467c208e3409b9dbc5fded9e991da7e7ce86919b1c31f` is the new
-regression baseline. Cause, solution and fallback behaviour: [note 98](98-d17n-world-subdivision.md).
+regression baseline. Cause, solution and fallback behavior: [note 98](98-d17n-world-subdivision.md).
 The candidate entry below is historical. New Todo job D17Q: residual subtle
 wall/surface flicker as independent Corrected-renderer stability polish (see
 the job board; references D17N, D17P, D15 and R01). D18D (music after Continue)
@@ -13460,7 +13468,7 @@ User accepted. Committed with the case study
 
 Modernized defaults to native 16:9 (profile schema 18, `run.py --widescreen
 off|16:9|16:10|21:9|auto`). Fixes: dropped `nw_hud_corners` (it shifted world
-polygons: the off-centre, torn preview), widened TTK's portal root rectangle
+polygons: the off-center, torn preview), widened TTK's portal root rectangle
 `0x800d2210` at the render's projection load, D11B near clip in third person,
 HUD layout `0x800dd778` moved out while the status bar draws (new hooks
 `0x8008BA30`/`0x8001FC44`, regenerated). Binary `3f726b91...af2c`. Next: user
@@ -13475,7 +13483,7 @@ Nothing is committed yet.
 ## 2026-10-01 - Session locked in; next: D14
 
 All session work accepted (D08U, D08W, D08A3, D08X Done). D14 16:9 preview is
-off centre with geometry holes; start the next session from the ordered steps
+off center with geometry holes; start the next session from the ordered steps
 in documentation/76-d14-widescreen-first-pass.md (A/B `native_wide = false`
 first). Standing permission: close the player's open game and continue.
 
@@ -13663,9 +13671,9 @@ gameplay timing was folded into D17 (still Todo, depends on D01, D13). Brief:
 `documentation/68-d17-high-refresh-brief.md`. Audit and plan first. Next job: the
 user chooses from the board.
 
-## 2026-09-30 - D16A cancelled; D08A3 added
+## 2026-09-30 - D16A canceled; D08A3 added
 
-D16A (HRP research) is Cancelled by the user; original TTK assets are the
+D16A (HRP research) is Canceled by the user; original TTK assets are the
 direction. New Todo D08A3: extract original TTK medkit/biomask/jetpack/steroids
 (and goggles) icons to PNG and rebuild `ttk-inv-icons.pack` so the switcher no
 longer uses Duke3D tiles. Next job: the user chooses from the board.
@@ -13927,17 +13935,17 @@ cards from D10, `route-cards` slot 1 = club main room, first person; the D10
 binary backup `d10-accepted-84669bb6.bin`). Developer override
 `DNTTK_FP_PROJECTION=160..386` for FOV/near tests. User accepted D11 after extended play. Next:
 D11B (near-wall polygons) and D12 (hands and
-weapon) follow; D11A was cancelled (the P toggle suffices). Binary
+weapon) follow; D11A was canceled (the P toggle suffices). Binary
 `dd7b85b49eda500bf5646830dd7fddf4a061986bd3982dda7ae8533507d271c5`. No commits.
 
-## 2026-09-29 - D10 Done (user accepted); D08S cancelled
+## 2026-09-29 - D10 Done (user accepted); D08S canceled
 
 User accepted after about five minutes of play. D11 (first-person
 prototype) is now ready. No commits.
 
 ### D10 recenter / shoulder / saved distance implementation notes
 
-D08S cancelled at the user's request (keep the scope text; may revisit). D10
+D08S canceled at the user's request (keep the scope text; may revisit). D10
 options pass: actions `camera_recenter` (V) and `camera_shoulder` (H) sit
 before `weapon_previous` in `input_bindings.def`, so they are edges, not guest
 commands. Wire payloads now have 38 entries; the native test fixtures were
@@ -14164,9 +14172,9 @@ path. D07A/B, D08A, D08H and D10 distance closed on user play acceptance.
 Binary `fd9e4c4d015673ec6fa1dcdedb3bcd60d9b74ddb4377786afb5a241d0f4e4c28`.
 No commits until asked.
 
-## 2026-09-28 — D08N cancelled (scuba item out of scope)
+## 2026-09-28 — D08N canceled (scuba item out of scope)
 
-User: do not add a scuba device to this game. D08N is **Cancelled**. TTK
+User: do not add a scuba device to this game. D08N is **Canceled**. TTK
 underwater air stays original and automatic; Bio Mask stays gas-only. No scuba
 prototype, inventory slot, HRP scuba art, or toast. Historical notes that once
 listed D08N as a swim follow-on are superseded. Next job: pick from the Todo
@@ -14188,7 +14196,7 @@ exit, the round-3 shallow → platform ledge jump, and the `biomask-small.png`
 item-switcher icon. D08O is **Done**; the entries below are history. Do not
 reopen the swim/ledge code without a reported regression (55 §6 rules 7–9).
 Next job: pick from the Todo list in `MODERNIZATION_JOBS.md` (D08L, D09 are
-open; D08N scuba is cancelled). No commits.
+open; D08N scuba is canceled). No commits.
 
 ## 2026-09-28 — D08O.4 ledge jump: plain 98 arc, taller (Needs playtest)
 
@@ -14245,7 +14253,7 @@ Playtest on binary
    the debug JSON counts assisted jumps; `DNTTK_SWIM_TRACE=1` prints
    `ttk-ledge launch/switch/abort` and probe lines to stderr.
 3. Facing a plain wall in shallow water with W+Space → vertical hop (was a
-   cancelled 98 splash).
+   canceled 98 splash).
 4. Regressions to keep: A/D surface strafe (123/124), Space ascend only, E /
    mantle exit, shallow W/S/A/D wade, Space 98 in open water, Ctrl 105.
 

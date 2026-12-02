@@ -2,8 +2,8 @@
 
 Selected by the user 2026-11-14: D23Y7, D23Y5 and D23N2B on the field
 laptop, in that order. Goal: more out of FRAME RATE 120 there, without
-changing pictures or behaviour; Vanilla unchanged. The late warp stays
-cancelled; D23Y6's display cap, placement and one worker stay unless a
+changing pictures or behavior; Vanilla unchanged. The late warp stays
+canceled; D23Y6's display cap, placement and one worker stay unless a
 measured A/B beats them.
 
 Machine: the field laptop of notes 461 and 468 (i7-5600U, 2 cores and 4
@@ -89,7 +89,7 @@ All A/Bs interleaved on the real display, the UI slot 5 copy:
 | Depth prepass (D23U, `PSX_GL_ZPREPASS=1`), 3 runs each | game lowest tenth 55.7 against 57.7, GPU 71-76% against 72-74% | no |
 | Snapshot capture without its hi-res and wide copies (developer bound, wrong pictures), steady 60 | lowest tenth +2 to +4.5 points (5 pairs: 51.8 -> 55.9; a second batch 53.5 -> 56.2 hi-res only, 52.9 wide only, 55.0 both) | bound only |
 | Incremental capture: only the 32x32 tiles written since that snapshot slot was last filled | exact (developer readback check: 0 differing tiles in about 1,080 compared captures, 2 runs); copied 245 of 512 hi-res tiles and 15 of 16 wide tile rows a capture (the game's two 512x240 frame bands are rewritten every frame); lowest tenth 53.5 against 53.5 | no (no measured gain) |
-| Redraw fence before the swap (one batch submit less a present) and an overlay image cache (no re-upload of an unchanged crosshair or LEVEL STATS) | emulation thread 62.3% against 62.3% (UI slot 5 copy), 49.4% against 49.9% (UI slot 2), clock-normalised, offscreen | no |
+| Redraw fence before the swap (one batch submit less a present) and an overlay image cache (no re-upload of an unchanged crosshair or LEVEL STATS) | emulation thread 62.3% against 62.3% (UI slot 5 copy), 49.4% against 49.9% (UI slot 2), clock-normalized, offscreen | no |
 | D23Y6 defaults against `PSX_PLACEMENT=0` and against two workers, the player's governor, 2 runs each | defaults: screen fresh 72.5%, presents median 39; without placement 56.0%, 30; two workers 63.4%, 30 (their higher game lowest tenth 59 comes from the time at 30) | defaults kept |
 
 The incremental capture and the fence/overlay code are kept as local lab
@@ -174,7 +174,7 @@ compare every matrix word for word (bit 8 extended); (3) the other callers
 camera-dependent hooks, sprites and particles, a whole later job word for
 word).
 
-## 6. Pictures, behaviour, Vanilla
+## 6. Pictures, behavior, Vanilla
 
 No player-facing code changed: the only tracked code change is the
 developer check (bit 8 of `DNTTK_N2_CHECK`, nothing runs without it). The

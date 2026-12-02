@@ -3,9 +3,9 @@
 // the attacker or source object; note 370, D39E section). The handler ends a
 // hit before any health change when god mode (0x800c3cc6), +0x8a0
 // invincibility, victim word bit 0x10000 or 0x20000000, the original steroid
-// shield, a worn Bio Mask (gas) or a zero amount cancels it, but its armour
+// shield, a worn Bio Mask (gas) or a zero amount cancels it, but its armor
 // step (0x800a3d84) runs before the god-mode test. So a hit counts when it
-// took health, armour while that gate was open, or Duke's life, or (type 7,
+// took health, armor while that gate was open, or Duke's life, or (type 7,
 // the Freezer, 0x800a43c4) froze him: that hit takes nothing itself, so the
 // freeze is the hit. Compared after the call returns (at the next handler entry or the next player
 // update), never guessed from the arguments.
@@ -21,7 +21,7 @@ static bool damage_trace() {
     static const bool v=[]{const char* t=std::getenv("DNTTK_DAMAGE_TRACE");return t && t[0]=='1';}();
     return v;
 }
-// The cancel tests the handler makes after its armour step (0x800a44ec).
+// The cancel tests the handler makes after its armor step (0x800a44ec).
 static bool damage_gate_open() {
     return !psx_mod_read_half(0x800c3cc6) && !(psx_mod_read_word(player)&0x10000) && !psx_mod_read_half(player+0x8a0);
 }
@@ -46,7 +46,7 @@ static void damage_resolve() {
     std::snprintf(note,sizeof note,"type %u lost %d %s %d %d %d %d%s",h.type,lost,f.kind,f.intensity,f.r,f.g,f.b,drawn?"":" (not drawn)");
     screen_flash_damage_note(note);
     if(damage_trace())
-        std::fprintf(stderr,"[TTK damage] type=%u amount=%d source=%08x(id %u) proj=%d ra=%08x health %d->%d armour %d->%d gate=%d died=%d -> %s palfrom %d %d %d %d%s\n",
+        std::fprintf(stderr,"[TTK damage] type=%u amount=%d source=%08x(id %u) proj=%d ra=%08x health %d->%d armor %d->%d gate=%d died=%d -> %s palfrom %d %d %d %d%s\n",
             h.type,h.amount,h.source,h.source?psx_mod_read_half(h.source+0x2c):0,h.projectile,h.ra,h.health,health,h.armour,armour,h.gate,died,
             f.kind,f.intensity,f.r,f.g,f.b,drawn?"":f.intensity?" (kept a stronger flash)":" (no flash)");
 }
@@ -76,7 +76,7 @@ static void damage_flash_entry(CPUState* cpu) {
 // Developer (DNTTK_TEST_INPUT hurt=type,amount): one hit on Duke through the
 // original handler itself, as cheat_call runs an original function (private
 // stack and scratchpad), with the hit at Duke's position and no attacker
-// object (stack +0x10..0x1c zero). Armour, health, death, pain sound, rumble
+// object (stack +0x10..0x1c zero). Armor, health, death, pain sound, rumble
 // and the god-mode, invincibility and Bio Mask gates are the original's; the
 // entry hooks (steroids, Bio Mask, this flash) see it as a real hit.
 static unsigned damage_test_hits;

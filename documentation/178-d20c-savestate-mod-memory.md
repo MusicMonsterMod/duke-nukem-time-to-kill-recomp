@@ -1,4 +1,4 @@
-# D20C - Wrong colours after loading a savestate (and D20A)
+# D20C - Wrong colors after loading a savestate (and D20A)
 
 Job: [D20C](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21: the artifacting no longer appeared on load; the user recreated the steps on their own saves). The same cause
 explains [D20A](177-d20-quick-save.md#d20a-savestates-taken-shortly-after-a-load-framework-pre-existing),
@@ -6,7 +6,7 @@ fixed by the same change.
 
 ## Report
 
-User report, on accepting D20: loading sometimes showed wrong colours, visible
+User report, on accepting D20: loading sometimes showed wrong colors, visible
 over several loads, tested with the save in slot 1. Their UI slot 1 (file slot 00, sidecar `level 3`) is a first-person mine
 scene, saved with F6 on 2026-10-21. Player settings: OpenGL 4x, 120 Hz,
 corrected geometry and texture precision, first person.
@@ -20,9 +20,9 @@ player's Modernized controls and presentation, port 9381, offscreen OpenGL.
 | Run | Route | Result |
 | --- | --- | --- |
 | `loop.py` (L), pre-fix | 12 debug loads, third person, no play in between | all 12 identical |
-| `loop2.py` (Q), pre-fix | first person, F6 once, then 15 x (walk/turn 1 s, F9, shots) | load 4: correct for 0.1 s, then geometry missing and scrambled textures; load 7: wrong textures/colours on walls and the bench, persisting; load 8: `FATAL: GPU GP0 unknown command 0xF4` |
+| `loop2.py` (Q), pre-fix | first person, F6 once, then 15 x (walk/turn 1 s, F9, shots) | load 4: correct for 0.1 s, then geometry missing and scrambled textures; load 7: wrong textures/colors on walls and the bench, persisting; load 8: `FATAL: GPU GP0 unknown command 0xF4` |
 
-The wrong colours persist because the bad frame's garbage packets included
+The wrong colors persist because the bad frame's garbage packets included
 VRAM writes that overwrote texture pages and CLUTs; the level does not reload
 them.
 
@@ -37,7 +37,7 @@ table. Savestates saved RAM, VRAM and every device but **not** these regions.
 So a loaded state's RAM holds an ordering table that links into the arena,
 but the arena holds whatever this process wrote there since: another frame's
 packets, whose links run on into unrelated RAM. Walking it draws garbage,
-uploads into VRAM (wrong textures and colours until the level reloads them) or
+uploads into VRAM (wrong textures and colors until the level reloads them) or
 reaches a word that is no GP0 command (halt). Whether it hits depends on what
 the arena held at load time, hence intermittent, and on first person (the near
 clip's main user).

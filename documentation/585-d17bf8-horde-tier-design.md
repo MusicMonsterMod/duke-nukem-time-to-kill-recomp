@@ -2,7 +2,7 @@
 
 Job [D17BF8](../jobs/graphics.md#d17bf8---horde-tier-near-medium-far-enemies),
 [note 578](578-d17bf5-enemy-pool-report.md) option C. Design report first: tier
-rules, handover, what the medium tier keeps of TTK's behaviour, placement
+rules, handover, what the medium tier keeps of TTK's behavior, placement
 format, draw budget. New maps are out of scope.
 
 Status: report written 2026-11-30; UZDoom study and the recommended rundown added the same day (sections 10 and 11). Waiting for the user's choices (section 9, recommendations in section 11).
@@ -183,7 +183,7 @@ Every family shares the EXE brain `0x800a87cc`, the animation runner
 **Other per-update costs.**
 - Head and torso aim twice (about 180 instructions each) **[V]**.
 - Floor, room, collision link and unlink, and the player push **[V]**.
-- Steering maths with random draws (`0x800a84dc`, `0x800a8094`) **[V]**.
+- Steering math with random draws (`0x800a84dc`, `0x800a8094`) **[V]**.
 - Node scans for patrol and cover (`0x800a5240`, `0x800a5f48`; how often:
   **[I]**).
 
@@ -222,7 +222,7 @@ before the actor loop) and gives each live enemy a tier for this update.
 - **Fixed budgets.** `N` and `M` are settings, not frame-time feedback: the
   frame rate never changes and no quality falls back on its own (D23AO). A
   crowd larger than the machine can carry plays slower, and the struggle
-  points get optimised. An adaptive budget is listed as a choice in section
+  points get optimized. An adaptive budget is listed as a choice in section
   9 only because it would be a departure from that rule.
 
 ## 5. Medium tier and handover
@@ -306,7 +306,7 @@ enemies (near enemies keep the guest draw):
   calls the near clip's object emit directly for each joint mesh:
   - the mesh comes from the skeleton's joint list;
   - the joint matrices come from the native pose (D17BF10) or a shared pose;
-  - lighting, fog, colours and texture animation are the same as the guest
+  - lighting, fog, colors and texture animation are the same as the guest
     path.
 
   The near clip already emits every actor polygon with host depth (D17AM3), so
@@ -552,7 +552,7 @@ figures.
      counter per update and are drawn only when in view (choice 8).
    - **Waking**, in order of cost:
      1. a room-pair table built at level load from the room portal graph (the
-        REJECT analogue);
+        REJECT analog);
      2. distance and a view cone;
      3. the game's line test.
 
@@ -568,8 +568,8 @@ figures.
    - Gain: a bounded worst case of `N * 3.6` ms. Today that is unbounded:
      every enemy hurt stays fully active.
 5. **Fixed budgets.** UZDoom's adaptive cull is off by default too.
-   - Gain: no feedback overhead and steady behaviour. Load shows up as known
-     struggle points to optimise, under the frame-rate rule.
+   - Gain: no feedback overhead and steady behavior. Load shows up as known
+     struggle points to optimize, under the frame-rate rule.
 6. **Native tiers charge no emulated cycles.**
    - Gain: the medium and far tiers add nothing to the emulated CPU, which
      limits fights at CPU SPEED 150% (section 2).

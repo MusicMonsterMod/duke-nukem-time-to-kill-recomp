@@ -15,8 +15,8 @@ namespace ttk {
 struct FlashState {uint32_t level=0; uint8_t r=0,g=0,b=0,seq=0;};
 constexpr uint32_t flash_tic=10, flash_level_max=255*flash_tic;
 
-// The weight and colour of a flash state, Duke3D's measured blend:
-// w = min(I, 63) / 64, colour = 4 x the 6-bit component (display values).
+// The weight and color of a flash state, Duke3D's measured blend:
+// w = min(I, 63) / 64, color = 4 x the 6-bit component (display values).
 // Level in tenths of a tic (not rounded to tics: the smooth fade).
 inline bool flash_rgbw(const FlashState& s,double level,float rgbw[4]) {
     if(level<=0.0) return false;
@@ -69,7 +69,7 @@ inline const char* flash_parse_palfrom(const char* text,int v[4]) {
         long x=0; int digits=0;
         for(;*p>='0' && *p<='9';++p,++digits) if((x=x*10+(*p-'0'))>9999) x=9999;
         if(!digits || (*p && *p!=' ' && *p!='\t')) return "whole numbers only";
-        if(x>(n?63:255)) return n?"colour components are 0..63":"intensity is 0..255";
+        if(x>(n?63:255)) return n?"color components are 0..63":"intensity is 0..255";
         v[n++]=(int)x;
     }
     return n?nullptr:"an intensity is needed";
@@ -78,7 +78,7 @@ inline const char* flash_parse_palfrom(const char* text,int v[4]) {
 // D39E: the flash for one real hit on Duke, from the original handler's
 // damage type (0x800a40a8 a3; the families are its own switch, 0x80018aec),
 // the attacker's object type and projectile row (0x800c4bc0) when known, and
-// what the hit took: health plus armour in the game's units (10000 is 100%),
+// what the hit took: health plus armor in the game's units (10000 is 100%),
 // Duke's death, or (type 7, the Freezer) freezing him. Duke3D's palfrom
 // values from note 370's catalog; intensity 0 is no flash. Note 370, D39E.
 struct DamageFlash {int intensity=0,r=0,g=0,b=0; const char* kind="none";};
@@ -86,7 +86,7 @@ constexpr int damage_heavy_hit=300, damage_heavy_blast=1500, damage_heavy_fall=2
 // Necro (object type 50, TTK's Octabrain) and its bolt (projectile row 20):
 // Duke3D's Octabrain blast, COOLEXPLOSION1, palfrom 48 48 0 48.
 constexpr unsigned damage_necro_type=50; constexpr int damage_necro_projectile=20;
-// Frozen: EDuke32's frozen colour, palfrom 16 0 0 24 (out = 0.75 x in, blue
+// Frozen: EDuke32's frozen color, palfrom 16 0 0 24 (out = 0.75 x in, blue
 // + 24), given every frame while frozen and gone at once on the thaw (user,
 // 2026-11-03: no fade-out, instant as in EDuke32). Fitted from research/screencaps/freezethrow.mp4: every channel
 // x0.75 and blue +23 on the same view (moment match; the frozen eye is lower).
@@ -94,7 +94,7 @@ constexpr DamageFlash damage_frozen{16,0,0,24,"freeze"};
 inline DamageFlash damage_flash_for(unsigned type,int lost,bool died,bool frozen=false,unsigned source_type=0,int projectile=-1) {
     if(type==7)                                     // the Freezer: the hit freezes Duke
         return frozen || lost>0 || died?damage_frozen:DamageFlash{};
-    if(lost<=0 && !died) return {};                 // cancelled or absorbed: no hit
+    if(lost<=0 && !died) return {};                 // canceled or absorbed: no hit
     if(source_type==damage_necro_type || projectile==damage_necro_projectile)
         return {48,48,0,48,"necro"};
     switch(type) {
@@ -125,11 +125,11 @@ inline DamageFlash pickup_flash_for(unsigned type) {
 // D36M: power-up tints at a light weight, as Quake tints its powerups
 // (user, 2026-11-03: a light touch, not a strong tint). A steady palfrom
 // hold each game frame while a coin's timer runs, like the frozen blue, in
-// the coin's own colour (user: colours taken from the pickups themselves),
+// the coin's own color (user: colors taken from the pickups themselves),
 // measured from the spawned coins: invincibility gold, invisibility the
 // coin's violet (hue 249), Double Duke the rose pink of its aura (hue 353).
 // All at intensity 8 (weight 1/8, Quake's quad 30/255). Several at once share
-// the intensity and average their colours. A stronger flash shows over it and
+// the intensity and average their colors. A stronger flash shows over it and
 // fades back down to it.
 constexpr int powerup_tint_intensity=8;
 constexpr DamageFlash powerup_invincibility{powerup_tint_intensity,63,50,0,"invincibility"},

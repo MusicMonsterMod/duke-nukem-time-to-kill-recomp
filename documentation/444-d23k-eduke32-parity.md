@@ -50,7 +50,7 @@ use about 1.0-1.4 ms in fullscreen: **five to seven times as much**.
 
 The compositor: a windowed game at 180 Hz is composited by Cinnamon every
 frame (pmon: `cinnamon` 8-14 and `Xorg` 4-7 with our window; at most 2 in
-borderless, where SDL's bypass request is honoured). Windowed costs us about
+borderless, where SDL's bypass request is honored). Windowed costs us about
 5-6 points more than borderless; EDuke32 about 3.6 points. The player's
 40-50% whole-GPU reading (D23J playtest) is consistent with these windowed
 figures in the heaviest views plus the desktop and other programs.

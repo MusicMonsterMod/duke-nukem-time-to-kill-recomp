@@ -1,4 +1,4 @@
-# D20H - Slot-5 intermittent colour corruption
+# D20H - Slot-5 intermittent color corruption
 
 2026-10-29. Investigation in progress; no fix or acceptance claimed.
 
@@ -13,8 +13,8 @@ profiles, logs and captures are in ignored `recomp/analysis/d20h/`.
 
 Reference found: `research/screencaps/crazy-colors.png`, SHA-256
 `5c9292e0beea1115d627b09f6978325bf93c8619c2981b52a5d5f171e2c4ca46`.
-Visual inspection confirms severe fine-grained colour/texture corruption across
-world geometry, weapon and HUD, with recognisable scene geometry. This appearance
+Visual inspection confirms severe fine-grained color/texture corruption across
+world geometry, weapon and HUD, with recognizable scene geometry. This appearance
 is consistent with invalid texture/CLUT data but does not establish its cause.
 A still image cannot establish whether the condition persists.
 
@@ -47,11 +47,11 @@ sustained-120-FPS performance result.
 
 - `baseline`: 20 repeated slot-5 loads, 2x internal scale, short walking/turning
   between loads. Three synchronous native captures and staged presented captures
-  per attempt. No reference-style colour corruption in inspected captures; no
+  per attempt. No reference-style color corruption in inspected captures; no
   fatal GPU command. Presented capture completion was not polled, so their exact
   temporal assignment is not acceptance evidence.
 - `scale4-present`: 24 loads at 4x with varied pre-load movement and two staged
-  presented captures. No colour corruption in inspected captures, but these
+  presented captures. No color corruption in inspected captures, but these
   retain the same asynchronous capture timing limitation.
 - A synchronized follow-up now polls `savestate_status` for completed successful
   load and `present_shot_seq` with `wrote=1` for each capture before continuing.
@@ -59,13 +59,13 @@ sustained-120-FPS performance result.
   starvation watchdog after 4.64 seconds without a heartbeat. It produced no
   usable corruption evidence and is excluded from passing-load counts. The
   copied-baseline `sync90b` retry disables that costly check: 20 successful
-  synchronized loads, 40 completed presented captures, no extreme colour
+  synchronized loads, 40 completed presented captures, no extreme color
   corruption, zero replay worker failures/deaths. No initial-frame corruption
   was observed at sampled times; unsampled earlier frames remain unverified.
 
 All 41 intake player files/settings retained hashes and modification times after
 the first two runs. The visible sky wedge is independently reported to the
-shared renderer investigation; it is not evidence of the colour-corruption cause.
+shared renderer investigation; it is not evidence of the color-corruption cause.
 
 ## Candidate repeat-load matrix
 
@@ -76,7 +76,7 @@ borderless HUD and corrected geometry/textures; tests override view, FOV,
 120-Hz rate and aspect explicitly. Each load waits for successful status, then
 each presented capture waits for completion and `wrote=1`.
 
-| Run | Completed loads | Colour result | Other outcome |
+| Run | Completed loads | Color result | Other outcome |
 | --- | --- | --- | --- |
 | `candidate64`, 4:3, 4x | 8 | No extreme corruption in 16 completed captures | No worker deaths/failures |
 | `candidate90`, 16:9, 4x | 12 | No extreme corruption in 24 completed captures | No worker deaths/failures; Western sky wedge remains separately reported |
@@ -88,9 +88,9 @@ sampling found recent CPU pressure and no memory pressure, but post-halt host
 state does not establish conditions or causation at the halt. Xvfb uses software
 rendering on this setup; these costly readback runs cannot establish the actual
 GPU's 120-Hz gameplay performance. No GPU unknown-command diagnostic or extreme
-colour corruption was captured. A subsequent 2x attempt recorded five clean
+color corruption was captured. A subsequent 2x attempt recorded five clean
 loads before intentional shutdown while switching investigation scope; it is
-not included in the completed matrix and is not labelled a second watchdog.
+not included in the completed matrix and is not labeled a second watchdog.
 
 All original player file hash/mtime checks pass after these runs. No renderer,
 savestate or game implementation was changed for D20H.
@@ -101,5 +101,5 @@ The synchronized baseline and candidate matrix supply 47 completed load
 observations with no reference-style corruption, plus earlier exploratory runs
 with the timing limitations above. The corruption remains unreproduced; no
 confirmed cause, corrective implementation or fixed claim. Initial-frame-only
-versus persistent behaviour remains unresolved. Preserve any future failing
+versus persistent behavior remains unresolved. Preserve any future failing
 private state, log, VRAM and rendered captures before reloading.

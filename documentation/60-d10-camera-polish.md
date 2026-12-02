@@ -76,7 +76,7 @@ Binary `84669bb67650eb117aa042b3b12344192403a813618bb5adfe69e8b2c61c7c91`.
 - Live isolated SDL probes (Xvfb, private profile and card copy under
   `recomp/analysis/d10-camera`, savestate slots 1-2 from the D08Q fixture):
   - Recenter from -0.155 rad pitch returned to rest 0.0127 within about 40
-    frames; yaw error 0.09 degrees; a mouse move cancelled a swing.
+    frames; yaw error 0.09 degrees; a mouse move canceled a swing.
   - Right shoulder: solved lateral 637.5 of 640 in the turret room.
   - Left shoulder: the original solve pulled in to 544 lateral at 2687
     distance against the wall.

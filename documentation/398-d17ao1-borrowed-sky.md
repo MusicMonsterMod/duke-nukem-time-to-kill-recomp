@@ -13,7 +13,7 @@ sky. Private runs only; no player save, card or setting was a test destination
 The first look on the board read an older copy of the save. The player's
 current UI slot 11 (saved 2026-11-05 22:13) is GOLD AND GUNS (level 3), a mine,
 and that level loads no sky: the sky routine's four layer selectors and its fill
-colour (`0x800da344`, `0x800da45c`, `0x800da464`, `0x800da468`, `0x800da46c`,
+color (`0x800da344`, `0x800da45c`, `0x800da464`, `0x800da468`, `0x800da46c`,
 note 92) are all zero. The patch is one world quad at the top of a vertical
 shaft, texture page `0xe`, CLUT `0x1438`, UV 64..86 x 232..255: a 23x24-texel
 blue-and-cloud crop inside a level 3 texture atlas (`DB03A.RAW`, VRAM
@@ -27,16 +27,16 @@ A parallaxed ceiling is not drawn as a surface. The engine wraps a ring of sky
 tiles (8 by default; DEF `multipsky`, `lognumtiles`) around 360 degrees and
 shows it wherever that ceiling is: view yaw scrolls it, the horizon shifts it,
 walking never moves it, so it reads as infinitely far away. Time to Kill's own
-sky is the same kind of thing: eye-centred cloud rings whose matrices translate
+sky is the same kind of thing: eye-centered cloud rings whose matrices translate
 to the eye (note 92). Sources: EDuke32 wiki "Multipsky (DEF)" and "Editing
 Parallaxed Skies".
 
 ## Duke Hill's sky
 
 DUKE HILL (level 1) selects all four layers: backdrop `0x611` (8 G4, vertex
-coloured), fixed horizon ring `0x612` (36 FT4, the mountains, Y -83..0), slow
+colored), fixed horizon ring `0x612` (36 FT4, the mountains, Y -83..0), slow
 and fast cloud bands `0x613`/`0x614` (72 FT4 each: 36 columns by 3 rows at
-about 10, 20 and 31 degrees of elevation) and fill colour `0x661f29`. Their
+about 10, 20 and 31 degrees of elevation) and fill color `0x661f29`. Their
 4-bit pages are at VRAM (704,0) and (704,256) with CLUTs near y 386, all inside
 `DB01A.RAW`/`DB01B.RAW`, the level's raw VRAM images (uploaded to (512,0) and
 (512,256), note 184). The cloud strip is a 256-texel panorama (page `0x3b`,
@@ -84,7 +84,7 @@ painted face is in view:
    the game was paused (no composition, so the sky was no longer wanted).
 5. **A cloud deck overhead (the project's own geometry).** Duke Hill's bands
    end 31 degrees above the horizon, so a skylight overhead first showed only
-   the flat fill colour. A first attempt added rows up to 88 degrees repeating
+   the flat fill color. A first attempt added rows up to 88 degrees repeating
    each column's tile, which converged into a radial vortex, and was rejected.
    The pack builder now closes each band's top ring (36 vertices, y -250,
    radius about 410) with a flat deck in its plane: an 8x8 grid cut to the ring
@@ -97,7 +97,7 @@ The guest copy (about 11 KB) is allocated once in the live process; replay
 workers are re-forked when mod memory grows and never allocate it themselves.
 It is rewritten at every use, because a savestate load restores mod memory to
 the saved image. `near_clip` accepts that range for the sky routine's draws
-(`sky_borrow_owns`); without that, third person showed only the fill colour,
+(`sky_borrow_owns`); without that, third person showed only the fill color,
 because the native path dropped the deck's polygons nearer than H.
 
 ## Files

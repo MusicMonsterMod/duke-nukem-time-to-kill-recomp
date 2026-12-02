@@ -14,7 +14,7 @@ are not level-overlay addresses.
 
 The hook requires Modernized, one player, a positive live widescreen margin,
 material 5, the expected packet format and exact original X coordinates. It
-changes only the four X halves to +/-(256+margin). Native colour, blend mode,
+changes only the four X halves to +/-(256+margin). Native color, blend mode,
 UV animation, vertical boundary and packet ordering remain unchanged. The
 same hook runs in replay workers. World projection, gas damage and Bio Mask
 state/charge are untouched. Native 4:3 and Vanilla bypass the change.

@@ -142,7 +142,7 @@ static void crouch_walk_release() {
 // the joints the channel's own original clips animate (scan of every clip in
 // DB00-09, D08K6): right arm 13-15, left arm 10-12, chest/head 9, 16-18, 20,
 // 22, 23. Armed, animation 178's frame-offset sync also walked channels 2 and
-// 3 onto neighbouring clips (the right arm's, the chest's), so they kept the
+// 3 onto neighboring clips (the right arm's, the chest's), so they kept the
 // right arm and chest bits and every later animation faded both arms to
 // identity: arms hanging straight down after crouching (user report D08K6).
 static constexpr uint32_t crouch_channel_joints[4]={0,0xe000u,0x1c00u,

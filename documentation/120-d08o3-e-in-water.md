@@ -2,7 +2,7 @@
 
 2026-10-07. **Accepted** (passed the user's playtest). User report after accepting D08O2A: pressing
 E while swimming holstered the weapon, and a number key was needed to
-draw it again; the user did not want that. Agreed behaviour (user's choice of three
+draw it again; the user did not want that. Agreed behavior (user's choice of three
 options): E keeps stowing first, so it can still climb out at a ledge; if no
 climb-out starts, the weapon is drawn again automatically.
 

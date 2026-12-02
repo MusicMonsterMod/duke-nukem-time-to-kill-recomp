@@ -104,7 +104,7 @@ the player's game will show which of these went wrong.
 
 The user asked for a complete fix, whatever it took.
 
-Player profile (12:17 session, `PSX_PROF_WALL=1 PSX_PROF_STACKS`, analysers
+Player profile (12:17 session, `PSX_PROF_WALL=1 PSX_PROF_STACKS`, analyzers
 `recomp/analysis/d41b/stalls.py`, `gaps.py`, `lift.py`; local): the stalls
 are 60-100 ms stretches without a present in which the emulation thread
 draws the original display lists live (`gpu_write_gp0`, `dma_advance`,

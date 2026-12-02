@@ -101,7 +101,7 @@ Not measured: enemies (no enemy spawn yet), other weapons' delays, climbs
   (parallel to the camera ray) rather than at the point, so the round never
   leaves at a steep angle.
 - **Reticle.** A reticle pinned to the muzzle moves about and is hard to
-  play; keep it at screen centre and add the blocked hint only.
+  play; keep it at screen center and add the blocked hint only.
 - **Aim camera.** Shooters with an aim button pull the camera in and toward
   the gun shoulder while aiming to shrink the mismatch. Smoothing and hidden
   mouse acceleration are the most common PC complaints about third-person
@@ -153,7 +153,7 @@ ORIGINAL aim option unchanged.
   If the user feels the turn is slow when compressed, that is perception;
   a separate third-person sensitivity is possible but not recommended.
 - **Free look (D10E):** unchanged. Fire aims from the free-look eye already;
-  the board's "fire cancels it" is not current behaviour and is not needed.
+  the board's "fire cancels it" is not current behavior and is not needed.
 
 ## Open for the user
 

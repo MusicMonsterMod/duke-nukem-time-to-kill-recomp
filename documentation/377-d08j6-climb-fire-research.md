@@ -449,7 +449,7 @@ audio, port 9614).
 | Ceiling route (shotgun selected) | 60 | 120 | 180 | first person |
 | --- | --- | --- | --- | --- |
 | Hold fire 1.5 s: sidearm, rounds, view shots | 6, 6 | 6, 6 | 6, 6 | 6, 6 |
-| Then W: holstered, shotgun selection back, travelled | yes | yes | yes | yes |
+| Then W: holstered, shotgun selection back, traveled | yes | yes | yes | yes |
 | W, then fire mid-travel: stops at the next grip, draws, fires | yes | yes | yes | yes |
 | Armed Ctrl / Space: let go, landed armed | yes | yes | yes | yes |
 | Short click: drawn, 0 rounds | yes | yes | yes | yes |

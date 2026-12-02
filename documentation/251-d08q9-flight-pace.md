@@ -40,7 +40,7 @@ Before: `baseline2` measured land walk 10.6, run 49.0, steroid walk 13.2 and
 steroid run 71.8 units per debug frame. Flight was 76.5 without Shift and 82.7
 with Shift. These are short gameplay position samples, not exact simulation
 constants. The initial `baseline` run failed to grant steroids and was stopped;
-its steroid-labelled samples are not steroid evidence.
+its steroid-labeled samples are not steroid evidence.
 
 An intermediate candidate exposed residual directional native thrust at walk
 speed. Final root resolution removes that source of error; earlier candidate

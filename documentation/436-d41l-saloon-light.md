@@ -10,9 +10,9 @@ and Classic unchanged. Builds on the D41D lamps
 User, UI slot 7 (runtime slot 6, level 1, the saloon): the saloon bar was
 dingy; the woodburner did not emit, and the chandelier at the top should be
 the light source, lighting the stage a little. The light should be elegant,
-not a uniform block of colour, and not very different overall; the point was
+not a uniform block of color, and not very different overall; the point was
 the two obvious light sources. The user then noted there is more than one
-woodburner and asked whether that model would emit. Yes: both props are recognised by model, not by placement.
+woodburner and asked whether that model would emit. Yes: both props are recognized by model, not by placement.
 
 ## The models (CONFIRMED, level 1)
 
@@ -22,7 +22,7 @@ woodburner and asked whether that model would emit. Yes: both props are recognis
   x -150..150, y 1165..1300. Signature: first corner (-270, 1435, -230),
   vertex 24 (109, -1535, -18).
 - **Chandelier** (prop type 263): 28 vertices, twelve FT4 arm planes from the
-  centre column (0, -212..235) out to radius 896, all one 32 x 24 4-bit
+  center column (0, -212..235) out to radius 896, all one 32 x 24 4-bit
   texture (tpage 569, u 96..127, v 64..87, double-sided) with a candle at the
   outer top of each arm (u about 99.5: radius 795, y -212), and a chain
   triangle. Signature: list header `0x000c002c`, first corner (-896, 235, 0),
@@ -81,7 +81,7 @@ local), red-channel means:
 | Stage front | 30 | 48 | 47 | 51 |
 | Back wall above | 34 | 57 | 53 | 55 |
 
-Stronger fills (1.5, 2.0) washed the whole room toward one colour again and
+Stronger fills (1.5, 2.0) washed the whole room toward one color again and
 burned the painting near the chandelier; the chosen balance lifts the stage
 most and leaves the upper walls and corners darker. A stage lamp placed high
 and close to the stage front plane (z -150) added nothing there: the light
@@ -109,7 +109,7 @@ and profile hash-checked unchanged after every run.
 - Light still passes through walls between shown rooms (D41F shadows).
 - Flames and glows are drawn whatever DYNAMIC LIGHTS is set to; their cast
   light needs it on. Not shown in Classic.
-- Other chandelier or stove models in later levels are not recognised until
+- Other chandelier or stove models in later levels are not recognized until
   added.
 - Not measured on the player's GPU: 26 extra quads per chandelier in view,
   up to 3 more lights per image in the saloon.
@@ -120,7 +120,7 @@ User report (2026-11-12): the flames were not central to the candles.
 
 - **Cause (CONFIRMED in game and from the model)**: each arm plane maps
   texture u 96 at its outer corner (radius 896) to u 127 at the column. The
-  candle is texel column u 100 (centre 100.5), its tip the top row (v 64,
+  candle is texel column u 100 (center 100.5), its tip the top row (v 64,
   y -212): radius 896 x 26.5 / 31 = 766. The flames were at 795 (u 99.5),
   one texel outward. Seen from below, a second error: billboards stood
   along the screen's up, not the candle's, so tips drifted off the line.

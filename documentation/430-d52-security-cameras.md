@@ -111,7 +111,7 @@ no enemy, as in the original; game-wide, wherever dormant enemies reach past
   the beam follow and the room walk from Duke apply only to the player's
   camera; the mouse never turns a security camera. Objects drawn through the
   composition's camera are recorded and interpolated (a mirror's stacked
-  camera is still excluded); the sky is still recognised as sky.
+  camera is still excluded); the sky is still recognized as sky.
 - Near clip: in a game-owned view an object polygon with every corner nearer
   than H stays with the original routine, which drops it, as on the
   PlayStation (`game_view_drops` in the near clip debug JSON).

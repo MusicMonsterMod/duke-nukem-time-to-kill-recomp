@@ -198,10 +198,10 @@ constexpr GlyphRun small_percent[]={{0,0,6,17,80},{8,0,2,20,84},{0,1,6,17,81},{7
     {6,3,4,18,87},{6,4,4,27,76},{5,5,4,19,80},{5,6,4,18,90},{4,7,4,17,90},{4,8,4,18,90},{9,8,6,17,80},{3,9,4,16,92},
     {9,9,6,17,81},{4,10,3,16,94},{10,10,4,16,94}};
 // D19N: a row with no effect is drawn at this texture modulation (0x80 is
-// full; D08A6 dims an off gadget's digits the same way). The font's grey CLUT
+// full; D08A6 dims an off gadget's digits the same way). The font's gray CLUT
 // row 224 has an opaque entry 0: it drew a box behind each glyph.
 constexpr uint8_t dim_level=0x48;
-// D20K: dimmed / recoloured strings that continued past the packet ring's
+// D20K: dimmed / recolored strings that continued past the packet ring's
 // wrap (each one drew undimmed or gold for a frame before D20K).
 uint64_t glyph_wraps[2]={0,0};
 constexpr uint16_t ours_sub=8, death_sub=9;
@@ -331,7 +331,7 @@ const MenuContext* current_context() {
 bool our_screen(const MenuContext* c,uint16_t sub) {
     return sub==ours_sub || (c->mode==1 && sub==death_sub) || (c->mode==0 && sub==title_sub);
 }
-// Text flags: font << 8, 4 centred, 8 right-aligned, 1 highlighted (blue CLUT).
+// Text flags: font << 8, 4 centered, 8 right-aligned, 1 highlighted (blue CLUT).
 constexpr uint32_t font_small=0, font_menu=0x100, centre=4, right=8, blue=1;
 enum Icon {icon_triangle=4, icon_cross=6, icon_square=7, icon_change=11, icon_select=12};
 
@@ -706,7 +706,7 @@ uint32_t last_draw_ra=0;
 uint64_t draws=0, entries=0, writes=0, finals=0, card_skips=0, card_hidden=0;
 bool card_unpaced=false; // D19R: an unpaced window requested
 // D19N: slider objects in guest RAM, the original SOUND screen's three
-// (0x800dd290, +0x40, +0x80; the handler 0x8008aa08 initialises them each time
+// (0x800dd290, +0x40, +0x80; the handler 0x8008aa08 initializes them each time
 // it opens, and it never runs while our screens are up). Objects in the
 // framework's GPU-DMA memory were not in the D17 frontend replay's copy of the
 // machine: at a high frame rate a title screen with a slider in view showed
@@ -1652,7 +1652,7 @@ void back(uint16_t mode) {
 // Every page records, as it draws, where its rows, values, sliders, scroll
 // bars, prompts and buttons are (menu units, the text call's own space); the
 // pointer is mapped into that space through the presented picture: the 4:3
-// menu area of its height, centred, as the LOAD GAME image is placed
+// menu area of its height, centered, as the LOAD GAME image is placed
 // (gpu_gl_renderer / host_osd). Hover selects as the arrow keys do (only after
 // real travel, pc_input); a press starts a slider or scroll drag; a release
 // over the hotspot it was pressed on acts, on the page it was pressed on, so a
@@ -2124,7 +2124,7 @@ std::string text_of(int id);
 constexpr int small_text_h=9, menu_text_h=13;
 int text_left(int w,int x,uint32_t flags) {return flags&centre ? x-w/2 : flags&right ? x-w : x;}
 // A row's pointer target: x0..x1 padded, the band of its row place (spacing
-// tall, the lettering in its middle) so neighbouring rows meet.
+// tall, the lettering in its middle) so neighboring rows meet.
 void hot_band(Hot kind,int index,int x0,int x1,int y,int spacing,int text_h) {
     const int top=y+text_h/2-spacing/2;
     hot_add(kind,x0-6,top,x1+6,top+spacing,index);
@@ -2243,7 +2243,7 @@ struct Guest {
     // draw and does not restart per frame: 0x8008b210 moves the cursor to the
     // start when a packet would pass the end, so a string may continue at the
     // start. Skipping such a string left it undimmed (or gold) for that frame:
-    // the greyed rows blinked as the wrap point drifted through them.
+    // the grayed rows blinked as the wrap point drifted through them.
     template<class F> static void each_glyph(uint32_t before,uint32_t after,int kind,F f) {
         const uint32_t start=psx_mod_read_word(glyph_next+4),end=psx_mod_read_word(glyph_next+8);
         uint32_t n=0;
@@ -2289,7 +2289,7 @@ struct Guest {
         hot_add(Hot::Prompt,x-w/2-29-extra,y-5,x+(w+1)/2+3,y+15,(int)icon);
     }
     // The prompt helper 0x8008411c with our own label: button left of the
-    // centred small-font label.
+    // centered small-font label.
     void prompt(Icon icon,const char* label,int x,int y) {
         const int w=width(label,font_small);
         call(fn_sprite,sprites+16*icon,(uint32_t)(x-w/2-26),(uint32_t)(y-3),0,100);
@@ -2343,7 +2343,7 @@ struct Guest {
             t=end;
         }
     }
-    // A scroll bar centred on cx from ytop to ybot: the Up/Down keys at its
+    // A scroll bar centered on cx from ytop to ybot: the Up/Down keys at its
     // ends, a groove between and a thumb sized to the visible share.
     void scroll_bar(int cx,int ytop,int ybot,int first,int visible,int count) {
         art(art_arrow_up,cx-units(5),ytop,false);
@@ -2362,7 +2362,7 @@ struct Guest {
         art(art_thumb_bottom,gx,y0+th-4,false);
         for(int y=g0;y<g1;y+=7) art(art_groove,gx,y,false,-1,std::min(7,g1-y));
     }
-    // Text in a project palette: the lettering's own palette recoloured by
+    // Text in a project palette: the lettering's own palette recolored by
     // brightness (art_flush builds it from live VRAM). D19B: section headings
     // in Stats beige (the D20I LEVEL STATS values), descriptions in the D19F2 silver.
     void say_recoloured(const char* s,int x,int y,uint32_t flags,uint16_t clut_x,uint16_t clut_y) {
@@ -2487,7 +2487,7 @@ void prompts(Guest& g,const Geometry& geo,bool settings) {
     g.prompt(icon_square,"DEFAULT",3*eighth,geo.y0+(171*geo.h>>11)+3);
 }
 void draw_options(Guest& g,const Geometry& geo) {
-    // The handler's 19-line spacing, centred where its three were.
+    // The handler's 19-line spacing, centered where its three were.
     const int y=(geo.h-57)/2+geo.y0-19*(option_count-3)/2;
     for(int i=0;i<option_count;++i) {
         g.say(options_items[i].label,0,y+19*i,font_menu|centre|(i==cursor?blue:0));
@@ -2519,7 +2519,7 @@ const char* value_of(const char* key) {
     return "";
 }
 // D19N: what a row needs to have an effect, or null. Such a row stays
-// changeable; it is drawn grey and its description says what it needs.
+// changeable; it is drawn gray and its description says what it needs.
 const char* needs(const Row& r) {
     if(!r.key) return nullptr;
     const std::string k=r.key;
@@ -2543,13 +2543,13 @@ const char* needs(const Row& r) {
     if(k=="sound_speech" && is("duke_talk","off")) return "MUTED: DUKE TALK IS OFF";
     return nullptr;
 }
-// D19F2: the scroll bar's centre, where the SELECT scroll mark stood.
+// D19F2: the scroll bar's center, where the SELECT scroll mark stood.
 int scroll_x(const Geometry& geo) {return geo.w/2-geo.w/8+12;}
 // D19AE: a test-only text audit (DNTTK_MENU_TEXT_AUDIT=<dir>). When <dir>/go
 // exists at a settings draw, every row's label, values and description (and
 // its NEXT LAUNCH form), every KEY BINDINGS row and hint (one line), and each extra
 // "label|value|desc|hint|line<TAB>text" line of <dir>/strings.txt (line: one
-// centred line across the screen) are measured in the
+// centered line across the screen) are measured in the
 // menu's own font against their room: labels end at -10 and must clear the
 // row's left edge, values start at +10 and must clear the scroll bar, and a
 // description must wrap to at most the two lines drawn. Writes
@@ -2765,7 +2765,7 @@ void draw_keys(Guest& g,const Geometry& geo) {
 // ---- D19H pages ----
 // The original's text height: headings at y0 + 171h/2048 in the menu font.
 int heading_y(const Geometry& geo) {return geo.y0+(171*geo.h>>11);}
-// A centred list in the menu font, 19 apart, centred where OPTIONS' three were
+// A centered list in the menu font, 19 apart, centered where OPTIONS' three were
 // (the original's own arithmetic), plus a shift.
 void draw_list(Guest& g,const Geometry& geo,int shift) {
     const int n=(int)list.size(), y=(geo.h-57)/2+geo.y0-19*(n-3)/2+shift;
@@ -2775,7 +2775,7 @@ void draw_list(Guest& g,const Geometry& geo,int shift) {
         hot_band(Hot::Row,i,-w/2,w-w/2,y+19*i,19,menu_text_h); // D19Z
     }
 }
-// D19Z: a centred row of game text (or our label) as a pointer target.
+// D19Z: a centered row of game text (or our label) as a pointer target.
 void hot_id(Guest& g,int index,int id,int x,int y,uint32_t font,int spacing) {
     const int w=g.width_id(id,font);
     hot_band(Hot::Row,index,x-w/2,x+w-w/2,y,spacing,font==font_menu?menu_text_h:small_text_h);
@@ -2944,7 +2944,7 @@ constexpr int canvas_w=960, canvas_h=720, steel_set=2, steel_scale=2;
 struct OverlayText {std::string text;int x,y;bool operator==(const OverlayText& o) const {return text==o.text && x==o.x && y==o.y;}};
 struct Overlay {
     int slot=-1;bool dim=false;int tx=0,ty=0,tw=0,th=0; // thumbnail, canvas pixels
-    std::vector<OverlayText> lines;                      // centred at x, top at y
+    std::vector<OverlayText> lines;                      // centered at x, top at y
     bool operator==(const Overlay& o) const {return slot==o.slot && dim==o.dim && tx==o.tx && ty==o.ty && tw==o.tw && th==o.th && lines==o.lines;}
 };
 std::mutex thumb_mutex;
@@ -3223,7 +3223,7 @@ void draw_load_ask(Guest& g,const Geometry& geo) {
 // at y0 + (h - 60) / 2. One player: labels left-aligned at -(w/4) - 20,
 // values right-aligned at w/4 + 20, 15 apart: kills, time (mm:ss), continues,
 // then secrets (not the bosses 27-30) and the challenge item (levels 0, 2, 5,
-// 7, 9, 11). Challenge stages: COMPLETED or FAILED, centred on the first row.
+// 7, 9, 11). Challenge stages: COMPLETED or FAILED, centered on the first row.
 // D20F: the choices are a list in the menu font (CONTINUE, SAVE GAME; 19
 // apart, blue highlighted) at row + stats_list_y, with SELECT / CONFIRM.
 // Nothing of it before the wait ends.
@@ -3367,7 +3367,7 @@ void draw_stats(Guest& g,const Geometry& geo) {
 }
 
 // ---- D20I: LEVEL STATS ----
-// EDuke32's level stats, replicated from its observed behaviour (clean room,
+// EDuke32's level stats, replicated from its observed behavior (clean room,
 // 2026-11-03, a private run of the user's EDuke32 at 720p): three lines in the
 // bottom-left corner, T: minutes:seconds.hundredths (minutes uncapped, no
 // hours), K: kills/total, S: secrets/total; letters red, values beige; a count

@@ -30,7 +30,7 @@ inline bool guest_actor_ok(uint32_t a) {
 // "horde on" for the session). It turns on the far tier (D17BF8B), the
 // 1,024-slot pool's growth after a level load and the stand-ins' horde limits
 // (1,024 kept, 256 drawn a frame) and the horde wake rule; off, those keep
-// their earlier behaviour.
+// their earlier behavior.
 inline std::atomic<int> horde_mode_state{-1};   // -1 not read yet, 0 off, 1 on
 inline bool horde_mode() {
     int v=horde_mode_state.load(std::memory_order_relaxed);

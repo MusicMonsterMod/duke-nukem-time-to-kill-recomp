@@ -19,8 +19,8 @@ keyboard the D19F keys, Xbox the new set. The Xbox set uses the same six
 cells as the keys (only one set draws at a time) with its own palette:
 Y Triangle, B Circle, A Cross, X Square, the D-pad with Left/Right marked for
 CHANGE and Up/Down for SELECT. Art: round buttons in the disc buttons' shape
-and bevel, one-pixel letters in the Xbox colours; the D-pad in the SELECT
-sprite's flat greys. A change of device shows on the next image.
+and bevel, one-pixel letters in the Xbox colors; the D-pad in the SELECT
+sprite's flat grays. A change of device shows on the next image.
 
 **PRESS START.** On the keyboard the title's text 0xdd reads PRESS ENTER: at
 the text routine's entry, when its string is that text's, the pointer moves
@@ -49,13 +49,13 @@ after an Xbox stick push.
   glyph packets point at palette (1008,216), built each page from the
   lettering's live palette by brightness onto a silver ramp. A steel-blue
   first try read too close to the highlight blue. Since D19B (note 592) the
-  headings are Stats beige and the silver is the descriptions' colour.
+  headings are Stats beige and the silver is the descriptions' color.
 - **Sliders**: the disc's slider (its 96x96 disc sprite squeezed onto a
   line) is replaced on our pages by original art at the lettering's density
   (`recomp/assets/ui/menu/`): a 6-texel track, gold up to the knob and a dark
   groove after it, blue on the highlighted row by palette swap, and the title's
   radiation disc redrawn as a 12x12 knob (original pixels: a lit rim, three
-  light blades, the hub in the fill colour). A first bevelled knob was
+  light blades, the hub in the fill color). A first bevelled knob was
   replaced at the user's request. Pieces are drawn by the game's sprite call from records of
   our own; the knob is added first (in OT slot 0 the first primitive added is
   drawn last, on top).

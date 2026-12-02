@@ -163,7 +163,7 @@ Binary `e48dc442889800d962ace3274f2c4b2f019f50928cddb06a9aff5e20e05e37c3`
 (copy `d12a-candidate2.bin`).
 
 - Alley garbage bags (type 219, private copy of the user's slot-5 state):
-  approached to about 520 from the bag's centre, crosshair on the bag (pitch
+  approached to about 520 from the bag's center, crosshair on the bag (pitch
   about 52 degrees down), Q: the bag is struck (health 1 -> 0, word 0 bit
   `0x4`) and disappears; the hit came from the crosshair trace. The user
   reported the fixed-point build only hit it when crouching.
@@ -212,7 +212,7 @@ weapon, like a held left-click with the Boot. Binary
   view; like the original foot it is not blocked by a thin wall.
 - Only the right leg is shown. The thigh is the original mesh drawn end for
   end (its knee end sits at the hip); it is large near the lower-left edge
-  because the whole leg sits left of centre to clear the weapon. Framing of
+  because the whole leg sits left of center to clear the weapon. Framing of
   the thigh is still open. No left-leg or body motion; the weapon does not
   lower during the kick.
 - Checked on the first street against pig cops only. Other enemies, breakable

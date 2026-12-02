@@ -29,7 +29,7 @@ Both CONFIRMED in a private copy of UI slot 8 (file slot 7) and UI slot 6
   change, a savestate load or LIGHTING off.
 - Type 20: launch flash 0.80 0.36 1.25 radius 2800 (enemy flashes x0.8),
   flight 0.75 0.34 1.20 radius 2600, burst 0.95 0.45 1.35 radius 3000 for 5
-  ticks. Colour reference: the D39E purple Necro screen flash (Duke 3D's
+  ticks. Color reference: the D39E purple Necro screen flash (Duke 3D's
   Octabrain COOLEXPLOSION1).
 - Console `light bolts off|on` (session): bolts back to the old warm flash
   and no flight light, for comparison.
@@ -53,7 +53,7 @@ Classic take nothing (the same gates as D41B and D41L).
 ## Evidence
 
 - Slot 8, Necro blasts: trace `launch enemy ... type 20` and `impact type 20`
-  at Duke's place on hits. Timed shots: the left wall's mean colour goes from
+  at Duke's place on hits. Timed shots: the left wall's mean color goes from
   24/21/18 with no blast near to 49/32/49 and 53/33/53 as a blast reaches
   Duke, then back.
 - Matched shots (local, `research/before-after/D56/`): `necro-before.png`

@@ -1,6 +1,6 @@
 # D08K11 - Crouching in shallow water
 
-Status: Done. User accepted the behaviour and authorized closeout on 2026-10-22.
+Status: Done. User accepted the behavior and authorized closeout on 2026-10-22.
 
 Executable: `1e16b7eaabeef854bddc5f777cbc2f487b89f839491a9dfca4a78b576039c1f8`.
 
@@ -28,7 +28,7 @@ mode 0/0, animation 63. Walking worked; Ctrl never acquired crouch.
   routine explicitly excludes crouch animations 176..184. State bytes,
   submersion bits and the eventual swimming transition remain original.
 - The crouch mover, pace, animation pack, input masking and collision
-  queries are unchanged. CROUCH ORIGINAL retains its water behaviour.
+  queries are unchanged. CROUCH ORIGINAL retains its water behavior.
 
 ## Water and air rules
 
@@ -78,7 +78,7 @@ private settings and copies of saves. Player files were read only for copying.
 
 ## Acceptance and coverage limits
 
-User accepted the behaviour.
+User accepted the behavior.
 The tested executable above is now the accepted regression baseline.
 Implementation, manual, job board and status/handoff are included in closeout.
 No next gameplay job started.

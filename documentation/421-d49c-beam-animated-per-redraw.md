@@ -19,7 +19,7 @@ The beam draw `0x80072868` animates the beam itself, each time it runs:
   then adds `2*(4096/N)` to `+0x40`. One draw advances the phase by
   `3 * 2 * 409 = 2454` of a 4096 turn (the same as -1642: seen at the game's
   rate the wave flows from the gun toward the end).
-- The stripe colours (green/white gradients, primitive `0x32`/`0x3a`) swap by
+- The stripe colors (green/white gradients, primitive `0x32`/`0x3a`) swap by
   the parity of the draw count `+0x58`, incremented each draw.
 - `+0x5a` (strand ring angle) gains `3 * 1365 = 4095` per draw, -1 of a turn:
   no visible change.
@@ -70,9 +70,9 @@ Lab `recomp/analysis/d49c/lab.py` (local), private copy of UI slot 8
 | 180 Hz first person, turning dx=20 | -0.98 .. +0.47 | every redraw its own phase |
 | 120 Hz first person | -0.85 .. +0.35 in about 0.25 steps | same |
 | 180 Hz third person (older list) | 0.006 .. 0.965 | same |
-| `DNTTK_BEAM_ANIM=0` | none | old behaviour |
+| `DNTTK_BEAM_ANIM=0` | none | old behavior |
 
-Captures (`recomp/analysis/d49c/shots/`, local): beam shape and colours as
+Captures (`recomp/analysis/d49c/shots/`, local): beam shape and colors as
 before in still frames. `ttk-aim-test` and `ttk-input-test` pass.
 
 ## Limits

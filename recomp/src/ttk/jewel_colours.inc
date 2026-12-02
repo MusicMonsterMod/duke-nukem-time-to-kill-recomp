@@ -6,13 +6,13 @@
 // Types 854, 855 and 856 (inventory items 14, 15, 16) each have their own
 // model (1595-1597 in level 6), all drawn with the same 13 textured faces and
 // four 4-bit palettes, every one a single-hue pink ramp. A ramp of the same
-// brightness at another hue recolours a palette entry for entry, as D08A46 did
-// for the key cards: 854 blue, 855 green, 856 red. The recoloured ramps (ours:
+// brightness at another hue recolors a palette entry for entry, as D08A46 did
+// for the key cards: 854 blue, 855 green, 856 red. The recolored ramps (ours:
 // hue set to the crystal icon's, saturation lifted so the pale facets do not
 // read pink again) sit in the second texture bank at y 481; a jewel face keeps
 // its retail texels and reads only its palette from there (near_clip,
 // PSX_MOD_HOST_CLUT_BANK). The test is the mesh being drawn, not the object
-// type, so any object showing a jewel model takes its colour.
+// type, so any object showing a jewel model takes its color.
 //
 // Placed jewels: the level's holder (the nuke-symbol wheel) does not draw the
 // jewel models; it switches to its own models with 1, 2, 3 jewels set in
@@ -20,14 +20,14 @@
 // other mesh with 4-bit faces on those palettes is such a holder: its jewel
 // faces are grouped into sockets by shared vertices, and the sockets are put
 // in fill order by comparing with the model before it (the holder with one
-// jewel fewer). The k-th socket takes the colour of the k-th jewel set in
+// jewel fewer). The k-th socket takes the color of the k-th jewel set in
 // (D60 records the order, since Modernized takes them in any order), so the
 // wheel always shows the jewels that went in. Pickups, mission flags and the level's
 // logic are untouched; Classic and Vanilla keep pink.
 namespace {
 constexpr int jewel_clut_x=256,jewel_clut_y=481;   // 12 palettes, x 256-447
 constexpr unsigned jewel_type_first=854,jewel_palettes=4;
-// [colour][palette in first-use order within the jewel model][entry].
+// [color][palette in first-use order within the jewel model][entry].
 constexpr uint16_t jewel_ramps[3][jewel_palettes][16]={
     {   // blue
         {0xf1c4,0xf5c4,0xf9e5,0xf9e5,0xfdc3,0xfdc3,0xfdc3,0x8000,0x8000,0x8000,0x8000,0x8000,0x8000,0x8000,0x8000,0x8000},
@@ -165,9 +165,9 @@ void jewel_paint_bank(uint16_t* bank) {
     for(int c=0;c<3;++c) for(unsigned k=0;k<jewel_palettes;++k) for(int i=0;i<16;++i)
         bank[(size_t)jewel_clut_y*1024+jewel_clut_x+16*(c*jewel_palettes+k)+i]=jewel_ramps[c][k][i];
 }
-// For the mesh being drawn: a jewel model (one colour) or a holder (a colour
+// For the mesh being drawn: a jewel model (one color) or a holder (a color
 // per vertex, by socket), with the jewel's four palettes in first-use order
-// and their bank replacements for each colour.
+// and their bank replacements for each color.
 bool jewel_frame(uint32_t mesh,bool duke_frame,JewelRecolour& out) {
     out={};
     if(mesh<0x80010000u || mesh>0x801ffc00u || (mesh&3)) return false;
@@ -206,7 +206,7 @@ bool jewel_frame(uint32_t mesh,bool duke_frame,JewelRecolour& out) {
     }
     // Holder: the k-th socket in fill order shows the k-th used jewel, in the
     // order they went in (D60, jewel_device.inc; item order for a used jewel
-    // with no recorded place); sockets past the used ones take the colours
+    // with no recorded place); sockets past the used ones take the colors
     // not yet shown.
     int colours[3],n=0;bool shown[3]={};
     auto used=[](int c){const uint16_t v=psx_mod_read_half(0x800d7198u+0x354+4*(14+c));return !(v&1) && (v&0x4000);};

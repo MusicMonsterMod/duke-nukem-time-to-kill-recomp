@@ -116,7 +116,7 @@ and SHA-256 `c74020b25cb16efd6991b07c8e583636c130abfe8a02b5790e13b26d4123fa93`.
   Bounds are X -416..416, Y -448..-33, Z 383..622.
 - The cloud polygon lists contain FT4 records with authored UV/CLUT/tpage words
   and semi-transparency. The backdrop uses vertex-colored G3 records.
-  Texture-page names and all campaign sky assets have not been catalogued.
+  Texture-page names and all campaign sky assets have not been cataloged.
 
 These are narrow curved bands and a backdrop, not a complete enclosing cube.
 Black overhead regions also occur in the 60 FPS comparison. This repair does

@@ -1,12 +1,12 @@
 // D41A: dynamic lights (documentation/413-d41-lighting-case-study.md).
 //
-// The original game paints its light into vertex colours (Gouraud) and never
+// The original game paints its light into vertex colors (Gouraud) and never
 // computes any: there are no light entities, its GTE lighting routines are
 // never called, and a blast lights nothing. Polymorph emits every world, prop
 // and actor polygon itself with view-space corners (near_clip.cpp); with this
 // job each lit corner also carries its world position (relative to the eye),
 // and the OpenGL renderer adds the frame's lights per pixel to the original
-// vertex colour before the PS1 texture multiply: the baked light stays, real
+// vertex color before the PS1 texture multiply: the baked light stays, real
 // light lands on top of it, falls off with distance and faces the surfaces it
 // reaches (the face normal comes from screen-space derivatives).
 //
@@ -16,7 +16,7 @@
 //   0x80097090 (shake request, a1 position): a warm flash that swells over a
 //   tic and fades over half a second.
 // - D41B shots: every round's launch (0x800718ac, Duke's and the enemies')
-//   lights a muzzle flash at its launch point in its type's colour, rounds in
+//   lights a muzzle flash at its launch point in its type's color, rounds in
 //   flight carry light, and a round that meets a wall (0x8006f1b8) lights a
 //   short spark; blasts are sized per source. Weapons without rounds (energy
 //   beam, flamethrower) light Duke's hand flash (player word 0 bit 3).
@@ -33,7 +33,7 @@
 // Vanilla and the Classic renderer draw nothing different. Developer
 // DNTTK_LIGHTS=off disables (LIGHTING ORIGINAL), relit dims the painted light
 // (D41E, relit.inc); DNTTK_LIGHT_AMBIENT=<percent> fixes the scale of the
-// original colours of lit surfaces.
+// original colors of lit surfaces.
 // D41T: chain counts the blasts a blast light has taken in (1 for its own).
 struct LightSrc {double p[3];float rgb[3];double radius;int age,life,kind,chain=1;float k=1;double reach=0;};
 enum {light_kind_blast=1,light_kind_muzzle=2,light_kind_test=3,light_kind_spark=4};
@@ -45,7 +45,7 @@ static LightSrc light_srcs[24];static unsigned light_src_count;
 // published LightView holds the 32 that matter (the draw-time state stays small).
 template<unsigned N> struct LightViewN {uint32_t n=0;float amb=1;bool smooth=true;PSXModLight l[N];uint32_t nsh=0;PSXModShadow sh[PSX_MOD_SHADOW_SLOTS];
     // D41M: baked lamps (lamp_bake.inc): the gain on their steady light and
-    // each lamp's current colour (its channel light), bake_n 0 when no bake.
+    // each lamp's current color (its channel light), bake_n 0 when no bake.
     uint32_t bake_n=0;float bake_gain=1;float bake_rgb[PSX_MOD_BAKE_LAMPS*3];
     // D41S: glow sources (rounds and bolts in flight, flames): x y z, reach, r g b, kind (0 round, 1 flame).
     uint32_t ng=0;float glow[16*8];};
@@ -162,11 +162,11 @@ static constexpr ShotLight shot_lights[]={
     // sampled red-pink (1.00 0.18 0.41) read pale pink-white in play. Its
     // fast fire stacks several flashes and bolt glows near the muzzle; red
     // tops out in the shader's soft shoulder while green and blue keep
-    // climbing, and the blue-grey street adds blue. Near-pure red keeps the
+    // climbing, and the blue-gray street adds blue. Near-pure red keeps the
     // stack red (a single light was already right), as the freezer is blue.
     {27,{1.25f,0.05f,0.02f},3000,2,{1.30f,0.07f,0.03f},1300,2,{1.05f,0.04f,0.02f},1500},
     // D41I enemy guns (lab census, note 413 section 11): the type each enemy
-    // launches. Rounds without a coloured effect of their own take the warm
+    // launches. Rounds without a colored effect of their own take the warm
     // gun flash, sized by the gun; the gunship's bolts (31, the freezer's
     // model 0x799 in the type table) glow violet. Enemy flashes are scaled by
     // 0.8 at launch.
@@ -507,7 +507,7 @@ static void lights_probe_report() {
 }
 // D41I probe (developer, DNTTK_PARTICLE_TRACE=1): the live particle list
 // (head 0x800dd7f0, +0 next; +8 the kind word from the spawn descriptor, +0x10
-// position) summarised once a second: count per kind and the first position.
+// position) summarized once a second: count per kind and the first position.
 static void lights_particle_trace() {
     static uint32_t t;if(++t%30) return;
     struct K {uint32_t k,n;int32_t p[3];} ks[16];unsigned nk=0,total=0;
@@ -723,7 +723,7 @@ static void lights_shake(CPUState* cpu) {
 // lights relative to the eye that the corners are given in.
 static void lights_upload(bool valid,const double m[9],const double eye[3]) {
     // D41H: normals only matter where the shader lights (a light or a dimmed
-    // ambient); otherwise lit triangles keep their original colour.
+    // ambient); otherwise lit triangles keep their original color.
     near_clip_light_frame(valid && lights_enabled(),m,light_view.smooth && (light_view.n>0 || light_view.amb!=1.0f),eye);
     // D23AF6: every image carries its whole light state, the bake's lamp
     // levels too. Without them (no camera yet: a loading screen; no bake) a
@@ -751,7 +751,7 @@ static void lights_upload(bool valid,const double m[9],const double eye[3]) {
     near_clip_glow_sources(light_view.glow,(int)light_view.ng);   // D41S
 }
 // Backtick console: "light" (a test light at Duke), "light <r> <g> <b>
-// [radius]" (colour 0..4 each, radius 500..30000), "light off" (test lights
+// [radius]" (color 0..4 each, radius 500..30000), "light off" (test lights
 // cleared).
 bool lights_console_command(const char* line,void (*say)(const char*),bool& close) {
     close=false;
@@ -822,12 +822,12 @@ bool lights_console_command(const char* line,void (*say)(const char*),bool& clos
         return true;
     }
     // D41K: "light at <x> <y> <z> <r> <g> <b> [radius]" - a test light at a
-    // world position (colour 0-32, for measurements).
+    // world position (color 0-32, for measurements).
     light_console_at=false;
     if(!std::strncmp(arg,"at ",3)) {
         double x,y,z;float r,g,b;double radius=light_console_radius;
         const int got=std::sscanf(arg+3,"%lf %lf %lf %f %f %f %lf",&x,&y,&z,&r,&g,&b,&radius);
-        if(got<6 || r<0 || g<0 || b<0 || r>32 || g>32 || b>32 || radius<100 || radius>30000) {say("Light: light at <x> <y> <z> <r> <g> <b> [radius] (colour 0-32, radius 100-30000)");return true;}
+        if(got<6 || r<0 || g<0 || b<0 || r>32 || g>32 || b>32 || radius<100 || radius>30000) {say("Light: light at <x> <y> <z> <r> <g> <b> [radius] (color 0-32, radius 100-30000)");return true;}
         light_console_rgb[0]=r;light_console_rgb[1]=g;light_console_rgb[2]=b;light_console_radius=radius;
         light_console_pos[0]=x;light_console_pos[1]=y;light_console_pos[2]=z;light_console_at=true;
         light_console.store(1);
@@ -837,7 +837,7 @@ bool lights_console_command(const char* line,void (*say)(const char*),bool& clos
     if(*arg) {
         float r,g,b;double radius=light_console_radius;
         const int got=std::sscanf(arg,"%f %f %f %lf",&r,&g,&b,&radius);
-        if(got<3 || r<0 || g<0 || b<0 || r>4 || g>4 || b>4 || radius<500 || radius>30000) {say("Light: light [<r> <g> <b> [radius]] or light off (colour 0-4, radius 500-30000)");return true;}
+        if(got<3 || r<0 || g<0 || b<0 || r>4 || g>4 || b>4 || radius<500 || radius>30000) {say("Light: light [<r> <g> <b> [radius]] or light off (color 0-4, radius 500-30000)");return true;}
         light_console_rgb[0]=r;light_console_rgb[1]=g;light_console_rgb[2]=b;light_console_radius=radius;
     }
     light_console.store(1);

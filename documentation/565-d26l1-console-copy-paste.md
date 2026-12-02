@@ -14,7 +14,7 @@ right-click pastes (no menu), no middle-click, drag / double-click /
 triple-click select, a caret, instant copy on
 select, multi-line paste running each line, and Ctrl+W and Ctrl+U.
 
-## 1. Behaviour
+## 1. Behavior
 
 | Input | Action |
 | --- | --- |

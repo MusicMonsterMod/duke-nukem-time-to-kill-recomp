@@ -90,7 +90,7 @@ UI 5, 40 s: rebuilt later jobs 117 -> 777 of 1,113; hit tests in the copy
 ## 5. UI 5: a full job is not repeatable (MEASURED)
 
 UI 5's remaining verify-first differences were one small Gouraud quad
-(GP0 0x3e) one colour step apart (0x34 against 0x33), written in mod memory
+(GP0 0x3e) one color step apart (0x34 against 0x33), written in mod memory
 by host code at the object pass entry `0x800374cc`. With main RAM,
 scratchpad, CPU and GTE identical there, `DNTTK_N4_SELF=1` showed the full
 job itself is not repeatable in the same worker:
@@ -103,7 +103,7 @@ job itself is not repeatable in the same worker:
 
 Both host-dispatched game renderers of the object pass (D17AQ's sleeping
 stand-ins through `0x80032e78`, D17AZ's out-of-room objects through
-`0x80031d10`) leave host state that changes the next run's colours; the
+`0x80031d10`) leave host state that changes the next run's colors; the
 image (main RAM, scratchpad, both mod-memory regions) is fully restored, so
 it is C++ state (not identified; INFERRED: a light or shade cache). This is
 a property of the redraw path without N4b: a picture there depends on the

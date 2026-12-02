@@ -23,7 +23,7 @@ prim, no destination mask check) is drawn twice
    coverage, texel 0 in the nearest and bilinear paths). The depth buffer then
    holds exactly what the LEQUAL pass leaves: the minimum of the run's depths
    and what was there before;
-2. colour, in submission order, depth test EQUAL, no depth writes, blending
+2. color, in submission order, depth test EQUAL, no depth writes, blending
    off (an opaque prim's dual-source factor is 0). A fragment shades only at
    the final depth; among equal depths the later primitive still draws last
    and wins; a fragment equal to depth from before the run still passes, as
@@ -52,7 +52,7 @@ Measured on the GTX 1080 Ti with `GL_FRAGMENT_SHADER_INVOCATIONS` next to
   passing samples a pixel in UI slot 2, 3.09 against 2.92 in UI slot 8. The
   0.15-0.17 difference is texel-0 and coverage discards. Painter order passes
   nearly every fragment, so there is nothing to reject.
-- In the EQUAL colour pass the GPU does reject hidden fragments before the
+- In the EQUAL color pass the GPU does reject hidden fragments before the
   shader, even though the textured shader can discard: the pass writes no
   depth, so the discard does not force late depth testing. In UI slot 8 the
   textured draws fell from 0.89 to 0.78 ms on the timeline with the

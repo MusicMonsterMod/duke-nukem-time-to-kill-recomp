@@ -80,7 +80,7 @@ inventory label, and `800414a0` drains the active timer. (Superseded by D08A4,
 pickup becomes, and R sets its running bit. See [note 127](127-d08a4-portable-steroids.md).) Regular health/armor/ammo pickups retain their rules.
 In Modernized a picked-up or topped-up gadget becomes the `[ / ]` selection (D08A9, [note 128](128-d08a9-pickup-selection.md)).
 Keys/cards/crystals remain contextual E actions. No scuba or HoloDuke
-equivalents; adding a scuba gadget is out of scope (D08N cancelled).
+equivalents; adding a scuba gadget is out of scope (D08N canceled).
 Gadget shortcuts currently share the supported ground/crouch state lease; airborne
 jetpack toggling, swimming, attached traversal and other map overlays are not
 authorized by it. Original jump-held jetpack thrust is retained. Goggles/Bio Mask

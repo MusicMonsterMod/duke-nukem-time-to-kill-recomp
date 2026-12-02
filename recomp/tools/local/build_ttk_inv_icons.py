@@ -4,7 +4,7 @@
 Source (owned USA SLUS-00583 disc, read only):
   /DATA/FONTS.RAW (32768 bytes) is a raw 64x256 16-bit VRAM image the game
   uploads to VRAM (960, 0). It holds the HUD sheet: 4bpp item cells and their
-  16-colour palettes (CLUTs) in column x = 1008.
+  16-color palettes (CLUTs) in column x = 1008.
   The executable's HUD sprite table (0x800c44b4.., 16-byte records: CLUT id,
   width, height, VRAM x, VRAM y) says which cell and palette each HUD indicator
   draws. The records used here are read and checked from SLUS_005.83.
@@ -56,7 +56,7 @@ def word(raw, vx, vy):
 
 
 def rgba(value):
-    # PSX 15-bit BGR; 0x0000 is the hardware's transparent colour.
+    # PSX 15-bit BGR; 0x0000 is the hardware's transparent color.
     if value == 0:
         return (0, 0, 0, 0)
     r, g, b = value & 31, (value >> 5) & 31, (value >> 10) & 31
@@ -77,7 +77,7 @@ def cell(raw, rec):
 
 def key_background(pixels):
     """The HUD cells sit on an opaque near-black square (the original draws them
-    inside a metal frame). Clear the colour of the top-left corner wherever it is
+    inside a metal frame). Clear the color of the top-left corner wherever it is
     connected to the cell border, so the icon sits on the strip like other art."""
     h, w = len(pixels), len(pixels[0])
     key = pixels[0][0]
@@ -211,8 +211,8 @@ def main():
     entries.append(frame)
     Path(args.output).write_bytes(b'TTKICO2\0' + struct.pack('<I', len(entries)) + b''.join(entries))
     meta = {'source': f'{FONTS_PATH} (lba {entry["lba"]}, {entry["size"]} bytes, sha256 {digest}); VRAM origin (960, 0)',
-            'format': '4bpp cells, 16-colour CLUTs in the same file; HUD sprite records from SLUS_005.83',
-            'transparency': 'PSX colour 0x0000 transparent; the cell background colour connected to the cell border cleared, then trimmed',
+            'format': '4bpp cells, 16-color CLUTs in the same file; HUD sprite records from SLUS_005.83',
+            'transparency': 'PSX color 0x0000 transparent; the cell background color connected to the cell border cleared, then trimmed',
             'frame': f'selection frame (kind 1) from {Path(args.frame).name}, original project art (sha256 {hashlib.sha256(Path(args.frame).read_bytes()).hexdigest()})',
             'map': provenance,
             'note': 'Retail-derived local asset built by recomp/tools/local/build_ttk_inv_icons.py. Original disc untouched.'}

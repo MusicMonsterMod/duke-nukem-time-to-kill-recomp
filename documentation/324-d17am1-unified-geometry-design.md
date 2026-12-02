@@ -3,13 +3,13 @@
 2026-10-29. Done: approved by the user as recommended (all four decisions),
 implemented in D17AM2 ([note 325](325-d17am2-unified-geometry.md)), which
 refines the budget plan (Bio Mask block shared per frame, reserve sized from
-the built mesh). This report changed no renderer behaviour. Parent: D17AM
+the built mesh). This report changed no renderer behavior. Parent: D17AM
 (job board, renderer plan). Prerequisite D17AL is Done
 ([note 323](323-d17al-prop-contact-depth.md)).
 
 The goal of D17AM is that every world and prop polygon is drawn by the host at
 every distance, so the 1536/3072 handover and the rules that exist only
-because of it can go. This note catalogues what `recomp/src/ttk/near_clip.cpp`
+because of it can go. This note catalogs what `recomp/src/ttk/near_clip.cpp`
 does today, proposes the single rule set, and measures what full takeover
 costs on the heaviest fixtures. D17AM2 should not start until the rule set
 and the budget plan below are approved.
@@ -30,7 +30,7 @@ One developer measurement switch, default off, in `near_clip.cpp`:
   triangle peak, hook time per live frame, and demand by owner
   (world, prop/water, actor, sky, first-person layer).
 
-With neither variable set, behaviour is unchanged: `ttk-near-test` passes all
+With neither variable set, behavior is unchanged: `ttk-near-test` passes all
 contracts on the built player executable. Probe:
 `recomp/analysis/d17am1/measure.py` (private copies of the D17AK fixture set,
 offscreen 16:9 first person, Corrected geometry/textures, FOV 90 unless
@@ -50,7 +50,7 @@ Line numbers are `near_clip.cpp` at this report. "Fate" is the proposal.
 | Oversize primitive (1023x511) | `oversize` | GPU drops large primitives (wardrobe up close) | D11B | Subsumed by clipping |
 | Object all-corners-nearer-than-H drop | object() | Native object renderer drops close faces (see-through props) | D11B | Subsumed |
 | Guard band 3.0/1.5, near plane 16 | 87 | GPU primitive limit at any FOV, behind-eye geometry | D17AE (322) | Keep: the clip rule |
-| Backface rules (world 0x200 double-sided, second triangle when 0x400 clear; object bit 1) | 798 | Retail NCLIP behaviour | D17AE revert (322) | Keep |
+| Backface rules (world 0x200 double-sided, second triangle when 0x400 clear; object bit 1) | 798 | Retail NCLIP behavior | D17AE revert (322) | Keep |
 | Precise split 192 px / depth ratio 1.5 / max depth 12 / `split_reserve` | 112, `subdivide` | Keep a piece's sort key local against nearby items | D17A | Retire (see sort key rule) |
 | Conservative mode, non-precise `refine` texel-line splits, `round_outward` | 117, 130, `refine` | Developer fallback when precise vertices are off | D11B, D17A | Retire with the switch-over (unified path requires precise vertices) |
 | Object OT bias -4 slots | 106 | Prop pieces losing to wall pieces in a comb (wardrobe) | D17A | Retire: depth plus contact rule decides |
@@ -62,7 +62,7 @@ Line numbers are `near_clip.cpp` at this report. "Fate" is the proposal.
 | World source order (max corner SZ key shared by pieces) | 781 | Near floor piece overwrote native decals/props ordered in front | D17A follow-ups | Becomes the general sort-key rule |
 | Native 1-2 diagonal for warped quads and Corrected world textures | 722 | Texture changing at takeover; intersecting snapped pieces | D17Z (266) | Keep, as "quads keep the native diagonal" |
 | Plane depth at raster position (`DNTTK_PLANE_DEPTH`) | emit | Snapped corners turning shared planes into intersecting triangles | D17A | Keep |
-| Prop contact allowance 2 units, phone back 16 | 681 | Matrix quantisation between world and prop; embedded payphone | D17AC (292), D17AL (323) | Keep: the single contact rule |
+| Prop contact allowance 2 units, phone back 16 | 681 | Matrix quantization between world and prop; embedded payphone | D17AC (292), D17AL (323) | Keep: the single contact rule |
 | Coplanar rank (same-mesh overlapping faces) | 1143 | Minecart textured panel vs flat face | D17W (status log 2026-10-20) | Keep: the decal/coplanar rule |
 | Scene depth for native packets | 829 | Painter order vs real overlap at distance (club sign post, canopy) | D17AE, D17AG, D17AL | Retire: no native world/prop packets remain |
 | World subdivision bypass (Corrected textures) | 1509 | Native screen-space subdivision jitter | D17N (98) | Moot for host-owned meshes; keep for anything left native |
@@ -72,7 +72,7 @@ Line numbers are `near_clip.cpp` at this report. "Fate" is the proposal.
 | Missing-texture animation filter | 1091 | Zero descriptor sampling the framebuffer | D17Y (206) | Keep (orthogonal) |
 | Occluder fade suppression | 1479 | Doors fading in the eye view | D11B | Keep (orthogonal) |
 | Water tile clip | `water_clip.inc` | Native water builder outside the mesh renderers | D17AF (321) | Keep separate (D17AM4 re-triage) |
-| Far limit (`ctx+0x78`), fog, light table, texture animation | `slot_index`, world()/object() | Native draw distance and colour | D11B, D17P | Keep: attributes resolved exactly as now |
+| Far limit (`ctx+0x78`), fog, light table, texture animation | `slot_index`, world()/object() | Native draw distance and color | D11B, D17P | Keep: attributes resolved exactly as now |
 | Arena: 4 x 128 KB regions, `takeover_reserve`, mesh fallback, 64 KB copy, 256-vertex world cap | 147 | Budget safety, D20C savestate region rule | D17R1, D20C (178) | Restructure (budget plan) |
 
 ## Proposed single rule set
@@ -108,7 +108,7 @@ Line numbers are `near_clip.cpp` at this report. "Fate" is the proposal.
    while scene depth leaves translucent native packets painter-only. Proposed:
    translucent host faces take host clipping and precise vertices but no depth
    test or write, keeping native slot order, which matches the original and
-   the current distant behaviour. No framework change: a negative host depth
+   the current distant behavior. No framework change: a negative host depth
    already means "no depth" (the weapon and sky use it).
 8. **Overflow.** If a frame cannot afford a mesh, that mesh falls back to
    today's path (native packets plus scene depth), not to plain painter order.

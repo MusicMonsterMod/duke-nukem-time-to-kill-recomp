@@ -53,7 +53,7 @@ stays Todo with this measurement (its dependency D23V is done).
 
 ## 4. What D23R still needs
 
-D23R is the programme's acceptance (note 444 section 5): the same views on
+D23R is the program's acceptance (note 444 section 5): the same views on
 the same display as EDuke32 Polymost and Polymer, windowed and fullscreen,
 0.4 ms GPU or less a presented frame at 180 Hz, 12% or less windowed, 1.5
 cores or less, 180 Hz on 4 logical CPUs, under 4 ms a redraw on the weak GPU

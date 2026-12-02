@@ -26,7 +26,7 @@ static void apartment_pickup(CPUState* cpu) {
 }
 // The original finder tests three thin forward rays against objects already in
 // its contact list. For the authenticated light switch and for mirrors (D35N1
-// below) only, aim the first ray at the model centre within a small view
+// below) only, aim the first ray at the model center within a small view
 // cone/reach. Keep the original model intersection, finder ordering, callback,
 // interaction animation and secret code.
 // The first ray (0x80076330 from 0x80077e18) of the E use finder's object
@@ -43,7 +43,7 @@ static bool use_finder_first_ray(CPUState* cpu) {
        psx_mod_read_word(0x800c27bc)==1 &&
        psx_mod_read_byte(object+0x2e)==psx_mod_read_byte(player+0x2e);
 }
-// Aim that ray through the object's model centre when it lies within reach
+// Aim that ray through the object's model center when it lies within reach
 // and a 35-degree view cone; the original model intersection still decides.
 static bool use_finder_aim(CPUState* cpu,double reach,double* range=nullptr) {
     const uint32_t sp=cpu->gpr[29];

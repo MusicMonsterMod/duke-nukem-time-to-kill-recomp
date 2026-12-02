@@ -40,8 +40,8 @@ plane can.
 gate; Vanilla never reaches it):
 
 1. **Through a portal.** When the eye is on the far side of one of the camera
-   room's portal planes (the side away from the room's box centre, towards the
-   target's; a portal whose two rooms' centres are not on opposite sides is
+   room's portal planes (the side away from the room's box center, towards the
+   target's; a portal whose two rooms' centers are not on opposite sides is
    skipped), within the opening's extent widened by 128 units across it (and
    along its normal by the distance past it), and the target's box holds the
    eye, the walk starts in the target. Up to three openings in one frame.
@@ -68,7 +68,7 @@ prints each walk's start (in, out, eye). Counters: `ttk_input` ->
 
 Lab `recomp/analysis/d17bl/` (local only): `probe.py` (cases `climb`,
 `rooms`, `fine`, `portals`, `slots`), `sky.py` (share of the top band in the
-sky fill's flat colour), `bot.py` (pale sky in the bottom band). Private card
+sky fill's flat color), `bot.py` (pale sky in the bottom band). Private card
 copies; the player's saves and profile hash-checked unchanged by every run.
 
 | Run | Sky shots (top) | Bottom sky |
@@ -141,7 +141,7 @@ regression.
 
 User: pressing W and S at the saved spot still showed the distant ladder
 through the gaps. It reproduced only on the real display (timing at AUTO
-180): a black triangle at the bottom centre with the ladder object of room 60
+180): a black triangle at the bottom center with the ladder object of room 60
 in it. A watcher during the user's own play (screenshots plus the developer
 trace `DNTTK_HOST_VIS_TRACE=1`, each frame's eye, start room, selected rooms
 with rectangles, and per room the pieces picked/drawn/left) caught it with the
@@ -154,7 +154,7 @@ The same real-display W/S run then shows the hatch's stone in place of the
 triangle, with no piece left undrawn in any frame.
 
 Lesson for level design (and the renderer): a room whose box reaches past
-its opening's plane (a hatch tube modelled as part of the room below) is seen
+its opening's plane (a hatch tube modeled as part of the room below) is seen
 without going through the opening. Either the opening should sit at the real
 geometric boundary (the top of the tube), or the visibility rule must treat
 the overlap as belonging to both rooms, as it now does.

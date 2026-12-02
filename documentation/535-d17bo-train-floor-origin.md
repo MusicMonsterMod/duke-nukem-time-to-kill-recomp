@@ -19,9 +19,9 @@ after (unchanged).
   180 Hz) never show it: they land on the same image phase. A burst of
   every presented image (new developer capture, see Tooling) does: walking
   forwards then back, **60 of 360 images** have the train's whole side
-  differing from both neighbours by about 15 luminance levels while the
-  neighbours match each other. Only the train changes (floor, walls and
-  ceiling steady). The side alternates between warm lit (pink) and grey,
+  differing from both neighbors by about 15 luminance levels while the
+  neighbors match each other. Only the train changes (floor, walls and
+  ceiling steady). The side alternates between warm lit (pink) and gray,
   image by image: a blink at the presentation rate.
 - By lighting mode: RELIT 67 such images, ENHANCED 79 (about 4.6 levels),
   ORIGINAL none; Vanilla none. `lamp props off` (the D41X/D41Y prop lamps)
@@ -48,10 +48,10 @@ Ruled out on the way (each A/B unchanged or no flicker change): Polymorph vs
 the Classic world renderer, texture and geometry precision, world
 subdivision (D17N), model shadows, smooth light, smooth/warped/folded quads,
 unified geometry, open models (D17BA), model and scene depth, and
-perspective-correct vertex colour (tried in the GL shader, measured no
+perspective-correct vertex color (tried in the GL shader, measured no
 change, reverted). The large dark wedges on the train's side in single shots
 are its own door and window frames sweeping past at a grazing angle, not an
-artefact. The palette colours of the train's vertices never change.
+artifact. The palette colors of the train's vertices never change.
 
 ## Fix (game-wide)
 

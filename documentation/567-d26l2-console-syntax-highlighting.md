@@ -7,9 +7,9 @@ console, with the design decisions left to the agent.
 
 ## 1. What the player sees
 
-The backtick console colours its text by what each word is:
+The backtick console colors its text by what each word is:
 
-| Colour | ARGB | Meaning |
+| Color | ARGB | Meaning |
 | --- | --- | --- |
 | gold | `f4bc48` | a known command (the caret's gold) |
 | cyan | `62d4ec` | a word that command knows: `room`, `face`, `quiet`, `on`, `off` |
@@ -34,7 +34,7 @@ Everything else keeps the font's own Console steel.
   - Every other line takes a tone from its wording (errors: `Cannot`,
     `Can't`, `unavailable`, `profile only`, `not understood`, `no such`, ...;
     warnings: `Usage:`, `Try:`, `Note:`, `is off in OPTIONS`, `is hidden:`).
-    Command examples inside it are then coloured on top.
+    Command examples inside it are then colored on top.
 - **Where an example starts in a reply:** a lowercase known command at the
   line's start, after `Try:` / `type` / `or` / `also` / `usage` / `then` /
   `and` / `e.g.`, after `(`, or after a word ending in `,` `:` `;`.
@@ -101,7 +101,7 @@ it reads the level file, not the console.
     ramp's luminance scales the tint up to the letters' body (about 200 of
     255), and brighter highlights lean 30% towards white.
   - The drop shadow is never tinted. Since each glyph knows its source byte,
-    the italic slant never bleeds a colour into the next letter.
+    the italic slant never bleeds a color into the next letter.
 - **`host_osd.c` `console_draw_row`:**
   - Asks the game for tints (`ttk_console_tints`: kind 0 for the command
     line with the caret's byte, kind 1 for a scrollback row) and rasterizes
@@ -144,12 +144,12 @@ it reads the level file, not the console.
   player's files hash-checked; lab `recomp/analysis/d26l2/shots.py`, port
   9547). Modernized, Vanilla and Modernized with night vision:
   - The echoed `> goto rooom 12` shows its typo red.
-  - `goto help` colours every example, its extras `face 90` / `quiet` /
+  - `goto help` colors every example, its extras `face 90` / `quiet` /
     `safe`, and `type levels`.
   - The landmark `gag-lava-south` and the item `desert eagle` are violet.
   - Errors are soft red (`Goto: Modernized profile only` in Vanilla).
   - The half-typed `qui` at the caret stays plain.
-  - With night vision on, the console's colours are unchanged (the console
+  - With night vision on, the console's colors are unchanged (the console
     is drawn over its own dark background after the game image).
 - `test_console_syntax.py` and the Python suite (291 tests, 2 skipped), the
   five CI runtime tests, `ttk-inventory-test`, `check_jobs.py` and
@@ -164,11 +164,11 @@ User playtest, 2026-11-27: accepted.
   none of the shared phrases shows in steel. Add its phrase to
   `reply_tone()` or reuse one.
 - **Keywords are a flat set per command, not positions.** `goto quiet room`
-  colours as valid; the handler's reply still says what is wrong.
+  colors as valid; the handler's reply still says what is wrong.
 - **Not checked word by word:** `crouchstand`'s `block` / `free` anywhere in
   the line, `lamp note` text and `option` values the menu has not built yet
   (Vanilla: `Option: the menu is not ready yet`, so the key shows red there).
 - **Prose:** a lowercase command word after a trigger counts as an example
-  (`type items for the list` colours `items`).
+  (`type items for the list` colors `items`).
 - **The 180 Hz real-display GPU measure (D23S) was not taken.** The change
   adds no GPU work by construction; the user's playtest is the visual check.

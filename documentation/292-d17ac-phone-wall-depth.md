@@ -36,7 +36,7 @@ The allowance changes depth metadata only. Raster positions, texture coordinates
 perspective weights, native ordering, object placement, collision, interaction
 callbacks and the wall remain unchanged. Depth testing remains active; nearer
 occluders still win. The allowance is deliberately specific to this embedded
-panel, not an increase in all-prop contact tolerance. It can favour this panel
+panel, not an increase in all-prop contact tolerance. It can favor this panel
 within its 16-unit contact band; it is not an exact geometric wall repair.
 
 Developer comparison `DNTTK_PHONE_BACK_DEPTH=0` restores the previous depth

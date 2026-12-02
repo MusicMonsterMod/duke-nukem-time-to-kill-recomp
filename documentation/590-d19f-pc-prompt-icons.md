@@ -13,19 +13,19 @@ cells and palette in `/DATA/FONTS.RAW`):
 
 - 16x16 cells; the round buttons are 15x15 with a near-black `#080808`
   outline and a one-pixel shadow to the bottom right;
-- an eight-step grey ramp `#41`-`#9c`, lit from the top left, with a faint
+- an eight-step gray ramp `#41`-`#9c`, lit from the top left, with a faint
   grain;
-- a flat one-pixel legend in one bright colour; 11 colours a sprite;
-- Up/Down (SELECT) is a flat three-grey shape with no outline; CHANGE is a
+- a flat one-pixel legend in one bright color; 11 colors a sprite;
+- Up/Down (SELECT) is a flat three-gray shape with no outline; CHANGE is a
   separate record of it turned sideways.
 
-The PC set: keycaps with a lit face and a shaded skirt, legends in the colour
+The PC set: keycaps with a lit face and a shaded skirt, legends in the color
 of the PS1 button each key replaces (Enter cyan like Cross, Escape green like
 Triangle, V pink like Square, C red like Circle; white for keys with no PS1
 counterpart), the Up/Down and Left/Right pairs in the original's flat three
-greys, mouse buttons and the wheel, and a keycap that widens for names (TAB,
+grays, mouse buttons and the wheel, and a keycap that widens for names (TAB,
 F7, F11, CTRL, PGUP, SHIFT; Escape and Delete are 18x16). Named keys use the
-tracked CC0 3x5 Microfont. The whole set uses 15 colours. The user chose
+tracked CC0 3x5 Microfont. The whole set uses 15 colors. The user chose
 this set (legend variant A) after a side-by-side review.
 
 ## Which key each prompt shows

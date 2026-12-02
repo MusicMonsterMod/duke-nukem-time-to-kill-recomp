@@ -838,7 +838,7 @@ int main(int argc,char** argv) {
         // WASD eases to a camera-relative speed with zero vertical drift;
         // D08Q8 resolves live clearance separately from the held altitude;
         // Space/Ctrl climb/descend; fed pads' thrust (read after the handler)
-        // is cancelled next update; the flame flag is set after the handler;
+        // is canceled next update; the flame flag is set after the handler;
         // fuel drains on the host only when no pads are fed.
         {
             auto update=[&]{++ttk::input.sequence;call(0x8003ade4,c,p,0x80025ee8);call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);};
@@ -884,7 +884,7 @@ int main(int argc,char** argv) {
             pace(false,0,0,0,-1,2030);
             assert(bv(0)*std::sin(yaw)+bv(2)*std::cos(yaw)<0);
             pace(false,0,0,0,1,2030);
-            // The handler's thrust (read after it) is cancelled next update.
+            // The handler's thrust (read after it) is canceled next update.
             psx_mod_write_word(p+0x1e4,20);psx_mod_write_word(p+0x1e8,(uint32_t)-30);psx_mod_write_word(p+0x1ec,40);post();
             const int32_t x_before=bv(0);update();
             assert(std::abs(bv(0)-(x_before-(20*10+20*10/2)))<=2);
@@ -969,7 +969,7 @@ int main(int argc,char** argv) {
                 if((int32_t)psx_mod_read_word(p+4)>=100)assert(now+624<jet_step_floor);
             }
             assert((int32_t)psx_mod_read_word(p+4)>100);
-            // Descending ceiling: move down smoothly while travelling under
+            // Descending ceiling: move down smoothly while traveling under
             // it, without crossing the ceiling or losing horizontal control.
             psx_mod_write_word(p+4,0);y(-11600,1000);
             jet_step_floor=-10000;jet_step_ceiling=-11744;
@@ -1583,7 +1583,7 @@ int main(int argc,char** argv) {
         psx_mod_write_word(table+28*46,0x108412);assert(!ttk::ladder_leap_ready()); // climbing wall family
         psx_mod_write_word(table+28*46,0x108212);
         gait(108);assert(!ttk::ladder_leap_ready());gait(63); // airborne
-        // Off-centre leap: 160 beyond the half width starts, and in flight Duke
+        // Off-center leap: 160 beyond the half width starts, and in flight Duke
         // eases along the panel (70 per update) to 60 inside it, never off it.
         place(24577-189-160,80918+245);assert(ttk::ladder_leap_ready());
         place(24577-189-200,80918+245);assert(!ttk::ladder_leap_ready());
@@ -3716,7 +3716,7 @@ int main(int argc,char** argv) {
         assert(json().find("\"settle\":false")!=std::string::npos);
         // The original sets 185 after the animation update: converted at
         // 0x800411b8 in that same update, from where Duke stood (an angled
-        // approach is not snapped onto the centre line first).
+        // approach is not snapped onto the center line first).
         {
             put(63,0,8900,-9739,0);psx_mod_write_word(p+12,13600);update();
             put(185,8,8950,-9739,object);
@@ -4924,7 +4924,7 @@ int main(int argc,char** argv) {
             const double lag=Jv("pose",1);
             assert(lag<-1.5 && lag>-3.21);                       // the gun trails (muzzle left), soft-capped
             double low=0;for(int i=0;i<30;++i){step();low=std::max(low,Jv("pose",1));}
-            assert(std::abs(Jv("pose",1))<0.05 && low<0.25);    // settles, no wobble back past centre
+            assert(std::abs(Jv("pose",1))<0.05 && low<0.25);    // settles, no wobble back past center
             for(int i=0;i<60;++i)step(0,20);                     // walking: 600 units a second
             assert(Jv("bob")>0.9 && Jv("carry")<0.01);
             for(int i=0;i<30;++i)step(0,100);                    // running
@@ -9026,7 +9026,7 @@ int main(int argc,char** argv) {
     const uint16_t fixture_health=psx_mod_read_half(p+0x32);psx_mod_write_half(p+0x32,10000);
     cheat_calls.clear();cheat(ttk::Cheat::Stuff);    assert((cheat_calls==std::vector<uint32_t>{0x8003d7bc,0x8003d738,0x8003d840}));
     {
-        // D08G4: the inventory cheats set full armour (10000, never lower) and
+        // D08G4: the inventory cheats set full armor (10000, never lower) and
         // stop running steroids, leaving the dose held; the grant is stubbed, so
         // the flags stand in for what it leaves (bit 0, full amount).
         const uint16_t armour=psx_mod_read_half(p+0x234);
@@ -9039,7 +9039,7 @@ int main(int argc,char** argv) {
         cheat(ttk::Cheat::Keys);assert(psx_mod_read_half(p+0x234)==2500 && psx_mod_read_half(p+0x364)==3);
         cheat(ttk::Cheat::Weapons);assert(psx_mod_read_half(p+0x234)==2500);
         psx_mod_write_half(p+0x234,armour);psx_mod_write_half(p+0x364,0);psx_mod_write_half(p+0x366,0);
-        std::puts("PASS: D08G4 dnstuff/dnitems/dninventory give full armour and stop running steroids (dose held); dnkeys/dnweapons unchanged");
+        std::puts("PASS: D08G4 dnstuff/dnitems/dninventory give full armor and stop running steroids (dose held); dnkeys/dnweapons unchanged");
     }
     psx_mod_write_half(0x800c3cc6,0);cheat(ttk::Cheat::God);assert(psx_mod_read_half(0x800c3cc6)==1);
     cheat(ttk::Cheat::God);assert(psx_mod_read_half(0x800c3cc6)==0);
@@ -9183,7 +9183,7 @@ int main(int argc,char** argv) {
     psx_mod_write_word(0x800be570,1);assert(!switch_query()); // apartment level only
     {
         // D35N1/D35N2: a mirror (class 11, use flag 0x400000) behind furniture
-        // gets its first finder ray aimed through its centre up to 896 units,
+        // gets its first finder ray aimed through its center up to 896 units,
         // on any level; other objects, rooms, views and Vanilla are unchanged.
         constexpr uint32_t table=0x801e8000,mirror=0x801d6600;
         const uint32_t saved_table=psx_mod_read_word(0x800d2660);
@@ -9445,7 +9445,7 @@ int main(int argc,char** argv) {
         std::puts("PASS: D08A9 picked-up gadget selected (grant, refill), keys/full/other return/other caller/Vanilla keep it, waits for an activation");
         std::puts("PASS: D08A33 EQUIP PICKUPS: IF NEW draws a new weapon once (after fire is let go), owned weapon/ammo, NEVER, Vanilla, a missed window and a weapon key do not; NEVER leaves gadgets unselected");
     }
-    std::puts("PASS: bounded switch query, model-centre ray, reach/cone/parent/Vanilla fallbacks");
+    std::puts("PASS: bounded switch query, model-center ray, reach/cone/parent/Vanilla fallbacks");
     std::puts("PASS: concealed pickup, exposed/other-room/Vanilla/actor/caller/code fallbacks; inventory preserved");
     std::puts("PASS: typed cheat grants/toggles, context guards, hostile/NPC separation, health restoration and scene ownership reset");
     std::puts("PASS: standing takeoff, six directions, release latch, clearance rotation, once-only impulse and interruption guards");

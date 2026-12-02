@@ -185,7 +185,7 @@ separately below. Global VIEW applies to all supported first-person actions.
 | Death, drowning, dismemberment | Actor `&0x20002` and unsupported/death states revoke modern camera; original owns presentation | C/A general death fallback, variants unverified | None | D35L research/design, no automatic gameplay lease |
 | Scripted/special camera, potential turret use | Foreign owner/pivot or `0x20000000` native alternate dispatch | C mechanism; individual event list incomplete | None | D35K inventory; mirror/door examples owned by their jobs |
 | Respawn/Continue/restart/level travel | World teardown/reset, then immediate selected-view acquisition when eligible | A/C mechanism, not blanket campaign certification | Global saved VIEW | D22 route coverage, D35L recovery cases |
-| Save/load | Reset stale pointers, reclaim hidden head bits, reacquire supported eye | A/C; pre-update draw gap is observable in native fixture | Global saved VIEW | D22 regression; do not reopen cancelled D11G without reproduction |
+| Save/load | Reset stale pointers, reclaim hidden head bits, reacquire supported eye | A/C; pre-update draw gap is observable in native fixture | Global saved VIEW | D22 regression; do not reopen canceled D11G without reproduction |
 | Pause, console, focus/capture loss | Presentation lease distinct from action lease | A D26B, should retain FP | Not an action view option | Regression; no new fix job |
 | Frontend, attract/demo, statistics, cutscene/FMV | Guest scene/ownership supersedes player presentation | C; noninteractive views are not playable first person | No blanket override | D35K define scope; preserve authored cinematics |
 | Foreign code/model, bad pivot/radius | Identity or anchor validity fails | C intentional safety fallback | Never user-overridable | Diagnose actual failure, preserve guards |
@@ -336,7 +336,7 @@ this audit starts none of them. D35 remains Needs review until user acceptance.
 | Continuous final evidence | D22, with D21/D25 | Campaign coverage, comfort, then release acceptance; no duplicate giant FP job |
 
 D11E/D11F, D12, D11B, D26B, D10B and accepted traversal-control jobs stay
-closed. D11G remains Cancelled/cannot reproduce. D34B remains classic two-pad
+closed. D11G remains Canceled/cannot reproduce. D34B remains classic two-pad
 split-screen, not a multiplayer-first-person commitment. D35K must not duplicate
 door/mirror work; it records their findings and owns other native camera events.
 

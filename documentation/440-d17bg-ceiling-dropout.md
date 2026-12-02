@@ -25,7 +25,7 @@ files hash-checked unchanged after every run).
 - The black frames are exactly those drawn into one of the two display
   buffers (VRAM y 0). There the face's triangles reach above and left of
   the framebuffer, so OpenGL has to clip them; in the other buffer (y 240)
-  they only meet the scissor. Same triangle, colours, texture page, CLUT,
+  they only meet the scissor. Same triangle, colors, texture page, CLUT,
   UVs, depth and perspective values in both (a temporary trace in the GL
   renderer, since removed).
 - Not the cause: dynamic lights, D41F shadows, host depth
@@ -43,7 +43,7 @@ files hash-checked unchanged after every run).
 - Players on a GPU driver: no change needed as far as tested (NVIDIA).
   Other hardware drivers (AMD, Intel) were not tried.
 - Offscreen evidence: a face that drops to black at the top or left edge in
-  alternate frames of an Xvfb run is a test-renderer artefact; confirm on
+  alternate frames of an Xvfb run is a test-renderer artifact; confirm on
   the real display before treating it as a game fault.
 
 ## Notice (closeout)
@@ -56,7 +56,7 @@ User choice: no renderer workaround; tell the player instead.
   `gl_renderer_is_software()` reports it (main renderer only; the render
   thread copies keep the flag private).
 - `game_menu.cpp`: the first time the main menu opens in a launch, a
-  centred notice for 8 s: software OpenGL, slow, some surfaces may draw
+  centered notice for 8 s: software OpenGL, slow, some surfaces may draw
   wrongly, install the graphics driver. Vanilla gets the log line only.
 - Checked: notice under llvmpipe (Xvfb); none and no log line on the real
   NVIDIA display; Vanilla launches. `ttk-near-test`, `ttk-flash-test`,

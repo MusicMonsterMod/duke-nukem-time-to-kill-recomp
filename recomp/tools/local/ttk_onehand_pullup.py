@@ -9,7 +9,7 @@ on Duke's own skeleton, frame for frame with 140:
 - the chest twists and rolls onto the left arm (left shoulder forward and up)
   while the chest is below the lip, then unwinds as Duke stands;
 - the left hand stays on the lip, solved with two-bone IK onto 140's own hand
-  position moved part of the way under his centre, keeping 140's hand
+  position moved part of the way under his center, keeping 140's hand
   orientation and elbow direction;
 - the head keeps 140's world orientation (he keeps looking at the ledge);
 - the gun arm holds the pistol muzzle up beside the head (a high ready, clear
@@ -61,7 +61,7 @@ def slerp_q(a, b, w):
 
 
 def fit13(q):
-    """Keep w >= 0 and inside the signed 13-bit field (the game normalises)."""
+    """Keep w >= 0 and inside the signed 13-bit field (the game normalizes)."""
     q = list(q)
     if q[3] < 0:
         q = [-v for v in q]

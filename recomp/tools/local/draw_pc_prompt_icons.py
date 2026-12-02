@@ -3,8 +3,8 @@
 
 Every pixel is computed here: no disc art is read. The icons follow the style
 of Time to Kill's PS1 prompt buttons (16x16 cell, a near-black outline with a
-one-pixel shadow to the bottom right, a grey ramp lit from the top left, a
-faint metal grain, and a flat one-pixel legend in a single bright colour).
+one-pixel shadow to the bottom right, a gray ramp lit from the top left, a
+faint metal grain, and a flat one-pixel legend in a single bright color).
 Legend letters for named keys use the tracked CC0 3x5 Microfont.
 
     python3 tools/local/draw_pc_prompt_icons.py --out DIR [--legend action|white]
@@ -14,7 +14,7 @@ Legend letters for named keys use the tracked CC0 3x5 Microfont.
 The game uses six of them (D19F): the prompt records 4 Triangle, 5 Circle,
 6 Cross, 7 Square, 11 CHANGE and 12 SELECT of the HUD sprite table
 0x800c43b4 are drawn as Escape, C, Enter, V, Left/Right and Up/Down. They
-share one 16-colour palette, like the disc's prompt buttons.
+share one 16-color palette, like the disc's prompt buttons.
 """
 import argparse
 import json
@@ -28,7 +28,7 @@ MICROFONT = ROOT / 'assets/ui/fonts/microfont/3x5-Microfont_1D.png'
 
 OUTLINE = (0x08, 0x08, 0x08)
 RAMP = [(v, v, v) for v in (0x41, 0x52, 0x62, 0x73, 0x7b, 0x8b, 0x94, 0x9c)]  # dark -> light
-FLAT = [(0x41,) * 3, (0x62,) * 3, (0x73,) * 3]  # the SELECT sprite's three greys
+FLAT = [(0x41,) * 3, (0x62,) * 3, (0x73,) * 3]  # the SELECT sprite's three grays
 INK = {'cross': (0x00, 0xff, 0xff), 'triangle': (0x00, 0xff, 0x00), 'circle': (0xff, 0x00, 0x00),
        'square': (0xee, 0x9c, 0x9c), 'white': (0xef, 0xef, 0xef)}
 
@@ -210,7 +210,7 @@ def key_text(font, text, colour, salt, width=None):
 
 
 def arrow_pair(vertical=True):
-    """SELECT / CHANGE: two small keys in the flat three-grey style of the PS1 Up/Down sprite."""
+    """SELECT / CHANGE: two small keys in the flat three-gray style of the PS1 Up/Down sprite."""
     ic = Icon()
     dark, mid, light = FLAT
     up = ['...#...', '..###..', '.#####.']
@@ -280,8 +280,8 @@ def build(legend):
 
 # ---- D19F1: the Xbox set ----
 # Round buttons in the disc buttons' own shape and bevel, the letters as
-# one-pixel lines in the Xbox colours; a plus-shaped D-pad in the SELECT
-# sprite's flat greys with the two used arms marked.
+# one-pixel lines in the Xbox colors; a plus-shaped D-pad in the SELECT
+# sprite's flat grays with the two used arms marked.
 XBOX_INK = {'A': (0x20, 0xd8, 0x20), 'B': (0xff, 0x20, 0x20), 'X': (0x20, 0x80, 0xff), 'Y': (0xff, 0xd0, 0x00)}
 LETTERS = {
     'A': ['..#..', '.#.#.', '#...#', '#...#', '#####', '#...#', '#...#'],
@@ -314,7 +314,7 @@ def dpad(vertical=True):
             ic.px[(x, y)] = mid if centre(x, y) else dark
     marks = [(8, 2), (7, 3), (8, 3), (9, 3), (8, 12), (7, 11), (8, 11), (9, 11)]
     if not vertical:
-        # centred on the horizontal arm (rows 5-9) and mirrored: arms x 2-5 and 11-14
+        # centered on the horizontal arm (rows 5-9) and mirrored: arms x 2-5 and 11-14
         marks = [(3, 7), (4, 6), (4, 7), (4, 8), (13, 7), (12, 6), (12, 7), (12, 8)]
     ic.ink(set(marks), dark)
     return ic
@@ -327,7 +327,7 @@ def build_xbox():
 
 
 # ---- D19F2: menu sliders and scroll bar ----
-# One 16-colour palette: transparent, outline, the eight greys, the fill
+# One 16-color palette: transparent, outline, the eight grays, the fill
 # (the menu lettering's gold; the highlighted row swaps in its blue) and a
 # dark groove. Cells in the HUD sheet's empty block rows 96-107, x 993-1011.
 GOLD = [(0xf8, 0xb0, 0x38), (0xf8, 0x98, 0x00), (0xc0, 0x78, 0x00)]
@@ -382,7 +382,7 @@ def menu_cells():
     }
     # The knob: the title's radiation disc redrawn small (original pixels):
     # a lit metal rim, three light blades with dark gaps, the hub in the fill
-    # colour (gold, blue on the highlighted row).
+    # color (gold, blue on the highlighted row).
     import math
     knob = [[0] * 12 for _ in range(12)]
     cx, cy, r = 5.0, 5.0, 4.75
@@ -515,7 +515,7 @@ def indexed(im, palette=None):
             if a == 0:
                 row.append(0)
                 continue
-            row.append(palette.index((r, g, b)))  # raises on a colour outside the set
+            row.append(palette.index((r, g, b)))  # raises on a color outside the set
         out.append(row)
     return out
 

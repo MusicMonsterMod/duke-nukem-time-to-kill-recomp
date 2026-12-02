@@ -59,7 +59,7 @@ description names what they need:
   Reproduced offscreen at 120 (fine at 60). Our slider objects were in the
   framework's GPU-DMA memory, which the D17 frontend replay's copy of the
   machine does not hold. They now use the original SOUND screen's three slider
-  objects in guest RAM (`0x800dd290`, `+0x40`, `+0x80`; SOUND initialises them
+  objects in guest RAM (`0x800dd290`, `+0x40`, `+0x80`; SOUND initializes them
   each time it opens and never runs while our screens are up).
 - **GAME SPEED overlapped ORIGINAL GAME.** In the compact layout a slider row
   now takes two row places and is drawn halfway down them.
@@ -113,7 +113,7 @@ card's settings are packed by `0x80082f64` (from the SAVE GAME screen
   `0x80089920` at the next tick, as the original's CONFIRM does.
 - Dimmed rows: `say_dim` sets the texture modulation of the glyph packets the
   text call just added to 0x48 (full is 0x80), as D08A6 dims an off gadget.
-  The font's grey CLUT row 224 was tried first: its entry 0 is opaque and it
+  The font's gray CLUT row 224 was tried first: its entry 0 is opaque and it
   drew a box behind every glyph.
 - `enforce_modern_settings` (each live composition): the default pad layout
   for both pads and AUTO AIM bit 0 from the profile's aim assist. A card copy
@@ -157,7 +157,7 @@ load), `v.py` (Vanilla).
   feel: the user judges.
 - A pad layout changed in Vanilla, saved, loaded in Modernized and saved
   again: the same card-copy path as AUTO AIM (tested), not run end to end.
-- Behaviour change: Modernized now plays with the original auto aim off unless
+- Behavior change: Modernized now plays with the original auto aim off unless
   AUTO AIM is ON. Shots that fall back to the original aim (D07E stale lease,
   WEAPON AIM ORIGINAL) no longer get the original target lock by default.
 - Gamepads keep the default layout until D09.

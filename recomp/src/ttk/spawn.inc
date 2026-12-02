@@ -379,14 +379,14 @@ static void spawn_update(CPUState* cpu) {
 // enemy of a level the whole array (with a zero guard row before it: a
 // CreateObject's +0x30 of -1 would reach row -1) and the AI node table
 // (*0x800d2548, 32 bytes an entry, int16 count 0x800d2668; +0/+4/+8 position,
-// +0xc 0x8000 valid, +0xe row, +0x10 six neighbour ids, +0x1c owner) are
+// +0xc 0x8000 valid, +0xe row, +0x10 six neighbor ids, +0x1c owner) are
 // copied into the horde block at the same indices and both pointers moved
 // there; nothing in the game caches either. The game's own counts stay.
 // A new enemy is a row of our own past the total: type, facing, AI kind and
 // +0x28 from a row of that type, its own position, flags without spawned /
 // dead / disabled bits and without a script hold, no item (+0x2c), no script
 // tag (+0x2f), and a node of its own at its spot (valid, linked to the nearest
-// node and its neighbours, so it has a local patrol graph). The game's creation
+// node and its neighbors, so it has a local patrol graph). The game's creation
 // 0x80098f3c makes it. The game never visits rows past its count (no tick, no
 // death write-back: 0x800964e4 only writes rows below the count), so
 // cast_tick does what it would: a row whose enemy is gone gets its live count
@@ -431,7 +431,7 @@ static bool cast_begin() {
         total,psx_mod_read_word(0x800c56a0),ncount,cast_rows_at(),cast_nodes_at());
     return true;
 }
-// A node of our own at (x, y, z), linked to the nearest valid node and its neighbours.
+// A node of our own at (x, y, z), linked to the nearest valid node and its neighbors.
 static uint32_t cast_node(int32_t x,int32_t y,int32_t z,uint32_t row_index) {
     const uint32_t nodes=cast_nodes_at();const int count=(int16_t)psx_mod_read_half(0x800d2668);
     if(count<1 || uint32_t(count)>=cast_nodes_cap) return 0;

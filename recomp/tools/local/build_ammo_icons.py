@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """D08A32: write src/ttk/ammo_icons.h from assets/ui/ammo/ammo.json.
 
-Each listed -15col.png frame (16x16 RGBA, alpha 0/255, at most 15 colours,
+Each listed -15col.png frame (16x16 RGBA, alpha 0/255, at most 15 colors,
 every channel exact in 5 bits) becomes a 4bpp cell and its palette, as the
-D08A7 gadget cells: palette index 0 transparent, then the frame's colours in
+D08A7 gadget cells: palette index 0 transparent, then the frame's colors in
 raster order (PSX 15-bit, black as 0x8000 so it stays opaque); 16 rows of two
 words, texel 0 in the lowest bits. Identical frames are stored once.
 
@@ -33,13 +33,13 @@ def cell(path):
         if a != 255:
             raise SystemExit(f'{path.name}: alpha {a} (0 or 255 only)')
         if any(((c >> 3) << 3 | c >> 5) != c for c in (r, g, b)):
-            raise SystemExit(f'{path.name}: colour {r},{g},{b} is not exact in 15-bit')
+            raise SystemExit(f'{path.name}: color {r},{g},{b} is not exact in 15-bit')
         colour = (r >> 3) | (g >> 3) << 5 | (b >> 3) << 10 or 0x8000
         if colour not in palette:
             palette.append(colour)
         texels.append(palette.index(colour))
     if len(palette) > 16:
-        raise SystemExit(f'{path.name}: {len(palette) - 1} colours (15 at most)')
+        raise SystemExit(f'{path.name}: {len(palette) - 1} colors (15 at most)')
     palette += [0] * (16 - len(palette))
     words = []
     for y in range(16):

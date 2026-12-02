@@ -87,7 +87,7 @@ start of TIME TO KILL, then the debug console `level 1` (DUKE HILL) or
   repeats 43 of 905 presents (DUKE HILL) and 91 of 734 (TIME TO KILL), almost
   all 50 ms holds at the first image after a gap in the guest's drawing (the
   original freezes there too); a few single late redraws.
-- Present screenshots: the logo is centred and turning; the demo-load phase
+- Present screenshots: the logo is centered and turning; the demo-load phase
   with DUKE NUKEM TIME TO KILL / PRESS START keeps its text.
 - Regression at 120: gameplay 118.9 distinct/s with 29.4 images/s; attract
   demo 119.1 distinct/s with 9.9 images/s (D17T unchanged).

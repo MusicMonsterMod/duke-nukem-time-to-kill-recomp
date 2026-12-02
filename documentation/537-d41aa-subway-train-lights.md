@@ -54,7 +54,7 @@ one rule found by model data (`train_mesh()`: 69 vertices, first (-2, 46,
   image, so they ride with it. Levels come from the clock
   (`train_look()`), shared by the light list and the halos:
   - bumper clusters (amber 1.00 0.45 0.06, 0.7, radius 1300) at both ends;
-    the cyan roof beacon (0.14 0.76 1.00, the old sign lamp's colour, 0.8,
+    the cyan roof beacon (0.14 0.76 1.00, the old sign lamp's color, 0.8,
     radius 3000);
   - pulling away, the headlight strikes up (90 ms on, off, a flicker, then a
     ramp to full by 0.7 s) and holds with a slight hum: a warm light (1.00
@@ -71,7 +71,7 @@ one rule found by model data (`train_mesh()`: 69 vertices, first (-2, 46,
     lit. (A first version buzzed and dropped out; the user read it as a
     flicker fault, see below. `DNTTK_PROP_TRAIN_BUZZ=1` brings it back.)
 - Halos (the neutral halo, drawn extras in model space): one on each of the
-  six bumper lamps in its colour, the beacon, the headlight while it shines,
+  six bumper lamps in its color, the beacon, the headlight while it shines,
   the impact flash and four hot sparks jumping about the leading wheels.
 - `recomp/assets/lights/level00.lights`: the train's sign lamp is removed
   (the train's own lights replace it); `lamp signs` skips the model

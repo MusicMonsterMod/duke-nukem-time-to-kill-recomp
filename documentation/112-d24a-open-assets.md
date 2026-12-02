@@ -7,7 +7,7 @@ and the fresh-clone test must be re-run once the change is committed.
 
 No Duke Nukem 3D art and no `research/` input remain in the build or the game:
 
-| Use | Before | Now | Source and licence |
+| Use | Before | Now | Source and license |
 | --- | --- | --- | --- |
 | Messages (styles 0/2) | Duke 3D message font | TTK Big Italic, Console steel, 1x, spacing 1, navy drop shadow | Player's disc (`/DATA/FONTS.RAW`), built at build time |
 | Headings (style 1) | Duke 3D Atomic font | TTK Big Italic, gold CLUT 225, 2x | Player's disc |
@@ -30,8 +30,8 @@ system 8x8 (`#dedede`, selected `#00bdef`, details `#848484`), all capitals.
 
 - `tools/local/build_ttk_fonts.py`: reads the prepared disc (FONTS.RAW hash
   pinned) and the executable. It segments the two italic fonts, renders three
-  coloured glyph sets and writes `ttk-fonts.pack` (TTKFONT2: per-set line
-  height, scale, shadow flag and colour, then 95 glyphs with ARGB pixels; FNV-1a
+  colored glyph sets and writes `ttk-fonts.pack` (TTKFONT2: per-set line
+  height, scale, shadow flag and color, then 95 glyphs with ARGB pixels; FNV-1a
   checked) plus `ttk-fonts.json` provenance. Lower case maps to capitals.
 - `src/ttk/ttk_font.cpp/.h`: the renderer for TTKFONT2, replacing
   `duke_font.cpp`. Same `ttk_font_rasterize` API and style numbers, so

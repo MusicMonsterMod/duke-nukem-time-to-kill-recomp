@@ -5,16 +5,16 @@
 // default) or TTK. In the Duke 3D look, Polymorph only:
 //
 // - The TTK monitor (a flat 400x500 panel of nine quads, mesh found by its
-//   shape) is drawn as a larger TV in the style and colours of Duke 3D's
+//   shape) is drawn as a larger TV in the style and colors of Duke 3D's
 //   security screen: a 620x620 box standing 140 out from the wall, a warm
-//   grey bezel with a double frame and a control strip, and a recessed
+//   gray bezel with a double frame and a control strip, and a recessed
 //   square glass screen (olive SECURITY, camera status, a blinking cursor). The object renderer's
 //   entry (near_clip.cpp) is handed a guest copy of the TV mesh instead; its
 //   polygons are drawn by the near-clip host path from the second texture
 //   bank (as the D17AO1 borrowed sky), where the TV atlas sits at x 0..255,
 //   so no retail texture or VRAM is touched. The prop, its interaction and
 //   collision are the game's own.
-// - The screen is unlit by the room (gouraud faces, fixed colour) with a
+// - The screen is unlit by the room (gouraud faces, fixed color) with a
 //   faint flicker, and each TV near Duke adds a soft light in the screen's
 //   olive phosphor in front of it (D41A light list).
 // - The monitor props keep the TV's bounds (+0x4c) while the look is on, so
@@ -258,7 +258,7 @@ void write_mesh(uint32_t mesh_template,int feed_rect=-1) {
                 built.screen_rec=at;
             }
             psx_mod_write_word(at,r.idx[0]|r.idx[1]<<8|r.idx[2]<<16|r.idx[3]<<24);
-            psx_mod_write_word(at+4,uv[0]);                    // CLUT 0 (direct colour)
+            psx_mod_write_word(at+4,uv[0]);                    // CLUT 0 (direct color)
             // The ring: semi-transparent (bit 0x10 of the flags above the
             // page) with blend mode 1 in the page (B + F, additive).
             psx_mod_write_word(at+8,uv[1]|(haze?(tpage|0x20u)<<16|0x10u<<25:page<<16));
@@ -284,7 +284,7 @@ uint32_t last_template=0;
 
 // Controls that glow: interactive keypads (type 477's one-quad panel, on
 // consoles and on walls; its switched-on model too) and the lightning power
-// sign above a wall keypad. D17BM: recognised by their models when drawn, so
+// sign above a wall keypad. D17BM: recognized by their models when drawn, so
 // a redraw worker (a forked copy that keeps the host state it was forked
 // with) decides as the game thread does. The scan's mesh lists they replaced
 // were host state, and a rescan emptied them every other time (a mesh still
@@ -294,12 +294,12 @@ bool keypad_mesh(uint32_t mesh);
 bool sign_mesh(uint32_t mesh);
 uint64_t glow_swaps=0;
 uint32_t keypad_level=255;
-// D17BM: the power sign is steady, lit at the most a vertex colour gives
+// D17BM: the power sign is steady, lit at the most a vertex color gives
 // (255, twice the neutral 128), like the keypads; it once breathed 170..255
 // with a crackle (D53). Developer: DNTTK_POWER_SIGN_GLOW=64..255.
 uint32_t sign_level=255;
 // A one-quad prop drawn self-lit: a copy of its header, vertices and its face
-// as a gouraud quad whose corners take one fixed colour (palette entry 0), in
+// as a gouraud quad whose corners take one fixed color (palette entry 0), in
 // its own 0x80 slot of the glow block. Retail textures; no dynamic light.
 constexpr uint32_t glow_slot_bytes=0x80,glow_slots=2;
 // Live frames only. D17BM: called from the composition hook on the first live
@@ -378,7 +378,7 @@ void feed_stop() {
 uint32_t swap(uint32_t mesh) {
     if(input_modernized() && !ttk_world_classic()) {
         // Keypads at DNTTK_KEYPAD_GLOW (255: twice the neutral 128, the most
-        // a vertex colour gives); the power sign steady at sign_level.
+        // a vertex color gives); the power sign steady at sign_level.
         if(keypad_mesh(mesh)) return glow_copy(0,mesh,keypad_level);
         if(sign_mesh(mesh)) return glow_copy(1,mesh,sign_level);
     }

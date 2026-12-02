@@ -74,7 +74,7 @@ will be recorded below. No all-campaign or human feel acceptance is inferred.
 
 Final family replay (`iteration40-families`) naturally selected all base ranged
 families through original number groups after dnstuff. Rifle and sustained flame/
-energy effects were captured during fire. Three explicitly labelled private
+energy effects were captured during fire. Three explicitly labeled private
 upgrade-bit fixtures checked dispatch IDs 27–29; these are not natural acquisition
 evidence. Held/unheld pitch/yaw, moving fire, holster/fire redraw, capture release
 and reacquire passed. Energy completion count matched accepted stream shots.
@@ -120,7 +120,7 @@ receive a continuing velocity injection.
 `switch-probe-distant.json` records nearby E misses and an adjacent NPC selection;
 a closer repeat selected the switch at some angles while still missing others.
 Candidate targeting directs the first thin original query toward the known
-switch model centre only within 768 units, 35 degrees, same room and the original
+switch model center only within 768 units, 35 degrees, same room and the original
 finder's contact list. It retains original model intersection, finder ordering,
 script callbacks, animations and NPC handling. This is a candidate until fresh
 lights-before-dialogue replay passes.
@@ -150,9 +150,9 @@ kept that count. An out-of-reach attempt at roughly 806 units was correctly reje
 The exposed westward approach granted exactly five pipe bombs. The first attempted
 northward exit from that pickup hit the moved bed; the route was corrected around
 it, preserving that obstruction. Couch verification used the actual sofa near
-(11806,9349), not the tall wardrobe mistakenly labelled couch in older evidence.
+(11806,9349), not the tall wardrobe mistakenly labeled couch in older evidence.
 
-The switch's model bounds revealed zero depth. Ending a ray exactly at its centre
+The switch's model bounds revealed zero depth. Ending a ray exactly at its center
 could round to the near side at an oblique angle; the final ray crosses its plane
 by 64 units, retaining the bounded candidate/cone checks. The final OpenGL replay
 checks that refinement. D08H is Needs playtest for human feel and broader terrain.

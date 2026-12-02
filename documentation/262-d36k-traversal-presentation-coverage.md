@@ -118,7 +118,7 @@ Additional L coverage:
 - Archived swim saves start in real surface mode 4 and submerged mode 5.
   Dive, underwater movement/fire/look, saved swimming and physical P changes
   were checked at 120 with First Person and action Third Person. Brief samples
-  labelled `surface` remained submerged and are not evidence of surfacing.
+  labeled `surface` remained submerged and are not evidence of surfacing.
 - Corrected water-exit route uses `d35g/cards-water`, not its default land cards:
   124 samples include 122/125 surface movement, 128 swimming, 140 pull-up,
   15 mode-8 samples, then ground and weapon return. The earlier default-card
@@ -207,7 +207,7 @@ Early short xdotool taps sometimes failed to trigger release at 120. Held-input
 retries distinguish missed synthetic input from a presentation failure. Some
 initial choice routes walked out of the attachment before P was pressed;
 those ground-view toggles cannot certify attached-view transitions. Corrected
-routes keep the attachment active. Current slot 2 is a land scene: its labelled
+routes keep the attachment active. Current slot 2 is a land scene: its labeled
 swim/dive attempt reached crouch 178 and is excluded from swimming coverage.
 The current slot-10 use attempt did not establish vending pose 277.
 

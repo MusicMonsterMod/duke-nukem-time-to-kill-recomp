@@ -37,7 +37,7 @@ Build: the current player build (D17AX, 2026-11-01).
   libc. The feed's own time is mostly the GPU emulator's command path
   (`gp0_execute_command`, `gpu_textured_triangle`, `prepare_precise_triangle`,
   batch flushes, `gpu_host_vertex_store`), not the driver.
-- GPU: 24-49% SM utilisation during the run (`nvidia-smi dmon`); GL timestamp
+- GPU: 24-49% SM utilization during the run (`nvidia-smi dmon`); GL timestamp
   span per redraw p50 4.1 ms, p95 14 ms (queue latency, not busy time). Swap
   CPU time 0.02-0.03 ms. The GPU is not the limit.
 - After a load (3 loads, 4 s each in 250 ms steps): the game runs 26-57
@@ -99,7 +99,7 @@ guest RAM at command time (sprite tags, classifier, list walk) and feeds host
 vertex tables, so the command parse has to stay on the emulation thread and
 only the GL backend could move. That means splitting `gpu.c` from its GL calls
 at hundreds of sites, re-validating Classic (frozen) and every live frame,
-and adding readback synchronisation. It's the largest change and isn't needed
+and adding readback synchronization. It's the largest change and isn't needed
 to get the feed off the emulation thread.
 
 ### R2 - Redraw renderer instances on their own threads (recommended)
@@ -204,10 +204,10 @@ an asynchronous feed.
   touch the guest).
 - **Render thread** (`render_thread.c`): a hidden 16x16 window and a GL
   context shared with the emulation thread's, its own renderer instance
-  initialised at the player's internal scale and filter, a request queue and
+  initialized at the player's internal scale and filter, a request queue and
   fence-ordered handoff of shared textures.
 - **Per-frame snapshot** at each worker publish (`gl_rt_capture`, ring of 3):
-  GPU copies of the high-resolution VRAM surface (colour, depth, stencil), the
+  GPU copies of the high-resolution VRAM surface (color, depth, stencil), the
   raw VRAM mirror and every widescreen surface; the CPU VRAM array; the GPU
   emulator state (`gpu_snapshot_write`); the renderer state; and the
   widescreen configuration and live classifier inputs of `gpu.c`
@@ -286,4 +286,4 @@ User, 2026-11-01: accepted, and asked for the session logs to be checked. Their
 session (slot 2, about 7 minutes): one step down to every 2nd refresh right
 after the load (audio ring 28 of 180 ms), recovered, then 180.0 presents/s in
 every full minute; window-close exit without a crash; RSS 408 to 472 MB,
-levelling off.
+leveling off.

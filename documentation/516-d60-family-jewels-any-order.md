@@ -19,7 +19,7 @@ The wheel is object type 857 (level object slot 22), kind 7, handler
 `0x800cc338` in the LEVEL06 overlay (read from RAM, capstone). Its jewel case
 keys everything on the wheel's count `object+0x35` (0, 1, 2):
 
-| Mode | Original behaviour |
+| Mode | Original behavior |
 | --- | --- |
 | 2 (which item) | 14, 15 or 16 by count: blue, then green, then red |
 | 0 (can use now) | only that item's found bit (`player+0x38c/0x390/0x394` bit 0), or that item already in hand (`+0x3b8` = 1, `+0x3b9` = item); also refuses while `*(object+0x10)+2` is non-zero |
@@ -91,7 +91,7 @@ the gem in the wheel's slot blue. The original key
 grant `0x8003d840` (run by `dnstuff`, `dnkeys`, `dnitems`) ORs bit 0 into
 every mission item 6..16, used ones too. Green looked found again, so
 D08A19 dropped its used marker, D60 its place, and the wheel's socket fell
-back to the first colour not shown (blue); green could also have gone in a
+back to the first color not shown (blue); green could also have gone in a
 second time. Now the host cheat (`cheats.inc`) restores every mission item
 that was used up (no bit 0, `0x4000`) after the grant: the cheats give what
 Duke does not have. Verified on the desktop save: green in, `dnstuff` (blue

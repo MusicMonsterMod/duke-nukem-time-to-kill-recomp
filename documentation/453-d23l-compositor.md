@@ -57,14 +57,14 @@ true compositor cost of the window is somewhat larger than the difference
 Cinnamon's `unredirect-fullscreen-windows` setting is off on this desktop,
 so Muffin bypasses only a window that asks (`_NET_WM_BYPASS_COMPOSITOR = 1`,
 which SDL sets on every window, SDL2 and SDL3 alike) and covers the whole
-monitor. A maximised window (1920x1020 under the panel,
+monitor. A maximized window (1920x1020 under the panel,
 `_NET_WM_STATE_MAXIMIZED_*`) is still composited. Our borderless and
 exclusive windows are real fullscreen windows and are bypassed.
 
 A lab pitfall, recorded so it is not repeated: an invalid `display` value
 in a settings file (for example `fullscreen`) makes the launcher restore the
-presentation defaults (window width 0, which maximises), so the run looks
-like fullscreen but is a composited maximised window. The first round of
+presentation defaults (window width 0, which maximizes), so the run looks
+like fullscreen but is a composited maximized window. The first round of
 this measurement made that mistake; its figures are not used.
 
 ## 4. Conclusion
@@ -72,6 +72,6 @@ this measurement made that mistake; its figures are not used.
 The windowed cost is the desktop compositor's and matches EDuke32's at the
 same window size; there is nothing in our window to cut (no extra windows:
 the two render-thread windows are 16x16 and never mapped; the game window has a depth-24 visual, no alpha). Borderless or exclusive fullscreen avoids it, as GAME_MANUAL
-says; GAME_MANUAL now adds that a maximised window is still a window. The
+says; GAME_MANUAL now adds that a maximized window is still a window. The
 output pass half of D23L was done with D23M (0.11 -> 0.04 ms a redraw,
 [note 448](448-d23m-direct-redraws.md)).

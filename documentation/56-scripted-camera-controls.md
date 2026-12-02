@@ -172,7 +172,7 @@ heading (yaw 85 → 7°, moved 7°); A strafes at 45; Space in the wade → 98;
 standing jump 98. Slot 2 (turret corridor) regression: 0 refusals, turn,
 jump and run resume.
 
-Known original behaviour kept: pushing into a wall while wading makes the
+Known original behavior kept: pushing into a wall while wading makes the
 handler idle (63) with W held — the original probe refuses, there is no
 wall slide in that handler. Turning the view away (mouse) resumes at once
 (probe: +200 units into the wall stays; −200 moves at 25 → 78 land run).

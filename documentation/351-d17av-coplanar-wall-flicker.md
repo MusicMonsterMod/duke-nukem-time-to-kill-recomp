@@ -106,7 +106,7 @@ covers them. Only slot 8 was looked at in game.
 - Only slot 8 was checked visually; the other 144 places were found by the
   static scan and not visited. Not seen at 120/180 Hz or in third person.
 - What the panel triangles are meant to be (shading, damage, variant art) is
-  not known. The fix keeps the original's usual winner, not a judgement of
+  not known. The fix keeps the original's usual winner, not a judgment of
   which art is intended. If the user would rather a steady triangle were not
   shown at all, that would need a separate rule.
 - Faces of different meshes (adjacent rooms) are not ranked against each
@@ -144,11 +144,11 @@ What the triangle is:
 
 ### Fix, second pass (`near_clip.cpp`, Polymorph world geometry)
 
-- **Smooth quad shading.** A flat world quad whose corner colours do not
+- **Smooth quad shading.** A flat world quad whose corner colors do not
   blend evenly (twist `c0+c3-c1-c2` of 2 or more in any channel), and whose
   fourth corner's texture coordinates follow from the other three (one
   texture map over the face), is drawn as four triangles meeting at its
-  centre, which takes the mean position, texture coordinates and colour of
+  center, which takes the mean position, texture coordinates and color of
   the corners. The shading blends across the face instead of breaking on
   one diagonal; outer edges and texture are unchanged. Quads whose two
   halves map the texture differently (D17Z) keep the native halves: a first
@@ -159,7 +159,7 @@ What the triangle is:
   would break (so it is smoothed as above).
 - **Duplicates under the whole face.** In the coplanar ranking, a face that
   only repeats part of a bigger one (subset of its corners; same palette,
-  page, colours and texture coordinates at shared corners) loses to the
+  page, colors and texture coordinates at shared corners) loses to the
   bigger face, so the smoothly shaded whole is on top. A subset with
   different art still wins on a tie (first pass).
 - **Repeated-corner quads culled as their triangle.** Such a record is drawn

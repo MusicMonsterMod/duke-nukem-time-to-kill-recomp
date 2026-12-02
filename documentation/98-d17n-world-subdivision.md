@@ -3,7 +3,7 @@
 Status: **Accepted** (user playtest, 2026-10-04). After substantial play the
 user reported a major improvement to the zigzag/vibrating texture effect, most
 obvious in UI slot 12 and apparent across the game.
-The user's message labelled the job D17P; this is D17N (D17P is the separate,
+The user's message labeled the job D17P; this is D17N (D17P is the separate,
 earlier accepted draw-distance job, note 97). The user authorized
 documentation, commit and push.
 
@@ -23,7 +23,7 @@ distortions changed from frame to frame: the zigzag/vibration seen on surfaces
 throughout the game. With Corrected texture precision, a nearby polygon whose
 precise data is available is now drawn whole with proper perspective.
 
-Compatibility and fallback behaviour (preserve):
+Compatibility and fallback behavior (preserve):
 
 - Corrected texture precision: whole-polygon path wherever possible.
 - Original texture precision: original subdivision, unchanged.
@@ -37,7 +37,7 @@ Compatibility and fallback behaviour (preserve):
 
 UI save slot 12 (file 11, SHA256
 `1db85905d93a910ea746aacbc48d042bece5657bcd9a62fe9919dd3b690236dd`, unchanged
-since note 89): walking forwards/backwards, the club's panelled wall shows
+since note 89): walking forwards/backwards, the club's paneled wall shows
 jagged diagonal lines and appears to vibrate. The user reports the same effect
 throughout the game, most pronounced here.
 
@@ -59,7 +59,7 @@ branches (`0x800118b0`, `0x80011ad0`) to the screen-space subdivision
 whole polygon first (it fills T-junction cracks underneath) and then 2x2 or
 4x4 pieces. Midpoints are integer averages of corner screen positions
 (`0x800127c8`), UVs are averaged after clearing each coordinate's low bit
-(`0x80012880`, `0x800128ec`), and colours are averaged. They are never
+(`0x80012880`, `0x800128ec`), and colors are averaged. They are never
 projected, so they have no PGXP shadow; every piece then fails D15's
 "all corners exact" rule and is drawn affine per triangle. Border lines bend
 along the piece diagonals, and because the integer midpoints and the 2x2/4x4
@@ -81,7 +81,7 @@ if all its corners have bit 21 set, every corner's SXY word has an exact,
 current-generation projection (`pgxp_mesh_vertex` on the buffer record), and
 its screen bounds are at most 1000 x 500 native pixels (within the GPU
 primitive limit). The hook clears bit 21 on that polygon's first corner record
-and restores it at the next fetch, so neighbours sharing the vertex decide for
+and restores it at the next fetch, so neighbors sharing the vertex decide for
 themselves. A new mesh (`0x80011020` entry) drops a pending restore because the
 vertex pass rewrites the buffer. Anything else keeps the original subdivision.
 

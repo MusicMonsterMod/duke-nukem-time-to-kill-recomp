@@ -18,7 +18,7 @@ LOAD GAME on the title main menu, the pause list and the death list opens:
     SELECT  CONFIRM  RETURN
 
 - The 12 savestate slots (the F7 slots) in the main menu's font: number and the
-  game's own level name. EMPTY slots and saves from another build are greyed.
+  game's own level name. EMPTY slots and saves from another build are grayed.
   A slot saved before D24B's level record (or outside gameplay) reads SAVED
   GAME. Nine rows show at a time; the list scrolls, with the SELECT sprite
   beside it while rows are hidden.
@@ -64,7 +64,7 @@ state 10, pause screen 5, death prompt 3) runs in Modernized. The D19H
   `0x800d2210`; a 4:3 image is `h * w / h_geo` units wide).
   `ttk_menu_thumb_image()` hands it to the renderer: `gl_swap_with_osd`
   (OpenGL) and `host_osd_draw_sdl` (software) place that rectangle in the
-  4:3 area centred in the fitted picture, so it stays put in 4:3, 16:9 and the
+  4:3 area centered in the fitted picture, so it stays put in 4:3, 16:9 and the
   pillarboxed title. It is shown while the page draws it and goes 250 ms after
   the last draw, or at once when the page changes, the context ends or a
   savestate loads.
@@ -105,7 +105,7 @@ screen from D19H; slot 10 a copy of 07 with its codegen hash edited; script
 | Title > LOAD GAME (4:3 title) | page and thumbnail inside the pillarboxed picture; slot 03 loads: mode 1, level 0 |
 | Title, Escape | main menu, LOAD GAME highlighted |
 | Death list > LOAD GAME | page; Escape: death list on LOAD GAME; slot 03 loads: gameplay |
-| Edited codegen hash (slot 11) | greyed, darkened thumbnail, CANNOT LOAD / FROM ANOTHER BUILD; Enter does nothing |
+| Edited codegen hash (slot 11) | grayed, darkened thumbnail, CANNOT LOAD / FROM ANOTHER BUILD; Enter does nothing |
 | Damaged body, valid header | load staged, framework "LOAD FAILED", game unchanged, page back on the list with the message |
 | Save to slot 12, then LOAD GAME | slot 12 selected, TIME TO KILL, its fresh thumbnail (the death list) and time |
 | Enter, then Down, Down in one tick (title) | cursor moved two slots (dropped before the fix) |
@@ -116,7 +116,7 @@ screen from D19H; slot 10 a copy of 07 with its codegen hash edited; script
 
 User review: the date / time and the in-game warning in Console steel (TTK
 Medium Italic, the console's set), and the PlayStation memory card check gone
-from Modernized startup without losing real initialisation.
+from Modernized startup without losing real initialization.
 
 ### Console steel text
 
@@ -143,7 +143,7 @@ The original's frontend, after the intro movies:
 | 3 | THERE IS NO MEMORY CARD / IS NOT FORMATTED / DOES NOT HAVE 1 BLOCK AVAILABLE, YOU MUST HAVE ..., CONTINUE | re-probes every 15 ticks; Cross (or Start) gives state 4 |
 | 4, 5 | PRESS START | |
 
-The settings unpack is real initialisation: GORE, STATUS BARS, GAME SPEED and
+The settings unpack is real initialization: GORE, STATUS BARS, GAME SPEED and
 the pad layouts are kept on the card (D19N), and D19N's hook at the end of the
 unpack records them. So Modernized keeps every card call and removes only the
 presentation and the waits:

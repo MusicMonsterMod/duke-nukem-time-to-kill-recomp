@@ -33,7 +33,7 @@ hashed before and after every run: unchanged.
 - The shape does. The cabin's opening (room 45) is the level top rim of a
   shaft: a rectangle of unshared edges all at y -7168, each on a vertical
   wall going down from it, at the room's highest point. The cavern gap's
-  edges are sloped and its neighbouring faces are sloped roof.
+  edges are sloped and its neighboring faces are sloped roof.
 
 ## Change
 
@@ -99,7 +99,7 @@ that point (at their mean height), a fan of triangles each three corners of
 one 1024 tile, each textured with an entry of the level's texture table
 that has the page and palette of the roof face across its edge and corners
 that fit the tile (any mirror; within 2 texels; a triangle face's entry has
-no fourth corner), painted with the roof's own vertex colours. Doorways
+no fourth corner), painted with the roof's own vertex colors. Doorways
 (vertical loops) and pit rims are not roof gaps (the trace lists every loop
 and the verdict). The caps and their table (level, room, piece) live in a
 block of mod memory allocated on the first live frame and filled by the

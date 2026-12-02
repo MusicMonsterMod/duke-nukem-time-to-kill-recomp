@@ -122,8 +122,8 @@ another load in a new session): `FATAL: GPU GP0 unknown command 0xFA (word
   more likely. The manual tells players to play a moment after a load before
   saving until D20A is fixed.
 
-## D20C: colours after a load (opened, not investigated)
+## D20C: colors after a load (opened, not investigated)
 
-User report on acceptance: loading sometimes shows wrong colours,
+User report on acceptance: loading sometimes shows wrong colors,
 intermittently, with their save in slot 1 (seen over several loads).
 Backlog job D20C.

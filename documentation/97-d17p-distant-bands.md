@@ -29,8 +29,8 @@ undrawn pixels from drawn black pixels.
    `+0x74` room/prop/actor far limit (the alternate global `0x800da34c` =
    33280 during the portal walk, otherwise `+0x70`) and `+0x78` = `+0x74`/4.
    Rooms past `+0x74` are not drawn at all; the region is the cleared
-   background (no primitive covers it). Mesh colours fade toward the fog
-   colour (black) over `0x1000` units past the fade start (DPCS at
+   background (no primitive covers it). Mesh colors fade toward the fog
+   color (black) over `0x1000` units past the fade start (DPCS at
    `0x800113e8`). At these distances that fade spans a pixel or two, so the
    cut-off reads as a hard black box with a dark line on its upper edge.
    Raising the limit at runtime revealed the corridor's real end.

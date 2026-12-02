@@ -27,10 +27,10 @@ from one image to the next, with the camera moving about one pixel.
   `0x57ac`), so neither applies; no palette verdict was made in the runs.
 - Blob order: the 13 objects are drawn in the same order in every frame
   (order changes only when an object enters or leaves the view).
-- The blob-over-blob depth rule (D17AT10: colour 6 units up tested against
+- The blob-over-blob depth rule (D17AT10: color 6 units up tested against
   depth written 4 units up). The blobs lie at heights 5.1 units apart and
   several pairs sit about 2 units apart, a tie in principle; drawing every
-  depth pass after every colour pass made no measurable difference, so the
+  depth pass after every color pass made no measurable difference, so the
   rule stays as accepted.
 - Depth precision and draw order in the runtime: host depth is a reversed
   1/z, perspective-correct, 24-bit, `GL_LEQUAL`, drawn in ordering-table
@@ -44,7 +44,7 @@ from one image to the next, with the camera moving about one pixel.
 pixels per image 4500 -> 325), so the floor bake. A flat model face is lit
 from the bake of the floor under it, and the shader (`baked_light`, D41P)
 takes the floor chart's lit side or its unlit side by which side of the
-floor plane the fragment lies on. Blood lies on the floor (centred at
+floor plane the fragment lies on. Blood lies on the floor (centered at
 y -6144 here; D17AT measured splats within about 2 units, some slightly
 inside), so for each fragment that test was decided by the rounding of world
 positions recomputed from the view every frame. The tie lines are straight
@@ -78,7 +78,7 @@ every run.
 | fix, real display (windowed, 180 Hz) | 2128 | 0 of 39 |
 
 The remainder is texture crawl on lit texels; the matched frame sheets show
-no straight-edged switching. Blood colour with the fix (68.6, 3.6, 1.3),
+no straight-edged switching. Blood color with the fix (68.6, 3.6, 1.3),
 against Vanilla's (72, 6, 4) and D57F's accepted (62-69, 5-6, 2). Still
 view: 61 changed pixels a shot (Duke's body bob). Other blood: the D17AT
 fixtures (UI slot 7, wall and floor blood in a corner; UI slot 11, a

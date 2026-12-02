@@ -13,7 +13,7 @@ the original inventory screen are unchanged.
   (LBA 23943, 32768 bytes, sha256
   `54e16c1af6b63edcc5a7d92eefe45220b9921ebd0a41fa8047c92ebb5f18e1be`): a raw
   64 x 256 16-bit VRAM image uploaded to VRAM (960, 0), found by matching the
-  in-game VRAM texels against the disc's user data. Its 16-colour palettes
+  in-game VRAM texels against the disc's user data. Its 16-color palettes
   (CLUTs) are in the same file, column x = 1008.
 - The executable's HUD sprite table has 16-byte records (CLUT id, width,
   height, VRAM x, VRAM y). The draw routine for each record shows what it
@@ -42,7 +42,7 @@ the original inventory screen are unchanged.
 
 `recomp/tools/local/build_ttk_inv_icons.py` reads `/DATA/FONTS.RAW` from the
 prepared disc image (pinned hash) and the records from `SLUS_005.83`, renders
-each cell with its CLUT (PSX colour 0 transparent), clears the cell's opaque
+each cell with its CLUT (PSX color 0 transparent), clears the cell's opaque
 near-black background where it touches the cell border, trims, and writes
 `recomp/assets/ttk-inv-icons.pack` (TTKICO2: items 1, 2, 3, 5 plus the
 unchanged selection frame copied from the previous pack) and

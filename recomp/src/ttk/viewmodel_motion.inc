@@ -76,7 +76,7 @@ struct MotionTuning {
     double inertia_roll=0.35;   // roll degrees per unit of side lag
     double strafe_roll=2.0;     // degrees at running strafe speed
     // Bob, at walking amount 1 (running reaches 2): view units and degrees.
-    // Duke 3D's arc: lowest crossing the centre, rising to each side.
+    // Duke 3D's arc: lowest crossing the center, rising to each side.
     double bob_x=4.5, bob_y=4.0, bob_roll=1.2, bob_yaw=0.9, bob_pitch=0.5, bob_lag=0.35, bob_fire=0.35;
     // Run carry, at full weight.
     double carry_pitch=-1.5, carry_yaw=-1.0, carry_roll=2.5, carry_x=-3, carry_y=5, carry_z=-3;
@@ -364,7 +364,7 @@ static void motion_update(const double c[3][3]) {
     p[0]-=vertical*T.inertia_pitch+land*T.land_pitch; p[2]+=body[0]*T.inertia_roll;
     p[2]+=motion.strafe*T.strafe_roll;
     // Bob: one side sway per stride, one dip per step, lowest as the gun
-    // crosses the centre (Duke 3D's arc, the 2:1 ratio of every reference);
+    // crosses the center (Duke 3D's arc, the 2:1 ratio of every reference);
     // the gun lags the step by bob_lag radians. Firing eases it down so the
     // muzzle holds while shots leave.
     if(motion.bob_amount>0) {

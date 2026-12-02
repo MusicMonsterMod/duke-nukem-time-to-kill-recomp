@@ -109,7 +109,7 @@ the user's cards, `analysis/d08a18-use/t8.py`, `t9.py`)
   - animation 267, the holder's `+0x35` becomes 1, the held item clears;
   - weapon redrawn.
 - Same place with the Transport Room ID browsed: `wants 11 -> refuse`. CAN'T
-  USE THIS HERE shows at the top centre in the cheat style (full-window
+  USE THIS HERE shows at the top center in the cheat style (full-window
   capture `t10-e-notice.png`), and nothing changed.
 - Suites: `ttk-inventory-test`, `ttk-input-test`, `ttk-controls-test` (44
   groups; stubs added), Python 132 OK (10 skipped),
@@ -118,7 +118,7 @@ the user's cards, `analysis/d08a18-use/t8.py`, `t9.py`)
 Mockups: section 12 of the local picker
 (`recomp/analysis/d24a-fonts/ttk-font-picker.html`, built by `make_picker.py`).
 - A: the message on the item card, with the inventory left open.
-- B: a centred quote, as "USED STEROIDS" is shown, with the inventory closed.
+- B: a centered quote, as "USED STEROIDS" is shown, with the inventory closed.
 - C: both.
 - The success case adds no new text.
 

@@ -26,7 +26,7 @@ itself changed. It is separate from D19Q2's deliberately paused debug saves.
 
 ## Change
 
-- The input layer accepts explicit menu ownership/entry as acknowledgement of
+- The input layer accepts explicit menu ownership/entry as acknowledgment of
   Escape. It also ends the hold when an authenticated gameplay offer arrives
   after the Start pulse has expired and its freshness window has elapsed.
   A pulse consumed or merged around loading cannot disable recovery forever.
@@ -58,7 +58,7 @@ modified. Xvfb supplied real SDL keyboard/mouse events, with OpenGL and dummy
 audio; these are not physical monitor pacing or audible sound tests.
 
 - Incremental local-dev build, movie/math shard checks: pass.
-- `ttk-input-test`: pass, including no-gap Escape recovery, menu acknowledgement,
+- `ttk-input-test`: pass, including no-gap Escape recovery, menu acknowledgment,
   host-overlay/focus recovery, inert F10, no implicit tank input, explicit
   Legacy selection and selection surviving the host load notification.
 - `ttk-aim-test` with the owned EXE: pass.

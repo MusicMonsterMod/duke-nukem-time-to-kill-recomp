@@ -177,7 +177,7 @@ direction 165-168 ms; holds that switch between running and walking two or
 three times keep 166-168 ms (only reloads, 1.03-1.10 s, break the rhythm);
 crouching, crouch-walking, crouch-strafing and running jumps 160-175 ms.
 
-Original behaviour left alone: a run started against a wall plays Duke's
+Original behavior left alone: a run started against a wall plays Duke's
 wall-bump stumble (body 95), during which the gun drops through upper
 tracks 9 and 5 before raising again (15, 16); no shot can leave for about
 500 ms. Pacing resumes at 167 ms once the gun is up. EDuke32 has no such

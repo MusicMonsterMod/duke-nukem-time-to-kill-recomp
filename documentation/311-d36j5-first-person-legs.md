@@ -46,7 +46,7 @@ nonempty body overrides still select no ordinary body. No additional public CLI.
 - S: 109 profile/launcher tests pass, including schema-58 migration, invalid-value
   recovery, On/Off sidecar persistence, FOV retention and launcher propagation.
 - L: private 60-setting real-key menu run verifies row placement, Confirm Off,
-  cancelled On, confirmed Defaults On, Q return and third/first view return.
+  canceled On, confirmed Defaults On, Q return and third/first view return.
 - L: a subsequent real-mouse downward sweep and real-key menu run confirms
   visible legs at FOV 90, disappearance on confirmed Off and return on confirmed
   Defaults, with torso absent in all three inspected captures.

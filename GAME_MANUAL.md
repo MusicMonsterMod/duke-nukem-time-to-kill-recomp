@@ -76,7 +76,7 @@ Changing to **LEGACY** also sets **AUTO AIM ORIGINAL**, **RED DOT ON**,
 **AUTO AIM HITSCAN**, **RED DOT OFF**, **CROSSHAIR ON** and **JUMP MANUAL**. These are starting presets: you can
 adjust the individual settings afterward. Manual adjustments survive restarts
 and save loads; they reset only when you confirm a different control scheme.
-Cancelling the Controls page changes none of them.
+Canceling the Controls page changes none of them.
 
 Legacy uses original turning and aiming with the configured action bindings:
 W/S forward/back, A/D or Left/Right turn, Space jumps, left mouse fires/actions,
@@ -115,7 +115,7 @@ and enter four values, for example `2 windowed 0 linear`:
   copied by the desktop at every refresh (180 times a second on a 180 Hz
   display), which costs graphics time on top of the game's own; borderless
   or exclusive fullscreen is shown directly and avoids that cost (D23L).
-  A maximised window is still a window and is still copied; on a 180 Hz
+  A maximized window is still a window and is still copied; on a 180 Hz
   display the copy costs about 5% of a GTX 1080 Ti, the same as EDuke32's
   window of the same size.
 - **Window width**: `0` fits the window to your screen; otherwise 640-7680
@@ -249,8 +249,8 @@ AUTO's choice at launch) stays the same all through play: there is no drop to
 the original presentation and no step to every second or third refresh. Where
 a scene is too heavy for the computer, the game itself runs a little slower
 there instead (on the 2-core field laptop, 88-95% speed for a moment in the
-heaviest spots of a playtest), and those spots are the optimisation work. The
-paragraph below describes the earlier behaviour, still available for testing
+heaviest spots of a playtest), and those spots are the optimization work. The
+paragraph below describes the earlier behavior, still available for testing
 with `DNTTK_REPLAY_FLOOR=1 DNTTK_REPLAY_SHED=1` (a developer A/B).
 
 If the extra pictures (FRAME RATE 60 and up) slow the game itself down on your computer
@@ -378,12 +378,12 @@ The original PS1 character during movement is preserved; Vanilla keeps the
 original presentation.
 
 Since D17AM3 Modernized draws every wall, floor, prop and
-character itself at every distance, with the game's own colours, textures and
+character itself at every distance, with the game's own colors, textures and
 drawing order plus a depth test, so distant scenery no longer overlaps in the
 wrong order and nothing changes look at the distance where the old near and
 far drawing paths met. The sky, water, effects, weapon, HUD and menus keep
 their accepted handling. Wading through flooded areas, the water around Duke
-is now drawn instead of vanishing. A cause of extreme colour corruption (and
+is now drawn instead of vanishing. A cause of extreme color corruption (and
 a rare stop) just after loading a savestate is fixed (D20H).
 
 ### Geometry and texture precision (Modernized, OpenGL)
@@ -419,7 +419,7 @@ far as the PlayStation's depth range allows (65535 units, two to three times
 the original) and closes those distant seams; with geometry or texture
 precision `corrected` it also keeps thin distant surfaces.
 
-Outdoors, the original only draws neighbouring areas through their openings,
+Outdoors, the original only draws neighboring areas through their openings,
 so flying high with the jetpack showed pieces of the level popping in and out
 as you turned. With `extended`, outdoor areas you can see over the walls are
 drawn whole. Some spots stay black because the level has no scenery there.
@@ -491,7 +491,7 @@ progress stops when you switch to Classic. Vanilla always uses Classic.
 
 With **SECURITY MONITORS** set to **DUKE 3D** (the default), the game's
 security monitors look and work like Duke Nukem 3D's: each is a larger TV in
-the style of Duke 3D's own, with a warm grey bezel and a glass screen showing
+the style of Duke 3D's own, with a warm gray bezel and a glass screen showing
 SECURITY in olive letters, the feed's status and a blinking cursor. The
 screen gives off a soft olive light onto the wall around it. Use a monitor
 (the action button) and the camera view gets Duke 3D's camera frame: four
@@ -511,7 +511,7 @@ show the original monitors.
 
 While you watch any camera view, Duke does not fidget or say his impatient
 waiting lines (Modernized, either setting and renderer, D53B); his idle
-behaviour comes back as usual after you step back.
+behavior comes back as usual after you step back.
 
 ### Dynamic lights (Modernized, Polymorph, D41A, D41B, D41I, D41K, D41E)
 
@@ -521,7 +521,7 @@ saves):
 Every lighting effect (ENHANCED, RELIT, the lamps' baked light, LIVE
 SHADOWS, MODEL SHADOWS and GLOWS) currently needs **DRAW DISTANCE
 EXTENDED** (OPTIONS > ADVANCED, the default). With DRAW DISTANCE ORIGINAL
-they are all off, and OPTIONS shows their rows grey with "NEEDS DRAW
+they are all off, and OPTIONS shows their rows gray with "NEEDS DRAW
 DISTANCE EXTENDED" (making them work at ORIGINAL is backlog job D41V).
 
 - **ENHANCED** (the default): the dynamic lights below on top of the game's
@@ -578,7 +578,7 @@ effect plays on him he keeps his original look). Light rounds smoothly over
 characters and props instead of showing their flat facets, and lights only
 the side of a figure that faces it. Props (consoles, tables, machines, the
 subway train) brighten under a light as much as the walls beside them, and a
-strongly coloured light keeps its colour on them instead of washing to grey.
+strongly colored light keeps its color on them instead of washing to gray.
 LIGHTING ORIGINAL turns all of this off.
 
 The backtick console's `light mode enhanced|relit|original` switches
@@ -586,10 +586,10 @@ LIGHTING for the session without saving it (to compare; the menu saves).
 `light budget off` draws ENHANCED the old, slower way (live shadows and
 all) for the session, to compare; `light budget on` goes back.
 `light` places a warm test light above Duke where he
-stands; `light <r> <g> <b> [radius]` picks its colour (0 to 4 for each, 1 is
+stands; `light <r> <g> <b> [radius]` picks its color (0 to 4 for each, 1 is
 about as strong as a lamp) and reach (500 to 30000 units, 4000 by default),
 and `light off` removes the test lights. `light at <x> <y> <z> <r> <g> <b>
-[radius]` puts the test light at a world position instead (colour up to 32,
+[radius]` puts the test light at a world position instead (color up to 32,
 reach 100 to 30000), for measuring. `light smooth off` shows the
 faceted light on models for comparison until `light smooth on` (or the next
 launch), and `light fire off` / `light fire on` turns the fire lights
@@ -623,7 +623,7 @@ moving off` gives moving lights shadows again for a comparison (not saved),
 and `light shadows` shows their state.
 
 **OPTIONS > DISPLAY > LIVE SHADOWS** (LIGHTING RELIT; with ENHANCED the row
-is grey) sets how the edges of live shadows are drawn: the shadows of lamps that change while you play
+is gray) sets how the edges of live shadows are drawn: the shadows of lamps that change while you play
 (flickering, pulsing, traffic lights, lamps whose prop can break). The
 level's steady lamps are baked (see Baked lamps below) and keep their slightly
 soft edges whatever this says. It switches at once and is saved:
@@ -662,20 +662,20 @@ The launcher saves them with `--model-shadows on|round|off` (on is SHAPE) and
 `--glows on|off`.
 
 **Level lights.** Levels can also have placed lights of their own, "lamps":
-neon signs, lamps and coloured rooms cast real light on walls, props, enemies
+neon signs, lamps and colored rooms cast real light on walls, props, enemies
 and Duke, on top of the painted light. Every level has a first set, found
-automatically: one lamp per coloured pool of the painted light, and one at
+automatically: one lamp per colored pool of the painted light, and one at
 each glowing prop (EXIT and SECURITY signs, neon, tube lights, lit panels,
-lanterns) in its own colour. Lanterns flicker like flames; where the original
+lanterns) in its own color. Lanterns flicker like flames; where the original
 light ripples (the game's own animated light), its lamps ripple with it.
-Traffic lights light the street in the colour they show and flash with it:
-the amber lights on the kerb and the red ones over the road blink in turn, on
+Traffic lights light the street in the color they show and flash with it:
+the amber lights on the curb and the red ones over the road blink in turn, on
 the same frame as the lights themselves (levels 0, 5 and 9); the pulsing neon
 of level 29 pulses its light the same way. The amber warning lamp on every
 construction barricade lights its rails and the ground round it as it blinks,
 with a soft glow on the lamp while it is lit. The small caged lamps on the
 tunnel and corridor walls (levels 0, 5 and 9) light the wall and floor round
-them in their own colour, with a soft glow on the bulb. The two yellow globe
+them in their own color, with a soft glow on the bulb. The two yellow globe
 lamps on the posts at the top of the "Subway" stairs in level 0 cast a warm
 light over the posts, railings and buildings round the entrance, with a soft
 glow on each globe. The street lamp posts of the LA streets (levels 0, 5 and
@@ -726,7 +726,7 @@ pool keeps the size it has in its own room (in RELIT it no longer widens or
 narrows with the room Duke's camera is in); its strength still follows the
 room as before. Candles, flickering and pulsing lamps, traffic lights and
 lamps whose prop breaks still change live: traffic lights flash on the street
-and the walls around them in their own colour, in step with the light (D55A),
+and the walls around them in their own color, in step with the light (D55A),
 and a surface keeps up to six such lamps changing (the most any level needs).
 The first visit to a level works
 its map out in the background in a few seconds (the live lamps show
@@ -750,7 +750,7 @@ The backtick console edits them:
   crosshair (or number n). The selected lamp blinks for a moment.
 - On the selected lamp: `lamp move`, `lamp nudge dx dy dz` (y up is
   negative), `lamp color r g b`, `lamp radius R`, `lamp power K`, `lamp style
-  steady|flicker|pulse|candle|strobe|broken|signal` (`signal`: the colour
+  steady|flicker|pulse|candle|strobe|broken|signal` (`signal`: the color
   and flash of the prop the lamp is bound to, for a traffic light), or `lamp
   style wave [phase]
   [depth]` to follow the game's own animated light (phase 0 to 31, depth 0
@@ -766,7 +766,7 @@ The backtick console edits them:
   placed.
 - `lamp gate off` lets every nearby lamp light through walls again for the
   session (to compare); `lamp gate on` restores the rule.
-- In LIGHTING ENHANCED and RELIT, bright, strongly coloured parts of light
+- In LIGHTING ENHANCED and RELIT, bright, strongly colored parts of light
   fittings (neon tubes, lamp shades, lenses) and of signs (EXIT boxes, neon
   signs, lit panels) keep their own glow
   in a dim room. Other models (Duke, his weapons, pickups, enemies, doors,
@@ -862,7 +862,7 @@ Before, a row of barrels started one sound per barrel: twenty barrels took
 every sound channel the game has (so other sounds could not start) and the
 mix distorted. Vanilla and the Classic renderer keep the original sound. The
 backtick console's `chainsound off` / `chainsound on` compares the two for the
-session (`chainsound default` returns to the profile's behaviour).
+session (`chainsound default` returns to the profile's behavior).
 
 ### Portable steroids (Modernized)
 
@@ -883,7 +883,7 @@ stops them and keeps the new ones at full, ready for R (as in Duke 3D); typing
 Duke is dead does nothing.
 
 Steroids and armor are separate (D08A13). In the original, running steroids
-were also a shield: every hit Duke took was cancelled and cost the steroids
+were also a shield: every hit Duke took was canceled and cost the steroids
 1500 of their 9000 units (about 5 seconds each), so a few shots ended them
 early. With `portable`, steroids are only the timed effect: hits damage armor
 and health as they would without steroids, and the countdown keeps its own
@@ -930,11 +930,11 @@ that too, starting at 25. Savestates keep them; a level change ends them.
 [notes](documentation/132-d08a17-powerup-countdowns.md).
 
 While a power-up runs, Modernized also gives the whole screen a light tint,
-the way Quake colours the view for its power-ups (D36M), in each coin's own
-colour: gold for invincibility, violet for invisibility and the rose pink of
-the Double Duke coin's aura, about an eighth of the way to the colour
+the way Quake colors the view for its power-ups (D36M), in each coin's own
+color: gold for invincibility, violet for invisibility and the rose pink of
+the Double Duke coin's aura, about an eighth of the way to the color
 (`palfrom 8`). Two or three at once mix their
-colours. A hit flashes over the tint and fades back down to it; pickups do
+colors. A hit flashes over the tint and fades back down to it; pickups do
 not flash while a power-up runs (the coin itself included). The tint ends the
 moment the power-up does, including the Continue invincibility, and at once
 when Duke dies. It follows **SCREEN FLASHES** (REDUCED halves it, OFF removes
@@ -1608,7 +1608,7 @@ it all the way round Duke, look up the ladder or down to the floor, zoom with
 Alt+wheel, and press **V** to swing it back behind him. Climbing works as before
 (W/S up and down). On poles and chains **A** and **D** always take Duke left and
 right as seen on screen, whichever side you view him from. While he climbs the
-view is centred behind him even if you play over the shoulder (H); your
+view is centered behind him even if you play over the shoulder (H); your
 shoulder side comes back when he gets off. Turned toward the wall, ledge or
 bars he is holding, the camera stops in front of them and comes in close (Duke
 fades out) rather than passing into the wall (D08J3A). With global First Person selected,
@@ -1674,7 +1674,7 @@ Left/Right only turn him), and Vanilla keeps that.
 FIRST PERSON, idle gestures and holding the holster button for the original
 inventory keep the eye view. Inventory still suspends movement until release.
 
-**Idle behaviour (Modernized, D53B).** Leave Duke alone for about 10 seconds,
+**Idle behavior (Modernized, D53B).** Leave Duke alone for about 10 seconds,
 in walk or run mode, and he does what he did on the PlayStation. Any key,
 button, movement or mouse look counts as playing and resets that wait (a tiny
 bump of the mouse does not). **IDLE ANIMATIONS** in OPTIONS > GAMEPLAY sets
@@ -1697,7 +1697,7 @@ your input acts at once; a line he has started finishes. If the idle put his
 weapon away, your next input brings it straight back out, quicker than a
 normal draw. Holstering it yourself stays holstered. While you watch a camera
 or have the console open, he does not idle. With **DUKE TALK** off (SOUND),
-VOICE ONLY is shown grey and does nothing. Launcher: `--idle-animations
+VOICE ONLY is shown gray and does nothing. Launcher: `--idle-animations
 on|voice|off` (saved). Vanilla keeps the original, where a fidget plays to its
 end first.
 
@@ -2438,7 +2438,7 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
   The chosen slot's picture, era and save time (in the console's steel
   lettering) are shown beside the list.
   Enter asks LOAD THIS GAME?; Enter again loads it, Escape goes back.
-  Empty slots and saves from another build are greyed and cannot be chosen.
+  Empty slots and saves from another build are grayed and cannot be chosen.
   Slots saved before level names were recorded read SAVED GAME. Memory card
   saves are no longer offered here in Modernized; Vanilla
   (`run.py --vanilla`) keeps the original memory card LOAD GAME.
@@ -2464,7 +2464,7 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
   DELETE SAVED GAME: asks with the slot's name in steel lettering (NO highlighted); YES removes
   that save (and its picture) and the slot reads EMPTY, with DELETED SLOT NN
   below the list. If the files cannot be removed the slot is kept and the page
-  says SLOT NN COULD NOT BE DELETED. Saves from another build (greyed on LOAD
+  says SLOT NN COULD NOT BE DELETED. Saves from another build (grayed on LOAD
   GAME) can be deleted this way. Delete does nothing on an empty slot, and
   never touches memory cards.
 - **Startup:** the memory card check runs at full speed, so the title follows
@@ -2514,7 +2514,7 @@ the original's style:
 - **SOUND**: MASTER VOLUME, SOUND EFFECTS, MUSIC and SPEECH volume sliders, plus
   stereo / mono SOUND MODE and **DUKE TALK** (Modernized, D53B, like EDuke32's):
   OFF and Duke says nothing (his lines play silently, so nothing else in the
-  game changes); SPEECH then shows MUTED in grey and keeps its value for
+  game changes); SPEECH then shows MUTED in gray and keeps its value for
   when you turn him back on. Launcher:
   `--duke-talk on|off` (saved). Left/Right changes the highlighted value; CONFIRM
   applies and saves the page, CANCEL discards edits, and DEFAULTS resets the
@@ -2590,7 +2590,7 @@ returns to the original presentation); with the software renderer it says
 **NEXT LAUNCH**, like backend, resolution, filter, draw distance,
 geometry, textures, CPU speed, CPU timing, jetpack and steroids, which apply
 the next time you start the game. A new widescreen shape also reshapes a plain
-window (fullscreen and maximised windows show bars instead). Confirmed
+window (fullscreen and maximized windows show bars instead). Confirmed
 settings are saved to your profile when the game closes, the same settings
 `run.py` and `--settings` change. There is no profile choice here: Vanilla,
 with the original menus, is `run.py --vanilla`.
@@ -2690,7 +2690,7 @@ in a Linux shell:
 - Spaces before or after a command do not count, so a completed line runs
   as it is (` fps ` runs `fps`).
 
-**Colours in the console.** The command line is coloured as you type, so a
+**Colors in the console.** The command line is colored as you type, so a
 typo shows before you press Enter:
 
 - **gold** a command (`goto`, `spawn`, `level`), **cyan** a word that command
@@ -2700,12 +2700,12 @@ typo shows before you press Enter:
 - The word you are still typing (where the caret is) stays plain until it
   can no longer become a known word, so `goto ro` does not flash red on the
   way to `goto room`.
-- Replies use the same colours: your echoed command (a typo stays red there),
+- Replies use the same colors: your echoed command (a typo stays red there),
   the examples in `help`, `goto help` and `Try:` suggestions, with errors in
   soft red and usage hints and warnings in amber. Help's placeholders (`N`,
   `KEY`, `[radius]`) are a dim blue.
 - `help` lists the everyday commands; `help all` adds the developer ones.
-  Both come from the same list the colours use.
+  Both come from the same list the colors use.
 - Vanilla's console looks the same (it is a developer tool in both); its
   commands still refuse what Modernized alone does.
 
@@ -3005,7 +3005,7 @@ camera rules, without mouse look. Unplugging the pad leaves P2 neutral until
 reconnected. **TWO PADS** restores the existing two-controller setup below.
 
 
-Connect two SDL-recognised controllers, launch normally, and choose **TWO
+Connect two SDL-recognized controllers, launch normally, and choose **TWO
 PLAYER**. The first available controller drives player 1 and the next drives
 player 2. In menus, use D-pad/left stick to choose, Cross/A to confirm and
 Triangle/Y to go back. Each controller chooses its own character; confirm again
@@ -3086,7 +3086,7 @@ These work the way they do in Duke Nukem 3D / EDuke32, in one-player games:
   runtime menu. Vanilla (`run.py --vanilla`) keeps F6 as the port swap and has
   no quick keys.
 - Fixed (D20C, which also covers D20A): loading a save could sometimes show
-  scrambled textures or wrong colours (mostly in first person), and a save
+  scrambled textures or wrong colors (mostly in first person), and a save
   made just after a load could crash when loaded after a restart. Saves now
   carry the enhancement memory the picture depends on. Saves made by earlier
   builds also load cleanly, though the first frame after loading may be
@@ -3260,7 +3260,7 @@ Modernized messages and the developer console use Time to Kill's own fonts,
 taken from your disc when the game is built (no Duke Nukem 3D art):
 
 - **Messages** (cheats, notices, `MEDKIT 75%` and similar): TTK Big Italic in
-  the blue-silver "Console steel" colours with a dark navy shadow.
+  the blue-silver "Console steel" colors with a dark navy shadow.
 - **Console** (backtick): TTK Medium Italic, Console steel, with the same shadow.
 
 All text is shown in capitals, as in the original game. Both are drawn at half the overlay scale (1x at 1080p; the console canvas is 1280 wide), so they stay compact on large screens. A few symbols the TTK
@@ -3294,7 +3294,7 @@ choose **N Night vision**.
 
 In Modernized with the Polymorph renderer, the goggles show the world the way
 Duke Nukem 3D's night vision does: rooms keep their own light and shadow and
-take Duke 3D's green tint (browns and greys turn olive green, reds turn
+take Duke 3D's green tint (browns and grays turn olive green, reds turn
 yellow-orange, including the status bar), and every enemy glows a pale
 fluorescent green, unshaded, with its darkest parts brightest, so enemies stand
 out even in the dark. Your weapon and Duke himself keep their normal shading.
@@ -3468,7 +3468,7 @@ aim in Modernized view aiming:
 
 Profiles saved before this option that had auto aim off (the old default)
 switch to **HITSCAN** once, and so do the test builds' DUKE 3D and EDUKE32
-choices (both were the hitscan behaviour); afterwards your choice is kept. Vanilla always uses
+choices (both were the hitscan behavior); afterwards your choice is kept. Vanilla always uses
 the original game's aiming. The launcher accepts
 `--aim-assist eduke32|hitscan|off|original-lock` (saves the preference). The backtick
 console's `autoaim` shows the cone, and `autoaim 64` (in 2048ths of a turn
@@ -3491,13 +3491,13 @@ preference); terminal `--settings` uses **A Sidearm return**.
 
 ### Screen flashes (D39C)
 
-Modernized can flash the whole screen with a colour, the way Duke Nukem 3D
-does for hits and pickups: the picture jumps toward the colour, then fades
+Modernized can flash the whole screen with a color, the way Duke Nukem 3D
+does for hits and pickups: the picture jumps toward the color, then fades
 back smoothly over a moment. Turning off the god-mode cheat flashes, and so
 does any hit that actually hurts Duke (D39E):
 
 - **Shots, blows and most hits**: red, as in Duke 3D (`palfrom 32 32`). A
-  light hit, under 3% of health and armour together, is a softer red
+  light hit, under 3% of health and armor together, is a softer red
   (`palfrom 16 32`, Duke 3D's kick).
 - **Blasts**: red; a heavy one (15% or more, or a killing blast) is Duke 3D's
   strong RPG red (`palfrom 48 52`).
@@ -3528,7 +3528,7 @@ strong red above).
 
 - **ON** (the default): flashes at their full Duke 3D strength.
 - **REDUCED**: half as strong, and never more than a quarter of the way to
-  the colour. Durations are unchanged.
+  the color. Durations are unchanged.
 - **OFF**: no flashes are drawn.
 
 Confirm applies and saves the choice immediately. Vanilla never flashes. The
@@ -3617,7 +3617,7 @@ gadget switcher: one framed slot per key, crystal, paper or jewel the level asks
 for (the same list as the original Select inventory, without names the level
 never uses: GOLD AND GUNS's skeleton key, a second skeleton key in MINER 69ER
 and in FAMILY JEWELS, D08A48), with items you have not
-found yet as dim grey silhouettes, and "MISSION" and found/total at the bottom
+found yet as dim gray silhouettes, and "MISSION" and found/total at the bottom
 (green when everything is found). The selected slot's frame is blue, and a card
 at the top of the screen shows its name, type and FOUND or NOT FOUND YET. The
 first press opens on the item you last looked at; then **.** moves to the next
@@ -3629,7 +3629,7 @@ exactly what **E** there does: Duke puts his weapon away, takes the item out and
 uses it, and the original uses it up. Anywhere else, "CAN'T USE THIS HERE"
 appears (in the cheat-message style) and nothing changes; an item you have not
 found yet says "NOT FOUND YET". Once an item has been used at its lock
-(D08A19), it keeps its full-colour icon with a green tick in the strip and on
+(D08A19), it keeps its full-color icon with a green tick in the strip and on
 the card, the card says USED (in gold), it still counts toward found/total, and
 Enter on it says "ALREADY USED". Saves and savestates keep this; a new level
 starts clean. **[ / ]** switch to the gadgets. The
@@ -3640,8 +3640,8 @@ In a level without mission items (HOLY TERROR, GOLD AND GUNS and others),
 unchanged; the original L1/R1 sidesteps that comma/period used to send are
 unbound in Modernized (A/D strafe everywhere) and can be rebound.
 
-**Coloured key cards (D08A46).** In Modernized with the Polymorph world
-renderer, key cards use Duke 3D's colours so the two cards of a level never
+**Colored key cards (D08A46).** In Modernized with the Polymorph world
+renderer, key cards use Duke 3D's colors so the two cards of a level never
 look alike: the first card of a level (Subway Security Key, Warehouse Key,
 Gantry Key, Lab Key) stays blue, the second (Transport Room ID, Valve Key,
 Valve Room Key) is red, on the floor, in Duke's hand and in the mission
@@ -3649,9 +3649,9 @@ inventory. A third card slot, used by no level of the campaign, would be
 yellow. Doors and readers work exactly as before. The Classic renderer and
 Vanilla keep every card blue.
 
-**Coloured Family Jewels (D08A45).** In Modernized with the Polymorph world
+**Colored Family Jewels (D08A45).** In Modernized with the Polymorph world
 renderer, the three jewels of FAMILY JEWELS take the energy crystals'
-colours instead of all being pink: the first is blue, the second green and
+colors instead of all being pink: the first is blue, the second green and
 the third red, on the ground, in the mission inventory, in Duke's hand as
 he sets them into the nuke-symbol wheel and in the wheel itself. Picking them up
 works exactly as before. The Classic renderer and Vanilla keep them pink.
@@ -3677,7 +3677,7 @@ and goggles boxes show in their usual place left of the ammo box. With no
 gadget, there is no box. Vanilla is unchanged.
 
 Typed cheats stay silent until a completed result appears, horizontally centered
-at the top of the screen. Partial, invalid and cancelled entries display nothing.
+at the top of the screen. Partial, invalid and canceled entries display nothing.
 
 ### Crouch walking and running (Modernized)
 

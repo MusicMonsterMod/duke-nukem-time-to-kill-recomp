@@ -28,9 +28,9 @@ at 450 from that side is behind the surface.
 
 The other checks in the job:
 
-- Centred shoulder (D08J3 follow-up) against aiming: unchanged. With the
-  climb centring, the crosshair stays visible in every framed view; on the
-  bars Duke is centred below it. Not changed; raise it in play if the body
+- Centered shoulder (D08J3 follow-up) against aiming: unchanged. With the
+  climb centering, the crosshair stays visible in every framed view; on the
+  bars Duke is centered below it. Not changed; raise it in play if the body
   covers targets.
 - Aim leaving the gun arc: D08J6E (bars, chains) and D08J6F (ladder, wall,
   ledge swing-out) already turn or swing Duke; the camera keeps the view,

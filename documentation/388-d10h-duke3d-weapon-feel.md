@@ -47,7 +47,7 @@ be tested, iterating towards Duke 3D.
   units away, roughly on screen vertically) inside a horizontal cone of
   48/2048 of a turn either side of the view, about 8.4 degrees. For the
   pistol (`accurateAim`), with such a target the round goes exactly at the
-  enemy's centre with **no spread**; without one it gets a small random
+  enemy's center with **no spread**; without one it gets a small random
   spread (32/2048 angle, 256 height range).
 - Display: EDuke32 draws actors interpolated between the previous and the
   current tic (`smoothratio`), so what you see is at most one tic (0-33 ms)

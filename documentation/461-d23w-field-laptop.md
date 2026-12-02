@@ -155,21 +155,21 @@ CPU clock 2.4 GHz. (Its title loop and the WAD's demos were not usable:
 Where the GPU went, measured per render pass with Mesa's `INTEL_MEASURE`
 (120 frames, UI slot 8, real display): about 9.5-10 ms of GPU a frame, of it
 5-6 ms the scene and about 3.6 ms around it: a 1920x1080 copy of the drawable
-at every present for hold-last (1.0 ms), the widescreen centre copy over the
+at every present for hold-last (1.0 ms), the widescreen center copy over the
 full VRAM height (1.1 ms), a full clear of the window to paint its pillarbox
 bars (0.4 ms). The `frame_perf` present timer spans the swap and is not a
 drawing cost. Changes (framework `gpu_gl_renderer.c`, picture unchanged):
 
 - hold-last's drawable copy runs only while rewind is enabled or a netplay
   session is active, its only callers (`PSX_HOLD_CAPTURE=1` restores it);
-- the widescreen centre copy honours the band each caller passes, as replays
+- the widescreen center copy honors the band each caller passes, as replays
   already did (`PSX_WIDE_CENTER_FULL=1` restores the full height); the
   opening's 30 screenshots match the full-height copy row for row;
 - a letterboxed or pillarboxed present clears only the bars (screenshot bars
   read 0 on both sides);
 - developer `PSX_GL_BLIT_STATS=1` prints each blit site's count and pixels.
 
-Blits 2.21 -> 0.55 ms a frame, colour clears 0.84 -> 0.42 ms. The user's
+Blits 2.21 -> 0.55 ms a frame, color clears 0.84 -> 0.42 ms. The user's
 settings on the real display, 30 s walks, before -> after the pass: lowest
 tenth 56/55/55 -> 58/59/58 (UI slots 2/8/9), GPU busy 80/78/75% ->
 72/73/68%, "behind" seconds 2/4/1 -> 2/1/1, averages 59-60.

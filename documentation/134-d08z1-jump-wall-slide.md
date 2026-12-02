@@ -6,7 +6,7 @@ Status: **Done** (2026-10-08, user-accepted). Known follow-ups: D08Z2 (mantle po
 ## User request (2026-10-06)
 
 Duke should not lose his motion when bumping into a wall during a jump; the
-behaviour should be more like EDuke32, where Duke can jump into a wall without
+behavior should be more like EDuke32, where Duke can jump into a wall without
 consequence.
 
 ## What the original does (static analysis of the owned executable)

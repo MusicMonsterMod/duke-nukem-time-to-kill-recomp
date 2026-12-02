@@ -44,7 +44,7 @@ their pair). Fixed delays, strafe and turn, 180 Hz, about 1450 presents:
   about 4 s, p99; a single hitch is ignored).
 - Target delay = p99 pair age + current lead + one present period, clamped
   50-90 ms. 90, the old fixed value, is the ceiling, so a heavy scene can only
-  return to the old behaviour, never go later.
+  return to the old behavior, never go later.
 - The delay is slewed with elapsed time: at most 10% slower world clock while
   it grows and 3% faster while it shrinks, so the world never jumps back or
   forward. Startup uses 90 until 8 pair ages exist.

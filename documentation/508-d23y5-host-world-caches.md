@@ -59,7 +59,7 @@ Per frame at 56-62% of a 16.7 ms field the whole host world is about
 What each block's time is (leaf view, CODE):
 
 - `draw`/`emit`: corner positions in view space, the five clip planes, the
-  depth plane, subdivision, screen positions and colours rounded, packet
+  depth plane, subdivision, screen positions and colors rounded, packet
   words written to guest memory through the bus (`psx_write_word`, about
   1.7% in UI 2 alone). All of it follows the camera.
 - `world`: the mesh's vertices projected (GTE-exact), faces sorted into
@@ -109,7 +109,7 @@ rule and none was found (MEASURED). The final version has three bounds:
   `|n.x|` and compared only within 0.015 of it, then by `|n.y|` and
   `|n.z|` within 0.015.
   In code the faces are bucketed by `|n.x|` in steps of 0.015, so a pair
-  lies in one bucket or two neighbouring ones.
+  lies in one bucket or two neighboring ones.
 - Plane offset: the rule does not change when the origin moves, so offsets
   are taken from O, the first planar face's first corner:
   `e = n . (c0 - O)`. The rule needs b's first corner within 0.5 of a's

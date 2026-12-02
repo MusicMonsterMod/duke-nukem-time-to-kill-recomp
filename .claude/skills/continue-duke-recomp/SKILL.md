@@ -22,8 +22,8 @@ Read `MODERNIZATION_JOBS.md` as the canonical backlog, plus `documentation/00-st
 
 When the selection above is empty:
 
-- Present the current job IDs, short names and statuses, grouped by domain. Include all unfinished jobs; summarize completed and cancelled jobs separately.
-- Layout (user preference, 2026-10-20): one `###` heading per domain, then one bullet per job, `- **ID** - short name`, with any non-Todo status or blocking dependency in brackets after the name, e.g. `(**Blocked**)` or `(waits on D21)`. No tables and no several jobs crammed onto one line. After the unfinished release jobs, the `## Post-release (V2)` section, then a short `## Finished` section (Done count with recent IDs, Accepted-not-closed count, Cancelled IDs), then `## Suggested starting points` with two or three short bullets, then the question.
+- Present the current job IDs, short names and statuses, grouped by domain. Include all unfinished jobs; summarize completed and canceled jobs separately.
+- Layout (user preference, 2026-10-20): one `###` heading per domain, then one bullet per job, `- **ID** - short name`, with any non-Todo status or blocking dependency in brackets after the name, e.g. `(**Blocked**)` or `(waits on D21)`. No tables and no several jobs crammed onto one line. After the unfinished release jobs, the `## Post-release (V2)` section, then a short `## Finished` section (Done count with recent IDs, Accepted-not-closed count, Canceled IDs), then `## Suggested starting points` with two or three short bullets, then the question.
 - Jobs marked **Monitoring** wait on a user report (for example D07H, the red dot). List them with `(**Monitoring** - waits for your report)`, never suggest them as starting points, and do not investigate, build or test them until the user reports a recurrence or selects them with new evidence.
 - Jobs marked **V2** are held for the version after the first release (the board's Post-release (V2) table: the horde tier and the hidden levels). Do not mix them into the release domains: after the release jobs, give one `## Post-release (V2)` section with one compact line per family (IDs and a few words, no per-job bullets). Never suggest them as starting points; work on one only when the user selects it by ID.
 - Identify ready jobs from their dependencies and suggest a useful starting point. Explain any existing In progress job or blocker.
@@ -49,6 +49,12 @@ Test according to the selected acceptance criteria and regression risk. Distingu
 Update the job's table row and append a work-log entry to its section in `jobs/<category>.md` with implementation, evidence and remaining limitations; add a dated entry at the top of the current month's `jobs/log-YYYY-MM.md`; run `python3 scripts/ci/check_jobs.py`. Use Needs playtest when required gameplay acceptance remains unverified, Monitoring when a job stays open only to catch a recurrence, Blocked with a concrete reason when appropriate, and Done only when the job's actual criteria are met. Update status/handoff and focused engineering notes as needed; update `GAME_MANUAL.md` when player-facing behavior or controls change.
 
 Write with ASCII hyphen-minus `-` only; never U+2014 or U+2013.
+
+Write US English: in the repository (prose, comments, strings, commit
+messages) and in replies to the user. Kept names (environment variables,
+settings keys, console aliases, file names) stay unless a rename is agreed.
+`scripts/ci/check_spelling.py` enforces it through `check_repo.py`; real
+exceptions go in `scripts/ci/spelling-allow.txt` (D69, note 595).
 
 ## Writing about the user
 

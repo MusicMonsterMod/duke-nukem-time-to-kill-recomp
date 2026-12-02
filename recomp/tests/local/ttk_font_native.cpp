@@ -92,7 +92,7 @@ int main(int argc,char**argv) {
         assert(ttk_font_layout_console(line,3,1024,64,1264,xs,ws,rs,n,&lh,&top)==1);
         ttk::modern=true;
     }
-    {   // D26L4: console rows keep their indent and honour tab stops; other text is unchanged.
+    {   // D26L4: console rows keep their indent and honor tab stops; other text is unchanged.
         int xs[200],ws[200],rs[200],lh=0,top=0;
         std::vector<uint32_t> a(1280*128),b(1280*128);int aw=0,ah=0,bw=0,bh=0;
         // Menus and cards still drop leading spaces.

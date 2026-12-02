@@ -1,7 +1,7 @@
 # Full 16x16 HUD item icons (kept)
 
 The user's first versions of the medkit, steroids and power-up coin icons, drawn
-to the full 16x16 edge, with their 15-colour reductions. D08A21 (2026-10-08)
+to the full 16x16 edge, with their 15-color reductions. D08A21 (2026-10-08)
 replaced the active icons in `assets/ui/items/` with 14x14 art inside the 16x16
 canvas, so nothing touches the HUD box frame. These are kept for a future
 interface where full-size icons fit better. Nothing in the build reads them.

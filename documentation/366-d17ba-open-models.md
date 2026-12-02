@@ -45,11 +45,11 @@ skip the back-face cull and are drawn from both sides:
    the edge is not at the model's base (its lowest corners, standing on the
    floor). Double-sided faces do not close a model.
 2. **Inner face.** Of an open model, a one-sided face gets its back side when
-   that side faces the model's centre (an inner wall; a flat panel or sign
+   that side faces the model's center (an inner wall; a flat panel or sign
    does not), it is opaque, and no opposite-facing face lies within 8 units
    of its plane (a back-to-back panel, which would fight it).
 
-The inside shows the face's own texture, colour, ordering slot and host depth,
+The inside shows the face's own texture, color, ordering slot and host depth,
 so a back side stays behind the model's front faces and behind nearer walls.
 The result is cached per mesh with a checksum of its corner positions and
 face corner lists, so a level load that reuses the address rebuilds it.
@@ -107,7 +107,7 @@ No framework change and no regenerated code.
 - The user confirmed the barrel in game; the other 412 models were checked
   only through the sweep and 48 sample shots.
 - The inside uses the outer texture and lighting; a decal on the outside
-  (the barrel's grey spot) shows mirrored on the far inside wall.
+  (the barrel's gray spot) shows mirrored on the far inside wall.
 - Actors keep the original cull (open limb ends stay open, as before).
 - A model whose opening is at its base is treated as closed; a prop hanging
   from a ceiling with an open top counts as open, which costs draws but shows

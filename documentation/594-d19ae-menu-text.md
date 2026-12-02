@@ -20,7 +20,7 @@ screen; 1.5 picture pixels per unit at 1024 x 576):
 - Many labels, values and descriptions read as abbreviated or cryptic (FPS,
   FOV, DEG, VSYNC, TTK, P1 / P2, REC FRAME, J, R, MARKER, MASTER, MODE).
 
-No row's key, saved value, console command or behaviour changed: only the
+No row's key, saved value, console command or behavior changed: only the
 `label` / `desc` / choice label text and three hint lines. The setting keys
 (`fps`, `vsync`, `security_monitors` value `ttk` and so on) are unchanged.
 

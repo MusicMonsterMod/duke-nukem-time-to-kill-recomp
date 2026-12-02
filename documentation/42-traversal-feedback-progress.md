@@ -94,7 +94,7 @@ original media or generated C. Source repository is `recomp/`; root docs are sep
 
 ## D08G2 implemented, verification underway
 
-- `src/ttk/pc_input.cpp` no longer publishes partial/cancelled cheat text. Parser,
+- `src/ttk/pc_input.cpp` no longer publishes partial/canceled cheat text. Parser,
   pending command and reset behavior unchanged. Results use a centered OSD API.
 - Runtime header/host OSD/GL changes are preserved as ordered patch
   `patches/time-to-kill-zzzzz-centered-quotes.patch`. Ordinary toasts, FPS/status,

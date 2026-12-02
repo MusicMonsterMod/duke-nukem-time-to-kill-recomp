@@ -12,7 +12,7 @@ note or user report, cited below, or is marked unverified.
 | --- | --- |
 | **U** | User playtest report (date and job cited) |
 | **A** | Automated or offscreen run by an agent (job/note cited) |
-| **I** | Inferred from code/data research; no run of that behaviour |
+| **I** | Inferred from code/data research; no run of that behavior |
 | **-** | Unverified |
 | n/a | Does not apply to this level |
 
@@ -56,7 +56,7 @@ Out of campaign scope (D22N): challenge stages 21-26, two-player arenas
   5% of the emulation thread on the one measured route (fast timing, slot 9,
   150%). No per-level dispatch or interpreter counters exist yet (D22G).
 - **Saves (A, D19Q/D20/D26A/D20B):** SAVE GAME / LOAD GAME savestates work as
-  a system. D26A saved in level 1, travelled to level 5 and loaded back into
+  a system. D26A saved in level 1, traveled to level 5 and loaded back into
   level 1 with controls active. D20B saved the level-complete statistics
   screen for level 0, and its load continued to level 1. In Modernized, no
   game save is written to the memory card ([note 179](179-d20b-statistics-screen.md)).
@@ -120,7 +120,7 @@ boss levels name no mission items, so D22H still has to check their gates
 3. Level 1: D22A's arrival had movement, aim, fire, pause and view checks (A,
    user accepted it as playable, 2026-10-04). Its exit was not recorded.
 4. Level 2: D29 recorded the bank-vault notes as a legibility problem, not a
-   blocker (D29 cancelled 2026-10-30, covered by the D08A5 mission inventory).
+   blocker (D29 canceled 2026-10-30, covered by the D08A5 mission inventory).
 5. The user loads private saves in these levels (renderer jobs D17W level 3,
    D17X/D17AN level 6, handoff slot 5 LEVEL09). That shows the saves load. It
    does not audit their state.

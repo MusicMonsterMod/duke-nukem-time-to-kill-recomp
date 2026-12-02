@@ -37,7 +37,7 @@ only (the weapons as described plus the Buffalo rifle), off, and original.
   whose D22D beam lock becomes the auto aimed enemy. Throws (1, 2, 12-14)
   keep their lob; EDuke32 never aims a pipe bomb.
 - Profile schema 70: a schema 69 `eduke32` (revision 2) and `duke3d`
-  (revision 1) meant the hitscan behaviour and become `hitscan`; a schema 70
+  (revision 1) meant the hitscan behavior and become `hitscan`; a schema 70
   `eduke32` is kept. A `duke3d` in a menu sidecar or settings is read as
   `hitscan`. Revision 2's quiet rename is replaced by this migration.
 - Evidence: `ttk-aim-test` (EDUKE32 aims 3-8, 11, 28, 29 and never throws
@@ -100,7 +100,7 @@ room did not change), so the in-game check at the strippers is the user's.
   angle, with a forward distance (along the facing) above 512, the nearest by
   that distance first; "on screen" vertically:
   `|scale(dz, 10, dist) - (horiz - 100)| < 100`, that is a slope within
-  100/160 = 0.625 of the view's; and `cansee` from the enemy's centre to the
+  100/160 = 0.625 of the view's; and `cansee` from the enemy's center to the
   player's eye.
 - The pistol (`accurateAim`) then goes exactly at the target with no spread;
   the shotgun and chaingun aim at it and add their spread.

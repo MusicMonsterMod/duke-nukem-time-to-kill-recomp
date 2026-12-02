@@ -116,7 +116,7 @@ weapon matrix, which follows the camera, and the copy's differs. Not
 explained; listed below.
 
 **Bit 1048576: the line effect run alone (D23N3).** Mono lines (GP0
-`0x40`, colour `045681`, ends 1-3 units apart; UI 8, 2 of 191 jobs):
+`0x40`, color `045681`, ends 1-3 units apart; UI 8, 2 of 191 jobs):
 CONFIRMED, store PCs `0x8008fd80-0x8008ff24` in `0x8008f71c`, called by
 `0x8008ffc4` (camera, `0x800d2210`; 48-byte frame; the camera render's
 call at `0x8002e7fc`) after its transform (ra `0x80090068`); linked by

@@ -88,7 +88,7 @@ level's own data, cheap, no files. Small code change in
 the pieces that sit against the camera room's boundary (within a wall
 thickness, facing it): they are the far skin of a wall the camera room
 already draws. Complements A for raised views where the outer skin still
-pokes above the inner one. Needs care for genuine neighbours (a tower
+pokes above the inner one. Needs care for genuine neighbors (a tower
 standing next to the wall).
 
 **C. A visibility rules file (the user's idea).** Per level, a small list of
@@ -128,7 +128,7 @@ The user chose option A.
 **Rule.** `open_sky_clear` (`draw_distance.inc`) takes an eye slack. Polymorph's
 host selection (`host_vis_select`) passes it; Classic's open-sky caller does
 not and is unchanged. A sight line to an over-wall room's piece now also needs
-the **eye** to be no more than the slack (1024 units, about one storey) below
+the **eye** to be no more than the slack (1024 units, about one story) below
 the camera room's wall top where the line leaves the room. Where no piece
 stands at that point, the highest camera-room piece within 1024 of it counts;
 a target inside the camera room's footprint is gated by the pieces around the
@@ -151,7 +151,7 @@ live frame decide alike.
 
 - **Slot 12 courtyard.** The saved view matches the game's own room list
   (`shots/a-still/cmp.png`); a full turn admits only room 8 and its portal
-  neighbours (rooms 2, 3, 4 and 22 no longer appear). Clean battlements at
+  neighbors (rooms 2, 3, 4 and 22 no longer appear). Clean battlements at
   180 Hz first person, third person and FOV 120 (`shots/a-180-all.png`,
   `shots/a-tops.png`). Gate off (`DNTTK_OVER_WALLS_EYE=-1`) still admits
   rooms 2, 3, 4 and 22.
@@ -223,7 +223,7 @@ Executable `f52724f03a01672b6b9abf00a2c2668562bf6111db220ae2b2b373801691bcc3`. C
 to the game's own room list (as in round 1).
 
 Developer: `DNTTK_OVER_WALLS=0` (none), `all` (every sky room, the
-pre-D17BB behaviour), default region; console
+pre-D17BB behavior), default region; console
 `hostvis walls off|region|all|default` (main process only). Debug object
 `draw_distance.host_visibility.region_skipped` counts skipped rooms. Round 1
 measured: jetpack hover over the moat keeps the moat, banks and outer walls;
@@ -236,7 +236,7 @@ at 56 of 168 views with no lost geometry in those).
 
 From the stable roof (room 8, eye Y 2368) a V-shaped notch in the far wall
 shows the black mountain backdrop (`missing-zoom.png`). It is the south
-wall continuing into the neighbouring courtyard, room 22 pieces 0 and 3
+wall continuing into the neighboring courtyard, room 22 pieces 0 and 3
 (their tops at Y -2048). Room 22 comes through a portal (via room 23), so
 only its pieces inside that portal's screen rectangle are drawn; the wall top
 above room 8's wall lies outside it. The game's own room list shows the same

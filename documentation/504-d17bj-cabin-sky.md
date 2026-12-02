@@ -41,7 +41,7 @@ person:
 
 | Views (8 yaw steps each) | Black pixels with the sky off | Black that became sky |
 | --- | --- | --- |
-| Cabin shaft, view levelled | 0.00-1.19% | All of it: the shaft opening, nothing else |
+| Cabin shaft, view leveled | 0.00-1.19% | All of it: the shaft opening, nothing else |
 | Lava cavern beside the cabin, looking down | 0.30-0.63% (stone seams) | 0 pixels |
 | Level start (`level 3`), timber tunnel | 2.78-10.40% (dark texels, tunnel end) | 0-8 pixels |
 
@@ -51,7 +51,7 @@ The black seams and tunnel ends are drawn dark texels, not background.
 
 | Check | Result |
 | --- | --- |
-| Cabin, first person 180 and 120, third person 180 | The opening shows the borrowed sky (fill colour with the slow clouds); 0.00% black pixels. |
+| Cabin, first person 180 and 120, third person 180 | The opening shows the borrowed sky (fill color with the slow clouds); 0.00% black pixels. |
 | Start shaft (D17AO1's UI slot 11 copy) | Unchanged: Duke Hill's clouds through the painted opening. |
 | Level 2 save | Not a painted-sky level; the rule does not apply. |
 | 180 Hz cost, start tunnel (sky now drawn with no opening in view) | On: 59.88 fields/s, 1442 distinct images in 8 s, 0 misses. Off (`DNTTK_SKY_BORROW=0`): 60.0, 1441, 0. |
@@ -67,7 +67,7 @@ Executable `dadfbdea2c1a365654b63b4c817e8ccf70a5442edb827f6ac22076ceb7e0e544`.
 - Verified offscreen on the desktop GPU; the user accepted the result.
 - Survey: three areas, 24 views. Other GOLD AND GUNS rooms were not visited; any
   other true opening there now also shows the sky (intended), and any pit or
-  void open below would show the sky's fill colour instead of black.
-- The sky seen through this shaft is mostly the fill colour with faint clouds,
+  void open below would show the sky's fill color instead of black.
+- The sky seen through this shaft is mostly the fill color with faint clouds,
   as at the start shaft (Duke Hill's clouds sit 10-31 degrees above the
   horizon; the D17AO1 deck covers overhead).

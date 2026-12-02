@@ -26,7 +26,7 @@ is counted against whether the two runs' streams were identical.
 **Result.** UI 5, 60 s: 109 of 736 second runs differed, and the one object
 changed in all 109 was `prop_glow_quads` (in 20 of the 627 identical ones):
 the jobs that differ are those that draw D41L's prop glows (the stove's
-embers, the chandelier's flames and halos), whose colours and sway follow
+embers, the chandelier's flames and halos), whose colors and sway follow
 the draw clock (`prop_lights.cpp`, `now_ms`).
 
 **Cause.** A worker job holds one draw clock and pins the lamp bake table

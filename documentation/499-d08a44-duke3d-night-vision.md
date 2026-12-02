@@ -25,15 +25,15 @@ EDuke32 source (r10669, local `research/eduke32`):
   goggles on and charged, every enemy (`A_CheckEnemySprite`), any sprite flagged
   `SFLAG_NVG`, player sprites and dummy players get `t->pal = 6` and
   `t->shade = 0`: palette lookup 6, drawn at full brightness.
-- `screens.cpp`: for hightile (true-colour replacement art) Polymost multiplies
+- `screens.cpp`: for hightile (true-color replacement art) Polymost multiplies
   the screen by (208, 255, 192) instead; 8-bit art uses the palette itself.
 
 The data (the user's own DUKE3D.GRP, read locally, nothing shipped):
 
-- SLIMEPAL is the base palette with green raised per palette ramp: greys and
+- SLIMEPAL is the base palette with green raised per palette ramp: grays and
   blues about +20 to +50, red-browns raised toward their red, the yellow, orange
   and fire ramps unchanged.
-- Lookup 6 maps each colour's position in its 16- or 32-entry ramp onto one
+- Lookup 6 maps each color's position in its 16- or 32-entry ramp onto one
   green ramp (indices 96-127): the darkest position becomes the brightest
   pale lime (178, 255, 121), the brightest becomes black. Enemies therefore look
   like a pale-lime negative, which shade 0 keeps bright in any light.
@@ -50,7 +50,7 @@ sprites and toggles `heat_on` every 4 s, captured losslessly.
 
 | EDuke32 enemies under night vision (enemy pixels, 7586) | Value |
 | --- | --- |
-| Mean colour | (155, 188, 96) |
+| Mean color | (155, 188, 96) |
 | Luminance 5 / 25 / 50 / 75 / 95 % | 39 / 160 / 186 / 199 / 209 |
 | R/G, B/G | 0.830, 0.496 |
 | Correlation with the unlit brightness | -0.33 (the negative) |
@@ -60,27 +60,27 @@ sprites and toggles `heat_on` every 4 s, captured losslessly.
 Traced in the executable (generated code, read only):
 
 - While player+0x224 bit 0x80000 is set, the player update calls 0x80040dd8
-  every frame. It stores one flat colour in 0x800c0bb8 (0x8000, green 128, or
+  every frame. It stores one flat color in 0x800c0bb8 (0x8000, green 128, or
   0x7000 on frames where the hblank counter is odd: a flicker), sets
   0x800c270c and stores 0x00305030 in 0x800c0bcc (never read).
 - Every 3D renderer uses 0x800c0bb8 in place of its vertex light: rooms
   (0x80062b48, 0x80037778: context +0x50 bit 2, +0x54), props and actors
   (0x8003177c, 0x80031d10), Duke, his held item and weapon meshes, the sky and
-  the water grid. The small-model face walk 0x8002d848 pins its colour to it
+  the water grid. The small-model face walk 0x8002d848 pins its color to it
   through 0x800c270c. Textures therefore show only their green and the level's
   darkness is gone. HUD and 2D are untouched; enemies get no special treatment.
-- 0x8002e850, after the frame's draw, clears the colour.
+- 0x8002e850, after the frame's draw, clears the color.
 
 ## Design
 
 Three cheap parts, all Modernized and Polymorph only:
 
 1. **No flat green.** At the composition entry 0x80026164 (frame_replay,
-   before the frame is published to the redraw workers) the goggles' colour
+   before the frame is published to the redraw workers) the goggles' color
    (only the values 0x8000 / 0x7000) and 0x800c270c are cleared, so the world,
    Duke and his weapon draw with their own light, as in Duke 3D. The native
    charge, toggle, sound and saved state are untouched.
-2. **The world colour** is a colour lookup applied by the picture's own present
+2. **The world color** is a color lookup applied by the picture's own present
    draw (no extra pass). Shipping a table derived from Duke 3D's palette was
    avoided; the table is generated from our rule: only green changes,
    G' = G + max(0, w . (1, L, L^2, (R-G)+, (B-G)+, (G-R)+, R(1-B), B)), display
@@ -90,10 +90,10 @@ Three cheap parts, all Modernized and Polymorph only:
    shader: unshaded and unlit, the texel's luma inverted onto a pale-lime ramp,
    p = clamp(1 - 1.4 L, 0, 1), piecewise linear through (0, 0, 0),
    (69, 65, 40), (142, 138, 85), (174, 202, 105), (178, 255, 121). The ramp's
-   colours are measured from lookup 6's target ramp; the gain 1.4 is matched to
+   colors are measured from lookup 6's target ramp; the gain 1.4 is matched to
    the EDuke32 capture (below).
 
-| World colour model, user's clip, held-out frame pair | Green error, all / bright pixels |
+| World color model, user's clip, held-out frame pair | Green error, all / bright pixels |
 | --- | --- |
 | No change | 12.4 / 20.5 |
 | Polymost's hightile tint (208, 255, 192) | 12.4 / 20.5 |
@@ -197,7 +197,7 @@ run, graphics CUSTOM so AUTO does not fall to 60 offscreen):
 The first build cost about 1.5 points with the goggles off although the remap
 never ran (the D41F1 effect); with the remap in its own programs the goggles-off
 cost is gone and the look costs nothing measurable (run-to-run spread about
-1.3 points). ORIGINAL is cheaper because the flat colour skips the vertex light.
+1.3 points). ORIGINAL is cheaper because the flat color skips the vertex light.
 
 Suites: Python 260 tests OK (2 skipped), `ttk-near-test` with the owned
 executable (new D08A44 group: a creature's host vertices carry the remap with
@@ -210,9 +210,9 @@ fixture), so that failure predates D08A44; `ttk-aim-test` does not link
 
 ## Limits
 
-- Matched shots are numerical (colour statistics of enemy pixels, the world
+- Matched shots are numerical (color statistics of enemy pixels, the world
   model against the user's clip), not the same scene: TTK and Duke 3D share no
-  map or art. The look needs the user's judgement in play.
+  map or art. The look needs the user's judgment in play.
 - TTK's red-brown towns read olive-gold rather than strongly green, because the
   measured Duke 3D transform turns reds toward yellow (its own red ramps do the
   same). The rule's weights are easy to change if a greener world is wanted.

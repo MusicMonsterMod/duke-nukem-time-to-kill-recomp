@@ -147,7 +147,7 @@ The exact owned LEVEL00 overlay SHA-256 is
 `f38747adab56fa69347a1b8488a1a25e093a1f428232250d299fd50266568508`.
 Its `800cc14c` interaction dispatcher selects by object byte `+34`.
 Candidate kind 4 sets bit `8` in `800dd878` and requests an actor animation.
-Candidate kind 24 toggles object byte `+35` and darkens room/object colours.
+Candidate kind 24 toggles object byte `+35` and darkens room/object colors.
 The lights-off branch at `800cc580` requires `(flags & 0x408) == 8` before it
 sets `0x400`, places the object from `800d257c` on handler 43, schedules it,
 plays sound and increments the player's secret count at `+3b0`.

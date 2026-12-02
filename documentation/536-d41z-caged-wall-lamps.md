@@ -44,12 +44,12 @@ saves and settings before and after (unchanged).
 `recomp/src/ttk/prop_lights.cpp` (D41L prop lights), the D41X/D41Y way: one
 rule found by model data, no per-level data.
 
-- `cage_mesh()` recognises the model (26 vertices, first (0, 100, -3), last
+- `cage_mesh()` recognizes the model (26 vertices, first (0, 100, -3), last
   (-43, -99, 31)); kind `prop_light_cage`.
 - The prop scan gives each caged lamp a steady light 90 units before its
   bulb (model (0, 0, -90)): strength 0.8, radius 1600 (Relit multiplies by
   the level's lamp gain and reach as for every prop light).
-- Colour from the lamp's own texture (`cage_colour`, once per model per
+- Color from the lamp's own texture (`cage_colour`, once per model per
   scan): the mean of the model's texels with a channel at 0.4 or more, read
   from VRAM through each face's CLUT, scaled to the brightest channel and
   raised to the power 1.5. Measured: pale lamps 1.00 0.99 0.60, the red lamp
@@ -59,14 +59,14 @@ rule found by model data, no per-level data.
   no second light. While a new level's lamps are not loaded yet the lamps
   wait and the scan repeats ten frames later.
 - A soft halo over the bulb (the neutral halo, 300 across, level 60, in the
-  bulb's colour; drawn extras, near-clip object path), red lamps included.
+  bulb's color; drawn extras, near-clip object path), red lamps included.
 - D54: a lamp marked broken loses its light (`caged lamp light goes out`).
 - `lamp signs` skips the model (`prop_light_lit_mesh`), so a custom level's
   sign scan does not add a second lamp; `lamp props off|on` includes it.
-- Developer: `DNTTK_PROP_LIGHT_CAGE="r g b strength radius"` (the colour
+- Developer: `DNTTK_PROP_LIGHT_CAGE="r g b strength radius"` (the color
   only when the texture cannot be read), `DNTTK_PROP_CAGE_AT="z"`,
   `DNTTK_PROP_CAGE_HALO="size level"`; `DNTTK_PROP_LIGHT_TRACE=1` prints the
-  counts and each model's colour.
+  counts and each model's color.
 - The light needs LIGHTING ENHANCED or RELIT (DYNAMIC LIGHTS); the halo is a
   Modernized Polymorph prop extra. LIGHTING ORIGINAL, Vanilla and Classic:
   unchanged.

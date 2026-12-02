@@ -26,7 +26,7 @@ void lamp_bake_floor_stage(const LampFloorGrid& g);
 // (TTK's y grows downward); 0 when none.
 uint32_t lamp_bake_floor(float x,float y,float z);
 // D41S: the exact height of the nearest floor at or below (x,y,z) in its own
-// cell only (no neighbours: a ledge's edge must not count), in *floor_y, and
+// cell only (no neighbors: a ledge's edge must not count), in *floor_y, and
 // that floor's slope (dy/dx, dy/dz) in slope[0..1]; 0 when none.
 uint32_t lamp_bake_floor_height(float x,float y,float z,float* floor_y,float* slope=nullptr,bool ring=false);   // ring: the eight cells around when its own has none
 }

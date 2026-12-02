@@ -1,13 +1,13 @@
-// D08A46: Duke 3D-style coloured key cards (Modernized with Polymorph;
+// D08A46: Duke 3D-style colored key cards (Modernized with Polymorph;
 // DNTTK_KEYCARD_COLOURS duke3d by default, original keeps every card blue).
 // Included in modern_controls.cpp after night_vision_look.inc. Note 500.
 //
 // Every key-slot key in TTK is one object: a flat textured quad (model 420,
 // one FT4) whose 32 x 24 4-bit texture is a blue radiation-symbol card drawn
-// with a 16-colour blue ramp. The mission slot decides the colour, as Duke
+// with a 16-color blue ramp. The mission slot decides the color, as Duke
 // 3D's blue, red and yellow cards: type 153 (inventory item 6) stays blue,
 // type 154 (item 7) is red and type 155 (item 8) yellow. The held card (Duke's
-// equipment 1 or insertion pose 266, item +0x3b9 7 or 8) takes the same colour. The red and yellow
+// equipment 1 or insertion pose 266, item +0x3b9 7 or 8) takes the same color. The red and yellow
 // ramps (ours, index for index as bright as the blue one) sit in the second
 // texture bank; the card's polygons keep their retail texels and read only
 // their palette from there (near_clip, PSX_MOD_HOST_CLUT_BANK). Door logic,
@@ -35,7 +35,7 @@ bool keycard_colours_on() {
 void keycard_paint_bank(uint16_t* bank) {
     for(int c=0;c<2;++c) for(int i=0;i<16;++i) bank[(size_t)keycard_clut_y*1024+keycard_clut_x[c]+i]=keycard_ramps[c][i];
 }
-// 1 red, 2 yellow, 0 blue or not a card: the colour of a mission key slot.
+// 1 red, 2 yellow, 0 blue or not a card: the color of a mission key slot.
 static int keycard_colour_of_item(unsigned item) {return item==7?1:item==8?2:0;}
 // The card texture as the game holds it now (model of type 153), so a level
 // whose VRAM places it elsewhere is followed: CLUT, page and UV rectangle.

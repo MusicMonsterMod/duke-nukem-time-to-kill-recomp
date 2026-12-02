@@ -25,7 +25,7 @@ PNG export.
 **PC CONTROLS** gains a third row, **KEY BINDINGS: >** ("THE KEY OR MOUSE
 BUTTON FOR EACH ACTION. CONFIRM OPENS THE LIST"). Enter opens:
 
-| Part | Behaviour |
+| Part | Behavior |
 | --- | --- |
 | Heading | KEY BINDINGS (menu font, gold), DEFAULT (Square / V) on the heading line |
 | List | 43 actions under MOVEMENT, WEAPONS, ITEMS, CAMERA, ORIGINAL CONTROLS; compact layout (14 apart, 9 visible, scroll mark); `LABEL: KEY`, cursor label blue |

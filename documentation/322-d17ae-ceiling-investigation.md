@@ -7,7 +7,7 @@ The backface-cull removal described in the next sections was later reverted.
 
 Current UI slot 11 maps to `state_800AB6FC_slot10.pst` under
 `recomp/saves/local-play/openbios/`. Testing uses private copies. The saved
-view is inside a wood-panelled entrance, looking through an open doorway below
+view is inside a wood-paneled entrance, looking through an open doorway below
 a red EXIT sign.
 
 ## Symptom
@@ -63,7 +63,7 @@ have a PSX counterpart for world geometry.
 
 Removed the backface cull check from `world()` in `near_clip.cpp` (formerly
 line 920). `host_candidate` world faces now always proceed to emit, matching
-the PSX world renderer's behaviour.
+the PSX world renderer's behavior.
 
 Removed code:
 ```cpp
@@ -209,7 +209,7 @@ Private copy of the new slot 11, offscreen, 16:9:
   90 and 120, while walking forward and back, and with
   `DNTTK_NEAR_CLIP=0`. Neither D17AE edit causes or fixes it.
 - A GP0 frame dump (`PSX_FORENSICS=1`, `gpu_frame_dump`) at the save view,
-  pixel (-14,-35) from the projection centre (native capture pixel 242,85),
+  pixel (-14,-35) from the projection center (native capture pixel 242,85),
   shows the header quad (seq 40891, op 0x3C, src `0x000F4FB8`) drawn and then
   the post quad (seq 40894, op 0x2C, src `0x000F573C`) drawn three packets
   later over it. Both packets are game-built in ordinary RAM, not host
@@ -238,7 +238,7 @@ Probe: `recomp/analysis/d17ae/gp0probe.py`; coverage helper
   corners receives their view depth through `psx_mod_gpu_host_vertex_coverage`
   (native UVs kept; perspective weight only when corrected textures are on,
   as for existing depth-only faces).
-- Packets, OT slots, colours and UVs are unchanged. Translucent packets,
+- Packets, OT slots, colors and UVs are unchanged. Translucent packets,
   sprites and other unmatched packets, sky, water, the first-person layer,
   Duke's body and Vanilla keep painter order.
 - The world backface cull removed earlier is restored.

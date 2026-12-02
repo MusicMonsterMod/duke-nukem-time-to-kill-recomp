@@ -58,7 +58,7 @@ reported → ledge hop reopened).
 | --- | --- | --- | --- |
 | Ctrl dive | Native swim states (`800455bc`, `+0x22c` 4/5) pin body Y to the surface each frame (`80044c18`); soft-Y cannot start a dive | Ctrl calls original dive `80045564` → state 5 / anim 133; underwater host writes body yaw/pitch from WASD/Space/Ctrl (camera-relative) and injects Square for the original thrust; auto-surface original | Verified in zone 35 by teleport; **accepted** playtest 2 |
 | Wade ledge jump | 98 rises ~560 vs ledge 635; wall-touch → frame-one cancel (splash); 300–600 → 107 bump, 105 fall-back; only 700–1250 landed; probe reach ~350 so `swim_climb_ahead` never saw the ledge | `swim_ledge_ahead` (probe from 0/320/…/1280 along view, XZ restored) → directed 98 with VY −9000 at the ballistic hook (rise ≈840 vs 560); XZ held at 0 until the feet clear the lip within one probe step of the wall, then 3400/4000; else 1900 + 3.5·distance (max 6400). Round-2 vertical 97 → 98 dropped as far too high (user) | 15/15 lab landings; **accepted** playtest 3 |
-| Plain wall + W+Space | Directed 98 into a wall is cancelled by the original (splash) | Vertical hop 97 when the forward probe is refused and no ledge is found | Verified |
+| Plain wall + W+Space | Directed 98 into a wall is canceled by the original (splash) | Vertical hop 97 when the forward probe is refused and no ledge is found | Verified |
 | Shallow regression | — | W/S/A/D wade, Space 98 in open water, Ctrl 105 | Verified |
 | Deep regression | — | Dive, 4-way thrust, look-up rise, Ctrl descend, Space surface, 125/123 surface swim | Verified |
 

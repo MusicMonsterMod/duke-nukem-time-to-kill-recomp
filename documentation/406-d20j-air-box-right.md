@@ -14,7 +14,7 @@ place like the other boxes.
 ## The original
 
 Status bar `0x8008ba30`, layout `0x800dd778` (8 bytes per element, one (x,y)
-pair per player slot, centre-relative), state `0x800dd7b8` (same stride; bit 0
+pair per player slot, center-relative), state `0x800dd7b8` (same stride; bit 0
 visible, then the slide offset). Element 3, air: layout `+24` (-246,69), icon
 record `0x800c44d4`. At `0x8008c4c0` the status bar turns it on when
 `player+0x22c == 5` or air `player+0x236 < 12000` and sets its offset

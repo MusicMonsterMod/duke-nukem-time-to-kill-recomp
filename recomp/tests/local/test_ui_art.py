@@ -24,7 +24,7 @@ class ProjectUiArt(unittest.TestCase):
 
     def test_medkit_hud_cell_matches_png(self):
         # D08A7: k_medkit_cell / k_medkit_clut are gadget-medkit-15col.png as a 4bpp
-        # cell: index 0 transparent, then colours (PSX 15-bit) in raster order.
+        # cell: index 0 transparent, then colors (PSX 15-bit) in raster order.
         self.check_hud_cell('medkit', 'gadget-medkit-15col.png')
 
     def test_challenge_hud_cell_matches_png(self):

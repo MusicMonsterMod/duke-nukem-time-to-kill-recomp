@@ -28,11 +28,11 @@ Note 460 section 4's design, behind developer `PSX_RT_OUTPUT_TARGET=1`
 - the screen-door hash (`gl_FragCoord`) reads `floor(gl_FragCoord.xy +
   u_fcoff)`, the surface's own pixel;
 - output tiles not written whole are loaded from the snapshot (canonical
-  centre, wide margins, depth-stencil), with D23V3's stale-tile check;
+  center, wide margins, depth-stencil), with D23V3's stale-tile check;
 - packs, VRAM copies, CPU readbacks, uploads into the band, stencil
   rebuilds and a band other than the busiest draw area redo the session on
   the VRAM path (from the same import);
-- the band copy, the centre copy, the margin mirror's copy-on-write and the
+- the band copy, the center copy, the margin mirror's copy-on-write and the
   VRAM-wide depth clear go away for a qualifying session.
 
 ## 2. Result (MEASURED)
@@ -48,9 +48,9 @@ Desktop (GTX 1080 Ti), the lane's build, 180, case `cad`, 40 s each,
 
 So every session ran in the output target and about four in five images
 differ from the VRAM path's. The differences are small: 3-140 pixels an
-image, up to 59 levels, spread over the centre and the margins. At every
+image, up to 59 levels, spread over the center and the margins. At every
 differing pixel inspected in the dumps (`PSX_RT_VALIDATE_DUMP`) the render
-thread's colour equals one horizontal neighbour and the emulation thread's
+thread's color equals one horizontal neighbor and the emulation thread's
 the other: an edge (a triangle's or a texel's) one pixel over. They occur in
 the margins too, whose draws are shifted only vertically.
 
@@ -63,10 +63,10 @@ floating point at the new origin, and window coordinates of another
 magnitude round differently before the rasterizer snaps them to its
 sub-pixel grid; a vertex that moves by a fraction of a sub-pixel moves an
 edge (and the interpolated texture coordinate that picks a texel) by one
-pixel where it passes close to a pixel centre. Any output-sized target
-needs the centre drawn at another origin than the canonical surface, so
+pixel where it passes close to a pixel center. Any output-sized target
+needs the center drawn at another origin than the canonical surface, so
 this design cannot be exact on this GPU; the only exact ways keep the
-centre drawn at the canonical origin (a canonical-sized target, which keeps
+center drawn at the canonical origin (a canonical-sized target, which keeps
 the copy) or a GPU feature for integer viewport offsets (not in GL 3.3).
 
 ## 4. Decision

@@ -133,7 +133,7 @@ from the record and the GTE state the routine sets up (exact positions, the
 same way `world()`/`object()` get theirs), and emit it through the existing
 host path:
 
-- same texture, CLUT, colour, semi-transparency and native ordering slot
+- same texture, CLUT, color, semi-transparency and native ordering slot
   (the original's own key), so it interleaves with sprites and effects as
   before;
 - clipped by the host near plane and guard band (no four-way split needed);
@@ -225,7 +225,7 @@ projects its vertices with RTPT into 8-byte records (`0x8002dce0`: SXY, SZ >>
 generic emitters (`0x8002d43c` -> `0x8002cff0` for the blood's FT4), each
 linked by `0x8002bd48` at SZ >> 5. Model layout: +0 face count, +2 vertex
 count, +4 face flags, +8 index lists, +0xc vertices (SVECTOR), +0x10/+0x14
-texture lists, +0x18 colours. Face flag 0x400 drops a face with any 0x10/0x20
+texture lists, +0x18 colors. Face flag 0x400 drops a face with any 0x10/0x20
 corner (`0x8002d7a8`), 0x800 drops a face wholly off one screen side
 (`0x8002d7f8`), 0x200 is the NCLIP back-face test. Each blood blob in slot 11
 is one four-vertex model lying 4 units above its floor.
@@ -243,7 +243,7 @@ hash unchanged at `0x8bab543c`, player slots still load):
 - At `0x8002bd48` from an emitter while that model is live and the GTE
   transform is still the model's: the packet's corners are matched to the
   model's records (a position shared by vertices of different depth counts as
-  ambiguous), and the face is drawn as a host prop polygon: the game's colours,
+  ambiguous), and the face is drawn as a host prop polygon: the game's colors,
   texture, CLUT, page, semi-transparency and ordering slot, host clipping,
   plane depth and the D17D two-unit prop contact allowance. The native packet
   keeps a zero-length link (as water tiles do). A face the host cannot take
@@ -335,16 +335,16 @@ Rule (like Build/Polymost's floor- and wall-aligned sprites: an offset
 against the surface plus a fixed sprite order): a small model whose vertices
 all lie within half a unit of one plane is a decal. Each opaque face is drawn
 twice in its native slot: a depth-only pass (`psx_mod_gpu_host_vertex_depth_only`,
-new framework mode: depth test and write, colour mask off) 2 units toward the
-eye, then the colour pass test-only 6 units toward the eye. A later blob of the
+new framework mode: depth test and write, color mask off) 2 units toward the
+eye, then the color pass test-only 6 units toward the eye. A later blob of the
 same surface always passes (blobs keep the game's painter order among
 themselves), a surface drawn later (2 units behind) never does, and anything
 nearer than 6 units hides it. Translucent faces stay painter-only. Developer
 switches: `DNTTK_DECAL_LIFT` (6), `DNTTK_DECAL_WRITE` (2); `DNTTK_DECAL_LIFT=0`
 restores the single-pass prop rule. Framework: the host-vertex depth mode
 (0 normal, 1 test only, 2 depth only) travels in the replay stream's tenth
-word; GL runs set depth mask and colour mask per run and restore them
-(including after the stencil fix-up pass). `depth_push` now honours its sign
+word; GL runs set depth mask and color mask per run and restore them
+(including after the stencil fix-up pass). `depth_push` now honors its sign
 (negative moves toward the eye; water's positive push is unchanged).
 
 Checks: every blood face in the three saves takes the decal path (no
@@ -394,9 +394,9 @@ Vanilla never reach it). Counter `near.models.room_lifts`.
 Also in this round:
 - The decal offsets became depth scales of each face's own plane
   (`Poly::depth_scale`): a plane moved toward the eye by s scales every depth
-  on it by 1 - s/|d|. Taken after the raster fallback, the colour pass can no
+  on it by 1 - s/|d|. Taken after the raster fallback, the color pass can no
   longer end up behind its own depth pass where a shifted plane would fall
-  back (checked on 7452 corner pairs in turning views: colour always nearer,
+  back (checked on 7452 corner pairs in turning views: color always nearer,
   minimum margin 1.19). Faces nearer than twice the lift keep the prop rule.
 - Ruled out: the game's screen-edge cull of model faces. Redraws re-run the
   composition with the late camera (`apply_late` sets the rotation first), so
@@ -443,10 +443,10 @@ measured and fixed:
   without a size limit. Packets are now matched to whole walked faces, which
   also stops dropping near faces whose clamped corners were ambiguous
   (71 dropped before, 0 after, on the turned slot-7 view).
-- **Order flips (D17AT9, the remaining shimmer).** The decal colour pass
+- **Order flips (D17AT9, the remaining shimmer).** The decal color pass
   keeps painter order among blobs, but the game sorts each face by its view
   depth, which changes as the view turns, so overlapping blobs in
-  neighbouring slots swapped while turning. Measured on a traced 18-frame
+  neighboring slots swapped while turning. Measured on a traced 18-frame
   turn: the winning blob at fixed screen points changed 1631 times, against
   863 for any fixed order (edges moving under the points). Decals now take
   their model's slot from its straight-line distance (256-unit buckets, far
@@ -477,18 +477,18 @@ steady; while turning, a large straight-edged patch of a wall splat vanishes
 for single images (frame 415, back at 416).
 
 Reproduced offscreen: fast turns at 180 Hz, counting images whose blood drops
-by over 10% against both neighbours. With the blood work off and with the
+by over 10% against both neighbors. With the blood work off and with the
 game's slots (`DNTTK_DECAL_SLOT=0`), 0 of 5 runs; with D17AT9's distance
 slots, about one run in three. Cause: splats sit within about 2 units of
 their surface, some slightly inside it (traced: per-splat median surface gap
-0.5-2.2 units in view depth with the 2-unit contact shift). The colour pass
+0.5-2.2 units in view depth with the 2-unit contact shift). The color pass
 (lift 6) shows such a splat over its wall only if the wall was drawn first;
 the depth pass, 2 units up, does not stop a wall drawn later. The game's
 slots usually drew the wall first; the distance slot (straight-line distance,
 never less than view depth) sometimes put the splat first, angle by angle.
 Fix: the depth pass is written 4 units up (`DNTTK_DECAL_WRITE`, default 4),
 so a surface drawn later loses to a splat up to about 4 units inside it,
-whatever the order; blobs keep their order among themselves (the colour test
+whatever the order; blobs keep their order among themselves (the color test
 at 6 leaves a 2-unit margin over the half-unit plane jitter). Fast turns both
 ways and a slower turn: no dropouts in 15 runs; blob order still stable
 (winner changes 831 against 802 for edge motion).
@@ -548,7 +548,7 @@ frame while panning.
 Measured: with D17AT9's distance slots, about 7% of blob comparisons between
 consecutive images changed sort slot (the eye moves while strafing and, in
 first person, while turning, so a blob near a 256-unit bucket boundary
-crosses it), and each change can reorder it against its neighbours. Gaps
+crosses it), and each change can reorder it against its neighbors. Gaps
 opening or closing inside the slot-11 pool per image at 180 Hz (after
 aligning for motion; includes texture crawl): game drawing 365, distance
 slots about 150, one shared slot about 159, a ranked depth rule about 180.

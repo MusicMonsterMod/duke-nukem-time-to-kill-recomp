@@ -98,7 +98,7 @@ Same route, manual (`measure-manual.json`, `gap.py`):
 | Running jump, S held after takeoff | straight on | stops in ~14 fields, reverses to -10085 in ~30 |
 | Running jump, S held during the E reach 109 | - | steers the same way |
 
-Slot-5 gap, manual, running, Space pressed when Duke's centre reaches Z (lip
+Slot-5 gap, manual, running, Space pressed when Duke's center reaches Z (lip
 at 87107, the assisted lip launch):
 
 | Press | No E | E held |

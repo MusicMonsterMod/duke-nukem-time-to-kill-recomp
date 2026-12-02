@@ -20,7 +20,7 @@ exact-validated native rebuilds and emulation-thread cuts with expected gains.
   fire. D17BF5 measured 4-5.
 - **The enemy's own AI decisions are cheap.** The cost is made of:
   - skeleton poses: about 1.1-2.3 ms;
-  - the dispatch of the game's many tiny maths calls;
+  - the dispatch of the game's many tiny math calls;
   - drawing: about 1 ms;
   - its gunfire's hit tests: 0.3-1.3 ms;
   - our own 180 Hz joint blending and hooks on the emulation thread: about
@@ -30,7 +30,7 @@ exact-validated native rebuilds and emulation-thread cuts with expected gains.
   18%.
 - **The biggest single waste is one 48-instruction routine.** The game patches
   two `add` instructions to `addu` at `0x800b3dbc`/`0x800b3dc0` inside the
-  vector normalise core `0x800b3d9c` ([note 83](83-opening-responsiveness.md)).
+  vector normalize core `0x800b3d9c` ([note 83](83-opening-responsiveness.md)).
   - The EXE's compiled body is rejected for that reason, and every call runs a
     separately compiled overlay variant through the overlay loader.
   - That path is 6% of the thread with no enemies and 9-10% in a crowd (0.5-0.9
@@ -75,7 +75,7 @@ Lab: the D17BF5 `cost.py` setup.
 (`PSX_PROF_STACKS`, 1 ms of thread CPU per sample) is symbolized with inline
 chains (`addr2line -i`). Generated functions are host functions
 (`func_XXXXXXXX`), so the innermost one is the guest routine running. Each
-sample goes to the innermost recognised owner:
+sample goes to the innermost recognized owner:
 
 - device work nested under the guest's cycle flush (vblank, present, audio,
   CD), which runs inside whatever guest function was executing;
@@ -96,7 +96,7 @@ counts, which undercount at a full core.
   innermost guest function.
 - The profiler addition therefore keeps the guest `$ra`, `$sp` and 256 words
   above `$sp` with each sample (`host_profiler.c`, developer-only).
-- The analyser unwinds exactly. It reads each function's prologue (`addiu
+- The analyzer unwinds exactly. It reads each function's prologue (`addiu
   sp,sp,-N`, `sw ra,K(sp)`) from a RAM image taken after the last window,
   follows the saved `$ra` frame by frame, and accepts a return address only
   when the instruction 8 bytes before it is `jal`/`jalr`.
@@ -106,7 +106,7 @@ counts, which undercount at a full core.
   - chains stop at frameless helpers that keep `$ra` in a register (the
     libgte-style routines use `move $a3,$ra`);
   - chains stop where the 1 KB stack copy ends;
-  - truncated chains are grouped by their innermost recognisable functions
+  - truncated chains are grouped by their innermost recognizable functions
     (section 4).
 
 A heuristic walk (any return-address-looking word) overcounted outer functions
@@ -190,9 +190,9 @@ and the model-box test `0x80075f0c` (hit tests). For each joint it calls a
 rotation builder through a function pointer (`0x8002a564`-`0x8002b4d8`; no
 `jal` callers). The builder then calls:
 
-- the matrix normalise `0x800b3e5c`, three CPS calls into `0x800b3d9c` (the
+- the matrix normalize `0x800b3e5c`, three CPS calls into `0x800b3d9c` (the
   patched routine);
-- the vector normalise `0x800b3d3c`, which wraps `0x800b3d9c`;
+- the vector normalize `0x800b3d3c`, which wraps `0x800b3d9c`;
 - the compose `0x800b42ec` ([note 477](477-d23n2b-whole-later-job.md)).
 
 A joint is therefore a cascade of tiny CPS calls, each paying a dispatch, and
@@ -203,7 +203,7 @@ Per added enemy, ms per update, guest code plus the dispatch its calls cause
 
 | Group | Light fire (run d) | Heavy fire (run c) | Of which dispatch |
 | --- | --- | --- | --- |
-| Pose maths whose caller the unwind lost (per-joint helpers, normalise, compose) | 0.83 | 1.54 | 0.60-1.14 |
+| Pose math whose caller the unwind lost (per-joint helpers, normalize, compose) | 0.83 | 1.54 | 0.60-1.14 |
 | Drawing (object pass, joint loop, vertex renderer, actor renderer, sprites) | 0.94 | 1.11 | 0.17-0.18 |
 | Gunfire hit tests (`0x8006d980` and below) | 0.29 | 1.26 | 0.10-0.45 |
 | - of which skeleton poses inside them | 0.08 | 0.45 | |
@@ -214,7 +214,7 @@ Per added enemy, ms per update, guest code plus the dispatch its calls cause
 | Camera, view composition, VSync wait, other line tests | 0.13 | 0.18 | |
 | Other guest code | 0.87 | 1.21 | 0.26-0.32 |
 
-The pose maths whose caller was lost belongs to the two pose callers (drawing
+The pose math whose caller was lost belongs to the two pose callers (drawing
 and hit tests); the unwind cannot split it. All skeleton-pose work together is
 about 1.1 ms per update per enemy with light fire and 2.3 with heavy fire.
 
@@ -228,9 +228,9 @@ about 1.1 ms per update per enemy with light fire and 2.3 with heavy fire.
     ns. What is left is in the emitter: direct host calls for static callees
     would move the codegen hash and need the savestate allowlist review that
     note 354 describes.
-  - Most fighting-enemy calls are small maths leaves, where the call costs
+  - Most fighting-enemy calls are small math leaves, where the call costs
     about as much as the work.
-- **The patched normalise (`0x800b3d9c`).**
+- **The patched normalize (`0x800b3d9c`).**
   - The game rewrites two words at start-up ([note 83](83-opening-responsiveness.md)).
     The dispatcher correctly refuses the EXE's compiled body for the live
     bytes, and the overlay loader runs the cached variant
@@ -279,7 +279,7 @@ overlap, the overlap is noted.
 2. **Native skeleton pose `0x80098204`** (title; the D23N2 `xf::compute`
    pattern of [note 456](456-d23n2-transform-camera-visibility.md)).
    - What: a host port of the pose with its per-joint rotation builders,
-     normalise and compose, entered through an entry hook. It writes exactly
+     normalize and compose, entered through an entry hook. It writes exactly
      the same joint matrices and leaves the same GTE state.
    - Validation: a `DNTTK_..._CHECK=1` mode runs both and compares every store
      and the GTE state. Note 477 already replays `0x80098204` exactly; "a later
@@ -355,7 +355,7 @@ lighter tiers.
 
 - Emulated cycles per routine. Exact call counts per update (the debug entry
   ring stayed empty).
-- The callers of the pose maths whose chain stopped at a helper that keeps
+- The callers of the pose math whose chain stopped at a helper that keeps
   `$ra` in a register.
 - Laptop and the TV PC figures (LTO+PGO builds); all figures here are the
   desktop's dev build. Other levels and enemy types beyond the lab's 57, 95,

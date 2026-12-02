@@ -204,7 +204,7 @@ Target (user): EDuke32's earthquake 1:1, or as close as the game allows.
      pipe bombs cause no earthquake (user, 2026-11-05, and the source above).
      They keep TTK's native shake unchanged.
    - Scripted level events (collapses, crashes, large set pieces), Duke3D's SE 2
-     analogue, after a survey of the level overlays' event code.
+     analog, after a survey of the level overlays' event code.
    - Console `earthquake <seconds>` (decimals allowed: `earthquake 1` is one
      second, 30 tics); `earthquake` alone gives one detonation, 16 tics
      (0.53 s); `earthquake 0` stops one. It sets the timer like any source,
@@ -218,7 +218,7 @@ Target (user): EDuke32's earthquake 1:1, or as close as the game allows.
 Tests: the slot 10 barrel chain and slot 12 pig at 60/120/180 Hz;
 frame-by-frame comparison with the EDuke32 measurements above (tic count,
 phase, amplitude); airborne and water immunity; pause; savestate across an
-earthquake; third and first person; Vanilla byte-identical behaviour.
+earthquake; third and first person; Vanilla byte-identical behavior.
 
 ## Files
 

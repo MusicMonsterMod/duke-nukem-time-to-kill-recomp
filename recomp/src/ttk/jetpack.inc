@@ -24,7 +24,7 @@
 //   • J while flying → original item toggle (select_weapon), the handler then
 //     cuts out to the 108 fall; the camera lease survives that fall.
 // Modern/EDuke32 own a smoothly eased velocity. Native pads retain flame,
-// lean, firing and fuel behavior; predicted native thrust is cancelled before
+// lean, firing and fuel behavior; predicted native thrust is canceled before
 // integration. D08Q8 resolves the integrated step with authenticated native
 // collision sweeps, including stable floor/ceiling clearance and small steps.
 // No alternating vertical nudge or cached-floor height correction is needed.

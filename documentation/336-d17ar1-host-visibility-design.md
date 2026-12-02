@@ -29,13 +29,13 @@ cycles; it changes nothing about what is culled.
 ## Verified on the live game (slot 2, level 6)
 
 - Room table `*0x800da454`, count `*0x800da47c`, 88-byte records: +0 min
-  corner (3 words), +0xc flags (bit 3 sky; bit 1 flat room colour, with the
-  colour at +0x54), +0x20 max corner, +0x30 portal count, +0x38 portals,
+  corner (3 words), +0xc flags (bit 3 sky; bit 1 flat room color, with the
+  color at +0x54), +0x20 max corner, +0x30 portal count, +0x38 portals,
   +0x32 mesh piece count, +0x40 piece pointer array, +0x48 object list,
   +0x4c targetable list.
 - Piece = world mesh: +4 int16 bounds relative to the room corner (min +0,
   max +8), +0x14 vertex count, +0x18 polygon list offset, +0x1c vertices
-  (8 bytes: x, y, z, colour-index byte; then an RGBC word). Polygon groups
+  (8 bytes: x, y, z, color-index byte; then an RGBC word). Polygon groups
   0x60 GT3 / 0x61 GT4, 8-byte records, 0xff ends.
 - Room transform: the GTE rotation is the camera view matrix (camera +0x20,
   row 0 scaled for the aspect) and the translation is R * (room min - eye).
@@ -66,8 +66,8 @@ walk:
    sky rooms, so indoor rooms behind solid walls stay out, as the game
    intends).
 2. Draw each selected piece through the existing D17AM emission
-   (`near_clip.cpp` `world()`): the same colours, colour-index animation,
-   flat room colour, fog, texture and animated-texture lookup, translucency
+   (`near_clip.cpp` `world()`): the same colors, color-index animation,
+   flat room color, fog, texture and animated-texture lookup, translucency
    and depth, driven by a synthesized GTE state (R = camera matrix,
    TR = R * (room min - eye), H) instead of the room walk's. Nothing about how
    a polygon looks changes; only which pieces are drawn.
@@ -95,8 +95,8 @@ Extended draw distance and the unified path; `DNTTK_HOST_VISIBILITY=0`
 ## What D17AR2 must prove first (stop if any fails)
 
 1. The emission reproduces the room walk's per-room state for a piece drawn
-   outside the walk: context flags (flat room colour `0x800b4d3c` from
-   +0x54, flag 0x80 rectangle test off), light and colour tables, fog start,
+   outside the walk: context flags (flat room color `0x800b4d3c` from
+   +0x54, flag 0x80 rectangle test off), light and color tables, fog start,
    texture and animation tables. Test: a host-drawn piece must match the
    walk-drawn piece pixel for pixel in a matched view, in every level.
 2. Pieces that move or change: animated or scripted world pieces (doors,

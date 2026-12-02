@@ -1,4 +1,4 @@
-# D08A46 - Duke 3D-style coloured key cards
+# D08A46 - Duke 3D-style colored key cards
 
 Status: **Done**, user-accepted 2026-11-16. Modernized with the
 Polymorph world renderer; Classic and Vanilla keep every card blue.
@@ -6,8 +6,8 @@ Polymorph world renderer; Classic and Vanilla keep every card blue.
 ## Request
 
 User, 2026-11-14 playthrough: levels with several key cards should use Duke
-3D's colours (blue, red, yellow). Work: audit the key cards per level, decide a
-colour for each, update the pickup, the inventory icon and the in-world
+3D's colors (blue, red, yellow). Work: audit the key cards per level, decide a
+color for each, update the pickup, the inventory icon and the in-world
 representations; door logic unchanged. Acceptance: different cards visibly
 distinct, every level still completes.
 
@@ -15,7 +15,7 @@ distinct, every level still completes.
 
 Every key-slot key in TTK is the same object: types 153-157 all use model 420,
 one flat textured quad (FT4) whose 32 x 24 4-bit texture is a blue
-radiation-symbol card drawn with a 16-colour blue ramp (CLUT 0x23ac at VRAM
+radiation-symbol card drawn with a 16-color blue ramp (CLUT 0x23ac at VRAM
 704,142; page 0x62b, UV 72-103 x 0-23 in level 0). The pickup dispatcher sets
 mission item 6 for type 153, 7 for 154, 8 for 155 (note 114). The game's own
 mission names (note 114) give the per-level cards:
@@ -32,7 +32,7 @@ Levels 0, 7 and 9 have two cards; no level names an item-8 card. Skeleton keys
 
 ## Design
 
-The colour follows the mission slot, a game-wide rule with no per-level data
+The color follows the mission slot, a game-wide rule with no per-level data
 (custom levels keep working): **type 153 / item 6 blue** (the retail card,
 unchanged), **154 / item 7 red**, **155 / item 8 yellow**. Types 156 and 157
 (items 9 and 10, unused by the campaign) stay blue. So every two-card level
@@ -40,7 +40,7 @@ shows a blue and a red card, as Duke 3D's first levels do.
 
 The card's art stays the game's own. Because its texture is a single-hue
 16-entry palette, a red and a yellow palette of the same brightness index for
-index recolour it completely:
+index recolor it completely:
 
 - red (B, 0.55 R, 0.45 R), yellow (B, 0.78 B + 0.12 G, 0.5 R) of each blue
   entry (R, G, B), 15-bit with the mask bit set as the original's, so index 15
@@ -55,7 +55,7 @@ mode word like any other host vertex.
 
 The mission inventory uses a red card icon for the item-7 cards
 (`item-keycard-red.png`, a hue-shifted copy of the blue card icon, the user's
-own drawing). With the colours off (Classic, or developer
+own drawing). With the colors off (Classic, or developer
 `DNTTK_KEYCARD_COLOURS=original`) every card and icon is blue.
 
 ## Implementation
@@ -77,7 +77,7 @@ Title (`recomp/src/ttk`):
 
 - `keycard_colours.inc` (in `modern_controls.cpp`): the setting gate, the
   palettes and `keycard_paint_bank`, the card texture read from the type-153
-  model each time (CLUT, page, UV rectangle), and `keycard_frame`: the colour
+  model each time (CLUT, page, UV rectangle), and `keycard_frame`: the color
   of the object the object loop is drawing (D08A44's `nv_object`: type 154
   red, 155 yellow) or, for Duke's frames, of the held card: equipment
   `player+0x3b8` 1 or upper pose `+0x74` 266, item `+0x3b9` 7 or 8 (measured at
@@ -126,12 +126,12 @@ inventory, held card.
   A card face left to the original renderer (a mesh downgraded by the frame
   budget, D17AM2) stays blue for that frame.
 - No real item-7 reader was used: the red held card was checked by forcing the
-  held item in a private test. Every level's completion with the new colours
+  held item in a private test. Every level's completion with the new colors
   (the acceptance) is not established by this pass; door logic is untouched
   (no game state is written).
 - Yellow (type 155) is only reachable by spawning or in custom levels; no
   yellow icon exists, since no level names an item-8 card.
-- Door readers keep TTK's red-to-green look; they are not colour-coded.
+- Door readers keep TTK's red-to-green look; they are not color-coded.
 
 ## Player check
 

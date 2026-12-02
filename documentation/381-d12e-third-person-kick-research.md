@@ -7,7 +7,7 @@ change. Executable measured:
 
 User (2026-11-04): the third-person kicks are so slow that using them in
 earnest gets Duke hurt; the quick kick should be quick, spammable as in first
-person for more offence; and it must look genuine, not a
+person for more offense; and it must look genuine, not a
 sped-up spin.
 
 ## 1. The original third-person kick (static read and measurement)
@@ -98,7 +98,7 @@ sources give.
   433 ms (Ubisoft posts). A God of War design article's worked example is a
   60-frame attack with hit frames 15-20 and cancels from frame 21
   (https://www.gamedeveloper.com/game-platforms/combat-canceled-i-god-of-war-i-action-game-design).
-  Halo players cancelled "the remainder of the melee animation (and the
+  Halo players canceled "the remainder of the melee animation (and the
   delay after the melee)" (https://www.halopedia.org/BXR): recovery is a
   separate, cancellable phase.
 - **Layering.** Unreal's Layered Blend Per Bone is documented for "a melee
@@ -166,7 +166,7 @@ First proposal; section 6 is the locked design where they differ.
 
 Modernized, independent camera, third person (`fp_blend == 0`) only.
 Vanilla, first person (D12A) and the ORIGINAL setting keep today's
-behaviour.
+behavior.
 
 **Input and eligibility.** Q in third person, any weapon or holstered,
 standing, walking or running on the ground. Boot-selected requests (Q, a
@@ -232,7 +232,7 @@ out of scope as in D12A.
 QUICK default in Modernized; hint "QUICK: A FAST FRONT KICK IN THIRD
 PERSON. THE WEAPON STAYS UP". ORIGINAL restores today's holstered Boot kick
 (112-115) exactly. Vanilla never sees the row's effect. GAME_MANUAL.md
-updated with the row and the Q behaviour.
+updated with the row and the Q behavior.
 
 **Tests planned.** Native controls cases (conversion, eligibility per state,
 the clip only on channel 0, channels 1-3 untouched, hit window and sphere
@@ -271,7 +271,7 @@ community and wiki numbers are marked as such.
 
 ### ARPGs
 
-- Path of Exile 3.7 (official): a skill can be cancelled in the first 20% of
+- Path of Exile 3.7 (official): a skill can be canceled in the first 20% of
   its attack time; the swing's damage cone matches the animation; the basic
   swing was rebuilt for "a more consistent hit rhythm"
   (https://pathofexile.com/forum/view-thread/2512662). PoE 2 reportedly

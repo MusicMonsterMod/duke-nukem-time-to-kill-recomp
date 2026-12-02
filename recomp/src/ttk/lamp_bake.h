@@ -13,7 +13,7 @@ namespace ttk {
 
 struct BakeLamp {
     float p[3];          // world position
-    float rgb[3];        // colour x strength (the live light's rgb at full style)
+    float rgb[3];        // color x strength (the live light's rgb at full style)
     float radius;        // reach (Relit reach of the lamp's own room applied)
     bool channel;        // varies live (style, signal, breakable prop): own channel
     float mean;          // its mean scalar, when it overflows a triangle's channels

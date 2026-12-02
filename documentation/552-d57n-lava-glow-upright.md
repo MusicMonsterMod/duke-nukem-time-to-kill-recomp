@@ -92,7 +92,7 @@ pit (room 49, y 4096, about 2700 over the lava) with an atomic health on it.
   Relit, so its cyan and red texels sank under the lava's strong orange
   light; its D56 light is a small cyan light (0.85, 1700). **Fix:** the atomic
   health is found by its model (both model records: 53 vertices, first
-  vertex (0, -60, 0), the last at y 81) as a glowing item: its own colours
+  vertex (0, -60, 0), the last at y 81) as a glowing item: its own colors
   keep their glow, and a soft cyan halo (380 across, level 90) breathes round
   it with its light. Game-wide (every atomic health, Enhanced and Relit).
   Developer: `DNTTK_ATOMIC_HALO="size level"`.

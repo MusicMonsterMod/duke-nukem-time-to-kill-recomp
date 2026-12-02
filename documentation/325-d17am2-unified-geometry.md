@@ -69,7 +69,7 @@ today. Both are counted in the debug JSON (`measure.unified_downgrades`,
 ## Fix for both renderers: wide-FOV guard band
 
 At FOV 120 the projection H is 92, and the D17AE angular guard band
-(x/z <= 3.0) ended 276 pixels from centre, just past the 4:3 edge (256),
+(x/z <= 3.0) ended 276 pixels from center, just past the 4:3 edge (256),
 so host pieces in the 16:9 margins were clipped away. The current renderer
 showed it as a black near floor in the right margin at FOV 120; unified
 mode lost whole margins. The guard band is now the wider of the angular
@@ -123,8 +123,8 @@ this view) and the captures fall on different lighting phases. The current
 renderer differs from itself by 1.2% (2.9% in the brightest area) when
 captured 0.4 s later, and a GP0 dump of the area shows the same two
 primitives in the same order in both modes (floor quad, then the
-translucent water) with only corner colours differing; the current
-renderer's own colours for that quad change between its captures.
+translucent water) with only corner colors differing; the current
+renderer's own colors for that quad change between its captures.
 
 D17AL payphone approach route (10 steps): phone whole at every step in both
 modes. Sign post (D17AE) hidden, canopy (D17AG) continuous.
@@ -152,7 +152,7 @@ emulated renderer has little left to do. Offscreen present cadence is not a
 D23 measurement; D17AM3 owns that.
 
 Wide-FOV guard band: with the switch off, the canal at FOV 120 now draws its
-near floor in the right 16:9 margin (previously black); the centre is
+near floor in the right 16:9 margin (previously black); the center is
 unchanged (0.03%). At FOV 90 and narrower the band is unchanged.
 
 ## Limits
@@ -184,7 +184,7 @@ Follow-up change: overlapping coplanar faces of one world mesh are ranked as
 D17W ranks prop faces (the earlier record, which the original paints last,
 wins under the depth test). Prompted by slot 12's load view, where world mesh
 `0x801a1a38` defines a panel twice on the same corners with opposite winding,
-both drawn. World meshes compare only faces in the same or a neighbouring
+both drawn. World meshes compare only faces in the same or a neighboring
 plane bucket (normal to 1/64, distance to 4 units). Unified only; the current
 renderer's digest is unchanged. New unified contract: a twice-defined world
 panel keeps the earlier record in front. The reported artifact was not

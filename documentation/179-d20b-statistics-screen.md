@@ -33,7 +33,7 @@ and row = y0 + (h - 60) / 2:
 
 | What | Text / value | Where |
 | --- | --- | --- |
-| Level name | `level_names[level]`, flags 5 (small, centred, blue) | 0, row - 30 |
+| Level name | `level_names[level]`, flags 5 (small, centered, blue) | 0, row - 30 |
 | ENEMIES KILLED: | id 0x86; player +0x3b6 (half) | label -(w/4) - 20 left, value w/4 + 20 right (flags 8) |
 | TIME TAKEN: | id 0x87; player +0x398 ms, `%02d:%02d` | row + 15 |
 | CONTINUES REMAINING: | id 0xf9; player +0x279 (byte) | row + 30 |
@@ -42,7 +42,7 @@ and row = y0 + (h - 60) / 2:
 | Prompts | CONFIRM (0x12) at x0 + w/3, SAVE (0x17) at -x0 - w/3, or CONTINUE (0x19) at 0 | prompt row |
 
 Challenge stage screen (`0x80027214`): the name, then COMPLETED (0xd5) or
-FAILED (0xd6) from bit (level - 21) of `0x800d79f7`, centred on the row.
+FAILED (0xd6) from bit (level - 21) of `0x800d79f7`, centered on the row.
 Input (prompts only): Square (`0x800d1440` +0x40) returns 1, Cross (+0x3c) or
 Start (+0x10) -1, each with sound 1. Player = `0x800d7198`.
 

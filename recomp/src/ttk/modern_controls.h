@@ -252,7 +252,7 @@ bool night_vision_glow_object();        // the object being drawn is a creature 
 void night_vision_draw_end();
 const uint8_t* night_vision_lut();      // 32 x 32 x 32 RGB8, red fastest
 void night_vision_look_stats(uint64_t out[2]);
-// D08A46: Duke 3D-style coloured key cards (keycard_colours.inc).
+// D08A46: Duke 3D-style colored key cards (keycard_colours.inc).
 struct KeycardRecolour {uint16_t clut=0,page=0,bank_clut=0;uint8_t rect[4]={0,0,0,0};};
 bool keycard_colours_on();
 // The object frame being drawn is a red or yellow key card (or Duke holding
@@ -262,12 +262,12 @@ bool keycard_frame(bool duke_frame,KeycardRecolour& out);
 void keycard_paint_bank(uint16_t* bank);   // the palettes, into the second bank
 void keycard_colour_stats(uint64_t out[2]);
 // D08A45: the Family Jewels in blue, green and red (jewel_colours.inc).
-// colour: a jewel model's (0 blue, 1 green, 2 red); holder: a placed-jewel
+// color: a jewel model's (0 blue, 1 green, 2 red); holder: a placed-jewel
 // holder whose faces take vertex_colour[first corner] (-1: not a jewel face).
 struct JewelRecolour {uint16_t clut[4]={0,0,0,0},bank_clut[3][4]={};int8_t colour=-1;bool holder=false;int8_t vertex_colour[256];};
 bool jewel_colours_on();
 // The mesh being drawn: when it is a jewel model, its palettes and their
-// recoloured replacements in the second bank.
+// recolored replacements in the second bank.
 bool jewel_frame(uint32_t mesh,bool duke_frame,JewelRecolour& out);
 void jewel_paint_bank(uint16_t* bank);   // the ramps, into the second bank
 void jewel_colour_stats(uint64_t out[3]);
@@ -293,7 +293,7 @@ double first_person_fov_setting();
 double camera_distance_setting();
 void camera_set_distance(double distance);
 // D17BF4: sleeping copies (far_hits.inc) as auto aim and beam targets: their
-// rows, aim points (D49H: the live type's aim centre), bounding radii and
+// rows, aim points (D49H: the live type's aim center), bounding radii and
 // optionally body sizes; far_copy_wake makes a copy real (0 if it cannot).
 int far_copy_targets(uint32_t* rows,double (*points)[3],double* radii,int max,double* bodies=nullptr);
 uint32_t far_copy_wake(CPUState* cpu,uint32_t row);

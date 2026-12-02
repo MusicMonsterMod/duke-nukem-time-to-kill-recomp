@@ -21,8 +21,8 @@ selects a mirror:
 - The idle Action `0x80051890` calls the use finder `0x80077f28`. It walks
   Duke's cell list and accepts the first object whose type flags have
   `0x09c00000` and that passes `0x80077ccc`.
-- `0x80077ccc` casts three horizontal rays from Duke, at the object's centre
-  height: centre, plus and minus 128 units to the side, each 512 units long
+- `0x80077ccc` casts three horizontal rays from Duke, at the object's center
+  height: center, plus and minus 128 units to the side, each 512 units long
   (`0x800c3cf4` and `0x800c3cf8`). Each ray is tested against that object
   alone (`0x80076330`), and a hit sets the contact at player `+0x174`.
 - Mirrors are interaction classes 11 and 15 (type-record byte 4), with the use
@@ -36,7 +36,7 @@ selects a mirror:
 
 L: in both reports Duke stands at the furniture and the mirror is out of ray
 reach. Slot 6: player `(24948,-10741,-9037)`, type-637 mirror at 732 units
-from its model centre. Old West: type 750 at 541 units. The finder never
+from its model center. Old West: type 750 at 541 units. The finder never
 reaches them, so E does nothing; nothing in the mirror or quote code is missing.
 Raising `0x800c3cf4` through the debug port reproduced the fix without code
 changes. 704 was the smallest tested reach that worked for both (slot 6 failed
@@ -56,7 +56,7 @@ for the LEVEL00 light switch. Its call-chain check is now shared
 The switch keeps its level-0 and object checks. Then:
 
 - `mirror_use_query` applies only to class 11/15 objects with the use flag. It
-  aims that one ray through the model centre, up to 896 units and within a
+  aims that one ray through the model center, up to 896 units and within a
   35-degree view cone.
 - The original model intersection, finder order, callback, line-up, pose 278,
   line choice and repeat rules run unchanged.

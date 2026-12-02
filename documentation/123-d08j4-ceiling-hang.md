@@ -75,7 +75,7 @@ Private Xvfb runs, real keys, Modernized third person (`ceil.py`, `sweep.py`,
   on it (y about -505); beyond its open side he drops to the lower level (y
   about 2650) or the pit floor (y about 5900).
 - Vanilla: the host code never runs (`ceiling.updates` 0). A scripted Vanilla
-  catch of the ceiling was not reproduced, so the original's behaviour there
+  catch of the ceiling was not reproduced, so the original's behavior there
   comes from the raw-pad Modernized runs above.
 - Suites: `ttk-input-test` (new D08J4 case: no D-pad from WASD on a ceiling,
   host Up and Ctrl Square; ladders unchanged), `ttk-controls-test`

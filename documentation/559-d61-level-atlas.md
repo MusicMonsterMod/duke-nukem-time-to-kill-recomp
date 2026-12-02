@@ -53,7 +53,7 @@ How Duke is placed:
    too). If that leaves less than `0x500` below the ceiling, the column is
    refused.
 4. **Where in the room.** A room target tries columns on the 1024 grid, the
-   room's centre first. An object target tries the given side, then every 30
+   room's center first. An object target tries the given side, then every 30
    degrees at the distance, half of it and double it, then the nearest
    standing point of the object's own room. A point target tries the point,
    then rings up to 1536 away.

@@ -47,7 +47,7 @@ faces).
 `near_clip.cpp` object path: when a quad of a unified scene mesh (not actors,
 Duke's body, the first-person layer or the sky) fails the first-half test but
 its second half (1 3 2) faces the eye, it is drawn as that one triangle,
-with that half's corners, UVs and colours. The back-facing half stays culled,
+with that half's corners, UVs and colors. The back-facing half stays culled,
 so no surface is shown from behind. Trace event `folded_half`, counter
 `folded_quads` in the near-clip stats. `DNTTK_FOLDED_QUADS=0` (developer) keeps
 the original cull. Vanilla and Classic do not use the unified renderer and are

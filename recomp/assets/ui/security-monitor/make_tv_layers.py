@@ -1,6 +1,6 @@
 # D53 security TV, revision 2: original pixel art painted in the style and
-# colours of Duke Nukem 3D's security screen (VIEWSCREEN) and monitor bezel.
-# No retail pixels are copied; colours are matched by value.
+# colors of Duke Nukem 3D's security screen (VIEWSCREEN) and monitor bezel.
+# No retail pixels are copied; colors are matched by value.
 import random
 from PIL import Image
 random.seed(53)

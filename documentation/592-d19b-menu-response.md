@@ -120,10 +120,10 @@ From the measurements, the menus answer at the guest's own image pace:
 
 Nothing here changes the guest's pace, the attract demo or gameplay.
 
-## Colours: beige headings, silver descriptions
+## Colors: beige headings, silver descriptions
 
 After the playtest the user asked for the section headings of the settings
-pages and KEY BINDINGS in the title red, and for descriptions in a colour
+pages and KEY BINDINGS in the title red, and for descriptions in a color
 apart from the rows'. Both are project palettes laid over the lettering's own
 palette by brightness, built each page from live VRAM (`say_recoloured`,
 `art_flush`):

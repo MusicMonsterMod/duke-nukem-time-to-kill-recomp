@@ -32,7 +32,7 @@ With the Desert Eagle out on the ground, a new E asks whether the original
 would mantle; at the obstacle action `0x80051cf0` (walking into something)
 Duke is lent to the original as a holstered Duke: equipment 0, the upper id
 set to the lower clip. The close (fire request entry, or the next update)
-put equipment 2 back but the upper id only when it still equalled the lower
+put equipment 2 back but the upper id only when it still equaled the lower
 clip saved at the loan.
 
 When the walk handler changed the lower clip inside the loan (walking into

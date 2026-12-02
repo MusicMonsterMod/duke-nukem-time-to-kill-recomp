@@ -38,12 +38,12 @@ back, V default, mouse wheel moves. Vanilla keeps the original OPTIONS.
 ## How it works
 
 Nothing is drawn by the host. The screens are built from the game's own
-calls, so glyphs, colours, spacing, buttons and sliders are the originals,
+calls, so glyphs, colors, spacing, buttons and sliders are the originals,
 and the D17 interpolation redraws them like any menu:
 
 | Call | Use |
 | --- | --- |
-| `0x8008b454` text (string, x, y, flags) | items, headings, rows, descriptions. Flags: font << 8 (0 small, 1 menu), 4 centred, 8 right-aligned, 1 blue |
+| `0x8008b454` text (string, x, y, flags) | items, headings, rows, descriptions. Flags: font << 8 (0 small, 1 menu), 4 centered, 8 right-aligned, 1 blue |
 | `0x8008b3c8` width (string, font) | prompt placement, description wrapping |
 | `0x8008b678` sprite (record, x, y, 0, [sp+16] = 100) | prompt buttons: records `0x800c43b4 + 16 * id` (4 Triangle, 6 Cross, 7 Square, 11 Left/Right, 12 Up/Down) |
 | `0x80083c40` / `0x80083edc` slider init / draw | sliders. Objects in GPU-DMA mod memory (their bar packet is linked by 24-bit tag); label index 0 (an empty string), our label drawn at x0 + w/3 |
@@ -54,7 +54,7 @@ D08A6 HUD does.
 
 Layout is the originals' arithmetic over the screen geometry at
 `0x800d2210` (x0, y0, w, h; at 16:9 -341, -120, 682, 240): OPTIONS items 19
-apart, centred on the original three (`(h - 57) / 2 + y0`); headings at
+apart, centered on the original three (`(h - 57) / 2 + y0`); headings at
 `y0 + 171h / 2048`; GAME SETTINGS rows from `y0 / 2 + 10`, 20 apart (14 in the
 compact layout), label right-aligned at -10, value at +10; prompts at
 `-y0 - h / 16 - 19`, three w/4 apart, four at -3w/8, 5 - w/8, w/8 - 5, 3w/8.

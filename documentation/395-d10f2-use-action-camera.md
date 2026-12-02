@@ -24,7 +24,7 @@ large double door), offscreen at 60 Hz, E pressed once:
   native camera took over.
 - The native camera for that action swung out from the clear lens's 1537 units
   to about 2415 from the pivot, inside the wall behind Duke (the frame showed
-  flat untextured colour), then eased back after the kick ended.
+  flat untextured color), then eased back after the kick ended.
 
 It was not a door actor passed over by the crate-fade rule, nor the door
 moving into the probed ray: the clear lens was not running at all.

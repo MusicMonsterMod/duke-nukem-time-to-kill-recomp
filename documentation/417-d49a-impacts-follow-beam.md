@@ -25,11 +25,11 @@ routine that returns at `0x8006076c`, not a record field. The real owners:
   called by the camera render at `0x8002e7e4` right after the projectiles
   `0x8006d08c`): most types queue a billboard through the decal queue
   `0x8009b7fc` at `+0x1c`. Update `0x8009c76c` ages `+0x2c` towards `+0xe`,
-  then fades the colour alpha `+0x3f` by `+0x38`.
+  then fades the color alpha `+0x3f` by `+0x38`.
 - **Glow:** type 7 (`0x307`), timing entry `0x800c5814` = (12, 36, 500).
   Measured: spawned exactly at the beam's end, lives about four game frames
   (`+0x2c` 128, 394, 660, 926).
-- **Sparks:** type 7's init `0x8009c0fc` calls `0x8009bcfc(6, pos, colour,
+- **Sparks:** type 7's init `0x8009c0fc` calls `0x8009bcfc(6, pos, color,
   0x15e, 10, 10)`: ten bounce-engine particles (`0x8008f150`; pool
   `*0x800c4570`, 0x180 records of 0x80, active list `0x800dd7f0`, free
   `0x800dd7f8`; kind `+8` = `0x04002706`, position `+0x10..+0x18`). They fly

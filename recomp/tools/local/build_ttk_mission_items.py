@@ -4,20 +4,20 @@
 Sources, all original project art tracked in assets/ui (no disc input, so every
 build makes it):
   items/items.json and its 16x16 icons  - one icon per mission item name;
-  item-frame.png                        - the project frame, in three colours.
+  item-frame.png                        - the project frame, in three colors.
 
 Pack TTKMIS1: 'TTKMIS1\\0', u32 count, then per entry u16 kind, u16 name length,
 the ASCII name, u16 w, u16 h and RGBA bytes. Kinds:
   0 icon (name = item name), 1 missing-item silhouette (name = item name),
-  2 frame grey (the project frame as drawn), 3 frame orange (gadget selection),
+  2 frame gray (the project frame as drawn), 3 frame orange (gadget selection),
   4 frame steel (browsed mission slot / item card),
   5 used tick (D08A19: items/mark-used.png, the user's green tick, at most 16x16,
     drawn over the icon's bottom-right corner once the item is used).
 The orange and steel frames are palette swaps (approved design E): each frame
-pixel's brightness, normalised over the frame, picks a step of the ramp, so the
-bevel and shading carry over. Only colour values are reused (the orange ramp is
-the old Duke 3D tile0020 colours; steel is the project's Console steel).
-The silhouette follows the approved mockup: greyscale, brightness 0.45, contrast
+pixel's brightness, normalized over the frame, picks a step of the ramp, so the
+bevel and shading carry over. Only color values are reused (the orange ramp is
+the old Duke 3D tile0020 colors; steel is the project's Console steel).
+The silhouette follows the approved mockup: grayscale, brightness 0.45, contrast
 0.8, alpha 0.85. Standard library only; deterministic.
 """
 import argparse, hashlib, json, struct, sys

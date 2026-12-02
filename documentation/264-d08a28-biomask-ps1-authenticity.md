@@ -10,8 +10,8 @@ The reusable production guide is [Native mesh art style](265-native-mesh-art-sty
 ## Artistic objective
 
 Make the biomask less technically detailed and more artistically consistent with
-the original 1998 Time to Kill assets. Preserve its recognisable design, broad
-colour scheme, silhouette, position and screen coverage. It must remain real 3D
+the original 1998 Time to Kill assets. Preserve its recognizable design, broad
+color scheme, silhouette, position and screen coverage. It must remain real 3D
 geometry with the accepted environmental lighting, transforms, attachment,
 visibility, gameplay and performance behavior. A pixelation filter or arbitrary
 triangle reduction is not sufficient. Do not replace it with a HUD sprite,
@@ -32,7 +32,7 @@ for ownership, lighting, replay, restoration and regression boundaries.
 - S: the procedural hoses use eight sides and 16 ribs per side, each rib with
   four longitudinal intervals; one hose is mirrored. The central housing is an
   extruded outline with a single-segment bevel, gasket, collars, collar rims,
-  six-sided bolt heads and separately modelled bolt-slot strips. The existing
+  six-sided bolt heads and separately modeled bolt-slot strips. The existing
   housing is already angular; do not assume it has many bevel subdivisions.
 - S: the 256x128 atlas has two 128x128 source regions derived from CC0 rubber
   and rusty-metal photographs. The metal is desaturated and both images are
@@ -43,7 +43,7 @@ for ownership, lighting, replay, restoration and regression boundaries.
   of uneven density, not proof of the reported horizontal stretching.
 - S: `export_biomask_mesh.py` reads the fixed Blender path, evaluates modifiers,
   triangulates, exports UVs in 256x128 coordinates and bakes flat-face directional
-  colour. `export_biomask_atlas.py` asserts 256x128 and emits 15-bit RGB texels.
+  color. `export_biomask_atlas.py` asserts 256x128 and emits 15-bit RGB texels.
   Headers are `recomp/src/ttk/bio_mask_mesh.h` and `bio_mask_atlas.h`.
 - S/A: nearest sampling is already used for this immutable host atlas. Blender
   roughness/specular settings are preview materials, not a runtime PBR shader.
@@ -97,10 +97,10 @@ selection key as proof the switch completed. Keep extracted retail art local.
 4. Retain the housing outline and open shape. Review tiny bolt slots, fasteners,
    bevels, gasket and transitions against original-resolution visibility. Use
    larger faces and simpler metallic regions where justified, without turning
-   the design into an unrecognisable primitive.
+   the design into an unrecognizable primitive.
 5. Revise UVs and texture art together. Prefer broad hand-painted shading,
-   limited wear/colour variation and deliberate low-resolution features over
-   photographic noise or sophisticated material effects. Preserve broad colours
+   limited wear/color variation and deliberate low-resolution features over
+   photographic noise or sophisticated material effects. Preserve broad colors
    unless the reference study justifies a change. Match apparent weapon density;
    correct unnecessary horizontal stretching but retain plausible period UV
    distortion. A lower-resolution source inside the existing atlas may suffice;
@@ -188,7 +188,7 @@ hose centerline. No replacement implementation or new runtime render path.
 | Hose sides / ribs per side | 8 / 16 | 6 / 5 |
 | Runtime atlas | 256x128 | 256x128, unchanged interface |
 | Material source detail | Two 128x128 photo-derived regions | Two original 32x32 tiles, nearest-expanded 4x |
-| PNG unique RGB colours | 161 | 13 |
+| PNG unique RGB colors | 161 | 13 |
 
 The housing loses its small bevel, bolt/slot meshes and thin extra collar rims.
 Broad faces and collar shapes remain. Overall X extent changes by about 0.1%;
@@ -209,7 +209,7 @@ reducing the atlas size alone would not have corrected the directional ratio.
 Actual game comparisons show larger, quieter texture regions beside all three
 weapons, without the original fine photographic streaking. Weapon surfaces vary
 substantially in density and distortion; exact equality is neither asserted nor
-the target. The original broad dark rubber/steel colours are retained. Human
+the target. The original broad dark rubber/steel colors are retained. Human
 judgment of the coarse metal treatment and five-rib spacing remains the acceptance
 gate, not the triangle or palette reduction percentages.
 
@@ -328,12 +328,12 @@ diagnostic games stopped. The user can retest their existing slot 3 directly.
 ## Revision 2 - plain pentagonal tubes and defined textures
 
 User clarification: tubes should be about five-sided, without ridges; the first
-revision's textures looked like a grey amorphous block. That art direction is
+revision's textures looked like a gray amorphous block. That art direction is
 rejected and superseded. The slot-3 allocation correction remains in place.
 
 Changes:
 
-- Five-sided, constant-radius tubing with three broad bend spans. No modelled
+- Five-sided, constant-radius tubing with three broad bend spans. No modeled
   ribs or corrugation. The mirrored centerline, connection and housing outline
   remain; painted bands suggest the grip material without changing the profile.
 - Re-inspected all extracted Flamethrower/Buffalo texture-region crops, not just
@@ -348,7 +348,7 @@ Changes:
 - Stronger light/dark texture contrast and less severe baked metal attenuation
   restore material readability. No change to the native environmental light
   multiplier, runtime shader, global filter, geometry placement or visibility.
-- Atlas remains 256x128, with 22 original RGB colours and nearest-expanded art.
+- Atlas remains 256x128, with 22 original RGB colors and nearest-expanded art.
   The housing's front-plane texel footprint is about 7.2x7.3 pixels at the prior
   representative 1024x576 view, rather than the superseded revision's 10.5 square
   pixels. Foreshortened tube/side footprints differ deliberately.
@@ -368,7 +368,7 @@ not claimed as new toggle coverage.
 Matched 60-setting captures with actual Energy 10, Flamethrower 9 and Buffalo 6
 show the mask on/off, firing/settling and crouch. Reviewed in-game images show
 plain faceted tube outlines and readable dark/light details rather than the
-previous blank grey face. Native gas/dry/holstered/reload lighting, software
+previous blank gray face. Native gas/dry/holstered/reload lighting, software
 renderer and Vanilla smokes pass. Original high-detail source hashes match;
 all 41 player save/card/settings hashes and mtimes are unchanged. No framework
 change or alteration to the already fixed startup reservation.
@@ -392,7 +392,7 @@ User likes the direction and requests more texture, darker tubing matching the
 Buffalo pump, and metallic treatment like the Flamethrower. This selects texture
 refinement, not acceptance closeout. The five-sided plain geometry is retained.
 
-Inspected the Buffalo pump's actual 16x8 texture region: it uses neutral greys
+Inspected the Buffalo pump's actual 16x8 texture region: it uses neutral grays
 8, 16, 24 and 33. The new original tube pattern uses exactly those four RGB tones,
 with near-black grooves and one narrow highlight per band. The preceding wide,
 bright silver-looking bands are gone. The pattern is newly authored, not a copy
@@ -404,10 +404,10 @@ bright edge strips, deep recessed shading, lit fastener rims and deliberately
 placed short scuffs/edge nicks. This follows the Flamethrower's broad contrasting
 metal treatment while retaining the low-resolution style. No photographic noise
 or new runtime material/shader. Atlas remains 256x128 with effective 32x16 art
-regions; 41 source RGB colours total. The packed Blender texture is updated.
+regions; 41 source RGB colors total. The packed Blender texture is updated.
 
 The entire exported mesh header is byte-identical to revision 2: geometry, UVs,
-per-face colours, 184 triangles and the 90-triangle visible draw are unchanged.
+per-face colors, 184 triangles and the 90-triangle visible draw are unchanged.
 Runtime transforms, lighting, visibility and the slot-3 buffer reservation fix
 are untouched. Original accepted source hashes still match. Revision 2 is backed
 up locally under `recomp/analysis/d08a28-revision3/previous-ps1/`.
@@ -442,7 +442,7 @@ private Modernized first-person runs, including firing, settling and crouch.
 Housing front and grille now have a narrow cool reflection falling into deep
 steel, instead of broad uniformly bright bands. Mesh header is byte-identical
 to revision 4; tubing and secondary steel pixels are byte-identical. Atlas has
-48 source RGB colours; effective grids, runtime transforms and lighting unchanged.
+48 source RGB colors; effective grids, runtime transforms and lighting unchanged.
 Build and native near tests pass; live render replay plugin failures: zero.
 Screenshots were inspected, then the user accepted the visual result.
 Evidence: `recomp/analysis/d08a28-revision5/`, including `comparison-buffalo.png`,

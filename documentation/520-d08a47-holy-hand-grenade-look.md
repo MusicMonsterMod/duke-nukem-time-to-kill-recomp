@@ -31,7 +31,7 @@ spawn (Modernized only):
   type, type 608).
 - The thrown mesh is rewritten in place with the pickup's faces (texture and
   CLUTs as they are) and vertices scaled to the thrown mesh's original height
-  (scale 0.836), its base at the thrown mesh's base, centred across. The held
+  (scale 0.836), its base at the thrown mesh's base, centered across. The held
   mesh gets the same, carried into the hand by the thrown-to-held transform,
   solved each time as a least-squares affine fit over the original 42 vertex
   pairs (refused unless every vertex fits within 8 units). Bounds, the radius
@@ -39,7 +39,7 @@ spawn (Modernized only):
 - The pickup fits inside each mesh's own storage (vertices 280 of 336 bytes,
   faces 380 of 428), so nothing moves and the game's main-RAM pointer checks
   still pass. Models load with every level, so the check runs again after a
-  level or savestate load; a converted mesh is recognised and left alone.
+  level or savestate load; a converted mesh is recognized and left alone.
 - It refuses rather than guesses when the meshes differ from the expected
   shape (different topology, no room, a poor fit).
 

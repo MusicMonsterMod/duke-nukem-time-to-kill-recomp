@@ -1,12 +1,12 @@
-# 581 - D17BF9: the patched normalise runs its compiled body
+# 581 - D17BF9: the patched normalize runs its compiled body
 
-Job [D17BF9](../jobs/graphics.md#d17bf9---patched-normalise-runs-its-compiled-body),
+Job [D17BF9](../jobs/graphics.md#d17bf9---patched-normalize-runs-its-compiled-body),
 proposal 1 of [note 580](580-d17bf7-fighting-enemy-cost.md). Modernized only;
 Vanilla runs exactly as before.
 
 ## 1. What changed
 
-At start-up the game rewrites two words of its vector normalise core
+At start-up the game rewrites two words of its vector normalize core
 `0x800B3D9C` ([note 83](83-opening-responsiveness.md)):
 
 | Address | EXE word | Live word |

@@ -15,7 +15,7 @@ Executable `fa415f5e183167b3b8a64b54959a9d3333f247a823527c7451553e2445d3dff2`.
 | A saved `active: vanilla` | Moved to Modernized once, with a notice; both profiles' settings kept |
 | Version 0 file without `mode` | Loads as Modernized (was Vanilla) |
 
-## Behaviour
+## Behavior
 
 - `player_profiles.save()` always writes `active: modernized`; the field stays
   in the file (schema 33 unchanged) so older launchers still read it.

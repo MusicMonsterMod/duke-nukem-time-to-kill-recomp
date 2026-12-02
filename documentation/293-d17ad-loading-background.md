@@ -18,7 +18,7 @@ its accepted D17U replay are described in [note 141](141-d17u-loading-screens.md
 `recomp/src/ttk/loading_widescreen.cpp` uses the existing `0x8002bc18` entry
 hook at return `0x80022270`. After the original quad is linked, it inserts
 copies translated by -512 and +512 before the texture-window reset. Texture,
-UVs, palette, colour and vertical coordinates are copied exactly. The centre
+UVs, palette, color and vertical coordinates are copied exactly. The center
 quad's geometry and material stay unchanged; the viewport clips the extra
 coverage. There is no horizontal artwork scaling, new asset or spinner change.
 
@@ -40,7 +40,7 @@ buffers. No save format, framework source, generated C or hook list changed.
 ## Verification
 
 - Player build and `ttk-loading-test` pass. The native test uses the owned
-  executable and checks material/centre preservation, translated coverage,
+  executable and checks material/center preservation, translated coverage,
   texture-window chain ordering, ring reuse, adaptive 4:3, idempotence, identity
   rejection, malformed packets, wrong callers and Vanilla exclusion.
 - `python3 recomp/tools/local/test_animation_save_restore.py` passes the actual

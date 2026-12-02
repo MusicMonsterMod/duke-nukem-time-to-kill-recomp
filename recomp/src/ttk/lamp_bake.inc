@@ -9,7 +9,7 @@
 // the face records to the shared map the redraw workers read
 // (lamp_bake_map.cpp); world faces then carry their surface, the lamps the
 // bake holds are marked (flag 128) so baked surfaces skip them in the live
-// loop, and each image sends the lamps' current colours
+// loop, and each image sends the lamps' current colors
 // (psx_mod_gpu_set_lamp_levels). Models (Duke, enemies, props) keep the
 // live lamps, each with the fixed reach the bake gave it (user choice: lamp
 // reach no longer follows the camera's room). Full build (2026-11-11): on in
@@ -286,7 +286,7 @@ static int lamp_bake_d41p(uint8_t* cand,unsigned lamp0,unsigned lamp1) {
     return mode;
 }
 // Game tick, in lights_publish after the shadow slots: the image's lamp
-// colours and gain, and the lamps the bake holds marked for the renderer.
+// colors and gain, and the lamps the bake holds marked for the renderer.
 static void lamp_bake_levels(LightStage& v,unsigned lamp0,unsigned lamp1) {
     v.bake_n=0;v.bake_gain=1;
     if(!bake_state.active) return;
@@ -299,7 +299,7 @@ static void lamp_bake_levels(LightStage& v,unsigned lamp0,unsigned lamp1) {
         const LevelLamp& l=level_lamps[i];
         float rgb[3]={l.rgb[0],l.rgb[1],l.rgb[2]};
         float e=l.k*lamp_level_value(l,wave,i);
-        if(l.style==lamp_signal) signal_lamp_now(i,rgb,e);   // D55A: colour and brightness (it lost the brightness)
+        if(l.style==lamp_signal) signal_lamp_now(i,rgb,e);   // D55A: color and brightness (it lost the brightness)
         if(l.standing==0 && breaks) e*=prop_dying_level(light_ticks-l.broke_tick,i);
         e*=level_lamp_monitor_scale(l);   // D53F: the TTK look's monitor lamps
         for(int a=0;a<3;++a) v.bake_rgb[i*3+a]=rgb[a]*e*g;

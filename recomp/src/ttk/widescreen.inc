@@ -53,9 +53,9 @@ bool widescreen_near_clip_live() {
 }
 
 // D14 HUD anchoring. The status bar layout 0x800dd778 holds (x,y) pairs
-// relative to the screen centre (two per element, one per player slot), built
+// relative to the screen center (two per element, one per player slot), built
 // once at level start by 0x8008c7b0 from the 512x240 view rectangle: health
-// (-246,89), armour (-165,89), ammo (169,89), jetpack (169,69), Bio Mask /
+// (-246,89), armor (-165,89), ammo (169,89), jetpack (169,69), Bio Mask /
 // goggles (82,89) and so on. While the status bar 0x8008ba30 draws, left
 // elements move left and right elements right by the widescreen margin so they
 // sit in the wide corners; the screen-mode call 0x8001fc44 that follows it

@@ -26,7 +26,7 @@
 // The game interpolates from the frame shown into 188's first frame. The host
 // eases Duke onto the climbing line (200 from the panel, facing it) over the
 // step's opening hold (3 updates), from where he stood, where the original
-// snapped him onto the ladder's centre at the start of 185 and onto the line at
+// snapped him onto the ladder's center at the start of 185 and onto the line at
 // its end (the rest pose 186 snaps the same way, so the entry never uses it).
 // Third candidate (user, 2026-11-27: the upper body was right, but the legs
 // mimed standing on the rungs before they reached them): during that ease the
@@ -60,7 +60,7 @@ static constexpr unsigned ladder_entry_leg_clip=61,ladder_entry_keys=3,ladder_en
 static struct {bool active;unsigned u;} ladder_legs;
 static unsigned ladder_leg_writes;
 // Where Duke stood at the last update on the floor: the original 185 places
-// him on the ladder's centre line 275 from the panel at once (up to about 200
+// him on the ladder's center line 275 from the panel at once (up to about 200
 // sideways after an angled approach); the ease starts from here instead.
 static struct {bool valid;int32_t x,z;uint16_t yaw;} ladder_floor_pose;
 // The climbing line on Duke's side of a plain ladder panel.
@@ -106,7 +106,7 @@ static bool ladder_enter_climb(uint32_t object,double dy=0) {
     return true;
 }
 // The ground mount: back to where Duke stood (the original 185 has just
-// placed him on the ladder's centre line), then into the climb.
+// placed him on the ladder's center line), then into the climb.
 static void ladder_ground_convert(uint32_t object,const decltype(ladder_floor_pose)& floor_pose) {
     if(floor_pose.valid && std::hypot(double(floor_pose.x-(int32_t)psx_mod_read_word(player+4)),
                                       double(floor_pose.z-(int32_t)psx_mod_read_word(player+12)))<400) {

@@ -23,7 +23,7 @@ room, from the D12 private cards).
 | Texture or palette uploads between a frame and its in-betweens | GP0 opcode counts while walking (street, alley, subway, apartment, switch press) | 0 CPU-to-VRAM uploads during play |
 | Out-of-order presents | Present trace (`backsteps.py`), club at 100% CPU | Index and game frame always monotonic |
 | A redraw drawing into or capturing the wrong buffer | New runtime counter `multi_area` (sessions whose primitives hit more than one draw area) | 0 |
-| Worker state left from a previous job | Single worker; alpha 0 runs after several worker re-forks | Same behaviour; alpha 0 exact |
+| Worker state left from a previous job | Single worker; alpha 0 runs after several worker re-forks | Same behavior; alpha 0 exact |
 
 The 12 s "starvation watchdog" aborts seen in harness runs come from
 `replay_dump` writing 24 large PNGs on the emulation thread (4x); the harness
@@ -52,7 +52,7 @@ job (here two very wide wall polygons, emitted as pieces in ordering-table
 slots 9 and 10 with stable corners). The intermediate images themselves differ
 in which near-wall polygon is on top: the conservative world near clip links
 its pieces into a slot before the original renderer adds the rest of the mesh,
-so they draw last within that slot, and a neighbouring original polygon whose
+so they draw last within that slot, and a neighboring original polygon whose
 key sits on a slot boundary (nearest corner SZ >> 5) changes slot with a
 one-unit rounding wobble of the eye. Real frames do the same, but only 30 times
 a second; at 180 Hz the flip shows up to five times per game frame.
@@ -76,7 +76,7 @@ subway with a black block at the right widescreen edge (`sb2120`, once).
   with each redraw job (`near_clip_frame_state`), so a worker starts where the
   live frame did. No measurable effect on this flicker; it removes a source of
   worker-dependent decisions. `DNTTK_REPLAY_NEAR_STATE=0` (developer) restores
-  the old behaviour.
+  the old behavior.
 - Diagnostics: `DNTTK_REPLAY_LOG=1` (per job: alpha, requested and used camera,
   near clip counts), runtime `render_replay` fields `multi_area` and
   `multi_last`.
@@ -266,7 +266,7 @@ for tuning. Vanilla keeps the original camera.
 
 Measured at the dancers: TTK runs 15-20 game frames per second at CPU 100%
 (emulation 60 fields/s); the mouse is applied directly as angles (0.12 degrees
-per count, no analogue emulation, sensitivity unchanged); turning rate is
+per count, no analog emulation, sensitivity unchanged); turning rate is
 unchanged, but each step reached the screen only with the next game frame
 (66-130 ms). The cost is the game's own frame, so the fix is to stop tying the
 view to it.

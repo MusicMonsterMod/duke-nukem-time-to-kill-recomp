@@ -11,12 +11,12 @@ approved simply bringing the atomic health forward.
 
 ## Cause (measured)
 
-- The pickup loop `0x8007fd04` touches an item only when Duke's centre is
+- The pickup loop `0x8007fd04` touches an item only when Duke's center is
   within `max(0x100, +0x5a)` of it on X and on Z (a square; D26H,
   [note 111](111-d26e-debug-spawn.md)). The atomic health (type 581) has
   radius 229, so the reach is 256 per axis.
 - It is placed at (-2907, 19306). Steering Duke deep into the corner from
-  five headings, the walls stop his centre about 100 units off it on X and
+  five headings, the walls stop his center about 100 units off it on X and
   170-220 on Z. The only spots that touch it form a pocket about 150 x 85
   units. A walk that slides along a wall into the corner often misses it:
   the +40 degree corner slide stopped at (+369, -169) without taking it.

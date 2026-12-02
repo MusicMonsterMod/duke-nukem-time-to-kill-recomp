@@ -7,7 +7,7 @@ glyph pixels come from the player's own disc at build time; nothing is tracked.
 Sources (owned USA SLUS-00583, read only, hashes pinned):
   /DATA/FONTS.RAW  64x256 16-bit VRAM image at (960, 0): TTK Big Italic (17 px,
                    rows 0..70), TTK Medium Italic (11 px, rows 72..106) and the
-                   16-colour CLUTs in column x = 1008.
+                   16-color CLUTs in column x = 1008.
   SLUS_005.83      the PSY-Q system font (FntPrint) at 0x800c7d70, 128x32,
                    ASCII 0x20..0x5f; the fallback for characters the italic
                    fonts lack (& + and others; D24C draws its own !,
@@ -63,7 +63,7 @@ SHADOW = 0xff0c0c18  # Console steel's darkest navy
 RED = ['000000', '1c0000', '300000', '440404', '600808', '780c0c', '901010', 'a81414', 'bc1818', 'cc2020',
        'dc2c2c', 'e83c3c', 'f45050', 'fc6c6c', 'fc8c8c', '000000']
 # D20I: LEVEL STATS, matched to EDuke32's level stats as measured on its 720p
-# frame (clean room: colours read off the screen): the letters' orange-red
+# frame (clean room: colors read off the screen): the letters' orange-red
 # (#8c200c..#d83414) and the values' light gold-beige (#986444..#ecd8b0), each
 # with a dark outline (step 1) in its own hue. Medium Italic uses steps 1 and 4-13.
 STATS_RED = ['000000', '280400', '180400', '3c0800', '601404', '78180a', '8c200c', '9c240c', 'ac280c', 'b82c10',
@@ -94,7 +94,7 @@ SETS = [  # name, font, palette or '#rrggbb' tint (system font), scale, spacing,
     # D43: the level title card (user, 2026-11-03): TTK Big Italic, 1x, spacing -1,
     # in red over a near-black shadow; drawn in the game's screen pixels like the menu.
     ('level_title', 'big', 'red', 1, -1, 0xff140000),
-    # D20I LEVEL STATS: TTK Medium Italic, 1x, in EDuke32's colours: the letters
+    # D20I LEVEL STATS: TTK Medium Italic, 1x, in EDuke32's colors: the letters
     # (and a finished count) red, the values beige, each with a shadow in its hue.
     ('level_stats_label', 'medium', 'stats_red', 1, 0, 0xff180400),
     ('level_stats_value', 'medium', 'stats_beige', 1, 0, 0xff180c04),
@@ -195,7 +195,7 @@ def crop(rows):
 def parenthesis(glyphs, right):
     """D24D: '(' or ')' from the font's own 'O': the stroke on that side of the
     hole, and on the closed top and bottom rows the half of the bar on that side
-    of the row's own centre (so the halves follow the italic slant)."""
+    of the row's own center (so the halves follow the italic slant)."""
     w, h, texels = glyphs['O']
     out = []
     for y in range(h):
@@ -283,7 +283,7 @@ def quotes(glyphs, step):
 # L, { } from the parentheses, # from = and narrowed slashes, $ from the S, ^
 # and \ from the slash. Only & and * have no part to borrow: they are drawn as
 # silhouettes (AMPERSAND, ASTERISK; ours) and lit by style_shade(), which
-# reads its colours off the font's own glyphs.
+# reads its colors off the font's own glyphs.
 SLANT = {'big': 4 / 16, 'medium': 3 / 10}  # the I's lean: px right per row up
 FONT_GLYPHS = {}  # the italic fonts being built, for leaned()
 NARROW = {'big': 4, 'medium': 3}  # D26L: px kept of a stroke for | # $ + (the I is 12 / 8)
@@ -457,7 +457,7 @@ def backquote(glyphs):
 # per font: (silhouette, top row, disc part drawn over it or None[, upright]).
 # Silhouettes are drawn upright and leaned as the font's I when built (pass
 # False for one drawn in place over a disc part). In a
-# silhouette '#' is a texel style_shade() lights from the font's own colours,
+# silhouette '#' is a texel style_shade() lights from the font's own colors,
 # 'o' the font's dark line, '.' clear; the part is (glyph, x, y, rows left out)
 # and stays on top. A string in place of a silhouette mirrors that glyph's
 # silhouette about the upright letter (} from {). Leaning as the I.
@@ -709,7 +709,7 @@ def is_edge(font, l, r, u, d, y, drawn=False):
 
 
 def style_model(glyphs, font):
-    """D26L: the font's colours, fitted on its letters and digits: the mean lit
+    """D26L: the font's colors, fitted on its letters and digits: the mean lit
     texel of each row, then mean offsets by distance (capped at 4) from the
     stroke's left and right edges; and its commonest outline texel."""
     rows, left, right, edge = {}, {}, {}, []
@@ -741,7 +741,7 @@ def style_model(glyphs, font):
 
 
 def style_shade(art, glyphs, font):
-    """Lights a silhouette with the font's colours: '#' as the font would ('+'
+    """Lights a silhouette with the font's colors: '#' as the font would ('+'
     always as a stroke's inside, never its dark edge), 'o' the dark line, a
     hex digit that texel painted by hand."""
     row, lo, ro, edge = style_model(glyphs, font)

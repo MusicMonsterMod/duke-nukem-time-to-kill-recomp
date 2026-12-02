@@ -34,7 +34,7 @@ highest file id + 20). Entry layout:
 | +0 / +4 / +8 | position |
 | +0xc | 0x8000 = valid |
 | +0xe | row index |
-| +0x10..+0x1a | six neighbour ids (the patrol graph) |
+| +0x10..+0x1a | six neighbor ids (the patrol graph) |
 | +0x1c | owner: 0 free, its own index reserved, an actor claimed |
 
 The brain init `0x800a65fc` claims a free node. A node without links is a
@@ -92,7 +92,7 @@ normal state: the game makes such nodes itself (`0x800a5f48`).
   - flags without spawned, dead or disabled bits and without a script hold;
   - no item (`+0x2c`) and no script tag (`+0x2f`);
   - a node of its own at its spot: valid, linked to the nearest node and its
-    neighbours, so it patrols locally.
+    neighbors, so it patrols locally.
 
   The game's creation `0x80098f3c` makes it.
 - **Write-back.** `cast_tick`, at the spawner tick, does the write-back the

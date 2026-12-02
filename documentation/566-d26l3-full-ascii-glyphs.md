@@ -55,7 +55,7 @@ retail is tracked (the silhouettes below are ours).
   edges; the outline is the font's commonest outline texel, where the font puts
   it (Medium: along the right and the bottom, not on the top two rows; Big: all
   round). Re-lighting the font's own E, A and S silhouettes with it gives
-  colours within one or two steps of the disc's (the disc's inner bevel lines
+  colors within one or two steps of the disc's (the disc's inner bevel lines
   are not reproduced; where a glyph needs one, the art marks it `o`). Art marks:
   `#` lit as the font would, `+` always as a stroke's inside (thin arms of `*`,
   the `$` stem end below the S), `o` dark line, a hex digit a texel painted by
@@ -161,7 +161,7 @@ more boldness. `]` looked rough and needed redoing. Job
   arm's inner texel lit, so each arm row is 4 lit texels and a dark edge.
 - `~`: same widths (13, 21), every column the hyphen's thickness: Medium 3-4
   rows (2-3 lit over the dark edge), Big 6 rows; the top row moved up one
-  (Medium row 3, Big row 3) so the wave stays centred on the line.
+  (Medium row 3, Big row 3) so the wave stays centered on the line.
 - Medium `]`: drawn in `ART` (an 8-texel bar of 2 lit rows over a dark one at
   top and bottom, a straight 4-texel stem lit 3 with a dark right edge, leaned
   as the font) instead of `[` mirrored. The mirror of the L-derived `[` had a

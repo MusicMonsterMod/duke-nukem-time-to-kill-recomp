@@ -3,7 +3,7 @@
 // The sky routine 0x800388e4 runs after the screen-mode call 0x8001fc44 has
 // put the root rectangle 0x800d2210 back to the 4:3 (-256,-120,512,240), so
 // three of its parts stop at the original picture's edges:
-//  - the flat sky-colour fill, an F4 polygon from the root rectangle drawn by
+//  - the flat sky-color fill, an F4 polygon from the root rectangle drawn by
 //    0x8002bc18 (ra 0x80038bb4): black corners above the horizon;
 //  - the camera-facing backdrop (selector 0x800da464, 0x800292a0 ra
 //    0x80038c68), authored X -416..416 for the original field of view: a
@@ -39,8 +39,8 @@ constexpr uint32_t camera=0x800d6eb0u,context=0x800d67a8u,players=0x800c27bcu;
 
 // D17R2: the portal walk requests sky only when a visible room has bit 8.
 // An open roof need not have that bit (LEVEL06 room 28): turning away from
-// its outdoor neighbour drops the whole sky. Modernized's independent view
-// needs the loaded sky as its background even when that neighbour is culled.
+// its outdoor neighbor drops the whole sky. Modernized's independent view
+// needs the loaded sky as its background even when that neighbor is culled.
 // Set only the render function's eventual sky return, AFTER the same flag
 // has selected the original room far limit. No room flags or visibility change.
 void sky_background(CPUState* cpu) {

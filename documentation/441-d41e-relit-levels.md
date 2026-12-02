@@ -40,9 +40,9 @@ UNKNOWN.
   ...` reads and edits them; `lamp save` writes them.
 - **Readability curve** (framework, `gpu_gl_renderer.c` `lit_col`). The
   ambient does not scale flat: the factor is `amb + (1 - amb) * 0.08 / (0.08
-  + max(r, g, b))` of the vertex colour (PS1 units, 0.5 neutral). Monotone
+  + max(r, g, b))` of the vertex color (PS1 units, 0.5 neutral). Monotone
   for every ambient, exactly 1 at ambient 1 (Enhanced unchanged bit for bit),
-  and dark colours keep more of their light than bright pools: at ambient 0.6
+  and dark colors keep more of their light than bright pools: at ambient 0.6
   a neutral 0.5 becomes 0.33 (x0.66), a dark 0.1 becomes 0.078 (x0.78).
 - **Lamps behind their wall** (bug fix, both Enhanced and Relit). D41D1's
   sign scan puts a prop's lamp 300 units along the glowing faces' outward

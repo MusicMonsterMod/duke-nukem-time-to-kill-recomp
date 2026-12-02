@@ -62,7 +62,7 @@ the accepted raise and side view stay. At first only the Laser Gatling got
 it; the user then asked for the regular Gatling in the same position
 (2026-11-09: Duke should hold the non-upgraded Gatling gun in the same new
 position). The mesh's barrel (a hexagonal prism along the hand's +y,
-y 120 to 396, centred on x 35, z 14, matching the muzzle vector (34, 400, 14))
+y 120 to 396, centered on x 35, z 14, matching the muzzle vector (34, 400, 14))
 now lies on screen along the line to the crosshair (0.0 deg, was 30.4). Its
 axis meets the view ray about 2700 units out. A toe-in to 5000 units
 (-8, -4.6, 16) also lines up but shows more of the gun's back. Override:
@@ -93,7 +93,7 @@ Lab `recomp/analysis/d49f/lab.py` (local; offscreen, private card copies,
 | 60 Hz taps / held (game camera path) | not measured | 0.04 / 0.30 deg |
 
 - The remaining 0.3-0.9 deg is the view and gun moving after the shot while
-  the bolt keeps its world line, the EDuke32 behaviour D49D chose.
+  the bolt keeps its world line, the EDuke32 behavior D49D chose.
 - Hits: impacts land 1-6 units from the crosshair point at a far wall, in
   both modes. Looking down 42 deg: 1 unit (step 1/2). Looking down 58 deg:
   median 0; one shot at a curb edge 34 units off, from the eye, an eye-ray

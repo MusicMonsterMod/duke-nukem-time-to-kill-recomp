@@ -1,5 +1,5 @@
 {
- "note": "D08A32 ammo box icons: original 14x14 pieces in Time to Kill's style inside a 16x16 canvas, by MusicMonsterMod (D24A). Each frame has a full-colour PNG and its 15-colour HUD reduction (-15col). tools/local/build_ammo_icons.py turns the -15col frames into src/ttk/ammo_icons.h.",
+ "note": "D08A32 ammo box icons: original 14x14 pieces in Time to Kill's style inside a 16x16 canvas, by MusicMonsterMod (D24A). Each frame has a full-color PNG and its 15-color HUD reduction (-15col). tools/local/build_ammo_icons.py turns the -15col frames into src/ttk/ammo_icons.h.",
  "weapons": [
   {
    "slot": 1,

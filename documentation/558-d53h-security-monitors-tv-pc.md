@@ -67,7 +67,7 @@ more full-resolution redraw of the camera's room, 15 a second, box filtered to
 The TV screens' and power sign's lights no longer cast live shadows (as in Duke
 3D, whose screens cast none); they still light the wall and flicker as before.
 Placed lamps, prop lamps and test lights are unchanged. Developer switch:
-`DNTTK_SECURITY_LIGHT_SHADOWS=1` keeps the old behaviour. Vanilla, the Classic
+`DNTTK_SECURITY_LIGHT_SHADOWS=1` keeps the old behavior. Vanilla, the Classic
 renderer and LIGHTING ORIGINAL have no dynamic lights and are unchanged.
 
 ## 5. Evidence

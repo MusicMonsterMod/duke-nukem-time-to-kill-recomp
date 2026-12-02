@@ -87,10 +87,10 @@ brackets are not proof of discoverable or accepted player-facing behavior.
 ### Cheat entry and placement
 
 `recomp/src/ttk/pc_input.cpp:181` explicitly publishes the partial cheat buffer or
-“Cheat cancelled” through `input_notice`; this is a concrete source explanation
+“Cheat canceled” through `input_notice`; this is a concrete source explanation
 for the reported typing echo. Remove that presentation in D08G2, preserving the
 parser and input/reset guards. Valid completed commands keep exactly one result;
-incomplete/invalid/cancelled/expired text stays silent. A completed but refused
+incomplete/invalid/canceled/expired text stays silent. A completed but refused
 request may retain truthful failure feedback; never claim an effect happened.
 
 EDuke32 `source/duke3d/src/text.cpp:458`, `G_PrintGameQuotes`, draws ordinary quote

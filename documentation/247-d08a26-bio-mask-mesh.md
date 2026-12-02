@@ -90,7 +90,7 @@ before closing the job. `first_person_weapon_attached` samples render context
 first-person weapon. The original actor loop has prepared that RGB, including
 room brightness and per-joint environmental tint, and the existing weapon code
 has already corrected close-camera fade. The mesh multiplies its baked face
-colours by that RGB / 128, truncating and saturating each channel to 0..255.
+colors by that RGB / 128, truncating and saturating each channel to 0..255.
 No additional light source, gamma adjustment or change to weapon lighting.
 
 Each Duke draw initializes the light from `player+0x1b`, the native brightness

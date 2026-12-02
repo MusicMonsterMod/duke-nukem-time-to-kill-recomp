@@ -50,7 +50,7 @@ collision changes, animation changes or retail assets.
   events and mouse-wheel events adjust the new rows. Keyboard 64 -> 65,
   gamepad 65 -> 66 -> 65 and wheel 65 -> 68 pass. Gamepad distance adjustment
   preserves an initial 2345 and changes it to 2473.
-- Confirmed FOV 68 produces H=237. Cancelled FOV edits and cancelled Defaults
+- Confirmed FOV 68 produces H=237. Canceled FOV edits and canceled Defaults
   retain 68/2473. Third-person switching settles at H=386 while retaining the
   first-person target; returning to first person restores H=237.
 - Alt-wheel increases distance to 2665 without changing the FOV target. A full

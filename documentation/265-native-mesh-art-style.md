@@ -12,7 +12,7 @@ Implementation history and evidence: [D08A28](264-d08a28-biomask-ps1-authenticit
 Spend geometry on the silhouette and broad changes of direction. Spend texture
 pixels on material identity, recesses and large light/dark transitions. Judge
 both at the size the object occupies in the actual game. A modern detailed mesh
-with a pixelated photograph is not this style. Neither is a featureless grey
+with a pixelated photograph is not this style. Neither is a featureless gray
 primitive. The accepted result combines economical forms with deliberately
 painted, readable materials.
 
@@ -20,10 +20,10 @@ The successful references each supplied a different part of the answer:
 
 | Reference | Lesson applied |
 | --- | --- |
-| Energy Weapon, key 7 / record 10 | Broad angular surfaces and sparse detail communicate a recognisable object. |
+| Energy Weapon, key 7 / record 10 | Broad angular surfaces and sparse detail communicate a recognizable object. |
 | Flamethrower, key 8 / record 9 | Squared-off pipes/nozzle, strong painted edges, recessed shadows and simple metallic components. |
-| Buffalo Rifle pump, key 9 / record 6 | Chunky form; near-black grip with narrow painted highlights, rather than individually modelled hose ridges. |
-| Buffalo Rifle barrel | A narrow cool highlight falling into deep blue-grey steel gives metal its volume. Broad uniformly bright stripes looked too flat. |
+| Buffalo Rifle pump, key 9 / record 6 | Chunky form; near-black grip with narrow painted highlights, rather than individually modeled hose ridges. |
+| Buffalo Rifle barrel | A narrow cool highlight falling into deep blue-gray steel gives metal its volume. Broad uniformly bright stripes looked too flat. |
 
 Use actual selected record IDs to validate references. Keyboard slot labels
 alone are not evidence. Retail textures and meshes are reference material kept
@@ -60,8 +60,8 @@ The accepted storage atlas is 256x128, but its effective art is much coarser:
 | Tubing | 32x16 | 128x128 | 4x8 nearest |
 
 All three regions use original authored pixels. The complete PNG has 48 unique
-RGB colours in revision 5. This is not a requirement to give every future mesh
-48 colours or a 256x128 atlas. Retail UV regions inspected here were often
+RGB colors in revision 5. This is not a requirement to give every future mesh
+48 colors or a 256x128 atlas. Retail UV regions inspected here were often
 16x16, 24x16 or 24x24, with 4-bit texture-page/CLUT sampling. Examples include a
 48x8 Buffalo metal strip, a 16x8 pump region and a 48x16 Flamethrower detail strip.
 These are used texture regions, not entire independent image files.
@@ -113,7 +113,7 @@ six small wear flecks within the same palette. This creates dark material with
 narrow highlights, not alternating silver hoops. The tubes remain geometrically
 plain. The approved revision 4 tubing is byte-identical in revision 5.
 
-**Central steel:** deep cool shadows, a narrow blue-grey reflection, then a falloff
+**Central steel:** deep cool shadows, a narrow blue-gray reflection, then a falloff
 back into dark steel. Revision 5's exact 16-row authored ramp is:
 
 ```text
@@ -132,7 +132,7 @@ Flamethrower-inspired bright edge and oily recess contrast.
 
 Do not copy only the PNG and expect the same result. Housing material gain is
 (0.30,0.32,0.35); collars use (0.65,0.65,0.65); tubing uses (1,1,1). The mesh
-exporter bakes per-face colour with `128 * shade * gain**0.45`, rounded to bytes,
+exporter bakes per-face color with `128 * shade * gain**0.45`, rounded to bytes,
 where `shade = 0.55 + 0.45 * max(0, normal dot light)` and the normalized light
 direction is (-0.25,-0.8,0.6). Runtime environmental RGB modulation is then applied
 by the existing mask path. Blender roughness/specular settings are previews,
@@ -143,7 +143,7 @@ RGB555, and clamps an all-zero packed texel to 1. Source RGB palette counts are
 not runtime palette precision. Nearest sampling preserves the coarse art. Avoid
 high-frequency photographic noise, many tiny chips, smooth modern procedural
 materials and additional gloss/shader effects. Do not darken everything uniformly:
-the failed grey-block pass showed that removing material contrast loses the form.
+the failed gray-block pass showed that removing material contrast loses the form.
 
 ## Production and acceptance workflow
 

@@ -14,7 +14,7 @@ keyboard, which a keyboard and mouse player cannot discover (user,
 
 - `draw_stats`: the lines are drawn `stats_lift` (25) higher than the
   original's row; once the wait ends, CONTINUE and SAVE GAME are drawn at
-  row + `stats_list_y` (95), 19 apart, centred in the menu font with the
+  row + `stats_list_y` (95), 19 apart, centered in the menu font with the
   cursor in blue, and SELECT / CONFIRM at the prompt row (as the death list).
   The list's place does not depend on how many lines the level has.
 - Where the original offers no SAVE (level 29, or page 2 after a Vanilla card

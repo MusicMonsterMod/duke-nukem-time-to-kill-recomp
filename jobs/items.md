@@ -178,7 +178,7 @@ tail's own sound call (new entry hook `0x8006B73C`, one regenerated line,
 savestates still load); held: more steroids stay on the ground; running: the
 original refresh. R (and Enter/U on steroids) set bit 1 and play the pickup
 sound. Switcher order medkit, steroids, jetpack, Bio Mask, goggles; HUD box with
-the user's `hud-steroids.png` (15-colour cell from the new
+the user's `hud-steroids.png` (15-color cell from the new
 `reduce_icon_15col.py`). Profile schema 29 (`--steroids portable|original`,
 `--settings` S). A first design kept a dose count in flag bits 8-11 and was
 replaced when a write trace showed the level-end snapshot (and so the card
@@ -218,23 +218,23 @@ the original Select inventory are unchanged.
 **Approved design (build exactly this).** The panel coordinates below are in
 the 640x480 overlay space and scale like the switcher.
 
-1. *Gadget row (existing `[` / `]` switcher):* unchanged behaviour and layout,
+1. *Gadget row (existing `[` / `]` switcher):* unchanged behavior and layout,
    with one change. The selection frame is the project frame
    (`assets/ui/item-frame.png`) palette-swapped to the old Duke 3D `tile0020`
    orange ramp:
    `#341c00 #442800 #583000 #6c3800 #804000 #904800 #a45000 #b45404 #cc6818
    #d47430 #d88444`.
-   Each frame pixel's brightness, normalised over the frame, picks a step, so
-   the bevel and shading carry over. Only colour values are reused, no Duke 3D
+   Each frame pixel's brightness, normalized over the frame, picks a step, so
+   the bevel and shading carry over. Only color values are reused, no Duke 3D
    pixels.
 2. *Mission row:* a second, read-only row under the gadgets whenever the
-   switcher is open. It sits on a panel of translucent grey
+   switcher is open. It sits on a panel of translucent gray
    `rgba(12,14,20,0.62)` with a 1 px `#3a4150` outline:
    - one slot per mission item of the current level (counts expanded: Family
      Jewel x3, Skeleton Key x2);
    - the user's 16x16 icon at 2x (`assets/ui/items/`, via `items.json`) in a
-     grey project frame;
-   - missing items drawn as a dim grey silhouette (greyscale, about 45%
+     gray project frame;
+   - missing items drawn as a dim gray silhouette (grayscale, about 45%
      brightness);
    - "MISSION" bottom left (Microfont, `#848484`) and "found/total" bottom right
      (Microfont, `#989c58`, green `#5fd35f` when all are found).
@@ -245,7 +245,7 @@ the 640x480 overlay space and scale like the switcher.
    #b4d4f4 #bcdcfc`), with no extra outline. The bottom line stays
    "MISSION" and the count. `[` / `]` and Enter never act on mission items.
 4. *Item card while browsing:* a fixed 592x52 card at the top of the screen
-   (x 24, y 14), in the same translucent grey and outline as the mission panel,
+   (x 24, y 14), in the same translucent gray and outline as the mission panel,
    the same for found and missing:
    - the browsed item's icon at 2x in the steel frame;
    - its name in TTK Medium Italic with the navy shadow (gold CLUT 225 when
@@ -273,7 +273,7 @@ the 640x480 overlay space and scale like the switcher.
   mission row.
 
 **Acceptance.**
-- The row, card, frames and colours match the approved mockup in every level
+- The row, card, frames and colors match the approved mockup in every level
   with mission items.
 - Found and missing follow real pickups, savestate loads and level travel.
 - `\` browsing and the card timeout work.
@@ -285,7 +285,7 @@ the 640x480 overlay space and scale like the switcher.
 
 **Done on user acceptance (2026-10-07).** The selected gadget's box is at the
 original item slot over ammo, drawn by the status bar's own calls (lit when on,
-dim digits at colour 0x31 when off, medkit always lit); an unselected jetpack
+dim digits at color 0x31 when off, medkit always lit); an unselected jetpack
 that is on moves one row up (20 rows, the original's step); Bio Mask / goggles
 keep their original place left of ammo (82,89) when not selected. See
 [note 115](documentation/115-d08a6-selected-gadget-hud.md).
@@ -298,7 +298,7 @@ redesign is a separate, later matter. Three mockups were drawn in section 9 of
 the local D24A page (`recomp/analysis/d24a-fonts/ttk-font-picker.html`, built
 by `make_picker.py` from `picker.template.html`; retail-derived, local only).
 The user picked **A**. B (left
-stack) and C (Duke 3D centre box) stay on the page for reference.
+stack) and C (Duke 3D center box) stay on the page for reference.
 
 **Design A (build this).** Modernized only; Vanilla unchanged.
 
@@ -315,14 +315,14 @@ stack) and C (Duke 3D centre box) stay on the page for reference.
    pixel grid as the health and ammo boxes. No new art, no `%`.
 3. *Number:* the selected gadget's charge, as the Select screen lists it.
 4. *On / off:* lit digits (CLUT 227, as the original) when the gadget is on;
-   dim digits when it is selected but off (mockup: CLUT 227 colours at 38%
+   dim digits when it is selected but off (mockup: CLUT 227 colors at 38%
    brightness). The medkit has no on state and always reads lit.
 5. *Another gadget on:* if a gadget other than the selected one is on, its own
    original box (lit) stacks one row higher, so nothing the original shows is
    lost. Mockup stacking step: 14 rows at 1x (28 px in the 640x480 overlay),
    with the lower box drawn over the upper one, as the original draws ammo
    over the item box. Check the real step against the original status bar.
-6. *Nothing owned:* no box (and the original behaviour when nothing is on).
+6. *Nothing owned:* no box (and the original behavior when nothing is on).
 7. *Switcher:* `[` / `]` and the existing strip are unchanged; the box follows
    the selection immediately. Mission inventory (`,` / `.`) does not touch it.
 
@@ -359,9 +359,9 @@ from the plan: the live survey found the game fills VRAM x 960-991 from row
 **User request, 2026-10-07.** The medkit's inventory icon uses the user's
 own sprite instead of the red cross; the health icon's red cross stays the
 same. Art: `research/inv/medkit.png`
-(16x16 RGBA, 176 colours, by MusicMonsterMod). A 15-colour reduction for
+(16x16 RGBA, 176 colors, by MusicMonsterMod). A 15-color reduction for
 the HUD box, made at the user's request: `research/inv/medkit-15col.png`
-(k-means in PSX 15-bit colour, no dithering, about half the error of a
+(k-means in PSX 15-bit color, no dithering, about half the error of a
 median-cut reduction). Both are previewed in section 9 of the local D24A page
 (`recomp/analysis/d24a-fonts/ttk-font-picker.html`): the D08A7 card and
 mockup A, which now opens on the medkit.
@@ -373,13 +373,13 @@ would change health too, so the medkit needs its own cell, palette and record.
 
 **Plan.** Modernized only; Vanilla unchanged.
 
-1. *Art in the repository:* copy the user's original and 15-colour PNGs into
+1. *Art in the repository:* copy the user's original and 15-color PNGs into
    `recomp/assets/ui/items/` (own art, like the D24A mission icons) and list
    them in `items.json` / the assets README.
-2. *Switcher strip (`[` / `]`):* `build_ttk_inv_icons.py` uses the full-colour
-   art for item 5 instead of the health cross (host pack, no colour limit).
+2. *Switcher strip (`[` / `]`):* `build_ttk_inv_icons.py` uses the full-color
+   art for item 5 instead of the health cross (host pack, no color limit).
    The pack's provenance notes the change.
-3. *HUD box:* write the 15-colour art as a 4bpp cell plus a 16-entry CLUT
+3. *HUD box:* write the 15-color art as a 4bpp cell plus a 16-entry CLUT
    (index 0 transparent) into unused space in the HUD sheet (`FONTS.RAW` at
    VRAM 960,0). Read of the disc file found empty 16x16 cells (for example
    rows 208-255, VRAM x 960..) and 60 unused CLUT rows in column x 1008
@@ -399,7 +399,7 @@ Check whether the HUD sheet is uploaded once or per level.
 - In Modernized, the medkit's selected-gadget box shows the user's medkit
   icon at the same place, scale and pixel grid as the other gadget icons;
   the health box keeps the cross.
-- The `[` / `]` switcher strip shows the full-colour medkit.
+- The `[` / `]` switcher strip shows the full-color medkit.
 - Correct after level change, savestate load, death / Continue, FMV,
   pause / Select menu, 60 and 120 fps (D17 workers), GL and Software,
   4:3 and widescreen.
@@ -435,37 +435,37 @@ user confirms.
 
 **Work log (2026-10-07, Needs playtest).** Research: element 2 of the status
 bar (`0x8008bcf4..0x8008bf00`) is shown while `+0x364` bit 1 (steroids running)
-is on or armour `+0x234` > 0, and draws steroids' percent (`amount * 100 /
-9000`) instead of armour (`armour / 100`, at least 1) whenever bit 1 is on, always
-with the armour icon `0x800c44f4`. Nothing else in the status bar reads bit 1.
+is on or armor `+0x234` > 0, and draws steroids' percent (`amount * 100 /
+9000`) instead of armour (`armor / 100`, at least 1) whenever bit 1 is on, always
+with the armor icon `0x800c44f4`. Nothing else in the status bar reads bit 1.
 Decision on the open question: running steroids stack like a jetpack that is on.
 Implementation: running steroids stay selected (`usable_item(4)` is now held
 or running, so after R the box you were looking at counts down in place; R /
 Enter still only take a held one). `gadget_hud.inc` draws them lit with the pill
 icon in the slot when selected, else stacked above it (after an unselected
 jetpack that is on). For the status bar draw only, bit 1 is turned off so
-element 2 is the plain armour element; it is turned back on at the first hook
+element 2 is the plain armor element; it is turned back on at the first hook
 after the status bar returns (`0x8001fc44`, or new lightweight entry hook
 `0x8002E850` on the composition path that skips it; also at the next status bar
 entry and `0x800b4d9c`). One regenerated line; codegen hash unchanged. Only with
 `steroids` `portable`; `original` and Vanilla unchanged.
 Evidence (executable `e9e0cfa7aeec88ace33f794b4a831ebc0b536b09bd4dce54df6e52e85865ffc8`; private Xvfb runs on a fresh copy of the
 player's cards and savestates, `recomp/analysis/d08a8-steroids-hud/`, local):
-held 100 then R: lit pill box counting down in place, no armour element with
-armour 0, drain and effect unaffected (timer falls normally, ends at 0 and the
+held 100 then R: lit pill box counting down in place, no armor element with
+armor 0, drain and effect unaffected (timer falls normally, ends at 0 and the
 box goes); `]` to the jetpack (off): steroids one row up; jetpack on and
 selected: same; Bio Mask selected with jetpack on: jetpack row 1, steroids row 2;
-armour 50 while running: the armour element shows 50 with the armour icon,
+armor 50 while running: the armor element shows 50 with the armor icon,
 steroids stay in their box; savestate save/reload while running; R while running
-does nothing; after the effect the armour element works as before. GL 4:3, GL
+does nothing; after the effect the armor element works as before. GL 4:3, GL
 16:9 at 120 fps (replay workers), Software 4:3 and 16:9 look the same. Vanilla
-with steroids forced on still shows them in the armour element. Suites:
+with steroids forced on still shows them in the armor element. Suites:
 `ttk-controls-test` (LEVEL00 fixture `d08-camera-final`, LEVEL01, all levels;
 40 groups), `ttk-input-test`, `ttk-inventory-test`, Python 131 OK (2 skipped),
 `level_overlay_guards.py --check`.
 Limits: needs the user's look in play; death while steroids run and a
 natural (non-spawned) pickup while running were not exercised; with
-`steroids` `original` in Modernized the original armour-element countdown stays
+`steroids` `original` in Modernized the original armor-element countdown stays
 (there is no steroids box there).
 
 ### D08A9 - Picked-up inventory item becomes the switcher selection
@@ -681,14 +681,14 @@ as a refill (selects steroids), as for a used dose. `steroid_doses()` is
 unchanged, so R / Enter still take only a held dose. No new hooks, no codegen
 change. Evidence (executable `2ebef6a88598649b2fade42d6306a253d1b7228df7cc57763e5f041791fde892`; private Xvfb runs on a copy of the
 D08A8 cards, `recomp/analysis/d08a11-dnhyper/`, local), at 60 and 120 fps:
-`dnhyper` with armour 0 - flags `0x2`, the lit pill box counts down stacked
-above the selected jetpack box, no armour element; steroids selected - counts
-down in place; R while it runs does nothing; armour 50 - the armour element
-shows 50 with the armour icon, steroids stay in the box; savestate save and
+`dnhyper` with armor 0 - flags `0x2`, the lit pill box counts down stacked
+above the selected jetpack box, no armor element; steroids selected - counts
+down in place; R while it runs does nothing; armor 50 - the armor element
+shows 50 with the armor icon, steroids stay in the box; savestate save and
 reload while running; the effect ends with flags 0, no held dose, the box
 gone; a steroids pickup while `dnhyper` runs refreshes, selects steroids and
 ends with nothing held; a held pickup then R still counts down in the box.
-`DNTTK_STEROIDS=original`: `dnhyper` keeps the original armour-element
+`DNTTK_STEROIDS=original`: `dnhyper` keeps the original armor-element
 countdown (no hides). Suites: `ttk-controls-test` (`d08-camera-final` fixture,
 LEVEL01, all levels), `ttk-input-test`, `ttk-inventory-test`, Python 131 OK
 (2 skipped), `level_overlay_guards.py --check`, `check_repo.py`.
@@ -742,8 +742,8 @@ same thing as firing a weapon.**
    sizzling indefinitely), and switching away is allowed without using a
    stick.
 
-**Option.** Dynamite Behaviour: **Modern** (default in the Modernized
-profile) / **Original** (exact PlayStation behaviour, fuse can explode in
+**Option.** Dynamite Behavior: **Modern** (default in the Modernized
+profile) / **Original** (exact PlayStation behavior, fuse can explode in
 Duke's hand). Integrate with the existing profile/settings architecture (as
 `steroids` `portable` / `original` does in the Modernized controls profile),
 not a one-off config. Vanilla stays original.
@@ -756,8 +756,8 @@ genuinely requires it.
 1. The original equip/arm/fuse/throw state machine is documented.
 2. Whether equip and ignition separate cleanly is answered.
 3. Consequences of switching away from equipped or armed dynamite are known.
-4. Modern behaviour is the smallest robust change.
-5. Original behaviour stays available and unchanged (and Vanilla).
+4. Modern behavior is the smallest robust change.
+5. Original behavior stays available and unchanged (and Vanilla).
 6. Mouse-wheel selection passes through dynamite without consuming it or
    hurting Duke: e.g. shotgun -> wheel -> dynamite -> wheel -> another weapon,
    rapidly.
@@ -777,7 +777,7 @@ genuinely requires it.
 2. **They separate cleanly.** All the burning happens inside that one handler
    call.
 3. **Switching away.** The dynamite case ignores weapon requests and the
-   holster button, which the other throwables honour, so a switch waits until
+   holster button, which the other throwables honor, so a switch waits until
    the throw or the blast.
 4. **Implementation.** Three opt-in entry hooks (`0x8004dea4`, sparks
    `0x8006d594`, sound `0x8006b270`; regenerated, codegen hash unchanged):
@@ -994,17 +994,17 @@ inventory icons (D24A, the user's steroids pill icon, D08A4/D08A7).
 **When the ticket begins:** add a **placeholder section** for the three icons
 to the local font/UI picker page `recomp/analysis/d24a-fonts/ttk-font-picker.html`
 (local, not tracked), styled like its existing item-icon sections: one
-placeholder per item, labelled with its name, the Quake analog and the type
+placeholder per item, labeled with its name, the Quake analog and the type
 number, at the HUD box size (16x16 in a 4bpp cell, as the steroids box) with a
 larger preview. No switcher-strip variant: power-ups are never held, and if
 they ever were, the switcher would use the same icon (user, 2026-10-08).
 Then the user draws the icons.
 
 **Done (user-accepted, 2026-10-08).** The user's three icons are in
-`recomp/assets/ui/items/` with their 15-colour copies; see the work log.
+`recomp/assets/ui/items/` with their 15-color copies; see the work log.
 
 **Done when:** the user has delivered the three icons (PNG sources in
-`recomp/assets/ui/items/`, as `hud-steroids.png`), each reduced to 15 colours
+`recomp/assets/ui/items/`, as `hud-steroids.png`), each reduced to 15 colors
 plus transparent with `tools/local/reduce_icon_15col.py`, and accepted them in
 the picker. No gameplay change in this ticket.
 
@@ -1100,7 +1100,7 @@ instinctively presses it while browsing mission items.
 
 **Picked direction (user, 2026-10-08): option C, use it.** No info panel and no hold: Enter makes
 Duke try to use the browsed item. Where it applies, it does what using it the
-original way does; anywhere else a short centred message appears, such as
+original way does; anywhere else a short centered message appears, such as
 "CAN'T USE THIS HERE". Options A (hold), B (info panel), D (pin then use), E
 (missing-item hint), F (mission sheet) and G (examine) were offered and not
 taken.
@@ -1122,7 +1122,7 @@ taken.
 if it differs from the original's) in a new section of the local font/UI picker
 page `recomp/analysis/d24a-fonts/ttk-font-picker.html` (built by
 `make_picker.py` from `picker.template.html`; local, not tracked): wording,
-font, colour and placement against the mission inventory and card from
+font, color and placement against the mission inventory and card from
 section 8. The user approves the wording and look.
 
 **Open (decide with the user):** whether the mission inventory closes after a
@@ -1160,7 +1160,7 @@ on a missing (not found yet) item.
 - Found on the way: a used item's flag is cleared, so the D08A5 mission
   inventory shows a used key as "NOT FOUND YET". This is offered to the user
   as an open question.
-- Mockups in section 12 of the local picker (A card status, B centred quote,
+- Mockups in section 12 of the local picker (A card status, B centered quote,
   C both, plus the success case), rendered headless with no script errors.
 - Not done: a live use at a lock (placing Duke by memory writes put him on the
   wrong floor); overlay handlers of levels other than 0.
@@ -1211,7 +1211,7 @@ tick the user would draw.
   font picker section 14 (local `recomp/analysis/d24a-fonts/`).
 - Research first: how "used" is known per item (the original removes or
   flags the inventory entry when a key is consumed; persistence across saves
-  and level changes, as D08A5 tracks FOUND), and which status colour USED takes.
+  and level changes, as D08A5 tracks FOUND), and which status color USED takes.
 
 **Acceptance:** a used mission item reads USED with the user's tick on its
 icon in the switcher and the info panel, in at least two levels; found but
@@ -1222,7 +1222,7 @@ Select inventory unchanged; the user confirms.
 
 **Work log 2026-10-08 (Needs playtest).** The user delivered the tick
 (`research/inv/mark-used.png`, 8x8 green with a dark outline) and asked for
-used items in full colour with the green tick. Details in
+used items in full color with the green tick. Details in
 [note 137](documentation/137-d08a19-used-mission-items.md).
 - Font picker first: section 14 now shows the delivered tick on every mission
   design (`recomp/analysis/d24a-fonts/`, local); the art is copied to the
@@ -1235,7 +1235,7 @@ used items in full colour with the green tick. Details in
   captured or not) sets marker `0x4000` in the item's own flag when bit 0 is
   clear while Duke holds that item, and drops it when bit 0 comes back. It
   lives in guest RAM, so savestates and card saves keep it and a level reset
-  clears it. The HUD reads used = marker set and bit 0 clear: full-colour icon
+  clears it. The HUD reads used = marker set and bit 0 clear: full-color icon
   plus the tick at the icon's bottom-right (2x) in the strip and on the card,
   status USED in the mockup's gold (new font set 12 `#ffdc30`), counted as
   collected. D08A18 Enter on a used item: "ALREADY USED".
@@ -1278,8 +1278,8 @@ it is a round black device with two red tips joined by a silver bar.
 **Placeholder done (2026-10-08):** the local font picker
 (`recomp/analysis/d24a-fonts/ttk-font-picker.html`, built by `make_picker.py`)
 has section 15, "Challenge item - placeholder for your art": a 16x16 HUD-box
-slot (`recomp/assets/ui/items/hud-challenge.png`, reduced to 15 colours with
-`tools/local/reduce_icon_15col.py`), 8x/2x/1x and 15-colour previews, three
+slot (`recomp/assets/ui/items/hud-challenge.png`, reduced to 15 colors with
+`tools/local/reduce_icon_15col.py`), 8x/2x/1x and 15-color previews, three
 in-game reference frames (`spawn 633` in level 0, private offscreen run,
 `recomp/analysis/challenge-item/`) and a HUD mockup.
 
@@ -1289,7 +1289,7 @@ in-game reference frames (`spawn 633` in level 0, private offscreen run,
 is `recomp/assets/ui/items/16px/hud-challenge.png`. Not drawn yet.
 
 **Icon delivered (2026-10-08):** `research/inv/hud-challenge.png` (16x16, art
-14x14 inside a 1-pixel transparent border, 152 colours), with its 15-colour
+14x14 inside a 1-pixel transparent border, 152 colors), with its 15-color
 reduction `research/inv/hud-challenge-15col.png` made by the project tool. Both
 are shown in the picker (read from `research/inv` until the job copies them to
 `recomp/assets/ui/items/`). The user placed it in the top right. The
@@ -1330,7 +1330,7 @@ Executable then: `ec8633b095aa70d3a2393613b216a75d47e80322fcb29b4b5a3f26210962bc
 active art; the full 16x16 versions are kept in `recomp/assets/ui/items/16px/`.
 At acceptance the user added `research/inv/challenge-16.gif`, the full 16x16
 challenge icon: converted losslessly (single frame, transparency kept) to
-`16px/hud-challenge.png` with its 15-colour copy; the 14x14 challenge icon was
+`16px/hud-challenge.png` with its 15-color copy; the 14x14 challenge icon was
 adopted as `assets/ui/items/hud-challenge.png` (+ `-15col`), listed in
 `items.json` as CHALLENGE ITEM (`"hud": true`, so the mission pack skips it;
 the pack stays byte-identical). Nothing draws it until D08A20.
@@ -1358,7 +1358,7 @@ When the user delivers:
    (`k_medkit_cell`, `k_steroids_cell`, `k_invincibility_cell`,
    `k_invisibility_cell`, `k_double_duke_cell` and their CLUTs) and the
    inventory-icon builds that read them (`tools/local/build_ttk_inv_icons.py`:
-   medkit item 5, steroids item 4, and the switcher strip's full-colour
+   medkit item 5, steroids item 4, and the switcher strip's full-color
    copies); `tests/local/test_ui_art.py` and `test_ttk_inv_icons.py` must pass.
 4. Check in game (Modernized): the switcher strip, the selected-gadget box, the
    steroids and power-up countdown boxes; the icons sit inside their boxes
@@ -1376,16 +1376,16 @@ designed at 14px, to be used now, while keeping the 16px icons.
 - Delivered in `research/inv/items-14/` (16x16 canvases; art in (1,1)-(15,15),
   medkit (1,2)-(15,13), steroids (5,1)-(11,15)). `hud-invincibility-14.png.png`
   had a doubled extension; copied under the right name.
-- The old full-16 art and its 15-colour copies moved (git mv) to
+- The old full-16 art and its 15-color copies moved (git mv) to
   `recomp/assets/ui/items/16px/` with a README; nothing in the build reads
   them. The new art took the active names, so `items.json`, CMake, the
   inventory pack builder and the tests keep their paths.
-- 15-colour copies for all five made with `reduce_icon_15col.py` (the medkit's
+- 15-color copies for all five made with `reduce_icon_15col.py` (the medkit's
   was a hand-picked reduction before; now the tool's, and the reproducibility
   test covers it). The five `k_*_cell` / `k_*_clut` tables in
   `recomp/src/ttk/gadget_hud.inc` regenerated from them.
 - Tests: `test_ui_art.py` (new `test_hud_icons_leave_a_border`: active art
-  and 15-colour copies stay inside the inner 14x14, the 16px originals exist)
+  and 15-color copies stay inside the inner 14x14, the 16px originals exist)
   and `test_ttk_inv_icons.py` OK. The switcher-strip size bound was relaxed
   from 8 to 6 px, since the trimmed steroids pill is now 6x14.
 - Build: executable `72429e350806e0639f36e50cff0cb969f18df1662a2336794e17bd2263614c21`;
@@ -1415,7 +1415,7 @@ game itself is drawn into (`letterbox_rect` in `gpu_gl_renderer.c`;
 `SDL_GetRenderLogicalPresentationRect` in the Software path of
 `host_osd.c`). The game's own HUD is drawn at picture height / 240 and the
 strip art is authored at 2x, so the two now match at every size. The strip and
-card are also centred and placed inside the picture (pillarbox or letterbox)
+card are also centered and placed inside the picture (pillarbox or letterbox)
 instead of the whole window. The available width for the strip/card is the
 picture width. Only the Modernized host strips changed; Vanilla draws none of
 them.
@@ -1424,7 +1424,7 @@ Evidence (offscreen Xvfb, private card copy of UI slot 3, port 9331,
 `recomp/analysis/d08a22-scale/sizes.py`, local only): eight window sizes
 (640x480, 800x600, 960x720, 1200x900, 1280x720, 1600x900, 1440x1080,
 1920x1080) with the gadget strip and the mission strip + card, in OpenGL 4:3,
-OpenGL 16:9 and Software 4:3. Normalised to the picture, the strip has the
+OpenGL 16:9 and Software 4:3. Normalized to the picture, the strip has the
 same proportions at all eight sizes (`sheet-strip.png`). Same icon in the
 strip and the native HUD box (jetpack flame): OpenGL 4:3 18 vs 18 px at
 1440x1080 and 10 vs 10 at 800x600 (the old code gave 16 and 8); OpenGL 16:9
@@ -1554,7 +1554,7 @@ along the bottom, inspired by the presentation in Duke 3D. A full helmet rim is
 optional, not required. User liked the first Photon silhouette and requested a
 more grungy, low-poly PS1/N64 appearance. Preserve sightline, weapons and HUD.
 D08A24 is accepted; reuse its actual native active state, not merely item
-ownership, inventory selection or gas presence. D08N remains cancelled: this
+ownership, inventory selection or gas presence. D08N remains canceled: this
 adds no scuba item, underwater oxygen or protection changes. Vanilla unchanged.
 
 Acceptance:
@@ -1567,7 +1567,7 @@ Acceptance:
   Only the active first-person view receives the overlay; menus/cutscenes do not
   retain a stale mask. Existing sounds, charge and protection remain unchanged.
 - Follows the established view-bob/motion settings and presentation clock with
-  restrained head-attached motion, no independent unsynchronised oscillator or
+  restrained head-attached motion, no independent unsynchronized oscillator or
   doubled camera bob. Verify bob off and available strengths, idle/walk/run,
   crouch/jump/land, camera turning and action-specific perspective changes.
 - Verify smooth 60/high-refresh presentation, 4:3 and 16:9 viewport anchoring,
@@ -1601,7 +1601,7 @@ playing widescreen. Use a private copy of UI slot 11 (file slot10) to reproduce.
 Acceptance:
 - Identify the native gas draw and extend its coverage to the active gameplay
   viewport at 16:9 and wider/auto aspect ratios, without stretching the world.
-- Preserve native gas colour, opacity, animation and entry/exit timing; no change
+- Preserve native gas color, opacity, animation and entry/exit timing; no change
   to toxic damage, Bio Mask charge/protection, or non-gas screen effects.
 - Verify full coverage through camera movement, window resizing, first/third
   person, mask on/off and 60/high-refresh replay. No seams or uncovered side bands.
@@ -1708,7 +1708,7 @@ has an "equip pickups" choice. TTK should have the same option with two values:
   item or object he does not already have (for example steroids) makes it the
   selected item. It is only selected, not used: Enter then uses it.
 - **NEVER**: nothing is equipped or selected automatically. Today's weapon
-  behaviour is NEVER.
+  behavior is NEVER.
 
 The user found in testing that this already works for items but not for
 weapons. Items already follow D08A9
@@ -1728,7 +1728,7 @@ switch:
 
 Under NEVER, the D08A9 item selection is off as well. Save the option in the
 Modernized profile and show it in the in-game OPTIONS. Vanilla stays
-unchanged (NEVER, original behaviour).
+unchanged (NEVER, original behavior).
 
 Test scene (user): player UI slot 12 has the Gatling gun right in front of
 Duke; spawning items or weapons is also fine.
@@ -1950,8 +1950,8 @@ Vanilla unchanged.
 
 **Work log (2026-11-09, awaiting the user's pick).** Three animated
 candidates (8 frames like the energy atom: rest, then 1-7 at 60 ms per shot,
-looping while held; at most 15 exact PSX colours; red-pink ramp around the
-bolts' colour plus gunmetal): A laser energy cell on the diagonal with a
+looping while held; at most 15 exact PSX colors; red-pink ramp around the
+bolts' color plus gunmetal): A laser energy cell on the diagonal with a
 surge along its charge; B an industrial laser charge canister (inspired by
 the user's Duke3D freezethrower ammo idea, drawn new) with a steady beam in
 its window and a beam between two emitters, no arcs (the user wanted a more
@@ -1983,18 +1983,18 @@ HUD and other scales not checked separately; same draw path as D08A32).
 
 **Status: Done (user-accepted 2026-11-09). Dependencies: D08A40.**
 User, 2026-11-09: switch the Laser Gatling icon to option A and rework its
-colours, which read as pink, towards richer reds. Replace D08A40's chosen B (laser charge canister) with candidate A
-(laser energy cell) on record 28, recoloured from its pink ramp to rich reds.
+colors, which read as pink, towards richer reds. Replace D08A40's chosen B (laser charge canister) with candidate A
+(laser energy cell) on record 28, recolored from its pink ramp to rich reds.
 Acceptance: the user approves the red A on the ammo icon artifact
 (https://claude.ai/artifact/Aj8Kvjz9NjSpoqXFUUTCqu) and in play; same
 animation and HUD path as D08A40; regular Gatling and Vanilla unchanged.
 
-**Work log (2026-11-09, Needs playtest).** A's seven pink colours (hue about
-340) were mapped one to one onto a red ramp in exact PSX 5-bit colours
+**Work log (2026-11-09, Needs playtest).** A's seven pink colors (hue about
+340) were mapped one to one onto a red ramp in exact PSX 5-bit colors
 (57,8,16 -> 49,0,0; 107,8,41 -> 107,0,0; 165,16,57 -> 165,8,0; 222,41,90 ->
 222,16,8; 255,90,140 -> 247,33,24; 255,165,198 -> 255,99,90; core 255,247,247
 -> 255,239,239); gunmetal, shapes and the eight frames unchanged, still at
-most 15 colours. A first pass leaned orange in the light tints and was pulled
+most 15 colors. A first pass leaned orange in the light tints and was pulled
 back to pure red. `laser-gatling-a-0..7` (and `-15col`) are now in
 `recomp/assets/ui/ammo/`, `ammo.json` record 28 lists them, B moved to local
 `research/d08a40-candidates/`; `build_ammo_icons.py` regenerated
@@ -2024,14 +2024,14 @@ green), but never links the crystal object into a room, unlike the generic
 crystal holder, which relinks a returned crystal itself. New Modernized rule
 `recomp/src/ttk/crystal_slots.inc`: a crystal that is neither found nor held,
 named by a non-holder device with several models, is linked into the
-device's room at the device (centre of its bounds, on the face that looks
+device's room at the device (center of its bounds, on the face that looks
 into its room), with the game's own list routine; the game's take unlinks it
 as before. Lab (fresh `level 5`, green crystal taken from its holder):
 inserted, the crystal sits in the cog; kept through a savestate save and
 load; taken back with E, the slot is empty and the crystal is found again.
 Levels 0 and 9 place nothing at their start. New developer console command
 `warp x y z` / `warp object N [distance] [degrees]` for setting up such
-tests (manual). Limits: red and blue not exercised (colour-independent
+tests (manual). Limits: red and blue not exercised (color-independent
 rule); level 9's devices not exercised. Needs playtest in OBEY OR DIE.
 
 Work log, 2026-11-20, revision 2 (the user asked for the crystal to insert
@@ -2081,7 +2081,7 @@ Work log, 2026-11-16 (implemented, Needs playtest):
   every 3D renderer uses in place of its light. Measured on the user's EDuke32
   clip and our own EDuke32 capture of four enemies (private copy, test CON).
 - Look (Modernized, Polymorph): TTK's flat green is cleared at the composition
-  entry; the presented picture takes a 32^3 colour lookup from our fitted rule
+  entry; the presented picture takes a 32^3 color lookup from our fitted rule
   (only green rises, toward red and with the mid tones); hostile creatures
   (type class 6, never Duke) are tagged per triangle and drawn by a textured
   shader remap (unshaded, inverted luma onto a pale-lime ramp, gain matched to
@@ -2106,26 +2106,26 @@ Work log, 2026-11-16 (implemented, Needs playtest):
   check: only enemies and players glow). Done.
 - Not measured on the field laptop or the TV PC.
 
-### D08A45 - FAMILY JEWELS jewels in three colours
+### D08A45 - FAMILY JEWELS jewels in three colors
 
 **Status: Done, user-accepted 2026-11-17 with the wheel and hand-in fixes. Dependencies: -.** [Note 501](../documentation/501-d08a45-family-jewel-colours.md).
 Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: the three jewels in FAMILY JEWELS are all pink. Give each
-a clearly different colour, same shape and style, consistent for the
+a clearly different color, same shape and style, consistent for the
 pickup, its inventory icon and wherever it is placed. Gameplay unchanged.
 Acceptance: the three jewels distinct in the world and in the inventory.
 
 Work log, 2026-11-17 (implemented, Needs playtest):
-- Colours: the user chose the energy crystals' blue, green and red: type 854
+- Colors: the user chose the energy crystals' blue, green and red: type 854
   (item 14) blue, 855 (item 15) green, 856 (item 16) red.
 - Audit: three models (1595-1597), the same jewel: 13 textured 4-bit faces,
   four single-hue pink palettes.
 - Look (Modernized, Polymorph): the texels stay the game's own; 12
-  recoloured ramps (crystal hue, saturation lifted so pale facets do not read
+  recolored ramps (crystal hue, saturation lifted so pale facets do not read
   pink) in the second bank at y 481, read through D08A46's
   `PSX_MOD_HOST_CLUT_BANK` path. The test is the mesh being drawn (a jewel
-  model), so any object showing a jewel is coloured. Mission row: blue, green
+  model), so any object showing a jewel is colored. Mission row: blue, green
   and red jewel icons by item. Developer `DNTTK_JEWEL_COLOURS=original`.
   Title only, no framework change.
 - Evidence: spawned jewels blue, green, red in third and first person;
@@ -2159,25 +2159,25 @@ Work log, 2026-11-17 (reopened, Needs playtest):
   equipment `+0x3b8` is 1 (upper 47/48), then pose 266, and `+0x3b9` holds the
   item (14, 15, 16); the game draws the first jewel's model in Duke's hand
   every time. Fix: a jewel model drawn as part of Duke in that state takes
-  the held item's colour (the key cards' rule). Evidence: UI slot 7, E three
+  the held item's color (the key cards' rule). Evidence: UI slot 7, E three
   times: Duke holds blue, then green, then red
   (`research/before-after/D08A45/hand-in-after.png`, local).
 - 2026-11-17, user accepted. Done.
 
-### D08A46 - Duke 3D-style coloured keycards
+### D08A46 - Duke 3D-style colored keycards
 
 **Status: Done, user-accepted 2026-11-16. Dependencies: -.** [Note 500](../documentation/500-d08a46-coloured-keycards.md).
 Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: levels with several key cards should use Duke 3D's
-colours (blue, red, yellow). Work: audit key cards per level, decide the
-colour for each, update pickup, inventory icon and in-world representations;
+colors (blue, red, yellow). Work: audit key cards per level, decide the
+color for each, update pickup, inventory icon and in-world representations;
 door logic unchanged. Acceptance: different cards visibly distinct, every
 level still completes.
 
 Work log, 2026-11-16 (implemented, Needs playtest):
 - Audit: every key-slot key is one object (types 153-157, model 420, a flat
-  quad with a 16-colour blue ramp texture). Two-card levels: 0 (SUBWAY
+  quad with a 16-color blue ramp texture). Two-card levels: 0 (SUBWAY
   SECURITY KEY / TRANSPORT ROOM ID), 7 (GANTRY KEY / VALVE KEY), 9 (LAB KEY /
   VALVE ROOM KEY); level 5 has one card; no level names an item-8 card.
 - Rule by mission slot (no per-level data): type 153 / item 6 blue (retail,
@@ -2260,7 +2260,7 @@ Work log, 2026-11-20 (note 517, "Fix (D08A48, built)"):
   `mission_givable`. `inventory_hud.cpp`: an item is listed when the scanned
   level can give it or its flag has bit 0 or the used marker; unscanned
   levels list every named item; `mission_tally` (statistics screen) follows.
-  Empty panel: one empty grey slot, MISSION / NONE; card NO MISSION ITEMS
+  Empty panel: one empty gray slot, MISSION / NONE; card NO MISSION ITEMS
   (heading only, user 2026-11-20); Enter only closes it.
 - `shortcuts.inc`: `mission_givable_scan` before `mission_update`: room lists,
   object contents, enemy records; union per level, reset on level change and
@@ -2297,7 +2297,7 @@ Work: in Modernized, `dnstuff`, `dnkeys` and `dnitems` (and any other cheat
 that grants mission items) give only the items the current level can give,
 using the same D08A48 rule (game-wide, no per-level data); keep D60's rule
 (never give back an item already used at its lock). Before the level scan is
-ready (unscanned levels), keep today's behaviour or wait for the scan; decide
+ready (unscanned levels), keep today's behavior or wait for the scan; decide
 and document. Vanilla keeps the original cheats.
 
 Acceptance: on GOLD AND GUNS the cheats leave no skeleton key and the mission
@@ -2361,7 +2361,7 @@ green jewel will not go in). Load private copies, never the player's card.
 Known from D08A45 ([note 501](../documentation/501-d08a45-family-jewel-colours.md)):
 the jewels are items 14 (type 854, blue), 15 (855, green) and 16 (856, red);
 the nuke-symbol wheel switches to its own models with 1, 2 and 3 jewels set in
-(1632-1634 in level 6, sockets top, right, left), and our colour rule shows
+(1632-1634 in level 6, sockets top, right, left), and our color rule shows
 the k-th socket as the k-th jewel in item order; during a hand-in Duke's
 equipment `+0x3b8` is 1 and `+0x3b9` holds the item.
 
@@ -2369,7 +2369,7 @@ Work:
 1. Reproduce from the save copy and establish the cause before changing
    anything: the game's own rule (the device takes only the next jewel in item
    order, so a missing or out-of-order jewel fails) or a regression of ours
-   (D08A45's hand-in colour, inventory selection, Modernized use/equip
+   (D08A45's hand-in color, inventory selection, Modernized use/equip
    changes). Compare Vanilla on the same save. Evidence labels as usual.
 2. Modernized: the device accepts any jewel Duke holds, in any order; each use
    sets one more jewel in, the wheel's model count follows the number set in,
@@ -2377,14 +2377,14 @@ Work:
    own completion does (the same trigger, sounds and follow-on events).
 3. The sockets and Duke's hand show the jewel actually set in (extend
    D08A45's rule to record the order of use instead of assuming item order),
-   so colours stay right in every order.
+   so colors stay right in every order.
 4. Fix the device's handler in the game code (a hook on the use logic), not
    level data: no per-level tables beyond what identifies the device's own
-   behaviour, so a custom level with the same device works.
+   behavior, so a custom level with the same device works.
 
 Acceptance: from the user's save, the third jewel goes in; from fresh level
 starts, all six orders (and pickups collected in different orders) complete
-the device with the right colours in the wheel and in Duke's hand; a save
+the device with the right colors in the wheel and in Duke's hand; a save
 loaded mid-sequence continues correctly; Vanilla unchanged (`run.py
 --vanilla`, the original order rule kept).
 
@@ -2401,7 +2401,7 @@ Work log, 2026-11-19 (selected by the user):
   so the original use runs unchanged; once Duke takes it in hand the flags
   trade back, the jewel is used in the next place and the hand holds it; a
   refused press trades straight back. Enter on a browsed jewel prefers it.
-  Places drive D08A45's sockets and hand colour. All in Duke's flag words,
+  Places drive D08A45's sockets and hand color. All in Duke's flag words,
   so savestates carry it. No level data, no overlay patch, no framework edit.
 - Evidence (private offscreen runs, `recomp/analysis/d60/`, local): the
   user's desktop save puts green in first; all six orders complete (count 3,
@@ -2469,7 +2469,7 @@ between the original model and the accurate one). Dependencies: D08A47.** [Note 
 
 D08A47 (note 520) draws the held and thrown grenade with the pickup's gold mesh.
 Add an advanced setting (Modernized) with two values: ORIGINAL, the game's own
-held and thrown model, and ACCURATE, the pickup's model (today's behaviour).
+held and thrown model, and ACCURATE, the pickup's model (today's behavior).
 Keep D61B's rule (`hhg_look.inc`: the original model where the pickup loads
 untextured). Vanilla unchanged. Saved with the player's settings, in the
 manual.

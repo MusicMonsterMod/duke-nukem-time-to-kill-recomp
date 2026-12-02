@@ -46,7 +46,7 @@ dynamic_lights.inc):
 - Slots: `lights_publish` marks which lights may cast shadows (rounds in
   flight, placed lamps, TV screens, prop lamps, fire, blasts, test lights;
   not muzzle flashes, which sit at the gun beside a wall, or wall sparks).
-  The strongest near Duke (colour x r^2 / (d^2 + r^2)) get up to 16 slots. A
+  The strongest near Duke (color x r^2 / (d^2 + r^2)) get up to 16 slots. A
   light keeps its slot, and its map is not redrawn, while it stays put and
   within the reach its map was drawn for (1.15 x its radius at the time, so
   a fading blast or a flickering fire keeps one map). At most 8 new maps a
@@ -204,7 +204,7 @@ above cost 16.5 ms a frame against 4.0 ms without them. Now:
 - At most `u_shxmax` exact tests a pixel (developer `PSX_SHADOW_XMAX`, default
   2), and none for a light whose falloff times brightness is 0.03 or less.
 - `u_shmode` (framework `psx_mod_gpu_set_shadow_edges`, the title's
-  DNTTK_SHADOW_EDGES): 1 SMOOTH as above, 0 SIMPLE, one texel at its centre
+  DNTTK_SHADOW_EDGES): 1 SMOOTH as above, 0 SIMPLE, one texel at its center
   (hard and stepped). SIMPLE draws no ids; the R32UI id texture is made and
   attached the first time SMOOTH draws a map. A change redraws every map.
 - Developer view 3: yellow where any light's exact test decided, magenta where
@@ -251,12 +251,12 @@ off 39% -> 28%, Relit 43% -> 31%, SIMPLE 57% -> 37%, SMOOTH 76% -> 42%.
   (NVIDIA assembly `TEMP lmem0[18]`, 18 stores per fragment, every mode);
   replaced by swizzles (`sh_fru`, `sh_uv`).
 - Widescreen mirror: with the fast path (`wide_blit_center` copies the
-  canonical centre over the wide surface) each mirror draw runs once per side
+  canonical center over the wide surface) each mirror draw runs once per side
   margin, scissored to it (`WIDE_MARGINS`, `wide_margin_scissor`); the full
-  width shaded the centre twice. Developer `PSX_WIDE_MARGINS=0`.
+  width shaded the center twice. Developer `PSX_WIDE_MARGINS=0`.
 - Edge texture (R8 atlas on unit 8, a tile-sized R8 on unit 9 between the
   passes, `SH_EFS`/`SH_E2FS`, drawn after each map's ids): a texel is an edge
-  when its nearest surface jumps against a 4-neighbour (each plane followed
+  when its nearest surface jumps against a 4-neighbor (each plane followed
   along the other's ray misses the other's surface by more than
   (4 + 1% of the distance) / cos), grown by four texels. SMOOTH: marked
   texel, light bright enough (`u_shq.y`) and meeting the surface above ~11
@@ -307,7 +307,7 @@ verify the lit / shadowed classes against the lookup (magenta where they
 disagree; compiled in only then). Measured offscreen at 180 Hz: in UI slot 8
 27% of pairs wholly lit and 20% wholly shadowed; 0 (UI slot 2) and 22 (UI
 slot 8) of 589,824 pixels disagree; the shadows' own GPU time down 20-25%
-(textured draws per redraw, clock-normalised); 7% of a core per renderer
+(textured draws per redraw, clock-normalized); 7% of a core per renderer
 instance for new pairs while walking, none in a still view. Before the
 change, SMOOTH's cost was the lookups that run (exact test about 8-9 points,
 filtered tap and edge fetch about 5), not the code's presence (1-2).

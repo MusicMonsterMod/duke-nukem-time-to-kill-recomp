@@ -32,10 +32,10 @@ before and after (unchanged).
 `recomp/src/ttk/prop_lights.cpp` (D41L prop lights), the D41X way: one rule
 found by model data, no per-level data.
 
-- `barricade_mesh()` recognises the model (9 vertices, first
+- `barricade_mesh()` recognizes the model (9 vertices, first
   (-205, 255, -119), last (-205, -255, 2)); kind `prop_light_barricade`.
 - The prop scan gives each standing barricade an amber light at its lamp
-  (model (-148, -196, 0)): colour 1.0 0.66 0.10, strength 0.7, radius 1100
+  (model (-148, -196, 0)): color 1.0 0.66 0.10, strength 0.7, radius 1100
   (Relit multiplies by the level's lamp gain and reach as for every prop
   light).
 - The light follows the game's own blink: each game frame
@@ -45,7 +45,7 @@ found by model data, no per-level data.
   frame, a 90 ms bulb fade after it. A dark lamp is published at 0, so the
   light list does not change with the blink.
 - A soft amber halo (the neutral halo, 240 across, level 90, tinted with
-  the lit frame's colour) over the lamp while it is lit (drawn extras, near-
+  the lit frame's color) over the lamp while it is lit (drawn extras, near-
   clip object path), so the lamp reads as a light source.
 - D54: when a barricade breaks its light sputters out from full
   (`[TTK prop light] barricade lamp light goes out`).

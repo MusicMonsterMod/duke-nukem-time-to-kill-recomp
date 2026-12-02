@@ -63,7 +63,7 @@ saves, cards and profile hashes unchanged after every run), file slot 10:
 - Under Xvfb the game ran at about 32-48 frames per second while the console
   was open, so 65 s of wall time was about 34 s of game time, still more than
   twice the 14 s idle time.
-- Native: `ttk-controls-test` new D26K group (held for 600 modelled native
+- Native: `ttk-controls-test` new D26K group (held for 600 modeled native
   steps, reset kept, close resumes, never expires at a low value, new epoch
   re-records, Vanilla unchanged). Fails without the change, passes with it;
   123 groups pass. `ttk-input-test` and `test_pc_input.py` pass.

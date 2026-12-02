@@ -128,7 +128,7 @@ of the second texture bank, so the bands' texels go to page 7's lower half
 (x 464-511, y 256-383, same UVs) and their six CLUTs to x 448 (page `0x3b` ->
 `0x37`, CLUT index -0x10). GOLD AND GUNS' painted skylight works as before. Every shipped sky is drawn
 this way: the cloud bands ring the horizon and nothing turns overhead (the user
-noted the clouds never rotate in the centre, only at the edges; checked on DUKE HILL's own sky). So a restored sky leaves out D17AO1's
+noted the clouds never rotate in the center, only at the edges; checked on DUKE HILL's own sky). So a restored sky leaves out D17AO1's
 cloud deck (the bands' second polygon group, built for GOLD AND GUNS'
 skylights, which look straight up): the copy's list ends after the bands' own
 group. True Grit's sky overhead is now the plain backdrop, as DUKE HILL's.
@@ -147,7 +147,7 @@ and face counts differ are left alone. `DNTTK_HIDDEN_LOOK=0` off.
 | Level | Model (type, room) | Source |
 | --- | --- | --- |
 | 4 | 87 (81, room 25: the totem poles by the bridge, the user's report), 8 wing faces | **our painting** `recomp/assets/hidden-levels/true-grit-totem-wing.png` (`paint_totem_wing.py`, 96x32, drawn through the totem's CLUT `0x1438`) |
-| 4 | 87, 20 head faces (y above -1380) | a Drak's face (user: texture the head like a Drak's, recoloured to match the totem pole): the lizard guardian's own head profile (page `0x2c`, CLUT `0x2171`, u 64-95 v 160-175) and scales (`0x2271`, u 72-95 v 216-231) from True Grit's raw image, recoloured by brightness into the totem's gold ramp (`0x1438`), one 32x32 block at (912,72); UVs projected from the head's vertices in `DB04MOD.BIN` (sides the profile, snout forward; top, underside and back the scales). The teeth and crest keep their own textures. |
+| 4 | 87, 20 head faces (y above -1380) | a Drak's face (user: texture the head like a Drak's, recolored to match the totem pole): the lizard guardian's own head profile (page `0x2c`, CLUT `0x2171`, u 64-95 v 160-175) and scales (`0x2271`, u 72-95 v 216-231) from True Grit's raw image, recolored by brightness into the totem's gold ramp (`0x1438`), one 32x32 block at (912,72); UVs projected from the head's vertices in `DB04MOD.BIN` (sides the profile, snout forward; top, underside and back the scales). The teeth and crest keep their own textures. |
 | 13 | 85 (79, the club's bar fronts) | TIME TO KILL's twin: page `0x239` u e0-ff v 20-3f, CLUT `0xe38` |
 | 13 | 528 (232, room 13) | TIME TO KILL: pages `0x2a`, `0x2e` |
 | 13 | 872 (472/594, rooms 6, 8) | TIME TO KILL: page `0x2b` |
@@ -157,9 +157,9 @@ and face counts differ are left alone. `DNTTK_HIDDEN_LOOK=0` off.
 The head first got the wing painting too (its 20 faces were among the 28
 untextured). A Drak head match was checked and ruled out: no mesh in any
 shipped level matches the totem's head (exact translation over every model,
-and a normalised shape score against every skeleton joint; the lizard
+and a normalized shape score against every skeleton joint; the lizard
 skeletons' head joints are different shapes), and none of its texture bands
-recurs, recoloured, in any level's raw image. Render:
+recurs, recolored, in any level's raw image. Render:
 `research/before-after/D61B/totem-head-drak-render.png`; in game the 20 faces
 name CLUT `0x1438`, page `0x2e`.
 
@@ -179,7 +179,7 @@ meshes only in main RAM), and one in-place box (x +-228, z +-264) overhung the
 hexagon's corners.
 
 Measured (memory, `research/d61b/lab/pole_test.py`, running at the pole from
-four sides): Duke now stops 541-593 from the pole's centre (the disc's box:
+four sides): Duke now stops 541-593 from the pole's center (the disc's box:
 699-899). That is the nearest face plus Duke's own collision radius, about 370
 (ledge_reach.inc), the same gap as at any wall or crate: from the south 198 +
 370 = 568 (measured 567). Changing the boxes' across radius had no effect, so
@@ -199,7 +199,7 @@ The water renderer `0x8002ef90` textures its tiles from the material table
 UV 1, page, UV 2, UV 3), which the game rewrites every tick from the water's
 frame list. A shipped level's frames are 32x32 caustic tiles (PIG FACTORY: 16 on
 page `0x1f`). True Grit's and Modern 4's are an earlier set: 64x64 boxes whose
-top-left 32x32 alone holds a caustic tile (the rest is flat light grey: a bright
+top-left 32x32 alone holds a caustic tile (the rest is flat light gray: a bright
 sheet under additive blending), and some frames are all zero (the water then
 sampled the frame buffer for a tick: stripes and flat slabs). At the
 renderer's entry, in those two levels, a 64x64 frame is narrowed to its
@@ -227,7 +227,7 @@ replies, so `hidden_titles.h` gives those three titles there (`game_menu.cpp`,
 `level_select.cpp`, `goto.inc`), while the disc's name ids are in place. No
 guest data changes: a first version repointed the strings and index 30's id,
 which broke the level select's and the game menu's code guards (both cover the
-name table, the menu also the text table), so travel refused ("unrecognised game
+name table, the menu also the text table), so travel refused ("unrecognized game
 code"); replaced. Vanilla keeps XXX. Seen: the arrival cards MODERN 4, BOSS 4,
 TRUE GRIT and the pause title TRUE GRIT (`title-*.png`); `levels` lists them.
 

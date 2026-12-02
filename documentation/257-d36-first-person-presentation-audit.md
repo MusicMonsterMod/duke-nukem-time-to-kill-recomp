@@ -68,7 +68,7 @@ The audit is comprehensive in identified source paths and proposed coverage;
 it is not a claim of exhaustive campaign visual observation. Unreproduced events,
 costumes and transition combinations remain explicit below.
 
-## D36A - System ownership catalogue
+## D36A - System ownership catalog
 
 Source links are relative to this report. Function names identify the relevant
 contracts even when later work moves line numbers.
@@ -85,7 +85,7 @@ contracts even when later work moves line numbers.
 | Combat pose variants | `weapon_view_slot`, `animated_weapon_channel`, `crouch_weapon_active`, `swim_weapon_view_active` | Seeded firing poses for gun records 4-11; animated throw/blade/crossbow channels. Crouch/swim rebuild the right-arm channel to avoid double-applying shoulder compensation. Separate upgrade records 27/28/29 map to display slots 9/7/8. |
 | Interaction arms | `first_person_weapon_joint`, `first_person_ladder_near`; `near_clip.cpp:object` | Tag native arm parts 0x0a-0x0f for supported actions. No camera-relative weapon relocation when holstered. Traversal alone raises the saved loop depth to H before polygon clipping. The guard requires Duke, normal camera and the verified actor-loop stack/caller. |
 | Mesh clipping and depth | [near_clip.cpp](../recomp/src/ttk/near_clip.cpp): `object`, `emit`, `near_clip_viewmodel_flush` | Clip unsafe polygons at near_z=16. Weapon/item/kick packets use viewmodel ordering-table slot 1 and precise negative-depth metadata; HUD slot 0 remains later. Native interaction arms retain world depth and occlusion. Ordinary body joints are excluded from this takeover. |
-| Lighting and fade | `fade_clear`, `fade_restore`, `third_person_mesh_begin` | Correct only native proximity fade, preserving intentional translucency/power-ups. Restore render-context command, tpage, flat colour and GTE back colours at the next joint/boundary. Reflected Duke uses separate draw scope; it must not inherit primary-body hiding. |
+| Lighting and fade | `fade_clear`, `fade_restore`, `third_person_mesh_begin` | Correct only native proximity fade, preserving intentional translucency/power-ups. Restore render-context command, tpage, flat color and GTE back colors at the next joint/boundary. Reflected Duke uses separate draw scope; it must not inherit primary-body hiding. |
 | Kick | [kick.inc](../recomp/src/ttk/kick.inc): `kick_request`, `kick_update`, `kick_leg_joint`, `leg_pose` | Q animation is host presentation over native damage queries. Right parts 5-8 are substituted during their existing draw, not a second complete skeleton submission. 27 host frames; hit interval 8-20. Cancellation checks eye readiness. Door 116 uses `door_kick_frame` and native channel timing. |
 | Bio Mask | `weapon_draw_bounds`, `near_clip_biomask`; [note 247](247-d08a26-bio-mask-mesh.md) | Draw after weapon, before HUD, only with live settled first person, active charged mask and mask face model. Native per-hand environment RGB if available; brightness fallback when holstered. Recompute each draw, including replay. |
 | Animation overlays | [anim_override.cpp](../recomp/src/ttk/anim_override.cpp), [ttk_anim.py](../recomp/tools/local/ttk_anim.py), crouch/swim pose helpers | Original animation channels remain separate from presentation. Override packs authenticate source clip digests. D37A recovers saved allocation metadata and rebuilds against native tables; never preserve stale packet memory to retain a pose. |
@@ -99,7 +99,7 @@ animation and lifecycle code was inspected by ownership, not only string matches
 Generated guest routines are read-only evidence. Indirect script behavior and
 unvisited level callbacks cannot be proven exhaustive by text search.
 
-### Activity and transition catalogue
+### Activity and transition catalog
 
 Animation numbers below are lower-body unless explicitly marked upper. They are
 current classifier/source IDs, not claims of having newly played every clip.
@@ -364,7 +364,7 @@ Observable acceptance standards:
   Native movement, collision, callbacks and event timing are unchanged.
 - Part ownership changes smoothly on entry, exit, interruption, pause/load and
   first/third preference changes. Reflections keep a complete correctly lit Duke.
-- Geometry, nearest-sampled textures, colour and shading retain the PS1 style.
+- Geometry, nearest-sampled textures, color and shading retain the PS1 style.
   Lighting follows the environment, including dark rooms, gas and power-ups.
 - No visual correction changes save format, hit detection, damage, timing or
   Vanilla play incidentally. Performance must be measured, not inferred from FPS settings.
@@ -463,7 +463,7 @@ before coding. Research acceptance does not select any of them.
 
 1. **Problem:** accepted functional coverage does not prove presentation quality
    for all traversal poses, costumes, scripted events and handoffs.
-2. **Evidence:** D36A state catalogue, current ladder control, notes 227-242 and
+2. **Evidence:** D36A state catalog, current ladder control, notes 227-242 and
    the explicitly unresolved selector/alternate-camera cases from note 238.
 3. **Cause:** coverage gap, not a blanket confirmed defect in those systems.
 4. **Solution:** natural-route capture matrix; only identified visual defects get
@@ -525,7 +525,7 @@ automatic. `--vanilla` remains the one-launch original profile.
 
 The user accepted this research as integral to subsequent jobs and explicitly
 requested lock-in and closeout. D36 and its research tasks D36A-F are Done.
-Future presentation work should start from the state/part ownership catalogue,
+Future presentation work should start from the state/part ownership catalog,
 traceability matrix and proposed job contracts above, preserving accepted gameplay
 and investigating named gaps instead of treating hypotheses as proven causes.
 

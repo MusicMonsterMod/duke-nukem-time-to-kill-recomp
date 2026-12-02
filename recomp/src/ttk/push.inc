@@ -212,7 +212,7 @@ static bool push_bounds(uint32_t object,PushBounds& b,unsigned index=0) {
     return true;
 }
 // D08T5: LEVEL00 alley dumpster. The user's reference save (UI slot 7,
-// 2026-10-23) places its centre at (7292,-9728,13829), yaw 2048.
+// 2026-10-23) places its center at (7292,-9728,13829), yaw 2048.
 // Authenticate the overlay and placed object's lane, not its RAM address.
 // Clamp only travel toward the ladder. Older saves beyond the limit can retreat.
 static int push_ladder_limit(uint32_t object,int dx) {
@@ -246,7 +246,7 @@ static bool push_step_clear(CPUState* cpu,uint32_t object,int dx,int dz) {
     const HullState saved=hull_save();const uint32_t feet=psx_mod_read_word(player+0x1c8);
     HullScratch scratch(cpu->gpr[29]);
     auto finish=[&](bool ok){hull_restore(saved);psx_mod_write_word(player+0x1c8,feet);return ok;};
-    // At the leading/trailing corners and centre, the block must retain the
+    // At the leading/trailing corners and center, the block must retain the
     // same support and enough room for its full height. No gravity or puzzle
     // grid snapping: stop at the last supported position.
     psx_mod_write_word(player+0x1c8,b.y1);

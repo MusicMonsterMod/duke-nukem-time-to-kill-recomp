@@ -1,4 +1,4 @@
-# D53B - Duke's idle behaviour: none at a camera, back in walk mode, instant snap-out, IDLE ANIMATIONS and DUKE TALK
+# D53B - Duke's idle behavior: none at a camera, back in walk mode, instant snap-out, IDLE ANIMATIONS and DUKE TALK
 
 Status: Done (user-accepted 2026-11-21). Board: `MODERNIZATION_JOBS.md` D53B. Dependencies: D52 (Done). Follow-up: D53G.
 
@@ -11,7 +11,7 @@ return after leaving the camera; Vanilla keeps the original.
 
 Widened by the user on 2026-11-21, after the first part (it was unclear
 whether any idle animations played, even away from a security camera; the
-request covered idle behaviour, not only animations): fix idle behaviour in
+request covered idle behavior, not only animations): fix idle behavior in
 walk mode in D53B; mouse look counts as activity; Duke must snap out of the
 idle state the moment the player touches the mouse or keyboard (in Vanilla,
 the controls take a moment to come back after an idle animation). Choices: a line already playing
@@ -138,7 +138,7 @@ User: fidgets are fine, but whenever Duke lowers the weapon for any reason
 he should always bring it back up; in first person the knuckle-cracking cannot
 be seen, so a random weapon lowering feels wrong. Proposed: an options switch
 for idle animations (on, voice only, off); a DUKE TALK toggle in SOUND as in
-EDuke32; the three-tier idle setting may grey out a dependent control, the
+EDuke32; the three-tier idle setting may gray out a dependent control, the
 speech slider included; the result should fit and have good UX. The agent
 chose the details below.
 
@@ -159,7 +159,7 @@ chose the details below.
   not all listened to; if another character speaks, DUKE TALK OFF mutes it too.
 - EDuke32 (`research/eduke32`, local): Duke talk is `ud.config.VoiceToggle`
   bit 1; `S_PlaySound`/`A_PlaySound` drop `SF_TALK` sounds when it is off and
-  do not start a talk line while one plays. The menu greys DUKE TALK and the
+  do not start a talk line while one plays. The menu grays DUKE TALK and the
   Speech slider only when sound itself is off: there Speech also scales
   `SF_SPEECH` voices that are not Duke's.
 
@@ -189,10 +189,10 @@ chose the details below.
   guest SPEECH value is never changed (so a memory card or the original screen
   never stores a muted value). It is a controls row on the SOUND screen, not
   one of the five sound slots.
-- **Greying** (the menu's D19N `needs()` rule: the row stays changeable, is
-  drawn grey and its description says why): SPEECH with DUKE TALK OFF shows
-  its label grey and MUTED in place of the bar ("MUTED: DUKE TALK IS OFF"),
-  and keeps its value; IDLE ANIMATIONS is grey only while it is VOICE ONLY and
+- **Graying** (the menu's D19N `needs()` rule: the row stays changeable, is
+  drawn gray and its description says why): SPEECH with DUKE TALK OFF shows
+  its label gray and MUTED in place of the bar ("MUTED: DUKE TALK IS OFF"),
+  and keeps its value; IDLE ANIMATIONS is gray only while it is VOICE ONLY and
   DUKE TALK is OFF ("DUKE TALK IS OFF, IN SOUND: NO IDLE"); that pair behaves
   as OFF. ON with DUKE TALK OFF stays live (fidgets without words).
 - Vanilla: `run.py --vanilla` passes on/on and the owner and mute need
@@ -223,12 +223,12 @@ Offscreen, capture on, private card and savestate copies (UI slot 9),
   pass. Profile tests: new IdleAndDukeTalkTest (migration from 80, CLI, env,
   Vanilla, validation); 152 pass. Local unit tests 269 OK (2 skipped).
 - Not checked by the agent: the OPTIONS screens themselves (the scripted
-  input does not reach the paused menu offscreen); the grey rows need the
+  input does not reach the paused menu offscreen); the gray rows need the
   user's look.
 
 ## Remaining
 
-- The OPTIONS rows and their greying were not seen by the agent; the user's
+- The OPTIONS rows and their graying were not seen by the agent; the user's
   playtest accepted the job as a whole.
 - Other ways Duke lowers his weapon (for example a climb's sidearm with SIDEARM
   RETURN NEVER) are not changed; only the idle holster now always comes back.

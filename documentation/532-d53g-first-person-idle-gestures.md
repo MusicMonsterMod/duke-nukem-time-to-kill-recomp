@@ -132,6 +132,6 @@ unchanged after every run. Probes in `recomp/analysis/d53g/` (local):
 - Not seen: thrown weapons and the crossbow (animated weapon channels), the
   upgraded weapons (they share their base framing), crouched idle (the beat
   needs lower 63), swimming and jetpack (no beat there).
-- Unarmed first person keeps VOICE ONLY behaviour (lines, no visible gesture);
+- Unarmed first person keeps VOICE ONLY behavior (lines, no visible gesture);
   the native fidget is not played there.
 - The OPTIONS screen text change was not seen by the agent.

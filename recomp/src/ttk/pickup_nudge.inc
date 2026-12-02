@@ -1,7 +1,7 @@
 // D08A41: placed pickups moved out of awkward spots (Modernized only).
-// The original pickup loop (8007FD04) touches an item only when Duke's centre
+// The original pickup loop (8007FD04) touches an item only when Duke's center
 // is within max(0x100, +0x5a) of it on X and on Z. Duke's hull keeps his
-// centre off the walls, so an item pushed deep into a corner is only touched
+// center off the walls, so an item pushed deep into a corner is only touched
 // on some approaches. Each entry names one level item by level, type and its
 // original X/Z; when that object is found at that exact spot (a fresh level
 // or any savestate) it is moved by the offset and relinked to its cell with

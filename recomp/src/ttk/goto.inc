@@ -24,7 +24,7 @@
 // above it (what play uses, and never inside a block, the D53D LEVEL09 case),
 // his position 498 above it as when standing (+0x1c8, the ground under him,
 // is that surface). A room target tries a grid of columns from the room's
-// centre outward. Facing: the given compass angle (0 = +Z, 90 = +X), else
+// center outward. Facing: the given compass angle (0 = +Z, 90 = +X), else
 // towards the object, else (a room) the longest clear view at eye height,
 // else (a point) as Duke faced; the view yaw follows.
 // quiet: the game's own invisibility timer (+0x89c, enemy AI 0x800A5CBC)
@@ -359,7 +359,7 @@ static void goto_resolve(CPUState* cpu,const GotoRequest& g) {
     int32_t lo[3],hi[3];
     if(!goto_room_box(g.room,lo,hi)){goto_refuse("no such room in this level (goto rooms)");return;}
     const double cx=(lo[0]+hi[0])/2.0,cz=(lo[2]+hi[2])/2.0;
-    // Columns on the world grid (1024), nearest the centre first.
+    // Columns on the world grid (1024), nearest the center first.
     std::vector<std::pair<double,std::pair<double,double>>> cols;
     for(double x=lo[0]+512;x<hi[0];x+=1024) for(double z=lo[2]+512;z<hi[2];z+=1024)
         cols.push_back({(x-cx)*(x-cx)+(z-cz)*(z-cz),{x,z}});
@@ -569,7 +569,7 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
         if(const char* refusal=ttk::level_travel(v,goto_hidden_level(v))) {
             std::snprintf(reply,sizeof reply,"Goto: cannot travel now: %s",refusal);say(reply);return true;
         }
-        std::snprintf(reply,sizeof reply,"Travelling to %ld %s...",v,goto_level_name(v).c_str());say(reply);
+        std::snprintf(reply,sizeof reply,"Traveling to %ld %s...",v,goto_level_name(v).c_str());say(reply);
         std::fprintf(stderr,"[TTK goto] request level %ld start\n",v);
         close=true;return true;
     }
@@ -607,7 +607,7 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
         if(const char* refusal=ttk::level_travel(g.level,goto_hidden_level(g.level))) {   // hidden indices: developer, as level force
             std::snprintf(reply,sizeof reply,"Goto: cannot travel now: %s",refusal);say(reply);return true;
         }
-        std::snprintf(reply,sizeof reply,"Travelling to %ld %s, then %s...",g.level,goto_level_name(g.level).c_str(),g.label);say(reply);
+        std::snprintf(reply,sizeof reply,"Traveling to %ld %s, then %s...",g.level,goto_level_name(g.level).c_str(),g.label);say(reply);
     } else {
         std::snprintf(reply,sizeof reply,"Going to %s...",g.label);say(reply);
     }
@@ -616,7 +616,7 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
     close=true;
     return true;
 }
-// D26L2 (console_syntax.cpp): the run-time names the highlighter colours. A
+// D26L2 (console_syntax.cpp): the run-time names the highlighter colors. A
 // word only begins a name while it is still being typed (prefix).
 static int console_name_match(const std::string& word,const char* name,bool prefix) {
     const size_t n=std::strlen(name);

@@ -1,5 +1,5 @@
 ---
-description: Use ASCII hyphens in all writing for this repository
+description: Use ASCII hyphens and US English in all writing for this repository
 alwaysApply: true
 ---
 
@@ -17,6 +17,14 @@ Write compound titles and asides with ASCII hyphen-minus `-`.
 ```
 
 Do not insert U+2014 or U+2013. Replace them with `-`.
+
+## US English
+
+Write US spelling in all prose, comments, strings and replies (color, center,
+behavior, canceled, gray, `-ize`). Kept names such as environment variables,
+settings keys and console aliases stay as they are. `scripts/ci/check_spelling.py`
+(run by `check_repo.py`) enforces it; exceptions go in
+`scripts/ci/spelling-allow.txt`.
 
 ## Private paths
 

@@ -20,7 +20,7 @@ between marks, mostly the GPU waiting for the render thread, not work):
 | end of redraw (output pass) | 0.11 ms | 0.11 ms |
 
 A render thread loads a snapshot's surfaces (the emulation thread's hr
-colour, depth-stencil, raw mirror and native-wide surfaces) into its own,
+color, depth-stencil, raw mirror and native-wide surfaces) into its own,
 draws a redraw into them, and for the next redraw of the same snapshot has
 to undo what it drew: it saved each region before its first write (into a
 backup surface) and copied it back at the end, and saved and restored the

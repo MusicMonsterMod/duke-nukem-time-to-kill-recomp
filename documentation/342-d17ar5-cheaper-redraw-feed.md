@@ -62,7 +62,7 @@ All are exact: each gives the same result as before, only cheaper.
   newest saved entry is checked first.
 - **56-byte textured vertices** (was 22 floats, 88 bytes): texture page, CLUT,
   limits, depth, raw and semi travel as non-normalized integers, which GL
-  converts to the same float values the shader already rounded; colour alpha
+  converts to the same float values the shader already rounded; color alpha
   uses the attribute default 1.0; depth, raw and semi share one attribute so
   every offset stays 4-byte aligned (no driver-dependent slow paths). Shader
   arithmetic is unchanged.

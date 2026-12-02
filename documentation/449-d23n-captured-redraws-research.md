@@ -33,7 +33,7 @@ first-person layer, sprites, particles and the HUD.
 
 - Per polygon (our host renderer): view transform, frustum and near-plane
   clipping, subdivision, projection, host depth, ordering-table slot.
-  Everything else (world-space corners, colours, fog source, texture page
+  Everything else (world-space corners, colors, fog source, texture page
   and CLUT, UVs, command bits, light and surface records) is fixed for the
   game frame (CONFIRMED by the renderer's inputs: guest meshes plus the
   render context 0x800d67a8 plus the camera).

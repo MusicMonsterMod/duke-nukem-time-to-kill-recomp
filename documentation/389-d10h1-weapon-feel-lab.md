@@ -69,7 +69,7 @@ to the first image that can show the shot.
 | Mighty Boot (1) / Mighty Foot | 214 (204-229) | not measured (no projectile) | 2.5/s | - | 5 | - |
 | Pipe bomb (6) / Pipe bomb | not measured (throw, no shot call) | not measured (no launch line) | - | - | - | - |
 
-- Duke 3D figures are tic-quantised (30 tics/s). The pistol fires on the tic
+- Duke 3D figures are tic-quantized (30 tics/s). The pistol fires on the tic
   after the press, as the source said. Duke 3D's shotgun, chaingun, RPG and
   freezer are 1-2 tics slower than note 388's source reading because those
   weapons fire after their animation's first frames.

@@ -16,23 +16,23 @@ L: current UI slot 4 is the LEVEL00 street facing Bootylicious. Its private
 source save has SHA-256
 `df0a976a2c8503389877880ff8427d925c6109e48ef477560c8a0bbf7ff5eeab`.
 Standing at the same position and maximum downward pitch, FOV 90 shows more
-of the legs and moves their projected outline toward the image centre. It also
+of the legs and moves their projected outline toward the image center. It also
 made the jeans substantially darker than at default or 60.
 
 S/L: the framing change follows normal projection. Ordinary legs retain native
 matrices and world depth. H is 277 at 60, 256 at default and 160 at 90, so
-screen displacement from the projection centre scales by 1.08203125, 1 and
+screen displacement from the projection center scales by 1.08203125, 1 and
 0.625. It does not imply a changed eye position or a changed mesh shape.
 The candidate's filtered native mesh trace contains 12 exactly repeated left-thigh
 poses across all three settings. In the retained example, all 22 camera-space
-vertices match exactly, and background colour is [2640,2640,2640] in all three.
+vertices match exactly, and background color is [2640,2640,2640] in all three.
 This is matched geometry/lighting evidence, complementary to the screenshots;
 the screenshots themselves are sequential and not exact animation-phase matches.
 
 S/L: the excessive darkening is a confirmed defect. The native root can pass
 its whole-joint H cutoff at wide FOV and enable close-camera fade at
 `0x80034e18`. The existing limb correction clears the fade's command/tpage,
-flat colour and GTE back colour, but the native loop retains faded brightness
+flat color and GTE back color, but the native loop retains faded brightness
 in s2. Later per-joint shading at `0x8003505c` reuses that register and overwrites
 the correction. The body therefore becomes opaque but incorrectly dark.
 Before correction, standing traces show background channels 2640 at 60/default

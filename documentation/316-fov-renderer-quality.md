@@ -2,8 +2,8 @@
 
 2026-10-29. Selected batch; implementation and investigation in progress.
 
-Jobs: D14F settings; D17AE ceiling (11); D17AF water (10); D20H colours (5);
-D17AG panelling (6); D17AH sky (8); D17AI cube wall (12); D17AK shared sweep.
+Jobs: D14F settings; D17AE ceiling (11); D17AF water (10); D20H colors (5);
+D17AG paneling (6); D17AH sky (8); D17AI cube wall (12); D17AK shared sweep.
 
 All causes are initially unconfirmed. Preserve latest player fixtures and use
 private copies. Capture hashes/mtime and exact slot mapping before testing.

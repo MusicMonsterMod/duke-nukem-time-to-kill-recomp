@@ -81,7 +81,7 @@ capture), `t3.py` (Vanilla).
 | GL 4:3 and 16:9, Software 4:3 | same layout |
 | Software 16:9 | right column cut off at the window edge, ammo box too: existing, recorded with D08A6 |
 | Vanilla, timers written to 6000 | timers drain, `draws` 0, no boxes |
-| Suites | `ttk-controls-test` (`d08-camera-final` fixture, LEVEL01, all levels), `ttk-input-test`, `ttk-inventory-test`, Python 132 OK (2 skipped; `test_ui_art.py` checks the three cell tables and that the 15-colour reductions are reproducible), `level_overlay_guards.py --check`, `check_repo.py` |
+| Suites | `ttk-controls-test` (`d08-camera-final` fixture, LEVEL01, all levels), `ttk-input-test`, `ttk-inventory-test`, Python 132 OK (2 skipped; `test_ui_art.py` checks the three cell tables and that the 15-color reductions are reproducible), `level_overlay_guards.py --check`, `check_repo.py` |
 
 ## Limits
 

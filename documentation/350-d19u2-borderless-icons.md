@@ -17,7 +17,7 @@ height, VRAM x, VRAM y):
 | Element | Record | Cell | Background | D19U2 |
 | --- | --- | --- | --- | --- |
 | Health cross | `0x800c44e4` | (1020,189) 16x16 | index 15 = `0x8000` | keyed |
-| Armour | `0x800c44f4` | (1016,173) 16x16 | index 15 = `0x8000`, 1 enclosed black texel | keyed, enclosed kept |
+| Armor | `0x800c44f4` | (1016,173) 16x16 | index 15 = `0x8000`, 1 enclosed black texel | keyed, enclosed kept |
 | Jetpack | `0x800c44b4` | (1008,137) 16x16 | index 15 = `0x8000` | keyed |
 | Bio Mask | `0x800c44c4` | (1020,173) 16x16 | index 15 = `0x8000`, 1 enclosed | keyed, enclosed kept |
 | Night-vision goggles | `0x800c4504` | (1008,121) 16x16 | indices 14/15 = `0x8000` | keyed |
@@ -46,7 +46,7 @@ called from the status bar entry `0x8008ba30` (after the D14 shift, before
   without a `0x0000` entry is left alone.
 - The keyed cells (same palette, same size) are written by one GP0 A0 packet
   in the HUD packet ring and linked into ordering-table slot 1 with the
-  original add `0x8002bc18`. Armour, jetpack, goggles and counter go to the
+  original add `0x8002bc18`. Armor, jetpack, goggles and counter go to the
   empty band right of D08A7's cells (x 988-1007, row 205). The cross and Bio
   Mask keep their column x 1020 (see below), in the sheet's blank stretches
   rows 54-69 and 100-115 (empty on the disc and in play in slots 1, 7, 10). The GPU walks slot 1 just before the status bar's
@@ -79,8 +79,8 @@ Evidence: `recomp/analysis/d19u2/` (private fixture copies, offscreen, 1280
 16:9, player files hash-checked by the harness).
 
 - Before: `base-s10.png` (current build before the change, Borderless, slot 10):
-  cross, armour and jetpack on black squares.
-- After, 60 Hz: `key-s10.png`, `key/sheet.png`: cross, armour, jetpack, Bio
+  cross, armor and jetpack on black squares.
+- After, 60 Hz: `key-s10.png`, `key/sheet.png`: cross, armor, jetpack, Bio
   Mask (on), goggles (on, lit and unselected-left-of-ammo) all without squares;
   records read back original between frames.
 - After, 120 Hz (replay workers live): `r120/`, slots 10 and 7, selected-off

@@ -13,7 +13,7 @@ The Modernized orbit (D06/D10) only requests a camera anchor; the original
 constraint `0x8003AA48` still decides where the camera goes:
 
 1. **Four corner rays.** `0x8003A938` runs once per corner of a window
-   centred on the requested anchor. The window is 512 x 240 world units
+   centered on the requested anchor. The window is 512 x 240 world units
    (half sizes from `0x800D22A4/6`, 256 x 120), lies in the anchor plane
    (local z = 0) and is turned by the view matrix. Each corner is traced
    from Duke's pivot (`0x8003A3AC` -> `0x80039F40`, the map-cell walk with
@@ -37,7 +37,7 @@ hit, and the push follows Duke's back rather than the orbit.
 
 Private copy of the D10B apartment fixture (runtime slot 5, LEVEL00 bedroom
 near the wardrobe and bathroom). Private profile copy with the user's saved
-camera distance 3456, centred shoulder, third person, offscreen, port 9616,
+camera distance 3456, centered shoulder, third person, offscreen, port 9616,
 `recomp/analysis/d10f/` (local). Sweep: 42 mouse steps of 25 counts (about 9
 degrees), each held 0.05 s then settled 0.12 s, one screenshot per step;
 `dA` = anchor to pivot, `dE` = lens to pivot, `room` = `camera+0x90`. Player
@@ -84,7 +84,7 @@ hangs (D08J3A), other levels. One fixture only.
 | Never push the camera back through what it hit | 768 minimum re-expands, through the surface | Caught behind walls; room changes |
 | Keep the camera on the view axis | Minimum follows Duke's heading | Duke leaves the frame in free look and climbs |
 | Ease back out (about 0.3-0.5 s) | Outward jumps arrive within one game update | Doorway pops of about 1800 units |
-| Shoulder toward centre when compressed | Shoulder offset applied before the solve, unchanged | Compressed shots stay offset |
+| Shoulder toward center when compressed | Shoulder offset applied before the solve, unchanged | Compressed shots stay offset |
 | Fade thin occluders, keep the scene readable | Native box and Duke fade (kept since D10B1) | Keep as is |
 | No auto-yaw | None | - |
 
@@ -110,7 +110,7 @@ already trace from the solved lens, `camera+0x14`).
    so a doorway clearing does not pop the camera 1800 units in one update.
    Optionally refuse an outward step that would change the camera's room away
    from Duke's while the boom is compressed (the doorway case).
-4. **Shoulder toward centre while compressed**, from the solved distance over
+4. **Shoulder toward center while compressed**, from the solved distance over
    the preferred boom (the D10B relief, which was not the rollback reason);
    the saved side returns as the boom recovers.
 5. **Later, not in D10F1:** a brief thin-occluder tolerance for poles and

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Reduce a 16x16 RGBA icon to 15 colours + transparent for a 4bpp HUD cell.
+"""Reduce a 16x16 RGBA icon to 15 colors + transparent for a 4bpp HUD cell.
 
-D08A4 (steroids, like the D08A7 medkit): k-means in PSX 15-bit colour, no
+D08A4 (steroids, like the D08A7 medkit): k-means in PSX 15-bit color, no
 dither. Pixels with alpha < 128 become transparent, the rest opaque. Output
-colours are exact 5-bit values expanded to 8 bits ((v << 3) | (v >> 2)), so
+colors are exact 5-bit values expanded to 8 bits ((v << 3) | (v >> 2)), so
 tests/local/test_ui_art.py can re-derive the cell tables. Deterministic: the
-centres start from the most common colours. Needs Pillow.
+centers start from the most common colors. Needs Pillow.
 """
 import argparse
 from collections import Counter

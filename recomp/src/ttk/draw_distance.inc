@@ -8,7 +8,7 @@
 //    header 0x800da450), +0x70 mesh far limit (fade start + 0x13d0), +0x74
 //    room/prop/actor far limit (the alternate 0x800da34c during the portal walk
 //    and in some rooms, otherwise +0x70) and +0x78 the mesh depth limit
-//    (+0x74 / 4). Mesh vertices fade to the fog colour over 0x1000 units past
+//    (+0x74 / 4). Mesh vertices fade to the fog color over 0x1000 units past
 //    the fade start, a face with a corner past +0x70 is drawn as a black quad
 //    (0x80011cf4) and rooms, props and actors past +0x74 are not drawn. Far
 //    away the fade is squeezed into a pixel or two, so the cut-off reads as a
@@ -80,8 +80,8 @@ static int32_t portal_margin() {
 }
 // A full-height boundary into a taller sky room is an open upper edge.
 // Its authored portal ends at the source room ceiling, but the independent
-// camera can see the neighbour above that edge. Extend only that direct
-// neighbour's top; downstream door/window apertures remain intact.
+// camera can see the neighbor above that edge. Extend only that direct
+// neighbor's top; downstream door/window apertures remain intact.
 // upper_edge_open is the geometry (room records a -> b through portal p);
 // the host portal walk applies it too (D17AR4).
 static bool upper_edge_open(uint32_t a,uint32_t b,uint32_t p) {
@@ -132,7 +132,7 @@ static void widen_portals() {
 // D17AQ open sky. Outdoor rooms (flags bit 3, the sky bit) have bounds that
 // reach far above their walls, and the jetpack can fly up to them. From there
 // Duke sees over the walls, but the portal walk only lists rooms seen through
-// portals and clips them to each opening's rectangle, so neighbouring yards
+// portals and clips them to each opening's rectangle, so neighboring yards
 // are missing and portal-seen ones are cut mid-screen and drop out as the view
 // turns (Vanilla behaves the same at that height). While the camera room is a
 // sky room, a sky room Duke can see over the walls is drawn through the screen

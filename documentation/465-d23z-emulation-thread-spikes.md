@@ -2,7 +2,7 @@
 
 Scope (selected by the user, 2026-11-13; session on the field laptop): get as much
 performance as possible out of the 2-core laptop at the user's settings
-without changing pictures or behaviour; profile each one-off event, move the
+without changing pictures or behavior; profile each one-off event, move the
 work off the emulation thread or spread it, decide with measurements whether
 the overclock pause should wait for a second slow second, and reach no
 "behind" second in 30 s walks of UI slots 2, 8 and 9.

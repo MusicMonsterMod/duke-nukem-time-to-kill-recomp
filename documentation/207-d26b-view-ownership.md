@@ -65,7 +65,7 @@ Ordinary explicit P switches and existing traversal transitions retain blending.
 - Swimming, jetpack flight, pushing and attached traversal still use the
   established temporary third-person views. D11E/D11F remain separate jobs.
   Rolls, slides and supported airborne movement retain first person.
-- Scripted/turret cameras, death, frontend and unrecognised code retain their
+- Scripted/turret cameras, death, frontend and unrecognized code retain their
   existing refusal/ownership rules. Reasons now distinguish `legacy`,
   `original-camera`, `frontend`, `scripted`, `identity`, `unsupported-camera`,
   `swimming`, `jetpack`, `push-object`, `traversal` and `input-suspended`.

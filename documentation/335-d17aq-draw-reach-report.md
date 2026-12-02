@@ -17,7 +17,7 @@ Both slots are level 6 (the castle moat).
 
 | Report item | Cause | Original game? |
 | --- | --- | --- |
-| Slot 10: level pieces pop in and out while turning at jetpack height | Room/portal visibility: the eye is above the moat walls but the game only draws neighbouring rooms seen through their portals, clipped to the portal's screen rectangle | Yes. Vanilla reaches the same height and shows the same black void beside the castle |
+| Slot 10: level pieces pop in and out while turning at jetpack height | Room/portal visibility: the eye is above the moat walls but the game only draws neighboring rooms seen through their portals, clipped to the portal's screen rectangle | Yes. Vanilla reaches the same height and shows the same black void beside the castle |
 | Slot 10: large black areas that never fill in | No geometry is authored there: the moat floor and walls end in empty space below the sky backdrop | Yes (authored) |
 | Slot 2: moat far end completely black | Room far limit: the far end lies about 50000-63000 units away, past the Extended limit 51104 | Original limit is 25552, so the original shows even less |
 | Enemies appear only as Duke gets close | Spawn/despawn radius is the original mesh far limit 25552, set at level load; Extended draw distance now shows twice that range | By design: the original spawns enemies just inside its own fog edge |
@@ -64,7 +64,7 @@ and free hover-turning expose it.
 **Experiment (developer-only, removed).** A local hook appended every sky
 room to the list with the full view rectangle whenever the camera room is a
 sky room (`DNTTK_D17AQ_SKY_ALL=1`). The castle front, both moat banks and the
-neighbouring bastions then stayed whole and stable while turning; nothing
+neighboring bastions then stayed whole and stable while turning; nothing
 popped. What remained black is the authored void: the moat's outer floor
 edges end in empty space below the sky backdrop's mountain line.
 
@@ -155,7 +155,7 @@ on the current projection path. Measured cost in slot 2 is within noise.
   spawners would otherwise use. CPU cost is bounded by the cap. Needs a
   playtest across levels.
 - C2: keep the original radius (gameplay identical) and fade newly spawned
-  enemies in from the fog colour over their first second. This hides the pop
+  enemies in from the fog color over their first second. This hides the pop
   but leaves enemies absent beyond 25552 in long open views.
 
 Suggested order: B (small), then A, then C. A and C each need playtesting.
@@ -211,7 +211,7 @@ added) and `spawn` (in, out, kept, removed, refusals, live, cap).
   seen, caller and Vanilla) and the spawner range (extended reach, removal
   hysteresis, exempt types, other callers, no write to the squared radius).
   `ttk-near-test` and `ttk-input-test` pass, as do the profile tests (43).
-- Slot 10 at hover: the castle front, both moat banks and neighbouring yards
+- Slot 10 at hover: the castle front, both moat banks and neighboring yards
   stay whole while turning. The gated list matched the ungated experiment in
   every heading.
 - Slot 2 on the ground: the open-sky gate adds only rooms 8 and 22 (castle
@@ -321,7 +321,7 @@ Verification:
 - 12-slot sweep (levels 0, 1, 2, 3, 6, 7): live counts never exceed the cap
   (10, 12 or 20), and creation was never refused. A 40-sample check in slots
   1, 2, 10 and 12 found no enemy left at class 0 (one earlier sighting was an
-  unsynchronised debug read inside the hold window).
+  unsynchronized debug read inside the hold window).
 - Cost, slot 2, 120 Hz, CPU 150%: 29.0-29.3 game frames/s without dormant
   enemies, 28.9 with them (their controllers do not run).
 - Vanilla, slots 2 and 10: original limits and zero range/hold activity.
@@ -352,7 +352,7 @@ Three changes:
 2. `near_clip.cpp`: when the unified path draws every face of a world mesh
    piece, the original routine `0x80011020` gets a null mesh and returns at
    once instead of transforming every vertex of an empty copy (its only
-   other effect, the colour-index clear, is already applied to the real
+   other effect, the color-index clear, is already applied to the real
    mesh). This applies to every scene: 25.0 to 26.1 here.
 3. The object pass `0x800374cc` (new entry hook, regenerated) gets the
    portal walk's own list back. For the added rooms it drew nothing visible

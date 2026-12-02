@@ -58,12 +58,12 @@ No model data changes, no new art.
 
 `DNTTK_VIEWMODEL_CULL=mark` draws every held-weapon face the renderer still
 culls as an untextured face, first in the viewmodel layer (before any other
-weapon or arm face). Visible mark colour in the final picture therefore means
+weapon or arm face). Visible mark color in the final picture therefore means
 no front face covers that pixel: the background shows through the weapon's
 silhouette. Painter-order noise is excluded by drawing them first (an earlier
-pass that sorted them normally reported false holes). The colour encodes
+pass that sorted them normally reported false holes). The color encodes
 the record: q = (face-list offset)/4, red 196+8*(q&7), green 4+8*((q>>3)&7),
-blue 196+8*(q>>6), each centred in a 5-bit step so dithering keeps it.
+blue 196+8*(q>>6), each centered in a 5-bit step so dithering keeps it.
 `DNTTK_VIEWMODEL_CULL_LOG=1` prints the culled faces per mesh when they
 change (`F`: its second half faces the eye). Lab scripts:
 `recomp/analysis/d36o/` (local): `probe.py` cases `survey`, `gestures`,
@@ -114,14 +114,14 @@ Crossbow (every frame, up to 1,763) and the Freezer (17 frames, up to 13).
 ### The two remaining weapons
 
 - **Freezer: no defect.** The marked pixels are shaded, not the flat mark
-  colour: they are the Freezer's translucent ice crystals (11 two-sided
+  color: they are the Freezer's translucent ice crystals (11 two-sided
   records) on both sides of its head, seen over the culled faces behind
   them. Drawn normally they are pale blue and see-through, as designed.
   The mesh has 8 open edges, all at those crystals.
 - **Crossbow: an opening around the trigger.** Decoded faces 65, 62, 27, 6,
   63, 64 and 49 show through a wedge beside the trigger, and through a
   sliver along the top edge of the stock. The mesh has no open edges (8
-  edges are shared by more than two faces: thin plates modelled as two
+  edges are shared by more than two faces: thin plates modeled as two
   back-to-back sides) and those faces are wound consistently. Drawn
   normally the wedge reads as a trigger window with the ground behind it.
   Not changed; whether it should be closed is the user's call (an

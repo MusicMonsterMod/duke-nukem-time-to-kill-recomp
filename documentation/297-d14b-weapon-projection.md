@@ -19,7 +19,7 @@ S: `prepare_display_matrix` and `display_pose` place the accepted hand and
 connected arm chains independently of world H. Existing slot scales, tilts,
 grip offsets, reload lift and recoil also do not depend on H. However,
 `near_clip.cpp:object` projected those meshes through the shared world H.
-At FOV 90, H=160 instead of 256: screen displacement from the projection centre
+At FOV 90, H=160 instead of 256: screen displacement from the projection center
 and apparent linear dimensions become 160/256 = 62.5% of the accepted baseline.
 This explains both shrinking and inward/upward movement. It also exposes arm
 segments previously below the screen, changing the silhouette without changing
@@ -59,7 +59,7 @@ case uses exactly the same H as before.
 - S: weapon depth, near plane, ordering, UVs, lighting, native transparency and
   display matrices are retained. This does not introduce wall retraction or
   change the existing overlay-versus-world clipping policy.
-- S: no gameplay matrix, physical muzzle query, centre aiming ray, projectile,
+- S: no gameplay matrix, physical muzzle query, center aiming ray, projectile,
   collision, animation event, source mesh/material or per-weapon offset changes.
   Modernized/identity/view gates and third-person/Vanilla exclusions remain.
 - S: the GTE itself is never changed. No new guest allocation, host latch, save

@@ -50,14 +50,14 @@ It also caps out at 60.
 
 ## 2. What sets rendering frequency
 
-- Guest: one image per TTK frame (30 or 20 Hz), rasterised by the runtime
+- Guest: one image per TTK frame (30 or 20 Hz), rasterized by the runtime
   GPU (`gpu.c`, OpenGL backend `gpu_gl_renderer.c`) into the high-resolution
   VRAM render target as the game's display list is submitted.
 - Host: the frontend presents at every guest VBlank (59.94 Hz). The cadence is
   owned by the wall-clock pacer (`frame_pacing.c`, deadline-based) or by driver
   vsync when the panel matches 59.94 within 2% (`present_vsync_owns_cadence`).
   On the user's 180 Hz panel the pacer owns cadence, vsync is off (swap
-  interval 0), and each 30 Hz image is swapped twice, unsynchronised with the
+  interval 0), and each 30 Hz image is swapped twice, unsynchronized with the
   panel's 5.56 ms refresh. That can tear and gives uneven 3/3 or 2/4
   refresh-per-image beats.
 - Existing runtime option, not used by TTK: `psx_mod_set_frame_interpolation`
@@ -144,7 +144,7 @@ in a diagnostics counter.
 ## 6. Frame-rate option and pacing
 
 Profile setting `controls.frame_rate` (Modernized; Vanilla always `60`, the
-current behaviour), launcher `run.py --frame-rate VALUE`, env
+current behavior), launcher `run.py --frame-rate VALUE`, env
 `DNTTK_FRAME_RATE`:
 
 - `display` (Match Display, default for Modernized once accepted): the
@@ -152,7 +152,7 @@ current behaviour), launcher `run.py --frame-rate VALUE`, env
   SDL display-change and window-move events, using SDL3's float refresh rate.
 - `30`: present only unique game images (lowest cost, the compatibility
   and reference mode).
-- `60`: today's behaviour, unchanged code path (the baseline).
+- `60`: today's behavior, unchanged code path (the baseline).
 - `120`, `144`, `165`, `180`, `240`: fixed targets.
 - `unlimited`: no cap. Present as fast as replay plus GPU allow.
 
@@ -302,13 +302,13 @@ redraw** (2026-10-01).
   whatever the emulation thread is doing. A present-time ring gives
   mean/p50/p95/p99/max intervals and the share of presents showing a new game
   image or a redraw (debug command `render_replay`). Swap interval 0 by default
-  (`PSX_REPLAY_VSYNC=1` opts into vsync); vsync behaviour still needs the real
+  (`PSX_REPLAY_VSYNC=1` opts into vsync); vsync behavior still needs the real
   monitor.
 - `render_replay.c`: a frozen-machine session. MMIO policy (GP0 and GPU DMA run
   synchronously or are recorded; every other device access is a no-op), no
   interrupt, savestate or idle-skip edge, guest time and GPU registers restored.
   `gl_replay_begin/end` save and restore all VRAM surfaces (high-resolution
-  colour and mask stencil, raw texture mirror, native-wide surfaces, CPU VRAM,
+  color and mask stencil, raw texture mirror, native-wide surfaces, CPU VRAM,
   coherence bookkeeping) and capture the redrawn frame into an image cache.
 - `render_worker.c`: worker processes (Linux/POSIX). Forked copies of the game
   run redraws on other cores. The live process publishes guest memory (RAM,
@@ -601,7 +601,7 @@ redraws ready and cached, drawn at its present) is in the plugin status.
   redrawn again at their present (up to 520 redraw sessions per second for 150
   needed). The cache now has 16 entries and evicts images of frames already
   off screen first: exactly 150 sessions per second at 180 Hz.
-- Every redraw saved and restored the whole VRAM surfaces (4x colour and
+- Every redraw saved and restored the whole VRAM surfaces (4x color and
   stencil plus every native-wide surface, about 300 MB per redraw). The GPU's
   memory bus saturated and the driver stalled the emulation thread: guest
   fields fell to 7-46 per second while turning in the apartment (the game
@@ -610,7 +610,7 @@ redraws ready and cached, drawn at its present) is in the plugin status.
   mirrors into likewise, and fill, copy and upload destinations before they
   are written; the saved rectangles are restored in reverse order at the end.
   Two rectangles per redraw (its back buffer, 512x240 native, and the wide
-  band). `PSX_REPLAY_COW_CHECK=1` hashes every surface (colour and stencil)
+  band). `PSX_REPLAY_COW_CHECK=1` hashes every surface (color and stencil)
   before and after each session: no mismatch in any checked session (apartment,
   street, ladder room). `PSX_REPLAY_COW=0` restores the whole-surface copies.
 - In-betweens follow the measured game frame interval (a 20 fps stretch at
@@ -637,7 +637,7 @@ surface copies, 47 with copy-on-write but the cache thrash.
 - Rotation blends were not exact at their ends: the quaternion round trip
   perturbs Q12 matrices by about one unit, so an in-between at alpha 0 was a
   sub-pixel shift of every texel edge against the real image, and every
-  in-between carried that noise against both neighbours (texture shimmer).
+  in-between carried that noise against both neighbors (texture shimmer).
   The endpoint residuals are now added back by weight: redraws at alpha 0 are
   pixel-exact (street first and third person, ladder room, apartment).
 - The view matrix (camera `+0x20`, the rotation with row 0 scaled by 1.6) was
@@ -648,7 +648,7 @@ surface copies, 47 with copy-on-write but the cache thrash.
 - Near-clip crack seams: two pieces sharing an edge cut it at a frustum plane
   in opposite directions, and the floored corner could land one pixel apart.
   Edge cuts are now computed from the lexicographically smaller end, so
-  neighbours get bit-identical corners.
+  neighbors get bit-identical corners.
 - Remaining, inherent to the original renderer: native-pixel vertex snapping
   (a camera-locked weapon or a wall edge can step one native pixel between
   in-betweens) and T-junction cracks in the original meshes (a crack seen in a

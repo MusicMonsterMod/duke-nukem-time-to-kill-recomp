@@ -71,7 +71,7 @@ a modding pipeline or produce a full texture pack.
 
 1. Map the texture lifecycle from disc/source assets through decoding, palettes,
    uploads, VRAM/texture-page reuse and renderer sampling. Identify where a
-   replacement can be applied safely. Catalogue world, actor/weapon, sprite/UI
+   replacement can be applied safely. Catalog world, actor/weapon, sprite/UI
    and dynamic texture paths, with explicit coverage and unsupported cases;
    one successful world texture must not imply universal support.
 2. Establish reliable texture identity and inspection/export for a small sample.
@@ -111,13 +111,13 @@ a modding pipeline or produce a full texture pack.
 
 **Outside this job:** user-facing mod tools, pack manifests/installers, mod discovery,
 priority/conflict systems, distribution, a full HD pack, model replacement and
-reviving cancelled D16A HRP work. Further asset production and modding infrastructure
+reviving canceled D16A HRP work. Further asset production and modding infrastructure
 require separately selected work. Filtering options can be evaluated during the
 investigation, but are not the purpose or proof of this foundation.
 
 ### D16A — HRP assets and first-person weapon research (later)
 
-**Cancelled (2026-09-30, user decision).** The first-person weapons and other
+**Canceled (2026-09-30, user decision).** The first-person weapons and other
 presentation work built from the original TTK meshes and assets is the chosen
 direction; HRP import or adaptation is unnecessary. The only follow-up kept is
 replacing the Duke3D-sourced switcher icons with original TTK art, tracked as
@@ -137,7 +137,7 @@ applicable art terms before proposing redistribution or adaptation.
 proposal distinguish reusable assets, visual references and new work. Record
 unresolved permission and technical questions; no assumption that an EDuke32 pack
 loads directly into this recomp. Do not import or adapt HRP scuba gear as a TTK
-item (D08N cancelled). Implementation requires a later selected job.
+item (D08N canceled). Implementation requires a later selected job.
 Keep additional user-supplied research topics as separate scoped backlog entries.
 See [external research register](documentation/23-external-research.md).
 
@@ -186,7 +186,7 @@ launcher/runtime flag). Vanilla keeps its original timing.
 180 / 240 FPS (known-distance walk/run, jump, fall, jetpack, camera rotation,
 auto and semi-auto fire, projectile travel, enemy movement, doors/lifts, animations,
 timers/scripts) shows equivalent gameplay; measured frame times match the target
-cadence; 60 FPS behaviour is unchanged; plus the original criteria below.
+cadence; 60 FPS behavior is unchanged; plus the original criteria below.
 
 Measure unique rendered frames, guest timing, host presentation and input latency independently. Investigate interpolation only where the game's data permits it; reset interpolation across teleports, room loads and camera cuts.
 
@@ -253,7 +253,7 @@ To measure, not assume: mouse event to camera change to photons, at 60 Hz
   screen only with the next game frame and arrives smoothed.
 - Replay presentation draws in-betweens ahead into a cache; a prepared image
   can be up to one present old when shown.
-- Swap interval, driver frame queueing and exclusive fullscreen behaviour.
+- Swap interval, driver frame queueing and exclusive fullscreen behavior.
 - Input sampling once per field and any smoothing in the modern controls.
 The runtime has a latency ring (`latency_ring_mark`) and the plugin a present
 trace; extend them to a mouse-to-present measurement. A likely direction, if
@@ -558,7 +558,7 @@ See [save identity and regression baseline](documentation/89-d17-playtest-follow
 **Accepted (user playtest, 2026-10-04).** After substantial play the user
 reported a major improvement to the zigzag/vibrating texture effect, most
 obviously in UI slot 12 and across the game. (The
-user's message labelled this job D17P; it is D17N. D17P remains the earlier
+user's message labeled this job D17P; it is D17N. D17P remains the earlier
 accepted draw-distance job.) Accepted executable
 `12f42ccf0962c67791e467c208e3409b9dbc5fded9e991da7e7ce86919b1c31f` is the new
 regression baseline. Do not extend D17N; remaining subtle flicker is D17Q.
@@ -704,17 +704,17 @@ a reopening of D17N.
 **Objective:** investigate the remaining wall/surface flicker and determine how
 close Corrected geometry and textures can get to genuinely stable rendering
 during movement, while Original textures, Vanilla and the software renderer
-keep the original PS1 behaviour.
+keep the original PS1 behavior.
 
 **Investigation:** do not assume D17N's cause. First establish, with matched
 private captures and primitive/packet evidence, what actually moves or changes
 between frames on affected surfaces. Candidate directions only, not diagnoses:
-residual PS1 coordinate quantisation, geometry transformation, clipping and
+residual PS1 coordinate quantization, geometry transformation, clipping and
 near-plane handling, polygons still on the subdivided/fallback path (the D17N
 `subdivided_kept` counter and polygons without exact projections), vertex and
 depth precision, texture coordinates (including integer UVs and texel
 snapping), culling/visibility, high-refresh interpolation and other renderer
-behaviour. Reuse the method and history of
+behavior. Reuse the method and history of
 [D17N](documentation/98-d17n-world-subdivision.md),
 [D17P](documentation/97-d17p-distant-bands.md),
 [D15](documentation/96-d15-accepted-precision.md),
@@ -754,7 +754,7 @@ R01 and the renderer notes.
 
 **Also seen, 2026-10-05 (user, after D22C):** UI slot 2 (savestate file 01,
 SHA-256 `756b0e158f744157fb4a4a3a4c9eca9aa357a905166a112c7a420ba4af7cfe59`,
-written 2026-10-05 09:10), first medieval level: strange sky behaviour directly ahead of the
+written 2026-10-05 09:10), first medieval level: strange sky behavior directly ahead of the
 view. The user suspects the same cause as the
 black peripheral sky and asked to record it here rather than as a new job.
 Confirm whether it is the same symptom (edges going black) or a different
@@ -773,7 +773,7 @@ levels; the user confirms.
 **Work log, 2026-10-20 (Needs playtest).** Cause: the D14 widescreen columns.
 4:3 is clean; in 16:9 the dark areas start at the 4:3 boundary. The shared
 sky routine `0x800388e4` runs after the screen-mode call has reset the root
-rectangle to 4:3, so its flat sky-colour fill stops there (black top
+rectangle to 4:3, so its flat sky-color fill stops there (black top
 corners), its camera-facing backdrop is authored only for the original field
 of view (a slanted edge with clouds over black past it), and its object-clip
 rectangle rejects cloud and horizon pieces wholly in the margins. New
@@ -961,7 +961,7 @@ D17 unchanged; the user judges smoothness on their display.
 **Done (user-accepted 2026-10-18).** Note [141](documentation/141-d17u-loading-screens.md). User request after accepting D17T: the loading
 screens (the spinning Duke logo) still look low frame rate. Make them present
 smoothly at the saved Modernized rate, as D17T did for the title, demo and
-menu. Vanilla and loading speed/behaviour stay original.
+menu. Vanilla and loading speed/behavior stay original.
 
 First steps: identify the loading screen's mode and draw path (D17T saw 2D
 screens between demo scenes at about 10 images/s with no view composition);
@@ -1088,7 +1088,7 @@ Brief findings (2026-10-20, offscreen OpenGL 4x 16:9 120 Hz, executable
 - So the fault depends on the camera position or first-person processing,
   not on the object alone. Leads, in order: the D11B near-wall clipping of
   textured polygons (a split polygon losing its texture page, CLUT or UVs:
-  white is an untextured / zero-colour fallback); a polygon type unique to
+  white is an untextured / zero-color fallback); a polygon type unique to
   this model (e.g. a textured quad or gouraud-textured primitive that only
   this object uses at that distance); the game's own subdivision of large
   near polygons in first person; a texture page or CLUT that is not resident
@@ -1269,7 +1269,7 @@ Changes:
 Modernized). After each world/scenery mesh draws, its own opaque ring packets
 are matched to its projected corners and given true view depth through the
 host-vertex channel; the drawing-chain close (`0x8001fba0`) flushes the last
-mesh. Packets, ordering slots, UVs and colours are unchanged. Translucent
+mesh. Packets, ordering slots, UVs and colors are unchanged. Translucent
 packets, sprites, sky, water, the first-person layer and Vanilla keep painter
 order.
 2. Framework (`render_replay.c`): replay workers no longer let later PGXP
@@ -1307,10 +1307,10 @@ near-clip did not intercept it. Changes: `water_clip.inc` added; hooked in
 slot-10, regression check in other water levels, promote from opt-in to default
 after validation. Note 321: [documentation/321-d17af-water-clip.md](documentation/321-d17af-water-clip.md).
 
-### D17AG - Slot-6 holes in wooden panelling
+### D17AG - Slot-6 holes in wooden paneling
 
 **Status: Done (user-confirmed 2026-10-30; earlier: selected 2026-10-29). Related: D14F, D17AE, D17AK.**
-Private current UI slot 6; pan left/right at panelling above caravan/crate. Continuous correct visibility without revealing hidden surfaces.
+Private current UI slot 6; pan left/right at paneling above caravan/crate. Continuous correct visibility without revealing hidden surfaces.
 
 Cause: native painter order (note 320). Fixed by the D17AE scene-depth change:
 at the slot-6 load view the canopy holes present with `DNTTK_SCENE_DEPTH=0`
@@ -1389,13 +1389,13 @@ unchanged; 120-FPS replay 0 misses; near contracts pass. Developer switch
 
 **Status: Done (D17AM1-AM4 done; user playtest 2026-10-29). Related: D17A, D17AE, D17AK, D11B.**
 Goal: every world and prop polygon is drawn by the host at every distance,
-with depth, perspective texturing and the original's clipping/colour/UV
+with depth, perspective texturing and the original's clipping/color/UV
 rules, retiring the 1536/3072 handover and the per-case depth rules that
 exist only because of it. Done when D17AM1-AM4 are done.
 
 #### D17AM1 - Inventory and unified rule design (report first)
 
-**Status: Done (user-approved 2026-10-29: the full recommendation, end to end; [note 324](documentation/324-d17am1-unified-geometry-design.md)).** Catalogue every current threshold and special
+**Status: Done (user-approved 2026-10-29: the full recommendation, end to end; [note 324](documentation/324-d17am1-unified-geometry-design.md)).** Catalog every current threshold and special
 case in `near_clip.cpp` (perspective_z/object_perspective_z handover, platform
 depth, compact/pickup props, static box tops, ladders, phone back, coplanar
 rank, source order and object bias, warped quads, world subdivision bypass,
@@ -1444,7 +1444,7 @@ native water painter order against the deck; Vanilla unchanged.
 
 ### D17AO - Slot-11 ceiling hole showing the sky
 
-**Status: Cancelled - user decision 2026-11-03: no action required (2026-10-30: authored level gap, acknowledged, deferred) (diagnosed 2026-10-30, [note 327](documentation/327-d17an-ao-ap-renderer-followups.md)). Related: D17AM, D17AH.**
+**Status: Canceled - user decision 2026-11-03: no action required (2026-10-30: authored level gap, acknowledged, deferred) (diagnosed 2026-10-30, [note 327](documentation/327-d17an-ao-ap-renderer-followups.md)). Related: D17AM, D17AH.**
 Not a renderer regression: the wedge appears in unified, earlier and native
 renderers and in the pre-afd4ad6 build. A trace shows an authored gap: two
 room meshes (`0x80192f94`, `0x801bb994`) leave a lens-shaped strip open in
@@ -1475,7 +1475,7 @@ high above the level with the jetpack; turning left and right makes parts of
 the level appear and disappear, a little at a time. The user asks whether this
 is an original PlayStation drawing limit. Measured during D23G: slot 10 holds
 120 presents/s at 0.66 of the emulation thread, so it is not a performance
-problem; a still from the save shows the centre drawn and both sides empty.
+problem; a still from the save shows the center drawn and both sides empty.
 Report first: identify whether the game's room/portal visibility, its view
 cone or the widescreen portal bounds decide what is skipped at this height,
 compare Vanilla 4:3 and Modernized FOV 60/90 from the same private save, and
@@ -1495,7 +1495,7 @@ included, given D23G).
 **Work log 2026-10-30 - report ([note 335](documentation/335-d17aq-draw-reach-report.md)).**
 Private copies of UI slots 10 and 2 (both level 6), offscreen, player files
 hash-checked. Slot 10: Duke hovers at Y -1898 in sky room 1, above the moat
-walls (tops near Y 1000). The original portal walk lists neighbours only
+walls (tops near Y 1000). The original portal walk lists neighbors only
 through portals and clips them to the portal rectangles, so sky rooms seen
 over the walls are never drawn and portal rooms are cut mid-screen and drop
 out as Duke turns. Same at FOV 60, 90 and 4:3; Vanilla reaches the same
@@ -1634,7 +1634,7 @@ game room walk emptied. Five proofs gate D17AR2. Approved; D17AR2 starts in a
 fresh session. D17AS (water triangle) deferred by the user.
 Original scope: Verify against the live game: room/piece/mesh
 formats and the exact room transform, per-room and per-vertex lighting and
-colour tables, fog, texture and animated-texture lookup, transparency and
+color tables, fog, texture and animated-texture lookup, transparency and
 water, special pieces (sky rooms, mirrors, moving or hidden geometry, secret
 areas, level overlays), what the room walk does besides drawing (state the
 props/actors and object passes depend on), late-camera redraw interaction,
@@ -1811,8 +1811,8 @@ read the Classic switch `DNTTK_OPEN_SKY`, and Polymorph did not cover D17Y:
 third person in the slot-8 castle jump (wall view), room 22's rectangle top
 fell to -33 and the tower tops showed sky, as in Classic with the rule off.
 Now one predicate (`upper_edge_open`) serves Classic's rule and the host
-portal walk, which gives that direct neighbour the camera room's top;
-`DNTTK_OPEN_SKY` is Classic-only; Classic code is labelled. Developer audit
+portal walk, which gives that direct neighbor the camera room's top;
+`DNTTK_OPEN_SKY` is Classic-only; Classic code is labeled. Developer audit
 `DNTTK_HOST_VIS_AUDIT=1` compares Classic's rectangles with the host's each
 frame: open tops past the host 35 of 447 before, 0 after; only the 2-pixel
 margin remains (exact face tests make it unnecessary; subway clean).
@@ -1897,7 +1897,7 @@ level design; it stays as authored and the job is closed with no fix planned.
 Original report: User clip
 `research/screencaps/triangle.mp4` (17.9 s, 60 fps, 1456x820): around 1.5 s
 a large sharp-edged dark triangle covers the moat floor while Duke stands in
-the water, and around 7-9 s a dark vertical wedge crosses the centre of the
+the water, and around 7-9 s a dark vertical wedge crosses the center of the
 view underwater. Not reproduced by a scripted look-down/turn route from slot
 2 (the dark region there was close textured rock, identical with D17AQ off).
 Not known whether it predates D17AQ. Next: reproduce from the clip's route
@@ -1957,7 +1957,7 @@ failure (`test_primitive_trace`, same at HEAD). Player check at 180 Hz needed.
 shimmer is only where blood blobs overlap. Measured z-fighting between blobs of
 one pool (depth winner changed 5x more often than edge motion explains). Flat
 small models are now decals: depth-only pass 2 units up (new framework mode
-`psx_mod_gpu_host_vertex_depth_only`) and a test-only colour pass 6 units up,
+`psx_mod_gpu_host_vertex_depth_only`) and a test-only color pass 6 units up,
 so blobs keep the game's painter order among themselves while floors and
 nearer walls still resolve by depth. No measurable cost at 180. Blob parts
 that run under a wall stay cut (deliberate). Compare: `DNTTK_DECAL_LIFT=0`.
@@ -2010,7 +2010,7 @@ slight shimmer. Remaining shimmer moved to D17AU.
 
 ### D17AU - Polymorph decals: no shimmer at all
 
-**Status: Cancelled (user satisfied, 2026-11-01). Dependencies: D17AT.** User, accepting D17AT (2026-11-01):
+**Status: Canceled (user satisfied, 2026-11-01). Dependencies: D17AT.** User, accepting D17AT (2026-11-01):
 the next job aims for no shimmer at all, pushing Polymorph so blood
 splatters look solid. Reference clip `research/screencaps/Video_2026-11-01_14-22-44.mp4`:
 slot 7 (UI) clean; slots 11 and 12 show a very slight shimmer of the pools
@@ -2039,7 +2039,7 @@ coverage-based edges can remove. Proposed: D17AU2 exact corners by default;
 D17AU3 anti-aliased decal edges with a decal composite (framework, design
 report first). Nothing changes in play until a stage is chosen.
 
-**2026-11-01 cancelled.** After playing, the user shelved the job: the blood
+**2026-11-01 canceled.** After playing, the user shelved the job: the blood
 already looked right and other work had priority. D17AU2 and D17AU3 are not
 built. The report (note 349) and both developer switches stay, off by
 default (`DNTTK_DECAL_EXACT`, `DNTTK_LATE_TEST_YAW_FILE`), for reference if
@@ -2080,7 +2080,7 @@ so the light stops at a hard edge (as in the original). The panels' extra
 faces are exact duplicates of the quad's texture map, and the left panel's
 front is two triangles plus a back-side triangle showing through (repeated-
 corner quads pass the cull from both sides). Polymorph now shades such quads
-smoothly (four triangles around a centre with the mean colour, only where
+smoothly (four triangles around a center with the mean color, only where
 one texture map covers the face), joins flat triangle pairs into such quads,
 keeps the whole face over exact duplicates, and culls repeated-corner quads
 as their triangle. Slot 8: both panels one even wall. A/B on slot 8 and
@@ -2156,7 +2156,7 @@ keep the single-thread path; Vanilla unchanged.
 **2026-11-01 accepted and closed.** User accepted. Their session log (slot 2 load, about
 7 minutes): one step to every 2nd refresh at the load (audio ring 28 ms),
 back to every refresh, then 180.0 presents/s in every full minute with no
-further changes; window-close exit, no crash; RSS 408 to 472 MB, levelling
+further changes; window-close exit, no crash; RSS 408 to 472 MB, leveling
 off. D17AW is Done. Retained limits: the slot 10 vista standing still is
 limited by worker job cost (about 110 fresh images/s); the slow first
 second after loading the vista; 120 Hz, the 21-level sweep with this build
@@ -2170,7 +2170,7 @@ the band between the front wall's top and the mountain backdrop is black
 (the castle interior and anything beyond the wall), and turning left or right
 the level reads as a floating island: everything past the moat banks is
 black down to the screen edge. Same class as the original D17AQ report
-(centre drawn, sides empty), which concluded the rest was authored void
+(center drawn, sides empty), which concluded the rest was authored void
 after listing every sky room; that was never shown for every room or with
 host visibility. Report first, per black region (castle interior, both
 side banks, behind the camera):
@@ -2232,13 +2232,13 @@ B3 left for later).
   a few frames, and texture corruption after the third cycle.
 - B1: a mist band below the horizon in the level's own sky tone (sampled
   from VRAM), under the mountain ring.
-- B2: GL distance haze towards the band's horizon colour for host-depth
+- B2: GL distance haze towards the band's horizon color for host-depth
   primitives, from the original fog start to the extended limit, at most
   55%. B1 and B2 are on only in sky rooms and ease over 0.5 s.
 - Evidence: in slot 10 the keep tower and gatehouse show, and black below
   the mountains is now mist. 153 pieces a frame, no fallbacks or drops
   (original-renderer fallbacks 1404 to 0). Slot 2 is unchanged, and a 21-level
-  sweep against the old behaviour lost no geometry. Three save/load cycles
+  sweep against the old behavior lost no geometry. Three save/load cycles
   are clean. Vanilla is unchanged. Tests: controls 119 PASS, near, input,
   framework aperture; the patch is exported and verified on the pinned
   commit.
@@ -2651,7 +2651,7 @@ view are rare with 20 slots (note 564 section 5), so test with
 **Work log (2026-11-29, Needs playtest).** [Note 577](../documentation/577-d17bf4-far-wakes.md).
 Two new entry hooks, `0x800A9BF8` (radius damage) and `0x800A9EE0` (flame
 damage); one generated line each, codegen hash `0xebce51ea` unchanged. Both
-take the centre, radius and source and walk the centre's rooms with the
+take the center, radius and source and walk the center's rooms with the
 reach test `0x800a9390` (`d^2 < r^2 + R^2`, R the actor's own size; blasts
 also the line test `0x80060980`). At their entry each copy inside that reach
 (for a blast on a clear line, by the game's own test) is created with the
@@ -2676,7 +2676,7 @@ playtest.
 **Closeout (2026-11-29).** User accepted. D17BF4 Done. Not covered and left
 as recorded in note 577 section 6: chained barrels and enemy sources not seen
 in the lab, the 180 Hz cost, copies in reach but beyond the blast room's
-neighbours.
+neighbors.
 
 ### D17BF5 - Enemy pool outside the game heap
 
@@ -2767,7 +2767,7 @@ Python 294 OK, new runtime test `test_mod_memory_pinned.py` (CI). Remaining:
 continue after death and cutscenes (not exercised: the death menu takes no
 test or debug-pad input), user playtest.
 
-**Playtest round 1 (2026-11-29).** The user confirmed enemy behaviour
+**Playtest round 1 (2026-11-29).** The user confirmed enemy behavior
 after death and continue, and reported that putting the keycard in the slot
 no longer shows a keycard in Duke's hand (level 0 room 77) and that the
 enemy carrying the card did not visibly drop it (room 25). Neither comes from the pool
@@ -2846,12 +2846,12 @@ Work log, 2026-11-29 (report, [note 580](../documentation/580-d17bf7-fighting-en
   words per sample; `gstack.py` unwinds exactly from each function's prologue.
 - Findings:
   - The skeleton pose `0x80098204` (drawing and hit tests, per-joint helpers,
-    normalise, compose) is 1.1-2.3 ms per enemy.
+    normalize, compose) is 1.1-2.3 ms per enemy.
   - Drawing is about 1 ms.
   - The gunfire hit tests (`0x8006d980` -> `0x80076984` -> `0x80076330` ->
     `0x80075f0c`) are 0.3-1.3 ms.
   - The 180 Hz joint blending in `frame_replay.cpp` is 0.3-0.5 ms.
-  - The game's own `add` -> `addu` patch of the normalise core `0x800b3d9c`
+  - The game's own `add` -> `addu` patch of the normalize core `0x800b3d9c`
     sends every call through the overlay loader: 6% of the thread with no
     enemies, 9-10% in a crowd. The generated code never traps, so the EXE body
     is equivalent.
@@ -2886,7 +2886,7 @@ fight moves, without a visible seam. Also needed: a source of placements
 beyond each level's spawner rows (extra placements, waves or spawn points)
 and cheaper drawing for hundreds in view (14 dormant enemies in view already
 cost 30 -> 24 updates a second). Design report first: tier rules, handover,
-what the medium tier keeps of TTK's behaviour (a fidelity choice for the
+what the medium tier keeps of TTK's behavior (a fidelity choice for the
 user), placement format, draw budget. New maps are out of scope.
 
 #### Work log
@@ -2934,7 +2934,7 @@ crowd draw with shared poses and instancing and a native grid. Revised
 child-job order D17BF8A-E (crowd draw first).
 
 2026-12-01 / D17BF8 / V2:
-Scope and decisions: the user moved the horde line to the version after the first release; it leans on level design. D17BF8 and the unfinished D17BF8D2-J are **V2** in the board's Post-release (V2) table, kept and not cancelled. D17BF8A-C and D17BF8D1 stay Done; horde mode stays opt-in (`horde on`) and the default plays as before.
+Scope and decisions: the user moved the horde line to the version after the first release; it leans on level design. D17BF8 and the unfinished D17BF8D2-J are **V2** in the board's Post-release (V2) table, kept and not canceled. D17BF8A-C and D17BF8D1 stay Done; horde mode stays opt-in (`horde on`) and the default plays as before.
 Remaining limitations / next action: none for the release; resume by selecting a D17BF8 child by ID.
 
 ### D17BF8A - Crowd draw path
@@ -3309,14 +3309,14 @@ native brain in place of `0x800a87cc` (15,300; note 585 option M2). The
 developer controller shell `native_ctl.inc` (exact, with a per-part profile)
 is the base. Then waking by sound (a gunshot room flood).
 
-### D17BF9 - Patched normalise runs its compiled body
+### D17BF9 - Patched normalize runs its compiled body
 
 **Status: Done (closed out 2026-11-29). Dependencies: D17BF7 (Done).**
 [Note 580](../documentation/580-d17bf7-fighting-enemy-cost.md) sections 5 and 6,
 proposal 1; result in [note 581](../documentation/581-d17bf9-normalise-compiled-body.md).
 
 The game rewrites `add` to `addu` at `0x800b3dbc`/`0x800b3dc0` inside the vector
-normalise core `0x800b3d9c` ([note 83](../documentation/83-opening-responsiveness.md)),
+normalize core `0x800b3d9c` ([note 83](../documentation/83-opening-responsiveness.md)),
 so every call runs the cached overlay variant through the overlay loader (5.8%
 of the emulation thread with no enemies, 9-10% in a crowd). No generated `add`
 traps, so the EXE's compiled body is the same function. Accept it for exactly
@@ -3391,7 +3391,7 @@ D17BF9 (Done).**
 and 8; part 1: [note 582](../documentation/582-d17bf10-native-skeleton-pose.md).
 
 A native host port of the skeleton pose `0x80098204` with its per-joint
-rotation builders (`0x8002a564`-`0x8002b4d8`), normalise and compose, entered
+rotation builders (`0x8002a564`-`0x8002b4d8`), normalize and compose, entered
 through an entry hook and writing the same joint matrices and GTE state (the
 D23N2 pattern, note 456; note 477 replays `0x80098204` exactly). Then the actor
 hit test under the round segment query (`0x80076984` -> `0x80076330` ->
@@ -3533,7 +3533,7 @@ section 8.
 - Cost: host time a call 65.0 -> 29.4 us. The hit-test group goes from 0.476
   to 0.125 ms per enemy per update, plus 0.161 ms for the native itself (net
   about 0.19).
-- Damage A/B: the first centred shot matched (same check, same damage).
+- Damage A/B: the first centered shot matched (same check, same damage).
   Vanilla: 0 native calls.
 - Not done: pose reuse within an update (the optional item).
 
@@ -3634,7 +3634,7 @@ fix them. Work
 only on a private copy of UI slot 9 (file 8); never the player's saves or
 cards. Find the three camera screens, measure how often each screen's image
 changes against the game and display rates, capture the glitches, and name
-the owner of each fault with evidence (original game behaviour, the 120/180
+the owner of each fault with evidence (original game behavior, the 120/180
 Hz redraw workers, Polymorph, D17 host visibility or culling, D41 lighting,
 the D46 target-depth fix). Fix it game-wide (every security camera, not just
 these three), Modernized default; Vanilla unchanged in play. Acceptance:
@@ -3774,7 +3774,7 @@ side before/after in `research/before-after/D53/`; `ttk-near-test` passes.
 controls should glow, and the TV light went off far from the control room.
 The controls are a separate one-quad prop (type 477 keypad on the console's
 right section); it is now drawn self-lit (a guest copy as a gouraud quad at
-colour 255, no dynamic light) when found lying on the console; the console
+color 255, no dynamic light) when found lying on the console; the console
 light is removed (point lights barely brighten these props). The 9000-unit
 TV light range cut is removed. Lab: keypad 1.7x-2x brighter, desk unchanged;
 3 TV lights published along a walk to the far door.
@@ -3867,7 +3867,7 @@ User, 2026-11-15: still seen; slot 1 reproduces best; settings Modernized,
 Polymorph, AUTO (180 Hz), 4x, exclusive fullscreen; the agent may use the
 real display.
 - D50G does not explain them (all reports predate it; its pre-fix A/B shows
-  wrong colours on world polygons that move with the camera; UI slot 1's
+  wrong colors on world polygons that move with the camera; UI slot 1's
   tunnel draws no stand-in).
 - Nothing in the presented image: offscreen at 180 Hz on private copies of
   UI slot 1 (184 composed shots, turning, walking, three loads) no stripes;
@@ -4009,7 +4009,7 @@ frame ~8 after the load 4:3 in all four tested saves (UI slots 2, 5, 8 and
 after a load present the restored canonical 4:3 picture from the save's
 VRAM; the wide margins come from a host surface that is empty until the
 game draws its first new frame (about 8-15 frames after the load). A fix
-decides what to show until then (hold the restored picture centred and
+decides what to show until then (hold the restored picture centered and
 fill the margins from the first new frame, or keep the last picture until
 it), not detection.
 
@@ -4146,7 +4146,7 @@ user's playtest; the hold covers every alternate-camera view, not only
 security cameras.
 
 Work log, 2026-11-21, part two (Needs playtest). The user was not sure
-any of Duke's idle behaviour was playing, even away from a security camera;
+any of Duke's idle behavior was playing, even away from a security camera;
 then asked for the fix in D53B, with mouse look counting as activity and Duke
 leaving the idle state the moment the player interacts, and chose: a playing line finishes, keep the holster but
 redraw at once, keep the ~10 s delay. Cause: Modernized walk mode held the
@@ -4169,7 +4169,7 @@ idle not covered.
 Work log, 2026-11-21, part three (Needs playtest). Requested: Duke always
 reholsters a weapon he lowers (in first person a lowered weapon alone looks
 wrong); an options switch for idle animations on, voice only or off; a Duke
-talk toggle in SOUND as in EDuke32; the speech slider may grey out too.
+talk toggle in SOUND as in EDuke32; the speech slider may gray out too.
 Built:
 IDLE ANIMATIONS (GAMEPLAY) ON / VOICE ONLY / OFF and DUKE TALK (SOUND), schema
 81, `--idle-animations`, `--duke-talk`. ON: third person holster, fidget a
@@ -4177,7 +4177,7 @@ second later, weapon back by itself after the fidget; first person plays as
 VOICE ONLY. VOICE ONLY: weapon kept, the fidget-66 lines (143, 329, 330, 331)
 said through the original say on the same idle cadence. DUKE TALK OFF: every
 speech line plays at zero gain (timing kept, SPEECH value untouched); SPEECH
-shows MUTED in grey, and VOICE ONLY is grey and inert. Speech findings: one
+shows MUTED in gray, and VOICE ONLY is gray and inert. Speech findings: one
 XA line table and say wrapper, no second speaker found (not every line heard).
 Evidence offscreen with capture on for each mode, output peak 1503 muted
 against 7251; native, music and profile tests pass. Not seen: the OPTIONS
@@ -4213,7 +4213,7 @@ Work log, 2026-11-20 (Needs playtest):
   on when the workers were forked. Live frames only, old executable, the
   user's save: bolt lit, then 0 bright pixels for 23 shots (about 460
   frames), then lit; the unlit frames match the save's thumbnail.
-- Fix (`security_monitor.cpp`): keypads and power signs are recognised by
+- Fix (`security_monitor.cpp`): keypads and power signs are recognized by
   their models when drawn, in every process; the sign is steady at 255 and
   its light steady at its former peak (no pulse); the glow block is
   allocated on the first live frame, before workers fork.
@@ -4241,7 +4241,7 @@ never the player's card.
 Known history: D17K (coplanar ground blood, slot 12) and D17AT (ground
 decals and small props stable on any surface; blood pools drawn as host
 decals, [note 348](../documentation/348-d17at-decal-stability-report.md))
-fixed it before; D17AU (no shimmer at all) was cancelled when D17AT
+fixed it before; D17AU (no shimmer at all) was canceled when D17AT
 satisfied the user. Suspect first: D57F revision 4 (2026-11-20, [note
 523](../documentation/523-d57f-crystal-slot-glow.md)) now draws flat
 semi-transparent mode 1 small-model faces (blood) opaque, which sends them
@@ -4254,7 +4254,7 @@ Work: reproduce at the save at 180 Hz (and 120), measure the flicker
 (matched frame strips, while still and while turning or walking), find the
 owner, and fix it game-wide so blood never flickers against the floor or
 against other blood, without moving blood off the floor (no sliding) and
-keeping D57F's solid colour. Verify on the real display (Polymorph, user
+keeping D57F's solid color. Verify on the real display (Polymorph, user
 display at 180 Hz). Acceptance: no blood flicker in UI slot 12 while still,
 turning or moving; other levels' blood also steady; Vanilla unchanged.
 
@@ -4270,7 +4270,7 @@ straight-edged parts of the pool between bright red and near black. Fix
 position is lifted 16 units off its face toward the eye; the polygon and its
 depth do not move. Developer `DNTTK_DECAL_LIGHT_LIFT=0`. Slow turn at
 180 Hz: changed blood pixels per image 4215 -> 2731 and no spike images (the
-rest is texture crawl), 120 Hz and the real display the same; colour
+rest is texture crawl), 120 Hz and the real display the same; color
 (68.6, 3.6, 1.3) as Vanilla (72, 6, 4); D17AT's slot 7 and 11 fixtures
 unchanged; Vanilla loads; `ttk-near-test` PASS; Python suite 268 OK. A
 deferred blob depth pass was tried, measured no difference and was reverted.
@@ -4302,7 +4302,7 @@ show it. Reproduce first with the player's real input (walk forwards and
 back at the player's frame rate, 180 Hz), then classify: what flickers (the
 train's side faces, its windows, the ground or wall behind), whether it
 appears in LIGHTING ORIGINAL and Vanilla, and on the real display as well as
-offscreen. Known neighbours to rule in or out: D17Q (wall/surface flicker),
+offscreen. Known neighbors to rule in or out: D17Q (wall/surface flicker),
 D17AT and D17BI (depth fighting of flat and coplanar faces, [note
 522](../documentation/522-d17bi-flat-props.md)), the D41 dynamic lights on a
 large model (light list changes as Duke moves), the occluder fade on near
@@ -4316,7 +4316,7 @@ Work log, 2026-11-22 (Needs playtest). Lab `recomp/analysis/d17bo/`
 (local), private copies of UI slot 12. Single shots never caught it (they
 land on one image phase); a new developer burst capture of every presented
 image did: walking forwards then back, 60 of 360 images showed the train's
-whole side blinking between warm lit and grey while the world stayed
+whole side blinking between warm lit and gray while the world stayed
 steady; RELIT and ENHANCED only, not ORIGINAL or Vanilla, not the D41X/D41Y
 prop lamps. Owner: the D41P model bake. The train (static prop, model
 `0x8011c41c`, 9,471 units long) finds its floor from its origin rebuilt from
@@ -4333,7 +4333,7 @@ off 52 (returns); one floor (12413) for every lookup; 21-level survey with no
 fallback; Vanilla loads, no flashes; `ttk-near-test` PASS; Python suite 269
 OK; runtime patch applies to the pinned commit. Ruled out on the way (see
 the note): renderer, precision, subdivision, shadows, smooth light and
-quads, open models, depth, and perspective-correct vertex colour (tried,
+quads, open models, depth, and perspective-correct vertex color (tried,
 no change, reverted). Framework (developer): `present_shot` `count` bursts
 and `.raw` output. Needs the user's look at UI slot 12 on their display.
 
@@ -4384,8 +4384,8 @@ start shaft's depth). The call: patch with rock. The gap is one missing
 cell of the roof's grid; `find_shafts` now also joins the non-rim unshared
 edges into loops and caps each roof gap (near level, upper quarter of the
 room, corners on the grid round one missing grid point) with a piece in the
-game's world format: a fan of tile triangles with the neighbouring roof's
-texture entries and painted colours, drawn with its room by the host
+game's world format: a fan of tile triangles with the neighboring roof's
+texture entries and painted colors, drawn with its room by the host
 visibility pass, in a mod-memory block the redraw workers read. GOLD AND
 GUNS: one cap (room 16); doorways and pit rims are not caps. The cavern now
 shows seamless rock in all three modes and in 40 consecutive 180 Hz
@@ -4513,11 +4513,11 @@ frames are drawn live. `leave_screen` re-forks workers for four D41S rows,
 not SECURITY MONITORS. Fix for every live option: each published frame
 carries the confirmed table in `RenderState` (`ttk_live_env_pack`/`unpack`,
 1536 bytes), and the worker drawing it takes that frame's values. Developer
-`DNTTK_REPLAY_LIVE_ENV=0` (old behaviour) and console `option KEY VALUE`
+`DNTTK_REPLAY_LIVE_ENV=0` (old behavior) and console `option KEY VALUE`
 (the menu's apply path, not saved). Offscreen at 180 Hz in LEVEL00, LEVEL05
 and LEVEL09: both directions switch at once in play, paused and resumed;
 TV, REC frame, live feed and the TTK camera view follow; A/B reproduces the
-report with the old behaviour. 60 Hz checked in LEVEL05. The TTK red lamps
+report with the old behavior. 60 Hz checked in LEVEL05. The TTK red lamps
 stay for now (the user will check them after the
 work). Needs the user's check in the real OPTIONS screen.
 
@@ -4532,7 +4532,7 @@ follows a live option switch.
 
 Work log, 2026-11-21: the D41D1 sign lamps of props drawn with the monitor
 model (found by model, `security_monitor_object`) are scaled while the TTK
-look is on, in the live lamp list and the bake's per-tick lamp colours
+look is on, in the live lamp list and the bake's per-tick lamp colors
 (`level_lights.inc`, `lamp_bake.inc`); developer `DNTTK_TTK_MONITOR_LAMP` (0-1). First 0.15
 (frame red mean LEVEL00 100 to 47, LEVEL05 214 to 90, LEVEL09 80 to 22);
 the user found it a little too dim and asked for 60%, now 0.6 (82, 188, 54); DUKE 3D look 152.8 / 152.5 (unchanged). Live switch

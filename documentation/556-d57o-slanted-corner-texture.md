@@ -4,7 +4,7 @@
 [D57O](../jobs/lighting.md#d57o---gold-and-guns-corner-wall-texture-slanted-ui-slot-10).
 
 User, 2026-11-24: in slot 10 one surface's lines did not line up (an area of
-earlier texture work); rotate that texture to line up with its neighbours.
+earlier texture work); rotate that texture to line up with its neighbors.
 
 Private runs only: lab `recomp/analysis/d57o/` (local; its own card copy of
 the user's saves, offscreen, debug port; `probe.py` cases `aim`, `nbr`,
@@ -52,7 +52,7 @@ leaves it as drawn.
 
 First try (not kept): the bottom corner took the u at the middle of the top
 edge (32), so the stripes ran straight down. User: it needed turning further
-anticlockwise to line up with the textures above and below it, like the
+counterclockwise to line up with the textures above and below it, like the
 sloped triangle to its right.
 
 A first version applied this as a rule to every wall triangle with a copied

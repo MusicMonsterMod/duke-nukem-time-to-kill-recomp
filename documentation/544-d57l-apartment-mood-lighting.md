@@ -6,7 +6,7 @@
 User, 2026-11-22: with the lights off (the switch right in front of Duke) the
 room dims but the lights stay bright. The user liked the look, but the big
 bright downward lighting was too much; the room should be more hazy and
-mysterious, a recolour of the light was welcome if it suits, and with the
+mysterious, a recolor of the light was welcome if it suits, and with the
 lights off some light source should remain, perhaps a dimmed desk lamp.
 
 Private runs only: lab `recomp/analysis/d57l/` (local; the D57K probe with a
@@ -23,7 +23,7 @@ input as the noise baseline:
 - The level flag word `0x800dd878` goes `0x8 -> 0x408` (bit `0x400`, the
   same bit the D08/D35 notes record for the moving bed).
 - Room 8's record (88 bytes at `0x800da454` + 88 x 8) changes one word that
-  matters: **+0x54, the room's light colour, `60 60 60` -> `10 10 10`**
+  matters: **+0x54, the room's light color, `60 60 60` -> `10 10 10`**
   (+0x44 is a counter that changes in every room).
 - Every other room of level 0 has `80 80 80` there. The apartment is the one
   room drawn at 3/4 of the painted light when lit, and at 1/8 when switched
@@ -34,14 +34,14 @@ Why the lights stayed bright: the apartment has no lamp in `level00.lights`;
 its only lights are the two prop lights, the D57D table lamp (type 228,
 (7781, -12060, 7442)) and the D57K hanging lamp (type 229, (11969, -12842,
 9424)). They are emitted by `prop_lights.cpp` at a fixed strength and never
-read the room's light colour, so the room goes dark round them while they
+read the room's light color, so the room goes dark round them while they
 keep burning.
 
 Also measured: Relit counts the room as "unlit" (ambient 80%), because the
 two prop lamps are not counted as room lamps.
 
 Mean luminance of the play area (0-255), the slot's view (facing the switch)
-and three views from the room's centre (sofa and bookcase; the window wall
+and three views from the room's center (sofa and bookcase; the window wall
 with the woman and the bed; the bed and the table lamp):
 
 | Mode | Lit, switch view | Off, switch view | Lit, room views | Off, room views |
@@ -50,7 +50,7 @@ with the woman and the bed; the bed and the table lamp):
 | Enhanced | 99.0 | 34.1 | 75-81 | 16-19 |
 | Relit | 89.8 | 34.7 | 65-71 | 17-22 |
 
-(The room views are from the doorway side; the centre views in the mock-ups
+(The room views are from the doorway side; the center views in the mock-ups
 below are 78-89 lit and 28-39 off in Relit.)
 
 Lit, the room reads as an even wash: the painted light is bright on every
@@ -59,7 +59,7 @@ white. Switched off, the room falls dark and the two lamps keep their full
 pools: the table lamp's wall and the hanging lamp's pool by the sofa and
 bookcase. That is the look the user likes.
 
-## Survey: rooms whose light colour is not neutral
+## Survey: rooms whose light color is not neutral
 
 All 21 levels loaded in turn (lab `roomcol`: each room's +0x54 read after
 the load and again 10 s later):
@@ -104,15 +104,15 @@ Film:
   practical (the refrigerator)
   ([American Cinematographer](https://theasc.com/article/blade-runner-cronenweths-photography/)).
 
-Colour:
+Color:
 - A dimmed incandescent lamp warms smoothly, "from 2744 K at 100% power to
   1600 K at 5% dimming" (US DOE,
   [SSL R&D poster](https://www.energy.gov/sites/default/files/2020/02/f71/ssl-rd2020-hansen-poster.pdf)):
   a lamp turned low should also turn deeper amber.
 - High-pressure sodium street lamps, about 1900-2100 K
   ([Philips SON datasheet](https://www.assets.lighting.philips.com/is/content/PhilipsLighting/fp928150108828-pss-en_au);
-  D57I already lights the street this colour).
-- A cool TV glow is mostly slow shifts in colour and level, about 1/4-1/2 CTB
+  D57I already lights the street this color).
+- A cool TV glow is mostly slow shifts in color and level, about 1/4-1/2 CTB
   ([Cinematography Mailing List](https://cinematography.net/edited-pages/SimulatedTVFx.htm)).
 
 Games:
@@ -134,7 +134,7 @@ Rules taken:
   light lower, the hanging lamp a warm pool under its shade instead of a
   bright downward light, dark between the pools, the ceiling dim.
 - Warmth from the bulbs (dimmed tungsten), optionally a rose cast on the
-  hanging lamp (the user allowed a recolour if it suits).
+  hanging lamp (the user allowed a recolor if it suits).
 - A thin haze round the sources only (a glow on the shades, a faint glow at
   the window), never the club's smoke.
 - Lights out: the ceiling lamp goes out with the switch; one practical stays,
@@ -165,7 +165,7 @@ candidates), `round1-*.png` (first tries, today's look L0 and D0),
 ## Plan (to build after the user's choice)
 
 1. **Lamps follow the room's light (system, every level).** Each frame the
-   prop lights read their room's light colour (+0x54). When the game dims a
+   prop lights read their room's light color (+0x54). When the game dims a
    room below the value it had when the level loaded (level 0 room 8:
    `60` -> `10`; level 9 room 25 starts at `10` and so never changes), a ceiling fixture (the
    hanging lamp, and any future ceiling kind) goes out with it, and a lamp
@@ -202,7 +202,7 @@ User, 2026-11-22: the user chose L4 (rose) and D3. Step 1
 and level lamp gates); ORIGINAL, Vanilla and Classic unchanged.
 
 - **Lamps follow their room's switch (game-wide).** Each image the prop
-  lights read their room's light colour (+0x54, the red byte). Under `0x40`
+  lights read their room's light color (+0x54, the red byte). Under `0x40`
   (half a plain room's `0x80`) the room is switched off: the electric
   fixtures (hanging, caged, globe and street lamps) give no light, and a
   table lamp turns low and amber (1.00 0.55 0.22, strength 0.8, radius
@@ -218,9 +218,9 @@ and level lamp gates); ORIGINAL, Vanilla and Classic unchanged.
   0.32, 0.9, 2300). Relit
   ambient 45% (a level file's `ambient P room N` still wins). A sodium glow
   (1.00 0.50 0.18, strength 0.35, radius 1400) 250 inside each portal into
-  an outdoor room, 300 above its centre: level 0's street window. The
+  an outdoor room, 300 above its center: level 0's street window. The
   window's first value (0.22 / 1100, as the mock-up's session lamp) read
-  weaker than D3 once centred in the opening; 0.35 / 1400 matched D3 (0.5
+  weaker than D3 once centered in the opening; 0.35 / 1400 matched D3 (0.5
   turned the woman orange).
 - **Halos per lamp**: the halo of a table or hanging lamp is drawn with its
   model, so the draw now finds the prop record in the draw's registers
@@ -289,7 +289,7 @@ lamp while it is switched off looked wrong.
   save screens, the image after a rescan) the old warm halo came back round
   the switched-off lamp. The draw now works the look out itself: the scan
   records each lamp's prop, room and apartment flag, and the halo reads the
-  room's light colour from RAM as it draws.
+  room's light color from RAM as it draws.
 - Not established: which of these the user saw on the real display; the
   user's look with the fixed build decides.
 
@@ -308,7 +308,7 @@ before and after a live flick).
 - Level 9's apartment takes the rule (the lamps' looks, the ambient) but
   has no window glow, and the lab did not get a usable view of it (the warp
   put the camera under the set); not judged.
-- The lab sees three views from the room's centre; the user's look on the
+- The lab sees three views from the room's center; the user's look on the
   real display decides (Needs playtest).
 - Haze is only the shades' glows (no shafts or smoke), as the plan.
 - A switched-off room's level-file lamps do not follow the switch (no level

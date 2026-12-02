@@ -1,6 +1,6 @@
 // D24A Modernized text renderer: Time to Kill's own fonts from the player's disc
 // (tools/local/build_ttk_fonts.py writes ttk-fonts.pack, format TTKFONT3). It
-// replaced the Duke Nukem 3D message/Atomic glyph pack. Glyph colours, spacing,
+// replaced the Duke Nukem 3D message/Atomic glyph pack. Glyph colors, spacing,
 // scale and the drop shadow come from the pack; this file only lays text out.
 #include "ttk_font.h"
 #include "pc_input.h"
@@ -163,7 +163,7 @@ bool lay_out(const char* text,int style,int cap_w,int cap_h,int available_w,Laid
 int row_width(const Laid&,const std::vector<Placed>& row) {
     int n=0;for(const Placed& p:row)n+=p.w;return n;
 }
-// D26L2: a glyph pixel recoloured by a tint, keeping the font's own shading:
+// D26L2: a glyph pixel recolored by a tint, keeping the font's own shading:
 // the steel ramp's luminance scales the tint up to the letters' body (about
 // 200 of 255), and the brighter highlights above it lean towards white.
 uint32_t tinted(uint32_t colour,uint32_t tint) {
@@ -234,7 +234,7 @@ extern "C" int ttk_font_rasterize(const char* text,int style,uint32_t* pixels,in
     return rasterize(text,style,pixels,cap_w,cap_h,available_w,width,height,nullptr,0,false);
 }
 // D26L2: the console's text, in either profile, each byte i drawn in tints[i]
-// (0 keeps the font's colour; the drop shadow is never tinted).
+// (0 keeps the font's color; the drop shadow is never tinted).
 extern "C" int ttk_font_rasterize_console(const char* text,int style,uint32_t* pixels,int cap_w,int cap_h,
                                           int available_w,int* width,int* height,const uint32_t* tints,int tint_count) {
     return ttk_font_rasterize_console_tabs(text,style,pixels,cap_w,cap_h,available_w,width,height,tints,tint_count,nullptr,0);

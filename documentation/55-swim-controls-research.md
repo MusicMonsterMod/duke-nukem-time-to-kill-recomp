@@ -42,7 +42,7 @@ accepted everything (§9.5). **D08O is Done.**
 | Look + W (deep) | Optional vertical steer while submerged | Keep if already soft |
 | **Exit water** | **Mantle / E only** — strip free-swim Space exit hops | Space-at-ledge still exits; **simplify to mantle-required** |
 
-Vanilla water unchanged. Scuba as a new item is cancelled (D08N out of scope).
+Vanilla water unchanged. Scuba as a new item is canceled (D08N out of scope).
 
 ### 1.3 Exit policy (locked for D08O)
 
@@ -245,7 +245,7 @@ right**), `800d1b88`→15 (Square), `800d1b50`→14 (Cross), `800d1b58`→12 (L1
 ### 8.3 Out of scope
 
 - Re-tuning shallow ledge hop (Done)
-- Scuba item (D08N cancelled; TTK automatic air only)
+- Scuba item (D08N canceled; TTK automatic air only)
 - Vanilla water
 - World-XYZ / invented `+0x20c` / entry `+0x1f8` clear (banned)
 
@@ -288,7 +288,7 @@ Land-side water anims (70/80/81/175–177) remain the only place the host
 soft-Y (`swim_apply_vertical`) applies.
 
 Host layer (`swim.inc`): `swim_native_surface()` / `swim_native_underwater()`
-recognise the states; at the surface `swim_try_dive` calls `80045564` on Ctrl
+recognize the states; at the surface `swim_try_dive` calls `80045564` on Ctrl
 (refused while `+0x224 & 0x241` or timer `+0x244`); underwater
 `swim_steer_underwater` writes body yaw from camera-relative WASD (or the view
 when idle) and body pitch = Space → +900 (+640 while moving), Ctrl → −900
@@ -308,7 +308,7 @@ feet. Directed jump 98 rises only ~560 (VY −4387) while vertical 97 rises
 
 | Start distance to wall | Result before |
 | --- | --- |
-| touching (≤ 330) | 98 accepted then cancelled on frame one by the original (Duke drops to the surface, "splash"); nothing happens |
+| touching (≤ 330) | 98 accepted then canceled on frame one by the original (Duke drops to the surface, "splash"); nothing happens |
 | 300–600 | reaches the wall below the lip → 107 bump → 105 back in the water |
 | 700–1250 | lands (4/5) — the only window |
 | > 1300 | falls short |
@@ -349,7 +349,7 @@ jump is 98 itself.
    ticks, travel ≈ speed/4) so Duke lands just past the lip. Once the foot is
    clear the assist releases (`ledge_assists`++) and the ordinary
    `swim_boost_frames` reassert carries the speed to landing.
-4. `blocked` with W → plain 97 hop instead of the cancelled 98 (unchanged).
+4. `blocked` with W → plain 97 hop instead of the canceled 98 (unchanged).
 5. Stale flag: `swim_update` drops `swim_ledge_pending` whenever anim ≠ 98 or
    state ≠ 9 (round 2 let it survive a landing and could mis-steer the next
    plain 98).

@@ -36,7 +36,7 @@ first person.
 - The ladder only joins Duke's cell object list (`player+0x220`) within about
   1800 units, which is enough for the windows above.
 - The catch also needs Duke inside the panel's width: from 251..269 units
-  beside its centre line (half width 189) a standing jump at the wall missed.
+  beside its center line (half width 189) a standing jump at the wall missed.
 
 ## Change (`ladder_top.inc`, `pc_input.cpp`, `modern_controls.cpp`)
 
@@ -76,7 +76,7 @@ Private slot-6 copy, real keys, no Space pressed (`leap2.py`):
 | Standing at the wall, W released, E | caught | caught | - |
 | Run / walk without E | stop at the wall as before, no leap | run: same | run: same |
 
-Several of these started 263..269 units beside the ladder's centre line (the
+Several of these started 263..269 units beside the ladder's center line (the
 saved camera heading carried over from an earlier case); before the side
 assist those missed, with it they catch.
 

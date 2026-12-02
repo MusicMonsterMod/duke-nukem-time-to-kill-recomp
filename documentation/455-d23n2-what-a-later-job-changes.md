@@ -75,7 +75,7 @@ Each piece gets a verifier that runs in every job (developer switch) and
 compares the host result with the game's own, word for word, before
 anything uses it. A piece can be either a host port or the game's own
 small, pure routine run on a scratch CPU state: the latter is exact by
-construction and cheap for maths leaves. `0x800292a0` is one: it takes
+construction and cheap for math leaves. `0x800292a0` is one: it takes
 the eye-relative translation (halved when a component would overflow),
 then calls PsyQ `ApplyMatrixLV` and `MulMatrix0` into the scratchpad matrix
 `0x1f800148`, then loads that matrix into the GTE rotation and translation.

@@ -54,7 +54,7 @@ the game's code that runs in a job is camera- or fraction-dependent and must
 be recomputed. The saving D23N can make is the difference between running
 that code emulated and computing the same results in host code. The store
 PCs name the routines (about 20, CONFIRMED): the transform `0x800292a0` and
-its maths leaves (`0x80010d60`, `0x800b444c`, `0x800b41dc`), the game's
+its math leaves (`0x80010d60`, `0x800b444c`, `0x800b41dc`), the game's
 object renderer vertex pass `0x80010010`, room transforms (`0x80029660`,
 `0x80029814`, `0x800297ec`, `0x800298e8`), the room lift family
 (`0x8002df20`, `0x8002df64`, `0x8002dce0`), sprites and particles
@@ -181,7 +181,7 @@ Matrices of later-job calls (pairs with the same number of calls):
 With the checks off nothing of this runs; the D23N1 same-job check is still
 exact with the extended record (992 of 992 jobs, UI slot 2).
 
-## 6. What it means for the programme (INFERRED from section 1)
+## 6. What it means for the program (INFERRED from section 1)
 
 - A rebuilt later job still has to compute the camera-dependent results of
   game code that takes about 41% of a job. Done as host code (the transform

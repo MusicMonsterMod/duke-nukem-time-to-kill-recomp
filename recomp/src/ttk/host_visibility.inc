@@ -8,7 +8,7 @@
 // lists each room seen through a portal with the screen rectangle of the
 // opening (0x800d68b0, 12-byte entries x, y, w, h, room; count 0x800d68a8),
 // then the room walk (0x80062b48), which for each entry sets the room
-// transform (0x80029660), the flat room colour and the clip rectangle, tests
+// transform (0x80029660), the flat room color and the clip rectangle, tests
 // each mesh piece's bounds against the rectangle (0x800365e8) and draws the
 // survivors (0x80011020). A room whose opening has left the screen, or that is
 // seen over a wall rather than through a portal, is not listed: the pop-in and
@@ -35,8 +35,8 @@
 //   after_walk_reserve) instead of going back to the original renderer.
 // - state: R = camera matrix (camera +0x20), TR = R * (room min - eye) as
 //   0x80029660 computes it (ApplyMatrixLV, halving offsets of 32768 or more),
-//   context +0x50 = 0x300 with bit 1 and +0x54 for a flat-coloured room (or
-//   the global flat colour 0x800c0bb8), bit 7 (the rectangle test) set
+//   context +0x50 = 0x300 with bit 1 and +0x54 for a flat-colored room (or
+//   the global flat color 0x800c0bb8), bit 7 (the rectangle test) set
 //   against the host's room rectangle.
 // Every room the portal walk listed is kept too, its rectangle the union of
 // both, so the host never draws less than the game would (game_missed counts
@@ -140,7 +140,7 @@ static std::vector<bool> host_vis_shown;
 static bool host_vis_shown_valid=false;
 struct HostVisCamera {double m[9];double eye[3];double h;};
 // D17AZ: the live frame's camera and guard-banded view (view-rect coordinates
-// centred on the GTE offset), for the object reach test at the object pass.
+// centered on the GTE offset), for the object reach test at the object pass.
 static HostVisCamera host_vis_frame_cam;static double host_vis_frame_guard[4];
 static uint32_t host_vis_frame_cam_addr=0;   // the camera record it came from (object_room.inc)
 // Each shown room's screen rectangle (view-rect coordinates, as sel[].r) for the frame (object_room.inc).
@@ -359,7 +359,7 @@ static bool host_vis_walk(CPUState* cpu) {
     for(int i=0;i<3;++i) {eye[i]=(int32_t)psx_mod_read_word(cam+0x14+4*i);c.eye[i]=eye[i];}
     c.h=(uint16_t)gte[26];
     if(c.h<64) {++host_vis_refusals;return false;}
-    // The view rectangle is centred on the GTE offset.
+    // The view rectangle is centered on the GTE offset.
     const double ox=(int32_t)gte[24]/65536.0,oy=(int32_t)gte[25]/65536.0;
     const double view[4]={rx-ox,ry-oy,rx+rw-ox,ry+rh-oy};
     const double gx=(view[2]-view[0])*0.5*host_vis_guard(),gy=(view[3]-view[1])*0.5*host_vis_guard();

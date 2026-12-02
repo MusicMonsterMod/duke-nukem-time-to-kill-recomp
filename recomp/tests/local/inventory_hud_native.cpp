@@ -22,7 +22,7 @@ int main(int argc,char**argv) {
     setenv("DNTTK_INV_ICONS",argv[2],1);
     if(argc>=4)setenv("DNTTK_INV_DIGITS",argv[3],1);
     if(argc>=5)setenv("DNTTK_MISSION_ITEMS",argv[4],1);
-    const char* dump=argc>=6?argv[5]:nullptr; // optional review PPMs (composited on grey)
+    const char* dump=argc>=6?argv[5]:nullptr; // optional review PPMs (composited on gray)
     ttk::input.active=true;ttk::input.epoch=1;ttk::input.sequence=10;
     uint16_t flags[6]{},capacities[6]={0,9000,13500,18000,9000,10000};int16_t amount[6]{};
     const uint32_t* pixels=nullptr;int w,h;
@@ -75,7 +75,7 @@ int main(int argc,char**argv) {
     assert(ttk::mission_visible() && !ttk::inventory_visible());
     assert(visible() && w==304 && h==72);
     unsigned translucent=0;for(int i=0;i<w*h;++i)translucent+=(pixels[i]>>24)>0 && (pixels[i]>>24)<255;
-    assert(translucent>1000); // the grey panel
+    assert(translucent>1000); // the gray panel
     for(int x=0;x<w;++x)assert(!pixels[(h-1)*w+x]); // margin under the outline
     save("mission-level6-key1",pixels,w,h);
     {   // D08A45: the found second jewel (item 15) shows the green icon, no pink.

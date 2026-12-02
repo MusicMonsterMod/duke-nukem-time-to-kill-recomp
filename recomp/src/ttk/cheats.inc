@@ -208,8 +208,8 @@ static void cheats_update(CPUState* cpu) {
     }
     if(ok && (command==Cheat::Stuff || command==Cheat::Inventory || command==Cheat::Items)) {
         ok=original_call(cpu,0x8003d738,0);
-        // D08G4: running steroids stop and a full dose is held; full armour,
-        // as the original full armour pickup sets it (0x80082470: below 10000,
+        // D08G4: running steroids stop and a full dose is held; full armor,
+        // as the original full armor pickup sets it (0x80082470: below 10000,
         // +0x234 = 10000; the status bar shows /100).
         if(ok) {
             steroids_cheat_grant();
@@ -219,7 +219,7 @@ static void cheats_update(CPUState* cpu) {
     if(ok && (command==Cheat::Stuff || command==Cheat::Keys || command==Cheat::Items)) {
         // D60: the original key grant (0x8003d840) sets bit 0 on every mission
         // item 6..16, used ones too, which handed a jewel already in the
-        // FAMILY JEWELS wheel back (its socket then lost its colour, and it
+        // FAMILY JEWELS wheel back (its socket then lost its color, and it
         // could go in twice). An item used up at its lock (D08A19) stays used.
         // D08A49: and it gives only the mission items this level can give
         // (the D08A48 scan): GOLD AND GUNS names a Skeleton Key (item 6) no

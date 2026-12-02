@@ -25,12 +25,12 @@ only; Vanilla and Classic unchanged. Builds on the D41A per-pixel path
   (`0x800da454`, 88-byte rooms: origin +0, piece count +0x32, piece list
   +0x40; a piece is a world mesh: +0x14 vertex count, +0x1c 8-byte vertices,
   x and z grid byte << 10, y byte << 7, RGB word) gives every world vertex
-  and its painted colour; the decode matches each piece's stored bounds
+  and its painted color; the decode matches each piece's stored bounds
   exactly (level 0: 84 rooms, 16629 vertices). Vertices at or above the
   threshold (170) are clustered (2560 across, 4096 in height), clusters of
-  one room with a similar colour within 6000 merge, each room keeps its three
-  largest, and each becomes a lamp at the cluster's weighted centre, 65% up
-  its room column, in the cluster's mean colour, radius 2500-6000, strength
+  one room with a similar color within 6000 merge, each room keeps its three
+  largest, and each becomes a lamp at the cluster's weighted center, 65% up
+  its room column, in the cluster's mean color, radius 2500-6000, strength
   0.6.
 - **Editor** (backtick console `lamp`): list, add (at the point the
   crosshair meets, through the original segment query), here, pick, move,
@@ -45,12 +45,12 @@ only; Vanilla and Classic unchanged. Builds on the D41A per-pixel path
 User, UI slot 9 (level 0 subway): the exit sign looked smudged. Cause: the scan
 puts a red lamp (room 17) beside the EXIT sign, from the red light the sign
 paints on the corridor. The sign's vertices are not bright (its brightness is
-its texture), so the lamp light added to the vertex colour pushed the red
+its texture), so the lamp light added to the vertex color pushed the red
 letters past full before the texture multiply: they clipped flat and their
 edges filled in. Fix, game-wide in the Polymorph textured shader
 (`gpu_gl_renderer.c`, framework patch): on lit triangles, a texel that is
-bright and strongly coloured (an emitter: sign letters, neon) keeps its
-original colour, weight `smoothstep(0.3, 0.55, max) * smoothstep(0.6, 0.85,
+bright and strongly colored (an emitter: sign letters, neon) keeps its
+original color, weight `smoothstep(0.3, 0.55, max) * smoothstep(0.6, 0.85,
 saturation)`; other texels take light as before, and unlit triangles are
 unchanged. It applies to every dynamic light (blasts and flashes too): a sign
 gives light, it is never lit flat by one. Matched shots
@@ -62,11 +62,11 @@ letters' dimmer edges lit and a little heavy.
 
 ## Findings
 
-- The colour-index nibble is 0 on every level 0 vertex. Index bit 4 (the
+- The color-index nibble is 0 on every level 0 vertex. Index bit 4 (the
   animated light table, note 413 section 1) covers 3727 vertices in whole
   areas (canal, corridors), not single lamps: it marks surfaces that take the
   light table, not emitters.
-- The painted light's coloured pools mark the level's light sources clearly
+- The painted light's colored pools mark the level's light sources clearly
   (map: `research/before-after/D41D/level0-painted-light-scan.png`, local):
   red, pink and green neon in the club (rooms 75/76), blue room 68, cyan
   64/65, lilac 70/71, green 35, warm street pools.

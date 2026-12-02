@@ -13,7 +13,7 @@ past), be bigger (the native TTK ones look insignificant), give off light, and h
 the TTK and Duke 3D looks. The design proposal (artifact) was approved with
 option B (a Duke-style TV face), the 4:3 overlay placement and a screen light.
 During the buildout the user asked to go a lot closer to how Duke 3D's
-security screen worked, match its colours, its glass and its bezel, fix the
+security screen worked, match its colors, its glass and its bezel, fix the
 bezel's bottom, and keep the screen text generic (no level names) so the same
 asset suits every security screen, custom levels included.
 
@@ -21,17 +21,17 @@ asset suits every security screen, custom levels included.
 
 - `screens.cpp G_DrawCameraText`: CAMCORNER 2482 (corner with REC) at
   (24,33), CAMCORNER+1 at (294,34), (22,163) and (300,163) rotated, on the
-  320x200 screen, tiles centred; CAMLIGHT 2484 at (46,32) while
+  320x200 screen, tiles centered; CAMLIGHT 2484 at (46,32) while
   `totalclock & 16` (133 ms on, 133 ms off at 120 Hz). The status bar stays.
   A shot-out camera shows STATIC instead (TTK cameras cannot be shot out).
 - VIEWSCREEN 502: the idle screen, a near-black glass (16,12,16) with a
   rounded bevelled rim and corner glints, SECURITY in heavy olive capitals
   (112,108,68 with a lighter top and darker foot), two short lines and a
   status table below, the lower half empty.
-- Tile 638 (the user's bezel reference): warm grey plastic (36..88 grey,
+- Tile 638 (the user's bezel reference): warm gray plastic (36..88 gray,
   noisy), 8-cell borders top and sides on a 64 grid, a double bevelled frame
   lit from the left, and the controls in the deeper bottom border: a dark lip,
-  a raised bevel line with a small centre emblem, then a tray with dotted
+  a raised bevel line with a small center emblem, then a tray with dotted
   grilles at both ends and keys and a readout in the middle.
 - Lingering picture (D53A): `actors.cpp`/`sector.cpp` VIEWSCREEN cases keep
   rendering the camera into a small tile every `ud.camera_time` ticks while
@@ -66,7 +66,7 @@ DUKE 3D only:
   JSON), so retail VRAM is never sampled with the TV's coordinates; in a game
   view, TV faces nearer than H are dropped as the original drops them. The
   prop, its use, collision and camera are the game's own.
-- **Screen.** Gouraud faces with a fixed colour (140 of 128, 230 since revision 6, a faint flicker
+- **Screen.** Gouraud faces with a fixed color (140 of 128, 230 since revision 6, a faint flicker
   every 33 ms), so room light does not tint the glass; the mesh is a glow mesh
   (no dynamic light on it). The cursor blinks every 530 ms (two screen
   frames in the atlas). Clock-driven, so redraw workers match.
@@ -149,11 +149,11 @@ security monitors' light emission switched off.
   subtype 21), one 256x192 quad lying on the console's right section, red
   and green buttons and a number pad. The revision 2 console light is gone; a
   point light cannot make a panel glow (strength 25 at radius 600 only
-  greyed the desk top: the per-pixel light saturates on these props). Now,
+  grayed the desk top: the per-pixel light saturates on these props). Now,
   in Modernized (Polymorph), a keypad found lying within 900 of a console
   (both by shape) is drawn self-lit: the object entry gets a guest copy of
-  its mesh whose face is a gouraud quad with a fixed colour of 255 (twice the
-  neutral 128, the most a vertex colour gives) and no dynamic light, using
+  its mesh whose face is a gouraud quad with a fixed color of 255 (twice the
+  neutral 128, the most a vertex color gives) and no dynamic light, using
   the keypad's own retail texture. Only the panel brightens (lab: its pixels
   about 1.7x to 2x, the desk unchanged). The copy is plain retail VRAM, so if
   the host path leaves it the original routine draws it correctly.
@@ -184,7 +184,7 @@ lightning bolt on blue.
   0), on consoles and walls, at 255 (self-lit copy, as revision 3); the
   console pairing rule is gone.
 - A power sign within 600 of such a keypad is drawn self-lit with an
-  electric pulse: colour 170..255, a 1.8 s breath with a quick crackle (about
+  electric pulse: color 170..255, a 1.8 s breath with a quick crackle (about
   one 50 ms step in 14 jumps to full or drops low), from the clock so redraw
   workers match. A light 260 in front of the panel, between sign and keypad,
   electric blue (0.38, 0.62, 1.0), strength 1.8, radius 1200, pulses with it
@@ -197,14 +197,14 @@ Lab: matched shots at the user's save, before/after and a pulse strip in
 D17BM (2026-11-20, [note 524](524-d17bm-power-panel-stays-lit.md)): the
 matched-mesh slots were host state that every second rescan emptied, and
 redraw workers keep the state they were forked with, so the panel sometimes
-showed unlit for long periods. Keypads and power signs are now recognised by
+showed unlit for long periods. Keypads and power signs are now recognized by
 their models when drawn; the sign is steady at 255 and its light steady at
 strength 1.8 (no pulse); the glow block is allocated on the first live frame.
 
 ## Revision 6: brighter screens
 
 User, slot 9: increase the light emission of the screens themselves, and only
-the screens. The screen faces' fixed colour (flicker around it) rose
+the screens. The screen faces' fixed color (flicker around it) rose
 from 140 to 230 (`screen_base`, `DNTTK_SCREEN_LEVEL` 64..251); the bezel,
 box and the wall light are unchanged (the light follows only the flicker).
 Lab at 140 / 200 / 240: 240 read most lit but lifted the glass toward plum;
@@ -235,7 +235,7 @@ lab runs, so the dark case is for the user's playtest.
 
 ## Limits
 
-- Only the LEVEL00 monitor mesh shape is recognised; monitors in other levels
+- Only the LEVEL00 monitor mesh shape is recognized; monitors in other levels
   with another mesh keep the TTK look until they are added. LEVEL05 and
   LEVEL09 use the same mesh (types 818 and 1000) and get the full look (D53D,
   note 528).

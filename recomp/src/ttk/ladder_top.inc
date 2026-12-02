@@ -98,7 +98,7 @@ static bool ladder_top_find(LadderTop& out) {
         if(above<300 || above>800 || std::abs(lateral)>half+120 ||
            std::abs(normal)<40 || std::abs(normal)>(wall?560:420))continue;
         // Wall entry stays inside this panel and keeps the lateral position.
-        // Adjacent tiles are separate attachments, not ladder centre lines.
+        // Adjacent tiles are separate attachments, not ladder center lines.
         if(wall && std::abs(lateral)>half-40)continue;
         // Climb on the far face, facing the panel (toward the platform).
         const double side=normal>0?-1:1;
@@ -404,7 +404,7 @@ static void ladder_top_update(CPUState* cpu) {
 // such a ladder, the host presses the original jump once when Duke is inside
 // the catching window for his gait. The original decides the catch.
 static constexpr double leap_rise_min=300,leap_rise_max=1400;
-// Off-centre approaches: a leap starts up to leap_side beyond the panel's
+// Off-center approaches: a leap starts up to leap_side beyond the panel's
 // half width; in flight Duke eases sideways (leap_step per update, along the
 // panel only) until he is leap_inset inside it, where the original catches.
 static constexpr double leap_side=180,leap_inset=60,leap_step=70;

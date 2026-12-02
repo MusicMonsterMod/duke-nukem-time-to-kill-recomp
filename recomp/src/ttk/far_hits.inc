@@ -80,7 +80,7 @@ static void far_stretch(uint32_t p) {
 // Shortest distance between segment p0-p1 and the vertical segment
 // x=c[0], z=c[2], y in [ylo,yhi]; squared.
 static double far_segment_column2(const double p0[3],const double p1[3],const double c[3],double ylo,double yhi) {
-    // Sample-free: minimise over t in [0,1] the horizontal distance, then the
+    // Sample-free: minimize over t in [0,1] the horizontal distance, then the
     // vertical gap at that t; refine with a few golden-section steps (the
     // function is convex in t for a column, the clamp keeps it unimodal).
     auto f=[&](double t){
@@ -168,11 +168,11 @@ static void far_hits_sweep(CPUState* cpu) {
 }
 // D17BF4: blasts, flames and kicks that reach a sleeping copy (note 577).
 // The radius damage 0x800a9bf8 (blasts) and the flame damage 0x800a9ee0 take
-// a0 the centre, a1 the radius and the source at sp+0x10. Both walk the
-// centre's room and its neighbours (room table *0x800da454, lists +0x48 and
-// +0x4c) and test each actor with 0x800a9390: |actor+4 - centre|^2 below
+// a0 the center, a1 the radius and the source at sp+0x10. Both walk the
+// center's room and its neighbors (room table *0x800da454, lists +0x48 and
+// +0x4c) and test each actor with 0x800a9390: |actor+4 - center|^2 below
 // radius^2 + R^2, R the actor's own size (the sphere list +0x44, or the
-// model's +0x12); a blast also needs a clear line from the centre to the
+// model's +0x12); a blast also needs a clear line from the center to the
 // actor (0x80060980). At their entry, before the walk, every copy inside the
 // same reach (and, for a blast, on a clear line by that same 0x80060980) is
 // made real with the spawner's creation, so the walk that follows meets it
@@ -241,7 +241,7 @@ static bool far_guest_call(CPUState* source,uint32_t address,const uint32_t (&ar
     for(unsigned i=0;i<256;++i) psx_mod_write_word(0x1f800000+4*i,scratch[i]);
     return ok;
 }
-// kind: 0 blast, 1 flame, 2 kick. centre: a guest vector (s32 x, y, z).
+// kind: 0 blast, 1 flame, 2 kick. center: a guest vector (s32 x, y, z).
 static unsigned far_wake_area(CPUState* cpu,uint32_t centre,int32_t radius,int kind,bool yield) {
     if(!far_wake_enabled() || psx_mod_read_word(0x800c27bc)!=1 || !far_mem(centre,12) || radius<=0 || radius>0x4000) return 0;
     const uint32_t n=sleep_table?psx_mod_read_word(sleep_table):0;
@@ -307,9 +307,9 @@ static void far_kick_entry(CPUState* cpu) {
 }
 // Auto aim and the beam lock (weapon_aim.cpp): copies as targets.
 // D49H: the aim point is the one a live enemy of the type is aimed at, its
-// aim centre +0xec, which the actor renderer writes when it draws the copy
-// (copies never move, so a written centre stays current): pig cops 121-124
-// units above the position +4, which is the body's centre height, not its
+// aim center +0xec, which the actor renderer writes when it draws the copy
+// (copies never move, so a written center stays current): pig cops 121-124
+// units above the position +4, which is the body's center height, not its
 // feet. Until the copy is drawn (+0xec still zero) the position itself. The
 // earlier position minus the bounding radius +0x5a (1022 for a pig cop) sat
 // about 900 units above the body: near copies drew auto aimed bolts 27-30

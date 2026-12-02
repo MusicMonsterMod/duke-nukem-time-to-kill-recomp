@@ -420,7 +420,7 @@ static bool death_eye_state() {
         psx_mod_read_word(0x800c27bc)==1 && (psx_mod_read_word(player)&2) &&
         (int16_t)psx_mod_read_half(player+0x32)<=0;
 }
-// D42: EDuke32's first-person death view, re-implemented from its behaviour
+// D42: EDuke32's first-person death view, re-implemented from its behavior
 // (clean room; documentation/373-d42-death-scene.md). Look input stops (late
 // redraws too), the view levels out, the eye rides the body (over its root)
 // and drops as Duke 3D's does: from 36 to 20 of the 38 units of standing eye
@@ -547,7 +547,7 @@ static void orbit_begin(uint32_t sp) {
         // Host vblank sequence, once per update; no collision feedback into preference.
         radius+=(preferred_radius-radius)*blend;distance_frame=f.sequence;
         // Shoulder side eases across; 0.22 of the boom, bounded for close/far.
-        // D08J3: climbs centre the view whatever the shoulder setting; the
+        // D08J3: climbs center the view whatever the shoulder setting; the
         // preference itself is untouched and returns when the climb ends.
         const int shoulder=climb_state_early()?0:f.shoulder;
         const double clearance=tight_camera_enabled() && fp_blend==0 ? camera_smoothstep(0.25,0.9,tight_distance/std::max(radius,1.0)) : 1.0;
@@ -1655,7 +1655,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
     // D08O2A: the swim arm aim lives only inside Duke's model build.
     if(address==0x80055e80 || address==0x800493a4 || address==0x8003ade4 ||
        address==0x800455bc || address==0x800411b8) {swim_aim_restore();climb_aim_return();climb_aim_set=false;}
-    // D08A8: steroids hidden from the status bar's armour element come back
+    // D08A8: steroids hidden from the status bar's armor element come back
     // after it, whatever the mode is by then.
     if(address==0x8001fc44 || address==0x800b4d9c) steroids_hud_restore();
     if (!input_modernized()) return;
@@ -2845,7 +2845,7 @@ double first_person_legs_coverage() {return body_coverage_supported()?hang_legs_
 double third_person_body_coverage() {
     if(!third_person_camera_live() || !body_coverage_supported() || third_person_body_effect()) return 1.0;
     double d[3];
-    // Chest centre, independent of animation jitter and costume joint indices.
+    // Chest center, independent of animation jitter and costume joint indices.
     // D17AY: Duke where this draw shows him (between game ticks in a redraw).
     draw_object_pose(player,d,nullptr);
     for(int i=0;i<3;++i) d[i]-=(int32_t)psx_mod_read_word(camera+0x14+4*i);

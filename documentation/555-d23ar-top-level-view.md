@@ -40,21 +40,21 @@ faces, and they are now skipped for small ones.
 ## 2. What changed (Modernized, unified geometry only)
 
 1. Smooth quads by screen size (`near_clip.cpp`, `smooth_quad_large`). D17AV
-   draws a flat world quad whose corner colours do not blend evenly as four
-   triangles meeting at its centre. That split was 43% of the world's emission
+   draws a flat world quad whose corner colors do not blend evenly as four
+   triangles meeting at its center. That split was 43% of the world's emission
    at this view (MEASURED: 3.26 -> 1.87 ms with `DNTTK_SMOOTH_QUADS=0`). It is
    now made only when the quad's screen extent reaches 8 native pixels.
    Sweep (desktop, same view): 4 px saves 4%, 8 px 16%, 16 px 28%, 32 px 35%
-   of world emission; 8 px changes 319-354 pixels by more than 4 colour steps,
+   of world emission; 8 px changes 319-354 pixels by more than 4 color steps,
    all at the far end of the tunnel; 16 px visibly changes torch-lit floor and
    ceiling patches at mid distance. A rule weighting the threshold by the
-   corner-colour twist was tried and did worse. Developer
+   corner-color twist was tried and did worse. Developer
    `DNTTK_SMOOTH_MIN_PX=<px>` (0: every quad, as before), console
    `smoothquads min <px>|default` (live frames only).
 2. Small models skip refinement (`near_clip.cpp`, `object`). A model whose
    projected vertices span under 6 native pixels skips coplanar ranking and
    smoothed normals. MEASURED: sleeping enemies on the workers 2.38 -> 2.11 ms
-   a picture, pictures identical to the colour step (12 px: 41 pixels change
+   a picture, pictures identical to the color step (12 px: 41 pixels change
    by up to 11 steps). Developer `DNTTK_SMALL_MODEL_PX=<px>` (0 off).
 
 Also tried for small models and dropped: drawing them with their own native

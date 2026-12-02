@@ -443,7 +443,7 @@ open; this is not a diagnosis of the user's report. [Note 294](documentation/294
 
 ### D09C - Controller rumble
 
-**Status: Todo. Dependencies: D09, D09A.** User (2026-11-04, cancelling
+**Status: Todo. Dependencies: D09, D09A.** User (2026-11-04, canceling
 D12E2): rumble moves to the backlog as a standalone job for later.
 
 Known from earlier notes (not yet verified on hardware): the game drives
@@ -692,7 +692,7 @@ pillars, crates, doorways, ladder walls) on private save copies, record where
 the native solve and its 768 minimum leave the camera behind an occluder,
 snap, or pop, and compare with the industry pattern above (sphere probe from
 the pivot, instant pull-in, eased return, brief thin-occluder tolerance, no
-auto-yaw, shoulder toward centre when compressed). Propose a camera-only
+auto-yaw, shoulder toward center when compressed). Propose a camera-only
 change that keeps D10B1's native Duke and box fading (the user's rollback
 reason) and keeps the saved distance and shoulder. Ask the user for save
 states where it feels off. Vanilla and the Original camera unchanged; check
@@ -714,7 +714,7 @@ five pinned steps (the push follows his back). 180 Hz identical. Proposal
 D10F1 (camera position only, native fades kept): probe the real lens with
 the original segment query (`0x8006D980`) and a small ring, an on-axis floor
 in place of the push-out (about 450), instant in and eased out (about 0.1 s
-hold, 0.35 s), shoulder toward centre while compressed. Open: user save
+hold, 0.35 s), shoulder toward center while compressed. Open: user save
 states, the floor, the return speed, and whether a compressed camera may look
 into the next room. Limits: one fixture; crates/actors, enemies, climbs and
 other levels not probed. No code, build or executable change.
@@ -734,7 +734,7 @@ against walls instead of clipping into them. Recorded in note 379; D10F Done; D1
 lens with the original segment query and a small ring (world hits only; crates
 and breakables keep the native fade the user likes), an on-axis floor in
 place of the 768 push-out (start about 450), instant in and eased out (start
-0.1 s hold, 0.35 s), shoulder toward centre while compressed. Camera position
+0.1 s hold, 0.35 s), shoulder toward center while compressed. Camera position
 only: native fades, saved distance and shoulder, look input and aim
 unchanged; Vanilla and the Original camera unchanged; developer A/B switch.
 Test on private copies of the user's UI 12 (closet), UI 11 (crate room,
@@ -815,10 +815,10 @@ person unchanged.
 
 ### D10G2 - Blocked-shot crosshair hint
 
-**Status: Cancelled (2026-11-04; the user decided against it for this game). Dependencies: D10G1.** When something nearer than the
+**Status: Canceled (2026-11-04; the user decided against it for this game). Dependencies: D10G1.** When something nearer than the
 crosshair point blocks the muzzle-to-point line (one query, already used for
 cover), show a small marker at the muzzle hit or dim the crosshair, as in
-modern third-person shooters. Crosshair stays at screen centre. Judged with
+modern third-person shooters. Crosshair stays at screen center. Judged with
 the user in play; off in Vanilla and with the crosshair off.
 
 ### D10G3 - Shot direction from the newest look
@@ -906,7 +906,7 @@ default, with a toggle to turn it off; they play EDuke32 with autoaim on
 hitscan weapons only ("Available settings are full, hitscan, and off ... If
 set to hitscan, this automatic aiming will only apply to hitscan-based
 weapons and not missile type projectiles", wiki.eduke32.com/wiki/Player_setup).
-So: Modernized AUTO AIM defaults to the Duke 3D hitscan behaviour, with an
+So: Modernized AUTO AIM defaults to the Duke 3D hitscan behavior, with an
 OFF toggle (keep ORIGINAL available). The Duke 3D analog bullet weapons
 (Desert Eagle / starting pistol, Combat Shotgun, Gatling) take the nearest
 visible targetable enemy inside the aim cone, roughly on screen vertically,
@@ -1124,7 +1124,7 @@ on their own run toggle, and keep them unchanged.
 3. Holding Shift makes no sound.
 4. Releasing Shift makes no sound.
 5. Repeated presses never trigger it.
-6. Running behaviour and speed unchanged.
+6. Running behavior and speed unchanged.
 7. The D08A10 heartbeat still plays `0x0001` correctly (same sample, pitch).
 8. The heartbeat still plays for the whole steroids cycle.
 9. Running while steroids are active does not disturb the heartbeat.

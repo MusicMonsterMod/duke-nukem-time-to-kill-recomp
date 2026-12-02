@@ -1,7 +1,7 @@
 # D23AO: back to the 18 November build, and a frame rate that never changes
 
 Date: 2026-11-19. Jobs: D23AO (this note), D23AP (objects in the room they
-stand in), D23AQ (the struggle points, next). D23AL and D23AN cancelled.
+stand in), D23AQ (the struggle points, next). D23AL and D23AN canceled.
 
 ## 1. What happened
 
@@ -10,7 +10,7 @@ pictures) were built and tested on the field laptop (i7-5600U, 2 cores and 4
 threads, HD 5500, 60 Hz panel). The warp raised the pictures a second there,
 but each user test found a new visible problem: the level 6 sky flicker, the
 smeared screen edges when turning, the edges again after the first fix, then
-judder and edge artefacts on slot 12's run and jump to the ledge. After five
+judder and edge artifacts on slot 12's run and jump to the ledge. After five
 fix attempts the user asked for the work to be reverted, then for the features to be
 added back carefully.
 
@@ -23,7 +23,7 @@ time, each played on the laptop:
 2. D23AK, the lighter redraw worker (a139fa3, accepted on 18 November).
 3. The frame rate never changes (D23AO). User: the frame rate should
    never change; the game may struggle where it needs to, and the work goes
-   into optimising those struggle points.
+   into optimizing those struggle points.
 
 User, after the session: accepted, and asked for this work to become main.
 

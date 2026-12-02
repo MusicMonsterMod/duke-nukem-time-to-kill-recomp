@@ -20,7 +20,7 @@ Job: [D20D](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-21). 
 | Line | Source |
 | --- | --- |
 | Level name (small, blue), row - 44 | `level_names[level]` |
-| DIFFICULTY: name (small, centred), row - 30 | `0x800c3d7c` (the value damage scaling reads), names from the difficulty menu's ids `0x800c3de4`: WUSSY, GET SOME, LET'S GO, DEATH WISH |
+| DIFFICULTY: name (small, centered), row - 30 | `0x800c3d7c` (the value damage scaling reads), names from the difficulty menu's ids `0x800c3de4`: WUSSY, GET SOME, LET'S GO, DEATH WISH |
 | ENEMIES KILLED: | player `+0x3b6` |
 | TIME TAKEN: | player `+0x398` ms |
 | BEST TIME: | our file; NEW BEST! (blue) when this finish set it, `--:--` with no record |
@@ -55,7 +55,7 @@ splits each shipped glyph into 1-row runs found in the font's own I, '.' and
 '/' texels (13 runs for '!', 17 for '%'), and `Guest::say_runs` draws each as
 a glyph quad (an 'I' call, its UVs and corners rewritten; the game's quads are
 u..u+w, v..v+11 at x..x+w, y..y+11, exclusive). Advances: '!' as I, '%' as
-'/' + 7. `say` and `width` treat them like D19T's quotes, so centring and
+'/' + 7. `say` and `width` treat them like D19T's quotes, so centering and
 right alignment hold. Small font only (font 0); the menu font is unchanged.
 The tables are coordinates in the font sheet, no pixels.
 

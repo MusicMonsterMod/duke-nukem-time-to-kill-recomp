@@ -11,7 +11,7 @@ User, 2026-11-28, D08A53: the weapon animations could be much better, and
 they are one of the game's most important and memorable visual aspects; on
 the Shotgun: Duke holds it with his left hand under the gun, and the user
 wanted to see how other games do that pose, since it lacks robustness. At
-selection: a deep research piece analysing in detail how these or similar
+selection: a deep research piece analyzing in detail how these or similar
 weapons are done in other games, with realistic motion when running,
 walking and jumping; all decisions left to the agent. The board asked for options before implementing; the user handed
 every decision to the agent, so the research chose the design.
@@ -40,7 +40,7 @@ Three studies, written up locally in `research/d36n/` (not tracked; about
   Eternal), animator guidance on camera-designed poses, the real pump-shotgun
   grip, and the support-hand poses of shooters with a pump shotgun.
 
-A private research page (artifact, in the user's gallery) summarises the three with plots of the formulas.
+A private research page (artifact, in the user's gallery) summarizes the three with plots of the formulas.
 
 ### What every reference agrees on (R)
 
@@ -48,7 +48,7 @@ A private research page (artifact, in the user's gallery) summarises the three w
 | --- | --- | --- |
 | Assembly | Arms and gun move as one rigid unit; authored fire, reload and draw play underneath, procedural motion on top | every engine; Halo 2, Overwatch (studio talks) |
 | Walk bob | Side sway at half the vertical rate (2:1, a figure 8 or arc), on a step clock, amplitude from speed | Quake III / Doom 3 (step clock), Duke 3D (constant "U" arc) |
-| Bob shape | Duke 3D and Doom: lowest crossing the centre, rising at the sides ("U"); Quake III and Selaco: the reverse (arch) | the "U" is the Duke look |
+| Bob shape | Duke 3D and Doom: lowest crossing the center, rising at the sides ("U"); Quake III and Selaco: the reverse (arch) | the "U" is the Duke look |
 | Look lag | A bounded lag that settles without overshoot: Doom 3 averages the last 10 frames of view angles (x0.25, cap 10 degrees); Source follows the view at 5/s (tau 0.2 s); Selaco and Ion Fury use leaky integrators with caps | none of them bounce |
 | Movement | Doom 3: a 400-500 ms raised-cosine pulse on each movement change; Selaco: strafe start/stop kicks; Ion Fury: strafe slide | inertia, short and bounded |
 | Jump | Doom 3: a 400 ms sag on take-off; Selaco: the gun sinks from vertical speed (cap 11, decay 0.71/tic); Ion Fury: offset from vertical speed (cap 32) | vertical speed drives it |
@@ -66,10 +66,10 @@ A private research page (artifact, in the user's gallery) summarises the three w
 - Duke 3D (code): the pump swings the whole gun sideways (32 then 64 px)
   so the rack reads, starting about 0.3 s after the shot.
 - Doom 2016 / Eternal (sourced excerpt): the gun turns over toward the
-  centre to pump. Half-Life 2 (sourced): the pump is its own activity with a
+  center to pump. Half-Life 2 (sourced): the pump is its own activity with a
   fully articulated left hand.
 - Screen composition (sourced, Overwatch): the support hand may come toward
-  the centre, below the aim zone; knuckles on the near side read as a firm
+  the center, below the aim zone; knuckles on the near side read as a firm
   grip.
 
 ## 2. Design (S, `recomp/src/ttk/viewmodel_motion.inc`)
@@ -90,7 +90,7 @@ its first build (the arms build before the hand), and published in
 | Look sway | The view's angular velocity (this frame's forward against last frame's right and up axes), low-passed 50 ms, times a 22 ms lag, soft-capped (tanh) at 3.2 degrees, through a near-critical spring (3.6 Hz, damping 0.9). Yaw and pitch lag, the gun trailing 1.6 units per degree, roll 0.55 per degree of yaw lag | Source / Doom 3: bounded, no wobble |
 | Inertia | Side and forward: a mass on a spring (3 Hz, damping 0.7) held by the view, kicked by Duke's velocity change each frame (soft limits 9 and 10 units), with roll from the side offset and a strafe tilt (2 degrees at running strafe speed) | Doom 3 pulses, Selaco strafe kicks |
 | Air and landing | In the air the gun is offset by vertical speed (0.0032 units per unit/s, cap 6, eased 80 ms): it lags low on the rise and floats up falling. A landing (air to ground) dips it by 0.0065 per unit/s of the fall beyond 200 (cap 14), 150 ms down (ease out), 300 ms back (ease in-out), the muzzle 0.25 degrees down per unit; a landing during a dip continues from its depth | Quake III / Doom 3, Ion Fury |
-| Bob | On the D17V view bob's phase (the eye and the gun step together; its own copy when VIEW BOB is off): one side sway per stride, one dip per step, lowest crossing the centre (Duke 3D's arc), 0.35 rad behind the step; amount 1 walking, up to 2 running (the view bob's own speed curve). Walking: x 4.5, y 4.0 units, roll 1.2, yaw 0.9, pitch 0.5 degrees. Firing eases it to 35% (40 ms in, 250 ms out) | Duke 3D arc, Quake III rotations |
+| Bob | On the D17V view bob's phase (the eye and the gun step together; its own copy when VIEW BOB is off): one side sway per stride, one dip per step, lowest crossing the center (Duke 3D's arc), 0.35 rad behind the step; amount 1 walking, up to 2 running (the view bob's own speed curve). Walking: x 4.5, y 4.0 units, roll 1.2, yaw 0.9, pitch 0.5 degrees. Firing eases it to 35% (40 ms in, 250 ms out) | Duke 3D arc, Quake III rotations |
 | Run carry | Running (over 2.5 x walking speed) on the ground, no shot for 0.45 s: muzzle 1.5 degrees down, yaw 1 in, roll 2.5, x -3, y +5, z -3; in over 0.22 s, out in 0.05 s (a shot or the fire button) | subtle: the player runs everywhere |
 | Breath | Standing still and not looking around, no gesture playing: a 4.6 s breath, 0.3 degrees, 0.9 units; in over 1.2 s, out in 0.25 s | Doom 3 idle size |
 
@@ -125,8 +125,8 @@ motion of the D08A53 playtest.
 - **Rack:** progress through clip 26 from its key and the key's countdown.
   The hand pulls 34 units back along the barrel (smooth, 2-38%), holds, and
   drives home (52-86%); the gun cants top-left 7 degrees, lifts the muzzle
-  2.5 degrees and moves 6 units toward the centre, peaking with the pull
-  (Duke 3D's swing, Doom's turn toward the centre). The real stroke is about
+  2.5 degrees and moves 6 units toward the center, peaking with the pull
+  (Duke 3D's swing, Doom's turn toward the center). The real stroke is about
   10 cm.
 - The grip and rack are a pose fix, not a motion preference: they apply at
   every WEAPON MOTION setting. A/B `DNTTK_FP_SHOTGUN_GRIP=0`. Developer:
@@ -153,7 +153,7 @@ the viewmodel sorts by grows by k for all of it together. A/B
 
 L, same poses with k 1 and 4 (`rest` and `look` cases, motion off, 10
 weapons): identical pictures except edges and texture lines moving by under
-a unit (0.26-5.7 mean colour difference); no missing parts, no lighting or
+a unit (0.26-5.7 mean color difference); no missing parts, no lighting or
 fog change, the muzzle flash, beam and kick order unchanged.
 
 ## 3. Evidence

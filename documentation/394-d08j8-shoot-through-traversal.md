@@ -263,5 +263,5 @@ pull-up's host clip 41, built from 142's frames. In third person the slot
 accepted (the head jerk fixed, Duke pointing in the right direction,
 shooting and opening the door at the same time, and a natural water exit),
 then the work as a whole was accepted. D08J8 is Done; D08J8F (a
-one-handed water-exit push) is cancelled as no longer needed. No framework
+one-handed water-exit push) is canceled as no longer needed. No framework
 edit; the runtime patch export is unchanged.

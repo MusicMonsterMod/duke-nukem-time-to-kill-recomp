@@ -1,7 +1,7 @@
 # 471 - D41P2, D41S and D23N2B on the field laptop
 
 Session of 2026-11-14 (afternoon). Selected by the user: the D41P follow-up,
-then D41S, then D23N2B, on the field laptop, in that order, with each judgement
+then D41S, then D23N2B, on the field laptop, in that order, with each judgment
 call recorded and its reason. D41P2 and D41S built
 (Needs playtest), D23N2B pieces 4c and 4d measured (In progress). Nothing
 committed.
@@ -37,7 +37,7 @@ the floors).
 
 - `near_clip.cpp` (`emit`): a mesh with no floor under its origin, and any
   flat face without a bake of its own, takes the floor under the polygon's
-  own centre (a flat prop face takes its mesh's floor first). A flat face
+  own center (a flat prop face takes its mesh's floor first). A flat face
   is sent with its face normal at length 0.3 (two-sided, as the shader
   derives it), so the shader reads the floor chart's lit side as for a
   model (`s_model`). No framework change.
@@ -128,7 +128,7 @@ LIVE SHADOWS OFF only):
   entry's slope, so the exact height of a planar floor is known anywhere
   (`lamp_bake_floor_height`), and the shadow follows sloped floors. Ground
   check: each projected corner must stand over a floor lying on that plane
-  within 24 units, in its own grid cell (no neighbours), else the face is
+  within 24 units, in its own grid cell (no neighbors), else the face is
   left out: the shadow stops at a ledge or a pit. Drawn as textured faces
   with a black semi-transparent texel (mode 0: half the background) from
   the second texture bank, depth-tested and written 4 units above the floor.
@@ -228,13 +228,13 @@ no shadows in the pause menu's frozen frame.
   sand from about (100, 62, 36) to (55, 35, 21): the PS1's mode 0 over
   black. ROUND draws the same: a 12-sided fan of the planar shadow's black
   patch (`prop_shade_tpage`, mode 0) on the floor's plane under the enemy's
-  centre, one per enemy and image. The enemy is the object in s3 at the
+  center, one per enemy and image. The enemy is the object in s3 at the
   actor draw callers 0x80033778 and 0x80034448 (position at +4, the hips;
   traced against the limb positions). Its radius is 0.6 of how far the
-  enemy's limbs reached from that centre in the image before (80 to 300
+  enemy's limbs reached from that center in the image before (80 to 300
   units). The ground check drops each wedge whose rim corner is off the
   plane. A first try with the white halo and subtractive blending (mode 2)
-  gave a near-black centre with a red rim on the sand, so it was dropped.
+  gave a near-black center with a red rim on the sand, so it was dropped.
   Pictures (slot 11, walked back): a neutral oval under the enemy matching
   Duke's in tone and size.
 - **Cost, redone** (`d41s2cost.sh`: none, SHAPE, ROUND with glows off, and

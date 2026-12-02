@@ -9,7 +9,7 @@ or retail texture pixels are used. Retail weapons informed the visual study only
 
 - Plain five-sided tubes with constant radius and three broad bend spans.
   No geometric corrugation or ridges. Painted grip bands use the Buffalo Rifle
-  pump's near-black 8/16/24/33 greys and narrow groove highlights as a reference.
+  pump's near-black 8/16/24/33 grays and narrow groove highlights as a reference.
   Six small worn flecks retain that same dark palette.
 - Flamethrower-inspired metal texture contrast: stepped steel reflection bands,
   bright edge strips, dark inset panel, scuffs, nicks and painted fasteners. These are original
@@ -20,10 +20,10 @@ or retail texture pixels are used. Retail weapons informed the visual study only
   previous finish.
 - Dedicated housing UV island and longitudinal tube unwrap. Effective front
   panel 32x16, secondary steel 32x16, tube strip 32x16; nearest-expanded into the
-  existing 256x128 atlas. 48 authored RGB colours. No global filtering changes.
+  existing 256x128 atlas. 48 authored RGB colors. No global filtering changes.
 - 184 evaluated triangles / 90 emitted triangles per draw. Same housing outline
   and tube centerline; accepted framing, lighting and behavior retained.
-- The earlier 488-triangle ribbed/flat-grey demake was rejected. Its source is
+- The earlier 488-triangle ribbed/flat-gray demake was rejected. Its source is
   retained locally in `recomp/analysis/d08a28-revision2/previous-ps1/`.
 - The startup packet-buffer reservation fix remains active, including for loads
   of older player saves. The original accepted high-detail asset remains intact

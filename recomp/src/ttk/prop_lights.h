@@ -1,7 +1,7 @@
 // D41L: props that are light sources (prop_lights.cpp). See
 // documentation/436-d41l-saloon-light.md.
 //
-// Recognised by their models, so every copy in every level takes part: the
+// Recognized by their models, so every copy in every level takes part: the
 // iron woodburner (a fire behind its grate) and the candle chandelier.
 // The near-clip object path, the second texture bank and the light list call
 // the module through these pointers, set by its constructor, so test
@@ -17,7 +17,7 @@
 namespace ttk {
 // D57G: prop_light_ring, the five-candle iron-ring chandelier (prop type 372).
 // D57F: prop_light_portal_top, the time machine's hanging top (prop type 192,
-// levels 0 and 5): no light of its own, darker metal, a glow at its centre.
+// levels 0 and 5): no light of its own, darker metal, a glow at its center.
 // D41Y: prop_light_barricade, the construction barricade (prop type 128):
 // a halo over its warning lamp while the game's own blink shows it lit.
 // D41Z: prop_light_cage, the caged wall lamp (prop type 667): a soft halo
@@ -75,7 +75,7 @@ inline std::atomic<bool> model_emitters_fixtures_only{[]{const char* e=std::gete
 // so a lamp's halo can follow its own room (near_clip.cpp sets it).
 inline thread_local uint32_t prop_glow_object=0;
 // D57J: the neon bar's spot cans, in the bar's model space: the lens
-// centres (x of can i, y, z), the aim (down 25 degrees, along model -z) and
+// centers (x of can i, y, z), the aim (down 25 degrees, along model -z) and
 // each can's gel (r g b). Shared by the gel lamps (club_lights.inc) and
 // the lens halos and beams (prop_lights.cpp).
 constexpr float club_can_x[4]={-1600,-550,550,1600},club_can_y=232,club_can_z=-160;
@@ -92,17 +92,17 @@ inline unsigned (*prop_light_publish)(PSXModLight* out,unsigned room,bool (*show
 // Glowing extras drawn with a prop (flames, halos, the grate's embers), in
 // the mesh's model space, animated from the clock (SDL ticks, as the lights): billboard quads face the
 // camera (p[0] the anchor; anchor_y 1 = the quad's bottom edge sits on it,
-// 0.5 = centred; sway moves the top edge sideways), others are the quad
+// 0.5 = centered; sway moves the top edge sideways), others are the quad
 // p[0..3] (corners in PS1 order 0 1 2 3: top-left, top-right, bottom-left,
 // bottom-right). u, v, tw, th: the texture rectangle in the page at
-// prop_light_tpage. rgb: vertex colour (128 = the texture as painted).
+// prop_light_tpage. rgb: vertex color (128 = the texture as painted).
 // D41Q: an upright billboard (a flame) stands along the prop's own up axis
 // (model -y) as the camera sees it, turned to face the camera about that
 // axis, so its foot stays on the candle and its tip above it from any angle;
 // h then foreshortens when looked at along the axis (not below 40%).
 struct PropGlow {bool billboard;float p[4][3];float w,h,anchor_y,sway;int u,v,tw,th;uint8_t rgb[3];bool upright;};
 inline unsigned (*prop_light_glows)(uint32_t mesh,int kind,PropGlow* out,unsigned max)=nullptr;
-// D57F: the vertex colour scale for a mesh of this kind (1: as the game
+// D57F: the vertex color scale for a mesh of this kind (1: as the game
 // lit it), when the drawn extras are on.
 inline float (*prop_light_tone)(int kind)=nullptr;
 // Paints the flame, halo and ember textures into the second bank.
@@ -111,7 +111,7 @@ inline void (*prop_light_paint_bank)(uint16_t* bank)=nullptr;
 // D57F: the level lamp bound to a prop (D41D1 sign lamps: each energy crystal
 // has one at the holder it starts in). Returns 2 when a lamp is bound to a
 // prop of this type at exactly p (it lights the prop there), 1 when the level
-// has a lamp bound to this type elsewhere (*like filled from it: colour,
+// has a lamp bound to this type elsewhere (*like filled from it: color,
 // radius, strength and its offset from its prop), 0 when none, -1 when the
 // level's lamps are not loaded. Game thread. Set by modern_controls.cpp.
 struct BoundLamp {float rgb[3],radius,k,off[3];};
@@ -123,7 +123,7 @@ inline std::atomic<bool> prop_crystals_enabled{true};
 // D41Y: and the construction barricade's warning lamp.
 inline bool (*prop_light_lit_mesh)(uint32_t mesh)=nullptr;
 // D41Y: the D55 signal reading of a mesh's animated faces (level 0-1 of the
-// frame shown against its brightest frame, and the lit colour); false when
+// frame shown against its brightest frame, and the lit color); false when
 // the mesh has none. Game thread. Set by modern_controls.cpp.
 inline bool (*prop_signal_now)(uint32_t mesh,float& level,float rgb[3])=nullptr;
 
@@ -166,7 +166,7 @@ constexpr uint32_t prop_light_tpage=0x124;
 constexpr int prop_flame_u=0,prop_flame_w=16,prop_flame_h=32;     // a candle flame, base at the bottom
 constexpr int prop_halo_u=16,prop_halo_w=32,prop_halo_h=32;       // a soft round glow
 constexpr int prop_ember_u=48,prop_ember_w=32,prop_ember_h=16;    // embers behind a grate, hottest low
-// D41S: a neutral halo (tinted by the vertex colour: glows at flames and
+// D41S: a neutral halo (tinted by the vertex color: glows at flames and
 // missiles) and a black semi-transparent patch (planar model shadows, drawn
 // with prop_shade_tpage: the same page in mode 0, half the background).
 constexpr int prop_white_halo_u=80,prop_white_halo_w=32,prop_white_halo_h=32;

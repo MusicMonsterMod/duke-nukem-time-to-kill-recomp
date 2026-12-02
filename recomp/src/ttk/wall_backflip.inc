@@ -110,7 +110,7 @@ static void wall_backflip_jump(CPUState* cpu) {
 // face, so the airborne sweep 0x8007a98c reports it as floor (result 2) on
 // the first update, even while he moves away from it, and the handler lands
 // him with no rise (horizontal step only, 0x80054c04 picks a landing pose);
-// the next ground step slides him again. The jump felt cancelled.
+// the next ground step slides him again. The jump felt canceled.
 // Pressed as the slide reaches the bottom of the face, the handler has
 // already started the fall and the original 98 is only a fall in the jump
 // pose; Modern gives it the slope jump's rise.

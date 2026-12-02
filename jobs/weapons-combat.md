@@ -10,7 +10,7 @@ from the board on 2026-11-10 (D58), one section per job in ID order.
 ### D38 - Play the piano with E
 
 **Status: Done (user-accepted; closeout authorized 2026-10-29).** Selected 2026-10-29; revised to the user's
-`research/music/pianobag.wav` and a piano-centred audible radius. Finish
+`research/music/pianobag.wav` and a piano-centered audible radius. Finish
 loudness, dynamics and decay while preserving the supplied performance. On successful Modernized piano use,
 play the performance while preserving the native animation. Authenticate the
 current slot-5 object and interaction; prevent repeated/overlapping starts,
@@ -33,13 +33,13 @@ with recorded hashes/measurements, build and audio regressions, a private
 check of the saloon piano in a copy of UI slot 9 and the user's listening
 playtest.
 
-### D39 - Screen flash framework (Duke3D palfrom-style coloured flashes)
+### D39 - Screen flash framework (Duke3D palfrom-style colored flashes)
 
 **Status: Done (D39A-D39G accepted 2026-11-03; [note 370](documentation/370-d39-screen-flash-framework.md)).**
 User, 2026-11-03: the project should be able to make any damage or explosion
-flash it wants and fully own the feature. Own coloured full-screen
+flash it wants and fully own the feature. Own colored full-screen
 flashes the way EDuke32's `palfrom <intensity> <r> <g> <b>` does: an
-instant tint toward a colour at intensity/64 that fades by one step a 30 Hz
+instant tint toward a color at intensity/64 that fades by one step a 30 Hz
 tic, over the world, weapon, HUD and text. D08G7 drew its flash as PS1 GPU
 commands, which only approximate a variable mix (bright blues went purple)
 and stepped at the game tick (staggered at 180 Hz). The renderer is ours, so
@@ -56,20 +56,20 @@ copies only): drive a few flashes (a test CON or the console: pickup
 flashes in a row), capture frames and measure the curve. Record: decrement
 per tic, the >63 hold, whether a new flash replaces or keeps the stronger,
 the 2-tic peak, the blend (linear per channel in 6-bit palette units), what
-is tinted (HUD, text, menus). Clean room: behaviour only, no engine code.
+is tinted (HUD, text, menus). Clean room: behavior only, no engine code.
 **Acceptance:** a measured table in note 370 that D39B/C implement.
 
 #### D39B - Polymorph present tint
 
 **Status: Done (user-accepted; closeout authorized 2026-11-03; [note 370](documentation/370-d39-screen-flash-framework.md); no in-game trigger until D39C). Dependencies: D39A.** A framework capability in
 `recomp/psxrecomp` (export with `export_runtime_patch.py`, verify against
-the clean pin): a final full-frame mix(frame, colour, weight) pass on the
+the clean pin): a final full-frame mix(frame, color, weight) pass on the
 presented image, for the live present and render-replay redraws, with the
 weight evaluated per present from the flash state and the interpolated game
 time so the fade is smooth at 120/180/240 Hz (optional Duke3D 30 Hz steps).
 Settle the layer (before or after host overlays such as the inventory box and
 OSD). Never on menus, loading screens, FMV or the pause screen beyond what
-the spec says. **Acceptance:** exact colour against the spec on captures,
+the spec says. **Acceptance:** exact color against the spec on captures,
 smooth measured fade at 60/120/180 Hz, savestates and redraws consistent, no
 cost when idle, Vanilla and Classic unchanged.
 
@@ -80,7 +80,7 @@ with palfrom units and rules, state in guest mod memory (D08G7's word or a
 small versioned record), a developer console command (`flash 48 63 63 63`),
 debug JSON, and an OPTIONS / profile setting Screen Flashes On / Reduced /
 Off (accessibility, D21). **Acceptance:** native tests of the rules; console
-flashes match D39A captures; option persists. User, 2026-11-03: a colour
+flashes match D39A captures; option persists. User, 2026-11-03: a color
 flash should be issued from the console, as the user recalled EDuke32 allowing.
 D39A found EDuke32 itself has none (`palfrom` at its
 OSD: "unknown command or cvar"), so the console command takes palfrom
@@ -100,13 +100,13 @@ the text and the 50% pain grunt. **Acceptance:** user's playtest against
 Duke3D-style flashes (shots and fire red, explosions strong red, freeze blue,
 shrink/expand magenta, toxic gas, falls), not while god mode or the steroid
 shield cancels the hit. Survey the damage types first. **Acceptance:** each
-mapped type flashes as specified; no flash for cancelled hits; Vanilla
+mapped type flashes as specified; no flash for canceled hits; Vanilla
 unchanged; user's playtest.
 
 #### D39F - Pickup and explosion flashes
 
 **Status: Done (user-accepted; closeout authorized 2026-11-03; [note 370](documentation/370-d39-screen-flash-framework.md), D39F section; pickups only; the user removed the explosion flashes, left for D41). Dependencies: D39C.** Pickups through `0x80081a48`
-(item 16 0 32, weapon 32 0 32, armour 24 0 32), and explosions: survey the
+(item 16 0 32, weapon 32 0 32, armor 24 0 32), and explosions: survey the
 explosion and effect spawns (e.g. `0x8006d594`, `0x80070f7c`) and add a white
 flash scaled by size and distance for big blasts (the user's own EDuke32
 mods flash white on big explosions). **Acceptance:** pickups and blasts
@@ -116,7 +116,7 @@ flash as specified; user's playtest.
 
 **Status: Done (user-accepted; closeout authorized 2026-11-03; [note 370](documentation/370-d39-screen-flash-framework.md), D39G section). Dependencies: D39C.** Decision (user, 2026-11-03): no god-mode flash on Classic; the D08G7 quads are removed; the D35J5 frozen quads stay. Classic is frozen (2026-11-01): decide
 between the D08G7 PS1-quad approximation and no flash, behind the same API.
-**Acceptance:** Classic shows the chosen behaviour without regressions.
+**Acceptance:** Classic shows the chosen behavior without regressions.
 
 ### D49 - Shots in step with the gun (energy beam lags the aim)
 
@@ -276,7 +276,7 @@ D10H9.
 **Status: Done (user-accepted 2026-11-08; [note 421](documentation/421-d49c-beam-animated-per-redraw.md); user report 2026-11-08, D49A acceptance: the beam itself looks animated at a lower frame rate than the rest of the game runs at the high AUTO setting; the user is unsure whether it is real). Dependencies: D49.**
 At 120/180 Hz the energy beam looks good and stays on the gun (D49) with its
 glow on its end (D49A), but its own look (texture scroll, flicker, width or
-colour pulse, or the beam being respawned every game tick) may only change
+color pulse, or the beam being respawned every game tick) may only change
 at the game's tick rate while the rest of the picture is interpolated or
 redrawn at the display rate. First establish whether it is real: capture the
 beam at 180 and 120 Hz in first person (still and turning) and compare
@@ -326,7 +326,7 @@ turns, 180 and 120 Hz), then make smoke and hole agree without bringing back
 the D49A lag: for example move the new decal with its puff by the same view
 change, shorten or reshape the settle, or anchor the puff to the hole once
 the view change is small. Drawing only; hits, decals' real placement, damage,
-D49/D49A beam behaviour, 60 Hz, third person and Vanilla unchanged. Test:
+D49/D49A beam behavior, 60 Hz, third person and Vanilla unchanged. Test:
 private copy of UI slot 8, pistol then shotgun, rapid fire at a wall face
 while moving and turning quickly. Acceptance: user playtest of the same.
 
@@ -467,7 +467,7 @@ step-back toward the eye when the line would leave more than 20 deg off the
 view or meet the world short of the point (looking down 36 deg the bolt
 grazed the floor and struck 30-90 units past the crosshair point; now 1
 unit). After: taps 0.03 deg (barrel 1 unit off the line), held 0.27, turning
-0.91 (the view moving after the shot, D49D's EDuke32 behaviour); 60 Hz 0.04
+0.91 (the view moving after the shot, D49D's EDuke32 behavior); 60 Hz 0.04
 and 0.30. Option 4 was needed: slot 7's yaw of -26 put the barrel 30.4 deg
 off the bolts' line on screen. The Laser Gatling now has its own tilt
 (-12, -8.8, 16): slot 7's pose turned in by yaw alone, keeping the accepted
@@ -593,7 +593,7 @@ user considers HITSCAN the right auto aim setting for this game.
   weapon in the HITSCAN list (the manual names the Gatling Gun, key 4).
 - The auto aim (`duke_aim`) picks only enemies by cone, depth and a vertical
   screen test, then aims at the candidate's point after two traces:
-  - a live enemy: its aim centre `+0xec`, which the game writes only when the
+  - a live enemy: its aim center `+0xec`, which the game writes only when the
     enemy is drawn (note 586 section 1), so a point can be stale;
   - a D17BF4 sleeping copy (a horde stand-in): a point from its row
     (`far_copy_targets`), accepted when each trace reaches it or ends on a
@@ -612,7 +612,7 @@ user considers HITSCAN the right auto aim setting for this game.
 2. A stand-in accepted through its wall rule while embedded in geometry.
 3. The D49F barrel start and step-back combined with an auto-aim point far off
    the view.
-4. The original game's own target lock or projectile behaviour for this weapon
+4. The original game's own target lock or projectile behavior for this weapon
    still acting with Modernized auto aim.
 
 **Research first.** Reproduce with the developer aim trace (`DNTTK_AIM_TRACE`,
@@ -637,7 +637,7 @@ stand-in, its aim point and position).
   rows 1, 2, 3, 26, 27, 29, 30 in normal play).
 - Cause 1: `far_copy_targets` aimed at the stand-in's position +4 minus its
   bounding radius +0x5a (1022 for a pig cop), taken as the body's middle. +4
-  is already the body's centre height: live pig cops' aim centre +0xec is
+  is already the body's center height: live pig cops' aim center +0xec is
   121-124 units above it (measured), Duke's eye 293 above his. The point sat
   about 900 units above the body, over the head of a near stand-in.
 - Cause 2: in horde mode a round wakes only the first copy along its path,
@@ -645,7 +645,7 @@ stand-in, its aim point and position).
   its bounding radius) counted as first: the aimed copy stayed asleep and the
   bolt passed through it into the floor or wall behind.
 - Fix (Modernized only; stand-ins and AUTO AIM exist only there): the
-  stand-in's point is its own aim centre +0xec once the renderer has drawn it
+  stand-in's point is its own aim center +0xec once the renderer has drawn it
   (copies never move), else its position. Auto aim's "trace ends on a wall
   inside the body" rule uses the game's body size (`far_body_radius`, 576
   for a pig cop) instead of the 1022 bounding radius. A round auto aimed at a
@@ -656,11 +656,11 @@ stand-in, its aim point and position).
   bodies about 1,000 units away, lower than the eye), none above; each aimed
   stand-in woken by its own shot, the round's line check meets that enemy, no
   world impact after any auto aimed shot. Regular Gatling (record 7): aim at
-  aim centres. No horde, level 9 room 25 (242 shots) and Holy Terror near the
+  aim centers. No horde, level 9 room 25 (242 shots) and Holy Terror near the
   first stand-in group (245 shots): auto aimed shots all at live pig cops'
-  aim centres, none off target; neither spot reproduced the report.
+  aim centers, none off target; neither spot reproduced the report.
 - Holy Terror's final room fight is not set up yet (no landmark for that
-  room): live-enemy causes there (stale aim centres, hypotheses 1, 3, 4) are
+  room): live-enemy causes there (stale aim centers, hypotheses 1, 3, 4) are
   not ruled out. HITSCAN keeps the Laser Gatling.
 - Tests: Python 294 OK (2 skipped), `ttk-aim-test` (stub updated for the new
   `far_copy_targets` argument), `ttk-controls-test`, `ttk-input-test` pass.
@@ -698,7 +698,7 @@ cause of the detached entry is not reproduced.
 
 **Work log (2026-12-01, third report, Needs playtest).** The user reported
 that auto aim moved shots to the body, so head shots were impossible. D10H3
-aimed an enemy already under the crosshair at its body centre +0xec too.
+aimed an enemy already under the crosshair at its body center +0xec too.
 Now an enemy under the crosshair (the crosshair ray's actor, targetable and
 hostile) keeps the crosshair's own point; auto aim only searches when the
 crosshair meets no enemy (`crosshair_enemy_shots` in the aim JSON; developer
@@ -706,7 +706,7 @@ crosshair meets no enemy (`crosshair_enemy_shots` in the aim JSON; developer
 a pinned pig cop (test mover, damage log), Desert Eagle, crosshair swept up
 its body: rounds meeting it 374-394 units above its position (its head point
 +0xdc at 373) took 1,874 health, elsewhere (308, 357, 492) 468, about four
-times; the body centre (124 above) never reached the head. Manual updated
+times; the body center (124 above) never reached the head. Manual updated
 (Auto aim).
 
 **Closeout (2026-12-01, Done).** User accepted the three fixes after play. Holy Terror's final room was not separately reproduced; the revive's detached list entry keeps its developer trace for a recurrence.
@@ -966,7 +966,7 @@ Acceptance: user playtest of switching to and from the RPG.
 
 ### D63B - Purpose-built first-person RPG launcher (option D)
 
-**Status: Cancelled 2026-11-29, no action necessary (the user judged the Blender version unnecessary). Dependencies: D63A.** The second half
+**Status: Canceled 2026-11-29, no action necessary (the user judged the Blender version unnecessary). Dependencies: D63A.** The second half
 of the user's choice of D63A option E (beginning with B): a new eye-view RPG launcher built in Blender to
 the accepted style guide ([note 265](../documentation/265-native-mesh-art-style.md))
 with gloved hands, for example a heft from low right onto the shoulder line,

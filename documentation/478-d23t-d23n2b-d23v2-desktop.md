@@ -58,7 +58,7 @@ view.t), no draw when any |d| >> 16 is set); `0x8002dce0` projects the
 vertices three at a time into 8-byte records (SXY, SZ >> 2, then the flags
 in the high half: 2 left, 1 right, 4 top, 8 bottom, 0x10 near, 0x20 far,
 against context +0..+0xa, the padding records too); `0x8002d848` walks the
-faces (flag words +4, indices +8, colours +0x10, uvs +0x18; 1-4 corners
+faces (flag words +4, indices +8, colors +0x10, uvs +0x18; 1-4 corners
 from the top flag bits; culls 0x400 any corner 0x30, 0x800 shared flags,
 0x200 NCLIP < 2 or > 120000) and calls 17 emitters (`0x8002c028`-
 `0x8002d2cc`) whose packets take the records' SXY in standard GP0 layout
@@ -80,15 +80,15 @@ clip rectangle) projects grid vertices (x = box +8 + 0x400 i, y = box +10 +
 into 16-byte records (SXY, SZ, flags: 1/2/4/8 against the rectangle, 0x10
 SZ < H/2 read through the hooked `0x800b4d2c`, 0x20 SZ > context +0x74), one
 row ahead and then row by row; a tile is skipped on shared flags, any 0x10
-or s3 = (SZ sum) >> 4 over 0x4000; else an FT4 with the type's colour or,
-past context +0x6c, DPCS toward the far colour (`0x800b4dd0`) unless
+or s3 = (SZ sum) >> 4 over 0x4000; else an FT4 with the type's color or,
+past context +0x6c, DPCS toward the far color (`0x800b4dd0`) unless
 `*0x800c3d28`; linked by the ordering-table add `0x8002bc18` at s3 >> 3
 (key clamped to 0-0x7ff, the same buckets). Both water passes set the GTE
 per room with `0x80029660` (camera, room): the camera's view rows, TR
 ApplyMatrixLV(view, room - eye), as `0x800292a0` without a matrix. In the
 copy: the room transform at the box hook, each triple's positions and
 depths at its first vertex's hook, each flag after its vertex's hook (the
-game's flag stores not replayed), each tile's corners, colour and key before
+game's flag stores not replayed), each tile's corners, color and key before
 its hook, every `0x8002bc18` link in host code.
 
 **Piece 11 (bit 16384): room transforms.** Every `0x80029660` the source

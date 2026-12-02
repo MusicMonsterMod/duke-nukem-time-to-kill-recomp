@@ -4,7 +4,7 @@ Job: [D08K4](../MODERNIZATION_JOBS.md). Status: Done (user-accepted 2026-10-22; 
 (2026-10-22): the options should be vanilla (roll) or modern crouch walking,
 with modern crouch the default, for precise combat movement.
 
-## Behaviour
+## Behavior
 
 - **CROUCH: MODERN** (default; profile schema 39 `crouch`, `run.py --crouch`,
   OPTIONS > ADVANCED > MOVEMENT, live): hold crouch (LCtrl) and a direction to
@@ -104,10 +104,10 @@ itself (a stiff, wide straddle from behind).
   per frame the hips height, torso direction, ankle paths relative to the hips
   and foot rotations relative to standing, in leg lengths, axes mapped to the
   game's. No mesh or source bone data is kept. (The import carries a 0.01
-  scale; bone matrices are orthonormalised before the deltas.)
+  scale; bone matrices are orthonormalized before the deltas.)
 - `ttk_crouch_walk.py` retargets it: resampled at even steps of planted-foot
   travel (the host advances the phase with distance), the ankles on the
-  captured paths (leg-length scaled, recentred to Duke's stance width, the
+  captured paths (leg-length scaled, recentered to Duke's stance width, the
   stride scaled to a 640-unit cycle; the capture's own cycle is 658), feet
   rolling as captured (the ankle lifted where Duke's longer foot would put the
   toe through the floor), the pelvis at 300 with the capture's bob and torso

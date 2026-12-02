@@ -157,7 +157,7 @@ slot. These are different evidence categories.
 
 `summarize_weapon_aim.py RUN --output JSON` correlates launch vectors, original
 flight segments and original collision-consumer impact positions. It reports
-errors geometrically, without labelling every target discrepancy a failure:
+errors geometrically, without labeling every target discrepancy a failure:
 near cover, moving actors and original ballistics can legitimately intervene.
 See [D07 contracts and coverage](21-modern-weapon-aiming.md).
 
@@ -386,7 +386,7 @@ wall-clock based); `cadence.sh RATES...` prints present intervals, image
 shares, guest rate and underruns; `slotscan.sh SLOTS...` (with `R=RATE`)
 prints redraw coverage, cadence, guest work and pacer slack per savestate slot.
 `tools/local/reduce_icon_15col.py SOURCE OUTPUT` (D08A4) reduces a 16x16 icon to
-15 colours plus transparent for a 4bpp HUD cell (k-means in PSX 15-bit colour,
+15 colors plus transparent for a 4bpp HUD cell (k-means in PSX 15-bit color,
 no dither, deterministic; needs Pillow). It made `hud-steroids-15col.png`.
 
 `mipsdis.py LO HI` disassembles static game code from the generated C (venv
@@ -770,7 +770,7 @@ that lasts one image. `present_shot` with `count` and a path holding one
 (8-byte width/height header, then RGB rows top-down) and keeps the game at
 pace; PNG bursts stall it. Poll `present_shot_seq` until it has advanced by
 `count`. `recomp/analysis/d17bo/flick.py <dir>` (local lab) scores images
-that differ from both neighbours while the neighbours match.
+that differ from both neighbors while the neighbors match.
 
 Developer switches from the same job: `DNTTK_EXACT_ORIGIN=0` (static props
 find their D41P floor from the view's snapped origin, as before) and
@@ -796,8 +796,8 @@ savestate loads). Both lab tools run another tree's executable from
   `DNTTK_VIEWMODEL_DEPTH=0` paints the held weapon by mean depth alone
   instead of depth-testing it in its own slice (A/B).
 - Lab hole detector: `DNTTK_VIEWMODEL_CULL=mark` draws the faces the held
-  weapon still culls first, in a colour encoding the face record, so visible
-  colour means the background shows through; `=both` draws it two-sided;
+  weapon still culls first, in a color encoding the face record, so visible
+  color means the background shows through; `=both` draws it two-sided;
   `DNTTK_VIEWMODEL_CULL_LOG=1` prints culled faces per mesh on change.
 - `recomp/analysis/d36o/` (local): `probe.py` cases `survey`, `gestures`,
   `eseq2`, `posesweep`, `models`, `walkburst`, `turnfast`, `burst`, `wall`; `meshdump.py` (a mesh from RAM over the

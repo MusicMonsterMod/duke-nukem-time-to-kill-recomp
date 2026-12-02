@@ -13,7 +13,7 @@
 // frame's rest-pose muzzle: with the shotgun, about 250 units up and 250 to
 // Duke's left, at the shoulder. The fire pose is drawn the same frame, so
 // held shots (gun already up) are right. Vanilla does the same (original
-// behaviour, lab note 422).
+// behavior, lab note 422).
 //
 // Modernized: the gun call notes the muzzle it saw and the effects already
 // alive; when Duke's draw has written the new muzzle (the 0x80032bd8 entry

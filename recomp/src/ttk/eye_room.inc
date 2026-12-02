@@ -34,7 +34,7 @@ static bool eye_room_inside(uint32_t a,const int32_t eye[3]) {
     return true;
 }
 // The eye has gone through one of the room's portals: it is on the far side
-// of the opening's plane (the side away from the room's box centre, towards
+// of the opening's plane (the side away from the room's box center, towards
 // the target's) and within the opening's extent widened by 128 units across
 // it (along its normal by the distance past it), and the
 // target's box holds it. Room boxes overlap (a lower room's box can reach

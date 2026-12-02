@@ -23,7 +23,7 @@ about 10-11 units in its wall (D17AC). Two paths draw it:
 `recomp/src/ttk/near_clip.cpp`:
 
 - The allowance is one function, `prop_contact_shift(d, phone_back)`, used by
-  both host pieces and scene depth. Host-piece behaviour is unchanged.
+  both host pieces and scene depth. Host-piece behavior is unchanged.
 - `scene_depth_begin` records whether the mesh is a non-actor object mesh
   (the same set whose host pieces get the allowance) and whether it is the
   verified payphone shape at the static-prop caller (the existing D17AC
@@ -34,11 +34,11 @@ about 10-11 units in its wall (D17AC). Two paths draw it:
   `1 - shift/d`, so the packet's depth matches what its host piece would get.
   The rear panel is the FT4 packet whose corners match phone vertices
   0,4,2,6. Warped quads, like host pieces, get no allowance.
-- Packets, ordering slots, UVs, colours and perspective weights are
+- Packets, ordering slots, UVs, colors and perspective weights are
   unchanged. World meshes, actors, Duke's body, the first-person layer, sky,
   translucent packets and Vanilla are unchanged.
 - Developer comparison: `DNTTK_SCENE_PROP_CONTACT=0` restores exact depth for
-  prop packets (the D17AE behaviour). `DNTTK_PHONE_BACK_DEPTH=0` and
+  prop packets (the D17AE behavior). `DNTTK_PHONE_BACK_DEPTH=0` and
   `DNTTK_PROP_CONTACT` now apply to both paths.
 
 No framework, generated C or asset changes.

@@ -45,7 +45,7 @@ Reproduced offscreen (120 Hz, 4x, first person, private card copies, port
    triangle B was bumped by +1.
 3. **Source of the bump.** `gpu_uv.h` `psx_uv_tri_mirror_offset` (used by GL
    and VK) is the Beetle/parallel-psx compensation for X/Y-flipped 2D sprites
-   on centre-sampled rasterizers. For each triangle it checks the integer
+   on center-sampled rasterizers. For each triangle it checks the integer
    screen corners. If the mapping is axis-aligned (U depends on x only) and
    decreasing, it adds +1 to U and tightens the sampled range.
    - A world-wall triangle that contains a whole vertical wall edge (two
@@ -137,7 +137,7 @@ player's current files; the player's files were never used.
 - Not investigated in this pass:
   - Polygons still on the original subdivided path (`subdivided_kept`,
     0-127 per run in D17N).
-  - The 1/64-texel centre-sampling offset on mirrored 3D mappings, now
+  - The 1/64-texel center-sampling offset on mirrored 3D mappings, now
     uncompensated. It is below a texel and uniform, so it can't produce a
     seam.
   - Texel aliasing (shimmer) of distant high-contrast textures, which is

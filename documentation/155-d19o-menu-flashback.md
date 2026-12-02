@@ -123,7 +123,7 @@ are no redraws, so the flash cannot occur.
   variable changes (the redraw of the image that first carries the new
   cursor still shows the old highlight). D19C/D19E `screen_ms` counts from
   the variable, so the real press-to-highlight time is about one image
-  longer than those tables say. That is the game's own behaviour and is
+  longer than those tables say. That is the game's own behavior and is
   unchanged.
 - A stall of the host itself still freezes the picture while it lasts.
 

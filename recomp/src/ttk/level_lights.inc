@@ -1,14 +1,14 @@
 // D41D: level light sources (documentation/428-d41d-level-lights.md).
 //
-// Time to Kill paints its lamps, signs and neon into vertex colours and has no
+// Time to Kill paints its lamps, signs and neon into vertex colors and has no
 // light entities. Here each level can have a list of real lights ("lamps"),
 // kept in a text file we author (recomp/assets/lights/levelNN.lights, like
 // Duke-RT's LIGHTOVR or DarkPlaces' .rtlights) and drawn by the D41A per-pixel
 // path on top of the painted light, so walls, props, enemies and Duke pick up
-// the colour of the neon they pass. Included by modern_controls.cpp after
+// the color of the neon they pass. Included by modern_controls.cpp after
 // dynamic_lights.inc; Modernized Polymorph with DYNAMIC LIGHTS only.
 //
-// - Lamps: position, colour, radius, strength and a style (steady, flicker,
+// - Lamps: position, color, radius, strength and a style (steady, flicker,
 //   pulse, candle, strobe, broken), animated at the game tick.
 // - Per image: the nearest lamps to Duke (up to level_lamp_max) among those
 //   whose rooms are shown (room gate below), so a lamp lights its walls seen
@@ -19,21 +19,21 @@
 // - Scan: the painted-light peaks of the level's rooms (room table
 //   0x800da454, 88-byte rooms, origin +0, pieces +0x40 / count +0x32; piece =
 //   world mesh: +0x14 vertex count, +0x1c 8-byte vertices, x/z grid byte <<
-//   10, y byte << 7, RGB word) clustered into coloured lamp candidates.
+//   10, y byte << 7, RGB word) clustered into colored lamp candidates.
 // - Editor: backtick console "lamp ..." (lamp_console_command). Edits apply at
 //   once; "lamp save" writes the level's file.
 // - D41D1 wave style: the game's own animated light. A world vertex whose
-//   colour-index byte has bit 4 is darkened by the light table entry its
-//   colour word's top byte (0-31, a phase) selects from the pointer at
+//   color-index byte has bit 4 is darkened by the light table entry its
+//   color word's top byte (0-31, a phase) selects from the pointer at
 //   ctx+0x68 (0x800d67a8), which steps one entry a game tick through a
 //   64-entry wave (level 0: 3072 * |sin(pi k / 32)|, 0x800da350). A wave lamp
 //   follows that same entry live: "wave:P:D" is phase P, depth D (1 = as
-//   deep as the original vertex light), normalised so its average stays its
+//   deep as the original vertex light), normalized so its average stays its
 //   strength. The scan gives it to clusters whose phases agree.
 // - D41D1 sign scan: static props (object kind 1, mesh +0x44 in the object
-//   renderer layout) whose textures are bright and strongly coloured (EXIT
+//   renderer layout) whose textures are bright and strongly colored (EXIT
 //   signs, neon, lit panels; texels read from VRAM through their CLUT) get a
-//   lamp just in front of the glowing faces, in the glow's colour.
+//   lamp just in front of the glowing faces, in the glow's color.
 //
 // File format, one lamp per line ('#' starts a comment):
 //   x y z  r g b  radius  strength  style  [# note]
@@ -43,7 +43,7 @@
 // H (lamps with other hitags flash apart), lit shade ON (+0..15 a flash),
 // unlit shade OFF; "duke" alone is duke:0:0:20, the EDuke32 tutorial's.
 // D55: signal follows the animated texture of the lamp's prop (traffic
-// lights): the colour and brightness of the frame the game shows now.
+// lights): the color and brightness of the frame the game shows now.
 // D54: the note's "prop TYPE x y z" entries name the props the lamp belongs
 // to; it goes out when they break (prop_state.h).
 // (Standard headers are included at the top of modern_controls.cpp.)
@@ -145,8 +145,8 @@ static unsigned level_lamp_listing_level=~0u;
 
 static inline double lamp_ss(double a,double b,double x) {const double t=std::clamp((x-a)/(b-a),0.0,1.0);return t*t*(3-2*t);}
 static void signal_cache_clear();
-static std::vector<std::array<float,3>> signal_last;   // D55: per lamp, the colour last shown (held while it dies)
-// D55A: per lamp, this tick's signal colour and brightness (every signal
+static std::vector<std::array<float,3>> signal_last;   // D55: per lamp, the color last shown (held while it dies)
+// D55A: per lamp, this tick's signal color and brightness (every signal
 // lamp, near Duke or not: the bake lights them all); -1 not read yet.
 static std::vector<std::array<float,4>> signal_state;
 static std::string level_lamps_dir() {
@@ -365,7 +365,7 @@ static float lamp_wave_value(const LampWave& w,int phase,float depth) {
 // (pointer at 0x800c5780, 12 bytes a frame). The traffic lights: 2 frames of
 // 600 ms, one dark and one lit (217 amber, 216 red, in opposite phase).
 // A signal lamp reads its standing prop's animated faces each game tick:
-// colour from the lit texels of the frame shown now, brightness against the
+// color from the lit texels of the frame shown now, brightness against the
 // animation's brightest frame, so a dark frame is a dark lamp. Any prop
 // whose frames flash gets this from the sign scan, whatever its type.
 struct SignalFace {uint32_t t1,t2,t3;unsigned nc;double area;};
@@ -413,7 +413,7 @@ static const std::vector<SignalFace>& signal_mesh_faces(uint32_t mesh) {
     return out;
 }
 // The glow of one face in one frame (s1, s2): the sign scan's emitter rule
-// (bright, strongly coloured texels) and its dominant hue, texels read from
+// (bright, strongly colored texels) and its dominant hue, texels read from
 // VRAM through the frame's CLUT. Cached: frames repeat.
 static const SignalGlow& signal_face_glow(const SignalFace& f,uint32_t s1,uint32_t s2) {
     const std::array<uint32_t,5> key{f.t1,f.t2,f.t3,s1,s2};
@@ -497,7 +497,7 @@ static double signal_face_peak(uint32_t entry,const SignalFace& f) {
     }
     return signal_peaks[key]=peak;
 }
-// Now: level 0-1 against the brightest frame, and the lit colour.
+// Now: level 0-1 against the brightest frame, and the lit color.
 static bool signal_now(uint32_t mesh,float& level,float rgb[3]) {
     double e=0,peak=0,c[3]={0,0,0};
     for(const SignalFace& f:signal_mesh_faces(mesh)) {
@@ -533,8 +533,8 @@ static bool signal_mesh_flashes(uint32_t mesh) {
     return any && hi>0 && lo<=hi/10;
 }
 static uint32_t signal_cache_loads=~0u;
-// D55A: a signal lamp's colour and brightness this tick (signal_state),
-// applied to the colour and level of a lamp being published.
+// D55A: a signal lamp's color and brightness this tick (signal_state),
+// applied to the color and level of a lamp being published.
 static void signal_lamp_now(unsigned i,float rgb[3],float& e) {
     if(i>=signal_state.size() || signal_state[i][3]<0) return;
     const auto& st=signal_state[i];
@@ -624,7 +624,7 @@ static unsigned level_lamps_publish(PSXModLight* out,unsigned room) {
     // D55A: every signal lamp's frame, read here once a tick for the live
     // lamps below and for the bake's lamp levels (lamp_bake_levels), which
     // light every lamp, not only the nearest. Before, the bake took the lit
-    // colour without the brightness: baked traffic lights never went dark.
+    // color without the brightness: baked traffic lights never went dark.
     if(signal_state.size()!=level_lamps.size()) signal_state.assign(level_lamps.size(),{-1,-1,-1,-1});
     if(signal_last.size()!=level_lamps.size()) signal_last.assign(level_lamps.size(),{-1,-1,-1});
     for(unsigned i=0;i<level_lamps.size();++i) {
@@ -641,7 +641,7 @@ static unsigned level_lamps_publish(PSXModLight* out,unsigned room) {
             if(level>0.05f) signal_last[i]={rgb[0],rgb[1],rgb[2]};
             st={rgb[0],rgb[1],rgb[2],level};
         } else if(l.standing==0) {
-            // Broken: the colour last shown, sputtering out (D54).
+            // Broken: the color last shown, sputtering out (D54).
             const auto& c=signal_last[i][0]>=0 ? signal_last[i] : std::array<float,3>{l.rgb[0],l.rgb[1],l.rgb[2]};
             st={c[0],c[1],c[2],1.0f};
         }   // props not readable this tick: hold the last state
@@ -653,7 +653,7 @@ static unsigned level_lamps_publish(PSXModLight* out,unsigned room) {
         const LevelLamp& l=level_lamps[near[j].i];
         float rgb[3]={l.rgb[0],l.rgb[1],l.rgb[2]};
         float e=l.k*lamp_level_value(l,wave,near[j].i);
-        // D55: a signal lamp shows its prop's frame (colour and brightness).
+        // D55: a signal lamp shows its prop's frame (color and brightness).
         if(l.style==lamp_signal) signal_lamp_now(near[j].i,rgb,e);
         e*=(float)level_lamp_cut_fade(near[j].d,cut,level_lamp_fade);
         e*=level_lamp_monitor_scale(l);   // D53F
@@ -672,9 +672,9 @@ static unsigned level_lamps_publish(PSXModLight* out,unsigned room) {
 
 // Painted-light scan: vertices at or above the brightness threshold are
 // clustered (2560 on the floor plane, 4096 in height), clusters of the same
-// room and a similar colour within 6000 merge, and each room keeps its three
-// largest. A candidate sits at the cluster's weighted centre on the floor
-// plane, 65% of the way up its room column, coloured by the cluster's mean.
+// room and a similar color within 6000 merge, and each room keeps its three
+// largest. A candidate sits at the cluster's weighted center on the floor
+// plane, 65% of the way up its room column, colored by the cluster's mean.
 struct ScanVert {double p[3];int c[3];int lum;unsigned room;bool wave;int phase;};
 // wx/wy: the summed unit phasors of the cluster's wave vertices (nw of them).
 struct ScanCand {double p[3];double rgb[3];double radius;unsigned room,n;double wx=0,wy=0;unsigned nw=0;};
@@ -764,18 +764,18 @@ static std::vector<ScanCand> level_lamps_scan(int threshold) {
 // renderer layout: +6 vertex count, +0x10 8-byte vertices, +0x14 polygon
 // groups) are walked from the room object lists (+0x48, +0x4c). Each
 // textured face's texels (UV box, through its CLUT) are scored as emitters:
-// bright (max 0.75-0.95) and strongly coloured (saturation 0.6-0.9), stricter
+// bright (max 0.75-0.95) and strongly colored (saturation 0.6-0.9), stricter
 // than the shader rule that keeps them crisp, so sand, wood and first-aid
 // boxes are left out. Line art on a dark ground (neon outlines: at least 40%
 // of the face's texels darker than 0.2) counts three times its emitter
-// fraction, as the tubes light the whole panel. The lamp's colour is the
+// fraction, as the tubes light the whole panel. The lamp's color is the
 // sign's dominant hue: lit texels (max 0.6-0.9, saturation 0.3-0.6, looser
 // than the test) in 12 hue bins weighted by face area, the strongest bin and
-// its two neighbours averaged (the club's pink neon over its yellow bulbs).
+// its two neighbors averaged (the club's pink neon over its yellow bulbs).
 // A prop whose glowing area (face area x emitter
 // fraction) reaches sign_min_glow gets one lamp sign_offset in front of its
 // glowing faces (outward = minus the corner cross product: TTK's faces wind
-// that way, 3104 of 3462 closed-model faces on level 0), in their colour.
+// that way, 3104 of 3462 closed-model faces on level 0), in their color.
 // Neon signs are never lit: a face of neon on a dark ground (40% of texels
 // darker than 0.2, 10% at max 0.7 or more and saturation 0.5 or more, flame
 // hues 12-70 degrees left out) is left out of dynamic light (near_clip
@@ -783,7 +783,7 @@ static std::vector<ScanCand> level_lamps_scan(int threshold) {
 // the prop (a control panel beside its screen, the bar's shelves)
 // takes light like any prop. Its lamp still lights the room around it; no
 // light falls on its letters, which the D41D per-texel rule cannot hold when
-// the neon is stored dim and brightened by the corner colour (the club's
+// the neon is stored dim and brightened by the corner color (the club's
 // inner Bootylicious sign, type 51; user report, UI slot 7). Lanterns,
 // torches and lit panels still take light (animated faces never count).
 // Pickups (type flag 0x20000000) are skipped. Animated faces (neon that
@@ -841,7 +841,7 @@ static std::vector<SignCand> level_lamps_signs(std::vector<uint32_t>* neon=nullp
             if(mx<0.2) t.dark+=1;
             if(!c) continue;
             if(mx>=0.7 && (mx-mn)/mx>=0.5) {
-                // Flame colours (orange to yellow, hue 12-70 degrees) are lanterns
+                // Flame colors (orange to yellow, hue 12-70 degrees) are lanterns
                 // and torches, not neon.
                 const double d=mx-mn,hue=mx==r?std::fmod(60*(g-b)/d+360,360.0):mx==g?60*(b-r)/d+120:60*(r-g)/d+240;
                 if(hue<12 || hue>70) t.neon+=1;
@@ -858,8 +858,8 @@ static std::vector<SignCand> level_lamps_signs(std::vector<uint32_t>* neon=nullp
         }
         return t;
     };
-    // Per mesh, in model space: glowing area, its weighted centre, outward
-    // direction and colour.
+    // Per mesh, in model space: glowing area, its weighted center, outward
+    // direction and color.
     struct Glow {std::vector<uint32_t> neon;double e=0,animated=0,c[3]={0,0,0},out[3]={0,0,0},col[3]={0,0,0},hw[12]={},hrgb[12][3]={};};
     std::map<uint32_t,Glow> meshes;
     auto mesh_glow=[&](uint32_t mesh)->const Glow& {
@@ -1300,7 +1300,7 @@ static void level_lamp_run(CPUState* cpu,const std::string& cmd) {
     } else if(!std::strcmp(verb,"signs")) {
         const std::vector<SignCand> c=level_lamps_signs();
         const size_t kept=level_lamps_drop_notes("sign ");
-        // A placed lamp (not from a scan) of a similar colour within 2500 of
+        // A placed lamp (not from a scan) of a similar color within 2500 of
         // a sign already lights it: placed lamps win.
         const std::vector<LevelLamp> placed=[&]{std::vector<LevelLamp> v;for(const LevelLamp& l:level_lamps) if(l.note.compare(0,9,"scan room")) v.push_back(l);return v;}();
         size_t skipped=0;
@@ -1511,7 +1511,7 @@ bool lamp_console_command(const char* line,void (*say)(const char*),bool& close)
             "\tlamp move\tthe selected lamp to the crosshair",
             "\tlamp nudge dx dy dz\tthe selected lamp by world units",
             "\tlamp del\tdelete the selected lamp",
-            "LOOK\tlamp color r g b\tits colour (also colour)",
+            "LOOK\tlamp color r g b\tits color (also colour)",
             "\tlamp radius R\tits reach",
             "\tlamp power K\tits strength",
             "\tlamp style S\tsteady flicker pulse candle strobe broken signal, wave [phase] [depth]",

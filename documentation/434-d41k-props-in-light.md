@@ -5,7 +5,7 @@ Status: accepted and closed 2026-11-09 (user accepted).
 Job D41K (stood up from D53, note 432 revisions 2 and 3; selected
 2026-11-09). Report: in Polymorph a dynamic light barely brightens props; a
 green light at strength 25, radius 600 over the LEVEL00 control console only
-greyed the desk top, while the same kind of light lights walls clearly.
+grayed the desk top, while the same kind of light lights walls clearly.
 
 Evidence labels: CONFIRMED (seen in code or in our own measurements),
 INFERRED, UNKNOWN.
@@ -20,12 +20,12 @@ slot 8, UI 9) and the club (file slot 6, UI 7) were used. New developer
 tools:
 
 - `DNTTK_LIGHT_PROBE=1`: the shader's light terms evaluated per lit corner
-  (vertex colour, normal kind, N.L, falloff, gain) summed for world, prop
+  (vertex color, normal kind, N.L, falloff, gain) summed for world, prop
   and actor, per prop mesh, with lit/unlit polygon counts per prop mesh and
   the reason a prop polygon went unlit (sky, glow face, ...), every 120
   images.
 - Console `light at <x> <y> <z> <r> <g> <b> [radius]`: a test light at a
-  world position (colour up to 32), so a prop can be lit from a chosen
+  world position (color up to 32), so a prop can be lit from a chosen
   distance. A `rel F R D` helper in the lab places it from the camera.
 
 Findings:
@@ -34,15 +34,15 @@ Findings:
   `8013f7d8`) carries the lit flag, its world positions and smooth normals;
   white light near its side raises a panel from 25 to 34/43/58/76/96 (8-bit
   mean) at strength 0.5 to 25. Prop corners there are neutral (rgb 128 = 1x).
-- CONFIRMED: strong coloured light washed to grey. The D41A shoulder
+- CONFIRMED: strong colored light washed to gray. The D41A shoulder
   compressed `base + light` per channel above 0.5 toward 1.1, so at strength
   25 every channel saturated equally: green (7.5, 25, 7.5) on the train panel
-  gave (96, 122, 98), against (35, 57, 36) at strength 4. This is the greyed
+  gave (96, 122, 98), against (35, 57, 36) at strength 4. This is the grayed
   desk top reported in D53.
 - CONFIRMED: the shoulder started at the neutral 0.5, where prop corners
   sit, so their light was compressed from its first unit, while dark painted
   walls (world corner mean 0.28 on the subway) took it linearly first; and
-  painted colours above 0.5 were dimmed whenever any light was in the image.
+  painted colors above 0.5 were dimmed whenever any light was in the image.
   Club, level lamps only, against DYNAMIC LIGHTS off: table red 86 -> 95
   (+9), lamp shade 91 -> 101 (+10), floor 20 -> 56 (+36).
 - CONFIRMED: the D41D1 neon rule took whole props out of dynamic light. A
@@ -53,15 +53,15 @@ Findings:
   of 15), light boxes (type 79, 1 of 5) and red lamps (type 170, 8 of 24).
 - Not a cause here: the D41D per-texel emitter rule (a debug view showed the
   whole train as ordinary surface; only yellow hazard stripes count as
-  emitters); the D53 console textures are mostly grey metal. UNKNOWN: the
+  emitters); the D53 console textures are mostly gray metal. UNKNOWN: the
   console itself was not re-measured in place (no save near it).
 
 ## 2. Fix
 
 - Shader (`gpu_gl_renderer.c` `lit_col`, framework patch): the painted
-  colour is kept as it is and only the added light is soft-limited: linear
+  color is kept as it is and only the added light is soft-limited: linear
   to 0.35, then toward +1.0 (2x texture), measured on its brightest channel
-  and applied to all three, so a coloured light keeps its hue. A neutral
+  and applied to all three, so a colored light keeps its hue. A neutral
   prop and a dark wall take the same light; bright painted texels no longer
   dim when a light appears. The emitter rule, falloff, facing and normals are
   unchanged. Unlit and raw-texture triangles are untouched.
@@ -89,7 +89,7 @@ with the two fixes reverted, so both builds take identical `light at`
 placements):
 
 - `green-strong-train`: train panel (74, 97, 77) -> (47, 103, 48), green
-  instead of grey; window (89, 153, 88) -> (80, 156, 80).
+  instead of gray; window (89, 153, 88) -> (80, 156, 80).
 - `white-train`: white strength 1: identical (below the knee, as intended).
 - `lamps-club` (+ `lamps-club-lights-off`): level lamps only. Added over
   lights off: table +9 -> +24, second table +6 -> +21, lamp shade +10 -> +26,
@@ -114,6 +114,6 @@ placements):
   taste call); the curve constants (knee 0.35, ceiling +1.0) are first values.
 - A neon face stays unlit as a whole: the 478 panel's screen face includes
   the metal around its screen.
-- The D53 console was not measured in place; the cause found (grey under
-  strong coloured light) matches its report.
+- The D53 console was not measured in place; the cause found (gray under
+  strong colored light) matches its report.
 - Shadows, light through walls: D41F, unchanged.

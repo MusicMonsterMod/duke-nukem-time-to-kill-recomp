@@ -3,10 +3,10 @@
 // TTK's). Included in modern_controls.cpp after sleeping_enemies.inc. Note 499.
 //
 // TTK's goggles: while player+0x224 bit 0x80000 is set, the player update
-// calls 0x80040dd8, which stores one flat colour in 0x800c0bb8 (green 0x8000,
+// calls 0x80040dd8, which stores one flat color in 0x800c0bb8 (green 0x8000,
 // or 0x7000 on alternate frames by the hblank counter's parity) and sets
-// 0x800c270c. Every 3D renderer then draws that colour in place of its
-// vertex light (the small-model face walk 0x8002d848 pins its colour to it
+// 0x800c270c. Every 3D renderer then draws that color in place of its
+// vertex light (the small-model face walk 0x8002d848 pins its color to it
 // through 0x800c270c), so textures show only their green and the darkness
 // goes. 0x8002e850, after the frame's draw, clears 0x800c0bb8.
 //
@@ -15,9 +15,9 @@
 // enemy is drawn unshaded in palette 6, a pale-lime negative (dark texels
 // brightest). Here:
 // - The composition entry (0x80026164, before frame_replay publishes the
-//   frame to the redraw workers) clears 0x800c270c and the goggles' colour,
+//   frame to the redraw workers) clears 0x800c270c and the goggles' color,
 //   so the world, Duke and his weapon draw with their own light.
-// - The presented picture (and the HUD inside it) takes a colour lookup
+// - The presented picture (and the HUD inside it) takes a color lookup
 //   built from our rule below (Polymorph present LUT, no extra pass).
 // - Creatures (type table class 6, the hostile AI; Duke never) drawn through
 //   the object loop are tagged for the renderer's remap (near_clip host
@@ -71,10 +71,10 @@ void night_vision_object_step(CPUState* cpu,uint32_t) {
 }
 void night_vision_draw_end() {nv_object=0;nv_object_glows=false;}
 bool night_vision_glow_object() {return nv_object_glows;}
-// The world's colour: only green changes, lifted toward red and with the mid
+// The world's color: only green changes, lifted toward red and with the mid
 // tones, as Duke 3D's night-vision palette shows the world (fitted to the
 // user's EDuke32 recording, research/screencaps/nv-sound.mp4, and SLIMEPAL's
-// behaviour; note 499): G' = G + max(0, w . (1, L, L^2, (R-G)+, (B-G)+,
+// behavior; note 499): G' = G + max(0, w . (1, L, L^2, (R-G)+, (B-G)+,
 // (G-R)+, R(1-B), B)), display values 0..1, L the luma.
 const uint8_t* night_vision_lut() {
     if(nv_lut_built) return nv_lut;

@@ -41,7 +41,7 @@ the animation ends (about 37 fields at 60 Hz, 0.6 s). So:
 - a direction pressed at or after the touch-down is ignored until 105 ends;
 - a jump press during 105 is lost (the host's 130 ms jump buffer lapses).
 
-This is the original game's behaviour (reproduced in Vanilla: Square, then Up
+This is the original game's behavior (reproduced in Vanilla: Square, then Up
 held from mid-flight, 105 for about 37 fields), not a D08Z1 side effect.
 Landings with a direction held through a directional or running jump already
 continue straight into the gait, in both modes.

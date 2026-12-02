@@ -81,7 +81,7 @@ static bool tp_kick_ready() {
     return ground;
 }
 // Developer tuning only: DNTTK_TP_KICK_FREEZE=0..449 holds every kick at that
-// time (the pose stays until the kick is cancelled, e.g. by the view switch).
+// time (the pose stays until the kick is canceled, e.g. by the view switch).
 static double tp_kick_freeze() {
     static const double value=[]{
         const char* text=std::getenv("DNTTK_TP_KICK_FREEZE");char* end=nullptr;

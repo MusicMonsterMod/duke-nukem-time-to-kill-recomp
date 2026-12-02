@@ -7,7 +7,7 @@ technical plan at the end come before any change to the timing model.
 ## Goal
 
 Extend the Duke Nukem: Time to Kill recomp so rendering can operate smoothly at
-modern high refresh rates without changing gameplay behaviour, simulation speed,
+modern high refresh rates without changing gameplay behavior, simulation speed,
 physics, animation timing, or any other frame-dependent game logic.
 
 The game currently runs correctly at **60 FPS** and looks excellent.
@@ -15,7 +15,7 @@ The game currently runs correctly at **60 FPS** and looks excellent.
 The next step is **not simply to make the game run faster**. The objective is to
 properly separate presentation/render frequency from gameplay timing so the game
 can render at arbitrary modern refresh rates while retaining identical gameplay
-behaviour.
+behavior.
 
 ## User-facing frame-rate options
 
@@ -31,7 +31,7 @@ Add a frame-rate option with:
 - **240 FPS**
 - **Unlimited**
 
-`Match Display` should be the preferred/default modern behaviour where practical.
+`Match Display` should be the preferred/default modern behavior where practical.
 It should detect the active display refresh rate and target that refresh rate
 rather than relying on a hardcoded list.
 
@@ -67,7 +67,7 @@ Rendering at 180 FPS must **not** cause gameplay systems to execute three times
 faster than they do at 60 FPS. Likewise, changing from 180 FPS to 30 FPS must not
 cause gameplay to slow down or otherwise behave differently.
 
-## Behavioural requirement
+## Behavioral requirement
 
 Once implemented, the same gameplay sequence should behave equivalently at
 **30, 60, 120, 144, 165, 180 and 240 FPS.**
@@ -78,7 +78,7 @@ indirectly to rendered frames, including:
 - Duke's movement
 - acceleration/deceleration
 - jumping and falling
-- jetpack behaviour
+- jetpack behavior
 - camera movement
 - mouse/controller look
 - player animation
@@ -141,7 +141,7 @@ Investigate how the current renderer/platform layer handles:
 - VRR
 - frame limiting
 - swap/presentation intervals
-- fullscreen vs windowed/borderless behaviour
+- fullscreen vs windowed/borderless behavior
 
 `Match Display` should use the refresh rate of the display on which the game is
 actually being presented where the platform APIs make this reliably available.
@@ -169,7 +169,7 @@ unstable nominal 180 FPS with poor pacing.
 Keep **30 FPS** as an explicit option. It is valuable as:
 
 1. a compatibility option,
-2. a behavioural reference point,
+2. a behavioral reference point,
 3. a regression-testing mode,
 4. a way of exposing logic that is accidentally tied to rendered frames.
 
@@ -183,7 +183,7 @@ Create a repeatable comparison procedure for at least **30 / 60 / 120 / 180 /
 - standing/walking/running known distances,
 - jumping,
 - falling,
-- jetpack ascent/descent/hover behaviour,
+- jetpack ascent/descent/hover behavior,
 - camera rotation,
 - firing automatic and semi-automatic weapons,
 - projectile travel,
@@ -192,17 +192,17 @@ Create a repeatable comparison procedure for at least **30 / 60 / 120 / 180 /
 - animations,
 - timers and scripted events.
 
-Where practical, measure behaviour numerically rather than relying exclusively on
-visual inspection. For example, travelling the same distance for the same amount
+Where practical, measure behavior numerically rather than relying exclusively on
+visual inspection. For example, traveling the same distance for the same amount
 of real time should produce equivalent results regardless of rendering FPS.
 
 ## Important constraint
 
-**60 FPS is currently known-good behaviour.** Do not destabilize the existing
+**60 FPS is currently known-good behavior.** Do not destabilize the existing
 60 FPS implementation merely to add higher rendering rates. Treat current 60 FPS
 gameplay as an important regression baseline while determining which parts of
 the engine need to be decoupled or interpolated. If architectural changes are
-necessary, make them deliberately and verify existing behaviour after each stage.
+necessary, make them deliberately and verify existing behavior after each stage.
 
 ## Desired end state
 

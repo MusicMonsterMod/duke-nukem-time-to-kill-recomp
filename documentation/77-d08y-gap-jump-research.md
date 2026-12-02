@@ -30,7 +30,7 @@ stow. Binary as built for D14 (no rebuild).
   (`+0x1c4` = 2048). Below the gap is a lower floor (Y about -4100) and, further
   on, water (mode 5).
 - The far platform's top is at the **same height** as the walkway (landing root
-  -6645). Its front face is met at Duke's Z about 89740..89970 (his centre, about
+  -6645). Its front face is met at Duke's Z about 89740..89970 (his center, about
   370 off the face).
 - A running jump (Shift + W, anims 103/104) from the edge flies about 3100
   units and drops back to takeoff height right at the far face. The gap is a

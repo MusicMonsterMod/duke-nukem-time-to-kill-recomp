@@ -52,11 +52,11 @@ User (2026-11-22, asked with the table above): a real fire light, for every type
 ## Change
 
 - `recomp/src/ttk/prop_lights.cpp` (D41L prop lights): `barrel_mesh()`
-  recognises the fire barrel by its model data (20 vertices, first
+  recognizes the fire barrel by its model data (20 vertices, first
   (0, -122, 0), last (80, 374, -138)), so every copy in every level and any
   custom level using the model takes part. The prop scan gives each standing
   one a fire emitter in its flames at model (0, -300, 0), above the rim:
-  colour 1.0 0.52 0.18, strength 1.3, radius 3000 (Relit multiplies by the
+  color 1.0 0.52 0.18, strength 1.3, radius 3000 (Relit multiplies by the
   level's relit lamp gain and reach as for every prop light), flickering with
   the woodburner's fire curve (`prop_fire_level`, seeded per barrel). It is
   found by the scan only, not by `kind_of()` on every draw, and has no drawn
@@ -81,7 +81,7 @@ User (2026-11-22, asked with the table above): a real fire light, for every type
 - Slot 12 view, same session, `lamp props on` / `off`: Relit wall 149 90 37
   against 61 46 24, floor 158 86 43 against 58 37 28; Enhanced wall 143 95 44
   against 92 70 36; Original unchanged. Twelve shots 9 frames apart: wall
-  grey 86 to 94 (the flicker).
+  gray 86 to 94 (the flicker).
 - Break: barrel health set to 1 on the private run, one pistol shot; bit 2
   of `+0x00` set, `fire light goes out: its prop 801d9864 broke`. The blast
   killed Duke (65 health, 600 units away), as the game does.

@@ -8,7 +8,7 @@ unchanged.
 User request (2026-10-06): EDuke32-style steroids, picked up as an item that
 appears in the items list and is used with the R key.
 
-## Behaviour
+## Behavior
 
 - A steroids pickup shows the original STEROIDS message and sound, and is kept
   instead of starting the effect.
@@ -81,9 +81,9 @@ original representation goes through every original path like the jetpack.
 - Profile schema 29: `steroids` (`portable` | `original`), `run.py --steroids`,
   `--settings` choice **S**, `DNTTK_STEROIDS` (Vanilla always `original`).
 - Art: `recomp/assets/ui/items/hud-steroids.png` (user's art, D24A) in the
-  switcher pack (`build_ttk_inv_icons.py --steroids`); its 15-colour reduction
+  switcher pack (`build_ttk_inv_icons.py --steroids`); its 15-color reduction
   `hud-steroids-15col.png` from the new `tools/local/reduce_icon_15col.py`
-  (k-means in PSX 15-bit colour, no dither, deterministic) for the HUD box.
+  (k-means in PSX 15-bit color, no dither, deterministic) for the HUD box.
 - Debug: `ttk_input` -> `controls.steroids` (`portable`, `doses`, `flags`,
   `timer`, `stores`, `full_leaves`, `refreshes`, `uses`, `refusals`,
   `late_settles`).
@@ -137,11 +137,11 @@ armor icon; the whole countdown should move to the steroids box.
 Status bar element 2 (layout `0x800dd778 + 16`, state `0x800dd7b8 + 16`), code
 `0x8008bccc..0x8008befc`:
 
-- becomes visible when `+0x364` bit 1 is on or armour `+0x234` > 0 (and starts
+- becomes visible when `+0x364` bit 1 is on or armor `+0x234` > 0 (and starts
   its slide), and hides when both are off;
 - its number is `+0x366 * 100 / [0x800c2722]` while bit 1 is on, else
   `armour / 100` (at least 1);
-- its icon is always the armour record `0x800c44f4`, box `0x800c44a4`.
+- its icon is always the armor record `0x800c44f4`, box `0x800c44a4`.
 
 Bit 1 of `+0x364` is read nowhere else in the status bar. The status bar is
 called from the view composition at `0x80026588`; the next hooked call is
@@ -154,7 +154,7 @@ and those calls except a load and a branch.
 - `steroids.inc`: `steroids_owned()` (held or running), `steroids_running()`,
   `steroids_hud_hide()` / `steroids_hud_restore()`.
 - `gadget_hud.inc` (status bar entry, Modernized single player): restore first;
-  if steroids run, turn bit 1 off for this draw (element 2 = armour only) and
+  if steroids run, turn bit 1 off for this draw (element 2 = armor only) and
   draw the steroids box with the original's own calls (pill icon, lit,
   `amount * 100 / 9000`, the original's number). Selected: in the slot.
   Otherwise stacked a box row above the slot, above an unselected jetpack that
@@ -178,15 +178,15 @@ Private Xvfb runs, fresh copy of the player's cards and savestates
 | Check | Result |
 | --- | --- |
 | Held, selected | pill box, lit 100 (D08A4) |
-| R | selection stays on steroids; the box counts down in place (80, 63 ...); no armour element with armour 0 (element 2 state 0) |
+| R | selection stays on steroids; the box counts down in place (80, 63 ...); no armor element with armor 0 (element 2 state 0) |
 | Effect | drain unchanged (timer falls at the normal rate, ends at 0, flags 0); the box goes |
 | `]` to jetpack (off) / jetpack on and selected | steroids box one row up |
 | Bio Mask selected, jetpack on | jetpack row 1, steroids row 2 |
-| Armour 50 while running | armour element shows 50 with the armour icon; steroids in their box |
+| Armor 50 while running | armor element shows 50 with the armor icon; steroids in their box |
 | Savestate save, reload while running | same boxes; bit 1 on in RAM between frames (`hud_hidden` false) |
 | R while running | nothing |
 | GL 16:9 at 120 fps (replay workers), Software 4:3 and 16:9 | same layout |
-| Vanilla, steroids forced on | original armour element with the steroids percent |
+| Vanilla, steroids forced on | original armor element with the steroids percent |
 | Suites | `ttk-controls-test` (40 groups), `ttk-input-test`, `ttk-inventory-test`, Python 131 OK (2 skipped), `level_overlay_guards.py --check` |
 
 ### Limits
@@ -194,7 +194,7 @@ Private Xvfb runs, fresh copy of the player's cards and savestates
 - Death while steroids run, natural (non-spawned) pickups while running and
   window resize were not exercised.
 - With `steroids` `original` in Modernized there is no steroids box, so the
-  original armour-element countdown stays.
+  original armor-element countdown stays.
 
 ## D08A11 - `dnhyper` in the steroids box
 
@@ -202,7 +202,7 @@ Done (user-accepted 2026-10-08).
 
 `dnhyper` (`cheats.inc`) sets `+0x364` bit 1 and the full amount but not
 bit 0. The D08A8 predicates required bit 0, so the status bar still drew the
-countdown in element 2 with the armour icon and the box did not show.
+countdown in element 2 with the armor icon and the box did not show.
 
 Running steroids are now bit 1 with an amount, whatever bit 0 is:
 `steroids_owned()` accepts either bit (so `usable_item(4)` and the box keep a
@@ -224,7 +224,7 @@ Vanilla by code path only.
 
 ## D08A13 - Steroids independent of damage
 
-Done (user-accepted 2026-10-08). User rule: steroids and armour are independent
+Done (user-accepted 2026-10-08). User rule: steroids and armor are independent
 systems; damage never consumes steroid time.
 
 ### The original shield
@@ -239,12 +239,12 @@ type, stack args source object and a sixth passed to the death call):
 | Self damage | `0x800a40f4` | source = victim: types 5, 15 and 10 return 0 |
 | Attacker | `0x800a4114` | source type 32: its counter `+0x3b4` += 1, damage doubled when its `+0x89e` is set; else `[victim+0x40]+2` = 255 |
 | **Shield** | `0x800a4154` | `+0x364` bit 1: amount <= 1500 -> amount 0, bits 0-1 cleared; else amount -= 1500. Then **return 0: no damage** |
-| Damage | `0x800a41a0` on | difficulty scaling (`0x800c3d7c`), the type jump table, armour (`+0x234`, 75% absorbed), health `+0x32`, pain sounds, death (`0x800a373c`, the death call, return 1) |
+| Damage | `0x800a41a0` on | difficulty scaling (`0x800c3d7c`), the type jump table, armor (`+0x234`, 75% absorbed), health `+0x32`, pain sounds, death (`0x800a373c`, the death call, return 1) |
 
 So the original's running steroids cancel every hit routed here, at 1500
 units each (5 seconds of the 300-a-second drain), whatever the damage or
-armour. Bit 1 is read nowhere else in the handler. The coupling is original
-(Vanilla shows it), not something D08A4/A8/A10/A11 added; the armour element
+armor. Bit 1 is read nowhere else in the handler. The coupling is original
+(Vanilla shows it), not something D08A4/A8/A10/A11 added; the armor element
 merely displayed the steroid countdown (D08A8). Nothing else writes `+0x364`
 or `+0x366` by offset except the pickup (`0x8008280c`), the drain
 (`0x800414d8..0x800414f4`) and the use routine (`0x80040570`).
@@ -276,10 +276,10 @@ hide is separate: it must survive the status bar's own hooked calls.
 ### Evidence (executable `5f7052656083349168451c0e217fb24fcd9b0a3372d188a38d0319b459c01f05`)
 
 `recomp/analysis/d08a13-steroid-damage/` (local): `t0.py` (savestate survey),
-`t1.py` (CASE hyper / armour / dose; RATE, STEROIDS, TTK_MODE,
+`t1.py` (CASE hyper / armor / dose; RATE, STEROIDS, TTK_MODE,
 DNTTK_STEROID_SHIELD), `t2.py` (death and Continue). See the D08A13 work log
 in `MODERNIZATION_JOBS.md` for the table. In short: hits damage health (and
-armour 75/25 with armour) and the timer falls by the drain alone (5 per
+armor 75/25 with armor) and the timer falls by the drain alone (5 per
 frame, worst per-frame drop 9 against 1500 jumps in the original); Vanilla,
 `original` and the shield switch keep the original absorption.
 

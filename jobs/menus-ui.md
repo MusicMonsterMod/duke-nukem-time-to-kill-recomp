@@ -1520,7 +1520,7 @@ limits separately from user acceptance.
 
 ### D19W - Separate keyboard and gamepad bindings pages
 
-**Status: Todo. Backlog only; not started. Related: D19G, D09/D09A.**
+**Status: Canceled, superseded by D19AG (2026-12-02). Related: D19G, D09/D09A.**
 Rename KEY BINDINGS to KEYBOARD KEY BINDINGS and add a GAMEPAD KEY BINDINGS
 category beside it. Place both categories immediately below CONTROL SCHEME
 and before MOUSE LOOK on the Controls page. Provide gamepad binding controls
@@ -1529,6 +1529,11 @@ conflicts, persistence and defaults before implementation.
 Acceptance: requested order/names, usable pad navigation and rebinding, settings
 persist/reload, keyboard bindings preserved, relevant Legacy/Modern and device
 assignment behavior verified. Resolve any unsupported bindings explicitly.
+
+2026-12-02: Closed as superseded. D19AG delivered separate keyboard and
+gamepad binding lists, chosen by device icons on the KEY BINDINGS row
+instead of two category rows, with every action rebindable on the pad, one
+map for every pad and persisted settings (note 596). No further work.
 
 ### D19X - First-person FOV slider in Gameplay settings
 
@@ -1712,7 +1717,7 @@ jobs; the system cursor is the pointer until then.
 
 ### D19Z1 - Design and implement the top-left menu Back control
 
-**Status: Todo. Backlog only; not started. Depends on: D19Z core pointer support. Related: D19F.**
+**Status: Canceled, settled by D19Z (2026-12-02). Related: D19F.**
 Design a Back icon matching the established TTK menu art and place a clickable
 control at the top left of the presented menu area, with suitable padding and
 hit-target size. Use it consistently wherever Back/Cancel is valid so the user
@@ -1725,6 +1730,19 @@ Acceptance: approved icon appearance, correct top-left placement across menu
 layouts/aspects, reliable target and feedback, mouse-only return/cancel routes,
 correct root behavior, and no bypass of confirmations or changed save/apply
 semantics. Record original-art or disc-derived provenance before integration.
+
+2026-12-02: Closed as settled by D19Z. The prompt bar already is the mouse's
+Back: on every page where Back is valid the CANCEL / RETURN / RESUME prompt
+is clickable (acts on release, as Escape; target covers icon and word; label
+blue under the pointer), right click is Back on every page, and root pages
+(title main menu, death list, statistics) show no back prompt, with RESUME
+as the pause list's exit. A top-left icon would split one action across two
+places for the mouse only, could not say what it does (a CANCEL that drops a
+settings draft against a RETURN), and adds chrome the original menus never
+had. The user chose to close it with no code or art. If the CANCEL prompt
+ever proves hard to hit in play, the fix belongs in the bar (wider target,
+hover sound), not in a second control. Discussion in the D19F prompt icons
+review page (private artifact).
 
 ### D19Z2 - Design a Time to Kill mouse cursor
 

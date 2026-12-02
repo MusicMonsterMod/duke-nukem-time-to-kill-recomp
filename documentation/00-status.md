@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-02 - Closed out: D19Z2 (the menu cursor: the font dart in Stats red)
+
+User accepted the font dart in Stats red (note 597): an upright notched pointer drawn in TTK Big Italic's style (the font's outline, shading and texture by index, the picker's navy drop shadow), 11x15 texels on the menu grid (picture height / 240), hotspot (0, 0), normal / hover / press. Tracked in `recomp/assets/ui/cursor/` (PNGs and `cursor.json` with the spec and index grids), drawn by `recomp/tools/local/draw_menu_cursors.py --assets`, kept equal by `test_ui_art.py`. Design only: the game still shows the system cursor; D19Z3 installs it, likely through the host overlay that draws the crosshair.
+
+## 2026-12-02 - D19Z2 menu cursor candidates (In progress)
+
+Design only, no runtime change (note 597). Cursors are drawn on the 320x240 menu grid (texel = picture height / 240) by `recomp/tools/local/draw_menu_cursors.py` in the D19F prompt icons' style, using existing ramps only. Candidates: gold arrow (recommended, 9x13, hotspot at the tip, lit-gold hover, darker press), compact gold arrow, steel arrow, notched dart, and a pointing glove with a drag fist. The crosshair-as-pointer (EDuke32's CROSSHAIR tile, centered, 1.75 s fade) is documented as a study and not taken. A private review page lets each be used live over real captures and D19Z hotspots, with 1:1 sizes. Next: the user's pick, then export to `recomp/assets/ui/cursor/` and D19Z3.
+
 ## 2026-12-02 - Closed out: D19AG (gamepad bindings in KEY BINDINGS)
 
 User accepted: KEY BINDINGS shows the keyboard and one gamepad icon in the connected pad's look (original PlayStation pad, Xbox pad, Switch Pro variant); the device used last is picked, CHANGE or the mouse switches, CONFIRM or a click opens the list. The gamepad list rebinds every button action with the connected pad's own glyphs (the disc's symbols, A / B / X / Y, or the Switch Pro's printed letters by position), sticks shown but fixed, swap on conflict, Start cancels, DEFAULT restores the D09 map; one map for every pad (profile schema 88 `pad_bindings`, `DNTTK_PAD_BINDINGS`), and Switch Pro pads get their letters in the menu prompts too. The icons answer the mouse as the other values do (note 596).

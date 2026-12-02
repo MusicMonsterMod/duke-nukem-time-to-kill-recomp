@@ -220,5 +220,35 @@ class PcPromptIcons(unittest.TestCase):
         self.assertEqual([r for r, *_ in self.gen.PROMPT_CELLS], [4, 5, 6, 7, 11, 12])
 
 
+@unittest.skipUnless(Image, 'Pillow required')
+class MenuCursor(unittest.TestCase):
+    """D19Z2: assets/ui/cursor is the approved font dart in Stats red, exactly
+    as tools/local/draw_menu_cursors.py draws it, with its cursor.json spec."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / 'tools/local'))
+        import draw_menu_cursors
+        cls.images, cls.spec = draw_menu_cursors.assets()
+
+    def test_pngs_are_the_generator_drawing(self):
+        tracked = sorted(p.name for p in (UI / 'cursor').glob('*.png'))
+        self.assertEqual(tracked, sorted(self.images))
+        for name, im in self.images.items():
+            with Image.open(UI / 'cursor' / name) as png:
+                self.assertEqual(png.size, im.size, name)
+                self.assertEqual(list(png.convert('RGBA').getdata()), list(im.getdata()), name)
+
+    def test_spec_matches(self):
+        import json
+        self.assertEqual(json.loads((UI / 'cursor/cursor.json').read_text()), json.loads(json.dumps(self.spec)))
+
+    def test_hotspot_is_opaque_and_alpha_is_one_bit(self):
+        hx, hy = self.spec['hotspot_texels']
+        for name, im in self.images.items():
+            self.assertEqual(im.getpixel((hx, hy))[3], 255, name)
+            self.assertEqual({a for *_, a in im.getdata()} - {0, 255}, set(), name)
+
+
 if __name__ == '__main__':
     unittest.main()

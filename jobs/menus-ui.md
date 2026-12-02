@@ -1746,7 +1746,7 @@ review page (private artifact).
 
 ### D19Z2 - Design a Time to Kill mouse cursor
 
-**Status: Todo. Backlog only; not started. Related: D19Z, D19Z1, D19F.**
+**Status: Done (user-accepted and closeout authorized 2026-12-02, the font dart in Stats red, [note 597](../documentation/597-d19z2-menu-cursor-design.md)). Related: D19Z, D19Z1, D19F; installed by D19Z3.**
 Create a cursor design consistent with the game's established menu fonts, art
 and palette. Present candidates and a recommended design over representative
 light, dark and busy menu backgrounds at native and scaled sizes. Define the
@@ -1759,6 +1759,82 @@ export assets, documented hotspot/scaling/state specification and provenance.
 Original project art may be tracked; retail-derived pixels must follow the
 existing owned-disc extraction rules. This design job does not install a cursor
 or change runtime input. No art creation is authorized by this intake.
+
+Work log, 2026-12-02 (In progress, [note 597](../documentation/597-d19z2-menu-cursor-design.md)):
+the cursor grid is the 320x240 menu area (one texel = picture height / 240,
+the lettering's and prompt icons' texel). `recomp/tools/local/draw_menu_cursors.py`
+draws five original candidates in the D19F prompt icons' style, using only
+existing ramps (Gold, Blue, prompt grays, Stats beige): gold arrow
+(recommended, 9x13, the menu font's height), compact gold arrow, steel arrow,
+notched dart and a pointing glove with a drag fist. It also draws the
+crosshair as an EDuke32-style study. A private review page lets each one be
+used live over six menu captures, with the real D19Z hotspots driving hover,
+press and drag, and shows 1:1 sizes from 720p to 4K. The note documents the
+proposed hotspot, 1-bit transparency, outline, whole-pixel OS-cursor scaling
+and states, plus the EDuke32 crosshair-cursor code and the reasons it is not
+taken. Waiting for the user's choice; export to `recomp/assets/ui/cursor/`
+follows it.
+
+Work log, 2026-12-02 (continued): review page fixes (full-screen stage and 4x
+loupe, since a narrow viewer shrinks the cursors to about 1.5 px a texel; the
+crosshair study is the literal `crosshair.png` at its in-game scale with no
+fade; the steel arrow's hover is Menu silver). Part 2 of the page is a research
+gallery of 66 real cursors from Doom mods, Build ports (BuildGDX tile 9217),
+Unreal Gold, System Shock and classic PC games, extracted locally or sourced
+online, for research only (note 597). Next: a louder, themed second round in
+Photon.
+
+Work log, 2026-12-02 (continued): the three arrows' tails (gold, compact,
+steel) now run down the head's axis, halfway between the vertical left edge
+and the 45-degree right edge, instead of parallel to the right edge. The
+arrow is 10x14 texels (11x15 with the shadow), the compact one 8x11.
+Then, on review, each tail was moved one texel right, keeping its slope;
+the sizes are unchanged.
+Next review: the large arrow's lobe left of the tail now tapers to a point
+down the left edge (it was blunt), and the compact arrow's tail steps every
+two rows like the large one (it read as bent); the compact is 8x12.
+Added a palette arrow: the large arrow as shading levels, with a page
+dropdown that swaps in any of the 13 TTK font picker palettes by brightness,
+the darkest step taking the outline and shadow.
+The arrows' tail end no longer drops to a lone dark pixel: a fill corner open
+both below and to the right (it takes both rim darkenings) is floored one step
+above the shading's low end, so it matches the shadow pixels above it.
+The palette arrow's outline and shadow take the palette's second-darkest
+step (one above the darkest).
+Added a palette dart (the notched dart as levels), swapped by the same
+dropdown with the same second-darkest edge.
+A rounded palette-dart tip (its top pixel removed) was tried and reverted.
+Added an italic dart: the notched dart redrawn in TTK Big Italic's style
+(the letters' lean, outline, shading and texture, the picker's navy drop
+shadow), in the font's palette indices, recolored by the same dropdown.
+Its leaning left edge was evened out: the three step corners (open above and
+to the left) take only a trace of the top highlight, two or three levels
+darker than before; the tip and the rest of the texture are unchanged.
+That read as too subtle on review, so the three leftmost fill pixels of
+each row below the tip are also pulled halfway toward the median of their
+band neighbors: seven pixels differ from the first italic dart, shown in a
+before/after figure on the page.
+Added a font dart: the palette dart's upright shape (vertical left edge) in
+the italic dart's Big Italic style, 11x14 with the shadow; the generator's
+font-dart routine now takes any silhouette.
+The font dart's tip has a three-texel outline cap (one texel either side of
+the point); the hotspot is its top-left texel.
+Then one texel was added above the cap's left end, so the left edge rises
+to a point (11x15; the hotspot is that texel).
+A second texel beside it evens the point out (two texels wide).
+Left-edge fill of the Big Italic darts is floored at level 4 in normal (the
+press state keeps its lower floor, the spur's last row is exempt): two
+font-dart pixels at level 3 read as holes in the outline; they are 4 now,
+and hover, press and the italic dart are unchanged.
+
+Work log, 2026-12-02 (accepted): the user chose the font dart in Stats red.
+`draw_menu_cursors.py --assets` writes it to `recomp/assets/ui/cursor/`
+(`font-dart-normal/hover/press.png`, 11x15 with the navy shadow, hotspot
+(0, 0), and `cursor.json` with the spec and the index grids), listed in the UI
+art README; `tests/local/test_ui_art.py` (MenuCursor) keeps the PNGs and the
+spec equal to the generator and checks the opaque hotspot and 1-bit alpha.
+Note 597 records the decision and the final specification. Remaining for
+D19Z3: install it (the host overlay path) and validate it on the real display.
 
 ### D19Z3 - Implement the approved custom menu cursor
 

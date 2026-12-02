@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-02 - Closed out: D19Z5 (no cursor over the intro)
+
+User accepted. Modernized shows no system cursor and no dart over the boot screen, the intro movies and the title's loading splash; a click still skips as Enter; PRESS ENTER and the menus keep the dart (note 599).
+
+## 2026-12-02 - D19Z5 no cursor over the intro and splash screens (Needs playtest)
+
+Modernized hides both cursors over the boot screen, the intro movies and the title's loading splash; a left click still skips as Enter, and PRESS ENTER and the menus keep the dart (`pc_input.cpp`, note 599). Offscreen: 15 shots with the pointer moving show no cursor, six clicks reach PRESS ENTER, the dart there is exact; D19Z3's checks 11/11; Vanilla unchanged. Next: the real-display playtest.
+
 ## 2026-12-02 - Closed out: D19Z3 (the menu cursor installed)
 
 User accepted after playing it on the TV PC (KDE Wayland at 145 %, borderless fullscreen). The Modernized menus draw the font dart over the picture (OpenGL and software renderers) and hide the system cursor meanwhile (note 598). Follow-up D19Z5 (backlog): no cursor over the intro and splash screens; PRESS START keeps it. A build copied to another machine needs its changed `build-local` packs too: with only the binary, the TV PC's older font pack was rejected and the OSD fell back to the framework font.

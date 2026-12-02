@@ -84,6 +84,7 @@ static double pointer_travel;
 static bool pointer_armed;
 static float captured_key_x=-1, captured_key_y=-1;   // where a captured mouse button was pressed
 static bool cursor_menu, os_cursor_hidden; // D19Z3 (cursor_context)
+static bool cursor_intro; // D19Z5: the intro and splash screens: no cursor of either kind
 static void cursor_sync();
 static void pointer_disarm() {std::lock_guard<std::mutex> lock(pointer_mutex);pointer_travel=0;pointer_armed=false;pointer_state.moved=false;}
 static void note_menu_down(int code) {
@@ -1777,7 +1778,7 @@ static bool menu_owns_keys() {
         escape_start_deadline=0;
     }
     menu_had_keys=owns;
-    if(owns) cursor_menu=true;
+    if(owns) {cursor_menu=true;cursor_intro=false;}
     return owns;
 }
 // D19Z3: while a menu that takes the pointer is up (our pages, PRESS START and
@@ -1794,6 +1795,10 @@ static void cursor_sync() {
     const bool hide=cursor_context();
     if(hide==os_cursor_hidden) return;
     os_cursor_hidden=hide;
+    static const bool trace=std::getenv("DNTTK_POINTER_TRACE")!=nullptr;
+    if(trace) std::fprintf(stderr,"[TTK pointer] system cursor %s mode %d state %d load %d intro %d\n",hide?"hidden":"shown",
+        (int)(int16_t)psx_mod_read_half(0x800bcbb0),(int)(int16_t)psx_mod_read_half(0x800d24e4),
+        (int)(int16_t)psx_mod_read_half(0x800d24e2),(int)cursor_intro);
 #if defined(PSX_SDL3)
     if(hide) SDL_HideCursor(); else SDL_ShowCursor();
 #else
@@ -1803,9 +1808,11 @@ static void cursor_sync() {
 // Where to draw it: the latest pointer sample (window fractions), shown once
 // the pointer has armed (D19Z: 8 points of travel since a key, pad press or
 // capture change, or a click), inside the window, and not while KEY BINDINGS
-// waits for a key.
+// waits for a key. D19Z5: never over the intro (the opening movies and the
+// title's loading splash): the system cursor stays hidden there and nothing is drawn,
+// while a click still skips as Enter. PRESS START and the menus keep it.
 bool input_menu_cursor(float& x,float& y,bool& held,bool& ours) {
-    if(!window || !cursor_context() || key_capture.load()) return false;
+    if(!window || !cursor_context() || cursor_intro || key_capture.load()) return false;
     std::lock_guard<std::mutex> lock(pointer_mutex);
     const MenuKeys::Pointer& p=pointer_state;
     if(!p.valid || !pointer_armed || p.x<0 || p.y<0 || p.x>=1 || p.y>=1) return false;
@@ -1832,7 +1839,16 @@ uint16_t input_pad() {
         const uint16_t mode=psx_mod_read_half(0x800bcbb0);
         const bool front=mode==0xffff || (mode==0 && psx_mod_read_half(0x800d24e4)==5);
         bool held=false;
-        cursor_menu=front; // D19Z3: the cursor shows there too
+        // D19Z5: no cursor over the boot screen (mode 0 before the frontend
+        // first sets PRESS START's state), the intro movies (mode 0xffff) or
+        // the title's loading splash (that state while 0x800d24e2 is not 2,
+        // the radiation wheel before PRESS ENTER appears).
+        // (The first reads, before the boot clears RAM, can see 0xffff.)
+        static bool frontend_seen;
+        if(front && mode==0) frontend_seen=true;
+        const bool boot=!frontend_seen && mode==0;
+        cursor_menu=front || boot; // D19Z3: the cursor shows there too
+        cursor_intro=boot || mode==0xffff || (front && psx_mod_read_half(0x800d24e2)!=2);
         cursor_sync();
         if(!captured && front) {
             std::lock_guard<std::mutex> lock(pointer_mutex);held=pointer_state.held;

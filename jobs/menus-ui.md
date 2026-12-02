@@ -1942,7 +1942,7 @@ desktop and the field laptop, Vanilla unchanged.
 
 ### D19Z5 - No cursor during the intro and splash screens
 
-**Status: Todo. Backlog only; not started. Dependencies: D19Z3.**
+**Status: Done (user-accepted and closeout authorized 2026-12-02, [note 599](../documentation/599-d19z5-no-intro-cursor.md)). Dependencies: D19Z3.**
 D19Z3 counts the intro (the opening movies and splash screens, game mode
 0xffff) as a pointer screen with PRESS START, because a click there is Enter,
 so the menu cursor appears over the intro once the mouse moves. Before D19Z3
@@ -1954,6 +1954,22 @@ Acceptance: no cursor of either kind over the intro movies and splash
 screens with the mouse moving, a click still skips as Enter, the dart shows
 on PRESS START and the menus as in D19Z3, Vanilla unchanged. When the intro
 is later rebuilt natively, its player owns this rule.
+
+Work log, 2026-12-02 (Needs playtest, [note 599](../documentation/599-d19z5-no-intro-cursor.md)):
+`pc_input.cpp` gains a `cursor_intro` flag: the boot screen (mode 0 before the
+frontend first reaches PRESS START's state), the intro (mode 0xffff) and the
+title's loading splash (PRESS START's state while `0x800d24e2` is not 2, the
+radiation wheel) keep the system cursor hidden and draw no dart; the click
+path is unchanged, so a click still skips as Enter; PRESS ENTER and the menus
+keep the dart. A `DNTTK_POINTER_TRACE` line logs each system cursor change.
+Offscreen (`t13.py`, local): 15 shots over boot, intro and splash with the
+pointer moving show no cursor, six left clicks reach PRESS ENTER, the dart
+there is exact, and the system cursor is hidden once at the first pad read and
+never shown. D19Z3's `t12.py` 11/11, Vanilla draws nothing. Unit tests 316,
+`ttk-input-test`. Remaining: the real display.
+
+Work log, 2026-12-02 (Done, user-accepted): User accepted. Not seen: the
+real display and the TV PC, the loading splash after quitting to the title.
 
 ### D19AC - Crash on opening OPTIONS from the pause menu
 

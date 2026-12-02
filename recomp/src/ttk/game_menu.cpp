@@ -452,9 +452,9 @@ std::vector<Screen> make_screens() {
          {{"ON","on","\"on\""},{"OFF","off","\"off\""}},0},
         // D19AB: view settings follow FRAME RATE here, as in EDuke32's display menu.
         {"FIRST-PERSON FOV",Section::Controls,"first_person_fov","DNTTK_FP_FOV",true,
-         "HORIZONTAL DEGREES AT 4:3. MOUSE WHEEL ADJUSTS. CONFIRM TO APPLY",{},90,true,60,120,1},
+         "HORIZONTAL DEGREES AT 4:3. CONFIRM TO APPLY",{},90,true,60,120,1},
         {"CAMERA DISTANCE",Section::Controls,"camera_distance","DNTTK_CAMERA_DISTANCE",true,
-         "THIRD PERSON. MOUSE WHEEL ADJUSTS. ALT AND WHEEL ALSO SET IT IN GAME",{},0,true,0,6144,128},
+         "THIRD PERSON. ALT AND WHEEL ALSO SET IT IN GAME",{},0,true,0,6144,128},
         // D20I: EDuke32's level stats, and the console's fps block (the command
         // and this row stay in step: fps_sync).
         {"LEVEL STATS",Section::Controls,"level_stats","DNTTK_LEVEL_STATS",true,"LEVEL TIME AND KILL AND SECRET COUNTS. BOTTOM LEFT",
@@ -482,7 +482,7 @@ std::vector<Screen> make_screens() {
         {"SCREEN FLASHES",Section::Controls,"screen_flashes","DNTTK_SCREEN_FLASHES",true,"COLOURED FULL SCREEN FLASHES. REDUCED: SOFTER",
          {{"ON","on","\"on\""},{"REDUCED","reduced","\"reduced\""},{"OFF","off","\"off\""}},0},
         // D44A: Duke 3D's map-wide earthquake for TNT barrels and characters blown apart.
-        {"EARTHQUAKES",Section::Controls,"earthquakes","DNTTK_EARTHQUAKES",true,"TNT AND VEST BOMBS SHAKE THE LEVEL, DUKE 3D STYLE",
+        {"EARTHQUAKES",Section::Controls,"earthquakes","DNTTK_EARTHQUAKES",true,"BIG EXPLOSIONS SHAKE THE LEVEL, DUKE 3D STYLE",
          {{"ON","on","\"on\""},{"OFF","off","\"off\""}},0},
         // D53: Duke 3D-style security monitors (larger lit TVs, camera frame).
         {"SECURITY MONITORS",Section::Controls,"security_monitors","DNTTK_SECURITY_MONITORS",true,"DUKE 3D: BIG LIT SCREENS AND A REC FRAME. POLYMORPH ONLY",
@@ -631,8 +631,10 @@ struct ListItem {const char* label;Act act;};
 bool title_page(Page p) {return p==Page::Main || p==Page::Difficulty || p==Page::TwoPlayer || p==Page::Character;}
 // D19J: the title pages act in the frontend tick, on the originals' variables,
 // in the order the keys came (a page change and the next key in one tick).
-enum class Cmd {Up, Down, Left, Right, Confirm, Back};
-std::vector<Cmd> title_cmds;
+enum class Cmd {Up, Down, Left, Right, Confirm, Back, Pick};
+// D19Z: Pick puts the page's cursor on row arg (the pointer's row).
+struct TitleCmd {Cmd cmd;int arg=0;TitleCmd(Cmd c,int a=0):cmd(c),arg(a) {}bool operator!=(Cmd c) const {return cmd!=c;}};
+std::vector<TitleCmd> title_cmds;
 std::vector<Cmd> second_character_cmds;
 bool split_return_main=false;
 bool title_activity=false;    // a key this tick: the main menu's idle time starts again
@@ -989,9 +991,18 @@ int rows_visible(const Screen& s) {return compact(s) ? 9 : (int)s.rows.size();}
 // than the 14 between rows and overlapped the row above.
 int row_units(const Screen& s,int i) {
     if(!compact(s) || !s.rows[i].slider)return 1;
+    // D19Z: the precision sliders (FOV, CAMERA DISTANCE) take three places:
+    // the label's line, a wide bar's line under it, and air.
     return view_slider(s.rows[i]) ? 3 : 2;
 }
 int units_between(const Screen& s,int from,int to) {int u=0;for(int i=from;i<=to;++i) u+=row_units(s,i);return u;}
+// The last first row: the list's end just in view (rows take 1 or 2 places).
+int settings_max_top(const Screen& s) {
+    const int n=(int)s.rows.size(), units=rows_visible(s);
+    int max_top=n-1;
+    while(max_top>0 && units_between(s,max_top-1,n-1)<=units) --max_top;
+    return max_top;
+}
 void settings_scroll(const Screen& s) {
     const int vis=rows_visible(s);
     if(cursor<top) top=cursor;
@@ -1124,11 +1135,12 @@ void restore_keys() {
     write_settings();
     keys_return();key_note="DEFAULT KEYS RESTORED";sound(0);
 }
+bool capture_cancel_click(int code); // D19Z
 // The key pressed while waiting: Escape cancels, Backspace clears; a key
 // another action has swaps with it (that action takes this one's old key).
 void key_pressed(int code) {
     const Action a=Action(key_rows[cursor].action);
-    if(code==SDL_SCANCODE_ESCAPE) {key_wait_end();sound(0);return;}
+    if(code==SDL_SCANCODE_ESCAPE || capture_cancel_click(code)) {key_wait_end();sound(0);return;}
     if(code==SDL_SCANCODE_BACKSPACE) code=0;
     else if(code==SDL_SCANCODE_RSHIFT) code=SDL_SCANCODE_LSHIFT;  // either Shift, as in play
     else if(code==SDL_SCANCODE_RALT) code=SDL_SCANCODE_LALT;      // either Alt
@@ -1635,6 +1647,264 @@ void back(uint16_t mode) {
     open_list(Page::Main,Act::Options);title_enter=true;
     pending_cursor=0;pending_sub=title_sub;sound(0);
 }
+
+// ---- D19Z: the mouse pointer ----
+// Every page records, as it draws, where its rows, values, sliders, scroll
+// bars, prompts and buttons are (menu units, the text call's own space); the
+// pointer is mapped into that space through the presented picture: the 4:3
+// menu area of its height, centred, as the LOAD GAME image is placed
+// (gpu_gl_renderer / host_osd). Hover selects as the arrow keys do (only after
+// real travel, pc_input); a press starts a slider or scroll drag; a release
+// over the hotspot it was pressed on acts, on the page it was pressed on, so a
+// click never acts on the page it opens and a held button never reaches play.
+enum class Hot {Row, Slider, Prompt, ScrollUp, ScrollDown, ScrollBar, Delete};
+// Slider: index the row, c track start, d its texels, e the units' scale (0x800d22a4).
+// ScrollBar: a / b groove top / bottom, c visible, d count, e first. Prompt: index the icon.
+struct Hotspot {Hot kind;int x0,y0,x1,y1,index;int a=0,b=0,c=0,d=0,e=0;};
+struct HotLayout {Page page=Page::Options;int screen=-2,top=0;bool key_wait=false;int x0=0,y0=0,w=0,h=0;bool valid=false;};
+std::vector<Hotspot> hot_next, hot_shown;
+HotLayout layout_shown;
+bool hot_drawing=false;
+void hot_add(Hot kind,int x0,int y0,int x1,int y1,int index,int a=0,int b=0,int c=0,int d=0,int e=0) {
+    if(hot_drawing && x1>x0 && y1>y0) hot_next.push_back({kind,x0,y0,x1,y1,index,a,b,c,d,e});
+}
+bool pointer_trace() {static const bool v=std::getenv("DNTTK_POINTER_TRACE")!=nullptr;return v;}
+void hot_begin() {hot_next.clear();hot_drawing=true;}
+void hot_end(int x0,int y0,int w,int h) {
+    hot_drawing=false;
+    const HotLayout l{page,screen,top,key_wait,x0,y0,w,h,true};
+    if(pointer_trace()) {
+        bool same=l.page==layout_shown.page && l.screen==layout_shown.screen && l.top==layout_shown.top && l.key_wait==layout_shown.key_wait && hot_next.size()==hot_shown.size();
+        for(size_t i=0;same && i<hot_next.size();++i) {const Hotspot& a=hot_next[i],&b=hot_shown[i];same=a.kind==b.kind && a.index==b.index && a.x0==b.x0 && a.y0==b.y0 && a.x1==b.x1 && a.y1==b.y1;}
+        if(!same) {
+            int px=0,py=0,pw=0,ph=0,dw=0,dh=0;host_osd_picture(&px,&py,&pw,&ph,&dw,&dh);
+            std::fprintf(stderr,"[TTK pointer] layout page %d screen %d top %d wait %d geo %d %d %d %d pic %d %d %d %d %d %d:",(int)page,screen,top,key_wait?1:0,x0,y0,w,h,px,py,pw,ph,dw,dh);
+            for(const Hotspot& a:hot_next) std::fprintf(stderr," %d/%d[%d,%d,%d,%d]",(int)a.kind,a.index,a.x0,a.y0,a.x1,a.y1);
+            std::fprintf(stderr,"\n");
+        }
+    }
+    hot_shown.swap(hot_next);layout_shown=l;
+}
+bool layout_current() {
+    return layout_shown.valid && layout_shown.page==page && layout_shown.screen==screen && layout_shown.top==top && layout_shown.key_wait==key_wait;
+}
+// Window fractions to menu units.
+bool pointer_units(float fx,float fy,int& mx,int& my) {
+    int px,py,pw,ph,dw,dh;
+    if(!layout_shown.valid || layout_shown.w<=0 || layout_shown.h<=0 || !host_osd_picture(&px,&py,&pw,&ph,&dw,&dh)) return false;
+    const double X=fx*dw, Y=fy*dh, aw=ph*4.0/3.0, ax=px+(pw-aw)/2.0;
+    mx=(int)std::floor(layout_shown.x0+(X-ax)*layout_shown.w/aw);
+    my=(int)std::floor(layout_shown.y0+(Y-py)*layout_shown.h/ph);
+    return true;
+}
+const Hotspot* hot_at(int mx,int my) {
+    for(size_t i=hot_shown.size();i-->0;) {
+        const Hotspot& h=hot_shown[i];
+        if(mx>=h.x0 && mx<h.x1 && my>=h.y0 && my<h.y1) return &h;
+    }
+    return nullptr;
+}
+struct PointerPress {bool on=false,drag=false;Hotspot hot{};Page page=Page::Options;int screen=-1,grab=0;};
+PointerPress ptr_press;
+bool pointer_active=false;    // the mouse is in use: DELETE shows, prompts light under it
+int hover_kind=-1, hover_index=-1;
+Repeat rep_arrow;
+uint64_t pointer_acts=0, pointer_hovers=0; // diagnostics (game_menu json)
+void pointer_forget() {ptr_press=PointerPress{};rep_arrow=Repeat{};hover_kind=hover_index=-1;}
+// The pointer's row becomes the selection, as the arrow keys make it (their
+// sound); the title pages through their commands.
+void pointer_select(int i) {
+    int before=-1;
+    switch(page) {
+    case Page::Main: case Page::Difficulty: case Page::TwoPlayer: title_cmds.push_back({Cmd::Pick,i});return;
+    case Page::Options:
+        if(screen<0 ? (i<0 || i>=option_count) : (i<0 || i>=(int)screens[screen].rows.size() || screens[screen].rows[i].heading)) return;
+        before=cursor;cursor=i;break;
+    case Page::Pause: case Page::Death: if(i<0 || i>=(int)list.size()) return; before=cursor;cursor=i;break;
+    case Page::Ask: if(i<0 || i>1) return; before=cursor;cursor=i;break;
+    case Page::Keys:
+        if(key_wait || i<0 || i>=key_row_count || key_rows[i].action<0) return;
+        before=cursor;cursor=i;if(before!=i) key_note.clear();
+        break;
+    case Page::Load: case Page::Save: if(i<0 || i>=SAVESTATE_SLOTS) return; before=cursor;cursor=i;if(before!=i) load_note.clear();break;
+    case Page::SaveAsk: before=save_choice;save_choice=i&1;break;
+    case Page::DeleteAsk: before=delete_choice;delete_choice=i&1;break;
+    case Page::Stats: if(stats_wait>0 || stats_items()<2 || i<0 || i>1) return; before=cursor;cursor=i;break;
+    default: return;
+    }
+    if(before!=i) {sound(1);++pointer_hovers;}
+}
+// A slider's value at menu x (the inverse of Guest::slider's knob place).
+void pointer_slider(const Hotspot& h,int mx) {
+    if(page!=Page::Options || screen<0 || h.index<0 || h.index>=(int)screens[screen].rows.size() || h.e<=0 || h.d<=6) return;
+    const Row& r=screens[screen].rows[h.index];
+    if(!r.slider || r.hi<=r.lo) return;
+    const double K=(double)(mx-h.c)*320.0/h.e;
+    const double f=std::clamp((K-2.0)/(h.d-6),0.0,1.0);
+    const int step=std::max(r.step,1);
+    int v=std::clamp(r.lo+(int)std::lround(f*(r.hi-r.lo)/step)*step,r.lo,r.hi);
+    if(r.key && !std::strcmp(r.key,"camera_distance") && v>0 && v<768) v=v<384?0:768;
+    cursor=h.index;
+    int& d=draft[screen][h.index];
+    if(d!=v) {d=v;sound(1);}
+}
+// The rows (or slots) from first visible: the scroll bar's thumb dragged.
+void list_set_top(int first);
+void pointer_scroll(const Hotspot& h,int thumb_y) {
+    const int len=h.b-h.a, count=h.d, vis=h.c;
+    if(len<10 || count<=vis) return;
+    const int th=std::clamp(len*vis/std::max(count,1),8,len);
+    const int pos=std::clamp(thumb_y-h.a,0,std::max(len-th,0));
+    list_set_top(len>th ? (int)std::lround((double)pos*(count-vis)/(len-th)) : 0);
+}
+// A scrolling list's first visible row; the selection is kept in view.
+void list_set_top(int first) {
+    if(page==Page::Keys) {
+        top=std::clamp(first,0,key_row_count-key_rows_visible);
+        if(cursor<top) {cursor=top;while(cursor<key_row_count-1 && key_rows[cursor].action<0) ++cursor;}
+        if(cursor>=top+key_rows_visible) {cursor=top+key_rows_visible-1;while(cursor>0 && key_rows[cursor].action<0) --cursor;}
+    } else if(page==Page::Load || page==Page::Save) {
+        top=std::clamp(first,0,SAVESTATE_SLOTS-load_rows_visible);
+        cursor=std::clamp(cursor,top,top+load_rows_visible-1);
+    } else if(page==Page::Options && screen>=0) {
+        const Screen& sc=screens[screen];
+        const int n=(int)sc.rows.size(), units=rows_visible(sc);
+        top=std::clamp(first,0,settings_max_top(sc));
+        int last=top,used=0;
+        for(int i=top;i<n && used+row_units(sc,i)<=units;++i) {used+=row_units(sc,i);last=i;}
+        if(cursor<top) {cursor=top;while(cursor<last && sc.rows[cursor].heading) ++cursor;}
+        if(cursor>last) {cursor=last;while(cursor>top && sc.rows[cursor].heading) --cursor;}
+    }
+}
+// D19Z: the wheel only scrolls. On a page with a scroll bar it scrolls the
+// list a row a notch (over a slider too: sliders take Left / Right, a click or
+// a drag), and the selection stays the row under the pointer (or
+// stays put, kept in view); elsewhere nothing (D19D's wheel moved the
+// selection on every list; the user chose scrolling lists only).
+bool rehover=false;
+void wheel_input(int notches) {
+    const bool shown=layout_shown.valid && layout_shown.page==page && layout_shown.screen==screen;
+    bool scrollable=false;
+    if(shown) for(const Hotspot& h:hot_shown) if(h.kind==Hot::ScrollBar) scrollable=true;
+    if(scrollable) {
+        const int before=top;
+        list_set_top(top-notches);
+        if(top!=before && pointer_active) rehover=true; // the row now under the pointer, once drawn
+    }
+    // A page with no scroll bar has nothing to scroll: the wheel does nothing
+    // (the pointer selects by hovering; the keys and pad move the selection).
+}
+void pointer_activate(const Hotspot& h,uint16_t mode) {
+    ++pointer_acts;
+    switch(h.kind) {
+    case Hot::Prompt:
+        switch(h.index) {
+        case icon_cross: confirm();break;
+        case icon_triangle: back(mode);break;
+        case icon_square: defaults();break;
+        case icon_change: change(1,0);break;
+        default: break;
+        }
+        return;
+    case Hot::Delete: delete_ask();return;
+    case Hot::Row: break;
+    default: return;
+    }
+    pointer_select(h.index);
+    switch(page) {
+    case Page::Options:
+        if(screen<0) {if(cursor==h.index) confirm();return;}
+        if(cursor!=h.index) return;
+        if(screens[screen].rows[cursor].link) confirm();     // KEY BINDINGS
+        else if(!screens[screen].rows[cursor].slider) change(1,0); // the next value; CONFIRM keeps them
+        return;
+    case Page::TwoPlayer: change(1,0);return;
+    case Page::Character: if(h.index==0) change(1,0);return; // the mouse is player 1's
+    case Page::Brief: case Page::LoadAsk: return;
+    default: confirm();return;
+    }
+}
+// Older pointer samples (carried while the menu waited) under newer ones.
+void pointer_merge(MenuKeys::Pointer& p,const MenuKeys::Pointer& older) {
+    if(!older.valid) return;
+    if(!p.valid) {p=older;return;}
+    if(older.presses) {p.press_x=older.press_x;p.press_y=older.press_y;}
+    p.presses+=older.presses;p.releases+=older.releases;p.moved=p.moved || older.moved;
+}
+void pointer_input(const MenuKeys::Pointer& p,uint16_t mode,uint64_t now) {
+    if(!p.valid) {rehover=false;return;}
+    int mx=0,my=0;
+    if(rehover && layout_current()) {
+        // The list scrolled under a resting pointer: its row is the selection.
+        rehover=false;
+        if(pointer_units(p.x,p.y,mx,my)) {
+            const Hotspot* h=hot_at(mx,my);
+            hover_kind=h ? (int)h->kind : -1;hover_index=h ? h->index : -1;
+            if(h && (h->kind==Hot::Row || h->kind==Hot::Slider)) pointer_select(h->index);
+        }
+    }
+    if(p.presses && layout_current() && pointer_units(p.press_x,p.press_y,mx,my)) {
+        pointer_active=true;ptr_press=PointerPress{};rep_arrow=Repeat{};
+        if(const Hotspot* h=hot_at(mx,my)) {
+            ptr_press.on=true;ptr_press.hot=*h;ptr_press.page=page;ptr_press.screen=screen;
+            hover_kind=(int)h->kind;hover_index=h->index;
+            switch(h->kind) {
+            case Hot::Row: pointer_select(h->index);break;
+            case Hot::Slider: pointer_select(h->index);ptr_press.drag=true;pointer_slider(*h,mx);break;
+            case Hot::ScrollBar: {
+                const int len=h->b-h->a, th=std::clamp(len*h->c/std::max(h->d,1),8,std::max(len,8));
+                const int at=h->a+(h->d>h->c ? (len-th)*h->e/(h->d-h->c) : 0);
+                ptr_press.drag=true;ptr_press.grab=my>=at && my<at+th ? my-at : th/2;
+                pointer_scroll(*h,my-ptr_press.grab);
+                break;
+            }
+            case Hot::ScrollUp: case Hot::ScrollDown:
+                if(repeat(rep_arrow,true,1,now)) move(h->kind==Hot::ScrollUp ? -1 : 1);
+                break;
+            default: break; // prompts and DELETE act on release
+            }
+        }
+        if(pointer_trace()) std::fprintf(stderr,"[TTK pointer] press %d,%d hot %d/%d page %d cursor %d\n",mx,my,ptr_press.on?(int)ptr_press.hot.kind:-1,ptr_press.on?ptr_press.hot.index:-1,(int)page,cursor);
+    }
+    const bool same_page=ptr_press.on && page==ptr_press.page && screen==ptr_press.screen;
+    if(p.held && same_page) {
+        if(ptr_press.drag && pointer_units(p.x,p.y,mx,my)) {
+            if(ptr_press.hot.kind==Hot::Slider) pointer_slider(ptr_press.hot,mx);
+            else pointer_scroll(ptr_press.hot,my-ptr_press.grab);
+        }
+        if(ptr_press.hot.kind==Hot::ScrollUp || ptr_press.hot.kind==Hot::ScrollDown)
+            for(int n=repeat(rep_arrow,true,0,now);n>0;--n) move(ptr_press.hot.kind==Hot::ScrollUp ? -1 : 1);
+    } else if(p.moved && !p.held && layout_current() && pointer_units(p.x,p.y,mx,my)) {
+        pointer_active=true;
+        const Hotspot* h=hot_at(mx,my);
+        const int kind=h ? (int)h->kind : -1, index=h ? h->index : -1;
+        if(kind!=hover_kind || index!=hover_index) {
+            hover_kind=kind;hover_index=index;
+            if(h && (h->kind==Hot::Row || h->kind==Hot::Slider)) pointer_select(h->index);
+            if(pointer_trace()) std::fprintf(stderr,"[TTK pointer] hover %d,%d hot %d/%d page %d cursor %d\n",mx,my,kind,index,(int)page,cursor);
+        }
+    }
+    if(p.releases) {
+        if(same_page && !ptr_press.drag && ptr_press.hot.kind!=Hot::ScrollUp && ptr_press.hot.kind!=Hot::ScrollDown
+           && layout_current() && pointer_units(p.x,p.y,mx,my)) {
+            const Hotspot* h=hot_at(mx,my);
+            if(h && h->kind==ptr_press.hot.kind && h->index==ptr_press.hot.index) {
+                if(pointer_trace()) std::fprintf(stderr,"[TTK pointer] act %d/%d page %d cursor %d\n",(int)h->kind,h->index,(int)page,cursor);
+                pointer_activate(*h,mode);
+            }
+        }
+        ptr_press=PointerPress{};rep_arrow=Repeat{};
+    }
+}
+// D19G + D19Z: a mouse button pressed while KEY BINDINGS waits: on the CANCEL
+// prompt it cancels (the mouse's way out), anywhere else it is the new key.
+bool capture_cancel_click(int code) {
+    if(code!=-1 || layout_shown.page!=Page::Keys || !layout_shown.key_wait) return false;
+    float fx,fy;int mx,my;
+    if(!input_captured_key_at(fx,fy) || !pointer_units(fx,fy,mx,my)) return false;
+    const Hotspot* h=hot_at(mx,my);
+    return h && h->kind==Hot::Prompt && h->index==icon_triangle;
+}
 } // namespace
 
 // D20, from a key press or the console (not the emulation thread): EDuke32's
@@ -1748,6 +2018,7 @@ bool game_menu_input(const MenuKeys& keys) {
     }
     k.up_taps+=carry.up_taps;k.down_taps+=carry.down_taps;k.left_taps+=carry.left_taps;k.right_taps+=carry.right_taps;
     k.confirm_taps+=carry.confirm_taps;k.back_taps+=carry.back_taps;k.square_taps+=carry.square_taps;k.delete_taps+=carry.delete_taps;
+    pointer_merge(k.pointer,carry.pointer); // D19Z
     carry=MenuKeys{};
     static const bool trace=std::getenv("DNTTK_MENU_TRACE")!=nullptr;
     if(trace && (k.up_taps || k.down_taps || k.confirm_taps || k.back_taps))
@@ -1805,6 +2076,7 @@ bool game_menu_input(const MenuKeys& keys) {
         }
         rep_up=rep_down=rep_left=rep_right=Repeat{};
         key_wait_end();
+        pointer_forget(); // D19Z: no press carries into the next page that opens
         ttk_menu_forget_press();
         return false;
     }
@@ -1825,23 +2097,38 @@ bool game_menu_input(const MenuKeys& keys) {
     for(int n=steps(repeat(rep_down,k.down,k.down_taps,now),k.down_taps);n>0;--n) move(1);
     for(int n=steps(repeat(rep_left,k.left,k.left_taps,now),k.left_taps);n>0;--n) change(-1,now-rep_left.since);
     for(int n=steps(repeat(rep_right,k.right,k.right_taps,now),k.right_taps);n>0;--n) change(1,now-rep_right.since);
-    const bool camera_slider=page==Page::Options && screen>=0 && view_slider(screens[screen].rows[cursor]);
-    for(int w=k.wheel;w>0;--w) {if(camera_slider)change(1,0);else move(-1);}
-    for(int w=k.wheel;w<0;++w) {if(camera_slider)change(-1,0);else move(1);}
+    if(k.wheel) wheel_input(k.wheel); // D19Z
+    // D19Z: a key or pad press takes the selection back from the pointer.
+    if(k.up_taps || k.down_taps || k.left_taps || k.right_taps || k.confirm_taps || k.square_taps || k.delete_taps) {
+        pointer_active=false;hover_kind=hover_index=-1;rehover=false;
+    }
     if(k.confirm_taps) confirm();
     else if(k.back_taps) back(stats ? 2 : c->mode);
     else if(k.square_taps) defaults();
     else if(k.delete_taps) delete_ask();
+    else pointer_input(k.pointer,stats ? 2 : c->mode,now); // D19Z
     if(k.wheel) ttk_menu_change(menu_change_wheel,0);
     else if(tap_steps || k.confirm_taps || k.back_taps || k.square_taps || k.delete_taps) ttk_menu_change(menu_change_tap,0);
     else if(repeat_steps) ttk_menu_change(menu_change_repeat,ttk_menu_now_ms()-(double)(s_frame_count-repeat_due)*(1000.0/59.94));
     // D19J: any key keeps the main menu from going back to PRESS START.
     if(k.up || k.down || k.left || k.right || k.confirm || k.back || k.square || k.wheel || k.up_taps || k.down_taps
-       || k.left_taps || k.right_taps || k.confirm_taps || k.back_taps || k.square_taps || k.delete_taps) title_activity=true;
+       || k.left_taps || k.right_taps || k.confirm_taps || k.back_taps || k.square_taps || k.delete_taps
+       || k.pointer.moved || k.pointer.presses) title_activity=true;
     return true;
 }
 
 namespace {
+std::string text_of(int id);
+// D19Z: the lettering's height below the text call's y (small font, menu
+// font), for the pointer's row bands.
+constexpr int small_text_h=9, menu_text_h=13;
+int text_left(int w,int x,uint32_t flags) {return flags&centre ? x-w/2 : flags&right ? x-w : x;}
+// A row's pointer target: x0..x1 padded, the band of its row place (spacing
+// tall, the lettering in its middle) so neighbouring rows meet.
+void hot_band(Hot kind,int index,int x0,int x1,int y,int spacing,int text_h) {
+    const int top=y+text_h/2-spacing/2;
+    hot_add(kind,x0-6,top,x1+6,top+spacing,index);
+}
 // ---- drawing: the original's own calls, on one saved stack and scratchpad ----
 struct Guest {
     CPUState* source;uint32_t top,text,base;bool ok=true;
@@ -1937,6 +2224,11 @@ struct Guest {
         const uint32_t s=psx_mod_read_word(strings+4u*(uint32_t)id);
         if(s>=0x80010000u && s<0x80200000u) call(fn_text,s,(uint32_t)x,(uint32_t)y,flags);
     }
+    // D19Z: a game text string's width, by id.
+    int width_id(int id,uint32_t font) {
+        const uint32_t s=psx_mod_read_word(strings+4u*(uint32_t)id);
+        return s>=0x80010000u && s<0x80200000u ? (int)call(fn_width,s,font>>8,0,0) : 0;
+    }
     int width(const char* s,uint32_t font) {
         const char* q=s;
         while(*q && !drawn_char(*q,font)) ++q;
@@ -1981,14 +2273,30 @@ struct Guest {
         });
     }
     // D19J: the prompt helper itself, with a text id, as the title pages call it.
-    void prompt_id(Icon icon,int x,int y,int id) {call(fn_prompt,(uint32_t)icon,(uint32_t)x,(uint32_t)y,(uint32_t)id);}
+    void prompt_id(Icon icon,int x,int y,int id) {
+        // D19Z: under the pointer, the same prompt drawn by ours with its label blue.
+        if(hover_kind==(int)Hot::Prompt && hover_index==(int)icon && icon!=icon_select) {prompt(icon,text_of(id).c_str(),x,y);return;}
+        call(fn_prompt,(uint32_t)icon,(uint32_t)x,(uint32_t)y,(uint32_t)id);
+        const uint32_t s=psx_mod_read_word(strings+4u*(uint32_t)id);
+        if(icon!=icon_select && s>=0x80010000u && s<0x80200000u) hot_prompt(icon,(int)call(fn_width,s,0,0,0),x,y);
+    }
+    // D19Z: a prompt's pointer target: its button and label (SELECT does nothing).
+    // A PC key wider than the 16-texel button grows to the left (pc_icon).
+    static void hot_prompt(Icon icon,int w,int x,int y) {
+        if(icon==icon_select) return;
+        const PromptArt* a=prompt_art_for((unsigned)icon,prompt_set());
+        const int extra=a && a->width>16 ? a->width-16 : 0;
+        hot_add(Hot::Prompt,x-w/2-29-extra,y-5,x+(w+1)/2+3,y+15,(int)icon);
+    }
     // The prompt helper 0x8008411c with our own label: button left of the
     // centred small-font label.
     void prompt(Icon icon,const char* label,int x,int y) {
         const int w=width(label,font_small);
         call(fn_sprite,sprites+16*icon,(uint32_t)(x-w/2-26),(uint32_t)(y-3),0,100);
         pc_icon(icon);
-        say(label,x,y,font_small|centre);
+        const bool lit=hover_kind==(int)Hot::Prompt && hover_index==(int)icon && icon!=icon_select; // D19Z
+        say(label,x,y,font_small|centre|(lit?blue:0));
+        hot_prompt(icon,w,x,y);
     }
     // ---- D19F2: our menu art (sliders, scroll bar) and steel headings ----
     // A piece is drawn by the sprite call from a record of our own (CLUT, w, h,
@@ -2016,6 +2324,12 @@ struct Guest {
         const int K=2+(hi>lo?(int)((long long)(std::clamp(v,lo,hi)-lo)*(T-6)/(hi-lo)):0);
         art(art_knob,x0+units(K-3),y-2,blue);
         const int ty=y+1;
+        // D19Z: both caps before the track, so they lie on top of it: the
+        // track then runs a texel under the right cap and a unit under the
+        // left one, and the rounding of texels to units can never open a seam
+        // at either end (the right cap used to sit under the last run, which
+        // stopped exactly at its edge).
+        art(K>=T-4?art_cap_right_full:art_cap_right_empty,x0+units(T-3),ty,blue);
         art(K>2?art_cap_left_full:art_cap_left_empty,x0,ty,blue);
         for(int t=2;t<T-3;) {
             const bool full=t<K;
@@ -2025,10 +2339,9 @@ struct Guest {
             if(full) end=std::min(end,K);
             if(end<=t) end=t+1;
             // one texel of overlap so the scaled runs never leave a gap
-            art(full?art_track_full:art_track_empty,x0+units(t),ty,blue,std::min(15,end-t+(end<T-3?1:0)));
+            art(full?art_track_full:art_track_empty,x0+units(t)-(t==2?1:0),ty,blue,std::min(15,end-t+1));
             t=end;
         }
-        art(K>=T-4?art_cap_right_full:art_cap_right_empty,x0+units(T-3),ty,blue);
     }
     // A scroll bar centred on cx from ytop to ybot: the Up/Down keys at its
     // ends, a groove between and a thumb sized to the visible share.
@@ -2036,6 +2349,10 @@ struct Guest {
         art(art_arrow_up,cx-units(5),ytop,false);
         art(art_arrow_down,cx-units(5),ybot-7,false);
         const int g0=ytop+9,g1=ybot-9,len=g1-g0;
+        // D19Z: the arrows step, the groove and thumb drag.
+        hot_add(Hot::ScrollUp,cx-units(9),ytop-3,cx+units(9),g0,0);
+        hot_add(Hot::ScrollDown,cx-units(9),g1,cx+units(9),ybot+3,0);
+        hot_add(Hot::ScrollBar,cx-units(9),g0,cx+units(9),g1,0,g0,g1,visible,count,first);
         if(len<10 || count<=0) return;
         const int th=std::clamp(len*visible/std::max(count,1),8,len);
         const int pos=count>visible?(len-th)*first/(count-visible):0;
@@ -2172,8 +2489,11 @@ void prompts(Guest& g,const Geometry& geo,bool settings) {
 void draw_options(Guest& g,const Geometry& geo) {
     // The handler's 19-line spacing, centred where its three were.
     const int y=(geo.h-57)/2+geo.y0-19*(option_count-3)/2;
-    for(int i=0;i<option_count;++i)
+    for(int i=0;i<option_count;++i) {
         g.say(options_items[i].label,0,y+19*i,font_menu|centre|(i==cursor?blue:0));
+        const int w=g.width(options_items[i].label,font_menu);
+        hot_band(Hot::Row,i,-w/2,w-w/2,y+19*i,19,menu_text_h);
+    }
     prompts(g,geo,false);
 }
 void wrap(Guest& g,const char* text,int max,std::vector<std::string>& lines) {
@@ -2229,16 +2549,23 @@ void draw_settings(Guest& g,const Geometry& geo) {
     const Screen& s=screens[screen];
     const Values& v=draft[screen];
     // GAME SETTINGS: heading y0 + 171h/2048, rows from y0/2 + 10, 20 apart,
-    // label right-aligned at -10, value at +10; slider label right-aligned at
-    // x0 + w/3, its bar 20 further on.
+    // label right-aligned at -10, value at +10. Sliders (D19Z) the same, the
+    // bar from +16 with its value after it; FOV and CAMERA DISTANCE a wide bar
+    // on the line under the label.
     g.say(s.title,0,geo.y0+(171*geo.h>>11),font_menu|centre);
     const int n=(int)s.rows.size(), vis=rows_visible(s);
     const bool tight=compact(s);
     const int spacing=tight?14:20, y0=tight?geo.y0/2-14:geo.y0/2+10;
     int slot=0, used=0, last=top-1;
+    const int row_x1=scroll_x(geo)-g.units(12);
     for(int i=top;i<n && used+row_units(s,i)<=vis;++i) {
         // A two-place slider row is drawn halfway down its places.
         const int y=y0+used*spacing+(row_units(s,i)-1)*spacing/2;
+        // D19Z: the whole row (its places) is its pointer target.
+        if(!s.rows[i].heading) {
+            const int place=y0+used*spacing+small_text_h/2-spacing/2;
+            hot_add(Hot::Row,geo.x0+12,place,row_x1,place+row_units(s,i)*spacing,i);
+        }
         used+=row_units(s,i);last=i;
         const Row& r=s.rows[i];
         const uint32_t hi=i==cursor?blue:0;
@@ -2255,27 +2582,38 @@ void draw_settings(Guest& g,const Geometry& geo) {
             const uint32_t obj=slot==3 ? sound_slider : sliders+slider_size*slot;
             ++slot;
             if(!obj) continue;
+            // D19Z: laid out as the other rows: the label (with a colon) in the
+            // label column, the bar from the value column and its value just
+            // after it; every bar ends at one place, the widest value
+            // (ORIGINAL) clear of the scroll bar. The precision sliders (FOV,
+            // CAMERA DISTANCE: 43-61 steps) put a wide bar on the line under
+            // the label for finer control (three places, y the middle one).
+            const char* label=tight && r.key && !std::strcmp(r.key,"mouse_sensitivity") ? "MOUSE LOOK" : r.label;
+            const std::string text=std::string(label)+":";
+            const bool wide=tight && view_slider(r);
+            const int edge=scroll_x(geo)-g.units(12);
+            const int sx=wide ? -edge+20 : 16, sx1=edge-g.width("ORIGINAL",font_small)-10, vx=sx1+10;
+            const int ly=wide ? y-14 : y, sy=wide ? y+4 : y+2, vy=wide ? y+2 : y;
             if(needs(r) && !view_slider(r)) {
                 // D53B: a muted slider: dimmed label and MUTED for its bar.
-                if(hi) g.say(r.label,geo.x0+geo.w/3,y,font_small|right|hi);
-                else g.say_dim(r.label,geo.x0+geo.w/3,y,font_small|right);
-                g.say_dim("MUTED",geo.x0+geo.w/3+20,y,font_small);
+                if(hi) g.say(text.c_str(),-10,ly,font_small|right|hi);
+                else g.say_dim(text.c_str(),-10,ly,font_small|right);
+                g.say_dim("MUTED",wide ? sx : 10,vy,font_small);
                 continue;
             }
-            const char* label=tight && r.key && !std::strcmp(r.key,"mouse_sensitivity") ? "MOUSE LOOK" : r.label;
-            if(view_slider(r)) g.say(label,geo.x0+16,y-14,font_small|hi);
-            else g.say(label,geo.x0+geo.w/3,y,font_small|right|hi);
-            // D19F2: our own slider at the lettering's density, ending clear
-            // of the scroll bar's column.
-            const int sx=view_slider(r)?geo.x0+16:geo.x0+geo.w/3+20;
-            g.slider(sx,scroll_x(geo)-g.units(10),y+(view_slider(r)?7:2),r.lo,r.hi,v[i],hi!=0);
-            if(view_slider(r)) {
-                char value[32];
-                if(!std::strcmp(r.key,"first_person_fov"))std::snprintf(value,sizeof value,"%d DEG",v[i]);
-                else if(v[i]==0)std::snprintf(value,sizeof value,"ORIGINAL");
-                else std::snprintf(value,sizeof value,"%d",v[i]);
-                g.say(value,geo.w/2-16,y-14,font_small|right|hi);
+            g.say(text.c_str(),-10,ly,font_small|right|hi);
+            // D19F2: our own slider at the lettering's density.
+            g.slider(sx,sx1,sy,r.lo,r.hi,v[i],hi!=0);
+            {   // D19Z: the track (and knob) drags; drawn above the row's target.
+                const int gw=(int16_t)psx_mod_read_half(0x800d22a4);
+                if(gw>0) hot_add(Hot::Slider,sx-6,sy-5,sx1+6,sy+11,i,0,0,sx,(sx1-sx)*320/gw,gw);
             }
+            char value[32];
+            if(r.key && !std::strcmp(r.key,"first_person_fov")) std::snprintf(value,sizeof value,"%d DEG",v[i]);
+            else if(r.key && !std::strcmp(r.key,"camera_distance") && v[i]==0) std::snprintf(value,sizeof value,"ORIGINAL");
+            else if(r.scale==1) std::snprintf(value,sizeof value,"%d",v[i]);
+            else std::snprintf(value,sizeof value,"%.2f",v[i]*r.scale);
+            g.say(value,vx,vy,font_small|hi);
         } else if(r.slider) {
             char value[16];std::snprintf(value,sizeof value,"%.2f",v[i]*r.scale);
             g.say((std::string(r.label)+":").c_str(),-10,y,font_small|right|hi);
@@ -2287,7 +2625,8 @@ void draw_settings(Guest& g,const Geometry& geo) {
     }
     if(tight) {
         // D19F2: a scroll bar beside the list while rows are hidden.
-        if(top>0 || last<n-1) g.scroll_bar(scroll_x(geo),y0-2,y0+spacing*vis-6,top,vis,n);
+        // D19Z: counted in first rows, so the thumb is at the end exactly when the list is.
+        if(top>0 || last<n-1) g.scroll_bar(scroll_x(geo),y0-2,y0+spacing*vis-6,top,vis,settings_max_top(s)+vis);
     }
     const Row& r=s.rows[cursor];
     std::string desc=r.desc;
@@ -2319,6 +2658,7 @@ void draw_keys(Guest& g,const Geometry& geo) {
         const int i=top+j, y=y0+j*spacing;
         const KeyRow& k=key_rows[i];
         if(k.action<0) {g.say_heading(k.label,0,y,font_small|centre);continue;}
+        hot_band(Hot::Row,i,geo.x0+12,scroll_x(geo)-g.units(12)-6,y,spacing,small_text_h); // D19Z
         g.say((std::string(k.label)+":").c_str(),-10,y,font_small|right|(i==cursor?blue:0));
         if(i==cursor && key_wait) g.say("PRESS A KEY",10,y,font_small|blue);
         else {
@@ -2357,7 +2697,20 @@ int heading_y(const Geometry& geo) {return geo.y0+(171*geo.h>>11);}
 // (the original's own arithmetic), plus a shift.
 void draw_list(Guest& g,const Geometry& geo,int shift) {
     const int n=(int)list.size(), y=(geo.h-57)/2+geo.y0-19*(n-3)/2+shift;
-    for(int i=0;i<n;++i) g.say(list[i].label,0,y+19*i,font_menu|centre|(i==cursor?blue:0));
+    for(int i=0;i<n;++i) {
+        g.say(list[i].label,0,y+19*i,font_menu|centre|(i==cursor?blue:0));
+        const int w=g.width(list[i].label,font_menu);
+        hot_band(Hot::Row,i,-w/2,w-w/2,y+19*i,19,menu_text_h); // D19Z
+    }
+}
+// D19Z: a centred row of game text (or our label) as a pointer target.
+void hot_id(Guest& g,int index,int id,int x,int y,uint32_t font,int spacing) {
+    const int w=g.width_id(id,font);
+    hot_band(Hot::Row,index,x-w/2,x+w-w/2,y,spacing,font==font_menu?menu_text_h:small_text_h);
+}
+void hot_label(Guest& g,int index,const char* label,int x,int y,uint32_t font,int spacing) {
+    const int w=g.width(label,font);
+    hot_band(Hot::Row,index,x-w/2,x+w-w/2,y,spacing,font==font_menu?menu_text_h:small_text_h);
 }
 void level_title(Guest& g,const Geometry& geo) {
     const int n=level();
@@ -2399,6 +2752,7 @@ void draw_ask(Guest& g,const Geometry& geo) {
     else g.say_id(heading,0,-40,font_menu|centre);
     g.say_id(text_yes,0,-6,font_menu|centre|(cursor==0?blue:0));
     g.say_id(text_no,0,13,font_menu|centre|(cursor==1?blue:0));
+    hot_id(g,0,text_yes,0,-6,font_menu,19);hot_id(g,1,text_no,0,13,font_menu,19); // D19Z
     const int y=prompt_y(geo);
     g.prompt(icon_select,"SELECT",-geo.w/4,y);
     g.prompt(icon_cross,"CONFIRM",0,y);
@@ -2417,16 +2771,16 @@ void draw_main(Guest& g,const Geometry& geo) {
         const int y=-30+15*i;
         const uint32_t f=font_small|centre|(i==cursor?blue:0);
         switch(list[i].act) {
-        case Act::OnePlayer: g.say_id(text_one,0,y,f);break;
-        case Act::TwoPlayer: g.say_id(text_two,0,y,f);break;
-        case Act::Load: g.say_id(text_load,0,y,f);break;
-        case Act::Options: g.say_id(text_options,0,y,f);break;
+        case Act::OnePlayer: g.say_id(text_one,0,y,f);hot_id(g,i,text_one,0,y,font_small,15);break;
+        case Act::TwoPlayer: g.say_id(text_two,0,y,f);hot_id(g,i,text_two,0,y,font_small,15);break;
+        case Act::Load: g.say_id(text_load,0,y,f);hot_id(g,i,text_load,0,y,font_small,15);break;
+        case Act::Options: g.say_id(text_options,0,y,f);hot_id(g,i,text_options,0,y,font_small,15);break;
         case Act::Level: {
             const int id=half(level_names+2*(psx_mod_read_half(level_choice)&31));
-            if(id>0 && id<=text_last) g.say_id(id,0,y,f);
+            if(id>0 && id<=text_last) {g.say_id(id,0,y,f);hot_id(g,i,id,0,y,font_small,15);}
             break;
         }
-        default: g.say(list[i].label,0,y,f);break; // QUIT GAME
+        default: g.say(list[i].label,0,y,f);hot_label(g,i,list[i].label,0,y,font_small,15);break; // QUIT GAME
         }
     }
     const int y=prompt_y(geo);
@@ -2442,7 +2796,11 @@ void draw_difficulty(Guest& g,const Geometry& geo) {
     g.prompt_id(icon_triangle,geo.w/4,y,text_return);
     if(show_headings()) g.say_id(text_difficulty,0,-76,font_menu|centre);
     const int cur=half(diff_cursor);
-    for(int i=0;i<4;++i) g.say_id((int)psx_mod_read_word(diff_ids+4*i),0,19*i-47,font_menu|centre|(i==cur?blue:0));
+    for(int i=0;i<4;++i) {
+        const int id=(int)psx_mod_read_word(diff_ids+4*i);
+        g.say_id(id,0,19*i-47,font_menu|centre|(i==cur?blue:0));
+        hot_id(g,i,id,0,19*i-47,font_menu,19); // D19Z
+    }
 }
 // 0x8008484c: four prompts w/8 apart, the heading, then LEVEL (menu font) and
 // TIME, KILLS and SPLIT (font 0), labels right-aligned at 0, values from 0.
@@ -2455,6 +2813,10 @@ void draw_two(Guest& g,const Geometry& geo) {
     if(show_headings()) g.say_id(text_two_heading,0,heading_y(geo),font_menu|centre);
     const int cur=half(two_cursor);
     int row=geo.y0+(geo.h-76)/2;
+    // D19Z: each row (label and value) a target; a click changes its value.
+    const int hx0=-(geo.w/4)-30, hx1=geo.w/4+30;
+    hot_band(Hot::Row,0,hx0,hx1,row,19,menu_text_h);
+    for(int i=1;i<4;++i) hot_band(Hot::Row,i,hx0,hx1,row+38+15*(i-1),15,small_text_h);
     g.say_id(text_level,0,row,font_menu|right|(cur==0?blue:0));
     g.say_id(half(two_levels+2*std::clamp<int>(half(two_level),0,5)),0,row,font_menu);
     row+=38;
@@ -2482,6 +2844,7 @@ void draw_character(Guest& g,const Geometry& geo) {
     if(show_headings()) g.say_id(text_character,0,heading_y(geo),font_menu|centre);
     const uint32_t locks=psx_mod_read_word(char_locks);
     int row=geo.y0+(geo.h-76)/2;
+    if(!(locks&1u)) hot_band(Hot::Row,0,-(geo.w/4)-30,geo.w/4+30,row,19,menu_text_h); // D19Z: player 1's (the mouse's) choice
     for(uint32_t p=0;p<2;++p,row+=38) {
         g.say_id(p ? text_player2 : text_player1,0,row,font_menu|right);
         const uint32_t sel=psx_mod_read_word(char_choice+4*p);
@@ -2676,6 +3039,7 @@ void draw_load(Guest& g,const Geometry& geo,bool save=false) {
         const int i=top+j, y=y0+spacing*j;
         char number[16];std::snprintf(number,sizeof number,"%02d",i+1);
         const std::string name=slot_name(i);
+        hot_band(Hot::Row,i,x-4,geo.w/4+12-(84*geo.w/geo.h)/2-10,y,spacing,small_text_h); // D19Z: left of the picture
         if(i==cursor || loadable(i) || save) {
             g.say(number,x,y,font_small|(i==cursor?blue:0));
             g.say(name.c_str(),x+28,y,font_small|(i==cursor?blue:0));
@@ -2704,6 +3068,15 @@ void draw_load(Guest& g,const Geometry& geo,bool save=false) {
             if(steel_text()) overlay_text(geo,slot_time(cursor),cx,ty+th+32);
             else g.say(slot_time(cursor).c_str(),cx,ty+th+30,font_small|centre);
         }
+        // D19Z: DELETE (the Delete key's DELETE SAVED GAME:, NO first) while the
+        // mouse is in use.
+        if(pointer_active) {
+            static const char label[]="DELETE";
+            const int dy=ty+th+46, w=g.width(label,font_small);
+            if(hover_kind==(int)Hot::Delete) g.say(label,cx,dy,font_small|centre|blue);
+            else g.say_dim(label,cx,dy,font_small|centre);
+            hot_add(Hot::Delete,cx-w/2-6,dy-4,cx+w-w/2+6,dy+small_text_h+4,0);
+        }
     }
     overlay_commit();
     const int py=prompt_y(geo);
@@ -2725,6 +3098,7 @@ void draw_save_ask(Guest& g,const Geometry& geo) {
     g.say("OVERWRITE THIS SAVE?",0,ty+th+32,font_menu|centre);
     g.say_id(text_yes,0,ty+th+54,font_menu|centre|(save_choice==0?blue:0));
     g.say_id(text_no,0,ty+th+72,font_menu|centre|(save_choice==1?blue:0));
+    hot_id(g,0,text_yes,0,ty+th+54,font_menu,18);hot_id(g,1,text_no,0,ty+th+72,font_menu,18); // D19Z
     const int py=prompt_y(geo);
     g.prompt(icon_select,"SELECT",-geo.w/4,py);
     g.prompt(icon_cross,"CONFIRM",0,py);
@@ -2746,6 +3120,7 @@ void draw_delete_ask(Guest& g,const Geometry& geo) {
     overlay_commit();
     g.say_id(text_yes,0,ty+th+54,font_menu|centre|(delete_choice==0?blue:0));
     g.say_id(text_no,0,ty+th+72,font_menu|centre|(delete_choice==1?blue:0));
+    hot_id(g,0,text_yes,0,ty+th+54,font_menu,18);hot_id(g,1,text_no,0,ty+th+72,font_menu,18); // D19Z
     const int py=prompt_y(geo);
     g.prompt(icon_select,"SELECT",-geo.w/4,py);
     g.prompt(icon_cross,"CONFIRM",0,py);
@@ -2910,6 +3285,8 @@ void draw_stats(Guest& g,const Geometry& geo) {
     const int ly=row+stats_list_y, items=stats_items();
     g.say("CONTINUE",0,ly,font_menu|centre|(cursor==0 || items<2 ? blue : 0));
     if(items>1) g.say("SAVE GAME",0,ly+19,font_menu|centre|(cursor==1 ? blue : 0));
+    hot_label(g,0,"CONTINUE",0,ly,font_menu,19); // D19Z
+    if(items>1) hot_label(g,1,"SAVE GAME",0,ly+19,font_menu,19);
     const int py=prompt_y(geo);
     if(items>1) {
         g.prompt(icon_select,"SELECT",-geo.w/8,py);
@@ -3024,7 +3401,7 @@ void step_level(int dir) {
     psx_mod_write_half(level_choice,(uint16_t)v);
 }
 // One key on a title page: the original handler's response. Returns the sound.
-int title_command(Cmd cmd, unsigned seat=0) {
+int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
     switch(page) {
     case Page::Main: {
         const int n=(int)list.size();
@@ -3035,6 +3412,7 @@ int title_command(Cmd cmd, unsigned seat=0) {
         case Cmd::Down: cursor=(cursor+1)%n;s=1;break;
         case Cmd::Left: case Cmd::Right: if(a==Act::Level) {step_level(cmd==Cmd::Right ? 1 : -1);s=1;} break;
         case Cmd::Back: break; // nothing, as the original
+        case Cmd::Pick: if(arg>=0 && arg<n && arg!=cursor) {cursor=arg;s=1;} break; // D19Z
         case Cmd::Confirm:
             s=1;
             switch(a) {
@@ -3058,6 +3436,7 @@ int title_command(Cmd cmd, unsigned seat=0) {
         switch(cmd) {
         case Cmd::Up: psx_mod_write_half(diff_cursor,(uint16_t)wrap_add(c,-1,4));return 1;
         case Cmd::Down: psx_mod_write_half(diff_cursor,(uint16_t)wrap_add(c,1,4));return 1;
+        case Cmd::Pick: if(arg<0 || arg>3 || arg==c) return -1; psx_mod_write_half(diff_cursor,(uint16_t)arg);return 1; // D19Z
         case Cmd::Back:
             psx_mod_write_half(diff_cursor,psx_mod_read_half(diff_saved));psx_mod_write_word(diff_fresh,1);
             enter_main();return 0;
@@ -3070,6 +3449,7 @@ int title_command(Cmd cmd, unsigned seat=0) {
         switch(cmd) {
         case Cmd::Up: psx_mod_write_half(two_cursor,(uint16_t)wrap_add(c,-1,4));return 1;
         case Cmd::Down: psx_mod_write_half(two_cursor,(uint16_t)wrap_add(c,1,4));return 1;
+        case Cmd::Pick: if(arg<0 || arg>3 || arg==c) return -1; psx_mod_write_half(two_cursor,(uint16_t)arg);return 1; // D19Z
         case Cmd::Left: case Cmd::Right: {
             const int d=cmd==Cmd::Right ? 1 : -1;
             switch(c) {
@@ -3375,7 +3755,7 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
         {
             Guest g(cpu);
             for(;i<title_cmds.size() && title_cmds[i]!=Cmd::Confirm && title_cmds[i]!=Cmd::Back && title_page(page);++i) {
-                const int s=title_command(title_cmds[i]);
+                const int s=title_command(title_cmds[i].cmd,0,title_cmds[i].arg);
                 if(s>=0) g.call(fn_sound,(uint32_t)s,0,0,0);
             }
         }
@@ -3393,13 +3773,13 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
         Guest g(cpu);
         size_t i=0;
         for(;i<title_cmds.size() && pending_state<0 && title_page(page);++i) {
-            const int s=title_command(title_cmds[i]);
+            const int s=title_command(title_cmds[i].cmd,0,title_cmds[i].arg);
             if(s>=0) g.call(fn_sound,(uint32_t)s,0,0,0);
         }
         // D19K: keys queued behind the one that opened LOAD GAME (or QUIT
         // GAME?) act on that page, as they would have a moment later.
         for(;i<title_cmds.size() && pending_state<0 && (page==Page::Load || page==Page::LoadAsk || page==Page::DeleteAsk || page==Page::Ask);++i) {
-            switch(title_cmds[i]) {
+            switch(title_cmds[i].cmd) {
             case Cmd::Up: move(-1);break;
             case Cmd::Down: move(1);break;
             case Cmd::Confirm: confirm();break;
@@ -3516,6 +3896,7 @@ void draw_page(CPUState* cpu,const MenuContext* c) {
     {
         Guest g(cpu);
         const Geometry geo=read_geometry();
+        hot_begin(); // D19Z
         switch(page) {
         case Page::Pause: draw_pause(g,geo);break;
         case Page::Death: draw_death(g,geo);break;
@@ -3533,6 +3914,7 @@ void draw_page(CPUState* cpu,const MenuContext* c) {
         case Page::SaveAsk: draw_save_ask(g,geo);break;
         case Page::DeleteAsk: draw_delete_ask(g,geo);break;
         }
+        hot_end(geo.x0,geo.y0,geo.w,geo.h); // D19Z
         // Diagnostics only (DNTTK_TEST_MENU_TEXT=<text>): the text in both
         // menu fonts at the top of every page (D19T glyph checks).
         static const char* test_text=std::getenv("DNTTK_TEST_MENU_TEXT");
@@ -3643,12 +4025,14 @@ void stats_flip(CPUState* cpu) {
         Guest g(cpu);
         if(pending_sound>=0) {g.call(fn_sound,(uint32_t)pending_sound,0,0,0);pending_sound=-1;}
         const Geometry geo=read_geometry();
+        hot_begin(); // D19Z
         switch(page) {
         case Page::Save: draw_load(g,geo,true);break;
         case Page::SaveAsk: draw_save_ask(g,geo);break;
         case Page::DeleteAsk: draw_delete_ask(g,geo);break;
         default: thumb_hide();draw_stats(g,geo);break;
         }
+        hot_end(geo.x0,geo.y0,geo.w,geo.h);
         if(stats_continue) {
             // The original's Cross: its sound, then -1, and the run handler
             // leaves the mode after this flip (this image still shows the page).
@@ -3932,14 +4316,15 @@ extern "C" int ttk_load_ui_present_ready() {
 
 extern "C" const char* ttk_game_menu_json() {
     using namespace ttk;
-    static char buffer[1536];
-    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu],\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"speed_holds\":%llu}",
+    static char buffer[2048];
+    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu],\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d]}",
         psx_mod_read_half(settings_word),psx_mod_read_half(game_speed),(unsigned long long)enforced,(unsigned long long)card_packs,(unsigned long long)card_loads,card.auto_aim?"true":"false",
         owned?"true":"false",(int)page,screen,cursor,top,(int)list.size(),(unsigned long long)entries,(unsigned long long)draws,(unsigned long long)writes,
         (unsigned long long)finals,(int)handoff,pending_state,loading?"true":"false",(unsigned long long)card_skips,(unsigned long long)card_hidden,(unsigned long long)psx_mod_unpaced_vblanks(),identity_checked?(identity_ok?"true":"false"):"null",(unsigned long long)drops,drop_why,drop_state,drop_sub,(unsigned long long)skip_owned,(unsigned long long)skip_screen,(unsigned long long)skip_image,(unsigned long long)drawn_calls,skip_ra,quick_slot,direct_open?1:0,(int)direct,stats_open?1:0,stats_wait,(unsigned long long)stats_entries,(unsigned long long)stats_continues,
         death_scene?1:0,(unsigned)death_state,(unsigned long long)death_holds,(unsigned long long)death_opens,(unsigned long long)death_returns,
         (unsigned long long)level_card.shown,level_card.left,(unsigned long long)glyph_wraps[0],(unsigned long long)glyph_wraps[1],
-        (unsigned long long)tap_drops,tap_drop_why,tap_drop_page,(unsigned)tap_drop_mode,(unsigned)tap_drop_state,(unsigned)tap_drop_sub,(unsigned long long)title_gap_taps,(unsigned long long)speed_holds);
+        (unsigned long long)tap_drops,tap_drop_why,tap_drop_page,(unsigned)tap_drop_mode,(unsigned)tap_drop_state,(unsigned)tap_drop_sub,(unsigned long long)title_gap_taps,(unsigned long long)speed_holds,
+        (unsigned long long)pointer_acts,(unsigned long long)pointer_hovers,pointer_active?1:0,hover_kind,hover_index,(int)hot_shown.size());
     return buffer;
 }
 

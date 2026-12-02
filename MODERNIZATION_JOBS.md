@@ -246,6 +246,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D66F](jobs/project.md#d66f---dukes-weapons-take-room-light-differently-since-earlier-today) | Duke's weapons seem to take the room's lighting differently than earlier on 2026-11-29 (suspected regression; bisect today's changes first) | Done (user-accepted 2026-11-30; first-person model lit at its real place) | D66 |
 | [D67](jobs/project.md#d67---public-repository-wording-no-user-quotes-no-machine-names) | Public repository wording: no user quotes or machine names in docs, comments and commit messages; `check_repo.py` guard | Done (user-accepted 2026-11-29) | - |
 | [D68](jobs/project.md#d68---ctrlc-clears-the-console) | Ctrl+C clears the console command line; Ctrl+Shift+C and Ctrl+Insert copy | Done (user-accepted 2026-11-30) | - |
+| [D69](jobs/project.md#d69---us-english-spelling-sweep) | US English everywhere: sweep menus, in-game text, notices and the repository for British spellings (COLOURED on GAMEPLAY > SCREEN FLASHES, for one) | Todo (backlog only) | - |
 | [D39G](jobs/weapons-combat.md) | Classic renderer fallback for flashes | Done (accepted 2026-11-03) | D39C |
 | [D40](jobs/graphics.md#d40---switch-renderer-live-in-game-eduke32-style) | Switch renderer (Polymorph / Classic) live in game, as EDuke32 does | Done | D17AR6, D39G |
 | [D08H](jobs/traversal.md#d08h--apartment-furniture-hidden-pickup-and-switch-targeting) | Apartment furniture, hidden pickup and switch targeting | Done | D08 |
@@ -481,7 +482,8 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D19AB](jobs/menus-ui.md) | FIRST-PERSON FOV and CAMERA DISTANCE moved to OPTIONS > DISPLAY after FRAME RATE (as in EDuke32) | Done | D19X, D19Y, D19N |
 | [D19AC](jobs/menus-ui.md#d19ac---crash-on-opening-options-from-the-pause-menu) | Crash on opening OPTIONS from the pause menu (D19AB regression) | Done (user-confirmed 2026-10-30) | D19AB; note 328 |
 | [D19AD](jobs/menus-ui.md#d19ad---game-speed-out-of-the-modernized-menus) | GAME SPEED out of the Modernized menus, held at 50 there; Vanilla keeps the original slider | Done (user-accepted 2026-12-01) | D19B, D19N |
-| [D19Z](jobs/menus-ui.md#d19z---full-mouse-support-for-the-menu-ui) | Full mouse support for menu UI | Todo (backlog only) | D19; closeout includes D19Z1/Z3 |
+| [D19AE](jobs/menus-ui.md#d19ae---menu-text-that-fits-and-reads-whole) | Menu text that fits and reads whole: sweep every Modernized menu label, value and description for truncated, clipped or abbreviated-looking text (FPS, for one) and replace it with wording that fits | Todo (backlog only) | - |
+| [D19Z](jobs/menus-ui.md#d19z---full-mouse-support-for-the-menu-ui) | Full mouse support for menu UI | Done (user-accepted 2026-12-02, [note 593](documentation/593-d19z-menu-pointer.md); Back icon and custom cursor stay D19Z1 / D19Z3) | D19 |
 | [D19Z1](jobs/menus-ui.md#d19z1---design-and-implement-the-top-left-menu-back-control) | Top-left menu Back icon and control | Todo (backlog only) | D19Z core pointer support |
 | [D19Z2](jobs/menus-ui.md#d19z2---design-a-time-to-kill-mouse-cursor) | Design a Time to Kill mouse cursor | Todo (backlog only) | - |
 | [D19Z3](jobs/menus-ui.md#d19z3---implement-the-approved-custom-menu-cursor) | Implement the approved custom menu cursor | Todo (backlog only) | D19Z2, D19Z core pointer support |

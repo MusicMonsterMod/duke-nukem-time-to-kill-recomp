@@ -1570,7 +1570,7 @@ by this intake.
 
 ### D19Z - Full mouse support for the menu UI
 
-**Status: Todo. Backlog only; not started. Dependencies: D19. Related: D19B, D19F/F1, D19W/X/Y.**
+**Status: Done (user-accepted and closeout authorized 2026-12-02, [note 593](../documentation/593-d19z-menu-pointer.md)). Dependencies: D19. Related: D19B, D19F/F1, D19W/X/Y. The top-left Back icon (D19Z1) and the custom cursor (D19Z2 / D19Z3) remain separate jobs.**
 Implement genuine pointer navigation in Modernized menus: hover feedback,
 clicking the intended row/control, choosing options, clicking and dragging
 sliders, scrolling lists and operating visible actions and confirmation dialogs.
@@ -1604,6 +1604,111 @@ input; `game_menu.cpp:game_menu_input` maps wheel steps to list movement. These
 inspected interfaces do not carry absolute pointer coordinates or hover/drag
 state. This is source evidence, not an exhaustive runtime UI audit or a claim
 that the framework cannot support a pointer.
+
+#### Work log 2026-12-01 - pointer navigation on every Modernized page
+
+- Design (note 593): each page records hotspots while it draws (rows, slider
+  tracks, scroll arrows and grooves, prompts, DELETE) in menu units, widths
+  from the game's own width call; the presenter notes its picture rect
+  (`host_osd_note_picture`, GL and SDL paths, framework patch) and the
+  pointer, kept as window fractions, maps into the picture's 4:3 menu area.
+  A list is used only while it matches the page, screen, first row and
+  KEY BINDINGS wait state on screen.
+- Input (`pc_input.cpp`): uncaptured motion, left presses / releases with
+  their place and right click (Back) reach `MenuKeys::pointer`. Hover arms
+  after 8 window points of travel and disarms on any menu key, pad press or
+  capture change, so the warp on capture release and a resting hand never
+  move the selection. KEY BINDINGS' capture keeps the click's place: a click
+  on CANCEL cancels, anywhere else binds that button. A held left click is
+  Enter on the intro and PRESS START only.
+- Menu (`game_menu.cpp`): hover selects with the arrow keys' sound (title
+  pages through `Cmd::Pick`); a press starts slider and thumb drags and steps
+  the arrows (held: the keys' repeat); a release over the hotspot pressed, on
+  the same page, acts: list rows confirm, settings rows take their next value
+  (draft; CONFIRM applies, CANCEL discards), prompts do their key. Prompt
+  labels light blue under the pointer; DELETE shows under a used slot while
+  the mouse is in use.
+- Evidence: offscreen mouse-only runs (harness `analysis/d19z-mouse`, real
+  SDL events from the steer file) through the intro, PRESS START, main menu,
+  difficulty, TWO PLAYER and character select, OPTIONS and all five settings
+  pages (MASTER drag, ADVANCED thumb drag and arrow, CANCEL and right click),
+  KEY BINDINGS (cancel click, bind LEFT MOUSE, DEFAULT and YES, thumb drag),
+  pause, briefing, MAIN MENU prompt (NO), SAVE GAME with OVERWRITE and DELETE,
+  death list into LOAD GAME and LOAD THIS GAME?, statistics SAVE GAME,
+  RETURN, CONTINUE; hotspot outlines matched the text at 16:9 and 21:9.
+  Vanilla ignored moves and clicks. `ttk-input-test` gained a D19Z block;
+  300 unit tests pass.
+- Exceptions: the debug LEVEL item changes level with Left / Right only;
+  clearing one binding stays Backspace (DEFAULT restores all); the D42 death
+  scene opens its list with the USE binding, as play input.
+
+#### Work log 2026-12-02 - the wheel does one thing
+
+- The user found the wheel on long pages moving the highlight and, at the
+  list's edge, the scroll bar too, which felt jarring, and asked for one or
+  the other.
+- `wheel_input`: on a page with a scroll bar the wheel now scrolls the list a
+  row a notch (`list_set_top`, shared with the thumb drag) and the selection
+  becomes the row under the pointer once redrawn (pointer off the list: the
+  selection stays, kept in view). Over FIELD OF VIEW / CAMERA DISTANCE it
+  adjusts that slider (before: the selected view slider wherever the pointer
+  was). Short pages keep D19D's wheel: it moves the selection.
+- Offscreen (`t7.py`): title main menu, two notches moved the highlight 1 to 3;
+  ADVANCED with the pointer on a row, four notches scrolled top 0 to 4 with
+  the highlight following the row under the pointer; pointer off the list,
+  three notches scrolled top 2 to 5 and kept the highlight (row 5).
+- Then, at the user's choice, the wheel does nothing on our pages with no
+  scroll bar (title main menu, pause and death lists, OPTIONS, YES / NO
+  prompts): the pointer selects by hovering, the keys and pad by moving.
+  Offscreen: two notches on the title main menu left the highlight on row 1;
+  ADVANCED scrolled as before. The original frontend screens keep D19D's
+  wheel (they are not ours).
+
+#### Work log 2026-12-02 - settings sliders in line with the rows
+
+- The user found DISPLAY out of line with the other menus (the FOV and
+  CAMERA DISTANCE rows reached over the scroll bar and were misaligned) and
+  asked that the wheel never move a slider.
+- Every settings slider (DISPLAY, CONTROLS, SOUND) is now laid out as the
+  other rows: label with a colon right-aligned at -10, the bar from the value
+  column, its value (90 DEG, ORIGINAL, a volume, a sensitivity) just after it;
+  all bars end at one place, the widest value clear of the scroll bar. FOV
+  and CAMERA DISTANCE take two row places like the other sliders (were three,
+  label on its own line). The settings scroll bar counts first rows
+  (`settings_max_top`), so its thumb reaches the end with the list; before,
+  it stopped short on DISPLAY.
+- The wheel only scrolls, over sliders too (D19X's wheel adjustment is gone;
+  Left / Right, a click or a drag set them). The two descriptions no longer
+  say the wheel adjusts them.
+- Offscreen: DISPLAY, CONTROLS and SOUND shots; thumb dragged to the end shows
+  FPS; FOV dragged to 111; a notch over the FOV slider scrolled top 8 to 7.
+- Then the user found the inline bars too short for fine control on the two
+  DISPLAY sliders. FIRST-PERSON FOV (61 steps) and CAMERA DISTANCE (43) now
+  put a wide bar on the line under their label, the value at its right end,
+  clear of the scroll bar (three row places). The user chose to keep every
+  other slider inline (volumes, PAD LOOK, DEADZONE, MOUSE LOOK): same art and
+  columns, the wide bar only where the steps are fine. Offscreen: FOV dragged
+  to 107 on the wide bar; the thumb still reaches the list's end.
+- The user saw a small gap between a slider's right end cap and its bar. The
+  last track run stopped exactly at the cap's left edge with no overlap, and
+  the cap lay under the track, so the rounding of texels to units could open
+  a seam. Both caps are now queued before the track (on top) and the track
+  runs a texel under the right cap and a unit under the left one. Traced
+  screen x on a SOUND bar: right cap 84-88, last run 83-86; left cap 16-19,
+  first run from 18.
+
+#### Closeout 2026-12-02
+
+User accepted after a playtest; closeout authorized. Done: pointer navigation
+on every Modernized page, the wheel only scrolling lists with a scroll bar,
+the settings sliders in line with the rows (wide bars for FOV and CAMERA
+DISTANCE), the scroll bar reaching the list's end and the slider caps joined
+to the bar. D19Z1 (Back icon) and D19Z3 (custom cursor) stay open as their own
+jobs; the system cursor is the pointer until then.
+- Not verified: the real display (feel, fullscreen, resizing), the TV PC's
+  scaled Wayland, the software renderer path, click-through on a real
+  capture (the button is up before recapture by construction). D19Z1 (Back
+  icon) and D19Z3 (custom cursor) remain for the full closeout.
 
 ### D19Z1 - Design and implement the top-left menu Back control
 
@@ -1773,6 +1878,35 @@ saved value unchanged; GAME_MANUAL updated.
 - Not checked: a memory card actually saved at another value (the unpack
   path is the same call the hold answers).
 - Closed out 2026-12-01: User accepted.
+
+### D19AE - Menu text that fits and reads whole
+
+**Status: Todo. Backlog only; not started. Dependencies: none. Related: D69
+(US English), D19N, D19F2.** Intake 2026-12-02. Some menu text reads as cut
+off or abbreviated, which is jarring: the user named the DISPLAY row FPS as
+reading that way.
+
+Sweep every Modernized menu page (title pages, OPTIONS and every settings
+page, KEY BINDINGS, pause and death lists, LOAD / SAVE GAME and their
+prompts, statistics, notices the menus raise) for:
+
+- labels, values and descriptions that are clipped, wrap past the two
+  description lines, overlap another element or the scroll bar;
+- wording that looks truncated or cryptic even when it fits (abbreviations
+  such as FPS, short value names, descriptions cut to fit);
+- descriptions that no longer say what the row does.
+
+Replace each with plain wording that fits the row and the two description
+lines at the narrowest guest screen the page is drawn on, in the menu fonts
+(capitals, the glyphs the font has). Keep the row's meaning, setting keys,
+saved values and console names unchanged; label changes that a manual, note
+or console help quotes are updated there too. Coordinate spelling with D69
+(US English) if both are open.
+
+Acceptance: a list of every string found and what it became (with the page);
+offscreen screenshots of each changed page showing the text whole; the user
+reviews the wording; `check_jobs.py`, `check_repo.py` and the unit tests pass.
+No behaviour changes.
 
 ### D20 - EDuke32-style quick save and quick load
 

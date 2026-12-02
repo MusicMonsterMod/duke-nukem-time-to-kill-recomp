@@ -104,6 +104,8 @@ void input_set_binding_codes(const int* codes);
 // While on, the next key or mouse button press goes to the menu only.
 void input_capture_key(bool on);
 int input_take_captured_key();   // input_no_key() when none
+// D19Z: where the last captured mouse button was pressed (window fractions); false when unknown.
+bool input_captured_key_at(float& x,float& y);
 int input_no_key();
 bool input_first_person();
 int input_shoulder();

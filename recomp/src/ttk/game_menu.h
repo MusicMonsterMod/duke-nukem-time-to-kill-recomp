@@ -10,7 +10,11 @@ struct MenuKeys {bool up=false,down=false,left=false,right=false,confirm=false,b
     // D19H: key-down events since the last read, so a tap shorter than the
     // gap between two pad reads still counts (the death screen reads seldom).
     int up_taps=0,down_taps=0,left_taps=0,right_taps=0,confirm_taps=0,back_taps=0,square_taps=0;
-    int delete_taps=0;}; // D19S: Delete (LOAD GAME and SAVE GAME delete a save)
+    int delete_taps=0; // D19S: Delete (LOAD GAME and SAVE GAME delete a save)
+    // D19Z: the uncaptured mouse pointer, as fractions of the window (0..1).
+    // moved: it moved since the last read; presses / releases: left-button
+    // edges since then (press_x / press_y: where the first press was).
+    struct Pointer {bool valid=false,moved=false,held=false;float x=0,y=0,press_x=0,press_y=0;int presses=0,releases=0;} pointer;};
 // From input_pad(): true while one of our screens owns the keys (the pad
 // then reads as nothing pressed). wheel: notches (+ up) taken by the menu.
 bool game_menu_input(const MenuKeys& keys);

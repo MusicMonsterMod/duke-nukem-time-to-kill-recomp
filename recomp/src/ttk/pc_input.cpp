@@ -15,6 +15,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <atomic>
+#include <mutex>
 
 extern "C" uint64_t s_frame_count;
 
@@ -72,6 +73,17 @@ static std::atomic<int> menu_wheel{0};
 // D19S delete) since the menu last read them; taken (and dropped when no menu
 // screen owns the keys) on every pad read.
 static std::atomic<int> menu_downs[8];
+// D19Z: the uncaptured mouse pointer for our menus (input_event, the window's
+// thread; taken by menu_owns_keys at the menu's read). Hover arms only after
+// real travel (8 window points since a menu key, a pad press or a capture
+// change): the warp motion SDL sends when capture ends, or a hand resting on
+// the mouse, never moves the selection. A press always counts.
+static std::mutex pointer_mutex;
+static MenuKeys::Pointer pointer_state;
+static double pointer_travel;
+static bool pointer_armed;
+static float captured_key_x=-1, captured_key_y=-1;   // where a captured mouse button was pressed
+static void pointer_disarm() {std::lock_guard<std::mutex> lock(pointer_mutex);pointer_travel=0;pointer_armed=false;pointer_state.moved=false;}
 static void note_menu_down(int code) {
     int k=-1;
     switch(code) {
@@ -84,6 +96,7 @@ static void note_menu_down(int code) {
     default: return;
     }
     if(menu_downs[k].load()<6)++menu_downs[k];
+    pointer_disarm(); // D19Z: the keys have the selection now
     ttk_menu_press(0); // D19B diagnostics: event receipt
     static const bool trace=std::getenv("DNTTK_MENU_TRACE")!=nullptr;
     if(trace) std::fprintf(stderr,"[TTK menu trace] field %llu key down %d (menu key %d, %d waiting)\n",(unsigned long long)s_frame_count,code,k,menu_downs[k].load());
@@ -281,6 +294,7 @@ static void resync_held() {
 }
 static bool capture_now() {
     clear();escape_hold=false;
+    {std::lock_guard<std::mutex> lock(pointer_mutex);pointer_state=MenuKeys::Pointer{};pointer_travel=0;pointer_armed=false;}
     captured=relative(true);
     if(captured)resync_held();
     return captured;
@@ -300,6 +314,7 @@ void input_release() {
     if(hold_focus_lost) {hold_focus_lost=false;focused=false;}
     capture_after=sequence+12;
     clear();
+    pointer_disarm(); // D19Z
 }
 // D26J: the backtick console is an overlay with its own keyboard focus, not
 // a capture loss. Gameplay keeps its active frame, epoch and toggles (C crouch
@@ -433,6 +448,11 @@ void input_set_binding_codes(const int* codes) {
 }
 void input_capture_key(bool on) {captured_key.store(no_key);key_capture.store(on);}
 int input_take_captured_key() {return captured_key.exchange(no_key);}
+bool input_captured_key_at(float& x,float& y) {
+    std::lock_guard<std::mutex> lock(pointer_mutex);
+    x=captured_key_x;y=captured_key_y;captured_key_x=captured_key_y=-1;
+    return x>=0 && y>=0;
+}
 int input_no_key() {return no_key;}
 // D19G: the view and shoulder the menu sets (P and H change them in game).
 bool input_first_person() {return first_person;}
@@ -585,6 +605,7 @@ static void prompt_pad_sample(unsigned seat,SDL_GameController* handle,uint32_t 
     const bool fresh=(buttons&~previous[seat]) || (now&~pushed[seat]);
     previous[seat]=buttons;pushed[seat]=now;
     if(!fresh || !handle) return;
+    pointer_disarm(); // D19Z: the pad has the selection now
     const auto type=SDL_GameControllerGetType(handle);
     const bool playstation=type==SDL_CONTROLLER_TYPE_PS3 || type==SDL_CONTROLLER_TYPE_PS4 || type==SDL_CONTROLLER_TYPE_PS5;
     const int next=(int)(playstation?PromptDevice::PlayStation:PromptDevice::Xbox);
@@ -592,6 +613,51 @@ static void prompt_pad_sample(unsigned seat,SDL_GameController* handle,uint32_t 
     if(trace && prompt_device.load()!=next) std::fprintf(stderr,"[TTK prompts] seat %u type %d: %s\n",seat,(int)type,playstation?"playstation":"xbox");
     prompt_device.store(next,std::memory_order_relaxed);
     prompt_mouse_travel=0;
+}
+
+// D19Z: pointer motion and buttons while uncaptured, for our menus.
+static void pointer_event(const SDL_Event& e) {
+    if(captured || console_hold) return;
+#if defined(PSX_SDL3)
+    if(e.type==SDL_EVENT_WINDOW_MOUSE_LEAVE && e.window.windowID==SDL_GetWindowID(window)) {
+        // Off the window: over nothing (a lit prompt goes dark).
+        std::lock_guard<std::mutex> lock(pointer_mutex);
+        if(pointer_state.valid && pointer_armed) {pointer_state.x=pointer_state.y=-1;pointer_state.moved=true;}
+        return;
+    }
+#endif
+    const bool motion=e.type==SDL_MOUSEMOTION && e.motion.windowID==SDL_GetWindowID(window);
+    const bool button=(e.type==SDL_MOUSEBUTTONDOWN || e.type==SDL_MOUSEBUTTONUP) && e.button.windowID==SDL_GetWindowID(window);
+    if(!motion && !button) return;
+    int w=0,h=0;SDL_GetWindowSize(window,&w,&h);
+    if(w<=0 || h<=0) return;
+    const float x=(float)(motion ? e.motion.x : e.button.x)/(float)w, y=(float)(motion ? e.motion.y : e.button.y)/(float)h;
+    std::lock_guard<std::mutex> lock(pointer_mutex);
+    MenuKeys::Pointer& p=pointer_state;
+    p.valid=true;p.x=x;p.y=y;
+    if(motion) {
+        pointer_travel+=std::fabs((double)e.motion.xrel)+std::fabs((double)e.motion.yrel);
+        if(pointer_travel>=8) pointer_armed=true;
+        if(pointer_armed) p.moved=true;
+        return;
+    }
+    if(e.button.button==SDL_BUTTON_RIGHT) {
+        // Right click: Back, as Escape (not while KEY BINDINGS waits: it binds).
+        if(e.type==SDL_MOUSEBUTTONDOWN && !key_capture.load() && menu_downs[5].load()<6) {++menu_downs[5];ttk_menu_press(0);}
+        return;
+    }
+    if(e.button.button!=SDL_BUTTON_LEFT) return;
+    if(e.type==SDL_MOUSEBUTTONDOWN) {
+        if(key_capture.load()) {captured_key_x=x;captured_key_y=y;return;} // the capture takes it
+        if(!p.presses) {p.press_x=x;p.press_y=y;}
+        if(p.presses<6) ++p.presses;
+        p.held=true;pointer_armed=true;
+        ttk_menu_press(0);
+    } else {
+        if(!p.held) return; // its press went to the capture, or came before
+        if(p.releases<6) ++p.releases;
+        p.held=false;
+    }
 }
 
 void input_event(const SDL_Event& e) {
@@ -629,6 +695,7 @@ void input_event(const SDL_Event& e) {
 #endif
     }
     if (!modern || !focused) return;
+    pointer_event(e); // D19Z
     // D19G: the KEY BINDINGS page waits for one key or mouse button; it goes
     // to the menu alone (no menu taps, cheats, capture or gameplay action).
     if (key_capture.load()) {
@@ -1275,6 +1342,43 @@ void input_frame() {
             }
             wheel_was[0]=wheel_now[0];wheel_was[1]=wheel_now[1];
         }
+        // D19Z: "ptr=X,Y" (window fractions) moves the pointer when it
+        // changes; "lmb" / "rmb" hold the left / right button. Real SDL events.
+        {
+            static float px=-1,py=-1;static bool button_was[2];
+            float nx=px,ny=py;bool button_now[2]{};
+            if(FILE* f=std::fopen(test_input,"r")) {
+                char word[64];
+                while(std::fscanf(f,"%63s",word)==1) {
+                    float a,b;
+                    if(std::sscanf(word,"ptr=%f,%f",&a,&b)==2) {nx=a;ny=b;}
+                    if(!std::strcmp(word,"lmb"))button_now[0]=true;
+                    if(!std::strcmp(word,"rmb"))button_now[1]=true;
+                }
+                std::fclose(f);
+            }
+            int w=0,h=0;
+            if(window) SDL_GetWindowSize(window,&w,&h);
+            if(window && w>0 && h>0 && nx>=0 && ny>=0 && (nx!=px || ny!=py)) {
+                SDL_Event e{};e.type=SDL_MOUSEMOTION;e.motion.windowID=SDL_GetWindowID(window);
+                e.motion.x=nx*w;e.motion.y=ny*h;
+                e.motion.xrel=px<0?0:(nx-px)*w;e.motion.yrel=py<0?0:(ny-py)*h;
+                if(px<0) e.motion.xrel=16; // the first sample counts as travel
+                SDL_PushEvent(&e);px=nx;py=ny;
+            }
+            for(int i=0;i<2;++i) if(window && button_now[i]!=button_was[i] && px>=0) {
+                SDL_Event e{};e.type=button_now[i]?SDL_MOUSEBUTTONDOWN:SDL_MOUSEBUTTONUP;
+                e.button.windowID=SDL_GetWindowID(window);e.button.button=i?SDL_BUTTON_RIGHT:SDL_BUTTON_LEFT;
+                e.button.x=px*w;e.button.y=py*h;e.button.clicks=1;
+#if defined(PSX_SDL3)
+                e.button.down=button_now[i];
+#else
+                e.button.state=button_now[i]?SDL_PRESSED:SDL_RELEASED;
+#endif
+                SDL_PushEvent(&e);
+            }
+            button_was[0]=button_now[0];button_was[1]=button_now[1];
+        }
         // Edges become key events, so press-driven actions (E) run as for a
         // real keyboard (queued; handled by the next event pump).
         for(size_t i=0;i<sizeof named/sizeof named[0];++i) if(was[i]!=keys[named[i].code] && window) {
@@ -1473,7 +1577,7 @@ static uint16_t menu_key_button(MenuKey key) {
     }
 }
 struct MenuLatch {bool held=false;uint16_t button=0;};
-static MenuLatch latch_escape, latch_backspace, latch_enter;
+static MenuLatch latch_escape, latch_backspace, latch_enter, latch_click;
 static uint16_t latched(MenuLatch& latch, bool held, MenuKey key) {
     if(!held) {latch.held=false;return 0;}
     if(!latch.held) {latch.held=true;latch.button=menu_key_button(key);}
@@ -1548,6 +1652,11 @@ static bool menu_owns_keys() {
     int* const taps[8]={&k.up_taps,&k.down_taps,&k.left_taps,&k.right_taps,&k.confirm_taps,&k.back_taps,&k.square_taps,&k.delete_taps};
     for(int i=0;i<8;++i)*taps[i]=captured?0:menu_downs[i].exchange(0);
     if(captured)for(auto& d:menu_downs)d.store(0);
+    {   // D19Z: the pointer's samples since the last read
+        std::lock_guard<std::mutex> lock(pointer_mutex);
+        if(!captured) k.pointer=pointer_state;
+        pointer_state.moved=false;pointer_state.presses=pointer_state.releases=0;
+    }
     const bool owns=!captured && menu_handler(k);
     if(owns) {
         // Covers restored pause lists too, which bypass their entry hook.
@@ -1579,6 +1688,15 @@ uint16_t input_pad() {
     value &= ~latched(latch_escape,keys[SDL_SCANCODE_ESCAPE] || (escape_start_deadline && sequence<=escape_start_deadline),MenuKey::Back);
     value &= ~latched(latch_backspace,!captured && keys[SDL_SCANCODE_BACKSPACE],MenuKey::Backspace);
     value &= ~latched(latch_enter,keys[SDL_SCANCODE_RETURN],MenuKey::Confirm);
+    {   // D19Z: a held left click is Enter on PRESS START and the intro (the
+        // original frontend's; our pages take the pointer themselves).
+        const uint16_t mode=psx_mod_read_half(0x800bcbb0);
+        bool held=false;
+        if(!captured && (mode==0xffff || (mode==0 && psx_mod_read_half(0x800d24e4)==5))) {
+            std::lock_guard<std::mutex> lock(pointer_mutex);held=pointer_state.held;
+        }
+        value &= ~latched(latch_click,held,MenuKey::Confirm);
+    }
     if(!captured)value &= ~menu_wheel_pad();
     // Uncaptured gameplay is waiting for recovery, not a second control scheme.
     const bool running=psx_mod_read_half(0x800bcbb0)==1 &&

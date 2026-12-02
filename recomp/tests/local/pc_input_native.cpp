@@ -1,5 +1,6 @@
 // SDL integration of production input module; no guest/disc/card dependencies.
 #include "pc_input.h"
+#include "game_menu.h"
 #include "live_env.h"
 #include <cmath>
 #include <cstdio>
@@ -1122,6 +1123,42 @@ int main() {
     CHECK(downs==2);
     guest={{0x800bcbb0u,1}};ttk::input_event(notch);
     for(int i=0;i<10;++i){++s_frame_count;CHECK(ttk::input_pad()==0xffff);}
+    // D19Z: the uncaptured pointer reaches our menus: hover only after 8
+    // points of travel, a menu key disarms it, presses and releases with where
+    // they were, right click is Back, KEY BINDINGS' capture takes a click with
+    // its place, and a held left click is Enter on PRESS START only.
+    {
+        static ttk::MenuKeys seen;
+        ttk::input_set_menu_handler(+[](const ttk::MenuKeys& k){seen=k;return true;});
+        int ww=0,wh=0;SDL_GetWindowSize(win,&ww,&wh);
+        auto motion=[&](float x,float y,float rel){SDL_Event e{};e.type=SDL_MOUSEMOTION;e.motion.windowID=SDL_GetWindowID(win);
+            e.motion.x=x*ww;e.motion.y=y*wh;e.motion.xrel=rel;ttk::input_event(e);};
+        auto button=[&](int b,bool down,float x,float y){SDL_Event e{};e.type=down?SDL_MOUSEBUTTONDOWN:SDL_MOUSEBUTTONUP;
+            e.button.windowID=SDL_GetWindowID(win);e.button.button=(uint8_t)b;e.button.down=down;e.button.x=x*ww;e.button.y=y*wh;ttk::input_event(e);};
+        auto near=[](float a,float b){return std::fabs(a-b)<1e-3f;};
+        guest={{0x800bcbb0u,0},{0x800d24e4u,7}};
+        ttk::input_menu_poll();
+        motion(0.25f,0.5f,3);ttk::input_menu_poll();CHECK(seen.pointer.valid && !seen.pointer.moved && near(seen.pointer.x,0.25f));
+        motion(0.3f,0.5f,6);ttk::input_menu_poll();CHECK(seen.pointer.moved);
+        ttk::input_menu_poll();CHECK(!seen.pointer.moved);                     // taken once
+        key(SDL_SCANCODE_DOWN,true);key(SDL_SCANCODE_DOWN,false);ttk::input_menu_poll();
+        motion(0.31f,0.5f,2);ttk::input_menu_poll();CHECK(!seen.pointer.moved);   // the key disarmed it
+        button(SDL_BUTTON_LEFT,true,0.4f,0.6f);motion(0.45f,0.6f,1);button(SDL_BUTTON_LEFT,false,0.45f,0.6f);
+        ttk::input_menu_poll();
+        CHECK(seen.pointer.presses==1 && seen.pointer.releases==1 && !seen.pointer.held && near(seen.pointer.press_x,0.4f) && near(seen.pointer.x,0.45f));
+        button(SDL_BUTTON_RIGHT,true,0.4f,0.6f);button(SDL_BUTTON_RIGHT,false,0.4f,0.6f);
+        ttk::input_menu_poll();CHECK(seen.back_taps==1 && !seen.pointer.presses);
+        ttk::input_capture_key(true);button(SDL_BUTTON_LEFT,true,0.7f,0.2f);button(SDL_BUTTON_LEFT,false,0.7f,0.2f);
+        float cx=0,cy=0;CHECK(ttk::input_take_captured_key()==-1 && ttk::input_captured_key_at(cx,cy) && near(cx,0.7f) && near(cy,0.2f));
+        ttk::input_capture_key(false);ttk::input_menu_poll();CHECK(!seen.pointer.presses && !seen.pointer.releases); // the capture took it
+        ttk::input_set_menu_handler(nullptr);
+        guest={{0x800bcbb0u,0},{0x800d24e4u,5}};                               // PRESS START: a held click is Start
+        button(SDL_BUTTON_LEFT,true,0.5f,0.5f);++s_frame_count;CHECK(pressed(ttk::input_pad())==8);
+        button(SDL_BUTTON_LEFT,false,0.5f,0.5f);++s_frame_count;CHECK(ttk::input_pad()==0xffff);
+        guest={{0x800bcbb0u,0},{0x800d24e4u,7}};
+        button(SDL_BUTTON_LEFT,true,0.5f,0.5f);++s_frame_count;CHECK(ttk::input_pad()==0xffff); // not elsewhere
+        button(SDL_BUTTON_LEFT,false,0.5f,0.5f);ttk::input_menu_poll();
+    }
     guest={{0x800bcbb0u,1}};
     // D20: F6 / F9 (bindable) and F2 / F3 reach the quick handler. A save keeps
     // the mouse; a load frees it (recapture follows); SAVE / LOAD GAME pause
@@ -1247,7 +1284,7 @@ int main() {
     CHECK(!tick().active && ttk::input_pad()==0xffff);
     SDL_DestroyWindow(win);
     SDL_Quit();
-    std::puts("PASS: independent movement, normalized diagonals, context isolation, mouse deltas, focus loss, repeat suppression, Escape/pause/inventory release, menu fallback, overlay capture guard, no implicit tank fallback, explicit persistent control scheme, F7 savestate recapture and fresh-offer capture, D08T1 hold-to-grab (E mantles, RMB/Alt grab latch, push-pull, release, fresh press, holster, legacy precision aim), D08U ladder-top E request, hint and S descent Cross, D08J1 one ladder leap jump per E hold, reach held through the leap, D08J5 Ctrl and S-at-the-end let go of a pole or chain, D19D menu Escape/Backspace/Enter/V/wheel per screen with latched buttons, D20 quick save / load and F2 / F3 keys, D26J console input hold, D08Q11 jetpack start ends the crouch");
+    std::puts("PASS: independent movement, normalized diagonals, context isolation, mouse deltas, focus loss, repeat suppression, Escape/pause/inventory release, menu fallback, overlay capture guard, no implicit tank fallback, explicit persistent control scheme, F7 savestate recapture and fresh-offer capture, D08T1 hold-to-grab (E mantles, RMB/Alt grab latch, push-pull, release, fresh press, holster, legacy precision aim), D08U ladder-top E request, hint and S descent Cross, D08J1 one ladder leap jump per E hold, reach held through the leap, D08J5 Ctrl and S-at-the-end let go of a pole or chain, D19D menu Escape/Backspace/Enter/V/wheel per screen with latched buttons, D19Z menu pointer (travel arming, key disarm, clicks, right-click Back, capture place, PRESS START click), D20 quick save / load and F2 / F3 keys, D26J console input hold, D08Q11 jetpack start ends the crouch");
 }
 
 namespace ttk { void screen_flash_request(int,int,int,int,bool) {} void screen_flash_test_hurt(int,int) {} }

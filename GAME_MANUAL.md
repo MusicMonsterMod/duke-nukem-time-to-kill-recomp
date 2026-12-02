@@ -1779,7 +1779,7 @@ and restored on the next launch. It does not change FOV or switch weapons.
 You can also use **Options > Display > Camera Distance** (after First-person FOV). This third-person
 slider offers **Original** (the native follow distance) or 768-6144 game units,
 with 128-unit adjustments. Existing custom distances are retained. Left/right
-or the mouse wheel adjusts the selected slider; Confirm applies and saves it,
+adjusts the selected slider (or drag it with the mouse); Confirm applies and saves it,
 and Cancel discards edits. Display Defaults restores Original.
 
 **V** recenters the camera: it swings smoothly back to the original follow angle
@@ -2302,7 +2302,7 @@ the PS1 buttons. The keyboard works the same way on every menu screen:
 
 | Key | In the menus |
 | --- | --- |
-| **Arrow keys** or **mouse wheel** | Move the highlight (the wheel works on screens with a list) |
+| **Arrow keys** | Move the highlight (the mouse wheel scrolls the pages that have a scroll bar) |
 | **Enter** | Confirm (Cross). On PRESS START it opens the menu |
 | **Escape** or **Backspace** | Back one level / cancel (Triangle) |
 | **X** / **C** / **Z** / **V** | Cross / Circle / Triangle / Square, for the buttons the screen shows |
@@ -2312,9 +2312,43 @@ a pause of about a third of a second, then one step every tenth of a second,
 evenly, one row per picture (D19B). Every tap counts once, also when the
 title menu is being redrawn as an attract demo scene changes behind it.
 
+**The mouse in the menus (Modernized, D19Z).** Every Modernized menu also
+works with the mouse alone, from the intro to play:
+
+- **Point** at a row to highlight it, as the arrow keys would. Resting the
+  hand on the mouse does nothing: the highlight follows only a real move, and
+  a key or controller press takes the highlight back.
+- **Left click** a row to choose it. On a settings page a click changes that
+  row's value (the next choice), as Right does; click **CONFIRM** to apply
+  and save the page, or **CANCEL** to leave it unchanged, as Enter and Escape
+  do. On TWO PLAYER OPTIONS a click changes the row's value; on character
+  select it changes player 1's character.
+- **Drag** a slider's bar or knob (sound volumes, mouse sensitivity, field of
+  view, camera distance), or click a point on it. **Drag** a scroll bar's
+  thumb, click its groove, or click or hold its arrows.
+- **The wheel** does one thing at a time. On a page with a scroll bar it
+  scrolls the list a row a notch, and the highlight stays on the row under the
+  pointer (with the pointer off the list it stays on its row while that is in
+  view), also over a slider: the wheel never changes a value. On short pages
+  with no scroll bar it does nothing.
+- **Click a prompt** at the bottom of the screen to do what its key does:
+  CONFIRM, CANCEL / RETURN / RESUME, CHANGE and DEFAULT. A prompt lights up
+  under the pointer.
+- **Right click** is Back, as Escape.
+- **LOAD GAME and SAVE GAME** show **DELETE** under a used slot's details while
+  you use the mouse; it asks DELETE SAVED GAME: with NO first, as the Delete key.
+- **KEY BINDINGS:** click an action, then press the new key, or click
+  anywhere except CANCEL to bind that mouse button. Clicking **CANCEL** leaves
+  the old key.
+- A click on the intro or PRESS START is Enter.
+
+A click acts when you let go over the same row or prompt it was pressed on,
+so it never acts on the page it opens, and nothing of it reaches play after
+RESUME. Vanilla keeps the original menus and ignores the mouse there.
+
 - **Title main menu:** ONE PLAYER, TWO PLAYER, LOAD GAME, OPTIONS and QUIT
-  GAME, in the original's look over the attract demo. Arrows or the wheel
-  choose (hold to repeat), Enter confirms. ONE PLAYER opens CHOOSE DIFFICULTY
+  GAME, in the original's look over the attract demo. Arrows (or the
+  pointer) choose (hold to repeat), Enter confirms. ONE PLAYER opens CHOOSE DIFFICULTY
   LEVEL (Enter starts the game, Escape returns). TWO PLAYER opens TWO PLAYER
   OPTIONS (Left/Right change level, time, kills and split), then CHOOSE
   CHARACTER: each controller chooses and confirms its own character. Once
@@ -2326,7 +2360,7 @@ title menu is being redrawn as an attract demo scene changes behind it.
   PRESS START after about five minutes, as the original does.
 - **Pause menu (Escape in game):** a list under the level name: RESUME,
   MISSION BRIEFING (the original story and goals), OPTIONS, SAVE GAME,
-  LOAD GAME, RESTART LEVEL, MAIN MENU and QUIT GAME. Arrows or the wheel choose, Enter
+  LOAD GAME, RESTART LEVEL, MAIN MENU and QUIT GAME. Arrows (or the pointer) choose, Enter
   confirms, Escape resumes. RESTART LEVEL, MAIN MENU and QUIT GAME ask
   YES / NO first (NO is highlighted). QUIT GAME closes the program, keeping
   your confirmed settings, the same as closing the window. Challenge stages
@@ -2419,7 +2453,7 @@ title menu is being redrawn as an attract demo scene changes behind it.
   best without recording again. After the original's short wait (about a
   second) a list appears under the lines: CONTINUE goes on to the next level,
   SAVE GAME opens SAVE GAME (a savestate slot, not the memory card). Up /
-  Down or the mouse wheel choose, Enter (X) confirms; V is a shortcut for
+  Down (or the pointer) choose, Enter (X) confirms; V is a shortcut for
   SAVE GAME. A save there returns to
   the statistics screen with GAME SAVED; Escape on SAVE GAME also returns.
   Such a save shows the level's last picture and LEVEL COMPLETE on LOAD GAME,
@@ -2714,7 +2748,7 @@ continues where it was when you close it.
 is directly after Frame Rate, followed by Camera Distance (as in EDuke32's display menu). The slider ranges from **60 to 120**, in one-degree
 steps, measured horizontally at 4:3; widescreen
 shows more horizontally at the same setting. Select the row with Up/Down,
-then adjust with Left/Right, the controller D-pad, or the mouse wheel.
+then adjust with Left/Right, the controller D-pad, or by dragging it with the mouse.
 Confirm applies the change for resumed gameplay and saves it across restarts;
 Cancel discards edits. Fresh or unset configurations and Display Defaults use **90**. Explicitly saved
 preferences are preserved, including the previous default of 64. View changes

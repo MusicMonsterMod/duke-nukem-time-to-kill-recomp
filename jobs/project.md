@@ -2047,3 +2047,33 @@ manual (console keys) say so. Framework patch exported; a pristine pinned
 checkout plus the patch matched all 90 changed files. Not exercised live (the
 test input cannot type into the console); the player's check is the test.
 
+### D69 - US English spelling sweep
+
+**Status: Todo. Backlog only; not started. Dependencies: none.** Intake
+2026-12-02. All project text uses US English: it is the common language of
+the players and the game's country of origin. The user noticed British
+spellings, for example COLOURED in the GAMEPLAY > SCREEN FLASHES description.
+
+Scope: every player-facing string first (menu labels, values and
+descriptions, prompts, notices and toasts, console help and replies, launcher
+and `run.py` output), then the repository (README, GAME_MANUAL, documentation,
+job board and job files, code comments, test names and messages). Typical
+pairs: colour / color, behaviour / behavior, centre / center, grey / gray,
+organise / organize, -ise / -ize verbs, travelled / traveled, metre / meter.
+
+Rules: change wording only, never behaviour. Identifiers, environment
+variables, profile keys, console command names and saved setting values stay
+as they are unless a rename is separately agreed with migration (for example
+`centre` or `colour` in a key a profile stores); list any such candidates
+instead of renaming them. Text drawn with the game's own font must still fit
+its row and the two description lines (check the changed menu rows in game).
+Leave original game text from the disc, quotations of other works and
+third-party names untouched. Dated logs record history: correct spelling in
+them, never their content.
+
+Acceptance: a searchable list of the British spellings found and what each
+became; menus checked in game where text changed; `check_jobs.py`,
+`check_repo.py` and the unit tests pass. Optionally a small guard in
+`scripts/ci/check_repo.py` for common British spellings in player-facing
+strings, if the user wants one.
+

@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-02 - Closed out: D19Z (the mouse in the Modernized menus)
+
+User accepted: every Modernized menu page works with the mouse alone (hover after real travel, click on release, slider and scroll drags, clickable prompts, right click Back, DELETE on used slots, KEY BINDINGS cancel by click, click through the intro and PRESS START). The wheel only scrolls lists that have a scroll bar. Settings sliders line up with the rows; FOV and CAMERA DISTANCE have wide bars on their own line; the settings scroll bar reaches the list's end; slider caps are joined to the bar. Also: GAMEPLAY > EARTHQUAKES reworded; D69 (US English sweep) and D19AE (menu text that fits) filed as backlog. D19Z1 / D19Z3 (Back icon, custom cursor) remain.
+
+## 2026-12-01 - D19Z mouse in the Modernized menus (Needs playtest)
+
+Every Modernized menu page works with the mouse alone (note 593): pages record their rows, values, sliders, scroll bars and prompts as they draw; the pointer maps through the presented picture's 4:3 menu area. Hover selects after real travel (keys and pads take it back), a click acts on release over the same target (settings rows take their next value, prompts do their key), sliders and scroll thumbs drag, right click is Back, DELETE on used LOAD / SAVE slots, a CANCEL click during KEY BINDINGS capture, a click is Enter on the intro and PRESS START. Offscreen mouse-only routes passed through every title, pause, death, load / save and statistics page at 16:9 and 21:9; Vanilla unchanged. Needs a real-display playtest (feel, fullscreen, the TV PC's scaled Wayland).
+
 ## 2026-12-01 - Closed out: D19AD (GAME SPEED out of Modernized)
 
 User accepted: no GAME SPEED row in the Modernized menus, Modernized held at 50 through the original's apply call, Vanilla's slider and the card's value unchanged.

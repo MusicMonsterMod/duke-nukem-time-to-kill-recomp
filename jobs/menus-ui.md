@@ -1932,6 +1932,60 @@ were measured, not seen. The user reviews the wording.
 Closed out 2026-12-02: User accepted. The two long KEY BINDINGS labels stay as
 they are.
 
+### D19AF - Wider inline menu sliders
+
+**Status: Done, user-accepted 2026-12-02. Dependencies: D19Z, D19F2. Related: D19X, D19Y.**
+Intake 2026-12-02. The inline sliders on SOUND, CONTROLS and DISPLAY are
+about 100 px long at 1024 wide (a tenth of the screen): every row reserves
+the widest value, ORIGINAL, after its bar. The user wants them wider, not
+thicker: art, thickness and knob stay.
+
+Option A (first try, the user's choice): the value goes in the value column,
+right-aligned in one slot shared by every inline slider (sized to the widest
+number they show), and the bar runs from just after it to the rows' right
+edge, clear of the scroll bar. Bars on every page start and end at one place.
+FIELD OF VIEW and CAMERA DISTANCE keep their wide line; MUTED stays as it is.
+
+Option B (fallback if A does not read well, the user's design): label and
+value on the slider's first place, a full-width bar on its second; FIELD OF
+VIEW and CAMERA DISTANCE take the same two-place layout.
+
+Acceptance: matched before/after offscreen shots of SOUND, CONTROLS and
+DISPLAY; mouse drags follow the new bar; keys and wheel unchanged; Vanilla
+unchanged; the user judges the look on the real display.
+
+Work log, 2026-12-02: option A in `game_menu.cpp` (settings page draw). The
+inline slider's value is drawn right-aligned in the value column inside a
+slot shared by every inline slider (`number_slot()`: three of the font's
+widest digit, or that digit as d.dd, whichever is wider), and its bar runs
+from 8 units after the slot to the rows' right edge (where ORIGINAL used to
+end, clear of the scroll bar). The mouse target follows the bar. FIELD OF
+VIEW and CAMERA DISTANCE keep their wide line; MUTED, art, thickness, keys
+and wheel unchanged. Evidence: matched offscreen before/after shots at
+1024 x 576 of SOUND, CONTROLS (top and end) and DISPLAY's end
+(`research/before-after/d19af/`, local): the bars grew from about 100 px to
+about 190 px; a drag to a quarter of MASTER VOLUME's target set 20. Not
+verified: the real display at 180 Hz, 21:9 and 4:3. Option B remains the
+fallback.
+
+Work log, 2026-12-02 (alignment pass): an inline slider takes one row place,
+as every other row (the original's tall disc needed two; the 12-line knob fits
+one), and FIELD OF VIEW and CAMERA DISTANCE two (label line, bar line), so the
+empty lines under the sliders are gone; SOUND and CONTROLS now fit on one page
+without a scroll bar. The value slot is measured once per page from every value
+its inline sliders can show (`slider_value()`), so on SOUND "100" starts at
+the value column and the bar starts 9 units earlier; the gap before the bar is
+6 units. The slider's mouse target stays inside its row. Evidence: offscreen
+shots at 1024 x 576 of SOUND, CONTROLS and DISPLAY with hotspot outlines (no
+overlap), a drag to a quarter of MASTER VOLUME set 20.
+
+Tried and reverted, 2026-12-02: FIELD OF VIEW and CAMERA DISTANCE inline as
+well. CAMERA DISTANCE's ORIGINAL set DISPLAY's value slot, which left both
+bars about 120 px long at 1024 wide; the user chose to keep their wide line
+(option 4 of: steps 0-48, 0 for ORIGINAL, keep ORIGINAL, wide line).
+
+Closed out 2026-12-02: User accepted. Option B was not needed.
+
 ### D20 - EDuke32-style quick save and quick load
 
 **Done (user-accepted 2026-10-21), [note 177](documentation/177-d20-quick-save.md).**

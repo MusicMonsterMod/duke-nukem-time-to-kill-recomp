@@ -1,5 +1,9 @@
 # Next-session handoff
 
+## 2026-12-02 - Closed out: D19AF (wider inline menu sliders)
+
+User accepted: on SOUND, CONTROLS and DISPLAY an inline slider's value comes first, right-aligned in a slot sized per page to the widest value its sliders show, and the bar runs from just after it to the rows' right edge: about 190 px at 1024 wide, from about 100. Every slider takes one row like the other rows (the original's tall disc took two), so SOUND and CONTROLS fit without a scroll bar; FIELD OF VIEW and CAMERA DISTANCE keep their wide bar on the line under the label, in two rows. Art, thickness, keys and wheel unchanged; Vanilla untouched. Putting those two inline as well was tried and reverted (CAMERA DISTANCE's ORIGINAL left both bars about 120 px).
+
 ## 2026-12-02 - Closed out: D69 (US English everywhere)
 
 User accepted: the project's text is in US English (note 595), 3133 words in 444 files and 83 framework patch lines, with kept names (`DNTTK_JEWEL_COLOURS` and others, the `lamp colour` alias, file names) listed as rename candidates. `scripts/ci/check_spelling.py`, run by `check_repo.py` and CI, now rejects British spellings in prose, comments and strings (exceptions in `scripts/ci/spelling-allow.txt`); AGENTS.md and the skills state the rule.

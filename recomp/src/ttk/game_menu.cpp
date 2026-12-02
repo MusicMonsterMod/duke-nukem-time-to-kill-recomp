@@ -980,20 +980,27 @@ int repeat(Repeat& r,bool held,int taps,uint64_t now) {
 // More than five rows: the compact layout (14 apart), nine at a time.
 bool compact(const Screen& s) {return s.rows.size()>5;}
 // The view sliders (D19X/D19Y, on DISPLAY since D19AB): label above the bar,
-// value at the right, three row places, and the mouse wheel adjusts them.
+// value at the right, two row places, and the mouse wheel adjusts them.
 bool view_slider(const Row& r) {
     return r.slider && r.key && (!std::strcmp(r.key,"first_person_fov") || !std::strcmp(r.key,"camera_distance"));
 }
 int rows_visible(const Screen& s) {return compact(s) ? 9 : (int)s.rows.size();}
 // D19N: the cursor's row visible, with its section heading when that is just
 // above (as KEY BINDINGS scrolls).
-// In the compact layout a slider takes two row places: its disc is taller
-// than the 14 between rows and overlapped the row above.
+// D19AF: an inline slider takes one row place, as every other row (the
+// original's disc was taller than the 14 between rows and took two; our
+// 12-line knob fits one). The precision sliders (FOV, CAMERA DISTANCE) take
+// two: the label's line and the wide bar's line under it.
 int row_units(const Screen& s,int i) {
     if(!compact(s) || !s.rows[i].slider)return 1;
-    // D19Z: the precision sliders (FOV, CAMERA DISTANCE) take three places:
-    // the label's line, a wide bar's line under it, and air.
-    return view_slider(s.rows[i]) ? 3 : 2;
+    return view_slider(s.rows[i]) ? 2 : 1;
+}
+// A slider row's value as the page shows it.
+void slider_value(const Row& r,int v,char* out,size_t n) {
+    if(r.key && !std::strcmp(r.key,"first_person_fov")) std::snprintf(out,n,"%d",v);
+    else if(r.key && !std::strcmp(r.key,"camera_distance") && v==0) std::snprintf(out,n,"ORIGINAL");
+    else if(r.scale==1) std::snprintf(out,n,"%d",v);
+    else std::snprintf(out,n,"%.2f",v*r.scale);
 }
 int units_between(const Screen& s,int from,int to) {int u=0;for(int i=from;i<=to;++i) u+=row_units(s,i);return u;}
 // The last first row: the list's end just in view (rows take 1 or 2 places).
@@ -2622,8 +2629,8 @@ void draw_settings(Guest& g,const Geometry& geo) {
     const Values& v=draft[screen];
     // GAME SETTINGS: heading y0 + 171h/2048, rows from y0/2 + 10, 20 apart,
     // label right-aligned at -10, value at +10. Sliders (D19Z) the same, the
-    // bar from +16 with its value after it; FOV and CAMERA DISTANCE a wide bar
-    // on the line under the label.
+    // value first, then the bar to the rows' right edge (D19AF); FOV and
+    // CAMERA DISTANCE a wide bar on the line under the label.
     g.say(s.title,0,geo.y0+(171*geo.h>>11),font_menu|centre);
     const int n=(int)s.rows.size(), vis=rows_visible(s);
     const bool tight=compact(s);
@@ -2633,6 +2640,21 @@ void draw_settings(Guest& g,const Geometry& geo) {
     for(int i=top;i<n && used+row_units(s,i)<=vis;++i) {
         // A two-place slider row is drawn halfway down its places.
         const int y=y0+used*spacing+(row_units(s,i)-1)*spacing/2;
+        // D19AF: the page's value slot, measured once a page: the widest value
+        // its inline sliders can show, so each value sits right against its
+        // bar and every bar on the page starts at one place.
+        static std::vector<int> number_slots;
+        if(number_slots.size()!=screens.size()) number_slots.assign(screens.size(),0);
+        int& number_slot=number_slots[screen];
+        if(!number_slot) {
+            for(const Row& rr:s.rows) {
+                if(!rr.slider || view_slider(rr)) continue;
+                for(int k=rr.lo;k<=rr.hi;k+=std::max(rr.step,1)) {
+                    char t[32];slider_value(rr,k,t,sizeof t);
+                    number_slot=std::max(number_slot,g.width(t,font_small));
+                }
+            }
+        }
         // D19Z: the whole row (its places) is its pointer target.
         if(!s.rows[i].heading) {
             const int place=y0+used*spacing+small_text_h/2-spacing/2;
@@ -2655,17 +2677,23 @@ void draw_settings(Guest& g,const Geometry& geo) {
             ++slot;
             if(!obj) continue;
             // D19Z: laid out as the other rows: the label (with a colon) in the
-            // label column, the bar from the value column and its value just
-            // after it; every bar ends at one place, the widest value
-            // (ORIGINAL) clear of the scroll bar. The precision sliders (FOV,
+            // label column, the value and bar in the value column (D19AF: the
+            // value first), clear of the scroll bar. The precision sliders (FOV,
             // CAMERA DISTANCE: 43-61 steps) put a wide bar on the line under
-            // the label for finer control (three places, y the middle one).
+            // the label for finer control (two places, y between them).
             const char* label=tight && r.key && !std::strcmp(r.key,"mouse_sensitivity") ? "MOUSE LOOK" : r.label;
             const std::string text=std::string(label)+":";
             const bool wide=tight && view_slider(r);
             const int edge=scroll_x(geo)-g.units(12);
-            const int sx=wide ? -edge+20 : 16, sx1=edge-g.width("ORIGINAL",font_small)-10, vx=sx1+10;
-            const int ly=wide ? y-14 : y, sy=wide ? y+4 : y+2, vy=wide ? y+2 : y;
+            // D19AF: an inline slider's value comes first, right-aligned in the
+            // page's value slot, and its bar runs from just after it to the
+            // rows' right edge.
+            const int slot=number_slot;
+            const int sx=wide ? -edge+20 : 10+slot+6;
+            const int sx1=wide ? edge-g.width("ORIGINAL",font_small)-10 : edge;
+            const int vx=wide ? sx1+10 : 10+slot;
+            const int half=spacing/2;
+            const int ly=wide ? y-half : y, sy=wide ? y+half+2 : y+2, vy=wide ? y+half : y;
             if(needs(r) && !view_slider(r)) {
                 // D53B: a muted slider: dimmed label and MUTED for its bar.
                 if(hi) g.say(text.c_str(),-10,ly,font_small|right|hi);
@@ -2678,14 +2706,10 @@ void draw_settings(Guest& g,const Geometry& geo) {
             g.slider(sx,sx1,sy,r.lo,r.hi,v[i],hi!=0);
             {   // D19Z: the track (and knob) drags; drawn above the row's target.
                 const int gw=(int16_t)psx_mod_read_half(0x800d22a4);
-                if(gw>0) hot_add(Hot::Slider,sx-6,sy-5,sx1+6,sy+11,i,0,0,sx,(sx1-sx)*320/gw,gw);
+                if(gw>0) hot_add(Hot::Slider,sx-6,sy-5,sx1+6,sy+9,i,0,0,sx,(sx1-sx)*320/gw,gw); // D19AF: within its row
             }
-            char value[32];
-            if(r.key && !std::strcmp(r.key,"first_person_fov")) std::snprintf(value,sizeof value,"%d",v[i]);
-            else if(r.key && !std::strcmp(r.key,"camera_distance") && v[i]==0) std::snprintf(value,sizeof value,"ORIGINAL");
-            else if(r.scale==1) std::snprintf(value,sizeof value,"%d",v[i]);
-            else std::snprintf(value,sizeof value,"%.2f",v[i]*r.scale);
-            g.say(value,vx,vy,font_small|hi);
+            char value[32];slider_value(r,v[i],value,sizeof value);
+            g.say(value,vx,vy,font_small|hi|(wide?0:right));
         } else if(r.slider) {
             char value[16];std::snprintf(value,sizeof value,"%.2f",v[i]*r.scale);
             g.say((std::string(r.label)+":").c_str(),-10,y,font_small|right|hi);

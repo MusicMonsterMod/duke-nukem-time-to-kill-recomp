@@ -2121,3 +2121,40 @@ pins the word forms, the contexts and the whole-repository pass. AGENTS.md,
 the continue skill and the Cursor writing rule state the rule, including US
 English in replies to the user.
 
+
+### D70 - Level map on Tab (automap)
+
+**Status: Todo (backlog; user request 2026-12-02; research first; not started). Dependencies: D61 (level atlas, note 559).**
+A Modernized level map on Tab (reserved for a future game action, GAME_MANUAL),
+modeled on Duke Nukem 3D's automap in EDuke32: the first press shows a line
+(wireframe) map of the level around Duke, the next press a filled map with
+the floors painted in their textures, the next closes it. Duke 3D does room
+over room by showing the layer Duke is on (upstairs, downstairs, underwater)
+through its sector and portal structure; Time to Kill should do the same with
+its own rooms. The map reveals as the player explores, and a `dnshowmap`
+cheat (Duke 3D's name) reveals the whole level at once.
+
+Research first, report before code:
+
+- Whether the data supports it. Time to Kill is a polygon world, not Build's
+  2D sectors, but D61 already reads every room's box, floors, portals,
+  objects and locks from live RAM and draws top-down SVGs
+  (`recomp/tools/local/level_atlas.py`, note 559). Find what gives clean map
+  lines (floor polygon outlines, room boxes, portal edges, the host world
+  geometry the Polymorph renderer draws) and the floor textures for the
+  filled view.
+- Room over room: how to pick the layer to show from Duke's room, floor
+  height and portals, including water and stacked rooms.
+- Revealing: which rooms count as seen (entered, or drawn on screen), how the
+  reveal state is kept per level and in saves and savestates, and that
+  `dnshowmap` follows the cheat rules (D60).
+- Whether the original game has any map of its own to reuse or respect.
+
+Then a private design artifact showing how the map would look (both modes,
+player arrow, revealed and hidden parts, a stacked-room case) on real atlas
+data from one or two levels, for the user to approve before implementation.
+
+Acceptance: the research and the design are approved; then Tab cycles off,
+line map and filled map in every campaign level, the layer follows Duke
+through stacked rooms, unexplored parts stay hidden until seen, `dnshowmap`
+reveals the whole level, at the player's frame rate; Vanilla unchanged.

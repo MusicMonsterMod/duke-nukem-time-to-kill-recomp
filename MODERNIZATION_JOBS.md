@@ -248,6 +248,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D67](jobs/project.md#d67---public-repository-wording-no-user-quotes-no-machine-names) | Public repository wording: no user quotes or machine names in docs, comments and commit messages; `check_repo.py` guard | Done (user-accepted 2026-11-29) | - |
 | [D68](jobs/project.md#d68---ctrlc-clears-the-console) | Ctrl+C clears the console command line; Ctrl+Shift+C and Ctrl+Insert copy | Done (user-accepted 2026-11-30) | - |
 | [D69](jobs/project.md#d69---us-english-spelling-sweep) | US English everywhere: sweep menus, in-game text, notices and the repository for British spellings (COLOURED on GAMEPLAY > SCREEN FLASHES, for one) | Done | - |
+| [D70](jobs/project.md#d70---level-map-on-tab-automap) | Level map on Tab: Duke 3D-style automap (line map, then filled map with floor textures), room over room by layer, revealed as explored, `dnshowmap` reveals all; research and a design artifact first | Todo (backlog; user request 2026-12-02) | D61 |
 | [D39G](jobs/weapons-combat.md) | Classic renderer fallback for flashes | Done (accepted 2026-11-03) | D39C |
 | [D40](jobs/graphics.md#d40---switch-renderer-live-in-game-eduke32-style) | Switch renderer (Polymorph / Classic) live in game, as EDuke32 does | Done | D17AR6, D39G |
 | [D08H](jobs/traversal.md#d08h--apartment-furniture-hidden-pickup-and-switch-targeting) | Apartment furniture, hidden pickup and switch targeting | Done | D08 |

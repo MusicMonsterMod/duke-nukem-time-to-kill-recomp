@@ -1,5 +1,9 @@
 # Next-session handoff
 
+## 2026-12-02 - Filed D70 (level map on Tab, backlog)
+
+Research first (D61 atlas data, room-over-room layers, reveal state, `dnshowmap`), then a design artifact for approval. Not started.
+
 ## 2026-12-02 - Closed out: D22F (level load and handoff sweep)
 
 User accepted (note 600, matrix note 330). Backlog filed from the review: D20L (level-end screen over the level), D19AI (sound test page, design artifact first), D36P (first-person time-machine exit).

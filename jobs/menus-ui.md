@@ -2261,6 +2261,32 @@ the other dimmed) until the mouse leaves; checked offscreen with the pointer.
 
 Closed out 2026-12-02: User accepted.
 
+### D19AH - SIDEARM RETURN help line names climbing
+
+**Status: Done (user-accepted and closed 2026-12-02). Dependencies: D08J7C.**
+The OPTIONS > ADVANCED > ITEMS row SIDEARM RETURN (D08J7C, D66E) sits among
+the item options, and nothing on it says that it only acts after climbs:
+ladders, chains, poles, climbing walls, ledge hangs, armed drops, pull-ups and
+mantles. The user asked for the climbing use to be clear while keeping the
+phrase.
+
+Acceptance: the row keeps the label SIDEARM RETURN, its help line names
+climbs and fits the menu; settings key, variable, launcher flag, terminal
+`--settings` and the manual unchanged. Vanilla unchanged (the row is
+Modernized only).
+
+#### Work log
+
+- 2026-12-02: first tried the label CLIMB SIDEARM RETURN with the new help
+  line; the user chose to keep the label SIDEARM RETURN and the new help line.
+- 2026-12-02: help line AUTO: ON CLIMBS, YOUR WEAPON COMES BACK WHEN YOU STOP
+  FIRING (`recomp/src/ttk/game_menu.cpp`). Evidence (offscreen, real GPU,
+  private profile and cards): the D19AE text audit, 556 strings: the help
+  line wraps to two lines, widest 362/384 units, no new failures; a 16:9
+  screenshot shows the ITEMS group. Unit tests 316 pass (2 skipped);
+  check_repo passes. Not verified: the real display.
+- 2026-12-02: User accepted. Closed.
+
 ### D20 - EDuke32-style quick save and quick load
 
 **Done (user-accepted 2026-10-21), [note 177](documentation/177-d20-quick-save.md).**

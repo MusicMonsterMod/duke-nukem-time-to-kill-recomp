@@ -1,5 +1,9 @@
 # Next-session handoff
 
+## 2026-12-03 - Closed out: D22H2 (PIG FACTORY and OBEY OR DIE gates)
+
+User accepted (note 603). `recomp/game.local.toml` gained the entry hook `0x8005B85C`: regenerate on other machines before building (codegen hash unchanged, savestates load). Filed: D22H3-D22H7, D19Z6, D19Z7.
+
 ## 2026-12-03 - Closed out: D22H1 (DUKE HILL vault papers)
 
 User accepted after the real-display playtest (note 602). Open from D22H: D22H2.

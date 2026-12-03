@@ -219,6 +219,23 @@ void wheel_cap() {
     if(!ram(mesh,0x18) || psx_mod_read_byte(mesh+6)!=24) return;
     const uint32_t list=psx_mod_read_word(mesh+0x14),vlist=psx_mod_read_word(mesh+0x10);
     if(wheel_list && list==wheel_list) return;   // ours
+    // D22H2: a savestate made after the cap keeps the mesh on our copy in mod
+    // memory (restored with it, the Expansion 1 range), but this process
+    // starts with wheel_list 0: the copy failed the game-RAM test below, so
+    // near_clip did not own it and the wheel went to the native draw (the
+    // D66A flicker after a load). Our copy is recognized by its layout (the
+    // disc's 15 quads and 2 triangles, then the cap's 2 quads, then the end).
+    {
+        const uint32_t n=4+15*16+4+2*16+4+2*16+4;
+        const uint32_t t=list+4+15*16;
+        if(list>=0x9f000000u && list+n<=0x9f800000u && !(list&3) &&
+           psx_mod_read_word(list)==(0x2cu|15u<<16) && psx_mod_read_word(t)==(0x24u|2u<<16) &&
+           psx_mod_read_word(t+4+32)==(0x2cu|2u<<16) && (psx_mod_read_word(t+4+32+4+32)&0xffffu)==0xffu) {
+            wheel_list=list;++wheel_caps;
+            std::fprintf(stderr,"[TTK look] level 9: the valve wheel's closed hub taken back from the savestate (D66A)\n");
+            return;
+        }
+    }
     if(!ram(list,4) || !ram(vlist,8*24)) return;
     // The disc's list: 15 textured quads then 2 textured triangles.
     if(psx_mod_read_word(list)!=(0x2cu|15u<<16)) return;
@@ -364,7 +381,37 @@ void water_fix(CPUState*,uint32_t) {
         std::memcpy(water_last[i],h,sizeof h);water_have[i]=true;
     }
 }
+// D22H2: PIG FACTORY's Atomic Health room (31: x 57344-58368, y -15360 to
+// -14336) opens off the top of the shaft (28) through one doorway (the plane
+// x 58368) and has no water polygon. The valve floods the shaft to its
+// ceiling, -15360, the room's ceiling too, so the room should fill; in the
+// original it stays dry behind a wall of water (and the D22H2 soft lock began
+// at that doorway). The game's water query 0x8005b85c(flag, &root, room,
+// &depth, &poly) searches the room's own water polygons. For room 31 it now
+// searches room 28 at the doorway's far side (the root's x moved just past
+// the plane, y and z kept): the shaft's rising surface, so the room stays dry
+// until the water passes its floor and is full once the shaft is. Every
+// caller sees it (Duke's swim, the camera's underwater look, objects).
+// Modernized only; Vanilla floods as the original. Developer:
+// DNTTK_FLOODED_ROOM=0 off.
+constexpr uint32_t flooded_room=31,flood_source=28;
+constexpr int32_t flood_doorway_x=58368+64;
+uint32_t flood_root=0;uint64_t flood_queries=0;
+void flooded_room_query(CPUState* cpu,uint32_t) {
+    static const bool enabled=[]{const char* t=std::getenv("DNTTK_FLOODED_ROOM");return !t || std::strcmp(t,"0");}();
+    if(!enabled || cpu->gpr[6]!=flooded_room || psx_mod_read_word(level_word)!=9 || !ttk::input_modernized()) return;
+    const uint32_t root=cpu->gpr[5];
+    if(!ram(root,12) && !(root>=0x9f000000u && root+12<=0x9f800000u)) return;
+    if(!flood_root) {flood_root=psx_mod_alloc_guest_memory(16,16);if(!flood_root) return;}
+    const int32_t x=(int32_t)psx_mod_read_word(root);
+    psx_mod_write_word(flood_root,(uint32_t)std::max(x,flood_doorway_x));
+    psx_mod_write_word(flood_root+4,psx_mod_read_word(root+4));
+    psx_mod_write_word(flood_root+8,psx_mod_read_word(root+8));
+    cpu->gpr[5]=flood_root;cpu->gpr[6]=flood_source;
+    if(!flood_queries++) std::fprintf(stderr,"[TTK look] level 9: the Atomic Health room (31) takes the shaft's water (room 28, D22H2)\n");
 }
+}
+
 
 namespace ttk {
 // D66A: near_clip host-draws a model only from game RAM or a known copy: the
@@ -375,4 +422,5 @@ bool wheel_list_owns(uint32_t list) {return wheel_list && list==wheel_list;}
 TTK_REGISTER(register_ttk_hidden_level_look, TTK_RANK_HIDDEN_LEVEL_LOOK) {
     psx_mod_register_function_entry_plugin("ttk.hidden.level.look",0x8005a210u,look_update);
     psx_mod_register_function_entry_plugin("ttk.hidden.level.look",0x8002ef90u,water_fix);
+    psx_mod_register_function_entry_plugin("ttk.hidden.level.look",0x8005b85cu,flooded_room_query); // D22H2
 }

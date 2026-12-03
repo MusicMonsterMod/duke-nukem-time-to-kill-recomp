@@ -1,5 +1,9 @@
 # Current status - 2026-10-04
 
+## 2026-12-03 - Closed out: D22H2 (PIG FACTORY and OBEY OR DIE gates)
+
+PIG FACTORY and OBEY OR DIE: every item and gate passes by play in first and third person (note 603). Fixed in Modernized: a swim with no water now drops Duke to the floor (the original froze after the Atomic Health), the valve wheel keeps its closed hub after a savestate load, and the Atomic Health room floods with the shaft (water query entry hook `0x8005B85C`; other machines regenerate before building; codegen hash unchanged). Vanilla unchanged.
+
 ## 2026-12-03 - D22H1 DUKE HILL vault papers (Done, user-accepted)
 
 DUKE HILL's vault takes the three papers and opens in Modernized first and third person; the mission list now shows each paper USED with the green tick (before, the vault's papers lost their found bit without the marker, so they vanished or read NOT FOUND YET). An item cleared during a use counts as used, not only the one in Duke's hand (note 602). Key locks and the FAMILY JEWELS wheel unchanged; Vanilla unchanged.

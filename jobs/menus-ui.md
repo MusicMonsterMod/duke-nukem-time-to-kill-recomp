@@ -1971,6 +1971,40 @@ never shown. D19Z3's `t12.py` 11/11, Vanilla draws nothing. Unit tests 316,
 Work log, 2026-12-02 (Done, user-accepted): User accepted. Not seen: the
 real display and the TV PC, the loading splash after quitting to the title.
 
+### D19Z6 - The Time to Kill cursor wherever a cursor shows
+
+**Status: Todo (user report 2026-12-03). Dependencies: D19Z3.**
+The system cursor still shows on the loading screen after CONTINUE on the
+statistics screen and when the backtick console opens, instead of the Time to
+Kill dart. Sweep every situation in which a pointer can show (loading
+screens, the console, the statistics screen, pause, death, cutscenes, any
+other host page) and make each show the dart, or no cursor where no pointer
+is needed (the loading screen is a candidate for none, as the intro in
+D19Z5). Vanilla unchanged.
+
+**Acceptance:** a list of pointer situations with the cursor each one shows;
+no system cursor in any of them in Modernized; the user's check on the real
+display.
+
+### D19Z7 - The cursor moves at the display rate
+
+**Status: Todo (backlog; user report 2026-12-03). Dependencies: D19Z3.**
+The menu cursor feels as if it runs at about 30 frames per second, much less
+smooth than gameplay. D19Z3 draws the dart through the host overlay on each
+present, at the latest pointer sample (note 598), but the menus only present
+when the guest delivers a picture: the title ticks at about 10 Hz and the
+paused loop at 30 Hz (note 592's measurements), so the dart moves at that
+pace however fast the display is. Likely fix: while a pointer menu is up,
+present the last menu picture again with the dart at the display rate (or
+draw the dart on a host layer that presents on its own), without making the
+guest run faster, keeping D19Z's hit testing on the same sample. Check the
+software present path too, and measure the GPU cost at 180 Hz.
+
+**Acceptance:** the dart moves at the display rate (180 Hz on the desktop) on
+the title, pause, death, load / save and statistics pages, with no tearing,
+lag or hit-testing drift and no extra guest ticks; GPU cost measured;
+Vanilla unchanged; the user's check on the real display.
+
 ### D19AC - Crash on opening OPTIONS from the pause menu
 
 **Status: Done (user-confirmed 2026-10-30, [note 328](documentation/328-d19ac-options-crash.md)). Related: D19AB.**

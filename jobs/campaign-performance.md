@@ -436,9 +436,200 @@ keeps a stale aim vector). [Note 152](documentation/152-d22d-energy-beam.md).
 
 ### D22H2 - PIG FACTORY Valve Room Key path and OBEY OR DIE warehouse lock
 
-**Status: Todo. Dependencies: D22H.** Gates the D22H lab could not complete; no defect is known. PIG FACTORY: the Valve Room Key (placement row 150, room 25) was not reached (Duke stopped about 1,300 units short in two runs), so its lock (table slot 22, type 1002) and the portal condition (`LEVEL09 0x800cd188`: holders slots 2/4/3 at states 1/2/3, where the crystals start, and slot 7 at 1) were not exercised; crystals taken out of the holders were not accepted back from any of eight positions. OBEY OR DIE: the Warehouse Key was picked up once (from the far side of the room 8 door) but its lock (slot 20, type 832, wants item 6) was not used with it. Verify by play or from a private save placed before each gate (ask the user for savestates if needed), in first and third person.
+**Status: Done (user-accepted 2026-12-03, [note 603](../documentation/603-d22h2-pig-factory-obey-or-die.md)). Dependencies: D22H.** Follow-ups: D22H3-D22H7, D19Z6, D19Z7. Original scope: gates the D22H lab could not complete; no defect is known. PIG FACTORY: the Valve Room Key (placement row 150, room 25) was not reached (Duke stopped about 1,300 units short in two runs), so its lock (table slot 22, type 1002) and the portal condition (`LEVEL09 0x800cd188`: holders slots 2/4/3 at states 1/2/3, where the crystals start, and slot 7 at 1) were not exercised; crystals taken out of the holders were not accepted back from any of eight positions. OBEY OR DIE: the Warehouse Key was picked up once (from the far side of the room 8 door) but its lock (slot 20, type 832, wants item 6) was not used with it. Verify by play or from a private save placed before each gate (ask the user for savestates if needed), in first and third person.
 
 **Acceptance:** each of these items and gates is obtained and used by play with its gate working, and PIG FACTORY's portal hands off to level 10; or a defect is found and split.
+
+Work log, 2026-12-03 (In progress, PIG FACTORY first; OBEY OR DIE follows):
+the user played the level and left private save states (UI slots 3-10 and 12)
+plus a capture of a soft lock. Lab: offscreen on a private Xvfb display
+(captured input), private copies of those slots, player files hash-checked
+after every run (`recomp/analysis/d22h2/`, local).
+
+- Soft lock (defect, fixed in Modernized): turning the valve floods room 40
+  to its ceiling (surface -4736 to -13312 in about 16 s) and the shaft (room
+  28, surface -15360) leads up to the dry Atomic Health room (31), whose floor
+  lies below the shaft's surface. Duke climbed out and walked; taking the
+  pickup at the doorway restarted the underwater state 5, then room 31 (no
+  water polygon) left the plane at `0x40000000` and the water mask `+0x20C`
+  at 0, while the stale depth `+0x838` (1024) kept `0x80054CC8` setting mode 5
+  again. Duke hung in animation 127 on dry land and the air ran out. From the
+  user's soft-locked slot the original pad moves nothing in Vanilla either:
+  the original has no exit from a swim without a plane. `swim.inc`
+  `swim_stranded_check`: a native swim pose (4/5, 122-133) with neither mask
+  nor plane for 30 consecutive swim updates leaves the water through the D61
+  exit (`swim_teleport_exit`): Duke drops to the floor and lands
+  (`[TTK swim] swim with no water ended ...`). D11E1's lapses keep the mask
+  set and are not touched; Vanilla unchanged. The user's soft-locked slot:
+  Duke walks again (animations 72/76, mode 0) and can swim back into the
+  shaft. No false trigger over the whole flood and a swim up the shaft.
+- By play: Valve Room Key lock 22 takes the key (state 1); the valve (object
+  5, type 1001) turns with E and floods the room; Lab Key picked up by
+  walking over it (flag 0x1) and its lock 18 takes it (USED) and opens doors
+  16-17; a crystal taken back out of socket 14 returns as found (0x1, USED
+  marker cleared); red crystal into holder 2 completes the portal condition
+  (holders 2/4/3 at 1/2/3, slot 7 at 1); the pad warps Duke out in first and
+  third person, the statistics show MISSION ITEMS 3 OF 5 (the two crystals
+  that never leave their holders are not counted found), and CONTINUE loads
+  HOG HEAVEN (level 10, `LEVEL10.OVR` matches the disc) in 6.9 s.
+- Valve Room Key (placement row 150, inside the red case, objects 9/10, room
+  25): standing walks into it miss from every side; crouch-walking into it
+  takes it (flag 0x1) from the user's UI slot 10 in first and third person,
+  the method the user plays with. Hitbox and the closed-case side pickup
+  filed as D22H6. Every PIG FACTORY gate now passes by play.
+- The user confirmed that a crystal taken back out of the socket loses the
+  green USED mark in the mission list (matches the 0x1 flag).
+- Not yet: OBEY OR DIE's warehouse lock (done later the same day, below).
+- Valve wheel glitch after loading a savestate (user report from UI slot 9;
+  fixed): D66A's closed hub lives in a copy of model 482's polygon list in
+  mod memory. A savestate restores the mesh on that copy, but a new process
+  starts with `wheel_list` 0, and `wheel_cap` refused the copy (outside game
+  RAM, not the disc layout), so near_clip did not own the list and the wheel
+  went to the native draw, the flicker D66A's first playtest saw.
+  `hidden_level_look.cpp`: a list in mod memory with the capped layout (15
+  quads, 2 triangles, the cap's 2 quads, the end marker) is taken back as
+  ours (`the valve wheel's closed hub taken back from the savestate`). From
+  the private copy of UI slot 9: the wheel host-drawn with the striped hub
+  again; with `DNTTK_WHEEL_CAP=0` (the old path) the ragged native draw.
+  Before/after in `research/before-after/D22H2/`. Fresh level loads were
+  never affected.
+- The Atomic Health room floods (user choice, option 2 of three: stop the
+  flood at the side rooms' floor, flood the side rooms, or keep the original).
+  The user's capture of the whole route: valve, shaft, the grate into room 31
+  shot open, the dry Atomic Health room, back out, the grate into room 59 shot
+  open, the exit tunnel (59, water to its ceiling -16384 before and after the
+  valve, as is room 68 beyond it), up room 68 to the crate room. Room 31 (x
+  57344-58368, y -15360 to -14336) is the only dry room in that water: its
+  ceiling is the flooded shaft's surface. The game's water query
+  `0x8005b85c(flag, &root, room, &depth, &poly)` (room records
+  `*0x800da454`, 88 bytes, flag `0x40` water; surface = polygon `+0xa` +
+  room `+4`, clamped by the ceiling and floor at the root from `0x8005d358`)
+  is now an entry hook (`game.local.toml`, regenerated: one generated line,
+  codegen hash `0xebce51ea` unchanged, the user's savestates load).
+  `hidden_level_look.cpp` `flooded_room_query`: level 9, Modernized, room 31
+  is searched as room 28 with the root's x moved just past the doorway plane
+  (x 58432; y and z kept), so the room takes the shaft's rising surface: dry
+  until the water passes its floor, full once the shaft is. Every caller sees
+  it (Duke, the camera, objects). Developer: `DNTTK_FLOODED_ROOM=0`.
+  Known approximation: the depth is measured at that doorway point (the
+  shaft's floor far below), not room 31's floor; Duke is fully under water
+  there, so the swim state is the same.
+- Lab, from the flooded shaft: the grate (row 143, type 973, 1 hit point)
+  shot open, Duke swims in (room 31, surface -15360, mask set, mode 5, air
+  counting down), takes the Atomic Health under water (health 150 to 200),
+  swims back to the shaft, shoots the room 59 grate and swims the exit
+  tunnel into room 68 (air 28% there on the lab's slow route). The stranded
+  guard never fires. Gameplay note: the original's dry room 31 was an air
+  pocket on the way out; flooded, it is not.
+- Navigation awkwardness the user felt, seen in the lab too: under water at
+  the top of the shaft Duke stops about 435 below the ceiling (-14925); both
+  doorways stop him until their grates are shot; entering room 31 straight
+  from the doorway he stalls about 300 short of the pickup (around the
+  room's side he reaches it). Shooting: the lab's first presses after a load
+  fire nothing and later taps fire long bursts on dry land as well as under
+  water, so the lab's fire input is not evidence for or against the user's
+  harder shot at the second grate.
+- Split from the user's report: D22H3 (crystal UX), D22H4 (ladder warp),
+  D22H5 (atrium ceiling panels, floor gap), D19Z6 (the cursor on the loading
+  screen and the backtick console).
+- The user played the route on the real display: the soft lock, the valve
+  wheel after a load and the flooded Atomic Health room all work, with no
+  defects found. PIG FACTORY is complete; OBEY OR DIE's warehouse lock next.
+- OBEY OR DIE by play on the real display (the user, with `dnkroz` and
+  `dnweapons`): the Warehouse Key picks up without trouble, its lock takes it
+  and the mission list marks it USED, in first and third person; the three
+  crystals collected by play went into their slots and the portal finished
+  the level. The lab's two runs stopped short of the key (about 400 units
+  above it, on the near side of the room 8 door), a lab pathing limit. Every
+  D22H2 gate now passes by play in both levels. Filed from the same session:
+  D22H7 (crystals in any order) and D19Z7 (cursor at the display rate).
+- User accepted (note 603).
+
+### D22H3 - PIG FACTORY crystal UX
+
+**Status: Todo (user request 2026-12-03). Dependencies: design approval.**
+In PIG FACTORY the three crystals start in their holders; the portal opens
+when any one of them is placed in the socket (slot 7) and back in its holder
+pattern (`LEVEL09 0x800cd188`). The mission list keeps the other two as not
+found, and the statistics count 3 OF 5 mission items. The user finds the goal
+confusing and wants it readable while the puzzle stays fun. Design first, as
+an artifact with options (mission list wording and markers, HUD hints, the
+statistics count), for the user's choice; then implement in Modernized only.
+
+**Acceptance:** the user picks a design from the artifact; in Modernized the
+mission list and statistics tell the player what the crystals need, PIG
+FACTORY still completes as before, Vanilla unchanged.
+
+### D22H4 - PIG FACTORY ladder warps Duke to the top
+
+**Status: Todo (user report 2026-12-03, intermittent). Dependencies: none.**
+Grabbing the ladder in front of Duke in the user's private UI slot 6 has
+twice put Duke straight at its top instead of climbing (running and jumping
+onto it were tried; not reproducible every time).
+
+**Acceptance:** the warp's cause is found (from the private slot, lab grabs
+from several approaches, the ladder entry code) and fixed, or shown to be the
+original's behavior and recorded.
+
+### D22H5 - PIG FACTORY atrium ceiling panels and floor gap
+
+**Status: Todo (user report 2026-12-03). Dependencies: none.**
+The secret area with the surprise item is reached through two ceiling panels
+in the main atrium: shooting them lets Duke fly through, but the ceiling
+still looks intact. The user would like the panels visibly destroyed and the
+way truly open. From the private UI slot 12 a gap in the floor is visible
+behind Duke near the secret.
+
+**Acceptance:** shot panels show the opening (the original's own breakable
+state if it has one, else a Modernized presentation) and the floor gap is
+explained and fixed or recorded as the original's; Vanilla unchanged.
+
+### D22H6 - PIG FACTORY Valve Room Key pickup hitbox
+
+**Status: Todo (backlog; user report 2026-12-03). Dependencies: none.**
+The Valve Room Key (placement row 150) sits in a case (objects 9/10, room 25)
+whose panel door opens when a crystal goes into the socket (slot 14). Walking
+into the key does not take it (the D22H and D22H2 labs could not reach it
+standing from any side); crouching and walking into it does. The user also
+takes it from the side while the case door is still closed, skipping the
+crystal step. Find the pickup's reach against Duke's standing and crouched
+hulls and the case's collision; make it take while standing once the door is
+open, and decide with the user whether the closed case should block it.
+
+**Acceptance:** with the case open, walking into the key takes it standing
+and crouched in first and third person; the closed-case side pickup is fixed
+or kept by the user's choice; Vanilla unchanged.
+
+### D22H7 - Crystal puzzles take the crystals in any order
+
+**Status: Todo (backlog; user request 2026-12-03). Dependencies: D60 (the
+pattern), D22H3 (PIG FACTORY's crystal UX, to be designed together).**
+In Modernized, each level's crystal puzzle should accept the crystals in any
+order and in any slot, as D60 made the FAMILY JEWELS wheel take the jewels in
+any order (note 516), with the right colors shown where each crystal sits.
+Vanilla keeps the original rules. The exit conditions, read from the overlays
+in D22H (note 601):
+
+- TIME TO KILL (level 0): red, blue and green from holders 14, 18 and 37 into
+  receptacles 7, 8 and 5 (states 1, 3 and 2); the exit wants all three
+  filled. Which receptacle refuses which crystal is still to be measured.
+- OBEY OR DIE (level 5, `LEVEL05 0x800cd80c`): slot 7 red (state 1), slot 11
+  green (2), slot 10 blue (3); the red one also passes through the device in
+  slot 1 (type 728), which takes it and gives it back.
+- PIG FACTORY (level 9, `LEVEL09 0x800cd188`): holders 2, 4 and 3 at states
+  1, 2 and 3 (where the crystals start) and slot 7 at 1; socket slot 14 (type
+  1003) takes any one crystal and gives it back.
+
+Approach as in D60: find each receptacle handler's which-item and can-use
+cases and the exit test, let any crystal in, keep each socket's model and
+color true to the crystal it holds, and accept the exit on all slots filled.
+Keep the D60 USED marker and the inventory cheat rule (used items stay used).
+
+**Acceptance:** in all three levels, any crystal goes into any slot in any
+order in first and third person; the portal opens once all are placed and
+closes again when one is taken out; the colors shown match; the mission list
+marks each crystal USED; Vanilla unchanged; the user's check on the real
+display.
 
 ### D22I - Enemies and weapons per level
 

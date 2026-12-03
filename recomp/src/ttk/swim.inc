@@ -881,8 +881,43 @@ static void swim_aim_begin(CPUState* cpu,uint32_t ra) {
     ++swim_aims;
 }
 
+// D22H2 - a swim with no water under it (Modernized). PIG FACTORY: Duke
+// stands in the dry Atomic Health room (31) beside the flooded shaft (28),
+// whose surface (-15360) is above that room's floor. Taking the pickup at the
+// doorway let the game's water query see the shaft's volume for a moment: the
+// underwater state 5 began, then room 31 (no water polygon) left the plane
+// at 0x40000000 and the water mask +0x20C at 0 while the stale depth +0x838
+// (1024) kept 0x80054CC8 setting mode 5 again. Nothing in the original ends a
+// swim without a plane: Duke hung in 127 on land and drowned; the original
+// pad could not move him either (Vanilla, the same state). Here a native swim
+// pose (4/5, 122-133) with neither mask nor plane for k_swim_stranded_calls
+// consecutive swim updates (about half a second) leaves the water through the
+// D61 exit: Duke drops onto the floor below and lands. D11E1's lapses keep
+// the mask set and are not touched. Vanilla unchanged.
+static constexpr unsigned k_swim_stranded_calls=30;
+static unsigned swim_stranded_run;
+static uint64_t swim_strandings;
+static void swim_stranded_check(CPUState* cpu) {
+    const unsigned mode=psx_mod_read_byte(player+0x22c),animation=psx_mod_read_half(player+0x60);
+    const bool stranded=cpu && input_modernized() && gameplay_context() && identity() &&
+        !(psx_mod_read_word(player)&0x20002) && !(psx_mod_read_word(player+0x224)&0x20000000) &&
+        (mode==4 || mode==5) && animation>=122 && animation<=133 &&
+        psx_mod_read_word(player+0x20c)==0 && !water_present();
+    if(!stranded){swim_stranded_run=0;return;}
+    if(++swim_stranded_run<k_swim_stranded_calls)return;
+    swim_stranded_run=0;
+    const int32_t x=(int32_t)psx_mod_read_word(player+4),y=(int32_t)psx_mod_read_word(player+8),z=(int32_t)psx_mod_read_word(player+12);
+    const unsigned room=psx_mod_read_byte(player+0x2e),depth=psx_mod_read_word(player+0x838);
+    if(swim_teleport_exit(cpu)) {
+        ++swim_strandings;
+        std::fprintf(stderr,"[TTK swim] swim with no water ended (%llu: state %u anim %u room %u at %d %d %d, depth %u): Duke drops to the floor\n",
+            (unsigned long long)swim_strandings,mode,animation,room,x,y,z,depth);
+    }
+}
+
 static void swim_update(CPUState* cpu,bool late) {
     const auto& f=input_snapshot(Context::Gameplay);
+    if(!late)swim_stranded_check(cpu);
     // The assist runs at the ballistic hook (no swim lease in flight); drop it
     // here if the jump never became airborne or the frame is gone.
     if(!late && swim_ledge_pending &&

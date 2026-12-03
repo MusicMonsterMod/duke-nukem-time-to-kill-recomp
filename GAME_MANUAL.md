@@ -341,6 +341,12 @@ ledges showed dry walls, and the two corners of the sloping beach on the far
 side. Modernized draws the pool's water across all four. Vanilla keeps them as
 shipped.
 
+When PIG FACTORY's valve floods the shaft, the small Atomic Health room off it
+floods too in Modernized: you swim in and take the Atomic Health under water,
+so it is no longer an air pocket on the way out. Should Duke ever be left
+swimming where the water has gone, he drops to the floor after half a second
+instead of freezing in the swim. Vanilla keeps the original.
+
 Above 60, each redraw uses recent mouse movement for the view direction
 (the eye position, Duke and other objects stay in step with the game).
 Sampling is scheduled ahead of presentation to allow the worker to finish;

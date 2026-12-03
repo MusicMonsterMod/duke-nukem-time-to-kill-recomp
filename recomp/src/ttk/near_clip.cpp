@@ -1710,6 +1710,55 @@ void upright_slanted_triangle(uint32_t mesh,int16_t tex,Poly& p) {
         return;
     }
 }
+// D22H5: PIG FACTORY (level 9). The shaft under the secret room's shootable
+// ceiling grate (room 48, x 52224..54272, z 37888..38912, y -15360..-14848)
+// was built with three side walls; the fourth, at x 52224, is missing in the
+// level data, so from the secret room a gap opens beside the shaft onto the
+// empty space above the atrium's sloped ceiling. That wall is drawn here from
+// the piece's own corners, with the texture of the shaft's other walls
+// (entry 1853), seen from either side. Only this one spot (the user's report);
+// Modernized and the Polymorph world path only. Developer: DNTTK_PIT_WALL=0.
+bool pit_wall_on() {static const bool on=[] {const char* e=std::getenv("DNTTK_PIT_WALL");return !(e && e[0]=='0');}();return on;}
+bool pit_wall_find(uint32_t mesh,unsigned count,int idx[4]) {
+    if(psx_mod_read_word(0x800be570u)!=9 || !pit_wall_on() || !input_modernized()) return false;
+    const uint32_t table=psx_mod_read_word(0x800da454u),rooms=psx_mod_read_word(0x800da47cu);
+    constexpr uint32_t room=48;
+    if(rooms<=room || table<0x80010000u || table>0x801fff00u-88*rooms) return false;
+    const uint32_t rec=table+88*room,list=psx_mod_read_word(rec+0x40);const unsigned pieces=psx_mod_read_byte(rec+0x32);
+    if(!pieces || pieces>16 || list<0x80010000u || list>0x801ffff0u) return false;
+    bool ours=false;for(unsigned i=0;i<pieces && !ours;++i) ours=psx_mod_read_word(list+4*i)==mesh;
+    if(!ours) return false;
+    const int32_t ox=(int32_t)psx_mod_read_word(rec),oy=(int32_t)psx_mod_read_word(rec+4),oz=(int32_t)psx_mod_read_word(rec+8);
+    // Corners, in the order of the shaft's opposite wall (x 54272, entry 1853).
+    static const int want[4][3]={{52224,-14848,37888},{52224,-14848,38912},{52224,-15360,37888},{52224,-15360,38912}};
+    int found=0;for(int k=0;k<4;++k) idx[k]=-1;
+    for(unsigned i=0;i<count && found<4;++i) {
+        const uint32_t w0=psx_mod_read_word(mesh+0x1c+8*i);
+        const int x=ox+(int16_t)(((w0&0xff)<<10)&0xffff),y=oy+(int16_t)((((w0>>8)&0xff)<<7)&0xffff),z=oz+(int16_t)((((w0>>16)&0xff)<<10)&0xffff);
+        for(int k=0;k<4;++k) if(idx[k]<0 && x==want[k][0] && y==want[k][1] && z==want[k][2]) {idx[k]=(int)i;++found;}
+    }
+    return found==4;
+}
+void pit_wall_add(Frame& f,uint32_t mesh,unsigned count,uint32_t flags,uint32_t textures,const std::vector<uint32_t>& colors,std::vector<Poly>& polys) {
+    if(!unified_scene(f)) return;
+    int idx[4];if(!pit_wall_find(mesh,count,idx)) return;
+    constexpr int16_t tex=1853;
+    const uint32_t entry=textures+(uint32_t)(tex*12);
+    const uint32_t t1=psx_mod_read_word(entry),t2=psx_mod_read_word(entry+4),t3=psx_mod_read_word(entry+8);
+    Poly p{};p.count=4;p.textured=true;p.command=0x34000000u;p.actor=false;
+    p.clut=t1>>16;p.tpage=t2>>16;
+    const uint32_t uv[4]={t1&0xffff,t2&0xffff,t3&0xffff,t3>>16};
+    // Seen from either side: the corner order that faces the eye.
+    static const int face_in[4]={1,0,3,2},face_out[4]={0,1,2,3};
+    for(const int* order:{face_in,face_out}) {
+        for(int k=0;k<4;++k) {p.idx[k]=idx[order[k]];p.uv[k]=uv[k];p.colors[k]=colors[idx[order[k]]]&0xffffff;}
+        if(front_facing(f,p,flags,true)) break;
+    }
+    p.native_order=true;
+    uint32_t zmax=0;for(int k=0;k<4;++k) zmax=std::max<uint32_t>(zmax,f.verts[p.idx[k]].sz);
+    p.native_slot=(zmax>>2)>=f.far_limit?-1:(int)std::min<uint32_t>(zmax>>5,0x7ff);
+    polys.push_back(p);
+}
 void world(CPUState* cpu) {
     const uint32_t mesh=cpu->gpr[4],ra=cpu->gpr[31];
     if(ra!=0x80037344 && ra!=0x80037c54 && ra!=0x80062db8) return;
@@ -1887,6 +1936,7 @@ void world(CPUState* cpu) {
     // winner under the depth test, as D17W does for props.
     if(unified_scene(f)) rank_coplanar_world(f,polys,mesh,list_sig,taken);
     if(unified_scene(f) && smooth_quads()) join_smooth_pairs(f,polys);
+    pit_wall_add(f,mesh,count,flags,textures,colors,polys);   // D22H5
     for(const auto& p:polys) draw(f,p);
 }
 unsigned object_record_size(uint32_t type) {

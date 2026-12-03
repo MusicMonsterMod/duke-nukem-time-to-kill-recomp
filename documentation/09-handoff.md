@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-03 - Closed out: D22H5 (atrium grate passage and shaft wall)
+
+User accepted (note 609). The grate's opening is no longer capped; the secret room's shaft wall is drawn.
+
+## 2026-12-03 - D22H5 PIG FACTORY atrium grate and shaft wall (Needs playtest)
+
+The atrium ceiling grate looked intact after it was shot. Cause (note 609): the D66C roof-gap filler had capped the grate's opening (room 24, under the secret room 48) with double-sided copies of the ceiling tile, hiding the original grate before the shot and the opening after it. Gaps whose rim is an edge of another room's face are now passages and are never capped (`sky_borrow.cpp`); room 26's barn roof stays capped. The secret room's shaft lacks its x 52224 wall in the level data (the floor gap); `near_clip.cpp` draws it from the piece's own corners (level 9 only, `DNTTK_PIT_WALL=0`). Next: the user's check on the real display.
+
 ## 2026-12-03 - Closed out: D22H4 (ladder grab warp to the top)
 
 User accepted (note 608). A lifted D08X ladder catch keeps the original placement; no top exit from below the bottom rung.

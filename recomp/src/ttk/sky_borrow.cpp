@@ -89,13 +89,19 @@ void find_shafts(uint32_t level) {
     struct FaceInfo {int16_t tex;uint16_t flags;uint32_t piece;};
     std::vector<int16_t> level_tex;   // every texture index the level's faces use
     std::vector<bool> tex_seen(65536,false);
-    struct Pending {uint32_t room;int32_t org[3];std::vector<P> ring;std::vector<int16_t> tex;std::vector<uint16_t> flags;std::vector<uint32_t> rgb;uint32_t header_from;};
+    struct Pending {uint32_t room;int32_t org[3];std::vector<P> ring;std::vector<int16_t> tex;std::vector<uint16_t> flags;std::vector<uint32_t> rgb;uint32_t header_from;std::vector<std::pair<P,P>> rim;};
     std::vector<Pending> pending;
     // D66C: a flat ring of missing whole tiles (level 9 room 26: two roof
     // tiles of a barn): each tile copies the roof tile across its edge, moved
     // one tile over (texture, corner order and painted colors kept).
-    struct TilePending {uint32_t room;int32_t org[3];uint32_t header_from;std::vector<std::array<P,4>> tiles;std::vector<int16_t> tex;std::vector<uint16_t> flags;std::vector<std::array<uint32_t,4>> rgb;};
+    struct TilePending {uint32_t room;int32_t org[3];uint32_t header_from;std::vector<std::array<P,4>> tiles;std::vector<int16_t> tex;std::vector<uint16_t> flags;std::vector<std::array<uint32_t,4>> rgb;std::vector<std::pair<P,P>> rim;};
     std::vector<TilePending> tile_pending;
+    // D22H5: every room's face edges (ends ordered), with the room. A gap whose
+    // rim is also an edge of another room's face is a passage between rooms
+    // (level 9 room 24: the opening under the secret room 48, closed by a
+    // shootable grate, type 973), which the original leaves open: never capped.
+    struct RoomEdge {P a,b;uint32_t room;};
+    std::vector<RoomEdge> level_edges;
     const bool caps_on=build && !(std::getenv("DNTTK_ROOF_CAPS") && !std::strcmp(std::getenv("DNTTK_ROOF_CAPS"),"0"));
     const bool trace=std::getenv("DNTTK_SKY_SHAFT_TRACE")!=nullptr;
     for(uint32_t r=0;r<rooms;++r) {
@@ -145,6 +151,7 @@ void find_shafts(uint32_t level) {
             }
         }
         std::sort(edges.begin(),edges.end(),[](const Edge& x,const Edge& y){return x.a<y.a || (x.a==y.a && x.b<y.b);});
+        for(const Edge& e:edges) level_edges.push_back({e.a,e.b,r});
         std::vector<std::pair<int32_t,unsigned>> rims;   // height, edges
         std::vector<Edge> open;   // unshared edges that are not shaft rims
         for(size_t i=0;i<edges.size();) {
@@ -213,6 +220,7 @@ void find_shafts(uint32_t level) {
                     const P& u=ring[a2];const P& w=ring[b2];
                     if((u.z>pz)!=(w.z>pz) && px<(double)(w.x-u.x)*(pz-u.z)/(double)(w.z-u.z)+u.x) in=!in;}return in;};
                 TilePending tp{};tp.room=r;std::copy(org,org+3,tp.org);tp.header_from=first_piece;bool tiles_ok=true;
+                for(size_t e:loop) tp.rim.push_back({open[e].a,open[e].b});
                 for(int32_t x=lo[0];x<hi[0] && tiles_ok;x+=1024) for(int32_t z=lo[2];z<hi[2] && tiles_ok;z+=1024) {
                     if(!inside(x+512.0,z+512.0)) continue;
                     // A ring edge on this cell's border, and the whole-tile quad across it.
@@ -242,6 +250,7 @@ void find_shafts(uint32_t level) {
             }
             if(!ring_ok) continue;
             Pending pd{};pd.room=r;std::copy(org,org+3,pd.org);pd.ring=ring;pd.header_from=first_piece;
+            for(size_t e:loop) pd.rim.push_back({open[e].a,open[e].b});
             for(size_t e=0;e<ring.size();++e) {
                 const Edge& oe=open[loop[e]];   // edge ring[e] -> ring[e+1]
                 pd.tex.push_back(info[oe.face].tex);pd.flags.push_back(info[oe.face].flags);
@@ -249,6 +258,22 @@ void find_shafts(uint32_t level) {
             for(const P& q:ring) {uint32_t c=0x808080;for(const auto& pc:colour) if(pc.first==q) {c=pc.second;break;}pd.rgb.push_back(c);}
             pending.push_back(pd);
         }
+    }
+    // D22H5: drop the gaps that open into another room (see level_edges).
+    if(!pending.empty() || !tile_pending.empty()) {
+        std::sort(level_edges.begin(),level_edges.end(),[](const RoomEdge& x,const RoomEdge& y){return x.a<y.a || (x.a==y.a && (x.b<y.b || (x.b==y.b && x.room<y.room)));});
+        auto passage=[&](uint32_t room,const std::vector<std::pair<P,P>>& rim)->bool{
+            for(const auto& e:rim) {
+                auto it=std::lower_bound(level_edges.begin(),level_edges.end(),e,[](const RoomEdge& x,const std::pair<P,P>& y){return x.a<y.first || (x.a==y.first && x.b<y.second);});
+                for(;it!=level_edges.end() && it->a==e.first && it->b==e.second;++it) if(it->room!=room) {
+                    if(trace) std::fprintf(stderr,"[TTK sky] level %u room %u: gap rim shared with room %u: a passage, left open\n",level,room,it->room);
+                    return true;
+                }
+            }
+            return false;
+        };
+        pending.erase(std::remove_if(pending.begin(),pending.end(),[&](const Pending& pd){return passage(pd.room,pd.rim);}),pending.end());
+        tile_pending.erase(std::remove_if(tile_pending.begin(),tile_pending.end(),[&](const TilePending& tp){return passage(tp.room,tp.rim);}),tile_pending.end());
     }
     // Build the caps (mod memory, kept for the level).
     for(const Pending& pd:pending) {

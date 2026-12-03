@@ -1836,7 +1836,10 @@ point and ran only on painted-sky levels.
   painted colors; double-sided), as one more cap piece of the room. The caps
   run on painted-sky levels as before and on a short caps-only list (level 9,
   `cap_levels`); they draw wherever the cap table names the level. The scan
-  also filled the same two-tile gap in room 24 (the twin barn).
+  also filled the same two-tile gap in room 24 (the twin barn). Corrected by D22H5
+  (note 609): room 24's gap is the opening of the shootable grate into the
+  secret room 48, not a barn roof; gaps whose rim is shared with another room
+  are now left open.
 - After: looking up and ahead in room 26 the roof is planked across, in line
   with its neighbors. Polymorph only (Classic keeps the original).
   `DNTTK_ROOF_CAPS=0` A/B.

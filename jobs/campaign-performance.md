@@ -595,7 +595,7 @@ path).
 
 ### D22H5 - PIG FACTORY atrium ceiling panels and floor gap
 
-**Status: Todo (user report 2026-12-03). Dependencies: none.**
+**Status: Done (user-accepted 2026-12-03, [note 609](../documentation/609-d22h5-atrium-grate-passage.md)). Dependencies: none.**
 The secret area with the surprise item is reached through two ceiling panels
 in the main atrium: shooting them lets Duke fly through, but the ceiling
 still looks intact. The user would like the panels visibly destroyed and the
@@ -605,6 +605,33 @@ behind Duke near the secret.
 **Acceptance:** shot panels show the opening (the original's own breakable
 state if it has one, else a Modernized presentation) and the floor gap is
 explained and fixed or recorded as the original's; Vanilla unchanged.
+
+Work log, 2026-12-03 (Needs playtest). Private copy of UI slot 12 as it was
+at the report (the D22H2 lab's copy), lab `recomp/analysis/d22h5/` (local).
+- Cause of the intact look: our own D66C roof-gap filler. The grate is object
+  row 317, type 973 (1 hit point, model 1865, two slatted panels), closing a
+  2048 x 1024 opening in the atrium (room 24) ceiling under a shaft of the
+  secret room 48. Shot, the original stops drawing it and the way is open.
+  D66C had taken that opening for a flat gap of two missing tiles (recorded
+  then as a twin barn roof) and covered it with double-sided copies of the
+  ceiling grate tile beside it, hiding the real grate before the shot and
+  the opening after it.
+- Fix 1 (`sky_borrow.cpp`): a gap whose rim is also an edge of another
+  room's face is a passage and is never capped. Level 9: room 24 left open
+  (rim shared with room 48), room 26's barn roof still capped.
+- The floor gap: the shaft's fourth wall (x 52224) is missing in the level
+  data and opens onto the space above the atrium's sloped ceiling. Fix 2
+  (`near_clip.cpp`, `pit_wall_add`): that quad is drawn from the piece's own
+  corners with the shaft wall's texture (1853), seen from either side; level
+  9 room 48 only, Modernized Polymorph; `DNTTK_PIT_WALL=0` A/B. No collision
+  added (the original has none there either).
+- Evidence (offscreen): fresh level 9 shows the original grate where the
+  copied tile was; slot 12 (grate shot) shows the open way into the lit
+  secret room from below, and the open shaft with the slit walled from
+  above. Vanilla and Classic unchanged (both changes Modernized Polymorph).
+- Open: the user's check on the real display (shoot the grate, fly up, look
+  back down the shaft).
+- 2026-12-03: User accepted after the check on the real display. Done.
 
 ### D22H6 - PIG FACTORY Valve Room Key pickup hitbox
 

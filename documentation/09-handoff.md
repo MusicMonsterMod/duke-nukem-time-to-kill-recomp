@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-03 - Closed out: D22H4 (ladder grab warp to the top)
+
+User accepted (note 608). A lifted D08X ladder catch keeps the original placement; no top exit from below the bottom rung.
+
+## 2026-12-03 - D22H4 ladder grab warp to the top (Needs playtest)
+
+A ladder grab could put Duke straight at the top (PIG FACTORY UI slot 6, OBEY OR DIE). Cause (note 608): the D08X reach retry (`ledge_reach.inc`) caught a low ladder with Duke lifted and wrote him back to his takeoff height, discarding the original catch placement (`0x80055040`); with his hands below the bottom rung the original up test (`0x8007d65c`) reads "no ladder above" as the top and plays 190. A lifted catch in mode 3 now keeps the original placement measured from the real height; ledge catches unchanged. Lab: 24 grabs MODERN and CLASSIC, no warp; native controls suite and unit tests pass. Next: the user's check on the real display.
+
 ## 2026-12-03 - Closed out: D19Z8 (the menus at the display rate)
 
 User accepted after playing every menu page on the desktop's real display (note 607). With OpenGL and replay presentation the menu pages are a layer laid over every present, with cached per-row variants; hover and key moves reach the screen on the next present.

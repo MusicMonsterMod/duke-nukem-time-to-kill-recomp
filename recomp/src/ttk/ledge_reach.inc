@@ -363,7 +363,7 @@ bool object_hang_release_ready() {return hang_release;}
 // a bounce 107), retry that same original acquisition with Duke raised 160,
 // 320 and 480 (about an arm's length); the original decides the catch, its type and hang. A miss restores
 // everything. Vanilla and jumps without E never see it.
-static unsigned lift_catches,turn_catches;
+static unsigned lift_catches,turn_catches,ladder_lift_placements;
 static int32_t last_lift;
 // D08Y gap jumps (documentation/77-d08y-gap-jump-research.md): a jump that
 // meets a level-geometry ledge with the feet a little below its top (the far
@@ -459,7 +459,17 @@ static void ledge_reach_retry(CPUState* cpu) {
             // The facing test squared +0x24 to the wall; the probe yaw follows.
             psx_mod_write_half(player+0x1c,psx_mod_read_half(player+0x24));
             // Back to his real height; ledge_hang_settle() brings him flush.
-            psx_mod_write_word(player+8,uint32_t(y));
+            // D22H4: a ladder catch (mode 3) keeps the original's placement
+            // (0x80055040: the hand joint 128 inside the ladder's box). That
+            // joint is the cached one at his real height (the trial raised
+            // only the root), so the correction the original wrote applies
+            // from there. Dropping it left Duke hanging with his hands below
+            // the bottom rung (a catch at takeoff under a low ladder), and the
+            // climb's up test (0x8007d65c), finding no ladder above the
+            // hands, took the top exit 190 onto the platform.
+            const int32_t placed=(int32_t)psx_mod_read_word(player+8)-(y+r.dy);
+            psx_mod_write_word(player+8,uint32_t(y+(mode==3?placed:0)));
+            if(mode==3 && placed)++ladder_lift_placements;
             if(std::getenv("DNTTK_TRAVERSAL_TRACE"))
                 std::fprintf(stderr,"ttk-lift-catch lift=%d turn=%d anim=%u mode=%u y=%d\n",lift,r.turn,psx_mod_read_half(player+0x60),
                     mode,(int32_t)psx_mod_read_word(player+8));

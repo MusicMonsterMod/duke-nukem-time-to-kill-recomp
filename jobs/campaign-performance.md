@@ -562,7 +562,7 @@ FACTORY still completes as before, Vanilla unchanged.
 
 ### D22H4 - PIG FACTORY ladder warps Duke to the top
 
-**Status: Todo (user report 2026-12-03, intermittent). Dependencies: none.**
+**Status: Done (user-accepted 2026-12-03; [note 608](../documentation/608-d22h4-ladder-catch-warp.md)). Dependencies: none.**
 Grabbing the ladder in front of Duke in the user's private UI slot 6 has
 twice put Duke straight at its top instead of climbing (running and jumping
 onto it were tried; not reproducible every time).
@@ -570,6 +570,28 @@ onto it were tried; not reproducible every time).
 **Acceptance:** the warp's cause is found (from the private slot, lab grabs
 from several approaches, the ladder entry code) and fixed, or shown to be the
 original's behavior and recorded.
+
+Work log, 2026-12-03 ([note 608](../documentation/608-d22h4-ladder-catch-warp.md)):
+status Needs playtest. The user added that the same happens on an OBEY OR
+DIE ladder. Reproduced on a private copy of UI slot 6 (offscreen, first
+person): the ladder's bottom is about 513 above the floor, and a W + E leap
+from about 590 in front caught it on the jump's first update with the root
+still at takeoff height (2539); the climb then started with the hands below
+the bottom rung, and the original's up test (`0x8007d65c`, no climb object
+above the hands) took the top exit 190 onto the platform (y -1553). CLASSIC
+warps the same way, so the D08J10 entry is not the cause. The original catch
+places Duke with hand joint 12 128 inside the ladder's box (`0x80055040`);
+the D08X reach retry (`ledge_reach.inc`) had caught with Duke lifted 160 and
+then wrote him back to his real height, discarding that placement (trace
+`ttk-lift-catch ... mode=3 y=2539` before every warp). Fix, Modernized: a
+lifted catch in mode 3 keeps the original's placement measured from the
+real height; ledge catches unchanged; counter
+`controls.ladder_lift_placements`. After: 24 grabs in MODERN and CLASSIC
+from four approaches, no top exit; the lifted catches hang at 2016 and climb.
+Native controls suite passes with a new D22H4 case; unit tests 318 OK. Not
+verified: the real display and the OBEY OR DIE ladder (same shared catch
+path).
+- User accepted (note 608).
 
 ### D22H5 - PIG FACTORY atrium ceiling panels and floor gap
 

@@ -145,7 +145,8 @@ static unsigned ledge_probe_calls; static bool ledge_probe_pass;
 static std::vector<uint32_t> cheat_calls;
 static uint32_t enemy_restore_actor;
 // D08X lift: the stubbed acquisition catches only when Duke is at or above lift_catch_y.
-static int32_t lift_catch_y=-100000;static unsigned lineups;static int lineup_ok=1;static std::vector<int32_t> lift_calls;
+// D22H4: the catch's mode (6 ledge, 3 ladder) and the placement it writes.
+static int32_t lift_catch_y=-100000,lift_catch_place=0;static uint8_t lift_catch_mode=6;static unsigned lineups;static int lineup_ok=1;static std::vector<int32_t> lift_calls;
 // D08Y drop: the stub also catches when Duke is lowered to drop_catch_y or below,
 // as drop_mode with the ledge top drop_top; held_seen records the held bit.
 static int32_t drop_catch_y=100000,drop_top=0,lookahead_drop=-100000;static unsigned drop_mode=6;static std::vector<int> held_seen;
@@ -266,7 +267,7 @@ extern "C" void psx_dispatch_call(CPUState* cpu,uint32_t address,uint32_t) {
         const uint32_t p=0x800d7198;const int32_t y=int32_t(psx_mod_read_word(p+8));lift_calls.push_back(y);
         const uint32_t held=psx_mod_read_word(0x800d1b50+4*psx_mod_read_byte(p+0x233));
         held_seen.push_back(held>=0x80010000u && held<0x80200000u ? int(psx_mod_read_word(held)&1) : -1);
-        if(y<=lift_catch_y){psx_mod_write_byte(p+0x22c,6);psx_mod_write_half(p+0x60,148);cpu->gpr[2]=1;}
+        if(y<=lift_catch_y){psx_mod_write_byte(p+0x22c,lift_catch_mode);psx_mod_write_half(p+0x60,148);psx_mod_write_word(p+8,uint32_t(y+lift_catch_place));cpu->gpr[2]=1;}
         else if(y>=drop_catch_y){psx_mod_write_byte(p+0x22c,drop_mode);psx_mod_write_half(p+0x60,148);psx_mod_write_word(p+0x1c8,uint32_t(drop_top));
             psx_mod_write_half(p+0x24,1024);psx_mod_write_word(p+4,111);psx_mod_write_word(p+12,222);psx_mod_write_word(p+0x17c,0x5678);cpu->gpr[2]=1;}
         else {psx_mod_write_word(p+0x174,0x1234);psx_mod_write_word(p+0x1c4,999);cpu->gpr[2]=0;}
@@ -1809,6 +1810,20 @@ int main(int argc,char** argv) {
             reset();reach();lift_catch_y=-7300;call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);
             assert(lift_calls.size()==4 && lift_calls[3]==-7320 && psx_mod_read_half(p+0x60)==148 && psx_mod_read_byte(p+0x22c)==6);
             assert(int32_t(psx_mod_read_word(p+8))==-7000);
+            // D22H4: a lifted ladder catch (mode 3) keeps the original's
+            // placement, measured from the real height (here 200 up); a ledge
+            // catch still goes back to the real height before its settle.
+            {
+                lift_catch_mode=3;lift_catch_place=-200;
+                reset();reach();call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);
+                assert(lift_calls.size()==4 && lift_calls[3]==-7320 && psx_mod_read_byte(p+0x22c)==3);
+                assert(int32_t(psx_mod_read_word(p+8))==-7200);
+                lift_catch_place=0;reset();reach();call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);
+                assert(int32_t(psx_mod_read_word(p+8))==-7000);
+                lift_catch_mode=6;lift_catch_place=-200;reset();reach();call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);
+                assert(psx_mod_read_byte(p+0x22c)==6 && int32_t(psx_mod_read_word(p+8))==-7000);
+                lift_catch_place=0;reset();reach();call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);
+            }
             // Flush settle: entered from flight (previous mode 9) the hang root
             // eases to the ledge top (+0x1c8) + 456 and then stays.
             psx_mod_write_byte(p+0x22d,9);psx_mod_write_word(p+0x1c8,uint32_t(-7500));
@@ -1917,7 +1932,7 @@ int main(int argc,char** argv) {
             psx_mod_write_word(p+8,0);psx_mod_write_word(p+4,0);psx_mod_write_word(p+12,0);psx_mod_write_word(p+0x1c8,0);psx_mod_write_word(p+0x1c4,0);
             psx_mod_write_word(p+0x1f8,0);psx_mod_write_half(p+0x1c,0);psx_mod_write_half(p+0x24,0);psx_mod_write_byte(p+0x3b8,0);
             call(0x8003ade4,c,p,0x80025ee8);
-            std::puts("PASS: D08Y gap jumps (lowered E catch -> height mantle, lip/mode/armed/Vanilla refusals; no-E bounce off a low lip -> 134, held bit restored; D08Z2 armed upper pose handed to the mantle and restored)");
+            std::puts("PASS: D22H4 lifted ladder catch keeps the original placement; D08Y gap jumps (lowered E catch -> height mantle, lip/mode/armed/Vanilla refusals; no-E bounce off a low lip -> 134, held bit restored; D08Z2 armed upper pose handed to the mantle and restored)");
         }
         std::puts("PASS: D08X crate mantle (E bounce off a climbable object in mantle range -> original 134..138; height, facing, E, flags and Vanilla refusals)");
     }

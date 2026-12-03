@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-03 - Closed out: D22H (progression items and objectives)
+
+User accepted (note 601, matrix note 330 row note 14). Open follow-ups: D22H1 (DUKE HILL paper device), D22H2 (PIG FACTORY Valve Room Key path and portal, OBEY OR DIE warehouse lock).
+
+## 2026-12-03 - D22H progression items and objectives (Needs playtest)
+
+Offscreen lab, no game change (note 601; matrix note 330 row note 14). No key or item cheat: every named mission item obtained by play mechanics except PIG FACTORY's Valve Room Key (the TIME TO KILL and RESISTANCE IS FEUDAL keys are dropped by enemies that flee); every lock took its item and fired its targets; exits fired by play after the progression and handed off correctly in 11 non-boss levels, first and third person (portal levels via the type 179 pad; GOLD AND GUNS' three switches; DUKE HILL's lift). Follow-ups: D22H1 (DUKE HILL paper device), D22H2 (PIG FACTORY Valve Room Key path and portal, OBEY OR DIE warehouse lock). Host: NVIDIA user driver 580.196.07 installed 2026-12-03 01:03, kernel module still 580.178.04, reboot pending. Next: the user reviews note 601.
+
 ## 2026-12-02 - Filed D70 (level map on Tab, backlog)
 
 Research first (D61 atlas data, room-over-room layers, reveal state, `dnshowmap`), then a design artifact for approval. Not started.

@@ -403,9 +403,33 @@ keeps a stale aim vector). [Note 152](documentation/152-d22d-energy-beam.md).
 
 ### D22H - Progression items and objectives per level
 
-**Status: Todo. Dependencies: D22E.** Per level, list the required keys, cards, switches and mission items (from data, notes and play) and confirm each can be obtained and used, and that the gate it opens works, in Modernized first and third person. Use private saves placed before each gate. Legibility is covered by the D08A5 mission inventory (D29 canceled 2026-10-30); this job only checks that progression works.
+**Status: Done (user-accepted and closed 2026-12-03; [note 601](../documentation/601-d22h-progression-sweep.md)). Dependencies: D22E.** Per level, list the required keys, cards, switches and mission items (from data, notes and play) and confirm each can be obtained and used, and that the gate it opens works, in Modernized first and third person. Use private saves placed before each gate. Legibility is covered by the D08A5 mission inventory (D29 canceled 2026-10-30); this job only checks that progression works.
 
 **Acceptance:** progression column filled per level; each item/gate is verified or has a dedicated blocker job.
+
+**Work log, 2026-12-03 - Needs playtest.** Offscreen lab, one fresh game per level, `dnkroz` and `dnweapons` only (no key or item cheat), private card and profile copies, player files hash-checked unchanged. Dev build `953dd0d` (`5353c8de...`); no game code changed. Scripts local in `recomp/analysis/d22h/`. [Note 601](../documentation/601-d22h-progression-sweep.md); matrix [note 330](../documentation/330-d22e-campaign-matrix.md) Prog column, row note 14.
+
+- Census per level: mission pickups (placed, or carried by an enemy or holder), item locks (type flag path of note 133) and the level object table.
+- Items obtained by play mechanics: walked over, E at crystal holders, and the carried keys of TIME TO KILL and RESISTANCE IS FEUDAL from enemies that flee once Duke appears (killed, the dropped key walked over). All named items except PIG FACTORY's Valve Room Key; level 2 item 7, level 6 item 8 and level 3's key are phantom names (note 517).
+- Every lock whose item was obtained took it (D60 used marker) and fired its targets: card readers, key doors, crystal receptacles and sockets, OBEY OR DIE's red-crystal device (takes it and gives it back), the FAMILY JEWELS wheel (one jewel per press, state 3, doors open).
+- Exit conditions read from the overlays: portal levels 0, 5, 9 (`0x80094a38(2)`, then the type 179 pad, `0x8009501c`); DUKE HILL turrets raise events 8 and 9 (`0x80097418` -> `0x800910f0`); GOLD AND GUNS needs three switches (a second E turns one off, why D22F's double-E pass never opened it).
+- Exits fired by play after the progression and handed off to the game's next level in 11 of 12 non-boss levels, first and third person. PIG FACTORY's portal was not reached.
+- Split: [D22H1](#d22h1---duke-hill-paper-device-does-not-take-the-papers) (DUKE HILL paper device), [D22H2](#d22h2---pig-factory-valve-room-key-path-and-obey-or-die-warehouse-lock) (PIG FACTORY Valve Room Key path and portal; OBEY OR DIE warehouse lock).
+- Host note: the NVIDIA user driver was updated to 580.196.07 at 01:03 on 2026-12-03 while the loaded kernel module is 580.178.04 (reboot pending); one lab game closed without a crash line during that time and its retry passed. Offscreen runs otherwise unaffected.
+- Not verified: routes walked in order between areas (the lab moves with `goto`, god mode); D22O's playthrough covers that.
+- 2026-12-03: User accepted. Findings summarized in a private explainer artifact for review.
+
+### D22H1 - DUKE HILL paper device does not take the papers
+
+**Status: Todo. Dependencies: D22H.** In DUKE HILL the Scrap of Paper, Old Note and Torn Paper (items 14-16, walked over) are meant for the device at table slot 7 (type 546, `LEVEL01` case `0x800cce10`: mode 0 wants all three, the completion clears them and fires targets 0x0e-0x26). In the D22H lab, E at it with a weapon drawn did nothing; with the weapon away (boot) Duke started the use (interaction mode 2, animation 270, the `+0x230` countdown) but the papers were never consumed. The level exit does not need it. Compare with Vanilla and the original (DuckStation portable copy) from the same spot: what the device opens, how the papers are handed over, and whether Modernized E (armed door path, D08J9) or the lab's `goto` placement is the difference. [Note 601](../documentation/601-d22h-progression-sweep.md).
+
+**Acceptance:** the cause is documented with evidence; if Modernized differs from the original, the papers can be used at the device in first and third person and the gate it opens works; Vanilla unchanged.
+
+### D22H2 - PIG FACTORY Valve Room Key path and OBEY OR DIE warehouse lock
+
+**Status: Todo. Dependencies: D22H.** Gates the D22H lab could not complete; no defect is known. PIG FACTORY: the Valve Room Key (placement row 150, room 25) was not reached (Duke stopped about 1,300 units short in two runs), so its lock (table slot 22, type 1002) and the portal condition (`LEVEL09 0x800cd188`: holders slots 2/4/3 at states 1/2/3, where the crystals start, and slot 7 at 1) were not exercised; crystals taken out of the holders were not accepted back from any of eight positions. OBEY OR DIE: the Warehouse Key was picked up once (from the far side of the room 8 door) but its lock (slot 20, type 832, wants item 6) was not used with it. Verify by play or from a private save placed before each gate (ask the user for savestates if needed), in first and third person.
+
+**Acceptance:** each of these items and gates is obtained and used by play with its gate working, and PIG FACTORY's portal hands off to level 10; or a defect is found and split.
 
 ### D22I - Enemies and weapons per level
 

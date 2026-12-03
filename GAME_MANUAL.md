@@ -3657,7 +3657,9 @@ appears (in the cheat-message style) and nothing changes; an item you have not
 found yet says "NOT FOUND YET". Once an item has been used at its lock
 (D08A19), it keeps its full-color icon with a green tick in the strip and on
 the card, the card says USED (in gold), it still counts toward found/total, and
-Enter on it says "ALREADY USED". Saves and savestates keep this; a new level
+Enter on it says "ALREADY USED". This covers locks that take several items at
+once too: DUKE HILL's bank vault takes all three papers and ticks each one
+(D22H1). Saves and savestates keep this; a new level
 starts clean. **[ / ]** switch to the gadgets. The
 gadget switcher itself shows gadgets only; its selected frame is now orange.
 In a level without mission items (HOLY TERROR, GOLD AND GUNS and others),

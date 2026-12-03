@@ -160,15 +160,32 @@ static void inventory_feedback(bool announce) {
 // (8004e494): bit 0 of its flag is cleared as Duke takes it in hand
 // (+0x3b8 = 1, +0x3b9 = item) and is never set again; the lock's mode 3 then
 // empties the hand. A use given back (91fc4) or a new pickup sets bit 0 again
-// and drops the marker, so only a held, cleared item counts as used.
+// and drops the marker. D22H1: DUKE HILL's vault takes its three papers in
+// one frame of the use without Duke holding any, so an item whose bit 0
+// clears while a use runs counts as used too (mission_used_rules.h).
+static unsigned used_track_level=~0u;
+static uint32_t used_track_loads;
+static uint16_t used_track_prev[17];
 static void mission_used_track() {
     const bool holding=psx_mod_read_byte(player+0x3b8)==1;
     const unsigned held=psx_mod_read_byte(player+0x3b9);
+    const bool use_running=psx_mod_read_byte(player+0x27d)!=0;
+    const unsigned level=psx_mod_read_word(0x800be570);
+    const uint32_t loads=psx_mod_savestate_loads();
+    uint16_t now[17]{};
+    for(unsigned i=6;i<17;++i)now[i]=psx_mod_read_half(player+0x354+4*i);
+    // A new level or a savestate load: no flag change is a use.
+    if(level!=used_track_level || loads!=used_track_loads) {
+        used_track_level=level;used_track_loads=loads;
+        std::copy(now,now+17,used_track_prev);
+    }
+    uint16_t jewels[jewel_rules::items];
+    for(unsigned i=0;i<jewel_rules::items;++i)jewels[i]=now[jewel_rules::first_item+i];
+    const bool lend=jewel_rules::lend_active(jewels);
     for(unsigned i=6;i<17;++i) {
-        const uint32_t address=player+0x354+4*i;
-        const unsigned v=psx_mod_read_half(address);
-        if((v&1) && (v&mission_used_bit))psx_mod_write_half(address,v&~mission_used_bit);
-        else if(!(v&(1|mission_used_bit)) && holding && held==i)psx_mod_write_half(address,v|mission_used_bit);
+        const uint16_t v=mission_used_rules::track(now[i],used_track_prev[i],i,holding,held,use_running,lend);
+        if(v!=now[i])psx_mod_write_half(player+0x354+4*i,v);
+        used_track_prev[i]=v;
     }
 }
 static void remember_item(unsigned item) {

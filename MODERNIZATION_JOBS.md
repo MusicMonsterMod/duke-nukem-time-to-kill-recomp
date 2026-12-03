@@ -531,7 +531,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D22F](jobs/campaign-performance.md#d22f---level-load-and-level-to-level-handoff-sweep) | Level load and level-to-level handoff sweep | Done (user-accepted 2026-12-02; [note 600](documentation/600-d22f-load-handoff-sweep.md)) | D22E |
 | [D22G](jobs/campaign-performance.md#d22g---per-level-nativeinterpreted-coverage-measurement) | Per-level native/interpreted coverage measurement | Todo | D22E; coordinate D23G |
 | [D22H](jobs/campaign-performance.md#d22h---progression-items-and-objectives-per-level) | Progression items and objectives per level | Done (user-accepted; closed 2026-12-03) | D22E |
-| [D22H1](jobs/campaign-performance.md#d22h1---duke-hill-paper-device-does-not-take-the-papers) | DUKE HILL paper device does not take the papers | Todo | D22H |
+| [D22H1](jobs/campaign-performance.md#d22h1---duke-hill-paper-device-does-not-take-the-papers) | DUKE HILL paper device does not take the papers | Done (user-accepted 2026-12-03; [note 602](documentation/602-d22h1-vault-papers-used.md)) | D22H |
 | [D22H2](jobs/campaign-performance.md#d22h2---pig-factory-valve-room-key-path-and-obey-or-die-warehouse-lock) | PIG FACTORY Valve Room Key path and OBEY OR DIE warehouse lock | Todo | D22H |
 | [D22I](jobs/campaign-performance.md#d22i---enemies-and-weapons-per-level) | Enemies and weapons per level | Done (user-accepted; closed 2026-11-08; note 412) | D22E |
 | [D22I1](jobs/campaign-performance.md#d22i1---spawn-tool-path-wall-and-ceiling-creatures-and-mounted-turrets) | Spawn tool: path, wall and ceiling creatures and mounted turrets | Todo | D22I |

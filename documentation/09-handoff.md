@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-03 - Closed out: D22H1 (DUKE HILL vault papers)
+
+User accepted after the real-display playtest (note 602). Open from D22H: D22H2.
+
+## 2026-12-03 - D22H1 DUKE HILL vault papers (Needs playtest)
+
+The vault takes the papers and opens; the mission list now ticks all three as USED (an item cleared during a use counts, not only the held one; `mission_used_rules.h`, `shortcuts.inc`; note 602). Native 172 PASS; private copy of UI slot 10 first and third person; D22H chain levels 1 and 6 (key and jewel wheel unchanged). Next: the user plays the vault on the real display.
+
 ## 2026-12-03 - Closed out: D22H (progression items and objectives)
 
 User accepted (note 601, matrix note 330 row note 14). Open follow-ups: D22H1 (DUKE HILL paper device), D22H2 (PIG FACTORY Valve Room Key path and portal, OBEY OR DIE warehouse lock).

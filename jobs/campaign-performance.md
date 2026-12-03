@@ -421,9 +421,18 @@ keeps a stale aim vector). [Note 152](documentation/152-d22d-energy-beam.md).
 
 ### D22H1 - DUKE HILL paper device does not take the papers
 
-**Status: Todo. Dependencies: D22H.** In DUKE HILL the Scrap of Paper, Old Note and Torn Paper (items 14-16, walked over) are meant for the device at table slot 7 (type 546, `LEVEL01` case `0x800cce10`: mode 0 wants all three, the completion clears them and fires targets 0x0e-0x26). In the D22H lab, E at it with a weapon drawn did nothing; with the weapon away (boot) Duke started the use (interaction mode 2, animation 270, the `+0x230` countdown) but the papers were never consumed. The level exit does not need it. Compare with Vanilla and the original (DuckStation portable copy) from the same spot: what the device opens, how the papers are handed over, and whether Modernized E (armed door path, D08J9) or the lab's `goto` placement is the difference. [Note 601](../documentation/601-d22h-progression-sweep.md).
+**Status: Done (user-accepted and closed 2026-12-03; [note 602](../documentation/602-d22h1-vault-papers-used.md)). Dependencies: D22H.** In DUKE HILL the Scrap of Paper, Old Note and Torn Paper (items 14-16, walked over) are meant for the device at table slot 7 (type 546, `LEVEL01` case `0x800cce10`: mode 0 wants all three, the completion clears them and fires targets 0x0e-0x26). In the D22H lab, E at it with a weapon drawn did nothing; with the weapon away (boot) Duke started the use (interaction mode 2, animation 270, the `+0x230` countdown) but the papers were never consumed. The level exit does not need it. Compare with Vanilla and the original (DuckStation portable copy) from the same spot: what the device opens, how the papers are handed over, and whether Modernized E (armed door path, D08J9) or the lab's `goto` placement is the difference. [Note 601](../documentation/601-d22h-progression-sweep.md).
 
 **Acceptance:** the cause is documented with evidence; if Modernized differs from the original, the papers can be used at the device in first and third person and the gate it opens works; Vanilla unchanged.
+
+**Work log, 2026-12-03 - Needs playtest.** The user confirmed the vault opens in play and reported that after using the papers (two given by a cheat, one picked up in front of the vault) the picked-up paper vanished from the mission list and the other two showed as not found, none ticked. [Note 602](../documentation/602-d22h1-vault-papers-used.md).
+
+- Cause, device: none. From a private copy of the user's UI slot 10, E at about 400 units starts the use (mode 2, animation 270) and the game clears all three papers in one frame; the vault opens. The D22H lab stood about 830 units away after `goto`, where the finder finds nothing.
+- Cause, list: D08A19 marked USED only the item in Duke's hand (`+0x3b8 = 1`); the vault never puts a paper in hand, so no paper was marked and the D08A48 list hid or reset them.
+- Fix: `mission_used_rules.h` (new, pure) and `mission_used_track` in `shortcuts.inc`: an item whose found bit clears while a use runs (`+0x27d`) counts as used too, unless a D60 jewel lend is active; previous flags reset on a level change or savestate load. Modernized only.
+- Evidence: native `ttk-controls-test` 172 PASS (new D08A19/D22H1 group, D60 unchanged); slot 10 copy, first and third person: flags `0x5000 0x6000 0x7000`, list shows the three papers ticked, 4/4, vault open; D22H chain by play: DUKE HILL key lock USED, FAMILY JEWELS wheel three jewels USED with places 1-3, state 3.
+- Not verified: the real-display playtest; a run with all three papers picked up by play before the vault.
+- 2026-12-03: User accepted after playing the vault on the real display.
 
 ### D22H2 - PIG FACTORY Valve Room Key path and OBEY OR DIE warehouse lock
 

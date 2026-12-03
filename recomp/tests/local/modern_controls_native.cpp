@@ -33,6 +33,7 @@ extern "C" int dirty_ram_register_native_function(uint32_t,DirtyRamNativeFunctio
 #include "first_person_fov.h"
 #include "contact_arm_ik.h"
 #include "jewel_device_rules.h"
+#include "mission_used_rules.h"
 #include "pc_input.h"
 #include "cpu_state.h"
 #include "mod_plugins.h"
@@ -500,8 +501,29 @@ static void test_jewel_rules() {
     jr::update(o,false,held,request);assert(!jr::order(o[1]));
     std::printf("PASS: D60 FAMILY JEWEL lend, return, undo, places and mission view\n");
 }
+// D08A19 / D22H1: mission items used up at a lock. Taken in hand (every key
+// lock), or cleared while a use runs with nothing in hand (DUKE HILL's vault
+// takes the three papers in one frame); a pickup or a use given back drops
+// the marker; a FAMILY JEWEL lend leaves it to the held path.
+static void test_mission_used_rules() {
+    namespace mu=ttk::mission_used_rules;
+    const uint16_t F=mu::found_bit,U=mu::used_bit;
+    assert(mu::track(0,F,6,true,6,true,false)==U);                         // key taken in hand
+    assert(mu::track(0,F,6,true,6,false,false)==U);                        // hand still on it after the use
+    for(unsigned item=14;item<17;++item)
+        assert(mu::track(0,F,item,false,5,true,false)==U);                 // the vault: all three papers
+    assert(mu::track(0,F,15,true,14,true,false)==U);                       // another item in hand
+    assert(mu::track(0,0,15,false,0,true,false)==0);                       // never found: not used
+    assert(mu::track(0,F,15,false,0,false,false)==0);                      // cleared outside a use
+    assert(mu::track(0,F,15,false,0,true,true)==0);                        // a jewel lend trades flags
+    assert(mu::track(U,U,15,false,0,true,false)==U);                       // stays used
+    assert(mu::track(F|U,U,15,false,0,false,false)==F);                    // found again: marker goes
+    assert(mu::track(F,F,15,false,0,true,false)==F);                       // still held in the inventory
+    std::printf("PASS: D08A19/D22H1 mission items used in hand or by a multi-item lock\n");
+}
 int main(int argc,char** argv) {
     test_jewel_rules();
+    test_mission_used_rules();
     // D14F: a clean launch really uses the new default. Keep the historical
     // fixture suite explicitly at 64 after checking this in a fresh child.
     {

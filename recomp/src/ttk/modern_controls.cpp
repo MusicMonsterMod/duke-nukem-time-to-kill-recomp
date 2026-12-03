@@ -31,6 +31,7 @@
 #include "enemy_pool.h"
 #include "near_clip.h"
 #include "jewel_device_rules.h"
+#include "mission_used_rules.h"
 #include "lamp_bake.h"
 #include "lamp_bake_map.h"
 #include "security_monitor.h"

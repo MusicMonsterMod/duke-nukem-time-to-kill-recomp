@@ -3030,7 +3030,7 @@ note 553 section 9).
 
 ### D41AE - Software renderer crashes as play begins (gl_set_lights)
 
-**Status: Todo (urgent, emergency priority; found in D19Z6 2026-12-03, [note 605](../documentation/605-d19z6-cursor-everywhere.md)). Dependencies: none.**
+**Status: Done (user-accepted 2026-12-03, [note 606](../documentation/606-d41ae-software-renderer-lights.md); found in D19Z6, [note 605](../documentation/605-d19z6-cursor-everywhere.md)). Dependencies: none.**
 With the software renderer (`presentation.renderer` = software), the game
 crashed with SIGSEGV as level 0 play began after a new game from the title
 (offscreen, private profile and cards, `recomp/analysis/d19z-mouse/t16.py`
@@ -3052,4 +3052,33 @@ boots the software renderer into play.
 **Acceptance:** the software renderer boots into play and plays level 0 and
 a lit level without a crash in Modernized and Vanilla; OpenGL unchanged; a
 regression test or lab check that would have caught it.
+
+Work log, 2026-12-03 (Needs playtest): reproduced on the unchanged build
+(software, Modernized: SIGSEGV, exit 245, as level 0 began, right after the
+lamp bake was published). Cause: `gpu.c` sent the live light, lamp level and
+shadow uploads to the `gl_set_*` functions whatever the backend, and
+`bk_take` (the D41M lightmap upload, which `gl_set_lights` and
+`gl_set_lamp_levels` call first) was the one GL path without the renderer's
+`s_raster_ok` guard. Framework patch: `host_light_backend()` in `gpu.c` skips
+the three uploads unless OpenGL is the effective backend (recording for a
+redraw is unchanged), and both `bk_take` definitions return without a context.
+The other `gl_*` calls from `gpu.c` and TTK code make no GL calls (note 606).
+Offscreen lab `recomp/analysis/d41ae/boot.py`, new game, then `endlevel` into
+level 1: software and OpenGL, Modernized and Vanilla, all 4 reach level 0 and
+level 1 play and stay alive (level 1: 50 lamps, bake published). New CI test
+`test_host_light_backend.py` compiles the real entry points against aborting
+GL stubs; it fails with the guards removed. Unit tests 318 OK, CI runtime
+tests pass, the patch applies to the pinned framework. Remaining: the user's
+check on the real display; other levels not played; with software the bake
+still loads and holds its atlas (wasted work, not a crash).
+
+Work log, 2026-12-03 (playtest): the user played the fix on the real display
+with the Polymorph and software renderers and reported both working. Decision:
+the lamp bake stays loaded under the software renderer (about 60 MB per level)
+so switching renderers keeps the lighting ready without a reload; not a
+follow-up (note 606).
+
+Work log, 2026-12-03 (Done, user-accepted): the user played level 0, switched
+to the software renderer mid-level, played a minute and switched back to
+Polymorph with no issue. User accepted.
 

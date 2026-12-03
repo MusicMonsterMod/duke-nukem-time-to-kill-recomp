@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-03 - Closed out: D41AE (the software renderer no longer crashes as play begins)
+
+User accepted (note 606): level 0 switched from Polymorph to software and back during play on the real display, no issue. The lamp bake stays loaded under software (about 60 MB per level) so renderer switches need no reload.
+
+## 2026-12-03 - D41AE the software renderer no longer crashes as play begins (Needs playtest)
+
+The software renderer crashed as play began because `gpu.c` sent the host light uploads to the OpenGL renderer whatever the backend, and `bk_take` (the D41M lightmap upload) called unloaded GL functions. Framework patch: `host_light_backend()` in `gpu.c` gates the live lights, lamp levels and shadow uploads, and both `bk_take` definitions return without a context (`s_raster_ok`). Offscreen: software and OpenGL, Modernized and Vanilla reach level 0 and level 1 play (note 606). CI test `test_host_light_backend.py`. Next: the user's check on the real display with `presentation.renderer` = software.
+
 ## 2026-12-03 - Closed out: D19Z6 (the Time to Kill cursor wherever a cursor shows)
 
 User accepted (note 605). Filed D41AE, urgent: with the software renderer the game crashes (SIGSEGV) as play begins, a null GL function in `bk_take` from `gl_set_lights` (`ttk::lights_upload` from the host visibility walk). Next session: D41AE.

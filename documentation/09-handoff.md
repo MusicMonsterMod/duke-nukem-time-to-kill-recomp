@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-03 - Closed out: D19Z8 (the menus at the display rate)
+
+User accepted after playing every menu page on the desktop's real display (note 607). With OpenGL and replay presentation the menu pages are a layer laid over every present, with cached per-row variants; hover and key moves reach the screen on the next present.
+
+## 2026-12-03 - D19Z8 the menus at the display rate (Needs playtest)
+
+Our menu pages now leave the guest picture with OpenGL and replay presentation. Their packets are captured out of ordering-table slot 0 (`0x800d27a0`) into an RGBA atlas, and the renderer lays them over every present as the primitive shader would draw them (`gl_draw_menu_layer`, framework patch; note 607). Cached per-row variants put a hovered row or a key move on screen on the next present. Same-frame look matches the baked pages (pause 40 pixels differ by more than 8). Title hover reaches the screen in 4-8 ms against the game's own 125-227 ms draw, at 6-7 us a present and no measurable GPU cost. The software renderer, FRAME RATE 60 and Vanilla keep the pages in the picture. After the user's first check, extended to DIFFICULTY, TWO PLAYER and LOAD / SAVE (their thumbnail overlay follows the variant on screen; slot pictures cached per save): about 5-8 ms there too. Next: the user's check on the desktop at 180 Hz.
+
 ## 2026-12-03 - Closed out: D41AE (the software renderer no longer crashes as play begins)
 
 User accepted (note 606): level 0 switched from Polymorph to software and back during play on the real display, no issue. The lamp bake stays loaded under software (about 60 MB per level) so renderer switches need no reload.

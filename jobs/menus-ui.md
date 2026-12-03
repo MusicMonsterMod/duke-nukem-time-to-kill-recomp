@@ -2056,6 +2056,86 @@ SAVE and statistics pages share the path but were not measured.
 Work log, 2026-12-03 (Done, user-accepted): the user played the build on the
 desktop's real display and found the cursor moving smoothly. User accepted.
 
+### D19Z8 - The menus at the display rate
+
+**Status: Done (user-accepted 2026-12-03, [note 607](../documentation/607-d19z8-menu-layer.md)). Dependencies: D19Z7, D19B.**
+After D19Z7 the dart moves at the display rate, but the rest of the menu still
+feels as if it runs at a lower frame rate. Our pages are drawn with the game's
+own calls once per guest image: about 10 Hz on the title (the frontend tick,
+held for the attract demo) and 30 Hz over the paused game (note 592). The
+present repeats or interpolates those images at 180 Hz, so the highlight,
+hover, sliders, scrolling and page changes move in 100 ms or 33 ms steps under
+a dart that glides. D19B measured press to screen at about 100 ms on the
+title (70-170 ms) and about 80 ms over the pause.
+
+Goal: the menu's own response and motion at the display rate, without
+changing the guest's pace (the attract demo desyncs if the frontend ticks
+faster) or gameplay, Modernized only, Vanilla unchanged.
+
+**Acceptance:** on the title, pause, death, LOAD / SAVE and settings pages a
+key, pad or pointer change reaches the screen on the next present or two at
+180 Hz, measured with the D19B harness (press to screen, before and after);
+hover, sliders and scrolling move at the present rate; the pages look the same
+as now; no guest pace change; OpenGL and software present paths; GPU and CPU
+cost measured at 180 Hz; Vanilla unchanged; the user's check on the real
+display.
+
+Work log, 2026-12-03 (In progress): the user chose the host menu layer from
+four options (host layer, live state in the redraws, quick wins, measure
+first), with mouse hover as the worst spot.
+
+Work log, 2026-12-03 (Needs playtest, [note 607](../documentation/607-d19z8-menu-layer.md)):
+with OpenGL and replay presentation the pages leave the guest picture. Their
+packets are kept out of ordering-table slot 0 (`0x800d27a0`) and become an
+RGBA atlas of opaque textured triangles (VRAM loads applied in order, the
+shared PS1 uv model). The renderer (`gl_draw_menu_layer`, framework patch)
+lays them over every present, as the primitive shader would draw them, at the
+internal scale with the picture's own filter and rect.
+- **Hover.** Variants of the page for every pointer-selectable row are cached
+  in one persistent atlas, drawn a few at a time only when the content
+  changes. Each present shows the row under pointer motion the menu has not
+  taken yet, or the selection the menu will show next, so hover and key moves
+  reach the screen on the next present.
+- **Look, same frozen frame.** Pause 40 pixels differ by more than 8 (max 25);
+  OPTIONS, SOUND and LOAD GAME 29-147, all at world or gun pixels.
+- **Hover to screen.** Title 4-8 ms mean (baked: the game's draw alone,
+  125-227 ms). Pause 15-17 ms with steer-file pointer events (baked 82-122 ms).
+- **Cost at 180 Hz.** 180 presents/s either way, no measurable GPU
+  difference, 6-7 us a present on the emulation thread. Variants were drawn in
+  5 of 912 pause page draws (about 3.5 ms each).
+- **Paths.** The software renderer, FRAME RATE 60 and Vanilla keep the pages
+  in the picture. Developer switches: `menulayer 0|1`, `DNTTK_MENU_LAYER=0`.
+- **Checks.** Unit tests 318 pass; CI runtime tests pass.
+
+Remaining: the user's check on the desktop's real display at 180 Hz. The
+death list, KEY BINDINGS and the ask pages share the path but were not
+compared pixel by pixel. The statistics screen stays in the picture.
+
+Work log, 2026-12-03 (Needs playtest, note 607): the user played the build.
+The main menu, OPTIONS and ADVANCED felt right; LOAD GAME and TWO PLAYER
+still lagged a little (the known gap).
+- **DIFFICULTY and TWO PLAYER.** Their selection lives in the original's
+  cursors (`0x800c3d7c`, `0x800dd1b0`), which the variants now set and
+  restore.
+- **LOAD / SAVE.** Now have variants. Each captures its thumbnail and
+  save-time overlay instead of showing it, and the presenter shows the overlay
+  of the variant on screen.
+- **Thumbnail reads.** Each slot's picture is read once per save stamp;
+  reading it for every variant had stalled the emulation thread (82 ms
+  outliers).
+- **Inside a page draw.** A present that lands there keeps the selection on
+  screen.
+- **Hover to screen (title side).** DIFFICULTY 6-8 ms mean, TWO PLAYER 5-7 ms,
+  LOAD GAME 4.8 ms (max 9.2), against the game's own 162-265 ms draw.
+- **Checks.** Same-frame look unchanged (LOAD 22 pixels beyond noise). Unit
+  tests 318 and CI runtime tests pass.
+
+Remaining: the user's check.
+
+Work log, 2026-12-03 (Done, user-accepted): the user played the build on the
+desktop's real display and found every menu page responding at the display
+rate. User accepted.
+
 ### D19AC - Crash on opening OPTIONS from the pause menu
 
 **Status: Done (user-confirmed 2026-10-30, [note 328](documentation/328-d19ac-options-crash.md)). Related: D19AB.**

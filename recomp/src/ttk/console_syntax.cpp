@@ -59,6 +59,7 @@ const Command table[]={
     {"farhits","probe hold on off default",0,1,"farhits [on|off|default]","Duke's rounds reach the extended view"},
     // game_menu.cpp
     {"option","",option_kv,0,"option KEY VALUE","Set one OPTIONS choice for this session"},
+    {"menulayer","0 1",0,1,"menulayer 0|1","Menu pages in the picture (0) or the display-rate layer (1)"},
     // screen_flash.cpp
     {"palfrom","",0,0,"palfrom I R G B","Flash the screen, Duke3D units (alias flash)"},
     {"flash","",0,2,"flash I R G B","palfrom"},

@@ -2360,6 +2360,12 @@ works with the mouse alone, from the intro to play:
   cursor (D19Z6). The system arrow shows only over an unfocused window, and
   in Vanilla as before.
 
+- **The menus at the display rate (D19Z8).** With the OpenGL renderer and a
+  FRAME RATE above 60, the menu pages are drawn on every screen refresh, so
+  the highlight follows the cursor and the arrow keys on the next refresh
+  (180 times a second on a 180 Hz display) while the game behind keeps its
+  own pace. The software renderer and FRAME RATE 60 show them as before.
+
 A click acts when you let go over the same row or prompt it was pressed on,
 so it never acts on the page it opens, and nothing of it reaches play after
 RESUME. Vanilla keeps the original menus and ignores the mouse there.

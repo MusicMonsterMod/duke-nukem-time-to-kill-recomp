@@ -83,6 +83,7 @@
 #include "ttk_font.h"
 #include "inventory_hud.h"
 #include "near_clip.h"
+#include "../../psxrecomp/runtime/src/gpu_uv.h"   // D19Z8: the renderer's PS1 uv model
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -91,7 +92,9 @@
 #include <cstring>
 #include <ctime>
 #include <deque>
+#include <memory>
 #include <mutex>
+#include <unordered_map>
 #include <string>
 #include <vector>
 
@@ -3230,9 +3233,14 @@ struct Overlay {
 };
 std::mutex thumb_mutex;
 Overlay overlay_next, overlay_shown;
-std::vector<uint32_t> overlay_px, overlay_out;
-int overlay_x=0, overlay_y=0, overlay_w=0, overlay_h=0;
+// A composed overlay: ARGB pixels and their rectangle in canvas pixels.
+struct OverlayImage {std::vector<uint32_t> px;int x=0,y=0,w=0,h=0;};
+OverlayImage overlay_live;   // the drawn page's
+std::vector<uint32_t> overlay_out;
 bool overlay_on=false, overlay_valid=false;
+// D19Z8: while a menu-layer variant draws, its overlay is kept here instead of shown.
+bool overlay_capturing=false;
+Overlay overlay_captured;
 uint64_t overlay_until=0;
 void thumb_hide() {std::lock_guard<std::mutex> lock(thumb_mutex);overlay_on=false;overlay_valid=false;}
 bool steel_text() {return ttk_font_line_height(steel_set)>0;}
@@ -3252,21 +3260,34 @@ void overlay_thumb(int slot,bool dim,const Geometry& geo,int x,int y,int w,int h
 void overlay_text(const Geometry& geo,const std::string& text,int x,int y) {overlay_next.lines.push_back({text,canvas_x(geo,x),canvas_y(geo,y)});}
 // The slot's picture (bilinear) in the gold frame of the menu art with a dark
 // outer line; an incompatible slot darkened. Then the text lines.
-void overlay_compose(const Overlay& o) {
+void overlay_compose(const Overlay& o,OverlayImage& out) {
     static uint32_t argb[SAVESTATE_THUMB_W*SAVESTATE_THUMB_H];
-    const bool picture=o.slot>=0 && savestate_read_thumb(o.slot,argb,SAVESTATE_THUMB_W,SAVESTATE_THUMB_H);
+    // D19Z8: each slot's picture read once per save (its stamp): the menu
+    // layer composes every hoverable slot's overlay, on the emulation thread.
+    struct Thumb {int64_t stamp=0;bool ok=false;std::vector<uint32_t> px;};
+    static Thumb thumbs[SAVESTATE_SLOTS];
+    bool picture=false;
+    if(o.slot>=0 && o.slot<SAVESTATE_SLOTS) {
+        Thumb& t=thumbs[o.slot];
+        const int64_t stamp=slot_info[o.slot].stamp;
+        if(!stamp || t.stamp!=stamp || t.px.empty()) {
+            t.ok=savestate_read_thumb(o.slot,argb,SAVESTATE_THUMB_W,SAVESTATE_THUMB_H)!=0;
+            t.px.assign(argb,argb+SAVESTATE_THUMB_W*SAVESTATE_THUMB_H);t.stamp=stamp;
+        } else std::copy(t.px.begin(),t.px.end(),argb);
+        picture=t.ok;
+    }
     const int lh=(ttk_font_line_height(steel_set)+1)*steel_scale;
     int x0=canvas_w,y0=canvas_h,x1=0,y1=0;
     auto grow=[&](int a,int b,int c,int d) {x0=std::min(x0,a);y0=std::min(y0,b);x1=std::max(x1,c);y1=std::max(y1,d);};
     if(picture) grow(o.tx,o.ty,o.tx+o.tw,o.ty+o.th);
     for(const OverlayText& t:o.lines) {const int w=steel_width(t.text)+1;grow(t.x-w/2,t.y,t.x-w/2+w,t.y+lh);}
     x0=std::max(x0,0);y0=std::max(y0,0);x1=std::min(x1,canvas_w);y1=std::min(y1,canvas_h);
-    if(x1<=x0 || y1<=y0) {overlay_w=overlay_h=0;return;}
-    overlay_x=x0;overlay_y=y0;overlay_w=x1-x0;overlay_h=y1-y0;
-    overlay_px.assign(size_t(overlay_w)*overlay_h,0u);
+    if(x1<=x0 || y1<=y0) {out.w=out.h=0;return;}
+    out.x=x0;out.y=y0;out.w=x1-x0;out.h=y1-y0;
+    out.px.assign(size_t(out.w)*out.h,0u);
     if(picture) for(int y=0;y<o.th;++y) for(int x=0;x<o.tw;++x) {
         const int px=o.tx+x-x0, py=o.ty+y-y0;
-        if(px<0 || py<0 || px>=overlay_w || py>=overlay_h) continue;
+        if(px<0 || py<0 || px>=out.w || py>=out.h) continue;
         const bool outer=x<2 || y<2 || x>=o.tw-2 || y>=o.th-2;
         const bool inner=!outer && (x<5 || y<5 || x>=o.tw-5 || y>=o.th-5);
         uint32_t c;
@@ -3285,7 +3306,7 @@ void overlay_compose(const Overlay& o) {
             }
             if(o.dim) c=(c>>2)&0x3f3f3fu;
         }
-        overlay_px[size_t(py)*overlay_w+px]=0xff000000u|c;
+        out.px[size_t(py)*out.w+px]=0xff000000u|c;
     }
     // Each line at 1x, one pixel between letters, then scaled up.
     for(const OverlayText& t:o.lines) {
@@ -3296,17 +3317,18 @@ void overlay_compose(const Overlay& o) {
         for(int y=0;y<h*steel_scale;++y) for(int x=0;x<w*steel_scale;++x) {
             const uint32_t c=line[size_t(y/steel_scale)*w+x/steel_scale];
             const int px=left+x, py=top+y;
-            if((c>>24) && px>=0 && py>=0 && px<overlay_w && py<overlay_h) overlay_px[size_t(py)*overlay_w+px]=c;
+            if((c>>24) && px>=0 && py>=0 && px<out.w && py<out.h) out.px[size_t(py)*out.w+px]=c;
         }
     }
 }
 // The page drew its image: compose what changed and show it.
 void overlay_commit() {
+    if(overlay_capturing) {overlay_captured=overlay_next;overlay_next=Overlay{};return;}   // D19Z8
     std::lock_guard<std::mutex> lock(thumb_mutex);
     Overlay o=overlay_next;overlay_next=Overlay{};
     if(o.slot<0 && o.lines.empty()) {overlay_on=false;overlay_valid=false;return;}
-    if(!overlay_valid || !(o==overlay_shown)) {overlay_compose(o);overlay_shown=o;overlay_valid=true;}
-    overlay_on=overlay_w>0;overlay_until=SDL_GetTicks()+250;
+    if(!overlay_valid || !(o==overlay_shown)) {overlay_compose(o,overlay_live);overlay_shown=o;overlay_valid=true;}
+    overlay_on=overlay_live.w>0;overlay_until=SDL_GetTicks()+250;
 }
 // A string of the game's text table as host text.
 std::string text_of(int id) {
@@ -4235,10 +4257,372 @@ void title_entry(CPUState* cpu) {
 // there too. Drawn at the composition, our text went into the world's chain,
 // under that quad and behind Duke, at about half brightness.
 uint64_t skip_owned=0,skip_screen=0,skip_image=0,drawn_calls=0;uint32_t skip_ra=0;   // diagnostic
+// ---- D19Z8: the menu layer ----
+// Every packet a page draws (glyphs, sprites, prompt keys, our art and its
+// VRAM loads) goes into ordering-table slot 0 through the linker 0x8002bc18:
+// bucket 0x800d27a0 + 8 * slot holds {newest packet, oldest packet}, a packet
+// links to the previous newest, and an empty bucket sets bit slot of the
+// bitmap 0x800d26a0. The GPU walks a bucket newest first. While the OpenGL
+// presenter draws the layer (it asks ttk_menu_layer_quads on every present),
+// the page is drawn into an emptied bucket; the bucket and bitmap are then put
+// back, so the game's own picture has no menu, and the chain becomes the
+// layer: every opaque textured quad (POLY_FT4 0x2C / 0x2D, all our pages
+// draw) with its texels decoded into an RGBA atlas, the chain's VRAM loads
+// applied in order (one scratch cell serves several pieces, D19AG). The
+// presenter draws it over every present (gpu_gl_renderer gl_draw_menu_layer).
+// Anything else in the chain (semi-transparency, a texture window) puts the
+// chain back into the picture instead. DNTTK_MENU_LAYER=0 (developer) keeps
+// the pages in the picture.
+constexpr uint32_t ot_bucket0=0x800d27a0u, ot_bitmap=0x800d26a0u;
+std::atomic<int> layer_console{-1};   // D19Z8 developer console "menulayer 0|1" (-1: the environment)
+bool layer_dev_off() {
+    static const bool v=[]{const char* t=std::getenv("DNTTK_MENU_LAYER");return t && *t=='0';}();
+    const int c=layer_console.load();
+    return c>=0 ? c==0 : v;
+}
+bool layer_trace() {static const bool v=std::getenv("DNTTK_MENU_LAYER_TRACE")!=nullptr;return v;}
+std::atomic<uint32_t> layer_asked{0};   // SDL_GetTicks of the presenter's last ask (0: never)
+bool layer_presenter() {const uint32_t t=layer_asked.load();return t && SDL_GetTicks()-t<250u;}
+constexpr int layer_atlas_w=512, layer_atlas_max_h=4096;
+// The atlas of one page and its variants: tiles are decoded once per distinct
+// content (the variants repeat most glyphs).
+struct LayerAtlas {
+    std::vector<uint32_t> px;   // ARGB, layer_atlas_w wide
+    int shelf_x=0,shelf_y=0,shelf_h=0;
+    std::unordered_map<uint64_t,std::pair<int,int>> tiles;
+    int height() const {return std::max(1,shelf_y+shelf_h);}
+};
+struct LayerPage {
+    int selection=-1;           // the page's selection it was drawn with
+    std::vector<float> tris;    // 20 floats a triangle (gl_draw_menu_layer)
+    std::shared_ptr<const OverlayImage> overlay;   // LOAD / SAVE: its own thumbnail overlay, when it differs from the drawn page's
+};
+// The presenter's overlay choice for this present (ttk_menu_thumb_image): 0 the
+// drawn page's, 1 layer_thumb (empty: none).
+int layer_thumb_mode=0;std::shared_ptr<const OverlayImage> layer_thumb;
+struct LayerImage {
+    std::vector<LayerPage> pages;   // [0] the drawn page, then its variants
+    std::vector<uint32_t> atlas;
+    int ah=0;uint32_t gen=0;uint64_t field=0;bool on=false;
+};
+std::mutex layer_mutex;
+LayerImage layer_live;   // the emulation thread's latest page (under layer_mutex)
+uint64_t layer_captures=0,layer_fallbacks=0,layer_clears=0,layer_asks=0,layer_variant_shows=0,layer_variant_us=0,layer_reuses=0;unsigned layer_last_quads=0,layer_last_nodes=0,layer_variants=0;
+int layer_fail_cmd=-1;
+uint64_t layer_draw_ticks=0,layer_build_ticks=0,layer_ask_ticks=0,layer_misses=0,layer_resets=0;int layer_miss_want=-1;unsigned layer_miss_count=0;   // D19Z8 diagnostics: variant guest draws, captures
+// Diagnostics (D19Z8 harness): the performance counter and selection of each
+// change of the selection presented (with the layer) and drawn (any page).
+struct SelMark {uint64_t t=0;int sel=-1;};
+SelMark layer_shown_ring[8],layer_drawn_ring[8];unsigned layer_shown_n=0,layer_drawn_n=0;
+int layer_shown_last=-2,layer_drawn_last=-2;
+void layer_clear() {
+    std::lock_guard<std::mutex> lock(layer_mutex);
+    if(layer_live.on) {layer_live.on=false;++layer_clears;}
+}
+struct LayerCapture {
+    uint32_t head=0,tail=0,bits=0;
+    void begin() {
+        head=psx_mod_read_word(ot_bucket0);tail=psx_mod_read_word(ot_bucket0+4);bits=psx_mod_read_word(ot_bitmap);
+        psx_mod_write_word(ot_bucket0,0);psx_mod_write_word(ot_bucket0+4,0);
+    }
+    // The linker's own insertion into bucket 0 (the bitmap bit when it was empty).
+    static void link(uint32_t node) {
+        const uint32_t h=psx_mod_read_word(ot_bucket0);
+        if(!h) {psx_mod_write_word(ot_bucket0,node);psx_mod_write_word(ot_bucket0+4,node);psx_mod_write_word(ot_bitmap,psx_mod_read_word(ot_bitmap)|1u);return;}
+        psx_mod_write_word(node,(psx_mod_read_word(node)&0xff000000u)|(h&0xffffffu));
+        psx_mod_write_word(ot_bucket0,node);
+    }
+    // Puts the bucket back; true when the chain became the layer in out (false:
+    // the chain is linked into the picture as the game would have drawn it).
+    bool end(LayerPage& out,LayerAtlas& atlas,int gx0,int gy0,int gw,int gh,bool relink=true) {
+        const uint32_t first=psx_mod_read_word(ot_bucket0),last=psx_mod_read_word(ot_bucket0+4);
+        psx_mod_write_word(ot_bucket0,head);psx_mod_write_word(ot_bucket0+4,tail);psx_mod_write_word(ot_bitmap,bits);
+        std::vector<uint32_t> nodes;
+        bool ok=true;
+        if(first) for(uint32_t p=first;;) {
+            if(p<0x80010000u || p>=0x80200000u || nodes.size()>=4096) {ok=false;break;}
+            nodes.push_back(p);
+            if(p==last) break;
+            p=0x80000000u|(psx_mod_read_word(p)&0xffffffu);
+        }
+        if(ok) ok=build(nodes,out,atlas,gx0,gy0,gw,gh);
+        if(!ok && relink) {
+            // Newest first: link the oldest first.
+            if(first && (nodes.empty() || nodes.back()==last)) for(auto it=nodes.rbegin();it!=nodes.rend();++it) link(*it);
+            ++layer_fallbacks;
+        }
+        layer_last_nodes=(unsigned)nodes.size();
+        return ok;
+    }
+    static bool build(const std::vector<uint32_t>& nodes,LayerPage& out,LayerAtlas& at,int gx0,int gy0,int gw,int gh) {
+        const uint16_t* vram=gpu_get_vram();
+        if(!vram || gw<=0 || gh<=0) return false;
+        // The chain's VRAM loads so far, newest last (a few per page).
+        struct Load {int x,y,w,h;uint32_t node,first;};
+        std::vector<Load> loads;
+        auto pix=[&](int x,int y)->uint16_t {
+            x&=1023;y&=511;
+            for(auto it=loads.rbegin();it!=loads.rend();++it)
+                if(x>=it->x && x<it->x+it->w && y>=it->y && y<it->y+it->h) {
+                    const uint32_t k=(uint32_t)((y-it->y)*it->w+(x-it->x));
+                    const uint32_t v=psx_mod_read_word(it->node+4*(it->first+k/2+1));
+                    return (uint16_t)(k&1 ? v>>16 : v&0xffff);
+                }
+            return vram[(uint32_t)y*1024u+(uint32_t)x];
+        };
+        out.tris.clear();
+        std::vector<uint32_t> tile;
+        for(const uint32_t node:nodes) {
+            const uint32_t n=psx_mod_read_word(node)>>24;
+            auto word=[&](uint32_t i) {return psx_mod_read_word(node+4*(i+1));};
+            for(uint32_t i=0;i<n;) {
+                const uint32_t w0=word(i),cmd=w0>>24;
+                if(cmd==0x00 || cmd==0x01 || cmd==0xe1 || cmd==0xe3 || cmd==0xe4 || cmd==0xe5 || cmd==0xe6) {++i;continue;}
+                if(cmd==0xe2) {if(w0&0xfffffu) {layer_fail_cmd=(int)cmd;return false;} ++i;continue;}
+                if(cmd==0xa0) {
+                    if(i+3>n) return false;
+                    const uint32_t xy=word(i+1),wh=word(i+2);
+                    const int x0=(int)(xy&0x3ff),y0=(int)((xy>>16)&0x1ff),w=(int)(wh&0xffff),h=(int)(wh>>16);
+                    const uint32_t count=(uint32_t)(w*h),words=(count+1)/2;
+                    if(i+3+words>n) return false;
+                    if(w>0 && h>0 && x0+w<=1024 && y0+h<=512) loads.push_back({x0,y0,w,h,node,i+3});
+                    else if(count) return false;
+                    i+=3+words;continue;
+                }
+                if(cmd!=0x2c && cmd!=0x2d) {layer_fail_cmd=(int)cmd;return false;}
+                if(i+9>n) return false;
+                int xs[4],ys[4],us[4],vs[4];
+                for(int k=0;k<4;++k) {
+                    const uint32_t xy=word(i+1+2*k),uvw=word(i+2+2*k);
+                    xs[k]=(int16_t)(xy&0xffff);ys[k]=(int16_t)(xy>>16);us[k]=(int)(uvw&0xff);vs[k]=(int)((uvw>>8)&0xff);
+                }
+                const uint32_t clut=word(i+2)>>16,tp=word(i+4)>>16;
+                const int depth=(int)((tp>>7)&3),tpx=(int)(tp&15)*64,tpy=(int)((tp>>4)&1)*256;
+                const int clx=(int)(clut&63)*16,cly=(int)((clut>>6)&511);
+                if(depth==3) {layer_fail_cmd=0x100;return false;}
+                const int u0=*std::min_element(us,us+4),u1=*std::max_element(us,us+4);
+                const int v0=*std::min_element(vs,vs+4),v1=*std::max_element(vs,vs+4);
+                const int tw=u1-u0+1,th=v1-v0+1;
+                if(tw>layer_atlas_w) return false;
+                tile.assign((size_t)tw*th,0u);
+                uint64_t hash=1469598103934665603ull;
+                for(int y=0;y<th;++y) for(int x=0;x<tw;++x) {
+                    const int u=(u0+x)&255,v=(v0+y)&255;
+                    uint16_t t;
+                    if(depth==0) {const uint16_t p=pix(tpx+(u>>2),tpy+v);t=pix(clx+((p>>((u&3)*4))&15),cly);}
+                    else if(depth==1) {const uint16_t p=pix(tpx+(u>>1),tpy+v);t=pix(clx+((p>>((u&1)*8))&255),cly);}
+                    else t=pix(tpx+u,tpy+v);
+                    uint32_t c=0;
+                    if(t) {
+                        auto e=[](int c5) {return (uint32_t)((c5*255+15)/31);};
+                        c=0xff000000u|e(t&31)<<16|e((t>>5)&31)<<8|e((t>>10)&31);
+                    }
+                    tile[(size_t)y*tw+x]=c;
+                    hash=(hash^c)*1099511628211ull;
+                }
+                hash=(hash^(uint64_t)tw<<32^(uint64_t)th)*1099511628211ull;
+                int shelf_x,shelf_y;
+                const auto found=at.tiles.find(hash);
+                if(found!=at.tiles.end()) {shelf_x=found->second.first;shelf_y=found->second.second;}
+                else {
+                    if(at.shelf_x+tw>layer_atlas_w) {at.shelf_y+=at.shelf_h;at.shelf_x=0;at.shelf_h=0;}
+                    if(at.shelf_y+th>layer_atlas_max_h) return false;
+                    if((size_t)(at.shelf_y+th)*layer_atlas_w>at.px.size()) at.px.resize((size_t)std::min(layer_atlas_max_h,std::max({at.shelf_y+th,64,(int)(at.px.size()/layer_atlas_w)*2}))*layer_atlas_w,0u);
+                    shelf_x=at.shelf_x;shelf_y=at.shelf_y;
+                    for(int y=0;y<th;++y) std::memcpy(&at.px[(size_t)(shelf_y+y)*layer_atlas_w+shelf_x],&tile[(size_t)y*tw],(size_t)tw*4);
+                    at.tiles[hash]={shelf_x,shelf_y};
+                    at.shelf_x+=tw;at.shelf_h=std::max(at.shelf_h,th);
+                }
+                // Two triangles (0, 1, 2) and (1, 2, 3), as the renderer splits a
+                // POLY_FT4, each with the shared PS1 uv model (gpu_uv.h): its
+                // sampled-texel limits from the original uvs, then the +1 bump
+                // of a mirrored axis, in atlas texels.
+                static const int tri[2][3]={{0,1,2},{1,2,3}};
+                for(const auto& t:tri) {
+                    int txs[3],tys[3],tus[3],tvs[3],lim[4];
+                    for(int k=0;k<3;++k) {txs[k]=xs[t[k]];tys[k]=ys[t[k]];tus[k]=us[t[k]];tvs[k]=vs[t[k]];}
+                    psx_uv_tri_limits(txs,tys,tus,tvs,lim);
+                    psx_uv_tri_mirror_offset(txs,tys,tus,tvs);
+                    for(int k=0;k<3;++k) {
+                        out.tris.push_back((float)(txs[k]-gx0)/(float)gw);
+                        out.tris.push_back((float)(tys[k]-gy0)/(float)gh);
+                        out.tris.push_back((float)(shelf_x+tus[k]-u0));
+                        out.tris.push_back((float)(shelf_y+tvs[k]-v0));
+                    }
+                    out.tris.push_back((float)(shelf_x+std::clamp(lim[0],u0,u1)-u0));out.tris.push_back((float)(shelf_y+std::clamp(lim[1],v0,v1)-v0));
+                    out.tris.push_back((float)(shelf_x+std::clamp(lim[2],u0,u1)-u0));out.tris.push_back((float)(shelf_y+std::clamp(lim[3],v0,v1)-v0));
+                    out.tris.push_back((float)(w0&0xff));out.tris.push_back((float)((w0>>8)&0xff));
+                    out.tris.push_back((float)((w0>>16)&0xff));out.tris.push_back((float)(cmd&1));
+                }
+                i+=9;
+            }
+        }
+        return true;
+    }
+};
+bool layer_live_on() {std::lock_guard<std::mutex> lock(layer_mutex);return layer_live.on && !layer_live.pages.empty();}
+int layer_live_base() {std::lock_guard<std::mutex> lock(layer_mutex);return layer_live.pages.empty() ? -2 : layer_live.pages[0].selection;}
+// The page was drawn again unchanged: the published one stays current.
+void layer_touch() {std::lock_guard<std::mutex> lock(layer_mutex);layer_live.field=s_frame_count;++layer_captures;++layer_reuses;}
+// The emulation thread's new page and its variants: published for the presenter.
+void layer_publish(const std::vector<LayerPage>& pages,const LayerAtlas& atlas) {
+    LayerImage img;
+    img.ah=atlas.height();
+    img.atlas.assign(atlas.px.begin(),atlas.px.begin()+(std::ptrdiff_t)std::min(atlas.px.size(),(size_t)img.ah*layer_atlas_w));
+    img.atlas.resize((size_t)img.ah*layer_atlas_w,0u);
+    img.pages=pages;
+    std::lock_guard<std::mutex> lock(layer_mutex);
+    const bool same_atlas=layer_live.on && img.ah==layer_live.ah && img.atlas==layer_live.atlas;
+    img.gen=same_atlas ? layer_live.gen : layer_live.gen+1;
+    img.field=s_frame_count;img.on=true;
+    layer_last_quads=img.pages.empty() ? 0u : (unsigned)(img.pages[0].tris.size()/20);
+    layer_variants=(unsigned)img.pages.size();
+    layer_live=std::move(img);
+    ++layer_captures;
+}
+// D19Z8: the page's selection, as pointer_select sets it (-1: none).
+int selection() {
+    switch(page) {
+    case Page::SaveAsk: return save_choice;
+    case Page::DeleteAsk: return delete_choice;
+    case Page::Difficulty: return (int16_t)psx_mod_read_half(diff_cursor);   // the original's own cursors
+    case Page::TwoPlayer: return (int16_t)psx_mod_read_half(two_cursor);
+    case Page::Options: case Page::Pause: case Page::Death: case Page::Ask: case Page::Keys:
+    case Page::Main: case Page::Load: case Page::Save: return cursor;
+    default: return -1;
+    }
+}
+// D19Z8: the selection the page will show next: on the title pages a row the
+// pointer picked waits in title_cmds for the frontend tick (up to 100 ms).
+int coming_selection() {
+    int sel=selection();
+    if(page==Page::Main || page==Page::Difficulty || page==Page::TwoPlayer)
+        for(const TitleCmd& c:title_cmds) {
+            if(c.cmd==Cmd::Pick) sel=c.arg;
+            else return selection();   // a key's step or an action: no guess
+        }
+    return sel;
+}
+void draw_switch(Guest& g,const Geometry& geo) {
+    switch(page) {
+    case Page::Pause: draw_pause(g,geo);break;
+    case Page::Death: draw_death(g,geo);break;
+    case Page::Brief: draw_brief(g,geo);break;
+    case Page::Ask: draw_ask(g,geo);break;
+    case Page::Options: if(screen<0) draw_options(g,geo); else draw_settings(g,geo);break;
+    case Page::Main: draw_main(g,geo);break;
+    case Page::Difficulty: draw_difficulty(g,geo);break;
+    case Page::TwoPlayer: draw_two(g,geo);break;
+    case Page::Character: draw_character(g,geo);break;
+    case Page::Keys: draw_keys(g,geo);break;
+    case Page::Load: draw_load(g,geo);break;
+    case Page::LoadAsk: draw_load_ask(g,geo);break;
+    case Page::Save: draw_load(g,geo,true);break;
+    case Page::SaveAsk: draw_save_ask(g,geo);break;
+    case Page::DeleteAsk: draw_delete_ask(g,geo);break;
+    }
+}
+// D19Z8: the page as drawn with each other row selected that the pointer can
+// select (its Row and Slider hotspots, as pointer_select would leave it), so
+// the presenter can show the row under the pointer, or a selection the menu
+// made after the last draw, on the next present. A variant depends only on the
+// page's content and its row, so it stands while the content does: every page
+// draw is captured into one persistent atlas (identical tiles land on the same
+// texels), and a draw that matches the cached variant of its own selection
+// keeps the cache. Otherwise the cache restarts from this draw. Missing
+// variants are drawn a few at a time (about 3 ms a draw, the rows nearest the
+// selection first), each captured, the menu's state put back and the shared
+// glyph ring rewound (the packets were copied). LOAD / SAVE (their thumbnail
+// follows the cursor), pages without a selection and slider drags have none.
+struct LayerCache {
+    LayerAtlas atlas;
+    std::vector<LayerPage> pages;   // one per selection
+    Page page=Page::Options;int screen=-2,top=-1;
+} layer_cache;
+int layer_variant_row_ok(int r) {
+    switch(page) {
+    case Page::Options: return screen<0 ? r<option_count : r<(int)screens[screen].rows.size() && !screens[screen].rows[r].heading;
+    case Page::Pause: case Page::Death: case Page::Main: return r<(int)list.size();
+    case Page::Difficulty: case Page::TwoPlayer: return r<4;
+    case Page::Load: case Page::Save: return r<SAVESTATE_SLOTS;
+    case Page::Ask: case Page::SaveAsk: case Page::DeleteAsk: return r<=1;
+    case Page::Keys: return r<key_row_count && key_rows[r].action>=0;
+    default: return false;
+    }
+}
+void layer_after_draw(CPUState* cpu,const Geometry& geo,LayerCapture& cap) {
+    LayerCache& C=layer_cache;
+    if(C.page!=page || C.screen!=screen || C.top!=top || C.atlas.height()>layer_atlas_max_h/2) {C=LayerCache{};C.page=page;C.screen=screen;C.top=top;}
+    LayerPage base;base.selection=selection();
+    if(!cap.end(base,C.atlas,geo.x0,geo.y0,geo.w,geo.h)) {layer_clear();C=LayerCache{};return;}
+    auto find=[&](int sel)->LayerPage* {for(LayerPage& p:C.pages) if(p.selection==sel) return &p;return nullptr;};
+    bool changed=false;
+    if(LayerPage* cached=find(base.selection)) {
+        if(cached->tris!=base.tris) {C.pages.clear();changed=true;++layer_resets;}
+    } else if(!C.pages.empty()) {C.pages.clear();changed=true;++layer_resets;}   // cannot tell: restart
+    else changed=true;
+    if(C.pages.empty()) C.pages.push_back(base);
+    // Missing variants, nearest the selection first, within the budget.
+    bool added=false;
+    if(base.selection>=0 && !key_wait && !(ptr_press.on && ptr_press.drag)) {
+        std::vector<int> rows;
+        for(const Hotspot& h:hot_shown)
+            if((h.kind==Hot::Row || h.kind==Hot::Slider) && h.index>=0 && layer_variant_row_ok(h.index) && !find(h.index)
+               && std::find(rows.begin(),rows.end(),h.index)==rows.end()) rows.push_back(h.index);
+        std::sort(rows.begin(),rows.end(),[&](int a,int b) {return std::abs(a-base.selection)<std::abs(b-base.selection);});
+        const uint64_t f=SDL_GetPerformanceFrequency(),t0=SDL_GetPerformanceCounter(),budget=f*3/1000;
+        const int keep_cursor=cursor,keep_top=top,keep_save=save_choice,keep_delete=delete_choice;
+        const std::string keep_key=key_note,keep_load=load_note;
+        const uint16_t keep_diff=psx_mod_read_half(diff_cursor),keep_two=psx_mod_read_half(two_cursor);
+        const uint32_t ring=psx_mod_read_word(glyph_next);
+        Overlay drawn_overlay;
+        {std::lock_guard<std::mutex> lock(thumb_mutex);if(overlay_valid) drawn_overlay=overlay_shown;}
+        for(const int r:rows) {
+            if(SDL_GetPerformanceCounter()-t0>budget) break;
+            switch(page) {
+            case Page::SaveAsk: save_choice=r&1;break;
+            case Page::DeleteAsk: delete_choice=r&1;break;
+            case Page::Difficulty: psx_mod_write_half(diff_cursor,(uint16_t)r);break;
+            case Page::TwoPlayer: psx_mod_write_half(two_cursor,(uint16_t)r);break;
+            default: cursor=r;break;
+            }
+            if(page==Page::Keys) key_note.clear();
+            if(page==Page::Load || page==Page::Save) load_note.clear();
+            overlay_capturing=true;overlay_captured=Overlay{};overlay_next=Overlay{};
+            LayerCapture vc;
+            vc.begin();
+            const uint64_t d0=SDL_GetPerformanceCounter();
+            {Guest g(cpu);draw_switch(g,geo);}
+            const uint64_t d1=SDL_GetPerformanceCounter();
+            LayerPage v;v.selection=selection();
+            const bool ok=vc.end(v,C.atlas,geo.x0,geo.y0,geo.w,geo.h,false);
+            layer_draw_ticks+=d1-d0;layer_build_ticks+=SDL_GetPerformanceCounter()-d1;
+            psx_mod_write_word(glyph_next,ring);
+            overlay_capturing=false;
+            cursor=keep_cursor;top=keep_top;save_choice=keep_save;delete_choice=keep_delete;key_note=keep_key;load_note=keep_load;
+            psx_mod_write_half(diff_cursor,keep_diff);psx_mod_write_half(two_cursor,keep_two);
+            // The thumbnail and save time this selection shows (LOAD / SAVE).
+            if(!(overlay_captured==drawn_overlay)) {
+                auto img=std::make_shared<OverlayImage>();
+                if(overlay_captured.slot>=0 || !overlay_captured.lines.empty()) overlay_compose(overlay_captured,*img);
+                v.overlay=std::move(img);
+            }
+            if(ok && !find(v.selection)) {C.pages.push_back(std::move(v));added=true;}
+        }
+        if(f) layer_variant_us=(SDL_GetPerformanceCounter()-t0)*1000000ull/f;
+    }
+    // Publish: the drawn page first, then the other variants.
+    const bool fresh=changed || added || !layer_live_on() || layer_live_base()!=base.selection;
+    if(!fresh) {layer_touch();return;}
+    std::vector<LayerPage> out;out.reserve(C.pages.size());
+    out.push_back(base);
+    for(const LayerPage& p:C.pages) if(p.selection!=base.selection) out.push_back(p);
+    layer_publish(out,C.atlas);
+}
 void draw_page(CPUState* cpu,const MenuContext* c) {
-    if(!owned) {++skip_owned;skip_ra=cpu->gpr[31];return;}
-    if(!our_screen(c,psx_mod_read_half(c->sub))) {++skip_screen;skip_ra=cpu->gpr[31];return;}
-    if(c->mode==1 && !psx_mod_read_half(paused)) return; // only over the paused world
+    if(!owned) {++skip_owned;skip_ra=cpu->gpr[31];layer_clear();return;}
+    if(!our_screen(c,psx_mod_read_half(c->sub))) {++skip_screen;skip_ra=cpu->gpr[31];layer_clear();return;}
+    if(c->mode==1 && !psx_mod_read_half(paused)) {layer_clear();return;} // only over the paused world
     const uint32_t image=psx_mod_read_word(image_counter);
     if(image==last_image && cpu->gpr[31]==last_draw_ra) {++skip_image;skip_ra=cpu->gpr[31];return;}
     ++drawn_calls;
@@ -4246,33 +4630,26 @@ void draw_page(CPUState* cpu,const MenuContext* c) {
     ttk_menu_drawn(); // D19B diagnostics
     if(page!=Page::Load && page!=Page::LoadAsk && page!=Page::Save && page!=Page::SaveAsk && page!=Page::DeleteAsk) thumb_hide();
     busy=true;
+    const bool layer=!layer_dev_off() && layer_presenter(); // D19Z8
+    LayerCapture cap;
+    if(layer) cap.begin();
     {
         Guest g(cpu);
         const Geometry geo=read_geometry();
         hot_begin(); // D19Z
-        switch(page) {
-        case Page::Pause: draw_pause(g,geo);break;
-        case Page::Death: draw_death(g,geo);break;
-        case Page::Brief: draw_brief(g,geo);break;
-        case Page::Ask: draw_ask(g,geo);break;
-        case Page::Options: if(screen<0) draw_options(g,geo); else draw_settings(g,geo);break;
-        case Page::Main: draw_main(g,geo);break;
-        case Page::Difficulty: draw_difficulty(g,geo);break;
-        case Page::TwoPlayer: draw_two(g,geo);break;
-        case Page::Character: draw_character(g,geo);break;
-        case Page::Keys: draw_keys(g,geo);break;
-        case Page::Load: draw_load(g,geo);break;
-        case Page::LoadAsk: draw_load_ask(g,geo);break;
-        case Page::Save: draw_load(g,geo,true);break;
-        case Page::SaveAsk: draw_save_ask(g,geo);break;
-        case Page::DeleteAsk: draw_delete_ask(g,geo);break;
-        }
+        draw_switch(g,geo);
         hot_end(geo.x0,geo.y0,geo.w,geo.h); // D19Z
+        if(selection()!=layer_drawn_last) {layer_drawn_last=selection();layer_drawn_ring[layer_drawn_n++%8]={SDL_GetPerformanceCounter(),layer_drawn_last};}
         // Diagnostics only (DNTTK_TEST_MENU_TEXT=<text>): the text in both
         // menu fonts at the top of every page (D19T glyph checks).
         static const char* test_text=std::getenv("DNTTK_TEST_MENU_TEXT");
         if(test_text) {g.say(test_text,0,-110,font_small|centre);g.say(test_text,0,96,font_menu|centre);}
     }
+    if(layer) {
+        const Geometry geo=read_geometry();
+        layer_after_draw(cpu,geo,cap);
+        if(layer_trace()) std::fprintf(stderr,"[TTK layer] page %d nodes %u quads %u variants %u atlas %d fallbacks %llu fail %d us %llu (draw %llu build %llu us total)\n",(int)page,layer_last_nodes,layer_last_quads,layer_variants,layer_live.ah,(unsigned long long)layer_fallbacks,layer_fail_cmd,(unsigned long long)layer_variant_us,(unsigned long long)(layer_draw_ticks/(SDL_GetPerformanceFrequency()/1000000)),(unsigned long long)(layer_build_ticks/(SDL_GetPerformanceFrequency()/1000000)));
+    } else layer_clear();
     busy=false;
     ++draws;
 }
@@ -4566,7 +4943,7 @@ void game_menu_frame(CPUState* cpu) {
     if(!c) {
         std::lock_guard<std::recursive_mutex> lock(mutex);
         if(stats_open) return; // D20B: the statistics screen keeps its page
-        owned=false;screen=-1;thumb_hide();
+        owned=false;screen=-1;thumb_hide();layer_clear();
         return;
     }
     if(c->mode==1) return; // D19I: drawn at the pause dispatch (game_menu_tick)
@@ -4580,6 +4957,12 @@ void game_menu_frame(CPUState* cpu) {
 // rows that need it) for this session; nothing is saved. Labs use it to
 // change a live setting in play without driving the menu.
 bool option_console_command(const char* line,void (*say)(const char*),bool& close) {
+    // D19Z8 (developer): "menulayer 0" draws the menu pages in the picture again, "menulayer 1" as the layer.
+    if(!std::strncmp(line,"menulayer ",10)) {
+        layer_console.store(line[10]=='0' ? 0 : 1);
+        say(line[10]=='0' ? "Menu layer: off (pages in the picture)" : "Menu layer: on");
+        return true;
+    }
     if(std::strncmp(line,"option ",7)) return false;
     char key[64]={},value[64]={};
     if(std::sscanf(line+7,"%63s %63s",key,value)!=2) {say("Option: option KEY VALUE (a settings key, one of its values)");return true;}
@@ -4669,17 +5052,80 @@ extern "C" int ttk_load_ui_present_ready() {
 
 extern "C" const char* ttk_game_menu_json() {
     using namespace ttk;
-    static char buffer[2048];
+    static char buffer[3072];
     unsigned long long cursor_live=0,cursor_event=0,cursor_moves=0;input_menu_cursor_counts(cursor_live,cursor_event,cursor_moves); // D19Z7
-    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu],\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"cursor_reads\":[%llu,%llu,%llu]}",
+    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu],\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u]}",
         psx_mod_read_half(settings_word),psx_mod_read_half(game_speed),(unsigned long long)enforced,(unsigned long long)card_packs,(unsigned long long)card_loads,card.auto_aim?"true":"false",
         owned?"true":"false",(int)page,screen,cursor,top,(int)list.size(),(unsigned long long)entries,(unsigned long long)draws,(unsigned long long)writes,
         (unsigned long long)finals,(int)handoff,pending_state,loading?"true":"false",(unsigned long long)card_skips,(unsigned long long)card_hidden,(unsigned long long)psx_mod_unpaced_vblanks(),identity_checked?(identity_ok?"true":"false"):"null",(unsigned long long)drops,drop_why,drop_state,drop_sub,(unsigned long long)skip_owned,(unsigned long long)skip_screen,(unsigned long long)skip_image,(unsigned long long)drawn_calls,skip_ra,quick_slot,direct_open?1:0,(int)direct,stats_open?1:0,stats_wait,(unsigned long long)stats_entries,(unsigned long long)stats_continues,
         death_scene?1:0,(unsigned)death_state,(unsigned long long)death_holds,(unsigned long long)death_opens,(unsigned long long)death_returns,
         (unsigned long long)level_card.shown,level_card.left,(unsigned long long)glyph_wraps[0],(unsigned long long)glyph_wraps[1],
         (unsigned long long)tap_drops,tap_drop_why,tap_drop_page,(unsigned)tap_drop_mode,(unsigned)tap_drop_state,(unsigned)tap_drop_sub,(unsigned long long)title_gap_taps,(unsigned long long)speed_holds,
-        (unsigned long long)pointer_acts,(unsigned long long)pointer_hovers,pointer_active?1:0,hover_kind,hover_index,(int)hot_shown.size(),cursor_live,cursor_event,cursor_moves);
+        (unsigned long long)pointer_acts,(unsigned long long)pointer_hovers,pointer_active?1:0,hover_kind,hover_index,(int)hot_shown.size(),cursor_live,cursor_event,cursor_moves,
+        (unsigned long long)layer_captures,(unsigned long long)layer_fallbacks,(unsigned long long)layer_clears,(unsigned long long)layer_asks,layer_last_quads,layer_last_nodes,layer_fail_cmd,layer_presenter()?1:0,layer_variants,(unsigned long long)layer_variant_shows,(unsigned long long)layer_variant_us,(unsigned long long)layer_reuses,
+        layer_asks ? (unsigned long long)(layer_ask_ticks*1000000ull/SDL_GetPerformanceFrequency()/layer_asks*1000ull) : 0ull,
+        (unsigned long long)layer_misses,(unsigned long long)layer_resets,layer_miss_want,layer_miss_count);
     return buffer;
+}
+
+// D19Z8 diagnostics: {"shown":[[t,sel],..],"drawn":[..],"freq":f} (debug render_replay).
+extern "C" const char* ttk_menu_layer_json() {
+    using namespace ttk;
+    static char b[1024];int n=std::snprintf(b,sizeof b,"{\"freq\":%llu,\"shown\":[",(unsigned long long)SDL_GetPerformanceFrequency());
+    auto ring=[&](const SelMark* r,unsigned count) {
+        for(unsigned i=count>8?count-8:0,first=1;i<count;++i,first=0) n+=std::snprintf(b+n,sizeof b-n,"%s[%llu,%d]",first?"":",",(unsigned long long)r[i%8].t,r[i%8].sel);
+    };
+    {std::lock_guard<std::mutex> lock(layer_mutex);ring(layer_shown_ring,layer_shown_n);}
+    n+=std::snprintf(b+n,sizeof b-n,"],\"drawn\":[");
+    ring(layer_drawn_ring,layer_drawn_n);
+    std::snprintf(b+n,sizeof b-n,"]}");
+    return b;
+}
+// D19Z8: the menu layer for the presenter (gpu_gl_renderer gl_draw_menu_layer),
+// on every OpenGL present: the latest page while one is up (none once the guest
+// has gone 30 fields without drawing it). The arrays stay valid until the next call.
+extern "C" int ttk_menu_layer_quads(const float** quads,const uint32_t** atlas,int* atlas_w,int* atlas_h,uint32_t* gen) {
+    using namespace ttk;
+    const uint32_t now=SDL_GetTicks();
+    layer_asked.store(now ? now : 1u);
+    struct Timer {uint64_t t0=SDL_GetPerformanceCounter();~Timer() {layer_ask_ticks+=SDL_GetPerformanceCounter()-t0;}} timer;   // diagnostics
+    // The selection to show: the row under pointer motion the menu has not
+    // taken yet, else the menu's selection now (it may have moved since the
+    // page was drawn).
+    int want=-1;
+    float fx=0,fy=0;
+    const bool pending=input_menu_pending_pointer(fx,fy);
+    {
+        std::unique_lock<std::recursive_mutex> lock(mutex,std::try_to_lock);
+        // Not inside a page draw: a present can run within its guest calls
+        // (same thread), while a variant holds another selection.
+        if(busy) want=layer_shown_last;   // keep what is on screen
+        else if(lock.owns_lock() && owned && layout_current()) {
+            want=coming_selection();
+            int mx=0,my=0;
+            if(pending && pointer_active && pointer_units(fx,fy,mx,my))
+                if(const Hotspot* h=hot_at(mx,my)) if(h->kind==Hot::Row || h->kind==Hot::Slider) want=h->index;
+        }
+    }
+    static std::vector<float> tris;static std::vector<uint32_t> pixels;static int ah=0;static uint32_t shown_gen=0;
+    {
+        std::lock_guard<std::mutex> lock(layer_mutex);
+        ++layer_asks;
+        if(!layer_live.on || layer_live.pages.empty() || s_frame_count-layer_live.field>30) {layer_thumb_mode=0;layer_thumb=nullptr;return 0;}
+        size_t k=0;
+        if(want>=0) for(size_t i=0;i<layer_live.pages.size();++i) if(layer_live.pages[i].selection==want) {k=i;break;}
+        if(k) ++layer_variant_shows;
+        else if(want>=0 && want!=layer_live.pages[0].selection) {++layer_misses;layer_miss_want=want;layer_miss_count=(unsigned)layer_live.pages.size();}
+        layer_thumb_mode=k && layer_live.pages[k].overlay ? 1 : 0;
+        layer_thumb=layer_thumb_mode ? layer_live.pages[k].overlay : nullptr;
+        const int sel=layer_live.pages[k].selection;
+        if(sel!=layer_shown_last) {layer_shown_last=sel;layer_shown_ring[layer_shown_n++%8]={SDL_GetPerformanceCounter(),sel};}
+        tris=layer_live.pages[k].tris;
+        if(shown_gen!=layer_live.gen || pixels.empty()) {pixels=layer_live.atlas;ah=layer_live.ah;shown_gen=layer_live.gen;}
+    }
+    if(tris.empty() || pixels.empty()) return 0;
+    *quads=tris.data();*atlas=pixels.data();*atlas_w=layer_atlas_w;*atlas_h=ah;*gen=shown_gen;
+    return (int)(tris.size()/20);
 }
 
 // D19K: the LOAD GAME host image for the renderer (gl_swap_with_osd,
@@ -4770,12 +5216,17 @@ extern "C" int ttk_menu_thumb_pixels(const uint32_t* pixels) {
 }
 extern "C" int ttk_menu_thumb_image(const uint32_t** pixels,int* width,int* height,float* rect) {
     using namespace ttk;
+    // D19Z8: the overlay of the menu-layer variant on screen, when it differs.
+    std::shared_ptr<const OverlayImage> variant;int mode=0;
+    if(layer_presenter()) {std::lock_guard<std::mutex> lock(layer_mutex);mode=layer_thumb_mode;variant=layer_thumb;}
     std::lock_guard<std::mutex> lock(thumb_mutex);
-    if(!overlay_on || SDL_GetTicks()>overlay_until) return 0;
-    overlay_out=overlay_px;
-    *pixels=overlay_out.data();*width=overlay_w;*height=overlay_h;
-    rect[0]=float(overlay_x)/canvas_w;rect[1]=float(overlay_y)/canvas_h;
-    rect[2]=float(overlay_w)/canvas_w;rect[3]=float(overlay_h)/canvas_h;
+    const OverlayImage* img=&overlay_live;
+    if(mode==1 && variant) {if(variant->w<=0) return 0;img=variant.get();}
+    else if(!overlay_on || SDL_GetTicks()>overlay_until) return 0;
+    overlay_out=img->px;
+    *pixels=overlay_out.data();*width=img->w;*height=img->h;
+    rect[0]=float(img->x)/canvas_w;rect[1]=float(img->y)/canvas_h;
+    rect[2]=float(img->w)/canvas_w;rect[3]=float(img->h)/canvas_h;
     return 1;
 }
 

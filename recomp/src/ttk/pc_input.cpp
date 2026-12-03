@@ -1930,6 +1930,18 @@ bool input_menu_cursor(float& x,float& y,bool& held,bool& ours) {
     if(x!=last_x || y!=last_y) {++cursor_moves;last_x=x;last_y=y;}
     return true;
 }
+// D19Z8: the newest pointer position the menu has not taken yet (motion still
+// queued on the event thread), while our dart is up; false when the menu's
+// own sample is current.
+bool input_menu_pending_pointer(float& x,float& y) {
+    if(!window || cursor_show()!=CursorShow::Dart || cursor_console() || key_capture.load()) return false;
+    float lx=0,ly=0;
+    if(!live_pointer(lx,ly) || lx<0 || ly<0 || lx>=1 || ly>=1) return false;
+    std::lock_guard<std::mutex> lock(pointer_mutex);
+    if(!pointer_state.valid || !pointer_armed || !menu_had_keys) return false;
+    x=lx;y=ly;
+    return true;
+}
 void input_menu_poll() {
     if(cheat_typing.active() || !modern || !focused) return;
     if(!menu_owns_keys()) cursor_menu=false;

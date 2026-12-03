@@ -174,6 +174,7 @@ void input_menu_poll();
 // game draws it (a pointer menu is up, uncaptured, the pointer armed); ours:
 // one of our pages has the keys (not PRESS START or the intro).
 bool input_menu_cursor(float& x,float& y,bool& held,bool& ours);
+bool input_menu_pending_pointer(float& x,float& y); // D19Z8: queued motion the menu has not taken
 void input_menu_cursor_counts(unsigned long long& live,unsigned long long& event,unsigned long long& moves); // D19Z7: dart draws from the live / event sample, draws at a new position
 void input_release();
 // D26J: the console opens over gameplay (no new input) or closes (resume).

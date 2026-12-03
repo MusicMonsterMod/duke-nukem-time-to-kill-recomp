@@ -1988,7 +1988,7 @@ display.
 
 ### D19Z7 - The cursor moves at the display rate
 
-**Status: Todo (backlog; user report 2026-12-03). Dependencies: D19Z3.**
+**Status: Done (user-accepted 2026-12-03, [note 604](../documentation/604-d19z7-cursor-display-rate.md)). Dependencies: D19Z3.**
 The menu cursor feels as if it runs at about 30 frames per second, much less
 smooth than gameplay. D19Z3 draws the dart through the host overlay on each
 present, at the latest pointer sample (note 598), but the menus only present
@@ -2004,6 +2004,28 @@ software present path too, and measure the GPU cost at 180 Hz.
 the title, pause, death, load / save and statistics pages, with no tearing,
 lag or hit-testing drift and no extra guest ticks; GPU cost measured;
 Vanilla unchanged; the user's check on the real display.
+
+Work log, 2026-12-03 (Needs playtest, [note 604](../documentation/604-d19z7-cursor-display-rate.md)):
+measured first. The menus already present at the display rate (offscreen at
+180: title 179 presents/s with 9.9 guest images/s, pause 180/s with 30). The
+dart's position came from the SDL event sample, which is pumped once per
+guest field. Under Xvfb with real pointer motion at about 640 Hz, the dart
+reached a new position 24-26 times a second on the title and pause pages.
+`pc_input.cpp` `live_pointer`: when the dart is drawn, on the thread that
+pumps events, it pumps SDL and peeks the queued motion for the window, as the
+late camera does, and draws the newest one. The events stay queued, so
+hover, clicks and drags keep their event sample. No guest, framework or
+renderer change; the GPU work is unchanged (the same quad per present).
+After the change the dart moves on every present: title 110-120/s and pause
+147/s (llvmpipe caps presents there). The pump costs about 40 us per present
+while the mouse moves. D19Z3's `t12` passes: OpenGL 11/11, software 6/6,
+Vanilla draws nothing. Unit tests 316 pass, `ttk-input-test` passes.
+`DNTTK_MENU_CURSOR_LIVE=0` (developer) restores the old sample. Remaining:
+the user's check on the desktop's real display at 180 Hz; the death, LOAD /
+SAVE and statistics pages share the path but were not measured.
+
+Work log, 2026-12-03 (Done, user-accepted): the user played the build on the
+desktop's real display and found the cursor moving smoothly. User accepted.
 
 ### D19AC - Crash on opening OPTIONS from the pause menu
 

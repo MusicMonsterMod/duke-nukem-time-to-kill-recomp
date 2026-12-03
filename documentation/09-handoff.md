@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-03 - Closed out: D19Z7 (the menu cursor at the display rate)
+
+User accepted after playing it on the desktop's real display (note 604). The dart draws the newest queued mouse motion on every present; hover and clicks keep their event sample.
+
+## 2026-12-03 - D19Z7 the menu cursor at the display rate (Needs playtest)
+
+The dart now draws the newest queued mouse motion on every present instead of the per-field event sample (`pc_input.cpp`, note 604): under real pointer motion it moves on every present (title 110-120/s, pause 147/s under Xvfb; before, 24-26/s). Hover, clicks and drags keep their event sample. No guest, framework or GPU change. D19Z3's checks pass; Vanilla unchanged. Next: the user's check on the desktop at 180 Hz.
+
 ## 2026-12-03 - Closed out: D22H2 (PIG FACTORY and OBEY OR DIE gates)
 
 User accepted (note 603). `recomp/game.local.toml` gained the entry hook `0x8005B85C`: regenerate on other machines before building (codegen hash unchanged, savestates load). Filed: D22H3-D22H7, D19Z6, D19Z7.

@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-03 - Closed out: D19Z7 (the menu cursor at the display rate)
+
+User accepted after playing it on the desktop's real display (note 604). The dart draws the newest queued mouse motion on every present; hover and clicks keep their event sample.
+
+## 2026-12-03 - D19Z7 the menu cursor at the display rate (Needs playtest)
+
+The dart now draws the newest queued mouse motion on every present instead of the per-field event sample (`pc_input.cpp`, note 604): under real pointer motion it moves on every present (title 110-120/s, pause 147/s under Xvfb; before, 24-26/s). Hover, clicks and drags keep their event sample. No guest, framework or GPU change. D19Z3's checks pass; Vanilla unchanged. Next: the user's check on the desktop at 180 Hz.
+
 ## 2026-12-03 - Closed out: D22H2 (PIG FACTORY and OBEY OR DIE gates)
 
 PIG FACTORY and OBEY OR DIE: every item and gate passes by play in first and third person (note 603). Fixed in Modernized: a swim with no water now drops Duke to the floor (the original froze after the Atomic Health), the valve wheel keeps its closed hub after a savestate load, and the Atomic Health room floods with the shaft (water query entry hook `0x8005B85C`; other machines regenerate before building; codegen hash unchanged). Vanilla unchanged.

@@ -80,6 +80,15 @@ static std::atomic<int> menu_downs[8];
 // the mouse, never moves the selection. A press always counts.
 static std::mutex pointer_mutex;
 static MenuKeys::Pointer pointer_state;
+// D19Z7: the thread that delivers SDL events (input_event); see live_pointer.
+static std::atomic<unsigned long long> event_thread{0};
+static unsigned long long this_thread() {
+#if defined(PSX_SDL3)
+    return (unsigned long long)SDL_GetCurrentThreadID();
+#else
+    return (unsigned long long)SDL_ThreadID();
+#endif
+}
 static double pointer_travel;
 static bool pointer_armed;
 static float captured_key_x=-1, captured_key_y=-1;   // where a captured mouse button was pressed
@@ -728,6 +737,7 @@ static void pointer_event(const SDL_Event& e) {
 
 void input_event(const SDL_Event& e) {
     if (!window) return;
+    event_thread.store(this_thread(),std::memory_order_relaxed); // D19Z7
     prompt_keyboard_event(e); // D19F1
 #if defined(PSX_SDL3)
     if ((e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_MINIMIZED)
@@ -1811,12 +1821,46 @@ static void cursor_sync() {
 // waits for a key. D19Z5: never over the intro (the opening movies and the
 // title's loading splash): the system cursor stays hidden there and nothing is drawn,
 // while a click still skips as Enter. PRESS START and the menus keep it.
+// D19Z7: the drawn position is the newest the OS has delivered. Events reach
+// input_event() once per guest field (60 Hz, and in bursts when fields run
+// back to back), but the menus present at the display rate (180 Hz on the
+// desktop), so the event sample alone left the dart standing for several
+// presents. On the thread that pumps events (the emulation thread, which also
+// presents; the late camera peeks there the same way) the queue is pumped and
+// the newest queued motion over the window is drawn. The events stay queued
+// for the next pump, so the menus' hit testing, hover and clicks keep their
+// event sample (at most one field older). Anywhere else, or with no motion
+// queued, the event sample is drawn. DNTTK_MENU_CURSOR_LIVE=0 (developer)
+// draws the event sample only.
+static std::atomic<unsigned long long> cursor_live_reads{0},cursor_event_reads{0},cursor_moves{0};
+void input_menu_cursor_counts(unsigned long long& live,unsigned long long& event,unsigned long long& moves) {live=cursor_live_reads.load();event=cursor_event_reads.load();moves=cursor_moves.load();}
+static bool live_pointer(float& x,float& y) {
+    static const bool on=[]{const char* t=std::getenv("DNTTK_MENU_CURSOR_LIVE");return !(t && t[0]=='0' && !t[1]);}();
+    if(!on || event_thread.load(std::memory_order_relaxed)!=this_thread()) return false;
+    SDL_PumpEvents();
+    static SDL_Event events[256];
+    const int n=SDL_PeepEvents(events,256,SDL_PEEKEVENT,SDL_MOUSEMOTION,SDL_MOUSEMOTION);
+    const auto id=SDL_GetWindowID(window);
+    int last=-1;
+    for(int i=0;i<n;++i) if(events[i].motion.windowID==id) last=i;
+    if(last<0) return false;
+    int w=0,h=0;SDL_GetWindowSize(window,&w,&h);
+    if(w<=0 || h<=0) return false;
+    x=(float)events[last].motion.x/(float)w;y=(float)events[last].motion.y/(float)h;
+    return true;
+}
 bool input_menu_cursor(float& x,float& y,bool& held,bool& ours) {
     if(!window || !cursor_context() || cursor_intro || key_capture.load()) return false;
+    float lx=0,ly=0;
+    const bool live=live_pointer(lx,ly); // before the lock: the pump does not call input_event
     std::lock_guard<std::mutex> lock(pointer_mutex);
     const MenuKeys::Pointer& p=pointer_state;
     if(!p.valid || !pointer_armed || p.x<0 || p.y<0 || p.x>=1 || p.y>=1) return false;
     x=p.x;y=p.y;held=p.held;ours=menu_had_keys;
+    if(live && lx>=0 && ly>=0 && lx<1 && ly<1) {x=lx;y=ly;++cursor_live_reads;}
+    else ++cursor_event_reads;
+    static float last_x=-1,last_y=-1; // diagnostics: draws at a new position
+    if(x!=last_x || y!=last_y) {++cursor_moves;last_x=x;last_y=y;}
     return true;
 }
 void input_menu_poll() {

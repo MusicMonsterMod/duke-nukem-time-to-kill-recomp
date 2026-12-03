@@ -90,9 +90,10 @@ static unsigned long long this_thread() {
 #endif
 }
 static double pointer_travel;
+static float test_pointer_x=-1,test_pointer_y=-1; // D19Z6: DNTTK_TEST_INPUT's last ptr= (console_pointer)
 static bool pointer_armed;
 static float captured_key_x=-1, captured_key_y=-1;   // where a captured mouse button was pressed
-static bool cursor_menu, os_cursor_hidden; // D19Z3 (cursor_context)
+static bool cursor_menu, os_cursor_hidden; // D19Z3 (cursor_show)
 static bool cursor_intro; // D19Z5: the intro and splash screens: no cursor of either kind
 static void cursor_sync();
 static void pointer_disarm() {std::lock_guard<std::mutex> lock(pointer_mutex);pointer_travel=0;pointer_armed=false;pointer_state.moved=false;}
@@ -350,8 +351,10 @@ static void resync_held() {
 }
 static bool capture_now() {
     clear();escape_hold=false;
-    {std::lock_guard<std::mutex> lock(pointer_mutex);pointer_state=MenuKeys::Pointer{};pointer_travel=0;pointer_armed=false;}
     captured=relative(true);
+    // D19Z6: a capture that failed keeps the pointer (the dart stays in
+    // uncaptured play); only a real capture forgets it.
+    if(captured) {std::lock_guard<std::mutex> lock(pointer_mutex);pointer_state=MenuKeys::Pointer{};pointer_travel=0;pointer_armed=false;}
     if(captured)resync_held();
     return captured;
 }
@@ -384,7 +387,12 @@ static double activity_ms;
 static bool activity_was_active;
 uint64_t input_activity_serial() { return activity_serial; }
 double input_idle_ms() { return input_clock_ms()-activity_ms; }
+static void console_change(bool open);
 void input_console(bool open) {
+    console_change(open);
+    cursor_sync(); // D19Z6: the dart over the console
+}
+static void console_change(bool open) {
     console_open=open;
     if(!open) {
         if(!console_hold)return;
@@ -416,6 +424,7 @@ void input_release_for_menu() {
 void input_allow_capture(bool allow) {
     allow_capture = allow;
     if (!allow) input_release();
+    cursor_sync(); // D19Z6: every host frame, and on entering F7 / settings / rewind
 }
 void input_pad_context(uint16_t pad) {
     if (captured && (pad & 9) != 9) {
@@ -743,21 +752,21 @@ void input_event(const SDL_Event& e) {
     if ((e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_MINIMIZED)
         && e.window.windowID == SDL_GetWindowID(window)) {
         if(console_hold) {hold_focus_lost=true;return;}
-        focused = false; input_release(); return;
+        focused = false; input_release(); cursor_sync(); return;
     }
     if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED && e.window.windowID == SDL_GetWindowID(window)) {
         if(console_hold) {hold_focus_lost=false;return;}
-        focused = true; clear(); return;
+        focused = true; clear(); cursor_sync(); return;
     }
 #else
     if (e.type == SDL_WINDOWEVENT && e.window.windowID == SDL_GetWindowID(window)) {
         if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST || e.window.event == SDL_WINDOWEVENT_MINIMIZED) {
             if(console_hold) {hold_focus_lost=true;return;}
-            focused = false; input_release(); return;
+            focused = false; input_release(); cursor_sync(); return;
         }
         if (e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) {
             if(console_hold) {hold_focus_lost=false;return;}
-            focused = true; clear(); return;
+            focused = true; clear(); cursor_sync(); return;
         }
     }
 #endif
@@ -1480,7 +1489,7 @@ void input_frame() {
                 e.motion.x=nx*w;e.motion.y=ny*h;
                 e.motion.xrel=px<0?0:(nx-px)*w;e.motion.yrel=py<0?0:(ny-py)*h;
                 if(px<0) e.motion.xrel=16; // the first sample counts as travel
-                SDL_PushEvent(&e);px=nx;py=ny;
+                SDL_PushEvent(&e);px=nx;py=ny;test_pointer_x=nx;test_pointer_y=ny;
             }
             for(int i=0;i<2;++i) if(window && button_now[i]!=button_was[i] && px>=0) {
                 SDL_Event e{};e.type=button_now[i]?SDL_MOUSEBUTTONDOWN:SDL_MOUSEBUTTONUP;
@@ -1791,18 +1800,40 @@ static bool menu_owns_keys() {
     if(owns) {cursor_menu=true;cursor_intro=false;}
     return owns;
 }
-// D19Z3: while a menu that takes the pointer is up (our pages, PRESS START and
-// the intro, uncaptured), the game draws the approved cursor over the picture
-// (ttk_menu_cursor_image) and the system cursor is hidden over the window, so
-// the two never show together. Anywhere else (uncaptured gameplay waiting
-// for recovery, the console, an unfocused window, Vanilla) the system cursor
-// shows as before. Synced from the main thread: the pad read and every frame.
-static bool cursor_context() {
-    return modern && focused && !captured && !console_hold && !console_open && cursor_menu;
+// D19Z3 / D19Z6: which cursor shows over the window. In Modernized, while the
+// window has focus, the system cursor never shows: each situation shows the
+// approved dart (drawn by the presenter, ttk_menu_cursor_image) or nothing.
+//   Dart: our pages, PRESS ENTER and the original menus' click-as-Enter
+//         screens (D19Z3); the backtick console, which takes the mouse
+//         (drag selects, right click pastes, the wheel scrolls); uncaptured
+//         gameplay waiting for a click to recapture (after a focus return).
+//   None: captured play (relative mouse); the boot screen, intro movies and
+//         the title's loading splash (D19Z5); the level loading screen
+//         (mode 1, play phase 0x800ce1b0 not yet 2: the radiation wheel
+//         after statistics CONTINUE, a new game, a restart or a saved-game
+//         load); the framework's keyboard-only host pages (F7 savestates,
+//         runtime settings, the rewind filmstrip: capture not allowed); any
+//         other original screen without pointer input (the statistics and
+//         death screens before our pages take them, transitions).
+//   System: Vanilla (unchanged: the game never touches the cursor) and an
+//         unfocused or minimized window.
+// Synced from the main thread: the pad read, the menu poll, every frame and
+// every host frame (input_allow_capture), the console and focus changes.
+enum class CursorShow {System, None, Dart};
+static bool cursor_console() {return modern && focused && console_open;}
+static CursorShow cursor_show() {
+    if(!modern || !focused) return CursorShow::System;
+    if(console_open) return CursorShow::Dart;
+    if(captured || console_hold || !allow_capture) return CursorShow::None;
+    if(cursor_menu) return cursor_intro ? CursorShow::None : CursorShow::Dart;
+    // Uncaptured with no pointer menu: only running play takes a click.
+    const bool play=psx_mod_read_half(0x800bcbb0)==1 && psx_mod_read_half(0x800ce1b0)==2 &&
+        !psx_mod_read_half(0x800be568) && !psx_mod_read_half(0x800d2540);
+    return play ? CursorShow::Dart : CursorShow::None;
 }
 static void cursor_sync() {
     if(!window) return;
-    const bool hide=cursor_context();
+    const bool hide=cursor_show()!=CursorShow::System;
     if(hide==os_cursor_hidden) return;
     os_cursor_hidden=hide;
     static const bool trace=std::getenv("DNTTK_POINTER_TRACE")!=nullptr;
@@ -1849,8 +1880,44 @@ static bool live_pointer(float& x,float& y) {
     x=(float)events[last].motion.x/(float)w;y=(float)events[last].motion.y/(float)h;
     return true;
 }
+// D19Z6: the console takes the mouse events itself (they never reach
+// input_event), so its dart follows SDL's own pointer state: the newest queued
+// motion on the event thread, else the position SDL last delivered; held is
+// the left button. It shows whenever the pointer is over the window.
+static bool console_pointer(float& x,float& y,bool& held) {
+    if(event_thread.load(std::memory_order_relaxed)!=this_thread()) return false;
+    // DNTTK_TEST_INPUT's pushed events never reach SDL's mouse state (and the
+    // console takes them before a present can peek them): there the test's
+    // own last position stands in.
+    static const bool test=std::getenv("DNTTK_TEST_INPUT")!=nullptr;
+    if(live_pointer(x,y)) {}
+    else if(test && test_pointer_x>=0) {x=test_pointer_x;y=test_pointer_y;}
+    else if(SDL_GetMouseFocus()==window) {
+        float mx=0,my=0;
+#if defined(PSX_SDL3)
+        SDL_GetMouseState(&mx,&my);
+#else
+        int ix=0,iy=0;SDL_GetMouseState(&ix,&iy);mx=(float)ix;my=(float)iy;
+#endif
+        int w=0,h=0;SDL_GetWindowSize(window,&w,&h);
+        if(w<=0 || h<=0) return false;
+        x=mx/(float)w;y=my/(float)h;
+    } else return false;
+#if defined(PSX_SDL3)
+    held=(SDL_GetMouseState(nullptr,nullptr) & SDL_BUTTON_MASK(SDL_BUTTON_LEFT))!=0;
+#else
+    held=(SDL_GetMouseState(nullptr,nullptr) & SDL_BUTTON(SDL_BUTTON_LEFT))!=0;
+#endif
+    return x>=0 && y>=0 && x<1 && y<1;
+}
 bool input_menu_cursor(float& x,float& y,bool& held,bool& ours) {
-    if(!window || !cursor_context() || cursor_intro || key_capture.load()) return false;
+    if(!window || cursor_show()!=CursorShow::Dart) return false;
+    if(cursor_console()) {
+        if(!console_pointer(x,y,held)) return false;
+        ours=false;++cursor_live_reads;
+        return true;
+    }
+    if(key_capture.load()) return false;
     float lx=0,ly=0;
     const bool live=live_pointer(lx,ly); // before the lock: the pump does not call input_event
     std::lock_guard<std::mutex> lock(pointer_mutex);

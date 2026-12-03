@@ -3027,3 +3027,29 @@ Vanilla and Classic unchanged. The name stays ENHANCED. The laptop runs the
 accepted build (its earlier binary kept as `.pre-d41ad`). Labs trimmed to
 their scripts and results. Not covered: level 22's worker-bound dips (CPU,
 note 553 section 9).
+
+### D41AE - Software renderer crashes as play begins (gl_set_lights)
+
+**Status: Todo (urgent, emergency priority; found in D19Z6 2026-12-03, [note 605](../documentation/605-d19z6-cursor-everywhere.md)). Dependencies: none.**
+With the software renderer (`presentation.renderer` = software), the game
+crashed with SIGSEGV as level 0 play began after a new game from the title
+(offscreen, private profile and cards, `recomp/analysis/d19z-mouse/t16.py`
+with `REND=software`, local). Core stack, main thread: `0x0` (a null function
+pointer) called from `bk_take` (`gpu_gl_renderer.c:811`) from `gl_set_lights
+(lights=NULL, n=0, ambient=1)` (`gpu_gl_renderer.c:940`) from
+`ttk::lights_upload(valid=false)` (`dynamic_lights.inc:736`) from
+`ttk::host_vis_walk` (`host_visibility.inc:338`) from
+`ttk::draw_distance_apply` (`draw_distance.inc:365`). So the dynamic lights
+hook uploads to the OpenGL renderer while no GL context or loaded GL
+functions exist. Not caused by D19Z6 (no cursor code on the stack); not yet
+established when it started or whether every level and lighting mode crash.
+Work: reproduce with the software renderer, find every host path that calls
+into the GL renderer without checking that it is the active renderer (lights,
+and any other `gl_*` uploads from TTK hooks), guard them at the right owner
+so the software renderer runs without GL, and add a regression check that
+boots the software renderer into play.
+
+**Acceptance:** the software renderer boots into play and plays level 0 and
+a lit level without a crash in Modernized and Vanilla; OpenGL unchanged; a
+regression test or lab check that would have caught it.
+

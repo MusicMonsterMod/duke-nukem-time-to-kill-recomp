@@ -1973,7 +1973,7 @@ real display and the TV PC, the loading splash after quitting to the title.
 
 ### D19Z6 - The Time to Kill cursor wherever a cursor shows
 
-**Status: Todo (user report 2026-12-03). Dependencies: D19Z3.**
+**Status: Done (user-accepted 2026-12-03, [note 605](../documentation/605-d19z6-cursor-everywhere.md)). Dependencies: D19Z3. Follow-up: D41AE (the software renderer crash found here).**
 The system cursor still shows on the loading screen after CONTINUE on the
 statistics screen and when the backtick console opens, instead of the Time to
 Kill dart. Sweep every situation in which a pointer can show (loading
@@ -1985,6 +1985,35 @@ D19Z5). Vanilla unchanged.
 **Acceptance:** a list of pointer situations with the cursor each one shows;
 no system cursor in any of them in Modernized; the user's check on the real
 display.
+
+Work log, 2026-12-03 (Needs playtest, [note 605](../documentation/605-d19z6-cursor-everywhere.md)):
+the list is note 605's table. In Modernized with the window focused the system
+cursor never shows. The dart: our pages, PRESS ENTER, the backtick console
+(drawn over it; the console takes the mouse) and uncaptured play waiting for a
+click. None: captured play, the boot screen, intro and title splash (D19Z5),
+the level loading screen (mode 1 while the play phase `0x800ce1b0` is not 2,
+measured after a new game and statistics CONTINUE), the F7 / settings / rewind
+host pages and other screens without pointer input. System: an unfocused
+window and Vanilla. `pc_input.cpp` `cursor_show` replaces `cursor_context`;
+the sync also runs every host frame, in the F7 / settings / rewind loops and on
+console and focus changes; the console's dart follows SDL's own mouse state; a
+failed capture no longer forgets the pointer. Framework: the dart is drawn
+after the console in the OpenGL and software present paths. Offscreen
+`t16.py`: OpenGL 18/18 (title, console over title and play, two loading
+screens, play, pause, statistics, next level) and the system cursor hidden once
+and never shown; software title, console and loading screen exact. Xvfb with
+real XTest motion and capture (`z6x.py`): captured play none, the console's
+dart (press state too) over title and captured play, pause dart, none after
+RESUME. D19Z3's `t12` passes except `resumed` (offscreen capture fails, so play
+stays uncaptured and now shows the dart; Xvfb covers the real recapture),
+D19Z5's `t13` passes, Vanilla draws nothing; unit tests 316, `ttk-input-test`
+and CI's runtime tests pass; the patch applies to the pinned framework. Found,
+not changed: the software renderer crashes as play begins (null GL function in
+`gl_set_lights`, dynamic lights). Remaining: the user's check on the real
+display; F7 and a real focus return were not shot.
+
+Work log, 2026-12-03 (Done, user-accepted): User accepted. The software
+renderer crash found during the checks is filed as D41AE.
 
 ### D19Z7 - The cursor moves at the display rate
 

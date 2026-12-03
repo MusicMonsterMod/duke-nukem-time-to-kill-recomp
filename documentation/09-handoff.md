@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-03 - Closed out: D19Z6 (the Time to Kill cursor wherever a cursor shows)
+
+User accepted (note 605). Filed D41AE, urgent: with the software renderer the game crashes (SIGSEGV) as play begins, a null GL function in `bk_take` from `gl_set_lights` (`ttk::lights_upload` from the host visibility walk). Next session: D41AE.
+
+## 2026-12-03 - D19Z6 the Time to Kill cursor wherever a cursor shows (Needs playtest)
+
+In Modernized with the window focused, the system cursor never shows (note 605's table): the dart on our pages, PRESS ENTER, the backtick console (drawn over it) and uncaptured play; nothing on level loading screens (mode 1, play phase `0x800ce1b0` not 2), in captured play, over the intro or on the F7 / settings / rewind pages. `pc_input.cpp` `cursor_show`; framework patch: the dart after the console in both present paths. Offscreen OpenGL 18/18; Xvfb with real capture passes. Found, not changed: the software renderer crashes as play begins (`gl_set_lights`). Next: the user's check on the real display.
+
 ## 2026-12-03 - Closed out: D19Z7 (the menu cursor at the display rate)
 
 User accepted after playing it on the desktop's real display (note 604). The dart draws the newest queued mouse motion on every present; hover and clicks keep their event sample.

@@ -2353,8 +2353,12 @@ works with the mouse alone, from the intro to play:
   lands. It brightens over anything you can point at or click and darkens
   while the left button is held. It appears when you move the mouse and hides
   after a key or controller press (move the mouse again to bring it back),
-  while KEY BINDINGS waits for a key, and in play. Outside the menus (the
-  console, an unfocused window) the system cursor shows as before.
+  while KEY BINDINGS waits for a key, and in play. The backtick console
+  shows it too (drag to select, right click to paste), and so does play
+  waiting for a click after you switch back to the window. Level loading
+  screens, the F7 savestate menu and other keyboard-only screens show no
+  cursor (D19Z6). The system arrow shows only over an unfocused window, and
+  in Vanilla as before.
 
 A click acts when you let go over the same row or prompt it was pressed on,
 so it never acts on the page it opens, and nothing of it reaches play after

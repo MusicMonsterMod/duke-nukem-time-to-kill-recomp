@@ -20,6 +20,8 @@ PromptDevice input_prompt_device();
 // D19AG: the type of the pad used or connected last (PlayStation, Xbox or
 // Switch; Xbox before any pad), for the gamepad's icon and glyphs.
 PromptDevice input_pad_type();
+// What a pad of that type prints for a pad code (below), e.g. LB, L1 or L.
+const char* input_pad_name(int code, PromptDevice type);
 // D19AG: the gamepad's bindings. Codes are the DNTTK_PAD_BINDINGS wire codes:
 // 0 none, an SDL gamepad button + 1 (by position: 1 South, 2 East, 3 West,
 // 4 North, 5 Back, 8 / 9 the stick clicks, 10 / 11 the shoulders, 12-15 the

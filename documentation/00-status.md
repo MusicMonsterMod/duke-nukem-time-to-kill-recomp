@@ -1,5 +1,16 @@
 # Current status - 2026-10-04
 
+## 2026-12-04 - Closed out: D19Z11 (gamepad prompts name the pad)
+
+User accepted. After a pad press the death line reads PRESS START TO OPEN MENU
+(every pad type; back to the USE key after a key or mouse input), and Start on
+the death scene opens the death list instead of the pause list (the press is
+kept from the original until let go). The grab, push/pull and climb-down hints
+name the pad's buttons, and the gamepad KEY BINDINGS wait line names Backspace
+only after a key press. Keyboard unchanged; Vanilla unaffected. Emulated Xbox
+pad offscreen: every step as intended. Details in
+[jobs/menus-ui.md](../jobs/menus-ui.md#d19z11---gamepad-prompts-name-the-pad-not-the-keyboard).
+
 ## 2026-12-04 - Closed out: D19Z9 (gamepad Start closes the pause menu)
 
 User accepted. Start on the pause list resumes from any row (it was a confirm, and the held

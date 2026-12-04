@@ -678,10 +678,14 @@ uint32_t revive_row=0;
 uint8_t revive_saved[0x30];
 // The line at the top, in the notice style, naming the key bound to USE. It
 // never covers another notice (it waits for one to end) and goes when a menu
-// opens or Duke is up again.
+// opens or Duke is up again. D19Z11: while a pad was used last it names Start,
+// which opens the menu there (death_pad_open), on every pad type; it follows
+// the device as it changes.
 char death_prompt[64], death_prompt_shown[64];
+std::atomic<bool> death_pad_open{false};
+uint64_t death_pad_opens=0;
 void death_prompt_show() {
-    char key[32];std::snprintf(key,sizeof key,"%s",input_binding_name(interact));
+    char key[32];std::snprintf(key,sizeof key,"%s",input_prompt_device()!=PromptDevice::Keyboard ? "START" : input_binding_name(interact));
     for(char& c:key) c=(char)std::toupper((unsigned char)c);
     std::snprintf(death_prompt,sizeof death_prompt,"PRESS %s TO OPEN MENU",key);
     const bool ours=death_prompt_shown[0] && host_osd_text_is(death_prompt_shown);
@@ -936,16 +940,7 @@ int pad_glyph_art(int code,PromptDevice type) {
     }
 }
 // What the pad prints there, for the list's messages.
-const char* pad_name(int code,PromptDevice type) {
-    static const char* const ps[]={"NONE","CROSS","CIRCLE","SQUARE","TRIANGLE","SELECT","","START","L3","R3","L1","R1",
-        "D-PAD UP","D-PAD DOWN","D-PAD LEFT","D-PAD RIGHT","L2","R2"};
-    static const char* const xb[]={"NONE","A","B","X","Y","VIEW","","MENU","LS","RS","LB","RB",
-        "D-PAD UP","D-PAD DOWN","D-PAD LEFT","D-PAD RIGHT","LT","RT"};
-    static const char* const nx[]={"NONE","B","A","Y","X","MINUS","","PLUS","LS","RS","L","R",
-        "D-PAD UP","D-PAD DOWN","D-PAD LEFT","D-PAD RIGHT","ZL","ZR"};
-    if(code<0 || code>=pad_code_count) return "";
-    return type==PromptDevice::PlayStation ? ps[code] : type==PromptDevice::Switch ? nx[code] : xb[code];
-}
+const char* pad_name(int code,PromptDevice type) {return input_pad_name(code,type);}
 // The rows the sticks own: the stick and its direction.
 int pad_fixed_art(int action) {
     switch(action) {
@@ -2171,10 +2166,20 @@ uint16_t handback_mask[2]{};
 bool handback_owned[2]{};
 }
 bool game_menu_controller(unsigned seat,uint16_t buttons) {
+    static uint16_t previous[2]={0xffff,0xffff};
     const bool own=controller_input(seat,buttons);
     if(seat<2) {
+        const uint16_t pressed=previous[seat]&~buttons;
+        previous[seat]=buttons;
         if(handback_owned[seat] && !own) handback_mask[seat]=(uint16_t)~buttons;
         handback_owned[seat]=own;
+        // D19Z11: player 1's Start on the death scene opens the death menu, as
+        // USE does (the line says PRESS START TO OPEN MENU). The original never
+        // sees that press: Escape's pause menu stays the keyboard's.
+        if(seat==0 && !own && (pressed&8) && death_scene && enabled() && psx_mod_read_half(game_mode)==1) {
+            death_pad_open.store(true);++death_pad_opens;
+            handback_mask[seat]|=8;
+        }
         handback_mask[seat]&=(uint16_t)~buttons; // a released button is free again
     }
     return own;
@@ -3049,7 +3054,8 @@ void draw_keys(Guest& g,const Geometry& geo) {
     std::string desc=key_note;
     std::vector<std::string> lines;
     if(!desc.empty()) wrap(g,desc.c_str(),geo.w*3/4,lines);
-    else if(key_wait && keys_pad) lines={"PRESS A BUTTON ON THE GAMEPAD.","START CANCELS, BACKSPACE CLEARS"};
+    // D19Z11: Backspace (clear) is named only while the keyboard was used last.
+    else if(key_wait && keys_pad) lines={"PRESS A BUTTON ON THE GAMEPAD.",input_prompt_device()==PromptDevice::Keyboard ? "START CANCELS, BACKSPACE CLEARS" : "START CANCELS"};
     else if(key_wait) lines={"PRESS A KEY OR MOUSE BUTTON.","ESCAPE CANCELS, BACKSPACE CLEARS"};
     else if(keys_pad) {
         // D19AG: the keyboard's hints that speak of keys are left out here.
@@ -3924,7 +3930,7 @@ void death_update_entry(CPUState* cpu) {
     death_state=s;
     if(!psx_mod_read_byte(continues)) psx_mod_write_byte(continues,1); // never the game over
     if(!death_scene) {
-        death_scene=true;death_open=false;input_take_open_presses();
+        death_scene=true;death_open=false;input_take_open_presses();death_pad_open.store(false);
         // The music plays on through the death scene (user, 2026-11-03): the
         // death's hit paused the CD music (0x800a470c -> 0x8003c478, drive
         // state 0x800c26a8 = 0); the game's own resume (0x8003c240, as
@@ -3935,7 +3941,8 @@ void death_update_entry(CPUState* cpu) {
             busy=false;++death_music;
         }
     }
-    if(input_take_open_presses()>0 && !death_open) {death_open=true;++death_opens;}
+    const bool pad_open=death_pad_open.exchange(false);
+    if((input_take_open_presses()>0 || pad_open) && !death_open) {death_open=true;++death_opens;}
     if(!revive_row && death_cheat_take()) {
         const int cp=(int8_t)psx_mod_read_byte(player+0x27a);
         const uint32_t rows=psx_mod_read_word(0x800de720);
@@ -5081,11 +5088,11 @@ extern "C" const char* ttk_game_menu_json() {
     using namespace ttk;
     static char buffer[3072];
     unsigned long long cursor_live=0,cursor_event=0,cursor_moves=0;input_menu_cursor_counts(cursor_live,cursor_event,cursor_moves); // D19Z7
-    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu],\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u]}",
+    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu,%llu],\"death_prompt\":\"%s\",\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u]}",
         psx_mod_read_half(settings_word),psx_mod_read_half(game_speed),(unsigned long long)enforced,(unsigned long long)card_packs,(unsigned long long)card_loads,card.auto_aim?"true":"false",
         owned?"true":"false",(int)page,screen,cursor,top,(int)list.size(),(unsigned long long)entries,(unsigned long long)draws,(unsigned long long)writes,
         (unsigned long long)finals,(int)handoff,pending_state,loading?"true":"false",(unsigned long long)card_skips,(unsigned long long)card_hidden,(unsigned long long)psx_mod_unpaced_vblanks(),identity_checked?(identity_ok?"true":"false"):"null",(unsigned long long)drops,drop_why,drop_state,drop_sub,(unsigned long long)skip_owned,(unsigned long long)skip_screen,(unsigned long long)skip_image,(unsigned long long)drawn_calls,skip_ra,quick_slot,direct_open?1:0,(int)direct,stats_open?1:0,stats_wait,(unsigned long long)stats_entries,(unsigned long long)stats_continues,
-        death_scene?1:0,(unsigned)death_state,(unsigned long long)death_holds,(unsigned long long)death_opens,(unsigned long long)death_returns,
+        death_scene?1:0,(unsigned)death_state,(unsigned long long)death_holds,(unsigned long long)death_opens,(unsigned long long)death_returns,(unsigned long long)death_pad_opens,death_prompt_shown,
         (unsigned long long)level_card.shown,level_card.left,(unsigned long long)glyph_wraps[0],(unsigned long long)glyph_wraps[1],
         (unsigned long long)tap_drops,tap_drop_why,tap_drop_page,(unsigned)tap_drop_mode,(unsigned)tap_drop_state,(unsigned)tap_drop_sub,(unsigned long long)title_gap_taps,(unsigned long long)speed_holds,
         (unsigned long long)pointer_acts,(unsigned long long)pointer_hovers,pointer_active?1:0,hover_kind,hover_index,(int)hot_shown.size(),cursor_live,cursor_event,cursor_moves,

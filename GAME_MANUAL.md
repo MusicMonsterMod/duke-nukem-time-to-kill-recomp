@@ -1437,7 +1437,8 @@ and hung from as before. Taller walls still bounce. Vanilla is unchanged.
 
 **Climbing down a ladder from the top (Modernized, D08U).**
 Stand on the platform at the top of a ladder, near the edge where it hangs, and
-press **E**. The screen shows `E TO CLIMB DOWN` when you reach one (at most
+press **E**. The screen shows `E TO CLIMB DOWN` (on a gamepad, the USE
+button's name, such as `X TO CLIMB DOWN`) when you reach one (at most
 once every few seconds). Duke stows his weapon if needed, turns to face the ladder and lowers
 himself onto it, then the game's own ladder climbing takes over. Hold **S** to
 climb down: Duke climbs all the way to the bottom and steps off onto the floor
@@ -2400,12 +2401,14 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
   including older saves without resume metadata.
 - **Death:** when Duke dies the game stays on the death scene, as in Duke 3D:
   no menu opens. The line at the top reads PRESS E TO OPEN MENU (it names
-  whatever key USE / MANTLE is bound to). In first person the view is Duke
+  whatever key USE / MANTLE is bound to); after a gamepad press it reads
+  PRESS START TO OPEN MENU, on any pad, and switches back when you use the
+  keyboard or mouse. In first person the view is Duke
   3D's: it drops with Duke to near the floor, levels out, tilts to a random
   angle and turns toward whoever killed him; none of Duke is shown. In third
   person the original death animation and camera play. Mouse look is off
   while dead. The music keeps playing. On the death scene:
-  - **E (USE)** opens the death menu: CONTINUE, LOAD GAME, RESTART LEVEL,
+  - **E (USE)**, or **Start** or the pad's USE button on a gamepad, opens the death menu: CONTINUE, LOAD GAME, RESTART LEVEL,
     QUIT TO MENU and QUIT GAME (challenge stages: REPLAY LEVEL, GIVE UP and
     QUIT GAME). **Escape** on that menu closes it and returns to the death
     scene; Duke stays dead.
@@ -2650,7 +2653,9 @@ face button is the same binding on any pad. Movement stays on the left stick and
 looking and turning on the right stick (shown, not changeable); a dash is an
 action with no button. Highlight an action, press **Enter** (or Cross / A), then
 press the new button: a button another action had swaps, as keys do; **Start**
-or **Escape** cancels; **Backspace** leaves the action with no button. **V**
+or **Escape** cancels; **Backspace** leaves the action with no button (the
+line under the list names Backspace only after a key press, since a pad has no
+button for it). **V**
 (DEFAULT) asks RESTORE DEFAULT BUTTONS? and puts back the map in the table
 under *Modern single-player controller controls*. Start always pauses and is
 never bound. Classic split-screen keeps the original controller controls.
@@ -3016,7 +3021,7 @@ it. Gameplay capture happens automatically; Start opens pause.
 | D-pad up | Use selected gadget |
 | D-pad down | Toggle jetpack |
 | Select / Back | First-/third-person view |
-| Start / Menu | Pause; resume from the pause list |
+| Start / Menu | Pause; resume from the pause list; on the death scene, open the death menu |
 
 **OPTIONS > CONTROLS** offers controller look speed (30-360 degrees/second),
 radial stick deadzone (5-50 percent) and independent vertical inversion. Defaults

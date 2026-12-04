@@ -628,8 +628,14 @@ static bool grab_down() {
 static bool aim_down() {
     return (binds[original_aim] && action_down(original_aim)) || (binds[grab] && legacy_aim() && action_down(grab));
 }
+// D19Z11: the hints name the pad's button while a pad was used last (the
+// menu prompts' device, input_prompt_device), the key otherwise or when the
+// pad has no button for the action.
+static bool hint_pad() {return input_prompt_device()!=PromptDevice::Keyboard;}
+static const char* hint_pad_label(int code) {return hint_pad() && code ? input_pad_name(code,input_pad_type()) : nullptr;}
 // The live input that grabs, for prompts: RMB, ALT, or the bound key's name.
 static const char* grab_label() {
+    if(const char* pad=hint_pad_label(pad_binds[grab] && !legacy_aim() ? pad_binds[grab] : pad_binds[grab_alt])) return pad;
     const int code=binds[grab] && !legacy_aim() ? binds[grab] : binds[grab_alt];
     static char text[32];
     if(!code)return "GRAB";
@@ -710,6 +716,18 @@ static PromptDevice pad_kind(SDL_GameController* handle) {
     if(type==SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO || type==SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR ||
        type==SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT || type==SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT) return PromptDevice::Switch;
     return PromptDevice::Xbox;
+}
+// What the pad prints for a pad code (KEY BINDINGS' messages, D19AG; the
+// gameplay hints, D19Z11).
+const char* input_pad_name(int code,PromptDevice type) {
+    static const char* const ps[]={"NONE","CROSS","CIRCLE","SQUARE","TRIANGLE","SELECT","","START","L3","R3","L1","R1",
+        "D-PAD UP","D-PAD DOWN","D-PAD LEFT","D-PAD RIGHT","L2","R2"};
+    static const char* const xb[]={"NONE","A","B","X","Y","VIEW","","MENU","LS","RS","LB","RB",
+        "D-PAD UP","D-PAD DOWN","D-PAD LEFT","D-PAD RIGHT","LT","RT"};
+    static const char* const nx[]={"NONE","B","A","Y","X","MINUS","","PLUS","LS","RS","L","R",
+        "D-PAD UP","D-PAD DOWN","D-PAD LEFT","D-PAD RIGHT","ZL","ZR"};
+    if(code<0 || code>=pad_code_count) return "";
+    return type==PromptDevice::PlayStation ? ps[code] : type==PromptDevice::Switch ? nx[code] : xb[code];
 }
 static void prompt_pad_sample(unsigned seat,SDL_GameController* handle,uint32_t buttons,const int16_t* axes) {
     static uint32_t previous[2];static uint8_t pushed[2];
@@ -1259,7 +1277,7 @@ void input_frame() {
             push_latched=true;push_request=false;push_lost=0;
             if(hint_due(push_notice_at)) {
                 char text[64];
-                std::snprintf(text,sizeof text,"W/S PUSH/PULL - RELEASE %s TO LET GO",grab_label());
+                std::snprintf(text,sizeof text,"%s PUSH/PULL - RELEASE %s TO LET GO",hint_pad() ? "STICK" : "W/S",grab_label());
                 host_osd_push_centered(text,2500);
                 std::fprintf(stderr,"[TTK input] Hint: %s\n",text);
             }
@@ -1288,7 +1306,8 @@ void input_frame() {
         const bool ladder_top=ladder_top_available();
         if(ladder_top && !ladder_top_seen && hint_due(ladder_hint_at)) {
             char text[48];
-            std::snprintf(text,sizeof text,"%s TO CLIMB DOWN",input_binding_name(interact));
+            const char* pad=hint_pad_label(pad_binds[interact]);
+            std::snprintf(text,sizeof text,"%s TO CLIMB DOWN",pad ? pad : input_binding_name(interact));
             host_osd_push_centered(text,2000);
             std::fprintf(stderr,"[TTK input] Hint: %s\n",text);
         }

@@ -2197,6 +2197,66 @@ moves, not for a selection change from the mouse (title and pause menus,
 OPTIONS pages, LOAD and SAVE). Acceptance: hover is silent; clicks, back,
 keyboard and gamepad sound as now.
 
+### D19Z11 - Gamepad prompts name the pad, not the keyboard
+
+**Status: Done (user-accepted 2026-12-04; closed out). Dependencies: D42, D19Z9.**
+Source: a user report on 2026-12-04, while testing D19Z9 with a gamepad.
+
+Report: after dying with a gamepad, the line at the top still read PRESS E
+TO OPEN MENU. Requested: PRESS START TO OPEN MENU while a gamepad is in use
+(one wording for every pad type), and a sweep of other places that ask for a
+keyboard key while a gamepad is in use, fixed as found.
+
+Work log, 2026-12-04 (Needs playtest):
+- Death line (`game_menu.cpp`, `death_prompt_show`): names START while the
+  prompts' device (`input_prompt_device`, the device used last, D19F1) is a
+  pad, the USE key otherwise. The line is rebuilt every update, so it follows
+  the device both ways.
+- Start on the death scene: before, a pad's Start reached the original's
+  pause check and opened the pause list (RESUME, LOAD, OPTIONS, QUIT), not
+  the death list. Now `game_menu_controller` takes player 1's fresh Start
+  press there as an Open press (as USE is) and keeps it from the game until
+  it is let go (the D19Z9 handback mask), so the death list opens and the
+  pause list does not. Keyboard Escape still opens the pause list; the pad's
+  USE button still opens the death list. Start on the death list keeps its
+  original CONTINUE.
+- Sweep of text that names keyboard keys during play or on pad pages:
+  - Grab hint `HOLD %s TO GRAB` and `W/S PUSH/PULL - RELEASE %s TO LET GO`
+    (`pc_input.cpp`): with a pad last, the pad's Grab button (LT / L2 / ZL by
+    default) and STICK; with no pad button for the action (original weapon
+    aim takes the primary Grab), the key, which is then the only way.
+  - Ladder and wall top `%s TO CLIMB DOWN`: the pad's USE button (X / SQUARE /
+    Y by default).
+  - KEY BINDINGS, gamepad list, waiting for a button: `START CANCELS,
+    BACKSPACE CLEARS` names Backspace only after a key press (no pad button
+    clears a binding).
+  - `input_pad_name` (moved from `game_menu.cpp`'s `pad_name`) names a pad
+    code for its pad type.
+  - Left as they are: OPTIONS descriptions of keyboard and mouse settings
+    (MOUSE SENSITIVITY, F11 fullscreen, Shift in water), the keyboard
+    KEY BINDINGS list (a keyboard page), the title's PRESS ENTER (already
+    keyboard-only, D19F1), the F7 save-state panel and the console (keyboard
+    tools), and the original's own prompts (D19F icons).
+- Evidence (dev build, offscreen on the real GPU, private profile and cards,
+  `recomp/analysis/d19z10/death.py`, local only): new game, health written
+  to 0. Emulated Xbox 360 pad: keyboard last, PRESS E TO OPEN MENU; a d-pad
+  press, PRESS START TO OPEN MENU; Start (0.12 s and 0.6 s) opens the death
+  list (page 2, menu 15), never the pause list; Y backs out to the death
+  scene, line back; a key, PRESS E again; Escape opens the pause list and
+  closes it; E opens the death list; Start on the death list continues (Duke
+  up). Emulated DualShock 4 and Switch Pro pads: the line turns to START,
+  but under SDL these emulated identities never report Start at all (an SDL
+  probe confirms; the Switch one also holds a phantom left trigger), so
+  their Start was not testable this way; the game sees the same PS1 Start
+  bit from every pad. `python3 -m unittest discover -s recomp/tests/local`:
+  321 tests OK (2 skipped).
+- Not covered: the grab and climb-down hints were not triggered in a run
+  (string changes only); the second controller in a two-player game.
+- Manual: the death entry, the controller table (Start), the gamepad
+  KEY BINDINGS paragraph and the climb-down hint.
+
+Closeout, 2026-12-04: User accepted. Done.
+
 ### D19AC - Crash on opening OPTIONS from the pause menu
 
 **Status: Done (user-confirmed 2026-10-30, [note 328](documentation/328-d19ac-options-crash.md)). Related: D19AB.**

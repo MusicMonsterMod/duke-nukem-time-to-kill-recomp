@@ -310,9 +310,32 @@ bool automap_input_tab() {
     std::fprintf(stderr,"[TTK automap] Tab: %s\n",m==0?"off":m==1?"lines":"full");
     return true;
 }
+// D70A: follow mode (EDuke32 game.cpp, gamefunc_Map_Follow_Mode). F with a
+// map up toggles ud.scrollmode and shows quote 83 + scrollmode: FOLLOW MODE ON
+// when the map comes loose from Duke (the scroll mode), FOLLOW MODE OFF when
+// it follows him again. Escape turns it off; Tab keeps it (the next map opens
+// where the free map was), as EDuke32 does.
+static std::atomic<bool> automap_scroll{false};
+static std::atomic<uint32_t> automap_scroll_on{0};
+static std::mutex automap_scroll_lock;
+static AutomapScrollInput automap_scroll_now;
+static double automap_turn_counts=0;
+bool input_automap_scroll() {return modern && automap_scroll.load() && automap_mode.load()!=0;}
+uint32_t input_automap_scroll_serial() {return automap_scroll_on.load();}
+AutomapScrollInput input_automap_scroll_input() {std::lock_guard<std::mutex> l(automap_scroll_lock);return automap_scroll_now;}
+double input_automap_take_turn_counts() {std::lock_guard<std::mutex> l(automap_scroll_lock);const double c=automap_turn_counts;automap_turn_counts=0;return c;}
+bool automap_input_follow() {
+    if(!modern || !automap_visible()) return false;
+    const bool on=!automap_scroll.load();
+    if(on) {std::lock_guard<std::mutex> l(automap_scroll_lock);automap_turn_counts=0;automap_scroll_on.fetch_add(1);}
+    automap_scroll.store(on);
+    input_notice(on?"FOLLOW MODE ON":"FOLLOW MODE OFF");
+    std::fprintf(stderr,"[TTK automap] F: %s\n",on?"scroll mode (the map moves, Duke stands)":"the map follows Duke");
+    return true;
+}
 bool automap_input_escape() {
     if(!automap_visible()) return false;
-    automap_resume.store(automap_mode.exchange(0));automap_zoom.store(0);
+    automap_resume.store(automap_mode.exchange(0));automap_zoom.store(0);automap_scroll.store(false);
     std::fprintf(stderr,"[TTK automap] Escape: closed (Tab reopens it)\n");
     return true;
 }
@@ -572,8 +595,17 @@ const char* input_binding_name(Action action) {
 // Either Alt / either Shift satisfies a left-modifier binding.
 static bool down(int code) { return code < 0 ? mouse[-code] : code==SDL_SCANCODE_LALT ? keys[code] || keys[SDL_SCANCODE_RALT] :
     code==SDL_SCANCODE_LSHIFT ? keys[code] || keys[SDL_SCANCODE_RSHIFT] : keys[code]; }
-static bool action_down(int action) {
+static bool raw_action_down(int action) {
     return (binds[action] && down(binds[action])) || controller_held[action];
+}
+// D70A: the map's scroll mode takes Duke's movement and turning (every path
+// that reads them: walking, ladders, swimming, the jetpack, the pad bits).
+static bool scroll_taken(int action) {
+    return (action==move_forward || action==move_back || action==move_left || action==move_right ||
+        action==turn_left || action==turn_right) && input_automap_scroll();
+}
+static bool action_down(int action) {
+    return !scroll_taken(action) && raw_action_down(action);
 }
 // Ctrl remains momentary. The separate C action keeps a stance until toggled.
 static bool crouch_down() {
@@ -891,6 +923,7 @@ void input_event(const SDL_Event& e) {
         if(pressed && captured && modern && !(mods&(KMOD_CTRL|KMOD_ALT|KMOD_GUI))) {
             if(code==SDL_SCANCODE_TAB && automap_input_tab()) return;
             if(code==SDL_SCANCODE_ESCAPE && automap_input_escape()) return;
+            if(code==SDL_SCANCODE_F && automap_input_follow()) return;   // D70A
         }
         // Escape, F7 savestate and other host overlays return to menu input.
         // F7 requests recapture even if the
@@ -1427,7 +1460,7 @@ void input_frame() {
             {"grave",SDL_SCANCODE_GRAVE},{"1",SDL_SCANCODE_1},{"0",SDL_SCANCODE_0},
             {"2",SDL_SCANCODE_2},{"3",SDL_SCANCODE_3},{"4",SDL_SCANCODE_4},{"5",SDL_SCANCODE_5},{"6",SDL_SCANCODE_6},
             {"7",SDL_SCANCODE_7},{"8",SDL_SCANCODE_8},{"9",SDL_SCANCODE_9},{"comma",SDL_SCANCODE_COMMA},{"period",SDL_SCANCODE_PERIOD},
-            {"tab",SDL_SCANCODE_TAB},{"minus",SDL_SCANCODE_MINUS},{"equals",SDL_SCANCODE_EQUALS}};
+            {"tab",SDL_SCANCODE_TAB},{"minus",SDL_SCANCODE_MINUS},{"equals",SDL_SCANCODE_EQUALS},{"f",SDL_SCANCODE_F}};
         bool was[sizeof named/sizeof named[0]];
         for(size_t i=0;i<sizeof named/sizeof named[0];++i){was[i]=keys[named[i].code];keys[named[i].code]=false;}
         mouse[1]=false;mouse[2]=false;mouse[3]=false;
@@ -1512,9 +1545,11 @@ void input_frame() {
         // a Tab press cycles, an Escape press with a map up closes it (and is
         // kept from the pause while held), the HUD keys held zoom.
         {
-            static bool tab_was=false,esc_was=false,esc_eaten=false;
-            const bool tab=keys[SDL_SCANCODE_TAB],esc=keys[SDL_SCANCODE_ESCAPE];
+            static bool tab_was=false,esc_was=false,esc_eaten=false,f_was=false;
+            const bool tab=keys[SDL_SCANCODE_TAB],esc=keys[SDL_SCANCODE_ESCAPE],fk=keys[SDL_SCANCODE_F];
             if(tab && !tab_was && captured) automap_input_tab();
+            if(fk && !f_was && captured) automap_input_follow();   // D70A
+            f_was=fk;keys[SDL_SCANCODE_F]=false;
             if(esc && !esc_was && captured && automap_input_escape()) esc_eaten=true;
             if(!esc) esc_eaten=false;
             if(esc_eaten) keys[SDL_SCANCODE_ESCAPE]=false;
@@ -1639,6 +1674,19 @@ void input_frame() {
         // Resolve the action before gameplay consumers see it; explicit original
         // aim/camera, unsupported states and Vanilla retain the precision input.
         if(view_aim_input_ready())frame.held[original_aim]=false;
+        // D70A: in the map's scroll mode Duke's movement and turning move and
+        // turn the map and Duke stands still (EDuke32 player.cpp: fvel, svel,
+        // avel and horz go to ud.fol* and are zeroed; buttons still act).
+        if(input_automap_scroll()) {
+            AutomapScrollInput in;
+            in.forward=std::clamp(frame.move_y+frame.arrow_y,-1.f,1.f);in.right=frame.move_x;
+            in.turn=int(raw_action_down(turn_right))-int(raw_action_down(turn_left));in.running=input_running();
+            {std::lock_guard<std::mutex> l(automap_scroll_lock);automap_scroll_now=in;automap_turn_counts+=dx;}
+            if(in.forward || in.right || in.turn) {++activity_serial;activity_ms=input_clock_ms();}
+            total_x-=dx;total_y-=dy;frame.total_x=total_x;frame.total_y=total_y;
+            frame.move_x=frame.move_y=frame.arrow_y=0;frame.look_x=frame.look_y=0;
+            for(int a:{move_forward,move_back,move_left,move_right,turn_left,turn_right}) frame.held[a]=false;
+        } else {std::lock_guard<std::mutex> l(automap_scroll_lock);automap_scroll_now={};}
         // D53B: player activity. A mouse nudge under 3 counts in one input
         // frame (a bumped desk) is not activity; the Walk modifier alone is not.
         // Resuming capture (load, menu, console close) counts as activity.
@@ -1647,7 +1695,10 @@ void input_frame() {
         for(int i=0;i<action_count && !any;++i) any=i!=walk && frame.held[i];
         if(any) {++activity_serial;activity_ms=input_clock_ms();}
         activity_was_active=true;
-    } else activity_was_active=false;
+    } else {
+        activity_was_active=false;
+        std::lock_guard<std::mutex> l(automap_scroll_lock);automap_scroll_now={};automap_turn_counts=0;
+    }
     dx = dy = 0;
 }
 double input_clock_ms() {
@@ -1655,6 +1706,8 @@ double input_clock_ms() {
 }
 bool input_live_look(uint64_t& out_epoch, double& x, double& y, double at_ms) {
     if(!input_modern_controls() || !focused || !captured || !window) return false;
+    // D70A: the map's scroll mode takes the look; the camera holds still.
+    if(input_automap_scroll()) {out_epoch=epoch;x=total_x;y=total_y;return true;}
     double px=dx,py=dy;
     // Samples: consumed motion, then the peeked queue continuing the sums.
     static LookSample s[640];
@@ -2224,8 +2277,9 @@ uint16_t input_pad() {
         uint16_t strafe_left=0,strafe_right=0;
         swim_strafe_pads(strafe_left,strafe_right);
         value |= 16|32|64|128;
-        const bool forward=action_down(move_forward) || keys[SDL_SCANCODE_UP];
-        const bool back=action_down(move_back) || keys[SDL_SCANCODE_DOWN];
+        const bool arrows=!input_automap_scroll();   // D70A: the map's scroll mode has them
+        const bool forward=action_down(move_forward) || (arrows && keys[SDL_SCANCODE_UP]);
+        const bool back=action_down(move_back) || (arrows && keys[SDL_SCANCODE_DOWN]);
         const bool left=action_down(move_left);
         const bool right=action_down(move_right);
         if(forward && !back) value &= ~16;

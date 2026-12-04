@@ -3265,6 +3265,16 @@ A Duke Nukem 3D style map of the level, as in EDuke32:
   back the same map. Escape with no map up pauses as before.
 - **-** zooms out and **=** zooms in, smoothly while held (the LESS HUD and
   MORE HUD keys: while a map is up they zoom instead of changing the HUD).
+- **F** with a map up is follow mode, as in Duke Nukem 3D. The first press
+  shows FOLLOW MODE ON at the top of the screen and lets the map loose where
+  Duke stands: your movement keys (and the left stick) now scroll the map
+  forward, back and sideways, the turn keys, mouse and right stick turn it,
+  and Duke stands still and is not drawn on the map. Fire, jump, use and the
+  other buttons still work. Running (Shift, or Caps Lock run mode) scrolls
+  twice as fast as walking. F again shows FOLLOW MODE OFF and the map follows
+  Duke again. Escape ends it; Tab keeps it (closing the map with Tab gives
+  Duke his keys back, and the next map opens where you left it). A new level
+  starts the free map on Duke.
 - The map shows the rooms you have explored: the room you are in and the
   rooms its open doorways lead to. Saves and quick saves keep them (older saves
   start from the room you are in). The `dnshowmap` cheat shows the rest.
@@ -3274,8 +3284,8 @@ A Duke Nukem 3D style map of the level, as in EDuke32:
 - Lines: light gray walls, red ledges, darker red stairs and curbs, and a gray
   edge where an explored room meets one you have not seen yet.
 - Any level gets its map from its own rooms, so new or custom levels have one
-  too. Developer console: `automap` (state, `lines`, `full`, `off`, `zoom N`,
-  `reveal`, `clear`).
+  too. Developer console: `automap` (state, `lines`, `full`, `off`, `follow`,
+  `zoom N`, `reveal`, `clear`).
 - No gamepad button yet. The map needs the OpenGL renderer and hides while
   paused. Vanilla has no map.
 

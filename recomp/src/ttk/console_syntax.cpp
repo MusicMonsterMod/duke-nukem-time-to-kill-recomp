@@ -100,7 +100,7 @@ const Command table[]={
     {"autoaim","default",0,1,"autoaim [1-256|default]","Auto-aim reach"},
     {"testmove","off late",hex_args,1,"testmove ACTOR SPEED [span [late]]","Move an actor (testmove off)"},
     // automap.cpp (D70)
-    {"automap","state off lines full tab escape reveal clear zoom ot",0,1,"automap [state|lines|full|off]","Level map (automap zoom N, reveal, clear)"},
+    {"automap","state off lines full tab escape follow reveal clear zoom ot",0,1,"automap [state|lines|full|off]","Level map (automap zoom N, reveal, clear)"},
     // host_visibility.inc, near_clip.cpp
     {"hostvis","on off default walls region all",0,1,"hostvis [on|off|default]","Host visibility (hostvis walls ...)"},
     {"smoothquads","on off default min",0,1,"smoothquads [on|off|default]","Smooth quads (smoothquads min N)"},

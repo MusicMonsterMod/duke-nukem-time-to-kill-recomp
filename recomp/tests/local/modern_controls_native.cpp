@@ -413,6 +413,7 @@ extern "C" int psx_mod_write_words(uint32_t a,const uint32_t* w,uint32_t n){for(
 extern "C" int psx_mod_read_words(uint32_t,uint32_t*,uint32_t){return 0;}
 extern "C" int psx_host_physical_cores(void){return 4;}
 bool input_test_no_water(){return false;}
+bool input_automap_toggle_reveal(){return false;}   // D70 dnshowmap (cheats.inc)
 void mission_keycard_colours(bool){}
 void mission_jewel_colours(bool){}
 void replay_load_bake(bool){}

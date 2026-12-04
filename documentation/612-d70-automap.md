@@ -212,11 +212,71 @@ world during the full map) and `world cut` (packets taken out of bucket 0).
 
 - No gamepad button: every pad button is taken (D19AG). A binding or chord
   is a follow-up if wanted.
-- No EDuke32 follow/scroll toggle (F): the map always follows Duke
-  (follow-up D70A). The top-down Duke is a stand-in (pre-rendered sprite:
-  D70B).
+- Follow mode (F, EDuke32's scroll mode) is D70A, below. The top-down Duke
+  is a stand-in (pre-rendered sprite: D70B).
 - Objects (doors, items, enemies) are not drawn; EDuke32 draws none of its
   monsters either. Doors are objects, so an open doorway shows as a gap.
 - Renderers: the user played the map with Polymorph and with Classic
   (2026-12-04); both work.
 - The map hides while paused and on screens that are not play.
+
+## D70A: follow mode (F)
+
+EDuke32 (`game.cpp:4744-4755`, `player.cpp:3477-3487`, `screens.cpp:585,
+1089-1118`, quotes 83/84 in `USER.CON`): `gamefunc_Map_Follow_Mode` (F)
+works only while a map is up. It flips `ud.scrollmode`, starts the free map
+at Duke's position and angle (`ud.folx/foly/fola`) and shows quote
+`83 + scrollmode`: FOLLOW MODE ON when the map comes loose (scroll mode),
+FOLLOW MODE OFF when it follows Duke again. While a map is up in scroll mode,
+the player's `fvel`, `svel` and `avel` go to `ud.folfvel/folsvel/folavel` and
+are zeroed (also `horz`), so Duke stands still and does not turn; buttons
+(fire, jump, use, look keys) still act. Each drawn frame `fola +=
+folavel >> 3` and the center moves `fvel` forward and `svel` sideways along
+`fola`. The player's own marker is skipped in scroll mode (`screens.cpp:585`).
+Escape clears `scrollmode`; Tab leaves it (with the map off, input is not
+taken; reopened, the map is where it was); a level change keeps it.
+
+Ours (`pc_input.cpp`, `automap.cpp`; no framework change):
+
+- F (fixed, like Tab; F is outside the bindable keys) with a map up toggles,
+  with the game's centered notice (the RUN MODE style). The debug console
+  `automap follow` and the test word `f` do the same.
+- Scroll mode: `action_down` reports no movement or turn action, so every
+  path that reads them (walking, ladders, poles, swimming, the jetpack and
+  its Up / Down arrows, the pad bits) sees none; the frame's movement and look
+  are zeroed and the mouse total is held, so the camera does not turn
+  (`input_live_look` returns the held total). The keyboard and left stick
+  movement, the turn keys and the look motion (mouse and right stick) go to
+  the map. Fire, jump, use, crouch, weapons and items still act. Map motion
+  counts as player activity (the idle timer).
+- The free map integrates at each present in real time: Duke's run pace
+  (about 2930 units a second, note 286) running and half of it walking
+  (EDuke32's 40 and 80 a frame are Duke's own walk and run speed at 60 frames
+  a second), turning at an eighth of the camera's key turn (with its
+  preamble) and of the mouse's look sensitivity. EDuke32 does this per drawn
+  frame, so its speed rises with the frame rate; ours does not.
+  `DNTTK_AUTOMAP_SCROLL="run walk"` overrides the speeds.
+- Duke's sprite is not drawn in scroll mode (the view's `sprite_frames` is
+  0). The story shown still follows Duke's floor.
+- Escape ends scroll mode; Tab keeps it; a new level starts the free map on
+  Duke (EDuke32 keeps the old level's coordinates, which would open the map
+  in empty space).
+
+Evidence (offscreen, private settings copy and empty cards, the player's
+files hashed unchanged; level 0 and level 1):
+
+| Check | Result |
+| --- | --- |
+| F with no map up | nothing (no notice, no mode) |
+| Tab, F | FOLLOW MODE ON, the free map starts at Duke (2060, 7208), facing 135.1, as the view |
+| W 1.5 s walking | map 2147 units along 135.1 (1465 a second); Duke moved 0; camera 135.1 |
+| D 1 s | 1465 units along -134.9 (right of the facing); Duke unchanged |
+| Right arrow 1 s | map turns 9.0 degrees (camera's 72.5 / 8); camera unchanged |
+| Shift W 1 s (running) | 2932 units |
+| Tab to the full map | still scroll mode; W moves the map, Duke unchanged; no Duke sprite (screenshots) |
+| F | FOLLOW MODE OFF at the top of the screen; Duke back at the center; W moves Duke (786 units in 0.8 s) |
+| F, Escape | map closed without pausing, scroll mode off; Tab reopens following |
+| F, Tab to off | Duke walks (409 units); Tab reopens in scroll mode at the same spot |
+| `level 1` with scroll mode kept | the reopened free map starts at Duke in the new level |
+| `ttk-input-test` | the D70A group (keys, held movement, mouse counts, live look, Escape, Tab) passes |
+

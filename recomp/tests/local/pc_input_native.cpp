@@ -1230,6 +1230,41 @@ int main() {
     ttk::input_set_quick_handler(nullptr);
     CHECK(ttk::input_quick(ttk::Quick::Save)==ttk::QuickResult::Ignored && quick_calls==6);
     capture_fixture();
+    // D70A: F with no map up does nothing; with a map up it lets the map loose
+    // (FOLLOW MODE ON): movement, turn keys and the mouse go to the map while
+    // Duke and the camera hold; F again follows Duke; Escape ends the scroll
+    // mode; Tab keeps it, and a closed map gives Duke his keys back.
+    {
+        using namespace ttk;
+        const auto n0=notices;
+        key(SDL_SCANCODE_F,true);key(SDL_SCANCODE_F,false);
+        CHECK(!input_automap_scroll() && notices==n0);
+        key(SDL_SCANCODE_TAB,true);key(SDL_SCANCODE_TAB,false);CHECK(input_automap_mode()==1);
+        const auto serial=input_automap_scroll_serial();
+        key(SDL_SCANCODE_F,true);key(SDL_SCANCODE_F,false);
+        CHECK(input_automap_scroll() && notices==n0+1 && input_automap_scroll_serial()==serial+1);
+        const double tx=tick().total_x;
+        key(SDL_SCANCODE_W,true);key(SDL_SCANCODE_RIGHT,true);motion(30,0);
+        const InputFrame& held=tick();
+        CHECK(held.move_y==0 && held.move_x==0 && !held.held[move_forward] && !held.held[turn_right] && held.total_x==tx);
+        const AutomapScrollInput in=input_automap_scroll_input();
+        CHECK(in.forward==1 && in.right==0 && in.turn==1);
+        CHECK(input_automap_take_turn_counts()==30 && input_automap_take_turn_counts()==0);
+        uint64_t look_epoch=0;double lx=0,ly=0;
+        CHECK(input_live_look(look_epoch,lx,ly) && lx==tx);
+        key(SDL_SCANCODE_F,true);key(SDL_SCANCODE_F,false);
+        CHECK(!input_automap_scroll() && notices==n0+2 && tick().move_y==1);
+        key(SDL_SCANCODE_F,true);key(SDL_SCANCODE_F,false);CHECK(input_automap_scroll());
+        key(SDL_SCANCODE_ESCAPE,true);key(SDL_SCANCODE_ESCAPE,false);
+        CHECK(input_automap_mode()==0 && !input_automap_scroll() && SDL_GetWindowRelativeMouseMode(win));
+        key(SDL_SCANCODE_TAB,true);key(SDL_SCANCODE_TAB,false);CHECK(input_automap_mode()==1 && !input_automap_scroll());
+        key(SDL_SCANCODE_F,true);key(SDL_SCANCODE_F,false);
+        key(SDL_SCANCODE_TAB,true);key(SDL_SCANCODE_TAB,false);key(SDL_SCANCODE_TAB,true);key(SDL_SCANCODE_TAB,false);
+        CHECK(input_automap_mode()==0 && !input_automap_scroll() && tick().move_y==1);
+        key(SDL_SCANCODE_TAB,true);key(SDL_SCANCODE_TAB,false);CHECK(input_automap_scroll() && tick().move_y==0);
+        key(SDL_SCANCODE_W,false);key(SDL_SCANCODE_RIGHT,false);
+        key(SDL_SCANCODE_ESCAPE,true);key(SDL_SCANCODE_ESCAPE,false);CHECK(input_automap_mode()==0);
+    }
     key(SDL_SCANCODE_MINUS,true);key(SDL_SCANCODE_MINUS,false);
     key(SDL_SCANCODE_EQUALS,true);key(SDL_SCANCODE_EQUALS,false);
     CHECK(ttk::input_take_hud_step()==-1);CHECK(ttk::input_take_hud_step()==1);
@@ -1321,7 +1356,7 @@ int main() {
     CHECK(!tick().active && ttk::input_pad()==0xffff);
     SDL_DestroyWindow(win);
     SDL_Quit();
-    std::puts("PASS: independent movement, normalized diagonals, context isolation, mouse deltas, focus loss, repeat suppression, Escape/pause/inventory release, menu fallback, overlay capture guard, no implicit tank fallback, explicit persistent control scheme, F7 savestate recapture and fresh-offer capture, D08T1 hold-to-grab (E mantles, RMB/Alt grab latch, push-pull, release, fresh press, holster, legacy precision aim), D08U ladder-top E request, hint and S descent Cross, D08J1 one ladder leap jump per E hold, reach held through the leap, D08J5 Ctrl and S-at-the-end let go of a pole or chain, D19D menu Escape/Backspace/Enter/V/wheel per screen with latched buttons, D19Z menu pointer (travel arming, key disarm, clicks, right-click Back, capture place, PRESS START click), D20 quick save / load and F2 / F3 keys, D26J console input hold, D08Q11 jetpack start ends the crouch");
+    std::puts("PASS: independent movement, normalized diagonals, context isolation, mouse deltas, focus loss, repeat suppression, Escape/pause/inventory release, menu fallback, overlay capture guard, no implicit tank fallback, explicit persistent control scheme, F7 savestate recapture and fresh-offer capture, D08T1 hold-to-grab (E mantles, RMB/Alt grab latch, push-pull, release, fresh press, holster, legacy precision aim), D08U ladder-top E request, hint and S descent Cross, D08J1 one ladder leap jump per E hold, reach held through the leap, D08J5 Ctrl and S-at-the-end let go of a pole or chain, D19D menu Escape/Backspace/Enter/V/wheel per screen with latched buttons, D19Z menu pointer (travel arming, key disarm, clicks, right-click Back, capture place, PRESS START click), D20 quick save / load and F2 / F3 keys, D26J console input hold, D08Q11 jetpack start ends the crouch, D70A automap follow mode (F)");
 }
 
 namespace ttk { void screen_flash_request(int,int,int,int,bool) {} void screen_flash_test_hurt(int,int) {} }

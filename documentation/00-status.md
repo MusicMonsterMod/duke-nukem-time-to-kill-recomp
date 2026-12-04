@@ -1,5 +1,18 @@
 # Current status - 2026-10-04
 
+## 2026-12-04 - Closed out: D70A (automap follow mode)
+
+User accepted. F with a map up toggles EDuke32's follow mode (FOLLOW MODE ON /
+OFF): the free map moves and turns from Duke's input while he stands still.
+
+## 2026-12-04 - D70A automap follow mode (Needs playtest)
+
+F with a map up toggles EDuke32's scroll mode (FOLLOW MODE ON / FOLLOW MODE
+OFF): the movement, turn keys, mouse and sticks move and turn the map while
+Duke and the camera hold still and his sprite is hidden; Escape ends it, Tab
+keeps it. Offscreen checks and a `ttk-input-test` group pass (note 612,
+D70A section). Waits on the user's side-by-side play with EDuke32.
+
 ## 2026-12-04 - Closed out: D19Z11 (gamepad prompts name the pad)
 
 User accepted. After a pad press the death line reads PRESS START TO OPEN MENU

@@ -345,6 +345,7 @@ static double sensitivity() {
     if (!std::isfinite(value) || value<0.01 || value>2 || (text && (!end || *end))) value=0.12;
     return value*tau/360;
 }
+double input_look_radians_per_count() {return sensitivity();}   // D70A: the map turns from the same look
 static bool pivot(double* xyz) {
     if (psx_mod_read_word(camera+0x50)!=player+0x7bc ||
         psx_mod_read_word(camera+0x4c)!=player+0x7bc) return false;

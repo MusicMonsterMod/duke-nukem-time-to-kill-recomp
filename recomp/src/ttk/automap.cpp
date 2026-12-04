@@ -42,6 +42,15 @@
 // back; a load without them (older saves) starts from Duke's room.
 // dnshowmap shows the unexplored rooms too, dimmed (UZDoom's cheat look).
 //
+// Follow mode (D70A, EDuke32's Map_Follow_Mode): F with a map up (pc_input.cpp)
+// lets the map loose at Duke's place and facing; then Duke's movement and
+// turning keys, the mouse and the sticks move and turn the map while Duke
+// stands still, and Duke's own sprite is not drawn (EDuke32 screens.cpp skips
+// the player in scroll mode). F again follows Duke. The map moves at Duke's
+// running pace (half that walking: EDuke32's 40 and 80 a frame are Duke's own
+// walk and run there) and turns at an eighth of the camera's turn rate
+// (EDuke32: fola += folavel >> 3), in real time at any frame rate.
+//
 // The presenter (gpu_gl_renderer.c gl_draw_automap) draws the map at every
 // present (display rate); this file samples Duke and the view once a game
 // frame (the view composition 0x80026164) and interpolates between the last
@@ -101,6 +110,12 @@ constexpr double tau=6.283185307179586;
 double cut_above=1600;        // floors this far over Duke's floor are the next story
 double step_height=300;       // a drop under this is a stair (faint line)
 constexpr double zoom_default=7000,zoom_min=1500,zoom_max=160000;   // half the picture's height
+// D70A scroll speed, world units a second (DNTTK_AUTOMAP_SCROLL="run walk"):
+// Duke's measured run (note 286, about 2930 units/s) and half of it walking.
+double scroll_run=2930,scroll_walk=1465;
+// The camera's turn keys (modern_controls.cpp key_turn, EDuke32's preamble
+// then normal turn), an eighth of it for the map.
+constexpr double build_tic_rate=30*tau/2048;
 
 // ---- state ---------------------------------------------------------------
 std::mutex geo_lock;
@@ -132,6 +147,11 @@ uint64_t stat_presents=0,stat_full_frames=0,stat_emptied=0,stat_kept=0,stat_samp
 int stat_last_floors=0,stat_last_lines=0,stat_last_mode=0;
 int stat_hud_kept=-1;uint64_t stat_moved=0;double last_cx=0,last_cz=0;   // presents whose center moved (display-rate motion)
 
+// D70A: the free map (scroll mode): its center and its up direction.
+struct Scroll {bool valid=false;uint32_t serial=0;double x=0,z=0,yaw=0,at=-1;int turn=0;double turn_since=0;};
+Scroll scroll;
+uint64_t stat_scroll_frames=0;
+
 std::string caption_text;std::vector<uint32_t> caption_px;int caption_w=0,caption_h=0;uint32_t caption_gen=0;unsigned caption_level=~0u;
 
 bool modernized() {return input_modernized();}
@@ -143,7 +163,9 @@ double now_ms() {return input_clock_ms();}
 double wrap(double a) {while(a>tau/2)a-=tau;while(a<-tau/2)a+=tau;return a;}
 double cam_yaw() {return std::atan2((int16_t)psx_mod_read_half(camera+12),(int16_t)psx_mod_read_half(camera+16));}
 
+std::atomic<bool> scroll_reseed{false};
 void reset_explored(uint32_t level,uint32_t table,uint32_t count) {
+    scroll_reseed.store(true);   // D70A: a free map in a new level starts at Duke
     std::lock_guard<std::mutex> l(explored_lock);
     std::memset(explored,0,sizeof explored);
     explored_level=level;explored_table=table;explored_count=count;
@@ -334,6 +356,10 @@ void linkup_hook(CPUState* cpu,uint32_t address) {
 
 void tuning() {
     if(const char* t=std::getenv("DNTTK_AUTOMAP_HUD_SLOTS")) hud_slots=unsigned(std::clamp(std::atoi(t),0,2048));
+    if(const char* t=std::getenv("DNTTK_AUTOMAP_SCROLL")) {
+        double r=scroll_run,w=scroll_walk;
+        if(std::sscanf(t,"%lf %lf",&r,&w)>=1) {scroll_run=std::clamp(r,100.0,100000.0);scroll_walk=std::clamp(w,100.0,100000.0);}
+    }
     if(const char* t=std::getenv("DNTTK_AUTOMAP")) {
         double a=cut_above,b=step_height;
         if(std::sscanf(t,"%lf %lf",&a,&b)>=1) {cut_above=std::clamp(a,200.0,20000.0);step_height=std::clamp(b,0.0,4000.0);}
@@ -385,13 +411,14 @@ bool automap_console_command(const char* line,void (*say)(const char*),bool& clo
     if(std::strncmp(line,"automap",7) || (line[7] && line[7]!=' ')) return false;
     close=false;
     const char* arg=line[7]?line+8:"";
-    char reply[512];
+    char reply[768];
     if(!modernized()) {say("Automap: Modernized profile only (Vanilla is unchanged)");return true;}
     if(!std::strcmp(arg,"off")) {input_automap_set_mode(TTK_AUTOMAP_OFF);say("Automap off");return true;}
     if(!std::strcmp(arg,"lines")) {input_automap_set_mode(TTK_AUTOMAP_LINES);say("Automap: lines over the view");return true;}
     if(!std::strcmp(arg,"full")) {input_automap_set_mode(TTK_AUTOMAP_FULL);say("Automap: full map");return true;}
     if(!std::strcmp(arg,"tab")) {automap_input_tab();say("Automap: Tab");return true;}
     if(!std::strcmp(arg,"escape")) {say(automap_input_escape()?"Automap: Escape closed it":"Automap: not open");return true;}
+    if(!std::strcmp(arg,"follow")) {say(automap_input_follow()?(input_automap_scroll()?"Automap: scroll mode (FOLLOW MODE ON)":"Automap: following Duke (FOLLOW MODE OFF)"):"Automap: not open");return true;}
     if(!std::strcmp(arg,"reveal")) {const bool v=input_automap_toggle_reveal();say(v?"Automap: showing the whole level":"Automap: explored rooms only");return true;}
     if(!std::strcmp(arg,"clear")) {
         std::lock_guard<std::mutex> l(explored_lock);std::memset(explored,0,sizeof explored);
@@ -406,13 +433,14 @@ bool automap_console_command(const char* line,void (*say)(const char*),bool& clo
         std::shared_ptr<AutomapGeo> g;{std::lock_guard<std::mutex> l(geo_lock);g=geo;}
         unsigned n=0;{std::lock_guard<std::mutex> l(explored_lock);for(uint32_t w:explored) n+=unsigned(__builtin_popcount(w));}
         std::snprintf(reply,sizeof reply,
-            "automap mode %d zoom %.0f reveal %d explored %u level %u | geo %s level %u rooms %u floors %u lines %zu (wall %u ledge %u step %u frontier %u) %.1f ms gen %u | presents %llu moved %llu full frames %llu emptied %llu kept %llu samples %llu resets %llu sidecar %llu last %d/%d/%d hudkept %d breaks %llu world cut %llu",
+            "automap mode %d zoom %.0f reveal %d explored %u level %u | geo %s level %u rooms %u floors %u lines %zu (wall %u ledge %u step %u frontier %u) %.1f ms gen %u | presents %llu moved %llu full frames %llu emptied %llu kept %llu samples %llu resets %llu sidecar %llu last %d/%d/%d hudkept %d breaks %llu world cut %llu | scroll %d at %.0f %.0f yaw %.1f frames %llu",
             input_automap_mode(),zoom,input_automap_reveal()?1:0,n,explored_level,
             g?"yes":"no",g?g->level:0,g?g->count:0,g?g->floor_tris:0,g?g->lines.size()/TTK_AUTOMAP_LINE_FLOATS:0,
             g?g->wall_lines:0,g?g->ledge_lines:0,g?g->step_lines:0,g?g->frontier_lines:0,g?g->build_ms:0.0,g?g->gen:0,
             (unsigned long long)stat_presents,(unsigned long long)stat_moved,(unsigned long long)stat_full_frames,(unsigned long long)stat_emptied,(unsigned long long)stat_kept,
             (unsigned long long)stat_samples,(unsigned long long)stat_resets,(unsigned long long)stat_sidecar_loads,
-            stat_last_mode,stat_last_floors,stat_last_lines,stat_hud_kept,(unsigned long long)stat_run_breaks,(unsigned long long)stat_near_cut);
+            stat_last_mode,stat_last_floors,stat_last_lines,stat_hud_kept,(unsigned long long)stat_run_breaks,(unsigned long long)stat_near_cut,
+            input_automap_scroll()?1:0,scroll.x,scroll.z,scroll.yaw*360/tau,(unsigned long long)stat_scroll_frames);
         say(reply);return true;
     }
     if(!std::strcmp(arg,"ot")) {
@@ -424,7 +452,7 @@ bool automap_console_command(const char* line,void (*say)(const char*),bool& clo
             std::snprintf(cell+n,sizeof cell-n,"]");out+=cell;}
         say(out.c_str());return true;
     }
-    say("automap [state|off|lines|full|tab|escape|reveal|clear|zoom N|ot]");
+    say("automap [state|off|lines|full|tab|escape|follow|reveal|clear|zoom N|ot]");
     return true;
 }
 
@@ -479,11 +507,35 @@ extern "C" int ttk_automap_view(TtkAutomapView* out) {
     if(!cut_valid || std::abs(target-cut_smooth)>6000) {cut_smooth=target;cut_valid=true;}
     else {const double cdt=cut_at<0?0:std::clamp((now-cut_at)/1000.0,0.0,0.1);cut_smooth+=(target-cut_smooth)*(1-std::exp(-cdt/0.12));}
     cut_at=now;
+    // D70A: the free map (scroll mode) moves and turns from Duke's input.
+    double sx=x,sz=z,syaw=yaw;
+    const bool scrolling=input_automap_scroll();
+    if(scrolling) {
+        const uint32_t serial=input_automap_scroll_serial();
+        if(!scroll.valid || serial!=scroll.serial || scroll_reseed.exchange(false)) {
+            scroll.valid=true;scroll.serial=serial;scroll.x=x;scroll.z=z;scroll.yaw=yaw;scroll.at=now;scroll.turn=0;
+        }
+        const double sdt=std::clamp((now-scroll.at)/1000.0,0.0,0.1);scroll.at=now;
+        const AutomapScrollInput in=input_automap_scroll_input();
+        if(in.turn!=scroll.turn) {scroll.turn=in.turn;scroll.turn_since=now;}
+        const double held=(now-scroll.turn_since)/1000.0;
+        const double key_rate=held<0.125?5*build_tic_rate:15*build_tic_rate*(in.running?2:1);
+        scroll.yaw=wrap(scroll.yaw+(in.turn*key_rate*sdt+input_automap_take_turn_counts()*input_look_radians_per_count())/8);
+        const double speed=(in.running?scroll_run:scroll_walk)*sdt;
+        const double fx=std::sin(scroll.yaw),fz=std::cos(scroll.yaw);   // up; right is (fz, -fx)
+        scroll.x+=(fx*in.forward+fz*in.right)*speed;
+        scroll.z+=(fz*in.forward-fx*in.right)*speed;
+        sx=scroll.x;sz=scroll.z;syaw=scroll.yaw;
+        ++stat_scroll_frames;
+    } else {
+        scroll.at=now;
+        if(scroll_reseed.exchange(false)) scroll.valid=false;
+    }
     out->mode=m;out->fade=float(fade);
     if(x!=last_cx || z!=last_cz) ++stat_moved;
     last_cx=x;last_cz=z;
-    out->cx=float(x);out->cz=float(z);
-    out->fwd_x=float(std::sin(yaw));out->fwd_z=float(std::cos(yaw));
+    out->cx=float(sx);out->cz=float(sz);
+    out->fwd_x=float(std::sin(syaw));out->fwd_z=float(std::cos(syaw));
     out->half_h=float(zoom);
     out->cut_y=float(cut_smooth);out->ground_y=float(ground);
     // Duke's sprite: its walk cycle by distance (a stride of 1400 units over
@@ -499,7 +551,8 @@ extern "C" int ttk_automap_view(TtkAutomapView* out) {
     out->geo_gen=g->gen;
     out->floors=g->floors.data();out->floor_verts=int(g->floors.size()/TTK_AUTOMAP_FLOOR_FLOATS);
     out->lines=g->lines.data();out->line_count=int(g->lines.size()/TTK_AUTOMAP_LINE_FLOATS);
-    out->sprite_gen=1;out->sprite=k_duke_sheet;out->sprite_w=k_duke_w*k_duke_frames;out->sprite_h=k_duke_h;out->sprite_frames=k_duke_frames;
+    out->sprite_gen=1;out->sprite=k_duke_sheet;out->sprite_w=k_duke_w*k_duke_frames;out->sprite_h=k_duke_h;
+    out->sprite_frames=scrolling?0:k_duke_frames;   // D70A: no Duke in scroll mode (EDuke32)
     if(m==TTK_AUTOMAP_FULL) {
         const uint32_t kept=hud_kept_ms.load();
         // Closing (Tab, Escape): the game draws its world again at once, so the

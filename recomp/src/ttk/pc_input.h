@@ -125,6 +125,21 @@ bool automap_input_escape();
 // D70: dnshowmap, the map shows every room (toggled; returns the new state).
 bool input_automap_toggle_reveal();
 bool input_automap_reveal();
+// D70A: follow mode (EDuke32's Map_Follow_Mode, F while a map is up). The
+// scroll mode is on while the map no longer follows Duke: his movement and
+// turning input move and turn the map and he stands still. The serial
+// changes each time it is turned on (automap.cpp then starts the map where
+// Duke is). The scroll input is this frame's movement (-1..1, forward and
+// right), the turn keys held (-1 left, 1 right), running, and the look
+// motion taken since the last call (mouse and right stick counts).
+bool automap_input_follow();
+bool input_automap_scroll();
+uint32_t input_automap_scroll_serial();
+struct AutomapScrollInput {float forward=0,right=0;int turn=0;bool running=false;};
+AutomapScrollInput input_automap_scroll_input();
+double input_automap_take_turn_counts();
+// The camera's look sensitivity (radians per mouse count; modern_controls.cpp).
+double input_look_radians_per_count();
 // Host preference; independent of capture, saves and guest control leases.
 bool input_modern_controls();
 // D19G: the KEY BINDINGS page. Codes are the DNTTK_INPUT_BINDINGS wire codes

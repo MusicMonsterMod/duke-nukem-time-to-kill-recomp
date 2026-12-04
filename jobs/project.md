@@ -2235,7 +2235,7 @@ Work log:
 
 ### D70A - Automap follow mode (F)
 
-**Status: Todo (backlog; user report 2026-12-04). Dependencies: D70.**
+**Status: Done (user-accepted 2026-12-04; closed out; [note 612](../documentation/612-d70-automap.md)). Dependencies: D70.**
 Source: the user's playtest notes on 2026-12-04, during D70.
 
 User, 2026-12-04: with the automap faithful to EDuke32, follow mode is the
@@ -2251,6 +2251,37 @@ which message each state shows). Work: the toggle, the free map, Duke held
 still, the message in the game's own quote style, reset rules (Tab, Escape,
 level start) as EDuke32. Acceptance: side by side with EDuke32, the same
 behavior and messages.
+
+Work log:
+
+- 2026-12-04: implemented (note 612, D70A section). EDuke32's source read
+  for the toggle, the input it takes, the per-frame scroll and turn, the
+  hidden player marker, the quotes (83 FOLLOW MODE OFF, 84 FOLLOW MODE ON,
+  shown as `83 + scrollmode`, so the first F reads FOLLOW MODE ON) and the
+  reset rules (Escape clears it; Tab and level changes keep it).
+  `pc_input.cpp`: F (fixed, outside the bindable keys) with a map up toggles,
+  with the centered notice; in scroll mode `action_down` withholds the
+  movement and turn actions from every reader, the frame's movement and look
+  are zeroed and the look total is held (the camera stays), and the movement,
+  turn keys and look motion go to the map; the test word `f`.
+  `automap.cpp`: the free map starts at Duke's view position and facing and
+  moves in real time at Duke's run pace (2930 units a second, half walking;
+  EDuke32's per-frame scroll equals Duke's own speed at 60 frames a second),
+  turning at an eighth of the camera's key and mouse turn; no Duke sprite in
+  scroll mode; a new level starts it on Duke; console `automap follow`,
+  `DNTTK_AUTOMAP_SCROLL` and the state line's `scroll` fields. No framework
+  change. Evidence, offscreen on levels 0 and 1 (private settings copy and
+  cards; the player's files unchanged): each check in note 612 as intended
+  (Duke and camera hold, map moves 1465 / 2932 units a second walking /
+  running, 9 degrees for a 1 s turn key, messages, Escape / Tab / level
+  rules, screenshots of both maps). `ttk-input-test` has a D70A group; unit
+  tests 321 OK. The pre-existing `ttk-controls-test` link failure (no
+  `input_automap_toggle_reveal` stub since D70) got the stub; that test
+  still stops at an older fixture assertion (line 655) on the clean tree
+  too. Limits: a level change keeps the mode but recenters (EDuke32 keeps
+  the old level's coordinates); EDuke32's scroll speed grows with its frame
+  rate, ours is fixed in real time. Next: the user's side-by-side play.
+- 2026-12-04: User accepted: follow mode works. Done, closed out.
 
 ### D70B - Automap Duke sprite: pre-rendered 90s look
 

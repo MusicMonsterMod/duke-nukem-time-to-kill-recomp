@@ -635,7 +635,7 @@ at the report (the D22H2 lab's copy), lab `recomp/analysis/d22h5/` (local).
 
 ### D22H6 - PIG FACTORY Valve Room Key pickup hitbox
 
-**Status: Todo (backlog; user report 2026-12-03). Dependencies: none.**
+**Status: Done (user-accepted 2026-12-04, [note 610](../documentation/610-d22h6-valve-room-key-case.md)). Dependencies: none.**
 The Valve Room Key (placement row 150) sits in a case (objects 9/10, room 25)
 whose panel door opens when a crystal goes into the socket (slot 14). Walking
 into the key does not take it (the D22H and D22H2 labs could not reach it
@@ -648,6 +648,44 @@ open, and decide with the user whether the closed case should block it.
 **Acceptance:** with the case open, walking into the key takes it standing
 and crouched in first and third person; the closed-case side pickup is fixed
 or kept by the user's choice; Vanilla unchanged.
+
+Work log, 2026-12-04 (Needs playtest): private copies of the D22H2 lab cards
+(UI slot 10 with the key in the open case, slot 2 with the case closed), lab
+`recomp/analysis/d22h6/` (local), player files hash-checked after every run.
+
+- Cause, standing: the original standing step (`0x8007926c`) contacts the
+  case (object 9, step onto its top -775, so a wall) and stops Duke's center
+  320 off the key; the touch reach (`0x8007fd04`) is 256 per axis and the key
+  sits 120 behind the case's front face. The vertical band passes both
+  standing and crouched. The Modernized crouch walk's own probe reaches 181
+  off, which is why crouching took it. Use does nothing at the case.
+- Cause, closed case: the touch test is distance only; crouched at the front
+  corner Duke was in reach through the closed door.
+- The user chose to block the closed case, to move the key forward, and
+  reported that the closed door does not meet the case: its hinge was placed
+  55 in front of the case's front face.
+- `pickup_nudge.inc`: two D08A41 entries, the key +90 on x (still inside the
+  case) and the door hinge -55 onto the case's face; a gate at the dispatcher
+  entry (`0x80081a48`) swaps this key for a type 2 stand-in, which the
+  dispatcher ignores, while the door's `+0x35` is 0.
+- Lab: standing walks take the key from the front (229 off) and the +z front
+  corner in first and third person; crouched from all three starts. With the
+  door put back closed nothing takes it (closest 99 off, refusal logged);
+  reopened, it is taken again. The closed door meets the case in four views.
+  Vanilla keeps the original spots and logs nothing. Before/after:
+  `research/before-after/D22H6/` (local).
+- Next: the user's play through the crystal, the door and the key, standing
+  and crouched, in first and third person.
+- Playtest report (UI slot 7): the closed case now meets its door, but the
+  spinning key showed through the front of the closed door: 90 forward its
+  half-width (37) passed the door's plane. The key now stays at its original
+  spot while the door is closed and slides 90 forward once it opens
+  (`valve_key_place`, 6 a player update, relinked on arrival). Private copy
+  of slot 7: the key goes back to 47213, no card through the door in 12
+  frames standing and crouched from three sides; door opened in RAM, the key
+  slides forward in about 0.3 s and a standing walk takes it. Gate and
+  open-case walks repeated in both views with the same results.
+- User accepted (note 610).
 
 ### D22H7 - Crystal puzzles take the crystals in any order
 

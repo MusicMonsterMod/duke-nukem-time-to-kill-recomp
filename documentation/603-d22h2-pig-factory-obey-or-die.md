@@ -14,7 +14,7 @@ private save states (private card copies only) and fixed what the play found.
 | Level | Gate | Result |
 | --- | --- | --- |
 | 9 PIG FACTORY | Lab Key, its lock (slot 18) | taken; doors 16-17 open |
-| 9 | Valve Room Key (row 150) | taken crouch-walking into it; standing pickup and the closed-case side pickup are D22H6 |
+| 9 | Valve Room Key (row 150) | taken crouch-walking into it; standing pickup, the closed-case side pickup and the door gap: D22H6 (note 610) |
 | 9 | Valve Room lock (slot 22, type 1002), valve (object 5) | key USED; the shaft floods |
 | 9 | Crystals: holders, socket slot 14, portal | a crystal taken back counts as found again (the user confirmed the green mark goes); portal pad, statistics, HOG HEAVEN loads with its overlay equal to the disc |
 | 5 OBEY OR DIE | Warehouse Key, lock (slot 20, type 832) | the user: taken without trouble, USED in the mission list |

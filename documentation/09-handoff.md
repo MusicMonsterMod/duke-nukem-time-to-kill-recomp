@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-04 - Closed out: D22H6 (Valve Room Key case)
+
+User accepted (note 610). Standing Duke takes the key once the case is open, the closed case blocks it, and the door meets the case.
+
+## 2026-12-04 - D22H6 PIG FACTORY Valve Room Key case (Needs playtest)
+
+Walking into the Valve Room Key missed and a crouch could take it through the closed case door. Cause (note 610): the original standing step stops Duke's center 320 off the key against the case (touch reach 256), the Modernized crouch walk gets 181 off, and the touch test never checks the door. `pickup_nudge.inc` moves the door's hinge 55 onto the case (it floated off it when closed), slides the key 90 toward the case's front once the door opens (kept deep while closed: spinning, it showed through the closed door in UI slot 7), and at the dispatcher entry `0x80081a48` swaps the key for an ignored stand-in while the door's `+0x35` is 0. Lab: standing and crouched pickups in first and third person with the case open, none with it closed; Vanilla unchanged. Next: the user's play on the real display.
+
 ## 2026-12-03 - Closed out: D22H5 (atrium grate passage and shaft wall)
 
 User accepted (note 609). The grate's opening is no longer capped; the secret room's shaft wall is drawn.

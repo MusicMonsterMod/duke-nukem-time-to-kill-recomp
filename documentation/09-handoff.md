@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-04 - Closed out: D22H7 (crystals in any order)
+
+User accepted after play in TIME TO KILL, OBEY OR DIE and PIG FACTORY (note 611). Any crystal goes into any holder in any order and the portal opens on any full arrangement. `recomp/game.local.toml` gained the entry hook `0x80092DFC`: regenerate on other machines before building (codegen hash unchanged, savestates load).
+
+## 2026-12-04 - D22H7 crystals in any order (Needs playtest)
+
+Every crystal holder and receptacle in TIME TO KILL, OBEY OR DIE and PIG FACTORY is the executable's generic holder (`0x80092e98`), whose type names the one crystal it takes; each overlay's exit test wants one arrangement. `crystal_order.inc` (Modernized) retypes an empty holder at the press to take the crystal Duke uses (hand, else the holder's own, else red, green, blue; mission Enter chooses), runs the game's own `0x80094a38(2)` once every exit holder holds a different crystal (PIG FACTORY: with slot 7 set), and gives TIME TO KILL's lines by the filled count (entry hook `0x80092dfc`, codegen hash unchanged). Lab by play (note 611): every arrangement in all three levels, both views, pads to the next level with overlays equal to the disc, take-out closes and put-back reopens, savestates mid-use, Vanilla refuses; 611 of 613 checks. Next: the user's play on the real display.
+
 ## 2026-12-04 - Closed out: D22H6 (Valve Room Key case)
 
 User accepted (note 610). Standing Duke takes the key once the case is open, the closed case blocks it, and the door meets the case.

@@ -3710,6 +3710,21 @@ savestates keep the order. You still need all three to open it. Vanilla keeps
 the original rule: the wheel takes only the blue jewel, then the green one,
 then the red one.
 
+**Energy crystals in any order (D22H7).** In Modernized the crystal puzzles
+of TIME TO KILL, OBEY OR DIE and PIG FACTORY take any crystal in any
+receptacle or holder: stand in front of an empty one and press **E** with any
+crystal, and Duke sets it in. The portal opens once every receptacle holds a
+crystal, whatever the arrangement (in PIG FACTORY, once the valve has been
+turned and all three crystals are back in the holders), and closes again if
+you take one out. With more than one crystal, **E** puts in the crystal that
+holder was made for if you have it, otherwise red, then green, then blue; to
+choose, browse to a crystal in the mission inventory (**,** / **.**) and press
+**Enter** in front of the holder. A crystal can also go back into any empty
+start holder. Each holder shows the crystal that actually went in, the mission
+inventory marks it USED, and savestates keep the arrangement. Duke's
+lines in TIME TO KILL come at the first crystal and the last one, as before.
+Vanilla keeps the original rule: each receptacle takes only its own color.
+
 **Selected gadget on the HUD (D08A6).** In Modernized the gadget that **Enter**
 will use always has its own box in the bottom right corner, just above
 the ammo box, in the status bar's own style: the gadget's icon (a medkit case

@@ -689,8 +689,10 @@ Work log, 2026-12-04 (Needs playtest): private copies of the D22H2 lab cards
 
 ### D22H7 - Crystal puzzles take the crystals in any order
 
-**Status: Todo (backlog; user request 2026-12-03). Dependencies: D60 (the
-pattern), D22H3 (PIG FACTORY's crystal UX, to be designed together).**
+**Status: Done (user-accepted 2026-12-04, [note 611](../documentation/611-d22h7-crystals-any-order.md)). Dependencies: D60 (the
+pattern). D22H3 (PIG FACTORY's readable goal) was dropped as a dependency
+on 2026-12-04: the any-order rule is the same holder change in all three
+levels and does not wait on that wording.**
 In Modernized, each level's crystal puzzle should accept the crystals in any
 order and in any slot, as D60 made the FAMILY JEWELS wheel take the jewels in
 any order (note 516), with the right colors shown where each crystal sits.
@@ -717,6 +719,31 @@ order in first and third person; the portal opens once all are placed and
 closes again when one is taken out; the colors shown match; the mission list
 marks each crystal USED; Vanilla unchanged; the user's check on the real
 display.
+
+Work log:
+
+- 2026-12-04: every crystal holder and receptacle in the three levels is the
+  executable's generic holder (`0x80092e98`, kind 17), whose own type names
+  the one crystal it takes (180 red, 181 blue, 182 green; one type row, one
+  mesh); each overlay's exit test wants each receptacle at its own type's
+  state. `crystal_order.inc` (rules `crystal_order_rules.h`): at the action
+  press an empty holder is retyped to take the crystal Duke uses (the one in
+  hand, else the holder's own if found, else red, green, blue; D08A18 Enter
+  chooses), and the original use, seat and take then run with the real
+  crystal; once every exit holder holds a different crystal (PIG FACTORY:
+  and slot 7 set) the game's own `0x80094a38(2)` opens the portal; an entry
+  hook on `0x80092dfc` (one generated line, codegen hash unchanged) gives
+  TIME TO KILL's lines by the filled count. Lab-only `mission_browsed` in
+  `ttk_input`. Deep lab by play (note 611): all six arrangements in each
+  level, first person; three or two of them in third person; every scrambled
+  pad run ends the level and the next overlay loads equal to the disc;
+  take-out closes the portal and put-back reopens it; start holders take any
+  crystal; Enter's choice; a savestate mid-puzzle and mid-use (same and new
+  process); Vanilla refuses green's receptacle for red. 611 of 613 checks
+  passed (the two misses were the lab's first pad step, replaced). Native
+  D22H7 group, all native suites, Python 318 OK. Next: the user's play on
+  the real display.
+- User accepted after play in all three levels (note 611).
 
 ### D22I - Enemies and weapons per level
 

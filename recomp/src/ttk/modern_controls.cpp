@@ -31,6 +31,7 @@
 #include "enemy_pool.h"
 #include "near_clip.h"
 #include "jewel_device_rules.h"
+#include "crystal_order_rules.h"
 #include "mission_used_rules.h"
 #include "lamp_bake.h"
 #include "lamp_bake_map.h"
@@ -1283,6 +1284,8 @@ static void jewel_device_update();
 static void jewel_mission_view(uint16_t* mission);
 // D08A43 (crystal_slots.inc): a crystal device takes the browsed crystal.
 static bool crystal_mission_usable(CPUState* cpu,uint32_t handler,uint32_t object,int wanted,int item);
+// D22H7 (crystal_order.inc): an empty crystal holder takes the browsed crystal.
+static bool crystal_holder_usable(CPUState* cpu,uint32_t handler,uint32_t object,int item);
 #include "shortcuts.inc"
 #include "steroids.inc"
 #include "steroids_beat.inc"
@@ -1328,6 +1331,7 @@ static bool crystal_mission_usable(CPUState* cpu,uint32_t handler,uint32_t objec
 #include "jewel_colours.inc"
 #include "spawn.inc"
 #include "crystal_slots.inc" // D08A43
+#include "crystal_order.inc" // D22H7
 #include "hhg_look.inc" // D08A47
 #include "pickup_nudge.inc"
 #include "level_lights.inc"
@@ -1671,7 +1675,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
     if(address==0x80076330) {apartment_switch_query(cpu);mirror_use_query(cpu);return;}
     if(address==0x80081a48) {valve_key_closed(cpu);pickup_flash_begin();pickup_select_begin(cpu);steroids_pickup(cpu);apartment_pickup(cpu);return;}
     if(address==0x80051cf0) {sidearm_obstacle_action(cpu,ra);push_obstacle_action(cpu,ra);return;}
-    if(address==0x80051890) {push_idle_action(cpu,ra);door_click_action(cpu,ra);jewel_device_action(cpu);return;}
+    if(address==0x80051890) {push_idle_action(cpu,ra);door_click_action(cpu,ra);jewel_device_action(cpu);crystal_order_action(cpu);return;}
     if(address==0x800455bc) {
         swim_plunge_begin(cpu);
         // D08O1: the ground weapon-selection point (0x80058120) is not reached
@@ -1753,6 +1757,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             cheats_update(cpu);
             spawn_update(cpu);
             crystal_slots_update(cpu); // D08A43
+            crystal_order_update(cpu); // D22H7
             hhg_look_update(); // D08A47
             breathing_update(); // D08O6
             pickup_nudge_update(cpu); // D08A41
@@ -2936,6 +2941,8 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     // Shared bone lookup: D08AF plunge sweep, D08J5 pole floor probe and D08AC final water-entry
     // neck query only. Other joint lookups retain the cheap caller check.
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8003964c,[](CPUState* cpu,uint32_t){if(cpu->gpr[31]==0x8007a9f8u)ttk::swim_plunge_sweep(cpu);else if(cpu->gpr[31]==0x8007d7fcu)ttk::pole_probe_floor(cpu);else if(cpu->gpr[31]==0x8005610cu)ttk::hook(cpu,0x8003964c);});
+    // D22H7: TIME TO KILL's crystal placement lines (any order).
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80092dfc,[](CPUState* cpu,uint32_t){if(ttk::input_modernized())ttk::crystal_hint_entry(cpu);});
     // D08A4: the sound routine; only the pickup tail's call (ra 0x800828d8) goes further.
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006b73c,[](CPUState* cpu,uint32_t){ttk::steroids_damage_restore();ttk::sound_logged(cpu);ttk::d08q10_sound_trace(cpu,0x8006b73c);ttk::lights_sound(cpu);ttk::blast_audio_positional(cpu);if(cpu->gpr[31]==0x800828d8u){ttk::steroids_pickup_sound(cpu);ttk::pickup_flash_sound(cpu);}});
     // D27A: the player update; only Duke's call goes further.

@@ -33,6 +33,7 @@ extern "C" int dirty_ram_register_native_function(uint32_t,DirtyRamNativeFunctio
 #include "first_person_fov.h"
 #include "contact_arm_ik.h"
 #include "jewel_device_rules.h"
+#include "crystal_order_rules.h"
 #include "mission_used_rules.h"
 #include "pc_input.h"
 #include "cpu_state.h"
@@ -522,8 +523,42 @@ static void test_mission_used_rules() {
     assert(mu::track(F,F,15,false,0,true,false)==F);                       // still held in the inventory
     std::printf("PASS: D08A19/D22H1 mission items used in hand or by a multi-item lock\n");
 }
+// D22H7: the crystal puzzles in any order. Holder types and states, the
+// crystal Duke puts in, every arrangement of the exit holders, PIG FACTORY's
+// extra slot, the level-0 lines by the filled count.
+static void test_crystal_order_rules() {
+    namespace cr=ttk::crystal_rules;
+    assert(cr::holder_type(11)==180 && cr::holder_type(12)==181 && cr::holder_type(13)==182);
+    for(int item=11;item<=13;++item) {
+        assert(cr::holder_item(cr::holder_type(item))==item && cr::item_of_state(cr::state_of(item))==item);
+    }
+    assert(cr::state_of(11)==1 && cr::state_of(13)==2 && cr::state_of(12)==3);   // the holder's mode 1
+    assert(!cr::is_holder_type(179) && !cr::is_holder_type(183) && cr::holder_item(176)==-1);
+    // Choice: hand, then the holder's own, then red, green, blue.
+    const bool none[3]={false,false,false},all[3]={true,true,true},blue[3]={false,true,false},rg[3]={true,false,true};
+    assert(cr::choice(none,-1,11)==-1 && cr::choice(none,12,11)==12);
+    assert(cr::choice(all,-1,12)==12 && cr::choice(all,13,12)==13 && cr::choice(all,-1,-1)==11);
+    assert(cr::choice(blue,-1,11)==12 && cr::choice(rg,-1,12)==11 && cr::choice(rg,-1,13)==13);
+    assert(cr::choice(all,5,11)==11);                                               // a non-crystal in hand
+    // Exit sets read from the overlays.
+    assert(cr::exit_set(0)->slots[0]==7 && cr::exit_set(0)->slots[1]==5 && cr::exit_set(0)->slots[2]==8);
+    assert(cr::exit_set(5)->slots[1]==11 && cr::exit_set(9)->extra_slot==7 && !cr::exit_set(6));
+    // All six arrangements fill; the original takes one; partial and repeated ones never.
+    const uint8_t perms[6][3]={{1,2,3},{1,3,2},{2,1,3},{2,3,1},{3,1,2},{3,2,1}};
+    for(int p=0;p<6;++p) {
+        assert(cr::exit_filled(perms[p]) && cr::filled(perms[p])==3);
+        assert(cr::exit_original(perms[p])==(p==0));
+    }
+    const uint8_t part[3]={2,0,1},twice[3]={1,1,3},junk[3]={1,2,4};
+    assert(!cr::exit_filled(part) && !cr::exit_filled(twice) && !cr::exit_filled(junk) && cr::filled(part)==2);
+    // Level 0 lines: before the first crystal, before the last; none between.
+    const uint8_t zero[3]={0,0,0},one[3]={0,3,0};
+    assert(cr::hint_line(cr::filled(zero))==10 && cr::hint_line(cr::filled(one))==-1 && cr::hint_line(cr::filled(part))==0xb9);
+    std::printf("PASS: D22H7 crystal holders, choice, exit arrangements and level-0 lines\n");
+}
 int main(int argc,char** argv) {
     test_jewel_rules();
+    test_crystal_order_rules();
     test_mission_used_rules();
     // D14F: a clean launch really uses the new default. Keep the historical
     // fixture suite explicitly at 64 after checking this in a fresh child.

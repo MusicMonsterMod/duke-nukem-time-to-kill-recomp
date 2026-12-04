@@ -2274,12 +2274,13 @@ extern "C" const char* ttk_input_debug_json() {
     {size_t n=0;for(int i=0;i<ttk::action_count && n<sizeof binds_text-8;++i)
         n+=std::snprintf(binds_text+n,sizeof binds_text-n,"%s%d",i?",":"",ttk::binds[i]);}
     std::snprintf(buffer, sizeof buffer,
-        "{\"binds\":[%s],\"sequence\":%llu,\"jump_remaining\":%llu,\"modernized\":%s,\"focused\":%s,\"captured\":%s,\"capture_hold\":%s,\"console_open\":%s,\"console_hold\":%s,\"hold_focus_lost\":%s,\"active\":%s,\"epoch\":%llu,\"capture_allowed\":%s,\"capture_requested\":%s,\"offer_age\":%llu,\"scheme\":\"%s\",\"pad\":%u,\"move_x\":%.5f,\"move_y\":%.5f,\"look_x\":%.1f,\"look_y\":%.1f,\"device\":%d,\"controls\":%s,\"cpu_timing\":%s}",
+        "{\"binds\":[%s],\"sequence\":%llu,\"jump_remaining\":%llu,\"modernized\":%s,\"focused\":%s,\"captured\":%s,\"capture_hold\":%s,\"console_open\":%s,\"console_hold\":%s,\"hold_focus_lost\":%s,\"active\":%s,\"epoch\":%llu,\"capture_allowed\":%s,\"capture_requested\":%s,\"offer_age\":%llu,\"scheme\":\"%s\",\"pad\":%u,\"move_x\":%.5f,\"move_y\":%.5f,\"look_x\":%.1f,\"look_y\":%.1f,\"device\":%d,\"controls\":%s,\"cpu_timing\":%s,\"mission_browsed\":%d}",
         binds_text, (unsigned long long)ttk::sequence, (unsigned long long)(ttk::input_jump_pending()?ttk::jump_deadline-ttk::sequence+1:0),
         ttk::modern ? "true" : "false", ttk::focused ? "true" : "false", ttk::captured ? "true" : "false",
         ttk::escape_hold?"true":"false",ttk::console_open?"true":"false",ttk::console_hold?"true":"false",ttk::hold_focus_lost?"true":"false",
         f.active?"true":"false",(unsigned long long)f.epoch,ttk::allow_capture?"true":"false",ttk::initial_capture?"true":"false",
         (unsigned long long)(ttk::sequence-ttk::capture_offer_at.load()),ttk::input_modern_controls()?"modern":"legacy",
-        ttk::input_pad(), f.move_x, f.move_y, f.look_x, f.look_y, (int)f.device, ttk::controls_debug_json(), ttk_fast_timing_json());
+        ttk::input_pad(), f.move_x, f.move_y, f.look_x, f.look_y, (int)f.device, ttk::controls_debug_json(), ttk_fast_timing_json(),
+        ttk::mission_browsed_item()); // D22H7 lab: the item the open mission inventory shows (-1 closed)
     return buffer;
 }

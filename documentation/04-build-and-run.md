@@ -595,3 +595,12 @@ on|off|default` for a session comparison; developer `DNTTK_SMOOTH_LIGHT=0`,
 `DNTTK_SMOOTH_CREASE=<degrees>`, `DNTTK_SMOOTH_TRACE=1`). The framework call
 `psx_mod_gpu_host_vertex_world_normal` is a new render-copy global, so
 `gen_names.py` was rerun.
+
+## Crystal puzzles in any order (D22H7)
+
+One hook (`0x80092DFC`, TIME TO KILL's crystal placement lines, called by the
+generic crystal holder) was added to `game.local.toml` and regenerated with
+`psxrecomp_cli.py generate` (see the D14 note above); one generated line,
+codegen hash unchanged, savestates load. Developer: `DNTTK_CRYSTAL_ORDER=0`
+off, `DNTTK_CRYSTAL_TRACE=1` logs retypes, portal opens and lines. See
+[note 611](611-d22h7-crystals-any-order.md).

@@ -180,6 +180,81 @@ MEDKIT 100% with the built glyph. Font tests pass (new
 [note 165](documentation/165-d24d-d24e-font-glyphs.md). Awaiting the user's
 check.
 
+### D24F - RecompLauncher listing
+
+**Status: Todo (backlog; release track, user request 2026-12-04). Dependencies: D24 (the first working build and binaries).**
+Source: user request, 2026-12-04. Release work: nothing starts before D24
+gives a working player build and release binaries.
+
+Get the game listed on RecompLauncher (https://recomplauncher.com/), a free,
+open-source launcher that installs and updates PC recomps from their GitHub
+releases on Windows, Linux (Steam Deck) and macOS. As read 2026-12-04: a
+`recomplauncher.json` manifest (`format` 1; launch inputs, settings,
+preparation and verification of the player's own copy) ships inside each
+release (the AppImage root or the top of the zip, never only in the repo);
+portable builds, never an installer, one file per system named with system
+and processor (for example `...-v1.2.0-Windows-x64.zip`,
+`...-Linux-x64.AppImage`, and a `.tar.*` beside the AppImage); pre-releases
+are betas; writes only to the install and data folders
+(`RECOMPLAUNCHER_DATA`), no self-update when `RECOMPLAUNCHER=1`; no game
+files shipped, the disc checked with its `iso9660` / ids checks.
+Submission at https://recomplauncher.com/submit, developer guide
+https://recomplauncher.com/sdk-files/guide.md, developer account (hand
+approved) to claim the page.
+
+Work: read the full guide and ADD-SUPPORT.md again at the time (they may
+change); release naming and packaging from D24; the manifest with the disc
+import (D24) as its preparation and the owned SLUS-00583 disc as its check;
+data paths and settings under the launcher's folders; submit and claim the
+page; the "Get it on RecompLauncher" badge (press kit,
+https://recomplauncher.com/press) in the GitHub README beside the existing
+badges. Acceptance: a fresh install through RecompLauncher on Linux and
+Windows imports the owned disc and plays; an update installs from a new
+release; the README badge links to the listing.
+
+### D24G - Quiver Launcher listing
+
+**Status: Todo (backlog; release track, user request 2026-12-04). Dependencies: D24 (the first working build and binaries).**
+Source: user request, 2026-12-04. Release work: nothing starts before D24
+gives a working player build and release binaries.
+
+Get the game listed on Quiver Launcher (https://quiverlauncher.com/), a free,
+open-source launcher (source: github.com/tgeorgiadis/quiver-launcher) for
+recompilations and source ports on Windows, macOS, Linux (AppImage or
+Flatpak) and Android, installing each app from its developers' own releases;
+players supply their own game copy. As read 2026-12-04 its submission page
+(https://quiverlauncher.com/submit) did not render as text, so the
+requirements are unknown.
+
+Work: research the submission process and any manifest or packaging rules
+(the page in a browser, the launcher's repository, its catalog entries for
+other recomps); package to match, reusing D24F's release files where they
+fit; submit; add Quiver's badge to the GitHub README if it offers one (else
+a plain listing badge in the style of the existing ones). Acceptance: a
+fresh install through Quiver imports the owned disc and plays; updates
+follow our releases; the README links to the listing.
+
+### D24H - Flatpak release and Flathub
+
+**Status: Todo (backlog; release track, user request 2026-12-04). Dependencies: D24 (the first working build and binaries).**
+Source: user request, 2026-12-04. Release work: nothing starts before D24
+gives a working player build and release binaries.
+
+A Flatpak of the Linux player build, published on Flathub. Work: a Flatpak
+manifest building from tagged source (Flathub builds from source, offline,
+with pinned dependencies including the psxrecomp and recomp-ui submodules
+and the patch); the owned-disc import inside the sandbox (portal file
+chooser or a granted folder; generated code produced on the player's
+machine, never shipped); saves, settings and caches under the app's data
+folders; OpenGL, audio and gamepad permissions kept minimal; AppStream
+metadata (description, screenshots from our own captures, releases, content
+rating) and desktop file with the D32 icon; the Flathub submission and
+review, then updates from releases. Add the Flathub badge to the GitHub
+README. Acceptance: installed from Flathub on a clean Linux machine, it
+imports the owned disc and plays with saves kept across updates; the README
+badge links to the Flathub page. Coordinate with D24F / D24G (Quiver lists
+Flatpak as a Linux format).
+
 ### D25 — Modernized edition release acceptance
 
 Run the documented campaign and regression checks against both presets in a frozen candidate build. Reconcile manual, settings, supported platforms and feature claims. Choose release scope explicitly; optional first-person or HD packs need their own completed acceptance work to be advertised.

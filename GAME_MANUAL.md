@@ -66,8 +66,8 @@ control hook is temporarily unavailable. Capture returns automatically when
 verified gameplay resumes. Unknown code still fails its identity checks; the
 hooks are not forced onto it. Report any remaining loss of control with the
 session log in `recomp/build-local/logs/`.
-**F10 has no action.** **Tab has no action** either: the fast-forward key was
-removed (2026-10-29) and Tab is reserved for a future game action. Use Escape to pause and free the cursor, then resume to
+**F10 has no action.** **Tab** opens the level map (Modernized, see **Level map
+(Modernized, D70)** below). Use Escape to pause and free the cursor, then resume to
 recapture. In **OPTIONS > CONTROLS > CONTROL SCHEME**, choose **MODERN**
 (default) or explicitly choose **LEGACY** and CONFIRM. The choice applies
 immediately and survives relaunches; loading a save cannot change it.
@@ -3243,6 +3243,36 @@ In **Vanilla** the original rules apply: stand still facing the object with no
 weapon drawn, hold **X**, then press **Up** to push or **Down** to pull. Holding a
 direction together with X climbs instead.
 
+### Level map (Modernized, D70)
+
+A Duke Nukem 3D style map of the level, as in EDuke32:
+
+- **Tab** once: the map's lines over the game, turned so the way you face is
+  up, with Duke's own sprite in the middle where the crosshair was. You keep
+  playing.
+- **Tab** again: the full map. The floors are drawn from above in their own
+  textures (like GTA 1 and 2), the game goes on and you can move and fight;
+  your health and ammo stay on screen, and the level's era and name show at
+  the bottom left. The 3D view and the weapon are not drawn.
+- **Tab** a third time: off.
+- **Escape** with a map up closes it without pausing; the next **Tab** brings
+  back the same map. Escape with no map up pauses as before.
+- **-** zooms out and **=** zooms in, smoothly while held (the LESS HUD and
+  MORE HUD keys: while a map is up they zoom instead of changing the HUD).
+- The map shows the rooms you have explored: the room you are in and the
+  rooms its open doorways lead to. Saves and quick saves keep them (older saves
+  start from the room you are in). The `dnshowmap` cheat shows the rest.
+- Upstairs and downstairs: the map shows the floor you are on. Floors above
+  your head are left out until you go up; floors below, seen through openings
+  or pits, are drawn darker the deeper they are.
+- Lines: light gray walls, red ledges, darker red stairs and curbs, and a gray
+  edge where an explored room meets one you have not seen yet.
+- Any level gets its map from its own rooms, so new or custom levels have one
+  too. Developer console: `automap` (state, `lines`, `full`, `off`, `zoom N`,
+  `reveal`, `clear`).
+- No gamepad button yet. The map needs the OpenGL renderer and hides while
+  paused. Vanilla has no map.
+
 ### Typed debugging cheats (Modernized)
 
 With mouse capture active, type a code directly - no console or Enter. Codes work
@@ -3269,6 +3299,7 @@ its normal job straight away.
 | `dnunlimited` | Toggle unlimited ammo/charges |
 | `dnupgrade` | Upgrade every weapon (Laser Gatling, Incendiary RPG, HiTemp Flamethrower, plus Desert Eagle, Shotgun and Energy Weapon); weapons picked up later arrive upgraded, and the upgrade stays through saves |
 | `dntlod` | Just for fun: shows "Play Zaxtor's Oblivion!" |
+| `dnshowmap` | Toggle the whole level on the level map (Tab): rooms you have not explored yet are shown dimmed and gray. SHOW MAP: ON / SHOW MAP: OFF; turning it off keeps what you explored |
 
 The three inventory cheats (`dnstuff`, `dninventory`, `dnitems`) treat steroids the same way: a running dose stops and comes back as a full held dose (Modernized portable steroids). Armor and steroids are separate, so the armor grant never changes the steroids.
 

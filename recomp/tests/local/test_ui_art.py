@@ -265,3 +265,30 @@ class MenuCursor(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+@unittest.skipUnless(Image, 'Pillow required')
+class AutomapDukeArt(unittest.TestCase):
+    """D70: Duke's top-down sprite on the level map is the generator's drawing,
+    and the game draws exactly the PNGs (src/ttk/automap_duke_art.inc)."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / 'tools/local'))
+        import draw_automap_duke
+        cls.tool = draw_automap_duke
+        cls.pngs = [Image.open(UI / f'automap/duke-top-{n}.png').convert('RGBA') for n in range(draw_automap_duke.FRAMES)]
+
+    def test_include_matches_pngs(self):
+        self.assertEqual((ROOT / 'src/ttk/automap_duke_art.inc').read_text(), self.tool.inc_text(self.pngs))
+
+    def test_frames_are_square_and_framed(self):
+        for im in self.pngs:
+            self.assertEqual(im.size, (self.tool.SIZE, self.tool.SIZE))
+            # the sprite keeps a clear border so a turned sprite is never clipped
+            self.assertEqual(im.getpixel((0, 0))[3], 0)
+            self.assertEqual(im.getpixel((self.tool.SIZE - 1, self.tool.SIZE - 1))[3], 0)
+
+    def test_walk_frames_differ(self):
+        self.assertNotEqual(self.pngs[1].tobytes(), self.pngs[3].tobytes())
+        self.assertNotEqual(self.pngs[0].tobytes(), self.pngs[1].tobytes())

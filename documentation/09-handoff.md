@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-04 - Closed out: D70 (level map on Tab)
+
+User accepted: the automap is complete and fully playable, with Polymorph and Classic (note 612). After the first play the full map's brief flashes of the 3D view were fixed: ordering slot 0 keeps only HUD-page packets in the full map (near geometry and effects went there too), cross-thread time stamps are compared signed, the map waits for world-free pictures when it opens (and the presenter covers any that still show the world), and the closing fade covers the picture; 0 leaks in 4860 full-map presents at 180 Hz. Framework patch re-exported (presenter check and the `DNTTK_AUTOMAP_PROBE` diagnostic). Filed with it: D70A (follow mode), D70B (pre-rendered Duke sprite), D17BQ (slot-12 room sky gap and lopsided geometry), D56B (power-ups give light, halo review), D19Z9 (gamepad Start closes the pause menu), D19Z10 (silent mouse hover in menus), D22H8 (HOG HEAVEN atomic health under the lava).
+
+## 2026-12-04 - D70 level map on Tab (Needs playtest)
+
+Tab opens a Duke Nukem 3D style level map (Modernized): lines over the view with Duke's top-down sprite at the center, then the full map with the floors in their own textures while play goes on (the world is not drawn under it; the status bar stays), then off; Escape closes a map and the next Tab reopens it; Minus / Equals zoom. Research, design and evidence in note 612. `automap_build.cpp` builds floors and Duke 3D lines from each level's room meshes at its start (nothing per level stored); `automap.cpp` tracks explored rooms (EDuke32's rule; saves keep them in the slot sidecar), `dnshowmap`, and the full map's frame that keeps only the HUD bucket at the status bar's link-up `0x8001fc44`; framework `gl_draw_automap` draws it at the display rate (180 Hz real display: 181 map presents a second; the full map halves GPU load). No new entry hooks, no codegen change. Next: the user's play on the real display.
+
 ## 2026-12-04 - Closed out: D22H7 (crystals in any order)
 
 User accepted after play in TIME TO KILL, OBEY OR DIE and PIG FACTORY (note 611). Any crystal goes into any holder in any order and the portal opens on any full arrangement. `recomp/game.local.toml` gained the entry hook `0x80092DFC`: regenerate on other machines before building (codegen hash unchanged, savestates load).

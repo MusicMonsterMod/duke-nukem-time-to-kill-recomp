@@ -1367,18 +1367,23 @@ index 00000000..5aa02c9a
 +}
 +#endif
 diff --git a/runtime/include/savestate.h b/runtime/include/savestate.h
-index e03a1e4a..be71ec8a 100644
+index e03a1e4a..0507a3fe 100644
 --- a/runtime/include/savestate.h
 +++ b/runtime/include/savestate.h
-@@ -81,11 +81,21 @@ int savestate_write_slot(int slot, const void* data, size_t size);
+@@ -80,12 +80,26 @@ int savestate_write_slot(int slot, const void* data, size_t size);
+ 
  /* 1 if the slot file exists and is non-empty. */
  int savestate_slot_exists(int slot);
- 
++/* Time to Kill D70: the slot of the last load requested (F7, F9, LOAD GAME),
++ * or -1 when the last request was a save or there was none. A title compares
++ * psx_mod_savestate_loads() to know a load was applied. */
++int savestate_last_load_slot(void);
++
 +/* Time to Kill D19S: delete a slot (its file, thumbnail and any leftover
 + * temp file). Refused while a save or load is staged. Returns 1 when the slot
 + * file is gone afterwards (or never existed), 0 when it is still there. */
 +int savestate_delete_slot(int slot);
-+
+ 
  /* Slot file modified time, seconds since the Unix epoch. */
  int savestate_slot_mtime(int slot, int64_t* out_time);
  
@@ -1392,7 +1397,7 @@ index e03a1e4a..be71ec8a 100644
  int savestate_read_thumb(int slot, uint32_t* out_argb,
                           int out_w, int out_h);
  
-@@ -115,6 +125,10 @@ int savestate_request_load_blob_protocol(const void* data, size_t size);
+@@ -115,6 +129,10 @@ int savestate_request_load_blob_protocol(const void* data, size_t size);
  /* 1 while a staged save/load has not yet been consumed by savestate_poll. */
  int savestate_pending(void);
  
@@ -1420,6 +1425,100 @@ index badec733..8ceb2d0e 100644
  
  /* ---- Always-on per-voice event ring. Records KEYON, KEYOFF, voice
   * end-flag-stop and end-flag-loop events with a frame timestamp. Allocated
+diff --git a/runtime/include/ttk_automap.h b/runtime/include/ttk_automap.h
+new file mode 100644
+index 00000000..8505bac4
+--- /dev/null
++++ b/runtime/include/ttk_automap.h
+@@ -0,0 +1,88 @@
++/* Time to Kill D70: the level map (automap), drawn by the OpenGL presenter.
++ *
++ * The title (src/ttk/automap.cpp) owns everything the map shows: the level's
++ * floors and map lines (built once per level from the game's own room meshes),
++ * which rooms are explored, where Duke is and which way the view faces, the
++ * zoom and the mode. The presenter asks for it on every present
++ * (gl_swap_with_osd) and draws it over the picture, under the menu layer and
++ * the HUD overlays, at the display rate.
++ *
++ * Coordinates are the game's world units: x and z across, y down (a smaller y
++ * is higher). The map turns with the view: "up" on screen is the view's
++ * forward direction (fwd_x, fwd_z); right is (fwd_z, -fwd_x).
++ *
++ * Floor vertices are TTK_AUTOMAP_FLOOR_FLOATS floats each, three per triangle:
++ *   x, y, z, u, v (texels), room, r, g, b (0..255, the vertex color the game
++ *   modulates with: 128 is 1.0), clut x, clut y (VRAM pixels), page x, page y
++ *   (VRAM pixels), depth (0 4-bit, 1 8-bit, 2 15-bit), texel limits u0, v0,
++ *   u1, v1 (the polygon's sampled range, as the primitive shader clamps).
++ * Lines are TTK_AUTOMAP_LINE_FLOATS floats each:
++ *   x0, y0, z0, x1, y1, z1, kind (TTK_AUTOMAP_LINE_*), room, other room (-1).
++ * A line of kind FRONTIER is drawn only while room is explored and the other
++ * room is not (Duke 3D draws a two-sided wall only toward an unexplored
++ * sector); the others need room explored (or the reveal-all cheat).
++ */
++#ifndef TTK_AUTOMAP_H
++#define TTK_AUTOMAP_H
++
++#include <stdint.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++#define TTK_AUTOMAP_FLOOR_FLOATS 18
++#define TTK_AUTOMAP_LINE_FLOATS 9
++#define TTK_AUTOMAP_ROOM_WORDS 8   /* 256 rooms, one bit each */
++
++enum { TTK_AUTOMAP_OFF = 0, TTK_AUTOMAP_LINES = 1, TTK_AUTOMAP_FULL = 2 };
++enum { TTK_AUTOMAP_LINE_WALL = 0, TTK_AUTOMAP_LINE_LEDGE = 1, TTK_AUTOMAP_LINE_STEP = 2,
++       TTK_AUTOMAP_LINE_FRONTIER = 3 };
++
++typedef struct TtkAutomapView {
++    int mode;                  /* TTK_AUTOMAP_* (OFF: nothing to draw) */
++    float fade;                /* 0..1 opacity of the whole map (opening and closing) */
++    float cx, cz;              /* the world point at the picture's center (Duke) */
++    float fwd_x, fwd_z;        /* screen up, a unit vector */
++    float half_h;              /* world units from the center to the top edge */
++    float cut_y;               /* floors higher than this (y below it) are not drawn */
++    float ground_y;            /* Duke's floor, for the depth cue */
++    /* Duke's own sprite at the center: frame index into the sheet, facing on
++     * screen (radians clockwise from up) and size in window pixels per
++     * picture height (fraction). */
++    int duke_frame;
++    float duke_angle;
++    float duke_size;
++    uint32_t explored[TTK_AUTOMAP_ROOM_WORDS];
++    int reveal_all;            /* dnshowmap: unexplored rooms drawn too (dimmed) */
++    /* Level geometry; gen changes whenever the arrays do. */
++    uint32_t geo_gen;
++    const float *floors; int floor_verts;
++    const float *lines; int line_count;
++    /* The Duke sprite sheet: frames side by side, ARGB8888, gen changes with it. */
++    uint32_t sprite_gen;
++    const uint32_t *sprite; int sprite_w, sprite_h, sprite_frames;
++    /* FULL: a caption image (the level's era and name), ARGB8888, drawn at
++     * the bottom left of the picture in the game's screen pixels (240 lines to
++     * the picture, three quarters size); gen changes with it. */
++    uint32_t caption_gen;
++    const uint32_t *caption; int caption_w, caption_h;
++    /* FULL: 1 when the game's frames keep only their HUD (the map shows where
++     * the picture has its clear color); 0 when a frame path did not (a death
++     * scene, a scripted view): the map then covers the picture. */
++    int hud_kept;
++} TtkAutomapView;
++
++/* Fills *out and returns 1 when a map is to be drawn this present; 0 draws
++ * nothing. Called on the presenting thread; the pointers stay valid until the
++ * next call. */
++int ttk_automap_view(TtkAutomapView *out);
++/* The presenter's report for diagnostics (automap state): the mode drawn,
++ * the floor triangles and lines it holds. */
++void ttk_automap_presented(int mode, int floors, int lines);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif
 diff --git a/runtime/runtime.cmake b/runtime/runtime.cmake
 index 149a3fdc..48698346 100644
 --- a/runtime/runtime.cmake
@@ -3864,7 +3963,7 @@ index aaf69df7..35e65446 100644
 +#undef X
 +}
 diff --git a/runtime/src/gpu_gl_renderer.c b/runtime/src/gpu_gl_renderer.c
-index d0ccc3d5..d078bcb7 100644
+index d0ccc3d5..3f13092c 100644
 --- a/runtime/src/gpu_gl_renderer.c
 +++ b/runtime/src/gpu_gl_renderer.c
 @@ -1,3 +1,7 @@
@@ -9193,10 +9292,33 @@ index d0ccc3d5..d078bcb7 100644
      if (lx != 0 || ly != 0 || lw != ww || lh != wh) {
          glClearColor(0.f, 0.f, 0.f, 1.f);
          glClear(GL_COLOR_BUFFER_BIT);
-@@ -3905,9 +7352,1641 @@ static void interp_present_source_interval(void) {
+@@ -3905,153 +7352,2698 @@ static void interp_present_source_interval(void) {
      }
  }
  
+-/* Draw one host OSD ARGB image into the default framebuffer at (vx,vy)
+- * in top-left window coordinates (y down). Bitmap is ow×oh; viewport is
+- * dw×dh (may upscale for HiDPI / large windows). */
+-static void gl_draw_osd_image(const uint32_t *px, int ow, int oh,
+-                              int dw, int dh, int vx, int vy, int ww, int wh) {
+-    if (!px || ow <= 0 || oh <= 0 || dw <= 0 || dh <= 0 ||
+-        !s_present_prog || ww <= 0 || wh <= 0)
+-        return;
+-    if (!s_osd_tex) glGenTextures(1, &s_osd_tex);
+-    p_glActiveTexture(PSXGL_TEXTURE0);
+-    glBindTexture(GL_TEXTURE_2D, s_osd_tex);
+-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+-    if (s_osd_tw != ow || s_osd_th != oh) {
+-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, ow, oh, 0,
+-                     GL_BGRA, GL_UNSIGNED_BYTE, px);
+-        s_osd_tw = ow;
+-        s_osd_th = oh;
+-    } else {
+-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, ow, oh,
+-                        GL_BGRA, GL_UNSIGNED_BYTE, px);
 +/* ---- Render replay (Time to Kill D17) ------------------------------------
 + * render_replay.c freezes the guest while a title plugin re-runs the game's
 + * view composition. Everything the GPU can mutate is saved here first and put
@@ -9228,7 +9350,32 @@ index d0ccc3d5..d078bcb7 100644
 +        if (s_rr_row_saved[r]) continue;
 +        memcpy(s_rr_cpu + (size_t)r * VRAM_W, s_vram + (size_t)r * VRAM_W, VRAM_W * sizeof(uint16_t));
 +        s_rr_row_saved[r] = 1; s_rr_row_list[s_rr_cpu_saved++] = (uint16_t)r;
-+    }
+     }
+-    if (vx + dw > ww) dw = ww - vx;
+-    if (vy + dh > wh) dh = wh - vy;
+-    if (dw < 1 || dh < 1) return;
+-    p_glBindFramebuffer(PSXGL_DRAW_FRAMEBUFFER, 0);
+-    glDisable(GL_SCISSOR_TEST);
+-    glDisable(GL_STENCIL_TEST);
+-    glDisable(GL_DEPTH_TEST);
+-    /* host_osd bakes opaque panels (A=0xFF). Do not blend — PSX mode-2
+-     * REVERSE_SUBTRACT left armed across FMV present made toasts solid black. */
+-    glDisable(GL_BLEND);
+-    if (p_glBlendEquationSeparate)
+-        p_glBlendEquationSeparate(PSXGL_FUNC_ADD, PSXGL_FUNC_ADD);
+-    /* GL viewport origin is bottom-left. */
+-    glViewport(vx, wh - vy - dh, dw, dh);
+-    p_glUseProgram(s_present_prog);
+-    p_glUniform1i(s_present_uTex, 0);
+-    present_set_sharp(0, 0, 0, 0, 0);   /* OSD is authored at output res */
+-    /* Host OSD bitmaps are top-down (row 0 = top), same as guest CPU
+-     * present with v_flip=1: uv (0,0)-(1,1). (0,1)-(1,0) was the hold-last
+-     * cancel for already-oriented captures and made toasts upside-down. */
+-    p_glUniform4f(s_present_uUvRect, 0.f, 0.f, 1.f, 1.f);
+-    {
+-        p_glBindVertexArray(s_present_vao);
+-        glDrawArrays(GL_TRIANGLES, 0, 3);
+-        p_glBindVertexArray(0);
 +}
 +void gl_replay_cpu_vram_touch(void) { gl_replay_cpu_vram_touch_rows(0, VRAM_H); }
 +static void rr_cpu_restore(void) {
@@ -9261,9 +9408,44 @@ index d0ccc3d5..d078bcb7 100644
 +    if (s_rr_areas < RR_AREAS) {
 +        s_rr_area_x[s_rr_areas] = s_area_x1; s_rr_area_y[s_rr_areas] = s_area_y1;
 +        s_rr_area_n[s_rr_areas++] = 1;
-+    }
-+}
-+
+     }
+-    p_glUseProgram(0);
+ }
+ 
+-/* Composite host toast + volume bar into the default framebuffer, then swap. */
+-static void gl_swap_with_osd(void) {
+-    if (s_present_prog && s_ctx) {
+-        int ww = 0, wh = 0;
+-        SDL_GL_GetDrawableSize(s_win, &ww, &wh);
+-        if (ww > 0 && wh > 0) {
+-            const uint32_t *px = NULL;
+-            int ow = 0, oh = 0;
+-            /* OSD authored for ~480-tall present; grow with drawable height. */
+-            int ui = wh / 480;
+-            int margin;
+-            if (ui < 1) ui = 1;
+-            if (ui > 8) ui = 8;
+-            margin = 8 * ui;
+-            if (host_osd_image(&px, &ow, &oh) && px)
+-                gl_draw_osd_image(px, ow, oh, ow * ui, oh * ui,
+-                                  margin, margin, ww, wh);
+-            if (host_osd_volume_image(&px, &ow, &oh) && px) {
+-                const int dw = ow * ui, dh = oh * ui;
+-                int vx = (ww > dw + margin) ? (ww - dw - margin) : margin;
+-                int vy = (wh > dh) ? ((wh - dh) / 2) : margin;
+-                gl_draw_osd_image(px, ow, oh, dw, dh, vx, vy, ww, wh);
+-            }
+-            if (psx_rewind_overlay_image(&px, &ow, &oh) && px) {
+-                float slide = psx_rewind_slide();
+-                int dw = ww;
+-                int dh = (wh * oh) / 480;
+-                int vy;
+-                if (dh < 8) dh = oh;
+-                vy = wh - (int)((float)dh * slide + 0.5f);
+-                gl_draw_osd_image(px, ow, oh, dw, dh, 0, vy, ww, wh);
+-            }
+-            if (psx_savestate_menu_overlay_image(&px, &ow, &oh) && px)
+-                gl_draw_osd_image(px, ow, oh, ww, wh, 0, 0, ww, wh);
 +/* Replay presentation (geometry of the last real present + images). */
 +static int    (*s_rp_provider)(const PSXModPresentInfo *info, void *user) = NULL;
 +static void   *s_rp_user = NULL;
@@ -9314,16 +9496,51 @@ index d0ccc3d5..d078bcb7 100644
 +        if (!s_rr_raw_tex) {
 +            s_rr_raw_tex = make_tex(PSXGL_R16UI, VRAM_W, VRAM_H, PSXGL_RED_INTEGER, GL_UNSIGNED_SHORT);
 +            if (!make_fbo(&s_rr_raw_fbo, s_rr_raw_tex, 0)) return 0;
-+        }
+         }
 +        s_rr_scale = S;
 +        s_rr_wide_w = -1;
-+    }
+     }
+-    host_osd_present_done();
+-    /* present_shot (GL backend): the default framebuffer now holds the composed
+-     * frame — display quad fitted to the window, plus OSD — so this is the only
+-     * capture that carries the presented aspect. Buffer-level captures resolve
+-     * before the fit and answer the raw display size instead. Read back before
+-     * the swap; GL rows come out bottom-up, so flip into the PNG. */
+-    {
+-        extern int  present_shot_take(char *out, int n);
+-        extern void present_shot_done(int ok);
+-        char shot_path[512];
+-        if (present_shot_take(shot_path, (int)sizeof(shot_path))) {
+-            int ww = 0, wh = 0;
+-            int wrote = 0;
+-            SDL_GL_GetDrawableSize(s_win, &ww, &wh);
+-            if (ww > 0 && wh > 0) {
+-                uint8_t *rows = (uint8_t *)malloc((size_t)ww * wh * 3);
+-                uint8_t *flip = rows ? (uint8_t *)malloc((size_t)ww * wh * 3) : NULL;
+-                if (rows && flip) {
+-                    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+-                    glReadPixels(0, 0, ww, wh, GL_RGB, GL_UNSIGNED_BYTE, rows);
+-                    for (int y = 0; y < wh; y++)
+-                        memcpy(flip + (size_t)y * ww * 3,
+-                               rows + (size_t)(wh - 1 - y) * ww * 3,
+-                               (size_t)ww * 3);
+-                    FILE *pf = fopen(shot_path, "wb");
+-                    if (pf) {
+-                        wrote = png_write_rgb(pf, flip, (uint32_t)ww, (uint32_t)wh);
+-                        fclose(pf);
+-                    }
+-                }
+-                /* free() tolerates NULL, so both exits are covered. */
+-                free(flip);
+-                free(rows);
+-            }
+-            present_shot_done(wrote);
 +    if (s_rr_wide_w != g_wide_w) {
 +        for (int i = 0; i < WIDE_MAX_SURF; i++) {
 +            if (s_rr_wide_fbo[i]) { gs_delete_fbs(1, &s_rr_wide_fbo[i]); s_rr_wide_fbo[i] = 0; }
 +            if (s_rr_wide_tex[i]) { glDeleteTextures(1, &s_rr_wide_tex[i]); s_rr_wide_tex[i] = 0; }
 +            if (s_rr_wide_rb[i])  { p_glDeleteRenderbuffers(1, &s_rr_wide_rb[i]); s_rr_wide_rb[i] = 0; }
-+        }
+         }
 +        s_rr_wide_w = g_wide_w;
 +    }
 +    for (int i = 0; i < WIDE_MAX_SURF && g_wide_w > 0; i++) {
@@ -9335,11 +9552,30 @@ index d0ccc3d5..d078bcb7 100644
 +        p_glRenderbufferStorage(PSXGL_RENDERBUFFER, PSXGL_DEPTH24_STENCIL8, w, hh);
 +        p_glBindRenderbuffer(PSXGL_RENDERBUFFER, 0);
 +        if (!make_fbo(&s_rr_wide_fbo[i], s_rr_wide_tex[i], s_rr_wide_rb[i])) return 0;
-+    }
+     }
+-    SDL_GL_SwapWindow(s_win);
 +    if (!s_rr_cpu) s_rr_cpu = (uint16_t *)malloc((size_t)VRAM_W * VRAM_H * sizeof(uint16_t));
 +    return s_rr_cpu != NULL;
-+}
-+
+ }
+ 
+-static void present_target_quad(GLuint tex, int tex_w, int tex_h,
+-                                int x, int y, int w, int h, int linear,
+-                                int lx, int ly, int lw, int lh, int v_flip) {
+-    float u0, v0, u1, v1;
+-    p_glBindFramebuffer(PSXGL_FRAMEBUFFER, 0);
+-    glViewport(lx, ly, lw, lh);
+-    p_glActiveTexture(PSXGL_TEXTURE0);
+-    glBindTexture(GL_TEXTURE_2D, tex);
+-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, linear ? GL_LINEAR : GL_NEAREST);
+-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, linear ? GL_LINEAR : GL_NEAREST);
+-    p_glUseProgram(s_present_prog);
+-    p_glUniform1i(s_present_uTex, 0);
+-    /* The rasterized path already renders at the internal scale, so it has no
+-     * low-res source to reconstruct — keep the plain sample. */
+-    present_set_sharp(0, 0, 0, 0, 0);
+-    /* Half-texel inset: with GL_LINEAR, corner-mapped UVs make the outermost
+-     * dest pixels blend the border texel with VRAM outside the content rect
+-     * (visible edge stripe with AA on). Center-mapped UVs keep edge samples
 +static void rr_blit(GLuint src, GLuint dst, int w, int h, GLbitfield bits) {
 +    gs_bind_fb(PSXGL_READ_FRAMEBUFFER, src);
 +    gs_bind_fb(PSXGL_DRAW_FRAMEBUFFER, dst);
@@ -10819,9 +11055,9 @@ index d0ccc3d5..d078bcb7 100644
 +    if (skipped) *skipped = s_rp_skipped;
 +}
 +
- /* Draw one host OSD ARGB image into the default framebuffer at (vx,vy)
-  * in top-left window coordinates (y down). Bitmap is ow×oh; viewport is
-  * dw×dh (may upscale for HiDPI / large windows). */
++/* Draw one host OSD ARGB image into the default framebuffer at (vx,vy)
++ * in top-left window coordinates (y down). Bitmap is ow×oh; viewport is
++ * dw×dh (may upscale for HiDPI / large windows). */
 +/* D53: the security camera frame is soft-edged art scaled to the picture:
 + * blended and filtered linearly while these are set. */
 +static int s_osd_force_alpha = 0, s_osd_linear = 0;
@@ -10832,17 +11068,14 @@ index d0ccc3d5..d078bcb7 100644
 +static void gl_draw_osd_bound(int text_alpha, int dw, int dh, int vx, int vy, int ww, int wh);
 +static uint64_t s_osd_uploads = 0, s_osd_cache_hits = 0;   /* D23Y5 (note 492) */
 +
- static void gl_draw_osd_image(const uint32_t *px, int ow, int oh,
-                               int dw, int dh, int vx, int vy, int ww, int wh) {
-     if (!px || ow <= 0 || oh <= 0 || dw <= 0 || dh <= 0 ||
-@@ -3916,10 +8995,58 @@ static void gl_draw_osd_image(const uint32_t *px, int ow, int oh,
-     if (!s_osd_tex) glGenTextures(1, &s_osd_tex);
-     p_glActiveTexture(PSXGL_TEXTURE0);
-     glBindTexture(GL_TEXTURE_2D, s_osd_tex);
--    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
--    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
--    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
--    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++static void gl_draw_osd_image(const uint32_t *px, int ow, int oh,
++                              int dw, int dh, int vx, int vy, int ww, int wh) {
++    if (!px || ow <= 0 || oh <= 0 || dw <= 0 || dh <= 0 ||
++        !s_present_prog || ww <= 0 || wh <= 0)
++        return;
++    if (!s_osd_tex) glGenTextures(1, &s_osd_tex);
++    p_glActiveTexture(PSXGL_TEXTURE0);
++    glBindTexture(GL_TEXTURE_2D, s_osd_tex);
 +    /* Time to Kill D23Y5 (note 492): each OSD image source (the crosshair,
 +     * the level stats, the inventory strip, messages: several every
 +     * present) keeps its own texture and a copy of the pixels it holds; an
@@ -10895,15 +11128,15 @@ index d0ccc3d5..d078bcb7 100644
 +        gl_draw_osd_bound(s_osd_force_alpha || e->alpha, dw, dh, vx, vy, ww, wh);
 +        return;
 +    }
-     if (s_osd_tw != ow || s_osd_th != oh) {
-         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, ow, oh, 0,
-                      GL_BGRA, GL_UNSIGNED_BYTE, px);
-@@ -3929,21 +9056,61 @@ static void gl_draw_osd_image(const uint32_t *px, int ow, int oh,
-         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, ow, oh,
-                         GL_BGRA, GL_UNSIGNED_BYTE, px);
-     }
--    if (vx + dw > ww) dw = ww - vx;
--    if (vy + dh > wh) dh = wh - vy;
++    if (s_osd_tw != ow || s_osd_th != oh) {
++        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, ow, oh, 0,
++                     GL_BGRA, GL_UNSIGNED_BYTE, px);
++        s_osd_tw = ow;
++        s_osd_th = oh;
++    } else {
++        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, ow, oh,
++                        GL_BGRA, GL_UNSIGNED_BYTE, px);
++    }
 +    s_osd_uploads++;
 +    gl_draw_osd_bound(s_osd_force_alpha || host_osd_text_has_alpha(px), dw, dh, vx, vy, ww, wh);
 +}
@@ -10939,14 +11172,7 @@ index d0ccc3d5..d078bcb7 100644
 +        if (vx + dw > ww) dw = ww - vx;
 +        if (vy + dh > wh) dh = wh - vy;
 +    }
-     if (dw < 1 || dh < 1) return;
--    p_glBindFramebuffer(PSXGL_DRAW_FRAMEBUFFER, 0);
--    glDisable(GL_SCISSOR_TEST);
--    glDisable(GL_STENCIL_TEST);
--    glDisable(GL_DEPTH_TEST);
--    /* host_osd bakes opaque panels (A=0xFF). Do not blend — PSX mode-2
--     * REVERSE_SUBTRACT left armed across FMV present made toasts solid black. */
--    glDisable(GL_BLEND);
++    if (dw < 1 || dh < 1) return;
 +    gs_bind_fb(PSXGL_DRAW_FRAMEBUFFER, 0);
 +    gs_disable(GL_SCISSOR_TEST);
 +    gs_disable(GL_STENCIL_TEST);
@@ -10961,23 +11187,20 @@ index d0ccc3d5..d078bcb7 100644
 +        gs_enable(GL_BLEND);
 +        p_glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 +    } else gs_disable(GL_BLEND);
-     if (p_glBlendEquationSeparate)
-         p_glBlendEquationSeparate(PSXGL_FUNC_ADD, PSXGL_FUNC_ADD);
-     /* GL viewport origin is bottom-left. */
-     glViewport(vx, wh - vy - dh, dw, dh);
--    p_glUseProgram(s_present_prog);
++    if (p_glBlendEquationSeparate)
++        p_glBlendEquationSeparate(PSXGL_FUNC_ADD, PSXGL_FUNC_ADD);
++    /* GL viewport origin is bottom-left. */
++    glViewport(vx, wh - vy - dh, dw, dh);
 +    gs_use_prog(s_present_prog);
-     p_glUniform1i(s_present_uTex, 0);
-     present_set_sharp(0, 0, 0, 0, 0);   /* OSD is authored at output res */
-     /* Host OSD bitmaps are top-down (row 0 = top), same as guest CPU
-@@ -3951,19 +9118,269 @@ static void gl_draw_osd_image(const uint32_t *px, int ow, int oh,
-      * cancel for already-oriented captures and made toasts upside-down. */
-     p_glUniform4f(s_present_uUvRect, 0.f, 0.f, 1.f, 1.f);
-     {
--        p_glBindVertexArray(s_present_vao);
++    p_glUniform1i(s_present_uTex, 0);
++    present_set_sharp(0, 0, 0, 0, 0);   /* OSD is authored at output res */
++    /* Host OSD bitmaps are top-down (row 0 = top), same as guest CPU
++     * present with v_flip=1: uv (0,0)-(1,1). (0,1)-(1,0) was the hold-last
++     * cancel for already-oriented captures and made toasts upside-down. */
++    p_glUniform4f(s_present_uUvRect, 0.f, 0.f, 1.f, 1.f);
++    {
 +        gs_bind_vao(s_present_vao);
-         glDrawArrays(GL_TRIANGLES, 0, 3);
--        p_glBindVertexArray(0);
++        glDrawArrays(GL_TRIANGLES, 0, 3);
 +        gs_bind_vao(0);
 +    }
 +    gs_use_prog(0);
@@ -11026,8 +11249,7 @@ index d0ccc3d5..d078bcb7 100644
 +        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 +        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 +        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, texel);
-     }
--    p_glUseProgram(0);
++    }
 +    gs_bind_fb(PSXGL_DRAW_FRAMEBUFFER, 0);
 +    gs_disable(GL_SCISSOR_TEST);
 +    gs_disable(GL_STENCIL_TEST);
@@ -11052,9 +11274,9 @@ index d0ccc3d5..d078bcb7 100644
 +    p_glBlendFuncSeparate(old_src_rgb, old_dst_rgb, old_src_alpha, old_dst_alpha);
 +    gs_disable(GL_BLEND);
 +    ++s_tint_drawn;
- }
- 
- /* Composite host toast + volume bar into the default framebuffer, then swap. */
++}
++
++/* Composite host toast + volume bar into the default framebuffer, then swap. */
 +extern int ttk_aim_crosshair_image(const uint32_t**,int*,int*);
 +extern int ttk_security_overlay_piece(int,const uint32_t**,int*,int*,int*,int*);
 +extern int ttk_menu_thumb_image(const uint32_t**,int*,int*,float*);
@@ -11231,26 +11453,427 @@ index d0ccc3d5..d078bcb7 100644
 +    s_ml_draws++; s_ml_tris += (uint64_t)n;
 +}
 +
- static void gl_swap_with_osd(void) {
++/* Time to Kill D70: the level map (ttk_automap.h; the title's automap.cpp
++ * owns its data). Drawn on every present, over the picture and under the menu
++ * layer and the HUD overlays, into an image of the picture's size with a depth
++ * buffer, then laid over the picture:
++ * - floors (the full map; the lines map draws them into depth only, so a line
++ *   under another floor stays hidden) as the primitive shader samples a PS1
++ *   texture (page, CLUT, 4/8/15-bit, texel 0 transparent, the polygon's
++ *   texel limits), modulated by the vertex color (128 = 1.0), seen from
++ *   above with an orthographic projection: depth is the height, a floor over
++ *   the cut (the next story up) falls past the near plane and is clipped;
++ *   zoomed out, four taps per pixel keep the textures from shimmering;
++ * - lines, each a quad expanded in the vertex shader from its two ends
++ *   (static buffer), antialiased, with a dark rim over the live view;
++ * - Duke's own sprite at the center.
++ * In the full map the frame's ordering table kept only the HUD (automap.cpp),
++ * so the picture is its clear color but for it: the map shows wherever the
++ * picture has that color (its top-left corner's), and the status bar stays on top. */
++#include "ttk_automap.h"
++static GLuint s_am_fprog = 0, s_am_lprog = 0, s_am_sprog = 0, s_am_cprog = 0;
++static GLuint s_am_fvao = 0, s_am_fvbo = 0, s_am_lvao = 0, s_am_lvbo = 0, s_am_qvao = 0, s_am_qvbo = 0;
++static GLuint s_am_tex = 0, s_am_fbo = 0, s_am_rb = 0, s_am_pic = 0, s_am_sprite = 0;
++static int s_am_w = 0, s_am_h = 0, s_am_pw = 0, s_am_ph = 0, s_am_failed = 0, s_am_floor_n = 0, s_am_line_n = 0;
++static uint32_t s_am_geo = 0, s_am_sprite_gen = 0;
++static int s_am_drawn_mode = 0;   /* this present: 0 none, else the mode drawn */
++static GLint s_am_f_u[12], s_am_l_u[12], s_am_s_u[6], s_am_c_u[6];
++static const char *AM_FVS =
++    "#version 330\n"
++    "layout(location=0) in vec3 a_pos; layout(location=1) in vec3 a_uvr; layout(location=2) in vec3 a_col;\n"
++    "layout(location=3) in vec4 a_tex; layout(location=4) in float a_depth; layout(location=5) in vec4 a_lim;\n"
++    "uniform vec2 u_c; uniform vec2 u_f; uniform vec2 u_s; uniform float u_cut; uniform float u_range;\n"
++    "noperspective out vec2 v_uv; flat out ivec4 v_tex; flat out int v_depth; flat out ivec4 v_lim; out vec3 v_col; flat out int v_room; out float v_y;\n"
++    "void main(){ vec2 d = a_pos.xz - u_c; vec2 r = vec2(u_f.y, -u_f.x);\n"
++    "  gl_Position = vec4(dot(d, r) * u_s.x, dot(d, u_f) * u_s.y, (a_pos.y - u_cut) / u_range * 2.0 - 1.0, 1.0);\n"
++    "  v_uv = a_uvr.xy; v_room = int(a_uvr.z + 0.5); v_col = a_col / 128.0; v_tex = ivec4(a_tex + 0.5); v_depth = int(a_depth + 0.5);\n"
++    "  v_lim = ivec4(a_lim + 0.5); v_y = a_pos.y; }\n";
++#define AM_ROOMS_GLSL \
++    "uniform ivec4 u_rev0; uniform ivec4 u_rev1; uniform int u_revall;\n" \
++    "int explored(int room){ if (room < 0 || room > 255) return 0; int w = room >> 5; ivec4 q = w < 4 ? u_rev0 : u_rev1; int k = w & 3;\n" \
++    "  int v = k == 0 ? q.x : k == 1 ? q.y : k == 2 ? q.z : q.w; return (v >> (room & 31)) & 1; }\n"
++static const char *AM_FFS =
++    "#version 330\n"
++    "noperspective in vec2 v_uv; flat in ivec4 v_tex; flat in int v_depth; flat in ivec4 v_lim; in vec3 v_col; flat in int v_room; in float v_y;\n"
++    "uniform usampler2D u_vram; uniform float u_ground; uniform int u_depthonly;\n"
++    AM_ROOMS_GLSL
++    "out vec4 frag;\n"
++    "int vram(int x, int y){ return int(texelFetch(u_vram, ivec2(x & 1023, y & 511), 0).r); }\n"
++    "int texel(int u, int v){ u = clamp(u & 255, v_lim.x, v_lim.z); v = clamp(v & 255, v_lim.y, v_lim.w);\n"
++    "  if (v_depth == 0) { int px = vram(v_tex.z + (u >> 2), v_tex.w + v); return vram(v_tex.x + ((px >> ((u & 3) * 4)) & 15), v_tex.y); }\n"
++    "  if (v_depth == 1) { int px = vram(v_tex.z + (u >> 1), v_tex.w + v); return vram(v_tex.x + ((px >> ((u & 1) * 8)) & 255), v_tex.y); }\n"
++    "  return vram(v_tex.z + u, v_tex.w + v); }\n"
++    "vec4 tap(vec2 uv){ int t = texel(int(floor(uv.x)), int(floor(uv.y))); if (t == 0) return vec4(0.0);\n"
++    "  return vec4(float(t & 31), float((t >> 5) & 31), float((t >> 10) & 31), 31.0) / 31.0; }\n"
++    "void main(){\n"
++    "  int seen = explored(v_room); if (seen == 0 && u_revall == 0) discard;\n"
++    "  vec2 dx = dFdx(v_uv), dy = dFdy(v_uv); float fp = max(length(dx), length(dy));\n"
++    "  vec4 t;\n"
++    "  if (fp > 1.25) t = (tap(v_uv + 0.25 * dx + 0.125 * dy) + tap(v_uv - 0.25 * dx - 0.125 * dy) + tap(v_uv + 0.125 * dx - 0.25 * dy) + tap(v_uv - 0.125 * dx + 0.25 * dy)) * 0.25;\n"
++    "  else t = tap(v_uv);\n"
++    "  if (t.a < 0.5) discard;\n"
++    "  if (u_depthonly != 0) { frag = vec4(0.0); return; }\n"
++    "  vec3 c = clamp(t.rgb / t.a * v_col, 0.0, 1.0);\n"
++    "  float below = v_y - u_ground; c *= clamp(1.0 - below / 7000.0, 0.3, 1.0);\n"
++    "  if (seen == 0) { float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 0.25) * 0.5; }\n"
++    "  frag = vec4(c, 1.0); }\n";
++static const char *AM_LVS =
++    "#version 330\n"
++    "layout(location=0) in vec3 a_p0; layout(location=1) in vec3 a_p1; layout(location=2) in vec2 a_corner; layout(location=3) in vec3 a_kind;\n"
++    "uniform vec2 u_c; uniform vec2 u_f; uniform vec2 u_s; uniform float u_cut; uniform float u_range; uniform vec2 u_px; uniform float u_w;\n"
++    "out float v_d; flat out float v_hw; flat out int v_kind; flat out int v_room; flat out int v_room2; out float v_y;\n"
++    "vec2 proj(vec3 p){ vec2 d = p.xz - u_c; return vec2(dot(d, vec2(u_f.y, -u_f.x)) * u_s.x, dot(d, u_f) * u_s.y) * u_px; }\n"
++    "void main(){ v_kind = int(a_kind.x + 0.5); v_room = int(a_kind.y + 0.5); v_room2 = int(floor(a_kind.z + 0.5));\n"
++    "  float w = v_kind == 0 ? u_w : v_kind == 1 ? u_w : v_kind == 2 ? u_w * 0.7 : u_w * 0.75;\n"
++    "  vec2 s0 = proj(a_p0), s1 = proj(a_p1); vec2 dir = s1 - s0; float ln = length(dir); dir = ln > 1e-4 ? dir / ln : vec2(1.0, 0.0);\n"
++    "  vec2 n = vec2(-dir.y, dir.x); float hw = w * 0.5 + 1.0;\n"
++    "  vec2 p = mix(s0, s1, a_corner.x) + n * a_corner.y * hw + dir * (a_corner.x * 2.0 - 1.0) * w * 0.5;\n"
++    "  float y = mix(a_p0.y, a_p1.y, a_corner.x); v_y = y;\n"
++    "  gl_Position = vec4(p / u_px, (y - 48.0 - u_cut) / u_range * 2.0 - 1.0, 1.0);\n"
++    "  v_d = a_corner.y * hw; v_hw = w * 0.5; }\n";
++static const char *AM_LFS =
++    "#version 330\n"
++    "in float v_d; flat in float v_hw; flat in int v_kind; flat in int v_room; flat in int v_room2; in float v_y;\n"
++    "uniform float u_ground; uniform int u_rim;\n"
++    AM_ROOMS_GLSL
++    "out vec4 frag;\n"
++    "void main(){\n"
++    "  int a = explored(v_room);\n"
++    "  if (v_kind == 3) { if (u_revall != 0 || a == 0 || explored(v_room2) != 0) discard; }\n"
++    "  else if (a == 0 && u_revall == 0) discard;\n"
++    "  vec3 c = v_kind == 0 ? vec3(0.78, 0.76, 0.79) : v_kind == 1 ? vec3(0.86, 0.22, 0.17) : v_kind == 2 ? vec3(0.62, 0.20, 0.16) : vec3(0.52, 0.52, 0.56);\n"
++    "  float below = v_y - u_ground; c *= clamp(1.0 - below / 7000.0, 0.35, 1.0);\n"
++    "  if (a == 0) c *= 0.45;\n"
++    "  float d = abs(v_d);\n"
++    "  float core = clamp(v_hw + 0.5 - d, 0.0, 1.0);\n"
++    "  float alpha = core;\n"
++    "  if (u_rim != 0) { float outer = clamp(v_hw + 1.5 - d, 0.0, 1.0); c = mix(vec3(0.02, 0.02, 0.03), c, core); alpha = outer; }\n"
++    "  if (alpha <= 0.0) discard;\n"
++    "  frag = vec4(c * alpha, alpha); }\n";
++static const char *AM_SVS =
++    "#version 330\n"
++    "layout(location=0) in vec2 a_q;\n"
++    "uniform vec2 u_half; uniform vec2 u_rot; uniform vec4 u_frame;\n"
++    "out vec2 v_uv;\n"
++    "void main(){ vec2 q = a_q * 2.0 - 1.0; vec2 p = vec2(q.x * u_rot.x + q.y * u_rot.y, -q.x * u_rot.y + q.y * u_rot.x);\n"
++    "  gl_Position = vec4(p * u_half, 0.0, 1.0); v_uv = vec2(mix(u_frame.x, u_frame.z, a_q.x), mix(u_frame.w, u_frame.y, a_q.y)); }\n";
++static const char *AM_SFS =
++    "#version 330\n"
++    "in vec2 v_uv; uniform sampler2D u_tex; out vec4 frag;\n"
++    "void main(){ vec4 t = texture(u_tex, v_uv); frag = vec4(t.rgb * t.a, t.a); }\n";
++/* Composite: the map over the picture. Lines (u_full 0): premultiplied over.
++ * Full: the map where the picture is black (its HUD stays). */
++/* Full (u_full 1): the vertex shader also checks the picture itself, on a
++ * grid over its middle (no HUD there): a picture still showing the world (the
++ * frames just after the map opens, before frames drawn without the world reach
++ * the screen, or any path that keeps it) is covered by the map, HUD and all,
++ * instead of keyed. Six vertices, 48 fetches each. */
++#define AM_GRID_X 8
++#define AM_GRID_Y 6
++static const char *AM_CVS =
++    "#version 330\n"
++    "layout(location=0) in vec2 a_q; out vec2 v_uv; flat out int v_world;\n"
++    "uniform sampler2D u_pic; uniform int u_full;\n"
++    "void main(){ v_uv = a_q; gl_Position = vec4(a_q * 2.0 - 1.0, 0.0, 1.0);\n"
++    "  v_world = 0; if (u_full != 1) return;\n"
++    "  ivec2 sz = textureSize(u_pic, 0); vec3 bg = texelFetch(u_pic, ivec2(2, sz.y - 3), 0).rgb; int n = 0;\n"
++    "  for (int j = 0; j < 6; j++) for (int i = 0; i < 8; i++) {\n"
++    "    ivec2 q = ivec2(sz.x * (10 + i * 80 / 7) / 100, sz.y * (30 + j * 40 / 5) / 100);\n"
++    "    vec3 d = abs(texelFetch(u_pic, q, 0).rgb - bg); if (max(d.r, max(d.g, d.b)) >= 2.5 / 255.0) n++; }\n"
++    "  v_world = n >= 3 ? 1 : 0; }\n";
++static const char *AM_CFS =
++    "#version 330\n"
++    "in vec2 v_uv; flat in int v_world; uniform sampler2D u_map; uniform sampler2D u_pic; uniform int u_full; uniform float u_fade; out vec4 frag;\n"
++    "void main(){ vec4 m = texture(u_map, v_uv);\n"
++    "  if (u_full == 0) { frag = m * u_fade; return; }\n"
++    "  vec3 p = texture(u_pic, v_uv).rgb;\n"
++    /* The emptied frame is the level's clear color (black, or a fog color such
++     * as PIG FACTORY's olive): its top-left corner, which no HUD covers. */
++    "  vec3 bg = texelFetch(u_pic, ivec2(2, textureSize(u_pic, 0).y - 3), 0).rgb;\n"
++    "  vec3 dd = abs(p - bg); float key = u_full == 2 || v_world != 0 || max(dd.r, max(dd.g, dd.b)) < 2.5 / 255.0 ? 1.0 : 0.0;\n"
++    "  vec3 c = mix(p, m.rgb, key); frag = vec4(mix(p, c, u_fade), 1.0); }\n";
++static GLuint am_build(const char *vs, const char *fs, GLint *u, const char *const *names, int n) {
++    GLuint p = build_program(vs, fs);
++    if (!p) return 0;
++    for (int i = 0; i < n; i++) u[i] = p_glGetUniformLocation(p, names[i]);
++    return p;
++}
++/* D70 diagnostic (DNTTK_AUTOMAP_PROBE=dir): in the full map, counts the
++ * picture's pixels in its middle band (no HUD there) that are not the clear
++ * color, i.e. world drawn under the map, and writes the first leaking
++ * pictures there as PPM. */
++static void am_probe(int x, int y, int w, int h, int hud_kept, float fade) {
++    static int init = 0; static const char *dir = NULL; static unsigned long frames = 0, leaks = 0, written = 0;
++    if (!init) { init = 1; dir = getenv("DNTTK_AUTOMAP_PROBE"); if (dir && !*dir) dir = NULL; }
++    if (!dir || !hud_kept || w <= 0 || h <= 0) return;
++    unsigned char *px = (unsigned char *)malloc((size_t)w * h * 4);
++    if (!px) return;
++    glReadPixels(x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px);
++    const unsigned char *bg = px + ((size_t)(h - 3) * w + 2) * 4;
++    unsigned long n = 0;
++    for (int r = h * 30 / 100; r < h * 70 / 100; r++)
++        for (int c = w * 10 / 100; c < w * 90 / 100; c++) {
++            const unsigned char *q = px + ((size_t)r * w + c) * 4;
++            if (abs(q[0] - bg[0]) > 2 || abs(q[1] - bg[1]) > 2 || abs(q[2] - bg[2]) > 2) n++;
++        }
++    int grid = 0;
++    for (int j = 0; j < AM_GRID_Y; j++) for (int i = 0; i < AM_GRID_X; i++) {
++        const int c = w * (10 + i * 80 / 7) / 100, r = h * (30 + j * 40 / 5) / 100;   /* the shader's grid, rows from the bottom */
++        const unsigned char *q = px + ((size_t)r * w + c) * 4;
++        if (abs(q[0] - bg[0]) > 2 || abs(q[1] - bg[1]) > 2 || abs(q[2] - bg[2]) > 2) grid++;
++    }
++    static unsigned long covered = 0;
++    if (grid >= 3) { covered++; if (covered <= 300) fprintf(stderr, "[automap-cover] frame %lu grid %d n %lu at %u\n", frames + 1, grid, n, (unsigned)SDL_GetTicks()); n = 0; }
++    frames++;
++    if (n > 20) {
++        leaks++;
++        if (written < 12) {
++            char path[512]; snprintf(path, sizeof path, "%s/leak-%02lu-f%lu-n%lu-fade%03d.ppm", dir, written, frames, n, (int)(fade * 100.f));
++            FILE *f = fopen(path, "wb");
++            if (f) { fprintf(f, "P6 %d %d 255\n", w, h);
++                for (int r = h - 1; r >= 0; r--) for (int c = 0; c < w; c++) fwrite(px + ((size_t)r * w + c) * 4, 1, 3, f);
++                fclose(f); written++; }
++        }
++    }
++    if ((frames % 180) == 0) fprintf(stderr, "[automap-probe] frames %lu covered %lu leaks %lu\n", frames, covered, leaks);
++    free(px);
++}
++static void gl_draw_automap(int ww, int wh) {
++    s_am_drawn_mode = 0;
++    if (s_am_failed) return;
++    TtkAutomapView v;
++    if (!ttk_automap_view(&v) || v.mode == TTK_AUTOMAP_OFF || !v.floors || v.floor_verts <= 0) return;
++    int lx, ly, lw, lh;
++    if (s_pic_valid) { lx = s_pic_lx; ly = s_pic_ly; lw = s_pic_lw; lh = s_pic_lh; }
++    else letterbox_rect(ww, wh, &lx, &ly, &lw, &lh);
++    if (lw <= 0 || lh <= 0) return;
++    static const char *const fn[] = {"u_c", "u_f", "u_s", "u_cut", "u_range", "u_vram", "u_ground", "u_depthonly", "u_rev0", "u_rev1", "u_revall"};
++    static const char *const ln[] = {"u_c", "u_f", "u_s", "u_cut", "u_range", "u_px", "u_w", "u_ground", "u_rim", "u_rev0", "u_rev1", "u_revall"};
++    static const char *const sn[] = {"u_half", "u_rot", "u_frame", "u_tex"};
++    static const char *const cn[] = {"u_map", "u_pic", "u_full", "u_fade"};
++    if (!s_am_fprog) {
++        s_am_fprog = am_build(AM_FVS, AM_FFS, s_am_f_u, fn, 11);
++        s_am_lprog = am_build(AM_LVS, AM_LFS, s_am_l_u, ln, 12);
++        s_am_sprog = am_build(AM_SVS, AM_SFS, s_am_s_u, sn, 4);
++        s_am_cprog = am_build(AM_CVS, AM_CFS, s_am_c_u, cn, 4);
++        if (!s_am_fprog || !s_am_lprog || !s_am_sprog || !s_am_cprog) { s_am_failed = 1; return; }
++        p_glGenVertexArrays(1, &s_am_fvao); p_glGenBuffers(1, &s_am_fvbo);
++        gs_bind_vao(s_am_fvao); p_glBindBuffer(PSXGL_ARRAY_BUFFER, s_am_fvbo);
++        {   /* x y z | u v room | r g b | clut x y, page x y | depth | limits */
++            static const int off[6] = {0, 3, 6, 9, 13, 14}, cnt[6] = {3, 3, 3, 4, 1, 4};
++            for (int a = 0; a < 6; a++) {
++                p_glEnableVertexAttribArray((GLuint)a);
++                p_glVertexAttribPointer((GLuint)a, cnt[a], GL_FLOAT, GL_FALSE, TTK_AUTOMAP_FLOOR_FLOATS * sizeof(float), (const void *)(uintptr_t)(off[a] * sizeof(float)));
++            }
++        }
++        p_glGenVertexArrays(1, &s_am_lvao); p_glGenBuffers(1, &s_am_lvbo);
++        gs_bind_vao(s_am_lvao); p_glBindBuffer(PSXGL_ARRAY_BUFFER, s_am_lvbo);
++        {   /* per vertex: p0 (3), p1 (3), corner (end, side), kind room room2 = 11 floats */
++            static const int off[4] = {0, 3, 6, 8}, cnt[4] = {3, 3, 2, 3};
++            for (int a = 0; a < 4; a++) {
++                p_glEnableVertexAttribArray((GLuint)a);
++                p_glVertexAttribPointer((GLuint)a, cnt[a], GL_FLOAT, GL_FALSE, 11 * sizeof(float), (const void *)(uintptr_t)(off[a] * sizeof(float)));
++            }
++        }
++        p_glGenVertexArrays(1, &s_am_qvao); p_glGenBuffers(1, &s_am_qvbo);
++        gs_bind_vao(s_am_qvao); p_glBindBuffer(PSXGL_ARRAY_BUFFER, s_am_qvbo);
++        {
++            static const float q[12] = {0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1};
++            p_glBufferData(PSXGL_ARRAY_BUFFER, sizeof q, q, 0x88E4 /* GL_STATIC_DRAW */);
++            p_glEnableVertexAttribArray(0);
++            p_glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (const void *)0);
++        }
++        gs_bind_vao(0);
++        s_am_geo = v.geo_gen - 1;
++        s_am_sprite_gen = v.sprite_gen - 1;
++    }
++    if (v.geo_gen != s_am_geo) {
++        p_glBindBuffer(PSXGL_ARRAY_BUFFER, s_am_fvbo);
++        p_glBufferData(PSXGL_ARRAY_BUFFER, (GLsizeiptr)((size_t)v.floor_verts * TTK_AUTOMAP_FLOOR_FLOATS * sizeof(float)), v.floors, 0x88E4 /* GL_STATIC_DRAW */);
++        s_am_floor_n = v.floor_verts;
++        s_am_line_n = 0;
++        if (v.lines && v.line_count > 0) {
++            float *lv = (float *)malloc((size_t)v.line_count * 6 * 11 * sizeof(float));
++            if (lv) {
++                static const float corner[6][2] = {{0, -1}, {1, -1}, {1, 1}, {0, -1}, {1, 1}, {0, 1}};
++                float *o = lv;
++                for (int i = 0; i < v.line_count; i++) {
++                    const float *L = v.lines + (size_t)i * TTK_AUTOMAP_LINE_FLOATS;
++                    for (int k = 0; k < 6; k++) {
++                        memcpy(o, L, 6 * sizeof(float)); o += 6;
++                        *o++ = corner[k][0]; *o++ = corner[k][1];
++                        *o++ = L[6]; *o++ = L[7]; *o++ = L[8];
++                    }
++                }
++                p_glBindBuffer(PSXGL_ARRAY_BUFFER, s_am_lvbo);
++                p_glBufferData(PSXGL_ARRAY_BUFFER, (GLsizeiptr)((size_t)v.line_count * 6 * 11 * sizeof(float)), lv, 0x88E4 /* GL_STATIC_DRAW */);
++                s_am_line_n = v.line_count;
++                free(lv);
++            }
++        }
++        s_am_geo = v.geo_gen;
++    }
++    if (v.sprite && v.sprite_gen != s_am_sprite_gen) {
++        if (!s_am_sprite) glGenTextures(1, &s_am_sprite);
++        glBindTexture(GL_TEXTURE_2D, s_am_sprite);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
++        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, v.sprite_w, v.sprite_h, 0, GL_BGRA, GL_UNSIGNED_BYTE, v.sprite);
++        s_am_sprite_gen = v.sprite_gen;
++    }
++    if (!s_am_tex || s_am_w != lw || s_am_h != lh) {
++        if (s_am_fbo) { gs_delete_fbs(1, &s_am_fbo); s_am_fbo = 0; }
++        if (s_am_tex) glDeleteTextures(1, &s_am_tex);
++        if (!s_am_rb) p_glGenRenderbuffers(1, &s_am_rb);
++        p_glBindRenderbuffer(PSXGL_RENDERBUFFER, s_am_rb);
++        p_glRenderbufferStorage(PSXGL_RENDERBUFFER, PSXGL_DEPTH24_STENCIL8, lw, lh);
++        s_am_tex = make_tex(GL_RGBA8, lw, lh, GL_RGBA, GL_UNSIGNED_BYTE);
++        if (!s_am_tex || !make_fbo(&s_am_fbo, s_am_tex, s_am_rb)) { s_am_failed = 1; return; }
++        s_am_w = lw; s_am_h = lh;
++    }
++    /* The raw VRAM mirror must hold what was drawn into VRAM too. */
++    if (s_pack_dirty.set) { flush_flat_batch(); flush_tex_batch(); pack_flush(); }
++    const int full = v.mode == TTK_AUTOMAP_FULL;
++    const float sy = 1.f / (v.half_h > 1.f ? v.half_h : 1.f), sx = sy * (float)lh / (float)lw;
++    const float range = 60000.f;
++    gs_bind_fb(PSXGL_FRAMEBUFFER, s_am_fbo);
++    glViewport(0, 0, lw, lh);
++    gs_disable(GL_SCISSOR_TEST); gs_disable(GL_STENCIL_TEST); gs_disable(GL_BLEND); gs_disable(GL_CULL_FACE);
++    glClearColor(0.f, 0.f, 0.f, full ? 1.f : 0.f);
++    glDepthMask(GL_TRUE);
++    glClearDepth(1.0);
++    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
++    gs_enable(GL_DEPTH_TEST);
++    glDepthFunc(GL_LEQUAL);
++    /* Floors: colored in the full map, depth only under the lines over the view. */
++    gs_use_prog(s_am_fprog);
++    p_glUniform2f(s_am_f_u[0], v.cx, v.cz);
++    p_glUniform2f(s_am_f_u[1], v.fwd_x, v.fwd_z);
++    p_glUniform2f(s_am_f_u[2], sx, sy);
++    p_glUniform1f(s_am_f_u[3], v.cut_y);
++    p_glUniform1f(s_am_f_u[4], range);
++    p_glUniform1i(s_am_f_u[5], 1);
++    p_glUniform1f(s_am_f_u[6], v.ground_y);
++    p_glUniform1i(s_am_f_u[7], full ? 0 : 1);
++    p_glUniform4i(s_am_f_u[8], (int)v.explored[0], (int)v.explored[1], (int)v.explored[2], (int)v.explored[3]);
++    p_glUniform4i(s_am_f_u[9], (int)v.explored[4], (int)v.explored[5], (int)v.explored[6], (int)v.explored[7]);
++    p_glUniform1i(s_am_f_u[10], v.reveal_all);
++    p_glActiveTexture(PSXGL_TEXTURE0 + 1);
++    glBindTexture(GL_TEXTURE_2D, s_raw_tex);
++    p_glActiveTexture(PSXGL_TEXTURE0);
++    if (!full) glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
++    gs_bind_vao(s_am_fvao);
++    glDrawArrays(GL_TRIANGLES, 0, s_am_floor_n);
++    if (!full) glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
++    /* Lines, antialiased, over their floors (depth tested, not written). */
++    const float ui = (float)lh / 1080.f;
++    if (s_am_line_n > 0) {
++        glDepthMask(GL_FALSE);
++        gs_enable(GL_BLEND);
++        p_glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
++        gs_use_prog(s_am_lprog);
++        p_glUniform2f(s_am_l_u[0], v.cx, v.cz);
++        p_glUniform2f(s_am_l_u[1], v.fwd_x, v.fwd_z);
++        p_glUniform2f(s_am_l_u[2], sx, sy);
++        p_glUniform1f(s_am_l_u[3], v.cut_y);
++        p_glUniform1f(s_am_l_u[4], range);
++        p_glUniform2f(s_am_l_u[5], (float)lw * 0.5f, (float)lh * 0.5f);
++        p_glUniform1f(s_am_l_u[6], (full ? 1.6f : 2.0f) * (ui > 0.6f ? ui : 0.6f));
++        p_glUniform1f(s_am_l_u[7], v.ground_y);
++        p_glUniform1i(s_am_l_u[8], full ? 0 : 1);
++        p_glUniform4i(s_am_l_u[9], (int)v.explored[0], (int)v.explored[1], (int)v.explored[2], (int)v.explored[3]);
++        p_glUniform4i(s_am_l_u[10], (int)v.explored[4], (int)v.explored[5], (int)v.explored[6], (int)v.explored[7]);
++        p_glUniform1i(s_am_l_u[11], v.reveal_all);
++        gs_bind_vao(s_am_lvao);
++        glDrawArrays(GL_TRIANGLES, 0, s_am_line_n * 6);
++        glDepthMask(GL_TRUE);
++    }
++    gs_disable(GL_DEPTH_TEST);
++    /* Duke's sprite at the center, turned to his facing. */
++    if (s_am_sprite && v.sprite_frames > 0) {
++        gs_enable(GL_BLEND);
++        p_glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
++        gs_use_prog(s_am_sprog);
++        const float half = v.duke_size;   /* of the picture's height, as a half extent */
++        p_glUniform2f(s_am_s_u[0], half * (float)lh / (float)lw, half);
++        p_glUniform2f(s_am_s_u[1], cosf(v.duke_angle), sinf(v.duke_angle));
++        const float f0 = (float)v.duke_frame / (float)v.sprite_frames, f1 = (float)(v.duke_frame + 1) / (float)v.sprite_frames;
++        p_glUniform4f(s_am_s_u[2], f0, 0.f, f1, 1.f);
++        p_glUniform1i(s_am_s_u[3], 0);
++        glBindTexture(GL_TEXTURE_2D, s_am_sprite);
++        gs_bind_vao(s_am_qvao);
++        glDrawArrays(GL_TRIANGLES, 0, 6);
++    }
++    /* Over the picture (window coordinates: rows from the bottom). */
++    const int vy = wh - ly - lh;
++    gs_window();
++    glViewport(lx, vy, lw, lh);
++    gs_use_prog(s_am_cprog);
++    p_glUniform1i(s_am_c_u[0], 0);
++    p_glUniform1i(s_am_c_u[1], 1);
++    p_glUniform1i(s_am_c_u[2], full ? (v.hud_kept ? 1 : 2) : 0);   /* 2: no HUD to keep, the map covers it */
++    p_glUniform1f(s_am_c_u[3], v.fade < 0.f ? 0.f : v.fade > 1.f ? 1.f : v.fade);
++    if (full) {
++        if (!s_am_pic || s_am_pw != lw || s_am_ph != lh) {
++            if (s_am_pic) glDeleteTextures(1, &s_am_pic);
++            s_am_pic = make_tex(GL_RGBA8, lw, lh, GL_RGBA, GL_UNSIGNED_BYTE);
++            s_am_pw = lw; s_am_ph = lh;
++        }
++        p_glActiveTexture(PSXGL_TEXTURE0 + 1);
++        glBindTexture(GL_TEXTURE_2D, s_am_pic);
++        gs_bind_fb(PSXGL_READ_FRAMEBUFFER, 0);
++        glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, lx, vy, lw, lh);
++        am_probe(lx, vy, lw, lh, v.hud_kept, v.fade);
++        p_glActiveTexture(PSXGL_TEXTURE0);
++        gs_disable(GL_BLEND);
++    } else {
++        gs_enable(GL_BLEND);
++        p_glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
++    }
++    glBindTexture(GL_TEXTURE_2D, s_am_tex);
++    gs_bind_vao(s_am_qvao);
++    glDrawArrays(GL_TRIANGLES, 0, 6);
++    gs_bind_vao(0);
++    gs_use_prog(0);
++    gs_disable(GL_BLEND);
++    glViewport(0, 0, ww, wh);
++    s_am_drawn_mode = v.mode;
++    ttk_automap_presented(v.mode, s_am_floor_n / 3, s_am_line_n);
++    /* The level's name at the bottom left of the full map (EDuke32), in the
++     * game's screen pixels (240 lines to the picture). */
++    if (full && v.caption && v.caption_w > 0 && v.caption_h > 0) {
++        const float s = (float)lh / 240.f, cs = s * 0.75f;   /* EDuke32's small caption */
++        const int dw = (int)(v.caption_w * cs + 0.5f), dh = (int)(v.caption_h * cs + 0.5f);
++        s_osd_force_alpha = 1;
++        gl_draw_osd_image(v.caption, v.caption_w, v.caption_h, dw, dh, lx + (int)(10.f * s), ly + lh - (int)(40.f * s) - dh, ww, wh);
++        s_osd_force_alpha = 0;
++    }
++}
++
++static void gl_swap_with_osd(void) {
 +    /* Replay deadlines also run between VBlanks, before the main present gate. */
 +    if (!ttk_load_ui_present_ready()) return;
-     if (s_present_prog && s_ctx) {
-         int ww = 0, wh = 0;
-         SDL_GL_GetDrawableSize(s_win, &ww, &wh);
-         if (ww > 0 && wh > 0) {
++    if (s_present_prog && s_ctx) {
++        int ww = 0, wh = 0;
++        SDL_GL_GetDrawableSize(s_win, &ww, &wh);
++        if (ww > 0 && wh > 0) {
++            gs_window();
++            gl_draw_automap(ww, wh);      /* D70: the level map, over the picture, under the menu layer */
 +            gs_window();
 +            gl_draw_menu_layer(ww, wh);   /* D19Z8: over the picture, under the HUD overlays and the tint */
-             const uint32_t *px = NULL;
-             int ow = 0, oh = 0;
-             /* OSD authored for ~480-tall present; grow with drawable height. */
-@@ -3972,9 +9389,128 @@ static void gl_swap_with_osd(void) {
-             if (ui < 1) ui = 1;
-             if (ui > 8) ui = 8;
-             margin = 8 * ui;
--            if (host_osd_image(&px, &ow, &oh) && px)
--                gl_draw_osd_image(px, ow, oh, ow * ui, oh * ui,
--                                  margin, margin, ww, wh);
-+            if (ttk_aim_crosshair_image(&px, &ow, &oh) && px) {
++            const uint32_t *px = NULL;
++            int ow = 0, oh = 0;
++            /* OSD authored for ~480-tall present; grow with drawable height. */
++            int ui = wh / 480;
++            int margin;
++            if (ui < 1) ui = 1;
++            if (ui > 8) ui = 8;
++            margin = 8 * ui;
++            /* D70: with a level map up Duke's sprite is the crosshair (EDuke32 hides it). */
++            if (!s_am_drawn_mode && ttk_aim_crosshair_image(&px, &ow, &oh) && px) {
 +                int lx, ly, lw, lh;
 +                letterbox_rect(ww, wh, &lx, &ly, &lw, &lh);
 +                const int dw = host_osd_crosshair_extent(ow, (float)lh);
@@ -11306,7 +11929,8 @@ index d0ccc3d5..d078bcb7 100644
 +                    gl_draw_osd_image(px,ow,oh,dw,dh,lx+(lw-dw)/2,ly+(int)(14.f*s+0.5f),ww,wh);
 +                }
 +                int stats_hud = 1;
-+                if (host_osd_stats_image(&px, &ow, &oh, &stats_hud) && px) {
++                /* D70: the full map hides LEVEL STATS (EDuke32 shows the level's name there). */
++                if (s_am_drawn_mode != TTK_AUTOMAP_FULL && host_osd_stats_image(&px, &ow, &oh, &stats_hud) && px) {
 +                    /* D20I: LEVEL STATS in the bottom-left corner, over the HUD
 +                     * (host_osd_stats_rect, EDuke32's place). */
 +                    int sx, sy, dw, dh;
@@ -11372,22 +11996,52 @@ index d0ccc3d5..d078bcb7 100644
 +                    s_osd_force_alpha = s_osd_overhang = 0;
 +                }
 +            }
-             if (host_osd_volume_image(&px, &ow, &oh) && px) {
-                 const int dw = ow * ui, dh = oh * ui;
-                 int vx = (ww > dw + margin) ? (ww - dw - margin) : margin;
-@@ -4012,6 +9548,7 @@ static void gl_swap_with_osd(void) {
-                 uint8_t *rows = (uint8_t *)malloc((size_t)ww * wh * 3);
-                 uint8_t *flip = rows ? (uint8_t *)malloc((size_t)ww * wh * 3) : NULL;
-                 if (rows && flip) {
++            if (host_osd_volume_image(&px, &ow, &oh) && px) {
++                const int dw = ow * ui, dh = oh * ui;
++                int vx = (ww > dw + margin) ? (ww - dw - margin) : margin;
++                int vy = (wh > dh) ? ((wh - dh) / 2) : margin;
++                gl_draw_osd_image(px, ow, oh, dw, dh, vx, vy, ww, wh);
++            }
++            if (psx_rewind_overlay_image(&px, &ow, &oh) && px) {
++                float slide = psx_rewind_slide();
++                int dw = ww;
++                int dh = (wh * oh) / 480;
++                int vy;
++                if (dh < 8) dh = oh;
++                vy = wh - (int)((float)dh * slide + 0.5f);
++                gl_draw_osd_image(px, ow, oh, dw, dh, 0, vy, ww, wh);
++            }
++            if (psx_savestate_menu_overlay_image(&px, &ow, &oh) && px)
++                gl_draw_osd_image(px, ow, oh, ww, wh, 0, 0, ww, wh);
++        }
++    }
++    host_osd_present_done();
++    /* present_shot (GL backend): the default framebuffer now holds the composed
++     * frame — display quad fitted to the window, plus OSD — so this is the only
++     * capture that carries the presented aspect. Buffer-level captures resolve
++     * before the fit and answer the raw display size instead. Read back before
++     * the swap; GL rows come out bottom-up, so flip into the PNG. */
++    {
++        extern int  present_shot_take(char *out, int n);
++        extern void present_shot_done(int ok);
++        char shot_path[512];
++        if (present_shot_take(shot_path, (int)sizeof(shot_path))) {
++            int ww = 0, wh = 0;
++            int wrote = 0;
++            SDL_GL_GetDrawableSize(s_win, &ww, &wh);
++            if (ww > 0 && wh > 0) {
++                uint8_t *rows = (uint8_t *)malloc((size_t)ww * wh * 3);
++                uint8_t *flip = rows ? (uint8_t *)malloc((size_t)ww * wh * 3) : NULL;
++                if (rows && flip) {
 +                    gs_bind_fb(PSXGL_READ_FRAMEBUFFER, 0);
-                     glPixelStorei(GL_PACK_ALIGNMENT, 1);
-                     glReadPixels(0, 0, ww, wh, GL_RGB, GL_UNSIGNED_BYTE, rows);
-                     for (int y = 0; y < wh; y++)
-@@ -4020,7 +9557,16 @@ static void gl_swap_with_osd(void) {
-                                (size_t)ww * 3);
-                     FILE *pf = fopen(shot_path, "wb");
-                     if (pf) {
--                        wrote = png_write_rgb(pf, flip, (uint32_t)ww, (uint32_t)wh);
++                    glPixelStorei(GL_PACK_ALIGNMENT, 1);
++                    glReadPixels(0, 0, ww, wh, GL_RGB, GL_UNSIGNED_BYTE, rows);
++                    for (int y = 0; y < wh; y++)
++                        memcpy(flip + (size_t)y * ww * 3,
++                               rows + (size_t)(wh - 1 - y) * ww * 3,
++                               (size_t)ww * 3);
++                    FILE *pf = fopen(shot_path, "wb");
++                    if (pf) {
 +                        /* D17BO developer burst: a ".raw" path is the flipped RGB
 +                         * as is (no PNG encode) after an 8-byte width/height
 +                         * header, so consecutive presents keep their pace. */
@@ -11398,14 +12052,16 @@ index d0ccc3d5..d078bcb7 100644
 +                                    fwrite(flip, (size_t)ww * wh * 3, 1, pf) == 1;
 +                        } else
 +                            wrote = png_write_rgb(pf, flip, (uint32_t)ww, (uint32_t)wh);
-                         fclose(pf);
-                     }
-                 }
-@@ -4031,24 +9577,66 @@ static void gl_swap_with_osd(void) {
-             present_shot_done(wrote);
-         }
-     }
--    SDL_GL_SwapWindow(s_win);
++                        fclose(pf);
++                    }
++                }
++                /* free() tolerates NULL, so both exits are covered. */
++                free(flip);
++                free(rows);
++            }
++            present_shot_done(wrote);
++        }
++    }
 +    {
 +        /* Time to Kill D17BH: how long the swap holds the calling thread (the
 +         * emulation thread for redraw presents). With vsync it waits only when
@@ -11440,20 +12096,18 @@ index d0ccc3d5..d078bcb7 100644
 +        static unsigned rt_prewarm_swaps = 0;
 +        if (rt_prewarm_swaps < 30u && ++rt_prewarm_swaps == 30u) psx_rt_prewarm();
 +    }
- }
- 
- static void present_target_quad(GLuint tex, int tex_w, int tex_h,
-                                 int x, int y, int w, int h, int linear,
-                                 int lx, int ly, int lw, int lh, int v_flip) {
-     float u0, v0, u1, v1;
--    p_glBindFramebuffer(PSXGL_FRAMEBUFFER, 0);
++}
++
++static void present_target_quad(GLuint tex, int tex_w, int tex_h,
++                                int x, int y, int w, int h, int linear,
++                                int lx, int ly, int lw, int lh, int v_flip) {
++    float u0, v0, u1, v1;
 +    gs_bind_fb(PSXGL_FRAMEBUFFER, 0);
-     glViewport(lx, ly, lw, lh);
-     p_glActiveTexture(PSXGL_TEXTURE0);
-     glBindTexture(GL_TEXTURE_2D, tex);
-     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, linear ? GL_LINEAR : GL_NEAREST);
-     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, linear ? GL_LINEAR : GL_NEAREST);
--    p_glUseProgram(s_present_prog);
++    glViewport(lx, ly, lw, lh);
++    p_glActiveTexture(PSXGL_TEXTURE0);
++    glBindTexture(GL_TEXTURE_2D, tex);
++    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, linear ? GL_LINEAR : GL_NEAREST);
++    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, linear ? GL_LINEAR : GL_NEAREST);
 +    /* D08A44: a native picture may take the color lookup; a drawable copy
 +     * (hold-last, v_flip 0) already has it. */
 +    const int lut = v_flip && s_present_lut_prog && present_lut_take();
@@ -11463,15 +12117,18 @@ index d0ccc3d5..d078bcb7 100644
 +        p_glUniform1i(s_plut_uLut, 2);
 +    } else {
 +    gs_use_prog(s_present_prog);
-     p_glUniform1i(s_present_uTex, 0);
-     /* The rasterized path already renders at the internal scale, so it has no
-      * low-res source to reconstruct — keep the plain sample. */
-     present_set_sharp(0, 0, 0, 0, 0);
++    p_glUniform1i(s_present_uTex, 0);
++    /* The rasterized path already renders at the internal scale, so it has no
++     * low-res source to reconstruct — keep the plain sample. */
++    present_set_sharp(0, 0, 0, 0, 0);
 +    }
-     /* Half-texel inset: with GL_LINEAR, corner-mapped UVs make the outermost
-      * dest pixels blend the border texel with VRAM outside the content rect
-      * (visible edge stripe with AA on). Center-mapped UVs keep edge samples
-@@ -4067,11 +9655,11 @@ static void present_target_quad(GLuint tex, int tex_w, int tex_h,
++    /* Half-texel inset: with GL_LINEAR, corner-mapped UVs make the outermost
++     * dest pixels blend the border texel with VRAM outside the content rect
++     * (visible edge stripe with AA on). Center-mapped UVs keep edge samples
+      * inside the rect; interior sampling is unchanged. */
+     u0 = ((float)x + 0.5f) / (float)tex_w;
+     v0 = ((float)y + 0.5f) / (float)tex_h;
+@@ -4067,11 +10059,11 @@ static void present_target_quad(GLuint tex, int tex_w, int tex_h,
          v0 = v1;
          v1 = t;
      }
@@ -11487,7 +12144,7 @@ index d0ccc3d5..d078bcb7 100644
  }
  
  /* Bezel art: a still image behind the frame, filling whatever the letterbox or
-@@ -4104,19 +9692,19 @@ int gl_renderer_has_bezel(void) { return s_bezel_tex != 0; }
+@@ -4104,19 +10096,19 @@ int gl_renderer_has_bezel(void) { return s_bezel_tex != 0; }
  static void present_bezel(int ww, int wh, int lx, int ly, int lw, int lh) {
      if (!s_bezel_tex || ww <= 0 || wh <= 0) return;
      if (lx <= 0 && ly <= 0 && lw >= ww && lh >= wh) return;
@@ -11514,7 +12171,7 @@ index d0ccc3d5..d078bcb7 100644
  }
  
  int gl_renderer_present_hold_last(void) {
-@@ -4131,8 +9719,8 @@ int gl_renderer_present_hold_last(void) {
+@@ -4131,8 +10123,8 @@ int gl_renderer_present_hold_last(void) {
       * the hold texture. Still present the host overlays: otherwise save-state
       * rejection/status messages are generated but remain invisible on GL. */
      if (s_hold_kind == HOLD_NONE || !s_hold_tex) {
@@ -11525,7 +12182,7 @@ index d0ccc3d5..d078bcb7 100644
          glClearColor(0.f, 0.f, 0.f, 1.f);
          glClear(GL_COLOR_BUFFER_BIT);
          latency_ring_mark(LAT_SWAP_BEGIN);
-@@ -4141,8 +9729,8 @@ int gl_renderer_present_hold_last(void) {
+@@ -4141,8 +10133,8 @@ int gl_renderer_present_hold_last(void) {
          s_probe_swap++;
          return 1;
      }
@@ -11536,7 +12193,7 @@ index d0ccc3d5..d078bcb7 100644
      glClearColor(0.f, 0.f, 0.f, 1.f);
      glClear(GL_COLOR_BUFFER_BIT);
      if (s_hold_kind == HOLD_DRAWABLE) {
-@@ -4204,7 +9792,8 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
+@@ -4204,7 +10196,8 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
          !present_dirty_test(disp_x, disp_y, disp_x + w - 1, disp_y + h - 1) &&
          !host_osd_needs_present() &&
          !psx_present_vsync_owns_cadence() &&
@@ -11546,7 +12203,7 @@ index d0ccc3d5..d078bcb7 100644
          s_probe_skip++;
          gl_perf_present_enter();
          gl_perf_present_exit(0);
-@@ -4221,12 +9810,22 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
+@@ -4221,12 +10214,22 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
       * display mode (e.g. 216/224-line menus) must fill the rect as before.
       * The FMV band fix lives in the depth24/CPU present paths only. */
  
@@ -11571,7 +12228,7 @@ index d0ccc3d5..d078bcb7 100644
      int interp_pair = interp_capture(s_hr_fbo, disp_x, disp_y, w, h,
                                       linear, force_4_3, GL_PRES_VRAM);
      if (interp_pair) {
-@@ -4266,11 +9865,24 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
+@@ -4266,11 +10269,24 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
   * x-translated by the reveal offset. No-op when s_wide_fast is off (then the
   * mirror drew the full surface, as before). Shared by both present paths. */
  static void wide_blit_center(GLuint wide_fbo, int base_x, int disp_y, int disp_h) {
@@ -11597,7 +12254,7 @@ index d0ccc3d5..d078bcb7 100644
      /* Copy the canonical framebuffer column into the wide surface CENTRE over the
       * FULL VRAM height, not just the current display band [disp_y, disp_y+disp_h].
       * The wide surface holds BOTH vertical double-buffer bands (Ape flips
-@@ -4279,16 +9891,22 @@ static void wide_blit_center(GLuint wide_fbo, int base_x, int disp_y, int disp_h
+@@ -4279,16 +10295,22 @@ static void wide_blit_center(GLuint wide_fbo, int base_x, int disp_y, int disp_h
       * column makes the wide CENTRE bit-identical to what the full mirror would
       * have drawn there for every band, so nothing the present reads is ever left
       * black. The margins (x outside the centre) are untouched. */
@@ -11629,7 +12286,7 @@ index d0ccc3d5..d078bcb7 100644
  }
  
  /* GPU-direct native-wide present: blit the displayed buffer's wide FBO straight
-@@ -4315,7 +9933,8 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
+@@ -4315,7 +10337,8 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
          !present_dirty_test(0, disp_y, VRAM_W - 1, disp_y + disp_h - 1) &&
          !host_osd_needs_present() &&
          !psx_present_vsync_owns_cadence() &&
@@ -11639,7 +12296,7 @@ index d0ccc3d5..d078bcb7 100644
          s_probe_skip++;
          gl_perf_present_enter();
          gl_perf_present_exit(1);
-@@ -4327,11 +9946,38 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
+@@ -4327,11 +10350,38 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
      letterbox_rect(ww, wh, &lx, &ly, &lw, &lh);
      wide_blit_center(fbo, disp_x, disp_y, disp_h);   /* fast-path: authoritative centre */
  
@@ -11681,7 +12338,7 @@ index d0ccc3d5..d078bcb7 100644
      }
      int interp_pair = interp_capture(fbo, 0, disp_y, g_wide_w, disp_h,
                                       linear, 0, GL_PRES_WIDE);
-@@ -4390,6 +10036,555 @@ static const GpuRenderBackend GL_BACKEND = {
+@@ -4390,6 +10440,555 @@ static const GpuRenderBackend GL_BACKEND = {
      .wide_clear_margins = glb_wide_clear_margins,
      .render_wide_display = glb_render_wide_display,
      .wide_dump_full = glb_wide_dump_full,
@@ -24924,7 +25581,7 @@ index 00000000..51629aca
 +    return gl_replay_cache_to_bank(cache, bx, by, bw, bh, crop, gamma);
 +}
 diff --git a/runtime/src/savestate.c b/runtime/src/savestate.c
-index 7f191c99..9fd67aeb 100644
+index 7f191c99..0169528b 100644
 --- a/runtime/src/savestate.c
 +++ b/runtime/src/savestate.c
 @@ -27,6 +27,7 @@
@@ -25053,7 +25710,18 @@ index 7f191c99..9fd67aeb 100644
      hdr.magic[0] = 'P';
      hdr.magic[1] = 'S';
      hdr.magic[2] = 'T';
-@@ -900,8 +967,112 @@ uint32_t savestate_last_save_pc(void) {
+@@ -860,6 +927,10 @@ int savestate_request_load_blob_protocol(const void* data, size_t size) {
+     return 1;
+ }
+ 
++int savestate_last_load_slot(void) {
++    return s_status_last_load ? s_status_last_slot : -1;
++}
++
+ int savestate_pending(void) {
+     return (s_save_pending >= 0 || s_load_pending >= 0) ? 1 : 0;
+ }
+@@ -900,8 +971,112 @@ uint32_t savestate_last_save_pc(void) {
      return s_last_save_pc;
  }
  
@@ -25166,7 +25834,7 @@ index 7f191c99..9fd67aeb 100644
  
      if (s_save_pending >= 0) {
          int slot = s_save_pending;
-@@ -1031,36 +1202,55 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
+@@ -1031,36 +1206,55 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
                   * the block leader the interrupt path would resume at). */
                  CPUState snap = *cpu;
                  snap.pc = pc;
@@ -25247,7 +25915,7 @@ index 7f191c99..9fd67aeb 100644
              } else {
                  s_last_save_pc = 0;
                  s_save_failed = 1;
-@@ -1073,6 +1263,7 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
+@@ -1073,6 +1267,7 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
      }
  
      if (s_load_pending >= 0) {
@@ -25255,7 +25923,7 @@ index 7f191c99..9fd67aeb 100644
          int slot = s_load_pending;
          int loaded = 0;
          int preflight_ok = 0;
-@@ -1178,6 +1369,7 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
+@@ -1178,6 +1373,7 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
              s_status_pending = 0;
              s_status_last_ok = 1;
              s_status_generation++;

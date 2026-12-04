@@ -1423,6 +1423,24 @@ Work: identify the projectile type, give it a bolt light on the D56 framework
 shot and goes when it does. Acceptance: shots light the walls in flight, no
 light left behind; measured cost at 180 Hz.
 
+### D56B - Invulnerability, invisibility and Double Duke give light
+
+**Status: Todo (backlog; user report 2026-12-04). Dependencies: D56.**
+Source: the user's playtest notes on 2026-12-04, during D70.
+
+User, 2026-12-04: the three power-ups (invulnerability, invisibility,
+Double Duke) should emit light the way the atomic health does since D56, each
+in its own color. They carry a built-in halo, but the item spins and the
+halo spins with it, which looks odd. Making them emitters alone may be
+enough; a slicker halo of our own plus the emitter may be better.
+Work: find the three pickup types and their halo pieces; present an
+artifact with 3-5 options (emitter only; emitter with the halo kept; the
+halo turned to face the camera; our own glow sprite or halo plus emitter),
+mocked up first in Photon Studio from screenshots to save time; build the
+chosen one on the D56 light path. Acceptance: each power-up lights its
+surroundings in its color; the halo no longer reads as spinning (if
+changed); cost measured at 180 Hz.
+
 ### D57A - Lava gives light (GOLD AND GUNS)
 
 **Status: Done (user-accepted 2026-11-23; closed out; [note 549](../documentation/549-d57a-lava-light.md)). Dependencies: D57.**

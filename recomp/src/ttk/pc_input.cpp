@@ -290,9 +290,40 @@ static void hud_step(int step) {
     while(!(pending>>62))
         if(hud_steps.compare_exchange_weak(pending,(pending<<2)|(step<0?1u:2u))) break;
 }
+// D70: the level map's mode (automap.cpp draws it). Tab cycles off -> lines ->
+// full -> off; Escape with a map up closes it and remembers it for the next Tab
+// (EDuke32's ud.last_overhead); the HUD keys held zoom it (EDuke32's -/=).
+static std::atomic<int> automap_mode{0},automap_resume{0},automap_zoom{0};
+int input_automap_mode() {return modern ? automap_mode.load() : 0;}
+void input_automap_set_mode(int mode) {automap_mode.store(mode<0||mode>2?0:mode);}
+int input_automap_zoom() {return automap_zoom.load();}
+static std::atomic<bool> automap_reveal{false};
+bool input_automap_toggle_reveal() {const bool v=!automap_reveal.load();automap_reveal.store(v);return v;}
+bool input_automap_reveal() {return automap_reveal.load();}
+bool automap_visible() {return input_automap_mode()!=0;}
+bool automap_input_tab() {
+    if(!modern) return false;
+    int m=automap_mode.load();
+    if(!m) {const int r=automap_resume.exchange(0);m=r?r:1;}
+    else m=m==1?2:0;
+    automap_mode.store(m);
+    std::fprintf(stderr,"[TTK automap] Tab: %s\n",m==0?"off":m==1?"lines":"full");
+    return true;
+}
+bool automap_input_escape() {
+    if(!automap_visible()) return false;
+    automap_resume.store(automap_mode.exchange(0));automap_zoom.store(0);
+    std::fprintf(stderr,"[TTK automap] Escape: closed (Tab reopens it)\n");
+    return true;
+}
+static void automap_zoom_keys() {
+    auto down=[](int code){return code>0 && code<512 && keys[code];};
+    automap_zoom.store(captured && automap_visible() ? (down(binds[hud_more])?1:0)-(down(binds[hud_less])?1:0) : 0);
+}
 static void hud_press(int code) {hud_step(code==binds[hud_less] ? -1 : code==binds[hud_more] ? 1 : 0);}
 static void clear() {
     hud_steps.store(0);
+    automap_zoom.store(0);
     controller_blocked|=controller_buttons;
     controller_trigger_blocked|=(controller_axes[4]>8192?1u:0u)|(controller_axes[5]>8192?2u:0u);
     std::fill(controller_held,controller_held+action_count,false);controller_x=controller_y=0;controller_at=0;
@@ -837,6 +868,12 @@ void input_event(const SDL_Event& e) {
             }
         }
         if(pressed && code!=0 && quick_press(code,mods)) return;
+        // D70: Tab cycles the level map; Escape with a map up only closes it
+        // (EDuke32: the next Tab brings the same map back), never pausing.
+        if(pressed && captured && modern && !(mods&(KMOD_CTRL|KMOD_ALT|KMOD_GUI))) {
+            if(code==SDL_SCANCODE_TAB && automap_input_tab()) return;
+            if(code==SDL_SCANCODE_ESCAPE && automap_input_escape()) return;
+        }
         // Escape, F7 savestate and other host overlays return to menu input.
         // F7 requests recapture even if the
         // mouse is already free: otherwise loading slot 2 leaves WASD/mouse
@@ -863,7 +900,7 @@ void input_event(const SDL_Event& e) {
             input_notice(autorun ? "RUN MODE ON" : "RUN MODE OFF");
             std::fprintf(stderr, "[TTK input] Autorun %s\n", autorun ? "on" : "off");
         }
-        if(pressed && captured && !(mods&(KMOD_CTRL|KMOD_ALT|KMOD_GUI))) hud_press(code);
+        if(pressed && captured && !(mods&(KMOD_CTRL|KMOD_ALT|KMOD_GUI)) && !automap_visible()) hud_press(code);
         if(pressed && captured && code==binds[jump]) crouch_jump_press();
         if(pressed && captured && crouch_binding_event(code)) momentary_crouch_press();
         if(pressed && captured && code==binds[crouch_alt]) toggle_crouch();
@@ -881,6 +918,7 @@ void input_event(const SDL_Event& e) {
             if(code==binds[i])camera_action(i);
         if(code==SDL_SCANCODE_LALT || code==SDL_SCANCODE_RALT)wheel_fraction=0;
         if (code >= 0 && code < 512) keys[code] = pressed;
+        if(code>0 && (code==binds[hud_less] || code==binds[hud_more])) automap_zoom_keys();
         if(!pressed && crouch_binding_event(code) && !action_down(crouch)) crouch_cancel_held=false;
         if(!pressed && code==binds[jump]) crouch_jump_consumed=false;
         if (pressed) device = Device::Keyboard;
@@ -1369,7 +1407,8 @@ void input_frame() {
             {"pgup",SDL_SCANCODE_PAGEUP},{"pgdn",SDL_SCANCODE_PAGEDOWN},{"home",SDL_SCANCODE_HOME},{"end",SDL_SCANCODE_END},{"delete",SDL_SCANCODE_DELETE},
             {"grave",SDL_SCANCODE_GRAVE},{"1",SDL_SCANCODE_1},{"0",SDL_SCANCODE_0},
             {"2",SDL_SCANCODE_2},{"3",SDL_SCANCODE_3},{"4",SDL_SCANCODE_4},{"5",SDL_SCANCODE_5},{"6",SDL_SCANCODE_6},
-            {"7",SDL_SCANCODE_7},{"8",SDL_SCANCODE_8},{"9",SDL_SCANCODE_9},{"comma",SDL_SCANCODE_COMMA},{"period",SDL_SCANCODE_PERIOD}};
+            {"7",SDL_SCANCODE_7},{"8",SDL_SCANCODE_8},{"9",SDL_SCANCODE_9},{"comma",SDL_SCANCODE_COMMA},{"period",SDL_SCANCODE_PERIOD},
+            {"tab",SDL_SCANCODE_TAB},{"minus",SDL_SCANCODE_MINUS},{"equals",SDL_SCANCODE_EQUALS}};
         bool was[sizeof named/sizeof named[0]];
         for(size_t i=0;i<sizeof named/sizeof named[0];++i){was[i]=keys[named[i].code];keys[named[i].code]=false;}
         mouse[1]=false;mouse[2]=false;mouse[3]=false;
@@ -1449,6 +1488,20 @@ void input_frame() {
             bool changed=false;
             for(size_t i=0;i<sizeof named/sizeof named[0];++i) if(wanted[i]!=keys[named[i].code]) {changed=true;wanted[i]=keys[named[i].code];}
             if(edges && !changed) for(size_t i=0;i<sizeof named/sizeof named[0];++i) keys[named[i].code]=was[i];
+        }
+        // D70: the map's keys from the script as the key handler takes them:
+        // a Tab press cycles, an Escape press with a map up closes it (and is
+        // kept from the pause while held), the HUD keys held zoom.
+        {
+            static bool tab_was=false,esc_was=false,esc_eaten=false;
+            const bool tab=keys[SDL_SCANCODE_TAB],esc=keys[SDL_SCANCODE_ESCAPE];
+            if(tab && !tab_was && captured) automap_input_tab();
+            if(esc && !esc_was && captured && automap_input_escape()) esc_eaten=true;
+            if(!esc) esc_eaten=false;
+            if(esc_eaten) keys[SDL_SCANCODE_ESCAPE]=false;
+            tab_was=tab;esc_was=esc;
+            keys[SDL_SCANCODE_TAB]=false;
+            automap_zoom_keys();
         }
         // D19D: "wheelup" / "wheeldown" scroll one notch when they appear.
         {

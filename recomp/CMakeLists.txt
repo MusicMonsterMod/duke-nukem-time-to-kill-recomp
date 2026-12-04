@@ -219,7 +219,7 @@ set_source_files_properties("${PSXRECOMP_ROOT}/runtime/src/host_osd.c" PROPERTIE
 # (disc/, made by build.py) at build time; never committed. Without a prepared
 # disc the runtime keeps its generic host font and the switcher shows no icons.
 target_sources(psx-runtime PRIVATE src/ttk/ttk_font.cpp src/ttk/inventory_hud.cpp src/ttk/savestate_panel.cpp src/ttk/console_syntax.cpp)
-target_sources(psx-runtime PRIVATE src/ttk/hidden_level_sound.cpp src/ttk/hidden_level_look.cpp)
+target_sources(psx-runtime PRIVATE src/ttk/hidden_level_sound.cpp src/ttk/hidden_level_look.cpp src/ttk/automap.cpp src/ttk/automap_build.cpp)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(TTK_DISC_IMAGE "${CMAKE_CURRENT_SOURCE_DIR}/disc/time-to-kill.bin")
 set(TTK_DISC_EXE "${CMAKE_CURRENT_SOURCE_DIR}/disc/SLUS_005.83")
@@ -341,6 +341,12 @@ if(TARGET SDL3::SDL3)
     target_compile_features(ttk-font-test PRIVATE cxx_std_17)
     target_link_libraries(ttk-font-test PRIVATE SDL3::SDL3)
 endif()
+
+# D70: the level map's builder on a synthetic level (no retail data).
+add_executable(ttk-automap-test EXCLUDE_FROM_ALL tests/local/automap_native.cpp src/ttk/automap_build.cpp)
+target_include_directories(ttk-automap-test PRIVATE src/ttk ${PSXRECOMP_ROOT}/runtime/include)
+target_compile_options(ttk-automap-test PRIVATE -UNDEBUG)
+target_compile_features(ttk-automap-test PRIVATE cxx_std_17)
 
 # D26L2: the console's syntax classifier, its run-time names stubbed.
 add_executable(ttk-console-syntax-test EXCLUDE_FROM_ALL tests/local/console_syntax_native.cpp src/ttk/console_syntax.cpp)

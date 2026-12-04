@@ -112,6 +112,17 @@ bool input_live_look(uint64_t& epoch, double& x, double& y, double at_ms=-1);
 // The presenter clock input_live_look's at_ms uses (performance counter, ms).
 double input_clock_ms();
 bool input_modernized();
+// D70: the level map (pc_input.cpp owns its keys, automap.cpp draws it):
+// 0 off, 1 lines over the view, 2 the full map; zoom -1 out, 1 in, 0 none.
+int input_automap_mode();
+void input_automap_set_mode(int mode);
+int input_automap_zoom();
+bool automap_visible();
+bool automap_input_tab();
+bool automap_input_escape();
+// D70: dnshowmap, the map shows every room (toggled; returns the new state).
+bool input_automap_toggle_reveal();
+bool input_automap_reveal();
 // Host preference; independent of capture, saves and guest control leases.
 bool input_modern_controls();
 // D19G: the KEY BINDINGS page. Codes are the DNTTK_INPUT_BINDINGS wire codes

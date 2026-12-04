@@ -200,6 +200,8 @@ static void cheats_update(CPUState* cpu) {
         return;
     case Cheat::Upgrade: upgrade_weapons();input_notice("Weapons Upgraded");return;
     case Cheat::Tlod: input_notice("Play Zaxtor's Oblivion!");return;
+    // D70: Duke 3D's map cheat: the level map shows the rooms not explored yet too.
+    case Cheat::ShowMap: input_notice(input_automap_toggle_reveal()?"SHOW MAP: ON":"SHOW MAP: OFF");return;
     case Cheat::Unlimited:
         psx_mod_write_half(0x800c3cc4,!psx_mod_read_half(0x800c3cc4));
         input_notice(psx_mod_read_half(0x800c3cc4)?"Unlimited ammo ON":"Unlimited ammo OFF");return;

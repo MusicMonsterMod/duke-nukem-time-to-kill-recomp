@@ -745,6 +745,20 @@ Work log:
   the real display.
 - User accepted after play in all three levels (note 611).
 
+### D22H8 - HOG HEAVEN atomic health under the lava
+
+**Status: Todo (backlog; user report 2026-12-04). Dependencies: D56.**
+Source: the user's playtest notes on 2026-12-04, during D70.
+
+User, 2026-12-04: in HOG HEAVEN (level 10, room 1; landmark line
+`NAME 10 -37650 1543 -57926 288`) an atomic health lies under the lava. It is
+out of reach (Duke dies within seconds down there) and was invisible before
+the D56 light showed it. Work: a quick review of why it is there (a
+placement error, a fallen item, a cut idea), then a recommendation for the
+user: leave it, move it (for example to the hidden jetpack platform in the
+middle of that room) or remove it, Modernized only, Vanilla unchanged.
+Acceptance: the user's choice implemented and checked in game.
+
 ### D22I - Enemies and weapons per level
 
 **Status: Done (user-accepted, 2026-11-08: type 44 is the flying enemy, known in this game for being hard to kill, with only the energy weapon really working on it; with the hitscan logic the Desert Eagle now hits it, which the user welcomed); closed 2026-11-08. [Note 412](documentation/412-d22i-enemies-weapons.md). Dependencies: D22E.** Result: all 14 weapons damaged an enemy in every non-boss level; every placed hostile type took damage except 540 (explosives only), 605 (none) and the flyers 44 (killed in play by the user with the Desert Eagle via hitscan) and the untestable 847/848; bosses take damage; no placed weapon or ammo pickup is missing. Split: D22I1; D22I2 resolved by the user (both turrets are the original design). Original scope: per level, confirm the enemy types present spawn, react, take damage and die, and that every weapon available there fires and damages correctly with Modernized aiming (D22D covered the energy weapon on levels 0 and 1 only). Note pickups and ammo that fail to appear. Bosses are D22J.

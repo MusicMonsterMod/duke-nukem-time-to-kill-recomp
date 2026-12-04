@@ -2127,7 +2127,7 @@ English in replies to the user.
 
 ### D70 - Level map on Tab (automap)
 
-**Status: Todo (backlog; user request 2026-12-02; research first; not started). Dependencies: D61 (level atlas, note 559).**
+**Status: Done (user-accepted 2026-12-04; closed out; [note 612](../documentation/612-d70-automap.md)). Dependencies: D61 (level atlas, note 559).**
 A Modernized level map on Tab (reserved for a future game action, GAME_MANUAL),
 modeled on Duke Nukem 3D's automap in EDuke32: the first press shows a line
 (wireframe) map of the level around Duke, the next press a filled map with
@@ -2161,3 +2161,111 @@ Acceptance: the research and the design are approved; then Tab cycles off,
 line map and filled map in every campaign level, the layer follows Duke
 through stacked rooms, unexplored parts stay hidden until seen, `dnshowmap`
 reveals the whole level, at the player's frame rate; Vanilla unchanged.
+
+Design by the user (2026-12-04), which replaces the design-artifact step: Tab
+once shows the lines over the live view with Duke's own sprite at the center
+in place of the crosshair; Tab again the full colored, textured map in which
+Duke keeps playing (GTA 1 and 2 style) and the 3D view is not shown; Tab a
+third time closes it; Escape at either map closes it and the next Tab brings
+that map back; Minus and Equals zoom. Deep research on EDuke32's map and a
+wide survey of maps in true 3D games first. No per-level map data: any level
+in the game's room format, custom maps included, must get its map the way
+Duke 3D's does from any map's sectors (user advice, 2026-12-04).
+
+Work log:
+
+- 2026-12-04: research (note 612): EDuke32's overhead map read in its source
+  (modes, Escape memory, zoom rate, lines, reveal, the player tile, no 3D view
+  in the full map) and a survey of 3D-game maps (UZDoom's textured and
+  overlay maps and stacked-floor rule, layer maps, GTA's top-down view).
+  Built: `automap_build.cpp` builds floors and Duke 3D lines (wall, ledge,
+  step, frontier) from the room meshes in RAM at every level start on a
+  worker thread (2.3-11.5 ms, all 21 selectable levels; nothing per level is
+  stored); `automap.cpp` samples Duke once a game frame and interpolates at
+  each present, keeps EDuke32's explored rooms (Duke's room and its open
+  portals' rooms), the save sidecar line, `dnshowmap` and the full map's
+  frame that keeps only bucket 0 (the HUD) at the status bar's link-up
+  `0x8001fc44`; the presenter's `gl_draw_automap` (framework) draws the floors
+  as the primitive shader samples VRAM, seen from above with the story cut
+  1600 over Duke's floor and depth-cued lower floors, antialiased lines and
+  Duke's original top-down sprite (`draw_automap_duke.py`, four walk frames);
+  `pc_input.cpp` takes Tab, Escape and the HUD keys as zoom (EDuke32's rate).
+  Evidence (note 612): synthetic builder test; every selectable level; the
+  map not mirrored against the 3D view; a three-story PIG FACTORY stack
+  shows one story at a time; real X key events for Tab, Escape and zoom;
+  exploring, save and load of the explored rooms, `dnshowmap`, a death with
+  the full map up; 240 of 240 presents moved the map in 4 s; on the real
+  display at 180 Hz 181 map presents a second, GPU 28% off, 29% lines, 14%
+  full map; Vanilla unchanged. Limits: no gamepad button, no follow/scroll
+  toggle, objects not drawn, Classic not run. Next: the user's play on the
+  real display.
+- 2026-12-04: Playtest report: brief flashes of the 3D view under the full
+  map while moving. Reproduced on the real display at 180 Hz with a
+  developer probe (`DNTTK_AUTOMAP_PROBE`, framework: counts picture pixels
+  that are not the clear color in the middle band and saves the frames). Four
+  causes, all fixed. (1) Ordering slot 0, which the full map keeps for the
+  HUD, also holds anything nearer than 32 units (the floor under Duke, a wall
+  brushed past, muzzle flashes, smoke, blood); a packet dump showed every
+  HUD piece (status boxes, ammo icon and its texture load, item box, pickup
+  messages) on texture page 15, so that slot now keeps only page-15 textured
+  polygons and non-drawing commands. Cutting by draw order first dropped the
+  ammo icon, which is drawn before the status bar routine `0x8008ba30`.
+  (2) The full-map request compared millisecond stamps from the presenter and
+  the game thread unsigned, so a stamp 1 ms ahead read as stale and the game
+  drew one frame with its world; the same for the HUD-kept stamp; both
+  signed now. (3) The picture trails the game by a few frames: opening, the
+  previous map stays up until six game frames have dropped the world (about
+  0.2 s), and the presenter's composite also checks an 8x6 grid of the
+  picture each present and covers a picture that still shows the world.
+  (4) Closing, the fading map is laid over the whole picture, since the world
+  returns at once. Real display, 180 Hz, walking with turns, strafes, jumps
+  and fire plus four open/close cycles: two flashes before; after, 0 leaks in
+  4860 full-map presents over two runs, and no presents covered. The HUD
+  flicker the user saw in one test run was the stale-stamp fallback hiding the
+  HUD; gone with (2). Lab: Tab, Escape and resume, items, pickup message and
+  ammo icon kept; unit tests, job and repository checks pass; framework patch
+  re-exported and applies to the pinned clean commit.
+- 2026-12-04: The user played the map with the Classic renderer and with
+  Polymorph; both work. The Classic limit is cleared. Still Needs playtest
+  (the user's notes to come).
+- 2026-12-04: User accepted: the map is complete and fully playable. Done,
+  closed out. The remaining limits stay as they are (no gamepad button,
+  objects not drawn, hidden while paused); follow mode is D70A and a
+  pre-rendered Duke sprite is D70B.
+
+### D70A - Automap follow mode (F)
+
+**Status: Todo (backlog; user report 2026-12-04). Dependencies: D70.**
+Source: the user's playtest notes on 2026-12-04, during D70.
+
+User, 2026-12-04: with the automap faithful to EDuke32, follow mode is the
+next step: F in the map should work, look and feel exactly as in Duke 3D,
+with its message at the top of the screen (FOLLOW MODE ON / FOLLOW MODE
+OFF). Research (EDuke32 source, brief): `gamefunc_Map_Follow_Mode` toggles
+`ud.scrollmode` while a map is up (`game.cpp:4744-4755`), storing Duke's
+position and angle as the map's; in scroll mode Duke's movement and turning
+input moves and turns the map (`ud.folfvel/folsvel/folavel`,
+`player.cpp:3476-3487`, applied in `screens.cpp:1107-1118`) and Duke stands
+still; the message is quote 83 plus `scrollmode` (check the quote text and
+which message each state shows). Work: the toggle, the free map, Duke held
+still, the message in the game's own quote style, reset rules (Tab, Escape,
+level start) as EDuke32. Acceptance: side by side with EDuke32, the same
+behavior and messages.
+
+### D70B - Automap Duke sprite: pre-rendered 90s look
+
+**Status: Todo (backlog; user report 2026-12-04). Dependencies: D70.**
+Source: the user's playtest notes on 2026-12-04, during D70.
+
+User, 2026-12-04: the cartoon top-down Duke made for D70 is a good stand-in
+but does not fit Duke Nukem's look; the ideal is EDuke32's player tile: a
+pre-rendered sprite with a 90s Silicon Graphics feel. Idea: pose the game's
+real Duke model and render him from above, which raises the costumes
+(sprites per costume, or only the regular outfit, the end-game version of the
+stand-in). Treat the result as original, transformative art, as earlier
+icons made from screenshots were (described as an original TTK-style
+piece); confirm the approach with the user before publishing.
+Work: options artifact (a render of the posed model; a painted pre-render
+look), four walk frames like D70's, a decision on costumes. Acceptance: new
+frames in `assets/ui/automap/` and the include, the user's pick in game.
+

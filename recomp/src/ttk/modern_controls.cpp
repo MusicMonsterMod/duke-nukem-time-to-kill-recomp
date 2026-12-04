@@ -2417,6 +2417,9 @@ static void hook_body(CPUState* cpu, uint32_t address) {
 // D17 render replay: the host state the draw-time hooks read, captured with each
 // published frame and loaded in the worker process that redraws it (a worker
 // holds only a fork-time copy of this file's statics).
+// D70: automap.cpp installs these at registration (native tests run without it).
+void (*automap_state_save)(int* full)=nullptr;
+void (*automap_state_load)(int full)=nullptr;
 struct RenderState {
     int eye_projection;
     bool hud_borderless;
@@ -2463,6 +2466,8 @@ struct RenderState {
     double fp_switch[switch_values];
     // D41AC: the live frame's "lamp emitters" switch (fixtures only or all).
     bool emitters_fixtures;
+    // D70: the full level map is up: the frame keeps only its HUD (automap.cpp).
+    int automap_full;
 };
 static_assert(sizeof(RenderState)<=16384,"RenderState must fit frame_replay's Frame::render");
 bool replay_gameplay_context() { return gameplay_context(); }
@@ -2539,6 +2544,7 @@ void render_state_save(void* out) {
     r.ammo_view=ammo_view;
     r.laser_toe_in=aim_bolt_launch_enabled();
     r.emitters_fixtures=model_emitters_fixtures_only.load(std::memory_order_relaxed);
+    r.automap_full=0;if(automap_state_save) automap_state_save(&r.automap_full);
     fp_idle_pose_live(r.fp_idle);
     std::memcpy(r.fp_motion,motion_pose_live,sizeof r.fp_motion);
     std::memcpy(r.fp_switch,switch_pose_live,sizeof r.fp_switch);
@@ -2658,6 +2664,7 @@ void render_state_load(const void* in) {
     jet_flight_live=r.jet_flight;
     quake_view=r.quake;
     light_view=r.lights;
+    if(automap_state_load) automap_state_load(r.automap_full);
     override_ammo_view=r.ammo_view;
     laser_toe_in_replay=r.laser_toe_in?1:0;
     model_emitters_fixtures_only.store(r.emitters_fixtures,std::memory_order_relaxed);   // D41AC: a worker's own copy

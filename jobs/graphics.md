@@ -4397,6 +4397,27 @@ instruction.
 
 Closed out 2026-11-23: user accepted. Done.
 
+### D17BQ - Slot-12 room sky gap and lopsided geometry study
+
+**Status: Todo (backlog; user report 2026-12-04). Dependencies: D17AM, D70.**
+Source: the user's playtest notes on 2026-12-04, during D70.
+
+User, 2026-12-04: in the room of the user's slot-12 save, the surface under
+the crosshair shows the sky where the building's outside is solid: another
+gap left from the original geometry, like earlier D17 fixes. The room is
+also lopsided: the sloped ceiling shows five texture squares on the left and
+four on the right before it drops straight down, while the floor is four
+tiles wide on both sides. The automap suggests void space beside the right
+side, as if the room were cut off early.
+Work: copy the save first (never the player's file), identify the level and
+room, then study the room's geometry in an artifact (room and mesh dump,
+plan and section views, the automap's floors and lines): why the ceiling
+and floor disagree, whether a technical limit (room size, grid, portals,
+vertex budget) explains it, and what lies in the void. Then fix the sky gap,
+and if it is safe the room's shape, locally (this room only), as earlier
+level fixes did. Acceptance: no sky through the wall from any angle; the
+room's change touches no other room; before/after shots.
+
 ### D53C - Duke's hand goes into the security screen (UI slot 10)
 
 **Status: Done (user-accepted 2026-11-21; [note 526](documentation/526-d53c-no-reach-at-tv.md)). Dependencies: D53.**

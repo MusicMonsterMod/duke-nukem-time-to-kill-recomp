@@ -2136,6 +2136,31 @@ Work log, 2026-12-03 (Done, user-accepted): the user played the build on the
 desktop's real display and found every menu page responding at the display
 rate. User accepted.
 
+### D19Z9 - Gamepad Start closes the pause menu
+
+**Status: Todo (backlog; user report 2026-12-04). Dependencies: D19H.**
+Source: the user's playtest notes on 2026-12-04, during D70.
+
+User, 2026-12-04: on the pause menu, pressing Start on the gamepad only
+makes the menu blink; in nearly every game Start closes the pause menu.
+Work: find why Start reopens or redraws the page (likely the press that
+closes is taken again as the press that opens); make Start a resume on the
+pause menu, keyboard Escape unchanged. Acceptance: Start opens and closes
+the pause menu cleanly, no blink; other pages keep their back behavior.
+
+### D19Z10 - Mouse hover is silent in the menus
+
+**Status: Todo (backlog; user report 2026-12-04). Dependencies: D19Z8.**
+Source: the user's playtest notes on 2026-12-04, during D70.
+
+User, 2026-12-04: moving the mouse over menu items plays the move sound
+for every item, which EDuke32's menus do not: there, hover is silent, while
+keyboard and gamepad navigation make the sound. Clicks and back (Escape)
+keep their sounds. Work: play the move sound only for keyboard and gamepad
+moves, not for a selection change from the mouse (title and pause menus,
+OPTIONS pages, LOAD and SAVE). Acceptance: hover is silent; clicks, back,
+keyboard and gamepad sound as now.
+
 ### D19AC - Crash on opening OPTIONS from the pause menu
 
 **Status: Done (user-confirmed 2026-10-30, [note 328](documentation/328-d19ac-options-crash.md)). Related: D19AB.**

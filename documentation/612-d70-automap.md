@@ -1,0 +1,222 @@
+# 612 - D70 the level map on Tab (automap)
+
+Status: **Done** (user-accepted 2026-12-04). Modernized only; Vanilla is unchanged.
+Job: [D70](../jobs/project.md#d70---level-map-on-tab-automap). Labels:
+MEASURED (run here), CODE (read in source), WEB (an outside page).
+
+## Request
+
+A Duke Nukem 3D style level map, as close to EDuke32's as the game allows:
+
+- Tab once: lines over the live view, Duke's own sprite at the center in
+  place of the crosshair.
+- Tab again: the full map in color, the floors in their own textures, Duke
+  still playing (GTA 1 and 2 style); the 3D view is not shown.
+- Tab a third time: off.
+- Escape at either map closes it, and the next Tab brings back that same map.
+- Minus and Equals zoom out and in.
+- Explored rooms only; `dnshowmap` shows the whole level.
+- Work for any level the game loads in its own room format, including custom
+  maps later: nothing per level is stored (user advice, 2026-12-04).
+
+The job asked for a design artifact before code. In this session the user
+asked for the map to be built and proven instead, so the design is recorded
+here with the results.
+
+## Research
+
+### EDuke32 (CODE: `research/eduke32/source`, local)
+
+| Topic | EDuke32 | Where |
+| --- | --- | --- |
+| Modes | `ud.overhead_on` 0 off, 1 lines over the 3D view, 2 textured floors, Tab cycles 0, 1, 2, 0 | `duke3d/src/game.cpp:5180-5205` |
+| Escape | with a map up it only closes the map and keeps the mode in `ud.last_overhead`; the next Tab restores it; a second Escape opens the menu | `game.cpp:5164-5171`, `screens.cpp:1187` |
+| 3D view in mode 2 | not rendered at all | `game.cpp:800` |
+| HUD | status bar and messages stay; crosshair hidden in both modes; weapon and kill/secret stats hidden in mode 2; mode 2 prints the level name bottom left | `screens.cpp:1050-1080, 1217, 1317` |
+| Turning | the map turns with the player, who points up | `screens.cpp:334-337, 1092-1105` |
+| Zoom | `=` in, `-` out, while a map is up (screen size keys no longer resize); `max(zoom,256)/64` per 1/120 s tick, smooth and exponential; range 48-2048, default 768 | `game.cpp:4663, 5149-5161` |
+| Lines | thin gray (about RGB 172,164,168 from the palette); outer walls of revealed sectors, two-sided walls only toward an unrevealed sector or with a height change | `screens.cpp:342-377, 539-578` |
+| Player | a dedicated top-down tile with a 4-frame walk, at the center | `screens.cpp:585-623` |
+| Reveal | each frame, the player's sector and its neighbors through open (not shut-door) walls; cleared at level start; kept in saves; `dnshowmap` shows all | `screens.cpp:1031-1048` |
+| Room over room | none in the line map (stacked areas overlap); mode 2 skips floors that open onto a level below | `engine.cpp:10443-10766` |
+
+### Other games (survey; CODE where marked, the rest general knowledge or WEB)
+
+- UZDoom/GZDoom (CODE `research/uzdoom-src/src/am_map.cpp`): the same Tab
+  cycle with `am_overlay 1` (`:3605-3633`); overlay mode never fills floors
+  and uses bright overlay colors (`:297-319`, `:2136`); for stacked 3D floors
+  the textured map paints the **highest floor below the viewer's eye**
+  (`:2163-2205`); other portal layers are drawn dimmed (`:2650-2711`); areas
+  shown only by the cheat are tinted and desaturated (`:2237-2247`).
+- Dark Forces / Outlaws, Resident Evil, Prey (2017), Doom 3 and Metroid Prime:
+  maps by floor or layer, the player's layer at full strength.
+- Doom 64: rotating map and a textured mode drawn from the floors themselves.
+- GTA 1 and 2: the live level seen from straight above.
+- Descent and Dead Space: free 3D maps were hard to read; the Dead Space
+  remake went back to a 2D map per floor.
+- Time to Kill itself has no map to respect (manual scan, The Cutting Room
+  Floor's page).
+
+## Design
+
+1. **Map data from the game's own rooms, every level start** (`automap_build.cpp`).
+   The room table (`0x800da454`, count `0x800da47c`, 88 bytes a room), each
+   room's mesh pieces (the layout the host world walk reads: vertex grid bytes
+   of 1024 across and 128 up from the room's minimum corner, an RGBC color per
+   vertex, GT3/GT4 records with a texture index into the render context's
+   table `0x800d67a8 + 0x58`) and its portals. A quad's corners are in PS1
+   2x2 grid order, so its triangles are (0,1,2) and (1,3,2); wound that way a
+   face whose normal has y > 0 (y is down) faces up (MEASURED on every level:
+   the floor under Duke +1, the ceiling over him -1; no world face is
+   double-sided). The earlier atlas reader split quads as (0,1,2)/(1,2,3),
+   which flips one half, and so found winding unreliable.
+   - Floors: faces within 63 degrees of up, kept with their texture page,
+     CLUT, uv, texel limits and vertex colors.
+   - Lines: a floor edge no other floor shares is a **wall** where the face
+     beyond it rises and a **ledge** where it falls; an upper floor's edge
+     over a lower one's is merged into one line (a **step** when the drop is
+     under 300). An edge two rooms' floors share is a **frontier**, drawn
+     only while one side is explored (Duke 3D's two-sided wall toward an
+     unexplored sector). Interior edges are never drawn.
+   - Built on a worker thread from a copy of guest RAM: 2.3-11.5 ms a level
+     (MEASURED, all 21 selectable levels), so play never waits for it.
+   - Nothing is stored per level. A custom map in the game's room format gets
+     its map the same way.
+2. **Room over room: the story Duke is on.** The floors are drawn from
+   straight above with an orthographic projection whose depth is the height.
+   The near plane is a cut 1600 above Duke's floor (`+0x1c8`, followed
+   smoothly over 0.12 s): a floor higher than that is the next story up and
+   is clipped; the depth test then shows the highest floor below the cut
+   (UZDoom's rule, done per pixel). Floors below Duke darken with depth (to
+   30% at 7000 down), so a pit or a lower floor seen through an opening reads
+   as lower. Lines are depth tested against the floors, so a lower story's
+   lines never show through the floor above it.
+3. **Explored rooms**: EDuke32's rule. Each game frame, Duke's room
+   (`player +0x2e`) and every room its open portals lead to (portal flags
+   bit 1 is a closed portal, a shut door). Cleared when a level starts (the
+   play phase begins without a savestate load). `dnshowmap` (Duke 3D's cheat,
+   typed in play) shows the unexplored rooms too, dimmed and desaturated
+   (UZDoom's cheat look); typed again it hides them, keeping what was
+   explored.
+4. **Saves**: a save's slot sidecar (`.ttk`, D24B) gains
+   `automap LEVEL ROOMS bits`, the explored rooms at the saved moment; loading
+   that slot restores them (savestate, quick save, SAVE GAME). A save without
+   the line (older saves) starts from Duke's room. The rooms are not kept in
+   mod memory: a new allocation there would shift the layout older savestates
+   restore by.
+5. **Drawing (framework, `gpu_gl_renderer.c` `gl_draw_automap`)** on every
+   present, over the picture, under the menu layer and the HUD overlays, into
+   an image of the picture's size with its own depth buffer:
+   - floors sample the raw VRAM mirror exactly as the primitive shader does
+     (page, CLUT, 4/8/15-bit, texel 0 transparent, the polygon's texel
+     limits), times the vertex color (128 = 1.0); zoomed out, four taps per
+     pixel keep the textures from shimmering;
+   - lines are quads expanded in the vertex shader from a static buffer,
+     antialiased; over the live view they get a dark rim;
+   - Duke's sprite at the center, turned to his facing relative to the view.
+   - Lines over the view: the image is laid over the picture.
+   - Full map: the picture is kept only where it is not its clear color (see
+     6), so the status bar stays on top of the map.
+6. **The full map hides the world** (EDuke32 does not render it). The view
+   composition draws the status bar first and links its ordering table at
+   `0x8001fc44` (return `0x800265c4`, or `0x800265ac` on the death view's
+   path; MEASURED). Polymorph's world sits in bucket 1 and beyond (depth
+   buffer order), the HUD in bucket 0. In the full map that link-up keeps
+   bucket 0 and empties the rest; the redraw workers get the choice with each
+   frame (RenderState `automap_full`). The picture is then the level's clear
+   color plus the HUD; the presenter shows the map wherever the picture has
+   the color of its top-left corner (black, or a fog color such as PIG
+   FACTORY's). Where a frame path does not reach that link-up, the title
+   reports it (`hud_kept` 0) and the map covers the picture.
+   - Bucket 0 is not only the HUD: anything nearer than 32 units to the eye
+     sorts there too (the floor under Duke, a wall brushed past, a muzzle
+     flash, smoke, blood; MEASURED by packet dumps). Every HUD piece (status
+     boxes and digits, the ammo icon and its texture load, the item box,
+     pickup messages) is a textured polygon on texture page 15 (tpage
+     `0x0f`). So at that link-up bucket 0 keeps only page-15 textured
+     polygons and non-drawing commands (texture loads, draw modes), in
+     order; other textured polygons, flat polygons, lines and sprites go.
+     Draw order cannot separate them: the ammo icon is drawn before the
+     status bar routine `0x8008ba30`, after the world.
+   - Time stamps passed between the presenter and the game thread (the full
+     map's request, the HUD-kept report) are compared signed: one stamp can
+     be a millisecond ahead of the other clock, which an unsigned difference
+     read as stale (one frame drawn with its world).
+   - Opening: the picture trails the game by a few frames (the redraw
+     pipeline), so the previous map (or none) stays up until six game frames
+     in a row have dropped the world (about 0.2 s at 30 game frames a
+     second), or 400 ms. The presenter also checks the picture itself on
+     every present: an 8x6 grid over its middle (no HUD there) against the
+     clear color, in the composite's vertex shader; a picture that still
+     shows the world (3 or more grid points) is covered by the map, HUD
+     included, for that present.
+   - Closing: the game draws its world again at once, so the fading map is
+     laid over the whole picture instead of keyed into it.
+7. **Motion at the display rate**: Duke's position, floor and heading are
+   sampled once a game frame (the view composition `0x80026164`, live only)
+   and interpolated between the last two samples at each present; with the
+   modern camera the map's turn is the latest mouse direction (`late_view`).
+8. **Input** (`pc_input.cpp`): Tab (no Ctrl, Alt or Super) while playing
+   cycles; Escape with a map up closes it and returns before the pause; the
+   HUD keys (LESS HUD / MORE HUD, Minus / Equals by default) zoom while a map
+   is up instead of changing the HUD, at EDuke32's rate, one zoom for both
+   maps, from half a picture height of 1500 to 160000 world units (default
+   7000). The crosshair and, in the full map, LEVEL STATS are hidden; the full
+   map shows the era and level name bottom left in the stats fonts.
+9. **Duke's sprite**: original top-down art in the game's style (blond
+   flat-top, the brown leather vest, jeans, the pistol forward), four walk
+   frames by distance walked, drawn by `tools/local/draw_automap_duke.py`
+   into `assets/ui/automap/` and `src/ttk/automap_duke_art.inc`. Its size
+   follows the zoom between 5% and 16% of the picture's half height.
+
+## Evidence (MEASURED, this session)
+
+Offscreen runs use the player's settings copy and empty private cards
+(`atlas.py`'s harness); the player's files were hashed before and after every
+run, unchanged.
+
+| Check | Result |
+| --- | --- |
+| Builder, synthetic level (`ttk-automap-test`) | 8 floors, 6 wall faces, 10 wall lines, 1 ledge at the upper edge, 1 stair step, 1 frontier between the two rooms, texture fields, portals; no map from an empty room table |
+| Every selectable level (0-3, 5-12, 21-29) | map built (2.3-11.5 ms) and drawn, full map revealed in each |
+| Orientation | TIME TO KILL start facing +Z: the map matches the 3D view (street ahead left, grass ahead) and the offline north-up plan; not mirrored |
+| Three-story stack (PIG FACTORY rooms 24, 57, 61, one footprint) | each story shows its own layout in both maps; the others never overlap it |
+| Tab, Tab, Escape, Tab, Tab (test input and real X key events) | lines, full, closed without pausing, full again, off; Escape with no map pauses as before |
+| Zoom, real keys held 0.5 s | `=` 7000 to 2762 (EDuke32's 6.4x a second), `-` back to 7002 |
+| Exploring | 4 rooms at the start, 7 after a 5 s walk; the map shows only them |
+| Save and load | the slot's sidecar holds `automap 0 84 0000191e ...`; cleared to 0, the load restored all 7 |
+| `dnshowmap` | SHOW MAP: ON shows the level dimmed; typed again OFF |
+| Death with the full map up | map and HUD (health 0) stay; the death view's own link-up path is covered |
+| Motion | offscreen, 4 s walking: 240 presents, all 240 with a new center, 120 game frames |
+| Real display, 180 Hz (AUTO) | 181 map presents a second; GPU 28% map off, 29% lines, 14% full map (the world is not drawn) |
+| Vanilla (`--vanilla`) | Tab does nothing, `automap` refuses, the picture unchanged |
+| Full map flashes (playtest report), real display 180 Hz, walking with turns, strafes, jumps and fire, four open/close cycles | before: two flashes of near world (a wall, effects) in one run; after: 0 leaks in 4860 full-map presents in each of two runs, no present covered; HUD, ammo icon, item box and pickup message kept |
+| Python suites, console table | pass (see the work log) |
+
+## Developer
+
+Backtick console (Modernized): `automap` (state), `automap lines|full|off`,
+`automap tab`, `automap escape`, `automap reveal`, `automap clear`,
+`automap zoom N` (half the picture's height, world units), `automap ot` (the
+last frame's link-ups). Environment: `DNTTK_AUTOMAP="cut step"` (cut above
+Duke's floor, stair height), `DNTTK_AUTOMAP_HUD_SLOTS=N` (buckets kept as HUD,
+default 1). Test input words `tab`, `minus`, `equals`.
+`DNTTK_AUTOMAP_PROBE=dir` (framework): in the full map, reads each picture
+back, counts pixels in its middle band that are not the clear color and the
+presents the grid check covered, logs `[automap-probe]` every 180 presents
+and writes the first 12 leaking pictures to `dir` as PPM (slow: a read-back
+every present). `automap state` adds `breaks` (live frames that drew their
+world during the full map) and `world cut` (packets taken out of bucket 0).
+
+## Limits and follow-ups
+
+- No gamepad button: every pad button is taken (D19AG). A binding or chord
+  is a follow-up if wanted.
+- No EDuke32 follow/scroll toggle (F): the map always follows Duke
+  (follow-up D70A). The top-down Duke is a stand-in (pre-rendered sprite:
+  D70B).
+- Objects (doors, items, enemies) are not drawn; EDuke32 draws none of its
+  monsters either. Doors are objects, so an open doorway shows as a gap.
+- Renderers: the user played the map with Polymorph and with Classic
+  (2026-12-04); both work.
+- The map hides while paused and on screens that are not play.

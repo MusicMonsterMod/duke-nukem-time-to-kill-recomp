@@ -2186,7 +2186,7 @@ Closeout, 2026-12-04: User accepted. Done.
 
 ### D19Z10 - Mouse hover is silent in the menus
 
-**Status: Todo (backlog; user report 2026-12-04). Dependencies: D19Z8.**
+**Status: Done (user-accepted 2026-12-04; closed out). Dependencies: D19Z8.**
 Source: the user's playtest notes on 2026-12-04, during D70.
 
 User, 2026-12-04: moving the mouse over menu items plays the move sound
@@ -2196,6 +2196,65 @@ keep their sounds. Work: play the move sound only for keyboard and gamepad
 moves, not for a selection change from the mouse (title and pause menus,
 OPTIONS pages, LOAD and SAVE). Acceptance: hover is silent; clicks, back,
 keyboard and gamepad sound as now.
+
+Work log, 2026-12-04 (Needs playtest):
+- Cause: `pointer_select` (`game_menu.cpp`), shared by every page, queued
+  the move sound for each selection change under the pointer, and the title
+  pages' pointer command `Cmd::Pick` (main menu, DIFFICULTY, TWO PLAYER)
+  returned the move sound too.
+- Fix (title code only, no framework edit): both are silent. The selection
+  still follows the pointer. Keys and pad moves (`move`, `Cmd::Up` /
+  `Cmd::Down`), clicks (confirm), back, slider value changes (keys, click or
+  drag) and the scroll arrows keep their sounds. A list scrolling under a
+  resting pointer selects its new row silently too.
+- Diagnostics: `game_menu` json `menu_sounds` [confirm/back, move] counts
+  the menu sounds our pages play.
+- Evidence (dev build, offscreen lab on the real GPU, private profile and
+  cards, steer-file pointer, emulated Xbox 360 pad over uinput,
+  `recomp/analysis/d19z10-hover`, local only), sounds played per step:
+  title hover over all rows and onto row 4, 0 (selection moved to row 4);
+  title Down x2, pad D-pad down x2, Up x2, 2 each; OPTIONS hover, 0 with 8
+  selection changes, Down 1; SOUND hover over rows and sliders, 0 with 10
+  changes, Down 1, Escape 1 back; pause hover, 0 with 14 changes, Down x2
+  and pad D-pad up x2, 2 each; SAVE GAME hover, 0 with 16 changes, Down 1,
+  Escape 1 back; clicks on OPTIONS, SOUND and SAVE GAME 1 each. Unit tests
+  321 OK (2 skipped).
+- Manual: the mouse-in-menus entry says pointing is silent.
+- Not covered: KEY BINDINGS, the death list and the ask pages were not
+  hovered in the lab (same `pointer_select` path).
+
+Work log, 2026-12-04 (Needs playtest, robustness pass): the user's play
+found it working, with an occasional extra thud on the first main menu and
+now and then on LOAD GAME, not reliably reproduced. A lab that keeps the
+pointer moving from boot through the first main menu and LOAD GAME, with
+every guest sound call traced (`DNTTK_SOUND_TRACE`, `fuzz.py`, several
+seeds), found two sources, neither in the pointer code:
+- **The attract demo's run click.** The demo behind the title and LOAD GAME
+  runs Duke's walk/run toggle (0x8004194c..0x800419c8), which clicks sound 1,
+  the menu move sound, whenever +0x27b differs from the state it computes; a
+  demo that starts resets it. Seed 1 heard it just before the first main
+  menu and twice while hovering LOAD GAME (ra 0x800419d0, 0x8004199c). D27A's
+  presync (`run_click.inc`) kept gameplay silent but needed play (mode 1); it
+  now runs for the demo too (mode 0, Modernized, code identity), where the
+  original's event is always 2. `run_click` json `demo_syncs` counts it.
+- **The PRESS START press reaching the main menu.** Seed 2: the Enter that
+  left PRESS START (the original's Start, its sound 0) was read in D19B's
+  title gap, carried into our new main menu and confirmed 1 PLAYER there 12
+  fields later (sound 1 and DIFFICULTY). A click takes the same path (press
+  and release carried together). Confirms and pointer presses read at PRESS
+  START or within 12 fields of leaving it are now dropped
+  (`game_menu_input`; json `start_exit_drops`). Other carried taps keep
+  D19B's rule.
+- Evidence: after both fixes, seeds 1-5 trace only the deliberate menu
+  sounds (Enter at PRESS START, the click on LOAD GAME, Escape) and no demo
+  run click; seed 2 now reaches LOAD GAME. The step script repeats the
+  earlier counts exactly (hover 0 on every page; keys, pad, clicks, back as
+  before) and Enter still starts a game. Unit tests 321 OK (2 skipped).
+- Unchanged by design: the mouse wheel moves the selection with the move
+  sound, as the arrow keys do. A second Enter within 12 fields (200 ms) of
+  leaving PRESS START is ignored.
+
+Closeout, 2026-12-04: User accepted. Done.
 
 ### D19Z11 - Gamepad prompts name the pad, not the keyboard
 

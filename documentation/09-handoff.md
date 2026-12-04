@@ -1,5 +1,14 @@
 # Next-session handoff
 
+## 2026-12-04 - Closed out: D19Z10 (silent mouse hover in the menus)
+
+User accepted. Mouse hover no longer plays the menu move sound (keys, pad,
+clicks, sliders and back keep theirs). The robustness pass also silenced the
+attract demo's walk/run click behind the title and LOAD GAME (D27A's presync
+now covers the demo) and keeps the press that leaves PRESS START from
+confirming 1 PLAYER on the new main menu. `game_menu` json: `menu_sounds`,
+`start_exit_drops`; `run_click` json: `demo_syncs`.
+
 ## 2026-12-04 - Closed out: D70A (automap follow mode)
 
 User accepted. F with a map up toggles EDuke32's follow mode (FOLLOW MODE ON /

@@ -2324,7 +2324,9 @@ works with the mouse alone, from the intro to play:
 
 - **Point** at a row to highlight it, as the arrow keys would. Resting the
   hand on the mouse does nothing: the highlight follows only a real move, and
-  a key or controller press takes the highlight back.
+  a key or controller press takes the highlight back. Pointing is silent,
+  as in EDuke32's menus: only arrow keys and controller moves play the move
+  sound; clicks, slider changes and back keep their sounds (D19Z10).
 - **Left click** a row to choose it. On a settings page a click changes that
   row's value (the next choice), as Right does; click **CONFIRM** to apply
   and save the page, or **CANCEL** to leave it unchanged, as Enter and Escape

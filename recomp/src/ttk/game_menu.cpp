@@ -1864,9 +1864,13 @@ bool pointer_active=false;    // the mouse is in use: DELETE shows, prompts ligh
 int hover_kind=-1, hover_index=-1, hover_device=-1; // D19AG: the KEY BINDINGS icon under the pointer
 Repeat rep_arrow;
 uint64_t pointer_acts=0, pointer_hovers=0; // diagnostics (game_menu json)
+uint64_t menu_sounds[2]={0,0}; // D19Z10 diagnostics: menu sounds 0 (confirm/back) and 1 (move) played
+uint32_t counted_sound(uint32_t s) {if(s<2) ++menu_sounds[s];return s;}
 void pointer_forget() {ptr_press=PointerPress{};rep_arrow=Repeat{};hover_kind=hover_index=hover_device=-1;}
-// The pointer's row becomes the selection, as the arrow keys make it (their
-// sound); the title pages through their commands.
+// The pointer's row becomes the selection, as the arrow keys make it, but
+// silently: as in EDuke32 only keyboard and gamepad moves play the move sound
+// (D19Z10); clicks, back and slider changes keep theirs. The title pages go
+// through their commands (Cmd::Pick, also silent).
 void pointer_select(int i) {
     int before=-1;
     switch(page) {
@@ -1886,7 +1890,7 @@ void pointer_select(int i) {
     case Page::Stats: if(stats_wait>0 || stats_items()<2 || i<0 || i>1) return; before=cursor;cursor=i;break;
     default: return;
     }
-    if(before!=i) {sound(1);++pointer_hovers;}
+    if(before!=i) ++pointer_hovers;
 }
 // A slider's value at menu x (the inverse of Guest::slider's knob place).
 void pointer_slider(const Hotspot& h,int mx) {
@@ -2201,6 +2205,7 @@ bool title_gap() {
     if(!title_gap_since) title_gap_since=s_frame_count;
     return s_frame_count-title_gap_since<=12;
 }
+uint64_t start_exit_drops=0;   // D19Z10 diagnostic: PRESS START presses kept from the main menu
 uint64_t drops=0; int drop_why=0; uint16_t drop_state=0, drop_sub=0;   // diagnostic
 uint64_t tap_drops=0; int tap_drop_why=0, tap_drop_page=0; uint16_t tap_drop_state=0, tap_drop_sub=0, tap_drop_mode=0;   // D19B diagnostic
 bool game_menu_input(const MenuKeys& keys) {
@@ -2210,6 +2215,19 @@ bool game_menu_input(const MenuKeys& keys) {
     // Taps that arrive while the menu cannot act yet wait for the next read.
     static MenuKeys carry;
     MenuKeys k=keys;
+    // D19Z10: the Enter, click or pad press that leaves PRESS START is the
+    // original's Start. Read in the title gap it was carried into the main
+    // menu and confirmed 1 PLAYER there too (a stray sound and DIFFICULTY,
+    // now and then, by timing). Confirms and pointer presses read at PRESS
+    // START or within 12 fields of leaving it are its own: they are dropped.
+    static uint64_t press_start_field=0;
+    if(psx_mod_read_half(game_mode)==0) {
+        const uint16_t state=psx_mod_read_half(fe_state);
+        if(state==state_start || state==state_start+1) press_start_field=s_frame_count;
+    }
+    if(press_start_field && s_frame_count-press_start_field<=12 && (k.confirm_taps || k.pointer.presses || k.pointer.releases)) {
+        k.confirm_taps=0;k.pointer.presses=k.pointer.releases=0;k.pointer.held=false;++start_exit_drops;
+    }
     {
         uint16_t held=0;
         for(int p=0;p<2;++p) if(s_frame_count-pad_held_field[p].load()<=30) held|=pad_held[p].load();
@@ -3820,7 +3838,7 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
         case Cmd::Down: cursor=(cursor+1)%n;s=1;break;
         case Cmd::Left: case Cmd::Right: if(a==Act::Level) {step_level(cmd==Cmd::Right ? 1 : -1);s=1;} break;
         case Cmd::Back: break; // nothing, as the original
-        case Cmd::Pick: if(arg>=0 && arg<n && arg!=cursor) {cursor=arg;s=1;} break; // D19Z
+        case Cmd::Pick: if(arg>=0 && arg<n && arg!=cursor) cursor=arg; break; // D19Z; D19Z10: silent
         case Cmd::Confirm:
             s=1;
             switch(a) {
@@ -3844,7 +3862,7 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
         switch(cmd) {
         case Cmd::Up: psx_mod_write_half(diff_cursor,(uint16_t)wrap_add(c,-1,4));return 1;
         case Cmd::Down: psx_mod_write_half(diff_cursor,(uint16_t)wrap_add(c,1,4));return 1;
-        case Cmd::Pick: if(arg<0 || arg>3 || arg==c) return -1; psx_mod_write_half(diff_cursor,(uint16_t)arg);return 1; // D19Z
+        case Cmd::Pick: if(arg<0 || arg>3 || arg==c) return -1; psx_mod_write_half(diff_cursor,(uint16_t)arg);return -1; // D19Z; D19Z10: silent
         case Cmd::Back:
             psx_mod_write_half(diff_cursor,psx_mod_read_half(diff_saved));psx_mod_write_word(diff_fresh,1);
             enter_main();return 0;
@@ -3857,7 +3875,7 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
         switch(cmd) {
         case Cmd::Up: psx_mod_write_half(two_cursor,(uint16_t)wrap_add(c,-1,4));return 1;
         case Cmd::Down: psx_mod_write_half(two_cursor,(uint16_t)wrap_add(c,1,4));return 1;
-        case Cmd::Pick: if(arg<0 || arg>3 || arg==c) return -1; psx_mod_write_half(two_cursor,(uint16_t)arg);return 1; // D19Z
+        case Cmd::Pick: if(arg<0 || arg>3 || arg==c) return -1; psx_mod_write_half(two_cursor,(uint16_t)arg);return -1; // D19Z; D19Z10: silent
         case Cmd::Left: case Cmd::Right: {
             const int d=cmd==Cmd::Right ? 1 : -1;
             switch(c) {
@@ -4004,7 +4022,7 @@ void game_menu_tick(CPUState* cpu) {
     if(c->mode==0 && owned && cpu->gpr[31]!=from_options && psx_mod_read_half(demo_load)==0) input_menu_poll();
     if(pending_sound>=0) {
         busy=true;
-        {Guest g(cpu);g.call(fn_sound,(uint32_t)pending_sound,0,0,0);}
+        {Guest g(cpu);g.call(fn_sound,counted_sound((uint32_t)pending_sound),0,0,0);}
         busy=false;
         pending_sound=-1;
     }
@@ -4074,7 +4092,7 @@ bool gameplay_tick(CPUState* cpu) {
                 Guest g(cpu);
                 // The handler's part (pause 0x80085c04 / 0x80086130, death
                 // 0x8008692c / 0x80086c04 / 0x80086aa4).
-                g.call(fn_sound,f==Final::Resume ? 0u : 1u,0,0,0);
+                g.call(fn_sound,counted_sound(f==Final::Resume ? 0u : 1u),0,0,0);
                 switch(f) {
                 case Final::Resume: psx_mod_write_half(pause_reset,1);break;
                 case Final::PauseRestart: psx_mod_write_half(pause_reset,1);psx_mod_write_half(pause_screen,restart_code);break;
@@ -4165,7 +4183,7 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
             Guest g(cpu);
             for(;i<title_cmds.size() && title_cmds[i]!=Cmd::Confirm && title_cmds[i]!=Cmd::Back && title_page(page);++i) {
                 const int s=title_command(title_cmds[i].cmd,0,title_cmds[i].arg);
-                if(s>=0) g.call(fn_sound,(uint32_t)s,0,0,0);
+                if(s>=0) g.call(fn_sound,counted_sound((uint32_t)s),0,0,0);
             }
         }
         busy=false;
@@ -4183,7 +4201,7 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
         size_t i=0;
         for(;i<title_cmds.size() && pending_state<0 && title_page(page);++i) {
             const int s=title_command(title_cmds[i].cmd,0,title_cmds[i].arg);
-            if(s>=0) g.call(fn_sound,(uint32_t)s,0,0,0);
+            if(s>=0) g.call(fn_sound,counted_sound((uint32_t)s),0,0,0);
         }
         // D19K: keys queued behind the one that opened LOAD GAME (or QUIT
         // GAME?) act on that page, as they would have a moment later.
@@ -4200,7 +4218,7 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
         for(Cmd cmd:second_character_cmds) {
             if(page!=Page::Character || pending_state>=0) break;
             const int s=title_command(cmd,1);
-            if(s>=0) g.call(fn_sound,(uint32_t)s,0,0,0);
+            if(s>=0) g.call(fn_sound,counted_sound((uint32_t)s),0,0,0);
         }
         second_character_cmds.clear();
         if(title_enter) {
@@ -4787,7 +4805,7 @@ void stats_flip(CPUState* cpu) {
     busy=true;
     {
         Guest g(cpu);
-        if(pending_sound>=0) {g.call(fn_sound,(uint32_t)pending_sound,0,0,0);pending_sound=-1;}
+        if(pending_sound>=0) {g.call(fn_sound,counted_sound((uint32_t)pending_sound),0,0,0);pending_sound=-1;}
         const Geometry geo=read_geometry();
         hot_begin(); // D19Z
         switch(page) {
@@ -4800,7 +4818,7 @@ void stats_flip(CPUState* cpu) {
         if(stats_continue) {
             // The original's Cross: its sound, then -1, and the run handler
             // leaves the mode after this flip (this image still shows the page).
-            g.call(fn_sound,1,0,0,0);
+            g.call(fn_sound,counted_sound(1),0,0,0);
             psx_mod_write_half(stats_result,0xffff);
             stats_continue=false;stats_open=false;owned=false;page=Page::Options;thumb_hide();++stats_continues;
         }
@@ -5088,14 +5106,14 @@ extern "C" const char* ttk_game_menu_json() {
     using namespace ttk;
     static char buffer[3072];
     unsigned long long cursor_live=0,cursor_event=0,cursor_moves=0;input_menu_cursor_counts(cursor_live,cursor_event,cursor_moves); // D19Z7
-    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu,%llu],\"death_prompt\":\"%s\",\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u]}",
+    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu,%llu],\"death_prompt\":\"%s\",\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"start_exit_drops\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"menu_sounds\":[%llu,%llu],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u]}",
         psx_mod_read_half(settings_word),psx_mod_read_half(game_speed),(unsigned long long)enforced,(unsigned long long)card_packs,(unsigned long long)card_loads,card.auto_aim?"true":"false",
         owned?"true":"false",(int)page,screen,cursor,top,(int)list.size(),(unsigned long long)entries,(unsigned long long)draws,(unsigned long long)writes,
         (unsigned long long)finals,(int)handoff,pending_state,loading?"true":"false",(unsigned long long)card_skips,(unsigned long long)card_hidden,(unsigned long long)psx_mod_unpaced_vblanks(),identity_checked?(identity_ok?"true":"false"):"null",(unsigned long long)drops,drop_why,drop_state,drop_sub,(unsigned long long)skip_owned,(unsigned long long)skip_screen,(unsigned long long)skip_image,(unsigned long long)drawn_calls,skip_ra,quick_slot,direct_open?1:0,(int)direct,stats_open?1:0,stats_wait,(unsigned long long)stats_entries,(unsigned long long)stats_continues,
         death_scene?1:0,(unsigned)death_state,(unsigned long long)death_holds,(unsigned long long)death_opens,(unsigned long long)death_returns,(unsigned long long)death_pad_opens,death_prompt_shown,
         (unsigned long long)level_card.shown,level_card.left,(unsigned long long)glyph_wraps[0],(unsigned long long)glyph_wraps[1],
-        (unsigned long long)tap_drops,tap_drop_why,tap_drop_page,(unsigned)tap_drop_mode,(unsigned)tap_drop_state,(unsigned)tap_drop_sub,(unsigned long long)title_gap_taps,(unsigned long long)speed_holds,
-        (unsigned long long)pointer_acts,(unsigned long long)pointer_hovers,pointer_active?1:0,hover_kind,hover_index,(int)hot_shown.size(),cursor_live,cursor_event,cursor_moves,
+        (unsigned long long)tap_drops,tap_drop_why,tap_drop_page,(unsigned)tap_drop_mode,(unsigned)tap_drop_state,(unsigned)tap_drop_sub,(unsigned long long)title_gap_taps,(unsigned long long)start_exit_drops,(unsigned long long)speed_holds,
+        (unsigned long long)pointer_acts,(unsigned long long)pointer_hovers,pointer_active?1:0,hover_kind,hover_index,(int)hot_shown.size(),(unsigned long long)menu_sounds[0],(unsigned long long)menu_sounds[1],cursor_live,cursor_event,cursor_moves,
         (unsigned long long)layer_captures,(unsigned long long)layer_fallbacks,(unsigned long long)layer_clears,(unsigned long long)layer_asks,layer_last_quads,layer_last_nodes,layer_fail_cmd,layer_presenter()?1:0,layer_variants,(unsigned long long)layer_variant_shows,(unsigned long long)layer_variant_us,(unsigned long long)layer_reuses,
         layer_asks ? (unsigned long long)(layer_ask_ticks*1000000ull/SDL_GetPerformanceFrequency()/layer_asks*1000ull) : 0ull,
         (unsigned long long)layer_misses,(unsigned long long)layer_resets,layer_miss_want,layer_miss_count);

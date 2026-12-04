@@ -2138,7 +2138,7 @@ rate. User accepted.
 
 ### D19Z9 - Gamepad Start closes the pause menu
 
-**Status: Todo (backlog; user report 2026-12-04). Dependencies: D19H.**
+**Status: Done (user-accepted 2026-12-04; closed out). Dependencies: D19H.**
 Source: the user's playtest notes on 2026-12-04, during D70.
 
 User, 2026-12-04: on the pause menu, pressing Start on the gamepad only
@@ -2147,6 +2147,42 @@ Work: find why Start reopens or redraws the page (likely the press that
 closes is taken again as the press that opens); make Start a resume on the
 pause menu, keyboard Escape unchanged. Acceptance: Start opens and closes
 the pause menu cleanly, no blink; other pages keep their back behavior.
+
+Work log, 2026-12-04 (Needs playtest):
+- Cause: on our pause list a controller's Start counted as confirm
+  (`game_menu.cpp`, the controller's taps), so it picked RESUME, or the
+  highlighted row. At the next pad poll our page no longer owned the pad,
+  Start was still held, and the original's Start check (0x800269a0) took it
+  as a new press and paused again: the list closed and reopened. The
+  keyboard never did this because `menu_owns_keys` keeps keys still held at
+  the handback released until they are pressed again.
+- Fix (title code only, no framework edit): on the pause list Start is back
+  (resume) from any row; Cross still confirms. Elsewhere Start keeps
+  confirming (title pages, OPTIONS and its screens, SAVE / LOAD, the death
+  list's CONTINUE). `game_menu_controller` records the buttons a seat still
+  holds when our page hands the pad back, and `game_menu_pad_handback`
+  (applied to player 1's word in `frontend_pad_hold`) shows them released
+  to the game until they are let go, the keyboard's rule for the pad. Vanilla
+  never owns the pad, so its mask stays empty.
+- Evidence (dev build, offscreen lab on the real GPU, private profile and
+  cards, emulated Xbox 360 pad over uinput, the machine's own pad hidden,
+  `recomp/analysis/d19z9`, local only): new game, first level. Old build:
+  Start opens the list, Start again leaves the game paused at every 20 ms
+  sample for 2.5 s, 3 of 3 (0.12 s and 0.6 s holds). Fixed build: Start
+  resumes and the game stays unpaused for 2.5 s, 3 of 3; Start with
+  OPTIONS or SAVE GAME highlighted resumes instead of opening the row; A on
+  RESUME resumes; Triangle (Y) backs out of OPTIONS and SAVE GAME to the
+  list; keyboard Escape opens and closes the list. `python3 -m unittest
+  discover -s recomp/tests/local`: 321 tests OK (2 skipped).
+- Tooling: `tools/local/virtual_pad.py xbox` sent BTN_NORTH for `y`, which
+  Linux's xpad mapping reads as X (Square); it now sends BTN_WEST / BTN_NORTH
+  for `y` / `x` so they arrive as the buttons they name.
+- Manual: the pause menu entry and the controller table say Start resumes
+  from the pause list.
+- Not covered: the second controller's seat in a two-player game (the mask
+  is applied to player 1's word only).
+
+Closeout, 2026-12-04: User accepted. Done.
 
 ### D19Z10 - Mouse hover is silent in the menus
 

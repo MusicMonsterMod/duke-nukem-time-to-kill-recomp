@@ -1,5 +1,14 @@
 # Next-session handoff
 
+## 2026-12-04 - Closed out: D19Z9 (gamepad Start closes the pause menu)
+
+User accepted. Start on the pause list resumes from any row (it was a confirm, and the held
+press re-paused the game at the next poll, so the list only blinked). Pad
+buttons held when our pages hand the pad back stay released to the game until
+let go, as the keyboard's are. Emulated Xbox pad offscreen: old build stayed
+paused 3 of 3, fixed build resumed 3 of 3. Details in
+[jobs/menus-ui.md](../jobs/menus-ui.md#d19z9---gamepad-start-closes-the-pause-menu).
+
 ## 2026-12-04 - Closed out: D70 (level map on Tab)
 
 User accepted: the automap is complete and fully playable, with Polymorph and Classic (note 612). After the first play the full map's brief flashes of the 3D view were fixed: ordering slot 0 keeps only HUD-page packets in the full map (near geometry and effects went there too), cross-thread time stamps are compared signed, the map waits for world-free pictures when it opens (and the presenter covers any that still show the world), and the closing fade covers the picture; 0 leaks in 4860 full-map presents at 180 Hz. Framework patch re-exported (presenter check and the `DNTTK_AUTOMAP_PROBE` diagnostic). Filed with it: D70A (follow mode), D70B (pre-rendered Duke sprite), D17BQ (slot-12 room sky gap and lopsided geometry), D56B (power-ups give light, halo review), D19Z9 (gamepad Start closes the pause menu), D19Z10 (silent mouse hover in menus), D22H8 (HOG HEAVEN atomic health under the lava).

@@ -2382,10 +2382,11 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
   savestates (below). QUIT GAME asks QUIT GAME? (NO highlighted) and
   closes the program. Left alone on the main menu, the game goes back to
   PRESS START after about five minutes, as the original does.
-- **Pause menu (Escape in game):** a list under the level name: RESUME,
+- **Pause menu (Escape or the gamepad's Start in game):** a list under the level name: RESUME,
   MISSION BRIEFING (the original story and goals), OPTIONS, SAVE GAME,
   LOAD GAME, RESTART LEVEL, MAIN MENU and QUIT GAME. Arrows (or the pointer) choose, Enter
-  confirms, Escape resumes. RESTART LEVEL, MAIN MENU and QUIT GAME ask
+  confirms, Escape resumes. On a gamepad, Start resumes from any row of
+  this list (on its other pages Start still confirms, and Triangle / Y goes back). RESTART LEVEL, MAIN MENU and QUIT GAME ask
   YES / NO first (NO is highlighted). QUIT GAME closes the program, keeping
   your confirmed settings, the same as closing the window. Challenge stages
   have no RESTART LEVEL; SAVE GAME and LOAD GAME are there in one-player
@@ -3015,7 +3016,7 @@ it. Gameplay capture happens automatically; Start opens pause.
 | D-pad up | Use selected gadget |
 | D-pad down | Toggle jetpack |
 | Select / Back | First-/third-person view |
-| Start / Menu | Pause |
+| Start / Menu | Pause; resume from the pause list |
 
 **OPTIONS > CONTROLS** offers controller look speed (30-360 degrees/second),
 radial stick deadzone (5-50 percent) and independent vertical inversion. Defaults

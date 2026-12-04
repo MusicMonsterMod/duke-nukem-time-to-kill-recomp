@@ -2126,7 +2126,8 @@ QuickResult game_menu_quick(Quick q) {
 // key (before, a controller gave one step per press however long it was held).
 std::atomic<uint16_t> pad_held[2]{};
 std::atomic<uint64_t> pad_held_field[2]{};   // the poll that set it (a pad unplugged mid-hold stops polling)
-bool game_menu_controller(unsigned seat,uint16_t buttons) {
+namespace {
+bool controller_input(unsigned seat,uint16_t buttons) {
     static uint16_t previous[2]={0xffff,0xffff};
     if(seat>=2) return false;
     const uint16_t pressed=previous[seat]&~buttons;
@@ -2151,9 +2152,35 @@ bool game_menu_controller(unsigned seat,uint16_t buttons) {
     MenuKeys k;
     k.up_taps=!!(pressed&0x10);k.down_taps=!!(pressed&0x40);
     k.left_taps=!!(pressed&0x80);k.right_taps=!!(pressed&0x20);
-    k.confirm_taps=!!(pressed&(0x4000|8));k.back_taps=!!(pressed&0x1000);
+    // D19Z9: Start resumes from the pause list, whatever row is highlighted,
+    // as the pause key does in nearly every game (Escape on the keyboard).
+    // Elsewhere Start still confirms, as the original's Start does.
+    const bool start_resumes=owned && page==Page::Pause && (pressed&8);
+    k.confirm_taps=!!(pressed&(start_resumes ? 0x4000 : 0x4000|8));
+    k.back_taps=!!(pressed&0x1000) || start_resumes;
     k.square_taps=!!(pressed&0x8000);
     return game_menu_input(k);
+}
+// D19Z9: the buttons a controller still held when our page handed the pad
+// back (set = held). The game sees them released until they are let go, so the
+// press that closed our page is never a new press to the original: Start on
+// RESUME reached the pause check (0x800269a0) at the next poll and paused
+// again, and the menu only blinked. The keyboard has the same rule in
+// menu_owns_keys().
+uint16_t handback_mask[2]{};
+bool handback_owned[2]{};
+}
+bool game_menu_controller(unsigned seat,uint16_t buttons) {
+    const bool own=controller_input(seat,buttons);
+    if(seat<2) {
+        if(handback_owned[seat] && !own) handback_mask[seat]=(uint16_t)~buttons;
+        handback_owned[seat]=own;
+        handback_mask[seat]&=(uint16_t)~buttons; // a released button is free again
+    }
+    return own;
+}
+uint16_t game_menu_pad_handback(unsigned seat,uint16_t pad) {
+    return seat<2 ? (uint16_t)(pad|handback_mask[seat]) : pad;
 }
 
 // D19B: a frontend tick that title_entry will turn into one of our title pages

@@ -22,6 +22,7 @@
 // likewise waits for a read release first.
 // DNTTK_FRONTEND_SEEN=off (developer) keeps the D17T 6-field hold.
 #include "cpu_state.h"
+#include "game_menu.h"
 #include "mod_plugins.h"
 #include "pc_input.h"
 #include "psx_sdl.h"
@@ -68,6 +69,7 @@ void tr(const char* what,int b,uint64_t field) {
     if(tracing()) std::fprintf(stderr,"[fe-hold] %llu %s b%d hist=%x cursor=%u sub=%u q=%d\n",(unsigned long long)field,what,b,history(b),psx_mod_read_half(0x800d24e6),psx_mod_read_half(0x800d24e2),queued[b]);
 }
 uint16_t frontend_pad_hold(uint16_t pad) {
+    pad=game_menu_pad_handback(0,pad); // D19Z9: nothing held over from our pages
     const uint64_t field=s_frame_count;
     if(!enabled() || !input_modernized() || psx_mod_read_half(game_mode)!=0) {
         last=pad;

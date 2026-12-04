@@ -39,6 +39,10 @@ class VirtualPad:
                 e.EV_ABS: [(e.ABS_X, stick), (e.ABS_Y, stick), (e.ABS_RX, stick), (e.ABS_RY, stick),
                            (e.ABS_Z, trigger), (e.ABS_RZ, trigger), (e.ABS_HAT0X, hat), (e.ABS_HAT0Y, hat)]}
         k = KINDS[kind]
+        # D19Z9: Linux's xpad reports the Xbox X / Y buttons as BTN_X / BTN_Y
+        # (BTN_NORTH / BTN_WEST), and SDL's mapping for that pad follows it:
+        # send those codes so `x` and `y` arrive as the buttons they name.
+        self.buttons = dict(BUTTONS, x=e.BTN_NORTH, y=e.BTN_WEST) if kind == 'xbox' else BUTTONS
         self.ui = UInput(caps, name=k['name'], vendor=k['vendor'], product=k['product'], version=k['version'], bustype=e.BUS_USB)
         time.sleep(1.0)   # let udev and SDL see it
 
@@ -47,8 +51,8 @@ class VirtualPad:
         self.ui.syn()
 
     def press(self, name, down=True):
-        if name in BUTTONS:
-            self._set(BUTTONS[name], 1 if down else 0)
+        if name in self.buttons:
+            self._set(self.buttons[name], 1 if down else 0)
         elif name in HAT:
             axis, v = HAT[name]
             self._set(axis, v if down else 0, e.EV_ABS)

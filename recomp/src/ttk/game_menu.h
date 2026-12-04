@@ -20,6 +20,9 @@ struct MenuKeys {bool up=false,down=false,left=false,right=false,confirm=false,b
 bool game_menu_input(const MenuKeys& keys);
 // D34B: independent digital controller menu input, active-low PS1 bits.
 bool game_menu_controller(unsigned seat, uint16_t buttons);
+// D19Z9: a seat's pad word with the buttons still held from our page's
+// handback reading released (after game_menu_controller in the same poll).
+uint16_t game_menu_pad_handback(unsigned seat, uint16_t pad);
 // From the frontend's composition (0x80026164) and logo (0x80025554) entry
 // hooks on live frames, before the D17 capture: draw at most once per image.
 void game_menu_frame(CPUState* cpu);

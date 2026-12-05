@@ -413,3 +413,21 @@ Evidence (offscreen, the real GPU, private profile and cards;
 0.35 s three times and walking while turning; before, the sprite tilts
 mid-turn; after, it is upright in every shot. Matched crops in
 `research/before-after/d70d` (local).
+
+## D70E - follow mode mouse turn at display rate
+
+In follow mode the free map turned only by the mouse counts `input_frame`
+had collected, and motion reaches them with the event pump, once per guest
+field: at 180 Hz two presents of three repeated the turn and the third
+jumped. The following map never showed this, because its yaw is
+`late_view`, which peeks the queued motion at the present. Now the free
+map is drawn with `input_automap_pending_turn_counts` added (the pump's
+unconsumed counts and the peeked queue); only taken counts are committed to
+the map's turn, so nothing counts twice.
+
+| Test (offscreen, real GPU, 180 Hz, `mousems=3`, 3 s) | Presents | Held | Largest step |
+| --- | --- | --- | --- |
+| Old path (`DNTTK_LATE_PEEK=0`) | 541 | 361 (66.7%) | 1.13 degrees |
+| D70E | 540 | 0 | 0.27 degrees |
+
+The `automap` console line reports these as `mouse N held N max D`.

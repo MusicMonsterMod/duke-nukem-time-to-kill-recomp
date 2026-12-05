@@ -1,5 +1,10 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Accepted: D70E (follow-mode mouse turn at display rate)
+
+User accepted. In automap follow mode the mouse turns the free map smoothly
+at the display rate, as the camera does (note 612).
+
 ## 2026-12-05 - Accepted: D70D (automap Duke always faces up)
 
 User accepted. Duke's sprite on the automap always faces up, as in Duke 3D;

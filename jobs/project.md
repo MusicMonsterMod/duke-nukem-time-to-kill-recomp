@@ -2586,3 +2586,43 @@ Work log, 2026-12-05 (Needs playtest):
   for the playtest.
 
 Accepted, 2026-12-05: User accepted. Done.
+
+### D70E - Automap follow mode mouse turn at display rate
+
+**Status: Done (user-accepted 2026-12-05). Dependencies: D70A.**
+Source: the user's play on 2026-12-05: in follow mode (F) turning the free
+map with the mouse showed a slight dip in smoothness, not seen when the map
+follows Duke.
+
+Work: the free map's mouse turn is drawn at the display rate like the
+camera's, with no held or doubled presents while the mouse moves.
+
+Acceptance: a steady mouse turn in follow mode turns the map by an even
+step at every present at 180 Hz; keys, stick, scroll movement and the
+following map unchanged; Vanilla unchanged (no map).
+
+Work log, 2026-12-05 (Needs playtest):
+- Cause (CODE, MEASURED): follow mode turned the map only by the counts
+  `input_frame` had collected (`automap_turn_counts`), and mouse motion
+  reaches them only with the runtime's event pump, once per guest field.
+  At 180 Hz two of three presents drew the same turn and the third jumped.
+  The following map uses `late_view`, whose `input_live_look` peeks the OS
+  queue at the present, so it never showed this.
+- Change: `input_automap_pending_turn_counts` (`pc_input.cpp`) returns the
+  motion delivered but not yet taken (the pump's unconsumed counts and the
+  peeked queue, honoring `DNTTK_LATE_PEEK`); `automap.cpp` draws the free
+  map's turn with it added. Only the taken counts are committed, so nothing
+  counts twice. The `automap` console line gains `mouse N held N max D`
+  (presents of a mouse turn, those that repeated the last turn, the largest
+  step in degrees).
+- Test hook: steer word `mousems=N` pushes real motion events of N counts
+  each millisecond from a side thread (`documentation/10-tooling.md`).
+- Evidence (offscreen, the real GPU, 180 Hz, private profile, cards and slot
+  copy; `recomp/analysis/d70d/mouse.py`, local): full map, follow mode,
+  `mousems=3` for 3 s. With `DNTTK_LATE_PEEK=0` (the old path): 361 of 541
+  presents held (66.7%), largest step 1.13 degrees. With the change: 0 of
+  540 held, largest step 0.27 degrees; 179.6 presents/s.
+- Limits: measured with synthetic 1 kHz events; the feel with the real
+  mouse at 180 Hz is for the playtest.
+
+Accepted, 2026-12-05: User accepted. Done.

@@ -16,6 +16,7 @@
 #include <cstring>
 #include <atomic>
 #include <mutex>
+#include <thread>
 
 extern "C" uint64_t s_frame_count;
 
@@ -1480,6 +1481,7 @@ void input_frame() {
         for(size_t i=0;i<sizeof named/sizeof named[0];++i){was[i]=keys[named[i].code];keys[named[i].code]=false;}
         mouse[1]=false;mouse[2]=false;mouse[3]=false;
         bool no_water=false;
+        double mouse_rate=0;
         if(FILE* f=std::fopen(test_input,"r")) {
             char word[64];
             while(std::fscanf(f,"%63s",word)==1) {
@@ -1541,9 +1543,31 @@ void input_frame() {
                 else if(!std::strcmp(word,"mouse2")) mouse[3]=true;
                 else if(!std::strncmp(word,"dx=",3)) dx+=std::atof(word+3);
                 else if(!std::strncmp(word,"dy=",3)) dy+=std::atof(word+3);
+                // D70E: mousems=N, held: real motion events of N counts each
+                // millisecond from a side thread, as a mouse delivers them
+                // between the event pumps (the late-look paths see them).
+                else if(!std::strncmp(word,"mousems=",8)) mouse_rate=std::atof(word+8);
                 else for(const auto& n:named) if(!std::strcmp(word,n.name)) keys[n.code]=true;
             }
             std::fclose(f);
+            static std::atomic<double> test_mouse_rate{0};
+            static std::atomic<uint32_t> test_mouse_window{0};
+            test_mouse_rate.store(mouse_rate);
+            if(window) test_mouse_window.store(SDL_GetWindowID(window));
+            static bool test_mouse_thread=false;
+            if(mouse_rate!=0 && !test_mouse_thread) {
+                test_mouse_thread=true;
+                std::thread([]{
+                    for(;;) {
+                        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                        const double r=test_mouse_rate.load();
+                        if(r==0) continue;
+                        SDL_Event e{};e.type=SDL_MOUSEMOTION;e.motion.windowID=test_mouse_window.load();
+                        e.motion.xrel=float(r);
+                        SDL_PushEvent(&e);
+                    }
+                }).detach();
+            }
             if(!quick_seen) quick_last[0]=0;
         }
         test_no_water.store(no_water);
@@ -1718,6 +1742,25 @@ void input_frame() {
 }
 double input_clock_ms() {
     return (double)SDL_GetPerformanceCounter()*1000.0/(double)SDL_GetPerformanceFrequency();
+}
+double input_automap_pending_turn_counts() {
+    // D70E: follow mode's mouse turn reached the map only with the event pump
+    // (once per guest field), so at 180 Hz the map held still for a few
+    // presents and then jumped. Like the camera (input_live_look), the present
+    // also sees the motion delivered since: the pump's unconsumed counts and
+    // the OS queue, peeked. They are taken later as usual, so nothing is
+    // counted twice.
+    if(!input_automap_scroll() || !focused || !captured || !window || console_hold) return 0;
+    static const bool peek=[]{const char* t=std::getenv("DNTTK_LATE_PEEK");return !(t && t[0]=='0' && !t[1]);}();
+    double px=dx;
+    if(peek) {
+        SDL_PumpEvents();
+        SDL_Event events[128];
+        const int n=SDL_PeepEvents(events,128,SDL_PEEKEVENT,SDL_MOUSEMOTION,SDL_MOUSEMOTION);
+        const auto id=SDL_GetWindowID(window);
+        for(int i=0;i<n;++i) if(events[i].motion.windowID==id) px+=events[i].motion.xrel;
+    }
+    return px;
 }
 bool input_live_look(uint64_t& out_epoch, double& x, double& y, double at_ms) {
     if(!input_modern_controls() || !focused || !captured || !window) return false;

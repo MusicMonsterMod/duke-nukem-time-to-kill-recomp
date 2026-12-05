@@ -1,5 +1,15 @@
 # Next-session handoff
 
+## 2026-12-05 - Accepted: D70E (follow-mode mouse turn at display rate)
+
+User accepted. The free map turns with the mouse at the display rate (note 612).
+
+## 2026-12-05 - D70E follow-mode mouse turn at display rate (Needs playtest)
+
+The free map (follow mode) now turns with the mouse motion delivered since
+the last event pump, as the camera does; no held presents at 180 Hz (was two
+of three). New steer word `mousems=N` for real 1 kHz motion. Note 612.
+
 ## 2026-12-05 - Accepted: D70D (automap Duke always faces up)
 
 User accepted. Duke's sprite on the automap is drawn unturned, as EDuke32

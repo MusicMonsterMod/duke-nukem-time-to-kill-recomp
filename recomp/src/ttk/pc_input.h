@@ -138,6 +138,10 @@ uint32_t input_automap_scroll_serial();
 struct AutomapScrollInput {float forward=0,right=0;int turn=0;bool running=false;};
 AutomapScrollInput input_automap_scroll_input();
 double input_automap_take_turn_counts();
+// D70E: mouse counts delivered but not yet taken (the motion the pump has
+// not reached, peeked as input_live_look does), for drawing the free map's
+// turn at the present; never consumed.
+double input_automap_pending_turn_counts();
 // The camera's look sensitivity (radians per mouse count; modern_controls.cpp).
 double input_look_radians_per_count();
 // Host preference; independent of capture, saves and guest control leases.

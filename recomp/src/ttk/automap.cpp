@@ -154,6 +154,9 @@ int stat_hud_kept=-1;uint64_t stat_moved=0;double last_cx=0,last_cz=0;   // pres
 struct Scroll {bool valid=false;uint32_t serial=0;double x=0,z=0,yaw=0,at=-1;int turn=0;double turn_since=0;};
 Scroll scroll;
 uint64_t stat_scroll_frames=0;
+// D70E: presents of a mouse turn in scroll mode, those that drew the same
+// turn as the last one (held: the stutter), and the largest step (degrees).
+uint64_t stat_mouse_presents=0,stat_mouse_held=0;double stat_mouse_step_max=0,last_mouse_yaw=0;double last_mouse_at=-1;
 
 std::string caption_text;std::vector<uint32_t> caption_px;int caption_w=0,caption_h=0;uint32_t caption_gen=0;unsigned caption_level=~0u;
 
@@ -474,7 +477,7 @@ bool automap_console_command(const char* line,void (*say)(const char*),bool& clo
         std::shared_ptr<AutomapGeo> g;{std::lock_guard<std::mutex> l(geo_lock);g=geo;}
         unsigned n=0;{std::lock_guard<std::mutex> l(explored_lock);for(uint32_t w:explored) n+=unsigned(__builtin_popcount(w));}
         std::snprintf(reply,sizeof reply,
-            "automap mode %d zoom %.0f reveal %d explored %u level %u | geo %s level %u rooms %u floors %u lines %zu (wall %u ledge %u step %u frontier %u) %.1f ms gen %u | presents %llu moved %llu full frames %llu emptied %llu kept %llu samples %llu resets %llu sidecar %llu last %d/%d/%d hudkept %d breaks %llu world cut %llu | scroll %d at %.0f %.0f yaw %.1f frames %llu | air %d floor %.0f starts %llu frames %llu story %.0f",
+            "automap mode %d zoom %.0f reveal %d explored %u level %u | geo %s level %u rooms %u floors %u lines %zu (wall %u ledge %u step %u frontier %u) %.1f ms gen %u | presents %llu moved %llu full frames %llu emptied %llu kept %llu samples %llu resets %llu sidecar %llu last %d/%d/%d hudkept %d breaks %llu world cut %llu | scroll %d at %.0f %.0f yaw %.1f frames %llu mouse %llu held %llu max %.2f | air %d floor %.0f starts %llu frames %llu story %.0f",
             input_automap_mode(),zoom,input_automap_reveal()?1:0,n,explored_level,
             g?"yes":"no",g?g->level:0,g?g->count:0,g?g->floor_tris:0,g?g->lines.size()/TTK_AUTOMAP_LINE_FLOATS:0,
             g?g->wall_lines:0,g?g->ledge_lines:0,g?g->step_lines:0,g?g->frontier_lines:0,g?g->build_ms:0.0,g?g->gen:0,
@@ -482,6 +485,7 @@ bool automap_console_command(const char* line,void (*say)(const char*),bool& clo
             (unsigned long long)stat_samples,(unsigned long long)stat_resets,(unsigned long long)stat_sidecar_loads,
             stat_last_mode,stat_last_floors,stat_last_lines,stat_hud_kept,(unsigned long long)stat_run_breaks,(unsigned long long)stat_near_cut,
             input_automap_scroll()?1:0,scroll.x,scroll.z,scroll.yaw*360/tau,(unsigned long long)stat_scroll_frames,
+            (unsigned long long)stat_mouse_presents,(unsigned long long)stat_mouse_held,stat_mouse_step_max,
             air.valid?1:0,air.y,(unsigned long long)stat_air_starts,(unsigned long long)stat_air_frames,cur_s.ground);
         say(reply);return true;
     }
@@ -558,16 +562,26 @@ extern "C" int ttk_automap_view(TtkAutomapView* out) {
             scroll.valid=true;scroll.serial=serial;scroll.x=x;scroll.z=z;scroll.yaw=yaw;scroll.at=now;scroll.turn=0;
         }
         const double sdt=std::clamp((now-scroll.at)/1000.0,0.0,0.1);scroll.at=now;
+        const double taken=input_automap_take_turn_counts(),pending=input_automap_pending_turn_counts();
         const AutomapScrollInput in=input_automap_scroll_input();
         if(in.turn!=scroll.turn) {scroll.turn=in.turn;scroll.turn_since=now;}
         const double held=(now-scroll.turn_since)/1000.0;
         const double key_rate=held<0.125?5*build_tic_rate:15*build_tic_rate*(in.running?2:1);
-        scroll.yaw=wrap(scroll.yaw+(in.turn*key_rate*sdt+input_automap_take_turn_counts()*input_look_radians_per_count())/8);
+        scroll.yaw=wrap(scroll.yaw+(in.turn*key_rate*sdt+taken*input_look_radians_per_count())/8);
         const double speed=(in.running?scroll_run:scroll_walk)*sdt;
         const double fx=std::sin(scroll.yaw),fz=std::cos(scroll.yaw);   // up; right is (fz, -fx)
         scroll.x+=(fx*in.forward+fz*in.right)*speed;
         scroll.z+=(fz*in.forward-fx*in.right)*speed;
-        sx=scroll.x;sz=scroll.z;syaw=scroll.yaw;
+        // D70E: drawn with the mouse motion delivered since the last pump
+        // (not yet taken), so a mouse turn is smooth at the display rate.
+        sx=scroll.x;sz=scroll.z;syaw=wrap(scroll.yaw+pending*input_look_radians_per_count()/8);
+        if(taken || pending) last_mouse_at=now;
+        if(last_mouse_at>=0 && now-last_mouse_at<50 && !in.turn) {
+            const double step=std::abs(wrap(syaw-last_mouse_yaw))*360/tau;
+            ++stat_mouse_presents;if(step==0) ++stat_mouse_held;
+            stat_mouse_step_max=std::max(stat_mouse_step_max,step);
+        }
+        last_mouse_yaw=syaw;
         ++stat_scroll_frames;
     } else {
         scroll.at=now;

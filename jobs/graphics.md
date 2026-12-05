@@ -4399,7 +4399,7 @@ Closed out 2026-11-23: user accepted. Done.
 
 ### D17BQ - Slot-12 room sky gap and lopsided geometry study
 
-**Status: Todo (backlog; user report 2026-12-04). Dependencies: D17AM, D70.**
+**Status: Done (user-accepted 2026-12-05; [note 615](../documentation/615-d17bq-hall-roof-on-grid.md)). Dependencies: D17AM, D70. Follow-up: D17BR.**
 Source: the user's playtest notes on 2026-12-04, during D70.
 
 User, 2026-12-04: in the room of the user's slot-12 save, the surface under
@@ -4417,6 +4417,53 @@ vertex budget) explains it, and what lies in the void. Then fix the sky gap,
 and if it is safe the room's shape, locally (this room only), as earlier
 level fixes did. Acceptance: no sky through the wall from any angle; the
 room's change touches no other room; before/after shots.
+
+Work log, 2026-12-05 (Needs playtest; [note 615](../documentation/615-d17bq-hall-roof-on-grid.md)).
+Save copied to `research/savestates/d17bq/` (identical to the player's
+file); lab `recomp/analysis/d17bq/` (local). LEVEL 10 room 7: a 9-cell hall
+whose gable roof has its ridge on the grid line x -8192, half a cell off the
+floor's center (the grid has no line there), 4 cells on one side and 5 on
+the other at 512 per cell; the short side's eave is 512 above its wall top,
+an open strip 8 cells long over void. Room 8 next door has the same roof over
+10 cells, centered. The user and a friend had found the off-center ridge;
+the user set the rule that level geometry stays within the game's grid and
+conventions (AGENTS.md; guide filed as D17BR) and chose the on-grid flat
+crown: `sky_borrow.cpp` finds an off-center gable with an open short eave
+(LEVEL 10: room 7 only) and draws a rebuilt roof, 4-1-4 at the same pitch,
+both eaves on the wall tops (40 tiles in one piece of the roof cap block,
+copied texture entries and painted colors; old faces left above it).
+Evidence: the strip's sky pixels 2930 -> 0 from the user's view; flat crown
+and closed ends along the ridge; 0 in 40 presents at 180 Hz; level 9 and
+level 3 caps unchanged; Vanilla no scan. Pairs in
+`research/before-after/D17BQ/` (local). Limits: Polymorph only (Classic keeps
+the original), collision unchanged, real display not checked.
+
+Closed out 2026-12-05: user accepted. Done.
+
+### D17BR - Level geometry guide: grid and design conventions
+
+**Status: Todo (backlog; user request 2026-12-05). Dependencies: D17BQ (the case that raised it).**
+Source: D17BQ, 2026-12-05. The user set the rule that level geometry work
+adheres to the game's own standards (its grid, format and level-design
+conventions) and asked for a guide, with a deep research component, unless
+it is already known and written. What exists: one line in
+[note 62](../documentation/62-d11b-near-clip.md) (world vertices: x/z bytes
+x 1024, y byte x 128, GT3 0x60 and GT4 0x61 records), the room-table and
+piece reads in `sky_borrow.cpp` (D17BP, D66C, D22H5) and notes 550 and 559;
+no guide.
+Work: survey every level's world mesh (offscreen, private copies; all
+rooms) and write a focused note: the room table (origin, piece list, prop
+lists), the piece and face formats (vertex words, painted colors, texture
+entries and their corner mapping, flags), the grid and its limits (room
+origin steps, byte ranges, room size), and the measured design conventions:
+texture tile per cell, roof and ramp slopes in use (height steps per cell),
+wall and ceiling heights, gables and ridges on odd and even widths, how
+rooms meet at portals, how the designers handled cases the grid cannot
+express (D17BQ's half-cell ridge). Add a checklist for geometry fixes (stay
+on the grid, reuse the level's texture entries and vertex colors, touch one
+room, Vanilla and Classic behavior, before/after). Acceptance: a reviewed
+note the AGENTS.md rule points to, with per-level statistics from the
+survey.
 
 ### D53C - Duke's hand goes into the security screen (UI slot 10)
 

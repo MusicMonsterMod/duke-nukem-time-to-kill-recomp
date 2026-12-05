@@ -43,7 +43,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <map>
 #include <mutex>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -75,7 +77,9 @@ uint32_t shaft_level=~0u,shaft_loads=~0u;
 // tile) and painted with the roof's own vertex colors. host_visibility.inc
 // draws a room's caps with its pieces (Polymorph); Classic and Vanilla are
 // unchanged. Developer: DNTTK_ROOF_CAPS=0 leaves the gaps open.
-void find_shafts(uint32_t level) {
+// D17BQ developer switch: DNTTK_ROOF_RESHAPE=0 leaves the off-center gables as built.
+bool reshape_off() {static const bool off=std::getenv("DNTTK_ROOF_RESHAPE") && !std::strcmp(std::getenv("DNTTK_ROOF_RESHAPE"),"0");return off;}
+void find_shafts(uint32_t level,bool gaps,bool reshape) {
     const auto t0=std::chrono::steady_clock::now();
     shaft_rooms.clear();
     std::vector<std::pair<uint32_t,uint32_t>> caps;   // room, piece
@@ -96,6 +100,8 @@ void find_shafts(uint32_t level) {
     // one tile over (texture, corner order and painted colors kept).
     struct TilePending {uint32_t room;int32_t org[3];uint32_t header_from;std::vector<std::array<P,4>> tiles;std::vector<int16_t> tex;std::vector<uint16_t> flags;std::vector<std::array<uint32_t,4>> rgb;std::vector<std::pair<P,P>> rim;};
     std::vector<TilePending> tile_pending;
+    // D17BQ: off-center gable roofs rebuilt on the grid (see reshape_gable).
+    std::vector<TilePending> reshaped;
     // D22H5: every room's face edges (ends ordered), with the room. A gap whose
     // rim is also an edge of another room's face is a passage between rooms
     // (level 9 room 24: the opening under the secret room 48, closed by a
@@ -184,7 +190,83 @@ void find_shafts(uint32_t level) {
             shaft_rooms[r]=1;
             if(trace) std::fprintf(stderr,"[TTK sky] level %u room %u: open shaft top at y %d (%u rim edges)\n",level,r,h.first,h.second);
         }
-        if(!caps_on) continue;
+        if(caps_on && reshape) {
+            // D17BQ: a gable roof one grid cell off its room's center. Tiles of
+            // 1024 sloped along one axis only, every row alike, one ridge line,
+            // one pitch, one side a cell shorter than the other (an odd width:
+            // the grid has no line in the middle), and the short side's eave
+            // open (a pitch higher than the long side's, over walls built to
+            // the long side's eave: LEVEL 10 room 7's strip of sky). Rebuilt
+            // on the grid as a flat crown one cell wide with the same pitch on
+            // both sides: the short side and the ridge come down one pitch, so
+            // both eaves meet their walls. The new tiles copy the old faces'
+            // texture entries, corner order and painted colors; the old faces
+            // stay where they were, above the new roof.
+            for(int axis=0;axis<2;++axis) {
+                auto along=[axis](const P& q){return axis?q.z:q.x;};
+                auto across=[axis](const P& q){return axis?q.x:q.z;};
+                std::map<std::pair<int32_t,int32_t>,unsigned> cells;   // (along, across) cell -> face
+                std::map<int32_t,int32_t> height;bool ok=true;
+                for(size_t fi=0;fi<faces.size() && ok;++fi) {
+                    if(corners[fi]!=4) continue;
+                    const auto& f=faces[fi];
+                    int32_t a0=INT32_MAX,a1=INT32_MIN,c0=INT32_MAX,c1=INT32_MIN;
+                    for(const P& q:f) {a0=std::min(a0,along(q));a1=std::max(a1,along(q));c0=std::min(c0,across(q));c1=std::max(c1,across(q));}
+                    if(a1-a0!=1024 || c1-c0!=1024) continue;
+                    int32_t y0=INT32_MIN,y1=INT32_MIN;bool slope=true;
+                    for(const P& q:f) {int32_t& y=along(q)==a0?y0:y1;if(y==INT32_MIN) y=q.y;else slope&=y==q.y;}
+                    if(!slope || y0==y1) continue;
+                    // A roof in this room's upper half only (its ridge at the top, below).
+                    if(std::max(y0,y1)>top+(bottom-top)/2) continue;
+                    for(auto [g,y]:{std::pair<int32_t,int32_t>{a0,y0},{a1,y1}}) {
+                        auto it=height.find(g);
+                        if(it==height.end()) height[g]=y;else ok&=it->second==y;
+                    }
+                    cells[{a0,c0}]=(unsigned)fi;
+                }
+                if(!ok || height.size()<4) continue;
+                std::vector<int32_t> gx;for(const auto& h:height) gx.push_back(h.first);
+                std::set<int32_t> rows;for(const auto& c:cells) rows.insert(c.first.second);
+                bool full=true;
+                for(size_t k=0;k+1<gx.size() && full;++k) {
+                    full&=gx[k+1]-gx[k]==1024;
+                    for(int32_t row:rows) full&=cells.count({gx[k],row})!=0;
+                }
+                if(!full || rows.size()<2) continue;
+                size_t ridge=0;for(size_t k=1;k<gx.size();++k) if(height[gx[k]]<height[gx[ridge]]) ridge=k;
+                const int32_t pitch=height[gx[ridge==0?1:ridge-1]]-height[gx[ridge]];
+                bool gable=pitch>0 && pitch%128==0 && ridge>0 && ridge+1<gx.size() && height[gx[ridge]]==top;
+                for(size_t k=0;k<gx.size() && gable;++k) gable&=height[gx[k]]==height[gx[ridge]]+pitch*(int32_t)(k>ridge?k-ridge:ridge-k);
+                const size_t left=ridge,right=gx.size()-1-ridge;
+                if(!gable || (left+1!=right && right+1!=left)) continue;
+                const bool short_low=left<right;   // the short side is the low-coordinate one
+                const int32_t eave=short_low?gx.front():gx.back();
+                // Its eave edges are open (shared by no other face of the room).
+                unsigned open_eave=0;
+                for(const Edge& e:open) if(along(e.a)==eave && along(e.b)==eave && e.a.y==e.b.y && e.a.y==height[eave]) ++open_eave;
+                if(open_eave!=rows.size()) {
+                    if(trace) std::fprintf(stderr,"[TTK sky] level %u room %u: gable %d|%d with a closed short eave, left as built\n",level,r,(int)left,(int)right);
+                    continue;
+                }
+                TilePending tp{};tp.room=r;std::copy(org,org+3,tp.org);tp.header_from=first_piece;
+                auto lowered=[&](int32_t g){return short_low?g<=gx[ridge]:g>=gx[ridge];};
+                for(const auto& c:cells) {
+                    const unsigned fi=c.second;std::array<P,4> t{};std::array<uint32_t,4> col{};
+                    bool moved=false;
+                    for(unsigned k=0;k<4;++k) {
+                        t[k]=faces[fi][k];
+                        if(lowered(along(t[k]))) {t[k].y+=pitch;moved=true;}
+                        col[k]=0x808080;for(const auto& pc:colour) if(pc.first==faces[fi][k]) {col[k]=pc.second;break;}
+                    }
+                    if(!moved) continue;
+                    tp.tiles.push_back(t);tp.tex.push_back(info[fi].tex);tp.flags.push_back((uint16_t)(info[fi].flags|0x200));tp.rgb.push_back(col);
+                }
+                if(trace) std::fprintf(stderr,"[TTK sky] level %u room %u: off-center gable %d|%d (pitch %d, %zu rows) rebuilt as %d|1|%d, %zu tiles\n",
+                                       level,r,(int)left,(int)right,pitch,rows.size(),(int)std::min(left,right),(int)std::min(left,right),tp.tiles.size());
+                if(!tp.tiles.empty()) reshaped.push_back(tp);
+            }
+        }
+        if(!caps_on || !gaps) continue;
         // Roof gaps: closed loops of the open edges (every corner on two of them).
         std::vector<bool> used(open.size(),false);
         for(size_t s0=0;s0<open.size();++s0) {
@@ -275,6 +357,7 @@ void find_shafts(uint32_t level) {
         pending.erase(std::remove_if(pending.begin(),pending.end(),[&](const Pending& pd){return passage(pd.room,pd.rim);}),pending.end());
         tile_pending.erase(std::remove_if(tile_pending.begin(),tile_pending.end(),[&](const TilePending& tp){return passage(tp.room,tp.rim);}),tile_pending.end());
     }
+    tile_pending.insert(tile_pending.end(),reshaped.begin(),reshaped.end());
     // Build the caps (mod memory, kept for the level).
     for(const Pending& pd:pending) {
         const size_t nr=pd.ring.size();
@@ -369,8 +452,10 @@ void find_shafts(uint32_t level) {
         caps.push_back({pd.room,piece});
         if(trace) std::fprintf(stderr,"[TTK sky] level %u room %u: roof gap capped (%u corners, %zu triangles, piece %08x)\n",level,pd.room,nv,tris.size(),piece);
     }
+    uint32_t tiles_end=0;
     for(const TilePending& tp:tile_pending) {
         const unsigned nt=(unsigned)tp.tiles.size(),nv=4*nt,read_v=(nv+2)/3*3;
+        if(nv+2>256) {if(trace) std::fprintf(stderr,"[TTK sky] room %u: %u tiles is over one piece's corner bytes, left as built\n",tp.room,nt);continue;}
         auto encode=[&](const P& q,uint32_t& w0)->bool{
             const int32_t rx=q.x-tp.org[0],ry=q.y-tp.org[1],rz=q.z-tp.org[2];
             const uint32_t xb=((uint32_t)rx>>10)&0xff,yb=((uint32_t)ry>>7)&0xff,zb=((uint32_t)rz>>10)&0xff;
@@ -382,7 +467,9 @@ void find_shafts(uint32_t level) {
         if(!ok) {if(trace) std::fprintf(stderr,"[TTK sky] room %u tile cap: a corner off the room grid\n",tp.room);continue;}
         const uint32_t list_off=(0x1c+8*read_v+15)&~15u,bytes=list_off+4+8*nt+4;
         static uint32_t tile_used_note=0;(void)tile_used_note;
+        // D17BQ: a rebuilt roof is a large piece; the next one starts after its real end.
         uint32_t used_now=0x100;for(const auto& cp:caps) used_now=std::max(used_now,cp.second-roof_cap_block+0x400u);
+        used_now=std::max(used_now,tiles_end);
         if(caps.size()>=roof_cap_table_max || used_now+bytes>roof_cap_block_size) break;
         const uint32_t piece=roof_cap_block+(caps.empty()?0x100u:used_now);
         for(uint32_t k=0;k<0x1c;k+=4) psx_mod_write_word(piece+k,tp.header_from?psx_mod_read_word(tp.header_from+k):0);
@@ -398,6 +485,7 @@ void find_shafts(uint32_t level) {
             psx_mod_write_word(cur,b|(b+1)<<8|(b+2)<<16|(b+3)<<24);psx_mod_write_half(cur+4,(uint16_t)tp.tex[t]);psx_mod_write_half(cur+6,tp.flags[t]);cur+=8;
         }
         psx_mod_write_word(cur,0xffu);
+        tiles_end=(piece-roof_cap_block+bytes+15)&~15u;
         caps.push_back({tp.room,piece});
         if(trace) std::fprintf(stderr,"[TTK sky] level %u room %u: tile gap filled (%u tiles, piece %08x)\n",level,tp.room,nt,piece);
     }
@@ -674,11 +762,14 @@ void hook(CPUState* cpu,uint32_t address) {
         sky_borrow_face_left_prev.store(sky_borrow_face_left.exchange(false,std::memory_order_relaxed),std::memory_order_relaxed);
         // D66C: levels whose roofs have gaps but no painted sky: the caps only.
         static constexpr uint32_t cap_levels[]={9};
-        bool caps_only=false;
+        // D17BQ: levels whose off-center gable roofs are rebuilt (LEVEL 10's hall, room 7).
+        static constexpr uint32_t reshape_levels[]={10};
+        bool caps_only=false,reshape=false;
         for(uint32_t l:cap_levels) caps_only|=l==level && input_modernized() && roof_cap_block;
-        if(painted || caps_only) {
+        for(uint32_t l:reshape_levels) reshape|=l==level && input_modernized() && roof_cap_block && !reshape_off();
+        if(painted || caps_only || reshape) {
             const uint32_t loads=psx_mod_savestate_loads();
-            if(level!=shaft_level || loads!=shaft_loads) {shaft_level=level;shaft_loads=loads;find_shafts(level);}
+            if(level!=shaft_level || loads!=shaft_loads) {shaft_level=level;shaft_loads=loads;find_shafts(level,painted || caps_only,reshape);}
             sky_borrow_shaft_shown.store(painted && shaft_shown(),std::memory_order_relaxed);
         } else {
             sky_borrow_shaft_shown.store(false,std::memory_order_relaxed);

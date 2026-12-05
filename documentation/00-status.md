@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Accepted: D17BQ (LEVEL 10 hall roof on the grid)
+
+- D17BQ ([note 615](615-d17bq-hall-roof-on-grid.md)): user accepted. The hall's roof is rebuilt on the grid as 4-1-4 and the sky strip is closed. Next on this line: D17BR, the level geometry guide (backlog).
+
+## 2026-12-05 - D17BQ hall roof rebuilt on the grid (Needs playtest)
+
+- D17BQ ([note 615](615-d17bq-hall-roof-on-grid.md)): LEVEL 10's hall (room 7, the user's UI slot 12): the gable roof's ridge sat half a cell off the 9-cell room's center (4 cells one side, 5 the other), and the short side's eave stopped 512 above its wall, leaving a strip open to the sky over void. Rebuilt on the game's grid as a flat crown one cell wide with 4 cells each side at the original pitch, both eaves on the wall tops (40 tiles in the game's world format, copied texture entries and painted colors, Polymorph host path, Modernized, LEVEL 10 only). Sky pixels in the strip 2930 -> 0, 0 in 40 presents at 180 Hz; levels 9 and 3 caps unchanged; Vanilla no scan. New rule: level geometry stays on the game's grid and conventions (AGENTS.md); filed D17BR, the level geometry guide. Waits on the user's look in UI slot 12 on the real display.
+
 ## 2026-12-05 - Accepted: D70I (automap level name at the message size)
 
 User accepted. The full map's level name is drawn at the top message's letter

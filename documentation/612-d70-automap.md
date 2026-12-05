@@ -497,3 +497,12 @@ Duke's idle breathing moves his origin about 18 units (measured y -9731 to
 so the idle sprite swelled 1.000-1.007 (about a pixel). The height now counts
 past a 64-unit band: idle 1.000 in every sample, crouched 0.711, a standing
 jump peak 1.663 (was 1.705), the jetpack still at the cap.
+
+## D70I - level name at the message size
+
+The full map's level name (TTK Medium Italic, 11 lines) was drawn at 0.75 of
+the game's screen pixels, 3.375x at 1080, over twice the top message (TTK Big
+Italic, 17 lines, drawn at half the overlay scale in whole steps: 1x at 1080).
+It is now drawn at 1.5 times the message's whole scale, so the two stand at the
+same letter height at any window size (1.5x at 1080). LEVEL STATS stay hidden
+on the full map, as EDuke32 hides its stats there (`ud.overhead_on != 2`).

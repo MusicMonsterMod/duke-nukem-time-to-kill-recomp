@@ -1,5 +1,14 @@
 # Next-session handoff
 
+## 2026-12-05 - Accepted: D70I (automap level name at the message size)
+
+User accepted. The full map's level name matches the top message (note 612).
+
+## 2026-12-05 - D70I automap level name at the message size (Needs playtest)
+
+The full map's level name is drawn at the top message's letter height (1.5x at
+1080, was 3.4x); runtime patch exported. Note 612.
+
 ## 2026-12-05 - Accepted: D70H (idle automap Duke holds his size)
 
 User accepted. The idle breathing no longer swells the map Duke (note 612).

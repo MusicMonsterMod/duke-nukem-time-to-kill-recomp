@@ -1,5 +1,11 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Accepted: D70I (automap level name at the message size)
+
+User accepted. The full map's level name is drawn at the top message's letter
+height (1.5x at 1080, was 3.4x); LEVEL STATS stay hidden there as in EDuke32
+(note 612).
+
 ## 2026-12-05 - Accepted: D70H (idle automap Duke holds his size)
 
 User accepted. An idle Duke's map sprite holds one size; height over the

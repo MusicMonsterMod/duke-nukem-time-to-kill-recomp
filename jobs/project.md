@@ -2752,3 +2752,31 @@ Work log, 2026-12-05 (Needs playtest):
   reaches the cap; walking frames 0-2, jump and jetpack frame 0.
 
 Accepted, 2026-12-05: User accepted. Done.
+
+### D70I - Automap level name at the message size
+
+**Status: Done (user-accepted 2026-12-05). Dependencies: D70.**
+Source: the user's play on 2026-12-05 (1920x1080): the level name at the bottom
+left of the full map was much larger than the message at the top of the
+screen (FOLLOW MODE ON and the pickup messages); the user asked for a smaller
+size matching the message.
+
+Work log, 2026-12-05 (Needs playtest):
+- Cause (CODE): the caption (TTK Medium Italic, the LEVEL STATS fonts, 11
+  lines) was drawn at 0.75 of the game's screen pixels, height / 240 * 0.75:
+  3.375x at 1080. The top message (TTK Big Italic, 17 lines) is drawn at a
+  whole scale, half the overlay's (`(height / 480) / 2`, at least 1x): 1x at
+  1080.
+- Change (`gpu_gl_renderer.c`, runtime patch exported and checked against
+  the pinned framework): the caption is drawn at 1.5 times the message's
+  whole scale, so its letters stand as tall as the message's at any window
+  size (1.5x at 1080). Its place is unchanged.
+- Considered and dropped in the same session: keeping LEVEL STATS on the full
+  map with the caption over them. EDuke32 hides its stats there
+  (`screens.cpp`: `ud.overhead_on != 2`), and the user chose to keep that.
+- Evidence (offscreen, real GPU, private profile, cards and slot copy;
+  `recomp/analysis/d70d/caption.py`, local): with FOLLOW MODE ON at the top,
+  the caption's letters match the message's height (about 13 pixels each at
+  576 lines); before/after crops in `research/before-after/d70i` (local).
+
+Accepted, 2026-12-05: User accepted. Done.

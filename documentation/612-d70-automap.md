@@ -431,3 +431,41 @@ the map's turn, so nothing counts twice.
 | D70E | 540 | 0 | 0.27 degrees |
 
 The `automap` console line reports these as `mouse N held N max D`.
+
+## D70F - Duke sized by his height
+
+EDuke32 sizes the player on the map by his eye's height over the floor under
+him (`screens.cpp` `G_DrawOverheadMap`, CODE):
+
+```
+j = max(0, truefz - pos.z) >> 8;
+j = mulscale16(czoom * (yrepeat + j), yxaspect);   // yrepeat 36
+clamp j to 22000 .. 131072
+```
+
+| Duke 3D state (`player.cpp`, `premap.cpp`) | Eye over floor | Size of standing |
+| --- | --- | --- |
+| Standing (`floorzoffset` 40 << 8) | 10240 | 1.00 |
+| Crouched (+2816 a tic against the floor's halving) | 4608 | 0.71 |
+| Jump peak (impulse table, gravity 256, simulated) | 25232 | 1.76 |
+| Jetpack | climbs | the cap: 2.25 at the default zoom 768 |
+
+TIME TO KILL: Duke's standing eye is 797 units (`earthquake.inc`), so an eye
+e over the floor is `40 * e / 797` of Duke 3D's. Crouched (animations 176,
+178-184) the eye is 0.45 of standing, eased with a 48 ms constant (Duke 3D
+halves the gap a tic). In the air the floor is D70C's story floor. The D70B
+standing size is multiplied by `(36 + 40 * e / 797) / 76` and kept within
+EDuke32's floor and cap scaled to the default zoom 7000.
+
+| Test (offscreen, real GPU) | Size |
+| --- | --- |
+| Standing | 1.00 |
+| Crouched (eased) | 0.711 |
+| Standing jump, level 0 | peak 1.705, 1.00 on landing |
+| Jetpack climb to 6777 over the support | 5.14, drawn at the cap 2.25 |
+
+The walk frames play only on the ground, as EDuke32's (`xvel > 16 &&
+on_ground`, else `APLAYERTOP`): in a jump or on the jetpack the legs hold the
+first frame. On the ground is the feet less than 128 over the floor under
+Duke. Measured: walking frames 0-2; a running jump and a 7000-unit jetpack
+flight forward frame 0 throughout.

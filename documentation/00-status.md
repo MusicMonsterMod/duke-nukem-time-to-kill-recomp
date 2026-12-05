@@ -1,5 +1,11 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Accepted: D70F (automap Duke sized by height)
+
+User accepted. The automap Duke is smaller crouched and bigger in a jump or
+on the jetpack, as EDuke32 sizes the player; his legs hold still off the
+ground (note 612).
+
 ## 2026-12-05 - Accepted: D70E (follow-mode mouse turn at display rate)
 
 User accepted. In automap follow mode the mouse turns the free map smoothly

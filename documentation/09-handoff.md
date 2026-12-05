@@ -1,5 +1,17 @@
 # Next-session handoff
 
+## 2026-12-05 - Accepted: D70F (automap Duke sized by height)
+
+User accepted. Crouched, jumping and jetpack sizes follow EDuke32's rule; the
+legs hold still off the ground (note 612).
+
+## 2026-12-05 - D70F automap Duke sized by height (Needs playtest)
+
+EDuke32's map sizes the player by his eye over the floor; the automap Duke
+now does too: crouched 0.71, a jump up to 1.70, the jetpack up to the cap
+(2.25 at the default zoom); off the ground his legs hold still. Note 612,
+D70F section.
+
 ## 2026-12-05 - Accepted: D70E (follow-mode mouse turn at display rate)
 
 User accepted. The free map turns with the mouse at the display rate (note 612).

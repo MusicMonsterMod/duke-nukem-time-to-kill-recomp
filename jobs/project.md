@@ -2626,3 +2626,56 @@ Work log, 2026-12-05 (Needs playtest):
   mouse at 180 Hz is for the playtest.
 
 Accepted, 2026-12-05: User accepted. Done.
+
+### D70F - Automap Duke sized by height as in Duke 3D
+
+**Status: Done (user-accepted 2026-12-05). Dependencies: D70B.**
+Source: the user's side-by-side comparison with EDuke32 on 2026-12-05. In
+Duke 3D the player's map sprite grows in a jump, shrinks crouched and is at
+its largest on the jetpack; here it kept one size.
+
+Work: research EDuke32's rule and give the automap Duke the same sizes.
+
+Acceptance: crouching shrinks Duke on the map, a jump grows him and he
+returns on landing, the jetpack grows him up to a cap; standing, walking
+and the zoom behave as before; follow mode and Vanilla unchanged.
+
+Work log, 2026-12-05 (Needs playtest):
+- EDuke32 (CODE, `research/eduke32/source/duke3d/src`): `screens.cpp`
+  `G_DrawOverheadMap` draws the player at scale `zoom * (yrepeat +
+  max(0, truefz - pos.z) >> 8)`, clamped to 22000..131072. With yrepeat 36
+  (`premap.cpp`), the standing eye `floorzoffset` 40 << 8, the crouch's
+  2816 a tic against the floor's halving (eye settles 18 << 8 up), the jump
+  impulse and gravity 256 (`player.cpp`, simulated): crouched 0.71 of
+  standing, a jump peaks at 1.76, and the jetpack climbs to the cap, 2.25
+  of standing at the default zoom 768. The cap, not the jump height, is the
+  jetpack's size.
+- Change (`automap.cpp`): the sample records the crouch (animations 176,
+  178-184, `crouch.inc`); at the present the crouch is eased (Duke 3D halves
+  the gap a tic, 48 ms) and Duke's eye over the floor under him is Duke's
+  797-unit standing eye (`earthquake.inc`), times 0.45 crouched, plus his
+  feet's height over that floor (D70C's story floor in flight). The size is
+  the D70B standing size times `(36 + 40 * eye / 797) / 76`, kept within
+  EDuke32's cap and floor scaled to the default zoom (or the standing size
+  where the D70B limits already pass them). The `automap` console line
+  shows `size` and `crouch`.
+- Evidence (offscreen, the real GPU, private profile, cards and slot copy;
+  `recomp/analysis/d70d/size.py`, local): level 0 start: standing 1.00,
+  crouched 0.711 (eased), back to 1.00 standing up, a standing jump peaking
+  at 1.705 and back to 1.00 on landing, the jetpack climb to y -15993 over
+  support -9216 gives 5.14, drawn at the cap (2.25). Slot 6 copy: the same
+  standing and crouch, a jump 1.53, a jetpack under a low ceiling 1.49.
+  Crops in `research/before-after/d70f` (local).
+- Limits: as in Duke 3D, deep water or a high ladder also grows him (height
+  over the floor under him).
+- Follow-up, same day (the user's review): Duke's legs kept walking on the
+  jetpack. EDuke32 (`screens.cpp`) plays the walk frames only while `xvel >
+  16 && on_ground`, else the first frame (`APLAYERTOP`), so they hold in a
+  jump too. `automap.cpp` now walks the frames only while Duke's feet are
+  less than 128 over the floor under him (crouched they sit lower). Measured
+  (`recomp/analysis/d70d/frames.py`, local; level 0): walking frames 0-2;
+  a running jump frame 0 throughout while over 200 up; the jetpack flying
+  about 7000 units forward frame 0 throughout. The `automap` line shows
+  `frame`.
+
+Accepted, 2026-12-05: User accepted. Done.

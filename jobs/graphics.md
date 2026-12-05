@@ -4540,6 +4540,31 @@ checked.
 
 Closed out 2026-12-05: user accepted. Done.
 
+
+### D17BT - Level collision: .COL format
+
+**Status: Todo (backlog; user request 2026-12-05). Dependencies: D17BR (note 617, which lists the format as unknown).**
+Source: D17BR review, 2026-12-05. Duke collides with each level's
+`LEVELxx.COL`, not with the drawn faces (notes 609, 615, 616), so every
+geometry fix leaves collision as it was, and a fix that must change where Duke
+stands or is stopped needs the format. Known so far: object collision boxes
+in a model's mesh header (D61B, note 561); the level file's format is not.
+A search of the start-of-level RAM dumps of LEVEL 0, 4 and 10 found no run of
+the file's bytes, so the game converts it at load or reads and releases it.
+Work: trace the load (the file read and the code that consumes the buffer),
+find the run-time structure and its owner, and decode it against the
+queries that use it (segment query `0x8006D980`, room at a position
+`0x8005D790`, floor and ceiling `0x8005d358`, water `0x8005b85c`); relate its
+records to rooms, portals and the world faces of note 617 (grid, units,
+which surfaces exist only in collision or only in the picture). Extend
+`level_geometry_survey.py` (or a sibling reader) to measure it over every
+level, read-only. Document it in note 617 (sections 1.9 and Part 5) with
+evidence labels. No gameplay change in this job.
+Acceptance: the format documented with field-level evidence, a reader that
+decodes every level's collision and matches the game's own queries at sampled
+points (floor heights and wall hits measured in game agree with the decode),
+and note 617 updated.
+
 ### D53C - Duke's hand goes into the security screen (UI slot 10)
 
 **Status: Done (user-accepted 2026-11-21; [note 526](documentation/526-d53c-no-reach-at-tv.md)). Dependencies: D53.**

@@ -579,7 +579,8 @@ RESISTANCE IS FEUDAL and PIG FACTORY have the most 45-degree walls (579, 534).
 # Part 5 - Unknowns
 
 - The `.COL` level collision format, where its data lives in memory (it is not
-  loaded as is) and how it maps to rooms. Object collision boxes are known
+  loaded as is) and how it maps to rooms. Filed as
+  [D17BT](../jobs/graphics.md#d17bt---level-collision-col-format). Object collision boxes are known
   (1.9, note 561).
 - Room `+0x33`, `+0x44`; room flag 0x1 (and the load-time 0x40 and top bits);
   portal flag 0x1.

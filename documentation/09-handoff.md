@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-05 - Accepted: D17BR (level geometry guide)
+
+User accepted. Note 617; read it before any level geometry change. The `.COL` level collision format is still unknown (not kept in RAM as loaded).
+
+## 2026-12-05 - D17BR level geometry guide (Needs review)
+
+Note 617: the reference for level geometry work (format, conventions, a 16-step checklist and per-level statistics), from `recomp/tools/local/level_geometry_survey.py` over the atlas dumps (`research/atlas/raw/`) and the disc's `LEVELxx.BIN`. Output goes to `research/level-geometry/` (local). Open: the `.COL` collision format and the other unknowns in Part 5. Next: the user's review.
+
 ## 2026-12-05 - Accepted: D17BS (LEVEL 6 stray fin removed)
 
 User accepted. Note 616.

@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Accepted: D17BR (level geometry guide)
+
+User accepted. Note 617 is the reference for level geometry work. Open lead: the `.COL` level collision format (unknown; object collision boxes are known, note 561).
+
+## 2026-12-05 - D17BR level geometry guide (Needs review)
+
+- D17BR ([note 617](617-d17br-level-geometry-guide.md)): the level geometry guide, written from a survey of every room of all 32 level indices (`recomp/tools/local/level_geometry_survey.py`, read-only). It covers the format, the measured grid and design conventions, a fix checklist and per-level statistics. The AGENTS.md geometry rule points to it. User accepted.
+
 ## 2026-12-05 - Accepted: D17BS (LEVEL 6 stray fin removed)
 
 User accepted. Note 616.

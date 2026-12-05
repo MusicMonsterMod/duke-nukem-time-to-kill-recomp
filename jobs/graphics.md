@@ -4442,7 +4442,7 @@ Closed out 2026-12-05: user accepted. Done.
 
 ### D17BR - Level geometry guide: grid and design conventions
 
-**Status: Todo (backlog; user request 2026-12-05). Dependencies: D17BQ (the case that raised it).**
+**Status: Done (user-accepted 2026-12-05; [note 617](../documentation/617-d17br-level-geometry-guide.md)). Dependencies: D17BQ (the case that raised it).**
 Source: D17BQ, 2026-12-05. The user set the rule that level geometry work
 adheres to the game's own standards (its grid, format and level-design
 conventions) and asked for a guide, with a deep research component, unless
@@ -4464,6 +4464,44 @@ on the grid, reuse the level's texture entries and vertex colors, touch one
 room, Vanilla and Classic behavior, before/after). Acceptance: a reviewed
 note the AGENTS.md rule points to, with per-level statistics from the
 survey.
+
+Work log, 2026-12-05 (Needs review; [note 617](../documentation/617-d17br-level-geometry-guide.md)).
+New tool `recomp/tools/local/level_geometry_survey.py` (read-only; tests
+`recomp/tests/local/test_level_geometry_survey.py`) reads the D61 atlas RAM
+dumps of all 32 level indices and, from the owned disc, each `LEVELxx.BIN`,
+and writes `research/level-geometry/` (local). Campaign: 790 rooms, 2980
+pieces, 172809 vertices, 132518 faces. Findings in the note:
+- Format: `LEVELxx.BIN` loads as one block (portals, water boxes, room table,
+  pieces, texture entries; no pointers in the file). The game writes the
+  piece count, the list pointers, some room flags (the secret bit 0x4
+  among them), the vertex light bit 0x10, and masks the light phase to
+  5 bits. Room +0x10 is a copy of the origin (790 of 790). Piece header
+  +0x04..+0x10 are the exact bounds of the referenced vertices (2980 of
+  2980). Vertex counts are padded to a multiple of 3. Every world face is
+  single-sided with flags 0. Every world texture is 4-bit.
+- Grid: every campaign origin on the grid (x/z 1024, y 128); every box a
+  whole number of cells; x/z grid bytes at most 29 (31 anywhere), so a room is
+  at most 31 cells from its origin. The only off-grid campaign values are 4
+  horizontal portal pairs placed at the middle of the overlap of stacked
+  rooms. Unfinished indices 13 and 31 have origins 1-4 units off.
+- Conventions: one tile per cell (43832 of 43833 floors 1024 x 1024; 96% of
+  walls 1024 wide, 4% 45-degree diagonals; 76% of walls a full 1024 tall);
+  32- or 64-texel tiles inset by 1-2 texels; partial walls crop the tile;
+  slopes in 128 steps per cell (74%; the rest two-axis); even spans have a
+  centered sharp ridge, odd spans a one-cell flat crown (RESISTANCE IS
+  FEUDAL 11, 30, 31). HOG HEAVEN room 7 is the one multi-cell gable that
+  breaks this, and D17BQ's 4 / 1 / 4 rebuild matches the game's own answer.
+  Portals are axis-aligned and identical on both sides (1700 of 1700).
+- A 16-step checklist for geometry fixes and a per-level table. The
+  challenge stages are the arenas' geometry. Unknowns listed (the `.COL`
+  collision format among them).
+AGENTS.md now points to the note. Remaining: the user's review of the note.
+Review follow-up, same day: the user asked whether the True Grit work had
+decoded `.COL`. It had not: D61B (note 561) documented object collision (a
+model mesh header's box list, used for the totem poles), not the level's
+collision file. Section 1.9 now gives both. A search of the start-of-level
+RAM dumps (LEVEL 0, 4, 10) found no run of the `.COL` file's bytes, so it is
+not kept in memory as loaded; its format stays unknown.
 
 ### D17BS - LEVEL 6 channel: stray fin removed
 

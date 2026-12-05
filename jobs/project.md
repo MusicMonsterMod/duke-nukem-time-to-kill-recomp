@@ -2360,7 +2360,7 @@ Work log:
 
 ### D70B - Automap Duke sprite: pre-rendered 90s look
 
-**Status: Todo (backlog; user report 2026-12-04). Dependencies: D70.**
+**Status: Done (user-accepted 2026-12-05; closed out). Dependencies: D70.**
 Source: the user's playtest notes on 2026-12-04, during D70.
 
 User, 2026-12-04: the cartoon top-down Duke made for D70 is a good stand-in
@@ -2374,4 +2374,153 @@ piece); confirm the approach with the user before publishing.
 Work: options artifact (a render of the posed model; a painted pre-render
 look), four walk frames like D70's, a decision on costumes. Acceptance: new
 frames in `assets/ui/automap/` and the include, the user's pick in game.
+
+Work log, 2026-12-05 (In progress, concept 1):
+- Reference (local only): EDuke32's APLAYERTOP tiles 1400-1403 are 31 px
+  wide and 38-48 px tall, seen from above with a slight perspective: a round
+  blond head, armored shoulders, the gun forward, the legs peeking behind on
+  alternate frames; drawn with `APLAYERTOP + ((totalclock >> 4) & 3)` while
+  moving (`screens.cpp`).
+- Concept 1 (`recomp/analysis/d70b`, local): `ttk_anim.py blender-export`
+  of Duke's model (hierarchy 1) with animations 10, 72, 74, 76. The walk is
+  two half-cycle clips, 72 (left leg leads) then 74 (right leg leads), 150
+  ticks each; 76 / 78 are the run. Pose: legs and chest from 72 / 74, the
+  right arm from animation 10 (aim), the left arm in its rest pose (forward);
+  a simple original low-poly pistol parented to the right hand (`j07_r15`).
+  Cycles, smooth shading, linear texels, Standard view transform, a key and a
+  rim light; perspective camera (70 mm, 1600 units) tilted 15 degrees behind
+  vertical, so the torso hides the leading leg and the trailing leg shows on
+  the stride frames. Frames: 72 at tick 54, 72 at 145, 74 at 72, 74 at 145.
+  `spriteize.py`: box filter to 64x64, premultiplied over near-black and keyed
+  at alpha 96 (hard edges, a dark fringe), a little contrast and saturation,
+  one 48-color median-cut palette for the four frames, no dither.
+- The figure fills the 64x64 canvas from pistol to trailing foot (about
+  30 x 58 px); shown on the map at 1.35x the stand-in's draw size so the
+  shoulders match. A soft-halo variant is shown too.
+- Private review artifact: concept on the D70 full map (animated), the four
+  frames, stand-in against concept, how a frame is made. Waiting on the
+  user's review: the look, halo, draw size, costumes. Nothing in the game or
+  the repository's assets changed yet.
+- Review, 2026-12-05: the user chose concept 1 with the soft halo. The
+  jeans looked gray-green in the page's map mock-up only: the animated GIF
+  held 256 colors for the whole scene and the grass took them (1242 blue
+  pixels in the full-color still, 0 in the GIF). The mock-ups are full-color
+  animated PNGs now; the sprite frames were never affected.
+
+Work log, 2026-12-05 (Needs playtest), note 612 (D70B section):
+- In game, replacing the D70 stand-in: `tools/local/render_automap_duke.py`
+  (new; the cartoon generator `draw_automap_duke.py` is retired) exports the
+  rig with `ttk_anim.py`, renders in Blender (`automap_duke_blender.py`, the
+  concept's pose, pistol, lights and camera) and finishes the frames: 80x80
+  canvas with the figure at 64 texels (a clear border, so the halo is never
+  cut), 48 shared colors, hard keyed edges, the soft halo baked in. Frame 0
+  is the crossing pose (standing still); the cycle runs crossing, right
+  stride, crossing, left stride. A second run writes identical bytes.
+- `automap.cpp`: the sprite's square is 1519 units (1.35 times the stand-in's
+  scale for the larger canvas), clamped to 8.4-27 percent of the picture's
+  half height.
+- Evidence: the PNGs and `automap_duke_art.inc` match (`test_ui_art`);
+  offscreen on the real GPU with a private profile and cards: the lines map
+  and the full map show the standing frame, zooming in enlarges it, walking
+  cycles the four frames; screenshots in `recomp/analysis/d70b/game/shots`
+  (local).
+- Not yet: costumes (one render per outfit with the same setup); whether the
+  retail-derived frames are committed as an original TTK-style piece waits on
+  the user.
+- In-game look, 2026-12-05: the user found the sprite soft against the map's
+  nearest-sampled floors. The framework drew it with linear filtering; it now
+  samples nearest (`gpu_gl_renderer.c`, runtime patch re-exported and checked
+  against the pinned framework). Same views re-shot: crisp texels like the
+  floors and the artifact's frames.
+
+- Revision, 2026-12-05, after the user's look: the legs reach out less (the
+  user compared EDuke32's tile, where only the feet peek out) and the jeans
+  are a bolder blue. `automap_duke_blender.py` blends the leg bones from the
+  crossing pose toward the walk at 40 percent (a sweep of stride and tilt
+  against EDuke32's tiles chose 40 percent at 15 degrees);
+  `render_automap_duke.py` lifts blue-leaning pixels (saturation 1.6, 12
+  percent lighter). Regenerated, rebuilt and re-shot in game
+  (`recomp/analysis/d70b/v1_vs_v2.png`, local); the artifact shows both.
+
+- Second revision, 2026-12-05: in the first revision the user saw Duke's
+  left leg missing. The blend pulled every frame toward one crossing pose
+  with the right foot behind, so only the right foot ever trailed (measured
+  foot positions). Now the stride shrinks about its middle (each frame
+  blended toward the mean of itself and the same step on the other leg) at
+  70 percent, frames a quarter cycle apart (ticks 151, 226, 0, 75): the
+  standing frame is compact and each boot trails once. Regenerated, rebuilt,
+  re-shot in game (`recomp/analysis/d70b/v1_v2_v3.png`, local); the artifact
+  shows all three builds.
+
+- Third pass, 2026-12-05: the user found the legs oddly close together. Each
+  hip now turns 7 degrees outward about Duke's forward axis after the walk
+  pose (feet about 11 texels apart, was 4; 4 / 7 / 10 degrees studied), so
+  each trailing boot shows on its own side. Regenerated, rebuilt, re-shot
+  (`recomp/analysis/d70b/v3_v4.png`, local); the artifact shows four builds.
+
+- The user chose the third pass (the wider stance); it is the build in game.
+
+Work log, 2026-12-05 (Needs playtest), every costume, [note 614](../documentation/614-d70b-automap-sprite-method.md):
+- The method is locked (the user accepted the look) and specified in note 614
+  as a recipe for new characters: model, pose (walk 72 / 74 at 70 percent
+  about the middle, hips 7 degrees out, aim 10, frames at ticks 151, 226, 0,
+  75), camera, lights, finish, canvas, and the decision log.
+- Costumes: Duke is hierarchy 1 in every level group, DB00-DB31 in `/D0`-`/D3`
+  (`ttk_anim.py` read only `/D0` before; fixed). Five costumes: modern (DB00),
+  Old West (DB01), medieval (DB06), Roman (DB10), Commando (DB13, the hidden
+  Modern 4). `render_automap_duke.py` renders all five with the same settings
+  (`--costume` for one) into `duke-COSTUME-N.png`; the modern sheet is byte
+  for byte the accepted one. The Blender side now finds bones by animation
+  joint id (the costumes order joints differently).
+- Each level's costume is built from the disc: the tool hashes every group's
+  Duke meshes and matches them to the five (`costumes.json`,
+  `k_duke_costume_of_level`): modern 0, 5, 9, 14-26, 29-31; Old West 1-4, 27;
+  medieval 6-8, 28; Roman 10-12; Commando 13, as note 560 found. The
+  automap picks the sheet by level (`automap.cpp`; one sprite generation per
+  costume, so the texture swaps).
+- Evidence: `test_ui_art` (the include matches the PNGs and the table; every
+  frame framed; walk frames differ; every level has a known costume, eras
+  checked); in game (offscreen, real GPU, private profile and cards) levels 0,
+  1, 6, 10 and 13 (`goto 13`) each show their costume standing and walking
+  (`recomp/analysis/d70b/ingame_costumes.png`, local). The artifact shows
+  every costume.
+
+Closeout, 2026-12-05: User accepted. Done.
+
+### D70C - Automap story follows Duke in flight
+
+**Status: Todo (backlog; user request 2026-12-05). Dependencies: D70.**
+Source: the user's play on 2026-12-05 (the user's savestate slot 6): with the
+full map open, Duke flew the jetpack up and forward into the tunnel ahead;
+the tunnel's floor did not appear on the map until he landed on it.
+
+Work: while Duke is airborne (jetpack, long falls and jumps), the map shows
+the story he is over or nearest, so a floor he flies into appears at once.
+The exact rule is part of the job: for example the highest floor face of the
+built map under Duke's position and below his feet, held with some hysteresis
+so the map does not flicker over stairs, ledges or gaps, and returning to the
+game's own support height once he lands.
+
+Research, 2026-12-05 (CODE, MEASURED; no implementation):
+- The story cut (`automap.cpp`) is Duke's cached support height
+  `player+0x1c8` minus 1600 units, smoothed; floors above the cut are clipped.
+  The fallback to Duke's own height applies only when the support is more
+  than 8000 units from him.
+- `+0x1c8` is the support height cached at landing (the floor attach code,
+  notes on D08Q / D08Y). Measured on a fresh game with the jetpack (private
+  profile and cards, `dninventory`, `act=jetpack`, Space): on the ground y
+  -9731, support -9216; jetpack lit and rising to y -15968, the support stayed
+  -9216 throughout. So in flight the cut stays 1600 units over the takeoff
+  floor and a higher floor is clipped until he lands, which is what the user
+  saw.
+- Explored rooms come from Duke's room `player+0x2e` and its open portals.
+  In that run Duke rose straight up (room 2 throughout); whether `+0x2e`
+  updates while flying forward into another room is still to be checked.
+- Test plan: the user's slot 6 scene (a copy, never the player's own files),
+  or a spawned jetpack with `dnkroz` for fuel; the map open in the full view
+  while flying up and forward into a raised tunnel; walking and jumping on
+  stairs must not change the story; Vanilla unchanged.
+
+Acceptance: flying into the raised tunnel shows its floor on the map before
+landing; walking, stairs, lifts and ordinary jumps show the map as now.
 

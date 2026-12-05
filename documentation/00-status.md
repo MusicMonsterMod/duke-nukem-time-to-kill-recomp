@@ -1,5 +1,27 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Closed out: D70B (pre-rendered automap Duke, every costume)
+
+User accepted. The automap's Duke is a 90s-style pre-render of his own model
+in every costume (modern, Old West, medieval, Roman, the hidden Commando),
+chosen by level; note 614 is the locked method and the recipe for new
+characters. Filed with it: D70C (the map's story follows Duke in flight).
+
+## 2026-12-05 - D70B every costume on the automap (Needs playtest)
+
+All five Duke costumes (modern, Old West, medieval, Roman, the hidden
+Commando) are pre-rendered by the accepted method and chosen by level (table
+matched on the disc). Note 614 specifies the method as the recipe for new
+characters; `tools/local/render_automap_duke.py --assets` regenerates
+everything.
+
+## 2026-12-05 - D70B pre-rendered Duke on the automap (Needs playtest)
+
+The automap's Duke is now a 90s-style pre-render of his own model (concept 1
+with the soft halo): four walk frames from `tools/local/render_automap_duke.py`
+(Blender), drawn 1.35x the old stand-in's size. Note 612, D70B section.
+Waits on the user's look in game; costumes later.
+
 ## 2026-12-05 - Closed out: D19AJ (arrow navigation at EDuke32 speed)
 
 User accepted. Menu arrows step at the system key repeat as in EDuke32, the

@@ -14,7 +14,8 @@ against live memory in the private lab, not inferred from file names.
 
 ### Level asset groups
 
-`/D0/DBnn/` (DB00-DB09 on the US disc) holds one group per level set. The level
+`/Dn/DBnn/` (DB00-DB31 in `/D0`-`/D3` on the US disc; `ttk_anim.py` read only
+`/D0` before D70B) holds one group per level index. The level
 loader `0x80024fdc` reads them through a 0x2c-byte record per level at
 `0x800be574`:
 

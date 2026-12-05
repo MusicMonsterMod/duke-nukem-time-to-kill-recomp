@@ -68,15 +68,17 @@ def read_exe():
 
 
 def read_group(group):
-    """All files of /D0/DBnn as {short name: bytes} (e.g. 'HIE', 'A.RAW')."""
+    """All files of /Dn/DBnn as {short name: bytes} (e.g. 'HIE', 'A.RAW').
+    One group per level index, DB00-DB31, in /D0 to /D3 (D70B)."""
     from disc_lab import Disc
-    prefix = f'/D0/DB{group:02d}/'
+    folder = f'/DB{group:02d}/'
     disc = Disc(DISC_PATH)
     try:
         out = {}
         for f in disc.files():
-            if f['path'].startswith(prefix):
-                name = f['path'][len(prefix):].split(';')[0]
+            path = f['path']
+            if path.startswith('/D') and folder in path and path.index(folder) <= 3:
+                name = path[path.index(folder) + len(folder):].split(';')[0]
                 key = name[len(f'DB{group:02d}'):] if name.startswith(f'DB{group:02d}') else name
                 out[key.replace('.BIN', '')] = disc.read(f['lba'], f['size'])
         return out

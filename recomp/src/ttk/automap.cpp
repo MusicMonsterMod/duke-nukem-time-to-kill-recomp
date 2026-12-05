@@ -543,15 +543,24 @@ extern "C" int ttk_automap_view(TtkAutomapView* out) {
     const bool moving=std::hypot(b.x-a.x,b.z-a.z)>8;
     out->duke_frame=moving?int(std::fmod(walk,1400.0)/350.0)%k_duke_frames:0;
     out->duke_angle=float(wrap(heading-yaw));
-    // Duke's size: his body (about 900 units across) at this zoom, kept
-    // between 0.05 and 0.16 of the picture's height so he always reads.
-    out->duke_size=float(std::clamp(900.0/(2*zoom),0.05,0.16));
+    // Duke's size: the sprite's square at this zoom, kept between 0.084 and
+    // 0.27 of the picture's height so he always reads. D70B: the pre-rendered
+    // figure spans 64 of the canvas's 80 texels and is drawn 1.35 times the
+    // D70 stand-in's scale (900 units for 64 texels): 900 * 1.35 * 80 / 64.
+    out->duke_size=float(std::clamp(1519.0/(2*zoom),0.084,0.27));
     {std::lock_guard<std::mutex> l(explored_lock);std::memcpy(out->explored,explored,sizeof explored);}
     out->reveal_all=input_automap_reveal()?1:0;
     out->geo_gen=g->gen;
     out->floors=g->floors.data();out->floor_verts=int(g->floors.size()/TTK_AUTOMAP_FLOOR_FLOATS);
     out->lines=g->lines.data();out->line_count=int(g->lines.size()/TTK_AUTOMAP_LINE_FLOATS);
-    out->sprite_gen=1;out->sprite=k_duke_sheet;out->sprite_w=k_duke_w*k_duke_frames;out->sprite_h=k_duke_h;
+    // D70B: the sheet of the costume this level dresses Duke in (from the
+    // disc, render_automap_duke.py); a new generation per costume re-uploads it.
+    {
+        const uint32_t lv=psx_mod_read_word(level_index);
+        const unsigned c=lv<sizeof k_duke_costume_of_level ? k_duke_costume_of_level[lv] : 0u;
+        out->sprite_gen=1+c;out->sprite=k_duke_sheet+size_t(c)*k_duke_w*k_duke_h*k_duke_frames;
+    }
+    out->sprite_w=k_duke_w*k_duke_frames;out->sprite_h=k_duke_h;
     out->sprite_frames=scrolling?0:k_duke_frames;   // D70A: no Duke in scroll mode (EDuke32)
     if(m==TTK_AUTOMAP_FULL) {
         const uint32_t kept=hud_kept_ms.load();

@@ -1,0 +1,43 @@
+{
+ "costumes": [
+  "modern",
+  "oldwest",
+  "medieval",
+  "roman",
+  "commando"
+ ],
+ "levels": [
+  "modern",
+  "oldwest",
+  "oldwest",
+  "oldwest",
+  "oldwest",
+  "modern",
+  "medieval",
+  "medieval",
+  "medieval",
+  "modern",
+  "roman",
+  "roman",
+  "roman",
+  "commando",
+  "modern",
+  "modern",
+  "modern",
+  "modern",
+  "modern",
+  "modern",
+  "modern",
+  "modern",
+  "modern",
+  "modern",
+  "modern",
+  "modern",
+  "modern",
+  "oldwest",
+  "medieval",
+  "modern",
+  "modern",
+  "modern"
+ ]
+}

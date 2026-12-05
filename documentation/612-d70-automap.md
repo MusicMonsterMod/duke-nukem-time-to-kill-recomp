@@ -163,11 +163,14 @@ here with the results.
    maps, from half a picture height of 1500 to 160000 world units (default
    7000). The crosshair and, in the full map, LEVEL STATS are hidden; the full
    map shows the era and level name bottom left in the stats fonts.
-9. **Duke's sprite**: original top-down art in the game's style (blond
-   flat-top, the brown leather vest, jeans, the pistol forward), four walk
-   frames by distance walked, drawn by `tools/local/draw_automap_duke.py`
-   into `assets/ui/automap/` and `src/ttk/automap_duke_art.inc`. Its size
-   follows the zoom between 5% and 16% of the picture's half height.
+9. **Duke's sprite**: since D70B a 90s-style pre-render of Duke's own model
+   (his walk with a pistol forward, seen from above), four walk frames by
+   distance walked, frame 0 standing, on an 80x80 canvas with a soft halo;
+   rendered by `tools/local/render_automap_duke.py` (Blender) into
+   `assets/ui/automap/` and `src/ttk/automap_duke_art.inc`, one sheet per
+   costume chosen by level (see D70B below and note 614).
+   Its square follows the zoom between 8.4% and 27% of the picture's half
+   height. D70's first sprite was cartoon art drawn by script, retired.
 
 ## Evidence (MEASURED, this session)
 
@@ -212,8 +215,8 @@ world during the full map) and `world cut` (packets taken out of bucket 0).
 
 - No gamepad button: every pad button is taken (D19AG). A binding or chord
   is a follow-up if wanted.
-- Follow mode (F, EDuke32's scroll mode) is D70A, below. The top-down Duke
-  is a stand-in (pre-rendered sprite: D70B).
+- Follow mode (F, EDuke32's scroll mode) is D70A, below. The pre-rendered
+  top-down Duke is D70B, below.
 - Objects (doors, items, enemies) are not drawn; EDuke32 draws none of its
   monsters either. Doors are objects, so an open doorway shows as a gap.
 - Renderers: the user played the map with Polymorph and with Classic
@@ -279,4 +282,66 @@ files hashed unchanged; level 0 and level 1):
 | F, Tab to off | Duke walks (409 units); Tab reopens in scroll mode at the same spot |
 | `level 1` with scroll mode kept | the reopened free map starts at Duke in the new level |
 | `ttk-input-test` | the D70A group (keys, held movement, mouse counts, live look, Escape, Tab) passes |
+
+## D70B - the pre-rendered Duke sprite
+
+Status: Done (user-accepted 2026-12-05). Every costume (modern, Old West, medieval, Roman and
+the hidden Commando) is pre-rendered by the same method, which is specified
+in [note 614](614-d70b-automap-sprite-method.md), the recipe for any new
+character.
+
+- Reference (CODE / MEASURED, local only): EDuke32 draws the player on the
+  map with tile `APLAYERTOP` (1400) plus `(totalclock >> 4) & 3` while he
+  moves (`screens.cpp`); the four tiles are 31 px wide and 38-48 px tall, a
+  render from above with a slight perspective: a round blond head, armored
+  shoulders, the gun forward, the legs behind on alternate frames.
+- Model: `ttk_anim.py blender-export` of Duke (hierarchy 1) with animations
+  10, 72 and 74. The walk is two half-cycle clips, 72 (left leg leads) then
+  74 (right leg leads), 150 ticks each (76 / 78 are the run). Legs and chest
+  from 72 / 74, the right arm from animation 10 (aim), the left arm in its
+  rest pose; a simple original low-poly pistol parented to the right hand.
+- Render (`tools/local/automap_duke_blender.py`): Cycles at 512 px, smooth
+  shading, linear texels, the Standard view transform, a key and a rim
+  light; a perspective camera (70 mm at 1600 units) tilted 15 degrees behind
+  vertical, so head and shoulders lead and the torso hides the leading leg.
+- Legs (revision after the user's first look in game): the walk's full
+  stride showed a long, thin trailing leg. The stride is shrunk about its
+  middle: each frame's leg bones (rotation ids 0-8) are blended toward the
+  mean of that pose and the pose half a cycle later (the same step on the
+  other leg), at 70 percent, so each boot in turn peeks out behind the body,
+  as on EDuke32's tile. A first try blended every frame toward one crossing
+  pose (72 at tick 145, which has the right foot behind): at 40 percent the
+  right foot was the only one ever behind him and the left leg never showed;
+  measured with `TTK_DUKE_FEET=1` (foot positions in the figure: the left at
+  y 31-44 in every frame, under the torso). Frames are a quarter cycle apart
+  at walk ticks 151, 226, 0, 75 (frame 0, standing, the most compact; then
+  the left foot back, passing, the right foot back). Studies:
+  `recomp/analysis/d70b/sweep.png`, `sweep2.png` (local); a 15-degree tilt
+  stays (8 degrees shows the leading leg ahead of him).
+- Stance (third pass): the feet sat about 4 texels apart, so the legs read
+  oddly close; each hip is turned 7 degrees outward about Duke's forward
+  axis (armature +Z), mirrored, through its own joint, after the walk pose:
+  feet about 11 texels apart, the trailing boot on its own side (bottom left
+  on the left step, bottom right on the right step), as on EDuke32's first
+  tile. Studied at 4 / 7 / 10 degrees (`recomp/analysis/d70b/sweep3.png`).
+- Sprite (`tools/local/render_automap_duke.py`): the render box-filtered to
+  64 texels inside an 80x80 canvas, composited over near-black and keyed at
+  alpha 96 (hard edges, a dark fringe), a little contrast and saturation
+  (blue-leaning pixels, the jeans, 1.6 times the saturation and 12 percent
+  lighter, faded in by how blue they are), one 48-color palette for the four frames, no dither, and a soft dark halo
+  (blur 3, 55 percent). Deterministic: a second run writes the same bytes.
+- Size (`automap.cpp`): 1519 units for the canvas (the D70 sprite's 900
+  units for 64 texels, times 1.35 and 80 / 64), clamped to 8.4-27 percent of
+  the picture's half height.
+- Texels (framework, `gpu_gl_renderer.c`): the sprite texture samples
+  nearest, as the floors and EDuke32's tile do; the first in-game build used
+  linear filtering, which blended the pre-rendered pixels into a soft blob at
+  map scale (side by side in `recomp/analysis/d70b/nearest_vs_linear.png`).
+- Review artifact mock-ups first used animated GIFs, whose 256 colors for
+  the whole scene lost the jeans' blues to the grass; full-color animated
+  PNGs fixed that (the sprite was never affected).
+- In game (offscreen, the real GPU, private profile and cards): the lines
+  map and the full map show the standing frame, zoom in, and the four walk
+  frames while walking; screenshots in `recomp/analysis/d70b/game/shots`
+  (local).
 

@@ -269,26 +269,37 @@ if __name__ == '__main__':
 
 @unittest.skipUnless(Image, 'Pillow required')
 class AutomapDukeArt(unittest.TestCase):
-    """D70: Duke's top-down sprite on the level map is the generator's drawing,
-    and the game draws exactly the PNGs (src/ttk/automap_duke_art.inc)."""
+    """D70 / D70B: Duke's top-down sprite on the level map, one four-frame sheet
+    per costume (pre-rendered from his models by render_automap_duke.py), and
+    each level's costume; the game draws exactly the PNGs and costumes.json
+    (src/ttk/automap_duke_art.inc)."""
 
     @classmethod
     def setUpClass(cls):
         sys.path.insert(0, str(ROOT / 'tools/local'))
-        import draw_automap_duke
-        cls.tool = draw_automap_duke
-        cls.pngs = [Image.open(UI / f'automap/duke-top-{n}.png').convert('RGBA') for n in range(draw_automap_duke.FRAMES)]
+        import render_automap_duke
+        cls.tool = render_automap_duke
+        cls.sheets, cls.table = render_automap_duke.load()
 
     def test_include_matches_pngs(self):
-        self.assertEqual((ROOT / 'src/ttk/automap_duke_art.inc').read_text(), self.tool.inc_text(self.pngs))
+        self.assertEqual((ROOT / 'src/ttk/automap_duke_art.inc').read_text(), self.tool.inc_text(self.sheets, self.table))
 
     def test_frames_are_square_and_framed(self):
-        for im in self.pngs:
-            self.assertEqual(im.size, (self.tool.SIZE, self.tool.SIZE))
-            # the sprite keeps a clear border so a turned sprite is never clipped
-            self.assertEqual(im.getpixel((0, 0))[3], 0)
-            self.assertEqual(im.getpixel((self.tool.SIZE - 1, self.tool.SIZE - 1))[3], 0)
+        for frames in self.sheets.values():
+            for im in frames:
+                self.assertEqual(im.size, (self.tool.SIZE, self.tool.SIZE))
+                # a clear border: a turned sprite is never clipped, the halo never cut
+                for corner in ((0, 0), (self.tool.SIZE - 1, self.tool.SIZE - 1)):
+                    self.assertEqual(im.getpixel(corner)[3], 0)
 
     def test_walk_frames_differ(self):
-        self.assertNotEqual(self.pngs[1].tobytes(), self.pngs[3].tobytes())
-        self.assertNotEqual(self.pngs[0].tobytes(), self.pngs[1].tobytes())
+        for frames in self.sheets.values():
+            self.assertNotEqual(frames[0].tobytes(), frames[1].tobytes())
+            self.assertNotEqual(frames[1].tobytes(), frames[3].tobytes())
+
+    def test_every_level_has_a_known_costume(self):
+        names = [n for n, _ in self.tool.COSTUMES]
+        self.assertEqual(len(self.table), self.tool.LEVELS)
+        self.assertTrue(set(self.table) <= set(names))
+        # the eras of note 560: Old West, medieval, Roman, Modern 4's Commando
+        self.assertEqual([self.table[i] for i in (1, 6, 10, 13)], ['oldwest', 'medieval', 'roman', 'commando'])

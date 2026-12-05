@@ -165,4 +165,28 @@ std::shared_ptr<AutomapGeo> automap_build(const uint8_t* ram,uint32_t level,doub
     return g;
 }
 
+// A scan of every floor triangle (a level has a few thousand; once a game
+// frame, only while Duke is off his floor): a bounding-box reject, then the
+// point's barycentric weights on the x/z plane give the height under it.
+bool automap_floor_under(const AutomapGeo& g,double x,double z,double top,double& y,int& room) {
+    constexpr size_t F=TTK_AUTOMAP_FLOOR_FLOATS;
+    bool found=false;
+    const float* f=g.floors.data();
+    for(size_t i=0;i+3*F<=g.floors.size();i+=3*F) {
+        const float* A=f+i;const float* B=A+F;const float* C=B+F;
+        if(x<std::min({A[0],B[0],C[0]}) || x>std::max({A[0],B[0],C[0]}) ||
+           z<std::min({A[2],B[2],C[2]}) || z>std::max({A[2],B[2],C[2]})) continue;
+        const double d=double(B[0]-A[0])*(C[2]-A[2])-double(C[0]-A[0])*(B[2]-A[2]);
+        if(std::abs(d)<1) continue;   // seen edge-on from above
+        const double u=((x-A[0])*(C[2]-A[2])-(C[0]-A[0])*(z-A[2]))/d;
+        const double v=((B[0]-A[0])*(z-A[2])-(x-A[0])*(B[2]-A[2]))/d;
+        constexpr double e=1e-6;
+        if(u<-e || v<-e || u+v>1+e) continue;
+        const double h=A[1]+u*(B[1]-A[1])+v*(C[1]-A[1]);
+        if(h<top || (found && h>=y)) continue;
+        y=h;room=int(A[5]);found=true;
+    }
+    return found;
+}
+
 }   // namespace ttk

@@ -2489,7 +2489,7 @@ Closeout, 2026-12-05: User accepted. Done.
 
 ### D70C - Automap story follows Duke in flight
 
-**Status: Todo (backlog; user request 2026-12-05). Dependencies: D70.**
+**Status: Done (user-accepted 2026-12-05; closed out). Dependencies: D70.**
 Source: the user's play on 2026-12-05 (the user's savestate slot 6): with the
 full map open, Duke flew the jetpack up and forward into the tunnel ahead;
 the tunnel's floor did not appear on the map until he landed on it.
@@ -2523,4 +2523,31 @@ Research, 2026-12-05 (CODE, MEASURED; no implementation):
 
 Acceptance: flying into the raised tunnel shows its floor on the map before
 landing; walking, stairs, lifts and ordinary jumps show the map as now.
+
+Work log, 2026-12-05 (Needs playtest): implemented
+([note 612](../documentation/612-d70-automap.md#d70c---the-story-follows-duke-in-flight)).
+- `automap_floor_under` (`automap_build.cpp`): the highest floor of the
+  built map under a point and not above a height; covered by
+  `ttk-automap-test` on the synthetic level.
+- `story_ground` (`automap.cpp`): while Duke's feet are more than 128 from
+  the cached support, the floor under him is the story when it is more than
+  a stair over the support, or once he is a whole story under it; held
+  350 ms over gaps, ended by a new support (landing); its room is marked
+  explored. The cut target is never under his feet, so a floor below his
+  feet shows from a tunnel mouth.
+- Room `+0x2e` does update in flight (room 47 to 58 entering the tunnel).
+- Evidence (offscreen, real GPU, private profile, cards and slot copies;
+  `recomp/analysis/d70c`, local): on the reported scene (level 0, the
+  user's slot 6 copy) the tunnel shows from the mouth and through the flight
+  (story -8192, support -6144), matched before/after shots in
+  `research/before-after/d70c`; fuel out over the tunnel lands with no jump
+  in the story; running off the 2048 edge switches to the lower floor just
+  before landing; 78 samples of standing, running and backward jumps and
+  138 of walking, running and jumping on the level 0 spiral stairs gave 0
+  flight starts (jumps rise at most 1068); lines mode shows the tunnel;
+  Vanilla refuses the map. 322 local tests pass.
+- Limits: no lift was found in a spawnable spot; by construction the rule
+  cannot fire while Duke stands on his support.
+
+Closed out, 2026-12-05: User accepted. Done.
 

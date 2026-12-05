@@ -216,7 +216,7 @@ world during the full map) and `world cut` (packets taken out of bucket 0).
 - No gamepad button: every pad button is taken (D19AG). A binding or chord
   is a follow-up if wanted.
 - Follow mode (F, EDuke32's scroll mode) is D70A, below. The pre-rendered
-  top-down Duke is D70B, below.
+  top-down Duke is D70B, below. The story in flight is D70C, below.
 - Objects (doors, items, enemies) are not drawn; EDuke32 draws none of its
   monsters either. Doors are objects, so an open doorway shows as a gap.
 - Renderers: the user played the map with Polymorph and with Classic
@@ -345,3 +345,55 @@ character.
   frames while walking; screenshots in `recomp/analysis/d70b/game/shots`
   (local).
 
+
+## D70C - the story follows Duke in flight
+
+Report (2026-12-05): with the full map open, Duke flew the jetpack up and
+forward into a raised tunnel; its floor stayed off the map until he landed.
+
+Cause (CODE, MEASURED): the cut is taken from Duke's support height
+`player +0x1c8`, which the game caches when he lands and keeps through a
+jump, a fall or a whole jetpack flight. In the reported scene (level 0, a
+private copy of the user's slot) Duke rose from the floor at -6144 to y -9056
+and flew 4000 units into the tunnel (floor -8192, room 58); the support
+stayed -6144 throughout, so the cut stayed at -7744 and the tunnel floor,
+448 above it, was clipped.
+
+Rule (`automap.cpp` `story_ground`, sampled once a game frame):
+
+- While Duke is off his floor (his feet, origin + 505, more than 128 from
+  the support), the map's own floor straight under him decides:
+  `automap_floor_under` (`automap_build.cpp`) returns the highest floor
+  triangle under his x/z that is not more than 128 over his feet (a scan of
+  the level's floor triangles with a bounding-box reject: 29 microseconds on
+  level 0's 5654, MEASURED, and only on frames he is off the floor).
+- That floor becomes the story at once when it is higher than the support by
+  more than a stair (300): he is over it, it is the floor he would land on.
+  It also becomes the story once his feet are a whole story (1600) under the
+  support: a long jetpack descent or fall.
+- Crossing a gap, a grate or an edge keeps that story for 350 ms; a new
+  support (he landed) ends it at once, as the game's height is right again.
+  The floor's room is marked explored, like Duke's own room.
+- The cut target is also never under Duke's feet: in a flight higher than a
+  story a floor below his feet shows before he is over it (hovering at the
+  tunnel mouth shows the tunnel ahead). Jumps rise at most 1068 units
+  (MEASURED), so they never reach it.
+
+Evidence (offscreen, the real GPU, private profile, cards and slot copies;
+`recomp/analysis/d70c`, local):
+
+| Test | Result |
+| --- | --- |
+| Builder, synthetic level (`ttk-automap-test`) | floor under a point on each floor, past the ledge and the stair; none under the floor, off the map or outside it |
+| Reported scene, jetpack up and forward, full map | before: Duke flies over black, the tunnel appears only on landing; after: the tunnel shows from the mouth (feet above its floor) and stays while he flies in (story -8192, support -6144); `research/before-after/d70c` (local) |
+| Fuel out over the tunnel | lands, support -8192, the story carries on unchanged; flying back out over the lower room returns the story to -6144 within the hold |
+| Running off the tunnel's 2048 edge | the story drops to the lower floor just before landing (the descent rule), then follows the support |
+| Standing, running and backward jumps on a flat floor (78 samples) | 0 flight starts; story equals the support |
+| Spiral stairs, level 0 rooms 15-17 (128 steps): walk, run, jump, up and down (138 samples) | 0 flight starts; the support follows each step itself |
+| Lines over the view in flight | the tunnel's lines show |
+| Vanilla (`--vanilla`) | `automap` refused (Modernized only); no map built |
+
+Lifts were not found in a spawnable spot. The rule cannot fire while Duke's
+feet are within 128 of the support, which the game keeps current on stairs
+and props; if it went stale on a lift, the static map would only ever give a
+floor under his feet, as for a ladder or a dive.

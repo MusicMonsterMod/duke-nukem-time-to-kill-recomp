@@ -27,7 +27,8 @@
 // - Floors: the faces within 63 degrees of facing up, drawn top-down in their
 //   own textures and vertex colors. A floor higher than just over Duke's head
 //   is clipped (the map shows the story Duke is on; a pit or a lower floor
-//   seen through an opening is shown darker by how far down it is).
+//   seen through an opening is shown darker by how far down it is). In the
+//   air the story is the floor under him (D70C, story_ground).
 // - Lines (Duke 3D's): a floor edge no other floor shares is a wall where the
 //   face beyond it rises (white-gray) and a ledge where it falls; coincident
 //   upper and lower edges are merged into one ledge (or a step, when the drop
@@ -138,6 +139,7 @@ std::atomic<uint32_t> full_asked_ms{0};
 std::atomic<uint32_t> hud_kept_ms{0};   // the live frame's status-bar link-up ran with the world emptied
 
 struct Sample {bool valid=false;double t=0,x=0,y=0,z=0,ground=0,yaw=0,heading=0;unsigned room=0;};
+constexpr double feet_below=505;   // Duke's feet under his origin (measured: support - y 505..509 standing)
 std::mutex sample_lock;
 Sample prev_s,cur_s;
 double walk_phase=0;   // Duke's stride, for the sprite's walk frames
@@ -186,6 +188,44 @@ void explore(unsigned room) {
         const int t=(int16_t)psx_mod_read_half(pl+p*36+14);
         if(t>=0 && uint32_t(t)<count) mark(unsigned(t));
     }
+}
+
+// D70C: the story in flight. The game caches Duke's support height (+0x1c8)
+// when he lands and keeps it through a jump, a fall or a jetpack flight, so
+// the cut stayed over the takeoff floor and a raised floor he flew into was
+// clipped until he landed on it. Off his floor, the map's own floor straight
+// under his feet decides instead: a floor higher than the support by more
+// than a stair is his story at once (he is above it: it is the floor he
+// would land on), and so is a floor under him once he has dropped a whole
+// story below the support (a long jetpack descent or fall). Passing over a
+// gap, a grate or an edge keeps the raised story for air_hold; landing (a new
+// support) ends it, as the game's own height is right again. On his floor,
+// and in an ordinary jump, the support stays the story (no floor under his
+// feet is a stair over it), so walking, stairs, lifts and jumps are as before.
+// The cut also never sits below Duke's feet (the present's cut target), so in
+// a flight higher than a story a floor under his feet shows before he is over
+// it (a tunnel mouth he hovers at); a jump never rises that far.
+constexpr double feet_slack=128;   // a floor this far over his feet still counts (his feet sink into slopes)
+constexpr double air_hold=350;     // ms
+struct Air {bool valid=false;double y=0,at=0;int32_t support=0;int room=-1;};
+Air air;
+uint64_t stat_air_frames=0,stat_air_starts=0;
+double stat_air_floor=0;
+double story_ground(const AutomapGeo* g,const Sample& s,double support) {
+    const double feet=s.y+feet_below;
+    const int32_t sup=int32_t(support);
+    if(air.valid && (sup!=air.support || !g)) air.valid=false;   // landed (or a new level)
+    double fy=0;int froom=-1;
+    if(g && (feet<support-feet_slack || feet>support+feet_slack) &&
+       automap_floor_under(*g,s.x,s.z,feet-feet_slack,fy,froom) &&
+       (fy<support-step_height || feet>support+cut_above)) {
+        if(!air.valid) ++stat_air_starts;
+        air.valid=true;air.y=fy;air.at=s.t;air.support=sup;air.room=froom;
+    } else if(air.valid && s.t-air.at>air_hold) air.valid=false;
+    if(!air.valid) return support;
+    ++stat_air_frames;stat_air_floor=air.y;
+    if(air.room>=0) explore(unsigned(air.room));   // the room of the floor he is over
+    return air.y;
 }
 
 void start_build(uint32_t level,uint32_t table) {
@@ -241,16 +281,16 @@ void composition_hook(CPUState*,uint32_t) {
     } else if(!was_in_play) reset_explored(level,table,count);
     else if(level!=explored_level || table!=explored_table || count!=explored_count) reset_explored(level,table,count);
     was_in_play=true;
-    {
-        std::shared_ptr<AutomapGeo> g;{std::lock_guard<std::mutex> l(geo_lock);g=geo;}
-        if((!g || g->level!=level || g->table!=table || g->count!=count) && !building.load()) start_build(level,table);
-    }
+    std::shared_ptr<AutomapGeo> g;{std::lock_guard<std::mutex> l(geo_lock);g=geo;}
+    const bool geo_ok=g && g->level==level && g->table==table && g->count==count;
+    if(!geo_ok && !building.load()) start_build(level,table);
     const unsigned room=psx_mod_read_byte(player+0x2e);
     explore(room);
     Sample s;s.valid=true;s.t=now_ms();
     s.x=(int32_t)psx_mod_read_word(player+4);s.y=(int32_t)psx_mod_read_word(player+8);s.z=(int32_t)psx_mod_read_word(player+12);
     s.ground=(int32_t)psx_mod_read_word(player+0x1c8);
-    if(std::abs(s.ground-s.y)>8000) s.ground=s.y+498;
+    if(std::abs(s.ground-s.y)>8000) s.ground=s.y+feet_below;
+    s.ground=story_ground(geo_ok?g.get():nullptr,s,s.ground);
     s.yaw=cam_yaw();s.heading=(psx_mod_read_half(player+0x1c)&4095)*tau/4096;s.room=room;
     {
         std::lock_guard<std::mutex> l(sample_lock);
@@ -411,7 +451,7 @@ bool automap_console_command(const char* line,void (*say)(const char*),bool& clo
     if(std::strncmp(line,"automap",7) || (line[7] && line[7]!=' ')) return false;
     close=false;
     const char* arg=line[7]?line+8:"";
-    char reply[768];
+    char reply[1024];
     if(!modernized()) {say("Automap: Modernized profile only (Vanilla is unchanged)");return true;}
     if(!std::strcmp(arg,"off")) {input_automap_set_mode(TTK_AUTOMAP_OFF);say("Automap off");return true;}
     if(!std::strcmp(arg,"lines")) {input_automap_set_mode(TTK_AUTOMAP_LINES);say("Automap: lines over the view");return true;}
@@ -433,14 +473,15 @@ bool automap_console_command(const char* line,void (*say)(const char*),bool& clo
         std::shared_ptr<AutomapGeo> g;{std::lock_guard<std::mutex> l(geo_lock);g=geo;}
         unsigned n=0;{std::lock_guard<std::mutex> l(explored_lock);for(uint32_t w:explored) n+=unsigned(__builtin_popcount(w));}
         std::snprintf(reply,sizeof reply,
-            "automap mode %d zoom %.0f reveal %d explored %u level %u | geo %s level %u rooms %u floors %u lines %zu (wall %u ledge %u step %u frontier %u) %.1f ms gen %u | presents %llu moved %llu full frames %llu emptied %llu kept %llu samples %llu resets %llu sidecar %llu last %d/%d/%d hudkept %d breaks %llu world cut %llu | scroll %d at %.0f %.0f yaw %.1f frames %llu",
+            "automap mode %d zoom %.0f reveal %d explored %u level %u | geo %s level %u rooms %u floors %u lines %zu (wall %u ledge %u step %u frontier %u) %.1f ms gen %u | presents %llu moved %llu full frames %llu emptied %llu kept %llu samples %llu resets %llu sidecar %llu last %d/%d/%d hudkept %d breaks %llu world cut %llu | scroll %d at %.0f %.0f yaw %.1f frames %llu | air %d floor %.0f starts %llu frames %llu story %.0f",
             input_automap_mode(),zoom,input_automap_reveal()?1:0,n,explored_level,
             g?"yes":"no",g?g->level:0,g?g->count:0,g?g->floor_tris:0,g?g->lines.size()/TTK_AUTOMAP_LINE_FLOATS:0,
             g?g->wall_lines:0,g?g->ledge_lines:0,g?g->step_lines:0,g?g->frontier_lines:0,g?g->build_ms:0.0,g?g->gen:0,
             (unsigned long long)stat_presents,(unsigned long long)stat_moved,(unsigned long long)stat_full_frames,(unsigned long long)stat_emptied,(unsigned long long)stat_kept,
             (unsigned long long)stat_samples,(unsigned long long)stat_resets,(unsigned long long)stat_sidecar_loads,
             stat_last_mode,stat_last_floors,stat_last_lines,stat_hud_kept,(unsigned long long)stat_run_breaks,(unsigned long long)stat_near_cut,
-            input_automap_scroll()?1:0,scroll.x,scroll.z,scroll.yaw*360/tau,(unsigned long long)stat_scroll_frames);
+            input_automap_scroll()?1:0,scroll.x,scroll.z,scroll.yaw*360/tau,(unsigned long long)stat_scroll_frames,
+            air.valid?1:0,air.y,(unsigned long long)stat_air_starts,(unsigned long long)stat_air_frames,cur_s.ground);
         say(reply);return true;
     }
     if(!std::strcmp(arg,"ot")) {
@@ -498,12 +539,13 @@ extern "C" int ttk_automap_view(TtkAutomapView* out) {
     const double alpha=std::clamp((now-b.t)/span,0.0,1.0);
     const double x=a.x+(b.x-a.x)*alpha,z=a.z+(b.z-a.z)*alpha;
     const double ground=a.ground+(b.ground-a.ground)*alpha;
+    const double feet=a.y+(b.y-a.y)*alpha+feet_below;
     double yaw=a.yaw+wrap(b.yaw-a.yaw)*alpha,pitch=0;
     double late=0;
     if(late_view(late,pitch)) yaw=late;
     const double heading=a.heading+wrap(b.heading-a.heading)*alpha;
     // The cut follows Duke's floor smoothly (stairs, lifts), a story above it.
-    const double target=ground-cut_above;
+    const double target=std::min(ground-cut_above,feet);   // D70C: never under his feet
     if(!cut_valid || std::abs(target-cut_smooth)>6000) {cut_smooth=target;cut_valid=true;}
     else {const double cdt=cut_at<0?0:std::clamp((now-cut_at)/1000.0,0.0,0.1);cut_smooth+=(target-cut_smooth)*(1-std::exp(-cdt/0.12));}
     cut_at=now;

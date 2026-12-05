@@ -3287,7 +3287,9 @@ A Duke Nukem 3D style map of the level, as in EDuke32:
   start from the room you are in). The `dnshowmap` cheat shows the rest.
 - Upstairs and downstairs: the map shows the floor you are on. Floors above
   your head are left out until you go up; floors below, seen through openings
-  or pits, are drawn darker the deeper they are.
+  or pits, are drawn darker the deeper they are. In the air (a jetpack flight,
+  a long fall) the map shows the floor you are over: a raised floor or tunnel
+  you fly into appears at once, before you land.
 - Lines: light gray walls, red ledges, darker red stairs and curbs, and a gray
   edge where an explored room meets one you have not seen yet.
 - Any level gets its map from its own rooms, so new or custom levels have one

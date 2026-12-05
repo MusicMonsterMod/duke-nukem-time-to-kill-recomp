@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Closed out: D70C (automap story follows Duke in flight)
+
+User accepted. In the air the level map's story is the floor of the built
+map under Duke (a raised floor at once, a lower one after a whole story's
+drop), held over gaps and handed back to the game's support on landing; the
+cut never sits under his feet. A jetpack flight into a raised tunnel shows
+its floor before landing; jumps and stairs are unchanged (note 612).
+
 ## 2026-12-05 - Closed out: D70B (pre-rendered automap Duke, every costume)
 
 User accepted. The automap's Duke is a 90s-style pre-render of his own model

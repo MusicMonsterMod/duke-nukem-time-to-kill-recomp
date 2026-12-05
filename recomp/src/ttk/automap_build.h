@@ -24,4 +24,8 @@ struct AutomapGeo {
 // null when the room table is not a plausible one. step_height: a drop under
 // this is a stair (a faint line), above it a ledge.
 std::shared_ptr<AutomapGeo> automap_build(const uint8_t* ram,uint32_t level,double step_height);
+// D70C: the highest floor of the map straight under (x, z) that is not above
+// `top` (y is down: a floor at y >= top), as the floor Duke would land on.
+// Sets y and the floor's room; false when no floor lies under that point.
+bool automap_floor_under(const AutomapGeo& g,double x,double z,double top,double& y,int& room);
 }

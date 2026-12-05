@@ -66,6 +66,17 @@ int main() {
         if(L[6]==TTK_AUTOMAP_LINE_STEP) assert(L[0]==6144 && L[1]==512);
         if(L[6]==TTK_AUTOMAP_LINE_FRONTIER) assert(L[0]==2048 && ((L[7]==0 && L[8]==1) || (L[7]==1 && L[8]==0)));
     }
+    // D70C: the floor under a point, the highest one not above `top` (y down).
+    {
+        double y=0;int room=-1;
+        assert(ttk::automap_floor_under(*g,1000,1000,-5000,y,room) && y==0 && room==0);
+        assert(ttk::automap_floor_under(*g,3000,1500,-5000,y,room) && y==0 && room==1);
+        assert(ttk::automap_floor_under(*g,5000,500,-5000,y,room) && y==512 && room==1);   // past the ledge
+        assert(ttk::automap_floor_under(*g,6500,1999,0,y,room) && y==640);                  // past the stair
+        assert(!ttk::automap_floor_under(*g,1000,1000,1,y,room));      // under the floor: none
+        assert(!ttk::automap_floor_under(*g,9000,1000,-5000,y,room));  // off the map
+        assert(!ttk::automap_floor_under(*g,1000,3000,-5000,y,room));
+    }
     // A room table that is not one gives no map.
     w32(0x800da47cu,0);
     assert(!ttk::automap_build(ram.data(),7,300));

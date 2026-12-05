@@ -8,7 +8,8 @@
 // ud.last_overhead). While a map is up the HUD keys (Minus / Equals by
 // default) zoom it, smoothly while held, at EDuke32's rate. The map turns
 // with the view: the view's forward is up, Duke's own sprite is at the center
-// (in place of the crosshair).
+// (in place of the crosshair), always facing up (D70D: as in Duke 3D only the
+// map turns; his body's lagging heading is not shown).
 //
 // Map data (automap_build.cpp, built once per level on a worker thread from a
 // copy of guest RAM; nothing is stored per level, so any level in the game's
@@ -138,7 +139,7 @@ bool redrawing() {return psx_mod_replay_active()!=0;}
 std::atomic<uint32_t> full_asked_ms{0};
 std::atomic<uint32_t> hud_kept_ms{0};   // the live frame's status-bar link-up ran with the world emptied
 
-struct Sample {bool valid=false;double t=0,x=0,y=0,z=0,ground=0,yaw=0,heading=0;unsigned room=0;};
+struct Sample {bool valid=false;double t=0,x=0,y=0,z=0,ground=0,yaw=0;unsigned room=0;};
 constexpr double feet_below=505;   // Duke's feet under his origin (measured: support - y 505..509 standing)
 std::mutex sample_lock;
 Sample prev_s,cur_s;
@@ -291,7 +292,7 @@ void composition_hook(CPUState*,uint32_t) {
     s.ground=(int32_t)psx_mod_read_word(player+0x1c8);
     if(std::abs(s.ground-s.y)>8000) s.ground=s.y+feet_below;
     s.ground=story_ground(geo_ok?g.get():nullptr,s,s.ground);
-    s.yaw=cam_yaw();s.heading=(psx_mod_read_half(player+0x1c)&4095)*tau/4096;s.room=room;
+    s.yaw=cam_yaw();s.room=room;
     {
         std::lock_guard<std::mutex> l(sample_lock);
         if(cur_s.valid) {
@@ -543,7 +544,6 @@ extern "C" int ttk_automap_view(TtkAutomapView* out) {
     double yaw=a.yaw+wrap(b.yaw-a.yaw)*alpha,pitch=0;
     double late=0;
     if(late_view(late,pitch)) yaw=late;
-    const double heading=a.heading+wrap(b.heading-a.heading)*alpha;
     // The cut follows Duke's floor smoothly (stairs, lifts), a story above it.
     const double target=std::min(ground-cut_above,feet);   // D70C: never under his feet
     if(!cut_valid || std::abs(target-cut_smooth)>6000) {cut_smooth=target;cut_valid=true;}
@@ -581,10 +581,13 @@ extern "C" int ttk_automap_view(TtkAutomapView* out) {
     out->half_h=float(zoom);
     out->cut_y=float(cut_smooth);out->ground_y=float(ground);
     // Duke's sprite: its walk cycle by distance (a stride of 1400 units over
-    // the four frames), still: frame 0. Facing clockwise from screen up.
+    // the four frames), still: frame 0. D70D: always facing screen up, as
+    // Duke 3D's player on its map: the map turns with the view and Duke never
+    // does (with the modern camera his body follows the view late, and the
+    // turned sprite showed that lag and stair-stepped edges).
     const bool moving=std::hypot(b.x-a.x,b.z-a.z)>8;
     out->duke_frame=moving?int(std::fmod(walk,1400.0)/350.0)%k_duke_frames:0;
-    out->duke_angle=float(wrap(heading-yaw));
+    out->duke_angle=0.f;
     // Duke's size: the sprite's square at this zoom, kept between 0.084 and
     // 0.27 of the picture's height so he always reads. D70B: the pre-rendered
     // figure spans 64 of the canvas's 80 texels and is drawn 1.35 times the

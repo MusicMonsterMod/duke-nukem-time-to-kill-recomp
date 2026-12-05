@@ -113,7 +113,8 @@ here with the results.
      pixel keep the textures from shimmering;
    - lines are quads expanded in the vertex shader from a static buffer,
      antialiased; over the live view they get a dark rim;
-   - Duke's sprite at the center, turned to his facing relative to the view.
+   - Duke's sprite at the center, always facing up (D70D; EDuke32 draws the
+     viewed player at angle 0).
    - Lines over the view: the image is laid over the picture.
    - Full map: the picture is kept only where it is not its clear color (see
      6), so the status bar stays on top of the map.
@@ -397,3 +398,18 @@ Lifts were not found in a spawnable spot. The rule cannot fire while Duke's
 feet are within 128 of the support, which the game keeps current on stairs
 and props; if it went stale on a lift, the static map would only ever give a
 floor under his feet, as for a ladder or a dive.
+
+## D70D - Duke always faces up
+
+Duke 3D turns only the map: `G_DrawOverheadMap` draws the viewed player with
+`daang = 0` (`screens.cpp:592-597`, CODE). The D70 map drew Duke's sprite at
+his body heading minus the view's yaw; with the modern camera the body
+follows the view late, so after every turn the sprite swung round a moment
+later and, turned, its nearest texels stair-stepped. `automap.cpp` now sends
+`duke_angle = 0`: the sprite is always upright and only the map turns.
+
+Evidence (offscreen, the real GPU, private profile and cards;
+`recomp/analysis/d70d`, local): full map zoomed in, the right arrow held
+0.35 s three times and walking while turning; before, the sprite tilts
+mid-turn; after, it is upright in every shot. Matched crops in
+`research/before-after/d70d` (local).

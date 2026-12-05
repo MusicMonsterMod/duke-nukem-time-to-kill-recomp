@@ -1,5 +1,16 @@
 # Next-session handoff
 
+## 2026-12-05 - Accepted: D70D (automap Duke always faces up)
+
+User accepted. Duke's sprite on the automap is drawn unturned, as EDuke32
+draws the viewed player; only the map turns with the view (note 612).
+
+## 2026-12-05 - D70D automap Duke always faces up (Needs playtest)
+
+Duke's sprite on the automap is drawn unturned, as EDuke32 draws the viewed
+player (`daang = 0`); only the map turns with the view. Before, the sprite
+followed his body's late turn after each view turn. Note 612, D70D section.
+
 ## 2026-12-05 - Closed out: D70C (automap story follows Duke in flight)
 
 User accepted. In the air the level map's story is the floor of the built

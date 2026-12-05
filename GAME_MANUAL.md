@@ -3261,8 +3261,8 @@ direction together with X climbs instead.
 A Duke Nukem 3D style map of the level, as in EDuke32:
 
 - **Tab** once: the map's lines over the game, turned so the way you face is
-  up, with Duke's own sprite in the middle where the crosshair was. You keep
-  playing.
+  up, with Duke's own sprite in the middle where the crosshair was. Duke
+  always faces up; when you turn, only the map turns. You keep playing.
 - **Tab** again: the full map. The floors are drawn from above in their own
   textures (like GTA 1 and 2), the game goes on and you can move and fight;
   your health and ammo stay on screen, and the level's era and name show at

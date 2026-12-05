@@ -2551,3 +2551,38 @@ Work log, 2026-12-05 (Needs playtest): implemented
 
 Closed out, 2026-12-05: User accepted. Done.
 
+
+### D70D - Automap Duke always faces up
+
+**Status: Done (user-accepted 2026-12-05). Dependencies: D70B.**
+Source: the user's side-by-side comparison with EDuke32 on 2026-12-05. In
+Duke 3D only the map moves and the player's sprite always faces up; here,
+when the view turned, Duke's sprite turned a moment later toward the new
+direction, and the turned sprite showed stair-stepped edges.
+
+Work: draw Duke's own sprite on the automap (lines and full map) unturned,
+facing screen up at all times, while the map keeps turning with the view.
+Follow mode (no Duke drawn) and Vanilla (no map) are unchanged.
+
+Acceptance: turning with the mouse, keys or stick while a map is up turns
+only the map; Duke's sprite never rotates.
+
+Work log, 2026-12-05 (Needs playtest):
+- Cause (CODE): `automap.cpp` drew the sprite at Duke's body heading
+  (`player+0x1c`) minus the view's yaw. With the modern camera the view
+  turns at once and the body follows it late, so the sprite turned after
+  each view turn; the rotated nearest-texel sprite stair-stepped.
+- EDuke32 (CODE, `research/eduke32/source/duke3d/src/screens.cpp:592-597`):
+  `G_DrawOverheadMap` sets `daang = 0` for the viewed player, so Duke 3D
+  never turns him.
+- Change: `duke_angle` is 0; the heading sample is removed. The presenter's
+  rotation stays general (identity at 0).
+- Evidence (offscreen, the real GPU, private profile and cards;
+  `recomp/analysis/d70d`, local): full map, zoomed, right arrow held 0.35 s
+  three times and walking while turning. Before: the sprite tilts mid-turn
+  and while walking and turning; after: upright in every shot while the
+  map turns. Matched crops in `research/before-after/d70d` (local).
+- Limits: judged offscreen; the feel of turning with the mouse at 180 Hz is
+  for the playtest.
+
+Accepted, 2026-12-05: User accepted. Done.

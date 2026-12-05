@@ -1,5 +1,10 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Accepted: D70D (automap Duke always faces up)
+
+User accepted. Duke's sprite on the automap always faces up, as in Duke 3D;
+only the map turns with the view (note 612).
+
 ## 2026-12-05 - Closed out: D70C (automap story follows Duke in flight)
 
 User accepted. In the air the level map's story is the floor of the built

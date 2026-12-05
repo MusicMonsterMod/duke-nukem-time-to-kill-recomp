@@ -1413,7 +1413,7 @@ traffic lights still flash. Patch re-exported, tests pass. Note 502.
 
 ### D56A - GOLD AND GUNS flying enemies' shots give light
 
-**Status: Todo (backlog; user playthrough commentary 2026-11-14). Dependencies: D56.**
+**Status: Done (user-accepted 2026-12-05; [note 618](../documentation/618-d56a-flyer-fireball-lights.md)). Dependencies: D56.**
 Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: the flying enemies in GOLD AND GUNS fire projectiles
@@ -1422,6 +1422,28 @@ Work: identify the projectile type, give it a bolt light on the D56 framework
 (`dynamic_lights.inc`) in a color that matches it; the light follows the
 shot and goes when it does. Acceptance: shots light the walls in flight, no
 light left behind; measured cost at 180 Hz.
+
+**Work log (2026-12-05, Needs playtest).** Lab `recomp/analysis/d56a/`
+(local, offscreen, private apartment card copies). The red flyers (enemy
+type 44) launch projectile type 19 (`launch enemy ... type 19`), a small
+yellow-white fireball with an orange rim, flag `1` in the pool like the
+Necro's blast; GOLD AND GUNS cavern (rooms 16, 17) and the flyer rooms of
+levels 7 and 11 logged only type 19. Before: the default warm flash, nothing
+in flight. Now one `shot_lights[]` entry on the D56 bolt path: launch flash
+1.05 0.58 0.22 (2600, x0.8 for enemies), flight 1.10 0.62 0.24 (3000, the
+bolt throb), burst 1.20 0.68 0.26 (3000, 4 ticks) where it vanishes without a
+wall spark. The flight light is read from the pool each tick, so nothing is
+left behind. `light bolts off|on` covers it. Evidence (RELIT, room 16 under
+fire, 6 alternating runs): frames with a fireball within 1500 of Duke +17.2
+red / +6.0 green over frames without one with the light on, +0.5 / -1.1 off;
+matched shots `research/before-after/D56A/` (local). 180 Hz: 178.9 presents a
+second, no waits over 1 ms, GPU 22.4% on against 21.4% off (mean of three 10 s
+windows each, within the spread). Unit tests, ttk near, input, flash and
+live-env tests pass. Not done: the real display, the field laptop, Vanilla
+not launched (gated). A flyer from `spawn enemy 44` stays inert, so tests use
+the placed ones. Note 618.
+
+**Accepted (2026-12-05).** User accepted. Done.
 
 ### D56B - Invulnerability, invisibility and Double Duke give light
 

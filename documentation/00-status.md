@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Accepted: D56A (flyer fireballs give light)
+
+User accepted. Done. Note 618.
+
+## 2026-12-05 - D56A flyer fireballs give light (Needs playtest)
+
+The fireballs of the red flyers (GOLD AND GUNS, RESISTANCE IS FEUDAL, LET THE GAMES BEGIN; projectile type 19) light walls, floor and models warm orange as they fly, with a flash at the flyer and a burst where they hit; the light goes with the fireball. Modernized, ENHANCED and RELIT; Vanilla and Classic unchanged. `light bolts off|on` compares. 180 Hz unchanged. [Note 618](618-d56a-flyer-fireball-lights.md).
+
 ## 2026-12-05 - Accepted: D17BR (level geometry guide)
 
 User accepted. Note 617 is the reference for level geometry work. Open lead: the `.COL` level collision format (unknown; object collision boxes are known, note 561).

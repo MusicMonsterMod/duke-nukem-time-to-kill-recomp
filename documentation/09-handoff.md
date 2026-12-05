@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-05 - Accepted: D56A (flyer fireballs give light)
+
+User accepted. Done. Note 618.
+
+## 2026-12-05 - D56A flyer fireballs give light (Needs playtest)
+
+The red flyers (type 44) launch projectile type 19 (fireball, pool flag 1, a bolt like the Necro's blast). `shot_lights[]` entry 19 in `dynamic_lights.inc`: orange flight light (3000), launch flash and burst. Test with the level's own flyers (GOLD AND GUNS `goto 3 room 16`); `spawn enemy 44` stays inert. Lab `recomp/analysis/d56a/` (sess.py + do). Note 618. Next: the user's look in GOLD AND GUNS (cavern), RELIT and ENHANCED.
+
 ## 2026-12-05 - Accepted: D17BR (level geometry guide)
 
 User accepted. Note 617; read it before any level geometry change. The `.COL` level collision format is still unknown (not kept in RAM as loaded).

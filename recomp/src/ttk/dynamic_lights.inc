@@ -180,6 +180,11 @@ static constexpr ShotLight shot_lights[]={
     // burst where it hits (Duke 3D's Octabrain COOLEXPLOSION1 is the
     // reference, as its D39E screen flash).
     {20,{0.80f,0.36f,1.25f},2800,3,{0.95f,0.45f,1.35f},3000,5,{0.75f,0.34f,1.20f},2600,true},
+    // D56A: the flyers' fireballs (enemy 44, GOLD AND GUNS and levels 7 and
+    // 11, launch type 19): a small yellow-white ball with an orange rim,
+    // drawn as a sprite like the Necro's blast (pool flag bit 0). An orange
+    // light follows it, a flash at the flyer and a burst where it hits.
+    {19,{1.05f,0.58f,0.22f},2600,3,{1.20f,0.68f,0.26f},3000,4,{1.10f,0.62f,0.24f},3000,true},
     {32,{1.00f,0.62f,0.30f},4400,3,{1.00f,0.78f,0.42f},1600,2,{0,0,0},0},         // boss 61's guns (level 27)
     {34,{0.85f,0.58f,0.28f},3400,3,{1.00f,0.78f,0.42f},1300,2,{0,0,0},0},         // type 95 rounds (levels 7-11)
     {35,{1.00f,0.62f,0.30f},4400,2,{1.00f,0.78f,0.42f},1600,2,{0,0,0},0},         // Moloch's twin gatlings (level 29)
@@ -204,7 +209,7 @@ static constexpr ShotLight shot_lights[]={
     {17,{0,0,0},0,0,{0,0,0},0,0,{0,0,0},0},
     {18,{0,0,0},0,0,{0,0,0},0,0,{0,0,0},0},
 };
-// Other types (not seen launched in the D41I census: flyers 44 and 847/848/901, which did not fire there) take a warm flash and
+// Other types (not seen launched in the D41I census: 847/848/901, which did not fire there) take a warm flash and
 // spark.
 static constexpr ShotLight shot_light_default={255,{0.80f,0.56f,0.28f},3000,3,{1.00f,0.78f,0.42f},1200,2,{0,0,0},0};
 static std::atomic<int> light_bolts_on{1};    // D56 session toggle (console "light bolts on|off": the old warm flash, unlit bolts)
@@ -812,13 +817,13 @@ bool lights_console_command(const char* line,void (*say)(const char*),bool& clos
         say(light_fire_on.load()?"Light: fire lights on":"Light: fire lights off (session only)");
         return true;
     }
-    // D56: "light bolts on|off" - the Necro's blast lights (matched comparisons).
+    // D56: "light bolts on|off" - the Necro's blast and (D56A) the flyers' fireball lights (matched comparisons).
     if(!std::strncmp(arg,"bolts",5) && (!arg[5] || arg[5]==' ')) {
         const char* v=arg+5;while(*v==' ')++v;
         if(!std::strcmp(v,"on")) light_bolts_on.store(1);
         else if(!std::strcmp(v,"off")) light_bolts_on.store(0);
         else if(*v) {say("Light: light bolts [on|off]");return true;}
-        say(light_bolts_on.load()?"Light: Necro blast lights on":"Light: Necro blast lights off (session only)");
+        say(light_bolts_on.load()?"Light: bolt lights on (Necro blasts, flyer fireballs)":"Light: bolt lights off (session only)");
         return true;
     }
     // D41K: "light at <x> <y> <z> <r> <g> <b> [radius]" - a test light at a

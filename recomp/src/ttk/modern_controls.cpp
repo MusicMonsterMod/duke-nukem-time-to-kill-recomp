@@ -27,6 +27,8 @@
 #include "cpu_state.h"
 #include "mod_plugins.h"
 #include "live_env.h"
+#define TTK_STRAY_FACES_GUEST
+#include "stray_faces.h"
 #include "code_identity.h"
 #include "enemy_pool.h"
 #include "near_clip.h"

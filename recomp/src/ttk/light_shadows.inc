@@ -130,7 +130,7 @@ static void shadow_mesh_build() {
                     const uint32_t word=psx_mod_read_word(cursor);
                     unsigned idx[4];bool in=true;
                     for(unsigned j=0;j<(type==0x60?3u:4u);++j) {idx[j]=(word>>(8*j))&0xff;in&=idx[j]<count;}
-                    if(!in) continue;
+                    if(!in || stray_world_face(piece,cursor,type==0x60?3u:4u)) continue;   // D17BS: casts no shadow
                     const uint32_t before=(uint32_t)(xyz.size()/9);
                     tri(idx[0],idx[1],idx[2]);
                     if(type==0x61) tri(idx[1],idx[2],idx[3]);   // the GPU's second half

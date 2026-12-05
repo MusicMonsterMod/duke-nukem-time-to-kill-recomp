@@ -58,6 +58,8 @@
 #include "mod_plugins.h"
 #include "code_identity.h"
 #include "live_env.h"
+#define TTK_STRAY_FACES_GUEST
+#include "stray_faces.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -1873,6 +1875,8 @@ void world(CPUState* cpu) {
         p.surface=lamp_bake_surface(record);   // D41M
         const uint32_t word=psx_mod_read_word(record);
         for(unsigned j=0;j<p.count;++j) p.idx[j]=(word>>(8*j))&0xff;
+        // D17BS: a stray face of the original level data (stray_faces.h).
+        if(stray_world_face(mesh,record,p.count)) {trace_record(f,"stray_face",record);continue;}
         Poly drawn=p;const bool repeated=unified_scene(f) && repeated_corner_triangle(drawn);
         if(!(psx_mod_read_half(record+6)&0x200) && !front_facing(f,repeated?drawn:p,flags,!repeated)) {++world_stats.culled;trace_record(f,"backface",record);continue;}
         // D17AM2: the original's own per-polygon rules (0x80011634..0x800116f0,

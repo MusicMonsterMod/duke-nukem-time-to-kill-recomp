@@ -4,6 +4,10 @@
 original level design. User decision 2026-11-01: option 1, leave as authored;
 no fix is planned.
 
+**Update 2026-12-05:** the user chose to correct it after all: D17BS
+([note 616](616-d17bs-stray-fin.md)) leaves this face out of the Polymorph
+world pass and the shadow mesh (Modernized).
+
 User clip `research/screencaps/triangle.mp4`: around 1.5-2.5 s a large
 sharp-edged dark triangle covers the moat floor while Duke wades, and around
 7-9 s a dark wedge crosses the center of the view underwater. User theory: an

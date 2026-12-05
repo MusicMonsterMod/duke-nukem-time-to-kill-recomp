@@ -4465,6 +4465,43 @@ room, Vanilla and Classic behavior, before/after). Acceptance: a reviewed
 note the AGENTS.md rule points to, with per-level statistics from the
 survey.
 
+### D17BS - LEVEL 6 channel: stray fin removed
+
+**Status: Done (user-accepted 2026-12-05; [note 616](../documentation/616-d17bs-stray-fin.md)). Dependencies: D17AS (the face's first study, note 347).**
+Source: the user's report on 2026-12-05 from UI slot 9 (LEVEL 6): a small
+dark fin pokes out of the channel wall. It is the stray triangle D17AS
+identified and, by the user's decision then, left as authored; the user now
+wants it corrected.
+Work: copy the save, identify the face from the user's view, confirm it is
+the D17AS face and that it closes nothing (shape, shared corners, collision),
+then leave it out locally (this face only), within the game's grid rule
+(D17BQ). Acceptance: no fin from the user's view or from either side of the
+channel; nothing else on the level changes; Vanilla unchanged; before/after
+shots.
+
+Work log, 2026-12-05 (Needs playtest; [note 616](../documentation/616-d17bs-stray-fin.md)).
+Lab `recomp/analysis/d17bs/` (local; private card copy, player files
+hash-checked by every run). The user's view was matched by projecting the
+dumped room meshes with the game's own camera matrix (camera +0x20, eye
++0x14), focal lengths fitted to the shot's edges: every pixel of the wedge is
+record `0x8018dd5c`, a GT3 of LEVEL 6 room 3's mesh `0x8018dad0`, texture
+entry 415, the D17AS face. It hangs in the plane z 9216 from the west wall
+(heights 8192 and 10240) to one cell across at 10240, 1024 above the channel
+floor; its off-wall corner and its texture entry are used by no other face of
+the level, and Duke swims through it (the collision file has nothing there).
+New `stray_faces.h`: the face is recognized by level, texture entry and grid
+shape and skipped in the Polymorph world face loop (`near_clip.cpp`, as D57O)
+and in the live-shadow mesh (`light_shadows.inc`, 24407 -> 24406
+triangles); guest RAM and the level's data are untouched, so savestates and
+Vanilla see the level as built. Modernized only; developer
+`DNTTK_STRAY_FIN=0`. Evidence: the user's slot view and a view from above the
+water, before and after (`research/before-after/D17BS/`, local); 40 presents
+at 180 Hz without the wedge; new unit test `test_stray_faces.py` (shape rule
+and near misses). Limits: Classic and Vanilla keep the fin; real display not
+checked.
+
+Closed out 2026-12-05: user accepted. Done.
+
 ### D53C - Duke's hand goes into the security screen (UI slot 10)
 
 **Status: Done (user-accepted 2026-11-21; [note 526](documentation/526-d53c-no-reach-at-tv.md)). Dependencies: D53.**

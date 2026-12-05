@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-05 - Accepted: D17BS (LEVEL 6 stray fin removed)
+
+User accepted. Note 616.
+
+## 2026-12-05 - D17BS LEVEL 6 stray fin removed (Needs playtest)
+
+The fin in the user's UI slot 9 (LEVEL 6, the channel past the start) is D17AS's stray authored triangle (record `0x8018dd5c`, mesh `0x8018dad0`, texture entry 415), identified again from the user's view by projecting the room meshes with the game's camera matrix. It closes nothing and has no collision. `stray_faces.h` recognizes it by level, texture entry and grid shape; the Polymorph world pass and the live-shadow mesh leave it out; guest RAM untouched. Modernized only; developer `DNTTK_STRAY_FIN=0`. Note 616. Next: the user's look in UI slot 9, from the water and from above it.
+
 ## 2026-12-05 - Accepted: D17BQ (LEVEL 10 hall roof on the grid)
 
 User accepted. Note 615. Level geometry work follows the grid rule in AGENTS.md; D17BR (guide) is backlog.

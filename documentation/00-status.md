@@ -1,5 +1,9 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Accepted: D22H8 (HOG HEAVEN atomic health moved to the jetpack ledge)
+
+User accepted. Done. The level file rests room 1's atomic health (row 417) on the lava pit floor, inside the lava's damage volume and beyond any live reach (the 600-high pickup box never clears the lava; a jetpack hover dies). Modernized moves it onto the hidden jetpack ledge of the same room, (-31744, 3503, -59200), through `pickup_nudge.inc` (D08A41's placed-item move, now with an optional height offset). Vanilla unchanged.
+
 ## 2026-12-05 - Accepted: D56B (power-up coins give light)
 
 User accepted. Done. Note 619.

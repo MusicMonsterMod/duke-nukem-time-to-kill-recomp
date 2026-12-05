@@ -747,7 +747,7 @@ Work log:
 
 ### D22H8 - HOG HEAVEN atomic health under the lava
 
-**Status: Todo (backlog; user report 2026-12-04). Dependencies: D56.**
+**Status: Done (user-accepted 2026-12-05: moved onto the hidden jetpack ledge, Modernized only). Dependencies: D56.**
 Source: the user's playtest notes on 2026-12-04, during D70.
 
 User, 2026-12-04: in HOG HEAVEN (level 10, room 1; landmark line
@@ -758,6 +758,53 @@ placement error, a fallen item, a cut idea), then a recommendation for the
 user: leave it, move it (for example to the hidden jetpack platform in the
 middle of that room) or remove it, Modernized only, Vanilla unchanged.
 Acceptance: the user's choice implemented and checked in game.
+
+#### Work log
+
+2026-12-05 - review, user's choice, implementation (Needs playtest).
+
+Review (private offscreen runs, player files hash-checked):
+
+- The item is placement row 417 (type 581) of LEVEL 10, room 1, at
+  (-38468, 5039, -57721). The row holds the level file's value, so the item
+  was placed there, not dropped: 5039 is the pit floor (5120) less the 81 at
+  which resting items sit (the level's other atomic health rests at
+  2048 - 81 = 1967). It lies one cell west of the 2048 pad of the report's
+  spot (Duke stands there at 1543).
+- Room 1 floors (atlas RAM dump, `recomp/analysis/d22h8/plan.py`): 1024 and
+  2048 walkways, the hidden jetpack ledge at 3584 under them on the east side
+  (the jetpack rests there at 3395), and the lava pit floor at 5120.
+- The lava hurts as a volume, not on floor contact: a jetpack hover 500 or
+  more above the pit floor already lost health, the jetpack could not hold
+  height in the pit, and Duke died. On the pit floor full health lasts about
+  1.5 s. The original pickup test (0x8007fd04) is a box 0x200 across and
+  0x258 (600) high around Duke, so every spot within reach of the item is
+  inside the lava. No route reaches it alive in either profile: a placement
+  error or a cut idea, not a jetpack secret. The ledge itself is safe.
+
+The user chose option 1: move it onto the hidden jetpack ledge.
+
+Implementation: `recomp/src/ttk/pickup_nudge.inc` (D08A41's placed-item
+move) gains an optional height offset `dy`; the new entry moves the item by
+(+6724, -1536, -1479) to (-31744, 3503, -59200), the middle of the ledge
+(floor 3584), 755 south of the jetpack, and relinks it to its cell. It
+moves once per fresh level, restart or savestate load, logged as
+`[TTK pickup] level 10 atomic health ... moved +6724,-1536,-1479`. Its D57N
+cyan glow follows the mesh. Modernized only; Vanilla never runs the nudge
+(the Modernized controls update calls it, as in D08A41).
+
+Evidence (`recomp/analysis/d22h8/verify.py`, local): Modernized, level 10
+fresh load: the item at (-31744, 3503, -59200) in room 1, one move logged;
+Duke on the ledge walked south over it and took it (health 100 to 150, item
+state 0x63), no lab log flags. Before/after views from the ledge's south end
+(`DNTTK_PICKUP_NUDGE=0` for before) are in `research/before-after/D22H8/`.
+Vanilla was not run in level 10 (the console's `level` is Modernized-only and
+there is no Vanilla card save there); it rests on the code path.
+
+Remaining: the user's playtest in HOG HEAVEN (reaching the ledge in play,
+taking both items).
+
+2026-12-05 - User accepted. Done.
 
 ### D22I - Enemies and weapons per level
 

@@ -7,8 +7,9 @@
 // original X/Z; when that object is found at that exact spot (a fresh level
 // or any savestate) it is moved by the offset and relinked to its cell with
 // the original 0x80095cb0. A moved item no longer matches, so each object
-// moves once. Vanilla never reaches this code.
-struct PickupNudge {unsigned level;uint16_t type;int32_t x,z,dx,dz;const char* name;};
+// moves once. Vanilla never reaches this code. dy (D22H8) also lifts or
+// lowers it, for a move onto another floor of the same room.
+struct PickupNudge {unsigned level;uint16_t type;int32_t x,z,dx,dz;const char* name;int32_t dy=0;};
 static constexpr PickupNudge pickup_nudges[]={
     // Level 0, the corner of the stone room (user's UI slot 8).
     {0,581,-2907,19306,128,-160,"atomic health"},
@@ -17,6 +18,12 @@ static constexpr PickupNudge pickup_nudges[]={
     // face, so the closed door floated off the case. Moved onto the face; it
     // swings open from there. The key itself: valve_key_place below.
     {9,978,47388,51572,-55,0,"valve room key case door"},
+    // D22H8, level 10 room 1: the level file rests this atomic health (row
+    // 417) on the lava pit floor (5120), inside the lava's damage volume, where
+    // no route or jetpack hover reaches it alive. Moved onto the hidden jetpack
+    // ledge of the same room (floor 3584, 81 above it like any resting item),
+    // 755 south of the jetpack.
+    {10,581,-38468,-57721,6724,-1479,"atomic health",-1536},
 };
 static unsigned pickup_nudge_ticks,pickup_nudge_moves;
 // D22H6: the Valve Room Key (placement row 150, type 154) sits in the middle
@@ -74,11 +81,12 @@ static void pickup_nudge_update(CPUState* cpu) {
                    psx_mod_read_byte(object+0x35)==0x63)continue;
                 psx_mod_write_word(object+4,uint32_t(n.x+n.dx));
                 psx_mod_write_word(object+12,uint32_t(n.z+n.dz));
+                if(n.dy)psx_mod_write_word(object+8,psx_mod_read_word(object+8)+uint32_t(n.dy));
                 int32_t ignored=0;
                 hull_call(cpu,0x80095cb0,object,&ignored);
                 ++pickup_nudge_moves;
-                std::fprintf(stderr,"[TTK pickup] level %u %s %08x moved %+d,%+d out of its corner\n",
-                             level,n.name,object,n.dx,n.dz);
+                std::fprintf(stderr,"[TTK pickup] level %u %s %08x moved %+d,%+d,%+d\n",
+                             level,n.name,object,n.dx,n.dy,n.dz);
                 goto next; // the scan above may now be stale; one object per entry
             }
         }

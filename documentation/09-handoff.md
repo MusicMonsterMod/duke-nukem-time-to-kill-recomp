@@ -1,5 +1,14 @@
 # Next-session handoff
 
+## 2026-12-05 - Accepted: D70H (idle automap Duke holds his size)
+
+User accepted. The idle breathing no longer swells the map Duke (note 612).
+
+## 2026-12-05 - D70H idle automap Duke holds his size (Needs playtest)
+
+The idle breathing swelled the map Duke by about a pixel (D70F counted it as
+height); height now counts past a 64-unit band. Note 612.
+
 ## 2026-12-05 - Accepted: D70G (automap Duke lit by the game's light)
 
 User accepted. The map Duke darkens with the game's light on him (note 612).

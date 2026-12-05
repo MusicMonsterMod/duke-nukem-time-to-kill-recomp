@@ -2728,3 +2728,27 @@ Work log, 2026-12-05 (Needs playtest):
   (0.31). Judged offscreen; the look is for the playtest.
 
 Accepted, 2026-12-05: User accepted. Done.
+
+### D70H - Idle automap Duke holds his size
+
+**Status: Done (user-accepted 2026-12-05). Dependencies: D70F.**
+Source: the user's play on 2026-12-05: standing idle with the map up, Duke's
+sprite swelled in and out by about a pixel.
+
+Acceptance: an idle Duke's map sprite holds one size; crouch, jumps and the
+jetpack size as in D70F.
+
+Work log, 2026-12-05 (Needs playtest):
+- Cause (MEASURED, `recomp/analysis/d70d/idle.py`, local; level 0 start,
+  6 s idle): Duke's origin y breathes between -9731 and -9713 (support
+  -9216), so his feet reach up to about 10 over the floor and D70F's size
+  counted it: 1.000 to 1.007 (8 distinct values). Frame, light and crouch
+  stayed constant.
+- Change (`automap.cpp`): the height over the floor counts past a 64-unit
+  band. Duke 3D's standing eye does not move, so its size never breathes.
+- Evidence (offscreen, real GPU, private profile, cards and slot copy): idle
+  size 1.000 in every sample while y still breathes; crouched 0.711; a
+  standing jump peaks at 1.663 (was 1.705; Duke 3D 1.76); the jetpack still
+  reaches the cap; walking frames 0-2, jump and jetpack frame 0.
+
+Accepted, 2026-12-05: User accepted. Done.

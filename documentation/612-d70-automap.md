@@ -489,3 +489,11 @@ read a game frame and one multiply in the sprite shader (`u_light`,
 | Level 6 start | 67 | 0.52 |
 | Level 10 start | 39 | 0.31 |
 | Level 6, running through a lamp | 67, 111, 149, 180, 57, 50 | 0.52, 0.82, 0.97, 1.0, 0.55, 0.39 |
+
+## D70H - idle Duke holds his size
+
+Duke's idle breathing moves his origin about 18 units (measured y -9731 to
+-9713 over support -9216), and D70F counted his feet's height over the floor,
+so the idle sprite swelled 1.000-1.007 (about a pixel). The height now counts
+past a 64-unit band: idle 1.000 in every sample, crouched 0.711, a standing
+jump peak 1.663 (was 1.705), the jetpack still at the cap.

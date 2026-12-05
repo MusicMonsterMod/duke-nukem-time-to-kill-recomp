@@ -632,7 +632,10 @@ extern "C" int ttk_automap_view(TtkAutomapView* out) {
         const double cdt=crouch_at<0?0:std::clamp((now-crouch_at)/1000.0,0.0,0.1);crouch_at=now;
         const double want=b.crouched?1.0:0.0;
         crouch_smooth=cdt==0?want:crouch_smooth+(want-crouch_smooth)*(1-std::exp(-cdt/0.048));   // Duke 3D halves the gap a tic
-        const double eye=797*(1-crouch_smooth*(1-4608.0/10240))+std::max(0.0,ground-feet);
+        // D70H: height counts past a 64-unit band: the idle breathing moves
+        // Duke's origin about 18 (his feet up to about 10 over the floor) and
+        // swelled the sprite by a pixel; Duke 3D's standing eye never moves.
+        const double eye=797*(1-crouch_smooth*(1-4608.0/10240))+std::max(0.0,ground-feet-64);
         stat_size_factor=(36+40*eye/797)/76;
     }
     // D70G: EDuke32 shades the player's map sprite by his sector (actors.cpp:

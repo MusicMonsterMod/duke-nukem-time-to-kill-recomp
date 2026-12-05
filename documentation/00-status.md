@@ -1,5 +1,10 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Accepted: D70H (idle automap Duke holds his size)
+
+User accepted. An idle Duke's map sprite holds one size; height over the
+floor counts past a 64-unit band (note 612).
+
 ## 2026-12-05 - Accepted: D70G (automap Duke lit by the game's light)
 
 User accepted. The automap Duke darkens with the game's own light on him, as

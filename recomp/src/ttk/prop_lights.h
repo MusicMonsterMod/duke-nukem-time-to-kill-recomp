@@ -45,13 +45,18 @@ namespace ttk {
 enum {prop_light_none=0,prop_light_stove=1,prop_light_chandelier=2,prop_light_ring=3,prop_light_portal_top=4,prop_light_barricade=5,
       prop_light_cage=6,prop_light_train=7,prop_light_globe=8,prop_light_street=9,
       prop_light_neon_bar=10,prop_light_canopy=11,prop_light_club_bar=12,prop_light_table_lamp=13,prop_light_pendant=14,prop_light_bulb=15,
-      prop_light_candle_stand=16,prop_light_delorean=17,prop_light_atomic=18};
+      prop_light_candle_stand=16,prop_light_delorean=17,prop_light_atomic=18,prop_light_powerup=19};
 // D57H: prop_light_candle_stand, the red candle on a tall iron stand (prop
 // type 361; level 8, 22 copies): a small warm candle light at its flame and
 // a soft halo over the flame (its flame is the model's own animated quads).
 // D57N: prop_light_atomic, the atomic health pickup (type 581, both of its
 // model records): a light fixture for D41AC (its cyan and red keep their
 // glow) and a soft cyan halo; its light is D56's.
+// D56B: prop_light_powerup, the three power-up coins (invulnerability 1047,
+// invisibility 1045, Double Duke 1046): a light fixture for D41AC, a soft
+// camera-facing glow in the coin's color, and the model's own halo ring
+// (quads on vertices 18-33, in the coin's plane, so it spun with the coin)
+// left undrawn (prop_light_skip_face). Their light is D56's.
 // D57B: prop_light_delorean, the secret DeLorean (prop type 238; GOLD AND
 // GUNS room 37): its headlights left on and its rear vents aglow; halos on
 // the headlamps and the vents.
@@ -159,6 +164,17 @@ inline bool glow_flip_has(uint32_t record) {
 inline std::atomic<bool> lava_lights_enabled{true};
 // D56: console "lamp pickups off|on" (glowing pickups, session).
 inline std::atomic<bool> prop_pickups_enabled{true};
+// D56B: console "lamp coins off|on": off keeps the power-up coins' own
+// spinning halo and draws no glow (their light stays with "lamp pickups").
+inline std::atomic<bool> powerup_glow_enabled{true};
+// D56B: whether a face of a mesh of this kind is left undrawn (the power-up
+// coins' halo ring: every corner on vertices 18-33), when the drawn extras
+// are on. corners: the face's vertex indices.
+inline bool prop_light_skip_face(int kind,const int* corners,unsigned n) {
+    if(kind!=prop_light_powerup || !powerup_glow_enabled.load(std::memory_order_relaxed)) return false;
+    for(unsigned j=0;j<n;++j) if(corners[j]<18 || corners[j]>33) return false;
+    return true;
+}
 
 // Second-bank textures (15-bit, semi-transparent texels), page base x 256:
 // tpage 0x124 = x 256, 15-bit, additive blending.

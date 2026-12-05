@@ -241,6 +241,28 @@ bool atomic_mesh(uint32_t mesh) {
     return mesh_header(mesh,53,vp,list) && psx_mod_read_word(vp)==0xffc40000u && psx_mod_read_half(vp+4)==0 &&
            psx_mod_read_half(vp+8*52+2)==0x0051u;
 }
+// D56B: the power-up coins (types 1047, 1045, 1046), one model record each:
+// 34 vertices, an octagonal disc (radius 152, 36 thick; vertex 0 its front
+// center (0, 0, 18)) and a flat halo ring round it (vertices 18-33, z 2;
+// the last (-159, 0, 2)). The three share the shape; which coin a record is
+// comes from the level's own model table (type table *0x800d2660, 28 bytes
+// a type, model index at +16 into *0x800ddb18), guest memory, so a redraw
+// worker reads the same answer.
+constexpr uint16_t powerup_types[3]={1047,1045,1046};
+uint32_t model_of_type(uint16_t type) {
+    const uint32_t types=psx_mod_read_word(0x800d2660u),models=psx_mod_read_word(0x800ddb18u);
+    if(types<0x80010000u || types>0x801f0000u || (types&3) || models<0x80010000u || models>0x801ffff0u || (models&3)) return 0;
+    if(!(psx_mod_read_word(types+28u*type)&2)) return 0;
+    const uint32_t m=psx_mod_read_half(types+28u*type+16);
+    return m<4096?psx_mod_read_word(models+4*m):0;
+}
+int powerup_of(uint32_t mesh) {
+    uint32_t vp,list;
+    if(!mesh_header(mesh,34,vp,list) || psx_mod_read_word(vp)!=0 || psx_mod_read_half(vp+4)!=18 ||
+       psx_mod_read_word(vp+8*33)!=0x0000ff61u || psx_mod_read_half(vp+8*33+4)!=2) return -1;
+    for(int i=0;i<3;++i) if(model_of_type(powerup_types[i])==mesh) return i;
+    return -1;
+}
 bool lit_mesh(uint32_t mesh) {return delorean_mesh(mesh) || candle_stand_mesh(mesh) || barrel_mesh(mesh) || barricade_mesh(mesh) || cage_mesh(mesh) || train_mesh(mesh) || globe_mesh(mesh) || street_lamp_mesh(mesh) || table_lamp_mesh(mesh) || pendant_mesh(mesh) || bulb_mesh(mesh);}
 bool portal_top_mesh(uint32_t mesh) {
     uint32_t vp,list;
@@ -263,6 +285,7 @@ int kind_of(uint32_t mesh) {
     if(candle_stand_mesh(mesh)) return prop_light_candle_stand;   // D57H
     if(delorean_mesh(mesh)) return prop_light_delorean;   // D57B
     if(atomic_mesh(mesh)) return prop_light_atomic;   // D57N
+    if(powerup_of(mesh)>=0) return prop_light_powerup;   // D56B
     if(neon_bar_mesh(mesh)) return prop_light_neon_bar;   // D57J
     if(canopy_mesh(mesh)) return prop_light_canopy;
     if(club_bar_mesh(mesh)) return prop_light_club_bar;
@@ -651,8 +674,22 @@ float atomic_halo[2]={380,90};   // D57N: size, level (developer DNTTK_ATOMIC_HA
 // D57F: an energy crystal away from its first holder, when the level binds
 // no lamp of its type (a custom level): the D41D1 sign scan's colors.
 Tune crystal_red{{1.00f,0.09f,0.36f},1.0f,1791},crystal_blue{{0.26f,0.19f,1.00f},1.0f,1758},crystal_green{{0.31f,1.00f,0.25f},1.0f,1710};
-struct PickupLight {uint16_t type;const Tune* tune;float lift;};
-const PickupLight pickup_lights[]={{581,&atomic_light,260}};
+// D56B: the power-up coins (powerup_types order: invulnerability gold,
+// invisibility violet, Double Duke rose; the D36M power-up tints), lit from
+// the coin's center, and the soft glow round each (developer
+// DNTTK_POWERUP_HALO="size level").
+Tune powerup_light[3]={{{1.00f,0.80f,0.25f},1.2f,1700},{{0.55f,0.42f,1.00f},1.2f,1700},{{1.00f,0.38f,0.52f},1.2f,1700}};
+float powerup_halo[2]={760,110};
+// kind1: the coins are kind 1 objects (the atomic health is a kind 4 pickup).
+struct PickupLight {uint16_t type;const Tune* tune;float lift;bool kind1=false;};
+const PickupLight pickup_lights[]={{581,&atomic_light,260},{1047,&powerup_light[0],0,true},{1045,&powerup_light[1],0,true},{1046,&powerup_light[2],0,true}};
+bool pickup_kind_ok(uint32_t o,uint16_t type) {
+    const uint8_t kind=psx_mod_read_byte(o+0x14);
+    if(kind==4) return true;
+    if(kind!=1) return false;
+    for(const PickupLight& k:pickup_lights) if(k.type==type) return k.kind1;
+    return false;
+}
 void tune(const char* name,Tune& t) {
     if(const char* e=std::getenv(name)) std::sscanf(e,"%f %f %f %f %f",&t.rgb[0],&t.rgb[1],&t.rgb[2],&t.k,&t.radius);
 }
@@ -866,6 +903,7 @@ void scan_props() {
             const int kind=barrel?prop_light_none:kind_of(mesh);
             if(!kind && !barrel) continue;
             if(prop_light_club_kind(kind)) continue;   // D57J: their lights are club lamps (club_lights.inc)
+            if(kind==prop_light_powerup) continue;   // D56B: the coins are lit as pickups (scan_pickups)
             double p[3];for(int k=0;k<3;++k) p[k]=(int32_t)psx_mod_read_word(o+4+4*k);
             const double yaw=(int16_t)psx_mod_read_half(o+0x1c)*(2*pi/4096);
             Emitter e{};e.room=r;e.seed=o;e.ref=prop_ref(o);
@@ -1283,8 +1321,9 @@ void scan_pickups() {
             for(unsigned guard=0;node && guard<1024;++guard) {
                 if(node<0x80010000u || node>0x801ffff0u || (node&3)) break;
                 const uint32_t o=psx_mod_read_word(node+8);node=psx_mod_read_word(node+4);
-                if(o<0x80010000u || o>0x801fff00u || (o&3) || psx_mod_read_byte(o+0x14)!=4) continue;
+                if(o<0x80010000u || o>0x801fff00u || (o&3)) continue;
                 const uint16_t type=(uint16_t)psx_mod_read_half(o+0x2c);
+                if(!pickup_kind_ok(o,type)) continue;   // D56B: the coins are kind 1
                 for(const PickupLight& k:pickup_lights) if(k.type==type) {
                     bool dup=false;for(const Emitter& e:found) dup|=e.ref.o==o;
                     if(dup) break;
@@ -1355,7 +1394,7 @@ void scan_crystals() {
 // A pickup still lies there: linked in a room, still a pickup of the same
 // type. Its light follows it (a dropped one falls to the floor).
 bool pickup_present(const PropSnapshot& snap,Emitter& e) {
-    if(!snap.linked.count(e.ref.o) || psx_mod_read_byte(e.ref.o+0x14)!=4 || psx_mod_read_half(e.ref.o+0x2c)!=e.ref.type) return false;
+    if(!snap.linked.count(e.ref.o) || psx_mod_read_half(e.ref.o+0x2c)!=e.ref.type || !pickup_kind_ok(e.ref.o,e.ref.type)) return false;
     const double lift=e.ref.p[1]-e.p[1];
     for(int c=0;c<3;++c) e.p[c]=(int32_t)psx_mod_read_word(e.ref.o+4+4*c);
     e.p[1]-=lift;for(int c=0;c<3;++c) e.ref.p[c]=(int32_t)e.p[c];e.ref.p[1]=(int32_t)(e.p[1]+lift);
@@ -1544,6 +1583,13 @@ unsigned publish(PSXModLight* out,unsigned room,bool (*shown)(uint32_t)) {
         PSXModLight& l=out[n++];
         l.x=(float)e.p[0];l.y=(float)e.p[1];l.z=(float)e.p[2];l.radius=tune->radius;
         l.r=tune->rgb[0]*k;l.g=tune->rgb[1]*k;l.b=tune->rgb[2]*k;l.flags=0;
+    }
+    if(static const bool trace=std::getenv("DNTTK_PROP_PUBLISH_TRACE")!=nullptr;trace) {   // D56B (developer)
+        static uint32_t last;
+        if(ms-last>=2000) {last=ms;
+            std::fprintf(stderr,"[TTK prop light] publish: %u of %zu near (cap %u, slots %u)",n,near.size(),cap,room);
+            for(size_t i=0;i<near.size() && i<10;++i) std::fprintf(stderr,"; %s%u d %.0f vis %.2f",near[i].e->pickup?"pickup ":"",near[i].e->ref.type,near[i].d,near[i].e->vis);
+            std::fprintf(stderr,"\n");}
     }
     return n;
 }
@@ -1736,6 +1782,16 @@ unsigned glows(uint32_t mesh,int kind,PropGlow* out,unsigned max) {
         const float k=pickup_level(ms,mesh)*atomic_halo[1];
         if(n<max) out[n++]=billboard(0,5,0,atomic_halo[0],atomic_halo[0],0.5f,0,prop_white_halo_u,0,prop_white_halo_w,prop_white_halo_h,
                                      k*atomic_light.rgb[0]/1.30f,k*atomic_light.rgb[1]/1.30f,k*atomic_light.rgb[2]/1.30f);
+    } else if(kind==prop_light_powerup) {
+        // D56B: a soft glow in the coin's color round its center, breathing
+        // with its D56 light; camera-facing, so it never turns edge-on.
+        const int i=powerup_of(mesh);
+        if(i<0 || !powerup_glow_enabled.load(std::memory_order_relaxed)) return 0;
+        const Tune& c=powerup_light[i];
+        const float top=std::max(c.rgb[0],std::max(c.rgb[1],c.rgb[2]));
+        const float k=pickup_level(ms,mesh)*powerup_halo[1]/(top>0?top:1);
+        if(n<max) out[n++]=billboard(0,0,0,powerup_halo[0],powerup_halo[0],0.5f,0,prop_white_halo_u,0,prop_white_halo_w,prop_white_halo_h,
+                                     k*c.rgb[0],k*c.rgb[1],k*c.rgb[2]);
     } else if(kind==prop_light_delorean && max>=3) {
         // D57B: a warm-white glow on each pair of headlamps, an orange one on the vents.
         for(const float* a:delorean_lamp_at)
@@ -1876,6 +1932,10 @@ TTK_REGISTER(register_ttk_prop_lights, TTK_RANK_PROP_LIGHTS) {
     if(const char* e=std::getenv("DNTTK_PROP_TRAIN_HALO")) std::sscanf(e,"%f %f %f %f %f",&ttk::train_halo_lamp,&ttk::train_halo_beacon,&ttk::train_halo_beam,&ttk::train_halo_flash,&ttk::train_halo_sparks);
     ttk::prop_light_lit_mesh=ttk::lit_mesh;   // D41X barrel, D41Y barricade, D41Z caged lamp
     ttk::tune("DNTTK_PROP_LIGHT_ATOMIC",ttk::atomic_light);
+    ttk::tune("DNTTK_PROP_LIGHT_INVULNERABILITY",ttk::powerup_light[0]);   // D56B
+    ttk::tune("DNTTK_PROP_LIGHT_INVISIBILITY",ttk::powerup_light[1]);
+    ttk::tune("DNTTK_PROP_LIGHT_DOUBLE_DUKE",ttk::powerup_light[2]);
+    if(const char* e=std::getenv("DNTTK_POWERUP_HALO")) std::sscanf(e,"%f %f",&ttk::powerup_halo[0],&ttk::powerup_halo[1]);
     ttk::tune("DNTTK_PROP_LIGHT_RING",ttk::ring_light);
     ttk::tune("DNTTK_PROP_LIGHT_RING_FILL",ttk::ring_fill);
     ttk::tune("DNTTK_PROP_LIGHT_PORTAL",ttk::portal_light);

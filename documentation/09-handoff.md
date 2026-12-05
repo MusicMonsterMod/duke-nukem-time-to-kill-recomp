@@ -1,5 +1,13 @@
 # Next-session handoff
 
+## 2026-12-05 - Accepted: D56B (power-up coins give light)
+
+User accepted. Done. Note 619.
+
+## 2026-12-05 - D56B power-up coins give light (Needs playtest)
+
+Coins 1047/1045/1046 (kind 1 objects; one 34-vertex model each, halo = faces on vertices 18-33). `prop_light_powerup` in `prop_lights.cpp` (shape + the level model table), the D56 pickup light (`pickup_kind_ok`), the D57N billboard tinted; `near_clip.cpp` skips the ring faces; `lamp coins` rides in RenderState. Lab `recomp/analysis/d56b/` (sess.py + do, scene.py, row.py, cost.py). Note 619. Follow-up: a rim face blinked unglowed (the glow's painter slot was the coin's center); the glow now takes the slot just nearer than the coin. Offscreen repro needs RATE=auto and the slow step (lab `off.sh`, `sheet.py`). Next: the user's look, RELIT and ENHANCED.
+
 ## 2026-12-05 - Accepted: D56A (flyer fireballs give light)
 
 User accepted. Done. Note 618.

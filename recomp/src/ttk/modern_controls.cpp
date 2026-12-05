@@ -2471,6 +2471,8 @@ struct RenderState {
     bool emitters_fixtures;
     // D70: the full level map is up: the frame keeps only its HUD (automap.cpp).
     int automap_full;
+    // D56B: the live frame's "lamp coins" switch (the power-up coins' glow).
+    bool coin_glow;
 };
 static_assert(sizeof(RenderState)<=16384,"RenderState must fit frame_replay's Frame::render");
 bool replay_gameplay_context() { return gameplay_context(); }
@@ -2548,6 +2550,7 @@ void render_state_save(void* out) {
     r.laser_toe_in=aim_bolt_launch_enabled();
     r.emitters_fixtures=model_emitters_fixtures_only.load(std::memory_order_relaxed);
     r.automap_full=0;if(automap_state_save) automap_state_save(&r.automap_full);
+    r.coin_glow=powerup_glow_enabled.load(std::memory_order_relaxed);
     fp_idle_pose_live(r.fp_idle);
     std::memcpy(r.fp_motion,motion_pose_live,sizeof r.fp_motion);
     std::memcpy(r.fp_switch,switch_pose_live,sizeof r.fp_switch);
@@ -2671,6 +2674,7 @@ void render_state_load(const void* in) {
     override_ammo_view=r.ammo_view;
     laser_toe_in_replay=r.laser_toe_in?1:0;
     model_emitters_fixtures_only.store(r.emitters_fixtures,std::memory_order_relaxed);   // D41AC: a worker's own copy
+    powerup_glow_enabled.store(r.coin_glow,std::memory_order_relaxed);   // D56B: likewise
     // DNTTK_REPLAY_LIVE_ENV=0 (developer A/B): the worker keeps its fork-time values.
     static const bool live_env_carry=[]{const char* t=std::getenv("DNTTK_REPLAY_LIVE_ENV");return !(t && t[0]=='0' && !t[1]);}();
     if(live_env_carry) ttk_live_env_unpack(r.live_env,sizeof r.live_env);

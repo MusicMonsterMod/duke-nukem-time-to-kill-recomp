@@ -1528,6 +1528,7 @@ bool lamp_console_command(const char* line,void (*say)(const char*),bool& close)
             "\tlamp props on|off\tthe lit props: woodburners, chandeliers, fire barrels ...",
             "\tlamp crystals on|off\tthe moved crystals' light",
             "\tlamp pickups on|off\tglowing pickups",
+            "\tlamp coins on|off\tthe power-up coins' soft glow (off: their own spinning halo)",
             "\tlamp emitters fixtures|all\tonly light fixtures glow as emitters, or any model",
             "\tlamp club [on|off]\tthe nightclub rule (D57J): dark club rooms lit by their fixtures",
             "AMBIENT\tlamp ambient\tthis room's target and why",
@@ -1544,6 +1545,8 @@ bool lamp_console_command(const char* line,void (*say)(const char*),bool& close)
     if(!std::strcmp(arg,"crystals on") || !std::strcmp(arg,"crystals")) {prop_crystals_enabled.store(true);say("Lamp: moved crystals lit");return true;}
     if(!std::strcmp(arg,"pickups off")) {prop_pickups_enabled.store(false);say("Lamp: glowing pickups dark (session)");return true;}
     if(!std::strcmp(arg,"pickups on") || !std::strcmp(arg,"pickups")) {prop_pickups_enabled.store(true);say("Lamp: glowing pickups lit");return true;}
+    if(!std::strcmp(arg,"coins off")) {powerup_glow_enabled.store(false);say("Lamp: power-up coins keep their own halo (session)");return true;}   // D56B
+    if(!std::strcmp(arg,"coins on") || !std::strcmp(arg,"coins")) {powerup_glow_enabled.store(true);say("Lamp: power-up coins glow");return true;}
     if(!std::strcmp(arg,"lava off")) {lava_lights_enabled.store(false);say("Lamp: lava gives no light (session)");return true;}   // D57A
     if(!std::strcmp(arg,"lava on") || !std::strcmp(arg,"lava")) {lava_lights_enabled.store(true);say("Lamp: lava gives light");return true;}
     if(!std::strcmp(arg,"props off")) {prop_lights_enabled.store(false);say("Lamp: woodburners, chandeliers, fire barrels, barricade and caged lamps, the subway globes and train dark (session)");return true;}

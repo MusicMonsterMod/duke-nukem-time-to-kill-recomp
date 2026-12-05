@@ -1447,7 +1447,7 @@ the placed ones. Note 618.
 
 ### D56B - Invulnerability, invisibility and Double Duke give light
 
-**Status: Todo (backlog; user report 2026-12-04). Dependencies: D56.**
+**Status: Done (user-accepted 2026-12-05; [note 619](../documentation/619-d56b-powerup-coin-glow.md)). Dependencies: D56.**
 Source: the user's playtest notes on 2026-12-04, during D70.
 
 User, 2026-12-04: the three power-ups (invulnerability, invisibility,
@@ -1462,6 +1462,63 @@ mocked up first in Photon Studio from screenshots to save time; build the
 chosen one on the D56 light path. Acceptance: each power-up lights its
 surroundings in its color; the halo no longer reads as spinning (if
 changed); cost measured at 180 Hz.
+
+**Work log (2026-12-05, options presented).** Lab `recomp/analysis/d56b/`
+(local, offscreen, private card copies; player card hashes unchanged). The
+three coins spawned on LEVEL 5 (`spawn invulnerability|invisibility|double
+duke`): type 1047 invulnerability, 1045 invisibility, 1046 Double Duke. Unlike
+the atomic health (kind `+0x14` = 4) they are kind 1 objects, so the D56
+pickup scan needs to accept kind 1 for these types. Each has its own model
+record of 34 vertices: an octagonal disc (radius 152, 36 thick: 8 rim quads,
+16 face triangles) and the halo, 8 flat textured quads in the coin's own
+plane (vertices 18-33, z 2, radius 159 to about 350; quads 9-16 of the
+16-quad group). The halo therefore turns with the coin's spin (`+0x1c`) and
+collapses to a sliver every half-turn. Mockups: lab frames of the three
+coins face-on and mid-spin, with the ring and with it collapsed in lab RAM,
+over an empty plate of the same view; composed in Photon (layered documents
+in `recomp/analysis/d56b/mock/out/`, local): today, option 1 light only (halo
+hidden), option 2 light with the halo kept, option 3 light with the game's
+halo turned to face the camera, option 4 light with our own soft glow (the
+D57N atomic halo, tinted). Presented in a private artifact; option 4
+recommended (never flattens, one look for all four glowing pickups). Colors
+from the D36M power-up tints. Waits for the user's choice before any code.
+
+**Work log (2026-12-05, Needs playtest).** The user chose option 4 (light
+with our own soft glow). `prop_lights.cpp`: the coins are found by their shape
+and the level's model table (`*0x800d2660` type +16 into `*0x800ddb18`, guest
+memory, so redraw workers agree) as a new kind `prop_light_powerup` (a light
+fixture for D41AC); the D56 pickup scan takes the three types as kind 1
+objects, a light at the coin's center (strength 1.2, radius 1700, the D36M
+colors, the D56 throb), gone at once when taken; the prop scan skips them (it
+had given them a second, candle light). The glow is the D57N billboard (760
+across, level 110) tinted to the coin. `near_clip.cpp` leaves the halo ring
+(faces on vertices 18-33) undrawn where the glow is drawn (Polymorph,
+Modernized, PROP LIGHTS on). Console `lamp coins off|on` brings back the
+spinning halo; it rides in `RenderState` so the 180 Hz redraw workers follow
+it (a plain atomic did not reach them). Evidence (offscreen, desktop GPU, 180
+Hz): 179-180 presents a second; GPU clock-weighted with the three coins in
+view 23.7 off / 24.4 on (ENHANCED), 26.3 / 26.7 (RELIT), inside the window
+spread; one coin on the dark LEVEL 5 street lights the asphalt +41 blue
+(invisibility); taking the coins removes coin, glow and light at once;
+matched shots `research/before-after/D56B/` (local). Unit tests (329, 2
+skipped) pass. Limits: prop lights share a budget of 6 and fade by distance
+to the 7th, so a crowd of pickups by lamps lights weakly; the glow's lower
+half is under the floor (as the atomic's). Not checked: the real display,
+the field laptop, Vanilla launched (gated). Note 619.
+
+**Follow-up (2026-12-05).** The user reported a part of the coin blinking
+at its top left while stepping toward and away from it (videos at LEVEL 6
+room 1 and LEVEL 9 room 48). It is one rim face showing unglowed: the glow
+quad was painted at the coin's center slot, and coin faces in nearer slots
+were painted after it. The glow now takes the slot just nearer than the
+coin's nearest face (as D53's TV ring), painted after the whole coin. The
+offscreen lab reproduces it only with FRAME RATE AUTO and the user's slow
+step at the landmark (fixed 180 or 60 never did); there, the patches came on
+nearly every edge-on pass before and on none after, at both spots. A
+primitive trace showed the coin's outline sent whole in every draw. Wrong
+guesses on the way were reverted. Unit tests and `ttk-near-test` pass.
+
+**Accepted (2026-12-05).** User accepted. Done.
 
 ### D57A - Lava gives light (GOLD AND GUNS)
 

@@ -609,8 +609,12 @@ red flyers (GOLD AND GUNS, RESISTANCE IS FEUDAL, LET THE GAMES BEGIN) do the
 same in warm orange. An atomic health
 glows: a soft cyan-blue light that breathes slowly around it, on every copy
 in every level (also one an enemy drops or you spawn), and it goes dark the
-moment Duke picks it up. `lamp pickups off` / `lamp pickups on` compares
-without and with the pickup glow for the session.
+moment Duke picks it up. The power-up coins do the same in their own colors:
+invulnerability gold, invisibility violet, Double Duke rose. Each carries a
+soft round glow that looks the same from every side, in place of the coin's
+old halo that spun with it. `lamp pickups off` / `lamp pickups on` compares
+without and with the pickup glow for the session; `lamp coins off` /
+`lamp coins on` brings back the coins' original spinning halo.
 
 **Shadows.** Walls stop the light: a lamp, a sign or a TV screen
 lights only what it can see, so light no longer bleeds through a wall into

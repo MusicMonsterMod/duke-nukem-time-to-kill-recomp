@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Accepted: D56B (power-up coins give light)
+
+User accepted. Done. Note 619.
+
+## 2026-12-05 - D56B power-up coins give light (Needs playtest)
+
+The power-up coins (invulnerability, invisibility, Double Duke) light walls and floor in their own colors (gold, violet, rose); the coin's old halo, which spun with it and flattened every half-turn, is replaced by a soft round glow in the coin's color. Gone the moment Duke takes the coin. Modernized, Polymorph, ENHANCED and RELIT; Vanilla and Classic unchanged. `lamp coins off|on` compares. 180 Hz unchanged. [Note 619](619-d56b-powerup-coin-glow.md).
+
 ## 2026-12-05 - Accepted: D56A (flyer fireballs give light)
 
 User accepted. Done. Note 618.

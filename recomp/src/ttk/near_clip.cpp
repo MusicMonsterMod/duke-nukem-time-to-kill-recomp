@@ -479,6 +479,7 @@ struct Frame {
     bool trace=false;uint64_t trace_call=0;uint32_t mesh=0,instance=0,caller=0;
     // D17BI: a static prop whose vertices all lie on one plane (flat_mesh).
     bool flat_prop=false;
+    int glow_slot=-1;   // D56B: the ordering slot a power-up coin's glow takes (just nearer than the coin)
     double coverage=1.0;
     bool far=false; // scene mesh with every vertex at least far_z away
     NearGte g;bool object,viewmodel;bool kick_leg=false;bool sky=false;bool borrowed=false;uint32_t far_limit,zsf3,zsf4;
@@ -3027,6 +3028,12 @@ void prop_glows(Frame& f,uint32_t mesh,int kind) {
         p.uv[0]=u0|v0<<8;p.uv[1]=u1|v0<<8;p.uv[2]=u0|v1<<8;p.uv[3]=u1|v1<<8;
         const uint32_t col=(uint32_t)q.rgb[0]|(uint32_t)q.rgb[1]<<8|(uint32_t)q.rgb[2]<<16;
         for(unsigned j=0;j<4;++j) {p.idx[j]=(int)(first+j);p.colors[j]=col;}
+        // D56B: a power-up coin's glow is painted after every face of its
+        // coin (painter order, additive). At its own slot (the coin's center)
+        // the faces nearer than the center were painted after it, unglowed,
+        // and as Duke stepped they crossed that slot: a dark rim face blinked
+        // in the glowing coin, most when the coin turned edge-on.
+        if(kind==prop_light_powerup && f.glow_slot>=0) {p.native_order=true;p.native_slot=f.glow_slot;}
         draw(f,p);++prop_glow_quads;
     }
 }
@@ -3410,6 +3417,9 @@ void object(CPUState* cpu) {
     f.duke_lit=duke_light_on() && (first_person_duke_drawing() || third_person_duke_drawing()) &&
         (viewmodel || limb.owner!=LimbOwner::Native);
     f.scene=!viewmodel && !f.sky && !limb.fixed_projection();
+    // D56B: the power-up coins' own halo ring is left undrawn where their
+    // glow is drawn (prop_light_skip_face; a Polymorph scene, extras on).
+    const bool skip_faces=prop_kind==prop_light_powerup && unified_scene(f) && !actor && !body && prop_light_visuals && prop_light_visuals();
     // D17AO1: the borrowed sky's textures exist only in the second bank, so
     // every one of its polygons is host-drawn with the bank mark.
     f.borrowed=(f.sky && borrowed) || tv;
@@ -3480,6 +3490,7 @@ void object(CPUState* cpu) {
                 const unsigned i=(word>>(8*j))&0xff;if(i>=count) return;idx[j]=(int)i;
                 unsafe|=!f.verts[i].safe || f.verts[i].sz<object_perspective_z;all_near&=f.verts[i].sz<f.g.h;
             }
+            if(skip_faces && prop_light_skip_face(prop_kind,idx,corners)) continue;   // D56B
             // The original drops a polygon whose corners are all nearer than
             // H; in the eye view that made props see-through up close, so such
             // polygons are drawn here too. D52: not in a game-owned view
@@ -3684,6 +3695,14 @@ void object(CPUState* cpu) {
         int nearest=0x7ff+1;
         for(const auto& p:polys) if(!(p.command&0x02000000u) && p.native_order && p.native_slot>=0) nearest=std::min(nearest,p.native_slot);
         if(nearest<=0x7ff) for(auto& p:polys) if(p.command&0x02000000u) {p.native_order=true;p.native_slot=std::max(0,nearest-1);}
+    }
+    // D56B: a power-up coin's glow, the same way (prop_glows): one slot
+    // nearer than the coin's nearest face.
+    f.glow_slot=-1;
+    if(skip_faces) {
+        int nearest=0x7ff+1;
+        for(const auto& p:polys) if(p.native_order && p.native_slot>=0) nearest=std::min(nearest,p.native_slot);
+        if(nearest<=0x7ff) f.glow_slot=std::max(0,nearest-1);
     }
     const bool want_smooth=light_frame && light_smooth && !small && !f.sky && !f.biomask && (unified_scene(f) || f.duke_lit);
     MeshTopology* topo=(!viewmodel && !small) || want_smooth ? mesh_topology(list,vertices,count,topo_lsig) : nullptr;

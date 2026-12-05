@@ -11,6 +11,9 @@ struct MenuKeys {bool up=false,down=false,left=false,right=false,confirm=false,b
     // gap between two pad reads still counts (the death screen reads seldom).
     int up_taps=0,down_taps=0,left_taps=0,right_taps=0,confirm_taps=0,back_taps=0,square_taps=0;
     int delete_taps=0; // D19S: Delete (LOAD GAME and SAVE GAME delete a save)
+    // D19AJ: the system's key repeats of a held arrow key since the last
+    // read (each one more step, as in EDuke32).
+    int up_reps=0,down_reps=0,left_reps=0,right_reps=0;
     // D19Z: the uncaptured mouse pointer, as fractions of the window (0..1).
     // moved: it moved since the last read; presses / releases: left-button
     // edges since then (press_x / press_y: where the first press was).

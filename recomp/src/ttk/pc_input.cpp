@@ -73,6 +73,7 @@ static std::atomic<int> menu_wheel{0};
 // D19S delete) since the menu last read them; taken (and dropped when no menu
 // screen owns the keys) on every pad read.
 static std::atomic<int> menu_downs[8];
+static std::atomic<int> menu_reps[4]; // D19AJ: arrow key repeats (up, down, left, right)
 // D19Z: the uncaptured mouse pointer for our menus (input_event, the window's
 // thread; taken by menu_owns_keys at the menu's read). Hover arms only after
 // real travel (8 window points since a menu key, a pad press or a capture
@@ -113,6 +114,20 @@ static void note_menu_down(int code) {
     ttk_menu_press(0); // D19B diagnostics: event receipt
     static const bool trace=std::getenv("DNTTK_MENU_TRACE")!=nullptr;
     if(trace) std::fprintf(stderr,"[TTK menu trace] field %llu key down %d (menu key %d, %d waiting)\n",(unsigned long long)s_frame_count,code,k,menu_downs[k].load());
+}
+// D19AJ: a system key repeat of a held arrow key is one more menu step, as
+// EDuke32 takes them (its menus step on every key-down event the system sends).
+static void note_menu_repeat(int code) {
+    int k=-1;
+    switch(code) {
+    case SDL_SCANCODE_UP: k=0;break; case SDL_SCANCODE_DOWN: k=1;break;
+    case SDL_SCANCODE_LEFT: k=2;break; case SDL_SCANCODE_RIGHT: k=3;break;
+    default: return;
+    }
+    if(menu_reps[k].load()<6)++menu_reps[k];
+    pointer_disarm();
+    static const bool trace=std::getenv("DNTTK_MENU_TRACE")!=nullptr;
+    if(trace) std::fprintf(stderr,"[TTK menu trace] field %llu key repeat %d (%d waiting)\n",(unsigned long long)s_frame_count,code,menu_reps[k].load());
 }
 static uint64_t escape_start_deadline,escape_at;
 static bool quick_press(int code,int mods); // D20
@@ -889,7 +904,7 @@ void input_event(const SDL_Event& e) {
         int mods = e.key.keysym.mod;
 #endif
         bool pressed = e.type == SDL_KEYDOWN;
-        if (pressed && e.key.repeat) return;
+        if (pressed && e.key.repeat) {note_menu_repeat(code);return;}
         if(pressed)note_menu_down(code);
         // Enter uses the selected gadget while captured (EDuke Inventory). Escape pauses.
         if(code==SDL_SCANCODE_RETURN && pressed) {
@@ -1902,6 +1917,8 @@ static bool menu_owns_keys() {
     int* const taps[8]={&k.up_taps,&k.down_taps,&k.left_taps,&k.right_taps,&k.confirm_taps,&k.back_taps,&k.square_taps,&k.delete_taps};
     for(int i=0;i<8;++i)*taps[i]=captured?0:menu_downs[i].exchange(0);
     if(captured)for(auto& d:menu_downs)d.store(0);
+    int* const reps[4]={&k.up_reps,&k.down_reps,&k.left_reps,&k.right_reps};
+    for(int i=0;i<4;++i)*reps[i]=captured?0:menu_reps[i].exchange(0);
     {   // D19Z: the pointer's samples since the last read
         std::lock_guard<std::mutex> lock(pointer_mutex);
         if(!captured) k.pointer=pointer_state;

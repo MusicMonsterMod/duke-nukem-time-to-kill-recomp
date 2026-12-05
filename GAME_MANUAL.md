@@ -2314,10 +2314,15 @@ the PS1 buttons. The keyboard works the same way on every menu screen:
 | **Escape** or **Backspace** | Back one level / cancel (Triangle) |
 | **X** / **C** / **Z** / **V** | Cross / Circle / Triangle / Square, for the buttons the screen shows |
 
-Holding an arrow key, or a controller's D-pad, repeats the move: one step,
-a pause of about a third of a second, then one step every tenth of a second,
-evenly, one row per picture (D19B). Every tap counts once, also when the
-title menu is being redrawn as an attract demo scene changes behind it.
+Arrow navigation feels like EDuke32's menus (D19AJ). Every tap moves the
+highlight at once, however fast you tap. Holding an arrow key repeats the
+move at your system's key repeat rate, as EDuke32 does: on a stock desktop
+one step, a pause of half a second, then about 33 steps a second. Holding a
+controller's D-pad repeats the way EDuke32 repeats a pad: half a second, then
+a step every 60 ms. Each step plays its own move sound the moment it happens,
+so fast moves stack into a rattle instead of waiting on the last thud. Every
+tap counts once, also when the title menu is being redrawn as an attract demo
+scene changes behind it.
 
 **The mouse in the menus (Modernized, D19Z).** Every Modernized menu also
 works with the mouse alone, from the intro to play:

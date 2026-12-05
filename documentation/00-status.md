@@ -1,5 +1,25 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Closed out: D19AJ (arrow navigation at EDuke32 speed)
+
+User accepted. Menu arrows step at the system key repeat as in EDuke32, the
+D-pad at EDuke32's 500 / 60 ms, title steps at once, and every step plays the
+original's thud as its own stacked host voice (note 613).
+
+## 2026-12-05 - D19AJ arrow navigation at EDuke32 speed (Needs playtest)
+
+Menu arrows now step as EDuke32's do: a held arrow key steps on every system
+key repeat (500 ms, then 33 a second on the desktop) instead of 350 ms then
+10 a second; the D-pad uses EDuke32's 500 ms / 60 ms; title steps act at once
+instead of on the 10 Hz frontend tick. Each step's move sound is the
+original's thud as a host voice started at that moment (learned from a silent
+call of the game's own, decoded from SPU RAM with the framework SPU's math,
+up to 8 stacked as EDuke32's KICK_HIT). Lab side by side with EDuke32 (same
+X key events): 3 s hold 84 steps and voices (was 10), every tap one step and
+one voice, title and pause; the voice matches a guest-played thud (0.997+
+correlation, same peak). Note 613. Waits on the user's comparison with
+EDuke32.
+
 ## 2026-12-04 - Closed out: D19Z10 (silent mouse hover in the menus)
 
 User accepted. Mouse hover no longer plays the menu move sound (keys, pad,

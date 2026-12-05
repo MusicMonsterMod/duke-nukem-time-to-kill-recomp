@@ -62,6 +62,8 @@
 // gives (documentation/179-d20b-statistics-screen.md).
 #include "game_menu.h"
 #include "menu_latency.h"
+#include "menu_click.h"
+#include "spu.h"
 #include "enemy_pool.h"
 #include "console_syntax.h"
 #include "hidden_titles.h"
@@ -1040,34 +1042,29 @@ void write_settings() {
 }
 
 // ---- input (from input_pad) ----
-struct Repeat {bool held=false;uint64_t next=0,since=0,drawn=0,stepped=0;};
+struct Repeat {bool held=false;uint64_t next=0,since=0;};
 Repeat rep_up,rep_down,rep_left,rep_right;
 // A press (a key-down event since the last read, so a tap shorter than the
 // gap between two reads still counts and a key held when the screen opened
-// does not), then 21 video fields (350 ms), then one step every 6 fields
-// (100 ms) while held, and never two steps in one drawn image.
-// D19B: our pages read keys at every field but are drawn once per guest image
-// (every 6 fields on the title, every 2 over the paused game). The old 80 ms
-// clock gave steps of 67-100 ms over the paused game and, on the title, two
-// steps in some images and none in others. 6 fields is a whole number of
-// images in both, so every step shows for the same time. since stays in ms
-// (slider acceleration).
+// does not) steps at once.
+// D19AJ: holding steps as in EDuke32. A held arrow key steps on each of the
+// system's key repeats (MenuKeys' *_reps: EDuke32's CONTROL_ClearUserInput
+// leaves the keyboard to "the OS repeat rate"; 500 ms, then 33 a second on a
+// stock desktop). A held d-pad, which the system does not repeat, uses
+// EDuke32's own pad repeat (control.cpp USERINPUTDELAY 500 ms, then
+// USERINPUTFASTDELAY 60 ms). D19B's rule of one step per drawn image is gone:
+// the menu layer (D19Z8) shows every step on the next present.
 extern "C" uint64_t s_frame_count;
-constexpr uint64_t repeat_delay_fields=21, repeat_step_fields=6, repeat_wait_fields=12;
-uint64_t repeat_due=0;   // D19B diagnostics: the field the last repeat step was due
+constexpr uint64_t repeat_delay_ms=500, repeat_step_ms=60;
+uint64_t repeat_due=0;   // D19B diagnostics: when the last repeat step was due (SDL ms)
 int repeat(Repeat& r,bool held,int taps,uint64_t now) {
-    const uint64_t field=s_frame_count;
-    if(taps>0) {r.held=held;r.since=now;r.next=field+repeat_delay_fields;r.drawn=draws;r.stepped=field;return taps;}
+    if(taps>0) {r.held=held;r.since=now;r.next=now+repeat_delay_ms;return taps;}
     if(!held || !r.held) {r.held=false;return 0;}
-    if(field<r.next) return 0;
-    // The last step is not on screen yet: wait for the page to be drawn (at
-    // most 12 fields, for screens drawn elsewhere such as the statistics).
-    if(draws==r.drawn && field<r.stepped+repeat_wait_fields) return 0;
+    if(now<r.next) return 0;
     repeat_due=r.next;
     // D19O: after a gap with no read the steps go on from now; replaying the
     // missed ones ran the cursor through the list in a burst.
-    r.next=field>r.next+repeat_step_fields ? field+repeat_step_fields : r.next+repeat_step_fields;
-    r.drawn=draws;r.stepped=field;
+    r.next=now>r.next+repeat_step_ms ? now+repeat_step_ms : r.next+repeat_step_ms;
     return 1;
 }
 // More than five rows: the compact layout (14 apart), nine at a time.
@@ -1110,7 +1107,57 @@ void settings_scroll(const Screen& s) {
     if(top==cursor && top>0 && s.rows[top-1].heading) --top;
 }
 int first_row(const Screen& s) {int i=0;while(i<(int)s.rows.size()-1 && s.rows[i].heading) ++i;return i;}
-void sound(int which) {if(pending_sound<0 || which==0) pending_sound=which;}
+// D19AJ: the move sound (1) starts at once as a host voice of its own
+// (menu_click.h), so each step sounds when it is taken and fast steps stack,
+// as in EDuke32. Until the voice is learned, or when its sample is gone, it
+// waits for the guest's tick as before. The original's sound call
+// (0x8006bbd8) plays nothing unless its sound system is up (0x800c39b4 7) and
+// the SOUND effects slider (0x800c39e0) is above 0; the voice keeps that.
+uint64_t click_native=0, click_guest=0;   // D19AJ diagnostics
+constexpr uint32_t snd_ready=0x800c39b4, snd_effects=0x800c39e0, snd_banks=0x800c39c4;
+// The descriptor of sound id (bank << 12 | index), as 0x80068b20 finds it; 0
+// for none or a disabled one.
+uint32_t sound_descriptor(uint32_t id) {
+    const uint32_t bank=(id>>12)&0xff, index=id&0x7ff;
+    if(bank>=0x1d) return 0;
+    const uint32_t entry=psx_mod_read_word(snd_banks)+0xc+bank*8;
+    const uint32_t count=psx_mod_read_word(entry), base=psx_mod_read_word(entry+4);
+    if(!base || (int32_t)index>=(int32_t)count) return 0;
+    const uint32_t d=base+index*16;
+    return (psx_mod_read_byte(d+4)&0x80) ? 0 : d;
+}
+// The voice volume the original programs for a centered one-shot: the
+// descriptor's level (+6) times the effects slider / 0x3fff (0x80068018).
+uint16_t sound_volume(uint32_t descriptor) {
+    const int32_t v=(int32_t)((uint32_t)(int16_t)psx_mod_read_half(descriptor+6)*psx_mod_read_word(snd_effects));
+    const int32_t hi=(int32_t)(((int64_t)v*(int64_t)(int32_t)0x80020009u)>>32);
+    return (uint16_t)(int16_t)(((hi+v)>>13)-(v>>31));
+}
+bool click_now() {
+    // Developer A/B: DNTTK_MENU_CLICK=guest keeps every move sound on the
+    // guest's tick call (the voice is still learned).
+    static const bool guest=[]{const char* v=std::getenv("DNTTK_MENU_CLICK");return v && !std::strcmp(v,"guest");}();
+    if(guest) return false;
+    if(psx_mod_read_word(snd_ready)!=7) return true;          // the original plays nothing
+    if(!psx_mod_read_word(snd_effects)) return true;
+    const uint32_t d=sound_descriptor(1);
+    if(!d) return true;
+    if(psx_mod_read_byte(d+4)&4) return false;                // one instance: the guest's rule
+    if(!menu_click_play(sound_volume(d))) return false;
+    ++click_native;
+    static const bool trace=std::getenv("DNTTK_MENU_TRACE")!=nullptr;
+    if(trace) std::fprintf(stderr,"[TTK menu trace] D19AJ click %llu at %llu ms\n",(unsigned long long)click_native,(unsigned long long)SDL_GetTicks());
+    return true;
+}
+void sound(int which) {
+    if(which==1 && click_now()) return;
+    if(which==1) ++click_guest;
+    if(pending_sound<0 || which==0) pending_sound=which;
+}
+// D19AJ: learn the voice the original programs for sound 1 from one call of
+// its own with the effects slider at 1 (volume 1 * 0x2328 / 0x3fff = 0, so
+// the voice is silent): the start address, pitch and envelope it keys.
+int click_learn_tries=0;
 // ---- D19H: the pause and death lists ----
 int level() {return (int)psx_mod_read_word(level_index);}
 bool challenge() {return (unsigned)(level()-21)<6u;} // stages 21-26: no RESTART, REPLAY / GIVE UP
@@ -1501,8 +1548,22 @@ void list_confirm() {
     }
 }
 
+int title_command(Cmd cmd,unsigned seat,int arg);
 void move(int dir) {
-    if(title_page(page)) {title_cmds.push_back(dir<0 ? Cmd::Up : Cmd::Down);return;}
+    if(title_page(page)) {
+        // D19AJ: an arrow step on the title lists (main menu, DIFFICULTY, TWO
+        // PLAYER) acts at once, as on every other page, with its sound: only
+        // the original's cursor changes, which its tick reads. Queued behind
+        // other keys (or before the move sound is learned) it waits for the
+        // frontend tick as before (D19J).
+        if(menu_click_known() && title_cmds.empty() && pending_state<0 && handoff==Handoff::None &&
+           (page==Page::Main || page==Page::Difficulty || page==Page::TwoPlayer)) {
+            const int s=title_command(dir<0 ? Cmd::Up : Cmd::Down,0,0);
+            if(s>=0) sound(s);
+            return;
+        }
+        title_cmds.push_back(dir<0 ? Cmd::Up : Cmd::Down);return;
+    }
     if(page==Page::Load) {load_move(dir);return;}
     if(page==Page::LoadAsk) return;
     if(page==Page::Save) {load_move(dir);return;}
@@ -2228,17 +2289,36 @@ bool game_menu_input(const MenuKeys& keys) {
     if(press_start_field && s_frame_count-press_start_field<=12 && (k.confirm_taps || k.pointer.presses || k.pointer.releases)) {
         k.confirm_taps=0;k.pointer.presses=k.pointer.releases=0;k.pointer.held=false;++start_exit_drops;
     }
+    // D19AJ: the held d-pad drives the menu's own repeat; held arrow keys
+    // repeat through the system's key repeats (k.*_reps).
+    bool pad_up=false,pad_down=false,pad_left=false,pad_right=false;
+    {
+        // A key held when the page opened never steps (as before): its
+        // repeats count only after a press this menu read, until released.
+        static bool armed[4];
+        const bool kb[4]={k.up,k.down,k.left,k.right};
+        int* const taps[4]={&k.up_taps,&k.down_taps,&k.left_taps,&k.right_taps};
+        int* const reps[4]={&k.up_reps,&k.down_reps,&k.left_reps,&k.right_reps};
+        for(int i=0;i<4;++i) {
+            if(*taps[i]>0) armed[i]=true;
+            else if(!kb[i] && !*reps[i]) armed[i]=false;
+            if(!armed[i]) *reps[i]=0;
+        }
+    }
     {
         uint16_t held=0;
         for(int p=0;p<2;++p) if(s_frame_count-pad_held_field[p].load()<=30) held|=pad_held[p].load();
-        k.up=k.up || (held&0x10);k.down=k.down || (held&0x40);
-        k.left=k.left || (held&0x80);k.right=k.right || (held&0x20);
+        pad_up=held&0x10;pad_down=held&0x40;pad_left=held&0x80;pad_right=held&0x20;
+        k.up=k.up || pad_up;k.down=k.down || pad_down;
+        k.left=k.left || pad_left;k.right=k.right || pad_right;
     }
     k.up_taps+=carry.up_taps;k.down_taps+=carry.down_taps;k.left_taps+=carry.left_taps;k.right_taps+=carry.right_taps;
+    k.up_reps+=carry.up_reps;k.down_reps+=carry.down_reps;k.left_reps+=carry.left_reps;k.right_reps+=carry.right_reps;
     k.confirm_taps+=carry.confirm_taps;k.back_taps+=carry.back_taps;k.square_taps+=carry.square_taps;k.delete_taps+=carry.delete_taps;
     pointer_merge(k.pointer,carry.pointer); // D19Z
     carry=MenuKeys{};
     static const bool trace=std::getenv("DNTTK_MENU_TRACE")!=nullptr;
+    if(trace && (k.up_reps || k.down_reps)) std::fprintf(stderr,"[TTK menu trace] field %llu reps u%d d%d\n",(unsigned long long)s_frame_count,k.up_reps,k.down_reps);
     if(trace && (k.up_taps || k.down_taps || k.confirm_taps || k.back_taps))
         std::fprintf(stderr,"[TTK menu trace] field %llu read taps u%d d%d c%d b%d: owned %d busy %d quitting %d handoff %d loading %d saving %d pending %d/%d/%d\n",
             (unsigned long long)s_frame_count,k.up_taps,k.down_taps,k.confirm_taps,k.back_taps,owned?1:0,busy?1:0,quitting?1:0,(int)handoff,loading?1:0,saving?1:0,pending_sub,(int)pending_final,pending_state);
@@ -2314,11 +2394,15 @@ bool game_menu_input(const MenuKeys& keys) {
     const uint64_t now=SDL_GetTicks();
     // D19B diagnostics: one timed change per tap, repeat step or wheel notch.
     int tap_steps=0,repeat_steps=0;
-    auto steps=[&](int n,int taps) {if(n>0) {if(taps>0) tap_steps+=n; else ++repeat_steps;} return n;};
-    for(int n=steps(repeat(rep_up,k.up,k.up_taps,now),k.up_taps);n>0;--n) move(-1);
-    for(int n=steps(repeat(rep_down,k.down,k.down_taps,now),k.down_taps);n>0;--n) move(1);
-    for(int n=steps(repeat(rep_left,k.left,k.left_taps,now),k.left_taps);n>0;--n) change(-1,now-rep_left.since);
-    for(int n=steps(repeat(rep_right,k.right,k.right_taps,now),k.right_taps);n>0;--n) change(1,now-rep_right.since);
+    auto steps=[&](int n,int taps,int reps) {if(n>0) {if(taps>0) tap_steps+=n; else ++repeat_steps;} repeat_steps+=reps;return n+reps;};
+    // D19AJ: a system key repeat is one more step of the held key. Slider
+    // steps from key repeats do not accelerate (EDuke32's sliders do not; 33
+    // plain steps a second cross a 0-100 slider in about the old accelerated
+    // time); the d-pad's slower repeat keeps the x5 after 1.2 s.
+    for(int n=steps(repeat(rep_up,pad_up,k.up_taps,now),k.up_taps,k.up_reps);n>0;--n) move(-1);
+    for(int n=steps(repeat(rep_down,pad_down,k.down_taps,now),k.down_taps,k.down_reps);n>0;--n) move(1);
+    for(int n=steps(repeat(rep_left,pad_left,k.left_taps,now),k.left_taps,k.left_reps);n>0;--n) change(-1,k.left_reps ? 0 : now-rep_left.since);
+    for(int n=steps(repeat(rep_right,pad_right,k.right_taps,now),k.right_taps,k.right_reps);n>0;--n) change(1,k.right_reps ? 0 : now-rep_right.since);
     if(k.wheel) wheel_input(k.wheel); // D19Z
     // D19Z: a key or pad press takes the selection back from the pointer.
     if(k.up_taps || k.down_taps || k.left_taps || k.right_taps || k.confirm_taps || k.square_taps || k.delete_taps) {
@@ -2331,7 +2415,7 @@ bool game_menu_input(const MenuKeys& keys) {
     else pointer_input(k.pointer,stats ? 2 : c->mode,now); // D19Z
     if(k.wheel) ttk_menu_change(menu_change_wheel,0);
     else if(tap_steps || k.confirm_taps || k.back_taps || k.square_taps || k.delete_taps) ttk_menu_change(menu_change_tap,0);
-    else if(repeat_steps) ttk_menu_change(menu_change_repeat,ttk_menu_now_ms()-(double)(s_frame_count-repeat_due)*(1000.0/59.94));
+    else if(repeat_steps) ttk_menu_change(menu_change_repeat,k.up_reps || k.down_reps || k.left_reps || k.right_reps ? 0 : ttk_menu_now_ms()-(double)(now-repeat_due));
     // D19J: any key keeps the main menu from going back to PRESS START.
     if(k.up || k.down || k.left || k.right || k.confirm || k.back || k.square || k.wheel || k.up_taps || k.down_taps
        || k.left_taps || k.right_taps || k.confirm_taps || k.back_taps || k.square_taps || k.delete_taps
@@ -2737,6 +2821,28 @@ struct Guest {
         pad_piece(pad_glyph_art(code,type),x,y);
     }
 };
+void click_learn(Guest& g) {
+    if(menu_click_known() || click_learn_tries>=3) return;
+    if(psx_mod_read_word(snd_ready)!=7 || !psx_mod_read_word(snd_effects) || !sound_descriptor(1)) return;
+    ++click_learn_tries;
+    const uint32_t effects=psx_mod_read_word(snd_effects);
+    SpuDebugInfo before{},after{};spu_debug_info(&before);
+    psx_mod_write_word(snd_effects,1);
+    g.call(fn_sound,1,0,0,0);
+    psx_mod_write_word(snd_effects,effects);
+    spu_debug_info(&after);
+    SpuGlobalState gs{};spu_get_global_state(&gs);
+    if(after.key_on_count!=before.key_on_count+1 || !gs.kon_latch) return;
+    int voice=0;while(!(gs.kon_latch&(1u<<voice))) ++voice;
+    SpuVoiceState vs{};spu_get_voice_state(voice,&vs);
+    if(vs.vol_ctrl_l || vs.vol_ctrl_r) return;   // not the silent call's voice
+    MenuClickVoice v;
+    v.addr=((uint32_t)(vs.start_lo&~1u))<<3;v.pitch_min=v.pitch_max=vs.pitch;
+    v.adsr_lo=vs.adsr_lo;v.adsr_hi=vs.adsr_hi;
+    spu_ram_peek(v.addr,v.signature,sizeof v.signature);
+    menu_click_learned(v);
+    if(std::getenv("DNTTK_MENU_TRACE")) std::fprintf(stderr,"[TTK menu] D19AJ move sound learned: voice %d addr %05x pitch %04x adsr %04x %04x reverb %d (on %d)\n",voice,v.addr,vs.pitch,vs.adsr_lo,vs.adsr_hi,(int)((gs.eon>>voice)&1),(int)gs.reverb_on);
+}
 struct Geometry {int x0,y0,w,h;};
 Geometry read_geometry() {
     return {(int16_t)psx_mod_read_half(geometry),(int16_t)psx_mod_read_half(geometry+2),
@@ -4020,9 +4126,9 @@ void game_menu_tick(CPUState* cpu) {
     struct DrawAfter {CPUState* cpu;const MenuContext* c;~DrawAfter() {if(c->mode==1) draw_page(cpu,c);}} draw_after{cpu,c};
     // D19O: the blocking load of a demo scene reads no pad; our menu still does.
     if(c->mode==0 && owned && cpu->gpr[31]!=from_options && psx_mod_read_half(demo_load)==0) input_menu_poll();
-    if(pending_sound>=0) {
+    if(pending_sound>=0 || (owned && !menu_click_known() && click_learn_tries<3)) {
         busy=true;
-        {Guest g(cpu);g.call(fn_sound,counted_sound((uint32_t)pending_sound),0,0,0);}
+        {Guest g(cpu);click_learn(g);if(pending_sound>=0) g.call(fn_sound,counted_sound((uint32_t)pending_sound),0,0,0);}
         busy=false;
         pending_sound=-1;
     }
@@ -4181,9 +4287,10 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
         busy=true;
         {
             Guest g(cpu);
+            click_learn(g); // D19AJ
             for(;i<title_cmds.size() && title_cmds[i]!=Cmd::Confirm && title_cmds[i]!=Cmd::Back && title_page(page);++i) {
                 const int s=title_command(title_cmds[i].cmd,0,title_cmds[i].arg);
-                if(s>=0) g.call(fn_sound,counted_sound((uint32_t)s),0,0,0);
+                if(s>=0 && !(s==1 && click_now())) g.call(fn_sound,counted_sound((uint32_t)s),0,0,0);
             }
         }
         busy=false;
@@ -4198,10 +4305,11 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
     busy=true;
     {
         Guest g(cpu);
+        click_learn(g); // D19AJ
         size_t i=0;
         for(;i<title_cmds.size() && pending_state<0 && title_page(page);++i) {
             const int s=title_command(title_cmds[i].cmd,0,title_cmds[i].arg);
-            if(s>=0) g.call(fn_sound,counted_sound((uint32_t)s),0,0,0);
+            if(s>=0 && !(s==1 && click_now())) g.call(fn_sound,counted_sound((uint32_t)s),0,0,0);
         }
         // D19K: keys queued behind the one that opened LOAD GAME (or QUIT
         // GAME?) act on that page, as they would have a moment later.
@@ -4805,6 +4913,7 @@ void stats_flip(CPUState* cpu) {
     busy=true;
     {
         Guest g(cpu);
+        click_learn(g); // D19AJ
         if(pending_sound>=0) {g.call(fn_sound,counted_sound((uint32_t)pending_sound),0,0,0);pending_sound=-1;}
         const Geometry geo=read_geometry();
         hot_begin(); // D19Z
@@ -5106,14 +5215,15 @@ extern "C" const char* ttk_game_menu_json() {
     using namespace ttk;
     static char buffer[3072];
     unsigned long long cursor_live=0,cursor_event=0,cursor_moves=0;input_menu_cursor_counts(cursor_live,cursor_event,cursor_moves); // D19Z7
-    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu,%llu],\"death_prompt\":\"%s\",\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"start_exit_drops\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"menu_sounds\":[%llu,%llu],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u]}",
+    uint64_t cs[4];menu_click_stats(cs); // D19AJ
+    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu,%llu],\"death_prompt\":\"%s\",\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"start_exit_drops\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"menu_sounds\":[%llu,%llu],\"click\":[%llu,%llu,%llu,%llu,%llu,%llu],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u]}",
         psx_mod_read_half(settings_word),psx_mod_read_half(game_speed),(unsigned long long)enforced,(unsigned long long)card_packs,(unsigned long long)card_loads,card.auto_aim?"true":"false",
         owned?"true":"false",(int)page,screen,cursor,top,(int)list.size(),(unsigned long long)entries,(unsigned long long)draws,(unsigned long long)writes,
         (unsigned long long)finals,(int)handoff,pending_state,loading?"true":"false",(unsigned long long)card_skips,(unsigned long long)card_hidden,(unsigned long long)psx_mod_unpaced_vblanks(),identity_checked?(identity_ok?"true":"false"):"null",(unsigned long long)drops,drop_why,drop_state,drop_sub,(unsigned long long)skip_owned,(unsigned long long)skip_screen,(unsigned long long)skip_image,(unsigned long long)drawn_calls,skip_ra,quick_slot,direct_open?1:0,(int)direct,stats_open?1:0,stats_wait,(unsigned long long)stats_entries,(unsigned long long)stats_continues,
         death_scene?1:0,(unsigned)death_state,(unsigned long long)death_holds,(unsigned long long)death_opens,(unsigned long long)death_returns,(unsigned long long)death_pad_opens,death_prompt_shown,
         (unsigned long long)level_card.shown,level_card.left,(unsigned long long)glyph_wraps[0],(unsigned long long)glyph_wraps[1],
         (unsigned long long)tap_drops,tap_drop_why,tap_drop_page,(unsigned)tap_drop_mode,(unsigned)tap_drop_state,(unsigned)tap_drop_sub,(unsigned long long)title_gap_taps,(unsigned long long)start_exit_drops,(unsigned long long)speed_holds,
-        (unsigned long long)pointer_acts,(unsigned long long)pointer_hovers,pointer_active?1:0,hover_kind,hover_index,(int)hot_shown.size(),(unsigned long long)menu_sounds[0],(unsigned long long)menu_sounds[1],cursor_live,cursor_event,cursor_moves,
+        (unsigned long long)pointer_acts,(unsigned long long)pointer_hovers,pointer_active?1:0,hover_kind,hover_index,(int)hot_shown.size(),(unsigned long long)menu_sounds[0],(unsigned long long)menu_sounds[1],(unsigned long long)click_native,(unsigned long long)click_guest,(unsigned long long)cs[0],(unsigned long long)cs[1],(unsigned long long)cs[2],(unsigned long long)cs[3],cursor_live,cursor_event,cursor_moves,
         (unsigned long long)layer_captures,(unsigned long long)layer_fallbacks,(unsigned long long)layer_clears,(unsigned long long)layer_asks,layer_last_quads,layer_last_nodes,layer_fail_cmd,layer_presenter()?1:0,layer_variants,(unsigned long long)layer_variant_shows,(unsigned long long)layer_variant_us,(unsigned long long)layer_reuses,
         layer_asks ? (unsigned long long)(layer_ask_ticks*1000000ull/SDL_GetPerformanceFrequency()/layer_asks*1000ull) : 0ull,
         (unsigned long long)layer_misses,(unsigned long long)layer_resets,layer_miss_want,layer_miss_count);

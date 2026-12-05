@@ -2651,6 +2651,61 @@ Acceptance: the user approves the design artifact; the page then plays every
 listed sound with correct volume through the SOUND settings, returns cleanly,
 and does not disturb a game in progress; Vanilla unchanged.
 
+### D19AJ - Arrow navigation at EDuke32 speed
+
+**Status: Done (user-accepted 2026-12-05; closed out). Dependencies: D19Z10, D19Z8.**
+Source: the user's comparison with EDuke32's menus on 2026-12-04, after
+D19Z10. Latency is solved (D19Z8), but stepping through the menus with the
+arrow keys feels heavy next to EDuke32, which runs through a list as fast as
+the keys repeat; ours seems held to the length of the move sound. Work:
+measure EDuke32's arrow navigation (key repeat, the move sound and whether it
+stacks) and ours side by side, then give our pages EDuke32's feel: the same
+repeat timing for held arrows and the D-pad, every tap a step at once, and the
+move sound behaving as EDuke32's does. Scope: every Modernized page that the
+arrows step (title, OPTIONS, pause, LOAD / SAVE, KEY BINDINGS, death list,
+sliders). Vanilla keeps the original's menus.
+
+Acceptance: side-by-side with EDuke32, held and fast-tapped arrows step our
+lists at the same rate and every step sounds; nothing else in the menus
+changes (mouse hover stays silent, clicks, back and sliders keep their
+sounds); Vanilla unchanged.
+
+Work log, 2026-12-05 (Needs playtest), [note 613](../documentation/613-d19aj-menu-arrows.md):
+- EDuke32 (source): a held arrow steps on every system key repeat (its
+  menu clears the key and waits for the next key-down); a pad repeats at
+  500 ms, then 60 ms; every step plays KICK_HIT as a new instance, up to 8,
+  the one furthest along stolen, so fast steps stack.
+- Ours before: held arrows used D19B's 350 ms, then a step every 100 ms, one
+  per drawn image; title steps and the move sound waited for the guest's
+  menu tick (10 a second on the title). The thud (sound 1) has no
+  one-instance flag; its voices already stacked, but on that tick's grid.
+- Change (title code, no framework edit): arrow key repeats from the system
+  are menu steps (`note_menu_repeat`, `MenuKeys::*_reps`; a key held when a
+  page opens never steps); the D-pad repeats at 500 / 60 ms; title Up / Down
+  act at once; the move sound starts at each step as a host voice
+  (`menu_click.cpp`): the original's sample, address, pitch and envelope
+  learned from one silent call of its own (effects slider at 1 for that
+  call), its volume formula with the live SOUND slider, the framework SPU's
+  decode, Gaussian, ADSR and volume math, 8 voices with EDuke32's stealing.
+  Slider steps from key repeats do not accelerate. Developer A/B:
+  `DNTTK_MENU_CLICK=guest`.
+- Evidence (`recomp/analysis/d19aj`, local; Xvfb with the desktop's 500 ms /
+  33 Hz autorepeat, the same XTest keys for both games; EDuke32 r10669 with
+  only KICK_HIT audible): 3 s hold 84 steps and 84 voices on the title and
+  the pause list (before 10); 30 taps 50 ms apart 30 / 30; 18 taps 83 ms apart
+  18 / 18; first repeat 501 ms after the press, then a median of 33 ms per
+  step. D-pad (virtual Xbox pad, offscreen): tap 1, 1 s hold 10, 3 s hold 43,
+  12 taps 12. SOUND slider: a 1 s hold 18 steps, holds stop at the ends.
+  Host voice against a guest-played thud: same peak (10188), correlation
+  0.997-0.9999 over the attack and body (the original's random pitch draw
+  differs by about 1 percent). D19Z10 lab repeated: hover 0 sounds on every
+  page, keys, pad, clicks and back as before. Unit tests 321 OK (2 skipped);
+  `ttk-input-test`, `ttk-audio-test` pass.
+- Limits: one learned pitch (no per-call jitter); real-display feel and the
+  side-by-side with EDuke32 wait on the user.
+
+Closeout, 2026-12-05: User accepted. Done.
+
 ### D20 - EDuke32-style quick save and quick load
 
 **Done (user-accepted 2026-10-21), [note 177](documentation/177-d20-quick-save.md).**

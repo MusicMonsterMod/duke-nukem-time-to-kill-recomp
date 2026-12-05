@@ -8,3 +8,6 @@ void bio_mask_sound();
 // Host-only PCM, mixed before runtime fade/master volume, never into SPU state.
 extern "C" void ttk_audio_mix(int16_t* stereo, int frames);
 extern "C" void ttk_audio_reset();
+// D19AJ: one more host mixer (the menu move sound, menu_click.cpp), mixed and
+// reset with these. Registered once at startup.
+void ttk_audio_set_extra_mix(void (*mix)(int16_t* stereo, int frames), void (*reset)());

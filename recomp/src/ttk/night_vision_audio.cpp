@@ -42,9 +42,15 @@ void bio_mask_sound() {
                      samples,psx_mod_read_word(0x800c39e0));
 }
 }
-extern "C" void ttk_audio_reset() {cursor=samples;ttk::piano_audio_reset();}
+namespace {
+void (*extra_mix)(int16_t*,int);
+void (*extra_reset)();
+}
+void ttk_audio_set_extra_mix(void (*mix)(int16_t*,int),void (*reset)()) {extra_mix=mix;extra_reset=reset;}
+extern "C" void ttk_audio_reset() {cursor=samples;ttk::piano_audio_reset();if(extra_reset) extra_reset();}
 extern "C" void ttk_audio_mix(int16_t* stereo,int frames) {
     ttk::piano_audio_mix(stereo,frames);
+    if(extra_mix) extra_mix(stereo,frames);
     if(cursor==samples || !stereo || frames<=0)return;
     if(!enabled(mask_cue) || loads!=psx_mod_savestate_loads() || !ttk::replay_gameplay_context()) {
         cursor=samples;return;

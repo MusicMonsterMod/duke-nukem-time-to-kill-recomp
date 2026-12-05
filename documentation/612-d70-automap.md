@@ -469,3 +469,23 @@ on_ground`, else `APLAYERTOP`): in a jump or on the jetpack the legs hold the
 first frame. On the ground is the feet less than 128 over the floor under
 Duke. Measured: walking frames 0-2; a running jump and a 7000-unit jetpack
 flight forward frame 0 throughout.
+
+## D70G - Duke lit by the game's light
+
+EDuke32 eases the player sprite's `shade` toward his sector's floor shade (the
+ceiling's under a parallax sky) with `logapproach`, half the gap a tic
+(`actors.cpp`, `build.h`), and draws the map sprite with it (`screens.cpp`).
+TIME TO KILL already has the equivalent: Duke's model draw starts from the
+native brightness byte `player+0x1b` (128 his painted colors; notes 247, 413),
+which the game sets from the light where he stands, smoothly along his path.
+The map sprite's color is multiplied by `min(1, byte / 128)` (darkening only,
+no minimum, both map modes), eased with a 48 ms constant. The cost is one byte
+read a game frame and one multiply in the sprite shader (`u_light`,
+`duke_light`). The relit (D41) lights do not reach it.
+
+| Place (offscreen, real GPU) | Byte | Light |
+| --- | --- | --- |
+| Level 0 start, outdoors | 165 | 1.0 (capped) |
+| Level 6 start | 67 | 0.52 |
+| Level 10 start | 39 | 0.31 |
+| Level 6, running through a lamp | 67, 111, 149, 180, 57, 50 | 0.52, 0.82, 0.97, 1.0, 0.55, 0.39 |

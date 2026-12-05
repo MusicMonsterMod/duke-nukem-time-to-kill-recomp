@@ -2679,3 +2679,52 @@ Work log, 2026-12-05 (Needs playtest):
   `frame`.
 
 Accepted, 2026-12-05: User accepted. Done.
+
+### D70G - Automap Duke lit by the game's light
+
+**Status: Done (user-accepted 2026-12-05). Dependencies: D70B.**
+Source: the user's side-by-side comparison with EDuke32 on 2026-12-05. In
+Duke 3D the player's map sprite darkens and brightens with the area he is
+in; the TIME TO KILL automap Duke is always fully lit.
+
+Work: give the automap Duke a simple response to the game's own lighting at
+almost no cost (Duke 3D's is one shade value per sector). Not the relit
+lighting (D41): no light gathering for the sprite. The approach is
+researched first and discussed with the user before implementation.
+
+Acceptance: the map Duke is darker in dark areas and lit in bright ones,
+following the game's own light; no measurable cost; follow mode and
+Vanilla unchanged.
+
+Research, 2026-12-05 (CODE, MEASURED):
+- EDuke32: `actors.cpp` eases the player sprite's `shade` toward his
+  sector's floor shade (the ceiling shade under a parallax sky) with
+  `logapproach` (half the gap a tic, `build.h`); `screens.cpp`
+  `G_DrawOverheadMap` draws the map sprite with that shade.
+- TIME TO KILL: Duke's model draw starts from the native brightness byte
+  `player+0x1b` (notes 247, 413; the first-person weapon and bio-mask use it),
+  128 his painted colors. Measured while running: level 0 outdoors 146-187,
+  81 in shade; the slot 6 copy 147 down to 35 turning into the dark; level 6
+  50-67, 180 under a lamp; level 10 35-135. It varies smoothly along his path
+  (finer than a sector), gray only (no gas tint), and includes no relit (D41)
+  light.
+- The user chose: darken only (capped at 1.0), no minimum, both map modes.
+
+Work log, 2026-12-05 (Needs playtest):
+- `automap.cpp`: the sample reads `player+0x1b` / 128 capped at 1; the
+  present eases it with a 48 ms constant (EDuke32's halving a tic at 30 Hz)
+  into `duke_light`; the `automap` line shows `light`.
+- Framework (`ttk_automap.h` `duke_light`; `gpu_gl_renderer.c` sprite
+  shader `u_light`): the sprite's color times the light. Runtime patch
+  exported; it applies cleanly to the pinned framework.
+- Evidence (offscreen, the real GPU, private profile, cards and slot copy;
+  `recomp/analysis/d70d/lightshots.py`, local): level 0 start byte 165,
+  light 1.0; level 6 byte 67, 0.52; level 10 byte 39, 0.31; in both the full
+  map and lines mode. Running through level 6's lamp: 0.52, 0.82, 0.97, 1.0,
+  then 0.55, 0.40, 0.39 leaving it, without steps. Crops in
+  `research/before-after/d70g` (local).
+- Limits: the game's light on Duke and the map floor's vertex colors are
+  separate; at the level 10 start the floor is drawn brighter than Duke
+  (0.31). Judged offscreen; the look is for the playtest.
+
+Accepted, 2026-12-05: User accepted. Done.

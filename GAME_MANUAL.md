@@ -3263,8 +3263,8 @@ A Duke Nukem 3D style map of the level, as in EDuke32:
 - **Tab** once: the map's lines over the game, turned so the way you face is
   up, with Duke's own sprite in the middle where the crosshair was. Duke
   always faces up; when you turn, only the map turns. As in Duke Nukem 3D he
-  looks smaller crouched and bigger in a jump or on the jetpack. You keep
-  playing.
+  looks smaller crouched and bigger in a jump or on the jetpack, and darker
+  where the game's light on him is dim. You keep playing.
 - **Tab** again: the full map. The floors are drawn from above in their own
   textures (like GTA 1 and 2), the game goes on and you can move and fight;
   your health and ammo stay on screen, and the level's era and name show at

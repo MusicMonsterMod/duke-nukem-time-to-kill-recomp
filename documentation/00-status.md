@@ -1,5 +1,10 @@
 # Current status - 2026-10-04
 
+## 2026-12-05 - Accepted: D70G (automap Duke lit by the game's light)
+
+User accepted. The automap Duke darkens with the game's own light on him, as
+EDuke32 shades the player's map sprite (note 612).
+
 ## 2026-12-05 - Accepted: D70F (automap Duke sized by height)
 
 User accepted. The automap Duke is smaller crouched and bigger in a jump or

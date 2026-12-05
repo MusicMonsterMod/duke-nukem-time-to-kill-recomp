@@ -139,7 +139,7 @@ bool redrawing() {return psx_mod_replay_active()!=0;}
 std::atomic<uint32_t> full_asked_ms{0};
 std::atomic<uint32_t> hud_kept_ms{0};   // the live frame's status-bar link-up ran with the world emptied
 
-struct Sample {bool valid=false;double t=0,x=0,y=0,z=0,ground=0,yaw=0;unsigned room=0;bool crouched=false;};
+struct Sample {bool valid=false;double t=0,x=0,y=0,z=0,ground=0,yaw=0;unsigned room=0;bool crouched=false;double light=1;};
 constexpr double feet_below=505;   // Duke's feet under his origin (measured: support - y 505..509 standing)
 std::mutex sample_lock;
 Sample prev_s,cur_s;
@@ -158,6 +158,8 @@ uint64_t stat_scroll_frames=0;
 // turn as the last one (held: the stutter), and the largest step (degrees).
 // D70F: Duke's size by his height over the floor (EDuke32), the crouch eased.
 double crouch_smooth=0,crouch_at=-1,stat_size_factor=1;int stat_frame=0;
+// D70G: the map Duke's light, eased as EDuke32's logapproach (half a tic).
+double light_smooth=1,light_at=-1;
 uint64_t stat_mouse_presents=0,stat_mouse_held=0;double stat_mouse_step_max=0,last_mouse_yaw=0;double last_mouse_at=-1;
 
 std::string caption_text;std::vector<uint32_t> caption_px;int caption_w=0,caption_h=0;uint32_t caption_gen=0;unsigned caption_level=~0u;
@@ -299,6 +301,9 @@ void composition_hook(CPUState*,uint32_t) {
     s.ground=story_ground(geo_ok?g.get():nullptr,s,s.ground);
     s.yaw=cam_yaw();s.room=room;
     {const unsigned a=psx_mod_read_half(player+0x60);s.crouched=a==176 || (a>=178 && a<=184);}   // crouch.inc's crouch_pose
+    // D70G: the game's light on Duke (the brightness byte his model's draw
+    // starts from, 128 = his painted colors; notes 247, 413), darkening only.
+    s.light=std::min(1.0,psx_mod_read_byte(player+0x1b)/128.0);
     {
         std::lock_guard<std::mutex> l(sample_lock);
         if(cur_s.valid) {
@@ -480,7 +485,7 @@ bool automap_console_command(const char* line,void (*say)(const char*),bool& clo
         std::shared_ptr<AutomapGeo> g;{std::lock_guard<std::mutex> l(geo_lock);g=geo;}
         unsigned n=0;{std::lock_guard<std::mutex> l(explored_lock);for(uint32_t w:explored) n+=unsigned(__builtin_popcount(w));}
         std::snprintf(reply,sizeof reply,
-            "automap mode %d zoom %.0f reveal %d explored %u level %u | geo %s level %u rooms %u floors %u lines %zu (wall %u ledge %u step %u frontier %u) %.1f ms gen %u | presents %llu moved %llu full frames %llu emptied %llu kept %llu samples %llu resets %llu sidecar %llu last %d/%d/%d hudkept %d breaks %llu world cut %llu | scroll %d at %.0f %.0f yaw %.1f frames %llu mouse %llu held %llu max %.2f size %.3f crouch %.2f frame %d | air %d floor %.0f starts %llu frames %llu story %.0f",
+            "automap mode %d zoom %.0f reveal %d explored %u level %u | geo %s level %u rooms %u floors %u lines %zu (wall %u ledge %u step %u frontier %u) %.1f ms gen %u | presents %llu moved %llu full frames %llu emptied %llu kept %llu samples %llu resets %llu sidecar %llu last %d/%d/%d hudkept %d breaks %llu world cut %llu | scroll %d at %.0f %.0f yaw %.1f frames %llu mouse %llu held %llu max %.2f size %.3f crouch %.2f frame %d light %.3f | air %d floor %.0f starts %llu frames %llu story %.0f",
             input_automap_mode(),zoom,input_automap_reveal()?1:0,n,explored_level,
             g?"yes":"no",g?g->level:0,g?g->count:0,g?g->floor_tris:0,g?g->lines.size()/TTK_AUTOMAP_LINE_FLOATS:0,
             g?g->wall_lines:0,g?g->ledge_lines:0,g?g->step_lines:0,g?g->frontier_lines:0,g?g->build_ms:0.0,g?g->gen:0,
@@ -488,7 +493,7 @@ bool automap_console_command(const char* line,void (*say)(const char*),bool& clo
             (unsigned long long)stat_samples,(unsigned long long)stat_resets,(unsigned long long)stat_sidecar_loads,
             stat_last_mode,stat_last_floors,stat_last_lines,stat_hud_kept,(unsigned long long)stat_run_breaks,(unsigned long long)stat_near_cut,
             input_automap_scroll()?1:0,scroll.x,scroll.z,scroll.yaw*360/tau,(unsigned long long)stat_scroll_frames,
-            (unsigned long long)stat_mouse_presents,(unsigned long long)stat_mouse_held,stat_mouse_step_max,stat_size_factor,crouch_smooth,stat_frame,
+            (unsigned long long)stat_mouse_presents,(unsigned long long)stat_mouse_held,stat_mouse_step_max,stat_size_factor,crouch_smooth,stat_frame,light_smooth,
             air.valid?1:0,air.y,(unsigned long long)stat_air_starts,(unsigned long long)stat_air_frames,cur_s.ground);
         say(reply);return true;
     }
@@ -629,6 +634,14 @@ extern "C" int ttk_automap_view(TtkAutomapView* out) {
         crouch_smooth=cdt==0?want:crouch_smooth+(want-crouch_smooth)*(1-std::exp(-cdt/0.048));   // Duke 3D halves the gap a tic
         const double eye=797*(1-crouch_smooth*(1-4608.0/10240))+std::max(0.0,ground-feet);
         stat_size_factor=(36+40*eye/797)/76;
+    }
+    // D70G: EDuke32 shades the player's map sprite by his sector (actors.cpp:
+    // shade = logapproach(shade, floor or sky ceiling shade); screens.cpp
+    // draws it with that shade). Here: the game's own light on Duke, eased.
+    {
+        const double ldt=light_at<0?0:std::clamp((now-light_at)/1000.0,0.0,0.1);light_at=now;
+        light_smooth=ldt==0?b.light:light_smooth+(b.light-light_smooth)*(1-std::exp(-ldt/0.048));
+        out->duke_light=float(light_smooth);
     }
     {
         const double base=std::clamp(1519.0/(2*zoom),0.084,0.27);   // standing (D70B)

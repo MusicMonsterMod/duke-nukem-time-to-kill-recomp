@@ -1,5 +1,15 @@
 # Next-session handoff
 
+## 2026-12-05 - Accepted: D70G (automap Duke lit by the game's light)
+
+User accepted. The map Duke darkens with the game's light on him (note 612).
+
+## 2026-12-05 - D70G automap Duke lit by the game's light (Needs playtest)
+
+The map Duke darkens with the game's own light on him (`player+0x1b`, as his
+model), eased like EDuke32's shade; darkening only, both map modes. Framework
+shader change exported to the runtime patch. Note 612, D70G section.
+
 ## 2026-12-05 - Accepted: D70F (automap Duke sized by height)
 
 User accepted. Crouched, jumping and jetpack sizes follow EDuke32's rule; the

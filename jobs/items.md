@@ -2734,6 +2734,19 @@ so its slot-6 cases did not run; it is not built in CI. Follow-up:
 
 **2026-11-27 accepted and closed.** User accepted. Done.
 
+### D08A55 - Steroids used while running do not speed Duke up
+
+**Status: Todo (backlog; bug, user report 2026-12-06; not investigated). Dependencies: D08A4 (portable steroids).**
+
+Sometimes, running with Shift+W and pressing R to use steroids plays the
+steroids sound but Duke keeps his normal run speed. Only after Shift is
+released and pressed again does he run at steroid speed.
+
+Scope: reproduce with the player's real key order (Shift and W held, then R);
+find where the run speed is chosen (probably latched when the run starts, or on
+the Shift edge) and make steroids take effect at once while running, in first
+and third person and with a controller. Modernized only; Vanilla unchanged.
+
 ### D64 - Dropped key card rests under the floor
 
 **Status: Done 2026-11-29 (user-confirmed, no code change in this job).

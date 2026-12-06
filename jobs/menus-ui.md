@@ -2651,6 +2651,12 @@ Acceptance: the user approves the design artifact; the page then plays every
 listed sound with correct volume through the SOUND settings, returns cleanly,
 and does not disturb a game in progress; Vanilla unchanged.
 
+Waiting use (2026-12-06): D36Q's time slip stays silent until this page
+exists; its sound is chosen here. Candidates already recorded (local,
+`recomp/analysis/d36q/clips/`): 0x7005 (leading contender), 0x7001,
+0x700a, 0x3000, 0x000f; 0x7009 is a Duke death sound, ruled out. Survey lessons: one id per savestate reload (a looping sound masks
+the rest), `PSX_TRACE_HISTORY=1` for the audio tap dump, one dump per 95 s.
+
 ### D19AJ - Arrow navigation at EDuke32 speed
 
 **Status: Done (user-accepted 2026-12-05; closed out). Dependencies: D19Z10, D19Z8.**

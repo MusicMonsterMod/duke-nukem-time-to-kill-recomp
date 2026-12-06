@@ -1,5 +1,17 @@
 # Current status - 2026-10-04
 
+## 2026-12-06 - Accepted: D36Q (the time slip on every level end)
+
+User accepted. Done. Modernized: every level end shears a held picture into bands that slide apart, tinted time-travel blue, then black and the statistics (about 0.9 s); teleporter exits flare first; the kind is read from the game's own exit, never per level (note 622, AGENTS.md). If Duke is mid-line the level stays live until he finishes (up to 4 s), Duke able to look and shoot with his feet planted. New framework present shear with hold (exported). The slip is silent until the sound test page (D19AI; leading contender 0x7005). Follow-ups: D36R, D61Y; backlog filed in the session: D57Q, D08Q12, D08Z12, D08A55, D36S, D17BW.
+
+## 2026-12-06 - D36Q the time slip on every level end (Needs playtest)
+
+Modernized: every level end shears the picture into bands that slide apart, tinted time-travel blue, collapsing to black, then the statistics fade up (about 0.9 s). Teleporter exits flare blue-white first; area exits slip at once; the kind comes from the game's own exit, never a level table (note 622, AGENTS.md). New framework present shear (exported, applies to the clean pin). Lab: FAMILY JEWELS, MINER 69ER, BLOOD BATHS' pad, also at AUTO. It replaces the first build's dip to black. Vanilla unchanged.
+
+## 2026-12-06 - D36Q level ends without a teleporter: dip to black (Needs playtest)
+
+Modernized: an area exit (FAMILY JEWELS room 27, MINER 69ER room 50, the other trigger-room and object exits, a boss kill off a pad) dips to black (350 ms), holds a short black beat and fades the statistics up (300 ms); teleporter exits keep D36P's white. The kind comes from the game's own exit (Duke's departure beam), never a level table: the level-end standard, note 622 (also in AGENTS.md). Lab: FAMILY JEWELS and MINER 69ER dip, BLOOD BATHS' pad exit unchanged. Owned exit framework for custom levels filed as D36R (backlog). Vanilla unchanged.
+
 ## 2026-12-06 - Accepted: D17BV (LEVEL 6 ceiling gap to the sky)
 
 User accepted. Done. The vault seam joined on the grid as below. Note 621.

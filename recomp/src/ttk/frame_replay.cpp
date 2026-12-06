@@ -2716,13 +2716,24 @@ int provider(const PSXModPresentInfo* info,void*) {
     return 0;
 }
 
+// D36Q: the level-end time slip shears the presented picture (Modernized,
+// Polymorph; host time, the same at any display rate), held still from the
+// first sheared present as Doom's melt holds its last frame.
+int present_shear(int,float off[32],int* hold,void*) {
+    if(screen_flash_classic() || !input_modernized()) return 0;
+    *hold=1;
+    return level_end_shear(off);
+}
 // D39B: Polymorph's present tint (Modernized; Classic and Vanilla never).
 // A replay image carries its own tint; anything else shows the live record.
 int present_tint(int slot,float rgbw[4],void*) {
     if(screen_flash_classic() || !input_modernized()) return 0;
     // D36P: a blank present (the game's display off between a level and its
     // statistics) shows only the teleport's white hold, never a palfrom flash.
-    if(slot==-3) return teleport_flash_live(rgbw) && flash_option_rgbw(screen_flash_option(),rgbw);
+    if(slot==-3) {
+        if(level_end_live(rgbw)) return 1;   // D36Q: the time slip's black
+        return teleport_flash_live(rgbw) && flash_option_rgbw(screen_flash_option(),rgbw);
+    }
     bool on=false;
     if(slot>=1 && slot<=cache_entries) {
         const CachedTint& t=cache_tint[slot-1];
@@ -2733,6 +2744,9 @@ int present_tint(int slot,float rgbw[4],void*) {
     float tp[4];
     if(teleport_flash_live(tp) && (!on || tp[3]>=rgbw[3])) {std::memcpy(rgbw,tp,sizeof tp);on=true;}
     on=on && flash_option_rgbw(screen_flash_option(),rgbw);   // D39C: SCREEN FLASHES
+    // D36Q: the time slip covers whatever flash is showing.
+    float slip[4];
+    if(level_end_live(slip) && (!on || slip[3]>=rgbw[3])) {std::memcpy(rgbw,slip,sizeof slip);on=true;}
     screen_flash_note(slot,rgbw,on);
     // D39E developer trace: per present, the game frame its picture is
     // composed from, the blend toward the next, Duke frozen in that frame, the tint.
@@ -2825,6 +2839,7 @@ void activate() {
     if(const char* t=std::getenv("DNTTK_RT_DUE_WAIT_MS")) due_wait_ms=std::clamp(std::atof(t),0.0,8.0);
     psx_mod_set_replay_status(status_json);
     psx_mod_set_present_tint(present_tint,nullptr);
+    psx_mod_set_present_shear(present_shear,nullptr);   // D36Q time slip
     psx_mod_set_present_lut(night_vision_lut(),32,present_lut,nullptr);   // D08A44
     // D23X: the original presentation shows the buffer the game flips to in
     // this vertical blank (a field sooner, as the console scans it out).

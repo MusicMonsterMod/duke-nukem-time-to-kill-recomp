@@ -187,12 +187,25 @@ void screen_flash_request(int intensity,int r,int g,int b,bool hold=false);
 // the present reads it (teleport_flash_live). Drawn under SCREEN FLASHES.
 // depart: Duke leaves a pad or an exit fires (a quick rise to the peak).
 // arrive: Duke is at the destination (falls away; control is back).
-// exit:   the level ends (hold the white until the statistics screen shows,
-//         then fade it out over the screen: exit option 2).
+// exit:   the level ends (D36Q): every end plays the time slip. A
+//         teleporter exit (Duke's departure beam ran and did not arrive)
+//         flares first; any other exit (a trigger area, an object, a boss
+//         kill) slips at once. The kind is returned for the exit's hold.
+enum class LevelEndKind {Teleport,Area};
 void teleport_flash_depart();
 void teleport_flash_arrive();
-void teleport_flash_exit();
+LevelEndKind teleport_flash_exit();
+// D36Q: the same in two steps, for an exit held back while Duke finishes a
+// line: classify at the exit, start the slip later.
+LevelEndKind level_end_classify();
+void level_end_start(LevelEndKind kind);
 bool teleport_flash_live(float rgbw[4]);
+// D36Q: the time slip's tint (the flare, the blue, the black, then the
+// statistics fading up over 300 ms) and its band offsets for the present
+// shear (18 bands sliding apart over 600 ms; 0 when not shearing). The
+// flare follows SCREEN FLASHES; the slip itself is not a flash.
+bool level_end_live(float rgbw[4]);
+int level_end_shear(float off[32]);
 // Diagnostic: steps started and the last phase ("idle", "depart", ...).
 const char* teleport_flash_json();
 }

@@ -5060,3 +5060,31 @@ goes at once (`swim.inc` `breathing_update`). Lab (level 6 moat, warp and
 swim up): INSTANT 10420 -> 12000 on the surfacing frame, CLASSIC the
 original gradual refill; drain under water identical. Profile tests 150/150.
 Needs playtest: a real dive on the player's display.
+
+### D08Q12 - Use switches and levers while flying the jetpack
+
+**Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: D08Q (jetpack).**
+
+Duke should be able to use switches, levers and other interactables while
+flying the jetpack, as on foot. Example: RESISTANCE IS FEUDAL (level 7) room
+14 at 26265 22014 10809, facing 270 (landmark line
+`NAME 7 26265 22014 10809 270`).
+
+Scope: find what blocks interaction in the jetpack state (the use test, the
+reach box, or Duke's class), allow it game-wide without breaking the
+jetpack's controls, and keep any interaction animation sensible in the air
+(first and third person). Modernized only; Vanilla unchanged.
+
+### D08Z12 - Steroids bunny hop landing keeps momentum
+
+**Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: D08Z3 (modern landing), D08Z11 (held jump repeats), D08A4 (steroids).**
+
+Bunny hopping (jumping again on each landing) while steroids run feels
+clunky on the landing: Duke seems to slow down a touch each time. The chain
+should keep a smooth inertia, EDuke32 style.
+
+Scope: reproduce with the player's real input (held Shift+W, steroids, repeated
+jumps) and measure Duke's horizontal speed through each landing, with and
+without steroids; find where speed is lost (the landing recovery, a speed cap
+on the ground frame, the steroid speed applied late after landing) and keep
+the momentum without moving hits or speeding animations.

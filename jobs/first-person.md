@@ -2849,7 +2849,7 @@ Follow-up filed: D43A (the level title card held through a quick exit).
 
 ### D36Q - Level ends without a teleporter: transition
 
-**Status: Todo (backlog; user request 2026-12-06; options artifact started). Dependencies: D36P (note 620, exit option 2).**
+**Status: Done, user-accepted 2026-12-06 ([note 622](../documentation/622-d36q-level-end-kinds.md)). Dependencies: D36P (note 620, exit option 2).**
 
 D36P gave every teleporter exit one short teleport and exit option 2 (flash,
 short white hold, statistics). Several levels end without a pad, on a room
@@ -2874,6 +2874,163 @@ Work: list every pad-less exit and how it ends (call 3, timing, fades); the
 options artifact (stills or short captures per option, timings, Duke 3D and
 Doom references); the user chooses; build it Modernized only, Vanilla
 unchanged; before/after captures.
+
+**2026-12-06 - dip to black built (Needs playtest).**
+
+- The user chose option 2 from the options artifact: the dip to black
+  (view to black over 350 ms, a 150 ms black beat, the statistics fade up
+  over 300 ms). Teleporter exits keep D36P's white.
+- The user also set a standard: the way a level ends must never be coded per
+  level. Two kinds, as in Duke 3D (the nuke button, the end-of-level sector):
+  a teleporter exit teleports out, an area exit dips to black, and the kind
+  follows from how the level actually ends, so a level built later ends
+  correctly. Recorded in note 622 and AGENTS.md; the owned framework for
+  custom levels is filed as D36R (backlog).
+- Build: `teleport_flash_exit()` (`screen_flash.cpp`) returns the kind when
+  the exit state reaches 7: Teleport when Duke's departure beam started
+  within 1.5 s and has not arrived (the game beams Duke only off a pad or
+  through a portal), otherwise Area. `teleport_frame()` cuts the countdown
+  to 330 ms (teleporter) or 500 ms (area). `level_end_dip_live()` gives the
+  black tint, drawn by `present_tint` over the picture and the blank
+  presents before the statistics; it is a fade, so SCREEN FLASHES does not
+  reduce it. Modernized only (every path gated); Classic draws no tint.
+- Lab (`recomp/analysis/d36q/`, private card copies, player files
+  hash-checked): FAMILY JEWELS room 27 mean brightness 42, 26, 9, 0 over
+  about 0.3 s, black, the statistics from about 0.8 s; MINER 69ER room 50
+  black in about 0.3 s, the statistics at 0.62 s; BLOOD BATHS pad 9 keeps
+  the white (213, 232, 250) into the statistics, unchanged.
+- Not done: the other area exits (DUKE HILL, GOLD AND GUNS, RESISTANCE IS
+  FEUDAL, HOG HEAVEN, the bosses) take the same path by construction but
+  were not played to the end; the MINER 69ER puzzle-state command and the
+  walk-in spots from the intake were not needed for this build and are left
+  for D36R or a later test job.
+
+**2026-12-06 - the time slip on every ending (Needs playtest).**
+
+- The user playtested the dip to black at several exits (it worked), then
+  chose option 5 from the artifact, the time slip, for every ending. The
+  artifact gained a section previewing it across three real exits (FAMILY
+  JEWELS, MINER 69ER, BLOOD BATHS' pad) with the teleporter either flaring
+  first or slipping at once; the flare-first variant is built (the
+  artifact's default), so the two kinds still read differently.
+- Framework: a present band shear (`psx_mod_set_present_shear`,
+  `gl_draw_present_shear` in `gpu_gl_renderer.c`, drawn before the tint):
+  the fitted picture is copied and drawn back in bands moved sideways. The
+  render-thread copies' name headers carry the two new symbols. Exported in
+  the runtime patch; it applies to the clean pin.
+- Title: `level_end_shear` and `level_end_live` (`screen_flash.cpp`) replace
+  the dip and the white exit hold; 18 bands slide apart over 600 ms (eased,
+  alternate directions, a seeded spread as in the mockup), blue at 0.35k and
+  black at k^2 over them; a teleporter exit shows D36P's flare 120 ms first,
+  fading as (1-k)^2. Countdown 830 ms (teleporter) or 700 ms (area). The
+  unused white-exit code is removed.
+- Lab: FAMILY JEWELS and MINER 69ER slip at once to black by about 0.55 s,
+  the statistics from 0.8-1.0 s; BLOOD BATHS pad 9 flares, then slips; the
+  same at AUTO frame rate (redraw presents).
+- Not checked: the player's display at 180 Hz (timing is host time), the
+  other exits played to the end, the portal exits.
+
+**2026-12-06 - the picture holds during the slip.** The user saw the game
+keep moving under the bands and asked for Doom's melt behavior: the picture
+holds. The present shear gained a hold flag (framework): the frame the slip
+starts on is copied once and the bands move that still. Lab: one copy for
+36 sheared presents at 60 Hz and at AUTO; the patch re-exported and applies
+to the clean pin.
+
+**2026-12-06 - Duke's lines finish before the slip (live, then slip).**
+The user heard a line cut on DUKE HILL's lever (UI slot 3, copied to
+`research/savestates/d36q/`). Options went in the artifact (freeze, live,
+black hold, over the statistics) with references (Doom lets sounds finish
+under the melt; Portal 2's elevator fade waits on GLaDOS's lines; engines
+gate scene changes on voice completion). The user chose live, then slip:
+while Duke is mid-line at the exit (speech state `0x800c26a8` 5-7, DUKE TALK
+on) the countdown is held and the level stays live; the wait ends when the
+CD voice is quiet for 250 ms, the state ends, or 4 s pass. Lab on the
+user's save: the whole line plays (words end 2.6 s after the exit), the slip
+at about 3.0 s, the statistics 0.7 s later; before, the line was cut at
+0.73 s. FAMILY JEWELS (no line) unchanged. Note 622.
+
+**2026-12-06 - Duke keeps control while he finishes.** The user asked
+whether Duke needs to be locked while the line plays, since the level ends
+either way. At an area exit the game's lock (class 5, the camera's follow
+bit) is now lifted for the wait and put back when the slip starts; teleporter
+exits stay locked (beam). Lab on the user's lever save: Duke walked about 530
+units during the line, re-locked at the slip, statistics on time; FAMILY
+JEWELS (no line) unchanged.
+
+**2026-12-06 - option 2: look and shoot, feet planted.** Full freedom let
+the user jump out of DUKE HILL's lift during the line (and the exit's bit
+`0x10000` keeps Duke immune, the original's damage gate). The user chose
+option 2: movement inputs are held back while Duke finishes (`input_plant_feet`,
+gameplay frame and pad word), looking and firing stay. Lab: W, S, A, Space
+leave Duke in place; statistics on time. Look and fire are for the playtest
+(the offscreen lab's mouse input does not turn Duke).
+
+**2026-12-06 - sound: left silent for now.** The artifact compared what the
+classics did (read from their source: Doom's melt and Quake's exit are
+silent, Duke 3D's booms are on the bonus tally) and six of the game's own
+sounds recorded in the lab (0x7009, 0x7005, 0x7001, the beam 0x700a, 0x3000,
+0x000f; local clips in `recomp/analysis/d36q/clips/`). The user chose to
+keep the slip silent until the sound test page (D19AI) exists; the slip's
+sound is chosen there later. Teleporter exits keep the game's beam sound on
+departure. Leading contender: 0x7005 (a short swept whoosh); 0x7009 is a
+Duke death sound (identified by the user), ruled out.
+
+**2026-12-06 - closed out (Done).** User accepted. Every level end plays the
+time slip on a held picture (teleporter exits flare first, area exits slip
+at once, the kind read from the game's exit, never per level); a line Duke
+is still saying finishes first with the level live, Duke looking and
+shooting with his feet planted; the slip stays silent until D19AI (leading
+contender 0x7005). Checks: `unittest` (OK, 2 skipped), the CI runtime tests,
+`check_jobs.py`, `check_repo.py`; the framework patch re-exported and applies
+to the clean pin. Follow-ups filed: D36R (owned level-end framework), D61Y
+(`goto end`, with `goto end open`).
+
+### D36R - Own the level-end framework
+
+**Status: Todo (backlog; user request 2026-12-06). Dependencies: D36Q (note
+622), D20L (level-end screen).**
+
+Today the level-end kind is read from the game's own exit (did Duke's beam
+run): correct for every retail level, but owned by the game's code. For
+custom levels the project needs its own exit triggers, as Duke 3D has them:
+an object Duke uses (the nuke button; ours, a teleporter pad or button) and
+an area Duke enters (an end-of-level sector; ours, a trigger room or
+volume). Each trigger carries its kind and therefore its transition
+(teleporter: D36P's flare, then the time slip; area: the time slip at
+once), with D20L's level-end screen after either.
+
+- Rule (note 622): the kind is never hard-coded per level; a level ends the
+  way its trigger says.
+- Scope when selected: map each retail exit onto the two trigger kinds,
+  define how a custom level declares its exit triggers, keep the retail
+  levels' behavior identical, Vanilla unchanged.
+- Not started; filed so the standard is not lost while D20L reworks the
+  ending sequence.
+
+### D36S - First person drops to third person when a climb hits a corner
+
+**Status: Todo (backlog; high-priority bug, user report 2026-12-06; not
+investigated). Dependencies: D36H5 (first-person arm coverage).**
+
+Priority high. On RESISTANCE IS FEUDAL (level 7) room 16 at -2073 23053
+29549, facing 345 (landmark line `NAME 7 -2073 23053 29549 345`): climbing
+the structure there works, but if Duke hits its corner during the start of
+the climb, the view drops from first person to third person.
+
+Research first, before any change:
+
+- Reproduce at the landmark with the player's real input (run into the
+  climb so the start of it catches the corner) and log the first-person
+  state each frame (`ttk_input` fp reason, effective, action) and Duke's
+  class and animation through the drop.
+- Identify which release path fires (the release reason) and which climb or
+  collision state the corner hit produces that first person does not cover.
+- Classify: one structure's geometry or a game-wide climb state (fix the
+  system, not the level). Read the D36 audit (note 257) and the D36H5 notes
+  (305, 306) first.
+- Report the cause and a proposed fix for the user to choose; no code until
+  selected.
 
 ### D65 - Left hand meets the crossbow grip
 

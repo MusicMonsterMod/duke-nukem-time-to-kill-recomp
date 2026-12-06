@@ -3193,3 +3193,18 @@ that its match does not cover.
 Scope: identify the model there, find why D41L's match misses it, and give
 it the same treatment (glowing grate, flickering fire light, bloom) as the
 other woodburners, in every level where that model appears.
+
+### D57Q - RESISTANCE IS FEUDAL lava gives no light (room 33)
+
+**Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: D57A (lava gives light, GOLD AND GUNS).**
+
+The lava on RESISTANCE IS FEUDAL (level 7) does not seem to light anything
+around it. Location: room 33 at 34678 23684 35697, facing 139 (landmark line
+`NAME 7 34678 23684 35697 139`). Every lava surface should give light the way
+D57A made GOLD AND GUNS' lava do.
+
+Scope: find why D57A's lava light does not reach this level (a different
+texture or surface, or a per-level match), then extend it game-wide so every
+lava surface emits, by the lava itself rather than one level at a time
+(fix the system, not the level). Check the other lava levels (HOG HEAVEN and
+any others) in the same pass. Before/after shots at the landmark.

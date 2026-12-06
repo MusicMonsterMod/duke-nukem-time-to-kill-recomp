@@ -15,18 +15,62 @@
 //   blue glows, which fade on their own), then the beam ends at once: Duke is
 //   visible at his normal light and in control (Duke 3D never locks input).
 // - The flash (screen_flash.cpp teleport_flash_*): a quick rise on departure,
-//   falls away on arrival; an exit holds white until the statistics screen,
-//   then fades over it (exit option 2). The exit countdown is cut to
-//   tp_exit_hold_ms so the statistics come right after the flash.
+//   falls away on arrival.
+// - D36Q: every level end plays the time slip (screen_flash.cpp level_end_*,
+//   the present shear and tint): a teleporter exit flares first, an area
+//   exit (no departure beam: a trigger area, an object, a boss kill off a
+//   pad) slips at once. No level table: the kind follows from whether the
+//   game's own exit ran the beam. The countdown is cut to the slip's length.
 // - Pads read as live (teleport_pads.h; lights and glows in prop_lights.cpp).
 // - Portal exits keep first person (pivot(): the game points the camera's
 //   look target at its portal copy of Duke's pivot, 0x800dd808).
 
 constexpr uint32_t tp_exit_state=0x800c5684,tp_exit_timer=0x800dd820,tp_portal_pivot=0x800dd808;
 constexpr int tp_speed=8;              // departure beam: 0.8 s becomes about 0.15 s
-constexpr int32_t tp_exit_hold_ms=330; // flash peak, a short white hold, then the statistics
+constexpr int32_t tp_exit_hold_ms=830; // D36Q teleporter exit: the flare, the 600 ms slip, a black beat
+constexpr int32_t tp_area_hold_ms=700; // D36Q area exit: the 600 ms slip, a black beat
 static uint64_t tp_fast_out,tp_fast_in,tp_exit_cuts,tp_beams_out,tp_beams_in;
 static uint8_t tp_last_exit_state;
+// D36Q: an exit while Duke is mid-line waits for him (live view, the exit
+// countdown held), then slips; capped so a stuck stream never strands play.
+constexpr uint32_t tp_speech_state=0x800c26a8;   // 5-7 while a line streams (concurrent_music.cpp)
+constexpr int64_t tp_line_cap_ms=4000;
+static bool tp_line_wait;
+static LevelEndKind tp_line_kind;
+static std::chrono::steady_clock::time_point tp_line_t0;
+static uint64_t tp_line_waits;
+// While Duke finishes a line at an area exit he can look and shoot with his
+// feet planted (the game's exit lock, class 5 and the camera's follow bit, is
+// lifted and put back as the slip starts; movement input is held back by
+// input_plant_feet); a teleporter exit stays locked (its beam is running).
+static bool tp_line_free;
+static uint8_t tp_line_class;
+static uint32_t tp_line_cam;
+static void teleport_line_free(bool on) {
+    if(on) {
+        tp_line_class=psx_mod_read_byte(player+0x15);tp_line_cam=psx_mod_read_word(camera+0x80);
+        psx_mod_write_byte(player+0x15,2);psx_mod_write_word(camera+0x80,tp_line_cam|1u);tp_line_free=true;
+        input_plant_feet(true);   // look and shoot, feet planted (user choice)
+    } else if(tp_line_free) {
+        psx_mod_write_byte(player+0x15,tp_line_class);psx_mod_write_word(camera+0x80,tp_line_cam);tp_line_free=false;
+        input_plant_feet(false);
+    }
+}
+static int64_t tp_line_last_ms;
+static bool teleport_duke_talking() {
+    const int st=psx_mod_read_half(tp_speech_state);
+    return (st==5 || st==6 || st==7) && !duke_talk_muted();
+}
+// The game keeps a line's state for about a second of silent stream after
+// the words end (measured on DUKE HILL's lever line): the wait also ends once
+// the CD input (the voice) has had no audible frame for tp_line_quiet_ms.
+constexpr int64_t tp_line_quiet_ms=250;
+static uint64_t tp_line_audible;
+static std::chrono::steady_clock::time_point tp_line_heard;
+static uint64_t teleport_voice_audible() {
+    AudioTraceStats st{};audio_trace_get_stats(&st);
+    return st.tap_audible[AUDIO_TAP_CD_IN];
+}
 static bool teleport_modern() {
     return input_modernized() && !psx_mod_replay_active() && !g_precise_mode && !g_ls_mode;
 }
@@ -115,16 +159,39 @@ static void teleport_pads_frame() {
 }
 // Main loop, every game frame in play (0x8002e850 from 0x800265d4): the exit.
 static void teleport_frame() {
-    if(!teleport_modern() || psx_mod_read_half(0x800bcbb0)!=1) {tp_last_exit_state=0;return;}
+    if(!teleport_modern() || psx_mod_read_half(0x800bcbb0)!=1) {tp_last_exit_state=0;if(tp_line_free)input_plant_feet(false);tp_line_wait=tp_line_free=false;return;}
     teleport_pads_frame();
     const uint8_t s=psx_mod_read_byte(tp_exit_state);
+    auto start=[&](LevelEndKind kind) {
+        level_end_start(kind);
+        int32_t hold=kind==LevelEndKind::Teleport ? tp_exit_hold_ms : tp_area_hold_ms;
+        // Developer: DNTTK_EXIT_HOLD_MS sets the countdown (D36Q research).
+        static const int32_t dev_hold=[]{const char* t=std::getenv("DNTTK_EXIT_HOLD_MS");return t?std::atoi(t):0;}();
+        if(dev_hold>0) hold=dev_hold;
+        const int32_t left=(int32_t)psx_mod_read_word(tp_exit_timer);
+        if(left>hold) {psx_mod_write_word(tp_exit_timer,(uint32_t)hold);++tp_exit_cuts;}
+    };
     if(s==7 && tp_last_exit_state!=7) {
         // An exit's countdown just started (5000 ms, or 2000 after a portal
-        // beam): the flash holds white and the statistics follow shortly.
-        const int32_t left=(int32_t)psx_mod_read_word(tp_exit_timer);
-        if(left>tp_exit_hold_ms) {psx_mod_write_word(tp_exit_timer,(uint32_t)tp_exit_hold_ms);++tp_exit_cuts;}
-        teleport_flash_exit();
-    }
+        // beam). Every exit plays the time slip (D36Q); a teleporter exit,
+        // read from the beam, flares first. If Duke is mid-line the level
+        // stays live until he finishes; the statistics follow the slip.
+        const LevelEndKind kind=level_end_classify();
+        if(teleport_duke_talking()) {
+            tp_line_wait=true;tp_line_kind=kind;tp_line_t0=tp_line_heard=std::chrono::steady_clock::now();++tp_line_waits;
+            tp_line_audible=teleport_voice_audible();
+            if(kind==LevelEndKind::Area && psx_mod_read_byte(player+0x15)==5) teleport_line_free(true);
+        } else {tp_line_wait=false;start(kind);}
+    } else if(s==7 && tp_line_wait) {
+        const auto now=std::chrono::steady_clock::now();
+        const int64_t ms=std::chrono::duration_cast<std::chrono::milliseconds>(now-tp_line_t0).count();
+        const uint64_t heard=teleport_voice_audible();
+        if(heard!=tp_line_audible) {tp_line_audible=heard;tp_line_heard=now;}
+        const int64_t quiet=std::chrono::duration_cast<std::chrono::milliseconds>(now-tp_line_heard).count();
+        if(!teleport_duke_talking() || quiet>=tp_line_quiet_ms || ms>=tp_line_cap_ms) {tp_line_wait=false;tp_line_last_ms=ms;teleport_line_free(false);start(tp_line_kind);}
+        else if(tp_line_free && psx_mod_read_byte(player+0x15)==5) psx_mod_write_byte(player+0x15,2);   // keep control
+        else if((int32_t)psx_mod_read_word(tp_exit_timer)<2000) psx_mod_write_word(tp_exit_timer,2000);   // hold the countdown
+    } else if(s!=7) {if(tp_line_free)input_plant_feet(false);tp_line_wait=false;tp_line_free=false;}
     tp_last_exit_state=s;
 }
 // pivot() (modern_controls.cpp): during a portal exit the game looks at its
@@ -135,10 +202,10 @@ static bool teleport_portal_look() {
         input_snapshot(Context::Gameplay).first_person;
 }
 static const char* teleport_debug_json() {
-    static char text[400];
-    std::snprintf(text,sizeof text,"{\"beams_out\":%llu,\"beams_in\":%llu,\"fast_out\":%llu,\"fast_in\":%llu,\"exit_cuts\":%llu,\"pad_frames\":%llu,\"pad_flares\":%llu,\"exit_state\":%u,\"exit_timer\":%d,\"hold\":%d,\"style\":%d,\"draws\":%u,\"drawn\":%d,\"flash\":%s}",
+    static char text[480];
+    std::snprintf(text,sizeof text,"{\"beams_out\":%llu,\"beams_in\":%llu,\"fast_out\":%llu,\"fast_in\":%llu,\"exit_cuts\":%llu,\"line_waits\":%llu,\"line_last_ms\":%lld,\"pad_frames\":%llu,\"pad_flares\":%llu,\"exit_state\":%u,\"exit_timer\":%d,\"hold\":%d,\"style\":%d,\"draws\":%u,\"drawn\":%d,\"flash\":%s}",
         (unsigned long long)tp_beams_out,(unsigned long long)tp_beams_in,(unsigned long long)tp_fast_out,(unsigned long long)tp_fast_in,
-        (unsigned long long)tp_exit_cuts,(unsigned long long)tp_pad_frames,(unsigned long long)tp_pad_flares,psx_mod_read_byte(tp_exit_state),(int32_t)psx_mod_read_word(tp_exit_timer),
+        (unsigned long long)tp_exit_cuts,(unsigned long long)tp_line_waits,(long long)tp_line_last_ms,(unsigned long long)tp_pad_frames,(unsigned long long)tp_pad_flares,psx_mod_read_byte(tp_exit_state),(int32_t)psx_mod_read_word(tp_exit_timer),
         teleport_pad_hold.load(),teleport_pad_style.load(),teleport_pad_draws.load(),teleport_pad_drawn_palette.load(),teleport_flash_json());
     return text;
 }

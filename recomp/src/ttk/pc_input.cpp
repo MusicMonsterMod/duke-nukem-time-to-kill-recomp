@@ -92,6 +92,7 @@ static unsigned long long this_thread() {
 #endif
 }
 static double pointer_travel;
+static std::atomic<bool> feet_planted{false};   // D36Q (input_plant_feet)
 static float test_pointer_x=-1,test_pointer_y=-1; // D19Z6: DNTTK_TEST_INPUT's last ptr= (console_pointer)
 static bool pointer_armed;
 static float captured_key_x=-1, captured_key_y=-1;   // where a captured mouse button was pressed
@@ -1726,6 +1727,14 @@ void input_frame() {
             frame.move_x=frame.move_y=frame.arrow_y=0;frame.look_x=frame.look_y=0;
             for(int a:{move_forward,move_back,move_left,move_right,turn_left,turn_right}) frame.held[a]=false;
         } else {std::lock_guard<std::mutex> l(automap_scroll_lock);automap_scroll_now={};}
+        // D36Q: while Duke finishes a line at a level's exit his feet stay
+        // planted: no moving, jumping, crouching or using; looking, turning,
+        // aiming, firing and weapon changes still act.
+        if(feet_planted.load(std::memory_order_relaxed)) {
+            frame.move_x=frame.move_y=frame.arrow_y=0;
+            for(int a:{move_forward,move_back,move_left,move_right,jump,crouch,crouch_alt,original_strafe_left,original_strafe_right,
+                       jetpack,grab,grab_alt,interact}) frame.held[a]=false;
+        }
         // D53B: player activity. A mouse nudge under 3 counts in one input
         // frame (a bumped desk) is not activity; the Walk modifier alone is not.
         // Resuming capture (load, menu, console close) counts as activity.
@@ -1815,6 +1824,7 @@ void input_ack_commands(uint64_t serial) {
     std::move(commands+command_count-remaining,commands+command_count,commands);
     command_count=remaining;
 }
+void input_plant_feet(bool on) {feet_planted.store(on,std::memory_order_relaxed);}
 const InputFrame& input_snapshot(Context context) {
     return context == Context::Gameplay ? frame : empty;
 }
@@ -2445,6 +2455,8 @@ uint16_t input_pad() {
         if(traversal_input_ready())value |= 16|32|64|128;
         if(ledge_hang_ready() || hang_weapon_ready())value &= ~64;
     }
+    // D36Q: feet planted at a level's exit: no D-pad, jump, crouch, grab or use.
+    if(feet_planted.load(std::memory_order_relaxed)) value |= 16|32|64|128|16384|4096|2048|pads[jump];
     last_pad=value;
     return value;
 }

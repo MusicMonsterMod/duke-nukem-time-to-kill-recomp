@@ -311,6 +311,13 @@ model tone or the emitter mark says. Its look is its palette.
 - Console (session): `pad` (state), `pad look ours|original` (A/B with the
   retail disc), `pad spin <degrees a second>` (0 by default).
 
+## Later: area exits dip to black (D36Q)
+
+Since D36Q every level end plays the time slip instead of option 2's white
+hold: teleporter exits flare first, exits with no departure beam (the "Exits
+without a pad" table) slip at once. The kind is read from the beam, never
+per level: note 622 (level-end standard).
+
 ## Limits
 
 - The beam-out exits of BLOOD BATHS and MINER 69ER were reached with `goto`

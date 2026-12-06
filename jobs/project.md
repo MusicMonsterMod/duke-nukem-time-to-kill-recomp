@@ -2780,3 +2780,38 @@ Work log, 2026-12-05 (Needs playtest):
   576 lines); before/after crops in `research/before-after/d70i` (local).
 
 Accepted, 2026-12-05: User accepted. Done.
+
+### D61Y - goto end: Duke next to each level's exit
+
+**Status: Todo (backlog; user request 2026-12-06; not started). Dependencies: D61 (level atlas and `goto`, note 559), D36Q (level-end kinds, note 622).**
+
+An addition to the level atlas: one command that brings Duke right up to the
+level's ending area without ending the level, so the exit can be played and
+tested by hand. Example: `level 2; goto end` instead of
+`level 2; goto 83566 12806 -9948 84` (MINER 69ER).
+
+Scope:
+
+- One end point per level that has an exit, from the exit list in note 620
+  ("Every teleporter pad", "Exits without a pad"): the teleporter or portal
+  pad, the exit room or object (FAMILY JEWELS room 27, MINER 69ER room 50,
+  DUKE HILL's lever, GOLD AND GUNS after the switches, RESISTANCE IS FEUDAL
+  room 32, HOG HEAVEN room 43), the challenge stages' pads, the boss arenas.
+- A standing point just outside the trigger, facing it, on the same safe-point
+  rules as the atlas (never inside the exit room's trigger, never on a pad).
+  Stored with the atlas landmarks (`recomp/assets/atlas/landmarks.txt` or an
+  `end` entry per level), coordinates only.
+- `goto end` in the console, `goto end` listed in `goto help` and the console
+  syntax; a level without an exit (or whose exit needs objectives first, such
+  as the portal levels) says so in the reply.
+- Check each end point by hand-walking the last steps in the lab: the exit
+  fires (and D36Q's transition plays) only after Duke moves in.
+- Developer flag `goto end open` (debugging only, Modernized): also sets the
+  level's exit prerequisites first, so the exit works when Duke walks in.
+  Per level, from the level's own state: GOLD AND GUNS' guns and switches
+  off, MINER 69ER's guns disabled and elevator running, the portal levels'
+  receptacles filled and portal open, the challenge stages' enemies cleared.
+  Research which flags each level's overlay reads. It never gives back a
+  mission item already used (D60 rule) and gives no item the level does not
+  give; plain `goto end` never changes level state.
+

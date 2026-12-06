@@ -1045,10 +1045,20 @@ Every teleporter works like Duke Nukem 3D's: step on and you are there. The
 pad flares, a quick blue-white flash covers the jump, and you arrive with full
 control as the flash falls away (about a quarter of a second; the original
 holds Duke for 1.6 s). In third person the game's own beam column plays, just
-faster. A level exit uses the same flash, holds it white for a moment while
-the level's sounds fade, then the statistics screen fades up out of the white
-(about 0.7 s; the original waits 5 s). The time-machine portals of TIME TO
-KILL, OBEY OR DIE and PIG FACTORY stay in first person to the end.
+faster. The time-machine portals of TIME TO KILL, OBEY OR DIE and PIG
+FACTORY stay in first person to the end.
+
+Every level ends with a time slip (D36Q): the picture freezes and shears
+into bands that slide apart, tinted time-travel blue, and collapses to black, then the
+statistics screen fades up (about 0.9 s; the original waits 5 s). Leaving
+on a teleporter flares blue-white first and the slip breaks the flash
+apart; levels that end on an area (walking into the exit of FAMILY JEWELS
+or MINER 69ER, the other exit rooms, a boss killed away from a pad) slip at
+once. The flare follows SCREEN FLASHES; the slip itself is not a flash.
+If Duke is in the middle of a line when the level ends, the level keeps
+running until he finishes (up to 4 s), then the slip; meanwhile you can
+look around and shoot, but Duke stays where he stands (on a teleporter the
+beam holds you).
 
 Pads you can use shimmer in Duke 3D's rhythm (the disc flashes white about
 four times a second, and its light spills over the metal frame and onto the

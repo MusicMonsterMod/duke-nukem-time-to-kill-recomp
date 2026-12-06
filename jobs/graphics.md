@@ -4865,3 +4865,35 @@ then none), 40 presents at 180 Hz with no notch, unit test
 notch; two other collapsed triangles on the level (room 38) not examined.
 
 Closed out 2026-12-06: user accepted. Done.
+
+### D17BW - LEVEL 7: see-through gap in a grille floor (room 7)
+
+Now covers every grille that meets a wall (see Scope below).
+
+**Status: Todo (backlog; user report 2026-12-06; not investigated). Dependencies: D17BR (level geometry guide, note 617).**
+
+On RESISTANCE IS FEUDAL (level 7) room 7 at -1113 12173 49739, facing 174
+(landmark line `NAME 7 -1113 12173 49739 174`): jumping up and down there and
+looking through the metal grille floor just ahead shows a gap in the
+geometry, where the grille meets the stone wall, through which another room
+is visible. The user's video: `research/screencaps/Video_2026-12-06_15-18-33.mp4`.
+
+Two more spots, reported the same day, show the same defect, both in room 4:
+366 -3063 25282, facing 183 (landmark line `NAME 7 366 -3063 25282 183`), and
+-1430 -507 26863, facing 182 (landmark line `NAME 7 -1430 -507 26863 182`).
+
+Scope (user decision 2026-12-06): many grilles are affected, so the job is a
+survey of every place a grille meets a wall, in every level, not three spot
+fixes. Find the defect's pattern first (the grille piece itself, how its
+edge meets the wall, or a missing wall strip behind it), list every affected
+place, then close them all on the grid.
+
+- Very hard to spot: ask the user to point it out (a still from the video
+  or a save state) rather than spending long searching for it.
+- Read the level geometry guide (note 617) first; the fix stays on the
+  game's 1024/128 grid and piece format (as D17BV), drawn level-specific.
+- Find the missing or collapsed faces (room dump and face bisect, as in the
+  D17BU/D17BV labs; then a scan of every grille piece's edges against the
+  walls it meets), close them in the matching texture, and take matched
+  before/after shots at the three reported spots.
+

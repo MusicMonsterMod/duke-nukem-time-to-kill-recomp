@@ -63,6 +63,9 @@ struct InputFrame {
 };
 // Ordered, bounded HUD key edges consumed on the game thread.
 int input_take_hud_step();
+// D36Q: while on, gameplay frames carry no movement, jump, crouch, jetpack,
+// grab or use (looking, aiming, firing and weapon changes still act).
+void input_plant_feet(bool on);
 void input_init(SDL_Window* window);
 // Called on the runtime event-pump thread, never from an SDL event watch.
 void input_event(const SDL_Event& event);

@@ -78,36 +78,110 @@ uint64_t screen_flash_update_count() {return updates;}
 
 // D36P teleport flash. Times are host milliseconds (now_ms); 0 = not set.
 namespace {
-std::atomic<double> tp_depart{0},tp_arrive{0},tp_exit{0},tp_stats{0};
-std::atomic<uint64_t> tp_departs{0},tp_arrivals{0},tp_exits{0};
-constexpr double tp_rise=60,tp_peak=0.88,tp_fall=260,tp_white=0.97,tp_white_rise=120,tp_fade=320,tp_timeout=1500;
+std::atomic<double> tp_depart{0},tp_arrive{0};
+std::atomic<uint64_t> tp_departs{0},tp_arrivals{0};
+constexpr double tp_rise=60,tp_peak=0.88,tp_fall=260,tp_timeout=1500;
 constexpr float tp_r=215.f/255.f,tp_g=235.f/255.f,tp_b=1.f;
 double tp_ramp(double t,double len) {return std::clamp(t/len,0.0,1.0);}
 }
-void teleport_flash_depart() {tp_exit.store(0);tp_stats.store(0);tp_arrive.store(0);tp_depart.store(now_ms());++tp_departs;}
-void teleport_flash_arrive() {if(tp_depart.load()>0 && tp_exit.load()==0){tp_arrive.store(now_ms());++tp_arrivals;}}
-void teleport_flash_exit() {
+void teleport_flash_depart() {tp_arrive.store(0);tp_depart.store(now_ms());++tp_departs;}
+void teleport_flash_arrive() {if(tp_depart.load()>0){tp_arrive.store(now_ms());++tp_arrivals;}}
+// D36Q: every level end plays the time slip: the picture shears into bands
+// tinted time-travel blue and collapses to black, then the statistics fade
+// up. The kind of end is read from what the game does, never a per-level
+// table: a teleporter exit (a pad's beam-out, a portal) starts Duke's
+// departure beam just before the exit state reaches 7 and no arrival
+// follows; it flares blue-white first and the slip breaks the flash apart.
+// Anything else (a trigger area, an object, a boss kill off a pad) is an
+// area exit and slips at once. A level built later ends the right way for
+// how it ends (note 622).
+namespace {
+std::atomic<double> le_exit{0},le_flare{0},le_slip{0},le_stats{0},le_stats_from{1};
+std::atomic<int> le_kind{0};
+std::atomic<uint64_t> le_teleports{0},le_areas{0};
+constexpr double le_flare_ms=120,le_slip_ms=600,le_in_ms=300,le_timeout=4000;
+constexpr int le_bands=18;
+constexpr float le_blue[3]={63.f/255.f,180.f/255.f,1.f};
+double le_ease(double x) {x=std::clamp(x,0.0,1.0);return x*x*(3-2*x);}
+const float* le_noise() {
+    static float n[32];static bool done=false;
+    if(!done) {uint64_t v=777;for(float& f:n){v=v*16807%2147483647;f=(float)v/2147483647.f;}done=true;}
+    return n;
+}
+// Layers over the picture, in order: c, then the next over it (premultiplied).
+struct Over {float p[3]={0,0,0},w=0;
+    void add(const float* c,double a) {if(a<=0)return;a=std::min(a,1.0);for(int i=0;i<3;++i)p[i]=(float)(p[i]*(1-a)+c[i]*a);w=(float)(1-(1-w)*(1-a));}
+    bool out(float rgbw[4]) const {if(w<=0)return false;for(int i=0;i<3;++i)rgbw[i]=p[i]/w;rgbw[3]=w;return true;}};
+// Slip progress 0..1 (k), or -1 before it starts.
+double le_k(double t) {const double s=le_slip.load();return t<s ? -1 : le_ease((t-s)/le_slip_ms);}
+}
+namespace {std::atomic<double> le_depart{0};}
+LevelEndKind level_end_classify() {
+    const double t=now_ms(),d=tp_depart.load();
+    const bool tp=d>0 && tp_arrive.load()<=0 && t-d<=tp_timeout;
+    le_depart.store(tp?d:0);
+    return tp?LevelEndKind::Teleport:LevelEndKind::Area;
+}
+void level_end_start(LevelEndKind kind) {
+    const double t=now_ms(),d=le_depart.load();
+    // A teleporter's flare leads the slip only while it is still up (a slip
+    // held back for Duke's line starts from the live view).
+    const bool flare=kind==LevelEndKind::Teleport && d>0 && t-d<=le_flare_ms+180;
+    tp_depart.store(0);tp_arrive.store(0);
+    le_stats.store(0);le_stats_from.store(1);
+    le_kind.store(kind==LevelEndKind::Teleport?1:0);le_flare.store(flare?d:0);
+    le_slip.store(flare?std::max(t,d+le_flare_ms):t);le_exit.store(t);
+    ++(kind==LevelEndKind::Teleport?le_teleports:le_areas);
+}
+LevelEndKind teleport_flash_exit() {
+    const LevelEndKind k=level_end_classify();
+    level_end_start(k);
+    return k;
+}
+bool level_end_live(float rgbw[4]) {
+    const double e=le_exit.load();
+    if(e<=0) return false;
     const double t=now_ms();
-    // A pad-less exit (a room, an object, a boss kill) has no departure beam.
-    if(tp_depart.load()<=0 || t-tp_depart.load()>tp_timeout) tp_depart.store(t);
-    tp_stats.store(0);tp_exit.store(t);++tp_exits;
+    static const float black[3]={0,0,0},white[3]={tp_r,tp_g,tp_b};
+    Over o;
+    if(psx_mod_read_half(game_mode)!=1) {
+        // The statistics screen: fade it up out of the black.
+        double s=le_stats.load();
+        if(s<=0) {s=t;le_stats.store(s);const double k=le_k(t);le_stats_from.store(k<0?0.0:k*k);}
+        const double w=le_stats_from.load()*(1-le_ease((t-s)/le_in_ms));
+        if(w<=0) {le_exit.store(0);le_stats.store(0);return false;}
+        o.add(black,w);
+        return o.out(rgbw);
+    }
+    if(t-e>le_timeout) {   // safety: no statistics came
+        const double w=1-le_ease((t-e-le_timeout)/le_in_ms);
+        if(w<=0) {le_exit.store(0);return false;}
+        o.add(black,w);return o.out(rgbw);
+    }
+    const double k=le_k(t),f=le_flare.load();
+    // The teleporter's flare (follows SCREEN FLASHES): up on departure, then
+    // broken apart by the slip.
+    if(f>0) {
+        float fw[4]={white[0],white[1],white[2],(float)(tp_peak*tp_ramp(t-f,tp_rise)*(k<0?1:(1-k)*(1-k)))};
+        if(flash_option_rgbw(screen_flash_option(),fw)) o.add(white,fw[3]);
+    }
+    if(k>=0) {o.add(le_blue,0.35*k);o.add(black,k*k);}
+    return o.out(rgbw);
+}
+int level_end_shear(float off[32]) {
+    if(le_exit.load()<=0 || psx_mod_read_half(game_mode)!=1) return 0;
+    const double k=le_k(now_ms());
+    if(k<=0 || k>=1) return 0;   // before the slip, or already black
+    const float* n=le_noise();
+    for(int i=0;i<le_bands;++i) off[i]=(float)((i%2?1:-1)*k*(0.25+n[i]*0.6));
+    return le_bands;
 }
 bool teleport_flash_live(float rgbw[4]) {
     const double d=tp_depart.load();
     if(d<=0) return false;
-    const double t=now_ms(),e=tp_exit.load(),a=tp_arrive.load();
+    const double t=now_ms(),a=tp_arrive.load();   // exits: level_end_live (D36Q)
     double w=0;
-    if(e>0) {
-        // Exit option 2: white until the statistics screen, then fade it up.
-        if(psx_mod_read_half(game_mode)!=1) {
-            double s=tp_stats.load();
-            if(s<=0) {s=t;tp_stats.store(s);}
-            w=tp_white*(1-tp_ramp(t-s,tp_fade));
-            if(w<=0) {tp_depart.store(0);tp_exit.store(0);tp_stats.store(0);return false;}
-        } else if(t-e>4000) {
-            w=std::max(0.0,tp_white*(1-tp_ramp(t-e-4000,tp_fade)));   // safety: no statistics came
-        } else w=std::max(tp_peak*tp_ramp(t-d,tp_rise),tp_peak+(tp_white-tp_peak)*tp_ramp(t-e,tp_white_rise));
-    } else if(a>0) {
+    if(a>0) {
         const double k=1-tp_ramp(t-a,tp_fall);
         w=tp_peak*k*k;          // eases out: most of the white is gone in the first half
         if(w<=0) {tp_depart.store(0);tp_arrive.store(0);return false;}
@@ -120,10 +194,11 @@ bool teleport_flash_live(float rgbw[4]) {
     return true;
 }
 const char* teleport_flash_json() {
-    static char text[160];
-    const char* phase=tp_depart.load()<=0?"idle":tp_exit.load()>0?(tp_stats.load()>0?"statistics":"exit"):tp_arrive.load()>0?"arrive":"depart";
-    std::snprintf(text,sizeof text,"{\"phase\":\"%s\",\"departs\":%llu,\"arrivals\":%llu,\"exits\":%llu}",phase,
-        (unsigned long long)tp_departs.load(),(unsigned long long)tp_arrivals.load(),(unsigned long long)tp_exits.load());
+    static char text[200];
+    const char* phase=le_exit.load()>0?(le_stats.load()>0?"slip-statistics":le_kind.load()?"slip-teleport":"slip-area"):tp_depart.load()<=0?"idle":tp_arrive.load()>0?"arrive":"depart";
+    std::snprintf(text,sizeof text,"{\"phase\":\"%s\",\"departs\":%llu,\"arrivals\":%llu,\"slip_teleports\":%llu,\"slip_areas\":%llu}",phase,
+        (unsigned long long)tp_departs.load(),(unsigned long long)tp_arrivals.load(),
+        (unsigned long long)le_teleports.load(),(unsigned long long)le_areas.load());
     return text;
 }
 FlashOption screen_flash_option() {return flash_option_parse(ttk_live_env("DNTTK_SCREEN_FLASHES"));}

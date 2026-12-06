@@ -60,6 +60,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <chrono>
+#include "audio_trace.h"
 #include <map>
 #include <string>
 #ifdef _WIN32

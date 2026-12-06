@@ -3008,10 +3008,147 @@ once), with D20L's level-end screen after either.
 - Not started; filed so the standard is not lost while D20L reworks the
   ending sequence.
 
+### D35I2 - A new wall climb animation at ladder pace
+
+**Status: Done, user-accepted 2026-12-06 (note 232). Dependencies: D35I (wall
+climbing, note 232), D36S (ladder pace, corner hand-off), D08K1 (animation
+pipeline, note 184).**
+
+D36S doubled the modern wall climb's step to match a ladder (about 700 units
+a second); the wall's own strokes (199-205) keep their tempo, so in third
+person Duke's hands slip along the frame. The user chose a universal fix over
+a per-structure one: a newly authored wall climb used on every climbable wall
+(the game's wall-family climbables: frames, scaffolds, panels), and on custom
+levels later.
+
+- Standard (user decision): a wall climb is one thing everywhere. The same
+  pace, the same look and the same clips on every climbable wall, so a custom
+  level's wall climbs like the game's own; no per-structure fixes.
+- Start: a Blender session with Duke, the current wall strokes and the ladder
+  strokes for reference (`ttk_anim.py blender-export`), and a design artifact
+  (current reach and tempo, the target, the clips needed: up, down,
+  sideways, rest, transitions).
+- Build: author the strokes so reach per stroke times tempo gives ladder
+  pace with the hands planted; pack them (`ttk-anim.pack`), play them from
+  the modern wall climb as the crouch walk plays its clips; Vanilla and
+  WALL MOTION original keep the native strokes.
+- Test spots: RESISTANCE IS FEUDAL room 16 (`level 7; goto -2073 23053 29549
+  330`), MINER 69ER room 40 (`NAME 2 -36885 5419 33917 358`), the D35I slot
+  10 wall; first and third person.
+
+**2026-12-06 - started: reference and design brief.** Clip timing from the
+level 7 tables: ladder strokes 188/189 last 0.48 s of clip time (0.37 s in
+play) and rise about 220-300; wall strokes 202/203 last 1.0 s and rise
+about 280-320. Same reach, half the tempo: the new strokes keep the wall's
+reach with the ladder's tempo. Reference scene (Duke's rig and mesh, wall
+198-206, ladder 186-189, 207, 210, 155 as actions):
+`research/d35i2/wallclimb-reference.blend`, worked headless. Design brief in
+a private artifact (pace chart, pose strip, clips to build, open choices:
+grip width, sideways pace, feel).
+
+**2026-12-06 - choices and the first prototype.** The user chose a wide grip,
+sideways at ladder pace and exactly the ladder's feel, and asked for very
+high quality. Prototype (`research/d35i2/wc.py`, headless, previews in the
+design artifact): the up cycle is the ladder's 188/189 (legs, body, rhythm
+and reach unchanged; 299 + 219 rise a cycle) with the arms re-solved by
+two-bone IK (`ttk_crouch_walk.Arm`) to grip about 220 out from the center
+(the ladder about 90), elbows flared, hands keeping their angle. Plan: the
+pose driven by distance climbed (one stroke per stroke-length, backwards for
+down), a shimmy cycle for sideways driven the same way, diagonals blended;
+then packing and runtime. Waits for the user's look at the prototype.
+
+**2026-12-06 - prototype 2, the X frame.** The user found the legs too
+narrow and asked for an X frame rather than a T, checked against the wall.
+Measured: the game's wall strokes put the feet at about +-125-180 and the
+hands at +-240-280, both much closer to the wall (hands about 60, feet about
+45 in front of the pelvis) than the ladder (feet +-55, hands about 165, feet
+140 out). Prototype 2 keeps the ladder's rhythm and reach with the wall's
+geometry: feet about 140 out with the knees turned out (leg IK,
+`ttk_crouch_walk.Leg`), hands about 230 out and 40 higher, at the wall's
+depth. Previews against the game's wall climb in the design artifact.
+
+**2026-12-06 - prototype 3, legs angled in.** The user asked for the legs to
+push down at an inward angle like the original. Measured: the original's
+knees sit about +-205-240 out with the feet at about 60% of that (+-90-180);
+prototype 2's feet were as wide as the knees. Feet now about 95 out with the
+knees flared (knees about +-125-235): the shin angles in through the whole
+cycle. Previews updated.
+
+**2026-12-06 - the up and down climb in game (Needs playtest).** The user
+accepted prototype 3. Built: `ttk_wall_climb.py` (host clip 71, 32 keys by
+distance, holding hand locked, released hand eased), `wall_climb_pose.inc`
+(pose by distance climbed, written after the channel blend),
+`wall_climb_dispatch` phase tracking; sideways back at the wall's own pace
+until the shimmy exists. Lab: up 740, down 706 units/s, third person X frame
+on the RESISTANCE IS FEUDAL frame, first person held. `unittest` OK. Next:
+the shimmy (sideways at ladder pace), then the remaining test walls.
+
+**2026-12-06 - shimmy and shooting (Needs playtest).** The user accepted the
+up and down climb and reported two items. Shooting in third person while
+climbing pointed the gun up: the pose wrote the gun arm the sidearm owns;
+it now leaves ROT 13-15 to the game's aim while `climb_weapon_ready()`. The
+shimmy is built (host clip 72, four beats, distance-driven, backwards for
+left, eased against the climb by the last axis moved) at ladder pace. Lab:
+sideways 630/530 units/s, first person held, firing shows the arm out toward
+the shot. `unittest` OK (pack test now 24 clips). Not yet: the MINER 69ER and
+slot 10 walls; the shimmy's look judged in game.
+
+**2026-12-06 - shimmy examples.** The user confirmed the gun fix and found the
+shimmy too clinical and punchy, with too-small movements. `ttk_wall_climb.py`
+gained shimmy styles (step, beat windows, easing, pelvis sway with the chest
+taking some back, head look, arcs): A today (240), B long reach (320, light
+lean), C loose (300, overlapping beats, a slight overshoot and settle, sway,
+bigger arcs), D swing (340, long hand reaches, legs catching up late, most
+sway). All keep held limbs planted (under 0.5 units of drift). Animated at
+ladder pace in the design artifact for the user to choose; the game keeps A
+until then.
+
+**2026-12-06 - shimmy D (swing) in game (Needs playtest).** The user chose D.
+Built as the default style (340 steps). The lab then showed sideways steps
+refused at some stopping points: the native query checks hand matrices and
+the new pose can leave a hand reaching off the frame. The queries now run
+with the hands at the wall rest's hold. Lab: right 624-645, left up to 686
+units/s (stopping at the frame's corner), first person held. `unittest` OK.
+
+**2026-12-06 - closed out (Done).** User accepted. One wall climb for every
+climbable wall: up and down in the X frame at ladder pace (the ladder's
+rhythm, a wide grip, knees out and shins in), the swing shimmy (D) sideways,
+all driven by distance so the hands hold the frame; the gun arm left to the
+aim while armed; queries from the rest hold. Checks: `unittest` (OK, 2
+skipped), `check_jobs.py`, `check_repo.py`; framework patch unchanged.
+Follow-up filed: D35I3 (climb straight from the catch).
+
+### D35I3 - Climb straight from the catch
+
+**Status: Todo (backlog; user request 2026-12-06; not started). Dependencies:
+D35I2 (the new wall climb), D08J10 (ladder grab and catch, note 562).**
+
+Grabbing a ladder or a climbable wall has a noticeable pause before Duke can
+climb: after a running jump catch he takes the weight and only after a long
+wait does W start the climb. Wanted: the grab's thud stays, the wait after it
+becomes a fraction, so the catch runs on into the climb when the climb key is
+held, for every way onto them: a running jump, a standing jump, a grab from
+the floor; ladders, poles and walls alike.
+
+- Measure first: the catch clips (147, 148, 156, 210 on ladders; 147, 148,
+  155 on walls) and the time from the grab to the first climb step today,
+  per entry and per surface, in the lab.
+- Design (user direction): keep the initial grab and its thud; it is the
+  long wait after it, before the first climb step can start, that should
+  shrink to a fraction of today's. The climb then starts from the hold (the
+  pose blending into the D35I2 climb or the ladder climb); releasing W still
+  settles into the hang.
+- Keep: the D08J10 leg dangle below a high ladder bottom, D36S's corner
+  hand-off, Vanilla unchanged.
+- Start with its own design artifact (user request): flesh out exactly how
+  the catch-to-climb should work, entry by entry and surface by surface,
+  with measured timings, references and options to choose from, before any
+  code.
+
 ### D36S - First person drops to third person when a climb hits a corner
 
-**Status: Todo (backlog; high-priority bug, user report 2026-12-06; not
-investigated). Dependencies: D36H5 (first-person arm coverage).**
+**Status: Done, user-accepted 2026-12-06 (note 232). Dependencies: D36H5
+(first-person arm coverage).**
 
 Priority high. On RESISTANCE IS FEUDAL (level 7) room 16 at -2073 23053
 29549, facing 345 (landmark line `NAME 7 -2073 23053 29549 345`): climbing
@@ -3031,6 +3168,71 @@ Research first, before any change:
   (305, 306) first.
 - Report the cause and a proposed fix for the user to choose; no code until
   selected.
+
+**2026-12-06 - research: cause found (fix proposed, waits for the user's choice).**
+
+- The user's session log (2026-12-06, the landmark's `goto here` line) shows
+  the structure is a climbable wall (object `0x801d58fc`, type 882, type flags
+  `& 0x700 == 0x100`), not a plain ladder. The failing climbs went: catch 147
+  or 148, then 210 (climb transfer) and 207 (bottom hang), then the view
+  dropped; the second time Duke hung at 207 and third person stayed until the
+  user's `goto`.
+- Reproduced in the lab (`recomp/analysis/d36s/`, private card copy, player
+  files hash-checked): from the landmark facing 330, W + Space, then W + E:
+  catch 148 at the wall's corner, 210, 207, first person released with reason
+  `traversal` (not capable) and held in third person while Duke hangs; the
+  same climb from straight in front (facing 0, or from the user's earlier
+  spot) gives 148, 155, 199-203 and stays in first person.
+- Cause: `first_person_wall()` (`first_person.inc`) owns wall catches 147/148,
+  transfer 155 and 197-206, but not 207/210/211. Those are the ladder
+  family's bottom hang and climb transfer (D35E, note 227), owned only by
+  `first_person_ladder()` for plain ladders. A corner catch on a wall plays
+  them, nothing claims the presentation, and the eye falls back to the orbit.
+  Game-wide: any climbable wall caught this way, not this structure only.
+- Proposed fix: add 207, 210 and 211 to the wall's attached clips (same
+  object gate), check the 108 at 9/3 drop handoff from them, and run the
+  D35I wall lifecycle checks plus this corner route (first and third person,
+  60 and 180 Hz).
+
+**2026-12-06 - fixed (Needs playtest).** The user reproduced it again from
+`level 7; goto -2073 23053 29549 330` and recorded it
+(`research/screencaps/Video_2026-12-06_19-26-56.mp4`): Duke climbs the frame
+in third person after the corner catch; that session's log adds 211 and 208
+after 207, and the drop's 108 at 9/3 refused as unsupported-camera.
+`first_person_wall()` now owns 197-211 (was 197-206), so the corner catch and
+its hang, moves and drop stay in first person; the object gate is unchanged
+(walls only). Lab: the corner catch (148, 210, 207), a drop and the landing
+stay first person (`wall`, then `fall`, then `ground`) at 60 Hz and AUTO;
+the straight climb (148, 155, 199-203) unchanged. `unittest` OK. Not seen in
+the lab: 208, 209 and 211 on this wall (covered by the range); the player's
+180 Hz display.
+
+**2026-12-06 - the corner hang climbs (Needs playtest).** The user reported
+the climb felt slow and off. Measured on this frame (lab, 3 s of W): modern
+wall climb 353 units/s, the original's (`DNTTK_WALL_MOTION=original`) 301,
+but after a corner catch Duke stayed in the ladder family's hang 207 and
+barely moved (74 units, then none): the modern wall climb only drives the
+wall's clips 198-205 and a wall has no ladder climb to hand off to.
+`wall_climb_dispatch` now hands a wall's corner hang (207, 208, 209, 211,
+after the 210 transfer) to the wall idle 198, so the wall climb owns it
+(`wall_corner_handoffs`, `DNTTK_WALL_TRACE` logs each). Lab: the corner catch
+then climbs at 364 units/s with the wall strokes 199-203, first person held;
+third person shows the catch, then normal strokes, no visible snap. Climb
+speed itself is a separate question (the no-sped-up-animations rule).
+
+**2026-12-06 - ladder pace on walls (Needs playtest).** The user asked for
+wall climbing to match a normal ladder climb (it felt like the old slow ladder
+start fixed in D08J10). Ladder steps 188/189 climb about 700 units a second
+(note 562); the modern wall climb gave about 350. `wall_climb_dispatch` now
+uses twice the native step (`DNTTK_WALL_PACE` developer override), strokes at
+their native tempo, and a refused step retries at half size. Lab: 650-720
+units/s straight and after a corner catch, first person held; the full climb
+reaches the top and steps off (206); third person reads as a normal climb.
+`unittest` OK. Note 232 (D36S follow-up), the manual.
+
+**2026-12-06 - closed out (Done).** User accepted, with D35I2: first person
+holds through a wall's corner catch, and the corner hang hands over to the
+wall climb.
 
 ### D65 - Left hand meets the crossbow grip
 

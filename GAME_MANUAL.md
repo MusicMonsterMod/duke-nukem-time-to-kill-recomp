@@ -1685,6 +1685,11 @@ walls, including catches, mounts and exits. CONFIRM applies and saves it;
 With Modern controls, **W/S** climb up/down and **A/D** move left/right along
 the wall. Hold two directions to climb diagonally, at the same overall speed.
 Releasing stops promptly; changing direction does not wait for a full stroke.
+Duke climbs walls up and down as fast as he climbs ladders, hand over hand
+in a wide X with his hands holding the frame (D35I2), and a catch at a wall's
+corner settles straight into the climb (D36S). Sideways he swings along the
+frame at the same pace, long reaches with his hips swaying and his legs
+following.
 Mouse look is independent of the climbing direction. **Space** lets go.
 The wall's edges, ceiling limits, panel transfers and exits still constrain
 travel. At slot 10's upper limit, move left along the wall to reach its exit.

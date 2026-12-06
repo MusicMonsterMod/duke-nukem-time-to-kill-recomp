@@ -716,6 +716,10 @@ def write_host_pack(group, path):
     # written by ladder_grab.inc during the ground mount's step-in.
     import ttk_ladder_entry
     entries += ttk_ladder_entry.pack_entries(group)
+    # D35I2: the wall climb in the X frame at ladder pace (ttk_wall_climb.py),
+    # written by wall_climb_pose.inc by distance climbed.
+    import ttk_wall_climb
+    entries += ttk_wall_climb.pack_entries(group)
     # Padding after the last clip: the original stepper (0x80059db0) loops a
     # channel within the animation's own clip, so if it ever advanced a
     # host-driven channel it would walk on past the extra clips; with a weapon

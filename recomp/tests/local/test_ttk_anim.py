@@ -138,7 +138,7 @@ class OwnedDisc(unittest.TestCase):
             path = Path(tmp) / 'anim.pack'
             cw.write_host_pack(self.g, path)
             data = path.read_bytes()
-        self.assertEqual(struct.unpack_from('<I', data, 8)[0], 22)  # walk/idle, run, matching upper clips, one-hand pull-up, quick kick (D12E1), ladder step-in (D08J10), padding
+        self.assertEqual(struct.unpack_from('<I', data, 8)[0], 24)  # walk/idle, run, matching upper clips, one-hand pull-up, quick kick (D12E1), ladder step-in (D08J10), wall climb and shimmy (D35I2), padding
 
     def test_ladder_entry_legs(self):
         # D08J10: the ground mount's step-in legs. The right foot stays planted

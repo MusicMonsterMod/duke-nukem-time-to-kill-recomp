@@ -129,3 +129,78 @@ in the authorized MusicMonsterMod commit/push. Runtime patch re-export is
 unchanged; applying it to the clean pinned framework index reproduces all 51
 changed/new files. No pins changed. No post-acceptance gameplay edits, rebuilds
 or launches, and no player data touched. No next job started.
+
+## D36S follow-up (2026-12-06)
+
+- First person owns 197-211 on walls (was 197-206): a catch at a wall's
+  corner plays the ladder family's 210 transfer and 207 hang (with 208, 209,
+  211 from it); without them the eye fell back to the orbit (RESISTANCE IS
+  FEUDAL room 16, `level 7; goto -2073 23053 29549 330`).
+- That corner hang is handed to the wall idle 198 once the 210 transfer is
+  done, so the wall climb owns it (before, Duke hung in 207 and barely moved).
+- Ladder pace: the step is twice the native one (`wall_ladder_pace`; developer
+  `DNTTK_WALL_PACE`), about 700 units a second like the ladder steps 188/189
+  (note 562), was about 350. The strokes keep their native tempo. A refused
+  step retries at half size.
+- Lab (that frame): 650-720 units/s straight and from the corner, first person
+  held; the full climb reaches the top and exits (206) onto the platform.
+
+## D35I2: the new wall climb (2026-12-06, first build)
+
+One climb for every climbable wall (user decision: the same pace, look and
+clips everywhere, custom levels included). The up cycle is the ladder's two
+strokes 188/189 (rhythm and reach) posed in the wall's X frame by inverse
+kinematics, chosen with the user over three prototypes: hands about 230 out
+from the center and 40 higher, at the wall's depth (about 70 in front of the
+pelvis); knees flared with the feet tucked in at about 95, so each shin pushes
+down at an inward angle as in the game's strokes 202/203. The holding hand is
+locked where it took hold for its whole stroke (the ladder clip lets it creep
+24-43 units) and the released hand eases into its reach over 30% of the next
+stroke.
+
+- `recomp/tools/local/ttk_wall_climb.py` builds host clip 71 in
+  `ttk-anim.pack`: 32 keys spaced evenly over the cycle's 518-unit rise
+  (299 + 219), joints 0-16; `--render DIR` draws behind and side GIFs.
+- `wall_climb_dispatch` advances `wall_climb_phase` by the distance Duke
+  actually climbs; `wall_climb_pose.inc` writes the pose between the two
+  nearest keys at 0x800411b8 after every channel blend, eased in and out over
+  4 updates around the native mounts, catches and exits. The pose follows
+  distance, not time: the holding hand stays on the frame at any pace, the
+  pose waits when Duke stops, and the climb down is the cycle backwards.
+- Up and down at ladder pace (about 700 units/s); sideways keeps the wall's
+  own pace until its shimmy is built. Modernized with the modern wall motion
+  only; `DNTTK_WALL_MOTION=original` and Vanilla keep the native strokes.
+- Lab (RESISTANCE IS FEUDAL room 16): up 740, down 706 units/s; third person
+  shows the X frame on the frame; first person held, the reaching hand in
+  view.
+
+### The shimmy and shooting (2026-12-06)
+
+- Shimmy (host clip 72, `Shimmy` in `ttk_wall_climb.py`): four beats moving
+  right, lead hand, lead foot, trailing hand, trailing foot, each moving 240
+  units along the frame over its window of the cycle, hands arcing 35 off the
+  frame and feet lifting 70 between holds; body, head and the hands' and
+  feet's angles from the wall rest 198, every limb solved by IK in the X frame.
+  Each limb holds still between its moves; the furthest reach is about 300
+  from the center, inside Duke's 260-unit arm from a 100-unit shoulder. The
+  same clip played backwards moves left (the left hand then leads).
+- Runtime: `wall_climb_side_phase` follows the distance moved sideways;
+  the pose eases between the climb and the shimmy over 4 updates by the axis
+  Duke last moved (a diagonal climbs). Sideways at ladder pace
+  (`DNTTK_WALL_SIDE_PACE`, default 2.0). Lab: 630 right, 530 left.
+- Shooting: a sidearm out on the wall (D08J6A) owns the gun arm (ROT 13-15)
+  and climb_aim.inc aims it and turns the chest; the pose now leaves that arm
+  alone (before, the climb pose pointed the gun up the frame).
+- Shimmy style D (swing), chosen by the user from four (A today, B long
+  reach, C loose, D swing): 340-unit steps, hands sweeping over 60% of the
+  cycle with the legs catching up late, pelvis sway 13 degrees with the chest
+  taking 60% back, head leading 22 degrees, bigger arcs (`STYLES` in
+  `ttk_wall_climb.py`; `wall_climb_side_cycle` 340).
+- Queries from the rest hold: the native wall query checks the hands'
+  matrices, and with the new pose a hand could be reaching off the frame where
+  Duke stopped, so a sideways step was refused every tick (seen moving right
+  after a stop mid-stroke). While the pose is active the query runs with both
+  hands at the wall rest's hold (225 out, 250 above the pelvis, depth kept),
+  restored after (`WallQueryPose::rest_hands`). Lab: right 624-645, left 457-686
+  units/s, the left run stopping at the frame's corner.
+

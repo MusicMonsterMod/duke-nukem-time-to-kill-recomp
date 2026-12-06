@@ -1,5 +1,9 @@
 # Current status - 2026-10-04
 
+## 2026-12-06 - Accepted: D35I2 (the new wall climb) and D36S (first person through a wall's corner catch)
+
+User accepted. Done. Modernized: every climbable wall climbs with one new climb: up and down in a wide X at ladder pace (the ladder's rhythm, a wide grip, knees out with the shins pushing in), sideways with the swing shimmy, the pose driven by distance moved so the hands hold the frame at any pace (`ttk_wall_climb.py`, host clips 71/72 in `ttk-anim.pack`, `wall_climb_pose.inc`). First person holds through a corner catch (wall coverage 197-211) and the corner hang hands over to the climb; firing leaves the gun arm to the aim; the native queries run from the rest hold. Note 232. Follow-up: D35I3 (climb straight from the catch). Vanilla unchanged.
+
 ## 2026-12-06 - Accepted: D36Q (the time slip on every level end)
 
 User accepted. Done. Modernized: every level end shears a held picture into bands that slide apart, tinted time-travel blue, then black and the statistics (about 0.9 s); teleporter exits flare first; the kind is read from the game's own exit, never per level (note 622, AGENTS.md). If Duke is mid-line the level stays live until he finishes (up to 4 s), Duke able to look and shoot with his feet planted. New framework present shear with hold (exported). The slip is silent until the sound test page (D19AI; leading contender 0x7005). Follow-ups: D36R, D61Y; backlog filed in the session: D57Q, D08Q12, D08Z12, D08A55, D36S, D17BW.

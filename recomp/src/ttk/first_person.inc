@@ -180,7 +180,11 @@ static bool first_person_wall() {
     if(mode==8 && (prev==3 || prev==8) && (a==197 || a==206))return true;
     if((object_type_flags(psx_mod_read_word(player+0x17c))&0x700u)!=0x100u)return false;
     if(mode==8 && prev==0 && a==197)return true;
-    return climb_state_early() && (a==147 || a==148 || a==155 || (a>=197 && a<=206));
+    // D36S: a catch at a wall's corner plays the ladder family's clips (210
+    // transfer, 207 bottom hang, 208/209 and 211 moves from it; note 227) on
+    // the wall; without them the eye fell back to the orbit (RESISTANCE IS
+    // FEUDAL room 16).
+    return climb_state_early() && (a==147 || a==148 || a==155 || (a>=197 && a<=211));
 }
 // D35H: the D35G eye already covers overhead hangs. Split their setting
 // by the attached object's climbable flags; crates and bare ledges stay Mantle.

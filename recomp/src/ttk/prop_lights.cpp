@@ -28,6 +28,7 @@
 #include "prop_lights.h"
 #include "ttk_register.h"
 #include "prop_state.h"
+#include "teleport_pads.h"   // D36P
 #include "near_clip.h"
 #include "duke_flicker.h"
 #include "live_env.h"
@@ -286,6 +287,7 @@ int kind_of(uint32_t mesh) {
     if(delorean_mesh(mesh)) return prop_light_delorean;   // D57B
     if(atomic_mesh(mesh)) return prop_light_atomic;   // D57N
     if(powerup_of(mesh)>=0) return prop_light_powerup;   // D56B
+    if(mesh && model_of_type(teleport_pad_type)==mesh) return prop_light_teleporter;   // D36P
     if(neon_bar_mesh(mesh)) return prop_light_neon_bar;   // D57J
     if(canopy_mesh(mesh)) return prop_light_canopy;
     if(club_bar_mesh(mesh)) return prop_light_club_bar;
@@ -680,6 +682,19 @@ Tune crystal_red{{1.00f,0.09f,0.36f},1.0f,1791},crystal_blue{{0.26f,0.19f,1.00f}
 // DNTTK_POWERUP_HALO="size level").
 Tune powerup_light[3]={{{1.00f,0.80f,0.25f},1.2f,1700},{{0.55f,0.42f,1.00f},1.2f,1700},{{1.00f,0.38f,0.52f},1.2f,1700}};
 float powerup_halo[2]={760,110};
+// D36P: teleporter pads, lit just above the disc (up is -y), and the glow
+// over the disc (developer DNTTK_PROP_LIGHT_TELEPORTER, DNTTK_TELEPORTER_HALO="size level y").
+Tune pad_light{{0.30f,0.58f,1.35f},1.15f,2400};
+float pad_halo[3]={900,120,-60};
+constexpr float pad_lift=140;
+// The wide halo of the leak and halo looks (teleport_pads.h; developer
+// DNTTK_PAD_HALO_WIDE="width level y").
+float pad_halo_wide[3]={1700,150,-20};
+// The leak look's light pool: a flat ring of light lying on the pad (half
+// width, level, height in model units; DNTTK_PAD_POOL="half level y"; the
+// ring's peak sits at 0.61 of the half width,
+// the disc's edge, 641 units, for the 1050 default).
+float pad_pool[3]={1050,150,-22};
 // kind1: the coins are kind 1 objects (the atomic health is a kind 4 pickup).
 struct PickupLight {uint16_t type;const Tune* tune;float lift;bool kind1=false;};
 const PickupLight pickup_lights[]={{581,&atomic_light,260},{1047,&powerup_light[0],0,true},{1045,&powerup_light[1],0,true},{1046,&powerup_light[2],0,true}};
@@ -735,7 +750,8 @@ struct Emitter {double p[3];const Tune* tune;bool fire;uint32_t seed;uint32_t ro
                float train_k=-1;   // D41AA: a train light's level this image (-1: not a train light)
                int lamp=0;bool apartment=false,dark=false;   // D57L: table lamp / hanging lamp kind; in an apartment room; its room switched off
                bool steady=false;   // D57B: no flicker, and not an electric fixture of its room
-               bool lava=false;};   // D57A: a pool of lava (lava_level)
+               bool lava=false;   // D57A: a pool of lava (lava_level)
+               bool pad=false;};  // D36P: a teleporter pad (lit while usable, teleport_pads.h)
 uint64_t scan_sig=0;   // the level the emitters were found on (prop_state.h)
 std::vector<Emitter> emitters;
 uint32_t scan_level=~0u,scan_frame=0,frames=0,vis_ms=0,scan_loads=~0u;
@@ -752,6 +768,8 @@ std::vector<Emitter> pickups;
 uint32_t pickup_frame=0;
 // D57F: crystals away from their first holder, rescanned with the pickups.
 std::vector<Emitter> crystals;
+// D36P: teleporter pads, rescanned with the pickups (level object table).
+std::vector<Emitter> pads;
 // D56: a pickup's slow throb, about 0.8..1.0 (1.4 s a breath).
 float pickup_level(uint32_t ms,uint32_t seed) {
     return 0.90f+0.10f*std::sin((float)(ms/1000.0*2*pi/1.4+(seed&255)*0.1));
@@ -1341,6 +1359,20 @@ void scan_pickups() {
         std::fprintf(stderr,"[TTK prop light] level %u: %zu glowing pickups\n",scan_level,found.size());
     pickups.swap(found);
 }
+// D36P: every teleporter pad in the level object table.
+void scan_pads() {
+    std::vector<Emitter> found;
+    for(uint32_t i=0;i<64;++i) {
+        const uint32_t o=psx_mod_read_word(0x800d2550u+4*i);
+        if(o<0x80010000u || o>0x801fff00u || (o&3) || psx_mod_read_half(o+0x2c)!=teleport_pad_type) continue;
+        Emitter e{};e.room=psx_mod_read_byte(o+0x2e);e.seed=o;e.ref=prop_ref(o);e.tune=&pad_light;e.pad=true;
+        for(int c=0;c<3;++c) e.p[c]=e.ref.p[c];
+        e.p[1]-=pad_lift;
+        for(const Emitter& old:pads) if(old.ref.o==o) e.vis=old.vis;
+        found.push_back(e);
+    }
+    pads.swap(found);
+}
 // D57F: every crystal seated in a crystal holder (linked in a room; one in
 // Duke's hand is in no room) where no level lamp is bound to it.
 void scan_crystals() {
@@ -1450,7 +1482,7 @@ void train_update() {
 }
 void composition_hook(CPUState*,uint32_t) {
     if(psx_mod_replay_active()) return;
-    if(!input_modernized()) {emitters.clear();pickups.clear();crystals.clear();lava.clear();lava_level_seen=~0u;scan_level=~0u;train.o=0;train_mesh_now.store(0);return;}   // Vanilla: nothing
+    if(!input_modernized()) {emitters.clear();pickups.clear();crystals.clear();pads.clear();lava.clear();lava_level_seen=~0u;scan_level=~0u;train.o=0;train_mesh_now.store(0);return;}   // Vanilla: nothing
     if(!glow_flip_block) {   // D57N: before any redraw worker is forked
         glow_flip_block=psx_mod_alloc_guest_memory(glow_flip_block_size,16);
         if(glow_flip_block) {psx_mod_write_word(glow_flip_block,~0u);psx_mod_write_word(glow_flip_block+4,0);}
@@ -1467,7 +1499,7 @@ void composition_hook(CPUState*,uint32_t) {
     const bool rescan=level!=scan_level || loads!=scan_loads;
     if(rescan) train.state=~0u;   // D41AA: a load: no start or impact from the jump
     if(rescan || frames-scan_frame>300 || (cages_pending && frames-scan_frame>=10)) {scan_level=level;scan_loads=loads;scan_frame=frames;scan_props();}
-    if(rescan || frames-pickup_frame>=10) {pickup_frame=frames;if(rescan) {pickups.clear();crystals.clear();}scan_pickups();scan_crystals();}
+    if(rescan || frames-pickup_frame>=10) {pickup_frame=frames;if(rescan) {pickups.clear();crystals.clear();pads.clear();}scan_pickups();scan_crystals();scan_pads();}
     if(barricades) blink_update();
     train_update();
     // D57A: lava, once a level and after each load, once the level's VRAM
@@ -1476,7 +1508,7 @@ void composition_hook(CPUState*,uint32_t) {
     if(lava_pending && lava_tries<40 && frames-lava_frame>=30) {lava_frame=frames;++lava_tries;scan_lava();}
 }
 unsigned publish(PSXModLight* out,unsigned room,bool (*shown)(uint32_t)) {
-    if(!room || (emitters.empty() && pickups.empty() && crystals.empty() && lava.empty() && !train.o) || !prop_lights_enabled.load(std::memory_order_relaxed) || !input_modernized()) return 0;
+    if(!room || (emitters.empty() && pickups.empty() && crystals.empty() && lava.empty() && pads.empty() && !train.o) || !prop_lights_enabled.load(std::memory_order_relaxed) || !input_modernized()) return 0;
     const uint32_t pl=players+psx_mod_read_word(player_index)%2*0x8a4u;
     const double duke[3]={(double)(int32_t)psx_mod_read_word(pl+4),(double)(int32_t)psx_mod_read_word(pl+8),(double)(int32_t)psx_mod_read_word(pl+12)};
     const uint32_t ms=now_ms();
@@ -1549,6 +1581,7 @@ unsigned publish(PSXModLight* out,unsigned room,bool (*shown)(uint32_t)) {
     if(prop_pickups_enabled.load(std::memory_order_relaxed)) for(Emitter& e:pickups) consider(e);
     if(prop_crystals_enabled.load(std::memory_order_relaxed)) for(Emitter& e:crystals) consider(e);
     if(lava_lights_enabled.load(std::memory_order_relaxed)) for(Emitter& e:lava) consider(e);   // D57A
+    for(Emitter& e:pads) if(teleport_pad_usable(e.ref.o)) consider(e);   // D36P: dark until usable
     std::sort(near.begin(),near.end(),[](const Near& a,const Near& b){return a.d<b.d;});
     // D57A: the nearest lava_max pools only; the last fades toward the next one's distance.
     double lava_d[8];unsigned lava_n=0;
@@ -1578,7 +1611,7 @@ unsigned publish(PSXModLight* out,unsigned room,bool (*shown)(uint32_t)) {
             k*=on;   // dark: published at 0, so the light list does not change with the blink
         } else if(e.train_k>=0) k*=e.train_k;
         else
-        k*=e.lava?lava_level(ms,e.seed)*lava_k:e.portal?portal_breath(ms):e.crystal||e.cage||e.steady?1.0f:e.pickup?pickup_level(ms,e.seed):e.fire?prop_fire_level(ms,e.seed):prop_candle_level(ms,e.seed);   // D57F: steady, as its sign lamp
+        k*=e.pad?teleport_pad_shimmer(ms)*(1.0f+1.6f*teleport_pad_flare(e.ref.o,ms)):e.lava?lava_level(ms,e.seed)*lava_k:e.portal?portal_breath(ms):e.crystal||e.cage||e.steady?1.0f:e.pickup?pickup_level(ms,e.seed):e.fire?prop_fire_level(ms,e.seed):prop_candle_level(ms,e.seed);   // D57F: steady, as its sign lamp
         if(!e.standing) k*=prop_dying_level((ms-e.broke_ms)/34u,e.seed);
         PSXModLight& l=out[n++];
         l.x=(float)e.p[0];l.y=(float)e.p[1];l.z=(float)e.p[2];l.radius=tune->radius;
@@ -1792,6 +1825,26 @@ unsigned glows(uint32_t mesh,int kind,PropGlow* out,unsigned max) {
         const float k=pickup_level(ms,mesh)*powerup_halo[1]/(top>0?top:1);
         if(n<max) out[n++]=billboard(0,0,0,powerup_halo[0],powerup_halo[0],0.5f,0,prop_white_halo_u,0,prop_white_halo_w,prop_white_halo_h,
                                      k*c.rgb[0],k*c.rgb[1],k*c.rgb[2]);
+    } else if(kind==prop_light_teleporter) {
+        // D36P: a soft blue glow over the disc, shimmering with the pad's
+        // light while it is usable (the pad drawn: near_clip's prop_glow_object).
+        if(!prop_glow_object || !teleport_pad_usable(prop_glow_object)) return 0;
+        const float top=std::max(pad_light.rgb[0],std::max(pad_light.rgb[1],pad_light.rgb[2]));
+        const float k=teleport_pad_shimmer(ms)*(1.0f+1.6f*teleport_pad_flare(prop_glow_object,ms))*pad_halo[1]/(top>0?top:1);
+        if(teleport_pad_style.load(std::memory_order_relaxed)==teleport_pad_style_leak && n<max) {
+            // A pool of the disc's light lying on the pad: brightest over the
+            // disc's edge, fading out across the bevel onto the floor.
+            const float h=pad_pool[0],y=pad_pool[2],kp=(0.35f+0.65f*teleport_pad_beat(ms))*(1.0f+1.6f*teleport_pad_flare(prop_glow_object,ms))*pad_pool[1]/(top>0?top:1);
+            const float c4[4][3]={{-h,y,-h},{h,y,-h},{-h,y,h},{h,y,h}};
+            out[n]=quad(c4,prop_pad_ring_u,0,prop_pad_ring_w,prop_pad_ring_h,kp*pad_light.rgb[0],kp*pad_light.rgb[1],kp*pad_light.rgb[2]);
+            out[n++].on_prop=true;   // after the pad's own faces, which it lies on
+        }
+        const int style=teleport_pad_style.load(std::memory_order_relaxed);
+        const bool wide=style==teleport_pad_style_halo || style==teleport_pad_style_leak;   // leak: with C's wide halo
+        const float* hh=wide?pad_halo_wide:pad_halo;
+        const float kw=k*hh[1]/pad_halo[1];
+        if(n<max) out[n++]=billboard(0,hh[2],0,hh[0],hh[0]*0.55f,0.5f,0,prop_white_halo_u,0,prop_white_halo_w,prop_white_halo_h,
+                                     kw*pad_light.rgb[0],kw*pad_light.rgb[1],kw*pad_light.rgb[2]);
     } else if(kind==prop_light_delorean && max>=3) {
         // D57B: a warm-white glow on each pair of headlamps, an orange one on the vents.
         for(const float* a:delorean_lamp_at)
@@ -1863,6 +1916,13 @@ void paint(uint16_t* bank) {
         const float along=std::pow(1-ny,1.6f)*smooth(0.0f,0.08f,ny);
         const float g=std::max(0.0f,across/(1-std::exp(-4.0f))*along);
         bank[(size_t)y*1024+base+prop_beam_u+x]=texel(g,g,g);
+    }
+    // D36P: the pad's light pool ring.
+    for(int y=0;y<prop_pad_ring_h;++y) for(int x=0;x<prop_pad_ring_w;++x) {
+        const float dx=(x+0.5f)/prop_pad_ring_w*2-1,dy=(y+0.5f)/prop_pad_ring_h*2-1,r=std::sqrt(dx*dx+dy*dy),e=prop_pad_ring_edge;
+        const float inner=0.18f+0.82f*smooth(e-0.10f,e,r);
+        const float outer=r<=e ? 1.0f : std::pow(std::max(0.0f,1-(r-e)/(1-e)),1.8f);
+        bank[(size_t)y*1024+base+prop_pad_ring_u+x]=texel(inner*outer,inner*outer,inner*outer);
     }
     // Embers: red-orange, hottest along the bottom, soft at the sides,
     // brighter in uneven clumps.
@@ -1937,6 +1997,11 @@ TTK_REGISTER(register_ttk_prop_lights, TTK_RANK_PROP_LIGHTS) {
     ttk::tune("DNTTK_PROP_LIGHT_DOUBLE_DUKE",ttk::powerup_light[2]);
     if(const char* e=std::getenv("DNTTK_POWERUP_HALO")) std::sscanf(e,"%f %f",&ttk::powerup_halo[0],&ttk::powerup_halo[1]);
     ttk::tune("DNTTK_PROP_LIGHT_RING",ttk::ring_light);
+    ttk::tune("DNTTK_PROP_LIGHT_TELEPORTER",ttk::pad_light);   // D36P
+    if(const char* e=std::getenv("DNTTK_TELEPORTER_HALO")) std::sscanf(e,"%f %f %f",&ttk::pad_halo[0],&ttk::pad_halo[1],&ttk::pad_halo[2]);
+    if(const char* e=std::getenv("DNTTK_PAD_POOL")) std::sscanf(e,"%f %f %f",&ttk::pad_pool[0],&ttk::pad_pool[1],&ttk::pad_pool[2]);
+    if(const char* e=std::getenv("DNTTK_PAD_HALO_WIDE")) std::sscanf(e,"%f %f %f",&ttk::pad_halo_wide[0],&ttk::pad_halo_wide[1],&ttk::pad_halo_wide[2]);
+    if(const char* e=std::getenv("DNTTK_PAD_STYLE")) for(int i=0;i<ttk::teleport_pad_styles;++i) if(!std::strcmp(e,ttk::teleport_pad_style_name[i])) ttk::teleport_pad_style.store(i);
     ttk::tune("DNTTK_PROP_LIGHT_RING_FILL",ttk::ring_fill);
     ttk::tune("DNTTK_PROP_LIGHT_PORTAL",ttk::portal_light);
     ttk::tune("DNTTK_PROP_LIGHT_CRYSTAL_RED",ttk::crystal_red);

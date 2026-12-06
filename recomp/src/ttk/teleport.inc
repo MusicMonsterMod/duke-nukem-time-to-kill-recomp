@@ -1,0 +1,174 @@
+// D36P: one short teleport for every trigger, Duke 3D's feel (Modernized;
+// Vanilla keeps the game's own beam and exit hold). Note 620.
+//
+// The game sends every teleport through its beam (0x80099614(actor, dir):
+// dir 1 out, 0 in; record at actor+0x1e0, updated by 0x800996f4 from Duke's
+// class 2 and class 5 updates while player word bit 0x20000000 is set) and
+// every level end through the exit state 0x800c5684 (state 7 counts the word
+// 0x800dd820 down in milliseconds, then end code 4 and the statistics).
+//
+// - Departure: the beam's two ends separate (rec+8 down, rec+0x18 up, 3 x the
+//   frame delta each per tick, phase 1 until 1201 apart) and the glow fades
+//   Duke's light (+0x1b, 4 x the delta) tp_speed times faster. The pad
+//   handler moves Duke as soon as the bit clears.
+// - Arrival: the first update runs (the beam sound at Duke, sparks, the two
+//   blue glows, which fade on their own), then the beam ends at once: Duke is
+//   visible at his normal light and in control (Duke 3D never locks input).
+// - The flash (screen_flash.cpp teleport_flash_*): a quick rise on departure,
+//   falls away on arrival; an exit holds white until the statistics screen,
+//   then fades over it (exit option 2). The exit countdown is cut to
+//   tp_exit_hold_ms so the statistics come right after the flash.
+// - Pads read as live (teleport_pads.h; lights and glows in prop_lights.cpp).
+// - Portal exits keep first person (pivot(): the game points the camera's
+//   look target at its portal copy of Duke's pivot, 0x800dd808).
+
+constexpr uint32_t tp_exit_state=0x800c5684,tp_exit_timer=0x800dd820,tp_portal_pivot=0x800dd808;
+constexpr int tp_speed=8;              // departure beam: 0.8 s becomes about 0.15 s
+constexpr int32_t tp_exit_hold_ms=330; // flash peak, a short white hold, then the statistics
+static uint64_t tp_fast_out,tp_fast_in,tp_exit_cuts,tp_beams_out,tp_beams_in;
+static uint8_t tp_last_exit_state;
+static bool teleport_modern() {
+    return input_modernized() && !psx_mod_replay_active() && !g_precise_mode && !g_ls_mode;
+}
+static uint32_t teleport_record(uint32_t actor) {
+    const uint32_t rec=psx_mod_read_word(actor+0x1e0);
+    return rec>=0x800dd9f0u && rec<0x800dd9f0u+6*0x2c && !((rec-0x800dd9f0u)%0x2c) ? rec : 0;
+}
+// 0x80099614 entry: a beam starts on an actor.
+static void teleport_beam_start(CPUState* cpu) {
+    if(cpu->gpr[4]!=player || !teleport_modern()) return;
+    if(cpu->gpr[5]) {++tp_beams_out;teleport_flash_depart();}
+    else ++tp_beams_in;
+}
+// 0x800996f4 entry: one beam update (a0 the actor).
+static void teleport_beam_update(CPUState* cpu) {
+    if(cpu->gpr[4]!=player || !teleport_modern()) return;
+    const uint32_t rec=teleport_record(player);
+    if(!rec || !(psx_mod_read_word(player)&0x20000000u)) return;
+    const uint16_t flags=psx_mod_read_half(rec);
+    const int16_t phase=(int16_t)psx_mod_read_half(rec+2);
+    const int32_t delta=(int32_t)psx_mod_read_word(0x800d21fc);
+    if(delta<=0 || delta>100) return;
+    if(flags&0x8000) {
+        // Out: run the column and the glow tp_speed times as fast (the game's
+        // own step is added once by the update itself).
+        if(phase==1) {
+            const int32_t extra=(tp_speed-1)*3*delta;
+            psx_mod_write_word(rec+8,(uint32_t)((int32_t)psx_mod_read_word(rec+8)-extra));
+            psx_mod_write_word(rec+0x18,(uint32_t)((int32_t)psx_mod_read_word(rec+0x18)+extra));
+        }
+        if(flags&2) {
+            const int light=psx_mod_read_byte(player+0x1b),step=(tp_speed-1)*4*delta;
+            // Leave one game step for the update, which ends the beam at 0.
+            psx_mod_write_byte(player+0x1b,(uint8_t)std::max(std::min(light,4*delta),light-step));
+        }
+        ++tp_fast_out;
+        return;
+    }
+    // In: the first update (phase 0) has played the sound, the sparks and the
+    // glows; from the next one Duke is simply there.
+    if(phase<1) return;
+    const uint32_t desc=psx_mod_read_word(player+0x48);
+    const uint8_t light=desc>=0x80010000u && desc<0x801fff00u ? psx_mod_read_byte(desc+5) : psx_mod_read_byte(player+0x1b);
+    psx_mod_write_byte(player+0x1b,light);
+    psx_mod_write_word(player,psx_mod_read_word(player)&~(0x20000000u|0x10000u|0x40u));
+    psx_mod_write_half(rec+2,2);psx_mod_write_half(rec,(uint16_t)(flags|2));
+    teleport_flash_arrive();
+    ++tp_fast_in;
+}
+// Pads that read as live (teleport_pads.h): each pad's own light (+0x1b,
+// the game's object light, which colors its metal frame) keeps the level's
+// value while usable (the shimmer is added at the draw, near_clip.cpp) and
+// is near dark while not.
+// The value the level gave it is the base (kept per object table slot).
+static uint32_t tp_pad_obj[64];static uint8_t tp_pad_base[64];static bool tp_pad_was[64];
+static uint64_t tp_pad_flares;
+// A pad that turns usable while the level runs flares (teleport_pads.h);
+// one usable from its first frame (level start, a load) does not.
+static void teleport_pad_flare_start(uint32_t o,uint32_t ms) {
+    unsigned slot=0;uint32_t oldest=0;
+    for(unsigned i=0;i<teleport_pad_flare_slots;++i) {
+        const uint32_t at=teleport_pad_flare_at[i].load(std::memory_order_relaxed);
+        if(teleport_pad_flare_obj[i].load(std::memory_order_relaxed)==o) {slot=i;break;}
+        if(i==0 || ms-at>oldest) {oldest=ms-at;slot=i;}
+    }
+    teleport_pad_flare_at[slot].store(ms,std::memory_order_relaxed);teleport_pad_flare_obj[slot].store(o,std::memory_order_relaxed);
+    ++tp_pad_flares;
+}
+static uint64_t tp_pad_frames;
+static void teleport_pads_frame() {
+    const uint32_t ms=ttk_draw_clock_ms();   // the draws' clock (flares, shimmer)
+    for(uint32_t i=0;i<64;++i) {
+        const uint32_t o=psx_mod_read_word(0x800d2550u+4*i);
+        if(o<0x80010000u || o>0x801fff00u || (o&3) || psx_mod_read_half(o+0x2c)!=teleport_pad_type) {tp_pad_obj[i]=0;continue;}
+        const bool usable=teleport_pad_usable(o);
+        if(tp_pad_obj[i]!=o) {tp_pad_obj[i]=o;tp_pad_base[i]=psx_mod_read_byte(o+0x1b);tp_pad_was[i]=usable;}
+        if(usable && !tp_pad_was[i]) teleport_pad_flare_start(o,ms);
+        tp_pad_was[i]=usable;
+        // Usable: the level's value (the frame's pulse is added at the
+        // draw, on the disc's clock); not usable: near dark.
+        const int base=tp_pad_base[i];
+        const int v=usable ? base : base/6;
+        psx_mod_write_byte(o+0x1b,(uint8_t)std::clamp(v,0,255));
+    }
+    ++tp_pad_frames;
+}
+// Main loop, every game frame in play (0x8002e850 from 0x800265d4): the exit.
+static void teleport_frame() {
+    if(!teleport_modern() || psx_mod_read_half(0x800bcbb0)!=1) {tp_last_exit_state=0;return;}
+    teleport_pads_frame();
+    const uint8_t s=psx_mod_read_byte(tp_exit_state);
+    if(s==7 && tp_last_exit_state!=7) {
+        // An exit's countdown just started (5000 ms, or 2000 after a portal
+        // beam): the flash holds white and the statistics follow shortly.
+        const int32_t left=(int32_t)psx_mod_read_word(tp_exit_timer);
+        if(left>tp_exit_hold_ms) {psx_mod_write_word(tp_exit_timer,(uint32_t)tp_exit_hold_ms);++tp_exit_cuts;}
+        teleport_flash_exit();
+    }
+    tp_last_exit_state=s;
+}
+// pivot() (modern_controls.cpp): during a portal exit the game looks at its
+// copy of Duke's pivot at the portal; first person stays on Duke.
+static bool teleport_portal_look() {
+    const uint8_t s=psx_mod_read_byte(tp_exit_state);
+    return input_modernized() && (s==2 || s==7) && psx_mod_read_word(camera+0x4c)==tp_portal_pivot &&
+        input_snapshot(Context::Gameplay).first_person;
+}
+static const char* teleport_debug_json() {
+    static char text[400];
+    std::snprintf(text,sizeof text,"{\"beams_out\":%llu,\"beams_in\":%llu,\"fast_out\":%llu,\"fast_in\":%llu,\"exit_cuts\":%llu,\"pad_frames\":%llu,\"pad_flares\":%llu,\"exit_state\":%u,\"exit_timer\":%d,\"hold\":%d,\"style\":%d,\"draws\":%u,\"drawn\":%d,\"flash\":%s}",
+        (unsigned long long)tp_beams_out,(unsigned long long)tp_beams_in,(unsigned long long)tp_fast_out,(unsigned long long)tp_fast_in,
+        (unsigned long long)tp_exit_cuts,(unsigned long long)tp_pad_frames,(unsigned long long)tp_pad_flares,psx_mod_read_byte(tp_exit_state),(int32_t)psx_mod_read_word(tp_exit_timer),
+        teleport_pad_hold.load(),teleport_pad_style.load(),teleport_pad_draws.load(),teleport_pad_drawn_palette.load(),teleport_flash_json());
+    return text;
+}
+// D36P console: "pad" (state), "pad look ours|original" (the disc's palettes),
+// "pad spin <degrees a second>" (0 holds the disc still). Session only.
+bool pad_console_command(const char* line,void (*say)(const char*),bool& close) {
+    if(std::strcmp(line,"pad") && std::strncmp(line,"pad ",4)) return false;
+    close=false;
+    const char* a=line[3]?line+4:"";
+    char reply[160];
+    if(!std::strcmp(a,"look ours")) teleport_pad_ours.store(true);
+    else if(!std::strcmp(a,"look original")) teleport_pad_ours.store(false);
+    else if(!std::strncmp(a,"spin ",5)) {
+        char* end=nullptr;const double v=std::strtod(a+5,&end);
+        if(!end || *end || !std::isfinite(v) || v<-720 || v>720) {say("Usage: pad spin <degrees a second, -720..720> (0 holds the disc still)");return true;}
+        teleport_pad_spin.store((float)v);
+    } else if(!std::strncmp(a,"hold ",5)) {
+        const char* v=a+5;
+        if(!std::strcmp(v,"off")) teleport_pad_hold.store(-1);
+        else if(v[0]>='0' && v[0]<='3' && !v[1]) teleport_pad_hold.store(v[0]-'0');
+        else {say("Usage: pad hold 0..3|off");return true;}
+        close=true;
+    } else if(!std::strncmp(a,"style ",6)) {
+        int s=-1;for(int i=0;i<teleport_pad_styles;++i) if(!std::strcmp(a+6,teleport_pad_style_name[i])) s=i;
+        if(s<0) {say("Usage: pad style frame|leak|halo|disc");return true;}
+        teleport_pad_style.store(s);
+        close=true;   // back to play, so the look shows at once
+    } else if(*a) {say("Usage: pad | pad look ours|original | pad spin <degrees a second> | pad style frame|leak|halo|disc");return true;}
+    std::snprintf(reply,sizeof reply,"Teleporter pads: %s disc palettes, style %s, spin %.0f degrees a second (session only)",
+        teleport_pad_ours.load()?"our":"the original",teleport_pad_style_name[teleport_pad_style.load()],teleport_pad_spin.load());
+    say(reply);return true;
+}
+

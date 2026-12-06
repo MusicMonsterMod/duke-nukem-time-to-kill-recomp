@@ -86,6 +86,7 @@ const Command table[]={
     {"crouchscan","",0,1,"crouchscan [radius [step]]","Crouch hull scan"},
     // first_person.inc, console_idle.inc, ladder_armed_hang.inc
     {"fov","default",0,1,"fov [60..120|default]","First-person field of view"},
+    {"pad","look ours original spin style frame leak halo disc hold off",0,1,"pad [look ours|original] [spin DEG] [style frame|leak|halo|disc]","Teleporter pads: our disc or the original, disc spin, look studies (D36P)"},
     {"fpidle","inspect heft rest pose off",0,1,"fpidle [inspect|heft|rest]","First-person idle gesture"},
     {"fpgrip","off",0,6,"fpgrip ox oy oz [pitch yaw roll] | off","Shotgun or Crossbow support grip (developer)"},
     {"hangpose","hang side pull off tune",0,1,"hangpose [1|2|3|off]","Armed ladder hang pose (hangpose tune ...)"},
@@ -430,7 +431,7 @@ const Section sections[]={
     {"SPAWN","spawn items enemies"},
     {"GAME","option renderer palfrom fps"},
     {"CONSOLE","help history clear quit"},
-    {"WORLD LABS","warp farhits earthquake light chainsound lamp sfx"},
+    {"WORLD LABS","warp farhits earthquake light chainsound lamp sfx pad"},
     {"AIM LABS","autoaim pointblank shotview shootseen roundfollow beamfollow beamanim boltlaunch boltbarrel testmove"},
     {"DUKE LABS","fov fpidle fpgrip hangpose crouchstand crouchwalk crouchscan"},
     {"RENDER LABS","redrawonly hostvis smoothquads"},

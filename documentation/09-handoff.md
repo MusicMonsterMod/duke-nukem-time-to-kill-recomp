@@ -1,5 +1,9 @@
 # Next-session handoff
 
+## 2026-12-06 - Accepted: D36P (teleporters and level exits)
+
+User accepted. Done. One short teleport for every trigger, exit option 2 (flash, short white hold, statistics), portal exits in first person; pads owned through their palettes, the chosen look the disc's light spilling onto the frame and floor (a ring lying on the pad, drawn just after the pad's own faces) under a wide halo. Note 620. Follow-ups: D43A, and the backlog filed in the session (D20M, D17BU, D57P, D71).
+
 ## 2026-12-05 - Accepted: D22H8 (HOG HEAVEN atomic health moved to the jetpack ledge)
 
 User accepted. Done. The level file rests room 1's atomic health (row 417) on the lava pit floor, inside the lava's damage volume and beyond any live reach (the 600-high pickup box never clears the lava; a jetpack hover dies). Modernized moves it onto the hidden jetpack ledge of the same room, (-31744, 3503, -59200), through `pickup_nudge.inc` (D08A41's placed-item move, now with an optional height offset). Vanilla unchanged.

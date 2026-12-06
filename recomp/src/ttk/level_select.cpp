@@ -191,6 +191,7 @@ bool level_console_command(const char* line, void (*say)(const char*), bool& clo
     if(beat_console_command(line,say,close))return true;
     if(crouch_console_command(line,say,close))return true;
     if(fov_console_command(line,say,close))return true;
+    if(pad_console_command(line,say,close))return true; // D36P
     if(fp_idle_console_command(line,say,close))return true; // D53G
     if(fp_grip_console_command(line,say,close))return true; // D36N
     if(armed_hang_console_command(line,say,close))return true; // D08J11

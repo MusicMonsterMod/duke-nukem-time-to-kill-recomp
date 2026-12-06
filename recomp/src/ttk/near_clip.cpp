@@ -48,6 +48,7 @@
 #include "security_monitor.h"
 #include "lamp_bake_map.h"
 #include "prop_lights.h"
+#include "teleport_pads.h"   // D36P
 #include "bio_mask_mesh.h"
 #include "bio_mask_atlas.h"
 #include "pgxp.h"
@@ -3033,7 +3034,7 @@ void prop_glows(Frame& f,uint32_t mesh,int kind) {
         // the faces nearer than the center were painted after it, unglowed,
         // and as Duke stepped they crossed that slot: a dark rim face blinked
         // in the glowing coin, most when the coin turned edge-on.
-        if(kind==prop_light_powerup && f.glow_slot>=0) {p.native_order=true;p.native_slot=f.glow_slot;}
+        if((kind==prop_light_powerup || q.on_prop) && f.glow_slot>=0) {p.native_order=true;p.native_slot=f.glow_slot;}
         draw(f,p);++prop_glow_quads;
     }
 }
@@ -3376,6 +3377,47 @@ void object(CPUState* cpu) {
     // D57F: a prop whose game light is too bright (the time machine's top).
     const int prop_kind=prop_light_kind && !viewmodel ? prop_light_kind(mesh) : 0;
     const float prop_tone=prop_kind && prop_light_tone ? prop_light_tone(prop_kind) : 1.0f;
+    // D36P: a teleporter pad (the drawn object, found in the draw's
+    // registers by its model +0x44): its disc reads one of our palettes,
+    // Duke 3D's shimmer while usable, smoked glass while not, and may spin.
+    int pad_palette=-1;double pad_turn=0;
+    float pad_frame=1.0f;uint16_t pad_clut_a=0;bool frame_style=false,leak_style=false;float pad_vs[64]={};float pad_beat=0;
+    if(prop_kind==prop_light_teleporter && prop_light_visuals && prop_light_visuals() && teleport_pad_ours.load(std::memory_order_relaxed)) {
+        uint32_t pad=0;
+        for(int r:{18,16,17,19,20,21,22,23,4,5,6,7}) {
+            const uint32_t o=cpu->gpr[r];
+            if(o>=0x80010000u && o<=0x801fff00u && !(o&3) && psx_mod_read_word(o+0x44)==mesh && psx_mod_read_half(o+0x2c)==teleport_pad_type) {pad=o;break;}
+        }
+        if(pad) {
+            const uint32_t ms=ttk_draw_clock_ms();
+            const bool usable=teleport_pad_usable(pad),flare=usable && teleport_pad_flare(pad,ms)>0.0f;
+            pad_palette=!usable ? teleport_pad_off : flare ? 2 : teleport_pad_frame(ms);
+            teleport_pad_draws.fetch_add(1,std::memory_order_relaxed);teleport_pad_drawn_palette.store(pad_palette,std::memory_order_relaxed);
+            // The metal frame pulses with the disc (same clock, same draw).
+            frame_style=teleport_pad_style.load(std::memory_order_relaxed)==teleport_pad_style_frame;
+            leak_style=usable && teleport_pad_style.load(std::memory_order_relaxed)==teleport_pad_style_leak;
+            pad_beat=flare ? 1.0f : teleport_pad_beat(ms);
+            if(leak_style) {
+                // Each vertex's nearness to the disc's edge (1 at the edge's
+                // radius and height, 0 at the outer rim or the frame's foot).
+                const uint32_t vp=psx_mod_read_word(mesh+0x10);const unsigned nv=std::min(64u,(unsigned)psx_mod_read_byte(mesh+6));
+                float rin=1e9f,rout=0,ytop=1e9f,ybot=-1e9f,r[64],y[64];
+                for(unsigned j=0;j<nv;++j) {
+                    const float x=(float)(int16_t)psx_mod_read_half(vp+8*j),yy=(float)(int16_t)psx_mod_read_half(vp+8*j+2),z=(float)(int16_t)psx_mod_read_half(vp+8*j+4);
+                    r[j]=std::sqrt(x*x+z*z);y[j]=yy;
+                    if(r[j]>1) rin=std::min(rin,r[j]);
+                    rout=std::max(rout,r[j]);ytop=std::min(ytop,yy);ybot=std::max(ybot,yy);
+                }
+                for(unsigned j=0;j<nv;++j) {
+                    const float tr=rout>rin ? std::clamp((rout-r[j])/(rout-rin),0.0f,1.0f) : 0.0f;
+                    const float ty=ybot>ytop ? std::clamp((ybot-y[j])/(ybot-ytop),0.0f,1.0f) : 0.0f;
+                    pad_vs[j]=tr*ty;
+                }
+            }
+            if(usable && frame_style) pad_frame=1.0f+teleport_pad_frame_gain*(flare ? 1.0f : teleport_pad_beat(ms));
+            pad_turn=teleport_pad_spin.load(std::memory_order_relaxed)*(ms%3600000u)/1000.0*3.14159265358979/180.0;
+        }
+    }
     f.hanging=prop_kind==prop_light_portal_top && prop_tone!=1.0f;   // the extras on
     // D41AC: only a light fixture's model (a prop-light kind, or a glowing
     // sign or panel found by the neon scan) keeps the shader's emitter rule
@@ -3655,6 +3697,27 @@ void object(CPUState* cpu) {
                 }
                 if(inside) {p.clut=keycard.bank_clut;p.clut_bank=true;}
             }
+            // D36P: the pad's disc (flat textured triangles, face flag 2, 4-bit).
+            if(pad_palette>=0 && type==0x24 && (bits&2) && !((p.tpage>>7)&3)) {
+                p.clut=teleport_pad_bank_clut(pad_palette);p.clut_bank=true;
+                if(pad_turn!=0) {
+                    // Turn the corners' texels about the fan's center (the
+                    // corner every disc face shares: its first-listed vertex
+                    // is the center, index 40 in the retail model).
+                    const double cu=p.uv[0]&0xff,cv=p.uv[0]>>8,cs=std::cos(pad_turn),sn=std::sin(pad_turn);
+                    for(unsigned j=1;j<3;++j) {
+                        const double du=(p.uv[j]&0xff)-cu,dv=(p.uv[j]>>8)-cv;
+                        const int nu=(int)std::lround(cu+du*cs-dv*sn),nv=(int)std::lround(cv+du*sn+dv*cs);
+                        p.uv[j]=(uint32_t)(std::clamp(nu,0,255)|std::clamp(nv,0,255)<<8);
+                    }
+                }
+            }
+            // D36P: the pad's metal frame (textured quads, not flag 2, 4-bit):
+            // our frame palettes, the first-listed palette A, the other B.
+            else if(frame_style && pad_palette>=0 && pad_palette<teleport_pad_frames && type==0x2c && !(bits&2) && !((p.tpage>>7)&3)) {
+                if(!pad_clut_a) pad_clut_a=p.clut;
+                p.clut=teleport_pad_frame_bank_clut(pad_palette,p.clut==pad_clut_a?0:1);p.clut_bank=true;
+            }
             if(jewel_on && !p.clut_bank && !((p.tpage>>7)&3)) {
                 const int c=jewel.holder?jewel.vertex_colour[p.idx[0]&255]:jewel.colour;
                 if(c>=0 && c<3)
@@ -3670,6 +3733,15 @@ void object(CPUState* cpu) {
             if(prop_tone!=1.0f) {
                 uint32_t t=0;
                 for(int k=0;k<3;++k) t|=(uint32_t)std::lround(((c>>(8*k))&0xff)*prop_tone)<<(8*k);
+                c=t;
+            }
+            // D36P: the pad's metal frame (its faces lit by the object's
+            // color, not the disc's flag-2 constant) pulses with the disc.
+            float vg=pad_frame;
+            if(leak_style && !(bits&2)) vg=1.0f+1.2f*pad_beat*pad_vs[p.idx[j]&63];
+            if(vg!=1.0f && !(bits&2)) {
+                uint32_t t=0;
+                for(int k=0;k<3;++k) t|=(uint32_t)std::min(255L,std::lround(((c>>(8*k))&0xff)*vg))<<(8*k);
                 c=t;
             }
             p.colors[j]=c&0xffffff;
@@ -3697,9 +3769,10 @@ void object(CPUState* cpu) {
         if(nearest<=0x7ff) for(auto& p:polys) if(p.command&0x02000000u) {p.native_order=true;p.native_slot=std::max(0,nearest-1);}
     }
     // D56B: a power-up coin's glow, the same way (prop_glows): one slot
-    // nearer than the coin's nearest face.
+    // nearer than the coin's nearest face. D36P: and a teleporter pad's
+    // light ring, which lies on the pad.
     f.glow_slot=-1;
-    if(skip_faces) {
+    if(skip_faces || prop_kind==prop_light_teleporter) {
         int nearest=0x7ff+1;
         for(const auto& p:polys) if(p.native_order && p.native_slot>=0) nearest=std::min(nearest,p.native_slot);
         if(nearest<=0x7ff) f.glow_slot=std::max(0,nearest-1);
@@ -3722,10 +3795,12 @@ void object(CPUState* cpu) {
             // D57L: a lamp whose halo follows its own room: the prop record
             // being drawn, found in the draw's registers (its model +0x44).
             prop_glow_object=0;
-            if(kind==prop_light_table_lamp || prop_light_hanging(kind)) {
+            if(kind==prop_light_table_lamp || prop_light_hanging(kind) || kind==prop_light_teleporter) {
+                // D36P: a teleporter pad is a level object (not a kind 1 prop).
+                const bool pad=kind==prop_light_teleporter;
                 for(int r:{16,17,18,19,20,21,22,23,4,5,6,7}) {
                     const uint32_t o=cpu->gpr[r];
-                    if(o>=0x80010000u && o<=0x801fff00u && !(o&3) && psx_mod_read_word(o+0x44)==mesh && psx_mod_read_byte(o+0x14)==1) {prop_glow_object=o;break;}
+                    if(o>=0x80010000u && o<=0x801fff00u && !(o&3) && psx_mod_read_word(o+0x44)==mesh && (pad || psx_mod_read_byte(o+0x14)==1)) {prop_glow_object=o;break;}
                 }
                 if(static const bool tr=std::getenv("DNTTK_PROP_LIGHT_TRACE")!=nullptr;tr) {
                     static unsigned hit,miss;++(prop_glow_object?hit:miss);

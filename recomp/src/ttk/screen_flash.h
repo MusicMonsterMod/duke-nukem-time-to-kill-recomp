@@ -180,4 +180,19 @@ const char* screen_flash_json(uint64_t asked,uint64_t drawn,const float last[4])
 // flash starts at the next player update; hold 1 starts it again every
 // update (Duke3D's palfrom each tic: a steady level) until the next request.
 void screen_flash_request(int intensity,int r,int g,int b,bool hold=false);
+
+// D36P: the teleport flash (Modernized, Polymorph present tint), note 620.
+// Host time, not game frames: as short at 180 Hz as at 60, and still drawn
+// on the statistics screen after an exit. Emulation thread starts each step;
+// the present reads it (teleport_flash_live). Drawn under SCREEN FLASHES.
+// depart: Duke leaves a pad or an exit fires (a quick rise to the peak).
+// arrive: Duke is at the destination (falls away; control is back).
+// exit:   the level ends (hold the white until the statistics screen shows,
+//         then fade it out over the screen: exit option 2).
+void teleport_flash_depart();
+void teleport_flash_arrive();
+void teleport_flash_exit();
+bool teleport_flash_live(float rgbw[4]);
+// Diagnostic: steps started and the last phase ("idle", "depart", ...).
+const char* teleport_flash_json();
 }

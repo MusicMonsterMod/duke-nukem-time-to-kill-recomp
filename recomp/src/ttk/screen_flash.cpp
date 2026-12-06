@@ -75,6 +75,57 @@ void screen_flash_update() {
         screen_flash((int)((q>>18)&0xff),(int)((q>>12)&0x3f),(int)((q>>6)&0x3f),(int)(q&0x3f));
 }
 uint64_t screen_flash_update_count() {return updates;}
+
+// D36P teleport flash. Times are host milliseconds (now_ms); 0 = not set.
+namespace {
+std::atomic<double> tp_depart{0},tp_arrive{0},tp_exit{0},tp_stats{0};
+std::atomic<uint64_t> tp_departs{0},tp_arrivals{0},tp_exits{0};
+constexpr double tp_rise=60,tp_peak=0.88,tp_fall=260,tp_white=0.97,tp_white_rise=120,tp_fade=320,tp_timeout=1500;
+constexpr float tp_r=215.f/255.f,tp_g=235.f/255.f,tp_b=1.f;
+double tp_ramp(double t,double len) {return std::clamp(t/len,0.0,1.0);}
+}
+void teleport_flash_depart() {tp_exit.store(0);tp_stats.store(0);tp_arrive.store(0);tp_depart.store(now_ms());++tp_departs;}
+void teleport_flash_arrive() {if(tp_depart.load()>0 && tp_exit.load()==0){tp_arrive.store(now_ms());++tp_arrivals;}}
+void teleport_flash_exit() {
+    const double t=now_ms();
+    // A pad-less exit (a room, an object, a boss kill) has no departure beam.
+    if(tp_depart.load()<=0 || t-tp_depart.load()>tp_timeout) tp_depart.store(t);
+    tp_stats.store(0);tp_exit.store(t);++tp_exits;
+}
+bool teleport_flash_live(float rgbw[4]) {
+    const double d=tp_depart.load();
+    if(d<=0) return false;
+    const double t=now_ms(),e=tp_exit.load(),a=tp_arrive.load();
+    double w=0;
+    if(e>0) {
+        // Exit option 2: white until the statistics screen, then fade it up.
+        if(psx_mod_read_half(game_mode)!=1) {
+            double s=tp_stats.load();
+            if(s<=0) {s=t;tp_stats.store(s);}
+            w=tp_white*(1-tp_ramp(t-s,tp_fade));
+            if(w<=0) {tp_depart.store(0);tp_exit.store(0);tp_stats.store(0);return false;}
+        } else if(t-e>4000) {
+            w=std::max(0.0,tp_white*(1-tp_ramp(t-e-4000,tp_fade)));   // safety: no statistics came
+        } else w=std::max(tp_peak*tp_ramp(t-d,tp_rise),tp_peak+(tp_white-tp_peak)*tp_ramp(t-e,tp_white_rise));
+    } else if(a>0) {
+        const double k=1-tp_ramp(t-a,tp_fall);
+        w=tp_peak*k*k;          // eases out: most of the white is gone in the first half
+        if(w<=0) {tp_depart.store(0);tp_arrive.store(0);return false;}
+    } else {
+        w=tp_peak*tp_ramp(t-d,tp_rise);
+        if(t-d>tp_timeout) {w=std::max(0.0,tp_peak*(1-tp_ramp(t-d-tp_timeout,tp_fall)));if(w<=0){tp_depart.store(0);return false;}}
+    }
+    if(w<=0) return false;
+    rgbw[0]=tp_r;rgbw[1]=tp_g;rgbw[2]=tp_b;rgbw[3]=(float)w;
+    return true;
+}
+const char* teleport_flash_json() {
+    static char text[160];
+    const char* phase=tp_depart.load()<=0?"idle":tp_exit.load()>0?(tp_stats.load()>0?"statistics":"exit"):tp_arrive.load()>0?"arrive":"depart";
+    std::snprintf(text,sizeof text,"{\"phase\":\"%s\",\"departs\":%llu,\"arrivals\":%llu,\"exits\":%llu}",phase,
+        (unsigned long long)tp_departs.load(),(unsigned long long)tp_arrivals.load(),(unsigned long long)tp_exits.load());
+    return text;
+}
 FlashOption screen_flash_option() {return flash_option_parse(ttk_live_env("DNTTK_SCREEN_FLASHES"));}
 bool screen_flash_classic() {return ttk_world_classic()!=0;}
 bool screen_flash_steps() {

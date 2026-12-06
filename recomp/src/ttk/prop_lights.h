@@ -45,7 +45,10 @@ namespace ttk {
 enum {prop_light_none=0,prop_light_stove=1,prop_light_chandelier=2,prop_light_ring=3,prop_light_portal_top=4,prop_light_barricade=5,
       prop_light_cage=6,prop_light_train=7,prop_light_globe=8,prop_light_street=9,
       prop_light_neon_bar=10,prop_light_canopy=11,prop_light_club_bar=12,prop_light_table_lamp=13,prop_light_pendant=14,prop_light_bulb=15,
-      prop_light_candle_stand=16,prop_light_delorean=17,prop_light_atomic=18,prop_light_powerup=19};
+      prop_light_candle_stand=16,prop_light_delorean=17,prop_light_atomic=18,prop_light_powerup=19,prop_light_teleporter=20};
+// D36P: prop_light_teleporter, a teleporter pad (the model of type 179 in the
+// level, teleport_pads.h): a blue light and a glow over its disc that shimmer
+// in Duke 3D's rhythm while the pad is usable; dark while it is not.
 // D57H: prop_light_candle_stand, the red candle on a tall iron stand (prop
 // type 361; level 8, 22 copies): a small warm candle light at its flame and
 // a soft halo over the flame (its flame is the model's own animated quads).
@@ -105,7 +108,7 @@ inline unsigned (*prop_light_publish)(PSXModLight* out,unsigned room,bool (*show
 // (model -y) as the camera sees it, turned to face the camera about that
 // axis, so its foot stays on the candle and its tip above it from any angle;
 // h then foreshortens when looked at along the axis (not below 40%).
-struct PropGlow {bool billboard;float p[4][3];float w,h,anchor_y,sway;int u,v,tw,th;uint8_t rgb[3];bool upright;};
+struct PropGlow {bool billboard;float p[4][3];float w,h,anchor_y,sway;int u,v,tw,th;uint8_t rgb[3];bool upright;bool on_prop;};   // on_prop: drawn just after its prop's own faces, one slot nearer than the prop's nearest (D36P: a pool lying on the pad), so what stands in front still hides it
 inline unsigned (*prop_light_glows)(uint32_t mesh,int kind,PropGlow* out,unsigned max)=nullptr;
 // D57F: the vertex color scale for a mesh of this kind (1: as the game
 // lit it), when the drawn extras are on.
@@ -190,6 +193,11 @@ constexpr int prop_shade_u=112,prop_shade_w=4,prop_shade_h=4;
 // D57J: a soft light shaft for haze (club spot cans): brightest at the top
 // edge (the lens), widening and fading downwards, soft at the sides.
 constexpr int prop_beam_u=128,prop_beam_w=32,prop_beam_h=32;
+// D36P: a teleporter pad's light pool, a ring lying on the pad: faint over
+// the disc, brightest at its edge (prop_pad_ring_edge of the half width),
+// fading to nothing at the border.
+constexpr int prop_pad_ring_u=160,prop_pad_ring_w=32,prop_pad_ring_h=32;
+constexpr float prop_pad_ring_edge=0.61f;
 constexpr uint32_t prop_shade_tpage=0x104;
 
 // Smooth value noise, 0..1, from a time in steps and a seed.

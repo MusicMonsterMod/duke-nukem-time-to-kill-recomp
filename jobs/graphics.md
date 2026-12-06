@@ -4807,3 +4807,17 @@ executable kept as `.pre-d53h`); the laptop keeps its "TV PC monitor scene"
 icon and save folder. Lab trimmed to its scripts and results. Follow-ups
 noted, not filed: the first E at a TV is ignored and E does not leave the
 camera view; a smaller feed redraw.
+
+### D17BU - Challenge 1: see-through strip over an area
+
+**Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: D17BR (level geometry guide, note 617).**
+
+In the user's UI slot 10 save (Challenge 1, level 21) a strip over the top
+of an area can be seen right through: a missing or untextured face that the
+original third-person camera probably never showed, and that first person
+now does. The save is copied privately to `research/savestates/d17bu/`.
+
+Scope: load the save, find the gap, and patch it on the level's own grid
+and piece format (note 617 checklist): the missing face with the matching
+texture tile, no free-form geometry. Same class as earlier first-person
+gap fixes.

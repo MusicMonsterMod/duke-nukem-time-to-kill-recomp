@@ -2720,11 +2720,18 @@ int provider(const PSXModPresentInfo* info,void*) {
 // A replay image carries its own tint; anything else shows the live record.
 int present_tint(int slot,float rgbw[4],void*) {
     if(screen_flash_classic() || !input_modernized()) return 0;
+    // D36P: a blank present (the game's display off between a level and its
+    // statistics) shows only the teleport's white hold, never a palfrom flash.
+    if(slot==-3) return teleport_flash_live(rgbw) && flash_option_rgbw(screen_flash_option(),rgbw);
     bool on=false;
     if(slot>=1 && slot<=cache_entries) {
         const CachedTint& t=cache_tint[slot-1];
         if((on=t.on)) std::memcpy(rgbw,t.rgbw,sizeof t.rgbw);
     } else on=screen_flash_live(rgbw);
+    // D36P: the teleport flash, the stronger of the two wins (host time, so a
+    // redraw image and the real one show the same step).
+    float tp[4];
+    if(teleport_flash_live(tp) && (!on || tp[3]>=rgbw[3])) {std::memcpy(rgbw,tp,sizeof tp);on=true;}
     on=on && flash_option_rgbw(screen_flash_option(),rgbw);   // D39C: SCREEN FLASHES
     screen_flash_note(slot,rgbw,on);
     // D39E developer trace: per present, the game frame its picture is

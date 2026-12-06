@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-06 - Accepted: D36P (teleporters and level exits)
+
+User accepted. Done. One short teleport for every trigger, exit option 2 (flash, short white hold, statistics), portal exits in first person; pads owned through their palettes, the chosen look the disc's light spilling onto the frame and floor (a ring lying on the pad, drawn just after the pad's own faces) under a wide halo. Note 620. Follow-ups: D43A, and the backlog filed in the session (D20M, D17BU, D57P, D71).
+
+## 2026-12-06 - D36P teleporters and level exits (Needs playtest)
+
+One short teleport for every trigger, Duke 3D's feel (Modernized): the game's beam runs fast on departure and ends at once on arrival (Duke locked 0.27 s, was 1.6 s; control back on arrival), with a host-time blue-white flash in the present tint (`screen_flash.cpp` `teleport_flash_*`); exits cut the game's 5 s / 2 s countdown to 330 ms and hold the flash white until the statistics screen, then fade it out over it (exit option 2; blank presents now ask the tint, framework patch); portal exits stay in first person. Pads (type 179) are owned through their disc's palette (decoded: a 12-triangle fan with a 16-color palette shared by every level, its color constant, so the object light never reached it): our palettes in the second bank give Duke 3D's shimmer while usable, dark smoked glass while not, and an unlock flare; the chosen look adds a ring of the disc's light lying on the pad (frame and floor) and a wide halo; light and glow from `prop_lights.cpp`; console `pad look|spin|style` (`teleport_pads.h`, `near_clip.cpp`). Vanilla unchanged. [Note 620](620-d36p-teleporters-and-level-exits.md).
+
 ## 2026-12-05 - Accepted: D22H8 (HOG HEAVEN atomic health moved to the jetpack ledge)
 
 User accepted. Done. The level file rests room 1's atomic health (row 417) on the lava pit floor, inside the lava's damage volume and beyond any live reach (the 600-high pickup box never clears the lava; a jetpack hover dies). Modernized moves it onto the hidden jetpack ledge of the same room, (-31744, 3503, -59200), through `pickup_nudge.inc` (D08A41's placed-item move, now with an optional height offset). Vanilla unchanged.

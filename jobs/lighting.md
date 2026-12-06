@@ -3179,3 +3179,17 @@ Work log, 2026-12-03 (Done, user-accepted): the user played level 0, switched
 to the software renderer mid-level, played a minute and switched back to
 Polymorph with no issue. User accepted.
 
+
+### D57P - DUKE HILL woodburner that is not lit (room 20)
+
+**Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: D41L (woodburners burn, by model).**
+
+A woodburner on DUKE HILL (level 1) is not burning like the others: no
+glowing grate, no fire light. Location: room 20 at 18108 -625 -16873,
+facing 311 (landmark line `NAME 1 18108 -625 -16873 311`). D41L lights
+woodburners by model, so this one is probably a different model or variant
+that its match does not cover.
+
+Scope: identify the model there, find why D41L's match misses it, and give
+it the same treatment (glowing grate, flickering fire light, bloom) as the
+other woodburners, in every level where that model appears.

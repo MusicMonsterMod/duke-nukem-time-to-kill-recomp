@@ -1039,6 +1039,29 @@ and fuel scheme. It does not change flight controls, hover or reflected flames.
 The launcher accepts `--jetpack-view first` or `--jetpack-view legacy-third`;
 these update the saved preference. Add `--show-settings` to save without launching.
 
+### Teleporters and level exits (Modernized, D36P)
+
+Every teleporter works like Duke Nukem 3D's: step on and you are there. The
+pad flares, a quick blue-white flash covers the jump, and you arrive with full
+control as the flash falls away (about a quarter of a second; the original
+holds Duke for 1.6 s). In third person the game's own beam column plays, just
+faster. A level exit uses the same flash, holds it white for a moment while
+the level's sounds fade, then the statistics screen fades up out of the white
+(about 0.7 s; the original waits 5 s). The time-machine portals of TIME TO
+KILL, OBEY OR DIE and PIG FACTORY stay in first person to the end.
+
+Pads you can use shimmer in Duke 3D's rhythm (the disc flashes white about
+four times a second, and its light spills over the metal frame and onto the
+floor around it, under a soft halo) and cast blue light around them. Pads that cannot be used
+yet look switched off, their disc dark smoked glass: challenge-stage pads until
+every enemy is dead, the portal pads until the portal opens. When one comes on
+it flares white, then shimmers. The flash follows SCREEN FLASHES (reduced or
+off). Vanilla keeps the original beam, hold and pads. Console (backtick):
+`pad look original` shows the original disc for comparison (`pad look ours`
+back), `pad spin 90` turns the disc (degrees a second; `pad spin 0` stops it),
+`pad style frame`, `halo` or `disc` shows the other looks that were compared
+(`pad style leak` back); all last the session.
+
 ### View bob (Modernized, first person)
 
 Standing still, the first-person view settles into a substantially stable

@@ -21,6 +21,7 @@
 // owned disc). No pack, Vanilla, two players, a level with its own sky or an
 // unauthenticated routine: nothing changes. DNTTK_SKY_BORROW=0 (developer)
 // turns it off.
+#include "teleport_pads.h"   // D36P
 #include "sky_borrow.h"
 #include "ttk_register.h"
 #include "security_monitor.h"
@@ -798,7 +799,8 @@ void hook(CPUState* cpu,uint32_t address) {
 // The second bank: Duke Hill at x 512..1023 when the sky pack is there, and
 // D53's security TV atlas at x 0..255 (security_monitor.cpp), D41L's prop
 // lights at x 256 (rows 0-31), D08A46's key card palettes at x 256-287,
-// y 480 and D08A45's jewel palettes at x 256-447, y 481. Built once, on
+// y 480, D08A45's jewel palettes at x 256-447, y 481 and D36P's pad disc
+// and frame palettes at x 256-463, y 482. Built once, on
 // the renderer's first upload.
 extern "C" const uint16_t* ttk_foreign_vram(void) {
     static std::vector<uint16_t> bank;
@@ -812,6 +814,7 @@ extern "C" const uint16_t* ttk_foreign_vram(void) {
         if(prop_light_paint_bank) prop_light_paint_bank(bank.data());   // D41L: flames, halos, embers at x 256
         keycard_paint_bank(bank.data());   // D08A46: red and yellow key card palettes at x 256-287, y 480
         jewel_paint_bank(bank.data());   // D08A45: blue, green and red jewel palettes at x 256-447, y 481
+        teleport_pad_paint_bank(bank.data());   // D36P: the teleporter disc and frame palettes at x 256-463, y 482
         bool any=sky;for(size_t i=0;!any && i<bank.size();++i) any=bank[i]!=0;
         if(!any) bank.clear();
     });

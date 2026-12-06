@@ -2637,7 +2637,7 @@ follow-up if the user wants it closed).
 
 ### D36P - First-person time-machine exit
 
-**Status: Todo (backlog; user request 2026-12-02, from the D22F review; research first; not started). Dependencies: D22F (exit mechanism, note 600), D36 audit (note 257).**
+**Status: Done (user-accepted 2026-12-06; closed out; [note 620](../documentation/620-d36p-teleporters-and-level-exits.md)). Dependencies: D22F (exit mechanism, note 600), D36 audit (note 257).**
 When Duke uses a level's teleporter / time machine at the end of a level, the
 exit sequence switches to a third-person view (seen in D22F, for example
 BLOOD BATHS' exit teleporter, object 9). In Modernized first person it should
@@ -2656,6 +2656,196 @@ tuning first preference.
 Acceptance: in Modernized first person every time-machine exit plays in first
 person with the chosen embellishment, then reaches the statistics screen and
 the correct next level as now; third person and Vanilla unchanged.
+
+#### Work log
+
+**2026-12-05 - research round 1: current state, exit code, references,
+mockups (design artifact; no game code changed).**
+
+- Captures (offscreen, private card copies, player files hash-checked; lab
+  `recomp/analysis/d36p/capture.py`, local): BLOOD BATHS exit teleporter
+  (object 9) and MINER 69ER room 50, first and third person, frame bursts
+  from the walk-in to the statistics screen. First person stays effective
+  through the whole exit (policy `active`, then `input-suspended`, blend
+  1.0) until `world-change` at the statistics screen. Nothing of the beam
+  shows from the eye: the effect is centered on Duke, the pistol and arms
+  stay drawn after Duke is hidden, and the view holds still for the rest of
+  the exit. In third person the game's white column and rings rise from the
+  pad and Duke is gone by about +1 s.
+- Exit code (L, from the EXE and the 25 level overlays): exit state
+  `0x800c5684` is ticked by `0x80094730` (table `0x8001734c`). Call 3 (levels
+  1-3, 6-8, 10-12, 27-29) sets state 6, then 7 with a 5000 ms timer (measured
+  5.0 s; note 600's "about 4 s" is short), switches Duke to class 5
+  (`0x80042f90`, normal update `0x800412a4` no longer runs, `+0x224 |= 0x40`
+  blocks fire), clears camera `+0x80` bit 0 (stops following, still looks at
+  Duke) and, when the object under Duke is type 179, starts the beam
+  `0x80099614(player,1)`: sound `0x700a`, sparks, two blue type-24 glows, two
+  ends separating to 1201 units in about 0.7 s, a white type-23 flash about
+  600 units up, Duke's light `+0x1b` to 0xff, then hidden (flag `0x40`).
+  Call 2 (levels 0, 5, 9) opens a portal (`0x800945ec`, looping hum `0x8001`,
+  about 1 s ramp); when Duke touches it the beam starts and the camera look
+  target `+0x4c` is pointed at the portal point. That fails the host pivot
+  test (`modern_controls.cpp` `pivot()`), so first person is released
+  (Orbit/Original): the portal exits are the ones that leave first person
+  (from code reading; not yet captured). States 3-5 have no writer. The exit
+  path has no palette or screen flash.
+- References (sourced in the design artifact): Duke Nukem 3D
+  (TRANSPORTERBEAM sprite and TELEPORTER sound, no full-screen flash; EDuke32
+  `palfrom` as the Build-era screen tint), Quake and Doom teleport fog,
+  Half-Life and Half-Life 2 (flash glimpses, never leaving the eyes),
+  Titanfall 2 Effect and Cause, Dishonored Blink (FOV widening with the
+  hands), Quantum Break (effects timed to the sound).
+- Mockups (Photon, over real first-person captures, layered effect files kept
+  local): pad light, beam walls, rings, FOV streaks, hands dissolve,
+  white-out hold, next-level glimpse, statistics. Three options proposed:
+  A inside the beam (also hide the floating weapon and keep the portal exits
+  in first person), B adds the hands dissolve, C adds a glimpse of the next
+  level during the white-out. Waiting for the user's choice of option,
+  flash color and whether Duke keeps look control inside the beam.
+
+**2026-12-05 - research round 2: every teleporter and exit
+([note 620](../documentation/620-d36p-teleporters-and-level-exits.md));
+scope widened to all teleports.**
+
+- The user reported that ending a level always switches the view to third
+  person in first-person play, that BLOOD BATHS' opening teleporters stay in
+  first person, and asked for the challenge-stage teleporters and a full
+  teleporter sweep, documented and in the artifact.
+- Third-person switch reproduced (L): TIME TO KILL's portal exit reached by
+  play (D22H objectives lab) releases first person (reason `orbit`) 0.1 s
+  after the game points camera `+0x4c` at the portal (`0x800dd808`); OBEY OR
+  DIE and PIG FACTORY share the code path (S). The beam-out exits tested
+  (BLOOD BATHS pad 9, MINER 69ER room 50) stay in first person at 60 and at
+  AUTO; any other level where the user saw the switch is still to be named
+  and reproduced with the user's inputs.
+- In-level teleport (L, BLOOD BATHS start-room pad 3): first person held, no
+  beam visible, hard cut to the destination at about 0.9 s, then the fall.
+- Sweep (L, all 27 playable level indices): 35 pads in 15 indices, all driven
+  by level code as class 48 (type 179, True Grit's type 719): 3 portal exits,
+  3 beam-out exits on pads, 6 challenge exits (any pad once enemies are dead),
+  23 in-level (BLOOD BATHS 8 one-way with a retarget after three uses, MOLOCH
+  4, arena 20 3, True Grit 8). Destinations and addresses in note 620.
+- Artifact updated: today in all three cases (portal, beam-out, in-level),
+  the teleporter atlas, the proposal applied per kind (exit, portal, in-level,
+  pad-less exit). Still waiting for the user's choices. No game code changed.
+
+**2026-12-06 - design rounds 3-5: design locked
+([note 620](../documentation/620-d36p-teleporters-and-level-exits.md),
+"Design").**
+
+- Direction from the user's review: the teleport should feel like Duke 3D's
+  (snappy, solid), one look for every teleport, pads that read as live, the
+  level-end screen kept as its own job (D20L). The next-level glimpse
+  (option C) was dropped: too slow for Duke and it would need per-level data,
+  against the rule that the effect uses only what the game already signals.
+- Research (L): Duke 3D's teleport from the EDuke32 source and `GAME.CON`
+  (instant move, 0.4 s beam sprite at both ends, control kept, pad tile
+  animated 4 x 67 ms). An EDuke32 capture under Xvfb froze in gameplay
+  (menus run); not run on the user's display. TTK in-level teleport measured
+  at 1.6 s with Duke locked (BLOOD BATHS pad 3: 0.8 s out, 0.8 s in). Every
+  pad photographed: one disc model on most pads, a smaller disc at the bottom
+  of PIG FACTORY's flooded pit, no model for True Grit's triggers; all static
+  (no pulse, no light).
+- Mockups (Photon over real captures): the short teleport at real speed, pad
+  light states (dim, live, unlock), five pulse styles, four exit options.
+- Locked by the user: the short Duke 3D-style teleport with control kept,
+  pulse style B (Duke 3D shimmer), dim until usable, exit option 2 (flash,
+  white hold, statistics fade up) until D20L, trigger framework (True Grit's
+  flame teleporters later), the defaults for sound, arrival, lockout, third
+  person, portals and enemy beam-ins, no menu option.
+- No game code changed; implementation not started.
+
+**2026-12-06 - implementation (Needs playtest).**
+
+- Built as designed (note 620, "Implementation"): the beam runs fast for Duke
+  (entry hooks `0x80099614`, `0x800996f4`; regenerated, codegen hash
+  unchanged), a host-time teleport flash in the present tint, exit countdown cut
+  to 330 ms with the white hold and the fade over the statistics screen (blank
+  presents now ask the tint: framework patch exported and checked on the clean
+  pin), portal exits held in first person, pads lit and shimmering while usable
+  and dark while not (`teleport_pads.h`, `prop_lights.cpp`, `near_clip.cpp`).
+- Lab (offscreen, private cards, player files hash-checked; scripts local in
+  `recomp/analysis/d36p/`): BLOOD BATHS pad 3, Duke locked 0.27 s (was 1.6 s),
+  flash gone 0.37 s after stepping on, first person throughout; BLOOD BATHS
+  exit pad, statistics at 0.43 s (was 5.0 s), white fading over them until
+  0.8 s, no black frame; TIME TO KILL portal by play, first person to the
+  statistics (was an `orbit` release); third person shows the game's column
+  through the flash; challenge 1 pad dark with enemies left and shimmering at
+  0 (count set for the test). The first exit capture ran during an unrelated
+  package install with heavy disk flushing (host contention, not the game);
+  it was repeated once the disk settled.
+- Limits: the disc itself does not dim on an unusable pad (Polymorph lights
+  the static prop itself); the mockups' streak and sparks overlay are not drawn
+  (the game's own sparks and glows show); Vanilla checked by code gating, not a
+  run (the lab console is Modernized only).
+- Checks: `unittest` (OK, 2 skipped), the CI runtime tests, `check_jobs.py`,
+  `check_repo.py` all pass.
+
+**2026-12-06 - owning the pad (deep dive; Needs playtest).**
+
+- The user found the build right in function and asked to decode and own
+  how the pad is drawn and lit, so it can be styled freely (note 620,
+  "Owning the pad").
+- Decoded (L): the pad model (41 vertices, 36 faces): 24 frame quads on two
+  4-bit palettes, and the disc, a 12-triangle fan with face flag 2 (the
+  draw context's constant color) on a 32x32 4-bit texture whose 16-color
+  palette and art are the same in every level. The shader's added light
+  (baked, lamps, dynamic) does not depend on the vertex color and the
+  texels are near white: the disc's look is its palette, which is why the
+  light byte, a model tone and the emitter mark (all tried) barely moved it.
+- Built: our disc palettes in the second texture bank (y 482): four shimmer
+  frames in Duke 3D's 67 ms rhythm and an off palette (dark smoked glass);
+  an unlock flare (450 ms) when a pad turns usable in play; console `pad
+  look ours|original` and `pad spin <degrees a second>` (UVs turned about
+  the fan's center). Removed the tone and emitter attempts (no effect).
+- Lab: challenge 1 off, unlock flare and shimmer; BLOOD BATHS and MOLOCH
+  live; TIME TO KILL's shut portal pad off; spin and retail A/B.
+- Levers documented and not used yet: the frame's palettes, a replacement
+  model.
+
+**2026-12-06 - one beat for the pad (Needs playtest).**
+
+- The user saw the disc pulse faster than the metal frame, and the disc's
+  rim not pulse. Cause: the frame pulsed through the light byte, written on
+  the game thread, which reached the screen about one 67 ms step after the
+  disc's palette (picked at the draw) and moved only the ambient part of
+  the frame's light; the rim entries barely changed.
+- A single-flash disc was tried first and read harsher; the user preferred
+  the smooth option B shimmer, which stays.
+- Now `teleport_pad_beat` (0, 0.26, 1, 0.42) drives it all at the draw: the
+  disc's palette, its rim (toward the glow's cyan blue), the metal frame
+  (its two gray palettes, the same in every level, swapped for ours at
+  x 336-463, y 482, plus a small vertex color gain) and the light and glow.
+  The light byte keeps the level's value while usable.
+- Lab (`padrim.py`, challenge 1 unlocked, mean brightness): frame 53, 60,
+  82, 66 (was 53 to 60, one step late); rim 56, 64, 83, 70; both peak on
+  the disc's flash.
+
+**2026-12-06 - the pad's look (Needs playtest).**
+
+- The user found the pulsing frame not quite right and suggested a broader
+  emission that spills onto the frame while only the disc pulses. Four
+  looks were built as session console studies (`pad style frame|leak|halo|
+  disc`) and compared in the artifact: real captures and a painted mockup.
+- The pad's own dynamic light does not reach its frame (measured: 52-54
+  through the beat with a strong low light, as with the disc alone), so the
+  spill is drawn: a flat additive ring of light lying on the pad
+  (`prop_pad_ring`, brightest at the disc's edge, fading across the bevel
+  onto the floor), ordered over the pad's faces (`PropGlow::bias`), plus a
+  graded vertex color lift near the edge and the wide halo.
+- The user chose the leak with the wide halo; it is the default. Lab
+  (`padstyle2.py`, one launch per look): challenge 1 and the TIME TO KILL
+  portal pad (a copy of the user's slot 6 save) show the spill on the
+  frame and floor on the flash.
+- The user saw the ring draw over TIME TO KILL's crystal receptacles: it
+  had been pushed 48 ordering slots nearer. It now takes the slot just
+  nearer than the pad's nearest face (`PropGlow::on_prop`, as D56B's coin
+  glows); the user confirmed the fix.
+
+**2026-12-06 - closed out (Done).** User accepted. Checks: `unittest`
+(OK, 2 skipped), the 9 CI runtime tests, `check_jobs.py`, `check_repo.py`;
+the framework patch re-exported unchanged and applies to the clean pin.
+Follow-up filed: D43A (the level title card held through a quick exit).
 
 ### D65 - Left hand meets the crossbow grip
 

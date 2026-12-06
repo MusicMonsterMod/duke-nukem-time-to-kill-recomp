@@ -4233,3 +4233,36 @@ rules tested; Vanilla unchanged.
 2. Treatment: the red menu font as in Duke 3D or TTK's large title font;
    color, hold and fade times; an OPTIONS > DISPLAY toggle (as LEVEL STATS
    in D20I).
+
+### D43A - Level title card stays on screen when Duke teleports out right after a load
+
+**Status: Todo (bug; user report 2026-12-06, during the D36P playtest; not investigated). Dependencies: D43; planned after D36P and before D20L.**
+
+Loading a savestate taken beside a level's active exit teleporter and
+walking straight onto it, with no pause after the load, leaves the level
+title card (for example TIME TO KILL) on screen instead of fading by
+itself: something holds it through the exit. Expected: the card fades out
+normally, as it does in play.
+
+Evidence: the user's save (UI slot 6, beside the TIME TO KILL portal pad) is
+copied privately to `research/savestates/d43a/`. Suspects to check first: the
+card's hold and fade clock pausing while the exit state runs (D36P cuts the
+exit hold to 330 ms, the statistics follow at once), or the load's own
+title trigger re-arming the card.
+
+### D20M - Challenge-stage timer: own it in the HUD
+
+**Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: none known; related D20I, D20J (the HUD's widescreen layout and countdown stack).**
+
+On the challenge stages the countdown timer still draws with its border and
+background box when the game runs with the minimal HUD (the user's usual
+setting), so it does not match the other HUD elements. It also looks out of
+line with the rest of the HUD: the HUD was reworked for widescreen, and the
+timer probably still sits in its 4:3 position.
+
+Scope: find how the game draws the challenge timer (position, box,
+digits), take it over as ours, follow the HUD style setting (no box with the
+minimal HUD) and the widescreen layout, and line it up with the other
+elements. Test it thoroughly: every challenge stage, 4:3 and widescreen,
+each HUD style and size, first and third person, the last seconds and the
+time running out.

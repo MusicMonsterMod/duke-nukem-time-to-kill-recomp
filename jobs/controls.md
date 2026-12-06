@@ -1,6 +1,6 @@
 # Time to Kill jobs - Controls
 
-Job descriptions and work logs for D03-D07, D09, D10, D27 and D28: input,
+Job descriptions and work logs for D03-D07, D09, D10, D27, D28 and D71: input,
 camera, aiming and controller. Status and dependencies are on [the job
 board](../MODERNIZATION_JOBS.md); the dated session log is in the
 `log-YYYY-MM.md` files beside this one. Moved verbatim from the board on
@@ -1139,3 +1139,31 @@ centered quotes confirmed in playtest.
 
 **Acceptance:** default binding + quotes; custom rebinds; E auto-stow/ladders;
 manual/game manual updated.
+
+### D71 - Wall humping: fluid E along walls, Duke 3D style
+
+**Status: Todo (backlog; user request 2026-12-06; research first, not started). Dependencies: none known; related D36H5 (interaction arms), D08Z1 (wall bumps keep momentum).**
+
+Wall humping, a staple of 1990s shooters (Doom, Duke 3D, Quake and their
+peers): the player runs along a wall pressing use to find secrets. In Duke 3D
+it is fluid: Duke keeps moving, and pressing use against plain wall plays a
+short grunt and nothing else. Here use is E (modern controls), and two things
+get in the way:
+
+- Duke reaches out with his hands on every press, even against plain wall,
+  and that slows him while he runs along it. Hands should show only when the
+  press really interacts with something (our code triggers a door, switch,
+  secret, pickup or device); otherwise Duke keeps moving at full speed.
+- The plain-wall press should play Duke 3D's own sound for it, the grunt,
+  which is already in our files (the grunt Duke made when he hit his head on
+  a ceiling before the jump-bump momentum work).
+
+Good test spot: DUKE HILL (level 1) room 22 at 24213 -629 -22909, facing 266
+(landmark line `NAME 1 24213 -629 -22909 266`).
+
+**Research first:** how Duke 3D handles use (EDuke32 source: the use trace,
+what counts as a hit, the sound for a wall and its rate limit, holding use),
+how Doom and Quake do it, and how Time to Kill's use and hand animations
+decide when Duke reaches; then the options (when to show hands, how to keep
+speed, the sound's trigger and repeat rate, holding E) in an artifact before
+building. Modernized only; Vanilla unchanged.

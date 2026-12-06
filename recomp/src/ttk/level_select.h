@@ -25,6 +25,7 @@ bool beat_console_command(const char* line, void (*say)(const char*), bool& clos
 bool crouch_console_command(const char* line, void (*say)(const char*), bool& close);
 // D14A: "fov [60..120|default]", session-only first-person projection.
 bool fov_console_command(const char* line, void (*say)(const char*), bool& close);
+bool pad_console_command(const char* line, void (*say)(const char*), bool& close); // D36P: teleporter pads
 // D53G (developer): "fpidle <gesture> [seconds]" holds or plays a first-person idle gesture.
 bool fp_idle_console_command(const char* line, void (*say)(const char*), bool& close);
 bool fp_grip_console_command(const char* line, void (*say)(const char*), bool& close);

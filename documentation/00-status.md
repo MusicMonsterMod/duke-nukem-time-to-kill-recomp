@@ -1,5 +1,13 @@
 # Current status - 2026-10-04
 
+## 2026-12-06 - Accepted: D17BV (LEVEL 6 ceiling gap to the sky)
+
+User accepted. Done. The vault seam joined on the grid as below. Note 621.
+
+## 2026-12-06 - D17BV LEVEL 6 ceiling gap to the sky (Needs playtest)
+
+A notch at the crown of a vault in LEVEL 6 (rooms 7 and 41, z 47104) opened onto the sky in first person: two rows of ceiling cells meet one grid step apart, the riser between them collapsed in the data (room 7 face 44) and missing in room 41. The seam is joined: three southern crown corners drawn one 128 step lower, onto the northern row's height, so the bricks meet along one crooked crown line; also in the shadow mesh. Modernized, Polymorph; `DNTTK_VAULT_JOIN=0` (developer). Offscreen evidence only. Note 621.
+
 ## 2026-12-06 - Accepted: D36P (teleporters and level exits)
 
 User accepted. Done. One short teleport for every trigger, exit option 2 (flash, short white hold, statistics), portal exits in first person; pads owned through their palettes, the chosen look the disc's light spilling onto the frame and floor (a ring lying on the pad, drawn just after the pad's own faces) under a wide halo. Note 620. Follow-ups: D43A, and the backlog filed in the session (D20M, D17BU, D57P, D71).

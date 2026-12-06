@@ -105,8 +105,10 @@ static void shadow_mesh_build() {
             const unsigned count=psx_mod_read_half(piece+0x14);
             if(!count || count>256 || piece+0x1c+8*count>0x80200000u) continue;
             float v[256][3];
+            unsigned join_idx[3];uint32_t join_word[3];const unsigned joins=vault_join_find(piece,join_idx,join_word);   // D17BV
             for(unsigned j=0;j<count;++j) {
-                const uint32_t w0=psx_mod_read_word(piece+0x1c+8*j);
+                uint32_t w0=psx_mod_read_word(piece+0x1c+8*j);
+                for(unsigned k=0;k<joins;++k) if(join_idx[k]==j) w0=join_word[k];
                 v[j][0]=(float)(org[0]+(int16_t)(((w0&0xff)<<10)&0xffff));
                 v[j][1]=(float)(org[1]+(int16_t)((((w0>>8)&0xff)<<7)&0xffff));
                 v[j][2]=(float)(org[2]+(int16_t)((((w0>>16)&0xff)<<10)&0xffff));

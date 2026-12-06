@@ -2847,6 +2847,34 @@ scope widened to all teleports.**
 the framework patch re-exported unchanged and applies to the clean pin.
 Follow-up filed: D43A (the level title card held through a quick exit).
 
+### D36Q - Level ends without a teleporter: transition
+
+**Status: Todo (backlog; user request 2026-12-06; options artifact started). Dependencies: D36P (note 620, exit option 2).**
+
+D36P gave every teleporter exit one short teleport and exit option 2 (flash,
+short white hold, statistics). Several levels end without a pad, on a room
+trigger (note 620, "Exits without a pad": DUKE HILL, MINER 69ER room 50,
+GOLD AND GUNS, FAMILY JEWELS room 27, RESISTANCE IS FEUDAL, HOG HEAVEN, the
+bosses). There the white fade has no teleport to motivate it and reads as
+harsh. Duke 3D cut straight to the statistics on such exits; Doom melted the
+screen. The user wants the options laid out in an artifact before choosing:
+keep white, fade to black, a hard cut, or an original transition effect
+(the idea of Doom's melt, not its effect), possibly per exit kind.
+
+Test access (checked 2026-12-06, lab `recomp/analysis/d36q/`, private card
+copy): `goto 6 room 27` and `goto 2 room 50` each put Duke in the exit room
+and the level ends at once (white fade, statistics). FAMILY JEWELS has rooms
+0-57; room 54 adjoins room 27. On MINER 69ER the level's title card is still
+fading in over the white when arriving straight from `goto 2`. Wanted: a
+walk-in spot before each exit, and a console command that sets MINER 69ER's
+puzzle state (every gun disabled, the elevator running) so the real route
+can be played to the end; it must follow the D60 rule for mission items.
+
+Work: list every pad-less exit and how it ends (call 3, timing, fades); the
+options artifact (stills or short captures per option, timings, Duke 3D and
+Doom references); the user chooses; build it Modernized only, Vanilla
+unchanged; before/after captures.
+
 ### D65 - Left hand meets the crossbow grip
 
 **Status: Done, user-accepted 2026-11-29 (filed 2026-11-29

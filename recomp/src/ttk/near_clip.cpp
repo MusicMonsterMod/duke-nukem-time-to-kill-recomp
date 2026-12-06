@@ -1785,8 +1785,13 @@ void world(CPUState* cpu) {
     const bool lean=lean_cut(2);
     uint32_t lean_rec[512];
     const bool lean_read=lean && psx_mod_read_words(mesh+0x1c,lean_rec,2*count)!=0;
+    // D17BV: the LEVEL 6 vault seam joined (stray_faces.h).
+    unsigned join_idx[3];uint32_t join_word[3];const unsigned joins=vault_join_find(mesh,join_idx,join_word);
+    if(joins) trace_record(f,"vault_join",0);
     for(unsigned i=0;i<count;++i) {
-        const uint32_t record=mesh+0x1c+8*i,w0=lean_read?lean_rec[2*i]:psx_mod_read_word(record),w1=lean_read?lean_rec[2*i+1]:psx_mod_read_word(record+4);
+        const uint32_t record=mesh+0x1c+8*i,w1=lean_read?lean_rec[2*i+1]:psx_mod_read_word(record+4);
+        uint32_t w0=lean_read?lean_rec[2*i]:psx_mod_read_word(record);
+        for(unsigned k=0;k<joins;++k) if(join_idx[k]==i) w0=join_word[k];   // D17BV
         sig=coplanar_mix(sig,w0&0xf0ffffffu);
         const uint32_t xy=((w0&0xff)<<10)|((w0&0xff00)<<15);
         f.verts[i]=near_project(f.g,(int16_t)xy,(int16_t)(xy>>16),(int16_t)((((w0>>16)&0xff)<<10)&0xffff));
@@ -1856,6 +1861,7 @@ void world(CPUState* cpu) {
     // are left to it.
     if(!groups.empty()) {
         for(uint32_t i=0;i<head_size;i+=4) psx_mod_write_word(copy+i,psx_mod_read_word(mesh+i));
+        for(unsigned k=0;k<joins;++k) psx_mod_write_word(copy+0x1c+8*join_idx[k],join_word[k]);   // D17BV
         psx_mod_write_word(copy+0x18,list_offset);
         write_list(copy+list_offset,groups);
     }

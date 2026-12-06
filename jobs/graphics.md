@@ -4821,3 +4821,47 @@ Scope: load the save, find the gap, and patch it on the level's own grid
 and piece format (note 617 checklist): the missing face with the matching
 texture tile, no free-form geometry. Same class as earlier first-person
 gap fixes.
+
+
+### D17BV - LEVEL 6: ceiling gap to the sky
+
+**Status: Done (user-accepted 2026-12-06; Modernized, Polymorph; [note 621](../documentation/621-d17bv-ceiling-gap.md)). Dependencies: D17BR (level geometry guide, note 617).**
+
+In the user's UI slot 3 save (LEVEL 6, file `slot02`) Duke looks up at a
+stone ceiling and a thin crack at its top shows the sky through it: an
+oversight in the original level geometry, probably never seen from the
+original third-person camera. The save is copied privately to
+`research/savestates/d17bv/`.
+
+Scope: load the save, find the faces around the crack (as D17BS did for the
+same level's fin: project the dumped room meshes with the game's camera),
+classify the gap (missing face, T-junction or off-grid vertex, open edge
+between rooms) and close it on the level's own grid and piece format (note
+617 checklist), with the matching texture tile and painted colors, no
+free-form geometry. Acceptance: no sky through the ceiling from the user's
+view or nearby views; nothing else on the level changes; Vanilla unchanged;
+before/after shots.
+
+Work log, 2026-12-06 (Needs playtest; [note 621](../documentation/621-d17bv-ceiling-gap.md)).
+Lab `recomp/analysis/d17bv/` (local; private card copy, player files
+hash-checked by every run). The room meshes were dumped and scanned for open
+edges: at the crown line z 47104 of the vault in rooms 7 and 41 the southern
+row of ceiling cells ends one 128 step higher (5632) than the northern row
+(5760) over x -19456..-18432, and the risers that should close the step are
+a collapsed triangle (room 7 face 44, all corners on one line) and nothing
+in room 41: a V notch onto the sky. A first patch drew the two missing
+risers on the neighboring riser's texture strip; in the game it looked
+stretched and unlike the brickwork, and the user asked for the two parts to
+be joined. Replaced: the three southern corners on the crown (room 7
+vertices 3 and 11, room 41 vertex 64) are drawn one grid step lower, at
+5760, so both rows meet along one crooked crown line and the risers lie flat
+(`stray_faces.h` `vault_join_moves`; the world vertex pass and guest mesh
+copy in `near_clip.cpp`; `light_shadows.inc`). Guest RAM untouched;
+Modernized only; developer `DNTTK_VAULT_JOIN=0`. Evidence: the user's view
+off/on (1290 notch pixels -> 0), four nearby views off/on (notch in each,
+then none), 40 presents at 180 Hz with no notch, unit test
+`test_stray_faces.py`; before/after shots in `research/before-after/D17BV/`
+(local). Limits: real display not checked; Classic and Vanilla keep the
+notch; two other collapsed triangles on the level (room 38) not examined.
+
+Closed out 2026-12-06: user accepted. Done.

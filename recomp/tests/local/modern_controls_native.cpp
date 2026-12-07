@@ -338,6 +338,9 @@ extern "C" void psx_dispatch_call(CPUState* cpu,uint32_t address,uint32_t) {
 }
 namespace ttk {bool input_live_look(uint64_t&,double&,double&,double){return false;} void input_state_loaded(){}}
 namespace ttk {bool wheel_list_owns(uint32_t){return false;}}   // D66A (hidden_level_look.cpp)
+namespace ttk {void input_plant_feet(bool){}}   // D36Q (pc_input.cpp)
+#include "audio_trace.h"
+extern "C" void audio_trace_get_stats(AudioTraceStats* out){if(out)*out=AudioTraceStats{};}   // D36P teleporter sound timing (runtime)
 // D08K9: opt-in clip availability for landing ownership fixtures.
 static bool landing_clips;
 namespace ttk {bool anim_extra_clip(unsigned clip,uint32_t& first,uint32_t& count){
@@ -3905,6 +3908,110 @@ int main(int argc,char** argv) {
         psx_mod_write_word(p+0x1c4,saved_sub);psx_mod_write_half(p+0x180,saved_box);
         for(uint32_t v:{0x1f4u,0x1f8u,0x1fcu})psx_mod_write_word(p+v,0);
         std::puts("PASS: D08J10 ladder entry through the climb: ground mount attached and eased to the line, catch hand-over at the swing's low point, feet transfers; step-off, hang, pole, no owner, CLASSIC and Vanilla original");
+    }
+    {
+        // D35I3: walls, poles and chains climb straight from the catch, as
+        // ladders do. A catch hands over once the swing stops going down: a
+        // wall to its idle 198 where Duke hangs, a pole or chain to the climb
+        // step 194 (the rest 192 without W), lifted to where the original's
+        // climb starts (74 below the catch height after 148, 117 above it
+        // after 147). The floor mounts (197 and 191 after the floor) convert at
+        // once. The wall idle's own placement step is spread over the settle.
+        // Step-offs, CLASSIC, Vanilla and the original wall motion stay original.
+        auto update=[&]{call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);};
+        auto late=[&]{CPUState s{};s.gpr[4]=p;s.gpr[29]=0x801fff00;s.gpr[31]=0x80042634;hooks().at(0x800411b8)(&s,0x800411b8);};
+        auto json=[]{return std::string(ttk::controls_debug_json());};
+        auto count=[&](const char* key){const auto t=json();const auto k=t.find("\"climb_catch\":{");assert(k!=std::string::npos);
+            const auto at=t.find(std::string("\"")+key+"\":",k);return std::atoi(t.c_str()+at+std::strlen(key)+3);};
+        const uint32_t object=0x801ea000,table=0x801e8000;
+        const auto old_table=psx_mod_read_word(0x800d2660),old_owner=psx_mod_read_word(p+0x17c),old_flags=psx_mod_read_word(table+28*46);
+        uint32_t saved_pose[3];for(int k=0;k<3;++k)saved_pose[k]=psx_mod_read_word(p+4+4*k);
+        const uint32_t saved_sub=psx_mod_read_word(p+0x1c4);const uint16_t saved_box=psx_mod_read_half(p+0x180);
+        psx_mod_write_word(0x800d2660,table);psx_mod_write_half(object+0x2c,46);
+        auto put=[&](unsigned anim,unsigned mode,int32_t y,uint32_t owner){
+            psx_mod_write_half(p+0x60,anim);psx_mod_write_byte(p+0x22c,mode);psx_mod_write_byte(p+0x22d,mode);
+            psx_mod_write_word(p+4,1000);psx_mod_write_word(p+8,y);psx_mod_write_word(p+12,2000);psx_mod_write_word(p+0x17c,owner);};
+        auto clip=[&]{return unsigned(psx_mod_read_half(p+0x60));};
+        auto y=[&]{return int32_t(psx_mod_read_word(p+8));};
+        auto z=[&]{return int32_t(psx_mod_read_word(p+12));};
+        auto held=[&](bool w){ttk::input.active=true;ttk::input.move_x=0;ttk::input.move_y=w?1:0;++ttk::input.sequence;};
+        auto catch_at=[&](unsigned a,std::initializer_list<int32_t> ys){
+            put(63,0,ys.begin()[0],0);update();
+            for(int32_t v:ys){put(a,3,v,object);update();if(clip()!=a)break;}};
+        held(true);
+        // A wall: the running catch hands over at its low point, to 198.
+        psx_mod_write_word(table+28*46,0x100);
+        catch_at(148,{22714,22780,22903,22946,22914});
+        assert(clip()==198 && psx_mod_read_byte(p+0x22c)==3 && count("wall_catch")==1);
+        // The idle's placement step (+60 toward the wall, from the animation
+        // runner) is taken back before the frame and given over the settle.
+        psx_mod_write_word(p+12,2060);late();assert(z()==2000);
+        int last=z();
+        for(int k=0;k<4;++k){psx_mod_write_half(p+0x60,199);update();late();assert(z()>=last);last=z();}
+        assert(z()==2060 && json().find("\"follow\":false")!=std::string::npos);
+        // The floor mount: 197 after the floor becomes the idle at once (also
+        // at 0x800411b8 in the update the original set it).
+        put(63,0,5528,0);update();put(197,8,5528,object);update();
+        assert(clip()==198 && psx_mod_read_byte(p+0x22c)==3 && count("wall_mount")==1);
+        put(63,0,5528,0);update();put(197,8,5528,object);late();
+        assert(clip()==198 && count("wall_mount")==2 && count("late")==1);
+        // The wall's exit and the original wall motion: untouched.
+        put(206,8,5528,object);update();assert(clip()==206);
+        setenv("DNTTK_WALL_MOTION","original",1);
+        catch_at(148,{22714,22780,22903,22946,22914});assert(clip()==148);
+        unsetenv("DNTTK_WALL_MOTION");
+        // A pole (0x400): the running catch into 194, lifted to y0 - 74 ... only up.
+        psx_mod_write_word(table+28*46,0x400);
+        catch_at(148,{-10013,-9888,-9790,-9792});
+        assert(clip()==194 && count("pole_catch")==1);
+        for(int k=0;k<4;++k){psx_mod_write_half(p+0x60,194);update();}
+        assert(y()==-9939 && json().find("\"ease\":false")!=std::string::npos);
+        // The standing catch: 117 above the catch height.
+        catch_at(147,{-10584,-10584,-10584});
+        assert(clip()==194);for(int k=0;k<4;++k){psx_mod_write_half(p+0x60,194);update();}
+        assert(y()==-10701);
+        // D35I4: on the hang-climb the original's height change is brought to
+        // ladder pace (740/640: 20 up gains 3 more), and the authored pose's
+        // phase follows the distance; CLASSIC adds nothing.
+        {
+            auto pole=[&](const char* key){const auto t=json();const auto k=t.find("\"pole_climb\":{");assert(k!=std::string::npos);
+                return std::atof(t.c_str()+t.find(std::string("\"")+key+"\":",k)+std::strlen(key)+3);};
+            put(194,3,-10000,object);update();
+            const double phase0=pole("phase"),steps0=pole("pace_steps");
+            psx_mod_write_word(p+8,uint32_t(-10020));psx_mod_write_half(p+0x60,194);update();
+            assert(y()==-10023 && pole("pace_steps")==steps0+1 && pole("phase")==phase0+23);
+            psx_mod_write_word(p+8,uint32_t(-10003));psx_mod_write_half(p+0x60,195);update();   // down 20: 3 more
+            assert(y()==-10000 && pole("phase")==phase0);
+            psx_mod_write_word(p+8,uint32_t(-10500));update();assert(y()==-10500);   // a placement, not the climb
+            // The pose eases in and asks for its host clip (the harness has no pack).
+            {const double missing=pole("missing");late();assert(pole("w")>0 && pole("missing")==missing+1);}
+            ttk_live_env_set("DNTTK_LADDER_CLIMBING","classic");
+            put(194,3,-10000,object);update();psx_mod_write_word(p+8,uint32_t(-10020));update();assert(y()==-10020);
+            ttk_live_env_set("DNTTK_LADDER_CLIMBING","modern");
+        }
+        // Without W the hold rests in 192.
+        held(false);catch_at(148,{-10013,-9888,-9790,-9792});assert(clip()==192);held(true);
+        // The floor mount 191 after the floor into 194; the step-off (191 after the pole) stays.
+        put(63,0,-9726,0);update();put(191,8,-9726,object);update();
+        assert(clip()==194 && psx_mod_read_byte(p+0x22c)==3 && y()==-9726 && count("pole_mount")==1);
+        put(194,3,-9726,object);update();put(191,8,-9726,object);update();assert(clip()==191);
+        // A ladder and a ledge are not ours; CLASSIC and Vanilla stay original.
+        psx_mod_write_word(table+28*46,0x80);catch_at(148,{-10013,-9888,-9790,-9792});assert(clip()==148);
+        psx_mod_write_word(table+28*46,0x400);
+        ttk_live_env_set("DNTTK_LADDER_CLIMBING","classic");
+        catch_at(148,{-10013,-9888,-9790,-9792,-9792});assert(clip()==148);
+        put(63,0,-9726,0);update();put(191,8,-9726,object);update();assert(clip()==191);
+        ttk_live_env_set("DNTTK_LADDER_CLIMBING","modern");
+        ttk::modern=false;catch_at(148,{-10013,-9888,-9790,-9792,-9792});assert(clip()==148);ttk::modern=true;
+        assert(count("pole_catch")==3 && count("pole_mount")==1);
+        held(false);
+        psx_mod_write_word(0x800d2660,old_table);psx_mod_write_word(p+0x17c,old_owner);psx_mod_write_word(table+28*46,old_flags);
+        put(63,0,0,old_owner);
+        for(int ch=0;ch<4;++ch)psx_mod_write_half(p+0x60+0x14*ch,63);update();
+        for(int k=0;k<3;++k)psx_mod_write_word(p+4+4*k,saved_pose[k]);
+        psx_mod_write_word(p+0x1c4,saved_sub);psx_mod_write_half(p+0x180,saved_box);
+        for(uint32_t v:{0x1f4u,0x1f8u,0x1fcu})psx_mod_write_word(p+v,0);
+        std::puts("PASS: D35I3 climb straight from the catch: wall catch to the idle with its placement step spread, wall and pole floor mounts converted (late too), pole and chain catches into 194 lifted (192 without W), the pole climb at ladder pace with its phase (D35I4); exits, step-offs, ladders, original wall motion, CLASSIC and Vanilla original");
     }
     {
         // D08J8: held fire inside a climb over a lip draws the sidearm at once
@@ -7893,16 +8000,17 @@ int main(int argc,char** argv) {
                 psx_mod_write_half(p+0x60,198);wall_queries.clear();
                 call(0x80043eb8,p,0,0x8004b60c,0x801ff000);
                 assert(wall_queries.size()==2 && wall_queries[0][0]==0 && wall_queries[1][0]==3);
-                assert(wall_queries[0][2]==-7 && wall_queries[1][1]==7 && wall_queries[1][4]==93);
-                assert(psx_mod_read_word(p+4)==xyz[0]+7 && psx_mod_read_word(p+8)==xyz[1]-7);
+                // D36S ladder pace: twice the native step (7 -> 14 per tick here).
+                assert(wall_queries[0][2]==-14 && wall_queries[1][1]==14 && wall_queries[1][4]==86);
+                assert(psx_mod_read_word(p+4)==xyz[0]+14 && psx_mod_read_word(p+8)==xyz[1]-14);
                 assert(psx_mod_read_word(0x801e4018)==100 && psx_mod_read_half(p+0xfc)==0 && psx_mod_read_half(p+0xfe)==0);
                 ttk::input.move_x=ttk::input.move_y=0;wall_queries.clear();
                 call(0x80043eb8,p,0,0x8004b60c,0x801ff000);
-                assert(wall_queries.empty() && psx_mod_read_word(p+4)==xyz[0]+7);
+                assert(wall_queries.empty() && psx_mod_read_word(p+4)==xyz[0]+14);
                 ttk::input.move_x=1;wall_results[3]=3;
                 const auto touch=psx_mod_read_word(p+0x174),floor=psx_mod_read_word(p+0x1c8);
                 call(0x80043eb8,p,0,0x8004b60c,0x801ff000);
-                assert(psx_mod_read_word(p+4)==xyz[0]+7 && psx_mod_read_word(p+0x174)==touch && psx_mod_read_word(p+0x1c8)==floor);
+                assert(psx_mod_read_word(p+4)==xyz[0]+14 && psx_mod_read_word(p+0x174)==touch && psx_mod_read_word(p+0x1c8)==floor);
                 wall_results[3]=0;wall_queries.clear();ttk::modern=false;
                 call(0x80043eb8,p,0,0x8004b60c,0x801ff000);assert(wall_queries.empty());ttk::modern=true;
                 ttk::input.active=false;call(0x80043eb8,p,0,0x8004b60c,0x801ff000);assert(wall_queries.empty());ttk::input.active=true;
@@ -8123,7 +8231,11 @@ int main(int argc,char** argv) {
                     }
                     setenv("DNTTK_LADDER_VIEW","first",1);
                     for(unsigned other:{0u,0x100u,0x400u,0x600u}) {
-                        psx_mod_write_word(table+28*46,other);++save_loads;frame();assert(metric("\"blend\":")==int((other==0x400u || other==0x100u) && (pose==147 || pose==148)));
+                        // D35I3: a still wall or pole catch hands over to its climb in
+                        // a frame or two; each owner is checked on the clip itself.
+                        psx_mod_write_half(p+0x60,pose);
+                        psx_mod_write_word(table+28*46,other);++save_loads;frame();assert(metric("\"blend\":")==int(((other==0x400u || other==0x100u) && (pose==147 || pose==148)) ||
+                            (other==0x100u && pose>=207 && pose<=211)));   // D36S: a wall owns its corner hang
                     }
                     psx_mod_write_word(table+28*46,0x200);
                 }

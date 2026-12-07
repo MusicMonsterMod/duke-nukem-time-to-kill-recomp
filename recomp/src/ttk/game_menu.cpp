@@ -533,7 +533,8 @@ std::vector<Screen> make_screens() {
          {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
         {"CROUCH",Section::Controls,"crouch","DNTTK_CROUCH",true,"MODERN: CROUCH WALK AND CROUCH ON LANDING",
          {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
-        // D08J10: the ladder grabs climb on at once (ladder_grab.inc).
+        // D08J10, D35I3: ladder, wall, pole and chain grabs climb on at once
+        // (ladder_grab.inc, climb_catch.inc).
         {"LADDER CLIMBING",Section::Controls,"ladder_climbing","DNTTK_LADDER_CLIMBING",true,"MODERN: GRAB ON AND CLIMB HAND OVER HAND AT ONCE",
          {{"MODERN","modern","\"modern\""},{"CLASSIC","classic","\"classic\""}},0},
         {"SWIMMING",Section::Controls,"swimming","DNTTK_SWIMMING",true,"MODERN: SHIFT WALKS OR RUNS IN WATER AS ON LAND",

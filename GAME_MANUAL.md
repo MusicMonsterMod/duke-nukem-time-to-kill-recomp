@@ -1519,8 +1519,15 @@ rungs: hanging as he does from a ledge while he holds still, swaying a
 little as he pulls himself up
 (under a ladder that ends high above the floor he pulls himself up by
 his hands for a few rungs first). The climb itself, stepping off at the bottom and
-climbing down from the top (D08U) are unchanged. **CLASSIC**: the original
-ladder start. The change applies at once on CONFIRM. Launcher:
+climbing down from the top (D08U) are unchanged. MODERN does the same on
+climbing walls, poles and chains (D35I3): after a jump catch Duke takes his
+weight with the same thud, then climbs on at once while you hold W (let go of
+W and he holds on instead), and W + E from the floor puts him straight into
+the climb, where the original took about a second (a second and a half on a
+pole) before the first move. With MODERN, poles and chains also climb at
+ladder speed with a new hand-over-hand climb, the feet pinching the pole
+(D35I4), where the original climbed them about a sixth slower. **CLASSIC**:
+the original ladder, wall, pole and chain start and the original pole climb. The change applies at once on CONFIRM. Launcher:
 `--ladder-climbing modern|classic` (saved). Vanilla always uses CLASSIC.
 
 **Shooting while hanging from a ladder (Modernized, D08J11).**

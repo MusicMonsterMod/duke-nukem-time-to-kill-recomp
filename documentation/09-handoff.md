@@ -1,5 +1,9 @@
 # Next-session handoff
 
+## 2026-12-07 - Accepted: D35I3 (climb straight from the catch) and D35I4 (pole and chain climb at ladder pace)
+
+User accepted. Done. Modernized, LADDER CLIMBING MODERN: climbing walls, poles and chains climb straight from the catch as ladders do: the catch's thud stays and the first climb step comes 6-20 fields later (was 53-90); wall catches hand over to the wall idle with its placement step spread over 3 updates, pole and chain catches start the hang-climb lifted to where the original climb starts, floor mounts step straight on (`climb_catch.inc`, note 623). Poles and chains climb at ladder pace (about 730 units/s, was 640) with an authored hand-over-hand climb, the feet pinching the pole (style A, `ttk_pole_climb.py`, host clip 73, `pole_climb_pose.inc`, note 624). The native controls suite links and passes again (D36P stubs, two pre-D36S checks updated). Found: the original step-off at a pole's bottom takes about 1.5 s. Classic and Vanilla unchanged.
+
 ## 2026-12-06 - Accepted: D35I2 (the new wall climb) and D36S (first person through a wall's corner catch)
 
 User accepted. Done. Modernized: every climbable wall climbs with one new climb: up and down in a wide X at ladder pace (the ladder's rhythm, a wide grip, knees out with the shins pushing in), sideways with the swing shimmy, the pose driven by distance moved so the hands hold the frame at any pace (`ttk_wall_climb.py`, host clips 71/72 in `ttk-anim.pack`, `wall_climb_pose.inc`). First person holds through a corner catch (wall coverage 197-211) and the corner hang hands over to the climb; firing leaves the gun arm to the aim; the native queries run from the rest hold. Note 232. Follow-up: D35I3 (climb straight from the catch). Vanilla unchanged.

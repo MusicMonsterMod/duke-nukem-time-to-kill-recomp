@@ -373,8 +373,11 @@ class Group:
 
 # ---------------------------------------------------------- software render
 def render(group, hierarchy, mats, path, size=(480, 640), yaw=0.0, pitch=0.25, distance=1900.0, center=None,
-           background=(40, 44, 52)):
-    """Textured, z-buffered, nearest-sampled render of a posed model to PNG."""
+           background=(40, 44, 52), extra=()):
+    """Textured, z-buffered, nearest-sampled render of a posed model to PNG.
+
+    extra: flat-colored scene triangles ((3x3 vertices, (r, g, b)), ...), drawn
+    in the same depth buffer (a pole, a rung), never used to frame the view."""
     from PIL import Image
     h, w = size
     tris = []
@@ -393,6 +396,7 @@ def render(group, hierarchy, mats, path, size=(480, 640), yaw=0.0, pitch=0.25, d
                 tris.append((verts[[idx[a], idx[b], idx[c]]], np.array([p['uv'][a], p['uv'][b], p['uv'][c]], float),
                              p['tpage'], p['clut']))
     allv = np.concatenate([t[0] for t in tris])
+    tris += [(np.asarray(v, float), None, None, rgb) for v, rgb in extra]
     if center is None:
         center = (allv.min(0) + allv.max(0)) / 2
     cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
@@ -428,10 +432,15 @@ def render(group, hierarchy, mats, path, size=(480, 640), yaw=0.0, pitch=0.25, d
         # perspective-correct interpolation
         iz = l0 / z[0] + l1 / z[1] + l2 / z[2]
         zz = 1 / np.where(iz > 0, iz, 1)
-        u = (l0 * uv[0, 0] / z[0] + l1 * uv[1, 0] / z[1] + l2 * uv[2, 0] / z[2]) * zz
-        vv = (l0 * uv[0, 1] / z[0] + l1 * uv[1, 1] / z[1] + l2 * uv[2, 1] / z[2]) * zz
-        page = group.page(tpage, clut)
-        texel = page[np.clip(vv.astype(int), 0, 255), np.clip(u.astype(int), 0, 255)]
+        if uv is not None:
+            u = (l0 * uv[0, 0] / z[0] + l1 * uv[1, 0] / z[1] + l2 * uv[2, 0] / z[2]) * zz
+            vv = (l0 * uv[0, 1] / z[0] + l1 * uv[1, 1] / z[1] + l2 * uv[2, 1] / z[2]) * zz
+        if uv is None:   # a flat scene triangle (extra): clut holds its color
+            texel = np.empty(zz.shape + (4,), np.uint8)
+            texel[...] = (*clut, 255)
+        else:
+            page = group.page(tpage, clut)
+            texel = page[np.clip(vv.astype(int), 0, 255), np.clip(u.astype(int), 0, 255)]
         sub = depth[y0:y1 + 1, x0:x1 + 1]
         write = inside & (zz < sub) & (texel[..., 3] > 0)
         sub[write] = zz[write]

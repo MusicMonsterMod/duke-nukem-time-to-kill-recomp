@@ -3120,8 +3120,9 @@ Follow-up filed: D35I3 (climb straight from the catch).
 
 ### D35I3 - Climb straight from the catch
 
-**Status: Todo (backlog; user request 2026-12-06; not started). Dependencies:
-D35I2 (the new wall climb), D08J10 (ladder grab and catch, note 562).**
+**Status: Done, user-accepted 2026-12-07 (note 623; the pole and chain climb
+pace in D35I4). Dependencies: D35I2 (the new wall climb), D08J10 (ladder grab
+and catch, note 562).**
 
 Grabbing a ladder or a climbable wall has a noticeable pause before Duke can
 climb: after a running jump catch he takes the weight and only after a long
@@ -3144,6 +3145,121 @@ the floor; ladders, poles and walls alike.
   the catch-to-climb should work, entry by entry and surface by surface,
   with measured timings, references and options to choose from, before any
   code.
+
+**2026-12-06 - measured: walls wait, ladders already do not (design artifact, waits for the user's choice).**
+
+- Lab: `recomp/analysis/d35i3/probe.py` (offscreen, empty cards, private
+  settings copy; the player's files hash-checked by `atlas.Guard`), W held
+  through the catch; per frame the lower clip, mode and height. Times are in
+  fields (60 a second) from the catch to the first frame Duke has risen 40
+  units in a climb clip.
+- The thud is the same on both surfaces: 11-14 fields, about 230 units down
+  as the hands take the weight.
+- Ladders (LEVEL 0 alley): Modern 18 (running catch, 148 into 188), 10
+  (standing, 147), 10 (W + E from the floor); Classic 54, 56, 66 through 156
+  and 185. The D08J10 catch hand-over already gives ladders the short wait.
+- Walls (Modernized): running catch 65 (level 7 room 16: 148, 155 for 35
+  fields, 199), standing catch 70 (level 2 room 40: 147, 155, 199), W + E
+  from the floor 74 (level 2: the mount 197, 199), corner catch 31 (148,
+  207/210, the D36S hand-off), one level 2 running catch with no 155 32.
+  With `DNTTK_WALL_MOTION=original` the level 7 run took 67: the catch and
+  settle are original play, the wall climb starts only at 198-205.
+- Poles and chains (LEVEL 0 street pole and room 31 chain type 612, from two
+  save states the user made, loaded as private copies in the lab card
+  folder): running catch 53-54 (148, 154 for 24 fields, 194), standing catch
+  56 (147, 154, 194), W + E from the floor 90 (the mount 191, 192/194), the
+  slowest entry on any surface. They have not had the D08J10 treatment.
+  Side finding: the hang-climb steps 194/195 rise about 317 units in 30
+  fields (about 630 units/s) against the ladder's about 800.
+- Options in the artifact: A, the D08J10 recipe on walls (the catch until the
+  thud bottoms out, then the D35I2 climb from the hold when W is held; 155 and
+  197 hand over; target 15-20 fields); B, A plus a short still beat (about
+  25-30 fields); C, playing 155/197 faster (ruled out, the D08J10 rule). Open
+  questions: A or B, whether the wall and pole floor mounts keep their reach,
+  and whether the pole and chain climb pace comes to ladder pace here, as a
+  follow-up, or not at all.
+
+**2026-12-06 - built: option A on walls, poles and chains (Needs playtest).**
+
+- The user chose option A (the D08J10 recipe everywhere), floor mounts that
+  step straight on like the ladder's, and ladder pace for every climb.
+- `recomp/src/ttk/climb_catch.inc` (note 623): a wall catch hands over to the
+  idle 198 once the swing bottoms out, and the D35I2 climb moves Duke from
+  there; the idle's own one-update placement step (55-95 units here) is
+  measured at 0x800411b8 and spread over 3 updates. A pole or chain catch
+  starts 194 (192 without W), lifted to where the original climb starts (74
+  below the catch height after 148, 117 above it after 147). The floor mounts
+  197 and 191 convert on their first update, also at 0x800411b8.
+- Lab, fields from the catch to the first climb step (before in brackets):
+  wall running 18-20 (65), standing 10-11 (70), floor 6 (74), corner 18-19
+  (31); pole and chain running 17-18 (53-54), standing 10-11 (56), floor 10
+  (90). The thud is unchanged; first person stays effective throughout; W
+  released at the catch rests; ladders unchanged (Modern 10-17, Classic 54).
+- `ttk-controls-test`: new D35I3 group. The harness had not linked since D36P
+  (two missing stubs, added) and two checks predated D36S (the wall step 14 at
+  ladder pace; first person on a wall's 207-211); the D35I catch loop sets its
+  clip each pass. 178 groups pass; 330 Python tests pass.
+- Pole and chain pace not changed: their hang-climb 194/195 runs about 640
+  units/s against the ladder's about 740 (16% slower). Raising it means either
+  playing 194/195 faster or authoring a distance-driven pole climb as D35I2
+  did for walls; the first conflicts with the no-sped-up-clip rule. Waits for
+  the user's decision.
+- Limits: offscreen only; third-person wall frames were not reviewable in the
+  lab (camera occluded), walls checked in first person and by placement.
+
+### D35I4 - Pole and chain climb at ladder pace
+
+**Status: Done, user-accepted 2026-12-07 (note 624). Dependencies: D35I3,
+D35I2 (the authored wall climb, note 232).**
+
+Poles and chains climb with the original hang-climb 194/195 at about 640
+units a second; ladders (188/189) at about 740. The user chose an authored
+climb rather than playing 194/195 faster (the no-sped-up-clip rule): built as
+D35I2 built the wall climb, the ladder's two strokes posed onto the pole by
+inverse kinematics, sampled by distance climbed so the holding hand stays on
+the pole at any pace and climbing down plays the cycle backwards. Candidates
+first, in the design artifact; the user picks one, then it goes in game (a
+host clip in `ttk-anim.pack` and a pose writer as `wall_climb_pose.inc`, with
+the pole pace driven by distance).
+
+**2026-12-06 - three styles rendered (waits for the user's pick).**
+
+- `recomp/tools/local/ttk_pole_climb.py`: styles A grip (hand over hand, the
+  feet pinching the pole in front and stepping up in turn), B frog (knees
+  wide, soles on the pole's sides, elbows out) and C rope (one leg hooked round
+  the pole; the feet clamp while the legs straighten, then draw up together
+  while the hands hold). Pole axis 225 ahead of the pelvis as the original
+  places Duke; hands on the pole, ankles 95 short of the axis so the toes
+  stop at its front (the first render had them through it). Holding-hand slip
+  1.3-1.5 units over a cycle; cycle 518 units, 32 keys.
+- `ttk_anim.render` takes optional flat scene triangles (`extra`), drawn in
+  the depth buffer, for the pole.
+- Behind (play view), side and front-quarter GIFs of each style at 740 units/s
+  and of today's 194/195 at 640, in the D35I3 design artifact (renders local
+  under `research/d35i4/`).
+
+**2026-12-06 - style A in game (Needs playtest).**
+
+- The user chose style A (grip). `ttk_pole_climb.py` builds it as host clip
+  73 in `ttk-anim.pack`; `src/ttk/pole_climb_pose.inc` (note 624) writes it at
+  0x800411b8 by a phase that follows the distance climbed, and adds
+  740/640 - 1 of the original's height change each update so the climb runs
+  at ladder pace. The original handler still owns strokes, sounds, the top
+  exit, the step-off and letting go. Developer: `DNTTK_POLE_CLIMB=original`,
+  `DNTTK_POLE_PACE`.
+- Lab: chain about 735 units/s, pole from the floor about 730, down about
+  726 (was about 640; ladder 740). Up, stop, down and the bottom step-off on
+  both. Third-person frames show the grip on the pole; first person shows the
+  hands taking the pole much as the original arms did.
+- `ttk-controls-test` passes (pace, phase, placement, CLASSIC, pose easing);
+  `test_ttk_anim` counts 25 pack clips; 330 Python tests.
+- Found: the original step-off at a pole's bottom (191) takes about 1.5 s
+  before Duke walks; outside this job.
+
+**2026-12-07 - closed out.** User accepted after a playtest at the pole and
+chain spots (LEVEL 0, `goto 0 at 60 -9721 7378 179` and
+`goto 0 at 70556 519 54610 355`). D35I3 closed with it. Before/after GIFs of
+the pole climb kept locally in `research/before-after/D35I4/`.
 
 ### D36S - First person drops to third person when a climb hits a corner
 

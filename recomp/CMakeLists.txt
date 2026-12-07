@@ -293,6 +293,7 @@ if(EXISTS "${TTK_DISC_IMAGE}" AND EXISTS "${TTK_DISC_EXE}")
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_quick_kick.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_ladder_entry.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_wall_climb.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_pole_climb.py"
         VERBATIM)
     add_custom_target(ttk-anim-assets DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ttk-anim.pack")
     add_dependencies(psx-runtime ttk-anim-assets)

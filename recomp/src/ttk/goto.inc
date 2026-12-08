@@ -485,12 +485,20 @@ static std::string goto_level_name(long n) {
     if(goto_hidden_level(n))t+=" (hidden)";
     return t;
 }
+// D26D (user 2026-12-08): goto works by the game's internal index, plain
+// numbers only ("goto 3"; goto list shows them); level takes the episode codes.
+static std::string goto_label(long n) {return std::to_string(n);}
+static bool goto_level_word(const std::string& s) {
+    if(s.empty())return false;
+    for(char c:s) if(!std::isdigit((unsigned char)c)) return false;
+    return true;
+}
 static void goto_help(void (*say)(const char*)) {
     // D26L4: tabbed rows; the console lines them up (elastic tab stops).
     say("GOTO puts Duke anywhere, standing and ready. Examples:");
     say("  goto room 12\troom 12 of this level (goto rooms: how many)");
-    say("  goto 3 room 12\troom 12 of level 3 (type levels for numbers)");
-    say("  goto 13\tthe start of level 13, hidden levels too");
+    say("  goto 3 room 12\troom 12 of level 3 (goto list: the levels by number)");
+    say("  goto 3\tthe start of level 3 (goto list: the levels by number)");
     say("  goto gag-lava-south\ta saved spot (goto landmarks: the list)");
     say("  goto object 17\tbeside level object 17");
     say("  goto 45000 -300 -20600\ta map point x y z (goto 3 at x y z: in level 3)");
@@ -501,7 +509,7 @@ static void goto_help(void (*say)(const char*)) {
     say("  air\twith x y z: exactly that point, in the air (for jetpack tests)");
     say("  goto end\tbeside this level's exit, facing it (it does not end the level)");
     say("Also: goto here (where Duke is), goto face 90 (turn now), goto fix");
-    say("Hidden levels (cut levels, test maps, 2-player arenas): type levels for the list");
+    say("Hidden levels (cut levels, test maps, 2-player arenas): level force #N opens one; goto list shows them");
 }
 // D61Y developer: goto end open sets what a level's exit waits for, from the
 // level's own state, before Duke goes there. Never gives a mission item.
@@ -521,6 +529,7 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
     while(*rest==' ')++rest;
     char reply[192];
     if(!*rest || !std::strcmp(rest,"help")) {goto_help(say);return true;}
+    if(!std::strcmp(rest,"list")) {ttk::level_index_list(say);return true;}   // D26D: the levels by index
     if(!std::strcmp(rest,"landmarks")) {
         const auto marks=goto_landmarks();
         if(marks.empty()){say("No landmarks (assets/atlas/landmarks.txt)");return true;}
@@ -532,8 +541,8 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
             char label[64]="";
             if(m.level!=last) {
                 char title[48];
-                if(ttk::level_title(unsigned(m.level),title,sizeof title))std::snprintf(label,sizeof label,"%ld %s",m.level,title);
-                else std::snprintf(label,sizeof label,"LEVEL %ld",m.level);
+                if(ttk::level_title(unsigned(m.level),title,sizeof title))std::snprintf(label,sizeof label,"%s %s",goto_label(m.level).c_str(),title);
+                else std::snprintf(label,sizeof label,"LEVEL %s",goto_label(m.level).c_str());
                 last=m.level;
             }
             std::snprintf(reply,sizeof reply,"%s\t%s\t%s",label,m.name.c_str(),m.note.c_str());say(reply);
@@ -589,7 +598,7 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
     }
     if(!std::strcmp(rest,"rooms")) {
         const uint32_t rooms=psx_mod_read_word(goto_room_count);
-        std::snprintf(reply,sizeof reply,"Level %ld has rooms 0-%u (goto room R); Duke is in room %u",current,rooms?rooms-1:0,psx_mod_read_byte(player+0x2e));
+        std::snprintf(reply,sizeof reply,"Level %s has rooms 0-%u (goto room R); Duke is in room %u",goto_label(current).c_str(),rooms?rooms-1:0,psx_mod_read_byte(player+0x2e));
         say(reply);return true;
     }
     if(!std::strncmp(rest,"face ",5)) {   // "goto face N": turn now (with a target after it, a goto)
@@ -619,19 +628,29 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
     const bool facing_word=g.face;
     size_t i=0;
     if(w.empty()) {say("Goto: where to? Type goto help for examples");return true;}
-    // "goto N": the start of level N (the hidden indices too), as level select.
-    if(w.size()==1 && number(w[0],v)) {
-        if(v==current){std::snprintf(reply,sizeof reply,"Already in level %ld. Try goto room 12, or goto rooms",v);say(reply);return true;}
-        if(v<0 || v>31){say("Goto: no such level. Type levels for the list");return true;}
-        if(const char* refusal=ttk::level_travel(v,goto_hidden_level(v))) {
+    if(!w.empty() && (w[0][0]=='#' || ttk::level_parse(w[0].c_str())>=0)) {   // D26D: a level code or #N here
+        say("Goto takes a level number: goto 3 (goto list shows them). Codes go to level: level e1l4");return true;
+    }
+    // "goto N": the start of level N (its internal index), as level select.
+    if(w.size()==1 && goto_level_word(w[0])) {
+        number(w[0],v);
+        if(v<0 || v>31){say("Goto: no such level. Type goto list for the numbers");return true;}
+        if(v==current){std::snprintf(reply,sizeof reply,"Already in level %s. Try goto room 12, or goto rooms",goto_label(v).c_str());say(reply);return true;}
+        if(goto_hidden_level(v)) {   // D26D: hidden levels open only with level force #N
+            std::snprintf(reply,sizeof reply,"Goto: %ld %s: type level force #%ld to open it",v,goto_level_name(v).c_str(),v);say(reply);return true;
+        }
+        if(const char* refusal=ttk::level_travel(v,false)) {
             std::snprintf(reply,sizeof reply,"Goto: cannot travel now: %s",refusal);say(reply);return true;
         }
-        std::snprintf(reply,sizeof reply,"Traveling to %ld %s...",v,goto_level_name(v).c_str());say(reply);
+        std::snprintf(reply,sizeof reply,"Traveling to level %s %s...",goto_label(v).c_str(),goto_level_name(v).c_str());say(reply);
         std::fprintf(stderr,"[TTK goto] request level %ld start\n",v);
         close=true;return true;
     }
-    const bool lead=w.size()>=2 && number(w[0],v) && (w[1]=="room" || w[1]=="object" || w[1]=="at");
-    if(lead){number(w[0],g.level);i=1;}
+    const bool lead=w.size()>=2 && goto_level_word(w[0]) && (w[1]=="room" || w[1]=="object" || w[1]=="at");
+    if(lead) {
+        number(w[0],g.level);i=1;
+        if(g.level<0 || g.level>31){say("Goto: no such level. Type goto list for the numbers");return true;}
+    }
     if(i<w.size() && w[i]=="at")++i;   // "goto L at X Y Z": a point in another level
     std::snprintf(g.label,sizeof g.label,"%s",rest);
     if(i<w.size() && w[i]=="room") {
@@ -661,10 +680,13 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
     } else {say("Goto: not understood. Type goto help for examples");return true;}
     if(g.level==current)g.level=-1;
     if(g.level>=0) {
-        if(const char* refusal=ttk::level_travel(g.level,goto_hidden_level(g.level))) {   // hidden indices: developer, as level force
+        if(goto_hidden_level(g.level)) {   // D26D: open it with level force #N first, then goto inside it
+            std::snprintf(reply,sizeof reply,"Goto: %ld %s: type level force #%ld first, then goto inside it",g.level,goto_level_name(g.level).c_str(),g.level);say(reply);return true;
+        }
+        if(const char* refusal=ttk::level_travel(g.level,false)) {
             std::snprintf(reply,sizeof reply,"Goto: cannot travel now: %s",refusal);say(reply);return true;
         }
-        std::snprintf(reply,sizeof reply,"Traveling to %ld %s, then %s...",g.level,goto_level_name(g.level).c_str(),g.label);say(reply);
+        std::snprintf(reply,sizeof reply,"Traveling to level %s %s, then %s...",goto_label(g.level).c_str(),goto_level_name(g.level).c_str(),g.label);say(reply);
     } else {
         std::snprintf(reply,sizeof reply,"Going to %s...",g.label);say(reply);
     }

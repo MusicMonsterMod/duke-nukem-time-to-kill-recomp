@@ -44,7 +44,7 @@ const Command table[]={
     // level_select.cpp
     {"endlevel","",0,0,"endlevel","Finish the level (statistics screen)"},
     {"levels","",0,0,"levels","List levels for level select"},
-    {"level","force",0,0,"level N","Travel to level N (level force N: any index 0-31)"},
+    {"level","force",0,0,"level e1l4","Travel to a level by code (level e1l4, level e1c1; level force #N: any level by index)"},
     {"quicksave","",0,0,"quicksave","Save over the last slot used (F6)"},
     {"quickload","",0,0,"quickload","Load the last slot used (F9)"},
     // D26N: the typed cheat codes (cheat_codes.h, cheat_console_command in
@@ -52,6 +52,7 @@ const Command table[]={
     {"dnkroz","",0,1,"dnkroz","Cheat: god mode on/off (alias dncornholio)"},
     {"dncornholio","",0,2,"dncornholio","dnkroz"},
     {"dnstuff","",0,1,"dnstuff","Cheat: weapons, ammo, inventory, keys, armor"},
+    {"dnscotty","",family,1,"dnscotty103","Cheat: warp to a level, episode then level (103 is E1L3; 106, 107 the challenge stages)"},
     {"dnitems","",0,1,"dnitems","Cheat: inventory, keys and armor"},
     {"dninventory","",0,1,"dninventory","Cheat: inventory and armor"},
     {"dnkeys","",0,1,"dnkeys","Cheat: keys"},
@@ -65,7 +66,7 @@ const Command table[]={
     {"dnshowmap","",0,1,"dnshowmap","Cheat: the map shows every room on/off"},
     {"dntlod","",0,1,"dntlod","Cheat: a message"},
     // spawn.inc, goto.inc, far_hits.inc
-    {"goto","help landmarks here fix rooms room object at face quiet safe end open",landmarks,0,"goto help",
+    {"goto","help list landmarks here fix rooms room object at face quiet safe end open",landmarks,0,"goto help",
      "Put Duke anywhere: rooms, objects, points, landmarks"},
     {"items","",0,0,"items","List items spawn can create here"},
     {"spawn","enemy enemies",spawn_rest,0,"spawn X","Spawn item X (name or type) in front of Duke"},
@@ -380,7 +381,12 @@ void console_classify(const char* text,bool typed,int caret,Syn* out,int n) {
     const char* tab=static_cast<const char*>(std::memchr(text,'\t',size_t(len)));
     if(tone==Syn::plain && text[0]!=' ' && text[0]!='\t') {
         int e=len;while(e>0 && text[e-1]==' ')--e;
-        if(tab)fill(out,n,0,int(tab-text),Syn::heading);
+        int ep=0;   // D26D: "EPISODE 1   OLD WEST", the number as a heading, the era in its own color
+        if(!tab && len>9 && !std::strncmp(text,"EPISODE ",8) && std::isdigit((unsigned char)text[8])) {
+            ep=8;while(ep<len && std::isdigit((unsigned char)text[ep]))++ep;
+        }
+        if(ep) {fill(out,n,0,ep,Syn::heading);fill(out,n,ep,len,Syn::era);}
+        else if(tab)fill(out,n,0,int(tab-text),Syn::heading);
         else if(e>0 && text[e-1]==':')fill(out,n,0,len,Syn::heading);
         else {
             // A label of one or two capitalized words before ':' ("Levels:",
@@ -403,8 +409,37 @@ void console_classify(const char* text,bool typed,int caret,Syn* out,int n) {
         for(int i=a;i<b;++i)numbers&=std::isdigit((unsigned char)text[i]) || text[i]==' ';
         if(numbers) {for(int i=a;i<b;++i)if(text[i]!=' ')out[i]=Syn::number;a=b+1;continue;}
         int x=a;if(x<b && text[x]=='*') {fill(out,n,a,a+1,Syn::heading);++x;}   // this level
-        int d=x;while(d<b && std::isdigit((unsigned char)text[d]))++d;
-        if(d>x && d+1<b && text[d]==' ') {fill(out,n,x,d,Syn::number);fill(out,n,d+1,b,Syn::name);}
+        // D26D: level labels lead the cell ("E1L4", "E1C1 E1C2", "C2", "#13", "12"),
+        // then the name; a trailing index "GOLD AND GUNS #3" is a number too.
+        auto label_end=[&](int i)->int {
+            auto run=[&](int j){while(j<b && std::isdigit((unsigned char)text[j]))++j;return j;};
+            if(i>=b)return -1;
+            if(text[i]=='#' || text[i]=='C') {int e=run(i+1);return e>i+1?e:-1;}
+            if(text[i]=='E') {
+                int e=run(i+1);if(e==i+1 || e>=b || (text[e]!='L' && text[e]!='C'))return -1;
+                int f=run(e+1);return f>e+1?f:-1;
+            }
+            int e=run(i);return e>i?e:-1;
+        };
+        int d=x,last=-1;
+        for(int e;(e=label_end(d))>0 && (e==b || text[e]==' ');) {
+            fill(out,n,d,e,Syn::number);last=e;d=e;
+            while(d<b && text[d]==' ')++d;
+            if(d<b && text[d]=='*') {fill(out,n,d,d+1,Syn::heading);++d;}
+        }
+        if(last>0 && d<b) {
+            int e=b;while(e>d && text[e-1]==' ')--e;
+            int f=e;while(f>d && std::isdigit((unsigned char)text[f-1]))--f;
+            if(f<e && f-2>d && text[f-1]=='#' && text[f-2]==' ') {fill(out,n,d,f-2,Syn::name);fill(out,n,f-1,e,Syn::number);}
+            else fill(out,n,d,b,Syn::name);
+            // D26D: the tags of levels' cells, as the design canvas colors them.
+            auto tag=[&](const char* word,Syn tone) {
+                const int w=int(std::strlen(word));
+                if(e-d>=w && !std::strncmp(text+e-w,word,size_t(w)) && (e-w==d || text[e-w-1]==' '))fill(out,n,e-w,e,tone);
+            };
+            tag("boss",Syn::command);tag("challenge",Syn::keyword);
+        }
+        else if(last>0) {}
         else if(b>a && console_landmark_name(std::string(text+a,size_t(b-a)),false)==1)fill(out,n,a,b,Syn::name);
         else {
             int e=b;while(e>a && text[e-1]==' ')--e;
@@ -435,6 +470,7 @@ uint32_t console_colour(Syn s) {
     case Syn::error: return 0xffff8c7cu;       // soft red
     case Syn::warning: return 0xffffcc70u;     // amber
     case Syn::heading: return 0xfff4f8ffu;     // near white (D26L4)
+    case Syn::era: return 0xffff9f5au;         // ember orange (D26D: levels' episode eras)
     case Syn::plain: break;
     }
     return 0u;

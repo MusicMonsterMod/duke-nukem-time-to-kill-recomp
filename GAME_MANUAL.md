@@ -2773,7 +2773,7 @@ caret, and you type and delete where it is:
   had typed it and pressed Enter; text after the last line break stays on the
   command line for you to edit or run. The later lines run as a chain (below,
   D26N): each waits until the game is ready, so a paste that starts with
-  `level 7` runs the rest once level 7 has loaded, and `chain stop` cancels
+  `goto 7` runs the rest once level 7 has loaded, and `chain stop` cancels
   the lines still waiting.
 - **Chains (D26M):** separate commands with `;` to run them in turn, and end
   one with `x5` (up to `x64`) to repeat it. For example
@@ -2838,13 +2838,15 @@ typo shows before you press Enter:
 **Lists in the console.** Replies that list things are laid out as aligned
 columns with white labels, green numbers and violet names:
 
-- `levels` is a grid, one row per era (PRESENT DAY, OLD WEST, MEDIEVAL,
-  ANCIENT ROME, BOSSES, CHALLENGE STAGES), with `*` on the level you are in.
-  `level N` travels to any of them. Below them are the hidden levels the
-  campaign never visits: CUT LEVELS (4 True Grit, 13 Modern 4, 30 Boss 4),
-  TEST MAPS (14, 31) and the 2-PLAYER ARENAS (15-20). `level N` does not take
-  those (it says which one it is); `goto N` reaches them in Modernized, and
-  `level force N` in either profile. They are unfinished developer content.
+- `levels` lists the campaign as three episodes in Duke 3D style, each under
+  its own header (`EPISODE 1` in white, its era in orange), with `*` on
+  the level you are in: EPISODE 1 (OLD WEST) is E1L1 TIME TO KILL to E1L5 THE
+  REAPER, and so on, with each episode's challenge stages (E1C1, E1C2) at the
+  end of its block. Below them are the hidden levels the campaign never
+  visits: CUT LEVELS (#4 True Grit, #13 Modern 4, #30 Boss 4), TEST MAPS (#14,
+  #31) and the 2-PLAYER ARENAS (#15-#20). Those open only with
+  `level force #N`, so nobody lands in one by accident. They are unfinished
+  developer content.
 - `help` is in sections (TRAVEL, SPAWN, GAME, CONSOLE; `help all` adds the
   developer labs), `items` groups ITEMS, CRYSTALS, WEAPONS and AMMO three to a
   row with their type numbers, and `goto landmarks` groups the landmarks by
@@ -2901,35 +2903,55 @@ sets the same developer control; an invalid launch value falls back to default.
 
 **Debug level select (testing).** In a one-player game, open the console and
 type `levels` to list the levels the original level-select cheat offers, with
-the game's own names: 0 TIME TO KILL, 1-3 and 5-12 (the campaign), 21-26 (the
-challenge stages) and 27-29 (the bosses). The current level is marked `*`.
-Type `level N` (for example `level 1` for DUKE HILL). The console closes and the
+the game's own names, in Duke 3D style episodes in the order the campaign
+plays them (the game's own next-level table; the classic strategy guides
+number the same levels 1-15). Each episode opens in the present day, travels
+to its era and ends with its boss:
+
+| Code | Name | Code | Name | Code | Name |
+| --- | --- | --- | --- | --- | --- |
+| E1L1 | TIME TO KILL | E2L1 | OBEY OR DIE | E3L1 | PIG FACTORY |
+| E1L2 | DUKE HILL | E2L2 | FAMILY JEWELS | E3L2 | HOG HEAVEN |
+| E1L3 | MINER 69ER | E2L3 | RESISTANCE IS FEUDAL | E3L3 | LET THE GAMES BEGIN |
+| E1L4 | GOLD AND GUNS | E2L4 | HOLY TERROR | E3L4 | BLOOD BATHS |
+| E1L5 | THE REAPER (boss) | E2L5 | WING'ED DEATH (boss) | E3L5 | MOLOCH THE GATEKEEPER (boss) |
+
+Each episode has two challenge stages, found in its levels 1 and 3:
+E1C1, E1C2, E2C1, E2C2, E3C1, E3C2. The current level is marked `*`.
+Type `level e1l4`, or `level e2c1` for a challenge stage: `level` takes
+these codes only. (`goto` takes the game's internal index instead, below.)
+The console closes and the
 game ends the current level the same way as its pause-menu restart, then loads
-level N from its normal start, with no statistics screen. Duke starts with what
+the level from its normal start, with no statistics screen. Duke starts with what
 the game's restart gives him (full health); use the debugging cheats (`dnstuff`)
 if a level needs more. Play and savestates then work normally. It works in
 Vanilla and Modernized.
-`levels` also lists the hidden levels (4, 13-20, 30, 31); `level N` on one of
-them says to use `goto N` (or the developer `level force N`).
+`levels` also lists the hidden levels (#4, #13-#20, #30, #31). They open only
+with the developer `level force #N` (any internal index 0-31); `goto N` on
+one says so.
+The savestate panel shows the same codes (LEVEL E1L4).
 The level select is refused on the title screen, in the pause menu, while a
 level is already ending and in two-player games. It does not write memory cards
 or saves. Modernized controls and the selected view work in every listed
 level.
 
 **Go anywhere (testing, Modernized).** In a one-player game, open the console
-and type `goto` followed by a place. Duke is put there standing on the floor,
+and type `goto` followed by a place. `goto` names levels by the game's
+internal index (the numbers older notes use); `goto list` shows them in their
+era rows (PRESENT DAY, OLD WEST, MEDIEVAL, ANCIENT ROME, BOSSES, CHALLENGE
+STAGES, then the hidden levels). Duke is put there standing on the floor,
 facing into the room, ready to play. `goto help` (or `goto` on its own) shows
 these examples:
 
 - `goto room 12` - a standing spot in room 12 of this level (`goto rooms` gives
   how many rooms there are and the one Duke is in).
 - `goto 3 room 12` - the same in level 3 (GOLD AND GUNS). Another level is
-  entered first, as `level N` does, so Duke arrives with a normal pistol start;
+  entered first, as `level e1l4` does, so Duke arrives with a normal pistol start;
   within the current level he keeps everything he has.
-- `goto 13` - the start of level 13. This also reaches the hidden levels the
-  level select leaves out: 4 True Grit, 13 Modern 4, 14 the animation test,
-  15-20 the two-player arenas, 30 Boss 4 (an empty room), 31 the sound test (`levels`
-  lists them under "Hidden"). Modernized controls and the first-person view
+- `goto 11` - the start of level 11 (LET THE GAMES BEGIN). The hidden levels the level select leaves out open only
+  with `level force #N`: #4 True Grit, #13 Modern 4, #14 the animation test,
+  #15-#20 the two-player arenas, #30 Boss 4 (an empty room), #31 the sound test (`goto list`
+  and `levels` list them under "Hidden"); once in one, `goto room R` works there. Modernized controls and the first-person view
   work in 4, 13, 14, 30 and 31; the arenas keep the original controls in one
   player. In Modernized these hidden levels are patched where they were
   plainly broken: the jetpack, gadget and menu sounds play, True Grit and
@@ -3385,7 +3407,8 @@ A Duke Nukem 3D style map of the level, as in EDuke32:
 With mouse capture active, type a code directly - no console or Enter (the
 backtick console takes the same codes as commands, D26N). Codes work
 anywhere Duke is alive: on the ground, jumping, swimming, under water, flying the
-jetpack, on ladders and climbing. They are refused while Duke is dead or during a
+jetpack, on ladders and climbing. They are refused while Duke is dead (except
+`dnkroz` and `dnscotty`, as in Duke Nukem 3D) or during a
 scene. A message confirms the result. The first D can move Duke slightly, so
 start away from ledges. Escape or focus loss cancels typing; F10 has no action.
 The mouse keeps turning the camera while you type. Any key that is not the next
@@ -3408,6 +3431,7 @@ its normal job straight away.
 | `dnupgrade` | Upgrade every weapon (Laser Gatling, Incendiary RPG, HiTemp Flamethrower, plus Desert Eagle, Shotgun and Energy Weapon); weapons picked up later arrive upgraded, and the upgrade stays through saves |
 | `dntlod` | Just for fun: shows "Play Zaxtor's Oblivion!" |
 | `dnshowmap` | Toggle the whole level on the level map (Tab): rooms you have not explored yet are shown dimmed and gray. SHOW MAP: ON / SHOW MAP: OFF; turning it off keeps what you explored |
+| `dnscotty###` | Warp to a level, as in Duke Nukem 3D: the episode, then the level in two digits (`dnscotty103` is E1L3, `dnscotty205` E2L5 WING'ED DEATH). 06 and 07 are the episode's two challenge stages (`dnscotty106` is E1C1). Type the digits on the top row; the code ends on the third digit. The level starts fresh, as `level e1l3` does. It works on the death scene too, and a number that names no level does nothing, both as in Duke Nukem 3D. The hidden levels are not reachable |
 
 The three inventory cheats (`dnstuff`, `dninventory`, `dnitems`) treat steroids the same way: a running dose stops and comes back as a full held dose (Modernized portable steroids). Armor and steroids are separate, so the armor grant never changes the steroids.
 
@@ -3416,8 +3440,8 @@ The key-granting cheats (`dnstuff`, `dnkeys`, `dnitems`) never give back a missi
 These use Time to Kill's inventory equivalents. Use a test save and show enemies
 again before saving or loading: hidden-enemy state is session/scene-local, and its
 save/load round trip is not supported. Codes are unavailable in Vanilla, menus,
-multiplayer, while dead, or during attached traversal. No clipping or level-warp
-cheat is included. See [implementation and testing notes](documentation/38-debug-cheats.md).
+multiplayer, while dead (except `dnkroz` and `dnscotty`), or during attached
+traversal. No clipping cheat is included. See [implementation and testing notes](documentation/38-debug-cheats.md).
 
 ### Savestate menu (F7)
 

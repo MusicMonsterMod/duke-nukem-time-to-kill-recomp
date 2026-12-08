@@ -62,7 +62,7 @@ def snap():
  return {'t':time.monotonic(),'frame':call('frame'),'replay':call('render_replay'),'audio':call('audio_stats'),'state':state()}
 def savejson(name,data): (OUT/name).write_text(json.dumps(data,indent=2))
 def travel(n):
- inp();t=time.monotonic();r=call('console',line=f'level {n}');print('TRAVEL',n,r,flush=True)
+ inp();t=time.monotonic();r=call('console',line=f'level force #{n}');print('TRAVEL',n,r,flush=True)
  if not any(w in r.get('reply','') for w in ('Traveling to ','Travelling to ')):
   raise RuntimeError(('travel refused',r))
  left=False

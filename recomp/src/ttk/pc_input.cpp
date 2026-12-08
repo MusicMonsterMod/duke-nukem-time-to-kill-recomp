@@ -29,6 +29,8 @@ void input_notice(const char* message) {host_osd_push_centered(message,3000);std
 // D26N: a cheat from the console has its own slot: the typed code's slot is
 // for keys and is cleared whenever capture or the console changes.
 static Cheat console_cheat=Cheat::None;
+static int cheat_warp=-1;   // D26D: the dnscotty number with Cheat::Scotty
+int input_cheat_warp() {return cheat_warp;}
 Cheat input_take_cheat(bool* from_console) {
     if(from_console)*from_console=console_cheat!=Cheat::None;
     if(console_cheat!=Cheat::None) {auto result=console_cheat;console_cheat=Cheat::None;return result;}
@@ -573,6 +575,16 @@ long level_current();   // level_select.cpp
 // does (Modernized): the console closes and Duke's next update takes it (or
 // the death scene's, for dnkroz), with the same refusals and confirmation.
 bool cheat_console_command(const char* line,void (*say)(const char*),bool& close) {
+    // D26D: dnscotty### (Duke 3D's level warp).
+    if(!std::strncmp(line,scotty_code,std::strlen(scotty_code))) {
+        const int warp=scotty_number(line);
+        if(warp<0) {say("Usage: dnscotty103 - episode 1, level 3 (E1L3); 106 and 107 are episode 1's challenge stages");return true;}
+        if(!modern) {say("Cheat codes are Modernized only");return true;}
+        if(level_current()<0) {say("Start or load a game first");return true;}
+        console_cheat=Cheat::Scotty;cheat_warp=warp;
+        close=true;
+        return true;
+    }
     for(auto code:cheat_codes) {
         if(std::strcmp(line,code.text))continue;
         if(!modern) {say("Cheat codes are Modernized only");return true;}
@@ -941,8 +953,12 @@ void input_event(const SDL_Event& e) {
         // that breaks the sequence acts at once as its normal gameplay key.
         if(captured && input_modern_controls() && !(mods&(KMOD_CTRL|KMOD_ALT|KMOD_GUI))) {
             const bool typing=cheat_typing.active();
-            if(pressed && code>=SDL_SCANCODE_A && code<=SDL_SCANCODE_Z) {
-                auto result=cheat_typing.feed(char('a'+code-SDL_SCANCODE_A),sequence);
+            // D26D: digits too while a code is being typed (dnscotty103).
+            const bool digit=typing && code>=SDL_SCANCODE_1 && code<=SDL_SCANCODE_0;
+            if(pressed && ((code>=SDL_SCANCODE_A && code<=SDL_SCANCODE_Z) || digit)) {
+                const char ch=digit ? (code==SDL_SCANCODE_0 ? '0' : char('1'+code-SDL_SCANCODE_1)) : char('a'+code-SDL_SCANCODE_A);
+                auto result=cheat_typing.feed(ch,sequence);
+                if(result==Cheat::Scotty)cheat_warp=cheat_typing.warp;
                 if(cheat_typing.active() || result!=Cheat::None) {
                     if(!typing)release_keys();
                     if(result!=Cheat::None) {cheat_pending=result;cheat_deadline=sequence+120;}

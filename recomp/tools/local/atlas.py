@@ -212,7 +212,7 @@ class Game:
         return not self.u(0x800be56a, 2)
 
     def go_level(self, n, limit=120, force=False):
-        reply = self.console(f'level force {n}' if force else f'level {n}')
+        reply = self.console(f'level force #{n}')  # D26D: tools travel by index
         t = time.monotonic()
         left = False
         while time.monotonic() - t < limit:

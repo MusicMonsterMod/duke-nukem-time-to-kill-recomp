@@ -175,16 +175,34 @@ static void flash_frame(CPUState* cpu) {
     powerup_tint_update();   // D36M: power-up tint
     frozen_tint_update();    // D39E: frozen blue
 }
+// D26D: Duke 3D's dnscotty: episode digit, then the level in two digits
+// (01-05), 06 and 07 the episode's two challenge stages; the campaign's
+// levels only (level_parse takes no hidden index). Travels as level does.
+// As in Duke 3D (EDuke32 cheats.cpp), a number that names no level does
+// nothing and says nothing. dead: from the death scene (Duke 3D warps there too).
+static bool scotty_travel(bool dead) {
+    const int warp=input_cheat_warp(),episode=warp/100,place=warp%100;
+    if(warp<0 || place<1)return false;
+    char code[16];
+    if(place>=6)std::snprintf(code,sizeof code,"e%dc%d",episode,place-5);
+    else std::snprintf(code,sizeof code,"e%dl%d",episode,place);
+    const long index=level_parse(code);
+    if(index<0)return false;
+    if(const char* refusal=level_travel(index,false,dead)) {std::fprintf(stderr,"[TTK cheat] dnscotty%03d: %s\n",warp,refusal);return false;}
+    return true;
+}
 // D08G9: on the death scene Duke's update does not run, so game_menu's death
 // hook takes the cheats. dnkroz / dncornholio turn god mode on and the caller
-// brings Duke back where he fell (Duke 3D); everything else stays refused.
-bool death_cheat_take() {
+// brings Duke back where he fell (Duke 3D); dnscotty travels (2); everything
+// else stays refused.
+int death_cheat_take() {
     const Cheat command=input_take_cheat();
-    if(command==Cheat::None)return false;
-    if(command!=Cheat::God || !player_identity_ready()) {input_notice("Cheat unavailable - Duke is dead");return false;}
+    if(command==Cheat::None)return 0;
+    if(command==Cheat::Scotty)return scotty_travel(true) ? 2 : 0;
+    if(command!=Cheat::God || !player_identity_ready()) {input_notice("Cheat unavailable - Duke is dead");return 0;}
     psx_mod_write_half(0x800c3cc6,1);
     input_notice("GOD MODE: ON");
-    return true;
+    return 1;
 }
 static void cheats_update(CPUState* cpu) {
     god_mode_update();
@@ -203,6 +221,7 @@ static void cheats_update(CPUState* cpu) {
         return;
     case Cheat::Upgrade: upgrade_weapons();input_notice("Weapons Upgraded");return;
     case Cheat::Tlod: input_notice("Play Zaxtor's Oblivion!");return;
+    case Cheat::Scotty: scotty_travel(false);return;   // D26D
     // D70: Duke 3D's map cheat: the level map shows the rooms not explored yet too.
     case Cheat::ShowMap: input_notice(input_automap_toggle_reveal()?"SHOW MAP: ON":"SHOW MAP: OFF");return;
     case Cheat::Unlimited:

@@ -76,9 +76,20 @@ bool test_move_console_command(const char* line, void (*say)(const char*), bool&
 bool round_follow_console_command(const char* line, void (*say)(const char*), bool& close);
 // D61: start travel to level n as "level N" does (event-pump thread); nullptr
 // when started, else the refusal. any_index admits the skipped indices 0-31.
-const char* level_travel(long n, bool any_index);
+// D26D: dead_ok, dnscotty on the death scene (Duke 3D warps a dead player too).
+const char* level_travel(long n, bool any_index, bool dead_ok=false);
 // D61: the level index in play, or -1 outside gameplay.
 long level_current();
 // D24B: the game's own name for level n (from guest RAM, "" when unavailable).
 bool level_title(unsigned n, char* out, unsigned cap);
+// D26D: level codes from the game's own progression (next-level routine
+// 80027FC0, documentation/628-d26d-level-numbering.md). The label players and
+// reports use for index n: the episode code in play order ("E1L4" is GOLD AND
+// GUNS, index 3), "E1C1".."E3C2" for the challenge stages and "#N" for every
+// other index (the hidden maps). Always writes something.
+void level_label(unsigned n, char* out, unsigned cap);
+// D26D: a typed episode code ("e1l4", "e1c1") as an index 0-31, or -1.
+long level_parse(const char* word);
+// D26D: "goto list", the levels by internal index in their era rows.
+void level_index_list(void (*say)(const char*));
 }

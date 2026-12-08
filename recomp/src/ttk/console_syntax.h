@@ -19,6 +19,7 @@ enum class Syn : uint8_t {
     error,       // the text of an error reply
     warning,     // the text of a usage / Try: / note reply
     heading,     // D26L4: a reply's heading line or a tabbed row's label cell
+    era,         // D26D: the era after "EPISODE 1" in levels
 };
 // Run-time names the table cannot hold (they come from game data). Each
 // returns 0 for no, 1 for a whole name, 2 when `word` only begins one (asked

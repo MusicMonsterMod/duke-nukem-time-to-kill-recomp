@@ -188,7 +188,8 @@ int render(uint32_t* dst,int w,int h,int selected) {
         } else std::snprintf(line,sizeof line,"NEW SLOT");
         s.text(TTK_FONT_PANEL_TEXT,line,162,y+42);
         if(known) {
-            std::snprintf(line,sizeof line,"LEVEL %u  %s",level,level_era(level));
+            char label[16];ttk::level_label(level,label,sizeof label);   // D26D: the campaign number
+            std::snprintf(line,sizeof line,"LEVEL %s  %s",label,level_era(level));
             s.text(TTK_FONT_PANEL_DIM,line,162,y+58);
         }
     }

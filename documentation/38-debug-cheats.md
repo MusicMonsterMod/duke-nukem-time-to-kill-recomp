@@ -51,8 +51,9 @@ refilled and still running; user rule: they stop and a full dose is held
 touches the steroid flags or timer. `dnkeys`, `dnweapons` and the other codes
 are unchanged. The last three
 spellings are explicit debugging additions, not claims of original Duke 3D codes.
-`dngod` (World Tour alias), `dnclip`, `dnscotty#**`, `dnunlock`, `dnskill#`,
-`dnshowmap`, `dnview`, `dnrate`, `dndebug`, `dncoords`, `dncashman`, `dnbeta`,
+`dnscotty###` (level warp, D26D: [note 628](628-d26d-level-numbering.md)) and
+`dnshowmap` (D70) were added later.
+`dngod` (World Tour alias), `dnclip`, `dnunlock`, `dnskill#`, `dnview`, `dnrate`, `dndebug`, `dncoords`, `dncashman`, `dnbeta`,
 `dntodd` and `dnallen` are not implemented. Their original-game contracts or equivalents
 have not been verified in this build.
 

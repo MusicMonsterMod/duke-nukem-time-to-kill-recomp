@@ -316,8 +316,8 @@ work log.
 User report, 2026-10-05 (D22B game-wide playtest): loading Level 11
 (LET THE GAMES BEGIN with `level 11`) unexpectedly started in Legacy controls;
 F10 restored Modern controls. Level transitions and the debug level select must
-not change the player's selected control scheme. Level numbers in this report follow the D26A console (`level N`); D26D will
-confirm how they map to the game's own campaign numbering.
+not change the player's selected control scheme. Level numbers in this report follow the D26A console (`level N`, the internal index). D26D mapping ([note 628](documentation/628-d26d-level-numbering.md)):
+"Level 11" is index 11, E3L3 LET THE GAMES BEGIN (`level e3l3`, or `goto 11`).
 
 Investigate the reset path: level or player-state initialization, mouse
 capture (F10 is the capture toggle, so check whether capture was released
@@ -918,8 +918,8 @@ build/launch or reported in the session log.
 medieval castle/moat level (reported as Level 6), the initial section slows
 down, particularly while the Necros around the moat are active. Gameplay is
 not broken and stays completely playable, but the quality drop is perceptible
-compared with better-performing areas. Level numbers in this report follow the D26A console (`level N`); D26D will
-confirm how they map to the game's own campaign numbering.
+compared with better-performing areas. Level numbers in this report follow the D26A console (`level N`, the internal index). D26D mapping ([note 628](documentation/628-d26d-level-numbering.md)):
+"Level 6" is index 6, E2L2 FAMILY JEWELS (`level e2l2`, or `goto 6`).
 
 Do not optimize blind. Profile first and determine whether the slowdown
 correlates mainly with the number/type of active enemies, Necro AI or
@@ -943,7 +943,8 @@ and gameplay telemetry before changing code.
 
 Historical report (2026-10-05): minor slowdown around Level 9's strip-club-type
 area, low priority and nonblocking. Level numbers follow the D26A console
-(`level N`); D26D will confirm their campaign mapping.
+(`level N`, the internal index). D26D mapping ([note 628](documentation/628-d26d-level-numbering.md)): "Level 9" is index 9,
+E3L1 PIG FACTORY (`level e3l1`, or `goto 9`).
 
 ### D23E - Stutter with enemies on screen while walking (UI slots 9 and 10)
 

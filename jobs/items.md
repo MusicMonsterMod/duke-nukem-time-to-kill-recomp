@@ -2900,6 +2900,28 @@ nothing again. The on-foot rule is unchanged.
 
 **2026-12-08 - closed out (Done).** User accepted.
 
+
+### D08A57 - Boot selected shows a placeholder ammo count
+
+**Status: Todo. Dependencies: D08A32.**
+
+Reported in a 2026-12-08 playtest (BLOOD BATHS): with the guns nearly empty,
+key 1 selected the Boot (weapon slot 0: no gun in hand, kicks only) and the
+bottom-right ammo box showed the game's cartridge belt, the icon the Gatling
+keeps (D08A32 gave every other weapon its own icon; slot 0 has none, so the
+status bar's belt record stays), with "1". It read as the handgun
+holding one round that the game refused to draw; the user took it for a bug
+until it was traced. Memory at the time: slot 0 owned with amount 1 (the
+Boot's placeholder), the Desert Eagle (slot 4) owned with 0, so the switcher
+correctly skipped it.
+
+Scope: Modernized gives clear visual feedback while the Boot is selected
+instead of a bullet icon and a count (for example a boot icon in the box and
+no number, or the box hidden), in the D08A32 icon style (14x14 in 16x16,
+review artifact first). Check what the original HUD draws for slot 0 (DuckStation
+portable copy) and keep Vanilla as the disc has it. Test every HUD level
+(full, minimal, borderless), first and third person, and a switch from an
+empty gun.
 ### D64 - Dropped key card rests under the floor
 
 **Status: Done 2026-11-29 (user-confirmed, no code change in this job).

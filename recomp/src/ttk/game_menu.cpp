@@ -678,6 +678,9 @@ uint64_t death_holds=0, death_opens=0, death_returns=0, death_music=0, death_rev
 // room from the position). For the one tick it runs, the row holds Duke's own
 // position; it is put back as soon as Duke is up (game_menu_frame).
 uint32_t revive_row=0;
+// D26D: dnscotty from the death scene: the level is ending, so the death
+// screen is held off and the prompt stays down until it has.
+bool death_travel=false;
 uint8_t revive_saved[0x30];
 // The line at the top, in the notice style, naming the key bound to USE. It
 // never covers another notice (it waits for one to end) and goes when a menu
@@ -4066,7 +4069,7 @@ void death_update_entry(CPUState* cpu) {
     death_state=s;
     if(!psx_mod_read_byte(continues)) psx_mod_write_byte(continues,1); // never the game over
     if(!death_scene) {
-        death_scene=true;death_open=false;input_take_open_presses();death_pad_open.store(false);
+        death_scene=true;death_open=false;death_travel=false;input_take_open_presses();death_pad_open.store(false);
         // The music plays on through the death scene (user, 2026-11-03): the
         // death's hit paused the CD music (0x800a470c -> 0x8003c478, drive
         // state 0x800c26a8 = 0); the game's own resume (0x8003c240, as
@@ -4079,7 +4082,9 @@ void death_update_entry(CPUState* cpu) {
     }
     const bool pad_open=death_pad_open.exchange(false);
     if((input_take_open_presses()>0 || pad_open) && !death_open) {death_open=true;++death_opens;}
-    if(!revive_row && death_cheat_take()) {
+    const int cheat=revive_row || death_travel ? 0 : death_cheat_take();
+    if(cheat==2) {death_travel=true;death_open=false;death_prompt_clear();}
+    if(cheat==1) {
         const int cp=(int8_t)psx_mod_read_byte(player+0x27a);
         const uint32_t rows=psx_mod_read_word(0x800de720);
         const int row=(int16_t)psx_mod_read_half(0x800d82f8+2*cp);
@@ -4096,14 +4101,14 @@ void death_update_entry(CPUState* cpu) {
             return;
         }
     }
-    if(death_open) {
+    if(death_open && !death_travel) {
         // Runs out in this update: the waiting state and the death list.
         psx_mod_write_half(death_timer,0);death_open=false;death_scene=false;
         return;
     }
     const uint32_t fields=psx_mod_read_word(tick_fields);
     if(psx_mod_read_half(death_timer)<=fields && fields<0x8000u) {psx_mod_write_half(death_timer,(uint16_t)(fields+1));++death_holds;}
-    death_prompt_show();
+    if(!death_travel) death_prompt_show();
 }
 void game_menu_tick(CPUState* cpu) {
     if(trace()) {static uint32_t n;if(n++<40) std::fprintf(stderr,"[TTK menu] tick pc=%08x mode %u enabled %d replay %d precise %d ls %d bail %d\n",

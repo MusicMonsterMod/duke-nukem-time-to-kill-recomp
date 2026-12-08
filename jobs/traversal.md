@@ -3248,8 +3248,8 @@ with the Duke Nukem symbol are meant to be pushed. With Modern controls they
 cannot be pushed; after switching to Legacy controls the same block pushes
 correctly, so the original interaction works and our modern mapping does not
 reach it. Seen in the Roman area (one), the medieval area (one) and two near
-the start of the medieval area. Level numbers in this report follow the D26A console (`level N`); D26D will
-confirm how they map to the game's own campaign numbering.
+the start of the medieval area. Level numbers in this report follow the D26A console (`level N`, the internal index). D26D mapping ([note 628](documentation/628-d26d-level-numbering.md)):
+the first medieval level is index 6, E2L2 FAMILY JEWELS (`level e2l2`, or `goto 6`).
 
 Direction from the user: E = interact, RMB = grab/hold/push. For these
 objects investigate RMB as the modern interaction: approach, hold RMB to

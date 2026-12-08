@@ -1559,7 +1559,8 @@ bool lamp_console_command(const char* line,void (*say)(const char*),bool& close)
     if(!std::strcmp(arg,"emitters fixtures") || !std::strcmp(arg,"emitters")) {model_emitters_fixtures_only.store(true);say("Lamp: only light fixtures glow as emitters; other models dim with the room");return true;}
     if(!std::strcmp(arg,"list")) {
         std::lock_guard<std::mutex> g(level_lamp_mutex);
-        char head[96];std::snprintf(head,sizeof head,"Level %u: %zu lamps",level_lamp_listing_level,level_lamp_listing.size());say(head);
+        char label[16];ttk::level_label(level_lamp_listing_level,label,sizeof label);
+        char head[96];std::snprintf(head,sizeof head,"Level %s: %zu lamps",label,level_lamp_listing.size());say(head);
         for(const std::string& r:level_lamp_listing) say(r.c_str());
         return true;
     }

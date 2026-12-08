@@ -99,7 +99,7 @@ class Game:
 
     def enter(self, lv, limit=300):
         """`level N`, then wait until that level is in play (slow in this build)."""
-        self.call('console', line=f'level {lv}')
+        self.call('console', line=f'level force #{lv}')
         t = time.monotonic()
         left = False
         while time.monotonic() - t < limit:

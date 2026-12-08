@@ -24,8 +24,11 @@ enemies take damage.
 
 Level numbers are the console's internal indices (`level N`, `0x800be570`;
 overlay file id `0x1ad + index`, [note 101](101-d26a-level-select.md)).
-They are not the campaign's numbering. The authoritative campaign order,
-numbering and boss positions are D26D's job and are not established here. The
+They are not the campaign's numbering. D26D established the campaign
+numbering from the game's own next-level routine ([note
+628](628-d26d-level-numbering.md)): episode codes E1L1 (index 0) to E3L5, the
+bosses E1L5, E2L5 and E3L5 (indices 27, 28, 29); `goto N` takes the index
+for an index. The
 rows below follow index order. Known facts about the flow (I, [note
 179](179-d20b-statistics-screen.md)):
 

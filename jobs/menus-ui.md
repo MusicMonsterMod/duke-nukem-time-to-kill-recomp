@@ -3387,7 +3387,15 @@ behave as before.
 
 ### D26D - Level select: authoritative order, numbering, names and categories
 
-**Todo. User request, 2026-10-05 (most important tooling issue from the
+**Done (user-accepted 2026-12-08).** Levels are numbered in campaign play order
+from the game's own next-level routine and shown as Duke 3D style episode
+codes: `level e1l4` is GOLD AND GUNS, `level e1c1` a challenge stage (level
+takes codes only); `goto 3` travels by the internal index (goto takes indices
+only; `goto list` is the index grid); hidden levels open only with
+`level force #N`. See
+[note 628](documentation/628-d26d-level-numbering.md) and the work log below.
+
+**User request, 2026-10-05 (most important tooling issue from the
 game-wide playtest).** The D26A list follows the title cheat's level indices
 (0-3, 5-12, 21-29), which do not match the game's campaign numbering: there are
 gaps (no 4) and odd numbering later on, so "Level 12 has this bug" is
@@ -3417,6 +3425,151 @@ guide, every entry loads as before, earlier reports that used console indices
 (D22C, D23C, D23D, D08T2) are re-mapped to the new numbering; the user
 confirms.
 
+#### Work log 2026-12-08 - campaign numbers from the next-level routine
+
+The user chose campaign numbers for typed levels, with the internal index kept
+as `#N`.
+
+- **Authority.** `0x80027fc0` (jump table `0x800135c4`) disassembled from the
+  owned EXE; its cases match note 600's table. `level_select.cpp` ports it
+  exactly (`game_next`, the statistics exit's call) behind two SHA-256 guards
+  (routine 0x164 bytes, table 0x74 bytes). The campaign is the chain from
+  index 0 to the level whose next is past the levels (29): 15 levels, bosses at
+  5, 10 and 15. Challenge stages C1-C6 are the levels whose challenge-item
+  branch differs. Guards failing: labels fall back to `#N`.
+- **Guide cross-check.** Seth Paul's GameFAQs FAQ (faqs/3834; archive.org copy
+  of 2010-06-15, the live site refuses agents) numbers Level 1 Time to Kill to
+  Level 15 Moloch the Gatekeeper in the same order, bosses at 5, 10, 15, and
+  the challenge stages from levels 1, 3, 6, 9, 11 and 13. Its "9" for
+  Resistance is Feudal is its own slip (its level 8); the game sends index 7
+  to stage 24.
+- **Console.** `levels`: campaign in play order, one row per run of an era,
+  cells `4 GOLD AND GUNS #3`; CHALLENGE STAGES (`C2 from 3 #22`); hidden levels
+  as `#N`. `level N` / `cN` / `#N`; a hidden index answers `goto #N`
+  (Modernized) or `level force N` (Vanilla); `level force` keeps the raw index.
+  `goto` takes the same words (alone or before room/object/at); landmarks keep
+  the index as data, replies show the number. Savestate panel slot line and
+  `lamp` listings show the number. The console highlighter colors `C2`, `#13`
+  and the trailing `#N`. `atlas.py`, `pgo_train.py`, `performance_audit.py` now
+  send `level #N`.
+- **Re-mapped** in their entries: D22C Level 11 = 13 LET THE GAMES BEGIN; D23C
+  Level 6 = 7 FAMILY JEWELS; D23D Level 9 = 11 PIG FACTORY; D08T2 first
+  medieval level = 7 FAMILY JEWELS. Live examples in the manual and handoff
+  moved to the new numbers; older notes stay in index form (note 628).
+- **Evidence (offscreen, private card copies, lab `recomp/analysis/d26d/`,
+  player files hash-checked unchanged).** Modernized: from a new game,
+  `level 1`-`15` and `c1`-`c6` each arrived at the expected index (6-8 s) with
+  its own overlay resident (byte-equal to the disc except level 0's two known
+  data bytes, note 600); `level #3`, `goto 2`, `goto #13`, `goto c1` and
+  `level force 4` arrived; `goto 4` in GOLD AND GUNS: "Already in level 4";
+  `goto rooms`/`goto here` show the number (here also `#3` and the landmark
+  index); `level 4` then `endlevel` and CONTINUE reached index 27 (5 THE
+  REAPER). Refusals: `level 16`, `0`, `c7`, `#99`, `x`, `goto 16` (no such
+  level), `#4`/`#14` (hidden, with the right command). No dispatch misses,
+  fallbacks or refusals in the logs. Vanilla (`--vanilla`, game started with
+  pad presses): `levels` with the Vanilla hints, `level 2`, `c3`, `#27`, `1`
+  all arrived.
+- **Not verified:** the console grid's colors and the savestate panel's
+  label on screen (no screenshot taken); the user's own use for reports.
+
+#### Work log 2026-12-08 - episode codes (option E), hidden levels by force only
+
+The user asked for alternative layouts; a private design canvas drew the
+built version and four options (chapters, timeline, table, Duke 3D episodes).
+The user chose the episodes plus the hidden levels as the current version
+lists them (option E), then decided that hidden levels open only with
+`level force #N` so nobody opens one by accident, and dropped the explanatory
+lines under the episodes.
+
+- **Codes.** The order is split into episodes at each boss: E1L1 TIME TO KILL
+  to E1L5 THE REAPER, E2L1 OBEY OR DIE to E2L5 WING'ED DEATH, E3L1 PIG FACTORY
+  to E3L5 MOLOCH; challenge stages E1C1/E1C2 (from E1L1, E1L3), E2C1/E2C2
+  (E2L1, E2L3), E3C1/E3C2 (E3L1, E3L3). `level_label` gives the code
+  everywhere (console, `goto`, savestate panel, `lamp`); `level_parse` takes
+  `e1l4`, `e1c1`, the play-order number, `c4` and `#3`.
+- **List.** One block per episode (rows labeled `EPISODE 1`, then its era),
+  three cells a row, bosses marked `boss`, the episode's stages last; then the
+  hidden levels as before under "Hidden levels: type level force #N".
+- **Hidden levels.** `level #N`, `goto #N` and `goto #N room R` refuse a
+  hidden index and name `level force #N`; `level force` now requires the `#`.
+  `goto room R` works inside a hidden level once opened. `atlas.py` sends
+  `level force #N`. The highlighter colors leading codes (`E1L4`, `E1C1 E1C2`).
+- **Re-mapped** to codes: D22C E3L3, D23C E2L2, D23D E3L1, D08T2 E2L2; manual,
+  handoff and status examples use codes.
+- **Evidence (offscreen, lab `recomp/analysis/d26d/`, player files
+  unchanged).** Modernized: `level e1l1`-`e3l5` and the six stage codes each
+  arrived at the expected index with its own overlay; `level 7`, `level c4`,
+  `level #3`, `goto e1l2`, `goto e1c1` and `level force #13` arrived; `goto
+  rooms` worked inside #13; `level e1l4`, `endlevel`, CONTINUE reached E1L5
+  (index 27). Refusals: `e4l1`, `e1l6`, `e1c3`, `c7`, `16`, `0`, `#99`, `x`,
+  `level force 4` (usage), `level #4`/`#14`, `goto #13` and `goto #13 room 2`
+  (hidden: use `level force #N`). Vanilla: `level e1l2`, `e2c1`, `#27`,
+  `level force #4`, `level 1` arrived. Final build: `levels` without the
+  removed lines; `goto #13` wording checked.
+
+#### Work log 2026-12-08 - the list laid out like the design
+
+The user found the first episode list too tight and asked for the canvas's
+spacing, with `EPISODE 1` in the heading color and the era in a new color.
+Each episode now has a header line (`EPISODE 1   OLD WEST`), its levels three
+to a row under it, and a blank row between blocks (a one-space line: an empty
+one has no height, and one untabbed line keeps a tabbed block aligned); cells
+are padded three spaces. New console color `Syn::era`, ember orange
+`#ff9f5a`, for the era (added to the local font picker as Console ember);
+`boss` gold and `challenge` cyan as on the canvas. Offscreen screenshot with
+the console open (`console_ui`, lab `shot.py`): the blocks, colors and gaps
+match the canvas. The canvas's option E uses the same era color.
+
+#### Work log 2026-12-08 - level by code, goto by index
+
+The user decided each command has one job, to keep them from overlapping:
+`level` takes the episode codes only, `level force #N` any internal index,
+and `goto` the internal index only, with `goto list` bringing back the index
+grid by era from before D26D.
+
+- `level_parse` now accepts only `eXlY` / `eXcY`; `level 4`, `level c2` and
+  `level #3` answer "no such level ... Type a code like level e1l4".
+- `goto N`, `goto N room R`, `goto N object K` and `goto N at X Y Z` take the
+  index (0-31); a code or `#N` after `goto` answers "Goto takes a level
+  number: goto 3 (goto list shows them). Codes go to level: level e1l4".
+  Hidden indices still refuse with "type level force #N". Replies read
+  "Traveling to level 6 FAMILY JEWELS..." and `goto here` gives the index.
+- `goto list` (`level_index_list`): the D26L4 rows PRESENT DAY, OLD WEST,
+  MEDIEVAL, ANCIENT ROME, BOSSES, CHALLENGE STAGES, then the hidden rows.
+- `atlas.py`, `pgo_train.py` and `performance_audit.py` send
+  `level force #N`. Manual, note 628, status/handoff horde commands
+  (`goto 1`, `goto 9 room 25`, `goto 3 room 16`) and the re-maps use the new
+  forms.
+- **Evidence (offscreen, lab `split.py` / `room.py`, player files unchanged).**
+  Refused as designed: `level 4`, `level #3`, `level c2`, `level x`,
+  `level force 4`, `goto e1l4`, `goto #3`, `goto 13`, `goto 13 room 2`,
+  `goto 99`. Arrived: `level e1l4` (3), `goto 6`, `goto 27`, `level e2c1`
+  (23), `level force #13`; `goto 3 room 12` placed Duke in level 3 room 12.
+  `goto list` and `levels` checked in screenshots.
+
+#### Work log 2026-12-08 - dnscotty
+
+The user asked for Duke 3D's level-warp cheat. EDuke32's `cheats.cpp` and
+`osdcmds.cpp` were read first (note 628, dnscotty section). `dnscotty###`:
+the episode digit, then the level in two digits; 06 and 07 the episode's two
+challenge stages (user choice); campaign levels only. Typed in play (digits
+are taken while a code is being typed) or entered in the console. As in
+Duke 3D, a bad number does nothing and shows nothing (user choice), and the
+cheat works on the death scene (the user confirmed Duke 3D allows it): the
+death hook takes it and the travel skips only its dying check.
+
+- **Evidence.** Typing matcher compiled on its own: `dnscotty103`, `106`,
+  `307`, `xxdnscotty205` match; `dnscotty10`, `dnscottyx`, the over-long code
+  do not. Offscreen (lab `scotty2.py`, `dead.py`, player files unchanged):
+  `dnscotty103` -> 2, `106` -> 21, `205` -> 28, `307` -> 26, `302` -> 10;
+  `108`, `401`, `100` left Duke where he was with no notice; Duke killed in
+  the GOLD AND GUNS lava (dead flag set), then `dnscotty205` from the death
+  scene arrived in WING'ED DEATH at full health. A typed run under Xvfb
+  reached the cheat (refused on the title, as expected) but did not reach
+  play, so keyboard typing in play is not verified in game.
+
+
+User accepted. Closed out 2026-12-08.
 ### D26E - Debug spawn console command
 
 **Accepted (2026-10-06).** User request: a debug command that

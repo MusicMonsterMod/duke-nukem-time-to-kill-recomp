@@ -442,6 +442,9 @@ bool input_rejump_held(){++rejump_calls;if(!modern || !input.held[jump])return f
 const char* level_travel(long,bool){return "";}
 long level_current(){return 0;}
 bool level_title(unsigned,char* out,unsigned cap){if(cap)*out=0;return false;}
+void level_label(unsigned n,char* out,unsigned cap){if(cap)std::snprintf(out,cap,"#%u",n);}
+long level_parse(const char*){return -1;}
+void level_index_list(void (*)(const char*)){}
 bool atlas_segment_query(CPUState*,const double*,const double*,double*,int&){return false;}
 bool input_take_swim_redraw(){return false;}
 static bool want_capture;

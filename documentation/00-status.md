@@ -1,6 +1,10 @@
 # Current status - 2026-10-04
 
 
+## 2026-12-08 - D26D level codes in campaign order (Done, user-accepted)
+
+Levels follow the campaign's play order from the game's own next-level routine (`0x80027fc0`, ported exactly behind SHA-256 guards), shown as Duke 3D style episodes (the user's choice from a design canvas of five layouts): E1L1 TIME TO KILL to E3L5 MOLOCH, each episode ending on its boss, challenge stages E1C1-E3C2. `level` takes the codes only (`level e1l4`, `level e1c1`); `goto` takes the game's internal index only (`goto 3`, `goto 3 room 12`), with `goto list` the index grid by era; hidden levels open only with `level force #N`. `levels`, the savestate panel and the lamp listing show the codes. New cheat `dnscotty###` (Duke 3D's level warp: `dnscotty103` is E1L3, 06/07 the challenge stages; works on the death scene, silent on a bad number). Offscreen: every code arrived in Modernized, five forms in Vanilla. Earlier reports re-mapped (D22C, D23C, D23D, D08T2). [Note 628](628-d26d-level-numbering.md).
+
 ## 2026-12-08 - Accepted: D35I5 (off a climb without the wait)
 
 User accepted. Done. Modernized with LADDER CLIMBING MODERN: the bottom step-offs (poles, chains, ladders, walls) are entered at the drop onto the feet and hand control back as soon as the feet are down, and the ladder and wall top exits pull straight up and over without the long hang: 24-30 fields to control, where the original took 64-100. The skipped root motion is given so Duke ends where the original puts him; a direction held walks straight on. Letting go, CLASSIC and Vanilla unchanged. `climb_exit.inc`, note 627. Not reproduced live: the pole and chain top exit 196 (needs a spot whose top leads onto a floor). Also: the `ttk-controls-test` harness links again (its `input_take_cheat` stub predated D26N).
@@ -422,7 +426,7 @@ User accepted. Three Modernized fixes from the level 9 horde room playtest. AUTO
 
 ## 2026-12-01 - Closed out: D17BF8A, D17BF8B, D17BF8C, D17BF8D1 (horde foundations)
 
-User accepted: a horde of 100 played in level 9 with 6 fighting, and the 4:3 picture is gone after the redraw stream fix (`RW_OUT_WORDS` 1M -> 4M words). Foundational work for the version after the first release: near clip topology cache, exact native actor renderer, Doom sight, the far tier and second cast list, the fight's cost measured (about 140,000 emulated cycles per fighting enemy per update at CPU SPEED 150%) and the exact class 6 controller shell. CPU SPEED stays 150% with exact cycle billing (user decision). Continues in D17BF8H (`horde on` without a reload), D17BF8I (a cheaper crowd on the host) and D17BF8J (6-8 fighting at 30). Horde commands: `horde on`, `goto 1`, `goto 9 room 25`, `spawn enemy 57 100`, `fighters 6`. Notes [586](586-d17bf8a-crowd-draw-design.md), [588](588-d17bf8b-far-tier.md), [589](589-d17bf8c-horde-brain.md).
+User accepted: a horde of 100 played in level 9 with 6 fighting, and the 4:3 picture is gone after the redraw stream fix (`RW_OUT_WORDS` 1M -> 4M words). Foundational work for the version after the first release: near clip topology cache, exact native actor renderer, Doom sight, the far tier and second cast list, the fight's cost measured (about 140,000 emulated cycles per fighting enemy per update at CPU SPEED 150%) and the exact class 6 controller shell. CPU SPEED stays 150% with exact cycle billing (user decision). Continues in D17BF8H (`horde on` without a reload), D17BF8I (a cheaper crowd on the host) and D17BF8J (6-8 fighting at 30). Horde commands (by index): `horde on`, `goto 1`, `goto 9 room 25`, `spawn enemy 57 100`, `fighters 6`. Notes [586](586-d17bf8a-crowd-draw-design.md), [588](588-d17bf8b-far-tier.md), [589](589-d17bf8c-horde-brain.md).
 
 ## 2026-12-01 - D17BF8 horde mode opt-in; D17BF8C step 1 Doom sight (In progress)
 

@@ -2775,6 +2775,37 @@ and third person and with a controller. Modernized only; Vanilla unchanged.
 **2026-12-07 - accepted.** User accepted. Done.
 
 
+### D08A56 - Opened card reader takes the card out again
+
+**Status: Todo (investigation; user request 2026-12-08). Dependencies: -.**
+
+On LEVEL 7 (RESISTANCE IS FEUDAL) room 17, the card reader beside the
+wheel can be used again after the card went in. The second use reads as
+taking the card out, but Duke replays the insert animation. The user asked
+for an investigation of what this is and the options to tighten it.
+
+Known so far (D08Q13 lab, 2026-12-08): the reader is type 971, class 4
+(clip 266), type flags 0x1001002. On foot a second E on the opened reader
+runs the use again: the original use action gives kind 4 for this type once
+it is open, the step machine plays the class clip 266 forward a second time
+and its contact calls the handler's mode 3 again; the card stays USED. The
+room's other reader (type 827) has the same class and flags. The class table
+has no removal clip for readers; crystal sockets (class 6) do, 131 on land
+and 268 in water, and their removal events give the crystal back
+(0x80091cec). Levers reverse their clip through the clip's reverse flag
+(+0x6a, from the lever's +0x35).
+
+Investigation: confirm the behavior on the original (DuckStation portable
+copy), what mode 3 does on the second call (state, sounds, the door or
+device it drives) for type 971 and other readers on every level, and
+whether any level needs the card to be taken back out. Then lay out the
+options, for example: leave it as the original; make an opened reader
+refuse further use, as in Duke 3D; a real removal (clip 266 run in reverse
+through the reverse flag, the card back in the inventory, the reader closed)
+if a level depends on it; or a short spoken line in place of the repeat.
+
+Acceptance: an options report with evidence, for the user to choose from.
+
 ### D64 - Dropped key card rests under the floor
 
 **Status: Done 2026-11-29 (user-confirmed, no code change in this job).

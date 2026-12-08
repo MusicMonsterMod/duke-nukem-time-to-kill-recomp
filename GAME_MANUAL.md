@@ -2127,6 +2127,14 @@ next switch. Gadget keys other than **J** and the quick kick still wait for
 the ground. Dynamite thrown close below Duke knocks him out of flight with its
 blast (the original reaction). Flight retains your selected first- or third-person
 view, including takeoff, switching the pack off and landing.
+**E** uses a switch, lever or lock (a keycard reader, a crystal holder) while
+flying, as on foot: hover right in front of it at about the height you would
+stand there, then press **E**. It works at once, as in Duke 3D: the jetpack
+stays lit and Duke keeps his flight pose; a key or item the lock takes is
+used up as on foot, and Duke raises it in his hand for a moment before his
+weapon comes back. Wheels turn and levers swing as on foot. From well above
+or below the thing nothing happens. Doors, the toilet, mirrors and taking a
+crystal back out still wait for the ground (D08Q12, D08Q13).
 Details: [documentation/57-jetpack-controls.md](documentation/57-jetpack-controls.md).
 In Modernized, a jetpack left unavailable by interrupted deployment and Continue
 now recovers when normal captured ground play resumes, including affected saves.
@@ -2941,6 +2949,9 @@ Add any of these anywhere in the line:
   pickup: lava, a fall or an enemy does no harm, and you have time to walk out
   (lava kills in about a second without it). For example
   `goto 3 room 53 safe` stands Duke in the GOLD AND GUNS lava.
+- `air` - with a map point: exactly that point, not the floor below it (for
+  jetpack tests; press **Space** to fly on). For example
+  `goto 809 7350 26150 face 180 air` in RESISTANCE IS FEUDAL.
 
 Also:
 

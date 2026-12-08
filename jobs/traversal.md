@@ -5110,7 +5110,7 @@ look (the jetpack switching itself off, the hands in third person) moved to
 
 ### D08Q13 - Jetpack use in flight: keep it on, no hands
 
-**Status: Todo (backlog; user request 2026-12-07; not started). Dependencies: D08Q12 (use in flight).**
+**Status: Done (user-accepted 2026-12-08). Dependencies: D08Q12 (use in flight).**
 
 D08Q12 works (a switch or lever used in flight toggles and Duke flies on),
 but it looks wrong: the jetpack switches itself off for the use (D08Q12 runs
@@ -5129,6 +5129,198 @@ with a design artifact showing the options before building.
 **Acceptance:** in Modernized, using a switch or lever in flight at the test
 spot toggles it with the jetpack lit and Duke steady in his flight pose, in
 first and third person; Vanilla unchanged; the user confirms.
+
+**2026-12-08 - built (Needs playtest).**
+
+The user reported the use in flight as unreliable, worst at card readers
+(RESISTANCE IS FEUDAL room 17): a keycard use dropped Duke to the floor below
+and left him stuck until a `goto`. The user asked for a Duke 3D style use
+that is close-range and robust.
+
+- Cause (lab, room 17 reader type 971, class 4, item lock): D08Q12 ran the
+  use in the ground mode with Duke's height pinned for about 2.1 s (item take,
+  clip 266, weapon return). Between the pins the ground handler's floor probe
+  moved Duke to the walkway below and back, up to ~700 units per sample
+  (7518, 7783, 8244, 7519), the flame went out and a standing clip played in
+  the air. Over a drop this strands him.
+- Reference: in Duke 3D the use key (`checksectors`, `neartag`) acts at once
+  from any state, jetpack included, with no body animation; the player's
+  movement is never taken over. Half-Life's +use and Doom's line use are
+  instant too. TTK's own use is a ground protocol with full-body clips.
+- New `jetpack_use` (jetpack.inc, Modernized): Duke stays in flight (mode
+  10) and the game's own protocol runs in the same frame: the finder, the
+  original action 0x80051890 (its mode-0 check, ray and refusals), the step
+  machine 0x800513e4 for steps 1 and 4 (each class's own side effects and
+  mode 1), the item take exactly as animation 47 does it (0x8004e494: found
+  bit used up, D08A19 used marker set), then mode 3 as the use clip's
+  contact event calls it (0x80048898 and so on). Duke's clip, hand and
+  weapon are put back and the use state is cleared; no weapon stow or
+  return. A refusal's release latch (+0x224 bit 0x20) is restored, since
+  nothing clears it in flight. Doors (class 5), the toilet (8), mirrors (11,
+  15) and floor grabs stay ground-only.
+- Reach: in flight the finder accepts an object up to ~860 units below
+  Duke's root. Flight use now needs the object within 450 below to 200 above
+  his root (on foot a reader is ~180 below), so Duke hovers in front of it;
+  across, the finder's own reach stands, as on foot.
+- `goto X Y Z air` (goto.inc): places Duke at the exact point, for jetpack
+  tests.
+- Lab (`recomp/analysis/d08q13/lab.py`, offscreen): room 17 reader in flight
+  opens (+0x35 0 to 1), card 7 shows USED (0x4000), Duke holds his height
+  (7478 throughout), mode 10, flame on, pistol in hand. 303/390/409 below
+  root: used; 746 and 861 below: refused. Room 33 lever (the test spot) and
+  room 14 lever: switched in flight. On foot unchanged (native clip path,
+  about 1.5 s). A second press on an opened reader repeats the use on foot as
+  in flight (the game's own behavior).
+- Limits: third person and the real display not checked by eye (no body clip
+  is played, so nothing changes on Duke); Classic flight model not tested;
+  Vanilla unchanged by its Modernized gate, not rerun.
+
+**2026-12-08 - card raise in flight (Needs playtest).**
+
+- Request: the in-flight keycard use gave no visual sign; Duke 3D shows the
+  card going in regardless of state. Levers and buttons stay instant without
+  a gesture.
+- On foot the item use is two clips: upper-body 47 raises the item (its first
+  frame puts it in hand, 0x8004e494), 48 holds it, then the full-body insert
+  266. Only 47/48 are upper-body, so they can play over the flight pose.
+- After an item lock (kind 3, items 6-16) is used in flight, Duke's upper body
+  plays 47 with the item in hand. When 47 hands over to 48 the hand empties
+  and the upper-body selector 0x8004d67c installs the current weapon's draw
+  clip (+0x3ba), as after the on-foot use (0x800504d8); the draw clip's own
+  frame event puts the weapon back in hand and its aim pose follows. The
+  lock still opens on the press; legs, flight pose and jetpack are untouched.
+- The raise is recognized from Duke's state (item in hand, upper 47 or 48,
+  no use state +0x224 bit 0x40, step 0), so a raise restored from a save state
+  is finished too, in any mode. A real on-foot use always carries its use
+  state while the item is in hand and is never taken for one. A 45-frame
+  limit ends a raise whose clip stalls.
+- Lab (offscreen): room 17 reader in flight, first and third person: 47 for
+  ~0.6 s (19 frames) with the red card raised, then draw 6 and aim 5, hand
+  back to the pistol (2,4,4), height, mode 10 and flame steady, card USED.
+  Fire held during the raise: no change. Save state taken mid-raise and
+  loaded: raise adopted and finished with the draw. On foot: native
+  47/48/266 sequence unchanged, no raise logged. Room 33 lever in flight:
+  switched, no gesture.
+- Limits: real display not checked by eye; crystal sockets use the same path
+  but were not run; a weapon switch pressed during the raise was not tested.
+
+**2026-12-08 - wheels and levers move in flight (Needs playtest).**
+
+- Report: the wheel beside the room 17 reader did not turn when used in
+  flight; every usable object should still animate as on foot.
+- Cause: two classes move their object only through Duke's use clip. The
+  per-frame clip routine 0x80091cec (keyed on Duke's lower clip, during the
+  clip's interaction bit +0x224 0x2000) turns a wheel (class 7, clip 270:
+  +0x20 += 0x34 a frame, 22 frames) and swings a lever handle (class 10, clip
+  118: +0x1e from Duke's hand bone through the arcsine table 0x8002b564,
+  0 to ~0x1fd; reversed when the lever is already pulled). Flight plays no
+  body clip, so neither moved. A scan of every write into the use target
+  (+0x290) finds only this routine.
+- Fix: after a flight use the host gives the object the same motion over the
+  same time (wheel: the native step, 22 frames; lever: start to 0x1fd, or
+  back to 0, over 18 frames with an ease), while the use acts on the press.
+  The motion continues whatever Duke does and is dropped on a load or level
+  change.
+- The routine's third case is a crystal's removal (class 6, clips 131/268):
+  its events give the crystal back and empty the socket, so a removal in
+  flight is refused (ground-only); inserting a crystal still works in flight.
+- Lab: room 17 wheel in flight (after the reader): +0x20 0 to 0x478 in 22
+  steps, as on foot, +0x35 set, Duke steady in flight. Room 33 lever in
+  flight: handle 0 to 509 over ~0.6 s (on foot 0 to 509), visibly pulled
+  down in the screenshots. On foot a second press leaves this lever pulled.
+- Limits: the wheel's turn not seen in an offscreen shot (the trace shows
+  it); the lever's end angle is the measured 0x1fd for every lever; crystal
+  removal refusal not run (FAMILY JEWELS sockets).
+
+**2026-12-08 - accepted.** User accepted. Follow-ups filed: D08Q14 (crystal
+sockets in flight) and D08Q15 (the FAMILY JEWELS wheel in flight); D08A56 (an
+opened reader replays the insert).
+
+### D08Q14 - Crystal sockets in flight: the full native clip at the standing spot
+
+**Status: Todo (backlog; user request 2026-12-08; research done). Dependencies: D08Q13.**
+
+Branches off D08Q13. For crystal sockets the user wants Duke's own body
+animation in flight, not only the D08Q13 raise: Duke takes the exact place
+he would stand at, so the native insert and removal clips line up with the
+socket and the crystal, and taking a crystal back out works in flight. The
+use box must be tight and the timing right, so the clip never glitches Duke
+(no drop, wobble, snap or stuck pose).
+
+Research (2026-12-08, from D08Q13 and notes 516/519; not yet measured for
+this job):
+
+- Crystal sockets are use class 6 in the class-to-clip table (jump table
+  0x80015850): insert clip 267; removal 131 on land, 268 in water. The
+  crystal levels are 0 (TIME TO KILL), 5 (OBEY OR DIE, the conveyor power
+  slot, LEVEL05 handler 0x800cd878) and 9 (PIG FACTORY); their holders are
+  the generic holder 0x80092e98 (kind 17). D08A43's `crystal_slots.inc`
+  shows a seated crystal in its device.
+- The removal is functional, not only a picture: the per-frame clip routine
+  0x80091cec, keyed on Duke's lower clip 131/268, calls 0x80092d78 for the
+  crystal, unlinks it from its room, puts it in Duke's hand, calls the
+  device's mode 3, clears +0x35 and restores the found bit. D08Q13 refuses a
+  removal in flight for that reason; an insert in flight runs instantly with
+  the upper-body raise (clip 47).
+- D08Q12 showed why the ground path fails in the air: the ground handler's
+  floor probe moved Duke to the floor below and back (up to ~700 units) and
+  the flame went out. A full-body clip in flight needs Duke's height and
+  place held by the flight mode, not the ground handler.
+- On foot a socket or reader sits ~180 below Duke's root; D08Q13 flight use
+  takes 450 below to 200 above, much looser than the standing pose.
+
+Work:
+1. Measure the on-foot use at each crystal device (levels 0, 5, 9): Duke's
+   position, height above the floor, facing and distance to the object at
+   the press and through clips 267/131/268; whether the ground use moves or
+   turns him (steps 1-4); the clip frames that carry the contact and removal
+   events.
+2. Design (with the user before building): the flight use box for these
+   classes, as tight as the standing spot (distance, height band, facing);
+   Duke eased onto the standing spot over a few frames, flight mode held,
+   jetpack lit, height pinned by the flight handler; the native full-body
+   clip played with its own events (0x80091cec), then back to the flight
+   pose and weapon. Refuse cleanly (Duke's own refusal) when he is not in
+   the box.
+3. Build in `jetpack.inc` (Modernized only); Vanilla unchanged.
+
+Acceptance: at every crystal device in levels 0, 5 and 9, in flight, Duke
+inserts and takes back a crystal with the native clips lined up with the
+socket, the crystal shown and inventoried correctly (D08A43, D60 rules kept),
+no drop, wobble or stuck pose, first and third person; on foot unchanged;
+savestates mid-use continue; the user confirms.
+
+### D08Q15 - FAMILY JEWELS wheel in flight: the full native hand-in
+
+**Status: Todo (backlog; user request 2026-12-08; research done). Dependencies: D08Q14.**
+
+The same treatment as D08Q14 for the nuke-symbol jewel wheel in FAMILY
+JEWELS (level 6): in flight Duke takes the spot he would stand at and plays
+the full native hand-in, so the jewel visibly goes into its socket.
+
+Research (2026-12-08, from notes 501/516 and D08Q13; not yet measured in
+flight):
+
+- The wheel is type 857 (level object slot 22), handler 0x800cc338 in the
+  LEVEL06 overlay. Its use is an item lock: stage 2 asks mode 2 for the
+  jewel, clip 47's first frame puts it in hand, then the full-body insert
+  266 (the readers' clip) and mode 3 counts up, switches the wheel's model
+  and plays sound 0x7008; the third opens the way out (objects 20 and 21).
+- Modernized rules on this wheel: D60 lends a held jewel's flag so any order
+  works, D08A45 colors the sockets and the jewel in Duke's hand by the order
+  of use. Both key on the use press and the hand state.
+- D08Q13 in flight today: the jewel (items 14-16) gets the instant use and
+  the upper-body raise only; whether D60's lend runs on the flight press,
+  and the jewel colors through the raise, was not checked.
+
+Work: verify D60 and D08A45 through the current flight use first, then apply
+D08Q14's standing-spot design to this wheel with clip 266; no level data,
+so a custom level with the same device works.
+
+Acceptance: in flight, all three jewels go in, in any order, with the native
+hand-in lined up with the wheel, the right colors in hand and in the
+sockets, the way out opening on the third; no drop, wobble or stuck pose;
+on foot and Vanilla unchanged; the user confirms.
 
 ### D08Z12 - Steroids bunny hop landing keeps momentum
 

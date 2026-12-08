@@ -10,6 +10,8 @@
 //   goto NAME [quiet]                        a landmark (assets/atlas/landmarks.txt)
 //   goto LEVEL                               the start of a level (hidden ones too)
 //   ... face DEG, quiet, safe                in any order after a target
+//   goto X Y Z air                          exactly that point, no floor search
+//                                            (D08Q13: a jetpack hover for tests)
 //   goto here | goto landmarks | goto face [+|-]DEGREES | goto rooms | goto fix | goto help
 //
 // LEVEL is a level number from "levels": another level is entered first with
@@ -36,7 +38,7 @@
 // (tools/local/atlas.py waits on them).
 struct GotoRequest {
     enum Kind {Room,Object,Point} kind=Room;
-    bool on=false,face=false,quiet=false,safe=false;
+    bool on=false,face=false,quiet=false,safe=false,air=false;
     long level=-1;int room=-1,n=0,distance=600,degrees=0;int32_t x=0,y=0,z=0;
     char label[40]={};
 };
@@ -340,6 +342,12 @@ static void goto_resolve(CPUState* cpu,const GotoRequest& g) {
         }
         goto_refuse("no floor beside that object");return;
     }
+    if(g.kind==GotoRequest::Point && g.air) {
+        const int room=warp_cell(g.x,g.y,g.z);
+        if(room<0){goto_refuse("that point is outside every room");return;}
+        const double facing=g.face?goto_compass(g.degrees):yaw;
+        goto_place(cpu,g.label,room,g.x,g.y+goto_offset,g.z,facing,0,g.quiet,g.safe);return;
+    }
     if(g.kind==GotoRequest::Point) {
         // That column, then rings around it (a pickup or a ledge edge can
         // leave the exact column without a standing surface).
@@ -490,6 +498,7 @@ static void goto_help(void (*say)(const char*)) {
     say("  face 90\tface that compass direction (0 to 359)");
     say("  quiet\tinvisible for 8 seconds");
     say("  safe\tinvincible for 20 seconds");
+    say("  air\twith x y z: exactly that point, in the air (for jetpack tests)");
     say("  goto end\tbeside this level's exit, facing it (it does not end the level)");
     say("Also: goto here (where Duke is), goto face 90 (turn now), goto fix");
     say("Hidden levels (cut levels, test maps, 2-player arenas): type levels for the list");
@@ -601,6 +610,7 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
     long v;
     // The extras may stand anywhere in the line: face N, quiet, safe.
     for(size_t k=0;k<w.size();) {
+        if(w[k]=="air"){g.air=true;w.erase(w.begin()+long(k));continue;}
         if(w[k]=="quiet" || w[k]=="safe"){(w[k]=="quiet"?g.quiet:g.safe)=true;w.erase(w.begin()+long(k));continue;}
         if(w[k]=="face" && k+1<w.size() && number(w[k+1],v)){g.face=true;g.degrees=int(v);w.erase(w.begin()+long(k),w.begin()+long(k)+2);continue;}
         if(w[k]=="face"){say("Try: goto room 12 face 90 (a compass direction, 0 to 359)");return true;}

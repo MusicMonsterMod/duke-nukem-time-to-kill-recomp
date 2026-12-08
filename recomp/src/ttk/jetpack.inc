@@ -766,78 +766,282 @@ static void jet_post_update(CPUState* cpu) {
         (int16_t)psx_mod_read_half(player+0xfc),(int16_t)psx_mod_read_half(player+0xfe),(int16_t)psx_mod_read_half(player+0x100));
 }
 
-// D08Q12: use switches and levers while flying (Modernized). The mode-10
-// handler never reaches the original use action 0x80051890 (the ground
-// states call it on the use button's press): it runs the finder 0x80077f28
-// (the reachable object touching Duke, +0x174), then by the object type's
-// flags calls the object's use callback (table *0x800dd84c by object +0x19)
-// and starts Duke's use state (+0x27c kind, +0x27d step, +0x290 object,
-// +0x224 bits 0x40 and 0x0c). The step machine 0x800513e4 then activates the
-// object at step 5 (the callback with a2 = 1) and starts a standing use clip
-// (118, 0x10a and so on), which in the air cuts the flight and drops Duke.
-// So on the use key's press in flight the finder is run here first; only
-// when it finds an object the action is called itself, with the button word
-// it reads (*0x800d1b50[player]) showing "pressed" for that one call (without
-// a target the action would play a ground idle clip; a type with flag
-// 0x08000000, a floor grab with clip 0x79, is left to the ground). The object
-// itself reacts at the use clip's contact event, so the clip plays in the
-// air: while the use state lasts Duke is held at his height (no gravity, no
-// vertical speed), and when it ends his flight pose is put back, so he keeps
-// flying, as in Duke 3D where using never interrupts the jetpack. Vanilla keeps the
-// original (no use in flight).
-static bool jet_use_held,jet_use_pending;
-static unsigned jet_use_clip,jet_use_hold_frames;
-static int32_t jet_use_y;
-static unsigned jet_use_presses,jet_use_found,jet_use_calls,jet_use_resumes;
+// D08Q12, D08Q13: use switches, levers, card readers and other locks while
+// flying (Modernized), as in Duke 3D: the press acts at once, the jetpack
+// stays lit and Duke keeps his flight pose and his weapon.
+//
+// The mode-10 handler never reaches the original use action 0x80051890 (the
+// ground states call it on the use button's press). That action runs the
+// finder 0x80077f28 (the reachable object, +0x174), asks the object's handler
+// (table *0x800dd84c by object +0x19) mode 0 "usable now" and a ray to its
+// face, then starts Duke's use state (+0x27c kind, +0x27d step, +0x290
+// object, +0x224 bit 0x40). On the ground the step machine 0x800513e4 and the
+// ground handlers then take ~1.5-2 s: step 1 asks an item lock (kind 3) mode 2
+// "which item" and stows the weapon (+0x224 bits 0x04/0x08), animation 47
+// puts the item in hand (0x8004e494), step 4 calls mode 1 and installs the
+// class's use clip, and the clip's contact event (+0xb8 bits 0x2/0x800/0x2000,
+// 0x80048898 and so on) calls mode 3, which opens the lock, flips the switch
+// and empties the hand; steps 6/7 bring the weapon back.
+//
+// D08Q12 ran that in the ground mode with Duke's height pinned: the ground
+// handler's floor probe dropped Duke to the floor below and back (up to ~700
+// units, a soft-lock over a ledge), the flame went out and a standing clip
+// played in the air. D08Q13 runs the same protocol in one frame instead, in
+// flight: the original action (its own checks and refusals), the original
+// step machine for steps 1 and 4 (so every class keeps its own side effects),
+// the item take exactly as animation 47 does it, then mode 3 as the contact
+// event does, with Duke's clip, hand and weapon put back. Classes whose use is
+// a body presentation stay ground-only: 5 (the door kick), 8 (the toilet), 11
+// and 15 (the mirror); so do floor grabs (type flag 0x08000000).
+//
+// Reach: close, as on foot. The finder accepts an object up to ~860 units
+// below Duke's root, which in flight lets a use land from well above the
+// thing. Flight use is held to a band around the height Duke stands at in
+// front of it (on foot a reader sits ~180 below his root): the object at most
+// 450 below or 200 above his root. Across, the finder's own reach stands, the
+// same as on foot (object origins sit at different depths in their walls, so
+// a distance cap would misjudge: the room 33 lever is found from 766 away).
+// So Duke hovers in front of the switch or reader to use it; out of that band
+// the press does nothing, as on foot out of reach.
+static bool jet_use_held;
+static unsigned jet_use_presses,jet_use_found,jet_use_done;
+// D08Q13: the card raise. After an item lock (card reader, crystal socket)
+// is used in flight, Duke's upper body plays the game's own clip 47 with the
+// item in hand: the first half of the on-foot use, before the full-body
+// insert 266. When 47 hands over to its hold clip 48 the weapon comes back as
+// after the on-foot use (0x800504d8): the hand empties and the upper-body
+// selector 0x8004d67c installs the current weapon's draw clip (by +0x3ba),
+// whose own frame event puts the weapon back in hand, then its aim pose
+// follows. The legs, the flight pose and the jetpack are never touched.
+//
+// The end is read from Duke himself, not from host state, so it holds through
+// a landing during the raise and a save state taken during it: a mission item
+// in hand (+0x3b8 kind 1), upper clip 47 or 48 and no use running. On foot a
+// real use always has its use state (+0x224 bit 0x40) while the item is in
+// hand, so it is never taken for a raise.
+struct JetGesture {
+    bool active=false;      // started by a flight use; cleared at its end
+    unsigned frames=0;
+};
+static JetGesture jet_gesture;
+static unsigned jet_gestures,jet_gesture_ends;
+constexpr uint16_t jet_card_clip=47,jet_card_hold=48; // raise, then hold
+constexpr unsigned jet_gesture_limit=45; // frames; the raise runs ~19
+static bool jet_card_in_hand() {
+    const unsigned item=psx_mod_read_byte(player+0x3b9);
+    return psx_mod_read_byte(player+0x3b8)==1 && item>=6 && item<17 &&
+           !(psx_mod_read_word(player+0x224)&0x40u) && !psx_mod_read_byte(player+0x27d);
+}
+static void jet_gesture_end(CPUState* cpu,const char* why) {
+    jet_gesture.active=false;
+    ++jet_gesture_ends;
+    const uint16_t upper=psx_mod_read_half(player+0x74);
+    psx_mod_write_byte(player+0x3b8,0);
+    psx_mod_write_word(player+0x224,psx_mod_read_word(player+0x224)&~0x08u);
+    uint32_t drawn=0;
+    if(!far_guest_call(cpu,0x8004d67cu,{player,0,0,0,0,0},drawn) || !(drawn&0xffffu)) drawn=0;
+    psx_mod_write_half(player+0x7c,0);psx_mod_write_half(player+0x7e,0);
+    if(jet_trace()) std::fprintf(stderr,"ttk-jet card gesture end (%s) after %u frames, upper %u -> %u%s\n",why,jet_gesture.frames,
+                                 upper,psx_mod_read_half(player+0x74),drawn?"":" (no draw clip)");
+}
+static void jet_gesture_start(int item) {
+    JetGesture& g=jet_gesture;
+    g.active=true;g.frames=0;
+    psx_mod_write_byte(player+0x3bb,(uint8_t)item);
+    psx_mod_write_byte(player+0x3b8,1);psx_mod_write_byte(player+0x3b9,(uint8_t)item);
+    psx_mod_write_half(player+0x856,0x1000);
+    psx_mod_write_half(player+0x74,jet_card_clip);psx_mod_write_half(player+0x7c,0);psx_mod_write_half(player+0x7e,0);
+    ++jet_gestures;
+    if(jet_trace()) std::fprintf(stderr,"ttk-jet card gesture start item %d\n",item);
+}
+// Per frame, Modernized: end the raise when its clip hands over to the hold.
+// The raise is recognized from Duke himself (a mission item in hand, upper
+// clip 47 or 48, no use running), so one restored from a save state is
+// finished as well, in whatever mode it comes back (flight is host state: a
+// state saved in flight loads with Duke falling, mode 0).
+static void jet_gesture_update(CPUState* cpu) {
+    JetGesture& g=jet_gesture;
+    if(!input_modernized() || !player_identity_ready()) {g.active=false;return;}
+    const uint16_t upper=psx_mod_read_half(player+0x74);
+    const bool raise=jet_card_in_hand() && (upper==jet_card_clip || upper==jet_card_hold);
+    if(!g.active) {
+        if(!raise)return;
+        g.active=true;g.frames=0;
+        if(jet_trace()) std::fprintf(stderr,"ttk-jet card gesture adopted (upper %u, mode %u)\n",upper,psx_mod_read_byte(player+0x22c));
+    } else if(!jet_card_in_hand()) {g.active=false;return;}  // the hand changed: nothing to finish
+    ++g.frames;
+    if(jet_trace()) std::fprintf(stderr,"ttk-jet card gesture frame %u upper %u mode %u\n",g.frames,upper,psx_mod_read_byte(player+0x22c));
+    if(upper==jet_card_hold)jet_gesture_end(cpu,"raised");
+    else if(upper!=jet_card_clip)jet_gesture_end(cpu,"clip replaced");
+    else if(g.frames>=jet_gesture_limit)jet_gesture_end(cpu,"limit");
+}
+// D08Q13: the object's own motion in flight. On foot two use classes move
+// their object only through Duke's use clip: the per-frame clip routine
+// 0x80091cec (keyed on Duke's lower clip +0x60, while the clip's interaction
+// bit +0x224 0x2000 is set) turns a wheel (class 7, clip 270: angle +0x20
+// += 0x34 a frame, 22 frames, ~100 degrees) and swings a lever's handle
+// (class 10, clip 118: angle +0x1e follows Duke's hand bone through the
+// arcsine table 0x8002b564, 0 to ~0x1fd; the clip runs backwards when the
+// lever is already pulled, +0x35 bit 0). Flight plays no body clip, so the
+// host gives the object that same motion over the same time while the use
+// itself acts on the press. Every other target write by Duke's side is in
+// the same routine: a crystal's removal (class 6, clips 131/268), which is
+// functional (the crystal back in the inventory, the socket emptied), so a
+// removal stays ground-only (see jetpack_use).
+struct JetMotion {
+    uint32_t object=0;
+    unsigned cls=0,frame=0,frames=0;
+    int32_t start=0,end=0;
+    uint32_t loads=0,level=0;
+};
+static JetMotion jet_motion;
+static unsigned jet_motions;
+constexpr unsigned jet_wheel_frames=22,jet_lever_frames=18;
+constexpr int32_t jet_wheel_step=0x34,jet_lever_pulled=0x1fd;
+static void jet_motion_step(JetMotion& m) {
+    ++m.frame;
+    if(m.cls==7) {
+        psx_mod_write_half(m.object+0x20,(uint16_t)((psx_mod_read_half(m.object+0x20)+jet_wheel_step)&0xfff));
+    } else {
+        // The handle speeds up through the pull, as the hand drives it on foot.
+        const double t=double(m.frame)/m.frames,e=t*t*(3.0-2.0*t);
+        psx_mod_write_half(m.object+0x1e,(uint16_t)(m.start+(int32_t)std::lround((m.end-m.start)*e)));
+    }
+}
+static void jet_motion_finish(JetMotion& m) {
+    while(m.object && m.frame<m.frames)jet_motion_step(m);
+    m.object=0;
+}
+static void jet_motion_start(uint32_t object,unsigned cls,bool pulled) {
+    JetMotion& m=jet_motion;
+    jet_motion_finish(m);
+    if(cls!=7 && cls!=10)return;
+    m.object=object;m.cls=cls;m.frame=0;
+    m.frames=cls==7?jet_wheel_frames:jet_lever_frames;
+    m.start=cls==10?(int16_t)psx_mod_read_half(object+0x1e):0;
+    m.end=cls==10?(pulled?0:jet_lever_pulled):0;
+    m.loads=psx_mod_savestate_loads();m.level=psx_mod_read_word(level_base);
+    ++jet_motions;
+    if(jet_trace()) std::fprintf(stderr,"ttk-jet use motion object %08x class %u %d -> %d over %u frames\n",object,cls,m.start,m.end,m.frames);
+}
+// Per frame: one step, whether Duke still flies or not. A load or a new level
+// drops it (the object may no longer be there).
+static void jet_motion_update() {
+    JetMotion& m=jet_motion;
+    if(!m.object)return;
+    if(psx_mod_savestate_loads()!=m.loads || psx_mod_read_word(level_base)!=m.level || !input_modernized()) {m.object=0;return;}
+    if(!player_identity_ready())return;   // a menu or pause: wait
+    jet_motion_step(m);
+    if(m.frame>=m.frames)m.object=0;
+}
+
+constexpr int32_t jet_use_below=450,jet_use_above=200;
+static bool jet_use_ground_class(unsigned cls){return cls==5 || cls==8 || cls==11 || cls==15;}
+static uint32_t jet_use_find(CPUState* cpu,uint32_t& type_flags,unsigned& cls) {
+    uint32_t r=0;
+    if(!far_guest_call(cpu,0x80077f28u,{player,0,0,0,0,0},r))return 0;
+    const uint32_t object=psx_mod_read_word(player+0x174);
+    if(!object || (object&0xff000000u)!=0x80000000u)return 0;
+    const uint32_t types=psx_mod_read_word(0x800d2660u);
+    const unsigned type=psx_mod_read_half(object+0x2c);
+    type_flags=psx_mod_read_word(types+28u*type);
+    cls=psx_mod_read_byte(types+28u*type+4u);
+    if(!(type_flags&0x01c00000u) || (type_flags&0x08000000u) || jet_use_ground_class(cls))return 0;
+    const int32_t dx=(int32_t)psx_mod_read_word(object+4)-(int32_t)psx_mod_read_word(player+4);
+    const int32_t dz=(int32_t)psx_mod_read_word(object+12)-(int32_t)psx_mod_read_word(player+12);
+    const int32_t below=(int32_t)psx_mod_read_word(object+8)-(int32_t)psx_mod_read_word(player+8);
+    const double across=std::sqrt(double(dx)*dx+double(dz)*dz);
+    const bool near=below<=jet_use_below && below>=-jet_use_above;
+    if(jet_trace()) std::fprintf(stderr,"ttk-jet use reach object %08x across %.0f below root %d -> %s\n",object,across,below,near?"use":"too far");
+    return near?object:0;
+}
 static void jetpack_use(CPUState* cpu) {
     const auto& f=input_snapshot(Context::Gameplay);
     const bool down=f.active && f.held[interact];
     const bool press=down && !jet_use_held;
     jet_use_held=down;
-    if(jet_use_pending) {
-        const unsigned step=psx_mod_read_byte(player+0x27d);
-        const uint32_t flags=psx_mod_read_word(player+0x224);
-        const unsigned mode=psx_mod_read_byte(player+0x22c);
-        if(!input_modernized() || (mode!=10 && mode!=0)) {jet_use_pending=false;return;}
-        if(!(flags&0x40) || !step) {
-            // The use is over (the object used at the clip's contact event):
-            // back to the flight pose, still hovering.
-            jet_eduke_pose(jet_use_clip,10);
-            psx_mod_write_word(player+8,(uint32_t)jet_use_y);
-            jet_use_pending=false;++jet_use_resumes;
-            if(jet_trace()) std::fprintf(stderr,"ttk-jet use resumed flight clip %u\n",jet_use_clip);
-            return;
-        }
-        // The use clip plays in the air, in the ground mode whose dispatcher
-        // 0x80048410 runs the clip's events: no gravity, the height held.
-        psx_mod_write_byte(player+0x22c,0);psx_mod_write_byte(player+0x22d,0);
-        psx_mod_write_word(player+0x224,flags|0x80000000u);
-        psx_mod_write_word(player+0x1e8,0);psx_mod_write_word(player+0x1f8,0);psx_mod_write_half(player+0xfe,0);
-        psx_mod_write_word(player+8,(uint32_t)jet_use_y);
-        if(++jet_use_hold_frames>600) jet_use_pending=false;   // a stuck sequence: let the game have it
-        return;
-    }
-    if(!press || !input_modernized() || !jetpack_flying_early() || psx_mod_read_byte(player+0x22c)!=10 ||
-       (psx_mod_read_word(player+0x224)&0x241) || psx_mod_read_half(player+0x3b8)==0xe02) return;
+    jet_gesture_update(cpu);
+    jet_motion_update();
+    if(!press || jet_gesture.active || !input_modernized() || !jetpack_flying_early() || psx_mod_read_byte(player+0x22c)!=10 ||
+       (psx_mod_read_word(player+0x224)&0x241) || psx_mod_read_half(player+0x3b8)==0xe02 ||
+       psx_mod_read_byte(player+0x27d)) return;
     ++jet_use_presses;
-    uint32_t r=0;
-    if(!far_guest_call(cpu,0x80077f28u,{player,0,0,0,0,0},r)) return;
-    const uint32_t object=psx_mod_read_word(player+0x174);
-    if(!object || (object&0xff000000u)!=0x80000000u) return;
-    const uint32_t types=psx_mod_read_word(0x800d2660u);
-    const uint32_t type_flags=psx_mod_read_word(types+28u*psx_mod_read_half(object+0x2c));
-    if(!(type_flags&0x01c00000u) || (type_flags&0x08000000u)) return;
-    ++jet_use_found;
     const uint32_t slot=psx_mod_read_word(0x800d1b50u+4u*psx_mod_read_byte(player+0x233));
     if((slot&0xff000000u)!=0x80000000u) return;
+    uint32_t type_flags=0,r=0;unsigned cls=0;
+    const uint32_t object=jet_use_find(cpu,type_flags,cls);
+    if(!object) return;
+    ++jet_use_found;
+    // What the use may change on Duke and must give back: his clip, the hand
+    // (+0x3b8 kind, +0x3b9 item or weapon, +0x3ba), the hand's display timer.
+    const uint16_t clip=psx_mod_read_half(player+0x60),clip_frame=psx_mod_read_half(player+0x68),clip_b=psx_mod_read_half(player+0x6a);
+    const uint8_t hand=psx_mod_read_byte(player+0x3b8),hand_item=psx_mod_read_byte(player+0x3b9),hand_c=psx_mod_read_byte(player+0x3ba);
+    const uint16_t hand_timer=psx_mod_read_half(player+0x856);
+    // The original action, with the button word showing "pressed" for it.
     const uint32_t button=psx_mod_read_word(slot);
-    const unsigned clip=psx_mod_read_half(player+0x60);
+    const uint32_t latch=psx_mod_read_word(player+0x224)&0x20u;
     psx_mod_write_word(slot,(button&~3u)|1u);
-    const bool ok=far_guest_call(cpu,0x80051890u,{player,0,0,0,0,0},r);
+    bool ok=far_guest_call(cpu,0x80051890u,{player,0,0,0,0,0},r);
     psx_mod_write_word(slot,button);
-    if(ok) {
-        ++jet_use_calls;
-        if(psx_mod_read_word(player+0x224)&0x40) {jet_use_pending=true;jet_use_clip=clip;jet_use_hold_frames=0;jet_use_y=(int32_t)psx_mod_read_word(player+8);}
+    // A refusal sets the ground states' release latch (+0x224 bit 0x20, cleared
+    // by the ground handler 0x80042634, read by the flight code 0x80057fb4):
+    // nothing in flight clears it, so it is put back as it was.
+    psx_mod_write_word(player+0x224,(psx_mod_read_word(player+0x224)&~0x20u)|latch);
+    const uint32_t target=psx_mod_read_word(player+0x290);
+    const unsigned kind=psx_mod_read_byte(player+0x27c);
+    if(!ok || !(psx_mod_read_word(player+0x224)&0x40) || target!=object) {
+        if(jet_trace()) std::fprintf(stderr,"ttk-jet use object %08x refused (ok %d kind %u)\n",object,ok,kind);
+        return;   // refused (mode 0, the ray): as on foot, nothing happens
     }
-    if(jet_trace()) std::fprintf(stderr,"ttk-jet use object %08x flags %08x kind %u ok %d\n",object,type_flags,psx_mod_read_byte(player+0x27c),ok);
+    if(cls==6 && kind!=3) {
+        // A crystal's removal acts through its body clip's events (0x80091cec):
+        // ground-only. The use state the action set is taken back.
+        psx_mod_write_byte(player+0x27c,0);psx_mod_write_byte(player+0x27d,0);psx_mod_write_byte(player+0x27e,0);
+        psx_mod_write_word(player+0x290,0);
+        psx_mod_write_word(player+0x224,psx_mod_read_word(player+0x224)&~0x4cu);
+        if(jet_trace()) std::fprintf(stderr,"ttk-jet use object %08x: removal waits for the ground\n",object);
+        return;
+    }
+    const bool pulled=psx_mod_read_byte(object+0x35)&1;
+    int item=-1;
+    // Step 1: the item lock asks for its item; any kind may ask to stow the weapon.
+    ok=far_guest_call(cpu,0x800513e4u,{player,0,0,0,0,0},r);
+    unsigned step=psx_mod_read_byte(player+0x27d);
+    if(ok && kind==3 && step==2) {
+        // Animation 47's first frame (0x8004e494): the item goes in hand and
+        // its found bit is used up; D08A19's marker shows it as used.
+        item=psx_mod_read_byte(player+0x3bb);
+        if(item>=6 && item<17) {
+            const uint32_t at=player+0x354+4u*(unsigned)item;
+            const uint16_t v=psx_mod_read_half(at);
+            psx_mod_write_half(at,(uint16_t)((v&0xfffeu)|((v&1u)?ttk::mission_used_bit:0u)));
+        }
+        psx_mod_write_byte(player+0x3b8,1);psx_mod_write_byte(player+0x3b9,(uint8_t)item);
+        psx_mod_write_half(player+0x856,0x1000);
+    }
+    // No weapon stow or retrieval in flight: straight to step 4.
+    psx_mod_write_word(player+0x224,psx_mod_read_word(player+0x224)&~0x0cu);
+    psx_mod_write_byte(player+0x27e,psx_mod_read_byte(player+0x27e)&~1u);
+    if(ok && (step==2 || step==3)) {psx_mod_write_byte(player+0x27d,4);step=4;}
+    // Step 4: mode 1 and the class's clip (left out again below).
+    if(ok && step==4) ok=far_guest_call(cpu,0x800513e4u,{player,0,0,0,0,0},r);
+    step=psx_mod_read_byte(player+0x27d);
+    const bool contact=psx_mod_read_half(player+0x60)!=clip || psx_mod_read_half(player+0x68)!=clip_frame;
+    psx_mod_write_half(player+0x60,clip);psx_mod_write_half(player+0x68,clip_frame);psx_mod_write_half(player+0x6a,clip_b);
+    // The contact event: mode 3 (the clip's event calls it only when a clip was installed).
+    const uint32_t table=psx_mod_read_word(0x800dd84cu);
+    const uint32_t handler=table?psx_mod_read_word(table+4u*psx_mod_read_byte(object+0x19)):0;
+    if(ok && step==5 && contact && psx_mod_read_byte(object+0x19) && (handler&0xff000000u)==0x80000000u)
+        ok=far_guest_call(cpu,handler,{player,object,3,0,0,0},r);
+    // The use is over: the hand and the weapon as they were, no use state.
+    psx_mod_write_byte(player+0x3b8,hand);psx_mod_write_byte(player+0x3b9,hand_item);psx_mod_write_byte(player+0x3ba,hand_c);
+    psx_mod_write_half(player+0x856,hand_timer);
+    psx_mod_write_byte(player+0x27c,0);psx_mod_write_byte(player+0x27d,0);psx_mod_write_byte(player+0x27e,0);
+    psx_mod_write_word(player+0x290,0);
+    psx_mod_write_word(player+0x224,psx_mod_read_word(player+0x224)&~0x4cu);
+    ++jet_use_done;
+    if(ok && kind==3 && item>=6 && item<17 && step==5 && contact)jet_gesture_start(item);
+    if(ok && step==5 && contact)jet_motion_start(object,cls,pulled);
+    if(jet_trace()) std::fprintf(stderr,"ttk-jet use object %08x flags %08x class %u kind %u item %d step %u contact %d ok %d\n",
+                                 object,type_flags,cls,kind,item,step,contact,ok);
 }

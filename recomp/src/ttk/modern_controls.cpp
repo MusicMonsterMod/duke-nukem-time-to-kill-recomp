@@ -35,6 +35,7 @@
 #include "jewel_device_rules.h"
 #include "crystal_order_rules.h"
 #include "mission_used_rules.h"
+#include "opened_lock_rules.h"
 #include "lamp_bake.h"
 #include "lamp_bake_map.h"
 #include "security_monitor.h"
@@ -1340,6 +1341,7 @@ static bool crystal_holder_usable(CPUState* cpu,uint32_t handler,uint32_t object
 #include "spawn.inc"
 #include "crystal_slots.inc" // D08A43
 #include "crystal_order.inc" // D22H7
+#include "opened_lock.inc" // D08A56
 #include "hhg_look.inc" // D08A47
 #include "pickup_nudge.inc"
 #include "level_lights.inc"
@@ -1686,7 +1688,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
     if(address==0x80076330) {apartment_switch_query(cpu);mirror_use_query(cpu);return;}
     if(address==0x80081a48) {valve_key_closed(cpu);pickup_flash_begin();pickup_select_begin(cpu);steroids_pickup(cpu);apartment_pickup(cpu);return;}
     if(address==0x80051cf0) {sidearm_obstacle_action(cpu,ra);push_obstacle_action(cpu,ra);return;}
-    if(address==0x80051890) {push_idle_action(cpu,ra);door_click_action(cpu,ra);jewel_device_action(cpu);crystal_order_action(cpu);return;}
+    if(address==0x80051890) {push_idle_action(cpu,ra);door_click_action(cpu,ra);jewel_device_action(cpu);crystal_order_action(cpu);opened_lock_action(cpu);return;}
     if(address==0x800455bc) {
         swim_plunge_begin(cpu);
         // D08O1: the ground weapon-selection point (0x80058120) is not reached
@@ -1789,7 +1791,6 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             crouch_walk_update(cpu); // D08K4
             swim_update(cpu,false);
             jetpack_update(cpu);
-            jetpack_use(cpu); // D08Q12
             ladder_top_update(cpu);
             pole_climb_update();
             ladder_leap_update();

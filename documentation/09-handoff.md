@@ -1,5 +1,9 @@
 # Next-session handoff
 
+## 2026-12-08 - Accepted: D08A56 (an opened reader stays done); the use in flight (D08Q12-D08Q15) moves to V2
+
+User accepted. Done. Modernized: an item lock that is already open and whose item is used up refuses a further use with the original's own refusal (Duke stows and redraws), found from the game's state, not a level table; RESISTANCE IS FEUDAL's reader by the wheel (room 17) no longer replays the insert or closes the door and platforms it opened. A use in flight (D08Q12, D08Q13) is back to the original, E does nothing while flying, after quick on-off presses at TIME TO KILL's electricity toggle in flight left the room 82 doors part way; the user chose to revisit it after release, so D08Q12-D08Q15 are V2 (code in commit 9bb9aff). `goto X Y Z air` stays as a test tool. Backlog filed: D26N (a multi-line console paste stops after `level N`).
+
 ## 2026-12-07 - Accepted: D35I3 (climb straight from the catch) and D35I4 (pole and chain climb at ladder pace)
 
 User accepted. Done. Modernized, LADDER CLIMBING MODERN: climbing walls, poles and chains climb straight from the catch as ladders do: the catch's thud stays and the first climb step comes 6-20 fields later (was 53-90); wall catches hand over to the wall idle with its placement step spread over 3 updates, pole and chain catches start the hang-climb lifted to where the original climb starts, floor mounts step straight on (`climb_catch.inc`, note 623). Poles and chains climb at ladder pace (about 730 units/s, was 640) with an authored hand-over-hand climb, the feet pinching the pole (style A, `ttk_pole_climb.py`, host clip 73, `pole_climb_pose.inc`, note 624). The native controls suite links and passes again (D36P stubs, two pre-D36S checks updated). Found: the original step-off at a pole's bottom takes about 1.5 s. Classic and Vanilla unchanged.

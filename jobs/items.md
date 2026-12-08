@@ -2777,7 +2777,7 @@ and third person and with a controller. Modernized only; Vanilla unchanged.
 
 ### D08A56 - Opened card reader takes the card out again
 
-**Status: Todo (investigation; user request 2026-12-08). Dependencies: -.**
+**Status: Done (user-accepted 2026-12-08; option 1). Dependencies: -.**
 
 On LEVEL 7 (RESISTANCE IS FEUDAL) room 17, the card reader beside the
 wheel can be used again after the card went in. The second use reads as
@@ -2805,6 +2805,100 @@ through the reverse flag, the card back in the inventory, the reader closed)
 if a level depends on it; or a short spoken line in place of the repeat.
 
 Acceptance: an options report with evidence, for the user to choose from.
+
+#### Work log
+
+- **2026-12-08 - investigation and options (Needs decision).**
+  - Use action `0x80051890`, item path (type flag 0x01000000): only types
+    180-182, 728 and 1003 (crystal sockets and power slots) branch on
+    `+0x35` and give kind 4, the removal, when open. Every other item lock
+    takes the generic path: the handler's mode 0 decides, 0 = use (kind 3:
+    clip 47, then 266, then mode 3), nonzero = Duke's refusal (`+0x224`
+    0x20). The shared lock helper `0x80092a84` answers mode 0 with 1 once
+    the lock is open.
+  - LEVEL07 class 8 handler `0x800cc26c` dispatches on `+0x34` (jump table
+    `0x800caa74`). Reader type 971 is sub-kind 25, code `0x800cc3ac`, its
+    own routine: mode 0 returns 0 when `+0x35` is set (the open branch's
+    delay slot is `move v0,s4`, 0), then 0 if card 7 is owned or held, else
+    1. Mode 2 asks for item 7. Mode 3 sets `+0x35`, empties the hand, puts
+    level objects 21-24 on the activation list `0x800c5694`
+    (`0x8001c6dc`) and plays sound 0x7003. LEVEL 9's card-7 reader (type
+    1002, sub-kind 22, `0x800cd5b0`) has the same routine with `addiu v0,1`
+    in that delay slot, so it refuses once open; the LEVEL 7 one is the
+    original's slip. The room's other reader (type 827, sub-kind 14) calls
+    the helper with item 6 and refuses once open.
+  - Lab (`recomp/analysis/d08a56/lab.py`, offscreen, Modernized, card from
+    `dnkeys`, `goto 809 7688 26150 face 180`): every press at the opened
+    reader plays 47 (card in hand, still USED, 0x4000) and 266, and mode 3
+    runs again. The re-activation reverses the devices: first use slides
+    object 24 (type 943) x 0 to -1024 and lowers objects 21-23 (type 942)
+    about 1536 (6824 to 5288); the second use moves 24 back to 0 and raises
+    21-23 again; the third opens them again. So the repeat is a toggle that
+    closes what the reader opened.
+  - Survey (`survey.py`, `resolve.py`, levels 0-15, 12 with item locks):
+    every other item lock goes through the helper, refuses in its own code
+    once open (LEVEL 5 type 832, LEVEL 9 type 1002), or is meant to take
+    more than one use (crystal power slots 728 and 1003 with removal; the
+    FAMILY JEWELS wheel 857 with three jewels). Type 971 is the only lock
+    affected. No level needs a card taken back out (the readers have no
+    removal clip; the card is used up).
+  - Not done: the original on DuckStation (the handler is the disc's own
+    LEVEL07 overlay code reached through the original use action, so the
+    trace shows the original's behavior; not seen on the emulator). Vanilla
+    has no `goto`, so the Vanilla lab run did not reach the reader.
+  - Options, for the user:
+    1. Refuse like every other opened reader (recommended): in Modernized,
+       an item lock on the generic path that is already open and whose
+       item is not owned or held answers as a refused use, the response the
+       room's other reader gives. Rule from the state, no level or type
+       table; Vanilla keeps the original.
+    2. Ignore the press silently at an opened reader (no refusal response).
+    3. Keep the original: the second use replays the insert and closes the
+       door and the three type 942 objects again (a third use reopens).
+    4. An animated removal (266 in reverse, card back, devices closed):
+       possible but unlike every other reader in the game.
+
+- **2026-12-08 - option 1 built (Needs playtest).** The user chose option 1;
+  a removal animation was ruled out as out of character.
+  - New `opened_lock.inc` with the pure rule in `opened_lock_rules.h`
+    (Modernized; Vanilla never runs it). At the use press (0x80051890
+    entry, fresh Cross, no use running), while some mission item is used up
+    (D08A19 marker set, found bit clear), the host asks the game's finder for
+    the object in front, then refuses when it is an item lock on the
+    action's generic path (flag 0x01000000, none of 0x08c00000, not types
+    180-182/728/1003), already open (+0x35), and its item (the handler's
+    mode 2) is neither owned nor in hand. The refusal is the original's: the
+    press is shown as not fresh to that call and the release latch +0x224
+    0x20 is set. No level or type table; the FAMILY JEWELS wheel's own mode
+    0 applies the same owned-or-held rule for each jewel, and D60's lend runs
+    first on the same press.
+  - Flight: the jetpack use calls the action inside a guest call, where the
+    rule cannot call the game, so `jetpack_use` asks `opened_lock_refuses`
+    about the object it found before the call.
+  - Lab (`recomp/analysis/d08a56/lab.py`, offscreen, Modernized): first use
+    unchanged (47, 266, +0x35 0 to 1, card USED, object 24 to x -1024,
+    objects 21-23 lowered to 5288); second and third presses refused (no 47
+    or 266, latch 0x20, Duke's stow and redraw), the devices stay open. The
+    room's other reader (type 827, the shared helper) gives the same
+    response sequence once open. In flight (`d08q13/lab.py`,
+    `goto 809 7750 26150 face 180 air`): first press opens with the card
+    raise, the second is refused, Duke holds mode 10 and his height, pistol
+    in hand.
+  - Levels 16-20 surveyed too: no item locks, so all 21 levels are covered.
+  - Tests: `ttk-controls-test` 175 groups (new D08A56 rules group; the
+    finder call is gated on a used item, so the D08J9 door group's one-call
+    count holds), Python 335 OK (2 skipped).
+  - Limits: not seen on the real display; Vanilla unchanged by its gate, not
+    rerun; locks opened before D08A19's marker existed (old saves) keep the
+    original behavior.
+
+**2026-12-08 - playtest; flight part removed.** The user tried the room 17
+reader and found it works. The use in flight (D08Q12, D08Q13) was put back to
+the original the same day and moved to V2, so the flight check above
+(`jetpack_use` asking `opened_lock_refuses`) went with it: in flight E does
+nothing again. The on-foot rule is unchanged.
+
+**2026-12-08 - closed out (Done).** User accepted.
 
 ### D64 - Dropped key card rests under the floor
 

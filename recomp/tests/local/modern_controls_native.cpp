@@ -34,6 +34,7 @@ extern "C" int dirty_ram_register_native_function(uint32_t,DirtyRamNativeFunctio
 #include "contact_arm_ik.h"
 #include "jewel_device_rules.h"
 #include "crystal_order_rules.h"
+#include "opened_lock_rules.h"
 #include "mission_used_rules.h"
 #include "pc_input.h"
 #include "cpu_state.h"
@@ -560,9 +561,29 @@ static void test_crystal_order_rules() {
     assert(cr::hint_line(cr::filled(zero))==10 && cr::hint_line(cr::filled(one))==-1 && cr::hint_line(cr::filled(part))==0xb9);
     std::printf("PASS: D22H7 crystal holders, choice, exit arrangements and level-0 lines\n");
 }
+// D08A56: an opened item lock refuses once its item is gone; removal types,
+// other paths, closed locks and an item Duke still has or holds are left alone.
+static void test_opened_lock_rules() {
+    namespace ol=ttk::opened_lock_rules;
+    assert(ol::generic_lock(971,0x1001002) && ol::generic_lock(827,0x1001002) && ol::generic_lock(857,0x1001002));
+    for(unsigned t: {180u,181u,182u,728u,1003u})assert(!ol::generic_lock(t,0x1001002));
+    assert(!ol::generic_lock(971,0x1002) && !ol::generic_lock(971,0x9001002) && !ol::generic_lock(971,0x1401002) && !ol::generic_lock(971,0x1801002));
+    assert(ol::used(0x4000) && !ol::used(0x4001) && !ol::used(0) && !ol::used(1));
+    uint16_t f[11]={};assert(!ol::any_used(f));f[1]=0x4001;assert(!ol::any_used(f));f[1]=0x4000;assert(ol::any_used(f));
+    assert(ol::refuses(true,true,7,0x4000,2,4));                  // the room 17 reader, card used, pistol out
+    assert(!ol::refuses(false,true,7,0x4000,2,4));                // not open yet: the original decides
+    assert(!ol::refuses(true,false,7,0x4000,2,4));                // a removal type or another path
+    assert(!ol::refuses(true,true,7,0x4001,2,4));                 // the card found again
+    assert(!ol::refuses(true,true,15,0x0001,0,0));                // the jewel wheel, next jewel owned
+    assert(!ol::refuses(true,true,7,0x4000,1,7));                 // the card in hand
+    assert(ol::refuses(true,true,7,0x4000,1,6));                  // another item in hand
+    assert(!ol::refuses(true,true,5,0,2,4) && !ol::refuses(true,true,17,0,2,4) && !ol::refuses(true,true,-1,0,2,4));
+    std::printf("PASS: D08A56 opened item locks: generic path, used items, refusal\n");
+}
 int main(int argc,char** argv) {
     test_jewel_rules();
     test_crystal_order_rules();
+    test_opened_lock_rules();
     test_mission_used_rules();
     // D14F: a clean launch really uses the new default. Keep the historical
     // fixture suite explicitly at 64 after checking this in a fresh child.

@@ -4044,6 +4044,26 @@ that closes the console (`spawn`), so a test setup could not be pasted.
 the console (travel, room 25, both spawns) and ended the game with `exit`;
 both worked. User accepted.
 
+### D26N - A multi-line paste stops after `level N`
+
+**Status: Todo. Dependencies: D26L1, D26M.** Found during the D08A56 playtest
+setup. The user pasted three lines into the console (`level 7`, a cheat, then a
+`goto` with a map point and `face`). Only `level 7` ran: Duke arrived at the
+level start and the later lines did nothing. D26L1 runs each line of a
+multi-line paste in turn, and D26M chains wait for level travel and survive
+commands that close the console, so the rest should have run once the level
+had loaded.
+
+- Reproduce with a private copy: paste `level 7`, then a `goto` line, and
+  compare with the same commands as one `;` chain.
+- Check whether pasted lines go through the D26M chain queue, and whether
+  `level N` travel (as against `goto N` travel) counts as pending for
+  `console_chain_ready`.
+- Also check what happens to a cheat word (such as `dnitems`) typed or pasted
+  in the console.
+- Done when a multi-line paste that starts with `level N` runs every line after
+  the level has loaded, in both profiles where the commands exist.
+
 ### D29 - Progression items and objectives legibility (research and design first)
 
 **Canceled 2026-10-30 (user decision): covered by D08A5/D08A18/D08A19.** The

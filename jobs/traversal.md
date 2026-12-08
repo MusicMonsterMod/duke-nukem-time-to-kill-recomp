@@ -5063,7 +5063,7 @@ Needs playtest: a real dive on the player's display.
 
 ### D08Q12 - Use switches and levers while flying the jetpack
 
-**Status: Done (user-accepted 2026-12-07; refinement in D08Q13). Dependencies: D08Q (jetpack).**
+**Status: V2 (post-release; was Done 2026-12-07; reverted 2026-12-08 with D08Q13, see its work log). Dependencies: D08Q (jetpack).**
 
 Duke should be able to use switches, levers and other interactables while
 flying the jetpack, as on foot. Example: RESISTANCE IS FEUDAL (level 7) room
@@ -5110,7 +5110,7 @@ look (the jetpack switching itself off, the hands in third person) moved to
 
 ### D08Q13 - Jetpack use in flight: keep it on, no hands
 
-**Status: Done (user-accepted 2026-12-08). Dependencies: D08Q12 (use in flight).**
+**Status: V2 (post-release; reverted 2026-12-08). Dependencies: D08Q12 (use in flight).**
 
 D08Q12 works (a switch or lever used in flight toggles and Duke flies on),
 but it looks wrong: the jetpack switches itself off for the use (D08Q12 runs
@@ -5236,9 +5236,36 @@ that is close-range and robust.
 sockets in flight) and D08Q15 (the FAMILY JEWELS wheel in flight); D08A56 (an
 opened reader replays the insert).
 
+**2026-12-08 - reverted; moved to V2 with D08Q12, D08Q14 and D08Q15.**
+- Report: in TIME TO KILL (level 0) the electricity toggle in room 57 could
+  be flicked on and quickly off again, leaving the room 82 doors part way
+  open or shut.
+- Cause, as far as the lab shows: in flight each fresh use press acts at
+  once, with no use clip to wait out, so nothing holds a switch between an
+  on and an off. On foot every use is held to Duke's button push (clip 277,
+  about 1 s). A press during the push re-arms the use (step 6 back to 1)
+  with no host write to the step, and two quick presses on foot still left
+  the room 82 doors fully open. Not reproduced: the doors left part way.
+  Not compared with Vanilla in the lab (no god mode there; the toggle was
+  not reached).
+- The user chose to put a use in flight back to the original and to
+  revisit it after release. `jetpack.inc` is back to its state before
+  D08Q12 (commit 0e25b81) and the `jetpack_use` call is gone from the
+  player update, so E in flight does nothing again, as in Vanilla. The
+  flight-use code stays in Git history (commit 9bb9aff). `goto X Y Z air`
+  stays as a test tool.
+- Lab (offscreen, private copies): level 7 room 14 lever, on foot the use
+  pulls it (clip 118); in flight 423 units above it E starts no use, the
+  lever is untouched, Duke stays in flight (mode 10) at a steady height.
+- Tests: `ttk-controls-test` 175 groups, Python 335 OK (2 skipped),
+  check_jobs, check_repo.
+
+**2026-12-08 - closed out (V2).** User accepted the revert. D08Q12-D08Q15
+wait for a clear scope after release.
+
 ### D08Q14 - Crystal sockets in flight: the full native clip at the standing spot
 
-**Status: Todo (backlog; user request 2026-12-08; research done). Dependencies: D08Q13.**
+**Status: V2 (post-release; was Todo, research done; user request 2026-12-08). Dependencies: D08Q13.**
 
 Branches off D08Q13. For crystal sockets the user wants Duke's own body
 animation in flight, not only the D08Q13 raise: Duke takes the exact place
@@ -5292,7 +5319,7 @@ savestates mid-use continue; the user confirms.
 
 ### D08Q15 - FAMILY JEWELS wheel in flight: the full native hand-in
 
-**Status: Todo (backlog; user request 2026-12-08; research done). Dependencies: D08Q14.**
+**Status: V2 (post-release; was Todo, research done; user request 2026-12-08). Dependencies: D08Q14.**
 
 The same treatment as D08Q14 for the nuke-symbol jewel wheel in FAMILY
 JEWELS (level 6): in flight Duke takes the spot he would stand at and plays

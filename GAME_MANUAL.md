@@ -2127,14 +2127,8 @@ next switch. Gadget keys other than **J** and the quick kick still wait for
 the ground. Dynamite thrown close below Duke knocks him out of flight with its
 blast (the original reaction). Flight retains your selected first- or third-person
 view, including takeoff, switching the pack off and landing.
-**E** uses a switch, lever or lock (a keycard reader, a crystal holder) while
-flying, as on foot: hover right in front of it at about the height you would
-stand there, then press **E**. It works at once, as in Duke 3D: the jetpack
-stays lit and Duke keeps his flight pose; a key or item the lock takes is
-used up as on foot, and Duke raises it in his hand for a moment before his
-weapon comes back. Wheels turn and levers swing as on foot. From well above
-or below the thing nothing happens. Doors, the toilet, mirrors and taking a
-crystal back out still wait for the ground (D08Q12, D08Q13).
+Switches, levers and locks are used on foot: **E** in flight does nothing, as
+in the original (a use in flight is held for after the first release).
 Details: [documentation/57-jetpack-controls.md](documentation/57-jetpack-controls.md).
 In Modernized, a jetpack left unavailable by interrupted deployment and Continue
 now recovers when normal captured ground play resumes, including affected saves.
@@ -3802,7 +3796,10 @@ appears (in the cheat-message style) and nothing changes; an item you have not
 found yet says "NOT FOUND YET". Once an item has been used at its lock
 (D08A19), it keeps its full-color icon with a green tick in the strip and on
 the card, the card says USED (in gold), it still counts toward found/total, and
-Enter on it says "ALREADY USED". This covers locks that take several items at
+Enter on it says "ALREADY USED". A reader or lock that has already taken its
+item stays done: **E** there does nothing, as at every reader in the original
+(D08A56; RESISTANCE IS FEUDAL's reader by the wheel used to take the used card
+again and close what it had opened). This covers locks that take several items at
 once too: DUKE HILL's bank vault takes all three papers and ticks each one
 (D22H1). Saves and savestates keep this; a new level
 starts clean. **[ / ]** switch to the gadgets. The

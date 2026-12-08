@@ -406,7 +406,7 @@ bool camera_segment_query(CPUState*,const double* from,const double* to,double* 
 }
 static InputFrame input;
 static Cheat pending_cheat=Cheat::None;
-Cheat input_take_cheat(){auto c=pending_cheat;pending_cheat=Cheat::None;return c;}
+Cheat input_take_cheat(bool* from_console){if(from_console)*from_console=false;auto c=pending_cheat;pending_cheat=Cheat::None;return c;}   // D26N signature
 void input_notice(const char*){}
 extern "C" void host_osd_push_centered(const char*,int){}
 extern "C" uint16_t gpu_vram_peek(int,int){return 0;}
@@ -4033,6 +4033,96 @@ int main(int argc,char** argv) {
         psx_mod_write_word(p+0x1c4,saved_sub);psx_mod_write_half(p+0x180,saved_box);
         for(uint32_t v:{0x1f4u,0x1f8u,0x1fcu})psx_mod_write_word(p+v,0);
         std::puts("PASS: D35I3 climb straight from the catch: wall catch to the idle with its placement step spread, wall and pole floor mounts converted (late too), pole and chain catches into 194 lifted (192 without W), the pole climb at ladder pace with its phase (D35I4); exits, step-offs, ladders, original wall motion, CLASSIC and Vanilla original");
+    }
+    {
+        // D35I5: an exit clip is entered at its first key with weight and handed
+        // to the floor once the feet are down. Synthetic clip tables: the pole
+        // step-off 191 (backward, 8 keys, the original's roots) and the ladder
+        // top 190 (forward, 11 keys). Heading 0, so the world is the clip's frame.
+        auto update=[&]{call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);};
+        auto late=[&]{CPUState s{};s.gpr[4]=p;s.gpr[29]=0x801fff00;s.gpr[31]=0x80042634;hooks().at(0x800411b8)(&s,0x800411b8);};
+        auto json=[]{return std::string(ttk::controls_debug_json());};
+        auto exits=[&](const char* key){const auto t=json();const auto k=t.find("\"climb_exit\":{");assert(k!=std::string::npos);
+            return std::atoi(t.c_str()+t.find(std::string("\"")+key+"\":",k)+std::strlen(key)+3);};
+        const uint32_t object=0x801ea000,table=0x801e8000,frm=0x801e7000,rot=0x801e6000;
+        const auto old_table=psx_mod_read_word(0x800d2660),old_owner=psx_mod_read_word(p+0x17c),old_flags=psx_mod_read_word(table+28*46);
+        const auto old_frm=psx_mod_read_word(0x800d8324),old_rot=psx_mod_read_word(0x800d8320);
+        const uint16_t old_yaw=psx_mod_read_half(p+0x1c),old_yaw2=psx_mod_read_half(p+0x2b4);
+        uint32_t saved_pose[3];for(int k=0;k<3;++k)saved_pose[k]=psx_mod_read_word(p+4+4*k);
+        const int c191=int16_t(psx_mod_read_half(0x800c2d64+8*191)),c190=int16_t(psx_mod_read_half(0x800c2d64+8*190));
+        assert(c191>0 && c191<2048 && c190>0 && c190<2048);
+        const uint32_t saved191=psx_mod_read_word(0x800d8328+4*c191),saved190=psx_mod_read_word(0x800d8328+4*c190);
+        psx_mod_write_word(0x800d2660,table);psx_mod_write_half(object+0x2c,46);
+        psx_mod_write_word(0x800d8324,frm);psx_mod_write_word(0x800d8320,rot);
+        psx_mod_write_half(p+0x1c,0);psx_mod_write_half(p+0x2b4,0);
+        auto frame=[&](uint32_t f,unsigned ticks,int x,int y,int z){
+            psx_mod_write_word(frm+8*f,uint32_t(ticks)<<16);psx_mod_write_half(frm+8*f+4,f);psx_mod_write_half(frm+8*f+6,1);
+            psx_mod_write_word(rot+8*f,(1u<<29)|(uint32_t(x)&0x3fff)|((uint32_t(y)&0x3fff)<<14));psx_mod_write_word(rot+8*f+4,uint32_t(z)&0x3fff);};
+        const int R[8][3]={{0,41,0},{29,12,0},{19,0,-9},{9,4,19},{0,67,-43},{0,-265,64},{-58,-109,31},{0,-33,-11}};
+        for(int i=0;i<8;++i)frame(60+i,i==5?70:60,R[i][0],R[i][1],R[i][2]);
+        frame(90,40,0,-100,0);   // a frame of the climb clip, the channel's previous frame
+        psx_mod_write_half(0x800d8328+4*c191,60);psx_mod_write_half(0x800d8328+4*c191+2,8);
+        for(int i=0;i<11;++i)frame(120+i,50,0,i==8?48:(i==9?-99:(i==10?-103:-10)),i==8?108:0);
+        psx_mod_write_half(0x800d8328+4*c190,120);psx_mod_write_half(0x800d8328+4*c190+2,11);
+        auto pos=[&](int32_t x,int32_t y,int32_t z){psx_mod_write_word(p+4,x);psx_mod_write_word(p+8,y);psx_mod_write_word(p+12,z);};
+        auto at=[&](int k){return int32_t(psx_mod_read_word(p+4+4*k));};
+        auto chan=[&](unsigned anim,unsigned cur,unsigned prev,unsigned left,unsigned rev){
+            psx_mod_write_half(p+0x60,anim);psx_mod_write_half(p+0x62,left);psx_mod_write_half(p+0x64,prev);
+            psx_mod_write_half(p+0x66,cur);psx_mod_write_half(p+0x68,1);psx_mod_write_half(p+0x6a,rev);
+            for(int ch=1;ch<4;++ch)psx_mod_write_half(p+0x60+0x14*ch,63);};
+        auto climbing=[&](uint32_t flags){
+            psx_mod_write_word(table+28*46,flags);
+            psx_mod_write_byte(p+0x22c,3);psx_mod_write_half(p+0x60,194);psx_mod_write_word(p+0x17c,object);update();
+            psx_mod_write_byte(p+0x22c,8);psx_mod_write_word(p+0x17c,0);};
+        // The pole step-off: the first update starts it, the second (one update
+        // of its first key, -16) enters the drop with every skipped motion.
+        auto step_off=[&]{climbing(0x400);chan(191,67,90,60,1);pos(1000,-9968,2000);late();
+            psx_mod_write_half(p+0x62,49);pos(1000,-9984,2000);late();};
+        step_off();
+        assert(psx_mod_read_half(p+0x66)==64 && psx_mod_read_half(p+0x62)==60 && exits("entries")==1);
+        // The skipped motion: the first key's rest (-16 x 49/11), keys 1-2
+        // (+58, +142, -20), and the drop's own motion against the one the
+        // game gives from the climb's previous frame (+165, -64); eased over 5.
+        for(int k=0;k<5;++k)late();
+        assert(at(0)==1058 && at(1)==-9984+236 && at(2)==2000-84 && psx_mod_read_byte(p+0x22c)==8);
+        // The feet are down (key 5): handed to the floor with keys 5-7's
+        // height (-16); their step back from the pole is left out.
+        psx_mod_write_half(p+0x66,62);late();
+        assert(psx_mod_read_byte(p+0x22c)==0 && psx_mod_read_half(p+0x60)==63 && psx_mod_read_half(p+0x6a)==0 && psx_mod_read_half(p+0x68)==0);
+        assert(at(0)==1058 && at(1)==-9764 && at(2)==1916 && exits("handovers")==1);
+        for(int k=0;k<4;++k)late();
+        assert(at(0)==1058 && at(2)==1916);
+        // The ladder top (a plain ladder, forward): into the pull-up at key 5,
+        // over the top at key 8 with keys 8-10's height at once (-154) and
+        // their step onto the floor (+108) over the first 4 floor updates.
+        climbing(0x200);chan(190,120,90,50,0);pos(0,-4871,0);late();
+        psx_mod_write_half(p+0x62,39);pos(0,-4873,0);late();
+        assert(psx_mod_read_half(p+0x66)==125 && exits("entries")==2);
+        for(int k=0;k<5;++k)late();
+        assert(at(1)==-4873-47);   // the first key's rest -7, keys 1-4 -40
+        psx_mod_write_half(p+0x66,128);late();
+        assert(psx_mod_read_byte(p+0x22c)==0 && psx_mod_read_half(p+0x60)==63 && at(1)==-4920-154 && at(2)==0);
+        {int last=0;for(int k=0;k<4;++k){late();assert(at(2)>=last);last=at(2);}}
+        assert(at(2)==108);
+        // A floor mount (191 forward after the floor) is not an exit.
+        psx_mod_write_word(table+28*46,0x400);psx_mod_write_byte(p+0x22c,0);psx_mod_write_half(p+0x60,63);update();
+        psx_mod_write_byte(p+0x22c,8);chan(191,60,90,60,0);late();psx_mod_write_half(p+0x62,49);late();
+        assert(psx_mod_read_half(p+0x66)==60 && exits("entries")==2);
+        // CLASSIC, Vanilla and DNTTK_CLIMB_EXIT=original keep the original exit.
+        ttk_live_env_set("DNTTK_LADDER_CLIMBING","classic");step_off();assert(psx_mod_read_half(p+0x66)==67);
+        ttk_live_env_set("DNTTK_LADDER_CLIMBING","modern");
+        ttk::modern=false;step_off();assert(psx_mod_read_half(p+0x66)==67);ttk::modern=true;
+        setenv("DNTTK_CLIMB_EXIT","original",1);step_off();assert(psx_mod_read_half(p+0x66)==67);unsetenv("DNTTK_CLIMB_EXIT");
+        assert(exits("entries")==2 && exits("handovers")==2);
+        psx_mod_write_word(0x800d8328+4*c191,saved191);psx_mod_write_word(0x800d8328+4*c190,saved190);
+        psx_mod_write_word(0x800d8324,old_frm);psx_mod_write_word(0x800d8320,old_rot);
+        psx_mod_write_word(0x800d2660,old_table);psx_mod_write_word(p+0x17c,old_owner);psx_mod_write_word(table+28*46,old_flags);
+        psx_mod_write_half(p+0x1c,old_yaw);psx_mod_write_half(p+0x2b4,old_yaw2);
+        psx_mod_write_byte(p+0x22c,0);psx_mod_write_byte(p+0x22d,0);
+        for(int ch=0;ch<4;++ch){psx_mod_write_half(p+0x60+0x14*ch,63);psx_mod_write_half(p+0x6a+0x14*ch,0);}
+        update();
+        for(int k=0;k<3;++k)psx_mod_write_word(p+4+4*k,saved_pose[k]);
+        std::puts("PASS: D35I5 off a climb without the wait: the pole step-off entered at its drop with the skipped motion (the first key's rest, the skipped keys, the backward previous frame), handed to the floor at the feet with the height still to come; the ladder top into its pull-up and over the top, its step eased; floor mounts, CLASSIC, Vanilla and the original switch untouched");
     }
     {
         // D08J8: held fire inside a climb over a lip draws the sidearm at once

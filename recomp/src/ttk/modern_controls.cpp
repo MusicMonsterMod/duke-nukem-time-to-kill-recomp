@@ -1370,6 +1370,7 @@ static void face_view() {
 #include "climb_catch.inc"   // D35I3
 #include "wall_climb_pose.inc"   // D35I2
 #include "pole_climb_pose.inc"   // D35I4
+#include "climb_exit.inc"   // D35I5
 #include "monitor_use.inc"   // D53C
 #include "crouch_landing.inc"
 #include "swim.inc"
@@ -1698,7 +1699,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
         return;
     }
     if(address==0x80055e80) {jet_cutout_prestate(cpu,ra);crouch_landing_finish(cpu,ra);grounded_water_transition(cpu,ra);return;}
-    if(address==0x800411b8) {crouch_walk_pose(cpu);tp_kick_pose(cpu);onehand_pullup_pose(cpu);ladder_entry_pose(cpu);climb_catch_late(cpu);wall_climb_pose(cpu);pole_climb_pose(cpu);armed_hang_pose(cpu);monitor_use_pose(cpu);swim_aim_begin(cpu,ra);climb_aim_begin(cpu,ra);return;}
+    if(address==0x800411b8) {crouch_walk_pose(cpu);tp_kick_pose(cpu);onehand_pullup_pose(cpu);ladder_entry_pose(cpu);climb_catch_late(cpu);climb_exit_late(cpu);wall_climb_pose(cpu);pole_climb_pose(cpu);armed_hang_pose(cpu);monitor_use_pose(cpu);swim_aim_begin(cpu,ra);climb_aim_begin(cpu,ra);return;}
     if(address==0x8002b9f4) {
         // The original level teardown destroys these records. Forget host
         // ownership before their addresses can be reused by another scene.
@@ -1770,6 +1771,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             ladder_entry_update(); // D08J10
             climb_catch_update(); // D35I3
             pole_pace_update(); // D35I4
+            climb_exit_update(); // D35I5
             cheats_update(cpu);
             spawn_update(cpu);
             crystal_slots_update(cpu); // D08A43

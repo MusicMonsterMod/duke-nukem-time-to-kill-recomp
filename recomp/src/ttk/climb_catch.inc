@@ -156,9 +156,10 @@ static void climb_catch_late(CPUState* cpu) {
     if(climb_mount_convert(a,psx_mod_read_byte(player+0x22c),0)) {climb_catch_last_mode=3;++climb_late_mounts;}
 }
 static const char* pole_climb_debug_json();
+static const char* climb_exit_debug_json();
 static const char* climb_catch_debug_json() {
-    static char buffer[448];
-    std::snprintf(buffer,sizeof buffer,"{\"wall_catch\":%u,\"wall_mount\":%u,\"pole_catch\":%u,\"pole_mount\":%u,\"late\":%u,\"ease\":%s,\"follow\":%s,\"pole_climb\":%s}",
-        climb_wall_catches,climb_wall_mounts,climb_pole_catches,climb_pole_mounts,climb_late_mounts,climb_ease.active?"true":"false",climb_follow.active?"true":"false",pole_climb_debug_json());
+    static char buffer[640];
+    std::snprintf(buffer,sizeof buffer,"{\"wall_catch\":%u,\"wall_mount\":%u,\"pole_catch\":%u,\"pole_mount\":%u,\"late\":%u,\"ease\":%s,\"follow\":%s,\"pole_climb\":%s,\"climb_exit\":%s}",
+        climb_wall_catches,climb_wall_mounts,climb_pole_catches,climb_pole_mounts,climb_late_mounts,climb_ease.active?"true":"false",climb_follow.active?"true":"false",pole_climb_debug_json(),climb_exit_debug_json());
     return buffer;
 }

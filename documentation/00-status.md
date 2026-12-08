@@ -1,5 +1,9 @@
 # Current status - 2026-10-04
 
+
+## 2026-12-08 - Accepted: D35I5 (off a climb without the wait)
+
+User accepted. Done. Modernized with LADDER CLIMBING MODERN: the bottom step-offs (poles, chains, ladders, walls) are entered at the drop onto the feet and hand control back as soon as the feet are down, and the ladder and wall top exits pull straight up and over without the long hang: 24-30 fields to control, where the original took 64-100. The skipped root motion is given so Duke ends where the original puts him; a direction held walks straight on. Letting go, CLASSIC and Vanilla unchanged. `climb_exit.inc`, note 627. Not reproduced live: the pole and chain top exit 196 (needs a spot whose top leads onto a floor). Also: the `ttk-controls-test` harness links again (its `input_take_cheat` stub predated D26N).
 ## 2026-12-08 - Closed out: D26N (a pasted setup runs every line)
 
 The later lines of a multi-line console paste go through the D26M chain queue, so a paste that starts with `level N` runs the rest once the level has loaded instead of dropping them when the travel closes the console. Cheat codes (`dnitems`, `dnkroz` and the rest) work as console commands in Modernized; Vanilla says they are Modernized only. Framework `main.cpp` (patch exported, a pristine pinned checkout plus the patch matched all 106 files) and `pc_input.cpp`. Lab: `recomp/analysis/d26n/repro.py`. User accepted. See [jobs/menus-ui.md](../jobs/menus-ui.md#d26n---a-multi-line-paste-stops-after-level-n).

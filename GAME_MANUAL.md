@@ -1526,8 +1526,15 @@ W and he holds on instead), and W + E from the floor puts him straight into
 the climb, where the original took about a second (a second and a half on a
 pole) before the first move. With MODERN, poles and chains also climb at
 ladder speed with a new hand-over-hand climb, the feet pinching the pole
-(D35I4), where the original climbed them about a sixth slower. **CLASSIC**:
-the original ladder, wall, pole and chain start and the original pole climb. The change applies at once on CONFIRM. Launcher:
+(D35I4), where the original climbed them about a sixth slower. Getting off
+is as quick (D35I5): at the bottom of a ladder, pole, chain or wall Duke
+drops the last bit onto his feet and you have him back at once (about half a
+second, where the original took one to one and a half seconds standing up),
+and climbing over the top of a ladder or wall pulls him straight up and over
+without the long hang first; holding a direction through the exit walks
+straight on (S at the bottom walks back, W over the top walks forward).
+Letting go mid-climb (Space or Ctrl) is unchanged. **CLASSIC**:
+the original ladder, wall, pole and chain start and exits and the original pole climb. The change applies at once on CONFIRM. Launcher:
 `--ladder-climbing modern|classic` (saved). Vanilla always uses CLASSIC.
 
 **Shooting while hanging from a ladder (Modernized, D08J11).**

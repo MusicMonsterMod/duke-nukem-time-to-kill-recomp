@@ -3263,8 +3263,8 @@ the pole climb kept locally in `research/before-after/D35I4/`.
 
 ### D35I5 - Step off a pole, chain or ladder without the wait
 
-**Status: Todo. Dependencies: D35I3 (climb from the catch, note 623), D35I4
-(pole and chain climb, note 624), D08J10 (ladder grab, note 562).**
+**Status: Done, user-accepted 2026-12-08 (note 627). Dependencies: D35I3 (climb from the catch, note 623), D35I4 (pole and
+chain climb, note 624), D08J10 (ladder grab, note 562).**
 
 Getting onto a climb now flows (D35I3) and the climb itself runs at ladder
 pace (D35I2, D35I4), but getting off still drags. Found during D35I4: at the
@@ -3288,6 +3288,70 @@ the D35I3 recipe applied to the way off.
 - Keep: Modernized with LADDER CLIMBING MODERN only; CLASSIC and Vanilla
   unchanged; first person through every exit (D36S); D35I3 catches and the
   D35I4 pose untouched.
+
+**2026-12-08 - measured: the way off waits up to 1.7 s (design artifact, waits for the user's choice).**
+
+- Lab: `recomp/analysis/d35i5/exit.py` (offscreen, empty cards, private
+  settings copy; the player's files hash-checked by `atlas.Guard`), per frame
+  the lower clip, mode and position, Modernized with LADDER CLIMBING MODERN
+  (the exits are the original's in every mode). Fields at 60 a second from
+  the first frame of the exit clip to Duke walking or standing under control.
+- Bottom step-offs, S held: pole 191 89 (feet down at about 46, then about
+  43 standing up with the hands still out), chain 191 90 (46 + 44), wall
+  197 74 (46 + 28; LEVEL 2 room 40), ladder 185 64 (a slow climb down,
+  272 units in about 54 fields, about 300 units/s against the climb's 740).
+  All three are the floor mounts played backward.
+- Top exits, W held: ladder 190 100 (LEVEL 0 room 68 sewer) and wall 206 100
+  (LEVEL 2), one shared clip: keys 0-4 about 48 fields of still hang, the
+  pull-up about 24, the stand-up about 28. Pole and chain 196 timed from the
+  clip only (400 ticks, about 73: a 27-field hang); the lab pole and chain end
+  at a rest under a ceiling, so a save state at a pole or chain top onto a
+  floor is needed to measure it live.
+- Letting go (Space mid-climb, about 700 up): fall 108 32-35 fields, then the
+  shared landing 105 holds 36 with no input and hands over at 18 with a
+  direction held. Proposed unchanged (the game's landing for every drop).
+- Getting on today, for comparison: 10-18 fields (D35I3).
+- Side-view keyframe strips of 185, 190, 191, 196 and 197
+  (`recomp/analysis/d35i5/sheet.py`, renders local under `research/d35i5/`).
+- Options in the D35I5 design artifact: bottom A (feet down, then walk:
+  pole, chain, wall to about 46, ladder about 54), B (the climb carries Duke
+  down at climbing pace, the step-off entered at its drop and handed over at
+  the feet: about 18-25 everywhere), C (an authored step-off, about 20); top
+  A (no still hang: about 52 and 46), B (A plus a hand-over to the walk once
+  the feet are on top: about 30 and 28), C (an authored pull-over). B and B
+  recommended. Waits for the user's choice.
+
+**2026-12-08 - built: option B at the bottom and the top (Needs playtest).**
+
+- The user chose B for both. `recomp/src/ttk/climb_exit.inc` (note 627): an
+  exit clip (191, 185, 197 backward after a climb; 190, 206, 196) is entered
+  at its first key with weight on its second update, every body channel
+  jumping there while still blending from the climb pose; the root motion of
+  the skipped keys is given over the kept key (the first key's measured rate,
+  the skipped roots, and for a backward clip the difference to the motion the
+  game takes from the climb's previous frame). When the feet are down or on
+  the top Duke is handed to the floor as the original's end of the clip does
+  (mode 0, idle 63), with the height still to come at once; the top's step
+  onto the floor eased over 4 updates, the bottom's stand-up step left out.
+- Read from the code: mode-8 root motion is per frame (forward the current
+  frame's root, backward minus the previous frame's, turned by the yaw), the
+  first frame carries the pelvis change from the clip before; a backward
+  185/191 ends at 0x8004cb68.
+- Lab, fields to control (before): pole bottom 24 (89), chain 25 (90),
+  ladder bottom 29 (64), wall bottom 30 (74), ladder top 30 (100), wall top
+  30 (100); end heights within 5 of the original's (the wall bottom 41 under
+  it, taken up by the floor in 3 updates); S or W held walks on 2-6 fields
+  after the hand-over; first person stays effective; letting go unchanged
+  (70); CLASSIC unchanged (90, 64, 100, 101). Third-person frames reviewed.
+- `ttk-controls-test`: new D35I5 group; the harness link was repaired (the
+  `input_take_cheat` stub predated D26N's signature). 181 groups pass; 335
+  Python tests pass.
+- Limits: offscreen only; the pole and chain top exit 196 not reproduced live
+  (needs a spot whose top leads onto a floor); walls measured at LEVEL 2.
+
+**2026-12-08 - closed out.** User accepted after a playtest of the climbs.
+Before/after frames kept locally in `research/before-after/D35I5/`. The pole
+and chain top exit 196 remains unreproduced live.
 
 ### D36S - First person drops to third person when a climb hits a corner
 

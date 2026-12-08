@@ -494,6 +494,7 @@ struct Frame {
     bool hanging=false;      // D57F: a prop hanging far over its floor: no floor bake
     bool no_emitter=false;   // D41AC: a model that is not a light fixture: never an emitter in the shader
     bool exact_origin=false;int32_t origin[3]={0,0,0};   // D17BO: a static prop's own position
+    bool static_prop=false;   // D17BX: drawn by the game's static prop loop (0x80032288)
     std::vector<NearProjected> verts;unsigned emitted;Stats* stats;
 };
 
@@ -890,7 +891,16 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
     static const bool vm_depth_on=env_int("DNTTK_VIEWMODEL_DEPTH",1,0,1)!=0;
     const bool vm_depth=f.viewmodel && vm_depth_on && input_modernized() && !f.kick_leg && !f.biomask && !poly.lab_mark;
     const bool vm_test_only=vm_depth && (poly.command&0x02000000u);
-    const bool painter=(f.viewmodel && !vm_depth) || f.sky || (unified_scene(f) && (poly.command&0x02000000u) && !poly.shade);
+    // D17BX: a static prop's own translucent faces (a glow sheet set in a
+    // window recess, LEVEL 7's vats) test the scene's depth without writing
+    // it: in painter order alone the game's slot put the sheet after the vat
+    // in front of it, and the glow showed through the vat's side. The host's
+    // glows (second bank) and planar shadows keep their rules.
+    // DNTTK_PROP_TRANSLUCENT_DEPTH=0 (developer) keeps painter order alone.
+    static const bool prop_tl_depth=env_int("DNTTK_PROP_TRANSLUCENT_DEPTH",1,0,1)!=0;
+    const bool prop_test_only=prop_tl_depth && f.static_prop && !f.viewmodel && !poly.foreign && !poly.shade &&
+        (poly.command&0x02000000u) && unified_scene(f);
+    const bool painter=!prop_test_only && ((f.viewmodel && !vm_depth) || f.sky || (unified_scene(f) && (poly.command&0x02000000u) && !poly.shade));
     const bool lit=lit_frame(f,poly);
     if(light_probe_on() && light_frame && f.object && !f.viewmodel) {
         std::lock_guard<std::mutex> g(light_probe_lock);
@@ -947,11 +957,11 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
             if(f.nv_glow || poly.clut_bank) {
                 // D08A44: the same modes as below, plus the night-vision remap;
                 // D08A46: plus a key card's palette from the second bank.
-                const uint32_t mode=(poly.depth_only?2u:(poly.depth_test_only || vm_test_only)?1u:(f.borrowed || poly.foreign)?PSX_MOD_HOST_BANK:0u)|
+                const uint32_t mode=(poly.depth_only?2u:(poly.depth_test_only || vm_test_only || prop_test_only)?1u:(f.borrowed || poly.foreign)?PSX_MOD_HOST_BANK:0u)|
                     (f.nv_glow?PSX_MOD_HOST_REMAP:0u)|(poly.clut_bank?PSX_MOD_HOST_CLUT_BANK:0u);
                 psx_mod_gpu_host_vertex_mode(addr,word,x16,y16,(float)v[i].p[2],poly.textured?(float)std::clamp(v[i].uv[0],0.0,255.0):-1.0f,poly.textured?(float)std::clamp(v[i].uv[1],0.0,255.0):-1.0f,(float)(painter?-v[i].p[2]:depth),(float)f.coverage,mode);
             } else
-            (poly.depth_only?psx_mod_gpu_host_vertex_depth_only:(poly.depth_test_only || vm_test_only)?psx_mod_gpu_host_vertex_test_only:(f.borrowed || poly.foreign)?psx_mod_gpu_host_vertex_foreign:psx_mod_gpu_host_vertex_coverage)(addr,word,x16,y16,(float)v[i].p[2],poly.textured?(float)std::clamp(v[i].uv[0],0.0,255.0):-1.0f,poly.textured?(float)std::clamp(v[i].uv[1],0.0,255.0):-1.0f,(float)(painter?-v[i].p[2]:depth), (float)f.coverage);
+            (poly.depth_only?psx_mod_gpu_host_vertex_depth_only:(poly.depth_test_only || vm_test_only || prop_test_only)?psx_mod_gpu_host_vertex_test_only:(f.borrowed || poly.foreign)?psx_mod_gpu_host_vertex_foreign:psx_mod_gpu_host_vertex_coverage)(addr,word,x16,y16,(float)v[i].p[2],poly.textured?(float)std::clamp(v[i].uv[0],0.0,255.0):-1.0f,poly.textured?(float)std::clamp(v[i].uv[1],0.0,255.0):-1.0f,(float)(painter?-v[i].p[2]:depth), (float)f.coverage);
             if(lit) {
                 const double ls=viewmodel_light_scale(f);
                 const double ps[3]={v[i].p[0]*ls,v[i].p[1]*ls,v[i].p[2]*ls};
@@ -3434,6 +3444,7 @@ void object(CPUState* cpu) {
     // D17BO: the static prop loop (0x80032288) draws each prop with its object
     // record in s2 (position at +4, mesh at +0x44): the floor lookup below
     // uses that exact position (checked against the view's origin there).
+    f.static_prop=cpu->gpr[31]==0x80032288u && !viewmodel;   // D17BX
     if(cpu->gpr[31]==0x80032288u && !viewmodel && exact_origin_on()) {
         const uint32_t o=cpu->gpr[18];
         if(o>=0x80010000u && o<0x801fff00u && psx_mod_read_word(o+0x44)==mesh) {

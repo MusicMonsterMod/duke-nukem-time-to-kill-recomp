@@ -48,6 +48,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace ttk {
@@ -63,11 +64,23 @@ bool mesh_header(uint32_t mesh,unsigned count,uint32_t& vp,uint32_t& list) {
     return vp>=0x80010000u && vp<=0x801fff00u && list>=0x80010000u && list<=0x801fff00u && !(vp&3) && !(list&3);
 }
 // The woodburner: first corner (-270, 1435, -230), pipe top (109, -1535, -18).
-bool stove_mesh(uint32_t mesh) {
+// D57P: DUKE HILL also has a wider one (type 442, room 20): the same 28
+// vertices and pipe, the body x -470..370, z -330..330. Any body on that pipe
+// counts: vertex 0 the body's back corner at y 1435, vertex 1 its other side,
+// vertex 4 the door face (z = -vertex 0's), vertex 24 the pipe top.
+struct StoveShape {float cx=0,half=270,front=230;};
+bool stove_shape(uint32_t mesh,StoveShape* shape=nullptr) {
     uint32_t vp,list;
-    return mesh_header(mesh,28,vp,list) && psx_mod_read_word(vp)==0x059bfef2u && psx_mod_read_half(vp+4)==0xff1au &&
-           psx_mod_read_word(vp+8*24)==0xfa01006du && psx_mod_read_half(vp+8*24+4)==0xffeeu;
+    if(!mesh_header(mesh,28,vp,list) || psx_mod_read_word(list)!=0x0010002cu) return false;
+    if(psx_mod_read_word(vp+8*24)!=0xfa01006du || psx_mod_read_half(vp+8*24+4)!=0xffeeu) return false;   // the pipe top
+    const int x0=(int16_t)psx_mod_read_half(vp),y0=(int16_t)psx_mod_read_half(vp+2),z0=(int16_t)psx_mod_read_half(vp+4);
+    const int x1=(int16_t)psx_mod_read_half(vp+8),y1=(int16_t)psx_mod_read_half(vp+10);
+    const int z4=(int16_t)psx_mod_read_half(vp+8*4+4),y16=(int16_t)psx_mod_read_half(vp+8*16+2);
+    if(y0!=1435 || y1!=1435 || y16!=1535 || z0>=0 || z4!=-z0 || x1-x0<300 || x1-x0>1400 || z4>800) return false;
+    if(shape) {shape->cx=(x0+x1)*0.5f;shape->half=(x1-x0)*0.5f;shape->front=(float)z4;}
+    return true;
 }
+bool stove_mesh(uint32_t mesh) {return stove_shape(mesh);}
 // The chandelier: twelve FT4 arm planes, first corner (-896, 235, 0), the
 // chain's foot (0, -235, -25).
 bool chandelier_mesh(uint32_t mesh) {
@@ -501,12 +514,16 @@ float delorean_head_halo[2]={260,90},delorean_vent_halo[2]={320,55};
 // up to the rim and, faintly, the cave ceiling, as a pool of lava would.
 Tune lava_light{{1.0f,0.42f,0.10f},1.4f,10000};   // user 2026-11-23: raised a notch (was 1.0 / 9000)
 float lava_lift=900,lava_pool=12000,lava_throb_depth=0.15f,lava_throb_s=3.6f;
-// At most lava_max pools light at once, the nearest; the last of them fades
-// as the next one comes as near (over lava_handoff), so walking the hall
-// hands the light on without a pop. Each pool light is a shadowed prop light
-// (about 2.7 points of GPU at 180 Hz): six cost 16 points in the GOLD AND
-// GUNS hall, two cost 5 (developer: DNTTK_LAVA_MAX="n handoff").
-unsigned lava_max=2;float lava_handoff=4000;
+// At most lava_max pools light at once, the nearest in view. Each pool light
+// is a shadowed prop light (about 2.7 points of GPU at 180 Hz): six cost 16
+// points in the GOLD AND GUNS hall, two cost 5.
+// D57Q: the choice holds and every change fades (it popped: in RESISTANCE IS
+// FEUDAL's halls several pools lie nearly as near, and the nearest-first
+// choice jumped the light from pool to pool within a step). A lit pool keeps
+// its place until a pool in view is lava_hold nearer than the farthest lit
+// one; a pool comes in, or goes (out of view or of the choice), over
+// lava_fade_ms. Developer: DNTTK_LAVA_MAX="n hold fade_ms".
+unsigned lava_max=2;float lava_hold=2000,lava_fade_ms=700;
 constexpr unsigned lava_paint_min=200;
 float lava_level(uint32_t ms,uint32_t seed) {
     const float t=ms/1000.0f,ph=(float)(seed%997)*0.37f;
@@ -751,6 +768,7 @@ struct Emitter {double p[3];const Tune* tune;bool fire;uint32_t seed;uint32_t ro
                int lamp=0;bool apartment=false,dark=false;   // D57L: table lamp / hanging lamp kind; in an apartment room; its room switched off
                bool steady=false;   // D57B: no flicker, and not an electric fixture of its room
                bool lava=false;   // D57A: a pool of lava (lava_level)
+               bool lava_pick=false;float lava_w=0;bool lava_in_view=false;   // D57Q: chosen; its faded weight; its room shown
                bool pad=false;};  // D36P: a teleporter pad (lit while usable, teleport_pads.h)
 uint64_t scan_sig=0;   // the level the emitters were found on (prop_state.h)
 std::vector<Emitter> emitters;
@@ -1022,7 +1040,10 @@ void scan_props() {
                 const float at[3]={0,portal_top_y,0};
                 place(e.p,p,yaw,at);e.tune=&portal_light;e.portal=true;emitters.push_back(e);
             } else if(kind==prop_light_stove) {
-                place(e.p,p,yaw,fire_at);e.tune=&fire_light;e.fire=true;emitters.push_back(e);++stoves;
+                // D57P: the fire before this body's own door (fire_at is the 540 one's).
+                StoveShape sh;stove_shape(mesh,&sh);
+                const float at[3]={sh.cx,fire_at[1],fire_at[2]-230+sh.front};
+                place(e.p,p,yaw,at);e.tune=&fire_light;e.fire=true;emitters.push_back(e);++stoves;
             } else if(kind==prop_light_ring) {
                 place(e.p,p,yaw,ring_at);e.tune=&ring_light;emitters.push_back(e);
                 place(e.p,p,yaw,ring_fill_at);e.tune=&ring_fill;e.seed=o+1;emitters.push_back(e);++rings;
@@ -1106,7 +1127,9 @@ bool texture_mean(uint32_t t1,uint32_t t2,uint32_t t3,double out[3]) {
     const std::vector<uint16_t>& vram=*lava_vram;
     auto at=[&vram](int x,int y){return vram[(size_t)(y&511)*1024+(x&1023)];};
     double sum[3]={0,0,0};unsigned n=0,lit=0;
-    for(int v=v0;v<=v1;v+=2) for(int u=u0;u<=u1;u+=2) {   // every other texel: plenty for a mean
+    // Every fourth texel each way: plenty for a mean (D57Q: every flat face's
+    // texture is rated now, not only the painted ones).
+    for(int v=v0;v<=v1;v+=4) for(int u=u0;u<=u1;u+=4) {
         uint16_t c;
         if(depth==0) c=at(cx+((at(tx+u/4,ty+v)>>(4*(u&3)))&0xf),cy);
         else if(depth==1) c=at(cx+((at(tx+u/2,ty+v)>>(8*(u&1)))&0xff),cy);
@@ -1120,6 +1143,11 @@ bool texture_mean(uint32_t t1,uint32_t t2,uint32_t t3,double out[3]) {
 bool fiery(const double m[3]) {
     return m[0]>=0.15 && m[0]>=m[1] && m[0]>=m[2] && m[2]<=0.15*m[0] && m[1]>=0.25*m[0] && m[1]<=0.75*m[0];
 }
+// D57Q: molten - lava by its texture alone, painted or not: fiery and bright
+// (RESISTANCE IS FEUDAL paints its lava a dull 104 red; GOLD AND GUNS 200+).
+// Tuned on the survey of every level (note 549, D57Q).
+double molten_min=0.65;   // the survey: lava 0.74-0.92; two lone faces on levels 8 and 12 at 0.56-0.57 are not
+bool molten(const double m[3]) {return fiery(m) && m[0]>=molten_min;}
 // D57N: the baked-glow walls laid upside down (see prop_lights.h). Every
 // wall face (not flat) is grouped by its texture's page and palette; a
 // group whose texture's painted brightness runs strongly along v (the mean
@@ -1265,20 +1293,19 @@ void scan_lava() {
                 if(type==0xff || (type!=0x60 && type!=0x61) || !m || m>4096 || cursor+m*8>0x80200000u) break;
                 for(uint32_t k=0;k<m;++k,cursor+=8) {
                     const uint32_t word=psx_mod_read_word(cursor);const unsigned nc=type==0x60?3u:4u;
-                    double c[3]={0,0,0},y0=0,lo[2]={1e30,1e30},hi[2]={-1e30,-1e30};bool ok=true;
+                    double c[3]={0,0,0},y0=0,lo[2]={1e30,1e30},hi[2]={-1e30,-1e30};bool ok=true,painted=true;
                     for(unsigned j=0;j<nc && ok;++j) {
                         const unsigned idx=(word>>(8*j))&0xff;
                         if(idx>=count) {ok=false;break;}
                         const uint32_t w0=psx_mod_read_word(piece+0x1c+8*idx),w1=psx_mod_read_word(piece+0x20+8*idx);
                         const unsigned R=w1&0xff,B=(w1>>16)&0xff;
-                        if(R<lava_paint_min || R<B*3/2) {ok=false;break;}   // painted to glow, red
+                        if(R<lava_paint_min || R<B*3/2) painted=false;   // painted to glow, red
                         const double p[3]={org[0]+(int16_t)(((w0&0xff)<<10)&0xffff),org[1]+(int16_t)((((w0>>8)&0xff)<<7)&0xffff),org[2]+(int16_t)((((w0>>16)&0xff)<<10)&0xffff)};
                         if(j==0) y0=p[1];else if(p[1]!=y0) {ok=false;break;}   // flat
                         for(int q=0;q<3;++q) c[q]+=p[q]/nc;
                         lo[0]=std::min(lo[0],p[0]);hi[0]=std::max(hi[0],p[0]);lo[1]=std::min(lo[1],p[2]);hi[1]=std::max(hi[1],p[2]);
                     }
                     if(!ok) continue;
-                    ++candidates;
                     const int16_t tex=(int16_t)psx_mod_read_half(cursor+4);
                     int v=-2;
                     for(const auto& t:verdict) if(t.first==tex) {v=t.second;break;}
@@ -1286,14 +1313,18 @@ void scan_lava() {
                         const uint32_t e=textures+(uint32_t)(tex*12);
                         double mean[3];
                         const auto tt=std::chrono::steady_clock::now();
-                        v=texture_mean(psx_mod_read_word(e),psx_mod_read_word(e+4),psx_mod_read_word(e+8),mean)?(fiery(mean)?1:0):-1;
+                        v=texture_mean(psx_mod_read_word(e),psx_mod_read_word(e+4),psx_mod_read_word(e+8),mean)?(molten(mean)?2:fiery(mean)?1:0):-1;
                         tex_ms+=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-tt).count();
                         verdict.push_back({tex,v});
                         if(std::getenv("DNTTK_LAVA_TRACE") && v>=0)
-                            std::fprintf(stderr,"[TTK lava] level %u texture %d: %.2f %.2f %.2f %s\n",lava_level_seen,tex,v>=0?mean[0]:0,v>=0?mean[1]:0,v>=0?mean[2]:0,v?"fiery":"not fiery");
+                            std::fprintf(stderr,"[TTK lava] level %u texture %d: %.2f %.2f %.2f %s%s\n",lava_level_seen,tex,mean[0],mean[1],mean[2],v==2?"molten":v?"fiery":"not fiery",painted?" (painted)":"");
                     }
+                    // A painted glow needs a fiery texture; an unpainted face
+                    // only the molten one (D57Q).
+                    if(v==-1 && !painted) continue;   // not a candidate: never wait for its texture
+                    if(painted) ++candidates;
                     if(v<0) {++unreadable;continue;}
-                    if(!v) continue;
+                    if(!v || (!painted && v<2)) continue;
                     faces.push_back({{c[0],c[1],c[2]},r,(hi[0]-lo[0]+1)*(hi[1]-lo[1]+1)});
                 }
             }
@@ -1531,7 +1562,7 @@ unsigned publish(PSXModLight* out,unsigned room,bool (*shown)(uint32_t)) {
         }
     }
     // Room gate (level_lamp_room_lit): a light comes on at once, fades out over 0.25 s.
-    const float step=std::min(1.0f,(ms-vis_ms)/250.0f);vis_ms=ms;
+    const float step=std::min(1.0f,(ms-vis_ms)/250.0f),lava_step=std::min(1.0f,(ms-vis_ms)/std::max(1.0f,lava_fade_ms));vis_ms=ms;
     struct Near {double d;Emitter* e;};
     std::vector<Near> near;
     // D56: a pickup taken (unlinked) gives no more light; between scans the
@@ -1544,6 +1575,8 @@ unsigned publish(PSXModLight* out,unsigned room,bool (*shown)(uint32_t)) {
         const Tune* const tune=tune_now(e);
         if(!tune) return;               // D57L: the hanging lamp, its room switched off
         const float target=!shown || shown(e.room)?1.0f:0.0f;
+        if(e.lava) e.lava_in_view=target>0,e.vis=1;   // D57Q: lava fades by its own weight (below)
+        else
         e.vis=e.vis<target?target:std::max(target,e.vis-step);   // D41E: on at once, out over 0.25 s
         const double dx=e.p[0]-duke[0],dy=e.p[1]-duke[1],dz=e.p[2]-duke[2];
         const double d=std::sqrt(dx*dx+dy*dy+dz*dz)-tune->radius;
@@ -1583,22 +1616,32 @@ unsigned publish(PSXModLight* out,unsigned room,bool (*shown)(uint32_t)) {
     if(lava_lights_enabled.load(std::memory_order_relaxed)) for(Emitter& e:lava) consider(e);   // D57A
     for(Emitter& e:pads) if(teleport_pad_usable(e.ref.o)) consider(e);   // D36P: dark until usable
     std::sort(near.begin(),near.end(),[](const Near& a,const Near& b){return a.d<b.d;});
-    // D57A: the nearest lava_max pools only; the last fades toward the next one's distance.
-    double lava_d[8];unsigned lava_n=0;
-    for(const Near& q:near) if(q.e->lava && lava_n<8) lava_d[lava_n++]=q.d;
-    unsigned lava_rank=0;
+    // D57A, D57Q: the lava pools lit. Out of view: let go. Then the nearest
+    // in view fill free places; one lava_hold nearer than the farthest lit
+    // pool takes its place. Each pool's weight moves toward its choice over
+    // lava_fade_ms; a pool still fading stays in the list until it is out.
+    {
+        auto lit_count=[&]{unsigned c=0;for(const Near& q:near) c+=q.e->lava && q.e->lava_pick;return c;};
+        for(Near& q:near) if(q.e->lava && !q.e->lava_in_view) q.e->lava_pick=false;
+        for(Emitter& e:lava) if(e.lava_pick && std::none_of(near.begin(),near.end(),[&](const Near& q){return q.e==&e;})) e.lava_pick=false;   // out of range
+        for(Near& q:near) {
+            Emitter& e=*q.e;
+            if(!e.lava || e.lava_pick || !e.lava_in_view) continue;
+            if(lit_count()<lava_max) {e.lava_pick=true;continue;}
+            Near* far=nullptr;for(Near& o:near) if(o.e->lava && o.e->lava_pick && (!far || o.d>far->d)) far=&o;
+            if(far && q.d<far->d-lava_hold) {far->e->lava_pick=false;e.lava_pick=true;}
+        }
+        for(Emitter& e:lava) e.lava_w=e.lava_pick?std::min(1.0f,e.lava_w+lava_step):std::max(0.0f,e.lava_w-lava_step);
+        near.erase(std::remove_if(near.begin(),near.end(),[](const Near& q){return q.e->lava && q.e->lava_w<0.01f;}),near.end());
+    }
     unsigned n=0;
+    // The budget's edge fade counts only the lights published (D57Q: the
+    // unlit pools counted too, and the lit pool's brightness jumped).
     const unsigned cap=std::min(room,6u);const double cut=near.size()>cap ? near[cap].d : 32000.0;
     for(const Near& q:near) {
         if(n>=cap) break;
         Emitter& e=*q.e;   // D41Y: a barricade lamp keeps when it was last lit
-        float lava_k=1;
-        if(e.lava) {
-            const unsigned r=lava_rank++;
-            if(r>=lava_max) continue;
-            if(r+1==lava_max && r+1<lava_n) lava_k=(float)std::clamp((lava_d[r+1]-lava_d[r])/lava_handoff,0.0,1.0);
-            if(lava_k<0.01f) continue;   // faded out: not even a dark light in the list (its cost is per light)
-        }
+        const float lava_k=e.lava?e.lava_w:1.0f;
         const Tune* const tune=e.train_k>=0?e.tune:tune_now(e);   // D57L
         float k=tune->k*e.vis*(float)std::clamp((cut-q.d)/4000,0.0,1.0);
         if(e.blink_mesh) {
@@ -1616,6 +1659,14 @@ unsigned publish(PSXModLight* out,unsigned room,bool (*shown)(uint32_t)) {
         PSXModLight& l=out[n++];
         l.x=(float)e.p[0];l.y=(float)e.p[1];l.z=(float)e.p[2];l.radius=tune->radius;
         l.r=tune->rgb[0]*k;l.g=tune->rgb[1]*k;l.b=tune->rgb[2]*k;l.flags=0;
+    }
+    if(static const bool trace=std::getenv("DNTTK_LAVA_PICK_TRACE")!=nullptr;trace) {   // D57Q (developer): the lava pools near and lit
+        std::string sig;char buf[96];
+        for(const Near& q:near) if(q.e->lava) {std::snprintf(buf,sizeof buf," %u/r%u d%.0f w%.2f%s",(unsigned)(q.e-lava.data()),q.e->room,q.d,q.e->lava_w,q.e->lava_pick?"*":"");sig+=buf;}
+        for(Emitter& e:lava) if(!e.lava_in_view) {std::snprintf(buf,sizeof buf," [%u/r%u hidden]",(unsigned)(&e-lava.data()),e.room);sig+=buf;}
+        static std::string last_rooms;std::string rooms;for(const Near& q:near) if(q.e->lava) rooms+=std::to_string(q.e-lava.data())+",";
+        for(unsigned i=0;i<n;++i) for(const Emitter& e:lava) if(out[i].x==(float)e.p[0] && out[i].z==(float)e.p[2]) {std::snprintf(buf,sizeof buf," LIT %u k%.2f",(unsigned)(&e-lava.data()),out[i].r/e.tune->rgb[0]);sig+=buf;rooms+="L"+std::to_string(&e-lava.data());}
+        if(rooms!=last_rooms) {last_rooms=rooms;std::fprintf(stderr,"[TTK lava pick] ms %u duke %.0f %.0f %.0f:%s\n",ms,duke[0],duke[1],duke[2],sig.c_str());}
     }
     if(static const bool trace=std::getenv("DNTTK_PROP_PUBLISH_TRACE")!=nullptr;trace) {   // D56B (developer)
         static uint32_t last;
@@ -1698,13 +1749,17 @@ unsigned glows(uint32_t mesh,int kind,PropGlow* out,unsigned max) {
     const uint32_t ms=now_ms();unsigned n=0;
     if(kind==prop_light_stove && max>=2) {
         const float f=prop_fire_level(ms,mesh);
+        // D57P: the grate scales with the door face (its texture stretches
+        // across the body's width); grate_x/z are the 540 x 460 body's.
+        StoveShape sh;stove_shape(mesh,&sh);
+        const float gx=grate_x*sh.half/270,gz=grate_z-230+sh.front,cx=sh.cx;
         // Embers behind the grate: the quad just in front of the door face.
         PropGlow& e=out[n++];e={};
-        const float c[4][3]={{-grate_x,grate_y0,grate_z},{grate_x,grate_y0,grate_z},{-grate_x,grate_y1,grate_z},{grate_x,grate_y1,grate_z}};
+        const float c[4][3]={{cx-gx,grate_y0,gz},{cx+gx,grate_y0,gz},{cx-gx,grate_y1,gz},{cx+gx,grate_y1,gz}};
         std::memcpy(e.p,c,sizeof c);e.u=prop_ember_u;e.v=0;e.tw=prop_ember_w;e.th=prop_ember_h;
         e.rgb[0]=e.rgb[1]=e.rgb[2]=level8(150*f);
         // A faint bloom before it.
-        out[n++]=billboard(0,(grate_y0+grate_y1)/2,grate_z+90,560,420,0.5f,0,prop_halo_u,0,prop_halo_w,prop_halo_h,70*f,70*f,70*f);
+        out[n++]=billboard(cx,(grate_y0+grate_y1)/2,gz+90,560*gx/grate_x,420,0.5f,0,prop_halo_u,0,prop_halo_w,prop_halo_h,70*f,70*f,70*f);
     } else if(kind==prop_light_chandelier) {
         uint32_t vp,list;
         if(!mesh_header(mesh,28,vp,list)) return 0;
@@ -1959,7 +2014,7 @@ TTK_REGISTER(register_ttk_prop_lights, TTK_RANK_PROP_LIGHTS) {
     if(const char* e=std::getenv("DNTTK_ATOMIC_HALO")) std::sscanf(e,"%f %f",&ttk::atomic_halo[0],&ttk::atomic_halo[1]);   // D57N
     if(const char* e=std::getenv("DNTTK_LAVA_AT")) std::sscanf(e,"%f %f",&ttk::lava_lift,&ttk::lava_pool);
     if(const char* e=std::getenv("DNTTK_LAVA_THROB")) std::sscanf(e,"%f %f",&ttk::lava_throb_depth,&ttk::lava_throb_s);
-    if(const char* e=std::getenv("DNTTK_LAVA_MAX")) std::sscanf(e,"%u %f",&ttk::lava_max,&ttk::lava_handoff);
+    if(const char* e=std::getenv("DNTTK_LAVA_MAX")) std::sscanf(e,"%u %f %f",&ttk::lava_max,&ttk::lava_hold,&ttk::lava_fade_ms);
     ttk::tune("DNTTK_PROP_LIGHT_DELOREAN_HEAD",ttk::delorean_head);ttk::tune("DNTTK_PROP_LIGHT_DELOREAN_VENT",ttk::delorean_vent);   // D57B
     if(const char* e=std::getenv("DNTTK_PROP_DELOREAN_HEAD_AT")) std::sscanf(e,"%f %f %f",&ttk::delorean_head_at[0],&ttk::delorean_head_at[1],&ttk::delorean_head_at[2]);
     if(const char* e=std::getenv("DNTTK_PROP_DELOREAN_VENT_AT")) std::sscanf(e,"%f %f %f",&ttk::delorean_vent_at[0],&ttk::delorean_vent_at[1],&ttk::delorean_vent_at[2]);

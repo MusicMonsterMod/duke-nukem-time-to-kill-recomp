@@ -3182,7 +3182,7 @@ Polymorph with no issue. User accepted.
 
 ### D57P - DUKE HILL woodburner that is not lit (room 20)
 
-**Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: D41L (woodburners burn, by model).**
+**Status: Done (user-accepted 2026-12-07). Dependencies: D41L (woodburners burn, by model).**
 
 A woodburner on DUKE HILL (level 1) is not burning like the others: no
 glowing grate, no fire light. Location: room 20 at 18108 -625 -16873,
@@ -3194,9 +3194,31 @@ Scope: identify the model there, find why D41L's match misses it, and give
 it the same treatment (glowing grate, flickering fire light, bloom) as the
 other woodburners, in every level where that model appears.
 
+**2026-12-07 - built (Needs playtest).**
+
+- The woodburner in room 20 is prop type 442: the same 28-vertex model as
+  D41L's woodburner (type 261, list header 0x0010002c, the same pipe up to
+  (109, -1535, -18)), with a wider body: x -470..370 and z -330..330 instead
+  of -270..270 and -230..230. D41L matched the 540 x 460 body's first vertex
+  exactly, so this one stayed dark.
+- `prop_lights.cpp` `stove_shape`: a woodburner is now any body on that pipe
+  (vertex 0 and 1 the back corners at y 1435, vertex 4 the door face at the
+  opposite z, vertex 16 the floor at 1535, vertex 24 the pipe top), in every
+  level. The fire light, the ember quad behind the grate and its bloom follow
+  the body's own center, width and door face (the grate's width scales with
+  the door, whose texture stretches across it).
+- Lab (offscreen, first person from four sides, `lamp props off|on`): DUKE
+  HILL now counts 7 woodburners (was 6); the room 20 one glows behind its
+  grate and lights the floor and walls before it. Before/after kept locally in
+  `research/before-after/D57P/`.
+- Left for the playtest: the look at the player's frame rate.
+
+**2026-12-07 - accepted.** User accepted. Done.
+
+
 ### D57Q - RESISTANCE IS FEUDAL lava gives no light (room 33)
 
-**Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: D57A (lava gives light, GOLD AND GUNS).**
+**Status: Done (user-accepted 2026-12-07). Dependencies: D57A (lava gives light, GOLD AND GUNS).**
 
 The lava on RESISTANCE IS FEUDAL (level 7) does not seem to light anything
 around it. Location: room 33 at 34678 23684 35697, facing 139 (landmark line
@@ -3208,3 +3230,41 @@ texture or surface, or a per-level match), then extend it game-wide so every
 lava surface emits, by the lava itself rather than one level at a time
 (fix the system, not the level). Check the other lava levels (HOG HEAVEN and
 any others) in the same pass. Before/after shots at the landmark.
+
+**2026-12-07 - built (Needs playtest).** Game-wide by the lava itself, as
+the user asked: lava (its texture) gives light wherever it is.
+
+- Cause: D57A's scan takes a flat world face as lava only when every corner
+  is painted red 200 or more and its texture is fiery. GOLD AND GUNS paints
+  its lava that way; RESISTANCE IS FEUDAL paints its lava a dull red (about
+  104), so none of its lava counted (0 pools).
+- `prop_lights.cpp`: a flat face whose texture is molten (fiery and bright:
+  red mean 0.65 or more) is lava whatever its paint; a painted face keeps
+  D57A's rule. Texture means sample every fourth texel now (every flat
+  texture is rated): the once-per-load scan takes 1.4-7 ms across the levels.
+- Survey of every level (`recomp/analysis/d57q/survey.py`, `DNTTK_LAVA_TRACE`):
+  RESISTANCE IS FEUDAL 607 lava faces in 13 pools (was 0; textures red mean
+  0.74 and 0.92); GOLD AND GUNS unchanged (54 faces); no other level has lava
+  (HOG HEAVEN included). Two lone faces on HOLY TERROR and BLOOD BATHS rated
+  0.56-0.57 and stay out (the threshold sits above them).
+- Lab before/after at the landmark (`lamp lava off|on`): the stone walls over
+  room 33's lava take its warm light. Kept locally in
+  `research/before-after/D57Q/`.
+- Left for the playtest: the strength in RESISTANCE IS FEUDAL at the player's
+  frame rate (D57A's tuning: only the nearest two pools light at once).
+
+**2026-12-07 - the popping fixed (Needs playtest).** The user reported the
+lava light switching on as Duke walked in from room 13 (68463 22016 25569)
+and switching on and off within a step of strafing in room 33 (37317 22029
+31570), on a recorded video. Cause (pick trace, `DNTTK_LAVA_PICK_TRACE=1`):
+the nearest-two choice reordered among pools nearly as near (five in room
+33) and faded the second nearly out, so the light jumped from pool to pool;
+the budget's edge fade counted the unlit pools, so the lit pool's strength
+jumped 1.38 to 0.35; and a pool came on at once with its room. Now a lit
+pool holds its place until another in view is 2000 nearer, and every change
+fades over 0.7 s, in and out; the edge fade counts only published lights.
+Game-wide (every lava level). Lab: both spots stepped 128 at a time over
+2048 on both axes, there and back, keep the same two pools at full strength.
+Note 549, "D57Q - the choice holds and fades".
+
+**2026-12-07 - accepted.** User accepted. Done.

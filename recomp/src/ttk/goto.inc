@@ -420,7 +420,7 @@ static void goto_update(CPUState* cpu) {
 
 // Landmarks: "name level x y z [degrees]" or "name level room R [degrees]",
 // '#' comments (recomp/assets/atlas/landmarks.txt; DNTTK_ATLAS_DIR overrides).
-struct GotoLandmark {std::string name;long level=-1;bool room=false;int32_t x=0,y=0,z=0;int r=0,degrees=0;bool face=false;std::string note;};
+struct GotoLandmark {std::string name;long level=-1;bool room=false,none=false;int32_t x=0,y=0,z=0;int r=0,degrees=0;bool face=false;std::string note;};
 static std::string goto_atlas_dir() {
     if(const char* e=std::getenv("DNTTK_ATLAS_DIR"); e && *e) return e;
     std::error_code ec;
@@ -447,6 +447,7 @@ static std::vector<GotoLandmark> goto_landmarks() {
         GotoLandmark m;int used=0;
         if(std::sscanf(line,"%39s %ld %15s%n",name,&level,a,&used)<3)continue;
         m.name=name;m.level=level;m.note=note;
+        if(!std::strcmp(a,"none")) {m.none=true;out.push_back(m);continue;}   // D61Y: a level with no end point
         if(!std::strcmp(a,"room")) {
             m.room=true;int deg;const int got=std::sscanf(line+used,"%d %d",&m.r,&deg);
             if(got<1)continue;
@@ -489,8 +490,20 @@ static void goto_help(void (*say)(const char*)) {
     say("  face 90\tface that compass direction (0 to 359)");
     say("  quiet\tinvisible for 8 seconds");
     say("  safe\tinvincible for 20 seconds");
+    say("  goto end\tbeside this level's exit, facing it (it does not end the level)");
     say("Also: goto here (where Duke is), goto face 90 (turn now), goto fix");
     say("Hidden levels (cut levels, test maps, 2-player arenas): type levels for the list");
+}
+// D61Y developer: goto end open sets what a level's exit waits for, from the
+// level's own state, before Duke goes there. Never gives a mission item.
+// Null when done (what it set in `done`), else why it cannot.
+static const char* goto_end_open(long level,std::string& done) {
+    if(level>=21 && level<=26) {
+        // Challenge stages: any exit pad works once enemies-left <= 0
+        // (0x8009501c reads 0x800d253c; note 620).
+        psx_mod_write_half(0x800d253c,0);done="the stage's enemies-left count (0)";return nullptr;
+    }
+    return "this level's exit conditions are not known to goto yet (goto end alone works)";
 }
 static bool goto_console_command(const char* line,void (*say)(const char*),bool& close) {
     if(std::strcmp(line,"goto") && std::strncmp(line,"goto ",5))return false;
@@ -506,6 +519,7 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
         // D26L4: grouped by level, one aligned block (level, name, note).
         long last=-1;
         for(const auto& m:marks) {
+            if(m.none)continue;
             char label[64]="";
             if(m.level!=last) {
                 char title[48];
@@ -527,6 +541,39 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
         std::snprintf(reply,sizeof reply,"level %ld room %d at %d %d %d facing %d (landmark line: NAME %ld %d %d %d %d)%s",
                       current,cell,x,y,z,deg,current,x,y,z,deg,listed==cell?"":" - drawn by another room: type goto fix");
         say(reply);std::fprintf(stderr,"[TTK goto] here %s\n",reply);return true;
+    }
+    // D61Y: goto end - beside this level's exit, facing it (landmark end-N).
+    if(!std::strcmp(rest,"end") || !std::strncmp(rest,"end ",4)) {
+        bool open=false,quiet=false,safe=false;
+        {char buf[96];std::snprintf(buf,sizeof buf,"%s",rest+3);
+         for(char* t=std::strtok(buf," ");t;t=std::strtok(nullptr," ")) {
+             if(!std::strcmp(t,"open"))open=true;else if(!std::strcmp(t,"quiet"))quiet=true;else if(!std::strcmp(t,"safe"))safe=true;
+             else {say("Try: goto end, or goto end open (also sets the exit's conditions)");return true;}
+         }}
+        char key[24];std::snprintf(key,sizeof key,"end-%ld",current);
+        const GotoLandmark* hit=nullptr;const auto marks=goto_landmarks();
+        for(const auto& m:marks) if(spawn_same(m.name.c_str(),key)){hit=&m;break;}
+        if(!hit || hit->none) {
+            std::snprintf(reply,sizeof reply,"Goto end: %s has no end point%s%s",goto_level_name(current).c_str(),
+                          hit && !hit->note.empty()?": ":"",hit?hit->note.c_str():"");
+            say(reply);return true;
+        }
+        std::string opened;
+        if(open) {
+            const char* why=goto_end_open(current,opened);
+            if(why){std::snprintf(reply,sizeof reply,"Goto end open: %s",why);say(reply);return true;}
+        }
+        GotoRequest g;g.on=true;g.quiet=quiet;g.safe=safe;g.face=hit->face;g.degrees=hit->degrees;
+        if(hit->room){g.kind=GotoRequest::Room;g.room=hit->r;}
+        else {g.kind=GotoRequest::Point;g.x=hit->x;g.y=hit->y;g.z=hit->z;}
+        std::snprintf(g.label,sizeof g.label,"the end of %s",goto_level_name(current).c_str());
+        {std::lock_guard<std::mutex> lock(goto_mutex);goto_wait=0;goto_settle=0;goto_request=g;}
+        std::snprintf(reply,sizeof reply,"Going to the end of %s%s%s%s",goto_level_name(current).c_str(),
+                      !hit->note.empty()?" (":"",hit->note.c_str(),!hit->note.empty()?")":"");
+        say(reply);
+        if(!opened.empty()){std::snprintf(reply,sizeof reply,"Opened: %s",opened.c_str());say(reply);}
+        std::fprintf(stderr,"[TTK goto] request end of level %ld%s\n",current,open?" (open)":"");
+        close=true;return true;
     }
     if(!std::strcmp(rest,"fix")) {   // relink Duke into the room he stands in (a save from an old warp)
         goto_fix_request.store(true);say("Relinking Duke to the room he stands in");close=true;return true;

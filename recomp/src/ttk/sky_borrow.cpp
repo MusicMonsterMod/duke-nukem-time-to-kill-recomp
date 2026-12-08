@@ -23,6 +23,7 @@
 // turns it off.
 #include "teleport_pads.h"   // D36P
 #include "sky_borrow.h"
+#include "near_clip.h"   // D17BW: the VRAM snapshot
 #include "ttk_register.h"
 #include "security_monitor.h"
 #include "prop_lights.h"
@@ -45,6 +46,8 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <numeric>
+#include <tuple>
 #include <mutex>
 #include <set>
 #include <string>
@@ -737,6 +740,8 @@ void restore() {
     injected=false;
 }
 
+#include "grille_bands.inc"   // D17BW
+
 void hook(CPUState* cpu,uint32_t address) {
     if(address==0x80026164u) {
         restore();
@@ -776,6 +781,7 @@ void hook(CPUState* cpu,uint32_t address) {
             sky_borrow_shaft_shown.store(false,std::memory_order_relaxed);
             shaft_level=~0u;   // D17BP: a level without a painted sky (its caps table names another level)
         }
+        grille_bands::tick(level,painted || caps_only || reshape);   // D17BW
         return;
     }
     if(address==0x8001fc44u) {

@@ -211,12 +211,37 @@ static bool steroids_use(CPUState* cpu) {
     for(unsigned i=0;i<256;++i) if(psx_mod_read_word(0x1f800000+4*i)!=scratch[i]) psx_mod_write_word(0x1f800000+4*i,scratch[i]);
     return true;
 }
+// D08A55: steroids used while running gave a slower run (about 3570 units/s
+// instead of 4330) until Shift was pressed again. The lower track's frame
+// countdown (+0x62) runs in 30-tick key segments and the animation update
+// 0x8005a210 advances it by 0x800d21fc * rate (+0xb0) >> 12 a tick; a step
+// that crosses into the next segment keeps only the part up to the boundary
+// in +0xba, the advance the root motion is paid for. With steroids the rate
+// 4600 becomes 6200 and the step 11 becomes 15, which divides 30: whatever
+// phase the countdown has when steroids start stays for the whole run, either
+// on the boundaries (no loss, as a run started on steroids or restarted by
+// Shift) or 5 off them (a third of every second step lost). At the entry of
+// Duke's animation update, while steroids run in a walk or run clip, a
+// countdown that is not a whole number of steps rounds down to one (at most
+// one step of the stride skipped, once), so a run that takes steroids runs as
+// one started on them. Modernized portable steroids only.
+static unsigned steroid_gait_aligns;
+static void steroids_gait_align() {
+    if(!steroids_running() || !player_identity_ready()) return;
+    const unsigned clip=psx_mod_read_half(player+0x60);
+    if(clip!=72 && clip!=74 && clip!=76 && clip!=78) return;
+    const int step=(int)((psx_mod_read_word(0x800d21fc)*psx_mod_read_half(player+0xb0))>>12);
+    const int timer=(int16_t)psx_mod_read_half(player+0x62);
+    if(step<=0 || timer<=step || timer>64 || timer%step==0) return;
+    psx_mod_write_half(player+0x62,(uint16_t)(timer-timer%step));
+    ++steroid_gait_aligns;
+}
 static const char* steroids_debug_json() {
     static char buffer[512];
-    std::snprintf(buffer,sizeof buffer,"{\"portable\":%s,\"doses\":%u,\"flags\":%u,\"timer\":%d,\"stores\":%u,\"full_leaves\":%u,\"refreshes\":%u,\"uses\":%u,\"refusals\":%u,\"late_settles\":%u,\"hud_hides\":%u,\"hud_hidden\":%s,\"shield\":\"%s\",\"damage_passes\":%u,\"damage_hidden\":%s,\"death_clears\":%u}",
+    std::snprintf(buffer,sizeof buffer,"{\"portable\":%s,\"doses\":%u,\"flags\":%u,\"timer\":%d,\"stores\":%u,\"full_leaves\":%u,\"refreshes\":%u,\"uses\":%u,\"refusals\":%u,\"late_settles\":%u,\"hud_hides\":%u,\"hud_hidden\":%s,\"shield\":\"%s\",\"damage_passes\":%u,\"damage_hidden\":%s,\"death_clears\":%u,\"gait_aligns\":%u}",
         portable_steroids()?"true":"false",steroid_doses(),psx_mod_read_half(player+0x364),(int16_t)psx_mod_read_half(player+0x366),
         steroid_stores,steroid_full_leaves,steroid_refreshes,steroid_uses,steroid_refusals,steroid_late_settles,
         steroid_hud_hides,steroid_hud_hidden?"true":"false",steroid_shield_original()?"original":"independent",
-        steroid_damage_passes,steroid_damage_hidden?"true":"false",steroid_death_clears);
+        steroid_damage_passes,steroid_damage_hidden?"true":"false",steroid_death_clears,steroid_gait_aligns);
     return buffer;
 }

@@ -48,7 +48,7 @@ const Command table[]={
     {"quicksave","",0,0,"quicksave","Save over the last slot used (F6)"},
     {"quickload","",0,0,"quickload","Load the last slot used (F9)"},
     // spawn.inc, goto.inc, far_hits.inc
-    {"goto","help landmarks here fix rooms room object at face quiet safe",landmarks,0,"goto help",
+    {"goto","help landmarks here fix rooms room object at face quiet safe end open",landmarks,0,"goto help",
      "Put Duke anywhere: rooms, objects, points, landmarks"},
     {"items","",0,0,"items","List items spawn can create here"},
     {"spawn","enemy enemies",spawn_rest,0,"spawn X","Spawn item X (name or type) in front of Duke"},

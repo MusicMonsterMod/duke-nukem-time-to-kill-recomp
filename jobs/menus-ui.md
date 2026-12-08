@@ -2634,7 +2634,7 @@ Modernized only).
 
 ### D19AI - Sound test page
 
-**Status: Todo (backlog; user request 2026-12-02; not started). Dependencies: design artifact approved first.**
+**Status: Todo (design artifact ready for approval, 2026-12-07; no runtime work). Dependencies: design artifact approved first.**
 A Modernized page that lists the game's sounds and plays each one, cycled
 with Left / Right (and the mouse), so the player can browse and listen to the
 whole set. It starts as a design: a private artifact mock-up of the page
@@ -2656,6 +2656,27 @@ exists; its sound is chosen here. Candidates already recorded (local,
 `recomp/analysis/d36q/clips/`): 0x7005 (leading contender), 0x7001,
 0x700a, 0x3000, 0x000f; 0x7009 is a Duke death sound, ruled out. Survey lessons: one id per savestate reload (a looping sound masks
 the rest), `PSX_TRACE_HISTORY=1` for the audio tap dump, one dump per 95 s.
+
+**2026-12-07 - design artifact (for approval).**
+
+- Private design canvas "D19AI - Sound test page (design)" with three
+  artboards: A, the recommended page (the current level's loaded sounds:
+  id, group and index, a name where known, length; Left / Right a sound,
+  Up / Down or a group chip a group, Enter replays, mouse on the arrows and
+  chips); B, the same with a LEVEL selector that loads another level's bank
+  (title menu only); and the entry as the last row of OPTIONS > SOUND. No
+  audio in the artifact.
+- Research input (`recomp/analysis/d19ai/table.py`, offscreen, the live
+  table at `*0x800c39c4`: 29 groups of {count, entries}, 16-byte entries,
+  byte 4 bit 0x80 disabled): groups 0-7 are in every level (108 sounds; the
+  boss level THE REAPER keeps 0, 1, 2, 6, 7); each level adds two or three
+  groups of its own (8-25) and the gadget group 28 (11 entries, some
+  disabled per level). Totals: TIME TO KILL 141, DUKE HILL 149, GOLD AND GUNS
+  and RESISTANCE IS FEUDAL 135, CHALLENGE STAGE 1 121, THE REAPER 101.
+- Open for the user: A or B; whether disabled ids are listed (dimmed) or
+  skipped; names (only the menu group, the gadget group and 0x7009, a Duke
+  death, are known).
+
 
 ### D19AJ - Arrow navigation at EDuke32 speed
 
@@ -4242,7 +4263,7 @@ rules tested; Vanilla unchanged.
 
 ### D43A - Level title card stays on screen when Duke teleports out right after a load
 
-**Status: Todo (bug; user report 2026-12-06, during the D36P playtest; not investigated). Dependencies: D43; planned after D36P and before D20L.**
+**Status: Done (user-accepted 2026-12-07). Dependencies: D43; planned after D36P and before D20L.**
 
 Loading a savestate taken beside a level's active exit teleporter and
 walking straight onto it, with no pause after the load, leaves the level
@@ -4256,9 +4277,30 @@ card's hold and fade clock pausing while the exit state runs (D36P cuts the
 exit hold to 330 ms, the statistics follow at once), or the load's own
 title trigger re-arming the card.
 
+**2026-12-07 - reproduced and fixed (Needs playtest).**
+
+- Reproduced offscreen with a private copy of the user's save
+  (`recomp/analysis/d43a/repro.py`, slot 5, TIME TO KILL pad): walking onto
+  the pad (about 2.8 s) leaves no card, since it has faded by then; running
+  onto it (Shift+W, about 1.3 s) cut the card at full strength, and it then
+  stayed drawn, half faded, behind the statistics screen.
+- Cause: the card's clock and alpha are published once per gameplay
+  composition (`level_title_tick` in `game_menu_frame`); a level exit (the
+  D36P flare, the D36Q time slip, the statistics) stops calling it, so the
+  presenter kept drawing the last published alpha. Not the load itself: the
+  load only makes an exit within the card's 2.8 s likely.
+- Fix (`game_menu.cpp`): the presenter drops a card that has not been
+  published for 400 ms, and the card's clock counts as stopped once the
+  level's end code (0x800be55e) leaves 1. Lab: the card shows after the load
+  as before and is gone from the statistics; the time slip still moves the
+  still frame it starts on, which can hold the card as it was on screen.
+
+**2026-12-07 - accepted.** User accepted. Done.
+
+
 ### D20M - Challenge-stage timer: own it in the HUD
 
-**Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: none known; related D20I, D20J (the HUD's widescreen layout and countdown stack).**
+**Status: Done (user-accepted 2026-12-07).**
 
 On the challenge stages the countdown timer still draws with its border and
 background box when the game runs with the minimal HUD (the user's usual
@@ -4272,3 +4314,53 @@ minimal HUD) and the widescreen layout, and line it up with the other
 elements. Test it thoroughly: every challenge stage, 4:3 and widescreen,
 each HUD style and size, first and third person, the last seconds and the
 time running out.
+
+**2026-12-07 - built (Needs playtest).**
+
+- How the game draws it: not in the status bar but in the view composition
+  (0x80026bf4..0x80026e00, levels 21-26): the time formatted "%02d:%02d"
+  into 0x800dd358, then the text 0x8008b454 (x + 5, y + 3, red HUD digits)
+  and one sprite record 0x800beb08 (frame and dark box in one cell) at x, y.
+  One player: x is the 4:3 picture's left (-235), stored with y in
+  0x800d2658 / 0x800d265c. So in widescreen it stayed in the 4:3 corner
+  while the enemy counter opposite moved to the wide edge, and BORDERLESS and
+  HIDDEN kept its box.
+- `challenge_timer.inc` (Modernized, one player, levels 21-26): at the entry
+  of the text call (ra 0x80026de4; 0x8008b454 is a mod entry point, the
+  sprite routine is not and adding one would change the code hash) the digits
+  and the box's x global move left by the widescreen margin, as the status
+  bar's left elements do; with BORDERLESS or HIDDEN the box's y global goes
+  far above the picture for its call, so only the digits show. The digits
+  stay with HIDDEN (the countdown is the stage's rule). Both globals are
+  recomputed by the game every frame. Two players and Vanilla keep the
+  original; `DNTTK_CHALLENGE_TIMER=original` (diagnostics) too.
+- Lab (`recomp/analysis/d20m/look.py`, offscreen): CHALLENGE 1 at 16:9 in
+  BORDERLESS, HIDDEN and FULL, and CHALLENGE 4 at 4:3 in FULL and
+  BORDERLESS: digits only in BORDERLESS and HIDDEN, the box in FULL; at 16:9
+  the countdown sits at the left edge level with the enemy counter at the
+  right edge.
+- Not run: the last seconds and the time running out (the game's own beep and
+  ending, untouched), first person, other HUD sizes; for the playtest.
+
+**2026-12-07 - the challenge icon (Needs playtest).** The user accepted the
+technical result and asked for the challenge icon on the timer, fitting the
+HUD in both bordered and borderless styles. `challenge_timer.inc`: at the
+timer's text call the D08A20 challenge icon is drawn in its cell (the box's
+left cell, divider as its edge; `hud_box_draw` cell_only) where the timer's
+box began, and the box and digits move right by the cell (18 columns,
+sharing the divider). The left edge now lines up with the status bar's left
+column (the health box, moved out by the widescreen margin as that box is;
+the 4:3 corner sat 16 further in): box x -235 -> -331 at margin 85
+(`DNTTK_CHALLENGE_TIMER_TRACE=1`). Full: icon cell and time box, as the kill
+counter top right; Borderless: icon and digits; Hidden: the digits only.
+Offscreen shots on stage 21 in each style (`recomp/analysis/d20m/look.py`).
+GAME_MANUAL.md notes it.
+
+**2026-12-07 - HIDDEN hides the timer.** At the user's request the empty HUD
+(STATUS BARS HIDDEN) shows no timer at all, so players can take clean
+screenshots on the challenge stages too: the timer's text is made empty for
+its draw call (the game writes it afresh every frame); the icon was already
+left out there. Full and Borderless unchanged. Offscreen shot on stage 21:
+nothing in the top-left corner with HIDDEN.
+
+**2026-12-07 - accepted.** User accepted. Done.

@@ -1323,6 +1323,7 @@ static bool crystal_holder_usable(CPUState* cpu,uint32_t handler,uint32_t object
 #include "weapon_pose_guard.inc"
 #include "widescreen.inc"
 #include "gadget_hud.inc"
+#include "challenge_timer.inc"   // D20M
 #include "ammo_hud.inc"
 #include "dynamic_lights.inc"
 #include "teleport.inc"   // D36P
@@ -1750,6 +1751,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
         if(takeoff_direction)++standing_takeoffs;
     } else if (address==0x8005a210) {
         if(cpu->gpr[4]==player && cpu->gpr[5]==0x800c2754 && ra==0x80041b34) {
+            steroids_gait_align(); // D08A55
             push_manual_prepare(cpu);
             // Attached cameras remain original-owned. Resume capture through
             // the authenticated player update, without needing an active input
@@ -1787,6 +1789,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             crouch_walk_update(cpu); // D08K4
             swim_update(cpu,false);
             jetpack_update(cpu);
+            jetpack_use(cpu); // D08Q12
             ladder_top_update(cpu);
             pole_climb_update();
             ladder_leap_update();
@@ -2979,6 +2982,8 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     psx_mod_register_function_entry_plugin("ttk.far.hits",0x800a9bf8,[](CPUState* cpu,uint32_t){ttk::far_area_entry(cpu,true);});
     psx_mod_register_function_entry_plugin("ttk.far.hits",0x800a9ee0,[](CPUState* cpu,uint32_t){ttk::far_area_entry(cpu,false);});
     // D08A8: the composition's call after the status bar when 0x8001fc44 is skipped.
+    // D20M: the challenge countdown (its text call; the box follows it).
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8008b454,[](CPUState* cpu,uint32_t a){ttk::challenge_timer_entry(cpu,a);});
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8002e850,[](CPUState* cpu,uint32_t){ttk::steroids_damage_restore();if(cpu->gpr[31]==0x800265d4u){ttk::steroids_hud_restore();ttk::widescreen_hud_restore();ttk::flash_dead_frame();ttk::teleport_frame();}});
     // D35I: authenticated wall motion before the native climb dispatcher.
     psx_mod_register_function_entry_plugin("ttk.wall.climb",0x80043eb8,[](CPUState* cpu,uint32_t){ttk::wall_climb_dispatch(cpu,cpu->gpr[31]);});

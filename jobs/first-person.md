@@ -3261,6 +3261,34 @@ chain spots (LEVEL 0, `goto 0 at 60 -9721 7378 179` and
 `goto 0 at 70556 519 54610 355`). D35I3 closed with it. Before/after GIFs of
 the pole climb kept locally in `research/before-after/D35I4/`.
 
+### D35I5 - Step off a pole, chain or ladder without the wait
+
+**Status: Todo. Dependencies: D35I3 (climb from the catch, note 623), D35I4
+(pole and chain climb, note 624), D08J10 (ladder grab, note 562).**
+
+Getting onto a climb now flows (D35I3) and the climb itself runs at ladder
+pace (D35I2, D35I4), but getting off still drags. Found during D35I4: at the
+bottom of a pole or chain the original step-off 191 takes about 90 fields
+(1.5 s) before Duke walks again (note 624, Limits). The user also noticed
+the slowdown leaving ladders. Wanted: leaving a climb as quick as getting on,
+the D35I3 recipe applied to the way off.
+
+- Measure first, in the lab, per surface and per way off: the pole and chain
+  bottom step-off (191), letting go, and the top exit (196); the ladder's
+  bottom step-off (a 185 after mode 3, left to the original by D08J10), its
+  top exit and letting go; walls (D35I2) for comparison. Time from the exit
+  input (or reaching the bottom) to Duke walking under control.
+- Design (with its own design artifact, as D35I3): keep the step-off's
+  landing weight, cut the wait after it to a fraction, hand control back as
+  soon as the feet are down; movement input held through the exit should
+  carry straight into walking (no sliding, no sped-up clips: re-route or
+  author, D08J10 rule).
+- Test spots: the LEVEL 0 pole and chain (`goto 0 at 60 -9721 7378 179`,
+  `goto 0 at 70556 519 54610 355`) and the LEVEL 0 alley ladder (note 562).
+- Keep: Modernized with LADDER CLIMBING MODERN only; CLASSIC and Vanilla
+  unchanged; first person through every exit (D36S); D35I3 catches and the
+  D35I4 pose untouched.
+
 ### D36S - First person drops to third person when a climb hits a corner
 
 **Status: Done, user-accepted 2026-12-06 (note 232). Dependencies: D36H5

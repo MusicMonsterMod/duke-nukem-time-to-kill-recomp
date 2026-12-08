@@ -1477,7 +1477,7 @@ void input_frame() {
             {"grave",SDL_SCANCODE_GRAVE},{"1",SDL_SCANCODE_1},{"0",SDL_SCANCODE_0},
             {"2",SDL_SCANCODE_2},{"3",SDL_SCANCODE_3},{"4",SDL_SCANCODE_4},{"5",SDL_SCANCODE_5},{"6",SDL_SCANCODE_6},
             {"7",SDL_SCANCODE_7},{"8",SDL_SCANCODE_8},{"9",SDL_SCANCODE_9},{"comma",SDL_SCANCODE_COMMA},{"period",SDL_SCANCODE_PERIOD},
-            {"tab",SDL_SCANCODE_TAB},{"minus",SDL_SCANCODE_MINUS},{"equals",SDL_SCANCODE_EQUALS},{"f",SDL_SCANCODE_F}};
+            {"tab",SDL_SCANCODE_TAB},{"r",SDL_SCANCODE_R},{"j",SDL_SCANCODE_J},{"minus",SDL_SCANCODE_MINUS},{"equals",SDL_SCANCODE_EQUALS},{"f",SDL_SCANCODE_F}};
         bool was[sizeof named/sizeof named[0]];
         for(size_t i=0;i<sizeof named/sizeof named[0];++i){was[i]=keys[named[i].code];keys[named[i].code]=false;}
         mouse[1]=false;mouse[2]=false;mouse[3]=false;

@@ -2736,7 +2736,7 @@ so its slot-6 cases did not run; it is not built in CI. Follow-up:
 
 ### D08A55 - Steroids used while running do not speed Duke up
 
-**Status: Todo (backlog; bug, user report 2026-12-06; not investigated). Dependencies: D08A4 (portable steroids).**
+**Status: Done (user-accepted 2026-12-07). Dependencies: D08A4 (portable steroids).**
 
 Sometimes, running with Shift+W and pressing R to use steroids plays the
 steroids sound but Duke keeps his normal run speed. Only after Shift is
@@ -2746,6 +2746,34 @@ Scope: reproduce with the player's real key order (Shift and W held, then R);
 find where the run speed is chosen (probably latched when the run starts, or on
 the Shift edge) and make steroids take effect at once while running, in first
 and third person and with a controller. Modernized only; Vanilla unchanged.
+
+**2026-12-07 - cause found, fix built (Needs playtest).**
+
+- Cause: not the run input. Steroids raise Duke's animation rate +0xb0 from
+  4600 to 6200 at once (0x800414c8 adds 0x640 every update while +0x364 bit 1
+  is on). The animation update 0x8005a210 advances the lower track's frame
+  countdown +0x62 by 0x800d21fc * rate >> 12 a tick (11 normally, 15 on
+  steroids) and stores in +0xba only the part of a step up to the 30-tick key
+  segment boundary; root motion is paid for +0xba. A step of 15 divides 30, so
+  the countdown's phase at the moment of use stays for the whole run: on the
+  boundaries (no loss: a run started on steroids, or restarted by Shift) or
+  5 off them (5 of every second 15-tick step lost). Pressing Shift again
+  restarted the clip at frame 0, which is why that cured it.
+- Fix (`steroids.inc` `steroids_gait_align`, called at the entry of Duke's
+  animation update): while steroids run in a walk or run clip (72, 74, 76,
+  78), a countdown that is not a whole number of steps rounds down to one
+  (once; at most one step of the stride skipped). Modernized portable
+  steroids only; Vanilla and `DNTTK_STEROIDS=original` untouched. Debug JSON
+  `steroids.gait_aligns`.
+- Lab (`recomp/analysis/d08a55/probe.py`, offscreen, DUKE HILL start, running
+  in a circle with a steady mouse turn, third person): run 2990 units/s; R
+  while running 3570 before, 4310 after; a run started on steroids 4330; R
+  while walking 657 to 918. The test input gained an `r` key word.
+- Left for the playtest: the feel at the player's frame rate in both views and
+  on a controller (the same code path; not run in the lab).
+
+**2026-12-07 - accepted.** User accepted. Done.
+
 
 ### D64 - Dropped key card rests under the floor
 

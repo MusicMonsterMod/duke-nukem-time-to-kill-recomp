@@ -4543,7 +4543,7 @@ Closed out 2026-12-05: user accepted. Done.
 
 ### D17BT - Level collision: .COL format
 
-**Status: Todo (backlog; user request 2026-12-05). Dependencies: D17BR (note 617, which lists the format as unknown).**
+**Status: In progress (2026-12-07: format decoded, floors and ceilings match the game; the wall rule remains). Dependencies: D17BR (note 617).**
 Source: D17BR review, 2026-12-05. Duke collides with each level's
 `LEVELxx.COL`, not with the drawn faces (notes 609, 615, 616), so every
 geometry fix leaves collision as it was, and a fix that must change where Duke
@@ -4564,6 +4564,44 @@ Acceptance: the format documented with field-level evidence, a reader that
 decodes every level's collision and matches the game's own queries at sampled
 points (floor heights and wall hits measured in game agree with the decode),
 and note 617 updated.
+
+**2026-12-07 - format decoded (In progress).**
+
+- Loader `0x8005bc48`: the file is loaded whole and used in place at
+  `*0x800da348`; only the 160 column addresses are written into it. In play
+  the copy matches the file apart from those and at most 2 bytes (levels 0, 7, 8, 11;
+  none on 1-3, 5, 6, 9, 10, 12, 27), so the earlier
+  "not in memory" finding was wrong.
+- Format (note 617, 1.9, with evidence labels): a 0x2c-byte header (the
+  collision box, the floor and ceiling slope counts, the slope tables'
+  offset), 160 X columns of {address, cells, entries}, per column sorted
+  cells {Z cell, first entry} and 7-byte entries (floor and ceiling in
+  128-unit steps from the box bottom, a slope index each, floor flags, a
+  light value, split and stack flags), then the slope normals. Every one of
+  the 26 files parses to its exact size. Floors and ceilings sit on the
+  world grid (1024 across, 128 high), sloped by a plane through the cell's
+  reference corner, optionally halved on a diagonal, stacked in layers.
+- Byte 4: `0x08` a moving floor an idle Duke rides, `0x01` gates the floor
+  grab use; `0x02` and `0x10` unknown. Byte 5: the light value things
+  standing there are lit with. No room number in the entries.
+- Reader `recomp/tools/local/level_collision.py` (the owned disc, or
+  `--dir` with extracted files): per-level summary, `--at LEVEL X Z [Y]`
+  for the layers and the game's choice, `--json` to
+  `research/level-collision/` (local). It reproduces the game's query
+  0x8005d358 in its own integer arithmetic (slopes through 0x800741c0).
+- Check (`recomp/analysis/d17bt/check.py`, offscreen): Duke put in sampled
+  rooms with `goto` on 13 levels (0-3, 5-12, 27; an exit room skipped); the reader's entry, floor and ceiling
+  at his position equal the game's stored +0x48, +0x204 and +0x208 at
+  147 of 147 points, slopes and stacked layers included. The challenge
+  stages 21-26 have no `.COL` of their own.
+- Unit test `recomp/tests/local/test_level_collision.py` (a synthetic file:
+  flat, stacked, split and sloped cells).
+- Remaining for acceptance: walls. There are no wall records; the movement
+  sweep (0x8005f748 walks a segment across cell and triangle edges, its
+  callers 0x8005ff7c / 0x800607d4 decide) blocks at cell edges, and that
+  rule (step height, missing cells) is not decoded, so wall hits are not yet
+  compared. Also: the two unknown floor bits.
+
 
 ### D53C - Duke's hand goes into the security screen (UI slot 10)
 
@@ -4870,7 +4908,7 @@ Closed out 2026-12-06: user accepted. Done.
 
 Now covers every grille that meets a wall (see Scope below).
 
-**Status: Todo (backlog; user report 2026-12-06; not investigated). Dependencies: D17BR (level geometry guide, note 617).**
+**Status: Done (user-accepted 2026-12-08). Dependencies: D17BR (level geometry guide, note 617).**
 
 On RESISTANCE IS FEUDAL (level 7) room 7 at -1113 12173 49739, facing 174
 (landmark line `NAME 7 -1113 12173 49739 174`): jumping up and down there and
@@ -4897,3 +4935,105 @@ place, then close them all on the grid.
   walls it meets), close them in the matching texture, and take matched
   before/after shots at the three reported spots.
 
+**2026-12-07 - first look (no fix).**
+
+- The three reported spots are reachable with their landmark lines (room 7,
+  room 4 twice; `recomp/analysis/d17bw/spots.py`, offscreen third person,
+  standing and mid-jump). No gap shows in those views; the user's video at
+  1 and 4 frames a second shows the grilles but not a gap clear enough to
+  place.
+- Needed to go on, as the job planned: a still from the video (or a save
+  state) at each spot with the gap in view, ideally in first person, so the
+  faces can be bisected there. Then the survey of grille edges against walls
+  per note 617.
+
+**2026-12-07 - the bands closed (Needs playtest).**
+
+- The user located the defect live: hovering with the jetpack just under
+  the room 7 grille, at the edges where it meets the walls. Cause: a grille
+  is a thin slab (an up and a down flat GT4 128-512 apart), and the walls
+  stop at its top and start again at its underside, so the band between has
+  no face. Through the grille's holes the eye sees past the wall: black
+  where nothing is behind, the next room (room 10) where one is.
+- Survey of every level (`recomp/analysis/d17bw/`, local: `dump.py`,
+  `bands.py`): 99 see-through bands against a wall, LEVEL 2 room 29 (21),
+  LEVEL 7 rooms 4, 7 and 17 (62), level 21 room 3 (16). Other levels' thin
+  slabs are solid.
+- Fix (`recomp/src/ttk/grille_bands.inc`, note 625): at each level load the
+  runtime finds the bands from the level's geometry and closes each with one
+  GT4 on the grid in the wall's own stone (an existing texture entry on the
+  wall's page and palette cut to the band's height), laid as the wall with
+  its painted colors, as pieces in the roof caps' block drawn with the room.
+  Guest RAM untouched; Modernized only; every level, custom levels included.
+  `DNTTK_GRILLE_BANDS=0` turns it off.
+- Evidence: trace counts match the survey on levels 2, 7 and 21 (0 left
+  open); matched before/after at room 7 (the lit specks of room 10 gone);
+  savestate reload and level change rebuild the same pieces at the same
+  addresses; 3-5 ms once per load.
+- To check in play: the room 7 grille edges from under the grille, and the
+  two room 4 spots.
+
+**2026-12-07 - rev 2: room 17, diagonal edges and stone in a grille (Needs playtest).**
+
+- Reported in room 17: dark strips into the void behind the grille
+  walkways (139 7679 31317), and a thin stone plate with the void under it
+  on the lowest walkway (-2197 14850 33389) and its twin across the room,
+  where grille was expected.
+- Cause: the walkways end in triangle halves against the room's cut
+  corners, and their diagonal edge band was open; on the lowest walkway
+  those triangles are stone (1027/1004) where the walkway above has grille
+  (1028/1006).
+- Fix: bands on any edge line, including diagonals; a thin solid slab beside
+  a grille slab at the same heights is drawn as grille, with the stone faces
+  left out of the host draw (note 625, rev 2).
+- Evidence: the ray sweep of LEVEL 7 goes from 58 faces looking into the
+  void to 0 (`recomp/analysis/d17bw/void.py`); LEVEL 7 builds 72 faces;
+  other levels unchanged. Level 2's sweep counts remain to be explained.
+
+**2026-12-07 - rev 3: stretched edge panels (Needs playtest).**
+
+- Reported after rev 2: the walkway edges facing the player looked
+  stretched (room 17, `NAME 7 438 7680 30398 33`). They are original panels
+  that map 5 grille rows over 512 units; the void behind them had hidden it.
+- Fix: a grille slab's stretched edge panel is drawn in stacked tiles of an
+  existing entry at the grille's own density (456, 10 rows per 256), laid as
+  the panel, with the original left out of the host draw (note 625, rev 3).
+  LEVEL 7: 50 panels in rooms 4, 16 and 17; other levels have none.
+- The level 2 sweep mismatch from rev 2 was a fault in the analysis tool;
+  its 18 faces are fences, not grille slabs.
+
+**2026-12-08 - rev 4: the triangle platforms' sides (Needs playtest).**
+
+- Reported after rev 3: the side of the stone triangle drawn as grille in
+  room 17 still showed the stretched panel (`NAME 7 -2467 14854 33036 3`).
+- Fix: the panel pass also takes half-cell slabs and reads a regrilled
+  slab's grille entry (note 625, rev 4). LEVEL 7: 52 panels, 176 faces;
+  shots in `research/before-after/D17BW/level7-room17-triangle-side-*`.
+
+### D17BX - LEVEL 7: glow showing through the vats (room 17)
+
+**Status: Done (user-accepted 2026-12-08). Dependencies: none.**
+
+On RESISTANCE IS FEUDAL (level 7) room 17 at -23 7687 29940, facing 181
+(landmark line `NAME 7 -23 7687 29940 181`), hovering among the vats with
+the jetpack: pale triangles show over the sides of the vats. The user's
+video: `research/screencaps/Video_2026-12-08_00-31-40.mp4`.
+
+**2026-12-08 - fix (Needs playtest).**
+
+- Identified with a near-clip primitive trace at the view: the triangles
+  are one face of a static prop (mesh `0x80150464`, a flat 2048 x 1280
+  sheet of four additive GT3 faces, blend mode 3, a soft gradient), three
+  copies set in the window recesses beside the room 17 walkway (objects at
+  -1536 6784 27648, 1536 6784 27648 and 0 6784 25088). The sheet fits its
+  recess; it showed outside it because unified geometry (D17AM2) draws
+  every translucent scene face in painter order with no depth test, and the
+  game's slot put the sheet after the vat in front of it.
+- Fix (Modernized, unified geometry): a static prop's own translucent faces
+  (the game's static prop loop) test the scene's depth without writing it,
+  as the held weapon's translucent faces do (D36O). The host's glows (D41L,
+  second bank), planar shadows (D41S), water and sky keep their rules.
+  `DNTTK_PROP_TRANSLUCENT_DEPTH=0` (developer) restores painter order.
+  Note 626.
+
+**2026-12-08 - accepted.** User accepted (D17BW and D17BX).

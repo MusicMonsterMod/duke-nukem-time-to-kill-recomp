@@ -78,6 +78,7 @@ constexpr bool vertex_move_on_grid(const VertexMove& m) {return ((m.to_y-m.y)%12
 }
 
 #if defined(TTK_STRAY_FACES_GUEST)
+#include "sky_borrow.h"   // D17BW: grille_skip_face
 #include "mod_plugins.h"
 #include "pc_input.h"
 #include <cstdlib>
@@ -87,6 +88,7 @@ inline bool stray_fin_on() {static const bool on=[] {const char* e=std::getenv("
 // mesh piece `mesh`, with `corners` corners (3: GT3, 4: GT4): true when it is
 // a stray face to leave out.
 inline bool stray_world_face(uint32_t mesh,uint32_t record,unsigned corners) {
+    if(grille_skip_face(record)) return true;   // D17BW: drawn as grille by the host (sky_borrow.h)
     if(corners!=3 || (int16_t)psx_mod_read_half(record+4)!=stray_fin_texture) return false;
     if(psx_mod_read_word(0x800be570u)!=stray_fin_level || !input_modernized() || !stray_fin_on()) return false;
     const uint32_t word=psx_mod_read_word(record);const unsigned count=psx_mod_read_half(mesh+0x14);

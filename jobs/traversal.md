@@ -5063,7 +5063,7 @@ Needs playtest: a real dive on the player's display.
 
 ### D08Q12 - Use switches and levers while flying the jetpack
 
-**Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: D08Q (jetpack).**
+**Status: Done (user-accepted 2026-12-07; refinement in D08Q13). Dependencies: D08Q (jetpack).**
 
 Duke should be able to use switches, levers and other interactables while
 flying the jetpack, as on foot. Example: RESISTANCE IS FEUDAL (level 7) room
@@ -5074,6 +5074,61 @@ Scope: find what blocks interaction in the jetpack state (the use test, the
 reach box, or Duke's class), allow it game-wide without breaking the
 jetpack's controls, and keep any interaction animation sensible in the air
 (first and third person). Modernized only; Vanilla unchanged.
+
+**2026-12-07 - built (Needs playtest).**
+
+- Cause: the ground states call the original use action 0x80051890 on the
+  use button's press; the jetpack's mode-10 handler 0x8004ade0 never does.
+  The action runs the finder 0x80077f28 (+0x174), calls the object's use
+  callback (table *0x800dd84c by object +0x19) and starts Duke's use state
+  (+0x27c kind, +0x27d step, +0x290 object, +0x224 bit 0x40). The step
+  machine 0x800513e4 starts a standing use clip at step 5, and the object
+  itself switches at that clip's contact event (its callback with a2 = 3),
+  which only the ground dispatcher 0x80048410 runs.
+- `jetpack_use` (jetpack.inc, Modernized): on the use key's press in flight
+  the finder runs first (a guest call); only when it finds an object, and not
+  a floor-grab type (flag 0x08000000), the original action is called with the
+  button word showing "pressed" for that call (without a target it would
+  play a ground idle clip). While the use state lasts Duke is in the ground
+  mode, held at his height with no gravity, so the clip and its contact event
+  play in the air; when it ends his flight pose (mode 10, his flight clip) is
+  put back and he keeps hovering. Vanilla unchanged.
+- Lab (`recomp/analysis/d08q12/use.py`, offscreen, RESISTANCE IS FEUDAL room
+  14 switch, type 925): on foot E switches it (+0x35 0 to 1); flying before
+  the fix nothing happened; now flying E switches it, the press clip plays
+  for about 1.4 s and Duke is back in his hover at the same height.
+- Limits: Duke's height wobbles by up to about 100 units during the clip (the
+  ground handler's floor probe between holds); not checked in first person,
+  on levers (flag 0x800000 kinds) or with the EDuke32 and Classic flight
+  models; levers and floor grabs that need the ground stay ground-only.
+
+**2026-12-07 - accepted.** User accepted the use in flight technically. The
+look (the jetpack switching itself off, the hands in third person) moved to
+[D08Q13](#d08q13---jetpack-use-in-flight-keep-it-on-no-hands).
+
+
+
+### D08Q13 - Jetpack use in flight: keep it on, no hands
+
+**Status: Todo (backlog; user request 2026-12-07; not started). Dependencies: D08Q12 (use in flight).**
+
+D08Q12 works (a switch or lever used in flight toggles and Duke flies on),
+but it looks wrong: the jetpack switches itself off for the use (D08Q12 runs
+the use in ground mode with the height pinned, so the pack's flame and sound
+stop and Duke's height wobbles about 100), and in third person the use clip's
+reaching hands look odd in the air.
+
+Test spot: level 7 room 33 at 26376 22013 38660, facing 268 (landmark line
+`NAME 7 26376 22013 38660 268`).
+
+Direction (the user's first thought): no hands for a jetpack interaction (the
+switch is used without the reach clip, Duke keeps his flight pose), and the
+jetpack stays on throughout (flame, sound, hover; no drop or wobble). Start
+with a design artifact showing the options before building.
+
+**Acceptance:** in Modernized, using a switch or lever in flight at the test
+spot toggles it with the jetpack lit and Duke steady in his flight pose, in
+first and third person; Vanilla unchanged; the user confirms.
 
 ### D08Z12 - Steroids bunny hop landing keeps momentum
 

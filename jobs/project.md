@@ -2783,7 +2783,7 @@ Accepted, 2026-12-05: User accepted. Done.
 
 ### D61Y - goto end: Duke next to each level's exit
 
-**Status: Todo (backlog; user request 2026-12-06; not started). Dependencies: D61 (level atlas and `goto`, note 559), D36Q (level-end kinds, note 622).**
+**Status: Done (user-accepted 2026-12-07). Dependencies: D61 (level atlas and `goto`, note 559), D36Q (level-end kinds, note 622).**
 
 An addition to the level atlas: one command that brings Duke right up to the
 level's ending area without ending the level, so the exit can be played and
@@ -2815,3 +2815,29 @@ Scope:
   mission item already used (D60 rule) and gives no item the level does not
   give; plain `goto end` never changes level state.
 
+**2026-12-07 - built (Needs playtest).**
+
+- `goto end [open] [quiet] [safe]` (goto.inc) reads the landmark `end-N` for
+  the current level; landmarks may now be `NAME L none # note`, answered with
+  the note and left out of `goto landmarks`. `goto end open` clears the
+  challenge stages' enemies-left count (0x800d253c); other levels reply that
+  their conditions are not known yet. Listed in `goto help`, GAME_MANUAL and
+  note 559.
+- End points (`recomp/assets/atlas/landmarks.txt`, D61Y block), found by an
+  offscreen search around each exit (`recomp/analysis/d61y/ends.py`, then
+  `ends_rooms.py` from the neighboring rooms): standing there does not end
+  the level, walking forward does. Walked: 3 (with E at the exit switch), 7,
+  8, 10, 11, 12, 21-26 (after clearing the enemies). Placed before the portal
+  pad: 0, 5, 9 (the portal needs the receptacles). MINER 69ER: the job's own
+  example point is safe to stand on but walking in did not end the level in
+  8 s (its own conditions). No point yet: DUKE HILL (exit switch object) and
+  FAMILY JEWELS (room 27; the neighbor room is far below it). Bosses 27-29:
+  `none`, the level ends when the boss dies.
+- In-game check (`recomp/analysis/d61y/goto_end.py`): HOLY TERROR, CHALLENGE
+  STAGE 1 with `open` and HOG HEAVEN end 1.8-3.2 s after walking; MINER 69ER
+  and THE REAPER reply as above.
+- Remaining: `goto end open` for the portal levels, GOLD AND GUNS and MINER
+  69ER (research their overlay flags); points for DUKE HILL and FAMILY
+  JEWELS.
+
+**2026-12-07 - accepted.** User accepted. Done.

@@ -2650,6 +2650,9 @@ Hidden retains the previous Off behavior. Crosshair and inventory browsing are
 independent. The choice applies immediately and persists across saves, levels
 and restarts. Menu changes still require Confirm; Cancel and Defaults work as
 usual. These shortcuts do not act in menus, binding capture or the console.
+On the challenge stages the countdown sits top left in the same style: the
+challenge icon, then the time, lined up with the health box (Full: in their
+boxes; Borderless: icon and digits; Hidden: no timer).
 
 **LESS HUD** and **MORE HUD** can be rebound in Key Bindings, including to
 keypad minus/plus or mouse buttons. The defaults use the number-row keys;
@@ -2919,6 +2922,12 @@ these examples:
   cards and pause screens read TRUE GRIT, MODERN 4 and BOSS 4 instead of XXX.
   Vanilla shows them as the disc has them.
 - `goto gag-lava-south` - a saved spot (a landmark); `goto landmarks` lists them.
+- `goto end` - just outside this level's exit, facing it. The level does not
+  end until Duke walks in (and uses the switch where the exit is one). A
+  portal or challenge exit still needs the level's own conditions first;
+  `goto end open` also clears a challenge stage's enemies so its pad works.
+  Levels with no checked point yet (DUKE HILL, FAMILY JEWELS) and the boss
+  levels, which end when the boss dies, say so.
 - `goto object 17` - beside level object 17, facing it.
 - `goto 45000 -300 -20600` - the floor nearest that map point (x y z);
   `goto 3 at 45000 -300 -20600` in level 3.

@@ -22,3 +22,31 @@ fj-red-jewel           6 13535 -397 30725             # the red jewel pickup (D6
 
 # PIG FACTORY (level 9)
 l09-monitors           9 52620 -10120 54160 0         # security monitors on their platform, 1100 in front (note 528)
+
+# D61Y: "goto end" reads end-N for the current level: Duke stands outside the
+# exit, facing it; walking forward ends the level (W, with E at an exit
+# switch). Found and checked by an offscreen lab: walking in fired the end on
+# every entry that says "walk forward", and standing there did not. "none" entries
+# answer with their note. Prerequisites stay the level's own: "goto end open"
+# also clears the challenge stages' enemies.
+end-0                  0 23552 -6785 49328 180        # the exit pad ahead; its portal opens once the level's receptacles are filled
+end-1                  1 none                         # no checked point yet: the exit is a switch object
+end-2                  2 83566 12806 -9948 84         # the exit ahead; in the lab walking in did not end the level (its own conditions, not known to goto end open yet)
+end-3                  3 22982 -99 -2054 90           # walk forward and use the exit switch (E)
+end-5                  5 -62464 -6272 36546 180       # the exit pad ahead; its portal opens once the level's receptacles are filled
+end-6                  6 none                         # no checked point yet: the exit is room 27 (goto 6 room 27 ends the level at once)
+end-7                  7 6468 824 -2048 90            # walk forward into the exit
+end-8                  8 -109056 -513 -3921 180       # walk forward onto the exit pad
+end-9                  9 54094 7034 39718 225         # the exit pad ahead; its portal opens once the level's receptacles are filled
+end-10                10 room 42 270                  # walk forward into the exit
+end-11                11 71655 -1166 -41813 180       # walk forward onto the exit pad
+end-12                12 18256 5504 -51375 225        # walk forward onto the exit pad
+end-21                21 0 2944 -3921 180             # the exit pad ahead; it opens when every enemy is down (goto end open clears them)
+end-22                22 15361 -136 1164 180          # the exit pad ahead; it opens when every enemy is down (goto end open clears them)
+end-23                23 21016 -3211 1725 180         # the exit pad ahead; it opens when every enemy is down (goto end open clears them)
+end-24                24 20498 -136 1164 180          # the exit pad ahead; it opens when every enemy is down (goto end open clears them)
+end-25                25 15473 -2184 -5821 180        # the exit pad ahead; it opens when every enemy is down (goto end open clears them)
+end-26                26 33794 -3202 -13987 180       # the exit pad ahead; it opens when every enemy is down (goto end open clears them)
+end-27                27 none                         # the level ends when the boss dies
+end-28                28 none                         # the level ends when the boss dies
+end-29                29 none                         # the level ends when the boss dies

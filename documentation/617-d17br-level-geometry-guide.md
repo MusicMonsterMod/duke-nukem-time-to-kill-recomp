@@ -47,7 +47,7 @@ table):
 | File | Size (LEVEL 10) | Contents |
 | --- | --- | --- |
 | `LEVELxx.BIN` | 221368 | World: portals, room table, pieces, texture entries (1.2) |
-| `LEVELxx.COL` | 25288 | Collision (1.9). Format UNKNOWN |
+| `LEVELxx.COL` | 25288 | Collision (1.9): the floor and ceiling grid, decoded in D17BT |
 | `LEVELxx.OVR` | 8266 | Level code, loaded at `0x800ca968` (NOTE 101) |
 | `DBxxA.RAW`, `DBxxB.RAW` | 229376, 262144 | VRAM images: the level's texture pages |
 | `DBxxMOD.BIN`, `ROT`, `FRM`, `HIE`, `ANM`, `AI` | | Models and animation, not world geometry |
@@ -274,20 +274,73 @@ mode 0**.
 
 ## 1.9 Collision
 
-The game does not collide with the drawn faces. Collision comes from
-`LEVELxx.COL` (NOTE 616: Duke swims through the LEVEL 6 fin; NOTE 615 and
-609: added host faces have no collision). The `.COL` format and its RAM
-layout are UNKNOWN. The segment query `0x8006D980`, room lookup
-`0x8005D790` and floor/ceiling query `0x8005d358` read it (NOTE 559, 185).
+The game does not collide with the drawn faces. Floors, ceilings and walls
+come from `LEVELxx.COL` (NOTE 616: Duke swims through the LEVEL 6 fin; NOTE
+615 and 609: added host faces have no collision). Decoded in D17BT
+(2026-12-07); reader `recomp/tools/local/level_collision.py`.
 
-What is known, and what is not, as of this note:
+**Where it lives (MEASURED).** The file is loaded whole and used in place at
+`*0x800da348`; the loader `0x8005bc48` only stores the 160 column addresses
+into it. In play the copy matches the file except those addresses and two
+bytes (LEVEL 0 and 7, `recomp/analysis/d17bt/check.py`). The earlier entry
+here ("not in memory as loaded") was wrong. Globals: `*0x800da330` the
+header, `*0x800da470` the column table, `*0x800da338` the floor slope table,
+`*0x800da460` the ceiling slope table (CODE, the loader).
 
-- **Level collision (`LEVELxx.COL`): format UNKNOWN.** No job has decoded it,
-  and no note documents it. The file is not in memory as loaded from the
-  disc: a search of the start-of-level RAM dumps of LEVEL 0, 4 (True Grit)
-  and 10 for its contents found no 64-byte run of it (MEASURED). Either it is
-  unpacked or converted at load, or it is read and released. Where its data
-  lives at run time is UNKNOWN.
+**Format (CODE: loader `0x8005bc48`, query `0x8005d358`, cell search
+`0x8005bfe0`, slopes `0x8005cd4c` / `0x800741c0`; DISC: all 26 files parse
+to their exact size).**
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| `0x00` | 3 x i32 + pad | min x, y, z of the collision box (y grows down) |
+| `0x10` | 3 x i32 + pad | max x, y, z |
+| `0x20` | i32 | floor slope count (a) |
+| `0x24` | i32 | ceiling slope count (b) |
+| `0x28` | i32 | offset of the slope tables |
+| `0x2c` | 160 x 8 | one record per 1024-unit X column from min x: u32 0 in the file (the loader writes the column's data address), i16 cell count, i16 entry count |
+| `0x52c` | | the columns' data in order: cells x u16, then entries x 7 bytes; 4-byte aligned before the slope tables |
+| offset | (a + b) x 6 | slope normals, 3 x i16 each (4096 = 1): floors, then ceilings |
+
+A **cell** (u16) is a 1024 x 1024 square of its column: low byte the Z cell
+counted from min z, high byte the first entry of its stack. Cells are sorted
+by Z and binary-searched; a square with no cell has no collision space (the
+query answers "outside"). An **entry** (7 bytes) is one layer of floor and
+ceiling:
+
+| Byte | Meaning | Evidence |
+| --- | --- | --- |
+| 0 | floor height in 128-unit steps up from max y | CODE, MEASURED |
+| 1 | floor slope: 0 flat, else an index into the floor slope table | CODE, MEASURED |
+| 2 | ceiling height, as byte 0 | CODE, MEASURED |
+| 3 | ceiling slope, into the ceiling slope table | CODE, MEASURED |
+| 4 | floor flags: `0x08` a moving floor (an idle Duke rides its height change, `0x80041e70`); `0x01` lets a floor-grab use play (`0x80051970`); `0x02`, `0x10` occur, readers UNKNOWN | CODE (two bits) |
+| 5 | light: copied into an equal RGB triple to light what stands there (`0x8006d90c`, `0x8008e170`; `0x80` where there is no entry) | CODE |
+| 6 | flags: `0x80` the cell is split on a diagonal; bits 5-6 the triangle (0 and 2 split on x = z, 1 and 3 on x + z = 1024); `0x01` the last entry of the stack | CODE |
+
+So collision is on the same grid as the world (1.1, 2.1): 1024 across, 128 in
+height, every floor and ceiling a whole 128 step at the cell's reference
+corner, optionally sloped by a plane through that corner (the far corner for
+triangle 3) with a normal from the tables, and optionally halved on a
+diagonal. A cell's stack holds several layers (a bridge over a floor, the
+floors of a tower); its layers run from the lowest up, and the query takes,
+among the layers of the point's triangle, the first whose ceiling is not
+below the point (it skips a layer while the point is above its ceiling). The
+player stores the result: `+0x48` the entry, `+0x204` the floor, `+0x208`
+the ceiling.
+
+**Checked against the game (MEASURED, `recomp/analysis/d17bt/check.py`).**
+Duke put in sampled rooms of each level with `goto`; the reader's query at
+his position gives the same entry, floor and ceiling as the game stored, to
+the unit, slopes included at 147 of 147
+sampled points on 13 levels (0-3, 5-12, 27; the challenge stages 21-26 have
+no `.COL` of their own).
+
+**Walls (CODE, partly).** There are no wall records: walls are the edges
+between cells, tested by the movement sweep (`0x8005f748`, which looks up
+stacks with `0x8005f4d0` and intersects 2D segments in `0x8005f60c`). The
+blocking rule (the step height, a missing neighbor cell) is not decoded yet.
+
 - **Object collision is a different thing, and it is known** (D61B, [note
   561](561-d61b-hidden-levels.md), True Grit's totem poles). A placed object
   collides through its model's mesh header, which is at once the drawn mesh
@@ -466,6 +519,7 @@ the game uses a flat crown one cell wide (or wider) on the center cell.
 | PIG FACTORY room 24 | A gap that is a real passage (grate to room 48) | D22H5: left open |
 | FAMILY JEWELS room 22 | Coplanar duplicate panels (144 pairs on 10 levels) | D17AV, note 351 |
 | GOLD AND GUNS entry 1782 | A texture laid slanted | D57, note 556 |
+| Grilles meeting walls (levels 2, 7, 21) | No face over the slab's thickness where a see-through grille meets a wall (99 bands) | D17BW, note 625 (closed in the wall's stone at load) |
 
 ---
 
@@ -578,10 +632,9 @@ RESISTANCE IS FEUDAL and PIG FACTORY have the most 45-degree walls (579, 534).
 
 # Part 5 - Unknowns
 
-- The `.COL` level collision format, where its data lives in memory (it is not
-  loaded as is) and how it maps to rooms. Filed as
-  [D17BT](../jobs/graphics.md#d17bt---level-collision-col-format). Object collision boxes are known
-  (1.9, note 561).
+- `.COL` (1.9, D17BT): the wall rule of the movement sweep (`0x8005f748`),
+  floor flag bits `0x02` and `0x10`, and how collision cells relate to rooms
+  (the entries carry no room number; byte 5 is light, not a room).
 - Room `+0x33`, `+0x44`; room flag 0x1 (and the load-time 0x40 and top bits);
   portal flag 0x1.
 - Piece header `+0x0A` and `+0x12`.

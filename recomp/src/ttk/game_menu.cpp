@@ -3511,8 +3511,17 @@ struct LevelCard {bool was_playing=false, pending=false;uint32_t loads=0;double 
 std::mutex title_mutex;
 char title_text[64];
 int title_alpha=0, title_screen_w=0; // the game's screen width (the menu text's pixels)
+// D43A: when the card was last published. The tick runs once per gameplay
+// composition; a level exit (D36P's flare, D36Q's time slip, the statistics)
+// stops calling it, and the alpha it published last stayed on screen through
+// the exit and behind the statistics (a card cut off within its 2.8 s, as by
+// running onto an exit pad straight after a load). The presenter now drops a
+// card that is no longer being published.
+uint64_t title_published_at=0;
+constexpr uint64_t title_stale_ms=400;
 void title_publish(const char* text,int alpha) {
     std::lock_guard<std::mutex> lock(title_mutex);
+    title_published_at=SDL_GetTicks();
     if(text) std::snprintf(title_text,sizeof title_text,"%s",text);
     title_alpha=alpha;
     if(text) {const int w=(int16_t)psx_mod_read_half(geometry+4);title_screen_w=w>=256 && w<=1024 ? w : 0;}
@@ -3520,7 +3529,9 @@ void title_publish(const char* text,int alpha) {
 // Once per gameplay composition (game_menu_frame), Modernized only.
 void level_title_tick() {
     const bool playing=psx_mod_read_half(game_mode)==1 && psx_mod_read_half(level_phase)==phase_playing;
-    const bool running=playing && !psx_mod_read_half(paused) && !psx_mod_read_half(0x800d2540);
+    // D43A: and the level not ending (end code 1 while it plays).
+    const bool running=playing && !psx_mod_read_half(paused) && !psx_mod_read_half(0x800d2540) &&
+                       psx_mod_read_byte(end_code)==1;
     const uint32_t loads=psx_mod_savestate_loads();
     if(loads!=level_card.loads) {level_card.loads=loads;level_card.pending=playing;level_card.left=0;}
     else if(playing && !level_card.was_playing) {level_card.pending=true;level_card.left=0;}
@@ -5306,7 +5317,8 @@ extern "C" int ttk_level_title_image(const uint32_t** pixels,int* width,int* hei
     uint32_t* const out=title_out;
     static char drawn[64];static int drawn_alpha=-1,w=0,h=0;
     char text[64];int alpha,screen_w;
-    {std::lock_guard<std::mutex> lock(title_mutex);std::memcpy(text,title_text,sizeof text);alpha=title_alpha;screen_w=title_screen_w;}
+    {std::lock_guard<std::mutex> lock(title_mutex);std::memcpy(text,title_text,sizeof text);alpha=title_alpha;screen_w=title_screen_w;
+     if(SDL_GetTicks()-title_published_at>title_stale_ms) alpha=0;}   // D43A: no longer published
     *pixels=nullptr;*width=*height=*screen_width=0;
     if(alpha<=0 || !text[0] || !screen_w) return 0;
     if(std::strcmp(text,drawn)) {

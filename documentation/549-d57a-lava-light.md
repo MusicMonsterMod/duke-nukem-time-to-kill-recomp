@@ -50,9 +50,8 @@ Classic unchanged.
 - **Pools**: the faces are gathered into pools 4000 across at one height;
   each pool gives one warm light (1.00 0.42 0.10, strength 1.0, radius 9000)
   900 above its surface. They take part with the prop lights, in rooms
-  shown, and only the nearest two pools light at once: the second fades as
-  the third comes as near (over 2000), so walking the hall hands the light
-  on without a pop. Six pools at once (the prop lights' own cap) doubled the
+  shown, and only the nearest two pools light at once (D57Q below replaced
+  the first hand-on rule, which popped). Six pools at once (the prop lights' own cap) doubled the
   GPU in the hall (see Evidence); two cost about a quarter of that.
 - **A slow throb**: each pool breathes on its own phase, about 0.85..1.0 over
   3.6 s, with a faint shimmer; no flicker.
@@ -62,7 +61,7 @@ Classic unchanged.
 - `lamp lava off|on` (session) compares; `lamp props off` also turns it off.
   Developer: `DNTTK_LAVA_LIGHT="r g b strength radius"`, `DNTTK_LAVA_AT="lift
   pool"`, `DNTTK_LAVA_THROB="depth seconds"`, `DNTTK_LAVA_MAX="pools
-  handoff"`, `DNTTK_LAVA_TRACE=1` (each texture's verdict, the pools, the
+  hold fade_ms"`, `DNTTK_LAVA_TRACE=1` (each texture's verdict, the pools, the
   scan's time).
 
 ## Evidence
@@ -144,3 +143,50 @@ hand-off fade is 4000. Strength 1.4, radius 10000 and the two-pool cap stay.
   look.
 - The rule needs the painted glow: a lava texture under plain paint would not
   be found (none in the 21 levels).
+
+## D57Q - lava by its texture (2026-12-07)
+
+The rule above missed RESISTANCE IS FEUDAL: its lava is painted a dull red
+(about 104), not 200+. Lava now counts by the lava itself: a flat world face
+whose texture is molten (`molten()`: fiery, and its mean red 0.65 or more) is
+lava whatever its paint; a painted face keeps the rule above. Every flat
+face's texture is rated once per load (texture means now sample every fourth
+texel; the scan takes 1.4-7 ms a level).
+
+| Level | Lava faces | Pools |
+| --- | --- | --- |
+| 3 GOLD AND GUNS | 54 (unchanged) | 5 |
+| 7 RESISTANCE IS FEUDAL | 607 (was 0) | 13 |
+| every other level | 0 | 0 |
+
+Molten textures: level 7 red means 0.74 and 0.92. Two lone faces on levels 8
+and 12 rate 0.56-0.57 and stay out. Survey: `recomp/analysis/d57q/survey.py`
+(`DNTTK_LAVA_TRACE=1` prints every rated texture).
+
+## D57Q - the choice holds and fades (2026-12-07)
+
+On RESISTANCE IS FEUDAL the light popped on and off as Duke walked, and
+switched within a step of strafing (room 33, 37317 22029 31570; walking in
+from room 13). The pick trace (`DNTTK_LAVA_PICK_TRACE=1`, developer) showed
+three causes:
+
+- Several pools lie nearly as near there (five within 2000 of each other in
+  room 33). The nearest-two choice reordered within a step, and the second
+  pool was faded nearly out (its fade went by the distance to the third), so
+  the light jumped across the room between pools 9 (32900 36497) and 11
+  (35840 24576).
+- The light budget's edge fade counted the unlit pools too, so the lit
+  pool's strength jumped between 1.38 and 0.35 as the order changed.
+- A pool came on at once when its room came into the shown set (the room
+  gate turns lights on at once).
+
+Now (`publish`, prop_lights.cpp): a lit pool keeps its place until a pool in
+view is `lava_hold` (2000) nearer than the farthest lit one; a pool out of
+view, or out of the choice, lets go; each pool's weight moves toward its
+choice over `lava_fade_ms` (700 ms), in and out, and a pool still fading
+stays published until it is out. The budget's edge fade counts only the
+lights published. Lab sweep (`recomp/analysis/d57q2/pick.py`): both reported
+spots stepped 128 at a time over 2048 on both axes, there and back, keep the
+same two pools at full strength throughout (room 33: pools 9 and 10; room 13's
+spot: room 11's pools 2 and 3); before, the lit pool changed within a step.
+A pool change (Duke moving on along a hall) cross-fades over 0.7 s.

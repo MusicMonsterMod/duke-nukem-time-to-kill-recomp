@@ -163,3 +163,12 @@ should emit light. Status: **Done** (user-accepted 2026-11-17).
   11.6..16.1), 180 presents/s held. Vanilla: no scan.
 - **Limits**: rooms 20 and 31 copies found by the scan, not seen. Whether a
   ring can be shot down (D54) not tried. Not measured on the real display.
+
+## D57P - the wider woodburner (2026-12-07)
+
+DUKE HILL room 20 has a second woodburner model, prop type 442: the same 28
+vertices, list header and pipe as type 261, with a wider body (x -470..370,
+z -330..330). The match is now by shape (`stove_shape`: the body's back
+corners at y 1435, the door face opposite, the floor at 1535, the pipe top
+(109, -1535, -18)); the fire light, the ember quad and its bloom follow the
+body's center, width and door face. DUKE HILL counts 7 woodburners (was 6).

@@ -765,3 +765,79 @@ static void jet_post_update(CPUState* cpu) {
         jet_thrust_prev[0],jet_thrust_prev[1],jet_thrust_prev[2],
         (int16_t)psx_mod_read_half(player+0xfc),(int16_t)psx_mod_read_half(player+0xfe),(int16_t)psx_mod_read_half(player+0x100));
 }
+
+// D08Q12: use switches and levers while flying (Modernized). The mode-10
+// handler never reaches the original use action 0x80051890 (the ground
+// states call it on the use button's press): it runs the finder 0x80077f28
+// (the reachable object touching Duke, +0x174), then by the object type's
+// flags calls the object's use callback (table *0x800dd84c by object +0x19)
+// and starts Duke's use state (+0x27c kind, +0x27d step, +0x290 object,
+// +0x224 bits 0x40 and 0x0c). The step machine 0x800513e4 then activates the
+// object at step 5 (the callback with a2 = 1) and starts a standing use clip
+// (118, 0x10a and so on), which in the air cuts the flight and drops Duke.
+// So on the use key's press in flight the finder is run here first; only
+// when it finds an object the action is called itself, with the button word
+// it reads (*0x800d1b50[player]) showing "pressed" for that one call (without
+// a target the action would play a ground idle clip; a type with flag
+// 0x08000000, a floor grab with clip 0x79, is left to the ground). The object
+// itself reacts at the use clip's contact event, so the clip plays in the
+// air: while the use state lasts Duke is held at his height (no gravity, no
+// vertical speed), and when it ends his flight pose is put back, so he keeps
+// flying, as in Duke 3D where using never interrupts the jetpack. Vanilla keeps the
+// original (no use in flight).
+static bool jet_use_held,jet_use_pending;
+static unsigned jet_use_clip,jet_use_hold_frames;
+static int32_t jet_use_y;
+static unsigned jet_use_presses,jet_use_found,jet_use_calls,jet_use_resumes;
+static void jetpack_use(CPUState* cpu) {
+    const auto& f=input_snapshot(Context::Gameplay);
+    const bool down=f.active && f.held[interact];
+    const bool press=down && !jet_use_held;
+    jet_use_held=down;
+    if(jet_use_pending) {
+        const unsigned step=psx_mod_read_byte(player+0x27d);
+        const uint32_t flags=psx_mod_read_word(player+0x224);
+        const unsigned mode=psx_mod_read_byte(player+0x22c);
+        if(!input_modernized() || (mode!=10 && mode!=0)) {jet_use_pending=false;return;}
+        if(!(flags&0x40) || !step) {
+            // The use is over (the object used at the clip's contact event):
+            // back to the flight pose, still hovering.
+            jet_eduke_pose(jet_use_clip,10);
+            psx_mod_write_word(player+8,(uint32_t)jet_use_y);
+            jet_use_pending=false;++jet_use_resumes;
+            if(jet_trace()) std::fprintf(stderr,"ttk-jet use resumed flight clip %u\n",jet_use_clip);
+            return;
+        }
+        // The use clip plays in the air, in the ground mode whose dispatcher
+        // 0x80048410 runs the clip's events: no gravity, the height held.
+        psx_mod_write_byte(player+0x22c,0);psx_mod_write_byte(player+0x22d,0);
+        psx_mod_write_word(player+0x224,flags|0x80000000u);
+        psx_mod_write_word(player+0x1e8,0);psx_mod_write_word(player+0x1f8,0);psx_mod_write_half(player+0xfe,0);
+        psx_mod_write_word(player+8,(uint32_t)jet_use_y);
+        if(++jet_use_hold_frames>600) jet_use_pending=false;   // a stuck sequence: let the game have it
+        return;
+    }
+    if(!press || !input_modernized() || !jetpack_flying_early() || psx_mod_read_byte(player+0x22c)!=10 ||
+       (psx_mod_read_word(player+0x224)&0x241) || psx_mod_read_half(player+0x3b8)==0xe02) return;
+    ++jet_use_presses;
+    uint32_t r=0;
+    if(!far_guest_call(cpu,0x80077f28u,{player,0,0,0,0,0},r)) return;
+    const uint32_t object=psx_mod_read_word(player+0x174);
+    if(!object || (object&0xff000000u)!=0x80000000u) return;
+    const uint32_t types=psx_mod_read_word(0x800d2660u);
+    const uint32_t type_flags=psx_mod_read_word(types+28u*psx_mod_read_half(object+0x2c));
+    if(!(type_flags&0x01c00000u) || (type_flags&0x08000000u)) return;
+    ++jet_use_found;
+    const uint32_t slot=psx_mod_read_word(0x800d1b50u+4u*psx_mod_read_byte(player+0x233));
+    if((slot&0xff000000u)!=0x80000000u) return;
+    const uint32_t button=psx_mod_read_word(slot);
+    const unsigned clip=psx_mod_read_half(player+0x60);
+    psx_mod_write_word(slot,(button&~3u)|1u);
+    const bool ok=far_guest_call(cpu,0x80051890u,{player,0,0,0,0,0},r);
+    psx_mod_write_word(slot,button);
+    if(ok) {
+        ++jet_use_calls;
+        if(psx_mod_read_word(player+0x224)&0x40) {jet_use_pending=true;jet_use_clip=clip;jet_use_hold_frames=0;jet_use_y=(int32_t)psx_mod_read_word(player+8);}
+    }
+    if(jet_trace()) std::fprintf(stderr,"ttk-jet use object %08x flags %08x kind %u ok %d\n",object,type_flags,psx_mod_read_byte(player+0x27c),ok);
+}

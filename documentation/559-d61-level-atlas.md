@@ -495,3 +495,29 @@ Next steps for the hunt (D61A):
   - spawners (empty records skipped), the unused-model flag with the
     code-reference scan, the plan and lamp parsing.
 - In game: the runs above.
+
+## D61Y - goto end
+
+`goto end` reads the landmark `end-N` for the current level
+(`recomp/assets/atlas/landmarks.txt`): a standing point outside the exit,
+facing it, from which walking forward ends the level. A `none` entry
+(`end-N N none # note`) answers with its note; `goto landmarks` leaves those
+out. `goto end open` (developer) first sets the exit's conditions where they
+are known: the challenge stages' enemies-left count (0x800d253c) is cleared;
+other levels say they are not known yet.
+
+Points were found and checked offscreen (`recomp/analysis/d61y/ends.py` and
+`ends_rooms.py`, then `goto_end.py`): Duke stands there without ending the
+level, and walking forward (with E at an exit switch) fires the end.
+
+| Level | Point | Checked |
+| --- | --- | --- |
+| 0, 5, 9 (portal levels) | before the exit pad | placed; the portal needs the receptacles |
+| 2 MINER 69ER | 83566 12806 -9948, 84 | standing safe; walking in did not end it (its conditions) |
+| 3 GOLD AND GUNS | at the exit switch | walked, with E |
+| 7, 10 (exit rooms) | before the room | walked |
+| 8, 11, 12 (pads) | before the pad | walked |
+| 21-26 (challenges) | before the pad | walked after `open` |
+| 1 DUKE HILL, 6 FAMILY JEWELS | none yet | the search found no point that fires |
+| 27-29 (bosses) | none | the level ends when the boss dies |
+

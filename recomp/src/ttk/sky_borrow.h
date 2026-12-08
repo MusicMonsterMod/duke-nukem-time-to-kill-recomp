@@ -75,6 +75,8 @@ inline std::atomic<bool> sky_borrow_shaft_shown{false};
 // (room, piece) pairs; the pieces follow at +0x100. host_visibility.inc
 // draws them with their room, near_clip accepts them.
 inline uint32_t roof_cap_block=0;
+// D17BW: the grille bands' pieces follow the caps' in the same block (grille_bands.inc);
+// its size stays (the bump allocations after it keep their savestate addresses).
 constexpr uint32_t roof_cap_block_size=0x4000,roof_cap_table_max=30;
 inline bool roof_cap_owns(uint32_t address) {return roof_cap_block && address>=roof_cap_block && address<roof_cap_block+roof_cap_block_size;}
 inline unsigned roof_cap_count(uint32_t level) {
@@ -83,6 +85,16 @@ inline unsigned roof_cap_count(uint32_t level) {
 }
 inline uint32_t roof_cap_room(unsigned i) {return psx_mod_read_word(roof_cap_block+8+8*i);}
 inline uint32_t roof_cap_piece(unsigned i) {return psx_mod_read_word(roof_cap_block+12+8*i);}
+// D17BW: stone faces of the level drawn as grille (grille_bands.inc), left out of the
+// host's world draw: +0xf8 the level the list is for, +0xfc count << 16 | the list's offset.
+constexpr uint32_t grille_skip_level_at=0xf8,grille_skip_list_at=0xfc;
+inline bool grille_skip_face(uint32_t record) {
+    if(!roof_cap_block || psx_mod_read_word(roof_cap_block+grille_skip_level_at)!=psx_mod_read_word(0x800be570u)) return false;
+    const uint32_t w=psx_mod_read_word(roof_cap_block+grille_skip_list_at),n=w>>16,at=w&0xffffu;
+    if(!n || at+4*n>roof_cap_block_size) return false;
+    for(uint32_t i=0;i<n;++i) if(psx_mod_read_word(roof_cap_block+at+4*i)==record) return true;
+    return false;
+}
 // D61B: a hidden level whose own sky layers load untextured draws the
 // borrowed set whenever the game draws its sky (sky_borrow.cpp).
 inline std::atomic<bool> sky_borrow_always{false};

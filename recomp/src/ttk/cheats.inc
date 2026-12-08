@@ -125,8 +125,10 @@ static void upgrade_weapons() {
 // (8003d7bc/8003d738/8003d840 change no pose, mode or held weapon). Refused
 // only while dead (D08G9), in a scripted scene (+0x224 bit 0x20000000), outside
 // captured single-player gameplay, or when the guest call cannot be made.
-static const char* cheat_refusal(CPUState* cpu) {
-    if(!input_snapshot(Context::Gameplay).active || !player_identity_ready() || psx_mod_read_word(0x800c27bc)!=1)
+static const char* cheat_refusal(CPUState* cpu,bool from_console=false) {
+    // D26N: a console cheat does not need the keyboard's capture (the mouse
+    // may not have been captured again yet after a level change).
+    if((!from_console && !input_snapshot(Context::Gameplay).active) || !player_identity_ready() || psx_mod_read_word(0x800c27bc)!=1)
         return "Cheat unavailable here";
     if((psx_mod_read_word(player)&2) || (int16_t)psx_mod_read_half(player+0x32)<=0)
         return "Cheat unavailable - Duke is dead";
@@ -186,9 +188,10 @@ bool death_cheat_take() {
 }
 static void cheats_update(CPUState* cpu) {
     god_mode_update();
-    auto command=input_take_cheat();
+    bool from_console=false;
+    auto command=input_take_cheat(&from_console);
     if(command==Cheat::None)return;
-    if(auto refusal=cheat_refusal(cpu)) {input_notice(refusal);return;}
+    if(auto refusal=cheat_refusal(cpu,from_console)) {input_notice(refusal);return;}
     bool ok=true;
     switch(command) {
     case Cheat::Monsters: if(!toggle_monsters(cpu))input_notice("Enemy toggle unavailable");return;

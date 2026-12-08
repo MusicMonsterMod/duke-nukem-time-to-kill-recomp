@@ -11,6 +11,7 @@ bool console_chain_ready();
 // D26E: "items" and "spawn <item>" (modern_controls.cpp, spawn.inc). Queues the
 // request; the emulation thread creates the object. Returns false otherwise.
 bool spawn_console_command(const char* line, void (*say)(const char*), bool& close);
+bool cheat_console_command(const char* line, void (*say)(const char*), bool& close); // D26N, pc_input.cpp
 bool earthquake_console_command(const char* line, void (*say)(const char*), bool& close);
 bool lights_console_command(const char* line, void (*say)(const char*), bool& close);
 // D70 (developer): "automap ..." (automap.cpp), the level map's state and switches.

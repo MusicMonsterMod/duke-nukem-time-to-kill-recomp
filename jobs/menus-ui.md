@@ -4046,7 +4046,7 @@ both worked. User accepted.
 
 ### D26N - A multi-line paste stops after `level N`
 
-**Status: Todo. Dependencies: D26L1, D26M.** Found during the D08A56 playtest
+**Status: Done (user-accepted 2026-12-08). Dependencies: D26L1, D26M.** Found during the D08A56 playtest
 setup. The user pasted three lines into the console (`level 7`, a cheat, then a
 `goto` with a map point and `face`). Only `level 7` ran: Duke arrived at the
 level start and the later lines did nothing. D26L1 runs each line of a
@@ -4063,6 +4063,53 @@ had loaded.
   in the console.
 - Done when a multi-line paste that starts with `level N` runs every line after
   the level has loaded, in both profiles where the commands exist.
+
+#### Work log
+
+**2026-12-08 - fixed (Needs playtest).**
+
+- Cause: the D26L1 paste ran its lines itself, one after another in the same
+  frame, and dropped the rest as soon as a line closed the console. `level N`
+  closes it, so nothing after it ran; the D26M chain queue was never used for
+  pasted lines. `level N` travel already counts as pending for
+  `console_chain_ready` (the travel request until the level's init call, then
+  `travel_refusal` until play resumes), so no readiness change was needed.
+- A cheat code in the console was not a command: `dnitems` answered with a
+  nearest-command suggestion and did nothing. Cheat codes are keys typed in
+  play (`cheat_codes.h`, Modernized).
+- Framework `main.cpp` `console_paste`: the first complete line runs at once
+  as before and the later ones go onto the D26M chain queue, each run when the
+  game is ready and at least 0.35 s after the last (`Paste: N more lines, each
+  when the game is ready`). A pasted line that is itself a chain expands in
+  its place, ahead of the lines pasted after it; a paste while a chain runs
+  waits its turn. Patch exported; a pristine pinned checkout plus the patch
+  matched all 106 files.
+- Title: `cheat_console_command` (`pc_input.cpp`, called from
+  `level_console_command`): a cheat code closes the console and goes into its
+  own slot, taken by Duke's next update (or the death scene's, for `dnkroz`)
+  with the usual refusals and confirmation. The typed code's slot is cleared
+  whenever capture or the console changes, so the console's cheat does not
+  use it, and a console cheat does not need the mouse captured (it may not be
+  again yet right after a level change). Vanilla answers `Cheat codes are
+  Modernized only`. The codes are in the console table (`help all`,
+  highlighting, Tab).
+- Lab (`recomp/analysis/d26n/repro.py`, offscreen, private profile and cards,
+  the player's files hash-checked), from level 0:
+  - Modernized, the three-line paste `level 7` / `dnitems` /
+    `goto 809 7350 26150 face 180 air`: travel to RESISTANCE IS FEUDAL, then
+    `Giving Everything!` with the D60 level-7 key grant, then Duke placed at
+    809 7350 26150 facing 180 in room 17.
+  - Modernized, the same three as one `;` chain: the same result in the same
+    order.
+  - Vanilla (`--vanilla`), the paste `level 7` / `dnitems` / `levels` /
+    `fps`: travel to level 7, then all four in the history after the load;
+    `dnitems` answers `Cheat codes are Modernized only`.
+- Tests: Python suite 335 OK (2 skipped), `ttk-console-syntax-test`, the 9 CI
+  runtime tests; `check_jobs.py`, `check_repo.py`.
+- Left: the user's paste on the real display.
+
+**2026-12-08 - closed out (Done).** The user pasted a setup in the console
+and every line ran. User accepted.
 
 ### D29 - Progression items and objectives legibility (research and design first)
 

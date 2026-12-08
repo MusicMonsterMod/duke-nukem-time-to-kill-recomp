@@ -2764,7 +2764,10 @@ caret, and you type and delete where it is:
   clipboard, so a command copied from a report, the manual or a terminal pastes
   straight in. Each complete line of a multi-line paste runs in turn, as if you
   had typed it and pressed Enter; text after the last line break stays on the
-  command line for you to edit or run.
+  command line for you to edit or run. The later lines run as a chain (below,
+  D26N): each waits until the game is ready, so a paste that starts with
+  `level 7` runs the rest once level 7 has loaded, and `chain stop` cancels
+  the lines still waiting.
 - **Chains (D26M):** separate commands with `;` to run them in turn, and end
   one with `x5` (up to `x64`) to repeat it. For example
   `goto 9 room 25; spawn enemy 57 x6; spawn enemy 95 x6`.
@@ -2773,6 +2776,11 @@ caret, and you type and delete where it is:
     waits at least a third of a second after the last one.
   - Commands that close the console do not cut the rest off.
   - `chain stop` cancels a chain that is still running.
+- **Cheat codes (D26N, Modernized):** the typed cheat codes (`dnkroz`,
+  `dnitems` and the rest, see Typed debugging cheats) also work as console
+  commands, typed, pasted or in a chain: the console closes and the cheat
+  runs with its usual confirmation and refusals. `help all` lists them. In
+  Vanilla the console answers that cheat codes are Modernized only.
 - A paste is tidied the way the console types: letters become lowercase, tabs
   and no-break spaces become spaces, a copied `> ` prompt is dropped (so an
   echoed command from the scrollback runs again), and characters the console
@@ -3367,7 +3375,8 @@ A Duke Nukem 3D style map of the level, as in EDuke32:
 
 ### Typed debugging cheats (Modernized)
 
-With mouse capture active, type a code directly - no console or Enter. Codes work
+With mouse capture active, type a code directly - no console or Enter (the
+backtick console takes the same codes as commands, D26N). Codes work
 anywhere Duke is alive: on the ground, jumping, swimming, under water, flying the
 jetpack, on ladders and climbing. They are refused while Duke is dead or during a
 scene. A message confirms the result. The first D can move Duke slightly, so

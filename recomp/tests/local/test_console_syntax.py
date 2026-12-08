@@ -25,7 +25,7 @@ def table():
 
 def sources():
     files = [p for p in TTK.iterdir() if p.suffix in (".inc", ".cpp") and p.name != "console_syntax.cpp"]
-    return files + [MAIN]
+    return files + [MAIN, TTK / "cheat_codes.h"]  # D26N: the cheat words
 
 
 class ConsoleSyntaxTable(unittest.TestCase):

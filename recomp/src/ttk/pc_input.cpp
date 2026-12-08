@@ -26,7 +26,12 @@ static CheatTyping cheat_typing;
 static Cheat cheat_pending=Cheat::None;
 static uint64_t cheat_deadline;
 void input_notice(const char* message) {host_osd_push_centered(message,3000);std::fprintf(stderr,"[TTK cheat] %s\n",message);}
-Cheat input_take_cheat() {
+// D26N: a cheat from the console has its own slot: the typed code's slot is
+// for keys and is cleared whenever capture or the console changes.
+static Cheat console_cheat=Cheat::None;
+Cheat input_take_cheat(bool* from_console) {
+    if(from_console)*from_console=console_cheat!=Cheat::None;
+    if(console_cheat!=Cheat::None) {auto result=console_cheat;console_cheat=Cheat::None;return result;}
     auto result=cheat_pending;cheat_pending=Cheat::None;
     return result;
 }
@@ -563,6 +568,21 @@ void input_init(SDL_Window* w) {
     std::fprintf(stderr, "[TTK input] Modernized controls: automatic gameplay capture; Escape pauses and frees the mouse; resume captures automatically. OPTIONS selects Modern or Legacy controls; F10 has no action.\n");
 }
 bool input_modernized() { return modern; }
+long level_current();   // level_select.cpp
+// D26N: a cheat code typed or pasted in the console works as typing it in play
+// does (Modernized): the console closes and Duke's next update takes it (or
+// the death scene's, for dnkroz), with the same refusals and confirmation.
+bool cheat_console_command(const char* line,void (*say)(const char*),bool& close) {
+    for(auto code:cheat_codes) {
+        if(std::strcmp(line,code.text))continue;
+        if(!modern) {say("Cheat codes are Modernized only");return true;}
+        if(level_current()<0) {say("Start or load a game first");return true;}
+        console_cheat=code.action;
+        close=true;
+        return true;
+    }
+    return false;
+}
 bool input_modern_controls() {
     if(psx_mod_read_word(0x800c27bc)==2 && psx_mod_read_half(0x800bcbb0)!=0) return false;
     const char* scheme=ttk_live_env("DNTTK_CONTROL_SCHEME");

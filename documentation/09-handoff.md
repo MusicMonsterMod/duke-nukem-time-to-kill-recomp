@@ -1,5 +1,9 @@
 # Next-session handoff
 
+## 2026-12-08 - Closed out: D26N (a pasted setup runs every line)
+
+The later lines of a multi-line console paste go through the D26M chain queue, so a paste that starts with `level N` runs the rest once the level has loaded instead of dropping them when the travel closes the console. Cheat codes (`dnitems`, `dnkroz` and the rest) work as console commands in Modernized; Vanilla says they are Modernized only. Framework `main.cpp` (patch exported, a pristine pinned checkout plus the patch matched all 106 files) and `pc_input.cpp`. Lab: `recomp/analysis/d26n/repro.py`. User accepted. See [jobs/menus-ui.md](../jobs/menus-ui.md#d26n---a-multi-line-paste-stops-after-level-n).
+
 ## 2026-12-08 - Accepted: D08A56 (an opened reader stays done); the use in flight (D08Q12-D08Q15) moves to V2
 
 User accepted. Done. Modernized: an item lock that is already open and whose item is used up refuses a further use with the original's own refusal (Duke stows and redraws), found from the game's state, not a level table; RESISTANCE IS FEUDAL's reader by the wheel (room 17) no longer replays the insert or closes the door and platforms it opened. A use in flight (D08Q12, D08Q13) is back to the original, E does nothing while flying, after quick on-off presses at TIME TO KILL's electricity toggle in flight left the room 82 doors part way; the user chose to revisit it after release, so D08Q12-D08Q15 are V2 (code in commit 9bb9aff). `goto X Y Z air` stays as a test tool. Backlog filed: D26N (a multi-line console paste stops after `level N`).

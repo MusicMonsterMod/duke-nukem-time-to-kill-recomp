@@ -95,7 +95,7 @@ uint64_t input_host_frame();
 // D11E1 developer test (DNTTK_TEST_INPUT word nowater): while held, the camera
 // update sees no water plane, as after a native per-room water query lapse.
 bool input_test_no_water();
-Cheat input_take_cheat();
+Cheat input_take_cheat(bool* from_console=nullptr); // D26N: true for a console cheat
 void input_notice(const char* message);
 // D08A18: start the normal E interaction (stow, then the original action), as
 // if E were pressed; from the emulation thread.

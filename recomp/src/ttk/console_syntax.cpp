@@ -47,6 +47,23 @@ const Command table[]={
     {"level","force",0,0,"level N","Travel to level N (level force N: any index 0-31)"},
     {"quicksave","",0,0,"quicksave","Save over the last slot used (F6)"},
     {"quickload","",0,0,"quickload","Load the last slot used (F9)"},
+    // D26N: the typed cheat codes (cheat_codes.h, cheat_console_command in
+    // pc_input.cpp), Modernized: the console closes and the cheat runs.
+    {"dnkroz","",0,1,"dnkroz","Cheat: god mode on/off (alias dncornholio)"},
+    {"dncornholio","",0,2,"dncornholio","dnkroz"},
+    {"dnstuff","",0,1,"dnstuff","Cheat: weapons, ammo, inventory, keys, armor"},
+    {"dnitems","",0,1,"dnitems","Cheat: inventory, keys and armor"},
+    {"dninventory","",0,1,"dninventory","Cheat: inventory and armor"},
+    {"dnkeys","",0,1,"dnkeys","Cheat: keys"},
+    {"dnweapons","",0,1,"dnweapons","Cheat: weapons and ammo"},
+    {"dnammo","",0,1,"dnammo","Cheat: refill ammo"},
+    {"dnhealth","",0,1,"dnhealth","Cheat: restore health"},
+    {"dnunlimited","",0,1,"dnunlimited","Cheat: unlimited ammo on/off"},
+    {"dnhyper","",0,1,"dnhyper","Cheat: steroids"},
+    {"dnupgrade","",0,1,"dnupgrade","Cheat: upgrade weapons"},
+    {"dnmonsters","",0,1,"dnmonsters","Cheat: hide/show enemies"},
+    {"dnshowmap","",0,1,"dnshowmap","Cheat: the map shows every room on/off"},
+    {"dntlod","",0,1,"dntlod","Cheat: a message"},
     // spawn.inc, goto.inc, far_hits.inc
     {"goto","help landmarks here fix rooms room object at face quiet safe end open",landmarks,0,"goto help",
      "Put Duke anywhere: rooms, objects, points, landmarks"},

@@ -1142,7 +1142,7 @@ manual/game manual updated.
 
 ### D71 - Wall humping: fluid E along walls, Duke 3D style
 
-**Status: Todo (backlog; user request 2026-12-06; research first, not started). Dependencies: none known; related D36H5 (interaction arms), D08Z1 (wall bumps keep momentum).**
+**Status: Done (user-accepted 2026-12-09; option A; the grunt is 0x200c, the user's pick by ear). Dependencies: none known; related D36H5 (interaction arms), D08Z1 (wall bumps keep momentum).**
 
 Wall humping, a staple of 1990s shooters (Doom, Duke 3D, Quake and their
 peers): the player runs along a wall pressing use to find secrets. In Duke 3D
@@ -1167,3 +1167,134 @@ how Doom and Quake do it, and how Time to Kill's use and hand animations
 decide when Duke reaches; then the options (when to show hands, how to keep
 speed, the sound's trigger and repeat rate, holding E) in an artifact before
 building. Modernized only; Vanilla unchanged.
+
+#### Work log
+
+**2026-12-09 - research (no code changed).** Private offscreen runs at the
+test spot and in the hidden shelf corridor behind it; scripts
+`recomp/analysis/d71/hump.py` and `sounds.py` (local). Options page: a private
+artifact (D71 wall humping).
+
+- Armed E (the usual case) stows the weapon on every press, plain wall or
+  not: native Circle (upper 5, 6, 0), one unarmed Cross, then the redraw (6,
+  5), about 1.2-1.4 s. In first person that is the gun down, empty hands, the
+  gun back up: the reported hands. No native reach pose plays on plain wall.
+- Intermittent stop: in 2 of 6 identical runs one E tap while running down the
+  open corridor dropped Duke to idle 63 at once, W and Shift held, for about 40
+  frames before the stow began (3544/3607 units against 6004-6007 and 6005
+  without E). Not traced yet; it precedes the holster.
+- Unarmed E reaches the game as Cross and changes nothing on plain wall (no
+  speed loss: 1302 units strafing with E taps, 1271 without).
+- The bookcase straight ahead at the test spot is a native use object (type
+  615, class 2) and a secret door: E aligns Duke, plays the full-body pose 277
+  for about 1 s and the shelf opens onto a hidden corridor. A real interaction.
+- Diagonal moves along a wall slide on the ground (about 14 units per frame
+  against 49 running straight); running head-on into a wall plays the native
+  bump 94/95 with thud `0x2007`. Neither is caused by E.
+- Duke 3D (EDuke32 `P_CheckSectors`): one action per press
+  (`toggle_key_flag`), and with nothing found and a wall under 512 by
+  hitscan, `DUKE_SEARCH` (or `DUKE_SEARCH2` 1 in 16); no speed, weapon or hand
+  change. Doom: `sfx_noway` on a closed non-special line, edge-triggered.
+  Quake: no use key.
+- Grunt candidate `0x200b`: the voice-like sample the jump-wall bounce plays at
+  random with thud `0x2008` (note 134). Level ambience drowned the lab
+  recording; it needs an ear check (`sfx 0x200b`).
+
+Options: A (recommended) asks the game's finder and E's traversal checks first;
+nothing there means no stow, Duke keeps running, one grunt when a wall is
+close; real uses unchanged; the stop traced and removed. B also keeps the gun
+up through every real use (per-class audit, note 238). C only removes the stop
+and adds the grunt. Possible follow-ups outside D71: fuller wall-slide speed,
+the head-on bump.
+
+**2026-12-09 - option A chosen.** For the ear check, the samples behind
+`0x200b`, `0x2009`/`0x200a` (the ordinary-hit pain grunts), `0x2007`/`0x2008`
+(the non-vocal thuds) and neighbors `0x2006`/`0x200c` were decoded straight from
+SPU RAM at their key-on address and pitch (`recomp/analysis/d71/extract.py`,
+local; needs `PSX_TRACE_HISTORY=1`) and put on the private options page.
+`0x200b`: 0.35 s, a steady pitch near 183 Hz.
+
+**2026-12-09 - option A built (Needs playtest).** The user picked `0x200c` by
+ear. New `recomp/src/ttk/wall_press.inc` (after `sidearm_mantle.inc`), asked
+from `pc_input.cpp` on every fresh E (keyboard, mouse, pad) on settled ground;
+the stow waits one player update for the answer, as for D08J9/D08Z8:
+- Something there (answer 3): the game's finder `0x80077f28` returns an object,
+  an object of Duke's cell list (`player+0x220`) is within 740 ahead inside a
+  256-unit lane, a ladder top or ladder leap is there, a door use started, or a
+  ray along the heading (`0x800774cc`) hits low with the top clear (a ledge).
+  E goes on exactly as before.
+- Plain wall (2): the ray just above the highest grounded climb (0x4e0 over
+  the feet, or just under a lower ceiling) hits within 740 (Duke 3D's 512
+  scaled by eye height 608 to 880). Grunt `0x200c` at Duke (`duke_sound`), once
+  per press, not within 400 ms of the last.
+- Open floor (4): nothing within reach at any height; silent.
+- Plain or open with a weapon out: no stow, no Cross, the D08Z8 sidearm
+  question canceled before its loan. Unarmed, Cross reaches the game as before.
+  While E stays held, quiet rechecks every 3 input frames hand E back to its
+  normal path once something comes into reach (held-E mantles).
+- `DNTTK_WALL_PRESS=0` turns it off (lab A/B); `DNTTK_WALL_PRESS_TRACE=1` logs
+  answers. Counters in `ttk_input` controls, `mantle_fire.wall_press`.
+  Vanilla never asks (`input_modernized`).
+
+Correction to the research entry: the intermittent stop was not caused by E.
+It is Duke running into a crate (type 272, flags 0x9042) in the shelf
+corridor at x about -3533 when the run takes its lane; same timing without E,
+3 of 4 runs stopped there in either build. Nothing was changed for it.
+
+Lab (private offscreen runs, executable
+`688fe3617493bc2f3c21d69d1444378f4b37a83165dce53e504e4faa9ebb4f94`):
+- Shelf corridor, facing the side shelving: 3 of 3 E presses plain, 3 grunts,
+  the gun stayed up (upper 5); holstered first: 3 plain, 3 grunts, the weapon
+  stays holstered.
+- Running down the corridor with an E tap: no stow in 8 of 8 presses (the
+  feature off: the stow every time).
+- Humping along the shelving (Shift+W+A, 6 E taps): no stow, grunts where the
+  shelving was in front.
+- The DUKE HILL secret bookcase (type 615): unchanged, use pose 277 and the
+  shelf opens (stow and redraw as before).
+- LEVEL 2 rock ledge (`goto 2 at 14912 3717 19000 180`): pistol tap at contact
+  mantles armed 3 of 3 (2 of 3 with the feature off: timing); shotgun tap
+  mantles after the stow; E pressed early and held, pistol and shotgun, mantles
+  (134) as before. An early tap released before contact mantles in neither
+  build.
+- Plain brick wall at the alley ladder top (level 0): plain, grunts; the other
+  facings open. A ladder climb could not be reached in the lab in either build
+  (not verified; ladders count as objects in reach and the held-E recheck hands
+  them back).
+- `python3 -m unittest discover -s recomp/tests/local`: OK (2 skipped). The
+  native `ttk-controls-test` target does not link on the clean tree either
+  (5 undefined references: `input_cheat_warp`, `level_travel`,
+  `input_interact_owns_cross`); not built by CI, not caused by D71.
+
+Remaining: the user's playtest (feel along walls, the grunt's level, doors,
+switches, ladders, pushables and held-E climbs in both views). Follow-ups to
+consider outside D71: fuller wall-slide speed, the head-on wall bump.
+
+**2026-12-09 - ladder report, fail-safe object scan, on/off sweep (paused).**
+The user reported a ladder no longer grabbed with a run-up and E held. Cause:
+the object scan used `object_box`, which rejects the zero-depth ladder panel
+boxes, so the press read as a plain wall (the wall behind the ladder) and the
+held-E rechecks kept that answer. The scan now walks Duke's cell list and every
+room's complete list (`0x800da454`, 88-byte rooms, list at +0x48), reads every
+collision box through `push_bounds` (ladder panels included), gives mounts
+(type flags 0x700) 600 more reach, counts an object without a readable box by
+its position, and treats an unreadable list as something there.
+Lab sweep `recomp/analysis/d71/sweep.py` (local): two private games, feature
+on and off, the same trials from a per-level savestate; ladders, poles, wall
+panels and use-class objects from 500 and 1000 on both sides, room standing
+points at four facings; moves run-up then E held, W+E tap, standing tap.
+Levels 0 and 1: 458 valid armed trials; 4 coarse differences, each repeated 5
+times in both builds and identical (grabs 5 of 5, including the run-up hold at
+a pole); the rest was climb timing seen in both builds. Levels 2-13 are paused
+to free the desktop (`resume.sh`).
+Side finding: a lab game was left running for about 40 minutes when its
+launcher was terminated during an overloaded start. `atlas.Game` now starts the
+launcher in its own process group and `close()` ends the group (SIGTERM, then
+SIGKILL); a normal close is unchanged (0.1 s). SDL's HIDAPI rumble thread was
+only busy while that orphan was killed; quits and SIGTERM with one or four
+games did not reproduce it.
+
+**2026-12-09 - closed out.** User accepted. Done. The ladder grab with a
+run-up and E held works again with the fail-safe scan. The on/off sweep of
+levels 2-13 was not run (paused to free the desktop); levels 0 and 1 and the
+feature-by-feature review of every ground E path back the result.

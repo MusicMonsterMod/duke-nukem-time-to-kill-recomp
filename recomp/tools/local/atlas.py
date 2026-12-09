@@ -39,6 +39,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -109,7 +110,10 @@ class Game:
                 '--memcard-dir', str(self.dir / 'cards'), '--debug-port', str(port), '--no-session-log']
         if vanilla:
             args.append('--vanilla')
-        self.p = subprocess.Popen(args, cwd=ROOT, env=env, stdout=self.log, stderr=subprocess.STDOUT)
+        # Own process group: close() can end the game itself, not only run.py
+        # (a game orphaned by a terminated launcher kept running for 40 min).
+        self.p = subprocess.Popen(args, cwd=ROOT, env=env, stdout=self.log, stderr=subprocess.STDOUT,
+                                  start_new_session=True)
         for _ in range(1200):
             try:
                 if self.call('frame').get('ok'):
@@ -252,7 +256,17 @@ class Game:
             self.p.wait(30)
         except subprocess.TimeoutExpired:
             self.p.terminate()
-            self.p.wait(10)
+            try:
+                self.p.wait(10)
+            except subprocess.TimeoutExpired:
+                pass
+        # The launcher may be gone while the game it started is not.
+        for sig, pause in ((signal.SIGTERM, 5), (signal.SIGKILL, 0)):
+            try:
+                os.killpg(self.p.pid, sig)
+            except (ProcessLookupError, PermissionError):
+                break
+            time.sleep(pause)
         self.log.close()
         if not self.keep:
             if os.environ.get('ATLAS_KEEP_LOG'):

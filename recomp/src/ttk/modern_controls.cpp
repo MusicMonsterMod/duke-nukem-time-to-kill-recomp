@@ -1320,6 +1320,7 @@ static bool crystal_holder_usable(CPUState* cpu,uint32_t handler,uint32_t object
 #include "dynamite.inc"
 #include "ledge_reach.inc"
 #include "sidearm_mantle.inc"
+#include "wall_press.inc"   // D71
 #include "ceiling_hang.inc"
 #include "weapon_pose_guard.inc"
 #include "widescreen.inc"
@@ -1812,6 +1813,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             climb_turn_update(cpu); // D08J6E
             mantle_fire_update(); // D08J7B; D08J8 traversal draw
             door_use_update(cpu); // D08J9
+            wall_press_update(cpu); // D71, before the sidearm question can lend Duke
             sidearm_mantle_update(cpu); // D08Z8
             weapon_pose_guard(); // stuck-weapon backstop
             unsigned animation=psx_mod_read_half(player+0x60);

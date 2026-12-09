@@ -1256,6 +1256,12 @@ finishes. Keep E held for continuous action while climbing. Your weapon is
 automatically drawn again after the interaction ends and normal movement returns.
 This temporary holster request survives pause and inventory. Supported ladder/ledge
 states recapture automatically after pause.
+**Wall humping (Modernized, D71).** As in Duke 3D, pressing **E**
+where there is nothing to use keeps Duke moving with his weapon up: no holster,
+no empty hands. Against a plain wall in front of him he gives a short grunt, once
+per press (holding E does not repeat it). Where there is something to use or
+climb (a door, a switch, a secret, a ladder, a crate, a ledge) E works as above.
+Holding **E** while walking up to a ledge still climbs it.
 **Playable piano (Modernized).** Tap **E** at the saloon piano to play
 MusicMonsterMod's piano performance. Duke keeps his native interaction animation.
 The sound comes from the piano: it fades as you walk away and becomes silent

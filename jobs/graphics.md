@@ -4846,6 +4846,23 @@ icon and save folder. Lab trimmed to its scripts and results. Follow-ups
 noted, not filed: the first E at a TV is ignored and E does not leave the
 camera view; a smaller feed redraw.
 
+
+### D53I - Security monitors flicker (UI slot 12)
+
+**Status: Todo (user report 2026-12-09; filed, not started). Dependencies: D53 and D53A (Done); related D53D, D53H.**
+
+The user reported the security monitors flickering, a serious bug that ruins
+their presentation. Reproduction: the user's UI slot 12 save (file slot 11,
+LEVEL00, saved 2026-12-09), copied privately to `research/savestates/d53i/`
+(never the player's own card or save folder).
+
+Scope: reproduce on a private run at the player's frame rate (180 Hz, and
+120/60 to compare), in both monitor looks (Duke 3D and TTK) and both views;
+find what flickers (the live feed, the screen art, the bezel, the lamps, a
+draw-order or redraw-worker fault) and its owner (D53/D53A/D53H code or the
+renderer); fix the cause, not with a fade or a clamp. Confirm on the real
+display; offscreen llvmpipe can show its own artifacts. Matched before/after
+captures for the README.
 ### D17BU - Challenge 1: see-through strip over an area
 
 **Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: D17BR (level geometry guide, note 617).**

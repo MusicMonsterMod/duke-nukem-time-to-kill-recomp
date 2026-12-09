@@ -557,13 +557,14 @@ static void pullup_advance(CPUState* cpu,uint32_t ra) {
     if(ch==0)++pullup_boosts;
 }
 static const char* door_use_debug_json();   // door_use.inc
+static const char* wall_press_debug_json();   // wall_press.inc (D71)
 static const char* trav_drive_debug_json();  // weapon_feel.inc
 static const char* mantle_fire_debug_json() {
-    static char buffer[768];
-    std::snprintf(buffer,sizeof buffer,"{\"queued\":%s,\"weapon\":%u,\"boost\":%s,\"queues\":%u,\"requests\":%u,\"drops\":%u,\"restore_queues\":%u,\"pullup_boosts\":%u,\"trav\":{\"ready\":%s,\"shot\":%s,\"drawn\":%s,\"draws\":%u,\"swaps\":%u,\"pullups\":%u,\"drive\":%s},\"door\":%s}",
+    static char buffer[1024];
+    std::snprintf(buffer,sizeof buffer,"{\"queued\":%s,\"weapon\":%u,\"boost\":%s,\"queues\":%u,\"requests\":%u,\"drops\":%u,\"restore_queues\":%u,\"pullup_boosts\":%u,\"trav\":{\"ready\":%s,\"shot\":%s,\"drawn\":%s,\"draws\":%u,\"swaps\":%u,\"pullups\":%u,\"drive\":%s},\"door\":%s,\"wall_press\":%s}",
         mantle_draw_queued?"true":"false",mantle_draw_weapon,mantle_draw_boost?"true":"false",
         mantle_draw_queues,mantle_draw_requests,mantle_draw_drops,mantle_restore_queues,pullup_boosts,
         trav_weapon_ready()?"true":"false",trav_shot_ready()?"true":"false",trav_drawn?"true":"false",trav_draws,trav_swaps,trav_pullups,
-        trav_drive_debug_json(),door_use_debug_json());
+        trav_drive_debug_json(),door_use_debug_json(),wall_press_debug_json());
     return buffer;
 }

@@ -59,6 +59,12 @@ bool door_use_ready();
 void door_use_request();
 int door_use_state();   // 0 idle, 1 asked, 2 door use started, 3 no door
 void door_use_end();
+// D71: a fresh E on the ground asks whether only a plain wall (or nothing) is
+// in front (wall_press.inc).
+bool wall_press_ready();
+void wall_press_request(bool fresh=true);   // fresh: may grunt; false: a quiet recheck while E is held
+int wall_press_state();   // 0 idle, 1 asked, 2 plain wall (grunt), 3 something there, 4 open floor
+void wall_press_end();
 bool hang_pullup_handoff();
 bool armed_pullup_fire_masked();
 bool climb_fire_hold_ready();

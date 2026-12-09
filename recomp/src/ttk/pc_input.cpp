@@ -1047,6 +1047,8 @@ void input_event(const SDL_Event& e) {
             // D08J9: weapon out on the ground, the game's finder decides at
             // once whether a door is there (door_use.inc), firing or not.
             if(!push_latched && !push_request && door_use_ready()) door_use_request();
+            // D71: and whether only plain wall (or nothing) is in front.
+            if(!push_latched && !push_request && !input_jump_pending() && wall_press_ready()) wall_press_request();
         }
         if(pressed && captured && code==binds[holster]) {
             cancel_restore();airborne_interact=false;interaction_pending=false;interaction_pulse=0;interaction_started=false;holster_pulse=0;swim_redraw=0;
@@ -1091,6 +1093,7 @@ void input_event(const SDL_Event& e) {
             if(e.type==SDL_MOUSEBUTTONDOWN && binds[interact]==-int(e.button.button)) {
                 if(push_latched || push_request)push_let_go();
                 interaction_pending=true;interaction_deadline=sequence+120;interaction_pulse=0;interaction_started=false;holster_pulse=0;
+                if(!push_latched && !push_request && !input_jump_pending() && wall_press_ready()) wall_press_request();   // D71
             }
             if(e.type==SDL_MOUSEBUTTONDOWN && binds[holster]==-int(e.button.button)) {
                 cancel_restore();airborne_interact=false;
@@ -1292,6 +1295,7 @@ static void controller_frame() {
     if(pressed_now(interact)) {
         if(push_latched || push_request)push_let_go();
         interaction_pending=true;interaction_deadline=sequence+120;interaction_pulse=0;interaction_started=false;holster_pulse=0;
+        if(!push_latched && !push_request && !input_jump_pending() && wall_press_ready()) wall_press_request();   // D71
     }
     if(pressed_now(holster)) {cancel_restore();airborne_interact=false;interaction_pending=false;interaction_pulse=holster_pulse=swim_redraw=0;}
     if(pressed_now(inventory)) {
@@ -1434,7 +1438,27 @@ void input_frame() {
     const int door_now=door_use_state();
     if(door_now==2 && interaction_pending && !interaction_started) interaction_pending=false;
     if(door_now==2 || door_now==3) door_use_end();
-    if(interaction_pending && !interaction_started && door_now!=1 && sidearm_mantle_state()!=1 && interaction_holster_ready()) {
+    // D71: plain wall or open floor in front, weapon out: no stow, no Cross,
+    // no sidearm question; Duke keeps going (the grunt plays in the update).
+    const int wall_now=wall_press_state();
+    static bool wall_quiet;   // E held after a plain/open answer: keep looking
+    if((wall_now==2 || wall_now==4) && interaction_pending && !interaction_started && door_now!=2 &&
+       !input_jump_pending() && weapon_drawn()) {
+        interaction_pending=false;interaction_over_fire=false;wall_quiet=true;
+        if(sidearm_mantle_state()==1)sidearm_mantle_cancel();
+    }
+    if(!action_down(interact) || !captured || !focused || interaction_pending || !weapon_drawn())wall_quiet=false;
+    if(wall_quiet && wall_now==3) {
+        // Something came into reach with E still held: E starts over.
+        wall_quiet=false;
+        interaction_pending=true;interaction_deadline=sequence+120;interaction_pulse=0;interaction_started=false;holster_pulse=0;
+        if(!push_latched && !push_request && door_use_ready()) door_use_request();
+    } else if(wall_quiet && wall_now==0 && sequence%3==0 && !input_jump_pending() && wall_press_ready()) wall_press_request(false);
+    if(wall_now>=1 && std::getenv("DNTTK_WALL_PRESS_TRACE"))
+        std::fprintf(stderr,"[TTK wall] seq=%u wall=%d door=%d side=%d pending=%d started=%d jump=%d drawn=%d\n",sequence,wall_now,door_now,sidearm_mantle_state(),
+            interaction_pending,interaction_started,input_jump_pending(),weapon_drawn());
+    if(wall_now>=2) wall_press_end();
+    if(interaction_pending && !interaction_started && door_now!=1 && wall_now!=1 && sidearm_mantle_state()!=1 && interaction_holster_ready()) {
         // Shorter Circle pulse once jumping/airborne so stow begins inside the
         // ladder contact window; grounded approach keeps a slightly longer tap.
         const bool urgent=airborne_input_ready() || (jump_deadline && sequence<=jump_deadline);

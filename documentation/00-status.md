@@ -1,6 +1,10 @@
 # Current status - 2026-10-04
 
 
+## 2026-12-09 - Closed out: D71 (wall humping)
+
+User accepted. Done. Modernized: E where nothing can be used keeps the weapon up and Duke moving, as in Duke 3D; against a plain wall in front, the grunt `0x200c` once per press. A fresh E on the ground asks the game's finder, every placed object near Duke (all collision boxes, ladder panels included, from the complete room lists; fail safe) and rays along his heading first (`recomp/src/ttk/wall_press.inc`); objects, ledges, ladders, poles, wall tops and doors keep the old E path, and held E rechecks so a run-up grab or a ledge still climbs. On/off sweep of levels 0 and 1: 458 armed trials with identical grabs, uses and mantles once repeated; levels 2-13 not swept. `atlas.Game` now ends the game's process group on close. D53I (security monitors flicker) filed.
+
 ## 2026-12-09 - Closed out: D08Z14 (Duke stays put on the spot; the wedged flight freed)
 
 Jumping on the spot stepped Duke about 60 units back per jump (takeoff crouch 96 and landing pose 105, the clips' own root step, also in Vanilla), and each crouch about 13 (176, 110 going down). Modernized clears their horizontal step at the ground dispatcher `0x80048410` before the handlers' root-step routine `0x80052fb8` applies it (`landing.inc`; LANDING MODERN for 96/105/106, CROUCH MODERN for 176 on dry ground; `DNTTK_JUMP_STEADY=off` for A/B). Lab `recomp/analysis/d08z14/` (drift.py, still.py): 0 drift for every on-the-spot case; directional and running jumps, D08Z11 held re-jumps and Vanilla unchanged. Wedged under the street car (UI slot 12, private copy `research/savestates/d08z14/`): the flight sweep finds the car as a ceiling every update and never the floor, so the airborne state never ends (Vanilla too); `flight_unwedge.inc` places a still, falling Duke overlapping a solid object beside it (`DNTTK_UNWEDGE=off` for A/B), freed in 8 updates in the lab. How he got in is not reproduced (D08Z13's blocked-takeoff paths never ran that session). User accepted.

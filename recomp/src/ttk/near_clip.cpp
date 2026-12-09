@@ -900,8 +900,11 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
     // in front of it, and the glow showed through the vat's side. The host's
     // glows (second bank) and planar shadows keep their rules.
     // DNTTK_PROP_TRANSLUCENT_DEPTH=0 (developer) keeps painter order alone.
+    // D53I: only the game's own prop meshes; a host copy drawn from the
+    // second bank (f.borrowed: D53's security TV, whose glow ring keeps its
+    // own slot rule) stays out, as the host glows do.
     static const bool prop_tl_depth=env_int("DNTTK_PROP_TRANSLUCENT_DEPTH",1,0,1)!=0;
-    const bool prop_test_only=prop_tl_depth && f.static_prop && !f.viewmodel && !poly.foreign && !poly.shade &&
+    const bool prop_test_only=prop_tl_depth && f.static_prop && !f.viewmodel && !f.borrowed && !poly.foreign && !poly.shade &&
         (poly.command&0x02000000u) && unified_scene(f);
     const bool painter=!prop_test_only && ((f.viewmodel && !vm_depth) || f.sky || (unified_scene(f) && (poly.command&0x02000000u) && !poly.shade));
     const bool lit=lit_frame(f,poly);
@@ -957,10 +960,15 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
             static const bool depth_fix=env_int("DNTTK_PLANE_DEPTH",1,0,1)!=0;
             const double depth=vm_depth ? 16.0+v[i].p[2]*1e-4 : (depth_fix ? near_raster_depth(poly.depth_plane,f.g,x16/65536.0,y16/65536.0,v[i].p[2]) : v[i].p[2])*poly.depth_scale;
             if(f.trace) {trace_raster[i][0]=x16/65536.0;trace_raster[i][1]=y16/65536.0;trace_raster[i][2]=v[i].p[2];trace_raster[i][3]=painter?-v[i].p[2]:depth;}
-            if(f.nv_glow || poly.clut_bank) {
+            // D53I: the depth mode and the texture bank are independent: a
+            // second-bank face that tests depth only still samples the second
+            // bank (it once fell back to retail VRAM at the same coordinates).
+            const uint32_t depth_mode=poly.depth_only?2u:(poly.depth_test_only || vm_test_only || prop_test_only)?1u:0u;
+            const uint32_t bank=(f.borrowed || poly.foreign)?PSX_MOD_HOST_BANK:0u;
+            if(f.nv_glow || poly.clut_bank || (bank && depth_mode)) {
                 // D08A44: the same modes as below, plus the night-vision remap;
                 // D08A46: plus a key card's palette from the second bank.
-                const uint32_t mode=(poly.depth_only?2u:(poly.depth_test_only || vm_test_only || prop_test_only)?1u:(f.borrowed || poly.foreign)?PSX_MOD_HOST_BANK:0u)|
+                const uint32_t mode=depth_mode|bank|
                     (f.nv_glow?PSX_MOD_HOST_REMAP:0u)|(poly.clut_bank?PSX_MOD_HOST_CLUT_BANK:0u);
                 psx_mod_gpu_host_vertex_mode(addr,word,x16,y16,(float)v[i].p[2],poly.textured?(float)std::clamp(v[i].uv[0],0.0,255.0):-1.0f,poly.textured?(float)std::clamp(v[i].uv[1],0.0,255.0):-1.0f,(float)(painter?-v[i].p[2]:depth),(float)f.coverage,mode);
             } else

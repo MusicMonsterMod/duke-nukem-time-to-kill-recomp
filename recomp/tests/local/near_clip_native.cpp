@@ -7,6 +7,7 @@ extern "C" void pgxp_invalidate_all(void) {++precision_timeline_invalidations;}
 extern "C" {int g_pgxp_mesh_active=0;}
 // D11B near-clip math: GTE-exact projection, safety classification and DPCS.
 #include "near_clip.h"
+#include "security_monitor.h"
 extern "C" int pgxp_mesh_geometry(void) {const char* s=std::getenv("DNTTK_GEOMETRY_PRECISION");return s && std::string_view(s)=="corrected";}
 extern "C" int pgxp_mesh_textures(void) {const char* s=std::getenv("DNTTK_TEXTURE_PRECISION");return s && std::string_view(s)=="corrected";}
 extern "C" void pgxp_mesh_register_boundary(void) {}
@@ -64,7 +65,8 @@ int observed_test_only=0;
 int observed_depth_only=0;
 extern "C" int psx_mod_gpu_host_vertex_depth_only(uint32_t a,uint32_t w,int32_t x,int32_t y,float z,float u,float v,float d,float coverage){++observed_depth_only;return psx_mod_gpu_host_vertex_coverage(a,w,x,y,z,u,v,d,coverage);}
 extern "C" int psx_mod_gpu_host_vertex_test_only(uint32_t a,uint32_t w,int32_t x,int32_t y,float z,float u,float v,float d,float coverage){++observed_test_only;return psx_mod_gpu_host_vertex_coverage(a,w,x,y,z,u,v,d,coverage);}
-extern "C" int psx_mod_gpu_host_vertex_foreign(uint32_t a,uint32_t w,int32_t x,int32_t y,float z,float u,float v,float d,float coverage){return psx_mod_gpu_host_vertex_coverage(a,w,x,y,z,u,v,d,coverage);}
+static int observed_foreign=0;
+extern "C" int psx_mod_gpu_host_vertex_foreign(uint32_t a,uint32_t w,int32_t x,int32_t y,float z,float u,float v,float d,float coverage){++observed_foreign;return psx_mod_gpu_host_vertex_coverage(a,w,x,y,z,u,v,d,coverage);}
 // D08A44: the explicit mode call (night-vision creatures).
 static bool test_glow=false;
 static int observed_remap=0,observed_mode_other=0;
@@ -284,7 +286,13 @@ static void packet_contracts(const char* executable) {
         auto prop_object=[&](CPUState& c,uint32_t object) {
             c.gpr[18]=object;word(0x800d2660,0x80190000);word(object+0x2c,3);word(0x80190000+28*3,0);
         };
-        for(bool semi:{false,true}) {
+        // D17BX: a static prop's own translucent face tests the scene's depth
+        // without writing it. D53I: the security TV (a host copy drawn from the
+        // second bank) keeps painter order for its glow ring, and every TV face,
+        // the ring too, samples the second bank.
+        for(int tv=0;tv<2;++tv) for(bool semi:{false,true}) {
+            ttk::security_tv_copy=tv?mesh:0;ttk::security_tv_copy_end=tv?mesh+0x200:0;
+            const int test_only0=observed_test_only,foreign0=observed_foreign,other0=observed_mode_other;
             auto c=reset();c.gpr[31]=0x80032288;prop_object(c,semi?0x80180060u:0x80180000u);
             psx_mod_write_byte(mesh+6,6);word(mesh+0x10,verts);word(mesh+0x14,list);
             for(int face=0;face<2;++face) {
@@ -298,9 +306,15 @@ static void packet_contracts(const char* executable) {
             }
             word(list,0x00020024);word(list+36,0xff);
             observed_hook(&c,0x80010000);assert(host_vertices==6);
-            for(unsigned i=0;i<2048;++i) assert((head(i)!=0)==(i==156 || i==162));
-            for(unsigned i=0;i<6;++i) assert(semi && i>=3 ? host_corners[i].depth<0 : host_corners[i].depth>0);
+            // D53: the TV's ring takes the slot just nearer than its nearest opaque face.
+            const unsigned far_slot=semi && tv?155:162;
+            for(unsigned i=0;i<2048;++i) assert((head(i)!=0)==(i==156 || i==far_slot));
+            for(unsigned i=0;i<6;++i) assert(semi && i>=3 && tv ? host_corners[i].depth<0 : host_corners[i].depth>0);
+            assert(observed_test_only-test_only0==(semi && !tv?3:0));
+            assert(observed_foreign-foreign0==(tv?6:0) && observed_mode_other==other0);
         }
+        ttk::security_tv_copy=ttk::security_tv_copy_end=0;
+        std::puts("PASS: D17BX prop translucent faces test depth; D53I the TV's ring keeps painter order and the second bank");
         // D08A44: the same faces drawn for a glowing creature: every host
         // vertex goes through the mode call with the remap bit and the depth
         // mode it had (opaque faces: test and write, no bank); others never.

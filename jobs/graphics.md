@@ -4849,7 +4849,7 @@ camera view; a smaller feed redraw.
 
 ### D53I - Security monitors flicker (UI slot 12)
 
-**Status: Todo (user report 2026-12-09; filed, not started). Dependencies: D53 and D53A (Done); related D53D, D53H.**
+**Status: Done (user-accepted 2026-12-09). Dependencies: D53 and D53A (Done); related D53D, D53H, D17BX.**
 
 The user reported the security monitors flickering, a serious bug that ruins
 their presentation. Reproduction: the user's UI slot 12 save (file slot 11,
@@ -4863,6 +4863,48 @@ draw-order or redraw-worker fault) and its owner (D53/D53A/D53H code or the
 renderer); fix the cause, not with a fade or a clamp. Confirm on the real
 display; offscreen llvmpipe can show its own artifacts. Matched before/after
 captures for the README.
+
+Work log, 2026-12-09 (Needs playtest). Lab `recomp/analysis/d53i/`
+(local; private copy of the slot 12 savestate, player files hash-checked by
+every run; offscreen, real GPU, the player's profile).
+
+- Reproduced: at FRAME RATE AUTO the bezels of the left and middle TVs
+  alternated between a warm light frame and the dark gray atlas bezel, about
+  13,000 TV pixels changing between consecutive presents. Steady at FRAME
+  RATE ORIGINAL (live frames only), flickering at 60 and with render threads
+  off; not the D53A feed (`DNTTK_SECURITY_FEED=0`), not D17BY
+  (`DNTTK_PROP_BASE_CONTACT=0`), not dynamic lighting.
+- Cause: D17BX (2026-12-08) makes a static prop's own translucent faces test
+  the scene's depth. The TV copy is drawn by the static prop loop, and the
+  rule checked only `poly.foreign`, not `f.borrowed`, so it also took the
+  TV's glow ring (revision 7). The test-only depth mode then replaced the
+  second-bank flag in `near_clip.cpp`, so the ring sampled retail VRAM at its
+  atlas coordinates. That VRAM differs between live frames and the redraw
+  workers' images: a bright smear in one, nothing in the other. With
+  `DNTTK_PROP_TRANSLUCENT_DEPTH=0` the picture was steady and correct.
+- Fix (`near_clip.cpp`): D17BX's rule skips host copies drawn from the second
+  bank (`!f.borrowed`), as its note intended, so the ring keeps D53's slot
+  rule; and the depth mode and the second-bank flag are now independent (a
+  second-bank face with a depth mode goes through the mode call with both),
+  so no such face can fall back to retail VRAM again. The game's own props
+  (D17BX's vats) are unchanged.
+- Evidence: after the fix, at most 47 TV pixels change between presents over
+  40 frames (the screen's own flicker) at AUTO, 60, ORIGINAL and with render
+  threads off; first and third person steady; the TTK look steady; the TV
+  region matches the D17BX-off picture pixel for pixel. Before/after:
+  `research/before-after/D53I/` (local).
+- Tests: `ttk-near-test` updated. Its static-prop contract still expected
+  painter order (it had failed since D17BX). It now checks D17BX test-only
+  depth for a prop and, for the TV copy, painter order, the ring's slot and
+  the second bank on every face. It fails with the fix removed. Python 336
+  OK. `ttk-controls-test` does not link on the clean tree either (undefined
+  `level_travel`, `input_cheat_warp`, `input_interact_owns_cross`); unrelated.
+- Limits: not checked on the real display; the scripted walk did not reach a
+  TV, so the after-view feed was not exercised in this lab (its screen face
+  is opaque and never took D17BX's rule).
+
+Closed out 2026-12-09: user accepted. Done.
+
 ### D17BU - Challenge 1: see-through strip over an area
 
 **Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: D17BR (level geometry guide, note 617).**

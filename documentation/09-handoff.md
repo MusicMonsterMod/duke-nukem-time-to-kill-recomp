@@ -1,6 +1,10 @@
 # Next-session handoff
 
 
+## 2026-12-09 - Closed out: D53I (security monitors flicker)
+
+User accepted. Done. Modernized, Polymorph. The Duke 3D TVs' bezels flickered between live frames and redraws: D17BX's prop translucent depth took the TV's glow ring (a second-bank host copy) and its test-only mode dropped the second-bank flag, so the ring sampled retail VRAM. `near_clip.cpp`: D17BX skips borrowed (second-bank) meshes, and depth mode and bank are independent. Offscreen at AUTO/60/ORIGINAL steady (13,000 changing TV pixels per present before, 47 after). `ttk-near-test` updated.
+
 ## 2026-12-09 - Closed out: D71 (wall humping)
 
 User accepted. Done. Modernized: E where nothing can be used keeps the weapon up and Duke moving, as in Duke 3D; against a plain wall in front, the grunt `0x200c` once per press. A fresh E on the ground asks the game's finder, every placed object near Duke (all collision boxes, ladder panels included, from the complete room lists; fail safe) and rays along his heading first (`recomp/src/ttk/wall_press.inc`); objects, ledges, ladders, poles, wall tops and doors keep the old E path, and held E rechecks so a run-up grab or a ledge still climbs. On/off sweep of levels 0 and 1: 458 armed trials with identical grabs, uses and mantles once repeated; levels 2-13 not swept. `atlas.Game` now ends the game's process group on close. D53I (security monitors flicker) filed.

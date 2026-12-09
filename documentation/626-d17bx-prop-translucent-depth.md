@@ -49,3 +49,12 @@ Code: `recomp/src/ttk/near_clip.cpp` (Frame `static_prop`,
   0.15% of pixels differ on 21 levels; the rest (1.5-4%) differ only in the
   held weapon's idle sway and level 12's animated floor, which change
   between captures. No surface appears or disappears.
+
+## Follow-up: D53I (2026-12-09)
+
+The rule also took the D53 security TV's glow ring: the TV copy is drawn by
+the static prop loop, and the rule checked `poly.foreign` but not
+`f.borrowed`. The test-only mode then replaced the second-bank flag, so the
+ring sampled retail VRAM and the bezels flickered between live frames and
+redraws. The rule now skips borrowed meshes, and a second-bank face keeps
+the bank with any depth mode. See [D53I](../jobs/graphics.md#d53i---security-monitors-flicker-ui-slot-12).

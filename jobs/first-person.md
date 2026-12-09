@@ -3353,6 +3353,59 @@ the D35I3 recipe applied to the way off.
 Before/after frames kept locally in `research/before-after/D35I5/`. The pole
 and chain top exit 196 remains unreproduced live.
 
+### D35I6 - Wall climb legs looking down (MINER 69ER room 40)
+
+**Status: Todo (backlog; researched 2026-12-09, not started). Dependencies: D35I2 (the new wall climb), D36J5 (first-person legs, hip clearance).**
+
+On MINER 69ER (level index 2, `goto 2 at -36773 5597 34636 face 5`;
+landmark line `NAME 2 -36773 5597 34636 5`), room 40: on the climbing wall,
+looking down in first person shows Duke's legs disembodied, the defect
+D36J5 revision 5 fixed for ladders long ago. The user reported that the
+medieval climbing walls do not show it, and wants the legs presented as
+well as they are in Duke's other costumes and on other climbs.
+
+Research (2026-12-09, code and notes only; nothing run yet):
+
+- Level index 2 is MINER 69ER, Old West (note 628), so Duke wears the
+  cowboy costume here. Notes 623 and 627 call this wall a medieval one;
+  that label is wrong (the D35I3 and D35I5 timings were measured on this
+  wall, in the cowboy costume, without a look at the legs).
+- `recomp/src/ttk/first_person.inc`: the wall owns the first-person view
+  (`first_person_wall`, the climbed object's flags `(flags&0x700)==0x100`,
+  mode 3, animations 147, 148, 155 and 197-211). Climbing owners always
+  draw the legs; `first_person_legs_matrix` gives every owner 48 units of
+  setback, ledge hangs 88 more (D36H9), and only the ladder owner and
+  surface swimming the computed hip clearance (`leg_hip_clearance`, D36J5
+  r5, D14G1). The wall owner gets no hip clearance, and the climb eye sits
+  over Duke's root with no setback.
+- Nothing in that path depends on the costume; the cowboy model orders its
+  joints differently and has its own leg meshes, checked by unit tests
+  only, never visually while looking down.
+
+Hypotheses, most likely first, with the measurement that settles each:
+
+1. The cowboy legs rise higher above the hips and walls have no clearance:
+   compare `leg_hip_l` and `leg_hip_clearance` (present trace) looking down
+   here against a RESISTANCE IS FEUDAL wall (level 7) in the medieval
+   costume.
+2. This wall runs another clip family: note 623 records the level 2 catch
+   without the 155 grab. A ladder-family hang (207-211) leaves the D35I2
+   pose and swings the hips forward, the D36J5 r5 case without its
+   clearance: log `player+0x60` and `DNTTK_WALL_TRACE=1` while looking down.
+3. The wall's geometry holds the root nearer the panel than on level 7, so
+   the hips come into view: compare root-to-wall distance and hip position
+   relative to the eye at both walls.
+4. Another owner takes over (flags not exactly 0x100, an animation outside
+   the ranges): log the climbed object's flags and the first-person owner.
+
+Likely direction: give the wall owner the hip clearance the ladder owner
+has (`first_person_legs_matrix`), with the margin the costume needs, as
+D14G1 did for swimming; verify in every costume (modern, cowboy, medieval,
+and the rest) on walls, ladders and hangs, never only this spot. Modernized
+only; Vanilla unchanged. Acceptance: looking down on this wall and on
+every other climbing wall, the legs present as on ladders (no open hip
+tops, no floating legs), in every costume; give the user a `goto` line.
+
 ### D36S - First person drops to third person when a climb hits a corner
 
 **Status: Done, user-accepted 2026-12-06 (note 232). Dependencies: D36H5

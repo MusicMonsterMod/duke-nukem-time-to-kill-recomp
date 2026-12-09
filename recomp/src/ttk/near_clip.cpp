@@ -447,6 +447,7 @@ struct Poly {
     bool foreign=false; // D41L: textured from the second bank (prop flames and glows)
     bool clut_bank=false; // D08A46: texels from VRAM, palette (clut) from the second bank
     bool shade=false;   // D41S: a planar model shadow: translucent, yet depth-tested and written
+    bool base=false;    // D17BY: lies on its prop's own bottom plane (base_vertices)
     bool actor;
     // Shared source depth for world polygons and coplanar prop groups.
     double key_z;
@@ -480,6 +481,8 @@ struct Frame {
     bool trace=false;uint64_t trace_call=0;uint32_t mesh=0,instance=0,caller=0;
     // D17BI: a static prop whose vertices all lie on one plane (flat_mesh).
     bool flat_prop=false;
+    // D17BY: per vertex, on the prop's bottom plane (base_vertices; empty: none).
+    std::vector<uint8_t> base;
     int glow_slot=-1;   // D56B: the ordering slot a power-up coin's glow takes (just nearer than the coin)
     double coverage=1.0;
     bool far=false; // scene mesh with every vertex at least far_z away
@@ -1463,7 +1466,7 @@ template<class Shape> void draw_shape(Frame& f,const Poly& poly) {
     if(warped) local.depth_plane={};
     if(f.object && !poly.actor && !f.viewmodel) {
         auto& p=local.depth_plane;
-        p.d-=prop_contact_shift(p.d,poly.phone_back,f.flat_prop);
+        p.d-=prop_contact_shift(p.d,poly.phone_back,f.flat_prop || poly.base);
     }
     // D17W: push a face the original paints over slightly behind its plane
     // (about 0.8 units at 3400), so the depth test keeps the original's winner.
@@ -1547,7 +1550,7 @@ bool front_facing(const Frame& f,const Poly& poly,uint32_t flags,bool second_tri
 // the near path takes it over. DNTTK_SCENE_PROP_CONTACT=0 (developer)
 // gives prop packets exact depth for comparison.
 bool scene_depth() {static const bool v=env_int("DNTTK_SCENE_DEPTH",1,0,1)!=0;return v;}
-struct SceneDepthMesh { bool live=false,prop=false,phone=false,flat=false;uint32_t cursor=0;std::vector<NearProjected> verts;std::vector<std::pair<uint32_t,uint16_t>> keys; };
+struct SceneDepthMesh { bool live=false,prop=false,phone=false,flat=false;uint32_t cursor=0;std::vector<NearProjected> verts;std::vector<uint8_t> base;std::vector<std::pair<uint32_t,uint16_t>> keys; };
 SceneDepthMesh scene_pending;
 void scene_depth_cancel() {scene_pending.live=false;}
 uint64_t scene_depth_meshes,scene_depth_packets,scene_depth_ambiguous,scene_depth_wraps,scene_depth_polygons,scene_depth_unmatched,scene_depth_breaks;
@@ -1594,7 +1597,9 @@ void scene_depth_flush() {
             if(quad) {const double* q=verts[index[2]].view;warped=std::abs(plane.n[0]*q[0]+plane.n[1]*q[1]+plane.n[2]*q[2]-plane.d)>1e-5;}
             const bool phone_back=scene_pending.phone && quad && textured && !gouraud &&
                 index[0]==0 && index[1]==4 && index[2]==2 && index[3]==6;
-            if(!warped && std::abs(plane.d)>1e-9) scale=1-prop_contact_shift(plane.d,phone_back,scene_pending.flat)/plane.d;
+            bool base=!scene_pending.base.empty();
+            for(unsigned k=0;k<corners && base;++k) base=scene_pending.base[index[k]];
+            if(!warped && std::abs(plane.d)>1e-9) scale=1-prop_contact_shift(plane.d,phone_back,scene_pending.flat || base)/plane.d;
         }
         for(unsigned k=0;k<corners;++k) {
             const NearProjected& v=verts[index[k]];
@@ -1612,7 +1617,7 @@ void scene_depth_begin(const Frame& f,bool prop=false,bool phone=false) {
     if(!scene_depth() || !input_modernized()) return;
     auto& m=scene_pending;
     static const bool prop_contact=env_int("DNTTK_SCENE_PROP_CONTACT",1,0,1)!=0;
-    m.verts=f.verts;m.keys.clear();m.prop=prop && prop_contact;m.phone=phone;m.flat=f.flat_prop;
+    m.verts=f.verts;m.keys.clear();m.prop=prop && prop_contact;m.phone=phone;m.flat=f.flat_prop;m.base=f.base;
     for(size_t i=0;i<f.verts.size();++i)
         if(f.verts[i].safe && f.verts[i].view[2]>16) m.keys.push_back({f.verts[i].sxy,(uint16_t)i});
     std::sort(m.keys.begin(),m.keys.end());
@@ -3329,6 +3334,19 @@ void object_null_poison(CPUState* cpu,uint32_t mesh) {
 uint64_t hidden_objects=0;   // D23AK: objects a hidden live frame did not emit
 // D17BI: every vertex of the mesh (model space, exact integers) within half a
 // unit of the plane of its first three non-collinear vertices.
+// D17BY: the vertices on a prop's bottom plane, the largest model y (y grows
+// down), within half a unit; at least three, or none. A face whose corners
+// are all marked lies on whatever the prop stands on.
+bool base_vertices(uint32_t vertices,unsigned count,std::vector<uint8_t>& base) {
+    base.clear();
+    if(count<4 || count>256) return false;
+    int bottom=INT32_MIN;
+    for(unsigned i=0;i<count;++i) bottom=std::max(bottom,(int)(int16_t)(psx_mod_read_word(vertices+8*i)>>16));
+    base.resize(count);unsigned on=0;
+    for(unsigned i=0;i<count;++i) on+=base[i]=(int)(int16_t)(psx_mod_read_word(vertices+8*i)>>16)==bottom;
+    if(on<3) base.clear();
+    return !base.empty();
+}
 bool flat_mesh(uint32_t vertices,unsigned count) {
     if(count<3 || count>256) return false;
     int64_t v[256][3];
@@ -3499,6 +3517,13 @@ void object(CPUState* cpu) {
     }
     // D17BI: flat props take the decal allowance (prop_contact_shift).
     f.flat_prop=f.scene && !actor && !body && flat_mesh(vertices,count);
+    // D17BY: a prop's base faces (the bird cage's floor on its crate in
+    // MINER 69ER) are decals on what it stands on, like a flat prop: both
+    // props took the same allowance, the floor tied with the crate top and
+    // the depth test picked by rounding as the view moved. The original
+    // paints the cage after the crate. Developer DNTTK_PROP_BASE_CONTACT=0.
+    static const bool base_contact=env_int("DNTTK_PROP_BASE_CONTACT",1,0,1)!=0;
+    if(!(base_contact && f.scene && !actor && !body && !f.flat_prop && base_vertices(vertices,count,f.base))) f.base.clear();
     bool forced=(unified() && f.scene) || f.borrowed;
     // D23AR: a model only a few pixels across on screen (a far enemy, a
     // sleeping stand-in at the end of a tunnel, whose limbs are 1-2 pixels)
@@ -3686,6 +3711,7 @@ void object(CPUState* cpu) {
         p.two_sided|=(bits&1)!=0;
         p.textured=textured;p.bias=((bits&8)?1:0)-((bits&4)?1:0);
         p.command=(textured?0x34000000u:0x30000000u)|((bits&0x10)<<21)|command_bits;
+        if(!f.base.empty()) {p.base=true;for(unsigned j=0;j<p.count;++j) p.base=p.base && f.base[p.idx[j]];}
         p.phone_back=phone && type==0x2c && word==0x06020400u &&
             !(p.command&0x02000000u);
         // D17AH diagnostic: keep each sky face's native AVSZ ordering key.

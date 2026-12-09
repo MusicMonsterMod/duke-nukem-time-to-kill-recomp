@@ -5037,3 +5037,34 @@ video: `research/screencaps/Video_2026-12-08_00-31-40.mp4`.
   Note 626.
 
 **2026-12-08 - accepted.** User accepted (D17BW and D17BX).
+
+### D17BY - LEVEL 2: bird cage floor flickers (room 26)
+
+**Status: Done (user-accepted 2026-12-09; note 629). Dependencies: D17BI (flat props, note 522).**
+
+On MINER 69ER (level index 2) room 26 at -4599 -282 42590, facing 213
+(landmark line `NAME 2 -4599 -282 42590 213`): the bottom of the canary's
+bird cage on its crate flickers. Wanted: a steady cage floor.
+
+**2026-12-09 - fix (Needs playtest).**
+
+- Identified with a near-clip primitive trace at the view: the cage
+  (mesh `0x801298a8`, static prop instance `0x801cd824`, 50 vertices) and
+  the crate under it (mesh `0x80122b5c`) are both static props. The cage's
+  floor is a hexagon of four opaque triangles on vertices 21-26, all six
+  within 0.1 unit of the crate's top plane. Both props take the same
+  2-unit contact allowance (D17D), so the floor tied with the crate top
+  and the depth test picked by rounding as the view moved: frame to frame
+  the floor showed as the cage's dark plate or as the crate's wood. The
+  original's ordering table paints the cage after the crate. The D17BI
+  flat-prop rule did not apply: the cage is not flat.
+- Fix (Modernized, game-wide): a prop's base faces, every corner on the
+  mesh's bottom plane (its largest model y, exact integers), take the
+  decal allowance flat props have (4 units), so they win over whatever the
+  prop stands on by 2 units, and anything nearer still hides them. Host
+  pieces and scene-depth packets share the rule (D17AL). Only depth
+  moves: corners, UVs and ordering unchanged. No per-level data.
+  `DNTTK_PROP_BASE_CONTACT=0` (developer) restores the plain rule. Classic
+  shares the near path; Vanilla never reaches it. Note 629.
+
+**2026-12-09 - accepted.** User accepted. Done.

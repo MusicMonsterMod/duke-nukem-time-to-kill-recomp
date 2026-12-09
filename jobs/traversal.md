@@ -5525,3 +5525,45 @@ Scope: Modernized, game-wide (the clips, not a level). Vanilla unchanged.
     the pig cop there hitting a god-mode Duke; not established.
 - **2026-12-09 - closed out.** User accepted. Done.
 
+
+### D08Z15 - Held-Space bunny hop works the same in shallow water
+
+**Status: Done (user-accepted 2026-12-09). Dependencies: D08Z11 (held jump repeats), D08AC (grounded water, SWIMMING MODERN), D08Z3 (modern landing).**
+
+The user reported that the held-Space bunny hop (D08Z11) does not behave as it
+does on dry ground when Duke runs through shallow water. It should be the same:
+Duke jumps again as soon as he lands while Space stays held.
+
+Test spot: LEVEL00 room 22, landmark `0 25861 -6013 41097 271` (shallow water).
+
+Research, 2026-12-09 (code reading only, not reproduced): `landing_rejump`
+(`recomp/src/ttk/landing.inc`) returns at once whenever
+`shallow_land_water_early()` is true, so in any grounded water the held jump
+falls back to the original run continuation 78 and its 0.3 s pause. The D08Z3
+landing recovery beside it already runs in shallow water when SWIMMING MODERN
+owns it (`shallow_land_water_early() && !grounded_water_modern()`), and
+`grounded_water_gait` already maps the wade gaits 80/81 onto the land gaits
+there. Suspected fix: the same condition in `landing_rejump`. Unverified: the
+landing in that band may not pass through 78 at all (the D08AC/D08AE flight and
+dispatcher patches, a wade 80/81 landing), so measure first.
+
+Scope: reproduce at the test spot with the player's real held input (W+Space,
+Shift+W+Space, MANUAL jump, modern landing) using the D08Z11 probe
+(`recomp/analysis/d08z11/hold.py`, `GOTO`), compare the land-to-takeoff gap
+with dry ground nearby, then make the shallow-water chain match. Deep water,
+swimming, SWIMMING ORIGINAL and Vanilla stay unchanged; no mid-air jumps.
+Acceptance: held Space bunny hops through the test spot's water the same as on
+dry ground in the user's playtest.
+
+Work log, 2026-12-09: reproduced at the test spot with the D08Z11 probe
+(MANUAL jump, modern landing, held keys, offscreen). Each landing went
+through 78 and waited for it to end: 18-19 fields from touch-down to the next
+takeoff with W+Space and with Shift+W+Space, and the re-jump never fired.
+Change (`landing.inc` `landing_rejump`): it now bails in shallow water only
+when SWIMMING MODERN does not own it, the same condition as the landing
+recovery. After: 2-3 fields with both key sets (78, then the running jump
+104), as on dry ground. SWIMMING ORIGINAL is untouched by construction (its
+own wade jump re-jumps in 1-2 fields there); one tap with W held gives one
+jump and the run. Deep water, swimming and Vanilla do not reach this path.
+Probe results: `recomp/analysis/d08z11/d08z15-*.json`.
+- **2026-12-09 - closed out.** User accepted. Done.

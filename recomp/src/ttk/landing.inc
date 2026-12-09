@@ -53,6 +53,8 @@ static bool landing_recover(CPUState* cpu,uint32_t ra,const InputFrame& f) {
 // the held jump counts as a press, so the original run handler launches its
 // running jump at once instead of 0.3 s later. Taps, the touch-down update
 // itself, the landing choice and sound stay original.
+// D08Z15: shallow water owned by SWIMMING MODERN (D08AC, land gaits in
+// grounded water) re-jumps the same; SWIMMING ORIGINAL keeps its wade.
 static unsigned landing_rejumps;
 static bool landing_rejump(CPUState* cpu,uint32_t ra,const InputFrame& f) {
     if(cpu->gpr[4]!=player || ra!=0x8004b634 || !landing_modern() || !manual_jump() ||
@@ -62,7 +64,7 @@ static bool landing_rejump(CPUState* cpu,uint32_t ra,const InputFrame& f) {
        f.held[crouch] || f.held[original_aim] ||
        (psx_mod_read_word(player)&0x20002) || (psx_mod_read_word(player+0x224)&0x202002c1) ||
        psx_mod_read_word(camera+0xa4)!=player || psx_mod_read_word(player+0x7d4)!=camera ||
-       shallow_land_water_early() || !player_identity_ready())return false;
+       (shallow_land_water_early() && !grounded_water_modern()) || !player_identity_ready())return false;
     const bool held=input_rejump_held();
     if(!held && !input_jump_pending())return false;
     const unsigned next=76;

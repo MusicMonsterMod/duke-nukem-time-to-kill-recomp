@@ -1,6 +1,10 @@
 # Current status - 2026-10-04
 
 
+## 2026-12-09 - Closed out: D08Z15 (bunny hop in shallow water)
+
+User accepted. Done. Modernized, MANUAL jump, SWIMMING MODERN. The D08Z11 held-Space re-jump returned in any grounded water, so each landing in shallow water waited out the run continuation 78 (0.3 s). `landing.inc` `landing_rejump` now bails only when SWIMMING MODERN does not own the water, as the D08Z3 landing recovery does. LEVEL00 room 22 water: 18-19 fields from touch-down to takeoff -> 2-3, as on dry ground; taps and SWIMMING ORIGINAL unchanged.
+
 ## 2026-12-09 - Closed out: D53I (security monitors flicker)
 
 User accepted. Done. Modernized, Polymorph. The Duke 3D TVs' bezels flickered between live frames and redraws: D17BX's prop translucent depth took the TV's glow ring (a second-bank host copy) and its test-only mode dropped the second-bank flag, so the ring sampled retail VRAM. `near_clip.cpp`: D17BX skips borrowed (second-bank) meshes, and depth mode and bank are independent. Offscreen at AUTO/60/ORIGINAL steady (13,000 changing TV pixels per present before, 47 after). `ttk-near-test` updated.

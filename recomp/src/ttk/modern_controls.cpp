@@ -1688,8 +1688,8 @@ static void hook_body(CPUState* cpu, uint32_t address) {
     if(address==0x8006276c || address==0x80062b48 || address==0x8002ffec) {draw_distance_apply(cpu,address,ra);if(address==0x8002ffec) pole_visibility_draw(cpu,ra);return;}
     if(address==0x80076330) {apartment_switch_query(cpu);mirror_use_query(cpu);return;}
     if(address==0x80081a48) {valve_key_closed(cpu);pickup_flash_begin();pickup_select_begin(cpu);steroids_pickup(cpu);apartment_pickup(cpu);return;}
-    if(address==0x80051cf0) {sidearm_obstacle_action(cpu,ra);push_obstacle_action(cpu,ra);return;}
-    if(address==0x80051890) {push_idle_action(cpu,ra);door_click_action(cpu,ra);jewel_device_action(cpu);crystal_order_action(cpu);opened_lock_action(cpu);return;}
+    if(address==0x80051cf0) {fire_cross_obstacle_refuse(cpu,ra);sidearm_obstacle_action(cpu,ra);push_obstacle_action(cpu,ra);return;}
+    if(address==0x80051890) {fire_cross_restore();push_idle_action(cpu,ra);door_click_action(cpu,ra);jewel_device_action(cpu);crystal_order_action(cpu);opened_lock_action(cpu);return;}
     if(address==0x800455bc) {
         swim_plunge_begin(cpu);
         // D08O1: the ground weapon-selection point (0x80058120) is not reached
@@ -2082,6 +2082,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
         if (cpu->gpr[4]==player && ra==0x80041c44) {
             door_fire_window_end(); // D08J9: before anything reads the use state
             sidearm_loan_close(); // D08Z8: the weapon back before anything reads it
+            fire_cross_restore(); // D08Z13
             god_mode_update(); // after this update's mode-10 fuel drain, before the HUD
             jet_post_update(cpu);
             bio_mask_boundary(true);

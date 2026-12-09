@@ -188,6 +188,9 @@ bool input_airborne_reach_held();
 // D08T1: Grab / Manipulate is requesting or holding a pushable object, so any
 // captured Cross is the grab's own, never E's interaction/mantle.
 bool input_push_grab_owns_cross();
+// D08Z13: E (held, pending, pulsed or a ladder leap) is asking for Cross, the
+// only input that may start a walked mantle in Modernized.
+bool input_interact_owns_cross();
 uint16_t input_pad();
 // D19: the menu screens (game_menu.cpp) register their key handler here.
 struct MenuKeys;

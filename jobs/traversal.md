@@ -5362,3 +5362,72 @@ jumps) and measure Duke's horizontal speed through each landing, with and
 without steroids; find where speed is lost (the landing recovery, a speed cap
 on the ground frame, the steroid speed applied late after landing) and keep
 the momentum without moving hits or speeding animations.
+
+### D08Z13 - Jumping onto objects feels different, and kicking into a minecart mantles it
+
+**Status: Done (user-accepted 2026-12-09). Dependencies: D08X (hold-E ledge grab), D08Y (jump-mantle), D08Z8 (mantle with held fire), D08A57 (the Boot's footprint).**
+
+Report: in the user's UI slot 12 (copied privately to
+`research/savestates/d08z13/`), with the Boot selected and left click held
+(kicking constantly), walking forward with W into the minecart draws the
+pistol and Duke mantles the cart. Mantles are E only (D08T1): fire must
+never start one. Jumping onto and over the minecart also feels off compared
+with jumping onto level geometry, the same feeling as jumping over the bed in
+LEVEL00 room 8 (`NAME 0 9529 -11771 8196 242`).
+
+Scope: find what starts the mantle from the kick, and the code path that
+treats jumps onto objects (props, carts, beds) differently from jumps onto
+level geometry; make jumping, control and mantling on objects behave like
+they do on geometry, game-wide, in Modernized. Vanilla unchanged.
+
+#### Work log
+
+- **2026-12-09 - mantles on E only; the jump from contact is the walking
+  jump (Needs playtest).**
+  - Cause of the mantle: the walk / run handlers call the obstacle action
+    `0x80051cf0` while Duke walks into something, and it climbs on any Cross
+    this update (action word bit 0, a press history: bit 1 is the previous
+    update). Held fire is Cross. With a gun drawn its upper pose (table
+    `0x800c2824` bit 8) makes the original refuse, but the Boot leaves the
+    upper on the legs, so kicking into the cart started mantle 136 and D08J8
+    drew the sidearm for the climb. Cross cannot simply be hidden from the
+    call: on return the walk handler (`0x80052bd4`) calls the Action
+    `0x80051890` on the same Cross, which is the kick or the shot (hiding it
+    stopped the Desert Eagle firing while walking into the cart).
+  - Fix (`sidearm_mantle.inc`, Modernized captured play): a Cross that E did
+    not ask for (`input_interact_owns_cross()`: E held, pending, pulsed or a
+    ladder leap) meets a weapon-owned upper pose (5, the sidearm's ready
+    pose) lent for that call only, so the original refuses its own way; the
+    real upper is put back at the Action's entry, else at the fire request
+    entry or the next player update. Lab on the slot copy: Boot + fire + W
+    into the cart, no mantle, the kicks land on it; Desert Eagle + fire + W,
+    no mantle, 10 shots in 90 frames; W + E mantles; W + E + fire mantles
+    with the sidearm firing (D08Z8).
+  - The jump: walking into the cart, the bed or a ledge stops Duke in 63, and
+    W + Space then takes the original standing jump 97 (the blocked takeoff
+    path of the apartment bed fix in `terrain.inc`): a launch of -9268,
+    straight up until the feet clear the top, then 98 with the standing
+    jump's 2733. From a step away the same keys give the walking jump 98
+    (-5445, 6015). Measured: over the bed from contact more than 70 fields in
+    the air, floating past it; from a step away 37, landing on it. Geometry
+    ledges behave the same; objects come up more often because Duke is often
+    walked up against them. Under the mine's 1779-unit ceiling the high jump
+    also bumps the roof. The user chose the same jump as walking.
+  - Fix (`terrain.inc`): where the walking jump reaches the top (448 or less,
+    measured: its tucked legs lift the feet about 560; in the 97 pose the same
+    arc reaches only about 385, which is why the jump becomes 98 at once), the
+    blocked takeoff becomes the original walking jump at its first airborne
+    update (`0x8003e2d0(98)`, its pose, its launch speed less the update
+    already flown), held off the face with no steering until the feet clear
+    the top and the original forward check finds a surface, then on at the
+    walking jump's speed. Taller obstacles keep the high jump; at the release
+    the same initializer gives the walking jump's speed (6016 for 2734),
+    running still builds toward running speed (D08Z6). Lab: bed from contact
+    lands on it after 39 fields (was 70+ and past it); a 442 rock ledge
+    (LEVEL 2, `goto 14912 3717 19000 0`) after 29 (was 47); the cart lands on
+    top 7 fields sooner and keeps its speed after the roof bump. Unchanged:
+    open-ground walking jumps, the walking approach to the bed, the neutral
+    standing jump, running at the cart.
+  - Remaining: the user's playtest (feel on the cart, the bed and ledges in
+    both views). Vanilla unchanged (both changes are Modernized only).
+- **2026-12-09 - closed out.** User accepted. Done.

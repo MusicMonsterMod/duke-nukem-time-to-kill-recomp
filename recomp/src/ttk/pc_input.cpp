@@ -753,6 +753,11 @@ void input_restore_served() {cancel_restore();}
 bool input_push_grab_owns_cross() {
     return modern && focused && captured && (push_request || push_latched);
 }
+bool input_interact_owns_cross() {
+    return modern && focused && captured && !push_latched && !push_request &&
+        (action_down(interact) || airborne_interact || interaction_pending || ladder_leap_active() ||
+         (interaction_pulse && sequence<=interaction_pulse));
+}
 bool input_take_swim_redraw() {
     if(!modern || !focused || !captured || !swim_redraw || sequence>swim_redraw) {swim_redraw=0;return false;}
     swim_redraw=0;return true;

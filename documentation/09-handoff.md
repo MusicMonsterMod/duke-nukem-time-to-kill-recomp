@@ -1,6 +1,10 @@
 # Next-session handoff
 
 
+## 2026-12-09 - Closed out: D08Z13 (mantles on E only; the jump from contact)
+
+Walking into a climbable object while attacking no longer mantles: held fire is Cross, which the walk obstacle action `0x80051cf0` climbs on, so a Cross that E did not ask for meets a weapon-owned upper pose lent for that call only (`sidearm_mantle.inc`); kicks and shots go on. Jumping while pressed against something used the high standing jump 97 with the standing jump's slow drift; where the walking jump reaches the top (448 or less) the blocked takeoff becomes the original walking jump 98, held off the face until the feet clear (`terrain.inc`), and taller obstacles go on at the walking jump's speed. Lab on the user's slot 12 copy (`research/savestates/d08z13/`), the LEVEL00 bed and a LEVEL 2 rock ledge; open-ground, walking-approach, neutral and running jumps unchanged; Vanilla unchanged. User accepted.
+
 ## 2026-12-09 - Closed out: D35I6 (wall climb legs) and D35I7 (arms in the fall off a wall)
 
 User accepted both. D35I6: looking down on a wall climb, only a thin sliver of the knees shows at the bottom edge, and the feet stay planted on the wall: the hips move back by the smallest clearance setback and each knee is re-solved on its own bend plane with the native lengths (two-bone IK in the draw; ankles and toes native; `DNTTK_FP_WALL_LEGS=rigid` for A/B). D35I7: after a drop off a wall the empty arms hung at the bottom of the view and the cowboy's open sleeve tops showed; the empty-arm lowering now keeps both shoulders 160 units below the picture (`DNTTK_FP_ARM_SHOULDER_MARGIN`), 0 extra when already clear. Both walls (MINER 69ER cowboy, RESISTANCE IS FEUDAL medieval); ladders, armed views and Vanilla unchanged.

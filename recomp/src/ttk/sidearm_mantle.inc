@@ -122,6 +122,39 @@ static void sidearm_loan_close() {
         }
     }
 }
+// D08Z13: mantles are E only (D08T1). The obstacle action climbs on any Cross
+// this tick, and held fire is Cross too: with the Boot selected (no weapon
+// pose to refuse it) walking into a climbable object while attacking started
+// a mantle, and D08J8 then drew the sidearm for it. Cross itself cannot be
+// hidden: after the call the walk handler (0x80052bd4) calls the Action
+// 0x80051890 on the same Cross, which is the kick or the shot. So the call is
+// refused the original's own way: a Cross that E did not ask for meets a
+// weapon-owned upper pose (table 0x800c2824 bit 8), lent for this call only
+// and put back at the Action's entry (next after the call), else at this
+// update's fire request entry or the next player update.
+static constexpr unsigned fire_refusal_pose=5;   // the sidearm's ready pose, bit 8 set
+static bool fire_upper_lent;
+static uint16_t fire_upper_saved;
+static unsigned fire_refusals;
+static void fire_cross_restore() {
+    if(!fire_upper_lent)return;
+    fire_upper_lent=false;
+    if(psx_mod_read_half(player+0x74)==fire_refusal_pose)psx_mod_write_half(player+0x74,fire_upper_saved);
+}
+static void fire_cross_obstacle_refuse(CPUState* cpu,uint32_t ra) {
+    fire_cross_restore();
+    if(cpu->gpr[4]!=player || (ra!=0x80052544 && ra!=0x8005349c && ra!=0x8005384c) ||
+       !input_modernized() || !input_snapshot(Context::Gameplay).active ||
+       input_interact_owns_cross() || !player_identity_ready())return;
+    const uint32_t word=door_action_word();
+    if(!word || !(psx_mod_read_word(word)&1u))return;          // no Cross: nothing to refuse
+    const unsigned upper=psx_mod_read_half(player+0x74);
+    if(upper<280 && (psx_mod_read_word(0x800c2824+4*upper)&8))return;   // the original refuses already
+    if(!(psx_mod_read_word(0x800c2824+4*fire_refusal_pose)&8))return;
+    fire_upper_saved=(uint16_t)upper;fire_upper_lent=true;
+    psx_mod_write_half(player+0x74,fire_refusal_pose);
+    ++fire_refusals;
+}
 // 0x80051cf0 entry from the walk / run handlers.
 static void sidearm_obstacle_action(CPUState* cpu,uint32_t ra) {
     sidearm_loan_close();
@@ -159,6 +192,7 @@ static void weapon_loop_stop(CPUState* cpu) {
 }
 static void sidearm_mantle_update(CPUState* cpu) {
     sidearm_loan_close();
+    fire_cross_restore();
     sidearm_swap_update();
     weapon_loop_stop(cpu);
     if(sidearm_climb_live) {
@@ -260,8 +294,8 @@ static void sidearm_reach(CPUState* cpu,const InputFrame& f) {
     sidearm_climb_live=true;++sidearm_reaches;
 }
 static const char* sidearm_mantle_debug_json() {
-    static char buffer[320];
-    std::snprintf(buffer,sizeof buffer,"{\"state\":%d,\"asks\":%u,\"loans\":%u,\"mantles\":%u,\"handoffs\":%u,\"misses\":%u,\"expiries\":%u,\"air_armed\":%u,\"reaches\":%u,\"reach_hangs\":%u,\"swap_probes\":%u,\"swap_reaches\":%u,\"swap_catches\":%u,\"loop_stops\":%u,\"loan_repairs\":%u}",
-        sidearm_request.load(),sidearm_asks,sidearm_loans,sidearm_mantles,sidearm_handoffs,sidearm_misses,sidearm_expiries,armed_air_mantles,sidearm_reaches,sidearm_reach_hangs,sidearm_swap_probes,sidearm_swap_reaches,sidearm_swap_catches,weapon_loop_stops,sidearm_loan_repairs);
+    static char buffer[400];
+    std::snprintf(buffer,sizeof buffer,"{\"state\":%d,\"asks\":%u,\"loans\":%u,\"mantles\":%u,\"handoffs\":%u,\"misses\":%u,\"expiries\":%u,\"air_armed\":%u,\"reaches\":%u,\"reach_hangs\":%u,\"swap_probes\":%u,\"swap_reaches\":%u,\"swap_catches\":%u,\"loop_stops\":%u,\"loan_repairs\":%u,\"fire_refusals\":%u}",
+        sidearm_request.load(),sidearm_asks,sidearm_loans,sidearm_mantles,sidearm_handoffs,sidearm_misses,sidearm_expiries,armed_air_mantles,sidearm_reaches,sidearm_reach_hangs,sidearm_swap_probes,sidearm_swap_reaches,sidearm_swap_catches,weapon_loop_stops,sidearm_loan_repairs,fire_refusals);
     return buffer;
 }

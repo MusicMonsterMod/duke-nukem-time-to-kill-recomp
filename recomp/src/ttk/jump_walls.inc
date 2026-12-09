@@ -229,9 +229,9 @@ static void jump_walls_bounce_sound(CPUState* cpu) {
     psx_mod_write_half(player+0x68,jump_wall_track);psx_mod_write_half(player+0x6a,jump_wall_track2);
 }
 static const char* jump_walls_debug_json() {
-    static char buffer[256];
-    std::snprintf(buffer,sizeof buffer,"{\"slide\":%s,\"slides\":%u,\"corners\":%u,\"turns\":%u,\"catches\":%u,\"undos\":%u,\"stops\":%u,\"ceilings\":%u,\"unsolved\":%u,\"nudges\":%u,\"passes\":%u,\"age\":%u}",
-        jump_walls_slide()?"true":"false",jump_wall_slides,jump_wall_corners,jump_wall_corner_turns,jump_wall_catches,jump_wall_anim_undos,jump_wall_stops,jump_ceiling_stops,jump_wall_unsolved,jump_wall_nudges,
+    static char buffer[320];
+    std::snprintf(buffer,sizeof buffer,"{\"walk_arc_takeoffs\":%u,\"walk_speed_releases\":%u,\"high_speed_releases\":%u,\"slide\":%s,\"slides\":%u,\"corners\":%u,\"turns\":%u,\"catches\":%u,\"undos\":%u,\"stops\":%u,\"ceilings\":%u,\"unsolved\":%u,\"nudges\":%u,\"passes\":%u,\"age\":%u}",
+        walk_arc_takeoffs,walk_speed_releases,high_speed_releases,jump_walls_slide()?"true":"false",jump_wall_slides,jump_wall_corners,jump_wall_corner_turns,jump_wall_catches,jump_wall_anim_undos,jump_wall_stops,jump_ceiling_stops,jump_wall_unsolved,jump_wall_nudges,
         jump_wall_passes,jump_wall_age);
     return buffer;
 }

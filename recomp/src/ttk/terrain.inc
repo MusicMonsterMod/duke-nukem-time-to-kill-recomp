@@ -26,6 +26,14 @@ static bool terrain_step_probe(CPUState* cpu) {
     return terrain_probe(cpu,0x8007926c,movement(view_yaw(),f.move_x,f.move_y),result,floor) &&
         result==6 && floor>256;
 }
+// D08Z13: the walking jump 98 launches at about -5445 where the standing
+// jump 97 launches at -9268 (measured at the first airborne update). With its
+// tucked feet the walking arc lifts the feet about 560 over the floor: tops up
+// to 448 (3.5 of the level's 128 steps) leave room to move on over them.
+static constexpr int32_t walk_jump_reach=448, walk_jump_vy_gap=9268-5445;
+static unsigned walk_arc_takeoffs, walk_speed_releases, high_speed_releases;
+static uint64_t walk_hold_epoch;
+static double walk_hold_speed;
 static void terrain_update(CPUState* cpu) {
     const auto& f=input_snapshot(Context::Gameplay);
     const unsigned animation=psx_mod_read_half(player+0x60);
@@ -33,9 +41,9 @@ static void terrain_update(CPUState* cpu) {
     const unsigned previous=last_animation;last_animation=animation;
     if(!f.active || !player_identity_ready() || (psx_mod_read_word(player)&0x20002) ||
        (psx_mod_read_word(player+0x224)&0x202002c1) || f.held[original_aim] || f.held[crouch]) {
-        short_fall=delayed_takeoff=fall_velocity_pending=small_landing=false;landing_until=0;return;
+        short_fall=delayed_takeoff=fall_velocity_pending=small_landing=walk_hold=false;landing_until=0;return;
     }
-    if(terrain_epoch!=f.epoch) {short_fall=delayed_takeoff=fall_velocity_pending=small_landing=false;terrain_epoch=f.epoch;}
+    if(terrain_epoch!=f.epoch) {short_fall=delayed_takeoff=fall_velocity_pending=small_landing=walk_hold=false;terrain_epoch=f.epoch;}
     small_landing=short_fall && animation>=72 && animation<=79;
     if(small_landing) {landing_until=f.sequence+12;landing_epoch=f.epoch;}
     if(short_fall && animation!=108 && animation!=105)short_fall=fall_velocity_pending=false;
@@ -93,6 +101,28 @@ static void terrain_update(CPUState* cpu) {
             }
         }
     }
+    // D08Z13: the walking jump from contact: held off the face until the feet
+    // clear the top and the original forward check finds a surface there, then
+    // on at the walking jump's speed. Any other state ends the hold.
+    if(walk_hold) {
+        if(animation!=98 || walk_hold_epoch!=f.epoch || psx_mod_read_byte(player+0x22c)!=9 ||
+           !takeoff_owned() || !(f.move_x || f.move_y)) {walk_hold=false;return;}
+        psx_mod_write_word(player+0x1f4,0);psx_mod_write_word(player+0x1fc,0);
+        if((int32_t)psx_mod_read_word(player+0x10)>takeoff_top)return;
+        auto wish=movement(view_yaw(),f.move_x,f.move_y);
+        if(wish.x*takeoff_intent.x+wish.z*takeoff_intent.z<0.8)return;
+        int32_t result=0,floor=0;
+        if(!terrain_probe(cpu,0x800797f4,takeoff_intent,result,floor) || result!=0 || floor<0)return;
+        walk_hold=false;
+        psx_mod_write_word(player+0x1f4,(int32_t)std::lround(takeoff_intent.x*walk_hold_speed));
+        psx_mod_write_word(player+0x1fc,(int32_t)std::lround(takeoff_intent.z*walk_hold_speed));
+        air_cap=std::max(air_cap,walk_hold_speed);
+        ++walk_speed_releases;
+        if(std::getenv("DNTTK_TRAVERSAL_TRACE"))
+            std::fprintf(stderr,"ttk-walk-hold release speed=%.0f vy=%d foot=%d top=%d\n",walk_hold_speed,
+                (int32_t)psx_mod_read_word(player+0x1f8),(int32_t)psx_mod_read_word(player+0x10),takeoff_top);
+        return;
+    }
     // Retain the vertical arc until the original forward clearance check accepts
     // a landing surface at/below the feet. A held original takeoff direction may
     // then enter the original directional handler, without a second upward impulse.
@@ -106,6 +136,25 @@ static void terrain_update(CPUState* cpu) {
     if(!takeoff_obstacle && rise<0 && rise>=-2048) {
         takeoff_top=(int32_t)psx_mod_read_word(player+0x1c8)+rise;
         takeoff_obstacle=true;
+        // D08Z13: the same jump as from a step away. Pressed against something
+        // (a bed, a cart, a ledge: Duke stands in 63) the original picks the
+        // high standing jump 97: over a bed a 1000-unit hop and 70+ fields in
+        // the air, where the walking jump 98 from a step away is a low lunge of
+        // about 37 that lands on it. When the walking jump reaches the top,
+        // become it now: its own initializer (as the edge jumps use it) and
+        // pose (the tucked legs are most of its reach), its arc from here, and
+        // no travel into the face until the feet clear the top (walk_hold).
+        // Taller obstacles keep the high jump.
+        const int32_t vy=(int32_t)psx_mod_read_word(player+0x1f8);
+        if(-rise<=walk_jump_reach && vy<-walk_jump_vy_gap && original_call(cpu,0x8003e2d0,98)) {
+            walk_hold_speed=std::hypot((double)(int32_t)psx_mod_read_word(player+0x1f4),(double)(int32_t)psx_mod_read_word(player+0x1fc));
+            psx_mod_write_word(player+0x1f8,vy+walk_jump_vy_gap);
+            psx_mod_write_word(player+0x1f4,0);psx_mod_write_word(player+0x1fc,0);
+            psx_mod_write_half(player+0x60,98);psx_mod_write_half(player+0x68,0);psx_mod_write_half(player+0x6a,0);
+            walk_hold=true;walk_hold_epoch=f.epoch;
+            ++walk_arc_takeoffs;
+            return;
+        }
     }
     if(takeoff_obstacle && (int32_t)psx_mod_read_word(player+0x10)>takeoff_top)return;
     auto direction=movement(view_yaw(),f.move_x,f.move_y);
@@ -114,6 +163,17 @@ static void terrain_update(CPUState* cpu) {
     if(!terrain_probe(cpu,0x800797f4,takeoff_intent,result,floor) || result!=0 || floor<0)return;
     delayed_vertical=(int32_t)psx_mod_read_word(player+0x1f8);
     delayed_takeoff=true;terrain_epoch=f.epoch;flight_valid=false;
+    // D08Z13: on over the top at the walking jump's own speed (the original
+    // initializer, as the edge jumps use it; the vertical arc stays the one in
+    // flight), not the standing jump's slow 2733 drift.
+    const double before=std::hypot((double)(int32_t)psx_mod_read_word(player+0x1f4),(double)(int32_t)psx_mod_read_word(player+0x1fc));
+    if(original_call(cpu,0x8003e2d0,98)) {
+        const double after=std::hypot((double)(int32_t)psx_mod_read_word(player+0x1f4),(double)(int32_t)psx_mod_read_word(player+0x1fc));
+        if(after>before)++high_speed_releases;
+        if(std::getenv("DNTTK_TRAVERSAL_TRACE"))
+            std::fprintf(stderr,"ttk-blocked-release speed=%.0f->%.0f vy=%d\n",before,after,delayed_vertical);
+    }
+    psx_mod_write_word(player+0x1f8,delayed_vertical);
     psx_mod_write_half(player+0x60,98);psx_mod_write_half(player+0x68,0);psx_mod_write_half(player+0x6a,0);
     ++delayed_jumps;
 }

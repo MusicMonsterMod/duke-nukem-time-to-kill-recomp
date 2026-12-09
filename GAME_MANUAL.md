@@ -1388,6 +1388,14 @@ the Modernized default, hands the jump to you:
   D08Z6, including first-press response, was accepted on 2026-10-24.
 - Standing and walking jumps leave the ground about three times sooner (a short
   crouch instead of a quarter-second wind-up).
+- Jumping while pressed against something (D08Z13, accepted 2026-12-09): with
+  **W** held into a bed, a minecart, a crate or a ledge, **Space** gives the
+  same jump as from a step away. Where the walking jump reaches the top (up to
+  about three and a half steps, a bed or a low ledge), Duke makes the quick
+  walking jump, rising against the face until his feet clear and then going on
+  at the walking jump's speed, and lands on it. Taller things such as the
+  minecart keep the high standing jump, but he goes on over the top at the
+  walking jump's speed instead of drifting.
 
 The gap help described below (low-lip scramble, E climb) still applies. Gravity,
 jump height and running speed are the original ones. New Modernized profiles
@@ -3293,6 +3301,8 @@ Some objects can be pushed, such as the green dumpster in the first map's alley
 and the blocks and walls marked with the Duke symbol in later eras.
 Being pushable never changes how you climb: **E** works on it exactly as on any
 other object you can climb.
+Only **E** climbs: walking into an object while attacking (kicking with the
+Boot or shooting) never starts a mantle (D08Z13).
 
 | Input | Result |
 | --- | --- |

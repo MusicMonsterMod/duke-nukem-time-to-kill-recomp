@@ -2461,6 +2461,31 @@ static double leg_hip_clearance(uint32_t desc,uint32_t mats,double margin) {
     return need;
 }
 static constexpr double leg_setback_max=192;
+// D35I7: the extra screen-down shift (beyond the D36H6 lowering `base`) that
+// keeps both shoulder roots `margin` below the bottom of the fixed H=256
+// picture, as leg_hip_clearance does for the hips. Moving along camera row 1
+// adds exactly the shift to the view height and leaves depth unchanged, so
+// the need is direct. 0 when already clear (ordinary walking and looking).
+static double arm_shoulder_margin(double fallback) {
+    static const double m=[fallback]{const char* t=std::getenv("DNTTK_FP_ARM_SHOULDER_MARGIN");return t?std::atof(t):fallback;}();
+    return m;
+}
+static double arm_shoulder_clearance(uint32_t desc,uint32_t mats,double base) {
+    const double margin=arm_shoulder_margin(160);
+    double need=0;
+    for(unsigned part:{part_left_shoulder,part_right_shoulder}) {
+        const int joint=duke_part_joint(desc,part);
+        if(joint<0)continue;
+        double y=0,zcam=0;
+        for(unsigned k=0;k<3;++k) {
+            const double delta=double(int32_t(psx_mod_read_word(mats+32*joint+20+4*k)))-int32_t(psx_mod_read_word(camera+20+4*k));
+            y+=delta*int16_t(psx_mod_read_half(camera+6+2*k))/4096;
+            zcam+=delta*int16_t(psx_mod_read_half(camera+12+2*k))/4096;
+        }
+        need=std::max(need,margin-(y+base-.5*zcam));
+    }
+    return need;
+}
 // D14G1: while Duke swims underwater (native mode 5) the root-anchored swim
 // eye cannot frame his legs. Horizontal strokes keep them out of view, but
 // Space / Ctrl stand the body up or dive it, and the thighs then rose into
@@ -2488,6 +2513,155 @@ static bool first_person_swim_legs_hidden(uint32_t desc,uint32_t mats) {
     const unsigned mode=psx_mod_read_byte(player+0x22c);
     if(mode==5)return true;
     return mode==4 && leg_hip_clearance(desc,mats,swim_surface_leg_margin())>leg_setback_max;
+}
+// D35I6: planted feet on a climbing wall. The wall climb (D35I2) plants
+// both feet on the panel, about 45 units in front of the pelvis, and draws
+// the knees up beside the climb eye. The ladder's rigid setback (D36J5 r5,
+// the whole rig moved back along the view heading) cleared the open thigh
+// tops looking down but carried the feet 110-190 units off the wall. On the
+// wall the legs are drawn instead as a two-bone chain: the ankle and toe
+// joints keep their native world matrices (the feet stay where the pose
+// planted them), the hip roots move back by the setback, and each knee is
+// re-solved on its own leg's bend plane with the native thigh and shin
+// lengths. The thigh and shin take the smallest world rotation that carries
+// their native bone onto the solved one (their twist is kept); the right
+// thigh's accessory (part 21) follows the thigh. Draw-only; gameplay
+// matrices, the hit skeleton and third person keep the native pose.
+// The setback is the smallest that puts both hip roots and both solved
+// knees `wall_leg_margin()` below the bottom of the fixed H=256 picture
+// (the small negative default leaves a sliver of the knees in view at the
+// look limit), bounded by leg_setback_max and by the legs' reach.
+// Measured (offscreen, cowboy and medieval): thigh about 224-228, shin about
+// 255-260; the largest setback needs about 450 of their 487 reach.
+// Joint matrices map local to world as world = M^T local + T (rows are the
+// local axes in world), so a world rotation Q gives M' = M Q^T.
+// Developer tuning only: DNTTK_FP_WALL_LEG_MARGIN=<units>;
+// DNTTK_FP_WALL_LEGS=rigid restores the plain setback for comparison.
+static double wall_leg_margin() {
+    static const double m=[]{const char* t=std::getenv("DNTTK_FP_WALL_LEG_MARGIN");return t?std::atof(t):-20.0;}();
+    return m;
+}
+static bool wall_legs_rigid() {
+    static const bool r=[]{const char* t=std::getenv("DNTTK_FP_WALL_LEGS");return t && !std::strcmp(t,"rigid");}();
+    return r;
+}
+struct WallLeg {double hip[3],knee[3],q_thigh[3][3],q_shin[3][3];};
+static void wall_leg_point(uint32_t mats,int joint,double p[3]) {
+    for(unsigned k=0;k<3;++k)p[k]=int32_t(psx_mod_read_word(mats+32*joint+20+4*k));
+}
+// The minimal rotation taking direction a onto direction b (both nonzero).
+static void wall_leg_align(const double a[3],const double b[3],double q[3][3]) {
+    const double la=std::sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]),lb=std::sqrt(b[0]*b[0]+b[1]*b[1]+b[2]*b[2]);
+    const double u[3]={a[0]/la,a[1]/la,a[2]/la},w[3]={b[0]/lb,b[1]/lb,b[2]/lb};
+    const double v[3]={u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]};
+    const double c=u[0]*w[0]+u[1]*w[1]+u[2]*w[2],f=1/std::max(1+c,1e-6);
+    const double vx[3][3]={{0,-v[2],v[1]},{v[2],0,-v[0]},{-v[1],v[0],0}};
+    for(unsigned i=0;i<3;++i)for(unsigned j=0;j<3;++j) {
+        double sq=0;for(unsigned k=0;k<3;++k)sq+=vx[i][k]*vx[k][j];
+        q[i][j]=(i==j)+vx[i][j]+sq*f;
+    }
+}
+// One leg (hip part `hip`, knee hip+1, ankle hip+2) with its hip root moved
+// back by setback along the view heading (hx,hz unit). False when a joint is
+// missing, the native leg is straight (no bend plane) or out of reach.
+static bool wall_leg_solve(uint32_t desc,uint32_t mats,unsigned hip,double setback,double hx,double hz,WallLeg& out) {
+    const int jh=duke_part_joint(desc,hip),jk=duke_part_joint(desc,hip+1),ja=duke_part_joint(desc,hip+2);
+    if(jh<0 || jk<0 || ja<0)return false;
+    double h[3],k[3],a[3];
+    wall_leg_point(mats,jh,h);wall_leg_point(mats,jk,k);wall_leg_point(mats,ja,a);
+    const double thigh[3]={k[0]-h[0],k[1]-h[1],k[2]-h[2]},shin[3]={a[0]-k[0],a[1]-k[1],a[2]-k[2]};
+    const double l1=std::sqrt(thigh[0]*thigh[0]+thigh[1]*thigh[1]+thigh[2]*thigh[2]);
+    const double l2=std::sqrt(shin[0]*shin[0]+shin[1]*shin[1]+shin[2]*shin[2]);
+    // The native bend direction: the knee's offset across the hip-ankle line.
+    double u[3]={a[0]-h[0],a[1]-h[1],a[2]-h[2]};
+    double d=std::sqrt(u[0]*u[0]+u[1]*u[1]+u[2]*u[2]);
+    if(l1<1 || l2<1 || d<1)return false;
+    for(double& c:u)c/=d;
+    double along=thigh[0]*u[0]+thigh[1]*u[1]+thigh[2]*u[2];
+    double n[3]={thigh[0]-along*u[0],thigh[1]-along*u[1],thigh[2]-along*u[2]};
+    if(std::sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2])<4)return false;
+    // The moved hip root and the solved knee on the same bend side.
+    for(unsigned i=0;i<3;++i)out.hip[i]=h[i];
+    out.hip[0]-=setback*hx;out.hip[2]-=setback*hz;
+    double u2[3]={a[0]-out.hip[0],a[1]-out.hip[1],a[2]-out.hip[2]};
+    const double d2=std::sqrt(u2[0]*u2[0]+u2[1]*u2[1]+u2[2]*u2[2]);
+    if(d2>=l1+l2-1 || d2<=std::abs(l1-l2)+1)return false;
+    for(double& c:u2)c/=d2;
+    const double nu=n[0]*u2[0]+n[1]*u2[1]+n[2]*u2[2];
+    for(unsigned i=0;i<3;++i)n[i]-=nu*u2[i];
+    const double nl=std::sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);
+    if(nl<1e-3)return false;
+    const double t=(l1*l1-l2*l2+d2*d2)/(2*d2),side=std::sqrt(std::max(l1*l1-t*t,0.0));
+    for(unsigned i=0;i<3;++i)out.knee[i]=out.hip[i]+t*u2[i]+side*n[i]/nl;
+    const double thigh2[3]={out.knee[0]-out.hip[0],out.knee[1]-out.hip[1],out.knee[2]-out.hip[2]};
+    const double shin2[3]={a[0]-out.knee[0],a[1]-out.knee[1],a[2]-out.knee[2]};
+    wall_leg_align(thigh,thigh2,out.q_thigh);
+    wall_leg_align(shin,shin2,out.q_shin);
+    return true;
+}
+// A world point's height above the bottom of the H=256 picture, in the
+// units leg_hip_clearance uses (its margin).
+static double wall_leg_above_bottom(const double p[3]) {
+    double y=0,zcam=0;
+    for(unsigned k=0;k<3;++k) {
+        const double delta=p[k]-int32_t(psx_mod_read_word(camera+20+4*k));
+        y+=delta*int16_t(psx_mod_read_half(camera+6+2*k))/4096;
+        zcam+=delta*int16_t(psx_mod_read_half(camera+12+2*k))/4096;
+    }
+    return y-.5*zcam;
+}
+// Both legs at the smallest setback in [base, leg_setback_max] that puts
+// their hips and solved knees the margin below the picture; the legs' reach
+// bounds it, and the reach itself is used when nothing within it clears
+// (the hips and knees only descend as the setback grows). False (the caller
+// keeps the rigid setback) when the legs cannot be solved at the base.
+static bool wall_legs_solve(uint32_t desc,uint32_t mats,double base,double hx,double hz,WallLeg legs[2]) {
+    const double margin=wall_leg_margin();
+    auto solve=[&](double s,WallLeg out[2]) {
+        return wall_leg_solve(desc,mats,1,s,hx,hz,out[0]) && wall_leg_solve(desc,mats,5,s,hx,hz,out[1]);
+    };
+    auto clear=[&](const WallLeg l[2]) {
+        for(unsigned i=0;i<2;++i)
+            if(wall_leg_above_bottom(l[i].hip)<margin || wall_leg_above_bottom(l[i].knee)<margin)return false;
+        return true;
+    };
+    if(!solve(base,legs))return false;
+    if(clear(legs))return true;
+    WallLeg t[2];
+    double reach=leg_setback_max;
+    if(!solve(reach,t)) {
+        double lo=base,hi=reach;
+        for(int i=0;i<12;++i) {const double m=(lo+hi)/2;(solve(m,t)?lo:hi)=m;}
+        reach=lo;
+    }
+    double lo=base,hi=reach;
+    if(solve(hi,t) && clear(t))
+        for(int i=0;i<12;++i) {const double m=(lo+hi)/2;(solve(m,t) && clear(t)?hi:lo)=m;}
+    return solve(hi,legs);
+}
+// Writes the wall leg matrix for part into dst; false leaves the caller's
+// rigid setback.
+static bool wall_leg_matrix(uint32_t desc,uint32_t mats,int part,const WallLeg legs[2],uint32_t native,uint32_t dst) {
+    const unsigned leg=(part>=5)?1:0,role=part==21?0:unsigned(part-(leg?5:1));
+    for(unsigned i=0;i<0x20;i+=4)psx_mod_write_word(dst+i,psx_mod_read_word(native+i));
+    if(role>=2)return true;      // ankle and toe: native, planted
+    const WallLeg& l=legs[leg];
+    const double (*q)[3]=role==0?l.q_thigh:l.q_shin;
+    double m[3][3];
+    for(unsigned i=0;i<3;++i)for(unsigned j=0;j<3;++j)m[i][j]=int16_t(psx_mod_read_half(native+2*(3*i+j)))/4096.0;
+    for(unsigned i=0;i<3;++i)for(unsigned j=0;j<3;++j) {
+        double v=0;for(unsigned k=0;k<3;++k)v+=m[i][k]*q[j][k];   // M Q^T
+        psx_mod_write_half(dst+2*(3*i+j),uint16_t(int16_t(std::lround(std::clamp(v*4096,-32768.0,32767.0)))));
+    }
+    double t[3];
+    if(part==21) {   // rides on the right thigh: rotate its offset from the hip root
+        const int jh=duke_part_joint(desc,5);
+        double h[3],p[3];wall_leg_point(mats,jh,h);
+        for(unsigned k=0;k<3;++k)p[k]=int32_t(psx_mod_read_word(native+20+4*k))-h[k];
+        for(unsigned i=0;i<3;++i)t[i]=l.hip[i]+q[i][0]*p[0]+q[i][1]*p[1]+q[i][2]*p[2];
+    } else for(unsigned i=0;i<3;++i)t[i]=role==0?l.hip[i]:l.knee[i];
+    for(unsigned k=0;k<3;++k)psx_mod_write_word(dst+20+4*k,uint32_t(int32_t(std::lround(t[k]))));
+    return true;
 }
 static void first_person_legs_matrix(CPUState* cpu,uint32_t desc,uint32_t mats) {
     const double x=int16_t(psx_mod_read_half(camera+12));
@@ -2517,6 +2691,23 @@ static void first_person_legs_matrix(CPUState* cpu,uint32_t desc,uint32_t mats) 
     if(!hidden_matrix)hidden_matrix=psx_mod_alloc_guest_memory(0x20,16);
     if(!hidden_matrix)return;
     const uint32_t native=cpu->gpr[5];
+    // D35I6: the wall's planted-feet legs (above). A leg that cannot be
+    // solved keeps the rigid setback with the hip clearance, as before.
+    if(fp_policy.action==PerspectiveAction::Wall) {
+        WallLeg legs[2];
+        if(!wall_legs_rigid() && wall_legs_solve(desc,mats,setback,x/length,z/length,legs) &&
+           wall_leg_matrix(desc,mats,duke_joint_part(desc,cpu->gpr[23]),legs,native,hidden_matrix)) {
+            // D14G1 trace (present_trace.py), with the solved knee and the planted ankle.
+            if(present_trace_enabled() && int(cpu->gpr[23])==duke_part_joint(desc,1)) {
+                present_trace("leg_hip_l",legs[0].hip);present_trace("wall_knee_l",legs[0].knee);
+                double ankle[3];wall_leg_point(mats,duke_part_joint(desc,3),ankle);present_trace("wall_ankle_l",ankle);
+            }
+            cpu->gpr[5]=hidden_matrix;
+            return;
+        }
+        const double need=leg_hip_clearance(desc,mats,240);
+        if(std::isfinite(need))setback=std::min(std::max(setback,need),leg_setback_max);
+    }
     for(unsigned i=0;i<0x20;i+=4)
         psx_mod_write_word(hidden_matrix+i,psx_mod_read_word(native+i));
     psx_mod_write_word(hidden_matrix+20,psx_mod_read_word(native+20)-int32_t(std::lround(setback*x/length)));
@@ -2955,8 +3146,9 @@ static void first_person_weapon_joint(CPUState* cpu,uint32_t ra) {
                 const uint32_t native=cpu->gpr[5];
                 for(unsigned i=0;i<0x20;i+=4)
                     psx_mod_write_word(hidden_matrix+i,psx_mod_read_word(native+i));
+                const double lower=120+arm_shoulder_clearance(desc,mats,120);
                 for(unsigned i=0;i<3;++i) {
-                    const int32_t down=std::lround(120.0*(int16_t)psx_mod_read_half(camera+6+2*i)/4096.0);
+                    const int32_t down=std::lround(lower*(int16_t)psx_mod_read_half(camera+6+2*i)/4096.0);
                     psx_mod_write_word(hidden_matrix+0x14+4*i,
                         psx_mod_read_word(native+0x14+4*i)+down);
                 }

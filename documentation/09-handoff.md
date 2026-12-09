@@ -1,6 +1,10 @@
 # Next-session handoff
 
 
+## 2026-12-09 - Closed out: D35I6 (wall climb legs) and D35I7 (arms in the fall off a wall)
+
+User accepted both. D35I6: looking down on a wall climb, only a thin sliver of the knees shows at the bottom edge, and the feet stay planted on the wall: the hips move back by the smallest clearance setback and each knee is re-solved on its own bend plane with the native lengths (two-bone IK in the draw; ankles and toes native; `DNTTK_FP_WALL_LEGS=rigid` for A/B). D35I7: after a drop off a wall the empty arms hung at the bottom of the view and the cowboy's open sleeve tops showed; the empty-arm lowering now keeps both shoulders 160 units below the picture (`DNTTK_FP_ARM_SHOULDER_MARGIN`), 0 extra when already clear. Both walls (MINER 69ER cowboy, RESISTANCE IS FEUDAL medieval); ladders, armed views and Vanilla unchanged.
+
 ## 2026-12-09 - Closed out: D08A57 (the Boot's footprint) and D72 (no Ctrl+C disc reinsert)
 
 User accepted both. D08A57: in Modernized the Boot shows an original footprint in the style of the Duke 3D decal (print 2N, light gray with soft mottling, chosen over eight rounds of a private review page) and keeps its count of 1. D72: the framework's Ctrl+C disc reinsert is gone; crouching with Ctrl and C no longer cuts the music (confirmed in play).

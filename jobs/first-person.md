@@ -3355,7 +3355,7 @@ and chain top exit 196 remains unreproduced live.
 
 ### D35I6 - Wall climb legs looking down (MINER 69ER room 40)
 
-**Status: Todo (backlog; researched 2026-12-09, not started). Dependencies: D35I2 (the new wall climb), D36J5 (first-person legs, hip clearance).**
+**Status: Done (user-accepted 2026-12-09). Dependencies: D35I2 (the new wall climb), D36J5 (first-person legs, hip clearance).**
 
 On MINER 69ER (level index 2, `goto 2 at -36773 5597 34636 face 5`;
 landmark line `NAME 2 -36773 5597 34636 5`), room 40: on the climbing wall,
@@ -3405,6 +3405,132 @@ and the rest) on walls, ladders and hangs, never only this spot. Modernized
 only; Vanilla unchanged. Acceptance: looking down on this wall and on
 every other climbing wall, the legs present as on ladders (no open hip
 tops, no floating legs), in every costume; give the user a `goto` line.
+
+**2026-12-09 - built: the wall gets the ladder's hip clearance (Needs playtest).**
+Measured first (offscreen, empty cards, private settings copy; lab
+`recomp/analysis/d35i6/look.py`, kept local): on the MINER 69ER wall
+(cowboy) at the 60-degree look limit both thighs' open tops sat at the
+bottom of the picture, knees drawn up beside the eye with the boots
+between. Hypothesis 1 holds, and it is not costume-specific: the
+RESISTANCE IS FEUDAL wall (medieval, `goto 7 at -2300 23053 29300 330`)
+shows its leg the same way, smaller and darker. The owner is `wall`
+throughout (clips 197-203, modes 3 and 8); no other owner takes over.
+
+Change (`first_person_legs_matrix`, `recomp/src/ttk/first_person.inc`):
+the wall owner joins the ladder and surface swimming in the computed hip
+clearance (`leg_hip_clearance`, the setback still capped at 192). The
+ladder margin (48) barely moved the legs, because the wall pose raises the
+thighs' mesh well above the hip joints; a margin sweep (48, 120, 160, 240)
+through idle, climbing up, climbing down and the mount clip at full look
+down: 160 still left the medieval leg in view, 240 (the surface-swim
+margin) cleared both costumes in every captured frame. At level and mid
+pitch nothing changes (the clearance is zero there). Developer tuning only:
+`DNTTK_FP_WALL_LEG_MARGIN`. Ladders keep their own margin (ladder look-down
+compared before/after: unchanged). Modernized first person only; Vanilla
+has no first-person legs and is unchanged.
+
+Result in play: looking down on a climbing wall, the legs slide back out of
+the picture instead of showing open thigh tops; they are not drawn going
+down the wall as on a ladder, because the wall pose holds the knees up next
+to the eye. Tests: `unittest discover -s recomp/tests/local` 336 OK
+(2 skipped). Remaining: the user's look on the real display, in both
+costumes; poles (the D35 pole presentation, legs wrapped round the pole)
+were left as they are.
+
+**2026-12-09 - revised: the knees, a sliver in view (Needs playtest).**
+On review the user asked for the legs a touch further forward, a little in
+view. A hip margin cannot do that evenly: at 100 the cowboy showed a knee
+tip while the medieval leg came back in full (that costume's thigh mesh
+rises much higher above its hips). The wall now clears the knee joints
+(parts 2 and 6) as well as the hips; measured that way both costumes agree:
+0 keeps the knees just out of the picture at the look limit, -40 shows the
+knee tops, and the default -20 a thin sliver at the bottom edge through
+the strokes on both walls. Ladders and swimming keep the hip-only
+clearance.
+
+**2026-12-09 - revised: planted feet (Needs playtest).** On review the user
+liked the knee sliver but found Duke's feet not touching the wall, and
+suggested angling the legs in. Measured with a temporary joint trace on
+both walls: the wall climb plants the toes and hands at the panel (toes
+about 45 in front of the pelvis), and the D36J5 rigid setback (the whole
+rig moved back along the view, 48 plus the clearance) carried the feet
+110-190 units off it. Joint matrices proved row-vector (world = M^T local
++ T: the knee is the thigh's constant local (0.6, 224, 37), spread under 1
+unit through the climb).
+
+The wall's legs are now a two-bone chain in the draw: ankle and toe joints
+keep their native matrices (the feet stay where the pose plants them), the
+hip roots move back by the setback, each knee is re-solved on its own leg's
+bend plane with the native lengths, thigh and shin take the smallest
+rotation onto their solved bones, and the thigh accessory (part 21) rides
+the right thigh. The setback is the smallest in [48, 192] (and within the
+legs' reach) that puts hips and solved knees the margin (-20) below the
+picture. Developer A/B: `DNTTK_FP_WALL_LEGS=rigid`.
+
+Evidence (offscreen lab, `recomp/analysis/d35i6/look.py`, kept local): both
+walls at the look limit through rest, climb up, climb down and the shimmy
+both ways show the boots at the wall face (cowboy) and on the scaffold bar
+(medieval), shins running out of view, the knee sliver kept. Solve
+statistics over 1,075 draws: thigh and shin lengths kept within 1 unit,
+knee bend direction kept (cosine 0.92-1.00), knee angles 57-173 degrees;
+every wall clip seen (197-203) solved, none fell back. Presentation
+smoothness (view space, present order): the solved knee moves as evenly
+across game-frame boundaries as within them (median 14.4 vs 14.5 units per
+frame), like the native ankle. Ladder look-down unchanged. Remaining: the
+user's look on the real display; the wall's corner clips (207-211) keep
+the rigid fallback if they ever fail to solve (not reached in the lab).
+
+**2026-12-09 - User accepted.** The planted-feet build is accepted on both
+walls. The user then reported the arms in the drop off the wall; that is
+filed as [D35I7](#d35i7---empty-arms-in-the-fall-off-a-wall).
+
+**2026-12-09 - Done.** Closed out with D35I7. Before/after captures (local):
+`research/before-after/d35i6/`.
+
+### D35I7 - Empty arms in the fall off a wall
+
+**Status: Done (user-accepted 2026-12-09). Dependencies: D35I6 (the wall climb legs), D36H6 (empty-hand framing).**
+
+Climb a little way up a wall in first person (MINER 69ER room 40,
+`goto 2 at -36773 5597 34636 face 5`), press Space to drop and look down:
+the arms show without a body and their shoulder ends are in view. In the
+cowboy costume the sleeves are open tubes at the top; the medieval arms
+have closed shoulder pieces, so the same framing looks normal there.
+
+Done when the fall off a wall keeps the shoulders out of the picture at any
+pitch in every costume, hands still in view where they were, with walking,
+jumping and armed views unchanged and Vanilla untouched.
+
+**2026-12-09 - shoulder clearance (Needs playtest).** Measured offscreen
+with a temporary joint trace (removed): after the drop the owner is the
+unowned fall (clip 108), the weapon is holstered, and the empty arms take
+the D36H6 path (native pose lowered 120 along the view's down axis; the
+torso stays hidden). The eye sits only about 120 above the shoulder joints
+there (standing, about 190), so looking down the upper arms and sleeves
+reach the bottom of the picture: at the look limit the shoulder joints
+were only 60-90 units below its bottom edge, while the sleeve mesh rises
+well above the joint.
+
+The empty-arm lowering now adds a shoulder clearance like the legs' hip
+clearance: the extra screen-down shift that keeps both shoulder joints
+(parts 10 and 13) 160 units below the bottom of the H=256 picture. A move
+along the view's down axis adds exactly its length to the view height and
+leaves depth unchanged, so the need is direct; it is 0 whenever the
+shoulders are already clear (ordinary walking and looking keep about 245),
+continuous in pitch and pose, and computed from the native matrices and the
+draw camera (identical in replay). Applies to the Ground, Committed and
+Fall owners' empty arms; armed views, contact arms and Vanilla are
+untouched. Developer tuning: `DNTTK_FP_ARM_SHOULDER_MARGIN=<units>`.
+
+Evidence (offscreen lab, kept local): on the cowboy wall at the look limit
+the red sleeves no longer reach the bottom corners and only forearms and
+gloves show at the edge; the medieval wall the same, its arm lower in view.
+An armed jump is unchanged. Remaining: the user's look on the real
+display; unarmed jumps share the rule (same eye, same open sleeves) and
+were not separately captured.
+
+**2026-12-09 - Done.** User accepted. Before/after captures (local):
+`research/before-after/d35i7/`.
 
 ### D36S - First person drops to third person when a climb hits a corner
 

@@ -5431,3 +5431,97 @@ they do on geometry, game-wide, in Modernized. Vanilla unchanged.
   - Remaining: the user's playtest (feel on the cart, the bed and ledges in
     both views). Vanilla unchanged (both changes are Modernized only).
 - **2026-12-09 - closed out.** User accepted. Done.
+
+### D08Z14 - Duke stays put jumping and crouching on the spot
+
+**Status: Done (user-accepted 2026-12-09). Dependencies: D08Z3 (modern landing), D08Z11 (held jump).**
+
+Report: jumping on the spot moves Duke slightly backwards with every jump,
+a few pixels at a time on the automap (TIME TO KILL, the start area); he
+stops only when he backs into a boundary such as the sidewalk edge at the
+road. He should stay in place as in Duke 3D. Also a stability pass: other
+things that shift Duke's position oddly on the spot.
+
+Scope: Modernized, game-wide (the clips, not a level). Vanilla unchanged.
+
+#### Work log
+
+- **2026-12-09 - jumps and crouches on the spot stay put (Needs playtest).**
+  - Measured (`recomp/analysis/d08z14/drift.py`, TIME TO KILL start,
+    offscreen, private settings copy): each Space tap moved Duke 68 units
+    back in Modernized (22 in the takeoff crouch 96, 46 in the landing pose
+    105, none in the flight 97), 59 in Vanilla (pad Square). So the clips do
+    it in the original as well, not a recomp regression; the root step
+    is the clip's own.
+  - Cause: the root-step routine `0x80052fb8` (move probe `0x8007926c`,
+    collision `0x800788e0`, then position += `+0xfc/+0xfe/+0x100`) is the
+    handler for 105/106 and the first call of the 96 handler `0x8005492c`
+    and of the crouch 176 case (`0x80048bb0`). The track advance writes the
+    clip's step into `+0xfc..+0x100` before the ground dispatcher
+    `0x80048410` runs those handlers.
+  - Stability pass (`still.py`, every case from the same spot): idle, kick,
+    fire, weapon switch, use, mouse and arrow turning and look were already 0.
+    The crouch 176 stepped him about 110 back going down and returned all but
+    13 standing up (Ctrl and C alike). An earlier 65 for the arrow turn was
+    the previous case still settling (0 alone).
+  - Fix (`landing.inc`, at the ground dispatcher, ra `0x8004b634`): clear the
+    horizontal step (`+0xfc`, `+0x100`) of 96 with no direction held and of
+    105/106 under LANDING MODERN, and of 176 on dry ground under CROUCH
+    MODERN (not in water, where 176 is the dip). The vertical step, collision,
+    poses and timing stay original; a directional takeoff and the crouch walk
+    181-184 are untouched. `DNTTK_JUMP_STEADY=off` restores the steps for A/B;
+    `landing` in the controls debug JSON counts `steady_steps`. No codegen
+    change (an entry hook on `0x80052fb8` would need a regeneration).
+  - Lab after: 0 drift for single jumps, held Space (4 jumps), crouches
+    (Ctrl and C) and every other on-the-spot case; jump height unchanged
+    (same peak `y`); walking and running jumps still travel and land;
+    D08Z11 held jumps still jump again 2-9 fields after landing; Vanilla
+    still drifts as the original (178 over 3 jumps). `DNTTK_JUMP_STEADY=off`
+    gives the old 68 per jump. Unit tests: 336 OK.
+  - Not established: whether the feet visibly slide over the ground in the
+    landing or the kneel now that the body no longer steps (offscreen
+    shots in `research/before-after/d08z14/` are from behind Duke, where
+    a 20-110 unit step does not show). Mouse turning on the spot could
+    not be driven offscreen (uncaptured test input); judge it in play.
+  - Remaining: the user's playtest in both views (jump and crouch on the
+    spot at the TIME TO KILL start with the automap open).
+- **2026-12-09 - wedged under the street car: the flight that never ends
+  (Needs playtest).**
+  - Report: jumping around TIME TO KILL's street, Duke ended wedged under
+    the parked car (object type 227 at 19850 -9866 6764) and nothing he
+    pressed acted. Private copy of the user's UI slot 12 (file slot 11) and
+    the session log in `research/savestates/d08z14/` (`slot11-wedged-car.pst`,
+    live controls JSON `live-ttk_input.json`).
+  - State: airborne (+0x22c 9) in the vertical jump 97 at 19391 -9088 7671,
+    falling at 33678, feet on the road with his origin sunk to the floor,
+    his xz inside the car's footprint (box 1, 220 from its side), the car's
+    body boxes ending 379 above the road. Every update the flight sweep
+    `0x8007a98c` answers 3 (ceiling: the car above his head), never 2
+    (floor); the 97 handler `0x80055b68` reruns the ballistic step 331 down
+    and the floor puts him back. Vanilla loops the same from the save, and
+    `DNTTK_JUMP_STEADY`, `DNTTK_JUMP_WALLS`, `DNTTK_JUMP` and
+    `DNTTK_LANDING` A/B do not release him: the dead end is the original
+    flight state machine. A `goto` beside the car lands him normally.
+  - How he got in is not established. The session's counters: the D08Z13
+    blocked-takeoff paths never ran (`walk_arc_takeoffs` and
+    `walk_speed_releases` 0), manual air steering 601 updates, D08Z1 slides
+    8 and nudges 4. A lab matrix (`carjumps.py`, unwedge off) of standing,
+    steered, walking and running jumps from 8 directions and jumps from
+    contact (walking, running, tapped) from 12 found no wedge.
+  - Fix (`flight_unwedge.inc`, Modernized, each player update): airborne and
+    falling, not moved at all for 8 updates, and a solid object's box
+    (goto_props' rule) overlapping his body: place him beside it by the
+    shortest way out (radius 400 clear of every solid box) on the floor of
+    the same room nearest his feet (`goto_column`, within 0x200), falling
+    at the original's ceiling bounce speed 0x91a so the original flight
+    lands him. Nothing without an overlapping object; `DNTTK_UNWEDGE=off`
+    for A/B; counts in the `landing` debug JSON (`unwedge`).
+  - Lab: the slot 12 copy is freed in 8 updates (`wedge.py`: out 665 units
+    to 18726 -9586 7671, lands, idle 63, controls back). Never fires in
+    `still.py` (every on-the-spot case) or the D08Z11 held-jump probe.
+  - Also seen: an intermittent 65-unit shift late in long `still.py` runs
+    at the TIME TO KILL start (twice in four runs, different directions,
+    lower animation 63 throughout), not reproduced in isolation. Suspected:
+    the pig cop there hitting a god-mode Duke; not established.
+- **2026-12-09 - closed out.** User accepted. Done.
+

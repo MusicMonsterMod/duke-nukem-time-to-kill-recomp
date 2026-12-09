@@ -1346,6 +1346,7 @@ static bool crystal_holder_usable(CPUState* cpu,uint32_t handler,uint32_t object
 #include "pickup_nudge.inc"
 #include "level_lights.inc"
 #include "goto.inc"   // D61
+#include "flight_unwedge.inc"   // D08Z14
 #include "relit.inc"
 #include "club_lights.inc"   // D57J
 #include "lamp_bake.inc"
@@ -1774,6 +1775,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             climb_exit_update(); // D35I5
             cheats_update(cpu);
             spawn_update(cpu);
+            unwedge_update(cpu); // D08Z14
             crystal_slots_update(cpu); // D08A43
             crystal_order_update(cpu); // D22H7
             hhg_look_update(); // D08A47
@@ -1923,6 +1925,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             }
         }
     } else if (address==0x80048410) {
+        landing_steady(cpu,ra,f); // D08Z14
         push_manual_dispatch(cpu,ra);
         if(cpu->gpr[4]==player && ra==0x8004b634)grounded_water_gait();
         if(crouch_water_dispatch(cpu,ra))return;

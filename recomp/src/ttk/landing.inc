@@ -72,9 +72,47 @@ static bool landing_rejump(CPUState* cpu,uint32_t ra,const InputFrame& f) {
     ++landing_rejumps;
     return true;
 }
+// D08Z14 standing jumps stay put. The root-step routine 0x80052fb8 (collision
+// 0x800788e0, then position += +0xfc/+0xfe/+0x100) runs for the takeoff
+// crouch 96 (from 0x8005492c, ra 0x80054940) and the landing poses 105/106
+// (from the ground dispatcher, ra 0x80049250). Their clips step Duke about
+// 20 units back in 96 and 40 in 105 at the TIME TO KILL start, in Vanilla
+// too, so jumping on the spot walks him backwards (about 60 units a jump).
+// Duke 3D jumps and lands in place. Modern landing clears the horizontal step
+// of those clips: 96 only with no direction held (a directional takeoff stays
+// original), 105/106 always; the vertical step, collision and the poses stay.
+// Cleared at the ground dispatcher 0x80048410 (ra 0x8004b634), which runs the
+// 96/105/106 handlers after the track advance wrote this update's step (the
+// routine itself has no entry hook in the generated code).
+// The crouch 176 (down and, reversed, up; same routine from 0x80048bb0) steps
+// him about 110 units back and returns all but about 13, so each crouch on the
+// spot leaves him a little further back. Modern crouch clears its horizontal
+// step on dry ground, as Duke 3D crouches in place (the deep-water 176 dip and
+// the crouch walk 181-184 stay original).
+// DNTTK_JUMP_STEADY=off restores the original steps for A/B.
+static unsigned steady_steps;
+static bool steady_off() {
+    const char* v=std::getenv("DNTTK_JUMP_STEADY");
+    return v && !std::strcmp(v,"off");
+}
+static void landing_steady(CPUState* cpu,uint32_t ra,const InputFrame& f) {
+    if(cpu->gpr[4]!=player || ra!=0x8004b634 || steady_off() ||
+       psx_mod_read_byte(player+0x22c)!=0 || !player_identity_ready())return;
+    const unsigned a=psx_mod_read_half(player+0x60);
+    if(a==176) {
+        const char* c=ttk_live_env("DNTTK_CROUCH");
+        if((c && !std::strcmp(c,"original")) || psx_mod_read_byte(player+0x22d)!=0 || in_water_early())return;
+    } else if(!landing_modern() || (a==96 ? (f.move_x || f.move_y) : (a!=105 && a!=106)))return;
+    if(!psx_mod_read_half(player+0xfc) && !psx_mod_read_half(player+0x100))return;
+    if(std::getenv("DNTTK_TRAVERSAL_TRACE"))std::fprintf(stderr,"ttk-landing steady anim=%u step=%d,%d\n",a,
+        (int16_t)psx_mod_read_half(player+0xfc),(int16_t)psx_mod_read_half(player+0x100));
+    psx_mod_write_half(player+0xfc,0);psx_mod_write_half(player+0x100,0);
+    ++steady_steps;
+}
+static const char* unwedge_debug_json();   // flight_unwedge.inc
 static const char* landing_debug_json() {
-    static char buffer[128];
-    std::snprintf(buffer,sizeof buffer,"{\"modern\":%s,\"recoveries\":%u,\"rejumps\":%u}",landing_modern()?"true":"false",
-        landing_recoveries,landing_rejumps);
+    static char buffer[256];
+    std::snprintf(buffer,sizeof buffer,"{\"modern\":%s,\"recoveries\":%u,\"rejumps\":%u,\"steady\":%s,\"steady_steps\":%u,\"unwedge\":%s}",landing_modern()?"true":"false",
+        landing_recoveries,landing_rejumps,steady_off()?"false":"true",steady_steps,unwedge_debug_json());
     return buffer;
 }

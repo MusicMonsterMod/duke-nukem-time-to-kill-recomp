@@ -1,6 +1,10 @@
 # Current status - 2026-10-04
 
 
+## 2026-12-09 - Closed out: D08Z14 (Duke stays put on the spot; the wedged flight freed)
+
+Jumping on the spot stepped Duke about 60 units back per jump (takeoff crouch 96 and landing pose 105, the clips' own root step, also in Vanilla), and each crouch about 13 (176, 110 going down). Modernized clears their horizontal step at the ground dispatcher `0x80048410` before the handlers' root-step routine `0x80052fb8` applies it (`landing.inc`; LANDING MODERN for 96/105/106, CROUCH MODERN for 176 on dry ground; `DNTTK_JUMP_STEADY=off` for A/B). Lab `recomp/analysis/d08z14/` (drift.py, still.py): 0 drift for every on-the-spot case; directional and running jumps, D08Z11 held re-jumps and Vanilla unchanged. Wedged under the street car (UI slot 12, private copy `research/savestates/d08z14/`): the flight sweep finds the car as a ceiling every update and never the floor, so the airborne state never ends (Vanilla too); `flight_unwedge.inc` places a still, falling Duke overlapping a solid object beside it (`DNTTK_UNWEDGE=off` for A/B), freed in 8 updates in the lab. How he got in is not reproduced (D08Z13's blocked-takeoff paths never ran that session). User accepted.
+
 ## 2026-12-09 - Closed out: D08Z13 (mantles on E only; the jump from contact)
 
 Walking into a climbable object while attacking no longer mantles: held fire is Cross, which the walk obstacle action `0x80051cf0` climbs on, so a Cross that E did not ask for meets a weapon-owned upper pose lent for that call only (`sidearm_mantle.inc`); kicks and shots go on. Jumping while pressed against something used the high standing jump 97 with the standing jump's slow drift; where the walking jump reaches the top (448 or less) the blocked takeoff becomes the original walking jump 98, held off the face until the feet clear (`terrain.inc`), and taller obstacles go on at the walking jump's speed. Lab on the user's slot 12 copy (`research/savestates/d08z13/`), the LEVEL00 bed and a LEVEL 2 rock ledge; open-ground, walking-approach, neutral and running jumps unchanged; Vanilla unchanged. User accepted.

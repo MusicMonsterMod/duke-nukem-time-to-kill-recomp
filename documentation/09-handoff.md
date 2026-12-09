@@ -1,6 +1,14 @@
 # Next-session handoff
 
 
+## 2026-12-09 - Closed out: D08A57 (the Boot's footprint) and D72 (no Ctrl+C disc reinsert)
+
+User accepted both. D08A57: in Modernized the Boot shows an original footprint in the style of the Duke 3D decal (print 2N, light gray with soft mottling, chosen over eight rounds of a private review page) and keeps its count of 1. D72: the framework's Ctrl+C disc reinsert is gone; crouching with Ctrl and C no longer cuts the music (confirmed in play).
+
+## 2026-12-08 - D72 no Ctrl+C disc reinsert; D08A57 the Boot in the ammo box (Needs playtest)
+
+D72: the framework's Ctrl+C debug shortcut forced a disc reinsert; Ctrl and C are both crouch, so holding both cut the music in play. The keyboard branch is removed from `main.cpp` (patch exported and verified against a clean pinned worktree); the F1 runtime menu's disc items and the disc-swap path keep the reinsert routine; D68's console Ctrl+C is unchanged. D08A57: in Modernized the Boot (slot 0) shows its own icon in the ammo box instead of the Gatling belt (an original footprint in the style of the Duke 3D decal, light gray with soft mottling, chosen on a private review page); the count stays 1 as in the original. Vanilla unchanged. Offscreen lab `recomp/analysis/d08a57/lab.py` in BORDERLESS, HIDDEN and FULL. Also filed with research: D19Z12 (no cursor on the game over screen reached from the pause MAIN MENU), D19AK (NEW GAME and SELECT AN EPISODE), D19AL (MULTIPLAYER).
+
 ## 2026-12-08 - D26D level codes in campaign order (Done, user-accepted)
 
 Levels follow the campaign's play order from the game's own next-level routine (`0x80027fc0`, ported exactly behind SHA-256 guards), shown as Duke 3D style episodes (the user's choice from a design canvas of five layouts): E1L1 TIME TO KILL to E3L5 MOLOCH, each episode ending on its boss, challenge stages E1C1-E3C2. `level` takes the codes only (`level e1l4`, `level e1c1`); `goto` takes the game's internal index only (`goto 3`, `goto 3 room 12`), with `goto list` the index grid by era; hidden levels open only with `level force #N`. `levels`, the savestate panel and the lamp listing show the codes. New cheat `dnscotty###` (Duke 3D's level warp: `dnscotty103` is E1L3, 06/07 the challenge stages; works on the death scene, silent on a bad number). Offscreen: every code arrived in Modernized, five forms in Vanilla. Earlier reports re-mapped (D22C, D23C, D23D, D08T2). [Note 628](628-d26d-level-numbering.md).

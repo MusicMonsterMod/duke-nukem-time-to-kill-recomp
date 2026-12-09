@@ -2515,7 +2515,8 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
   box shows a picture of the current weapon's own ammunition instead of the
   same cartridge belt for every weapon (the Gatling gun keeps its belt, which
   steps one round per shot; once upgraded to the Laser Gatling it shows a
-  red laser energy cell instead). Some of them move: the crossbow's bolts leave the
+  red laser energy cell instead). With the Boot selected (key 1, no gun in
+  hand) the box shows a boot print. Some of them move: the crossbow's bolts leave the
   stack one by one (fewer than three left shows what is left, then an empty
   box), the Desert Eagle's magazine follows its 22-round clip and is swapped
   for a full one when Duke reloads, the energy weapon's atom tumbles and

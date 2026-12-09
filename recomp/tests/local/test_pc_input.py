@@ -252,3 +252,12 @@ class D21ProfileTest(unittest.TestCase):
             profiles.menu_settings_path(path).write_text(json.dumps(data))
             self.assertFalse(profiles.absorb_menu_settings(path, loaded))
             self.assertEqual(loaded, before)
+
+
+class NoDiscEjectShortcutTest(unittest.TestCase):
+    def test_ctrl_c_does_not_reinsert_the_disc(self):
+        # D72: Ctrl and C are both crouch; the upstream Ctrl+C disc reinsert
+        # fired in play and cut the music. Only the runtime menu may reinsert.
+        src = (Path(__file__).resolve().parents[2] / 'psxrecomp/runtime/src/main.cpp').read_text(encoding='utf-8')
+        self.assertNotIn('key == SDLK_c && (mod & KMOD_CTRL)', src)
+        self.assertEqual(src.count('debug_force_cd_reinsert();'), 1)

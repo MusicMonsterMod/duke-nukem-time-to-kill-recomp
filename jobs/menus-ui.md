@@ -2316,6 +2316,32 @@ Work log, 2026-12-04 (Needs playtest):
 
 Closeout, 2026-12-04: User accepted. Done.
 
+### D19Z12 - Cursor on the game over screen after MAIN MENU
+
+**Status: Todo. Filed 2026-12-08. Dependencies: D19Z6.** Choosing MAIN MENU
+from the pause list in a running game shows artwork with a CONTINUE prompt on
+the way to the title, and the mouse cursor is not available there (no dart, no
+click).
+
+Research, 2026-12-08 (code and notes, not captured yet): the pause list's MAIN
+MENU sends the original's own main-menu code (`game_menu.cpp`,
+`pause_screen=main_menu_code`), which passes through the original game over
+screen, game mode `0x800bcbb0` = 3, before PRESS START (note 150's table:
+Pause MAIN MENU YES, mode 3, Enter: PRESS START; note 153 kept the death
+list's QUIT on the same route). The pointer policy is `pc_input.cpp`:
+`cursor_show()` shows the dart only when `cursor_menu` is set (our own pages,
+or the `front` screens in `input_pad()`: the intro and PRESS START) or in
+running play; mode 3 is neither, so it is None, and the left click is read as
+Enter only on `front` screens. The key path already treats mode 3 as a menu
+(`menu_screen()`: game over, CONTINUE on Enter / Cross); the pointer path does
+not.
+
+Likely fix: in `input_pad()` treat mode 3 as PRESS START is treated (the dart,
+a click as Confirm). Check first that mode 3's movies (VICTRY, CREDIT, KILT,
+note 281) stay cursor-free. Acceptance: the dart shows and a click continues on
+that screen, from the pause MAIN MENU and the death list's QUIT TO MENU;
+movies keep no cursor; Vanilla unchanged.
+
 ### D19AC - Crash on opening OPTIONS from the pause menu
 
 **Status: Done (user-confirmed 2026-10-30, [note 328](documentation/328-d19ac-options-crash.md)). Related: D19AB.**
@@ -2732,6 +2758,54 @@ Work log, 2026-12-05 (Needs playtest), [note 613](../documentation/613-d19aj-men
   side-by-side with EDuke32 wait on the user.
 
 Closeout, 2026-12-05: User accepted. Done.
+
+### D19AK - NEW GAME and SELECT AN EPISODE
+
+**Status: Todo (research done; not started). Filed 2026-12-08. Dependencies:
+D19J, D26D.** The title main menu's ONE PLAYER becomes NEW GAME, and it opens
+a new screen, SELECT AN EPISODE, listing the three episodes: THE OLD WEST,
+MEDIEVAL, ANCIENT ROME.
+
+Research, 2026-12-08:
+- The item is `{"ONE PLAYER",Act::OnePlayer}` in the D19J main list
+  (`game_menu.cpp`), but the screen draws the game's own string `text_one`
+  (0x57) through `say_id` / `hot_id`; the rename draws our label with `say` /
+  `hot_label`, as QUIT GAME already does.
+- Today it sets one player and opens CHOOSE DIFFICULTY LEVEL
+  (`enter_difficulty`, `draw_difficulty`, heading string 0x21), whose Confirm
+  hands off to the original difficulty handler that starts the game at
+  `level_choice` (`0x800bdeaa`, reset to 0 by the title; the hidden debug LEVEL
+  item steps it and takes the same path; that the handler starts at
+  `level_choice` is read from that shared path, to confirm live).
+- Episodes (note 628, D26D): each opens with a present-day level, then three
+  era levels and a boss. E1 THE OLD WEST starts at index 0 (TIME TO KILL),
+  E2 MEDIEVAL at 5 (OBEY OR DIE), E3 ANCIENT ROME at 9 (PIG FACTORY); the
+  next-level routine `0x80027fc0` carries the campaign on (3 -> 27 -> 5,
+  8 -> 28 -> 9). The eras are already named in `savestate_panel.cpp`
+  (`level_era`), `level_select.cpp` and the console's episode headings.
+- Shape: a new title page (`Page`, `title_page()`), styled as the other D19J
+  pages; Confirm writes `level_choice` (after `title_enter` reset it) and
+  opens CHOOSE DIFFICULTY LEVEL; Escape returns to the main list; mouse as
+  D19Z.
+
+Decision, 2026-12-09: the episodes play out as the level select's episodes
+do (D26D, note 628): each starts at its present-day opening (E1L1 index 0,
+E2L1 index 5, E3L1 index 9) and the campaign carries on from there. Still to
+settle at the start of work: whether episodes 2 and 3 are gated (the original
+has no episode lock). Vanilla keeps ONE PLAYER and the original flow.
+
+### D19AL - TWO PLAYER renamed MULTIPLAYER
+
+**Status: Todo (research done; not started). Filed 2026-12-08. Dependencies:
+D19J.** The title main menu's TWO PLAYER becomes MULTIPLAYER.
+
+Research, 2026-12-08: the list entry is in the D19J main list
+(`game_menu.cpp`), drawn as the game's string `text_two` (0x58) through
+`say_id`; the rename draws our label (`say` / `hot_label`), as D19AK does.
+It opens TWO PLAYER OPTIONS (`enter_two`, `draw_two`, heading string 0x2c:
+LEVEL among the six arenas, indices 15-20, TIME, KILLS, SPLIT), then CHOOSE
+CHARACTER. Decide with the user whether the heading (TWO PLAYER OPTIONS) and
+the settings row TWO PLAYER INPUT follow the new name. Vanilla unchanged.
 
 ### D20 - EDuke32-style quick save and quick load
 

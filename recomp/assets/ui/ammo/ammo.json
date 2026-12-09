@@ -2,6 +2,14 @@
  "note": "D08A32 ammo box icons: original 14x14 pieces in Time to Kill's style inside a 16x16 canvas, by MusicMonsterMod (D24A). Each frame has a full-color PNG and its 15-color HUD reduction (-15col). tools/local/build_ammo_icons.py turns the -15col frames into src/ttk/ammo_icons.h.",
  "weapons": [
   {
+   "slot": 0,
+   "name": "BOOT",
+   "frames": [
+    "boot-15col.png"
+   ],
+   "note": "D08A57: the Boot (slot 0, no gun in hand, kicks only). An original footprint in the style of Duke 3D's footprint decal (sole and separate heel, solid tread bars, clean gaps), light gray with soft mottling. The count stays (1)."
+  },
+  {
    "slot": 1,
    "name": "THROWING KNIFE",
    "frames": [

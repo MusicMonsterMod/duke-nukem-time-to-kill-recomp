@@ -2903,7 +2903,7 @@ nothing again. The on-foot rule is unchanged.
 
 ### D08A57 - Boot selected shows a placeholder ammo count
 
-**Status: Todo. Dependencies: D08A32.**
+**Status: Done (user-accepted 2026-12-09). Dependencies: D08A32.**
 
 Reported in a 2026-12-08 playtest (BLOOD BATHS): with the guns nearly empty,
 key 1 selected the Boot (weapon slot 0: no gun in hand, kicks only) and the
@@ -2922,6 +2922,58 @@ review artifact first). Check what the original HUD draws for slot 0 (DuckStatio
 portable copy) and keep Vanilla as the disc has it. Test every HUD level
 (full, minimal, borderless), first and third person, and a switch from an
 empty gun.
+
+#### Work log
+
+- **2026-12-08 - the boot icon, no count (Needs playtest).** The status bar
+  `0x8008ba30` has no case for slot 0: it draws the cartridge belt and the
+  slot's amount (1, a placeholder), as the report showed; Vanilla keeps it
+  (read from the code and the report, not rechecked on DuckStation). Modernized:
+  - an original 14x14 boot icon in a 16x16 canvas (side view, dark leather,
+    laces, gray sole; 9 colors), `recomp/assets/ui/ammo/boot.png` and
+    `boot-15col.png`, slot 0 in `ammo.json`; `build_ammo_icons.py` writes it
+    into `ammo_icons.h` and the D08A32 path draws it as every other icon;
+  - no count: the status bar's ammo text is `0x8008b454` called at
+    `0x8008bb54` (ra `0x8008bb5c`, string in the stack buffer sp + 0x18,
+    formatted every frame); its entry hook (beside D20M's) empties the string
+    when this frame drew the boot icon, so a redraw follows the live frame and
+    Vanilla never blanks (`ammo_icons.boot_blanks` counts it).
+  - Lab `recomp/analysis/d08a57/lab.py` (offscreen, private settings and
+    cards, `dnstuff`): key 2 shows the Desert Eagle icon and 200; key 1 sets
+    slot 0, the boot shows with no number in BORDERLESS and FULL (the box's
+    number field empty), nothing in HIDDEN; key 3 brings back the shotgun icon
+    and 50. Vanilla: no draws, the original belt and count.
+  - Not run: a switch from an emptied gun (the same slot 0 path), first and
+    third person side by side (the status bar does not depend on the camera),
+    the 180 Hz redraws live. The review artifact step was folded into the
+    playtest: the icon is judged in game.
+- **2026-12-09 - options review.** The user did not like the boot icon and
+  asked whether an icon is needed. EDuke32's `sbar.cpp`: the classic full
+  status bar keeps the ammo panel but skips the number for the Mighty Foot;
+  the modern HUD draws neither sprite nor number; the classic mini HUD draws
+  the box and the foot's ammo count unconditionally. A private review page
+  shows real offscreen captures (framed and borderless) of A empty box, B no
+  box, C footprint and D impact burst icons, and the first boot icon. Lab
+  switch `DNTTK_BOOT_AMMO=empty|none` (diagnostics) gives A and B until the
+  user chooses.
+- **2026-12-09 - footprint rounds; the count stays.** The user preferred
+  the footprint and asked for an original print in the style of Duke 3D's
+  footprint decal (one flat color, sole and separate heel, solid tread bars
+  with clean full-width gaps, bar ends offset). Rounds 3-8 of the review page:
+  print 2N (foot-shaped, 8 pixels across the ball) chosen, finalists flat or
+  with soft generated mottling. The user asked to keep the Boot's count of 1
+  as the original shows it: the count blanking (text hook at ra `0x8008bb5c`)
+  and the `DNTTK_BOOT_AMMO` lab switch are removed; only the icon changes.
+- **2026-12-09 - 2N mottled, light gray, built in (Needs playtest).** The
+  user chose print 2N in light gray with soft generated mottling (the other
+  ammo icons are shaded pixel art; a flat print would sit flatter than its
+  neighbors). `boot.png` / `boot-15col.png` replaced, `ammo_icons.h`
+  regenerated (`--check` and `test_ui_art.py` pass). Offscreen
+  (`analysis/d08a57/lab.py`): key 1 draws the print with the game's 1 in
+  FULL and BORDERLESS; key 3 brings back the shotgun icon and 50. The earlier
+  boot icon is gone. Not run: a switch from an emptied gun, live 180 Hz.
+- **2026-12-09 - accepted.** User accepted. Done.
+
 ### D64 - Dropped key card rests under the floor
 
 **Status: Done 2026-11-29 (user-confirmed, no code change in this job).

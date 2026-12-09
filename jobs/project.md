@@ -2841,3 +2841,27 @@ Scope:
   JEWELS.
 
 **2026-12-07 - accepted.** User accepted. Done.
+
+### D72 - No Ctrl+C disc reinsert
+
+**Status: Done (user-accepted 2026-12-09). Filed 2026-12-08. Dependencies:
+none.** The framework's keyboard shortcut Ctrl+C forced a disc reinsert (the shell opens
+and closes, as a disc change does). Ctrl and C are both crouch keys in the
+game's keymap, so pressing both in play fired it and cut the music. A one-disc
+game has no use for a keyboard disc eject: remove the shortcut completely.
+
+Work log, 2026-12-08. Framework (`main.cpp`, the SDL key handler): the upstream
+debug branch `Ctrl+C -> debug_force_cd_reinsert()` (with its "CD reinsert"
+notice) is gone. The runtime's own disc paths are unchanged: the F1 runtime
+menu's disc change and reinsert items and the disc-swap path still call the
+reinsert routine. The console's D68 Ctrl+C (clear the command line) is a
+separate handler and stays. A source guard in `test_pc_input.py`
+(`NoDiscEjectShortcutTest`) keeps the branch out. Framework patch exported; a
+clean worktree of the pinned framework plus the patch matched the working
+runtime tree. Build, local suites (336 tests), the framework's CD lid tests and
+`check_repo.py` pass; the binary no longer holds the notice string. Not
+exercised by a real key press (the test input feeds the game's keys, not SDL
+events); the player's crouch with Ctrl and C held is the test.
+
+Work log, 2026-12-09. The user confirmed that crouching with Ctrl and C no
+longer cuts the music. User accepted. Done.

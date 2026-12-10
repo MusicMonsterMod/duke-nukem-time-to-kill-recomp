@@ -2703,6 +2703,42 @@ the rest), `PSX_TRACE_HISTORY=1` for the audio tap dump, one dump per 95 s.
   skipped; names (only the menu group, the gadget group and 0x7009, a Duke
   death, are known).
 
+**2026-12-10 - playable design artifact; choices made.**
+
+- Private artifact "D19AI - Sound test, playable menu": OPTIONS > SOUND >
+  SOUND TEST drawn at the menu's own 683x240 with the game's fonts (TTK Big
+  and Medium Italic, CLUT 225 / 226, the heading and hint ramps), our prompt
+  keys, slider and scroll-bar art. Local sources:
+  `recomp/analysis/d19ai/menu-sim/` (`make_fonts.py`, `make_icons.py`).
+- Choices: the list layout (KEY BINDINGS style); moving is silent apart from
+  the menu click, Space (the prompt; Enter too) or a click plays; sounds switched off in the
+  level are listed dimmed; menu sounds on.
+- Way in: the last row of OPTIONS > SOUND, SOUND TEST, with a new 20x13
+  speaker icon in the KEY BINDINGS device-icon style, on the row only (`dev_speaker`, drawn
+  with `draw_pc_prompt_icons.py`'s helpers; not yet in the tool).
+- Page: columns ID, NAME, SECS, VOL (% of 16383), FLAGS (L loops,
+  3 positional, X off), the whole list and its scroll bar inside the 4:3
+  menu area (512 wide; program and tone move to the hint); no icon beside the
+  SOUND TEST title; S sorts by ID, name or length
+  (or a click on the column); V stops; Left / Right jump a group; the wheel
+  scrolls a row a notch with the selection under the pointer (D19Z), the
+  thumb drags, the arrows repeat; two-line hint with rate, loop and 2D / 3D
+  with its hearing distance.
+- Table facts from TIME TO KILL's `SND.DAT` (16-byte entries): byte 0
+  program, 1 tone, 2 the note played (center 64; note 40 = 11025 Hz),
+  4 flags (0x80 off), 6-7 the volume (the D12C `+0x6a` value; note 560
+  called it a rate), 12 = 1 for 2D sounds, 13-14 a hearing distance on
+  positional ones (8186, 16372 or 32744). 23 of 141 samples loop; no two
+  ids share a sample in this level. 13 names given from traced callers.
+- Space prompt key redrawn (`draw_pc_prompt_icons.py` `key_space`, re-exported
+  `assets/ui/prompts/space.png`): ESC's 18-px cap, the bracket 11 px wide
+  and centered (x 3-13, as ESC's legend), its bar a pixel lower (y 6-8); every
+  other prompt and menu icon re-exported byte-identical. The game does not
+  draw it yet: the build that brings this page adds it to `prompt_icons.inc`
+  (`--inc`) and draws the PLAY prompt with it, replacing the old 16-px key.
+- Still open: design B (LEVEL selector from the title menu) and a recording
+  fingerprint in the hint.
+
 
 ### D19AJ - Arrow navigation at EDuke32 speed
 

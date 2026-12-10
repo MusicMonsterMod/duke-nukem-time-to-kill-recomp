@@ -144,9 +144,10 @@ BIG = {
                   '.##########',
                   '..##......',
                   '...#......'],
-    'space': ['#........#',
-              '#........#',
-              '##########'],
+    # D19AI: as wide as ESC's legend (11 px, centered on the 18-px cap); key_space lowers it a pixel.
+    'space': ['#.........#',
+              '#.........#',
+              '###########'],
     'up': ['...#...',
            '..###..',
            '.#####.',
@@ -197,6 +198,14 @@ def centred(face, rows):
 def key_big(name, colour, salt):
     ic, face = keycap(16, salt)
     ic.ink(centred(face, BIG[name]), colour)
+    return ic
+
+
+def key_space(colour, salt):
+    """D19AI: the Space key on ESC's 18-px cap, its bracket a pixel below the
+    face's middle so the bar reads at the key's visual center."""
+    ic, face = keycap(18, salt)
+    ic.ink({(x, y + 1) for (x, y) in centred(face, BIG['space'])}, colour)
     return ic
 
 
@@ -255,7 +264,7 @@ def build(legend):
         'enter': key_big('enter', ink('cross'), 1),
         'escape': key_text(font, 'ESC', ink('triangle'), 2),
         'backspace': key_big('backspace', ink('triangle'), 3),
-        'space': key_big('space', ink('white'), 4),
+        'space': key_space(ink('white'), 4),
         'delete': key_text(font, 'DEL', ink('white'), 5),
         'updown': arrow_pair(True),
         'leftright': arrow_pair(False),

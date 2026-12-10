@@ -424,10 +424,13 @@ static double switch_wait_ms;
 static std::chrono::steady_clock::time_point switch_clock;
 static std::atomic<bool> switch_mask{false};
 static unsigned switch_cuts,switch_queued,switch_served,switch_expired,switch_dropped,switch_ready,switch_masked_updates,switch_retargets;
+// D08A58: the queued 12 is a new pipe bomb drawn from the detonator.
+static bool switch_bomb;
+static unsigned switch_bombs;
 bool switch_fire_masked() {return switch_mask.load(std::memory_order_relaxed);}
 static void switch_clear(bool expired=false) {
     if(expired && (switch_target<=14 || switch_drawing<=14))++switch_expired;
-    switch_target=switch_drawing=255;switch_wait_ms=0;switch_mask.store(false,std::memory_order_relaxed);
+    switch_target=switch_drawing=255;switch_wait_ms=0;switch_mask.store(false,std::memory_order_relaxed);switch_bomb=false;
 }
 // The weapon one command gives from cursor (255: none usable).
 static unsigned weapon_command_target(int action,unsigned cursor,bool swim) {
@@ -453,8 +456,8 @@ static unsigned weapon_command_target(int action,unsigned cursor,bool swim) {
 }
 static const char* weapon_switch_debug_json() {
     static char b[256];
-    std::snprintf(b,sizeof b,"{\"target\":%u,\"drawing\":%u,\"mask\":%s,\"queued\":%u,\"served\":%u,\"ready\":%u,\"expired\":%u,\"dropped\":%u,\"masked_updates\":%u,\"cuts\":%u,\"retargets\":%u}",
-        switch_target,switch_drawing,switch_fire_masked()?"true":"false",switch_queued,switch_served,switch_ready,switch_expired,switch_dropped,switch_masked_updates,switch_cuts,switch_retargets);
+    std::snprintf(b,sizeof b,"{\"target\":%u,\"drawing\":%u,\"mask\":%s,\"queued\":%u,\"served\":%u,\"ready\":%u,\"expired\":%u,\"dropped\":%u,\"masked_updates\":%u,\"cuts\":%u,\"retargets\":%u,\"bomb\":%s,\"bombs\":%u}",
+        switch_target,switch_drawing,switch_fire_masked()?"true":"false",switch_queued,switch_served,switch_ready,switch_expired,switch_dropped,switch_masked_updates,switch_cuts,switch_retargets,switch_bomb?"true":"false",switch_bombs);
     return b;
 }
 static void select_weapon(CPUState* cpu) {
@@ -598,12 +601,22 @@ static void select_weapon(CPUState* cpu) {
         if(!modern_switch)switch_clear();
         else if(weapon_choice) {
             unsigned cursor=switch_target<=14?switch_target:switch_drawing<=14?switch_drawing:equipped;
+            // D08A58: with the detonator in hand (thrown bombs live) and
+            // bombs left, 6 draws a new pipe bomb, as in Duke 3D; 6 from
+            // that bomb goes on to the Holy Hand Grenade (D08A54 order).
+            // Anywhere else 12 with bombs live is the detonator, as before.
+            const bool bomb_ok=remote && switch_drawing>14 && !(now_flags&4) &&
+                (int16_t)psx_mod_read_half(player+0x2c6+4*12)>0 && (psx_mod_read_half(player+0x2c4+4*12)&1);
+            bool bomb=switch_target==12 && switch_bomb;
             for(unsigned n=0;n<f.command_count && n<32;++n) {
-                const unsigned t=weapon_command_target(f.commands[n],cursor,swim);
+                unsigned t=weapon_command_target(f.commands[n],cursor,swim);
+                if(bomb_ok && !bomb && cursor==12 && f.commands[n]==weapon_group_1+5 && t!=12) {t=12;bomb=true;}
+                else if(t<=14 && t!=cursor) bomb=false;
                 if(t<=14)cursor=t;
             }
+            bomb=bomb && cursor==12;
             const bool same=switch_drawing<=14 ? cursor==switch_drawing :
-                drawn && !(now_flags&4) && cursor==equipped && current==equipped;
+                drawn && !(now_flags&4) && cursor==equipped && current==equipped && !bomb;
             if(same) {
                 if(switch_target<=14)++switch_dropped;
                 if(switch_drawing<=14)switch_target=255;else switch_clear();
@@ -623,8 +636,8 @@ static void select_weapon(CPUState* cpu) {
                 psx_mod_write_byte(player+0x3ba,cursor);
                 switch_drawing=cursor;switch_wait_ms=0;++selections;++switch_retargets;
             }
-            else if(cursor<=14 && cursor!=switch_target) {
-                switch_target=cursor;switch_wait_ms=0;switch_masked_updates=0;++switch_queued;
+            else if(cursor<=14 && (cursor!=switch_target || bomb!=switch_bomb)) {
+                switch_target=cursor;switch_wait_ms=0;switch_masked_updates=0;++switch_queued;switch_bomb=bomb;
                 if(switch_drawing<=14)switch_drawing=255; // a new choice during a draw takes over
             }
         }
@@ -659,6 +672,13 @@ static void select_weapon(CPUState* cpu) {
                         (!drawn || weapon_idle) && (!f.held[fire] || switch_masked_updates>=2)) {
                     psx_mod_write_byte(player+0x3ba,switch_target);
                     psx_mod_write_word(player+0x224,cut_flags|4);++selections;++switch_served;
+                    // D08A58: the draw's completion (0x8004e624) gives a bomb,
+                    // not the detonator, while +0x228 bit 0x10 is set; it
+                    // clears the bit (and the detonate flag) itself.
+                    if(switch_bomb && switch_target==12) {
+                        psx_mod_write_word(player+0x228,psx_mod_read_word(player+0x228)|0x10);++switch_bombs;
+                    }
+                    switch_bomb=false;
                     switch_drawing=switch_target;switch_target=255;switch_wait_ms=0;
                 }
             } else {

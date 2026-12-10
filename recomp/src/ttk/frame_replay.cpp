@@ -682,7 +682,11 @@ uint32_t append_xf(const Frame& a,const Frame& b,double alpha,uint8_t* out,uint3
         if(ok && used+n*sizeof(Frame::Xf)<=params_max) {
             std::memcpy(out+used,blend,n*sizeof(Frame::Xf));
             used+=n*(uint32_t)sizeof(Frame::Xf); p.nxf+=(uint32_t)n; blended_xf+=(uint64_t)n;
-        } else if(obj!=duke) ++skipped_objects;
+        } else if(obj!=duke) {
+            ++skipped_objects;
+            static const bool xf_trace=std::getenv("DNTTK_XF_TRACE")!=nullptr;   // developer trace (D08A58)
+            if(xf_trace) std::fprintf(stderr,"[xf-skip] obj=%08x n=%d nb=%d j=%d\n",obj,n,nb,j);
+        }
         i+=n;
     }
     std::memcpy(out,&p,sizeof p);
@@ -2967,21 +2971,40 @@ void transform_load(CPUState* cpu,uint32_t) {
         }
         return;
     }
-    if(!xf_obj) return;
-    const uint16_t seq=xf_seq++;
+    // D08A58: rounds in flight (thrown pipe bombs, Dynamite, the grenade,
+    // knives, rockets) are drawn by the projectile loop 0x8006d08c through
+    // 0x8003177c, which loads one transform (return 0x80031900, the round in
+    // s3; pool 0x800da978, 96 records of 0x60). No object draw names them, so
+    // that load fell under whichever object was drawn last, usually Duke
+    // (never blended, his joints are patched instead): a thrown bomb stepped
+    // at the game's rate, most of all looking down with his legs in view.
+    // A model round is keyed by its own record; camera-facing sprites (type
+    // flag 0x200, the camera's rotation) and stretched streaks (0x1000) keep
+    // the old path. The 1536-unit step gate still drops a reused record or a
+    // fast round (bolts fly 2000 units a tick).
+    uint32_t key=xf_obj;uint16_t seq;
+    const uint32_t round=cpu->gpr[19];
+    if(sky_ra==0x80031900u && round>=0x800da978u && round<0x800da978u+96u*0x60u && !((round-0x800da978u)%0x60u) &&
+       !(psx_mod_read_word(0x800c4bc0u+64u*psx_mod_read_byte(round+0x30))&0x1200u)) {key=round;seq=0;}
+    else {
+        if(!xf_obj) return;
+        seq=xf_seq++;
+    }
     const uint32_t m=cpu->gpr[5];
     if(!psx_mod_replay_active()) {
         if(!rec_frame || rec_frame->xf_done || rec_frame->nxf>=Frame::max_xf) return;
         if(!(m>=0x80010000u && m+0x20u<=0x80200000u) && !((m&0x1fffffffu)>=0x1f000000u)) return;
         rec_frame->xf_dec[rec_frame->nxf].state=0;
-        rec_frame->xf[rec_frame->nxf++]={xf_obj,seq,0,read_mat(m)};
+        rec_frame->xf[rec_frame->nxf++]={key,seq,0,read_mat(m)};
+        static const bool xf_trace=std::getenv("DNTTK_XF_TRACE")!=nullptr;   // developer trace (D08A58)
+        if(xf_trace) {const Mat q=read_mat(m);std::fprintf(stderr,"[xf] s=%llu obj=%08x seq=%u ra=%08x t=%d,%d,%d\n",(unsigned long long)rec_frame->serial,key,seq,sky_ra,q.t[0],q.t[1],q.t[2]);}
         return;
     }
-    if(!sub_table || !scratch || xf_obj==duke) return;
+    if(!sub_table || !scratch || key==duke) return;
     for(uint32_t k=0;k<sub_n;++k) {
         const uint32_t i=(sub_cursor+k)%sub_n;
         Frame::Xf x; std::memcpy(&x,sub_table+i*sizeof(Frame::Xf),sizeof x);
-        if(x.obj!=xf_obj || x.seq!=seq) continue;
+        if(x.obj!=key || x.seq!=seq) continue;
         static unsigned sky_logs=0;
         if(sky && sky_trace && sky_logs<120) {
             const Mat now=read_mat(m);
@@ -2997,6 +3020,8 @@ void transform_load(CPUState* cpu,uint32_t) {
         cpu->gpr[5]=dst;
         sub_cursor=(i+1)%sub_n;
         ++substituted;
+        static const bool xf_trace=std::getenv("DNTTK_XF_TRACE")!=nullptr;   // developer trace (D08A58)
+        if(xf_trace && key>=0x800da978u && key<0x800dc978u) std::fprintf(stderr,"[xf-sub] obj=%08x t=%d,%d,%d\n",key,x.m.t[0],x.m.t[1],x.m.t[2]);
         return;
     }
     ++sub_misses;

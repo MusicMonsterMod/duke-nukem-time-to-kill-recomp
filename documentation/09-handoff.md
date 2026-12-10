@@ -1,3 +1,11 @@
+## 2026-12-10 - Closed out: D08A58 (quick throws); D08A59 filed
+
+User accepted. Done. Modernized throws start their native clip at the late wind-up, taps play the overarm clip 41 (release 269-318 ms, about 375 units up instead of the underhand clip's knee height), a tap's charge is lifted to 280, 6 from the detonator draws a new pipe bomb, one press sets off every bomb, and thrown objects are interpolated at high refresh. Vanilla unchanged. [Note 631](631-d08a58-quick-throws.md). Backlog: D08A59, thrown pipe bombs and Dynamite tumble and land at natural angles.
+
+## 2026-12-10 - D08A58 quick throws, a pipe bomb from the detonator, smooth thrown objects (Needs playtest)
+
+Modernized: pipe bomb, grenade and Dynamite throws start their native throw clips (41/42/43) at the late wind-up frame (`throw_feel.inc`, from the upper-track runner hook), so a tap releases in about 0.34 s (Original 1.2 s; Duke 3D 0.41 s, measured live in the EDuke32 lab); a tap's charge is lifted to 280 so it lands about three Duke heights out, holds still reach full distance. 6 from the detonator with bombs left draws a new pipe bomb (`shortcuts.inc`, the original's `+0x228` 0x10 draw-a-bomb bit); one detonator press sets off every live bomb (the original's staggered chain). Thrown objects are interpolated at high refresh: rounds drawn by the projectile loop are keyed by their pool record (`frame_replay.cpp`), before they fell under Duke's key and stepped at 30 Hz. Developer: `DNTTK_THROW_FEEL=original`, `DNTTK_THROW_LEAD`, `DNTTK_THROW_TAP`, traces `DNTTK_THROW_TRACE`, `DNTTK_XF_TRACE`. Vanilla unchanged. Lab `recomp/analysis/d08a58/`; [note 631](631-d08a58-quick-throws.md). Not run: gamepad, jetpack throw.
+
 ## 2026-12-10 - Closed out: D36T (legs in a pipe bomb throw)
 
 User accepted. Done. Ground first-person legs take the computed hip clearance (85-unit margin, the standing framing at the look limit), so the pipe bomb throw no longer shows open thigh tops looking down. `first_person_legs_matrix`; developer tuning `DNTTK_FP_GROUND_LEG_MARGIN`.

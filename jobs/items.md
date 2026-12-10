@@ -3004,7 +3004,7 @@ a dropped card always lands where it can be seen and picked up. Lab script:
 
 ### D08A58 - Twitchy throws for pipe bombs, Dynamite and the Holy Hand Grenade
 
-**Status: Todo (backlog, filed 2026-12-10). Dependencies: D08A12 (modern
+**Status: Done (user-accepted 2026-12-10). Dependencies: D08A12 (modern
 Dynamite, next stick drawn after a throw), D08A54 (slot-6 order).**
 
 Request (2026-12-10 report, paraphrased): throwing a pipe bomb, Dynamite or
@@ -3050,4 +3050,87 @@ and ACCURATE looks (D08A51), the wheel and `;` `'` order, and gamepad.
 EDuke32 timing in the artifact, and the hold still throws farther; 6 after a
 pipe bomb throw draws another pipe bomb; one detonator press sets off every
 thrown pipe bomb; grenade -> Dynamite -> pipe bomb cycling as today; Vanilla
+unchanged.
+
+**Work log, 2026-12-10 (Needs playtest).** [Note 631](../documentation/631-d08a58-quick-throws.md).
+Also in scope at selection: thrown objects stepping at the game's rate in
+flight (choppy, most often when thrown looking down).
+
+- Measured: Duke 3D (EDuke32 lab, live) releases a tapped pipe bomb at tic
+  12 (about 0.41 s), holds the wind-up at frame 6 while fire is held (full
+  distance after 6 tics), the remote is up at tic 20; tap 2378, full 5834
+  Build units. TTK Original: 1.17-1.22 s from a tap to the release (throw
+  tracks 41/42 spend 9 frames winding up), 1.3 s for a full hold, tap range
+  365-1379 units by timer phase.
+- Quick throws (`throw_feel.inc`): at a throw's first update the three arm
+  channels move on to the wind-up frame 200 ms before the release (42 frame 7,
+  41 frame 6, 43 frame 5), blending from the rest pose: native frames, nothing
+  sped up. A tap releases in 336-401 ms, a full hold in 753-785 ms, for all
+  three throwables; crouched holds too (565 ms against 1105).
+- Tap distance: a charge under 280 is raised to 280 (Duke 3D's 41%
+  tap-to-full share): taps land 3107-3452 units out; full holds unchanged
+  (about 8100 pipe bomb, 4600 grenade, 7600 Dynamite).
+- 6 from the detonator with bombs left queues a new pipe bomb (the original's
+  own draw-a-bomb bit `+0x228` 0x10 at `0x8004e624`); slot-6 cycling otherwise
+  as D08A54. Lab: three bombs out, one detonator press set off all three (the
+  original staggers them within about 0.5 s).
+- Smooth flight (`frame_replay.cpp`): rounds drawn by the projectile loop
+  were keyed under the previous object (usually Duke, never blended); model
+  rounds now carry their own pool-record key. Lab: the bomb blended on every
+  frame pair after leaving the hand.
+- Revision after playtest: the pipe bomb seemed to leave a tap's overarm
+  arm swing underarm. Track 42 is an underhand bowl (release about 110 units
+  up) whose visible remainder is the arm lifting; Modern now plays the overarm
+  track 41 for taps too (release about 375 up). Taps release in 269-318 ms;
+  ranges unchanged.
+- Comparison artifact (private, for the user): EDuke32, TTK Original and
+  Modern timelines, ranges and the table of note 631.
+- `unittest` 345 OK. Not run: gamepad, jetpack throw. Limits: a crouched tap
+  still does not throw (original rule); the staggered detonation is the
+  original's. Feel needs the player's playtest.
+
+**Closeout, 2026-12-10.** User accepted. Done: quick throws with the overarm
+clip for taps, the tap distance floor, 6 from the detonator drawing a new pipe
+bomb, every bomb set off by one press, smooth thrown objects at high refresh.
+Follow-up filed: [D08A59](#d08a59---thrown-pipe-bombs-and-dynamite-tumble-and-land-at-natural-angles)
+(thrown objects always level in flight and at rest).
+
+### D08A59 - Thrown pipe bombs and Dynamite tumble and land at natural angles
+
+**Status: Todo (backlog, filed 2026-12-10). Dependencies: D08A58 (quick
+throws, thrown objects interpolated by pool record).**
+
+Report (2026-12-10, paraphrased): a thrown pipe bomb always stays perfectly
+level, in flight and where it lands, which reads as unrealistic and off.
+Duke 3D's pipe bomb sprites, by comparison, show a natural angle in the throw
+and on landing. Dynamite has the same problem. The Holy Hand Grenade bouncing
+upright looks acceptable, open to suggestions.
+
+Scope, Modernized only (Vanilla unchanged):
+
+1. **Measure first.** How the projectile pool (`0x800da978`, 0x60-byte
+   records, type at +0x30; pipe bomb type 4) stores orientation, and what the
+   round draw (`0x8003177c`, one transform load returning to `0x80031900`)
+   builds its rotation from: heading only, or a held pitch/roll the update
+   never changes. Duke 3D reference in the EDuke32 lab: the pipe bomb's look
+   in flight, on bounces and at rest (frames, angles), with captures.
+2. **Pipe bomb and Dynamite in flight:** a tumble that follows the throw
+   (end over end along the travel direction, rate from the throw speed,
+   slowing on each bounce). Keep each tick's turn well under the high-refresh
+   replay's 120-degree cut, or the redraw stops blending it (D08A58).
+3. **On landing and at rest:** settle at a natural angle rather than level
+   with the throw heading: a varied resting heading, lying on the ground's
+   slope, a short roll-out on a bounce. Never sink into or float above the
+   floor; collision, fuse, pickup and detonation unchanged.
+4. **Holy Hand Grenade (proposal for the user):** keep the upright rest pose,
+   the readable silhouette, but add a light wobble in flight and a short tilt
+   and rock back to upright on each bounce, so it reads as weighted instead
+   of sliding upright.
+5. Presentation only: the thrown object's draw transform, not its physics
+   record. First and third person, the D08A51 grenade looks, Dynamite
+   Behavior, a level with sloped floors. Matched before/after captures.
+
+Acceptance: pipe bombs and Dynamite visibly tumble in flight and come to rest
+at varied natural angles on the ground; the grenade change is the one the
+user picks; no clipping into floors or walls; smooth at 180 Hz; Vanilla
 unchanged.

@@ -1824,6 +1824,16 @@ current weapon is still being put away draws the Holy Hand Grenade once, with
 no Pipe Bomb raised and lowered on the way (D08A52). A tap after the next
 weapon has started coming up changes weapons normally once it is ready.
 
+**Throwing (Modernized, D08A58).** Pipe bombs, the Holy Hand Grenade and
+Dynamite leave Duke's hand about a third of a second after a tap, as quickly
+as a Duke 3D pipe bomb, instead of after a long wind-up; a tap lobs it about
+three Duke heights ahead, and holding fire still throws farther (the longest
+throw comes by itself after about half a second). After a Pipe Bomb throw
+Duke holds the detonator: fire sets off every pipe bomb you have out, and `6`
+draws another pipe bomb to throw (while you have any). `6` from a pipe bomb in
+hand goes on to the Holy Hand Grenade and Dynamite as before. Thrown objects
+fly smoothly at high frame rates. Vanilla keeps the original throws.
+
 **Holy Hand Grenade look (Modernized).** The grenade in Duke's hand and in
 flight is the same gold grenade you pick up (D08A47); Vanilla keeps the
 original darker held model. **OPTIONS > ADVANCED > ITEMS > HOLY HAND GRENADE**

@@ -140,3 +140,28 @@ Captures: `research/before-after/D63/before/` and `after/` (local).
   to be added one traversal type at a time, each against its regression routes.
 - Tuning values (offsets, angles, timings) are first-pass, judged from offscreen
   captures; the playtest on the real display decides them.
+
+## D63C - the throwables' hand-off (2026-12-10, Done, user-accepted)
+
+Report: switching to or from the slot-6 throwables, the incoming item was
+well up right after the outgoing one's last lowered frame. Measured causes
+(lab `recomp/analysis/d63c/`, local):
+
+- Throwables and guns swap directly (no empty hands) at the end of the
+  holster; the 3x holster factor ended a throwable's holster (track 40
+  backwards) 100 ms into the 170 ms drop, and the new item rose from that
+  pose. Guns swap at about 167 ms and were unaffected.
+- The detonator (equipment 1) had no drop: its native put-away played.
+- Clip 40 (throwable draw and put-away) swings the arm far above the one-key
+  hold clip 39, and the channel blends from clip 40's last frame into 39 over
+  about 8 ticks.
+
+Change: the throwables' requested holster is 1.5x (swap about 200 ms in); a
+direct swap before 90% of the drop hides the new item for 83 ms and raises it
+from low right; the detonator drops on track 40 backwards (detonating is
+track 44, native) and rises on a draw after a drop; through those drops and
+rises and the clip 40 blend, the eye-view hand holds clip 39's key
+(`animated_weapon_channel_live`). `DNTTK_FP_SWITCH_HOLD=0` gives the native
+clip (A/B). Throwable to gun: in hand 260-320 ms, in place 460-520 ms (about
+100 ms more than before, the empty beat). Throws and detonations keep their
+native redraw. Matched frame strips: `research/before-after/D63C/` (local).

@@ -1332,12 +1332,28 @@ static RunArms running_arm_pose() {
 // D08A53: the Throwing Knife, Throwing Axe and Crossbow (1-3) have no seed
 // either; walking and running their live hand vibrated 2-4 px (a third to
 // over half of the steps reversing), so they take the channel hand too.
+static uint64_t switch_hold_hands;   // D63C: hands held at the throwables' hold key in a switch
 static bool throwable_channel_hand(unsigned slot) {
     static const bool live=[]{const char* t=std::getenv("DNTTK_FP_THROW_HAND");return t && !std::strcmp(t,"live");}();
     return !live && input_modernized() && ((slot>=1 && slot<=3) || slot==12 || slot==13 || slot==14);
 }
+static bool switch_holds_throwable();   // D63C, switch_motion.inc
 static bool animated_weapon_channel_live(double* q,double* pos) {
     const unsigned slot=weapon_view_slot();
+    // D63C: while the switch layer drops or raises a throwable or the
+    // detonator, the hand holds its hold key (clip 39, one key) instead of
+    // the native draw and put-away clip (40), whose arm swing rose well
+    // above the hold under the drop and swung the new item past it in the
+    // rise; it stays through the channel's blend from clip 40's last frame
+    // into the hold (about 8 ticks, the item lifted high), see switch_tick.
+    if(switch_holds_throwable()) {
+        unsigned first,count;std::array<CrouchQuat,32> key{};Mat3 hand;double rel[3];
+        const bool clip=arm_clip(39,1,first,count);
+        if(clip && exact_key_quats(first,first,key,13) && display_arm_channel(key,hand,rel)) {
+            mat_quat(hand,q);std::memcpy(pos,rel,sizeof rel);++switch_hold_hands;
+            return true;
+        }
+    }
     if((!crouch_weapon_active() && !swim_weapon_view_active() && !throwable_channel_hand(slot)) ||
        !(slot==1 || slot==2 || slot==3 || slot==12 || slot==13 || slot==14 || slot==32))return false;
     // D08A53: the Crossbow shares the Shotgun's ready (20) and run (18, 19)

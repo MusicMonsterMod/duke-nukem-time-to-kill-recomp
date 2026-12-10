@@ -32,6 +32,16 @@
 //    1: a key card at its slot, a mission item, the remote) shows as the
 //    original draws it: the dropped gun's pose would hold the hand below the
 //    view (the card was invisible at its slot, D17BF6 playtest);
+//  - D63C, the throwables (slot 6): their holster (track 40 backwards) runs
+//    at 1.5x, not 3x, so the game's direct swap to the next item (no empty
+//    hands between a throwable and a gun) comes after the 170 ms drop, not
+//    100 ms into it; at 3x the new item rose from the old one's half-lowered
+//    pose, well up at once. A direct swap that still arrives before the drop
+//    is nearly done hides the new item below the view for a short beat and
+//    raises it from low right like any draw. The detonator (equipment 1)
+//    drops on its put-away (track 40 backwards; detonating is track 44) and
+//    rises on its draw after a switch, like the guns, instead of the
+//    original's put-away and four-field draw;
 //  - the original holster, empty-hands and draw tracks run faster so the new
 //    gun is in the hand about 250 ms after the press (switch_track_factor,
 //    used by the transition speed hook in modern_controls.cpp). The original
@@ -44,6 +54,7 @@
 // update on the game's frame step, published with the render state and
 // blended between ticks by the redraw workers.
 // Developer: DNTTK_FP_SWITCH_LOG=1 (one line per phase change),
+// DNTTK_FP_SWITCH_HOLD=0 (A/B: the throwables' native clip 40 in a switch),
 // DNTTK_FP_SWITCH_ITEMS=0 (A/B: a held item keeps the dropped gun's pose).
 
 static bool weapon_switch_modern() {
@@ -63,6 +74,9 @@ struct SwitchTuning {
     double away_s=0.170, rise_s=0.200, settle_s=0.120, quick_s=0.066;   // quick: the rest of a rise once fire is pressed
     // End of the drop: below the view, nose down, swung in a little.
     double away[6]={-40,-8,-6,-40,430,40};
+    // D63C: a direct swap before the drop is this far done hides the new
+    // item for beat_s before its rise (the old item is out of view by then).
+    double swap_done=0.9, beat_s=0.083;
     // Start of the rise: low right, nose down and turned out, rolled.
     double rise[6]={-35,20,14,130,400,40};
     double settle_pitch=3.0, settle_y=-6;   // past rest: muzzle up, a little high
@@ -83,8 +97,13 @@ struct SwitchState {
     double t=0, from[6]={}, pose[6]={}, settle=1, rise_s=0.2;
     unsigned slot=32, thrown=255;
     bool last_eq2=false, switching=false;   // switching: hidden between a drop and the next draw
+    bool from_det=false;                     // D63C: the drop is the detonator's
+    bool hold=false;                         // D63C: hold key until the throwable's clip 40 and its blend end
+    double hold_ms=0;
+    bool det=false;                          // D63C: the detonator shown under the switch pose (drawn after a drop)
+    double beat_until=0;                     // D63C: the new item stays below the view until then (clock ms)
     double hidden_ms=0;
-    uint64_t aways=0, rises=0, settles=0, native_redraws=0, cuts=0, quick=0, turnarounds=0;
+    uint64_t aways=0, rises=0, settles=0, native_redraws=0, cuts=0, quick=0, turnarounds=0, beats=0, det_aways=0, det_rises=0;
     double last_appear_ms=0, clock_ms=0, press_ms=-1;
     // D63A: RPG deploy, 0 retracted to 1 seated (above 1 in the lock).
     double dep=1, dep_from=1; bool empty=false; uint64_t deploys=0, retracts=0;
@@ -131,8 +150,8 @@ static int switch_rpg_ammo() {
     return rec<32 ? (int16_t)psx_mod_read_half(player+0x2c6+4*rec) : 0;
 }
 static void switch_reset() {
-    const uint64_t a=sw.aways,r=sw.rises,s=sw.settles,n=sw.native_redraws,c=sw.cuts,m=sw.quick,t=sw.turnarounds;const double l=sw.last_appear_ms;
-    sw={};sw.aways=a;sw.rises=r;sw.settles=s;sw.native_redraws=n;sw.cuts=c;sw.quick=m;sw.turnarounds=t;sw.last_appear_ms=l;
+    const uint64_t a=sw.aways,r=sw.rises,s=sw.settles,n=sw.native_redraws,c=sw.cuts,m=sw.quick,t=sw.turnarounds,b=sw.beats,da=sw.det_aways,dr=sw.det_rises;const double l=sw.last_appear_ms;
+    sw={};sw.aways=a;sw.rises=r;sw.settles=s;sw.native_redraws=n;sw.cuts=c;sw.quick=m;sw.turnarounds=t;sw.beats=b;sw.det_aways=da;sw.det_rises=dr;sw.last_appear_ms=l;
     std::memset(switch_pose_live,0,sizeof switch_pose_live);
 }
 // Once per player update (0x8005a210 entry), before the game steps its tracks.
@@ -149,45 +168,70 @@ static void switch_tick(bool fire) {
     const unsigned eq=psx_mod_read_byte(player+0x3b8),upper=psx_mod_read_half(player+0x74);
     const bool back=psx_mod_read_half(player+0x7e)==1,eq2=eq==2;
     const unsigned slot=weapon_view_slot();
-    const bool holster=eq2 && switch_transition_anim(upper) && back;
+    // D63C: the detonator (equipment 1) put away on the throwables' track.
+    const bool det_holster=eq==1 && upper==40 && back;
+    const bool holster=(eq2 && switch_transition_anim(upper) && back) || (det_holster && (sw.det || sw.from_det || sw.phase==SwitchPhase::Hidden));
     const SwitchPhase was=sw.phase;
     switch(sw.phase) {
     case SwitchPhase::Idle: case SwitchPhase::Rise: case SwitchPhase::Settle:
         if(sw.phase==SwitchPhase::Idle && eq2 && slot<32) sw.slot=slot;
         if(holster) {
             if(was!=SwitchPhase::Idle) ++sw.turnarounds;
-            switch_begin(SwitchPhase::Away);++sw.aways;sw.slot=slot;switch_log("holster");
-        } else if(!eq2) {
+            if(det_holster) ++sw.det_aways; else sw.slot=slot;
+            sw.from_det=det_holster;sw.det=false;switch_begin(SwitchPhase::Away);++sw.aways;switch_log("holster");
+        } else if(!eq2 && !(sw.det && eq==1)) {
             // Empty hands without a holster track: a throw (the next stick
             // is the original's redraw) or a direct swap by a traversal.
             sw.thrown=sw.slot>=12 && sw.slot<=14 && was==SwitchPhase::Idle ? sw.slot : 255;
-            std::memset(sw.pose,0,sizeof sw.pose);sw.phase=SwitchPhase::Hidden;sw.switching=false;sw.dep=0;switch_log("empty");
+            std::memset(sw.pose,0,sizeof sw.pose);sw.phase=SwitchPhase::Hidden;sw.switching=false;sw.dep=0;sw.det=false;switch_log("empty");
         }
         break;
     case SwitchPhase::Away:
-        if(!eq2) {
+        if(!eq2 && !(det_holster || (eq==1 && sw.from_det))) {
             if(switch_rpg())++sw.retracts;for(int i=0;i<6;++i) sw.pose[i]=T.away[i];sw.phase=SwitchPhase::Hidden;sw.thrown=255;sw.dep=0;
-            sw.switching=psx_mod_read_byte(player+0x3ba)!=0;sw.hidden_ms=sw.clock_ms;switch_log("gone");
+            sw.switching=psx_mod_read_byte(player+0x3ba)!=0;sw.hidden_ms=sw.clock_ms;sw.beat_until=0;sw.from_det=false;switch_log("gone");
         }
         // Still in hand without a holster track (the same weapon chosen
         // again, a canceled stow): bring it back up from where it is.
         // A different weapon in hand (a direct swap between guns that share
         // their holster type, no empty hands): it rises as the new one
         // (D63A: the RPG then deploys from retracted).
-        else if(!holster) {
-            if(slot<32 && slot!=sw.slot) {sw.slot=slot;sw.dep=0;sw.empty=switch_rpg() && switch_rpg_ammo()<=0;sw.last_appear_ms=sw.clock_ms;}
-            switch_begin(SwitchPhase::Rise);++sw.rises;++sw.turnarounds;switch_log("turned back");
+        else if(!holster && eq2 && sw.t<T.away_s*T.swap_done && slot<32 && (slot!=sw.slot || sw.from_det)) {
+            // D63C: a direct swap to another item before the drop is nearly
+            // done (it would rise from the old item's half-lowered pose):
+            // hidden below the view for a beat, then the normal rise.
+            for(int i=0;i<6;++i) sw.pose[i]=T.away[i];
+            sw.phase=SwitchPhase::Hidden;sw.thrown=255;sw.dep=0;sw.switching=false;sw.from_det=false;
+            sw.hidden_ms=sw.clock_ms;sw.beat_until=sw.clock_ms+T.beat_s*1000;++sw.beats;switch_log("early swap");
+        }
+        else if(!holster && (eq2 || eq==1)) {
+            if(eq2 && slot<32 && (slot!=sw.slot || sw.from_det)) {sw.slot=slot;sw.dep=0;sw.empty=switch_rpg() && switch_rpg_ammo()<=0;sw.last_appear_ms=sw.clock_ms;}
+            if(eq==1) sw.det=sw.from_det;   // the detonator kept (put-away canceled)
+            sw.from_det=false;switch_begin(SwitchPhase::Rise);++sw.rises;++sw.turnarounds;switch_log("turned back");
         }
         break;
     case SwitchPhase::Hidden:
         // A held item (equipment 1) in the hand the gun dropped out of: the
         // original's pose, so the item and the arm holding it are in view.
         static const bool items=[]{const char* t=std::getenv("DNTTK_FP_SWITCH_ITEMS");return !t || std::strcmp(t,"0");}();
+        if(eq==1 && upper==40 && !back && sw.pose[4]>=T.away[4]-1 && sw.thrown==255) {
+            // D63C: the detonator drawn after a drop rises like a gun.
+            for(int i=0;i<6;++i) sw.pose[i]=T.rise[i];
+            sw.slot=12;sw.det=true;sw.switching=false;sw.dep=0;sw.beat_until=0;
+            switch_begin(SwitchPhase::Rise);++sw.rises;++sw.det_rises;sw.last_appear_ms=sw.clock_ms;switch_log("detonator up");
+            break;
+        }
+        if(det_holster && sw.pose[4]==0 && sw.pose[3]==0 && sw.pose[0]==0) {
+            // D63C: the detonator shown natively (after a throw) put away.
+            sw.slot=12;sw.from_det=true;switch_begin(SwitchPhase::Away);++sw.aways;++sw.det_aways;switch_log("holster");
+            break;
+        }
         if(items && eq==1 && (sw.pose[3]!=0 || sw.pose[4]!=0 || sw.pose[0]!=0)) {
             std::memset(sw.pose,0,sizeof sw.pose);++switch_items;switch_log("item in hand");
         }
+        if(eq2 && slot<32 && sw.clock_ms<sw.beat_until && !fire) break;   // D63C: the beat below the view
         if(eq2 && slot<32) {
-            sw.slot=slot;sw.switching=false;
+            sw.slot=slot;sw.switching=false;sw.beat_until=0;
             if(sw.thrown==slot) {
                 // D63 lock-in: the redraw after a throw stays native.
                 std::memset(sw.pose,0,sizeof sw.pose);sw.phase=SwitchPhase::Idle;sw.thrown=255;++sw.native_redraws;switch_log("native redraw");
@@ -233,8 +277,25 @@ static void switch_tick(bool fire) {
         const double target=sw.empty?0:1;
         sw.dep+=std::clamp(target-sw.dep,-dt/T.deploy_fill_s,dt/T.deploy_fill_s);
     } else if(sw.phase==SwitchPhase::Idle) sw.dep=1;
+    // D63C: the hold key stays after a rise until the native clip 40 and the
+    // channel's blend from its last frame into clip 39 are over (previous
+    // and current channel frames equal), at most 600 ms.
+    if(sw.phase==SwitchPhase::Away || sw.phase==SwitchPhase::Rise) {sw.hold=true;sw.hold_ms=sw.clock_ms;}
+    else if(sw.hold) {
+        const bool blending=upper==40 || (upper==39 && psx_mod_read_half(player+0x78)!=psx_mod_read_half(player+0x7a));
+        if(!blending || sw.phase==SwitchPhase::Hidden || sw.clock_ms-sw.hold_ms>600) sw.hold=false;
+    }
     sw.last_eq2=eq2;
     switch_publish(true);
+}
+// D63C: the eye view's throwable hand (first_person.inc) holds clip 39's key
+// through a drop or rise of a throwable or the detonator.
+static bool switch_holds_throwable() {
+    static const bool on=[]{const char* t=std::getenv("DNTTK_FP_SWITCH_HOLD");return !t || std::strcmp(t,"0");}();
+    if(!on || !switch_fp_live() || (sw.phase!=SwitchPhase::Away && sw.phase!=SwitchPhase::Rise && !sw.hold)) return false;
+    const unsigned eq=psx_mod_read_byte(player+0x3b8),w=psx_mod_read_byte(player+0x3b9);
+    const unsigned upper=psx_mod_read_half(player+0x74);
+    return (upper==40 || upper==39) && (eq==1 || (eq==2 && w>=12 && w<=14));
 }
 // Speed factor for the original upper track in the transition hook: 0 =
 // leave it to the existing rules. Holsters the player asked for (request
@@ -252,7 +313,8 @@ static double switch_track_factor(unsigned upper) {
     const bool request=(psx_mod_read_word(player+0x224)&4)!=0;
     if(switch_transition_anim(upper) && back && eq==2) {
         if(!request || input_auto_stow_pending()) return 0;
-        return upper==6 || upper==7 || upper==13 ? 1.5 : 3.0;
+        // D63C: the throwables' holster (40) ends after the 170 ms drop.
+        return upper==6 || upper==7 || upper==13 || upper==40 ? 1.5 : 3.0;
     }
     // The holster's end clears flag 4 (0x8004d8a0) before the empty-hands
     // blend (anim 1, then 0 for two-handed guns), so key on the drop instead.
@@ -270,11 +332,11 @@ static void switch_view(double* out) {
 }
 static bool switch_full_size() {return (render_override ? override_switch_pose : switch_pose_live)[6]>0.5;}
 static const char* switch_debug_json() {
-    static char buf[768];
-    std::snprintf(buf,sizeof buf,"{\"modern\":%s,\"live\":%s,\"phase\":\"%s\",\"slot\":%u,\"t\":%.3f,\"aways\":%llu,\"rises\":%llu,\"settles\":%llu,\"native_redraws\":%llu,\"cuts\":%llu,\"quick\":%llu,\"turnarounds\":%llu,\"track_boosts\":%llu,\"items\":%llu,\"rpg\":{\"owned\":%s,\"dep\":%.3f,\"empty\":%s,\"deploys\":%llu,\"retracts\":%llu,\"draws\":%llu,\"copy\":%u,\"source\":%u},\"appear_ms\":%.0f,\"full\":%s,\"pose\":[%.2f,%.2f,%.2f,%.1f,%.1f,%.1f]}",
+    static char buf[896];
+    std::snprintf(buf,sizeof buf,"{\"modern\":%s,\"live\":%s,\"phase\":\"%s\",\"slot\":%u,\"t\":%.3f,\"aways\":%llu,\"rises\":%llu,\"settles\":%llu,\"native_redraws\":%llu,\"cuts\":%llu,\"quick\":%llu,\"turnarounds\":%llu,\"beats\":%llu,\"det_aways\":%llu,\"det_rises\":%llu,\"hold_hands\":%llu,\"track_boosts\":%llu,\"items\":%llu,\"rpg\":{\"owned\":%s,\"dep\":%.3f,\"empty\":%s,\"deploys\":%llu,\"retracts\":%llu,\"draws\":%llu,\"copy\":%u,\"source\":%u},\"appear_ms\":%.0f,\"full\":%s,\"pose\":[%.2f,%.2f,%.2f,%.1f,%.1f,%.1f]}",
         weapon_switch_modern()?"true":"false",switch_fp_live()?"true":"false",switch_phase_name(sw.phase),sw.slot,sw.t,
         (unsigned long long)sw.aways,(unsigned long long)sw.rises,(unsigned long long)sw.settles,(unsigned long long)sw.native_redraws,
-        (unsigned long long)sw.cuts,(unsigned long long)sw.quick,(unsigned long long)sw.turnarounds,(unsigned long long)switch_track_boosts,(unsigned long long)switch_items,switch_pose_live[7]>0.5?"true":"false",sw.dep,sw.empty?"true":"false",(unsigned long long)sw.deploys,(unsigned long long)sw.retracts,(unsigned long long)rpg_deploy_draws,rpg_copy,rpg_copy_source,sw.last_appear_ms,
+        (unsigned long long)sw.cuts,(unsigned long long)sw.quick,(unsigned long long)sw.turnarounds,(unsigned long long)sw.beats,(unsigned long long)sw.det_aways,(unsigned long long)sw.det_rises,(unsigned long long)switch_hold_hands,(unsigned long long)switch_track_boosts,(unsigned long long)switch_items,switch_pose_live[7]>0.5?"true":"false",sw.dep,sw.empty?"true":"false",(unsigned long long)sw.deploys,(unsigned long long)sw.retracts,(unsigned long long)rpg_deploy_draws,rpg_copy,rpg_copy_source,sw.last_appear_ms,
         switch_pose_live[6]>0.5?"true":"false",switch_pose_live[0],switch_pose_live[1],switch_pose_live[2],switch_pose_live[3],switch_pose_live[4],switch_pose_live[5]);
     return buf;
 }

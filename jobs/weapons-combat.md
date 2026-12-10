@@ -979,3 +979,98 @@ CLASSIC unchanged; D63A's timing (armed 383-550 ms) is the bar. Read the D36
 audit and the D36H5 arm notes first. Acceptance: matched before/after
 captures against D63A's and the user's playtest.
 
+### D63C - Throwable switch raises before the other weapon has lowered
+
+**Status: Done (user-accepted 2026-12-10). Dependencies: D63 (Modern
+weapon switch, note 575, `switch_motion.inc`), D08A58 (quick throws, the
+detonator and the slot-6 draws).**
+
+Report (2026-12-10, paraphrased): switching between the throwables (slot 6:
+pipe bomb, detonator, grenade, Dynamite) and another weapon (for example slot
+7), the throwable seems to lower slightly quicker than the other weapon comes
+up, or the incoming item rises very sharply. The two never overlap on screen,
+but the outgoing weapon's last lowered frame is followed at once by the
+incoming item well up in view, so the hand-off reads as if a third hand held
+the new item. Evidence: the user's video
+`research/screencaps/Video_2026-12-10_22-22-32.mp4` (local) and two adjacent
+frames from it: the detonator low at the bottom of the screen, then the next
+weapon already mostly raised.
+
+Scope, Modernized first person (third person and Vanilla unchanged unless the
+investigation shows the same defect there):
+
+1. **Measure first.** Step the video frame by frame at the reported switch and
+   reproduce it offscreen with the player's key taps (6 to 7, 7 to 6, the
+   detonator after a throw, grenade and Dynamite) at 180 Hz. For each
+   direction: the outgoing item's lower (clip, scale `player+0x856`, D63
+   drop curve), the frame where the hand is empty, and the incoming item's
+   first visible frame and height. Compare the throwables' path (the swap at
+   `0x8004e518` and the automatic throwable draws `0x8004e5b8-0x8004e654`,
+   which start at full size) with the guns' draw (D63, note 575), and check
+   whether the D08A58 slot-6 queue or the detonator hand-off skips part of
+   the raise.
+2. **Fix the cause:** every switch shows the outgoing item lower out of view,
+   a short empty-hand beat, then the incoming item rise from below at the
+   same pace as other draws, in both directions. Keep D63's total switch time
+   (under 500 ms) unless the user accepts a little more. No sped-up clips
+   (D08J10); purpose-built where the native chain fights it.
+3. Check every slot-6 item in and out, quick taps and queued choices
+   (D08A37, D08A52), the wheel and `;` `'`, Weapon Switch MODERN and CLASSIC,
+   gamepad. Matched before/after frame strips.
+
+Read note 257 (D36 first-person audit) and note 575 (D63) first.
+
+Acceptance: switching to and from the throwables shows a believable one-hand
+hand-off at 180 Hz, with no frame where the new item is already well up right
+after the old one's last lowered frame; switch time per D63; Vanilla
+unchanged; user playtest.
+
+Work log, 2026-12-10 (measured with `recomp/analysis/d63c/d63clab.py`, local:
+offscreen at 180, private D49 card copy, the D63 switch log, per-field
+equipment and upper track rows; player files hash-checked unchanged):
+
+- **Cause.** The throwables never pass through empty hands when switching to
+  or from a gun: the game swaps the items directly at the end of the
+  outgoing holster. D63 ran every requested non-pistol holster at 3x, so a
+  throwable's holster (track 40 backwards) ended 100 ms into the 170 ms drop;
+  the new item then rose from the old one's pose only a third of the way
+  down, well up at once (the report's third hand). Gun-to-gun direct swaps
+  come at about 167 ms, when the drop is done, so guns were unaffected. The
+  detonator (equipment 1) was outside the drop entirely: its native
+  put-away played and the gun rose straight after. Third, the throwables'
+  native clip 40 swings the arm well above the hold under the drop and past
+  it in the draw, and the channel then blends from clip 40's last (high)
+  frame into the one-key hold clip 39 over about 8 ticks.
+- **Change** (`switch_motion.inc`, `first_person.inc`; Modernized eye view,
+  WEAPON SWITCH MODERN): the throwables' requested holster runs at 1.5x like
+  the pistol family (the swap now comes about 200 ms in, after the drop); a
+  direct swap that still arrives before 90% of the drop hides the new item
+  below the view for 83 ms and raises it from low right (a fallback, not hit
+  in the lab cases); the detonator drops on its put-away (track 40 backwards;
+  detonating is track 44 and stays native) and rises on a draw that follows
+  a drop; through a throwable's or the detonator's drop and rise, and on
+  through clip 40 and the blend into the hold, the eye-view hand holds clip
+  39's key instead of the native swing. Throws and detonations keep their
+  native redraw. Developer A/B: `DNTTK_FP_SWITCH_HOLD=0`.
+- **Measured** (log ms from the press): Energy Weapon to Pipe Bomb, Pipe Bomb,
+  HHG and detonator to Energy Weapon, Pipe Bomb to HHG, HHG to Dynamite,
+  detonator to Pipe Bomb: the drop completes, the new item in hand at
+  260-320 ms and in place at 460-520 ms (Pipe Bomb to Energy Weapon was in
+  hand at 218 and in place at 418; about 100 ms longer, the gap); Pipe Bomb to
+  pistol through empty hands: gone 303, appear 402. Unchanged: HHG throw and
+  detonation native redraws, Shotgun to Gatling, quick 6/7 taps both ways.
+- **Before/after:** frame strips of Energy Weapon to Pipe Bomb, detonator to
+  Energy Weapon and Pipe Bomb to Energy Weapon at
+  `research/before-after/D63C/` (local; before built from the previous code).
+- **Tests:** Python suite 345 OK; `ttk-input-test` PASS. `ttk-controls-test`
+  did not link (stale stubs from D26D and later); the stubs and one stale
+  debug-order assertion were fixed, but the suite then stops in the HUD
+  draw stubs (`gadget_hud.inc` dispatch calls not allowed by the harness)
+  long before the D63 group, so the native D63 group did not run. That
+  harness rot predates this job.
+- **Not checked:** gamepad, the wheel and `;` `'` (same switch path),
+  third person and Vanilla (gated off, not exercised), real display at 180 Hz;
+  the gun to detonator draw after a drop did not occur in the lab (the game
+  gave a Pipe Bomb there), so its rise is built but unobserved.
+
+Closed out, 2026-12-10: User accepted. Done.

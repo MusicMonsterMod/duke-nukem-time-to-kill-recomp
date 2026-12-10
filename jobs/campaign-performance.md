@@ -846,11 +846,19 @@ taking both items).
 
 **Acceptance:** the ending plays through to its normal conclusion in Modernized with no hang, recorded in the matrix.
 
-### D22N - Extra modes: explicit test scope (challenge stages, two-player)
+### D22N - Extra modes and multiplayer: co-op, online play and test scope
 
-**Status: Todo. Dependencies: D22E.** List the modes outside the single-player campaign (challenge stages 21-26, two-player split-screen per D34B/D34C, character selection) and record each as tested, partially tested or untested, with what was observed. These modes are not part of D22's campaign acceptance; this job prevents them from being implicitly claimed as supported. D18E (challenge music) stays separate.
+**Status: V2 (post-release; moved 2026-12-10, was Todo). Dependencies: D22E.**
+List the modes outside the single-player campaign (challenge stages 21-26, two-player split-screen per D34B/D34C, character selection) and record each as tested, partially tested or untested, with what was observed. These modes are not part of D22's campaign acceptance; this job prevents them from being implicitly claimed as supported. D18E (challenge music) stays separate and stays in the release line.
 
-**Acceptance:** a short scope table in the matrix note with an honest status for every extra mode.
+**Direction (2026-12-10):** the user decided this job is not for the first release, and that co-op and online multiplayer are the multiplayer modes wanted after it. When selected, the scope widens from a test table to the multiplayer plan:
+
+- **Co-op:** two players through the campaign together. Starting points: the game's own two-player mode (one shared simulation, one viewport per player), the D34B classic split-screen and the D34C modern split-screen foundation, D09A's keyboard and pad seats.
+- **Online multiplayer:** the D34 research ([note 167](../documentation/167-d34-multiplayer-research.md): online play and self-hosting) and the framework's `recomp-net`.
+- **The MULTIPLAYER page** (D19AL) already leaves room for further modes beside TWO PLAYER.
+- Research first, as for D34: what the original's two-player code supports, what co-op in the campaign needs (spawns, level items, progression, saves) and what online play needs; a report for the user before any build.
+
+**Acceptance:** a short scope table in the matrix note with an honest status for every extra mode, and a researched co-op and online multiplayer plan the user approves before implementation jobs are filed.
 
 ### D22O - Completion playthrough evidence and closeout
 
@@ -5294,6 +5302,64 @@ scripts, counts and key shots; the laptop's copied D23AR test executable
 removed (its previous executable stays as `.pre-d23ar`). Follow-ups not built:
 the redraw-only fallback at this view (D23AQ), the dispatcher's checks on guest
 calls inside redraws, smooth quads in the shader (note 555 section 4).
+
+### D23AS - Frame drops with several explosions at once
+
+**Status: Todo (filed 2026-12-10, not started). Dependencies: D08A58
+(thrown rounds keyed by their pool record in the high-refresh redraws),
+D23AO (the frame rate never changes).**
+
+Report (2026-12-10, paraphrased): serious frame drops when several pipe bombs
+went off together: throwing several that killed about four enemies at once
+at the start of HOG HEAVEN, and again detonating a few bombs at once. Other
+weapons' explosions may do the same. The user cannot tell whether the game
+itself falls behind or the explosions only look choppy, like the thrown
+bombs that stepped at the game rate before D08A58 (rounds drawn without
+their own key in the redraws).
+
+Filing check (desktop, 2026-12-10, per the performance rule in AGENTS.md):
+
+- Session logs 22:04, 22:17 and 22:20 (`build-local/logs/`): every per-window
+  hitch line shows the game at 59.6-60.1 updates a second and 162-178
+  presents a second; a few windows with 20+ ms presents (at most 6). One
+  window at 8.3 updates a second (a 1.47 s stall the watchdog counts as host
+  work, an audio underrun) sits right before the pause menu was opened, so it
+  is not clearly an explosion. The windows are seconds long: a short drop
+  inside one can hide in the averages. Which session held the HOG HEAVEN
+  fight is not known yet.
+- Host: a Timeshift check ran at 22:00 (cron, check only), PackageKit
+  started at 22:18 and the screen recorder was in use around 22:21. Load
+  and memory were normal afterwards. None is shown to be the cause; the
+  correlation needs the exact time of the drops.
+
+Case savestate: the user's UI slot 12 (file slot 11, level 10 HOG HEAVEN,
+saved 2026-12-10 22:31:54), copied read only to `research/cases/D23AS/`
+(local, untracked; `SHA256SUMS` beside it, identical to the original). Load
+the copy on a private run, never the player's slot.
+
+Scope, Modernized (Vanilla for comparison):
+
+1. **Reproduce:** from the case savestate, at the start of HOG HEAVEN (or by spawning enemies once
+   D22I1 can), several pipe bombs killing a group at once, and several bombs
+   detonated together; the same with Dynamite, the grenade, the RPG and other
+   explosive weapons. Record at 180 Hz with per-frame timing (game update
+   rate, present intervals, redraw worker time, emulation-thread time, D41
+   light rebuilds, particle and debris counts), and the host's state during
+   the run.
+2. **Tell the two apart:** real drops (the game or the presents fall behind)
+   against presentation stepping (explosion sprites, debris, gibs, smoke,
+   flashes, lights or the enemies' death animations drawn without their own
+   key in the redraws, so they move at the game rate). Check the frame
+   replay's keys and substitutions for every explosion part, the way D08A58
+   found the thrown rounds under Duke's key.
+3. **Fix the cause:** missing redraw keys (interpolate what the eye sees moving),
+   or the real cost (a profile of the hot routines: lights per blast, particle
+   spawning, the death animations, audio); measured before and after. Never
+   lower the frame rate or add fallbacks (D23AO).
+
+Acceptance: several explosions and kills at once keep 180 Hz presents with no
+visible stepping of explosions, debris or dying enemies, measured in the lab
+and confirmed in the user's playtest; Vanilla unchanged in play.
 
 ### D22P - GOLD AND GUNS skeleton key and the closed room in the lava hall (research)
 

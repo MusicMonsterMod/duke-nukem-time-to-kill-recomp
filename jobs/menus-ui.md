@@ -3033,6 +3033,36 @@ MULTIPLAYER, and MULTIPLAYER's Escape to the main list on MULTIPLAYER.
 
 Closed out, 2026-12-10: User accepted. Done, with D19AK.
 
+### D19AM - Title screen vista shots
+
+**Status: Todo (backlog; user request 2026-12-10; not started). Dependencies:
+D19J, D19L; coordinate D20L; research first.** Today the title menu sits over
+the attract demo: recorded gameplay of Duke loaded behind the menu (D19L).
+The user wants Half-Life or Quake style vista shots there in Modernized:
+composed, slow views of the game's own levels behind the title menu, in the
+manner of Half-Life 2's menu background maps
+([Valve wiki, Menu Background Map](https://developer.valvesoftware.com/wiki/Menu_Background_Map)).
+
+- **Shared backdrop with D20L:** the level-end screen wants the same kind of
+  shot of the finished level. Build one vista backdrop (a level loaded or
+  kept resident, a fixed or slowly moving camera, the level's ambience, the
+  picture at the player's frame rate) that both screens use; whichever job is
+  selected first builds it and the other reuses it.
+- **Research:** how the demo scenes load a level behind the menu today
+  (D19E, D19L, note 143) and whether a level can load there with no demo
+  input and our camera; what is drawn (Duke, enemies, idle actors, the HUD
+  hidden); load time and memory against the menu's responsiveness; whether
+  the title music plays over the level's ambience or replaces it.
+- **Picking the shots:** a mock-up gallery of candidate vistas from each
+  episode for the user to choose from, with the camera and any slow drift;
+  the order or rotation between them.
+- The title menu stays our own page (D19Z12): only the backdrop changes,
+  its input and drawing unchanged. Vanilla keeps the original attract demo.
+
+Acceptance: the user chooses the shots from the research mock-ups; in
+Modernized the title menu shows them at the player's frame rate with the
+menus as responsive as now; Vanilla unchanged.
+
 ### D20 - EDuke32-style quick save and quick load
 
 **Done (user-accepted 2026-10-21), [note 177](documentation/177-d20-quick-save.md).**
@@ -3539,7 +3569,14 @@ Done.
 
 ### D20L - Level-end screen over the level, not black
 
-**Status: Todo (backlog; user request 2026-12-02, from the D22F review; not started). Dependencies: D20D, D20F; research first.**
+**Status: Todo (backlog; user request 2026-12-02, from the D22F review; not started). Dependencies: D20D, D20F; research first; coordinate D19AM.**
+
+**Direction (2026-12-10):** the user is leaning toward Half-Life or Quake
+style vista shots for this screen and for the title screen alike
+([D19AM](#d19am---title-screen-vista-shots)): a composed view of the finished
+level rather than only a held, blurred last frame. Both screens share one
+vista backdrop; whichever job is selected first builds it. The options below
+stay in the research for comparison.
 Today the statistics screen after a level cuts to a silent black screen with
 the level name small and blue (note 179). Modernized should present it over
 the level that was just finished:

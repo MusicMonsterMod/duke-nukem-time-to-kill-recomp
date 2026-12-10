@@ -439,7 +439,9 @@ bool input_take_jump(){bool result=jump_pending;jump_pending=false;return result
 static unsigned rejump_calls;
 bool input_rejump_held(){++rejump_calls;if(!modern || !input.held[jump])return false;jump_pending=true;return true;}
 // D61 level travel and atlas queries: not exercised here.
-const char* level_travel(long,bool){return "";}
+const char* level_travel(long,bool,bool){return "";}
+int input_cheat_warp(){return 0;}
+bool input_interact_owns_cross(){return false;}
 long level_current(){return 0;}
 bool level_title(unsigned,char* out,unsigned cap){if(cap)*out=0;return false;}
 void level_label(unsigned n,char* out,unsigned cap){if(cap)std::snprintf(out,cap,"#%u",n);}
@@ -1732,7 +1734,7 @@ int main(int argc,char** argv) {
             call(0x8003ebf4,p,0,ra,sp);};
         fly(0,-3000,10000,1,1,0,-4096);   // head-on: stops at the wall, keeps the arc
         assert(v(0x1f4)==0 && v(0x1f8)==-3000 && v(0x1fc)==-128 && jw_sweeps==2);
-        assert(std::strstr(ttk::controls_debug_json(),"\"jump_walls\":{\"slide\":true,\"slides\":1,") &&
+        assert(std::strstr(ttk::controls_debug_json(),"\"slide\":true,\"slides\":1,") &&
                std::strstr(ttk::controls_debug_json(),"\"age\":0}"));
         fly(10000,500,10000,1,1,0,-4096);  // 45 degrees: keeps the motion along it
         assert(v(0x1f4)==10000 && v(0x1f8)==500 && v(0x1fc)==-128);

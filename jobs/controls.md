@@ -851,7 +851,7 @@ judges whether it feels fair at 180 Hz on the real display.
 
 ### D10H - Weapon responsiveness against Duke Nukem 3D (research report)
 
-**Status: Todo (shelved 2026-11-28; report 2026-11-05, [note 388](documentation/388-d10h-duke3d-weapon-feel.md)). Dependencies: D10G4.** The user
+**Status: Canceled 2026-12-10 (taken off the board by the user after being shelved 2026-11-28; single weapons are tuned as noticed in their own jobs; the report and D10H1-D10H9 stand). Report 2026-11-05, [note 388](documentation/388-d10h-duke3d-weapon-feel.md)). Dependencies: D10G4.** The user
 proposed chasing a pig cop with the pistol as the test (a whole trail of
 bullets can miss it entirely) and set Duke 3D as the benchmark: each
 analog weapon should respond with the same responsiveness.

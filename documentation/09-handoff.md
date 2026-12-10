@@ -1,3 +1,7 @@
+## 2026-12-10 - Closed out: D08Z12 (steroid bunny hop keeps its pace)
+
+User accepted. Done. Modernized, modern landing. With steroids running, the held last frame of each running jump dropped Duke's time step to the plain global step (`0x8005a3e8` ignores the rate `+0xb0`), so the end of every flight ran at 98 units an update instead of 147. `landing.inc` `steroid_air_time` scales the held step in flight by the rate at the existing `0x8003ebf4` entry hook. Steroid hop chain 63.7 -> 71.4 units a field (steroid run 72.4); no steroids, jetpack, `landing original` and Vanilla unchanged.
+
 # Next-session handoff
 
 

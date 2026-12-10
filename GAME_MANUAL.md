@@ -923,6 +923,12 @@ start the game with the environment variable `DNTTK_STEROID_BEAT=off`; to try
 another game sound, `DNTTK_STEROID_BEAT=<id>` (for example `0x1012`, a low
 thump). `original` and Vanilla have no heartbeat.
 
+**Jumping on steroids (Modernized, D08Z12).** While steroids run, a whole jump
+plays at the steroid pace, the end of the flight included, so bunny hopping
+(Space held while running) keeps Duke's speed through every landing instead
+of slowing just before touch-down. The arc and the distance of a jump stay
+the same; it is simply quicker. Vanilla keeps the original timing.
+
 ### Power-up countdowns (Modernized, D08A17)
 
 The three coin power-ups, **invincibility**, **invisibility** and **Double

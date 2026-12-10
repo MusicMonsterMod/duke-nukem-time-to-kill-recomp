@@ -181,3 +181,44 @@ an earlier fixture assertion, so the group was not executed. Limits: the
 standing re-jump keeps the quick 96 wind-up (about 0.1 s); a probe once showed
 78 -> 63 with no stride after a tapped jump with W held, in both builds, not
 confirmed in play.
+
+## D08Z12: steroids keep their pace through the end of a jump
+
+Report: bunny hopping with steroids running felt clunky at each landing, as if
+Duke slowed a touch every time.
+
+Measured (`recomp/analysis/d08z12/speed.py`, local; offscreen, the player's
+settings copy, empty cards, LEVEL00 room 24 at `38400 -6647 44544` facing 0,
+held keys, `dnhyper` for steroids, ground speed in units a field):
+
+| Shift + W, held | run | held-Space bunny hop |
+| --- | --- | --- |
+| No steroids | 49.5 | 50.3 |
+| Steroids, before | 71.5 | 63.7 (air 65.4) |
+| Steroids, after | 72.4 | 71.4 (air 72.2) |
+
+Cause: the ballistic update `0x8003ebf4` moves Duke by velocity times his
+time step `+0xba`. The lower-track update writes that step at `0x8005a3e8`:
+while a clip plays it is the clip's advance at the rate `+0xb0` (reset to
+0x1000 each update, plus 0x640 from the steroid timer at `0x800414c8`); once
+the clip is held (track state `+0x68` = 3) it is the plain global step
+`[0x800d21fc]` with no rate. The running jump 104 holds its last frame for
+the last 6-8 updates of each flight. Without steroids that is the original
+easing from 108 to 98 units an update; with steroids it fell from 147 to 98,
+a third of the speed (and a slower descent) for about a quarter of a second
+before every touch-down. The flight before the hold was already boosted.
+
+Change (`landing.inc` `steroid_air_time`, called first at the existing
+`0x8003ebf4` entry hook, airborne handler ra `0x80055934`): with modern
+landing, mode 9, the lower track held, steroids running and a rate above
+0x1000, the held step becomes the global step times the rate (10-11 ->
+14-15), the same scaling the clip phase gets. A steroid flight is then the
+same arc as a normal one, about 1.39 times faster throughout: a hop covers
+about 2,900 units in about 40 fields (46 before, 59 without steroids), and
+the speed through each landing stays at 147. Every hook at that entry (the
+D08Z1 presolve, air steering) sees the same step. No new hook, no generated
+code change.
+
+Unchanged: no steroids, the jetpack (mode 10; D08Q9 applies the gain
+itself), `landing original`, Vanilla, and `DNTTK_STEROID_AIR=original`
+(developer A/B). Debug JSON: `landing.steroid_air_steps`.

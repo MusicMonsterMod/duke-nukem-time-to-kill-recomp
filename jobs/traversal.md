@@ -5351,7 +5351,7 @@ on foot and Vanilla unchanged; the user confirms.
 
 ### D08Z12 - Steroids bunny hop landing keeps momentum
 
-**Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: D08Z3 (modern landing), D08Z11 (held jump repeats), D08A4 (steroids).**
+**Status: Done (user-accepted 2026-12-10). Dependencies: D08Z3 (modern landing), D08Z11 (held jump repeats), D08A4 (steroids).**
 
 Bunny hopping (jumping again on each landing) while steroids run feels
 clunky on the landing: Duke seems to slow down a touch each time. The chain
@@ -5362,6 +5362,37 @@ jumps) and measure Duke's horizontal speed through each landing, with and
 without steroids; find where speed is lost (the landing recovery, a speed cap
 on the ground frame, the steroid speed applied late after landing) and keep
 the momentum without moving hits or speeding animations.
+
+#### Work log
+
+- **2026-12-10 - steroid flights keep their pace to the touch-down (Needs
+  playtest).** Details in [note 136](../documentation/136-d08z3-modern-landing.md#d08z12-steroids-keep-their-pace-through-the-end-of-a-jump).
+  - Measured with held keys (Shift+W, Shift+W+Space; `dnhyper`) on a straight
+    run in LEVEL00 room 24, units a field: without steroids the hop chain
+    matches the run (50.3 against 49.5); with steroids it averaged 63.7
+    against the run's 71.5. Each flight moved 147 an update, then 98 for its
+    last 6-8 updates and the touch-down.
+  - Cause: the running jump 104 holds its last frame for the end of the
+    flight, and a held clip's time step `+0xba` is the plain global step
+    (`0x8005a3e8`), without the rate `+0xb0` the steroid timer raises
+    (`0x800414c8`). The ballistic update `0x8003ebf4` then integrates the
+    flight at the unboosted pace. The landing hand-over itself (D08Z11, 2-3
+    fields) was not the loss.
+  - Fix (`landing.inc` `steroid_air_time`, at the existing `0x8003ebf4`
+    entry, first): with modern landing and steroids running, the held step in
+    flight is scaled by the rate, as the clip phase already is. The jump keeps
+    its arc and distance (about 2,900 units a hop) and plays about 1.39 times
+    faster throughout; no hit is moved and no animation is sped beyond the
+    original steroid rate.
+  - After: steroid hop 71.4 (air 72.2) against the steroid run's 72.4; 147 an
+    update through every landing; hops about 40 fields apart (46 before).
+    Without steroids unchanged (51.0 / 49.5). Jetpack (mode 10), `landing
+    original`, Vanilla and `DNTTK_STEROID_AIR=original` unchanged by
+    construction. Python suite 336 tests OK (2 skipped). Probe:
+    `recomp/analysis/d08z12/speed.py` (local), results `base.json` and
+    `after.json` there.
+  - Acceptance: the user's playtest of the steroid bunny hop.
+- **2026-12-10 - closed out.** User accepted. Done.
 
 ### D08Z13 - Jumping onto objects feels different, and kicking into a minecart mantles it
 

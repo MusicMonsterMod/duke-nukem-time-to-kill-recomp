@@ -1961,6 +1961,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             ++speed_changes;
         }
     } else if (address==0x8003ebf4) {
+        steroid_air_time(cpu,ra);   // D08Z12, before every other hook at this entry
         if(std::getenv("DNTTK_TRAVERSAL_TRACE") && cpu->gpr[4]==player)
             std::fprintf(stderr,"ttk-jump ra=%08x anim=%u state=%u/%u flags=%08x had=%d gap=%llu epoch=%llu/%llu\n",ra,psx_mod_read_half(player+0x60),psx_mod_read_byte(player+0x22c),psx_mod_read_byte(player+0x22d),psx_mod_read_word(player+0x224),had_movement,(unsigned long long)(f.sequence-movement_frame),(unsigned long long)f.epoch,(unsigned long long)intent_epoch);
 

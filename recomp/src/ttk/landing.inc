@@ -111,10 +111,43 @@ static void landing_steady(CPUState* cpu,uint32_t ra,const InputFrame& f) {
     psx_mod_write_half(player+0xfc,0);psx_mod_write_half(player+0x100,0);
     ++steady_steps;
 }
+// D08Z12 steroids keep their pace to the touch-down. Duke's time step +0xba
+// comes from the lower-track update (0x8005a3e8): while a clip plays it is the
+// clip's advance at the rate +0xb0, which the steroid timer raises from 0x1000
+// to 0x1640 each update (0x800414c8); once the clip is held (track state
+// +0x68 = 3) it is the plain global step [0x800d21fc], with no rate. A running
+// jump 104 holds its last frame for the last 6-8 updates of the flight, so on
+// steroids the ballistic update 0x8003ebf4 drops from about 147 units an
+// update to the unboosted 98 before every landing (a third of the speed, and a
+// slower descent): the bunny-hop chain averaged 64 units a field against the
+// steroid run's 72, where without steroids hop and run are equal (50 / 50).
+// Modern landing (Modernized) scales the held step by the rate in flight, as
+// the clip phase already is, so a steroid flight is the same arc as a normal
+// one, 1.39 times faster throughout. Without steroids, Vanilla, the jetpack
+// (D08Q9 applies the gain itself) and DNTTK_STEROID_AIR=original: original.
+// Read at the airborne handler's integration call (ra 0x80055934), before the
+// other hooks at that entry, so the presolve and steering see the same step.
+static unsigned steroid_air_steps;
+static bool steroid_air_original() {
+    const char* v=std::getenv("DNTTK_STEROID_AIR");
+    return v && !std::strcmp(v,"original");
+}
+static void steroid_air_time(CPUState* cpu,uint32_t ra) {
+    if(cpu->gpr[4]!=player || ra!=0x80055934 || psx_mod_read_byte(player+0x22c)!=9 ||
+       psx_mod_read_half(player+0x68)!=3 || !(steroid_flags()&2) || (int16_t)psx_mod_read_half(player+0x366)<=0)return;
+    const unsigned rate=psx_mod_read_half(player+0xb0),step=psx_mod_read_half(0x800d21fc);
+    if(rate<=0x1000 || rate>0x2000 || !step || step>64 || psx_mod_read_half(player+0xba)!=step ||
+       !landing_modern() || steroid_air_original() || jetpack_flying_early() || !player_identity_ready())return;
+    const unsigned scaled=(step*rate+0x800)>>12;
+    if(std::getenv("DNTTK_TRAVERSAL_TRACE"))std::fprintf(stderr,"ttk-landing steroid air anim=%u step=%u -> %u\n",
+        (unsigned)psx_mod_read_half(player+0x60),step,scaled);
+    psx_mod_write_half(player+0xba,(uint16_t)scaled);
+    ++steroid_air_steps;
+}
 static const char* unwedge_debug_json();   // flight_unwedge.inc
 static const char* landing_debug_json() {
-    static char buffer[256];
-    std::snprintf(buffer,sizeof buffer,"{\"modern\":%s,\"recoveries\":%u,\"rejumps\":%u,\"steady\":%s,\"steady_steps\":%u,\"unwedge\":%s}",landing_modern()?"true":"false",
-        landing_recoveries,landing_rejumps,steady_off()?"false":"true",steady_steps,unwedge_debug_json());
+    static char buffer[384];
+    std::snprintf(buffer,sizeof buffer,"{\"modern\":%s,\"recoveries\":%u,\"rejumps\":%u,\"steady\":%s,\"steady_steps\":%u,\"steroid_air_steps\":%u,\"unwedge\":%s}",landing_modern()?"true":"false",
+        landing_recoveries,landing_rejumps,steady_off()?"false":"true",steady_steps,steroid_air_steps,unwedge_debug_json());
     return buffer;
 }

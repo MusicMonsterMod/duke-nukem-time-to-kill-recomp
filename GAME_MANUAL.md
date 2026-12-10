@@ -2440,7 +2440,10 @@ works with the mouse alone, from the intro to play:
   anywhere except CANCEL to bind that mouse button. Clicking **CANCEL** leaves
   the old key.
 - A click on the intro or PRESS START is Enter. No cursor shows over the
-  intro movies and the loading screen before PRESS ENTER (D19Z5).
+  intro movies and the loading screen before PRESS ENTER (D19Z5). The game
+  over screen that MAIN MENU and QUIT TO MENU pass through (the artwork with
+  CONTINUE) shows the cursor; CONTINUE lights blue under it, and Enter or a
+  click on it continues (D19Z12).
 - **The menu cursor (D19Z3)** is the game's own red dart, drawn in the
   menu's pixels instead of the system arrow; its point is where a click
   lands. It brightens over anything you can point at or click and darkens

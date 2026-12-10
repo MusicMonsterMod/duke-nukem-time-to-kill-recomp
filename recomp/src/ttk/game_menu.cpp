@@ -634,7 +634,7 @@ bool sound_master_pending=false;
 // D19Q: Save is SAVE GAME's slot list, SaveAsk its OVERWRITE THIS SAVE?.
 // D19S: DeleteAsk is DELETE SAVED GAME: on either list.
 // D20B: Stats is the statistics screen (game mode 2).
-enum class Page {Options, Pause, Death, Brief, Ask, Main, Difficulty, TwoPlayer, Character, Keys, Load, LoadAsk, Save, SaveAsk, DeleteAsk, Stats};
+enum class Page {Options, Pause, Death, Brief, Ask, Main, Difficulty, TwoPlayer, Character, Keys, Load, LoadAsk, Save, SaveAsk, DeleteAsk, Stats, GameOver};
 enum class Act {Resume, Brief, Options, Save, Load, Restart, MainMenu, Continue, Quit, QuitGame, OnePlayer, TwoPlayer, Level, RestoreKeys};
 struct ListItem {const char* label;Act act;};
 bool title_page(Page p) {return p==Page::Main || p==Page::Difficulty || p==Page::TwoPlayer || p==Page::Character;}
@@ -772,6 +772,11 @@ bool direct_open=false;
 // fields until its prompts show; CONFIRM waits for the next flip; a savestate
 // was loaded since it last opened (it then opens with its prompts).
 bool stats_open=false, stats_continue=false, stats_after_load=false;
+// D19Z12: our game over screen (mode 3) is up; fields until CONTINUE shows;
+// CONTINUE waits for the next flip.
+bool over_open=false, over_continue=false;
+int over_wait=0;
+uint64_t over_entries=0, over_continues=0;   // diagnostic
 // D20D: the best time for this level and difficulty (ms, 0 = none) and
 // whether this level just set it.
 uint32_t stats_best_ms=0;bool stats_new_best=false;
@@ -801,6 +806,7 @@ void savestate_check() {
     loading=false;saving=false;thumb_hide();
     // D20B: a state loaded on the statistics screen opens it with its prompts.
     stats_open=false;stats_continue=false;stats_after_load=psx_mod_read_half(game_mode)==2;
+    over_open=false;over_continue=false; // D19Z12: it opens again on its next tick
 }
 
 const char* intern(const char* text) {owned_strings.emplace_back(text);return owned_strings.back().c_str();}
@@ -1575,7 +1581,7 @@ void move(int dir) {
     if(page==Page::DeleteAsk) {delete_choice^=1;sound(1);return;}
     if(page==Page::Keys) {if(!key_wait) keys_move(dir);return;}
     if(page==Page::Stats) {stats_move(dir);return;}
-    if(page==Page::Brief) return;
+    if(page==Page::Brief || page==Page::GameOver) return;
     if(page!=Page::Options) {
         const int n=page==Page::Ask ? 2 : (int)list.size();
         if(n) cursor=(cursor+dir+n)%n;
@@ -1822,6 +1828,7 @@ void confirm() {
     case Page::Load: if(loadable(cursor)) {page=Page::LoadAsk;load_note.clear();sound(0);} return;
     case Page::LoadAsk: load_now();return;
     case Page::Stats: stats_choose();return;
+    case Page::GameOver: if(over_wait<=0) over_continue=true;return; // D19Z12
     case Page::Save: save_confirm();return;
     case Page::SaveAsk: if(save_choice==0) save_now(); else {page=Page::Save;sound(1);} return;
     case Page::DeleteAsk: if(delete_choice==0) delete_now(); else {page=delete_from;sound(1);} return;
@@ -1846,6 +1853,7 @@ void back(uint16_t mode) {
     case Page::Load: load_back();return;
     case Page::LoadAsk: page=Page::Load;sound(1);return;
     case Page::Stats: return; // as the original: only CONTINUE leaves
+    case Page::GameOver: return; // D19Z12: as the original (Triangle does nothing)
     case Page::Save:
         thumb_hide();load_note.clear();
         if(stats_open) {page=Page::Stats;cursor=1;sound(0);return;} // D20B; D20F: on SAVE GAME
@@ -2354,18 +2362,20 @@ bool game_menu_input(const MenuKeys& keys) {
     // The native multiplayer results screen labels Triangle as QUIT.
     // Return to MAIN MENU after that choice, not the setup-page stack.
     if(stats && psx_mod_read_word(players)==2 && k.back_taps) split_return_main=true;
-    const MenuContext* c=stats ? nullptr : current_context();
+    // D19Z12: nor the game over screen.
+    const bool over=psx_mod_read_half(game_mode)==3;
+    const MenuContext* c=stats || over ? nullptr : current_context();
     // D19B: the frontend reopens its main menu (state 6, e.g. when an attract
     // demo scene changes) or a savestate restores the original's pages (8, 9);
     // title_entry makes them ours again at the next tick, before any handler
     // reads the pad. Until then the keys stay ours and taps wait for that
     // page: one in 24 title taps was lost in this gap.
-    if(!stats && title_gap()) {
+    if(!stats && !over && title_gap()) {
         if(k.up_taps || k.down_taps || k.left_taps || k.right_taps || k.confirm_taps || k.back_taps || k.square_taps || k.delete_taps) ++title_gap_taps;
         carry=k;return true;
     }
     title_gap_since=0;
-    if(stats ? !(owned && stats_open) : (!owned || !c || !our_screen(c,psx_mod_read_half(c->sub)))) {
+    if(stats ? !(owned && stats_open) : over ? !(owned && over_open && page==Page::GameOver) : (!owned || !c || !our_screen(c,psx_mod_read_half(c->sub)))) {
         if(rep_up.held || rep_down.held || rep_left.held || rep_right.held || k.up || k.down) {
             ++drops; drop_why=!owned?1:!c?2:3; drop_state=psx_mod_read_half(fe_state); drop_sub=c?psx_mod_read_half(c->sub):0xffff;
         }
@@ -2413,10 +2423,10 @@ bool game_menu_input(const MenuKeys& keys) {
         pointer_active=false;hover_kind=hover_index=hover_device=-1;rehover=false;
     }
     if(k.confirm_taps) confirm();
-    else if(k.back_taps) back(stats ? 2 : c->mode);
+    else if(k.back_taps) back(stats ? 2 : over ? 3 : c->mode);
     else if(k.square_taps) defaults();
     else if(k.delete_taps) delete_ask();
-    else pointer_input(k.pointer,stats ? 2 : c->mode,now); // D19Z
+    else pointer_input(k.pointer,stats ? 2 : over ? 3 : c->mode,now); // D19Z
     if(k.wheel) ttk_menu_change(menu_change_wheel,0);
     else if(tap_steps || k.confirm_taps || k.back_taps || k.square_taps || k.delete_taps) ttk_menu_change(menu_change_tap,0);
     else if(repeat_steps) ttk_menu_change(menu_change_repeat,k.up_reps || k.down_reps || k.left_reps || k.right_reps ? 0 : ttk_menu_now_ms()-(double)(now-repeat_due));
@@ -2771,6 +2781,29 @@ struct Guest {
         for(unsigned i=0;i<16;i+=2) put((uint32_t)clut[i+1]<<16|clut[i]);
         put(0x01000000u);
         call(0x8002bc18,0,load,0,0);
+    }
+    // D19Z12: 16-bit pixels loaded into VRAM at (x, y), w x h, as packets in
+    // the glyph ring linked into this image's list (a packet holds at most 255
+    // words, so a few rows each). Linked after a draw, they load before it.
+    void vram_load(const uint16_t* px,int x,int y,int w,int h) {
+        if(!ok || w<=0 || (w&1)) return;
+        const int rows=std::max(1,std::min(h,(255-3)*2/w));
+        for(int r=0;r<h && ok;r+=rows) {
+            const int n=std::min(rows,h-r);
+            const unsigned data=(unsigned)(n*w/2),words=1+3+data;
+            uint32_t load=psx_mod_read_word(glyph_next);
+            const uint32_t start=psx_mod_read_word(glyph_next+4),end=psx_mod_read_word(glyph_next+8);
+            if(end<load+4*words) load=start;
+            if(load<0x80010000u || load+4*words>0x80200000u || end<start+4*words) return;
+            psx_mod_write_word(glyph_next,load+4*words);
+            uint32_t a=load;
+            auto put=[&](uint32_t v) {psx_mod_write_word(a,v);a+=4;};
+            put((words-1)<<24|0xffffffu);
+            put(0xa0000000u);put((uint32_t)(y+r)<<16|(uint32_t)x);put((uint32_t)n<<16|(uint32_t)w);
+            const uint16_t* p=px+r*w;
+            for(unsigned i=0;i<data;++i) put((uint32_t)p[2*i+1]<<16|p[2*i]);
+            call(0x8002bc18,0,load,0,0);
+        }
     }
     // D19AG: a gamepad-list glyph or device icon (pad_art, prompt_icons.inc),
     // drawn as the prompts are: the sprite call from a record of our own, then
@@ -4954,6 +4987,93 @@ void stats_flip(CPUState* cpu) {
     if(stats_open) psx_mod_write_half(stats_timer,stats_wait_fields);
 }
 
+// ---- D19Z12: the game over screen is ours ----
+// Mode 3's handler 0x800283a0 (owned SLUS-00583), each tick: a nonzero movie
+// selector 0x800c3d80 plays that movie and returns. Otherwise a set leave
+// flag 0x800beb1c is cleared and starts a 300-field wait 0x800d2674; the art
+// is drawn (0x8001fe60); when the wait is over the CONTINUE prompt (prompt
+// helper 0x8008411c, Cross, text 0x19) is drawn, and while the wait still
+// reads 0 a Cross press from the pad records sets the flag and returns 1
+// (leave: the title follows); the flip 0x8001fcbc ends the tick.
+// Here (Modernized, the authentic code), as the statistics screen (D20B):
+// our page opens at the flip, takes over the wait and holds the original's,
+// so it never draws its prompt or reads the pad; should its prompt come
+// first (no wait), its text is blanked and the held wait, read again right
+// after, skips the pad read. Our page draws the same prompt (hover, the PC
+// key) at the flip, and its CONTINUE returns the original's 1.
+constexpr uint32_t over_flip_ra=0x8002856c, prompt_text_ra=0x800841a8;
+constexpr uint32_t over_selector=0x800c3d80, over_flag=0x800beb1c, over_timer=0x800d2674;
+constexpr uint16_t over_hold=0x7fff;
+constexpr int text_continue_id=0x19;
+bool over_prompt_blanked=false;
+// The screen is drawn once into one buffer (draw context 2: VRAM area
+// (0, 0), 512 x 240, never cleared), so whatever is drawn over the art stays:
+// a prompt drawn differently (another device's button, the blue hover) would
+// land on the last one. The art under the prompt is kept from VRAM when the
+// page opens (before any prompt reaches it) and loaded back just before the
+// prompt each image.
+constexpr uint32_t over_context=0x800d1de8+2*0xd0;
+constexpr int band_left=-104, band_top=76, band_w=208, band_h=30; // menu units
+uint16_t over_band[band_w*band_h];
+bool over_band_ok=false;
+int over_band_x=0, over_band_y=0;
+void over_band_keep(const Geometry& geo) {
+    over_band_ok=false;
+    over_band_x=(int16_t)psx_mod_read_half(over_context)+band_left-geo.x0;
+    over_band_y=(int16_t)psx_mod_read_half(over_context+2)+band_top-geo.y0;
+    if(over_band_x<0 || over_band_y<0 || over_band_x+band_w>1024 || over_band_y+band_h>512) return;
+    for(int y=0;y<band_h;++y) for(int x=0;x<band_w;++x) over_band[y*band_w+x]=gpu_vram_peek(over_band_x+x,over_band_y+y);
+    over_band_ok=true;
+}
+bool over_ours() {
+    return enabled() && !psx_mod_replay_active() && !g_precise_mode && !g_ls_mode && !g_psx_call_bail
+        && psx_mod_read_half(game_mode)==3 && !psx_mod_read_half(over_selector) && authentic();
+}
+// The original's own CONTINUE text (not ours: busy while our page draws).
+void over_text_entry(CPUState* cpu) {
+    if(cpu->gpr[31]!=prompt_text_ra || busy || psx_mod_read_half(game_mode)!=3 || !over_ours()) return;
+    uint32_t end=cpu->gpr[4];
+    for(int i=0;i<64 && psx_mod_read_byte(end);++i) ++end;
+    if(!psx_mod_read_byte(end)) cpu->gpr[4]=end;
+    psx_mod_write_half(over_timer,over_hold);
+    if(!over_open) over_prompt_blanked=true;
+}
+void over_flip(CPUState* cpu) {
+    if(cpu->gpr[31]!=over_flip_ra) return;
+    ensure_init();
+    if(!over_ours()) return;
+    std::lock_guard<std::recursive_mutex> lock(mutex);
+    if(!over_open) {
+        // The wait left after this tick (the handler has counted it down).
+        over_wait=over_prompt_blanked ? 0 : std::max(0,(int)(int16_t)psx_mod_read_half(over_timer));
+        over_prompt_blanked=false;
+        over_open=true;over_continue=false;
+        owned=true;page=Page::GameOver;screen=-1;cursor=0;top=0;direct_open=false;++entries;++over_entries;
+        input_release_for_menu();
+        over_band_keep(read_geometry());
+    } else over_wait=std::max(0,over_wait-(int)psx_mod_read_word(tick_fields));
+    if(page!=Page::GameOver) return;
+    busy=true;
+    {
+        Guest g(cpu);
+        const Geometry geo=read_geometry();
+        hot_begin();
+        if(over_wait<=0) g.prompt_id(icon_cross,0,-geo.y0-(geo.h>>4)-19,text_continue_id);
+        hot_end(geo.x0,geo.y0,geo.w,geo.h);
+        if(over_band_ok) g.vram_load(over_band,over_band_x,over_band_y,band_w,band_h); // linked after: loaded before
+    }
+    busy=false;
+    ++draws;
+    if(over_continue) {
+        // The original's Cross: the flag, and the handler returns 1 (s1).
+        psx_mod_write_half(over_flag,1);psx_mod_write_half(over_timer,0);
+        cpu->gpr[17]=1;
+        over_continue=false;over_open=false;owned=false;page=Page::Options;++over_continues;
+        return;
+    }
+    psx_mod_write_half(over_timer,over_hold); // the original's wait never ends
+}
+
 // ---- D19N: the original pad layout and the profile's AUTO AIM ----
 // Modernized keys send fixed pad buttons (Space Square, E Cross, ...), so play
 // needs the original CONTROLLER's default layout; AUTO AIM is the profile's
@@ -5121,6 +5241,8 @@ void game_menu_frame(CPUState* cpu) {
     if(!c) {
         std::lock_guard<std::recursive_mutex> lock(mutex);
         if(stats_open) return; // D20B: the statistics screen keeps its page
+        if(over_open && psx_mod_read_half(game_mode)==3) return; // D19Z12: and the game over screen
+        over_open=false;over_continue=false;
         owned=false;screen=-1;thumb_hide();layer_clear();
         return;
     }
@@ -5500,10 +5622,10 @@ TTK_REGISTER(register_ttk_game_menu, TTK_RANK_GAME_MENU) {
     for(uint32_t a:{ttk::fn_death_update,ttk::fn_death_update_alt})
         psx_mod_register_function_entry_plugin("ttk.game.menu",a,[](CPUState* cpu,uint32_t){ttk::death_update_entry(cpu);});
     // D19K: the startup memory card texts. D20B: the statistics screen's.
-    psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::fn_text,[](CPUState* cpu,uint32_t){ttk::card_text_entry(cpu);ttk::stats_text_entry(cpu);ttk::prompt_text_entry(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::fn_text,[](CPUState* cpu,uint32_t){ttk::card_text_entry(cpu);ttk::stats_text_entry(cpu);ttk::over_text_entry(cpu);ttk::prompt_text_entry(cpu);});
     // D20B: gameplay's exit (the level's last image) and the statistics screen's flip.
     psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::gameplay_exit,[](CPUState*,uint32_t){ttk::gameplay_exit_entry();});
-    psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::flip,[](CPUState* cpu,uint32_t){ttk::stats_flip(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::flip,[](CPUState* cpu,uint32_t){ttk::stats_flip(cpu);ttk::over_flip(cpu);});
     // D19N: the memory card's settings pack and the end of its unpack.
     psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::fn_card_pack,[](CPUState*,uint32_t){ttk::card_pack_entry();});
     psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::fn_game_speed,[](CPUState* cpu,uint32_t){ttk::card_unpack_done(cpu);});

@@ -23,6 +23,7 @@ Each situation shows the dart or nothing (`cursor_show` in
 | --- | --- | --- |
 | Boot screen, intro movies, the title's loading splash | none | D19Z5; a click still skips as Enter |
 | PRESS ENTER, the title menus and every page of ours (pause, OPTIONS, LOAD / SAVE, death list, statistics, briefing) | dart | D19Z3, unchanged: hover, press, arming rule |
+| Game over screen (mode 3, CONTINUE: after pause MAIN MENU or death QUIT TO MENU) | dart; our page (D19Z12 revision 2): CONTINUE lights blue under it, Enter or a click on it continues (no dart while a movie decodes there) | D19Z12 (2026-12-10) |
 | Backtick console (over a menu or over play) | dart, drawn over the console | the console takes the mouse: drag selects, right click pastes, the wheel scrolls |
 | Captured play | none | relative mouse |
 | Uncaptured play waiting for a click to recapture (after the window regains focus) | dart (once the mouse moves) | the mouse is free and a click acts |

@@ -2318,7 +2318,7 @@ Closeout, 2026-12-04: User accepted. Done.
 
 ### D19Z12 - Cursor on the game over screen after MAIN MENU
 
-**Status: Todo. Filed 2026-12-08. Dependencies: D19Z6.** Choosing MAIN MENU
+**Status: Done, user-accepted 2026-12-10. Filed 2026-12-08. Dependencies: D19Z6.** Choosing MAIN MENU
 from the pause list in a running game shows artwork with a CONTINUE prompt on
 the way to the title, and the mouse cursor is not available there (no dart, no
 click).
@@ -2341,6 +2341,93 @@ a click as Confirm). Check first that mode 3's movies (VICTRY, CREDIT, KILT,
 note 281) stay cursor-free. Acceptance: the dart shows and a click continues on
 that screen, from the pause MAIN MENU and the death list's QUIT TO MENU;
 movies keep no cursor; Vanilla unchanged.
+
+#### Work log 2026-12-10 - the dart and a click on the game over screen
+
+- `pc_input.cpp` `input_pad()`: mode 3 now counts as a click-as-Enter screen,
+  as PRESS START does. The dart shows (`cursor_menu`) and a held left click
+  is the Confirm key, which `menu_screen()` already makes Cross there
+  (CONTINUE). While an MDEC movie decodes (`mdec_recently_active(30)`, 30
+  fields without a decode; a movie decodes at least 15 images a second), the
+  screen counts as an intro (`cursor_intro`): no dart, and a click still
+  skips as Enter, as D19Z5 does over the opening movies. Vanilla returns
+  before this code, so it is unchanged.
+- Found while checking the movies: the campaign ending (VICTRY, KILT,
+  CREDIT) plays from the statistics screen's exit, `0x80028124`, in mode 2,
+  and then goes straight to the title (mode 0); it never enters mode 3. So
+  in normal play the ending movies are not on the mode 3 path. The MDEC
+  guard covers the mode 3 replay selector (`0x800c3d80`, note 281), in case
+  anything plays a movie there.
+- `ttk-input-test`: a held click on mode 3 is Cross, with and without a
+  movie decoding. The test target had stopped linking since D71 / D61
+  (`wall_press_*`, `level_current` missing from its stubs); stubs added.
+- Offscreen (private profile and cards, test input uncaptured;
+  `recomp/analysis/d19z-mouse/t18.py`, `t19.py`, local): pause MAIN MENU YES
+  -> game over art (mode 3): the dart matches exactly at two positions; a
+  click there reached PRESS START in 7.8 s. Ending: `goto 29`, `endlevel`,
+  statistics CONTINUE: no dart in 5 of 5 shots over VICTRY / CREDIT (mode 2),
+  then PRESS START. Regressions: D19Z5's `t13.py` (no cursor over the boot,
+  intro and splash; clicks reach PRESS ENTER) and D19Z3's `t12.py vanilla`
+  (nothing drawn) pass.
+- Not checked in game: the death list's QUIT TO MENU route. The offscreen
+  lab could not kill Duke (the `hurt=` test word did not land uncaptured,
+  and a health write does not start a death). By code it ends on the same
+  screen: `Final::DeathQuit` sends the original's quit event, which note 153
+  recorded as game over (mode 3) then the title, and the new rule reads only
+  the mode. Not checked on the real display.
+
+#### Work log 2026-12-10 (revision 2) - the game over screen is our own page
+
+- Playtest of revision 1: the dart and click worked, but CONTINUE did not
+  light blue under the pointer (the original drew it). The user decided that
+  menu changes always make the screen one of our pages (now in `AGENTS.md`):
+  our pages are what removed the original menus' input latency.
+- Mode 3's handler `0x800283a0` read from the owned executable: a nonzero
+  movie selector `0x800c3d80` plays that movie and returns; otherwise a set
+  leave flag `0x800beb1c` is cleared and starts a 300-field wait
+  `0x800d2674`, the art is drawn (`0x8001fe60`), and once the wait is over
+  the CONTINUE prompt (prompt helper `0x8008411c`, Cross, text `0x19`) is
+  drawn and a Cross press read from the pad records sets the flag and
+  returns 1 (the title follows); the flip `0x8001fcbc` ends the tick.
+- `game_menu.cpp`: `Page::GameOver`, opened at the handler's flip (return
+  address `0x8002856c`), as the statistics page (D20B). It takes over the
+  wait and holds the original's, so the original never draws its prompt or
+  reads the pad; if its prompt comes first (no wait left), the text hook
+  blanks it and the held wait, read again right after, skips the pad read.
+  Our page draws the same prompt through the original helper (the PC key,
+  blue under the pointer, a hotspot); Enter or a click on CONTINUE sets the
+  flag and returns the original's 1 from the flip. Escape does nothing, as
+  Triangle in the original. Only functions listed in the game config take
+  entry hooks, so the page uses the hooked flip and text call; no codegen
+  change, savestates stay valid. The movie replay path (selector set) is not
+  ours: there `pc_input.cpp`'s mode 3 rule from revision 1 still applies (no
+  dart while a movie decodes, a click skips).
+- Offscreen (`t20.py`, local): our layout (page 16, one prompt hotspot); the
+  dart is plain off CONTINUE and in its hover art on it; the label blue under
+  the pointer and gold off it (shots); a click on CONTINUE and Enter each
+  reach the title at once. A click elsewhere on the art no longer continues,
+  as on our other pages. D19Z5 `t13.py` and Vanilla `t12.py` pass.
+
+#### Work log 2026-12-10 (revision 3) - the art restored under the prompt
+
+- Playtest of revision 2: after switching to a PlayStation controller the
+  Cross button drew over the Enter key. Cause: the game over screen draws
+  into one buffer that is never cleared (draw context 2, VRAM (0, 0),
+  512 x 240; the art is drawn once), so anything drawn there stays. The
+  original never changes its prompt; ours does (device, hover), and the
+  wider Enter key showed around the Cross. Confirmed offscreen: with the
+  prompt left out after 30 images, CONTINUE stayed on screen.
+- `game_menu.cpp`: when the page opens, the art under the prompt (a band of
+  208 x 30, menu units -104..104, 76..106) is kept from VRAM
+  (`gpu_vram_peek`, before any prompt reaches it), and each image it is
+  loaded back just before the prompt draws (`Guest::vram_load`: GPU load
+  packets in the glyph ring, 2 rows each for the 255-word packet limit,
+  linked after the prompt so they run first).
+- Offscreen: with the prompt left out after 30 images the art is whole again,
+  no seam; hover (dart and blue label), a click and Enter on CONTINUE pass as
+  before. The controller switch itself was not reproduced offscreen (no pad
+  there); the restore covers any change of the prompt.
+- Closed out 2026-12-10: User accepted.
 
 ### D19AC - Crash on opening OPTIONS from the pause menu
 

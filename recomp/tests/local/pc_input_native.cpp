@@ -27,6 +27,8 @@ static std::map<uint32_t,uint16_t> guest{{0x800bcbb0u,1}};
 extern "C" uint16_t psx_mod_read_half(uint32_t address) {auto it=guest.find(address);return it==guest.end()?0:it->second;}
 extern "C" uint32_t psx_mod_read_word(uint32_t address) {return psx_mod_read_half(address) | ((uint32_t)psx_mod_read_half(address+2)<<16);}
 extern "C" uint64_t s_frame_count=0;
+static int mdec_active=0;
+extern "C" int mdec_recently_active(uint32_t) {return mdec_active;} // D19Z12: a movie decoding
 static SDL_Window* win;
 static bool inventory_visible;
 namespace ttk {
@@ -1192,6 +1194,13 @@ int main() {
         guest={{0x800bcbb0u,0},{0x800d24e4u,5}};                               // PRESS START: a held click is Start
         button(SDL_BUTTON_LEFT,true,0.5f,0.5f);++s_frame_count;CHECK(pressed(ttk::input_pad())==8);
         button(SDL_BUTTON_LEFT,false,0.5f,0.5f);++s_frame_count;CHECK(ttk::input_pad()==0xffff);
+        guest={{0x800bcbb0u,3}};                                               // D19Z12: game over, a held click is Cross
+        button(SDL_BUTTON_LEFT,true,0.5f,0.5f);++s_frame_count;CHECK(pressed(ttk::input_pad())==16384);
+        button(SDL_BUTTON_LEFT,false,0.5f,0.5f);++s_frame_count;CHECK(ttk::input_pad()==0xffff);
+        mdec_active=1;                                                         // an ending movie: still skips
+        button(SDL_BUTTON_LEFT,true,0.5f,0.5f);++s_frame_count;CHECK(pressed(ttk::input_pad())==16384);
+        button(SDL_BUTTON_LEFT,false,0.5f,0.5f);++s_frame_count;CHECK(ttk::input_pad()==0xffff);
+        mdec_active=0;
         guest={{0x800bcbb0u,0},{0x800d24e4u,7}};
         button(SDL_BUTTON_LEFT,true,0.5f,0.5f);++s_frame_count;CHECK(ttk::input_pad()==0xffff); // not elsewhere
         button(SDL_BUTTON_LEFT,false,0.5f,0.5f);ttk::input_menu_poll();
@@ -1356,10 +1365,12 @@ int main() {
     CHECK(!tick().active && ttk::input_pad()==0xffff);
     SDL_DestroyWindow(win);
     SDL_Quit();
-    std::puts("PASS: independent movement, normalized diagonals, context isolation, mouse deltas, focus loss, repeat suppression, Escape/pause/inventory release, menu fallback, overlay capture guard, no implicit tank fallback, explicit persistent control scheme, F7 savestate recapture and fresh-offer capture, D08T1 hold-to-grab (E mantles, RMB/Alt grab latch, push-pull, release, fresh press, holster, legacy precision aim), D08U ladder-top E request, hint and S descent Cross, D08J1 one ladder leap jump per E hold, reach held through the leap, D08J5 Ctrl and S-at-the-end let go of a pole or chain, D19D menu Escape/Backspace/Enter/V/wheel per screen with latched buttons, D19Z menu pointer (travel arming, key disarm, clicks, right-click Back, capture place, PRESS START click), D20 quick save / load and F2 / F3 keys, D26J console input hold, D08Q11 jetpack start ends the crouch, D70A automap follow mode (F)");
+    std::puts("PASS: independent movement, normalized diagonals, context isolation, mouse deltas, focus loss, repeat suppression, Escape/pause/inventory release, menu fallback, overlay capture guard, no implicit tank fallback, explicit persistent control scheme, F7 savestate recapture and fresh-offer capture, D08T1 hold-to-grab (E mantles, RMB/Alt grab latch, push-pull, release, fresh press, holster, legacy precision aim), D08U ladder-top E request, hint and S descent Cross, D08J1 one ladder leap jump per E hold, reach held through the leap, D08J5 Ctrl and S-at-the-end let go of a pole or chain, D19D menu Escape/Backspace/Enter/V/wheel per screen with latched buttons, D19Z menu pointer (travel arming, key disarm, clicks, right-click Back, capture place, PRESS START and game over click), D20 quick save / load and F2 / F3 keys, D26J console input hold, D08Q11 jetpack start ends the crouch, D70A automap follow mode (F)");
 }
 
 namespace ttk { void screen_flash_request(int,int,int,int,bool) {} void screen_flash_test_hurt(int,int) {} }
+namespace ttk { bool wall_press_ready() {return false;} void wall_press_request(bool) {} int wall_press_state() {return 0;} void wall_press_end() {} // D71 (modern_controls.cpp)
+long level_current() {return -1;} } // D61 (level_select.cpp)
 namespace ttk { bool directional_takeoff_ready(){return preparing;} bool edge_jump_queued(){return edge_queued;}
 bool short_fall_input_ready() { return shortfall && flight; } bool fire_draw_ready() { return ready && holstered; } bool airborne_input_ready() { return flight; } bool interaction_alive() { return alive; } bool interaction_restore_ready() { return ready && holstered; } bool interaction_swim_restore_ready() { return false; } bool swim_fire_cross_masked() { return false; } bool climb_fire_hold_ready() { return climb_hold; } bool climb_stow_ready() { return climb_stow; } bool mantle_fire_cross_masked() { return mantle_masked; } bool switch_fire_masked() { return false; } bool hang_weapon_ready() { return hang_armed; } bool hang_drop_armed_ready(bool drop) { return drop && hang_armed && !holstered; } bool hang_pullup_input_ready(bool pull) { return pull && hang_sidearm; } bool trav_hang_climbing() { return trav_hang; } bool door_use_ready() { return false; } void door_use_request() {} int door_use_state() { return 0; } void door_use_end() {} bool armed_pullup_fire_masked() { return pullup_masked; } bool view_aim_input_ready(){return view_aim;}
 bool sidearm_in_flight() { return sidearm_air; } bool sidearm_weapon_out() { return sidearm_air; } bool sidearm_mantle_ready() { return sidearm_ok && sidearm_state==0; } void sidearm_mantle_ask() { sidearm_state=1; ++sidearm_asks; } int sidearm_mantle_state() { return sidearm_state; } void sidearm_mantle_end() { if(sidearm_state!=1) sidearm_state=0; } void sidearm_mantle_cancel() { sidearm_state=0; } bool interaction_climb_started() { return traversal; } bool weapon_drawn() { return !holstered; } bool weapon_holstered() { return holstered; } bool player_identity_ready() { return true; }

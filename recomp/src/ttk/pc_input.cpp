@@ -19,6 +19,7 @@
 #include <thread>
 
 extern "C" uint64_t s_frame_count;
+extern "C" int mdec_recently_active(uint32_t within_frames); // mdec.c (D19Z12)
 
 namespace ttk {
 static SDL_Window* window;
@@ -2064,7 +2065,8 @@ static bool menu_owns_keys() {
 // window has focus, the system cursor never shows: each situation shows the
 // approved dart (drawn by the presenter, ttk_menu_cursor_image) or nothing.
 //   Dart: our pages, PRESS ENTER and the original menus' click-as-Enter
-//         screens (D19Z3); the backtick console, which takes the mouse
+//         screens (D19Z3), the game over screen (mode 3, CONTINUE; not
+//         while its ending movies play, D19Z12); the backtick console, which takes the mouse
 //         (drag selects, right click pastes, the wheel scrolls); uncaptured
 //         gameplay waiting for a click to recapture (after a focus return).
 //   None: captured play (relative mouse); the boot screen, intro movies and
@@ -2219,8 +2221,18 @@ uint16_t input_pad() {
     value &= ~latched(latch_enter,keys[SDL_SCANCODE_RETURN],MenuKey::Confirm);
     {   // D19Z: a held left click is Enter on PRESS START and the intro (the
         // original frontend's; our pages take the pointer themselves).
+        // D19Z12: and on the game over screen (mode 3, CONTINUE), which the
+        // pause list's MAIN MENU and the death list's QUIT TO MENU pass
+        // through on the way to the title: the dart, a click is Enter (Cross
+        // there). Mode 3 also plays the ending movies (VICTRY, KILT, CREDIT,
+        // note 281): while an MDEC movie decodes no dart shows, and a click
+        // still skips as Enter, as over the intro (D19Z5). A movie decodes at
+        // least 15 images a second, so 30 fields without a decode is a still
+        // screen.
         const uint16_t mode=psx_mod_read_half(0x800bcbb0);
-        const bool front=mode==0xffff || (mode==0 && psx_mod_read_half(0x800d24e4)==5);
+        const bool over=mode==3;
+        const bool front=mode==0xffff || (mode==0 && psx_mod_read_half(0x800d24e4)==5) || over;
+        const bool movie=over && mdec_recently_active(30);
         bool held=false;
         // D19Z5: no cursor over the boot screen (mode 0 before the frontend
         // first sets PRESS START's state), the intro movies (mode 0xffff) or
@@ -2231,7 +2243,7 @@ uint16_t input_pad() {
         if(front && mode==0) frontend_seen=true;
         const bool boot=!frontend_seen && mode==0;
         cursor_menu=front || boot; // D19Z3: the cursor shows there too
-        cursor_intro=boot || mode==0xffff || (front && psx_mod_read_half(0x800d24e2)!=2);
+        cursor_intro=boot || mode==0xffff || movie || (front && !over && psx_mod_read_half(0x800d24e2)!=2);
         cursor_sync();
         if(!captured && front) {
             std::lock_guard<std::mutex> lock(pointer_mutex);held=pointer_state.held;

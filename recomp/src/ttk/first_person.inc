@@ -2688,6 +2688,26 @@ static void first_person_legs_matrix(CPUState* cpu,uint32_t desc,uint32_t mats) 
         // Looking up, moving back cannot lower them: keep the setback (as r5).
         if(std::isfinite(need))setback=std::min(std::max(setback,need),leg_setback_max);
     }
+    // D36T: a grounded pose can swing the hips forward too: the pipe bomb
+    // throw lunges them up to about 55 units forward and 35 up, and at the
+    // look limit both open thigh tops came into the picture. The ground owners
+    // take the computed clearance with an 85-unit margin: the hips' own
+    // clearance standing still at the look limit (about 88), so a lunge never
+    // raises the legs above the standing framing. 0 whenever the hips are
+    // already that low (standing, kicks, jumps; at level and mid pitch).
+    // Measured margins: 48 left the throw's thigh tops in view, 64 most of
+    // them; 85 held the standing framing through the throw.
+    // Developer tuning only: DNTTK_FP_GROUND_LEG_MARGIN=<units> (off: none).
+    if(fp_policy.action==PerspectiveAction::Ground || fp_policy.action==PerspectiveAction::Committed ||
+       fp_policy.action==PerspectiveAction::Fall) {
+        static const double margin=[]{const char* t=std::getenv("DNTTK_FP_GROUND_LEG_MARGIN");
+            return !t?85.0:!std::strcmp(t,"off")?-HUGE_VAL:std::atof(t);}();
+        if(std::isfinite(margin)) {
+            const double need=leg_hip_clearance(desc,mats,margin);
+            if(present_trace_enabled() && int(cpu->gpr[23])==duke_part_joint(desc,1)) present_trace_value("ground_leg_need",need);
+            if(std::isfinite(need))setback=std::min(std::max(setback,need),leg_setback_max);
+        }
+    }
     if(!hidden_matrix)hidden_matrix=psx_mod_alloc_guest_memory(0x20,16);
     if(!hidden_matrix)return;
     const uint32_t native=cpu->gpr[5];

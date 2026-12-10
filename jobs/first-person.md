@@ -3621,6 +3621,56 @@ reaches the top and steps off (206); third person reads as a normal climb.
 holds through a wall's corner catch, and the corner hang hands over to the
 wall climb.
 
+### D36T - Legs show looking down while throwing a pipe bomb
+
+**Status: Done (user-accepted 2026-12-10). Dependencies: D36J5 (first-person legs, hip clearance).**
+
+Reported 2026-12-10: in first person, looking straight down and throwing a
+pipe bomb shows Duke's legs disembodied. Spot: HOG HEAVEN (level index 10,
+Ancient Rome costume), room 19, `goto 10 at -18605 -2563 -59696 face 180`
+(landmark line `NAME 10 -18605 -2563 -59696 180`).
+
+Done when a throw at the look limit keeps the legs as they look standing
+still there (no open thigh tops), with walking, running, crouching, jumps,
+kicks, ladders, walls and swimming unchanged and Vanilla untouched.
+
+**2026-12-10 - ground hip clearance (Needs playtest).** Reproduced offscreen
+(lab `recomp/analysis/d36t/throw.py`, kept local; empty cards, private
+settings copy): at the reported spot, pitch at the 60-degree limit, the throw
+brings both white thighs up into the lower third of the picture with their
+open tops facing the eye. The owner stays `ground` (animation 63) through the
+throw; the throw swings the hips forward and up (a temporary trace of the hip
+joints against the eye: standing about 8 behind and 343 below, the throw up
+to 47 in front and 307 below), and the ground owner had only D36J5's fixed
+48-unit setback. Ladders, surface swimming and walls already took the
+computed hip clearance (`leg_hip_clearance`, D36J5 r5, D14G1, D35I6).
+
+Change (`first_person_legs_matrix`, `recomp/src/ttk/first_person.inc`): the
+ground owners (Ground, Committed, Fall) take the computed clearance too, with
+an 85-unit margin, the hips' own clearance standing still at the look limit
+(about 88), so a lunge never lifts the legs above the standing framing. The
+setback stays within D36J5's cap (192); at level and mid pitch, standing,
+jumping and kicking the clearance is 0. Measured margins on the throw: 48
+left the thigh tops in view, 64 most of them, 85 held the standing framing
+through every captured frame (30 consecutive samples). Developer tuning only:
+`DNTTK_FP_GROUND_LEG_MARGIN=<units>` (`off`: the old rule). Modernized first
+person only; Vanilla has no first-person legs.
+
+Costumes: the same throw on MINER 69ER (cowboy, `goto 2 at -36864 6000
+33000 0`) and RESISTANCE IS FEUDAL (medieval, `goto 7 at -2300 23053 28500
+330`), with and without the change: the old rule lifts the jeans well into
+view mid-throw, the new one keeps them a low sliver; the medieval legs show
+the same, darker. Tests: `unittest discover -s recomp/tests/local` 345 OK (2 skipped). Before and
+after captures (local): `research/before-after/d36t/`.
+
+Side effect to judge in play: walking, backing up and strafing at the look
+limit also lift the hips above the standing framing on some strides; those
+strides now slide the legs back by the same rule (up to the cap), so the
+stride legs stay at the bottom of the picture rather than climbing it.
+
+**2026-12-10 - Done.** User accepted. Before/after captures (local):
+`research/before-after/d36t/`.
+
 ### D65 - Left hand meets the crossbow grip
 
 **Status: Done, user-accepted 2026-11-29 (filed 2026-11-29

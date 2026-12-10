@@ -4543,7 +4543,7 @@ Closed out 2026-12-05: user accepted. Done.
 
 ### D17BT - Level collision: .COL format
 
-**Status: In progress (2026-12-07: format decoded, floors and ceilings match the game; the wall rule remains). Dependencies: D17BR (note 617).**
+**Status: Done (user-accepted 2026-12-10; walls decoded and measured; bits 0x10/0x20 moved to D17BT1). Dependencies: D17BR (note 617).**
 Source: D17BR review, 2026-12-05. Duke collides with each level's
 `LEVELxx.COL`, not with the drawn faces (notes 609, 615, 616), so every
 geometry fix leaves collision as it was, and a fix that must change where Duke
@@ -4601,6 +4601,91 @@ and note 617 updated.
   callers 0x8005ff7c / 0x800607d4 decide) blocks at cell edges, and that
   rule (step height, missing cells) is not decoded, so wall hits are not yet
   compared. Also: the two unknown floor bits.
+
+**2026-12-10 - walls decoded and measured (report job).**
+
+- Walls (note 617, 1.9): no wall records. Every level line test runs
+  through the segment trace `0x80060980` (Duke's move probes `0x800774cc`,
+  the segment query `0x8006d980`; the job text's "segment query" is
+  `0x8006D980`, the `0x8005d980` seen earlier lies inside the room lookup
+  `0x8005d790`). It checks the start (the floor query; outside a layer it
+  answers "starts in solid"), walks the cells along X/Z, and in each cell
+  tests the entry point: no cell, no layer whose ceiling is not above it,
+  or a point under that layer's floor is a wall with the edge's normal;
+  otherwise the floor and ceiling planes are tested. A wall is a cell edge
+  the line cannot enter at its height.
+- Decoder `recomp/tools/local/level_trace.py` (tracked), in the game's
+  integer arithmetic, with a command line
+  (`level_trace.py LEVEL X Y Z X2 Y2 Z2`) and the exact floor query.
+  Unit test `recomp/tests/local/test_level_trace.py` (synthetic level);
+  its cases give the same answers when the game's own code runs them.
+- Equal to the game's code: a small R3000 interpreter
+  (`recomp/analysis/d17bt/mips.py`, local) runs `0x80060980` on RAM dumps
+  of levels 0-12 and 27; 42,000 of 42,000 random segments agree in answer,
+  point, normal and entry (10,899 walls, 3,050 floors, 3,375 ceilings,
+  18,509 clear, 6,167 starting in solid).
+- An original defect: in the `.COL` files whose size is 2 mod 4 (levels 0,
+  7, 8, 11) the next load buffer overwrites the last two bytes, the Z of the
+  last ceiling slope (1, 4, 19, 1 ceilings tilt otherwise in play). These
+  were the "2 bytes" of the first check. Documented, left as is.
+- Duke's walking (`0x8007926c`, note 185): refused under 880 of headroom
+  at the probe point, for a rise over 256 (strictly `< -0x100`), or when the
+  head ray 880 over his feet hits; the probe reaches `+0xb0 x 275 / 4096`
+  ahead (308 at the measured 4600).
+- In game (`recomp/analysis/d17bt/walk.py`, local; offscreen, Modernized,
+  `goto` to the middle of a flat cell, 100 updates of walking; LEVEL 0, 2,
+  3, 7, 9, 12, 90 cases): every edge the rule calls a wall stopped him (56
+  of 56), 46 of them 288-311 short (the probe's length); 45 of the last
+  recorded hits lie on the decoded edge unit with its normal (the rest on
+  the same face: Modernized's wall press and push also write those fields).
+  23 of 31 open edges crossed; the other 8 were a door or prop (object
+  contact `+0x174` set, 7) or did not repeat (1). 3 cases started outside
+  the intended cell. No case contradicts the rule.
+- Floor bit `0x02`: a trigger floor. Level overlays read it through the
+  entry at `+0x48` and fire a one-shot event in a given room (LEVEL 0 rooms
+  44/46 at `0x800cbf84`, LEVEL 2 room 60, LEVEL 8 room 38; once-only bits in
+  `0x800dd878`). Bits `0x10`, `0x20` (LEVEL 5 only) have no reader in the
+  main executable or LEVEL 5's overlay: still unknown.
+- No gameplay change; the player build is unchanged (a temporary logger
+  was reverted and the rebuild compared byte-identical).
+- Remaining: bits `0x10`/`0x20`; how collision cells relate to rooms.
+
+**2026-12-10 - closed out.** User accepted. Done. Floor bits `0x10` and
+`0x20` moved to [D17BT1](#d17bt1---level-5-floor-flag-bits-0x10-and-0x20).
+
+### D17BT1 - LEVEL 5 floor flag bits 0x10 and 0x20
+
+**Status: Todo (backlog, filed 2026-12-10). Dependency: D17BT.** Report
+job, no gameplay change; suited to an unattended session (offscreen runs,
+private settings and card copies).
+
+D17BT decoded every `.COL` field except two floor flag bits (byte 4 of an
+entry). They occur only in `LEVEL05.COL`: `0x10` on 59 entries and `0x20`
+on 28, in rooms 66, 32, 51, 53 and 23, beside the moving floors' `0x08`
+(115 entries). No code reads them through the collision entry pointer at
+`+0x48`: neither the main executable (which tests `0x08` and `0x01` there)
+nor LEVEL 5's overlay as dumped in play (D17BT's scan for `lbu 4(+0x48)`
+then `andi 0x10/0x20`). Bit `0x02` was found this way in other levels'
+overlays (trigger floors).
+
+Scope:
+
+1. Map the 87 cells (`level_collision.py`, note 617's map style) and look
+   at them in game (`goto`, third-person shots): what is there (moving
+   floors, water, lifts, conveyor or crush areas)?
+2. Widen the reader search: other paths to the entry (copies of the entry
+   byte, reads via the column table or `*0x800da348` directly, `lw` of the
+   whole word then a mask, other actors' `+0x48`), every overlay LEVEL 5
+   loads (dump RAM at each room set or event), and the moving floor code
+   that handles `0x08`.
+3. If a reader is found: decode the behavior and check it in game. If none:
+   state that the bits are unused in the retail game, with the search that
+   shows it.
+
+Acceptance: both bits documented in note 617 (byte 4 row, Part 5) with
+evidence labels, either their meaning (checked in game) or a documented
+search showing no reader; the private D17BT artifact updated with the map and
+shots.
 
 
 ### D53C - Duke's hand goes into the security screen (UI slot 10)

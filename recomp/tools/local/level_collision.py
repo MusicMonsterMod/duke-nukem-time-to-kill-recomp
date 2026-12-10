@@ -20,8 +20,9 @@ The format, as the game's loader 0x8005bc48 and its queries read it
             1 floor slope, 3 ceiling slope: 0 flat, else an index into
               that slope table
             4 floor flags: 0x08 a moving floor (an idle Duke rides its
-              height change), 0x01 lets a floor grab use play; others
-              UNKNOWN
+              height change), 0x01 lets a floor grab use play, 0x02 a
+              trigger floor (the level's overlay fires a one-shot event
+              when Duke stands on it in a given room); 0x10, 0x20 UNKNOWN
             5 light: copied into an equal RGB triple to light what stands
               there (0x80 where there is no entry)
             6 flags: bit 7 the cell is split on a diagonal; bits 5-6 the
@@ -34,6 +35,8 @@ The format, as the game's loader 0x8005bc48 and its queries read it
     A stack lists its layers from the lowest up. The query 0x8005d358 takes,
     among the layers of the point's triangle, the first whose ceiling is not
     below the point (it skips a layer while the point is above its ceiling).
+    Walls are not stored: level_trace.py decodes the segment trace
+    0x80060980 that finds them (a cell edge the line cannot enter).
 
 Pure reading: no game, no saves, no cards. Retail data: anything it writes
 goes to research/level-collision/ (local).

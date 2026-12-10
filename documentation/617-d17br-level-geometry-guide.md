@@ -281,11 +281,23 @@ come from `LEVELxx.COL` (NOTE 616: Duke swims through the LEVEL 6 fin; NOTE
 
 **Where it lives (MEASURED).** The file is loaded whole and used in place at
 `*0x800da348`; the loader `0x8005bc48` only stores the 160 column addresses
-into it. In play the copy matches the file except those addresses and two
-bytes (LEVEL 0 and 7, `recomp/analysis/d17bt/check.py`). The earlier entry
-here ("not in memory as loaded") was wrong. Globals: `*0x800da330` the
-header, `*0x800da470` the column table, `*0x800da338` the floor slope table,
-`*0x800da460` the ceiling slope table (CODE, the loader).
+into it. In play the copy matches the file except those addresses and, in
+the files whose size is 2 more than a multiple of 4, their last two bytes
+(below). The earlier entry here ("not in memory as loaded") was wrong.
+Globals: `*0x800da330` the header, `*0x800da470` the column table,
+`*0x800da338` the floor slope table, `*0x800da460` the ceiling slope table
+(CODE, the loader).
+
+**An original defect: the last slope's Z (MEASURED, D17BT).** The next buffer
+of the level load (`*0x800d2544`, read by `0x80023938`) is placed at the
+`.COL`'s size rounded down to a word, so its first word overwrites the file's
+last two bytes: the Z of the last ceiling slope normal. It happens in the
+files whose size is 2 mod 4: LEVEL 0, 7, 8 and 11 of the campaign (and the
+hidden 13, 14, 20 and 30). In play that normal's Z reads 0, 51, 346 and 1
+instead of -2364, -2367, -3663 and 803, so the 1, 4, 19 and 1 ceilings that
+use it are tilted differently in play than in the file. The reader reads the
+file as shipped; `recomp/analysis/d17bt/compare.py` takes the two bytes from
+the RAM dump when it compares with the game.
 
 **Format (CODE: loader `0x8005bc48`, query `0x8005d358`, cell search
 `0x8005bfe0`, slopes `0x8005cd4c` / `0x800741c0`; DISC: all 26 files parse
@@ -314,7 +326,7 @@ ceiling:
 | 1 | floor slope: 0 flat, else an index into the floor slope table | CODE, MEASURED |
 | 2 | ceiling height, as byte 0 | CODE, MEASURED |
 | 3 | ceiling slope, into the ceiling slope table | CODE, MEASURED |
-| 4 | floor flags: `0x08` a moving floor (an idle Duke rides its height change, `0x80041e70`); `0x01` lets a floor-grab use play (`0x80051970`); `0x02`, `0x10` occur, readers UNKNOWN | CODE (two bits) |
+| 4 | floor flags: `0x08` a moving floor (an idle Duke rides its height change, `0x80041e70`); `0x01` lets a floor-grab use play (`0x80051970`); `0x02` a trigger floor: a level's own overlay fires a one-shot event when Duke stands on it in a given room (LEVEL 0 rooms 44 and 46 at `0x800cbf84`, LEVEL 2 room 60, LEVEL 8 room 38 at `0x800cb0f8`; a bit of the level flag word `0x800dd878` keeps it from firing again); `0x10`, `0x20` (LEVEL 5 only) UNKNOWN | CODE (three bits) |
 | 5 | light: copied into an equal RGB triple to light what stands there (`0x8006d90c`, `0x8008e170`; `0x80` where there is no entry) | CODE |
 | 6 | flags: `0x80` the cell is split on a diagonal; bits 5-6 the triangle (0 and 2 split on x = z, 1 and 3 on x + z = 1024); `0x01` the last entry of the stack | CODE |
 
@@ -336,10 +348,105 @@ the unit, slopes included at 147 of 147
 sampled points on 13 levels (0-3, 5-12, 27; the challenge stages 21-26 have
 no `.COL` of their own).
 
-**Walls (CODE, partly).** There are no wall records: walls are the edges
-between cells, tested by the movement sweep (`0x8005f748`, which looks up
-stacks with `0x8005f4d0` and intersects 2D segments in `0x8005f60c`). The
-blocking rule (the step height, a missing neighbor cell) is not decoded yet.
+**The query, exactly (CODE, `0x8005d358`).** `(point, &ceiling, &floor,
+&entry)` returns 2 outside the collision box, 1 where there is no layer for
+the point (no cell; in a split cell no entry of its triangle; the point
+above every ceiling; or the layer found but the point above its ceiling or
+below its floor) and 0 inside a layer. With no layer, floor and ceiling are
+the point's own height. One quirk: while it walks up a split cell's stack
+it stops at an entry of another triangle, except for triangle 0, which it
+does not check (a `blez` on the triangle number). The reader's
+`level_trace.py` `query()` follows it to the branch.
+
+**Walls: the segment trace (CODE, MEASURED; D17BT 2026-12-10).** There are
+no wall records. Every line the game tests against the level goes through
+one routine, `0x80060980(start, end, &depth, &point, &normal, &entry)`:
+Duke's movement probes (`0x800774cc`, from the walking query `0x8007926c`),
+the actor-and-world segment query `0x8006d980`, sight and blasts (note 588).
+Decoded in `recomp/tools/local/level_trace.py`, in the game's own integer
+arithmetic:
+
+1. The start must be inside a layer (query 0 above); else the answer is 2,
+   "starts in solid", with the start as the point.
+2. A cell walk along X and Z: each step runs from the current point to where
+   the segment leaves the current cell (the first unit of the next cell,
+   cell + 1024 going up, cell - 1 going down) or to the end; the direction
+   is taken again each step as end minus current point. A step remembers the
+   edge it leaves by (0 low Z, 1 high Z, 2 low X, 3 high X).
+3. In each cell (`0x80060774`, `0x8005f748`, `0x8006030c`) the point where
+   the segment entered is tested. The cell must exist; in a split cell the
+   point's triangle is used, and a step that crosses the diagonal is cut
+   there (`0x8005f60c`) and its far part tested against the other
+   triangle's layers. The layer is the first of the stack whose ceiling is
+   not above the point. **No such layer, or the point below that layer's
+   floor, is a wall**: the hit is the entry point with the edge's normal
+   (`0x800c3818`: +-4096 on X or Z; the diagonal normals at `0x800c3868`,
+   +-2896). Otherwise the step is tested against that layer's floor and
+   ceiling planes (`0x8005ff7c`, line-plane `0x800741c0`); the nearer
+   crossing is a floor or ceiling hit with the slope's normal.
+4. The answer: 0 clear, 1 a hit (point, normal, the layer's entry), 2 the
+   start in solid.
+
+So **a wall is a cell edge where the segment, at the height it reaches the
+edge, is not inside a layer of the next cell**: a floor higher than the
+segment (a step), a ceiling lower than it, or no cell at all. A wall is as
+tall as the difference between the two cells' layers, in 128 steps, on the
+1024 grid; a split cell adds a diagonal wall. Nothing else stops a line:
+the drawn faces never do.
+
+**The decode equals the game's code (MEASURED).**
+`recomp/analysis/d17bt/mips.py` is a small R3000 interpreter that runs the
+game's own `0x80060980` (and every routine it calls) on a RAM dump of each
+level (`dump_ram.py`, local); `compare.py` sends the same random segments
+(starts inside layers; long and short, flat, steep and axis-aligned) to it
+and to the decoder. Point, normal, entry and answer agree on every one:
+42,000 of 42,000 segments on 14 levels (0-12, 27; 3,000 each: 10,899 walls,
+3,050 floors, 3,375 ceilings, 18,509 clear, 6,167 starting in solid), once
+the clobbered slope bytes above are taken from RAM (without them, 3
+LEVEL 8 ceiling hits differ). The unit test
+`recomp/tests/local/test_level_trace.py` (a synthetic level: steps, a
+missing cell, a low ceiling, floor and ceiling hits) gives the same answers
+as the game's code run on the same synthetic file.
+
+**How Duke walks into walls (CODE, MEASURED).** The walking query
+`0x8007926c` (note 185 has the call contract) probes a point ahead of Duke:
+his position plus his heading times `player+0xb0 x 275 / 4096` (`+0xb0` is
+his update rate, D08Z12: 275 units at 4096, 308 at the 4600 of the measured
+runs). At that point:
+
+- the query `0x8007765c` must leave at least **880** (`0x370`) between floor
+  and ceiling, else answer 1 (no room): a ceiling lower than 880 over the
+  floor is a wall for a standing Duke;
+- a floor more than **256** above his feet (`player+0x1c4 < -0x100`) is
+  always refused (answer 3); a ray from Duke 64 under that floor's top
+  (clamped to 0..880 above his feet) only gives the wall's normal for the
+  slide (`0x8007961c` projects his velocity along it into `+0x1b4`);
+- otherwise a head ray 880 above his feet runs to the point: a hit is a wall
+  (3, with the slide);
+- else a step up of up to 256 passes unless its floor is too steep
+  (`0x80077438`, 4), a drop of more than 256 is a fall (6), smaller steps
+  pass (2, 5).
+
+So the original's step height is 256 (two height steps), the headroom 880,
+and Duke is stopped when a wall is less than a probe's length ahead.
+
+**Measured in game (MEASURED, `recomp/analysis/d17bt/walk.py`, local).**
+Offscreen, Modernized, private settings: Duke put with `goto` at the middle
+of a flat cell, facing a neighbor the decoder classes (a step up of 128 to
+896, a ceiling 1024 over the floor, no cell), and walked for 100 updates,
+on LEVEL 0, 2, 3, 7, 9 and 12 (90 cases). Every edge the rule calls a wall
+stopped him (56 of 56: missing cells, steps of 384 to 896), 46 of them
+288 to 311 units short of the edge (the probe's 308; the others stopped
+earlier, at a side wall or an object on the way), and 45 of the 56 last
+recorded hits (`player+0x184`, normal `+0x194`) lie on the edge unit the
+decoder gives, with its normal; the others are on the same face a few units
+off (Modernized's wall press, D71, and push also call `0x800774cc` and
+write the same fields). He crossed 23 of the 31 edges called open (steps of
+128 and 256, 1024 ceilings). The 11 other cases were not the level: in 7 the
+object probe's contact `player+0x174` was set the update he stopped, at a
+door or prop on that edge (the decoder's rays there are clear); 3 started
+outside the intended cell (`goto` placed Duke elsewhere); 1 did not repeat
+(crossed on a rerun). No case contradicts the rule.
 
 - **Object collision is a different thing, and it is known** (D61B, [note
   561](561-d61b-hidden-levels.md), True Grit's totem poles). A placed object
@@ -519,6 +626,7 @@ the game uses a flat crown one cell wide (or wider) on the center cell.
 | PIG FACTORY room 24 | A gap that is a real passage (grate to room 48) | D22H5: left open |
 | FAMILY JEWELS room 22 | Coplanar duplicate panels (144 pairs on 10 levels) | D17AV, note 351 |
 | GOLD AND GUNS entry 1782 | A texture laid slanted | D57, note 556 |
+| Collision of LEVEL 0, 7, 8, 11 | The last ceiling slope's Z is overwritten in play by the next load buffer (1.9): 1, 4, 19 and 1 ceilings tilt otherwise than in the file | D17BT: documented, left as is |
 | Grilles meeting walls (levels 2, 7, 21) | No face over the slab's thickness where a see-through grille meets a wall (99 bands) | D17BW, note 625 (closed in the wall's stone at load) |
 
 ---
@@ -538,7 +646,11 @@ Before:
    defect, or a design the camera never showed? Look for the same structure
    elsewhere in the level and in other levels (`levelNN.json`).
 4. **Check collision.** Walk, swim and jump through the spot. Render fixes
-   do not move collision (1.9).
+   do not move collision (1.9). To know beforehand where Duke stands and is
+   stopped, ask the collision itself: `level_collision.py --at` for the
+   layers, `level_trace.py` for a line (a wall is a cell edge where the next
+   cell has no layer at that height; Duke steps up at most 256 and needs 880
+   of headroom).
 
 The fix:
 
@@ -632,9 +744,14 @@ RESISTANCE IS FEUDAL and PIG FACTORY have the most 45-degree walls (579, 534).
 
 # Part 5 - Unknowns
 
-- `.COL` (1.9, D17BT): the wall rule of the movement sweep (`0x8005f748`),
-  floor flag bits `0x02` and `0x10`, and how collision cells relate to rooms
-  (the entries carry no room number; byte 5 is light, not a room).
+- `.COL` (1.9, D17BT): floor flag bits `0x10` and `0x20` (LEVEL 5 only: 59
+  and 28 entries, beside the moving floors' `0x08`). No code reads them
+  through the collision entry at `+0x48` (the player's and every actor's),
+  neither the main executable (which tests `0x08` and `0x01` there) nor
+  LEVEL 5's overlay; they may be unused. Also how collision cells relate to
+  rooms (the entries carry no room number; byte 5 is light, not a room; the
+  trigger floors' overlays test Duke's room separately). Settled in D17BT:
+  the wall rule (1.9, the segment trace) and bit `0x02` (trigger floors).
 - Room `+0x33`, `+0x44`; room flag 0x1 (and the load-time 0x40 and top bits);
   portal flag 0x1.
 - Piece header `+0x0A` and `+0x12`.

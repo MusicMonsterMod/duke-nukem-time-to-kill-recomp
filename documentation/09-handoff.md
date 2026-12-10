@@ -1,3 +1,11 @@
+## 2026-12-10 - Closed out: D17BT (level collision walls)
+
+User accepted. Done. Report job, no gameplay change: walls are cell edges the segment trace `0x80060980` cannot enter; `recomp/tools/local/level_trace.py` equals the game's code on 42,000 of 42,000 segments and every predicted wall stopped Duke in game (note 617 1.9). Floor bits `0x10`/`0x20` (LEVEL 5) moved to the new backlog job D17BT1.
+
+## 2026-12-10 - D17BT level collision walls decoded
+
+Report job, no gameplay change. Walls in `LEVELxx.COL` are not stored: the segment trace `0x80060980` makes a wall of any cell edge the line cannot enter at its height (no cell, a floor above it, a ceiling below it). `recomp/tools/local/level_trace.py` decodes it and agrees with the game's own code on 42,000 of 42,000 random segments on 14 levels; in game every edge the rule calls a wall stopped Duke (56 of 56; the walking probe needs 880 headroom and steps at most 256). Floor bit `0x02` is a trigger floor read by level overlays; `0x10`/`0x20` remain unknown. Original defect documented: on levels 0, 7, 8 and 11 the last ceiling slope's Z is overwritten in play. Note 617 (1.9, 2.8, Part 5).
+
 ## 2026-12-10 - Closed out: D19Z12 (the game over screen is our page)
 
 User accepted. Done. Modernized: the game over screen that MAIN MENU and QUIT TO MENU pass through is our own page (`Page::GameOver`, opened at the mode 3 handler's flip, the original's wait, prompt and pad read held off): the dart shows, CONTINUE lights blue under it, and Enter or a click on it continues at once. The screen draws into one never-cleared buffer, so the art under the prompt is kept and loaded back before the prompt each image. No dart over movies in mode 3 (a click skips). Vanilla unchanged. New `AGENTS.md` rule: menu changes make the screen one of our pages, never patches of the original's drawing or pad read.

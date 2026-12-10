@@ -2920,8 +2920,8 @@ Closeout, 2026-12-05: User accepted. Done.
 
 ### D19AK - NEW GAME and SELECT AN EPISODE
 
-**Status: Todo (research done; not started). Filed 2026-12-08. Dependencies:
-D19J, D26D.** The title main menu's ONE PLAYER becomes NEW GAME, and it opens
+**Status: Done (user-accepted 2026-12-10). Filed 2026-12-08.
+Dependencies: D19J, D26D.** The title main menu's ONE PLAYER becomes NEW GAME, and it opens
 a new screen, SELECT AN EPISODE, listing the three episodes: THE OLD WEST,
 MEDIEVAL, ANCIENT ROME.
 
@@ -2953,10 +2953,61 @@ E2L1 index 5, E3L1 index 9) and the campaign carries on from there. Still to
 settle at the start of work: whether episodes 2 and 3 are gated (the original
 has no episode lock). Vanilla keeps ONE PLAYER and the original flow.
 
+Work log, 2026-12-10: design mock-up before any game change, in a private
+playable artifact (title list -> SELECT AN EPISODE -> CHOOSE DIFFICULTY
+LEVEL, keys and mouse). Every label is drawn with the game's own glyphs: the
+texture rects from the glyph table at `0x800c3f30` (font 1 menu, 17 rows;
+font 0 small, 11 rows) over the disc's FONTS.RAW with CLUT 225 (gold) and 226
+(blue), no letter gap, space 15 (menu) and 10 (small), scaled 1.47 x 2.12 to
+the 1024x768 presenter shot; fitted to the captured CHOOSE DIFFICULTY LEVEL,
+difficulty and title rows within about 1 pixel. The backdrops are offscreen
+captures of the live title: the debug port's `wide_shot` leaves out the menu
+layer (D19Z8), so it gives a clean picture; the prompt row is lifted from a
+matched present/wide pair. Lab scripts in `recomp/analysis/d19ak/` (local).
+The episode page reuses the difficulty page's layout (heading at -76, rows
+19 apart from -47). Open: episode gating; rows at the difficulty positions or
+centered; Escape on the difficulty page returns to the episode page.
+Revision 2: the mock-up also shows name options for the second item
+([D19AL](#d19al---two-player-renamed-multiplayer)): MULTIPLAYER, DUKEMATCH,
+VERSUS and the current TWO PLAYER, drawn the same way.
+
+Decisions, 2026-12-10: the second item is MULTIPLAYER (D19AL); episodes are
+not locked (all three open from the start, as in the original). The
+mock-up now shows only these choices. Escape on the difficulty page returns
+to the episode list (the episode still selected). Vanilla has no change at
+all (ONE PLAYER, TWO PLAYER and the original flow). Then open: rows at the
+difficulty positions or centered; whether TWO PLAYER OPTIONS and the TWO
+PLAYER INPUT settings row follow the new name. Settled the same day: the
+three episode rows are centered in the difficulty page's four-row space (half
+a row lower, rows from y -37.5 in its units); the two-player names stay (see
+D19AL). The design is complete; implementation next.
+
+Work log, 2026-12-10 (built, with D19AL): `game_menu.cpp` gains our pages
+`Page::Episode` and `Page::Multi` (appended to `Page`, so the diagnostics'
+page numbers stay; 18 and 19). The main list draws NEW GAME and MULTIPLAYER
+as our labels. NEW GAME sets one player and opens SELECT AN EPISODE (the
+difficulty page's prompts and heading position, rows 19 apart from -38);
+Confirm writes the episode's opening index (0, 5, 9) to `level_choice`
+`0x800bdeaa` and opens CHOOSE DIFFICULTY LEVEL, whose Confirm hands off to
+the original handler as before. Escape there returns to the episode list,
+the episode kept; from the hidden debug LEVEL item it still returns to the
+main list. Pointer rows, D19Z8 layer variants and D19AJ immediate arrow
+steps cover the new pages. Note 150 section D19AK / D19AL; manual updated.
+Evidence (offscreen, private profile and cards, `recomp/analysis/d19ak/`):
+`lab.py keys 0|1|2` by keys: the episode page, Escape back with the
+episode kept, and play started at level 0, 5 (OBEY OR DIE on screen) and 9;
+`mouse.py`: a click on NEW GAME, on ANCIENT ROME (level 9), RETURN on the
+difficulty page back to the episode page with ANCIENT ROME kept, then
+MEDIEVAL (level 5); `lab.py vanilla`: the original ONE PLAYER / TWO PLAYER
+title. Not yet seen: a full campaign handoff from an episode's last level
+(the next-level routine is the original's, as for the level select).
+
+Closed out, 2026-12-10: User accepted. Done, with D19AL.
+
 ### D19AL - TWO PLAYER renamed MULTIPLAYER
 
-**Status: Todo (research done; not started). Filed 2026-12-08. Dependencies:
-D19J.** The title main menu's TWO PLAYER becomes MULTIPLAYER.
+**Status: Done (user-accepted 2026-12-10, with D19AK). Filed 2026-12-08.
+Dependencies: D19J.** The title main menu's TWO PLAYER becomes MULTIPLAYER.
 
 Research, 2026-12-08: the list entry is in the D19J main list
 (`game_menu.cpp`), drawn as the game's string `text_two` (0x58) through
@@ -2965,6 +3016,22 @@ It opens TWO PLAYER OPTIONS (`enter_two`, `draw_two`, heading string 0x2c:
 LEVEL among the six arenas, indices 15-20, TIME, KILLS, SPLIT), then CHOOSE
 CHARACTER. Decide with the user whether the heading (TWO PLAYER OPTIONS) and
 the settings row TWO PLAYER INPUT follow the new name. Vanilla unchanged.
+Decision, 2026-12-10: the user chose MULTIPLAYER over DUKEMATCH and VERSUS
+(D19AK mock-up). MULTIPLAYER opens a new MULTIPLAYER page (styled as the
+D19AK episode page) whose one item today is TWO PLAYER, which opens the
+existing TWO PLAYER OPTIONS page unchanged; the page leaves room for other
+multiplayer modes later (none are planned on the board). TWO PLAYER OPTIONS
+and the TWO PLAYER INPUT settings row keep their names. The MULTIPLAYER
+page keeps SELECT, CONFIRM and RETURN like the other pages, even with one
+item. Vanilla unchanged.
+
+Work log, 2026-12-10: built with D19AK (see its log): `Page::Multi`, heading
+MULTIPLAYER, one row TWO PLAYER at -47, SELECT, CONFIRM and RETURN. Confirm
+sets two players and opens TWO PLAYER OPTIONS; its Escape returns to
+MULTIPLAYER, and MULTIPLAYER's Escape to the main list on MULTIPLAYER.
+`lab.py multi` walked it both ways offscreen.
+
+Closed out, 2026-12-10: User accepted. Done, with D19AK.
 
 ### D20 - EDuke32-style quick save and quick load
 

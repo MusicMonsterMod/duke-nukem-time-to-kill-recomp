@@ -182,3 +182,39 @@ executable `a0246cadbcdb5ee4719dc6e5b08bfa8a0945cf696e47dd22e4a1af27e6873a3d`.
 - The original pad's other buttons on these pages (Square, Circle) did
   nothing there and do nothing here.
 - Prompts show PlayStation buttons (D19F).
+
+## D19AK / D19AL: NEW GAME, SELECT AN EPISODE and MULTIPLAYER (2026-12-10)
+
+Modernized only; Vanilla keeps ONE PLAYER, TWO PLAYER and the original flow
+unchanged.
+
+- The main list's first two items read NEW GAME and MULTIPLAYER, drawn as our
+  labels (`say` / `hot_label`) in the small font at the original rows.
+- NEW GAME opens `Page::Episode`, SELECT AN EPISODE: the difficulty page's
+  layout (SELECT, CONFIRM, RETURN; heading at -76 in the menu font) with the
+  three rows 19 apart from -38, centered in the four-row space. All three
+  episodes are open. Confirm writes the episode's opening level index to
+  `level_choice` (`0x800bdeaa`): THE OLD WEST 0, MEDIEVAL 5, ANCIENT ROME 9
+  (note 628), then opens CHOOSE DIFFICULTY LEVEL. Its Confirm hands off to
+  the original difficulty handler as before, which starts the game at
+  `level_choice`; the next-level routine carries the campaign on.
+- Escape on CHOOSE DIFFICULTY LEVEL returns to SELECT AN EPISODE with the
+  episode still selected; reached from the hidden debug LEVEL item it still
+  returns to the main list. Escape on SELECT AN EPISODE returns to the main
+  list, which resets `level_choice` as before.
+- MULTIPLAYER opens `Page::Multi`: heading MULTIPLAYER, one row TWO PLAYER
+  (room for other modes later), the same three prompts. Confirm sets two
+  players and opens TWO PLAYER OPTIONS, unchanged; its Escape now returns to
+  MULTIPLAYER.
+- Both pages are ours alone (no original screen or variable behind them),
+  appended to `Page` so existing page numbers in diagnostics stay; their
+  selection is `cursor`, so the pointer, the D19Z8 layer variants and the
+  immediate arrow steps (D19AJ) work as on the other title pages.
+
+Evidence: offscreen lab `recomp/analysis/d19ak/lab.py` (private profile and
+cards). By keys, each episode started its opening level (0, 5 and 9 read in
+play), Escape from the difficulty page came back with the episode selected,
+the MULTIPLAYER page led to TWO PLAYER OPTIONS and back, and the Vanilla
+title still lists ONE PLAYER and TWO PLAYER. The design was chosen on a
+private mock-up drawn with the game's own glyphs (glyph table `0x800c3f30`
+over FONTS.RAW).

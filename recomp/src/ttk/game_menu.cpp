@@ -650,10 +650,20 @@ bool sound_master_pending=false;
 // D19S: DeleteAsk is DELETE SAVED GAME: on either list.
 // D20B: Stats is the statistics screen (game mode 2).
 // D19AI: SoundTest is SOUND TEST (from SOUND).
-enum class Page {Options, Pause, Death, Brief, Ask, Main, Difficulty, TwoPlayer, Character, Keys, Load, LoadAsk, Save, SaveAsk, DeleteAsk, Stats, GameOver, SoundTest};
+// D19AK: Episode is SELECT AN EPISODE (from NEW GAME); D19AL: Multi is
+// MULTIPLAYER (its one mode today, TWO PLAYER, opens TWO PLAYER OPTIONS).
+// Both are ours alone: no original screen or variable stands behind them.
+enum class Page {Options, Pause, Death, Brief, Ask, Main, Difficulty, TwoPlayer, Character, Keys, Load, LoadAsk, Save, SaveAsk, DeleteAsk, Stats, GameOver, SoundTest, Episode, Multi};
 enum class Act {Resume, Brief, Options, Save, Load, Restart, MainMenu, Continue, Quit, QuitGame, OnePlayer, TwoPlayer, Level, RestoreKeys};
 struct ListItem {const char* label;Act act;};
-bool title_page(Page p) {return p==Page::Main || p==Page::Difficulty || p==Page::TwoPlayer || p==Page::Character;}
+bool title_page(Page p) {return p==Page::Main || p==Page::Difficulty || p==Page::TwoPlayer || p==Page::Character || p==Page::Episode || p==Page::Multi;}
+// D19AK: the episodes and the level index each starts at, its present-day
+// opening (note 628, D26D); the next-level routine carries the campaign on.
+struct Episode {const char* name;uint16_t level;};
+constexpr Episode episodes[]={{"THE OLD WEST",0},{"MEDIEVAL",5},{"ANCIENT ROME",9}};
+constexpr int episode_count=(int)std::size(episodes);
+int episode_cursor=0;         // the episode chosen, kept while CHOOSE DIFFICULTY LEVEL is open
+bool difficulty_from_episode=false;   // Escape there returns to SELECT AN EPISODE (not from the debug LEVEL item)
 // D19J: the title pages act in the frontend tick, on the originals' variables,
 // in the order the keys came (a page change and the next key in one tick).
 enum class Cmd {Up, Down, Left, Right, Confirm, Back, Pick};
@@ -1202,8 +1212,9 @@ void build_list(Page p) {
     if(p==Page::Main) {
         // D19J: the original main menu's items (its fifth, the level, only
         // while the original's debug level choice is on: 0x800d2528 = 5).
-        list.push_back({"ONE PLAYER",Act::OnePlayer});
-        list.push_back({"TWO PLAYER",Act::TwoPlayer});
+        // D19AK / D19AL: ONE PLAYER reads NEW GAME, TWO PLAYER reads MULTIPLAYER.
+        list.push_back({"NEW GAME",Act::OnePlayer});
+        list.push_back({"MULTIPLAYER",Act::TwoPlayer});
         list.push_back({"LOAD GAME",Act::Load});
         list.push_back({"OPTIONS",Act::Options});
         if((int16_t)psx_mod_read_half(fe_items)>4) list.push_back({"LEVEL",Act::Level});
@@ -1777,7 +1788,7 @@ void move(int dir) {
         // other keys (or before the move sound is learned) it waits for the
         // frontend tick as before (D19J).
         if(menu_click_known() && title_cmds.empty() && pending_state<0 && handoff==Handoff::None &&
-           (page==Page::Main || page==Page::Difficulty || page==Page::TwoPlayer)) {
+           (page==Page::Main || page==Page::Difficulty || page==Page::TwoPlayer || page==Page::Episode || page==Page::Multi)) {
             const int s=title_command(dir<0 ? Cmd::Up : Cmd::Down,0,0);
             if(s>=0) sound(s);
             return;
@@ -2165,7 +2176,7 @@ void pointer_forget() {ptr_press=PointerPress{};rep_arrow=Repeat{};hover_kind=ho
 void pointer_select(int i) {
     int before=-1;
     switch(page) {
-    case Page::Main: case Page::Difficulty: case Page::TwoPlayer: title_cmds.push_back({Cmd::Pick,i});return;
+    case Page::Main: case Page::Difficulty: case Page::TwoPlayer: case Page::Episode: case Page::Multi: title_cmds.push_back({Cmd::Pick,i});return;
     case Page::Options:
         if(screen<0 ? (i<0 || i>=option_count) : (i<0 || i>=(int)screens[screen].rows.size() || screens[screen].rows[i].heading)) return;
         before=cursor;cursor=i;break;
@@ -3692,8 +3703,6 @@ void draw_main(Guest& g,const Geometry& geo) {
         const int y=-30+15*i;
         const uint32_t f=font_small|centre|(i==cursor?blue:0);
         switch(list[i].act) {
-        case Act::OnePlayer: g.say_id(text_one,0,y,f);hot_id(g,i,text_one,0,y,font_small,15);break;
-        case Act::TwoPlayer: g.say_id(text_two,0,y,f);hot_id(g,i,text_two,0,y,font_small,15);break;
         case Act::Load: g.say_id(text_load,0,y,f);hot_id(g,i,text_load,0,y,font_small,15);break;
         case Act::Options: g.say_id(text_options,0,y,f);hot_id(g,i,text_options,0,y,font_small,15);break;
         case Act::Level: {
@@ -3701,7 +3710,7 @@ void draw_main(Guest& g,const Geometry& geo) {
             if(id>0 && id<=text_last) {g.say_id(id,0,y,f);hot_id(g,i,id,0,y,font_small,15);}
             break;
         }
-        default: g.say(list[i].label,0,y,f);hot_label(g,i,list[i].label,0,y,font_small,15);break; // QUIT GAME
+        default: g.say(list[i].label,0,y,f);hot_label(g,i,list[i].label,0,y,font_small,15);break; // QUIT GAME; D19AK / D19AL: NEW GAME, MULTIPLAYER
         }
     }
     const int y=prompt_y(geo);
@@ -3722,6 +3731,32 @@ void draw_difficulty(Guest& g,const Geometry& geo) {
         g.say_id(id,0,19*i-47,font_menu|centre|(i==cur?blue:0));
         hot_id(g,i,id,0,19*i-47,font_menu,19); // D19Z
     }
+}
+// D19AK: SELECT AN EPISODE, as CHOOSE DIFFICULTY LEVEL (its prompts, the
+// heading at -76, rows 19 apart in the menu font), the three rows centered in
+// the difficulty page's four-row space (half a row lower: from -38).
+void draw_episode(Guest& g,const Geometry& geo) {
+    const int y=prompt_y(geo);
+    g.prompt_id(icon_select,-(geo.w/4),y,text_select);
+    g.prompt_id(icon_cross,0,y,text_confirm);
+    g.prompt_id(icon_triangle,geo.w/4,y,text_return);
+    if(show_headings()) g.say("SELECT AN EPISODE",0,-76,font_menu|centre);
+    for(int i=0;i<episode_count;++i) {
+        const int ry=19*i-38;
+        g.say(episodes[i].name,0,ry,font_menu|centre|(i==cursor?blue:0));
+        hot_label(g,i,episodes[i].name,0,ry,font_menu,19);
+    }
+}
+// D19AL: MULTIPLAYER, the same layout with its one mode (room for more later);
+// SELECT stays for consistency with the other pages.
+void draw_multi(Guest& g,const Geometry& geo) {
+    const int y=prompt_y(geo);
+    g.prompt_id(icon_select,-(geo.w/4),y,text_select);
+    g.prompt_id(icon_cross,0,y,text_confirm);
+    g.prompt_id(icon_triangle,geo.w/4,y,text_return);
+    if(show_headings()) g.say("MULTIPLAYER",0,-76,font_menu|centre);
+    g.say("TWO PLAYER",0,-47,font_menu|centre|(cursor==0?blue:0));
+    hot_label(g,0,"TWO PLAYER",0,-47,font_menu,19);
 }
 // 0x8008484c: four prompts w/8 apart, the heading, then LEVEL (menu font) and
 // TIME, KILLS and SPLIT (font 0), labels right-aligned at 0, values from 0.
@@ -4367,8 +4402,9 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
         case Cmd::Confirm:
             s=1;
             switch(a) {
-            case Act::OnePlayer: case Act::Level: psx_mod_write_half(players_choice,1);enter_difficulty();break;
-            case Act::TwoPlayer: psx_mod_write_half(players_choice,2);enter_two();break;
+            case Act::OnePlayer: psx_mod_write_half(players_choice,1);page=Page::Episode;cursor=episode_cursor=0;break; // D19AK
+            case Act::Level: psx_mod_write_half(players_choice,1);difficulty_from_episode=false;enter_difficulty();break;
+            case Act::TwoPlayer: page=Page::Multi;cursor=0;break; // D19AL
             case Act::Load: psx_mod_write_half(players_choice,1);open_load(Page::Main);break; // D19K
             case Act::Options:
                 // State 11: sub-screen 9, which D19 makes ours in this very tick.
@@ -4390,6 +4426,7 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
         case Cmd::Pick: if(arg<0 || arg>3 || arg==c) return -1; psx_mod_write_half(diff_cursor,(uint16_t)arg);return -1; // D19Z; D19Z10: silent
         case Cmd::Back:
             psx_mod_write_half(diff_cursor,psx_mod_read_half(diff_saved));psx_mod_write_word(diff_fresh,1);
+            if(difficulty_from_episode) {page=Page::Episode;cursor=episode_cursor;return 0;} // D19AK
             enter_main();return 0;
         case Cmd::Confirm: pending_state=state_difficulty;handoff=Handoff::Pending;return -1; // its handler sounds
         default: return -1;
@@ -4411,7 +4448,7 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
             }
             return 1;
         }
-        case Cmd::Back: psx_mod_write_word(two_fresh,1);enter_main();return 0;
+        case Cmd::Back: psx_mod_write_word(two_fresh,1);page=Page::Multi;cursor=0;return 0; // D19AL: back to MULTIPLAYER
         case Cmd::Confirm: {
             const int16_t split=half(two_split);
             if(split==0) psx_mod_write_word(split_mode,2);
@@ -4423,6 +4460,31 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
         }
         }
         return -1;
+    }
+    case Page::Episode: { // D19AK: SELECT AN EPISODE
+        switch(cmd) {
+        case Cmd::Up: cursor=(cursor+episode_count-1)%episode_count;return 1;
+        case Cmd::Down: cursor=(cursor+1)%episode_count;return 1;
+        case Cmd::Pick: if(arg>=0 && arg<episode_count) cursor=arg; return -1; // silent (D19Z10)
+        case Cmd::Back: enter_main();return 0;
+        case Cmd::Confirm:
+            // The difficulty handler starts the game at the level choice.
+            episode_cursor=cursor;
+            psx_mod_write_half(level_choice,episodes[cursor].level);
+            difficulty_from_episode=true;
+            enter_difficulty();
+            return 1;
+        default: return -1;
+        }
+    }
+    case Page::Multi: { // D19AL: MULTIPLAYER (one mode today)
+        switch(cmd) {
+        case Cmd::Up: case Cmd::Down: return 1;
+        case Cmd::Pick: return -1;
+        case Cmd::Back: enter_main();return 0;
+        case Cmd::Confirm: psx_mod_write_half(players_choice,2);enter_two();return 1;
+        default: return -1;
+        }
     }
     case Page::Character: {
         // D34B: each seat owns only its own character, as on the console.
@@ -5069,7 +5131,7 @@ int selection() {
     case Page::Difficulty: return (int16_t)psx_mod_read_half(diff_cursor);   // the original's own cursors
     case Page::TwoPlayer: return (int16_t)psx_mod_read_half(two_cursor);
     case Page::Options: case Page::Pause: case Page::Death: case Page::Ask: case Page::Keys:
-    case Page::Main: case Page::Load: case Page::Save: case Page::SoundTest: return cursor;
+    case Page::Main: case Page::Load: case Page::Save: case Page::SoundTest: case Page::Episode: case Page::Multi: return cursor;
     default: return -1;
     }
 }
@@ -5077,7 +5139,7 @@ int selection() {
 // pointer picked waits in title_cmds for the frontend tick (up to 100 ms).
 int coming_selection() {
     int sel=selection();
-    if(page==Page::Main || page==Page::Difficulty || page==Page::TwoPlayer)
+    if(page==Page::Main || page==Page::Difficulty || page==Page::TwoPlayer || page==Page::Episode || page==Page::Multi)
         for(const TitleCmd& c:title_cmds) {
             if(c.cmd==Cmd::Pick) sel=c.arg;
             else return selection();   // a key's step or an action: no guess
@@ -5097,6 +5159,8 @@ void draw_switch(Guest& g,const Geometry& geo) {
     case Page::Character: draw_character(g,geo);break;
     case Page::Keys: draw_keys(g,geo);break;
     case Page::SoundTest: draw_sound_test(g,geo);break;
+    case Page::Episode: draw_episode(g,geo);break;
+    case Page::Multi: draw_multi(g,geo);break;
     case Page::Load: draw_load(g,geo);break;
     case Page::LoadAsk: draw_load_ask(g,geo);break;
     case Page::Save: draw_load(g,geo,true);break;
@@ -5126,6 +5190,8 @@ int layer_variant_row_ok(int r) {
     case Page::Options: return screen<0 ? r<option_count : r<(int)screens[screen].rows.size() && !screens[screen].rows[r].heading;
     case Page::Pause: case Page::Death: case Page::Main: return r<(int)list.size();
     case Page::Difficulty: case Page::TwoPlayer: return r<4;
+    case Page::Episode: return r<episode_count;
+    case Page::Multi: return r<1;
     case Page::Load: case Page::Save: return r<SAVESTATE_SLOTS;
     case Page::Ask: case Page::SaveAsk: case Page::DeleteAsk: return r<=1;
     case Page::Keys: return r<key_row_count && key_rows[r].action>=0;

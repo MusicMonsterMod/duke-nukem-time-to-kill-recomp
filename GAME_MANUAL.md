@@ -2466,11 +2466,15 @@ A click acts when you let go over the same row or prompt it was pressed on,
 so it never acts on the page it opens, and nothing of it reaches play after
 RESUME. Vanilla keeps the original menus and ignores the mouse there.
 
-- **Title main menu:** ONE PLAYER, TWO PLAYER, LOAD GAME, OPTIONS and QUIT
+- **Title main menu:** NEW GAME, MULTIPLAYER, LOAD GAME, OPTIONS and QUIT
   GAME, in the original's look over the attract demo. Arrows (or the
-  pointer) choose (hold to repeat), Enter confirms. ONE PLAYER opens CHOOSE DIFFICULTY
-  LEVEL (Enter starts the game, Escape returns). TWO PLAYER opens TWO PLAYER
-  OPTIONS (Left/Right change level, time, kills and split), then CHOOSE
+  pointer) choose (hold to repeat), Enter confirms. NEW GAME opens SELECT AN
+  EPISODE: THE OLD WEST, MEDIEVAL or ANCIENT ROME, all open from the start.
+  Each begins at its present-day level (TIME TO KILL, OBEY OR DIE, PIG
+  FACTORY) and the campaign carries on from there. Then CHOOSE DIFFICULTY
+  LEVEL: Enter starts the game, Escape returns to the episode list.
+  MULTIPLAYER opens a page with one mode today, TWO PLAYER, which opens TWO
+  PLAYER OPTIONS (Left/Right change level, time, kills and split), then CHOOSE
   CHARACTER: each controller chooses and confirms its own character. Once
   both are confirmed, either controller confirms START. Triangle cancels that
   controller's choice or goes back a page. Keyboard menu input belongs to
@@ -3188,7 +3192,7 @@ local player seats is queued as D09A.
 
 For **keyboard P1 and gamepad P2**, first open **OPTIONS > CONTROLS**, set
 **TWO PLAYER INPUT** to **KEYS AND PAD**, and confirm. This saves the preference.
-Choose TWO PLAYER. Keyboard arrows and Enter select/confirm P1; the first
+Choose MULTIPLAYER, then TWO PLAYER (Vanilla: TWO PLAYER). Keyboard arrows and Enter select/confirm P1; the first
 assigned gamepad selects/confirms P2. Confirm again when both are ready.
 
 P1 uses W/S to move, A/D to turn, Space to jump, Ctrl to crouch, Shift to walk,

@@ -1,3 +1,7 @@
+## 2026-12-10 - D19AK / D19AL: NEW GAME, SELECT AN EPISODE, MULTIPLAYER (Done, user-accepted)
+
+Modernized title list: NEW GAME opens SELECT AN EPISODE (THE OLD WEST, MEDIEVAL, ANCIENT ROME, all open; each starts at its present-day level 0, 5 or 9), then CHOOSE DIFFICULTY LEVEL, whose Escape returns to the episode list. MULTIPLAYER opens a MULTIPLAYER page with one mode, TWO PLAYER, which opens TWO PLAYER OPTIONS (Escape comes back). Both new pages are ours (`game_menu.cpp`, `Page::Episode`, `Page::Multi`); the design came from a private mock-up drawn with the game's own glyphs. Vanilla unchanged. Offscreen labs `recomp/analysis/d19ak/lab.py` and `mouse.py`: levels 0, 5 and 9 started, keys and mouse paths, Vanilla title; [note 150](150-d19j-title-menu.md) section D19AK / D19AL.
+
 ## 2026-12-10 - Closed out: D19AI (SOUND TEST)
 
 User accepted. Done. The SOUND TEST page (OPTIONS > SOUND) lists the loaded bank's sounds and plays them through the game's own sound call; [note 630](630-d19ai-sound-test.md).

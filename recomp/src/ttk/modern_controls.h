@@ -283,6 +283,9 @@ bool first_person_interaction_drawing();
 bool first_person_weapon_drawing();
 // D49: the barrel tip as drawn in this composition's Duke draw, view frame (x right, y down, z ahead).
 bool first_person_drawn_muzzle(double v[3]);
+// D08A59: thrown rounds' own pose at the projectile draw's transform load
+// (0x800292a0 from 0x80031900), before the frame replay records it.
+void thrown_pose(CPUState* cpu);
 void first_person_muzzle_reset();
 // D14: Modernized widescreen is presenting a wider view (any camera). Near
 // polygons the original drops or tears then sit inside the revealed margins.

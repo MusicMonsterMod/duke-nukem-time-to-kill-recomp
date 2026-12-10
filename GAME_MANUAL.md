@@ -1832,7 +1832,11 @@ throw comes by itself after about half a second). After a Pipe Bomb throw
 Duke holds the detonator: fire sets off every pipe bomb you have out, and `6`
 draws another pipe bomb to throw (while you have any). `6` from a pipe bomb in
 hand goes on to the Holy Hand Grenade and Dynamite as before. Thrown objects
-fly smoothly at high frame rates. Vanilla keeps the original throws.
+fly smoothly at high frame rates. Thrown pipe bombs and Dynamite tumble end
+over end through the air and come to rest lying at their own angle; the Holy
+Hand Grenade tumbles too, then rights itself and rocks to rest upright
+(D08A59). Vanilla
+keeps the original throws.
 
 **Holy Hand Grenade look (Modernized).** The grenade in Duke's hand and in
 flight is the same gold grenade you pick up (D08A47); Vanilla keeps the

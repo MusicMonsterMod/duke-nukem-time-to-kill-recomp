@@ -3097,7 +3097,7 @@ Follow-up filed: [D08A59](#d08a59---thrown-pipe-bombs-and-dynamite-tumble-and-la
 
 ### D08A59 - Thrown pipe bombs and Dynamite tumble and land at natural angles
 
-**Status: Todo (backlog, filed 2026-12-10). Dependencies: D08A58 (quick
+**Status: Done (user-accepted 2026-12-10). Dependencies: D08A58 (quick
 throws, thrown objects interpolated by pool record).**
 
 Report (2026-12-10, paraphrased): a thrown pipe bomb always stays perfectly
@@ -3134,3 +3134,37 @@ Acceptance: pipe bombs and Dynamite visibly tumble in flight and come to rest
 at varied natural angles on the ground; the grenade change is the one the
 user picks; no clipping into floors or walls; smooth at 180 Hz; Vanilla
 unchanged.
+
+**Work log, 2026-12-10 (Needs playtest).** [Note 632](../documentation/632-d08a59-thrown-tumble.md).
+
+- Measured: thrown rounds keep angles 0,0,0 at round `+0x24` from their first
+  tick to rest (the record holds no spin); the draw `0x8003177c` builds the
+  rotation from them, so pipe bombs and Dynamite always lay along the world z
+  axis. The grenade's model is upright with its origin at its base.
+- `thrown_tumble.inc` (Modernized): at the transform load `0x800292a0` from
+  `0x80031900`, before the frame replay records it, the draw's matrix copy is
+  posed: heading from the throw, end-over-end tumble about the model's center
+  (9-32 degrees a frame from the speed), slower with a heading turn and a
+  small roll on each bounce, laid level (nearest face, floor slope) at rest.
+  The grenade wobbles in flight and rocks back upright after bounces
+  (proposal; `DNTTK_THROWN_WOBBLE=0` keeps it upright). Floor guard from the
+  D41S floor grid: no corner deeper than the native pose. Redraws blend the
+  posed matrices; the newest frame's ship in the render state (`TumbleView`).
+- Lab (`recomp/analysis/d08a59/probe.py`): traces of tap, full and wall
+  throws, Dynamite and grenade; rest close-ups from three sides against
+  `DNTTK_THROWN_TUMBLE=0` (`research/before-after/D08A59/`); 328 in-between
+  substitutions over 165 recorded frames of a full throw. `unittest` 345 OK.
+- Not run: a sloped floor, gamepad, third person close up, the player's
+  frame rate. Vanilla relies on the code gate (the Vanilla lab runs threw no
+  bomb). Limits: a tumbling end can still reach into a wall it hits; the
+  first frame out of the hand keeps the native pose.
+- Revision after playtest (grenade): the user liked the wobble and asked for
+  a proper tumble. The grenade now tumbles end over end like the others
+  (9-26 degrees a frame); a big hop keeps 65-80% of the spin (at least 7
+  degrees a frame), small hops (rebound under 40 a frame) or the ground right
+  it to upright, and the bounce kicks still rock it to rest. Trace: 20.3, 10.7,
+  7.8 degrees a frame through the big hops, righting from bounce 5.
+
+**Closeout, 2026-12-10.** User accepted. Done: pipe bombs, Dynamite and the
+Holy Hand Grenade tumble along the throw; pipe bombs and Dynamite rest lying
+at their own heading, the grenade rights itself and rocks to rest upright.

@@ -1,3 +1,11 @@
+## 2026-12-10 - Closed out: D08A59 (thrown rounds tumble)
+
+User accepted. Done. Modernized pipe bombs, Dynamite and the Holy Hand Grenade tumble end over end along the throw; pipe bombs and Dynamite come to rest lying at their own heading on the floor's slope, the grenade rights itself and rocks to rest upright. Presentation only (the draw's matrix copy), floor guard, blended at high refresh. Vanilla unchanged. [Note 632](632-d08a59-thrown-tumble.md).
+
+## 2026-12-10 - D08A59 thrown pipe bombs and Dynamite tumble; grenade wobble proposal (Needs playtest)
+
+Modernized: thrown rounds keep angles 0,0,0 from the first tick (measured), so pipe bombs and Dynamite flew and lay along the world z axis whatever the throw's direction. At the projectile draw's transform load (`0x800292a0` from `0x80031900`), before the frame replay records it, `thrown_tumble.inc` poses the draw's matrix copy: turned to the throw's heading, tumbling end over end (9-32 degrees a frame from the throw speed), slower with a heading turn and a little roll on each bounce, laid level onto the nearest face and the floor's slope at rest. The grenade tumbles end over end too (revision after playtest: the first version only wobbled), keeps spinning through big hops, rights itself once the hops are small and rocks to rest upright (`DNTTK_THROWN_WOBBLE=0` drops the rock). A floor guard (D41S floor grid) keeps every corner no deeper than the native pose. Redraws blend the posed matrices; the newest frame's ship in the render state. Developer `DNTTK_THROWN_TUMBLE=0`, trace `DNTTK_TUMBLE_TRACE`. Vanilla unchanged. Lab `recomp/analysis/d08a59/`; [note 632](632-d08a59-thrown-tumble.md). Not run: a sloped floor, gamepad, the player's frame rate.
+
 ## 2026-12-10 - Closed out: D08A58 (quick throws); D08A59 filed
 
 User accepted. Done. Modernized throws start their native clip at the late wind-up, taps play the overarm clip 41 (release 269-318 ms, about 375 units up instead of the underhand clip's knee height), a tap's charge is lifted to 280, 6 from the detonator draws a new pipe bomb, one press sets off every bomb, and thrown objects are interpolated at high refresh. Vanilla unchanged. [Note 631](631-d08a58-quick-throws.md). Backlog: D08A59, thrown pipe bombs and Dynamite tumble and land at natural angles.

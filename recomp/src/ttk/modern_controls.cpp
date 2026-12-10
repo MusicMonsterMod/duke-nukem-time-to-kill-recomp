@@ -1345,6 +1345,7 @@ static bool crystal_holder_usable(CPUState* cpu,uint32_t handler,uint32_t object
 #include "crystal_order.inc" // D22H7
 #include "opened_lock.inc" // D08A56
 #include "hhg_look.inc" // D08A47
+#include "thrown_tumble.inc" // D08A59
 #include "pickup_nudge.inc"
 #include "level_lights.inc"
 #include "goto.inc"   // D61
@@ -2497,6 +2498,8 @@ struct RenderState {
     int automap_full;
     // D56B: the live frame's "lamp coins" switch (the power-up coins' glow).
     bool coin_glow;
+    // D08A59: the newest frame's posed thrown rounds (thrown_tumble.inc).
+    TumbleView tumble;
 };
 static_assert(sizeof(RenderState)<=16384,"RenderState must fit frame_replay's Frame::render");
 bool replay_gameplay_context() { return gameplay_context(); }
@@ -2570,6 +2573,7 @@ void render_state_save(void* out) {
     r.onehand_view=onehand_view_live();
     r.quake=quake_view;
     r.lights=light_view;
+    r.tumble=tumble_view;
     r.ammo_view=ammo_view;
     r.laser_toe_in=aim_bolt_launch_enabled();
     r.emitters_fixtures=model_emitters_fixtures_only.load(std::memory_order_relaxed);
@@ -2694,6 +2698,7 @@ void render_state_load(const void* in) {
     jet_flight_live=r.jet_flight;
     quake_view=r.quake;
     light_view=r.lights;
+    tumble_view=r.tumble;
     if(automap_state_load) automap_state_load(r.automap_full);
     override_ammo_view=r.ammo_view;
     laser_toe_in_replay=r.laser_toe_in?1:0;

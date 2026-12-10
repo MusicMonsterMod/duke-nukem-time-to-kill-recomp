@@ -81,7 +81,7 @@ static std::atomic<int> menu_wheel{0};
 // D19H: menu key-down events (up, down, left, right, confirm, back, square,
 // D19S delete) since the menu last read them; taken (and dropped when no menu
 // screen owns the keys) on every pad read.
-static std::atomic<int> menu_downs[8];
+static std::atomic<int> menu_downs[14]; // D19AI: 8-13 SOUND TEST's Space, S, PgUp, PgDn, Home, End
 static std::atomic<int> menu_reps[4]; // D19AJ: arrow key repeats (up, down, left, right)
 // D19Z: the uncaptured mouse pointer for our menus (input_event, the window's
 // thread; taken by menu_owns_keys at the menu's read). Hover arms only after
@@ -117,6 +117,9 @@ static void note_menu_down(int code) {
     case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_BACKSPACE: case SDL_SCANCODE_Z: k=5;break;
     case SDL_SCANCODE_V: k=6;break;
     case SDL_SCANCODE_DELETE: k=7;break;
+    case SDL_SCANCODE_SPACE: k=8;break; case SDL_SCANCODE_S: k=9;break;
+    case SDL_SCANCODE_PAGEUP: k=10;break; case SDL_SCANCODE_PAGEDOWN: k=11;break;
+    case SDL_SCANCODE_HOME: k=12;break; case SDL_SCANCODE_END: k=13;break;
     default: return;
     }
     if(menu_downs[k].load()<6)++menu_downs[k];
@@ -2033,8 +2036,9 @@ static bool menu_owns_keys() {
     k.back=keys[SDL_SCANCODE_ESCAPE] || keys[SDL_SCANCODE_BACKSPACE] || keys[SDL_SCANCODE_Z];
     k.square=keys[SDL_SCANCODE_V];
     k.wheel=captured?0:menu_wheel.load();
-    int* const taps[8]={&k.up_taps,&k.down_taps,&k.left_taps,&k.right_taps,&k.confirm_taps,&k.back_taps,&k.square_taps,&k.delete_taps};
-    for(int i=0;i<8;++i)*taps[i]=captured?0:menu_downs[i].exchange(0);
+    int* const taps[14]={&k.up_taps,&k.down_taps,&k.left_taps,&k.right_taps,&k.confirm_taps,&k.back_taps,&k.square_taps,&k.delete_taps,
+                         &k.space_taps,&k.sort_taps,&k.page_up_taps,&k.page_down_taps,&k.home_taps,&k.end_taps};
+    for(int i=0;i<14;++i)*taps[i]=captured?0:menu_downs[i].exchange(0);
     if(captured)for(auto& d:menu_downs)d.store(0);
     int* const reps[4]={&k.up_reps,&k.down_reps,&k.left_reps,&k.right_reps};
     for(int i=0;i<4;++i)*reps[i]=captured?0:menu_reps[i].exchange(0);
@@ -2054,7 +2058,8 @@ static bool menu_owns_keys() {
         // authenticated gameplay offer, so a stale pre-menu offer cannot grab.
         escape_hold=false;capture_after=sequence;capture_offer=false;
         for(int code:{SDL_SCANCODE_UP,SDL_SCANCODE_DOWN,SDL_SCANCODE_LEFT,SDL_SCANCODE_RIGHT,SDL_SCANCODE_RETURN,
-                      SDL_SCANCODE_X,SDL_SCANCODE_ESCAPE,SDL_SCANCODE_BACKSPACE,SDL_SCANCODE_Z,SDL_SCANCODE_V})keys[code]=false;
+                      SDL_SCANCODE_X,SDL_SCANCODE_ESCAPE,SDL_SCANCODE_BACKSPACE,SDL_SCANCODE_Z,SDL_SCANCODE_V,
+                      SDL_SCANCODE_SPACE,SDL_SCANCODE_S})keys[code]=false;
         escape_start_deadline=0;
     }
     menu_had_keys=owns;

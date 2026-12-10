@@ -2781,6 +2781,41 @@ Work log, 2026-12-05 (Needs playtest):
 
 Accepted, 2026-12-05: User accepted. Done.
 
+### D70J - Full automap appears at once
+
+**Status: Todo (backlog, filed 2026-12-10). Dependency: D70 (note 612).**
+Modernized, Polymorph; Vanilla unchanged.
+
+Report (2026-12-10, paraphrased): the automap works well, and the full map
+is right once it is up. Only its arrival is noticed: pressing Tab twice to
+reach the full textured map, the map pops in after a short moment instead of
+being there on the press. EDuke32's full map is there at once. The full map
+needs no other change.
+
+Scope, investigate before code:
+
+1. Measure the delay on the real display at the player's frame rate (180
+   Hz): presents from the second Tab to the first full-map image, and
+   whether anything else shows in between (the line map, the game view, an
+   empty frame). Offscreen timing first, then a real-display check.
+2. Find its cause. Candidates from D70's build (note 612): the full map
+   waits for the next game frame's link-up at the status bar (`0x8001fc44`,
+   30 per second) that keeps only bucket 0; the floors' textures or
+   geometry are uploaded or built on the first open; the mode change waits
+   on the input or game update rather than the present. EDuke32's map as
+   the reference for "instant".
+3. If the game allows it, make the full map appear on the next present
+   after the press (for example: build and upload ahead, at level load or
+   while the line map is up; switch the draw at the present rather than the
+   game frame). Same picture as now once up; no new fade or animation.
+4. If the delay comes from the game itself and cannot be removed cleanly,
+   report the cause and the measured delay, and accept it as a known
+   limitation (the map works as it is).
+
+Acceptance: the full map appears on the press (no visible pop) on the real
+display at 180 Hz, unchanged once up, or a documented cause showing why it
+cannot be made instant, accepted as a limitation.
+
 ### D61Y - goto end: Duke next to each level's exit
 
 **Status: Done (user-accepted 2026-12-07). Dependencies: D61 (level atlas and `goto`, note 559), D36Q (level-end kinds, note 622).**

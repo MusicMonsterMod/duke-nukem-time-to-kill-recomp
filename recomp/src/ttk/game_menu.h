@@ -11,6 +11,9 @@ struct MenuKeys {bool up=false,down=false,left=false,right=false,confirm=false,b
     // gap between two pad reads still counts (the death screen reads seldom).
     int up_taps=0,down_taps=0,left_taps=0,right_taps=0,confirm_taps=0,back_taps=0,square_taps=0;
     int delete_taps=0; // D19S: Delete (LOAD GAME and SAVE GAME delete a save)
+    // D19AI: SOUND TEST's keys: Space plays, S (or the pad's Circle) sorts,
+    // Page Up / Page Down / Home / End move through the list.
+    int space_taps=0,sort_taps=0,page_up_taps=0,page_down_taps=0,home_taps=0,end_taps=0;
     // D19AJ: the system's key repeats of a held arrow key since the last
     // read (each one more step, as in EDuke32).
     int up_reps=0,down_reps=0,left_reps=0,right_reps=0;

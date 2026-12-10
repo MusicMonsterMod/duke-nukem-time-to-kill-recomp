@@ -2646,6 +2646,16 @@ the original's style:
   MASTER VOLUME uses the existing host volume, including its numpad shortcuts.
   Modernized keeps level music playing under speech, with independent MUSIC
   and SPEECH levels. Vanilla retains the original alternating playback.
+  The last row, **SOUND TEST** (the speaker icon; D19AI), opens a list of every
+  sound the current level (or the title) has loaded: ID, a NAME where one is
+  known, length in SECS, VOL and FLAGS (L loops, 3 positional, X switched off
+  in this level, listed dimmed). Up/Down select (the wheel scrolls), Left/Right
+  jump a group, **Space** or Enter (or a click on a row) plays the sound at
+  your SOUND EFFECTS and MASTER VOLUME levels, **V** stops it (a looping sound
+  plays until stopped), **S** or a click on a column heading sorts by ID, NAME
+  or SECS, Page Up/Page Down/Home/End move a page or to the ends, and Escape
+  returns to SOUND. On a gamepad: Cross / A plays, Square / X stops, Circle / B
+  sorts, Triangle / Y returns. Leaving the page stops its sound.
 - **CONTROLS**: control scheme, **KEY BINDINGS** (below), mouse sensitivity
   (slider), invert mouse and **PROMPT ICONS** (AUTOMATIC, KEYBOARD,
   PLAYSTATION or XBOX buttons in the menu prompts, see Menu keys).

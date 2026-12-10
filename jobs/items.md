@@ -3002,3 +3002,52 @@ a dropped card always lands where it can be seen and picked up. Lab script:
   -6204 near the rooms 17/77 east end; if a dropped card is ever out of reach
   again, reopen with the death spot.
 
+### D08A58 - Twitchy throws for pipe bombs, Dynamite and the Holy Hand Grenade
+
+**Status: Todo (backlog, filed 2026-12-10). Dependencies: D08A12 (modern
+Dynamite, next stick drawn after a throw), D08A54 (slot-6 order).**
+
+Request (2026-12-10 report, paraphrased): throwing a pipe bomb, Dynamite or
+the Holy Hand Grenade is far too slow. Pipe bomb throws should feel roughly
+like Duke 3D's (EDuke32): quick and twitchy. TTK adds what Duke 3D lacks, a
+press-and-hold throw that reaches farther, and that stays: twitchy like Duke,
+with TTK's hold for distance.
+
+Scope, Modernized only (Vanilla unchanged):
+
+1. **Measure both games.** EDuke32 against TTK for the pipe bomb: press to
+   the bomb leaving the hand, the throw animation's length, time until the
+   next bomb is ready, throw speed and range (a tap in TTK and a full hold),
+   and the presentation beats (wind-up, release, recovery). Use the EDuke32
+   compare lab (D19AJ) for the Duke 3D side and offscreen TTK runs with
+   private card copies. Measure Dynamite and the grenade in TTK as well.
+2. **Comparison artifact** (private, for information): EDuke32 today, TTK
+   today, and the target, with the measured numbers and timelines. Use it to
+   set a ballpark target, then tune toward it and judge the feel in game,
+   not only the numbers.
+3. **Twitchy throws for all three.** Cut the delay (wind-up, release, the
+   wait before the next throw is ready) toward the Duke 3D figures while the
+   hold still builds distance; a tap throws at once. Do not simply speed up
+   clips (no sped-up animations, D08J10): re-time or re-route into fitting
+   native frames, or author new ones.
+4. **Pipe bomb only: 6 after a throw draws another pipe bomb.** Today, with
+   a pipe bomb out (detonator in hand), 6 cycles on to the Holy Hand Grenade.
+   It should bring up another pipe bomb ready to throw (while any are left);
+   the detonator stays reachable to set off the bombs.
+5. **Pipe bomb only: the detonator sets off every thrown pipe bomb**, as in
+   Duke 3D. Check what the original does with several bombs out and how the
+   game tracks them.
+6. Dynamite and the grenade get only the faster feel (item 3); they have no
+   detonation. Slot-6 cycling otherwise keeps the D08A54 order: from the
+   grenade 6 goes to Dynamite, from Dynamite back round to the pipe bomb.
+
+Read the D36 first-person audit (note 257) before changing the throw
+presentation. Check first and third person, standing and crouched, the
+D08A12 Dynamite Behavior setting (Modern / Original), the grenade's ORIGINAL
+and ACCURATE looks (D08A51), the wheel and `;` `'` order, and gamepad.
+
+**Acceptance:** throws of all three feel quick and twitchy, near the
+EDuke32 timing in the artifact, and the hold still throws farther; 6 after a
+pipe bomb throw draws another pipe bomb; one detonator press sets off every
+thrown pipe bomb; grenade -> Dynamite -> pipe bomb cycling as today; Vanilla
+unchanged.

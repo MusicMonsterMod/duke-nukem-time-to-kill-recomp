@@ -4651,42 +4651,69 @@ and note 617 updated.
 - Remaining: bits `0x10`/`0x20`; how collision cells relate to rooms.
 
 **2026-12-10 - closed out.** User accepted. Done. Floor bits `0x10` and
-`0x20` moved to [D17BT1](#d17bt1---level-5-floor-flag-bits-0x10-and-0x20).
+`0x20` moved to [D17BT1](#d17bt1---collision-view-command-and-level-5-floor-bits).
 
-### D17BT1 - LEVEL 5 floor flag bits 0x10 and 0x20
+### D17BT1 - Collision view command and LEVEL 5 floor bits
 
-**Status: Todo (backlog, filed 2026-12-10). Dependency: D17BT.** Report
-job, no gameplay change; suited to an unattended session (offscreen runs,
-private settings and card copies).
+**Status: Todo (backlog, filed 2026-12-10). Dependency: D17BT.** Two parts
+in one job: a developer view of the level collision, and the two floor flag
+bits D17BT left unknown. No gameplay change in either.
 
-D17BT decoded every `.COL` field except two floor flag bits (byte 4 of an
-entry). They occur only in `LEVEL05.COL`: `0x10` on 59 entries and `0x20`
-on 28, in rooms 66, 32, 51, 53 and 23, beside the moving floors' `0x08`
-(115 entries). No code reads them through the collision entry pointer at
-`+0x48`: neither the main executable (which tests `0x08` and `0x01` there)
-nor LEVEL 5's overlay as dumped in play (D17BT's scan for `lbu 4(+0x48)`
-then `andi 0x10/0x20`). Bit `0x02` was found this way in other levels'
-overlays (trigger floors).
+**Part A - the collision view (developer tool, Modernized).** D17BT showed
+the game never collides with what it draws (note 617 1.9): faces can be
+drawn but not solid (the LEVEL 6 fin, D17BS; every host-side patch face of
+D17BQ, D17BP and D66C), or solid but not drawn (invisible walls, see-through
+gaps such as D17BU and D17BW). Today such places are found only from play
+reports and checked by hand with `level_trace.py`; nothing shows the
+collision in game.
 
-Scope:
+- An intentional backtick console command, not a key: `collision` toggles
+  it (`collision on` / `collision off`; options such as `collision walls`
+  or `collision floors` if useful). No key binding, nothing in the menus,
+  not saved in the profile: off at every launch, so a player never meets it
+  by accident. Modernized only; Vanilla unchanged.
+- Drawn over the normal picture by the host (Polymorph), from the `.COL` in
+  memory (`*0x800da348`) with the D17BT decode: red lines on every cell edge
+  that is a wall for a walking Duke (a missing cell, a rise over 256,
+  headroom under 880; split-cell diagonals), a faint tint of floors by
+  height, the trigger floors (bit `0x02`) in their own color, and a marker
+  at the movement probe's last hit (`player+0x184`, normal `+0x194`). Depth
+  tested against the scene where it helps legibility; a thin wireframe,
+  readable at 180 Hz in first and third person.
+- Reads only: no change to collision, movement or the level's memory; the
+  draw cost is zero while off.
+- Tests: offscreen shots in known places (the LEVEL 12 staircase, a missing
+  cell, the LEVEL 6 fin), then a real-display check. Before/after shots
+  into `research/before-after/d17bt1/`.
 
-1. Map the 87 cells (`level_collision.py`, note 617's map style) and look
-   at them in game (`goto`, third-person shots): what is there (moving
-   floors, water, lifts, conveyor or crush areas)?
-2. Widen the reader search: other paths to the entry (copies of the entry
-   byte, reads via the column table or `*0x800da348` directly, `lw` of the
-   whole word then a mask, other actors' `+0x48`), every overlay LEVEL 5
-   loads (dump RAM at each room set or event), and the moving floor code
-   that handles `0x08`.
+**Part B - LEVEL 5 floor flag bits `0x10` and `0x20`** (suits an unattended
+session: offscreen runs, private settings and card copies). D17BT decoded
+every `.COL` field except these two bits of byte 4. They occur only in
+`LEVEL05.COL`: `0x10` on 59 entries and `0x20` on 28, in rooms 66, 32, 51,
+53 and 23, beside the moving floors' `0x08` (115 entries). No code reads
+them through the collision entry pointer at `+0x48`: neither the main
+executable (which tests `0x08` and `0x01` there) nor LEVEL 5's overlay as
+dumped in play. Bit `0x02` was found this way in other levels' overlays
+(trigger floors).
+
+1. Map the 87 cells and look at them in game (`goto`, third-person shots;
+   Part A's view helps): what is there (moving floors, water, lifts,
+   conveyor or crush areas)?
+2. Widen the reader search: other paths to the entry (copies of the byte,
+   reads via the column table or `*0x800da348` directly, a whole-word load
+   then a mask, other actors' `+0x48`), every overlay LEVEL 5 loads (dump
+   RAM at each room set or event), and the moving floor code that handles
+   `0x08`.
 3. If a reader is found: decode the behavior and check it in game. If none:
    state that the bits are unused in the retail game, with the search that
    shows it.
 
-Acceptance: both bits documented in note 617 (byte 4 row, Part 5) with
+Acceptance: the `collision` command draws the decoded collision in game
+(Modernized, off by default, no binding), checked on the real display and
+user-accepted; both bits documented in note 617 (byte 4 row, Part 5) with
 evidence labels, either their meaning (checked in game) or a documented
-search showing no reader; the private D17BT artifact updated with the map and
-shots.
-
+search showing no reader; the private D17BT artifact updated with the view's
+shots, the map and the findings.
 
 ### D53C - Duke's hand goes into the security screen (UI slot 10)
 

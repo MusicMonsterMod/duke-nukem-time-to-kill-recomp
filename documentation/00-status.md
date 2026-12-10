@@ -1,3 +1,11 @@
+## 2026-12-10 - Closed out: D19AI (SOUND TEST)
+
+User accepted. Done. The SOUND TEST page (OPTIONS > SOUND) lists the loaded bank's sounds and plays them through the game's own sound call; [note 630](630-d19ai-sound-test.md).
+
+## 2026-12-10 - D19AI SOUND TEST built (Needs playtest)
+
+OPTIONS > SOUND > SOUND TEST (Modernized, the approved design): every sound of the loaded bank, read from the live table `0x800c39c4` and the bank load's SPU sample addresses `0x800da730` (length and loop from the samples), played through the game's own `0x8006bbd8` and stopped by handle with `0x8006af44` only while the handle's object still holds that id. Space / Enter / click play, V stop, S or a column click sort, Left / Right a group, Page Up / Down, Home / End; the pad's Circle sorts. Offscreen labs pass on the pause and title menus (keys, mouse, a loop stopped by V and by leaving); listening is the playtest. [Note 630](630-d19ai-sound-test.md).
+
 ## 2026-12-10 - Closed out: D17BT (level collision walls)
 
 User accepted. Done. Report job, no gameplay change: walls are cell edges the segment trace `0x80060980` cannot enter; `recomp/tools/local/level_trace.py` equals the game's code on 42,000 of 42,000 segments and every predicted wall stopped Duke in game (note 617 1.9). Floor bits `0x10`/`0x20` (LEVEL 5) moved to the new backlog job D17BT1.

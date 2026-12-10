@@ -18,6 +18,7 @@ share one 16-color palette, like the disc's prompt buttons.
 """
 import argparse
 import json
+import math
 from pathlib import Path
 
 from PIL import Image
@@ -156,6 +157,7 @@ BIG = {
     'C': ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'],
     'X': ['#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#'],
     'Z': ['#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'],
+    'S': ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],  # D19AI: SOUND TEST's SORT
 }
 
 
@@ -273,6 +275,7 @@ def build(legend):
         'key-c': key_big('C', ink('circle'), 8),
         'key-z': key_big('Z', ink('triangle'), 9),
         'key-v': key_big('V', ink('square'), 10),
+        'key-s': key_big('S', ink('white'), 14),
         'mouse-left': mouse('left', ink('cross'), 11),
         'mouse-right': mouse('right', ink('triangle'), 12),
         'mouse-wheel': mouse('wheel', ink('white'), 13),
@@ -366,6 +369,32 @@ def dev_keyboard():
     for x in range(5, 14):
         ic.px[(x, 9)] = RAMP[7]
     ic.outline(body)
+    return ic
+
+
+def dev_speaker():
+    """D19AI: SOUND TEST's row icon on OPTIONS > SOUND: a speaker and two sound
+    waves, in the device icons' style."""
+    ic = Icon(20, 13)
+    box = rounded(1, 4, 3, 7, 0)                     # the magnet housing
+    cone = set()
+    for x, (a, b) in zip(range(4, 8), ((3, 8), (2, 9), (1, 10), (1, 10))):
+        cone |= {(x, y) for y in range(a, b + 1)}
+    body = box | cone
+    ic.dome(body, lo=0.6, hi=3.8, salt=71, rim=True)
+    for y in range(2, 10):
+        ic.px[(7, y)] = RAMP[0]                      # the cone's dark mouth
+    waves = set()
+    for r in (3.2, 6.0):
+        for y in range(0, 13):
+            for x in range(8, 19):
+                dx, dy = x - 6.0, y - 5.5
+                if abs(math.hypot(dx, dy) - r) < 0.55 and abs(math.atan2(dy, dx)) < 0.95:
+                    waves.add((x, y))
+    waves = {p for p in waves if 1 <= p[1] <= 10}
+    for p in waves:
+        ic.px[p] = RAMP[7] if p[1] < 6 else RAMP[5]
+    ic.outline(body | waves)
     return ic
 
 
@@ -540,6 +569,7 @@ def build_pad():
     FONT = FONT or micro_glyphs()
     icons = {
         'dev-keyboard': dev_keyboard(), 'dev-ps1': dev_ps1(), 'dev-xbox': dev_xbox(), 'dev-switch': dev_switch(),
+        'dev-speaker': dev_speaker(),
         'ps-l1': bumper('L1', 71), 'ps-r1': bumper('R1', 72), 'ps-l2': trigger('L2', 73), 'ps-r2': trigger('R2', 74),
         'ps-l3': stick('L', 75, click=True), 'ps-r3': stick('R', 76, click=True),
         'ps-select': ps_select(77), 'ps-start': ps_start(78),
@@ -776,7 +806,9 @@ PAD_ART = ['dev-keyboard', 'dev-ps1', 'dev-xbox', 'dev-switch',
            'xbox-a', 'xbox-b', 'xbox-x', 'xbox-y',
            'dpad-up', 'dpad-down', 'dpad-left', 'dpad-right',
            'lstick-up', 'lstick-down', 'lstick-left', 'lstick-right',
-           'rstick-up', 'rstick-down', 'rstick-left', 'rstick-right']
+           'rstick-up', 'rstick-down', 'rstick-left', 'rstick-right',
+           # D19AI: SOUND TEST's row icon and its PC prompt keys (PLAY, SORT)
+           'dev-speaker', 'space', 'key-s']
 # Their scratch cell (Escape's, 5 words: every piece is drawn right after a load
 # of its own cell and palette, as the prompts are) and palette slot (the prompts').
 PAD_CELL = (995, 54)

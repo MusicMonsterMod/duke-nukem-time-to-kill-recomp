@@ -2747,7 +2747,7 @@ Modernized only).
 
 ### D19AI - Sound test page
 
-**Status: Todo (design artifact ready for approval, 2026-12-07; no runtime work). Dependencies: design artifact approved first.**
+**Status: Done (user-accepted 2026-12-10). Dependencies: design artifact approved first (done).**
 A Modernized page that lists the game's sounds and plays each one, cycled
 with Left / Right (and the mouse), so the player can browse and listen to the
 whole set. It starts as a design: a private artifact mock-up of the page
@@ -2825,6 +2825,42 @@ the rest), `PSX_TRACE_HISTORY=1` for the audio tap dump, one dump per 95 s.
   (`--inc`) and draws the PLAY prompt with it, replacing the old 16-px key.
 - Still open: design B (LEVEL selector from the title menu) and a recording
   fingerprint in the hint.
+
+**2026-12-10 - built (Needs playtest),
+[note 630](../documentation/630-d19ai-sound-test.md).** The user approved the
+playable design artifact.
+
+- Page: `Page::SoundTest` in `recomp/src/ttk/game_menu.cpp`, drawn with the
+  game's own text, sprite and menu-art calls like KEY BINDINGS. Way in: the
+  new last SOUND row, SOUND TEST, its value the speaker icon; RETURN comes back
+  to that row with the SOUND drafts kept.
+- List: read when the page opens from the live table (`0x800c39c4`) and the
+  bank load's sample addresses (`0x800da730`, set by `0x8006a3ac`); length from
+  the sample size and rate, loop from the sample's end flags in SPU RAM. All
+  136 enabled TIME TO KILL sounds match the design's disc-derived table.
+- Play: `0x8006bbd8(id)` from the menu tick (SOUND EFFECTS and MASTER VOLUME
+  apply); stop: `0x8006af44(handle)` only while the handle's object is busy
+  with the same id; leaving the page stops it. Five new identity guards.
+- Keys: Space / Enter / click play, V stop, S or a column click sort (ID, NAME,
+  SECS), Left / Right a group, Page Up / Down, Home / End, the wheel and scroll
+  bar, Escape / right click return. New menu keys in `pc_input.cpp` (Space, S,
+  Page Up / Down, Home, End) and the pad's Circle for SORT: the pad keeps
+  Triangle / Y as RETURN, so SORT is not on Y as in the design.
+- Art: `dev-speaker` and `key-s` added to `tools/local/draw_pc_prompt_icons.py`
+  (identical to the artifact's), with `space`, as pad pieces in
+  `prompt_icons.inc`; the PLAY and SORT prompts draw them on the keyboard's
+  prompts. Names without underscores (the font has none).
+- Evidence: `recomp/analysis/d19ai/lab/` (local, offscreen): pause > OPTIONS >
+  SOUND > SOUND TEST on TIME TO KILL, 141 sounds; Space plays (an SPU key-on);
+  loop `1009` plays until V; sorting keeps the selection; Page Down, Right,
+  End; Escape returns to SOUND on the SOUND TEST row; play resumes. Lab 2: the
+  title's page, mouse row click and column click, scroll arrow, and Escape with
+  a loop playing stops it.
+- Limits: not heard offscreen (dummy audio): listening, volume and the real
+  display are the playtest. Design B (LEVEL selector) and a recording
+  fingerprint stay open.
+
+**2026-12-10 - closed out.** User accepted. Done.
 
 
 ### D19AJ - Arrow navigation at EDuke32 speed

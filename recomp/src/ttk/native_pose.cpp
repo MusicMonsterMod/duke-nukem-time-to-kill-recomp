@@ -1023,6 +1023,9 @@ void debris_clock_activate() {
     }
     for(u32 a:debris::effect_draws)
         if(!dirty_ram_register_native_function(a,debris::effect_draw)) std::fprintf(stderr,"ttk: effect draw %08x refused\n",a);
+    static const bool shatter_off=[]{const char* t=std::getenv("DNTTK_SHATTER_CLOCK");return t && t[0]=='0' && !t[1];}();
+    if(!shatter_off) for(u32 a:debris::shatter_work)   // D23AT (DNTTK_SHATTER_CLOCK=0: billed, A/B)
+        if(!dirty_ram_register_native_function(a,debris::shatter_call)) std::fprintf(stderr,"ttk: shatter %08x refused\n",a);
     if(const char* f=std::getenv("DNTTK_CYCLE_FUNCS"))   // developer meter
         for(const char* q=f;*q;) {char* e=nullptr;const u32 a=(u32)std::strtoul(q,&e,16);if(e==q) break;
             if(!dirty_ram_register_native_function(a,debris::cycle_fn)) std::fprintf(stderr,"ttk: cycle meter %08x refused\n",a);

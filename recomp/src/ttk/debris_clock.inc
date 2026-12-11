@@ -202,6 +202,37 @@ int walk_port(CPUState* c) {
 // Not while a redraw worker replays or captures the frame (wrapped writes, as
 // native_draw checks): those run the original.
 constexpr u32 effect_draws[]={0x8008eeb0u,0x8009b750u,0x800390b0u,0x800a29a4u,0x80038e5cu};
+
+// D23AT: breaking objects (note 634). When an object breaks apart (the
+// wicker baskets of HOG HEAVEN, gibbed enemies), the death routine 0x80097418
+// calls the shatter 0x800a072c: for each piece of the object's model,
+// 0x800a0614 -> 0x800a0204 / 0x800a043c -> 0x8009efa8 / 0x8009fa3c ->
+// 0x8009e5c0 / 0x8009eab4 fill one entry of the burning-piece table
+// (0x800df0f0, 128 entries of 0x5c bytes, allocated by 0x8009daec) and make
+// one cosmetic particle (the creator sites above). Six baskets make 168
+// pieces: 0.95M emulated cycles in the blast's update. Every update the
+// table's tick 0x8009db98 (from the world update at 0x80025c94) moves the
+// pieces' flames, queues their fire sprites (0x8009b7fc) and starts their
+// crackle (0x8006b270); only the effect list draw 0x800390b0 reads the
+// table. Neither writes anything but the table, the new particles, the
+// random seed and saved GTE registers, so both run through their entries
+// inside a free span like the draws above.
+constexpr u32 shatter_work[]={0x800a072cu,0x8009db98u};
+uint64_t shatters=0, shatter_cycles_back=0;
+int shatter_call(CPUState* c,u32 address) {
+    if(c->write_word!=psx_write_word || c->write_half!=psx_write_half || c->write_byte!=psx_write_byte) return 0;
+    if(free_open || psx_mod_replay_active()) return 0;
+    const u32 ret=c->gpr[RA];
+    psx_mod_host_call_begin();psx_cycles_free_begin();free_open=true;
+    psx_dispatch_call(c,address,ret);
+    free_open=false;const uint64_t back=psx_cycles_free_end();psx_mod_host_call_end();
+    shatter_cycles_back+=back;++shatters;
+    c->pc=ret;
+    if(census && back>100000) std::fprintf(stderr,"[debris meter] field %llu: %08x took back %llu\n",
+        (unsigned long long)s_frame_count,address,(unsigned long long)back);
+    return 1;
+}
+
 bool in_draw=false;
 uint64_t draws=0, draw_cycles_back=0;
 int effect_draw(CPUState* c,u32 address) {
@@ -255,6 +286,7 @@ void report() {
     std::fprintf(stderr,"[debris] effect draws %llu off the clock, cycles taken back %llu\n",(unsigned long long)draws,(unsigned long long)draw_cycles_back);
     std::fprintf(stderr,"[debris] walks %llu, particles %llu, off the clock %llu, cycles taken back %llu\n",
         (unsigned long long)walks,(unsigned long long)parts,(unsigned long long)free_parts,(unsigned long long)cycles_back);
+    std::fprintf(stderr,"[debris] shatters and piece ticks %llu off the clock, cycles taken back %llu\n",(unsigned long long)shatters,(unsigned long long)shatter_cycles_back);
     std::fprintf(stderr,"[debris] cosmetic creations %llu off the clock, cycles taken back %llu\n",(unsigned long long)creates_free,(unsigned long long)create_cycles_back);
     if(census) for(auto& kv:by_caller)
         std::fprintf(stderr,"[debris census] creator %08x: %llu made, flags all %08x any %08x (kind %u)\n",kv.first,

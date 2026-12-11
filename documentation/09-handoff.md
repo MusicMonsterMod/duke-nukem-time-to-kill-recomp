@@ -1,3 +1,17 @@
+## 2026-12-11 - Closed out: D23AT (burning baskets)
+
+User accepted. Done. D23AU carries the next leads: HOG HEAVEN's wall fire
+blasts at the same spot, and other effect tables and their ticks.
+
+## 2026-12-11 - D23AT burning baskets: the shatter and burning pieces off the emulated clock
+
+Modernized: when an object breaks apart (HOG HEAVEN's wicker baskets,
+gibbed enemies), the shatter `0x800a072c` and the burning-piece table's
+tick `0x8009db98` (table `0x800df0f0`, read only by the effect list draw)
+run inside `psx_cycles_free` spans. Lab (180 Hz, pipe bomb at the near
+baskets): one 6-field and two 3-field updates -> none. Developer A/B
+`DNTTK_SHATTER_CLOCK=0`. Needs the user's playtest at the spot. Note 634.
+
 ## 2026-12-11 - Closed out: D23AS (explosion frame drops)
 
 User accepted. Done. Follow-ups filed: D23AT (burning barrels slow the game)

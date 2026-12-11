@@ -5402,7 +5402,7 @@ Work log:
 
 ### D23AT - Burning barrels slow the game
 
-**Status: Todo (filed 2026-12-11). Dependencies: D23AS (cosmetic debris off
+**Status: Done (user-accepted 2026-12-11; filed 2026-12-11). Dependencies: D23AS (cosmetic debris off
 the emulated clock).**
 
 Report (2026-12-11, paraphrased): in HOG HEAVEN (`level force #10`, then
@@ -5438,6 +5438,39 @@ Scope, Modernized (Vanilla unchanged):
 
 Acceptance: the barrels burn at the spot without a slowdown, measured in the
 lab and confirmed in the user's playtest; Vanilla unchanged in play.
+
+Work log:
+
+- 2026-12-11: CI green (last 5 runs on main). Note
+  [634](../documentation/634-d23at-burning-baskets.md).
+  - **Reproduced** on a private offscreen run (new game, `level force #10`,
+    the goto, 180 Hz): a pipe bomb at the woven baskets beside the spot gave
+    one 6-field update at the blast and two 3-field updates afterwards, in
+    every run, with D23AS in place. The blast update took 3.3M emulated
+    cycles against about 1.1M normally.
+  - **Cause:** not the particle system. The baskets break through the death
+    routine `0x80097418` into the shatter `0x800a072c`, which fills a
+    128-entry burning-piece table at `0x800df0f0` (168 pieces for six
+    baskets, about 190k cycles a basket). The table's tick `0x8009db98` then
+    cost 100-150k cycles an update while the pieces burned. Only the
+    effect list draw reads the table. Both routines write nothing that
+    gameplay reads.
+  - **Fix (Modernized):** `debris_clock.inc` runs the shatter and the tick
+    through native entries inside `psx_cycles_free` spans, like the D23AS
+    effect draws. The kill and the radius damage stay billed.
+    `DNTTK_SHATTER_CLOCK=0` gives the A/B.
+  - **Lab:** near baskets: no slow update (823 samples at 30 a second). The
+    corridor group with two pig cops went from six 3-field updates to one or
+    three, seconds after the blast, in enemy AI code (combat, not this job).
+    Presents held 180 a second. 180 Hz blending of the pieces is inferred
+    from D23AS's particle blending (same creator sites), not measured.
+  - **Tests:** unit tests 345 OK (2 skipped). No framework change (a
+    temporary call-ring diagnostic was reverted; the exported patch is
+    unchanged).
+  - **Open:** the user's playtest at 180 Hz at the spot.
+- 2026-12-11: User accepted. Done. The user expects more systems of the same
+  kind across the game, including the fire blasts that shoot out of the
+  walls at this same spot; carried into D23AU.
 
 ### D23AU - Search and destroy visual performance struggle points
 
@@ -5475,6 +5508,34 @@ against the original.
 
 Acceptance: the artifact and its findings, accepted by the user, and the
 follow-up jobs on the board.
+
+Notes from D23AT (2026-12-11, note
+[634](../documentation/634-d23at-burning-baskets.md)):
+
+- The user expects many more parts of the game to cost the emulated clock
+  the same way and to run much better once the recomp owns them; the
+  survey should be broad, not only particles.
+- **First lead, same spot:** HOG HEAVEN (`level force #10`,
+  `goto -27846 524 -56092`) has fire blasts that shoot out of the walls.
+  Find their spawner and per-update cost, whether they deal damage
+  (gameplay, stays billed) or only draw (cosmetic), and whether their
+  flames step at the game rate in the redraws.
+- D23AT's lesson: the cost may sit outside the particle system. The basket
+  shatter `0x800a072c` and the burning-piece table `0x800df0f0` (tick
+  `0x8009db98`) were a separate effect system; search for other effect
+  tables and their ticks (the effect list draws `0x800390b0` and
+  `0x80038e5c` show what is drawn; work back from their tables).
+- Method that worked: the field delta `0x800d21fc` sampled every poll for
+  slow updates, `DNTTK_SPIKE_TRACE` with `DNTTK_CYCLE_MARKS` (its wall
+  threshold is 1.6x, so use 30 to see 3-field updates),
+  `DNTTK_CYCLE_FUNCS` for inclusive billed cycles (3 free native slots
+  now), and the call ring (`fntrace_arm 0xFFFFFFFF`; returns pass the
+  dispatcher too) for the call tree and counts.
+  `recomp/analysis/d23at/` (local) has the lab, `callees.py` and
+  `gdis.py` (callees and disassembly from the generated C, read only).
+- The pig cops' combat left one to three 3-field updates near the corridor
+  baskets, in enemy AI code: gameplay, record it but it is not a cosmetic
+  find.
 
 ### D22P - GOLD AND GUNS skeleton key and the closed room in the lava hall (research)
 

@@ -3671,6 +3671,90 @@ stride legs stay at the bottom of the picture rather than climbing it.
 **2026-12-10 - Done.** User accepted. Before/after captures (local):
 `research/before-after/d36t/`.
 
+### D36U - Hand glitches switching to the Shotgun
+
+**Status: Done (user-accepted 2026-12-11). Dependencies: D63 (weapon switch), D36N (Shotgun support grip).**
+
+Reported 2026-12-10: in first person, switching from the pistol (2) to the
+Shotgun (3), and also from 4 and from 1 to 3, shows for a frame or two a lone
+right hand as the switch passes, then artifacts around the left hand, which
+extends outward away from the weapon for a frame or two. Intermittent.
+
+Done when switches into the Shotgun (from every slot that reaches it) show the
+support hand on the weapon or out of view in every redraw, never stretched
+away from it, checked by a repeatable lab over many switches; the Shotgun's
+ready grip, pump and the other two-handed weapons unchanged; Vanilla and
+CLASSIC switching untouched.
+
+**2026-12-10 - support hand held through the switch (Needs playtest).**
+Lab `recomp/analysis/d36u/` (kept local; private D49 card copy, offscreen
+180 Hz, `DNTTK_PRESENT_TRACE` per redraw, with new lab traces of the support
+chain's slot, clip, key and hold and of hidden arm parts). Cause, measured:
+the Shotgun's draw and put-away clip (21; 22 its variant) is the original
+third-person draw, whose left hand hangs at Duke's side. D36N holds the
+support chain on its ready grip (clip 20 key 0) only on the ready, fire and
+pump clips, fading in over 60 ms once clip 20 starts. Through the switch's
+rise the support wrist sat 510-640 units from the right hand (ready hold
+338): out of view at first (the lone right hand), then swinging in, stretched
+away from the gun, until the hold had faded in a tick after clip 20 began.
+Timing against the rise varies with the frame, hence intermittent. The other
+two-handed weapons were measured too (pistol to Gatling, Energy Weapon,
+Flamethrower, Buffalo Rifle): within a few units of their ready hold
+throughout; the RPG hides its arms by design (D63A).
+
+Change: in a modern switch (WEAPON SWITCH MODERN, eye view) the Shotgun's
+hold is full on clips 21 and 22 (`viewmodel_motion.inc` `shotgun_update`,
+and the draw itself in `first_person.inc`, since the published hold blends in
+a tick late). The switch's drop and rise already carry the whole gun and
+both arms about the grip. A/B: `DNTTK_FP_SWITCH_GRIP=0`. Results: 18
+switches into the Shotgun (from 2, 4 and 1, six each) keep the support wrist
+at 337-359 units throughout, never hidden; putting the Shotgun away (to 2 and
+to 4, four each) 337-353. Matched captures:
+`research/before-after/D36U/` (local; before: the left fist below the risen
+Shotgun). Python tests 345 OK; check_jobs and check_repo OK. The native
+controls harness still stops at its argument check (predates the job, noted
+under D63C). Remaining: the user's playtest on the real display.
+
+**2026-12-11 - round 2: the right hand and the empty hands.** After the
+playtest the left hand was fixed, but the right hand still flashed on
+switches among 2, 3 and 4, and putting a weapon away with 1 showed odd bits.
+The lab grew a per-tick film (`d36ulab.py film`: 60 Hz offscreen, repeated
+presses, frames filed by game tick) and a trace of the native empty-hand
+draws. Measured: the right display arm follows the gun smoothly (at most 3.4
+units a redraw), so the skeleton was not at fault. Between a drop and the next
+draw the hands are empty (equipment 0) for about 100 ms at the D63 4x, and
+the game draws Duke's native unarmed arms there; the right glove reaches over
+the shoulder for the next gun 38-110 units from the eye, across the middle of
+the view, a dark slab for a tick in every switch through empty hands (2-3,
+3-2, 2-4, 4-2, 4-3 from 1, and the reverse; with WEAPON SWITCH CLASSIC too).
+After a put-away to empty hands (key 1 from a gun) the hands come forward from
+behind the eye (z -52 to 45) into their rest pose, crossing the near plane.
+
+Change (`switch_motion.inc`, `first_person.inc`): in a modern switch the
+native empty hands are hidden at the eye from the drop until the next draw, and
+after a put-away until the arm channel settles (its previous and current
+frames equal for three updates, at most 700 ms); a draw from empty hands
+(request pending) hides them too. Only drops the player asked for (the D63
+request test, no E stow or traversal); throws keep their native hands. The
+flag travels with the frame (`RenderState::fp_switch[9]`), since the redraws
+run behind the live update. While hidden between a drop and the next draw the
+published pose is the rise's start, not the drop's end, so the new gun's first
+tick (put in hand after this layer steps) is not drawn in the dropped pose.
+Developer: `DNTTK_FP_SWITCH_AWAY` / `DNTTK_FP_SWITCH_RISE` (pose override);
+`DNTTK_FP_SWITCH_GRIP=0` turns all of D36U off.
+
+Results: every ordered switch among 1-4, twice each: no empty-hand draw near
+the eye (before: 11-99 per switch, as near as z -184); films of all twelve
+pairs show no flash; pipe bomb throws unchanged (nothing hidden). Matched
+captures `research/before-after/D36U/r2-*` (local). Python tests 345 OK.
+Seen and not changed: the knife (1 again from empty hands) is the native
+unarmed hand, lowered by the D36H4 framing, so only the blade and a corner of
+the glove show at the lower right, the same before and after; a possible
+follow-up if the user wants the knife presented as a viewmodel.
+
+**2026-12-11 - Done.** User accepted. Before/after captures (local):
+`research/before-after/D36U/`.
+
 ### D65 - Left hand meets the crossbow grip
 
 **Status: Done, user-accepted 2026-11-29 (filed 2026-11-29

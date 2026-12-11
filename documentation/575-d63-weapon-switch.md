@@ -165,3 +165,25 @@ rises and the clip 40 blend, the eye-view hand holds clip 39's key
 clip (A/B). Throwable to gun: in hand 260-320 ms, in place 460-520 ms (about
 100 ms more than before, the empty beat). Throws and detonations keep their
 native redraw. Matched frame strips: `research/before-after/D63C/` (local).
+
+## D36U - the Shotgun's support hand in a switch (2026-12-10, Done, user-accepted 2026-12-11)
+
+Report: switching into the Shotgun (from 2, 4 or 1) showed for a frame or
+two a lone right hand, then the left hand stretched away from the gun.
+Measured (lab `recomp/analysis/d36u/`, local): the Shotgun's draw clip 21
+(and 22) is the third-person draw, left hand at Duke's side; D36N's support
+hold (clip 20 key 0) covered only the ready, fire and pump clips and faded
+in after clip 20 began, so during the rise the support wrist was 510-640
+units from the right hand (ready 338). Change: in a modern switch the hold
+is full on clips 21 and 22, in the update and in the draw. Result: 337-359
+units through every measured draw and put-away. A/B
+`DNTTK_FP_SWITCH_GRIP=0`. Other two-handed weapons measured unaffected.
+
+Round 2 (2026-12-11): the right-hand flash on switches through empty hands
+was Duke's native unarmed right glove reaching over the shoulder for the next
+gun, 38-110 units from the eye, for a tick at the empty-hands 4x; after a
+put-away the hands also crossed the near plane on their way to rest. In a
+modern switch the player asked for, the native empty hands are now hidden at
+the eye from the drop to the next draw and until they settle after a
+put-away (flag in `RenderState::fp_switch[9]`); throws keep their own. The
+hidden phase publishes the rise's start pose.

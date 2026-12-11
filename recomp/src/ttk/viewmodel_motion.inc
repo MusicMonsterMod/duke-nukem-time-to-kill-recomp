@@ -176,6 +176,13 @@ static double smoothstep(double a,double b,double x) {const double t=std::clamp(
 static double pump_slide(double p) {return p<0 ? 0 : smoothstep(0.02,0.38,p)*(1-smoothstep(0.52,0.86,p));}
 // Gun cant through the rack, 0..1, peaking with the pull.
 static double pump_cant(double p) {return p<0 ? 0 : std::pow(std::sin(3.14159265358979*std::clamp(p/0.92,0.0,1.0)),2);}
+static bool switch_fp_live();   // switch_motion.inc (D63)
+// D36U: the Shotgun's support hand held on the fore-end through a modern
+// switch's draw and put-away (developer A/B: DNTTK_FP_SWITCH_GRIP=0).
+static bool switch_shotgun_grip() {
+    static const int on=ttk_env_switch("DNTTK_FP_SWITCH_GRIP");
+    return on && switch_fp_live();
+}
 static bool shotgun_hold_clip(unsigned anim) {return anim==18 || anim==19 || anim==20 || (anim>=23 && anim<=26);}
 
 // The Shotgun grip and rack: a pose fix, not a motion preference, so it runs
@@ -185,7 +192,15 @@ static void shotgun_update(unsigned slot,double dt) {
     if(slot!=5 || !input_modernized() || !grip_on) {grip_hold=pump_slide_now=pump_cant_now=0;pump_track={};return;}
     const double pp=shotgun_pump_progress();
     pump_slide_now=pump_slide(pp);pump_cant_now=pump_cant(pp);
-    const bool hold=shotgun_hold_clip(psx_mod_read_half(player+0x74));
+    const unsigned anim=psx_mod_read_half(player+0x74);
+    // D36U: the draw and put-away (21, 22) in a modern switch. Their native
+    // left hand reaches from Duke's side (510-640 units from the right hand,
+    // the ready hold 338): from the eye the support arm started out of view,
+    // a lone right hand, then swung in stretched away from the gun until
+    // the ready clip's hold faded in. The switch's drop and rise carry the
+    // whole gun, so the hand stays on the fore-end from the first frame.
+    if((anim==21 || anim==22) && switch_shotgun_grip()) {grip_hold=1;return;}
+    const bool hold=shotgun_hold_clip(anim);
     grip_hold+=((hold?1.0:0.0)-grip_hold)*(dt>0 ? 1-std::exp(-dt/0.06) : 0.0);
 }
 static void shotgun_compose(double* pose) {

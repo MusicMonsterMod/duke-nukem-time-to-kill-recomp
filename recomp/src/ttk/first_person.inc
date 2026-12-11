@@ -2122,7 +2122,10 @@ static bool display_arm_matrix(uint32_t real,uint32_t desc,unsigned part) {
     // D36N: the Shotgun's support chain held on its ready grip (clip 20 key 0)
     // through ready, run, fire, pump and return (viewmodel_motion.inc).
     if(part<13 && slot==5) {
-        const double hold=motion_value(7);
+        // D36U: on the draw and put-away of a modern switch the hold is full
+        // from the first drawn frame (the published value blends in a tick late).
+        const unsigned upper=psx_mod_read_half(player+0x74);
+        const double hold=(upper==21 || upper==22) && switch_shotgun_grip() ? 1.0 : motion_value(7);
         RunArms held;
         if(hold>0 && arm_reference(20,0,held)) {run=held;arm_weight=std::max(arm_weight,hold);}
     }
@@ -2244,7 +2247,14 @@ static bool display_arm_matrix(uint32_t real,uint32_t desc,unsigned part) {
     }
     std::memcpy(target[2],native[2],sizeof target[2]);
     // D48 trace: the drawn support wrist (recomp/tools/local/present_trace.py).
-    if(present_trace_enabled() && part==12)present_trace("support_hand",target[2]);
+    if(present_trace_enabled() && part==12) {
+        present_trace("support_hand",target[2]);
+        // D36U: the support chain's clip and key as drawn, for switch labs.
+        present_trace_value("arm_slot",slot);
+        present_trace_value("arm_upper",psx_mod_read_half(player+0x74));
+        present_trace_value("arm_key",psx_mod_read_half(player+0x78));
+        present_trace_value("arm_hold",motion_value(7));
+    }
     const double side=part<13?-1:1;
     for(int n=1;n>=0;--n) {
         double length=0;for(int r=0;r<3;++r)length+=std::pow(native[n+1][r]-native[n][r],2);
@@ -3163,6 +3173,19 @@ static void first_person_weapon_joint(CPUState* cpu,uint32_t ra) {
         if(((!flying && ((part>=0 && part<=int(part_spine)) || part==21)) ||
             (unarmed && part>=10 && part<=15)) && mats>=0x80010000 && mats<=0x801ffd80 &&
            cpu->gpr[5]==mats+0x20*cpu->gpr[23]) {
+            if(!flying && unarmed && part>=10 && part<=15 && switch_hides_empty_hands()) {
+                // D36U: the empty hands of a weapon switch reach over the shoulder
+                // past the eye (a glove 40-110 units away for a tick at 4x); hidden
+                // at the eye like the viewmodel's off arm (switch_motion.inc).
+                if(!hidden_matrix)hidden_matrix=psx_mod_alloc_guest_memory(0x20,16);
+                if(!hidden_matrix)return;
+                for(int i=0;i<9;++i) psx_mod_write_half(hidden_matrix+2*i,i%4==0?4096:0);
+                psx_mod_write_half(hidden_matrix+0x12,0);
+                for(int i=0;i<3;++i) psx_mod_write_word(hidden_matrix+0x14+4*i,psx_mod_read_word(camera+0x14+4*i));
+                limb_claim(cpu,LimbOwner::HiddenArm,part);
+                if(present_trace_enabled())present_trace_value("empty_hidden",part);
+                cpu->gpr[5]=hidden_matrix;++switch_empty_hides;return;
+            }
             limb_claim(cpu,flying?LimbOwner::FlightArm:LimbOwner::Body,part,true);
             // D08A53 round 3: while a quick kick plays, the empty hands join the
             // first-person layer, drawn after the kick leg there, so the leg
@@ -3170,6 +3193,10 @@ static void first_person_weapon_joint(CPUState* cpu,uint32_t ra) {
             static const int kick_behind=ttk_env_switch("DNTTK_FP_KICK_BEHIND");
             if(kick_behind && unarmed && part>=10 && part<=15 && quick_kick_live()) limb_draw.depth=LimbDepth::Viewmodel;
             if(part==int(part_spine)) first_person_torso_matrix(cpu,desc,mats);
+            if(present_trace_enabled() && unarmed && part>=10 && part<=15) {   // D36U lab: native empty hands drawn
+                double o[3];for(int k=0;k<3;++k)o[k]=int32_t(psx_mod_read_word(cpu->gpr[5]+0x14+4*k));
+                present_trace(part==12?"empty_hand_l":part==15?"empty_hand_r":"empty_arm",o);
+            }
             if(!flying && unarmed && part>=10 && part<=15) {
                 // D36H6: direct unarmed loads at 60 Hz can precede both a
                 // weapon draw and replay reservation. Apply the same framing
@@ -3231,6 +3258,7 @@ static void first_person_weapon_joint(CPUState* cpu,uint32_t ra) {
         // native interaction hands. Do not let the traversal near-cull bridge
         // force them back into the draw loop at this artificial transform.
         limb_claim(cpu,LimbOwner::HiddenArm,part);
+        if(present_trace_enabled())present_trace_value(part<13?"arm_hide_l":"arm_hide_r",part+100*slot);   // D36U lab
         cpu->gpr[5]=hidden_matrix;++arm_hides;return;
     }
     if(cpu->gpr[5]!=real || joint!=psx_mod_read_byte(desc+hand_record_byte)) return;
@@ -3242,6 +3270,9 @@ static void first_person_weapon_joint(CPUState* cpu,uint32_t ra) {
 }
 // Attached draws for the hand joint: weapon mesh, muzzle flash, held item.
 static void first_person_weapon_attached(CPUState* cpu,uint32_t address,uint32_t ra) {
+    // D36U lab: every weapon mesh draw of Duke's: 1 eye-view placed, 0 not (bit 2: gpr4 is the hand matrix).
+    if(present_trace_enabled() && address==0x80033e40 && cpu->gpr[20]==player)
+        present_trace_value("wdraw",(weapon_live && weapon_duke_draw ? 1 : 0)+(cpu->gpr[4]==hand_matrix() ? 2 : 0)+(ra==0x8003531c ? 4 : 0));
     if(!weapon_live || !weapon_duke_draw || cpu->gpr[20]!=player || cpu->gpr[4]!=hand_matrix()) return;
     if(address==0x80033e40 && ra==0x8003531c) {
         // Native actor lighting has run and close-camera weapon fade is already

@@ -86,7 +86,17 @@ struct SwitchTuning {
     // overshoots by deploy_clack at the settle's peak (the lock).
     double deploy_delay=0.25, deploy_away_s=0.120, deploy_clack=0.06, deploy_fill_s=0.200;
 };
-static const SwitchTuning switch_tuning;
+// Developer tuning (D36U lab): DNTTK_FP_SWITCH_AWAY / DNTTK_FP_SWITCH_RISE =
+// pitch,yaw,roll,x,y,z for the drop's end and the rise's start.
+static const SwitchTuning switch_tuning=[]{
+    SwitchTuning t;
+    auto read=[](const char* name,double* v){
+        const char* e=std::getenv(name);double r[6];
+        if(e && std::sscanf(e,"%lf,%lf,%lf,%lf,%lf,%lf",r,r+1,r+2,r+3,r+4,r+5)==6) for(int i=0;i<6;++i) v[i]=r[i];
+    };
+    read("DNTTK_FP_SWITCH_AWAY",t.away);read("DNTTK_FP_SWITCH_RISE",t.rise);
+    return t;
+}();
 // Weight per display slot: heavier guns overshoot less and settle slower.
 static double switch_weight(unsigned slot) {
     static constexpr double w[15]={1.0,0.8,0.8,1.0,0.8,1.0,1.1,1.25,1.25,1.0,1.1,1.1,0.8,0.8,0.8};
@@ -102,6 +112,8 @@ struct SwitchState {
     double hold_ms=0;
     bool det=false;                          // D63C: the detonator shown under the switch pose (drawn after a drop)
     double beat_until=0;                     // D63C: the new item stays below the view until then (clock ms)
+    bool empty_settled=true; int empty_quiet=0; // D36U: the empty hands after a put-away have settled
+    bool asked=false;                        // D36U: the drop is one the player asked for (not an E stow or a traversal)
     double hidden_ms=0;
     uint64_t aways=0, rises=0, settles=0, native_redraws=0, cuts=0, quick=0, turnarounds=0, beats=0, det_aways=0, det_rises=0;
     double last_appear_ms=0, clock_ms=0, press_ms=-1;
@@ -110,14 +122,16 @@ struct SwitchState {
 };
 static SwitchState sw;
 // Published pose: pitch, yaw, roll, x, y, z, then full size (1) or not (0),
-// then D63A's RPG deploy: owned (1) or native (0), and the deploy amount.
-static constexpr int switch_values=9;
+// then D63A's RPG deploy: owned (1) or native (0), and the deploy amount,
+// then D36U's empty-hands hide (1).
+static constexpr int switch_values=10;   // D36U: [9] hide the native empty hands at the eye
 static double switch_pose_live[switch_values];
 static double override_switch_pose[switch_values];
 static uint32_t rpg_copy, rpg_copy_source;   // D63A: guest copy of the armed mesh, and the mesh it copies (rpg_deploy.inc)
 static uint64_t rpg_deploy_draws;     // D63A: eye-view RPG draws with the posed copy (rpg_deploy.inc)
 static uint64_t switch_items;          // D17BF6 playtest: held items shown natively in the hidden phase
 static uint64_t switch_track_boosts;   // updates the switch factor sped up (modern_controls.cpp)
+static uint64_t switch_empty_hides;    // D36U: empty-hand arm draws hidden at the eye in a switch
 
 static bool switch_transition_anim(unsigned upper) {
     return upper==6 || upper==7 || upper==13 || upper==21 || upper==22 || upper==30 || upper==31 || upper==36 || upper==40;
@@ -138,11 +152,20 @@ static void switch_begin(SwitchPhase p) {
     std::memcpy(sw.from,sw.pose,sizeof sw.from);sw.t=0;sw.phase=p;sw.rise_s=switch_tuning.rise_s;sw.dep_from=sw.dep;
 }
 static bool switch_rpg() {return sw.slot==8;}   // weapon_view_slot: the Incendiary RPG (29) shows as 8
+static bool switch_empty_hide_now();   // D36U, below
 static void switch_publish(bool full) {
-    for(int i=0;i<6;++i) switch_pose_live[i]=sw.pose[i];
+    // D36U: while hidden between a drop and the next draw, the hand shows
+    // the rise's start pose, not the drop's end. The game puts the new gun in
+    // hand during an update, after this layer has stepped, so its first tick
+    // is drawn with this pose; at the drop's end a long gun (the Shotgun)
+    // still showed as a dark slab across the lower right for that tick.
+    const bool hidden_dropped=sw.phase==SwitchPhase::Hidden && sw.pose[4]>=switch_tuning.away[4]-1;
+    static const int fix=ttk_env_switch("DNTTK_FP_SWITCH_GRIP");
+    for(int i=0;i<6;++i) switch_pose_live[i]=hidden_dropped && fix ? switch_tuning.rise[i] : sw.pose[i];
     switch_pose_live[6]=full?1:0;
     switch_pose_live[7]=switch_rpg()?1:0;
     switch_pose_live[8]=sw.dep;
+    switch_pose_live[9]=switch_empty_hide_now()?1:0;
 }
 // The drawn RPG record's rockets (0x8004013c reads the same word).
 static int switch_rpg_ammo() {
@@ -178,6 +201,7 @@ static void switch_tick(bool fire) {
         if(holster) {
             if(was!=SwitchPhase::Idle) ++sw.turnarounds;
             if(det_holster) ++sw.det_aways; else sw.slot=slot;
+            sw.asked=(psx_mod_read_word(player+0x224)&4)!=0 && !input_auto_stow_pending();
             sw.from_det=det_holster;sw.det=false;switch_begin(SwitchPhase::Away);++sw.aways;switch_log("holster");
         } else if(!eq2 && !(sw.det && eq==1)) {
             // Empty hands without a holster track: a throw (the next stick
@@ -189,7 +213,7 @@ static void switch_tick(bool fire) {
     case SwitchPhase::Away:
         if(!eq2 && !(det_holster || (eq==1 && sw.from_det))) {
             if(switch_rpg())++sw.retracts;for(int i=0;i<6;++i) sw.pose[i]=T.away[i];sw.phase=SwitchPhase::Hidden;sw.thrown=255;sw.dep=0;
-            sw.switching=psx_mod_read_byte(player+0x3ba)!=0;sw.hidden_ms=sw.clock_ms;sw.beat_until=0;sw.from_det=false;switch_log("gone");
+            sw.switching=psx_mod_read_byte(player+0x3ba)!=0;sw.hidden_ms=sw.clock_ms;sw.beat_until=0;sw.from_det=false;sw.empty_settled=false;sw.empty_quiet=0;switch_log("gone");
         }
         // Still in hand without a holster track (the same weapon chosen
         // again, a canceled stow): bring it back up from where it is.
@@ -285,8 +309,32 @@ static void switch_tick(bool fire) {
         const bool blending=upper==40 || (upper==39 && psx_mod_read_half(player+0x78)!=psx_mod_read_half(player+0x7a));
         if(!blending || sw.phase==SwitchPhase::Hidden || sw.clock_ms-sw.hold_ms>600) sw.hold=false;
     }
+    // D36U: after a drop the empty hands settle when the upper channel
+    // stops moving (its previous and current frames equal for 3 updates),
+    // at most 700 ms after the drop.
+    if(sw.phase==SwitchPhase::Hidden && !sw.empty_settled) {
+        sw.empty_quiet=psx_mod_read_half(player+0x78)==psx_mod_read_half(player+0x7a) ? sw.empty_quiet+1 : 0;
+        if(sw.empty_quiet>=3 || sw.clock_ms-sw.hidden_ms>700) sw.empty_settled=true;
+    }
     sw.last_eq2=eq2;
     switch_publish(true);
+}
+// D36U: hide the native empty hands at the eye between a drop and the next
+// draw (they reach over the shoulder for the next gun, past the eye) and,
+// after a put-away to empty hands, until they have settled; a draw from
+// empty hands (a request pending) hides them too. Throws keep theirs.
+static bool switch_empty_hide_now() {
+    static const int on=ttk_env_switch("DNTTK_FP_SWITCH_GRIP");
+    if(!on || sw.thrown!=255 || !sw.asked) return false;
+    // The drop: the game empties the hands during an update after this
+    // layer has stepped, so the frame that shows them first still carries
+    // this update's phase.
+    if(sw.phase==SwitchPhase::Away) return !sw.from_det;
+    if(sw.phase!=SwitchPhase::Hidden) return false;
+    return sw.switching || !sw.empty_settled || psx_mod_read_byte(player+0x3ba)!=0;
+}
+static bool switch_hides_empty_hands() {
+    return switch_fp_live() && (render_override ? override_switch_pose : switch_pose_live)[9]>0.5;
 }
 // D63C: the eye view's throwable hand (first_person.inc) holds clip 39's key
 // through a drop or rise of a throwable or the detonator.

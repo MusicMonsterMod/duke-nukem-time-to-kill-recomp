@@ -1,3 +1,22 @@
+## 2026-12-11 - Closed out: D23AU (visual struggle points); filed D23AV-D23AZ
+
+User accepted. Done. Follow-ups: D23AV (spent casings and rocket smoke off
+the emulated clock), D23AW (view composition and camera off the clock, after
+a write audit), D23AX (sprite projectiles blended at 180 Hz), D23AY (level
+code in MINER 69ER and OBEY OR DIE, report) and D23AZ (closing review; further
+improvements move to V2).
+
+## 2026-12-11 - D23AU visual struggle points: survey report
+
+[D23AU](../jobs/campaign-performance.md#d23au---search-and-destroy-visual-performance-struggle-points):
+a guest-cycle call profiler (`PSX_FNTRACE_S3_CYCLE=1`) and a sweep of every
+campaign level. The largest billed cosmetic cost left is the game's own view
+composition (75k-530k cycles an update, 7-47% of the frame); then spent
+casings, the camera update and enemy rocket smoke. Sprite projectiles step at
+30 Hz in the redraws. HOG HEAVEN's wall jets are gameplay flames. A private
+artifact holds the findings; follow-up jobs wait for selection. Note
+[635](635-d23au-visual-struggle-points.md).
+
 ## 2026-12-11 - Closed out: D23AT (burning baskets)
 
 User accepted. Done. D23AU carries the next leads: HOG HEAVEN's wall fire

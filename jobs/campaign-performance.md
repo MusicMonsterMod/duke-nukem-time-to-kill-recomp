@@ -5474,8 +5474,8 @@ Work log:
 
 ### D23AU - Search and destroy visual performance struggle points
 
-**Status: Todo (filed 2026-12-11). Dependencies: D23AS (cosmetic debris off
-the emulated clock).**
+**Status: Done (user-accepted 2026-12-11). Dependencies: D23AS (cosmetic
+debris off the emulated clock).**
 
 Goal: bring as much of the game to the screen at full rate as possible.
 D23AS showed that purely cosmetic work (gibs, debris, effect draws) could
@@ -5536,6 +5536,176 @@ Notes from D23AT (2026-12-11, note
 - The pig cops' combat left one to three 3-field updates near the corridor
   baskets, in enemy AI code: gameplay, record it but it is not a cosmetic
   find.
+
+Work log, 2026-12-11 (note
+[635](../documentation/635-d23au-visual-struggle-points.md)):
+
+- New developer profiler: `PSX_FNTRACE_S3_CYCLE=1` stores the guest cycle
+  count in the fntrace ring's `s3` field (framework, exported patch); the lab
+  in `recomp/analysis/d23au/` (local) turns a full call dump into billed
+  cycles per routine and per call path, leaving out the D23AS/D23AT free
+  spans.
+- Surveyed every campaign level (rest and a spawned-enemy fight) and HOG
+  HEAVEN's spot with each weapon, with the particle census and 180 Hz present
+  bursts. No run produced a slow update; the busiest used 80% of the frame.
+- Finds: the live view composition is still billed (75k-530k an update,
+  7-47% of the frame, about 20-40k per visible enemy, FAMILY JEWELS water
+  168k); spent casings (`0x800727f8`, 26k-68k); the camera update
+  `0x8003ade4` (17k-55k); enemy rocket smoke (`0x80070550`); sprite
+  projectiles (flames, fireballs) step at 30 Hz in the redraws.
+- The HOG HEAVEN wall jets are kind-14 flame projectiles (130k-330k an
+  update): gameplay, they burn Duke; their flames step. The flamethrower
+  costs +390k, part of it flame damage done inside its draw.
+- Private artifact with the chart, findings and screenshots delivered; the
+  follow-up jobs wait for the user's selection.
+- 2026-12-11: User accepted. Done. All four proposed follow-ups filed as
+  D23AV (casings and rocket smoke), D23AW (view composition and camera),
+  D23AX (sprite projectiles at 180 Hz) and D23AY (level code report), plus
+  D23AZ, a closing review that re-runs the survey and moves anything further
+  to V2.
+
+### D23AV - Spent casings and rocket smoke off the emulated clock
+
+**Status: Todo (filed 2026-12-11). Dependencies: D23AU.**
+
+The spent-casing creator `0x800727f8` (via `0x800726b8`, table `0x800c4590`,
+particle kind 5, flags `0x0501070x`) costs 26k-68k emulated cycles an
+update while Duke fires and for a few seconds after, in every level. The
+enemy rocket smoke trail creator `0x80070550` (flags `0x0400330c`; 452
+records in a PIG FACTORY tank fight) is smaller. Both look like D23AS's
+cosmetic particle sites.
+
+Scope:
+
+1. Confirm nothing outside the particle walk and draw reads these records
+   (sound, damage, triggers), as D23AS and D23AT did.
+2. Add both creator sites to `debris_clock.inc`; prove exactness with
+   `DNTTK_DEBRIS_CHECK`; confirm the records blend at 180 Hz.
+
+Acceptance: casings and rocket smoke no longer cost billed cycles (profiler
+before and after while firing and in the tank fight), look the same, and
+blend at 180 Hz; user playtest.
+
+Rules (all D23AV-D23AZ): Modernized only, Vanilla unchanged in play;
+gameplay stays billed (CPU SPEED 150%); never lower the frame rate (D23AO);
+every port or off-clock run exact, proved against the original with a
+developer A/B switch and a check mode. Measure with the D23AU profiler
+(`PSX_FNTRACE_S3_CYCLE=1`, the lab in `recomp/analysis/d23au/`, local) and
+180 Hz present bursts (`.raw`), before and after, at the spots and levels
+note [635](../documentation/635-d23au-visual-struggle-points.md) lists.
+
+### D23AW - View composition and camera off the emulated clock
+
+**Status: Todo (filed 2026-12-11). Dependencies: D23AU.**
+
+The game still builds its own view on the emulated clock although Polymorph
+draws the picture on the host: rooms (`0x80031d10`, `0x800348d8`), actors
+and props (`0x80032e78`, object renderer `0x80010000`, about 20-40k cycles
+per visible enemy), water (`0x8002ef90`, 168k in FAMILY JEWELS) and the
+portal walk (`0x8006276c`): 75k-530k cycles an update, 7-47% of the frame,
+the largest cost left and the one that grows with crowds. The camera update
+`0x8003ade4` (solve `0x8003aa48`) adds 17k-55k every update.
+
+Known gameplay inside: the flamethrower draw `0x8003cca4` deals radius
+damage through `0x800a9ee0` at `0x8003d1ac`; the actor draw `0x80032da4`
+writes the aim center at +0xec..+0xf4.
+
+Scope:
+
+1. Write audit: every RAM write the composition and the camera update make,
+   and every reader of those addresses outside the draw. Report the split
+   before changing anything.
+2. Run the cosmetic part inside `psx_cycles_free` spans (or native entries),
+   keeping the carve-outs billed: the flamethrower damage, the aim points and
+   whatever else the audit finds. The camera moves off the clock only if no
+   gameplay reads what it writes.
+3. Exactness: a check mode comparing game state with and without the free
+   spans over recorded inputs in several levels.
+
+Acceptance: the composition's billed cost gone except for the carve-outs
+(profiler in the D23AU levels, including the L6 fight and FAMILY JEWELS),
+gameplay identical under the check, no picture change; user playtest.
+
+Rules (all D23AV-D23AZ): Modernized only, Vanilla unchanged in play;
+gameplay stays billed (CPU SPEED 150%); never lower the frame rate (D23AO);
+every port or off-clock run exact, proved against the original with a
+developer A/B switch and a check mode. Measure with the D23AU profiler
+(`PSX_FNTRACE_S3_CYCLE=1`, the lab in `recomp/analysis/d23au/`, local) and
+180 Hz present bursts (`.raw`), before and after, at the spots and levels
+note [635](../documentation/635-d23au-visual-struggle-points.md) lists.
+
+### D23AX - Sprite projectiles blended at 180 Hz
+
+**Status: Todo (filed 2026-12-11). Dependencies: D23AU.**
+
+Sprite projectiles in the projectile pool `0x800da978` (camera-facing type
+flag 0x200, streaks 0x1000) still step at the game's 30 updates a second in
+the 180 Hz redraws: the flamethrower stream, HOG HEAVEN's wall jets (kind 14,
+`goto -27846 524 -56092`), fireballs and energy blasts. Model rounds are
+already blended (D08A58, `frame_replay.cpp`).
+
+Scope: key sprite and streak rounds by pool record as D08A58 does for model
+rounds, blend their positions between updates, handle spawn, death and
+reuse of a record without a smear; flipbook frames keep changing at the game
+rate. Presentation only: no game state changes.
+
+Acceptance: 180 Hz present bursts show the sprites moving between updates
+(in-between pairs, not only boundary pairs) for each listed kind, no
+spawn/death artifacts; user playtest at 180 Hz.
+
+Rules (all D23AV-D23AZ): Modernized only, Vanilla unchanged in play;
+gameplay stays billed (CPU SPEED 150%); never lower the frame rate (D23AO);
+every port or off-clock run exact, proved against the original with a
+developer A/B switch and a check mode. Measure with the D23AU profiler
+(`PSX_FNTRACE_S3_CYCLE=1`, the lab in `recomp/analysis/d23au/`, local) and
+180 Hz present bursts (`.raw`), before and after, at the spots and levels
+note [635](../documentation/635-d23au-visual-struggle-points.md) lists.
+
+### D23AY - Level-specific code in MINER 69ER and OBEY OR DIE (report)
+
+**Status: Todo (filed 2026-12-11). Dependencies: D23AU.**
+
+Level overlays cost billed cycles the survey did not identify: MINER 69ER
+`0x800cb4e0` -> `0x80080c20`, 105k-150k an update; OBEY OR DIE 28k at rest,
+176k-229k in combat (projectile kind 29). Find what each does (machinery,
+level scripting, enemy behavior, effects) and classify it as gameplay or
+cosmetic. Report only: if part is cosmetic, propose the fix for D23AZ to
+schedule or move to V2.
+
+Acceptance: a short note naming the routines, what they do and the
+classification, with measured costs.
+
+Rules (all D23AV-D23AZ): Modernized only, Vanilla unchanged in play;
+gameplay stays billed (CPU SPEED 150%); never lower the frame rate (D23AO);
+every port or off-clock run exact, proved against the original with a
+developer A/B switch and a check mode. Measure with the D23AU profiler
+(`PSX_FNTRACE_S3_CYCLE=1`, the lab in `recomp/analysis/d23au/`, local) and
+180 Hz present bursts (`.raw`), before and after, at the spots and levels
+note [635](../documentation/635-d23au-visual-struggle-points.md) lists.
+
+### D23AZ - Struggle points review and V2 cut
+
+**Status: Todo (filed 2026-12-11). Dependencies: D23AV, D23AW, D23AX,
+D23AY.**
+
+The closing job of the D23AU family. Re-run the D23AU survey (every level,
+rest and fight, HOG HEAVEN's spot with each weapon) on the build with
+D23AV-D23AX in, compare against note 635, and record what is left. Collect
+any new proposals found along the way (D23AV-D23AY work logs) and decide
+each: a small, measured release fix stays in scope only if clearly worth it;
+everything else is filed under Post-release (V2). Report the before/after
+budget per level.
+
+Acceptance: the review note with the before/after table, the open list
+decided (release or V2), and the board updated; user accepted.
+
+Rules (all D23AV-D23AZ): Modernized only, Vanilla unchanged in play;
+gameplay stays billed (CPU SPEED 150%); never lower the frame rate (D23AO);
+every port or off-clock run exact, proved against the original with a
+developer A/B switch and a check mode. Measure with the D23AU profiler
+(`PSX_FNTRACE_S3_CYCLE=1`, the lab in `recomp/analysis/d23au/`, local) and
+180 Hz present bursts (`.raw`), before and after, at the spots and levels
+note [635](../documentation/635-d23au-visual-struggle-points.md) lists.
 
 ### D22P - GOLD AND GUNS skeleton key and the closed room in the lava hall (research)
 

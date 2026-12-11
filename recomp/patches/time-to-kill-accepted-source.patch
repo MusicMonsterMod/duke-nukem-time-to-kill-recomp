@@ -2796,10 +2796,30 @@ index 7882b273..de3398dd 100644
              state->cycles_remaining = state->word_count;
              return;
 diff --git a/runtime/src/fntrace.c b/runtime/src/fntrace.c
-index b767ee6e..78a13f48 100644
+index b767ee6e..d655c0a9 100644
 --- a/runtime/src/fntrace.c
 +++ b/runtime/src/fntrace.c
-@@ -310,3 +310,7 @@ void fntrace_clear(void) {
+@@ -243,7 +243,18 @@ void fntrace_record(CPUState* cpu, uint32_t target) {
+     e->a1     = cpu->gpr[5];
+     e->a2     = cpu->gpr[6];
+     e->a3     = cpu->gpr[7];
+-    e->s3     = cpu->gpr[19];
++    /* PSX_FNTRACE_S3_CYCLE=1 (developer profiling): the s3 field holds the
++     * low 32 bits of the guest cycle count instead of s3, so a dump gives
++     * inclusive billed cycles per call (entry to the return's dispatch). */
++    static int s3_cycle = -1;
++    if (s3_cycle == -1) { const char *c = getenv("PSX_FNTRACE_S3_CYCLE");
++                          s3_cycle = (c && *c && *c != '0') ? 1 : 0; }
++    if (s3_cycle) {
++        extern uint64_t psx_get_cycle_count(void);
++        e->s3 = (uint32_t)psx_get_cycle_count();
++    } else {
++        e->s3 = cpu->gpr[19];
++    }
+     e->sp     = cpu->gpr[29];
+ }
+ 
+@@ -310,3 +321,7 @@ void fntrace_clear(void) {
      g_fntrace_seq = 0;
      /* Storage left in place; consumer dumps relative to seq. */
  }

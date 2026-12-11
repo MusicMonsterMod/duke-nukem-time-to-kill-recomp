@@ -2515,7 +2515,7 @@ index 43468d75..922a42d6 100644
 +#include "psx_obs.h"
 +PSX_OBS_REGISTER(s_ring)
 diff --git a/runtime/src/dirty_ram_interp.c b/runtime/src/dirty_ram_interp.c
-index 1fd738b2..cc540768 100644
+index 1fd738b2..747e4866 100644
 --- a/runtime/src/dirty_ram_interp.c
 +++ b/runtime/src/dirty_ram_interp.c
 @@ -1262,6 +1262,18 @@ static void xprobe_event(uint32_t src_pc, uint8_t op, uint8_t site, uint32_t tar
@@ -2544,7 +2544,7 @@ index 1fd738b2..cc540768 100644
 +static int ls_func_window_armed(void);
 +
 +/* D17BF10: trusted native bodies (see dirty_ram_interp.h). */
-+#define DIRTY_RAM_NATIVE_FN_MAX 8
++#define DIRTY_RAM_NATIVE_FN_MAX 16
 +static uint32_t g_native_fn_addr[DIRTY_RAM_NATIVE_FN_MAX];
 +static DirtyRamNativeFunction g_native_fn[DIRTY_RAM_NATIVE_FN_MAX];
 +static int g_native_fn_count;
@@ -27462,7 +27462,7 @@ index 00000000..0777e3f4
 +    subprocess.run([str(path / 'test')], check=True)
 diff --git a/runtime/tests/test_native_function.py b/runtime/tests/test_native_function.py
 new file mode 100644
-index 00000000..228cf71d
+index 00000000..501e06ee
 --- /dev/null
 +++ b/runtime/tests/test_native_function.py
 @@ -0,0 +1,59 @@
@@ -27508,9 +27508,9 @@ index 00000000..228cf71d
 + assert(dirty_ram_register_native_function(0x00098204u, 0));
 + assert(g_native_fn_count == 2 && find(0x00098204u) < 0);
 + assert(g_native_fn_addr[0] == 0x00010000u && g_native_fn_addr[1] == 0x00020000u);
-+ /* At most eight. */
-+ for (uint32_t i = 2; i < 8; ++i) assert(dirty_ram_register_native_function(0x80030000u + 4u * i, one));
-+ assert(g_native_fn_count == 8);
++ /* At most sixteen. */
++ for (uint32_t i = 2; i < 16; ++i) assert(dirty_ram_register_native_function(0x80030000u + 4u * i, one));
++ assert(g_native_fn_count == 16);
 + assert(!dirty_ram_register_native_function(0x80040000u, one));
 + /* Replacing a registered entry still works when full. */
 + assert(dirty_ram_register_native_function(0x80010000u, two) && g_native_fn[0] == two);

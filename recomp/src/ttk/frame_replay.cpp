@@ -77,6 +77,9 @@ namespace ttk {
 void native_pose_activate();   // D17BF10 (native_pose.cpp)
 void native_hit_activate();    // D17BF12 (native_hit.inc, in native_pose.cpp)
 void native_draw_activate();   // D17BF8A (native_draw.inc, in native_pose.cpp)
+void debris_clock_activate();   // D23AS (debris_clock.inc, in native_pose.cpp)
+bool debris_blend_on();   // D23AS: particle in-betweens (native_pose.cpp)
+uint32_t debris_particle_generation(uint32_t rec);
 void native_ctl_activate();    // D17BF8C (native_ctl.inc, in native_pose.cpp)
 const char* frame_replay_debug_json();
 namespace {
@@ -224,6 +227,14 @@ struct CameraState {int16_t rot[9]; int16_t distance; int32_t anchor[3]; uint32_
 // in a redraw returns the in-between value instead of the last tick.
 constexpr int max_poses=24;
 struct ObjectPose {uint32_t obj; int32_t pos[3]; uint16_t yaw, pad;};
+// D23AS: the game's particles (gibs, debris, sparks, thrown explosives; live
+// list 0x800dd7f0): position +0x10..+0x18 and the three spin angles
+// +0x24..+0x28 (4096 a turn), with the record's creation generation
+// (debris_clock.inc) so that a reused record is never blended from the
+// particle it held before. The particle draw reads them from the record; a
+// redraw writes the in-between values into its image's records.
+constexpr int max_parts=384;
+struct PartPose {uint32_t rec, gen; int32_t pos[3]; uint16_t ang[3], pad;};
 struct InterpState {
     CameraState camera{};
     bool has_pivot=false; double pivot[3]{};   // orbit pivot (late camera, third person)
@@ -231,6 +242,8 @@ struct InterpState {
     ActorState actor[max_actors];
     int nposes=0;
     ObjectPose pose[max_poses];
+    int nparts=0;
+    PartPose part[max_parts];
 };
 uint32_t drawn[max_actors]; int ndrawn=0;      // actors drawn by the last live frame
 uint32_t drawn_kind[max_actors];
@@ -294,6 +307,15 @@ void capture_state(InterpState& st) {
     };
     pose(duke); pose(psx_mod_read_word(duke+0x290)); pose(psx_mod_read_word(duke+0x17c));
     for(int i=0;i<ndrawn;++i) pose(drawn[i]);
+    st.nparts=0;
+    if(debris_blend_on())
+        for(uint32_t r=psx_mod_read_word(0x800dd7f0u),k=0;r && k<1024 && st.nparts<max_parts;r=psx_mod_read_word(r),++k) {
+            if(!ram_ok(r,0x50)) break;
+            PartPose& o=st.part[st.nparts++];
+            o.rec=r; o.gen=debris_particle_generation(r); o.pad=0;
+            for(int i=0;i<3;++i) o.pos[i]=(int32_t)psx_mod_read_word(r+0x10+4*i);
+            for(int i=0;i<3;++i) o.ang[i]=psx_mod_read_half(r+0x24+2*i);
+        }
 }
 
 // Rotation part of a Q12 matrix to a unit quaternion and back (row major).
@@ -561,6 +583,7 @@ struct Params {
     // camera of player feed_player as it was when the player last watched it.
     uint32_t feed_player;
     uint8_t feed_cam[security_feed_camera_bytes];
+    uint32_t nparts;         // D23AS: particle in-betweens after the transforms
 };
 struct MatPatch {uint32_t addr; Mat mat;};
 constexpr uint32_t params_max=60000;
@@ -688,6 +711,41 @@ uint32_t append_xf(const Frame& a,const Frame& b,double alpha,uint8_t* out,uint3
             if(xf_trace) std::fprintf(stderr,"[xf-skip] obj=%08x n=%d nb=%d j=%d\n",obj,n,nb,j);
         }
         i+=n;
+    }
+    std::memcpy(out,&p,sizeof p);
+    return used;
+}
+// D23AS: in-between particles for a redraw from base toward next (either
+// image may be the drawn one: records are matched by address and generation).
+uint64_t blended_parts=0;
+uint32_t append_parts(const InterpState& a,const InterpState& b,double alpha,uint8_t* out,uint32_t used,const InterpState* z=nullptr) {
+    Params p; std::memcpy(&p,out,sizeof p);
+    p.nparts=0;
+    if(a.nparts && b.nparts) {
+        const double ar=std::min(alpha,1.0);
+        std::unordered_map<uint64_t,int> in_b,in_z;
+        in_b.reserve(b.nparts*2);
+        for(int k=0;k<b.nparts;++k) in_b[(uint64_t)b.part[k].rec<<32|b.part[k].gen]=k;
+        if(z && alpha>1.0) for(int k=0;k<z->nparts;++k) in_z[(uint64_t)z->part[k].rec<<32|z->part[k].gen]=k;
+        for(int i=0;i<a.nparts && used+sizeof(PartPose)<=params_max;++i) {
+            const PartPose& x=a.part[i];
+            const uint64_t key=(uint64_t)x.rec<<32|x.gen;
+            const auto it=in_b.find(key);
+            if(it==in_b.end()) continue;
+            const PartPose& y=b.part[it->second];
+            const long dx=(long)y.pos[0]-x.pos[0],dy=(long)y.pos[1]-x.pos[1],dz=(long)y.pos[2]-x.pos[2];
+            if(dx*dx+dy*dy+dz*dz>(long)1536*1536) continue;
+            const auto iz=in_z.find(key);
+            const PartPose* w=iz==in_z.end() ? nullptr : &z->part[iz->second];
+            PartPose o=x;
+            for(int c=0;c<3;++c) o.pos[c]=lerp_x(x.pos[c],y.pos[c],alpha,w?&w->pos[c]:nullptr);
+            for(int c=0;c<3;++c) {
+                const int turn=(((int)(y.ang[c]&0xfff)-(int)(x.ang[c]&0xfff)+2048)%4096+4096)%4096-2048;
+                o.ang[c]=(uint16_t)(x.ang[c]+(int)std::lround(turn*ar));
+            }
+            std::memcpy(out+used,&o,sizeof o); used+=(uint32_t)sizeof o; ++p.nparts;
+        }
+        blended_parts+=p.nparts;
     }
     std::memcpy(out,&p,sizeof p);
     return used;
@@ -1209,6 +1267,7 @@ int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_
     }
     const auto bt1=blend_time ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     len=append_xf(base,next,interp_off ? 0.0 : interp_full ? 1.0 : alpha,param_buffer,len,back);
+    len=append_parts(base.state,next.state,interp_off ? 0.0 : interp_full ? 1.0 : alpha,param_buffer,len,back?&back->state:nullptr);
     if(blend_time) {
         blend_time_ns+=(uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-bt1).count();
         blend_time_report(base.serial);
@@ -2060,6 +2119,15 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
     if(p.nxf && xf_at+(uint64_t)p.nxf*sizeof(Frame::Xf)<=len) {
         sub_table=(const uint8_t*)params+xf_at; sub_n=p.nxf;
     }
+    // D23AS: the in-between particles, written into this image's records.
+    const uint64_t parts_at=xf_at+(uint64_t)p.nxf*sizeof(Frame::Xf);
+    if(p.nparts && parts_at+(uint64_t)p.nparts*sizeof(PartPose)<=len)
+        for(uint32_t i=0;i<p.nparts;++i) {
+            PartPose o; std::memcpy(&o,(const uint8_t*)params+parts_at+i*sizeof(PartPose),sizeof o);
+            if(!ram_ok(o.rec,0x50)) continue;
+            for(int k=0;k<3;++k) psx_mod_write_word(o.rec+0x10+4*k,(uint32_t)o.pos[k]);
+            for(int k=0;k<3;++k) psx_mod_write_half(o.rec+0x24+2*k,o.ang[k]);
+        }
     for(uint32_t i=0;i<p.nmats;++i) {
         MatPatch m;
         std::memcpy(&m,patches+i*sizeof(MatPatch),sizeof m);
@@ -2832,6 +2900,7 @@ void activate() {
     native_hit_activate();    // D17BF12: after the pose, which it calls directly
     native_draw_activate();   // D17BF8A: after the hit test, whose leaves it reuses
     native_ctl_activate();    // D17BF8C: the class 6 controller shell
+    debris_clock_activate();  // D23AS: cosmetic debris off the emulated clock
     if(const char* t=std::getenv("DNTTK_INTERP_STEPS")) {steps=std::clamp(std::atoi(t),1,max_steps);steps_fixed=true;}
     if(const char* t=std::getenv("DNTTK_REPLAY_TEST")) {
         interp_off=!std::strcmp(t,"alpha0") || !std::strcmp(t,"interp_off");
@@ -3045,6 +3114,7 @@ void composition_end(CPUState* cpu,uint32_t) {
     rec_frame=nullptr;
 }
 } // namespace
+uint64_t replay_blended_parts() {return blended_parts;}   // D23AS (debris report)
 // D14H: Duke's own actor draw in a late first-person redraw uses the body
 // camera; every other draw (world, reflection, other actors) the late one.
 void replay_quake_camera(bool duke) {
@@ -3462,13 +3532,13 @@ const char* frame_replay_debug_json() {
     uint64_t tint_asked=0,tint_drawn=0; float tint_last[4]{};
     gl_renderer_present_tint_diag(&tint_asked,&tint_drawn,tint_last);
     int n=std::snprintf(buffer,sizeof buffer,"{\"renderer\":%s,\"flash\":%s,\"quake\":%s,\"impact\":%s,\"on\":%s,\"interp\":%s,\"target_hz\":%d,\"capped_hz\":%d,\"steps\":%d,\"captures\":%llu,\"publishes\":%llu,"
-        "\"submits\":%llu,\"rendered\":%llu,\"shown\":%llu,\"no_job\":%llu,\"failures\":%llu,\"serial\":%llu,\"prefetched\":%llu,\"governed\":%llu,\"deferred\":%llu,\"feed_ms\":%.2f,\"budget_ms\":%.2f,\"blended_mats\":%llu,\"blended_poses\":%llu,\"skipped_actors\":%llu,\"camera_cuts\":%llu,\"game_camera_blends\":%llu,\"drawn\":%d,\"pending_flips\":%llu,\"blended_xf\":%llu,\"skipped_objects\":%llu,\"substituted\":%llu,\"sub_misses\":%llu,\"late\":%s,\"late_applied\":%llu,\"late_skipped\":%llu,\"late_jit\":%llu,\"late_repeats\":%llu,\"lead_ms\":%.1f,\"ready_ms\":%.1f,\"pace_div\":%d,\"pace_backoff\":%d,\"pace_clean\":%d,\"pace_ratio\":%.3f,\"pace_mid\":%llu,\"shed_steps\":%d,\"shed_backoff\":%d,\"shed_probes\":%llu,\"shed_failed_probes\":%llu,\"pace_changes\":%llu,\"emu_sheds\":%llu,\"audio_sheds\":%llu,\"ahead\":[%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu]}",
+        "\"submits\":%llu,\"rendered\":%llu,\"shown\":%llu,\"no_job\":%llu,\"failures\":%llu,\"serial\":%llu,\"prefetched\":%llu,\"governed\":%llu,\"deferred\":%llu,\"feed_ms\":%.2f,\"budget_ms\":%.2f,\"blended_mats\":%llu,\"blended_poses\":%llu,\"skipped_actors\":%llu,\"camera_cuts\":%llu,\"game_camera_blends\":%llu,\"drawn\":%d,\"pending_flips\":%llu,\"blended_xf\":%llu,\"skipped_objects\":%llu,\"substituted\":%llu,\"sub_misses\":%llu,\"blended_parts\":%llu,\"late\":%s,\"late_applied\":%llu,\"late_skipped\":%llu,\"late_jit\":%llu,\"late_repeats\":%llu,\"lead_ms\":%.1f,\"ready_ms\":%.1f,\"pace_div\":%d,\"pace_backoff\":%d,\"pace_clean\":%d,\"pace_ratio\":%.3f,\"pace_mid\":%llu,\"shed_steps\":%d,\"shed_backoff\":%d,\"shed_probes\":%llu,\"shed_failed_probes\":%llu,\"pace_changes\":%llu,\"emu_sheds\":%llu,\"audio_sheds\":%llu,\"ahead\":[%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu]}",
         world_renderer_json(),screen_flash_json(tint_asked,tint_drawn,tint_last),quake_json(),impact_json(),replay_on?"true":"false",interp_replay?"true":"false",(int)target_hz,(int)capped_hz,steps,(unsigned long long)captures,
         (unsigned long long)publishes,(unsigned long long)submits,(unsigned long long)presented,(unsigned long long)reused,
         (unsigned long long)no_job,(unsigned long long)failures,(unsigned long long)serial,
         (unsigned long long)prefetched,(unsigned long long)governed,(unsigned long long)deferred,feed_ms,budget_ms,(unsigned long long)blended_mats,(unsigned long long)blended_poses,
         (unsigned long long)skipped_actors,(unsigned long long)camera_cuts,(unsigned long long)game_camera_blends,ndrawn,(unsigned long long)pending_flips,(unsigned long long)blended_xf,(unsigned long long)skipped_objects,
-        (unsigned long long)substituted,(unsigned long long)sub_misses,late_camera()?"true":"false",
+        (unsigned long long)substituted,(unsigned long long)sub_misses,(unsigned long long)blended_parts,late_camera()?"true":"false",
         (unsigned long long)late_applied,(unsigned long long)late_skipped,(unsigned long long)late_jit,(unsigned long long)late_repeats,late_lead_ms,late_ready_ms,pace_div,pace_backoff,pace_clean,pace_last_ratio,(unsigned long long)pace_mid,shed_steps,shed_backoff,(unsigned long long)shed_probes,(unsigned long long)shed_failed_probes,(unsigned long long)pace_changes,(unsigned long long)emu_sheds,(unsigned long long)audio_sheds,
         (unsigned long long)ahead_hist[0],(unsigned long long)ahead_hist[1],(unsigned long long)ahead_hist[2],(unsigned long long)ahead_hist[3],
         (unsigned long long)ahead_hist[4],(unsigned long long)ahead_hist[5],(unsigned long long)ahead_hist[6],(unsigned long long)ahead_hist[7]);

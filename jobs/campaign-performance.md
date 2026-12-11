@@ -5305,7 +5305,7 @@ calls inside redraws, smooth quads in the shader (note 555 section 4).
 
 ### D23AS - Frame drops with several explosions at once
 
-**Status: Todo (filed 2026-12-10, not started). Dependencies: D08A58
+**Status: Done (user-accepted 2026-12-11; filed 2026-12-10). Dependencies: D08A58
 (thrown rounds keyed by their pool record in the high-refresh redraws),
 D23AO (the frame rate never changes).**
 
@@ -5360,6 +5360,121 @@ Scope, Modernized (Vanilla for comparison):
 Acceptance: several explosions and kills at once keep 180 Hz presents with no
 visible stepping of explosions, debris or dying enemies, measured in the lab
 and confirmed in the user's playtest; Vanilla unchanged in play.
+
+Work log:
+
+- 2026-12-11: CI green (last 5 runs on main). The user chose host-side
+  debris from the diagnosis options. Note
+  [633](../documentation/633-d23as-explosion-frame-drops.md).
+  - **Diagnosis:** real drops, not stepping. After the grenade killed two
+    pigs, updates came every 5-7 fields (8.6-12 a second) for 1.3-1.8 s; the
+    pipe bombs gave 20 a second for 0.7 s. Presents held 180 a second and the
+    host was not the limit. Guest cycle marks put the cost in the particle
+    system: a few hundred gibs and debris pieces each moving, spinning,
+    looking up their cell and tracing the level every update (1.0-2.2M
+    emulated cycles against about 50k). The composition's effect draws added
+    0.6-0.9M for about 2 s.
+  - **Fix (Modernized):** `recomp/src/ttk/debris_clock.inc` takes over the
+    particle creator `0x8008f150` (marks records made by the six explosion
+    debris, gib and body-part call sites) and the particle walk `0x8008ee34`
+    (exact port). The original physics runs for every particle, and
+    cosmetic ones run inside `psx_cycles_free` spans. The particle, decal,
+    bullet-hole and effect-list draws run off the clock the same way.
+    Gameplay particles (thrown explosives, other creators) stay billed.
+  - **180 Hz:** redraws blend particle positions and spin angles (keyed by
+    record and creation generation) in `frame_replay.cpp`.
+  - **Framework:** the native entry table holds 16 (was 8); patch exported
+    and checked against the pinned framework.
+  - **Lab:** slow updates dropped from 45-60 to 4 of 1030, presents 180 a
+    second. The exactness check compared original and port on 564 walks:
+    no game state differed (only interrupt-timed words). One 5-6 field
+    update remains at the blast instant: the kills and the damage line of
+    sight (gameplay, billed, 0.83M cycles).
+  - **Tests:** unit tests 345 OK, `test_native_function.py` updated;
+    `test_interpreter_perf_guards.py` and `test_runtime_perf_diag_guards.py`
+    fail with or without this change (pre-existing).
+  - **Open:** the user's playtest at 180 Hz; the field laptop's host
+    headroom in the aftermath (26.6 ms of a 33.3 ms update on the desktop).
+- 2026-12-11: User accepted after a playtest at 180 Hz: the pipe bomb case
+  runs smoothly, and the RPG's explosions look smoother too (its smoke trail
+  is not confirmed either way; see D23AU). Done. Follow-ups: D23AT (burning
+  barrels) and D23AU (game-wide search for the same kind of cost).
+
+### D23AT - Burning barrels slow the game
+
+**Status: Todo (filed 2026-12-11). Dependencies: D23AS (cosmetic debris off
+the emulated clock).**
+
+Report (2026-12-11, paraphrased): in HOG HEAVEN (`level force #10`, then
+`goto -27846 524 -56092`), a pipe bomb thrown at the barrels there gives a
+slight slowdown when the barrels' burning particles start. The user expects
+the same kind of cost as D23AS.
+
+Filing research (static, no run):
+
+- D23AS took six of the particle creator's (`0x8008f150`) 18 call sites off
+  the clock: the ones its explosion case made (note 633, creator table).
+  The other twelve stay billed, by design, until each is known to be
+  cosmetic. A burning barrel's flames most likely come from one of them, or
+  from a source that keeps spawning every update while the fire burns.
+- The barrels' blast and chain path is the death routine `0x80096be4` to the
+  barrel blast `0x80097090` (note 472); the fire barrel's light is D41X
+  (note 533). The fire may hurt Duke or enemies: anything that deals damage
+  or that gameplay reads is gameplay and stays billed.
+
+Scope, Modernized (Vanilla unchanged):
+
+1. Reproduce on a private run at the spot, 180 Hz, with the D23AS lab
+   (`recomp/analysis/d23as/`, local) and `DNTTK_DEBRIS_CENSUS=1`,
+   `DNTTK_CYCLE_FUNCS` and the spike trace: the game's update rate, which
+   creator sites the fire uses, how many records, and their cost.
+2. Tell cosmetic from gameplay: check whether anything outside the particle
+   walk and draw reads those records (damage, sound, triggers).
+3. Fix: add the cosmetic sites to `debris_clock.inc`, prove exactness with
+   `DNTTK_DEBRIS_CHECK`, confirm 180 Hz blending in the redraws. If the cost
+   is somewhere else (the barrel's burn animation, lights, audio), profile it
+   and propose the exact cut. Never lower the frame rate (D23AO); CPU SPEED
+   stays 150% for gameplay.
+
+Acceptance: the barrels burn at the spot without a slowdown, measured in the
+lab and confirmed in the user's playtest; Vanilla unchanged in play.
+
+### D23AU - Search and destroy visual performance struggle points
+
+**Status: Todo (filed 2026-12-11). Dependencies: D23AS (cosmetic debris off
+the emulated clock).**
+
+Goal: bring as much of the game to the screen at full rate as possible.
+D23AS showed that purely cosmetic work (gibs, debris, effect draws) could
+cost the emulated CPU more than the game's own logic and drop the game to
+8-12 updates a second. Other cosmetic systems may do the same, or move at
+the game's 30 updates a second in the 180 Hz redraws.
+
+This job finds them; it does not fix them. Fixes follow as their own jobs
+(one per find or family), chosen by the user from the report.
+
+Scope:
+
+1. Survey, game-wide, the cosmetic systems: the remaining particle creator
+   call sites (12 of 18 still billed), fire and burning objects (D23AT),
+   smoke (the RPG's smoke trail, which the user could not confirm as smooth
+   after D23AS), sparks, blood sprays, splashes, casings, decals, animated
+   textures, weather, screen effects and any other effect list. For each:
+   what spawns and draws it, its emulated cycle cost at its worst (cycle
+   meters, census), and whether it blends at 180 Hz or steps at the game
+   rate in the redraws.
+2. Report first: a private artifact with the finds, ranked by cost and
+   visibility, with a few in-game screenshots (private lab runs, offscreen
+   at 180 Hz) and a proposed fix for each, cosmetic-only off the clock
+   (the D23AS exception), redraw keys, or an exact cut.
+3. Stand up follow-up jobs for the finds the user selects.
+
+Rules: Modernized only, Vanilla unchanged; gameplay stays billed (CPU SPEED
+150%); never lower the frame rate (D23AO); every port exact, checked
+against the original.
+
+Acceptance: the artifact and its findings, accepted by the user, and the
+follow-up jobs on the board.
 
 ### D22P - GOLD AND GUNS skeleton key and the closed room in the lava hall (research)
 

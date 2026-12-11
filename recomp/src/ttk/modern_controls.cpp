@@ -1575,8 +1575,21 @@ static uint64_t spike_now_ns(bool thread_cpu) {timespec ts;clock_gettime(thread_
 #else
 static uint64_t spike_now_ns(bool) {return (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();}
 #endif
+// D23AS developer (DNTTK_CYCLE_MARKS=1 with DNTTK_SPIKE_TRACE): the guest
+// cycle count at the first entry of each hooked address in an update, so a
+// spike line shows where the emulated CPU's time went (world update 80099530,
+// object pass 80025944, 8006cefc, composition 80026164, flip 8001fcbc).
+extern "C" uint64_t psx_get_cycle_count(void);
+static bool cycle_marks_on() {static const bool v=std::getenv("DNTTK_CYCLE_MARKS")!=nullptr;return v;}
+static std::vector<std::pair<uint32_t,uint64_t>> cycle_marks;
 static void spike_observe(CPUState*,uint32_t address,int phase) {
-    if(!phase) {spike_hook_t0=spike_now_ns(false);return;}
+    if(!phase) {
+        if(cycle_marks_on() && cycle_marks.size()<1024) {
+            bool seen=false;for(auto& m:cycle_marks) if(m.first==address){seen=true;break;}
+            if(!seen) cycle_marks.push_back({address,psx_get_cycle_count()});
+        }
+        spike_hook_t0=spike_now_ns(false);return;
+    }
     spike_hooks[address]+=spike_now_ns(false)-spike_hook_t0;
 }
 static void spike_tick() {
@@ -1591,9 +1604,16 @@ static void spike_tick() {
             std::sort(top.rbegin(),top.rend());
             std::fprintf(stderr,"[TTK spike] fields %llu-%llu cpu %.1f ms wall %.1f ms hooks",(unsigned long long)last_field,(unsigned long long)field,c,w);
             for(size_t i=0;i<top.size() && i<5;++i) std::fprintf(stderr," %08x=%.1f",top[i].second,top[i].first/1e6);
+            if(cycle_marks_on() && !cycle_marks.empty()) {
+                std::fprintf(stderr," marks");
+                for(size_t i=0;i<cycle_marks.size();++i) std::fprintf(stderr," %08x+%llu",cycle_marks[i].first,
+                    (unsigned long long)(cycle_marks[i].second-cycle_marks[0].second));
+                std::fprintf(stderr," end+%llu",(unsigned long long)(psx_get_cycle_count()-cycle_marks[0].second));
+            }
             std::fputc('\n',stderr);
         }
     }
+    cycle_marks.clear();
     spike_hooks.clear();last_cpu=cpu;last_wall=wall;last_field=field;
 }
 static void hook(CPUState* cpu, uint32_t address) {

@@ -1,3 +1,21 @@
+## 2026-12-11 - Closed out: D23AS (explosion frame drops)
+
+User accepted. Done. Follow-ups filed: D23AT (burning barrels slow the game)
+and D23AU (game-wide search for visual performance struggle points).
+
+## 2026-12-11 - D23AS explosion frame drops: cosmetic debris off the emulated clock
+
+Modernized: the explosion debris, gib and body-part particles (creator call
+sites `0x8006d678`, `0x8006d814`, `0x8009be24`, `0x8009d8c4`, `0x8009e880`,
+`0x8009ed74`) run their original physics outside the emulated clock: an
+exact port of the walk `0x8008ee34` with `psx_cycles_free` spans. The
+particle, decal, bullet-hole and effect-list draws do the same. Redraws blend
+particle positions and angles at 180 Hz. Gameplay particles stay billed.
+Lab (HOG HEAVEN case, 180 Hz): slow updates 45-60 -> 4 of 1030; an exactness
+check of 564 walks found no game state difference. One 5-6 field update
+remains at the blast instant (kills and damage line of sight, gameplay). The
+framework's native entry table holds 16. Note 633.
+
 ## 2026-12-11 - Closed out: D31 (README concept 11)
 
 User accepted. Done. The README is rewritten on GitHub's standard light page:

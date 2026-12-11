@@ -55,6 +55,7 @@
 #include <unordered_map>
 #include <algorithm>
 #include <map>
+#include <set>
 extern "C" uint64_t g_psx_overclock_rewound;   // D17BF8C: the controller profile's uncompressed clock
 
 extern "C" {
@@ -912,6 +913,7 @@ int native_pose(CPUState* c,u32) {
 #include "native_hit.inc"   // D17BF12: the actor hit test, on this file's Ctx
 #include "native_draw.inc"  // D17BF8A: the actor renderer, on the hit test's HitCtx
 #include "native_ctl.inc"   // D17BF8C: the class 6 controller shell
+#include "debris_clock.inc"  // D23AS: cosmetic debris off the emulated clock
 
 } // namespace
 
@@ -995,6 +997,39 @@ void native_ctl_activate() {
     if(!dirty_ram_register_native_function(0x80065040u,native_ctl))
         std::fprintf(stderr,"ttk: native class 6 controller refused\n");
     else std::fprintf(stderr,"ttk: native class 6 controller shell 0x80065040%s\n",ctl_profile_on?" (developer profile)":"");
+}
+
+uint64_t replay_blended_parts();
+// D23AS: redraws blend the particles (frame_replay.cpp) while the feature is on.
+bool debris_blend_on() {
+    static const bool off=[]{const char* t=std::getenv("DNTTK_PARTICLE_BLEND");return t && t[0]=='0' && !t[1];}();
+    return debris::on && !off;
+}
+uint32_t debris_particle_generation(uint32_t rec) {
+    const auto it=debris::generation.find(rec);
+    return it==debris::generation.end() ? 0u : it->second;
+}
+
+// D23AS: the particle walk 0x8008ee34 (debris_clock.inc). DNTTK_DEBRIS_CLOCK=0
+// leaves the original walk; DNTTK_DEBRIS_CENSUS=1 adds the developer census.
+void debris_clock_activate() {
+    const char* t=std::getenv("DNTTK_DEBRIS_CLOCK");
+    if(t && t[0]=='0' && !t[1]) return;
+    debris::census=std::getenv("DNTTK_DEBRIS_CENSUS")!=nullptr;
+    if(const char* k=std::getenv("DNTTK_DEBRIS_CHECK")) debris::check_every=std::max(1,std::atoi(k));
+    if(!dirty_ram_register_native_function(0x8008ee34u,debris::walk)) {std::fprintf(stderr,"ttk: particle walk refused\n");return;}
+    if(!dirty_ram_register_native_function(0x8008f150u,debris::create)) {
+        dirty_ram_register_native_function(0x8008ee34u,nullptr);std::fprintf(stderr,"ttk: particle creator refused\n");return;
+    }
+    for(u32 a:debris::effect_draws)
+        if(!dirty_ram_register_native_function(a,debris::effect_draw)) std::fprintf(stderr,"ttk: effect draw %08x refused\n",a);
+    if(const char* f=std::getenv("DNTTK_CYCLE_FUNCS"))   // developer meter
+        for(const char* q=f;*q;) {char* e=nullptr;const u32 a=(u32)std::strtoul(q,&e,16);if(e==q) break;
+            if(!dirty_ram_register_native_function(a,debris::cycle_fn)) std::fprintf(stderr,"ttk: cycle meter %08x refused\n",a);
+            q=*e?e+1:e;}
+    debris::on=true;
+    std::fprintf(stderr,"ttk: cosmetic debris off the emulated clock (particle walk 0x8008ee34, creator 0x8008f150)%s\n",debris::census?" (developer census)":"");
+    std::atexit([]{debris::report();std::fprintf(stderr,"[debris] particle in-betweens sent to redraws %llu\n",(unsigned long long)replay_blended_parts());});
 }
 
 } // namespace ttk

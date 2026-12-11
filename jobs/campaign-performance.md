@@ -5566,7 +5566,7 @@ Work log, 2026-12-11 (note
 
 ### D23AV - Spent casings and rocket smoke off the emulated clock
 
-**Status: Todo (filed 2026-12-11). Dependencies: D23AU.**
+**Status: Done (user-accepted 2026-12-11). Dependencies: D23AU.** [Note 636](../documentation/636-d23av-casings-and-rocket-smoke.md).
 
 The spent-casing creator `0x800727f8` (via `0x800726b8`, table `0x800c4590`,
 particle kind 5, flags `0x0501070x`) costs 26k-68k emulated cycles an
@@ -5594,9 +5594,30 @@ developer A/B switch and a check mode. Measure with the D23AU profiler
 180 Hz present bursts (`.raw`), before and after, at the spots and levels
 note [635](../documentation/635-d23au-visual-struggle-points.md) lists.
 
+Work log, 2026-12-11 (note
+[636](../documentation/636-d23av-casings-and-rocket-smoke.md)):
+
+- Readers: an EXE scan for every instruction that forms the particle list
+  heads finds only the list manager, the draw, the walk and the creator; the
+  casing routine `0x800726b8` and the smoke routine `0x800704a4` keep no
+  pointer to the records (the casing routine's water query and `0x8008d0bc`
+  run in the caller and stay billed).
+- `debris_clock.inc`: both creator sites join the D23AS cosmetic sites
+  (`trail_sites`); `DNTTK_CASING_CLOCK=0` keeps them billed (A/B).
+- Profiler, billed cycles an update in the particle walk: PIG FACTORY fight
+  17.2k -> 0, aftermath 40.8k -> 1.5k; TIME TO KILL gatling fight 46.5k ->
+  0, aftermath 39.0k -> 0.5k (what remains is gameplay particles).
+- `DNTTK_DEBRIS_CHECK=1`: 1059 walks in two levels, 5 differ, each only in
+  the interrupt-driven words D23AS recorded and the BIOS kernel frame.
+- 180 Hz: a third-person burst after a gatling burst shows the casings at a
+  new height in every present (all particles blend by record and generation
+  since D23AS).
+- Remaining: the user's playtest at 180 Hz.
+- 2026-12-11: User accepted. Done.
+
 ### D23AW - View composition and camera off the emulated clock
 
-**Status: Todo (filed 2026-12-11). Dependencies: D23AU.**
+**Status: Done (user-accepted 2026-12-11). Dependencies: D23AU.** [Note 637](../documentation/637-d23aw-view-composition-off-the-clock.md).
 
 The game still builds its own view on the emulated clock although Polymorph
 draws the picture on the host: rooms (`0x80031d10`, `0x800348d8`), actors
@@ -5634,9 +5655,43 @@ developer A/B switch and a check mode. Measure with the D23AU profiler
 180 Hz present bursts (`.raw`), before and after, at the spots and levels
 note [635](../documentation/635-d23au-visual-struggle-points.md) lists.
 
+Work log, 2026-12-11 (note
+[637](../documentation/637-d23aw-view-composition-off-the-clock.md)):
+
+- New developer write audit: framework `psx_mem_audit_set` (every guest
+  load and store outside exceptions and DMA, through the data-shard
+  chokepoints, byte accesses added; off by default) and `DNTTK_VIEW_AUDIT=N`
+  (`_FN`, `_FILE`) in `view_clock.inc`: what a routine writes that anything
+  else reads, with writers and readers. Run in six levels and on the camera.
+- Billed carve-outs found: Duke's draw `0x800348d8` (his hand, weapon and
+  muzzle points, read by firing and his update), the flamethrower draw
+  `0x8003cca4` (flame damage), the pool deferred free `0x8006d264`, the
+  actor aim center `0x80032da4`, the eye position `0x80039c7c`. Free
+  (classified): the portal seen bit and room stamp, the rand seed, the frame
+  counter tail, a snapshot copy, scratchpad leftovers, list cursors and
+  vertex lighting. The camera update `0x8003ade4` writes what enemy AI reads
+  about 550 times an update: it stays billed.
+- `view_clock.inc`: a native entry at `0x80026164` runs the original
+  composition in a `psx_cycles_free` span; the carve-outs close the span
+  around their call. `DNTTK_VIEW_CLOCK=0` (A/B), `DNTTK_VIEW_CHECK=N`.
+  Framework: native entry table 32 (was 16; its runtime test updated).
+- Profiler, composition billed cycles an update before -> after: FAMILY
+  JEWELS 476k-515k -> 18k-23k (busy 804k-843k -> 338k-357k), PIG FACTORY
+  287k-416k -> 19k-21k, DUKE HILL 243k-257k -> 22k-28k, MINER 69ER
+  241k-271k -> 26k-34k, HOG HEAVEN 78k -> 22k; with the flamethrower 190k ->
+  140k (its billed draw).
+- Check (every third composition, three scenes, 700 compositions): no
+  difference in Duke, the enemy pool, the projectile pool, the camera or
+  the scratchpad; differences are packet placement, interrupt-timed words
+  (VSync and CD callbacks land after the span) and a few packet and stack
+  words; details in the note.
+- 180 Hz: the same picture billed and off the clock at FAMILY JEWELS.
+- Remaining: the user's playtest; the field laptop is not measured.
+- 2026-12-11: User accepted. Done. The drawing difference in the check moves to D23BA.
+
 ### D23AX - Sprite projectiles blended at 180 Hz
 
-**Status: Todo (filed 2026-12-11). Dependencies: D23AU.**
+**Status: Done (user-accepted 2026-12-11). Dependencies: D23AU.** [Note 638](../documentation/638-d23ax-sprite-rounds-at-180hz.md).
 
 Sprite projectiles in the projectile pool `0x800da978` (camera-facing type
 flag 0x200, streaks 0x1000) still step at the game's 30 updates a second in
@@ -5661,9 +5716,31 @@ developer A/B switch and a check mode. Measure with the D23AU profiler
 180 Hz present bursts (`.raw`), before and after, at the spots and levels
 note [635](../documentation/635-d23au-visual-struggle-points.md) lists.
 
+Work log, 2026-12-11 (note
+[638](../documentation/638-d23ax-sprite-rounds-at-180hz.md)):
+
+- The projectile draw loop `0x8006d08c` sends flames (kinds 14, 26) to the
+  fire sprite queue and every other non-beam round through one transform
+  load in `0x8003177c`; sprite (kind 20) and streak (13, 27, 31, 35) rounds
+  had no key of their own, so their redraws used the live update's position.
+- New: the pool allocator `0x8006cd34` stamps each record it hands out with
+  a generation (native entry, billed as before); each frame's state captures
+  live sprite, streak and flame records with their position and generation;
+  the redraws blend them (D23AS gate) and write the position into the
+  worker's copy before the composition; their transform load is neither
+  recorded nor substituted. `DNTTK_ROUND_BLEND=0` keeps the old path (A/B).
+- 180 Hz bursts at HOG HEAVEN's wall jets (camera still, 30 presents, two
+  each): before, the flames moved in 0 of 24 in-between pairs (both bursts);
+  after, 9 and 24 of 24, and the jump at update boundaries fell from 28-63 to
+  20-23 pixels. The flamethrower's stream is kind 14 as well.
+- Not filmed: the sprite and streak kinds; spawned enemies in four levels did
+  not fire them within the probe. They take the same record path.
+- Remaining: the user's playtest at 180 Hz.
+- 2026-12-11: User accepted. Done. Filming the sprite and streak kinds moves to D23BA.
+
 ### D23AY - Level-specific code in MINER 69ER and OBEY OR DIE (report)
 
-**Status: Todo (filed 2026-12-11). Dependencies: D23AU.**
+**Status: Done (user-accepted 2026-12-11). Dependencies: D23AU.** [Note 639](../documentation/639-d23ay-miner-69er-and-obey-or-die-level-code.md).
 
 Level overlays cost billed cycles the survey did not identify: MINER 69ER
 `0x800cb4e0` -> `0x80080c20`, 105k-150k an update; OBEY OR DIE 28k at rest,
@@ -5683,10 +5760,26 @@ developer A/B switch and a check mode. Measure with the D23AU profiler
 180 Hz present bursts (`.raw`), before and after, at the spots and levels
 note [635](../documentation/635-d23au-visual-struggle-points.md) lists.
 
+Work log, 2026-12-11 (note
+[639](../documentation/639-d23ay-miner-69er-and-obey-or-die-level-code.md)):
+
+- MINER 69ER: `0x800cb4e0` is the level's think for its type 50 enemies
+  (five active at rest); `0x80080ed0` -> `0x80080c20` -> `0x800809d8`
+  traces two movement feelers per enemy through the wall trace
+  `0x80060980` and the floor query: 139k an update at rest. Gameplay.
+- OBEY OR DIE: `0x800cc414` is the level's think; in a fight its type 622
+  enemies check their line of sight to Duke through `0x800a5aa8` and the
+  round segment query (56 actor hit tests an update, 136k), and their kind
+  29 rounds cost the pool handler 135k-141k. Gameplay.
+- Nothing cosmetic; nothing for release. A possible V2 item (exact native
+  ports of the feeler and wall traces, saving host time only) is left to
+  D23AZ.
+- 2026-12-11: User accepted. Done.
+
 ### D23AZ - Struggle points review and V2 cut
 
-**Status: Todo (filed 2026-12-11). Dependencies: D23AV, D23AW, D23AX,
-D23AY.**
+**Status: Done (user-accepted 2026-12-11). Dependencies: D23AV, D23AW,
+D23AX, D23AY.** [Note 640](../documentation/640-d23az-struggle-points-review.md).
 
 The closing job of the D23AU family. Re-run the D23AU survey (every level,
 rest and fight, HOG HEAVEN's spot with each weapon) on the build with
@@ -5706,6 +5799,76 @@ developer A/B switch and a check mode. Measure with the D23AU profiler
 (`PSX_FNTRACE_S3_CYCLE=1`, the lab in `recomp/analysis/d23au/`, local) and
 180 Hz present bursts (`.raw`), before and after, at the spots and levels
 note [635](../documentation/635-d23au-visual-struggle-points.md) lists.
+
+Work log, 2026-12-11 (note
+[640](../documentation/640-d23az-struggle-points-review.md)):
+
+- Re-ran the D23AU survey (every campaign level: rest, fight, aftermath;
+  HOG HEAVEN with each weapon) on the build with D23AV-D23AX. The view
+  composition is 15k-37k billed everywhere (was 60k-528k); the busiest
+  campaign scene fell from 875k to 523k cycles an update (budget 1.118M).
+- Only slow updates: the flamethrower at HOG HEAVEN's wall jets (gameplay
+  flames, before and after).
+- Decided: nothing new for release; proposed for V2 (filed on acceptance):
+  an exact host port of the flame sweep, and splitting the flamethrower's
+  damage from its draw. Camera and the D23AY level code are final
+  (gameplay). Open for the playtest: the D23AW check's one run of drawing
+  differences, and the unfilmed sprite and streak rounds.
+- 2026-12-11: User accepted. Done. Filed D23BA (release: the second search) and the V2 proposals D23BB and D23BC.
+
+### D23BA - Search and destroy the remaining struggle points
+
+**Status: Todo (filed 2026-12-11). Dependencies: D23AZ.**
+
+The second pass of the D23AU search after D23AV-D23AZ (notes 636-640). Open
+items carried over:
+
+1. The D23AW check (`DNTTK_VIEW_CHECK=3`) found six consecutive PIG FACTORY
+   compositions whose drawn output differed between the billed and the
+   off-clock run (render context `0x800d67a8..`, `0x800d68c0..`, the RAM
+   packet arena, a buffer at `0x801fb000`), and an earlier run 12 words near
+   `0x801d4b80`. Find what the draw read that changed with timing; confirm
+   no gameplay effect or fix it.
+2. Film the sprite (kind 20) and streak (13, 27, 31, 35) rounds D23AX
+   blends but could not film: find who fires them (spawn or a spot) and
+   take 180 Hz bursts before and after.
+3. Measure the field laptop and the TV PC on the D23AZ build (busy, slow
+   updates, presents) at the D23AZ survey's spots.
+4. A fresh game-wide sweep with the D23AU profiler and bursts for any billed
+   cosmetic work and anything still stepping in the redraws (flipbooks
+   excluded), including the hidden-level and menu-adjacent scenes the D23AU
+   survey did not cover; fix what is found in the D23AV-D23AX manner, file
+   the rest.
+
+Acceptance: each item closed with evidence (profiler before/after, check
+mode, 180 Hz bursts) or filed; user playtest.
+
+Rules: as D23AV-D23AZ (Modernized only, Vanilla unchanged; gameplay stays
+billed at CPU SPEED 150%; never lower the frame rate; every off-clock run
+exact with an A/B switch and a check mode).
+
+### D23BB - Flame sweep on the host
+
+**Status: V2 (post-release; filed 2026-12-11 from D23AZ). Dependencies: D23AZ.**
+
+HOG HEAVEN's wall jets with the flamethrower firing are the one spot in the
+D23AZ survey with slow updates: the world update reaches 764k cycles, mostly
+the flames' sweeps (`0x8006dd2c` under the pool handler `0x8006f7a4`) and
+their damage. Gameplay, so it stays billed. An exact native port of the
+sweep, billed at the original's measure (as D17BF12 did for the actor hit
+test), would cut host time only; worth it if crowds or slower machines make
+the spot struggle. Note [640](../documentation/640-d23az-struggle-points-review.md).
+
+### D23BC - Flamethrower damage apart from its draw
+
+**Status: V2 (post-release; filed 2026-12-11 from D23AZ). Dependencies: D23AZ.**
+
+The flamethrower draw `0x8003cca4` stays billed under D23AW because it deals
+the flames' radius damage (`0x800a9ee0` at `0x8003d1ac`) and writes flame
+data Duke's firing reads: 105k-140k cycles an update while firing. After a
+write audit of that routine alone, an exact port that bills only the damage
+loop would let the drawing run off the clock. Note
+[640](../documentation/640-d23az-struggle-points-review.md).
 
 ### D22P - GOLD AND GUNS skeleton key and the closed room in the lava hall (research)
 

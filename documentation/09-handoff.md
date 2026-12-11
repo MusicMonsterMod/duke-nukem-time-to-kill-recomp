@@ -1,3 +1,31 @@
+## 2026-12-11 - Closed out: D23AV-D23AZ; filed D23BA-D23BC
+
+User accepted. Done: D23AV (casings and rocket smoke off the clock), D23AW
+(view composition off the clock), D23AX (sprite rounds at 180 Hz), D23AY
+(level code report) and D23AZ (review). Filed D23BA (release: the second
+search and destroy pass, with the open items: the D23AW check's drawing
+difference, unfilmed sprite and streak rounds, the field laptop and TV PC)
+and the V2 proposals D23BB (flame sweep on the host) and D23BC (flamethrower
+damage apart from its draw).
+
+## 2026-12-11 - D23AV-D23AZ: struggle points fixed and reviewed
+
+Casings and enemy rocket smoke run off the emulated clock (D23AV, note
+[636](636-d23av-casings-and-rocket-smoke.md)); the game's view composition
+runs off the clock after a write audit, with Duke's draw, the flamethrower
+draw, the pool free, aim centers and the eye position still billed, and the
+camera billed (D23AW, note [637](637-d23aw-view-composition-off-the-clock.md);
+developer `DNTTK_VIEW_CLOCK=0`, `DNTTK_VIEW_CHECK=N`, `DNTTK_VIEW_AUDIT=N`);
+sprite, streak and flame rounds blend at 180 Hz (D23AX, note
+[638](638-d23ax-sprite-rounds-at-180hz.md), `DNTTK_ROUND_BLEND=0`). D23AY
+(note [639](639-d23ay-miner-69er-and-obey-or-die-level-code.md)): both
+levels' code is gameplay. D23AZ (note
+[640](640-d23az-struggle-points-review.md)): the busiest campaign scene fell
+from 875k to 523k billed cycles an update (budget 1.118M); the flamethrower
+at HOG HEAVEN's wall jets is the only spot with slow updates (gameplay; V2
+proposals). Framework: memory audit hook, native entry table 32 (exported
+patch). Desktop only; playtest at 180 Hz open.
+
 ## 2026-12-11 - Closed out: D23AU (visual struggle points); filed D23AV-D23AZ
 
 User accepted. Done. Follow-ups: D23AV (spent casings and rocket smoke off

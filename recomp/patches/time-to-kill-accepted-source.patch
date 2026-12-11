@@ -559,7 +559,7 @@ index 7406c39a..64088220 100644
  }
  #endif
 diff --git a/runtime/include/mod_plugins.h b/runtime/include/mod_plugins.h
-index a1e4645e..a78e817b 100644
+index a1e4645e..049124c5 100644
 --- a/runtime/include/mod_plugins.h
 +++ b/runtime/include/mod_plugins.h
 @@ -25,6 +25,11 @@ int psx_mod_register_function_entry_plugin(
@@ -626,7 +626,7 @@ index a1e4645e..a78e817b 100644
  
  /* Current per-side widescreen reveal in native game pixels (zero at 4:3). */
  int32_t psx_mod_widescreen_x_margin(void);
-@@ -153,6 +190,353 @@ enum {
+@@ -153,6 +190,360 @@ enum {
      PSX_MOD_FRAME_INTERPOLATION_MOTION_ADAPTIVE = 1
  };
  int psx_mod_set_frame_interpolation_blend(uint32_t blend_mode);
@@ -731,6 +731,13 @@ index a1e4645e..a78e817b 100644
 + * (psx_cycles.c). Gameplay only, not nested. */
 +void psx_cycles_free_begin(void);
 +uint64_t psx_cycles_free_end(void);
++/* Time to Kill D23AW (developer): a guest memory audit. While set, every
++ * guest load and store outside exception context and DMA (main RAM and
++ * scratchpad, any width) calls the hook instead of the data-shard recorder;
++ * psx_mem_audit_set also routes the inlined loads through the chokepoints.
++ * Slow; for write/read audits only. NULL ends it. */
++typedef void (*PsxMemAuditHook)(uint32_t addr, uint32_t size, int write);
++void psx_mem_audit_set(PsxMemAuditHook hook);
 +void psx_mod_host_call_begin(void);
 +void psx_mod_host_call_end(void);
 +int psx_mod_replay_begin(void);
@@ -980,7 +987,7 @@ index a1e4645e..a78e817b 100644
  int psx_mod_set_auto_skip_fmv(int enabled);
  /*
   * Draw still artwork behind the game image in OpenGL letterbox/pillarbox
-@@ -195,6 +579,20 @@ int psx_mod_set_load_acceleration(uint32_t wall_clock_multiplier,
+@@ -195,6 +586,20 @@ int psx_mod_set_load_acceleration(uint32_t wall_clock_multiplier,
  int psx_mod_set_disc_speed(uint32_t divisor,
                             uint32_t instant_max_per_frame);
  
@@ -2028,6 +2035,51 @@ index 0fe0d272..0863cb1c 100644
            debug_server_poll();
  #ifdef _WIN32
            Sleep(1);
+diff --git a/runtime/src/data_shards.c b/runtime/src/data_shards.c
+index 6c3be641..f637ead6 100644
+--- a/runtime/src/data_shards.c
++++ b/runtime/src/data_shards.c
+@@ -30,6 +30,7 @@
+  *    functions are data transforms; a GTE-using function must not be listed).
+  */
+ #include "data_shards.h"
++#include "mod_plugins.h"
+ #include "psx_cycles.h"
+ #include "interrupts.h"
+ #include "crc32.h"
+@@ -157,7 +158,16 @@ static void ds_touch_page(uint32_t idx) {
+     if (!s_page_touched[pg]) { s_page_touched[pg] = 1; s_pages[s_npages++] = pg; }
+ }
+ 
++/* D23AW (developer): the memory audit (mod_plugins.h) uses these chokepoints. */
++PsxMemAuditHook g_psx_mem_audit = 0;
++void psx_mem_audit_set(PsxMemAuditHook hook) {
++    if (g_ds_recording && !g_psx_mem_audit) return;   /* a shard capture owns the flag */
++    g_psx_mem_audit = hook;
++    g_ds_recording = hook ? 1 : 0;
++}
++
+ static void ds_poison(uint32_t which) {
++    if (g_psx_mem_audit) return;
+     if (!g_ds_recording || s_poisoned) return;
+     s_poisoned = 1;
+     s_st.captures_poisoned++;
+@@ -174,6 +184,7 @@ static void ds_poison(uint32_t which) {
+ /* ---------- chokepoint feeds ---------- */
+ 
+ void ds_note_read(uint32_t addr, uint32_t size) {
++    if (g_psx_mem_audit) { g_psx_mem_audit(addr, size, 0); return; }
+     if (!g_ds_recording || s_poisoned) return;
+     int64_t ix = ds_index_of(addr);
+     if (ix == -1) return;
+@@ -189,6 +200,7 @@ void ds_note_read(uint32_t addr, uint32_t size) {
+ }
+ 
+ void ds_note_write(uint32_t addr, uint32_t size) {
++    if (g_psx_mem_audit) { g_psx_mem_audit(addr, size, 1); return; }
+     if (!g_ds_recording || s_poisoned) return;
+     int64_t ix = ds_index_of(addr);
+     if (ix == -1) return;
 diff --git a/runtime/src/debug_server.c b/runtime/src/debug_server.c
 index 645f055e..dfd5b983 100644
 --- a/runtime/src/debug_server.c
@@ -2515,7 +2567,7 @@ index 43468d75..922a42d6 100644
 +#include "psx_obs.h"
 +PSX_OBS_REGISTER(s_ring)
 diff --git a/runtime/src/dirty_ram_interp.c b/runtime/src/dirty_ram_interp.c
-index 1fd738b2..747e4866 100644
+index 1fd738b2..a3850542 100644
 --- a/runtime/src/dirty_ram_interp.c
 +++ b/runtime/src/dirty_ram_interp.c
 @@ -1262,6 +1262,18 @@ static void xprobe_event(uint32_t src_pc, uint8_t op, uint8_t site, uint32_t tar
@@ -2544,7 +2596,7 @@ index 1fd738b2..747e4866 100644
 +static int ls_func_window_armed(void);
 +
 +/* D17BF10: trusted native bodies (see dirty_ram_interp.h). */
-+#define DIRTY_RAM_NATIVE_FN_MAX 16
++#define DIRTY_RAM_NATIVE_FN_MAX 32
 +static uint32_t g_native_fn_addr[DIRTY_RAM_NATIVE_FN_MAX];
 +static DirtyRamNativeFunction g_native_fn[DIRTY_RAM_NATIVE_FN_MAX];
 +static int g_native_fn_count;
@@ -19609,10 +19661,10 @@ index fe317583..4fea5848 100644
       * PSX_EXIT_HALT set, halt-and-serve here instead of shutting down so the
       * still-loaded overlays + full guest state are live-inspectable over TCP. */
 diff --git a/runtime/src/memory.c b/runtime/src/memory.c
-index 9d55ad16..b3372194 100644
+index 9d55ad16..808bbbd7 100644
 --- a/runtime/src/memory.c
 +++ b/runtime/src/memory.c
-@@ -8,12 +8,14 @@
+@@ -8,14 +8,17 @@
   *   Everything else         — fatal abort (unmapped)
   */
  
@@ -19626,8 +19678,11 @@ index 9d55ad16..b3372194 100644
 +#include "render_replay.h"
  #include "mdec.h"
  #include "mod_memory.h"
++#include "mod_plugins.h"
  #include "sio.h"
-@@ -34,15 +36,92 @@
+ #include "spu.h"
+ #include "timers.h"
+@@ -34,15 +37,92 @@
  #define SCRATCHPAD_SIZE 1024
  #define BIOS_ROM_SIZE   (512 * 1024)
  #define MOD_MEMORY_BASE 0x1F000000u
@@ -19725,7 +19780,7 @@ index 9d55ad16..b3372194 100644
  
  /*
   * Trusted mods may opt into host-backed guest memory in Expansion 1. Before
-@@ -54,17 +133,470 @@ uint32_t psx_mod_memory_alloc(uint32_t size, uint32_t alignment) {
+@@ -54,17 +134,470 @@ uint32_t psx_mod_memory_alloc(uint32_t size, uint32_t alignment) {
      if (alignment == 0u) alignment = 1u;
      if ((alignment & (alignment - 1u)) != 0u || alignment > 4096u) return 0u;
      start = (mod_memory_used + alignment - 1u) & ~(alignment - 1u);
@@ -20198,7 +20253,7 @@ index 9d55ad16..b3372194 100644
      if (offset) *offset = off;
      return 1;
  }
-@@ -80,16 +612,263 @@ uint32_t psx_mod_gpu_dma_memory_alloc(uint32_t size, uint32_t alignment) {
+@@ -80,16 +613,263 @@ uint32_t psx_mod_gpu_dma_memory_alloc(uint32_t size, uint32_t alignment) {
          return 0u;
      memset(mod_gpu_dma_memory + start, 0, size);
      mod_gpu_dma_memory_used = start + size;
@@ -20464,7 +20519,7 @@ index 9d55ad16..b3372194 100644
      return psx_mod_gpu_dma_resolve_address_for(
          address, mod_gpu_dma_memory_used);
  }
-@@ -400,6 +1179,8 @@ void dirty_ram_clear_image_baseline(void) {
+@@ -400,6 +1180,8 @@ void dirty_ram_clear_image_baseline(void) {
   * code — see dirty_ram_text_native_ok / dirty_ram_text_bless. */
  static uint8_t *text_ref_image = NULL;
  static uint32_t text_ref_lo = 0, text_ref_hi = 0;
@@ -20473,7 +20528,7 @@ index 9d55ad16..b3372194 100644
  static uint32_t text_modified_bitmap[DIRTY_RAM_BITMAP_WORDS];
  static uint32_t text_diverged_bitmap[DIRTY_RAM_BITMAP_WORDS];
  static uint64_t g_text_native_blocked = 0;
-@@ -410,12 +1191,18 @@ static uint32_t g_text_exact_last_range_len = 0;
+@@ -410,12 +1192,18 @@ static uint32_t g_text_exact_last_range_len = 0;
  static uint32_t g_text_exact_last_mismatch = 0;
  static uint32_t g_text_exact_last_live = 0;
  static uint32_t g_text_exact_last_ref = 0;
@@ -20492,7 +20547,7 @@ index 9d55ad16..b3372194 100644
      text_ref_lo = phys_lo;
      text_ref_hi = phys_lo + len;
      memset(text_modified_bitmap, 0, sizeof(text_modified_bitmap));
-@@ -440,7 +1227,9 @@ static inline void text_guard_note_write(uint32_t phys, uint32_t val, int size)
+@@ -440,7 +1228,9 @@ static inline void text_guard_note_write(uint32_t phys, uint32_t val, int size)
                         (uint8_t)(val >> 16), (uint8_t)(val >> 24) };
      if (memcmp(ref, buf, (size_t)size) != 0) {
          uint32_t page = phys >> DIRTY_RAM_PAGE_SHIFT;
@@ -20503,7 +20558,7 @@ index 9d55ad16..b3372194 100644
      }
  }
  
-@@ -529,9 +1318,160 @@ static int aot_blocked(uint32_t phys) {
+@@ -529,9 +1319,160 @@ static int aot_blocked(uint32_t phys) {
   * Every emitted range is validated in full. A continuation can follow a
   * backward edge and fetch instructions before exec_pc, so clipping at the
   * resume address can admit stale static code. */
@@ -20664,7 +20719,7 @@ index 9d55ad16..b3372194 100644
      if (!text_ref_image || !lo_len_pairs || count == 0) return 0;
      uint32_t at = exec_pc & 0x1FFFFFFFu;
      if (aot_blocked(at ? at : (lo_len_pairs[0] & 0x1FFFFFFFu))) {
-@@ -575,11 +1515,16 @@ int dirty_ram_text_native_ok_ranges_from(const uint32_t *lo_len_pairs,
+@@ -575,11 +1516,16 @@ int dirty_ram_text_native_ok_ranges_from(const uint32_t *lo_len_pairs,
              }
              if (clean) continue;
          }
@@ -20681,7 +20736,7 @@ index 9d55ad16..b3372194 100644
              g_text_exact_mismatches++;
              g_text_exact_last_range_lo = phys;
              g_text_exact_last_range_len = len;
-@@ -637,6 +1582,8 @@ void dirty_ram_text_bless(uint32_t phys, const uint8_t *bytes, uint32_t len) {
+@@ -637,6 +1583,8 @@ void dirty_ram_text_bless(uint32_t phys, const uint8_t *bytes, uint32_t len) {
      const uint8_t *src = bytes + (lo - phys);
      if (memcmp(ref, src, hi - lo) == 0) return;                     /* already in sync */
      memcpy(ref, src, hi - lo);
@@ -20690,7 +20745,7 @@ index 9d55ad16..b3372194 100644
      /* Re-open the affected pages: clear the sticky diverged bit so the next
       * dispatch re-runs the compare against the now-updated reference. */
      uint32_t first_page = lo >> DIRTY_RAM_PAGE_SHIFT;
-@@ -761,6 +1708,7 @@ void dirty_ram_reset_for_boot(void) {
+@@ -761,6 +1709,7 @@ void dirty_ram_reset_for_boot(void) {
      memset(text_modified_bitmap, 0, sizeof(text_modified_bitmap));
      memset(text_diverged_bitmap, 0, sizeof(text_diverged_bitmap));
      g_text_diverged_pages = 0;
@@ -20698,7 +20753,7 @@ index 9d55ad16..b3372194 100644
      memset(overlay_watch_bitmap, 0, sizeof(overlay_watch_bitmap));
      memset(overlay_page_gen, 0, sizeof(overlay_page_gen));
      memset(g_dirty_ram_exec_page_bitmap, 0, sizeof(g_dirty_ram_exec_page_bitmap));
-@@ -808,19 +1756,85 @@ uint32_t overlay_watch_pagegen_sum(uint32_t phys, uint32_t len) {
+@@ -808,19 +1757,85 @@ uint32_t overlay_watch_pagegen_sum(uint32_t phys, uint32_t len) {
   * bumps overlay_page_gen. Without this, ENTRY_VALID overlays keep the gen-gated
   * fast path and run native code against restored bytes they were not validated
   * for — hang / freeze after the restored frame presents. */
@@ -20793,7 +20848,7 @@ index 9d55ad16..b3372194 100644
  }
  
  void overlay_watch_invalidate_after_ram_restore(void) {
-@@ -829,7 +1843,10 @@ void overlay_watch_invalidate_after_ram_restore(void) {
+@@ -829,7 +1844,10 @@ void overlay_watch_invalidate_after_ram_restore(void) {
      extern void overlay_loader_note_code_write(void);
      extern void overlay_loader_resync_validation_after_restore(void);
      overlay_loader_note_code_write();
@@ -20805,7 +20860,7 @@ index 9d55ad16..b3372194 100644
      psx_kernel_bless_resync_after_restore();
      overlay_loader_resync_validation_after_restore();
  }
-@@ -912,6 +1929,9 @@ uint64_t g_mmio_access_count = 0;
+@@ -912,6 +1930,9 @@ uint64_t g_mmio_access_count = 0;
   * ANY store is not a pure poll loop. CPU stores and in-flight DMA writes
   * both funnel through the psx_write_*_raw chokepoints. */
  uint64_t g_guest_store_count = 0;
@@ -20815,7 +20870,15 @@ index 9d55ad16..b3372194 100644
  
  /* ---- Card protocol trace: tracks I_MASK bit 7 transitions ---- */
  #define IMASK_TRACE_CAP 4096
-@@ -1175,6 +2195,7 @@ static uint32_t mmio_read32_impl(uint32_t addr) {
+@@ -1010,6 +2031,7 @@ extern void debug_server_trace_mmio_write(uint32_t addr, uint32_t val, uint8_t w
+ extern void debug_server_trace_mmio_read(uint32_t addr, uint32_t val, uint8_t width);
+ /* Targeted main-RAM read watch (debug_server.c). Flag gates the hot read path. */
+ extern int  g_ram_read_watch_active;
++extern PsxMemAuditHook g_psx_mem_audit;   /* data_shards.c, D23AW */
+ extern void debug_server_trace_ram_read_watch(uint32_t phys, uint32_t val);
+ extern void debug_server_trace_entryint_write(uint32_t phys, uint32_t old_val,
+                                               uint32_t new_val, uint8_t width);
+@@ -1175,6 +2197,7 @@ static uint32_t mmio_read32_impl(uint32_t addr) {
   * single (side-effecting) read. Callers use mmio_read32; the body is _impl, so
   * the device read executes exactly once. */
  static uint32_t mmio_read32(uint32_t addr) {
@@ -20823,7 +20886,7 @@ index 9d55ad16..b3372194 100644
      psx_devices_mmio_sync();
      uint32_t v = mmio_read32_impl(addr);
      debug_server_trace_mmio_read(addr, v, 4);
-@@ -1182,6 +2203,7 @@ static uint32_t mmio_read32(uint32_t addr) {
+@@ -1182,6 +2205,7 @@ static uint32_t mmio_read32(uint32_t addr) {
  }
  
  static void mmio_write32(uint32_t addr, uint32_t val) {
@@ -20831,7 +20894,7 @@ index 9d55ad16..b3372194 100644
      psx_devices_mmio_sync();
      SHADOW_NOTE_MMIO();
      debug_server_trace_mmio_write(addr, val, 4);
-@@ -1292,6 +2314,7 @@ static uint16_t mmio_read16_impl(uint32_t addr) {
+@@ -1292,6 +2316,7 @@ static uint16_t mmio_read16_impl(uint32_t addr) {
  }
  
  static uint16_t mmio_read16(uint32_t addr) {
@@ -20839,7 +20902,7 @@ index 9d55ad16..b3372194 100644
      psx_devices_mmio_sync();
      uint16_t v = mmio_read16_impl(addr);
      debug_server_trace_mmio_read(addr, (uint32_t)v, 2);
-@@ -1299,6 +2322,7 @@ static uint16_t mmio_read16(uint32_t addr) {
+@@ -1299,6 +2324,7 @@ static uint16_t mmio_read16(uint32_t addr) {
  }
  
  static void mmio_write16(uint32_t addr, uint16_t val) {
@@ -20847,7 +20910,7 @@ index 9d55ad16..b3372194 100644
      psx_devices_mmio_sync();
      SHADOW_NOTE_MMIO();
      debug_server_trace_mmio_write(addr, (uint32_t)val, 2);
-@@ -1411,6 +2435,7 @@ static uint8_t mmio_read8_impl(uint32_t addr) {
+@@ -1411,6 +2437,7 @@ static uint8_t mmio_read8_impl(uint32_t addr) {
  }
  
  static uint8_t mmio_read8(uint32_t addr) {
@@ -20855,7 +20918,7 @@ index 9d55ad16..b3372194 100644
      psx_devices_mmio_sync();
      uint8_t v = mmio_read8_impl(addr);
      debug_server_trace_mmio_read(addr, (uint32_t)v, 1);
-@@ -1418,6 +2443,7 @@ static uint8_t mmio_read8(uint32_t addr) {
+@@ -1418,6 +2445,7 @@ static uint8_t mmio_read8(uint32_t addr) {
  }
  
  static void mmio_write8(uint32_t addr, uint8_t val) {
@@ -20863,7 +20926,7 @@ index 9d55ad16..b3372194 100644
      psx_devices_mmio_sync();
      SHADOW_NOTE_MMIO();
      debug_server_trace_mmio_write(addr, (uint32_t)val, 1);
-@@ -1512,8 +2538,11 @@ static uint32_t psx_read_word_raw(uint32_t addr);
+@@ -1512,8 +2540,11 @@ static uint32_t psx_read_word_raw(uint32_t addr);
   * capture window is armed. Same exclusions as the lockstep hooks: never in
   * exception context (ISR work replays live), never under DMA (DMA writes
   * poison the window via ds_note_dma_write instead). */
@@ -20876,7 +20939,7 @@ index 9d55ad16..b3372194 100644
      if (g_ds_recording && g_dma_exec_depth == 0 && !psx_get_in_exception())
          ds_note_read(addr, 4);
      if (g_ls_mode != 1 || s_ls_op_active || g_ls_suppress_record || g_dma_exec_depth > 0) return psx_read_word_raw(addr);
-@@ -1562,7 +2591,7 @@ static uint32_t psx_read_word_raw(uint32_t addr) {
+@@ -1562,7 +2593,7 @@ static uint32_t psx_read_word_raw(uint32_t addr) {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 4u, &off)) {
              uint32_t v;
@@ -20885,7 +20948,7 @@ index 9d55ad16..b3372194 100644
              return v;
          }
      }
-@@ -1649,7 +2678,9 @@ void psx_write_word(uint32_t addr, uint32_t val) {
+@@ -1649,7 +2680,9 @@ void psx_write_word(uint32_t addr, uint32_t val) {
      s_ls_op_active = 0;
  }
  static void psx_write_word_raw(uint32_t addr, uint32_t val) {
@@ -20895,7 +20958,7 @@ index 9d55ad16..b3372194 100644
      /* (pgxp) plain-store shadow invalidation retired: the PGXP engine
       * validates tracked words against the actual packet word on read, so an
       * overwritten word can never be believed (ENHANCEMENTS.md G1). */
-@@ -1749,7 +2780,8 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
+@@ -1749,7 +2782,8 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 4u, &off)) {
@@ -20905,7 +20968,7 @@ index 9d55ad16..b3372194 100644
              return;
          }
      }
-@@ -1787,9 +2819,59 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
+@@ -1787,9 +2821,59 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
      unmapped_fatal(addr, phys, "WRITE");
  }
  
@@ -20966,7 +21029,7 @@ index 9d55ad16..b3372194 100644
      if (g_ds_recording && g_dma_exec_depth == 0 && !psx_get_in_exception())
          ds_note_read(addr, 2);
      if (g_ls_mode != 1 || s_ls_op_active || g_ls_suppress_record || g_dma_exec_depth > 0) return psx_read_half_raw(addr);
-@@ -1810,8 +2892,8 @@ static uint16_t psx_read_half_raw(uint32_t addr) {
+@@ -1810,8 +2894,8 @@ static uint16_t psx_read_half_raw(uint32_t addr) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 2u, &off))
@@ -20977,7 +21040,7 @@ index 9d55ad16..b3372194 100644
      }
      {
          uint32_t off;
-@@ -1851,7 +2933,9 @@ void psx_write_half(uint32_t addr, uint16_t val) {
+@@ -1851,7 +2935,9 @@ void psx_write_half(uint32_t addr, uint16_t val) {
      s_ls_op_active = 0;
  }
  static void psx_write_half_raw(uint32_t addr, uint16_t val) {
@@ -20987,7 +21050,7 @@ index 9d55ad16..b3372194 100644
      if (sr_ptr && (*sr_ptr & 0x10000u)) return;
  
          /* KSEG2 guard — see psx_read_word_raw. */
-@@ -1875,8 +2959,9 @@ static void psx_write_half_raw(uint32_t addr, uint16_t val) {
+@@ -1875,8 +2961,9 @@ static void psx_write_half_raw(uint32_t addr, uint16_t val) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 2u, &off)) {
@@ -20999,16 +21062,20 @@ index 9d55ad16..b3372194 100644
              return;
          }
      }
-@@ -1910,7 +2995,7 @@ static void psx_write_half_raw(uint32_t addr, uint16_t val) {
+@@ -1910,7 +2997,11 @@ static void psx_write_half_raw(uint32_t addr, uint16_t val) {
  
  static uint8_t psx_read_byte_raw(uint32_t addr);
  uint8_t psx_read_byte(uint32_t addr) {
 -    if (g_ls_mode == 2) return (uint8_t)ls_read_hook(addr, 1, 0u);
 +    if (g_ls_mode == 2 && !g_ls_suppress_record) return (uint8_t)ls_read_hook(addr, 1, 0u);
++    /* D23AW: the developer memory audit sees byte loads too (the data-shard
++     * recorder itself never noted them; unchanged for it). */
++    if (g_ds_recording && g_psx_mem_audit && g_dma_exec_depth == 0 && !psx_get_in_exception())
++        g_psx_mem_audit(addr, 1, 0);
      if (g_ls_mode != 1 || s_ls_op_active || g_ls_suppress_record || g_dma_exec_depth > 0) return psx_read_byte_raw(addr);
      s_ls_op_active = 1;
      uint8_t v = psx_read_byte_raw(addr);
-@@ -1929,7 +3014,7 @@ static uint8_t psx_read_byte_raw(uint32_t addr) {
+@@ -1929,7 +3020,7 @@ static uint8_t psx_read_byte_raw(uint32_t addr) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 1u, &off))
@@ -21017,7 +21084,16 @@ index 9d55ad16..b3372194 100644
      }
      {
          uint32_t off;
-@@ -2186,7 +3271,9 @@ void psx_write_byte(uint32_t addr, uint8_t val) {
+@@ -2179,6 +3270,8 @@ void psx_write_byte(uint32_t addr, uint8_t val) {
+     extern void (*g_overlay_flush_pending_cycles)(void);
+     if (g_overlay_flush_pending_cycles) g_overlay_flush_pending_cycles();
+     if (g_ls_mode == 2) { ls_write_hook(addr, 1, val); return; }
++    if (g_ds_recording && g_psx_mem_audit && g_dma_exec_depth == 0 && !psx_get_in_exception())
++        g_psx_mem_audit(addr, 1, 1);   /* D23AW developer audit (byte stores) */
+     if (g_ls_mode != 1 || s_ls_op_active || g_ls_suppress_record || g_dma_exec_depth > 0) { psx_write_byte_raw(addr, val); return; }
+     if (!psx_get_in_exception()) ls_write_hook(addr, 1, val);
+     s_ls_op_active = 1;
+@@ -2186,7 +3279,9 @@ void psx_write_byte(uint32_t addr, uint8_t val) {
      s_ls_op_active = 0;
  }
  static void psx_write_byte_raw(uint32_t addr, uint8_t val) {
@@ -21027,7 +21103,7 @@ index 9d55ad16..b3372194 100644
      if (sr_ptr && (*sr_ptr & 0x10000u)) return;
  
          /* KSEG2 guard — see psx_read_word_raw. */
-@@ -2209,7 +3296,8 @@ static void psx_write_byte_raw(uint32_t addr, uint8_t val) {
+@@ -2209,7 +3304,8 @@ static void psx_write_byte_raw(uint32_t addr, uint8_t val) {
      {
          uint32_t off;
          if (mod_gpu_dma_memory_offset(phys, 1u, &off)) {
@@ -27482,7 +27558,7 @@ index 00000000..0777e3f4
 +    subprocess.run([str(path / 'test')], check=True)
 diff --git a/runtime/tests/test_native_function.py b/runtime/tests/test_native_function.py
 new file mode 100644
-index 00000000..501e06ee
+index 00000000..4984629d
 --- /dev/null
 +++ b/runtime/tests/test_native_function.py
 @@ -0,0 +1,59 @@
@@ -27528,9 +27604,9 @@ index 00000000..501e06ee
 + assert(dirty_ram_register_native_function(0x00098204u, 0));
 + assert(g_native_fn_count == 2 && find(0x00098204u) < 0);
 + assert(g_native_fn_addr[0] == 0x00010000u && g_native_fn_addr[1] == 0x00020000u);
-+ /* At most sixteen. */
-+ for (uint32_t i = 2; i < 16; ++i) assert(dirty_ram_register_native_function(0x80030000u + 4u * i, one));
-+ assert(g_native_fn_count == 16);
++ /* At most thirty-two. */
++ for (uint32_t i = 2; i < 32; ++i) assert(dirty_ram_register_native_function(0x80030000u + 4u * i, one));
++ assert(g_native_fn_count == 32);
 + assert(!dirty_ram_register_native_function(0x80040000u, one));
 + /* Replacing a registered entry still works when full. */
 + assert(dirty_ram_register_native_function(0x80010000u, two) && g_native_fn[0] == two);

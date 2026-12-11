@@ -78,8 +78,11 @@ void native_pose_activate();   // D17BF10 (native_pose.cpp)
 void native_hit_activate();    // D17BF12 (native_hit.inc, in native_pose.cpp)
 void native_draw_activate();   // D17BF8A (native_draw.inc, in native_pose.cpp)
 void debris_clock_activate();   // D23AS (debris_clock.inc, in native_pose.cpp)
+void view_clock_activate();   // D23AW (view_clock.inc, in native_pose.cpp)
 bool debris_blend_on();   // D23AS: particle in-betweens (native_pose.cpp)
 uint32_t debris_particle_generation(uint32_t rec);
+uint32_t round_generation(uint32_t rec);   // D23AX (native_pose.cpp)
+bool round_blend_activate();
 void native_ctl_activate();    // D17BF8C (native_ctl.inc, in native_pose.cpp)
 const char* frame_replay_debug_json();
 namespace {
@@ -233,7 +236,23 @@ struct ObjectPose {uint32_t obj; int32_t pos[3]; uint16_t yaw, pad;};
 // (debris_clock.inc) so that a reused record is never blended from the
 // particle it held before. The particle draw reads them from the record; a
 // redraw writes the in-between values into its image's records.
-constexpr int max_parts=384;
+constexpr int max_parts=480;   // 384 particles and the 96 pool records (D23AX)
+// D23AX: sprite rounds in the projectile pool (0x800da978, 96 x 0x60; kind
+// +0x30, type flags 0x800c4bc0 + 64 x kind): camera-facing sprites (0x200),
+// stretched streaks (0x1000) and flames (kinds 14 and 26, queued as fire
+// sprites by 0x8006cfd8). Their draws build the quad from the record's
+// position +4..+0xc in each redraw, so a redraw writes the in-between position
+// there, as for particles. They ride in the particle list with the top bit of
+// the generation set (the pool allocator's stamp, native_pose.cpp). Beams
+// (kind 15) have their own redraw animation (D49C) and model rounds their
+// transforms (D08A58).
+constexpr uint32_t pool_lo=0x800da978u, round_mark=0x80000000u;
+bool round_blend=false;
+bool sprite_round(uint32_t rec) {
+    const uint32_t kind=psx_mod_read_byte(rec+0x30);
+    if(kind==15 || kind>=0x25) return false;
+    return kind==14 || kind==26 || (psx_mod_read_word(0x800c4bc0u+64u*kind)&0x1200u);
+}
 struct PartPose {uint32_t rec, gen; int32_t pos[3]; uint16_t ang[3], pad;};
 struct InterpState {
     CameraState camera{};
@@ -309,12 +328,20 @@ void capture_state(InterpState& st) {
     for(int i=0;i<ndrawn;++i) pose(drawn[i]);
     st.nparts=0;
     if(debris_blend_on())
-        for(uint32_t r=psx_mod_read_word(0x800dd7f0u),k=0;r && k<1024 && st.nparts<max_parts;r=psx_mod_read_word(r),++k) {
+        for(uint32_t r=psx_mod_read_word(0x800dd7f0u),k=0;r && k<1024 && st.nparts<max_parts-96;r=psx_mod_read_word(r),++k) {
             if(!ram_ok(r,0x50)) break;
             PartPose& o=st.part[st.nparts++];
             o.rec=r; o.gen=debris_particle_generation(r); o.pad=0;
             for(int i=0;i<3;++i) o.pos[i]=(int32_t)psx_mod_read_word(r+0x10+4*i);
             for(int i=0;i<3;++i) o.ang[i]=psx_mod_read_half(r+0x24+2*i);
+        }
+    if(round_blend)
+        for(uint32_t i=0;i<96 && st.nparts<max_parts;++i) {
+            const uint32_t r=pool_lo+0x60u*i;
+            if(!(psx_mod_read_half(r)&1u) || !sprite_round(r)) continue;
+            PartPose& o=st.part[st.nparts++];
+            o.rec=r; o.gen=round_generation(r)|round_mark; o.pad=0;
+            for(int k=0;k<3;++k) {o.pos[k]=(int32_t)psx_mod_read_word(r+4+4*k);o.ang[k]=0;}
         }
 }
 
@@ -2125,6 +2152,10 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
         for(uint32_t i=0;i<p.nparts;++i) {
             PartPose o; std::memcpy(&o,(const uint8_t*)params+parts_at+i*sizeof(PartPose),sizeof o);
             if(!ram_ok(o.rec,0x50)) continue;
+            if(o.gen&round_mark) {   // D23AX: a sprite round's position
+                for(int k=0;k<3;++k) psx_mod_write_word(o.rec+4+4*k,(uint32_t)o.pos[k]);
+                continue;
+            }
             for(int k=0;k<3;++k) psx_mod_write_word(o.rec+0x10+4*k,(uint32_t)o.pos[k]);
             for(int k=0;k<3;++k) psx_mod_write_half(o.rec+0x24+2*k,o.ang[k]);
         }
@@ -2901,6 +2932,8 @@ void activate() {
     native_draw_activate();   // D17BF8A: after the hit test, whose leaves it reuses
     native_ctl_activate();    // D17BF8C: the class 6 controller shell
     debris_clock_activate();  // D23AS: cosmetic debris off the emulated clock
+    view_clock_activate();    // D23AW: the view composition off the emulated clock
+    round_blend=round_blend_activate();   // D23AX: sprite rounds blended in the redraws
     if(const char* t=std::getenv("DNTTK_INTERP_STEPS")) {steps=std::clamp(std::atoi(t),1,max_steps);steps_fixed=true;}
     if(const char* t=std::getenv("DNTTK_REPLAY_TEST")) {
         interp_off=!std::strcmp(t,"alpha0") || !std::strcmp(t,"interp_off");
@@ -3053,6 +3086,12 @@ void transform_load(CPUState* cpu,uint32_t) {
     // fast round (bolts fly 2000 units a tick).
     uint32_t key=xf_obj;uint16_t seq;
     const uint32_t round=cpu->gpr[19];
+    // D23AX: a sprite or streak round builds its transform from the redraw's
+    // own camera and the in-between position written into its record; never
+    // recorded or substituted (both sides skip it, so the sequence numbers of
+    // the object it follows still match).
+    if(round_blend && sky_ra==0x80031900u && round>=pool_lo && round<pool_lo+96u*0x60u && !((round-pool_lo)%0x60u) &&
+       (psx_mod_read_word(0x800c4bc0u+64u*psx_mod_read_byte(round+0x30))&0x1200u)) return;
     if(sky_ra==0x80031900u && round>=0x800da978u && round<0x800da978u+96u*0x60u && !((round-0x800da978u)%0x60u) &&
        !(psx_mod_read_word(0x800c4bc0u+64u*psx_mod_read_byte(round+0x30))&0x1200u)) {key=round;seq=0;}
     else {

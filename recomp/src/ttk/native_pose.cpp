@@ -42,6 +42,7 @@
 #include "mod_plugins.h"
 #include "dirty_ram_interp.h"
 #include "psx_cycles.h"
+#include "fntrace.h"
 #include "enemy_pool.h"
 #include "near_clip.h"
 #include <cstdint>
@@ -56,6 +57,7 @@
 #include <algorithm>
 #include <map>
 #include <set>
+#include <string>
 extern "C" uint64_t g_psx_overclock_rewound;   // D17BF8C: the controller profile's uncompressed clock
 
 extern "C" {
@@ -914,6 +916,7 @@ int native_pose(CPUState* c,u32) {
 #include "native_draw.inc"  // D17BF8A: the actor renderer, on the hit test's HitCtx
 #include "native_ctl.inc"   // D17BF8C: the class 6 controller shell
 #include "debris_clock.inc"  // D23AS: cosmetic debris off the emulated clock
+#include "view_clock.inc"  // D23AW: the view composition off the emulated clock
 
 } // namespace
 
@@ -1010,6 +1013,40 @@ uint32_t debris_particle_generation(uint32_t rec) {
     return it==debris::generation.end() ? 0u : it->second;
 }
 
+// D23AX: sprite rounds blended in the redraws (frame_replay.cpp). The pool
+// allocator 0x8006cd34 (from the launchers 0x800718ac and 0x8007177c; pool
+// 0x800da978, 96 records of 0x60) runs through its entry exactly as before,
+// billed, and stamps the record it returns with a new generation, so a
+// reused record is never blended from the projectile it held before.
+namespace rounds {
+u32 gen[96];u32 made=0;uint32_t loads_seen=0;bool in_alloc=false;
+int alloc(CPUState* c,u32) {
+    if(c->write_word!=psx_write_word || in_alloc) return 0;
+    const u32 ret=c->gpr[RA];
+    in_alloc=true;psx_mod_host_call_begin();
+    psx_dispatch_call(c,0x8006cd34u,ret);
+    psx_mod_host_call_end();in_alloc=false;
+    c->pc=ret;
+    const u32 r=c->gpr[V0];
+    if(r>=0x800da978u && r<0x800da978u+96u*0x60u && !((r-0x800da978u)%0x60u)) gen[(r-0x800da978u)/0x60u]=++made;
+    return 1;
+}
+}
+uint32_t round_generation(uint32_t rec) {
+    const uint32_t l=psx_mod_savestate_loads();
+    if(l!=rounds::loads_seen) {rounds::loads_seen=l;std::memset(rounds::gen,0,sizeof rounds::gen);}
+    if(rec<0x800da978u || rec>=0x800da978u+96u*0x60u) return 0;
+    return rounds::gen[(rec-0x800da978u)/0x60u];
+}
+// DNTTK_ROUND_BLEND=0 keeps sprite rounds at the game rate (A/B).
+bool round_blend_activate() {
+    const char* t=std::getenv("DNTTK_ROUND_BLEND");
+    if(t && t[0]=='0' && !t[1]) return false;
+    if(!dirty_ram_register_native_function(0x8006cd34u,rounds::alloc)) {std::fprintf(stderr,"ttk: projectile pool allocator refused\n");return false;}
+    std::fprintf(stderr,"ttk: sprite rounds blended in the redraws (pool allocator 0x8006cd34)\n");
+    return true;
+}
+
 // D23AS: the particle walk 0x8008ee34 (debris_clock.inc). DNTTK_DEBRIS_CLOCK=0
 // leaves the original walk; DNTTK_DEBRIS_CENSUS=1 adds the developer census.
 void debris_clock_activate() {
@@ -1017,6 +1054,7 @@ void debris_clock_activate() {
     if(t && t[0]=='0' && !t[1]) return;
     debris::census=std::getenv("DNTTK_DEBRIS_CENSUS")!=nullptr;
     if(const char* k=std::getenv("DNTTK_DEBRIS_CHECK")) debris::check_every=std::max(1,std::atoi(k));
+    if(const char* k=std::getenv("DNTTK_CASING_CLOCK")) debris::trails=!(k[0]=='0' && !k[1]);   // D23AV A/B
     if(!dirty_ram_register_native_function(0x8008ee34u,debris::walk)) {std::fprintf(stderr,"ttk: particle walk refused\n");return;}
     if(!dirty_ram_register_native_function(0x8008f150u,debris::create)) {
         dirty_ram_register_native_function(0x8008ee34u,nullptr);std::fprintf(stderr,"ttk: particle creator refused\n");return;
@@ -1033,6 +1071,34 @@ void debris_clock_activate() {
     debris::on=true;
     std::fprintf(stderr,"ttk: cosmetic debris off the emulated clock (particle walk 0x8008ee34, creator 0x8008f150)%s\n",debris::census?" (developer census)":"");
     std::atexit([]{debris::report();std::fprintf(stderr,"[debris] particle in-betweens sent to redraws %llu\n",(unsigned long long)replay_blended_parts());});
+}
+
+// D23AW: the view composition 0x80026164 off the emulated clock
+// (view_clock.inc). DNTTK_VIEW_CLOCK=0 keeps it billed (A/B);
+// DNTTK_VIEW_AUDIT=N audits N updates of the composition, or of the routine
+// DNTTK_VIEW_AUDIT_FN names (developer).
+void view_clock_activate() {
+    if(const char* k=std::getenv("DNTTK_VIEW_AUDIT")) viewclk::audit_left=std::max(0,std::atoi(k));
+    if(const char* k=std::getenv("DNTTK_VIEW_AUDIT_FN")) viewclk::audit_fn=(u32)std::strtoul(k,nullptr,16);
+    viewclk::audit_file=std::getenv("DNTTK_VIEW_AUDIT_FILE");
+    if(const char* k=std::getenv("DNTTK_VIEW_CHECK")) viewclk::check_every=std::max(0,std::atoi(k));
+    const char* t=std::getenv("DNTTK_VIEW_CLOCK");
+    viewclk::on=!(t && t[0]=='0' && !t[1]);
+    if(viewclk::audit_left && viewclk::audit_fn!=0x80026164u
+       && !dirty_ram_register_native_function(viewclk::audit_fn,viewclk::audited))
+        std::fprintf(stderr,"ttk: view audit routine %08x refused\n",viewclk::audit_fn);
+    if(!viewclk::on && !viewclk::audit_left) return;
+    if(!dirty_ram_register_native_function(0x80026164u,viewclk::comp)) {
+        std::fprintf(stderr,"ttk: view composition entry refused\n");viewclk::on=false;return;
+    }
+    if(viewclk::on) for(u32 a:viewclk::bill_calls)
+        if(!dirty_ram_register_native_function(a,viewclk::billed)) {
+            // Without the carve-out the composition stays billed.
+            std::fprintf(stderr,"ttk: view carve-out %08x refused; composition stays billed\n",a);viewclk::on=false;
+        }
+    if(viewclk::on) std::fprintf(stderr,"ttk: view composition 0x80026164 off the emulated clock\n");
+    if(viewclk::audit_left) std::fprintf(stderr,"ttk: developer view audit of %08x for %d updates\n",viewclk::audit_fn,viewclk::audit_left);
+    std::atexit([]{viewclk::report();});
 }
 
 } // namespace ttk

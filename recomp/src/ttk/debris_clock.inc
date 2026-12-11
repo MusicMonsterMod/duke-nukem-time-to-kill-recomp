@@ -7,7 +7,7 @@
 // pieces. Each one moves, spins, looks up its cell and traces its path
 // through the level every update: 1.0-2.2M emulated cycles an update against
 // about 50k normally, so the game fell from 30 to 8-12 updates a second for
-// about 1.5 s (note 6xx). The thrown explosives use the same system.
+// about 1.5 s (note 633). The thrown explosives use the same system.
 //
 // This file takes over the walk (15 instructions, ported exactly) and runs
 // the original per-particle routine for every particle through the
@@ -39,6 +39,19 @@ constexpr u32 cosmetic_sites[]={
     0x8009be24u,   // gib burst (0x04002700-0x0400270f)
     0x8009d8c4u,0x8009e880u,0x8009ed74u,   // body parts (0x0d010700)
 };
+// D23AV: spent casings and enemy rocket smoke (note 636). The casing
+// creator 0x800726b8 (weapon table 0x800c4590, flags 0x0501070x, kind 5:
+// they bounce with collision) and the rocket trail 0x800704a4 (from the
+// rocket mover 0x80070568, flags 0x0400330c, kind 12) only build a
+// descriptor and make the record (the casing one then asks the water query
+// and may sink it); nothing keeps the pointer, and only the list manager,
+// the walk and the draw read the list. DNTTK_CASING_CLOCK=0 keeps them
+// billed (developer A/B).
+constexpr u32 trail_sites[]={
+    0x800727f8u,   // spent casings
+    0x80070550u,   // enemy rocket smoke
+};
+bool trails=true;
 bool on=false, census=false, in_walk=false, in_create=false;
 bool free_open=false;   // a psx_cycles_free span is open (they do not nest)
 uint64_t creates_free=0, create_cycles_back=0;
@@ -63,6 +76,7 @@ int create(CPUState* c,u32) {
     sync_loads();
     const u32 ret=c->gpr[RA],site=ret-8u,flags=census?psx_read_word(c->gpr[A0]):0u;
     bool cos=false;for(u32 a:cosmetic_sites) cos|=a==site;
+    if(trails) for(u32 a:trail_sites) cos|=a==site;
     const bool span=cos && !free_open && !psx_mod_replay_active();
     in_create=true;psx_mod_host_call_begin();
     if(span) {psx_cycles_free_begin();free_open=true;}

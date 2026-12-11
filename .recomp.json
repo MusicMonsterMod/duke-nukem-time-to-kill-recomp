@@ -16,7 +16,7 @@
     { "label": "Job board", "url": "https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/blob/main/MODERNIZATION_JOBS.md" },
     { "label": "Current status", "url": "https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/blob/main/documentation/00-status.md" }
   ],
-  "help": ["Controller support", "Windows build", "Full-campaign playtesting"],
-  "tags": ["modernized", "mouse-aim", "first-person", "high-refresh", "widescreen"],
-  "notes": "Native Linux build of the USA disc (bring your own; PAL SLES-01515 does not work). Vanilla keeps the original play. Modernized adds camera-relative WASD, independent mouse aim, an optional first-person view, high refresh rates without faster simulation, widescreen and higher resolution, and EDuke32-style inventory and cheats. Controller support and a Windows build are next."
+  "help": ["Full-campaign playtesting"],
+  "tags": ["modernized", "mouse-aim", "controller", "first-person", "high-refresh", "widescreen"],
+  "notes": "Native Linux build of the USA disc (bring your own; PAL SLES-01515 does not work). Vanilla keeps the original play. Modernized adds camera-relative WASD, independent mouse aim, full controller support, an optional first-person view, high refresh rates without faster simulation, widescreen and higher resolution, and EDuke32-style inventory and cheats."
 }

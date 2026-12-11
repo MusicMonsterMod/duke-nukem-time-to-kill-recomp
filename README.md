@@ -10,7 +10,7 @@
   <a href="https://playported.com/ports/961-duke-nukem-time-to-kill/"><img src="https://playported.com/badge.svg" alt="Listed on PlayPorted"></a>
 </p>
 
-# Duke Nukem: Time to Kill - Recompiled
+# <img src=".github/readme/icon.png" alt="Game icon: Duke in his red tank top and sunglasses" width="64" align="center">&nbsp; Duke Nukem: Time to Kill - Recompiled
 
 The 1998 PlayStation game, running natively on PC. The build turns **your own
 disc** into a PC program by static recompilation, then plays it with modern
@@ -192,6 +192,10 @@ extracted art is distributed.
 - **README images**: captured from this build. The banner lettering is set in
   Time to Kill's own Big and Medium Italic fonts, in the game's gold and this
   project's Console steel and Stats beige colors.
+- **Game icon** (window, taskbar, launcher and executable): our own capture
+  from this build, composited by MusicMonsterMod with the public-domain
+  ["KaBoom"](https://commons.wikimedia.org/wiki/File:KaBoom_(8248032542).jpg)
+  photo by the U.S. Marine Corps behind Duke.
 
 Third-party licenses remain applicable: the title scaffold has its license in
 `recomp/LICENSE`; framework and UI dependencies keep their own licenses. The

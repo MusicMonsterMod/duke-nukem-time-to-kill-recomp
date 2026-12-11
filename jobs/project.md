@@ -535,7 +535,7 @@ preview is uploaded in the repository settings by hand; D32 keeps the icon.
 
 ### D32 - Game icon from the D31 in-engine portrait
 
-**Todo. Opened 2026-10-20 at the user's request** (a separate job that uses
+**Done (user-accepted 2026-12-11). Opened 2026-10-20 at the user's request** (a separate job that uses
 the in-engine icon to replace `psxrecomp.ico` and similar files). Depends on the locked D31 icon design
 (`research/artwork/d31-photon/ttk-recomp-icon.psd`, `icon-ingame-*.png`).
 
@@ -569,6 +569,40 @@ reads the host's `window_icon_path` (`recomp-ui/src/recomp_launcher.h`).
 small and large sizes, the Windows executable embeds it, the icon files are
 committed only as our own exports (no poster-derived art), and
 `scripts/ci/check_repo.py` passes.
+
+**Work log, 2026-12-11.**
+
+- Exports: `research/artwork/d32-icon/build_icons.py` (local, beside the
+  masters) builds the set from the D31 portrait. 128 and 256 px are the
+  full portrait (`icon-ingame-1024.png`); 48 and 64 px are the
+  head-and-shoulders crop of the 2026-11-24 proposal (`head-crop-460.png`,
+  64 px by the user's choice after review); 16, 24 and 32 px use the
+  tighter head crop (`head-crop-300.png`) so the face and sunglasses read in a
+  taskbar or title bar, with a light unsharp mask below 64 px.
+- `recomp/assets/psxrecomp.ico`: seven PNG-compressed entries (16, 24, 32,
+  48, 64, 128, 256; 229 KB, was 370 KB). `recomp/assets/psxrecomp.png`:
+  the 256 px portrait. File names kept, so `APP_ICON` in
+  `recomp/CMakeLists.txt` and the framework's PNG staging are unchanged; the
+  framework's own copy in the `recomp/psxrecomp` submodule is untouched.
+- `recomp/assets/psxrecomp.svg` removed: nothing in the build or runtime reads
+  it, and a raster portrait has no honest vector form.
+- No `.desktop` file or AppImage exists in the tree yet; the Linux desktop
+  entry comes with the Flatpak job (D24), which uses this icon.
+- README: the icon sits beside the title (`.github/readme/icon.png`, the
+  head-and-shoulders crop at 128 px drawn at 64), reviewed first as concept
+  12 of the D31 README artifact; the credits name the icon: our capture
+  composited with the public-domain "KaBoom" photo (U.S. Marine Corps).
+- Evidence: the D31 lab's frozen executable, run on a private Xvfb display
+  with the X11 video driver (private settings, cards and port 9381), sets
+  `_NET_WM_ICON` on the game window to 256x256; the pixels read back with
+  `xprop` match the new `psxrecomp.png` exactly (maximum difference 0), and
+  differ from the old pad icon. The launcher window reads the same file
+  (`psx_window_icon_path`, `main.cpp`). The new PNG is also in
+  `recomp/build-local/assets/`, where the next build stages it anyway.
+
+User accepted 2026-12-11. Done. The Windows executable's embedded icon is
+checked with the first Windows build (D24). The window icon is the single 256 px image, so the desktop scales it
+for small sizes; the head crops apply where the `.ico` is used (Windows).
 
 ### D33 - Review: Modernized by default, Vanilla behind a flag
 

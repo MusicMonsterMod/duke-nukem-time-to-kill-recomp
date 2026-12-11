@@ -490,6 +490,49 @@ next pass:
 - Shoot it with the level atlas (D61): put Duke at any spot to frame shots
   instead of working from savestates.
 
+**Concept 11 (2026-12-11): README rewritten, banner D chosen.** Reshoot in
+the current build with the D61 `goto` and free look, from a frozen copy of
+build-local under its own executable name, private settings and cards, port
+9381, SDL offscreen on the real GPU (1024x576 presents; GRAPHICS ULTRA,
+LIGHTING RELIT, HUD BORDERLESS). Lab scripts in
+`recomp/analysis/d31-readme/v11/` (`lab.py`, `cam.py` steers the Free Look
+offset to Duke's front, `portraits.py`, `tour.py`, `hero2.py`); masters,
+lettering and page builder in `research/artwork/d31-v11/`.
+
+- README: GitHub's standard light page, no dark styling. Banner, badges
+  (CI, platform Linux, disc SLUS-00583, recomp.board, PlayPorted), a one-line
+  pitch, "The story so far" (controls, first person, third-person camera, high
+  frame rates, the Polymorph renderer, lighting, traversal with crouching, the
+  Tab level map, our menus, the hidden levels and cut content, extras),
+  pictures (RELIT lava pit in first person, first and third person pairs, the
+  four outfits as headshots), the Vanilla/Modernized table, the Linux build
+  with an optional LTO+PGO section (the first release ships it; suited to
+  older hardware, same game and math), repository contents, credits and the
+  disclaimer. Windows is named as later work.
+- Banner: Duke fires toward the lens in the LA street at night (camera 2000,
+  shoulder left, free look 0.2 rad off his front); the muzzle flash lights the
+  pavement. Lettering in the level-title style (D43): TTK Big Italic, spacing
+  -1, drop shadow, tall game pixels (5x7 for RECOMPILED, 2x3 for the rest);
+  Gold (CLUT 225), Console steel for the name, Medium Italic in Stats beige
+  for the tagline. Options A-C (Anton and Black Ops One chisel treatments)
+  were reviewed in the concept artifact and set aside.
+- Asset rule narrowed (user decision 2026-12-11): README images may show the
+  game's own lettering and art as captured or composed images. The repository
+  still never tracks extracted asset files (font sheets, glyph data, disc
+  packs) or the official logo; the disclaimer and removal-on-request stay.
+  `scripts/ci/check_repo.py` limits `.github/readme/` to .jpg/.png/.gif/.svg under
+  400 KB.
+- Committed images: `.github/readme/` (12 files, about 1.2 MB): `banner.jpg`
+  1600x640, `social-preview.jpg` 1280x640 (to upload in the repository
+  settings), `light-lava.jpg`, `fp-1/2.jpg`, `tp-1/2.jpg` (1024x576) and
+  `duke-la/west/medieval/rome.jpg` (320x320), and `original-art.gif`
+  (764x222, 48 frames at 60 ms): eight original ammo counters (Crossbow,
+  Desert Eagle, Energy Weapon, Laser Gatling and Freezer animated; Shotgun,
+  RPG, Dynamite) over eight original item icons, at 4x.
+
+User accepted 2026-12-11. Done. Follow-ups outside the job: the social
+preview is uploaded in the repository settings by hand; D32 keeps the icon.
+
 ### D32 - Game icon from the D31 in-engine portrait
 
 **Todo. Opened 2026-10-20 at the user's request** (a separate job that uses

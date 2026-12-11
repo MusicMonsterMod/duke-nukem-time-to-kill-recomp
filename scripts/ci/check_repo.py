@@ -14,6 +14,8 @@ import check_spelling
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_BYTES = 2 * 1024 * 1024
+README_IMAGE_SUFFIXES = {".jpg", ".png", ".gif", ".svg"}
+README_IMAGE_MAX = 400 * 1024
 
 # Scan bytes so embedded paths in binary assets are covered too. Placeholder
 # forms such as ~/ and /home/<redacted>/ do not contain literal account names.
@@ -187,6 +189,10 @@ def main() -> int:
                 errors.append(f"user quote in {relative} (lines {shown}); write 'User accepted.' or paraphrase")
         if size > MAX_BYTES:
             errors.append(f"oversized blob ({size} bytes): {relative}")
+        # D31: README images are our own captures and compositions, small web
+        # images only (never extracted asset files such as font sheets).
+        if lowered.startswith(".github/readme/") and (suffix not in README_IMAGE_SUFFIXES or size > README_IMAGE_MAX):
+            errors.append(f"README image must be .jpg/.png/.gif/.svg under {README_IMAGE_MAX} bytes: {relative}")
         if suffix == ".json":
             try:
                 json.loads(path.read_text(encoding="utf-8"))

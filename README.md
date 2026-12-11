@@ -1,26 +1,110 @@
-# Duke Nukem: Time to Kill - native PC recompilation
+<p align="center">
+  <img src=".github/readme/banner.jpg" alt="Duke Nukem: Time to Kill - Recompiled. Duke fires in a Los Angeles street at night, captured in this build." width="100%">
+</p>
 
-[![CI](https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/actions/workflows/ci.yml/badge.svg)](https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/actions/workflows/ci.yml)
-[![Listed on recomp.board](https://img.shields.io/badge/recomp.board-listed-c8102e?labelColor=1a1a1a)](https://recomp.fyi/game/duke-nukem-time-to-kill-ps1)
-[![Listed on PlayPorted](https://playported.com/badge.svg)](https://playported.com/ports/961-duke-nukem-time-to-kill/)
+<p align="center">
+  <a href="https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/actions/workflows/ci.yml"><img src="https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/platform-Linux-2b7bb9" alt="Platform: Linux">
+  <img src="https://img.shields.io/badge/disc-SLUS--00583%20(USA)-555" alt="Disc: SLUS-00583 (USA)">
+  <a href="https://recomp.fyi/game/duke-nukem-time-to-kill-ps1"><img src="https://img.shields.io/badge/recomp.board-listed-c8102e?labelColor=1a1a1a" alt="Listed on recomp.board"></a>
+  <a href="https://playported.com/ports/961-duke-nukem-time-to-kill/"><img src="https://playported.com/badge.svg" alt="Listed on PlayPorted"></a>
+</p>
 
-Modernized play by default (WASD, mouse aim, and quality-of-life), with the faithful original game one flag away (`--vanilla`). **No retail game data is included.** You need your own USA SLUS-00583 disc. Europe/PAL (SLES-01515) is a different SKU and will not work.
+# Duke Nukem: Time to Kill - Recompiled
 
-- [Game manual](GAME_MANUAL.md) - controls and player-facing behavior
-- [Documentation index](documentation/README.md) - engineering notes and evidence
-- [Current status](documentation/00-status.md)
-- [Modernization jobs](MODERNIZATION_JOBS.md) - the canonical backlog; job descriptions and the session log are in [`jobs/`](jobs/)
-- [recomp.board listing](https://recomp.fyi/game/duke-nukem-time-to-kill-ps1) - our entry on the community board of who's recompiling what; it reads [`.recomp.json`](.recomp.json) daily
-- [PlayPorted listing](https://playported.com/ports/961-duke-nukem-time-to-kill/) - our page on PlayPorted, the port directory
+The 1998 PlayStation game, running natively on PC. The build turns **your own
+disc** into a PC program by static recompilation, then plays it with modern
+controls, a first-person view, high frame rates and new lighting. The original
+game is one flag away (`--vanilla`) and plays exactly as it did.
 
-The implementation is tracked under **[recomp/](recomp/)**: title source,
-controls, renderer integration, runtime patches, build tools and tests. Pinned
-upstream framework/UI sources are Git submodules. Our framework modifications
-are included in the complete tracked patch, applied automatically by the build.
-No ROM, generated game code, compiled game, player save or extracted retail art
-is distributed.
+**No game data is included.** You need your own USA disc, SLUS-00583.
+Europe/PAL (SLES-01515) is a different release and will not work.
+
+[Game manual](GAME_MANUAL.md) | [Status](documentation/00-status.md) | [Job board](MODERNIZATION_JOBS.md) | [Documentation](documentation/README.md)
+
+## The story so far
+
+The project started on September 27, 2026 with one goal: Time to Kill on a PC,
+built from the disc, without emulating it. The first level ran within days.
+Since then:
+
+- **Modern controls.** WASD moves Duke relative to the camera, the mouse turns
+  the camera, and aiming is independent of both. Full controller support. Run
+  mode on Caps Lock, Duke 3D-style weapon and item keys, a quick kick, an
+  inventory switcher.
+- **First person.** A complete eye view with Duke's own arms and legs, weapons
+  framed to the crosshair, hands that reach for switches, ladders and ledges,
+  and first-person swimming, climbing and jetpack flight.
+- **A new third-person camera.** An orbiting camera that stays out of walls,
+  shoulder and distance options, free look on the middle mouse button.
+- **High frame rates.** The game still thinks at its own pace, but the picture
+  is redrawn for every display refresh, up to 240 a second, with the newest
+  mouse look in every frame.
+- **Polymorph, our own renderer.** Every wall, prop and character goes through
+  one geometry path at every distance, the PC decides what is in view for a
+  longer draw distance, and frames nobody sees are never drawn. It switches
+  live with the original's renderer, mid-level, from the options.
+- **Lighting.** ENHANCED and RELIT lighting: street lamps, fire, lava, muzzle
+  flashes and explosions light the level, with live shadows and glows.
+- **Traversal.** Mantling, crouching, modern ladders, swimming at your own
+  pace, wall backflips, and a jetpack that flies like Duke 3D's.
+- **A level map on Tab.** A Duke 3D-style automap, new to Time to Kill: lines
+  over the view, or the full textured map. It shows rooms above and below
+  story by story, fills in as you explore, and zooms on - and =.
+- **Menus of our own.** Title, pause, options, death and statistics pages,
+  redrawn by the port and answering at once.
+- **Things the disc was hiding.** A level atlas mapped every room of every
+  level. It turned up 132 unused voice lines, a Commando Duke, and four hidden
+  levels, now playable with modern controls.
+- **Extras.** Duke 3D-style security monitors, the classic
+  cheats, a console with level select and item spawning, and a playable saloon
+  piano.
+
+More than 700 jobs are finished. The [job board](MODERNIZATION_JOBS.md) has
+every one, with what was done and how it was checked.
+
+## In pictures
+
+All images are captured from this build, at 1024x576.
+
+<p align="center"><img src=".github/readme/light-lava.jpg" alt="First person in the GOLD AND GUNS mine: the lava pit lights the walls and ceiling"></p>
+<p align="center"><em>RELIT lighting in first person: the lava pit lights the mine in GOLD AND GUNS.</em></p>
+
+| First person | Third person |
+| --- | --- |
+| ![First person: Los Angeles at night, the street lamps lit](.github/readme/fp-1.jpg) | ![Third person: Duke in the Rome arena under fire](.github/readme/tp-1.jpg) |
+| ![First person: a temple in Ancient Rome](.github/readme/fp-2.jpg) | ![Third person: an Old West street at sunset](.github/readme/tp-2.jpg) |
+
+### Four eras, four outfits
+
+| Los Angeles | The Old West | Medieval | Ancient Rome |
+| :---: | :---: | :---: | :---: |
+| ![Duke in Los Angeles](.github/readme/duke-la.jpg) | ![Duke in the Old West](.github/readme/duke-west.jpg) | ![Duke in the Middle Ages](.github/readme/duke-medieval.jpg) | ![Duke in Ancient Rome](.github/readme/duke-rome.jpg) |
+
+### Original art
+
+Drawn for this project in Time to Kill's style: ammo counters, animated for
+the Crossbow, Desert Eagle, Energy Weapon, Laser Gatling and Freezer, and
+mission-item and gadget icons.
+
+<p align="center"><img src=".github/readme/original-art.gif" alt="Ammo counters for the Crossbow, Desert Eagle, Shotgun, Energy Weapon, Laser Gatling, Freezer, RPG and Dynamite, above an energy crystal, three Family Jewels, the skeleton key, a keycard, the medkit and the invincibility icon"></p>
+
+## Vanilla or Modernized
+
+Modernized is the default. Vanilla is the original game, for one launch, with
+`run.py --vanilla`.
+
+| | Vanilla | Modernized |
+| --- | --- | --- |
+| Controls | The original PlayStation layout | WASD, mouse camera and independent aiming; full controller support |
+| View | The original third-person camera | Third person, or first person with Duke's own arms and legs |
+| Display | 4:3, about 30 pictures a second | Widescreen up to 21:9, up to 4x resolution, a new picture every display refresh up to 240 |
+| Graphics | The original look | GRAPHICS picks SIMPLE to ULTRA for your graphics card; ENHANCED or RELIT lighting; longer draw distance |
+| Extras | None | Duke 3D-style keys, mantling, quick kick, level map, console |
 
 ## Build and play (Linux)
+
+Linux is the tested platform. Windows comes later.
 
 ```bash
 git clone --recurse-submodules https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp.git
@@ -29,32 +113,51 @@ python3 -m venv .venv
 .venv/bin/pip install -r recomp/requirements-local.txt
 ```
 
-Install the compiler/CMake and graphics development prerequisites described in
-[build instructions](documentation/04-build-and-run.md). Put your owned USA
-SLUS-00583 dump in `game/` (a subfolder is fine): `.cue`/`.bin`, CloneCD
-`.img`/`.ccd`/`.sub`, or a raw MODE2/2352 image. **Everything in game/ except
-README.md is gitignored.** Then:
+Install the compiler, CMake and graphics prerequisites from the
+[build instructions](documentation/04-build-and-run.md). Put your USA
+SLUS-00583 dump in `game/` (`.cue`/`.bin`, CloneCD `.img`/`.ccd`/`.sub`, or a
+raw MODE2/2352 image; everything in `game/` except its README is ignored by
+Git). Then:
 
 ```bash
 .venv/bin/python recomp/tools/local/build.py --jobs 4
 python3 recomp/tools/local/run.py
 ```
 
-The game starts in Modernized. For the accepted quality target, use
-`python3 recomp/tools/local/run.py --frame-rate 120` (options save your
-preferences). `run.py --vanilla` plays the original game for one launch.
+The game starts in Modernized; `run.py --vanilla` plays the original for one
+launch. The [manual](GAME_MANUAL.md) covers controls and options. For an
+existing clone, run `git submodule update --init --recursive` first.
 
-For an existing clone, run `git submodule update --init --recursive` first.
-Builds generate the game code locally from your disc. Research, generated code,
-build outputs, personal settings, captures and saves remain ignored. Fonts and
-HUD icons are extracted from your disc during the build; no Duke Nukem 3D art is
-used (see the build notes).
-Linux is the validated platform; Windows execution remains unverified.
+### Optional: the optimized build
 
-**D17A and D17B are accepted.** 120 FPS is the primary quality/regression target;
-180 FPS+ remains excellent high-refresh support, 240 FPS+ robustness/compatibility,
-and Unlimited stress/debug. There is no 120 FPS ceiling. See the
-[accepted baseline and remaining focused bugs](documentation/86-d17-acceptance-and-regression-baseline.md).
+`build.py` makes the normal build, which is quick to rebuild. For the fastest
+game, build it again with link-time and profile-guided optimization (LTO+PGO)
+and install that executable. It is the one to use on older hardware: it is
+how the game is played on an older laptop and on a low-power PC with integrated
+graphics. It makes no compromise: the same game, features and settings, built
+from the same source with the same math; only the speed changes. **The first
+release will ship this build.**
+
+```bash
+.venv/bin/python recomp/tools/local/optimized_build.py pgo
+.venv/bin/python recomp/tools/local/optimized_build.py install --from pgo
+```
+
+`pgo` builds an instrumented game, plays it through a training route by itself
+and rebuilds from what it measured (about 75 minutes the first time; `use`
+rebuilds from the last training in about 9). Play it with the same `run.py`,
+which prints which build it launches. `optimized_build.py install --restore`
+puts the normal build back. Details in the
+[build notes](documentation/554-d23ah-lto-pgo-build.md).
+
+## What is in this repository
+
+The port's own source is under [recomp/](recomp/): the title code, controls,
+renderer work, patches, build tools and tests. The PSXRecomp framework and the
+shared UI are pinned submodules; our framework changes live in one tracked
+patch that the build applies. The build generates the game code from your disc
+on your machine. No disc image, generated code, compiled game, save or
+extracted art is distributed.
 
 ## Credits
 
@@ -66,19 +169,17 @@ and Unlimited stress/debug. There is no 120 FPS ceiling. See the
   listed in its
   [THIRD_PARTY_ATTRIBUTION.md](https://github.com/RetroPortingToolKit/psxrecomp/blob/main/THIRD_PARTY_ATTRIBUTION.md).
 - **[Alexbeav's PS1 Recomps](https://github.com/alexbeavs-ps1-ports/psxrecomp-ports)**
-  by Alexbeav (Alexandros Mandravillis): the PS1 recompilation ports and build kits
+  by Alexbeav: the PS1 recompilation ports and build kits
   this project follows. Our `recomp/psxrecomp` submodule is pinned from Alexbeav's
   PSXRecomp fork ([Alexbeav/psxrecomp](https://github.com/Alexbeav/psxrecomp)).
 - **[recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui)**, the shared
   launcher and in-game UI, by RetroPortingToolkit (MIT), pinned as `recomp/recomp-ui`.
 - **[3x5 Microfont](https://github.com/nimaid/microfont)** by nimaid (CC0 1.0):
-  the Modernized inventory switcher digits. It is kept with its license in
-  `recomp/assets/ui/fonts/microfont/`.
-- **Original UI art** by MusicMonsterMod: 17 distinct designs covering the
-  inventory selection frame, crosshair, mission-item icons (keys/keycards,
-  three energy crystals, notes/paper and Family Jewel), medkit, steroids,
-  invincibility, invisibility, Double Duke, challenge-item icon and used-item
-  tick. [UI art inventory](recomp/assets/ui/README.md).
+  the Modernized inventory switcher digits.
+- **Original UI art** by MusicMonsterMod, including the inventory frame,
+  crosshair, mission-item icons, medkit, steroids, invincibility,
+  invisibility, Double Duke, the challenge-item icon and the used-item tick.
+  [UI art inventory](recomp/assets/ui/README.md).
 - **Custom Bio Mask first-person mesh** by MusicMonsterMod.
 - **Piano interpolation of "Grabbag" by Lee Jackson**, performed by
   MusicMonsterMod, for the playable saloon piano.
@@ -87,8 +188,18 @@ and Unlimited stress/debug. There is no 120 FPS ceiling. See the
 - **Night-vision audio**: adapted from [Old camera flash](https://pixabay.com/sound-effects/technology-old-camera-flash-6800/)
   by **MichelleGrobler** (Freesound), distributed through **freesound_community**
   on Pixabay under the Pixabay Content License.
-  [Audio source, license and processing notes](recomp/assets/audio/README.md).
+  [Audio notes](recomp/assets/audio/README.md).
+- **README images**: captured from this build. The banner lettering is set in
+  Time to Kill's own Big and Medium Italic fonts, in the game's gold and this
+  project's Console steel and Stats beige colors.
 
 Third-party licenses remain applicable: the title scaffold has its license in
-`recomp/LICENSE`; framework/UI dependencies retain their own licenses. The
+`recomp/LICENSE`; framework and UI dependencies keep their own licenses. The
 root MIT notice does not relicense those dependencies.
+
+## Disclaimer
+
+An unofficial fan project, not affiliated with or endorsed by Gearbox, 3D
+Realms, n-Space, GT Interactive or Sony. Duke Nukem and Time to Kill are
+trademarks of their owners. The screenshots show the game running in this
+port; any image will be removed at a rights holder's request.

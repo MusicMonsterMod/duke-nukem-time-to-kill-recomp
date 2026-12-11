@@ -1,3 +1,15 @@
+## 2026-12-11 - Closed out: D31 (README concept 11)
+
+User accepted. Done. The README is rewritten on GitHub's standard light page:
+"The story so far", new captures from the current build (RELIT lava pit,
+first and third person, the four outfits as headshots), an animated strip of
+the project's original ammo and item art, the Vanilla/Modernized table and an
+optional LTO+PGO build section. Banner D: Duke firing in the LA street at
+night, lettered in the level-title style (TTK Big Italic, Gold, Console steel,
+Stats beige). README images may show the game's lettering as composed
+images; extracted asset files and the official logo stay out, and
+`scripts/ci/check_repo.py` limits `.github/readme/` to small web images.
+
 ## 2026-12-10 - Closed out: D08A59 (thrown rounds tumble)
 
 User accepted. Done. Modernized pipe bombs, Dynamite and the Holy Hand Grenade tumble end over end along the throw; pipe bombs and Dynamite come to rest lying at their own heading on the floor's slope, the grenade rights itself and rocks to rest upright. Presentation only (the draw's matrix copy), floor guard, blended at high refresh. Vanilla unchanged. [Note 632](632-d08a59-thrown-tumble.md).

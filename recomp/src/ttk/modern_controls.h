@@ -199,6 +199,7 @@ void replay_beam_roots();
 // Y down) and yaw (radians, right); eye = first person (Duke's own draw keeps
 // the steady camera).
 void earthquake_compose();
+void earthquake_hold(int slot,bool save);   // D23BA: the view check's second run
 bool earthquake_image(double& dy,double& yaw,bool& eye);
 const char* earthquake_json();
 // frame_replay.cpp: Duke's own draw in first person sees the steady camera,

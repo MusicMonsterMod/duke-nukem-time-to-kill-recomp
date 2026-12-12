@@ -247,7 +247,39 @@ constexpr int max_parts=480;   // 384 particles and the 96 pool records (D23AX)
 // (kind 15) have their own redraw animation (D49C) and model rounds their
 // transforms (D08A58).
 constexpr uint32_t pool_lo=0x800da978u, round_mark=0x80000000u;
+// D23BA: the step gate. A pose, joint or particle that moves more than 1536
+// units in one update is taken for a teleport, a respawn or a reused record
+// and keeps its update position. A projectile pool round is known by its
+// record and allocator generation in both updates, so reuse cannot pass for
+// motion: rounds blend up to round_gate. Shot and bullet rounds fly about
+// 3000 units an update, streaks 2000 (measured, note 641); below the gate
+// they stepped at the game rate in every redraw.
+constexpr long step_gate=1536, round_gate=8192;
 bool round_blend=false;
+// D23BA (developer, DNTTK_ROUND_COUNT=1): redraws that placed a sprite or
+// streak round, by kind: at an in-between position (moved) or at the
+// update's own (held). The redraw workers are forked processes: each prints
+// its running counts every 16 placements of a kind.
+uint64_t round_moved[64],round_held[64];
+void round_blend_count(unsigned kind,bool moved) {
+    static const bool on=std::getenv("DNTTK_ROUND_COUNT")!=nullptr;
+    if(!on || kind>=64) return;
+    ++(moved?round_moved:round_held)[kind];
+    if((round_moved[kind]+round_held[kind])%16==0)
+        std::fprintf(stderr,"[round blend] worker %d kind %u: %llu redraws in between, %llu at the update's position\n",(int)getpid(),kind,
+            (unsigned long long)round_moved[kind],(unsigned long long)round_held[kind]);
+}
+// D23BA (developer, DNTTK_ROUND_COUNT=1): model-round transforms blended by
+// generation, and how many of them the 1536 step gate alone would have kept
+// at the update's position (main process; printed every 256).
+void round_xf_count(bool past_step_gate) {
+    static const bool on=std::getenv("DNTTK_ROUND_COUNT")!=nullptr;
+    static uint64_t n=0,past=0;
+    if(!on) return;
+    ++n; past+=past_step_gate;
+    if(n%256==0) std::fprintf(stderr,"[round blend] model round transforms blended %llu, %llu of them past the 1536 step gate\n",
+        (unsigned long long)n,(unsigned long long)past);
+}
 bool sprite_round(uint32_t rec) {
     const uint32_t kind=psx_mod_read_byte(rec+0x30);
     if(kind==15 || kind>=0x25) return false;
@@ -724,7 +756,11 @@ uint32_t append_xf(const Frame& a,const Frame& b,double alpha,uint8_t* out,uint3
         for(int k=0;k<n && ok;++k) {
             const Mat& m0=a.xf[i+k].m; const Mat& m1=b.xf[j+k].m;
             long tx=(long)m1.t[0]-m0.t[0],ty=(long)m1.t[1]-m0.t[1],tz=(long)m1.t[2]-m0.t[2];
-            if(tx*tx+ty*ty+tz*tz>(long)1536*1536) {ok=false;break;}
+            const uint16_t ga=a.xf[i+k].pad,gb=b.xf[j+k].pad;
+            if(ga!=gb) {ok=false;break;}   // D23BA: another round in the same record
+            const long gate=ga ? round_gate : step_gate;
+            if(tx*tx+ty*ty+tz*tz>gate*gate) {ok=false;break;}
+            if(ga) round_xf_count(tx*tx+ty*ty+tz*tz>step_gate*step_gate);
             blend[k]=a.xf[i+k];
             if(!blend_joint(m0.m,a.xf_dec[i+k],m1.m,b.xf_dec[j+k],ar,blend[k].m.m)) {ok=false;break;}
             for(int c=0;c<3;++c) blend[k].m.t[c]=lerp_x(m0.t[c],m1.t[c],alpha,jz>=0?&z->xf[jz+k].m.t[c]:nullptr);
@@ -761,7 +797,8 @@ uint32_t append_parts(const InterpState& a,const InterpState& b,double alpha,uin
             if(it==in_b.end()) continue;
             const PartPose& y=b.part[it->second];
             const long dx=(long)y.pos[0]-x.pos[0],dy=(long)y.pos[1]-x.pos[1],dz=(long)y.pos[2]-x.pos[2];
-            if(dx*dx+dy*dy+dz*dz>(long)1536*1536) continue;
+            const long gate=(x.gen&round_mark) ? round_gate : step_gate;   // D23BA: rounds by generation
+            if(dx*dx+dy*dy+dz*dz>gate*gate) continue;
             const auto iz=in_z.find(key);
             const PartPose* w=iz==in_z.end() ? nullptr : &z->part[iz->second];
             PartPose o=x;
@@ -2153,7 +2190,9 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
             PartPose o; std::memcpy(&o,(const uint8_t*)params+parts_at+i*sizeof(PartPose),sizeof o);
             if(!ram_ok(o.rec,0x50)) continue;
             if(o.gen&round_mark) {   // D23AX: a sprite round's position
-                for(int k=0;k<3;++k) psx_mod_write_word(o.rec+4+4*k,(uint32_t)o.pos[k]);
+                bool moved=false;
+                for(int k=0;k<3;++k) {moved|=(int32_t)psx_mod_read_word(o.rec+4+4*k)!=o.pos[k];psx_mod_write_word(o.rec+4+4*k,(uint32_t)o.pos[k]);}
+                round_blend_count(psx_mod_read_byte(o.rec+0x30),moved);   // D23BA developer count
                 continue;
             }
             for(int k=0;k<3;++k) psx_mod_write_word(o.rec+0x10+4*k,(uint32_t)o.pos[k]);
@@ -3103,7 +3142,10 @@ void transform_load(CPUState* cpu,uint32_t) {
         if(!rec_frame || rec_frame->xf_done || rec_frame->nxf>=Frame::max_xf) return;
         if(!(m>=0x80010000u && m+0x20u<=0x80200000u) && !((m&0x1fffffffu)>=0x1f000000u)) return;
         rec_frame->xf_dec[rec_frame->nxf].state=0;
-        rec_frame->xf[rec_frame->nxf++]={key,seq,0,read_mat(m)};
+        // D23BA: a pool round's transform carries its allocator generation
+        // (D23AX), so the blend knows the same round in both updates.
+        const uint32_t g=key==round ? round_generation(round) : 0u;
+        rec_frame->xf[rec_frame->nxf++]={key,seq,(uint16_t)(g ? (g&0x7fffu)|0x8000u : 0u),read_mat(m)};
         static const bool xf_trace=std::getenv("DNTTK_XF_TRACE")!=nullptr;   // developer trace (D08A58)
         if(xf_trace) {const Mat q=read_mat(m);std::fprintf(stderr,"[xf] s=%llu obj=%08x seq=%u ra=%08x t=%d,%d,%d\n",(unsigned long long)rec_frame->serial,key,seq,sky_ra,q.t[0],q.t[1],q.t[2]);}
         return;
@@ -3154,6 +3196,17 @@ void composition_end(CPUState* cpu,uint32_t) {
 }
 } // namespace
 uint64_t replay_blended_parts() {return blended_parts;}   // D23AS (debris report)
+// D23BA developer: the view check runs the composition twice from one state;
+// its entry hook (composition_entry) steps the earthquake each time. The
+// countdown, the image's offset and the live quake camera are saved before
+// the first run and put back before the second (slot 0), and the first run's
+// result is put back after it (slot 1), so both runs see the same tic.
+void view_check_quake_hold(int slot,bool save) {
+    static QuakeCamera cam[2];
+    if(slot<0 || slot>1) return;
+    if(save) cam[slot]=quake_cam; else quake_cam=cam[slot];
+    earthquake_hold(slot,save);
+}
 // D14H: Duke's own actor draw in a late first-person redraw uses the body
 // camera; every other draw (world, reflection, other actors) the late one.
 void replay_quake_camera(bool duke) {

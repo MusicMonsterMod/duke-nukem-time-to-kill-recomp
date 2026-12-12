@@ -52,6 +52,7 @@
 #include <cmath>
 #include <utility>
 #include <chrono>
+#include <thread>
 #include <vector>
 #include <unordered_map>
 #include <algorithm>
@@ -71,6 +72,7 @@ extern uint8_t* g_psx_ram;
 }
 
 namespace ttk {
+void view_check_quake_hold(int slot,bool save);   // D23BA (frame_replay.cpp), the view check
 namespace {
 
 using u32=uint32_t;
@@ -1082,6 +1084,8 @@ void view_clock_activate() {
     if(const char* k=std::getenv("DNTTK_VIEW_AUDIT_FN")) viewclk::audit_fn=(u32)std::strtoul(k,nullptr,16);
     viewclk::audit_file=std::getenv("DNTTK_VIEW_AUDIT_FILE");
     if(const char* k=std::getenv("DNTTK_VIEW_CHECK")) viewclk::check_every=std::max(0,std::atoi(k));
+    viewclk::check_trace=viewclk::check_every && std::getenv("DNTTK_VIEW_CHECK_TRACE");
+    viewclk::check_same=viewclk::check_every && std::getenv("DNTTK_VIEW_CHECK_SAME");
     const char* t=std::getenv("DNTTK_VIEW_CLOCK");
     viewclk::on=!(t && t[0]=='0' && !t[1]);
     if(viewclk::audit_left && viewclk::audit_fn!=0x80026164u

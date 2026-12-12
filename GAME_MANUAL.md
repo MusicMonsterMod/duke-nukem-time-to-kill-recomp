@@ -299,7 +299,9 @@ frames, so turning and movement look smoother. Each refresh of your display
 gets its own picture where the PC keeps up (at 120 Hz, three in-between
 pictures per game frame). This uses spare CPU cores (Linux); at very high rates
 the busiest scenes get fewer in-between pictures and repeat one now and then.
-Particles, flashes and the HUD still update 30 times a second.
+Debris, fireballs, energy blasts and even the fastest tracer streaks fly
+part-way too. Flashes, the flicker of animated sprites and the HUD still
+update 30 times a second.
 
 The title screen, the demo behind PRESS START and the main menu are smooth
 too. The original game updates them only 10 times a second; above 60 they get

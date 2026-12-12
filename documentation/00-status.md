@@ -1,3 +1,24 @@
+## 2026-12-12 - Closed out: D23BA (the second search)
+
+User accepted. Done: D23BA (note 641): the D23AW check's drawing difference
+traced to the check stepping the earthquake (check fixed), fast pool rounds
+blended by allocator generation (kind 27 streaks 0 -> 98% in between), and
+the sweep of bosses, challenge stages and two hidden levels clean.
+
+## 2026-12-12 - D23BA: the second search (Needs playtest)
+
+[D23BA](../jobs/campaign-performance.md#d23ba---search-and-destroy-the-remaining-struggle-points)
+(note [641](641-d23ba-second-search.md)). The D23AW check's drawing difference was the check itself: its
+second run stepped the D44A earthquake (PIG FACTORY's robot turrets); the
+check now holds the earthquake state and only packet placement remains.
+Sprite and streak rounds counted in the redraws: kinds 20 and 35 blend; kind
+27 streaks (2000 units an update) never did, refused by the 1536-unit step
+gate. Pool rounds known by record and allocator generation now blend up to
+8192 units (kind 27: 0 -> 98% of redraws in between). Sweep of the bosses,
+challenge stages and two hidden levels: at most 57% of the budget, no slow
+update, nothing cosmetic billed. Field laptop and TV PC not measured (desktop
+pass by the user's choice). Needs the user's playtest at 180 Hz.
+
 ## 2026-12-11 - Closed out: D23AV-D23AZ; filed D23BA-D23BC
 
 User accepted. Done: D23AV (casings and rocket smoke off the clock), D23AW

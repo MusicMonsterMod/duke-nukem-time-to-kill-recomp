@@ -209,6 +209,15 @@ void earthquake_compose() {
     if(earthquake_trace())std::fprintf(stderr,"[TTK quake] image tic %u dy %+.0f yaw %.2f%s field %llu\n",t,quake_view.dy,quake_view.yaw*360/tau,
         quake_view.eye?" eye":"",(unsigned long long)input_host_frame());
 }
+// D23BA developer: the view check (DNTTK_VIEW_CHECK, view_clock.inc) runs a
+// composition twice from one state; the second run must start from the same
+// countdown and offset, not the next tic. Two slots, saved and put back.
+void earthquake_hold(int slot,bool save) {
+    static QuakeView view[2];static double left[2];static bool shown[2];
+    if(slot<0 || slot>1) return;
+    if(save) {view[slot]=quake_view;left[slot]=quake_left;shown[slot]=quake_shown;}
+    else {quake_view=view[slot];quake_left=left[slot];quake_shown=shown[slot];}
+}
 bool earthquake_image(double& dy,double& yaw,bool& eye) {
     dy=quake_view.dy;yaw=quake_view.yaw;eye=quake_view.eye;
     return quake_view.on;

@@ -158,6 +158,67 @@ int audited(CPUState* c,u32 address) {
 int check_every=0;uint64_t checks=0,check_diffs=0,check_kernel=0,check_links=0;
 std::map<u32,uint64_t>* view_check_hist() {static std::map<u32,uint64_t> h;return &h;}
 void report_check();
+// Developer (DNTTK_VIEW_CHECK_TRACE=1, with DNTTK_VIEW_CHECK, D23BA): both
+// runs of a check record every guest load (address, width, the RAM value
+// read, the return-address register); when the drawn result differs, the
+// first load whose address or value differs between the runs is reported:
+// the input the composition read that changed with timing.
+bool check_trace=false;
+// DNTTK_VIEW_CHECK_SAME=1 (control): the second run is billed too, so any
+// difference comes from running the composition twice in one update (host
+// state its hooks keep), not from the span.
+bool check_same=false;
+struct Ld {u32 a,v,ra,sz;};
+std::vector<Ld> tr_run[2];int tr_which=-1;CPUState* tr_cpu=nullptr;
+std::thread::id tr_thread;   // the redraw workers run guest code on their own threads: only this one counts
+void trace_hook(uint32_t addr,uint32_t size,int write) {
+    if(write || tr_which<0 || std::this_thread::get_id()!=tr_thread) return;
+    std::vector<Ld>& t=tr_run[tr_which];
+    if(t.size()>=(1u<<24)) return;
+    u32 v=0;const u32 p=addr&0x1fffffffu;
+    if(p<0x800000u) for(u32 k=0;k<size && k<4;++k) v|=(u32)g_psx_ram[(p+k)&0x1fffffu]<<(8*k);
+    t.push_back({addr,v,tr_cpu?tr_cpu->gpr[RA]:0u,size});
+}
+void trace_begin(CPUState* c,int which) {
+    if(!check_trace) return;
+    tr_run[which].clear();tr_which=which;tr_cpu=c;tr_thread=std::this_thread::get_id();psx_mem_audit_set(trace_hook);
+}
+void trace_end() {if(check_trace && tr_which>=0) {psx_mem_audit_set(nullptr);tr_which=-1;}}
+void trace_report(uint64_t check) {
+    if(!check_trace) return;
+    const std::vector<Ld>& a=tr_run[0];const std::vector<Ld>& b=tr_run[1];
+    const size_t n=std::min(a.size(),b.size());size_t i=0;
+    while(i<n && a[i].a==b[i].a && a[i].v==b[i].v) ++i;
+    if(i==n && a.size()==b.size()) {std::fprintf(stderr,"[view trace] check %llu: %zu loads, the same in both runs\n",(unsigned long long)check,n);return;}
+    std::fprintf(stderr,"[view trace] check %llu: billed %zu loads, span %zu; first difference at load %zu\n",
+        (unsigned long long)check,a.size(),b.size(),i);
+    for(size_t k=i>3?i-3:0;k<i+6 && k<std::max(a.size(),b.size());++k) {
+        std::fprintf(stderr,"[view trace]   %zu%s",k,k==i?" *":"  ");
+        if(k<a.size()) std::fprintf(stderr," billed %08X/%u=%08X ra %08X",a[k].a,a[k].sz,a[k].v,a[k].ra); else std::fprintf(stderr," billed -");
+        if(k<b.size()) std::fprintf(stderr," | span %08X/%u=%08X ra %08X\n",b[k].a,b[k].sz,b[k].v,b[k].ra); else std::fprintf(stderr," | span -\n");
+    }
+    // Order-independent: the n-th load of each RAM address in one run against
+    // the n-th in the other; mismatches listed by when the billed run made
+    // them (values the composition itself rewrote count too).
+    {
+        std::unordered_map<u32,std::vector<size_t>> oa,ob;
+        for(size_t k=0;k<a.size();++k) if((a[k].a&0x1fffffffu)<0x800000u) oa[a[k].a].push_back(k);
+        for(size_t k=0;k<b.size();++k) if((b[k].a&0x1fffffffu)<0x800000u) ob[b[k].a].push_back(k);
+        std::vector<std::pair<size_t,size_t>> d;   // (billed index, second index)
+        for(auto& kv:oa) {auto it=ob.find(kv.first);if(it==ob.end()) continue;
+            const size_t m=std::min(kv.second.size(),it->second.size());
+            for(size_t q=0;q<m;++q) if(a[kv.second[q]].v!=b[it->second[q]].v) {d.push_back({kv.second[q],it->second[q]});break;}}
+        std::sort(d.begin(),d.end());
+        for(size_t q=0;q<d.size() && q<24;++q) {const Ld& x=a[d[q].first];const Ld& y=b[d[q].second];
+            std::fprintf(stderr,"[view trace]   read differs: %08X/%u billed %08X (load %zu ra %08X) second %08X (load %zu ra %08X)\n",
+                x.a,x.sz,x.v,d[q].first,x.ra,y.v,d[q].second,y.ra);}
+        std::fprintf(stderr,"[view trace]   %zu addresses read with a different value\n",d.size());
+    }
+    // Distinct addresses whose first loaded value differs (same address, same position).
+    unsigned shown=0;std::set<u32> seen;
+    for(size_t k=i;k<n && shown<12;++k) if(a[k].a==b[k].a && a[k].v!=b[k].v && seen.insert(a[k].a).second) {
+        ++shown;std::fprintf(stderr,"[view trace]   value differs at load %zu: %08X billed %08X span %08X ra %08X\n",k,a[k].a,a[k].v,b[k].v,a[k].ra);}
+}
 void run_span(CPUState* c,u32 ret) {
     psx_cycles_free_begin();debris::free_open=true;
     psx_dispatch_call(c,0x80026164u,ret);
@@ -172,16 +233,24 @@ void comp_checked(CPUState* c,u32 ret) {
     // (near_clip.cpp): the second run starts at the same cursor, and the
     // billed run's cursor is kept afterward.
     const uint32_t cur0=ttk::near_clip_packet_cursor();
+    view_check_quake_hold(0,true);   // D23BA: the second run sees the same earthquake tic
+    trace_begin(c,0);
     psx_dispatch_call(c,0x80026164u,ret);
+    trace_end();
+    view_check_quake_hold(1,true);
     const CPUState c1=*c;
     const uint32_t cur1=ttk::near_clip_packet_cursor();
     take(orig);
     put(before);ttk::near_clip_set_packet_cursor(cur0);
     std::memcpy(c->gpr,c0.gpr,sizeof c->gpr);c->hi=c0.hi;c->lo=c0.lo;
     std::memcpy(c->gte_data,c0.gte_data,sizeof c->gte_data);std::memcpy(c->gte_ctrl,c0.gte_ctrl,sizeof c->gte_ctrl);
-    run_span(c,ret);
+    view_check_quake_hold(0,false);
+    trace_begin(c,1);
+    if(check_same) psx_dispatch_call(c,0x80026164u,ret);   // control: billed twice
+    else run_span(c,ret);
+    trace_end();
     take(mine);
-    char what[200]="";unsigned words=0,kernel=0,links=0;
+    char what[200]="";unsigned words=0,kernel=0,links=0,drawn=0;
     for(int i=1;i<32;++i) if(i!=26 && i!=27 && c->gpr[i]!=c1.gpr[i] && !*what) std::snprintf(what,sizeof what,"gpr %d %08X vs %08X",i,c->gpr[i],c1.gpr[i]);
     std::map<u32,uint64_t>& hist=*view_check_hist();   // differing words over all checks, in 64-byte blocks
     for(u32 i=0;i<0x200000u;i+=4) if(std::memcmp(&mine.ram[i],&orig.ram[i],4)) {
@@ -196,6 +265,7 @@ void comp_checked(CPUState* c,u32 ret) {
         {   // Detail outside the interrupt-driven words D23AS recorded.
             const u32 a=0x80000000u+i;static int shown=0;
             const bool irq=(a>=0x800c78c0u && a<0x800c7900u) || a==0x800c79d8u || a==0x800e2328u || a==0x800d1610u || a==0x800e20b8u;
+            if(!irq) ++drawn;
             if(!irq && shown<40) {++shown;u32 x,y;std::memcpy(&x,&mine.ram[i],4);std::memcpy(&y,&orig.ram[i],4);
                 std::fprintf(stderr,"[view check]   word %08X span %08X billed %08X (sp %08X, check %llu)\n",a,x,y,c0.gpr[29],(unsigned long long)checks);}
         }
@@ -206,8 +276,9 @@ void comp_checked(CPUState* c,u32 ret) {
     for(size_t i=0;i<mine.pool.size() && i<orig.pool.size();++i) if(mine.pool[i]!=orig.pool[i]) {++words;if(!*what) std::snprintf(what,sizeof what,"enemy pool word %zu",i);}
     if(kernel) ++check_kernel;
     if(links) ++check_links;
-    if(*what) {++check_diffs;std::fprintf(stderr,"[view check] composition %llu differs: %s (%u words)\n",(unsigned long long)checks,what,words);}
-    put(orig);ttk::near_clip_set_packet_cursor(cur1);
+    if(*what) {++check_diffs;std::fprintf(stderr,"[view check] composition %llu differs: %s (%u words, %u outside the interrupt words)\n",(unsigned long long)checks,what,words,drawn);}
+    if(drawn || (check_trace && std::getenv("DNTTK_VIEW_CHECK_TRACE_ALL"))) trace_report(checks);
+    put(orig);ttk::near_clip_set_packet_cursor(cur1);view_check_quake_hold(1,false);
     if(checks%100==0) report_check();
     std::memcpy(c->gpr,c1.gpr,sizeof c->gpr);c->hi=c1.hi;c->lo=c1.lo;
     std::memcpy(c->gte_data,c1.gte_data,sizeof c->gte_data);std::memcpy(c->gte_ctrl,c1.gte_ctrl,sizeof c->gte_ctrl);

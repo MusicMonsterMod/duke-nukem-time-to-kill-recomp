@@ -5818,7 +5818,7 @@ Work log, 2026-12-11 (note
 
 ### D23BA - Search and destroy the remaining struggle points
 
-**Status: Todo (filed 2026-12-11). Dependencies: D23AZ.**
+**Status: Done (user-accepted 2026-12-12). Dependencies: D23AZ.** [Note 641](../documentation/641-d23ba-second-search.md).
 
 The second pass of the D23AU search after D23AV-D23AZ (notes 636-640). Open
 items carried over:
@@ -5846,6 +5846,36 @@ mode, 180 Hz bursts) or filed; user playtest.
 Rules: as D23AV-D23AZ (Modernized only, Vanilla unchanged; gameplay stays
 billed at CPU SPEED 150%; never lower the frame rate; every off-clock run
 exact with an A/B switch and a check mode).
+
+Work log, 2026-12-12 (note
+[641](../documentation/641-d23ba-second-search.md)):
+
+- Item 1, closed: the D23AW drawing difference is the check's own. New
+  developer switches `DNTTK_VIEW_CHECK_TRACE` (load trace of both runs,
+  emulation thread only) and `DNTTK_VIEW_CHECK_SAME` (billed twice): the
+  control reproduces the same bursts without the span; with EARTHQUAKES
+  off there are none. The composition-entry hook stepped the D44A
+  earthquake on the check's second run (PIG FACTORY's robot turrets start
+  16-tic quakes: bursts of five checks). The check now holds the earthquake
+  state across its runs (`view_check_quake_hold`, `earthquake_hold`); what
+  is left is packet placement only. No gameplay word differs.
+- Item 2, closed: shooters found statically (enemy type switch
+  `0x8006cb08`, Duke's slot map `0x8003dec0`, shot table `0x800c4590`).
+  New `DNTTK_ROUND_COUNT`: kind 20 sprites 99-100% of redraws in between
+  (MINER 69ER, challenge stage 3), kind 35 streaks 97% (MOLOCH). Found:
+  kind 27 streaks (2000 units an update) were never blended, refused by the
+  1536-unit step gate. Fix: pool rounds known by record and allocator
+  generation blend up to 8192 units; model-round transforms carry the
+  generation (a different one in the same record never blends). Kind 27:
+  0 -> 98% of redraws in between; a 180 Hz burst moves in every in-between
+  present (before: none). Rockets unchanged through the new path. Kind 18
+  (2500 units, model) not reached; same path.
+- Item 3: not measured; the user chose the desktop for this pass.
+- Item 4, closed: survey of the bosses, challenge stages and two hidden
+  levels: busiest 642k cycles an update (57%), no slow update, composition
+  18k-32k, the rest enemy gameplay. Nothing cosmetic billed.
+- Remaining: the user's playtest at 180 Hz.
+- 2026-12-12: User accepted. Done.
 
 ### D23BB - Flame sweep on the host
 

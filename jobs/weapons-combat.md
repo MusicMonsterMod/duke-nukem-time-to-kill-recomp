@@ -1,6 +1,6 @@
 # Time to Kill jobs - Weapons and combat
 
-Job descriptions and work logs for D38, D39, D44, D49, D51, D63, D63A and D63B. Status and
+Job descriptions and work logs for D38, D39, D44, D44D, D49, D49J, D51, D63, D63A and D63B. Status and
 dependencies are on [the job board](../MODERNIZATION_JOBS.md); the dated
 session log is in the `log-YYYY-MM.md` files beside this one. Moved verbatim
 from the board on 2026-11-10 (D58), one section per job in ID order.
@@ -117,6 +117,59 @@ flash as specified; user's playtest.
 **Status: Done (user-accepted; closeout authorized 2026-11-03; [note 370](documentation/370-d39-screen-flash-framework.md), D39G section). Dependencies: D39C.** Decision (user, 2026-11-03): no god-mode flash on Classic; the D08G7 quads are removed; the D35J5 frozen quads stay. Classic is frozen (2026-11-01): decide
 between the D08G7 PS1-quad approximation and no flash, behind the same API.
 **Acceptance:** Classic shows the chosen behavior without regressions.
+
+### D44D - MINER 69ER tremor: ends partway along the tunnel, shakes the secret room
+
+**Status: Done (user-accepted 2026-12-12).** Dependencies: D44C.
+
+The user reported from a MINER 69ER playthrough that the drill section's
+earthquake (D44C) runs slightly too long: it starts in the corridor before
+the drill room, which is right, holds through the drill room and the drop,
+and then keeps going along the tunnel below. It should end at about
+`NAME 2 -23421 11779 1999 185` (room 28, the tunnel under the drop). The
+secret area under the drill, `NAME 2 -23897 11399 19839 110` (room 64),
+does not shake at all, which does not read as making sense beside the drill.
+
+Scope: Modernized with EARTHQUAKES on (D44C's rule). Hold the tremor in
+room 28 only north of a grid line near the reported point, keep the native
+jitter masked in the whole room, and hold it in room 64. EARTHQUAKES off and
+Vanilla keep the native jitter unchanged. Acceptance: user playtest along
+the drop and the tunnel, and in the secret room.
+
+**Work log (2026-12-12, Needs playtest).** The level atlas
+(`research/atlas/level02.json`, local) shows the layout: the drill room 38
+opens down into the shaft room 11 (not a tremor room; the half-second tail
+covers the fall), which lands at the north end (z 13312-17408) of room 28, a
+2048-wide tunnel running south to z -8192. The reported end point is at
+z 1999, so the tremor now holds in room 28 only while Duke's z (`player+12`)
+is at or above the z 2048 grid line. Room 64 (flags 5, the secret flag; z
+17408-20480 behind the shaft) is added to the held rooms. The native jitter
+mask still uses the overlay's own rooms (28, 35, 36, 38), so the tunnel past
+the line is quiet, not the native jitter. Change in
+`recomp/src/ttk/earthquake.inc` (`earthquake_tremor_held`); no hook, no
+framework edit.
+
+Lab `recomp/analysis/d44d/lab.py` (local; private copy of the D51 cards,
+offscreen, `goto 2 at ...`, `DNTTK_QUAKE_TRACE`), player saves hash-checked
+unchanged after each run:
+
+| Case | Result |
+| --- | --- |
+| running south from z 5000 in room 28 | earthquake images every update to z 2017, the tail ends at about z 766 (0.45 s after the line), none after; camera `+0x48` 0 throughout |
+| walking south from z 9000 | images throughout (still north of the line) |
+| standing in room 64 at the reported point | images held for the whole 4 s |
+| EARTHQUAKES off, room 28 at z 1000 | no earthquake |
+
+A vest pig in the tunnel blew up during one run and started its own 16-tic
+earthquake (D44A), as expected.
+
+**Revision (2026-12-12).** The user asked for the drop shaft to rumble too,
+so the rumbling sections link up (`NAME 2 -23450 7677 18607 177` and
+`NAME 2 -23421 8707 17987 176`, both room 11). Room 11 is added to the held
+rooms; at both points (`goto ... air`) the earthquake holds (images every
+update). The tail past the line is the D44C top-up
+(up to about a second at a walk, half a second at a run); at a walk the
+shake ends a little south of the reported point.
 
 ### D49 - Shots in step with the gun (energy beam lags the aim)
 
@@ -727,6 +780,74 @@ plays) while firing, find which code plays the group-5 sound and why, then
 stop it without losing any sound the shot should make. Fix the cause in the
 system, not one weapon: check every weapon in the same pass, in Vanilla too
 (the original or ours). Evidence: a trace of the shots before and after.
+
+### D49J - Flamethrower stops on a settled landing
+
+**Status: Done (user-accepted 2026-12-12).** Dependencies: none.
+
+The user reported, using the flamethrower as a torch in MINER 69ER's dark
+tunnels, that held fire cuts out when Duke lands a jump and settles, then
+starts again about a second later. A bunny hop (jumping again on landing)
+does not cut it. Same family as D51 (held fire stopped by the wall bump).
+
+Scope: find what ends held fire on the settled landing (a landing clip or
+state that the fire routine refuses), fix it so held fire keeps flowing
+through landings, Modernized only, Vanilla unchanged; check the other held
+weapons (Energy Weapon, Gatling). Acceptance: user playtest, jumps with the
+flamethrower held.
+
+**Work log (2026-12-12, Needs playtest).** Lab `recomp/analysis/d49j/lab.py`
+(local; private copy of the D51 cards, offscreen, first person, 60 Hz): fire
+held 1.5 s, a jump, fire held 2 s, repeated. Reproduced: a standing jump lands
+into the recovery pose 105 (lower track) with the gun up (upper 23) and the
+fireballs stop for 734 ms, the whole pose, on every landing. The modern
+landing (D08Z3, `landing_recover`) already ends 105 when a direction or jump
+is pressed; held fire with a weapon drawn (`+0x3b8` 2, not holster or use)
+now ends it too, in the stance 63, as D51 did for the wall bump. The
+touchdown update still ends the stream once (the original's ground
+transition) and the Flamethrower's ignition ramp `+0x81c` is part way back up
+(67); a first revision refilled it to 100 at the recovery (replaced, see
+the revision below).
+`DNTTK_LANDING_FIRE=off` restores the old behavior for A/B. Change in
+`recomp/src/ttk/landing.inc`; counter `fire_recoveries` in the landing
+debug JSON.
+
+| Case (rounds `ttk-launch`, gaps over 80 ms) | Before | After |
+| --- | --- | --- |
+| Flamethrower, standing jump x2 | 734, 734 ms | none |
+| Flamethrower, standing jump x3 | 734, 734, 733 ms | none |
+| Flamethrower, moving jump (W Space) x2 | 96, 99 ms at the landings (recovery only) | none at the landings; one 100 ms at the first takeoff from standing |
+| Flamethrower, ramp refill not yet added | - | 100 ms at each landing |
+| Energy Weapon, standing jump x2 | - | none |
+| Gatling, standing jump x2 (gaps over 130 ms) | none (landing original) | one 133 ms against its 100 ms cadence |
+
+Vanilla passes `DNTTK_LANDING=original`, where `landing_recover` never runs:
+unchanged. Observed there: the original's own 105 hands over to 63 within a
+sample with fire held, and some landings still drop the stream for 0.4-0.5 s.
+Not investigated further: the cause on the modern path was confirmed
+(`DNTTK_JUMP_STEADY=off` did not change the 734 ms), but why the original
+path shortens 105 by itself is open. Local checks: unit tests 348 OK,
+`ttk-input-test` PASS; `ttk-controls-test` does not link
+(`psx_get_cycle_count`, in `modern_controls.cpp`, unchanged here).
+
+**Revision (2026-12-12): the sound.** The user reported the flame's sound
+cutting out after the landing. Sound trace (`DNTTK_SOUND_TRACE`): at
+touchdown the stream tick `0x8003d524` ran the stream's end `0x8003d3bc`
+(loop voice `+0x260` stopped, sound 0x100e) because the fire flag `+0x224`
+0x400, set each update by the ready pose 23's handler while fire is held,
+was not set in the touchdown update; the old path then re-ignited (0x100c,
+0x100d), and the refill above brought the flames back silently. The tick has
+no entry hook in the generated code (entry hooks are a fixed opt-in list;
+adding one means regenerating), so the fix uses the landing selector's own
+request of the dry landing thud 0x2007 (return `0x80054ce4`, every dry
+landing, before the pose is chosen and before the tick): with fire held, a
+weapon drawn, the gun up in 23 and a stream running (0x800), the fire flag
+is set (`landing_fire_keep`, counter `fire_kept`). The Energy Weapon's beam
+routine `0x80058a7c` has the same rule (end 0x1011, restart 0x100f/0x1010)
+and is covered too. The ramp refill is removed. After, two standing jumps
+each: Flamethrower one ignition at the start, no 0x100e, no re-ignition, no
+round gap over 80 ms; Energy Weapon the same (no 0x1011); moving jumps (W
+Space) the same. Water landings (0x3001) keep the original.
 
 ### D51 - Continuous fire stops when running into a wall
 

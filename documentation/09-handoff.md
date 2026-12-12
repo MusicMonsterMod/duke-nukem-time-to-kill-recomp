@@ -1,3 +1,16 @@
+## 2026-12-12 - Closed out: D44D, D49J; D17CC moved to V2
+
+User accepted
+[D44D](../jobs/weapons-combat.md#d44d---miner-69er-tremor-ends-partway-along-the-tunnel-shakes-the-secret-room)
+(the MINER 69ER tremor spans the drop shaft, the tunnel to the z 2048 line
+and the secret room) and
+[D49J](../jobs/weapons-combat.md#d49j---flamethrower-stops-on-a-settled-landing)
+(Flamethrower and Energy Weapon streams and sounds run through a settled
+landing).
+[D17CC](../jobs/graphics.md#d17cc---floor-blood-pops-in-and-out-while-moving) (floor
+blood popping during the earthquake) stays on the board in V2; its fix is
+reverted and the blood code is as before.
+
 ## 2026-12-12 - Closed out: D17BZ, D17P1, D19AN; D17CA filed
 
 User accepted D17BZ, D17P1 and D19AN (entry below). Filed

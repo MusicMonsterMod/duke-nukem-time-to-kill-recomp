@@ -28,7 +28,8 @@
 // 621-623, blown up by a level copy of the vest's blast) and the boss
 // landings of WING'ED DEATH and MOLOCH call 0x80028a2c from their level
 // overlay and start 16 tics like the barrels; MINER 69ER's tremor rooms hold
-// an earthquake while Duke is inside, their native jitter masked.
+// an earthquake while Duke is inside, their native jitter masked (D44D: the
+// tunnel's tremor ends at z 2048, the secret room under the drill shakes).
 static constexpr double quake_bob=21;       // 797-unit standing eye / 38 (Duke 3D: 256 of 38<<8)
 static constexpr double quake_yaw=8*tau/2048; // 1.41 degrees
 static constexpr unsigned quake_detonation=16;
@@ -107,8 +108,26 @@ static unsigned earthquake_tremor_strength() {
     }
     return 0;
 }
+// D44D: where the earthquake is held, which is not quite the native rooms.
+// Room 28 is the tunnel under the drill (x -24576..-22528, z 17408 down to
+// -8192): the drop shaft (room 11) lands at its north end, and the tremor
+// now ends at the z 2048 grid line on the way south instead of running the
+// whole tunnel. Room 64, the secret area under the drill at the tunnel's
+// north end (z 17408..20480), and room 11, the drop shaft from the drill room
+// into the tunnel, shake too (the level shakes nothing in either), so the
+// rumbling rooms link up.
+// The native jitter stays masked in all of room 28 (earthquake_tremor_mask).
+static constexpr int32_t quake_tunnel_end_z=2048;
+static bool earthquake_tremor_held() {
+    if(!identity() || identity_tag!=0x5)return false;
+    switch((int8_t)psx_mod_read_byte(player+0x2e)) {
+    case 11: case 35: case 36: case 38: case 64: return true;
+    case 28: return (int32_t)psx_mod_read_word(player+12)>=quake_tunnel_end_z;
+    }
+    return false;
+}
 static void earthquake_tremor() {
-    if(!earthquake_enabled() || !earthquake_tremor_strength())return;
+    if(!earthquake_enabled() || !earthquake_tremor_held())return;
     if(quake_left<=0 || quake_loads!=psx_mod_savestate_loads()) {++quake_tremors;earthquake_start(quake_detonation,"tremor");}
     // Topped up by an even number of tics, so the pattern runs on unbroken.
     else if(quake_left<quake_detonation)quake_left+=quake_detonation;

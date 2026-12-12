@@ -5594,3 +5594,56 @@ action; each chosen one becomes a D17CA list entry, checked at both draw
 distances. Cases the D17CA detector logs during playtests are merged in.
 
 Recommended after every closeout until done, as a standing reminder.
+
+### D17CC - Floor blood pops in and out while moving
+
+**Status: V2 (post-release; fix reverted 2026-12-12).** Dependencies: D17AT, D44A.
+
+The user reported from MINER 69ER (UI slot 10, the tunnel below the drill
+with blood on its floor and walls) that the blood pops in and out while
+moving back and forth during the tremor's earthquake; it is otherwise
+stable (D17AT), and the blood rule itself should not change.
+
+**Work log (2026-12-12, Needs playtest).** Lab `recomp/analysis/d44e/lab.py`
+(local; a private copy of the player's saves, UI slot 10, offscreen, first
+person, player files hash-checked unchanged): S and W in turn, 0.6 s each,
+a screenshot about every 50 ms (`STILL=1`: standing). Measure
+(`dips.py`): the red pixels of the floor area (x 150-874, y 230-440 of
+1024x576); a pop is an image under half of both its neighbors (whole floor
+blobs vanishing for one image and coming back; wall blobs did not).
+
+Slot 10 stands in room 28 at z 6550, inside the D44D tremor, so every run
+there has an earthquake (or, with EARTHQUAKES off, the level's own jitter);
+the first comparisons "without the earthquake" were not, and are withdrawn.
+A temporary developer switch (removed) zeroed the shake or skipped the
+earthquake's camera altogether:
+
+| Case (moving, 180 Hz unless noted) | Pops |
+| --- | --- |
+| standing still, full earthquake | 0 of 128 |
+| earthquake camera unused | 0 of 233, 0 of 247 |
+| full earthquake | 4 of 230 (60 Hz: 4 of 97) |
+| earthquake with zero bob and yaw | 4 of 231 |
+| full earthquake, decal depth pass 8 / color 10 (not kept) | 0 of 232 |
+
+A shake of zero still popped, so the cause is the earthquake's camera
+handling, not the shake. `quake_end` (`frame_replay.cpp`, D44A) puts the
+steady camera back after each composition and gave the view translation
+(`+0x34`) the eye's value (`+0x14`); the two differ by a rounding unit, and
+blobs lying a few units inside the tunnel's uneven rock floor then lost the
+decal depth test to it whole in some images. Fix: each gets its own steady
+value back (`c.view_t`). After: full earthquake 0 of 232 (180 Hz), 0 of 244
+(180 Hz, again), 0 of 173 (60 Hz); zero shake 0 of 237. The decal rule
+(`model_depth.inc`, D17AT12: depth pass 4, color 6, farthest slot) is
+unchanged: a first revision raising it to 8/10 hid the pops but was
+reverted. `ttk-near-test` PASS.
+
+**Revision (2026-12-12, reverted, Todo).** In play the fix was worse: inside
+the tremor the floor blood slid across the screen in front of Duke until he
+left the earthquake area. The `quake_end` change is reverted (the view
+translation gets the eye's value again, as D44A shipped), so the pops are
+back but the blood stays in place. The lab's dip measure did not catch the
+sliding. Not yet understood: why the decals follow the restored view
+translation; the next attempt should compare decal screen positions
+frame to frame, not only red-pixel counts. Minor; the user moved it to
+V2.

@@ -17,18 +17,27 @@
 // handler, collision and stride); a jump press lets the next jump start.
 // Takeoffs, flights, the landing choice and sound, fall damage, the hard
 // landing 106 and water entries stay original.
+//
+// D49J: held fire with a weapon drawn (+0x3b8 2) also ends 105, in the
+// stance 63 (the D51 wall bump's stop). 105's handler never reaches the fire
+// code, so a held Flamethrower or Energy Weapon stream stopped for the whole
+// pose (734 ms measured) on every settled landing; a bunny hop skips 105.
+// The touchdown update itself would still end the stream: see
+// landing_fire_keep below.
 static bool landing_modern() {
     const char* v=ttk_live_env("DNTTK_LANDING");
     return !v || std::strcmp(v,"original");
 }
-static unsigned landing_recoveries;
+static unsigned landing_recoveries,landing_fire_recoveries,landing_fire_kept;   // D49J: the last two
 // Ground dispatcher 0x80048410 from the player update (ra 0x8004b634), before
 // it runs this update's handler for +0x60.
 static bool landing_recover(CPUState* cpu,uint32_t ra,const InputFrame& f) {
     if(cpu->gpr[4]!=player || ra!=0x8004b634 || !landing_modern() || psx_mod_read_half(player+0x60)!=105 ||
        psx_mod_read_byte(player+0x22c)!=0 || psx_mod_read_byte(player+0x22d)!=0)return false;
     const bool move=f.move_x || f.move_y;
-    if(!f.active || (!move && !input_jump_pending()) || f.held[crouch] || f.held[original_aim] ||
+    static const bool fire_off=[]{const char* v=std::getenv("DNTTK_LANDING_FIRE");return v && !std::strcmp(v,"off");}();
+    const bool firing=!fire_off && f.held[fire] && !f.held[holster] && !f.held[interact] && psx_mod_read_byte(player+0x3b8)==2;
+    if(!f.active || (!move && !input_jump_pending() && !firing) || f.held[crouch] || f.held[original_aim] ||
        (psx_mod_read_word(player)&0x20002) || (psx_mod_read_word(player+0x224)&0x202002c1) ||
        psx_mod_read_word(camera+0xa4)!=player || psx_mod_read_word(player+0x7d4)!=camera ||
        (shallow_land_water_early() && !grounded_water_modern()) || !player_identity_ready())return false;
@@ -36,11 +45,43 @@ static bool landing_recover(CPUState* cpu,uint32_t ra,const InputFrame& f) {
     // host's buffered press reaches the original standing jump (the buffer
     // only feeds the pad in a settled gait, and lapses within 105).
     const unsigned next=!move?63u:input_running()?76u:72u;
-    if(std::getenv("DNTTK_TRAVERSAL_TRACE"))std::fprintf(stderr,"ttk-landing recover time=%u -> %u move=%.2f,%.2f jump=%d\n",
-        (unsigned)psx_mod_read_half(player+0x6a),next,f.move_x,f.move_y,input_jump_pending()?1:0);
+    if(std::getenv("DNTTK_TRAVERSAL_TRACE"))std::fprintf(stderr,"ttk-landing recover time=%u -> %u move=%.2f,%.2f jump=%d fire=%d\n",
+        (unsigned)psx_mod_read_half(player+0x6a),next,f.move_x,f.move_y,input_jump_pending()?1:0,firing?1:0);
     psx_mod_write_half(player+0x60,next);psx_mod_write_half(player+0x68,0);psx_mod_write_half(player+0x6a,0);
+    if(firing)++landing_fire_recoveries;
     ++landing_recoveries;
     return true;
+}
+// D49J: the stream tick 0x8003d524 (Flamethrower) keeps a stream at full
+// charge (+0x224 0x800, +0x81c 100) only while the fire flag 0x400 is set,
+// which the ready pose 23's handler sets each update fire is held; without
+// it the tick runs the stream's end 0x8003d3bc (the loop voice +0x260
+// stopped, sound 0x100e) and a new stream ignites later (0x100c, 0x100d).
+// In the touchdown update the 23 handler does not set the flag, so every
+// settled landing stopped the flame and its sound; with the pose ended at
+// once (above) the flames came back on the next update with a fresh
+// ignition, the sound cut in between. The tick has no entry hook in the
+// generated code; the landing selector 0x80054c04 runs before it in the same
+// update and requests the dry landing's thud 0x2007 (return 0x80054ce4) on
+// every dry landing, before the landing pose is chosen. There, with fire
+// held, a weapon drawn, the gun up in 23 and a stream running, the
+// flag is set (fire is held): the stream and its sound run on through the
+// landing, whatever pose follows. The Energy Weapon's beam routine
+// 0x80058a7c has the same rule (its end 0x80058bd4: voice stopped, 0x1011;
+// restart 0x100f, 0x1010), so any running stream (0x800) is kept. Water
+// landings (0x3001) keep the original.
+static void landing_fire_keep(CPUState* cpu) {
+    static const bool fire_off=[]{const char* v=std::getenv("DNTTK_LANDING_FIRE");return v && !std::strcmp(v,"off");}();
+    if(cpu->gpr[17]!=player || cpu->gpr[4]!=0x2007 || fire_off || !input_modernized() || !landing_modern() ||
+       psx_mod_read_byte(player+0x22c)!=9 || psx_mod_read_byte(player+0x3b8)!=2 || psx_mod_read_half(player+0x74)!=23 ||
+       !player_identity_ready())return;
+    const auto& f=input_snapshot(Context::Gameplay);
+    if(!f.active || !f.held[fire] || f.held[holster] || f.held[interact])return;
+    const uint32_t flags=psx_mod_read_word(player+0x224);
+    if((flags&0xc00)!=0x800)return;
+    psx_mod_write_word(player+0x224,flags|0x400);
+    if(std::getenv("DNTTK_TRAVERSAL_TRACE"))std::fprintf(stderr,"ttk-landing fire kept\n");
+    ++landing_fire_kept;
 }
 // D08Z11 held jump (manual jump with modern landing): a directional or running
 // flight that lands with a direction held continues through 78, the run
@@ -147,7 +188,7 @@ static void steroid_air_time(CPUState* cpu,uint32_t ra) {
 static const char* unwedge_debug_json();   // flight_unwedge.inc
 static const char* landing_debug_json() {
     static char buffer[384];
-    std::snprintf(buffer,sizeof buffer,"{\"modern\":%s,\"recoveries\":%u,\"rejumps\":%u,\"steady\":%s,\"steady_steps\":%u,\"steroid_air_steps\":%u,\"unwedge\":%s}",landing_modern()?"true":"false",
-        landing_recoveries,landing_rejumps,steady_off()?"false":"true",steady_steps,steroid_air_steps,unwedge_debug_json());
+    std::snprintf(buffer,sizeof buffer,"{\"modern\":%s,\"recoveries\":%u,\"fire_recoveries\":%u,\"fire_kept\":%u,\"rejumps\":%u,\"steady\":%s,\"steady_steps\":%u,\"steroid_air_steps\":%u,\"unwedge\":%s}",landing_modern()?"true":"false",
+        landing_recoveries,landing_fire_recoveries,landing_fire_kept,landing_rejumps,steady_off()?"false":"true",steady_steps,steroid_air_steps,unwedge_debug_json());
     return buffer;
 }

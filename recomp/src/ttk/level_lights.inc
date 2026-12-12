@@ -811,6 +811,18 @@ static bool lamp_off_wall(const double prop[3],double p[3]) {
     return true;
 }
 static constexpr double sign_min_glow=3000,sign_offset=300;
+// D57V: painted props the scan takes for lights but that do not glow, by
+// object type (user review of the D57 list). They never get a sign lamp, so
+// a "lamp signs" rescan does not bring their lamps back; their faces still
+// count for the neon list. 213 propane canisters (level 0 rooms 23, 79);
+// 399 gray box with a yellow panel (level 11 room 12); 406 rubber duck
+// (level 10 room 18); 881 wooden table (level 8 room 61); 949, 950 colored
+// fabric over a beam (HOG HEAVEN room 41).
+static constexpr unsigned sign_never_types[]={213,399,406,881,949,950};
+static bool sign_never(unsigned type) {
+    for(unsigned t:sign_never_types) if(t==type) return true;
+    return false;
+}
 struct SignCand {double p[3];double rgb[3];double radius,glow;unsigned type,room;bool animated,signal=false;std::vector<PropRef> props;};
 static std::vector<SignCand> level_lamps_signs(std::vector<uint32_t>* neon=nullptr) {
     std::vector<SignCand> out;
@@ -962,6 +974,7 @@ static std::vector<SignCand> level_lamps_signs(std::vector<uint32_t>* neon=nullp
                 std::fprintf(stderr,"[TTK lamp]   prop %08x type %u room %u glow %.0f animated %.0f (table %08x)\n",o,type,r,g.e,g.animated,near_clip_object_animation());
             // D55: a light that flashes on and off (the red over-road
             // traffic lights, 2339) is a light at half the glow.
+            if(sign_never(type)) continue;   // D57V
             const bool flashes=g.animated*2>g.e && signal_mesh_flashes(mesh);
             if(g.e<(flashes?sign_min_glow/2:sign_min_glow)) continue;
             // Model to world: yaw +0x1c (4096 a turn, 0 = +Z, 1024 = +X).

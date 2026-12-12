@@ -3349,7 +3349,7 @@ Note 549, "D57Q - the choice holds and fades".
 **2026-12-07 - accepted.** User accepted. Done.
 ### D57V - Sign lamps on props that do not glow: HOG HEAVEN fabric and the propane canisters
 
-**Status: Todo (backlog; user request 2026-12-12; not now).** Dependencies: D57, D41D1.
+**Status: Done (user-accepted 2026-12-12; no light for 213, 399, 406, 881, 949, 950: 11 lamps removed, never relit by a rescan).** Dependencies: D57, D41D1.
 
 
 In the review of the D57 artifact the user identified two props the artifact
@@ -3375,6 +3375,61 @@ painted props the scan lit by mistake. Remove the rejected lamps, and keep
 the sign scan from bringing them back on a rescan (a list of types that
 never get a sign lamp). Correct the names in the D57 artifact. Before/after
 shots at each spot.
+
+Work log, 2026-12-12 (review step; In progress, waits on the user's list).
+Lab `recomp/analysis/d57v/` (local; offscreen, private settings copy, empty
+cards; player files hash-checked by `atlas.Guard`).
+
+- Inventory (`inventory.py`): 935 lamps whose note reads "sign type N", 73
+  prop types on 20 levels (`inventory.json`).
+- Shots (`shots.py insitu`): Duke placed by `goto x y z quiet` beside one
+  placement of each type on its lamp's side (arrival within 400 units of
+  the asked point, else a `goto ... air` hover), turned to face it and the
+  view pitched at it (test-input mouse dy). Types 213, 949 and 950 at every
+  placement; the room 23 canisters sit in a narrow duct seen only from a
+  hover (`probe.py`). Close-ups (`shots.py spawn`) for 19 unclear types.
+- Reading of the shots: 50 types are real lights (torches, lanterns,
+  braziers, crystals in holders, traffic lights, screens, switch panels,
+  neon), 9 look painted (213 propane canisters, 949 and 950 fabric, 406
+  rubber duck, 713 Duke portrait, 777 gas cylinder, 792 biohazard sign, 881
+  table or crate, 890 machine), 14 are unclear from the shots.
+- Published: private artifact "Sign lamp review" (a card per type with its
+  shots, lamp color, levels and reading; the user ticks the types that get
+  no light and copies the list). The D57 artifact's names are corrected
+  (949 and 950 fabric, not vials; 213 propane canisters, not a hydrant).
+- Scan guard: `sign_never_types` in `level_lights.inc` (213, 949, 950 so
+  far) is skipped by the sign scan after the neon list, so neon faces are
+  unchanged and a `lamp signs` rescan never brings those lamps back.
+  Verified: rescans of levels 0 and 10 (in memory, not saved) gave 79 sign
+  candidates, none of type 213, 949 or 950. Build OK.
+- Not yet done: no lamp removed from the lamp files. Waiting for the
+  user's list; then the ticked types' lamps go from every lamp file and
+  into the guard, with before/after shots at each spot.
+
+Work log, 2026-12-12 (the user's list; Needs playtest). The user chose no
+light for 213 (propane canisters), 399 (gray box with a yellow panel, LET
+THE GAMES BEGIN room 12), 406 (rubber duck, HOG HEAVEN room 18), 881
+(wooden table, HOLY TERROR room 61), 949 and 950 (fabric); every other
+type keeps its lamps, including the ones read as painted (713, 777, 792,
+890).
+
+- Lamp files: the 11 lamps of those types removed (level00 4, level08 1,
+  level10 4, level11 2); no other lamp names their props.
+- Guard: `sign_never_types` = 213, 399, 406, 881, 949, 950. `lamp signs`
+  rescans of levels 0, 8, 10 and 11 (in memory, not saved): 212
+  candidates, none of those types.
+- Before/after (`shots.py before|after`, the same spots; before reads
+  HEAD's lamp lists through `DNTTK_LIGHTS_DIR`): the orange wash is gone
+  from the canisters in rooms 23 and 79, the yellow from around the box
+  (399), the green-yellow pool by the duck (406) and the warm cast on the
+  table (881); the fabric's lamps were faint in daylight, so that change is
+  small. `research/before-after/d57v/` (local).
+- Both artifacts updated (the review page records the decision; the D57
+  page says the lamps are removed). Build OK.
+- Limits: offscreen shots use llvmpipe; the player's display is the real
+  check. Levels without lamp lists (4, 13, 14-20) are untouched (D57U).
+
+**2026-12-12 - Done.** User accepted.
 
 ### D57U - Lamps for the multiplayer levels
 

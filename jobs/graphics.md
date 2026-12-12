@@ -5369,3 +5369,37 @@ bird cage on its crate flickers. Wanted: a steady cage floor.
   shares the near path; Vanilla never reaches it. Note 629.
 
 **2026-12-09 - accepted.** User accepted. Done.
+
+### D17BZ - DRAW DISTANCE ORIGINAL robustness pass (no tears)
+
+**Status: Todo (next, after the D57V closeout; user request 2026-12-12). Dependencies: D17BR (level geometry guide, note 617), D41V.**
+
+In the user's UI slot 5 save (TIME TO KILL, level 0), walking forward and
+backward shows a tear in a ceiling where the sky shows through. The user
+then found it happens with DRAW DISTANCE ORIGINAL: the setting, not a hole
+in the level. The save is copied privately to `research/savestates/d17bz/`
+(file slot 04).
+
+At ORIGINAL the game's own room walk draws the world (its own room and
+piece culling, view limits and far clip); EXTENDED draws through the host
+world pass instead, and D41V only feeds the lighting from the original
+walk. A ceiling that opens to the sky for a moment fits a room or world
+piece the original walk drops for a frame, a piece cut by its limits, or a
+seam the host draw leaves open on that path.
+
+Scope: a robustness pass on ORIGINAL, game-wide, not a fix for one spot.
+- Reproduce with the user's movement at the save's spot (private card copy,
+  ORIGINAL vs EXTENDED), at the player's frame rate; confirm on the real
+  display, not only offscreen (llvmpipe).
+- Find which pieces drop out and why (trace the walk's room list and the
+  drawn primitives frame by frame around the tear).
+- Smooth it out so ORIGINAL keeps the original range and look but never
+  tears: for example margins on the walk's culling, keeping rooms a frame
+  longer, or drawing the original range through the host world pass;
+  pick the leanest sound fix, for every level.
+- Then sweep other levels at ORIGINAL for the same class of tear.
+
+Acceptance: no tears at the slot 5 spot walking forward and back at
+ORIGINAL, matched before/after shots, the original draw distance
+unchanged, EXTENDED and Vanilla unchanged, frame cost measured; the user's
+check.

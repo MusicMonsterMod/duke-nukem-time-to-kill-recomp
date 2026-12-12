@@ -47,8 +47,6 @@
 12824 -2472 -58795  1.00 0.00 0.00  2055  1.00  steady  # sign type 381 room 11 prop 381 12819 -2110 -58793
 -2737 38 -62689  1.00 0.58 0.14  4346  1.00  candle  # sign type 446 room 12 animated prop 446 -2554 402 -62923
 -7785 38 -62638  1.00 0.58 0.14  4346  1.00  candle  # sign type 446 room 12 animated prop 446 -7602 402 -62872
--2751 856 -57794  1.00 0.83 0.19  1971  1.00  steady  # sign type 399 room 12 prop 399 -2744 856 -57461
--6912 725 -63065  1.00 0.83 0.19  1971  1.00  steady  # sign type 399 room 12 prop 399 -6900 725 -63398
 -883 -126 -61947  1.00 0.58 0.14  2070  1.00  candle  # sign type 462 room 13 animated prop 462 -927 0 -61647 prop 462 -927 0 -61647
 2961 -126 -59739  1.00 0.58 0.14  2070  1.00  candle  # sign type 462 room 13 animated prop 462 3005 0 -60039
 19326 -1633 -60555  1.00 0.58 0.14  2070  1.00  candle  # sign type 462 room 14 animated prop 462 19370 -1507 -60855

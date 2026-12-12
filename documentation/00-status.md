@@ -1,3 +1,14 @@
+## 2026-12-12 - Closed out: D57V; D17BZ filed
+
+User accepted D57V (sign lamps on props that do not glow). From the user's
+review of all 73 sign-lamped prop types, the propane canisters (213), a
+gray box (399), the rubber duck (406), a wooden table (881) and HOG
+HEAVEN's fabric (949, 950) give no light: 11 lamps removed from levels 0,
+8, 10 and 11, and the D41D1 sign scan skips those types
+(`sign_never_types`), so a rescan never brings them back. Filed D17BZ
+(DRAW DISTANCE ORIGINAL robustness pass: a TIME TO KILL ceiling tears open
+to the sky while walking forward and back at ORIGINAL), next in line.
+
 ## 2026-12-12 - Closed out: D17BT1, D17BU, D41V, D57; nine jobs filed
 
 User accepted D17BT1 (collision view), D17BU (Challenge 1 passage lintels),

@@ -155,8 +155,8 @@ never changes it).
   (not CUSTOM) have FRAME RATE set to AUTO once, since the grade had chosen
   it; CUSTOM settings keep their FRAME RATE.
 
-Confirming a grade changes LIGHTING and LIVE SHADOWS at once;
-resolution and draw distance follow at the next launch. Launcher:
+Confirming a grade changes LIGHTING, LIVE SHADOWS and DRAW DISTANCE at once;
+resolution follows at the next launch. Launcher:
 `python3 recomp/tools/local/run.py --graphics pretty` (or `auto`, `simple`,
 `balanced`, `ultra`, `custom`); this updates your saved Modernized
 preferences. Vanilla is never graded.
@@ -474,9 +474,20 @@ sleeping enemies too, and the Energy Weapon's beam, which locks on to one it
 is aimed at. Console: `farhits off` turns these far hits off for the session,
 `farhits on` or `farhits default` turns them back on.
 
-`original` keeps the original limits and behavior. Choose **D** in
-`--settings` or `--draw-distance original|extended`; it applies on the next
-launch and saves your preference. Vanilla always uses the original. A very
+`original` keeps the original limits and behavior. Its distant ceilings and
+floors are closed the same way, so no line of sky shows across a far ceiling
+while you walk (the subway at the start of TIME TO KILL, D17BZ); the view
+still ends where the original's does.
+
+**OPTIONS > DISPLAY > DRAW DISTANCE** switches it at once in game, both ways,
+with no level reload (D17P1, D19AN): the view, the lighting and the enemies
+follow from the next picture. Leaving `extended`, the enemies past the
+original range go back to the original's own rules (it removes the far ones
+as it always did); coming back, they are placed out to the new limit again
+as you move. Room for more enemies (the 45 instead of 12 above) follows at the
+next level start or load. Console: `option draw_distance original|extended`
+for the session. Launcher: choose **D** in `--settings` or
+`--draw-distance original|extended`; this saves your preference. Vanilla always uses the original. A very
 long view can still end in black beyond 65535 units.
 
 ### Renderer: Polymorph or Classic (Modernized)
@@ -528,7 +539,7 @@ saves):
 
 Every lighting effect (ENHANCED, RELIT, the lamps' baked light, LIVE
 SHADOWS, MODEL SHADOWS and GLOWS) works at both draw distances (OPTIONS >
-ADVANCED > DRAW DISTANCE). With ORIGINAL the game's own view range and rooms
+DISPLAY > DRAW DISTANCE). With ORIGINAL the game's own view range and rooms
 are kept and lit the same way; a lamp lights while its room is drawn.
 
 - **ENHANCED** (the default): the dynamic lights below on top of the game's
@@ -2679,14 +2690,14 @@ the original's style:
   (slider), invert mouse and **PROMPT ICONS** (AUTOMATIC, KEYBOARD,
   PLAYSTATION or XBOX buttons in the menu prompts, see Menu keys).
 - **DISPLAY**: window (windowed / borderless / exclusive), resolution,
-  widescreen, frame rate, renderer (Polymorph / Classic), field of view,
+  widescreen, frame rate, renderer (Polymorph / Classic), draw distance, field of view,
   camera distance, **LEVEL STATS** and **PERFORMANCE STATS** (see Level stats below).
 - **GAMEPLAY**: view, shoulder, camera distance, crosshair, gore, status bars,
   view bob and **weapon motion** (see Weapon motion above).
 - **ADVANCED**: one list under headings. CAMERA AND AIM: camera, weapon aim, first-person legs.
   MOVEMENT: jump, jump walls, wall backflip, crouch, swimming, jetpack.
   COMBAT: kick (third person: quick / original), weapon feel, **auto aim**.
-  ITEMS: dynamite, steroids. GRAPHICS: backend (OpenGL / software), filter, draw distance,
+  ITEMS: dynamite, steroids. GRAPHICS: backend (OpenGL / software), filter,
   geometry, textures.
   PERFORMANCE: CPU speed, CPU timing. ORIGINAL GAME: red dot.
 
@@ -2741,9 +2752,9 @@ defaults. The line above the buttons describes the highlighted option.
 These apply as soon as you confirm: mouse sensitivity, invert mouse, window,
 widescreen, camera, view, shoulder, camera distance, weapon aim, crosshair,
 auto aim, gore, status bars, red dot, jump, jump walls, landing,
-swimming, dynamite, view bob and renderer. Frame rate applies at once too, from any launch rate (choosing ORIGINAL 30
+swimming, dynamite, view bob, renderer and draw distance. Frame rate applies at once too, from any launch rate (choosing ORIGINAL 30
 returns to the original presentation); with the software renderer it says
-**NEXT LAUNCH**, like backend, resolution, filter, draw distance,
+**NEXT LAUNCH**, like backend, resolution, filter,
 geometry, textures, CPU speed, CPU timing, jetpack and steroids, which apply
 the next time you start the game. A new widescreen shape also reshapes a plain
 window (fullscreen and maximized windows show bars instead). Confirmed

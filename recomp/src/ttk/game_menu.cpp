@@ -456,6 +456,10 @@ std::vector<Screen> make_screens() {
         // D17AR6: the world renderer (D17AM/D17AR switches). D40: live, from the next frame.
         {"RENDERER",Section::Controls,"world_renderer","DNTTK_WORLD_RENDERER",true,"POLYMORPH: OUR RENDERER. CLASSIC: THE ORIGINAL DRAWING",
          {{"POLYMORPH","polymorph","\"polymorph\""},{"CLASSIC","classic","\"classic\""}},0},
+        // D19AN: DRAW DISTANCE moved here from ADVANCED > GRAPHICS, beside the
+        // picture rows. D17P1: live, from the next picture (draw_distance.inc).
+        {"DRAW DISTANCE",Section::Controls,"draw_distance","DNTTK_DRAW_DISTANCE",true,"EXTENDED: SEE FAR. DISTANT ENEMIES WAIT UNTIL NEAR",
+         {{"EXTENDED","extended","\"extended\""},{"ORIGINAL","original","\"original\""}},0},
         // D41A: real light from blasts and muzzle flashes (Polymorph). D41E:
         // LIGHTING, with RELIT (the painted light dimmed, relit.inc). D41AD:
         // ENHANCED is the budget mode (no live shadows; dynamic_lights.inc).
@@ -597,8 +601,6 @@ std::vector<Screen> make_screens() {
          {{"OPENGL","opengl","\"opengl\""},{"SOFTWARE","software","\"software\""}},0},
         {"FILTER",Section::Presentation,"output_filter",nullptr,false,"HOW THE FINISHED IMAGE IS SCALED TO THE WINDOW",
          {{"LINEAR","linear","\"linear\""},{"NEAREST","nearest","\"nearest\""}},0},
-        {"DRAW DISTANCE",Section::Controls,"draw_distance","DNTTK_DRAW_DISTANCE",false,"EXTENDED: SEE FAR. DISTANT ENEMIES WAIT UNTIL NEAR",
-         {{"EXTENDED","extended","\"extended\""},{"ORIGINAL","original","\"original\""}},0},
         {"GEOMETRY",Section::Controls,"geometry_precision","DNTTK_GEOMETRY_PRECISION",false,"CORRECTED: STEADIER POLYGON EDGES",
          {{"ORIGINAL","original","\"original\""},{"CORRECTED","corrected","\"corrected\""}},1},
         {"TEXTURES",Section::Controls,"texture_precision","DNTTK_TEXTURE_PRECISION",false,"CORRECTED: NO TEXTURE WARPING",
@@ -2001,7 +2003,8 @@ void leave_screen(bool keep) {
     // change was saved but showed only after a relaunch: every picture there
     // is a worker's redraw).
     bool worker_row_changed=false;
-    for(const char* k:{"model_shadows","glows","shadow_edges","dynamic_lights"}) {
+    // D17P1: DRAW DISTANCE too (the workers also get it with each job, D53E).
+    for(const char* k:{"model_shadows","glows","shadow_edges","dynamic_lights","draw_distance"}) {
         const int i=row_of(s,k);
         if(keep && i>=0 && draft[s][i]!=committed[s][i]) worker_row_changed=true;
     }
@@ -5714,7 +5717,7 @@ bool option_console_command(const char* line,void (*say)(const char*),bool& clos
         if(v<0) {say("Option: not one of that row's values");return true;}
         committed[s][(size_t)i]=draft[s][(size_t)i]=v;
         apply_live(r,v);
-        for(const char* k:{"model_shadows","glows","shadow_edges","dynamic_lights"})
+        for(const char* k:{"model_shadows","glows","shadow_edges","dynamic_lights","draw_distance"})
             if(!std::strcmp(key,k)) psx_mod_replay_workers_refresh();
         char reply[160];std::snprintf(reply,sizeof reply,"Option %s: %s (this session, not saved)",key,r.choices[(size_t)v].label);
         say(reply);close=false;return true;

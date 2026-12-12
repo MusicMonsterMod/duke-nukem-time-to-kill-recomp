@@ -272,6 +272,7 @@ static void pool_after_load(CPUState* cpu) {
 // 16) inside the heap when 100 KB stay spare. Vanilla and "original": own.
 static void reach_slots_setup(CPUState* cpu) {
     if(cpu->gpr[31]!=0x800246ccu) return;
+    draw_distance_latch();   // D17P1: a level load takes the confirmed value
     pool_abort("new load");
     const uint32_t level=psx_mod_read_word(0x800be570);
     if(level>=slots_levels || slots_original[level]<2) return;

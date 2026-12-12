@@ -24,7 +24,8 @@
 //    derived from the level globals, never from the context, so applying twice
 //    is harmless. The globals also drive gameplay distance checks
 //    (0x800993d0, 0x800a5b84) and are untouched.
-// 2. Portal rectangles (widen_portals below; Classic only, see D17AR4 below).
+// 2. Portal rectangles (widen_portals below; Classic only, see D17AR4 below;
+//    since D17BZ also at ORIGINAL, where the game's own walk draws).
 // 3. Thin distant faces. A ceiling or floor cell a pixel tall can have
 //    integer corners whose NCLIP determinant is zero or of the wrong sign, so
 //    the mesh renderer (0x80011894/0x80011ab4) skips it. With exact projection
@@ -39,11 +40,38 @@ static const DistanceGuard distance_guards[]={
 };
 static std::array<std::vector<uint32_t>,2> distance_words;
 static uint64_t distance_frames=0,distance_refusals=0,portal_widened=0;
+static uint64_t portal_widen_ns=0,portal_widen_frames=0;   // D17BZ: ORIGINAL's margin pass time and frames
 static int32_t distance_original=0,distance_extended=0;
 #include "eye_room.inc"
+// D17P1: the setting changes in game (OPTIONS > DISPLAY, live). Every reader
+// goes through draw_distance_extended(), which returns a latch, so a whole
+// camera render and the game logic between two renders see one value. The
+// latch takes the confirmed value (ttk_live_env: the launch value until a
+// change, and the redraw workers' own copy of it with each job, D53E) at the
+// start of each camera render (the portal walk's entry, draw_distance_apply)
+// and at the level's spawner setup (enemy_reach.inc reach_slots_setup), the
+// two points no frame is half drawn. Nothing else holds the value: the view
+// limits are copied from the level globals by every render, the host pass,
+// the lighting (D41V), sleeping enemies and dormant enemies decide per frame,
+// and the dormant class swap is always undone (reach_restore/reach_release).
+// The enemy slot count (D17BF3) follows at the next level load.
+static std::atomic<int> draw_distance_state{-1};
+static uint64_t draw_distance_switches=0;
+static bool draw_distance_read() {
+    const char* t=ttk_live_env("DNTTK_DRAW_DISTANCE");
+    return t && !std::strcmp(t,"extended");
+}
 static bool draw_distance_extended() {
-    static const bool v=[]{const char* t=std::getenv("DNTTK_DRAW_DISTANCE");return t && !std::strcmp(t,"extended");}();
+    int v=draw_distance_state.load(std::memory_order_relaxed);
+    if(v<0) {v=draw_distance_read();draw_distance_state.store(v,std::memory_order_relaxed);}
     return v;
+}
+static void draw_distance_latch() {
+    const int v=draw_distance_read(),was=draw_distance_state.exchange(v,std::memory_order_relaxed);
+    if(was>=0 && was!=v) {
+        ++draw_distance_switches;
+        if(!psx_mod_replay_active()) std::fprintf(stderr,"[TTK draw distance] now %s\n",v?"extended":"original");
+    }
 }
 // Developer: DNTTK_DRAW_DISTANCE_FAR=N replaces the maximum limit (4096..65535).
 static int32_t draw_distance_override() {
@@ -335,10 +363,25 @@ static void draw_distance_apply(CPUState* cpu,uint32_t address,uint32_t ra) {
     const bool rooms=address==0x8006276c && ra==0x8002e650;
     const bool walk=address==0x80062b48 && ra==0x8002e688;
     const bool scene=address==0x8002ffec && ra==0x8002e6dc;
+    if(rooms) draw_distance_latch(); // D17P1: one value per render
     if(scene) host_vis_scene();
     if(rooms) eye_room_portal_walk(cpu); // D17BL, both draw distances
     if(walk) host_view_camera(cpu); // D17BT1, both draw distances
     if(walk && !draw_distance_extended()) host_vis_lights_only(cpu); // D41V: lighting at ORIGINAL
+    // D17BZ: the portal margin at ORIGINAL too (Modernized). The game's own
+    // walk draws the world there, and the integer rectangles of distant
+    // openings fell a pixel or two short of the ceiling seen through them:
+    // the skipped strip showed the sky as a line across the ceiling that
+    // flickered while walking (the user's UI slot 5 save, TIME TO KILL's
+    // subway; 142 of 180 frames walking, 4 with the margin, EXTENDED 3). Only
+    // rectangles grow; the view limits, the rooms listed and so the original
+    // range stay the game's. DNTTK_PORTAL_MARGIN=0 (developer) turns it off.
+    if(walk && !draw_distance_extended() && input_modernized()) {
+        const auto t0=std::chrono::steady_clock::now();
+        widen_portals();
+        portal_widen_ns+=(uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-t0).count();
+        ++portal_widen_frames;
+    }
     if((!rooms && !walk && !scene) || !draw_distance_extended()) return;
     if(!code_identity(distance_guards,distance_words)) {++distance_refusals;return;}
     // Developer: DNTTK_PRECISE_CULLING=0 keeps native NCLIP decisions.
@@ -371,11 +414,11 @@ static const char* enemy_reach_debug_json();
 static const char* draw_distance_debug_json() {
     static char buffer[4096];
     uint64_t checks=0,flips=0;gte_nclip_culling_stats(&checks,&flips);
-    std::snprintf(buffer,sizeof buffer,"{\"mode\":\"%s\",\"frames\":%llu,\"refusals\":%llu,\"original\":%d,\"extended\":%d,"
-        "\"portals_widened\":%llu,\"nclip_checks\":%llu,\"nclip_flips\":%llu,"
+    std::snprintf(buffer,sizeof buffer,"{\"mode\":\"%s\",\"switches\":%llu,\"frames\":%llu,\"refusals\":%llu,\"original\":%d,\"extended\":%d,"
+        "\"portals_widened\":%llu,\"original_margin\":{\"frames\":%llu,\"ns\":%llu},\"nclip_checks\":%llu,\"nclip_flips\":%llu,"
         "\"open_sky\":{\"frames\":%llu,\"opened\":%llu,\"added\":%llu,\"region_skipped\":%llu},\"host_visibility\":%s,\"enemies\":%s,\"eye_room\":%s}",
-        draw_distance_extended()?"extended":"original",(unsigned long long)distance_frames,(unsigned long long)distance_refusals,
-        distance_original,distance_extended,(unsigned long long)portal_widened,(unsigned long long)checks,(unsigned long long)flips,
+        draw_distance_extended()?"extended":"original",(unsigned long long)draw_distance_switches,(unsigned long long)distance_frames,(unsigned long long)distance_refusals,
+        distance_original,distance_extended,(unsigned long long)portal_widened,(unsigned long long)portal_widen_frames,(unsigned long long)portal_widen_ns,(unsigned long long)checks,(unsigned long long)flips,
         (unsigned long long)open_sky_frames,(unsigned long long)open_sky_opened,(unsigned long long)open_sky_added,(unsigned long long)open_sky_region_skipped,host_visibility_debug_json(),enemy_reach_debug_json(),eye_room_debug_json());
     return buffer;
 }

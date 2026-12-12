@@ -4641,12 +4641,22 @@ Modernized and the console; one-player games.
 
 ### D19AN - DRAW DISTANCE on the DISPLAY page
 
-**Status: Todo (backlog; user request 2026-12-12; not now).** Dependencies: D17P.
+**Status: Done (user-accepted 2026-12-12).** Dependencies: D17P.
 
 
 The DRAW DISTANCE option (D17P) is on OPTIONS > ADVANCED. Move it to OPTIONS
 > DISPLAY, beside the other picture settings, keeping its key, values and
 help line. Update the manual.
+
+Work log, 2026-12-12 (Needs playtest). DRAW DISTANCE is now on OPTIONS >
+DISPLAY, after RENDERER and before LIGHTING, with its key, values and help
+line unchanged, and live (D17P1), so it no longer says NEXT LAUNCH. The
+ADVANCED > GRAPHICS heading keeps BACKEND, FILTER, GEOMETRY and TEXTURES.
+GAME_MANUAL.md (Draw distance, Graphics grades, Dynamic lights, the OPTIONS
+list and the apply-at-once list) and note 166 updated. A GRAPHICS grade now
+changes DRAW DISTANCE at once too. Limits: the page was not drawn in a lab
+run; the user's check.
+
 
 ### D29 - Progression items and objectives legibility (research and design first)
 

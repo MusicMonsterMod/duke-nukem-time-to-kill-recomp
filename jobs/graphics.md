@@ -681,7 +681,7 @@ The user's playtest accepted the fix.
 
 ### D17P1 - DRAW DISTANCE changed in game at once
 
-**Status: Todo (backlog; user request 2026-12-12; not now).** Dependencies: D17P.
+**Status: Done (user-accepted 2026-12-12).** Dependencies: D17P.
 
 
 DRAW DISTANCE is read once when the game starts
@@ -690,6 +690,33 @@ change in OPTIONS waits for the next launch. Make it take effect at once in
 game, both ways, without a level reload if possible: the host world pass,
 the lighting (D41V), sleeping enemies and everything else that reads it
 must follow the switch cleanly.
+
+Work log, 2026-12-12 (Needs playtest). Lab `recomp/analysis/d17bz/`
+(`switch` case).
+
+- `draw_distance_extended()` now returns a latch instead of the launch
+  value. The latch takes the confirmed value (`ttk_live_env`, which the
+  redraw workers receive with each job, D53E) at the start of each camera
+  render (the portal walk's entry) and at the level's spawner setup, so a
+  whole render and the game logic between two renders see one value. The
+  other readers already decide per frame: the view limits are copied from
+  the level globals by every render, the host world pass or D41V's lighting
+  path, sleeping enemies (cleared when off), dormant enemies (their class
+  swap is always undone) and far hits. The enemy slot count (D17BF3) is set
+  at a level load and follows at the next one.
+- The DRAW DISTANCE row is a live row (`game_menu.cpp`), confirmed through
+  `apply_live` like LIGHTING; OPTIONS and `option draw_distance` also
+  refresh the redraw workers. Debug JSON `draw_distance.switches`, log line
+  `[TTK draw distance] now ...`.
+- Evidence (slot 5 save, FRAME RATE 180, offscreen): EXTENDED -> ORIGINAL
+  -> EXTENDED -> ORIGINAL -> EXTENDED with `option draw_distance`, 20
+  frames apart: each picture follows (the black far end at ORIGINAL, the
+  far train at EXTENDED); enemies 39 live (36 dormant) at EXTENDED, the
+  original's 16 at ORIGINAL, back to 39 after walking at EXTENDED; no
+  errors in the log.
+- Limits: the OPTIONS page itself was not driven in the lab (the console
+  command takes the same `apply_live` path); real display not checked.
+
 
 ### D17Q - Residual wall/surface flicker: Corrected-renderer stability polish
 
@@ -5372,7 +5399,7 @@ bird cage on its crate flickers. Wanted: a steady cage floor.
 
 ### D17BZ - DRAW DISTANCE ORIGINAL robustness pass (no tears)
 
-**Status: Todo (next, after the D57V closeout; user request 2026-12-12). Dependencies: D17BR (level geometry guide, note 617), D41V.**
+**Status: Done (user-accepted 2026-12-12). Dependencies: D17BR (level geometry guide, note 617), D41V.**
 
 In the user's UI slot 5 save (TIME TO KILL, level 0), walking forward and
 backward shows a tear in a ceiling where the sky shows through. The user
@@ -5403,3 +5430,90 @@ Acceptance: no tears at the slot 5 spot walking forward and back at
 ORIGINAL, matched before/after shots, the original draw distance
 unchanged, EXTENDED and Vanilla unchanged, frame cost measured; the user's
 check.
+
+Work log, 2026-12-12 (Needs playtest). Lab `recomp/analysis/d17bz/`
+(local; private card copy with the save at `research/savestates/d17bz/`
+and copies of six other levels' saves; offscreen on the desktop's GPU,
+first person, FRAME RATE AUTO and 180; player files hash-checked by every
+run).
+
+- Reproduced: walking forward and back (and running, with Shift) in the
+  slot 5 subway, a 1-3 pixel line of the background (the level's
+  near-black purple sky color) crosses the far ceiling just above the
+  original's far end, moving and flickering from frame to frame. A
+  detector for thin components of that color found it in 88 of 120 frames
+  walking at ORIGINAL; EXTENDED had none there.
+- Cause (MEASURED): the portal rectangles. At ORIGINAL the game's own walk
+  draws the world (D41V), and the room walk skips faces whose corners all
+  lie beyond an edge of the integer screen rectangle of the opening a room
+  is seen through. For distant openings that rectangle falls a pixel or two
+  short of the ceiling behind it: the D17P case. D17P's 2-pixel margin
+  (`widen_portals`) ran only at EXTENDED. Ruled out: precise NCLIP culling
+  (tried at ORIGINAL; in Polymorph the world faces go through the host near
+  clip, 0 GTE NCLIP checks, no change; reverted).
+- Fix: `draw_distance.inc` `draw_distance_apply` runs `widen_portals` at
+  the room walk at ORIGINAL too (Modernized only). Only rectangles grow,
+  within the view; the view limits and the rooms listed stay the game's,
+  so the original range and its far end are unchanged. The D17Y open upper
+  edge comes with it. `DNTTK_PORTAL_MARGIN=0` (developer) turns it off.
+  Debug JSON `draw_distance.original_margin` (renders, nanoseconds).
+- Evidence: slot 5 walk, margin off 88/120 frames with the line, on 0/120
+  (an earlier build: 142/180 and 4/180, the 4 single 8-12 pixel specks
+  also seen at EXTENDED). Matched before/after shots:
+  `research/before-after/d17bz/` (local). Frame cost: about 3 microseconds
+  a render (0.66 and 0.72 ms over about 240 renders), game pace unchanged
+  (59.99 and 59.98 fields a second over 300 fields of walking, margin on
+  and off, each twice). EXTENDED walk after the change: no line (6 threshold
+  specks against 3 before, same kind). Vanilla: the margin never runs (0
+  renders, 0 rectangles).
+- Sweep: the same walk at ORIGINAL with the margin off and on in saves of
+  levels 1, 2, 3, 6, 10, 12 and 21: no tear seen before or after (center
+  crops compared by eye); several of those spots face a near wall, so long
+  views elsewhere are covered by the rule, not by a measurement.
+- Limits: not checked on the real display or at the display's own 180 Hz
+  (the 180 Hz runs were offscreen); Classic not checked (it gets the same
+  margin through the same walk).
+
+User accepted (2026-12-12).
+
+### D17CA - EXTENDED draw distance: enemies killed before their scene
+
+**Status: Todo (2026-12-12). Dependencies: D17AQ (dormant enemies), D61 (level atlas, note 559).**
+
+Report: TIME TO KILL (level 0), just before the subway cart is sent down
+the track (room 23 at 30796 -6011 41695, facing 96; landmark line
+`NAME 0 30796 -6011 41695 96`). Three pig cops wait behind the cart. With
+DRAW DISTANCE EXTENDED two of them are dead by the time Duke gets there,
+run over by the cart; at ORIGINAL all three are alive. The user's UI slots
+6 (the cart gone; its far end is past the ORIGINAL range) and 7 (the three
+pig cops alive at ORIGINAL) are copied privately to
+`research/savestates/d17ca/` (file slots 05 and 06). This is the only case
+of EXTENDED changing play the user has seen so far.
+
+Cause (from the atlas, `research/atlas/level00.json`; not yet confirmed in
+game): spawners 62, 63 and 64 (type 57, pig cops, class 6) are the level's
+last three, all in room 23, 4641, 6137 and 7841 units from the reported
+spot. The original creates a spawner's enemy only inside its fog radius
+(D17AQ); EXTENDED creates it at the extended mesh limit and keeps it
+dormant (its controller does not run) until Duke is near or it is hurt.
+Created early and standing still, they are in the cart's path when it
+runs; the original never let them exist then. A dormant enemy hurt by
+anything wakes for good, so the cart kills them as it would kill awake
+ones.
+
+Options (private artifact, see the session's link): (1) a spot fix, a
+per-level list of spawners that keep the original reach (data, not code
+per level), with level 0 spawners 62-64 its first entry; (2) a detector in
+`enemy_reach.inc` that logs a dormant enemy hurt or killed with no attack
+from Duke (level, spawner, position) and prints the ready list line, so
+players and the lab name new cases; (3) a lab sweep with the atlas: for
+every level, list spawners that only EXTENDED creates early and that share
+a room with a moving object, for review; (4) systemic alternatives
+(dormant enemies immune to world damage; or spawners in a hazard's room
+always at original reach), judged riskier: the first shows the cart
+driving through them, the second needs hazard paths the atlas does not
+record. Custom levels built later assume EXTENDED and need none of it.
+
+Acceptance: the three pig cops alive behind the cart at EXTENDED in slot 6
+and from the slot before it; ORIGINAL and Vanilla unchanged; the chosen
+check runs over the campaign or is wired for reports.

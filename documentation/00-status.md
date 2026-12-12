@@ -1,3 +1,28 @@
+## 2026-12-12 - Closed out: D17BZ, D17P1, D19AN; D17CA filed
+
+User accepted D17BZ, D17P1 and D19AN (entry below). Filed
+[D17CA](../jobs/graphics.md#d17ca---extended-draw-distance-enemies-killed-before-their-scene):
+at EXTENDED, enemies the original creates only near Duke exist early
+(dormant, D17AQ); on TIME TO KILL two of the three pig cops behind the
+subway cart are run over before Duke arrives (level 0 spawners 62-64,
+room 23, from the atlas). The user's slots 6 and 7 are copied to
+`research/savestates/d17ca/`. Options: a per-level spot-fix list plus a
+detector that names new cases.
+
+## 2026-12-12 - D17BZ, D17P1, D19AN: DRAW DISTANCE ORIGINAL without tears, switched in game, on DISPLAY
+
+[D17BZ](../jobs/graphics.md#d17bz---draw-distance-original-robustness-pass-no-tears):
+the sky line across the subway ceiling in the user's slot 5 save at
+ORIGINAL came from the portal rectangles of distant openings falling a
+pixel or two short (D17P's case); D17P's 2-pixel margin now runs at
+ORIGINAL too. 88 of 120 walking frames showed it before, 0 after; the
+original range is unchanged, about 3 microseconds a render.
+[D17P1](../jobs/graphics.md#d17p1---draw-distance-changed-in-game-at-once): DRAW
+DISTANCE is latched per camera render from the confirmed value, so it
+switches in game both ways (tested at 180 Hz with `option draw_distance`).
+[D19AN](../jobs/menus-ui.md#d19an---draw-distance-on-the-display-page): the row
+moved to OPTIONS > DISPLAY after RENDERER, live; manual updated.
+
 ## 2026-12-12 - Closed out: D57V; D17BZ filed
 
 User accepted D57V (sign lamps on props that do not glow). From the user's

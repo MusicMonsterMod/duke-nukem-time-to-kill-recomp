@@ -1,3 +1,21 @@
+## 2026-12-12 - Closed out: D17CD
+
+User accepted [D17CD](../jobs/graphics.md#d17cd---gold-and-guns-skylight-sky-shows-banding-room-1): GOLD AND GUNS' borrowed sky
+has a cloud dome overhead (a seamless cloud texture of our own, fading into
+the bands, no seam from the jetpack), and its clouds turn again. Other
+machines need the rebuilt `ttk-sky.pack` with the binary.
+
+## 2026-12-12 - D17CD: GOLD AND GUNS skylight sky without banding
+
+[D17CD](../jobs/graphics.md#d17cd---gold-and-guns-skylight-sky-shows-banding-room-1): the
+banding through the room 1 skylight was D17AO1's cloud deck (a tile mirrored
+cell by cell on a flat plane). The deck is now a low cloud dome sampling a
+seamless cloud texture of our own, fading in from the bands so no seam shows
+from the jetpack, and the clouds turn again: the live sky
+phase counter had never advanced in GOLD AND GUNS (the routine ran only in
+the render workers); it now advances as the routine does.
+Offscreen before/after in `research/before-after/D17CD/` (local).
+
 ## 2026-12-12 - Closed out: D57W; D17CD filed
 
 User accepted [D57W](../jobs/lighting.md#d57w---gold-and-guns-skylight-beam-fits-its-opening-room-1) (the GOLD AND GUNS room 1 light beam fits the

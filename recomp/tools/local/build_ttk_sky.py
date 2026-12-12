@@ -12,13 +12,19 @@ Source (owned USA SLUS-00583 disc, read only), DUKE HILL (level 1):
       (512,0) 448x256 and (512,256) 512x256 (note 184). The sky's 4-bit pages
       (704,0)/(704,256) and their CLUTs lie inside them.
 
-Cloud deck (the project's own geometry, D17AO1): the cloud bands cover only
-10..31 degrees above the horizon, so a skylight overhead would show the flat
-fill color. Each band's top ring (36 vertices, y -250, radius ~410) is closed
-by a flat deck in its plane: an 8x8 grid cut to the ring and fanned into FT3
-faces, each cell one panorama tile of the band (page 0x3b, UV 0..63), mirrored
-in alternate cells so the tiling is seamless. The deck turns with its band, so
-the slow and fast decks drift against each other.
+Cloud deck (the project's own geometry, D17AO1; rebuilt by D17CD): the cloud
+bands cover only 10..31 degrees above the horizon, so a skylight overhead
+would show the flat fill color. Each band's top ring (36 vertices, y -250,
+radius ~410) is closed by a low dome through that ring (a sphere about the
+eye): a 6x6 grid in plan cut to the ring, its points lifted onto the sphere and
+fanned into FT3 faces. The faces sample a seamless 128 x 128 cloud texture of
+our own (periodic value noise matched to the tones of the band's puffy tile,
+page 0x3b u 193-254 v 1-59), written 2 x 2 into page 0x0c of the bank's Duke
+Hill image (x 768, y 0, unused by the sky), half a period per cell, with the
+puffy tile's CLUT and flags. The deck turns with its band, so the slow and
+fast decks drift against each other. D17AO1 first used a flat deck of the
+first panorama tile, mirrored cell by cell; through GOLD AND GUNS' room 1
+skylight its mirror symmetry and streaks read as bands.
 
 D61B, the modern sky for Modern 4 (level 13, whose cloud bands load with
 unresolved textures, CLUT 0xffff, and draw magenta): TIME TO KILL's
@@ -87,8 +93,80 @@ def mesh_bytes(mod, ident):
 
 
 DECK = (0x613, 0x614)   # the slow and fast cloud bands
-DECK_CELLS = 8          # grid cells across the deck's diameter
-DECK_TILE = (0x3b, 0, 0, 63, 63)   # tpage, u0, v0, u1, v1: the band's first panorama tile
+DECK_CELLS = 6          # grid cells across the deck's diameter
+# D17CD: the deck takes the CLUT and flags of the band's puffy tile (a gray
+# ramp, index 0 brightest, 15 clear) and samples its own seamless cloud
+# texture, written into an unused page of the bank's Duke Hill image.
+DECK_TILE = (0x3b, 192, 0, 255, 63)   # tpage, u0, v0, u1, v1 of the template face
+DECK_SOURCE = (193, 1, 254, 59)       # the puffy tile's texels: the texture's brightness spread
+DECK_PAGE = 0x0c                      # VRAM x 768, y 0: no borrowed mesh samples it
+DECK_SIZE = 128                       # texture period in texels (2 x 2 copies fill the page)
+DECK_SEED = 0x17cd
+# D17CD: the dome fades in from its ring (where the band's clouds fade out
+# into its black top rows) so no seam shows: GT3 faces, each corner's color
+# from a gray ramp, black at the ring (adds nothing, the faces are additive)
+# up to neutral 0x808080 (the texture as is, as the flat faces drew it:
+# measured equal through the room 1 skylight) at DECK_FADE of the radius
+# inward.
+DECK_FADE = 0.45
+DECK_SHADES = 32
+DECK_FULL = 0x80
+
+
+def cloud_texture(b_image):
+    """D17CD: a seamless 128 x 128 cloud texture (4-bit indices).
+
+    Periodic value noise (five octaves, 32 down to 2 texels), so it tiles by
+    translation without the mirror symmetry that banded, then matched to the
+    histogram of the band's puffy tile so it has the authored clouds' tones.
+    """
+    import random
+    rng = random.Random(DECK_SEED)
+    n = DECK_SIZE
+    field = [0.0] * (n * n)
+    for cell, amp in ((32, 1.0), (16, 0.55), (8, 0.3), (4, 0.16), (2, 0.08)):
+        g = n // cell
+        grid = [[rng.random() for _ in range(g)] for _ in range(g)]
+        for y in range(n):
+            gy, fy = divmod(y / cell, 1)
+            gy = int(gy)
+            wy = (1 - math.cos(fy * math.pi)) / 2
+            for x in range(n):
+                gx, fx = divmod(x / cell, 1)
+                gx = int(gx)
+                wx = (1 - math.cos(fx * math.pi)) / 2
+                a, b = grid[gy][gx], grid[gy][(gx + 1) % g]
+                c, d = grid[(gy + 1) % g][gx], grid[(gy + 1) % g][(gx + 1) % g]
+                top, bottom = a + (b - a) * wx, c + (d - c) * wx
+                field[y * n + x] += amp * (top + (bottom - top) * wy)
+    u0, v0, u1, v1 = DECK_SOURCE
+    x0, y0 = (0x3b & 15) * 64, 256 * (0x3b >> 4 & 1)
+    source = []
+    for v in range(v0, v1 + 1):
+        for u in range(u0, u1 + 1):
+            word = struct.unpack_from('<H', b_image, ((y0 - 256 + v) * 512 + x0 - 512 + u // 4) * 2)[0]
+            source.append(word >> 4 * (u & 3) & 15)
+    source.sort(key=lambda i: -i)   # dark (high index) first, like the field's low values
+    order = sorted(range(n * n), key=lambda k: field[k])
+    texture = [0] * (n * n)
+    for rank, k in enumerate(order):
+        texture[k] = source[rank * len(source) // (n * n)]
+    return texture
+
+
+def put_cloud_page(a_image, texture):
+    """Write the texture 2 x 2 times into page DECK_PAGE of the A image (x 512..959)."""
+    out = bytearray(a_image)
+    n = DECK_SIZE
+    px, py = (DECK_PAGE & 15) * 64, 256 * (DECK_PAGE >> 4 & 1)
+    for y in range(256):
+        for hx in range(64):
+            word = 0
+            for k in range(4):
+                u = hx * 4 + k
+                word |= texture[(y % n) * n + u % n] << 4 * k
+            struct.pack_into('<H', out, ((py + y) * 448 + px - 512 + hx) * 2, word)
+    return bytes(out)
 
 
 def clip(polygon, a, b):
@@ -107,7 +185,7 @@ def clip(polygon, a, b):
 
 
 def cloud_deck(blob):
-    """Close the band's top ring with a flat cloud deck (FT3 group)."""
+    """Close the band's top ring with a cloud dome (FT3 group)."""
     count = blob[6]
     vertices = [list(struct.unpack_from('<3hH', blob, 0x28 + 8 * i)) for i in range(count)]
     polygons = struct.unpack_from('<I', blob, 0x14)[0]
@@ -135,16 +213,25 @@ def cloud_deck(blob):
     if not template:
         raise SystemExit('cloud band: deck tile not found')
     clut, flags = template
+    flags = flags & ~0x1f | DECK_PAGE   # the cloud page; semi-transparency and depth kept
+    half = DECK_SIZE // 2   # texels per cell: neighbors continue the seamless texture
     index = {(vertices[i][0], vertices[i][2]): i for i in rim}
+    reach = max(math.hypot(x, z) for x, z in ring)
+    # D17CD: a dome through the ring, not a flat lid: seen at a slant through
+    # a skylight a flat deck's texels crowd toward the ring (by 1/sin^2 of the
+    # elevation); on the sphere through the ring they do not.
+    dome = math.hypot(reach, top)
 
     def vertex(x, z):
         key = (round(x), round(z))
         if key not in index:
             index[key] = len(vertices)
-            vertices.append([key[0], top, key[1], vertices[rim[0]][3]])
+            # On the ring's edge (between its corners): the band's own height, no crack.
+            on_ring = math.hypot(*key) >= reach * math.cos(math.pi / 36) - 1
+            y = top if on_ring else -math.sqrt(max(dome * dome - key[0] ** 2 - key[1] ** 2, top * top))
+            vertices.append([key[0], round(y), key[1], vertices[rim[0]][3]])
         return index[key]
 
-    reach = max(math.hypot(x, z) for x, z in ring)
     size = 2 * reach / DECK_CELLS
     triangles = []
     for i in range(DECK_CELLS):
@@ -161,11 +248,7 @@ def cloud_deck(blob):
             def uv(p):
                 s, t = (p[0] - x0) / size, (p[1] - z0) / size
                 s, t = min(max(s, 0), 1), min(max(t, 0), 1)
-                if i & 1:
-                    s = 1 - s   # mirrored neighbors tile seamlessly
-                if j & 1:
-                    t = 1 - t
-                return round(u0 + s * (u1 - u0)) | round(v0 + t * (v1 - v0)) << 8
+                return round((i & 1) * half + s * half) | round((j & 1) * half + t * half) << 8
             corners = [(vertex(*p), uv(p)) for p in cell]
             for k in range(1, len(corners) - 1):
                 tri = (corners[0], corners[k], corners[k + 1])
@@ -173,17 +256,27 @@ def cloud_deck(blob):
                     triangles.append(tri)
     if len(vertices) > 255:
         raise SystemExit(f'cloud band: deck needs {len(vertices)} vertices')
+    def shade(k):
+        r = math.hypot(vertices[k][0], vertices[k][2])
+        t = min(max((reach - r) / (DECK_FADE * reach), 0.0), 1.0)
+        return round(t * t * (3 - 2 * t) * (DECK_SHADES - 1))
+
     body = bytearray(blob[:0x28])
     body[6] = len(vertices)
     for v in vertices:
         body += struct.pack('<3hH', *v)
+    # The gouraud color table follows the vertices (as in the backdrop 0x611).
+    for q in range(DECK_SHADES):
+        gray = round(DECK_FULL * q / (DECK_SHADES - 1))
+        body += struct.pack('<I', gray | gray << 8 | gray << 16)
     struct.pack_into('<I', body, 0x14, len(body))
     body += struct.pack('<I', header)
     for r in records:
         body += r
-    body += struct.pack('<I', 0x24 | len(triangles) << 16)
+    body += struct.pack('<I', 0x34 | len(triangles) << 16)
     for (a, ua), (b, ub), (c, uc) in triangles:
-        body += struct.pack('<4B3I', a, b, c, 0, ua | clut << 16, ub | flags << 16, uc)
+        body += struct.pack('<4B3I4B', a, b, c, 0, ua | clut << 16, ub | flags << 16, uc,
+                            shade(a), shade(b), shade(c), 0)
     body += end
     return bytes(body)
 
@@ -258,7 +351,7 @@ def main():
         if ident in DECK:
             blob = cloud_deck(blob)
         out += struct.pack('<II', ident, len(blob)) + blob
-    out += data['a'] + data['b']
+    out += put_cloud_page(data['a'], cloud_texture(data['b'])) + data['b']
     # D61B: TIME TO KILL's sky for Modern 4.
     out += b'TTKSKYM1' + struct.pack('<I', len(MODERN_IDS))
     for ident in MODERN_IDS:

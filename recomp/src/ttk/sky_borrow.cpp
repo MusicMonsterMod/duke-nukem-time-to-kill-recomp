@@ -733,6 +733,19 @@ bool own_bands_unresolved() {
     return false;
 }
 int active_set=0;
+// D17CD: in a level with a painted sky the routine runs only where the
+// composition sees the opening, in the render workers (Polymorph's host
+// walk), whose RAM is thrown away: the live sky phase counter 0x800c0c64
+// never moved, so the borrowed clouds stood still. After a live composition
+// that did not run the routine, the counter advances as the routine's own
+// first lines do (0x80038908-0x80038934: unless the halves 0x800be568 or
+// 0x800d2540 are set, add the game delta 0x800d21fc). Nothing but that
+// routine reads it (note 92).
+bool live_ran=false;
+void advance_sky_phase() {
+    if(psx_mod_read_half(0x800be568u) || psx_mod_read_half(0x800d2540u)) return;
+    psx_mod_write_word(0x800c0c64u,psx_mod_read_word(0x800c0c64u)+psx_mod_read_word(0x800d21fcu));
+}
 void restore() {
     if(!injected) return;
     for(int i=0;i<5;++i) psx_mod_write_word(sky_words[i],saved[i]);
@@ -764,6 +777,10 @@ void hook(CPUState* cpu,uint32_t address) {
         active_set=restore>0?restore:0;
         sky_borrow_level=level;
         painted&=sky_borrow_ready && restore<0;
+        if(!psx_mod_replay_active()) {   // D17CD: the clouds turn
+            if(painted && !live_ran) advance_sky_phase();
+            live_ran=false;
+        }
         // D17BP: what this composition may open onto (see sky_borrow_wanted).
         sky_borrow_face_left_prev.store(sky_borrow_face_left.exchange(false,std::memory_order_relaxed),std::memory_order_relaxed);
         // D66C: levels whose roofs have gaps but no painted sky: the caps only.
@@ -794,6 +811,7 @@ void hook(CPUState* cpu,uint32_t address) {
         for(int i=0;i<5;++i) psx_mod_write_word(sky_words[i],words[i]);
         psx_mod_write_word(table_pointer,active_set==1?modern_table-4*modern_first:copy-4*first_id);
         injected=true;++injections;
+        if(!psx_mod_replay_active()) live_ran=true;   // D17CD
         return;
     }
     if(address==0x8002e850u && cpu->gpr[31]==0x800265d4u) restore();

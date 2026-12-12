@@ -5597,7 +5597,7 @@ Recommended after every closeout until done, as a standing reminder.
 
 ### D17CD - GOLD AND GUNS skylight sky shows banding (room 1)
 
-**Status: Todo (2026-12-12; filed, not started).** Dependencies: D17AO1, D61B, D57W.
+**Status: Done (user-accepted 2026-12-12).** Dependencies: D17AO1, D61B, D57W.
 
 The user reported banding in the sky seen through the GOLD AND GUNS room 1
 skylight, at 10727 -565 -342 facing 109 (landmark line
@@ -5613,6 +5613,71 @@ Acceptance: no banding in the skylight looking straight up and at an angle,
 first and third person, at the player's frame rate; the other GOLD AND GUNS
 skylights (D17BJ cabin) and the skies of DUKE HILL and the hidden levels
 unchanged.
+
+Work log, 2026-12-12 (Needs playtest). Lab `recomp/analysis/d17cd/` (local;
+the D57W skylight lab: offscreen fresh boot, empty private cards, `goto`; the
+player's files are hash-checked by every run).
+
+- Cause: the banding is D17AO1's flat cloud deck. It tiled the bands' first
+  panorama tile (page 0x3b u 0-63 v 0-63), whose top rows are black and whose
+  clouds are horizontal streaks; mirrored cell by cell they form dark lines,
+  and a flat plane seen at a slant crowds its texels toward the ring (by
+  1/sin^2 of the elevation), so through the opening they read as bands.
+- First pass: the deck removed (the D61B treatment). Overhead became the plain
+  backdrop; the user asked for a little gently turning cloud back, as the
+  early deck gave.
+- Second pass: a dome with the band's puffy tile, mirrored. Its tiling still
+  banded on the user's display: mirrored cell by cell, any tile becomes a
+  kaleidoscope of bright and dark rows. The user also asked for the clouds
+  to move.
+- Fix, texture (`build_ttk_sky.py`): the deck is a low dome through each
+  band's top ring (a sphere about the eye: a 6x6 plan grid cut to the ring,
+  its points lifted onto the sphere, ring-edge points kept at the band's
+  height so no crack opens). It samples our own seamless 128 x 128 cloud
+  texture, tiled by translation (no mirroring): periodic value noise, five
+  octaves from 32 to 2 texels, deterministic seed, matched to the histogram
+  of the band's puffy tile (u 193-254, v 1-59) so it has the authored tones.
+  The builder writes it 2 x 2 into page 0x0c of the bank's Duke Hill image
+  (x 768, y 0; no borrowed mesh samples that page); the faces keep the puffy
+  tile's CLUT 0x626c and flags. Pack 518960 bytes.
+- Fix, motion (`sky_borrow.cpp`): the clouds never turned in GOLD AND GUNS.
+  A temporary trace showed the sky routine ran only in the render workers
+  (replay), whose RAM is discarded, so the live phase counter 0x800c0c64
+  stayed put (600 for 5 s; DUKE HILL's advances 300 per second). After a live
+  composition that did not run the routine, the counter now advances as the
+  routine's own first lines do (game delta 0x800d21fc, not while the halves
+  0x800be568 or 0x800d2540 are set). Measured: 300 per second, as on DUKE
+  HILL; the fast deck turns once in about 110 s, the slow one in about 7 min.
+  Only GOLD AND GUNS (a painted sky, Modernized, one player) takes this path;
+  nothing else reads the counter (note 92).
+- Third pass: the user flew the jetpack up the shaft into the open and saw
+  two arcs across the sky: the dome's joins with the slow and fast bands.
+  The bands fade into their black top rows (additive, so black adds
+  nothing) while the dome started at full strength right above them. The
+  dome's faces are now GT3 (shaded textured, 20-byte records) with a 32-step
+  gray color table placed after the vertices (as the backdrop 0x611 keeps
+  its colors): black at the ring, rising (smoothstep) to neutral 0x808080
+  at 45% of the radius inward (about 62 degrees elevation). Neutral is the
+  flat faces' level: the inside of the room 1 opening measures the same as
+  before to 0.1 (mean 110.9 98.5 139.2, deviation 29.3 27.1 52.4); 0xe0e0e0
+  had come out 15% brighter. Jetpack up the shaft (spawned, `act=jetpack`,
+  Space): no seam at full zoom, clouds overhead blend into the bands.
+- Unchanged: the restored skies (True Grit) still leave the deck out at run
+  time, Modern 4's set is untouched, DUKE HILL draws its own sky.
+- Evidence: room 1 under the skylight looking up, first person: before,
+  streaks; after, soft clouds that move between shots 2.5 s apart; from the
+  jetpack above the shaft, the dome fades into the bands with no arc. Third
+  person and the D17BJ cabin shaft (room 45) show the same sky. A yellow
+  screen tint seen about 5 s into one run is the same with the borrowed sky
+  off (`DNTTK_SKY_BORROW=0`): a level effect, not this change. Before/after
+  in `research/before-after/D17CD/` (local). Python suite 348 OK (2 skipped);
+  `check_repo.py`, `check_jobs.py` OK.
+- Limits: offscreen (llvmpipe) at the lab's rate; the user's display at 180 Hz
+  is the check. The texture repeats about three times across the dome, so a
+  wide opening could show the repeat. Other machines need the rebuilt
+  `ttk-sky.pack` with the binary.
+
+**2026-12-12 - Done.** User accepted.
 
 ### D17CC - Floor blood pops in and out while moving
 

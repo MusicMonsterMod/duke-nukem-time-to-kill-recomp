@@ -82,7 +82,8 @@ painted face is in view:
    borrowed sky was wanted they sampled Duke Hill's sheet: the user saw a
    texture map where distant hills usually are, looking right again whenever
    the game was paused (no composition, so the sky was no longer wanted).
-5. **A cloud deck overhead (the project's own geometry).** Duke Hill's bands
+5. **A cloud deck overhead (the project's own geometry; rebuilt by D17CD,
+   2026-12-12, see the end of this item).** Duke Hill's bands
    end 31 degrees above the horizon, so a skylight overhead first showed only
    the flat fill color. A first attempt added rows up to 88 degrees repeating
    each column's tile, which converged into a radial vortex, and was rejected.
@@ -92,6 +93,21 @@ painted face is in view:
    0..63), mirrored in alternate cells so the tiling is seamless. Each deck
    turns with its band, so the slow and fast decks drift against each other,
    and the slow band's Y scale applies to its deck automatically.
+   D17CD: through the room 1 skylight that flat deck banded: mirrored cell
+   by cell, the tile formed a kaleidoscope of bright and dark rows, crowded
+   further by the flat plane at a slant. The deck is now a low dome through
+   the ring (a sphere about the eye, 6x6 plan grid, ring-edge points at the
+   band's height) sampling our own seamless 128 x 128 cloud texture (periodic
+   value noise matched to the tones of the band's puffy tile), written by the
+   builder into page `0x0c` of the bank's Duke Hill image, with the puffy
+   tile's CLUT and flags. Its faces are GT3 with a gray color table after
+   the vertices: black at the ring, where the bands fade out into their
+   black top rows, up to neutral `0x808080` at 45% of the radius inward,
+   so the join cannot show from the jetpack. And the clouds now turn: in GOLD AND GUNS the sky
+   routine ran only in the render workers, so the live phase counter
+   `0x800c0c64` never advanced; after a live composition that did not run
+   the routine, `sky_borrow.cpp` advances it as the routine's first lines do
+   (game delta `0x800d21fc`, not while `0x800be568` or `0x800d2540` is set).
 
 The guest copy (about 11 KB) is allocated once in the live process; replay
 workers are re-forked when mod memory grows and never allocate it themselves.

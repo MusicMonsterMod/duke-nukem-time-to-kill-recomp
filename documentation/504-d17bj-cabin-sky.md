@@ -70,4 +70,4 @@ Executable `dadfbdea2c1a365654b63b4c817e8ccf70a5442edb827f6ac22076ceb7e0e544`.
   void open below would show the sky's fill color instead of black.
 - The sky seen through this shaft is mostly the fill color with faint clouds,
   as at the start shaft (Duke Hill's clouds sit 10-31 degrees above the
-  horizon; the D17AO1 deck covers overhead).
+  horizon; the D17AO1 deck covers overhead, a turning cloud dome since D17CD).

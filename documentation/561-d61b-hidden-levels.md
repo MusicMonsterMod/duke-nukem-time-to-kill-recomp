@@ -132,6 +132,8 @@ noted the clouds never rotate in the center, only at the edges; checked on DUKE 
 cloud deck (the bands' second polygon group, built for GOLD AND GUNS'
 skylights, which look straight up): the copy's list ends after the bands' own
 group. True Grit's sky overhead is now the plain backdrop, as DUKE HILL's.
+D17CD (2026-12-12) rebuilt GOLD AND GUNS' deck as a turning cloud dome;
+restored skies still leave it out.
 Shots: `research/d61b/sky/level{01,04,13}-up*.png` (local).
 Before/after: `research/before-after/D61B/sky-*.png`.
 

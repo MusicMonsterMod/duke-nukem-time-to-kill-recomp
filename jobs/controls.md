@@ -1337,7 +1337,7 @@ stutter moving along walls.
 
 ### D71B - Wall humping: smooth slide along walls, EDuke32 feel
 
-**Status: Todo (backlog; user request 2026-12-12).** Dependencies: D71.
+**Status: Done (user-accepted 2026-12-12; [note 644](../documentation/644-d71b-wall-slide.md)).** Dependencies: D71.
 Related: D08Z1 (the airborne wall slide), D08K2/D08K7 (the original move
 probe), D08Z6.
 
@@ -1388,3 +1388,42 @@ heading, velocity `player+0xfc/+0x100` and animation.
   update; the original then judges the whole step (`0x8007926c` allows or
   refuses it and writes no position). Which part zeroes the axis and shrinks
   the rest is not traced yet.
+
+**2026-12-12 - built (Needs playtest).** [Note 644](../documentation/644-d71b-wall-slide.md).
+Traced (CODE): on a wall the move probe `0x8007926c` leaves the slide
+direction in `+0x1b4/+0x1bc` and the angle to the wall's normal in `+0x1c0`.
+The walk handler never slides (a wall is the obstacle action, then idle 63);
+the run handler slides only between 45 and 90 degrees off head-on, at
+speed x (4 x angle - 1024) / 4096 (25% at 45 degrees into the wall, 53% at
+20, 75% at most), and a refused second probe along the slide is idle 63 (the
+dead stops). The averaging of `gait_length` was not the cause.
+New `recomp/src/ttk/wall_slide.inc`: once per update, before the handler,
+the ground dispatcher asks the same probe as the handler (heading kept, the
+probe steered to the request by the `0x800780b4` hook; turning the heading
+for the call gave different answers, measured). On a plain wall (answer 3,
+or 1: under 880 of headroom) with no object in contact, not a climbable ledge
+while E is held, more than 22.5 degrees off head-on, and with the slide
+direction itself clear, the walk/run hook writes the request's share along
+the wall (`v . t`, Duke 3D's clipmove) and the handler's own probe looks
+along the wall; the original still judges that step (floors, steps, drops,
+objects, the position add). Where the original gives no direction
+(headroom, or no floor under the probe point and its normal ray missed) the
+two axis parts of the request are tried, the larger first. The idle start
+probe takes the same direction. `DNTTK_WALL_SLIDE=0` turns it off,
+`DNTTK_WALL_SLIDE_CONE`, `DNTTK_WALL_SLIDE_TRACE`; counters in
+`ttk_input` controls, `wall_slide`.
+Lab (private offscreen runs, `recomp/analysis/d71b/slide.py`, DUKE HILL
+shelf corridor, units per moving update, before/after): run 20 degrees into
+the wall 63/94, 45 degrees 31/73, 60 degrees a stop/54; W+D strafe-run 31/72;
+W+D walk a stop/17 the whole hold; walk 45 degrees a stop/17; W+A
+strafe-run slides to the crate and stops there (an object, kept); straight
+runs unchanged (97). LEVEL 2 start (shallow water, rock overhang,
+`recomp/analysis/d71/hump.py` mantle cases): W+A walk and run slide under the
+overhang to the ledge face (1317 and 1371 units; a stop after 328 and 365
+before); E tapped, held and pressed early still mantle (134), identical with
+the slide off.
+Not verified: other levels, ladders and poles beside walls, pushables in a
+slide's path, third person and real-display feel. Remaining: the user's
+playtest (walking, running and strafing along walls in both views).
+
+**2026-12-12 - closed out.** User accepted. Done.

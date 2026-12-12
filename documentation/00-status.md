@@ -1,3 +1,17 @@
+## 2026-12-12 - Closed out: D71B
+
+User accepted [D71B](../jobs/controls.md#d71b---wall-humping-smooth-slide-along-walls-eduke32-feel): Duke slides along
+walls at the share of his speed that runs along them, as in Duke 3D. Done.
+
+## 2026-12-12 - D71B: Duke slides along walls (Done, user-accepted 2026-12-12)
+
+[D71B](../jobs/controls.md#d71b---wall-humping-smooth-slide-along-walls-eduke32-feel): moving into a wall at an angle
+now slides Duke along it at the share of his speed that runs along the wall,
+as Duke 3D's clipmove (Modernized). The original walk stopped dead at any
+wall and the run slid on a linear ramp (25% at 45 degrees, 75% at most).
+Objects, head-on presses and E-held ledge mantles keep the original answer.
+[Note 644](../documentation/644-d71b-wall-slide.md).
+
 ## 2026-12-12 - Closed out: D71A; filed D71B
 
 User accepted [D71A](../jobs/controls.md#d71a---wall-humping-grunt-louder-eduke32-level): the wall-humping grunt at

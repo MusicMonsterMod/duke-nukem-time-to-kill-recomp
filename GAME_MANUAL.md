@@ -1280,6 +1280,12 @@ no empty hands. Against a plain wall in front of him he gives a short grunt (as 
 Duke 3D's, D71A), once per press (holding E does not repeat it). Where there is something to use or
 climb (a door, a switch, a secret, a ladder, a crate, a ledge) E works as above.
 Holding **E** while walking up to a ledge still climbs it.
+**Sliding along walls (Modernized, D71B).** As in Duke 3D, walking, running or
+strafing into a wall at an angle slides Duke along it at the part of his speed
+that runs along the wall (nearly full speed at a shallow angle, about half at
+60 degrees), instead of stopping or stuttering. Pressing almost straight into a
+wall (within about 22 degrees) still stops him, crates and other objects still
+block or push as before, and holding **E** at a ledge still climbs it.
 **Playable piano (Modernized).** Tap **E** at the saloon piano to play
 MusicMonsterMod's piano performance. Duke keeps his native interaction animation.
 The sound comes from the piano: it fades as you walk away and becomes silent

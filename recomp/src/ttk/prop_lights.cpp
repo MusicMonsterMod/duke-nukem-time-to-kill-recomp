@@ -850,11 +850,8 @@ bool floor_below(uint32_t room,double x,double z,double y0,double& out) {
     }
     return found;
 }
-void build_stands(uint32_t car,uint32_t room) {
-    if(!prop_stand_block) return;
-    const uint32_t level=psx_mod_read_word(0x800be570u);
-    psx_mod_write_word(prop_stand_block,~0u);psx_mod_write_word(prop_stand_block+4,0);
-    if(!stands_enabled()) return;
+void build_stands(uint32_t car,uint32_t room,uint32_t& used,uint32_t& count) {
+    if(!prop_stand_block || !stands_enabled()) return;
     const uint32_t table=psx_mod_read_word(0x800da454),rooms=psx_mod_read_word(0x800da47c);
     if(room>=rooms) return;
     double cp[3];for(int k=0;k<3;++k) cp[k]=(int32_t)psx_mod_read_word(car+4+4*k);
@@ -886,7 +883,6 @@ void build_stands(uint32_t car,uint32_t room) {
             if(!known) needs.push_back({mesh,gap,hi});
         }
     }
-    uint32_t used=0x40,count=0;
     for(const Need& nd:needs) {
         if(count>=6) break;
         const unsigned nv=psx_mod_read_byte(nd.mesh+6);const uint32_t vp=psx_mod_read_word(nd.mesh+0x10);
@@ -901,8 +897,8 @@ void build_stands(uint32_t car,uint32_t room) {
         psx_mod_write_word(prop_stand_block+8+8*count,nd.mesh);psx_mod_write_word(prop_stand_block+12+8*count,copy);++count;
         if(std::getenv("DNTTK_PROP_LIGHT_TRACE")) std::fprintf(stderr,"[TTK prop light] DeLorean stands: model %08x bottom %d -> %d (copy %08x)\n",nd.mesh,nd.hi,drop,copy);
     }
-    psx_mod_write_word(prop_stand_block+4,count);psx_mod_write_word(prop_stand_block,level);
 }
+#include "beam_fit.inc"   // D57W: a light beam's top fits its opening
 uint32_t stand_swap(uint32_t mesh) {
     if(!prop_stand_block || !input_modernized() || ttk_world_classic()) return 0;
     if(psx_mod_read_word(prop_stand_block)!=psx_mod_read_word(0x800be570u)) return 0;
@@ -1053,9 +1049,12 @@ void scan_props() {
             }
         }
     }
-    if(prop_stand_block) {
-        if(car) build_stands(car,car_room);
-        else if(psx_mod_read_word(prop_stand_block)!=~0u) psx_mod_write_word(prop_stand_block,~0u);
+    if(prop_stand_block) {   // D57B stands, D57W beams: model copies drawn instead of the model
+        psx_mod_write_word(prop_stand_block,~0u);psx_mod_write_word(prop_stand_block+4,0);
+        uint32_t used=0x40,count=0;
+        if(car) build_stands(car,car_room,used,count);
+        build_beams(used,count);
+        if(count) {psx_mod_write_word(prop_stand_block+4,count);psx_mod_write_word(prop_stand_block,psx_mod_read_word(0x800be570u));}
     }
     for(unsigned i=cage_models;i<16;++i) cage_slots[i].mesh.store(0,std::memory_order_relaxed);
     for(unsigned i=globe_models;i<8;++i) globe_slots[i].mesh.store(0,std::memory_order_relaxed);

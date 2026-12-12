@@ -1,3 +1,20 @@
+## 2026-12-12 - Closed out: D57W; D17CD filed
+
+User accepted [D57W](../jobs/lighting.md#d57w---gold-and-guns-skylight-beam-fits-its-opening-room-1) (the GOLD AND GUNS room 1 light beam fits the
+skylight's opening). Filed [D17CD](../jobs/graphics.md#d17cd---gold-and-guns-skylight-sky-shows-banding-room-1): banding in the borrowed sky seen
+through the same skylight; the expected fix is D61B's (the cloud deck left
+out, as for the restored old west sky). Not started.
+
+## 2026-12-12 - D57W: GOLD AND GUNS skylight beam fits its opening (Needs playtest)
+
+[D57W](../jobs/lighting.md#d57w---gold-and-guns-skylight-beam-fits-its-opening-room-1): the pale light beam under
+the room 1 skylight (the level's own prop type 574) was offset from the
+shaft and too wide in z, so its light came out of the rock beside the rim on
+two sides. Its top corners now sit on the shaft's rim, measured from the
+room's walls at load; a model copy is drawn instead (Modernized, Polymorph).
+Developer `DNTTK_BEAM_FIT=0` compares. Offscreen before/after in
+`research/before-after/d57w/` (local).
+
 ## 2026-12-12 - Closed out: D44D, D49J; D17CC moved to V2
 
 User accepted

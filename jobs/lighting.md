@@ -3431,6 +3431,65 @@ type keeps its lamps, including the ones read as painted (713, 777, 792,
 
 **2026-12-12 - Done.** User accepted.
 
+### D57W - GOLD AND GUNS skylight beam fits its opening (room 1)
+
+**Status: Done (user-accepted 2026-12-12).** Dependencies: D57, D17AO1 (the borrowed sky through the same opening).
+
+The user reported that in GOLD AND GUNS (level 3) room 1, at 10727 -565 -342
+facing 109 (landmark line `NAME 3 10727 -565 -342 109`), the pale light
+square under the skylight does not line up with the opening. Review its size
+and placement and fit it to the opening accurately.
+
+Acceptance: the beam's outline meets the skylight's rim on every side, seen
+from the reported spot and from around the room, in first and third person;
+nothing else in the level changes; Vanilla unchanged.
+
+Work log, 2026-12-12 (Needs playtest). Lab `recomp/analysis/skyhalo/`
+(local; offscreen fresh boot with empty private cards and the atlas `goto`;
+the player's files are hash-checked by every run).
+
+- What the square is: not a lamp or a halo of ours but the level's own
+  light beam, prop type 574 (model 1075, its only placement in the campaign:
+  GOLD AND GUNS room 1 at 14314 -1926 -1489, yaw 0). The model is a
+  translucent truncated pyramid: top 2048 x 1062 at model y -1486, foot
+  4136 x 3466 at +1486.
+- The misfit, measured: the skylight shaft is x 13312..15360, z -2048..-1024
+  (on the 1024 grid), its walls ending at the rim at y -3328 (-3200 along part
+  of the z -2048 side) and rising to the borrowed sky (D17AO1) at -5120. The
+  beam's top sits at x 13290..15338, z -2020..-958, y -3412: 22 units off in
+  x, 47 in z, 38 too wide in z, and 84 above the lowest rim. Since D17BX the
+  beam is depth-tested, so its sloping sides leave the rock outside the rim:
+  up to about 95 units outside on the +z and -x sides and on the rim on the
+  others, a lopsided band of light round the hole.
+- Fix (`recomp/src/ttk/beam_fit.inc`, included by `prop_lights.cpp`): at
+  each prop scan, every type 574 prop's shaft is found from the room's own
+  walls (the nearest vertical wall in +x, -x, +z and -z from the beam's axis
+  at its top's height, or up to 1024 above), accepted only within a quarter
+  of the top's size. Each top corner goes into its corner of the shaft, 4
+  units in, at that corner's rim height; the foot moves with the top's center
+  and keeps its size. The result is a model copy in the D57B stand block,
+  drawn instead of the model by the existing `prop_mesh_swap` (host path,
+  Polymorph). Guest RAM, logic and savestates see the level as built; Vanilla
+  never runs it. The D57B block now takes stands and beams together (the
+  block header is reset once per scan). Developer: `DNTTK_BEAM_FIT=0` keeps
+  the beam as built; `DNTTK_PROP_LIGHT_TRACE=1` prints the fit.
+- Evidence: the trace reports shaft x 13312..15360 z -2048..-1024, top was
+  x 13290..15338 z -2020..-958 y -3412, rims -3200 -3328 -3328 -3328. Matched
+  first-person shots with and without the fit from the reported spot and
+  from x 8600, x 19600, z 3600 and z -6000: before, the shaft shows as a
+  smaller rectangle inside the beam with a band of beam over the rock; after,
+  the beam's top edges meet the shaft's walls on every side. Third person
+  (x 8600, z 3600): the beam draws as before, nothing else in the frame
+  changes. `research/before-after/d57w/` (local). Python suite 348 OK (2
+  skipped); `check_repo.py`, `check_jobs.py` OK.
+- Limits: offscreen captures (llvmpipe); the user's display is the check.
+  Only yaw 0 and 2048 beams are fitted (the only one is yaw 0); a beam whose
+  shaft is not found keeps its shape. Vanilla is unchanged by code path
+  (the scan and the swap are Modernized only), not by a separate run.
+
+**2026-12-12 - Done.** User accepted. Follow-up filed: D17CD (banding in the
+sky seen through the same skylight).
+
 ### D57U - Lamps for the multiplayer levels
 
 **Status: V2 (post-release; user request 2026-12-12; not now).** Dependencies: D57, D57V.

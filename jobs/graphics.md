@@ -5595,6 +5595,25 @@ distances. Cases the D17CA detector logs during playtests are merged in.
 
 Recommended after every closeout until done, as a standing reminder.
 
+### D17CD - GOLD AND GUNS skylight sky shows banding (room 1)
+
+**Status: Todo (2026-12-12; filed, not started).** Dependencies: D17AO1, D61B, D57W.
+
+The user reported banding in the sky seen through the GOLD AND GUNS room 1
+skylight, at 10727 -565 -342 facing 109 (landmark line
+`NAME 3 10727 -565 -342 109`), the opening D57W fitted the light beam to.
+GOLD AND GUNS borrows DUKE HILL's sky with D17AO1's cloud deck overhead. D61B
+(work log 2026-11-26, sky) found that shipped skies never turn clouds
+overhead and left the deck out of the restored old west sky, so overhead is
+the plain backdrop; GOLD AND GUNS kept the deck. Expected quick fix: the same
+treatment here (deck left out, or whatever D61B's change covers), unless the
+banding turns out to be something else.
+
+Acceptance: no banding in the skylight looking straight up and at an angle,
+first and third person, at the player's frame rate; the other GOLD AND GUNS
+skylights (D17BJ cabin) and the skies of DUKE HILL and the hidden levels
+unchanged.
+
 ### D17CC - Floor blood pops in and out while moving
 
 **Status: V2 (post-release; fix reverted 2026-12-12).** Dependencies: D17AT, D44A.

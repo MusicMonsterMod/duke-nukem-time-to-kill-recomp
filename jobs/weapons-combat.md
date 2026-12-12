@@ -765,7 +765,7 @@ times; the body center (124 above) never reached the head. Manual updated
 **Closeout (2026-12-01, Done).** User accepted the three fixes after play. Holy Terror's final room was not separately reproduced; the revive's detached list entry keeps its developer trace for a recurrence.
 ### D49I - Desert Eagle shots sometimes play a Drak sound
 
-**Status: Todo (backlog; user request 2026-12-12; not now).** Dependencies: none (D19AI to identify the sound).
+**Status: Done (user-accepted 2026-12-12).** Dependencies: none (D19AI to identify the sound).
 
 
 The user reported that firing the Desert Eagle sometimes plays one of the
@@ -780,6 +780,28 @@ plays) while firing, find which code plays the group-5 sound and why, then
 stop it without losing any sound the shot should make. Fix the cause in the
 system, not one weapon: check every weapon in the same pass, in Vanilla too
 (the original or ours). Evidence: a trace of the shots before and after.
+
+**Work log (2026-12-12, Needs playtest).** [Note 642](../documentation/642-d49i-dormant-enemies-do-not-hear.md).
+The sound is the enemies' "heard you" voice, original code: every noise (a
+round's impact, a landing: the 11 callers of `0x800a62f4`) asks each enemy
+on the active list whether it heard (radius and a random roll, no line of
+sight), and one that does calls out once (`0x800a5668`; types 26, 95, 116,
+634 play `0x5001`, pig cops `0x4001`). Vanilla, MINER 69ER, first Desert
+Eagle shot: four Draks and four pig cops at 8,000-17,000 units. Ours added
+the dormant enemies (D17AQ past the original radius, D17BF3 over the
+fighting count), which the original removes but which stayed on the list:
+in Modernized the same shot drew five Drak voices, three from dormant
+enemies up to 33,000 units away. Fix (`enemy_reach.inc`, existing hooks):
+the noise loop's step `0x8001ca4c` (return `0x800a64b0`) passes over
+dormant enemies; the loop's first entry, if dormant, has its voice refused
+at `0x8006b270` (return `0x800a5720`) and its hearing fields put back from
+the tick's copy. After: five voices, all inside the original radius (27,120;
+farthest 16,582), the shotgun the same, all gunshot sounds kept, Vanilla
+untouched. The user chose to keep the original's grunts from enemies within
+its range. Lab `recomp/analysis/d49i/lab.py` (local). Remaining: user
+playtest (Desert Eagle on MINER 69ER).
+
+**Closed out (2026-12-12).** User accepted. Done.
 
 ### D49J - Flamethrower stops on a settled landing
 

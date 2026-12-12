@@ -1,3 +1,19 @@
+## 2026-12-12 - Closed out: D49I
+
+User accepted [D49I](../jobs/weapons-combat.md#d49i---desert-eagle-shots-sometimes-play-a-drak-sound): dormant enemies no longer hear
+Duke's shots or call out; enemies the original has still do. Done.
+
+## 2026-12-12 - D49I: dormant enemies do not hear Duke's shots (Done, user-accepted 2026-12-12)
+
+[D49I](../jobs/weapons-combat.md#d49i---desert-eagle-shots-sometimes-play-a-drak-sound): the Drak sound
+on some Desert Eagle shots is the enemies' "heard you" voice (`0x800a5668`,
+`0x5001`), original code: a round's impact asks every enemy on the active
+list whether it heard. Dormant enemies (past the original radius or over
+the fighting count, D17AQ / D17BF3) heard it too, from up to 33,000 units.
+The noise loop's step now passes over them (existing hooks `0x8001ca4c`,
+`0x8006b270`; Modernized extended only). Enemies the original has still
+call out (user choice). [Note 642](642-d49i-dormant-enemies-do-not-hear.md).
+
 ## 2026-12-12 - Closed out: D17CD
 
 User accepted [D17CD](../jobs/graphics.md#d17cd---gold-and-guns-skylight-sky-shows-banding-room-1): GOLD AND GUNS' borrowed sky

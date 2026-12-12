@@ -1558,10 +1558,10 @@ void frame_trace_account(uint32_t address,long us) {frame_us+=us;frame_per[addre
 static void d08q10_sound_trace(CPUState* cpu,uint32_t address) {
     static const bool on=std::getenv("DNTTK_SOUND_TRACE")!=nullptr;
     // D41U: also the position (a1) and the game tick, and 0x8006b73c's calls.
-    if(on){const uint32_t a1=cpu->gpr[5];const bool pos=a1>=0x80000000u && a1<=0x801ffff0u;
-        std::fprintf(stderr,"ttk-sound %08x id=%04x ra=%08x mode=%u anim=%u y=%d tick=%u at=%d,%d,%d\n",address,cpu->gpr[4],cpu->gpr[31],
+    if(on){const uint32_t a1=cpu->gpr[5];const bool pos=guest_data_ok(a1,12);   // D49I: enemies in the Expansion 1 pool too
+        std::fprintf(stderr,"ttk-sound %08x id=%04x ra=%08x mode=%u anim=%u y=%d tick=%u at=%d,%d,%d a1=%08x\n",address,cpu->gpr[4],cpu->gpr[31],
         psx_mod_read_byte(player+0x22c),psx_mod_read_half(player+0x60),(int32_t)psx_mod_read_word(player+8),(unsigned)input_host_frame(),
-        pos?(int32_t)psx_mod_read_word(a1):0,pos?(int32_t)psx_mod_read_word(a1+4):0,pos?(int32_t)psx_mod_read_word(a1+8):0);}
+        pos?(int32_t)psx_mod_read_word(a1):0,pos?(int32_t)psx_mod_read_word(a1+4):0,pos?(int32_t)psx_mod_read_word(a1+8):0,a1);}
 }
 // D23Z developer (DNTTK_SPIKE_TRACE=MS): each update of Duke whose
 // emulation-thread CPU time or wall time since the previous update exceeds MS
@@ -3043,5 +3043,7 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8004dea4,[](CPUState* cpu,uint32_t){ttk::dynamite_entry(cpu);});
     // D08A12: the sparks and the sizzle; only the unlit stick's calls (ra 0x8004e138 / 0x8004e154) go further.
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006d594,[](CPUState* cpu,uint32_t){ttk::dynamite_sparks(cpu);});
-    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006b270,[](CPUState* cpu,uint32_t){ttk::d08q10_sound_trace(cpu,0x8006b270);if(cpu->gpr[31]==0x80054cb0u)ttk::hook(cpu,0x8006b270);if(cpu->gpr[31]==0x80054ce4u)ttk::landing_fire_keep(cpu);if(cpu->gpr[31]==0x800538c4u)ttk::weapon_feel_bump(cpu);ttk::dynamite_sizzle(cpu);ttk::lights_sound_water(cpu);ttk::blast_audio_plain(cpu);});
+    // D49I: a dormant enemy neither hears the noise loop nor calls out (enemy_reach.inc).
+    psx_mod_register_function_entry_plugin("ttk.enemy.reach",0x8001ca4c,[](CPUState* cpu,uint32_t){ttk::reach_noise_step(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006b270,[](CPUState* cpu,uint32_t){ttk::reach_noise_voice(cpu);ttk::d08q10_sound_trace(cpu,0x8006b270);if(cpu->gpr[31]==0x80054cb0u)ttk::hook(cpu,0x8006b270);if(cpu->gpr[31]==0x80054ce4u)ttk::landing_fire_keep(cpu);if(cpu->gpr[31]==0x800538c4u)ttk::weapon_feel_bump(cpu);ttk::dynamite_sizzle(cpu);ttk::lights_sound_water(cpu);ttk::blast_audio_plain(cpu);});
 }

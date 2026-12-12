@@ -560,6 +560,7 @@ static void tier_demote(CPUState* cpu,uint32_t duke,uint32_t records,uint32_t co
 }
 // Spawner tick (a0 Duke's position), before the actor loop: decide which
 // spawned enemies are dormant this frame.
+static void reach_ears_copy();   // D49I, below
 static void reach_tick(CPUState* cpu) {
     slots_heap_watch();
     if(!enemy_reach_live()) {reach_actors.clear();return;}
@@ -650,10 +651,62 @@ static void reach_tick(CPUState* cpu) {
         for(const auto& a:reach_actors) if((count_hurt || !a.woken) && !a.dormant) reach_engaged.push_back(a.actor);
     } else reach_engaged.clear();
     tier_demote(cpu,duke,records,count);
+    reach_ears_copy();
 }
 static bool reach_dormant(uint32_t actor) {
     for(const auto& a:reach_actors) if(a.actor==actor) return a.dormant;
     return false;
+}
+// D49I: dormant enemies do not hear. A noise (a round's impact, a shot, a
+// blast: the 11 callers of 0x800a62f4) walks the active list *0x800c5694
+// (0x8001c9f4 first, then 0x8001ca4c from 0x800a64a8, ra 0x800a64b0) and
+// every enemy that hears it (0x800a61f4: its state's radius and a random
+// roll; no line of sight) plays its type's "heard" voice once (0x800a5668:
+// 0x8006b270(group << 12 | 1, actor + 4, 0x800) at ra 0x800a5720, then +0x290
+// |= 2) and keeps where and when (+0x2bc..+0x2c4, +0x296, +0x2a0). The
+// original has no enemy past its radius or over its cap; a dormant one here
+// heard Duke's rounds from 30,000 units and called out (a Drak's 0x5001 on
+// MINER 69ER, five at once). So the noise loop's step passes over dormant
+// enemies, and the first one, which 0x8001c9f4 hands over unhooked, has its
+// voice refused (a0 = -1: 0x8006b270 bails on it) and those fields put back
+// from the tick's copy at the loop's next step. Awake enemies hear as before.
+struct ReachEar {uint32_t actor,heard,at[3];uint16_t when;uint8_t mood;};
+static std::vector<ReachEar> reach_ears;
+static uint64_t reach_unheard=0,reach_ear_restored=0,reach_voice_refused=0;
+static uint32_t reach_ears_loads=0;   // savestate loads when copied: a load since makes the copy stale
+static void reach_ears_copy() {
+    reach_ears.clear();reach_ears_loads=psx_mod_savestate_loads();
+    for(const auto& a:reach_actors) if(a.dormant) {
+        ReachEar e{a.actor,psx_mod_read_word(a.actor+0x290)&2u,{},psx_mod_read_half(a.actor+0x296),psx_mod_read_byte(a.actor+0x2a0)};
+        for(int k=0;k<3;++k) e.at[k]=psx_mod_read_word(a.actor+0x2bc+4*k);
+        reach_ears.push_back(e);
+    }
+}
+// Entry of 0x8001ca4c (a1 the cursor: the node of the actor just asked).
+static void reach_noise_step(CPUState* cpu) {
+    if(cpu->gpr[31]!=0x800a64b0u || reach_actors.empty() || !enemy_reach_live()) return;
+    const uint32_t cursor=cpu->gpr[5];
+    if(!guest_data_ok(cursor)) return;
+    uint32_t node=psx_mod_read_word(cursor);
+    if(!guest_data_ok(node,12)) return;
+    const uint32_t asked=psx_mod_read_word(node+8);
+    if(guest_actor_ok(asked) && reach_ears_loads==psx_mod_savestate_loads()) for(const auto& e:reach_ears) if(e.actor==asked) {
+        psx_mod_write_word(asked+0x290,(psx_mod_read_word(asked+0x290)&~2u)|e.heard);
+        psx_mod_write_half(asked+0x296,e.when);psx_mod_write_byte(asked+0x2a0,e.mood);
+        for(int k=0;k<3;++k) psx_mod_write_word(asked+0x2bc+4*k,e.at[k]);
+        ++reach_ear_restored;break;
+    }
+    for(unsigned n=0;n<4096;++n) {
+        const uint32_t next=psx_mod_read_word(node+4);
+        if(!guest_data_ok(next,12) || !reach_dormant(psx_mod_read_word(next+8))) break;
+        node=next;++reach_unheard;
+    }
+    psx_mod_write_word(cursor,node);
+}
+// Entry of 0x8006b270: the "heard" voice of a dormant enemy (a1 = actor + 4).
+static void reach_noise_voice(CPUState* cpu) {
+    if(cpu->gpr[31]!=0x800a5720u || reach_actors.empty() || !enemy_reach_live() || !reach_dormant(cpu->gpr[5]-4)) return;
+    cpu->gpr[4]=0xffffffffu;++reach_voice_refused;
 }
 // D17BF8A (developer, DNTTK_CROWD_DRAW_BOUND=1): the cost bound of a crowd
 // draw. The actor renderer 0x80032e78 (kind 2) returns at once for a dormant
@@ -704,9 +757,10 @@ static const char* enemy_reach_debug_json() {
     static char buffer[3072];
     unsigned dormant=0;for(const auto& a:reach_actors) dormant+=a.dormant;
     std::snprintf(buffer,sizeof buffer,"{\"spawn_in\":%llu,\"spawn_out\":%llu,\"kept\":%llu,\"removed\":%llu,\"refusals\":%llu,"
-        "\"held\":%llu,\"woken\":%llu,\"healed\":%llu,\"churn\":%llu,\"spared\":%llu,\"yielded\":%llu,\"waiting\":%llu,\"engaged\":%u,\"slots\":{\"grown\":%llu,\"restored\":%llu,\"refused\":%llu,\"heap_low\":%u},\"spawned\":%u,\"dormant\":%u,\"live\":%u,\"cap\":%u,\"tier\":{\"on\":%s,\"demoted\":%llu,\"promoted\":%llu,\"why\":[%u,%u,%u,%u,%u,%u,%u,%u]},\"sleeping\":%s,\"far_hits\":%s,\"pool\":%s,\"keep\":{\"on\":%s,\"entries\":%u,\"tests\":%llu},\"hazard\":{\"hits\":%llu,\"reported\":%u,\"last\":\"%s\"}}",
+        "\"held\":%llu,\"woken\":%llu,\"healed\":%llu,\"churn\":%llu,\"spared\":%llu,\"yielded\":%llu,\"waiting\":%llu,\"engaged\":%u,\"slots\":{\"grown\":%llu,\"restored\":%llu,\"refused\":%llu,\"heap_low\":%u},\"spawned\":%u,\"dormant\":%u,\"live\":%u,\"cap\":%u,\"tier\":{\"on\":%s,\"demoted\":%llu,\"promoted\":%llu,\"why\":[%u,%u,%u,%u,%u,%u,%u,%u]},\"sleeping\":%s,\"far_hits\":%s,\"pool\":%s,\"keep\":{\"on\":%s,\"entries\":%u,\"tests\":%llu},\"hazard\":{\"hits\":%llu,\"reported\":%u,\"last\":\"%s\"},\"noise\":{\"unheard\":%llu,\"restored\":%llu,\"voices_refused\":%llu}}",
         (unsigned long long)reach_spawn_in,(unsigned long long)reach_spawn_out,(unsigned long long)reach_kept,
         (unsigned long long)reach_removed,(unsigned long long)reach_refusals,(unsigned long long)reach_held,
-        (unsigned long long)reach_woken,(unsigned long long)reach_healed,(unsigned long long)reach_churn,(unsigned long long)reach_spared,(unsigned long long)reach_yielded,(unsigned long long)reach_waiting,(unsigned)reach_engaged.size(),(unsigned long long)slots_grown,(unsigned long long)slots_restored,(unsigned long long)slots_refused,slots_heap_low,(unsigned)reach_actors.size(),dormant,psx_mod_read_half(0x800c56a4),psx_mod_read_half(0x800c56a8),tier_on()?"true":"false",(unsigned long long)tier_demoted,(unsigned long long)tier_promoted,tier_why[0],tier_why[1],tier_why[2],tier_why[3],tier_why[4],tier_why[5],tier_why[6],tier_why[7],sleeping_debug_json(),far_hits_debug_json(),enemy_pool_debug_json(),reach_keep_on()?"true":"false",(unsigned)(sizeof reach_keep_list/sizeof reach_keep_list[0]),(unsigned long long)reach_keep_tests,(unsigned long long)reach_hazard_hits,(unsigned)reach_hazard_rows.size(),reach_hazard_last.c_str());
+        (unsigned long long)reach_woken,(unsigned long long)reach_healed,(unsigned long long)reach_churn,(unsigned long long)reach_spared,(unsigned long long)reach_yielded,(unsigned long long)reach_waiting,(unsigned)reach_engaged.size(),(unsigned long long)slots_grown,(unsigned long long)slots_restored,(unsigned long long)slots_refused,slots_heap_low,(unsigned)reach_actors.size(),dormant,psx_mod_read_half(0x800c56a4),psx_mod_read_half(0x800c56a8),tier_on()?"true":"false",(unsigned long long)tier_demoted,(unsigned long long)tier_promoted,tier_why[0],tier_why[1],tier_why[2],tier_why[3],tier_why[4],tier_why[5],tier_why[6],tier_why[7],sleeping_debug_json(),far_hits_debug_json(),enemy_pool_debug_json(),reach_keep_on()?"true":"false",(unsigned)(sizeof reach_keep_list/sizeof reach_keep_list[0]),(unsigned long long)reach_keep_tests,(unsigned long long)reach_hazard_hits,(unsigned)reach_hazard_rows.size(),reach_hazard_last.c_str(),
+        (unsigned long long)reach_unheard,(unsigned long long)reach_ear_restored,(unsigned long long)reach_voice_refused);
     return buffer;
 }

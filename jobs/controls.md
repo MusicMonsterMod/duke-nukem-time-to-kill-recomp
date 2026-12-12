@@ -1298,3 +1298,18 @@ games did not reproduce it.
 run-up and E held works again with the fail-safe scan. The on/off sweep of
 levels 2-13 was not run (paused to free the desktop); levels 0 and 1 and the
 feature-by-feature review of every ground E path back the result.
+
+### D71A - Wall humping grunt louder, EDuke32 level
+
+**Status: Todo (backlog; user request 2026-12-12).** Dependencies: D71.
+
+The user reported that the grunt D71 plays when E meets a plain wall
+(`0x200c`) is very quiet, so it barely sounds as if it comes from Duke.
+
+Scope: measure the grunt's level as played now (the call D71 makes, its
+table volume and the SOUND EFFECTS slider) against EDuke32's grunt on a wall
+press at default volumes (the D19AJ side-by-side lab), and raise ours to
+about the same, without touching the other uses of `0x200c` or the bank
+entry the original plays elsewhere. Modernized only; Vanilla unchanged.
+Acceptance: user playtest by ear.
+

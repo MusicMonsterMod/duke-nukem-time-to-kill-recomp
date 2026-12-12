@@ -1,6 +1,6 @@
 # D49I - Dormant enemies do not hear Duke's shots
 
-2026-12-12. Status: Done (user-accepted 2026-12-12). Job:
+2026-12-12. Status: Done (user-accepted 2026-12-12), with the delayed voice. Job:
 [D49I](../jobs/weapons-combat.md#d49i---desert-eagle-shots-sometimes-play-a-drak-sound).
 Modernized extended draw distance only; Vanilla and DRAW DISTANCE ORIGINAL
 are unchanged.
@@ -66,6 +66,22 @@ original radius), hear as in the original.
 
 Debug JSON: `ttk_input` ... `enemies.noise` = `unheard` (dormant listeners
 passed over), `restored` (first entries put back), `voices_refused`.
+
+## Refinement: the voice a moment after the shot
+
+The original plays the heard voice in the same update as the noise, so with
+a gunshot it reads as part of the gun. In Modernized the voice is held
+(`reach_noise_voice` refuses the call and queues it) and played from the
+player update (`heard_voice_update`, after the steroids beat) after 280-520
+ms of game time (frame step `0x800d21fc`, 300 units a second, so a pause
+holds it), varied per enemy by a host-side generator, through the same call
+`0x8006b270(id, actor + 4, 0x800)` on a private stack, from the enemy's
+position then. It is dropped if the enemy changed type, died (`+0x32`,
+`+0` bits 1-2) or went dormant, and on a savestate load. The hearing state
+is set at once as before. Developer `DNTTK_HEARD_DELAY=0` (at once), `=MS`
+or `=MIN-MAX`. Debug JSON adds `heard_delayed`, `heard_played`,
+`heard_dropped`. MINER 69ER, Desert Eagle: voices at 332, 365, 432, 501 and
+501 ms after the gunshot.
 
 ## Evidence
 

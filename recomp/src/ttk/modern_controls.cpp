@@ -1807,6 +1807,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             level_lamps_update(cpu); // D41D
             level_vram_share_update(); // D57F
             steroids_beat(cpu); // D08A10
+            heard_voice_update(cpu); // D49I
             console_idle_hold(cpu); // D26K, D53B idle owner
             weapon_feel_update(f.held[fire] && !switch_fire_masked()); // D10H4
             switch_tick(f.held[fire] && !switch_fire_masked()); // D63

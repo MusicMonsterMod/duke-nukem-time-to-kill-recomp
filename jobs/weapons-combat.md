@@ -765,7 +765,7 @@ times; the body center (124 above) never reached the head. Manual updated
 **Closeout (2026-12-01, Done).** User accepted the three fixes after play. Holy Terror's final room was not separately reproduced; the revive's detached list entry keeps its developer trace for a recurrence.
 ### D49I - Desert Eagle shots sometimes play a Drak sound
 
-**Status: Done (user-accepted 2026-12-12).** Dependencies: none (D19AI to identify the sound).
+**Status: Done (user-accepted 2026-12-12, with the refinement).** Dependencies: none (D19AI to identify the sound).
 
 
 The user reported that firing the Desert Eagle sometimes plays one of the
@@ -802,6 +802,17 @@ its range. Lab `recomp/analysis/d49i/lab.py` (local). Remaining: user
 playtest (Desert Eagle on MINER 69ER).
 
 **Closed out (2026-12-12).** User accepted. Done.
+
+**Work log (2026-12-12, refinement, Needs playtest).** The user reported
+that the screech still sounds like part of the gun, since the original
+calls it in the same update as the shot, and asked for it a moment later, as
+Duke 3D's roam sounds read. Modernized: the heard voice (`0x8006b270` from
+`0x800a5720`) is held and played from the player update after 280-520 ms of
+game time (varied per enemy, host-side, the game's random sequence
+untouched), from where the enemy then stands, if it is still the same type,
+alive and awake. The hearing itself is unchanged. `DNTTK_HEARD_DELAY=0`
+(developer) plays it at once. MINER 69ER, Desert Eagle: five voices at 332,
+365, 432, 501 and 501 ms after the gunshot, none dropped. User accepted. Done.
 
 ### D49J - Flamethrower stops on a settled landing
 

@@ -1,3 +1,10 @@
+## 2026-12-12 - D49I refinement: the heard voice a moment after the shot (Done, user-accepted 2026-12-12)
+
+[D49I](../jobs/weapons-combat.md#d49i---desert-eagle-shots-sometimes-play-a-drak-sound): an enemy's "heard you" voice now
+follows the shot by 280-520 ms (Modernized), so a Drak's screech no longer
+sounds like the gun. Filed [D71A](../jobs/controls.md#d71a---wall-humping-grunt-louder-eduke32-level): the wall-humping grunt louder,
+about EDuke32's level.
+
 ## 2026-12-12 - Closed out: D49I
 
 User accepted [D49I](../jobs/weapons-combat.md#d49i---desert-eagle-shots-sometimes-play-a-drak-sound): dormant enemies no longer hear

@@ -37,9 +37,36 @@
 // The grunt is 0x200c at Duke (bank 2, the user's pick by ear among the
 // bank's samples). Reach: Duke 3D's 512 scaled by eye height (608 there, 880
 // here) is about 740. DNTTK_WALL_PRESS=0 turns this off (lab A/B only).
+// D71A: the grunt plays at twice its table volume (8000 to 16000, under the
+// SPU's 0x3fff), as D12C does for the kick thud: only this call's copy (+0x6a)
+// is scaled, never the table entry the original plays elsewhere. Measured
+// (documentation/643-d71a-wall-grunt-level.md): at the same voice volume its
+// sample is 9.7 dB (A-weighted) under the pistol's, where EDuke32's DUKE_SEARCH
+// (PAIN87.VOC) is 3.8 dB under PISTOL.VOC; +6 dB closes the gap.
+// DNTTK_WALL_GRUNT_GAIN=1..4 (lab A/B only).
 static std::atomic<int> wall_press_request_state{0};   // 0 idle, 1 asked, 2 plain wall, 3 something there, 4 open
 static unsigned wall_press_asks,wall_press_plain,wall_press_open,wall_press_objects,wall_press_ledges,wall_press_grunts,wall_press_failed;
 static constexpr unsigned wall_press_grunt=0x200c;
+static constexpr uint32_t wall_press_grunt_default_gain=2;
+static uint32_t wall_press_grunt_gain() {
+    static const uint32_t value=[]{
+        const char* text=std::getenv("DNTTK_WALL_GRUNT_GAIN");char* end=nullptr;
+        const long v=text?std::strtol(text,&end,10):wall_press_grunt_default_gain;
+        return text && end && !*end && v>=1 && v<=4 ? (uint32_t)v : wall_press_grunt_default_gain;
+    }();
+    return value;
+}
+static unsigned wall_press_grunt_volume;   // the last grunt's volume after the gain (debug)
+// The grunt at Duke, louder (D71A). False if the call was refused.
+static bool wall_press_play_grunt(CPUState* cpu) {
+    uint32_t handle=0;
+    if(!duke_sound(cpu,wall_press_grunt,true,&handle)) return false;
+    const uint32_t sound=0x80000000u|(handle&0xffffffu);
+    if(!handle || sound<0x80010000u || sound>0x801fff80u || psx_mod_read_word(sound+0x5c)!=wall_press_grunt) return true;
+    wall_press_grunt_volume=std::min<uint32_t>(0x3fff,psx_mod_read_half(sound+0x6a)*wall_press_grunt_gain());
+    psx_mod_write_half(sound+0x6a,(uint16_t)wall_press_grunt_volume);
+    return true;
+}
 static constexpr int32_t wall_press_reach=740,wall_press_top=0x4e0;   // above the 0x4c0 climb limit
 static constexpr double wall_press_lane=256;   // half Duke's path width for objects in front
 static uint64_t wall_press_last_grunt_ms;
@@ -145,7 +172,7 @@ static void wall_press_answer(CPUState* cpu) {
     if(high) {
         answer(2);++wall_press_plain;
         const uint64_t now=(uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        if(wall_press_fresh.load() && now-wall_press_last_grunt_ms>=400 && duke_sound(cpu,wall_press_grunt)) {wall_press_last_grunt_ms=now;++wall_press_grunts;}
+        if(wall_press_fresh.load() && now-wall_press_last_grunt_ms>=400 && wall_press_play_grunt(cpu)) {wall_press_last_grunt_ms=now;++wall_press_grunts;}
     } else if(!head && !knee) {answer(4);++wall_press_open;}
     else {answer(3);++wall_press_ledges;}
 }
@@ -158,7 +185,7 @@ static void wall_press_update(CPUState* cpu) {
 }
 static const char* wall_press_debug_json() {
     static char buffer[200];
-    std::snprintf(buffer,sizeof buffer,"{\"state\":%d,\"asks\":%u,\"plain\":%u,\"open\":%u,\"objects\":%u,\"ledges\":%u,\"grunts\":%u,\"failed\":%u,\"rechecks\":%u}",
-        wall_press_request_state.load(),wall_press_asks,wall_press_plain,wall_press_open,wall_press_objects,wall_press_ledges,wall_press_grunts,wall_press_failed,wall_press_rechecks);
+    std::snprintf(buffer,sizeof buffer,"{\"state\":%d,\"asks\":%u,\"plain\":%u,\"open\":%u,\"objects\":%u,\"ledges\":%u,\"grunts\":%u,\"failed\":%u,\"rechecks\":%u,\"grunt_volume\":%u}",
+        wall_press_request_state.load(),wall_press_asks,wall_press_plain,wall_press_open,wall_press_objects,wall_press_ledges,wall_press_grunts,wall_press_failed,wall_press_rechecks,wall_press_grunt_volume);
     return buffer;
 }

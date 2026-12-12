@@ -1,3 +1,19 @@
+## 2026-12-12 - Closed out: D71A; filed D71B
+
+User accepted [D71A](../jobs/controls.md#d71a---wall-humping-grunt-louder-eduke32-level): the wall-humping grunt at
+EDuke32's level. Done. Filed and researched
+[D71B](../jobs/controls.md#d71b---wall-humping-smooth-slide-along-walls-eduke32-feel): moving along a wall stutters
+(a refused full step once per run loop, about half speed at 20 degrees, about
+30% strafing into a wall, a dead stop on one side); the target is Duke 3D's
+slide at the tangent share of speed.
+
+## 2026-12-12 - D71A: the wall-humping grunt at EDuke32's level (Done, user-accepted 2026-12-12)
+
+[D71A](../jobs/controls.md#d71a---wall-humping-grunt-louder-eduke32-level): the grunt on a plain-wall E press
+plays 6 dB louder (Modernized), the gap measured against the pistol between
+ours and EDuke32's `DUKE_SEARCH`. Only that call is louder; the sound's other
+uses are unchanged. [Note 643](../documentation/643-d71a-wall-grunt-level.md).
+
 ## 2026-12-12 - D49I refinement: the heard voice a moment after the shot (Done, user-accepted 2026-12-12)
 
 [D49I](../jobs/weapons-combat.md#d49i---desert-eagle-shots-sometimes-play-a-drak-sound): an enemy's "heard you" voice now

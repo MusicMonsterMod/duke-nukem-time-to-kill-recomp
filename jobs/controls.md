@@ -1301,7 +1301,7 @@ feature-by-feature review of every ground E path back the result.
 
 ### D71A - Wall humping grunt louder, EDuke32 level
 
-**Status: Todo (backlog; user request 2026-12-12).** Dependencies: D71.
+**Status: Done (user-accepted 2026-12-12).** Dependencies: D71.
 
 The user reported that the grunt D71 plays when E meets a plain wall
 (`0x200c`) is very quiet, so it barely sounds as if it comes from Duke.
@@ -1313,3 +1313,78 @@ about the same, without touching the other uses of `0x200c` or the bank
 entry the original plays elsewhere. Modernized only; Vanilla unchanged.
 Acceptance: user playtest by ear.
 
+#### Work log
+
+**2026-12-12 - built (Needs playtest).** Measured first (private offscreen
+runs, lab `recomp/analysis/d71a`, local): the grunt's voice gets the same SPU
+volume as the pistol's main voice (`0x12BF`), table volume 8000, but its
+sample is 9.7 dB (A-weighted) under the pistol's; EDuke32's `DUKE_SEARCH`
+(PAIN87.VOC) is 3.8 dB under PISTOL.VOC. The listener is Duke's head, not
+the camera. At the DUKE HILL test spot the ambience sits only about 3 dB under
+the grunt. The wall press now plays the grunt at twice its table volume (8000
+to 16000, +6 dB), scaling only that call's sound object as D12C does for the
+kick thud; the table entry and the other uses of `0x200c` are unchanged.
+Real E presses at the shelf corridor's side shelving: 4 of 4 grunts, voice
+`0x12BF` to `0x257F`. `DNTTK_WALL_GRUNT_GAIN=1..4` is a lab A/B.
+[Note 643](../documentation/643-d71a-wall-grunt-level.md).
+Not changed: the original pans Duke's own sounds by a small offset (the grunt
+and pistol alike, 5-10 dB to one side); a centered grunt would be a separate
+change if this level still does not sound like Duke.
+
+**2026-12-12 - closed out.** User accepted. Done. Filed
+[D71B](#d71b---wall-humping-smooth-slide-along-walls-eduke32-feel) for the
+stutter moving along walls.
+
+### D71B - Wall humping: smooth slide along walls, EDuke32 feel
+
+**Status: Todo (backlog; user request 2026-12-12).** Dependencies: D71.
+Related: D08Z1 (the airborne wall slide), D08K2/D08K7 (the original move
+probe), D08Z6.
+
+The user reported that moving along a wall while wall humping often turns
+into a stuttering feel, not the smooth glide along walls of EDuke32. Duke
+should slide along a wall he runs or strafes into, at the share of his speed
+that runs along it (Duke 3D's clipmove: about 94% at 20 degrees, 71% at 45),
+without dropped updates or stops, in both views, walking and running.
+Modernized only; Vanilla unchanged.
+
+Scope: find who turns the refused step into the partial slide seen now and why
+it loses speed (the modern gait length in `modern_controls.cpp`, which
+averages the handler's velocity, or the original's collision after
+`0x8007926c`, `0x800788e0`); remove the once-per-loop refused full step; find
+why the W+A side stops dead (the refusal code there) and keep Duke going;
+then a slide along the wall at the tangent share of the requested speed,
+through the original's own queries (no new collision, no off-grid moves).
+Keep the D71 E checks, mantles, ledges, pushables, crates, doors and the
+head-on bump. Acceptance: per-update traces along walls at several angles
+before and after, and the user's playtest.
+
+#### Work log
+
+**2026-12-12 - research (no code changed).** Private offscreen runs, lab
+`recomp/analysis/d71b/slide.py` (local): DUKE HILL shelf corridor (the D71
+spot, bookcase opened), heading 266 along the corridor, per-frame position,
+heading, velocity `player+0xfc/+0x100` and animation.
+
+- Open running, along the corridor: about 95 units per update, run loop 76/78.
+- Running 20 degrees into the wall: the into-wall part of the velocity is
+  zeroed (`(-91,26)` becomes `(-45,0)`), and the along-wall part keeps only
+  about half (45-60 per update); once per run loop the full diagonal comes
+  back (`(-85,24)`, `(-73,21)`), is refused, and Duke does not move for that
+  update. Near-zero steps (`-5`, `-9`) at each 76/78 loop boundary.
+- Running 45 degrees into it: about 27% of the open speed.
+- W+D strafe-run into the side shelving: heading unchanged (independent
+  movement), the diagonal `(-82,71)` becomes about `(-25,0)`: about 30%.
+- W+A strafe-run into the other side: three updates diagonal, then velocity
+  0 and idle 63 for the whole 2.5 s hold (keys held, no movement).
+- In D71's earlier runs at the test spot, walking diagonally into the wall
+  stopped Duke at once (`hump-l`, idle 63, no movement).
+- Duke 3D reference: clipmove slides the remaining move along the wall it
+  hits (the tangent share), so speed falls only with the angle and never to a
+  stop while a tangent remains.
+- The modern walk/run hook (`0x80053404`/`0x80053500`, `modern_controls.cpp`)
+  sets the velocity to `gait_length` along the input direction, and
+  `gait_length` is averaged with the velocity the handler read on the next
+  update; the original then judges the whole step (`0x8007926c` allows or
+  refuses it and writes no position). Which part zeroes the axis and shrinks
+  the rest is not traced yet.

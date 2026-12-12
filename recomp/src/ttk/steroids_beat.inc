@@ -33,8 +33,10 @@ static int beat_bucket=-1,beat_start,beat_last;
 static uint64_t beat_loads;
 static unsigned beats,beat_skips,beat_resyncs,beat_restarts;
 // An original sound call on a private stack: positional at Duke (0x8006b73c,
-// the pickup tail's args) or the plain call 0x8006bbd8(id).
-static bool duke_sound(CPUState* cpu,unsigned id,bool at_duke=true) {
+// the pickup tail's args) or the plain call 0x8006bbd8(id). handle, when
+// given, receives the call's return (0 if refused): the sound object's
+// address in its low 24 bits (as kick.inc reads it).
+static bool duke_sound(CPUState* cpu,unsigned id,bool at_duke=true,uint32_t* handle=nullptr) {
     const uint32_t top=cpu->gpr[29];
     if(id>0xfffff || guest_busy || top<0x801f4000 || top>0x801ffff0 || g_precise_mode || g_ls_mode || g_psx_call_bail) return false;
     uint32_t saved[1024],scratch[256];
@@ -44,6 +46,7 @@ static bool duke_sound(CPUState* cpu,unsigned id,bool at_duke=true) {
     CPUState call=*cpu;call.pc=0;call.gpr[29]=top-0x100;call.gpr[31]=0x800000fc;
     call.gpr[4]=id;call.gpr[5]=player+4;call.gpr[6]=0x800;call.gpr[7]=0;
     guest_busy=true;psx_mod_host_call_begin();psx_dispatch_call(&call,at_duke?0x8006b73c:0x8006bbd8,0x800000fc);psx_mod_host_call_end();guest_busy=false;
+    if(handle) *handle=call.pc==0 && !g_psx_call_bail ? call.gpr[2] : 0;
     for(unsigned i=0;i<1024;++i) if(psx_mod_read_word(base+4*i)!=saved[i]) psx_mod_write_word(base+4*i,saved[i]);
     for(unsigned i=0;i<256;++i) if(psx_mod_read_word(0x1f800000+4*i)!=scratch[i]) psx_mod_write_word(0x1f800000+4*i,scratch[i]);
     return true;

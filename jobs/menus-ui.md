@@ -2863,6 +2863,22 @@ playable design artifact.
 **2026-12-10 - closed out.** User accepted. Done.
 
 
+### D19AI1 - Sound test: music, voice lines and our own audio
+
+**Status: Todo (backlog; user request 2026-12-12; not now).** Dependencies: D19AI.
+
+
+The D19AI SOUND TEST page lists the sounds of the bank the level has loaded
+(the sound table, `0x800c39c4`). The music, Duke's voice lines and the audio
+the recomp adds itself are not on it.
+
+Scope: search the whole game for audio the page leaves out (music tracks,
+voice lines, movie sound if it fits, sounds of other levels' banks, and our
+own sounds such as the D36Q time slip and the menu sounds), then add them to
+the page in the D19AI style: grouped so they read at a glance, each played
+through the path the game uses for it. Retail audio stays local; nothing is
+extracted into the repository.
+
 ### D19AJ - Arrow navigation at EDuke32 speed
 
 **Status: Done (user-accepted 2026-12-05; closed out). Dependencies: D19Z10, D19Z8.**
@@ -4600,6 +4616,37 @@ had loaded.
 
 **2026-12-08 - closed out (Done).** The user pasted a setup in the console
 and every line ran. User accepted.
+
+### D26O - dnunlock: all locks toggled
+
+**Status: Todo (backlog; user request 2026-12-12; not now).** Dependencies: none.
+
+
+A debug cheat like Duke Nukem 3D's `dnunlock` (read EDuke32's cheat code for
+its exact behavior and message): typing it toggles every lock in the level
+and shows **ALL LOCKS TOGGLED** at the top of the screen, as the game shows
+its other messages.
+
+Ours goes further: the game's puzzle locks count as locks. The crystal
+sockets, the FAMILY JEWELS jewel wheel and the guns on GOLD AND GUNS are set
+to solved (their flags on), so the area they guard opens. Where setting a
+puzzle's state is not possible, opening what it opens is enough (for
+example the elevator door on GOLD AND GUNS), as Duke 3D would have. The
+point is a developer tool: flip a level's state on the fly to reach any
+area.
+
+Keep the inventory rule for cheats (D60, AGENTS.md): no used mission item is
+given back, and the mission inventory's USED markers stay consistent.
+Modernized and the console; one-player games.
+
+### D19AN - DRAW DISTANCE on the DISPLAY page
+
+**Status: Todo (backlog; user request 2026-12-12; not now).** Dependencies: D17P.
+
+
+The DRAW DISTANCE option (D17P) is on OPTIONS > ADVANCED. Move it to OPTIONS
+> DISPLAY, beside the other picture settings, keeping its key, values and
+help line. Update the manual.
 
 ### D29 - Progression items and objectives legibility (research and design first)
 

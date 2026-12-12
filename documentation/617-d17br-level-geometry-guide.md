@@ -326,7 +326,7 @@ ceiling:
 | 1 | floor slope: 0 flat, else an index into the floor slope table | CODE, MEASURED |
 | 2 | ceiling height, as byte 0 | CODE, MEASURED |
 | 3 | ceiling slope, into the ceiling slope table | CODE, MEASURED |
-| 4 | floor flags: `0x08` a moving floor (an idle Duke rides its height change, `0x80041e70`); `0x01` lets a floor-grab use play (`0x80051970`); `0x02` a trigger floor: a level's own overlay fires a one-shot event when Duke stands on it in a given room (LEVEL 0 rooms 44 and 46 at `0x800cbf84`, LEVEL 2 room 60, LEVEL 8 room 38 at `0x800cb0f8`; a bit of the level flag word `0x800dd878` keeps it from firing again); `0x10`, `0x20` (LEVEL 5 only) UNKNOWN | CODE (three bits) |
+| 4 | floor flags: `0x08` a moving floor, a conveyor: Duke's update `0x800412a4` pushes whoever stands on it along the belt (`0x80041ce8`, below) and an idle Duke rides its height change (`0x80041e70`); `0x10` and `0x20` (LEVEL 5 only, always with `0x08`) the belt's direction: with `0x08`, bits `0x30` 0 +z, `0x10` -z, `0x20` +x, `0x30` -x (D17BT1); `0x01` lets a floor-grab use play (`0x80051970`); `0x02` a trigger floor: a level's own overlay fires a one-shot event when Duke stands on it in a given room (LEVEL 0 rooms 44 and 46 at `0x800cbf84`, LEVEL 2 room 60, LEVEL 8 room 38 at `0x800cb0f8`; a bit of the level flag word `0x800dd878` keeps it from firing again) | CODE (every bit); MEASURED (`0x08`, `0x10`, `0x20` on LEVEL 5, D17BT1) |
 | 5 | light: copied into an equal RGB triple to light what stands there (`0x8006d90c`, `0x8008e170`; `0x80` where there is no entry) | CODE |
 | 6 | flags: `0x80` the cell is split on a diagonal; bits 5-6 the triangle (0 and 2 split on x = z, 1 and 3 on x + z = 1024); `0x01` the last entry of the stack | CODE |
 
@@ -447,6 +447,45 @@ object probe's contact `player+0x174` was set the update he stopped, at a
 door or prop on that edge (the decoder's rays there are clear); 3 started
 outside the intended cell (`goto` placed Duke elsewhere); 1 did not repeat
 (crossed on a rerun). No case contradicts the rule.
+
+**Conveyors: floor bits `0x08`, `0x10`, `0x20` (CODE, MEASURED; D17BT1).**
+In Duke's update `0x800412a4`, at `0x80041ce8`, after the per-update checks
+(`player+0x22c` zero, the room's flag `0x80` clear, bit 31 of the level flag
+word `0x800dd878` clear), the code loads his entry (`+0x48`), and when its
+byte 4 has `0x08` moves him by `k = (frame step 0x800d21fc x 13981) >> 12`
+(34 units an update at the usual step of 10) along the direction the bits
+`0x30` give: 0 +z, `0x10` -z, `0x20` +x, `0x30` -x; then the floor query
+runs again at his new position. So `0x08` is a conveyor belt and `0x10` /
+`0x20` its direction. Only LEVEL 5 (OBEY OR DIE) has them: three belts of
+two cells across, 56 entries `0x08` (+z, x -63488..-61440, z 3072..31744),
+31 entries `0x18` (-z, x -52224..-50176, z -22528..-7168), 28 entries `0x38`
+(-x, z 0..2048, x -44032..-29696); `0x28` (+x) is never used. LEVEL 5's
+overlay drives the belts through bit 31 of `0x800dd878`: one path sets it and
+calls `0x9ae10`, another clears it and calls `0x9ae54`, both changing an
+object's state byte `+0x35` and playing a sound, a switch (a third path also
+clears it). At the level's start the bit is set (`0x80000001` in play): the
+belts stand still. That this switch is the conveyor power slot of note 519
+(D08A43) is an inference from the level, not traced. Measured offscreen
+(`recomp/analysis/d17bt1/gate.py`, local): Duke idle on each belt did not
+move with the bit set; with it cleared in a lab run he moved +1088 z, -1122
+z and -1156 x in about 65 frames (32 updates of 34), and stood still on a
+plain floor. Found by a static search of the main executable and
+LEVEL05.OVR for every load of a record's byte 4 followed by a test of
+`0x10` or `0x20` (`recomp/analysis/d17bt1/scan.py`, local): two hits, this
+one and `0x80068968`, which reads another record (a halfword at `+6`, words
+at `+8` and `+0xc`, not a 7-byte entry).
+
+**The collision view (D17BT1).** The developer console command `collision`
+(Modernized, Polymorph; `collision on|off|walls|floors`, not saved, no
+binding) draws this section in game: a red fence on every cell edge the
+walking rule above stops Duke at (orange where only the headroom does),
+each floor's outline by height, the floor flags as crosses (trigger
+magenta, conveyor cyan, `0x10` orange, `0x20` white) and the probe's last
+hit (`player+0x184`, normal `+0x194`) as a yellow cross. Its decode
+(`src/ttk/collision_view.h`) equals the reader's at every point sampled on
+every level (`tests/local/test_collision_view.py`), and its wall rule gives
+D17BT's prediction in 89 of 90 measured walks (the other started outside
+its cell); every one of the 50 edges it calls a wall stopped Duke.
 
 - **Object collision is a different thing, and it is known** (D61B, [note
   561](561-d61b-hidden-levels.md), True Grit's totem poles). A placed object
@@ -627,6 +666,7 @@ the game uses a flat crown one cell wide (or wider) on the center cell.
 | FAMILY JEWELS room 22 | Coplanar duplicate panels (144 pairs on 10 levels) | D17AV, note 351 |
 | GOLD AND GUNS entry 1782 | A texture laid slanted | D57, note 556 |
 | Collision of LEVEL 0, 7, 8, 11 | The last ceiling slope's Z is overwritten in play by the next load buffer (1.9): 1, 4, 19 and 1 ceilings tilt otherwise than in the file | D17BT: documented, left as is |
+| Challenge 1 (level 21) room 0 | Two passages (x +-10240) whose sloped ceilings start 256 under the wall's lower edge, with no lintel face between: a black strip over each opening | D17BU (ceiling's front corners drawn two steps up, `stray_faces.h`) |
 | Grilles meeting walls (levels 2, 7, 21) | No face over the slab's thickness where a see-through grille meets a wall (99 bands) | D17BW, note 625 (closed in the wall's stone at load) |
 
 ---
@@ -744,14 +784,11 @@ RESISTANCE IS FEUDAL and PIG FACTORY have the most 45-degree walls (579, 534).
 
 # Part 5 - Unknowns
 
-- `.COL` (1.9, D17BT): floor flag bits `0x10` and `0x20` (LEVEL 5 only: 59
-  and 28 entries, beside the moving floors' `0x08`). No code reads them
-  through the collision entry at `+0x48` (the player's and every actor's),
-  neither the main executable (which tests `0x08` and `0x01` there) nor
-  LEVEL 5's overlay; they may be unused. Also how collision cells relate to
-  rooms (the entries carry no room number; byte 5 is light, not a room; the
-  trigger floors' overlays test Duke's room separately). Settled in D17BT:
-  the wall rule (1.9, the segment trace) and bit `0x02` (trigger floors).
+- `.COL` (1.9): how collision cells relate to rooms (the entries carry no
+  room number; byte 5 is light, not a room; the trigger floors' overlays
+  test Duke's room separately). Settled in D17BT: the wall rule (1.9, the
+  segment trace) and bit `0x02` (trigger floors); in D17BT1: bits `0x10`
+  and `0x20`, a conveyor's direction (1.9, Conveyors).
 - Room `+0x33`, `+0x44`; room flag 0x1 (and the load-time 0x40 and top bits);
   portal flag 0x1.
 - Piece header `+0x0A` and `+0x12`.

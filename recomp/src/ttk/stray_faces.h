@@ -65,13 +65,38 @@ constexpr uint32_t stray_fin_level=6;
 // picture and the live-shadow mesh see the move: the level's data in guest
 // RAM, savestates and collision are unchanged (the crown is far out of
 // reach). Modernized only. Developer: DNTTK_VAULT_JOIN=0 keeps the notch.
-struct VertexMove {uint32_t room;int x,y,z,to_y;};
-constexpr uint32_t vault_join_level=6;
+//
+// D17BU: Challenge 1 (level 21) passage lintel joined, the same way
+// (documentation/617-d17br-level-geometry-guide.md, D17BU). In room 0 a
+// passage two cells wide (z -6144..-4096) runs +x through the brick wall at
+// x 10240. The wall's front faces end at height -2048 over the passage, but
+// the passage's sloped ceiling starts 256 lower, at -1792 (rising to -1536
+// at x 11264), and no lintel face closes the 256 between them: a black strip
+// over the opening, under the original third-person camera's view but seen
+// by the first-person view looking up. The ceiling's three front corners are
+// drawn two steps higher, at -2048, so the ceiling meets the wall along its
+// lower edge; its slope steepens (-2048 to -1536 over the cell) and the side
+// walls of the passage reach up to it. The four vertex records are in two
+// mesh pieces (the middle corner is in both). The arena's mirror passage
+// through the wall at x -10240 has the same gap and is joined the same way.
+// The only such stacked open edges on the level (an edge scan of all rooms).
+struct VertexMove {uint32_t level,room;int x,y,z,to_y;};
 constexpr VertexMove vault_join_moves[]={
-    {7,-19456,5632,47104,5760},   // room 7 vertex 3 (faces 45, 47)
-    {7,-18432,5632,47104,5760},   // room 7 vertex 11 (faces 46, 47, 50, 51)
-    {41,-19456,5632,47104,5760},  // room 41 vertex 64 (face 140)
+    {6,7,-19456,5632,47104,5760},   // D17BV room 7 vertex 3 (faces 45, 47)
+    {6,7,-18432,5632,47104,5760},   // D17BV room 7 vertex 11 (faces 46, 47, 50, 51)
+    {6,41,-19456,5632,47104,5760},  // D17BV room 41 vertex 64 (face 140)
+    {21,0,10240,-1792,-6144,-2048}, // D17BU room 0 piece 1 vertex 53 (faces 764, 809)
+    {21,0,10240,-1792,-5120,-2048}, // D17BU room 0 vertex 60 / 20 (faces 809, 990)
+    {21,0,10240,-1792,-4096,-2048}, // D17BU room 0 piece 2 vertex 26 (faces 955, 990)
+    {21,0,-10240,-1792,-6144,-2048},  // D17BU mirror passage: vertex 24 (faces 159, 184)
+    {21,0,-10240,-1792,-5120,-2048},  // D17BU vertex 31 / 9 (faces 184, 327)
+    {21,0,-10240,-1792,-4096,-2048},  // D17BU vertex 15 (faces 298, 327)
 };
+// The levels with a move (the find below is skipped on every other level).
+constexpr bool vault_join_level(uint32_t level) {
+    for(const VertexMove& m:vault_join_moves) if(m.level==level) return true;
+    return false;
+}
 // A move keeps the corner on the grid: its new height is a 128 step from the
 // room origin when the old one is.
 constexpr bool vertex_move_on_grid(const VertexMove& m) {return ((m.to_y-m.y)%128)==0 && m.to_y!=m.y;}
@@ -102,26 +127,27 @@ inline bool stray_world_face(uint32_t mesh,uint32_t record,unsigned corners) {
     return stray_fin_shape(b);
 }
 inline bool vault_join_on() {static const bool on=[] {const char* e=std::getenv("DNTTK_VAULT_JOIN");return !(e && e[0]=='0');}();return on;}
-// D17BV: for a world mesh piece, the vertex moves that apply to it. Fills
+// D17BV, D17BU: for a world mesh piece, the vertex moves that apply to it. Fills
 // idx (vertex index) and word (its corner word with the new height byte);
 // returns how many (0 for every other piece).
 inline unsigned vault_join_find(uint32_t mesh,unsigned idx[3],uint32_t word[3]) {
-    if(psx_mod_read_word(0x800be570u)!=vault_join_level || !input_modernized() || !vault_join_on()) return 0;
+    const uint32_t level=psx_mod_read_word(0x800be570u);
+    if(!vault_join_level(level) || !input_modernized() || !vault_join_on()) return 0;
     const uint32_t table=psx_mod_read_word(0x800da454u),rooms=psx_mod_read_word(0x800da47cu);
     if(!rooms || rooms>512 || table<0x80010000u || table>0x801fff00u-88*rooms) return 0;
     const unsigned count=psx_mod_read_half(mesh+0x14);
     if(!count || count>256) return 0;
     unsigned n=0;uint32_t checked=~0u;
     for(const VertexMove& m:vault_join_moves) {
-        if(m.room>=rooms || m.room==checked) continue;
+        if(m.level!=level || m.room>=rooms || m.room==checked) continue;
         const uint32_t rec=table+88*m.room,list=psx_mod_read_word(rec+0x40);const unsigned pieces=psx_mod_read_byte(rec+0x32);
-        if(!pieces || pieces>16 || list<0x80010000u || list>0x801ffff0u) continue;
+        if(!pieces || list<0x80010000u || list>0x80200000u-4*pieces) continue;   // a byte: up to 255 (level 21 room 0 has 30)
         bool ours=false;for(unsigned i=0;i<pieces && !ours;++i) ours=psx_mod_read_word(list+4*i)==mesh;
         if(!ours) continue;
         checked=m.room;
         const int32_t ox=(int32_t)psx_mod_read_word(rec),oy=(int32_t)psx_mod_read_word(rec+4),oz=(int32_t)psx_mod_read_word(rec+8);
         for(const VertexMove& q:vault_join_moves) {
-            if(q.room!=m.room || n>=3) continue;
+            if(q.level!=level || q.room!=m.room || n>=3) continue;
             for(unsigned i=0;i<count;++i) {
                 const uint32_t w0=psx_mod_read_word(mesh+0x1c+8*i);
                 const int x=ox+(int16_t)(((w0&0xff)<<10)&0xffff),y=oy+(int16_t)((((w0>>8)&0xff)<<7)&0xffff),z=oz+(int16_t)((((w0>>16)&0xff)<<10)&0xffff);

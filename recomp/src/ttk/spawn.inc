@@ -668,6 +668,7 @@ bool spawn_console_command(const char* line,void (*say)(const char*),bool& close
     close=false;
     if(goto_console_command(line,say,close))return true;   // D61 (goto.inc)
     if(far_hits_console(line,say))return true;   // D17BF2 (far_hits.inc)
+    if(near_clip_collision_console(line,say))return true;   // D17BT1 (collision_view.inc)
     // D17BF8D1: how many enemies the player has not hurt fight at once
     // (enemy_reach.inc's combat count); the rest stand until a place frees.
     // D17BF8 developer horde mode for this session (enemy_pool.h); the pool's

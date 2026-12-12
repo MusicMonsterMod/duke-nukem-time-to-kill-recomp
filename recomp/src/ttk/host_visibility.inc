@@ -136,6 +136,7 @@ static bool host_vis_live=false;
 // D17AT6: every room the host showed in the frame being drawn (game-listed
 // rooms included). Small models such as blood pools are drawn only for rooms
 // set in the portal walk's bitset (0x800e1f10, see host_visibility_room_shown).
+static uint64_t host_vis_lights_only_frames=0;   // D41V
 static std::vector<bool> host_vis_shown;
 static bool host_vis_shown_valid=false;
 struct HostVisCamera {double m[9];double eye[3];double h;};
@@ -331,6 +332,52 @@ static void host_vis_write_list(const HostVisEntry* e,uint32_t n) {
 // the host drew the world and the game's walk was emptied.
 bool host_visibility_room_shown(uint32_t room) {
     return host_vis_shown_valid && room<host_vis_shown.size() && host_vis_shown[room];
+}
+// D17BT1: the room walk's camera (a0 at 0x80062b48), given to the near clip
+// at every walk whatever the draw distance and lighting (the collision view).
+static void host_view_camera(CPUState* cpu) {
+    const uint32_t vc=cpu->gpr[4];
+    const bool ok=vc>=0x80010000u && vc<=0x801fff00u && !(vc&3) && (uint16_t)cpu->gte_ctrl[26]>=64;
+    double vm[9]={},ve[3]={};
+    if(ok) {
+        for(int i=0;i<9;++i) vm[i]=(int16_t)psx_mod_read_half(vc+0x20+2*i);
+        for(int i=0;i<3;++i) ve[i]=(int32_t)psx_mod_read_word(vc+0x14+4*i);
+    }
+    near_clip_view_camera(ok,vm,ve);
+}
+// D41V: DRAW DISTANCE ORIGINAL. The game's own walk draws the world (its
+// range and rooms unchanged); only what the lighting reads from the host
+// pass is given here: this image's camera for the lights (lights_upload)
+// and the rooms shown, from the game's own portal list with the eye's room
+// first (Relit's room, the lamps' room gate). Object widening and sleeping
+// enemies stay off (both are EXTENDED features with their own gate).
+static void host_vis_lights_only(CPUState* cpu) {
+    if(!input_modernized()) return;   // Vanilla: untouched
+    host_vis_shown_valid=false;host_vis_live=false;
+    lights_upload(false,nullptr,nullptr);
+    if(!host_visibility_enabled() || !near_clip_host_world_live() || !psx_mod_read_word(0x800c3c8c)) return;
+    const uint32_t cam=cpu->gpr[4];
+    const uint32_t table=psx_mod_read_word(0x800da454),rooms=psx_mod_read_word(0x800da47c);
+    if(cam<0x80010000u || cam>0x801fff00u || (cam&3) || (uint16_t)cpu->gte_ctrl[26]<64) return;
+    const uint32_t game_room=psx_mod_read_word(cam+0x90),source=eye_room_for(cam,game_room);
+    if(!rooms || rooms>256 || source>=rooms || table<0x80010000u || table>0x80200000u-rooms*88 || (table&3)) return;
+    const uint32_t count=psx_mod_read_word(0x800d68a8);
+    if(count>32) return;
+    HostVisCamera c;
+    for(int i=0;i<9;++i) c.m[i]=(int16_t)psx_mod_read_half(cam+0x20+2*i);
+    for(int i=0;i<3;++i) c.eye[i]=(int32_t)psx_mod_read_word(cam+0x14+4*i);
+    c.h=(uint16_t)cpu->gte_ctrl[26];
+    host_vis_frame_cam=c;host_vis_frame_cam_addr=cam;
+    lights_upload(true,c.m,c.eye);
+    host_vis_shown.assign(rooms,false);host_vis_shown[source]=true;
+    uint32_t n=0;host_vis_last_order[n++]=(uint16_t)source;
+    for(uint32_t i=0;i<count;++i) {
+        const uint32_t room=psx_mod_read_word(0x800d68b0+12*i+8);
+        if(room>=rooms || host_vis_shown[room]) continue;
+        host_vis_shown[room]=true;host_vis_last_order[n++]=(uint16_t)room;
+    }
+    host_vis_last_order_n=n;
+    host_vis_shown_valid=true;++host_vis_lights_only_frames;
 }
 static bool host_vis_walk(CPUState* cpu) {
     host_vis_shown_valid=false;
@@ -695,11 +742,11 @@ static const char* host_visibility_debug_json() {
         used+=std::snprintf(list+used,sizeof list-used,"%s%u",i?",":"",(unsigned)host_vis_last_order[i]);
     std::snprintf(buffer,sizeof buffer,"{\"enabled\":%s,\"frames\":%llu,\"refusals\":%llu,\"rooms\":%llu,\"over_walls\":%llu,\"tested\":%llu,"
         "\"selected\":%llu,\"drawn\":%llu,\"left\":%llu,\"left_far\":%llu,\"left_near\":%llu,\"walk_nulled\":%llu,\"game_missed\":%llu,\"game_widened\":%llu,\"last_missed\":[%u,%u],\"select_us\":%llu,\"draw_us\":%llu,\"redraw_only_pieces\":%llu,\"last\":{\"rooms\":%u,\"pieces\":%u,\"game_rooms\":%u,\"props_rooms\":%u},"
-        "\"open_tops\":%llu,\"audit\":[%llu,%llu,%llu,%llu,%.1f,%u],\"developer_dropped\":%llu,\"reach\":[%llu,%llu,%u,%llu],\"region_skipped\":%llu,\"list\":[%s]}",
+        "\"open_tops\":%llu,\"audit\":[%llu,%llu,%llu,%llu,%.1f,%u],\"developer_dropped\":%llu,\"reach\":[%llu,%llu,%u,%llu],\"region_skipped\":%llu,\"lights_only\":%llu,\"list\":[%s]}",
         host_visibility_enabled()?"true":"false",(unsigned long long)host_vis_frames,(unsigned long long)host_vis_refusals,(unsigned long long)host_vis_rooms,
         (unsigned long long)host_vis_extra,(unsigned long long)host_vis_tested,(unsigned long long)host_vis_selected,(unsigned long long)n[0],
         (unsigned long long)n[1],(unsigned long long)n[3],(unsigned long long)n[4],(unsigned long long)n[2],(unsigned long long)host_vis_missed,(unsigned long long)host_vis_widened,host_vis_last_missed_from,host_vis_last_missed,(unsigned long long)host_vis_select_us,(unsigned long long)host_vis_draw_us,(unsigned long long)host_vis_redraw_only,host_vis_last_rooms,host_vis_last_pieces,host_vis_last_game,host_vis_props_count,(unsigned long long)host_vis_open_tops,
-        (unsigned long long)host_vis_audit[0],(unsigned long long)host_vis_audit[1],(unsigned long long)host_vis_audit[2],(unsigned long long)host_vis_audit[3],host_vis_audit_max,host_vis_audit_room,(unsigned long long)host_vis_developer_dropped,(unsigned long long)host_vis_reach_drawn,(unsigned long long)host_vis_reach_tested,host_vis_reach_last,(unsigned long long)host_vis_reach_us,(unsigned long long)host_vis_region_skipped,list);
+        (unsigned long long)host_vis_audit[0],(unsigned long long)host_vis_audit[1],(unsigned long long)host_vis_audit[2],(unsigned long long)host_vis_audit[3],host_vis_audit_max,host_vis_audit_room,(unsigned long long)host_vis_developer_dropped,(unsigned long long)host_vis_reach_drawn,(unsigned long long)host_vis_reach_tested,host_vis_reach_last,(unsigned long long)host_vis_reach_us,(unsigned long long)host_vis_region_skipped,(unsigned long long)host_vis_lights_only_frames,list);
     return buffer;
 }
 bool hostvis_console_command(const char* line,void (*say)(const char*),bool& close) {

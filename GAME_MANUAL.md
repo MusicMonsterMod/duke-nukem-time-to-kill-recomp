@@ -527,10 +527,9 @@ behavior comes back as usual after you step back.
 saves):
 
 Every lighting effect (ENHANCED, RELIT, the lamps' baked light, LIVE
-SHADOWS, MODEL SHADOWS and GLOWS) currently needs **DRAW DISTANCE
-EXTENDED** (OPTIONS > ADVANCED, the default). With DRAW DISTANCE ORIGINAL
-they are all off, and OPTIONS shows their rows gray with "NEEDS DRAW
-DISTANCE EXTENDED" (making them work at ORIGINAL is backlog job D41V).
+SHADOWS, MODEL SHADOWS and GLOWS) works at both draw distances (OPTIONS >
+ADVANCED > DRAW DISTANCE). With ORIGINAL the game's own view range and rooms
+are kept and lit the same way; a lamp lights while its room is drawn.
 
 - **ENHANCED** (the default): the dynamic lights below on top of the game's
   own painted lighting, which stays as it was. It is the fast setting, made
@@ -3138,6 +3137,18 @@ face that compass angle, 0 = +Z, 90 = +X), and `warp object N [distance]
 that compass angle (0 = +Z, 90 = +X), facing it, with the view turned to it.
 For setting up tests only; it is not a cheat for play and can leave Duke
 inside a wall or in mid-air.
+
+**Collision view (developer, Modernized, D17BT1).** `collision` draws the
+level's collision over the picture, which the game uses instead of the faces
+you see: a red fence on every cell edge that stops a walking Duke (orange
+where only a low ceiling does), each floor's outline shaded by its height
+(green at Duke's level, paler above, bluer below), floor flags as crosses
+(magenta trigger floors, cyan conveyor belts, orange and white the belts'
+direction bits) and a yellow cross where Duke's movement probe last hit a
+wall. `collision on`, `collision walls`, `collision floors`, `collision off`;
+`collision` alone toggles it. It needs the Polymorph renderer, has no key
+and is not saved: every launch starts with it off. It only draws; nothing in
+play changes.
 
 **Debug option (testing).** `option KEY VALUE` changes one OPTIONS choice
 that applies at once, as confirming it in the menu does, for this session

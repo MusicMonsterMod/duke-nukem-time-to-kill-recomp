@@ -45,23 +45,31 @@ int main() {
             subprocess.run([str(p / 'test')], check=True)
 
 
-    def test_vault_join_moves_stay_on_grid_and_meet_the_northern_row(self):
+    def test_vault_join_moves_stay_on_grid_and_meet_their_neighbors(self):
         root = Path(__file__).resolve().parents[2]
         source = r'''
 #include "stray_faces.h"
 int main() {
-    int n=0;
+    int vault=0,lintel=0;
     for(const auto& m:ttk::vault_join_moves) {
-        if(!ttk::vertex_move_on_grid(m)) return 1;
-        // Only heights move, one 128 step down, on the crown line z 47104,
-        // onto the northern row's height there (5760).
-        if(m.to_y-m.y!=128 || m.z!=47104 || m.to_y!=5760 || m.x%1024) return 2;
-        if(m.room!=7 && m.room!=41) return 3;
-        ++n;
+        if(!ttk::vertex_move_on_grid(m) || m.x%1024 || m.z%1024) return 1;
+        if(m.level==6) {
+            // D17BV: one 128 step down, on the crown line z 47104, onto the
+            // northern row's height there (5760).
+            if(m.to_y-m.y!=128 || m.z!=47104 || m.to_y!=5760) return 2;
+            if(m.room!=7 && m.room!=41) return 3;
+            ++vault;
+        } else if(m.level==21) {
+            // D17BU: the passage ceilings' front edges (x +-10240) two steps up,
+            // onto the wall's lower edge (-2048), over the passage's two cells.
+            if(m.room!=0 || (m.x!=10240 && m.x!=-10240) || m.y!=-1792 || m.to_y!=-2048) return 4;
+            if(m.z<-6144 || m.z>-4096) return 5;
+            ++lintel;
+        } else return 6;
     }
-    static_assert(ttk::vault_join_level==6);
-    static_assert(!ttk::vertex_move_on_grid({7,0,5632,0,5700}) && !ttk::vertex_move_on_grid({7,0,5632,0,5632}));
-    return n==3?0:4;
+    static_assert(ttk::vault_join_level(6) && ttk::vault_join_level(21) && !ttk::vault_join_level(5));
+    static_assert(!ttk::vertex_move_on_grid({6,7,0,5632,0,5700}) && !ttk::vertex_move_on_grid({6,7,0,5632,0,5632}));
+    return vault==3 && lintel==6?0:7;
 }
 '''
         with tempfile.TemporaryDirectory() as d:

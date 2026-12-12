@@ -337,6 +337,8 @@ static void draw_distance_apply(CPUState* cpu,uint32_t address,uint32_t ra) {
     const bool scene=address==0x8002ffec && ra==0x8002e6dc;
     if(scene) host_vis_scene();
     if(rooms) eye_room_portal_walk(cpu); // D17BL, both draw distances
+    if(walk) host_view_camera(cpu); // D17BT1, both draw distances
+    if(walk && !draw_distance_extended()) host_vis_lights_only(cpu); // D41V: lighting at ORIGINAL
     if((!rooms && !walk && !scene) || !draw_distance_extended()) return;
     if(!code_identity(distance_guards,distance_words)) {++distance_refusals;return;}
     // Developer: DNTTK_PRECISE_CULLING=0 keeps native NCLIP decisions.

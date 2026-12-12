@@ -49,6 +49,11 @@ std::vector<std::array<float,3>> near_clip_shadow_probe_take();
 // D41K: DNTTK_LIGHT_PROBE=1 (developer): the image's lights for the probe.
 void near_clip_light_probe_lights(const void* lights,int n,float amb); // PSXModLight[n]
 void near_clip_glow_sources(const float* g,int n);   // D41S: n sources of 8 floats (world x y z, reach, r g b, kind)
+// D17BT1: the frame's camera (camera +0x20 matrix, eye) for the collision
+// view, given whatever the lighting and draw distance; valid false clears it.
+void near_clip_view_camera(bool valid,const double m[9],const double eye[3]);
+// D17BT1: the `collision` console command (collision_view.inc).
+bool near_clip_collision_console(const char* line,void (*say)(const char*));
 // Reserve draw-time scratch before replay workers fork.
 void near_clip_prepare();
 NearClipFrameState near_clip_frame_state();

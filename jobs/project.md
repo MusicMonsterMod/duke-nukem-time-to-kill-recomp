@@ -841,6 +841,18 @@ new match rules and a first-person body/weapon art overhaul. Those remain separa
 jobs. No gameplay edits, build or game launch authorized merely by opening this
 entry; implement only after the user selects D34C.
 
+### D34D - Two-player plays as Modernized
+
+**Status: V2 (post-release; user request 2026-12-12; not now).** Dependencies: D34C, D22N.
+
+
+A two-player game today plays as Vanilla: the original controls, camera and
+presentation, even in a Modernized session (D34B). D34C laid the
+foundation for modern split-screen and deferred the rest. Make two-player
+play like the Modernized game: independent movement, camera and aiming for
+each player, the Modernized views and presentation in each viewport, and
+the Modernized fixes that apply. Plan it with D22N's multiplayer direction.
+
 ### D58 - Split the job board into category files
 
 **Status: Done (user-accepted 2026-11-10).** Dependencies: none.

@@ -3201,10 +3201,8 @@ const char* needs(const Row& r) {
     if(k=="crosshair" && is("red_dot","1")) return "RED DOT ON HIDES THE MODERN CROSSHAIR";
     if(k=="crosshair" && is("weapon_aim","original")) return "NEEDS WEAPON AIM VIEW, IN ADVANCED";
     if((k=="internal_scale" || k=="geometry_precision" || k=="texture_precision") && is("renderer","software")) return "NEEDS BACKEND OPENGL, IN ADVANCED";
-    // The lights are attached in the host world pass, which runs only with
-    // DRAW DISTANCE EXTENDED (draw_distance.inc): at ORIGINAL every lighting
-    // effect is off (user report 2026-11-14; making them work there is D41V).
-    if((k=="dynamic_lights" || k=="shadow_edges" || k=="model_shadows" || k=="glows") && is("draw_distance","original")) return "NEEDS DRAW DISTANCE EXTENDED, IN ADVANCED";
+    // D41V: the lighting works at both draw distances (the light camera and
+    // rooms come from the game's own walk at ORIGINAL, host_visibility.inc).
     // D41AD: LIGHTING ENHANCED draws no live shadows (the budget mode).
     if(k=="shadow_edges" && is("dynamic_lights","on")) return "NEEDS LIGHTING RELIT: ENHANCED HAS NONE";
     // D08A44: the look is drawn by Polymorph (present lookup, creature remap).

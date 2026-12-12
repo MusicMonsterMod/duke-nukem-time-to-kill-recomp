@@ -74,6 +74,7 @@ const Command table[]={
     {"fighters","default",0,0,"fighters [N|default]","How many enemies fight at once (this session)"},
     {"horde","on off",0,1,"horde [on|off]","Developer horde mode (far tier, big pool) for this session"},
     {"warp","object",0,1,"warp x y z [degrees]","Move Duke (warp object N [distance] [degrees])"},
+    {"collision","on off walls floors all",0,1,"collision [on|off|walls|floors]","Draw the level collision (developer, this session)"},
     {"farhits","probe hold on off default",0,1,"farhits [on|off|default]","Duke's rounds reach the extended view"},
     // game_menu.cpp
     {"option","",option_kv,0,"option KEY VALUE","Set one OPTIONS choice for this session"},

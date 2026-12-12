@@ -679,6 +679,18 @@ Python 106 (2 skips) and native controls/near/input/PGXP/GTE tests pass.
 The user's playtest accepted the fix.
 [Cause, implementation, evidence and limits](documentation/97-d17p-distant-bands.md).
 
+### D17P1 - DRAW DISTANCE changed in game at once
+
+**Status: Todo (backlog; user request 2026-12-12; not now).** Dependencies: D17P.
+
+
+DRAW DISTANCE is read once when the game starts
+(`draw_distance_extended()` in `draw_distance.inc` caches the setting), so a
+change in OPTIONS waits for the next launch. Make it take effect at once in
+game, both ways, without a level reload if possible: the host world pass,
+the lighting (D41V), sleeping enemies and everything else that reads it
+must follow the switch cleanly.
+
 ### D17Q - Residual wall/surface flicker: Corrected-renderer stability polish
 
 **Done, user-accepted (2026-10-04).** After extended play the user accepted
@@ -4655,7 +4667,7 @@ and note 617 updated.
 
 ### D17BT1 - Collision view command and LEVEL 5 floor bits
 
-**Status: Todo (backlog, filed 2026-12-10). Dependency: D17BT.** Two parts
+**Status: Done (user-accepted 2026-12-12). Dependency: D17BT.** Two parts
 in one job: a developer view of the level collision, and the two floor flag
 bits D17BT left unknown. No gameplay change in either.
 
@@ -4714,6 +4726,90 @@ user-accepted; both bits documented in note 617 (byte 4 row, Part 5) with
 evidence labels, either their meaning (checked in game) or a documented
 search showing no reader; the private D17BT artifact updated with the view's
 shots, the map and the findings.
+
+**2026-12-12 - collision view built, bits 0x10/0x20 decoded (Needs playtest).**
+
+Part A, the view:
+
+- Console `collision` (`on`, `off`, `walls`, `floors`; alone it toggles),
+  Modernized, Polymorph only (a message says so on Classic; Vanilla refuses).
+  It has no binding, appears in no menu and is never saved: the mode is an
+  in-memory live setting (`DNTTK_COLLISION_VIEW`, live_env), which also
+  carries it to the redraw workers. Developer environment
+  `DNTTK_COLLISION_VIEW=walls|floors|all` starts it on;
+  `DNTTK_COLLISION_VIEW_TRACE=1` logs counts and cost; `help all` lists it.
+- `src/ttk/collision_view.h`: the D17BT decode (header, columns, binary
+  search of a column's cells, layers of a split cell's triangle, the floor
+  and ceiling heights through the slope planes in the reader's integer
+  arithmetic) and the walking rule (no layer, a rise over 256, headroom under
+  880 over the higher floor; the layer taken is the lowest whose ceiling is
+  at or above a step's top), over a memory accessor.
+- `src/ttk/collision_view.inc` (in the near clip): from `*0x800da348` each
+  image, for the cells within 7 of the eye a red fence (Duke's feet to 256
+  up) on every edge piece the rule stops Duke at from each standable layer,
+  orange for headroom only, split cells' diagonals too; within 5 cells each
+  layer's outline at its floor by height and crosses for the floor flags;
+  the probe's last hit (`player+0x184`, normal `+0x194`) every image. Thin
+  ribbons (untextured quads, host depth, test only, a near ordering slot):
+  scenery hides them, they hide nothing. Segments are rebuilt when the eye's
+  cell, Duke's floor or the mode changes, else every 8 images (about 1.1 ms
+  to build, 0.4 ms to draw an image); at most 48 KB of packets, nearest
+  first, and none once the frame's packet budget falls under 96 KB.
+- The camera: the room walk's camera is now handed to the near clip at every
+  walk, whatever the draw distance and lighting (`host_view_camera`,
+  host_visibility.inc, called from draw_distance.inc), so the view works
+  with DRAW DISTANCE ORIGINAL too. It changes no other path.
+- Reads only: no change to collision, movement or guest memory; off, it
+  costs one live-setting lookup per image.
+- Tests: `tests/local/test_collision_view.py` compiles the header against
+  the reader: the same layers, floors and ceilings at 400 points of the
+  synthetic D17BT level and at random points over every occupied cell of
+  every level's `.COL` (local, skipped in CI), and the walking rule on the
+  synthetic level (128 up open, 384 up wall, missing cell, 640 of headroom,
+  a drop of 384 open). Against D17BT's 90 measured walks
+  (`recomp/analysis/d17bt/walk-main.json`) the rule gives D17BT's
+  prediction in 89 (the other started outside its cell); all 50 edges it
+  calls walls stopped Duke.
+- Offscreen shots (`recomp/analysis/d17bt1/view.py`, local; Modernized,
+  private settings, empty cards; first and third person): LEVEL 12 a missing
+  cell (room 51), the staircase (room 11), a low-ceiling edge; the LEVEL 6
+  fin's channel; DRAW DISTANCE ORIGINAL. Walking into the room 51 wall: the
+  yellow marker on the decoded edge (hit x -29696, normal -x), Duke 303
+  short. Before/after pairs in `research/before-after/d17bt1/`.
+- Known limits: Duke's translucent body (third person, near the camera)
+  does not write depth, so a fence behind him draws over him; floors are
+  outlines, not a tint (a flat translucent fill would need a blend state
+  change in the packet stream).
+
+Part B, the bits:
+
+- A static search (`recomp/analysis/d17bt1/scan.py`, local) of the main
+  executable and LEVEL05.OVR for every load of a record's byte 4 followed by
+  a test of `0x10` or `0x20` found the reader D17BT's `+0x48` search missed:
+  Duke's update `0x800412a4` at `0x80041ce8` loads his entry, and on a floor
+  with `0x08` moves him by `(frame step 0x800d21fc x 13981) >> 12` (34 at
+  the usual 10) per update: `0x30` bits 0 +z, `0x10` -z, `0x20` +x, `0x30`
+  -x; then the floor query again. `0x08` is a conveyor belt, `0x10`/`0x20`
+  its direction. The search's other hit, `0x80068968`, reads another record
+  (not a 7-byte entry).
+- LEVEL 5 (OBEY OR DIE) has three belts: 56 entries `0x08` (+z), 31 `0x18`
+  (-z), 28 `0x38` (-x); `0x28` is unused. Map:
+  `research/before-after/d17bt1/map-level05.png` (local).
+- The push runs only while bit 31 of `0x800dd878` is clear; LEVEL 5's
+  overlay sets it (calling `0x9ae10`) and clears it (calling `0x9ae54`) from
+  a switch object's state. At the level's start it is set: the belts stand
+  still. Measured (`gate.py`, `belts.py`, local; offscreen): Duke idle on
+  each belt did not move; with bit 31 cleared in a lab run he moved +1088 z,
+  -1122 z and -1156 x in about 65 frames, and not at all on a plain floor.
+  That the switch is the conveyor power slot of note 519 is an inference.
+- Note 617 updated: byte 4 row, 1.9 (Conveyors; the collision view), Part 5.
+  `GAME_MANUAL.md`: the developer command. Private D17BT artifact updated
+  with the view's shots, the LEVEL 5 map and the findings.
+
+Remaining for acceptance: the view on the real display (legibility at 180 Hz,
+first and third person) and the user's acceptance.
+
+**2026-12-12 - Done.** User accepted.
 
 ### D53C - Duke's hand goes into the security screen (UI slot 10)
 
@@ -5019,7 +5115,7 @@ Closed out 2026-12-09: user accepted. Done.
 
 ### D17BU - Challenge 1: see-through strip over an area
 
-**Status: Todo (backlog; user request 2026-12-06; not investigated). Dependencies: D17BR (level geometry guide, note 617).**
+**Status: Done (user-accepted 2026-12-12). Dependencies: D17BR (level geometry guide, note 617).**
 
 In the user's UI slot 10 save (Challenge 1, level 21) a strip over the top
 of an area can be seen right through: a missing or untextured face that the
@@ -5031,6 +5127,40 @@ and piece format (note 617 checklist): the missing face with the matching
 texture tile, no free-form geometry. Same class as earlier first-person
 gap fixes.
 
+
+Work log, 2026-12-12 (Needs playtest). Lab `recomp/analysis/d17bu/` (local;
+private card copy with the save in slot 9, player files hash-checked by every
+run; offscreen, Modernized, first person). The save's view looks up at a
+passage two cells wide (z -6144..-4096) through the brick wall of room 0 at
+x 10240. A ray along the view's center meets no face. The wall's front faces
+over the passage (faces 804 and 986, entry 2) end at height -2048; the
+passage's sloped ceiling (faces 809 and 990) starts at -1792 at the wall and
+rises to -1536 at x 11264, and nothing closes the 256 between them: a black
+strip over the opening, above the original third-person camera's view. An
+edge scan of every room (open horizontal edges stacked in one wall plane)
+finds exactly one other case, the arena's mirror passage at x -10240 (faces
+173/184 and 322/327), with the same gap.
+
+Fix, as D17BV did: the ceiling's three front corners of each passage are
+drawn two 128 steps higher, at -2048, so the ceiling meets the wall's lower
+edge; the slope steepens (-2048 to -1536 over the cell) and the passage's
+side walls reach up to it. Six moves (four vertex records a passage, in two
+mesh pieces) in `stray_faces.h`: `VertexMove` now carries its level, and
+`vault_join_find` serves every level with a move (`vault_join_level`). Its
+guard of 16 mesh pieces a room was too low for room 0 (30 pieces) and now
+checks only the list's bounds. Only the picture and the live-shadow mesh see
+the moves; guest RAM, savestates and collision are unchanged. Modernized,
+Polymorph; Classic and Vanilla keep the strip. Developer:
+`DNTTK_VAULT_JOIN=0` (kept name) turns off both levels' joins.
+
+Evidence: the user's view off/on (the strip, then the ceiling meeting the
+brick), two fixed nearby views of each passage off/on (strip in each, then
+none; two more views with no passage in sight identical), the D17BV vault's
+accepted view reshot pixel-identical, unit test `test_stray_faces.py` (moves
+on the grid, onto the wall's edge). Before/after shots:
+`research/before-after/d17bu/` (local). Remaining: the real-display check.
+
+**2026-12-12 - Done.** User accepted.
 
 ### D17BV - LEVEL 6: ceiling gap to the sky
 

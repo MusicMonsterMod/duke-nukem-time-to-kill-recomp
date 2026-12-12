@@ -61,6 +61,7 @@
 #include "live_env.h"
 #define TTK_STRAY_FACES_GUEST
 #include "stray_faces.h"
+#include "collision_view.h"   // D17BT1
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -1711,6 +1712,7 @@ bool repeated_corner_triangle(Poly& p) {
 }
 // 0x80011020 entry: a0 mesh, a1 ordering table, a2 render context, a3 bitmap.
 void scene_glows(CPUState* cpu);   // D41S (after prop_glows)
+void collision_view(CPUState* cpu);   // D17BT1 (collision_view.inc)
 // D57O: the one corner of GOLD AND GUNS' lava pit (UI slot 10, room 49)
 // whose striped texture is laid slanted (user, 2026-11-24: only that one
 // texture in that exact spot). The sloped corner triangle (texture entry
@@ -1792,7 +1794,7 @@ void world(CPUState* cpu) {
     ++world_stats.seen;
     const unsigned count=psx_mod_read_half(mesh+0x14);
     if(!count || count>256) return;
-    if(unified()) scene_glows(cpu);   // D41S: once per image, at its first room piece
+    if(unified()) {scene_glows(cpu);collision_view(cpu);}   // D41S, D17BT1: once per image, at its first room piece
     Frame f{};if(!begin(f,cpu,false)) return;
     f.scene=true;
     trace_begin(f,cpu);
@@ -1808,7 +1810,7 @@ void world(CPUState* cpu) {
     const bool lean=lean_cut(2);
     uint32_t lean_rec[512];
     const bool lean_read=lean && psx_mod_read_words(mesh+0x1c,lean_rec,2*count)!=0;
-    // D17BV: the LEVEL 6 vault seam joined (stray_faces.h).
+    // D17BV, D17BU: level seams joined by vertex moves (stray_faces.h).
     unsigned join_idx[3];uint32_t join_word[3];const unsigned joins=vault_join_find(mesh,join_idx,join_word);
     if(joins) trace_record(f,"vault_join",0);
     for(unsigned i=0;i<count;++i) {
@@ -3306,6 +3308,7 @@ void scene_glows(CPUState* cpu) {
         draw(f,p);++glow_quads;
     }
 }
+#include "collision_view.inc"   // D17BT1
 // D23T: what the game's object renderer gets for an object whose every face
 // is host-drawn (no polygons left to it):
 //   1 (default) a mesh copy holding only the last two vertex triples and an
@@ -4131,6 +4134,32 @@ void near_clip_light_frame(bool valid,const double m[9],bool smooth,const double
     light_inv[3]=(f*g-d*i)*k;light_inv[4]=(a*i-c*g)*k;light_inv[5]=(c*d-a*f)*k;
     light_inv[6]=(d*h-e*g)*k;light_inv[7]=(b*g-a*h)*k;light_inv[8]=(a*e-b*d)*k;
     light_frame=true;
+}
+// D17BT1: the frame's camera for the collision view, whatever the lighting.
+void near_clip_view_camera(bool valid,const double m[9],const double eye[3]) {
+    cv_cam_valid=valid && m && eye;
+    if(!cv_cam_valid) return;
+    for(int k=0;k<9;++k) cv_m[k]=m[k];
+    for(int k=0;k<3;++k) cv_eye[k]=eye[k];
+}
+bool near_clip_collision_console(const char* line,void (*say)(const char*)) {
+    if(std::strcmp(line,"collision") && std::strncmp(line,"collision ",10)) return false;
+    if(!input_modernized()) {say("Collision view: Modernized profile only");return true;}
+    const char* a=line[9]?line+10:"";
+    const int cur=collision_view_mode();
+    int m=cur;
+    if(!*a) m=cur?0:3;
+    else if(!std::strcmp(a,"on") || !std::strcmp(a,"all")) m=3;
+    else if(!std::strcmp(a,"off")) m=0;
+    else if(!std::strcmp(a,"walls")) m=1;
+    else if(!std::strcmp(a,"floors")) m=2;
+    else {say("Usage: collision [on|off|walls|floors|all]");return true;}
+    ttk_live_env_set("DNTTK_COLLISION_VIEW",m==0?"off":m==1?"walls":m==2?"floors":"all");
+    say(m==0?"Collision view off":m==1?"Collision view: walls (red: Duke is stopped; orange: too low to pass)":
+        m==2?"Collision view: floors (outline by height; crosses: trigger magenta, moving cyan, 0x10 orange, 0x20 white)":
+             "Collision view on: walls and floors (developer, this session; collision off)");
+    if(m && !unified()) say("Collision view draws with the Polymorph renderer only");
+    return true;
 }
 void near_clip_viewmodel_counts(uint64_t out[4]) {out[0]=viewmodel_packets;out[1]=viewmodel_discards;out[2]=cursor_restarts;out[3]=held_packets.size();}
 NearClipFrameState near_clip_frame_state() {return {frame_first_cursor,frame_host_bytes,held_frame,host_region,region_chosen};}

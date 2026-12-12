@@ -1294,7 +1294,7 @@ code is gated on Modernized and LIGHTING).
 
 ### D57 - Light emitter review: objects and items that should give light
 
-**Status: Todo (backlog; user 2026-11-10: not to be worked on now).** Dependencies: D56.
+**Status: Done (user-accepted 2026-12-12).** Dependencies: D56.
 
 User, 2026-11-10, after asking for D56: there are many more candidates, so a
 backlog job reviews the objects and game items that should be light emitters;
@@ -1316,6 +1316,45 @@ ideally with images. Scope:
   Polymorph only; Vanilla and Classic unchanged.
 
 Acceptance (first step): the published artifact, reviewed by the user.
+
+Work log, 2026-12-12 (first step done; Needs playtest = the user's review).
+Lab `recomp/analysis/d57/` (local; offscreen, private settings copy, empty
+cards; player files hash-checked by `atlas.Guard`).
+
+- Capture (`capture.py`): every atlas level (0-31) loaded offscreen, its RAM
+  and video memory dumped (`vram_peek`).
+- Score (`score.py`): for every object type with a loaded model (type table
+  `0x800d2660`, model table `0x800ddb18`), the model's textured faces read
+  through their CLUTs as `lamp_colour` (D57C) reads them: the share of
+  vivid bright texels (brightest channel 0.7+, saturation 0.45+) plus 0.8 x
+  the share of near-white ones. A type's score comes from a level that
+  places it: levels 13 and 30 hold a magenta fill where textures they never
+  show would be, which first made 23 models score as neon.
+- Check: the score ranks the emitters already built at the top (crystals in
+  holders, atomic health, power-ups, subway globe, caged lamps).
+- Shots (`shots.py`): 60 types (placed and 0.2+, named pickups 0.15+,
+  unplaced 0.3+) spawned in front of Duke on a level that loads them and
+  photographed (RELIT); in-situ warps for the uncertain ones. Placements
+  matched against the D41D lamp lists (a lamp within 700 units).
+- Findings: most high scorers already give light. Props such as the EXIT
+  sign 171, the LA vending machine 16, DUKE HILL's lanterns 243/643/644, the
+  blue beam 1004 and HOG HEAVEN's vials 949/950 carry D41D1 "sign type"
+  lamps on the levels that place them. Painted props (hydrant, fountain,
+  medkit, steroids, holy hand grenade, biohazard signs, LEVEL 5 room 19
+  restroom stalls) are not lights. Remaining candidates: the FAMILY JEWELS
+  gems 854-856, the keycards 153-157, the loose energy crystal 761, the
+  energy weapon ammo 125, and projectile types 22/23/25/30 (flame family,
+  never seen launched; enemies 847, 848, 901 did not fire in D41I). Levels
+  4 and 13 (hidden) and 14-20 (multiplayer) have no lamp list at all.
+- Published: private artifact "Time to Kill light emitter review" (images
+  open full size; colors measured from the items' texels; priorities).
+- Proposed child jobs (not filed, not built; the user picks): D57R mission
+  pickups glow (gems, keycards, loose crystal; D56 `pickup_lights`), D57S
+  energy weapon ammo (faint green, optional), D57T find and light the
+  unseen flame rounds, D57U (V2) lamp scans for the hidden and multiplayer
+  levels.
+
+**2026-12-12 - Done.** User accepted. Follow-ups filed: D57V (wrongly lit props) and D57U (V2, multiplayer lamps); D57R-D57T remain proposals.
 
 ### D55A - Traffic lights no longer light the street
 
@@ -2512,7 +2551,7 @@ Work log:
 
 ### D41V - Lighting with DRAW DISTANCE ORIGINAL
 
-**Status: Todo (user 2026-11-14: gray the options out for now and keep the fix in the backlog). Dependencies: D41A, D17AR4.**
+**Status: Done (user-accepted 2026-12-12). Dependencies: D41A, D17AR4.**
 With DRAW DISTANCE ORIGINAL none of the lighting effects show: LIGHTING
 ENHANCED and RELIT, the baked lamp light, LIVE SHADOWS, MODEL SHADOWS and
 GLOWS. Measured 2026-11-14 (UI slot 2, FRAME RATE 120, matched shots): Relit
@@ -2530,6 +2569,46 @@ effect; then remove the gray-out. Acceptance: at ORIGINAL, Enhanced and
 Relit draw as at EXTENDED within the original range (matched pictures),
 the original draw distance unchanged, Vanilla unchanged, the user's check.
 
+
+Work log, 2026-12-12 (Needs playtest). Lab `recomp/analysis/d41v/` (local;
+private card copy, UI slot 2 on LEVEL 6, offscreen, first person; player
+files hash-checked by every run).
+
+- Fix: with DRAW DISTANCE ORIGINAL the game's own walk keeps drawing the
+  world (its range and rooms unchanged; in Polymorph every face still goes
+  through the near clip, which attaches lit corners and the bake). What was
+  missing is what the lighting reads from the host pass. New
+  `host_vis_lights_only` (host_visibility.inc), called from
+  `draw_distance_apply` at the room walk when the draw distance is not
+  EXTENDED: the camera from the walk's a0 goes to `lights_upload` (lights,
+  live shadows, glows, the bake's lamp levels), and the rooms shown are the
+  game's own portal list (`0x800d68a8`/`0x800d68b0`) with the eye's room
+  first (`eye_room_for`), for Relit's room and the lamps' room gate. Object
+  widening and sleeping enemies keep their own EXTENDED gates; no view limit
+  is written. Modernized only (Vanilla returns at once). Counter
+  `host_visibility.lights_only` in the debug JSON.
+- The OPTIONS gray-out ("NEEDS DRAW DISTANCE EXTENDED") is removed
+  (`game_menu.cpp` `needs`); the manual's LIGHTING paragraph updated.
+- Measuring: a shot 30 frames after a load catches the bake's lamp levels
+  arriving at a different image in each run (the D41W arrival), so an early
+  comparison showed ENHANCED lighting 10,000 pixels at ORIGINAL against
+  95,000 at EXTENDED, and a rerun 10,000 at both. Settled shots (400 frames)
+  repeat pixel for pixel and are what the numbers below use.
+- Evidence (settled; lighting's contribution = the setting minus LIGHTING
+  OFF at the same draw distance): RELIT in the save's view, mean brightness
+  -2.38 at ORIGINAL and -2.37 at EXTENDED, 277,584 and 290,317 pixels
+  changed, correlation 0.77 (EXTENDED also draws farther). Lamps ungated
+  (`lamp gate off`), near wall drawn at both: 41,865 and 45,811 pixels
+  changed, correlation 0.97. A lamp-lit wall at a warp spot: ENHANCED 13,662
+  and 13,675 pixels, correlation 0.99. Before the fix ORIGINAL was
+  pixel-identical to LIGHTING OFF (2026-11-14). Shots:
+  `research/before-after/d41v/` (local).
+- Limits: the room gate at ORIGINAL uses the game's own room list, so a lamp
+  in a room the game does not draw stays out (as intended by the gate);
+  Vanilla untouched by code (returns before any work), not reshot; real
+  display, 180 Hz and Classic not checked.
+
+**2026-12-12 - Done.** User accepted.
 
 ### D41W - Lights arrive late after a load
 
@@ -3268,3 +3347,60 @@ Game-wide (every lava level). Lab: both spots stepped 128 at a time over
 Note 549, "D57Q - the choice holds and fades".
 
 **2026-12-07 - accepted.** User accepted. Done.
+### D57V - Sign lamps on props that do not glow: HOG HEAVEN fabric and the propane canisters
+
+**Status: Todo (backlog; user request 2026-12-12; not now).** Dependencies: D57, D41D1.
+
+
+In the review of the D57 artifact the user identified two props the artifact
+had named wrongly:
+
+- Types 949 and 950 on HOG HEAVEN (level 10, room 41, at 64 -871 -9153 and
+  545 -898 -9155) are colored fabric draped over a wooden beam, not vials.
+  Each carries a D41D1 sign lamp (949 blue 0.15 0.43 1.00, radius 2127; 950
+  orange 1.00 0.67 0.08, radius 2172; `recomp/assets/lights/level10.lights`).
+  The user leans toward no light for them.
+- Type 213 on TIME TO KILL (level 0, rooms 23 and 79, seven placed) is a
+  propane canister, not a fire hydrant. The artifact listed it as "not a
+  light", but it already gives light: four sign lamps (orange 1.00 0.74
+  0.01, radius 2282; `level00.lights`) were made for it by the D41D1 sign
+  scan, which takes bright, strongly colored paint for a glow. Gas canisters
+  do not glow.
+
+Scope (review first, with the user): look at these props in game (`goto 10
+room 41`, `goto 10 at 64 -871 -9153`; `goto 0 room 23`, `goto 0 room 79`)
+and decide each. Then list every lamp whose note reads "sign type N" by its
+prop type, with an image of each prop, so the user can mark the other
+painted props the scan lit by mistake. Remove the rejected lamps, and keep
+the sign scan from bringing them back on a rescan (a list of types that
+never get a sign lamp). Correct the names in the D57 artifact. Before/after
+shots at each spot.
+
+### D57U - Lamps for the multiplayer levels
+
+**Status: V2 (post-release; user request 2026-12-12; not now).** Dependencies: D57, D57V.
+
+
+The D57 review found that the multiplayer levels 14-20 (and the hidden
+levels 4 and 13) have no lamp file (`recomp/assets/lights/levelNN.lights`),
+so their EXIT signs, vending machines and other glowing props give no light
+there.
+
+Why lamps are per level today (D41D, note 428): the game has no light
+entities. Its lamps, neon and signs are painted into the vertex colors of
+each level's rooms, so world lights can only be found by scanning each
+level's geometry; the scan's results are written to a per-level file that
+the `lamp` console edits by hand, that D41M bakes, and that D54 binds to the
+props that carry them. The D41D1 sign lamps were written the same way: the
+scan found each glowing prop where it was placed and wrote a lamp for it.
+
+Proposed approach: split the two. Prop lights become a game-wide rule by
+type, as the D56 pickups already are (`pickup_lights`: a type that glows
+gets its light, in its color, wherever it is placed or spawned, on any
+level, including the multiplayer arenas and custom levels). The per-level
+files keep only the lights painted into the rooms, which the scan still
+finds level by level. Weigh the cost: a rule by type cannot be tuned per
+copy or baked by D41M without extra work. Then scan the arenas' rooms for
+their painted lights. Needs the D57V review first, so no wrong type joins
+the game-wide list.
+

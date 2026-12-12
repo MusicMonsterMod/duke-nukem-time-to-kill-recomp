@@ -1,3 +1,59 @@
+## 2026-12-12 - Closed out: D17BT1, D17BU, D41V, D57; nine jobs filed
+
+User accepted D17BT1 (collision view), D17BU (Challenge 1 passage lintels),
+D41V (lighting at DRAW DISTANCE ORIGINAL) and D57 (light emitter review).
+Filed from the user's requests: D57V (sign lamps on props that do not
+glow: HOG HEAVEN fabric 949/950, propane canisters 213), D49I (Desert Eagle
+shots sometimes play a Drak sound), D19AI1 (sound test: music, voice lines
+and our own audio), D26O (`dnunlock`), D19AN (DRAW DISTANCE on the DISPLAY
+page), D17P1 (DRAW DISTANCE changed in game at once); V2: D57U (lamps for
+the multiplayer levels, best as a game-wide rule by prop type) and D34D
+(two-player plays as Modernized). D57R-D57T stay proposals in D57's log.
+
+## 2026-12-12 - D57: light emitter review (Done, user-accepted 2026-12-12)
+
+[D57](../jobs/lighting.md#d57---light-emitter-review-objects-and-items-that-should-give-light).
+Survey of every level's models for things that look lit but give no light
+(lab `recomp/analysis/d57/`, local), published as a private artifact with
+images. Candidates: FAMILY JEWELS gems, keycards, the loose energy crystal,
+energy weapon ammo, flame rounds 22/23/25/30; hidden and multiplayer levels
+lack lamp lists. Proposed D57R (mission pickups glow), D57S (ammo), D57T
+(flame rounds), D57U (V2 lamp scans); none filed or built.
+
+## 2026-12-12 - D41V: lighting at DRAW DISTANCE ORIGINAL (Done, user-accepted 2026-12-12)
+
+[D41V](../jobs/lighting.md#d41v---lighting-with-draw-distance-original).
+Every lighting effect now works at DRAW DISTANCE ORIGINAL: the game's own
+walk draws the world as before (range and rooms unchanged), and the lights
+get their camera and rooms from it (`host_visibility.inc`
+`host_vis_lights_only`; Modernized only). Settled matched shots agree with
+EXTENDED (RELIT mean -2.38 against -2.37; lamp light correlation 0.97-0.99).
+The OPTIONS gray-out is removed. Needs the real-display check.
+
+## 2026-12-12 - D17BU: Challenge 1 passage lintels (Done, user-accepted 2026-12-12)
+
+[D17BU](../jobs/graphics.md#d17bu---challenge-1-see-through-strip-over-an-area).
+Room 0's two passages (x +-10240) lacked the 256 lintel between the wall's
+lower edge (-2048) and their sloped ceilings (-1792): a black strip seen
+looking up in first person. Closed by drawing the ceilings' front corners two
+grid steps up (`stray_faces.h`, D17BV's method; moves carry their level;
+developer `DNTTK_VAULT_JOIN=0`). Picture only; collision and guest RAM
+unchanged; Modernized, Polymorph. Needs the real-display check.
+
+## 2026-12-12 - D17BT1: collision view and conveyor bits (Done, user-accepted 2026-12-12)
+
+[D17BT1](../jobs/graphics.md#d17bt1---collision-view-command-and-level-5-floor-bits).
+Developer console `collision` (Modernized, Polymorph; not saved, no binding)
+draws the level collision over the picture: fences where the walking rule
+stops Duke, floor outlines by height, floor-flag crosses and the movement
+probe's last hit (`src/ttk/collision_view.h`, `.inc`; the room walk's camera
+handed to the near clip at both draw distances). Its decode equals the D17BT
+reader on every level and its rule matches 89 of 90 measured walks. LEVEL 5's
+floor bits `0x10`/`0x20` are a conveyor's direction (`0x08` the belt, Duke's
+update `0x80041ce8`, switched by bit 31 of `0x800dd878`), measured in a lab
+run. Note [617](617-d17br-level-geometry-guide.md) 1.9. Needs the
+real-display check of the view.
+
 ## 2026-12-12 - Closed out: D23BA (the second search)
 
 User accepted. Done: D23BA (note 641): the D23AW check's drawing difference

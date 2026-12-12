@@ -710,6 +710,24 @@ times; the body center (124 above) never reached the head. Manual updated
 (Auto aim).
 
 **Closeout (2026-12-01, Done).** User accepted the three fixes after play. Holy Terror's final room was not separately reproduced; the revive's detached list entry keeps its developer trace for a recurrence.
+### D49I - Desert Eagle shots sometimes play a Drak sound
+
+**Status: Todo (backlog; user request 2026-12-12; not now).** Dependencies: none (D19AI to identify the sound).
+
+
+The user reported that firing the Desert Eagle sometimes plays one of the
+Drak sounds, sound test number 5000 or 5001 by ear, possibly 5007 (group 5
+of the sound table, D19AI note 630). It does not happen on every shot. It
+may happen with other weapons too.
+
+To reproduce: fire the Desert Eagle normally, many times, and listen.
+
+Scope: trace the sound calls (`0x80068b20` and the sound id each call
+plays) while firing, find which code plays the group-5 sound and why, then
+stop it without losing any sound the shot should make. Fix the cause in the
+system, not one weapon: check every weapon in the same pass, in Vanilla too
+(the original or ours). Evidence: a trace of the shots before and after.
+
 ### D51 - Continuous fire stops when running into a wall
 
 **Status: Done (user-accepted 2026-11-08; closeout authorized; [note 391](documentation/391-d10h6-held-fire-clock.md)). Dependencies: none.**

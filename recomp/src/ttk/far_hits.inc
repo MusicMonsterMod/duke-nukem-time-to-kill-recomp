@@ -162,6 +162,7 @@ static void far_hits_sweep(CPUState* cpu) {
     if(psx_mod_replay_active() || guest_busy || g_precise_mode || g_ls_mode || g_psx_call_bail || !far_projectile(p)) return;
     const bool round=ra==0x8006efc0u,rocket=ra==0x8007067cu,other=ra==0x8006dec4u;
     if(!round && !rocket && !other) return;
+    reach_duke_attacked();   // D17CA detector: Duke has a round in flight
     if(!code_identity(far_guards,far_words)) {++far_refusals;return;}
     if(round) {++far_rounds;if(far_range_enabled()) far_stretch(p);}
     if(far_wake_enabled() && psx_mod_read_word(0x800c27bc)==1) far_wake(cpu,p);
@@ -288,6 +289,7 @@ static void far_area_entry(CPUState* cpu,bool blast) {
         sleep_ram(source,0x30)?psx_mod_read_half(source+0x2c):0,(int32_t)cpu->gpr[5],sleep_ram(cpu->gpr[4],12)?(int32_t)psx_mod_read_word(cpu->gpr[4]):0,
         sleep_ram(cpu->gpr[4],12)?(int32_t)psx_mod_read_word(cpu->gpr[4]+4):0,sleep_ram(cpu->gpr[4],12)?(int32_t)psx_mod_read_word(cpu->gpr[4]+8):0);
     if(!duke && !chained) {++far_area_skipped;return;}
+    reach_duke_attacked();   // D17CA detector
     if(!far_wake_enabled() || !sleep_table || !psx_mod_read_word(sleep_table)) return;
     if(!code_identity(far_area_guards,far_area_words) || !code_identity(far_guards,far_words)) {++far_refusals;return;}
     far_wake_area(cpu,cpu->gpr[4],(int32_t)cpu->gpr[5],blast?0:1,!chained);
@@ -296,6 +298,7 @@ static void far_area_entry(CPUState* cpu,bool blast) {
 // host's call for the eye-view and third-person quick kicks (just before it).
 static void far_kick(CPUState* cpu,uint32_t point,int32_t radius) {
     if(psx_mod_replay_active() || guest_busy || g_precise_mode || g_ls_mode || g_psx_call_bail || radius<=0 || radius>512) return;
+    reach_duke_attacked();   // D17CA detector: a kick
     if(!far_wake_enabled() || !sleep_table || !psx_mod_read_word(sleep_table)) return;
     if(!code_identity(far_guards,far_words)) {++far_refusals;return;}
     far_wake_area(cpu,point,radius,2,true);

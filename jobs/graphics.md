@@ -5478,7 +5478,7 @@ User accepted (2026-12-12).
 
 ### D17CA - EXTENDED draw distance: enemies killed before their scene
 
-**Status: Todo (2026-12-12). Dependencies: D17AQ (dormant enemies), D61 (level atlas, note 559).**
+**Status: Done, user-accepted 2026-12-12. Dependencies: D17AQ (dormant enemies), D61 (level atlas, note 559).**
 
 Report: TIME TO KILL (level 0), just before the subway cart is sent down
 the track (room 23 at 30796 -6011 41695, facing 96; landmark line
@@ -5514,6 +5514,83 @@ always at original reach), judged riskier: the first shows the cart
 driving through them, the second needs hazard paths the atlas does not
 record. Custom levels built later assume EXTENDED and need none of it.
 
+Decision (2026-12-12): the user chose options 1 and 2 for this job (the
+spot-fix list and the detector). Option 3, the atlas sweep, is its own job,
+D17CB. Option 4 is not taken.
+
 Acceptance: the three pig cops alive behind the cart at EXTENDED in slot 6
-and from the slot before it; ORIGINAL and Vanilla unchanged; the chosen
-check runs over the campaign or is wired for reports.
+and from the slot before it; ORIGINAL and Vanilla unchanged; the detector
+silent on a normal walk through the level and naming spawners 62-64 with
+the list entry removed.
+
+Work log, 2026-12-12 (Needs playtest). Lab `recomp/analysis/d17ca/`
+(local; private card copy with the user's UI slots 5, 6, 7 and 9 from
+`research/savestates/d17ca/`, `d17bz/` and `d41aa/`; offscreen, debug port;
+every run checks the player's saves and settings unchanged).
+
+- Cause (MEASURED, corrects the atlas reading above): the UI slot 6 and 7
+  saves are both after the train ran. The scene is the ticket booth (UI slot
+  9, D41AA): pressing E there sends the train west from room 23 (D41AA's
+  states 0-4) and, in the same press, enables spawners 62-64 (row flags
+  0x10010 cleared). Duke is at the booth, about 30000 units from them, past
+  the original radius (28072 in level 0), so the original creates them only
+  later, when Duke comes back. EXTENDED created them at once, dormant at
+  their spawn points; the car is 9470 long and its tail sweeps west over
+  them: rows 63 and 64 died in most runs (flags 0x40000004), 63 alone in
+  one, row 62 lived. No class damage handler (table 0x800c5ecc, class 6
+  0x800a383c) is called for those deaths: the train kills directly.
+- Option 1, spot fixes: `enemy_reach.inc` `reach_keep_list`, one data line
+  per spawner (level, row, enemy type; a row of another type is left alone).
+  A listed spawner gets the original range test for creation and removal
+  (`reach_range` returns before changing a0); an enemy the player has hurt
+  or woken by a far hit still stays (D17BF1), and its sleeping copy still
+  shows. First entries: level 0, rows 62, 63, 64 (type 57).
+  `DNTTK_REACH_KEEP=0` (developer) ignores the list.
+- Option 2, detector: at each spawner tick, an enemy that was dormant at the
+  last tick and has lost health or died, more than 2048 from Duke, with no
+  attack from Duke in the last 90 frames (his rounds at each sweep, blasts
+  and flames he or a barrel chain caused, kicks: stamped from
+  `far_hits.inc`), is logged once per spawner per level load:
+  `[TTK reach hazard] level 0: dormant enemy of spawner 63 (type 57) hurt
+  with no attack from Duke, spawn point 35297 -5996 40560, 29244 from Duke;
+  to keep its original reach add {0,63,57} to reach_keep_list
+  (enemy_reach.inc)`. Debug JSON `draw_distance.enemies.keep` and
+  `.hazard` (hits, reported, last line).
+- Procedure for new cases: a `reach hazard` line in a session log (or a
+  D17CB lead) names the level and spawner; check it at both draw distances
+  and add its line to `reach_keep_list`.
+- Evidence (UI slot 9, E pressed, 6-12 s after): EXTENDED with the list,
+  rows 62-64 not created during the run (flags 0, as at ORIGINAL), detector
+  silent; walking back east all three are created, at 3750 health, and come
+  for Duke, as at ORIGINAL. List off: rows 63 and 64 killed, the detector
+  reported exactly those two with their lines. ORIGINAL: rows 62-64 enabled
+  and not created during the run, the list never consulted (0 tests).
+  Detector with the list off on a god-mode walk through ten rooms of level 0
+  from UI slot 5 (rooms 5, 12, 19, 23, 30, 40, 51, 61, 70, 82): silent
+  (0 hits). Vanilla: the list never consulted (0 tests); the booth's E is
+  a Modernized key there, so the train run itself was not repeated in
+  Vanilla. Unit tests 348 OK (2 skipped).
+- Limits: not played by hand; a hazard striking within 90 frames of Duke's
+  own shot or blast is not reported; the detector reports, it never fixes.
+
+User accepted (2026-12-12): played through the booth scene at EXTENDED,
+all three pig cops alive.
+
+### D17CB - Atlas sweep for enemies created early into a hazard
+
+**Status: Todo (2026-12-12). Dependencies: D17CA (list and detector), D61 (level atlas, note 559).**
+
+D17CA's option 3, a job of its own because it is large. One offscreen run
+over every level lists the spawners whose enemies EXTENDED creates earlier
+than the original would (outside the original radius from where Duke can
+first see them) and that share a room with an object that moves or hurts
+(carts, trains, doors, crushers, lifts, hazards). The atlas has no hazard
+paths or event triggers, so the list is leads, not proof.
+
+The results are a private artifact: each situation with its level, room,
+spawners, the moving object, a picture where one helps and a ready `goto`
+line (backtick console) to review it in game. The user picks which ones to
+action; each chosen one becomes a D17CA list entry, checked at both draw
+distances. Cases the D17CA detector logs during playtests are merged in.
+
+Recommended after every closeout until done, as a standing reminder.

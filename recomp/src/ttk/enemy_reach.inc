@@ -395,6 +395,68 @@ static uint32_t reach_yielding(uint32_t duke,bool dormant_only,double* distance2
     return best;
 }
 static uint64_t reach_spared=0,reach_yielded=0;
+// D17CA spot fixes: spawners whose enemies keep the original reach in
+// EXTENDED. A scripted hazard can run through a spawn point that only
+// EXTENDED fills early: in TIME TO KILL the ticket booth sends the subway
+// train west from room 23 and, in the same press, enables spawners 62-64
+// (pig cops, row flags 0x10010 cleared) on its track behind it. The
+// original creates them only inside its radius (28072 there), long after
+// the train has gone (Duke is about 30000 units away at the booth);
+// EXTENDED created them at once, standing dormant, and the train's tail
+// (the car is 9470 long) ran over one or two of them. A listed spawner gets
+// the original range test, creation and removal (an enemy Duke has hurt or
+// woken by a far hit still stays, as everywhere); its sleeping copy still
+// shows. One line per spawner: level (internal index), row, enemy type (a
+// row of another type is left alone, so a wrong line does nothing). New
+// lines come from the detector below and the atlas sweep (D17CB).
+// Developer: DNTTK_REACH_KEEP=0 ignores the list.
+struct ReachKeep {uint8_t level;uint16_t row,type;};
+static constexpr ReachKeep reach_keep_list[]={
+    {0,62,57},{0,63,57},{0,64,57},   // TIME TO KILL: pig cops behind the subway train (D17CA)
+};
+static uint64_t reach_keep_tests=0;
+static bool reach_keep_on() {static const bool on=[]{const char* t=std::getenv("DNTTK_REACH_KEEP");return !t || std::strcmp(t,"0");}();return on;}
+static bool reach_keeps_original(uint32_t record) {
+    if(!reach_keep_on()) return false;
+    const uint32_t records=psx_mod_read_word(0x800de720),level=psx_mod_read_word(0x800be570);
+    if(record<records || (record-records)%0x30) return false;
+    const uint32_t row=(record-records)/0x30,type=psx_mod_read_word(record);
+    for(const auto& k:reach_keep_list) if(k.level==level && k.row==row && k.type==type) return true;
+    return false;
+}
+// D17CA detector: a dormant enemy (created early by EXTENDED, standing) that
+// is hurt or killed while Duke has not attacked lately was most likely hit by
+// a level hazard the original never let it meet. Duke's attacks are his
+// rounds (each sweep, far_hits.inc), blasts and flames he or a barrel chain
+// caused, and kicks; reach_duke_attacked stamps the game frame of each. A
+// dormant enemy within 2048 of Duke, or hurt within 90 frames of an attack,
+// is not reported. Each spawner is reported once a level load, with the line
+// for the list above; the debug JSON keeps the last ones ("hazard").
+static uint32_t reach_duke_attack_frame=0;
+static bool reach_duke_attack_seen=false;
+static void reach_duke_attacked() {reach_duke_attack_frame=psx_mod_read_word(0x800bcba4);reach_duke_attack_seen=true;}
+static uint64_t reach_hazard_hits=0;
+static std::vector<uint32_t> reach_hazard_rows;   // rows reported this level load
+static std::string reach_hazard_last;
+static void reach_hazard_check(const ReachActor& old,uint32_t duke,uint32_t records) {
+    const uint32_t frame=psx_mod_read_word(0x800bcba4);
+    if(reach_duke_attack_seen && frame-reach_duke_attack_frame<90u) return;
+    const uint32_t flags=psx_mod_read_word(old.record+0x14),actor_word=psx_mod_read_word(old.actor);
+    const bool same=(flags&1) && psx_mod_read_word(old.record+4)==old.actor;
+    const int16_t health=same?(int16_t)psx_mod_read_half(old.actor+0x32):old.health;
+    const bool killed=(flags&4) || (same && (actor_word&4)),hurt=same && health<old.health;
+    if(!killed && !hurt) return;
+    if(reach_distance2(duke,old.record+8)<=2048.0*2048.0) return;
+    const uint32_t row=(old.record-records)/0x30,level=psx_mod_read_word(0x800be570),type=psx_mod_read_word(old.record);
+    ++reach_hazard_hits;
+    if(std::find(reach_hazard_rows.begin(),reach_hazard_rows.end(),row)!=reach_hazard_rows.end()) return;
+    reach_hazard_rows.push_back(row);
+    const int32_t x=(int32_t)psx_mod_read_word(old.record+8),y=(int32_t)psx_mod_read_word(old.record+12),z=(int32_t)psx_mod_read_word(old.record+16);
+    char line[96];std::snprintf(line,sizeof line,"{%u,%u,%u}",level,row,type);
+    std::fprintf(stderr,"[TTK reach hazard] level %u: dormant enemy of spawner %u (type %u) %s with no attack from Duke, spawn point %d %d %d, %.0f from Duke; to keep its original reach add %s to reach_keep_list (enemy_reach.inc)\n",
+        level,row,type,killed?"killed":"hurt",x,y,z,std::sqrt(reach_distance2(duke,old.record+8)),line);
+    reach_hazard_last=line;
+}
 // The range test, by caller: spawn (0x800991ec, 0x80099288) or removal
 // (0x80099310). The three types the original never tests (0x3d, 0x385, 0x3e)
 // and every other caller are left to it.
@@ -409,6 +471,13 @@ static void reach_range(CPUState* cpu) {
     if(duke<0x80010000u || duke>0x801ffff0u || (duke&3) || record<0x80010000u || record>0x801fffe8u || (record&3)) return;
     const uint32_t type=psx_mod_read_word(record);
     if(type==0x3d || type==0x385 || type==0x3e) return;
+    // D17CA: a listed spawner keeps the original range; an enemy the player
+    // has hurt or woken still stays (D17BF1).
+    if(reach_keeps_original(record)) {
+        ++reach_keep_tests;
+        if(remove && reach_woken_actor(psx_mod_read_word(record+4))) {cpu->gpr[4]=record+8;++reach_spared;}
+        return;
+    }
     const double reach=reach_extended()+(remove?4096.0:0.0);
     if(reach<=4096) {++reach_refusals;return;}
     bool in=reach_distance2(duke,record+8)<=reach*reach;
@@ -503,7 +572,7 @@ static void reach_tick(CPUState* cpu) {
     if(heal) reach_swaps.clear();
     // D17BF8B: a level load (a new row table) or a savestate load ends the
     // tier's bookkeeping (row and actor addresses change meaning).
-    {static uint32_t tier_rows=0;if(records!=tier_rows || heal) {tier_rows=records;tier_hurt.clear();tier_held.clear();tier_streak.clear();}}
+    {static uint32_t tier_rows=0;if(records!=tier_rows || heal) {tier_rows=records;tier_hurt.clear();tier_held.clear();tier_streak.clear();reach_hazard_rows.clear();reach_duke_attack_seen=false;}}
     std::vector<ReachActor> next;
     // D17BF8D1: the second cast list's rows too (past the level's total).
     uint32_t cast_first=0,cast_end=0;
@@ -541,6 +610,8 @@ static void reach_tick(CPUState* cpu) {
         bool kept=false;for(const auto& a:next) if(a.actor==old.actor) kept=true;
         if(!kept) std::fprintf(stderr,"[TTK far hits] created enemy %08x (row %08x) gone within its grace: row flags %x actor +0 %x hp %d frame %u\n",old.actor,old.record,psx_mod_read_word(old.record+0x14),psx_mod_read_word(old.actor),(int16_t)psx_mod_read_half(old.actor+0x32),psx_mod_read_word(0x800bcba4));
     }
+    // D17CA: dormant enemies hurt or killed since the last tick (detector).
+    if(!heal) for(const auto& old:reach_actors) if(old.dormant && !old.woken) reach_hazard_check(old,duke,records);
     reach_actors.swap(next);
     // D17BF3: with more slots than the level's own count, at most that many
     // enemies the player has not hurt are active inside the original radius,
@@ -630,12 +701,12 @@ static void reach_release(CPUState* cpu) {
 static const char* sleeping_debug_json();
 static const char* far_hits_debug_json();
 static const char* enemy_reach_debug_json() {
-    static char buffer[2560];
+    static char buffer[3072];
     unsigned dormant=0;for(const auto& a:reach_actors) dormant+=a.dormant;
     std::snprintf(buffer,sizeof buffer,"{\"spawn_in\":%llu,\"spawn_out\":%llu,\"kept\":%llu,\"removed\":%llu,\"refusals\":%llu,"
-        "\"held\":%llu,\"woken\":%llu,\"healed\":%llu,\"churn\":%llu,\"spared\":%llu,\"yielded\":%llu,\"waiting\":%llu,\"engaged\":%u,\"slots\":{\"grown\":%llu,\"restored\":%llu,\"refused\":%llu,\"heap_low\":%u},\"spawned\":%u,\"dormant\":%u,\"live\":%u,\"cap\":%u,\"tier\":{\"on\":%s,\"demoted\":%llu,\"promoted\":%llu,\"why\":[%u,%u,%u,%u,%u,%u,%u,%u]},\"sleeping\":%s,\"far_hits\":%s,\"pool\":%s}",
+        "\"held\":%llu,\"woken\":%llu,\"healed\":%llu,\"churn\":%llu,\"spared\":%llu,\"yielded\":%llu,\"waiting\":%llu,\"engaged\":%u,\"slots\":{\"grown\":%llu,\"restored\":%llu,\"refused\":%llu,\"heap_low\":%u},\"spawned\":%u,\"dormant\":%u,\"live\":%u,\"cap\":%u,\"tier\":{\"on\":%s,\"demoted\":%llu,\"promoted\":%llu,\"why\":[%u,%u,%u,%u,%u,%u,%u,%u]},\"sleeping\":%s,\"far_hits\":%s,\"pool\":%s,\"keep\":{\"on\":%s,\"entries\":%u,\"tests\":%llu},\"hazard\":{\"hits\":%llu,\"reported\":%u,\"last\":\"%s\"}}",
         (unsigned long long)reach_spawn_in,(unsigned long long)reach_spawn_out,(unsigned long long)reach_kept,
         (unsigned long long)reach_removed,(unsigned long long)reach_refusals,(unsigned long long)reach_held,
-        (unsigned long long)reach_woken,(unsigned long long)reach_healed,(unsigned long long)reach_churn,(unsigned long long)reach_spared,(unsigned long long)reach_yielded,(unsigned long long)reach_waiting,(unsigned)reach_engaged.size(),(unsigned long long)slots_grown,(unsigned long long)slots_restored,(unsigned long long)slots_refused,slots_heap_low,(unsigned)reach_actors.size(),dormant,psx_mod_read_half(0x800c56a4),psx_mod_read_half(0x800c56a8),tier_on()?"true":"false",(unsigned long long)tier_demoted,(unsigned long long)tier_promoted,tier_why[0],tier_why[1],tier_why[2],tier_why[3],tier_why[4],tier_why[5],tier_why[6],tier_why[7],sleeping_debug_json(),far_hits_debug_json(),enemy_pool_debug_json());
+        (unsigned long long)reach_woken,(unsigned long long)reach_healed,(unsigned long long)reach_churn,(unsigned long long)reach_spared,(unsigned long long)reach_yielded,(unsigned long long)reach_waiting,(unsigned)reach_engaged.size(),(unsigned long long)slots_grown,(unsigned long long)slots_restored,(unsigned long long)slots_refused,slots_heap_low,(unsigned)reach_actors.size(),dormant,psx_mod_read_half(0x800c56a4),psx_mod_read_half(0x800c56a8),tier_on()?"true":"false",(unsigned long long)tier_demoted,(unsigned long long)tier_promoted,tier_why[0],tier_why[1],tier_why[2],tier_why[3],tier_why[4],tier_why[5],tier_why[6],tier_why[7],sleeping_debug_json(),far_hits_debug_json(),enemy_pool_debug_json(),reach_keep_on()?"true":"false",(unsigned)(sizeof reach_keep_list/sizeof reach_keep_list[0]),(unsigned long long)reach_keep_tests,(unsigned long long)reach_hazard_hits,(unsigned)reach_hazard_rows.size(),reach_hazard_last.c_str());
     return buffer;
 }

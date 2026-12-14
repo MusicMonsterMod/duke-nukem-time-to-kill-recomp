@@ -355,6 +355,7 @@ bool level_title(unsigned n, char* out, unsigned cap) {
 }
 
 bool goto_busy();   // goto.inc (modern_controls.cpp)
+bool goto_exit_request();   // D20L1, goto.inc
 bool console_chain_ready() {return pending<0 && !goto_busy() && !travel_refusal();}
 
 bool level_console_command(const char* line, void (*say)(const char*), bool& close) {
@@ -405,7 +406,11 @@ bool level_console_command(const char* line, void (*say)(const char*), bool& clo
             char reply[96];std::snprintf(reply,sizeof reply,"Cannot end the level now: %s",refusal);
             say(reply);return true;
         }
-        psx_mod_write_byte(end_code,level_complete);
+        // D20L1: Modernized takes the level's own exit (the vista and a
+        // stage's COMPLETED follow); Vanilla keeps the raw end code.
+        if(input_modernized()) {
+            if(!goto_exit_request()) {say("Cannot end the level now: The level is already ending");return true;}
+        } else psx_mod_write_byte(end_code,level_complete);
         say("Level complete");
         close=true;
         return true;

@@ -30,5 +30,11 @@ bool vista_spot_pick(int level, VistaPose& out);
 // picture to watch or record (game_menu.cpp: HUD, overlays, flashes and the
 // game's sounds gone, Duke unseen).
 bool vista_mode_quiet();
+// D20L1: nothing of the game's own drawn over the picture (vista mode or the
+// level-end page): the challenge timer and the stage messages. The live
+// frame's value travels to the redraw workers in RenderState (a worker's own
+// copy of the host state is from its fork).
+bool vista_picture_quiet();
+void vista_picture_quiet_replay(bool quiet);
 
 }  // namespace ttk

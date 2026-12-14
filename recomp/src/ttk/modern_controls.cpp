@@ -2546,6 +2546,9 @@ struct RenderState {
     bool coin_glow;
     // D08A59: the newest frame's posed thrown rounds (thrown_tumble.inc).
     TumbleView tumble;
+    // D20L1: vista mode or the level-end page: no challenge timer or stage
+    // message over the picture (game_menu.cpp vista_picture_quiet).
+    bool vista_quiet;
 };
 static_assert(sizeof(RenderState)<=16384,"RenderState must fit frame_replay's Frame::render");
 bool replay_gameplay_context() { return gameplay_context(); }
@@ -2625,6 +2628,7 @@ void render_state_save(void* out) {
     r.emitters_fixtures=model_emitters_fixtures_only.load(std::memory_order_relaxed);
     r.automap_full=0;if(automap_state_save) automap_state_save(&r.automap_full);
     r.coin_glow=powerup_glow_enabled.load(std::memory_order_relaxed);
+    r.vista_quiet=vista_picture_quiet();
     fp_idle_pose_live(r.fp_idle);
     std::memcpy(r.fp_motion,motion_pose_live,sizeof r.fp_motion);
     std::memcpy(r.fp_switch,switch_pose_live,sizeof r.fp_switch);
@@ -2750,6 +2754,7 @@ void render_state_load(const void* in) {
     laser_toe_in_replay=r.laser_toe_in?1:0;
     model_emitters_fixtures_only.store(r.emitters_fixtures,std::memory_order_relaxed);   // D41AC: a worker's own copy
     powerup_glow_enabled.store(r.coin_glow,std::memory_order_relaxed);   // D56B: likewise
+    vista_picture_quiet_replay(r.vista_quiet);   // D20L1
     // DNTTK_REPLAY_LIVE_ENV=0 (developer A/B): the worker keeps its fork-time values.
     static const bool live_env_carry=[]{const char* t=std::getenv("DNTTK_REPLAY_LIVE_ENV");return !(t && t[0]=='0' && !t[1]);}();
     if(live_env_carry) ttk_live_env_unpack(r.live_env,sizeof r.live_env);

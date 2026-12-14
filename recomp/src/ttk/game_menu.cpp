@@ -5573,6 +5573,25 @@ bool stats_ours() {
     return enabled() && !psx_mod_replay_active() && !g_precise_mode && !g_ls_mode && !g_psx_call_bail
         && psx_mod_read_half(game_mode)==2 && psx_mod_read_word(players)==1 && psx_mod_read_half(stats_page)!=1 && authentic();
 }
+// D20L1: the stage messages of the challenge stages (KILL ALL ENEMIES AND
+// ESCAPE / BEFORE TIME RUNS OUT at the start, ALL ENEMIES DESTROYED once the
+// last enemy is down) are drawn in play by the routine 0x80094cd4 (text call
+// return 0x80094db8, to 0x80094ff8), centered over the view. Under the
+// level-end page the second message overlapped COMPLETED, and the console's
+// vista mode kept both over the picture: there the call draws the string's
+// empty end, in the live frame and in the redraws (vista_picture_quiet). The
+// game's message timers run on.
+constexpr uint32_t stage_message_begin=0x80094cd4, stage_message_end=0x8009501c;
+uint64_t stage_messages_hidden=0;   // diagnostic
+void vista_text_entry(CPUState* cpu) {
+    const uint32_t ra=cpu->gpr[31];
+    if(ra<stage_message_begin || ra>=stage_message_end) return;
+    if(!vista_picture_quiet()) return;
+    uint32_t end=cpu->gpr[4];
+    if(end<0x80010000u || end>=0x80200000u) return;
+    for(int i=0;i<128 && psx_mod_read_byte(end);++i) ++end;
+    if(!psx_mod_read_byte(end)) {cpu->gpr[4]=end;++stage_messages_hidden;}
+}
 // The original screen's text (0x8008b454 called from its drawing) draws the
 // string's empty end: our page is drawn in its place.
 void stats_text_entry(CPUState* cpu) {
@@ -5795,7 +5814,7 @@ bool vista_hold(int32_t left_ms) {
     }
     if(vista_end!=VistaEnd::None || left_ms>vista_hold_ms) return false;
     if(!enabled() || psx_mod_replay_active() || g_precise_mode || g_ls_mode || g_psx_call_bail) return false;
-    if(psx_mod_read_half(game_mode)!=1 || psx_mod_read_word(players)!=1 || psx_mod_read_half(paused) || challenge()) return false;
+    if(psx_mod_read_half(game_mode)!=1 || psx_mod_read_word(players)!=1 || psx_mod_read_half(paused)) return false;
     ensure_init();
     if(!authentic()) return false;
     // The page is drawn by the presenter's menu layer, only.
@@ -6215,9 +6234,9 @@ extern "C" const char* ttk_game_menu_json() {
     // D20L lab (level_end_lab.py): the level-end page's state.
     const int used=(int)std::strlen(buffer);
     if(used>1 && used<(int)sizeof buffer-400)
-        std::snprintf(buffer+used-1,sizeof buffer-used+1,",\"vista_lab\":{\"end\":%d,\"page\":%d,\"cursor\":%d,\"stats_open\":%d,\"wait_ms\":%d,\"opens\":%llu,\"aborts\":%llu,\"saving\":%d,\"god\":%u,\"god_before\":%u,\"unseen\":%d,\"bar_seen\":%u,\"bar_hidden\":%u,\"bar_odd\":%u,\"since_ms\":%llu}}",
+        std::snprintf(buffer+used-1,sizeof buffer-used+1,",\"vista_lab\":{\"end\":%d,\"page\":%d,\"cursor\":%d,\"stats_open\":%d,\"wait_ms\":%d,\"opens\":%llu,\"aborts\":%llu,\"saving\":%d,\"god\":%u,\"god_before\":%u,\"unseen\":%d,\"bar_seen\":%u,\"bar_hidden\":%u,\"bar_odd\":%u,\"messages_hidden\":%llu,\"since_ms\":%llu}}",
             (int)vista_end,(int)page,cursor,stats_open?1:0,stats_wait,(unsigned long long)vista_opens,(unsigned long long)vista_aborts,vista_saving?1:0,
-            psx_mod_read_half(god_flag),vista_god,(int16_t)psx_mod_read_half(player+duke_unseen),boss_bar_seen,boss_bar_hidden,boss_bar_odd,
+            psx_mod_read_half(god_flag),vista_god,(int16_t)psx_mod_read_half(player+duke_unseen),boss_bar_seen,boss_bar_hidden,boss_bar_odd,(unsigned long long)stage_messages_hidden,
             (unsigned long long)(vista_end==VistaEnd::Open?SDL_GetTicks()-vista_opened:0));
     return buffer;
 }
@@ -6291,6 +6310,14 @@ extern "C" int ttk_menu_layer_quads(const float** quads,const uint32_t** atlas,i
 static constexpr int title_cap_w=1024,title_cap_h=48;
 static uint32_t title_out[title_cap_w*title_cap_h];
 namespace ttk {bool vista_mode_quiet() {return vista_mode_flag.load(std::memory_order_relaxed);}}
+namespace ttk {
+std::atomic<bool> vista_quiet_replayed{false};
+bool vista_picture_quiet() {
+    if(psx_mod_replay_active()) return vista_quiet_replayed.load(std::memory_order_relaxed);
+    return vista_mode_flag.load(std::memory_order_relaxed) || vista_end!=VistaEnd::None;
+}
+void vista_picture_quiet_replay(bool quiet) {vista_quiet_replayed.store(quiet,std::memory_order_relaxed);}
+}
 extern "C" int ttk_level_title_image(const uint32_t** pixels,int* width,int* height,int* screen_width) {
     using namespace ttk;
     if(vista_mode_quiet()) {*pixels=nullptr;*width=*height=0;return 0;}   // D20L vista mode
@@ -6556,7 +6583,7 @@ TTK_REGISTER(register_ttk_game_menu, TTK_RANK_GAME_MENU) {
     for(uint32_t a:{ttk::fn_death_update,ttk::fn_death_update_alt})
         psx_mod_register_function_entry_plugin("ttk.game.menu",a,[](CPUState* cpu,uint32_t){ttk::death_update_entry(cpu);});
     // D19K: the startup memory card texts. D20B: the statistics screen's.
-    psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::fn_text,[](CPUState* cpu,uint32_t){ttk::card_text_entry(cpu);ttk::stats_text_entry(cpu);ttk::over_text_entry(cpu);ttk::prompt_text_entry(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::fn_text,[](CPUState* cpu,uint32_t){ttk::card_text_entry(cpu);ttk::vista_text_entry(cpu);ttk::stats_text_entry(cpu);ttk::over_text_entry(cpu);ttk::prompt_text_entry(cpu);});
     // D20B: gameplay's exit (the level's last image) and the statistics screen's flip.
     psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::gameplay_exit,[](CPUState*,uint32_t){ttk::gameplay_exit_entry();});
     psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::flip,[](CPUState* cpu,uint32_t){ttk::stats_flip(cpu);ttk::over_flip(cpu);});

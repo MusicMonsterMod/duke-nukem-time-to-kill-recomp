@@ -53,6 +53,32 @@
 12    -2560   3000    -512  175.6  26.0    6   # the golden altar room
 12   -17920   4669    9728  284.0  21.3    3   # the temple hall
 
+# Challenge stages (D20L1): E1C1-E3C2, levels 21-26
+
+# CHALLENGE STAGE 1 (level 21, E1C1)
+21    -8561  -8492    1884  129.3  19.0    3   # the crate warehouse from above
+21    -8561  -1500  -12124   65.7  11.0    0   # among the crates on the warehouse floor
+
+# CHALLENGE STAGE 2 (level 22, E1C2)
+22     7782  -2100   -7782  315.0  22.0    0   # the lamp-lit cave hall and its blocks
+22    16548  -2100   -1556  299.7  24.0    7   # the exit pad, the cave hall beyond
+
+# CHALLENGE STAGE 3 (level 23, E2C1)
+23     5693  -4572   -4547   60.0  13.8    2   # the blue-banner court
+23    -5693  -4572    5571  240.0  13.8    3   # the red-banner court
+
+# CHALLENGE STAGE 4 (level 24, E2C2)
+24    -3553  -2939   -3553   45.0  21.2   14   # the stone well room
+24   -12000  -1700   -5600    0.0  16.0   10   # the mossy sewer maze
+
+# CHALLENGE STAGE 5 (level 25, E3C1)
+25     3113  -1500  -10445  233.7  18.8    7   # the warm-lit crate store
+25    -4792  -1500   -3891   62.7  16.5    1   # the crates under the cold light
+
+# CHALLENGE STAGE 6 (level 26, E3C2)
+26    -3584  -7000  -14000  100.0  20.0    2   # the arena from the west stand
+26    23000  -6500   -6000  225.0  18.0   20   # the arena across, from the east stand's corner
+
 # THE REAPER (level 27, E1L5)
 27   -14000  -1500       0   90.0  18.0    0   # the arena from the west side
 27        0  -1500  -14000    0.0  18.0    1   # the arena from the south side

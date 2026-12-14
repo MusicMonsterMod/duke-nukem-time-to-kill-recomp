@@ -29,7 +29,11 @@
 static constexpr uint32_t challenge_timer_text_ra=0x80026de4u;
 static constexpr int challenge_timer_cell=18;   // the icon cell's 19 columns, sharing its divider with the box's left edge
 static unsigned challenge_timer_moves,challenge_timer_bares,challenge_timer_icons;
+// D20L1: the console's vista mode leaves nothing over the picture, the
+// timer included, in the redraws too (vista_picture_quiet). Under the
+// level-end page the stage's timer has already stopped and is not drawn.
 static bool challenge_timer_hidden() {
+    if(ttk::vista_picture_quiet()) return true;
     const char* mode=ttk_live_env("DNTTK_STATUS_BARS");
     return mode && !std::strcmp(mode,"hidden");
 }
@@ -40,6 +44,7 @@ static bool challenge_timer_owned() {
     return level>=21 && level<=26;
 }
 static bool challenge_timer_bare() {
+    if(ttk::vista_picture_quiet()) return true;
     const char* mode=ttk_live_env("DNTTK_STATUS_BARS");
     return hud_borderless() || (mode && !std::strcmp(mode,"hidden"));
 }

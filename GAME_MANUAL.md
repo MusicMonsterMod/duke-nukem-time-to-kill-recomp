@@ -1091,9 +1091,15 @@ at once (keys and clicks count after 0.4 s, so a button still held from the
 exit cannot skip the screen). The picture keeps your widescreen, 21:9
 included. CONTINUE cuts to black and on to the next level; SAVE GAME opens
 SAVE GAME over the same live shot, and Escape comes back to the statistics.
-Loading a save made there brings you back to this screen. Levels without chosen spots and the
-challenge stages keep the black statistics screen; Vanilla keeps the
-original.
+Loading a save made there brings you back to this screen. The challenge
+stages end the same way when you beam out with every enemy down (D20L1): two
+spots each (CHALLENGE STAGE 1's crate warehouse, the cave hall and its exit
+pad, the banner courts, the well room and the mossy sewers, the crate stores,
+the sand arena from its stands), the stage's timer stopped, COMPLETED on the
+page, and the stage's own messages (ALL ENEMIES DESTROYED) gone from the
+picture. A stage whose time runs out offers REPLAY LEVEL / GIVE UP as before,
+and GIVE UP's FAILED screen stays black. Levels without chosen spots keep the
+black statistics screen; Vanilla keeps the original.
 If Duke is in the middle of a line when the level ends, the level keeps
 running until he finishes (up to 4 s), then the slip; meanwhile you can
 look around and shoot, but Duke stays where he stands (on a teleporter the
@@ -3100,7 +3106,10 @@ Vanilla refuses it. It does not write memory cards or saves.
 
 **End the level (testing).** In a one-player game, open the console and type
 `endlevel`: the level ends as if you reached its exit, so the statistics screen
-follows, then the next level. Refused in the same cases as the level select.
+follows, then the next level. Refused in the same cases as the level select. In
+Modernized it takes the level's own exit, so the level-end screen opens over
+the level's vista, and a challenge stage reads COMPLETED; Vanilla goes straight
+to the statistics screen.
 
 **Debug spawn (testing, Modernized).** Like EDuke32's `spawn`: in captured
 Modernized gameplay, open the console and type `spawn <item>` (for example
@@ -3211,7 +3220,7 @@ place anywhere (`vista up 300`, `vista forward 500`, `vista turn 30`,
 `vista pitch 15`, or `vista at X Y Z YAW PITCH`; `vista help` lists them),
 for watching a scene or recording it as a backdrop. While it is on, nothing
 is drawn over the picture: no HUD, level stats, crosshair, weapon, messages
-or FPS block. The game's sounds fade out and stay out (a jetpack's hum too,
+(a challenge stage's timer and messages too) or FPS block. The game's sounds fade out and stay out (a jetpack's hum too,
 whatever Duke does meanwhile) while the music plays on, and no enemy sees Duke. `vista off` gives everything back;
 a bare `vista` prints the pose as a `vista at` line to keep. Fly the
 jetpack to a spot, open the console and type `vista here` to frame it from

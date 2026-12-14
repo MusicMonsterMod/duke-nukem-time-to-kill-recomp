@@ -5,7 +5,9 @@ Each level runs in its own private offscreen game (atlas: private profile copy,
 empty private memory cards, the player's files hashed and left alone). The
 level is ended for real: `goto end` and a walk (with use) into the exit, or,
 on the boss levels, the boss shot dead (health set to 1, Duke placed facing
-it; in the air for WING'ED DEATH). Then the level-end page is checked:
+it; in the air for WING'ED DEATH). A challenge stage (levels 21-26, D20L1)
+is ended at its exit pad once its enemies-left count is cleared (`goto end
+open`), as when every enemy is down. Then the level-end page is checked:
 
   open      the page opens over the vista, the prompts at once (input after
             0.4 s), Duke unseen and in god mode, his own god flag kept
@@ -17,10 +19,17 @@ it; in the air for WING'ED DEATH). Then the level-end page is checked:
   save      (--save) SAVE GAME opens over the live vista (not black, same
             aspect), Escape comes back, a save is written to slot 1 and Duke's
             own god flag is in it; loading it reopens the page
+  completed (challenge stages) the stage's bit in 0x800d79f7 is set, so the
+            page reads COMPLETED, and the stage's timer stands still
   continue  CONTINUE starts the next level, widescreen kept
 
     python3 recomp/tools/local/level_end_lab.py --levels 1,27,28,29 --save
     python3 recomp/tools/local/level_end_lab.py --levels all --ws 21:9
+    python3 recomp/tools/local/level_end_lab.py --levels challenges --save
+
+--levels all is the campaign; challenges the six stages; every both.
+A stage whose timer runs out has no exit countdown (the REPLAY LEVEL / GIVE
+UP page, then FAILED on the black statistics screen): not checked here.
 
 Shots and a JSON report go to --out (default research/level-end-lab/, local).
 Exit status 1 when a check fails.
@@ -33,6 +42,7 @@ import atlas  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 LEVELS = [0, 1, 2, 3, 27, 5, 6, 7, 8, 28, 9, 10, 11, 12, 29]
+CHALLENGES = [21, 22, 23, 24, 25, 26]
 BOSSES = (27, 28, 29)
 PORTAL_LEVELS = (0, 5, 9)
 # Levels whose exit the lab cannot reach yet: their page is checked by hand
@@ -41,6 +51,7 @@ LAB_CANNOT_END = {2: "MINER 69ER's exit has conditions goto end does not know",
                   9: "PIG FACTORY's portal is a barrier the receptacles' code opens"}
 EXIT_STATE, GAME_MODE, LEVEL, PHASE = 0x800c5684, 0x800bcbb0, 0x800be570, 0x800ce1b0
 PLAYER, GOD = 0x800d7198, 0x800c3cc6
+CHALLENGES_DONE, CHALLENGE_TIMER = 0x800d79f7, 0x800d82e0
 PAGE_SAVE, PAGE_STATS = 12, 15
 
 
@@ -97,23 +108,20 @@ class Lab:
 
 
 def picture(path):
-    """(content aspect, mean brightness) of a shot: black bands are measured
-    from the edges (rows or columns whose mean is near black)."""
+    """(content aspect, mean brightness) of a shot: pillar bands are measured
+    from the side edges (columns whose mean is near black). The height is the
+    whole picture: a black sky or void across the top or bottom of a shot
+    (CHALLENGE STAGE 6's arena) is not a band."""
     from PIL import Image
     im = Image.open(path).convert('L')
     w, h = im.size
     px = im.load()
-    def row_dark(y): return sum(px[x, y] for x in range(0, w, 8)) / (w / 8) < 3
     def col_dark(x): return sum(px[x, y] for y in range(0, h, 8)) / (h / 8) < 3
-    top = 0
-    while top < h // 2 and row_dark(top): top += 1
-    bottom = h - 1
-    while bottom > h // 2 and row_dark(bottom): bottom -= 1
     left = 0
     while left < w // 2 and col_dark(left): left += 1
     right = w - 1
     while right > w // 2 and col_dark(right): right -= 1
-    cw, ch = right - left + 1, bottom - top + 1
+    cw, ch = right - left + 1, h
     mean = sum(px[x, y] for x in range(0, w, 6) for y in range(0, h, 6)) / ((w // 6 + 1) * (h // 6 + 1))
     return cw / max(1, ch), mean
 
@@ -144,7 +152,7 @@ def end_level(lab):
                 break
         g.keys('')
         return 'killed' if g.u(boss + 0x32, 2) == 0 else 'boss alive'
-    reply = g.console('goto end').strip()
+    reply = g.console('goto end open' if lv in CHALLENGES else 'goto end').strip()
     g.settle(30)
     if lv in PORTAL_LEVELS and g.u(EXIT_STATE, 1) == 0:
         # The portal opens once the receptacles are filled: the exit state
@@ -211,6 +219,12 @@ def run_level(lv, args, out, port):
         lab.check('prompts', v.get('wait_ms', 1) == 0 or time.monotonic() - t_open < 0.5, f"input wait {v.get('wait_ms')} ms")
         lab.check('god held', v.get('god') == 1 and v.get('god_before') == god_before, f"god {v.get('god')}, before {v.get('god_before')} (play {god_before})")
         lab.check('unseen', v.get('unseen', 0) > 0, f"+0x89c {v.get('unseen')}")
+        if lv in CHALLENGES:
+            done = g.u(CHALLENGES_DONE, 1) >> (lv - 21) & 1
+            t0 = g.u(CHALLENGE_TIMER)
+            time.sleep(1.0)
+            t1 = g.u(CHALLENGE_TIMER)
+            lab.check('completed', done == 1 and t0 == t1, f'bit {done}, timer {t0} -> {t1}')
         f0 = g.call('frame')['frame']; time.sleep(2.0); f1 = g.call('frame')['frame']
         lab.check('smooth', f1 - f0 >= 110, f'{f1 - f0} updates in 2 s')
         flares_after = lab.pad_flares()
@@ -277,7 +291,9 @@ def main():
     p.add_argument('--out', type=Path, default=ROOT / 'research/level-end-lab')
     p.add_argument('--port', type=int, default=9810)
     args = p.parse_args()
-    levels = LEVELS if args.levels == 'all' else [int(x) for x in args.levels.split(',')]
+    named = {'all': LEVELS, 'challenges': CHALLENGES, 'every': LEVELS + CHALLENGES}
+    levels = named.get(args.levels) or [int(x) for x in args.levels.split(',')]
+    args.out = args.out.resolve()   # the game writes the shots from its own working directory
     args.out.mkdir(parents=True, exist_ok=True)
     report, failed = [], 0
     with atlas.Guard():

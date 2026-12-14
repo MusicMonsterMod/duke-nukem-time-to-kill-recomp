@@ -38,7 +38,7 @@
 // (tools/local/atlas.py waits on them).
 struct GotoRequest {
     enum Kind {Room,Object,Point,Beside,End} kind=Room;
-    bool on=false,face=false,quiet=false,safe=false,air=false;
+    bool on=false,face=false,quiet=false,safe=false,air=false,stage_done=false;
     long level=-1;int room=-1,n=0,distance=600,degrees=0;int32_t x=0,y=0,z=0;
     char label[40]={};
 };
@@ -53,6 +53,18 @@ static std::atomic<unsigned> goto_arrivals{0},goto_refusals{0};
 // The indices the level select skips (note 101): developer "level force" only.
 // D26M: a goto still waiting to place Duke (the console chain waits for it).
 bool goto_busy() {std::lock_guard<std::mutex> lock(goto_mutex);return goto_request.on;}
+// D20L1: console endlevel (Modernized) ends the level through the game's own
+// exit call 0x80094a38(3), as goto end does for a boss level, so the exit
+// countdown runs: the level-end vista holds, and a challenge stage is marked
+// done as its exit pad does (the raw end code skipped both: a stage read
+// FAILED on black).
+bool goto_exit_request() {
+    if(psx_mod_read_byte(0x800c5684)>=6) return false;
+    GotoRequest g;g.on=true;g.kind=GotoRequest::End;g.stage_done=true;
+    std::snprintf(g.label,sizeof g.label,"the level (endlevel)");
+    std::lock_guard<std::mutex> lock(goto_mutex);goto_wait=0;goto_settle=0;goto_request=g;
+    return true;
+}
 static bool goto_hidden_level(long n) {return n==4 || (n>=13 && n<=20) || n>=30;}
 // Where goto may stand Duke: authenticated Modernized gameplay, or (developer,
 // a hidden index whose overlay is not authenticated) plain one-player
@@ -313,6 +325,11 @@ static void goto_resolve(CPUState* cpu,const GotoRequest& g) {
     if(g.kind==GotoRequest::End) {   // D20L: the level's own exit call, as its boss kill makes it
         if(psx_mod_read_byte(0x800c5684)>=6){goto_refuse("the level is already ending");return;}
         if(!goto_call2(cpu,0x80094a38u,3,0)){goto_refuse("the exit call failed");return;}
+        // D20L1: a challenge stage's pad routine (0x8009501c) marks the stage
+        // done after its exit call: 0x800d79f7 |= 1 << (level - 21).
+        const uint32_t lv=psx_mod_read_word(0x800be570);
+        if(g.stage_done && lv>=21 && lv<=26)
+            psx_mod_write_byte(0x800d79f7,uint8_t(psx_mod_read_byte(0x800d79f7)|(1u<<(lv-21))));
         std::fprintf(stderr,"[TTK goto] arrived: ended %s (exit state %u)\n",g.label,psx_mod_read_byte(0x800c5684));
         ++goto_arrivals;return;
     }

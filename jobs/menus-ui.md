@@ -3820,7 +3820,7 @@ filed as D20L1.
 
 ### D20L1 - End-screen vistas for the challenge stages
 
-**Status: Todo (filed 2026-12-14; next). Dependencies: D20L (Done).**
+**Status: Done (user-accepted 2026-12-14). Dependencies: D20L (Done).**
 
 D20L gave every campaign level a level-end screen over a vista shot; the
 challenge stages (E1C1-E3C2, levels 21-26) have no spots and still end on
@@ -3838,6 +3838,40 @@ the black statistics screen. Give each its own.
   is listed with the reason, as MINER 69ER and PIG FACTORY are.
 - The black page stays for Vanilla and for any stage that cannot hold.
   Update note 645 and the manual's level-end paragraph.
+
+2026-12-14 (Needs playtest). The stages end like HOLY TERROR's beam-out
+(exit pad once the enemies-left count is 0, state 6, then the state 7
+countdown), so D20L's hold runs there as is: its refusal of the stages is
+removed. The game sets the stage's COMPLETED bit before the hold and stops
+the stage timer at the exit, so the page reads COMPLETED and the timer stays
+still. A stage whose time runs out never reaches the exit (REPLAY LEVEL /
+GIVE UP over play; GIVE UP's FAILED screen stays black). Two spots per stage
+in `recomp/assets/atlas/vistas.txt`, framed offscreen from 112 candidates,
+96 variations and two hand rounds (the crate warehouse, the cave hall and its
+exit pad, the banner courts, the well room and the sewer maze, the two crate
+stores, the sand arena from its stands); all clear at 16:9 and 21:9. Fixed on
+the way: the stage's in-play messages (ALL ENEMIES DESTROYED) overlapped
+COMPLETED under the page and, with the stage timer, stayed over the picture
+in vista mode: both hidden there, in the live frame and in the redraw
+workers (the quiet flag now travels in RenderState). `level_end_lab.py
+--levels challenges` ends each stage at its pad and checks COMPLETED and the
+still timer: 6 of 6 at 21:9 and at 16:9 with SAVE GAME, save and load;
+campaign sample (1, 8, 12, 28) 4 of 4. Vanilla not run offscreen (the
+developer goto is refused there); the change acts only in Modernized. Not
+seen on the real display. [Note 645](../documentation/645-d20l-level-end-vistas.md).
+
+First playtest (2026-12-14): the user ended CHALLENGE STAGE 1 with the
+console `endlevel` and got FAILED on a black page. Cause: `endlevel` wrote
+the level-complete end code directly, skipping the exit (no exit countdown,
+so no vista) and the stage pad's completion bit (so FAILED). Fix (Modernized):
+`endlevel` queues the game's own exit call 0x80094a38(3) on the game thread,
+as `goto end` does for a boss level, and on a challenge stage sets the bit
+0x800d79f7 |= 1 << (level - 21) after it, as the pad routine 0x8009501c does.
+Vanilla keeps the raw end code. Offscreen: stage 1 `endlevel` held over its
+vista, COMPLETED, timer still, CONTINUE to the next level; DUKE HILL
+`endlevel` held over its vista and moved on.
+
+User accepted (2026-12-14): every challenge stage tested on the real display.
 
 ### D21 - Reworked SOUND menu and configurable C held crouch
 

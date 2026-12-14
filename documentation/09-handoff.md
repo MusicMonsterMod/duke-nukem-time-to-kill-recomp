@@ -1,3 +1,16 @@
+## 2026-12-14 - Closed out: D20L1, the challenge stages end over a vista
+
+[D20L1](../jobs/menus-ui.md#d20l1---end-screen-vistas-for-the-challenge-stages): CHALLENGE STAGE 1-6
+end on D20L's level-end page over two chosen spots each (Modernized), the page
+reading COMPLETED and the stage timer still. The stage's own messages and timer
+are hidden under the page and in vista mode, redraw workers included (the quiet
+flag travels in RenderState). A stage lost on time keeps the black FAILED
+screen. Offscreen: `level_end_lab.py --levels challenges --save` 6 of 6 at 21:9
+and 16:9; campaign sample 4 of 4. The console `endlevel` takes the game's own
+exit in Modernized (the vista and a stage's COMPLETED follow). User accepted
+after testing every stage on the real display.
+[Note 645](../documentation/645-d20l-level-end-vistas.md).
+
 ## 2026-12-12 - Closed out: D71B
 
 User accepted [D71B](../jobs/controls.md#d71b---wall-humping-smooth-slide-along-walls-eduke32-feel): Duke slides along

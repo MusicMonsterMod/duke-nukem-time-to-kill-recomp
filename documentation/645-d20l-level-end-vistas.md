@@ -1,6 +1,6 @@
 # D20L - the level-end screen over the level: research, decisions, vista camera
 
-2026-12-12/13. Status: Needs playtest. Job:
+2026-12-12/13. Status: Done (D20L); the challenge stages in D20L1 (Done, user-accepted 2026-12-14). Job:
 [D20L](../jobs/menus-ui.md#d20l---level-end-screen-over-the-level-not-black).
 Implementation: the vista camera (`recomp/src/ttk/vista_camera.h`,
 `frame_replay.cpp`, the `vista` console command in `goto.inc`), the spot list
@@ -108,7 +108,8 @@ backdrop about 4 times in 10.
 
 Modernized, one player, a level with spots, the menu layer drawing (the
 OpenGL presenter; `DNTTK_MENU_LAYER=0` or no presenter keeps the black
-screen). Challenge stages have no spots and keep it too; Vanilla is untouched.
+screen). Vanilla is untouched. The challenge stages have their spots since
+D20L1 (below).
 
 1. **Hold.** `teleport.inc` (each game frame of exit state 7, after Duke's
    line) asks `vista_hold`. When 200 ms of the countdown are left (the
@@ -318,7 +319,7 @@ HOLY TERROR with CONTINUE. Boss level ends were not reached offscreen
   clicks count after 0.4 s (was 2 s for both).
 - **SAVE GAME over black and 4:3.** It left the vista, let the countdown run
   into the statistics mode (game mode 2, no 3D, so the presenter went 4:3)
-  and opened the page there; cancelling stayed 4:3. Now SAVE GAME opens over
+  and opened the page there; canceling stayed 4:3. Now SAVE GAME opens over
   the live vista, the exit still held (game mode 1), with Escape back to the
   statistics. The save carries Duke as he was (his own god flag, no
   invisibility: put back until the framework has written it); loading it
@@ -391,6 +392,74 @@ HOLY TERROR with CONTINUE. Boss level ends were not reached offscreen
 ## Closeout
 
 User accepted 2026-12-14. The challenge stages get their spots in D20L1.
+
+## D20L1: the challenge stages (2026-12-14)
+
+Job: [D20L1](../jobs/menus-ui.md#d20l1---end-screen-vistas-for-the-challenge-stages). Done, user-accepted 2026-12-14 (every stage on the real display).
+
+- **How a stage ends.** CHALLENGE STAGE 1-6 (levels 21-26, E1C1-E3C2) end
+  at their exit pad once the enemies-left count `0x800d253c` is 0 (note 620):
+  the exit call 3, state 6, then state 7 with its countdown, as HOLY
+  TERROR's beam-out. So D20L's hold runs there unchanged; only its
+  `challenge()` refusal is gone. At the exit the game sets the stage's bit in
+  `0x800d79f7` (bit level - 21) before the hold opens, so the page reads
+  COMPLETED (the original challenge screen's line), and the stage timer
+  (`0x800d82e0`, decremented by `0x80025d50`.. while play runs) stands
+  still through the hold (measured: 42990 for 7 s on stage 1). A stage whose
+  time runs out never reaches the exit: Duke is put in class 25 and the
+  REPLAY LEVEL / GIVE UP page opens over play (D42, our own page); GIVE UP's
+  end code 0xfe runs the original statistics (FAILED) on black, as before.
+  BEST TIME stays off for the stages, as it was.
+- **Stage messages.** The stage's centered messages (KILL ALL ENEMIES AND
+  ESCAPE / BEFORE TIME RUNS OUT at the start, ALL ENEMIES DESTROYED once the
+  last enemy is down) are drawn in play by `0x80094cd4` (text call return
+  `0x80094db8`, flags 4). The second one was still up as the page opened and
+  overlapped COMPLETED. Under the page and in vista mode the call draws its
+  string's empty end (`game_menu.cpp` `vista_text_entry`; `messages_hidden`
+  in the `vista_lab` reply).
+- **Redraw workers.** Vista mode left the stage timer (and the messages)
+  over the picture: the high-refresh redraws replay the composition in forked
+  workers, whose copy of the host state is from the fork. The live frame's
+  `vista_picture_quiet()` (vista mode or the page) now travels in
+  `RenderState` (`modern_controls.cpp`), and the timer's hook
+  (`challenge_timer.inc`) and the message hook read it there too.
+- **Shots.** 12 spots in `vistas.txt`, framed offscreen from 112 candidates
+  (the five largest rooms per stage, four corners each), 96 variations of the
+  24 best (higher, lower pitch, back, turned) and two hand rounds: the crate
+  warehouse from above and among its crates (1), the lamp-lit cave hall and
+  the exit pad (2), the blue and red banner courts (3), the stone well room
+  and the mossy sewer maze (4), the warm and the cold crate stores (5), the
+  sand arena from the west stand and across from the east stand's corner (6).
+  The well room's first eye was in the solid (the guard moved it 512 forward;
+  the moved pose is the data); the sewer's first spot showed the void under
+  its floor and was replaced. Every spot clear at 16:9 and 21:9.
+- **Lab.** `level_end_lab.py --levels challenges` ends each stage as a
+  player does (`goto end open` clears the count, then the walk with use onto
+  the pad) and adds a `completed` check (the bit set, the timer still);
+  `every` runs the campaign and the stages. The aspect check now measures
+  side bands only (CHALLENGE STAGE 6's black sky read as a letterbox), and
+  `--out` takes a relative path. Runs (private offscreen games, `--save`):
+  the six stages at 21:9 and at 16:9, 6 of 6 each (page, aspect, vista,
+  prompts, god and invisibility, completed, 60 updates a second, pads, SAVE
+  GAME over the vista, Escape, save, load reopening the page, CONTINUE to the
+  campaign level after the stage); campaign sample DUKE HILL, HOLY TERROR,
+  BLOOD BATHS, WING'ED DEATH at 21:9, 4 of 4. Vista mode on CHALLENGE STAGE 5
+  at the stage's start: no timer, icon or message.
+- **Not checked.** Vanilla offscreen (the developer `goto` is refused there,
+  so the lab cannot end a stage; the hold, the hiding and the RenderState
+  flag act only in Modernized); the real display; the failed stage's
+  black FAILED screen. The lab's first image of the page (the fade's start,
+  near black) was composed before the page opened and can still carry the
+  HUD and the stage message, as it carries the HUD on every level (D20L);
+  0.6 s later the page is clean on every stage.
+- **Console `endlevel` (first playtest).** It wrote the level-complete end
+  code directly: no exit countdown, so no vista, and on a stage no completion
+  bit, so FAILED on black. In Modernized it now queues the exit call
+  0x80094a38(3) on the game thread (as `goto end` for a boss level) and, on a
+  stage, sets 0x800d79f7 |= 1 << (level - 21) after it, as the stage pad
+  routine 0x8009501c does (exit call, then the bit). Vanilla keeps the raw end
+  code. Offscreen: stage 1 and DUKE HILL both held over their vistas, the
+  stage read COMPLETED, CONTINUE went on.
 
 ## Next
 

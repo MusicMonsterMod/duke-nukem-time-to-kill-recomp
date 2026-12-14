@@ -298,6 +298,7 @@ static void warp_update(CPUState* cpu) {
 }
 // D61 goto (goto.inc, included after level_lights.inc).
 static bool goto_console_command(const char* line,void (*say)(const char*),bool& close);
+static bool vista_console_command(const char* line,void (*say)(const char*),bool& close);
 static void goto_update(CPUState* cpu);
 static int spawn_pending=-1;
 static uint64_t spawn_deadline;
@@ -483,7 +484,7 @@ static void cast_tick(CPUState* cpu) {
 static void cast_promote(CPUState* cpu,uint32_t first,uint32_t end) {
     if(!tier_on() || !enemy_reach_live()) return;
     const uint32_t duke=cpu->gpr[4];
-    if(duke<0x80010000u || duke>0x801ffff0u || (duke&3)) return;
+    if((duke<0x80010000u || duke>0x801ffff0u || (duke&3)) && !(duke && duke==vista_center_point)) return;   // D20L: the vista's eye
     const uint32_t rows=cast_rows_at();
     const double r2=(double)psx_mod_read_word(0x800dd9e0);
     struct C {double d;uint32_t row;};
@@ -667,6 +668,7 @@ static void enemy_list(void (*say)(const char*)) {
 bool spawn_console_command(const char* line,void (*say)(const char*),bool& close) {
     close=false;
     if(goto_console_command(line,say,close))return true;   // D61 (goto.inc)
+    if(vista_console_command(line,say,close))return true;   // D20L (goto.inc)
     if(far_hits_console(line,say))return true;   // D17BF2 (far_hits.inc)
     if(near_clip_collision_console(line,say))return true;   // D17BT1 (collision_view.inc)
     // D17BF8D1: how many enemies the player has not hurt fight at once

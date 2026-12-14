@@ -43,7 +43,7 @@ const Command table[]={
     {"chain","stop",0,0,"A; B  or  A x5","Run commands in turn; repeat one (chain stop)"},
     // level_select.cpp
     {"endlevel","",0,0,"endlevel","Finish the level (statistics screen)"},
-    {"levels","",0,0,"levels","List levels for level select"},
+    {"levels","",0,0,"levels","List levels for level select (by index: goto list)"},
     {"level","force",0,0,"level e1l4","Travel to a level by code (level e1l4, level e1c1; level force #N: any level by index)"},
     {"quicksave","",0,0,"quicksave","Save over the last slot used (F6)"},
     {"quickload","",0,0,"quickload","Load the last slot used (F9)"},
@@ -74,6 +74,7 @@ const Command table[]={
     {"fighters","default",0,0,"fighters [N|default]","How many enemies fight at once (this session)"},
     {"horde","on off",0,1,"horde [on|off]","Developer horde mode (far tier, big pool) for this session"},
     {"warp","object",0,1,"warp x y z [degrees]","Move Duke (warp object N [distance] [degrees])"},
+    {"vista","here off at up down forward back left right turn pitch sway on spot help",0,1,"vista help","Vista camera: frame a shot, nothing over the picture (D20L)"},
     {"collision","on off walls floors all",0,1,"collision [on|off|walls|floors]","Draw the level collision (developer, this session)"},
     {"farhits","probe hold on off default",0,1,"farhits [on|off|default]","Duke's rounds reach the extended view"},
     // game_menu.cpp
@@ -97,7 +98,7 @@ const Command table[]={
      "steady flicker pulse candle strobe broken wave signal duke unlit outdoor room reach lamps",note_text,1,
      "lamp help","Level lights editor"},
     // steroids_beat.inc
-    {"sfx","",0,1,"sfx ID","Play a sound effect (bank<<12|index, e.g. sfx 0x100f)"},
+    {"sfx","fade list all off",0,1,"sfx ID | sfx list | sfx fade all|ID [MS]","Play a sound effect (bank<<12|index, e.g. sfx 0x100f); list or fade the playing ones (D73)"},
     // crouch_hull.inc
     {"crouchstand","block free",family,1,"crouchstand [block|free]","Crouch stand-up test"},
     {"crouchwalk","off",0,1,"crouchwalk [fwd side height]","Crouch walk test (crouchwalk off)"},
@@ -485,7 +486,7 @@ const Section sections[]={
     {"SPAWN","spawn items enemies"},
     {"GAME","option renderer palfrom fps"},
     {"CONSOLE","help history clear quit"},
-    {"WORLD LABS","warp farhits earthquake light chainsound lamp sfx pad"},
+    {"WORLD LABS","warp vista farhits earthquake light chainsound lamp sfx pad"},
     {"AIM LABS","autoaim pointblank shotview shootseen roundfollow beamfollow beamanim boltlaunch boltbarrel testmove"},
     {"DUKE LABS","fov fpidle fpgrip hangpose crouchstand crouchwalk crouchscan"},
     {"RENDER LABS","redrawonly hostvis smoothquads"},

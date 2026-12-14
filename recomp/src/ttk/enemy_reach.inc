@@ -558,6 +558,24 @@ static void tier_demote(CPUState* cpu,uint32_t duke,uint32_t records,uint32_t co
     tier_streak.swap(next);
     (void)count;
 }
+// D20L: behind the level-end vista the level lives around the shot, not
+// around Duke: the spawner tick (and with it the range test, the dormant
+// enemies and the far tier, below) is given the vista's eye as Duke's
+// position, so enemies in the picture are there and awake, as when Duke
+// stands there, and those at the exit with Duke (out of the picture, now
+// past the radius) go dormant or are removed as the original removes far
+// ones: none fight on at the exit. Duke is never near them, so none comes
+// for him. The level ends after the hold.
+static uint32_t vista_center_point=0;
+static uint64_t vista_center_ticks=0;
+static void vista_spawner_center(CPUState* cpu) {
+    if(!level_end_vista_on() || !vista_active() || !input_modernized()) return;
+    if(!vista_center_point) vista_center_point=psx_mod_alloc_guest_memory(16,16);
+    if(!vista_center_point) return;
+    const VistaPose v=vista_get();
+    for(int i=0;i<3;++i) psx_mod_write_word(vista_center_point+4*i,(uint32_t)(int32_t)std::lround(v.eye[i]));
+    cpu->gpr[4]=vista_center_point;++vista_center_ticks;
+}
 // Spawner tick (a0 Duke's position), before the actor loop: decide which
 // spawned enemies are dormant this frame.
 static void reach_ears_copy();   // D49I, below
@@ -566,7 +584,8 @@ static void reach_tick(CPUState* cpu) {
     if(!enemy_reach_live()) {reach_actors.clear();return;}
     const uint32_t duke=cpu->gpr[4],records=psx_mod_read_word(0x800de720),count=psx_mod_read_word(0x800c56a0);
     const uint32_t r2=psx_mod_read_word(0x800dd9e0);
-    if(duke<0x80010000u || duke>0x801ffff0u || (duke&3) || !spawner_rows_ok(records,count) || !r2) {reach_actors.clear();return;}
+    const bool duke_ok=(duke>=0x80010000u && duke<=0x801ffff0u && !(duke&3)) || (duke && duke==vista_center_point);   // D20L: the vista's eye (expansion memory)
+    if(!duke_ok || !spawner_rows_ok(records,count) || !r2) {reach_actors.clear();return;}
     static uint32_t loads=psx_mod_savestate_loads();
     const bool heal=loads!=psx_mod_savestate_loads();
     loads=psx_mod_savestate_loads();
@@ -605,6 +624,8 @@ static void reach_tick(CPUState* cpu) {
             break;
         }
         a.dormant=!a.woken && reach_distance2(duke,actor+4)>(double)r2;
+        // (D20L: those nearer Duke than the vista were kept dormant here; Duke is
+        // now invisible to enemies while the page is up, game_menu.cpp vista_unseen.)
         next.push_back(a);
     }
     for(const auto& old:reach_actors) if(old.grace) {

@@ -37,7 +37,7 @@
 // Results are logged as "[TTK goto] arrived ..." or "[TTK goto] refused ..."
 // (tools/local/atlas.py waits on them).
 struct GotoRequest {
-    enum Kind {Room,Object,Point} kind=Room;
+    enum Kind {Room,Object,Point,Beside,End} kind=Room;
     bool on=false,face=false,quiet=false,safe=false,air=false;
     long level=-1;int room=-1,n=0,distance=600,degrees=0;int32_t x=0,y=0,z=0;
     char label[40]={};
@@ -310,6 +310,48 @@ static double goto_open_view(CPUState* cpu,int room,double x,double floor,double
     return facing;
 }
 static void goto_resolve(CPUState* cpu,const GotoRequest& g) {
+    if(g.kind==GotoRequest::End) {   // D20L: the level's own exit call, as its boss kill makes it
+        if(psx_mod_read_byte(0x800c5684)>=6){goto_refuse("the level is already ending");return;}
+        if(!goto_call2(cpu,0x80094a38u,3,0)){goto_refuse("the exit call failed");return;}
+        std::fprintf(stderr,"[TTK goto] arrived: ended %s (exit state %u)\n",g.label,psx_mod_read_byte(0x800c5684));
+        ++goto_arrivals;return;
+    }
+    if(g.kind==GotoRequest::Beside) {
+        // D20L: just outside exit room g.room, facing into it: rings around
+        // its box, nearest first; a point with a clear line to the room's
+        // middle first.
+        int32_t lo[3],hi[3];
+        if(!goto_room_box(g.room,lo,hi)){goto_refuse("the exit room is not in this level");return;}
+        const double cx=(lo[0]+hi[0])/2.0,cy=(lo[1]+hi[1])/2.0,cz=(lo[2]+hi[2])/2.0;
+        struct Spot {int room;double x,floor,z;int head;};
+        std::vector<Spot> seen,clear;
+        for(const int out:{384,768,1280,2048}) {
+            for(double t=0;t<4;t+=1.0/16) {
+                const int side=int(t);const double f=t-side;
+                double x=0,z=0;
+                if(side==0){x=lo[0]-out+(hi[0]-lo[0]+2*out)*f;z=lo[2]-out;}
+                else if(side==1){x=hi[0]+out;z=lo[2]-out+(hi[2]-lo[2]+2*out)*f;}
+                else if(side==2){x=hi[0]+out-(hi[0]-lo[0]+2*out)*f;z=hi[2]+out;}
+                else {x=lo[0]-out;z=hi[2]+out-(hi[2]-lo[2]+2*out)*f;}
+                for(const double y:{(double)hi[1],cy,(double)lo[1]}) {
+                    const int room=warp_cell(int32_t(x),int32_t(y),int32_t(z));
+                    if(room<0 || room==g.room) continue;
+                    double floor;int head;
+                    if(!goto_column(cpu,room,x,z,y,floor,head) || floor<lo[1]-1024 || floor>hi[1]+1024) continue;
+                    const Spot s{room,x,floor,z,head};
+                    seen.push_back(s);
+                    const double from[3]={x,floor-900,z},to[3]={cx,std::min(floor-900,(double)hi[1]-600),cz};double hit[3];int kind=0;
+                    if(atlas_segment_query(cpu,from,to,hit,kind) && (!kind || std::hypot(hit[0]-cx,hit[2]-cz)<std::max(hi[0]-lo[0],hi[2]-lo[2])/2.0)) clear.push_back(s);
+                    break;
+                }
+            }
+            if(!clear.empty()) break;
+        }
+        const std::vector<Spot>& from=!clear.empty()?clear:seen;
+        if(from.empty()){goto_refuse("no floor beside the exit room");return;}
+        const Spot& s=from[0];
+        goto_place(cpu,g.label,s.room,s.x,s.floor,s.z,std::atan2(cx-s.x,cz-s.z),s.head,g.quiet,g.safe);return;
+    }
     if(g.kind==GotoRequest::Object) {
         const uint32_t o=(g.n>=0 && g.n<64)?psx_mod_read_word(0x800d2550+4*g.n):0;
         if(o<0x80010000u || o>=0x801fff00u){goto_refuse("no such object");return;}
@@ -507,9 +549,106 @@ static void goto_help(void (*say)(const char*)) {
     say("  quiet\tinvisible for 8 seconds");
     say("  safe\tinvincible for 20 seconds");
     say("  air\twith x y z: exactly that point, in the air (for jetpack tests)");
-    say("  goto end\tbeside this level's exit, facing it (it does not end the level)");
+    say("  goto end\tbeside this level's exit, facing it (a boss level: ends it)");
     say("Also: goto here (where Duke is), goto face 90 (turn now), goto fix");
     say("Hidden levels (cut levels, test maps, 2-player arenas): level force #N opens one; goto list shows them");
+}
+// D20L (second playtest): goto end finds the exit in the level's own code,
+// so a level without a landmark (a later or custom one) needs no entry. Every
+// exit is the game's exit call 0x80094a38(3) (note 620) in the level's
+// overlay (loaded at 0x800ca968; its code ends before the object handler
+// table, whose address the overlay stores at 0x800dd84c: what follows may be
+// another level's leftover code). What gates the call says where the exit is:
+// - Duke's room byte (+0x2e) against a number: an exit room (goto stands Duke
+//   just outside it, facing in);
+// - Duke's standing object (+0x17c) against an object slot (0x800d2550 + 4n):
+//   an exit pad (beside it);
+// - the enemies-left count (0x800d253c): the level ends when every enemy is
+//   down (a boss level): goto end ends the level as that call does;
+// - an object's own handler (table[object +0x19], which switches on the
+//   object's slot, +0x34): an exit switch or object (beside it).
+// Anything else found in the code but not placed: goto end ends the level.
+struct GotoExit {enum Kind {None,Room,Pad,Object,Kill,Other} kind=None;int n=-1;};
+static constexpr uint32_t goto_overlay=0x800ca968,goto_exit_call=0x80094a38,goto_objects=0x800d2550;
+static bool goto_exit_jal(uint32_t a) {
+    return psx_mod_read_word(a)==(0x0c000000u|((goto_exit_call&0x0fffffffu)>>2)) && psx_mod_read_word(a+4)==0x24040003u;   // jal; addiu a0,zero,3
+}
+static uint32_t goto_code_end() {
+    const uint32_t t=psx_mod_read_word(0x800dd84c);
+    return t>goto_overlay && t<0x800dd000u && !(t&3) ? t : 0;
+}
+// What gates the exit call at a: up to 16 instructions back.
+static GotoExit goto_exit_gate(uint32_t a) {
+    GotoExit e;e.kind=GotoExit::Other;
+    bool standing=false,enemies=false;int room_reg=-1,slot=-1;int imm[32];for(int& v:imm)v=-1;
+    for(uint32_t b=a-4,k=0;k<16 && b>=goto_overlay;b-=4,++k) {
+        const uint32_t i=psx_mod_read_word(b),op=i>>26,rt=(i>>16)&31,rs=(i>>21)&31,lo=i&0xffff;
+        if((op==0x20 || op==0x24) && lo==0x2e && room_reg<0) room_reg=int(rt);       // lb/lbu rt,0x2e(Duke)
+        if(op==0x23 && lo==0x17c) standing=true;                                       // lw ,0x17c(Duke)
+        if(op==0x23 && lo>=0x2550 && lo<0x2650 && slot<0) slot=int((lo-0x2550)/4);    // lw ,objects+4n
+        if((op==0x21 || op==0x25) && lo==0x253c) enemies=true;                         // lh/lhu enemies left
+        if(op==9 && rs==0 && imm[rt]<0) imm[rt]=int(lo);                               // addiu rt,zero,N
+    }
+    if(enemies) {e.kind=GotoExit::Kill;return e;}
+    if(standing && slot>=0) {e.kind=GotoExit::Pad;e.n=slot;return e;}
+    if(room_reg>=0) for(uint32_t b=a-4,k=0;k<16;b-=4,++k) {
+        const uint32_t i=psx_mod_read_word(b),op=i>>26,rt=(i>>16)&31,rs=(i>>21)&31;
+        if(op!=4 && op!=5) continue;   // beq/bne Duke's room, N
+        const int other=int(rs)==room_reg?int(rt):int(rt)==room_reg?int(rs):-1;
+        if(other>0 && imm[other]>=0) {e.kind=GotoExit::Room;e.n=imm[other];return e;}
+    }
+    return e;
+}
+// Whether handler h, for the object in slot `slot`, makes the exit call:
+// the slot's case when the handler switches on +0x34 (lbu ,0x34; addiu ,-K;
+// sltiu ,N; a jump table), else the whole function (to jr ra).
+static bool goto_handler_exits(uint32_t h,uint32_t end,int slot) {
+    if(h<goto_overlay || h>=end || (h&3)) return false;
+    uint32_t from=h;int k_off=-1,count=-1;uint32_t table_hi=0,table=0;
+    for(uint32_t b=h,k=0;k<40;b+=4,++k) {
+        const uint32_t i=psx_mod_read_word(b),op=i>>26,lo=i&0xffff;
+        if(op==0x24 && lo==0x34) k_off=0;
+        else if(k_off==0 && op==9 && (lo&0x8000)) k_off=int(0x10000-lo);
+        else if(k_off>0 && op==0x0b && count<0) count=int(lo);
+        else if(count>0 && op==0x0f) table_hi=lo<<16;
+        else if(table_hi && op==9) {table=table_hi+uint32_t(int32_t(int16_t(lo)));break;}
+    }
+    if(table && count>0 && k_off>0) {
+        const int c=slot-k_off;
+        if(c<0 || c>=count) return false;
+        from=psx_mod_read_word(table+4u*uint32_t(c));
+        if(from<goto_overlay || from>=end) return false;
+        for(uint32_t b=from,k=0;k<160 && b<end;b+=4,++k) {
+            const uint32_t i=psx_mod_read_word(b);
+            if(goto_exit_jal(b)) return true;
+            if((i>>26)==2 || i==0x03e00008u) return false;   // the case's j to the end, or jr ra
+        }
+        return false;
+    }
+    for(uint32_t b=from,k=0;k<800 && b<end;b+=4,++k) {
+        if(goto_exit_jal(b)) return true;
+        if(psx_mod_read_word(b)==0x03e00008u) return false;
+    }
+    return false;
+}
+static GotoExit goto_find_exit() {
+    GotoExit best;
+    const uint32_t end=goto_code_end();
+    if(!end) return best;
+    for(uint32_t a=goto_overlay;a<end;a+=4) {
+        if(!goto_exit_jal(a)) continue;
+        const GotoExit e=goto_exit_gate(a);
+        if(best.kind==GotoExit::None || (best.kind==GotoExit::Other && e.kind!=GotoExit::Other) || (best.kind==GotoExit::Kill && (e.kind==GotoExit::Room || e.kind==GotoExit::Pad))) best=e;
+    }
+    if(best.kind==GotoExit::Room || best.kind==GotoExit::Pad) return best;
+    const uint32_t table=end;
+    for(int n=0;n<64;++n) {
+        const uint32_t o=psx_mod_read_word(goto_objects+4u*uint32_t(n));
+        if(o<0x80010000u || o>=0x801fff00u) continue;
+        const uint32_t h=psx_mod_read_word(table+4u*psx_mod_read_byte(o+0x19));
+        if(goto_handler_exits(h,end,psx_mod_read_byte(o+0x34))) {GotoExit e;e.kind=GotoExit::Object;e.n=n;return e;}
+    }
+    return best;
 }
 // D61Y developer: goto end open sets what a level's exit waits for, from the
 // level's own state, before Duke goes there. Never gives a mission item.
@@ -521,6 +660,141 @@ static const char* goto_end_open(long level,std::string& done) {
         psx_mod_write_half(0x800d253c,0);done="the stage's enemies-left count (0)";return nullptr;
     }
     return "this level's exit conditions are not known to goto yet (goto end alone works)";
+}
+// D20L developer vista camera: frame a level-end (and title) shot from
+// anywhere, above Duke's eye height too. The redraws draw the level from it
+// (frame_replay.cpp, vista_camera.h) while the game runs on unchanged; Duke
+// is left out of the picture. Moves are in world units, turns in degrees.
+//
+//   vista here                  start from Duke's own view
+//   vista up|down|forward|back|left|right N
+//   vista turn [+|-]DEG         yaw (compass, as goto face)
+//   vista pitch DEG             absolute; positive looks down
+//   vista at X Y Z YAW PITCH [ROOM]
+//   vista sway on|off           Quake's idle sway (default on)
+//   vista off | vista           off, or the current pose as a `vista at` line
+//
+// The eye's room: the smallest room box holding it (the camera's own room
+// for `vista here`); `vista at` with a ROOM uses that one.
+static int vista_room_at(const double e[3],int fallback) {
+    const uint32_t count=psx_mod_read_word(goto_room_count);
+    int best=-1;double volume=0;
+    for(int r=0;count<=256 && r<int(count);++r) {
+        int32_t lo[3],hi[3];
+        if(!goto_room_box(r,lo,hi))continue;
+        if(e[0]<lo[0] || e[0]>hi[0] || e[1]<lo[1] || e[1]>hi[1] || e[2]<lo[2] || e[2]>hi[2])continue;
+        const double v=double(hi[0]-lo[0])*double(hi[1]-lo[1])*double(hi[2]-lo[2]);
+        if(best<0 || v<volume){best=r;volume=v;}
+    }
+    return best>=0?best:fallback;
+}
+static void vista_say_pose(void (*say)(const char*),const ttk::VistaPose& v) {
+    char text[200];
+    std::snprintf(text,sizeof text,"vista at %.0f %.0f %.0f %.1f %.1f %d (level %d%s)",
+        v.eye[0],v.eye[1],v.eye[2],v.yaw,v.pitch,v.room,ttk::level_current(),v.sway?"":", no sway");
+    say(text);std::fprintf(stderr,"[TTK vista] %s\n",text);
+}
+// D20L: the level-end screen's spots, vistas.txt beside landmarks.txt: one
+// line "level x y z yaw pitch room", '#' comments. Read at each use (a
+// developer edits it while the game runs).
+static std::vector<ttk::VistaPose> vista_spots(int level) {
+    std::vector<ttk::VistaPose> out;
+    std::FILE* f=std::fopen((goto_atlas_dir()+"/vistas.txt").c_str(),"r");
+    if(!f)return out;
+    char text[256];
+    while(std::fgets(text,sizeof text,f)) {
+        if(char* hash=std::strchr(text,'#'))*hash=0;
+        int lv=-1,room=-1;double x,y,z,yaw,pitch;
+        if(std::sscanf(text,"%d %lf %lf %lf %lf %lf %d",&lv,&x,&y,&z,&yaw,&pitch,&room)!=7 || lv!=level || room<0)continue;
+        ttk::VistaPose v;v.on=true;v.eye[0]=x;v.eye[1]=y;v.eye[2]=z;v.yaw=yaw;v.pitch=std::clamp(pitch,-89.0,89.0);v.room=room;
+        out.push_back(v);
+    }
+    std::fclose(f);
+    return out;
+}
+// One of the level's spots at random (Quake picks among its first four);
+// DNTTK_VISTA_SPOT=N (developer) takes spot N. False: the level has none.
+bool vista_spot_pick(int level,VistaPose& out) {
+    const auto spots=vista_spots(level);
+    if(spots.empty())return false;
+    static uint64_t seed=(uint64_t)std::chrono::steady_clock::now().time_since_epoch().count()|1;
+    seed^=seed<<13;seed^=seed>>7;seed^=seed<<17;
+    size_t k=size_t(seed%spots.size());
+    if(const char* e=std::getenv("DNTTK_VISTA_SPOT"); e && *e) k=size_t(std::clamp(std::atoi(e),0,int(spots.size())-1));
+    out=spots[k];out.sway=true;
+    return true;
+}
+static bool vista_console_command(const char* line,void (*say)(const char*),bool& close) {
+    if(std::strcmp(line,"vista") && std::strncmp(line,"vista ",6))return false;
+    close=false;
+    if(!input_modernized()) {say("Vista: Modernized profile only");return true;}
+    if(!gameplay_context()) {say("Vista: start or load a game first");return true;}
+    ttk::VistaPose v=ttk::vista_get();
+    std::istringstream in(line+5);
+    std::string w;in>>w;
+    auto norm=[](double d){d=std::fmod(d,360.0);return d<0?d+360:d;};
+    if(w.empty()) {
+        if(!v.on){say("Vista off. vista here starts from Duke's view (help: vista help)");return true;}
+        vista_say_pose(say,v);return true;
+    }
+    if(w=="help") {
+        say("vista here | up/down/forward/back/left/right N | turn DEG | pitch DEG");
+        say("vista at X Y Z YAW PITCH [ROOM] | sway on/off | off | vista (prints the pose)");
+        say("vista spot [N]: this level's level-end spots (assets/atlas/vistas.txt)");
+        return true;
+    }
+    if(w=="off") {v.on=false;ttk::vista_set(v);say("Vista off");return true;}
+    if(w=="spot") {
+        const auto spots=vista_spots(ttk::level_current());
+        if(spots.empty()){say("Vista: this level has no spots in assets/atlas/vistas.txt");return true;}
+        int k=0;
+        if(!(in>>k)) {
+            char text[96];std::snprintf(text,sizeof text,"This level has %d level-end spots: vista spot 0 to %d",int(spots.size()),int(spots.size())-1);
+            say(text);return true;
+        }
+        if(k<0 || k>=int(spots.size())){say("Vista: no such spot (vista spot lists them)");return true;}
+        v=spots[size_t(k)];v.sway=true;ttk::vista_set(v);close=true;vista_say_pose(say,v);return true;
+    }
+    if(w=="sway") {
+        std::string o;in>>o;
+        if(o!="on" && o!="off"){say("Try: vista sway on (or off)");return true;}
+        v.sway=o=="on";ttk::vista_set(v);if(v.on)vista_say_pose(say,v);else say(v.sway?"Vista sway on":"Vista sway off");return true;
+    }
+    if(w=="here") {
+        for(int i=0;i<3;++i) v.eye[i]=(int32_t)psx_mod_read_word(camera+0x14+4*i);
+        double f[3];for(int i=0;i<3;++i) f[i]=(int16_t)psx_mod_read_half(camera+12+2*i)/4096.0;
+        v.yaw=norm(std::atan2(f[0],f[2])*180/3.14159265358979);
+        v.pitch=std::asin(std::clamp(f[1],-1.0,1.0))*180/3.14159265358979;
+        v.room=int(psx_mod_read_word(camera+0x90));
+        if(v.room<0 || v.room>255) v.room=vista_room_at(v.eye,-1);
+        v.on=v.room>=0;ttk::vista_set(v);
+        if(!v.on){say("Vista: the eye's room is not known");return true;}
+        close=true;vista_say_pose(say,v);return true;
+    }
+    if(w=="at") {
+        double x,y,z,yaw,pitch;int room=-1;
+        if(!(in>>x>>y>>z>>yaw>>pitch)){say("Try: vista at X Y Z YAW PITCH [ROOM]");return true;}
+        if(!(in>>room)) room=-1;
+        v.eye[0]=x;v.eye[1]=y;v.eye[2]=z;v.yaw=norm(yaw);v.pitch=std::clamp(pitch,-89.0,89.0);
+        v.room=room>=0?room:vista_room_at(v.eye,-1);
+        if(v.room<0){say("Vista: that point is in no room (give the room: vista at X Y Z YAW PITCH ROOM)");return true;}
+        v.on=true;ttk::vista_set(v);close=true;vista_say_pose(say,v);return true;
+    }
+    if(!v.on){say("Vista off: vista here or vista at first");return true;}
+    double n=0;
+    if(!(in>>n)){say("Try: vista up 512 (help: vista help)");return true;}
+    const double a=v.yaw*3.14159265358979/180,fx=std::sin(a),fz=std::cos(a);
+    if(w=="up") v.eye[1]-=n;
+    else if(w=="down") v.eye[1]+=n;
+    else if(w=="forward"){v.eye[0]+=fx*n;v.eye[2]+=fz*n;}
+    else if(w=="back"){v.eye[0]-=fx*n;v.eye[2]-=fz*n;}
+    else if(w=="right"){v.eye[0]+=fz*n;v.eye[2]-=fx*n;}
+    else if(w=="left"){v.eye[0]-=fz*n;v.eye[2]+=fx*n;}
+    else if(w=="turn") v.yaw=norm(v.yaw+n);
+    else if(w=="pitch") v.pitch=std::clamp(n,-89.0,89.0);
+    else {say("Vista: not understood (vista help)");return true;}
+    v.room=vista_room_at(v.eye,v.room);
+    ttk::vista_set(v);vista_say_pose(say,v);return true;
 }
 static bool goto_console_command(const char* line,void (*say)(const char*),bool& close) {
     if(std::strcmp(line,"goto") && std::strncmp(line,"goto ",5))return false;
@@ -572,9 +846,29 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
         const GotoLandmark* hit=nullptr;const auto marks=goto_landmarks();
         for(const auto& m:marks) if(spawn_same(m.name.c_str(),key)){hit=&m;break;}
         if(!hit || hit->none) {
-            std::snprintf(reply,sizeof reply,"Goto end: %s has no end point%s%s",goto_level_name(current).c_str(),
-                          hit && !hit->note.empty()?": ":"",hit?hit->note.c_str():"");
-            say(reply);return true;
+            // D20L: no landmark: the exit as the level's own code has it.
+            const GotoExit e=goto_find_exit();
+            GotoRequest g;g.on=true;g.quiet=quiet;g.safe=safe;
+            const char* what="";
+            switch(e.kind) {
+            case GotoExit::Room: g.kind=GotoRequest::Beside;g.room=e.n;what="outside the exit room";break;
+            case GotoExit::Pad: g.kind=GotoRequest::Object;g.n=e.n;g.distance=900;what="beside the exit pad";break;
+            case GotoExit::Object: g.kind=GotoRequest::Object;g.n=e.n;what="beside the exit (use it)";break;
+            case GotoExit::Kill: g.kind=GotoRequest::End;what="the level ends when every enemy is down: ending it";break;
+            case GotoExit::Other: g.kind=GotoRequest::End;what="its exit could not be placed: ending it";break;
+            default: break;
+            }
+            if(e.kind==GotoExit::None) {
+                std::snprintf(reply,sizeof reply,"Goto end: %s has no end point%s%s",goto_level_name(current).c_str(),
+                              hit && !hit->note.empty()?": ":"",hit?hit->note.c_str():"");
+                say(reply);return true;
+            }
+            std::snprintf(g.label,sizeof g.label,"the end of %s",goto_level_name(current).c_str());
+            {std::lock_guard<std::mutex> lock(goto_mutex);goto_wait=0;goto_settle=0;goto_request=g;}
+            std::snprintf(reply,sizeof reply,"Going to the end of %s (%s)",goto_level_name(current).c_str(),what);
+            say(reply);
+            std::fprintf(stderr,"[TTK goto] request end of level %ld: found exit kind %d n %d\n",current,int(e.kind),e.n);
+            close=true;return true;
         }
         std::string opened;
         if(open) {

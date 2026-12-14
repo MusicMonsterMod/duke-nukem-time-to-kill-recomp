@@ -7,6 +7,32 @@ from the board on 2026-11-10 (D58), one section per job in ID order.
 
 ## Jobs
 
+### D45A - MINER 69ER exit tunnel that leads somewhere
+
+**Status: Todo (filed 2026-12-13).** Dependencies: D20L, D36Q; read the level
+geometry guide (note 617) first.
+
+At MINER 69ER's end the level finishes in a short corridor that reads as a
+dead end. The user asked for the tunnel to carry on: longer, dark at its far
+end like the secret area under the drill, with lights or a haze before it, so
+Duke walks on into it as the level ends; research how other shooters stage
+an exit into the unknown, then design it. New geometry stays on the game's
+grid and piece format (D17BQ). The user's save at the spot (player slot 12)
+is copied privately to `research/savestates/d20l/slot12/` for reference.
+
+### D45B - HOG HEAVEN's ending: a final shot, not a walk into the sky
+
+**Status: Todo (backlog; filed 2026-12-13 from the D20L fifth playtest).
+Dependencies: D20L, D36Q; read the level geometry guide (note 617) first.**
+
+At HOG HEAVEN's end (`goto end`) Duke walks into the sky: the exit opens on
+the skybox's void. It half works. Research the section (the exit, what the
+player sees as the level ends) and how the next level begins, so the two
+read as one journey; then give the level a better looking ending area that
+sells the final shot. Present the research in a private artifact with
+screenshots and mockups of the options before building; new geometry stays
+on the game's grid and piece format (D17BQ).
+
 ### D18 - FMV and audio presentation safeguards
 
 **Status: Done (research accepted by user 2026-10-27).** The user confirmed this was a completed research job. The following verification limits remain evidence limits, not outstanding D18 acceptance gates. All eight native-table clips covered, including guarded private fixtures for optional/ending clips. Skip, cadence, seek/read and clean debug-quit evidence recorded. Listening/sync, real desktop fullscreen/window-close and natural campaign ending routes remain open. No decoder/gameplay changes justified by this pass. [Note 281](documentation/281-d18-fmv-reliability.md) contains the matrix, diagnostic tool and limitations.
@@ -200,6 +226,10 @@ remaining platform gaps; private fixtures alone do not close acceptance.
 
 No implementation, build or game launch authorized by this backlog intake.
 
+
+Note, 2026-12-13 (D20L playtest): a brief glitch shows on screen just before
+the ending movie (after MOLOCH THE GATEKEEPER) starts, likely the movie's
+load; the owned playback should cut cleanly from the level end into it.
 ### D22 — Campaign fidelity and overlay coverage
 
 Maintain a level-by-level matrix for loading, progression items, enemies, weapons, bosses, saves, movies and end-game flow. Investigate missing native coverage according to observed correctness/performance needs. Treat extra game modes as explicit test scope, not implicitly supported features.
@@ -845,6 +875,23 @@ taking both items).
 **Status: Todo. Dependencies: D22E, D22J.** Verify the final level's completion, the ending movie and credits, and the return to the title or menu, plus any post-game unlocks the original grants. Use a private save near the end.
 
 **Acceptance:** the ending plays through to its normal conclusion in Modernized with no hang, recorded in the matrix.
+
+
+Evidence, 2026-12-13 (from the D20L playtest, Modernized): after MOLOCH THE
+GATEKEEPER the ending movie played through and the game returned to the title
+(PRESS START). A brief visual glitch shows just before the movie starts,
+apparently as the movie loads; to be owned with the movies (D18F).
+
+Work log 2026-12-13: Escape now skips an ending movie as Enter does
+(`pc_input.cpp`, mode 3 while an MDEC movie decodes; over a still game over
+screen it stays Triangle).
+
+Note 2026-12-13 (D20L third playtest): the user suspects the glitch at the
+start of the ending is in the movie itself (encoded in its first frames);
+check the stream's first frames before blaming the decoder. The input that
+stayed captured from MOLOCH's end through the movies into PRESS START (Enter
+and the mouse dead until Escape) is fixed under D20L: a capture never
+outlives gameplay.
 
 ### D22N - Extra modes and multiplayer: co-op, online play and test scope
 

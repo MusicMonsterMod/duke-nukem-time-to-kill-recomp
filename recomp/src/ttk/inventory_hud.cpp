@@ -1,3 +1,4 @@
+#include "vista_camera.h"
 #include "inventory_hud.h"
 #include "ttk_font.h"
 #include "pc_input.h"
@@ -386,6 +387,7 @@ void mission_givable(unsigned level,uint32_t items) {givable_level=level;givable
 extern "C" int ttk_inventory_pixels(const uint32_t* p){return p==pixels || p==card_pixels;}
 // D08A5 item card: fixed 592x52 at the top of the screen with the mission inventory.
 extern "C" int ttk_mission_card_image(const uint32_t** out,int* width,int* height,int available_width) {
+    if(ttk::vista_mode_quiet()) {*out=nullptr;*width=*height=0;return 0;}   // D20L vista mode
     *out=nullptr;*width=*height=0;
     constexpr int w=592,h=52;
     if(!ttk::mission_visible() || available_width<w || !load_mission())return 0;
@@ -414,6 +416,7 @@ extern "C" int ttk_mission_card_image(const uint32_t** out,int* width,int* heigh
     *out=card_pixels;*width=w;*height=h;return 1;
 }
 extern "C" int ttk_inventory_image(const uint32_t** out,int* width,int* height,int available_width) {
+    if(ttk::vista_mode_quiet()) {*out=nullptr;*width=*height=0;return 0;}   // D20L vista mode
     *out=nullptr;*width=*height=0;
     // D08A5: the mission inventory is its own surface at the switcher's place:
     // the panel plus 2 transparent lines under its outline.

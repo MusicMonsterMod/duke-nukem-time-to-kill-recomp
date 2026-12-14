@@ -3168,3 +3168,19 @@ unchanged.
 **Closeout, 2026-12-10.** User accepted. Done: pipe bombs, Dynamite and the
 Holy Hand Grenade tumble along the throw; pipe bombs and Dynamite rest lying
 at their own heading, the grenade rights itself and rocks to rest upright.
+
+### D60A - Pistol drawn at a crystal receptacle (not reproduced)
+
+**Status: Canceled 2026-12-13 (not reproduced; reopen on a recurrence).
+Filed 2026-12-13 from the D20L fourth playtest. Dependencies: none.**
+The user reported Duke drawing the pistol and firing while standing at one
+of TIME TO KILL's crystal receptacles with the fire button held (an item
+selected, weapon slot 1); the user could not reproduce it and asked for a
+look and a close if the lab could not either. Lab (2026-12-13): a private
+copy of the user's savestate at the receptacle, loaded offscreen, left click
+held three times for 3 s each and released: each time Duke reaches out and
+seats the crystal (crystal order hands a wrong one back), no sidearm draw, no
+shot, no sidearm or climb lines in the log. Closed by the user's rule for
+this report. If it recurs, note the selected item, the weapon out, whether
+Duke had just climbed or mantled (the climb sidearm, D08J6, draws the
+Desert Eagle slot on a held left click) and save a state just before.

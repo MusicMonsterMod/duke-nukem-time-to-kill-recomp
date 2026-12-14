@@ -438,6 +438,11 @@ static bool capture_now() {
     // uncaptured play); only a real capture forgets it.
     if(captured) {std::lock_guard<std::mutex> lock(pointer_mutex);pointer_state=MenuKeys::Pointer{};pointer_travel=0;pointer_armed=false;}
     if(captured)resync_held();
+    // D20L: a mouse button takes a fresh press after a capture. The device
+    // state can still read a button down that went up while the window was
+    // away, or the click that brought it back; read as held, the next level
+    // opened with one shot (a rocket, with the RPG up).
+    if(captured)std::memset(mouse,0,sizeof mouse);
     return captured;
 }
 // A savestate load replaced the guest state: host requests that described
@@ -518,7 +523,16 @@ void input_pad_context(uint16_t pad) {
     }
 }
 bool input_wants_initial_capture() { return initial_capture && modern && !captured; }
-void input_offer_gameplay_capture() { capture_offer_at.store(sequence); capture_offer.store(true); }
+// D20L: never while the level-end page is up over the running level (the
+// game is in unpaused gameplay under it): the capture took the mouse and the
+// menu keys from our page (OBEY OR DIE, second playtest).
+void input_offer_gameplay_capture() {
+    // Nor while the level's exit runs (exit state 6-7: the time slip, the
+    // page's CONTINUE before the next level loads): clicks on the loading
+    // screen became captured presses and fired at the next level's start.
+    if(ttk::level_end_vista_on() || psx_mod_read_byte(0x800c5684)>=6) {capture_offer.store(false);return;}
+    capture_offer_at.store(sequence); capture_offer.store(true);
+}
 static bool allowed(int code) {
     return code == 0 || code == 45 || code == 46 || code == 86 || code == 87
         || (code >= 4 && code <= 39 && code != 9)
@@ -1327,6 +1341,19 @@ void input_frame() {
     test_controllers();
     if(!modern || !focused) cursor_menu=false;
     cursor_sync(); // D19Z3: capture, focus and console changes
+    {   // D20L: a level that starts playing (phase 0x800ce1b0 becomes 2) starts
+        // with no mouse button down: a press carried over from the screens
+        // before it never fires there (a fresh press does).
+        static uint16_t last_phase=0;
+        const uint16_t phase=psx_mod_read_half(0x800ce1b0);
+        if(phase==2 && last_phase!=2) std::memset(mouse,0,sizeof mouse);
+        last_phase=phase;
+    }
+    // D20L: a capture never outlives gameplay (game mode 1): the frontend, the
+    // ending movies and the statistics take the pointer and menu keys. A capture
+    // made in the hand-off to MOLOCH's ending stayed through the movies, and
+    // PRESS START answered neither Enter nor the mouse until Escape.
+    if(modern && captured && psx_mod_read_half(0x800bcbb0)!=1) {input_release_for_menu();std::fprintf(stderr,"[TTK input] Mouse released (left gameplay)\n");}
     if(modern && psx_mod_read_word(0x800c27bc)==2 && psx_mod_read_half(0x800bcbb0)!=0) {
         if(captured) input_release_for_menu();
         capture_offer=false;
@@ -1954,6 +1981,9 @@ static MenuScreen menu_screen() {
 enum class MenuKey {Back, Backspace, Confirm};
 static uint16_t menu_key_button(MenuKey key) {
     constexpr uint16_t start=8, triangle=4096, cross=16384;
+    // D22M (D20L playtest): Escape skips an ending movie (the credits) as Enter
+    // does; over a still game over screen it stays Triangle (nothing).
+    if(key==MenuKey::Back && psx_mod_read_half(0x800bcbb0)==3 && mdec_recently_active(30)) return cross;
     switch(menu_screen()) {
     case MenuScreen::PressStart: return key==MenuKey::Confirm ? start : 0;
     case MenuScreen::DeathTop: return key==MenuKey::Confirm ? cross : 0;

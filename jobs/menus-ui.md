@@ -3585,7 +3585,7 @@ Done.
 
 ### D20L - Level-end screen over the level, not black
 
-**Status: Todo (backlog; user request 2026-12-02, from the D22F review; not started). Dependencies: D20D, D20F; research first; coordinate D19AM.**
+**Status: Done (user-accepted 2026-12-14). Dependencies: D20D, D20F; research first; coordinate D19AM.**
 
 **Direction (2026-12-10):** the user is leaning toward Half-Life or Quake
 style vista shots for this screen and for the title screen alike
@@ -3626,6 +3626,218 @@ mock-ups; in Modernized the statistics screen shows them with the ambience
 playing, at the player's frame rate, on every campaign level and the
 challenge stages; CONTINUE and SAVE GAME behave as now (D22F handoffs
 unchanged); Vanilla unchanged.
+
+Research, 2026-12-12 (in progress). Kickoff report: a private artifact with an
+interactive mock-up (backdrop A held frame, B frozen vista, C live vista with
+Quake's sway or a slow drift; nine levels; large red or original blue title),
+Quake captures and the level-end trace.
+
+- Quake reference: real intermissions captured offscreen in Ironwail by
+  stepping into each map's exit (E1M1, E1M2, E2M2, E3M1, E4M2). From the GPL
+  source: designer-placed `info_intermission` cameras (position plus
+  pitch/yaw/roll), a random pick among the first four, player start as the
+  fallback; the server keeps simulating; idle sway forced on (about 0.3
+  degree yaw and pitch, 0.1 roll); CD track 3; exit after 2 s. The 30
+  episode maps carry 94 such cameras (1 to 5 each). Quake 2 holds its spot
+  still; Duke 3D uses fixed art (BONUSSCREEN) and its bonus tune.
+- Our level end: the level is fully alive during the exit countdown (state 7,
+  0.83 s or 0.7 s in Modernized, `teleport.inc`). Gameplay's exit then calls
+  `0x80026f90`, which frees the actor and scene lists, runs the level cleanup
+  and keys off every sound voice; mode 2 silences sound again each tick and
+  draws only text. Geometry and VRAM are probably still resident (not
+  confirmed). So a live, audible backdrop cannot simply be drawn behind mode 2.
+- Routes: A, the held last frame blurred (no blur pass exists yet); B, a
+  redraw job on the last snapshot through a vista camera after the teardown
+  (D53A's security-monitor feed is the precedent; world frozen, silent);
+  C, our page opens at the end of the countdown with the level still running
+  and the view on a vista camera, Duke hidden and untouchable, the countdown
+  released on CONTINUE and the original statistics run unseen (SAVE GAME
+  must keep the D22F handoffs). C is recommended: the only route with the
+  level moving and its ambience playing.
+- Shot choice: 48 automatic picks (the four biggest rooms of each campaign
+  level, `goto`'s longest clear view) land as usable backdrops about 4 in 10;
+  proposal: 1 to 4 authored spots per level stored as data (as Quake's
+  intermission points), the automatic rule as fallback for levels without
+  any (custom levels, D36R). There is no free camera yet: the mock-ups are at
+  Duke's eye height; a developer vista camera in the console is the next
+  step for an elevated gallery shared with D19AM.
+- Waiting for the user's choices: route, camera motion, authored shots,
+  title treatment, enemies living or held during the screen.
+
+Decisions and vista camera, 2026-12-13 (in progress). The user accepted the
+report's recommendations: route C (our statistics page over the live level at
+the end of the exit countdown, the original statistics run unseen), Quake's
+idle sway, chosen vista spots per level with the automatic rule as fallback,
+the level name large and red; enemies keep living as in Quake. Built the
+developer vista camera: redraw jobs drawn from a vista pose in place of
+Duke's camera (`vista_camera.h`, `frame_replay.cpp` `apply_vista`), Duke left
+out of the job's copy, Quake's sway; the console's `vista` command (`goto.inc`)
+frames shots. Framed 24 spots, two per campaign level, from 129 raised
+candidates and their variations: `recomp/assets/atlas/vistas.txt`; MINER 69ER's
+are the weakest. [Note 645](../documentation/645-d20l-level-end-vistas.md).
+Next: the screen itself on the spot list.
+
+The level end over a vista, 2026-12-13 (Needs playtest). Modernized, one
+player, a level with spots: when 200 ms of the exit countdown are left (the
+slip is near black) `teleport.inc` holds it (`vista_hold`), the view cuts to a
+random spot and fades up, Duke is left out and untouchable (god mode,
+restored after), TIME TAKEN stops, the HUD, level-stats lines, crosshair and
+every other tint are hidden, and our statistics page is drawn over the live
+level through the menu layer at each gameplay composition (`vista_draw`,
+which also polls the menu keys). The prompts follow after 2 s. CONTINUE cuts
+to black and releases the countdown; the original statistics (mode 2) are
+passed unseen. SAVE GAME opens our SAVE GAME list over black in mode 2 and
+returns to the statistics as before. The level name is large and red (the
+text call's red, its glyph colors brightened). Redraws keep the vista through
+camera cuts and game-owned cameras. Spots moved to
+`recomp/assets/atlas/vistas.txt`; `vista spot N` previews them. Offscreen:
+RESISTANCE IS FEUDAL to HOLY TERROR with CONTINUE, and HOLY TERROR's
+teleporter exit with SAVE GAME, worked as described; the hit flash over the
+vista found on the way is removed. Not yet seen on the real display.
+[Note 645](../documentation/645-d20l-level-end-vistas.md).
+
+First playtest, 2026-12-13: the user found Duke playing his idle fidgets
+and knuckle crack behind the screen, and asked for the title in TTK Big
+Italic, title red with its shadow. The hold now keeps the native idle
+countdown full and the idle owner off (30 s on the page offscreen: no
+holster, no fidget); the title is TTK font set 13 (the level title card's
+style) on the page's host overlay, in both places the page shows.
+
+
+Full playtest of every level end, 2026-12-13 (Needs playtest). The user
+reported, and this round fixed:
+- Enemies stood still in the shots (E1L1, E3L2) while those at the exit kept
+  firing under the screen (E2L4, E3L3, E3L4). While held, the enemy
+  spawner tick takes the vista's eye as Duke's position, so enemies at the
+  shot spawn, wake and move; any enemy nearer Duke than the shot is dormant.
+- The exit pads in a shot were dark (E3L4): pads keep their look from before
+  the exit.
+- An elevator's crank (E1L2) and gunfire went on: the level's sounds carry on
+  2 s, then fade over 3 s (a new general capability, D73).
+- The console's `level` typed at the screen left the page over play: the page
+  and vista now close when the held exit ends under them.
+- The title: the level title card's size (fits 4:3; MOLOCH THE GATEKEEPER was
+  cut off), and title red on the pause and briefing pages, our main menu and
+  PRESS START. PRESS START is now our own page (D20L section of
+  `game_menu.cpp`; the original's states 4 and 5 replicated).
+- Boss levels (E1L5, E2L5, E3L5) had a black screen: two spots each.
+- Spot heights for E1L3, E1L4, E2L2, E2L3, E3L4.
+- The next level sometimes opened with one shot after the player had left
+  the window during the screen: a capture now takes a fresh mouse press.
+Checked offscreen (note 645). E3L1 waits on D26O (`dnunlock`, which should
+also drain the water at its end section).
+
+Work log 2026-12-13 (second playtest): the enemies in the shot moved with
+still legs and the screen looked less smooth: the vista only moved the redraw
+jobs' camera, so the game itself still drew (and posed) only what Duke saw.
+Now each live composition while the vista is on is drawn from it
+(`frame_replay.cpp` `live_vista_begin`/`live_vista_end`: the composition's
+camera gets the vista, restored at the chain close); the live frame drew 41
+actors on HOG HEAVEN instead of 1. `DNTTK_VISTA_LIVE=0` compares. The sounds
+now fade from the page's opening over 2.5 s (DUKE HILL's lift ran under the
+2 s hold). The pause title leaves with the menu (it lingered until its
+overlay timed out). `goto end` finds a level's exit in its own code when no
+landmark exists (`goto.inc` `goto_find_exit`: exit room, exit pad, exit
+switch's handler, or an enemies-left gate, which ends the level at once, as
+for the bosses); checked offscreen on DUKE HILL (the lever: walk and use
+ended the level), FAMILY JEWELS (outside room 27: walking in ended it) and
+levels 27-29 (ended). New spots: FAMILY JEWELS courtyard lower with the sheep
+in view, PIG FACTORY's atrium (the great shaft) in place of the crate store,
+MOLOCH's two from above. Still open: the boss health bar shows under the
+page on boss levels (a screen-space bar drawn before the weapon, not gated by
+the status-bars bit; its drawer is not found yet).
+
+Work log 2026-12-13 (third playtest): the user reported clipped walls at the
+corners of PIG FACTORY's atrium and MOLOCH's hall, the screen dropping to 4:3
+with pillars at times, the mouse and arrows lost on the page until Escape, a
+stray shot as the next level began, Enter and the mouse dead at PRESS START
+after the ending, the lift still heard under DUKE HILL's page, one enemy
+standing still in HOLY TERROR's library and the boss bar's outline under the
+page; MINER 69ER's corridor and OBEY OR DIE's factory spots replaced by the
+user's own lines. Done: a clearance guard on every vista pose (the game's
+segment query along the 21:9 frustum edges; an eye in the solid or near a
+wall moves forward and down to the nearest clear place; PIG FACTORY's eye was
+inside the corner wall and MOLOCH's two above the roof, all three fixed in
+the data too, every other shipped spot checked clear at 21:9); gameplay
+compositions vouch for the widescreen classifier (a view with no actor
+projected dropped to 4:3); no input capture while the page is up, the level is
+ending or outside gameplay, and mouse buttons cleared as a level begins; the
+sound fade also fades the SPU voices sounding (DUKE HILL's lift loop, outside
+the game's sound list); Duke invisible to enemies under the page; the boss
+bar found (`0x80026a6c`) and suppressed under the page. Checked offscreen:
+MINER 69ER's corridor shot 16:9 with the vouch, 4:3 without; the lift voice
+faded to 0 (private lever savestate); the boss bar gone on MOLOCH; the
+three moved spots and every other spot at 21:9. Not checkable offscreen (no
+window focus, so no automatic capture): the input faults; they wait on the
+playtest. Details in note 645.
+
+2026-12-13, fourth playtest fixes. THE REAPER's real kill corrupted the GPU
+list (lines, 1-2 frames a second): the third round's boss-bar fix handed the
+bar routine a packet copy in mod memory the DMA walker refuses. Now the
+bar's two packets (`0x800be518`, `0x800be538`) are flattened in place under
+the page and restored after; THE REAPER's kill was then reported clean.
+WING'ED DEATH and MOLOCH still showed the bar for the player with the
+intermediate rule, never in the lab: each page now logs the bar draws it
+hid. Teleporter pads no longer flare as the page opens (MOLOCH, BLOOD BATHS).
+CONTINUE and SAVE GAME drawn at once, input after 0.4 s. SAVE GAME opens over
+the live vista in the player's aspect (was over black in 4:3, staying 4:3
+after Escape); the save keeps Duke's own god flag and its load reopens the
+page. HOG HEAVEN's town spot replaced by the courtyard; FAMILY JEWELS tilted
+down. New `recomp/tools/local/level_end_lab.py` ends each level as a player
+does (exits walked into, bosses shot dead) in a private offscreen game and
+checks the page, the save round trip and CONTINUE. Details in note 645.
+
+2026-12-13, fifth playtest. The boss bar was confirmed gone on all three
+bosses. BLOOD BATHS' pads (and the one Duke steps into) no longer go dark as
+the level ends: they keep their play look once the exit starts. Vista mode:
+the console's `vista` in play now leaves nothing over the picture (HUD, level
+stats, title card, overlays, crosshair, flashes, boss bar, toasts, fps
+block), fades the game's sounds (the jetpack hum) and keeps Duke unseen;
+`vista off` restores it all. Toasts also hidden under the level-end page.
+FAMILY JEWELS' second spot is the user's line. The ridge artifact seen from
+it is the same with the original sky geometry: filed D17CF. Checked
+offscreen: vista mode on and off (HUD, stats, fps, sounds at volume 0,
+invisibility held then restored), BLOOD BATHS and MOLOCH pages with lit pads.
+Filed D17U1, D17U2, D45B; DUKE HILL's and PIG FACTORY's manual endings are
+in GAME_MANUAL.md. Details in note 645.
+
+2026-12-13, vista mode follow-up. The jetpack could be heard in vista mode
+after F11 (a fullscreen switch: focus lost and regained while Duke flew on).
+The list fade only reached sounds in the game's list and voices sounding
+when it began; a sound keyed later outside the list played at full volume.
+Vista mode now uses a framework voice gain instead
+(`spu_set_voice_gain`, the emulated SPU's 24 voices and their reverb send,
+never the CD bus): every game sound, whenever it is keyed, glides to
+silence in 0.4 s and back on `vista off`; music and Duke's streamed lines
+play on. Leaving play (title, load screen) restores the gain. Lab
+(offscreen, TIME TO KILL, jetpack on, thrust and forward held, the voice
+tap per phase): play rms 1645, vista mode 0 through 8.5 s of flying and a
+capture drop and regain, after `vista off` 2292. The level-end page keeps
+its own list fade. Filed D17CG (the LA lamp posts' untextured tops).
+
+2026-12-14: User accepted; closed out. Follow-up for the challenge stages
+filed as D20L1.
+
+### D20L1 - End-screen vistas for the challenge stages
+
+**Status: Todo (filed 2026-12-14; next). Dependencies: D20L (Done).**
+
+D20L gave every campaign level a level-end screen over a vista shot; the
+challenge stages (E1C1-E3C2, levels 21-26) have no spots and still end on
+the black statistics screen. Give each its own.
+
+- First establish how each stage ends (the timer, an exit, a teleporter;
+  the D36Q level-end standard, note 622) and that D20L's hold, page and
+  CONTINUE path runs there: the challenge timer (D20M) and the stage's
+  own end code may skip the exit countdown the hold waits on.
+- Frame two spots per stage in `recomp/assets/atlas/vistas.txt` with the
+  console's `vista` (D20L's look: wide, lit, the stage's character, no
+  walls in the eye; the clearance guard passes), at 16:9 and 21:9.
+- Extend `recomp/tools/local/level_end_lab.py` to the stages (end each the
+  way a player does) and run it with `--save`; a stage the lab cannot end
+  is listed with the reason, as MINER 69ER and PIG FACTORY are.
+- The black page stays for Vanilla and for any stage that cannot hold.
+  Update note 645 and the manual's level-end paragraph.
 
 ### D21 - Reworked SOUND menu and configurable C held crouch
 
@@ -4637,7 +4849,20 @@ area.
 
 Keep the inventory rule for cheats (D60, AGENTS.md): no used mission item is
 given back, and the mission inventory's USED markers stay consistent.
+
+PIG FACTORY (E3L1), added 2026-12-13 from the D20L playtest: `dnunlock` must
+also drain the water at the end section, so the level can be ended.
 Modernized and the console; one-player games.
+
+### D26P - dnmonsters leaves OBEY OR DIE's tanks
+
+**Status: Todo (filed 2026-12-13).** Dependencies: D26.
+
+During the D20L playtest the user turned enemies off with `dnmonsters` on
+OBEY OR DIE and two tank machines stayed. Establish what they are (an enemy
+class the cheat's filter misses, or a level device) and hide them with the
+other enemies if they are enemies; keep level devices the cheat must not
+touch.
 
 ### D19AN - DRAW DISTANCE on the DISPLAY page
 

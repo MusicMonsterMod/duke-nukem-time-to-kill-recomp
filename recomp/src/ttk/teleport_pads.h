@@ -19,11 +19,18 @@ constexpr uint16_t teleport_pad_type=179;
 //   in-level pads (class 48): while the pad is idle (+0x35 0: not sending or
 //     waiting for Duke to step off);
 //   exit pads (the rest): while no level end is under way.
+// D20L: behind the level-end vista (the held exit, state 7) the level keeps
+// the look it had before the exit: the pads read as before it began.
+bool level_end_vista_on();
 inline bool teleport_pad_usable(uint32_t o) {
     if(o<0x80010000u || o>0x801fff00u || (o&3)) return false;
     const uint32_t level=psx_mod_read_word(0x800be570u);
-    const uint8_t exit=psx_mod_read_byte(0x800c5684u);
-    if(exit>=2) return false;
+    uint8_t exit=psx_mod_read_byte(0x800c5684u);
+    // D20L (fifth playtest): once the level ends (exit state 2 on: the
+    // countdown, its hold, the page) the pads keep the look they had in play,
+    // the one Duke steps into included (it went dark under his feet, and every
+    // pad of BLOOD BATHS dark behind the page).
+    if(exit>=2) exit=(level==0 || level==5 || level==9) ? 1 : 0;
     if(level==0 || level==5 || level==9) return exit==1;
     if(level>=21 && level<=26) return (int16_t)psx_mod_read_half(0x800d253cu)<=0;   // the game reads it as a half (lh)
     if(psx_mod_read_byte(o+0x15)==0x30) return psx_mod_read_byte(o+0x35)==0;

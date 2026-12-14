@@ -410,10 +410,10 @@ index ace31f11..fc3a6fb6 100644
  
  #ifdef __cplusplus
 diff --git a/runtime/include/host_osd.h b/runtime/include/host_osd.h
-index e4e6f307..cbf179f5 100644
+index e4e6f307..2cd45a4e 100644
 --- a/runtime/include/host_osd.h
 +++ b/runtime/include/host_osd.h
-@@ -16,11 +16,80 @@ extern "C" {
+@@ -16,11 +16,81 @@ extern "C" {
   * when OSD is gated off.
   */
  
@@ -460,6 +460,7 @@ index e4e6f307..cbf179f5 100644
 + * allowed. Passing NULL/empty clears it. Used by `fps` and future `stat`. */
  void host_osd_set_status(const char *msg);
 +void host_osd_set_debug(const char *msg); /* alias of set_status */
++void host_osd_set_quiet(int quiet);  /* Time to Kill D20L: bit 1 no toasts, bit 2 no fps block */
 +
 +/* Quake-style drop-down developer console. set_line updates the input prompt;
 + * append writes scrollback; open(1) drops the panel, open(0) retracts. */
@@ -1430,7 +1431,7 @@ index e03a1e4a..0507a3fe 100644
  void savestate_status_json(char* buf, size_t cap);
  
 diff --git a/runtime/include/spu.h b/runtime/include/spu.h
-index badec733..8ceb2d0e 100644
+index badec733..aa5f3ade 100644
 --- a/runtime/include/spu.h
 +++ b/runtime/include/spu.h
 @@ -81,8 +81,12 @@ typedef struct SpuGlobalState {
@@ -1446,6 +1447,17 @@ index badec733..8ceb2d0e 100644
  
  /* ---- Always-on per-voice event ring. Records KEYON, KEYOFF, voice
   * end-flag-stop and end-flag-loop events with a frame timestamp. Allocated
+@@ -129,6 +133,10 @@ int spu_dma_ready(void);
+  * SPU CD input bus; SPU control bit 0 and CD volume registers gate output. */
+ void spu_cd_audio_push(const int16_t* stereo, int frames);
+ void spu_cd_audio_reset(void);
++/* Host voice gain (0..1) on the 24 voices and their reverb send, never the
++ * CD input bus; glides linearly over ms (0: at once). Not in snapshots. */
++void spu_set_voice_gain(float gain, int ms);
++float spu_voice_gain(void);
+ 
+ /* Get pointer to SPU RAM for direct access (512KB) */
+ const uint8_t* spu_get_ram(void);
 diff --git a/runtime/include/ttk_automap.h b/runtime/include/ttk_automap.h
 new file mode 100644
 index 00000000..c3025079
@@ -13579,7 +13591,7 @@ index 5f66e0a9..b8b8c751 100644
      return 0;
  }
 diff --git a/runtime/src/host_osd.c b/runtime/src/host_osd.c
-index 62c387d0..26de7b60 100644
+index 62c387d0..43926630 100644
 --- a/runtime/src/host_osd.c
 +++ b/runtime/src/host_osd.c
 @@ -8,22 +8,24 @@
@@ -13845,7 +13857,7 @@ index 62c387d0..26de7b60 100644
      void *locked = NULL;
      int pitch = 0;
  #if defined(PSX_SDL3)
-@@ -337,30 +523,485 @@ void host_osd_push(const char *msg, int duration_ms) {
+@@ -337,30 +523,490 @@ void host_osd_push(const char *msg, int duration_ms) {
      snprintf(s_msg, sizeof(s_msg), "%s", msg);
      s_expire_ms = SDL_GetTicks() + (Uint32)duration_ms;
      s_active = 1;
@@ -13897,6 +13909,11 @@ index 62c387d0..26de7b60 100644
 +#endif
 +}
 +void host_osd_set_debug(const char *msg) { host_osd_set_status(msg); }
++/* Time to Kill D20L: bit 1 no toasts (the level-end page), bit 2 no fps
++ * block either (vista mode: nothing over the picture). The console still
++ * opens. */
++static volatile int s_osd_quiet;
++void host_osd_set_quiet(int quiet) { if (s_osd_quiet != quiet) s_needs_clear = 1; s_osd_quiet = quiet; }
 +
 +void host_osd_console_open(int open) {
 +#if !HOST_OSD_VISUAL
@@ -14338,7 +14355,7 @@ index 62c387d0..26de7b60 100644
  void host_osd_show_volume(int percent, int duration_ms) {
  #if !HOST_OSD_VISUAL
      (void)percent;
-@@ -398,7 +1039,7 @@ int host_osd_needs_present(void) {
+@@ -398,7 +1044,7 @@ int host_osd_needs_present(void) {
  #if !HOST_OSD_VISUAL
      return 0;
  #else
@@ -14347,14 +14364,14 @@ index 62c387d0..26de7b60 100644
      return s_needs_clear;
  #endif
  }
-@@ -410,21 +1051,14 @@ int host_osd_image(const uint32_t **pixels, int *w, int *h) {
+@@ -410,21 +1056,14 @@ int host_osd_image(const uint32_t **pixels, int *w, int *h) {
      if (h) *h = 0;
      return 0;
  #else
 -    const int show_msg = msg_visible();
 -    if (!show_msg && !s_status_active) {
 +    /* Transient toasts only. Persistent fps/stat uses host_osd_debug_image. */
-+    if (!msg_visible()) {
++    if (!msg_visible() || (s_osd_quiet & 1)) {
          if (pixels) *pixels = NULL;
          if (w) *w = 0;
          if (h) *h = 0;
@@ -14372,7 +14389,7 @@ index 62c387d0..26de7b60 100644
      if (pixels) *pixels = s_img;
      if (w) *w = s_img_w;
      if (h) *h = s_img_h;
-@@ -432,6 +1066,60 @@ int host_osd_image(const uint32_t **pixels, int *w, int *h) {
+@@ -432,6 +1071,60 @@ int host_osd_image(const uint32_t **pixels, int *w, int *h) {
  #endif
  }
  
@@ -14410,7 +14427,7 @@ index 62c387d0..26de7b60 100644
 +    if (h) *h = 0;
 +    return 0;
 +#else
-+    if (!s_debug_active || !s_debug_msg[0]) {
++    if (!s_debug_active || !s_debug_msg[0] || (s_osd_quiet & 2)) {
 +        if (pixels) *pixels = NULL;
 +        if (w) *w = 0;
 +        if (h) *h = 0;
@@ -14433,7 +14450,7 @@ index 62c387d0..26de7b60 100644
  int host_osd_volume_image(const uint32_t **pixels, int *w, int *h) {
  #if !HOST_OSD_VISUAL
      if (pixels) *pixels = NULL;
-@@ -457,14 +1145,125 @@ void host_osd_present_done(void) {
+@@ -457,14 +1150,125 @@ void host_osd_present_done(void) {
  #if !HOST_OSD_VISUAL
      return;
  #else
@@ -14560,7 +14577,7 @@ index 62c387d0..26de7b60 100644
  #if HOST_OSD_VISUAL
      {
          const uint32_t *px;
-@@ -477,9 +1276,159 @@ void host_osd_draw_sdl(struct SDL_Renderer *renderer) {
+@@ -477,9 +1281,159 @@ void host_osd_draw_sdl(struct SDL_Renderer *renderer) {
          if (ui < 1) ui = 1;
          if (ui > 8) ui = 8;
          margin = 8 * ui;
@@ -14722,7 +14739,7 @@ index 62c387d0..26de7b60 100644
          if (host_osd_volume_image(&px, &w, &h) && px) {
              const int dw = w * ui, dh = h * ui;
              int x = (lw > dw + margin) ? (lw - dw - margin) : margin;
-@@ -489,6 +1438,8 @@ void host_osd_draw_sdl(struct SDL_Renderer *renderer) {
+@@ -489,6 +1443,8 @@ void host_osd_draw_sdl(struct SDL_Renderer *renderer) {
          }
      }
      host_osd_present_done();
@@ -26701,10 +26718,48 @@ index 08dcadd0..9bec3ffe 100644
 +PSX_OBS_REGISTER(sio_txn_buf)
 +PSX_OBS_REGISTER(sio_irq_buf)
 diff --git a/runtime/src/spu.c b/runtime/src/spu.c
-index dc358955..431697cf 100644
+index dc358955..baabcfe4 100644
 --- a/runtime/src/spu.c
 +++ b/runtime/src/spu.c
-@@ -154,6 +154,8 @@ typedef struct {
+@@ -67,6 +67,37 @@ static uint8_t irq_flag;
+  * 4..7, bits 10-13 = frequency SHIFT 0..15). See noise_clock() for the
+  * divider derivation. Voices with their NON bit set (0x1F801D94/96) output
+  * the live LFSR value in place of their interpolated ADPCM sample. */
++/* ---- Host voice gain (title hook) ---------------------------------------
++ * A host-side multiplier on the 24 voices' output and their reverb send,
++ * never on the CD input bus (CD-DA music, XA streams). The title uses it
++ * to silence every game sound at once, whatever keys them and whenever
++ * (Time to Kill's vista mode), with the music playing on. It glides to its
++ * target per output sample, linear over the given time. Host state only:
++ * not part of the snapshot. At unity (the default) the mix is unchanged. */
++static volatile int32_t s_voice_gain_target = 1 << 16;   /* 16.16 */
++static volatile int32_t s_voice_gain_step   = 1 << 16;
++static int32_t          s_voice_gain        = 1 << 16;
++void spu_set_voice_gain(float gain, int ms) {
++    if (gain < 0.0f) gain = 0.0f;
++    if (gain > 1.0f) gain = 1.0f;
++    int32_t target = (int32_t)(gain * 65536.0f + 0.5f);
++    int32_t step = 1 << 16;
++    if (ms > 0) {
++        step = (int32_t)(65536.0 / (44.1 * ms));
++        if (step < 1) step = 1;
++    }
++    s_voice_gain_step = step;
++    s_voice_gain_target = target;
++}
++float spu_voice_gain(void) { return (float)s_voice_gain / 65536.0f; }
++static inline void voice_gain_glide(void) {
++    const int32_t target = s_voice_gain_target;
++    if (s_voice_gain == target) return;
++    const int32_t step = s_voice_gain_step;
++    if (s_voice_gain < target) s_voice_gain = (target - s_voice_gain > step) ? s_voice_gain + step : target;
++    else                       s_voice_gain = (s_voice_gain - target > step) ? s_voice_gain - step : target;
++}
++
+ static uint16_t noise_lfsr;   /* self-seeds from 0 via the xor-1 parity term */
+ static int32_t  noise_timer;
+ 
+@@ -154,6 +185,8 @@ typedef struct {
  static SpuVoice voices[SPU_VOICE_COUNT];
  
  static void spu_event_record(uint8_t kind, int voice, uint32_t addr) {
@@ -26713,7 +26768,30 @@ index dc358955..431697cf 100644
      SpuEvent *e = &s_events[s_event_idx & (SPU_EVENT_CAP - 1u)];
      e->seq      = s_event_seq++;
      e->frame    = (uint32_t)s_frame_count;
-@@ -1601,6 +1603,17 @@ uint32_t spu_ram_peek(uint32_t addr, uint8_t *out, uint32_t len) {
+@@ -1002,6 +1035,7 @@ void spu_render(int16_t* out_stereo, int frames) {
+             if (voices[v].active) { any_voice = 1; break; }
+         }
+     }
++    if (!any_voice) s_voice_gain = s_voice_gain_target;   /* nothing sounding: no glide to hear */
+ 
+     /* Shadow tap: arm recording for this block if the float SPU shadow is on.
+      * Off by default => s_shadow_tap_on stays 0 and the mix loop is unchanged
+@@ -1177,6 +1211,14 @@ void spu_render(int16_t* out_stereo, int frames) {
+                     }
+                 }
+             }
++            /* Host voice gain: voices and their reverb send, not the CD bus. */
++            voice_gain_glide();
++            if (s_voice_gain != (1 << 16)) {
++                voice_l    = (int32_t)(((int64_t)voice_l    * s_voice_gain) >> 16);
++                voice_r    = (int32_t)(((int64_t)voice_r    * s_voice_gain) >> 16);
++                rev_send_l = (int32_t)(((int64_t)rev_send_l * s_voice_gain) >> 16);
++                rev_send_r = (int32_t)(((int64_t)rev_send_r * s_voice_gain) >> 16);
++            }
+             mix_l = voice_l;
+             mix_r = voice_r;
+             if (voice_sum_pos < voice_sum_cap) {
+@@ -1601,6 +1643,17 @@ uint32_t spu_ram_peek(uint32_t addr, uint8_t *out, uint32_t len) {
      return len;
  }
  
@@ -26731,7 +26809,7 @@ index dc358955..431697cf 100644
  void spu_get_global_state(SpuGlobalState* out) {
      if (!out) return;
      memset(out, 0, sizeof(*out));
-@@ -1644,7 +1657,7 @@ void spu_get_global_state(SpuGlobalState* out) {
+@@ -1644,7 +1697,7 @@ void spu_get_global_state(SpuGlobalState* out) {
  uint64_t spu_event_total(void) { return s_event_seq; }
  
  uint32_t spu_event_get(SpuEvent* out, uint32_t max_count) {
@@ -26740,7 +26818,7 @@ index dc358955..431697cf 100644
      uint64_t avail = s_event_seq < (uint64_t)SPU_EVENT_CAP
                       ? s_event_seq : (uint64_t)SPU_EVENT_CAP;
      if ((uint64_t)max_count > avail) max_count = (uint32_t)avail;
-@@ -1659,7 +1672,7 @@ uint32_t spu_event_get(SpuEvent* out, uint32_t max_count) {
+@@ -1659,7 +1712,7 @@ uint32_t spu_event_get(SpuEvent* out, uint32_t max_count) {
  void spu_event_reset(void) {
      s_event_idx = 0;
      s_event_seq = 0;
@@ -26749,7 +26827,7 @@ index dc358955..431697cf 100644
  }
  
  /* ---- boot snapshot: complete SPU register + voice state (LE field wire) ---- */
-@@ -1822,3 +1835,7 @@ void spu_snapshot_part_digests(SpuSnapPartDigests *out)
+@@ -1822,3 +1875,7 @@ void spu_snapshot_part_digests(SpuSnapPartDigests *out)
      crc = crc32_update(crc, buf + regs_n + voices_n, SPU_SNAPSHOT_TAIL_BYTES);
      out->tail = crc ^ 0xFFFFFFFFu;
  }

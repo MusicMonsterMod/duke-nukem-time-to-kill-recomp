@@ -1,0 +1,34 @@
+// D20L: the vista camera. A fixed view of the level drawn by the redraws
+// (frame_replay.cpp) in place of Duke's camera, as Quake's intermission
+// cameras: the level keeps running, Duke is left out of the picture and the
+// view breathes with Quake's idle sway. Only the redraw jobs' own copies of the
+// machine see it; the game's camera, Duke and gameplay are untouched.
+// The developer console's `vista` command (goto.inc) frames shots with it; the
+// level-end screen (D20L, game_menu.cpp) sets it from the level's spots.
+#pragma once
+#include <cstdint>
+
+namespace ttk {
+
+struct VistaPose {
+    bool on=false;
+    double eye[3]{};          // world position of the eye (y down)
+    double yaw=0, pitch=0;    // compass degrees as goto (x = sin, z = cos); pitch > 0 looks down
+    int room=-1;              // the room the eye is in (portal visibility starts there)
+    bool sway=true;           // Quake's idle sway (V_AddIdle with v_idlescale 1)
+};
+
+void vista_set(const VistaPose& v);
+VistaPose vista_get();
+bool vista_active();
+// Redraw jobs that drew through the vista (frame_replay.cpp).
+uint64_t vista_jobs();
+// D20L: one of a level's level-end spots (assets/atlas/vistas.txt) at random;
+// false when the level has none (goto.inc).
+bool vista_spot_pick(int level, VistaPose& out);
+// D20L vista mode: the console's vista in play (not the level end): a clean
+// picture to watch or record (game_menu.cpp: HUD, overlays, flashes and the
+// game's sounds gone, Duke unseen).
+bool vista_mode_quiet();
+
+}  // namespace ttk

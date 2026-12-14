@@ -97,6 +97,8 @@ void teleport_flash_arrive() {if(tp_depart.load()>0){tp_arrive.store(now_ms());+
 // how it ends (note 622).
 namespace {
 std::atomic<double> le_exit{0},le_flare{0},le_slip{0},le_stats{0},le_stats_from{1};
+std::atomic<int> le_vista{0};std::atomic<double> le_vista_t{0};
+constexpr double le_vista_dim=0;   // D20L: the tint covers the menu layer too: no dim, as Quake
 std::atomic<int> le_kind{0};
 std::atomic<uint64_t> le_teleports{0},le_areas{0};
 constexpr double le_flare_ms=120,le_slip_ms=600,le_in_ms=300,le_timeout=4000;
@@ -138,7 +140,19 @@ LevelEndKind teleport_flash_exit() {
     level_end_start(k);
     return k;
 }
+void level_end_vista(int phase) {
+    le_vista_t.store(now_ms());le_vista.store(phase);
+    if(phase==0) {le_stats.store(0);le_stats_from.store(1);}   // a following statistics page fades up from black
+}
+bool level_end_vista_on() {return le_vista.load()!=0;}
 bool level_end_live(float rgbw[4]) {
+    static const float vista_black[3]={0,0,0};
+    if(const int v=le_vista.load()) {
+        Over o;
+        const double w=v==2 ? 1.0 : le_vista_dim+(1-le_vista_dim)*(1-le_ease((now_ms()-le_vista_t.load())/le_in_ms));
+        o.add(vista_black,w);
+        return o.out(rgbw);
+    }
     const double e=le_exit.load();
     if(e<=0) return false;
     const double t=now_ms();
@@ -177,6 +191,7 @@ int level_end_shear(float off[32]) {
     return le_bands;
 }
 bool teleport_flash_live(float rgbw[4]) {
+    if(le_vista.load()) return false;   // D20L
     const double d=tp_depart.load();
     if(d<=0) return false;
     const double t=now_ms(),a=tp_arrive.load();   // exits: level_end_live (D36Q)
@@ -209,6 +224,7 @@ bool screen_flash_steps() {
 }
 bool screen_flash_live(float rgbw[4]) {
     if(psx_mod_read_half(game_mode)!=1 || psx_mod_read_half(suspended)) return false;
+    if(le_vista.load()) return false;   // D20L: no hit or pickup flash over the vista
     const FlashState s=screen_flash_read();
     if(!s.level) return false;
     const bool hold=psx_mod_read_half(paused)!=0;   // paused: frozen, still drawn (Duke3D)

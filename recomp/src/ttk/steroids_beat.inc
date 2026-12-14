@@ -106,8 +106,10 @@ static const char* steroids_beat_debug_json() {
     std::snprintf(buffer+used,sizeof buffer-used,"]}");
     return buffer;
 }
+static bool sound_fade_console(const char* line,void (*say)(const char*),bool& close);   // D73 (sound_fade.inc)
 bool beat_console_command(const char* line,void (*say)(const char*),bool& close) {
     close=false;
+    if(sound_fade_console(line,say,close)) return true;
     if(std::strncmp(line,"sfx ",4))return false;
     if(!input_modernized()) {say("sfx: Modernized profile only");return true;}
     char* end=nullptr;

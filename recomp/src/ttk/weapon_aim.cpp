@@ -21,6 +21,7 @@
 #include <pthread.h>
 #endif
 #include <algorithm>
+#include "vista_camera.h"   // D20L: no crosshair over the vista
 extern "C" {extern int g_precise_mode,g_ls_mode,g_psx_call_bail;}
 namespace ttk {
 constexpr uint32_t player=0x800d7198, camera=0x800d6eb0;
@@ -95,7 +96,7 @@ static bool normal(double* v) {
 // 6, projectile +0x2e, stays 0). 0 is the coarse actor test; bit 2 selects the
 // model-box test 0x80075f0c for actors with a +0x40 model box and no +0x44
 // sphere list.
-static bool trace(CPUState* source,const double* from,const double* to,double* hit,int& kind,uint32_t* actor=nullptr,uint32_t ignore=player,uint32_t test=0) {
+static bool trace(CPUState* source,const double* from,const double* to,double* hit,int& kind,uint32_t* actor=nullptr,uint32_t ignore=player,uint32_t test=0,int seed=-1000) {
     uint32_t top=source->gpr[29];
     if(top<0x801f4000 || top>0x801ffff0)return false;
     if(top&3)return false;
@@ -106,7 +107,7 @@ static bool trace(CPUState* source,const double* from,const double* to,double* h
     CPUState cpu=*source;uint32_t sp=top-0x100;
     cpu.pc=0;cpu.gpr[29]=sp;cpu.gpr[31]=0x800000fc;
     cpu.gpr[4]=ignore;cpu.gpr[5]=sp+0x30;
-    cpu.gpr[6]=(int8_t)psx_mod_read_byte(player+0x2e);cpu.gpr[7]=sp+0x50;
+    cpu.gpr[6]=seed>-1000?seed:(int8_t)psx_mod_read_byte(player+0x2e);cpu.gpr[7]=sp+0x50;
     for(unsigned i=0;i<0x80;i+=4)psx_mod_write_word(sp+i,0);
     psx_mod_write_word(sp+0x18,test);
     write_vector(sp+0x30,from);write_vector(sp+0x40,to);
@@ -149,6 +150,11 @@ bool view_segment_query(CPUState* cpu,const double* from,const double* to,double
 // level indices the level select skips, whose overlays are not authenticated.
 bool atlas_segment_query(CPUState* cpu,const double* from,const double* to,double* hit,int& kind) {
     return identity() && trace(cpu,from,to,hit,kind);
+}
+// D20L: a query from a camera that is not Duke's (the level-end vista): its
+// own room seeds the walk (Duke is ignored, as for his own camera).
+bool vista_segment_query(CPUState* cpu,const double* from,const double* to,double* hit,int& kind,int room) {
+    return identity() && trace(cpu,from,to,hit,kind,nullptr,player,0,room);
 }
 bool camera_segment_query(CPUState* cpu,const double* from,const double* to,double* hit,int& kind,uint32_t ignore,uint32_t* actor) {
     return player_identity_ready() && identity() && trace(cpu,from,to,hit,kind,actor,ignore?ignore:player);
@@ -1216,7 +1222,7 @@ extern "C" void ttk_aim_toggle_crosshair(void) {
     crosshair_forced=ttk_aim_crosshair_enabled()?0:1;
 }
 extern "C" int ttk_aim_reticle() {
-    return !ttk::free_look_active() && ttk_aim_crosshair_enabled() && !g_precise_mode && !g_ls_mode && !g_psx_call_bail &&
+    return !ttk::free_look_active() && !ttk::vista_active() && ttk_aim_crosshair_enabled() && !g_precise_mode && !g_ls_mode && !g_psx_call_bail &&
         ttk::view_mode() && !ttk::input_snapshot(ttk::Context::Gameplay).held[ttk::original_aim] &&
         (ttk::shot_ready() || ttk::locomotion_input_ready()) && (psx_mod_read_byte(ttk::player+0x3b8)==2) &&
         ttk::supported(psx_mod_read_byte(ttk::player+0x3b9)) && ttk::identity();

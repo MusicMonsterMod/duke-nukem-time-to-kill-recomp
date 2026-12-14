@@ -1027,6 +1027,37 @@ load 119 distinct presents/s (5 before), 6.82 s (6.84 before); demo scene
 loads 112; 180 and 240 scale; 60, Vanilla and `DNTTK_LOADING_INTERP=off`
 original. Details in note 141.
 
+### D17U1 - Fades into and out of the loading screens
+
+**Status: Todo (backlog; filed 2026-12-13 from the D20L fifth playtest).
+Dependencies: D17U, D20L; coordinate D17U2 and the intro sequence review.
+Not to be started before it is selected.**
+
+The level-end screen's CONTINUE cuts hard to black and the loading screen
+(the spinning radiation logo); the user asked for a fade there, and noted
+that the intro's loading screen has the same hard cuts. The cut from the
+loading screen into the level can stay. Start by finding every place the
+loading screen appears (the level-end CONTINUE, the intro and title, New
+Game, loading a save, death and restart, the challenge stages) and every cut
+into and out of it, with frames; then design one transition rule for all of
+them (fade length, black or a cross-fade, what Vanilla keeps), our own
+presentation owning the screen (D19Z12). It plays into D20L and the intro
+sequence review.
+
+### D17U2 - The loading screen's logo as a proper mesh of our own
+
+**Status: Todo (backlog; filed 2026-12-13 from the D20L fifth playtest).
+Dependencies: D17U; read the native mesh art style guide (note 265) first;
+coordinate D17U1.**
+
+The spinning radiation logo on the loading screens is a cheap model: two
+discs either side of a short cylinder, with gaps that show into it. Remake
+it as a proper mesh of our own (closed, beveled, the TTK style of D08A28
+revision 5) with the headroom we have now, and draw and spin it ourselves,
+on the host at the presented frame rate, rather than through the emulated
+CPU (the user suspects its occasional judder comes from there: measure it
+first). Vanilla keeps the original logo.
+
 ### D17V - Modern view bob: steady Duke 3D-style tempo
 
 **Done (user-accepted 2026-10-19).** The user also played it on the strong
@@ -5679,6 +5710,37 @@ player's files are hash-checked by every run).
 
 **2026-12-12 - Done.** User accepted.
 
+### D17CE - Boss arenas get a sky (THE REAPER, MOLOCH)
+
+**Status: Done (user-accepted 2026-12-14).** Dependencies: D61B, D17AO1.
+
+From the D20L playtest: THE REAPER (level 27) and MOLOCH THE GATEKEEPER
+(level 29) load no sky of their own, so the open space above their walls is
+black. The user chose the Los Angeles sky (TIME TO KILL's backdrop and cloud
+bands, D61B's modern set) for both, with the Old West sky kept ready to
+compare. WING'ED DEATH has its own sky and is unchanged.
+
+Acceptance: both arenas show the Los Angeles sky above the walls in play and
+behind the level-end screen; no seams or banding; Vanilla unchanged.
+
+Work log 2026-12-13: `sky_borrow.cpp` `lent_skies` ({27,1},{29,1}): a level
+in the list that loads no sky (all sky words zero) draws the lent set
+whenever the game draws its sky, the same path D61B uses for MODERN 4
+(`sky_borrow_always`; `sky_background` forces the request). Developer switch
+`DNTTK_BOSS_SKY`: `la` (default), `west` (DUKE HILL's set 0), `off` (black,
+as the original). Offscreen shots: THE REAPER shows the Los Angeles clouds
+above the arena walls; MOLOCH's hall is mostly roofed, the sky shows in the
+open strip above the walls. Not yet judged on the real display.
+
+### D17CE1 - A mountain horizon for the boss skies
+
+**Status: Todo (filed 2026-12-13).** Dependencies: D17CE.
+
+The user liked THE REAPER's borrowed LA sky; where it meets the arena it
+ends in a flat line. Add a horizon band of distant mountains: the Old West
+range from Episode 1's sky, perhaps tinted for night, or another of the
+game's own ranges. The design is the agent's call; check it on MOLOCH too.
+
 ### D17CC - Floor blood pops in and out while moving
 
 **Status: V2 (post-release; fix reverted 2026-12-12).** Dependencies: D17AT, D44A.
@@ -5731,3 +5793,47 @@ sliding. Not yet understood: why the decals follow the restored view
 translation; the next attempt should compare decal screen positions
 frame to frame, not only red-pixel counts. Minor; the user moved it to
 V2.
+
+### D17CF - Cloud band and magenta texels on FAMILY JEWELS' mountain ridge
+
+**Status: Todo (filed 2026-12-13 from the D20L fifth playtest).
+Dependencies: none; Polymorph only.**
+
+The user saw cloud texture come through the mountaintops behind FAMILY
+JEWELS' castle (small squares along the ridge), looking from the level-end
+spot `13818 1454 16134 61.3 20.2 16`. Lab (2026-12-13, 21:9, sway off,
+pitch 5 from that spot): in the first second after the view settles a
+faint light band lies across one peak's slope, gone a second later; a few
+magenta texels sit along the ridge in every frame. Both are the same with
+`DNTTK_SKY_WIDE=0` (the original sky geometry), so not the D17R widescreen
+sky; the borrowed-sky work (D17CD, D17CE) does not touch this level. Find
+the layer drawn over the mountains (a cloud piece's draw order or depth,
+semi-transparency) and the texels' source (the ridge texture's edge or its
+filtering), compare with the original at the same view, and fix what is
+ours.
+
+### D17CG - Texture on the top of the LA street lamp posts
+
+**Status: Todo (filed 2026-12-13 from the D20L vista mode playtest).
+Dependencies: none.**
+
+From above (jetpack height, the vista camera) the top surface of the LA
+street lamp post has no texture, and it shows strongly in vista shots. The
+post is prop type 160 (D57I, [note 540](../documentation/540-d57i-sodium-street-lamps.md)):
+a 26-vertex pole with an arm out over the road to a cobra head, on levels 0
+(TIME TO KILL, 6 posts), 5 (5) and 9 (6), the shared LA street block.
+
+- First find out what the top is: a face with no texture (flat or vertex
+  color only), a texture page or UV that samples an empty area, or no face
+  at all (an open top showing the inside or the sky). Compare with the
+  original drawn the same way (Classic or a Vanilla run) to separate the
+  model's own state from anything of ours.
+- Fix the model, not a per-level spot: the post type everywhere it appears.
+  A mesh or material revision follows the accepted style guide
+  ([note 265](../documentation/265-native-mesh-art-style.md), D08A28
+  revision 5): angular geometry, texel density and painted materials
+  matching the post's own texture, an original TTK-style piece. Keep D57I's
+  lens glow and the sodium light in place.
+- Check from the jetpack and in vista mode (`vista here` above a post) on
+  all three levels, at 21:9 and 16:9, and from street level, where the post
+  must look unchanged.

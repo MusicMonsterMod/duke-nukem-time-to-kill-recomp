@@ -30,6 +30,7 @@
 #include "weapon_aim.h"
 #include "near_clip.h"
 #include "security_monitor.h"
+#include "vista_camera.h"
 #include "screen_flash.h"
 #include "enemy_pool.h"
 #include "live_env.h"
@@ -38,6 +39,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <mutex>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -626,7 +628,7 @@ uint64_t captures=0,publishes=0,submits=0,presented=0,reused=0,no_job=0,failures
 struct Params {
     uint32_t magic;
     float alpha;
-    uint32_t flags;          // 1 = camera fields present, 4 = loading image (logo angle), 8 = body camera, 16 = D49 beams follow the view, 32 = D49C beam animation (beam_t), 64 = D49E bolts at the barrel
+    uint32_t flags;          // 1 = camera fields present, 4 = loading image (logo angle), 8 = body camera, 16 = D49 beams follow the view, 32 = D49C beam animation (beam_t), 64 = D49E bolts at the barrel, 256 = D20L vista camera (Duke left out)
     uint32_t nmats;          // matrix patches following the header
     CameraState camera;
     uint32_t render_len;     // draw-time host state after the patches
@@ -647,6 +649,7 @@ struct Params {
 struct MatPatch {uint32_t addr; Mat mat;};
 constexpr uint32_t params_max=60000;
 uint64_t game_camera_blends=0;   // D52: in-betweens of a game-owned camera
+std::atomic<bool> vista_on{false};   // D20L: the vista camera is set (vista_set)
 uint64_t blended_poses=0,blended_mats=0,skipped_actors=0,camera_cuts=0,pending_flips=0,blended_xf=0,skipped_objects=0,substituted=0,sub_misses=0;
 Frame* rec_frame=nullptr;      // live frame whose transforms are being recorded
 uint32_t xf_obj=0; uint16_t xf_seq=0;
@@ -682,7 +685,11 @@ uint32_t build_params(const InterpState& a,const InterpState& b,double alpha,uin
         p.camera=c;
         p.flags|=1;
         game_camera_blends+=c.base!=camera_base;
-    } else ++camera_cuts;
+    } else {
+        ++camera_cuts;
+        // D20L: the vista holds through a cut too (apply_vista sets the rest).
+        if(vista_on.load(std::memory_order_relaxed)) p.camera=c;
+    }
     // D17AY: objects present in both frames; a jump (teleport, respawn,
     // reused slot) keeps the base pose.
     for(int i=0;i<a.nposes && p.nposes<(uint32_t)max_poses;++i) {
@@ -1223,6 +1230,56 @@ bool apply_late(const InterpState& a,const InterpState& b,double alpha,Params& p
     }
     return true;
 }
+// D20L: the vista camera. The redraw is drawn from the vista pose in place of
+// the player's camera (as apply_late writes the late view): rotation, view
+// matrix (its row scales kept), eye, view translation (the eye), anchor and
+// room. No room walk from Duke and no body camera. With sway, Quake's
+// V_AddIdle at v_idlescale 1: yaw 0.3 degree at 2 rad/s, pitch 0.3 at 1,
+// roll 0.1 at 0.5, on the host clock.
+std::mutex vista_lock;
+VistaPose vista_pose;
+std::atomic<uint64_t> vista_job_count{0};
+}  // namespace
+void vista_set(const VistaPose& v) {std::lock_guard<std::mutex> g(vista_lock);vista_pose=v;vista_on.store(v.on);}
+VistaPose vista_get() {std::lock_guard<std::mutex> g(vista_lock);return vista_pose;}
+bool vista_active() {return vista_on.load(std::memory_order_relaxed);}
+uint64_t vista_jobs() {return vista_job_count.load(std::memory_order_relaxed);}
+namespace {
+bool apply_vista(Params& p) {
+    // Any camera the frame is drawn through (a portal exit looks through a
+    // game-owned one), and on a cut as well as an in-between.
+    if(!vista_on.load(std::memory_order_relaxed) || !known_camera(p.camera.base)) return false;
+    const VistaPose v=vista_get();
+    if(!v.on || v.room<0) return false;
+    if(p.camera.distance<=0) p.camera.distance=386;   // the player camera's (measured)
+    constexpr double rad=3.14159265358979/180;
+    double yaw=v.yaw*rad,pitch=v.pitch*rad,roll=0;
+    if(v.sway) {
+        static const auto t0=std::chrono::steady_clock::now();
+        const double t=std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();
+        yaw+=0.3*rad*std::sin(t*2);pitch+=0.3*rad*std::sin(t);roll=0.1*rad*std::sin(t*0.5);
+    }
+    const double sy=std::sin(yaw),cy=std::cos(yaw),sp=std::sin(pitch),cp=std::cos(pitch),sr=std::sin(roll),cr=std::cos(roll);
+    const double right[3]={cy,0,-sy},up[3]={-sy*sp,cp,-cy*sp},fwd[3]={sy*cp,sp,cy*cp};
+    double r[9];
+    for(int i=0;i<3;++i) {r[i]=right[i]*cr+up[i]*sr;r[3+i]=up[i]*cr-right[i]*sr;r[6+i]=fwd[i];}
+    CameraState& c=p.camera;
+    double vs[3];
+    for(int k=0;k<3;++k) {double n=0;for(int j=0;j<3;++j) n+=(double)c.view[3*k+j]*c.view[3*k+j];vs[k]=std::sqrt(n);}
+    if(vs[0]<1024 || vs[1]<1024 || vs[2]<1024) {vs[0]=4096*1.6;vs[1]=4096;vs[2]=4096;}
+    for(int i=0;i<9;++i) {
+        c.rot[i]=(int16_t)std::lround(r[i]*4096);
+        c.view[i]=(int16_t)std::lround(std::clamp(r[i]*vs[i/3],-32768.0,32767.0));
+    }
+    for(int i=0;i<3;++i) {
+        c.pos[i]=c.view_t[i]=(int32_t)std::lround(v.eye[i]);
+        c.anchor[i]=(int32_t)std::lround(v.eye[i]+fwd[i]*c.distance*0.5);   // as the game's own camera
+    }
+    c.room=(uint32_t)v.room;
+    p.flags=(p.flags&~(2u|8u|16u))|1u|256u;
+    vista_job_count.fetch_add(1,std::memory_order_relaxed);
+    return true;
+}
 // D17BF11 DNTTK_BLEND_TIME=1: host time of the gameplay jobs' pose and
 // transform blends (build_params + append_xf), reported every 2,000 jobs as
 // microseconds a job and a game update (the frames the jobs were drawn from).
@@ -1270,7 +1327,7 @@ int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_
         // D19C: draw from the newer image, blended back toward the older one.
         const double a=1.0-(interp_off ? 0.0 : interp_full ? 1.0 : alpha);
         uint32_t len=build_params(next.state,base.state,a,param_buffer);
-        {Params p; std::memcpy(&p,param_buffer,sizeof p); p.near=next.near; std::memcpy(param_buffer,&p,sizeof p);}
+        {Params p; std::memcpy(&p,param_buffer,sizeof p); p.near=next.near; apply_vista(p); std::memcpy(param_buffer,&p,sizeof p);}
         len=append_render(next,param_buffer,len);
         len=append_xf(next,base,a,param_buffer,len);
         // Tagged with the base serial: the job belongs to the base frame's
@@ -1319,6 +1376,7 @@ int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_
                 }
             } else ++late_skipped;
         }
+        apply_vista(p);   // D20L
         std::memcpy(param_buffer,&p,sizeof p);
     }
     {
@@ -2123,6 +2181,13 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
             for(int i=0;i<3;++i) psx_mod_write_word(cb+0x34+4*i,(uint32_t)p.camera.view_t[i]);
         }
         if(cam_mask&8) for(int i=0;i<3;++i) psx_mod_write_word(cb+0x14+4*i,(uint32_t)p.camera.pos[i]);
+        // D20L: a vista leaves Duke out (Quake hides the player at the
+        // intermission): his model reads as no joints in this job's copy, so
+        // the draw loop and the first-person arm and weapon hooks skip him.
+        if(p.flags&256) {
+            const uint32_t desc=psx_mod_read_word(duke+0x40);
+            if(desc>=0x80010000u && desc<0x80200000u) psx_mod_write_byte(desc,0);
+        }
         body_camera={}; beam_follow_job=false;
         if((p.flags&8) && (cam_mask&5)==5) {
             body_camera.valid=true;
@@ -2876,6 +2941,9 @@ int present_tint(int slot,float rgbw[4],void*) {
         if(level_end_live(rgbw)) return 1;   // D36Q: the time slip's black
         return teleport_flash_live(rgbw) && flash_option_rgbw(screen_flash_option(),rgbw);
     }
+    // D20L: over the level-end vista, only its own fade (no hit flash the
+    // frame recorded, no teleport white).
+    if(level_end_vista_on() || ttk::vista_mode_quiet()) return level_end_live(rgbw) ? 1 : 0;   // and vista mode: no flash over the picture
     bool on=false;
     if(slot>=1 && slot<=cache_entries) {
         const CachedTint& t=cache_tint[slot-1];
@@ -2906,6 +2974,7 @@ int present_tint(int slot,float rgbw[4],void*) {
 uint64_t nv_lut_presents=0;
 int present_lut(int slot,void*) {
     bool on;
+    if(level_end_vista_on() || ttk::vista_mode_quiet()) return 0;   // D20L: the vista shows the level as it is
     if(slot>=1 && slot<=cache_entries) on=cache_tint[slot-1].night_vision && night_vision_look_duke3d();
     else on=night_vision_look_live();
     nv_lut_presents+=on;
@@ -3022,11 +3091,151 @@ void start_workers_once() {
     if(const char* t=std::getenv("DNTTK_REPLAY_WORKERS")) workers=std::clamp(std::atoi(t),1,8);
     if(psx_mod_replay_workers_start(workers,worker_draw)<=0) interp_replay=false;
 }
+// D20L (second playtest): the live frame is drawn from the vista too. With
+// only the redraw jobs' camera moved, the game itself still drew from Duke's
+// camera, so it posed (0x800348d8: joint matrices) only what Duke saw: in the
+// shot enemies slid about with still legs, and the redraws had no pose blends
+// for them (a lower, uneven look). Now, for each live composition while the
+// vista is on, the camera the composition draws through gets the vista (as a
+// redraw job's copy: rotation, distance, anchor, room, view matrix and
+// translation, eye) and Duke's model reads no joints; the capture taken at
+// this entry carries them to the redraws. The camera's bytes and the joint
+// count go back at the chain close (0x8001fba0, return 0x80026904), so the
+// game's own camera update and Duke are untouched.
+// DNTTK_VISTA_LIVE=0 (developer comparison) leaves the live frame on Duke's camera.
+extern "C" void psx_ws_note_gte_project(int nverts);   // gpu.c: the widescreen classifier
+struct LiveVista {bool on=false;uint32_t base=0,desc=0;uint8_t cam[0xb0];uint8_t joints=0;};
+LiveVista live_vista;
+uint64_t live_vista_frames=0;
+// D20L clearance (third playtest): a vista eye too near a wall showed the
+// wall cut open at a corner of the picture (PIG FACTORY's atrium, bottom left
+// and right; MOLOCH's hall, top left), and wider screens show more. Gameplay's
+// camera is held off walls (clear_lens.inc); a vista is held the same way.
+// Once per pose, rays go from the eye along the edges and corners of the
+// widest view the game offers (21:9 at the game's 45 degree 4:3 field, hor+)
+// to a depth of vista_clearance (the game's own segment query, seeded with
+// the vista's room); while one meets the world, the eye moves
+// forward along the view (never through a wall) until all are clear, up to
+// vista_clearance_reach. A spot with no clear place keeps its eye.
+constexpr double vista_clearance_step=64,vista_clearance_reach=2048;
+const double vista_clearance=[]{const char* t=std::getenv("DNTTK_VISTA_CLEARANCE");const double v=t?std::atof(t):0;return v>=32 && v<=4096?v:160.0;}();
+struct VistaGuard {bool done=false;double eye[3]{},yaw=0,pitch=0;};
+VistaGuard vista_guard;
+double vista_ray_clear(CPUState* cpu,const double* eye,int room,const double* fwd,const double* right,const double* up,double depth,bool stop_short=false) {
+    // tan of the half field: 21:9 across (0.4145 * 7/4), the 4:3 height (0.311)
+    static const double th=0.4145*7.0/4.0,tv=0.311;
+    const double dirs[8][2]={{-1,-1},{0,-1},{1,-1},{-1,0},{1,0},{-1,1},{0,1},{1,1}};
+    double nearest=depth;
+    for(const auto& d:dirs) {
+        double to[3],hit[3];int kind=0;
+        for(int i=0;i<3;++i) to[i]=eye[i]+depth*(fwd[i]+d[0]*th*right[i]+d[1]*tv*up[i]);
+        if(!vista_segment_query(cpu,eye,to,hit,kind,room)) return -1;
+        static const bool verbose=[]{const char* t=std::getenv("DNTTK_VISTA_CLEAR");return t && !std::strcmp(t,"v");}();
+        if(verbose) std::fprintf(stderr,"[TTK vista] ray %+.0f %+.0f kind %d hit %.0f %.0f %.0f\n",d[0],d[1],kind,hit[0],hit[1],hit[2]);
+        if(kind==1) {
+            double t=0,n=0;
+            for(int i=0;i<3;++i) {t+=(hit[i]-eye[i])*(to[i]-eye[i]);n+=(to[i]-eye[i])*(to[i]-eye[i]);}
+            nearest=std::min(nearest,n>0?depth*t/n:0);
+            if(stop_short) return nearest;   // a candidate: one wall is enough
+        }
+    }
+    return nearest;
+}
+void vista_hold_clear(CPUState* cpu) {
+    VistaPose v=vista_get();
+    if(!v.on || v.room<0) return;
+    if(vista_guard.done && v.yaw==vista_guard.yaw && v.pitch==vista_guard.pitch &&
+       v.eye[0]==vista_guard.eye[0] && v.eye[1]==vista_guard.eye[1] && v.eye[2]==vista_guard.eye[2]) return;
+    static const bool off=[]{const char* t=std::getenv("DNTTK_VISTA_CLEAR");return t && !std::strcmp(t,"0");}();
+    vista_guard.done=true;vista_guard.yaw=v.yaw;vista_guard.pitch=v.pitch;
+    for(int i=0;i<3;++i) vista_guard.eye[i]=v.eye[i];
+    constexpr double rad=3.14159265358979/180;
+    const double sy=std::sin(v.yaw*rad),cy=std::cos(v.yaw*rad),sp=std::sin(v.pitch*rad),cp=std::cos(v.pitch*rad);
+    const double right[3]={cy,0,-sy},up[3]={-sy*sp,cp,-cy*sp},fwd[3]={sy*cp,sp,cy*cp};
+    const double first=vista_ray_clear(cpu,v.eye,v.room,fwd,right,up,vista_clearance);
+    if(first<0 || first>=vista_clearance) {
+        if(first<0) std::fprintf(stderr,"[TTK vista] the clearance query failed (room %d)\n",v.room);
+        if(first>=0) std::fprintf(stderr,"[TTK vista] the view is clear of walls (%.0f)\n",first);
+        return;
+    }
+    if(off) {std::fprintf(stderr,"[TTK vista] a wall %.0f from the eye (clearance off)\n",first);return;}
+    const bool embedded=first<1;
+    // Candidates forward along the view and down (y+), nearest first: an
+    // eye set in a roof (MOLOCH's hall) comes down into the room, one beside
+    // a wall moves out along the view. Each must be inside and clear, and,
+    // unless the eye starts in the solid, reachable from it without passing
+    // a wall. Once per pose (a few hundred queries at most).
+    struct Candidate {double f,h,d;};
+    std::vector<Candidate> cands;
+    for(double f=0;f<=vista_clearance_reach;f+=vista_clearance_step)
+        for(double h=0;h<=vista_clearance_reach/2;h+=vista_clearance_step)
+            if(f>0 || h>0) cands.push_back({f,h,f*f+h*h});
+    std::sort(cands.begin(),cands.end(),[](const Candidate& a,const Candidate& b){return a.d<b.d;});
+    const auto t0=std::chrono::steady_clock::now();
+    int tried=0;
+    for(const Candidate& k:cands) {
+        ++tried;
+        double eye[3],hit[3];int kind=0;
+        for(int i=0;i<3;++i) eye[i]=v.eye[i]+fwd[i]*k.f;
+        eye[1]+=k.h;
+        if(!embedded && (!vista_segment_query(cpu,v.eye,eye,hit,kind,v.room) || kind==1)) continue;
+        const double c=vista_ray_clear(cpu,eye,v.room,fwd,right,up,vista_clearance,true);
+        if(c<vista_clearance) continue;
+        for(int i=0;i<3;++i) v.eye[i]=eye[i];
+        vista_set(v);
+        for(int i=0;i<3;++i) vista_guard.eye[i]=v.eye[i];
+        std::fprintf(stderr,"[TTK vista] %s %.0f from the eye: moved %.0f forward, %.0f down, to %.0f %.0f %.0f (%d tried, %.1f ms)\n",
+                     embedded?"the eye is in the world's solid; a wall":"a wall",first,k.f,k.h,v.eye[0],v.eye[1],v.eye[2],tried,
+                     std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count());
+        return;
+    }
+    std::fprintf(stderr,"[TTK vista] a wall %.0f from the eye: no clear place near; the spot is kept (%.1f ms)\n",first,
+                 std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count());
+}
+void live_vista_begin(CPUState* cpu) {
+    static const bool off=[]{const char* t=std::getenv("DNTTK_VISTA_LIVE");return t && !std::strcmp(t,"0");}();
+    if(off || live_vista.on || !vista_on.load(std::memory_order_relaxed) || cpu->gpr[31]!=composition_ret) return;
+    vista_hold_clear(cpu);
+    const uint32_t base=composition_camera();
+    if(!known_camera(base)) return;
+    Params p{};
+    read_camera(p.camera,base);
+    if(!apply_vista(p)) return;
+    live_vista.base=base;
+    for(uint32_t i=0;i<0xb0;++i) live_vista.cam[i]=psx_mod_read_byte(base+i);
+    const CameraState& c=p.camera;
+    for(int i=0;i<9;++i) psx_mod_write_half(base+2*i,(uint16_t)c.rot[i]);
+    psx_mod_write_half(base+0x42,(uint16_t)c.distance);
+    for(int i=0;i<3;++i) psx_mod_write_word(base+0x64+4*i,(uint32_t)c.anchor[i]);
+    psx_mod_write_word(base+0x90,c.room);
+    for(int i=0;i<9;++i) psx_mod_write_half(base+0x20+2*i,(uint16_t)c.view[i]);
+    for(int i=0;i<3;++i) psx_mod_write_word(base+0x34+4*i,(uint32_t)c.view_t[i]);
+    for(int i=0;i<3;++i) psx_mod_write_word(base+0x14+4*i,(uint32_t)c.pos[i]);
+    live_vista.desc=0;
+    live_vista.on=true;++live_vista_frames;
+    if(live_vista_frames==1) std::fprintf(stderr,"[TTK vista] the live frames draw from the vista (camera %08x, room %u)\n",base,p.camera.room);
+}
+void live_vista_end() {
+    if(!live_vista.on) return;
+    for(uint32_t i=0;i<0xb0;++i) psx_mod_write_byte(live_vista.base+i,live_vista.cam[i]);
+    if(live_vista.desc && psx_mod_read_byte(live_vista.desc)==0) psx_mod_write_byte(live_vista.desc,live_vista.joints);
+    live_vista.on=false;
+}
 void composition_entry(CPUState* cpu,uint32_t address) {
     // D08A44: before this frame is captured for the redraws.
     if(address==composition && !psx_mod_replay_active()) night_vision_look_compose();
     // D19: our OPTIONS screens are drawn first, so this image's capture has them.
     if(!psx_mod_replay_active() && address==composition) game_menu_frame(cpu);
+    if(!psx_mod_replay_active() && address==composition) live_vista_begin(cpu);   // D20L, after vista_draw
+    static const bool ws_vouch=[]{const char* t=std::getenv("DNTTK_WS_VOUCH");return !t || std::strcmp(t,"0");}();   // developer A/B
+    // D20L (second playtest): one-player gameplay is a 3D world, whatever the
+    // view holds. The runtime classifies a frame as 3D by GTE projections
+    // ([widescreen] gte_game_mode: 3 vertices within 45 frames); the world is
+    // drawn by the host path, so a view with no actor in it (a vista over an
+    // empty hall, Duke left out) projected none and was presented 4:3 with
+    // pillars. The title vouches for its own gameplay frames.
+    if(!psx_mod_replay_active() && address==composition && cpu->gpr[31]==composition_ret && input_modernized() &&
+       psx_mod_read_half(0x800bcbb0)==1 && psx_mod_read_word(0x800c27bc)==1 && ws_vouch) psx_ws_note_gte_project(3);
     if(!psx_mod_replay_active() && address==composition && replay_on && interp_replay && frontend_composition(cpu))
         frontend_field=s_frame_count;
     if(!psx_mod_replay_active()) start_workers_once();
@@ -3179,7 +3388,7 @@ void transform_load(CPUState* cpu,uint32_t) {
 // 0x8001fba0 called right after the live composition (return 0x80026904):
 // this frame's transforms are complete; redraw the previous frame toward it.
 void composition_end(CPUState* cpu,uint32_t) {
-    if(!psx_mod_replay_active() && cpu->gpr[31]==0x80026904u) quake_end();
+    if(!psx_mod_replay_active() && cpu->gpr[31]==0x80026904u) {quake_end();live_vista_end();}
     if(!interp_replay || psx_mod_replay_active() || !rec_frame) return;
     if(cpu->gpr[31]!=(rec_frame->frontend ? frontend_close_ret : 0x80026904u)) return;
     rec_frame->xf_done=true;

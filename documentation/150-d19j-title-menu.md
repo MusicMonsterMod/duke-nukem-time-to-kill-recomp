@@ -41,7 +41,9 @@ After PRESS START, over the attract demo, in the original's look:
 - Vanilla keeps the original menus.
 
 PRESS START stays the original screen. It has no cursor and already works
-with Enter (D19D).
+with Enter (D19D). (Superseded 2026-12-13, D20L: PRESS START is our own page,
+the original's states 4 and 5 replicated, with the title in title red;
+[note 645](645-d20l-level-end-vistas.md).)
 
 ## How it works
 

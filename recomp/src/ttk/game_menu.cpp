@@ -85,6 +85,8 @@
 #include "ttk_font.h"
 #include "inventory_hud.h"
 #include "near_clip.h"
+#include "screen_flash.h"   // D20L: the vista fade
+#include "vista_camera.h"   // D20L
 #include "../../psxrecomp/runtime/src/gpu_uv.h"   // D19Z8: the renderer's PS1 uv model
 #include <algorithm>
 #include <array>
@@ -655,10 +657,11 @@ bool sound_master_pending=false;
 // D19AK: Episode is SELECT AN EPISODE (from NEW GAME); D19AL: Multi is
 // MULTIPLAYER (its one mode today, TWO PLAYER, opens TWO PLAYER OPTIONS).
 // Both are ours alone: no original screen or variable stands behind them.
-enum class Page {Options, Pause, Death, Brief, Ask, Main, Difficulty, TwoPlayer, Character, Keys, Load, LoadAsk, Save, SaveAsk, DeleteAsk, Stats, GameOver, SoundTest, Episode, Multi};
+enum class Page {Options, Pause, Death, Brief, Ask, Main, Difficulty, TwoPlayer, Character, Keys, Load, LoadAsk, Save, SaveAsk, DeleteAsk, Stats, GameOver, SoundTest, Episode, Multi, Press};
 enum class Act {Resume, Brief, Options, Save, Load, Restart, MainMenu, Continue, Quit, QuitGame, OnePlayer, TwoPlayer, Level, RestoreKeys};
 struct ListItem {const char* label;Act act;};
-bool title_page(Page p) {return p==Page::Main || p==Page::Difficulty || p==Page::TwoPlayer || p==Page::Character || p==Page::Episode || p==Page::Multi;}
+std::atomic<uint64_t> press_left_field{0};   // D20L: when PRESS START was left (its press is its own)
+bool title_page(Page p) {return p==Page::Press || p==Page::Main || p==Page::Difficulty || p==Page::TwoPlayer || p==Page::Character || p==Page::Episode || p==Page::Multi;}
 // D19AK: the episodes and the level index each starts at, its present-day
 // opening (note 628, D26D); the next-level routine carries the campaign on.
 struct Episode {const char* name;uint16_t level;};
@@ -809,6 +812,106 @@ uint64_t over_entries=0, over_continues=0;   // diagnostic
 // whether this level just set it.
 uint32_t stats_best_ms=0;bool stats_new_best=false;
 int stats_wait=0;
+// D20L: the level end over a vista (Modernized, one player, a level with
+// spots in vistas.txt, the menu layer drawing). When the exit's countdown is
+// nearly out (the slip has gone black) it is held: the level runs on, the
+// view cuts to one of the level's vista spots and fades up, Duke is hidden and
+// untouchable, and our statistics page is drawn over it as a layer. CONTINUE
+// (or SAVE GAME) lets the countdown run out; the original statistics screen
+// then runs unseen behind black and is passed at once (CONTINUE) or opens on
+// SAVE GAME's page.
+enum class VistaEnd {None,Open,Continue,Save};
+VistaEnd vista_end=VistaEnd::None;
+uint32_t vista_time=0, vista_image=0;   // TIME TAKEN as the countdown ran out; the image last drawn
+uint16_t vista_god=0;                    // the god-mode flag before the hold
+uint32_t end_thumb[SAVESTATE_THUMB_W*SAVESTATE_THUMB_H];
+bool end_thumb_ok=false;
+constexpr uint32_t god_flag=0x800c3cc6;
+constexpr uint64_t vista_wait_ms=400;   // D20L (fourth playtest): the prompts show at once; input waits 0.4 s, so a button held through the exit cannot skip the page
+uint64_t vista_opened=0;                 // SDL_GetTicks when the page opened
+constexpr int32_t vista_hold_ms=200;     // the countdown is held from here (the slip is near black)
+uint64_t vista_opens=0, vista_handoffs=0, vista_draws=0, vista_aborts=0;   // diagnostic
+unsigned boss_bar_seen=0,boss_bar_hidden=0,boss_bar_odd=0;   // D20L boss bar under the page (diagnostic)
+int vista_level=-1;                      // the level whose exit is held
+constexpr uint32_t exit_state=0x800c5684;   // teleport.inc's tp_exit_state: 7 while held
+// D73: the level's sounds fade from the page's opening over 2.5 s (second
+// playtest: a 2 s hold let DUKE HILL's lift machinery run under the page; the
+// exit already waits for Duke's line, D36Q).
+constexpr double vista_sound_hold_ms=0, vista_sound_fade_ms=2500;
+// The hold is over (handed off, or a savestate replaced the world).
+// D20L (second playtest): while the page is up Duke is invisible to enemies
+// (the game's own timer, player +0x89c, enemy AI 0x800A5CBC; goto quiet's):
+// the shot's enemies all stay awake (one near the exit stood frozen in HOLY
+// TERROR's library) and none attacks. Cleared when the page closes.
+constexpr uint32_t duke_unseen=0x89c;constexpr int16_t vista_unseen_ticks=2400;
+void vista_unseen() {if((int16_t)psx_mod_read_half(player+duke_unseen)<vista_unseen_ticks) psx_mod_write_half(player+duke_unseen,(uint16_t)vista_unseen_ticks);}
+bool vista_saving=false;
+// A save taken at the level end carries Duke as he was (his own god flag, no
+// invisibility): the page's are put back until the framework has written it,
+// then taken again. Loading it resumes the held exit, which opens the page.
+void vista_save_begin() {
+    if(vista_end!=VistaEnd::Open || vista_saving) return;
+    vista_saving=true;
+    psx_mod_write_half(god_flag,vista_god);
+    psx_mod_write_half(player+duke_unseen,0);
+}
+void vista_save_end() {
+    if(!vista_saving) return;
+    vista_saving=false;
+    if(vista_end==VistaEnd::Open) {psx_mod_write_half(god_flag,1);vista_unseen();}
+}
+// D20L vista mode (fifth playtest): the console's `vista` in play is also
+// for watching a scene and recording it (music mixes over a level's art), so
+// while it is on nothing is drawn over the picture (the HUD, the level stats,
+// the title card, inventory and card overlays, the crosshair, the fps block,
+// toasts, flashes, the boss bar), the game's sounds fade out and stay out
+// (the SPU's host voice gain: every voice, those keyed later too, so a
+// jetpack's hum flying on after a focus change (F11) stays silent; the CD
+// bus, music and Duke's streamed lines, plays on) and Duke is unseen by enemies
+// (his invisibility timer held, as the level end). Invisibility rather than
+// god mode: a save taken meanwhile carries no flag the player did not have;
+// the timer simply runs out. Off: Duke's own invisibility (what was left of
+// it, none mostly) and the sounds come back. The level end takes over from it
+// as the exit starts.
+extern "C" void host_osd_set_quiet(int quiet);
+extern "C" void spu_set_voice_gain(float gain,int ms);
+std::atomic<bool> vista_mode_flag{false};
+void osd_quiet(int quiet) {static int said=-1;if(quiet!=said){said=quiet;host_osd_set_quiet(quiet);}}
+struct VistaMode {bool on=false;int16_t unseen=0;uint32_t loads=0;int level=-1;};
+VistaMode vista_mode;
+void vista_mode_tick() {
+    const bool want=input_modernized() && vista_active() && vista_end==VistaEnd::None &&
+        psx_mod_read_half(game_mode)==1 && psx_mod_read_byte(0x800c5684)<2 && psx_mod_read_word(players)<2;
+    // Toasts never over the level-end page or vista mode; the fps block
+    // only in vista mode (it measures the page).
+    osd_quiet((want?3:0)|(vista_end!=VistaEnd::None?1:0));
+    const uint32_t loads=psx_mod_savestate_loads();
+    if(want && (!vista_mode.on || loads!=vista_mode.loads || (int)psx_mod_read_word(0x800be570u)!=vista_mode.level)) {
+        // On, or a load or level change under it: the fade is the level's
+        // (cleared by those), Duke's timer the one he has now.
+        if(!vista_mode.on) std::fprintf(stderr,"[TTK vista] vista mode on: nothing over the picture, the game's sounds faded, Duke unseen\n");
+        vista_mode.on=true;vista_mode.loads=loads;vista_mode.level=(int)psx_mod_read_word(0x800be570u);
+        vista_mode.unseen=(int16_t)psx_mod_read_half(player+duke_unseen);
+        if(vista_mode.unseen>=vista_unseen_ticks-60) vista_mode.unseen=0;   // ours, saved earlier
+        spu_set_voice_gain(0.0f,400);
+        vista_mode_flag.store(true);
+    }
+    if(want) {vista_unseen();return;}
+    if(!vista_mode.on) return;
+    vista_mode.on=false;vista_mode_flag.store(false);
+    if(psx_mod_read_half(game_mode)==1 && (int)psx_mod_read_word(0x800be570u)==vista_mode.level && loads==vista_mode.loads)
+        psx_mod_write_half(player+duke_unseen,(uint16_t)std::max<int16_t>(0,vista_mode.unseen));
+    spu_set_voice_gain(1.0f,400);
+    std::fprintf(stderr,"[TTK vista] vista mode off\n");
+}
+void vista_end_reset(bool restore) {
+    vista_saving=false;
+    if(vista_end==VistaEnd::None) return;
+    VistaPose off;ttk::vista_set(off);
+    psx_mod_write_half(player+duke_unseen,0);
+    if(restore) psx_mod_write_half(god_flag,vista_god);
+    vista_end=VistaEnd::None;
+}
 void thumb_hide();
 void savestate_check() {
     const uint32_t n=psx_mod_savestate_loads();
@@ -835,6 +938,7 @@ void savestate_check() {
     // D20B: a state loaded on the statistics screen opens it with its prompts.
     stats_open=false;stats_continue=false;stats_after_load=psx_mod_read_half(game_mode)==2;
     over_open=false;over_continue=false; // D19Z12: it opens again on its next tick
+    if(vista_end!=VistaEnd::None) {vista_end_reset(false);level_end_vista(0);}   // D20L: a held exit reopens on its own
 }
 
 const char* intern(const char* text) {owned_strings.emplace_back(text);return owned_strings.back().c_str();}
@@ -1651,11 +1755,14 @@ void open_save() {
 }
 void save_now() {
     page=Page::Save;load_note.clear();
+    vista_save_begin();
     if(savestate_request_save(cursor)) {saving=true;save_written=false;save_slot=cursor;sound(0);return;}
+    vista_save_end();
     load_note="THE GAME COULD NOT BE SAVED";sound(1);
 }
 void save_done() {
     saving=false;read_slots();thumb_hide();page=Page::Save;
+    vista_save_end();
     // D20: SAVE GAME opened from play (F2, or F6 with no slot yet) closes on a
     // save, as EDuke32's does.
     if(save_written && direct_open) {input_notice("GAME SAVED");load_note.clear();act_now(Act::Resume);return;}
@@ -1675,10 +1782,21 @@ void save_confirm() {
 // memory card save (page 2, a Vanilla state) CONTINUE only. SAVE is our SAVE
 // GAME; CONTINUE is handed to the original at the next flip.
 // D20F: a list, CONTINUE then SAVE GAME (cursor 0 / 1); V stays a shortcut.
-bool stats_can_save() {return psx_mod_read_half(stats_page)==0 && level()<29;}
+bool stats_can_save() {return (vista_end==VistaEnd::Open || psx_mod_read_half(stats_page)==0) && level()<29;}
 int stats_items() {return stats_can_save() ? 2 : 1;}
 void stats_confirm() {if(stats_wait<=0) stats_continue=true;}
-void stats_save() {if(stats_wait<=0 && stats_can_save()) {open_save();sound(1);}}
+void vista_leave(VistaEnd how);
+void stats_save() {
+    if(stats_wait>0 || !stats_can_save()) return;
+    // D20L (fourth playtest): SAVE GAME opens over the live vista, the level
+    // end still held (it went to black and 4:3 in the statistics mode before).
+    if(vista_end==VistaEnd::Open) {
+        pause_thumb_ok=end_thumb_ok;
+        if(end_thumb_ok) std::memcpy(pause_thumb,end_thumb,sizeof pause_thumb);
+        open_save();sound(1);return;
+    }
+    open_save();sound(1);
+}
 void stats_choose() {if(cursor==1 && stats_can_save()) stats_save(); else stats_confirm();}
 void stats_move(int dir) {
     if(stats_wait>0 || stats_items()<2) return;
@@ -2179,7 +2297,7 @@ void pointer_forget() {ptr_press=PointerPress{};rep_arrow=Repeat{};hover_kind=ho
 void pointer_select(int i) {
     int before=-1;
     switch(page) {
-    case Page::Main: case Page::Difficulty: case Page::TwoPlayer: case Page::Episode: case Page::Multi: title_cmds.push_back({Cmd::Pick,i});return;
+    case Page::Main: case Page::Difficulty: case Page::TwoPlayer: case Page::Episode: case Page::Multi: case Page::Press: title_cmds.push_back({Cmd::Pick,i});return;
     case Page::Options:
         if(screen<0 ? (i<0 || i>=option_count) : (i<0 || i>=(int)screens[screen].rows.size() || screens[screen].rows[i].heading)) return;
         before=cursor;cursor=i;break;
@@ -2541,12 +2659,15 @@ bool game_menu_input(const MenuKeys& keys) {
     // menu and confirmed 1 PLAYER there too (a stray sound and DIFFICULTY,
     // now and then, by timing). Confirms and pointer presses read at PRESS
     // START or within 12 fields of leaving it are its own: they are dropped.
+    // D20L: PRESS START is our page (Page::Press) and reads its own press;
+    // the drop is for the 12 fields after leaving it.
     static uint64_t press_start_field=0;
     if(psx_mod_read_half(game_mode)==0) {
         const uint16_t state=psx_mod_read_half(fe_state);
-        if(state==state_start || state==state_start+1) press_start_field=s_frame_count;
+        if(state==state_start || state==state_start+1) press_start_field=s_frame_count;   // not ours yet
     }
-    if(press_start_field && s_frame_count-press_start_field<=12 && (k.confirm_taps || k.pointer.presses || k.pointer.releases)) {
+    if(const uint64_t left=press_left_field.load()) press_start_field=std::max(press_start_field,left);
+    if(page!=Page::Press && press_start_field && s_frame_count-press_start_field<=12 && (k.confirm_taps || k.pointer.presses || k.pointer.releases)) {
         k.confirm_taps=0;k.pointer.presses=k.pointer.releases=0;k.pointer.held=false;++start_exit_drops;
     }
     // D19AJ: the held d-pad drives the menu's own repeat; held arrow keys
@@ -2608,7 +2729,7 @@ bool game_menu_input(const MenuKeys& keys) {
         return owned;
     }
     // D20B: the statistics screen has no menu context of its own.
-    const bool stats=psx_mod_read_half(game_mode)==2;
+    const bool stats=psx_mod_read_half(game_mode)==2 || vista_end==VistaEnd::Open;   // D20L
     // The native multiplayer results screen labels Triangle as QUIT.
     // Return to MAIN MENU after that choice, not the setup-page stack.
     if(stats && psx_mod_read_word(players)==2 && k.back_taps) split_return_main=true;
@@ -2840,6 +2961,15 @@ struct Guest {
         say(s,x,y,flags);
         each_glyph(before,psx_mod_read_word(glyph_next),0,[](uint32_t p) {
             if(psx_mod_read_byte(p+7)==0x2c) for(uint32_t c=4;c<7;++c) psx_mod_write_byte(p+c,dim_level);
+        });
+    }
+    // D20L: a game string with its glyphs' color multiplier set (128 is
+    // neutral, 255 about doubles a channel): the text call's dark red, brightened.
+    void say_id_tint(int id,int x,int y,uint32_t flags,uint8_t r,uint8_t gr,uint8_t b) {
+        const uint32_t before=psx_mod_read_word(glyph_next);
+        say_id(id,x,y,flags);
+        each_glyph(before,psx_mod_read_word(glyph_next),0,[r,gr,b](uint32_t p) {
+            if(psx_mod_read_byte(p+7)==0x2c) {psx_mod_write_byte(p+4,r);psx_mod_write_byte(p+5,gr);psx_mod_write_byte(p+6,b);}
         });
     }
     // D19G: text in another CLUT row of the font's column (the call offers
@@ -3645,12 +3775,25 @@ void hot_label(Guest& g,int index,const char* label,int x,int y,uint32_t font,in
     const int w=g.width(label,font);
     hot_band(Hot::Row,index,x-w/2,x+w-w/2,y,spacing,font==font_menu?menu_text_h:small_text_h);
 }
-void level_title(Guest& g,const Geometry& geo) {
-    const int n=level();
-    if(n<0 || n>=32) return;
-    if(const char* hidden=ttk::hidden_level_title(unsigned(n))) {g.say(hidden,0,heading_y(geo),font_menu|centre);return;}   // D61B
+bool overlay_title(const Geometry& geo,std::string text,int x,int y);
+void overlay_commit();
+std::string text_of(int id);
+// D20L: the level's name as the game shows it (D61B: a hidden level's own).
+std::string level_name(int n) {
+    if(n<0 || n>=32) return "";
+    if(const char* hidden=ttk::hidden_level_title(unsigned(n))) return hidden;
     const int id=(int16_t)psx_mod_read_half(level_names+2*n);
-    if(id>0 && id<=text_last) g.say_id(id,0,heading_y(geo),font_menu|centre);
+    return id>0 && id<=text_last ? text_of(id) : "";
+}
+// The pause and briefing pages' heading. D20L: in title red, the level title
+// card's font and size (overlay_title), lifted by the taller font's
+// difference; the game's menu font when the TTK fonts are missing.
+constexpr int title_heading_lift=4;
+void level_title(Guest& g,const Geometry& geo) {
+    const std::string name=level_name(level());
+    if(!name.empty() && !overlay_title(geo,name,geo.x0+geo.w/2,heading_y(geo)-title_heading_lift))
+        g.say(name.c_str(),0,heading_y(geo),font_menu|centre);
+    overlay_commit();
 }
 int prompt_y(const Geometry& geo) {return -geo.y0-(geo.h>>4)-19;}
 void draw_pause(Guest& g,const Geometry& geo) {
@@ -3697,9 +3840,17 @@ bool show_headings() {return psx_mod_read_half(pause_screen)!=screen_no_titles;}
 int16_t half(uint32_t a) {return (int16_t)psx_mod_read_half(a);}
 // State 7 (0x80022b64): the title in two lines, the items from y -30, 15
 // apart, in font 0 (blue highlighted), then SELECT and CONFIRM.
+constexpr int main_title_gap=20;   // D20L: game lines between the two title lines
 void draw_main(Guest& g,const Geometry& geo) {
     const int hy=heading_y(geo);
-    if(show_headings()) {g.say_id(text_title1,0,hy,font_menu|centre);g.say_id(text_title2,0,hy+19,font_menu|centre);}
+    // D20L: DUKE NUKEM / TIME TO KILL in title red, the level title card's
+    // font and size (overlay_title); the game's menu font without TTK fonts.
+    if(show_headings()) {
+        if(!overlay_title(geo,text_of(text_title1),geo.x0+geo.w/2,hy-title_heading_lift) ||
+           !overlay_title(geo,text_of(text_title2),geo.x0+geo.w/2,hy-title_heading_lift+main_title_gap))
+            {g.say_id(text_title1,0,hy,font_menu|centre);g.say_id(text_title2,0,hy+19,font_menu|centre);}
+    }
+    overlay_commit();
     for(int i=0;i<(int)list.size();++i) {
         const int y=-30+15*i;
         const uint32_t f=font_small|centre|(i==cursor?blue:0);
@@ -3826,7 +3977,11 @@ void draw_character(Guest& g,const Geometry& geo) {
 // picture after the guest's image. Shown while the page draws it; gone 250 ms
 // after the last draw (a page left, the game resumed) or at once on a change.
 constexpr int canvas_w=960, canvas_h=720, steel_set=2, steel_scale=2;
-struct OverlayText {std::string text;int x,y;bool operator==(const OverlayText& o) const {return text==o.text && x==o.x && y==o.y;}};
+// D20L: a line may use another TTK font set and scale (the statistics title).
+// D20L: a line may use another TTK font set and its own scale across and
+// down (the titles: the level title card's size).
+struct OverlayText {std::string text;int x,y;int set=steel_set;float sx=steel_scale,sy=steel_scale;
+    bool operator==(const OverlayText& o) const {return text==o.text && x==o.x && y==o.y && set==o.set && sx==o.sx && sy==o.sy;}};
 struct Overlay {
     int slot=-1;bool dim=false;int tx=0,ty=0,tw=0,th=0; // thumbnail, canvas pixels
     std::vector<OverlayText> lines;                      // centered at x, top at y
@@ -3859,6 +4014,27 @@ void overlay_thumb(int slot,bool dim,const Geometry& geo,int x,int y,int w,int h
     o.tw=canvas_x(geo,x+w)-o.tx;o.th=canvas_y(geo,y+h)-o.ty;
 }
 void overlay_text(const Geometry& geo,const std::string& text,int x,int y) {overlay_next.lines.push_back({text,canvas_x(geo,x),canvas_y(geo,y)});}
+int overlay_line_w(const OverlayText& t);
+int overlay_line_h(const OverlayText& t);
+// D20L: a title in TTK Big Italic, title red with its shadow (set 13, "Title
+// red (project)" in the font picker), the size of the D43 level title card:
+// one font pixel per game screen pixel across the 4:3 picture, 240 lines
+// down; narrowed to fit the 4:3 menu area when longer. Centered on x, its
+// top at y (game pixels). False when the TTK fonts are missing.
+bool overlay_title(const Geometry& geo,std::string text,int x,int y) {
+    if(ttk_font_line_height(TTK_FONT_LEVEL_TITLE)<=0) return false;
+    for(char& c:text) c=(char)std::toupper((unsigned char)c);
+    const int sw=(int16_t)psx_mod_read_half(geometry+4);
+    OverlayText t{text,canvas_x(geo,x),canvas_y(geo,y),TTK_FONT_LEVEL_TITLE};
+    t.sx=float(canvas_w)/float(sw>=256 && sw<=1024 ? sw : geo.w);t.sy=float(canvas_h)/240.f;
+    const float fit=float(canvas_w-48)/float(std::max(1,overlay_line_w(t)));
+    if(t.sx>fit) {t.sy*=fit/t.sx;t.sx=fit;}
+    overlay_next.lines.push_back(t);
+    return true;
+}
+// A line's size at 1x: the steel set one pixel apart (steel_width), others as the set draws.
+int overlay_line_w(const OverlayText& t) {return t.set==steel_set ? steel_width(t.text)/steel_scale+1 : ttk_font_text_width(t.set,t.text.c_str())+2;}
+int overlay_line_h(const OverlayText& t) {return ttk_font_line_height(t.set)+1;}
 // The slot's picture (bilinear) in the gold frame of the menu art with a dark
 // outer line; an incompatible slot darkened. Then the text lines.
 void overlay_compose(const Overlay& o,OverlayImage& out) {
@@ -3877,11 +4053,10 @@ void overlay_compose(const Overlay& o,OverlayImage& out) {
         } else std::copy(t.px.begin(),t.px.end(),argb);
         picture=t.ok;
     }
-    const int lh=(ttk_font_line_height(steel_set)+1)*steel_scale;
     int x0=canvas_w,y0=canvas_h,x1=0,y1=0;
     auto grow=[&](int a,int b,int c,int d) {x0=std::min(x0,a);y0=std::min(y0,b);x1=std::max(x1,c);y1=std::max(y1,d);};
     if(picture) grow(o.tx,o.ty,o.tx+o.tw,o.ty+o.th);
-    for(const OverlayText& t:o.lines) {const int w=steel_width(t.text)+1;grow(t.x-w/2,t.y,t.x-w/2+w,t.y+lh);}
+    for(const OverlayText& t:o.lines) {const int w=int(overlay_line_w(t)*t.sx+0.5f);grow(t.x-w/2,t.y,t.x-w/2+w,t.y+int(overlay_line_h(t)*t.sy+0.5f));}
     x0=std::max(x0,0);y0=std::max(y0,0);x1=std::min(x1,canvas_w);y1=std::min(y1,canvas_h);
     if(x1<=x0 || y1<=y0) {out.w=out.h=0;return;}
     out.x=x0;out.y=y0;out.w=x1-x0;out.h=y1-y0;
@@ -3911,12 +4086,14 @@ void overlay_compose(const Overlay& o,OverlayImage& out) {
     }
     // Each line at 1x, one pixel between letters, then scaled up.
     for(const OverlayText& t:o.lines) {
-        const int w=steel_width(t.text)/steel_scale+1, h=ttk_font_line_height(steel_set)+1;
+        const int w=overlay_line_w(t), h=overlay_line_h(t);
+        const int cw=int(w*t.sx+0.5f), ch=int(h*t.sy+0.5f);
         std::vector<uint32_t> line(size_t(w)*h,0u);
-        ttk_font_draw_spaced(steel_set,t.text.c_str(),line.data(),w,h,0,0,1);
-        const int left=t.x-w*steel_scale/2-x0, top=t.y-y0;
-        for(int y=0;y<h*steel_scale;++y) for(int x=0;x<w*steel_scale;++x) {
-            const uint32_t c=line[size_t(y/steel_scale)*w+x/steel_scale];
+        if(t.set==steel_set) ttk_font_draw_spaced(steel_set,t.text.c_str(),line.data(),w,h,0,0,1);
+        else ttk_font_draw(t.set,t.text.c_str(),line.data(),w,h,0,0);
+        const int left=t.x-cw/2-x0, top=t.y-y0;
+        for(int y=0;y<ch;++y) for(int x=0;x<cw;++x) {
+            const uint32_t c=line[size_t(std::min(h-1,int(y/t.sy)))*w+std::min(w-1,int(x/t.sx))];
             const int px=left+x, py=top+y;
             if((c>>24) && px>=0 && py>=0 && px<out.w && py<out.h) out.px[size_t(py)*out.w+px]=c;
         }
@@ -4227,11 +4404,24 @@ void enemy_extras_tick() {
     }
     extras_watch.live=live;extras_watch.was_playing=playing;
 }
+constexpr uint32_t text_red=0x20;   // the text call's red (note 159)
+constexpr int stats_title_lift=10;
+constexpr int stats_title_rise=4;   // D20L: game pixels up
+uint8_t title_tint[3]={0xff,0xc0,0xc0};   // the red brightened (developer: DNTTK_TITLE_TINT=r,g,b)
+[[maybe_unused]] const bool title_tint_env=[]{if(const char* e=std::getenv("DNTTK_TITLE_TINT")){unsigned r,g,b;if(std::sscanf(e,"%u,%u,%u",&r,&g,&b)==3){title_tint[0]=(uint8_t)r;title_tint[1]=(uint8_t)g;title_tint[2]=(uint8_t)b;}}return true;}();
 void draw_stats(Guest& g,const Geometry& geo) {
     const int n=level(), row=(geo.h-60)/2+geo.y0-stats_lift, title=row-stats_title;
     if(n>=0 && n<32) {
         const int id=half(level_names+2*n);
-        if(id>0 && id<=text_last) g.say_id(id,0,title,font_small|centre|blue);
+        // D20L: the level's name large and red (the text call's third color).
+        // D20L: the level's name in TTK Big Italic, title red with its shadow
+        // (set 13, the level title card's: "Title red (project)" in the font
+        // picker), a host line of the page's overlay; the game's red (its
+        // glyphs brightened) when the TTK fonts are missing.
+        const std::string name=level_name(n);
+        if(!name.empty() && !overlay_title(geo,name,geo.x0+geo.w/2,title-stats_title_lift-stats_title_rise) && id>0 && id<=text_last)
+            g.say_id_tint(id,0,title-stats_title_lift,font_menu|centre|text_red,title_tint[0],title_tint[1],title_tint[2]);
+        overlay_commit();
     }
     const int d=std::clamp<int>(half(diff_cursor),0,3);
     g.say(("DIFFICULTY: "+text_of((int)psx_mod_read_word(diff_ids+4*d))).c_str(),0,title+14,font_small|centre);
@@ -4268,7 +4458,7 @@ void draw_stats(Guest& g,const Geometry& geo) {
         std::snprintf(value,sizeof value,"%d%% / %d%%",(int16_t)half(player+0x32)/100,(int16_t)half(player+0x234)/100);
         line("HEALTH / ARMOR:",value);
     }
-    if(stats_wait>0) return;
+    if(stats_wait>0 && vista_end==VistaEnd::None) return;
     const int ly=row+stats_list_y, items=stats_items();
     g.say("CONTINUE",0,ly,font_menu|centre|(cursor==0 || items<2 ? blue : 0));
     if(items>1) g.say("SAVE GAME",0,ly+19,font_menu|centre|(cursor==1 ? blue : 0));
@@ -4317,7 +4507,7 @@ void level_stats_tick() {
     const char* on=ttk_live_env("DNTTK_LEVEL_STATS");
     const bool running=on && !std::strcmp(on,"1") && psx_mod_read_half(game_mode)==1 &&
         psx_mod_read_half(level_phase)==phase_playing && !psx_mod_read_half(paused) &&
-        !psx_mod_read_half(0x800d2540) && psx_mod_read_word(players)<2;
+        !psx_mod_read_half(0x800d2540) && psx_mod_read_word(players)<2 && vista_end==VistaEnd::None && !vista_mode.on;   // D20L
     if(!running) {stats_publish(false);return;}
     StatsLine l[3]={{"T:",{},false},{"K:",{},false},{"S:",{},false}};
     const uint32_t ms=psx_mod_read_word(player+0x398),s=ms/1000;
@@ -4356,6 +4546,58 @@ void enter_main() {
     cursor=std::clamp<int>(half(fe_cursor),0,(int)list.size()-2);
     title_enter=true;
 }
+// ---- D20L: PRESS START is ours ----
+// The original's states 4 and 5 (0x8002298c, 0x800229ac; owned SLUS-00583):
+// state 4 sets the cursor 0x800d24e6 to 0 and the prompt's blink timer
+// 0x800d24d4 to 600, then state 5. State 5, each tick: the frontend
+// background 0x800220f4 (the spinning nuke and the attract demo's world,
+// which our state 12 runs too); unless the screen 0x800be56a is 14, the
+// title, texts 1 and 2 in the menu font centered at heading_y and 19 below;
+// then, unless the card port's state (0x8001d718(0): byte 0x800d1825 0 or 3)
+// holds it, an entry wait 0x800d24d8 counted down by the frame step first;
+// then PRESS START (text 0xdd, small font, centered at -y0 - h/16 - 60) while
+// the blink timer reads 151 or more, the timer counted down by the frame
+// step and set back to 600 at 0; and pad 1 or 2 Start / Cross: sound 0 and
+// state 6. Ours draws the same, in our own calls and order: the title in
+// title red in the level title card's font (overlay_title), the prompt
+// through the text call (D19F1 names Enter for the keyboard), and reads our
+// input (title_command): Enter, a click on the prompt or the pad.
+constexpr uint32_t press_blink=0x800d24d4, press_delay=0x800d24d8, press_card_state=0x800d1825;
+constexpr int press_blink_fields=600, press_shown_from=151, text_press_prompt=0xdd;
+bool press_ready() {
+    const uint8_t card=psx_mod_read_byte(press_card_state);
+    return card!=0 && card!=3 && (int16_t)psx_mod_read_half(press_delay)<=0;
+}
+void enter_press(bool fresh) {
+    page=Page::Press;cursor=0;
+    if(fresh) {psx_mod_write_half(fe_cursor,0);psx_mod_write_half(press_blink,(uint16_t)press_blink_fields);}
+}
+// Each frontend tick on the page (title_tick): the original's timers.
+void press_tick() {
+    const uint8_t card=psx_mod_read_byte(press_card_state);
+    if(card==0 || card==3) return;
+    const uint16_t step=psx_mod_read_half(fe_fields);
+    if((int16_t)psx_mod_read_half(press_delay)>0) {psx_mod_write_half(press_delay,(uint16_t)(psx_mod_read_half(press_delay)-step));return;}
+    const uint16_t t=(uint16_t)(psx_mod_read_half(press_blink)-step);
+    psx_mod_write_half(press_blink,(int16_t)t>0 ? t : (uint16_t)press_blink_fields);
+}
+bool overlay_title(const Geometry& geo,std::string text,int x,int y);
+std::string text_of(int id);
+void overlay_commit();
+bool show_headings();
+int heading_y(const Geometry& geo);
+void draw_press(Guest& g,const Geometry& geo) {
+    const int hy=heading_y(geo);
+    if(show_headings()) {
+        if(!overlay_title(geo,text_of(text_title1),geo.x0+geo.w/2,hy-title_heading_lift) ||
+           !overlay_title(geo,text_of(text_title2),geo.x0+geo.w/2,hy-title_heading_lift+main_title_gap))
+            {g.say_id(text_title1,0,hy,font_menu|centre);g.say_id(text_title2,0,hy+19,font_menu|centre);}
+    }
+    overlay_commit();
+    const int y=-geo.y0-(geo.h>>4)-60;
+    if(press_ready() && (int16_t)psx_mod_read_half(press_blink)>=press_shown_from) g.say_id(text_press_prompt,0,y,font_small|centre);
+    hot_id(g,0,text_press_prompt,0,y,font_small,15);   // D19Z: a click on the prompt
+}
 void enter_difficulty() {
     page=Page::Difficulty;
     if(psx_mod_read_word(diff_fresh)) {psx_mod_write_word(diff_fresh,0);psx_mod_write_half(diff_saved,psx_mod_read_half(diff_cursor));}
@@ -4390,6 +4632,14 @@ void step_level(int dir) {
 // One key on a title page: the original handler's response. Returns the sound.
 int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
     switch(page) {
+    case Page::Press:
+        // D20L: PRESS START's Start / Cross (Enter, a click, the pad): the
+        // original's sound 0 and state 6, our main menu (title_enter does
+        // state 6's work). Only once the prompt can show (press_ready).
+        if((cmd!=Cmd::Confirm && cmd!=Cmd::Pick) || !press_ready()) return -1;
+        if(cmd==Cmd::Pick) return -1;   // the pointer's row; its click confirms
+        enter_main();press_left_field=s_frame_count;
+        return 0;
     case Page::Main: {
         const int n=(int)list.size();
         const Act a=list[cursor].act;
@@ -4581,6 +4831,10 @@ void game_menu_tick(CPUState* cpu) {
     if(trace()) {static uint32_t n;if(n++<40) std::fprintf(stderr,"[TTK menu] tick pc=%08x mode %u enabled %d replay %d precise %d ls %d bail %d\n",
         cpu->pc,psx_mod_read_half(game_mode),enabled(),psx_mod_replay_active(),g_precise_mode,g_ls_mode,g_psx_call_bail);}
     if(!enabled() || psx_mod_replay_active() || g_precise_mode || g_ls_mode || g_psx_call_bail) return;
+    if(psx_mod_read_half(game_mode)!=1) {   // D20L: out of play, the toasts, fps block and game sounds are back
+        osd_quiet(0);
+        if(vista_mode.on) vista_mode_tick();
+    }
     if(handoff==Handoff::Armed) {
         // D19J: the original difficulty (8) or character (9) handler is about to
         // run: one Cross press on pad 1, nothing else new. It draws the page we
@@ -4824,6 +5078,7 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
                 host_osd_push_centered("SOFTWARE OPENGL: NO GPU DRIVER. THE GAME WILL RUN SLOWLY AND SOME SURFACES MAY DRAW WRONGLY. INSTALL YOUR GRAPHICS DRIVER.",8000);
             }
         }
+        if(page==Page::Press && pending_state<0) press_tick();   // D20L
         if(page==Page::Main && pending_state<0) {
             // State 7: back to PRESS START (state 4) after the idle time.
             if(title_activity) psx_mod_write_half(fe_timer,idle_fields);
@@ -4883,6 +5138,8 @@ void title_entry(CPUState* cpu) {
         split_return_main=false;enter_main();
     } else if(state==6 || state==7) {
         enter_main();
+    } else if(state==state_start || state==state_start+1) {
+        enter_press(state==state_start);   // D20L
     } else if(state==state_difficulty || state==state_character) {
         // A savestate saved on the original's pages: ours.
         if(state==state_character) enter_character();
@@ -5132,7 +5389,7 @@ int selection() {
     case Page::Difficulty: return (int16_t)psx_mod_read_half(diff_cursor);   // the original's own cursors
     case Page::TwoPlayer: return (int16_t)psx_mod_read_half(two_cursor);
     case Page::Options: case Page::Pause: case Page::Death: case Page::Ask: case Page::Keys:
-    case Page::Main: case Page::Load: case Page::Save: case Page::SoundTest: case Page::Episode: case Page::Multi: return cursor;
+    case Page::Main: case Page::Load: case Page::Save: case Page::SoundTest: case Page::Episode: case Page::Multi: case Page::Press: return cursor;
     default: return -1;
     }
 }
@@ -5155,6 +5412,7 @@ void draw_switch(Guest& g,const Geometry& geo) {
     case Page::Ask: draw_ask(g,geo);break;
     case Page::Options: if(screen<0) draw_options(g,geo); else draw_settings(g,geo);break;
     case Page::Main: draw_main(g,geo);break;
+    case Page::Press: draw_press(g,geo);break;
     case Page::Difficulty: draw_difficulty(g,geo);break;
     case Page::TwoPlayer: draw_two(g,geo);break;
     case Page::Character: draw_character(g,geo);break;
@@ -5192,7 +5450,7 @@ int layer_variant_row_ok(int r) {
     case Page::Pause: case Page::Death: case Page::Main: return r<(int)list.size();
     case Page::Difficulty: case Page::TwoPlayer: return r<4;
     case Page::Episode: return r<episode_count;
-    case Page::Multi: return r<1;
+    case Page::Multi: case Page::Press: return r<1;
     case Page::Load: case Page::Save: return r<SAVESTATE_SLOTS;
     case Page::Ask: case Page::SaveAsk: case Page::DeleteAsk: return r<=1;
     case Page::Keys: return r<key_row_count && key_rows[r].action>=0;
@@ -5270,15 +5528,20 @@ void layer_after_draw(CPUState* cpu,const Geometry& geo,LayerCapture& cap) {
     layer_publish(out,C.atlas);
 }
 void draw_page(CPUState* cpu,const MenuContext* c) {
-    if(!owned) {++skip_owned;skip_ra=cpu->gpr[31];layer_clear();return;}
-    if(!our_screen(c,psx_mod_read_half(c->sub))) {++skip_screen;skip_ra=cpu->gpr[31];layer_clear();return;}
-    if(c->mode==1 && !psx_mod_read_half(paused)) {layer_clear();return;} // only over the paused world
+    if(vista_end==VistaEnd::Open && psx_mod_read_half(game_mode)==1) return;   // D20L: drawn at the flip
+    // D20L: the page's host overlay (a title line, a thumbnail) goes with the
+    // layer, not 250 ms later (the pause title stayed a moment after Escape).
+    if(!owned) {++skip_owned;skip_ra=cpu->gpr[31];layer_clear();thumb_hide();return;}
+    if(!our_screen(c,psx_mod_read_half(c->sub))) {++skip_screen;skip_ra=cpu->gpr[31];layer_clear();thumb_hide();return;}
+    if(c->mode==1 && !psx_mod_read_half(paused)) {layer_clear();thumb_hide();return;} // only over the paused world
     const uint32_t image=psx_mod_read_word(image_counter);
     if(image==last_image && cpu->gpr[31]==last_draw_ra) {++skip_image;skip_ra=cpu->gpr[31];return;}
     ++drawn_calls;
     last_image=image;last_draw_ra=cpu->gpr[31];
     ttk_menu_drawn(); // D19B diagnostics
-    if(page!=Page::Load && page!=Page::LoadAsk && page!=Page::Save && page!=Page::SaveAsk && page!=Page::DeleteAsk) thumb_hide();
+    // (D20L: the pause, briefing, main and PRESS START pages commit their title lines.)
+    if(page!=Page::Load && page!=Page::LoadAsk && page!=Page::Save && page!=Page::SaveAsk && page!=Page::DeleteAsk &&
+       page!=Page::Pause && page!=Page::Brief && page!=Page::Main && page!=Page::Press) thumb_hide();
     busy=true;
     const bool layer=!layer_dev_off() && layer_presenter(); // D19Z8
     LayerCapture cap;
@@ -5321,8 +5584,6 @@ void stats_text_entry(CPUState* cpu) {
     if(!psx_mod_read_byte(end)) cpu->gpr[4]=end;
 }
 uint64_t stats_entries=0, stats_continues=0;   // diagnostic
-uint32_t end_thumb[SAVESTATE_THUMB_W*SAVESTATE_THUMB_H];
-bool end_thumb_ok=false;
 // Gameplay ends towards the statistics screen: keep the level's last image.
 void gameplay_exit_entry() {
     if(!enabled() || psx_mod_replay_active() || g_precise_mode || g_ls_mode || g_psx_call_bail) return;
@@ -5384,6 +5645,27 @@ void stats_flip(CPUState* cpu) {
     if(!stats_ours()) return;
     std::lock_guard<std::recursive_mutex> lock(mutex);
     savestate_check();
+    // D20L: the statistics were shown over the vista.
+    const VistaEnd handed=vista_end;
+    if(handed==VistaEnd::Continue || handed==VistaEnd::Save) {
+        vista_end_reset(true);++vista_handoffs;
+        if(handed==VistaEnd::Continue) {
+            // Passed at once, unseen (the black holds until the next level).
+            psx_mod_write_half(stats_result,0xffff);
+            level_end_vista(0);end_thumb_ok=false;
+            return;
+        }
+        // SAVE GAME: this page opens on SAVE GAME's list, its prompts at once,
+        // fading up from the black; the best time was recorded at the vista.
+        level_end_vista(0);
+        pause_thumb_ok=end_thumb_ok;
+        if(end_thumb_ok) std::memcpy(pause_thumb,end_thumb,sizeof pause_thumb);
+        end_thumb_ok=false;thumb_from_load=false;resume_load=false;stats_after_load=false;
+        stats_wait=0;stats_open=true;stats_continue=false;
+        owned=true;screen=-1;top=0;direct_open=false;++entries;++stats_entries;
+        open_save();
+        input_release_for_menu();
+    }
     if(!stats_open) {
         // The original's own wait on entry; none after a savestate load.
         stats_wait=stats_after_load ? 0 : stats_wait_fields;
@@ -5425,6 +5707,122 @@ void stats_flip(CPUState* cpu) {
     busy=false;
     ++draws;
     if(stats_open) psx_mod_write_half(stats_timer,stats_wait_fields);
+}
+
+// ---- D20L: the level end over a vista ----
+// CONTINUE or SAVE GAME on the vista page: cut to black and let the countdown
+// run out; stats_flip passes the original statistics or opens SAVE GAME.
+namespace {
+void vista_leave(VistaEnd how) {
+    vista_end=how;
+    level_end_vista(2);
+    stats_open=false;stats_continue=false;owned=false;page=Page::Options;thumb_hide();layer_clear();
+    if(how==VistaEnd::Save) sound(1);
+}
+}  // namespace
+// Each gameplay composition (game_menu_frame) while the vista page is up:
+// the page is drawn into the menu layer (the presenter draws it over every
+// present, redraws included); the game's own picture keeps no text.
+void vista_draw(CPUState* cpu) {
+    // After CONTINUE or SAVE GAME the countdown runs out into the statistics
+    // mode; in play on another level, that never came: undo the black.
+    if((vista_end==VistaEnd::Continue || vista_end==VistaEnd::Save) && psx_mod_read_half(game_mode)==1 &&
+       level()!=vista_level) {
+        std::lock_guard<std::recursive_mutex> lock(mutex);
+        vista_end_reset(true);level_end_vista(0);end_thumb_ok=false;++vista_aborts;
+        return;
+    }
+    if(vista_end!=VistaEnd::Open || psx_mod_read_half(game_mode)!=1) return;
+    std::lock_guard<std::recursive_mutex> lock(mutex);
+    savestate_check();
+    if(vista_end!=VistaEnd::Open) return;
+    // The held exit went away under the page (the console's level or goto
+    // started another level, a death): the page and the vista go with it.
+    if(level()!=vista_level || psx_mod_read_byte(exit_state)!=7) {
+        std::fprintf(stderr,"[TTK vista] the held exit ended under the page (level %d, exit state %u): closed\n",level(),psx_mod_read_byte(exit_state));
+        vista_end_reset(true);level_end_vista(0);end_thumb_ok=false;++vista_aborts;sound_fade_clear();
+        stats_open=false;stats_continue=false;owned=false;page=Page::Options;thumb_hide();layer_clear();
+        return;
+    }
+    const uint32_t image=psx_mod_read_word(image_counter);
+    if(image==vista_image) return;
+    vista_image=image;
+    {const uint64_t since=SDL_GetTicks()-vista_opened;stats_wait=since<vista_wait_ms ? int(vista_wait_ms-since) : 0;}
+    // Play reads no menu keys (the pause list's dispatch is not running):
+    // the page takes them here, as the title does during a blocking load.
+    input_menu_poll();
+    if(vista_end!=VistaEnd::Open) {busy=false;return;}
+    psx_mod_write_word(player+0x398,vista_time);   // TIME TAKEN stops at the exit
+    busy=true;
+    const Geometry geo=read_geometry();
+    LayerCapture cap;
+    cap.begin();
+    {
+        Guest g(cpu);
+        click_learn(g);
+        if(pending_sound>=0) {g.call(fn_sound,counted_sound((uint32_t)pending_sound),0,0,0);pending_sound=-1;}
+        hot_begin();
+        switch(page) {   // D20L: SAVE GAME over the vista too
+        case Page::Save: draw_load(g,geo,true);break;
+        case Page::SaveAsk: draw_save_ask(g,geo);break;
+        case Page::DeleteAsk: draw_delete_ask(g,geo);break;
+        default: thumb_hide();draw_stats(g,geo);break;
+        }
+        hot_end(geo.x0,geo.y0,geo.w,geo.h);
+    }
+    layer_after_draw(cpu,geo,cap);
+    if(stats_continue) {
+        {Guest g(cpu);g.call(fn_sound,counted_sound(1),0,0,0);}   // the original's Cross
+        ++stats_continues;
+        vista_leave(VistaEnd::Continue);
+    }
+    busy=false;
+    ++draws;++vista_draws;
+}
+void boss_bar_hide_now();   // below, with the boss bar
+// teleport.inc, each game frame of an exit's countdown (exit state 7, after
+// Duke's line): true while the countdown is to be held.
+bool vista_hold(int32_t left_ms) {
+    if(vista_end==VistaEnd::Open && vista_saving) return true;
+    if(vista_end==VistaEnd::Open) {
+        if(!psx_mod_read_half(god_flag)) psx_mod_write_half(god_flag,1);
+        // Duke waits out of the picture: the native idle countdown (player
+        // +0x240, 0x80053038) stays full, so no holster, fidget or knuckle
+        // crack (console_idle.inc keeps its own idle off meanwhile).
+        if(psx_mod_read_half(player+0x240)<3000) psx_mod_write_half(player+0x240,3000);
+        vista_unseen();
+        return true;
+    }
+    if(vista_end!=VistaEnd::None || left_ms>vista_hold_ms) return false;
+    if(!enabled() || psx_mod_replay_active() || g_precise_mode || g_ls_mode || g_psx_call_bail) return false;
+    if(psx_mod_read_half(game_mode)!=1 || psx_mod_read_word(players)!=1 || psx_mod_read_half(paused) || challenge()) return false;
+    ensure_init();
+    if(!authentic()) return false;
+    // The page is drawn by the presenter's menu layer, only.
+    if(layer_dev_off() || !layer_presenter()) return false;
+    VistaPose v;
+    if(!vista_spot_pick(level(),v)) return false;
+    std::lock_guard<std::recursive_mutex> lock(mutex);
+    savestate_check();
+    vista_set(v);
+    level_end_vista(1);
+    vista_god=psx_mod_read_half(god_flag);psx_mod_write_half(god_flag,1);
+    if(psx_mod_read_half(player+0x240)<3000) psx_mod_write_half(player+0x240,3000);
+    vista_unseen();
+    vista_time=psx_mod_read_word(player+0x398);
+    stats_best_update(true);
+    end_thumb_ok=savestate_grab_thumb(end_thumb)!=0;   // SAVE GAME's picture of play
+    stats_after_load=false;stats_open=true;stats_continue=false;stats_wait=1;vista_opened=SDL_GetTicks();
+    owned=true;page=Page::Stats;screen=-1;cursor=0;top=0;direct_open=false;++entries;++stats_entries;
+    vista_end=VistaEnd::Open;vista_image=0;vista_level=level();++vista_opens;
+    boss_bar_hide_now();
+    // D73: the level's sounds carry on a moment (an elevator still going
+    // down), then fade; the music plays on.
+    sound_fade_all(vista_sound_hold_ms,vista_sound_fade_ms);
+    input_release_for_menu();
+    std::fprintf(stderr,"[TTK vista] level end over the vista at %.0f %.0f %.0f %.1f %.1f room %d (level %d)\n",
+                 v.eye[0],v.eye[1],v.eye[2],v.yaw,v.pitch,v.room,level());
+    return true;
 }
 
 // ---- D19Z12: the game over screen is ours ----
@@ -5545,7 +5943,7 @@ void enforce_modern_settings() {
     const uint16_t w=psx_mod_read_half(settings_word);
     const uint16_t aim=want_auto_aim() ? (uint16_t)(w|auto_aim_bit) : (uint16_t)(w&~auto_aim_bit);
     const char* bars=ttk_live_env("DNTTK_STATUS_BARS");
-    const uint16_t wanted=bars && !std::strcmp(bars,"hidden") ? aim&~status_bars_bit : aim|status_bars_bit;
+    const uint16_t wanted=(bars && !std::strcmp(bars,"hidden")) || vista_end!=VistaEnd::None || vista_mode.on ? aim&~status_bars_bit : aim|status_bars_bit;   // D20L: no HUD over the vista
     if(wanted!=w) {psx_mod_write_half(settings_word,wanted);wrote=true;}
     if(wrote) ++enforced;
 }
@@ -5641,7 +6039,10 @@ void game_menu_frame(CPUState* cpu) {
     if(authentic()) {
         level_title_tick(); // D43
         enemy_extras_tick(); // D20I: before the stats read the total
+        vista_mode_tick();   // D20L vista mode
         level_stats_tick();
+        vista_draw(cpu);   // D20L
+        sound_fade_tick();   // D73
         fps_sync();
         enforce_modern_settings();apply_sound(cpu);
         {std::lock_guard<std::recursive_mutex> lock(mutex);hold_game_speed(cpu);}   // D19AD
@@ -5686,6 +6087,10 @@ void game_menu_frame(CPUState* cpu) {
         owned=false;screen=-1;thumb_hide();layer_clear();
         return;
     }
+    // D20L: the pause page's host overlay (its title line) leaves with the
+    // menu: once play resumes the pause dispatch no longer draws the page, so
+    // the overlay would linger until its 250 ms ran out.
+    if(c->mode==1 && !psx_mod_read_half(paused) && vista_end==VistaEnd::None && !stats_open) thumb_hide();
     if(c->mode==1) return; // D19I: drawn at the pause dispatch (game_menu_tick)
     ensure_init();
     if(!authentic()) return;
@@ -5792,7 +6197,7 @@ extern "C" int ttk_load_ui_present_ready() {
 
 extern "C" const char* ttk_game_menu_json() {
     using namespace ttk;
-    static char buffer[3072];
+    static char buffer[3584];
     unsigned long long cursor_live=0,cursor_event=0,cursor_moves=0;input_menu_cursor_counts(cursor_live,cursor_event,cursor_moves); // D19Z7
     uint64_t cs[4];menu_click_stats(cs); // D19AJ
     std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu,%llu],\"death_prompt\":\"%s\",\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"start_exit_drops\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"menu_sounds\":[%llu,%llu],\"click\":[%llu,%llu,%llu,%llu,%llu,%llu],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u],\"sound_test\":[%d,%d,%d,%d,%llu,%llu,%d]}",
@@ -5807,6 +6212,13 @@ extern "C" const char* ttk_game_menu_json() {
         layer_asks ? (unsigned long long)(layer_ask_ticks*1000000ull/SDL_GetPerformanceFrequency()/layer_asks*1000ull) : 0ull,
         (unsigned long long)layer_misses,(unsigned long long)layer_resets,layer_miss_want,layer_miss_count,
         (int)test_sounds.size(),test_sort,test_playing>=0 ? (int)test_sounds[test_playing].id : -1,test_sound_live()?1:0,(unsigned long long)test_plays,(unsigned long long)test_stops,(int)test_items.size()); // D19AI
+    // D20L lab (level_end_lab.py): the level-end page's state.
+    const int used=(int)std::strlen(buffer);
+    if(used>1 && used<(int)sizeof buffer-400)
+        std::snprintf(buffer+used-1,sizeof buffer-used+1,",\"vista_lab\":{\"end\":%d,\"page\":%d,\"cursor\":%d,\"stats_open\":%d,\"wait_ms\":%d,\"opens\":%llu,\"aborts\":%llu,\"saving\":%d,\"god\":%u,\"god_before\":%u,\"unseen\":%d,\"bar_seen\":%u,\"bar_hidden\":%u,\"bar_odd\":%u,\"since_ms\":%llu}}",
+            (int)vista_end,(int)page,cursor,stats_open?1:0,stats_wait,(unsigned long long)vista_opens,(unsigned long long)vista_aborts,vista_saving?1:0,
+            psx_mod_read_half(god_flag),vista_god,(int16_t)psx_mod_read_half(player+duke_unseen),boss_bar_seen,boss_bar_hidden,boss_bar_odd,
+            (unsigned long long)(vista_end==VistaEnd::Open?SDL_GetTicks()-vista_opened:0));
     return buffer;
 }
 
@@ -5878,8 +6290,10 @@ extern "C" int ttk_menu_layer_quads(const float** quads,const uint32_t** atlas,i
 // From the presenter thread.
 static constexpr int title_cap_w=1024,title_cap_h=48;
 static uint32_t title_out[title_cap_w*title_cap_h];
+namespace ttk {bool vista_mode_quiet() {return vista_mode_flag.load(std::memory_order_relaxed);}}
 extern "C" int ttk_level_title_image(const uint32_t** pixels,int* width,int* height,int* screen_width) {
     using namespace ttk;
+    if(vista_mode_quiet()) {*pixels=nullptr;*width=*height=0;return 0;}   // D20L vista mode
     constexpr int cap_w=title_cap_w,cap_h=title_cap_h;
     static uint32_t base[cap_w*cap_h];
     uint32_t* const out=title_out;
@@ -5929,6 +6343,7 @@ extern "C" int ttk_level_stats_image(const uint32_t** pixels,int* width,int* hei
     using namespace ttk;
     static uint32_t drawn=~0u;static int h=0,shown_hud=1;
     *pixels=nullptr;*width=*height=0;*hud=1;
+    if(vista_mode_quiet()) return 0;   // D20L vista mode
     StatsLine lines[3];uint32_t serial;
     {
         std::lock_guard<std::mutex> lock(stats_mutex);
@@ -6000,6 +6415,7 @@ bool game_menu_saved(int slot) {
         savestate_write_thumb(slot,pause_thumb);
     // D20B: a save on the statistics screen gets the picture of the level's end.
     else if(pause_thumb_ok && stats_open && psx_mod_read_half(game_mode)==2) savestate_write_thumb(slot,pause_thumb);
+    else if(pause_thumb_ok && stats_open && vista_end==VistaEnd::Open) savestate_write_thumb(slot,pause_thumb);   // D20L
     const bool ours=saving && slot==save_slot;
     if(ours) save_written=true;
     quick_slot=slot; // D20: any save
@@ -6050,7 +6466,84 @@ void card_text_entry(CPUState* cpu) {
 }
 }
 
+namespace ttk {
+// D20L (third playtest): the boss levels' health bar stayed under the level-end
+// page. The composition 0x80026164 draws it for one player in levels 27-30
+// while the boss (*(*0x800de720 + 4)) lives, through 0x8002bc18: first the
+// packet at 0x800be518 (returning to 0x80026ac0; two words, then a dark
+// semi-transparent F4 box, corners +0x10 +0x14 +0x18 +0x1c), then the red G4
+// fill at 0x800be538 (return 0x80026bb0; corners +8 +0x10 +0x18 +0x20, its
+// tag linked to the box; its right X rewritten each frame from the boss's
+// health +0x32 over its type's). The game links these packets themselves into
+// the frame's list, so they are changed in place, never copied (a copy in mod
+// memory cut the GPU list at THE REAPER's real kill: lines across the screen,
+// 2 game frames a second): while the page is up both get no height (the
+// bottom corners on the top row); once it is gone, the executable's rows
+// come back (box 0x46/0x52, fill 0x49/0x4f). A bar seen with no height and
+// the page down (a savestate taken under it) is restored the same way.
+struct BossBarRows {uint32_t packet,ret,top[2],bottom[2];int16_t row_top,row_bottom;};
+constexpr BossBarRows boss_bar_rows[2]={
+    {0x800be518u,0x80026ac0u,{0x12u,0x16u},{0x1au,0x1eu},0x46,0x52},
+    {0x800be538u,0x80026bb0u,{0x0au,0x12u},{0x1au,0x22u},0x49,0x4f}};
+// Redraws (the 180 Hz in-betweens) replay the composition from the guest
+// memory captured at its entry, in worker processes whose host state is
+// older: they leave the rows as captured (fourth playtest: the hook there
+// read the page as closed and put the bar back, two images in three). The
+// rows are flattened the moment the page opens, so every capture after it
+// has them so.
+// Any rows (fourth playtest: the bar still showed on WING'ED DEATH and MOLOCH
+// for the player, never in the lab): flattened onto its top row whatever
+// they are, the bottom row kept (host, and the executable's own values as the
+// fallback after a load), put back once the page is gone. Each page logs the
+// draws it saw and any rows not the executable's.
+struct BossBarKept {bool flat=false;int16_t bottom[2]{};};
+BossBarKept boss_bar_kept[2];
+bool boss_bar_flatten(const BossBarRows& b,bool hide) {
+    BossBarKept& k=boss_bar_kept[&b-boss_bar_rows];
+    auto row=[&](uint32_t o){return (int16_t)psx_mod_read_half(b.packet+o);};
+    const int16_t t0=row(b.top[0]),t1=row(b.top[1]),b0=row(b.bottom[0]),b1=row(b.bottom[1]);
+    if(t0!=t1) return false;   // not a bar (its top corners share a row)
+    if(hide) {
+        ++boss_bar_seen;
+        if((t0!=b.row_top || b0!=b.row_bottom) && !(b0==t0 && b1==t0) && boss_bar_odd++<4)
+            std::fprintf(stderr,"[TTK vista] boss bar %08x rows %d/%d %d/%d (not the executable's %d/%d): flattened\n",b.packet,t0,t1,b0,b1,b.row_top,b.row_bottom);
+        if(b0!=t0 || b1!=t0) {
+            k.flat=true;k.bottom[0]=b0;k.bottom[1]=b1;
+            psx_mod_write_half(b.packet+b.bottom[0],(uint16_t)t0);psx_mod_write_half(b.packet+b.bottom[1],(uint16_t)t0);
+        }
+        ++boss_bar_hidden;
+        static uint64_t logged_open=~0ull;
+        if(logged_open!=(uint64_t)vista_opens) {
+            logged_open=(uint64_t)vista_opens;
+            std::fprintf(stderr,"[TTK vista] boss bar %08x hidden under the page (rows %d..%d)\n",b.packet,t0,k.flat?k.bottom[0]:b0);
+        }
+        return true;
+    }
+    if(b0==t0 && b1==t0) {   // left flat: put the bottom row back
+        const int16_t r0=k.flat?k.bottom[0]:int16_t(t0+(b.row_bottom-b.row_top)),r1=k.flat?k.bottom[1]:int16_t(t0+(b.row_bottom-b.row_top));
+        psx_mod_write_half(b.packet+b.bottom[0],(uint16_t)r0);psx_mod_write_half(b.packet+b.bottom[1],(uint16_t)r1);
+    }
+    k.flat=false;
+    return true;
+}
+void boss_bar_hide_now() {
+    const uint32_t lv=psx_mod_read_word(0x800be570u);
+    if(lv<27 || lv>30) return;
+    for(const BossBarRows& b:boss_bar_rows) boss_bar_flatten(b,true);
+}
+void boss_bar_entry(CPUState* cpu) {
+    static const bool replays_too=[]{const char* t=std::getenv("DNTTK_BOSS_BAR_REPLAY");return t && !std::strcmp(t,"1");}();   // developer A/B: the old rule
+    if(psx_mod_replay_active() && !replays_too) return;
+    const uint32_t ra=cpu->gpr[31],prim=cpu->gpr[5];
+    for(const BossBarRows& b:boss_bar_rows) {
+        if(ra!=b.ret || prim!=b.packet) continue;
+        boss_bar_flatten(b,input_modernized() && (level_end_vista_on() || vista_mode_flag.load()));
+        return;
+    }
+}
+}
 TTK_REGISTER(register_ttk_game_menu, TTK_RANK_GAME_MENU) {
+    psx_mod_register_function_entry_plugin("ttk.game.menu",0x8002bc18u,[](CPUState* cpu,uint32_t){ttk::boss_bar_entry(cpu);});
     ttk::input_set_menu_handler(ttk::game_menu_input);
     ttk::input_set_quick_handler(ttk::game_menu_quick);
     // Each context's tick, just before its screen dispatch: the frontend's

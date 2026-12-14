@@ -23,6 +23,7 @@
 // turns it off.
 #include "teleport_pads.h"   // D36P
 #include "sky_borrow.h"
+#include "live_env.h"
 #include "near_clip.h"   // D17BW: the VRAM snapshot
 #include "ttk_register.h"
 #include "security_monitor.h"
@@ -547,6 +548,19 @@ struct Pack {
 // KILL's (user 2026-11-26: borrow a modern sky).
 struct Restored {uint32_t level;int set;};
 constexpr Restored restored_skies[]={{4,0},{13,1}};
+// D17CE: boss arenas that load no sky of their own (black above the walls)
+// are lent one, drawn whenever the game draws its sky (user decision
+// 2026-12-13: the Los Angeles sky, TIME TO KILL's set, for THE REAPER and
+// MOLOCH THE GATEKEEPER; WING'ED DEATH has its own). The other candidate, the
+// Old West sky (DUKE HILL's set 0), stays one switch away for an A/B look:
+// DNTTK_BOSS_SKY=west (la, the default; off: black as the original).
+constexpr Restored lent_skies[]={{27,1},{29,1}};
+int lent_sky_set(int planned) {
+    const char* v=ttk_live_env("DNTTK_BOSS_SKY");
+    if(v && !std::strcmp(v,"west")) return 0;
+    if(v && !std::strcmp(v,"off")) return -1;
+    return planned;
+}
 Pack pack;
 std::once_flag pack_once;
 
@@ -771,6 +785,8 @@ void hook(CPUState* cpu,uint32_t address) {
         static SkyRenderIdentity identity;
         const bool common=enabled() && input_modernized() && psx_mod_read_word(players)==1 && pack_ok();
         if(restore>=0 && !(common && (restore==0 || pack.modern_ok) && own_bands_unresolved())) restore=-1;
+        if(restore<0 && !painted && common) for(const auto& r:lent_skies)
+            if(r.level==level && !own_sky()) {const int set=lent_sky_set(r.set);if(set==0 || (set==1 && pack.modern_ok)) restore=set;}
         sky_borrow_ready=((painted && common && !own_sky()) || restore>=0) && allocate() &&
             identity.valid(input_host_frame(),g_dirty_ram_code_gen,g_psx_ram);
         sky_borrow_always.store(sky_borrow_ready && restore>=0,std::memory_order_relaxed);

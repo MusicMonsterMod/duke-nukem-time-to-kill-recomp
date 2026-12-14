@@ -206,6 +206,12 @@ bool teleport_flash_live(float rgbw[4]);
 // flare follows SCREEN FLASHES; the slip itself is not a flash.
 bool level_end_live(float rgbw[4]);
 int level_end_shear(float off[32]);
+// D20L: the level-end vista behind our statistics page. 1: fade up out of the
+// slip's black onto the live level; 2: black,
+// from CONTINUE until the original statistics have run unseen; 0: off (with 2
+// ended, the statistics' own fade, for SAVE GAME's page).
+void level_end_vista(int phase);
+bool level_end_vista_on();   // phase 1 or 2: no other tint or look over the picture
 // Diagnostic: steps started and the last phase ("idle", "depart", ...).
 const char* teleport_flash_json();
 }

@@ -205,6 +205,9 @@ static bool idle_hold_watching() {
 static bool live_is(const char* name,const char* value) {const char* v=ttk_live_env(name);return v && !std::strcmp(v,value);}
 bool duke_talk_muted() {return input_modernized() && live_is("DNTTK_DUKE_TALK","off");}
 static IdleMode idle_mode(const InputFrame& f) {
+    // D20L: behind the level-end vista Duke waits out of the picture: no
+    // fidgets, knuckle cracks, holster or idle lines.
+    if(ttk::vista_active()) return IdleMode::Off;
     IdleMode m=live_is("DNTTK_IDLE_ANIMATIONS","off")?IdleMode::Off:live_is("DNTTK_IDLE_ANIMATIONS","voice")?IdleMode::Voice:IdleMode::Full;
     if(m==IdleMode::Full && f.first_person) m=IdleMode::FirstPerson; // the global VIEW: FIRST PERSON (D53G)
     if(m==IdleMode::Voice && duke_talk_muted()) m=IdleMode::Off;

@@ -211,8 +211,9 @@ void list(void (*say)(const char*)) {
         // entries) and cells are padded for wider columns. A line of one space
         // draws as a blank row (an empty one has no height) and, untabbed,
         // does not split a tabbed block (host_osd.c).
-        say(here ? "Levels: type level e1l4; level e1c1 for a challenge stage (* is this level)"
-                 : "Levels: type level e1l4; level e1c1 for a challenge stage");
+        // goto list is the same levels by internal index (goto takes those).
+        say(here ? "Levels: type level e1l4; level e1c1 for a challenge stage (* is this level; by index: goto list)"
+                 : "Levels: type level e1l4; level e1c1 for a challenge stage (by index: goto list)");
         for(size_t e=0;e<o->episodes.size();++e) {
             const std::vector<int>& ep=o->episodes[e];
             std::vector<std::string> cells;

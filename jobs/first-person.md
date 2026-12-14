@@ -2532,6 +2532,16 @@ Done. The Energy Weapon's motion limit (round 3) is a safety net: the user
 saw the same face vanish in its idle gestures and asked for a real fix,
 filed as [D36O](#d36o---first-person-weapon-model-repair).
 
+### D36N1 - Jetpack weapon motion and wrist shake
+
+**Status: Todo (filed 2026-12-13).** Dependencies: D36N.
+
+The user reported, while flying the jetpack in first person, the wrist
+shaking (as it once did on the ground, fixed there) and the weapon sway
+completely still. Use D36N's ground motion layer in flight, or a jetpack
+variant of it (hover drift, thrust kick), and find the shake's source the way
+the ground fix did (read the D36 audit, note 257, first).
+
 ### D36O - First-person weapon model repair
 
 **Status: Done, user-accepted 2026-11-28; requested 2026-11-28 at the D36N

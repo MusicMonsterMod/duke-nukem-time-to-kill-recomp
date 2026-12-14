@@ -36,4 +36,7 @@ void game_menu_frame(CPUState* cpu);
 enum class Quick;
 enum class QuickResult;
 QuickResult game_menu_quick(Quick q);
+// D20L: each game frame of a level exit's countdown (teleport.inc): true while
+// it is held for the level end over a vista (left_ms: the countdown's rest).
+bool vista_hold(int32_t left_ms);
 }

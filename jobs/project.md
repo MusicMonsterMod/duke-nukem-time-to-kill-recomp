@@ -2989,3 +2989,35 @@ events); the player's crouch with Ctrl and C held is the test.
 
 Work log, 2026-12-09. The user confirmed that crouching with Ctrl and C no
 longer cuts the music. User accepted. Done.
+
+### D73 - Sound fades: a general fade-out for game sounds
+
+**Status: Done (user-accepted 2026-12-14). Dependencies: none; first user D20L.**
+
+A way to fade game sounds out gracefully instead of cutting them, usable by
+any feature and by level design (an elevator's crank once it arrives, a
+machine whose job is done). Asked for during the D20L playtest, where an
+elevator's crank kept looping under the level-end screen: it should carry on
+a few seconds, as if the elevator were still going down, then fade.
+
+Built (`recomp/src/ttk/sound_fade.inc`, Modernized): the fade drives the
+volume the game's sound update ramps each playing sound to (the sound list
+`0x800da5b8`, `+0x6a`; note 473), in game time, from each sound's own level
+to silence, and holds it there. `sound_fade_all(delay, length)` takes every
+sound, playing and new, until the next level or a clear; `sound_fade_id(id,
+length)` takes the sounds of one id playing now. Music and Duke's spoken
+lines are not in that list and never fade. Console: `sfx list` (the playing
+sounds with their ids, for finding one), `sfx fade all|ID [MS]`, `sfx fade
+off`. The level end over a vista uses it: 2 s, then a 3 s fade. Checked
+offscreen on HOLY TERROR's level end (sound volumes sampled: full until 2 s,
+silent by 5.5 s).
+
+**Next:** a level-design hook (a level's script or atlas entry naming the
+sound and the moment), once custom level work (D36R) needs it.
+
+**Acceptance:** the level-end fade sounds right to the user; `sfx fade`
+fades a chosen sound in play.
+
+Work log 2026-12-13 (second D20L playtest): the level end's fade now starts
+as the page opens and runs 2.5 s (no 2 s hold), so DUKE HILL's lift
+machinery fades with the screen.

@@ -1,0 +1,66 @@
+# D20L vista spots: the level-end screen's camera shots, as Quake's intermission
+# points (documentation/645-d20l-level-end-vistas.md). One is picked at random per finish;
+# a level without any keeps the black statistics screen. Framed and previewed with
+# the console's `vista` (vista spot N).
+# level  x  y  z  yaw  pitch  room   (yaw: compass degrees as goto, 0 = +Z, 90 = +X;
+#                                     pitch: degrees, positive looks down; y is down)
+
+# TIME TO KILL (level 0)
+0     -4608 -11316    5632   62.0  22.0    1   # city street at night
+0    -15872  -7344   87552  152.0  12.7   63   # the subway platform
+
+# DUKE HILL (level 1)
+1     19844  -1700  -11776  270.0  20.0   12   # the main street
+1      3584  -2100  -20992   62.0  22.0   18   # the square with the wagon
+
+# MINER 69ER (level 2)
+2    -24820   7411  -11467   62.5  34.6   42   # down into the mine workings (second playtest pick)
+2     38400    200   31232   76.0  15.0    0   # the torch-lit cave
+
+# GOLD AND GUNS (level 3)
+3     19968   -700     512  236.0   9.0    1   # the open mine under the sky
+3     58880   3532  -15872  239.0  22.0   49   # the lava run
+
+# OBEY OR DIE (level 5)
+5     -4670 -14618   15092  132.2  15.5    0   # over the night streets (second playtest pick)
+5    -26112 -11316    4608  284.0  22.0   23   # the warehouse
+
+# FAMILY JEWELS (level 6)
+6     -3072   1000   15360  300.0  17.0    8   # the castle courtyard, the sheep at the far end (lower: wall tops out of sight)
+6     13818   1454   16134   61.3  20.2   16   # the courtyard roofs and keep (the fifth playtest's line: lower, nearer)
+
+# RESISTANCE IS FEUDAL (level 7)
+7     48764  20828   25088   90.0  20.0   11   # the lava hall
+7     92672  21000   62200  180.0  10.0   23   # the cistern
+
+# HOLY TERROR (level 8)
+8    -30208  -2100    1536  166.0  22.0   19   # the library
+8    -90624  -2272   -5632  288.4  24.0   43   # the chapel and its rose window
+
+# PIG FACTORY (level 9)
+9     56901 -11392   42413  221.6  30.0   24   # the atrium (the great shaft), from inside its top corner
+9     55808  -7220   35328  306.2  14.0   24   # the machine shaft
+
+# HOG HEAVEN (level 10)
+10   -54784  -2134  -29184  161.6  24.0   18   # the baths
+10    -4105  -3669   -4472  231.6  14.7    4   # the courtyard (fourth playtest pick; the town spot showed wall tops never drawn)
+
+# LET THE GAMES BEGIN (level 11)
+11    18944  -2100  -79360  284.0  22.0   22   # the arena
+11    76288  -1718  -72192  161.6  24.0   33   # the lava pit and gold shields
+
+# BLOOD BATHS (level 12)
+12    -2560   3000    -512  175.6  26.0    6   # the golden altar room
+12   -17920   4669    9728  284.0  21.3    3   # the temple hall
+
+# THE REAPER (level 27, E1L5)
+27   -14000  -1500       0   90.0  18.0    0   # the arena from the west side
+27        0  -1500  -14000    0.0  18.0    1   # the arena from the south side
+
+# WING'ED DEATH (level 28, E2L5)
+28  -100000  -2500  -14848   90.0  12.0    0   # the court from the west end
+28   -73000  -2500  -14848  270.0  12.0    2   # the court from the east end
+
+# MOLOCH THE GATEKEEPER (level 29, E3L5)
+29     9000  -3100   10000  225.0  20.0    6   # the hall, corner to corner, under its roof
+29        0  -3250  -14000    0.0  22.0    6   # the pad between the pillars, under the roof

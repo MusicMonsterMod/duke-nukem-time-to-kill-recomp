@@ -1,6 +1,7 @@
 #include "tight_camera.h"
 #include "ttk_register.h"
 #include "dirty_ram_interp.h"
+#include <sstream>
 #include <cstdarg>
 #include <ctime>
 #include <deque>
@@ -42,6 +43,8 @@
 #include "console_syntax.h"
 #include "prop_lights.h"
 #include "sky_borrow.h"
+#include "vista_camera.h"
+#include "game_menu.h"   // D20L: vista_hold
 #include "duke_flicker.h"
 #include "prop_state.h"
 #include "screen_flash.h"
@@ -1296,6 +1299,7 @@ static bool crystal_holder_usable(CPUState* cpu,uint32_t handler,uint32_t object
 #include "shortcuts.inc"
 #include "steroids.inc"
 #include "steroids_beat.inc"
+#include "sound_fade.inc"   // D73
 #include "console_idle.inc"
 #include "run_click.inc"
 #include "pickup_select.inc"
@@ -1327,7 +1331,7 @@ static bool crystal_holder_usable(CPUState* cpu,uint32_t handler,uint32_t object
 #include "weapon_pose_guard.inc"
 #include "widescreen.inc"
 #include "gadget_hud.inc"
-#include "challenge_timer.inc"   // D20M
+#include "challenge_timer.inc"   // D73
 #include "ammo_hud.inc"
 #include "dynamic_lights.inc"
 #include "teleport.inc"   // D36P
@@ -2991,7 +2995,7 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800996f4,[](CPUState* cpu,uint32_t){ttk::teleport_beam_update(cpu);});
     ttk::crowd_bound_register();   // D17BF8A developer cost bound
     ttk::doom_sight_register();    // D17BF8C Doom sight (horde mode only)
-    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80099530,[](CPUState* cpu,uint32_t){ttk::cast_tick(cpu);ttk::reach_tick(cpu);ttk::sleeping_update(cpu);ttk::far_probe(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80099530,[](CPUState* cpu,uint32_t){ttk::vista_spawner_center(cpu);ttk::cast_tick(cpu);ttk::reach_tick(cpu);ttk::sleeping_update(cpu);ttk::far_probe(cpu);});
     // D17BF2/D17BF1: Duke's projectiles before each sweep (round range, far wakes).
     psx_mod_register_function_entry_plugin("ttk.far.hits",0x8006dd2c,[](CPUState* cpu,uint32_t){ttk::far_hits_sweep(cpu);});
     // D17BF3: the spawner setup at level load (more enemy slots).
@@ -3041,7 +3045,7 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     psx_mod_register_function_entry_plugin("ttk.far.hits",0x800a9bf8,[](CPUState* cpu,uint32_t){ttk::far_area_entry(cpu,true);});
     psx_mod_register_function_entry_plugin("ttk.far.hits",0x800a9ee0,[](CPUState* cpu,uint32_t){ttk::far_area_entry(cpu,false);});
     // D08A8: the composition's call after the status bar when 0x8001fc44 is skipped.
-    // D20M: the challenge countdown (its text call; the box follows it).
+    // D73: the challenge countdown (its text call; the box follows it).
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8008b454,[](CPUState* cpu,uint32_t a){ttk::challenge_timer_entry(cpu,a);});
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8002e850,[](CPUState* cpu,uint32_t){ttk::steroids_damage_restore();if(cpu->gpr[31]==0x800265d4u){ttk::steroids_hud_restore();ttk::widescreen_hud_restore();ttk::flash_dead_frame();ttk::teleport_frame();}});
     // D35I: authenticated wall motion before the native climb dispatcher.

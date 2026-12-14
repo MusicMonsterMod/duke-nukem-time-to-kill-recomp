@@ -147,7 +147,11 @@ static void teleport_pads_frame() {
         if(o<0x80010000u || o>0x801fff00u || (o&3) || psx_mod_read_half(o+0x2c)!=teleport_pad_type) {tp_pad_obj[i]=0;continue;}
         const bool usable=teleport_pad_usable(o);
         if(tp_pad_obj[i]!=o) {tp_pad_obj[i]=o;tp_pad_base[i]=psx_mod_read_byte(o+0x1b);tp_pad_was[i]=usable;}
-        if(usable && !tp_pad_was[i]) teleport_pad_flare_start(o,ms);
+        // D20L (fourth playtest): the page shows the pads as in play
+        // (teleport_pad_usable), so as it opened every pad turned usable again
+        // after the countdown's dark and flared at once (MOLOCH, BLOOD BATHS):
+        // no unlock flare under the page.
+        if(usable && !tp_pad_was[i] && !level_end_vista_on()) teleport_pad_flare_start(o,ms);
         tp_pad_was[i]=usable;
         // Usable: the level's value (the frame's pulse is added at the
         // draw, on the disc's clock); not usable: near dark.
@@ -192,6 +196,13 @@ static void teleport_frame() {
         else if(tp_line_free && psx_mod_read_byte(player+0x15)==5) psx_mod_write_byte(player+0x15,2);   // keep control
         else if((int32_t)psx_mod_read_word(tp_exit_timer)<2000) psx_mod_write_word(tp_exit_timer,2000);   // hold the countdown
     } else if(s!=7) {if(tp_line_free)input_plant_feet(false);tp_line_wait=false;tp_line_free=false;}
+    // D20L: the level end over a vista holds the countdown near its end
+    // (game_menu.cpp) until CONTINUE or SAVE GAME.
+    if(s==7 && !tp_line_wait) {
+        constexpr int32_t held_ms=200;
+        const int32_t left=(int32_t)psx_mod_read_word(tp_exit_timer);
+        if(vista_hold(left) && left<held_ms) psx_mod_write_word(tp_exit_timer,(uint32_t)held_ms);
+    }
     tp_last_exit_state=s;
 }
 // pivot() (modern_controls.cpp): during a portal exit the game looks at its

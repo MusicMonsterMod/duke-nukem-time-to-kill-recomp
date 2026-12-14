@@ -121,6 +121,13 @@ bool jetpack_input_ready();
    controls with the original burst physics (no host hover/descent). */
 bool jetpack_classic_input_ready();
 bool player_identity_ready();
+/* D73 sound fades (sound_fade.inc): every game sound (playing and new) after
+   delay ms over length ms, held until cleared or the next level; or the
+   sounds of one id playing now. Music and Duke's lines never fade. */
+void sound_fade_all(double delay_ms,double length_ms);
+void sound_fade_id(uint32_t id,double length_ms);
+void sound_fade_clear(bool restore_voices=false);
+void sound_fade_tick();   // each gameplay composition (game_menu_frame)
 /* D08T/D08T1 pushable objects (push.inc). Grab 119..121 on an object flagged
    0x08000000 is live; Duke touches one on normal ground; settled holstered idle 63. */
 bool push_grab_ready();

@@ -318,6 +318,9 @@ take effect when it comes back. Over the spinning logo the menu responds as
 quickly as over the demo. Holding a key repeats as before. The intro movie
 and Vanilla are unchanged.
 
+The ending movies after the last boss (and the credits) skip with **Enter**,
+a click or **Escape** (Modernized, D22M).
+
 Loading screens (the spinning radiation logo) are smooth as well: above 60 the
 logo turns evenly at your frame rate instead of stepping 10 times a second
 (between demo scenes) or 30 times a second (level loads). Loading takes
@@ -1073,6 +1076,24 @@ on a teleporter flares blue-white first and the slip breaks the flash
 apart; levels that end on an area (walking into the exit of FAMILY JEWELS
 or MINER 69ER, the other exit rooms, a boss killed away from a pad) slip at
 once. The flare follows SCREEN FLASHES; the slip itself is not a flash.
+In Modernized the statistics then come up over the level itself, as Quake's
+intermission does (D20L): the picture fades up out of the slip's black onto
+one of the level's chosen camera spots, high over a street, a courtyard or a
+hall, picked at random each time (boss levels included). The level keeps
+running behind the statistics around the shot, drawn as in play: the enemies
+there are awake, walk and animate, and none of them sees Duke, so none
+fights on; the camera drifts slightly. The level's sounds (a lift still
+running included) fade out over 2.5 s as the screen comes up; the music
+plays on. Duke is out of the picture and nothing can hurt him; his idle
+animations wait; the HUD, the crosshair and a boss's health bar are hidden;
+teleporter pads keep their glow (no flare). CONTINUE and SAVE GAME are there
+at once (keys and clicks count after 0.4 s, so a button still held from the
+exit cannot skip the screen). The picture keeps your widescreen, 21:9
+included. CONTINUE cuts to black and on to the next level; SAVE GAME opens
+SAVE GAME over the same live shot, and Escape comes back to the statistics.
+Loading a save made there brings you back to this screen. Levels without chosen spots and the
+challenge stages keep the black statistics screen; Vanilla keeps the
+original.
 If Duke is in the middle of a line when the level ends, the level keeps
 running until he finishes (up to 4 s), then the slip; meanwhile you can
 look around and shoot, but Duke stays where he stands (on a teleporter the
@@ -2604,16 +2625,19 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
   Slots saved before level names were recorded read SAVED GAME. Memory card
   saves are no longer offered here in Modernized; Vanilla
   (`run.py --vanilla`) keeps the original memory card LOAD GAME.
-- **Statistics screen** (after each level, one player): the original screen's
-  look, with more lines: the level name and DIFFICULTY, then ENEMIES KILLED,
+- **Statistics screen** (after each level, one player): over the finished
+  level (D20L, see the time slip above), with the level name in title red,
+  the same lettering as the name shown when a level starts (the pause and
+  briefing pages, the main menu and PRESS START use it for their titles too),
+  then DIFFICULTY, then ENEMIES KILLED,
   TIME TAKEN, BEST TIME, SECRETS FOUND, MISSION ITEMS
   (found or used, on levels that have them), CHALLENGE FOUND and HEALTH /
   ARMOR (COMPLETED or FAILED after a challenge stage). BEST TIME is your
   fastest finish of that level on that difficulty; a faster one reads NEW
   BEST! and is kept in `ttk-best-times.txt` beside your savestates (never on
   the memory card). Loading a savestate onto this screen shows the stored
-  best without recording again. After the original's short wait (about a
-  second) a list appears under the lines: CONTINUE goes on to the next level,
+  best without recording again. After a short wait (2 s over the level;
+  about a second on the black screen) a list appears under the lines: CONTINUE goes on to the next level,
   SAVE GAME opens SAVE GAME (a savestate slot, not the memory card). Up /
   Down (or the pointer) choose, Enter (X) confirms; V is a shortcut for
   SAVE GAME. A save there returns to
@@ -3178,6 +3202,34 @@ example `option security_monitors ttk` or `option glows off`.
 sound at Duke, `id` = bank * 0x1000 + index (for example `sfx 0x1012`, a low
 thump; `sfx 0x100f`, the pickup sound). Bank 1 (`0x1000` to
 `0x101d`) is Duke's own and is loaded in every level tried.
+`sfx list` lists the sounds playing now with their ids; `sfx fade all [MS]`
+or `sfx fade <id> [MS]` fades them out gracefully (D73, default 2000 ms),
+`sfx fade off` ends the fades.
+
+**Vista mode.** `vista here` turns Duke's view into a free camera you can
+place anywhere (`vista up 300`, `vista forward 500`, `vista turn 30`,
+`vista pitch 15`, or `vista at X Y Z YAW PITCH`; `vista help` lists them),
+for watching a scene or recording it as a backdrop. While it is on, nothing
+is drawn over the picture: no HUD, level stats, crosshair, weapon, messages
+or FPS block. The game's sounds fade out and stay out (a jetpack's hum too,
+whatever Duke does meanwhile) while the music plays on, and no enemy sees Duke. `vista off` gives everything back;
+a bare `vista` prints the pose as a `vista at` line to keep. Fly the
+jetpack to a spot, open the console and type `vista here` to frame it from
+there.
+
+**goto end (developer).** `goto end` stands Duke beside the level's exit,
+facing it: a curated spot where one exists, otherwise the exit found in the
+level's own code (outside an exit room, beside an exit pad, or at an exit
+switch: walk to it and press E). On a level that ends when every enemy is
+down (the bosses) it ends the level at once.
+
+Ending a level by hand, where `goto end` alone is not enough (until a
+`dnunlock` exists):
+
+- **DUKE HILL:** `goto end`, step forward and pull the lever closest to you.
+- **PIG FACTORY:** `goto room 40` and turn the wheel in that room; `goto
+  room 29` and press the button a few steps in front of you; `goto room 61`
+  and step into the portal.
 
 **I** toggles the Modernized crosshair on/off (EDuke-style). The original TTK
 weapons/inventory screen stays on **Right Shift** (Select); press it again to close.

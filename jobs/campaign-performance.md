@@ -197,6 +197,11 @@ voice line changes, and whether the original (DuckStation portable copy)
 does the same; the fix may be starting the mapped track the way the voice
 line already does.
 
+Note (D20L2 playtest, 2026-12-14): on CHALLENGE STAGE 6 (E3C2) Duke wears
+the modern Los Angeles costume, and his arm shows a marking on its side in
+first person. Check it when this job picks each stage's costume: the
+costume's own texture, or a model or texture the stage does not load.
+
 ### D18F - Recomp-owned FMV playback and replacement/mod foundation
 
 **Status: Todo. Backlog only; not selected for implementation. Dependency: D18

@@ -1097,9 +1097,12 @@ spots each (CHALLENGE STAGE 1's crate warehouse, the cave hall and its exit
 pad, the banner courts, the well room and the mossy sewers, the crate stores,
 the sand arena from its stands), the stage's timer stopped, COMPLETED on the
 page, and the stage's own messages (ALL ENEMIES DESTROYED) gone from the
-picture. A stage whose time runs out offers REPLAY LEVEL / GIVE UP as before,
-and GIVE UP's FAILED screen stays black. Levels without chosen spots keep the
-black statistics screen; Vanilla keeps the original.
+picture. A stage whose time runs out (or where Duke dies) offers REPLAY
+LEVEL / GIVE UP as before; GIVE UP (after REALLY GIVE UP?) now opens the same
+page over one of the stage's spots, reading FAILED (D20L2), with CONTINUE and
+SAVE GAME as above. A failed stage still gives no weapon: only its exit pad
+does. Levels without chosen spots keep the black statistics screen; Vanilla
+keeps the original.
 If Duke is in the middle of a line when the level ends, the level keeps
 running until he finishes (up to 4 s), then the slip; meanwhile you can
 look around and shoot, but Duke stays where he stands (on a teleporter the

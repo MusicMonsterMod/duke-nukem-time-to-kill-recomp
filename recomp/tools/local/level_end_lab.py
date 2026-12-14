@@ -23,13 +23,21 @@ open`), as when every enemy is down. Then the level-end page is checked:
             page reads COMPLETED, and the stage's timer stands still
   continue  CONTINUE starts the next level, widescreen kept
 
+--route timeout (D20L2, challenge stages only): the stage's timer is run out
+instead (written to 300), and GIVE UP (with REALLY QUIT? YES) is chosen on
+the REPLAY LEVEL / GIVE UP page. The same checks, with in place of completed:
+
+  failed    the page is the given-up stage's (no exit held), the stage's bit
+            stays clear (the page reads FAILED), the game unpaused under it
+            (the death list never comes back) and the stage timer held at 0
+  no reward after CONTINUE, the stage's bit is still clear in the next level
+
     python3 recomp/tools/local/level_end_lab.py --levels 1,27,28,29 --save
     python3 recomp/tools/local/level_end_lab.py --levels all --ws 21:9
     python3 recomp/tools/local/level_end_lab.py --levels challenges --save
+    python3 recomp/tools/local/level_end_lab.py --levels challenges --route timeout --save
 
 --levels all is the campaign; challenges the six stages; every both.
-A stage whose timer runs out has no exit countdown (the REPLAY LEVEL / GIVE
-UP page, then FAILED on the black statistics screen): not checked here.
 
 Shots and a JSON report go to --out (default research/level-end-lab/, local).
 Exit status 1 when a check fails.
@@ -53,6 +61,7 @@ EXIT_STATE, GAME_MODE, LEVEL, PHASE = 0x800c5684, 0x800bcbb0, 0x800be570, 0x800c
 PLAYER, GOD = 0x800d7198, 0x800c3cc6
 CHALLENGES_DONE, CHALLENGE_TIMER = 0x800d79f7, 0x800d82e0
 PAGE_SAVE, PAGE_STATS = 12, 15
+PAUSED, PAUSE_SCREEN, DEATH_LIST = 0x800be568, 0x800be56a, 9
 
 
 def find_key(d, key):
@@ -169,6 +178,21 @@ def end_level(lab):
     return reply.splitlines()[-1][:80] if reply else ''
 
 
+def give_up(lab):
+    """D20L2: run the stage's timer out, then GIVE UP on the death list."""
+    g = lab.g
+    for k, b in enumerate((300).to_bytes(4, 'little')):
+        g.call('write_ram', addr=hex(CHALLENGE_TIMER + k), val=hex(b))
+    if not lab.wait(lambda: g.u(PAUSED, 2) == 1 and g.u(PAUSE_SCREEN, 2) == DEATH_LIST, 15):
+        return 'no REPLAY LEVEL / GIVE UP page'
+    time.sleep(0.4)
+    lab.shot('give_up_list')
+    lab.tap('down'); lab.tap('enter')      # GIVE UP: REALLY GIVE UP? on NO
+    lab.shot('give_up_ask')
+    lab.tap('up'); lab.tap('enter', after=0.2)
+    return 'timed out, GIVE UP'
+
+
 def run_level(lv, args, out, port):
     env = {}
     if args.rate or args.ws:
@@ -193,15 +217,20 @@ def run_level(lv, args, out, port):
         play_shot = lab.shot('play')
         play_aspect, _ = picture(play_shot)
         god_before = g.u(GOD, 2)
-        how = end_level(lab)
-        if g.u(EXIT_STATE, 1) < 6:
-            lab.shot('exit')
-        ended = lab.wait(lambda: g.u(EXIT_STATE, 1) >= 6, 15)
-        if not ended and lv in LAB_CANNOT_END:
-            print(f'  SKIP level {lv}: the lab cannot end it yet ({LAB_CANNOT_END[lv]})', flush=True)
-            lab.skipped = True
-            return lab
-        lab.check('ended', ended, how)
+        failed = args.route == 'timeout'
+        if failed:
+            how = give_up(lab)
+            lab.check('ended', how.startswith('timed out'), how)
+        else:
+            how = end_level(lab)
+            if g.u(EXIT_STATE, 1) < 6:
+                lab.shot('exit')
+            ended = lab.wait(lambda: g.u(EXIT_STATE, 1) >= 6, 15)
+            if not ended and lv in LAB_CANNOT_END:
+                print(f'  SKIP level {lv}: the lab cannot end it yet ({LAB_CANNOT_END[lv]})', flush=True)
+                lab.skipped = True
+                return lab
+            lab.check('ended', ended, how)
         flares_before = lab.pad_flares()   # the portal opening flares in play; none after the end
         opened = lab.wait(lambda: lab.vista().get('end') == 1, 20)
         v = lab.vista()
@@ -219,7 +248,13 @@ def run_level(lv, args, out, port):
         lab.check('prompts', v.get('wait_ms', 1) == 0 or time.monotonic() - t_open < 0.5, f"input wait {v.get('wait_ms')} ms")
         lab.check('god held', v.get('god') == 1 and v.get('god_before') == god_before, f"god {v.get('god')}, before {v.get('god_before')} (play {god_before})")
         lab.check('unseen', v.get('unseen', 0) > 0, f"+0x89c {v.get('unseen')}")
-        if lv in CHALLENGES:
+        if failed:
+            done = g.u(CHALLENGES_DONE, 1) >> (lv - 21) & 1
+            time.sleep(1.0)
+            v = lab.vista()
+            lab.check('failed', v.get('failed') == 1 and done == 0 and g.u(PAUSED, 2) == 0 and g.u(CHALLENGE_TIMER) == 0,
+                      f"page failed {v.get('failed')}, bit {done}, paused {g.u(PAUSED, 2)}, timer {g.u(CHALLENGE_TIMER)}")
+        elif lv in CHALLENGES:
             done = g.u(CHALLENGES_DONE, 1) >> (lv - 21) & 1
             t0 = g.u(CHALLENGE_TIMER)
             time.sleep(1.0)
@@ -257,7 +292,9 @@ def run_level(lv, args, out, port):
             time.sleep(2.0)
             reopened = lab.wait(lambda: lab.vista().get('end') == 1, 20)
             v = lab.vista()
-            lab.check('load reopens page', reopened, v)
+            lab.check('load reopens page', reopened and (not failed or (v.get('failed') == 1 and g.u(PAUSED, 2) == 0)), v)
+            if failed:
+                lab.shot('loaded')
             lab.check('loaded god', v.get('god_before') == god_before, f"god before {v.get('god_before')} (play {god_before})")
         if lab.vista().get('cursor') == 1:
             lab.tap('up')
@@ -267,6 +304,9 @@ def run_level(lv, args, out, port):
             lab.check('continue', g.u(GAME_MODE, 2) != 1 or nxt, f'mode {g.u(GAME_MODE, 2)} (the ending)')
         else:
             lab.check('continue', nxt, f'level {g.u(LEVEL, 4)}, mode {g.u(GAME_MODE, 2)}')
+            if failed:
+                done = g.u(CHALLENGES_DONE, 1) >> (lv - 21) & 1
+                lab.check('no reward', done == 0, f'bit {done} in level {g.u(LEVEL, 4)}')
             if nxt:
                 g.settle(60)
                 a4, _ = picture(lab.shot('next'))
@@ -288,11 +328,15 @@ def main():
     p.add_argument('--ws', help='widescreen for the private profile (16:9, 21:9, auto)')
     p.add_argument('--rate', help='frame_rate for the private profile (auto, 60, 180, ...)')
     p.add_argument('--save', action='store_true', help='also SAVE GAME, cancel, save, load')
+    p.add_argument('--route', choices=('exit', 'timeout'), default='exit',
+                   help='timeout: a challenge stage timed out and given up (D20L2)')
     p.add_argument('--out', type=Path, default=ROOT / 'research/level-end-lab')
     p.add_argument('--port', type=int, default=9810)
     args = p.parse_args()
     named = {'all': LEVELS, 'challenges': CHALLENGES, 'every': LEVELS + CHALLENGES}
     levels = named.get(args.levels) or [int(x) for x in args.levels.split(',')]
+    if args.route == 'timeout' and any(lv not in CHALLENGES for lv in levels):
+        p.error('--route timeout is for the challenge stages (21-26)')
     args.out = args.out.resolve()   # the game writes the shots from its own working directory
     args.out.mkdir(parents=True, exist_ok=True)
     report, failed = [], 0

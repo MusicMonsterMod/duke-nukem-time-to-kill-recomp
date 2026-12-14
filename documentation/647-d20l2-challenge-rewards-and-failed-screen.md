@@ -1,6 +1,6 @@
 # D20L2 - Challenge stage rewards, and the FAILED screen on black
 
-Status: investigation done (2026-12-14); the FAILED screen is Todo. Job:
+Status: Done (user-accepted 2026-12-14; closed 2026-12-14). Job:
 [D20L2](../jobs/menus-ui.md#d20l2---failed-challenge-stage-statistics-over-a-vista).
 
 ## The report
@@ -88,3 +88,56 @@ stage's D20L1 vista spots and open our statistics page over it, reading
 FAILED. CONTINUE then sends the original's `0xfe` and passes the original
 statistics unseen (as D20L's CONTINUE does with -1); SAVE GAME over the vista
 as D20L. Vanilla unchanged.
+
+## Built (2026-12-14): FAILED over a vista
+
+What the timeout does (owned executable): the stage timer check
+`0x80025db0` runs each tick on levels 21-26 while player `+0x22e` is set and
+the timer `0x800d82e0` is positive. A time at or under the tick's fields
+(`0x800d21fc`) sets Duke's waiting state (`+0x15 = 0x19`, `+0x35 = 1`),
+pauses (`0x800be568 = 1`) and opens the death screen (`0x800be56a = 15`;
+with no continues left it sends event 4 instead). The timer is left as it
+was (10 in the lab), so every unpaused tick opens the death screen again.
+
+In Modernized (`game_menu.cpp`, D20L2 parts of the level end over a vista):
+
+- **GIVE UP.** The death list's GIVE UP on a stage (REALLY GIVE UP? YES, Duke in
+  the waiting state, after a timeout or a death) runs the list's usual close
+  (the death screen's reset, the resume of sound and music, unpaused) but
+  sends no event; `vista_fail_open` opens D20L's page over one of the
+  stage's D20L1 spots (`vista_open(v, true)`), the stage's bit clear, so it
+  reads FAILED. Should no page be possible (no spot, the presenter's menu
+  layer off) the event goes as before.
+- **Under the page.** No exit is held, so each composition (`vista_draw`)
+  keeps what `vista_hold` keeps for an exit (god mode, the idle countdown,
+  unseen) and holds the stage timer at 0, which the check skips: the death
+  screen never comes back. The page closes if Duke leaves the waiting state
+  (the console's `level`, a restart).
+- **CONTINUE** cuts to black as D20L's and sends GIVE UP's own event `0xfe`:
+  play ends into the statistics mode, passed unseen (`stats_flip`), and the
+  stage's exit code `0x800950f0` runs as before (the stage weapon taken away,
+  the done bit clear).
+- **SAVE GAME** over the same vista. The save carries the timer as the
+  timeout left it (put back for the write, as Duke's own god flag), so it is
+  the original's state. Loading it in Modernized reopens the page
+  (`vista_fail_load`: in play, unpaused, a stage, Duke waiting: no other
+  screen leaves him so).
+- Vanilla: the death list and the black FAILED screen are the original's.
+
+`level_end_lab.py --levels challenges --route timeout --save` runs each
+stage's timer out, gives up and checks the page (FAILED, unpaused, timer
+held, aspect, vista drawn, god, unseen, smooth), SAVE GAME, the save and its
+load, CONTINUE and the stage's bit still clear in the next level.
+
+## Playtest (2026-12-14)
+
+The user played the stages through on the real display: a stage won at the
+exit pad gives its weapon, a given-up stage does not (CHALLENGE STAGE 6
+given up after a timeout, BLOODBATH without the stage's weapon), and the
+FAILED page reads over the vista as intended. User accepted.
+
+GIVE UP's confirmation read the original's REALLY QUIT?, which sounds like
+quitting the whole game. Our page now asks REALLY GIVE UP? (no text id: our
+own string, `ask_heading` -4; Vanilla keeps the original prompt). Checked
+offscreen on stage 6 (`level_end_lab.py --levels 26 --route timeout`, shot
+`give_up_ask`; 1 of 1).

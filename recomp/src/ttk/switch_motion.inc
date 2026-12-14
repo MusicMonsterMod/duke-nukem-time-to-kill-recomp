@@ -167,10 +167,15 @@ static void switch_publish(bool full) {
     switch_pose_live[8]=sw.dep;
     switch_pose_live[9]=switch_empty_hide_now()?1:0;
 }
-// The drawn RPG record's rockets (0x8004013c reads the same word).
+// The drawn RPG's rockets, the word 0x8004013c reads: the held record's, or
+// the Incendiary RPG's (29) when the held record carries the upgrade bit (8),
+// as a won CHALLENGE STAGE 4 leaves the base RPG (8: flags 0x9, its rockets
+// in 29). Reading 8's own word there drew the armed RPG folded (D63A1).
 static int switch_rpg_ammo() {
-    const unsigned rec=psx_mod_read_byte(player+0x3b9);
-    return rec<32 ? (int16_t)psx_mod_read_half(player+0x2c6+4*rec) : 0;
+    unsigned rec=psx_mod_read_byte(player+0x3b9);
+    if(rec>=32) return 0;
+    if(psx_mod_read_half(player+0x2c4+4*rec)&8) rec=29;
+    return (int16_t)psx_mod_read_half(player+0x2c6+4*rec);
 }
 static void switch_reset() {
     const uint64_t a=sw.aways,r=sw.rises,s=sw.settles,n=sw.native_redraws,c=sw.cuts,m=sw.quick,t=sw.turnarounds,b=sw.beats,da=sw.det_aways,dr=sw.det_rises;const double l=sw.last_appear_ms;

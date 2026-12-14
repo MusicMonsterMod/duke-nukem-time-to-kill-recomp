@@ -1136,6 +1136,56 @@ Acceptance: user playtest of switching to and from the RPG.
 - 2026-11-29, closed out: user-accepted. Done. Option D
   stays planned as D63B.
 
+### D63A1 - Incendiary RPG drawn folded after a won challenge stage
+
+**Status: Done (user-accepted 2026-12-14; closed 2026-12-14). Dependencies: D63A, D20L2.**
+
+Report (D20L2 playtest): after winning CHALLENGE STAGE 4 (the Incendiary
+RPG), the next level (HOLY TERROR) starts with the RPG drawn as usual, but
+after 3 (shotgun) and 5 again the launcher is drawn much lower, first person.
+In a later save (CHALLENGE STAGE 5 won, HOG HEAVEN next), 5 pressed once the
+level started was reported to show no RPG.
+
+Cause (measured, private offscreen copies of the two saves): winning the
+stage leaves the base RPG (record 8) owned with the upgrade bit (flags
+`0x9`) and 0 rounds of its own; the rockets are in the Incendiary RPG record
+29 (8 rounds), the word the original's draw end `0x8004013c` reads when the
+upgrade bit is set (`addiu a1, zero, 0x1d`; fold state 6, armed, measured).
+The D63A deploy (`switch_rpg_ammo`, `switch_motion.inc`) read record 8's own
+word, took the launcher for drawn empty and kept its tubes retracted and
+dipped: the low pose. The level start's draw is the game's own (no D63
+rise), so it looked right until the next number-key draw. The ammo box
+(`ammo_hud.inc`) had the same slip for its shot / refill animation of the
+upgraded RPG and flamethrower (the count shown is the game's own).
+
+Fix (Modernized only): both read the upgraded record when the held base
+record has the upgrade bit, as the original does. Lab after the fix: HOLY
+TERROR start, 3, 5: the RPG armed both times (deploy 1, not empty); HOG
+HEAVEN, 5 pressed 0 to 0.6 s after play starts: the armed RPG every time.
+
+Not reproduced: the HOG HEAVEN case with a press after play starts. A 5
+pressed during the loading screen (about 7.6 s) is dropped, as any key is
+there, and Duke arrives with the HiTemp Flamethrower. `challenge_weapon_lab.py`
+key and icon checks pass on all three stages; its E2C1 mantle spot no longer
+mantles, the same on the committed tree without this change (the lab's spot,
+not this fix).
+
+Playtest 2026-12-14: the user loaded the reported save on the real display;
+the Incendiary RPG unfolded fully as normal. User accepted.
+
+### D63A2 - RPG flickers in challenge stage 6
+
+**Status: Todo. Dependencies: D63A.**
+
+Report (D20L2 playtest, 2026-12-14): on CHALLENGE STAGE 6 (E3C2, level 26)
+the RPG, and the Incendiary RPG, show flickering areas in the eye view. The
+user suspects textures the level does not have. To find: which faces flicker
+(D63A's posed copy or the original mesh too, third person too), what texture
+page and palette they sample on this level compared with a campaign level,
+and whether the flicker is the image changing (a texture page the level
+reuses) or depth; then fix it so the weapon draws the same on every level.
+Reproduce offscreen (`level force` to 26, `dnstuff`, 5) before any fix.
+
 ### D63B - Purpose-built first-person RPG launcher (option D)
 
 **Status: Canceled 2026-11-29, no action necessary (the user judged the Blender version unnecessary). Dependencies: D63A.** The second half

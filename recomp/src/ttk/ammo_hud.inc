@@ -111,10 +111,14 @@ static int ammo_frame(const AmmoAnim& a) {
 static int ammo_live_view() {
     if(!input_modernized() || !identity()) return -1;
     unsigned slot=psx_mod_read_byte(player+0x3ba);
+    // The word the count comes from: an upgraded weapon's rounds are in its
+    // upgraded record (0x8008ba50), whichever icon it shows (D63A1).
+    unsigned rounds=slot;
     // D08A40: the upgraded record's own icon (bit 3 of the base slot's
     // inventory word), when it has one.
     if(slot>=7 && slot<=9 && (psx_mod_read_half(player+0x2c4+4*slot)&8)) {
         const unsigned up=slot==7?28:slot==8?29:27;
+        rounds=up;
         if(k_ammo_first[up]>=0) slot=up;
     }
     // D08J12: a challenge stage holds the upgraded record itself (E2C1 28,
@@ -123,7 +127,7 @@ static int ammo_live_view() {
     if(slot>=27 && slot<=29 && k_ammo_first[slot]<0) slot=base_weapon(slot);
     if(slot>=sizeof k_ammo_first/sizeof k_ammo_first[0] || k_ammo_first[slot]<0) {ammo_anim.slot=-1;return -1;}
     AmmoAnim& a=ammo_anim;
-    const int ammo=ammo_slot_ammo(slot),clip=slot==4?ammo_clip_rounds():0;
+    const int ammo=ammo_slot_ammo(rounds),clip=slot==4?ammo_clip_rounds():0;
     if((int)slot!=a.slot || a.loads!=psx_mod_savestate_loads()) {
         a=AmmoAnim{};a.slot=(int)slot;a.ammo=ammo;a.clip=clip;a.loads=psx_mod_savestate_loads();
     } else {

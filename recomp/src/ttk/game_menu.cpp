@@ -833,6 +833,19 @@ constexpr int32_t vista_hold_ms=200;     // the countdown is held from here (the
 uint64_t vista_opens=0, vista_handoffs=0, vista_draws=0, vista_aborts=0;   // diagnostic
 unsigned boss_bar_seen=0,boss_bar_hidden=0,boss_bar_odd=0;   // D20L boss bar under the page (diagnostic)
 int vista_level=-1;                      // the level whose exit is held
+// D20L2: the page over a challenge stage given up (time out or death, GIVE
+// UP): no exit is held; Duke stays in the waiting state the timeout or
+// death left him in, the level runs on, and CONTINUE sends GIVE UP's 0xfe.
+bool vista_failed=false;
+bool vista_fail_reopen=false;            // a savestate was loaded: a given-up stage's page opens again
+// The stage timer (0x800d82e0). Its check (0x80025db0, levels 21-26, each
+// tick): a positive time at or under the tick's fields sets the waiting state
+// and opens the death screen; the time is left as it was, so the death screen
+// opens again every unpaused tick. Under the page it is held at 0 (the check
+// skips), and put back for a save, so a save is the original's state.
+constexpr uint32_t stage_timer=0x800d82e0;
+int32_t vista_fail_timer=0;
+uint64_t vista_fail_opens=0;             // diagnostic
 constexpr uint32_t exit_state=0x800c5684;   // teleport.inc's tp_exit_state: 7 while held
 // D73: the level's sounds fade from the page's opening over 2.5 s (second
 // playtest: a 2 s hold let DUKE HILL's lift machinery run under the page; the
@@ -853,12 +866,14 @@ void vista_save_begin() {
     if(vista_end!=VistaEnd::Open || vista_saving) return;
     vista_saving=true;
     psx_mod_write_half(god_flag,vista_god);
+    if(vista_failed) psx_mod_write_word(stage_timer,(uint32_t)vista_fail_timer);   // D20L2
     psx_mod_write_half(player+duke_unseen,0);
 }
 void vista_save_end() {
     if(!vista_saving) return;
     vista_saving=false;
     if(vista_end==VistaEnd::Open) {psx_mod_write_half(god_flag,1);vista_unseen();}
+    if(vista_end==VistaEnd::Open && vista_failed) psx_mod_write_word(stage_timer,0);
 }
 // D20L vista mode (fifth playtest): the console's `vista` in play is also
 // for watching a scene and recording it (music mixes over a level's art), so
@@ -910,7 +925,7 @@ void vista_end_reset(bool restore) {
     VistaPose off;ttk::vista_set(off);
     psx_mod_write_half(player+duke_unseen,0);
     if(restore) psx_mod_write_half(god_flag,vista_god);
-    vista_end=VistaEnd::None;
+    vista_end=VistaEnd::None;vista_failed=false;
 }
 void thumb_hide();
 void savestate_check() {
@@ -939,6 +954,7 @@ void savestate_check() {
     stats_open=false;stats_continue=false;stats_after_load=psx_mod_read_half(game_mode)==2;
     over_open=false;over_continue=false; // D19Z12: it opens again on its next tick
     if(vista_end!=VistaEnd::None) {vista_end_reset(false);level_end_vista(0);}   // D20L: a held exit reopens on its own
+    vista_fail_reopen=psx_mod_read_half(game_mode)==1;   // D20L2: a given-up stage's reopens at the next composition
 }
 
 const char* intern(const char* text) {owned_strings.emplace_back(text);return owned_strings.back().c_str();}
@@ -1872,13 +1888,13 @@ void act_now(Act a) {
 }
 // The original's prompt for each choice: CONTINUE (REPLAY) is confirmed as
 // the original asks (YES first); RESTART, MAIN MENU, QUIT and QUIT GAME
-// start on NO. QUIT GAME? and QUIT TO MENU? have no text id: -1 and -2.
+// start on NO. QUIT GAME?, QUIT TO MENU? and REALLY GIVE UP? have no text id: -1, -2, -4.
 int ask_heading() {
     switch(ask_act) {
     case Act::Continue: return challenge() ? text_replay : text_continue;
     case Act::Restart: return text_restart;
     case Act::QuitGame: return -1;
-    case Act::Quit: return challenge() ? text_quit : -2; // D19P: GIVE UP keeps REALLY QUIT?
+    case Act::Quit: return challenge() ? -4 : -2; // D20L2: GIVE UP asks REALLY GIVE UP? (the original's REALLY QUIT? read as quitting the game)
     case Act::RestoreKeys: return -3;
     default: return text_quit;
     }
@@ -3824,7 +3840,7 @@ void draw_brief(Guest& g,const Geometry& geo) {
 }
 void draw_ask(Guest& g,const Geometry& geo) {
     const int heading=ask_heading();
-    if(heading<0) g.say(heading==-1 ? "QUIT GAME?" : heading==-2 ? "QUIT TO MENU?" : keys_pad ? "RESTORE DEFAULT BUTTONS?" : "RESTORE DEFAULT KEYS?",0,-40,font_menu|centre);
+    if(heading<0) g.say(heading==-1 ? "QUIT GAME?" : heading==-2 ? "QUIT TO MENU?" : heading==-4 ? "REALLY GIVE UP?" : keys_pad ? "RESTORE DEFAULT BUTTONS?" : "RESTORE DEFAULT KEYS?",0,-40,font_menu|centre);
     else g.say_id(heading,0,-40,font_menu|centre);
     g.say_id(text_yes,0,-6,font_menu|centre|(cursor==0?blue:0));
     g.say_id(text_no,0,13,font_menu|centre|(cursor==1?blue:0));
@@ -4907,6 +4923,9 @@ void game_menu_tick(CPUState* cpu) {
 // D19H, in gameplay (mode 1) at the pause dispatch, before the screen's
 // handler runs: our actions, and the original pause menu and death screen
 // replaced by our lists before they draw. True when the tick is done.
+bool vista_fail_open();   // D20L2, with the level end over a vista
+bool fail_reload=false;   // D20L2: the next final is a load's silent GIVE UP
+bool vista_can_open(VistaPose& v);
 bool gameplay_tick(CPUState* cpu) {
     uint16_t sub=psx_mod_read_half(pause_screen);
     if(resume_load) {
@@ -4924,6 +4943,7 @@ bool gameplay_tick(CPUState* cpu) {
         const Final f=pending_final;
         pending_final=Final::None;
         const bool pause=f==Final::Resume || f==Final::PauseRestart || f==Final::PauseMainMenu;
+        bool give_up_vista=false;   // D20L2
         death_prompt_clear();
         if(sub==(pause ? ours_sub : death_sub)) {
             // D19I: this image still shows the page, as the original's
@@ -4936,7 +4956,8 @@ bool gameplay_tick(CPUState* cpu) {
                 Guest g(cpu);
                 // The handler's part (pause 0x80085c04 / 0x80086130, death
                 // 0x8008692c / 0x80086c04 / 0x80086aa4).
-                g.call(fn_sound,counted_sound(f==Final::Resume ? 0u : 1u),0,0,0);
+                if(!fail_reload) g.call(fn_sound,counted_sound(f==Final::Resume ? 0u : 1u),0,0,0);
+                fail_reload=false;
                 switch(f) {
                 case Final::Resume: psx_mod_write_half(pause_reset,1);break;
                 case Final::PauseRestart: psx_mod_write_half(pause_reset,1);psx_mod_write_half(pause_screen,restart_code);break;
@@ -4952,7 +4973,13 @@ bool gameplay_tick(CPUState* cpu) {
                     psx_mod_write_byte(player_state,death_state);psx_mod_write_byte(continue_request,0);
                     psx_mod_write_half(death_reset,1);death_scene=false;++death_returns;break;
                 case Final::DeathRestart: g.call(fn_event,event_restart,0,0,0);psx_mod_write_half(death_reset,1);break;
-                case Final::DeathQuit: psx_mod_write_half(death_reset,1);g.call(fn_event,challenge() ? event_restart : event_quit,0,0,0);break;
+                case Final::DeathQuit:
+                    psx_mod_write_half(death_reset,1);
+                    // D20L2: GIVE UP on a stage opens our FAILED page over a
+                    // vista (below); its CONTINUE sends the event.
+                    if(challenge() && psx_mod_read_byte(player_state)==state_waiting) {VistaPose v;give_up_vista=vista_can_open(v);}
+                    if(!give_up_vista) g.call(fn_event,challenge() ? event_restart : event_quit,0,0,0);
+                    break;
                 case Final::None: break;
                 }
                 // The handler returned 0 (resume, continue, restart and quit
@@ -4970,6 +4997,12 @@ bool gameplay_tick(CPUState* cpu) {
             if(trace()) std::fprintf(stderr,"[TTK menu] final %d\n",(int)f);
         }
         owned=false;page=Page::Options;screen=-1;return_item=Act::Resume;direct_open=false;
+        if(give_up_vista && !vista_fail_open()) {
+            // The page could not open after all: GIVE UP as before.
+            busy=true;
+            {Guest g(cpu);g.call(fn_event,event_restart,0,0,0);}
+            busy=false;
+        }
         return true;
     }
     if(sub==pause_top) {
@@ -4991,6 +5024,19 @@ bool gameplay_tick(CPUState* cpu) {
     }
     if(sub==death_top) {
         death_prompt_clear();
+        if(vista_fail_reopen) {
+            // D20L2: the death screen a timeout opened right after loading a
+            // save from the given-up stage's page: GIVE UP at once, unseen
+            // and silent, which reopens the page.
+            vista_fail_reopen=false;
+            if(challenge() && psx_mod_read_byte(player_state)==state_waiting) {
+                open_list(Page::Death,Act::Quit);owned=true;
+                psx_mod_write_half(pause_screen,death_sub);
+                pending_final=Final::DeathQuit;quiet_resume=true;fail_reload=true;
+                std::fprintf(stderr,"[TTK vista] the death screen after a given-up stage's load: its page again\n");
+                return true;
+            }
+        }
         open_list(Page::Death,Act::Continue);owned=true;++entries;
         input_release_for_menu();
         psx_mod_write_half(pause_screen,death_sub);
@@ -5742,6 +5788,7 @@ void vista_leave(VistaEnd how) {
 // Each gameplay composition (game_menu_frame) while the vista page is up:
 // the page is drawn into the menu layer (the presenter draws it over every
 // present, redraws included); the game's own picture keeps no text.
+void vista_keep();void vista_fail_load(CPUState*);
 void vista_draw(CPUState* cpu) {
     // After CONTINUE or SAVE GAME the countdown runs out into the statistics
     // mode; in play on another level, that never came: undo the black.
@@ -5751,18 +5798,22 @@ void vista_draw(CPUState* cpu) {
         vista_end_reset(true);level_end_vista(0);end_thumb_ok=false;++vista_aborts;
         return;
     }
+    if(vista_fail_reopen && vista_end==VistaEnd::None) vista_fail_load(cpu);   // D20L2
     if(vista_end!=VistaEnd::Open || psx_mod_read_half(game_mode)!=1) return;
     std::lock_guard<std::recursive_mutex> lock(mutex);
     savestate_check();
     if(vista_end!=VistaEnd::Open) return;
     // The held exit went away under the page (the console's level or goto
     // started another level, a death): the page and the vista go with it.
-    if(level()!=vista_level || psx_mod_read_byte(exit_state)!=7) {
-        std::fprintf(stderr,"[TTK vista] the held exit ended under the page (level %d, exit state %u): closed\n",level(),psx_mod_read_byte(exit_state));
+    // D20L2: a given-up stage's page, when Duke leaves the waiting state
+    // (the console's level, a restart).
+    if(level()!=vista_level || (vista_failed ? psx_mod_read_byte(player_state)!=state_waiting : psx_mod_read_byte(exit_state)!=7)) {
+        std::fprintf(stderr,"[TTK vista] the held exit ended under the page (level %d, exit state %u, Duke %u): closed\n",level(),psx_mod_read_byte(exit_state),psx_mod_read_byte(player_state));
         vista_end_reset(true);level_end_vista(0);end_thumb_ok=false;++vista_aborts;sound_fade_clear();
         stats_open=false;stats_continue=false;owned=false;page=Page::Options;thumb_hide();layer_clear();
         return;
     }
+    if(vista_failed && !vista_saving) {vista_keep();psx_mod_write_word(stage_timer,0);}   // no exit countdown calls vista_hold
     const uint32_t image=psx_mod_read_word(image_counter);
     if(image==vista_image) return;
     vista_image=image;
@@ -5791,9 +5842,13 @@ void vista_draw(CPUState* cpu) {
     }
     layer_after_draw(cpu,geo,cap);
     if(stats_continue) {
+        const bool failed=vista_failed;
         {Guest g(cpu);g.call(fn_sound,counted_sound(1),0,0,0);}   // the original's Cross
         ++stats_continues;
         vista_leave(VistaEnd::Continue);
+        // D20L2: GIVE UP's own event now: play ends into the statistics mode,
+        // passed unseen (stats_flip), and the stage's exit code runs as before.
+        if(failed) {Guest g(cpu);g.call(fn_event,event_restart,0,0,0);}
     }
     busy=false;
     ++draws;++vista_draws;
@@ -5801,28 +5856,63 @@ void vista_draw(CPUState* cpu) {
 void boss_bar_hide_now();   // below, with the boss bar
 // teleport.inc, each game frame of an exit's countdown (exit state 7, after
 // Duke's line): true while the countdown is to be held.
-bool vista_hold(int32_t left_ms) {
-    if(vista_end==VistaEnd::Open && vista_saving) return true;
-    if(vista_end==VistaEnd::Open) {
-        if(!psx_mod_read_half(god_flag)) psx_mod_write_half(god_flag,1);
-        // Duke waits out of the picture: the native idle countdown (player
-        // +0x240, 0x80053038) stays full, so no holster, fidget or knuckle
-        // crack (console_idle.inc keeps its own idle off meanwhile).
-        if(psx_mod_read_half(player+0x240)<3000) psx_mod_write_half(player+0x240,3000);
-        vista_unseen();
-        return true;
-    }
-    if(vista_end!=VistaEnd::None || left_ms>vista_hold_ms) return false;
+// Each frame the page is up: Duke unseen, untouchable and still.
+void vista_keep() {
+    if(!psx_mod_read_half(god_flag)) psx_mod_write_half(god_flag,1);
+    // Duke waits out of the picture: the native idle countdown (player
+    // +0x240, 0x80053038) stays full, so no holster, fidget or knuckle
+    // crack (console_idle.inc keeps its own idle off meanwhile).
+    if(psx_mod_read_half(player+0x240)<3000) psx_mod_write_half(player+0x240,3000);
+    vista_unseen();
+}
+// The page can open (Modernized, one player in play, the authentic code)
+// and this level has a spot: v.
+bool vista_can_open(VistaPose& v) {
     if(!enabled() || psx_mod_replay_active() || g_precise_mode || g_ls_mode || g_psx_call_bail) return false;
-    if(psx_mod_read_half(game_mode)!=1 || psx_mod_read_word(players)!=1 || psx_mod_read_half(paused)) return false;
+    if(psx_mod_read_half(game_mode)!=1 || psx_mod_read_word(players)!=1) return false;
     ensure_init();
     if(!authentic()) return false;
     // The page is drawn by the presenter's menu layer, only.
     if(layer_dev_off() || !layer_presenter()) return false;
+    return vista_spot_pick(level(),v);
+}
+void vista_open(const VistaPose& v,bool failed);
+bool vista_hold(int32_t left_ms) {
+    if(vista_end==VistaEnd::Open && vista_saving) return true;
+    if(vista_end==VistaEnd::Open) {vista_keep();return true;}
+    if(vista_end!=VistaEnd::None || left_ms>vista_hold_ms) return false;
+    if(psx_mod_read_half(paused)) return false;
     VistaPose v;
-    if(!vista_spot_pick(level(),v)) return false;
+    if(!vista_can_open(v)) return false;
     std::lock_guard<std::recursive_mutex> lock(mutex);
     savestate_check();
+    vista_open(v,false);
+    return true;
+}
+// D20L2: GIVE UP on a challenge stage (the death list's, after the time ran
+// out or Duke died): our statistics page over one of the stage's spots,
+// reading FAILED, in place of the original's on black. True when it opened;
+// the caller then sends no event (CONTINUE sends it).
+bool vista_fail_open() {
+    if(!challenge() || vista_end!=VistaEnd::None || psx_mod_read_byte(player_state)!=state_waiting) return false;
+    VistaPose v;
+    if(!vista_can_open(v)) return false;
+    vista_open(v,true);
+    return true;
+}
+// A savestate taken on that page (Duke waiting in play, unpaused: no other
+// screen leaves him so) opens it again.
+// A save taken after a timeout carries the timer as it was, so the game's
+// check may open the death screen before this composition: the pause
+// dispatch then takes it (gameplay_tick, death_top) and gives up at once.
+void vista_fail_load(CPUState*) {
+    if(psx_mod_read_half(game_mode)==1 && psx_mod_read_half(paused) && psx_mod_read_half(pause_screen)==death_top) return;
+    vista_fail_reopen=false;
+    if(psx_mod_read_half(game_mode)!=1 || psx_mod_read_half(paused) || !challenge()) return;
+    std::lock_guard<std::recursive_mutex> lock(mutex);
+    if(vista_fail_open()) std::fprintf(stderr,"[TTK vista] a given-up stage's page reopened after a load\n");
+}
+void vista_open(const VistaPose& v,bool failed) {
     vista_set(v);
     level_end_vista(1);
     vista_god=psx_mod_read_half(god_flag);psx_mod_write_half(god_flag,1);
@@ -5834,14 +5924,15 @@ bool vista_hold(int32_t left_ms) {
     stats_after_load=false;stats_open=true;stats_continue=false;stats_wait=1;vista_opened=SDL_GetTicks();
     owned=true;page=Page::Stats;screen=-1;cursor=0;top=0;direct_open=false;++entries;++stats_entries;
     vista_end=VistaEnd::Open;vista_image=0;vista_level=level();++vista_opens;
+    vista_failed=failed;
+    if(failed) {++vista_fail_opens;vista_fail_timer=(int32_t)psx_mod_read_word(stage_timer);psx_mod_write_word(stage_timer,0);}
     boss_bar_hide_now();
     // D73: the level's sounds carry on a moment (an elevator still going
     // down), then fade; the music plays on.
     sound_fade_all(vista_sound_hold_ms,vista_sound_fade_ms);
     input_release_for_menu();
-    std::fprintf(stderr,"[TTK vista] level end over the vista at %.0f %.0f %.0f %.1f %.1f room %d (level %d)\n",
-                 v.eye[0],v.eye[1],v.eye[2],v.yaw,v.pitch,v.room,level());
-    return true;
+    std::fprintf(stderr,"[TTK vista] %s over the vista at %.0f %.0f %.0f %.1f %.1f room %d (level %d)\n",
+                 failed ? "given-up stage" : "level end",v.eye[0],v.eye[1],v.eye[2],v.yaw,v.pitch,v.room,level());
 }
 
 // ---- D19Z12: the game over screen is ours ----
@@ -6234,10 +6325,10 @@ extern "C" const char* ttk_game_menu_json() {
     // D20L lab (level_end_lab.py): the level-end page's state.
     const int used=(int)std::strlen(buffer);
     if(used>1 && used<(int)sizeof buffer-400)
-        std::snprintf(buffer+used-1,sizeof buffer-used+1,",\"vista_lab\":{\"end\":%d,\"page\":%d,\"cursor\":%d,\"stats_open\":%d,\"wait_ms\":%d,\"opens\":%llu,\"aborts\":%llu,\"saving\":%d,\"god\":%u,\"god_before\":%u,\"unseen\":%d,\"bar_seen\":%u,\"bar_hidden\":%u,\"bar_odd\":%u,\"messages_hidden\":%llu,\"since_ms\":%llu}}",
+        std::snprintf(buffer+used-1,sizeof buffer-used+1,",\"vista_lab\":{\"end\":%d,\"page\":%d,\"cursor\":%d,\"stats_open\":%d,\"wait_ms\":%d,\"opens\":%llu,\"aborts\":%llu,\"saving\":%d,\"god\":%u,\"god_before\":%u,\"unseen\":%d,\"bar_seen\":%u,\"bar_hidden\":%u,\"bar_odd\":%u,\"messages_hidden\":%llu,\"since_ms\":%llu,\"failed\":%d,\"fail_opens\":%llu}}",
             (int)vista_end,(int)page,cursor,stats_open?1:0,stats_wait,(unsigned long long)vista_opens,(unsigned long long)vista_aborts,vista_saving?1:0,
             psx_mod_read_half(god_flag),vista_god,(int16_t)psx_mod_read_half(player+duke_unseen),boss_bar_seen,boss_bar_hidden,boss_bar_odd,(unsigned long long)stage_messages_hidden,
-            (unsigned long long)(vista_end==VistaEnd::Open?SDL_GetTicks()-vista_opened:0));
+            (unsigned long long)(vista_end==VistaEnd::Open?SDL_GetTicks()-vista_opened:0),vista_failed?1:0,(unsigned long long)vista_fail_opens);
     return buffer;
 }
 

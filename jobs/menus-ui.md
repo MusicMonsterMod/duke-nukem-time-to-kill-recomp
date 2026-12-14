@@ -3875,7 +3875,7 @@ User accepted (2026-12-14): every challenge stage tested on the real display.
 
 ### D20L2 - Failed challenge stage statistics over a vista
 
-**Status: Todo (filed 2026-12-14; investigation done). Dependencies: D20L, D20L1, D42.** [Note 647](../documentation/647-d20l2-challenge-rewards-and-failed-screen.md).
+**Status: Done (user-accepted 2026-12-14; closed 2026-12-14). Dependencies: D20L, D20L1, D42.** [Note 647](../documentation/647-d20l2-challenge-rewards-and-failed-screen.md).
 
 The user let E2C1 time out and saw the original statistics screen (FAILED)
 over black, the screen D20L replaced for every completed level. The user also
@@ -3905,6 +3905,56 @@ with the stage's weapon taken away as before; SAVE GAME and loading it work
 as on the D20L page; the lab (`level_end_lab.py`, extended with a timeout
 route) passes on all six stages; Vanilla keeps the original screen; the user
 confirms.
+
+2026-12-14 (Needs playtest). GIVE UP on a challenge stage (REALLY QUIT? YES,
+after a timeout or a death) now opens D20L's statistics page over one of the
+stage's D20L1 spots, reading FAILED, with the level running under it
+(Modernized, one player). The death list closes as before (sound and music
+resumed, unpaused) but sends no event; CONTINUE cuts to black and sends
+GIVE UP's own `0xfe`, so the original statistics run unseen and the stage's
+exit code takes the weapon away as before. The stage timer check
+(`0x80025db0`) reopens the death screen every unpaused tick while the time
+is at or under one tick, so the timer is held at 0 under the page (put back
+for a save, so a save is the original's state). SAVE GAME over the vista as
+D20L's; loading the save reopens the page, either at the next composition or,
+when the timer check opens the death screen first, by a silent GIVE UP at
+that screen. `level_end_lab.py --route timeout` runs each stage's timer out
+and gives up: 6 of 6 stages with `--save` (FAILED, unpaused, timer held,
+aspect, vista drawn, god and unseen, smooth, SAVE GAME, save, load reopens
+the page, CONTINUE to the next level, stage bit still clear there).
+Regression: the exit route on stage 2 and on level 8
+with `--save`, 2 of 2. Vanilla (offscreen, pad presses): the original death
+screen, REALLY QUIT?, the black FAILED screen. Not seen on the real display.
+[Note 647](../documentation/647-d20l2-challenge-rewards-and-failed-screen.md).
+
+2026-12-14, playtest: the user played the stages through on the real
+display. Won stages gave their weapons at the exit pad; a given-up stage gave
+none (CHALLENGE STAGE 6 given up after a timeout: BLOODBATH without its
+weapon); the FAILED page over the vista as intended; the timeout's frozen
+frame under REPLAY LEVEL / GIVE UP is kept. User accepted. One change from
+the playtest: GIVE UP's confirmation asked the original's REALLY QUIT?, which
+reads as quitting the game; our page now asks REALLY GIVE UP? (Vanilla keeps
+the original). Offscreen, stage 6 timeout route: 1 of 1, prompt shot
+checked. Filed from the same playtest: D20L4 (a death on a stage plays out
+like a campaign death), D63A2 (the RPG flickers on CHALLENGE STAGE 6), and a
+costume note on D18E.
+
+### D20L4 - Challenge stage death plays out like a campaign death
+
+**Status: Todo. Dependencies: D20L2, D42.**
+
+Report (D20L2 playtest, 2026-12-14): when Duke dies on a challenge stage the
+game cuts to a frozen frame under REPLAY LEVEL / GIVE UP. In the campaign a
+death keeps the level running and the camera follows the enemy that killed
+Duke. The user wants the stage death to play out the same way, then offer
+the stage's choices (REPLAY LEVEL / GIVE UP). The frozen frame after a
+timeout stays as it is (liked in the same playtest).
+
+To find: how the stage death differs from the campaign's (the challenge
+death path pauses at once, as the timer check does), where the campaign's
+death camera and the death list take over, and that GIVE UP then still opens
+the FAILED page over a vista (D20L2) and REPLAY LEVEL restarts the stage.
+Modernized only; Vanilla keeps the original.
 
 ### D21 - Reworked SOUND menu and configurable C held crouch
 

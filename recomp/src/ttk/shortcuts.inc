@@ -23,14 +23,37 @@ static void climb_fire_ground_restore(const InputFrame& f,unsigned equipment,uin
 static void climb_swap_cancel(); // D08J7C
 static unsigned dynamite_redraws;
 static unsigned base_weapon(unsigned slot) {return slot==27?9:slot==28?7:slot==29?8:slot;}
+static unsigned upgraded_record(unsigned slot) {return slot==7?28:slot==8?29:slot==9?27:0;}
+// D08J12: a challenge stage equips the upgraded record itself (E2C1 28, E2C2
+// 29, E3C1 27: owned with the upgrade bit, flags 0x9) and never the base slot,
+// which may be unowned (a new game) or a plain campaign weapon. The campaign
+// never sets 0x9 on 27-29 (dnupgrade owns them as 0x1; finishing the stage
+// clears it and upgrades the base slot instead), so 0x9 marks the stage's own
+// weapon. Its base slot then stands for it: owned, loaded, and requested as
+// the record (stage_request), as the stage itself requests it.
+static unsigned stage_record(unsigned slot) {
+    const unsigned up=upgraded_record(slot);
+    return up && (psx_mod_read_half(player+0x2c4+4*up)&9)==9 ? up : 0;
+}
+// The record whose ammo a request for base slot `slot` reads.
+static unsigned weapon_record(unsigned slot) {
+    if(const unsigned up=stage_record(slot))return up;
+    if(slot<=14 && (psx_mod_read_half(player+0x2c4+4*slot)&8) && upgraded_record(slot))return upgraded_record(slot);
+    return slot;
+}
+// The byte a Modernized request writes to +0x3ba for base slot `slot`.
+static unsigned stage_request(unsigned slot) {
+    const unsigned up=slot<=14?stage_record(slot):0;
+    return up?up:slot;
+}
 static bool usable_weapon(unsigned slot) {
     if(slot>14)return false;
+    if(!(psx_mod_read_half(0x800c4590+44*slot)&1))return false;
+    if(const unsigned up=stage_record(slot))return (int16_t)psx_mod_read_half(player+0x2c6+4*up)>0;
     unsigned inventory=psx_mod_read_half(player+0x2c4+4*slot);
-    if(!(inventory&1) || !(psx_mod_read_half(0x800c4590+44*slot)&1))return false;
+    if(!(inventory&1))return false;
     if(slot==0)return true;
-    unsigned actual=slot;
-    if(inventory&8)actual=slot==7?28:slot==8?29:slot==9?27:slot;
-    return (int16_t)psx_mod_read_half(player+0x2c6+4*actual)>0 ||
+    return (int16_t)psx_mod_read_half(player+0x2c6+4*weapon_record(slot))>0 ||
         (slot==12 && (int32_t)psx_mod_read_word(player+0x254)>0);
 }
 // D08O1: in the swim states the original only completes a switch to weapons
@@ -39,9 +62,7 @@ static bool usable_weapon(unsigned slot) {
 // choices skip them.
 static bool underwater_weapon(unsigned slot) {
     if(slot>14)return false;
-    unsigned actual=slot;
-    if(psx_mod_read_half(player+0x2c4+4*slot)&8)actual=slot==7?28:slot==8?29:slot==9?27:slot;
-    return psx_mod_read_byte(0x800c4590+44*actual)&4;
+    return psx_mod_read_byte(0x800c4590+44*weapon_record(slot))&4;
 }
 // D08O5: the weapon fire draws in water. A holster keeps its weapon in
 // +0x3ba; one the original cannot use there takes the original swim remap
@@ -531,7 +552,7 @@ static void select_weapon(CPUState* cpu) {
     if(swim_weapon_ready() && !movement_ready() && equipment==0 && !(flags&0x2cd) &&
        !f.held[fire] && !f.held[original_aim] && input_take_swim_redraw() &&
        equipped>0 && equipped<=14 && usable_weapon(equipped) && underwater_weapon(equipped)) {
-        psx_mod_write_byte(player+0x3ba,equipped);
+        psx_mod_write_byte(player+0x3ba,stage_request(equipped));
         psx_mod_write_word(player+0x224,flags|4);++selections;++swim_redraws;
     }
     // D08O5: fire draws a holstered weapon in water, as on land (D08E) and in
@@ -540,7 +561,7 @@ static void select_weapon(CPUState* cpu) {
     // tap only draws, and nothing is buffered after release.
     if(f.held[fire] && !f.held[holster] && !f.held[interact] && !movement_ready() && swim_fire_draw_ready() &&
        switch_target>14 && switch_drawing>14) {
-        psx_mod_write_byte(player+0x3ba,swim_fire_draw_weapon());
+        psx_mod_write_byte(player+0x3ba,stage_request(swim_fire_draw_weapon()));
         psx_mod_write_word(player+0x224,psx_mod_read_word(player+0x224)|4);++selections;++swim_fire_draws;
     }
     // D08J7C: the player's own weapon choice cancels the sidearm's pending return.
@@ -572,7 +593,7 @@ static void select_weapon(CPUState* cpu) {
                 (!(equipment==2 || remote) || weapon_idle) && !f.held[fire] && !f.held[original_aim] &&
                 !f.held[interact] && !(now_flags&0x2cd) && usable_weapon(fresh) &&
                 (!swim_ready || underwater_weapon(fresh))) {
-            psx_mod_write_byte(player+0x3ba,fresh);
+            psx_mod_write_byte(player+0x3ba,stage_request(fresh));
             psx_mod_write_word(player+0x224,now_flags|4);++selections;pickup_weapon_drawn();
         }
     }
@@ -631,9 +652,9 @@ static void select_weapon(CPUState* cpu) {
             // Grenade: up, down, up). Once a draw has begun the new choice
             // waits for its ready loop, as before.
             else if(cursor<=14 && switch_drawing<=14 && switch_target>14 &&
-                    psx_mod_read_byte(player+0x3ba)==switch_drawing &&
+                    psx_mod_read_byte(player+0x3ba)==stage_request(switch_drawing) &&
                     ((now_flags&4) || (equipment==0 && !remote))) {
-                psx_mod_write_byte(player+0x3ba,cursor);
+                psx_mod_write_byte(player+0x3ba,stage_request(cursor));
                 switch_drawing=cursor;switch_wait_ms=0;++selections;++switch_retargets;
             }
             else if(cursor<=14 && (cursor!=switch_target || bomb!=switch_bomb)) {
@@ -670,7 +691,7 @@ static void select_weapon(CPUState* cpu) {
                 else if(switch_wait_ms>1500)switch_clear(true);
                 else if(has_lease && (equipment==0 || drawn) && !f.held[original_aim] && !(cut_flags&0x2cd) &&
                         (!drawn || weapon_idle) && (!f.held[fire] || switch_masked_updates>=2)) {
-                    psx_mod_write_byte(player+0x3ba,switch_target);
+                    psx_mod_write_byte(player+0x3ba,stage_request(switch_target));
                     psx_mod_write_word(player+0x224,cut_flags|4);++selections;++switch_served;
                     // D08A58: the draw's completion (0x8004e624) gives a bomb,
                     // not the detonator, while +0x228 bit 0x10 is set; it
@@ -828,7 +849,7 @@ static void select_weapon(CPUState* cpu) {
     }
     if(requested<=14 && !(psx_mod_read_word(player+0x224)&0xc) &&
        (requested!=equipped || equipment==0 && requested!=0)) {
-        psx_mod_write_byte(player+0x3ba,requested);
+        psx_mod_write_byte(player+0x3ba,stage_request(requested));
         psx_mod_write_word(player+0x224,psx_mod_read_word(player+0x224)|4);++selections;
     }
 }

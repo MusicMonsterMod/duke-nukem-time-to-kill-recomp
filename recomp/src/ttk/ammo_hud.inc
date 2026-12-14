@@ -117,6 +117,10 @@ static int ammo_live_view() {
         const unsigned up=slot==7?28:slot==8?29:27;
         if(k_ammo_first[up]>=0) slot=up;
     }
+    // D08J12: a challenge stage holds the upgraded record itself (E2C1 28,
+    // E2C2 29, E3C1 27); one without an icon of its own shows its base
+    // slot's, as an upgrade does above, never the game's belt.
+    if(slot>=27 && slot<=29 && k_ammo_first[slot]<0) slot=base_weapon(slot);
     if(slot>=sizeof k_ammo_first/sizeof k_ammo_first[0] || k_ammo_first[slot]<0) {ammo_anim.slot=-1;return -1;}
     AmmoAnim& a=ammo_anim;
     const int ammo=ammo_slot_ammo(slot),clip=slot==4?ammo_clip_rounds():0;

@@ -165,6 +165,38 @@ mapped track from level start, through death/Continue and restart, without
 breaking voice lines or the stage timer; stage 5 keeps its own music; Vanilla
 keeps the original; the user confirms.
 
+**Widened 2026-12-14 (backlog, cosmetic; user request):** the challenge
+stages also get the sky and Duke's costume of their era: today Duke always
+reverts to his original costume on these stages. The user's mapping
+supersedes the music column above:
+
+| Stage | Level | Sky | Costume | Music |
+| --- | --- | --- | --- | --- |
+| E1C1 | 21 | Los Angeles (night) | normal | Los Angeles |
+| E1C2 | 22 | Los Angeles (night) | cowboy | Old West |
+| E2C1 | 23 | see below | medieval | medieval |
+| E2C2 | 24 | no open ceilings | medieval | medieval |
+| E3C1 | 25 | no open ceilings | normal | Los Angeles |
+| E3C2 | 26 | Los Angeles (night) | Roman | Roman |
+
+E2C1: the open ceiling of room 1 (landmark `NAME 23 14193 -511 212 270`)
+was most likely meant to be a wooden ceiling, not a sky: with a sky its
+columns read as nonsense. Research the options (a cheap sky, a wooden
+ceiling on the level's grid per the D17BR guide, others) and present them in
+an artifact with mockups before building. Costume: find how the campaign
+picks Duke's era model and whether a stage load can take the same path.
+Sky: D17CE's boss-arena sky work is the starting point.
+
+**Observation, 2026-12-14 (user report, E2C1, likely every stage):** the
+stages are not fully silent: the Los Angeles music starts once Duke speaks a
+voice line, as if the line wakes the music path and the game then plays it.
+So the stages may have a music state that only a voice line starts, close to
+D18D (music silent after Continue until Duke's next line) and the D18B
+concurrent voice/music path. Check this first: which track plays, what the
+voice line changes, and whether the original (DuckStation portable copy)
+does the same; the fix may be starting the mapped track the way the voice
+line already does.
+
 ### D18F - Recomp-owned FMV playback and replacement/mod foundation
 
 **Status: Todo. Backlog only; not selected for implementation. Dependency: D18

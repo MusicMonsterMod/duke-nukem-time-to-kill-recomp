@@ -5038,6 +5038,48 @@ Work log, 2026-11-27 (chosen): the user chose hang pose 2. Candidate 2, side, is
 Native group updated (the default is side), 162 groups pass; offscreen the
 default turns toward the aim with the arm at full reach. Closed out at the user's instruction: Done.
 
+### D08J12 - Challenge stage weapon lost after a sidearm swap
+
+**Status: Done (user-accepted 2026-12-14). Dependencies: D08J6A, D08Z8, D66E.** [Note 646](../documentation/646-d08j12-challenge-stage-weapons.md).
+
+The user reported, on every challenge stage that hands Duke a weapon (E2C1
+Laser Gatling, E2C2 Incendiary RPG, E3C1 HiTemp Flamethrower), that a mantle
+while firing (the sidearm takes over for the climb, D08Z8/D66E) never gives
+the stage's weapon back once the trigger is let go, and the number key does
+not draw it either. Third person and first person alike. The ammo box also
+shows the game's generic belt instead of the weapon's own icon on these
+stages.
+
+Cause (2026-12-14, lab): a challenge stage equips the upgraded record itself
+(27 / 28 / 29 owned, flags `0x9`) and never owns the base slot (9 / 7 / 8).
+Every Modernized ownership check reads the base slot (`usable_weapon` in
+`shortcuts.inc`): the sidearm return waits forever for a weapon it thinks
+is gone, and the number keys skip it. The ammo box keys its icon on the held
+record, and 27 / 29 have no icon of their own.
+
+**Acceptance:** on each stage that equips an upgraded record the weapon comes
+back after a mantle, climb, hang or other sidearm swap, and its number key
+draws it; the ammo box shows the weapon's icon; campaign selection,
+upgrades and the dnstuff / dnupgrade cheats are unchanged; Vanilla untouched;
+a lab test reproduces the loss before the fix and passes after it; the user
+confirms.
+
+**2026-12-14 - fixed, Needs playtest.** `shortcuts.inc`: a 27 / 28 / 29
+record with flags `0x9` (only a challenge stage sets it) stands for its base
+slot in `usable_weapon` and `underwater_weapon`, and every Modernized weapon
+request writes that record (`stage_request`), as the stage does. The ammo box
+shows the base icon for a held 27 / 29; the weapon pose guard covers 27-29.
+Campaign records never carry `0x9`, so campaign selection is unchanged.
+New lab `recomp/tools/local/challenge_weapon_lab.py`: before the fix E2C1
+and E2C2 kept the sidearm after a mantle with fire held and the weapon keys
+did nothing on all three stages; after it all three stages pass from a new
+game and after `dnstuff` (keys, icon; the mantle on E2C1 and E2C2), and the
+campaign keys and a warp out of a stage are unchanged. Limit: no ledge found
+on E3C1 for the lab mantle; the user's playtest covers it. Details in note
+646.
+
+Closed out 2026-12-14. User accepted.
+
 ### D08O6 - Air refills at once on surfacing (option)
 
 **Status: Done (user-accepted 2026-11-20). Dependencies: D08M.** [Note 521](../documentation/521-d08o6-breath-restore.md).

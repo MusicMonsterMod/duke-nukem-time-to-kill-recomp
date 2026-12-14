@@ -24,7 +24,8 @@ static uint64_t weapon_pose_loads;
 static bool weapon_pose_stuck() {
     if(psx_mod_read_byte(player+0x3b8)!=2)return false;
     const unsigned weapon=psx_mod_read_byte(player+0x3b9);
-    if(weapon==0 || weapon>14)return false;
+    // D08J12: a challenge stage's own weapon is held as its upgraded record (27-29).
+    if(weapon==0 || base_weapon(weapon)>14)return false;
     const unsigned lower=psx_mod_read_half(player+0x60),upper=psx_mod_read_half(player+0x74);
     if(upper!=lower || upper>=280 || !land_gait_anim(lower))return false;
     if(psx_mod_read_word(0x800c2824+4*upper)&8)return false;   // a weapon-owned pose

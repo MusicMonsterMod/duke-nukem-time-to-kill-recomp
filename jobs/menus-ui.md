@@ -3873,6 +3873,39 @@ vista, COMPLETED, timer still, CONTINUE to the next level; DUKE HILL
 
 User accepted (2026-12-14): every challenge stage tested on the real display.
 
+### D20L2 - Failed challenge stage statistics over a vista
+
+**Status: Todo (filed 2026-12-14; investigation done). Dependencies: D20L, D20L1, D42.** [Note 647](../documentation/647-d20l2-challenge-rewards-and-failed-screen.md).
+
+The user let E2C1 time out and saw the original statistics screen (FAILED)
+over black, the screen D20L replaced for every completed level. The user also
+reported keeping the Laser Gatling after one failed run and not after
+another, and asked whether clearing the enemies grants the reward without
+the exit.
+
+**Investigation (2026-12-14):** the reward is the stage's done bit, which is
+also the upgrade mask (`player+0x85f`); only the exit pad sets it
+(`0x8009501c`, after the enemies are cleared). In the lab, with every enemy
+of E2C1 killed and the timer run out, GIVE UP and FAILED gave nothing, and
+the next level began without the weapon. The run that kept it was a replay
+of a stage already won in that game (its flags show the record already
+owned at the start): the bit is permanent once earned, the original's
+design. No reward change is needed. The failed stage is the one remaining
+one-player route to the statistics on black (sweep in note 647).
+
+**Proposed:** GIVE UP on a stage (Modernized) keeps the level running as
+D20L's hold does, cuts to one of the stage's D20L1 vista spots and opens our
+statistics page over it with FAILED; CONTINUE sends the original's `0xfe`
+and passes the original statistics unseen; SAVE GAME over the vista as in
+D20L. Vanilla unchanged.
+
+**Acceptance:** every challenge stage, timed out and given up, shows FAILED
+over a vista of the stage, never black; CONTINUE goes on to the next level
+with the stage's weapon taken away as before; SAVE GAME and loading it work
+as on the D20L page; the lab (`level_end_lab.py`, extended with a timeout
+route) passes on all six stages; Vanilla keeps the original screen; the user
+confirms.
+
 ### D21 - Reworked SOUND menu and configurable C held crouch
 
 **Status: Done (user-accepted and closeout authorized 2026-10-27).**

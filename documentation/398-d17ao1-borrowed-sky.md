@@ -116,6 +116,25 @@ the saved image. `near_clip` accepts that range for the sky routine's draws
 (`sky_borrow_owns`); without that, third person showed only the fill color,
 because the native path dropped the deck's polygons nearer than H.
 
+## D17CE1: a mountain horizon for the lent sky
+
+D17CE lends THE REAPER and MOLOCH THE GATEKEEPER TIME TO KILL's sky, which
+selects no fixed horizon ring (`0x800da344` zero): its cloud bands end in a
+flat line at y -83 with the black fill below. While that lent set is drawn,
+the fixed-ring slot takes DUKE HILL's mountain ring `0x612` (36 FT4, y
+-83..0: its peaks reach the bands' lowest ring), drawn by the routine's own
+fixed-ring path as on DUKE HILL. The ring's copy and a table for ids
+`0x612..0x61b` (the ring, then the modern set) sit after the modern meshes
+inside the guest copy, so `near_clip` draws them from the second bank like
+every borrowed mesh. By night: the copy's faces name new CLUTs at x 448,
+y 413 (the modern CLUTs end at y 412), each a moonlit ramp of DUKE HILL's
+own CLUT (every entry's brightness relative to its brightest, to the power
+1.3, times RGB 52, 50, 84; clear and opaque black kept); texels and UVs are
+DUKE HILL's. Modern 4's restored sky, True Grit and the `west` boss sky are
+unchanged. Developer: `DNTTK_BOSS_HORIZON=day` draws the ring in its DUKE
+HILL colors, `off` the flat line. Shots:
+`research/before-after/D17CE1/` (local).
+
 ## Files
 
 - `recomp/tools/local/build_ttk_sky.py`: the build step (CMake, with a
@@ -133,7 +152,9 @@ because the native path dropped the deck's polygons nearer than H.
   render-thread rename headers (`render_copy/rc_names.h`, `rc2_names.h`).
 
 Developer: `DNTTK_SKY_BORROW=0` turns it off; `DNTTK_SKY_PACK=path` picks
-another pack. Not a saved setting.
+another pack; `DNTTK_BOSS_SKY` (`la`, `west`, `off`, D17CE) and
+`DNTTK_BOSS_HORIZON` (`night`, `day`, `off`, D17CE1) choose the boss arenas'
+lent sky and its horizon. Not saved settings.
 
 ## Verification
 

@@ -540,6 +540,11 @@ struct Pack {
     std::vector<uint16_t> vram;   // 1024x512, Duke Hill's x 512..1023
     std::vector<uint8_t> modern[modern_count];
     std::vector<BankRect> modern_rects;   // second-bank texels and CLUTs, x < 512
+    // D17CE1: DUKE HILL's mountain ring for the lent sky's horizon, as a night
+    // copy (its faces' CLUTs moved to night_clut_x/y rows of the bank) and the
+    // source and bank CLUT words of each of its CLUTs.
+    std::vector<uint8_t> night_ring;
+    std::vector<std::pair<uint16_t,uint16_t>> night_cluts;
 };
 // D61B: hidden levels whose own sky layers load untextured (CLUT 0xffff on
 // page 0x20, drawing the frame buffer: True Grit's striped band, Modern 4's
@@ -560,6 +565,36 @@ int lent_sky_set(int planned) {
     if(v && !std::strcmp(v,"west")) return 0;
     if(v && !std::strcmp(v,"off")) return -1;
     return planned;
+}
+// D17CE1: a mountain horizon for the lent Los Angeles sky. TIME TO KILL's set
+// selects no fixed horizon ring (its word 0x800da344 is zero), so the cloud
+// bands end in a flat line above the arena walls, with the black fill below.
+// The lent set takes DUKE HILL's ring (0x612, 36 FT4: the Old West range,
+// y -83..0, its top on the bands' lowest ring at -83) in that slot, drawn by
+// the routine's own fixed-ring path as on DUKE HILL. By night: its CLUTs are
+// remapped to a moonlit ramp (each entry's brightness, relative to the CLUT's
+// brightest, to the power night_gamma, times night_moon) written into the second bank at
+// (night_clut_x, night_clut_y + k), beside the modern set's CLUTs; texels and
+// UVs are DUKE HILL's own. Developer switch DNTTK_BOSS_HORIZON: night
+// (default), day (the ring as on DUKE HILL), off (the flat line, as D17CE).
+enum class Horizon {off,day,night};
+Horizon lent_horizon() {
+    const char* v=ttk_live_env("DNTTK_BOSS_HORIZON");
+    if(v && !std::strcmp(v,"off")) return Horizon::off;
+    if(v && !std::strcmp(v,"day")) return Horizon::day;
+    return Horizon::night;
+}
+constexpr uint32_t ring_id=0x612u,lent_first=ring_id,lent_count=modern_first+modern_count-ring_id;
+constexpr uint16_t night_clut_x=448,night_clut_y=413;   // free: the modern CLUTs end at y 412
+constexpr float night_moon[3]={52.0f,50.0f,84.0f};   // the ramp's top, 8-bit RGB
+constexpr float night_gamma=1.3f;   // deeper shadows down the slopes
+float clut_lum(uint16_t c) {return 0.299f*(c&31)+0.587f*((c>>5)&31)+0.114f*((c>>10)&31);}
+uint16_t night_word(uint16_t w,float top) {
+    if(!(w&0x7fffu)) return w;   // clear (0) or opaque black (0x8000) as they are
+    const float t=top>0?std::pow(std::min(1.0f,clut_lum(w)/top),night_gamma):0.0f;
+    uint16_t out=w&0x8000u;
+    for(int k=0;k<3;++k) out|=uint16_t(std::lround(night_moon[k]*t*31.0f/255.0f))<<(5*k);
+    return out;
 }
 Pack pack;
 std::once_flag pack_once;
@@ -651,6 +686,30 @@ void load_pack() {
         pack.modern_ok=modern();
         if(!pack.modern_ok) {pack.modern_rects.clear();for(auto& m:pack.modern) m.clear();}
     }
+    // D17CE1: the night ring, its FT4 faces' CLUTs moved to the night rows.
+    if(pack.modern_ok) {
+        std::vector<uint8_t> ring=pack.meshes[ring_id-first_id];
+        for(uint32_t at=rd32(ring,0x14);at+4<=ring.size();) {
+            const uint32_t header=rd32(ring,at),type=header&0xffff,k=header>>16,size=record_size(type);at+=4;
+            if(type==0xff || !size) break;
+            for(uint32_t i=0;i<k && (type==0x2c || type==0x24);++i) {
+                const uint32_t r=at+i*size+6;
+                const uint16_t clut=uint16_t(ring[r]|ring[r+1]<<8);
+                auto it=std::find_if(pack.night_cluts.begin(),pack.night_cluts.end(),[clut](const auto& c){return c.first==clut;});
+                if(it==pack.night_cluts.end()) {
+                    if(pack.night_cluts.size()>=4) {pack.night_cluts.clear();ring.clear();break;}
+                    const uint16_t y=uint16_t(night_clut_y+pack.night_cluts.size());
+                    pack.night_cluts.push_back({clut,uint16_t(y<<6|night_clut_x>>4)});
+                    it=pack.night_cluts.end()-1;
+                }
+                ring[r]=uint8_t(it->second);ring[r+1]=uint8_t(it->second>>8);
+            }
+            if(ring.empty()) break;
+            at+=k*size;
+        }
+        if(!ring.empty() && !pack.night_cluts.empty()) pack.night_ring=std::move(ring);
+        else pack.night_cluts.clear();
+    }
     pack.ok=true;
     std::fprintf(stderr,"[TTK sky] borrowed sky pack %s%s\n",path.c_str(),pack.modern_ok?" (with TIME TO KILL's sky)":"");
 }
@@ -659,6 +718,7 @@ bool pack_ok() {std::call_once(pack_once,load_pack);return pack.ok;}
 uint32_t copy=0;         // guest copy of the meshes (allocated live, never in a worker)
 uint32_t mesh_at[mesh_count]={};
 uint32_t modern_table=0,modern_at[modern_count]={};   // D61B: the modern set, after Duke Hill's
+uint32_t lent_table=0,lent_ring=0;   // D17CE1: ids 0x612..0x61b (the ring, then the modern set)
 bool injected=false;
 uint32_t saved[6];
 uint64_t injections=0;
@@ -683,15 +743,20 @@ bool allocate() {
         modern_bytes=16;
         for(uint32_t i=0;i<modern_count;++i) {modern_at[i]=modern_from+modern_bytes;modern_bytes+=(uint32_t)(pack.modern[i].size()+3)&~3u;}
     }
+    // D17CE1: the lent sky's table and ring copy (inside the copy: borrowed).
+    const uint32_t lent_from=bytes+modern_bytes;
+    uint32_t lent_bytes=0;
+    if(pack.modern_ok) lent_bytes=4*lent_count+((uint32_t)(pack.meshes[ring_id-first_id].size()+3)&~3u);
     // Table words for ids 0x611..0x614 first, then the meshes.
-    copy=psx_mod_alloc_guest_memory(16+bytes+modern_bytes,16);
+    copy=psx_mod_alloc_guest_memory(16+bytes+modern_bytes+lent_bytes,16);
     if(!copy) return false;
     for(auto& m:mesh_at) m+=copy+16;
     if(pack.modern_ok) {
         modern_table=copy+16+modern_from;
         for(auto& m:modern_at) m+=copy+16;
+        lent_table=copy+16+lent_from;lent_ring=lent_table+4*lent_count;
     }
-    sky_borrow_copy=copy;sky_borrow_copy_end=copy+16+bytes+modern_bytes;
+    sky_borrow_copy=copy;sky_borrow_copy_end=copy+16+bytes+modern_bytes+lent_bytes;
     return true;
 }
 // Rewritten on every use: a savestate load restores mod memory to the saved
@@ -719,10 +784,16 @@ void write_set(uint32_t table,const uint32_t* at_list,const uint32_t* ids,const 
         if(sky_open && (ids[i]==0x613u || ids[i]==0x614u)) end_after_first_group(at,m);
     }
 }
-void write_copy(int set) {
+void write_copy(int set,Horizon horizon) {
     if(set==1) {
         const uint32_t ids[modern_count]={modern_first,modern_first+1,modern_first+2};
         write_set(modern_table,modern_at,ids,pack.modern,modern_count);
+        if(horizon!=Horizon::off) {   // D17CE1: the ring, and a table for 0x612..0x61b
+            const uint32_t id=ring_id;
+            write_set(lent_table,&lent_ring,&id,horizon==Horizon::night?&pack.night_ring:&pack.meshes[ring_id-first_id],1);
+            for(uint32_t i=1;i<lent_count;++i)
+                psx_mod_write_word(lent_table+4*i,lent_first+i>=modern_first?modern_at[lent_first+i-modern_first]:0u);
+        }
     } else write_set(copy,mesh_at,pack.ids,pack.meshes,mesh_count);
 }
 // D61B: the level's own cloud band has textured faces and every one names
@@ -747,6 +818,7 @@ bool own_bands_unresolved() {
     return false;
 }
 int active_set=0;
+Horizon active_horizon=Horizon::off;   // D17CE1: a lent sky's horizon this composition
 // D17CD: in a level with a painted sky the routine runs only where the
 // composition sees the opening, in the render workers (Polymorph's host
 // walk), whose RAM is thrown away: the live sky phase counter 0x800c0c64
@@ -785,8 +857,13 @@ void hook(CPUState* cpu,uint32_t address) {
         static SkyRenderIdentity identity;
         const bool common=enabled() && input_modernized() && psx_mod_read_word(players)==1 && pack_ok();
         if(restore>=0 && !(common && (restore==0 || pack.modern_ok) && own_bands_unresolved())) restore=-1;
+        active_horizon=Horizon::off;
         if(restore<0 && !painted && common) for(const auto& r:lent_skies)
-            if(r.level==level && !own_sky()) {const int set=lent_sky_set(r.set);if(set==0 || (set==1 && pack.modern_ok)) restore=set;}
+            if(r.level==level && !own_sky()) {
+                const int set=lent_sky_set(r.set);
+                if(set==0 || (set==1 && pack.modern_ok)) restore=set;
+                if(set==1 && pack.modern_ok && !pack.night_ring.empty()) active_horizon=lent_horizon();
+            }
         sky_borrow_ready=((painted && common && !own_sky()) || restore>=0) && allocate() &&
             identity.valid(input_host_frame(),g_dirty_ram_code_gen,g_psx_ram);
         sky_borrow_always.store(sky_borrow_ready && restore>=0,std::memory_order_relaxed);
@@ -822,10 +899,12 @@ void hook(CPUState* cpu,uint32_t address) {
         for(int i=0;i<5;++i) saved[i]=psx_mod_read_word(sky_words[i]);
         saved[5]=psx_mod_read_word(table_pointer);
         sky_open=sky_borrow_always.load(std::memory_order_relaxed);
-        write_copy(active_set);
+        const Horizon horizon=active_set==1?active_horizon:Horizon::off;
+        write_copy(active_set,horizon);
         const uint32_t* words=active_set==1?modern_words:duke_hill_words;
         for(int i=0;i<5;++i) psx_mod_write_word(sky_words[i],words[i]);
-        psx_mod_write_word(table_pointer,active_set==1?modern_table-4*modern_first:copy-4*first_id);
+        if(horizon!=Horizon::off) psx_mod_write_word(sky_words[0],ring_id);   // D17CE1: the fixed ring
+        psx_mod_write_word(table_pointer,horizon!=Horizon::off?lent_table-4*lent_first:active_set==1?modern_table-4*modern_first:copy-4*first_id);
         injected=true;++injections;
         if(!psx_mod_replay_active()) live_ran=true;   // D17CD
         return;
@@ -850,6 +929,12 @@ extern "C" const uint16_t* ttk_foreign_vram(void) {
         bank=sky?pack.vram:std::vector<uint16_t>(1024*512,0);
         if(sky) for(const auto& q:pack.modern_rects)   // D61B: TIME TO KILL's sky at x 448-511
             for(uint32_t j=0;j<q.h;++j) std::memcpy(&bank[(q.y+j)*1024+q.x],&q.words[j*q.w],q.w*2);
+        if(sky) for(const auto& c:pack.night_cluts) {   // D17CE1: the night ring's CLUTs at x 448, y 413
+            const uint16_t* from=&pack.vram[size_t(c.first>>6)*1024+(c.first&0x3fu)*16];
+            uint16_t* to=&bank[size_t(c.second>>6)*1024+(c.second&0x3fu)*16];
+            float top=0;for(int i=0;i<16;++i) top=std::max(top,clut_lum(from[i]));
+            for(int i=0;i<16;++i) to[i]=night_word(from[i],top);
+        }
         if(security_tv_paint_bank) security_tv_paint_bank(bank.data());
         if(prop_light_paint_bank) prop_light_paint_bank(bank.data());   // D41L: flames, halos, embers at x 256
         keycard_paint_bank(bank.data());   // D08A46: red and yellow key card palettes at x 256-287, y 480

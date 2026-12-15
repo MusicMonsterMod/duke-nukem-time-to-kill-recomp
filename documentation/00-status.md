@@ -1,3 +1,13 @@
+## 2026-12-15 - Closed out: D17CE1, a mountain horizon for the boss skies
+
+- [D17CE1](../jobs/graphics.md#d17ce1---a-mountain-horizon-for-the-boss-skies):
+  the lent Los Angeles sky of THE REAPER and MOLOCH takes DUKE HILL's
+  mountain ring (`0x612`) in the sky routine's empty fixed-ring slot, tinted
+  for night by moonlit CLUTs in the second bank (x 448, y 413).
+  `sky_borrow.cpp`; developer `DNTTK_BOSS_HORIZON=night|day|off`.
+  [Note 398](398-d17ao1-borrowed-sky.md). Python unit tests 348 OK.
+- User accepted.
+
 ## 2026-12-15 - Closed out: D26P, D63A2, D17CG
 
 - [D26P](../jobs/menus-ui.md#d26p---dnmonsters-leaves-obey-or-dies-tanks):

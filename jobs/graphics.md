@@ -5773,12 +5773,35 @@ open strip above the walls. Not yet judged on the real display.
 
 ### D17CE1 - A mountain horizon for the boss skies
 
-**Status: Todo (filed 2026-12-13).** Dependencies: D17CE.
+**Status: Done (user-accepted 2026-12-15).** Dependencies: D17CE.
 
 The user liked THE REAPER's borrowed LA sky; where it meets the arena it
 ends in a flat line. Add a horizon band of distant mountains: the Old West
 range from Episode 1's sky, perhaps tinted for night, or another of the
 game's own ranges. The design is the agent's call; check it on MOLOCH too.
+
+Work log 2026-12-15: the lent LA set had no fixed horizon ring (the
+routine's word `0x800da344` zero), so its cloud bands stopped in a flat line
+at y -83 over the black fill. `sky_borrow.cpp` now puts DUKE HILL's mountain
+ring `0x612` in that slot while the lent LA sky is drawn: the routine's own
+fixed-ring path, as on DUKE HILL, whose ring tops meet the bands' lowest
+ring. Night tint: the ring copy's faces name new CLUTs in the second bank
+(x 448, y 413), each a moonlit violet ramp of DUKE HILL's own (brightness
+relative to the CLUT's brightest, power 1.3, times RGB 52, 50, 84), so the
+range reads as a dim silhouette lit at the ridges under the night clouds.
+The copy and a table for ids `0x612..0x61b` live inside the borrowed copy
+(second bank, `sky_borrow_owns`). Developer switch `DNTTK_BOSS_HORIZON`:
+`night` (default), `day` (DUKE HILL's sandy colors, for an A/B), `off` (the
+flat line). Modern 4, True Grit, DUKE HILL and the `west` boss sky
+unchanged. Evidence (offscreen, vista camera raised 0/1500/4000):
+THE REAPER shows the range all round above the arena walls, also from the
+ground between the walls; MOLOCH's hall is roofed, its peaks show in the
+open strip from high up; Modern 4 has no ring. Shots
+`research/before-after/D17CE1/` (local). Unit tests 348 OK. Not yet judged
+on the real display. Note: `documentation/398-d17ao1-borrowed-sky.md`.
+
+2026-12-15: played on the real display; the night range is the boss
+arenas' sky. User accepted.
 
 ### D17CC - Floor blood pops in and out while moving
 

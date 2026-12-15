@@ -82,7 +82,7 @@ def parse_levels(words):
 class Game:
     """One offscreen launch. Private settings copy, empty cards, own port."""
 
-    def __init__(self, port=9721, exe=None, extra_env=None, keep=None, vanilla=False, cards=None):
+    def __init__(self, port=9721, exe=None, extra_env=None, keep=None, vanilla=False, cards=None, controls=None):
         if subprocess.run(['pgrep', '-x', 'Duke_Nukem__Tim'], capture_output=True).stdout:
             raise SystemExit('a game is running; close it first (debug quit on port 9123)')
         self.port = port
@@ -94,6 +94,8 @@ class Game:
             shutil.copytree(cards, self.dir / 'cards')
         (self.dir / 'cards').mkdir(exist_ok=True)
         settings = json.loads((ROOT / 'config' / 'player-profiles.json').read_text())
+        if controls:   # the copy only, e.g. {'draw_distance': 'extended'} (D17CB)
+            settings['profiles']['modernized']['controls'].update(controls)
         (self.dir / 'profiles.json').write_text(json.dumps(settings))
         self.input = self.dir / 'input'
         self.input.write_text('')

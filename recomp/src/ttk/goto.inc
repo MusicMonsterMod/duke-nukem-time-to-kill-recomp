@@ -46,6 +46,14 @@ static std::mutex goto_mutex;static GotoRequest goto_request;
 static int goto_settle=0;static unsigned goto_wait=0;
 static std::atomic<int> goto_turn{INT32_MIN};
 static std::atomic<bool> goto_fix_request{false};
+// D17CB lab (developer): "goto setpiece N CLASS" starts level object N
+// (table 0x800d2550) as a level script does: its class byte +0x15 set and the
+// object put on the active list (head 0x800c5694) with the game's list routine
+// 0x8001c6dc, as the LEVEL00 panel code at 0x800cc594 does; the class's own
+// controller then runs it from its current state. Nothing the script would
+// check first (keys, switches, level state) is tested: the atlas sweep uses it
+// to see what each set piece moves and hits. Modernized (goto) only.
+static std::atomic<int> goto_setpiece_n{-1},goto_setpiece_class{0};
 static bool swim_teleport_exit(CPUState* cpu);   // swim.inc (D61: out of the water)
 static constexpr int goto_stand=0x500,goto_offset=498,goto_quiet_ticks=2400,goto_safe_ticks=6000,goto_wait_frames=60*60;
 static constexpr uint32_t goto_rooms=0x800da454,goto_room_count=0x800da47c,goto_level_index=0x800be570;
@@ -157,7 +165,7 @@ static int goto_listed_room() {
     return -1;
 }
 // hull_call with a second argument.
-static bool goto_call2(CPUState* source,uint32_t address,uint32_t a0,uint32_t a1) {
+static bool goto_call2(CPUState* source,uint32_t address,uint32_t a0,uint32_t a1,uint32_t* result=nullptr) {
     const uint32_t top=source->gpr[29];
     if(guest_busy || top<0x801f4000 || top>0x801ffff0 || g_precise_mode || g_ls_mode || g_psx_call_bail)return false;
     uint32_t saved[1024],scratch[256];
@@ -168,6 +176,7 @@ static bool goto_call2(CPUState* source,uint32_t address,uint32_t a0,uint32_t a1
     guest_busy=true;psx_mod_host_call_begin();psx_dispatch_call(&cpu,address,0x800000fc);psx_mod_host_call_end();guest_busy=false;
     for(unsigned i=0;i<1024;++i)if(psx_mod_read_word(base+4*i)!=saved[i])psx_mod_write_word(base+4*i,saved[i]);
     for(unsigned i=0;i<256;++i)if(psx_mod_read_word(0x1f800000+4*i)!=scratch[i])psx_mod_write_word(0x1f800000+4*i,scratch[i]);
+    if(result)*result=cpu.gpr[2];
     return cpu.pc==0 && !g_psx_call_bail;
 }
 // D61 fix (user report 2026-11-25, UI slot 5, "goto room 17"): writing Duke's
@@ -448,6 +457,19 @@ static void goto_update(CPUState* cpu) {
         const bool ok=goto_relink(cpu,"fix");
         char text[64];std::snprintf(text,sizeof text,ok?"Goto fix: Duke in room %d (was %d)":"Goto fix failed",psx_mod_read_byte(player+0x2e),before);
         input_notice(text);
+    }
+    if(const int n=goto_setpiece_n.exchange(-1);n>=0 && goto_ready()) {
+        const uint32_t o=n<64?psx_mod_read_word(0x800d2550+4*n):0,cls=uint32_t(goto_setpiece_class.load());
+        uint32_t head=0;
+        if(o<0x80010000u || o>=0x801fff00u || !cls || cls>=128) std::fprintf(stderr,"[TTK goto] setpiece %d: no such object or class\n",n);
+        else {
+            const uint8_t was=psx_mod_read_byte(o+0x15);
+            psx_mod_write_byte(o+0x15,uint8_t(cls));
+            const bool ok=goto_call2(cpu,0x8001c6dc,psx_mod_read_word(0x800c5694),o,&head);
+            if(ok && head)psx_mod_write_word(0x800c5694,head);
+            std::fprintf(stderr,"[TTK goto] setpiece %d: object %08x type %u at %d %d %d class %u -> %u, state %u, listed %s\n",n,o,psx_mod_read_half(o+0x2c),
+                (int32_t)psx_mod_read_word(o+4),(int32_t)psx_mod_read_word(o+8),(int32_t)psx_mod_read_word(o+12),was,cls,psx_mod_read_byte(o+0x35),ok && head?"yes":"no");
+        }
     }
     const int turn=goto_turn.exchange(INT32_MIN);
     if(turn!=INT32_MIN && goto_ready()) {
@@ -903,6 +925,11 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
         if(!opened.empty()){std::snprintf(reply,sizeof reply,"Opened: %s",opened.c_str());say(reply);}
         std::fprintf(stderr,"[TTK goto] request end of level %ld%s\n",current,open?" (open)":"");
         close=true;return true;
+    }
+    if(!std::strncmp(rest,"setpiece ",9)) {   // D17CB lab (developer): start level object N with class C
+        int n=-1,c=0;
+        if(std::sscanf(rest+9,"%d %d",&n,&c)!=2 || n<0 || n>=64 || c<=0 || c>=128){say("Usage: goto setpiece N CLASS (developer: start level object N as a script does)");return true;}
+        goto_setpiece_class.store(c);goto_setpiece_n.store(n);say("Starting the set piece (see the log)");close=true;return true;
     }
     if(!std::strcmp(rest,"fix")) {   // relink Duke into the room he stands in (a save from an old warp)
         goto_fix_request.store(true);say("Relinking Duke to the room he stands in");close=true;return true;

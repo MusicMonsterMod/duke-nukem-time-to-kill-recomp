@@ -1,3 +1,15 @@
+## 2026-12-15 - Closed out: D17CB, atlas hazard sweep finds no new case
+
+[D17CB](../jobs/graphics.md#d17cb---atlas-sweep-for-enemies-created-early-into-a-hazard): every
+scripted set piece of the 21 selectable levels (101 found by a static scan of
+the overlays: `0x80091c88` starts, key panels, wake-ups) was started in an
+offscreen lab at EXTENDED, D17CA keep list off, Duke past the original
+radius; every room was visited too. Only the TIME TO KILL train hurt an enemy,
+and D17CA already lists those spawners. Four movers pass 2700-3100 units from
+dormant enemies and left them untouched. No list entry added; the user
+accepted that, and the D17CA detector stays to name any case in play. Developer `goto setpiece N CLASS`
+(`goto.inc`). [Note 648](648-d17cb-atlas-hazard-sweep.md).
+
 ## 2026-12-14 - Closed out: D20L1, the challenge stages end over a vista
 
 [D20L1](../jobs/menus-ui.md#d20l1---end-screen-vistas-for-the-challenge-stages): CHALLENGE STAGE 1-6

@@ -5609,7 +5609,7 @@ all three pig cops alive.
 
 ### D17CB - Atlas sweep for enemies created early into a hazard
 
-**Status: Todo (2026-12-12). Dependencies: D17CA (list and detector), D61 (level atlas, note 559).**
+**Status: Done (user-accepted 2026-12-15).** Dependencies: D17CA (list and detector), D61 (level atlas, note 559).
 
 D17CA's option 3, a job of its own because it is large. One offscreen run
 over every level lists the spawners whose enemies EXTENDED creates earlier
@@ -5624,7 +5624,46 @@ line (backtick console) to review it in game. The user picks which ones to
 action; each chosen one becomes a D17CA list entry, checked at both draw
 distances. Cases the D17CA detector logs during playtests are merged in.
 
-Recommended after every closeout until done, as a standing reminder.
+Work log, 2026-12-15 (Needs playtest). [Note 648](../documentation/648-d17cb-atlas-hazard-sweep.md);
+lab `recomp/analysis/d17cb/` and results `research/d17cb/` (local; offscreen,
+private settings at EXTENDED, empty cards, `DNTTK_REACH_KEEP=0`, god mode; the
+player's files are hash-checked by every run).
+
+- Static scan of the 21 levels' overlays: every call that starts a level
+  object (`0x80091c88`: object, class, state; key panels `0x80092a84`), every
+  scripted wake-up (`0x80091828`, AI node to spawner row) and reinforcement.
+  101 set pieces in levels 0-3 and 5-11; doors (class 32) move no object,
+  lifts and platforms (class 43) and the overlays' vehicles do.
+- New developer command `goto setpiece N CLASS` (`goto.inc`): starts level
+  object N as `0x80091c88` does, without the key or switch its script checks.
+- Set-piece lab: for each one, the level reloaded, Duke at the nearest
+  standing point past the original radius plus 3000, the far enemies left to
+  EXTENDED, the set piece started and watched 15 s (objects, rows, the D17CA
+  detector). Validated on the train: rows 62-64 woken, 63 and 64 killed, the
+  detector named both, as D17CA measured.
+- Room tour of every room of the 21 levels (803 arrivals of 920 rooms): no
+  detector line; the only self-moving objects are small wanderers.
+- Result: the train is the only set piece that hurt an enemy (already
+  listed). Four movers pass near enemies that existed, dormant, and left them
+  untouched: the TIME TO KILL wardrobe (room 8), the DUKE HILL vehicle
+  (rooms 46-48) and moving block (room 31), the GOLD AND GUNS mine cart
+  (rooms 1-3). No list entry added. Script-held rows besides the train's
+  (TIME TO KILL 3, 4, 11-14, 57-59; DUKE HILL 16, 37) have no mover near them.
+- False leads removed: BLOOD BATHS health readings that were an actor slot
+  changing hands at a cap replacement (probe: Necro 8000, pig cop 3750 at
+  creation; detector 0 hits); the GOLD AND GUNS vest pig blowing itself up
+  near Duke.
+- Results: a private page (the session's link) with a picture, the enemies,
+  a `goto` line and a ready list line per situation.
+- Limits: set pieces started by other means, hazards that only harm a moving
+  enemy, and chains needing earlier steps are not simulated; the detector
+  keeps watching in play.
+
+User accepted (2026-12-15): no near miss is listed. A near-complete
+playthrough at EXTENDED showed no set-piece breakage beyond cases already
+reported and fixed. The D17CA detector stays in the build: a player's
+session log (`build-local/logs/session-*.log`) names any new case with its
+list line (`[TTK reach hazard]`).
 
 ### D17CD - GOLD AND GUNS skylight sky shows banding (room 1)
 

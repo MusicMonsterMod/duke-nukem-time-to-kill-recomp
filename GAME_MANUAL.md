@@ -2574,7 +2574,10 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
   - **E (USE)**, or **Start** or the pad's USE button on a gamepad, opens the death menu: CONTINUE, LOAD GAME, RESTART LEVEL,
     QUIT TO MENU and QUIT GAME (challenge stages: REPLAY LEVEL, GIVE UP and
     QUIT GAME). **Escape** on that menu closes it and returns to the death
-    scene; Duke stays dead.
+    scene; Duke stays dead. On a challenge stage the menu opens over the
+    running level (the view keeps following the killer) and the stage's
+    clock stops while Duke is dead, so it never runs out under the death
+    scene (D20L4); a stage whose time runs out still stops on its last frame.
   - **Escape** opens the normal pause menu (RESUME returns to the death scene;
     SAVE GAME is not offered while Duke is dead).
   - The console (`` ` ``) opens and closes without changing anything.

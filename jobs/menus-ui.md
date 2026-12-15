@@ -3941,7 +3941,7 @@ costume note on D18E.
 
 ### D20L4 - Challenge stage death plays out like a campaign death
 
-**Status: Todo. Dependencies: D20L2, D42.**
+**Status: Done (user-accepted 2026-12-15; closed 2026-12-15). Dependencies: D20L2, D42.** [Note 647](../documentation/647-d20l2-challenge-rewards-and-failed-screen.md#d20l4-a-death-stops-the-stage-clock).
 
 Report (D20L2 playtest, 2026-12-14): when Duke dies on a challenge stage the
 game cuts to a frozen frame under REPLAY LEVEL / GIVE UP. In the campaign a
@@ -3955,6 +3955,57 @@ death path pauses at once, as the timer check does), where the campaign's
 death camera and the death list take over, and that GIVE UP then still opens
 the FAILED page over a vista (D20L2) and REPLAY LEVEL restarts the stage.
 Modernized only; Vanilla keeps the original.
+
+2026-12-14 (Needs playtest). Cause: the stage death already plays out as in
+the campaign (D42's held scene: live level, killer turn, PRESS E TO OPEN
+MENU), but the stage clock (`0x800d82e0`) kept counting under it. When it
+reached its end, the timeout check (`0x80025db0`) put Duke in the waiting
+state, paused and opened REPLAY LEVEL / GIVE UP over the frozen frame. In
+the original the death screen opens about 1.5 s after the fall, so the clock
+never ran out under a death. Reproduced on a private copy of the playtest's
+CHALLENGE STAGE 6 savestate (38 s left): killed at once, the scene cut to the
+frozen list 38 s later. Fix (`game_menu.cpp`, `death_update_entry`, Modernized
+one player): on a stage the time left at the death is kept while Duke is
+dying; it runs again once he is up (REPLAY LEVEL, dnkroz). Lab on the same
+copy: the scene stays live and unpaused for 50 s with the clock unchanged; E
+opens the list; GIVE UP opens FAILED over a vista and CONTINUE reaches the
+next level; REPLAY LEVEL restarts the stage with a full, running clock.
+Regression: `level_end_lab.py --levels 21,26 --route timeout`, 2 of 2 (the
+timeout's frozen frame and FAILED page unchanged). Vanilla does not run the
+hook. Not seen on the real display.
+
+2026-12-14, second round (Needs playtest): the user asked for the level to
+stay live under REPLAY LEVEL / GIVE UP too, rather than the paused frame. On
+a stage, E on the death scene now opens the death list as our own page over
+the running level (`death_live`, drawn into the menu layer at each
+composition as D20L's page is; the original's death screen, which pauses,
+never opens). The dying count and the stage clock stay held under it; no
+gameplay capture is offered meanwhile (`death_list_live`, `pc_input.cpp`).
+REPLAY LEVEL and GIVE UP put Duke in the waiting state the original's screen
+leaves him in, then act as before (REPLAY LEVEL's event `0xfd` with the death
+screen's reset and the resume flag; GIVE UP opens FAILED over a vista).
+Escape returns to the scene; the closing key is held from the game until
+released (it opened the pause menu in the lab). The campaign's death list
+and the timeout's list are unchanged (paused). Lab, private copy of the
+stage 6 save: list over the live level (unpaused, about 95 updates in 1.5 s,
+clock unchanged), Escape back to the scene and E again, a prompt's Escape
+keeps the list, GIVE UP to FAILED and the next level without the weapon,
+REPLAY LEVEL restarts with full health and a running clock; a fresh stage 6
+killed by an enemy: the picture keeps changing under the list as the view
+follows the killer. Regression: `level_end_lab.py --levels 21,26 --route
+timeout`, 2 of 2. Not seen on the real display.
+
+2026-12-15 (Needs playtest): the user gave up CHALLENGE STAGE 3 after a
+death and the page read COMPLETED. The game played had already won that
+stage (its stage byte `0x800d79f7` was `0x14`: stages 3 and 5), and the page
+read the stage's bit, as the original's statistics screen does. A given-up
+stage's page now always reads FAILED; the bit (the stage's weapon) is left
+as it was. Lab on a private copy of the same save: travel to the stage, die,
+GIVE UP: FAILED, CONTINUE to the next level with the byte still `0x14`; a
+stage won at its exit pad still reads COMPLETED (`level_end_lab.py --levels
+23`, pass).
+
+2026-12-15: User accepted. Done.
 
 ### D21 - Reworked SOUND menu and configurable C held crouch
 

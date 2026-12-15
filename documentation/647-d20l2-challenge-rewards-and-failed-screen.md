@@ -141,3 +141,89 @@ quitting the whole game. Our page now asks REALLY GIVE UP? (no text id: our
 own string, `ask_heading` -4; Vanilla keeps the original prompt). Checked
 offscreen on stage 6 (`level_end_lab.py --levels 26 --route timeout`, shot
 `give_up_ask`; 1 of 1).
+
+## D20L4: a death stops the stage clock
+
+Done (user-accepted 2026-12-15).
+
+Report (D20L2 playtest): a death on a stage cut to a frozen frame under
+REPLAY LEVEL / GIVE UP, where a campaign death keeps the level running and
+turns toward the killer. Job:
+[D20L4](../jobs/menus-ui.md#d20l4---challenge-stage-death-plays-out-like-a-campaign-death).
+
+**Cause.** The stage death does take D42's path: the death updates
+`0x80042be8` / `0x80042d04` are held by `death_update_entry`, so the level runs
+on, unpaused, with the killer turn and PRESS E TO OPEN MENU (lab, stages 1
+and 6). But the stage clock `0x800d82e0` keeps counting under the scene (in
+some deaths; in one stage 6 kill by an enemy it had stopped on its own), and
+when it reaches the tick's fields the timeout check `0x80025db0` sets the
+waiting state, pauses and opens the death screen: the timeout's frozen frame.
+The original opens its death screen about 1.5 s after the fall, so the clock
+never ran out under a death; D42's held scene made it possible. Private copy
+of the playtest's CHALLENGE STAGE 6 savestate (38 s left on the clock):
+killed at once, the scene cut to the paused list 38 s later.
+
+**Change** (Modernized, one player, `game_menu.cpp` `death_update_entry`):
+when the death scene begins on a stage the time left is kept
+(`death_stage_time`) and written back each held update while Duke is dying,
+so the clock stands still under the scene, the death list and Escape back to
+the scene. Once Duke is up (REPLAY LEVEL restarts the stage with its own
+time, `dnkroz` revives him) the hold ends. The kept time is the real one, so
+nothing differs in a save. Diagnostic: the seventh value of the menu's
+`death` array counts the writes.
+
+**Lab** (private copy of the stage 6 save, offscreen): 50 s on the death
+scene, state 3, unpaused, 3000 updates, clock unchanged; E opens REPLAY
+LEVEL / GIVE UP; GIVE UP opens FAILED over a vista and CONTINUE reaches the
+next level (level 12); REPLAY LEVEL restarts the stage with full health
+and a running clock. Regression: `level_end_lab.py --levels 21,26 --route
+timeout`, 2 of 2. Vanilla does not run the hook. Not yet seen on the real
+display.
+
+### Second round: the list over the live stage
+
+The user asked for the level to stay live under REPLAY LEVEL / GIVE UP as
+well. On a stage (Modernized, one player, the presenter's menu layer on),
+E on the death scene no longer lets the dying count run out into the
+original's death screen, which pauses play. `death_live_open` (from
+`death_update_entry`) opens our death list as a page over the running level;
+`death_live_draw` (each composition, beside `vista_draw`) reads the menu
+keys and draws the list and its prompts into the menu layer, as D20L's page
+is drawn. Under it the dying count and the stage clock stay held, the
+killer turn goes on, and no gameplay capture is offered
+(`death_list_live`, read by `input_offer_gameplay_capture`).
+
+| Choice | What runs |
+| --- | --- |
+| REPLAY LEVEL | sound 1; Duke to the waiting state (`+0x15` = `0x19`, `+0x35` = 1); event `0x80094a38(0xfd)`; death screen reset `0x800c3f34` = 1; the player's resume flag `0x4000`, as the main loop's resume after the death screen |
+| GIVE UP (REALLY GIVE UP? YES) | sound 1; the waiting state; D20L2's FAILED page over a vista (`vista_fail_open`), else event `0xfe` |
+| Escape | sound 1; back to the death scene (E opens the list again) |
+| QUIT GAME (YES) | closes the program, as before |
+
+The key that closed the list is not passed to the game until it is released
+(`death_live_release`): in the lab the Escape went on to the game as Start
+and opened the pause menu over the scene. The list closes by itself if Duke
+is up again, play leaves the level or a savestate replaces it. The
+campaign's death list and the timeout's list are unchanged (the original's
+screen, paused). Diagnostic: the menu's `death` array, values 8-10 (list
+up, opens, choices).
+
+**Lab** (private copy of the stage 6 save, offscreen): the list over the
+level unpaused, about 95 updates in 1.5 s, clock unchanged; Escape back to
+the scene, unpaused, and E opens it again; Escape on GIVE UP's prompt keeps
+the list; GIVE UP to FAILED over a vista, CONTINUE to the next level, stage
+bit clear; REPLAY LEVEL restarts the stage with full health and a running
+clock. A fresh stage 6 killed by an enemy: the picture changes under the
+list as the view follows the killer. Regression: `level_end_lab.py --levels
+21,26 --route timeout`, 2 of 2.
+
+### FAILED on a stage already won (2026-12-15)
+
+Given up after a death in a game that had already won CHALLENGE STAGE 3
+(stage byte `0x14`, stages 3 and 5), the page read COMPLETED: `draw_stats`
+chose the word from the stage's bit, as the original's statistics screen
+does, and the bit stays set once earned (above). A given-up stage's page
+(`vista_failed`) now always reads FAILED; the bit, and with it the stage's
+weapon, is untouched. Lab on a private copy of that save: FAILED, and the
+byte still `0x14` in the next level; a stage won at its pad still reads
+COMPLETED.

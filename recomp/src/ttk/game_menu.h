@@ -39,4 +39,7 @@ QuickResult game_menu_quick(Quick q);
 // D20L: each game frame of a level exit's countdown (teleport.inc): true while
 // it is held for the level end over a vista (left_ms: the countdown's rest).
 bool vista_hold(int32_t left_ms);
+// D20L4: a stage's REPLAY LEVEL / GIVE UP list is up over the running level
+// (no gameplay capture meanwhile).
+bool death_list_live();
 }

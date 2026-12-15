@@ -526,11 +526,12 @@ bool input_wants_initial_capture() { return initial_capture && modern && !captur
 // D20L: never while the level-end page is up over the running level (the
 // game is in unpaused gameplay under it): the capture took the mouse and the
 // menu keys from our page (OBEY OR DIE, second playtest).
+// D20L4: nor under a stage's REPLAY LEVEL / GIVE UP list over the live level.
 void input_offer_gameplay_capture() {
     // Nor while the level's exit runs (exit state 6-7: the time slip, the
     // page's CONTINUE before the next level loads): clicks on the loading
     // screen became captured presses and fired at the next level's start.
-    if(ttk::level_end_vista_on() || psx_mod_read_byte(0x800c5684)>=6) {capture_offer.store(false);return;}
+    if(ttk::level_end_vista_on() || ttk::death_list_live() || psx_mod_read_byte(0x800c5684)>=6) {capture_offer.store(false);return;}
     capture_offer_at.store(sequence); capture_offer.store(true);
 }
 static bool allowed(int code) {

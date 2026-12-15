@@ -701,6 +701,25 @@ enum class Final {None, Resume, PauseRestart, PauseMainMenu, DeathContinue, Deat
 bool death_scene=false, death_open=false;
 uint8_t death_state=0;
 uint64_t death_holds=0, death_opens=0, death_returns=0, death_music=0, death_revives=0;
+// D20L4: a death on a challenge stage stops the stage's clock. The original
+// opens its death screen about 1.5 s after the fall, so the clock never
+// mattered; our held scene (D42) left it running, and when it reached its end
+// the timeout's check (0x80025db0) cut the scene to its paused REPLAY LEVEL /
+// GIVE UP frame. The time the death left is kept while Duke is dying; it runs
+// again once he is up (REPLAY LEVEL restarts the stage, dnkroz revives).
+int32_t death_stage_time=0;
+uint64_t death_stage_holds=0;
+// D20L4 (second round): on a stage, E opens REPLAY LEVEL / GIVE UP as our own
+// page over the running level (death_live), not the original's death screen,
+// which pauses: the scene stays live under the list. Drawn into the menu
+// layer at each composition (death_live_draw) as D20L's page is; the dying
+// count stays held under it. Escape goes back to the scene.
+bool death_live=false;
+std::atomic<bool> death_live_flag{false};   // read by the input thread
+uint64_t death_live_opens=0, death_live_acts=0;
+// The Escape or Enter that closed the list is not the game's until released
+// (Escape went on to open the pause menu over the scene).
+bool death_live_release=false;
 // D08G9: dnkroz on the death scene brings Duke back where he fell, through the
 // game's own CONTINUE respawn (0x80042de8: +0x35 = 2 in the waiting state).
 // That respawn takes its position from the checkpoint's placement row (the
@@ -2670,6 +2689,11 @@ bool game_menu_input(const MenuKeys& keys) {
     // Taps that arrive while the menu cannot act yet wait for the next read.
     static MenuKeys carry;
     MenuKeys k=keys;
+    // D20L4: the key that closed the stage's live death list, until released.
+    if(death_live_release) {
+        if(keys.back || keys.confirm) return true;
+        death_live_release=false;
+    }
     // D19Z10: the Enter, click or pad press that leaves PRESS START is the
     // original's Start. Read in the title gap it was carried into the main
     // menu and confirmed 1 PLAYER there too (a stray sound and DIFFICULTY,
@@ -2751,7 +2775,9 @@ bool game_menu_input(const MenuKeys& keys) {
     if(stats && psx_mod_read_word(players)==2 && k.back_taps) split_return_main=true;
     // D19Z12: nor the game over screen.
     const bool over=psx_mod_read_half(game_mode)==3;
-    const MenuContext* c=stats || over ? nullptr : current_context();
+    // D20L4: the death list over a live stage has no menu context either.
+    const bool live=death_live && !stats && !over;
+    const MenuContext* c=stats || over || live ? nullptr : current_context();
     // D19B: the frontend reopens its main menu (state 6, e.g. when an attract
     // demo scene changes) or a savestate restores the original's pages (8, 9);
     // title_entry makes them ours again at the next tick, before any handler
@@ -2762,7 +2788,7 @@ bool game_menu_input(const MenuKeys& keys) {
         carry=k;return true;
     }
     title_gap_since=0;
-    if(stats ? !(owned && stats_open) : over ? !(owned && over_open && page==Page::GameOver) : (!owned || !c || !our_screen(c,psx_mod_read_half(c->sub)))) {
+    if(stats ? !(owned && stats_open) : over ? !(owned && over_open && page==Page::GameOver) : live ? !owned : (!owned || !c || !our_screen(c,psx_mod_read_half(c->sub)))) {
         if(rep_up.held || rep_down.held || rep_left.held || rep_right.held || k.up || k.down) {
             ++drops; drop_why=!owned?1:!c?2:3; drop_state=psx_mod_read_half(fe_state); drop_sub=c?psx_mod_read_half(c->sub):0xffff;
         }
@@ -2819,10 +2845,10 @@ bool game_menu_input(const MenuKeys& keys) {
         pointer_active=false;hover_kind=hover_index=hover_device=-1;rehover=false;
     }
     if(k.confirm_taps) confirm();
-    else if(k.back_taps) back(stats ? 2 : over ? 3 : c->mode);
+    else if(k.back_taps) back(stats ? 2 : over ? 3 : live ? 1 : c->mode);
     else if(k.square_taps) defaults();
     else if(k.delete_taps) delete_ask();
-    else pointer_input(k.pointer,stats ? 2 : over ? 3 : c->mode,now); // D19Z
+    else pointer_input(k.pointer,stats ? 2 : over ? 3 : live ? 1 : c->mode,now); // D19Z
     if(k.wheel) ttk_menu_change(menu_change_wheel,0);
     else if(tap_steps || k.confirm_taps || k.back_taps || k.square_taps || k.delete_taps || test_keys) ttk_menu_change(menu_change_tap,0);
     else if(repeat_steps) ttk_menu_change(menu_change_repeat,k.up_reps || k.down_reps || k.left_reps || k.right_reps ? 0 : ttk_menu_now_ms()-(double)(now-repeat_due));
@@ -4441,7 +4467,11 @@ void draw_stats(Guest& g,const Geometry& geo) {
     }
     const int d=std::clamp<int>(half(diff_cursor),0,3);
     g.say(("DIFFICULTY: "+text_of((int)psx_mod_read_word(diff_ids+4*d))).c_str(),0,title+14,font_small|centre);
-    if(challenge()) g.say_id((psx_mod_read_byte(challenges_done)>>(n-21))&1 ? text_completed : text_failed,0,row,font_small|centre);
+    // D20L4: a given-up stage reads FAILED, also on a replay of a stage this
+    // game already won (its bit, the weapon, stays set; the original's
+    // screen reads the bit and said COMPLETED there).
+    const bool won=!(vista_end==VistaEnd::Open && vista_failed) && ((psx_mod_read_byte(challenges_done)>>(n-21))&1);
+    if(challenge()) g.say_id(won ? text_completed : text_failed,0,row,font_small|centre);
     else {
         const int lx=-(geo.w/4)-20, vx=geo.w/4+20;
         int y=title+32;
@@ -4790,6 +4820,7 @@ void draw_page(CPUState* cpu,const MenuContext* c);
 bool trace() {static const bool v=std::getenv("DNTTK_MENU_TRACE")!=nullptr;return v;}
 // D42: at Duke's death updates (a0 the player), each game tick while he is
 // dying and play runs: hold the count, or let it run out after Open.
+bool death_live_open();
 void death_update_entry(CPUState* cpu) {
     if(!enabled() || psx_mod_replay_active() || g_precise_mode || g_ls_mode || g_psx_call_bail) return;
     if(cpu->gpr[4]!=player || psx_mod_read_half(game_mode)!=1 || psx_mod_read_word(players)!=1) return;
@@ -4803,6 +4834,7 @@ void death_update_entry(CPUState* cpu) {
     if(!psx_mod_read_byte(continues)) psx_mod_write_byte(continues,1); // never the game over
     if(!death_scene) {
         death_scene=true;death_open=false;death_travel=false;input_take_open_presses();death_pad_open.store(false);
+        death_stage_time=challenge() ? (int32_t)psx_mod_read_word(stage_timer) : 0;
         // The music plays on through the death scene (user, 2026-11-03): the
         // death's hit paused the CD music (0x800a470c -> 0x8003c478, drive
         // state 0x800c26a8 = 0); the game's own resume (0x8003c240, as
@@ -4813,8 +4845,11 @@ void death_update_entry(CPUState* cpu) {
             busy=false;++death_music;
         }
     }
+    if(death_stage_time>0 && challenge() && (int32_t)psx_mod_read_word(stage_timer)!=death_stage_time) {
+        psx_mod_write_word(stage_timer,(uint32_t)death_stage_time);++death_stage_holds;
+    }
     const bool pad_open=death_pad_open.exchange(false);
-    if((input_take_open_presses()>0 || pad_open) && !death_open) {death_open=true;++death_opens;}
+    if((input_take_open_presses()>0 || pad_open) && !death_open && !death_live) {death_open=true;++death_opens;}
     const int cheat=revive_row || death_travel ? 0 : death_cheat_take();
     if(cheat==2) {death_travel=true;death_open=false;death_prompt_clear();}
     if(cheat==1) {
@@ -4834,6 +4869,7 @@ void death_update_entry(CPUState* cpu) {
             return;
         }
     }
+    if(death_open && !death_travel && challenge() && death_live_open()) death_open=false;   // D20L4: over the live stage
     if(death_open && !death_travel) {
         // Runs out in this update: the waiting state and the death list.
         psx_mod_write_half(death_timer,0);death_open=false;death_scene=false;
@@ -4841,7 +4877,7 @@ void death_update_entry(CPUState* cpu) {
     }
     const uint32_t fields=psx_mod_read_word(tick_fields);
     if(psx_mod_read_half(death_timer)<=fields && fields<0x8000u) {psx_mod_write_half(death_timer,(uint16_t)(fields+1));++death_holds;}
-    if(!death_travel) death_prompt_show();
+    if(!death_travel && !death_live) death_prompt_show();
 }
 void game_menu_tick(CPUState* cpu) {
     if(trace()) {static uint32_t n;if(n++<40) std::fprintf(stderr,"[TTK menu] tick pc=%08x mode %u enabled %d replay %d precise %d ls %d bail %d\n",
@@ -5853,6 +5889,85 @@ void vista_draw(CPUState* cpu) {
     busy=false;
     ++draws;++vista_draws;
 }
+// ---- D20L4: the stage's death list over the live level ----
+void death_live_close() {
+    death_live=false;death_live_flag.store(false);
+    owned=false;page=Page::Options;screen=-1;return_item=Act::Resume;layer_clear();thumb_hide();
+}
+// E on a stage's death scene (death_update_entry, game tick, lock held).
+bool death_live_open() {
+    if(death_live) return true;
+    if(layer_dev_off() || !layer_presenter() || psx_mod_read_half(paused)) return false;
+    open_list(Page::Death,Act::Continue);owned=true;back_label="CANCEL";++entries;
+    death_live=true;death_live_flag.store(true);++death_live_opens;
+    death_prompt_clear();input_release_for_menu();
+    return true;
+}
+// Each composition while it is up: the keys, the page, and its choices with
+// what the original's death screen does for them (REPLAY LEVEL's event;
+// GIVE UP leaves Duke in the waiting state the screen would have, and D20L2's
+// FAILED page opens over a vista).
+void death_live_draw(CPUState* cpu) {
+    if(!death_live) return;
+    std::lock_guard<std::recursive_mutex> lock(mutex);
+    savestate_check();
+    if(!death_live) return;
+    if(psx_mod_read_half(game_mode)!=1 || !challenge() || !duke_dead() || psx_mod_read_half(paused) ||
+       !owned || (page!=Page::Death && page!=Page::Ask)) {
+        std::fprintf(stderr,"[TTK menu] the live death list closed (mode %u, level %d, dead %d, page %d)\n",psx_mod_read_half(game_mode),level(),duke_dead()?1:0,(int)page);
+        death_live_close();return;
+    }
+    const uint32_t image=psx_mod_read_word(image_counter);
+    if(image==last_image) return;
+    last_image=image;
+    input_menu_poll();
+    if(pending_final!=Final::None) {
+        const Final f=pending_final;pending_final=Final::None;
+        ++death_live_acts;
+        bool vista=false;
+        busy=true;
+        {
+            Guest g(cpu);
+            g.call(fn_sound,counted_sound(1),0,0,0);
+            // REPLAY LEVEL and GIVE UP act from the waiting state the
+            // original's death screen leaves Duke in (+0x15 0x19, +0x35 1).
+            if(f==Final::DeathContinue || f==Final::DeathQuit) {psx_mod_write_byte(player_state,state_waiting);psx_mod_write_byte(continue_request,1);}
+            if(f==Final::DeathContinue) {
+                // As the death screen's REPLAY LEVEL and the main loop's
+                // resume after it (the reset, the player's resume flag).
+                g.call(fn_event,event_replay,0,0,0);psx_mod_write_half(death_reset,1);
+                const uint32_t flags=player+player_size*psx_mod_read_half(controller_pad)+player_flags;
+                psx_mod_write_word(flags,psx_mod_read_word(flags)|0x4000u);
+            }
+            if(f==Final::DeathQuit) vista=true;
+        }
+        busy=false;
+        death_live_close();death_live_release=true;
+        if(f==Final::DeathScene) {death_scene=true;++death_returns;}
+        if(vista && !vista_fail_open()) {
+            // No page after all: GIVE UP's own event, as before.
+            busy=true;
+            {Guest g(cpu);g.call(fn_event,event_restart,0,0,0);}
+            busy=false;
+        }
+        return;
+    }
+    if(pending_sound>=0) {Guest g(cpu);g.call(fn_sound,counted_sound((uint32_t)pending_sound),0,0,0);pending_sound=-1;}
+    busy=true;
+    const Geometry geo=read_geometry();
+    LayerCapture cap;
+    cap.begin();
+    {
+        Guest g(cpu);
+        click_learn(g);
+        hot_begin();
+        draw_switch(g,geo);
+        hot_end(geo.x0,geo.y0,geo.w,geo.h);
+    }
+    layer_after_draw(cpu,geo,cap);
+    busy=false;
+    ++draws;
+}
 void boss_bar_hide_now();   // below, with the boss bar
 // teleport.inc, each game frame of an exit's countdown (exit state 7, after
 // Duke's line): true while the countdown is to be held.
@@ -5877,6 +5992,7 @@ bool vista_can_open(VistaPose& v) {
     return vista_spot_pick(level(),v);
 }
 void vista_open(const VistaPose& v,bool failed);
+bool death_list_live() {return death_live_flag.load();}   // D20L4
 bool vista_hold(int32_t left_ms) {
     if(vista_end==VistaEnd::Open && vista_saving) return true;
     if(vista_end==VistaEnd::Open) {vista_keep();return true;}
@@ -6152,6 +6268,7 @@ void game_menu_frame(CPUState* cpu) {
         vista_mode_tick();   // D20L vista mode
         level_stats_tick();
         vista_draw(cpu);   // D20L
+        death_live_draw(cpu);   // D20L4
         sound_fade_tick();   // D73
         fps_sync();
         enforce_modern_settings();apply_sound(cpu);
@@ -6310,11 +6427,11 @@ extern "C" const char* ttk_game_menu_json() {
     static char buffer[3584];
     unsigned long long cursor_live=0,cursor_event=0,cursor_moves=0;input_menu_cursor_counts(cursor_live,cursor_event,cursor_moves); // D19Z7
     uint64_t cs[4];menu_click_stats(cs); // D19AJ
-    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu,%llu],\"death_prompt\":\"%s\",\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"start_exit_drops\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"menu_sounds\":[%llu,%llu],\"click\":[%llu,%llu,%llu,%llu,%llu,%llu],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u],\"sound_test\":[%d,%d,%d,%d,%llu,%llu,%d]}",
+    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu,%llu,%llu,%d,%llu,%llu],\"death_prompt\":\"%s\",\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"start_exit_drops\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"menu_sounds\":[%llu,%llu],\"click\":[%llu,%llu,%llu,%llu,%llu,%llu],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u],\"sound_test\":[%d,%d,%d,%d,%llu,%llu,%d]}",
         psx_mod_read_half(settings_word),psx_mod_read_half(game_speed),(unsigned long long)enforced,(unsigned long long)card_packs,(unsigned long long)card_loads,card.auto_aim?"true":"false",
         owned?"true":"false",(int)page,screen,cursor,top,(int)list.size(),(unsigned long long)entries,(unsigned long long)draws,(unsigned long long)writes,
         (unsigned long long)finals,(int)handoff,pending_state,loading?"true":"false",(unsigned long long)card_skips,(unsigned long long)card_hidden,(unsigned long long)psx_mod_unpaced_vblanks(),identity_checked?(identity_ok?"true":"false"):"null",(unsigned long long)drops,drop_why,drop_state,drop_sub,(unsigned long long)skip_owned,(unsigned long long)skip_screen,(unsigned long long)skip_image,(unsigned long long)drawn_calls,skip_ra,quick_slot,direct_open?1:0,(int)direct,stats_open?1:0,stats_wait,(unsigned long long)stats_entries,(unsigned long long)stats_continues,
-        death_scene?1:0,(unsigned)death_state,(unsigned long long)death_holds,(unsigned long long)death_opens,(unsigned long long)death_returns,(unsigned long long)death_pad_opens,death_prompt_shown,
+        death_scene?1:0,(unsigned)death_state,(unsigned long long)death_holds,(unsigned long long)death_opens,(unsigned long long)death_returns,(unsigned long long)death_pad_opens,(unsigned long long)death_stage_holds,death_live?1:0,(unsigned long long)death_live_opens,(unsigned long long)death_live_acts,death_prompt_shown,
         (unsigned long long)level_card.shown,level_card.left,(unsigned long long)glyph_wraps[0],(unsigned long long)glyph_wraps[1],
         (unsigned long long)tap_drops,tap_drop_why,tap_drop_page,(unsigned)tap_drop_mode,(unsigned)tap_drop_state,(unsigned)tap_drop_sub,(unsigned long long)title_gap_taps,(unsigned long long)start_exit_drops,(unsigned long long)speed_holds,
         (unsigned long long)pointer_acts,(unsigned long long)pointer_hovers,pointer_active?1:0,hover_kind,hover_index,(int)hot_shown.size(),(unsigned long long)menu_sounds[0],(unsigned long long)menu_sounds[1],(unsigned long long)click_native,(unsigned long long)click_guest,(unsigned long long)cs[0],(unsigned long long)cs[1],(unsigned long long)cs[2],(unsigned long long)cs[3],cursor_live,cursor_event,cursor_moves,

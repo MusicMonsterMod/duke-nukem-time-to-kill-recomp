@@ -339,6 +339,7 @@ extern "C" void psx_dispatch_call(CPUState* cpu,uint32_t address,uint32_t) {
 }
 namespace ttk {bool input_live_look(uint64_t&,double&,double&,double){return false;} void input_state_loaded(){}}
 namespace ttk {bool wheel_list_owns(uint32_t){return false;}}   // D66A (hidden_level_look.cpp)
+namespace ttk {bool street_lamp_list_owns(uint32_t){return false;}}   // D17CG (hidden_level_look.cpp)
 namespace ttk {void input_plant_feet(bool){}}   // D36Q (pc_input.cpp)
 #include "audio_trace.h"
 extern "C" void audio_trace_get_stats(AudioTraceStats* out){if(out)*out=AudioTraceStats{};}   // D36P teleporter sound timing (runtime)

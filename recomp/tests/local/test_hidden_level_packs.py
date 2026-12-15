@@ -80,6 +80,16 @@ class DiscPacks(unittest.TestCase):
             for level in (9, 13, 14, 30):
                 self.assertIn((1129, 35, 23, 15), models[level])
                 self.assertIn((1129, 35, 23, 8), models[level])
+            # D63A2: the challenge stages' weapons (the RPG 124, the Crossbow 117 and
+            # models 116, 125, 167, 195, 974), textured from three campaign blocks.
+            for level in (21, 22, 25, 26):
+                got = {m for m, *_ in models[level]}
+                self.assertEqual(got, {116, 117, 124, 125, 167, 195, 974})
+                self.assertIn((124, 60, 73, 0), models[level])   # every untextured face (mode 1)
+                self.assertIn((116, 52, 67, 12), models[level])
+                self.assertIn((116, 52, 67, 2), models[level])
+            self.assertEqual({m for m, *_ in models[23]}, {116, 117, 125})
+            self.assertNotIn(24, models)
             # D08A51: TIME TO KILL (0) never loads the pickup; ttk-hhg.pack carries it.
             out = Path(tmp) / 'hhg.pack'
             subprocess.run([sys.executable, str(ROOT / 'tools/local/build_ttk_hhg.py'), '--image', str(IMAGE),

@@ -110,3 +110,9 @@ rule found by model data, no per-level data.
   lights fill them. Not seen to matter on the street in the lab views.
 - The lab judged the look offscreen (on the real GPU, not the player's
   display): the user's look on the real display decides.
+
+## Later
+
+- D17CG (2026-12-15, note 650): the post's model has no top faces; three are
+  added on its own vertices (a capped list in mod memory), which `mesh_header`
+  accepts, so the light still finds every post.

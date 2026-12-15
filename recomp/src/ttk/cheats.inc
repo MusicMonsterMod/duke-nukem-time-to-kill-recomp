@@ -4,6 +4,10 @@ struct HiddenEnemy {uint32_t row,type;int16_t health;bool active;};
 static std::vector<HiddenEnemy> hidden_enemies;
 static uint32_t hidden_table,hidden_count;
 static bool monsters_hidden;
+// D26P: the object type table holds 1062 types of 28 bytes (0x8001b634, as
+// spawn.inc and push.inc read it); the vest pig 1044 and the CHALLENGE STAGE 3
+// flyer 1057 are past 1024, which made dnmonsters refuse those levels.
+static constexpr unsigned cheat_type_count=0x7428/28;
 static bool cheat_ram(uint32_t a,unsigned n){return !(a&3) && a>=0x80010000 && a<=0x80200000-n;}
 // Calls an original function on a copy of the CPU with a private stack and
 // scratchpad. D26E: optional a1, a buffer copied into the saved stack area and
@@ -32,22 +36,26 @@ static bool cheat_call(CPUState* cpu,uint32_t address,uint32_t actor,uint32_t a1
 static bool toggle_monsters(CPUState* cpu) {
     uint32_t table=psx_mod_read_word(0x800de720),count=psx_mod_read_word(0x800c56a0);
     uint32_t types=psx_mod_read_word(0x800d2660);
-    if(!spawner_rows_ok(table,count) || !cheat_ram(types,28*1024))return false;
+    if(!spawner_rows_ok(table,count) || !cheat_ram(types,28*cheat_type_count))return false;
     if(monsters_hidden && (table!=hidden_table || count!=hidden_count)) {
         hidden_enemies.clear();monsters_hidden=false;
     }
     if(!monsters_hidden) {
-        // Validate the complete selection before mutating it. Handler6 is the
-        // original hostile AI class; handler8 NPCs and other classes stay intact.
+        // Validate the complete selection before mutating it. D26P: an enemy is
+        // what auto aim takes (D10H3, note 403): the type's hostile flag
+        // 0x10000000 and a class other than 8, so the class 15 turrets, the
+        // flyers and the other hostile classes go with the class 6 shooters.
+        // Class 8 NPCs (dancers, civilians) and props (class 9) stay.
         std::vector<HiddenEnemy> candidates;
         for(unsigned i=0;i<count;++i) {
             uint32_t row=table+48*i,type=psx_mod_read_word(row),flags=psx_mod_read_word(row+20);
-            if(type>=1024)return false;
-            if(psx_mod_read_byte(types+type*28+6)!=6 || (flags&0x16))continue;
+            if(type>=cheat_type_count)return false;
+            const uint8_t cls=psx_mod_read_byte(types+type*28+6);
+            if(!(psx_mod_read_word(types+type*28)&0x10000000u) || cls==8 || (flags&0x16))continue;
             uint32_t actor=psx_mod_read_word(row+4);
             if(flags&1) {
                 if(!guest_actor_ok(actor) || psx_mod_read_half(actor+0x2c)!=type ||
-                   psx_mod_read_byte(actor+0x15)!=6)return false;
+                   psx_mod_read_byte(actor+0x15)!=cls)return false;
                 if((psx_mod_read_word(actor)&2) || (int16_t)psx_mod_read_half(actor+0x32)<=0)continue;
             }
             candidates.push_back({row,type,(int16_t)((flags&1)?psx_mod_read_half(actor+0x32):0),bool(flags&1)});
@@ -90,7 +98,7 @@ static bool toggle_monsters(CPUState* cpu) {
 static void god_mode_update() {
     if(!psx_mod_read_half(0x800c3cc6) || !player_identity_ready() || psx_mod_read_word(0x800c27bc)!=1)return;
     const uint32_t types=psx_mod_read_word(0x800d2660),type=psx_mod_read_half(player+0x2c);
-    if(type>=1024 || !cheat_ram(types,28*1024))return;
+    if(type>=cheat_type_count || !cheat_ram(types,28*cheat_type_count))return;
     const int16_t most=(int16_t)psx_mod_read_half(types+28*type+0xc),health=(int16_t)psx_mod_read_half(player+0x32);
     if(health>0 && most>0 && health<most)psx_mod_write_half(player+0x32,(uint16_t)most);
     const int16_t fuel=(int16_t)psx_mod_read_half(0x800c2716);

@@ -233,6 +233,11 @@ name table, the menu also the text table), so travel refused ("unrecognized game
 code"); replaced. Vanilla keeps XXX. Seen: the arrival cards MODERN 4, BOSS 4,
 TRUE GRIT and the pause title TRUE GRIT (`title-*.png`); `levels` lists them.
 
+Later (D63A2, 2026-12-15, note 649): the challenge stages 21-23, 25 and 26
+joined the look pack for seven weapon meshes (the RPG, the Crossbow and models
+116, 125, 167, 195, 974) loaded with untextured faces; the loader takes up to
+16 levels.
+
 ## Not changed
 
 - The animation test and sound test grids, the empty room's void, True Grit's

@@ -1,3 +1,22 @@
+## 2026-12-15 - Closed out: D26P, D63A2, D17CG
+
+- [D26P](../jobs/menus-ui.md#d26p---dnmonsters-leaves-obey-or-dies-tanks):
+  `dnmonsters` hides every enemy by the D10H3 auto-aim rule (hostile flag, not
+  class 8): OBEY OR DIE's robotic turrets (622), flyers and bosses too. It no
+  longer refuses levels with types past 1023 (vest pig 1044, flyer 1057).
+  `cheats.inc`. Lab on 12 levels: all hidden, all back with their health.
+- [D63A2](../jobs/weapons-combat.md#d63a2---rpg-flickers-in-challenge-stage-6):
+  challenge stages 1-3, 5 and 6 load seven weapon meshes with untextured faces
+  (CLUT `0xffff`), which drew the frame buffer (the RPG's flickering tube
+  ends, the Crossbow's stripes). The D61B look pack copies the three campaign
+  blocks into free VRAM on those stages. [Note 649](649-d63a2-challenge-stage-weapon-textures.md).
+- [D17CG](../jobs/graphics.md#d17cg---texture-on-the-top-of-the-la-street-lamp-posts):
+  the street lamp post's model has no top faces; three are added on its own
+  vertices with its own textures (D66A's capped-list way). [Note 650](650-d17cg-street-lamp-top.md).
+- Native test programs no longer link or pass on the committed tree (not
+  built by CI); Python unit tests 348 OK.
+- User accepted all three.
+
 ## 2026-12-15 - Closed out: D17CB, atlas hazard sweep finds no new case
 
 [D17CB](../jobs/graphics.md#d17cb---atlas-sweep-for-enemies-created-early-into-a-hazard): every

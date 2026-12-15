@@ -26,7 +26,7 @@ until the player later lands or enters gameplay.
 
 | Code | Time to Kill effect |
 | --- | --- |
-| `dnmonsters` | Hide/show hostile AI; NPCs, pickups, switches and other entities stay present |
+| `dnmonsters` | Hide/show hostile AI (turrets, flyers and bosses included, D26P); NPCs, pickups, switches and other entities stay present |
 | `dnkroz`, `dncornholio` | Toggle original invulnerability; while on, health is at least 100 and an owned jetpack stays full (D08Q4). Turning it on gives the jetpack if missing (2026-10-06 follow-up) |
 | `dnstuff` | Original all-weapons/ammo, inventory and keys grants; full armor (D08G4) |
 | `dnweapons` | Original all-weapons/ammo grant |
@@ -93,6 +93,18 @@ Read-only decoding of owned SLUS-00583 establishes:
   are28 bytes at the pointer in `800d2660`; byte6 identifies the handler.
   First-level hostile types26/57 use handler6. NPC types123/167 use handler8;
   other classes (including type204/handler9) are excluded.
+- D26P (2026-12-15): the selection is the D10H3 auto-aim enemy rule (note 403):
+  a type with the hostile flag `0x10000000` (type word 0) and a class other than
+  8, checked on the actor's `+0x15` as well. Besides handler6 this takes the
+  class 15 robotic turrets (621-623; OBEY OR DIE's two "tank" machines, type
+  622), the flyers (classes 7, 21, 27, 52: 50, 1057, 44, 847, 848) and the
+  bosses (classes 26, 28, 30: 901, 61, 62). The type table holds 1062 types
+  (`0x7428/28`, as `spawn.inc`); the old `type < 1024` check refused the whole
+  toggle on levels that place the vest pig 1044 (MINER 69ER, GOLD AND GUNS) or
+  the flyer 1057 (CHALLENGE STAGE 3). Lab, offscreen, levels 0, 2, 3, 5, 7, 9,
+  12, 21, 23, 27, 28 and 29: every hostile row hidden, every live actor back on
+  the second toggle, dancers (922, 927, 1013), civilians and props untouched,
+  the boss levels stay in play while their boss is hidden.
 - `80098d70` / `80098f3c` deactivate/reactivate an enemy through original list,
   pool and active-count bookkeeping. The update loop `80099534` skips records
   with flag16. Hiding prevalidates candidates, excludes dead and scripted-disabled

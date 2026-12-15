@@ -67,7 +67,51 @@ def grenade(block, clut):
                  place=(bx + 4, by), clut=(cx, cy + 1), du=((bx + 4) % 64) * 4, dv=by % 256)]
 
 
+# D63A2: the challenge stages (21-23, 25, 26) load seven weapon meshes with
+# faces whose texture the stage's set lacks (CLUT 0xffff on page 0x20): they
+# drew the frame buffer, flickering patches on the RPG's tube ends (model 124),
+# the Crossbow (117) and the weapons of models 116, 125, 167, 195 and 974.
+# Every such face (measured from RAM, every level 0-29) comes from one of three
+# blocks that every campaign level has on page 0x2b (x 704), its local UVs
+# that block's own minus the block's origin, the same faces on every stage:
+#   A  u 92-139 v 84-91, CLUT 0x3eec: 117 (24 faces), 116 (12)
+#   B  u 128-143 v 32-42, CLUT 0x3f2c: 116 (faces 37, 38), 125 (1)
+#   C  u 116-139 v 60-83, CLUT 0x2a6c: 124 (2), 167 (2), 195 (1), 974 (3)
+# Donor TIME TO KILL (0). Places: page 10 (y 32-71) and three CLUTs, zero
+# with an 8-texel margin (CLUTs 4) in all five stages' raw images and in their
+# live VRAM with every weapon drawn (D63A2 lab; stage 2 fills page 10 from y
+# 128 at run time). A block goes up once; its other models take its CLUT and
+# page (own). Stage 3 (23) needs A and B only.
+STAGE_A, STAGE_B, STAGE_C = (648, 32), (668, 32), (648, 48)
+STAGE_CLUTS = [(928, 46), (928, 58), (672, 68)]
+STAGE_PAGE = 10
+
+
+def stage_weapons(blocks='ABC'):
+    def du(place):
+        return (place[0] % 64) * 4
+    def own(k):
+        cx, cy = STAGE_CLUTS[k]
+        return (cy << 6 | cx // 16, STAGE_PAGE)
+    out = []
+    if 'A' in blocks:
+        out += [dict(model=116, verts=52, faces=[0, 1, 28, 29, 30, 31, 32, 33, 34, 35, 36, 39], total=67,
+                     donor=(0, 727, 84, 12, 8, 704, 251), place=STAGE_A, clut=STAGE_CLUTS[0], du=du(STAGE_A), dv=STAGE_A[1]),
+                dict(model=117, verts=48, faces='unresolved', total=100, own=own(0), du=du(STAGE_A), dv=STAGE_A[1])]
+    if 'B' in blocks:
+        out += [dict(model=116, verts=52, faces=[37, 38], total=67,
+                     donor=(0, 736, 32, 4, 11, 704, 252), place=STAGE_B, clut=STAGE_CLUTS[1], du=du(STAGE_B), dv=STAGE_B[1]),
+                dict(model=125, verts=46, faces='unresolved', total=53, own=own(1), du=du(STAGE_B), dv=STAGE_B[1])]
+    if 'C' in blocks:
+        out += [dict(model=124, verts=60, faces='unresolved', total=73,
+                     donor=(0, 733, 60, 6, 24, 704, 169), place=STAGE_C, clut=STAGE_CLUTS[2], du=du(STAGE_C), dv=STAGE_C[1])]
+        out += [dict(model=m, verts=v, faces='unresolved', total=t, own=own(2), du=du(STAGE_C), dv=STAGE_C[1])
+                for m, v, t in ((167, 38, 38), (195, 73, 69), (974, 46, 76))]
+    return out
+
+
 FIXES = {
+    21: stage_weapons(), 22: stage_weapons(), 23: stage_weapons('AB'), 25: stage_weapons(), 26: stage_weapons(),
     9: grenade((628, 136), (816, 86)) + [
         # D66A: the valve wheel (type 1001, model 482; rooms 40 and 53): faces
         # 0-5 load CLUT 0xffff with local UVs on a missing 16x32 box, and drew

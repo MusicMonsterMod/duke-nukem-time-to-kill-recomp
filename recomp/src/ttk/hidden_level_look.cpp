@@ -72,7 +72,7 @@ void load_pack() {
     o=8;
     if(u32()!=2) return;
     const uint32_t levels=u32();
-    if(levels>8) return;
+    if(levels>16) return;   // D63A2: the challenge stages joined the hidden levels
     std::vector<Level> out(levels);
     for(auto& l:out) {
         if(!need(12)) return;
@@ -276,12 +276,88 @@ void wheel_cap() {
     std::fprintf(stderr,"[TTK look] level 9: the valve wheel's hub closed (model 482, behind the front face, D66A)\n");
 }
 
+// D17CG: the LA street lamp post (prop type 160; levels 0, 5 and 9, the shared
+// LA street block; D57I, note 540) was modeled for the original third-person
+// camera, which never looks down on it: the pole's top (vertices 12, 13, 16,
+// 17), the arm's top (16-19) and the lamp head's top (18, 19, 24, 25) have no
+// faces, so from the jetpack or a vista the post shows its own inside. Those
+// three quads are added on the model's own vertices, textured with the
+// post's own tiles (the pole's olive metal, face 5; the arm's gray band, face
+// 2, mapped as the arm's underside). As D66A's wheel: the polygon list is
+// copied to mod memory with the caps appended and the mesh points at the
+// copy; a savestate's copy is taken back by its layout. Every post of every
+// level shares the one model. Developer: DNTTK_LAMP_CAP=0 off.
+uint32_t lamp_list=0;uint64_t lamp_caps=0;
+constexpr uint32_t lamp_quads=17,lamp_tris=6,lamp_cap_count=3;
+constexpr uint32_t lamp_disc_bytes=4+lamp_quads*16+4+lamp_tris*16;   // without the end marker
+constexpr uint32_t lamp_list_bytes=lamp_disc_bytes+4+lamp_cap_count*16+4;
+bool lamp_copy_layout(uint32_t list) {
+    const uint32_t tris=list+4+lamp_quads*16,caps=list+lamp_disc_bytes;
+    return psx_mod_read_word(list)==(0x2cu|lamp_quads<<16) && psx_mod_read_word(tris)==(0x24u|lamp_tris<<16) &&
+           psx_mod_read_word(caps)==(0x2cu|lamp_cap_count<<16) && (psx_mod_read_word(caps+4+lamp_cap_count*16)&0xffffu)==0xffu;
+}
+void street_lamp_cap() {
+    static const bool enabled=[]{const char* t=std::getenv("DNTTK_LAMP_CAP");return !t || std::strcmp(t,"0");}();
+    if(!enabled) return;
+    constexpr uint32_t lamp_type=160,type_count=0x7428/28;
+    const uint32_t types=psx_mod_read_word(0x800d2660u),table=psx_mod_read_word(models_word);
+    if(!ram(types,28*type_count) || !ram(table,4*4096) || !(psx_mod_read_word(types+28*lamp_type)&2)) return;
+    const uint32_t model=psx_mod_read_half(types+28*lamp_type+16);
+    if(model>=4096) return;
+    const uint32_t mesh=psx_mod_read_word(table+4*model);
+    if(!ram(mesh,0x18) || psx_mod_read_byte(mesh+6)!=26) return;
+    const uint32_t list=psx_mod_read_word(mesh+0x14),vp=psx_mod_read_word(mesh+0x10);
+    if(lamp_list && list==lamp_list) return;   // ours
+    // The post (prop_lights.cpp street_lamp_mesh): first vertex (-71, 1462,
+    // -611), the last (75, -1446, 611).
+    if(!ram(vp,8*26) || psx_mod_read_word(vp)!=0x05b6ffb9u || psx_mod_read_half(vp+4)!=0xfd9du ||
+       psx_mod_read_word(vp+8*25)!=0xfa5a004bu || psx_mod_read_half(vp+8*25+4)!=0x0263u) return;
+    if(list>=0x9f000000u && list+lamp_list_bytes<=0x9f800000u && !(list&3) && lamp_copy_layout(list)) {
+        lamp_list=list;++lamp_caps;
+        std::fprintf(stderr,"[TTK look] the street lamp post's closed top taken back from the savestate (D17CG)\n");
+        return;
+    }
+    // The disc's list: 17 textured quads, 6 textured triangles, the end.
+    const uint32_t tris=list+4+lamp_quads*16;
+    if(!ram(list,lamp_disc_bytes+4) || psx_mod_read_word(list)!=(0x2cu|lamp_quads<<16) ||
+       psx_mod_read_word(tris)!=(0x24u|lamp_tris<<16) || (psx_mod_read_word(list+lamp_disc_bytes)&0xffffu)!=0xffu) return;
+    if(psx_mod_replay_active()) return;
+    if(!lamp_list) {lamp_list=psx_mod_alloc_guest_memory(lamp_list_bytes,16);if(!lamp_list) return;}
+    const uint32_t end_word=psx_mod_read_word(list+lamp_disc_bytes);
+    auto rec=[&](unsigned i){return list+4+16*i;};   // quads only
+    const uint32_t pole_clut=psx_mod_read_word(rec(5)+4)>>16,pole_page=psx_mod_read_word(rec(5)+8)>>16;
+    const uint32_t arm_clut=psx_mod_read_word(rec(2)+4)>>16,arm_page=psx_mod_read_word(rec(2)+8)>>16;
+    for(uint32_t k=0;k<lamp_disc_bytes;k+=4) psx_mod_write_word(lamp_list+k,psx_mod_read_word(list+k));
+    uint32_t cur=lamp_list+lamp_disc_bytes;
+    psx_mod_write_word(cur,0x2cu|lamp_cap_count<<16);cur+=4;
+    // GT4 corners run 0 1 3 2 round the quad, wound to face up (+y down).
+    struct Cap {uint8_t v[4];uint8_t uv[4][2];bool pole;};
+    static constexpr Cap caps[lamp_cap_count]={
+        {{13,12,16,17},{{11,222},{3,222},{11,230},{3,230}},true},          // the pole's top, 67 square: 8 texels, as its sides
+        {{16,17,19,18},{{64,192},{64,199},{87,192},{87,198}},false},       // the arm's top, as its underside (face 2)
+        {{19,18,25,24},{{64,192},{64,199},{87,192},{87,199}},false}};      // the lamp head's top
+    for(const auto& c:caps) {
+        const uint32_t clut=c.pole?pole_clut:arm_clut,page=c.pole?pole_page:arm_page;
+        auto uv=[&](int i){return uint32_t(c.uv[i][0])|uint32_t(c.uv[i][1])<<8;};
+        psx_mod_write_word(cur,c.v[0]|c.v[1]<<8|c.v[2]<<16|uint32_t(c.v[3])<<24);
+        psx_mod_write_word(cur+4,uv(0)|clut<<16);
+        psx_mod_write_word(cur+8,uv(1)|page<<16);
+        psx_mod_write_word(cur+12,uv(2)|uv(3)<<16);
+        cur+=16;
+    }
+    psx_mod_write_word(cur,end_word);
+    psx_mod_write_word(mesh+0x14,lamp_list);
+    ++lamp_caps;
+    std::fprintf(stderr,"[TTK look] the street lamp post's top closed (type 160, model %u, D17CG)\n",model);
+}
+
 void look_update(CPUState* cpu,uint32_t) {
     if(cpu->gpr[4]!=player || !ttk::input_modernized()) return;
     static const bool enabled=[]{const char* t=std::getenv("DNTTK_HIDDEN_LOOK");return !t || std::strcmp(t,"0");}();
     if(!enabled) return;
     if(psx_mod_read_word(level_word)==4) totem_collision();
     if(psx_mod_read_word(level_word)==9) wheel_cap();
+    street_lamp_cap();   // D17CG: levels 0, 5 and 9 (wherever the post's model is loaded)
     std::call_once(pack_once,load_pack);
     if(pack.empty()) return;
     const uint32_t level=psx_mod_read_word(level_word);
@@ -417,6 +493,8 @@ namespace ttk {
 // D66A: near_clip host-draws a model only from game RAM or a known copy: the
 // valve wheel's list in mod memory is one (else it went to the native draw).
 bool wheel_list_owns(uint32_t list) {return wheel_list && list==wheel_list;}
+// D17CG: the street lamp post's capped list, likewise (near_clip, prop_lights).
+bool street_lamp_list_owns(uint32_t list) {return lamp_list && list==lamp_list;}
 }
 
 TTK_REGISTER(register_ttk_hidden_level_look, TTK_RANK_HIDDEN_LEVEL_LOOK) {

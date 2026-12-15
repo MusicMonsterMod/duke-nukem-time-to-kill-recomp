@@ -1175,7 +1175,7 @@ the Incendiary RPG unfolded fully as normal. User accepted.
 
 ### D63A2 - RPG flickers in challenge stage 6
 
-**Status: Todo. Dependencies: D63A.**
+**Status: Done (user-accepted 2026-12-15; [note 649](../documentation/649-d63a2-challenge-stage-weapon-textures.md)). Dependencies: D63A.**
 
 Report (D20L2 playtest, 2026-12-14): on CHALLENGE STAGE 6 (E3C2, level 26)
 the RPG, and the Incendiary RPG, show flickering areas in the eye view. The
@@ -1185,6 +1185,26 @@ page and palette they sample on this level compared with a campaign level,
 and whether the flicker is the image changing (a texture page the level
 reuses) or depth; then fix it so the weapon draws the same on every level.
 Reproduce offscreen (`level force` to 26, `dnstuff`, 5) before any fix.
+
+Work log, 2026-12-15 (Needs playtest; [note 649](../documentation/649-d63a2-challenge-stage-weapon-textures.md)).
+Reproduced: from the second frame the RPG's tube ends turn lilac on stage 6.
+Cause: the stage loads the armed RPG mesh (model 124) with those two faces
+untextured (CLUT `0xffff`, page `0x20`, the loader's mark for a texture the
+level lacks), so they draw the frame buffer; image, not depth. A scan of every
+weapon mesh on levels 0-12 and 21-29 found the same on stages 1, 2, 3, 5 and
+6 in seven meshes (the RPG, the Crossbow 117, 116, 125, 167, 195, 974; 47
+faces a stage, 39 on stage 3), none on the campaign, stage 4 or the boss
+levels; a sweep of every weapon key showed the Crossbow and the slot 6 long
+gun striped as well. Fix by the D61B look pack (`build_ttk_look.py`,
+`stage_weapons`): the three campaign blocks those faces come from (page
+`0x2b`) are copied from TIME TO KILL into free VRAM on each stage (free in the
+disc images and in live VRAM through combat) and the faces take them. The
+loader's level cap went from 8 to 16. Lab: no untextured weapon face left on
+any stage; stage 6's RPG steady over six frames; Crossbow and slot 6 gun match
+HOLY TERROR; stage 3's flyer orbs unchanged. Modernized only. Remaining: the
+user's check, also in third person.
+
+**2026-12-15 - Done.** User accepted.
 
 ### D63B - Purpose-built first-person RPG launcher (option D)
 

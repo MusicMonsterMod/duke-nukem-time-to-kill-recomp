@@ -5024,13 +5024,31 @@ Modernized and the console; one-player games.
 
 ### D26P - dnmonsters leaves OBEY OR DIE's tanks
 
-**Status: Todo (filed 2026-12-13).** Dependencies: D26.
+**Status: Done (user-accepted 2026-12-15).** Dependencies: D26.
 
 During the D20L playtest the user turned enemies off with `dnmonsters` on
 OBEY OR DIE and two tank machines stayed. Establish what they are (an enemy
 class the cheat's filter misses, or a level device) and hide them with the
 other enemies if they are enemies; keep level devices the cheat must not
 touch.
+
+Work log, 2026-12-15 (Needs playtest). The two machines are the robotic
+turrets, type 622 (class 15, 8000 health, rooms 1 and 2): enemies with the
+hostile flag, which the cheat skipped because it took class 6 only. The
+selection is now the D10H3 auto-aim enemy rule (note 403): hostile flag
+`0x10000000` and a class other than 8, so the class 15 turrets, the flyers
+(classes 7, 21, 27, 52) and the bosses (26, 28, 30) hide with the class 6
+shooters; dancers, civilians and props stay. A second fault found on the way:
+the cheat refused the whole toggle ("Enemy toggle unavailable") on any level
+placing a type past 1023, the vest pig 1044 (MINER 69ER, GOLD AND GUNS) and
+the flyer 1057 (CHALLENGE STAGE 3); the type table holds 1062 types, as
+`spawn.inc` reads it. `cheats.inc` only. Lab (offscreen, private copies),
+levels 0, 2, 3, 5, 7, 9, 12, 21, 23, 27, 28 and 29: every hostile row hidden,
+every live actor back with its health on the second toggle, the boss levels
+stay in play with the boss hidden. Note 38 and the manual updated.
+Remaining: the user's check.
+
+**2026-12-15 - Done.** User accepted.
 
 ### D19AN - DRAW DISTANCE on the DISPLAY page
 

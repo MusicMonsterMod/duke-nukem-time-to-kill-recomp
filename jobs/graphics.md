@@ -5853,7 +5853,7 @@ ours.
 
 ### D17CG - Texture on the top of the LA street lamp posts
 
-**Status: Todo (filed 2026-12-13 from the D20L vista mode playtest).
+**Status: Done (user-accepted 2026-12-15; [note 650](../documentation/650-d17cg-street-lamp-top.md)).
 Dependencies: none.**
 
 From above (jetpack height, the vista camera) the top surface of the LA
@@ -5876,3 +5876,19 @@ a 26-vertex pole with an arm out over the road to a cobra head, on levels 0
 - Check from the jetpack and in vista mode (`vista here` above a post) on
   all three levels, at 21:9 and 16:9, and from street level, where the post
   must look unchanged.
+
+Work log, 2026-12-15 (Needs playtest; [note 650](../documentation/650-d17cg-street-lamp-top.md)).
+The top is no face at all: the model (type 160, model 424) has no face over
+the pole's cap, the arm's top or the head's top, so from above the arm read
+as two rails with its inside open. As D66A's valve wheel, the polygon list is
+copied to mod memory with three quads on the model's own vertices, textured
+with the post's own tiles (the pole's olive metal on the cap, the arm's gray
+band on the arm and head), and the mesh points at the copy
+(`hidden_level_look.cpp`, `street_lamp_cap`); `near_clip.cpp` and D57I's post
+finder accept the copy. One model serves every post on levels 0, 5 and 9. Lab:
+the cap on all three levels, the sodium light still on 6, 5 and 6 posts, the
+street view unchanged, a savestate keeps it. Modernized only;
+`DNTTK_LAMP_CAP=0` turns it off. Before/after `research/before-after/d17cg/`
+(local). Remaining: the user's look from the jetpack and a vista, at 21:9.
+
+**2026-12-15 - Done.** User accepted.

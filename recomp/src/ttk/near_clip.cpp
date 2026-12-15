@@ -90,6 +90,7 @@ extern "C" uint8_t* g_psx_ram;
 extern "C" uint32_t g_dirty_ram_code_gen;
 namespace ttk {
 bool wheel_list_owns(uint32_t list);   // D66A (hidden_level_look.cpp)
+bool street_lamp_list_owns(uint32_t list);   // D17CG (hidden_level_look.cpp)
 // D17AT6 (host_visibility.inc): rooms Polymorph showed this frame.
 bool host_visibility_room_shown(uint32_t room);
 namespace {
@@ -3407,7 +3408,7 @@ void object(CPUState* cpu) {
     // D57B rev 2: a DeLorean stand's copy: its corners in mod memory, its faces the model's own.
     const bool stand=prop_stand_owns(mesh) && prop_stand_owns(vertices) && list>=0x80010000 && list<=0x801ffff0;
     const bool rpg=rpg_deploy_owns(mesh) && rpg_deploy_owns(vertices) && list>=0x80010000 && list<=0x801ffff0;   // D63A
-    if(!count || ((vertices<0x80010000 || vertices>0x801ffff0 || list<0x80010000 || (list>0x801ffff0 && list!=missing_texture_copy+0x20 && !wheel_list_owns(list))) && !hat && !borrowed && !tv && !glow_copy && !stand && !rpg)) return;   // D66A: the wheel's capped list
+    if(!count || ((vertices<0x80010000 || vertices>0x801ffff0 || list<0x80010000 || (list>0x801ffff0 && list!=missing_texture_copy+0x20 && !wheel_list_owns(list) && !street_lamp_list_owns(list))) && !hat && !borrowed && !tv && !glow_copy && !stand && !rpg)) return;   // D66A: the wheel's capped list; D17CG the street lamp's
     Frame f{};if(!begin(f,cpu,true)) return;
     f.nv_glow=night_vision_glow_object();
     // D08A46: a red or yellow key card (in the world or in Duke's hand).

@@ -52,6 +52,7 @@
 #include <vector>
 
 namespace ttk {
+bool street_lamp_list_owns(uint32_t list);   // D17CG (hidden_level_look.cpp)
 namespace {
 constexpr uint32_t players=0x800d7198u,player_index=0x800d2654u;
 constexpr double pi=3.14159265358979;
@@ -61,6 +62,8 @@ bool mesh_header(uint32_t mesh,unsigned count,uint32_t& vp,uint32_t& list) {
     if(mesh<0x80010000u || mesh>0x801ffff0u || (mesh&3)) return false;
     if(psx_mod_read_byte(mesh+6)!=count) return false;
     vp=psx_mod_read_word(mesh+0x10);list=psx_mod_read_word(mesh+0x14);
+    // D17CG: the street lamp post's list is our capped copy in mod memory.
+    if(street_lamp_list_owns(list)) return vp>=0x80010000u && vp<=0x801fff00u && !(vp&3);
     return vp>=0x80010000u && vp<=0x801fff00u && list>=0x80010000u && list<=0x801fff00u && !(vp&3) && !(list&3);
 }
 // The woodburner: first corner (-270, 1435, -230), pipe top (109, -1535, -18).

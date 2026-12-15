@@ -17,6 +17,7 @@
 #include <utility>
 #include <vector>
 #include <cstdint>
+#include <cstdlib>
 
 namespace ttk {
 // A painted sky: the level, its texture (CLUT, page) and the UV rectangle
@@ -94,6 +95,33 @@ inline bool grille_skip_face(uint32_t record) {
     if(!n || at+4*n>roof_cap_block_size) return false;
     for(uint32_t i=0;i<n;++i) if(psx_mod_read_word(roof_cap_block+at+4*i)==record) return true;
     return false;
+}
+// D17CF: FAMILY JEWELS' mountain ring (the fixed horizon ring the sky
+// routine draws at 0x80038cf0: 36 FT4 on page 0x2e, three identical CLUTs at
+// x 896, y 162-164). Its silhouette is anti-aliased with a ramp of pure
+// purple (green 0) that suits no sky the game draws behind it: against the
+// level's gray-violet sky it read as a magenta outline along every ridge.
+// Modernized draws those faces with the same ramp given the sky's green
+// (green = 0.83 red, the backdrop's ratio at the horizon), from the second
+// bank at (ridge_clut_x, ridge_clut_y). Texels, UVs and the opaque body are
+// the game's own. Developer DNTTK_SKY_RIDGE_EDGE=0 keeps the original ramp.
+inline constexpr uint16_t ridge_cluts[]={0x28b8,0x28f8,0x2938};
+inline constexpr uint16_t ridge_page=0x00e;   // x 896, y 0, 4-bit
+inline constexpr int ridge_clut_x=256,ridge_clut_y=483;   // free: the pad palettes end at y 482
+inline constexpr uint16_t ridge_source[16]={0,0,0,0,0,0x9c06,0x9805,0x9404,0x8c03,0x8c02,0x8802,0x8401,0x8401,0x8000,0x8000,0x8000};
+inline constexpr uint16_t ridge_edge_word(uint16_t w) {
+    const int r=w&31,g=(r*83+50)/100;
+    return uint16_t((w&~(31u<<5))|uint16_t(g<<5));
+}
+inline bool ridge_edge_on() {
+    static const bool on=[]{const char* t=std::getenv("DNTTK_SKY_RIDGE_EDGE");return !(t && t[0]=='0');}();
+    return on;
+}
+// The bank CLUT word for a ring face of the ridge's texture (0: not one).
+inline uint16_t sky_ridge_bank_clut(uint32_t clut,uint32_t tpage) {
+    if(!ridge_edge_on() || (tpage&0x19f)!=ridge_page) return 0;
+    for(uint16_t c:ridge_cluts) if((clut&0xffff)==c) return uint16_t(ridge_clut_y<<6|ridge_clut_x>>4);
+    return 0;
 }
 // D61B: a hidden level whose own sky layers load untextured draws the
 // borrowed set whenever the game draws its sky (sky_borrow.cpp).

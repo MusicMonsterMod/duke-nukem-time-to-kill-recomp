@@ -3,6 +3,7 @@
 // registered hook with the original call sites. Usage: ttk-sky-test EXE
 #include "cpu_state.h"
 #include "mod_plugins.h"
+#include "sky_borrow.h"
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
@@ -170,6 +171,21 @@ int main(int argc,char** argv) {
         background();assert(psx_mod_read_word(flag)==1);psx_mod_write_word(flag,0);
     }
     psx_mod_write_word(flag,7);background();assert(psx_mod_read_word(flag)==7);
+    // D17CF: FAMILY JEWELS' ridge ramp takes the sky's green (0.83 of red),
+    // keeps red, blue, the STP bit and the clear and black entries; only the
+    // ring's three CLUTs on page 0x2e (any blend bits) map to the bank row.
+    {
+        using namespace ttk;
+        assert(ridge_edge_word(0x9c06)==(0x9c06|5u<<5));
+        assert(ridge_edge_word(0x8401)==(0x8401|1u<<5));
+        assert(ridge_edge_word(0x8000)==0x8000 && ridge_edge_word(0)==0);
+        for(uint16_t w:ridge_source) assert((ridge_edge_word(w)&~(31u<<5))==(w&~(31u<<5)));
+        const uint16_t bank=uint16_t(ridge_clut_y<<6|ridge_clut_x>>4);
+        for(uint16_t c:ridge_cluts) {assert(sky_ridge_bank_clut(c,0x2e)==bank);assert(sky_ridge_bank_clut(c,0x6e)==bank);}
+        assert(sky_ridge_bank_clut(0x28f8,0x3b)==0);
+        assert(sky_ridge_bank_clut(0x626c,0x2e)==0);
+        assert(sky_ridge_bank_clut(0x28f8,0x1ae)==0);   // 8-bit, not the ridge's page
+    }
     std::puts("sky widescreen: ok");
     return 0;
 }

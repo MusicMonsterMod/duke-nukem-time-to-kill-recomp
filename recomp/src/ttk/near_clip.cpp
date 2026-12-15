@@ -488,7 +488,7 @@ struct Frame {
     int glow_slot=-1;   // D56B: the ordering slot a power-up coin's glow takes (just nearer than the coin)
     double coverage=1.0;
     bool far=false; // scene mesh with every vertex at least far_z away
-    NearGte g;bool object,viewmodel;bool kick_leg=false;bool sky=false;bool borrowed=false;uint32_t far_limit,zsf3,zsf4;
+    NearGte g;bool object,viewmodel;bool kick_leg=false;bool sky=false;bool sky_ring=false;bool borrowed=false;uint32_t far_limit,zsf3,zsf4;
     // D41C: a primary-Duke presentation draw (first-person weapon layer,
     // display or contact limbs) that takes the frame's lights.
     bool duke_lit=false;
@@ -3492,6 +3492,17 @@ void object(CPUState* cpu) {
         (sky_ra==0x80038c94u || sky_ra==0x80038cf0u ||
          sky_ra==0x80038da8u || sky_ra==0x80038e44u) &&
         sky_identity.valid(input_host_frame(),g_dirty_ram_code_gen,g_psx_ram);
+    // D17CF: the fixed horizon ring (the mountains, y -83..0 at radius
+    // 474-480). The routine draws the slow cloud band squashed to 0.625 of
+    // its height, so the band's lowest row (y -52..-104, radius 451-474) lies
+    // over the ring's top and a little nearer: by the faces' own sort depth
+    // (the game gives the ring only one slot of lead) the band's additive
+    // clouds were painted over the peaks, cloud squares on black rock. The
+    // ring is the nearest sky layer: it takes sky_ring_lead more slots, so it
+    // is painted after every cloud face and the bands show only between the
+    // peaks. Still painter order behind the world, as every sky face.
+    // Developer DNTTK_SKY_RING_LEAD=0 keeps the game's one slot.
+    f.sky_ring=f.sky && sky_ra==0x80038cf0u;
     // Keep the accepted display geometry, pose, UVs and depth. Changing only
     // this mesh's projection restores its original apparent size and position
     // at every world FOV. The shared GTE and gameplay matrices are untouched;
@@ -3722,6 +3733,10 @@ void object(CPUState* cpu) {
         }
         p.two_sided|=(bits&1)!=0;
         p.textured=textured;p.bias=((bits&8)?1:0)-((bits&4)?1:0);
+        if(f.sky_ring) {
+            static const int sky_ring_lead=env_int("DNTTK_SKY_RING_LEAD",4,0,16);
+            p.bias-=sky_ring_lead;
+        }
         p.command=(textured?0x34000000u:0x30000000u)|((bits&0x10)<<21)|command_bits;
         if(!f.base.empty()) {p.base=true;for(unsigned j=0;j<p.count;++j) p.base=p.base && f.base[p.idx[j]];}
         p.phone_back=phone && type==0x2c && word==0x06020400u &&
@@ -3742,6 +3757,8 @@ void object(CPUState* cpu) {
             t2|=tpage_bits;
             p.clut=t1>>16;p.tpage=t2>>16;
             p.uv[0]=t1&0xffff;p.uv[1]=t2&0xffff;p.uv[2]=t3&0xffff;p.uv[3]=t3>>16;
+            // D17CF: FAMILY JEWELS' ridge, its edge ramp in the sky's hue.
+            if(f.sky_ring) if(const uint16_t c=sky_ridge_bank_clut(p.clut,p.tpage)) {p.clut=c;p.clut_bank=true;}
             // Page position and color depth only: the context adds its
             // blend bits (0x60) to the model's page.
             if(keycard_on && p.clut==keycard.clut && (p.tpage&0x19f)==(keycard.page&0x19f)) {

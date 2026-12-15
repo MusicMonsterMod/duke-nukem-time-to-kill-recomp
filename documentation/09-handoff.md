@@ -1,3 +1,16 @@
+## 2026-12-15 - Closed out: D17CF, FAMILY JEWELS' mountain ridge
+
+- [D17CF](../jobs/graphics.md#d17cf---cloud-band-and-magenta-texels-on-family-jewels-mountain-ridge):
+  the fixed horizon ring (the sky's mountains) takes 4 more slots of lead
+  and is painted after the cloud bands on every level with one, so the
+  squashed slow band's clouds no longer show on the peaks
+  (`DNTTK_SKY_RING_LEAD=0` for the game's one slot). FAMILY JEWELS' ridge
+  texture reads its pure purple edge ramp with the sky's green from the
+  second bank at (256, 483) (`DNTTK_SKY_RIDGE_EDGE=0` for the original).
+  `near_clip.cpp`, `sky_borrow.h`. [Note 651](651-d17cf-family-jewels-ridge.md).
+  Python unit tests 348 OK.
+- User accepted.
+
 ## 2026-12-15 - Closed out: D17CE1, a mountain horizon for the boss skies
 
 - [D17CE1](../jobs/graphics.md#d17ce1---a-mountain-horizon-for-the-boss-skies):

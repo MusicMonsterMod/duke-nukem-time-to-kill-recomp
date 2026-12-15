@@ -5858,8 +5858,8 @@ V2.
 
 ### D17CF - Cloud band and magenta texels on FAMILY JEWELS' mountain ridge
 
-**Status: Todo (filed 2026-12-13 from the D20L fifth playtest).
-Dependencies: none; Polymorph only.**
+**Status: Done (user-accepted 2026-12-15; [note 651](../documentation/651-d17cf-family-jewels-ridge.md);
+filed 2026-12-13 from the D20L fifth playtest). Dependencies: none; Polymorph only.**
 
 The user saw cloud texture come through the mountaintops behind FAMILY
 JEWELS' castle (small squares along the ridge), looking from the level-end
@@ -5873,6 +5873,29 @@ the layer drawn over the mountains (a cloud piece's draw order or depth,
 semi-transparency) and the texels' source (the ridge texture's edge or its
 filtering), compare with the original at the same view, and fix what is
 ours.
+
+Work log, 2026-12-15 (Needs playtest; [note 651](../documentation/651-d17cf-family-jewels-ridge.md)).
+Both come from the original's own data, not from our sky work. The cloud
+squares: the sky routine squashes the slow cloud band to 0.625 of its height,
+so its lowest row lies over the top of the mountain ring (`0x615`) and a
+little nearer; by the faces' own sort depth (the game gives the ring one slot
+of lead) its additive clouds were painted over the peaks. Turning layers off
+in RAM confirmed it (slow band off: gone). The magenta outline: the ridge
+texture's anti-aliasing ramp (CLUT entries 5-12) is pure purple with no
+green, drawn opaque at 0x808080 (entry 5 gives exactly the measured
+(0x31, 0x00, 0x39)), against a gray-violet sky. Modernized fix in
+`near_clip.cpp`: the fixed horizon ring takes 4 more slots of lead on every
+level that has one, so it is painted after the clouds
+(`DNTTK_SKY_RING_LEAD=0` for the game's one slot); FAMILY JEWELS' ridge faces
+read the same ramp with the sky's green from the second bank at (256, 483)
+(`sky_borrow.h`, `DNTTK_SKY_RIDGE_EDGE=0` for the original). Lab (21:9 and
+16:9): the level-end view and a full turn are clean, the world still covers
+the ring; level-end spots on levels 1, 6, 8, 10, 11, 27, 28 and 29 differ
+only by animation. `ttk-near-test`, `ttk-sky-test` (new ridge checks) and the
+Python tests pass. Before/after `research/before-after/d17cf/` (local).
+Remaining: the user's look on the real display.
+
+**2026-12-15 - Done.** User accepted.
 
 ### D17CG - Texture on the top of the LA street lamp posts
 

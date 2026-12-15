@@ -919,7 +919,8 @@ void hook(CPUState* cpu,uint32_t address) {
 // D53's security TV atlas at x 0..255 (security_monitor.cpp), D41L's prop
 // lights at x 256 (rows 0-31), D08A46's key card palettes at x 256-287,
 // y 480, D08A45's jewel palettes at x 256-447, y 481 and D36P's pad disc
-// and frame palettes at x 256-463, y 482. Built once, on
+// and frame palettes at x 256-463, y 482 and D17CF's ridge ramp at x 256-271,
+// y 483. Built once, on
 // the renderer's first upload.
 extern "C" const uint16_t* ttk_foreign_vram(void) {
     static std::vector<uint16_t> bank;
@@ -940,6 +941,7 @@ extern "C" const uint16_t* ttk_foreign_vram(void) {
         keycard_paint_bank(bank.data());   // D08A46: red and yellow key card palettes at x 256-287, y 480
         jewel_paint_bank(bank.data());   // D08A45: blue, green and red jewel palettes at x 256-447, y 481
         teleport_pad_paint_bank(bank.data());   // D36P: the teleporter disc and frame palettes at x 256-463, y 482
+        for(int i=0;i<16;++i) bank[size_t(ridge_clut_y)*1024+ridge_clut_x+i]=ridge_edge_word(ridge_source[i]);   // D17CF: FAMILY JEWELS' ridge ramp at x 256, y 483
         bool any=sky;for(size_t i=0;!any && i<bank.size();++i) any=bank[i]!=0;
         if(!any) bank.clear();
     });

@@ -20,18 +20,32 @@ an exit into the unknown, then design it. New geometry stays on the game's
 grid and piece format (D17BQ). The user's save at the spot (player slot 12)
 is copied privately to `research/savestates/d20l/slot12/` for reference.
 
-### D45B - HOG HEAVEN's ending: a final shot, not a walk into the sky
+### D45B - HOG HEAVEN's ending area: remaster the bare corridor
 
-**Status: Todo (backlog; filed 2026-12-13 from the D20L fifth playtest).
-Dependencies: D20L, D36Q; read the level geometry guide (note 617) first.**
+**Status: Todo (backlog; filed 2026-12-13 from the D20L fifth playtest,
+rescoped 2026-12-15). Dependencies: D20L, D36Q; read the level geometry guide
+(note 617) first.**
 
-At HOG HEAVEN's end (`goto end`) Duke walks into the sky: the exit opens on
-the skybox's void. It half works. Research the section (the exit, what the
-player sees as the level ends) and how the next level begins, so the two
-read as one journey; then give the level a better looking ending area that
-sells the final shot. Present the research in a private artifact with
-screenshots and mockups of the options before building; new geometry stays
-on the game's grid and piece format (D17BQ).
+Rescoped 2026-12-15: the level-end vista is not the problem; the ending area
+itself is. HOG HEAVEN ends in a plain corridor with nothing at its end but the
+skybox: Duke walks down a bare passage into the sky, a low-effort finish next
+to the rest of the level. Remaster that area so ending the level looks
+deliberate and finished.
+
+- Research first: the exit section as it is (`goto end`; its rooms, pieces,
+  textures and lighting), how the level actually ends (the D36Q level-end
+  kind: an area exit, the time slip at once), what the player sees on the
+  way in, and how the next level begins, so the two read as one journey.
+- Present the findings in a private artifact with screenshots and mockups of
+  the options (for example a real destination or landmark at the corridor's
+  end, a dressed passage, a view out instead of a wall of sky) before
+  building.
+- New or changed geometry follows the game's standards (D17BQ, note 617): on
+  the 1024/128 grid, GT3/GT4 world pieces, one texture tile per grid cell,
+  painted vertex colors, the level's own textures and conventions. Modernized
+  only; Vanilla keeps the original area.
+- The level's ending is unchanged in kind and trigger (D36Q); check the
+  level-end page (D20L) still frames well over the new area.
 
 ### D18 - FMV and audio presentation safeguards
 

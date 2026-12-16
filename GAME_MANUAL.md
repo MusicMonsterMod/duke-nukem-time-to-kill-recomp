@@ -2720,6 +2720,17 @@ the original's style:
   MASTER VOLUME uses the existing host volume, including its numpad shortcuts.
   Modernized keeps level music playing under speech, with independent MUSIC
   and SPEECH levels. Vanilla retains the original alternating playback.
+  The challenge stages play their era's music from the start (Modernized):
+  E1C1 and E3C1 Los Angeles, E1C2 the Old West, E2C1 and E2C2 the medieval
+  track and E3C2 Rome. In the original they stay silent until Duke first
+  speaks; Vanilla keeps that. E1C1, E1C2 and E3C2 also show the Los Angeles
+  night sky above their walls, as the boss arenas do: E1C1 with the Los
+  Angeles city skyline on the horizon (see LA HORIZON), E1C2 and E3C2 with
+  a night mountain range. E2C1's hall and
+  E2C2's two towers close with the stages' own wooden ceiling, and Duke
+  wears the era's costume: the cowboy on E1C2, the knight on E2C1 and E2C2,
+  the Roman on E3C2, in first person too (Modernized, Polymorph renderer;
+  Classic and Vanilla keep the modern Duke).
   The last row, **SOUND TEST** (the speaker icon; D19AI), opens a list of every
   sound the current level (or the title) has loaded: ID, a NAME where one is
   known, length in SECS, VOL and FLAGS (L loops, 3 positional, X switched off
@@ -2742,8 +2753,17 @@ the original's style:
   MOVEMENT: jump, jump walls, wall backflip, crouch, swimming, jetpack.
   COMBAT: kick (third person: quick / original), weapon feel, **auto aim**.
   ITEMS: dynamite, steroids. GRAPHICS: backend (OpenGL / software), filter,
-  geometry, textures.
+  geometry, textures, **LA horizon**.
   PERFORMANCE: CPU speed, CPU timing. ORIGINAL GAME: red dot.
+
+**LA horizon** (**SKYLINE** by default) ends the Los Angeles night sky in a
+city skyline: dark towers lit by scattered windows, red lights on roofs and
+masts, and the HOLLYWOOD sign on its hill, once round the horizon. It shows
+on TIME TO KILL, OBEY OR DIE, PIG FACTORY, MOLOCH THE GATEKEEPER and the
+first challenge stage (E1C1). **ORIGINAL** shows the sky as the game draws
+it. The change is immediate. The night mountains on E1C2, E3C2 and THE
+REAPER's arena are not affected. Launcher: `run.py --la-horizon
+skyline` or `original`; Vanilla always original.
 
 **Auto aim** (**HITSCAN** by default, see [Auto aim](#auto-aim-d10h3)) gives
 the Desert Eagle, Combat Shotgun, Buffalo Rifle and Gatling EDuke32's auto aim

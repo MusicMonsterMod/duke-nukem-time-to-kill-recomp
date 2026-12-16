@@ -5856,6 +5856,111 @@ translation; the next attempt should compare decal screen positions
 frame to frame, not only red-pixel counts. Minor; the user moved it to
 V2.
 
+### D17CE2 - A Los Angeles city skyline for the LA stages' horizon
+
+**Status: Done (user-accepted 2026-12-16).** Dependencies: D17CE1, D18E.
+
+From the D18E playtest: mountains should not appear on a Los Angeles level.
+E1C1 showed DUKE HILL's night range (D17CE1) round its lent LA sky, and on
+E1C1, E1C2 and E3C2 a piece of that range showed at the edges of the full
+automap. Replace the range on the LA stages with a city skyline of our own:
+a horizon band in the exact manner of TIME TO KILL's mountain band (its
+size, 4-bit palette and dithering), whose subject is the night skyline of
+Duke Nukem 3D's first level (Hollywood Holocaust's parallax sky): the same
+colors and look, done as a TIME TO KILL band. Drawn with the project's image
+tools.
+
+Work log 2026-12-16:
+
+- Study. Duke Nukem 3D's first level draws its parallax ceiling with tile 89
+  (`LA`; read from E1L1.MAP's sectors), eight 128 x 300 panels of tiles
+  89-93 in EDuke32's `G_InitMultiPsky` order: near-black towers read only by
+  warm yellow window grids, red aviation lights on roof corners and masts,
+  one tower with a lit crown band, gray clouds behind, a dark hill with
+  scattered lights. TIME TO KILL's horizon band (DUKE HILL's ring `0x612`):
+  36 FT4 faces of 10 degrees at radius 474-480, y -83..0, each a 64 x 64
+  4-bit tile (three tiles on page `0x3b`, repeated), one 16-entry ramp with
+  entry 15 clear; the silhouette in the top 15 rows, the body fading to black
+  toward the horizon with scattered-pixel dithering between neighboring
+  shades.
+- The band: `recomp/assets/sky/la-skyline.png`, 768 x 64, 16 colors, twelve
+  seamless 64 x 64 tiles (the city repeats three times round the horizon).
+  Drawn by `recomp/tools/local/draw_ttk_skyline.py` (seeded): two downtown
+  clusters each with a lit-crown tower, a pyramid cap, a mast with a beacon
+  and stepped setbacks; lower blocks and gaps between them; hazy far blocks
+  and hills behind; window grids in three styles dimming toward the
+  horizon; red beacons on about half the roofs; the lowest eight rows
+  dithered to black as the mountain band's are. The palette sits below the
+  night sky's tone at the horizon (measured on screen) so the towers read
+  as silhouettes. The layered source (hills, far blocks, towers) was
+  assembled in Photon Studio (local, `research/skyline/`).
+- Pack: `build_ttk_sky.py` adds a `TTKSKYC1` section: the ring `0x612`'s
+  bytes with its faces re-pointed (followed corner to corner round the ring,
+  tile k on face k) to the band's tiles on the second bank's free page
+  `0x13` (x 192-255, y 256-447) and one CLUT at x 448, y 417; the texels are
+  4-bit indices of the PNG. A round-trip check of the pack: 12 tiles, 0 of
+  49,152 texels different. D18E's costume texels now stay in x 0-191
+  (builder and loader), leaving page `0x13` to the skyline.
+- Runtime: `sky_borrow.cpp` loads the section (rectangles only inside that
+  page and CLUT row) and paints it into the bank; a new horizon kind `city`
+  takes the ring slot on the lent LA sky for E1C1 (21), E1C2 (22) and E3C2
+  (26) (`city_horizon_levels`). The boss arenas keep the night range
+  (D17CE1). Developer `DNTTK_BOSS_HORIZON=city` puts the skyline on every
+  lent sky (A/B); `off`, `day` and `night` apply to all. (Superseded the
+  same day: see the second pass.)
+- Full automap: the map hides the world by emptying its ordering-table
+  buckets, yet pieces of the fixed ring still showed at the map's edges
+  (E1C1, E1C2 and E3C2; why they got through was not traced). On a full-map
+  frame the
+  sky hook now zeroes the ring word `0x800da344` for the sky call (after a
+  lent sky's words are written) and sets it back at `0x8002e850`, before the
+  lent words are restored (`automap_full_frame()`, automap.cpp). Every level,
+  own or lent ring.
+- Evidence (offscreen, vista camera raised over the walls, four headings):
+  the skyline all round on 21, 22 and 26; THE REAPER keeps the night range;
+  full map on 21, 22, 26 and DUKE HILL shows no ring; normal view unchanged.
+  Shots `research/before-after/d17ce2/` (local).
+
+Work log 2026-12-16 (second pass, after a playtest of the first):
+
+- Mapping (user decision): the skyline belongs to the Los Angeles levels,
+  not to every lent-sky stage. E1C2 (Old West) and E3C2 (ancient Rome) go
+  back to the night mountains; E1C1 keeps the skyline; it is added to E1L1
+  TIME TO KILL, E2L1 OBEY OR DIE and E3L1 PIG FACTORY (their own Los Angeles
+  sky) and to E3L5 MOLOCH THE GATEKEEPER (a Los Angeles level: the cut
+  MODERN 4 puts his lair there). THE REAPER keeps the mountains.
+  `city_horizon_levels` = 0, 5, 9, 21, 29.
+- Own-sky levels (`ring_only`): 0, 5 and 9 load TIME TO KILL's sky words
+  with an empty ring slot. For the sky call the ring word becomes `0x612`
+  and the table pointer the lent table, holding the city ring and, for every
+  other id, the level's own table entry, so their own cloud bands are
+  untouched; restored at `0x8002e850` with the other words.
+- Setting: OPTIONS > ADVANCED > GRAPHICS > LA HORIZON, SKYLINE (default) or
+  ORIGINAL (the sky as the game draws it, no ring). Profile schema 89
+  `la_horizon`, `run.py --la-horizon`, `DNTTK_LA_HORIZON` read live;
+  Vanilla always original. The mountains elsewhere are not part of it.
+- The band, redrawn closer to Duke Nukem 3D's LA sky (tiles 89-93, studied
+  again): that sky is a quantized photograph with black towers, sparse
+  irregular lit windows in yellow-green, cream and olive, red lights on
+  corners and masts, and the HOLLYWOOD sign on a dark hill with a radio
+  mast. `draw_ttk_skyline.py` now paints each scene soft at four times the
+  size, box-filters it down, adds grain and error-diffuses it into a palette
+  taken from the reference's measured colors; red lights and the sign's
+  letters are set texel-crisp after.
+- Sixteen tiles (1024 x 64) in five scenes (Hollywood Hills, downtown,
+  midtown, east, low), each starting and ending on one seam patch so they
+  join in any order; the 36 faces put the hills, and the sign, once round
+  the horizon. The face order is stored in the PNG (`ttk-faces`); the pack's
+  texels grow to x 192-255, y 256-511 (the block y 448-511 was free).
+- The ring's faces run right to left as seen from inside: the sign read
+  backward on the first try. The pack now mirrors each face's tile and walks
+  the order backward, so the band reads left to right.
+- Evidence (offscreen): the skyline on 0, 5, 9, 21 and 29; the mountains on
+  22, 26 and 27; E1C1 at eight headings shows the sign once, readable; LA
+  HORIZON switched live on 0 and 21 (ring off and back); full map on 0, 5, 9
+  and 29 shows no ring; pack round trip 16 tiles, 0 of 65,536 texels
+  different; profile tests pass (schema 89).
+
 ### D17CF - Cloud band and magenta texels on FAMILY JEWELS' mountain ridge
 
 **Status: Done (user-accepted 2026-12-15; [note 651](../documentation/651-d17cf-family-jewels-ridge.md);

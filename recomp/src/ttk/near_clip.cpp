@@ -46,6 +46,7 @@
 #include "sky_render.h"
 #include "sky_borrow.h"
 #include "security_monitor.h"
+#include "challenge_era.h"   // D18E
 #include "lamp_bake_map.h"
 #include "prop_lights.h"
 #include "teleport_pads.h"   // D36P
@@ -496,7 +497,7 @@ struct Frame {
     bool nv_glow=false;   // D08A44: a night-vision creature (renderer remap)
     bool glow=false; // D41D1: a neon sign prop: gives light, never lit
     int64_t floor_surf=-1;   // D41P: the baked floor under this mesh's origin (-1 not looked up)
-    bool hanging=false;      // D57F: a prop hanging far over its floor: no floor bake
+    bool hanging=false;      // D57F: a prop hanging far over its floor: no floor bake (D17CE2: a roof cap too)
     bool no_emitter=false;   // D41AC: a model that is not a light fixture: never an emitter in the shader
     bool exact_origin=false;int32_t origin[3]={0,0,0};   // D17BO: a static prop's own position
     bool static_prop=false;   // D17BX: drawn by the game's static prop loop (0x80032288)
@@ -1902,6 +1903,11 @@ void world(CPUState* cpu) {
     world_stats.skipped+=groups.empty();
     ++world_stats.taken;
     const uint32_t textures=psx_mod_read_word(context+0x58);
+    // D17CE2: a roof cap (D17BP caps, D17BQ rebuilt roofs, D18E ceilings) is
+    // a world piece with no baked surface; it must not take the floor bake
+    // under it (D41P, for models): a ceiling showed the floor's lamp pool and
+    // the shadows across it (E2C2's portal room). It keeps its painted colors.
+    if(roof_cap_owns(mesh)) f.hanging=true;
     std::vector<Poly> polys;polys.reserve(taken.size());
     for(uint32_t tagged:taken) {
         const uint32_t record=tagged&~1u;
@@ -3390,7 +3396,10 @@ void object(CPUState* cpu) {
     const bool lit_body=light_frame && duke_light_on() && unified() && limb.owner==LimbOwner::Native &&
         third_person_body_lightable();
     const bool body=(third_person_duke_drawing() && third_person_camera_live() && coverage<1.0) || (fp_legs && coverage<1.0) || lit_body;
-    if(!viewmodel && !limb.world_clip() && (first_person_duke_drawing() || third_person_duke_drawing()) && !body) {++duke_skips;return;}
+    // D18E: an era costume's copy has its textures only in the second bank:
+    // never left to the native routine, which would sample retail VRAM there.
+    const bool costume=costume_owns(mesh) && costume_owns(psx_mod_read_word(mesh+0x10)) && costume_owns(psx_mod_read_word(mesh+0x14));
+    if(!viewmodel && !limb.world_clip() && (first_person_duke_drawing() || third_person_duke_drawing()) && !body && !costume) {++duke_skips;return;}
     const bool actor=first_person_actor_drawing() || third_person_duke_drawing();
     ++object_stats.seen;
     // D41D1: the object animation table (ctx+0x60 is only set while objects
@@ -3408,7 +3417,7 @@ void object(CPUState* cpu) {
     // D57B rev 2: a DeLorean stand's copy: its corners in mod memory, its faces the model's own.
     const bool stand=prop_stand_owns(mesh) && prop_stand_owns(vertices) && list>=0x80010000 && list<=0x801ffff0;
     const bool rpg=rpg_deploy_owns(mesh) && rpg_deploy_owns(vertices) && list>=0x80010000 && list<=0x801ffff0;   // D63A
-    if(!count || ((vertices<0x80010000 || vertices>0x801ffff0 || list<0x80010000 || (list>0x801ffff0 && list!=missing_texture_copy+0x20 && !wheel_list_owns(list) && !street_lamp_list_owns(list))) && !hat && !borrowed && !tv && !glow_copy && !stand && !rpg)) return;   // D66A: the wheel's capped list; D17CG the street lamp's
+    if(!count || ((vertices<0x80010000 || vertices>0x801ffff0 || list<0x80010000 || (list>0x801ffff0 && list!=missing_texture_copy+0x20 && !wheel_list_owns(list) && !street_lamp_list_owns(list))) && !hat && !borrowed && !tv && !costume && !glow_copy && !stand && !rpg)) return;   // D66A: the wheel's capped list; D17CG the street lamp's
     Frame f{};if(!begin(f,cpu,true)) return;
     f.nv_glow=night_vision_glow_object();
     // D08A46: a red or yellow key card (in the world or in Duke's hand).
@@ -3522,7 +3531,7 @@ void object(CPUState* cpu) {
     const bool skip_faces=prop_kind==prop_light_powerup && unified_scene(f) && !actor && !body && prop_light_visuals && prop_light_visuals();
     // D17AO1: the borrowed sky's textures exist only in the second bank, so
     // every one of its polygons is host-drawn with the bank mark.
-    f.borrowed=(f.sky && borrowed) || tv;
+    f.borrowed=(f.sky && borrowed) || tv || costume;
     if(viewmodel && held_frame!=frame_first_cursor) {held_packets.clear();held_frame=frame_first_cursor;}
     f.verts.resize(count);
     // D17AC: the payphone shape at the verified static-prop loop.
@@ -3607,7 +3616,7 @@ void object(CPUState* cpu) {
             // original routine, which drops them.
             if(all_near && game_view) {
                 ++game_view_drops;
-                if(tv) continue;   // D53: the TV's textures are not in VRAM; dropped, as the original drops these
+                if(tv || costume) continue;   // D53: the TV's textures are not in VRAM; dropped, as the original drops these
                 trace_face(f,cursor,corners,"native_kept");group.kept.push_back(cursor);continue;
             }
             unsafe|=all_near || oversize(f,idx,corners) || viewmodel || body || forced;
@@ -3618,7 +3627,7 @@ void object(CPUState* cpu) {
     }
     if(forced && budget(f)<mesh_need(f,taken.size())) {
         if(!f.sky && !viewmodel) frame_after_missed+=(uint32_t)taken.size()*0x34;
-        if(tv) return;   // D53: never leave TV faces to the original routine
+        if(tv || costume) return;   // D53: never leave TV faces to the original routine (D18E: nor the costume's)
         forced=false;f.scene=false;++unified_downgrades;trace_record(f,"unified_downgrade",0);
         if(!body) scene_depth_begin(f,!actor,phone);
         if(!any) return;
@@ -4030,7 +4039,7 @@ void near_hook_body(CPUState* cpu,uint32_t address) {
     if(!enabled() && !object_filter) return;
     const uint32_t mesh=cpu->gpr[4];
     if(!mesh || cpu->gpr[5]!=ordering || cpu->gpr[6]!=context || cpu->gpr[7]!=bitmap) return;
-    if((mesh<0x80010000 || mesh>0x801f0000 || (mesh&3)) && !sky_borrow_owns(mesh) && !security_tv_owns(mesh) && !roof_cap_owns(mesh) && !rpg_deploy_owns(mesh)) return;   // D17AO1, D53 copies, D17BP roof caps in mod memory
+    if((mesh<0x80010000 || mesh>0x801f0000 || (mesh&3)) && !sky_borrow_owns(mesh) && !security_tv_owns(mesh) && !roof_cap_owns(mesh) && !rpg_deploy_owns(mesh) && !costume_owns(mesh)) return;   // D17AO1, D53 copies, D17BP roof caps, D18E costumes in mod memory
     if(!identity()) {++refused;return;}
     if(object_filter) {third_person_mesh_begin(cpu);first_person_mesh_begin(cpu);filter_missing_animation(cpu);cowboy_hat_mesh_begin(cpu);}
     if(!clip_live || !enabled()) return;

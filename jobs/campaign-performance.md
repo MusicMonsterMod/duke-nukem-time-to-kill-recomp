@@ -150,7 +150,10 @@ crackle routes or pause/menu audio. Use private save/card copies only.
 
 ### D18E - Challenge stages have no music
 
-**Todo. User request, 2026-10-08:** the challenge levels have no music; find
+**Status: Done (user-accepted 2026-12-16).** [Note
+652](../documentation/652-d18e-challenge-stage-eras.md).
+
+**User request, 2026-10-08:** the challenge levels have no music; find
 the options, ideally reusing appropriate music from the game on these
 levels. User's suggested mapping:
 
@@ -216,6 +219,70 @@ the modern Los Angeles costume, and his arm shows a marking on its side in
 first person. Check it when this job picks each stage's costume: the
 costume's own texture, or a model or texture the stage does not load.
 
+
+Work log 2026-12-15 ([note 652](../documentation/652-d18e-challenge-stage-eras.md)):
+the stages were silent because the level start only *selects* track 0 for
+levels 21-26 (jump table `0x800134e0`); campaign levels start their music
+after an opening voice line, which the stages lack (E3C1 has one). This is
+the original's code path, read from the executable, so the user's
+observation (music once Duke speaks) is the original behavior; the
+DuckStation copy was not run. Modernized: `challenge_era.cpp` selects each
+stage's era track (user mapping) and hands playback to the game's own
+per-frame music update, which starts it as when a track ends; no CD call is
+made from the hook (a first version that called the play routine from the
+hook hung in `VSync` on the third stage). Sky: `lent_skies` adds E1C1, E1C2
+and E3C2 (the Los Angeles night set with its mountain horizon). Offscreen:
+every stage plays its era channel from the first half second; E1C2 through
+savestate save/load, death, restart and on to E3C2; Vanilla E1C2 silent as
+the original; matched sky before/after shots
+(`research/before-after/d18e/`). Not yet heard or seen on the real display.
+Waiting on the user (private artifact "Challenge stage eras"): E2C1's open
+hall (wooden ceiling on the grid recommended; developer study
+`DNTTK_E2C1_SKY=la|west`), whether the costume becomes its own job (each
+stage group carries the modern Duke; the era Duke must be brought in from
+its level's files), and E2C2's two black octagonal openings.
+
+Work log 2026-12-15, part 2 ([note 652](../documentation/652-d18e-challenge-stage-eras.md)):
+the user chose the stage's own wooden ceiling for E2C1's hall and the same
+for E2C2's two openings, and kept the costume in this job. Ceilings
+(Modernized, Polymorph): `sky_borrow.cpp` `ceiling_fills` fills a room's open
+top loop on its grid with the stage's own coffered ceiling tile (E2C1 entry
+128, as room 6; E2C2 entry 58, as room 14), whole cells as GT4 laid like the
+source face, diagonal rim cells as GT3 halves with matching entries, column
+tops left open, paint from the rim (E2C1 rooms 2 and 3: 113 tiles and 4
+halves each; E2C2 rooms 8 and 9: 20 and 4). `DNTTK_HALL_CEILINGS=0` leaves
+them open; the E2C1 sky study switch is removed. The cap builders' trace on
+levels 9, 10 and 2 is identical to the previous build. Costume (Modernized,
+Polymorph): `build_ttk_costume.py` packs the cowboy, medieval and Roman
+Dukes' meshes from groups 1, 6 and 10 with their texels and palettes moved
+into the second texture bank (offline: 553,147 texels sample identically);
+`challenge_era.cpp` copies them into mod memory and points Duke's joint
+records at them on E1C2, E2C1, E2C2 and E3C2; `near_clip.cpp` draws them from
+the bank; the automap sprite follows. First-person arms show the era's, and
+E3C2's arm marking (other data in group 26's VRAM inside the modern Duke's
+arm texels) is gone. Offscreen: dressed on 22, 23, 24, 26; 21 and 25
+unchanged; a dressed savestate reloads dressed; Classic and Vanilla keep the
+stage's Duke. Matched shots in `research/before-after/d18e/`. Limit: on
+E1C2 the Bio Mask and goggles heads show without the D08A35 hat. Needs
+playtest on the real display.
+
+Work log 2026-12-16 (playtest follow-ups):
+
+- No mountains on a Los Angeles stage: E1C1's lent LA sky now ends in a
+  city skyline of the project's own (D17CE2, [note
+  653](../documentation/653-d17ce2-city-skyline.md)). After the next
+  playtest the same day, E1C2 (Old West) and E3C2 (Rome) went back to the
+  D17CE1 night mountains (user mapping); the skyline also went to the
+  campaign's Los Angeles levels (D17CE2). The piece of the range that showed at the full
+  automap's edges is gone on every level (D17CE2).
+- E2C2's portal room (room 8): the light spot and dark band across the new
+  wooden ceiling were the D41P floor bake (the lamp light of the floor below,
+  meant for models) given to the roof cap's faces, which have no baked
+  surface of their own. Roof cap pieces now skip it and keep their painted
+  colors; the other levels' caps unchanged in an A/B on one build. Shots
+  `research/before-after/d18e/e2c2-portal-ceiling-*` (local).
+- The costume texels keep to x 0-191 of the bank (the skyline has x 192-255);
+  their layout was already there, so the pack is unchanged in content.
 ### D18F - Recomp-owned FMV playback and replacement/mod foundation
 
 **Status: Todo. Backlog only; not selected for implementation. Dependency: D18

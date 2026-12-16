@@ -38,7 +38,9 @@ Output: a TTKSKY1 pack (little endian): magic, source level, mesh count; each
 mesh as id, byte size and the file's bytes (relative offsets kept); then the
 two VRAM images; then (D61B) "TTKSKYM1", the modern set's mesh count, its
 meshes as above (faces rewritten), and its bank rectangles: count, then x, y,
-w, h (u16) and w*h VRAM words each. Retail-derived: build output only, never committed. Loaded by
+w, h (u16) and w*h VRAM words each; then (D17CE2) "TTKSKYC1", the city
+horizon: the ring 0x612's bytes with its 36 faces moved onto the skyline's
+twelve tiles, and its bank rectangles as above. Retail-derived: build output only, never committed. Loaded by
 src/ttk/sky_borrow.cpp. See documentation/398-d17ao1-borrowed-sky.md.
 """
 import argparse, hashlib, math, struct, sys
@@ -67,6 +69,82 @@ MODERN_CLUTS = (704, 407, 16, 6, 448)
 TABLE = 2048 * 4
 SKY_IDS = (0x611, 0x612, 0x613, 0x614)
 RECORD_SIZE = {0x20: 8, 0x28: 8, 0x30: 12, 0x38: 12, 0x24: 16, 0x2c: 16, 0x34: 20, 0x3c: 20}
+
+
+# D17CE2: the Los Angeles skyline (recomp/assets/sky/la-skyline.png, the
+# project's own art, draw_ttk_skyline.py): a 1024 x 64, 16-color strip of
+# sixteen 64 x 64 tiles for DUKE HILL's horizon ring geometry (36 faces of 10
+# degrees, each a 64 x 64 tile there too), with the faces' tile order in its
+# ttk-faces text chunk (the HOLLYWOOD hills once round). The tiles go to the bank's free page 0x13
+# (x 192-255, y 256-511: four tiles across, four rows) and the palette to
+# x 448, y 417 (after the night ring's CLUT rows, y 413-416).
+CITY_PNG = ROOT / 'assets/sky/la-skyline.png'
+CITY_PAGE = 0x13
+CITY_TEXELS = (192, 256, 64, 256)
+CITY_CLUT = (448, 417)
+CITY_TILES = 16
+
+
+def city_horizon(ring):
+    """The ring with its faces on the skyline's tiles, and its bank rectangles."""
+    from PIL import Image
+    im = Image.open(CITY_PNG)
+    if im.mode != 'P' or im.size != (64 * CITY_TILES, 64):
+        raise SystemExit(f'{CITY_PNG}: expected a 1024 x 64 indexed image')
+    px = list(im.getdata())
+    if max(px) > 15:
+        raise SystemExit(f'{CITY_PNG}: more than 16 colors')
+    try:   # the faces' tiles, in order round the ring (draw_ttk_skyline.py)
+        faces = [int(t) for t in im.info['ttk-faces'].split(',')]
+    except (KeyError, ValueError):
+        raise SystemExit(f'{CITY_PNG}: no ttk-faces face order')
+    if len(faces) != 36 or not all(0 <= t < CITY_TILES for t in faces):
+        raise SystemExit(f'{CITY_PNG}: the face order needs 36 tiles of {CITY_TILES}')
+    pal = im.getpalette()[:48]
+    clear = im.info.get('transparency')
+    clut = []
+    for i in range(16):
+        r, g, b = (round(v * 31 / 255) for v in pal[3 * i:3 * i + 3])
+        clut.append(0 if i == clear else 0x8000 | r | g << 5 | b << 10)
+    body = bytearray(ring)
+    polygons = struct.unpack_from('<I', body, 0x14)[0]
+    header = struct.unpack_from('<I', body, polygons)[0]
+    if header & 0xffff != 0x2c or header >> 16 != 36:
+        raise SystemExit('city horizon: expected the ring\'s 36 FT4 faces')
+    at = [polygons + 4 + 16 * k for k in range(36)]
+    # Follow the faces round the ring: each face's second corner is the next
+    # face's first (the texture runs from corner 0 to corner 1).
+    by_first = {body[a]: a for a in at}
+    order, cur = [], at[0]
+    while cur not in order:
+        order.append(cur)
+        cur = by_first.get(body[cur + 1])
+        if cur is None:
+            raise SystemExit('city horizon: the ring\'s faces do not chain')
+    if len(order) != 36:
+        raise SystemExit('city horizon: the chain misses faces')
+    # Seen from inside the ring, corner 1 lies left of corner 0 and the chain
+    # runs right to left: so the strip's last face goes first, and each face
+    # takes its tile mirrored (u from 63 at corner 0 to 0 at corner 1), for
+    # the band, and the sign, to read left to right.
+    for k, a in enumerate(order):
+        tile = faces[35 - k]
+        u0, v0 = 64 * (tile % 4), 64 * (tile // 4)
+        tpage = struct.unpack_from('<H', body, a + 10)[0]
+        struct.pack_into('<BBH', body, a + 4, u0 + 63, v0, CITY_CLUT[1] << 6 | CITY_CLUT[0] >> 4)
+        struct.pack_into('<BBH', body, a + 8, u0, v0, (tpage & ~0x1f) | CITY_PAGE)
+        struct.pack_into('<4B', body, a + 12, u0 + 63, v0 + 63, u0, v0 + 63)
+    bx, by, bw, bh = CITY_TEXELS
+    words = []
+    for v in range(bh):
+        for hx in range(bw):
+            w = 0
+            for n in range(4):
+                u = 4 * hx + n
+                tile = (v // 64) * 4 + u // 64
+                w |= px[(v % 64) * 64 * CITY_TILES + tile * 64 + u % 64] << (4 * n)
+            words.append(w)
+    return bytes(body), [(bx, by, bw, bh, words), (CITY_CLUT[0], CITY_CLUT[1], 16, 1, clut)]
 
 
 def mesh_bytes(mod, ident):
@@ -366,6 +444,11 @@ def main():
     for x, y, w, h, words in rects:
         if not any(words):
             raise SystemExit('modern sky: empty texture rectangle')
+        out += struct.pack('<4H', x, y, w, h) + struct.pack(f'<{w * h}H', *words)
+    # D17CE2: the city horizon.
+    ring, rects = city_horizon(mesh_bytes(data['mod'], 0x612))
+    out += b'TTKSKYC1' + struct.pack('<I', len(ring)) + ring + struct.pack('<I', len(rects))
+    for x, y, w, h, words in rects:
         out += struct.pack('<4H', x, y, w, h) + struct.pack(f'<{w * h}H', *words)
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_bytes(out)

@@ -64,6 +64,7 @@
 // there).
 #include "ttk_automap.h"
 #include "automap_build.h"
+#include "challenge_era.h"   // D18E
 #include "ttk_register.h"
 #include "ttk_font.h"
 #include "mod_plugins.h"
@@ -95,6 +96,7 @@ const char* level_era(unsigned level);   // savestate_panel.cpp
 bool automap_console_command(const char* line,void (*say)(const char*),bool& close);
 void automap_render_state_save(int* full);
 void automap_render_state_load(int full);
+bool automap_full_frame();   // D17CE2 (sky_borrow.cpp)
 void automap_sidecar_capture();
 void automap_sidecar_write(std::ostream& out);
 bool automap_sidecar_loaded(const std::string& path);
@@ -424,6 +426,10 @@ void automap_render_state_save(int* full) {
     *full=full_wanted();
 }
 void automap_render_state_load(int full) {render_full=full;}
+// D17CE2: whether this composition draws the full map (sky_borrow.cpp asks at
+// the status bar's link-up, before this file's own hook there decides): a
+// redraw keeps its frame's choice, a live frame decides now.
+bool automap_full_frame() {return redrawing()?render_full!=0:full_wanted();}
 
 // ---- saves (savestate_panel.cpp) ------------------------------------------
 namespace {uint32_t cap_explored[TTK_AUTOMAP_ROOM_WORDS];uint32_t cap_level=~0u,cap_count=0;bool cap_valid=false;}
@@ -661,7 +667,9 @@ extern "C" int ttk_automap_view(TtkAutomapView* out) {
     // disc, render_automap_duke.py); a new generation per costume re-uploads it.
     {
         const uint32_t lv=psx_mod_read_word(level_index);
-        const unsigned c=lv<sizeof k_duke_costume_of_level ? k_duke_costume_of_level[lv] : 0u;
+        unsigned c=lv<sizeof k_duke_costume_of_level ? k_duke_costume_of_level[lv] : 0u;
+        // D18E: a challenge stage's era costume, while Duke wears it (cowboy 1, medieval 2, Roman 3).
+        if(const uint32_t g=ttk::costume_worn()) c=g==1?1u:g==6?2u:g==10?3u:c;
         out->sprite_gen=1+c;out->sprite=k_duke_sheet+size_t(c)*k_duke_w*k_duke_h*k_duke_frames;
     }
     out->sprite_w=k_duke_w*k_duke_frames;out->sprite_h=k_duke_h;

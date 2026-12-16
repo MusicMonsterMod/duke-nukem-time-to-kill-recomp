@@ -1,3 +1,22 @@
+## 2026-12-16 - Closed out: D18E and D17CE2, challenge stage eras and the Los Angeles skyline
+
+- [D18E](../jobs/campaign-performance.md#d18e---challenge-stages-have-no-music):
+  challenge stages 21-26 play their era's music from the start, E1C1, E1C2
+  and E3C2 take the lent Los Angeles night sky, E2C1's hall and E2C2's
+  towers close with the stage's own wooden ceiling, and Duke wears the era's
+  costume (cowboy, knight, Roman; second bank, first person too). Roof caps
+  no longer take the floor bake (the E2C2 portal-room line). `challenge_era.cpp`,
+  `sky_borrow.cpp`, `near_clip.cpp`. [Note 652](652-d18e-challenge-stage-eras.md).
+- [D17CE2](../jobs/graphics.md#d17ce2---a-los-angeles-city-skyline-for-the-la-stages-horizon):
+  the Los Angeles levels (E1L1, E2L1, E3L1, E1C1, MOLOCH) end their night
+  sky in an original city skyline band after Duke Nukem 3D's LA sky,
+  quantized-photo look, with the HOLLYWOOD sign once round the horizon
+  (sixteen tiles, `draw_ttk_skyline.py`, `assets/sky/la-skyline.png`); E1C2,
+  E3C2 and THE REAPER keep night mountains. OPTIONS > ADVANCED > GRAPHICS >
+  LA HORIZON (profile schema 89). The full map hides the horizon ring on
+  every level. [Note 653](653-d17ce2-city-skyline.md).
+- Python unit tests 349 OK. User accepted.
+
 ## 2026-12-15 - Closed out: D17CF, FAMILY JEWELS' mountain ridge
 
 - [D17CF](../jobs/graphics.md#d17cf---cloud-band-and-magenta-texels-on-family-jewels-mountain-ridge):

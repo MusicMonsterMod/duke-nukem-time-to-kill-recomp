@@ -2172,9 +2172,9 @@ static bool display_arm_matrix(uint32_t real,uint32_t desc,unsigned part) {
     // background shows. Only lifts; A/B DNTTK_FP_CROSSBOW_GRIP=0.
     if(part<13 && slot==3 && crossbow_seat_on()) {
         const uint32_t mesh=psx_mod_read_word(desc+0x44+0x28*wrist_joint+0x24);
-        const unsigned count=mesh>=0x80010000 && mesh<0x801fff00 ? psx_mod_read_byte(mesh+6) : 0;
+        const unsigned count=(mesh>=0x80010000 && mesh<0x801fff00) || costume_owns(mesh) ? psx_mod_read_byte(mesh+6) : 0;   // D18E: an era costume's copy
         const uint32_t verts=count ? psx_mod_read_word(mesh+0x10) : 0;
-        if(count && count<=64 && verts>=0x80010000 && verts<0x801fff00) {
+        if(count && count<=64 && ((verts>=0x80010000 && verts<0x801fff00) || costume_owns(verts))) {
             double rel[3],wrist=0,top=-1e9;
             for(int y=0;y<3;++y){rel[y]=0;for(int r=0;r<3;++r)rel[y]+=d[2][r]*posed[2][y][r];}
             for(int r=0;r<3;++r)wrist+=d[2][r]*(native[2][r]-grip_w[r]);

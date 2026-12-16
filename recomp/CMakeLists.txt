@@ -219,7 +219,7 @@ set_source_files_properties("${PSXRECOMP_ROOT}/runtime/src/host_osd.c" PROPERTIE
 # (disc/, made by build.py) at build time; never committed. Without a prepared
 # disc the runtime keeps its generic host font and the switcher shows no icons.
 target_sources(psx-runtime PRIVATE src/ttk/ttk_font.cpp src/ttk/inventory_hud.cpp src/ttk/savestate_panel.cpp src/ttk/console_syntax.cpp)
-target_sources(psx-runtime PRIVATE src/ttk/hidden_level_sound.cpp src/ttk/hidden_level_look.cpp src/ttk/automap.cpp src/ttk/automap_build.cpp)
+target_sources(psx-runtime PRIVATE src/ttk/hidden_level_sound.cpp src/ttk/hidden_level_look.cpp src/ttk/automap.cpp src/ttk/automap_build.cpp src/ttk/challenge_era.cpp)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(TTK_DISC_IMAGE "${CMAKE_CURRENT_SOURCE_DIR}/disc/time-to-kill.bin")
 set(TTK_DISC_EXE "${CMAKE_CURRENT_SOURCE_DIR}/disc/SLUS_005.83")
@@ -244,13 +244,24 @@ if(EXISTS "${TTK_DISC_IMAGE}" AND EXISTS "${TTK_DISC_EXE}")
     add_dependencies(psx-runtime ttk-inv-icon-assets)
     # D17AO1: Duke Hill's sky (meshes and VRAM image) for painted skylights
     # in levels with no sky; loaded by sky_borrow.cpp. Retail-derived output.
+    # D17CE2: with the city skyline (assets/sky, the project's own art).
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ttk-sky.pack"
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_sky.py"
             --image "${TTK_DISC_IMAGE}" --output "${CMAKE_CURRENT_BINARY_DIR}/ttk-sky.pack"
         DEPENDS "${TTK_DISC_IMAGE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_sky.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets/sky/la-skyline.png"
         VERBATIM)
     add_custom_target(ttk-sky-assets DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ttk-sky.pack")
     add_dependencies(psx-runtime ttk-sky-assets)
+    # D18E: the era Duke costumes (cowboy, medieval, Roman) for the challenge
+    # stages; loaded by challenge_era.cpp. Retail-derived output.
+    add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ttk-costume.pack"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_costume.py"
+            --image "${TTK_DISC_IMAGE}" --output "${CMAKE_CURRENT_BINARY_DIR}/ttk-costume.pack"
+        DEPENDS "${TTK_DISC_IMAGE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_costume.py"
+        VERBATIM)
+    add_custom_target(ttk-costume-assets DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ttk-costume.pack")
+    add_dependencies(psx-runtime ttk-costume-assets)
     # D61B: the shipped sounds the hidden levels lack (gadget group, menu
     # group, disabled ids); loaded by hidden_level_sound.cpp. Retail-derived.
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ttk-sound.pack"

@@ -607,6 +607,9 @@ std::vector<Screen> make_screens() {
          {{"ORIGINAL","original","\"original\""},{"CORRECTED","corrected","\"corrected\""}},1},
         {"TEXTURES",Section::Controls,"texture_precision","DNTTK_TEXTURE_PRECISION",false,"CORRECTED: NO TEXTURE WARPING",
          {{"ORIGINAL","original","\"original\""},{"CORRECTED","corrected","\"corrected\""}},1},
+        // D17CE2: the Los Angeles levels' horizon (sky_borrow.cpp, read live).
+        {"LA HORIZON",Section::Controls,"la_horizon","DNTTK_LA_HORIZON",true,"SKYLINE: A CITY SKYLINE ROUND THE LOS ANGELES NIGHT SKY",
+         {{"SKYLINE","skyline","\"skyline\""},{"ORIGINAL","original","\"original\""}},0},
         heading("PERFORMANCE"),
         {"CPU SPEED",Section::Controls,"cpu_overclock","PSX_CPU_OVERCLOCK",false,"150 KEEPS BUSY SCENES SMOOTH. 100 IS THE ORIGINAL",
          {{"100","100","100"},{"125","125","125"},{"150","150","150"},{"175","175","175"},{"200","200","200"}},2},

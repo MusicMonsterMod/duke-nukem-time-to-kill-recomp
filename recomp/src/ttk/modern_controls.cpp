@@ -40,6 +40,7 @@
 #include "lamp_bake.h"
 #include "lamp_bake_map.h"
 #include "security_monitor.h"
+#include "challenge_era.h"   // D18E
 #include "console_syntax.h"
 #include "prop_lights.h"
 #include "sky_borrow.h"

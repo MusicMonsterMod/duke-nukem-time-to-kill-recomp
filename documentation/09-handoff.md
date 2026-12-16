@@ -1,3 +1,13 @@
+## 2026-12-16 - Closed out: D70J, the full automap appears at once
+
+- [D70J](../jobs/project.md#d70j---full-automap-appears-at-once): the second
+  Tab's full map came 200 ms late and faded in by 250 ms (D70's wait for six
+  world-free game frames). Play redraws now carry the full-map request from
+  their own present and the map shows from the press: first present at 60
+  and 180, the world gone under it in 2-3 presents at 180 (covered
+  meanwhile, HUD included), 0 leaks walking. Note 612 (D70J). User
+  accepted.
+
 ## 2026-12-16 - Closed out: D36N1 and D59B, steady jetpack arms and the native test suite
 
 - [D36N1](../jobs/first-person.md#d36n1---jetpack-weapon-motion-and-wrist-shake):

@@ -1385,6 +1385,7 @@ int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_
         if(len-at==render_state_size()) {
             if(newer) render_state_blend_newer(param_buffer+at,base.render,ra);
             else render_state_blend_mask(param_buffer+at,next.render,ra);
+            render_state_automap_live(param_buffer+at);   // D70J
         }
     }
     const auto bt1=blend_time ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};

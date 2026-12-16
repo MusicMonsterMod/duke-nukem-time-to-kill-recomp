@@ -2719,6 +2719,15 @@ void render_state_blend_newer(void* out,const void* older,double alpha) {
     }
     std::memcpy(out,&n,sizeof n);
 }
+// D70J: a play redraw is submitted for a coming present; it draws the full
+// map's world-free frame as the map is now, so the press shows at once
+// instead of a game frame and the redraw pipeline later.
+void render_state_automap_live(void* out) {
+    if(!automap_state_save) return;
+    RenderState r;std::memcpy(&r,out,sizeof r);
+    automap_state_save(&r.automap_full);
+    std::memcpy(out,&r,sizeof r);
+}
 void render_state_load(const void* in) {
     RenderState r;
     std::memcpy(&r,in,sizeof r);

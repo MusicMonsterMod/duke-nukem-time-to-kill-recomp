@@ -136,7 +136,7 @@ std::mutex explored_lock;
 uint32_t explored[TTK_AUTOMAP_ROOM_WORDS]{};
 uint32_t explored_level=~0u,explored_table=0,explored_count=0;
 uint32_t seen_loads=0;bool was_in_play=false;
-int render_full=0;   // this frame keeps only its HUD (a redraw: the published frame's choice)
+int render_full=0;   // this frame keeps only its HUD (a redraw: its job's choice, D70J)
 bool redrawing() {return psx_mod_replay_active()!=0;}
 std::atomic<uint32_t> full_asked_ms{0};
 std::atomic<uint32_t> hud_kept_ms{0};   // the live frame's status-bar link-up ran with the world emptied
@@ -371,14 +371,21 @@ bool keep_hud_only(uint32_t b) {
     psx_mod_write_word(b,keep_head);psx_mod_write_word(b+4,keep_tail);
     return true;
 }
-// Consecutive live frames whose status bar link-up kept only the HUD. The
-// picture shows such a frame a few presents later (the redraw pipeline), so
-// the full map keys on the picture only after a few of them.
+// Consecutive live frames whose status bar link-up kept only the HUD (the
+// developer trace and `automap` state).
 std::atomic<unsigned> hud_run{0};uint64_t stat_run_breaks=0;
-constexpr unsigned hud_run_ready=6;
+// The full map drops the world while the presenter draws it (its stamp, at
+// most 250 ms old) or, D70J, for 250 ms after the mode turned full: the
+// display-rate redraw drawn right after the press runs before the presenter
+// has stamped, and keeping its world showed the map a present late.
+std::atomic<int> full_seen_mode{TTK_AUTOMAP_OFF};std::atomic<uint32_t> full_since_ms{0};
 bool full_wanted() {
-    const uint32_t asked=full_asked_ms.load();
-    return input_automap_mode()==TTK_AUTOMAP_FULL && modernized() && in_play() && unpaused() && asked && int32_t(ttk_draw_clock_ms()-asked)<250;   // signed: the presenter's stamp can be a millisecond ahead
+    const int mode=input_automap_mode();
+    const uint32_t clock=ttk_draw_clock_ms();
+    if(full_seen_mode.exchange(mode)!=mode && mode==TTK_AUTOMAP_FULL) full_since_ms.store(clock|1u);
+    if(mode!=TTK_AUTOMAP_FULL || !modernized() || !in_play() || !unpaused()) return false;
+    const uint32_t asked=full_asked_ms.load(),since=full_since_ms.load();
+    return (asked && int32_t(clock-asked)<250) || (since && int32_t(clock-since)<250);   // signed: the presenter's stamp can be a millisecond ahead
 }
 void linkup_hook(CPUState* cpu,uint32_t address) {
     if(!psx_mod_read_word(0x800bdbd4u)) return;   // no current context: nothing to link
@@ -425,6 +432,9 @@ void tuning() {
 void automap_render_state_save(int* full) {
     *full=full_wanted();
 }
+// D70J: the redraw jobs of play carry the map as it is when they are submitted
+// for their present (render_state_automap_live), not as it was when their
+// game frame was published: the full map's world goes on the press.
 void automap_render_state_load(int full) {render_full=full;}
 // D17CE2: whether this composition draws the full map (sky_borrow.cpp asks at
 // the status bar's link-up, before this file's own hook there decides): a
@@ -528,19 +538,33 @@ extern "C" int ttk_automap_view(TtkAutomapView* out) {
     const bool can=modernized() && in_play() && unpaused();
     static int last_want=TTK_AUTOMAP_OFF;static double want_at=0;
     if(want!=last_want) {last_want=want;want_at=now;}
-    // The full map asks the game to drop the world; until frames drawn that
-    // way reach the picture (or 400 ms, a path that keeps the world: the map
-    // then covers the picture) the previous map stays up.
+    // The full map asks the game to drop the world. D70J: it is shown on the
+    // press. The redraws follow the request at once (automap_render_state_load),
+    // and a picture that still shows the world (a present or two after the
+    // press, a path that keeps the world) is covered by the composite's grid
+    // check rather than keyed; D70 instead held the line map until six
+    // world-free game frames had passed (200 ms) and then faded the full map
+    // in (50 ms more).
     if(want==TTK_AUTOMAP_FULL && can) full_asked_ms.store(ttk_draw_clock_ms()|1u);
-    const bool hud_ready=hud_run.load()>=hud_run_ready;
     int m=want;
-    if(m==TTK_AUTOMAP_FULL && !hud_ready && now-want_at<400) m=fade_mode==TTK_AUTOMAP_LINES && fade>0?TTK_AUTOMAP_LINES:TTK_AUTOMAP_OFF;
     const bool show=m!=TTK_AUTOMAP_OFF && can;
-    // Fade: 90 ms in, 70 ms out (the closing map keeps its last mode).
+    // Fade: 90 ms in from nothing, 70 ms out (the closing map keeps its last
+    // mode); D70J: one map turning into the other switches at once, as
+    // EDuke32's.
     if(fade_at<0) fade_at=now;
     const double dt=std::clamp((now-fade_at)/1000.0,0.0,0.1);fade_at=now;
-    if(show) {if(fade_mode!=m) {fade_mode=m;fade=std::min(fade,0.35);} fade=std::min(1.0,fade+dt/0.09);}
+    if(show) {if(fade_mode!=m) {fade=fade_mode!=TTK_AUTOMAP_OFF && fade>0?1.0:std::min(fade,0.35);fade_mode=m;} fade=std::min(1.0,fade+dt/0.09);}
     else fade=std::max(0.0,fade-dt/0.07);
+    // D70J developer trace (DNTTK_AUTOMAP_TRACE=1): the presents after a
+    // mode change: wanted and shown mode, fade, live world-free frames.
+    {
+        static const bool trace=[]{const char* t=std::getenv("DNTTK_AUTOMAP_TRACE");return t && *t && *t!='0';}();
+        static int left=0;static int traced_want=-1;
+        if(trace) {
+            if(want!=traced_want) {traced_want=want;left=90;}
+            if(left>0) {--left;std::fprintf(stderr,"[automap-trace] t %.1f want %d shown %d fade %.2f run %u\n",now-want_at,want,show?fade_mode:0,fade,hud_run.load());}
+        }
+    }
     if(fade<=0 || fade_mode==TTK_AUTOMAP_OFF || !modernized() || !in_play() || !unpaused()) {if(!show) fade_mode=TTK_AUTOMAP_OFF;return 0;}
     m=fade_mode;
     std::shared_ptr<AutomapGeo> g;{std::lock_guard<std::mutex> l(geo_lock);g=geo;}
@@ -678,7 +702,10 @@ extern "C" int ttk_automap_view(TtkAutomapView* out) {
         const uint32_t kept=hud_kept_ms.load();
         // Closing (Tab, Escape): the game draws its world again at once, so the
         // fading map is laid over the whole picture instead of keyed into it.
-        out->hud_kept=want==TTK_AUTOMAP_FULL && hud_ready && kept && int32_t(uint32_t(now_ms())-kept)<150;
+        // D70J: keyed from the press (the grid check covers a picture that
+        // still shows the world); after 150 ms only while live frames drop
+        // the world, else a path that keeps it is covered as before.
+        out->hud_kept=want==TTK_AUTOMAP_FULL && ((kept && int32_t(uint32_t(now_ms())-kept)<150) || now-want_at<150);
         stat_hud_kept=out->hud_kept;
         out->caption_gen=caption_gen;
         out->caption=caption_px.empty()?nullptr:caption_px.data();out->caption_w=caption_w;out->caption_h=caption_h;

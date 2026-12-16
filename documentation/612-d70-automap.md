@@ -143,10 +143,11 @@ here with the results.
      map's request, the HUD-kept report) are compared signed: one stamp can
      be a millisecond ahead of the other clock, which an unsigned difference
      read as stale (one frame drawn with its world).
-   - Opening: the picture trails the game by a few frames (the redraw
-     pipeline), so the previous map (or none) stays up until six game frames
-     in a row have dropped the world (about 0.2 s at 30 game frames a
-     second), or 400 ms. The presenter also checks the picture itself on
+   - Opening (since D70J, below): the full map is shown on the press; the
+     redraw jobs carry the request from the present they are submitted for.
+     D70 kept the previous map (or none) up until six game frames in a row
+     had dropped the world (about 0.2 s at 30 game frames a second), or
+     400 ms. The presenter also checks the picture itself on
      every present: an 8x6 grid over its middle (no HUD there) against the
      clear color, in the composite's vertex shader; a picture that still
      shows the world (3 or more grid points) is covered by the map, HUD
@@ -205,6 +206,7 @@ Backtick console (Modernized): `automap` (state), `automap lines|full|off`,
 last frame's link-ups). Environment: `DNTTK_AUTOMAP="cut step"` (cut above
 Duke's floor, stair height), `DNTTK_AUTOMAP_HUD_SLOTS=N` (buckets kept as HUD,
 default 1). Test input words `tab`, `minus`, `equals`.
+`DNTTK_AUTOMAP_TRACE=1` (D70J) traces the presents after each mode change.
 `DNTTK_AUTOMAP_PROBE=dir` (framework): in the full map, reads each picture
 back, counts pixels in its middle band that are not the clear color and the
 presents the grid check covered, logs `[automap-probe]` every 180 presents
@@ -506,3 +508,53 @@ Italic, 17 lines, drawn at half the overlay scale in whole steps: 1x at 1080).
 It is now drawn at 1.5 times the message's whole scale, so the two stand at the
 same letter height at any window size (1.5x at 1080). LEVEL STATS stay hidden
 on the full map, as EDuke32 hides its stats there (`ud.overhead_on != 2`).
+
+## D70J - the full map appears at once
+
+The second Tab showed the full map late: the line map stayed up for 200 ms
+and the full map then faded in from 52% over another 50 ms (MEASURED,
+offscreen, `DNTTK_AUTOMAP_TRACE`, three opens, each the same). The game
+was not the cause. The picture beneath was already free of the world on the
+first full-map present: the delay was D70's own wait for six world-free
+game frames (`hud_run_ready`), which allowed for the redraw pipeline, and
+the fade that restarts at 35% on a mode change.
+
+Changes (`automap.cpp`, `modern_controls.cpp`, `frame_replay.cpp`):
+
+- A display-rate redraw (the forked workers above 60 presents a second)
+  draws from the draw-time state saved with its game frame, so it kept the
+  world for up to a game frame after the press, plus the pipeline. Play
+  redraw jobs now take the full-map flag as it is when they are submitted
+  for their coming present (`render_state_automap_live`, in the main
+  process: the workers cannot read live input). The security feed and
+  frontend jobs keep the saved value.
+- `full_wanted` also holds for 250 ms after the mode turns full, not only
+  while the presenter's stamp is fresh: the first job after the press is
+  submitted before the presenter has stamped.
+- The presenter shows the full map from the press. The line map turning
+  into the full map switches at once (fade stays 1), as EDuke32's; opening
+  from nothing still fades in over 90 ms, and closing still fades out over
+  70 ms over the whole picture.
+- The map is keyed from the press (`hud_kept` holds for the first 150 ms,
+  then only while live frames drop the world, as before). A picture that
+  still shows the world is covered by the composite's 8x6 grid check
+  (D70), HUD included, for that present.
+
+Evidence (offscreen, the lab's settings copy, empty private cards):
+
+| Run | Second Tab to full map | Presents still showing the world (covered) |
+| --- | --- | --- |
+| Before, 60 presents a second | line map 200 ms, then fade 52% to 100% by 250 ms | none (it waited) |
+| After, 60 | first present, fade 1 | 0-2 (0 to 33 ms) |
+| After, 180 (redraw workers) | first present, fade 1 | 2-3 (11-17 ms) |
+| After, 180, walking and turning, four opens, `DNTTK_AUTOMAP_PROBE` | first present | 9 covered in 4 opens; 0 world leaks in 720 full-map presents |
+
+Closing (70 ms fade over the whole picture) and the line map's fade are
+unchanged in the trace.
+
+Remaining: the HUD is hidden for the 2-3 covered presents at 180 (the map
+covers the picture until the world-free frame reaches it), not noticeable on
+the real display. User accepted (2026-12-16). `DNTTK_AUTOMAP_TRACE=1` (developer) logs the
+presents after each mode change (`[automap-trace]`: wanted and shown mode,
+fade) and, in the full map, whether each picture still shows the world
+(`[automap-pic]`, grid points of 48).

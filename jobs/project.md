@@ -2934,7 +2934,7 @@ Accepted, 2026-12-05: User accepted. Done.
 
 ### D70J - Full automap appears at once
 
-**Status: Todo (backlog, filed 2026-12-10). Dependency: D70 (note 612).**
+**Status: Done (user-accepted 2026-12-16; closed out; [note 612](../documentation/612-d70-automap.md#d70j---the-full-map-appears-at-once)). Dependency: D70 (note 612).**
 Modernized, Polymorph; Vanilla unchanged.
 
 Report (2026-12-10, paraphrased): the automap works well, and the full map
@@ -2966,6 +2966,33 @@ Scope, investigate before code:
 Acceptance: the full map appears on the press (no visible pop) on the real
 display at 180 Hz, unchanged once up, or a documented cause showing why it
 cannot be made instant, accepted as a limitation.
+
+Work log:
+
+- 2026-12-16: Measured offscreen with a developer trace
+  (`DNTTK_AUTOMAP_TRACE=1`): after the second Tab the line map stayed up
+  200 ms, then the full map faded in from 52% to full by 250 ms, the same in
+  each of three opens. The cause was D70's own wait for six world-free game
+  frames (for the redraw pipeline) and the fade restarting at 35% on a mode
+  change, not the game: the picture was already world-free on the first
+  full-map present. Fix: play redraw jobs take the full-map flag as it is
+  when submitted for their present (`render_state_automap_live`; the forked
+  workers cannot read live input), `full_wanted` also holds for 250 ms after
+  the mode turns full (the first job is submitted before the presenter's
+  stamp), and the presenter shows the full map from the press with no fade
+  restart from the line map; the D70 grid check covers any picture that
+  still shows the world. After: full map on the first present at 60 and at
+  180 presents a second; the picture under it is world-free within 0-2
+  presents at 60 and 2-3 presents (11-17 ms) at 180, covered meanwhile;
+  walking and turning at 180 with D70's leak probe, four opens: 0 world
+  leaks in 720 full-map presents. Closing and the line map's fades
+  unchanged. Unit tests (349), job and repository checks pass; framework
+  patch (trace only) re-exported, applies to the pinned clean commit.
+  Limits: the HUD is hidden for those 2-3 covered presents at 180; Vanilla
+  is gated out in code (`modernized()`), not run. Next: the user's look on
+  the real display at 180 Hz.
+- 2026-12-16: User accepted: the full map appears at once on the real
+  display. Done, closed out.
 
 ### D61Y - goto end: Duke next to each level's exit
 

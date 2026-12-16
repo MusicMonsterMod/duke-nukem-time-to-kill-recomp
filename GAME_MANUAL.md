@@ -303,7 +303,7 @@ Debris, fireballs, energy blasts and even the fastest tracer streaks fly
 part-way too. Flashes, the flicker of animated sprites and the HUD still
 update 30 times a second.
 
-The title screen, the demo behind PRESS START and the main menu are smooth
+The title screen, the picture behind PRESS START and the main menu are smooth
 too. The original game updates them only 10 times a second; above 60 they get
 in-between pictures like gameplay, and the demo still plays exactly as
 recorded. Menu text and the highlighted entry still change at the original
@@ -333,6 +333,18 @@ the last picture fades to black in a quarter of a second and the loading
 screen fades up from black. The intro's loading screen fades out into the
 attract demo the same way. A level still appears directly from its loading
 screen. Vanilla keeps the original cuts.
+
+In Modernized the title no longer plays the recorded attract demos (D19AM).
+Behind PRESS START and the title menu the game shows vistas instead, as the
+menu backgrounds of Half-Life and the intermission of Quake: slow, gently
+swaying views of the four levels the original demos showed (TIME TO KILL,
+MINER 69ER, FAMILY JEWELS and HOG HEAVEN), live, with their own enemies
+going about their business (Duke is not in the picture). Each level shows
+its own wide shots for about 20 seconds each, with a quick dip to black
+between them under the title, then the next level loads behind the spinning
+logo with the menu still up and PRESS ENTER blinking steadily throughout. Each of the four comes once before any repeats.
+After the intro movie the first vista loads at once.
+Vanilla keeps the original demos.
 
 The sky keeps its original cloud layers and animation. The user-accepted D17O
 fix keeps those layers centered on the current view during high-refresh turning.
@@ -2541,7 +2553,8 @@ so it never acts on the page it opens, and nothing of it reaches play after
 RESUME. Vanilla keeps the original menus and ignores the mouse there.
 
 - **Title main menu:** NEW GAME, MULTIPLAYER, LOAD GAME, OPTIONS and QUIT
-  GAME, in the original's look over the attract demo. Arrows (or the
+  GAME, in the original's look over the title's vistas (the attract demo in
+  Vanilla). Arrows (or the
   pointer) choose (hold to repeat), Enter confirms. NEW GAME opens SELECT AN
   EPISODE: THE OLD WEST, MEDIEVAL or ANCIENT ROME, all open from the start.
   Each begins at its present-day level (TIME TO KILL, OBEY OR DIE, PIG

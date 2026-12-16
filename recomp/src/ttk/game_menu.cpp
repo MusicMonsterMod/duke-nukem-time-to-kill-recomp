@@ -91,6 +91,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -4043,6 +4044,12 @@ bool overlay_on=false, overlay_valid=false;
 bool overlay_capturing=false;
 Overlay overlay_captured;
 uint64_t overlay_until=0;
+// D19AM: the title's ticks can come 10 to 45 fields apart over the spinner,
+// and a scene's blocking load draws no page for about 1.8 s: the overlay (the
+// red title) blinked out between them. In the title (game mode 0) it is kept
+// up to 2.5 s, and shown only while the game mode is still the one it was
+// drawn in.
+uint16_t overlay_mode=0;
 void thumb_hide() {std::lock_guard<std::mutex> lock(thumb_mutex);overlay_on=false;overlay_valid=false;}
 bool steel_text() {return ttk_font_line_height(steel_set)>0;}
 // Letter spacing one pixel wider than the console's, for dates and times.
@@ -4151,7 +4158,8 @@ void overlay_commit() {
     Overlay o=overlay_next;overlay_next=Overlay{};
     if(o.slot<0 && o.lines.empty()) {overlay_on=false;overlay_valid=false;return;}
     if(!overlay_valid || !(o==overlay_shown)) {overlay_compose(o,overlay_live);overlay_shown=o;overlay_valid=true;}
-    overlay_on=overlay_live.w>0;overlay_until=SDL_GetTicks()+250;
+    overlay_mode=psx_mod_read_half(game_mode);
+    overlay_on=overlay_live.w>0;overlay_until=SDL_GetTicks()+(overlay_mode==0 ? 2500 : 250);
 }
 // A string of the game's text table as host text.
 std::string text_of(int id) {
@@ -4617,9 +4625,23 @@ bool press_ready() {
     const uint8_t card=psx_mod_read_byte(press_card_state);
     return card!=0 && card!=3 && (int16_t)psx_mod_read_half(press_delay)<=0;
 }
+// D19AM: the prompt's blink on the host clock. The original's timer counts
+// down by the frontend tick's step, so it stopped whenever the frontend did
+// not tick (a scene's blocking load, about 2 s; spinner ticks up to 45 fields
+// apart) and the prompt froze, shown or hidden. Ours keeps the same cycle
+// (600 units at 5 a field: 120 fields, shown for the first 90) in real time
+// from the page's entry; the original's timer still runs for its own reads.
+// The menu layer carries the page with the prompt and a copy without it
+// (press_blank_selection), and the presenter picks one by this clock on every
+// present (ttk_menu_layer_quads), so the blink holds through any stall.
+uint64_t press_epoch_ms=0;
+constexpr uint64_t press_cycle_ms=(uint64_t)(120*1000/59.94), press_shown_ms=(uint64_t)(90*1000/59.94);
+constexpr int press_blank_selection=-3;
+int press_draw_mode=0;   // 0: by the clock, 1: the prompt shown, 2: hidden (the layer's copies)
+bool press_blink_on() {return (SDL_GetTicks()-press_epoch_ms)%press_cycle_ms<press_shown_ms;}
 void enter_press(bool fresh) {
     page=Page::Press;cursor=0;
-    if(fresh) {psx_mod_write_half(fe_cursor,0);psx_mod_write_half(press_blink,(uint16_t)press_blink_fields);}
+    if(fresh) {psx_mod_write_half(fe_cursor,0);psx_mod_write_half(press_blink,(uint16_t)press_blink_fields);press_epoch_ms=SDL_GetTicks();}
 }
 // Each frontend tick on the page (title_tick): the original's timers.
 void press_tick() {
@@ -4644,7 +4666,8 @@ void draw_press(Guest& g,const Geometry& geo) {
     }
     overlay_commit();
     const int y=-geo.y0-(geo.h>>4)-60;
-    if(press_ready() && (int16_t)psx_mod_read_half(press_blink)>=press_shown_from) g.say_id(text_press_prompt,0,y,font_small|centre);
+    const bool shown=press_draw_mode==1 || (press_draw_mode==0 && press_blink_on());
+    if(press_ready() && shown) g.say_id(text_press_prompt,0,y,font_small|centre);
     hot_id(g,0,text_press_prompt,0,y,font_small,15);   // D19Z: a click on the prompt
 }
 void enter_difficulty() {
@@ -5182,6 +5205,7 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
 // state dispatch: the original main menu (state 6 or 7) and its pages (8, 9)
 // become ours before their handlers draw anything, and a state chosen on our
 // pages in the last tick is set.
+#include "title_vista.inc"   // D19AM
 void title_entry(CPUState* cpu) {
     (void)cpu;
     if(!enabled() || psx_mod_replay_active() || g_precise_mode || g_ls_mode || g_psx_call_bail) return;
@@ -5190,6 +5214,7 @@ void title_entry(CPUState* cpu) {
     if(!authentic()) return;
     std::lock_guard<std::recursive_mutex> lock(mutex);
     savestate_check();
+    title_vista_tick();   // D19AM
     if(handoff==Handoff::Armed) handoff=Handoff::None; // the handler never ran
     const uint16_t state=psx_mod_read_half(fe_state);
     // D19B (developer, DNTTK_MENU_TRACE): frontend state changes at tick entry.
@@ -5291,6 +5316,8 @@ struct LayerImage {
     std::vector<LayerPage> pages;   // [0] the drawn page, then its variants
     std::vector<uint32_t> atlas;
     int ah=0;uint32_t gen=0;uint64_t field=0;bool on=false;
+    uint16_t mode=0;    // D19AM: the game mode it was drawn in
+    bool blink=false;   // D19AM: PRESS START: pages[k] with press_blank_selection while the blink is off
 };
 std::mutex layer_mutex;
 LayerImage layer_live;   // the emulation thread's latest page (under layer_mutex)
@@ -5461,7 +5488,7 @@ void layer_publish(const std::vector<LayerPage>& pages,const LayerAtlas& atlas) 
     std::lock_guard<std::mutex> lock(layer_mutex);
     const bool same_atlas=layer_live.on && img.ah==layer_live.ah && img.atlas==layer_live.atlas;
     img.gen=same_atlas ? layer_live.gen : layer_live.gen+1;
-    img.field=s_frame_count;img.on=true;
+    img.field=s_frame_count;img.on=true;img.blink=page==Page::Press;img.mode=psx_mod_read_half(game_mode);
     layer_last_quads=img.pages.empty() ? 0u : (unsigned)(img.pages[0].tris.size()/20);
     layer_variants=(unsigned)img.pages.size();
     layer_live=std::move(img);
@@ -5605,6 +5632,22 @@ void layer_after_draw(CPUState* cpu,const Geometry& geo,LayerCapture& cap) {
         }
         if(f) layer_variant_us=(SDL_GetPerformanceCounter()-t0)*1000000ull/f;
     }
+    // D19AM: PRESS START's copy without the prompt (its blink, by the clock).
+    if(page==Page::Press && press_ready() && !find(press_blank_selection)) {
+        const uint32_t ring=psx_mod_read_word(glyph_next);
+        overlay_capturing=true;overlay_captured=Overlay{};overlay_next=Overlay{};
+        LayerCapture vc;
+        vc.begin();
+        press_draw_mode=2;
+        {Guest g(cpu);draw_switch(g,geo);}
+        press_draw_mode=1;
+        LayerPage v;
+        const bool ok=vc.end(v,C.atlas,geo.x0,geo.y0,geo.w,geo.h,false);
+        v.selection=press_blank_selection;
+        psx_mod_write_word(glyph_next,ring);
+        overlay_capturing=false;
+        if(ok) {C.pages.push_back(std::move(v));added=true;}
+    }
     // Publish: the drawn page first, then the other variants.
     const bool fresh=changed || added || !layer_live_on() || layer_live_base()!=base.selection;
     if(!fresh) {layer_touch();return;}
@@ -5632,6 +5675,7 @@ void draw_page(CPUState* cpu,const MenuContext* c) {
     const bool layer=!layer_dev_off() && layer_presenter(); // D19Z8
     LayerCapture cap;
     if(layer) cap.begin();
+    press_draw_mode=layer ? 1 : 0;   // D19AM: the layer blinks the prompt
     {
         Guest g(cpu);
         const Geometry geo=read_geometry();
@@ -6250,6 +6294,7 @@ void apply_sound(CPUState* cpu) {
 }
 
 void game_menu_frame(CPUState* cpu) {
+    title_vista_frame();   // D19AM
     if(revive_row && (psx_mod_read_half(game_mode)!=1 || !duke_dead())) {
         // D08G9: Duke is up; the checkpoint row is the level's again. No
         // CONTINUE invincibility on top of god mode.
@@ -6497,9 +6542,16 @@ extern "C" int ttk_menu_layer_quads(const float** quads,const uint32_t** atlas,i
     {
         std::lock_guard<std::mutex> lock(layer_mutex);
         ++layer_asks;
-        if(!layer_live.on || layer_live.pages.empty() || s_frame_count-layer_live.field>30) {layer_thumb_mode=0;layer_thumb=nullptr;return 0;}
+        // D19AM: in the title (game mode 0) a page stays up to 150 fields
+        // without a draw, as its overlay does (overlay_commit): the spinner's
+        // ticks can be 45 fields apart. Never past a change of game mode.
+        const uint16_t mode_now=psx_mod_read_half(game_mode);
+        const uint64_t stale=layer_live.mode==0 && mode_now==0 ? 150 : 30;
+        if(!layer_live.on || layer_live.pages.empty() || s_frame_count-layer_live.field>stale || mode_now!=layer_live.mode) {layer_thumb_mode=0;layer_thumb=nullptr;return 0;}
         size_t k=0;
         if(want>=0) for(size_t i=0;i<layer_live.pages.size();++i) if(layer_live.pages[i].selection==want) {k=i;break;}
+        if(layer_live.blink && !press_blink_on())   // D19AM: the prompt's blink
+            for(size_t i=0;i<layer_live.pages.size();++i) if(layer_live.pages[i].selection==press_blank_selection) {k=i;break;}
         if(k) ++layer_variant_shows;
         else if(want>=0 && want!=layer_live.pages[0].selection) {++layer_misses;layer_miss_want=want;layer_miss_count=(unsigned)layer_live.pages.size();}
         layer_thumb_mode=k && layer_live.pages[k].overlay ? 1 : 0;
@@ -6620,7 +6672,7 @@ extern "C" int ttk_menu_thumb_image(const uint32_t** pixels,int* width,int* heig
     std::lock_guard<std::mutex> lock(thumb_mutex);
     const OverlayImage* img=&overlay_live;
     if(mode==1 && variant) {if(variant->w<=0) return 0;img=variant.get();}
-    else if(!overlay_on || SDL_GetTicks()>overlay_until) return 0;
+    else if(!overlay_on || SDL_GetTicks()>overlay_until || psx_mod_read_half(game_mode)!=overlay_mode) return 0;
     overlay_out=img->px;
     *pixels=overlay_out.data();*width=img->w;*height=img->h;
     rect[0]=float(img->x)/canvas_w;rect[1]=float(img->y)/canvas_h;
@@ -6792,6 +6844,8 @@ TTK_REGISTER(register_ttk_game_menu, TTK_RANK_GAME_MENU) {
         psx_mod_register_function_entry_plugin("ttk.game.menu",a,[](CPUState* cpu,uint32_t){ttk::game_menu_tick(cpu);});
     // D19J: the frontend tick itself, before its pad read and state dispatch.
     psx_mod_register_function_entry_plugin("ttk.game.menu",0x80022324u,[](CPUState* cpu,uint32_t){ttk::title_entry(cpu);});
+    // D19AM: the attract demo's start (its input buffer in a0).
+    psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::tv_demo_start,[](CPUState* cpu,uint32_t){ttk::title_vista_demo_start(cpu);});
     // D42: Duke's death updates (the death scene).
     for(uint32_t a:{ttk::fn_death_update,ttk::fn_death_update_alt})
         psx_mod_register_function_entry_plugin("ttk.game.menu",a,[](CPUState* cpu,uint32_t){ttk::death_update_entry(cpu);});
@@ -6799,7 +6853,7 @@ TTK_REGISTER(register_ttk_game_menu, TTK_RANK_GAME_MENU) {
     psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::fn_text,[](CPUState* cpu,uint32_t){ttk::card_text_entry(cpu);ttk::vista_text_entry(cpu);ttk::stats_text_entry(cpu);ttk::over_text_entry(cpu);ttk::prompt_text_entry(cpu);});
     // D20B: gameplay's exit (the level's last image) and the statistics screen's flip.
     psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::gameplay_exit,[](CPUState*,uint32_t){ttk::gameplay_exit_entry();});
-    psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::flip,[](CPUState* cpu,uint32_t){ttk::stats_flip(cpu);ttk::over_flip(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::flip,[](CPUState* cpu,uint32_t){ttk::stats_flip(cpu);ttk::over_flip(cpu);ttk::title_vista_flip(cpu);});
     // D19N: the memory card's settings pack and the end of its unpack.
     psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::fn_card_pack,[](CPUState*,uint32_t){ttk::card_pack_entry();});
     psx_mod_register_function_entry_plugin("ttk.game.menu",ttk::fn_game_speed,[](CPUState* cpu,uint32_t){ttk::card_unpack_done(cpu);});

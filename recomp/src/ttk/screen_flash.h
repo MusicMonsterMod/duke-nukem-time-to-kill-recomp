@@ -228,9 +228,25 @@ constexpr double screen_fade_out_ms=250,screen_fade_in_ms=300;
 void screen_fade_loading_image();
 void screen_fade_composition(unsigned mode);
 void screen_fade_cut(const char* why);
+// D19AM: the next picture is there (the title's next vista spot, set in the
+// black): the fade-in starts once the fade-out is over. Phase: 0 idle, 1 out,
+// 2 black, 3 in.
+void screen_fade_cut_live(const char* why);   // the picture keeps moving as it darkens (the title's vistas)
+void screen_fade_ready();
+int screen_fade_phase();
 // Present thread: the held picture (psx_mod_set_present_hold) and the fade's
 // black (the present tint).
 int screen_fade_hold(int slot);
 bool screen_fade_live(float rgbw[4]);
+// D19AM: the title's fades under its menu (psx_mod_set_present_under bits).
+int screen_fade_under(int slot,float rgbw[4]);
+// D19AM: this present shows the held picture (its kept_loading: it was a
+// loading image's); asked by the loading logo after screen_fade_under.
+bool screen_fade_showing_kept(bool& kept_loading);
+// D19AM: a title load's blank flip (the game shows an empty buffer between
+// its loading images): the last picture stays until the next loading image.
+// loading: a title load is under way and has shown a loading image (a blank
+// present, the game's display off, keeps the picture too).
+void screen_fade_title_hold(bool on,bool loading);
 const char* screen_fade_json();
 }

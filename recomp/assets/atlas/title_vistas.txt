@@ -1,0 +1,28 @@
+# D19AM title shots: the vistas behind the title (Modernized), in place of the
+# original attract demo (documentation/656-d19am-title-vistas.md). Only the
+# demo's own four levels (TIME TO KILL, MINER 69ER, FAMILY JEWELS, HOG
+# HEAVEN), so the title shows no more of the game than the original did. Wide,
+# raised views at a shallow pitch (6 to 16 degrees down), framed offscreen and
+# previewed with the console's `vista title N`. The level-end spots stay in
+# vistas.txt.
+# level  x  y  z  yaw  pitch  room   (yaw: compass degrees as goto, 0 = +Z, 90 = +X;
+#                                     pitch: degrees, positive looks down; y is down)
+
+# TIME TO KILL (level 0)
+0      16852 -12988    1361    2.1   6.6    4   # down the avenue to the subway, the billboard
+0      17920 -12668   15872  170.2   7.3    5   # the crossroads, pig cops on patrol
+0      -2560 -13116   17920  181.1   7.3    0   # down the alley street, the wrecked car
+
+# MINER 69ER (level 2)
+2     -24820   6611  -11467   75.0  11.0   42   # the lit mine workings across the cavern
+2      38400    200   31232   75.0  11.0    0   # the torch-lit cave
+2      43520   7160  -11776  271.5   4.0   53   # the timbered tunnel, torches either side
+
+# FAMILY JEWELS (level 6)
+6      37621   2312   21865  348.2  11.8   19   # the battlements and tower under the storm
+6     -24064   2560   15872    7.8  16.0    4   # the long castle courtyard
+
+# HOG HEAVEN (level 10)
+10    -24064  -3000   -7680  192.3   6.0   39   # the forum, the golden gate
+10     -8704  -3900  -11776  165.0   7.3   41   # the temple porch and its gold
+10     -8729  -4800  -61104    1.2  11.8   47   # the golden hall

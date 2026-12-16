@@ -136,6 +136,15 @@ static void first_person_projection(CPUState* cpu,uint32_t ra) {
     cpu->gpr[4]=(uint32_t)last_projection;
     ++projections;
 }
+// D19AM: the title's vistas through the player's own lens (the eye view's
+// FOV), not the frontend's narrow third-person one (camera[+0x42], 45
+// degrees): the shots are framed at the FOV a player sees the levels with.
+static void title_vista_projection(CPUState* cpu,uint32_t ra) {
+    if(ra!=0x8002e4d0 || psx_mod_read_half(0x800bcbb0)!=0 || !title_vista_live()) return;
+    const int original=(int16_t)cpu->gpr[4];
+    if(original<128 || original>1024) return;
+    cpu->gpr[4]=(uint32_t)eye_projection();
+}
 static void first_person_release(PerspectiveReason reason) {
     if(fp_blend>0) ++fp_fallbacks;
     fp_blend=0;eye_offset_valid=false;

@@ -569,7 +569,7 @@ static void tier_demote(CPUState* cpu,uint32_t duke,uint32_t records,uint32_t co
 static uint32_t vista_center_point=0;
 static uint64_t vista_center_ticks=0;
 static void vista_spawner_center(CPUState* cpu) {
-    if(!level_end_vista_on() || !vista_active() || !input_modernized()) return;
+    if(!(level_end_vista_on() || title_vista_live()) || !vista_active() || !input_modernized()) return;   // D19AM: the title's vistas too
     if(!vista_center_point) vista_center_point=psx_mod_alloc_guest_memory(16,16);
     if(!vista_center_point) return;
     const VistaPose v=vista_get();

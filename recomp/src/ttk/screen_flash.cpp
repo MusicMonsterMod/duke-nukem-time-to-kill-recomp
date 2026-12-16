@@ -7,6 +7,7 @@
 #include "psx_sdl.h"
 #include "pc_input.h"
 #include "level_select.h"
+#include "loading_logo.h"
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -200,6 +201,11 @@ int level_end_shear(float off[32]) {
 namespace {
 std::atomic<double> sf_cut{0},sf_in{0},sf_from{0},sf_loading{0};
 std::atomic<int> sf_held{-1},sf_image{0},sf_mode{0},sf_other{1};
+// D19AM: a fade of the title's picture under its menu (the menu layer and the
+// red title stay; psx_mod_set_present_under), and a live one (the picture
+// keeps moving as it darkens: our own vista changes) rather than held.
+std::atomic<bool> sf_under{false},sf_live{false};
+std::atomic<uint64_t> sf_under_fades{0};
 std::atomic<uint64_t> sf_cuts{0},sf_held_cuts{0},sf_ins{0},sf_timeouts{0};
 const char* sf_why="none";
 constexpr double sf_black_max=1500,sf_loading_gap=500;
@@ -229,9 +235,16 @@ double sf_weight(double t) {
 }
 // In a fade-out or its black (not the fade-in).
 bool sf_dark() {return sf_cut.load()>0 && sf_in.load()<=0;}
-void sf_start(const char* why,bool image,unsigned mode) {
+// D19AM: the title's pages are up (Modernized, game mode 0, from PRESS
+// START on): its fades go under the menu.
+bool sf_title_under() {
+    static const bool off=[]{const char* t=std::getenv("DNTTK_FADE_UNDER");return t && t[0]=='0';}();   // developer A/B
+    return !off && psx_mod_read_half(game_mode)==0 && psx_mod_read_half(0x800d24e4)>=4;
+}
+void sf_start(const char* why,bool image,unsigned mode,bool live=false) {
     const double t=now_ms();
     if(sf_dark()) {if(image)sf_image.store(1);return;}
+    {const bool under=mode==0 && sf_title_under();sf_under.store(under);sf_live.store(live && under);if(under)++sf_under_fades;}
     sf_from.store(sf_weight(t));sf_held.store(-1);sf_image.store(image?1:0);sf_mode.store((int)mode);
     sf_in.store(0);sf_cut.store(t);sf_why=why;++sf_cuts;
     if(sf_trace()) std::fprintf(stderr,"[TTK fade] cut %s at %.1f (mode %u, from %.2f)\n",why,t,mode,sf_from.load());
@@ -259,6 +272,18 @@ void screen_fade_composition(unsigned mode) {
 void screen_fade_cut(const char* why) {
     if(sf_on()) sf_start(why,false,psx_mod_read_half(game_mode));
 }
+void screen_fade_cut_live(const char* why) {
+    if(sf_on()) sf_start(why,false,psx_mod_read_half(game_mode),true);
+}
+void screen_fade_ready() {
+    if(sf_on() && sf_dark()) sf_image.store(1);
+}
+int screen_fade_phase() {
+    const double c=sf_cut.load();
+    if(c<=0) return 0;
+    if(sf_in.load()>0) return 3;
+    return now_ms()<c+screen_fade_out_ms ? 1 : 2;
+}
 int screen_fade_hold(int slot) {
     if(!sf_on()) {sf_kept=false;return 0;}
     const double t=now_ms();
@@ -271,6 +296,7 @@ int screen_fade_hold(int slot) {
         sf_start(mode==1?"mode play":"mode title",false,sf_mode_prev);
     sf_mode_prev=mode;
     sf_weight(t);
+    if(sf_cut.load()>0 && sf_under.load()) {sf_kept=false;return 0;}   // D19AM: drawn under the menu (screen_fade_under)
     if(sf_dark()) {
         if(t>=sf_cut.load()+screen_fade_out_ms) {sf_kept=false;return 0;}   // black: nothing to show
         int h=sf_held.load();
@@ -289,18 +315,57 @@ int screen_fade_hold(int slot) {
     return armed?1:0;
 }
 bool screen_fade_live(float rgbw[4]) {
-    if(!sf_on()) return false;
+    if(!sf_on() || sf_under.load()) return false;
     const double w=sf_weight(now_ms());
     if(w<=0) return false;
     rgbw[0]=rgbw[1]=rgbw[2]=0;rgbw[3]=(float)std::min(w,1.0);
     return true;
 }
+namespace {
+std::atomic<bool> sf_title_hold{false},sf_title_loading{false};
+std::atomic<uint64_t> sf_blank_presents{0};
+std::atomic<uint64_t> sf_title_holds{0},sf_title_held_presents{0};
+bool sf_kept_loading=false,sf_showing=false;   // present thread
+int sf_under_bits(int slot,float rgbw[4]) {
+    const double t=now_ms();
+    const double w=sf_weight(t);
+    if(sf_cut.load()<=0 || !sf_under.load()) {
+        // No fade of ours: keep the title's picture as it is drawn so far, for a cut.
+        return slot!=-3 && sf_title_under() ? 1 : 0;
+    }
+    int bits=0;
+    // The fade-out of a cut the screen has already made (a loading screen,
+    // the demo or vista after it) shows the picture kept before it.
+    if(!sf_live.load() && sf_in.load()<=0 && t<sf_cut.load()+screen_fade_out_ms) bits|=2;
+    if(w>0) {rgbw[0]=rgbw[1]=rgbw[2]=0;rgbw[3]=(float)std::min(w,1.0);bits|=4;}
+    return bits;
+}
+}
+int screen_fade_under(int slot,float rgbw[4]) {
+    sf_showing=false;
+    if(!sf_on()) return 0;
+    int bits=sf_under_bits(slot,rgbw);
+    // D19AM: a title load's blank flip shows the picture kept before it.
+    // So does a present with the game's display off (slot -3) during one.
+    const bool blank=slot==-3 && sf_title_loading.load(std::memory_order_relaxed);
+    if(blank) ++sf_blank_presents;
+    if((sf_title_hold.load(std::memory_order_relaxed) || blank) && sf_title_under()) {bits=(bits&~1)|2;++sf_title_held_presents;}
+    if(bits&1) sf_kept_loading=loading_logo_shows(slot);
+    sf_showing=(bits&2)!=0;
+    return bits;
+}
+bool screen_fade_showing_kept(bool& kept_loading) {kept_loading=sf_kept_loading;return sf_showing;}
+void screen_fade_title_hold(bool on,bool loading) {
+    sf_title_loading.store(loading,std::memory_order_relaxed);
+    if(on && !sf_title_hold.load()) ++sf_title_holds;
+    sf_title_hold.store(on,std::memory_order_relaxed);
+}
 const char* screen_fade_json() {
-    static char text[256];
+    static char text[320];
     const char* phase=sf_cut.load()<=0?"idle":sf_in.load()>0?"in":now_ms()<sf_cut.load()+screen_fade_out_ms?"out":"black";
-    std::snprintf(text,sizeof text,"{\"phase\":\"%s\",\"last\":\"%s\",\"cuts\":%llu,\"held\":%llu,\"fade_ins\":%llu,\"timeouts\":%llu,\"keeps\":%llu}",
+    std::snprintf(text,sizeof text,"{\"phase\":\"%s\",\"last\":\"%s\",\"cuts\":%llu,\"held\":%llu,\"fade_ins\":%llu,\"timeouts\":%llu,\"keeps\":%llu,\"title_holds\":%llu,\"title_held_presents\":%llu,\"blank_presents\":%llu}",
         phase,sf_why,(unsigned long long)sf_cuts.load(),(unsigned long long)sf_held_cuts.load(),(unsigned long long)sf_ins.load(),
-        (unsigned long long)sf_timeouts.load(),(unsigned long long)sf_keeps);
+        (unsigned long long)sf_timeouts.load(),(unsigned long long)sf_keeps,(unsigned long long)sf_title_holds.load(),(unsigned long long)sf_title_held_presents.load(),(unsigned long long)sf_blank_presents.load());
     return text;
 }
 bool teleport_flash_live(float rgbw[4]) {

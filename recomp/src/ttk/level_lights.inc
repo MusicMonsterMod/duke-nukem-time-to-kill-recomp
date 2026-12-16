@@ -1386,7 +1386,7 @@ static bool lamp_bake_is_active();   // lamp_bake.inc
 static void level_vram_share_update() {
     static std::shared_ptr<std::vector<uint16_t>> pending;static uint32_t pending_level=~0u,seen_level=~0u,seen_loads=~0u,since=0,ticks=0;
     ++ticks;
-    if(lights_enabled() || !gameplay_context()) {pending.reset();return;}
+    if(lights_enabled() || !world_lit_context()) {pending.reset();return;}
     const unsigned level=psx_mod_read_word(0x800be570),loads=psx_mod_savestate_loads();
     if(level!=seen_level || loads!=seen_loads) {seen_level=level;seen_loads=loads;since=ticks;pending.reset();}
     if(!pending) {
@@ -1398,7 +1398,7 @@ static void level_vram_share_update() {
 }
 // Game thread, beside spawn_update (same guards for the aim query).
 static void level_lamps_update(CPUState* cpu) {
-    if(!lights_enabled() || !gameplay_context()) return;
+    if(!lights_enabled() || !world_lit_context()) return;
     const unsigned level=psx_mod_read_word(0x800be570);
     if(level!=level_lamps_level) {level_lamps_load(level);level_lamp_snapshot();}
     // D41E: lamps from the file on the far side of their prop's wall (see

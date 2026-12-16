@@ -539,7 +539,7 @@ static void lights_particle_trace() {
 }
 // Once per Duke update (game tick).
 static void lights_tick() {
-    if(!lights_enabled() || !gameplay_context()) {
+    if(!lights_enabled() || !world_lit_context()) {
         light_src_count=0;light_fire_count=0;light_view=LightView{};light_relit_amb=1.0f;light_bolt_loads=~0u;return;
     }
     // A loaded savestate starts with no lights in flight.
@@ -649,7 +649,7 @@ static void light_chain_blast(const double p[3],const BlastLight& b) {
     s.age=std::min(s.age,1);s.life=std::min(std::max(s.life,b.life)+chain_life_step,chain_life_max);
 }
 static void light_blast_at(uint32_t pos,const char* why,const BlastLight& b=blast_round) {
-    if(!lights_enabled() || !gameplay_context() || ((pos<0x80000000u || pos>0x801ffff0u) && !enemy_pool_has(pos,16))) return;
+    if(!lights_enabled() || !world_lit_context() || ((pos<0x80000000u || pos>0x801ffff0u) && !enemy_pool_has(pos,16))) return;
     const double p[3]={(double)(int32_t)psx_mod_read_word(pos),(double)(int32_t)psx_mod_read_word(pos+4)-400,(double)(int32_t)psx_mod_read_word(pos+8)};
     light_chain_blast(p,b);++light_blasts;
     light_dirty=true;
@@ -659,7 +659,7 @@ static void light_blast_at(uint32_t pos,const char* why,const BlastLight& b=blas
 // D41B: every round's launch (0x800718ac entry: a0 shooter, a1 origin, a3
 // type). One muzzle light per shooter and tic (a shotgun's pellets share it).
 static void lights_launch(CPUState* cpu) {
-    if(!lights_enabled() || !gameplay_context()) return;
+    if(!lights_enabled() || !world_lit_context()) return;
     const uint32_t shooter=cpu->gpr[4],origin=cpu->gpr[5],type=cpu->gpr[7];
     if((origin<0x80000000u || origin>0x801ffff0u) && !enemy_pool_has(origin,16)) return;
     const bool duke=shooter==player;
@@ -683,7 +683,7 @@ static void lights_launch(CPUState* cpu) {
 // rounds that hit a character do not call it). Sparks closer than 600 units
 // to one already lit this tic are one spark (shotgun pellets).
 static void lights_impact(CPUState* cpu) {
-    if(!lights_enabled() || !gameplay_context()) return;
+    if(!lights_enabled() || !world_lit_context()) return;
     const uint32_t a=cpu->gpr[4],at=cpu->gpr[5];
     if(a<0x800da978u || a>=0x800dcd78u || (a-0x800da978u)%0x60u || at<0x80000000u || at>0x801ffff0u) return;
     const unsigned type=psx_mod_read_byte(a+0x30);

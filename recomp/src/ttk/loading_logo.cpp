@@ -23,6 +23,7 @@
 #include "mod_plugins.h"
 #include "pc_input.h"
 #include "live_env.h"
+#include "screen_flash.h"
 #include "psx_sdl.h"
 #include <atomic>
 #include <cmath>
@@ -105,7 +106,8 @@ void loading_logo_activate() {
         std::fprintf(stderr,"ttk: loading logo: the model draw entry was refused (the game draws its own logo)\n");
 }
 void loading_logo_image_drawn() {drawn_since_flip=true;}
-void loading_logo_flip() {live_loading.store(drawn_since_flip,std::memory_order_relaxed);drawn_since_flip=false;}
+bool loading_logo_flip() {const bool d=drawn_since_flip;live_loading.store(d,std::memory_order_relaxed);drawn_since_flip=false;return d;}
+bool loading_logo_shows(int slot) {return slot>=1 ? replay_slot_loading(slot) : slot!=-3 && live_loading.load(std::memory_order_relaxed);}
 
 const char* loading_logo_json() {
     std::lock_guard<std::mutex> lock(json_mutex);
@@ -129,7 +131,11 @@ extern "C" int ttk_loading_logo_view(int slot,TtkLoadingLogoView* v) {
     const uint64_t now=SDL_GetPerformanceCounter();
     asked_at.store(now ? now : 1,std::memory_order_relaxed);
     if(!profile_on() || slot==-3 || hidden_wanted()) return 0;
-    if(!(slot>=1 ? replay_slot_loading(slot) : live_loading.load(std::memory_order_relaxed))) return 0;
+    // D19AM: over a held picture (the title's, screen_fade_under) only when
+    // the held picture was a loading image's (the presenter keeps it without
+    // the logo); otherwise when the present shows a loading image.
+    bool kept_loading=false;
+    if(screen_fade_showing_kept(kept_loading) ? !kept_loading : !loading_logo_shows(slot)) return 0;
     const double t=(double)now/(double)SDL_GetPerformanceFrequency();
     const double turns=std::fmod(t*turn_per_second,1.0);
     const double ang=turns*2.0*M_PI;

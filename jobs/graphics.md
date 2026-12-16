@@ -1127,6 +1127,13 @@ before, still widescreen. Note 655.
 skin at 64 texels across, the host-timed spin and the game's logo left out.
 Done.
 
+**Follow-up, 2026-12-16.** Corrected to Duke's own symbol: the user pointed
+out that Duke's nuke logo is the radiation trefoil inverted (one blade up, two
+down, as on the Duke Nukem 3D screens and the Duke Nukem Forever icon). The
+blades turn by 60 degrees in both the mesh and the painted face
+(`BLADE_STARTS` in `build_logo.py`); still 888 triangles, 0 open edges; seen
+in game on the title's loading screen, both faces.
+
 ### D17V - Modern view bob: steady Duke 3D-style tempo
 
 **Done (user-accepted 2026-10-19).** The user also played it on the strong

@@ -765,6 +765,11 @@ static bool gameplay_context() {
     return psx_mod_read_half(0x800bcbb0)==1 && !psx_mod_read_half(0x800be568) &&
         !psx_mod_read_half(0x800d2540);
 }
+// D19AM: the level as it is lit and drawn in play (lamps, the bake, dynamic
+// lights): in play, and behind the title while a title vista shows a level.
+static bool world_lit_context() {
+    return gameplay_context() || (psx_mod_read_half(0x800bcbb0)==0 && title_vista_live());
+}
 static const char* last_refusal="";
 const char* lease_refusal_reason() { return last_refusal; }
 static void lease_refuse_trace(const char* why, bool ident) {
@@ -1715,6 +1720,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
         piano_use_held=false;
     uint32_t ra=cpu->gpr[31], sp=cpu->gpr[29];
     if (sp<0x80010100 || sp>0x801ffff0 || (sp&3)) {head_restore();return;}
+    if(address==0x800b4d9c) title_vista_projection(cpu,ra);
     if(address==0x8006276c || address==0x80062b48 || address==0x8002ffec) {draw_distance_apply(cpu,address,ra);if(address==0x8002ffec) pole_visibility_draw(cpu,ra);return;}
     if(address==0x80076330) {apartment_switch_query(cpu);mirror_use_query(cpu);return;}
     if(address==0x80081a48) {valve_key_closed(cpu);pickup_flash_begin();pickup_select_begin(cpu);steroids_pickup(cpu);apartment_pickup(cpu);return;}

@@ -1,3 +1,24 @@
+## 2026-12-16 - D19AM: vistas behind the title (Done)
+
+- [D19AM](../jobs/menus-ui.md#d19am---title-screen-vista-shots): Modernized
+  replaces the attract demos with live vistas of the original demo's four
+  levels (`recomp/src/ttk/title_vista.inc`): the frontend's own scene load
+  reads a row of ours (the level's own files), the demo buffer is neutral,
+  the scene clock is held, and the vista camera shows the level's title
+  shots (`recomp/assets/atlas/title_vistas.txt`, eleven wide raised views,
+  drawn through the player's FOV; console `vista title N`) 20 s each; the
+  next level loads behind the spinner with the menu up. Every cut fades
+  through black under the menu (framework `psx_mod_set_present_under`,
+  patch exported), the title overlay holds through slow frontend ticks, the
+  blocking load shows its own loading screen after a quick dip (about 0.4 s
+  of black at a level change), PRESS ENTER blinks on the host clock through
+  every load, and the level's sounds fade with the picture. The vistas are lit as in play (lamps, the bake,
+  dynamic lights) and the title's world ticks at play's 30 a second (the
+  flip's VSync stamp moved, the step kept true; same CPU as play).
+  Offscreen: 384-shot burst with the title in every
+  frame, all shots seen in the title, NEW GAME into normal play; Vanilla
+  still plays the demos. User accepted. Note 656.
+
 ## 2026-12-16 - Closed out: D17U2, the loading logo as our own mesh
 
 - [D17U2](../jobs/graphics.md#d17u2---the-loading-screens-logo-as-a-proper-mesh-of-our-own):

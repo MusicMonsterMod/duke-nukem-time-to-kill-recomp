@@ -34,7 +34,10 @@ Modernized with the OpenGL presenter (Polymorph):
   original closed coin: a polar heightfield of 24 sectors (15 degrees), so
   every wall closes against its neighbor (0 open edges, wound outward, checked
   by the script and `recomp/tests/local/test_loading_logo_mesh.py`). Both faces
-  carry the radiation trefoil (three blades two up and one down, and a hub)
+  carry Duke's nuke symbol: the radiation trefoil inverted, one blade
+  straight up and two down (as in the Duke Nukem 3D screens and the Duke
+  Nukem Forever icon; the hazard sign's two up and one down is not Duke's),
+  and a hub,
   raised from a recessed field, a raised lip, a chamfered edge and a thick
   band; the raised tops step in by 10 units, so every wall slopes and catches
   light. 888 triangles (420 a face, 48 the band), radius 500 and 200 thick in

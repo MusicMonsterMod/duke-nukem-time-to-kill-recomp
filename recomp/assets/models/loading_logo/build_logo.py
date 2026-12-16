@@ -36,8 +36,12 @@ RINGS = [(0, 70, 'hub'), (70, 110, 'groove'), (110, 390, 'blades'), (390, 420, '
          (420, 462, 'lip'), (462, 500, 'chamfer')]
 R_EDGE, Z_EDGE = 500.0, 70.0  # the outer band: radius and half thickness
 H_HIGH, H_BLADE, H_LOW, H_LIP = 96.0, 92.0, 62.0, 100.0
-# blades centered at 30, 150 and 270 degrees (two up, one down), 60 degrees wide
-BLADE_SECTORS = {j for c in (0, 8, 16) for j in range(c, c + 4)}
+# Duke's nuke symbol is the radiation trefoil inverted: one blade straight up,
+# two down (the Duke Nukem 3D screens and logo, the Duke Nukem Forever icon),
+# not the hazard sign's two up and one down. Blades centered at 90, 210 and
+# 330 degrees (x right, y up), 60 degrees wide.
+BLADE_STARTS = (60, 180, 300)
+BLADE_SECTORS = {j for c in BLADE_STARTS for j in range(c // 15, c // 15 + 4)}
 
 
 def height(i, j):
@@ -129,7 +133,7 @@ def paint():
     X = (xs + 0.5) / S * 1000 - 500; Y = 500 - (ys + 0.5) / S * 1000
     R = np.hypot(X, Y); A = np.mod(np.arctan2(Y, X), 2 * np.pi)
     blade = np.zeros((S, S), bool)
-    for c in (0, 120, 240):
+    for c in BLADE_STARTS:
         a0, a1 = math.radians(c), math.radians(c + 60)
         edge_d = np.minimum(R * np.sin(np.clip(A - a0, 0, np.pi / 2)), R * np.sin(np.clip(a1 - A, 0, np.pi / 2)))
         blade |= (A >= a0) & (A <= a1) & (edge_d > INSET) & (R > 110 + INSET) & (R < 390 - INSET)

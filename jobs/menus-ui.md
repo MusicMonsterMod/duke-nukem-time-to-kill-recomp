@@ -3051,7 +3051,7 @@ Closed out, 2026-12-10: User accepted. Done, with D19AK.
 
 ### D19AM - Title screen vista shots
 
-**Status: Todo (backlog; user request 2026-12-10; not started). Dependencies:
+**Status: Done (user-accepted 2026-12-16), [note 656](../documentation/656-d19am-title-vistas.md). Dependencies:
 D19J, D19L; coordinate D20L; research first.** Today the title menu sits over
 the attract demo: recorded gameplay of Duke loaded behind the menu (D19L).
 The user wants Half-Life or Quake style vista shots there in Modernized:
@@ -3078,6 +3078,120 @@ manner of Half-Life 2's menu background maps
 Acceptance: the user chooses the shots from the research mock-ups; in
 Modernized the title menu shows them at the player's frame rate with the
 menus as responsive as now; Vanilla unchanged.
+
+**Work log, 2026-12-16 (Needs playtest).** Selected with the direction that
+the recorded demos must not play at all in Modernized: they are third-person
+play recorded for the original controls, and under the Modernized movement
+and camera code Duke came out wrong in them. The D20L vista shots (already
+chosen by the user for the level end) are used now; recorded action footage
+in an exportable demo format stays a possible later step.
+
+- Research (note 656): the frontend's demo branch, its scene table
+  `0x800bde80` (four rows, signed halfwords), the load through the gameplay
+  loader `0x80024fdc`, the demo start `0x8001e6d4`, the recorded pad words
+  read by `0x8001ce04`, the scene clock `0x800d1420` (599).
+- `recomp/src/ttk/title_vista.inc` (game_menu.cpp): each scene load reads a
+  row of ours (a campaign level with spots, shuffled once a round, its own
+  files); the demo buffer is set to no button; the scene clock is held; the
+  vista camera shows each of the level's spots for 20 s with a fade through
+  black between, then the next level loads behind the spinner with the menu
+  up. Duke left out of the picture, unseen, never idle; the spawner works
+  around the eye. The first scene loads right after the intro movie (the
+  original's 10 s backdrop wait cut). `frame_replay.cpp`: the live frame
+  draws from the vista on the title too, and the title vouches for 16:9.
+  `screen_flash.cpp`: `screen_fade_ready` / `screen_fade_phase`.
+  `goto.inc`: `vista_spot_list`.
+- Offscreen: three levels in rotation (FAMILY JEWELS, GOLD AND GUNS, PIG
+  FACTORY), PRESS ENTER and the main menu over the vistas, NEW GAME from a
+  vista into normal TIME TO KILL play (the vista off), first vista 7.4 s
+  after the title; Vanilla still plays the original demos. 352 local tests
+  OK.
+- Open: the real display, 180 Hz and sound; actors move at the frontend's 10
+  updates a second (a 30 Hz title tick is now possible, a separate change);
+  about 9 s of spinner between levels; enemies can walk close past an
+  eye-level camera (GOLD AND GUNS' cave); the challenge and boss stages are
+  not in the rotation.
+
+**Work log, 2026-12-16, second pass (Needs playtest).** The user's first
+look, left on PRESS ENTER: the title text flickered before a scene's
+fade-out and again on the loading screen; at times the shot froze and the
+ambience cut out before the loading screen; many shots looked down at the
+ground; and the rotation went through nearly every level, showing too much of
+the game. The user asked for every transition from the title card on to be
+smooth, for wide, lively shots (the OBEY OR DIE shot as the example), and for
+the rotation to keep to the levels the original demos used.
+
+- Rotation: only the original demo levels (TIME TO KILL, MINER 69ER, FAMILY
+  JEWELS, HOG HEAVEN), read from the original scene rows.
+- Shots: a title-only list, `recomp/assets/atlas/title_vistas.txt` (eleven
+  shots, raised eyes at 6 to 16 degrees down, along streets, courtyards and
+  caverns), found offscreen from atlas candidates and refined around the
+  best; console `vista title N` previews them. The title draws the world
+  through the player's eye-view FOV instead of the frontend's narrow 45-degree
+  lens (`modern_controls.cpp` / `first_person.inc`
+  `title_vista_projection`), so the shots read as framed. The level-end spots
+  are unchanged.
+- Transitions: fades now run under the menu through a new framework hook
+  (`psx_mod_set_present_under`, `gpu_gl_renderer.c`; patch exported and
+  checked against the pinned commit), so the title stays steady; the title
+  overlay lasts 2.5 s in the frontend (it dropped out between slow ticks);
+  D19O's menu hold no longer holds a vista frame; the black is held through
+  the blocking load until the spinner is up (`screen_fade_wait`), and the
+  level's sounds fade with the picture; out of the spinner the shot fades in.
+- Offscreen: 30 s burst, 384 screenshots, the title in every one, every cut a
+  dip through black, no frozen shot; all eleven shots photographed in the
+  title as the rotation reached them. 352 local tests and the framework's
+  runtime tests OK.
+- Open: the real display, 180 Hz and sound; MINER 69ER's shots stay dim (the
+  mine's own light); enemies can still walk through a shot.
+
+**Work log, 2026-12-16, third pass (Needs playtest).** The user reported
+FAMILY JEWELS' sky moving at a low frame rate behind the title and the shots
+looking under-lit. Both were real: the lamps, the lamp bake and the dynamic
+lights only ran in play (mode 1), and the frontend ran the level's world 10
+times a second (its flip's 6-field minimum), so the clouds and the actors
+stepped three times coarser than in play.
+
+- Lighting: `world_lit_context()` (play, or a title vista showing a level)
+  for the lamp, bake and light updates; title and play at the same pose now
+  match.
+- Pace: while a title scene runs, the flip's entry moves libetc's VSync stamp
+  `0x800c68ac` 4 fields back, so the flip ends 2 fields after the last one,
+  as in play; the next tick writes the step for the true elapsed fields (the
+  flip's own arithmetic). Cloud phase at real speed (300 a second at both
+  paces), the game at 93% of a core against 90% in play at the same view.
+  `DNTTK_TITLE_VISTA_PACE=10` (developer) keeps the old pace.
+- Offscreen: 341-shot burst with the title in every frame and clean dips;
+  menus and NEW GAME over a 30 Hz vista; 352 local tests OK. A run while the
+  desktop was busy stalled; back-to-back A/B runs under the same load did not
+  (host contention).
+
+**Work log, 2026-12-16, fourth pass (Needs playtest).** The user reported
+PRESS ENTER stopping its blink while the title changed level, the black
+between levels lasting far too long, and MINER 69ER's green gas tunnel shot
+having a flying tentacle creature pass straight through the camera.
+
+- Blink: PRESS ENTER blinks on the host clock (the original's 2 s cycle,
+  1.5 s shown), from the page's entry; the menu layer carries the page with
+  and without the prompt and the presenter picks one every present, so the
+  blink no longer stops when the frontend does not tick. The layer stays up
+  to 150 fields between page draws in the title (was 30), never past a
+  change of game mode.
+- The black: the blocking load's own loading screen now shows (live, not
+  redrawn: its redraws replayed the torn-down scene and were held under
+  black), fading up at its first image; the spinner's blank first images
+  keep the load's picture (`screen_fade_title_hold`), with our coin turning
+  over it. A level change is now about 0.4 s of black (was about 3.5 s); the
+  fade wait is removed. Framework: the present-under hook is asked before
+  the loading logo (copy and held picture) and after it (tint); patch
+  exported and checked against the pinned commit.
+- MINER 69ER: the green tunnel shot replaced by the timbered tunnel with a
+  torch either side (room 53), watched 25 s with nothing near the camera.
+- Offscreen: 408-shot burst, the title in every frame, the blink steady
+  through a load; menus up and answering during a load; Vanilla unchanged;
+  352 local tests and the 9 runtime tests OK.
+
+**2026-12-16 - Done.** User accepted.
 
 ### D20 - EDuke32-style quick save and quick load
 

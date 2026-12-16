@@ -152,6 +152,7 @@ constexpr uint32_t frontend_state=0x800d24e4, menu_cursor=0x800d24e6;
 // D19O: the frontend's demo sub-state (2 = the demo scene runs, 0/1 = it
 // loads) and the field of the last menu image captured.
 constexpr uint32_t demo_load=0x800d24e2;
+bool title_loading_live();   // D19AM (below)
 uint64_t menu_field=0;
 bool frontend_newest() {static const bool v=[]{const char* t=std::getenv("DNTTK_FRONTEND_NEWEST");return !(t && !std::strcmp(t,"off"));}();return v;}
 bool loading_newest() {static const bool v=[]{const char* t=std::getenv("DNTTK_LOADING_NEWEST");return !(t && !std::strcmp(t,"off"));}();return v;}
@@ -600,6 +601,7 @@ struct Frame {
     bool xf_done=false;
     bool frontend=false;   // D17T: a frontend image (no mouse look, longer interval)
     bool loading=false;    // D17U: a loading screen image (also frontend: game-owned view)
+    bool vista=false;      // D19AM: drawn while a title vista scene ran
     uint16_t logo=0;       // D17U: logo angle this image shows
     uint32_t menu=0;       // D19C: frontend state and cursor (diagnostic)
     bool menu_mode=false;  // D19E: captured in game mode 0 (frontend menus can be drawn)
@@ -1653,7 +1655,25 @@ void world_renderer_apply() {
         (unsigned long long)world_switches,(unsigned long long)s_frame_count);
 }
 void redraw_only_flip(CPUState*,uint32_t) {
-    if(!psx_mod_replay_active()) {world_renderer_apply();loading_logo_flip();}   // D17U2: what the real image shows
+    if(!psx_mod_replay_active()) {
+        world_renderer_apply();
+        const bool loading=loading_logo_flip();   // D17U2: what the real image shows
+        // D19AM: a title load is a scene's blocking load (sub-state 0) and
+        // then its spinner (1). The game flips an empty buffer as the spinner
+        // starts, and the spinner's first images (one to three) draw the
+        // backdrop before its texture is back in VRAM after the level load:
+        // 50 to 130 ms of black, the original's own. The backdrop does not
+        // move, and the coin (our mesh) and the menu (its layer) are drawn
+        // over the picture, so once the blocking load has shown a loading
+        // image, that picture is kept through the spinner.
+        static bool shown_loading=false,holding=false;
+        const uint16_t sub=psx_mod_read_half(demo_load);
+        const bool title_load=title_loading_live() && sub<=1;
+        if(!title_load) shown_loading=holding=false;
+        else if(loading && sub==0) {shown_loading=true;holding=false;}
+        else holding=shown_loading;
+        screen_fade_title_hold(holding,shown_loading);
+    }
     near_clip_flip();
     if(psx_mod_replay_active()) return;
     psx_mod_live_draw_skip_arm(redraw_only_submit);
@@ -1747,6 +1767,7 @@ void capture(CPUState* cpu,int kind) {
     f->valid=true;
     f->frontend=kind!=gameplay_image;
     f->loading=kind==loading_image_kind;
+    f->vista=title_vista_live();
     f->logo=f->loading ? drawn_logo_angle() : 0;
     f->menu_mode=psx_mod_read_half(game_mode)==0;
     f->menu=kind==frontend_image || (f->loading && f->menu_mode) ? menu_signature() : 0;
@@ -2437,6 +2458,18 @@ struct CachedTint {bool on=false; float rgbw[4]{}; uint64_t serial=0; double alp
 CachedTint cache_tint[cache_entries];
 uint64_t cache_clock=0, prefetched=0, governed=0, deferred=0, late_repeats=0;
 int last_shown_cache=-1;   // cache entry of the last present (late camera keeps it)
+bool last_shown_vista=false;   // D19AM: that present was a title vista's picture
+bool last_shown_loading=false;   // D19AM: that present was a loading image's
+// D19AM: with the title vistas, the title's loading screens (a scene's load
+// and its spinner) are shown as the game draws them, not redrawn: the coin is
+// our own mesh turned by host time (D17U2), the title and PRESS START are the
+// menu layer and its overlay, and the backdrop does not move, so a redraw adds
+// nothing. Redrawn, the blocking load's images replayed the torn-down scene's
+// composition (the last shot frozen, no backdrop) and its gaps fell back to
+// holds of whatever was shown last. Needs the presenter's own logo.
+bool title_loading_live() {
+    return psx_mod_read_half(game_mode)==0 && title_vista_owned() && loading_logo_host();
+}
 double slack_floor_ms=0.5;
 
 uint64_t menu_kept=0, menu_alone_jobs=0, menu_held=0;   // D19O diagnostics
@@ -2468,8 +2501,16 @@ void reset_timeline(bool keep_shown) {
 // Within such a gap (up to 5 s, game mode 0, scene still loading) the last
 // redraw is held instead; a movie, a game start or the demo running again
 // ends it.
+// D19AM: never a title vista's picture: the scene is over (its fade went to
+// black), and holding it showed the last shot frozen through the next load.
+// With the title vistas only a loading picture is held: the last frames of a
+// scene are captured after the scene is torn down (not flagged as vista), and
+// held they covered the whole blocking load (about 2 s of black under the
+// fade) where the game draws its loading screen. The load's own images then
+// show, and the gap before the spinner (20 fields, the guest's display black)
+// holds the last of them.
 bool menu_hold() {
-    return menu_alone_on() && last_shown_cache>=0 && psx_mod_replay_cache_valid(last_shown_cache) &&
+    return menu_alone_on() && !last_shown_vista && (!title_vista_owned() || last_shown_loading) && last_shown_cache>=0 && psx_mod_replay_cache_valid(last_shown_cache) &&
         psx_mod_read_half(game_mode)==0 && psx_mod_read_half(demo_load)!=2 && menu_field && s_frame_count-menu_field<=300;
 }
 Frame* menu_alone() {
@@ -2844,7 +2885,7 @@ int timeline_provider(const PSXModPresentInfo* info) {
             if(target_hz==-1) late_pace(c==last_shown_cache);
             shown_serial=best->serial;cache[c].used=++cache_clock;++reused;
             ++ro_good;ro_miss_run=0;ro_last_good=std::chrono::steady_clock::now();
-            trace(info,best->alpha[pick],best,pick,drawn);last_shown_cache=c;return c+1;
+            trace(info,best->alpha[pick],best,pick,drawn);last_shown_cache=c;last_shown_vista=best->vista;last_shown_loading=best->loading;return c+1;
         }
     }
     {
@@ -2918,7 +2959,7 @@ int provider(const PSXModPresentInfo* info,void*) {
         if(c>=0) {
             // The same image twice in a row is a repeat (pacing counts it).
             if(late_camera() && !test0) late_pace(c==last_shown_cache);
-            cache[c].used=++cache_clock;++reused;trace(info,alpha,shown,i,drawn);last_shown_cache=c;
+            cache[c].used=++cache_clock;++reused;trace(info,alpha,shown,i,drawn);last_shown_cache=c;last_shown_vista=shown->vista;last_shown_loading=shown->loading;
             return c+1;
         }
     }
@@ -2953,6 +2994,7 @@ int present_tint(int slot,float rgbw[4],void*) {
     return on;
 }
 int present_hold(int slot,void*) {return screen_fade_hold(slot);}
+int present_under(int slot,float rgbw[4],void*) {return screen_fade_under(slot,rgbw);}   // D19AM
 int present_tint_flashes(int slot,float rgbw[4]) {
     if(screen_flash_classic() || !input_modernized()) return 0;
     // D36P: a blank present (the game's display off between a level and its
@@ -3076,6 +3118,7 @@ void activate() {
     psx_mod_set_present_tint(present_tint,nullptr);
     psx_mod_set_present_shear(present_shear,nullptr);   // D36Q time slip
     psx_mod_set_present_hold(present_hold,nullptr);     // D17U1 loading fades
+    psx_mod_set_present_under(present_under,nullptr);   // D19AM: the title's fades under its menu
     psx_mod_set_present_lut(night_vision_lut(),32,present_lut,nullptr);   // D08A44
     // D23X: the original presentation shows the buffer the game flips to in
     // this vertical blank (a field sooner, as the console scans it out).
@@ -3216,7 +3259,9 @@ void vista_hold_clear(CPUState* cpu) {
 }
 void live_vista_begin(CPUState* cpu) {
     static const bool off=[]{const char* t=std::getenv("DNTTK_VISTA_LIVE");return t && !std::strcmp(t,"0");}();
-    if(off || live_vista.on || !vista_on.load(std::memory_order_relaxed) || cpu->gpr[31]!=composition_ret) return;
+    // D19AM: the title's composition too (its vista scenes).
+    const bool title=cpu->gpr[31]==frontend_ret && psx_mod_read_half(game_mode)==0 && title_vista_live();
+    if(off || live_vista.on || !vista_on.load(std::memory_order_relaxed) || (cpu->gpr[31]!=composition_ret && !title)) return;
     vista_hold_clear(cpu);
     const uint32_t base=composition_camera();
     if(!known_camera(base)) return;
@@ -3259,6 +3304,8 @@ void composition_entry(CPUState* cpu,uint32_t address) {
     // pillars. The title vouches for its own gameplay frames.
     if(!psx_mod_replay_active() && address==composition && cpu->gpr[31]==composition_ret && input_modernized() &&
        psx_mod_read_half(0x800bcbb0)==1 && psx_mod_read_word(0x800c27bc)==1 && ws_vouch) psx_ws_note_gte_project(3);
+    // D19AM: so does a title vista (an empty hall projects no actor either).
+    if(!psx_mod_replay_active() && address==composition && cpu->gpr[31]==frontend_ret && title_vista_live() && ws_vouch) psx_ws_note_gte_project(3);
     if(!psx_mod_replay_active() && address==composition && replay_on && interp_replay && frontend_composition(cpu))
         frontend_field=s_frame_count;
     if(!psx_mod_replay_active()) start_workers_once();
@@ -3298,6 +3345,7 @@ void logo_entry(CPUState* cpu,uint32_t address) {
         if(ra==0x8001c49cu || ra==0x8002343cu || ra==0x80025818u) {screen_fade_loading_image();loading_logo_image_drawn();}   // D17U2
     }
     if(address!=logo_draw || psx_mod_replay_active() || !replay_on || !interp_replay || !loading_image(cpu)) return;
+    if(title_loading_live()) return;
     // Never a second image in a tick that already captured its composition.
     if(rec_frame && rec_frame->valid && !rec_frame->loading) return;
     loading_field=s_frame_count;
@@ -3417,6 +3465,7 @@ void transform_load(CPUState* cpu,uint32_t) {
 // this frame's transforms are complete; redraw the previous frame toward it.
 void composition_end(CPUState* cpu,uint32_t) {
     if(!psx_mod_replay_active() && cpu->gpr[31]==0x80026904u) {quake_end();live_vista_end();}
+    if(!psx_mod_replay_active() && cpu->gpr[31]==frontend_close_ret) live_vista_end();   // D19AM: the title's flip closes its chain
     if(!interp_replay || psx_mod_replay_active() || !rec_frame) return;
     if(cpu->gpr[31]!=(rec_frame->frontend ? frontend_close_ret : 0x80026904u)) return;
     rec_frame->xf_done=true;

@@ -735,10 +735,11 @@ static void vista_say_pose(void (*say)(const char*),const ttk::VistaPose& v) {
 }
 // D20L: the level-end screen's spots, vistas.txt beside landmarks.txt: one
 // line "level x y z yaw pitch room", '#' comments. Read at each use (a
-// developer edits it while the game runs).
-static std::vector<ttk::VistaPose> vista_spots(int level) {
+// developer edits it while the game runs). D19AM: the title's own shots in
+// title_vistas.txt, the same format.
+static std::vector<ttk::VistaPose> vista_spots(int level,const char* file="vistas.txt") {
     std::vector<ttk::VistaPose> out;
-    std::FILE* f=std::fopen((goto_atlas_dir()+"/vistas.txt").c_str(),"r");
+    std::FILE* f=std::fopen((goto_atlas_dir()+"/"+file).c_str(),"r");
     if(!f)return out;
     char text[256];
     while(std::fgets(text,sizeof text,f)) {
@@ -763,6 +764,12 @@ bool vista_spot_pick(int level,VistaPose& out) {
     out=spots[k];out.sway=true;
     return true;
 }
+// D19AM: every title shot of a level (title_vistas.txt), in the file's order.
+std::vector<VistaPose> title_spot_list(int level) {
+    auto spots=vista_spots(level,"title_vistas.txt");
+    for(auto& v:spots) v.sway=true;
+    return spots;
+}
 static bool vista_console_command(const char* line,void (*say)(const char*),bool& close) {
     if(std::strcmp(line,"vista") && std::strncmp(line,"vista ",6))return false;
     close=false;
@@ -780,18 +787,22 @@ static bool vista_console_command(const char* line,void (*say)(const char*),bool
         say("vista here | up/down/forward/back/left/right N | turn DEG | pitch DEG");
         say("vista at X Y Z YAW PITCH [ROOM] | sway on/off | off | vista (prints the pose)");
         say("vista spot [N]: this level's level-end spots (assets/atlas/vistas.txt)");
+        say("vista title [N]: this level's title shots (assets/atlas/title_vistas.txt)");
         return true;
     }
     if(w=="off") {v.on=false;ttk::vista_set(v);say("Vista off");return true;}
-    if(w=="spot") {
-        const auto spots=vista_spots(ttk::level_current());
-        if(spots.empty()){say("Vista: this level has no spots in assets/atlas/vistas.txt");return true;}
+    if(w=="spot" || w=="title") {
+        const bool title=w=="title";
+        const auto spots=vista_spots(ttk::level_current(),title?"title_vistas.txt":"vistas.txt");
+        if(spots.empty()){say(title?"Vista: this level has no title shots in assets/atlas/title_vistas.txt"
+                                   :"Vista: this level has no spots in assets/atlas/vistas.txt");return true;}
         int k=0;
         if(!(in>>k)) {
-            char text[96];std::snprintf(text,sizeof text,"This level has %d level-end spots: vista spot 0 to %d",int(spots.size()),int(spots.size())-1);
+            char text[96];std::snprintf(text,sizeof text,"This level has %d %s: vista %s 0 to %d",int(spots.size()),
+                title?"title shots":"level-end spots",title?"title":"spot",int(spots.size())-1);
             say(text);return true;
         }
-        if(k<0 || k>=int(spots.size())){say("Vista: no such spot (vista spot lists them)");return true;}
+        if(k<0 || k>=int(spots.size())){say("Vista: no such spot (vista spot or vista title lists them)");return true;}
         v=spots[size_t(k)];v.sway=true;ttk::vista_set(v);close=true;vista_say_pose(say,v);return true;
     }
     if(w=="sway") {

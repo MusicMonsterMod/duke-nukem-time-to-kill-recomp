@@ -318,6 +318,7 @@ extern "C" void psx_dispatch_call(CPUState* cpu,uint32_t address,uint32_t) {
         bubbles+=cpu->gpr[5];bubble_y=std::max(bubble_y,(int32_t)psx_mod_read_word(cpu->gpr[6]+4));
         cpu->pc=0;return;
     }
+    if(address==0x8008b678) {cpu->pc=0;return;}   // D63A1 ammo HUD box draw (gadget_hud.inc): nothing to model
     assert(address==0x8007926c || address==0x800797f4 || address==0x800402d0 || address==0x8007765c || address==0x800517a4);
     if(address==0x800517a4)++kicks;
     // D08A34: the medkit branch of 800402d0 (instant heal, pending bit cleared).
@@ -357,6 +358,13 @@ namespace ttk {bool live_frame_redraw_only(){return false;}}
 namespace ttk {int replay_audio_low(){return 0;}}
 namespace ttk {void replay_beam_roots(){}} // D49: late first-person redraws only
 namespace ttk {bool aim_bolt_launch_enabled(){return false;}} // D49F: test stub
+#include "vista_camera.h"
+// D18E challenge eras (challenge_era.cpp), D20L level-end vista (vista_camera.cpp, game_menu.cpp)
+// and the cycle counter of the developer function timer (psx_cycles): link stubs.
+namespace ttk {uint32_t costume_copy=0,costume_copy_end=0;}
+namespace ttk {void vista_set(const VistaPose&){} VistaPose vista_get(){return {};} bool vista_active(){return false;}
+    bool vista_picture_quiet(){return false;} void vista_picture_quiet_replay(bool){} bool vista_hold(int32_t){return false;}}
+extern "C" uint64_t psx_get_cycle_count(void){return 0;}
 namespace ttk {void replay_body_camera(bool){}void replay_quake_camera(bool){}void replay_quake_restore(){}bool replay_late_rotation(int16_t*){return false;}} // D14H/D35D1: replay workers only
 // D17AY: a redraw's in-between object poses (frame_replay.cpp); empty = a live draw.
 struct TestDrawPose {uint32_t obj; double pos[3]; double yaw;};
@@ -5239,6 +5247,34 @@ int main(int argc,char** argv) {
             assert(Jv("landings")==landings+1 && Jv("land")>5);  // the landing dips it
             for(int i=0;i<20;++i)step();
             assert(Jv("land")==0);                               // and it is back within half a second
+            {
+                // D36N1: jetpack flight (mode 10 on a flight clip) keeps the
+                // layer: the hover drift eases in and moves the gun, a climb
+                // lags it low, a descent floats it up, a strafe banks it.
+                const uint16_t saved_anim=psx_mod_read_half(p+0x60);
+                psx_mod_write_byte(p+0x22c,10);psx_mod_write_half(p+0x60,164);
+                double lo=1e9,hi=-1e9;
+                for(int i=0;i<90;++i){step();lo=std::min(lo,Jv("pose",4));hi=std::max(hi,Jv("pose",4));}
+                assert(Jv("weight")>0.99 && Jv("hover")>0.9 && hi-lo>2);   // hovering: the gun floats
+                // The drift rides on the climb offset: the offset itself (air).
+                for(int i=0;i<10;++i)step(0,0,-20);              // climbing 600 units a second
+                assert(Jv("air")>1.5);                           // the gun lags low
+                for(int i=0;i<10;++i)step(0,0,30);               // descending 900 units a second
+                assert(Jv("air")<-1.5);                          // floats up
+                for(int i=0;i<60;++i)step();
+                double bank=0;const double sn=std::sin(yaw),cs=std::cos(yaw);
+                for(int i=0;i<20;++i){                            // strafing right at a run
+                    const int32_t x0=int32_t(psx_mod_read_word(p+4));
+                    psx_mod_write_word(p+4,uint32_t(x0+int32_t(std::lround(100*cs))));
+                    psx_mod_write_word(p+12,uint32_t(z-=int32_t(std::lround(100*sn))));
+                    const double rows[9]={cs,0,-sn,0,1,0,sn,0,cs};ttk::viewmodel_motion_test_step(rows);
+                    bank=std::max(bank,std::abs(Jv("pose",2)));
+                }
+                assert(bank>0.8);
+                psx_mod_write_byte(p+0x22c,0);psx_mod_write_half(p+0x60,saved_anim);
+                for(int i=0;i<40;++i)step();
+                assert(Jv("hover")==0);                           // on the ground the drift is gone
+            }
             ttk_live_env_set("DNTTK_WEAPON_MOTION","off");for(int i=0;i<5;++i)step(4,100);
             for(int i=0;i<6;++i)assert(Jv("pose",i)==0);         // OFF: the gun is held still
             ttk_live_env_set("DNTTK_WEAPON_MOTION","on");ttk::modern=false;for(int i=0;i<5;++i)step(4,100);
@@ -5256,7 +5292,7 @@ int main(int argc,char** argv) {
             for(int i=0;i<3;++i)psx_mod_write_word(p+4+4*i,saved_root[i]);
             psx_mod_write_word(0x800d21fc,saved_step2);psx_mod_write_word(p+0x7c0,saved_pivot);psx_mod_write_byte(p+0x3b8,saved_eq2);psx_mod_write_byte(p+0x3b9,saved_w2);psx_mod_write_byte(p+0x22c,saved_mode2);
             psx_mod_write_half(p+0x74,saved_up2);psx_mod_write_half(p+0x76,saved_ut);psx_mod_write_half(p+0x78,saved_uk);
-            std::puts("PASS: D36N viewmodel motion: look lag soft-capped and settling without a wobble, walk and run bob, run carry cut by a shot, jump lag, fall float, landing dip and recovery, OFF and Vanilla still; Shotgun grip hold and rack at any setting");
+            std::puts("PASS: D36N viewmodel motion: look lag soft-capped and settling without a wobble, walk and run bob, run carry cut by a shot, jump lag, fall float, landing dip and recovery, jetpack flight (D36N1: hover drift, climb lag, descent float, strafe bank), OFF and Vanilla still; Shotgun grip hold and rack at any setting");
         }
         {
             // D63: the first-person weapon switch layer, one player update at a
@@ -5337,7 +5373,10 @@ int main(int argc,char** argv) {
             for(int i=0;i<6;++i)ttk::weapon_switch_test_step(true);
             hand(2,4,6,1,0);psx_mod_write_word(p+0x224,saved_flags&~4u);ttk::weapon_switch_test_step(true);
             for(int i=0;i<5;++i)ttk::weapon_switch_test_step(true);
-            hand(0,4,0,1,0);ttk::weapon_switch_test_step(true);assert(phase("hidden") && Sv("pose",4)>400);
+            hand(0,4,0,1,0);ttk::weapon_switch_test_step(true);
+            // D36U: hidden after the drop, the hand shows the rise's start pose
+            // (below the view), not the drop's end.
+            assert(phase("hidden") && Sv("pose",4)==400 && Sv("pose",3)==130);
             const double items=Sv("items");
             hand(1,6,47,0,0);ttk::weapon_switch_test_step(true);
             assert(phase("hidden") && Sv("items")==items+1 && Sv("pose",0)==0 && Sv("pose",3)==0 && Sv("pose",4)==0);
@@ -5411,7 +5450,11 @@ int main(int argc,char** argv) {
             hand(2,5,20,0,5);for(int i=0;i<8;++i)step();
             psx_mod_write_word(p+0x224,saved_flags|4u);hand(2,5,21,1,8);step();assert(phase("away"));
             step();psx_mod_write_word(p+0x224,saved_flags&~4u);hand(2,8,36,0,8);step();
-            assert(phase("rise") && Rv("owned")==1 && Rv("dep")==0);
+            // D63C: the swap lands early in the drop, so the RPG waits hidden
+            // below the view for a beat (83 ms), then rises.
+            assert(phase("hidden"));
+            for(int i=0;i<4 && !phase("rise");++i)step();
+            assert(phase("rise") && Rv("owned")==1 && Rv("dep")<0.35);
             for(int i=0;i<16;++i)step();
             assert(phase("idle") && Rv("dep")==1);
             // Drawn empty: it stays folded (as 0x8004013c leaves it); rockets
@@ -5956,6 +5999,8 @@ int main(int argc,char** argv) {
                         psx_mod_write_word(mats+20+4*k,psx_mod_read_word(c+20+4*k)+(k==1?294:0));
                     const std::vector<uint8_t> original(ram+(mats&0x1fffff),ram+(mats&0x1fffff)+19*32);
                     uint32_t scratch=0;
+                    unsigned first_arm=19;
+                    for(unsigned j=0;j<19;++j)if(first_arm==19 && costume[j]>=10 && costume[j]<=15)first_arm=j;
                     for(unsigned j=0;j<19;++j) {
                         if(costume[j]<10 || costume[j]>15)continue;
                         call(0x800348d8,c,p,0x8003769c);
@@ -5968,9 +6013,21 @@ int main(int argc,char** argv) {
                         scratch=cpu.gpr[5];
                         for(unsigned k=0;k<0x14;k+=4)
                             assert(psx_mod_read_word(scratch+k)==psx_mod_read_word(mats+32*j+k));
-                        for(unsigned k=0;k<3;++k) {
-                            const int32_t down=std::lround(120.0*int16_t(psx_mod_read_half(c+6+2*k))/4096.0);
-                            assert(psx_mod_read_word(scratch+20+4*k)==uint32_t(root[k]+down));
+                        // D35I6/I7: lowered 120 units plus the shoulder clearance
+                        // (shoulders below the view), along the camera's down row,
+                        // by one amount for every arm segment of the draw.
+                        {
+                            unsigned big=0;
+                            for(unsigned k=1;k<3;++k)
+                                if(std::abs(int16_t(psx_mod_read_half(c+6+2*k)))>std::abs(int16_t(psx_mod_read_half(c+6+2*big))))big=k;
+                            const double lowered=double(int32_t(psx_mod_read_word(scratch+20+4*big))-root[big])*4096.0/int16_t(psx_mod_read_half(c+6+2*big));
+                            static double first_lowered;
+                            if(j==first_arm)first_lowered=lowered;
+                            assert(lowered>=119.5 && std::abs(lowered-first_lowered)<1);
+                            for(unsigned k=0;k<3;++k) {
+                                const int32_t down=std::lround(lowered*int16_t(psx_mod_read_half(c+6+2*k))/4096.0);
+                                assert(std::abs(int32_t(psx_mod_read_word(scratch+20+4*k))-(root[k]+down))<=1);
+                            }
                         }
                         call(0x8001ca4c,0x800d0000,0,0x800376b4);
                     }
@@ -6331,7 +6388,15 @@ int main(int argc,char** argv) {
                     assert(arms(20,37,41,0)==run);
                     assert(arms(18,41,37,50)==run);
                     assert(arms(20,41,41,0)==swung);
-                    assert(arms(21,37,37,0)==swung); // firing never borrows run correction
+                    {
+                        // Another clip never borrows run correction. D36U: on the
+                        // Shotgun, 21 is the draw and put-away, and in a modern
+                        // switch its support hand is held on the fore-end, so only
+                        // the right chain is compared with the plain swing.
+                        const auto other=arms(21,37,37,0);
+                        for(unsigned k=3;k<6;++k)assert(other[k]==swung[k]);
+                        for(unsigned k=0;k<3;++k)assert(other[k]!=run[k]);
+                    }
                     arms(18,37,37,0);
                     std::vector<uint8_t> run_state(ttk::render_state_size()),idle_state(run_state.size());
                     ttk::render_state_save(run_state.data());arms(20,41,41,0);ttk::render_state_save(idle_state.data());
@@ -6774,8 +6839,16 @@ int main(int argc,char** argv) {
                             assert(psx_mod_read_word(draw.gpr[5]+24)==psx_mod_read_word(native+24));
                             const double x=int16_t(psx_mod_read_half(c+12)),z=int16_t(psx_mod_read_half(c+16));
                             const double length=std::hypot(x,z);
-                            assert(int32_t(psx_mod_read_word(draw.gpr[5]+20)-psx_mod_read_word(native+20))==-std::lround(48*x/length));
-                            assert(int32_t(psx_mod_read_word(draw.gpr[5]+28)-psx_mod_read_word(native+28))==-std::lround(48*z/length));
+                            // D36T: the ground owners set the legs back 48 units, or
+                            // further (to 192) when the hips need it, along the view
+                            // heading, by one amount for every leg segment of a pose.
+                            const int32_t dx=int32_t(psx_mod_read_word(draw.gpr[5]+20)-psx_mod_read_word(native+20));
+                            const int32_t dz=int32_t(psx_mod_read_word(draw.gpr[5]+28)-psx_mod_read_word(native+28));
+                            const double setback=-(dx*x+dz*z)/length;
+                            static double pose_setback;static unsigned pose_h=0;
+                            if(h!=pose_h){pose_h=h;pose_setback=setback;}
+                            assert(setback>=47.5 && setback<=192.5 && std::abs(setback-pose_setback)<1.5);
+                            assert(std::abs(dx+std::lround(setback*x/length))<=1 && std::abs(dz+std::lround(setback*z/length))<=1);
                         } else assert(draw.gpr[5]==c);
                         call(0x8001ca4c,0x800d0000,0,0x800376b4);
                         assert(ttk::first_person_limb_presentation().owner==ttk::LimbOwner::Native);
@@ -7065,10 +7138,18 @@ int main(int argc,char** argv) {
                             assert(cpu.gpr[5]!=mats+0x20*j && limb.world_clip() && !limb.viewmodel());
                             for(unsigned i=0;i<0x14;i+=4)
                                 assert(psx_mod_read_word(cpu.gpr[5]+i)==psx_mod_read_word(mats+0x20*j+i));
-                            for(unsigned i=0;i<3;++i) {
-                                const int32_t down=std::lround(120.0*(int16_t)psx_mod_read_half(c+6+2*i)/4096.0);
-                                assert(psx_mod_read_word(cpu.gpr[5]+0x14+4*i)==
-                                    psx_mod_read_word(mats+0x20*j+0x14+4*i)+down);
+                            // D35I7: lowered 120 units plus the shoulder clearance,
+                            // straight down the camera's down row.
+                            {
+                                unsigned big=0;
+                                for(unsigned k=1;k<3;++k)
+                                    if(std::abs(int16_t(psx_mod_read_half(c+6+2*k)))>std::abs(int16_t(psx_mod_read_half(c+6+2*big))))big=k;
+                                const double lowered=double(int32_t(psx_mod_read_word(cpu.gpr[5]+0x14+4*big)-psx_mod_read_word(mats+0x20*j+0x14+4*big)))*4096.0/int16_t(psx_mod_read_half(c+6+2*big));
+                                assert(lowered>=119.5);
+                                for(unsigned i=0;i<3;++i) {
+                                    const int32_t down=std::lround(lowered*(int16_t)psx_mod_read_half(c+6+2*i)/4096.0);
+                                    assert(std::abs(int32_t(psx_mod_read_word(cpu.gpr[5]+0x14+4*i)-psx_mod_read_word(mats+0x20*j+0x14+4*i))-down)<=1);
+                                }
                             }
                             assert(limb.parts==(1u<<part) && limb.bridge_joint_depth);
                             cpu.gpr[31]=0x80034c8c;cpu.gte_ctrl[26]=256;
@@ -9040,9 +9121,21 @@ int main(int argc,char** argv) {
     psx_mod_write_word(p+0x1f8,-9000);psx_mod_write_word(p+0x1c8,-11264);
     psx_mod_write_word(p+0x1c4,-383);psx_mod_write_word(p+8,-11775);psx_mod_write_word(p+0x10,-11380);
     terrain_result=0;terrain_floor=100; // head-height query alone would falsely accept
-    call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);assert(psx_mod_read_half(p+0x60)==97);
+    // D08Z13: this 383-unit top is within the walking jump's reach (448), so
+    // the blocked standing jump becomes the walking jump 98 at once, held off
+    // the face (no horizontal speed) until the feet clear the top.
+    auto walk_count=[](const char* key){
+        const char* t=std::strstr(ttk::controls_debug_json(),key);assert(t);return std::strtod(t+std::strlen(key)+2,nullptr);
+    };
+    const double arcs=walk_count("\"walk_arc_takeoffs"),releases=walk_count("\"walk_speed_releases");
+    call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);
+    assert(psx_mod_read_half(p+0x60)==98 && walk_count("\"walk_arc_takeoffs")==arcs+1);
+    assert(psx_mod_read_word(p+0x1f4)==0 && psx_mod_read_word(p+0x1fc)==0 && (int32_t)psx_mod_read_word(p+0x1f8)==-9000+9268-5445);
+    call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);   // feet still below the top: held
+    assert(psx_mod_read_half(p+0x60)==98 && walk_count("\"walk_speed_releases")==releases);
     psx_mod_write_word(p+0x10,-11648);
-    call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);assert(psx_mod_read_half(p+0x60)==98);
+    call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);
+    assert(psx_mod_read_half(p+0x60)==98 && walk_count("\"walk_speed_releases")==releases+1);
     // D08Z7: a held or repeated jump taken straight out of a landing (105/106),
     // a wall bump (94/95) or on the landing update itself (0/9 after a jump
     // camera) is still an owned takeoff, so 98 follows the pressed direction
@@ -9421,6 +9514,9 @@ int main(int argc,char** argv) {
     constexpr uint32_t table=0x801e1000,types=0x801e8000,enemy=0x801c0000,npc=0x801c0400;
     psx_mod_write_word(0x800de720,table);psx_mod_write_word(0x800d2660,types);psx_mod_write_word(0x800c56a0,5);
     psx_mod_write_byte(types+57*28+6,6);psx_mod_write_byte(types+167*28+6,8);
+    // D26P: an enemy is a hostile type (flag 0x10000000) of a class other than
+    // 8; the class 8 NPC is hostile-flagged too, and still stays.
+    psx_mod_write_word(types+57*28,0x10000000u);psx_mod_write_word(types+167*28,0x10000000u);
     for(unsigned i=0;i<5;++i){for(unsigned j=0;j<48;++j)psx_mod_write_byte(table+i*48+j,0);psx_mod_write_word(table+i*48,57);}
     psx_mod_write_word(table+4,enemy);psx_mod_write_word(table+20,1);
     psx_mod_write_word(enemy,1);psx_mod_write_half(enemy+0x2c,57);psx_mod_write_half(enemy+0x32,1234);psx_mod_write_byte(enemy+0x15,6);

@@ -738,8 +738,8 @@ D59 (2026-11-19). From `recomp/` after a local build; every target is
 `EXCLUDE_FROM_ALL`:
 
 ```
-cmake --build build-local --target ttk-input-test ttk-controls-test ttk-flash-test ttk-near-test ttk-aim-test ttk-sky-test ttk-gas-test ttk-scene-test ttk-font-test ttk-live-env-test ttk-inventory-test ttk-audio-test ttk-music-test ttk-xa-test ttk-loading-test
-for t in input flash near live-env audio xa; do ./build-local/ttk-$t-test; done
+cmake --build build-local --target ttk-input-test ttk-controls-test ttk-flash-test ttk-near-test ttk-aim-test ttk-sky-test ttk-gas-test ttk-scene-test ttk-font-test ttk-live-env-test ttk-inventory-test ttk-audio-test ttk-music-test ttk-xa-test ttk-loading-test ttk-automap-test ttk-console-syntax-test
+for t in input flash near live-env audio xa automap console-syntax; do ./build-local/ttk-$t-test; done
 for t in aim sky gas music loading; do ./build-local/ttk-$t-test disc/SLUS_005.83; done
 ./build-local/ttk-controls-test disc/SLUS_005.83 analysis/pc-input/d08-camera-final/level00-guard-fixture.bin analysis/d22b-20261004/levels/LEVEL01.OVR analysis/d22b-20261004/levels
 ./build-local/ttk-scene-test psx_cps_exit_ram.bin
@@ -751,12 +751,26 @@ for t in aim sky gas music loading; do ./build-local/ttk-$t-test disc/SLUS_005.8
 `d08p-turret` copy is Modernized-patched and fails its first Vanilla check.
 The third and fourth arguments (LEVEL01 and the directory of extracted level
 overlays) are optional but run the LEVEL01 and all-levels groups (D22B, with
-D61's hidden levels); give them, as above, for a full run (D59A, 167 groups).
+D61's hidden levels); give them, as above, for a full run (D59B, 181 groups).
 Its PASS lines are lost to stdout buffering when an assert aborts; run it under
 `stdbuf -o0` to see how far it got. `ttk-scene-test OWNED_EXIT_RAM` needs a
 captured exit RAM (above). The native tests stub the runtime: when gameplay
 code starts calling a new runtime or host symbol, add a stub that models the
 runtime's default behavior to each test that links that source file.
+
+CI builds and runs the native tests that need no SDL3, generated game code
+or retail data (D59B): flash, automap, console syntax and XA, defined once in
+`recomp/tests/native/portable_tests.cmake` for both the main build and the
+standalone project beside it. To run them as CI does, after the framework
+patch is applied:
+
+```
+cmake -S recomp/tests/native -B /tmp/ttk-native
+cmake --build /tmp/ttk-native && ctest --test-dir /tmp/ttk-native --output-on-failure
+```
+
+The rest stay local (they need SDL3, the disc or extracted data); run the
+whole suite above before closing a job that changes code they cover.
 Gameplay hooks register through `TTK_REGISTER`, a global constructor (D23AH)
 that can run before a test's own file-scope objects exist: keep stub tables
 the registration writes to as function-local statics (built on first use),

@@ -26,6 +26,8 @@ extern "C" void ttk_aim_toggle_crosshair(void) {
 static std::map<uint32_t,uint16_t> guest{{0x800bcbb0u,1}};
 extern "C" uint16_t psx_mod_read_half(uint32_t address) {auto it=guest.find(address);return it==guest.end()?0:it->second;}
 extern "C" uint32_t psx_mod_read_word(uint32_t address) {return psx_mod_read_half(address) | ((uint32_t)psx_mod_read_half(address+2)<<16);}
+extern "C" uint8_t psx_mod_read_byte(uint32_t address) {return uint8_t(psx_mod_read_half(address&~1u)>>(8*(address&1)));}
+namespace ttk {bool level_end_vista_on(){return false;} bool death_list_live(){return false;}}   // D20L level-end page, death list (screen_flash.cpp, game_menu.cpp)
 extern "C" uint64_t s_frame_count=0;
 static int mdec_active=0;
 extern "C" int mdec_recently_active(uint32_t) {return mdec_active;} // D19Z12: a movie decoding

@@ -16,6 +16,7 @@ const InputFrame& input_snapshot(Context){return input;}
 static bool menu;
 static uint32_t loads;
 extern "C" uint32_t psx_mod_savestate_loads(){return loads;}
+namespace ttk {bool vista_mode_quiet(){return false;}}   // D20L level-end vista (vista_camera.cpp)
 extern "C" uint16_t psx_mod_read_half(uint32_t a){return a==0x800bcbb0?1:menu;}
 int main(int argc,char**argv) {
     assert(argc>=3);setenv("DNTTK_FONT_PACK",argv[1],1); // unused by strip now, kept for link

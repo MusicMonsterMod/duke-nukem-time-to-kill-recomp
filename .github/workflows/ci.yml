@@ -40,6 +40,11 @@ jobs:
         run: |
           cmake -S recomp/tools/local -B /tmp/ttk-tools -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build /tmp/ttk-tools
+      - name: Build and run the portable native tests (no game inputs)
+        run: |
+          cmake -S recomp/tests/native -B /tmp/ttk-native -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/ttk-native
+          ctest --test-dir /tmp/ttk-native --output-on-failure
       - name: Run local tools and compiled regression tests
         run: |
           python3 -m unittest discover -s recomp/tests/local -v

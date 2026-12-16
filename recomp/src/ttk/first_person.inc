@@ -1192,9 +1192,13 @@ static void arm_bias_apply_run(const ArmBias& b,RunArms& p) {
 // hops while running and turning, and in the air the arms fell back to the
 // rounded skeleton (the wrist vibrating 5 px rms, half the steps reversing),
 // with a pose switch at take-off and landing.
+// D36N1: jetpack flight (10, a flight clip) too. In the air the arms had
+// fallen back to the rounded skeleton again: hovering, the Desert Eagle's
+// wrist moved 1.5-2 px rms (a quarter of the steps reversing) where standing
+// it is still, the shake the user saw flying.
 static bool exact_arm_mode() {
     const unsigned mode=psx_mod_read_byte(player+0x22c);
-    return mode<=1 || mode==9;
+    return mode<=1 || mode==9 || (mode==10 && jetpack_anim(psx_mod_read_half(player+0x60)));
 }
 static ExactArms exact_arm_pose_live() {
     static const int enabled=ttk_env_switch("DNTTK_FP_EXACT_ARMS");

@@ -1,0 +1,31 @@
+# D59B: the native tests that need no SDL3, generated game code or retail
+# data. One definition for both builds: the main build (recomp/CMakeLists.txt,
+# EXCLUDE_FROM_ALL) and the standalone project beside this file, which CI
+# builds and runs (tests/native/CMakeLists.txt).
+# Needs TTK_SOURCE_ROOT (the recomp directory), PSXRECOMP_ROOT and
+# TTK_PORTABLE_TEST_EXCLUDE (EXCLUDE_FROM_ALL or empty).
+set(TTK_PORTABLE_TESTS ttk-flash-test ttk-automap-test ttk-console-syntax-test ttk-xa-test)
+
+# Screen flash rules (D23F).
+add_executable(ttk-flash-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/screen_flash_native.cpp)
+target_include_directories(ttk-flash-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk)
+target_compile_options(ttk-flash-test PRIVATE -UNDEBUG)
+target_compile_features(ttk-flash-test PRIVATE cxx_std_17)
+
+# D70: the level map's builder on a synthetic level (no retail data).
+add_executable(ttk-automap-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/automap_native.cpp ${TTK_SOURCE_ROOT}/src/ttk/automap_build.cpp)
+target_include_directories(ttk-automap-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk ${PSXRECOMP_ROOT}/runtime/include)
+target_compile_options(ttk-automap-test PRIVATE -UNDEBUG)
+target_compile_features(ttk-automap-test PRIVATE cxx_std_17)
+
+# D26L2: the console's syntax classifier, its run-time names stubbed.
+add_executable(ttk-console-syntax-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/console_syntax_native.cpp ${TTK_SOURCE_ROOT}/src/ttk/console_syntax.cpp)
+target_include_directories(ttk-console-syntax-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk)
+target_compile_options(ttk-console-syntax-test PRIVATE -UNDEBUG)
+target_compile_features(ttk-console-syntax-test PRIVATE cxx_std_17)
+
+# Concurrent XA streams in the runtime's audio mixer.
+add_executable(ttk-xa-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/concurrent_xa_native.c)
+target_include_directories(ttk-xa-test PRIVATE ${PSXRECOMP_ROOT}/runtime/include)
+target_compile_options(ttk-xa-test PRIVATE -UNDEBUG -ffunction-sections -fdata-sections)
+target_link_options(ttk-xa-test PRIVATE -Wl,--gc-sections)

@@ -153,12 +153,12 @@ int main() {
     said.clear();ttk::console_unknown("zzz",say);assert(said=="Unknown command: zzz. Type help for the list\n");
     // D26L tab completion.
     expect_tab("got","goto |");                         // one match: the word and a space
-    expect_tab("goto ","LIST: at face fix gag-lava-south help here landmarks object quiet room rooms safe ttk-start");
+    expect_tab("goto ","LIST: at end face fix gag-lava-south help here landmarks list object open quiet room rooms safe ttk-start");
     expect_tab("goto roo","goto room|");                // room / rooms agree on "room"
     expect_tab("goto room","LIST: room rooms");         // nothing more to agree on: list
     expect_tab("goto gag","goto gag-lava-south |");     // a landmark
     expect_tab("goto room 12 fa","goto room 12 face |");
-    expect_tab("goto room 12 ","LIST: at face fix gag-lava-south help here landmarks object quiet room rooms safe ttk-start");
+    expect_tab("goto room 12 ","LIST: at end face fix gag-lava-south help here landmarks list object open quiet room rooms safe ttk-start");
     expect_tab("crouchw","crouchwalk |");
     expect_tab("crouch","LIST: crouchgo crouchscan crouchstand crouchwalk");
     expect_tab("he","help |");

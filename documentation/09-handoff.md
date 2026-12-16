@@ -1,3 +1,15 @@
+## 2026-12-16 - Closed out: D36N1 and D59B, steady jetpack arms and the native test suite
+
+- [D36N1](../jobs/first-person.md#d36n1---jetpack-weapon-motion-and-wrist-shake):
+  in jetpack flight the first-person arms take D08A53's exact pose (the wrist
+  shake was the rounded live skeleton: 1.45-2.1 px rms, now 0.00) and the
+  D36N weapon motion runs (look sway, inertia, climb and descent offset,
+  strafe bank, a slow hover drift). Note 572 section 11. User accepted.
+- [D59B](../jobs/project.md#d59b---native-test-suite-links-and-passes-again-third-round):
+  all 17 native test programs link and pass (`ttk-controls-test` 181 groups),
+  stubs added and expectations moved to accepted behavior; CI builds and runs
+  the portable four (`recomp/tests/native/`).
+
 ## 2026-12-16 - Closed out: D18E and D17CE2, challenge stage eras and the Los Angeles skyline
 
 - [D18E](../jobs/campaign-performance.md#d18e---challenge-stages-have-no-music):

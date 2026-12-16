@@ -2534,13 +2534,54 @@ filed as [D36O](#d36o---first-person-weapon-model-repair).
 
 ### D36N1 - Jetpack weapon motion and wrist shake
 
-**Status: Todo (filed 2026-12-13).** Dependencies: D36N.
+**Status: Done (user-accepted 2026-12-16; filed 2026-12-13).** Dependencies: D36N.
 
 The user reported, while flying the jetpack in first person, the wrist
 shaking (as it once did on the ground, fixed there) and the weapon sway
 completely still. Use D36N's ground motion layer in flight, or a jetpack
 variant of it (hover drift, thrust kick), and find the shake's source the way
 the ground fix did (read the D36 audit, note 257, first).
+
+**2026-12-16 implemented (Needs playtest).** Two gates left jetpack flight
+(mode 10 on a flight clip, 163-170) out of the ground work
+([note 572](../documentation/572-d36n-viewmodel-motion.md) section 11):
+
+- **Wrist shake:** D08A53's exact arm pose (`exact_arm_mode`,
+  `first_person.inc`) took modes 0, 1 and 9 only, so in flight the arms fell
+  back to the rounded live skeleton, the cause of the old ground shake.
+  Flight is admitted. Lab (offscreen 180 Hz, private cards, WEAPON MOTION off
+  so only the shake shows): the Desert Eagle's wrist hovering 1.45 px rms
+  (24% of the steps reversing), flying 1.6-2.1, now 0.00; Shotgun and
+  Gatling 0.00 in every flight phase; take-off and the cut-out fall at most
+  0.03 px.
+- **Still sway:** the D36N layer's eligibility took ground and jump modes
+  only, so its weight eased to 0 in flight (0.00 measured on every weapon).
+  Flight is now airborne motion: look sway, inertia, the climb and descent
+  offset (the gun lags low climbing, floats up descending, at most 6 units
+  as in a jump), a bank into strafes, and a new **hover drift** in place of
+  the footstep bob: a slow figure-8 (2.8 s, 1.8 units up and down, 1.4 side,
+  a little pitch and roll), full while hovering, a third at flight pace.
+  Weight 1.00 in flight on six weapons; the hover residual is smooth (0.2-0.5
+  px, no reversing steps).
+- **Evidence:** lab `recomp/analysis/d36n1/` (local): `probe.py` (cases
+  `fly`, `flyshots`), `summ.py`; stills of the Desert Eagle, Shotgun and
+  Energy Weapon hovering, climbing, descending and strafing (framed as on the
+  ground); ground segments unchanged against the baseline within run-to-run
+  noise. Player saves and profile hash-checked unchanged.
+- **Tests:** `ttk-controls-test`'s D36N group gains a flight block (hover
+  drift eases in and moves the gun, climb and descent offsets, strafe bank,
+  drift gone on landing) and passes; the debug report adds `hover` and `air`.
+  The test needed new link stubs first; it then stops in the D63 switch group,
+  the same without this change, filed as
+  [D59B](project.md#d59b---native-test-suite-links-and-passes-again-third-round).
+  Python 349 OK.
+- **Limits:** offscreen lab only; the drift's size and pace, and the feel of
+  flight, need the real display at 180 Hz. Classic and EDuke32 jetpack schemes
+  share the same mode and clips but were not run in the lab.
+
+**2026-12-16 accepted and closed.** User accepted. Done. With D59B the whole
+`ttk-controls-test` now runs to the end (181 groups, the D36N1 flight block
+included).
 
 ### D36O - First-person weapon model repair
 

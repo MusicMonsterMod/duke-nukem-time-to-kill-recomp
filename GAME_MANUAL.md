@@ -1151,6 +1151,9 @@ In first person your weapon and both arms move together as one, with weight:
   as shots leave.
 - **Standing still**, there is a faint, slow breath. The idle gestures (IDLE
   ANIMATIONS) play as before.
+- **Flying the jetpack**, the gun floats on a slow drift while you hover (less
+  as you fly), lags low as you climb and floats up as you descend, and banks
+  into a strafe. The arms hold as steadily in flight as on the ground.
 
 **OPTIONS > GAMEPLAY > WEAPON MOTION** sets it: **ON** (default), **SUBTLE**
 (half as much) or **OFF** (the gun is held still). It changes at once. To

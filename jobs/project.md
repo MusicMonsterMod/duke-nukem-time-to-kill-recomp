@@ -1065,6 +1065,68 @@ most need the owned EXE or extracted overlays; a CI build of the data-free
 ones (input, flash, near, live-env, audio, xa) would need a standalone test
 CMake project. Proposed as a follow-up job, not started.
 
+### D59B - Native test suite links and passes again (third round)
+
+**Status: Done (2026-12-16, closed with D36N1; filed the same day, found in D36N1). Dependencies: D59A.**
+
+The native test programs are not built in CI and have drifted again since
+D59A (also noted in the 2026-12-15 session log). Found in D36N1:
+
+- `ttk-controls-test` did not link: no stubs for D18E's `costume_copy` /
+  `costume_copy_end`, D20L's vista functions (`vista_set`, `vista_get`,
+  `vista_active`, `vista_picture_quiet`, `vista_picture_quiet_replay`,
+  `vista_hold`) and `psx_get_cycle_count`; and it aborted at the D63A1 ammo
+  HUD box draw (`0x8008b678`) in the stubbed dispatcher. D36N1 added those
+  stubs, and the run now reaches 76 groups (D36N included) and stops in the
+  D63 switch group (`phase("hidden") && Sv("pose",4)>400`), the same on the
+  HEAD sources without D36N1.
+- `ttk-near-test` does not link; the 2026-12-15 log also lists `ttk-aim-test`,
+  `ttk-input-test` and `ttk-console-syntax-test` (stale console expectations).
+
+Scope as D59 and D59A: find which accepted change moved each expectation and
+update the test to the accepted behavior, never the code to the old test; add
+stubs that model the runtime's defaults; then consider building the native
+targets in CI where they can run without retail data.
+
+**Acceptance:** every runnable native test links and passes to the end; any
+remaining failure listed with its cause.
+
+#### 2026-12-16 - The whole native suite passes; four tests in CI (Done)
+
+Test and build changes only; no gameplay change except four console help
+texts shortened to fit one console row.
+
+- **Link stubs** (models of the runtime's defaults): `ttk-controls-test`
+  (D18E `costume_copy`, D20L vista functions, `psx_get_cycle_count`, the D63A1
+  ammo HUD box draw `0x8008b678` in the dispatcher), `ttk-input-test`
+  (`psx_mod_read_byte`, `level_end_vista_on`, `death_list_live`),
+  `ttk-near-test` (`costume_copy`), `ttk-aim-test` (`vista_active`),
+  `ttk-inventory-test` (`vista_mode_quiet`).
+- **Expectations brought up to accepted jobs** (the code kept, the test
+  moved): D36U, hidden after a drop the hand shows the rise's start pose
+  (y 400, not 430), and on the Shotgun clip 21 holds the support hand on the
+  fore-end (only the right chain compares with the plain swing); D63C, a swap
+  early in the drop waits hidden a beat before the RPG rises; D35I6/I7, the
+  unarmed arms lower 120 units plus the shoulder clearance (two groups);
+  D36T, the ground legs set back 48 units or more, to 192, by the hips'
+  clearance; D08Z13, a blocked standing jump under a 383-unit top becomes the
+  walking jump 98, held off the face (no horizontal speed) until the feet
+  clear, then released; D26P, `dnmonsters` takes hostile-flagged types of a
+  class other than 8 (the synthetic types gained the flag); D20L, `goto`
+  completes `end`, `list` and `open`.
+- **Help rows:** the console test keeps every help row under 96 characters;
+  `level`, `sfx`, `pad` and `dnscotty` were over and are shortened.
+- **CI:** `recomp/tests/native/portable_tests.cmake` defines the tests that
+  need no SDL3, generated code or retail data (flash, automap, console syntax,
+  XA) once, for the main build and a standalone project
+  (`recomp/tests/native/CMakeLists.txt`); CI builds it and runs `ctest`. The
+  others need SDL3 (fetched from source by the main build), the disc or
+  extracted data, and stay local ([10-tooling](../documentation/10-tooling.md),
+  Running the whole native suite).
+- **Result:** all 17 native tests pass locally, `ttk-controls-test` 181
+  groups to the end and `ttk-scene-test` on the captured exit RAM; the
+  standalone project 4 of 4.
+
 ### PRIV01 - Remove local usernames from repository content
 
 **Status: Done (user-accepted; closeout, commit and push authorized 2026-10-27).**

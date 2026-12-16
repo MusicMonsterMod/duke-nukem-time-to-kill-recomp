@@ -4,6 +4,7 @@
 #include <string_view>
 static unsigned precision_timeline_invalidations;
 extern "C" void pgxp_invalidate_all(void) {++precision_timeline_invalidations;}
+namespace ttk {uint32_t costume_copy=0,costume_copy_end=0;}   // D18E challenge eras (challenge_era.cpp)
 extern "C" {int g_pgxp_mesh_active=0;}
 // D11B near-clip math: GTE-exact projection, safety classification and DPCS.
 #include "near_clip.h"

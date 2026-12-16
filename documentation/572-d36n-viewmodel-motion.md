@@ -331,3 +331,56 @@ repairs the models (survey of every weapon first) and removes it.
 
 D36O (2026-11-28) found the cause, a folded quad culled by its first half,
 and removed the round 3 limit; see [note 573](573-d36o-weapon-model-survey.md).
+
+## 11. D36N1 (2026-12-16): jetpack flight
+
+U: flying the jetpack in first person, the wrist shook (as it once did on the
+ground) and the weapon sway was completely still.
+
+S: two mode gates left flight (mode 10 on a flight clip, 163-170) out:
+
+- `exact_arm_mode` (`first_person.inc`, D08A53 cause 1) took modes 0, 1 and 9.
+  In flight the arms were drawn from the rounded live skeleton again, whose
+  fixed-point rounding changes every tick as the root moves.
+- `motion_update`'s eligibility took ground (0) and jump (9) with the Ground,
+  Fall or no perspective action; flight resolves to the Jetpack action, so the
+  layer's weight eased to 0.
+
+Change: both admit flight (`mode==10 && jetpack_anim(+0x60)`, the same facts
+as the Jetpack perspective action). In the motion layer flight is airborne:
+look sway and inertia as everywhere, the vertical offset from vertical speed
+(climbing lags the gun low, descending floats it up, at most `air_max` 6
+units as in a jump), the strafe bank (the ground's `strafe_roll`), and a
+landing dip if flight ends on the ground. The footstep bob, run carry and
+breath stay on the ground. In their place a **hover drift**: a slow figure-8,
+rise and fall over `hover_period` 2.8 s (`hover_y` 1.8 units, `hover_pitch`
+0.35 degrees) with the side sway at half that rate (`hover_x` 1.4 units,
+`hover_roll` 0.6 degrees), eased in over 0.6 s, full while hovering and down to
+a third at flight pace (inertia carries the motion there). It belongs to the
+`breath` part (`DNTTK_FP_MOTION_PARTS`) and scales with WEAPON MOTION.
+
+L: lab `recomp/analysis/d36n1/` (offscreen, 180 Hz, private cards; `probe.py`
+case `fly`: hover, forward, run, strafe, turn, look, climb, descend; `summ.py`
+on `DNTTK_PRESENT_TRACE`). Worst arm point, rms px at 2560 wide (reversing
+steps):
+
+| Desert Eagle | Before (motion off in flight) | After, WEAPON MOTION off |
+| --- | --- | --- |
+| Hover | 1.45 (24%) | 0.00 |
+| Fly forward | 1.72 (26%) | 0.00 |
+| Strafe | 1.57 (30%) | 0.00 |
+| Descend | 2.09 (32%) | 0.00 |
+
+The Shotgun and Gatling were already near zero hovering (their support
+chains are held) and are 0.00 after; take-off and the cut-out fall read at
+most 0.03 px. With WEAPON MOTION on, the motion weight is 1.00 in flight
+(0.00 before) on the Desert Eagle, Shotgun, Gatling, RPG, Energy Weapon and
+Buffalo Rifle; hovering the drift moves the gun 0.2-0.5 px rms of smooth
+residual with no reversing steps. Look and turn read the same in flight as on
+the ground with motion off (about 1.1-1.6 px, the lab's mouse steps), so they
+are not a flight defect. Ground segments matched the baseline within
+run-to-run noise.
+
+Tests: `ttk-controls-test`'s D36N group adds a flight block. Limits: the
+drift's size and pace need the real display at 180 Hz; the Classic and
+EDuke32 jetpack schemes share the mode and clips but were not run.

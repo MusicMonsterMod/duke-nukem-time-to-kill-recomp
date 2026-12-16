@@ -21,7 +21,10 @@
 //    one side sway per stride), deeper when running;
 //  - run carry: running, the gun settles a little lower and canted in; any
 //    shot cuts it at once and it returns after a pause;
-//  - breath: standing still, a slow faint rise and fall.
+//  - breath: standing still, a slow faint rise and fall;
+//  - hover (D36N1): flying the jetpack, the gun floats on a slow drift in
+//    place of the footstep bob; flight itself is airborne motion (look sway,
+//    inertia, the climb and descent offset, a bank into strafes).
 // Time is the game's frame step (300 units a second), so pause holds it. The
 // pose is computed on each live update and published with the render state;
 // redraw workers blend it between ticks like the idle gesture.
@@ -83,6 +86,10 @@ struct MotionTuning {
     double carry_in=0.22, carry_out=0.05, carry_hold=0.45;
     // Breath: seconds per breath, amplitudes.
     double breath_period=4.6, breath_pitch=0.30, breath_y=0.9, breath_roll=0.12;
+    // D36N1 hover drift in jetpack flight: a slow figure-8 (side at half the
+    // rise and fall rate), eased in over hover_in seconds; faster flight
+    // keeps a third of it (the pack's push is in the inertia then).
+    double hover_period=2.8, hover_x=1.4, hover_y=1.8, hover_pitch=0.35, hover_roll=0.6, hover_in=0.6;
     // Shotgun rack: gun cant at the pull (degrees, units) and the hand's stroke.
     double pump_roll=7, pump_pitch=2.5, pump_x=-6, pump_y=-3, pump_stroke=34;
 };
@@ -119,6 +126,7 @@ struct MotionState {
     double fall=0;                        // fastest fall this airborne spell
     bool was_air=false;
     double fire_w=0;                      // eased firing weight
+    double hover_t=0, hover_w=0;          // D36N1 jetpack hover drift (phase seconds, weight)
     unsigned slot=32;
     uint64_t updates=0, resets=0, landings=0;
     double last_impact=0;
@@ -275,12 +283,15 @@ static void motion_update(const double c[3][3]) {
         dv[i]=teleport ? 0 : motion.vel[i]-before;
     }
     const unsigned mode=psx_mod_read_byte(player+0x22c);
-    const bool ground=mode==0, air=mode==9;
-    // Eligible: standing or jumping with a drawn weapon, no crouch/swim/climb
-    // path, no one-handed raise; otherwise the layer eases away.
+    // D36N1: jetpack flight (mode 10 on a flight clip) is airborne: the
+    // layer had eased away there, so the gun hung still in flight.
+    const bool flight=mode==10 && jetpack_anim(psx_mod_read_half(player+0x60));
+    const bool ground=mode==0, air=mode==9 || flight;
+    // Eligible: standing, jumping or flying with a drawn weapon, no
+    // crouch/swim/climb path, no one-handed raise; otherwise the layer eases away.
     const bool eligible=(ground || air) && !crouch_weapon_active() && !swim_weapon_view_active() &&
         onehand_view().raise<=0 && (fp_policy.action==PerspectiveAction::None || fp_policy.action==PerspectiveAction::Ground ||
-        fp_policy.action==PerspectiveAction::Fall);
+        fp_policy.action==PerspectiveAction::Fall || fp_policy.action==PerspectiveAction::Jetpack);
     motion.weight+=((eligible?1.0:0.0)-motion.weight)*(1-std::exp(-dt/0.12));
     const double ground_speed=std::hypot(motion.vel[0],motion.vel[2]);
     motion.speed=ground ? ground_speed : motion.speed;
@@ -336,7 +347,7 @@ static void motion_update(const double c[3][3]) {
     motion.land_now=land;
     const double vertical=motion.air+land;
     // Strafe tilt from the smoothed side velocity.
-    const double strafe_target=inertia && ground ? std::clamp(motion.vel[0]/(walk*4),-1.0,1.0) : 0;
+    const double strafe_target=inertia && (ground || flight) ? std::clamp(motion.vel[0]/(walk*4),-1.0,1.0) : 0;
     motion.strafe+=(strafe_target-motion.strafe)*(1-std::exp(-dt/0.15));
     // Bob: the D17V view bob's phase when it runs (the eye and the gun step
     // together), else our own at the same tempo.
@@ -365,6 +376,11 @@ static void motion_update(const double c[3][3]) {
     const double breath_target=(parts&motion_breath) && still ? std::max(0.0,1-fp_idle_weight) : 0;
     motion.breath_w+=(breath_target-motion.breath_w)*(1-std::exp(-dt/(breath_target>motion.breath_w?1.2:0.25)));
     motion.breath_t=std::fmod(motion.breath_t+dt,T.breath_period);
+    // Hover drift (D36N1), flying: full hovering, a third at flight pace.
+    const double hover_target=(parts&motion_breath) && flight ? 1-0.67*std::min(1.0,std::hypot(ground_speed,motion.vel[1])/walk) : 0;
+    motion.hover_w+=(hover_target-motion.hover_w)*(1-std::exp(-dt/(hover_target>motion.hover_w?T.hover_in:0.25)));
+    if(motion.hover_w<0.003 && hover_target==0) motion.hover_w=0;
+    motion.hover_t=std::fmod(motion.hover_t+dt,2*T.hover_period);
     // Compose.
     double p[6]={0,0,0,0,0,0};
     // Look: yaw and pitch lag, the gun trailing in x/y, a little roll.
@@ -398,6 +414,12 @@ static void motion_update(const double c[3][3]) {
         const double b=std::sin(motion.breath_t/T.breath_period*2*3.14159265358979)*motion.breath_w;
         p[0]+=T.breath_pitch*b; p[4]-=T.breath_y*b; p[2]+=T.breath_roll*b;
     }
+    if(motion.hover_w>0) {
+        const double u=motion.hover_t/T.hover_period*2*3.14159265358979;
+        const double rise=std::sin(u)*motion.hover_w, side=std::sin(u/2)*motion.hover_w;
+        p[4]-=T.hover_y*rise; p[0]+=T.hover_pitch*rise;
+        p[3]+=T.hover_x*side; p[2]+=T.hover_roll*side;
+    }
     motion_slot_shape(slot,p);
     const double k=scale*motion.weight;
     for(int i=0;i<6;++i) motion_pose_live[i]=p[i]*k;
@@ -413,8 +435,8 @@ static void motion_view(double* out) {
 static double motion_value(int i) {return render_override ? override_motion_pose[i] : motion_pose_live[i];}
 static const char* motion_debug_json() {
     static char buf[2600];
-    std::snprintf(buf,sizeof buf,"{\"rolls\":\"%s\",\"scale\":%.2f,\"updates\":%llu,\"resets\":%llu,\"landings\":%llu,\"impact\":%.0f,\"weight\":%.3f,\"bob\":%.3f,\"carry\":%.3f,\"breath\":%.3f,\"land\":%.3f,\"slide\":%.3f,\"grip\":%.3f,\"subunit\":%.0f,\"subunit_limited\":%llu,\"pose\":[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f],\"muzzle_scale\":%.2f,\"muzzle_flashes\":%llu,\"muzzle_ok\":%s,\"muzzle_tip\":[%.1f,%.1f,%.1f],\"attached_locks\":%llu}",
-        arm_roll_json(),input_modernized() ? weapon_motion_scale() : 0.0,(unsigned long long)motion.updates,(unsigned long long)motion.resets,(unsigned long long)motion.landings,motion.last_impact,motion.weight,motion.bob_amount,motion.carry,motion.breath_w,motion.land_now,
+    std::snprintf(buf,sizeof buf,"{\"rolls\":\"%s\",\"scale\":%.2f,\"updates\":%llu,\"resets\":%llu,\"landings\":%llu,\"impact\":%.0f,\"weight\":%.3f,\"bob\":%.3f,\"carry\":%.3f,\"breath\":%.3f,\"hover\":%.3f,\"air\":%.3f,\"land\":%.3f,\"slide\":%.3f,\"grip\":%.3f,\"subunit\":%.0f,\"subunit_limited\":%llu,\"pose\":[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f],\"muzzle_scale\":%.2f,\"muzzle_flashes\":%llu,\"muzzle_ok\":%s,\"muzzle_tip\":[%.1f,%.1f,%.1f],\"attached_locks\":%llu}",
+        arm_roll_json(),input_modernized() ? weapon_motion_scale() : 0.0,(unsigned long long)motion.updates,(unsigned long long)motion.resets,(unsigned long long)motion.landings,motion.last_impact,motion.weight,motion.bob_amount,motion.carry,motion.breath_w,motion.hover_w,motion.air,motion.land_now,
         motion_pose_live[6],motion_pose_live[7],view_subunit_frame,(unsigned long long)view_subunit_limited,
         motion_pose_live[0],motion_pose_live[1],motion_pose_live[2],motion_pose_live[3],motion_pose_live[4],motion_pose_live[5],
         drawn_muzzle_scale(),(unsigned long long)muzzle_scaled_flashes,fp_muzzle_ok?"true":"false",fp_muzzle_view[0],fp_muzzle_view[1],fp_muzzle_view[2],(unsigned long long)attached_locks);

@@ -44,7 +44,7 @@ const Command table[]={
     // level_select.cpp
     {"endlevel","",0,0,"endlevel","Finish the level (statistics screen)"},
     {"levels","",0,0,"levels","List levels for level select (by index: goto list)"},
-    {"level","force",0,0,"level e1l4","Travel to a level by code (level e1l4, level e1c1; level force #N: any level by index)"},
+    {"level","force",0,0,"level e1l4","Travel to a level by code (level e1l4, e1c1; level force #N: any level by index)"},
     {"quicksave","",0,0,"quicksave","Save over the last slot used (F6)"},
     {"quickload","",0,0,"quickload","Load the last slot used (F9)"},
     // D26N: the typed cheat codes (cheat_codes.h, cheat_console_command in
@@ -52,7 +52,7 @@ const Command table[]={
     {"dnkroz","",0,1,"dnkroz","Cheat: god mode on/off (alias dncornholio)"},
     {"dncornholio","",0,2,"dncornholio","dnkroz"},
     {"dnstuff","",0,1,"dnstuff","Cheat: weapons, ammo, inventory, keys, armor"},
-    {"dnscotty","",family,1,"dnscotty103","Cheat: warp to a level, episode then level (103 is E1L3; 106, 107 the challenge stages)"},
+    {"dnscotty","",family,1,"dnscotty103","Cheat: warp to a level, episode then level (103 is E1L3; 106, 107 challenges)"},
     {"dnitems","",0,1,"dnitems","Cheat: inventory, keys and armor"},
     {"dninventory","",0,1,"dninventory","Cheat: inventory and armor"},
     {"dnkeys","",0,1,"dnkeys","Cheat: keys"},
@@ -98,7 +98,7 @@ const Command table[]={
      "steady flicker pulse candle strobe broken wave signal duke unlit outdoor room reach lamps",note_text,1,
      "lamp help","Level lights editor"},
     // steroids_beat.inc
-    {"sfx","fade list all off",0,1,"sfx ID | sfx list | sfx fade all|ID [MS]","Play a sound effect (bank<<12|index, e.g. sfx 0x100f); list or fade the playing ones (D73)"},
+    {"sfx","fade list all off",0,1,"sfx ID | sfx list | sfx fade all|ID [MS]","Play a sound (e.g. sfx 0x100f), list or fade (D73)"},
     // crouch_hull.inc
     {"crouchstand","block free",family,1,"crouchstand [block|free]","Crouch stand-up test"},
     {"crouchwalk","off",0,1,"crouchwalk [fwd side height]","Crouch walk test (crouchwalk off)"},
@@ -106,7 +106,7 @@ const Command table[]={
     {"crouchscan","",0,1,"crouchscan [radius [step]]","Crouch hull scan"},
     // first_person.inc, console_idle.inc, ladder_armed_hang.inc
     {"fov","default",0,1,"fov [60..120|default]","First-person field of view"},
-    {"pad","look ours original spin style frame leak halo disc hold off",0,1,"pad [look ours|original] [spin DEG] [style frame|leak|halo|disc]","Teleporter pads: our disc or the original, disc spin, look studies (D36P)"},
+    {"pad","look ours original spin style frame leak halo disc hold off",0,1,"pad [look ours|original] [spin DEG] [style frame|leak|halo|disc]","Teleporter pad looks (D36P)"},
     {"fpidle","inspect heft rest pose off",0,1,"fpidle [inspect|heft|rest]","First-person idle gesture"},
     {"fpgrip","off",0,6,"fpgrip ox oy oz [pitch yaw roll] | off","Shotgun or Crossbow support grip (developer)"},
     {"hangpose","hang side pull off tune",0,1,"hangpose [1|2|3|off]","Armed ladder hang pose (hangpose tune ...)"},

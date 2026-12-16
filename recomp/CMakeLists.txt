@@ -160,10 +160,11 @@ if(TARGET SDL3::SDL3)
     target_link_libraries(ttk-controls-test PRIVATE SDL3::SDL3)
 endif()
 
-add_executable(ttk-flash-test EXCLUDE_FROM_ALL tests/local/screen_flash_native.cpp)
-target_include_directories(ttk-flash-test PRIVATE src/ttk)
-target_compile_options(ttk-flash-test PRIVATE -UNDEBUG)
-target_compile_features(ttk-flash-test PRIVATE cxx_std_17)
+# D59B: the portable native tests (flash, automap, console syntax, XA) are
+# defined once in tests/native/portable_tests.cmake, also built by CI.
+set(TTK_SOURCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
+set(TTK_PORTABLE_TEST_EXCLUDE EXCLUDE_FROM_ALL)
+include("${CMAKE_CURRENT_SOURCE_DIR}/tests/native/portable_tests.cmake")
 
 if(TARGET SDL3::SDL3)
 add_executable(ttk-near-test EXCLUDE_FROM_ALL tests/local/near_clip_native.cpp src/ttk/near_clip.cpp src/ttk/live_env.cpp src/ttk/lamp_bake_map.cpp
@@ -355,17 +356,6 @@ if(TARGET SDL3::SDL3)
     target_link_libraries(ttk-font-test PRIVATE SDL3::SDL3)
 endif()
 
-# D70: the level map's builder on a synthetic level (no retail data).
-add_executable(ttk-automap-test EXCLUDE_FROM_ALL tests/local/automap_native.cpp src/ttk/automap_build.cpp)
-target_include_directories(ttk-automap-test PRIVATE src/ttk ${PSXRECOMP_ROOT}/runtime/include)
-target_compile_options(ttk-automap-test PRIVATE -UNDEBUG)
-target_compile_features(ttk-automap-test PRIVATE cxx_std_17)
-
-# D26L2: the console's syntax classifier, its run-time names stubbed.
-add_executable(ttk-console-syntax-test EXCLUDE_FROM_ALL tests/local/console_syntax_native.cpp src/ttk/console_syntax.cpp)
-target_include_directories(ttk-console-syntax-test PRIVATE src/ttk)
-target_compile_options(ttk-console-syntax-test PRIVATE -UNDEBUG)
-target_compile_features(ttk-console-syntax-test PRIVATE cxx_std_17)
 
 # live_env.cpp owns the SDL draw clock (D23N1), so it needs the player's SDL3.
 if(TARGET SDL3::SDL3)
@@ -427,10 +417,6 @@ target_compile_definitions(ttk-music-test PRIVATE PSX_SDL3=1)
 target_link_libraries(ttk-music-test PRIVATE SDL3::SDL3)
 endif()
 
-add_executable(ttk-xa-test EXCLUDE_FROM_ALL tests/local/concurrent_xa_native.c)
-target_include_directories(ttk-xa-test PRIVATE ${PSXRECOMP_ROOT}/runtime/include)
-target_compile_options(ttk-xa-test PRIVATE -UNDEBUG -ffunction-sections -fdata-sections)
-target_link_options(ttk-xa-test PRIVATE -Wl,--gc-sections)
 
 if(TARGET SDL3::SDL3)
     add_executable(ttk-loading-test EXCLUDE_FROM_ALL tests/local/loading_widescreen_native.cpp src/ttk/loading_widescreen.cpp

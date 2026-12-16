@@ -1,3 +1,18 @@
+## 2026-12-16 - Closed out: D17U2, the loading logo as our own mesh
+
+- [D17U2](../jobs/graphics.md#d17u2---the-loading-screens-logo-as-a-proper-mesh-of-our-own):
+  Modernized (Polymorph) draws the loading screen's radiation logo as our own
+  closed coin (888 triangles, a machined-steel skin at 64 texels across,
+  192x80 64-color atlas,
+  `recomp/assets/models/loading_logo/build_logo.py`) in a new presenter pass
+  (`ttk_loading_logo.h`, runtime patch) at every present, turned by host
+  time; the game's model draw is left out (native entry `0x80010000` on live
+  frames, flag 512 for loading redraws) and notes one GTE projection to keep
+  the widescreen classification. Measured: 0 stalls and even steps (before:
+  58-333 ms stalls and 2/3-unit steps), loading time unchanged; Vanilla and
+  Classic keep the original. Note 655. User
+  accepted.
+
 ## 2026-12-16 - Closed out: D17U1, fades into and out of the loading screens
 
 - [D17U1](../jobs/graphics.md#d17u1---fades-into-and-out-of-the-loading-screens):

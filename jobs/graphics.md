@@ -1074,9 +1074,10 @@ accepted.
 
 ### D17U2 - The loading screen's logo as a proper mesh of our own
 
-**Status: Todo (backlog; filed 2026-12-13 from the D20L fifth playtest).
-Dependencies: D17U; read the native mesh art style guide (note 265) first;
-coordinate D17U1.**
+**Status: Done (2026-12-16, user-accepted).** Note
+[655](../documentation/655-d17u2-loading-logo-mesh.md). Filed 2026-12-13 from
+the D20L fifth playtest. Dependencies: D17U; read the native mesh art style
+guide (note 265) first; coordinate D17U1.
 
 The spinning radiation logo on the loading screens is a cheap model: two
 discs either side of a short cylinder, with gaps that show into it. Remake
@@ -1085,6 +1086,46 @@ revision 5) with the headroom we have now, and draw and spin it ourselves,
 on the host at the presented frame rate, rather than through the emulated
 CPU (the user suspects its occasional judder comes from there: measure it
 first). Vanilla keeps the original logo.
+
+**Work log (2026-12-16, Needs playtest).** Measured first (offscreen, 120 Hz,
+a new trace of the angle each redraw shows): through a level load the
+original logo stalled 2 to 4 times (58-333 ms, the guest's gaps in drawing
+during CD reads), 84-97 presents did not move, and a present advanced 2 or 3
+integer angle units (per-present rate 120 to 363 units a second). Now, in
+Modernized with Polymorph, the game's model draw is left out (a native entry
+for `0x80010000` from the logo routine on live frames; loading redraws start
+at the routine's return, flag 512 in the job since the workers are other
+processes) and a new presenter pass draws our own mesh on every present that
+shows a loading picture, turned by host time at the original's speed and
+direction with the original's camera. The mesh
+(`recomp/assets/models/loading_logo/build_logo.py`, header
+`loading_logo_mesh.h`) is an original closed steel coin: the trefoil and hub
+raised from a recessed field on both faces, a raised lip, chamfer and thick
+band, sloped walls, 888 triangles, 0 open edges, a 128x64 seven-color painted
+atlas (steel measured from the original on untinted screens). The skipped
+draw notes one GTE projection so the screen keeps its widescreen
+classification (without it the loading screen went 4:3 after 45 fields).
+After: 0 stalls, 0 unmoving presents, 299.6-299.8 units a second on every
+present; loading time unchanged (DUKE HILL 7.38-7.43 s, original 7.38-7.40);
+rate 60 draws ours, Vanilla keeps the original; the D17U1 fade out of the
+intro's loading screen holds and fades our logo. Developer
+`DNTTK_LOADING_LOGO=original|hidden`, debug `render_replay` -> `plugin.logo`.
+Waits for the user's judgment of the look and feel on their display.
+
+**Work log (2026-12-16, skin).** The user kept the mesh and asked for the
+texturing in the mid-90s PC style (photo-like detail, baked light, palette
+dithering). A private 3D skin lab offered four original skins at four
+densities; the user chose machined steel at 64 texels across the face (one
+texel about two of the loading screen's 240-line pixels). `build_logo.py`
+now paints it (`--paint`, numpy) into a stored 192x80, 64-color atlas
+(`logo-atlas.png`, the source art) and maps the faces planar and the walls,
+chamfer and band round an edge strip; the header test runs from the stored
+atlas. Shot on the intro and a level load: placed, lit and spinning as
+before, still widescreen. Note 655.
+
+**Closed out (2026-12-16).** User accepted: the mesh, the machined-steel
+skin at 64 texels across, the host-timed spin and the game's logo left out.
+Done.
 
 ### D17V - Modern view bob: steady Duke 3D-style tempo
 

@@ -32,6 +32,7 @@
 #include "security_monitor.h"
 #include "vista_camera.h"
 #include "screen_flash.h"
+#include "loading_logo.h"
 #include "enemy_pool.h"
 #include "live_env.h"
 #include "sky_render.h"
@@ -577,6 +578,7 @@ struct Frame {
     bool submitted[max_jobs];
     double look_time[max_jobs]; // host clock ms used for this camera sample
     float late_yaw[max_jobs];   // diagnostic: late view yaw used (degrees), 999 none
+    int16_t logo_shown[max_jobs]; // D17U2 diagnostic: the loading logo angle a redraw shows
     double target[max_jobs];    // late camera: the present (ms) this redraw is for
     double submit_ms[max_jobs]; // late camera: when it was submitted (ms), 0 once seen ready
     // D10G3: the camera this redraw shows (eye, forward x4096) when the late
@@ -628,7 +630,7 @@ uint64_t captures=0,publishes=0,submits=0,presented=0,reused=0,no_job=0,failures
 struct Params {
     uint32_t magic;
     float alpha;
-    uint32_t flags;          // 1 = camera fields present, 4 = loading image (logo angle), 8 = body camera, 16 = D49 beams follow the view, 32 = D49C beam animation (beam_t), 64 = D49E bolts at the barrel, 256 = D20L vista camera (Duke left out)
+    uint32_t flags;          // 1 = camera fields present, 4 = loading image (logo angle), 8 = body camera, 16 = D49 beams follow the view, 32 = D49C beam animation (beam_t), 64 = D49E bolts at the barrel, 256 = D20L vista camera (Duke left out), 512 = D17U2 our loading logo (the game's left out)
     uint32_t nmats;          // matrix patches following the header
     CameraState camera;
     uint32_t render_len;     // draw-time host state after the patches
@@ -1313,8 +1315,9 @@ int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_
         // highlight one image sooner); the angle is the same interpolation.
         const Frame& drawn=next.loading && base.menu_mode && next.menu_mode && loading_newest() ? next : base;
         Params p{};
-        p.magic=0x54544b32u; p.alpha=(float)a; p.flags=4; p.near=drawn.near;
+        p.magic=0x54544b32u; p.alpha=(float)a; p.flags=4|(loading_logo_host()?512u:0u); p.near=drawn.near;
         p.logo=((int)base.logo+(int)std::lround(turn*a))&0xfff;
+        if(view_at>=0) base.logo_shown[view_at]=(int16_t)p.logo;
         std::memcpy(param_buffer,&p,sizeof p);
         const uint32_t len=append_render(drawn,param_buffer,sizeof p);
         // Tagged with the base serial (released with the base frame).
@@ -1650,7 +1653,7 @@ void world_renderer_apply() {
         (unsigned long long)world_switches,(unsigned long long)s_frame_count);
 }
 void redraw_only_flip(CPUState*,uint32_t) {
-    if(!psx_mod_replay_active()) world_renderer_apply();
+    if(!psx_mod_replay_active()) {world_renderer_apply();loading_logo_flip();}   // D17U2: what the real image shows
     near_clip_flip();
     if(psx_mod_replay_active()) return;
     psx_mod_live_draw_skip_arm(redraw_only_submit);
@@ -2308,7 +2311,14 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
             if(cf) {n1::cost.full+=__rdtsc()-cf;++n1::cost.full_n;}
             return r;
         }
-    } else psx_dispatch_call(&cpu,(p.flags&4) ? logo_draw : composition,flip);
+    } else {
+        // D17U2: while the presenter draws our logo (flag 512, decided when
+        // the job is submitted: the workers are other processes), a loading
+        // redraw starts at the logo routine's return (its caller's tail): the
+        // routine only turns and draws the game's logo.
+        const uint32_t start=!(p.flags&4) ? composition : (p.flags&512) ? cpu.gpr[31] : logo_draw;
+        psx_dispatch_call(&cpu,start,flip);
+    }
     n1::at_flip(cpu);
     tchk::at_flip(cpu);
     bool ok=cpu.pc==0 && !g_psx_call_bail;
@@ -2423,7 +2433,7 @@ Cached cache[cache_entries];
 // D39B: each cached redraw's screen flash, mixed at the redraw's own alpha
 // between the two frames it blends, so the fade follows the same clock as
 // the motion it is drawn over (and a repeated image keeps its tint).
-struct CachedTint {bool on=false; float rgbw[4]{}; uint64_t serial=0; double alpha=0; uint32_t duke_word=0; bool night_vision=false;};
+struct CachedTint {bool on=false; float rgbw[4]{}; uint64_t serial=0; double alpha=0; uint32_t duke_word=0; bool night_vision=false; bool loading=false;};
 CachedTint cache_tint[cache_entries];
 uint64_t cache_clock=0, prefetched=0, governed=0, deferred=0, late_repeats=0;
 int last_shown_cache=-1;   // cache entry of the last present (late camera keeps it)
@@ -2549,7 +2559,7 @@ bool render(Frame& f,int index,const PSXModPresentInfo* info,bool due=false) {
         const Frame* next=frame_by_serial(f.serial+1);
         CachedTint& t=cache_tint[c];
         t.on=flash_mix(f.flash,next?next->flash:f.flash,std::min(f.alpha[index],1.0f),screen_flash_steps(),t.rgbw);
-        t.serial=f.serial;t.alpha=f.alpha[index];t.duke_word=f.duke_word;t.night_vision=f.night_vision;
+        t.serial=f.serial;t.alpha=f.alpha[index];t.duke_word=f.duke_word;t.night_vision=f.night_vision;t.loading=f.loading;
     }
     // D17AW: on the render thread the image is only queued. A present due now
     // waits for it a little, as the single-thread path drew it right here.
@@ -2698,7 +2708,7 @@ void trace(const PSXModPresentInfo* info,double alpha,const Frame* f,int shown,b
     e.ms=info->last_flip && info->frequency ? (float)((double)(info->now-info->last_flip)*1000.0/(double)info->frequency) : -1.0f;
     e.t=info->frequency ? (double)info->now/(double)info->frequency : 0.0;
     e.alpha=(float)alpha; e.shown=(int8_t)shown; e.drawn=drawn; e.serial=f?(uint32_t)f->serial:0;
-    e.yaw=f && shown>=0 ? f->late_yaw[shown] : 999.0f;
+    e.yaw=f && shown>=0 ? (f->loading ? 10000.0f+f->logo_shown[shown] : f->late_yaw[shown]) : 999.0f;   // D17U2: loading images trace 10000 + the logo angle
     e.pa=f && shown>=0 ? f->alpha[shown] : -1.0f;
     static double last_look=0;
     if(f && shown>=0) last_look=late_camera() && f->late_yaw[shown]<900 ? f->look_time[shown] : 0;
@@ -3045,6 +3055,7 @@ void activate() {
     if(!mode || std::strcmp(mode,"modernized")) return;
     modernized_session=true;
     record_normalise_equivalence();
+    loading_logo_activate();  // D17U2: the loading logo's native entry
     native_pose_activate();   // D17BF10: after the equivalence its 0x800B3D9C check needs
     native_hit_activate();    // D17BF12: after the pose, which it calls directly
     native_draw_activate();   // D17BF8A: after the hit test, whose leaves it reuses
@@ -3284,7 +3295,7 @@ void logo_entry(CPUState* cpu,uint32_t address) {
     // D17U1: a loading image (one of the three callers), live frames only.
     if(!psx_mod_replay_active() && address==logo_draw) {
         const uint32_t ra=cpu->gpr[31];
-        if(ra==0x8001c49cu || ra==0x8002343cu || ra==0x80025818u) screen_fade_loading_image();
+        if(ra==0x8001c49cu || ra==0x8002343cu || ra==0x80025818u) {screen_fade_loading_image();loading_logo_image_drawn();}   // D17U2
     }
     if(address!=logo_draw || psx_mod_replay_active() || !replay_on || !interp_replay || !loading_image(cpu)) return;
     // Never a second image in a tick that already captured its composition.
@@ -3866,12 +3877,12 @@ const char* frame_replay_debug_json() {
         n+=std::snprintf(buffer+n,sizeof buffer-n,",\"redraw_only\":%s",redraw_only_json());
         n+=std::snprintf(buffer+n,sizeof buffer-n,",\"security_feed\":{\"submits\":%llu,\"images\":%llu,\"lost\":%llu,\"job\":%d,\"drawing\":%s,\"monitor\":%s}",
             (unsigned long long)feed_submits,(unsigned long long)feed_images,(unsigned long long)feed_lost,feed_job,feed_drawing?"true":"false",security_monitor_debug_json());   // D53A
-        n+=std::snprintf(buffer+n,sizeof buffer-n,",\"timeline\":{\"slack_ms\":%.2f,\"pose_lag_ms\":%.2f,\"oldest_age_ms\":%.2f,\"future_evictions\":%llu,\"world_delay_ms\":%.1f,\"world_delay_wanted_ms\":%.1f,\"world_delay_fixed\":%s,\"pair_age_p99_ms\":%.1f,\"presents\":%llu,\"starved\":%llu,\"margin_scale\":%.2f,\"submit_samples\":%u,\"ahead_ms\":[%.2f,%.2f,%.2f,%.2f],\"need_ms\":[%.2f,%.2f,%.2f,%.2f],\"world_draw\":%d,\"extrap_ms\":%.1f,\"extrapolated\":%llu},\"frontend\":{\"live\":%s,\"captures\":%llu,\"resets\":%llu,\"interval_ms\":%.1f,\"delay_ms\":%.1f,\"input\":%s,\"newest\":%s,\"kept\":%llu,\"alone\":%llu,\"held\":%llu,\"game_menu\":%s,\"menu\":%s,\"latency\":%s,\"menu_layer\":%s},\"loading\":{\"live\":%s,\"captures\":%llu,\"resets\":%llu,\"interval_ms\":%.1f,\"fade\":%s},\"trace\":\"",response_slack,response_pose_lag,response_oldest_age,(unsigned long long)response_future_evictions,world_delay_ms,world_delay_wanted,world_delay_fixed?"true":"false",pair_age_p99,(unsigned long long)timeline_presents,(unsigned long long)timeline_starved,
+        n+=std::snprintf(buffer+n,sizeof buffer-n,",\"timeline\":{\"slack_ms\":%.2f,\"pose_lag_ms\":%.2f,\"oldest_age_ms\":%.2f,\"future_evictions\":%llu,\"world_delay_ms\":%.1f,\"world_delay_wanted_ms\":%.1f,\"world_delay_fixed\":%s,\"pair_age_p99_ms\":%.1f,\"presents\":%llu,\"starved\":%llu,\"margin_scale\":%.2f,\"submit_samples\":%u,\"ahead_ms\":[%.2f,%.2f,%.2f,%.2f],\"need_ms\":[%.2f,%.2f,%.2f,%.2f],\"world_draw\":%d,\"extrap_ms\":%.1f,\"extrapolated\":%llu},\"frontend\":{\"live\":%s,\"captures\":%llu,\"resets\":%llu,\"interval_ms\":%.1f,\"delay_ms\":%.1f,\"input\":%s,\"newest\":%s,\"kept\":%llu,\"alone\":%llu,\"held\":%llu,\"game_menu\":%s,\"menu\":%s,\"latency\":%s,\"menu_layer\":%s},\"loading\":{\"live\":%s,\"captures\":%llu,\"resets\":%llu,\"interval_ms\":%.1f,\"fade\":%s},\"logo\":%s,\"trace\":\"",response_slack,response_pose_lag,response_oldest_age,(unsigned long long)response_future_evictions,world_delay_ms,world_delay_wanted,world_delay_fixed?"true":"false",pair_age_p99,(unsigned long long)timeline_presents,(unsigned long long)timeline_starved,
             world_delay_margin_scale,submit_sample_count,
             sample_pct(submit_ahead_samples,submit_sample_count,0),sample_pct(submit_ahead_samples,submit_sample_count,500),sample_pct(submit_ahead_samples,submit_sample_count,990),sample_pct(submit_ahead_samples,submit_sample_count,1000),
             sample_pct(submit_need_samples,submit_sample_count,500),sample_pct(submit_need_samples,submit_sample_count,990),sample_pct(submit_need_samples,submit_sample_count,999),sample_pct(submit_need_samples,submit_sample_count,1000),world_draw,world_extrap_ms,(unsigned long long)timeline_extrapolated,
             frontend_live()?"true":"false",(unsigned long long)frontend_captures,(unsigned long long)frontend_resets,frontend_interval_ms,newest_frontend(),ttk_frontend_input_json(),frontend_newest()?"true":"false",(unsigned long long)menu_kept,(unsigned long long)menu_alone_jobs,(unsigned long long)menu_held,ttk_game_menu_json(),menu_latency_json(),ttk_menu_latency_json(),ttk_menu_layer_json(),
-            loading_live()?"true":"false",(unsigned long long)loading_captures,(unsigned long long)loading_resets,loading_interval_ms,screen_fade_json());
+            loading_live()?"true":"false",(unsigned long long)loading_captures,(unsigned long long)loading_resets,loading_interval_ms,screen_fade_json(),loading_logo_json());   // D17U2: logo
         const unsigned first=trace_n>128?trace_n-128:0;
         for(unsigned i=first;i<trace_n && n<(int)sizeof buffer-200;++i) {
             const TraceEntry& e=trace_ring[i%128];
@@ -3903,6 +3914,9 @@ bool bolt_barrel_console_command(const char* line,void (*say)(const char*),bool&
     say(text);return true;
 }
 } // namespace ttk
+
+// D17U2: whether a present's replay slot shows a loading image.
+bool replay_slot_loading(int slot) {return slot>=1 && slot<=ttk::cache_entries && ttk::cache_tint[slot-1].loading;}
 
 TTK_REGISTER(register_ttk_frame_replay, TTK_RANK_FRAME_REPLAY) {
     psx_mod_register_activation_plugin("ttk.frame_rate",ttk::activate);

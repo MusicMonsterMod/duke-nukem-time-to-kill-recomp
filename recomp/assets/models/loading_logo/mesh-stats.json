@@ -1,0 +1,43 @@
+{
+ "triangles": 888,
+ "front_face_triangles": 420,
+ "open_edges": 0,
+ "signed_volume": 122204098,
+ "atlas": [
+  192,
+  80
+ ],
+ "atlas_colors": 64,
+ "regions": {
+  "plate": [
+   0,
+   0,
+   64,
+   64
+  ],
+  "recess": [
+   0,
+   0,
+   64,
+   64
+  ],
+  "wall": [
+   0,
+   64,
+   192,
+   4
+  ],
+  "band": [
+   0,
+   72,
+   192,
+   8
+  ],
+  "chamfer": [
+   0,
+   68,
+   192,
+   4
+  ]
+ }
+}

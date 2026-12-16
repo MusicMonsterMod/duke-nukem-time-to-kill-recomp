@@ -327,6 +327,13 @@ logo turns evenly at your frame rate instead of stepping 10 times a second
 exactly as long as before. When the game pauses its own drawing for a moment
 during a load, the logo pauses too, as in the original.
 
+In Modernized the loading screens no longer cut in hard (D17U1): after
+CONTINUE on the level-end screen, NEW GAME, RESTART LEVEL and in the intro,
+the last picture fades to black in a quarter of a second and the loading
+screen fades up from black. The intro's loading screen fades out into the
+attract demo the same way. A level still appears directly from its loading
+screen. Vanilla keeps the original cuts.
+
 The sky keeps its original cloud layers and animation. The user-accepted D17O
 fix keeps those layers centered on the current view during high-refresh turning.
 It applies automatically. Original sky geometry and coarse animation steps remain.

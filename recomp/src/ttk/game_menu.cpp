@@ -4999,11 +4999,11 @@ bool gameplay_tick(CPUState* cpu) {
                 fail_reload=false;
                 switch(f) {
                 case Final::Resume: psx_mod_write_half(pause_reset,1);break;
-                case Final::PauseRestart: psx_mod_write_half(pause_reset,1);psx_mod_write_half(pause_screen,restart_code);break;
+                case Final::PauseRestart: screen_fade_cut("restart");psx_mod_write_half(pause_reset,1);psx_mod_write_half(pause_screen,restart_code);break;   // D17U1: the page fades out
                 case Final::PauseMainMenu: split_return_main=psx_mod_read_word(players)==2;psx_mod_write_half(pause_reset,1);psx_mod_write_half(pause_screen,main_menu_code);break;
                 case Final::DeathContinue:
                     // D42: REPLAY LEVEL no longer spends a continue.
-                    if(challenge()) g.call(fn_event,event_replay,0,0,0);
+                    if(challenge()) {screen_fade_cut("replay");g.call(fn_event,event_replay,0,0,0);}
                     else psx_mod_write_byte(continue_request,2);
                     psx_mod_write_half(death_reset,1);break;
                 case Final::DeathScene:
@@ -5011,12 +5011,13 @@ bool gameplay_tick(CPUState* cpu) {
                     // death_update_entry holds the count from the next tick.
                     psx_mod_write_byte(player_state,death_state);psx_mod_write_byte(continue_request,0);
                     psx_mod_write_half(death_reset,1);death_scene=false;++death_returns;break;
-                case Final::DeathRestart: g.call(fn_event,event_restart,0,0,0);psx_mod_write_half(death_reset,1);break;
+                case Final::DeathRestart: screen_fade_cut("restart");g.call(fn_event,event_restart,0,0,0);psx_mod_write_half(death_reset,1);break;
                 case Final::DeathQuit:
                     psx_mod_write_half(death_reset,1);
                     // D20L2: GIVE UP on a stage opens our FAILED page over a
                     // vista (below); its CONTINUE sends the event.
                     if(challenge() && psx_mod_read_byte(player_state)==state_waiting) {VistaPose v;give_up_vista=vista_can_open(v);}
+                    if(!give_up_vista && challenge()) screen_fade_cut("give up");
                     if(!give_up_vista) g.call(fn_event,challenge() ? event_restart : event_quit,0,0,0);
                     break;
                 case Final::None: break;
@@ -5819,6 +5820,7 @@ void stats_flip(CPUState* cpu) {
 namespace {
 void vista_leave(VistaEnd how) {
     vista_end=how;
+    if(how==VistaEnd::Continue) screen_fade_cut("continue");   // D17U1: the page holds and fades out
     level_end_vista(2);
     stats_open=false;stats_continue=false;owned=false;page=Page::Options;thumb_hide();layer_clear();
     if(how==VistaEnd::Save) sound(1);

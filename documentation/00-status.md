@@ -1,3 +1,15 @@
+## 2026-12-16 - Closed out: D17U1, fades into and out of the loading screens
+
+- [D17U1](../jobs/graphics.md#d17u1---fades-into-and-out-of-the-loading-screens):
+  Modernized cuts into a loading screen (the intro, NEW GAME, CONTINUE,
+  RESTART LEVEL) and out of one into the intro demo fade through black: the
+  last picture held and faded out over 250 ms, the next screen up over 300 ms;
+  the cut into a level stays; Vanilla and Classic unchanged. Framework present
+  hook `psx_mod_set_present_hold` (runtime patch), a picture kept only off
+  play. Measured offscreen; death RESTART LEVEL and the challenge REPLAY /
+  GIVE UP not reached there. Note 654. User
+  accepted.
+
 ## 2026-12-16 - Closed out: D70J, the full automap appears at once
 
 - [D70J](../jobs/project.md#d70j---full-automap-appears-at-once): the second

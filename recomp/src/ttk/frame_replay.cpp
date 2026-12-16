@@ -2934,7 +2934,16 @@ int present_shear(int,float off[32],int* hold,void*) {
 }
 // D39B: Polymorph's present tint (Modernized; Classic and Vanilla never).
 // A replay image carries its own tint; anything else shows the live record.
+int present_tint_flashes(int slot,float rgbw[4]);
+// D17U1: the loading screens' fade through black covers whatever else shows.
 int present_tint(int slot,float rgbw[4],void*) {
+    const int on=present_tint_flashes(slot,rgbw);
+    float f[4];
+    if(screen_fade_live(f) && (!on || f[3]>=rgbw[3])) {std::memcpy(rgbw,f,sizeof f);return 1;}
+    return on;
+}
+int present_hold(int slot,void*) {return screen_fade_hold(slot);}
+int present_tint_flashes(int slot,float rgbw[4]) {
     if(screen_flash_classic() || !input_modernized()) return 0;
     // D36P: a blank present (the game's display off between a level and its
     // statistics) shows only the teleport's white hold, never a palfrom flash.
@@ -3055,6 +3064,7 @@ void activate() {
     psx_mod_set_replay_status(status_json);
     psx_mod_set_present_tint(present_tint,nullptr);
     psx_mod_set_present_shear(present_shear,nullptr);   // D36Q time slip
+    psx_mod_set_present_hold(present_hold,nullptr);     // D17U1 loading fades
     psx_mod_set_present_lut(night_vision_lut(),32,present_lut,nullptr);   // D08A44
     // D23X: the original presentation shows the buffer the game flips to in
     // this vertical blank (a field sooner, as the console scans it out).
@@ -3227,6 +3237,7 @@ void composition_entry(CPUState* cpu,uint32_t address) {
     if(address==composition && !psx_mod_replay_active()) night_vision_look_compose();
     // D19: our OPTIONS screens are drawn first, so this image's capture has them.
     if(!psx_mod_replay_active() && address==composition) game_menu_frame(cpu);
+    if(!psx_mod_replay_active() && address==composition) screen_fade_composition(psx_mod_read_half(0x800bcbb0));   // D17U1
     if(!psx_mod_replay_active() && address==composition) live_vista_begin(cpu);   // D20L, after vista_draw
     static const bool ws_vouch=[]{const char* t=std::getenv("DNTTK_WS_VOUCH");return !t || std::strcmp(t,"0");}();   // developer A/B
     // D20L (second playtest): one-player gameplay is a 3D world, whatever the
@@ -3270,6 +3281,11 @@ void composition_entry(CPUState* cpu,uint32_t address) {
 void logo_entry(CPUState* cpu,uint32_t address) {
     // D19: the menu over the loading logo (once per image; see game_menu.cpp).
     if(!psx_mod_replay_active() && address==logo_draw) game_menu_frame(cpu);
+    // D17U1: a loading image (one of the three callers), live frames only.
+    if(!psx_mod_replay_active() && address==logo_draw) {
+        const uint32_t ra=cpu->gpr[31];
+        if(ra==0x8001c49cu || ra==0x8002343cu || ra==0x80025818u) screen_fade_loading_image();
+    }
     if(address!=logo_draw || psx_mod_replay_active() || !replay_on || !interp_replay || !loading_image(cpu)) return;
     // Never a second image in a tick that already captured its composition.
     if(rec_frame && rec_frame->valid && !rec_frame->loading) return;
@@ -3850,12 +3866,12 @@ const char* frame_replay_debug_json() {
         n+=std::snprintf(buffer+n,sizeof buffer-n,",\"redraw_only\":%s",redraw_only_json());
         n+=std::snprintf(buffer+n,sizeof buffer-n,",\"security_feed\":{\"submits\":%llu,\"images\":%llu,\"lost\":%llu,\"job\":%d,\"drawing\":%s,\"monitor\":%s}",
             (unsigned long long)feed_submits,(unsigned long long)feed_images,(unsigned long long)feed_lost,feed_job,feed_drawing?"true":"false",security_monitor_debug_json());   // D53A
-        n+=std::snprintf(buffer+n,sizeof buffer-n,",\"timeline\":{\"slack_ms\":%.2f,\"pose_lag_ms\":%.2f,\"oldest_age_ms\":%.2f,\"future_evictions\":%llu,\"world_delay_ms\":%.1f,\"world_delay_wanted_ms\":%.1f,\"world_delay_fixed\":%s,\"pair_age_p99_ms\":%.1f,\"presents\":%llu,\"starved\":%llu,\"margin_scale\":%.2f,\"submit_samples\":%u,\"ahead_ms\":[%.2f,%.2f,%.2f,%.2f],\"need_ms\":[%.2f,%.2f,%.2f,%.2f],\"world_draw\":%d,\"extrap_ms\":%.1f,\"extrapolated\":%llu},\"frontend\":{\"live\":%s,\"captures\":%llu,\"resets\":%llu,\"interval_ms\":%.1f,\"delay_ms\":%.1f,\"input\":%s,\"newest\":%s,\"kept\":%llu,\"alone\":%llu,\"held\":%llu,\"game_menu\":%s,\"menu\":%s,\"latency\":%s,\"menu_layer\":%s},\"loading\":{\"live\":%s,\"captures\":%llu,\"resets\":%llu,\"interval_ms\":%.1f},\"trace\":\"",response_slack,response_pose_lag,response_oldest_age,(unsigned long long)response_future_evictions,world_delay_ms,world_delay_wanted,world_delay_fixed?"true":"false",pair_age_p99,(unsigned long long)timeline_presents,(unsigned long long)timeline_starved,
+        n+=std::snprintf(buffer+n,sizeof buffer-n,",\"timeline\":{\"slack_ms\":%.2f,\"pose_lag_ms\":%.2f,\"oldest_age_ms\":%.2f,\"future_evictions\":%llu,\"world_delay_ms\":%.1f,\"world_delay_wanted_ms\":%.1f,\"world_delay_fixed\":%s,\"pair_age_p99_ms\":%.1f,\"presents\":%llu,\"starved\":%llu,\"margin_scale\":%.2f,\"submit_samples\":%u,\"ahead_ms\":[%.2f,%.2f,%.2f,%.2f],\"need_ms\":[%.2f,%.2f,%.2f,%.2f],\"world_draw\":%d,\"extrap_ms\":%.1f,\"extrapolated\":%llu},\"frontend\":{\"live\":%s,\"captures\":%llu,\"resets\":%llu,\"interval_ms\":%.1f,\"delay_ms\":%.1f,\"input\":%s,\"newest\":%s,\"kept\":%llu,\"alone\":%llu,\"held\":%llu,\"game_menu\":%s,\"menu\":%s,\"latency\":%s,\"menu_layer\":%s},\"loading\":{\"live\":%s,\"captures\":%llu,\"resets\":%llu,\"interval_ms\":%.1f,\"fade\":%s},\"trace\":\"",response_slack,response_pose_lag,response_oldest_age,(unsigned long long)response_future_evictions,world_delay_ms,world_delay_wanted,world_delay_fixed?"true":"false",pair_age_p99,(unsigned long long)timeline_presents,(unsigned long long)timeline_starved,
             world_delay_margin_scale,submit_sample_count,
             sample_pct(submit_ahead_samples,submit_sample_count,0),sample_pct(submit_ahead_samples,submit_sample_count,500),sample_pct(submit_ahead_samples,submit_sample_count,990),sample_pct(submit_ahead_samples,submit_sample_count,1000),
             sample_pct(submit_need_samples,submit_sample_count,500),sample_pct(submit_need_samples,submit_sample_count,990),sample_pct(submit_need_samples,submit_sample_count,999),sample_pct(submit_need_samples,submit_sample_count,1000),world_draw,world_extrap_ms,(unsigned long long)timeline_extrapolated,
             frontend_live()?"true":"false",(unsigned long long)frontend_captures,(unsigned long long)frontend_resets,frontend_interval_ms,newest_frontend(),ttk_frontend_input_json(),frontend_newest()?"true":"false",(unsigned long long)menu_kept,(unsigned long long)menu_alone_jobs,(unsigned long long)menu_held,ttk_game_menu_json(),menu_latency_json(),ttk_menu_latency_json(),ttk_menu_layer_json(),
-            loading_live()?"true":"false",(unsigned long long)loading_captures,(unsigned long long)loading_resets,loading_interval_ms);
+            loading_live()?"true":"false",(unsigned long long)loading_captures,(unsigned long long)loading_resets,loading_interval_ms,screen_fade_json());
         const unsigned first=trace_n>128?trace_n-128:0;
         for(unsigned i=first;i<trace_n && n<(int)sizeof buffer-200;++i) {
             const TraceEntry& e=trace_ring[i%128];

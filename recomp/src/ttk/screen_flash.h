@@ -214,4 +214,23 @@ void level_end_vista(int phase);
 bool level_end_vista_on();   // phase 1 or 2: no other tint or look over the picture
 // Diagnostic: steps started and the last phase ("idle", "depart", ...).
 const char* teleport_flash_json();
+
+// D17U1: fades through black into and out of the loading screens
+// (Modernized, Polymorph; host time, the same at any display rate). Note 654.
+// The rule: every cut into a loading screen, and out of one into anything but
+// a level, holds the last picture and fades it to black (screen_fade_out_ms),
+// then the next screen fades up from black (screen_fade_in_ms) at its first
+// image. The cut from a loading screen into a level stays. Vanilla keeps the
+// original cuts.
+constexpr double screen_fade_out_ms=250,screen_fade_in_ms=300;
+// Emulation thread: a loading screen's logo draw (one of its three callers),
+// a composition (the game mode), and an owned cut (our CONTINUE).
+void screen_fade_loading_image();
+void screen_fade_composition(unsigned mode);
+void screen_fade_cut(const char* why);
+// Present thread: the held picture (psx_mod_set_present_hold) and the fade's
+// black (the present tint).
+int screen_fade_hold(int slot);
+bool screen_fade_live(float rgbw[4]);
+const char* screen_fade_json();
 }

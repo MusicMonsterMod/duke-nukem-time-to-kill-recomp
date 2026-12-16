@@ -149,7 +149,7 @@ bool level_end_live(float rgbw[4]) {
     static const float vista_black[3]={0,0,0};
     if(const int v=le_vista.load()) {
         Over o;
-        const double w=v==2 ? 1.0 : le_vista_dim+(1-le_vista_dim)*(1-le_ease((now_ms()-le_vista_t.load())/le_in_ms));
+        const double w=v==2 ? le_ease((now_ms()-le_vista_t.load())/screen_fade_out_ms) : le_vista_dim+(1-le_vista_dim)*(1-le_ease((now_ms()-le_vista_t.load())/le_in_ms));
         o.add(vista_black,w);
         return o.out(rgbw);
     }
@@ -189,6 +189,119 @@ int level_end_shear(float off[32]) {
     const float* n=le_noise();
     for(int i=0;i<le_bands;++i) off[i]=(float)((i%2?1:-1)*k*(0.25+n[i]*0.6));
     return le_bands;
+}
+// D17U1: fades through black into and out of the loading screens (note 654).
+// Times are host milliseconds. A cut starts a fade-out: the present before it
+// was kept (screen_fade_hold, while a cut can come), so that picture holds and
+// fades to black; the screen under it switches unseen. Black holds until the
+// next screen's first image (a loading image, or a composition in another game
+// mode), then that screen fades up. A cut during a fade-in fades out from the
+// weight it had reached.
+namespace {
+std::atomic<double> sf_cut{0},sf_in{0},sf_from{0},sf_loading{0};
+std::atomic<int> sf_held{-1},sf_image{0},sf_mode{0},sf_other{1};
+std::atomic<uint64_t> sf_cuts{0},sf_held_cuts{0},sf_ins{0},sf_timeouts{0};
+const char* sf_why="none";
+constexpr double sf_black_max=1500,sf_loading_gap=500;
+// Present thread only.
+bool sf_kept=false;unsigned sf_mode_prev=0xffffu;
+uint64_t sf_keeps=0;
+bool sf_on() {return input_modernized() && !screen_flash_classic();}
+bool sf_trace() {static const bool v=[]{const char* t=std::getenv("DNTTK_FADE_TRACE");return t && t[0]=='1';}();return v;}
+// The fade's weight at t (starts the fade-in when it is due).
+double sf_weight(double t) {
+    const double c=sf_cut.load();
+    if(c<=0) return 0;
+    const double out_end=c+screen_fade_out_ms;
+    double in=sf_in.load();
+    if(in<=0 && t>=out_end) {
+        const bool late=t>=out_end+sf_black_max;
+        if(sf_image.load() || late) {in=t;sf_in.store(t);++sf_ins;if(late)++sf_timeouts;
+            if(sf_trace()) std::fprintf(stderr,"[TTK fade] in at %.1f (%s)\n",t,late?"timeout":"image");}
+    }
+    if(in>0) {
+        const double w=1-le_ease((t-in)/screen_fade_in_ms);
+        if(w<=0) {sf_cut.store(0);sf_in.store(0);return 0;}
+        return w;
+    }
+    if(t<out_end) {const double f=sf_from.load();return f+(1-f)*le_ease((t-c)/screen_fade_out_ms);}
+    return 1;
+}
+// In a fade-out or its black (not the fade-in).
+bool sf_dark() {return sf_cut.load()>0 && sf_in.load()<=0;}
+void sf_start(const char* why,bool image,unsigned mode) {
+    const double t=now_ms();
+    if(sf_dark()) {if(image)sf_image.store(1);return;}
+    sf_from.store(sf_weight(t));sf_held.store(-1);sf_image.store(image?1:0);sf_mode.store((int)mode);
+    sf_in.store(0);sf_cut.store(t);sf_why=why;++sf_cuts;
+    if(sf_trace()) std::fprintf(stderr,"[TTK fade] cut %s at %.1f (mode %u, from %.2f)\n",why,t,mode,sf_from.load());
+}
+}
+void screen_fade_loading_image() {
+    if(!sf_on()) return;
+    const double t=now_ms(),last=sf_loading.load();
+    sf_loading.store(t);
+    // A new loading screen: another screen was composed since the last
+    // loading image (a stop in the drawing during a load is not a cut).
+    const bool other=sf_other.exchange(0)!=0;
+    if(t-last>sf_loading_gap && other) sf_start("loading",true,psx_mod_read_half(game_mode));
+    else if(sf_dark()) sf_image.store(1);
+}
+void screen_fade_composition(unsigned mode) {
+    if(!sf_on()) return;
+    const double t=now_ms();
+    sf_other.store(1);
+    // Out of a loading screen into the title's screens (the intro's demo):
+    // a level after a loading screen keeps its cut.
+    if(mode==0 && t-sf_loading.load()<sf_loading_gap*0.5 && !sf_dark()) {sf_loading.store(0);sf_start("out",true,mode);return;}
+    if(sf_dark() && (int)mode!=sf_mode.load()) sf_image.store(1);
+}
+void screen_fade_cut(const char* why) {
+    if(sf_on()) sf_start(why,false,psx_mod_read_half(game_mode));
+}
+int screen_fade_hold(int slot) {
+    if(!sf_on()) {sf_kept=false;return 0;}
+    const double t=now_ms();
+    const unsigned mode=psx_mod_read_half(game_mode);
+    const bool blank=slot==-3;
+    // A cut the presents show: the game mode switching between the title and
+    // play (NEW GAME, a load from the title) after a kept picture. The game's
+    // own black frames come before its loading screen there.
+    if(sf_kept && !sf_dark() && mode!=sf_mode_prev && mode<=1 && sf_mode_prev<=1)
+        sf_start(mode==1?"mode play":"mode title",false,sf_mode_prev);
+    sf_mode_prev=mode;
+    sf_weight(t);
+    if(sf_dark()) {
+        if(t>=sf_cut.load()+screen_fade_out_ms) {sf_kept=false;return 0;}   // black: nothing to show
+        int h=sf_held.load();
+        if(h<0) {
+            h=sf_kept?1:0;sf_held.store(h);
+            if(h) ++sf_held_cuts;
+            else {sf_from.store(1);sf_cut.store(t-screen_fade_out_ms);sf_kept=false;return 0;}   // nothing kept (play): black at once, as the original's cut
+        }
+        return h?2:0;
+    }
+    // Keep each picture while a cut can come: the title's screens, a menu
+    // over a paused game, a loading screen, the level-end page. Never in play.
+    const bool armed=!blank && mode<=2 && (mode!=1 || psx_mod_read_half(paused) || t-sf_loading.load()<sf_loading_gap || level_end_vista_on());
+    sf_kept=armed;
+    if(armed) ++sf_keeps;
+    return armed?1:0;
+}
+bool screen_fade_live(float rgbw[4]) {
+    if(!sf_on()) return false;
+    const double w=sf_weight(now_ms());
+    if(w<=0) return false;
+    rgbw[0]=rgbw[1]=rgbw[2]=0;rgbw[3]=(float)std::min(w,1.0);
+    return true;
+}
+const char* screen_fade_json() {
+    static char text[256];
+    const char* phase=sf_cut.load()<=0?"idle":sf_in.load()>0?"in":now_ms()<sf_cut.load()+screen_fade_out_ms?"out":"black";
+    std::snprintf(text,sizeof text,"{\"phase\":\"%s\",\"last\":\"%s\",\"cuts\":%llu,\"held\":%llu,\"fade_ins\":%llu,\"timeouts\":%llu,\"keeps\":%llu}",
+        phase,sf_why,(unsigned long long)sf_cuts.load(),(unsigned long long)sf_held_cuts.load(),(unsigned long long)sf_ins.load(),
+        (unsigned long long)sf_timeouts.load(),(unsigned long long)sf_keeps);
+    return text;
 }
 bool teleport_flash_live(float rgbw[4]) {
     if(le_vista.load()) return false;   // D20L

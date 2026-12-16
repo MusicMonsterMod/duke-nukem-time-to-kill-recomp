@@ -1029,9 +1029,9 @@ original. Details in note 141.
 
 ### D17U1 - Fades into and out of the loading screens
 
-**Status: Todo (backlog; filed 2026-12-13 from the D20L fifth playtest).
-Dependencies: D17U, D20L; coordinate D17U2 and the intro sequence review.
-Not to be started before it is selected.**
+**Status: Done (2026-12-16, user-accepted).** Note
+[654](../documentation/654-d17u1-loading-screen-fades.md). Dependencies: D17U,
+D20L; coordinate D17U2 and the intro sequence review.
 
 The level-end screen's CONTINUE cuts hard to black and the loading screen
 (the spinning radiation logo); the user asked for a fade there, and noted
@@ -1043,6 +1043,34 @@ into and out of it, with frames; then design one transition rule for all of
 them (fade length, black or a cross-fade, what Vanilla keeps), our own
 presentation owning the screen (D19Z12). It plays into D20L and the intro
 sequence review.
+
+**Work log (2026-12-16, Needs playtest).** Survey with frames (note 654): the
+loading screen appears after the intro's title backdrop (then the attract
+demo), NEW GAME, the level-end CONTINUE, RESTART LEVEL (pause, death), the
+challenge stages' REPLAY / GIVE UP and the console's `level`; LOAD GAME is a
+savestate restore with no loading screen, MAIN MENU goes to the game-over
+picture. Each entry was a hard cut (often through a few black frames), the
+exit into the intro demo too. One rule, Modernized and Polymorph, host time:
+the last picture holds and fades to black over 250 ms, black holds until the
+loading screen's first image, which fades up over 300 ms; out of a loading
+screen into the intro demo the same; into a level the cut stays; Vanilla and
+Classic keep the original cuts. A new framework hook
+(`psx_mod_set_present_hold`, in the runtime patch) keeps the whole window of a
+present and shows it instead of the live picture; the title keeps a picture
+only on the title's screens, paused pages, loading screens and the level-end
+page (no copy in unpaused play, measured). CONTINUE starts the cut before the
+page leaves, and the vista's black now ramps up over the same 250 ms.
+Measured offscreen (brightness per shot, about 70 ms apart): CONTINUE 39 ->
+25 -> 6 -> 0 -> 1 -> 6 -> 14 -> 21 -> 24 (was 39 -> 0 -> 17 -> 24); NEW GAME,
+pause RESTART LEVEL and the intro's logo and demo cuts the same shape; one cut
+and one fade-in per path; loading time unchanged (the guest is untouched).
+Not reached offscreen: death RESTART LEVEL and the challenge REPLAY / GIVE UP
+(the same cut call as pause RESTART LEVEL). The intro's other cuts (the title
+screens before the logo) are left to the intro sequence review. Waits for the
+user's judgment on their display.
+
+**Closeout (2026-12-16).** The user tested the fades on their display. User
+accepted.
 
 ### D17U2 - The loading screen's logo as a proper mesh of our own
 

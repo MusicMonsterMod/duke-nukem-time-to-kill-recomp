@@ -220,6 +220,17 @@ static bool jet_instant_toggle(CPUState* cpu) {
         psx_mod_write_half(player+0x26,0);
         psx_mod_write_word(player+0x224,psx_mod_read_word(player+0x224)&~0x100u);
         psx_mod_write_word(player+0x20c,0);
+        // D08O7: the surface swim loop 0x3006 (+0x264) is started only by
+        // the surface state (80045798) and stopped by each of its own exits
+        // (climb-out 80045a7c, wade-out 8004697c, dive, ledge catch). Taking
+        // off from the water leaves state 4 by none of them, so stop it the
+        // same way here; it kept playing over land until a pause otherwise.
+        // The underwater ambience (+0x268) stops as the head surfaces
+        // (jet_surfacing).
+        if(const uint32_t loop=psx_mod_read_word(player+0x264)) {
+            original_call(cpu,0x8006af44,0,nullptr,-1,loop);
+            psx_mod_write_word(player+0x264,0);
+        }
     }
     // Finish the original opening mesh update immediately (its endpoint is 5).
     psx_mod_write_half(player+0x84c,4);psx_mod_write_half(player+0x84e,0);

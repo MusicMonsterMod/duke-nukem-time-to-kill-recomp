@@ -5103,6 +5103,54 @@ swim up): INSTANT 10420 -> 12000 on the surfacing frame, CLASSIC the
 original gradual refill; drain under water identical. Profile tests 150/150.
 Needs playtest: a real dive on the player's display.
 
+### D08O7 - Swim sound keeps playing after a jetpack takeoff from the water
+
+**Status: Done (user-accepted 2026-12-17). Dependencies: D08O3 (E in water), D08Q10 (jetpack in water).**
+The user reported, 2026-12-17 (PIG FACTORY): after leaving the water the
+sound of swimming carried on well after Duke stood on land, and stopped only
+when the game was paused. The session log shows two W+E climb-outs from the
+surface (pull-up 140, mode 8), two ladders, then free height changes with no
+climb or ladder events (flight) and the pause on a ledge above the same
+water. Read-only checks on the paused game: Duke idle on land with the
+surface swim loop's handle at `+0x264` still set; the underwater ambience at
+`+0x268` clear.
+
+**Acceptance:** in Modernized, the swim sound stops as Duke leaves the water
+by every exit (W+E climb-out, ledge catch, jetpack, ladder, wading out),
+first and third person; the next swim starts it again; Vanilla unchanged;
+the user's check in PIG FACTORY.
+
+Work log:
+
+- 2026-12-17: the surface swim loop is sound `0x3006`, started only by the
+  surface state of the swim handler (`80045798`, when `+0x264` is 0) and
+  stopped by each of the original's own ways out of that state: the
+  climb-out (`80045a7c`, before its climb sound `0x3002`), the wade-out
+  (`8004697c`), the dive and the ledge catch (`80055d0c`), plus the resets
+  at `8003f89c` and `8004348c`. Lab `recomp/analysis/d08o7/` (local;
+  offscreen, private card copies, player files hash-checked), PIG FACTORY's
+  pool south of the climb-out ledge: W+E, E, W, W+Space and Space at the
+  ledge, armed and unarmed, from the surface and rising from below (the
+  player's `pad=UXQ` reproduced) all clear `+0x264`. The jetpack taken off
+  from the surface (D08Q10's water start, `jet_instant_toggle`) left it set
+  through the flight and after landing, 2 of 2: host flight leaves state 4
+  by none of the native exits. Fix (`jetpack.inc`, the swim branch of the
+  water start): stop the loop with the game's own `8006af44` and clear
+  `+0x264`, as the native exits do; the underwater ambience keeps stopping
+  as the head surfaces (D08Q10 revision 8). Modernized only (the original's
+  pack opening refuses swim states). Lab after the fix, 3 rounds each in
+  first and third person, 27/27 per view: the loop plays on the surface,
+  stops at the takeoff, stays off in flight and after landing, starts again
+  on the next swim; an underwater takeoff stops the ambience at the surface
+  with no swim loop; the W+E climb-out still stops the loop. Native suites
+  pass (controls 181 groups); `ttk-audio-test` gained the D18F movie-audio
+  stubs it had been missing since D18F. Build SHA-256
+  `a620e3b149eb60977de6f7e6312d30704f67418d1db91192e176882adde3fe2e`.
+  Not established: the player's session did not log the jetpack; the
+  takeoff is inferred from the flight in the position samples and is the
+  only leaking exit found.
+- User accepted.
+
 ### D08Q12 - Use switches and levers while flying the jetpack
 
 **Status: V2 (post-release; was Done 2026-12-07; reverted 2026-12-08 with D08Q13, see its work log). Dependencies: D08Q (jetpack).**

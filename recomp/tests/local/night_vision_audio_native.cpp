@@ -18,6 +18,8 @@ static int32_t listener[3]={};
 namespace ttk {
 bool input_modernized() {return modern;}
 bool replay_gameplay_context() {return gameplay;}
+// D18F: no movie plays in this test; its sound adds nothing to the mix.
+namespace media {void movie_audio_mix(int16_t*,int) {} void movie_audio_reset() {}}
 }
 extern "C" const char* ttk_live_env(const char* name) {return std::strcmp(name,"DNTTK_AUTO_BIO_MASK")==0?mask_mode:mode;}
 extern "C" uint32_t psx_mod_savestate_loads() {return loads;}

@@ -1,3 +1,13 @@
+## 2026-12-17 - D08O7: swim sound after a jetpack takeoff (Done)
+
+- [D08O7](../jobs/traversal.md#d08o7---swim-sound-keeps-playing-after-a-jetpack-takeoff-from-the-water):
+  a jetpack takeoff from the water surface (D08Q10 water start) left the
+  surface swim loop (`+0x264`, sound `0x3006`) playing over land until a
+  pause; the takeoff now stops it with the game's own `8006af44`, as the
+  original's climb-out, wade-out, dive and ledge catch do. Modernized only.
+  Lab `recomp/analysis/d08o7/` 27/27 in first and third person; native
+  suites pass. User accepted.
+
 ## 2026-12-17 - D18F: the recomp's own movies and cards (Done)
 
 - [D18F](../jobs/campaign-performance.md#d18f---recomp-owned-fmv-playback-and-replacementmod-foundation):

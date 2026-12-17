@@ -4,7 +4,7 @@
 # builds and runs (tests/native/CMakeLists.txt).
 # Needs TTK_SOURCE_ROOT (the recomp directory), PSXRECOMP_ROOT and
 # TTK_PORTABLE_TEST_EXCLUDE (EXCLUDE_FROM_ALL or empty).
-set(TTK_PORTABLE_TESTS ttk-flash-test ttk-automap-test ttk-console-syntax-test ttk-xa-test)
+set(TTK_PORTABLE_TESTS ttk-flash-test ttk-automap-test ttk-console-syntax-test ttk-xa-test ttk-media-test)
 
 # Screen flash rules (D23F).
 add_executable(ttk-flash-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/screen_flash_native.cpp)
@@ -29,3 +29,10 @@ add_executable(ttk-xa-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests
 target_include_directories(ttk-xa-test PRIVATE ${PSXRECOMP_ROOT}/runtime/include)
 target_compile_options(ttk-xa-test PRIVATE -UNDEBUG -ffunction-sections -fdata-sections)
 target_link_options(ttk-xa-test PRIVATE -Wl,--gc-sections)
+
+# D18F: the movie decoder and STR demultiplexer on synthetic frames and sectors.
+add_executable(ttk-media-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/movie_media_native.cpp
+    ${TTK_SOURCE_ROOT}/src/ttk/movie_codec.cpp ${TTK_SOURCE_ROOT}/src/ttk/movie_str.cpp)
+target_include_directories(ttk-media-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk)
+target_compile_options(ttk-media-test PRIVATE -UNDEBUG)
+target_compile_features(ttk-media-test PRIVATE cxx_std_17)

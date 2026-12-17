@@ -1,3 +1,31 @@
+## 2026-12-17 - D18F: the recomp's own movies and cards (Done)
+
+- [D18F](../jobs/campaign-performance.md#d18f---recomp-owned-fmv-playback-and-replacementmod-foundation):
+  Modernized plays every movie and full-screen picture on the host: the
+  startup clips and the copyright card, the game over / quit-to-menu cards,
+  the ending (VICTRY, KILT, CREDIT) and the movie cheat replays, the only
+  four routes (a sweep of the executable and every disc sector). Own MDEC
+  bitstream decoder and STR demux (`movie_codec.cpp`, `movie_str.cpp`;
+  272 of 272 movie and card grabs of the original player bit-exact), native
+  entries for the player, the copyright card and the card decode
+  (`movie_player.cpp`), XA sound through the host mix, a presenter layer
+  under the menu layer (framework `gl_draw_movie`, `cdrom_host_raw_read`,
+  debug `ttk_media`; patch exported). 0 emulated MDEC decodes. Skip with
+  Enter, Escape, Space, a click or the pad, one clip a press; Escape on
+  PRESS START opens the main menu (12.6-14.4 s from launch with Escape pressed
+  repeatedly); the card leaves after half a second. INTRO, VICTRY and KILT
+  as 8:3 cinema frames fitted to the window (measured), the rest 4:3; all
+  clips 24-bit, fades; one fade through black into the loading screen after
+  the copyright card and every movie. Console `movies`, `movie NAME
+  [shape]`, `pictures`, `picture NAME`. Replacements `media/NAME.mpg|png`
+  (pl_mpeg, MIT); `DNTTK_MOVIES=original`; Vanilla unchanged. Lab
+  `movie_lab.py`. Note 657. User accepted.
+- Open observation (not D18F): in two sessions RSS jumped about 1.2 GB
+  (malloc) at the tenth minute of the memory log while paused, and the
+  first second after resuming ran at 14-17 game updates a second with one
+  audio underrun. Seen once on 2026-12-16 before the movie work; short
+  pauses and movie previews in the lab resumed cleanly. Owner not found.
+
 ## 2026-12-16 - D19AM: vistas behind the title (Done)
 
 - [D19AM](../jobs/menus-ui.md#d19am---title-screen-vista-shots): Modernized

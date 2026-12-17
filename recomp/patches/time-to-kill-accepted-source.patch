@@ -225,10 +225,10 @@ index 420b06a5..57f82a0c 100644
   * Compresses large sections (disk-oriented). */
  int  boot_state_save_buffer(const CPUState* cpu, uint32_t bios_checksum,
 diff --git a/runtime/include/cdrom.h b/runtime/include/cdrom.h
-index 9a864925..04dff094 100644
+index 9a864925..d670dfe7 100644
 --- a/runtime/include/cdrom.h
 +++ b/runtime/include/cdrom.h
-@@ -7,6 +7,14 @@
+@@ -7,6 +7,18 @@
  extern "C" {
  #endif
  
@@ -239,6 +239,10 @@ index 9a864925..04dff094 100644
 + * The delivery filter returns nonzero to silence only the native PCM payload. */
 +int cdrom_host_xa_read(int lba, int file, int channel, int history[4], int16_t* output);
 +void cdrom_set_host_xa_filter(int (*filter)(int lba, int file, int channel));
++/* Time to Kill D18F: one raw 2352-byte sector of the mounted image, for the
++ * title's own movie player. Emulation thread only; the emulated drive is not
++ * touched. Returns 1 when read, 0 past the end or on a read error. */
++int cdrom_host_raw_read(int lba, uint8_t* raw2352);
 +
  void cdrom_init(const char* cue_path);
  
@@ -1640,6 +1644,43 @@ index 00000000..e8743c99
 +#endif
 +
 +#endif
+diff --git a/runtime/include/ttk_movie_view.h b/runtime/include/ttk_movie_view.h
+new file mode 100644
+index 00000000..678f083f
+--- /dev/null
++++ b/runtime/include/ttk_movie_view.h
+@@ -0,0 +1,31 @@
++#ifndef TTK_MOVIE_VIEW_H
++#define TTK_MOVIE_VIEW_H
++/* Time to Kill D18F: the title's own movie and card layer (note 657).
++ * The title decodes the movies and cards itself (src/ttk/movie_player.cpp);
++ * the OpenGL presenter asks for the current image on every present and draws
++ * it over the game's picture, under the menu layer and the HUD overlays.
++ * Being asked is how the title knows the layer can be drawn: it plays the
++ * movies itself only while the presenter asks. */
++#include <stdint.h>
++#ifdef __cplusplus
++extern "C" {
++#endif
++typedef struct TtkMovieView {
++    const uint32_t *px;     /* BGRA rows top down, w * h (NULL: black only) */
++    int w, h;
++    uint32_t gen;           /* changes when px changes */
++    float x0, y0, x1, y1;   /* the picture's place in the 4:3 area, 0..1 */
++    int cover;              /* 1: black over the whole window first */
++    float aspect;           /* > 0: the picture's shape (width / height); it
++                             * is drawn as the largest box of that shape that
++                             * fits the whole window, centered (x0..y1 unused).
++                             * 0: placed by x0..y1 in the 4:3 area. */
++    int top;                /* 1: over everything but the developer console
++                             * (a console preview over the menu and the tint) */
++} TtkMovieView;
++/* 1 when the layer is up (v filled), 0 when nothing is drawn. */
++int ttk_movie_view(TtkMovieView *v);
++#ifdef __cplusplus
++}
++#endif
++#endif
 diff --git a/runtime/runtime.cmake b/runtime/runtime.cmake
 index 149a3fdc..48698346 100644
 --- a/runtime/runtime.cmake
@@ -2000,7 +2041,7 @@ index f0284eaf..c1615773 100644
      return 1;
  }
 diff --git a/runtime/src/cdrom.c b/runtime/src/cdrom.c
-index dd5c231d..d83bec80 100644
+index dd5c231d..6bb215d9 100644
 --- a/runtime/src/cdrom.c
 +++ b/runtime/src/cdrom.c
 @@ -667,11 +667,28 @@ static int initial_read_delay_cycles(void) {
@@ -2036,13 +2077,17 @@ index dd5c231d..d83bec80 100644
      return apply_speed(base);
  }
  
-@@ -1333,6 +1350,33 @@ static int xa_resample_to_44100(const int16_t* in, int in_frames,
+@@ -1333,6 +1350,37 @@ static int xa_resample_to_44100(const int16_t* in, int in_frames,
      return out_frames;
  }
  
 +static int (*host_xa_filter)(int, int, int);
 +void cdrom_set_host_xa_filter(int (*filter)(int, int, int)) {
 +    host_xa_filter = filter;
++}
++int cdrom_host_raw_read(int lba, uint8_t* raw2352) {
++    if (!raw2352 || !iso_handle || lba < 0 || (uint32_t)lba >= iso_sector_count(iso_handle)) return 0;
++    return iso_read_raw_sector(iso_handle, (uint32_t)lba, raw2352, RAW_SECTOR_SIZE) ? 1 : 0;
 +}
 +int cdrom_host_xa_read(int lba, int file, int channel, int history[4], int16_t* output) {
 +    uint8_t raw[RAW_SECTOR_SIZE];
@@ -2070,7 +2115,7 @@ index dd5c231d..d83bec80 100644
  /* Always-on XA zero-run scanner (audio_trace event ring). Decoded XA music
   * must not contain long exact-zero spans when the source sectors are dense;
   * a run here localizes corruption to a pipeline stage (stage 0 = straight
-@@ -1404,6 +1448,8 @@ static int maybe_deliver_xa_audio(const uint8_t* raw_data, int lba,
+@@ -1404,6 +1452,8 @@ static int maybe_deliver_xa_audio(const uint8_t* raw_data, int lba,
       * cdc.cpp GetCDAudio comment). */
      cd_apply_decode_volume(pcm_44100, out_frames);
      xa_zero_scan(pcm_44100, out_frames, lba, 1);
@@ -2079,7 +2124,7 @@ index dd5c231d..d83bec80 100644
      spu_cd_audio_push(pcm_44100, out_frames);
      trace_cdrom('A', 0,
                  ((uint32_t)file << 24) | ((uint32_t)channel << 16) |
-@@ -2386,6 +2432,15 @@ static void exec_command(uint8_t cmd) {
+@@ -2386,6 +2436,15 @@ static void exec_command(uint8_t cmd) {
              set_irq(CDIRQ_ERROR);
              break;
          }
@@ -2095,7 +2140,7 @@ index dd5c231d..d83bec80 100644
          xa_reset_decode();
          spu_cd_audio_reset();
          stop_cdda_playback();
-@@ -2393,7 +2448,7 @@ static void exec_command(uint8_t cmd) {
+@@ -2393,7 +2452,7 @@ static void exec_command(uint8_t cmd) {
          response_push(stat_reg);
          set_irq(CDIRQ_ACK);
          {
@@ -2104,7 +2149,7 @@ index dd5c231d..d83bec80 100644
              pending_arm(cmd, lat, 1); /* 0x15/0x16 — completed in process_pending */
              s_cd_probe_seek_count++;
              s_cd_probe_seek_cycles += (uint64_t)lat;
-@@ -3491,3 +3546,8 @@ void debug_force_cd_reinsert(void) {
+@@ -3491,3 +3550,8 @@ void debug_force_cd_reinsert(void) {
      trace_cdrom('O', 0, (uint32_t)CDROM_LID_CLOSE_DELAY_CYCLES,
                  (uint32_t)(CDROM_LID_CLOSE_DELAY_CYCLES >> 32));
  }
@@ -2180,7 +2225,7 @@ index 6c3be641..f637ead6 100644
      int64_t ix = ds_index_of(addr);
      if (ix == -1) return;
 diff --git a/runtime/src/debug_server.c b/runtime/src/debug_server.c
-index 645f055e..dfd5b983 100644
+index 645f055e..4f0f291c 100644
 --- a/runtime/src/debug_server.c
 +++ b/runtime/src/debug_server.c
 @@ -128,6 +128,23 @@ static int    s_resp_overflow = 0;
@@ -2272,7 +2317,7 @@ index 645f055e..dfd5b983 100644
      for (uint32_t i = 0; i < word_count; i++) {
          n += snprintf(buf + n, sizeof(buf) - n,
                        "%s\"0x%08X\"",
-@@ -4975,6 +5017,51 @@ static void handle_ping(int id, const char *json)
+@@ -4975,6 +5017,59 @@ static void handle_ping(int id, const char *json)
               s_unknown_unique_count);
  }
  
@@ -2314,6 +2359,14 @@ index 645f055e..dfd5b983 100644
 +    send_fmt("{\"id\":%d,\"ok\":true,\"reply\":\"%s\"}", id, reply);
 +}
 +
++extern const char* ttk_media_json(void);
++/* Time to Kill D18F: the title's movie and card state (note 657). */
++static void handle_ttk_media(int id, const char *json)
++{
++    (void)json;
++    send_fmt("{\"id\":%d,\"ok\":true,\"media\":%s}", id, ttk_media_json());
++}
++
 +extern const char* ttk_input_debug_json(void);
 +static void handle_ttk_input(int id, const char *json)
 +{
@@ -2324,7 +2377,7 @@ index 645f055e..dfd5b983 100644
  static void handle_frame(int id, const char *json)
  {
      (void)json;
-@@ -4999,7 +5086,7 @@ static void handle_frame_fingerprint(int id, const char *json)
+@@ -4999,7 +5094,7 @@ static void handle_frame_fingerprint(int id, const char *json)
      uint32_t avail = (s_fp_total < FP_RING_CAP) ? (uint32_t)s_fp_total : FP_RING_CAP;
      uint32_t start = (s_fp_total < FP_RING_CAP) ? 0 : s_fp_head;
  
@@ -2333,7 +2386,7 @@ index 645f055e..dfd5b983 100644
      char *out = (char *)malloc(BUF);
      if (!out) { send_err(id, "oom"); return; }
      size_t pos = 0;
-@@ -5014,7 +5101,7 @@ static void handle_frame_fingerprint(int id, const char *json)
+@@ -5014,7 +5109,7 @@ static void handle_frame_fingerprint(int id, const char *json)
          pos += snprintf(out + pos, BUF - pos,
                          "%s{\"frame\":%u,\"wr\":\"0x%016llx\",\"pc\":\"0x%016llx\",\"wc\":%llu,"
                          "\"mmio\":\"0x%016llx\",\"mc\":%llu,"
@@ -2342,7 +2395,7 @@ index 645f055e..dfd5b983 100644
                          emitted ? "," : "", e->frame,
                          (unsigned long long)e->wr_hash,
                          (unsigned long long)e->pc_hash,
-@@ -5023,7 +5110,7 @@ static void handle_frame_fingerprint(int id, const char *json)
+@@ -5023,7 +5118,7 @@ static void handle_frame_fingerprint(int id, const char *json)
                          (unsigned long long)e->mmio_count,
                          (unsigned long long)e->sp_hash,
                          (unsigned long long)e->sp_count,
@@ -2351,7 +2404,7 @@ index 645f055e..dfd5b983 100644
          emitted++;
      }
      pos += snprintf(out + pos, BUF - pos, "]}\n");
-@@ -5230,6 +5317,10 @@ static void handle_geom_correction(int id, const char *json)
+@@ -5230,6 +5325,10 @@ static void handle_geom_correction(int id, const char *json)
       * game's vertex path never reaches us in a matchable form, which only
       * full value propagation can fix; a high ambiguous share instead means
       * distinct vertices are landing on the same pixel. */
@@ -2362,7 +2415,7 @@ index 645f055e..dfd5b983 100644
      uint32_t lookups = 0, hits = 0, unrec = 0, ambig = 0;
      gte_geometry_correction_stats(&lookups, &hits, &unrec, &ambig);
      /* PGXP dataflow census (per-vertex): the primary provenance source.
-@@ -5247,6 +5338,7 @@ static void handle_geom_correction(int id, const char *json)
+@@ -5247,6 +5346,7 @@ static void handle_geom_correction(int id, const char *json)
      uint64_t tc_att = 0, tc_arm = 0, tc_off = 0, tc_nosrc = 0, tc_noz = 0;
      gpu_texture_correction_stats(&tc_att, &tc_arm, &tc_off, &tc_nosrc, &tc_noz);
      send_fmt("{\"id\":%d,\"ok\":true,"
@@ -2370,7 +2423,7 @@ index 645f055e..dfd5b983 100644
               "\"geometry_correction\":%d,"
               "\"geometry_vertex_hits\":%u,"
               "\"perspective_triangles\":%u,"
-@@ -5258,7 +5350,10 @@ static void handle_geom_correction(int id, const char *json)
+@@ -5258,7 +5358,10 @@ static void handle_geom_correction(int id, const char *json)
               "\"native\":%llu,\"value_mismatch\":%llu,\"trunc_reject\":%llu,"
               "\"tolerance_reject\":%llu,\"w_valid\":%llu,"
               "\"produced\":%llu,\"swc2_stores\":%llu}}",
@@ -2382,7 +2435,7 @@ index 645f055e..dfd5b983 100644
               gte_geometry_correction_enabled(),
               (unsigned)hits,
               (unsigned)gpu_texture_correction_hits(),
-@@ -6683,6 +6778,7 @@ extern int psx_audio_out_stats(double *fill_ms, double *target_ms,
+@@ -6683,6 +6786,7 @@ extern int psx_audio_out_stats(double *fill_ms, double *target_ms,
                                 uint64_t *overflow_drops, double *correction,
                                 int *legacy, int *host_rate);
  
@@ -2390,7 +2443,7 @@ index 645f055e..dfd5b983 100644
  static void handle_audio_stats(int id, const char *json)
  {
      (void)json;
-@@ -6707,7 +6803,7 @@ static void handle_audio_stats(int id, const char *json)
+@@ -6707,7 +6811,7 @@ static void handle_audio_stats(int id, const char *json)
               "\"mutes\":%llu,\"unmutes\":%llu,\"events_total\":%llu,"
               "\"out\":{\"active\":%d,\"mode\":\"%s\",\"host_rate\":%d,"
               "\"fill_ms\":%.1f,\"target_ms\":%.1f,\"underruns\":%llu,"
@@ -2399,7 +2452,7 @@ index 645f055e..dfd5b983 100644
               "\"correction\":%.5f}}",
               id,
               (unsigned long long)st.tap_frames[0],
-@@ -6733,6 +6829,7 @@ static void handle_audio_stats(int id, const char *json)
+@@ -6733,6 +6837,7 @@ static void handle_audio_stats(int id, const char *json)
               fill_ms, target_ms,
               (unsigned long long)out_underruns,
               (unsigned long long)overflow_drops,
@@ -2407,7 +2460,7 @@ index 645f055e..dfd5b983 100644
               correction);
  }
  
-@@ -7843,6 +7940,86 @@ static void handle_gl_interp(int id, const char *json)
+@@ -7843,6 +7948,86 @@ static void handle_gl_interp(int id, const char *json)
               (unsigned long long)swaps);
  }
  
@@ -2494,7 +2547,7 @@ index 645f055e..dfd5b983 100644
  /* gl_wide_fast on=<0|1>: native-wide centre-blit fast path. 1 (default) = skip
   * the redundant centre mirror and copy the canonical 4:3 frame into the wide
   * surface centre at present (fast). 0 = re-rasterize the whole wide surface
-@@ -8571,7 +8748,7 @@ static void disp_ring_capture(void)
+@@ -8571,7 +8756,7 @@ static void disp_ring_capture(void)
      static int enabled = -1;
      if (enabled < 0) {
          const char *e = getenv("PSX_DISPLAY_RING");
@@ -2503,7 +2556,7 @@ index 645f055e..dfd5b983 100644
      }
      if (!enabled) return;
      if (!s_disp_ring_px) {
-@@ -8859,6 +9036,16 @@ static void handle_present_shot(int id, const char *json)
+@@ -8859,6 +9044,16 @@ static void handle_present_shot(int id, const char *json)
      if (!json_get_str(json, "path", path, sizeof(path)))
          strncpy(path, "psx_present_shot.png", sizeof(path) - 1);
      path[sizeof(path) - 1] = '\0';
@@ -2520,7 +2573,7 @@ index 645f055e..dfd5b983 100644
      if (!present_shot_request(path)) {
          send_err(id, "present_shot unavailable (headless, or the Vulkan backend "
                       "which has no present readback)");
-@@ -13295,14 +13482,23 @@ static void handle_lockstep_func(int id, const char *json) {
+@@ -13295,14 +13490,23 @@ static void handle_lockstep_func(int id, const char *json) {
      extern void ls_func_set_window(uint32_t, uint32_t);
      extern void ls_func_set_record_only(int);
      extern int  ls_get_func_json(char*, int);
@@ -2545,17 +2598,18 @@ index 645f055e..dfd5b983 100644
  }
  
  /* ---- phase_profile: statistical wall-time attribution (always-on) ---------
-@@ -13667,6 +13863,9 @@ static const CmdEntry s_commands[] = {
+@@ -13667,6 +13871,10 @@ static const CmdEntry s_commands[] = {
      { "xprobe_arm",        handle_xprobe_arm },
      { "xprobe_watch",      handle_xprobe_watch },
      { "ce_profile",        handle_ce_profile },
 +    { "ttk_input",         handle_ttk_input },
++    { "ttk_media",         handle_ttk_media },
 +    { "console",           handle_console },
 +    { "console_ui",        handle_console_ui },
      { "frame",             handle_frame },
      { "frame_fingerprint", handle_frame_fingerprint },
      { "record_frame",      handle_record_frame },
-@@ -13702,6 +13901,9 @@ static const CmdEntry s_commands[] = {
+@@ -13702,6 +13910,9 @@ static const CmdEntry s_commands[] = {
      { "present_ring",      handle_present_ring },
      { "frame_perf",        handle_frame_perf },
      { "gl_ws_ablate",      handle_gl_ws_ablate },
@@ -2565,7 +2619,7 @@ index 645f055e..dfd5b983 100644
      { "gl_interp",         handle_gl_interp },
      { "gl_wide_fast",      handle_gl_wide_fast },
      { "synth_recurse",     handle_synth_recurse },
-@@ -14439,14 +14641,23 @@ void debug_server_init(int port)
+@@ -14439,14 +14650,23 @@ void debug_server_init(int port)
  static int recv_line(sock_t c, char *buf, int cap)
  {
      int len = 0;
@@ -2590,7 +2644,7 @@ index 645f055e..dfd5b983 100644
      buf[cap - 1] = '\0';
      return cap - 1;   /* over-long line: take what we have */
  }
-@@ -14463,6 +14674,17 @@ static int io_thread_main(void *arg)
+@@ -14463,6 +14683,17 @@ static int io_thread_main(void *arg)
          int clen = sizeof(caddr);
          sock_t c = accept(s_listen, (struct sockaddr *)&caddr, &clen);
          if (c == SOCK_INVALID) { if (!s_io_running) break; SDL_Delay(5); continue; }
@@ -2608,7 +2662,7 @@ index 645f055e..dfd5b983 100644
  
          char req[RECV_BUF_SIZE];
          int rl = recv_line(c, req, sizeof(req));
-@@ -14665,18 +14887,25 @@ void debug_server_check_watchpoints(void)
+@@ -14665,18 +14896,25 @@ void debug_server_check_watchpoints(void)
  
  void debug_server_shutdown(void)
  {
@@ -2638,7 +2692,7 @@ index 645f055e..dfd5b983 100644
      if (s_client != SOCK_INVALID) {
          sock_close(s_client);
          s_client = SOCK_INVALID;
-@@ -14726,3 +14955,14 @@ int debug_server_turbo_enabled(void)
+@@ -14726,3 +14964,14 @@ int debug_server_turbo_enabled(void)
  {
      return s_turbo_enabled != 0;
  }
@@ -4149,7 +4203,7 @@ index aaf69df7..35e65446 100644
 +#undef X
 +}
 diff --git a/runtime/src/gpu_gl_renderer.c b/runtime/src/gpu_gl_renderer.c
-index d0ccc3d5..fd947f04 100644
+index d0ccc3d5..a1d35952 100644
 --- a/runtime/src/gpu_gl_renderer.c
 +++ b/runtime/src/gpu_gl_renderer.c
 @@ -1,3 +1,7 @@
@@ -9481,7 +9535,7 @@ index d0ccc3d5..fd947f04 100644
      if (lx != 0 || ly != 0 || lw != ww || lh != wh) {
          glClearColor(0.f, 0.f, 0.f, 1.f);
          glClear(GL_COLOR_BUFFER_BIT);
-@@ -3905,153 +7355,3112 @@ static void interp_present_source_interval(void) {
+@@ -3905,153 +7355,3177 @@ static void interp_present_source_interval(void) {
      }
  }
  
@@ -12448,6 +12502,67 @@ index d0ccc3d5..fd947f04 100644
 +    }
 +}
 +
++/* Time to Kill D18F: the title's movie and card layer (ttk_movie_view.h):
++ * black over the window, then the picture in the 4:3 area, filtered. Over the
++ * game's picture and the loading logo, under the menu layer. */
++#include "ttk_movie_view.h"
++static GLuint s_mv_tex = 0;
++static uint32_t s_mv_gen = 0;
++static int s_mv_w = 0, s_mv_h = 0;
++static uint64_t s_mv_draws = 0;
++static void gl_draw_movie(int ww, int wh, int top) {
++    TtkMovieView v;
++    memset(&v, 0, sizeof v);
++    if (s_tint_slot == -2 || !ttk_movie_view(&v)) return;
++    if (!v.top != !top) return;   /* drawn in its own place only */
++    gs_bind_fb(PSXGL_FRAMEBUFFER, 0);
++    gs_disable(GL_SCISSOR_TEST); gs_disable(GL_STENCIL_TEST); gs_disable(GL_BLEND); gs_disable(GL_DEPTH_TEST);
++    if (v.cover) {
++        glViewport(0, 0, ww, wh);
++        glClearColor(0.f, 0.f, 0.f, 1.f);
++        glClear(GL_COLOR_BUFFER_BIT);
++    }
++    if (!v.px || v.w <= 0 || v.h <= 0) { s_mv_draws++; return; }
++    p_glActiveTexture(PSXGL_TEXTURE0);
++    if (!s_mv_tex) { glGenTextures(1, &s_mv_tex); s_mv_gen = v.gen - 1; }
++    if (v.gen != s_mv_gen || v.w != s_mv_w || v.h != s_mv_h) {
++        /* Rows bottom up for the present quad (v_flip 0, as a drawable copy). */
++        static uint32_t *flip = NULL;
++        static size_t flip_n = 0;
++        const size_t n = (size_t)v.w * (size_t)v.h;
++        if (flip_n < n) { free(flip); flip = (uint32_t *)malloc(n * sizeof *flip); flip_n = flip ? n : 0; }
++        if (!flip) return;
++        for (int y = 0; y < v.h; y++) memcpy(flip + (size_t)(v.h - 1 - y) * v.w, v.px + (size_t)y * v.w, (size_t)v.w * 4);
++        glBindTexture(GL_TEXTURE_2D, s_mv_tex);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
++        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, v.w, v.h, 0, GL_BGRA, GL_UNSIGNED_BYTE, flip);
++        s_mv_gen = v.gen; s_mv_w = v.w; s_mv_h = v.h;
++    }
++    int lx, ly, lw, lh;
++    if (v.aspect > 0.1f && v.aspect < 10.f) {
++        /* Its own shape, fitted to the whole window: bars top and bottom on a
++         * narrower window, at the sides on a wider one. */
++        const float wa = (float)ww / (float)wh;
++        if (wa >= v.aspect) { lh = wh; lw = (int)(wh * v.aspect + 0.5f); }
++        else                { lw = ww; lh = (int)(ww / v.aspect + 0.5f); }
++        if (lw > ww) lw = ww;
++        if (lh > wh) lh = wh;
++        lx = (ww - lw) / 2; ly = (wh - lh) / 2;
++        v.x0 = 0.f; v.y0 = 0.f; v.x1 = 1.f; v.y1 = 1.f;
++    } else
++        letterbox_rect_aspect(ww, wh, 4, 3, &lx, &ly, &lw, &lh);
++    if (lw <= 0 || lh <= 0) return;
++    const int x = lx + (int)(v.x0 * lw + 0.5f), x1 = lx + (int)(v.x1 * lw + 0.5f);
++    /* GL rows count up from the bottom. */
++    const int y = ly + (int)((1.f - v.y1) * lh + 0.5f), y1 = ly + (int)((1.f - v.y0) * lh + 0.5f);
++    if (x1 <= x || y1 <= y) return;
++    present_target_quad(s_mv_tex, v.w, v.h, 0, 0, v.w, v.h, 1, x, y, x1 - x, y1 - y, 0);
++    glViewport(0, 0, ww, wh);
++    s_mv_draws++;
++}
++
 +static void gl_swap_with_osd(void) {
 +    /* Replay deadlines also run between VBlanks, before the main present gate. */
 +    if (!ttk_load_ui_present_ready()) return;
@@ -12463,6 +12578,8 @@ index d0ccc3d5..fd947f04 100644
 +            gl_draw_loading_logo(ww, wh); /* D17U2: the loading logo, over the picture, under the menu layer */
 +            gs_window();
 +            gl_draw_present_under(ww, wh, 1); /* D19AM: the title's fades, under the menu layer */
++            gs_window();
++            gl_draw_movie(ww, wh, 0);     /* D18F: the title's own movies and cards, under the menu layer */
 +            gs_window();
 +            gl_draw_menu_layer(ww, wh);   /* D19Z8: over the picture, under the HUD overlays and the tint */
 +            const uint32_t *px = NULL;
@@ -12568,6 +12685,8 @@ index d0ccc3d5..fd947f04 100644
 +            gl_draw_present_hold(ww, wh);    /* D17U1: a held picture, fading under the tint */
 +            gl_draw_present_shear(ww, wh);   /* D36Q: the time slip, under its tint */
 +            gl_draw_present_tint(ww, wh);
++            gs_window();
++            gl_draw_movie(ww, wh, 1);     /* D18F: a console preview, over the menu and the tint */
 +            {
 +                int cy = 0;
 +                if (host_osd_console_image(&px, &ow, &oh, &cy) && px) {
@@ -12731,7 +12850,7 @@ index d0ccc3d5..fd947f04 100644
       * inside the rect; interior sampling is unchanged. */
      u0 = ((float)x + 0.5f) / (float)tex_w;
      v0 = ((float)y + 0.5f) / (float)tex_h;
-@@ -4067,11 +10476,11 @@ static void present_target_quad(GLuint tex, int tex_w, int tex_h,
+@@ -4067,11 +10541,11 @@ static void present_target_quad(GLuint tex, int tex_w, int tex_h,
          v0 = v1;
          v1 = t;
      }
@@ -12747,7 +12866,7 @@ index d0ccc3d5..fd947f04 100644
  }
  
  /* Bezel art: a still image behind the frame, filling whatever the letterbox or
-@@ -4104,19 +10513,19 @@ int gl_renderer_has_bezel(void) { return s_bezel_tex != 0; }
+@@ -4104,19 +10578,19 @@ int gl_renderer_has_bezel(void) { return s_bezel_tex != 0; }
  static void present_bezel(int ww, int wh, int lx, int ly, int lw, int lh) {
      if (!s_bezel_tex || ww <= 0 || wh <= 0) return;
      if (lx <= 0 && ly <= 0 && lw >= ww && lh >= wh) return;
@@ -12774,7 +12893,7 @@ index d0ccc3d5..fd947f04 100644
  }
  
  int gl_renderer_present_hold_last(void) {
-@@ -4131,8 +10540,8 @@ int gl_renderer_present_hold_last(void) {
+@@ -4131,8 +10605,8 @@ int gl_renderer_present_hold_last(void) {
       * the hold texture. Still present the host overlays: otherwise save-state
       * rejection/status messages are generated but remain invisible on GL. */
      if (s_hold_kind == HOLD_NONE || !s_hold_tex) {
@@ -12785,7 +12904,7 @@ index d0ccc3d5..fd947f04 100644
          glClearColor(0.f, 0.f, 0.f, 1.f);
          glClear(GL_COLOR_BUFFER_BIT);
          latency_ring_mark(LAT_SWAP_BEGIN);
-@@ -4141,8 +10550,8 @@ int gl_renderer_present_hold_last(void) {
+@@ -4141,8 +10615,8 @@ int gl_renderer_present_hold_last(void) {
          s_probe_swap++;
          return 1;
      }
@@ -12796,7 +12915,7 @@ index d0ccc3d5..fd947f04 100644
      glClearColor(0.f, 0.f, 0.f, 1.f);
      glClear(GL_COLOR_BUFFER_BIT);
      if (s_hold_kind == HOLD_DRAWABLE) {
-@@ -4204,7 +10613,8 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
+@@ -4204,7 +10678,8 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
          !present_dirty_test(disp_x, disp_y, disp_x + w - 1, disp_y + h - 1) &&
          !host_osd_needs_present() &&
          !psx_present_vsync_owns_cadence() &&
@@ -12806,7 +12925,7 @@ index d0ccc3d5..fd947f04 100644
          s_probe_skip++;
          gl_perf_present_enter();
          gl_perf_present_exit(0);
-@@ -4221,12 +10631,22 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
+@@ -4221,12 +10696,22 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
       * display mode (e.g. 216/224-line menus) must fill the rect as before.
       * The FMV band fix lives in the depth24/CPU present paths only. */
  
@@ -12831,7 +12950,7 @@ index d0ccc3d5..fd947f04 100644
      int interp_pair = interp_capture(s_hr_fbo, disp_x, disp_y, w, h,
                                       linear, force_4_3, GL_PRES_VRAM);
      if (interp_pair) {
-@@ -4266,11 +10686,24 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
+@@ -4266,11 +10751,24 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
   * x-translated by the reveal offset. No-op when s_wide_fast is off (then the
   * mirror drew the full surface, as before). Shared by both present paths. */
  static void wide_blit_center(GLuint wide_fbo, int base_x, int disp_y, int disp_h) {
@@ -12857,7 +12976,7 @@ index d0ccc3d5..fd947f04 100644
      /* Copy the canonical framebuffer column into the wide surface CENTRE over the
       * FULL VRAM height, not just the current display band [disp_y, disp_y+disp_h].
       * The wide surface holds BOTH vertical double-buffer bands (Ape flips
-@@ -4279,16 +10712,22 @@ static void wide_blit_center(GLuint wide_fbo, int base_x, int disp_y, int disp_h
+@@ -4279,16 +10777,22 @@ static void wide_blit_center(GLuint wide_fbo, int base_x, int disp_y, int disp_h
       * column makes the wide CENTRE bit-identical to what the full mirror would
       * have drawn there for every band, so nothing the present reads is ever left
       * black. The margins (x outside the centre) are untouched. */
@@ -12889,7 +13008,7 @@ index d0ccc3d5..fd947f04 100644
  }
  
  /* GPU-direct native-wide present: blit the displayed buffer's wide FBO straight
-@@ -4315,7 +10754,8 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
+@@ -4315,7 +10819,8 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
          !present_dirty_test(0, disp_y, VRAM_W - 1, disp_y + disp_h - 1) &&
          !host_osd_needs_present() &&
          !psx_present_vsync_owns_cadence() &&
@@ -12899,7 +13018,7 @@ index d0ccc3d5..fd947f04 100644
          s_probe_skip++;
          gl_perf_present_enter();
          gl_perf_present_exit(1);
-@@ -4327,11 +10767,38 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
+@@ -4327,11 +10832,38 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
      letterbox_rect(ww, wh, &lx, &ly, &lw, &lh);
      wide_blit_center(fbo, disp_x, disp_y, disp_h);   /* fast-path: authoritative centre */
  
@@ -12941,7 +13060,7 @@ index d0ccc3d5..fd947f04 100644
      }
      int interp_pair = interp_capture(fbo, 0, disp_y, g_wide_w, disp_h,
                                       linear, 0, GL_PRES_WIDE);
-@@ -4390,6 +10857,555 @@ static const GpuRenderBackend GL_BACKEND = {
+@@ -4390,6 +10922,555 @@ static const GpuRenderBackend GL_BACKEND = {
      .wide_clear_margins = glb_wide_clear_margins,
      .render_wide_display = glb_render_wide_display,
      .wide_dump_full = glb_wide_dump_full,

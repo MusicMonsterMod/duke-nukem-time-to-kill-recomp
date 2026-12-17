@@ -209,6 +209,9 @@ uint16_t input_last_pad();
 // D19O: our menu's keys while the game reads no pad (a demo scene's blocking
 // load behind the title menu).
 void input_menu_poll();
+// D18F: called for every key, button or click that skips a movie or a card,
+// and with whether one is held each input frame (note 657).
+void input_set_skip_handlers(void (*press)(),void (*held)(bool));
 // D19Z3: the menu cursor's place (window fractions) and left button, when the
 // game draws it (a pointer menu is up, uncaptured, the pointer armed); ours:
 // one of our pages has the keys (not PRESS START or the intro).

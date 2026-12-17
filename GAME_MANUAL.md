@@ -18,7 +18,7 @@ Then open a terminal in this folder and run:
 python3 recomp/tools/local/run.py
 ```
 
-Click the game window to give it keyboard focus. Press **Enter** to skip the intro. Use the arrow keys in menus, **Enter** (or **X**) to confirm and **Escape** to go back (Modernized; see [menu keys](#menu-keys-modernized)). Choose a new game to start Duke's campaign.
+Click the game window to give it keyboard focus. Press **Enter** or **Escape** to skip the intro. Use the arrow keys in menus, **Enter** (or **X**) to confirm and **Escape** to go back (Modernized; see [menu keys](#menu-keys-modernized)). Choose a new game to start Duke's campaign.
 
 If the executable is missing, follow [build and run](documentation/04-build-and-run.md). If the prepared disc is missing, the launcher searches `game/` for a known USA dump and copies it into ignored `recomp/disc/`. Original files are never overwritten.
 
@@ -320,6 +320,61 @@ and Vanilla are unchanged.
 
 The ending movies after the last boss (and the credits) skip with **Enter**,
 a click or **Escape** (Modernized, D22M).
+
+### Movies and pictures (Modernized, D18F)
+
+In Modernized the recomp plays every movie and full-screen picture itself
+instead of the PlayStation's movie player: the intro, the GT Interactive,
+3D Realms and n-Space logos, the copyright screen, the picture shown when you
+quit to the menu or the game ends (one of seven, never the same twice in a
+row), and the ending (the victory movie, the extra movie on the hardest
+difficulty and the credits). They look and sound as on the disc, with a few
+changes:
+
+- **Enter, Escape, Space, a click or the pad's Start, Cross or Circle skips
+  at once.** Each press skips one movie; the copyright screen goes on the
+  first press instead of after two seconds. Pressing Escape repeatedly from
+  launch reaches the main menu in about 13 seconds, most of which is the
+  title's own loading.
+- The intro, the victory movie and the hardest difficulty's extra movie are
+  wide cinema frames (8:3, about 2.67:1), fitted to the window with bars
+  above and below. The PlayStation shows the intro the same way; it
+  stretched the other two to 4:3. The logos and the credits keep the 4:3
+  picture.
+- Every movie is shown in full color. The PlayStation showed some of them
+  with fewer colors.
+- Movies and the copyright screen fade in from black and out to black. After
+  the copyright screen, the screen stays black until the loading screen is
+  ready and then fades it in once. The
+  quit-to-menu picture fades in; Enter, Escape or a click leaves it after half
+  a second, without waiting for CONTINUE.
+- **Your own movies and pictures:** put a file named after the original in a
+  `media` folder next to the game (or set `DNTTK_MEDIA_DIR` to another folder)
+  and it plays instead. Movies are MPEG-1 video with MP2 sound (`.mpg`).
+  Movies and pictures can be any size and are shown at their own shape,
+  as large as the window allows (a 16:9 movie fills a 16:9 window). The names
+  are `INTRO`, `GTLOGO`, `3DRLOGO`, `LOGO`, `VICTRY`, `KILT`, `CREDIT` and
+  `RTOPEN` for movies, and `COPY` and `FAIL00` to `FAIL06` for pictures. For
+  example, `ffmpeg -i mine.mp4 -c:v mpeg1video -q:v 2 -c:a mp2 -b:a 192k
+  -ar 44100 media/INTRO.mpg`.
+- `DNTTK_MOVIES=original` plays them the PlayStation way for one launch.
+  Vanilla always does.
+- **Watching a movie from the console:** `movies` lists the eight movies
+  with their length, shape and where the game plays them. `movie VICTRY`
+  plays one over everything at the title or with the game paused (Escape),
+  with the game's sound muted; Enter, Escape, Space or a click ends it, and
+  the menu underneath does not see that key. A shape after the name
+  (`movie VICTRY 2.35`, `8:3`, `2.39:1`, `16:9`, `4:3`) also sets that
+  movie's shape for the rest of the session, wherever the game plays it, so
+  you can compare.
+- **Pictures from the console:** `pictures` lists the copyright screen
+  (`COPY`) and the seven game over pictures (`FAIL00` to `FAIL06`).
+  `picture FAIL03` shows one the same way, at the title or paused, until
+  Enter, Escape, Space or a click (yours, if you put one in the `media`
+  folder).
+- After every movie the screen stays black until the next movie or the
+  loading screen, which then fades in once (from the copyright screen and
+  from the end of the credits alike).
 
 Loading screens (the spinning radiation logo) are smooth as well: above 60 the
 logo turns evenly at your frame rate instead of stepping 10 times a second
@@ -2696,8 +2751,10 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
   settings kept on it (gore, status bars, game speed) still load. Vanilla
   shows the original checks.
 - **Escape never quits.** Inside sub-screens and prompts Escape goes back one
-  level. Escape on the main menu and PRESS START does nothing (QUIT GAME is
-  on the main menu list).
+  level. Escape on the main menu does nothing (QUIT GAME is on the main menu
+  list). On PRESS START, Escape opens the main menu as Enter does, so pressing
+  Escape repeatedly from launch skips the movies and the copyright screen and
+  stops on the main menu (D18F).
 - These lists free the mouse and work the same with modern controls captured,
   released for a menu or set to the original camera. Gameplay recaptures the
   mouse after RESUME or CONTINUE.

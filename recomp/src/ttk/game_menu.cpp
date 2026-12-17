@@ -61,6 +61,7 @@
 // the pad, and its text is hidden); CONFIRM hands it the result its own Cross
 // gives (documentation/179-d20b-statistics-screen.md).
 #include "game_menu.h"
+#include "movie_player.h"   // D18F
 #include "menu_latency.h"
 #include "menu_click.h"
 #include "spu.h"
@@ -830,6 +831,10 @@ bool stats_open=false, stats_continue=false, stats_after_load=false;
 // CONTINUE waits for the next flip.
 bool over_open=false, over_continue=false;
 int over_wait=0;
+// D18F: Enter, Escape or a click leaves the game over card before its
+// CONTINUE shows (the original waits 300 fields), once half a second of it
+// has passed (note 657).
+constexpr int over_early=300-30;
 uint64_t over_entries=0, over_continues=0;   // diagnostic
 // D20D: the best time for this level and difficulty (ms, 0 = none) and
 // whether this level just set it.
@@ -2214,7 +2219,7 @@ void confirm() {
     case Page::Load: if(loadable(cursor)) {page=Page::LoadAsk;load_note.clear();sound(0);} return;
     case Page::LoadAsk: load_now();return;
     case Page::Stats: stats_choose();return;
-    case Page::GameOver: if(over_wait<=0) over_continue=true;return; // D19Z12
+    case Page::GameOver: if(over_wait<=over_early) over_continue=true;return; // D19Z12; D18F: early
     case Page::Save: save_confirm();return;
     case Page::SaveAsk: if(save_choice==0) save_now(); else {page=Page::Save;sound(1);} return;
     case Page::DeleteAsk: if(delete_choice==0) delete_now(); else {page=delete_from;sound(1);} return;
@@ -2241,7 +2246,7 @@ void back(uint16_t mode) {
     case Page::Load: load_back();return;
     case Page::LoadAsk: page=Page::Load;sound(1);return;
     case Page::Stats: return; // as the original: only CONTINUE leaves
-    case Page::GameOver: return; // D19Z12: as the original (Triangle does nothing)
+    case Page::GameOver: if(over_wait<=over_early) over_continue=true;return; // D18F: Escape leaves the card too
     case Page::Save:
         thumb_hide();load_note.clear();
         if(stats_open) {page=Page::Stats;cursor=1;sound(0);return;} // D20B; D20F: on SAVE GAME
@@ -2688,6 +2693,7 @@ uint64_t drops=0; int drop_why=0; uint16_t drop_state=0, drop_sub=0;   // diagno
 uint64_t tap_drops=0; int tap_drop_why=0, tap_drop_page=0; uint16_t tap_drop_state=0, tap_drop_sub=0, tap_drop_mode=0;   // D19B diagnostic
 bool game_menu_input(const MenuKeys& keys) {
     if(!enabled()) return false;
+    if(media::movie_preview_on()) return true;   // D18F: a console preview holds the menu's keys
     std::lock_guard<std::recursive_mutex> lock(mutex);
     savestate_check();
     // Taps that arrive while the menu cannot act yet wait for the next read.
@@ -4708,7 +4714,10 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
         // D20L: PRESS START's Start / Cross (Enter, a click, the pad): the
         // original's sound 0 and state 6, our main menu (title_enter does
         // state 6's work). Only once the prompt can show (press_ready).
-        if((cmd!=Cmd::Confirm && cmd!=Cmd::Pick) || !press_ready()) return -1;
+        // D18F: Escape too, as Duke 3D's title opens its menu on Escape:
+        // Escape pressed through the movies arrives at the main menu, where
+        // it does nothing (note 657).
+        if((cmd!=Cmd::Confirm && cmd!=Cmd::Pick && cmd!=Cmd::Back) || !press_ready()) return -1;
         if(cmd==Cmd::Pick) return -1;   // the pointer's row; its click confirms
         enter_main();press_left_field=s_frame_count;
         return 0;
@@ -6168,12 +6177,20 @@ void over_flip(CPUState* cpu) {
     if(page!=Page::GameOver) return;
     busy=true;
     {
-        Guest g(cpu);
+        // D18F: over our own card (movie_player) the prompt is on the menu
+        // layer, as the other pages; the picture under it is not the card.
+        const bool layer=ttk::media::movie_card_up();
         const Geometry geo=read_geometry();
-        hot_begin();
-        if(over_wait<=0) g.prompt_id(icon_cross,0,-geo.y0-(geo.h>>4)-19,text_continue_id);
-        hot_end(geo.x0,geo.y0,geo.w,geo.h);
-        if(over_band_ok) g.vram_load(over_band,over_band_x,over_band_y,band_w,band_h); // linked after: loaded before
+        LayerCapture cap;
+        if(layer) cap.begin();
+        {
+            Guest g(cpu);
+            hot_begin();
+            if(over_wait<=0) g.prompt_id(icon_cross,0,-geo.y0-(geo.h>>4)-19,text_continue_id);
+            hot_end(geo.x0,geo.y0,geo.w,geo.h);
+            if(over_band_ok && !layer) g.vram_load(over_band,over_band_x,over_band_y,band_w,band_h); // linked after: loaded before
+        }
+        if(layer) layer_after_draw(cpu,geo,cap);
     }
     busy=false;
     ++draws;
@@ -6689,6 +6706,7 @@ extern "C" int ttk_menu_cursor_image(const uint32_t** pixels,int* width,int* hei
     using namespace ttk;
     float x=0,y=0;bool held=false,ours=false;
     if(!pixels || !width || !height || !hot_x || !hot_y || !fx || !fy || !input_menu_cursor(x,y,held,ours)) return 0;
+    if(media::movie_preview_on()) return 0;   // D18F
     const bool hover=ours && pointer_active && hover_kind>=0 && layout_current();
     *pixels=held ? k_cursor_press : hover ? k_cursor_hover : k_cursor_normal;
     *width=k_cursor_w;*height=k_cursor_h;*hot_x=k_cursor_hot_x;*hot_y=k_cursor_hot_y;*fx=x;*fy=y;

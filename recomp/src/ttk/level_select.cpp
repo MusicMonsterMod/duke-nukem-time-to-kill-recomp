@@ -23,6 +23,7 @@
 #include "code_identity.h"
 #include "pc_input.h"
 #include "console_syntax.h"
+#include "movie_player.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -390,6 +391,7 @@ bool level_console_command(const char* line, void (*say)(const char*), bool& clo
     if(redraw_only_console_command(line,say,close))return true;
     if(renderer_console_command(line,say,close))return true;
     if(flash_console_command(line,say,close))return true;
+    if(media::movie_console_command(line,say,close))return true; // D18F
     // D20: EDuke32's quicksave / quickload, the F6 / F9 keys' own action.
     if(!std::strcmp(line,"quicksave") || !std::strcmp(line,"quickload")) {
         const bool save=line[5]=='s';

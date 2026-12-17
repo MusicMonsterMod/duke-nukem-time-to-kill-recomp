@@ -135,7 +135,8 @@ add_custom_target(ttk-math-shard ALL
 add_dependencies(ttk-math-shard psx-runtime)
 
 # D04 PC action input; framework seams are retained in patches/.
-target_sources(psx-runtime PRIVATE src/ttk/pc_input.cpp src/ttk/modern_controls.cpp src/ttk/weapon_aim.cpp src/ttk/near_clip.cpp src/ttk/sky_widescreen.cpp src/ttk/sky_borrow.cpp src/ttk/gas_widescreen.cpp src/ttk/frame_replay.cpp src/ttk/loading_logo.cpp src/ttk/native_pose.cpp src/ttk/screen_flash.cpp src/ttk/frontend_input.cpp src/ttk/level_select.cpp src/ttk/game_menu.cpp src/ttk/menu_click.cpp src/ttk/menu_latency.cpp src/ttk/live_env.cpp src/ttk/anim_override.cpp src/ttk/loading_widescreen.cpp src/ttk/water_pocket.cpp src/ttk/security_monitor.cpp src/ttk/prop_lights.cpp src/ttk/lamp_bake.cpp src/ttk/lamp_bake_map.cpp)
+target_sources(psx-runtime PRIVATE src/ttk/pc_input.cpp src/ttk/modern_controls.cpp src/ttk/weapon_aim.cpp src/ttk/near_clip.cpp src/ttk/sky_widescreen.cpp src/ttk/sky_borrow.cpp src/ttk/gas_widescreen.cpp src/ttk/frame_replay.cpp src/ttk/loading_logo.cpp src/ttk/native_pose.cpp src/ttk/screen_flash.cpp src/ttk/frontend_input.cpp src/ttk/level_select.cpp src/ttk/game_menu.cpp src/ttk/menu_click.cpp src/ttk/menu_latency.cpp src/ttk/live_env.cpp src/ttk/anim_override.cpp src/ttk/loading_widescreen.cpp src/ttk/water_pocket.cpp src/ttk/security_monitor.cpp src/ttk/prop_lights.cpp src/ttk/lamp_bake.cpp src/ttk/lamp_bake_map.cpp
+    src/ttk/movie_player.cpp src/ttk/movie_codec.cpp src/ttk/movie_str.cpp src/ttk/pl_mpeg_impl.c)   # D18F
 # D41D: level light files are edited in the source tree in a dev build.
 target_compile_definitions(psx-runtime PRIVATE TTK_LIGHTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/lights")
 target_compile_definitions(psx-runtime PRIVATE TTK_ATLAS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/atlas")   # D61 goto landmarks
@@ -406,6 +407,13 @@ target_compile_definitions(ttk-audio-test PRIVATE PSX_SDL3=1)
 target_link_libraries(ttk-audio-test PRIVATE SDL3::SDL3)
 add_dependencies(ttk-audio-test ttk-night-vision-asset)
 endif()
+
+# D18F: the recomp's own movie decoder over the owned disc (developer tool,
+# tools/local/movie_lab.py; note 657). Output is retail-derived and stays local.
+add_executable(ttk-movie-dump EXCLUDE_FROM_ALL tools/local/movie_dump.cpp src/ttk/movie_codec.cpp src/ttk/movie_str.cpp
+    ${PSXRECOMP_ROOT}/runtime/src/psx_sha256.c)
+target_include_directories(ttk-movie-dump PRIVATE src/ttk ${PSXRECOMP_ROOT}/runtime/src ${PSXRECOMP_ROOT}/runtime/include)
+target_compile_features(ttk-movie-dump PRIVATE cxx_std_17)
 
 if(TARGET SDL3::SDL3)
 add_executable(ttk-music-test EXCLUDE_FROM_ALL tests/local/concurrent_music_native.cpp

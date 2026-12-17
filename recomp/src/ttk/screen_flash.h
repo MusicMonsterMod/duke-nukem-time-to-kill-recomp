@@ -233,6 +233,12 @@ void screen_fade_cut(const char* why);
 // 2 black, 3 in.
 void screen_fade_cut_live(const char* why);   // the picture keeps moving as it darkens (the title's vistas)
 void screen_fade_ready();
+// D18F: the startup movies have ended in black: hold it (the title's own
+// frames under it unseen) until the loading screen's first image, then fade
+// up; at most 6 s.
+void screen_fade_startup_black();
+// Our own movie or card is shown: the black hold ends (it fades itself in).
+void screen_fade_startup_cancel();
 int screen_fade_phase();
 // Present thread: the held picture (psx_mod_set_present_hold) and the fade's
 // black (the present tint).

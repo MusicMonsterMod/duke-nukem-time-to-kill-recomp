@@ -285,8 +285,12 @@ Work log 2026-12-16 (playtest follow-ups):
   their layout was already there, so the pack is unchanged in content.
 ### D18F - Recomp-owned FMV playback and replacement/mod foundation
 
-**Status: Todo. Backlog only; not selected for implementation. Dependency: D18
-reliability evidence and outstanding playback acceptance. Requested 2026-10-27.**
+**Status: Done, user-accepted 2026-12-17. Dependency: D18. Requested 2026-10-27;
+selected 2026-12-16 with a wider scope: own the whole stack of movies and
+full-screen pictures (the intro and logos, the copyright card, the
+quit-to-menu and game over cards, the ending), off the emulated CPU, with
+replacement slots, skippable at once. Note
+[657](../documentation/657-d18f-owned-movies-and-cards.md).**
 
 Give the recomp ownership of FMV playback, following the project's existing
 custom texture, model and sprite asset paths. Preserve the original movies as
@@ -348,6 +352,55 @@ No implementation, build or game launch authorized by this backlog intake.
 Note, 2026-12-13 (D20L playtest): a brief glitch shows on screen just before
 the ending movie (after MOLOCH THE GATEKEEPER) starts, likely the movie's
 load; the owned playback should cut cleanly from the level end into it.
+
+Work log 2026-12-17 (Needs playtest): the recomp now plays every movie and
+full-screen picture itself in Modernized (note 657).
+
+- Sweep: the movie player `0x800aaea8` is called only by its eight wrappers;
+  they are called only by the startup, the ending and the game over screen's
+  replay selector (set by the four movie pad cheats); the still decoder
+  `0x800aac58` only by the copyright card and the game over card. A scan of
+  every disc sector found no other caller.
+- Decoder: the recomp's own MDEC bitstream decoder and STR demultiplexer
+  (`movie_codec.cpp`, `movie_str.cpp`); all 10,776 frames of the eight clips
+  and the nine stills decode. Against grabs of the game's own player, 272 of
+  350 grabs match a decoded picture bit for bit: every movie and copyright
+  card grab (the rest are the title screens).
+- Player: native entries for the movie player, the copyright card and the game
+  over card decode, time (the original's sector clock), mix (XA through the
+  host mix) and draw (a presenter layer under the menu layer) on the host; the
+  emulated MDEC is never used (0 decodes). Fades; one press of Enter, Escape,
+  Space, a click or the pad's Start/Cross/Circle skips a clip; the copyright
+  card goes on the first press. The INTRO is shown at 16:9 fitted to the window
+  (follow-up: it had filled the 4:3 picture; the original shows it at half
+  height in a 480-line mode); replacements at their own shape; from the copyright card into the first
+  loading screen one fade through black (the title's own first frames, which
+  popped in at full brightness, stay unseen), the same after every movie
+  (CREDIT); console `movies` and `movie NAME [16:9|4:3]` for the per-clip
+  shape review: INTRO, VICTRY and KILT are wide cinema frames, 8:3 by
+  the original's INTRO band and VICTRY's round headlight (2.57:1 measured);
+  CREDIT 4:3; all clips in 24-bit color. Console `pictures` and
+  `picture NAME` show COPY and the game over cards the same way.
+- Our game over page draws CONTINUE over our card (menu layer) and leaves on
+  Enter, Escape or a click after half a second. Escape on PRESS START opens the
+  main menu, so a repeated Escape from launch stops there.
+- Replacements: `media/<NAME>.mpg` (MPEG-1/MP2, pl_mpeg, MIT, vendored) and
+  `<NAME>.png`; `DNTTK_MOVIES=original` keeps the game's player. Savestates
+  in a movie resume it.
+- Lab: `tools/local/movie_lab.py` (decode, original, compare, survey, card,
+  ending, resume); native test `ttk-media-test` (portable, CI).
+
+Evidence (offscreen, desktop; note 657 has the list): no-key startup clip
+lengths within the half-second sampling of the original's, the title page at
+187.4 s (original 187.9); Escape pressed repeatedly reaches the main menu at
+12.6-14.4 s (the game's own player 17.3 s; before, Escape stopped at PRESS
+ENTER); the game over card, the full
+hardest-difficulty ending (VICTRY, KILT, CREDIT to their ends), the KILT cheat
+replay, a savestate in the INTRO, the replacement and broken-file fallback
+runs, and Vanilla all pass with 0 emulated MDEC decodes in the owned runs.
+Fixed in the runs: the read-ahead ran into the next disc file (LOGOB) after
+LOGO. Remaining: listening and watching on the real display and audio device
+(Needs playtest); a Modernized movie savestate is not loadable in Vanilla.
 ### D22 — Campaign fidelity and overlay coverage
 
 Maintain a level-by-level matrix for loading, progression items, enemies, weapons, bosses, saves, movies and end-game flow. Investigate missing native coverage according to observed correctness/performance needs. Treat extra game modes as explicit test scope, not implicitly supported features.

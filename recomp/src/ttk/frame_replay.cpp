@@ -20,6 +20,7 @@
 // rate: auto (every display refresh up to 240, evenly divided above), display (the monitor's refresh), 30, 60 (the original presentation,
 // no replays), 120, 144, 165, 180, 240 or unlimited. Vanilla always runs 60.
 // DNTTK_FRAME_INTERP=off disables the redraws (developer, documentation/80).
+#include "movie_player.h"
 #include "cpu_state.h"
 #include "ttk_register.h"
 #include "mod_plugins.h"
@@ -3098,6 +3099,7 @@ void activate() {
     modernized_session=true;
     record_normalise_equivalence();
     loading_logo_activate();  // D17U2: the loading logo's native entry
+    ttk::media::movie_player_activate();   // D18F: the recomp's own movies and cards
     native_pose_activate();   // D17BF10: after the equivalence its 0x800B3D9C check needs
     native_hit_activate();    // D17BF12: after the pose, which it calls directly
     native_draw_activate();   // D17BF8A: after the hit test, whose leaves it reuses
@@ -3294,6 +3296,7 @@ void composition_entry(CPUState* cpu,uint32_t address) {
     // D19: our OPTIONS screens are drawn first, so this image's capture has them.
     if(!psx_mod_replay_active() && address==composition) game_menu_frame(cpu);
     if(!psx_mod_replay_active() && address==composition) screen_fade_composition(psx_mod_read_half(0x800bcbb0));   // D17U1
+    if(!psx_mod_replay_active() && address==composition) media::movie_preview_tick();   // D18F: the console's movie
     if(!psx_mod_replay_active() && address==composition) live_vista_begin(cpu);   // D20L, after vista_draw
     static const bool ws_vouch=[]{const char* t=std::getenv("DNTTK_WS_VOUCH");return !t || std::strcmp(t,"0");}();   // developer A/B
     // D20L (second playtest): one-player gameplay is a 3D world, whatever the

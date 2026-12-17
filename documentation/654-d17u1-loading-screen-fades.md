@@ -100,5 +100,7 @@ The trace shows one cut and one fade-in per path; loading time is unchanged
   reached offscreen (the lab's test hit did not kill Duke); they use the same
   cut call as pause RESTART LEVEL.
 - The intro's other cuts (orange title -> bare backdrop -> red title) are
-  not loading screens and are left to the intro sequence review.
+  not loading screens and are left to the intro sequence review. D18F now
+  keeps them unseen: black from the copyright card until the loading screen
+  fades up ([note 657](657-d18f-owned-movies-and-cards.md)).
 - Judged offscreen only; the user judges the feel on their display.

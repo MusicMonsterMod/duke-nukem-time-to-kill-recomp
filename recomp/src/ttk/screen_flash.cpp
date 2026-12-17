@@ -207,8 +207,16 @@ std::atomic<int> sf_held{-1},sf_image{0},sf_mode{0},sf_other{1};
 std::atomic<bool> sf_under{false},sf_live{false};
 std::atomic<uint64_t> sf_under_fades{0};
 std::atomic<uint64_t> sf_cuts{0},sf_held_cuts{0},sf_ins{0},sf_timeouts{0};
+// D18F: the black after the startup movies waits for the loading screen
+// itself (the title's own frames before it are not shown), for longer.
+std::atomic<bool> sf_loading_only{false};
+std::atomic<double> sf_black_limit{1500},sf_image_ms{0};
+// Its first frames come in the fallback layout before the wide one: the
+// fade-up starts once the loading screen has shown this long.
+constexpr double sf_startup_settle_ms=250;
+std::atomic<uint64_t> sf_startup_blacks{0};
 const char* sf_why="none";
-constexpr double sf_black_max=1500,sf_loading_gap=500;
+constexpr double sf_black_max=1500,sf_loading_gap=500,sf_startup_black_max=6000;
 // Present thread only.
 bool sf_kept=false;unsigned sf_mode_prev=0xffffu;
 uint64_t sf_keeps=0;
@@ -221,8 +229,15 @@ double sf_weight(double t) {
     const double out_end=c+screen_fade_out_ms;
     double in=sf_in.load();
     if(in<=0 && t>=out_end) {
-        const bool late=t>=out_end+sf_black_max;
-        if(sf_image.load() || late) {in=t;sf_in.store(t);++sf_ins;if(late)++sf_timeouts;
+        const bool late=t>=out_end+sf_black_limit.load();
+        bool image=sf_image.load()!=0;
+        if(image && sf_loading_only.load()) {
+            double i0=sf_image_ms.load();
+            if(i0<=0) {i0=t;sf_image_ms.store(t);}
+            image=t>=i0+sf_startup_settle_ms;
+        }
+        if(image || late) {in=t;sf_in.store(t);++sf_ins;if(late)++sf_timeouts;
+            sf_loading_only.store(false);
             if(sf_trace()) std::fprintf(stderr,"[TTK fade] in at %.1f (%s)\n",t,late?"timeout":"image");}
     }
     if(in>0) {
@@ -245,6 +260,7 @@ void sf_start(const char* why,bool image,unsigned mode,bool live=false) {
     const double t=now_ms();
     if(sf_dark()) {if(image)sf_image.store(1);return;}
     {const bool under=mode==0 && sf_title_under();sf_under.store(under);sf_live.store(live && under);if(under)++sf_under_fades;}
+    sf_loading_only.store(false);sf_black_limit.store(sf_black_max);
     sf_from.store(sf_weight(t));sf_held.store(-1);sf_image.store(image?1:0);sf_mode.store((int)mode);
     sf_in.store(0);sf_cut.store(t);sf_why=why;++sf_cuts;
     if(sf_trace()) std::fprintf(stderr,"[TTK fade] cut %s at %.1f (mode %u, from %.2f)\n",why,t,mode,sf_from.load());
@@ -267,7 +283,19 @@ void screen_fade_composition(unsigned mode) {
     // Out of a loading screen into the title's screens (the intro's demo):
     // a level after a loading screen keeps its cut.
     if(mode==0 && t-sf_loading.load()<sf_loading_gap*0.5 && !sf_dark()) {sf_loading.store(0);sf_start("out",true,mode);return;}
-    if(sf_dark() && (int)mode!=sf_mode.load()) sf_image.store(1);
+    if(sf_dark() && (int)mode!=sf_mode.load() && !sf_loading_only.load()) sf_image.store(1);
+}
+void screen_fade_startup_black() {
+    if(!sf_on()) return;
+    const double t=now_ms();
+    // Already black (the movies faded out): hold it, nothing kept, until the
+    // loading screen's first image fades up.
+    sf_under.store(false);sf_live.store(false);
+    sf_loading_only.store(true);sf_black_limit.store(sf_startup_black_max);
+    sf_from.store(1);sf_held.store(0);sf_image.store(0);sf_mode.store((int)psx_mod_read_half(game_mode));
+    sf_other.store(1);sf_loading.store(0);sf_image_ms.store(0);
+    sf_in.store(0);sf_cut.store(t-screen_fade_out_ms);sf_why="startup";++sf_cuts;++sf_startup_blacks;
+    if(sf_trace()) std::fprintf(stderr,"[TTK fade] startup black at %.1f\n",t);
 }
 void screen_fade_cut(const char* why) {
     if(sf_on()) sf_start(why,false,psx_mod_read_half(game_mode));
@@ -275,8 +303,13 @@ void screen_fade_cut(const char* why) {
 void screen_fade_cut_live(const char* why) {
     if(sf_on()) sf_start(why,false,psx_mod_read_half(game_mode),true);
 }
+void screen_fade_startup_cancel() {
+    if(!sf_loading_only.load() || !sf_dark()) return;
+    sf_loading_only.store(false);sf_cut.store(0);sf_in.store(0);
+    if(sf_trace()) std::fprintf(stderr,"[TTK fade] startup black canceled: a movie\n");
+}
 void screen_fade_ready() {
-    if(sf_on() && sf_dark()) sf_image.store(1);
+    if(sf_on() && sf_dark() && !sf_loading_only.load()) sf_image.store(1);
 }
 int screen_fade_phase() {
     const double c=sf_cut.load();
@@ -361,11 +394,11 @@ void screen_fade_title_hold(bool on,bool loading) {
     sf_title_hold.store(on,std::memory_order_relaxed);
 }
 const char* screen_fade_json() {
-    static char text[320];
+    static char text[360];
     const char* phase=sf_cut.load()<=0?"idle":sf_in.load()>0?"in":now_ms()<sf_cut.load()+screen_fade_out_ms?"out":"black";
-    std::snprintf(text,sizeof text,"{\"phase\":\"%s\",\"last\":\"%s\",\"cuts\":%llu,\"held\":%llu,\"fade_ins\":%llu,\"timeouts\":%llu,\"keeps\":%llu,\"title_holds\":%llu,\"title_held_presents\":%llu,\"blank_presents\":%llu}",
+    std::snprintf(text,sizeof text,"{\"phase\":\"%s\",\"last\":\"%s\",\"cuts\":%llu,\"held\":%llu,\"fade_ins\":%llu,\"timeouts\":%llu,\"keeps\":%llu,\"title_holds\":%llu,\"title_held_presents\":%llu,\"blank_presents\":%llu,\"startup_blacks\":%llu}",
         phase,sf_why,(unsigned long long)sf_cuts.load(),(unsigned long long)sf_held_cuts.load(),(unsigned long long)sf_ins.load(),
-        (unsigned long long)sf_timeouts.load(),(unsigned long long)sf_keeps,(unsigned long long)sf_title_holds.load(),(unsigned long long)sf_title_held_presents.load(),(unsigned long long)sf_blank_presents.load());
+        (unsigned long long)sf_timeouts.load(),(unsigned long long)sf_keeps,(unsigned long long)sf_title_holds.load(),(unsigned long long)sf_title_held_presents.load(),(unsigned long long)sf_blank_presents.load(),(unsigned long long)sf_startup_blacks.load());
     return text;
 }
 bool teleport_flash_live(float rgbw[4]) {

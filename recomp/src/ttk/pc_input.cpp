@@ -898,6 +898,10 @@ static void pointer_event(const SDL_Event& e) {
     }
 }
 
+// D18F: the movie player's skip keys (movie_player.cpp registers them).
+static void (*skip_press_fn)()=nullptr;
+static void (*skip_held_fn)(bool)=nullptr;
+void input_set_skip_handlers(void (*press)(),void (*held)(bool)) {skip_press_fn=press;skip_held_fn=held;}
 void input_event(const SDL_Event& e) {
     if (!window) return;
     event_thread.store(this_thread(),std::memory_order_relaxed); // D19Z7
@@ -925,6 +929,20 @@ void input_event(const SDL_Event& e) {
     }
 #endif
     if (e.type == SDL_QUIT) { input_release(); return; }
+    // D18F: a key, button or click that skips a movie or a card (note 657).
+#if defined(PSX_SDL3)
+    if((e.type==SDL_EVENT_KEY_DOWN && !e.key.repeat && (e.key.scancode==SDL_SCANCODE_ESCAPE || e.key.scancode==SDL_SCANCODE_RETURN
+        || e.key.scancode==SDL_SCANCODE_KP_ENTER || e.key.scancode==SDL_SCANCODE_SPACE))
+       || e.type==SDL_EVENT_MOUSE_BUTTON_DOWN
+       || (e.type==SDL_EVENT_GAMEPAD_BUTTON_DOWN && (e.gbutton.button==SDL_GAMEPAD_BUTTON_START || e.gbutton.button==SDL_GAMEPAD_BUTTON_SOUTH
+        || e.gbutton.button==SDL_GAMEPAD_BUTTON_EAST))) {if(skip_press_fn) skip_press_fn();}
+#else
+    if((e.type==SDL_KEYDOWN && !e.key.repeat && (e.key.keysym.scancode==SDL_SCANCODE_ESCAPE || e.key.keysym.scancode==SDL_SCANCODE_RETURN
+        || e.key.keysym.scancode==SDL_SCANCODE_KP_ENTER || e.key.keysym.scancode==SDL_SCANCODE_SPACE))
+       || e.type==SDL_MOUSEBUTTONDOWN
+       || (e.type==SDL_CONTROLLERBUTTONDOWN && (e.cbutton.button==SDL_CONTROLLER_BUTTON_START || e.cbutton.button==SDL_CONTROLLER_BUTTON_A
+        || e.cbutton.button==SDL_CONTROLLER_BUTTON_B))) {if(skip_press_fn) skip_press_fn();}
+#endif
     // SDL can deliver the owned key release after focus has been lost.
     if(e.type==SDL_KEYUP && e.key.windowID==SDL_GetWindowID(window)) {
 #if defined(PSX_SDL3)
@@ -1845,6 +1863,9 @@ void input_frame() {
         std::lock_guard<std::mutex> l(automap_scroll_lock);automap_scroll_now={};automap_turn_counts=0;
     }
     dx = dy = 0;
+    // D18F: held skip keys (DNTTK_TEST_INPUT sets them without events).
+    if(skip_held_fn) skip_held_fn(keys[SDL_SCANCODE_ESCAPE] || keys[SDL_SCANCODE_RETURN] || keys[SDL_SCANCODE_KP_ENTER]
+                                || keys[SDL_SCANCODE_SPACE] || mouse[1]);
 }
 double input_clock_ms() {
     return (double)SDL_GetPerformanceCounter()*1000.0/(double)SDL_GetPerformanceFrequency();

@@ -24,7 +24,9 @@
   (malloc) at the tenth minute of the memory log while paused, and the
   first second after resuming ran at 14-17 game updates a second with one
   audio underrun. Seen once on 2026-12-16 before the movie work; short
-  pauses and movie previews in the lab resumed cleanly. Owner not found.
+  pauses and movie previews in the lab resumed cleanly. Owner not found;
+  filed as D23BD, then canceled the same day (not reproduced; no action
+  needed). `run.py --trace-allocations` catches the owner if it recurs.
 
 ## 2026-12-16 - D19AM: vistas behind the title (Done)
 

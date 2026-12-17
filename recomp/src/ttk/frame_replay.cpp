@@ -40,6 +40,7 @@
 #include "psx_sdl.h"
 #include <algorithm>
 #include <atomic>
+#include <time.h>
 #include <chrono>
 #include <mutex>
 #include <cmath>
@@ -1136,8 +1137,18 @@ void memory_minute(unsigned minute) {
         }
         std::fclose(f);
         const struct mallinfo2 mi=mallinfo2();
-        std::fprintf(stderr,"[TTK memory] minute %u: rss %llu MB = static %llu, heap %llu (malloc allocated %zu), shared %llu, anon %llu, files %llu\n",
-            minute,kb[5]/1024,kb[0]/1024,kb[1]/1024,(mi.uordblks+mi.hblkhd)>>20,kb[2]/1024,kb[3]/1024,kb[4]/1024);
+        const size_t allocated=(mi.uordblks+mi.hblkhd)>>20;
+        // D23BD: the monotonic second (the clock of starvation_watchdog and
+        // of run.py --trace-allocations), and a note when malloc's total
+        // rose by over 256 MB in the minute.
+        struct timespec ts{}; clock_gettime(CLOCK_MONOTONIC,&ts);
+        std::fprintf(stderr,"[TTK memory] minute %u: rss %llu MB = static %llu, heap %llu (malloc allocated %zu), shared %llu, anon %llu, files %llu; at %lld\n",
+            minute,kb[5]/1024,kb[0]/1024,kb[1]/1024,allocated,kb[2]/1024,kb[3]/1024,kb[4]/1024,(long long)ts.tv_sec);
+        static std::atomic<size_t> last_allocated{0};
+        const size_t before=last_allocated.exchange(allocated);
+        if(before && allocated>before+256)
+            std::fprintf(stderr,"[TTK memory] malloc grew %zu MB in the minute before %lld (D23BD; run.py --trace-allocations names the owner)\n",
+                allocated-before,(long long)ts.tv_sec);
     }).detach();
 #endif
 }

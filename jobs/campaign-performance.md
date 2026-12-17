@@ -6118,6 +6118,80 @@ write audit of that routine alone, an exact port that bills only the damage
 loop would let the drawing run off the clock. Note
 [640](../documentation/640-d23az-struggle-points-review.md).
 
+### D23BD - Memory jumps mid-session and the slow second after a long pause
+
+**Status: Canceled (user decision 2026-12-17: no action needed). Dependencies: none.**
+
+Report (2026-12-17, paraphrased): after a long pause (movie previews in the
+console, the pause menu), the first second or two back in gameplay
+stuttered. Not reproduced in the user's later playtest, nor in offscreen
+lab runs at 180 Hz (60 s plain pause, KILT and INTRO previews: clean
+resumes).
+
+Research so far (desktop logs of 2026-12-16 and 2026-12-17, about five
+minutes; no code changed):
+
+- Resident memory jumps once per long session, in two sizes: about
+  420 MB (2026-12-16 18:38 and 22:53, 2026-12-17 20:24 and 20:44) or about
+  1.26 GB, three times that (2026-12-17 18:37, 18:49, 19:35). The jump is
+  malloc's (`[TTK memory]` "malloc allocated" rises by the same amount,
+  counted under anon), lands between minute 7 and minute 11 of the session
+  and is never given back.
+- It is not tied to the pause or to movies: it happened paused (twice,
+  with nothing else logged that minute), in gameplay, at the title (a
+  vista level load) and in a session from before the movie work.
+- Two of the jumps coincide with a slow second: on 2026-12-16 22:53 the
+  game ran at 42.8 updates a second with one audio underrun in gameplay;
+  on 2026-12-17 the resumes after the 10- and 19-minute pauses ran at
+  14-17 updates a second with one underrun, then recovered. Short pauses
+  resume cleanly (60 updates a second) in every session checked.
+- Paused, the 18:37 session logged about 110 `starvation_watchdog` lines
+  (the emulation thread away from the guest 1-3 s, counted as host work),
+  while the 19:35 session logged none; worth explaining.
+- The host was quiet: only the hourly Timeshift check (19:00, 20:00)
+  in the journal, nothing overlapping the resumes.
+
+Next steps: catch the allocation in the act (a malloc hook or `heaptrack`
+on a private run left about 11 minutes, or `gdb` with a breakpoint on
+large `malloc` sizes after minute 6), name its owner, then cap, reuse or
+free it; check whether the first presents after a long pause rebuild
+state (redraw-only workers re-engaging, a cache refilled) and smooth
+that. Keep it bounded: the goal is robustness (no unbounded growth, no
+slow second on resume), not a wider memory audit.
+
+Work log, 2026-12-17:
+
+- Lab runs (offscreen on the desktop GPU, private settings copy and empty
+  cards, an allocation shim preloaded): 13 minutes at the title through the
+  vista levels 0, 6, 2 and 10, and 16 minutes in a level (3 minutes of play,
+  then 12 paused, with movie previews). Malloc's total stayed flat in both;
+  no jump. The user did not reproduce it either.
+- What the large allocations are in steady state: `debug_server_init`
+  reserves about 410 MB of trace rings at start (calloc, untouched until
+  used: why "malloc allocated" sits near 980 MB while resident memory is
+  lower); lamp-bake blobs; and the NVIDIA driver's system-memory copy of
+  each texture created (blocks of the texture's size plus 23 bytes, called
+  from `make_tex` and the bake uploads). The width census in `gpu.c` is a
+  48 MB ring allocated once. None of these grows.
+- Ruled out: the 36000-frame histories (fixed rings, allocated once), any
+  ten-minute timer in our code, display blanking or DPMS (both off), VRAM
+  pressure (11 GB, about 1 GB used), host activity at the jump times
+  (journal quiet). The `starvation_watchdog` episodes ran from minute 5 to
+  the jump in one session only, so they are not the link. The slow second
+  after a long pause is on the present side (33 presents a second, ten over
+  20 ms, one audio underrun); offscreen, the 12-minute pause resumed
+  without it.
+- Left in place for a recurrence: `run.py --trace-allocations` (Linux,
+  developer; `recomp/tools/local/alloc_trace.c` preloaded, every block of
+  4 MiB or more and bursts over 64 MiB a second logged with call stacks to
+  `build-local/logs/alloc-*.log`, the game unchanged), summarized by
+  `recomp/tools/local/alloc_trace_report.py`, which names the game function
+  behind a driver allocation. The `[TTK memory]` minute line now carries
+  its monotonic second (`at <s>`, the trace's clock) and a separate line
+  when malloc's total rose by over 256 MB in the minute.
+
+Canceled on the user's decision: no action needed.
+
 ### D22P - GOLD AND GUNS skeleton key and the closed room in the lava hall (research)
 
 **Status: Done (user-accepted 2026-11-20; fixed by D08A48). Dependencies: -.** [Note 517](../documentation/517-d22p-gold-and-guns-skeleton-key.md).

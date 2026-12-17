@@ -103,6 +103,7 @@ def main(argv=None):
     p.add_argument('--world-renderer', choices=profiles.WORLD_RENDERERS, help='save Modernized renderer: polymorph (default; one geometry path, host world visibility, redraw-only frames at high refresh) or classic (the game\'s own drawing order and visibility); Vanilla always uses classic')
     p.add_argument('--draw-distance', choices=profiles.DRAW_DISTANCES, help='save Modernized draw distance: extended (default; maximum view limit, open sky over outdoor walls, distant enemies dormant until near or hurt, no distant black seams) or original; Vanilla always uses original')
     p.add_argument('--frame-rate', choices=profiles.FRAME_RATES, help="save Modernized frame rate, in new pictures a second: auto (your display's refresh, up to 240), display (the monitor's refresh), original (the original look, about 30), 30, 60, 120, 144, 165, 180, 240 (at most your display's refresh) or unlimited; game speed is unchanged, Vanilla always uses original")
+    p.add_argument('--trace-allocations', action='store_true', help='developer (Linux): log every large allocation with its call stack to build-local/logs/alloc-*.log (D23BD; summarize with alloc_trace_report.py)')
     p.add_argument('--no-session-log', action='store_true', help='do not mirror runtime stderr into build-local/logs/session-*.log')
     a = p.parse_args(argv)
     import disc_lab
@@ -427,6 +428,8 @@ def main(argv=None):
         # Player sessions: keep the runtime's always-on forensic rings (per-store
         # traces, per-frame full-VRAM readback) quiet; they cost emulation time.
         env.setdefault('PSX_FORENSICS', '0')
+    if a.trace_allocations:
+        trace_allocations(env)
     if a.no_session_log:
         status = subprocess.call(command, cwd=ROOT, env=env)
     else:
@@ -511,6 +514,31 @@ def ensure_movie_shard():
     if result.returncode != 0:
         print('WARNING: native movie shard unavailable; the intro FMV may stutter. '
               'Rebuild with: python3 tools/local/build_movie_overlay.py', file=sys.stderr, flush=True)
+
+
+def trace_allocations(env, keep=5):
+    """D23BD: preload tools/local/alloc_trace.c (built on demand) so every
+    large allocation in the game, the GL driver's included, is logged with its
+    call stack. The game itself is unchanged."""
+    import datetime
+    if not sys.platform.startswith('linux'):
+        raise SystemExit('--trace-allocations is Linux only')
+    src = ROOT / 'tools' / 'local' / 'alloc_trace.c'
+    lib = ROOT / 'build-local' / 'alloc_trace.so'
+    if not lib.exists() or lib.stat().st_mtime < src.stat().st_mtime:
+        subprocess.run(['cc', '-O2', '-fPIC', '-shared', '-o', str(lib), str(src), '-ldl'], check=True)
+    log_dir = ROOT / 'build-local' / 'logs'
+    log_dir.mkdir(parents=True, exist_ok=True)
+    for stale in sorted(log_dir.glob('alloc-*.log'))[:-(keep - 1) or None]:
+        for f in (stale, Path(str(stale) + '.maps')):
+            try:
+                f.unlink()
+            except OSError:
+                pass
+    path = log_dir / datetime.datetime.now().strftime('alloc-%Y%m%d-%H%M%S.log')
+    env['LD_PRELOAD'] = ' '.join(x for x in (str(lib), env.get('LD_PRELOAD', '')) if x)
+    env['ALLOC_TRACE_LOG'] = str(path)
+    print(f'allocation trace: {path}', flush=True)
 
 
 def run_with_session_log(command, env, keep=20):

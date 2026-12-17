@@ -457,6 +457,18 @@ The runtime patch is regenerated from its baseline copies by
 `recomp/analysis/d17-high-refresh/genpatch.py`. See
 [80-d17-high-refresh-audit.md](80-d17-high-refresh-audit.md).
 
+Memory owner tracing (D23BD, Linux, developer): `run.py --trace-allocations`
+preloads `recomp/tools/local/alloc_trace.c` (built on demand into
+`build-local/alloc_trace.so`) and logs every allocation of 4 MiB or more, and
+each block of 64 KiB or more in a second that allocates over 64 MiB, with its
+call stack, the GL driver's included, to `build-local/logs/alloc-*.log` (the
+newest five kept). The game is unchanged. `python3
+recomp/tools/local/alloc_trace_report.py [--after S --before S]` resolves the
+stacks and names the game function behind a driver allocation. Its times are
+the monotonic seconds of the session log's `[TTK memory] ... at <s>` minute
+lines; a `[TTK memory] malloc grew ...` line marks a minute that rose by over
+256 MB.
+
 ## Jump style (D08Z)
 
 Profile schema 20 adds the Modernized `jump` choice: `assisted` (default, the

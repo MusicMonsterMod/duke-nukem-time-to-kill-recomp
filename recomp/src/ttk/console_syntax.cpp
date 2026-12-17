@@ -49,7 +49,7 @@ const Command table[]={
     // movie_player.cpp (D18F)
     {"movies","",0,0,"movies","List the movies (movie NAME plays one)"},
     {"movie","8:3 16:9 4:3 intro gtlogo 3drlogo logo victry kilt credit rtopen",0,0,"movie NAME [shape]",
-     "Play a movie at the title or paused; a shape (8:3, 2.35, 16:9, 4:3) sets its shape (this session)"},
+     "Play a movie at the title or paused; shape 8:3, 2.35, 16:9 or 4:3 (session)"},
     {"pictures","",0,0,"pictures","List the pictures (picture NAME shows one)"},
     {"picture","copy fail00 fail01 fail02 fail03 fail04 fail05 fail06",0,0,"picture NAME",
      "Show the copyright or a game over picture at the title or paused"},

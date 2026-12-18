@@ -1549,6 +1549,24 @@ int main(int argc,char** argv) {
         psx_mod_write_half(p+0x60,63);psx_mod_write_byte(p+0x22c,0);psx_mod_write_byte(p+0x22d,0);place(-3798,-5625,76329);
         ttk::modern=false;ttk::ladder_top_request();update();assert(psx_mod_read_half(p+0x60)==63);ttk::modern=true;
         ttk::input.sequence+=25;camera();update();assert(psx_mod_read_half(p+0x60)==63); // a stale request expires
+        // D22H9: the same panel in the world, modeled as HOLY TERROR's library
+        // ladders are (type 828): yaw 0, box across local z (x 0..0). The top
+        // mount finds it and blends onto the same line, facing the panel.
+        {
+            const int16_t turned[]={0,-3071,-189,189,0,3071,189,3076};
+            for(int i=0;i<8;++i)psx_mod_write_half(box+2*i,uint16_t(turned[i]));
+            psx_mod_write_half(object+0x1c,0);psx_mod_write_half(p+0x1c,3002);
+            place(-3798,-5625,76329);camera();assert(ttk::ladder_top_available());
+            place(-3798,-5625,76329+700);assert(!ttk::ladder_top_available()); // past its side
+            place(-3798,-5625,76329);ttk::ladder_top_request();update();
+            assert(psx_mod_read_half(p+0x60)==156 && psx_mod_read_word(p+0x17c)==object);
+            for(int i=0;i<12;++i){camera();update();}
+            assert(s32(p+4)==-4336 && s32(p+8)==-5118+320 && s32(p+12)==76328 && psx_mod_read_half(p+0x1c)==1024);
+            psx_mod_write_half(p+0x60,186);update(); // the transfer ended: attached, the mount done
+            psx_mod_write_half(p+0x60,63);psx_mod_write_byte(p+0x22c,0);psx_mod_write_byte(p+0x22d,0);
+            psx_mod_write_word(p+0x17c,0);psx_mod_write_half(p+0x1c,3002);
+            std::puts("PASS: D22H9 a ladder panel across its local z (HOLY TERROR type 828) mounts onto the line in front of it");
+        }
         // D35I1: current slot-7 wall top. Keep the lateral contact, use the
         // native wall transfer, and finish an early native transition's blend.
         const uint32_t wall_saved_water=psx_mod_read_word(p+0x834);

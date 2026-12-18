@@ -1,3 +1,14 @@
+## 2026-12-18 - D22H9: HOLY TERROR library ladders (Done, user-accepted 2026-12-18)
+
+- [D22H9](../jobs/campaign-performance.md#d22h9---holy-terror-library-ladders):
+  the library ladders (type 828) have their collision panel across the
+  model's local z. The Modernized climb entry, D08U top mount and D08J1 leap
+  assumed local x, so Duke climbed beside the ladder, turned sideways, and E
+  on the gallery did nothing. One shared panel helper (`ladder_panel`) now
+  reads the panel's own normal; a held E carried through a climb exit no
+  longer mounts the ladder again. Offscreen lab on both ladders,
+  `ttk-controls-test` 182 groups. Vanilla unchanged. User accepted.
+
 ## 2026-12-18 - D22L: scripted sequences per level (Done, user-accepted 2026-12-18)
 
 - [D22L](../jobs/campaign-performance.md#d22l---movies-and-scripted-sequences-per-level):

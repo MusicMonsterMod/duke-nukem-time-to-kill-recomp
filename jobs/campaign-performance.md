@@ -1007,6 +1007,59 @@ taking both items).
 
 2026-12-05 - User accepted. Done.
 
+### D22H9 - HOLY TERROR library ladders
+
+**Status: Done (user-accepted 2026-12-18). Dependencies: D08J10, D08U.**
+Source: the user's playtest report on 2026-12-18.
+
+The user reported that the ladders in HOLY TERROR's library (level 8, room 19;
+landmark line `NAME 8 -28394 -515 -3702 81`) do not work properly. Work:
+find what differs from the other ladders, fix it in the shared ladder code
+(not per level), Modernized only, Vanilla unchanged. Acceptance: both library
+ladders climb up and down like every other ladder, from the floor and from the
+gallery, in the user's playtest.
+
+#### Work log
+
+2026-12-18 - cause, shared fix, offscreen checks (Needs playtest).
+
+- The room has two plain ladders, type 828 (flags `0x108212`), at
+  (-27668, -1023, -3606) yaw 0 and (-32738, -1023, 4554) yaw 2048, between
+  the library floor and its bookshelf gallery. Their collision panel (box 0)
+  lies across the model's local z (x 0..0, z -189..189); every other ladder
+  checked lies along local x (the alley ladder 46: x -189..189, z 0..0).
+- The original climb handles both: LADDER CLIMBING CLASSIC from the floor
+  climbs at (-27868, -3606), 200 in front of the panel, facing it.
+- Our Modernized ladder code took the panel normal as local z in three places:
+  the D08J10 climb entry (`ladder_line`) put Duke 200 to the side of the
+  ladder, turned 90 degrees (`to=-27668,-3406 yaw=2048`); the D08U top mount
+  (`ladder_top_find`) and the D08J1 run-up leap skipped the ladder, so E on
+  the gallery did nothing.
+- Fix: one shared `ladder_panel()` (`ladder_top.inc`) takes the panel's thin
+  box axis as its normal and is used by all three. Ladders along local x give
+  the same numbers as before.
+- With W + E held all the way down, the bottom step-off left Duke touching
+  this panel and the held E (Cross) mounted it again for one update, then he
+  dropped and landed turned around. A held E that carried Duke through a
+  climb exit (ladder, pole or wall) now sends no Cross until it is released
+  (`pc_input.cpp`, `climb_exit_e_spent`).
+- Offscreen lab (`recomp/analysis/d22h9/probe.py`, empty cards, first
+  person): both ladders climb from the floor onto the line in front of the
+  panel and exit onto the gallery; E on the gallery mounts and S + E climbs
+  down and steps off; no re-mount; S then backs away as on the alley ladder.
+  Alley ladder (TIME TO KILL) unchanged: entry at (9025, 13769), yaw 1024.
+- Tests: `ttk-controls-test` 182 groups (new D22H9 case: the D08U sewer
+  ladder modeled across local z mounts onto the same line; it fails without
+  the fix), `ttk-input-test` passes (under Xvfb).
+
+Notes: a standing E press without W does not mount any ladder (alley
+included): the floor mount is W + E, as before. After a top mount the free
+ladder camera (D08J3) keeps the view where it looked, so at the bottom S
+walks relative to that view; unchanged and the same on any ladder.
+Remaining: the user's playtest in HOLY TERROR.
+
+2026-12-18 - the user's playtest: both library ladders work. User accepted. Done.
+
 ### D22I - Enemies and weapons per level
 
 **Status: Done (user-accepted, 2026-11-08: type 44 is the flying enemy, known in this game for being hard to kill, with only the energy weapon really working on it; with the hitscan logic the Desert Eagle now hits it, which the user welcomed); closed 2026-11-08. [Note 412](documentation/412-d22i-enemies-weapons.md). Dependencies: D22E.** Result: all 14 weapons damaged an enemy in every non-boss level; every placed hostile type took damage except 540 (explosives only), 605 (none) and the flyers 44 (killed in play by the user with the Desert Eagle via hitscan) and the untestable 847/848; bosses take damage; no placed weapon or ammo pickup is missing. Split: D22I1; D22I2 resolved by the user (both turrets are the original design). Original scope: per level, confirm the enemy types present spawn, react, take damage and die, and that every weapon available there fires and damages correctly with Modernized aiming (D22D covered the energy weapon on levels 0 and 1 only). Note pickups and ammo that fail to appear. Bosses are D22J.

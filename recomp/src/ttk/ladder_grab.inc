@@ -66,12 +66,10 @@ static struct {bool valid;int32_t x,z;uint16_t yaw;} ladder_floor_pose;
 // The climbing line on Duke's side of a plain ladder panel.
 static bool ladder_line(uint32_t object,double& x,double& z,int& yaw) {
     int16_t b[8];
+    LadderPanel pa;
     if(!ladder_box(object,b))return false;
-    const double a=(psx_mod_read_half(object+0x1c)&4095)*tau/4096;
-    const double nx=std::sin(a),nz=std::cos(a),tx=std::cos(a),tz=-std::sin(a);
-    const double lx=(b[0]+b[4])/2.0,lz=(b[2]+b[6])/2.0;
-    const double cx=(int32_t)psx_mod_read_word(object+4)+lx*tx+lz*nx;
-    const double cz=(int32_t)psx_mod_read_word(object+12)+lx*tz+lz*nz;
+    ladder_panel(object,b,pa);   // D22H9: the panel's own normal, either local axis
+    const double nx=pa.nx,nz=pa.nz,cx=pa.cx,cz=pa.cz;
     const double px=(int32_t)psx_mod_read_word(player+4),pz=(int32_t)psx_mod_read_word(player+12);
     const double side=(px-cx)*nx+(pz-cz)*nz>0?1:-1;
     x=cx+side*200*nx;z=cz+side*200*nz;

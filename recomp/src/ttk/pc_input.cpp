@@ -147,6 +147,11 @@ static uint64_t escape_start_deadline,escape_at;
 static bool quick_press(int code,int mods); // D20
 static bool airborne_interact;
 static bool ledge_dropping;
+// D22H9: E held through a ladder, pole or wall exit (top or bottom) is spent:
+// it sends no Cross on the floor until released, so a still-held E cannot
+// mount the ladder again from the step-off spot (the original's Up + Cross
+// ground mount, while the turn to walk away has not been applied yet).
+static bool climb_exit_e_spent;
 static uint64_t interaction_deadline, interaction_pulse, capture_after, holster_pulse;
 static uint64_t swim_redraw; // D08O3: E redraw in water pending until this frame
 // Ownership belongs only to an E-triggered holster. Focus/pause clear held
@@ -385,7 +390,7 @@ static void clear() {
     dx = dy = 0;wheel_fraction=distance_total=0;recenter_total=look_press_total=0;command_count=0;
     frame = {};frame.first_person=first_person;frame.shoulder=shoulder;
     frame.sequence=sequence;frame.epoch=epoch+1;
-    jump_deadline=jump_pressed_at=0;airborne_interact=false;ledge_dropping=false;
+    jump_deadline=jump_pressed_at=0;airborne_interact=false;ledge_dropping=false;climb_exit_e_spent=false;
     interaction_pending=false;interaction_pulse=0;interaction_started=false;holster_pulse=0;swim_redraw=0;
     push_reset();
     ++epoch; total_x = total_y = 0; look_n=0; look_cx=look_cy=0;
@@ -759,7 +764,7 @@ bool input_auto_stow_pending() {
 // started is live) during a jump: the host may arm the original reach early.
 bool input_airborne_reach_held() {
     return modern && focused && captured && !push_latched && !push_request &&
-        !ledge_dropping && (action_down(interact) || airborne_interact || interaction_pending || ladder_leap_active());
+        !ledge_dropping && ((action_down(interact) && !climb_exit_e_spent) || airborne_interact || interaction_pending || ladder_leap_active());
 }
 bool input_jump_pending() {
     return modern && focused && captured && jump_deadline && sequence<=jump_deadline;
@@ -2438,6 +2443,9 @@ uint16_t input_pad() {
         !action_down(interact) && !action_down(move_forward) && (action_down(move_back) || jump_down()));
     if(!captured || (!jump_down() && !action_down(interact) && !traversal_input_ready()))ledge_dropping=false;
     if(captured && (ledge_hang_ready() || hang_drop) && jump_down())ledge_dropping=true;
+    if(!captured || !action_down(interact))climb_exit_e_spent=false;
+    else if(ladder_exit_ready())climb_exit_e_spent=true;
+    const bool interact_held=action_down(interact) && !(climb_exit_e_spent && !ladder_exit_ready());
     if(hang_drop) value &= ~64;
     // D08J7C: W in a ledge hang with the sidearm out pulls up one-handed,
     // firing or not (climb_fire.inc hands the hang pose to the pull-up start).
@@ -2524,7 +2532,7 @@ uint16_t input_pad() {
     // D22L: E steps back from a security camera, as the manual says (the
     // game's own exit takes the press; Space still does too).
     if(captured && action_down(interact) && security_view_input_ready()) value &= ~16384;
-    if(captured && !push_owned && !(push_letting_go && push_grab_ready()) && (action_down(interact) || airborne_interact || ladder_leap_active() || (interaction_pulse && sequence<=interaction_pulse)) && interaction_ready() && !ladder_let_go) value &= ~16384;
+    if(captured && !push_owned && !(push_letting_go && push_grab_ready()) && (interact_held || airborne_interact || ladder_leap_active() || (interaction_pulse && sequence<=interaction_pulse)) && interaction_ready() && !ladder_let_go) value &= ~16384;
     if(captured && restore_owned && restore_pulse && sequence<=restore_pulse &&
        !action_down(interact) && interaction_restore_ready())circle_request=true;
     // Bound fire draws a settled holstered weapon through original Circle.

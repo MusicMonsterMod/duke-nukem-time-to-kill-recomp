@@ -69,6 +69,28 @@ static bool ladder_box(uint32_t object,int16_t* box) {
     for(int i=0;i<8;++i)box[i]=(int16_t)psx_mod_read_half(base+2*i);
     return true;
 }
+// D22H9: a flat climbing panel in world space. The panel's thin axis of its
+// box is its normal: most ladder models lie in their local x-y plane (local z
+// the normal, local x the width), but some lie in local y-z (HOLY TERROR's
+// library ladders, type 828, yaw 0, box x 0..0, z -189..189), and the
+// original climb places Duke from the box either way. RotMatrixY: local x is
+// world (cos a, -sin a), local z world (sin a, cos a).
+struct LadderPanel {double cx,cz,nx,nz,tx,tz,half,top,bottom;};
+static bool ladder_panel(uint32_t object,const int16_t* b,LadderPanel& out) {
+    const double wx=b[4]-b[0],wz=b[6]-b[2];
+    const double a=(psx_mod_read_half(object+0x1c)&4095)*tau/4096;
+    const double ux=std::cos(a),uz=-std::sin(a),vx=std::sin(a),vz=std::cos(a);
+    const double lx=(b[0]+b[4])/2.0,lz=(b[2]+b[6])/2.0;
+    out.cx=(int32_t)psx_mod_read_word(object+4)+lx*ux+lz*vx;
+    out.cz=(int32_t)psx_mod_read_word(object+12)+lx*uz+lz*vz;
+    const bool across_z=std::abs(wx)<=std::abs(wz) && std::abs(wz)>64;   // panel in local y-z
+    if(across_z) {out.nx=ux;out.nz=uz;out.tx=vx;out.tz=vz;out.half=std::abs(wz)/2.0;}
+    else {out.nx=vx;out.nz=vz;out.tx=ux;out.tz=uz;out.half=std::abs(wx)/2.0;}
+    const double y=(int32_t)psx_mod_read_word(object+8);
+    out.top=y+std::min(b[1],b[5]);out.bottom=y+std::max(b[1],b[5]);
+    // Flat: no more than 64 deep across the normal.
+    return std::abs(across_z?wx:wz)<=64;
+}
 // A ladder or wall panel in Duke's cell list (0x80077f28) whose top is
 // just below the floor he stands on, within reach of its panel.
 static bool ladder_top_find(LadderTop& out) {
@@ -83,16 +105,11 @@ static bool ladder_top_find(LadderTop& out) {
         const bool wall=(flags&0x700u)==0x100u;
         if(!plain_ladder(flags) && !wall)continue;
         int16_t b[8];
-        if(!ladder_box(object,b))continue;
-        const double half=(b[4]-b[0])/2.0;
-        if(half<64 || half>1024 || std::abs(b[6]-b[2])>64)continue;
-        const double a=(psx_mod_read_half(object+0x1c)&4095)*tau/4096;
-        // RotMatrixY: local z is the panel normal, local x its width.
-        const double nx=std::sin(a),nz=std::cos(a),tx=std::cos(a),tz=-std::sin(a);
-        const double lx=(b[0]+b[4])/2.0,lz=(b[2]+b[6])/2.0;
-        const double cx=(int32_t)psx_mod_read_word(object+4)+lx*tx+lz*nx;
-        const double cz=(int32_t)psx_mod_read_word(object+12)+lx*tz+lz*nz;
-        const double top=(int32_t)psx_mod_read_word(object+8)+std::min(b[1],b[5]);
+        LadderPanel pa;
+        if(!ladder_box(object,b) || !ladder_panel(object,b,pa))continue;
+        const double half=pa.half;
+        if(half<64 || half>1024)continue;
+        const double nx=pa.nx,nz=pa.nz,tx=pa.tx,tz=pa.tz,cx=pa.cx,cz=pa.cz,top=pa.top;
         const double rx=px-cx,rz=pz-cz;
         const double normal=rx*nx+rz*nz,lateral=rx*tx+rz*tz,above=top-py;
         if(above<300 || above>800 || std::abs(lateral)>half+120 ||
@@ -440,15 +457,11 @@ static bool ladder_leap_geometry() {
         node=psx_mod_read_word(node+4);
         if(!plain_ladder(object_type_flags(object)))continue;
         int16_t b[8];
-        if(!ladder_box(object,b))continue;
-        const double half=(b[4]-b[0])/2.0;
-        if(half<64 || half>1024 || std::abs(b[6]-b[2])>64)continue;
-        const double a=(psx_mod_read_half(object+0x1c)&4095)*tau/4096;
-        const double nx=std::sin(a),nz=std::cos(a),tx=std::cos(a),tz=-std::sin(a);
-        const double lx=(b[0]+b[4])/2.0,lz=(b[2]+b[6])/2.0;
-        const double cx=(int32_t)psx_mod_read_word(object+4)+lx*tx+lz*nx;
-        const double cz=(int32_t)psx_mod_read_word(object+12)+lx*tz+lz*nz;
-        const double bottom=(int32_t)psx_mod_read_word(object+8)+std::max(b[1],b[5]);
+        LadderPanel pa;
+        if(!ladder_box(object,b) || !ladder_panel(object,b,pa))continue;
+        const double half=pa.half;
+        if(half<64 || half>1024)continue;
+        const double nx=pa.nx,nz=pa.nz,tx=pa.tx,tz=pa.tz,cx=pa.cx,cz=pa.cz,bottom=pa.bottom;
         const double rx=px-cx,rz=pz-cz;
         const double normal=rx*nx+rz*nz,lateral=rx*tx+rz*tz,rise=feet-bottom;
         if(rise<leap_rise_min || rise>leap_rise_max || std::abs(lateral)>half+leap_side ||

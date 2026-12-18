@@ -342,6 +342,8 @@ namespace ttk {bool input_live_look(uint64_t&,double&,double&,double){return fal
 namespace ttk {bool wheel_list_owns(uint32_t){return false;}}   // D66A (hidden_level_look.cpp)
 namespace ttk {bool street_lamp_list_owns(uint32_t){return false;}}   // D17CG (hidden_level_look.cpp)
 namespace ttk {void input_plant_feet(bool){}}   // D36Q (pc_input.cpp)
+namespace ttk {bool title_vista_live(){return false;}}   // D19AM (title_vista.inc)
+namespace ttk {bool loading_logo_shows(int){return false;}}   // D19AM (loading_logo.cpp)
 #include "audio_trace.h"
 extern "C" void audio_trace_get_stats(AudioTraceStats* out){if(out)*out=AudioTraceStats{};}   // D36P teleporter sound timing (runtime)
 // D08K9: opt-in clip availability for landing ownership fixtures.

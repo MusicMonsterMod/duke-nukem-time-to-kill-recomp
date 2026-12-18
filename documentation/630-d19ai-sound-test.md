@@ -94,6 +94,9 @@ scrolls, and Escape with a loop playing stops it.
 
 ## Limits
 
+- D19AI1 ([note 658](658-d19ai1-sound-test-sources.md)) adds the sections
+  MUSIC, MOVIES, VOICE, RECOMP and OTHERS (every other level's bank, from the
+  disc) and takes the list to seven rows.
 - The page lists the bank in memory: the level's (or the title's). Design B (a
   LEVEL selector on the title that loads another level's bank) and a recording
   fingerprint in the hint stay open.

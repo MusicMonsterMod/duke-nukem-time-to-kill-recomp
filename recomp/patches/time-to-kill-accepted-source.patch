@@ -1458,7 +1458,7 @@ index e03a1e4a..0507a3fe 100644
  void savestate_status_json(char* buf, size_t cap);
  
 diff --git a/runtime/include/spu.h b/runtime/include/spu.h
-index badec733..aa5f3ade 100644
+index badec733..44767d09 100644
 --- a/runtime/include/spu.h
 +++ b/runtime/include/spu.h
 @@ -81,8 +81,12 @@ typedef struct SpuGlobalState {
@@ -1474,13 +1474,18 @@ index badec733..aa5f3ade 100644
  
  /* ---- Always-on per-voice event ring. Records KEYON, KEYOFF, voice
   * end-flag-stop and end-flag-loop events with a frame timestamp. Allocated
-@@ -129,6 +133,10 @@ int spu_dma_ready(void);
+@@ -129,6 +133,15 @@ int spu_dma_ready(void);
   * SPU CD input bus; SPU control bit 0 and CD volume registers gate output. */
  void spu_cd_audio_push(const int16_t* stereo, int frames);
  void spu_cd_audio_reset(void);
 +/* Host voice gain (0..1) on the 24 voices and their reverb send, never the
 + * CD input bus; glides linearly over ms (0: at once). Not in snapshots. */
 +void spu_set_voice_gain(float gain, int ms);
++/* A host menu page's gain on the voices (and their reverb send), gliding
++ * over ms; the voices in voice_mask (bit n = voice n) keep full level. */
++void spu_set_page_gain(float gain, int ms);
++void spu_set_page_keep(uint32_t voice_mask);
++float spu_page_gain(void);
 +float spu_voice_gain(void);
  
  /* Get pointer to SPU RAM for direct access (512KB) */
@@ -27246,10 +27251,10 @@ index 08dcadd0..9bec3ffe 100644
 +PSX_OBS_REGISTER(sio_txn_buf)
 +PSX_OBS_REGISTER(sio_irq_buf)
 diff --git a/runtime/src/spu.c b/runtime/src/spu.c
-index dc358955..baabcfe4 100644
+index dc358955..5c846814 100644
 --- a/runtime/src/spu.c
 +++ b/runtime/src/spu.c
-@@ -67,6 +67,37 @@ static uint8_t irq_flag;
+@@ -67,6 +67,65 @@ static uint8_t irq_flag;
   * 4..7, bits 10-13 = frequency SHIFT 0..15). See noise_clock() for the
   * divider derivation. Voices with their NON bit set (0x1F801D94/96) output
   * the live LFSR value in place of their interpolated ADPCM sample. */
@@ -27276,6 +27281,34 @@ index dc358955..baabcfe4 100644
 +    s_voice_gain_target = target;
 +}
 +float spu_voice_gain(void) { return (float)s_voice_gain / 65536.0f; }
++/* Host page gain (a menu page that owns the sound, e.g. a sound test): like
++ * the voice gain, a second glide on the voices and their reverb send, except
++ * the voices in s_page_keep (the page's own sound). 1.0 leaves the mix
++ * byte-identical. */
++static volatile int32_t s_page_gain_target = 1 << 16;
++static volatile int32_t s_page_gain_step   = 1 << 16;
++static int32_t          s_page_gain        = 1 << 16;
++static volatile uint32_t s_page_keep;
++void spu_set_page_gain(float gain, int ms) {
++    if (gain < 0.0f) gain = 0.0f;
++    if (gain > 1.0f) gain = 1.0f;
++    int32_t step = 1 << 16;
++    if (ms > 0) {
++        step = (int32_t)(65536.0 / (44.1 * ms));
++        if (step < 1) step = 1;
++    }
++    s_page_gain_step = step;
++    s_page_gain_target = (int32_t)(gain * 65536.0f + 0.5f);
++}
++void spu_set_page_keep(uint32_t voice_mask) { s_page_keep = voice_mask & 0xFFFFFFu; }
++float spu_page_gain(void) { return (float)s_page_gain / 65536.0f; }
++static inline void page_gain_glide(void) {
++    const int32_t target = s_page_gain_target;
++    if (s_page_gain == target) return;
++    const int32_t step = s_page_gain_step;
++    if (s_page_gain < target) s_page_gain = (target - s_page_gain > step) ? s_page_gain + step : target;
++    else                      s_page_gain = (s_page_gain - target > step) ? s_page_gain - step : target;
++}
 +static inline void voice_gain_glide(void) {
 +    const int32_t target = s_voice_gain_target;
 +    if (s_voice_gain == target) return;
@@ -27287,7 +27320,7 @@ index dc358955..baabcfe4 100644
  static uint16_t noise_lfsr;   /* self-seeds from 0 via the xor-1 parity term */
  static int32_t  noise_timer;
  
-@@ -154,6 +185,8 @@ typedef struct {
+@@ -154,6 +213,8 @@ typedef struct {
  static SpuVoice voices[SPU_VOICE_COUNT];
  
  static void spu_event_record(uint8_t kind, int voice, uint32_t addr) {
@@ -27296,18 +27329,54 @@ index dc358955..baabcfe4 100644
      SpuEvent *e = &s_events[s_event_idx & (SPU_EVENT_CAP - 1u)];
      e->seq      = s_event_seq++;
      e->frame    = (uint32_t)s_frame_count;
-@@ -1002,6 +1035,7 @@ void spu_render(int16_t* out_stereo, int frames) {
+@@ -1002,6 +1063,8 @@ void spu_render(int16_t* out_stereo, int frames) {
              if (voices[v].active) { any_voice = 1; break; }
          }
      }
 +    if (!any_voice) s_voice_gain = s_voice_gain_target;   /* nothing sounding: no glide to hear */
++    if (!any_voice) s_page_gain = s_page_gain_target;
  
      /* Shadow tap: arm recording for this block if the float SPU shadow is on.
       * Off by default => s_shadow_tap_on stays 0 and the mix loop is unchanged
-@@ -1177,6 +1211,14 @@ void spu_render(int16_t* out_stereo, int frames) {
+@@ -1138,6 +1201,10 @@ void spu_render(int16_t* out_stereo, int frames) {
+             int32_t rev_send_r = 0;
+             int16_t v1_out = 0;   /* voice 1 post-envelope output (capture) */
+             int16_t v3_out = 0;   /* voice 3 post-envelope output (capture) */
++            /* The page gain's kept voices, summed apart while it is not 1. */
++            const int paged = s_page_gain != (1 << 16) || s_page_gain_target != (1 << 16);
++            const uint32_t keep = paged ? s_page_keep : 0u;
++            int32_t keep_l = 0, keep_r = 0, keep_rev_l = 0, keep_rev_r = 0;
+ 
+             /* Volume sweeps step once per 44100 Hz sample on the same rate
+              * machinery as ADSR; no-ops for direct-mode registers. Voice
+@@ -1167,6 +1234,15 @@ void spu_render(int16_t* out_stereo, int frames) {
+                     if (!s) continue;
+                     int32_t cl = ((int32_t)s * vl) >> 15;
+                     int32_t cr = ((int32_t)s * vr) >> 15;
++                    if (keep & (1u << v)) {
++                        keep_l += cl;
++                        keep_r += cr;
++                        if (eon & (1u << v)) {
++                            keep_rev_l += cl;
++                            keep_rev_r += cr;
++                        }
++                        continue;
++                    }
+                     voice_l += cl;
+                     voice_r += cr;
+                     /* Per-voice reverb send: EON voices feed the reverb input
+@@ -1177,6 +1253,22 @@ void spu_render(int16_t* out_stereo, int frames) {
                      }
                  }
              }
++            /* Host page gain: the voices but the page's own, and their send. */
++            if (paged) {
++                page_gain_glide();
++                voice_l    = (int32_t)(((int64_t)voice_l    * s_page_gain) >> 16) + keep_l;
++                voice_r    = (int32_t)(((int64_t)voice_r    * s_page_gain) >> 16) + keep_r;
++                rev_send_l = (int32_t)(((int64_t)rev_send_l * s_page_gain) >> 16) + keep_rev_l;
++                rev_send_r = (int32_t)(((int64_t)rev_send_r * s_page_gain) >> 16) + keep_rev_r;
++            }
 +            /* Host voice gain: voices and their reverb send, not the CD bus. */
 +            voice_gain_glide();
 +            if (s_voice_gain != (1 << 16)) {
@@ -27319,7 +27388,7 @@ index dc358955..baabcfe4 100644
              mix_l = voice_l;
              mix_r = voice_r;
              if (voice_sum_pos < voice_sum_cap) {
-@@ -1601,6 +1643,17 @@ uint32_t spu_ram_peek(uint32_t addr, uint8_t *out, uint32_t len) {
+@@ -1601,6 +1693,17 @@ uint32_t spu_ram_peek(uint32_t addr, uint8_t *out, uint32_t len) {
      return len;
  }
  
@@ -27337,7 +27406,7 @@ index dc358955..baabcfe4 100644
  void spu_get_global_state(SpuGlobalState* out) {
      if (!out) return;
      memset(out, 0, sizeof(*out));
-@@ -1644,7 +1697,7 @@ void spu_get_global_state(SpuGlobalState* out) {
+@@ -1644,7 +1747,7 @@ void spu_get_global_state(SpuGlobalState* out) {
  uint64_t spu_event_total(void) { return s_event_seq; }
  
  uint32_t spu_event_get(SpuEvent* out, uint32_t max_count) {
@@ -27346,7 +27415,7 @@ index dc358955..baabcfe4 100644
      uint64_t avail = s_event_seq < (uint64_t)SPU_EVENT_CAP
                       ? s_event_seq : (uint64_t)SPU_EVENT_CAP;
      if ((uint64_t)max_count > avail) max_count = (uint32_t)avail;
-@@ -1659,7 +1712,7 @@ uint32_t spu_event_get(SpuEvent* out, uint32_t max_count) {
+@@ -1659,7 +1762,7 @@ uint32_t spu_event_get(SpuEvent* out, uint32_t max_count) {
  void spu_event_reset(void) {
      s_event_idx = 0;
      s_event_seq = 0;
@@ -27355,7 +27424,7 @@ index dc358955..baabcfe4 100644
  }
  
  /* ---- boot snapshot: complete SPU register + voice state (LE field wire) ---- */
-@@ -1822,3 +1875,7 @@ void spu_snapshot_part_digests(SpuSnapPartDigests *out)
+@@ -1822,3 +1925,7 @@ void spu_snapshot_part_digests(SpuSnapPartDigests *out)
      crc = crc32_update(crc, buf + regs_n + voices_n, SPU_SNAPSHOT_TAIL_BYTES);
      out->tail = crc ^ 0xFFFFFFFFu;
  }

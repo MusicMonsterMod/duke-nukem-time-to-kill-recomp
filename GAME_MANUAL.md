@@ -2821,6 +2821,19 @@ the original's style:
   or SECS, Page Up/Page Down/Home/End move a page or to the ends, and Escape
   returns to SOUND. On a gamepad: Cross / A plays, Square / X stops, Circle / B
   sorts, Triangle / Y returns. Leaving the page stops its sound.
+  The page has six sections, named in a row under the title (D19AI1):
+  **LEVEL** (the list above), **MUSIC** (the game's five music tracks; they
+  loop until stopped), **MOVIES** (the sound of the eight movies), **VOICE**
+  (all 396 of Duke's lines, grouped by their disc file; NAME gives the one
+  level that plays a line, or NO CALLER FOUND for lines no code plays),
+  **RECOMP** (the recomp's own cues: night vision, the bio mask, the saloon
+  piano) and **OTHERS** (the sounds of every other level's bank, under each
+  level's name). **Tab** (Shift+Tab back), the pad's R1 / L1 (RB / LB, R / L)
+  or a click on a name changes the section. Music plays at your MUSIC level,
+  Duke's lines at SPEECH, the movies at the movie player's own level, the
+  rest at SOUND EFFECTS. Opened from the main menu, the page fades out the
+  sounds of the level behind the title, and fades them back in when you
+  leave it.
 - **CONTROLS**: control scheme, **KEY BINDINGS** (below), mouse sensitivity
   (slider), invert mouse and **PROMPT ICONS** (AUTOMATIC, KEYBOARD,
   PLAYSTATION or XBOX buttons in the menu prompts, see Menu keys).

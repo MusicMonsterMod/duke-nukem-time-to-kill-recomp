@@ -27,6 +27,7 @@ double distance_gain() {
 }
 namespace ttk {
 void piano_audio_reset() {cursor=samples;}
+const int16_t* piano_pcm_data(unsigned& frames) {frames=samples;return piano_pcm;}
 void piano_sound(int32_t x,int32_t y,int32_t z) {
     if(!input_modernized() || !replay_gameplay_context())return;
     const auto generation=psx_mod_savestate_loads();

@@ -48,6 +48,14 @@ void (*extra_mix)(int16_t*,int);
 void (*extra_reset)();
 }
 void ttk_audio_set_extra_mix(void (*mix)(int16_t*,int),void (*reset)()) {extra_mix=mix;extra_reset=reset;}
+const int16_t* ttk::own_cue(OwnCue cue,unsigned& frames) {
+    switch(cue) {
+    case OwnCue::NightVision: frames=sizeof(night_vision_pcm)/sizeof(int16_t);return night_vision_pcm;
+    case OwnCue::BioMask: frames=sizeof(bio_mask_pcm)/sizeof(int16_t);return bio_mask_pcm;
+    case OwnCue::Piano: return ttk::piano_pcm_data(frames);
+    }
+    frames=0;return nullptr;
+}
 extern "C" void ttk_audio_reset() {cursor=samples;ttk::piano_audio_reset();ttk::media::movie_audio_reset();if(extra_reset) extra_reset();}
 extern "C" void ttk_audio_mix(int16_t* stereo,int frames) {
     ttk::piano_audio_mix(stereo,frames);

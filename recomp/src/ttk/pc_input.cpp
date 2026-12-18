@@ -81,7 +81,7 @@ static std::atomic<int> menu_wheel{0};
 // D19H: menu key-down events (up, down, left, right, confirm, back, square,
 // D19S delete) since the menu last read them; taken (and dropped when no menu
 // screen owns the keys) on every pad read.
-static std::atomic<int> menu_downs[14]; // D19AI: 8-13 SOUND TEST's Space, S, PgUp, PgDn, Home, End
+static std::atomic<int> menu_downs[16]; // D19AI: 8-13 SOUND TEST's Space, S, PgUp, PgDn, Home, End; D19AI1: 14-15 Tab, Shift+Tab
 static std::atomic<int> menu_reps[4]; // D19AJ: arrow key repeats (up, down, left, right)
 // D19Z: the uncaptured mouse pointer for our menus (input_event, the window's
 // thread; taken by menu_owns_keys at the menu's read). Hover arms only after
@@ -108,7 +108,7 @@ static bool cursor_menu, os_cursor_hidden; // D19Z3 (cursor_show)
 static bool cursor_intro; // D19Z5: the intro and splash screens: no cursor of either kind
 static void cursor_sync();
 static void pointer_disarm() {std::lock_guard<std::mutex> lock(pointer_mutex);pointer_travel=0;pointer_armed=false;pointer_state.moved=false;}
-static void note_menu_down(int code) {
+static void note_menu_down(int code,int mods) {
     int k=-1;
     switch(code) {
     case SDL_SCANCODE_UP: k=0;break; case SDL_SCANCODE_DOWN: k=1;break;
@@ -120,6 +120,7 @@ static void note_menu_down(int code) {
     case SDL_SCANCODE_SPACE: k=8;break; case SDL_SCANCODE_S: k=9;break;
     case SDL_SCANCODE_PAGEUP: k=10;break; case SDL_SCANCODE_PAGEDOWN: k=11;break;
     case SDL_SCANCODE_HOME: k=12;break; case SDL_SCANCODE_END: k=13;break;
+    case SDL_SCANCODE_TAB: if(mods&(KMOD_CTRL|KMOD_ALT|KMOD_GUI)) return; k=(mods&KMOD_SHIFT) ? 15 : 14;break;
     default: return;
     }
     if(menu_downs[k].load()<6)++menu_downs[k];
@@ -981,7 +982,7 @@ void input_event(const SDL_Event& e) {
 #endif
         bool pressed = e.type == SDL_KEYDOWN;
         if (pressed && e.key.repeat) {note_menu_repeat(code);return;}
-        if(pressed)note_menu_down(code);
+        if(pressed)note_menu_down(code,mods);
         // Enter uses the selected gadget while captured (EDuke Inventory). Escape pauses.
         if(code==SDL_SCANCODE_RETURN && pressed) {
             if(inventory_enter_down)return;
@@ -1579,6 +1580,7 @@ void input_frame() {
         // DNTTK_TEST_UNCAPTURED: menus as a player sees them (X/Z/C are pad buttons).
         // D20: a file without a quick= word ends the last one (the same word again acts again).
         static char quick_last[16];bool quick_seen=false;
+        static char section_last[8];bool section_seen=false;   // D19AI1
         static const bool uncaptured=std::getenv("DNTTK_TEST_UNCAPTURED")!=nullptr;
         // D26J: a console hold keeps its own focus/capture state (real defocus).
         if(!console_hold) {focused=true; captured=!uncaptured;}
@@ -1649,6 +1651,16 @@ void input_frame() {
                         else if(!std::strcmp(quick_last,"loadmenu")) input_quick(Quick::LoadMenu);
                     }
                 }
+                // D19AI1: section=next|prev, once per change: SOUND TEST's Tab /
+                // Shift+Tab (the script's Tab is the map's, D70).
+                else if(!std::strncmp(word,"section=",8)) {
+                    section_seen=true;
+                    if(std::strcmp(section_last,word+8)) {
+                        std::snprintf(section_last,sizeof section_last,"%s",word+8);
+                        const int k=!std::strcmp(section_last,"next") ? 14 : !std::strcmp(section_last,"prev") ? 15 : -1;
+                        if(k>=0 && menu_downs[k].load()<6) ++menu_downs[k];
+                    }
+                }
                 // D19G: "play" is captured gameplay for this frame (menus run uncaptured).
                 else if(!std::strcmp(word,"play")) captured=captured || !console_hold;
                 // D11E1: nowater, held (input_test_no_water).
@@ -1685,6 +1697,7 @@ void input_frame() {
                 }).detach();
             }
             if(!quick_seen) quick_last[0]=0;
+            if(!section_seen) section_last[0]=0;
         }
         test_no_water.store(no_water);
         // DNTTK_TEST_EDGES: keys change only when the file does, as a real
@@ -2088,9 +2101,10 @@ static bool menu_owns_keys() {
     k.back=keys[SDL_SCANCODE_ESCAPE] || keys[SDL_SCANCODE_BACKSPACE] || keys[SDL_SCANCODE_Z];
     k.square=keys[SDL_SCANCODE_V];
     k.wheel=captured?0:menu_wheel.load();
-    int* const taps[14]={&k.up_taps,&k.down_taps,&k.left_taps,&k.right_taps,&k.confirm_taps,&k.back_taps,&k.square_taps,&k.delete_taps,
-                         &k.space_taps,&k.sort_taps,&k.page_up_taps,&k.page_down_taps,&k.home_taps,&k.end_taps};
-    for(int i=0;i<14;++i)*taps[i]=captured?0:menu_downs[i].exchange(0);
+    int* const taps[16]={&k.up_taps,&k.down_taps,&k.left_taps,&k.right_taps,&k.confirm_taps,&k.back_taps,&k.square_taps,&k.delete_taps,
+                         &k.space_taps,&k.sort_taps,&k.page_up_taps,&k.page_down_taps,&k.home_taps,&k.end_taps,
+                         &k.section_next_taps,&k.section_prev_taps};
+    for(int i=0;i<16;++i)*taps[i]=captured?0:menu_downs[i].exchange(0);
     if(captured)for(auto& d:menu_downs)d.store(0);
     int* const reps[4]={&k.up_reps,&k.down_reps,&k.left_reps,&k.right_reps};
     for(int i=0;i<4;++i)*reps[i]=captured?0:menu_reps[i].exchange(0);

@@ -14,6 +14,9 @@ struct MenuKeys {bool up=false,down=false,left=false,right=false,confirm=false,b
     // D19AI: SOUND TEST's keys: Space plays, S (or the pad's Circle) sorts,
     // Page Up / Page Down / Home / End move through the list.
     int space_taps=0,sort_taps=0,page_up_taps=0,page_down_taps=0,home_taps=0,end_taps=0;
+    // D19AI1: SOUND TEST's sections: Tab / the pad's R1 the next, Shift+Tab /
+    // L1 the one before.
+    int section_next_taps=0,section_prev_taps=0;
     // D19AJ: the system's key repeats of a held arrow key since the last
     // read (each one more step, as in EDuke32).
     int up_reps=0,down_reps=0,left_reps=0,right_reps=0;

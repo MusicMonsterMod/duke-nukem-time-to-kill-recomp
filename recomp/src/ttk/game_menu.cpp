@@ -64,6 +64,8 @@
 #include "movie_player.h"   // D18F
 #include "menu_latency.h"
 #include "menu_click.h"
+#include "sound_test_audio.h"
+#include "night_vision_audio.h"
 #include "spu.h"
 #include "enemy_pool.h"
 #include "console_syntax.h"
@@ -1549,10 +1551,24 @@ void pad_pressed(int code) {
 // documentation/630-d19ai-sound-test.md.
 constexpr uint32_t sample_starts=0x800da730, fn_sound_stop=0x8006af44;
 constexpr int sample_count=0x8c, test_groups=0x1d;
-constexpr int test_rows_visible=8;
+constexpr int test_rows_visible=7;   // D19AI1: 8 before the section row
+// D19AI1: the page's sections, each its own list (Tab / Shift+Tab, L1 / R1, a
+// click on its name): the level's bank (D19AI), the music, the movies' sound,
+// Duke's lines, the recomp's own cues and the other levels' banks. Contract:
+// documentation/658-d19ai1-sound-test-sources.md.
+enum class TestSection {Level, Music, Movies, Voice, Recomp, Others};
+constexpr int test_section_count=6;
+const char* const test_section_names[test_section_count]={"LEVEL","MUSIC","MOVIES","VOICE","RECOMP","OTHERS"};
 struct TestSound {
     uint32_t id=0;int group=0,index=0;bool off=false,loop=false,positional=false,timed=false;
-    int program=0,tone=0,rate=0,volume=0,range=0;double secs=0;const char* name="";
+    int program=0,tone=0,rate=0,volume=0,range=0;double secs=0;std::string name;
+    TestSection section=TestSection::Level;
+    int first=0,end=0,channel=0;   // XA sectors [first, end) and channel (music, movies, voice)
+    int bank=-1;                   // sound_test::disc_bank_sounds() index (other levels)
+    int cue=-1;                    // OwnCue (recomp)
+    int level=-1;                  // other levels: the bank's level; voice: the one level that plays it
+    int caller=0;                  // voice: 0 the main code, 1 one level's code, 2 no caller found
+    bool repeats=false;            // voice: may play again (flag bit 1)
 };
 // Names only where the code that plays the sound is traced (groups 0-7 and
 // 28 are the same in every level).
@@ -1567,6 +1583,7 @@ std::vector<TestSound> test_sounds;
 std::vector<int> test_view;    // test_sounds in the shown order; cursor indexes it
 std::vector<int> test_items;   // rows: a test_view index, or -1 - group (a group heading)
 int test_sort=0;               // 0 ID (with group headings), 1 NAME, 2 SECS
+int test_section=0;            // D19AI1: TestSection shown
 int test_request=-1;           // for the next tick: a test_sounds index to play, -2 stop
 int test_playing=-1;           // test_sounds index, while its sound plays
 uint32_t test_handle=0;        // the sound call's handle (object | session << 24)
@@ -1586,6 +1603,100 @@ uint8_t sample_end_flags(uint32_t start,uint32_t end) {
         if(h[1]&1) return h[1];
     }
     return 0;
+}
+std::string level_name(int n);
+// D19AI1: the sections past the level's bank, read when the page opens.
+// Music: the five table records at 0x800c26b8 (XA channel, start, end; LBA
+// minus the disc base 0x800d7178, as concurrent_music.cpp plays them), file 1
+// of MUSIC1.IDF; channels 6-8 of the file are digital silence. Every track
+// loops (native and the second music bus go back to the start).
+constexpr uint32_t music_table=0x800c26b8, voice_table=0x800c0dac, movie_table=0x800c6764, xa_base=0x800d7178;
+constexpr int voice_lines=396, music_tracks=5, movie_clips=8;
+const char* const movie_names[movie_clips]={"LOGO","GTLOGO","INTRO","VICTRY","RTOPEN","CREDIT","KILT","3DRLOGO"};
+// Duke's lines 1-396 (0x8006cad8 -> 0x8003c000; the table at 0x800c0dac:
+// flags, channel 0-7, start, end), each from the first sector of its DISM
+// file. Who plays each, from note 560's static pass over the executable and
+// every overlay: '*' the main code (or more than one level), 'A' + n only
+// level n's overlay, '-' no caller found (132 lines; static, so a missed jump
+// table could still reach one).
+const char voice_callers[voice_lines+1]=
+    "*A**A-A-*******A------******-*****************-*****--------***-**********B*B*BB********-*-*-*------**-D***-DDDD**DC*----------------**EEEEE***----*--*-F**--**--FF---*-*---GGGG*GGG**-**-A*-H--H-----***----**----*-*-----*-*---*-*--------***F**F******GG*****-****GG***H*****-****--*******JJJ----********************--*****-*-*-***********-***********-*--------********-*---*******-*****-*********--";
+constexpr double xa_sector_secs=2016.0/37800;   // a 37.8 kHz stereo sector: 2016 frames
+struct OwnCueRow {ttk::OwnCue cue;const char* name;};
+const OwnCueRow own_cues[]={{ttk::OwnCue::NightVision,"NIGHT VISION"},{ttk::OwnCue::BioMask,"BIO MASK"},{ttk::OwnCue::Piano,"PIANO"}};
+std::vector<uint64_t> loaded_hashes;   // the loaded bank's samples (other levels leave them out)
+void test_read_sources() {
+    const int base=(int)psx_mod_read_word(xa_base);
+    for(int k=0;k<music_tracks;++k) {
+        const uint32_t r=music_table+12u*k;
+        TestSound t;t.section=TestSection::Music;t.group=0x100;t.index=k;t.id=(uint32_t)k+1;
+        t.channel=(int)psx_mod_read_word(r);t.first=(int)psx_mod_read_word(r+4)+base;t.end=(int)psx_mod_read_word(r+8)+base;
+        if(t.channel<1 || t.channel>8 || t.first<=base || t.end<=t.first) continue;
+        t.name="TRACK "+std::to_string(k+1);t.loop=true;t.timed=true;t.rate=37800;
+        t.secs=(t.end-t.first)/8*xa_sector_secs;
+        test_sounds.push_back(t);
+    }
+    // The movies: (frames, start) at 0x800c6764; 15 frames a second at ten
+    // sectors a frame, the sound on XA file 1 channel 1 (every clip, measured).
+    for(int k=0;k<movie_clips;++k) {
+        const int frames=(int)psx_mod_read_word(movie_table+8u*k), start=(int)psx_mod_read_word(movie_table+8u*k+4)+base;
+        if(frames<=0 || frames>20000 || start<=base) continue;
+        TestSound t;t.section=TestSection::Movies;t.group=0x200;t.index=k;t.id=(uint32_t)k+1;
+        t.first=start;t.end=start+10*frames;t.channel=1;t.name=movie_names[k];t.timed=true;t.rate=37800;
+        t.secs=frames/15.0;t.range=frames;
+        test_sounds.push_back(t);
+    }
+    std::vector<int> starts;
+    for(int line=1;line<=voice_lines;++line) {
+        const uint32_t r=voice_table+16u*line;
+        const int s0=(int)psx_mod_read_word(r+8);
+        if(s0>0 && std::find(starts.begin(),starts.end(),s0)==starts.end()) starts.push_back(s0);
+    }
+    std::sort(starts.begin(),starts.end());   // DISM01-50 lie in this order on the disc
+    for(int line=1;line<=voice_lines;++line) {
+        const uint32_t r=voice_table+16u*line;
+        const uint32_t flags=psx_mod_read_word(r);
+        const int ch=(int)psx_mod_read_word(r+4),s0=(int)psx_mod_read_word(r+8),e0=(int)psx_mod_read_word(r+12);
+        if(s0<=0 || e0<=s0 || ch<0 || ch>7) continue;
+        TestSound t;t.section=TestSection::Voice;t.index=line;t.id=(uint32_t)line;
+        t.group=0x300+1+(int)(std::lower_bound(starts.begin(),starts.end(),s0)-starts.begin());
+        t.channel=ch+1;t.first=s0+base;t.end=e0+base;t.timed=true;t.rate=37800;
+        t.secs=(e0-s0)/8*xa_sector_secs;t.repeats=(flags&2)!=0;
+        const char c=voice_callers[line-1];
+        t.caller=c=='*' ? 0 : c=='-' ? 2 : 1;
+        if(c>='A' && c<'A'+32) t.level=c-'A';
+        t.name=t.caller==2 ? "NO CALLER FOUND" : t.caller==1 ? level_name(t.level) : "";
+        test_sounds.push_back(t);
+    }
+    int n=0;
+    for(const OwnCueRow& o:own_cues) {
+        unsigned frames=0;
+        if(!ttk::own_cue(o.cue,frames) || !frames) continue;
+        TestSound t;t.section=TestSection::Recomp;t.group=0x400;t.index=n;t.id=(uint32_t)++n;
+        t.cue=(int)o.cue;t.name=o.name;t.timed=true;t.rate=44100;t.secs=frames/44100.0;
+        test_sounds.push_back(t);
+    }
+    // The other levels' banks, read once from the disc; samples the loaded
+    // bank has are this level's.
+    loaded_hashes.clear();
+    for(int k=0;k+1<sample_count;++k) {
+        const uint32_t start=psx_mod_read_word(sample_starts+4u*k), end=psx_mod_read_word(sample_starts+4u*k+4);
+        if(start<0x1000 || end<=start || end>0x80000 || end-start>0x40000) continue;
+        std::vector<uint8_t> bytes(end-start);
+        if(spu_ram_peek(start,bytes.data(),(uint32_t)bytes.size())!=bytes.size()) continue;
+        loaded_hashes.push_back(ttk::sound_test::sample_hash(bytes.data(),bytes.size()));
+    }
+    const auto& bank=ttk::sound_test::disc_bank_sounds();
+    for(size_t b=0;b<bank.size();++b) {
+        const auto& d=bank[b];
+        if(std::find(loaded_hashes.begin(),loaded_hashes.end(),d.hash)!=loaded_hashes.end()) continue;
+        TestSound t;t.section=TestSection::Others;t.group=0x500+d.level;t.index=(int)(d.id&0x7ff);t.id=d.id;
+        t.bank=(int)b;t.level=d.level;t.name=test_name(d.id);
+        t.rate=(int)std::lround(44100.0*std::pow(2.0,(d.note-64)/12.0));t.volume=d.volume;
+        t.positional=d.positional;t.range=d.range;t.loop=d.loop;
+        t.timed=t.rate>0;t.secs=t.timed ? (double)(d.blocks.size()/16)*28.0/t.rate : 0;
+        test_sounds.push_back(t);
+    }
 }
 void test_read() {
     test_sounds.clear();
@@ -1618,15 +1729,23 @@ void test_read() {
             test_sounds.push_back(t);
         }
     }
+    test_read_sources();
+}
+bool test_headed() {   // D19AI1: sections of more than one group head their groups
+    return test_section==(int)TestSection::Level || test_section==(int)TestSection::Voice || test_section==(int)TestSection::Others;
 }
 void test_rebuild() {
-    test_view.resize(test_sounds.size());
-    for(size_t i=0;i<test_view.size();++i) test_view[i]=(int)i;
-    auto by_id=[](int a,int b) {return test_sounds[a].id<test_sounds[b].id;};
-    if(test_sort==1) std::stable_sort(test_view.begin(),test_view.end(),[&](int a,int b) {
+    test_view.clear();
+    for(size_t i=0;i<test_sounds.size();++i) if((int)test_sounds[i].section==test_section) test_view.push_back((int)i);
+    auto by_id=[](int a,int b) {
         const TestSound &x=test_sounds[a],&y=test_sounds[b];
-        if(!*x.name!=!*y.name) return *x.name!=0;   // named ones first
-        const int c=std::strcmp(x.name,y.name);
+        return x.group!=y.group ? x.group<y.group : x.id<y.id;
+    };
+    if(test_sort==0) std::stable_sort(test_view.begin(),test_view.end(),by_id);   // D19AI1: Duke's lines by file
+    else if(test_sort==1) std::stable_sort(test_view.begin(),test_view.end(),[&](int a,int b) {
+        const TestSound &x=test_sounds[a],&y=test_sounds[b];
+        if(x.name.empty()!=y.name.empty()) return !x.name.empty();   // named ones first
+        const int c=x.name.compare(y.name);
         return c ? c<0 : by_id(a,b);
     });
     else if(test_sort==2) std::stable_sort(test_view.begin(),test_view.end(),[&](int a,int b) {
@@ -1637,7 +1756,7 @@ void test_rebuild() {
     int group=-1;
     for(size_t v=0;v<test_view.size();++v) {
         const int g=test_sounds[test_view[v]].group;
-        if(test_sort==0 && g!=group) {test_items.push_back(-1-g);group=g;}
+        if(test_sort==0 && test_headed() && g!=group) {test_items.push_back(-1-g);group=g;}
         test_items.push_back((int)v);
     }
 }
@@ -1650,9 +1769,63 @@ void test_scroll() {
     if(c>=top+test_rows_visible) top=c-test_rows_visible+1;
     top=std::clamp(top,0,test_max_top());
 }
-void test_stop() {if(test_handle || test_playing>=0) test_request=-2;}
+void test_stop() {if(test_handle || test_playing>=0 || ttk::sound_test::active()) test_request=-2;}
+// D19AI1: another section (its first sound, sorted by ID).
+void test_section_to(int s) {
+    test_section=(s%test_section_count+test_section_count)%test_section_count;
+    test_sort=0;test_cols.valid=false;test_rebuild();cursor=0;top=0;test_scroll();sound(1);
+}
+// D19AI1: the loaded bank's identity (the table's place and counts, the
+// sample addresses). The title's vistas load other levels behind the page.
+uint64_t test_bank_sig=0, test_bank_pending=0, test_bank_since=0, test_rereads=0;
+uint64_t test_bank_signature() {
+    uint64_t h=1469598103934665603ull;
+    auto mixin=[&](uint32_t v) {for(int b=0;b<4;++b) {h^=(v>>(8*b))&0xff;h*=1099511628211ull;}};
+    const uint32_t table=psx_mod_read_word(snd_banks);
+    mixin(table);
+    if(table>=0x80010000u && table<0x80200000u) for(int g=0;g<test_groups;++g) mixin(psx_mod_read_word(table+0xc+8u*g));
+    for(int k=0;k<sample_count;++k) mixin(psx_mod_read_word(sample_starts+4u*k));
+    return h;
+}
+// Each menu tick: the host voice decodes ahead and follows the sliders; off
+// the page it is closed. A bank that changed and has held for half a second
+// is read again (the selection and the playing sound kept by identity).
+// D19AI1: opened from the title, the page fades the title's own sound (the
+// vista level's voices) out over 400 ms and back in when it closes; the voices
+// of the page's own LEVEL sound keep their level (spu_set_page_gain / keep).
+constexpr int test_quiet_ms=400;
+bool test_sound_live();
+bool test_quiet=false;
+uint32_t test_keep=0;   // the SPU voices the page's LEVEL sound keyed on
+uint64_t test_keep_sets=0;
+void test_quiet_tick() {
+    const bool want=page==Page::SoundTest && psx_mod_read_half(game_mode)==0;
+    if(want!=test_quiet) {test_quiet=want;spu_set_page_gain(want ? 0.0f : 1.0f,test_quiet_ms);}
+    if(test_keep && (!want || !test_sound_live())) {test_keep=0;spu_set_page_keep(0);}
+}
+void test_host_tick() {
+    test_quiet_tick();
+    if(page!=Page::SoundTest) {ttk::sound_test::close();return;}
+    ttk::sound_test::pump();
+    const uint64_t sig=test_bank_signature();
+    if(sig==test_bank_sig) {test_bank_pending=0;return;}
+    if(sig!=test_bank_pending) {test_bank_pending=sig;test_bank_since=s_frame_count;return;}
+    if(s_frame_count-test_bank_since<30) return;
+    auto key=[](int i) {const TestSound& t=test_sounds[i];return std::make_tuple((int)t.section,t.group,t.id);};
+    const bool had_cursor=!test_view.empty();
+    const auto at=had_cursor ? key(test_view[cursor]) : std::make_tuple(-1,0,0u);
+    const auto playing=test_playing>=0 ? key(test_playing) : std::make_tuple(-1,0,0u);
+    test_read();test_cols.valid=false;test_rebuild();
+    test_bank_sig=sig;test_bank_pending=0;++test_rereads;
+    test_playing=-1;
+    for(size_t i=0;i<test_sounds.size();++i) if(key((int)i)==playing) test_playing=(int)i;
+    cursor=0;
+    for(size_t v=0;v<test_view.size();++v) if(key(test_view[v])==at) cursor=(int)v;
+    top=std::clamp(top,0,test_max_top());test_scroll();
+}
 void open_sound_test() {
-    test_read();test_cols.valid=false;test_sort=0;test_rebuild();
+    test_bank_sig=test_bank_signature();test_bank_pending=0;
+    test_read();test_cols.valid=false;test_sort=0;test_section=0;test_rebuild();
     page=Page::SoundTest;cursor=0;top=0;test_playing=-1;test_request=-1;
     sound(0);
 }
@@ -1673,7 +1846,7 @@ void test_jump(int v) {
 // group. Sorted by NAME or SECS they page instead.
 void test_group(int dir) {
     if(test_view.empty()) return;
-    if(test_sort!=0) {test_jump(cursor+dir*test_rows_visible);return;}
+    if(test_sort!=0 || !test_headed()) {test_jump(cursor+dir*test_rows_visible);return;}
     const int g=test_sounds[test_view[cursor]].group;
     int first=cursor;while(first>0 && test_sounds[test_view[first-1]].group==g) --first;
     int to=first;
@@ -1702,6 +1875,7 @@ void test_sort_next(int to=-1) {
 // The sound the page started is still playing: its object is busy (+8) with
 // our id (+0x5c), and a one-shot's sample has not run out.
 bool test_sound_live() {
+    if(test_playing>=0 && test_sounds[test_playing].section!=TestSection::Level) return ttk::sound_test::active();   // D19AI1: the host voice
     if(!test_handle || test_playing<0) return false;
     const uint32_t obj=0x80000000u|(test_handle&0xffffffu);
     if(obj<0x80010000u || obj>=0x80200000u) return false;
@@ -1711,8 +1885,9 @@ bool test_sound_live() {
 // At the tick (with a Guest): stop the page's sound, start the requested one.
 // A page left any other way stops it too.
 template<class G> void test_tick(G& g) {
-    if(page!=Page::SoundTest && (test_handle || test_playing>=0)) test_request=-2;
+    if(page!=Page::SoundTest && (test_handle || test_playing>=0 || ttk::sound_test::active())) test_request=-2;
     if(test_request==-1) return;
+    ttk::sound_test::stop();   // D19AI1: the host voice (music, movies, lines, cues, other banks)
     if(test_handle) {
         const uint32_t obj=0x80000000u|(test_handle&0xffffffu);
         if(test_playing>=0 && obj>=0x80010000u && obj<0x80200000u && psx_mod_read_half(obj+8)
@@ -1722,8 +1897,38 @@ template<class G> void test_tick(G& g) {
     test_playing=-1;
     if(test_request>=0 && test_request<(int)test_sounds.size()) {
         const TestSound& t=test_sounds[test_request];
-        test_handle=g.call(fn_sound,t.id,0,0,0);
-        if(test_handle) {
+        namespace st=ttk::sound_test;
+        bool host=false;
+        switch(t.section) {
+        case TestSection::Level: {
+            SpuGlobalState before{};spu_get_global_state(&before);
+            test_handle=g.call(fn_sound,t.id,0,0,0);
+            SpuGlobalState after{};spu_get_global_state(&after);
+            // The voice it keyed: the key-on latch (one voice a call), else
+            // the voices that started.
+            uint32_t keyed=after.kon_latch;
+            if(!keyed || __builtin_popcount(keyed)>2) keyed=after.active_mask&~before.active_mask;
+            test_keep=test_handle ? keyed : 0;spu_set_page_keep(test_keep);
+            if(test_keep) ++test_keep_sets;
+            break;
+        }
+        case TestSection::Music: host=st::play_xa(t.first,t.end,1,t.channel,true,st::Bus::Music);break;
+        case TestSection::Movies: host=st::play_xa(t.first,t.end,1,t.channel,false,st::Bus::Movie);break;
+        case TestSection::Voice: host=st::play_xa(t.first,t.end,1,t.channel,false,st::Bus::Speech);break;
+        case TestSection::Recomp: {
+            unsigned frames=0;const int16_t* pcm=ttk::own_cue((ttk::OwnCue)t.cue,frames);
+            host=st::play_pcm(pcm,frames);break;
+        }
+        case TestSection::Others: {
+            const auto& bank=st::disc_bank_sounds();
+            if(t.bank>=0 && t.bank<(int)bank.size()) {
+                host=st::play_adpcm(bank[t.bank].blocks,t.rate,t.volume);   // at SOUND EFFECTS
+            }
+            break;
+        }
+        }
+        if(host) {test_playing=test_request;++test_plays;test_until=0;}
+        else if(test_handle) {
             test_playing=test_request;++test_plays;
             test_until=t.loop || !t.timed ? 0 : SDL_GetTicks()+(uint64_t)(t.secs*1000)+60;
         }
@@ -2439,7 +2644,9 @@ void pointer_activate(const Hotspot& h,uint16_t mode) {
         default: break;
         }
         return;
-    case Hot::Column: if(page==Page::SoundTest) test_sort_next(h.index);return;   // D19AI
+    case Hot::Column:   // D19AI: a column sorts; D19AI1: a section name shows it
+        if(page==Page::SoundTest) {if(h.index>=100) test_section_to(h.index-100); else test_sort_next(h.index);}
+        return;
     case Hot::Delete: delete_ask();return;
     case Hot::Device:   // D19AG: an icon on KEY BINDINGS opens its list
         if(page==Page::Options && screen>=0 && h.index>=0 && h.index<(int)screens[screen].rows.size()) {
@@ -2641,6 +2848,7 @@ bool controller_input(unsigned seat,uint16_t buttons) {
     k.back_taps=!!(pressed&0x1000) || start_resumes;
     k.square_taps=!!(pressed&0x8000);
     k.sort_taps=!!(pressed&0x2000);   // D19AI: Circle sorts SOUND TEST
+    k.section_prev_taps=!!(pressed&0x0400);k.section_next_taps=!!(pressed&0x0800);   // D19AI1: L1 / R1 its sections
     return game_menu_input(k);
 }
 // D19Z9: the buttons a controller still held when our page handed the pad
@@ -2746,7 +2954,7 @@ bool game_menu_input(const MenuKeys& keys) {
     k.up_taps+=carry.up_taps;k.down_taps+=carry.down_taps;k.left_taps+=carry.left_taps;k.right_taps+=carry.right_taps;
     k.up_reps+=carry.up_reps;k.down_reps+=carry.down_reps;k.left_reps+=carry.left_reps;k.right_reps+=carry.right_reps;
     k.confirm_taps+=carry.confirm_taps;k.back_taps+=carry.back_taps;k.square_taps+=carry.square_taps;k.delete_taps+=carry.delete_taps;
-    k.space_taps+=carry.space_taps;k.sort_taps+=carry.sort_taps;k.page_up_taps+=carry.page_up_taps;k.page_down_taps+=carry.page_down_taps;
+    k.space_taps+=carry.space_taps;k.sort_taps+=carry.sort_taps;k.section_next_taps+=carry.section_next_taps;k.section_prev_taps+=carry.section_prev_taps;k.page_up_taps+=carry.page_up_taps;k.page_down_taps+=carry.page_down_taps;
     k.home_taps+=carry.home_taps;k.end_taps+=carry.end_taps;
     pointer_merge(k.pointer,carry.pointer); // D19Z
     carry=MenuKeys{};
@@ -2841,7 +3049,8 @@ bool game_menu_input(const MenuKeys& keys) {
     for(int n=steps(repeat(rep_left,pad_left,k.left_taps,now),k.left_taps,k.left_reps);n>0;--n) change(-1,k.left_reps ? 0 : now-rep_left.since);
     for(int n=steps(repeat(rep_right,pad_right,k.right_taps,now),k.right_taps,k.right_reps);n>0;--n) change(1,k.right_reps ? 0 : now-rep_right.since);
     if(k.wheel) wheel_input(k.wheel); // D19Z
-    const bool test_keys=k.space_taps || k.sort_taps || k.page_up_taps || k.page_down_taps || k.home_taps || k.end_taps;
+    const bool test_keys=k.space_taps || k.sort_taps || k.page_up_taps || k.page_down_taps || k.home_taps || k.end_taps
+        || k.section_next_taps || k.section_prev_taps;
     if(page==Page::SoundTest) {   // D19AI
         for(int n=k.page_up_taps;n>0;--n) test_jump(cursor-test_rows_visible);
         for(int n=k.page_down_taps;n>0;--n) test_jump(cursor+test_rows_visible);
@@ -2849,6 +3058,8 @@ bool game_menu_input(const MenuKeys& keys) {
         if(k.end_taps) test_jump((int)test_view.size()-1);
         if(k.sort_taps) test_sort_next();
         if(k.space_taps && !k.confirm_taps) test_play();
+        for(int n=k.section_next_taps;n>0;--n) test_section_to(test_section+1);   // D19AI1
+        for(int n=k.section_prev_taps;n>0;--n) test_section_to(test_section-1);
     }
     // D19Z: a key or pad press takes the selection back from the pointer.
     if(k.up_taps || k.down_taps || k.left_taps || k.right_taps || k.confirm_taps || k.square_taps || k.delete_taps || test_keys) {
@@ -3699,7 +3910,14 @@ void test_prompt(Guest& g,Icon icon,int piece,const char* label,int x,int y) {
     hot_add(Hot::Prompt,x-w/2-29-extra,y-5,x+(w+1)/2+3,y+15,(int)icon);
 }
 std::string test_hex(uint32_t id) {char t[16];std::snprintf(t,sizeof t,"%04X",id);return t;}
+// The ID column: a sound id in hex (the level's and the other banks'), else
+// the number of the track, movie, line or cue.
+std::string test_id(const TestSound& t) {
+    return t.section==TestSection::Level || t.section==TestSection::Others ? test_hex(t.id) : std::to_string(t.id);
+}
 std::string test_group_name(int g) {
+    if(g>=0x500) {const std::string n=level_name(g-0x500);return n.empty() ? "LEVEL "+std::to_string(g-0x500) : n;}
+    if(g>0x300 && g<0x400) {char t[16];std::snprintf(t,sizeof t,"DISM%02d",g-0x300);return t;}
     if(g==0) return "MENU";
     if(g==0x1c) return "GADGETS";
     return (g>=8 ? "LEVEL GROUP " : "GROUP ")+std::to_string(g);
@@ -3707,7 +3925,7 @@ std::string test_group_name(int g) {
 std::string test_secs(const TestSound& t) {char v[16];std::snprintf(v,sizeof v,"%.2f",t.secs);return v;}
 std::string test_flags(const TestSound& t) {
     if(t.off) return "--X";
-    return std::string(t.loop ? "L" : "-")+(t.positional ? "3" : "-")+"-";
+    return std::string(t.loop ? "L" : "-")+(t.positional ? "3" : "-")+(t.section==TestSection::Voice && t.repeats ? "R" : "-");
 }
 // The columns, measured from this bank's sounds in the menu's own font (once a
 // page opening): ID, NAME, SECS, VOL, FLAGS and the scroll bar, centered.
@@ -3717,8 +3935,9 @@ void test_measure(Guest& g) {
     int id=g.width("ID",font_small), name=g.width("NAME",font_small), secs=g.width("SECS",font_small);
     const int vol=std::max(g.width("VOL",font_small),g.width("100",font_small)), flags=g.width("FLAGS",font_small);
     for(const TestSound& t:test_sounds) {
-        id=std::max(id,g.width(test_hex(t.id).c_str(),font_small));
-        name=std::max(name,g.width(*t.name ? t.name : "-",font_small));
+        if((int)t.section!=test_section) continue;   // D19AI1: this section's columns
+        id=std::max(id,g.width(test_id(t).c_str(),font_small));
+        name=std::max(name,g.width(t.name.empty() ? "-" : t.name.c_str(),font_small));
         if(t.timed) secs=std::max(secs,g.width(test_secs(t).c_str(),font_small));
     }
     const int bar=g.units(10), total=id+name+secs+vol+flags+4*gap+18+bar;
@@ -3742,6 +3961,33 @@ void test_meter(Guest& g,int x,int y,bool hi) {
         for(int r=0;r<h;++r) g.art(MenuArt{art_track_full.x,(uint16_t)(art_track_full.y+1),2,1},x+g.units(3*k),y+10-r,hi);
     }
 }
+// D19AI1: the hint's two lines for the sections past the level's bank.
+std::vector<std::string> test_hint(const TestSound& t) {
+    int n=0;for(const TestSound& s:test_sounds) if(s.section==t.section) ++n;
+    const std::string of=std::to_string(t.index+(t.section==TestSection::Voice ? 0 : 1))+" OF "+std::to_string(n);
+    switch(t.section) {
+    case TestSection::Music:
+        return {"MUSIC1.IDF, CHANNEL "+std::to_string(t.channel)+", TRACK "+of,"37800 HZ STEREO. LOOPS. AT THE MUSIC LEVEL"};
+    case TestSection::Movies:
+        return {"MOVIE "+of+", "+std::to_string(t.range)+" FRAMES","37800 HZ STEREO. AT THE MOVIE PLAYER LEVEL"};
+    case TestSection::Voice: {
+        char f[24];std::snprintf(f,sizeof f,"DISM%02d",t.group-0x300);
+        std::string b=t.caller==2 ? "NO CODE FOUND THAT PLAYS IT" : t.caller==1 ? "PLAYED ONLY IN "+t.name : "PLAYED BY THE MAIN CODE";
+        if(t.repeats) b+=". REPEATS";
+        return {std::string(f)+", CHANNEL "+std::to_string(t.channel)+". LINE "+of,b+". AT THE SPEECH LEVEL"};
+    }
+    case TestSection::Recomp:
+        return {"ADDED BY THE RECOMP, "+of,"44100 HZ MONO. AT THE SOUND EFFECTS LEVEL"};
+    case TestSection::Others: {
+        std::string b=std::to_string(t.rate)+" HZ";
+        if(t.loop) b+=". LOOPS";
+        b+=t.positional ? ". 3D" : ". 2D";
+        return {test_group_name(t.group)+", GROUP "+std::to_string(t.id>>12)+", SOUND "+std::to_string(t.index+1)+". FROM THE DISC",b+". AT THE SOUND EFFECTS LEVEL"};
+    }
+    case TestSection::Level: break;
+    }
+    return {};
+}
 void draw_sound_test(Guest& g,const Geometry& geo) {
     test_measure(g);
     const TestColumns& c=test_cols;
@@ -3749,7 +3995,34 @@ void draw_sound_test(Guest& g,const Geometry& geo) {
     g.say("SOUND TEST",0,hy,font_menu|centre);
     test_prompt(g,icon_circle,pa_key_s,"SORT",-3*eighth,hy+3);
     g.prompt(icon_square,"STOP",3*eighth,hy+3);
-    const int spacing=14, y0=geo.y0/2, cy=y0-16;
+    const int spacing=14, sy=geo.y0/2-16, y0=sy+spacing+16, cy=y0-16;
+    // D19AI1: the sections, a row of names (the shown one lit), each a click.
+    {
+        const int gap=9;
+        int total=0;
+        for(int k=0;k<test_section_count;++k) total+=g.width(test_section_names[k],font_small)+(k ? gap : 0);
+        int x=-total/2;
+        for(int k=0;k<test_section_count;++k) {
+            const int w=g.width(test_section_names[k],font_small);
+            const bool lit=hover_kind==(int)Hot::Column && hover_index==100+k;
+            if(k==test_section) g.say(test_section_names[k],x,sy,font_small|(lit?blue:0));
+            else if(lit) g.say(test_section_names[k],x,sy,font_small|blue);
+            else g.say_desc(test_section_names[k],x,sy,font_small);
+            hot_add(Hot::Column,x-3,sy-1,x+w+3,sy+12,100+k);
+            x+=w+gap;
+        }
+        // Its keys at the ends: Tab on the keyboard (Shift+Tab goes back), the
+        // shoulder buttons on a pad.
+        int left=-1,right=-1;
+        switch(prompt_set()) {
+        case PromptSet::Keyboard: left=pa_key_tab;break;
+        case PromptSet::PlayStation: left=pa_ps_l1;right=pa_ps_r1;break;
+        case PromptSet::Xbox: left=pa_xb_lb;right=pa_xb_rb;break;
+        case PromptSet::Switch: left=pa_nx_l;right=pa_nx_r;break;
+        }
+        if(left>=0) g.pad_piece(left,-total/2-gap-g.units(pad_art[left].w),sy-3);
+        if(right>=0) g.pad_piece(right,total/2+gap,sy-3);
+    }
     auto column=[&](int sort,const char* label,int x,uint32_t align) {
         const bool on=sort==test_sort;
         if(on) g.say(label,x,cy,font_small|align); else g.say_desc(label,x,cy,font_small|align);
@@ -3770,10 +4043,11 @@ void draw_sound_test(Guest& g,const Geometry& geo) {
             if(t.off && !sel) g.say_dim(text.c_str(),x,y,font_small|align);
             else g.say(text.c_str(),x,y,font_small|align|hi);
         };
-        put(test_hex(t.id),c.id,right);
-        put(*t.name ? t.name : "-",c.name,0);
+        put(test_id(t),c.id,right);
+        put(t.name.empty() ? "-" : t.name,c.name,0);
         put(t.off || !t.timed ? "-" : test_secs(t),c.secs,right);
-        put(t.off ? "-" : std::to_string((t.volume*100+8191)/16383),c.vol,right);
+        const bool table_volume=t.section==TestSection::Level || t.section==TestSection::Others;
+        put(t.off || !table_volume ? "-" : std::to_string((t.volume*100+8191)/16383),c.vol,right);
         put(test_flags(t),c.flags,centre);
         if(live && test_view[item]==test_playing) test_meter(g,c.start-16,y,sel);
         hot_band(Hot::Row,item,c.start-6,c.end+6,y,spacing,small_text_h);
@@ -3781,7 +4055,8 @@ void draw_sound_test(Guest& g,const Geometry& geo) {
     if((int)test_items.size()>test_rows_visible)
         g.scroll_bar(c.bar,y0-2,y0+spacing*test_rows_visible-6,top,test_rows_visible,(int)test_items.size());
     std::vector<std::string> lines;
-    if(test_view.empty()) lines={"NO SOUNDS ARE LOADED HERE"};
+    if(test_view.empty()) lines={test_section==(int)TestSection::Level ? "NO SOUNDS ARE LOADED HERE" : "NOTHING TO LIST HERE"};
+    else if(test_sounds[test_view[cursor]].section!=TestSection::Level) lines=test_hint(test_sounds[test_view[cursor]]);
     else {
         const TestSound& t=test_sounds[test_view[cursor]];
         int n=0;for(const TestSound& s:test_sounds) if(s.group==t.group) ++n;
@@ -4946,6 +5221,7 @@ void game_menu_tick(CPUState* cpu) {
     if(!authentic()) return;
     std::lock_guard<std::recursive_mutex> lock(mutex);
     savestate_check();
+    test_host_tick();   // D19AI1
     // D19I: in gameplay our pages are drawn here, after the actions, like the
     // original's pause text (see draw_page).
     struct DrawAfter {CPUState* cpu;const MenuContext* c;~DrawAfter() {if(c->mode==1) draw_page(cpu,c);}} draw_after{cpu,c};
@@ -6494,7 +6770,8 @@ extern "C" const char* ttk_game_menu_json() {
     static char buffer[3584];
     unsigned long long cursor_live=0,cursor_event=0,cursor_moves=0;input_menu_cursor_counts(cursor_live,cursor_event,cursor_moves); // D19Z7
     uint64_t cs[4];menu_click_stats(cs); // D19AJ
-    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu,%llu,%llu,%d,%llu,%llu],\"death_prompt\":\"%s\",\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"start_exit_drops\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"menu_sounds\":[%llu,%llu],\"click\":[%llu,%llu,%llu,%llu,%llu,%llu],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u],\"sound_test\":[%d,%d,%d,%d,%llu,%llu,%d]}",
+    uint64_t host_test[4];ttk::sound_test::stats(host_test); // D19AI1
+    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu,%llu,%llu,%d,%llu,%llu],\"death_prompt\":\"%s\",\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"start_exit_drops\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"menu_sounds\":[%llu,%llu],\"click\":[%llu,%llu,%llu,%llu,%llu,%llu],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u],\"sound_test\":[%d,%d,%d,%d,%llu,%llu,%d,%d,%d,%llu,%llu,%llu,%llu,%llu,%.3f,%u,%llu]}",
         psx_mod_read_half(settings_word),psx_mod_read_half(game_speed),(unsigned long long)enforced,(unsigned long long)card_packs,(unsigned long long)card_loads,card.auto_aim?"true":"false",
         owned?"true":"false",(int)page,screen,cursor,top,(int)list.size(),(unsigned long long)entries,(unsigned long long)draws,(unsigned long long)writes,
         (unsigned long long)finals,(int)handoff,pending_state,loading?"true":"false",(unsigned long long)card_skips,(unsigned long long)card_hidden,(unsigned long long)psx_mod_unpaced_vblanks(),identity_checked?(identity_ok?"true":"false"):"null",(unsigned long long)drops,drop_why,drop_state,drop_sub,(unsigned long long)skip_owned,(unsigned long long)skip_screen,(unsigned long long)skip_image,(unsigned long long)drawn_calls,skip_ra,quick_slot,direct_open?1:0,(int)direct,stats_open?1:0,stats_wait,(unsigned long long)stats_entries,(unsigned long long)stats_continues,
@@ -6505,7 +6782,9 @@ extern "C" const char* ttk_game_menu_json() {
         (unsigned long long)layer_captures,(unsigned long long)layer_fallbacks,(unsigned long long)layer_clears,(unsigned long long)layer_asks,layer_last_quads,layer_last_nodes,layer_fail_cmd,layer_presenter()?1:0,layer_variants,(unsigned long long)layer_variant_shows,(unsigned long long)layer_variant_us,(unsigned long long)layer_reuses,
         layer_asks ? (unsigned long long)(layer_ask_ticks*1000000ull/SDL_GetPerformanceFrequency()/layer_asks*1000ull) : 0ull,
         (unsigned long long)layer_misses,(unsigned long long)layer_resets,layer_miss_want,layer_miss_count,
-        (int)test_sounds.size(),test_sort,test_playing>=0 ? (int)test_sounds[test_playing].id : -1,test_sound_live()?1:0,(unsigned long long)test_plays,(unsigned long long)test_stops,(int)test_items.size()); // D19AI
+        (int)test_sounds.size(),test_sort,test_playing>=0 ? (int)test_sounds[test_playing].id : -1,test_sound_live()?1:0,(unsigned long long)test_plays,(unsigned long long)test_stops,(int)test_items.size(),
+        test_section,(int)test_view.size(),(unsigned long long)host_test[0],(unsigned long long)host_test[1],(unsigned long long)host_test[2],(unsigned long long)host_test[3],(unsigned long long)test_rereads,
+        (double)spu_page_gain(),test_keep,(unsigned long long)test_keep_sets); // D19AI, D19AI1
     // D20L lab (level_end_lab.py): the level-end page's state.
     const int used=(int)std::strlen(buffer);
     if(used>1 && used<(int)sizeof buffer-400)

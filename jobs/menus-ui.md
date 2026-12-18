@@ -2865,7 +2865,7 @@ playable design artifact.
 
 ### D19AI1 - Sound test: music, voice lines and our own audio
 
-**Status: Todo (backlog; user request 2026-12-12; not now).** Dependencies: D19AI.
+**Status: Done, user-accepted 2026-12-18.** Dependencies: D19AI.
 
 
 The D19AI SOUND TEST page lists the sounds of the bank the level has loaded
@@ -2878,6 +2878,68 @@ own sounds such as the D36Q time slip and the menu sounds), then add them to
 the page in the D19AI style: grouped so they read at a glance, each played
 through the path the game uses for it. Retail audio stays local; nothing is
 extracted into the repository.
+
+**2026-12-17 - built (Needs playtest),
+[note 658](../documentation/658-d19ai1-sound-test-sources.md).** Selected and
+worked through to a playtest build; the user added the movies' sound to the
+scope during the work.
+
+- Search: music (`MUSIC1.IDF` channels 1-5 through the table at
+  `0x800c26b8`; channels 6-8 are digital silence), the eight movies' XA sound
+  (table `0x800c6764`; all on file 1 channel 1, ten sectors a frame), Duke's
+  396 lines (table `0x800c0dac`, DISM01-50), the other levels' banks (32
+  `SND.DAT`, 332 distinct samples, 199 beyond TIME TO KILL's) and the
+  recomp's own cues (night vision, bio mask, piano). The D36Q slip is silent
+  (its sound is chosen with this page); the menu move sound is bank `0001`.
+- Page: six sections (LEVEL, MUSIC, MOVIES, VOICE, RECOMP, OTHERS) in a row
+  under the title; Tab / Shift+Tab, pad R1 / L1 or a click; new `key-tab` pad
+  piece at the row's ends (`draw_pc_prompt_icons.py`, re-exported
+  `prompt_icons.inc`). VOICE headed by file, NAME the one level that plays a
+  line or NO CALLER FOUND (note 560's static pass), R for repeatable lines;
+  OTHERS headed by level, the loaded bank's samples left out. Seven rows
+  (the section row took the eighth).
+- Play: the level's bank through the game's call as before; the rest through
+  one host voice (`src/ttk/sound_test_audio.cpp`): XA from the owned disc via
+  the runtime's XA decoder at the MUSIC / SPEECH slider or the movie player's
+  fixed `0x2ccc`; other banks' ADPCM with the framework SPU's decoder and
+  Gaussian interpolation at the game's voice volume; our cues at SOUND
+  EFFECTS. No CD command, SPU voice or guest write. `ttk_audio_add_mix`
+  replaces the single extra mixer slot (D19AJ's click and this voice).
+- Lab (`recomp/analysis/d19ai1/`, local, offscreen): 752 sounds; every
+  section plays and V stops it; Escape with a line playing stops it within
+  one mix call; section wrap, sorting, Left / Right; the title: the same
+  bank, no native music (drive state 0), sections by click, the STOP prompt.
+  All 17 native tests pass (`ttk-controls-test` given two link stubs for
+  D19AM's `title_vista_live` and `loading_logo_shows`).
+- Limits: not heard offscreen (dummy audio); listening, levels and the real
+  display are the playtest.
+
+**2026-12-18 - playtest fix: the music under the title's vistas.** The user
+reported a track glitching or cutting out when the title's vistas changed
+level (a loading screen) behind the page. Cause: the test voice was mixed
+into the game's own mix, clocked by the emulated machine; a vista load
+fast-forwards the machine with its audio held or resynchronizes its audio
+clock, which reset the voice. The voice now has its own SDL 3 stream (SDL
+mixes it with the game's in real time), decoded up to 8 s ahead from the menu
+tick, its gain following the sliders and MASTER VOLUME each tick (the SPU main
+volume left out). Also: the list is read again when the loaded bank changes
+under the page (held 30 fields), keeping the selection and the playing sound.
+Lab 3 (title, vistas every 4 s, 90 s of track 1 through 6 level loads): never
+under 7.8 s queued, 5 bank re-reads; lab 1 again passes in a level.
+
+**2026-12-18 - the title's sound fades under the page.** User request: opened
+from the main menu, the page fades out the background (the vista level's
+sounds) and fades them back in on leaving. Framework: a host page gain in the
+SPU mix (`spu_set_page_gain` / `spu_set_page_keep`, `runtime/src/spu.c`), a
+second glide beside D19AM's voice gain. It covers the voices and their
+reverb send, except the voices the page's own LEVEL sound keyed on (read
+from the key-on latch). It fades over 400 ms on the title only (game mode 0).
+At gain 1 the mix is unchanged. Patch exported; a clean pinned checkout plus
+the patch matches all 94 framework files. Lab 4 (SPU output peak): title mean
+1,400, down to 0 in 400 ms, under 70 on the page; a LEVEL sound at full
+level (mean 10,400); back to 1,400 after leaving.
+
+**2026-12-18 - closed out.** User accepted. Done.
 
 ### D19AJ - Arrow navigation at EDuke32 speed
 

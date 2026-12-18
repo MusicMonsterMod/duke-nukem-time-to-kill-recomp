@@ -808,7 +808,9 @@ PAD_ART = ['dev-keyboard', 'dev-ps1', 'dev-xbox', 'dev-switch',
            'lstick-up', 'lstick-down', 'lstick-left', 'lstick-right',
            'rstick-up', 'rstick-down', 'rstick-left', 'rstick-right',
            # D19AI: SOUND TEST's row icon and its PC prompt keys (PLAY, SORT)
-           'dev-speaker', 'space', 'key-s']
+           'dev-speaker', 'space', 'key-s',
+           # D19AI1: SOUND TEST's SECTION key
+           'key-tab']
 # Their scratch cell (Escape's, 5 words: every piece is drawn right after a load
 # of its own cell and palette, as the prompts are) and palette slot (the prompts').
 PAD_CELL = (995, 54)

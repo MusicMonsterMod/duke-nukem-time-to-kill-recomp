@@ -11,3 +11,8 @@ extern "C" void ttk_audio_reset();
 // D19AJ: one more host mixer (the menu move sound, menu_click.cpp), mixed and
 // reset with these. Registered once at startup.
 void ttk_audio_set_extra_mix(void (*mix)(int16_t* stereo, int frames), void (*reset)());
+namespace ttk {
+// D19AI1: the recomp's own cues, for SOUND TEST (mono 44.1 kHz).
+enum class OwnCue {NightVision, BioMask, Piano};
+const int16_t* own_cue(OwnCue cue, unsigned& frames);
+}

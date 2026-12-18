@@ -1,3 +1,23 @@
+## 2026-12-17 - D19AI1: SOUND TEST's other sources (Done, user-accepted 2026-12-18)
+
+- [D19AI1](../jobs/menus-ui.md#d19ai1---sound-test-music-voice-lines-and-our-own-audio):
+  OPTIONS > SOUND > SOUND TEST has six sections: LEVEL (D19AI), MUSIC (5
+  tracks, loop), MOVIES (the 8 clips' sound), VOICE (396 lines by DISM file,
+  the one level that plays each or NO CALLER FOUND), RECOMP (night vision,
+  bio mask, piano) and OTHERS (every other level's bank, 199 sounds at TIME
+  TO KILL). Tab / Shift+Tab, pad R1 / L1, a click. The level's bank plays
+  through the game's call; the rest through a host voice
+  (`sound_test_audio.cpp`: disc XA through the runtime's decoder at MUSIC,
+  SPEECH or the movie player's level; bank ADPCM through the framework SPU
+  math at the game's volume). Modernized only. Offscreen lab
+  `recomp/analysis/d19ai1/`; native suite 17 of 17. 2026-12-18 playtest
+  fix: the voice has its own SDL 3 stream decoded 8 s ahead, so the title's
+  vista loads no longer glitch or stop a track; the list follows a bank
+  change. Opened from the main menu, the page fades the title's sound out
+  and back in on leaving (framework page gain in the SPU mix, its own LEVEL
+  sound kept). User accepted.
+  [Note 658](658-d19ai1-sound-test-sources.md).
+
 ## 2026-12-17 - D08O7: swim sound after a jetpack takeoff (Done)
 
 - [D08O7](../jobs/traversal.md#d08o7---swim-sound-keeps-playing-after-a-jetpack-takeoff-from-the-water):

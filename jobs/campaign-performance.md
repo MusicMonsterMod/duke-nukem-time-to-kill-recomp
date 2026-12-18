@@ -1037,9 +1037,57 @@ taking both items).
 
 ### D22L - Movies and scripted sequences per level
 
-**Status: Todo. Dependencies: D22E. Related: D18F.** Inventory the FMVs and in-engine scripted sequences tied to each level (intros, cutscenes, between-level movies) and confirm each plays once at the right time, with audio, and returns control correctly. Recomp-owned FMV playback and replacement is D18F, not this job.
+**Status: Done (user-accepted 2026-12-18; [note 659](../documentation/659-d22l-scripted-sequences.md)). Dependencies: D22E. Related: D18F.** Inventory the FMVs and in-engine scripted sequences tied to each level (intros, cutscenes, between-level movies) and confirm each plays once at the right time, with audio, and returns control correctly. Recomp-owned FMV playback and replacement is D18F, not this job.
 
 **Acceptance:** movies column filled per level; missing, repeated or stuck sequences get dedicated jobs.
+
+Work log 2026-12-18 ([note 659](../documentation/659-d22l-scripted-sequences.md)):
+
+- The user reported a brief black square over the center of the ending
+  movie after MOLOCH (the earlier glitch no longer shows). It is VICTRY's own
+  content: two black censor bars over a pin-up poster, frames 1-70 (about
+  4.5 s). The game's own player (`DNTTK_MOVIES=original`, new
+  `movie_lab.py ending-original`) shows 419 of 419 grabs equal to the
+  recomp's decoded frames bit for bit, the barred frames among them. No
+  change.
+- Inventory from code (executable and all 50 overlay files): the only things
+  that take Duke's camera or controls for a scene are the alternate camera
+  (security cameras, levels 0, 5, 9), the teleport beam (pads, levels 8, 11,
+  12, 29), the portal exit (0, 5, 9), the level ends and the ending movies.
+  No level has its own movie; no campaign level places a beam-in enemy. The
+  Scripted column of note 330 is filled for all 15 levels and the ending.
+- Level-end lab on today's build: 13 of 15 levels pass every check; 2 and 9
+  are lab skips with recorded real exits.
+- Found and fixed (Modernized): **E did not step back from a security
+  camera**; only Space did. The camera's script bit closes the modern lease
+  and E reached the game only through it. Now, while Duke watches a camera, E
+  is the game's Cross (`security_view_input_ready()` in
+  `modern_controls.cpp`, used in `pc_input.cpp`); the game's own exit takes
+  the press. 9 of 9 cameras watch, step back and return control; no
+  re-entry with E tapped or held; Vanilla untouched. New `ttk-input-test`
+  group; `ttk-controls-test` 176 groups, `ttk-media-test`, Python 352 tests
+  pass. Manual: E or Space steps back.
+- Ending route on today's build: VICTRY, KILT, CREDIT once each with sound,
+  then the title; 0 decode errors.
+
+Remaining: the user's playtest of E at a security camera (levels 0, 5 or 9).
+
+Work log 2026-12-18, second pass: the user pointed at their capture (49 s
+in): the black square is a box over the whole middle with the movie's edges
+showing past it, fading a second later; not the censor bars. Cause, measured
+with the fade trace: the level end's CONTINUE cut (D17U1 screen fade) held
+black until its 1.5 s timeout because our movie never counted as the next
+screen's image, then faded up over VICTRY, drawn in the game's 4:3 picture
+while VICTRY is 8:3. Fix: `screen_fade_movie_shown()` (`screen_flash.cpp`),
+called when the movie player publishes a picture, ends any fade still dark
+or rising (the movie fades itself in). Measured over VICTRY's first 4 s
+(`analysis/d22l/movie_box.py`): the 4:3 middle was black for 1.15 s while the
+sides were lit; now it rises with the sides from frame 2. The game over cards
+and the ending route to the title are unchanged; Python 352 tests pass.
+Before/after in `research/before-after/D22L/`.
+
+2026-12-18: the user confirmed the ending's start and E at a security camera
+working in play. User accepted.
 
 ### D22M - End-game flow: final level, ending and return to title
 

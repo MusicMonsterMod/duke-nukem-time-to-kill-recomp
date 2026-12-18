@@ -239,6 +239,8 @@ void screen_fade_ready();
 void screen_fade_startup_black();
 // Our own movie or card is shown: the black hold ends (it fades itself in).
 void screen_fade_startup_cancel();
+// D22L: and any other fade still dark or rising ends under it (the level end's).
+void screen_fade_movie_shown();
 int screen_fade_phase();
 // Present thread: the held picture (psx_mod_set_present_hold) and the fade's
 // black (the present tint).

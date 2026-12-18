@@ -1,3 +1,16 @@
+## 2026-12-18 - D22L: scripted sequences per level (Done, user-accepted 2026-12-18)
+
+- [D22L](../jobs/campaign-performance.md#d22l---movies-and-scripted-sequences-per-level):
+  the black box over the ending's first second (the level end's fade held to
+  its 1.5 s timeout over VICTRY, in the 4:3 picture under the 8:3 movie) is
+  fixed: a movie's first picture ends any fade under it. From
+  code, the only scenes that take Duke's camera or controls are the security
+  cameras (levels 0, 5, 9), the teleport beam, the portal exit, the level
+  ends and the ending movies; no level has its own movie. Level-end lab 13
+  of 15 (2 and 9 lab skips with recorded exits), ending route once each with
+  sound. Fixed (Modernized): E steps back from a security camera (only Space
+  did); 9 of 9 cameras watch, step back and return control. User accepted. [Note 659](659-d22l-scripted-sequences.md).
+
 ## 2026-12-17 - D19AI1: SOUND TEST's other sources (Done, user-accepted 2026-12-18)
 
 - [D19AI1](../jobs/menus-ui.md#d19ai1---sound-test-music-voice-lines-and-our-own-audio):

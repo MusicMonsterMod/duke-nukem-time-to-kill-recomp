@@ -2521,6 +2521,9 @@ uint16_t input_pad() {
     // taps: see circle_tap below.
     bool circle_request=captured && interaction_pending && holster_pulse && sequence<=holster_pulse && interaction_holster_ready();
     // After a grab ends, E's Cross waits until the original has let go.
+    // D22L: E steps back from a security camera, as the manual says (the
+    // game's own exit takes the press; Space still does too).
+    if(captured && action_down(interact) && security_view_input_ready()) value &= ~16384;
     if(captured && !push_owned && !(push_letting_go && push_grab_ready()) && (action_down(interact) || airborne_interact || ladder_leap_active() || (interaction_pulse && sequence<=interaction_pulse)) && interaction_ready() && !ladder_let_go) value &= ~16384;
     if(captured && restore_owned && restore_pulse && sequence<=restore_pulse &&
        !action_down(interact) && interaction_restore_ready())circle_request=true;

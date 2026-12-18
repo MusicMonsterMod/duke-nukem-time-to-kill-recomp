@@ -69,9 +69,11 @@ Out of campaign scope (D22N): challenge stages 21-26, two-player arenas
   has eight movies, all on the startup route or the campaign ending. No level
   has its own FMV, so per-level movie cells cover in-engine scripted sequences
   only. Startup movies play (A). VICTRY, CREDIT and KILT played fully from a
-  private table fixture (A), but the natural ending route has not been reached.
-  D18's research is accepted; note 281 leaves listening checks on a real
-  audio device open.
+  private table fixture (A); since D18F the recomp plays them itself, and the
+  ending route from level 29 plays VICTRY, KILT and CREDIT once each with
+  sound and returns to the title (A, D22L); the user reached it by play after
+  MOLOCH (U, D20L). D18's research is accepted; note 281 leaves listening
+  checks on a real audio device open.
 - **Statistics handoff (A + U):** D20B (user-accepted) showed level 0, ended
   with end code 4, going through the statistics screen to level 1. D22A (U,
   2026-10-04) took level 0's portal by play into level 1. No other level's
@@ -86,22 +88,22 @@ level), **Prog** (progression items and gates), **Enemies**, **Weapons**,
 
 | Idx | Name | Load | Handoff | Prog | Enemies | Weapons | Boss | Saves | Scripted | Native | Played |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | TIME TO KILL | A new game + select, 1st/3rd (13) | U (portal, D22A); A (D20B); A endlevel (13); A real exit by play, portal (14) | A items, locks, portal 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | A (D20B) | - | - | U partial (1) |
-| 1 | DUKE HILL | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit by play, lift exit (14) | A key, lock, exit 1st/3rd; papers D22H1 (14) | A; 540 explosives only, original (U) (12) | A 14/14 (12) | n/a | A (D26A) | - | - | U partial (3) |
-| 2 | MINER 69ER | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 50 (13) | A key, lock, exit 1st/3rd (14) | A; 847 untested (12) | A 14/14 (12) | n/a | - | - | - | - |
-| 3 | GOLD AND GUNS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit by play, exit object 4 (14) | A switches, gate, exit 1st/3rd (14) | A; 605 turret cannot be harmed, original (U); 44 flyer: see level 7 (12) | A 14/14 (12) | n/a | U load (5) | - | - | - |
-| 5 | OBEY OR DIE | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit by play, portal (14) | A crystals, portal 1st/3rd; key once, lock D22H2 (14) | A (12) | A 14/14 (12) | n/a | - | - | - | - |
-| 6 | FAMILY JEWELS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 27 (13) | A key, jewels, wheel, exit 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | U load (5) | - | - | U reported (7) |
-| 7 | RESISTANCE IS FEUDAL | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 32 (13) | A carried keys, locks, exit 1st/3rd (14) | A; 44 flyer U (12) | A 14/14 (12) | n/a | - | - | - | - |
-| 8 | HOLY TERROR | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 11 (13) | A none; exit 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | - | - | - | - |
-| 9 | PIG FACTORY | A new game + select, 1st/3rd (13) | A endlevel (13); real exit gated, D22H2 (14) | A Lab Key, lock, crystals; Valve Room Key and portal D22H2 (14) | A (12) | A 14/14 (12) | n/a | U load (5) | - | - | - |
-| 10 | HOG HEAVEN | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 43 (13) | A keys, locks, exit 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | - | - | - | U partial (9) |
-| 11 | LET THE GAMES BEGIN | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 20 (13) | A key, lock, exit 1st/3rd (14) | A; 44 flyer: see level 7 (12) | A 14/14 (12) | n/a | - | - | - | U partial (10) |
-| 12 | BLOOD BATHS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 9 (13) | A none; exit 1st/3rd (14) | A; 848 untested (12) | A 14/14 (12) | n/a | - | - | - | - |
-| 27 | THE REAPER | A new game + select, 1st/3rd (13) | A endlevel (13); real exit is the boss, D22J | n/a | boss damaged A (12) | D22J | - | - | - | - | - |
-| 28 | WING'ED DEATH | A new game + select, 1st/3rd (13) | A endlevel (13); real exit is the boss, D22J | n/a | boss damaged A (12) | D22J | - | - | - | - | - |
-| 29 | MOLOCH THE GATEKEEPER | A new game + select, 1st/3rd (13) | A endlevel to the title (13); ending D22M | n/a | boss damaged A (12) | D22J | - | - | - | - | - |
-| - | Ending (VICTRY, KILT, CREDIT) | n/a | - | n/a | n/a | n/a | n/a | n/a | A fixture only (11) | - | - |
+| 0 | TIME TO KILL | A new game + select, 1st/3rd (13) | U (portal, D22A); A (D20B); A endlevel (13); A real exit by play, portal (14) | A items, locks, portal 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | A (D20B) | A 3 cameras, portal exit (15) | - | U partial (1) |
+| 1 | DUKE HILL | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit by play, lift exit (14) | A key, lock, exit 1st/3rd; papers D22H1 (14) | A; 540 explosives only, original (U) (12) | A 14/14 (12) | n/a | A (D26A) | A area exit (15) | - | U partial (3) |
+| 2 | MINER 69ER | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 50 (13) | A key, lock, exit 1st/3rd (14) | A; 847 untested (12) | A 14/14 (12) | n/a | - | A area exit (13, 15) | - | - |
+| 3 | GOLD AND GUNS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit by play, exit object 4 (14) | A switches, gate, exit 1st/3rd (14) | A; 605 turret cannot be harmed, original (U); 44 flyer: see level 7 (12) | A 14/14 (12) | n/a | U load (5) | A area exit (15) | - | - |
+| 5 | OBEY OR DIE | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit by play, portal (14) | A crystals, portal 1st/3rd; key once, lock D22H2 (14) | A (12) | A 14/14 (12) | n/a | - | A 3 cameras, portal exit (15) | - | - |
+| 6 | FAMILY JEWELS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 27 (13) | A key, jewels, wheel, exit 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | U load (5) | A area exit (15) | - | U reported (7) |
+| 7 | RESISTANCE IS FEUDAL | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 32 (13) | A carried keys, locks, exit 1st/3rd (14) | A; 44 flyer U (12) | A 14/14 (12) | n/a | - | A area exit (15) | - | - |
+| 8 | HOLY TERROR | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 11 (13) | A none; exit 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | - | A teleporter exit (15) | - | - |
+| 9 | PIG FACTORY | A new game + select, 1st/3rd (13) | A endlevel (13); real exit gated, D22H2 (14) | A Lab Key, lock, crystals; Valve Room Key and portal D22H2 (14) | A (12) | A 14/14 (12) | n/a | U load (5) | A 3 cameras; portal exit U (15) | - | - |
+| 10 | HOG HEAVEN | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 43 (13) | A keys, locks, exit 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | - | A area exit (15) | - | U partial (9) |
+| 11 | LET THE GAMES BEGIN | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 20 (13) | A key, lock, exit 1st/3rd (14) | A; 44 flyer: see level 7 (12) | A 14/14 (12) | n/a | - | A teleporter exit (15) | - | U partial (10) |
+| 12 | BLOOD BATHS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 9 (13) | A none; exit 1st/3rd (14) | A; 848 untested (12) | A 14/14 (12) | n/a | - | A 8 teleporters, teleporter exit (15) | - | - |
+| 27 | THE REAPER | A new game + select, 1st/3rd (13) | A endlevel (13); real exit is the boss, D22J | n/a | boss damaged A (12) | D22J | - | - | A boss kill exit (15) | - | - |
+| 28 | WING'ED DEATH | A new game + select, 1st/3rd (13) | A endlevel (13); real exit is the boss, D22J | n/a | boss damaged A (12) | D22J | - | - | A boss kill exit (15) | - | - |
+| 29 | MOLOCH THE GATEKEEPER | A new game + select, 1st/3rd (13) | A endlevel to the title (13); ending D22M | n/a | boss damaged A (12) | D22J | - | - | A 4 teleporters, boss kill exit (15) | - | - |
+| - | Ending (VICTRY, KILT, CREDIT) | n/a | - | n/a | n/a | n/a | n/a | n/a | A ending route, U (11, 15) | - | - |
 
 In every row, Load stands on the shared D26A/D22B baseline. The **Prog** "I
 items" cells use the mission items the game itself names for each level
@@ -169,6 +171,17 @@ boss levels name no mission items, so D22H still has to check their gates
     and third person. Level 2 item 7, level 6 item 8 and level 3's key are
     phantom names (note 517). Open: D22H1 (DUKE HILL paper device), D22H2 (PIG
     FACTORY Valve Room Key path and portal, OBEY OR DIE warehouse lock).
+
+15. D22L (A, 2026-12-18, [note 659](659-d22l-scripted-sequences.md)): the
+    only sequences that take Duke's camera or controls are the security
+    cameras (levels 0, 5, 9), the teleport beam, the portal exit (0, 5, 9),
+    the level ends and the ending movies; no level has its own movie. All nine
+    cameras watched and stepped back with control returned (E stepped back
+    only after D22L's fix); every level end fired once and handed off (level
+    end lab, 13 of 15; 2 and 9 by their recorded real exits); the ending's
+    VICTRY, KILT and CREDIT played once with sound, then the title. A black
+    box over VICTRY's first second (the level end's fade held to its timeout
+    over the movie) is fixed: a movie's first picture ends any fade under it.
 
 The user also reported medieval-era play (first-person height and kick good,
 D22B; D23C moat/Necro slowdown). The level index for those reports was not

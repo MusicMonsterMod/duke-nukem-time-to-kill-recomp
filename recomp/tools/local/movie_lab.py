@@ -14,6 +14,8 @@ left alone) and records what the screen shows through the startup sequence.
                     card, then match every grab against the decoded frames:
                     the original's MDEC output must equal one of ours, pixel
                     for pixel
+  ending-original   the ending's VICTRY through the game's own player, every
+                    grab matched against the decoded frames (D22L)
   owned             the recomp's playback: presented shots, the player's log
                     and timings (fill in with --skip-spam for the Escape route)
 
@@ -405,9 +407,72 @@ def resume(out, port, extra_env=None):
     return rows
 
 
+def ending_original(out, port, seconds=12.0, table_run='baseline'):
+    """D22L: the ending's first movie (VICTRY) through the game's own player
+    (DNTTK_MOVIES=original): from level 29, endlevel and Enter at CONTINUE,
+    then the exact display area (screenshot_file) as fast as the debug port
+    allows for `seconds` once the emulated MDEC starts decoding. Every grab is
+    matched against the recomp's decoded frames (the table from `table_run`'s
+    decode): what the original shows, pixel for pixel, frame by frame."""
+    shots = out / 'grabs'
+    shots.mkdir(parents=True, exist_ok=True)
+    log = []
+    with atlas.Guard():
+        g = atlas.Game(port, extra_env={'DNTTK_MOVIES': 'original'})
+        try:
+            g.boot()
+            g.go_level(29)
+            time.sleep(2.0)
+            mdec0 = g.call('fmv_state').get('mdec_decode_count') or 0   # the startup's own decodes
+            g.console('endlevel')
+            t0 = time.monotonic()
+            started = None
+            n = 0
+            while time.monotonic() - t0 < 60:
+                mdec = g.call('fmv_state').get('mdec_decode_count') or 0
+                if mdec > mdec0 + 2 and started is None:
+                    started = time.monotonic()
+                if started is None:
+                    if time.monotonic() - t0 > 3 and g.u(0x800bcbb0, 2) == 1:   # the level end's CONTINUE only
+                        g.keys('enter'); time.sleep(0.1); g.keys('')
+                    time.sleep(0.1)
+                    continue
+                if time.monotonic() - started > seconds:
+                    break
+                path = shots / f'grab{n:04d}.png'
+                try:
+                    g.call('screenshot_file', path=str(path))
+                    log.append({'n': n, 'mdec': mdec, 'mode': g.u(0x800bcbb0, 2),
+                                't': round(time.monotonic() - started, 2)})
+                except RuntimeError as e:
+                    log.append({'n': n, 'error': str(e)[:120]})
+                n += 1
+        finally:
+            try:
+                shutil.copy2(g.log_path, out / 'run.log')
+            except OSError:
+                pass
+            g.close()
+    (out / 'grabs.json').write_text(json.dumps(log, indent=1))
+    table = load_hashes(OUT / table_run)
+    sizes = sorted({(w, h) for v in table.values() for (_, _, w, h, _) in v})
+    for row in log:
+        if 'error' in row:
+            continue
+        hit, at = match(shots / f"grab{row['n']:04d}.png", table, sizes)
+        row['match'] = [list(x) for x in hit] if hit else None
+        row['at'] = at
+    ok = [r for r in log if r.get('match')]
+    summary = {'grabs': sum(1 for r in log if 'error' not in r), 'matched': len(ok),
+               'frames': sorted({m[1] for r in ok for m in r['match'] if m[0] == 'VICTRY'})}
+    (out / 'original.json').write_text(json.dumps({'summary': summary, 'rows': log}, indent=1))
+    print(json.dumps(summary), flush=True)
+    return summary
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('step', choices=('decode', 'original', 'compare', 'survey', 'card', 'ending', 'resume'))
+    p.add_argument('step', choices=('decode', 'original', 'compare', 'survey', 'card', 'ending', 'ending-original', 'resume'))
     p.add_argument('--run', default='run1')
     p.add_argument('--seconds', type=float, default=110)
     p.add_argument('--port', type=int, default=9741)
@@ -435,6 +500,8 @@ def main():
     elif a.step == 'ending':
         env = {'DNTTK_MOVIES': a.movies} if a.movies else {}
         ending(out, a.port, env, kilt=a.kilt, credit_skip=a.credit_skip, seconds=a.seconds, dense=a.dense, after=a.after)
+    elif a.step == 'ending-original':
+        ending_original(out, a.port, seconds=a.seconds)
     elif a.step == 'resume':
         resume(out, a.port)
     elif a.step == 'card':

@@ -179,7 +179,7 @@ std::atomic<float> clip_aspect[8]={0.f, 0.f,   band, band,  0.f,   0.f,   band,0
 // A replacement keeps its own shape, fitted to the window.
 float own_aspect(int w,int h) {return h>0 ? (float)w/(float)h : 0.f;}
 void publish(std::vector<uint32_t>&& px,int w,int h,const float r[4],bool card,float aspect=0) {
-    screen_fade_startup_cancel();   // our own picture fades itself in
+    screen_fade_movie_shown();   // our own picture fades itself in (any fade under it ends)
     std::lock_guard<std::mutex> l(view_mutex);
     shown.px=std::move(px);shown.w=w;shown.h=h;++shown.gen;
     std::copy(r,r+4,shown.rect);shown.aspect=aspect;shown.on=true;shown.card=card;

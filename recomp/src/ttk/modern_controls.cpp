@@ -1259,6 +1259,13 @@ bool weapon_drawn() {
 bool weapon_holstered() {
     return player_identity_ready() && psx_mod_read_byte(player+0x3b8)==0;
 }
+// D22L: Duke is watching through a security camera (the alternate camera,
+// script bit 0x20000000 at +0x224, D52). The modern lease is closed there, so
+// E reached the game as nothing and only Space stepped back. The game's own
+// exit (0x800427d0) ends the view on any newly pressed action.
+bool security_view_input_ready() {
+    return input_modernized() && gameplay_context() && (psx_mod_read_word(player+0x224)&0x20000000u);
+}
 bool interaction_ready() {
     unsigned upper=psx_mod_read_half(player+0x74);
     // Temporary equipment0 during a switch is not a completed E stow.

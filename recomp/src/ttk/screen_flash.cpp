@@ -308,6 +308,15 @@ void screen_fade_startup_cancel() {
     sf_loading_only.store(false);sf_cut.store(0);sf_in.store(0);
     if(sf_trace()) std::fprintf(stderr,"[TTK fade] startup black canceled: a movie\n");
 }
+// D22L: our movie or card is up: any fade still dark or fading up ends. The
+// level end's CONTINUE cut held black until its 1.5 s timeout, then faded over
+// VICTRY's first second in the game's 4:3 picture, so the 8:3 movie's sides
+// showed past a black box. The picture fades itself in (D18F).
+void screen_fade_movie_shown() {
+    if(sf_cut.load()<=0) return;
+    if(sf_trace()) std::fprintf(stderr,"[TTK fade] %s fade ended: a movie\n",sf_dark()?"dark":"rising");
+    sf_loading_only.store(false);sf_cut.store(0);sf_in.store(0);
+}
 void screen_fade_ready() {
     if(sf_on() && sf_dark() && !sf_loading_only.load()) sf_image.store(1);
 }

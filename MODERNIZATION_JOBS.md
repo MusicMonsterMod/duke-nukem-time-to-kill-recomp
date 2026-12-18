@@ -593,7 +593,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D22I2](jobs/campaign-performance.md#d22i2---damage-rules-of-turrets-540-and-605) | Damage rules of turrets 540 and 605 | Done (resolved by user report 2026-11-08; original design, no work) | D22I |
 | [D22J](jobs/campaign-performance.md#d22j---boss-encounters) | Boss encounters | Todo | D22E |
 | [D22K](jobs/campaign-performance.md#d22k---save-and-load-round-trips-per-level) | Save and load round-trips per level | Todo | D22E |
-| [D22L](jobs/campaign-performance.md#d22l---movies-and-scripted-sequences-per-level) | Movies and scripted sequences per level | Todo | D22E; related D18F |
+| [D22L](jobs/campaign-performance.md#d22l---movies-and-scripted-sequences-per-level) | Movies and scripted sequences per level | Done, user-accepted 2026-12-18 ([note 659](documentation/659-d22l-scripted-sequences.md): scripted sequences per level; the ending's black box fixed; E steps back from a security camera) | D22E; related D18F |
 | [D22M](jobs/campaign-performance.md#d22m---end-game-flow-final-level-ending-and-return-to-title) | End-game flow: final level, ending and return to title | Todo | D22E, D22J |
 | [D22O](jobs/campaign-performance.md#d22o---completion-playthrough-evidence-and-closeout) | Completion playthrough evidence and closeout | Todo | D22F, D22H-D22M |
 | [D23](jobs/campaign-performance.md#d23--performance-budgets-and-long-session-stability) | Performance budgets and long-session stability | Done (user-accepted 2026-10-26) | D01 |

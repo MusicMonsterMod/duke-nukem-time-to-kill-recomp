@@ -34,6 +34,8 @@ bool airborne_shot_ready();
 bool short_fall_input_ready();
 bool directional_takeoff_ready();
 bool interaction_ready();
+/* D22L: watching a security camera (Modernized): E is the game's use there. */
+bool security_view_input_ready();
 bool fire_draw_ready();
 // D10H4 WEAPON FEEL RETRO: a fire press edge (input thread), whether the
 // fire pad is still latched for the game, and the player's gun call.

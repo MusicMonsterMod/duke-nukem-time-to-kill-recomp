@@ -16,7 +16,7 @@
 # MINER 69ER (level 2)
 2     -24820   6611  -11467   75.0  11.0   42   # the lit mine workings across the cavern
 2      38400    200   31232   75.0  11.0    0   # the torch-lit cave
-2      43520   7160  -11776  271.5   4.0   53   # the timbered tunnel, torches either side
+2      44520   7160  -11802  271.5   4.0   53   # the timbered tunnel, pig statues and torches either side
 
 # FAMILY JEWELS (level 6)
 6      37621   2312   21865  348.2  11.8   19   # the battlements and tower under the storm

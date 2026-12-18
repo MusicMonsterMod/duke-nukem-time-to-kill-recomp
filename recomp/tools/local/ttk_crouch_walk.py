@@ -724,6 +724,10 @@ def write_host_pack(group, path):
     # written by pole_climb_pose.inc by distance climbed.
     import ttk_pole_climb
     entries += ttk_pole_climb.pack_entries(group)
+    # D22H10: the prayer-bench genuflect (ttk_prayer_kneel.py), every joint,
+    # written by prayer_kneel.inc while the bench's use runs.
+    import ttk_prayer_kneel
+    entries += ttk_prayer_kneel.pack_entries(group)
     # Padding after the last clip: the original stepper (0x80059db0) loops a
     # channel within the animation's own clip, so if it ever advanced a
     # host-driven channel it would walk on past the extra clips; with a weapon

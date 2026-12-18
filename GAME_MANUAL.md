@@ -583,6 +583,16 @@ only (`renderer` alone names the current one). `--world-renderer
 polymorph|classic` saves the choice from the launcher. A screen flash in
 progress stops when you switch to Classic. Vanilla always uses Classic.
 
+### Prayer benches (Modernized, D22H10)
+
+HOLY TERROR's prayer benches can be used with the action button (**E**). In
+Modernized, Duke genuflects at the bench: he squares up to it, goes down on
+his left knee with his right foot planted, rests his right hand on the bench's
+top and bows his head, holds a breath, then rises the same way, in first and
+third person. One press is one prayer of about three seconds; holding **E**
+does not lengthen it, and Duke does not move, jump or draw his weapon until he
+is back on his feet. Vanilla keeps the original quick crouch.
+
 ### Security monitors (Modernized, Polymorph, D53)
 
 With **SECURITY MONITORS** set to **DUKE 3D** (the default), the game's

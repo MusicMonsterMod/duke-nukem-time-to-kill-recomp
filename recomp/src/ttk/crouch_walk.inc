@@ -61,7 +61,7 @@ static bool crouch_walk_frames(unsigned clip,uint32_t& first,uint32_t& count) {
 static bool crouch_walk_eligible(bool landed=false) {
     uint32_t first,count;
     const unsigned animation=psx_mod_read_half(player+0x60);
-    return input_modernized() && crouch_walk_modern() && crouch_owned && (animation==176 || animation==178) &&
+    return input_modernized() && crouch_walk_modern() && crouch_owned && (animation==176 || animation==178) && !prayer_owns() &&
            player_identity_ready() && !(psx_mod_read_word(player)&0x20002) &&
            crouch_ground_state(landed) && crouch_water_supported() &&
            crouch_walk_frames(1,first,count) && crouch_walk_frames(crouch_idle_clip,first,count);

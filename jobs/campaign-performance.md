@@ -1060,6 +1060,101 @@ Remaining: the user's playtest in HOLY TERROR.
 
 2026-12-18 - the user's playtest: both library ladders work. User accepted. Done.
 
+### D22H10 - HOLY TERROR prayer bench kneel
+
+**Status: Done (user-accepted 2026-12-18). Dependencies: D36, D08K1.**
+Source: the user's playtest report on 2026-12-18 (private UI slot 12).
+
+The user reported that at HOLY TERROR's prayer benches Duke's kneel lasts a
+split second and reads as a glitch; a player may not notice it. Work: examine
+the original behavior, then design an intentional prayer kneel that looks
+good in first and third person, with a design artifact of the current state
+and the proposal before implementation. Modernized only, Vanilla unchanged.
+Acceptance: the user's chosen kneel at every bench in the level, checked in
+first and third person.
+
+#### Work log
+
+2026-12-18 - examination and design artifact.
+
+- Private copy of UI slot 12 (file slot 11) in `recomp/analysis/d22h10/`
+  (local); Duke faces the room-39 bench at (-76811, -235, -17543).
+- The bench is type 368 (flags `0x409002`, interaction class 12), box 0
+  406 wide, 210 deep, 470 tall. HOLY TERROR has ten: rooms 39 and 40 (one
+  each), 41 (two) and 61 (six, in two rows of three). No other level has
+  one.
+- The original selects pose 176 for class 12 (selector `0x800513e4`, note
+  238): the crouch transition, not an authored kneel. E plays 176 down,
+  the crouch 178 and 176 back up: tapped, 178 shows for two frames and the
+  whole dip is about half a second; held, 178 stays while E is held, then
+  Duke stands in about 0.1 s. Health stayed at 80 over three uses: no
+  gameplay effect was found.
+- `recomp/tools/local/ttk_prayer_kneel.py` builds candidate poses on Duke's
+  skeleton (two-bone IK from `ttk_crouch_walk`) beside a stand-in bench and
+  renders concept animations.
+- Design artifact (private): today's dip captured in game in first and third
+  person, the bench, and three candidates: A both knees with the forearms on
+  the cap and the head bowed (recommended), B kneeling upright with the hands
+  clasped at the chest, C one knee with a hand on the cap; a first-person
+  plan (the eye goes down with Duke and tips down, mouse look in a cone) and
+  the rules kept (tap = one prayer of about 2.5 s, held E prays on, moving
+  rises, Vanilla unchanged). Waiting for the user's choice of pose, tap
+  length and hold behavior.
+- The user's direction: onto one knee first, then onto both (the straight
+  blend from standing slid the feet and read as goofy). The tool's staged
+  kneel (`--staged`) keys stand, one knee (left knee down, right foot planted
+  where it stood, right hand on that knee) and both knees (pose A: hands on
+  the cap, head bowed), solved with IK each frame: planted feet stay put, a
+  moving foot lifts and steps. Rise is the reverse. Artifact updated with
+  side and over-the-shoulder animations, the key poses and the timing
+  (about 0.75 s, a 0.2 s beat, 0.65 s, the prayer, 1.3 s up).
+
+2026-12-18 - implementation (the user's choice: option C, the genuflect,
+entered and left in stages; a fixed-length prayer, no hold on E).
+
+- `recomp/tools/local/ttk_prayer_kneel.py` authors host clip 81 (packed into
+  `ttk-anim.pack` by `ttk_crouch_walk.py`): 66 keys every 50 ms over 3.25 s,
+  every joint plus a root command (pelvis right, height, forward). Down
+  0.75 s (the left foot lifts and steps back as the left knee goes down, the
+  right foot stays planted), pray 1.6 s (one slow breath, the head bows a
+  little further), rise 0.9 s (the same steps in reverse). Right hand on the
+  cap, left hand on the raised knee. Duke's standing pelvis is 85 units
+  before the box's front face (`GEN_FACE`).
+- `recomp/src/ttk/prayer_kneel.inc` (Modernized; `DNTTK_PRAYER=original`
+  keeps the dip): when the original's use of a class-12 object (committed
+  `+0x224` bit 0x40, stage `+0x27d`, object `+0x290`) installs 176, the
+  prayer starts on the host clock. At `0x800411b8` it writes every joint from
+  the clip, the pelvis height from the floor `+0x1c8` and the pelvis offset;
+  over the first 450 ms it squares Duke to the bench (box 0's shorter
+  horizontal axis is the depth; Duke's side; 85 units from the face; within
+  80 of the middle) and holds that heading after the original heading update
+  too. `pc_input` holds the original Cross for the prayer (the original's own
+  held-E path keeps the crouch 178), masks the D-pad and jump, and keeps
+  Cross up afterwards until E is released. Then the Modernized crouch adopts
+  the kneel and stands Duke up behind the clip's standing key, and the pose
+  hands back over 150 ms. The crouch walk stands down, the view facing and
+  the host weapon restore wait until the hand-back ends (the restore had
+  redrawn the shotgun mid-prayer and the armed pose turned the chest).
+- Found on the way: the Modernized crouch adopts an original 178 with no
+  crouch held once E is up and stands Duke at once; the prayer excludes
+  itself from that adoption while it plays.
+- Evidence (offscreen, private copy of UI slot 12): joint records during the
+  prayer match the clip's keys; side, behind and first-person captures show
+  the genuflect with the right hand on the cap through the prayer and the
+  rise; all ten benches (rooms 39, 40, 41 x2, 61 x6) start the prayer, square
+  Duke to the bench and return him to idle 63. `ttk-controls-test`,
+  `ttk-input-test` (xvfb), the build and the local unit tests pass
+  (`test_ttk_anim` gains `test_prayer_genuflect`: the right toe planted, the
+  left knee down and the right hand on the cap through the prayer).
+- Limits: Duke is slid up to about 180 units to the bench during the first
+  450 ms (the original's own line-up stops further away); after the prayer
+  he turns to the view, as after any Modernized use. Real-display check at
+  180 Hz and the user's playtest remain.
+
+2026-12-18 - closeout. The user playtested the genuflect and accepted it.
+The two-knee staged kneel stays in `ttk_prayer_kneel.py` (`--staged`) for
+reuse elsewhere. User accepted.
+
 ### D22I - Enemies and weapons per level
 
 **Status: Done (user-accepted, 2026-11-08: type 44 is the flying enemy, known in this game for being hard to kill, with only the energy weapon really working on it; with the hitscan logic the Desert Eagle now hits it, which the user welcomed); closed 2026-11-08. [Note 412](documentation/412-d22i-enemies-weapons.md). Dependencies: D22E.** Result: all 14 weapons damaged an enemy in every non-boss level; every placed hostile type took damage except 540 (explosives only), 605 (none) and the flyers 44 (killed in play by the user with the Desert Eagle via hitscan) and the untestable 847/848; bosses take damage; no placed weapon or ammo pickup is missing. Split: D22I1; D22I2 resolved by the user (both turrets are the original design). Original scope: per level, confirm the enemy types present spawn, react, take damage and die, and that every weapon available there fires and damages correctly with Modernized aiming (D22D covered the energy weapon on levels 0 and 1 only). Note pickups and ammo that fail to appear. Bosses are D22J.

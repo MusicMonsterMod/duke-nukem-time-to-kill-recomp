@@ -152,6 +152,7 @@ static bool ledge_dropping;
 // mount the ladder again from the step-off spot (the original's Up + Cross
 // ground mount, while the turn to walk away has not been applied yet).
 static bool climb_exit_e_spent;
+static bool prayer_e_spent;   // D22H10: E held through a prayer stays spent until released
 static uint64_t interaction_deadline, interaction_pulse, capture_after, holster_pulse;
 static uint64_t swim_redraw; // D08O3: E redraw in water pending until this frame
 // Ownership belongs only to an E-triggered holster. Focus/pause clear held
@@ -390,7 +391,7 @@ static void clear() {
     dx = dy = 0;wheel_fraction=distance_total=0;recenter_total=look_press_total=0;command_count=0;
     frame = {};frame.first_person=first_person;frame.shoulder=shoulder;
     frame.sequence=sequence;frame.epoch=epoch+1;
-    jump_deadline=jump_pressed_at=0;airborne_interact=false;ledge_dropping=false;climb_exit_e_spent=false;
+    jump_deadline=jump_pressed_at=0;airborne_interact=false;ledge_dropping=false;climb_exit_e_spent=false;prayer_e_spent=false;
     interaction_pending=false;interaction_pulse=0;interaction_started=false;holster_pulse=0;swim_redraw=0;
     push_reset();
     ++epoch; total_x = total_y = 0; look_n=0; look_cx=look_cy=0;
@@ -2445,7 +2446,12 @@ uint16_t input_pad() {
     if(captured && (ledge_hang_ready() || hang_drop) && jump_down())ledge_dropping=true;
     if(!captured || !action_down(interact))climb_exit_e_spent=false;
     else if(ladder_exit_ready())climb_exit_e_spent=true;
-    const bool interact_held=action_down(interact) && !(climb_exit_e_spent && !ladder_exit_ready());
+    // D22H10: the prayer is a fixed length; E still held when it ends does
+    // not keep the original crouch (nor start another prayer) until released.
+    const int prayer=captured ? prayer_pad_request() : 0;
+    if(!captured || !action_down(interact))prayer_e_spent=false;
+    else if(prayer)prayer_e_spent=true;
+    const bool interact_held=action_down(interact) && !(climb_exit_e_spent && !ladder_exit_ready()) && !prayer_e_spent;
     if(hang_drop) value &= ~64;
     // D08J7C: W in a ledge hang with the sidearm out pulls up one-handed,
     // firing or not (climb_fire.inc hands the hang pose to the pull-up start).
@@ -2614,6 +2620,10 @@ uint16_t input_pad() {
         if(traversal_input_ready())value |= 16|32|64|128;
         if(ledge_hang_ready() || hang_weapon_ready())value &= ~64;
     }
+    // D22H10: a prayer at a bench holds the original's crouch (its own held-E
+    // path) for the fixed prayer; no D-pad or jump moves Duke meanwhile.
+    if(prayer)value=uint16_t((value|16|32|64|128|pads[jump]) & ~16384u);
+    else if(prayer_e_spent)value |= 16384;
     // D36Q: feet planted at a level's exit: no D-pad, jump, crouch, grab or use.
     if(feet_planted.load(std::memory_order_relaxed)) value |= 16|32|64|128|16384|4096|2048|pads[jump];
     last_pad=value;

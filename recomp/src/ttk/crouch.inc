@@ -53,7 +53,7 @@ static void stance_request(CPUState* cpu) {
     uint32_t crouch_first=0,crouch_count=0;
     if(!crouch_owned && animation==178 && f.active && independent_camera() &&
        input_modernized() && crouch_walk_modern() && !(flags&0x200002c5) &&
-       !f.held[original_aim] && !f.held[interact] &&
+       !f.held[original_aim] && !f.held[interact] && !prayer_holds_crouch() &&   // D22H10: the prayer's crouch is the bench's
        ttk::anim_extra_clip(1,crouch_first,crouch_count) && crouch_count>=2)crouch_owned=true;
     if(held && !crouch_owned && movement_ready() && !(flags&0x200002c5) && !f.held[original_aim] && !f.held[interact]) {
         psx_mod_write_half(player+0x60,176);psx_mod_write_half(player+0x68,0);psx_mod_write_half(player+0x6a,0);

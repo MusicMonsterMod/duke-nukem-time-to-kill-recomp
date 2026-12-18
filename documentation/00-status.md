@@ -1,3 +1,14 @@
+## 2026-12-18 - D22H10: HOLY TERROR prayer bench genuflect (Done, user-accepted 2026-12-18)
+
+- [D22H10](../jobs/campaign-performance.md#d22h10---holy-terror-prayer-bench-kneel):
+  the prayer bench (type 368, interaction class 12) borrowed the crouch for
+  half a second. Modernized now plays an authored genuflect (host clip 81,
+  `ttk_prayer_kneel.py`; `prayer_kneel.inc`): Duke squares up to the bench,
+  kneels on his left knee with his right hand on its cap, holds a breath and
+  rises, about 3.25 s per press, first and third person. The original's held-E
+  crouch carries the use; the weapon returns after he stands. Offscreen at all
+  ten benches. Vanilla unchanged. User accepted.
+
 ## 2026-12-18 - D22H9: HOLY TERROR library ladders (Done, user-accepted 2026-12-18)
 
 - [D22H9](../jobs/campaign-performance.md#d22h9---holy-terror-library-ladders):

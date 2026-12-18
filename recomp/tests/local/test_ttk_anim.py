@@ -138,7 +138,33 @@ class OwnedDisc(unittest.TestCase):
             path = Path(tmp) / 'anim.pack'
             cw.write_host_pack(self.g, path)
             data = path.read_bytes()
-        self.assertEqual(struct.unpack_from('<I', data, 8)[0], 25)  # walk/idle, run, matching upper clips, one-hand pull-up, quick kick (D12E1), ladder step-in (D08J10), wall climb and shimmy (D35I2), pole climb (D35I4), padding
+        self.assertEqual(struct.unpack_from('<I', data, 8)[0], 26)  # walk/idle, run, matching upper clips, one-hand pull-up, quick kick (D12E1), ladder step-in (D08J10), wall climb and shimmy (D35I2), pole climb (D35I4), prayer genuflect (D22H10), padding
+
+    def test_prayer_genuflect(self):
+        # D22H10: the prayer-bench genuflect (host clip 81). Keys every
+        # KEY_STEP_MS over the whole prayer, a root command first; the right
+        # foot stays planted where Duke stood, the left knee rests on the
+        # floor through the prayer and the right hand on the bench's cap.
+        import numpy as np
+        import ttk_prayer_kneel as pk
+        total = pk.DOWN_MS + pk.PRAY_MS + pk.RISE_MS
+        frames = pk.genuflect_frames(self.g)
+        self.assertEqual(len(frames), total // pk.KEY_STEP_MS + 2)   # a leading copy, then the keys
+        for f in frames:
+            self.assertIn('root', f['commands'][0])
+            self.assertEqual(sorted(c['joint'] for c in f['commands'][1:]), list(pk.GEN_JOINTS))
+        h = self.g.hierarchies[t.DUKE_HIERARCHY]
+        keys = pk.genuflect_keys(self.g)
+        mats = [t.pose(h, q, root_position=root) for q, root in keys]
+        toe0 = mats[0][17][1]
+        for m in mats:
+            self.assertLess(np.linalg.norm(m[17][1] - toe0), 8.0)       # right toe planted
+        cap = np.array([40.0, -pk.BENCH_H - 22, pk.GEN_FACE + pk.CAP_Z])
+        for m in mats[pk.DOWN_MS // pk.KEY_STEP_MS:(pk.DOWN_MS + pk.PRAY_MS) // pk.KEY_STEP_MS + 1]:
+            self.assertLess(-m[11][1][1], 70.0)                         # left knee down
+            self.assertLess(np.linalg.norm(m[7][1] - cap), 70.0)        # right hand on the cap
+        self.assertLess(abs(-keys[0][1][1] - 515), 1.0)                 # starts and ends standing
+        self.assertLess(abs(-keys[-1][1][1] - 515), 1.0)
 
     def test_ladder_entry_legs(self):
         # D08J10: the ground mount's step-in legs. The right foot stays planted

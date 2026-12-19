@@ -379,7 +379,7 @@ static void lights_publish() {
     const unsigned lamps_end=v.n;
     if(security_tv_lights) v.n+=security_tv_lights(v.l+v.n,PSX_MOD_MAX_LIGHTS-v.n-8); // D53: TV screens
     const unsigned screens_end=v.n;
-    v.n+=prop_lamps_publish(v.l+v.n,PSX_MOD_MAX_LIGHTS-v.n-8); // D41L: woodburners, chandeliers
+    v.n+=prop_lamps_publish(v.l+v.n,light_stage_max-v.n-8); // D41L: woodburners, chandeliers (D57X: staged; the importance cut below keeps 32)
     // D41E: in Relit the scene's own lights (lamps, signs, screens, prop
     // lamps) are stronger, as they carry the dimmed level (relit.inc).
     if(float g,rr;light_relit_lamp_gain(g,rr))
@@ -422,6 +422,11 @@ static void lights_publish() {
         l.r=(float)(s.rgb[0]*e);l.g=(float)(s.rgb[1]*e);l.b=(float)(s.rgb[2]*e);
         l.flags=0;
         cand[v.n-1]=s.kind==light_kind_test;
+    }
+    // D57X: a window shaft's light on Duke (models only, unshadowed).
+    if(prop_light_shaft && v.n<light_stage_max) {
+        const double duke[3]={(double)(int32_t)psx_mod_read_word(player+4),(double)(int32_t)psx_mod_read_word(player+8),(double)(int32_t)psx_mod_read_word(player+12)};
+        if(prop_light_shaft(duke,v.l+v.n,1)) {cand[v.n]=0;++v.n;}
     }
     // D41S: the glows' sources, before the light list changes below.
     v.ng=0;

@@ -45,7 +45,15 @@ namespace ttk {
 enum {prop_light_none=0,prop_light_stove=1,prop_light_chandelier=2,prop_light_ring=3,prop_light_portal_top=4,prop_light_barricade=5,
       prop_light_cage=6,prop_light_train=7,prop_light_globe=8,prop_light_street=9,
       prop_light_neon_bar=10,prop_light_canopy=11,prop_light_club_bar=12,prop_light_table_lamp=13,prop_light_pendant=14,prop_light_bulb=15,
-      prop_light_candle_stand=16,prop_light_delorean=17,prop_light_atomic=18,prop_light_powerup=19,prop_light_teleporter=20};
+      prop_light_candle_stand=16,prop_light_delorean=17,prop_light_atomic=18,prop_light_powerup=19,prop_light_teleporter=20,
+      prop_light_window_ray=21,prop_light_stained_window=22};
+// D57X: prop_light_window_ray, a stained-glass window's light ray (prop type
+// 476, HOLY TERROR's nave): its hand-built wedge is left undrawn and a soft
+// shaft fitted to its window's glass is drawn instead (window_rays.h), with
+// dust in the light; prop_light_stained_window, the window's glass (prop
+// type 363): a soft glow over the pane. A room holding a ray is a nave room
+// (club_lights.inc): pools of the glass's light where the rays land.
+inline std::atomic<bool> nave_lights_enabled{true};
 // D36P: prop_light_teleporter, a teleporter pad (the model of type 179 in the
 // level, teleport_pads.h): a blue light and a glow over its disc that shimmer
 // in Duke 3D's rhythm while the pad is usable; dark while it is not.
@@ -108,8 +116,12 @@ inline unsigned (*prop_light_publish)(PSXModLight* out,unsigned room,bool (*show
 // (model -y) as the camera sees it, turned to face the camera about that
 // axis, so its foot stays on the candle and its tip above it from any angle;
 // h then foreshortens when looked at along the axis (not below 40%).
-struct PropGlow {bool billboard;float p[4][3];float w,h,anchor_y,sway;int u,v,tw,th;uint8_t rgb[3];bool upright;bool on_prop;};   // on_prop: drawn just after its prop's own faces, one slot nearer than the prop's nearest (D36P: a pool lying on the pad), so what stands in front still hides it
+struct PropGlow {bool billboard;float p[4][3];float w,h,anchor_y,sway;int u,v,tw,th;uint8_t rgb[3];bool upright;bool on_prop;bool fade;uint8_t rgb_far[3];bool depth;bool late;};   // D57X fade: corners 2 and 3 take rgb_far (a shaft fading along its length); depth: tests the scene's depth (a shaft long enough to pass behind pillars), as a static prop's translucent faces do (D17BX)   // late (D57X stability): painted after the scene (near_clip prop_glow_late_slot), depth-tested, so an opaque face sorted after it never paints over it   // on_prop: drawn just after its prop's own faces, one slot nearer than the prop's nearest (D36P: a pool lying on the pad), so what stands in front still hides it
 inline unsigned (*prop_light_glows)(uint32_t mesh,int kind,PropGlow* out,unsigned max)=nullptr;
+// D57X: the window shafts' light on Duke (prop_lights.cpp shaft_light): at
+// most one models-only light for Duke standing at duke (world); 0 when he is
+// in no shaft.
+inline unsigned (*prop_light_shaft)(const double duke[3],PSXModLight* out,unsigned max)=nullptr;
 // D57F: the vertex color scale for a mesh of this kind (1: as the game
 // lit it), when the drawn extras are on.
 inline float (*prop_light_tone)(int kind)=nullptr;
@@ -174,6 +186,7 @@ inline std::atomic<bool> powerup_glow_enabled{true};
 // coins' halo ring: every corner on vertices 18-33), when the drawn extras
 // are on. corners: the face's vertex indices.
 inline bool prop_light_skip_face(int kind,const int* corners,unsigned n) {
+    if(kind==prop_light_window_ray) return nave_lights_enabled.load(std::memory_order_relaxed);   // D57X: the whole wedge
     if(kind!=prop_light_powerup || !powerup_glow_enabled.load(std::memory_order_relaxed)) return false;
     for(unsigned j=0;j<n;++j) if(corners[j]<18 || corners[j]>33) return false;
     return true;
@@ -197,6 +210,16 @@ constexpr int prop_beam_u=128,prop_beam_w=32,prop_beam_h=32;
 // the disc, brightest at its edge (prop_pad_ring_edge of the half width),
 // fading to nothing at the border.
 constexpr int prop_pad_ring_u=160,prop_pad_ring_w=32,prop_pad_ring_h=32;
+// D57X: a window's light shaft seen through haze: soft at its two sides with
+// a faint streak of the glass's leading, a soft start at the glass (top edge)
+// and even down its length (the fade is the quads' vertex colors).
+constexpr int prop_shaft_u=192,prop_shaft_w=32,prop_shaft_h=32;
+// D57X: a soft rectangular glow (a lit pane seen through haze).
+constexpr int prop_pane_u=224,prop_pane_w=32,prop_pane_h=32;
+// D57X: the stained glass's light on the floor, as the window projects it: soft
+// cells of glass color between faint lead lines, fading at its border (the
+// page's rows 32-95: x 256-319, y 32-95).
+constexpr int prop_glass_floor_u=0,prop_glass_floor_v=32,prop_glass_floor_w=64,prop_glass_floor_h=64;
 constexpr float prop_pad_ring_edge=0.61f;
 constexpr uint32_t prop_shade_tpage=0x104;
 

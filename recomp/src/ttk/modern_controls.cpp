@@ -43,6 +43,7 @@
 #include "challenge_era.h"   // D18E
 #include "console_syntax.h"
 #include "prop_lights.h"
+#include "window_rays.h"   // D57X (club_lights.inc: the nave rule)
 #include "sky_borrow.h"
 #include "vista_camera.h"
 #include "game_menu.h"   // D20L: vista_hold

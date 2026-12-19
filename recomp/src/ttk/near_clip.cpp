@@ -448,6 +448,7 @@ struct Poly {
     bool glow=false; // D41K: a neon sign face (glow_faces): gives light, never lit
     uint32_t surface=0; // D41M: its baked lamp surface (lamp_bake_map; 0 none)
     bool foreign=false; // D41L: textured from the second bank (prop flames and glows)
+    bool glow_depth=false; // D57X: a host glow that tests the scene's depth (a window's light shaft)
     bool clut_bank=false; // D08A46: texels from VRAM, palette (clut) from the second bank
     bool shade=false;   // D41S: a planar model shadow: translucent, yet depth-tested and written
     bool base=false;    // D17BY: lies on its prop's own bottom plane (base_vertices)
@@ -492,7 +493,7 @@ struct Frame {
     NearGte g;bool object,viewmodel;bool kick_leg=false;bool sky=false;bool sky_ring=false;bool borrowed=false;uint32_t far_limit,zsf3,zsf4;
     // D41C: a primary-Duke presentation draw (first-person weapon layer,
     // display or contact limbs) that takes the frame's lights.
-    bool duke_lit=false;
+    bool duke_lit=false,duke_model=false;   // duke_model (D57X): Duke's own model, either view
     double light_scale=1.0;   // D66F: view offsets to world scale for the light (first-person model)
     bool nv_glow=false;   // D08A44: a night-vision creature (renderer remap)
     bool glow=false; // D41D1: a neon sign prop: gives light, never lit
@@ -846,11 +847,13 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
     // the same words in the same order; when it took the batched path the
     // screen words below are the ones just written (no read back).
     const bool lean=lean_cut(1);
+    uint32_t colors[4];
+    for(unsigned i=0;i<n;++i) colors[i]=rgb_word(v[i]);
     uint32_t lean_words[12];bool lean_written=false;
     if(lean) {
         const uint32_t per=stride/4;
         for(unsigned i=0;i<n;++i) {
-            lean_words[per*i]=(i?0:poly.command|quad)|rgb_word(v[i]);
+            lean_words[per*i]=(i?0:poly.command|quad)|colors[i];
             lean_words[per*i+1]=packed_xy(f,v[i]);
             if(poly.textured) lean_words[per*i+2]=(i==0?poly.clut<<16:i==1?poly.tpage<<16:0)|uv_word(v[i]);
         }
@@ -858,7 +861,7 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
     } else
     for(unsigned i=0;i<n;++i) {
         const uint32_t at=prim+4+stride*i;
-        psx_mod_write_word(at,(i?0:poly.command|quad)|rgb_word(v[i]));
+        psx_mod_write_word(at,(i?0:poly.command|quad)|colors[i]);
         psx_mod_write_word(at+4,packed_xy(f,v[i]));
         if(poly.textured) psx_mod_write_word(at+8,(i==0?poly.clut<<16:i==1?poly.tpage<<16:0)|uv_word(v[i]));
     }
@@ -907,8 +910,8 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
     // second bank (f.borrowed: D53's security TV, whose glow ring keeps its
     // own slot rule) stays out, as the host glows do.
     static const bool prop_tl_depth=env_int("DNTTK_PROP_TRANSLUCENT_DEPTH",1,0,1)!=0;
-    const bool prop_test_only=prop_tl_depth && f.static_prop && !f.viewmodel && !f.borrowed && !poly.foreign && !poly.shade &&
-        (poly.command&0x02000000u) && unified_scene(f);
+    const bool prop_test_only=(poly.glow_depth && unified_scene(f)) || (prop_tl_depth && f.static_prop && !f.viewmodel && !f.borrowed && !poly.foreign && !poly.shade &&
+        (poly.command&0x02000000u) && unified_scene(f));
     const bool painter=!prop_test_only && ((f.viewmodel && !vm_depth) || f.sky || (unified_scene(f) && (poly.command&0x02000000u) && !poly.shade));
     const bool lit=lit_frame(f,poly);
     if(light_probe_on() && light_frame && f.object && !f.viewmodel) {
@@ -1059,7 +1062,9 @@ void emit(Frame& f,const Poly& poly,const Vertex* v,unsigned n=3) {
                     bake_census_count(smooth ? (f.floor_surf>0?3u:poly_floor?5u:4u) : poly.surface ? 0u : poly_floor ? 5u : f.object ? 2u : 1u);
                 }
                 // D41AC: the no-emitter mark rides the surface word.
-                const uint32_t ne=f.object && f.no_emitter ? PSX_MOD_SURF_NO_EMITTER : 0u;
+                // D57X: Duke and his weapon take the models-only lights (a
+                // window shaft's light on him, prop_lights.cpp shaft_light).
+                const uint32_t ne=(f.object && f.no_emitter ? PSX_MOD_SURF_NO_EMITTER : 0u)|(f.duke_model || f.duke_lit ? PSX_MOD_SURF_MODEL_LIGHTS : 0u);
                 if(!smooth && poly_floor) psx_mod_gpu_host_vertex_world_normal_surface(addr,word,wx,wy,wz,poly_fn[0],poly_fn[1],poly_fn[2],poly_floor|ne);
                 else if(smooth && f.floor_surf<=0 && poly_floor) psx_mod_gpu_host_vertex_world_normal_surface(addr,word,wx,wy,wz,(float)nv[0],(float)nv[1],(float)nv[2],poly_floor|ne);
                 else if((nv[0]!=0 || nv[1]!=0 || nv[2]!=0) && f.floor_surf>0) psx_mod_gpu_host_vertex_world_normal_surface(addr,word,wx,wy,wz,(float)nv[0],(float)nv[1],(float)nv[2],(uint32_t)f.floor_surf|ne);
@@ -3011,8 +3016,8 @@ uint64_t prop_glow_quads=0;
 void prop_glows(Frame& f,uint32_t mesh,int kind) {
     // D08A50: a halo is light, not a creature's skin: no night-vision remap.
     struct NvKeep {Frame& f;bool was;~NvKeep(){f.nv_glow=was;}} nv_keep{f,f.nv_glow};f.nv_glow=false;
-    PropGlow glows[32];
-    const unsigned n=prop_light_glows(mesh,kind,glows,32);
+    PropGlow glows[48];   // D57X: a window ray's shaft, floor and dust take 38
+    const unsigned n=prop_light_glows(mesh,kind,glows,48);
     for(unsigned i=0;i<n;++i) {
         const PropGlow& q=glows[i];
         const size_t first=f.verts.size();
@@ -3066,13 +3071,26 @@ void prop_glows(Frame& f,uint32_t mesh,int kind) {
         const uint32_t u0=(uint32_t)q.u,v0=(uint32_t)q.v,u1=u0+q.tw-1,v1=v0+q.th-1;
         p.uv[0]=u0|v0<<8;p.uv[1]=u1|v0<<8;p.uv[2]=u0|v1<<8;p.uv[3]=u1|v1<<8;
         const uint32_t col=(uint32_t)q.rgb[0]|(uint32_t)q.rgb[1]<<8|(uint32_t)q.rgb[2]<<16;
-        for(unsigned j=0;j<4;++j) {p.idx[j]=(int)(first+j);p.colors[j]=col;}
+        const uint32_t col_far=q.fade ? (uint32_t)q.rgb_far[0]|(uint32_t)q.rgb_far[1]<<8|(uint32_t)q.rgb_far[2]<<16 : col;   // D57X
+        for(unsigned j=0;j<4;++j) {p.idx[j]=(int)(first+j);p.colors[j]=j<2?col:col_far;}
+        p.glow_depth=q.depth;
         // D56B: a power-up coin's glow is painted after every face of its
         // coin (painter order, additive). At its own slot (the coin's center)
         // the faces nearer than the center were painted after it, unglowed,
         // and as Duke stepped they crossed that slot: a dark rim face blinked
         // in the glowing coin, most when the coin turned edge-on.
         if((kind==prop_light_powerup || q.on_prop) && f.glow_slot>=0) {p.native_order=true;p.native_slot=f.glow_slot;}
+        // D57X: a light that tests the scene's depth without writing it (a
+        // window's shafts, its pane, the glass on the floor) is painted after
+        // the scene: at its own sort depth it traded places with the opaque
+        // faces round it as the view turned (the window's glass 24 units
+        // behind the pane's glow, a wall behind a shaft), and a face painted
+        // after it covered it whole for a frame or more. The depth test still
+        // hides it behind what stands in front. Slot 2 keeps what is within a
+        // hand's reach of the eye after it. Developer DNTTK_PROP_GLOW_LATE_SLOT
+        // (0-2047; -1 the light's own sort depth).
+        static const int late_slot=env_int("DNTTK_PROP_GLOW_LATE_SLOT",2,-1,0x7ff);
+        if(q.late && q.depth && late_slot>=0 && unified_scene(f)) {p.native_order=true;p.native_slot=late_slot;}
         draw(f,p);++prop_glow_quads;
     }
 }
@@ -3523,12 +3541,16 @@ void object(CPUState* cpu) {
     f.viewmodel=viewmodel;f.coverage=coverage;
     static const int kick_behind=ttk_env_switch("DNTTK_FP_KICK_BEHIND");   // A/B: 0 = the old depth order
     f.kick_leg=kick_behind && viewmodel && limb.owner==LimbOwner::Kick;
+    f.duke_model=first_person_duke_drawing() || third_person_duke_drawing();
     f.duke_lit=duke_light_on() && (first_person_duke_drawing() || third_person_duke_drawing()) &&
         (viewmodel || limb.owner!=LimbOwner::Native);
     f.scene=!viewmodel && !f.sky && !limb.fixed_projection();
     // D56B: the power-up coins' own halo ring is left undrawn where their
     // glow is drawn (prop_light_skip_face; a Polymorph scene, extras on).
-    const bool skip_faces=prop_kind==prop_light_powerup && unified_scene(f) && !actor && !body && prop_light_visuals && prop_light_visuals();
+    const bool skip_faces=(prop_kind==prop_light_powerup || prop_kind==prop_light_window_ray) && unified_scene(f) && !actor && !body && prop_light_visuals && prop_light_visuals();
+    // D57X: a window ray's whole wedge is left undrawn: its fitted shaft
+    // (prop glows) is all that is drawn of it, so an empty list goes on.
+    const bool skip_all=skip_faces && prop_kind==prop_light_window_ray && prop_light_skip_face(prop_kind,nullptr,0);
     // D17AO1: the borrowed sky's textures exist only in the second bank, so
     // every one of its polygons is host-drawn with the bank mark.
     f.borrowed=(f.sky && borrowed) || tv || costume;
@@ -3635,7 +3657,7 @@ void object(CPUState* cpu) {
     }
     break;
     }
-    if(taken.empty()) return;
+    if(taken.empty() && !skip_all) return;
     if(budget(f)<mesh_need(f,taken.size())) {
         if(!f.sky && !viewmodel) frame_after_missed+=(uint32_t)taken.size()*0x34;
         ++mesh_fallbacks;++fallback_kind[f.sky?2:1];near_fallbacks+=!f.far;trace_record(f,"mesh_budget_fallback",0);return;}
@@ -3876,7 +3898,7 @@ void object(CPUState* cpu) {
             // D57L: a lamp whose halo follows its own room: the prop record
             // being drawn, found in the draw's registers (its model +0x44).
             prop_glow_object=0;
-            if(kind==prop_light_table_lamp || prop_light_hanging(kind) || kind==prop_light_teleporter) {
+            if(kind==prop_light_table_lamp || prop_light_hanging(kind) || kind==prop_light_teleporter || kind==prop_light_window_ray) {   // D57X: its own glass
                 // D36P: a teleporter pad is a level object (not a kind 1 prop).
                 const bool pad=kind==prop_light_teleporter;
                 for(int r:{16,17,18,19,20,21,22,23,4,5,6,7}) {

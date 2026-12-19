@@ -882,6 +882,25 @@ each: Flamethrower one ignition at the start, no 0x100e, no re-ignition, no
 round gap over 80 ms; Energy Weapon the same (no 0x1011); moving jumps (W
 Space) the same. Water landings (0x3001) keep the original.
 
+### D49K - Auto aim sends rounds away from the aimed enemy
+
+**Status: Todo.** Dependencies: D49H (Laser Gatling bolts off target, Done),
+D10H3 (Duke 3D style auto aim).
+
+The user reported that auto aim sometimes sends rounds somewhere other than
+the enemy Duke is clearly pointing at. It shows most with the Laser Gatling,
+and other weapons likely do the same. Evidence: the user's video
+`research/screencaps/Video_2026-12-17_17-46-40.mp4` (local), the crosshair
+on Moloch while the bolts go elsewhere.
+
+Scope: read the video frame by frame (crosshair, target, where the rounds
+go), reproduce on a private run (spawn Moloch, or another large enemy, in
+front of Duke), find which target or aim vector the auto aim picks over the
+one under the crosshair (a nearer or other target in its cone, a stale lock,
+the bolt's own launch), and fix it so a target under the crosshair wins,
+for every weapon. Modernized only, Vanilla unchanged. Acceptance: user
+playtest with the Laser Gatling and the other weapons on Moloch.
+
 ### D51 - Continuous fire stops when running into a wall
 
 **Status: Done (user-accepted 2026-11-08; closeout authorized; [note 391](documentation/391-d10h6-held-fire-clock.md)). Dependencies: none.**

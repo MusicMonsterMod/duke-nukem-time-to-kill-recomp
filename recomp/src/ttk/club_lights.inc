@@ -54,6 +54,20 @@ static float show_ambient=0.35f;
 // props off" does not bring them back (developer: DNTTK_SHOWCASE_LAMPS=<percent>).
 static float show_lamps=0.45f;
 static float apt_window_rgb[3]={1.0f,0.50f,0.18f},apt_window_k=0.35f,apt_window_radius=1400,apt_window_in=250,apt_window_up=300;
+// D57X (documentation/660-d57x-nave-light.md): a room holding a stained-glass
+// window ray (window_rays.h, by model: HOLY TERROR's nave) is a nave room.
+// In RELIT its painted light is dimmed further (nave_ambient), so the
+// window light and the candles carry it; where each ray lands a pool of the
+// glass's color lies on the floor (nave_pool: a lamp nave_pool_up over the
+// middle of the lit floor) and the glass throws a faint glow on the arcade
+// and pillars under it (nave_glow: nave_glow_along down the light from the
+// pane's middle). Steady, baked, not written by "lamp save".
+// Developer: DNTTK_NAVE=0 (start with it off), DNTTK_NAVE_AMBIENT=<percent>,
+// DNTTK_NAVE_POOL="r g b strength radius up", DNTTK_NAVE_GLOW="r g b
+// strength radius along".
+static float nave_ambient=0.30f;
+static float nave_pool_rgb[3]={1.0f,0.34f,0.88f},nave_pool_k=0.15f,nave_pool_radius=2000,nave_pool_up=500;
+static float nave_glow_rgb[3]={0.78f,0.40f,1.0f},nave_glow_k=0.12f,nave_glow_radius=2000,nave_glow_along=1500;
 static struct ClubState {
     unsigned level=~0u;bool done=false;uint64_t sig=0;
     std::vector<uint8_t> room;                      // per room: 1 = a nightclub room
@@ -64,6 +78,8 @@ static struct ClubState {
     unsigned apts=0,windows=0;
     std::vector<uint8_t> show;                      // D57B: per room: 1 = a showcase room (the DeLorean's)
     unsigned shows=0;
+    std::vector<uint8_t> nave;                      // D57X: per room: 1 = a nave room (a window ray's)
+    unsigned naves=0,nave_lamps=0;
 } club_st;
 static void club_tune_once() {
     static bool done=false;
@@ -80,10 +96,16 @@ static void club_tune_once() {
     if(const char* e=std::getenv("DNTTK_APARTMENT_AMBIENT")) apt_ambient=std::clamp((float)std::atof(e),10.0f,100.0f)/100.0f;
     if(const char* e=std::getenv("DNTTK_SHOWCASE_AMBIENT")) show_ambient=std::clamp((float)std::atof(e),10.0f,100.0f)/100.0f;
     if(const char* e=std::getenv("DNTTK_SHOWCASE_LAMPS")) show_lamps=std::clamp((float)std::atof(e),0.0f,100.0f)/100.0f;
+    if(const char* e=std::getenv("DNTTK_NAVE_AMBIENT")) nave_ambient=std::clamp((float)std::atof(e),10.0f,100.0f)/100.0f;   // D57X
+    if(const char* e=std::getenv("DNTTK_NAVE_POOL")) std::sscanf(e,"%f %f %f %f %f %f",&nave_pool_rgb[0],&nave_pool_rgb[1],&nave_pool_rgb[2],&nave_pool_k,&nave_pool_radius,&nave_pool_up);
+    if(const char* e=std::getenv("DNTTK_NAVE_GLOW")) std::sscanf(e,"%f %f %f %f %f %f",&nave_glow_rgb[0],&nave_glow_rgb[1],&nave_glow_rgb[2],&nave_glow_k,&nave_glow_radius,&nave_glow_along);
     if(const char* e=std::getenv("DNTTK_APARTMENT_WINDOW")) std::sscanf(e,"%f %f %f %f %f %f %f",&apt_window_rgb[0],&apt_window_rgb[1],&apt_window_rgb[2],&apt_window_k,&apt_window_radius,&apt_window_in,&apt_window_up);
 }
 static void club_reset() {club_st.loaded_tick=light_ticks;club_st.next_try=0;club_st.done=false;club_st.room.clear();club_st.dropped.clear();club_st.fixtures=club_st.shaped=club_st.added=0;
-                         club_st.apt.clear();club_st.apts=club_st.windows=0;club_st.show.clear();club_st.shows=0;}
+                         club_st.apt.clear();club_st.apts=club_st.windows=0;club_st.show.clear();club_st.shows=0;
+                         club_st.nave.clear();club_st.naves=club_st.nave_lamps=0;}
+static bool nave_room(int room) {return room>=0 && (size_t)room<club_st.nave.size() && club_st.nave[(size_t)room] && nave_lights_enabled.load(std::memory_order_relaxed);}
+static float nave_ambient_now() {club_tune_once();return nave_ambient;}
 static bool apt_room(int room) {return room>=0 && (size_t)room<club_st.apt.size() && club_st.apt[(size_t)room];}
 static float apt_ambient_now() {club_tune_once();return apt_ambient;}
 static bool show_room(int room) {return room>=0 && (size_t)room<club_st.show.size() && club_st.show[(size_t)room] && prop_lights_enabled.load(std::memory_order_relaxed);}
@@ -113,12 +135,15 @@ static void club_apply() {
     club_tune_once();
     club_st.done=true;club_st.level=level_lamps_level;club_st.sig=shadow_mesh_sig;
     const bool club_on=club_lights_enabled.load(std::memory_order_relaxed),apt_on=apartment_lights_enabled.load(std::memory_order_relaxed);
-    if((!club_on && !apt_on) || !prop_light_kind) return;
+    const bool nave_on=nave_lights_enabled.load(std::memory_order_relaxed);   // D57X
+    if((!club_on && !apt_on && !nave_on) || !prop_light_kind) return;
     const uint32_t table=psx_mod_read_word(0x800da454),rooms=psx_mod_read_word(0x800da47c);
     if(!rooms || rooms>256 || table<0x80010000u || table>0x80200000u-rooms*88 || (table&3)) return;
     struct Fixture {int kind;double p[3],yaw;uint32_t room;};
     std::vector<Fixture> fx,pendants;std::vector<uint32_t> seen;
+    std::vector<std::pair<uint32_t,uint32_t>> rays;   // D57X: window ray props, room
     club_st.room.assign(rooms,0);club_st.apt.assign(rooms,0);club_st.show.assign(rooms,0);club_st.shows=0;
+    club_st.nave.assign(rooms,0);club_st.naves=0;
     for(uint32_t r=0;r<rooms;++r) for(uint32_t head_at:{0x48u,0x4cu}) {
         uint32_t node=psx_mod_read_word(table+88*r+head_at);
         for(unsigned guard=0;node && guard<1024;++guard) {
@@ -127,6 +152,7 @@ static void club_apply() {
             if(o<0x80010000u || o>0x801fff00u || (o&3) || psx_mod_read_byte(o+0x14)!=1) continue;
             if(std::find(seen.begin(),seen.end(),o)!=seen.end()) continue;
             seen.push_back(o);
+            if(nave_on && window_ray_mesh(psx_mod_read_word(o+0x44))) {rays.emplace_back(o,r);continue;}   // D57X (by model: the prop scan may not have fitted it yet)
             const int kind=prop_light_kind(psx_mod_read_word(o+0x44));
             const bool club=club_on && prop_light_club_kind(kind),apt=apt_on && prop_light_hanging(kind);   // D57M: the bare bulb too
             if(kind==prop_light_delorean) {if(!club_st.show[r]) ++club_st.shows;club_st.show[r]=1;continue;}   // D57B rev 2
@@ -180,7 +206,21 @@ static void club_apply() {
         l.file_radius=l.radius;l.club=1;++show_dimmed;
     }
     if(club_st.shows) std::fprintf(stderr,"[TTK showcase] level %u: %u showcase rooms (the DeLorean's), %u of their lamps turned down\n",level_lamps_level,club_st.shows,show_dimmed);
-    if(fx.empty()) {if(club_st.windows) {level_lamp_selected=-1;signal_cache_clear();}return;}
+    // D57X: the nave rooms' window light.
+    for(const auto& [o,r]:rays) {
+        WindowRayFit fit;
+        if(!window_ray_fit(o,r,fit)) continue;
+        if(!club_st.nave[r]) ++club_st.naves;
+        club_st.nave[r]=1;
+        double pool[3]={fit.pool[0],fit.pool[1]-nave_pool_up,fit.pool[2]};
+        club_add(pool,nave_pool_rgb,nave_pool_k,nave_pool_radius,"nave window pool (stained glass)");
+        double glow[3];
+        for(int k=0;k<3;++k) glow[k]=(fit.glass[0][k]+fit.glass[1][k]+fit.glass[2][k]+fit.glass[3][k])/4+fit.dir[k]*nave_glow_along;
+        club_add(glow,nave_glow_rgb,nave_glow_k,nave_glow_radius,"nave window glow (stained glass)");
+        club_st.added-=2;club_st.nave_lamps+=2;   // counted as the nave's, not the club's
+    }
+    if(club_st.naves) std::fprintf(stderr,"[TTK nave] level %u: %zu window rays in %u nave rooms, %u lamps added\n",level_lamps_level,rays.size(),club_st.naves,club_st.nave_lamps);
+    if(fx.empty()) {if(club_st.windows || club_st.nave_lamps) {level_lamp_selected=-1;signal_cache_clear();}return;}
     // The file's lamps in club rooms: the scan lamps out, the rest to pools.
     for(size_t i=0;i<level_lamps.size();) {
         LevelLamp& l=level_lamps[i];
@@ -219,9 +259,9 @@ static void club_update() {
     if(!club_st.done) {club_apply();level_lamp_snapshot();}
     // None yet: every 30 ticks for 30 s after the load (one walk of the
     // room lists, about 400 objects).
-    else if(!club_st.fixtures && !club_st.apts && !club_st.shows && light_ticks-club_st.loaded_tick<900 && light_ticks>=club_st.next_try) {
+    else if(!club_st.fixtures && !club_st.apts && !club_st.shows && !club_st.naves && light_ticks-club_st.loaded_tick<900 && light_ticks>=club_st.next_try) {
         club_st.next_try=light_ticks+30;club_apply();
-        if(club_st.fixtures || club_st.windows) level_lamp_snapshot();
+        if(club_st.fixtures || club_st.windows || club_st.nave_lamps) level_lamp_snapshot();
     }
 }
 // lamp save: the file's own values (the rule is applied at every load).
@@ -249,6 +289,19 @@ static void apt_console(const char* rest) {
     const char* why="";const float t=relit_room>=0?relit_room_target(relit_room,&why):0;
     level_lamp_notice("Apartment %s: %u rooms, %u window glows. Camera room %d %s (ambient %.0f%%)",apartment_lights_enabled.load()?"on":"off",
                       club_st.apts,club_st.windows,relit_room,apt_room(relit_room)?"is an apartment room":"is not",t*100);
+}
+// "lamp nave [off|on]" (D57X): the window shafts and the nave's lamps (session).
+static void nave_console(const char* rest) {
+    while(*rest==' ') ++rest;
+    if(!std::strcmp(rest,"off") || !std::strcmp(rest,"on")) {
+        nave_lights_enabled.store(rest[1]=='n');
+        level_lamps_load(level_lamps_level);level_lamp_snapshot();
+        level_lamp_notice("Nave lighting %s (session): lamps reloaded",rest[1]=='n'?"on":"off");
+        return;
+    }
+    const char* why="";const float t=relit_room>=0?relit_room_target(relit_room,&why):0;
+    level_lamp_notice("Nave %s: %u nave rooms, %u lamps. Camera room %d %s (ambient %.0f%%)",nave_lights_enabled.load()?"on":"off",
+                      club_st.naves,club_st.nave_lamps,relit_room,nave_room(relit_room)?"is a nave room":"is not",t*100);
 }
 static void club_console(const char* rest) {
     while(*rest==' ') ++rest;

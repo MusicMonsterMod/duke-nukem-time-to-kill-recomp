@@ -35,6 +35,7 @@
 #include "pc_input.h"
 #include "cpu_state.h"
 #include "gpu.h"
+#include "window_rays.h"   // D57X
 #if defined(PSX_SDL3)
 #include <SDL3/SDL.h>
 #else
@@ -286,6 +287,7 @@ bool portal_top_mesh(uint32_t mesh) {
     return mesh_header(mesh,40,vp,list) && psx_mod_read_word(list)==0x0018002cu && psx_mod_read_word(vp)==0xfd05fdb2u &&
            psx_mod_read_half(vp+4)==0xff0cu && psx_mod_read_word(vp+8*39)==0x029a00a2u && psx_mod_read_half(vp+8*39+4)==0xfdfau;
 }
+std::atomic<unsigned> rays_fitted{0};   // D57X: window rays with a fitted shaft (fit_rays)
 int kind_of(uint32_t mesh) {
     if(portal_top_mesh(mesh)) return prop_light_portal_top;
     if(stove_mesh(mesh)) return prop_light_stove;
@@ -307,6 +309,8 @@ int kind_of(uint32_t mesh) {
     if(neon_bar_mesh(mesh)) return prop_light_neon_bar;   // D57J
     if(canopy_mesh(mesh)) return prop_light_canopy;
     if(club_bar_mesh(mesh)) return prop_light_club_bar;
+    if(window_ray_mesh(mesh) && rays_fitted.load(std::memory_order_relaxed)) return prop_light_window_ray;   // D57X: fitted (drawn as built until then)
+    if(stained_window_mesh(mesh)) return prop_light_stained_window;
     return prop_light_none;
 }
 bool visuals() {
@@ -687,6 +691,17 @@ TrainLook train_look(uint32_t ms) {
 // the flames) and its fill on the hall below.
 Tune ring_light{{1.0f,0.80f,0.52f},0.9f,2400};
 Tune ring_fill{{1.0f,0.74f,0.46f},0.6f,6000};
+// D57X: a ring hung high over a tall hall (HOLY TERROR's nave: about 7300
+// over the floor) had its fill 1800 under it, out of reach of the floor. The
+// fill hangs ring_fill_hang of its radius above the floor under the ring,
+// never higher than ring_fill_at (RESISTANCE IS FEUDAL's rings, about 3000
+// up, keep theirs) and at least ring_fill_clear above the floor; a fill so
+// lowered is ring_fill_tall (a deeper candle color, a little softer: nearer
+// the floor, the warm pool under the ring in a dark hall). Developer DNTTK_PROP_RING_FILL_HANG="hang clear" (hang 0
+// keeps the fixed height), DNTTK_PROP_LIGHT_RING_FILL_TALL.
+unsigned prop_light_cap=12;   // D57X: prop lights published at most (publish)
+float ring_fill_hang=0.55f,ring_fill_clear=900,ring_fill_tall_min=512;
+Tune ring_fill_tall{{1.0f,0.70f,0.42f},0.5f,6000};
 // D56: pickups that glow (documentation/442-d56-necro-atomic-lights.md),
 // by object type (+0x2c) of a pickup object (kind +0x14 = 4), so every copy
 // in every level, dropped or spawned, takes part. The atomic health (581):
@@ -791,6 +806,72 @@ uint32_t pickup_frame=0;
 std::vector<Emitter> crystals;
 // D36P: teleporter pads, rescanned with the pickups (level object table).
 std::vector<Emitter> pads;
+// D57X: the window rays found by the scan (object, room) and their fitted
+// shafts in each ray's own model space, for the draw threads: slot o is
+// written last (release) and cleared first, so a reader sees a whole fit or
+// none. Developer: DNTTK_NAVE=0 starts with the nave off ("lamp nave off").
+constexpr unsigned ray_slot_max=8;
+struct RayObject {uint32_t o,room;};
+RayObject ray_objects[ray_slot_max];unsigned rays=0;
+constexpr int ray_floor_strips=8;   // the floor light in strips along its length, each on the floor under it
+// w0, inv, dir, len (D57X light on models): the glass's top-left corner in
+// the world, the inverse of the columns (across the glass, down the glass,
+// along the light), the light's direction and each corner's length to the floor.
+struct RaySlot {std::atomic<uint32_t> o{0};float g[4][3],f[4][3],floor[ray_floor_strips];double w0[3],inv[9],dir[3],len[4];};
+RaySlot ray_slots[ray_slot_max];
+void fit_rays() {
+    unsigned n=0;
+    for(unsigned i=0;i<rays && n<ray_slot_max;++i) {
+        WindowRayFit fit;
+        const uint32_t o=ray_objects[i].o;
+        if(!window_ray_fit(o,ray_objects[i].room,fit)) {
+            if(std::getenv("DNTTK_PROP_LIGHT_TRACE")) std::fprintf(stderr,"[TTK prop light] window ray %08x: no window found, drawn as built\n",o);
+            continue;
+        }
+        RaySlot& sl=ray_slots[n++];
+        sl.o.store(0,std::memory_order_release);
+        double p[3];for(int k=0;k<3;++k) p[k]=(int32_t)psx_mod_read_word(o+4+4*k);
+        const double yaw=(int16_t)psx_mod_read_half(o+0x1c)*(2*pi/4096);
+        for(int c=0;c<4;++c) {
+            double m[3],w[3];
+            window_ray_unplace(m,p,yaw,fit.glass[c]);for(int k=0;k<3;++k) sl.g[c][k]=(float)m[k];
+            for(int k=0;k<3;++k) w[k]=fit.glass[c][k]+fit.dir[k]*fit.len[c];
+            window_ray_unplace(m,p,yaw,w);for(int k=0;k<3;++k) sl.f[c][k]=(float)m[k];
+        }
+        // The floor under each strip's middle (model y), just above it.
+        for(int j=0;j<ray_floor_strips;++j) {
+            const float t=(j+0.5f)/ray_floor_strips;
+            double w[3];
+            for(int k=0;k<3;++k) {
+                const double a=fit.glass[0][k]+fit.dir[k]*fit.len[0],b=fit.glass[1][k]+fit.dir[k]*fit.len[1];
+                const double c=fit.glass[2][k]+fit.dir[k]*fit.len[2],d=fit.glass[3][k]+fit.dir[k]*fit.len[3];
+                w[k]=((a+b)/2)*(1-t)+((c+d)/2)*t;
+            }
+            double fy=w[1];
+            room_floor_below(ray_objects[i].room,w[0],w[2],w[1]-768,fy);
+            sl.floor[j]=(float)(fy-p[1])-6;
+        }
+        {
+            double a[3],b[3];
+            for(int k=0;k<3;++k) {sl.w0[k]=fit.glass[0][k];a[k]=fit.glass[1][k]-fit.glass[0][k];b[k]=fit.glass[2][k]-fit.glass[0][k];sl.dir[k]=fit.dir[k];}
+            for(int c=0;c<4;++c) sl.len[c]=fit.len[c];
+            const double* d=fit.dir;
+            // inverse of [a b d] (columns) by cofactors
+            const double det=a[0]*(b[1]*d[2]-b[2]*d[1])-b[0]*(a[1]*d[2]-a[2]*d[1])+d[0]*(a[1]*b[2]-a[2]*b[1]);
+            const double r=std::abs(det)>1e-9 ? 1/det : 0;
+            sl.inv[0]=(b[1]*d[2]-b[2]*d[1])*r;sl.inv[1]=(b[2]*d[0]-b[0]*d[2])*r;sl.inv[2]=(b[0]*d[1]-b[1]*d[0])*r;
+            sl.inv[3]=(a[2]*d[1]-a[1]*d[2])*r;sl.inv[4]=(a[0]*d[2]-a[2]*d[0])*r;sl.inv[5]=(a[1]*d[0]-a[0]*d[1])*r;
+            sl.inv[6]=(a[1]*b[2]-a[2]*b[1])*r;sl.inv[7]=(a[2]*b[0]-a[0]*b[2])*r;sl.inv[8]=(a[0]*b[1]-a[1]*b[0])*r;
+        }
+        sl.o.store(o,std::memory_order_release);
+        if(std::getenv("DNTTK_PROP_LIGHT_TRACE"))
+            std::fprintf(stderr,"[TTK prop light] window ray %08x room %u: window %08x, glass top y %.0f z %.0f, bottom y %.0f z %.0f, light %.2f %.2f %.2f, lands z %.0f..%.0f (pool %.0f %.0f %.0f)\n",
+                o,ray_objects[i].room,fit.window,fit.glass[0][1],fit.glass[0][2],fit.glass[2][1],fit.glass[2][2],fit.dir[0],fit.dir[1],fit.dir[2],
+                fit.glass[0][2]+fit.dir[2]*fit.len[0],fit.glass[2][2]+fit.dir[2]*fit.len[2],fit.pool[0],fit.pool[1],fit.pool[2]);
+    }
+    for(unsigned i=n;i<ray_slot_max;++i) ray_slots[i].o.store(0,std::memory_order_release);
+    rays_fitted.store(n,std::memory_order_relaxed);
+}
 // D56: a pickup's slow throb, about 0.8..1.0 (1.4 s a breath).
 float pickup_level(uint32_t ms,uint32_t seed) {
     return 0.90f+0.10f*std::sin((float)(ms/1000.0*2*pi/1.4+(seed&255)*0.1));
@@ -914,6 +995,7 @@ uint32_t stand_swap(uint32_t mesh) {
 }
 void scan_props() {
     uint32_t car=0,car_room=0;   // D57B rev 2
+    rays=0;
     emitters.clear();stoves=chandeliers=rings=barrels=barricades=cages=cages_bound=globes=street_lamps=table_lamps=pendants=bulbs=candle_stands=deloreans=0;scan_sig=0;cages_pending=false;
     const uint32_t train_was=train.o;train.o=0;
     unsigned cage_models=0,globe_models=0;
@@ -935,6 +1017,7 @@ void scan_props() {
             // model's own), so it is found here only, not by kind_of on
             // every draw.
             const bool barrel=barrel_mesh(mesh);
+            if(window_ray_mesh(mesh)) {if(rays<ray_slot_max) ray_objects[rays++]={o,r};continue;}   // D57X: fitted after the scan (kind_of names it once fitted)
             const int kind=barrel?prop_light_none:kind_of(mesh);
             if(!kind && !barrel) continue;
             if(prop_light_club_kind(kind)) continue;   // D57J: their lights are club lamps (club_lights.inc)
@@ -1043,9 +1126,20 @@ void scan_props() {
                 StoveShape sh;stove_shape(mesh,&sh);
                 const float at[3]={sh.cx,fire_at[1],fire_at[2]-230+sh.front};
                 place(e.p,p,yaw,at);e.tune=&fire_light;e.fire=true;emitters.push_back(e);++stoves;
+            } else if(kind==prop_light_stained_window) {
+                continue;   // D57X: its glow only (the nave's lamps: club_lights.inc)
             } else if(kind==prop_light_ring) {
                 place(e.p,p,yaw,ring_at);e.tune=&ring_light;emitters.push_back(e);
-                place(e.p,p,yaw,ring_fill_at);e.tune=&ring_fill;e.seed=o+1;emitters.push_back(e);++rings;
+                // D57X: the fill reaches the floor of a tall hall.
+                float fill_here[3]={ring_fill_at[0],ring_fill_at[1],ring_fill_at[2]};
+                double floor_y;
+                if(ring_fill_hang>0 && room_floor_below(r,p[0],p[2],p[1]+ring_fill_at[1],floor_y)) {
+                    const double drop=floor_y-p[1];
+                    const double low=std::min(drop-ring_fill_hang*ring_fill.radius,drop-ring_fill_clear);
+                    if(low>=ring_fill_at[1]+ring_fill_tall_min) fill_here[1]=(float)low;   // a tall hall only (level 7's rings, 2600-5200 up, keep theirs)
+                    if(std::getenv("DNTTK_PROP_LIGHT_TRACE")) std::fprintf(stderr,"[TTK prop light] ring %08x room %u: floor %.0f under it, fill at model y %.0f\n",o,r,drop,fill_here[1]);
+                }
+                place(e.p,p,yaw,fill_here);e.tune=fill_here[1]>ring_fill_at[1]?&ring_fill_tall:&ring_fill;e.seed=o+1;emitters.push_back(e);++rings;
             } else {
                 place(e.p,p,yaw,candle_at);e.tune=&candle_light;emitters.push_back(e);
                 place(e.p,p,yaw,fill_at);e.tune=&fill_light;e.seed=o+1;emitters.push_back(e);++chandeliers;
@@ -1059,6 +1153,7 @@ void scan_props() {
         build_beams(used,count);
         if(count) {psx_mod_write_word(prop_stand_block+4,count);psx_mod_write_word(prop_stand_block,psx_mod_read_word(0x800be570u));}
     }
+    fit_rays();   // D57X
     for(unsigned i=cage_models;i<16;++i) cage_slots[i].mesh.store(0,std::memory_order_relaxed);
     for(unsigned i=globe_models;i<8;++i) globe_slots[i].mesh.store(0,std::memory_order_relaxed);
     if(!train.o) {train.mesh=0;train.state=~0u;train_mesh_now.store(0,std::memory_order_relaxed);}
@@ -1639,7 +1734,12 @@ unsigned publish(PSXModLight* out,unsigned room,bool (*shown)(uint32_t)) {
     unsigned n=0;
     // The budget's edge fade counts only the lights published (D57Q: the
     // unlit pools counted too, and the lit pool's brightness jumped).
-    const unsigned cap=std::min(room,6u);const double cut=near.size()>cap ? near[cap].d : 32000.0;
+    // D57X: up to prop_light_cap (it was 6). With 6, HOLY TERROR's three
+    // rings filled the list: a room's lamps shown for one tick (room 60, under
+    // the nave) came on at once, took two places as they faded out over 0.25 s,
+    // and the far rings' light dropped out and came back (a 14-frame flash;
+    // the edge fade dimmed the rest). The list's own cut keeps the total.
+    const unsigned cap=std::min(room,prop_light_cap);const double cut=near.size()>cap ? near[cap].d : 32000.0;
     for(const Near& q:near) {
         if(n>=cap) break;
         Emitter& e=*q.e;   // D41Y: a barricade lamp keeps when it was last lit
@@ -1743,6 +1843,160 @@ unsigned club_glows(int kind,PropGlow* out,unsigned max) {
             const float a=(float)(i*pi/3+pi/6);
             out[n++]=billboard(-38+520*std::cos(a),-400,27+520*std::sin(a),170,170,0.5f,0,prop_white_halo_u,0,prop_white_halo_w,prop_white_halo_h,1.4f*k,1.4f*k*0.78f,1.4f*k*0.52f);
         }
+    }
+    return n;
+}
+// D57X: the nave's window light (window_rays.h). Each ray is a shaft from
+// its window's glass to the floor: three sheets across its width and three
+// across its depth (so it has body from any side), each cut in three along
+// its length, fading from the glass to a faint end on the floor (the fade is
+// the vertex colors: smooth, no texture steps). Every sheet tests the scene's
+// depth: the shaft passes behind the pillars and pews. The sheets lean a
+// little apart in hue (violet, rose, blue: light through stained glass).
+// Dust drifts slowly in the light, brightest mid-shaft. The pane glows softly
+// over its glass. All of it breathes together, very slowly (nave_sun: thin
+// cloud passing the sun). Drawn in every LIGHTING mode (the shaft replaces
+// the misfitted wedge); PROP LIGHTS off or "lamp nave off" draws the game's
+// wedge again. Developer: DNTTK_NAVE_SHAFT="r g b level end", DNTTK_NAVE_DUST=
+// "count level size", DNTTK_NAVE_PANE="r g b level".
+float nave_shaft_rgb[3]={0.74f,0.36f,1.0f},nave_shaft_level=30,nave_shaft_end=0.16f;
+float nave_dust_count=12,nave_dust_level=46,nave_dust_size=34;
+float nave_pane_rgb[3]={0.80f,0.42f,1.0f},nave_pane_level=58;
+float nave_floor_level=30;   // the glass's colors on the floor (DNTTK_NAVE_FLOOR="level")
+int nave_sheets[2]={3,3};   // sheets across the width, across the depth (DNTTK_NAVE_SHEETS="width depth", 0-3 each)
+constexpr float nave_hue[3][3]={{1.00f,1.00f,1.00f},{1.18f,0.92f,0.82f},{0.80f,1.04f,1.10f}};   // as is, rosier, bluer
+float nave_sun(uint32_t ms) {return 0.90f+0.10f*prop_light_noise(ms/1000.0*0.11,57);}
+// D57X: the shafts' light on Duke. Where he stands in a shaft (his place
+// traced back along the light onto the plane of the glass falls on the pane,
+// between the glass and the floor) a light of the glass's color hangs up the
+// shaft from him, toward the window, by how far in he stands (soft at the
+// shaft's edges, a little stronger higher up), breathing with the shafts. It
+// lights only Duke and his weapon (PSX_MOD_LIGHT_MODELS_ONLY; near_clip marks
+// their faces), from the window's side: the room takes the shafts as drawn
+// and its lamps. Developer DNTTK_NAVE_DUKE="r g b strength along radius"
+// (strength 0: off).
+float nave_duke_rgb[3]={0.86f,0.44f,1.0f},nave_duke_k=1.3f,nave_duke_along=800,nave_duke_radius=1800;
+float shaft_cover(const double w[3],double dir[3]) {
+    constexpr double edge=0.10;   // the soft edge, a share of the glass's width and height
+    auto soft=[](double x){x=std::clamp((x+edge)/(2*edge),0.0,1.0);return x*x*(3-2*x);};
+    float k=0;
+    for(const RaySlot& sl:ray_slots) {
+        if(!sl.o.load(std::memory_order_acquire)) break;
+        const double d[3]={w[0]-sl.w0[0],w[1]-sl.w0[1],w[2]-sl.w0[2]};
+        const double u=sl.inv[0]*d[0]+sl.inv[1]*d[1]+sl.inv[2]*d[2];
+        const double v=sl.inv[3]*d[0]+sl.inv[4]*d[1]+sl.inv[5]*d[2];
+        const double t=sl.inv[6]*d[0]+sl.inv[7]*d[1]+sl.inv[8]*d[2];
+        if(u<-edge || u>1+edge || v<-edge || v>1+edge || t<0) continue;
+        const double uc=std::clamp(u,0.0,1.0),vc=std::clamp(v,0.0,1.0);
+        const double len=(sl.len[0]*(1-uc)+sl.len[1]*uc)*(1-vc)+(sl.len[2]*(1-uc)+sl.len[3]*uc)*vc;
+        if(len<=0 || t>len+160) continue;
+        const double c=soft(u)*soft(1-u)*soft(v)*soft(1-v)*(1.0-0.35*std::min(1.0,t/len));
+        if(c>k) {k=(float)c;for(int j=0;j<3;++j) dir[j]=sl.dir[j];}
+    }
+    return k;
+}
+unsigned shaft_light(const double duke[3],PSXModLight* out,unsigned max) {
+    if(!max || nave_duke_k<=0 || !nave_lights_enabled.load(std::memory_order_relaxed) || rays_fitted.load(std::memory_order_relaxed)==0) return 0;
+    if(prop_light_visuals && !prop_light_visuals()) return 0;
+    double dir[3]={0,1,0};
+    const float k=shaft_cover(duke,dir);
+    if(k<=0.01f) return 0;
+    const float s=k*nave_duke_k*nave_sun(now_ms());
+    PSXModLight& l=out[0];
+    l.x=(float)(duke[0]-dir[0]*nave_duke_along);l.y=(float)(duke[1]-dir[1]*nave_duke_along);l.z=(float)(duke[2]-dir[2]*nave_duke_along);
+    l.radius=nave_duke_radius;l.r=s*nave_duke_rgb[0];l.g=s*nave_duke_rgb[1];l.b=s*nave_duke_rgb[2];
+    l.flags=PSX_MOD_LIGHT_MODELS_ONLY;
+    return 1;
+}
+// The shaft's strength t of the way from the glass to the floor (1 at the glass).
+float nave_along(float t) {return nave_shaft_end+(1-nave_shaft_end)*std::pow(1-t,1.4f);}
+unsigned nave_glows(int kind,uint32_t ms,PropGlow* out,unsigned max) {
+    if(!nave_lights_enabled.load(std::memory_order_relaxed)) return 0;
+    const float sun=nave_sun(ms);
+    unsigned n=0;
+    if(kind==prop_light_stained_window) {
+        // The pane's two halves (it bends at model y -383, z 0), 24 units into
+        // the room, a little wider than the glass, the pane texture's halves.
+        constexpr float half=620,lift=24,ny=0.524f,nz=0.852f;
+        const float rows[3][2]={{-1664,1023},{-383,0},{1664,-1023}};
+        const float k=nave_pane_level*sun;
+        for(int h=0;h<2 && n<max && k>0;++h) {
+            const float c[4][3]={{-half,rows[h][0]+ny*lift,rows[h][1]+nz*lift},{half,rows[h][0]+ny*lift,rows[h][1]+nz*lift},
+                                 {-half,rows[h+1][0]+ny*lift,rows[h+1][1]+nz*lift},{half,rows[h+1][0]+ny*lift,rows[h+1][1]+nz*lift}};
+            out[n]=quad(c,prop_pane_u,h*16,prop_pane_w,16,k*nave_pane_rgb[0],k*nave_pane_rgb[1],k*nave_pane_rgb[2]);
+            out[n++].depth=true;
+        }
+        return n;
+    }
+    // The ray drawn: its own slot (the prop record), else the first.
+    const RaySlot* sl=nullptr;
+    for(const RaySlot& r:ray_slots) {
+        const uint32_t o=r.o.load(std::memory_order_acquire);
+        if(!o) break;
+        if(!sl) sl=&r;
+        if(o==prop_glow_object) {sl=&r;break;}
+    }
+    if(!sl) return 0;
+    const uint32_t seed=(uint32_t)(sl-ray_slots)*977u+3u;
+    auto lerp3=[](float* o,const float* a,const float* b,float t){for(int k=0;k<3;++k) o[k]=a[k]+(b[k]-a[k])*t;};
+    constexpr float cuts[4]={0,0.28f,0.60f,1};
+    // Sheets: i 0..2 across the width (at a share of the glass's height),
+    // 3..5 across the depth (at a share of its width); fewer sheets spread
+    // out (two: at a third and two thirds) and take the strength of three.
+    static const float at3[3]={0.18f,0.50f,0.82f},at2[3]={0.30f,0.70f,0},at1[3]={0.50f,0,0};
+    for(int i=0;i<6 && nave_shaft_level>0;++i) {
+        const int set=i<3?0:1,count=nave_sheets[set],j=i%3;
+        if(j>=count) continue;
+        const float* spread=count==3?at3:count==2?at2:at1;
+        const float pos=spread[j]+(set && count==3 ? (j==0?0.04f:j==2?-0.04f:0) : 0);   // the depth sheets a little nearer the middle
+        float a0[3],a1[3],b0[3],b1[3];   // the sheet's two long edges at the glass (a) and the floor (b)
+        if(!set) {lerp3(a0,sl->g[0],sl->g[2],pos);lerp3(a1,sl->g[1],sl->g[3],pos);lerp3(b0,sl->f[0],sl->f[2],pos);lerp3(b1,sl->f[1],sl->f[3],pos);}
+        else {lerp3(a0,sl->g[0],sl->g[1],pos);lerp3(a1,sl->g[2],sl->g[3],pos);lerp3(b0,sl->f[0],sl->f[1],pos);lerp3(b1,sl->f[2],sl->f[3],pos);}
+        const float* hue=nave_hue[(j+set)%3];
+        const float k=nave_shaft_level*sun*(count==3 ? (j==1 ? 1.0f : 0.8f) : 2.6f/count);
+        for(int c=0;c<3 && n<max;++c) {
+            float q[4][3];
+            lerp3(q[0],a0,b0,cuts[c]);lerp3(q[1],a1,b1,cuts[c]);lerp3(q[2],a0,b0,cuts[c+1]);lerp3(q[3],a1,b1,cuts[c+1]);
+            const float k0=k*nave_along(cuts[c]),k1=k*nave_along(cuts[c+1]);
+            const int v0=(int)std::lround(cuts[c]*prop_shaft_h),v1=(int)std::lround(cuts[c+1]*prop_shaft_h);
+            PropGlow& g=out[n++];
+            g=quad(q,prop_shaft_u,v0,prop_shaft_w,std::max(1,v1-v0),k0*nave_shaft_rgb[0]*hue[0],k0*nave_shaft_rgb[1]*hue[1],k0*nave_shaft_rgb[2]*hue[2]);
+            g.fade=true;g.depth=true;
+            g.rgb_far[0]=level8(k1*nave_shaft_rgb[0]*hue[0]);g.rgb_far[1]=level8(k1*nave_shaft_rgb[1]*hue[1]);g.rgb_far[2]=level8(k1*nave_shaft_rgb[2]*hue[2]);
+        }
+    }
+    // The glass on the floor: strips along the lit floor, each on the floor
+    // under it, the window's cells projected (the top of the glass lands farthest).
+    for(int j=0;j<ray_floor_strips && n<max && nave_floor_level>0;++j) {
+        const float t0=(float)j/ray_floor_strips,t1=(float)(j+1)/ray_floor_strips;
+        float q[4][3];
+        lerp3(q[0],sl->f[0],sl->f[2],t0);lerp3(q[1],sl->f[1],sl->f[3],t0);lerp3(q[2],sl->f[0],sl->f[2],t1);lerp3(q[3],sl->f[1],sl->f[3],t1);
+        for(auto& c:q) c[1]=sl->floor[j];
+        const int v0=prop_glass_floor_v+j*prop_glass_floor_h/ray_floor_strips;
+        const float k=nave_floor_level*sun;
+        out[n]=quad(q,prop_glass_floor_u,v0,prop_glass_floor_w,prop_glass_floor_h/ray_floor_strips,k,k,k);
+        out[n++].depth=true;
+    }
+    // Dust: each mote at its own place across the shaft, drifting down the
+    // light (a slow fall, about 60-140 units a second) with a slight sway,
+    // fading in and out at its ends and twinkling as it turns.
+    const int dust=std::min<int>((int)nave_dust_count,(int)(max-n));
+    for(int i=0;i<dust;++i) {
+        const uint32_t sd=seed*31u+(uint32_t)i*7919u;
+        const double secs=ms/1000.0;
+        const float speed=0.010f+0.012f*prop_light_noise(i*1.7,sd+1);
+        const float t=(float)std::fmod(prop_light_noise(i*3.1,sd+2)*7.0+secs*speed,1.0);
+        const float u=0.12f+0.76f*prop_light_noise(i*2.3,sd+3)+0.04f*std::sin((float)(secs*0.5+i));
+        const float w=0.12f+0.76f*prop_light_noise(i*4.1,sd+4)+0.04f*std::cos((float)(secs*0.37+i*1.3));
+        float e0[3],e1[3],e2[3],e3[3],top[3],bot[3],pt[3];
+        lerp3(e0,sl->g[0],sl->g[1],u);lerp3(e1,sl->g[2],sl->g[3],u);lerp3(e2,sl->f[0],sl->f[1],u);lerp3(e3,sl->f[2],sl->f[3],u);
+        lerp3(top,e0,e1,w);lerp3(bot,e2,e3,w);lerp3(pt,top,bot,t);
+        const float env=std::sin((float)pi*t);
+        const float tw=0.55f+0.45f*prop_light_noise(secs*1.3+i*5.0,sd+5);
+        const float k=nave_dust_level*sun*env*tw*nave_along(t);
+        const float sz=nave_dust_size*(0.7f+0.6f*prop_light_noise(i*0.9,sd+6));
+        out[n]=billboard(pt[0],pt[1],pt[2],sz,sz,0.5f,0,prop_white_halo_u,0,prop_white_halo_w,prop_white_halo_h,k*0.95f,k*0.82f,k*1.0f);
+        out[n++].depth=true;
     }
     return n;
 }
@@ -1866,6 +2120,9 @@ unsigned glows(uint32_t mesh,int kind,PropGlow* out,unsigned max) {
         }
     } else if(prop_light_club_kind(kind)) {
         n=club_glows(kind,out,max);
+    } else if(kind==prop_light_window_ray || kind==prop_light_stained_window) {
+        n=nave_glows(kind,ms,out,max);   // D57X
+        for(unsigned i=0;i<n;++i) out[i].late=true;
     } else if(kind==prop_light_atomic) {
         // D57N: a soft cyan halo round the atom, breathing with its D56 light
         // (user, 2026-11-23: its glow was swallowed by the lava's).
@@ -1974,6 +2231,46 @@ void paint(uint16_t* bank) {
         const float g=std::max(0.0f,across/(1-std::exp(-4.0f))*along);
         bank[(size_t)y*1024+base+prop_beam_u+x]=texel(g,g,g);
     }
+    // D57X: the window shaft: a soft-edged band across (its sides fade over
+    // the outer 40%), two faint darker streaks of the glass's leading, a
+    // soft start at the glass; even along its length (the quads fade it).
+    for(int y=0;y<prop_shaft_h;++y) for(int x=0;x<prop_shaft_w;++x) {
+        const float ny=(y+0.5f)/prop_shaft_h,nx=(x+0.5f)/prop_shaft_w*2-1,ax=std::fabs(nx);
+        const float band=smooth(1.0f,0.6f,ax);
+        const float lead=1-0.22f*std::exp(-std::pow((ax-0.34f)/0.06f,2.0f));
+        const float g=band*lead*(0.35f+0.65f*smooth(0.0f,0.10f,ny));
+        bank[(size_t)y*1024+base+prop_shaft_u+x]=texel(g,g,g);
+    }
+    // D57X: the glass on the floor (64 x 64 at y 32): three columns and six
+    // rows of panes of glass color (mostly violet, rose and blue, now and then
+    // amber), each a little brighter at its middle, soft lead lines between,
+    // fading out at the edges and the ends (projected light is soft).
+    {
+        static const float glass[6][3]={{0.62f,0.30f,1.00f},{1.00f,0.34f,0.72f},{0.36f,0.44f,1.00f},{0.86f,0.26f,0.92f},{1.00f,0.70f,0.32f},{0.55f,0.22f,0.95f}};
+        constexpr int cols=3,rows=6;
+        for(int y=0;y<prop_glass_floor_h;++y) for(int x=0;x<prop_glass_floor_w;++x) {
+            const float u=(x+0.5f)/prop_glass_floor_w,v=(y+0.5f)/prop_glass_floor_h;
+            const float cu=u*cols,cv=v*rows;
+            const int ci=std::min(cols-1,(int)cu),ri=std::min(rows-1,(int)cv);
+            const float fu=cu-ci,fv=cv-ri;
+            uint32_t h=(uint32_t)(ci*73+ri*151+11);h=(h^(h>>3))*2654435761u;h^=h>>15;
+            const int pick=(ri==2 && ci==1) ? 4 : (int)(h%5==4 ? 5 : h%4);   // one amber pane in the middle
+            const float* c=glass[pick];
+            // Distance to the cell's border in texels, for the lead line.
+            const float d=std::min({fu,1-fu})*prop_glass_floor_w/cols,e=std::min({fv,1-fv})*prop_glass_floor_h/rows,dl=std::min(d,e);
+            const float lead=1-0.70f*std::exp(-dl*dl/1.4f);
+            const float mid=0.80f+0.20f*(1-std::fabs(fu*2-1))*(1-std::fabs(fv*2-1));
+            const float edge=smooth(0.0f,0.10f,u)*smooth(1.0f,0.90f,u)*smooth(0.0f,0.06f,v)*smooth(1.0f,0.94f,v);
+            const float g=lead*mid*edge;
+            bank[(size_t)(prop_glass_floor_v+y)*1024+base+prop_glass_floor_u+x]=texel(g*c[0],g*c[1],g*c[2]);
+        }
+    }
+    // D57X: the pane glow: a soft rectangle (its plateau the middle 40%).
+    for(int y=0;y<prop_pane_h;++y) for(int x=0;x<prop_pane_w;++x) {
+        const float nx=std::fabs((x+0.5f)/prop_pane_w*2-1),ny=std::fabs((y+0.5f)/prop_pane_h*2-1);
+        const float g=smooth(1.0f,0.4f,nx)*smooth(1.0f,0.4f,ny);
+        bank[(size_t)y*1024+base+prop_pane_u+x]=texel(g,g,g);
+    }
     // D36P: the pad's light pool ring.
     for(int y=0;y<prop_pad_ring_h;++y) for(int x=0;x<prop_pad_ring_w;++x) {
         const float dx=(x+0.5f)/prop_pad_ring_w*2-1,dy=(y+0.5f)/prop_pad_ring_h*2-1,r=std::sqrt(dx*dx+dy*dy),e=prop_pad_ring_edge;
@@ -2054,6 +2351,7 @@ TTK_REGISTER(register_ttk_prop_lights, TTK_RANK_PROP_LIGHTS) {
     ttk::tune("DNTTK_PROP_LIGHT_DOUBLE_DUKE",ttk::powerup_light[2]);
     if(const char* e=std::getenv("DNTTK_POWERUP_HALO")) std::sscanf(e,"%f %f",&ttk::powerup_halo[0],&ttk::powerup_halo[1]);
     ttk::tune("DNTTK_PROP_LIGHT_RING",ttk::ring_light);
+    if(const char* e=std::getenv("DNTTK_PROP_LIGHT_CAP")) ttk::prop_light_cap=(unsigned)std::clamp(std::atoi(e),1,24);   // D57X developer
     ttk::tune("DNTTK_PROP_LIGHT_TELEPORTER",ttk::pad_light);   // D36P
     if(const char* e=std::getenv("DNTTK_TELEPORTER_HALO")) std::sscanf(e,"%f %f %f",&ttk::pad_halo[0],&ttk::pad_halo[1],&ttk::pad_halo[2]);
     if(const char* e=std::getenv("DNTTK_PAD_POOL")) std::sscanf(e,"%f %f %f",&ttk::pad_pool[0],&ttk::pad_pool[1],&ttk::pad_pool[2]);
@@ -2066,6 +2364,14 @@ TTK_REGISTER(register_ttk_prop_lights, TTK_RANK_PROP_LIGHTS) {
     ttk::tune("DNTTK_PROP_LIGHT_CRYSTAL_GREEN",ttk::crystal_green);
     if(const char* e=std::getenv("DNTTK_PROP_RING_HALO")) std::sscanf(e,"%f %f %f",&ttk::ring_halo_size,&ttk::ring_halo_rgb,&ttk::ring_halo_y);
     if(const char* e=std::getenv("DNTTK_PROP_RING_AT")) std::sscanf(e,"%f %f",&ttk::ring_at[1],&ttk::ring_fill_at[1]);
+    ttk::tune("DNTTK_PROP_LIGHT_RING_FILL_TALL",ttk::ring_fill_tall);
+    if(const char* e=std::getenv("DNTTK_PROP_RING_FILL_HANG")) std::sscanf(e,"%f %f",&ttk::ring_fill_hang,&ttk::ring_fill_clear);   // D57X
+    if(const char* e=std::getenv("DNTTK_NAVE");e && e[0]=='0') ttk::nave_lights_enabled.store(false);
+    if(const char* e=std::getenv("DNTTK_NAVE_SHAFT")) std::sscanf(e,"%f %f %f %f %f",&ttk::nave_shaft_rgb[0],&ttk::nave_shaft_rgb[1],&ttk::nave_shaft_rgb[2],&ttk::nave_shaft_level,&ttk::nave_shaft_end);
+    if(const char* e=std::getenv("DNTTK_NAVE_DUST")) std::sscanf(e,"%f %f %f",&ttk::nave_dust_count,&ttk::nave_dust_level,&ttk::nave_dust_size);
+    if(const char* e=std::getenv("DNTTK_NAVE_FLOOR")) ttk::nave_floor_level=(float)std::atof(e);
+    if(const char* e=std::getenv("DNTTK_NAVE_SHEETS")) {std::sscanf(e,"%d %d",&ttk::nave_sheets[0],&ttk::nave_sheets[1]);for(int& c:ttk::nave_sheets) c=std::clamp(c,0,3);}
+    if(const char* e=std::getenv("DNTTK_NAVE_PANE")) std::sscanf(e,"%f %f %f %f",&ttk::nave_pane_rgb[0],&ttk::nave_pane_rgb[1],&ttk::nave_pane_rgb[2],&ttk::nave_pane_level);
     if(const char* e=std::getenv("DNTTK_PROP_FLAMES")) std::sscanf(e,"%f %f %f %f %f %f %f",&ttk::flame_w,&ttk::flame_h,&ttk::flame_rgb,&ttk::halo_size,&ttk::halo_rgb,&ttk::candle_at_u,&ttk::candle_y);
     psx_mod_register_function_entry_plugin("ttk.prop.lights",0x80026164u,ttk::composition_hook);
     ttk::prop_light_kind=ttk::kind_of;
@@ -2073,6 +2379,8 @@ TTK_REGISTER(register_ttk_prop_lights, TTK_RANK_PROP_LIGHTS) {
     ttk::prop_light_publish=ttk::publish;
     ttk::prop_mesh_swap=ttk::stand_swap;   // D57B rev 2
     ttk::prop_light_glows=ttk::glows;
+    ttk::prop_light_shaft=ttk::shaft_light;   // D57X
+    if(const char* e=std::getenv("DNTTK_NAVE_DUKE")) std::sscanf(e,"%f %f %f %f %f %f",&ttk::nave_duke_rgb[0],&ttk::nave_duke_rgb[1],&ttk::nave_duke_rgb[2],&ttk::nave_duke_k,&ttk::nave_duke_along,&ttk::nave_duke_radius);
     ttk::prop_light_tone=ttk::tone;
     if(const char* e=std::getenv("DNTTK_PROP_PORTAL_TOP")) std::sscanf(e,"%f %f %f %f",&ttk::portal_top_tone,&ttk::portal_top_halo,&ttk::portal_top_level,&ttk::portal_top_y);
     ttk::prop_light_paint_bank=ttk::paint;

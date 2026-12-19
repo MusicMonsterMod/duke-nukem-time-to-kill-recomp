@@ -1221,7 +1221,7 @@ void inject(CPUState* cpu) {
 // meshes' polygons with psx_mod_gpu_host_vertex_foreign).
 // The second bank: Duke Hill at x 512..1023 when the sky pack is there, and
 // D53's security TV atlas at x 0..255 (security_monitor.cpp), D41L's prop
-// lights at x 256 (rows 0-31), D08A46's key card palettes at x 256-287,
+// lights at x 256 (rows 0-31; D57X's floor glass at x 256-319, y 32-95), D08A46's key card palettes at x 256-287,
 // y 480, D08A45's jewel palettes at x 256-447, y 481 and D36P's pad disc
 // and frame palettes at x 256-463, y 482 and D17CF's ridge ramp at x 256-271,
 // y 483, D18E's era Dukes at x 0-191, y 256-511 and their palettes at x

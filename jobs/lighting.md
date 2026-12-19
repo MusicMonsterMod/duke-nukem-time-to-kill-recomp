@@ -3490,6 +3490,155 @@ the player's files are hash-checked by every run).
 **2026-12-12 - Done.** User accepted. Follow-up filed: D17CD (banding in the
 sky seen through the same skylight).
 
+### D57X - HOLY TERROR nave light remaster: window rays and chandeliers (room 43)
+
+**Status: Done, user-accepted 2026-12-19 ([note 660](../documentation/660-d57x-nave-light.md)). Dependencies: D57G (ring chandeliers lit by model), D57W (beam fitted to its opening).**
+Source: the user's playtest report on 2026-12-18 (private UI slot 10, HOLY TERROR).
+
+The user reported that in HOLY TERROR's nave the purple light rays from the
+stained-glass windows do not meet the glass (all but one, from where they
+stood), sometimes pop in and out, and do not take part in the lighting; the
+ring chandeliers show candles and halos but their light does not read in the
+bright room. Jetpacking up behind a ray found the window bay closed behind
+it. Work: review the room's light and propose a remaster (rays, real light
+from the windows, chandeliers), with a design artifact of the current state
+and the options before implementation. Modernized only, Vanilla unchanged;
+geometry fixes stay on the D17BR grid and piece rules.
+Acceptance: the user's chosen treatment in room 43, seen from the reported
+spot and around the nave in first and third person, at 180 Hz on the real
+display; no pop-in of the rays; cost within the noise.
+
+#### Work log
+
+2026-12-18 - examination and design artifact.
+
+- Private copy of UI slot 10 (file slot 9) in `recomp/analysis/d57x/`
+  (local, hash-checked); Duke at (-87312, -384, -5989), level 8 room 43
+  (x -98304..-86016, z -11264..1024). Lab: `look.py`, `views.py` (fresh
+  boot and `goto`; `HIDE` moves the ray props away for a clean plate),
+  `sweep.py`, `section.py` (cross-section from the atlas RAM), `mesh.py`.
+- The rays are three static props of type 476 (model 875, 18 vertices,
+  14 quads and 2 triangles, all additive `abr 1` on tpage 42) on the
+  nave's center line at y -3832, z -5903, x -88588, -92684 and -96780,
+  yaw 0, bounding radius 5268. Each is a hand-built wedge from the +z
+  windows down to the -z side of the floor. They carry no collision box.
+- The windows are type 363 (model 741: two quads, 1024 wide, a strip leaning
+  out from y -7361 at z -2049 to y -4033 at z -3), six of them: three at
+  z -1026 (yaw 2048, the ray side) and three at z -9214. The glass sits in a
+  clerestory bay behind the pillar line (z -2048), between 1024-wide pillars.
+- The misfit, measured: each ray's top is a single edge at y -7408, z -2074
+  (the glass's top edge only) and its back is a vertical face at z -2068 down
+  the pillar line to y -2706. The glass slopes away behind that face, so the
+  beam appears to come out of the pillar plane under the window, not from the
+  glass. From the right angle (the far ray seen along the nave) the top edge
+  lines up and it looks connected.
+- The solid back: the window bay is closed stone behind the glass (the glass
+  is a texture on the bay's sloped face), so a jetpack stops there.
+- Pop-in: not reproduced offscreen in pitch and walk sweeps (the rays fade
+  correctly as Duke leaves them). Suspected: the wedge's long additive quads
+  (up to about 4700 units) dropped whole when a corner nears or crosses the
+  camera, as PS1-era geometry is; to confirm on the real display.
+- The rays give no light: type 476 is not a lamp and `level08.lights` has no
+  lamp in room 43 (its 51 lamps are signs and candle stands elsewhere).
+- Chandeliers: room 43 has two D57G rings (type 372, at y -7168, x -94720 and
+  -90624, z -5120), lit by model (candles radius 2400, fill radius 6000 at
+  model y 1800). They hang about 7000 above the floor, so the fill barely
+  reaches the pews: an on/off A/B (`DNTTK_PROP_LIGHT_RING*` zeroed) is
+  nearly identical from the floor.
+- Prototypes (offscreen, developer settings only, nothing changed in the
+  build): a private lamp list (`DNTTK_LIGHTS_DIR`) with a rose-purple pool
+  where each ray lands and a faint glow under each ray window, and the ring
+  fill lowered and widened (`DNTTK_PROP_RING_AT`, `DNTTK_PROP_LIGHT_RING_FILL`).
+  The first pass flooded the nave; a tamer second pass is in the artifact.
+  The fitted beam was previewed in the engine by rewriting model 875's
+  vertices and faces in the running game's memory (lab only, `views.py
+  FITBEAM=1`): a prism whose top is the pane, pushed along the original
+  ray's direction to the floor. It draws from the glass to the floor at
+  every angle tried. A paint-over shows a soft fade and dust motes (`paint.py`).
+- Design artifact (private): today's state, the measured cross-section with
+  the fitted beam, the prototypes and the options. Waiting for the user's
+  choice.
+
+2026-12-18 - implementation (Needs playtest;
+[note 660](../documentation/660-d57x-nave-light.md)). The user chose the
+recommended mix (R1 rays from the glass, R2 a soft fade, R3 no pop-in, L1
+window light on the floor, C1 the ring light by hang height), polished to the
+standard of the D57J club relight.
+
+- Shafts (`window_rays.h` new, `prop_lights.cpp`, `near_clip.cpp`): both
+  models found by their data; each ray fitted at the prop scan (its own
+  direction, its window's pane, each corner to the floor under it). The
+  wedge's faces are left undrawn and the object path goes on with an empty
+  list; each ray draws three width and three depth sheets cut in three along
+  the length, fading in the vertex colors (`PropGlow.fade`), depth-tested
+  without writing (`PropGlow.depth`), leaning apart in hue; twelve drifting
+  dust motes; the window's panes projected on the floor in eight strips (a
+  new 64 x 64 texture at x 256-319, y 32-95); a soft glow over all six panes;
+  a slow shared breath (cloud passing the sun). Prop glow lists 32 -> 48.
+- Nave rule (`club_lights.inc`, `relit.inc`, `level_lights.inc`): a room
+  holding a ray is a nave room: RELIT ambient 30% (was 80%, unlit), a baked
+  pool of the glass's color over each lit floor and a faint glow down the
+  light from each ray window (not saved by `lamp save`). Console `lamp nave`
+  and `lamp nave off|on` (session).
+- Rings: the fill hangs 0.55 of its radius above the floor under the ring
+  (at least 900 over it) in a warmer, softer tune, only when that is 512 or
+  more lower than the standard 1800: HOLY TERROR's rings (7296 up) fill at
+  3996; level 7's five rings (2618-5206 up) keep 1800 (trace).
+- Modes: RELIT and ENHANCED; LIGHTING ORIGINAL keeps the rays as drawn;
+  Vanilla never runs it (Vanilla run on the slot copy: the game's wedges, no
+  nave lines).
+- Evidence: fit trace (the three windows found; glass to floor z
+  -9937..-4325, the measured section); `level 8: 3 window rays in 1 nave
+  rooms, 6 lamps added`; RELIT `room 43 target 0.30 (nave)`; matched vista and
+  slot shots (first and third person) in `research/before-after/d57x/`
+  (local); pop-in: 108 vista frames round three spots at three pitches, every
+  visible window's shaft drawn. 180 Hz: pacing unchanged (p50 6 ms, p95 6-7);
+  GPU about 4.5 points higher with the nave on, the same with every drawn part
+  off and gone at the room's old 80% ambient: RELIT's darker room, not the
+  shafts.
+- Remaining: the user's look and pop-in check on the real display at 180 Hz.
+
+2026-12-18 - stability pass and the light on Duke (Needs playtest). The user
+reported a window's light texture vanishing and returning as the view moved
+(UI slot 9, under the windows), and asked for the shafts to show a little more
+on Duke and his weapon.
+
+- Pop: reproduced on the slot 9 copy (view turned in small steps at 180 Hz:
+  the pane glow out for up to 25 frames). The trace showed the glow emitted in
+  every image; the opaque glass 24 units behind it took a painter slot after
+  it as the view turned and covered it. Every nave light that tests depth
+  without writing it is now painted after the scene (slot 2,
+  `PropGlow.late`), still depth-tested. Two repeat sweeps: no drop.
+- Duke: one unshadowed light of the glass's color hangs 800 up the shaft from
+  Duke while he stands in a shaft (strength 1.3 by his coverage, radius
+  1800). It lights only Duke's body and weapon: framework flag 256
+  (`PSX_MOD_LIGHT_MODELS_ONLY`) and surface bit 30 (`PSX_MOD_SURF_MODEL_LIGHTS`,
+  set on Duke's faces), in the runtime patch (exported; applies to the pinned
+  framework and reproduces both files). Codegen hash unchanged. Lab: the held
+  weapon takes a clear violet light from the window's side; the room is
+  unchanged. `DNTTK_NAVE_DUKE`.
+- Python suite 353 OK (2 skipped), the CI runtime tests pass; Vanilla on the
+  slot copy: no nave or window ray lines.
+
+2026-12-19 - the altar chamber's ray and the chandelier flash (Needs
+playtest). The user reported the stability pass and the light on Duke good, and
+asked for the ray still drawn as the old wedge in the altar chamber (UI slot 9)
+and for a chandelier flash seen walking toward the altar (video, 0:20).
+
+- Room 44's ray is a 24-vertex build of the wedge; `window_ray_vertices` now
+  matches both builds and the fit reads either. 4 window rays in 2 nave rooms.
+- The flash: room 60 (under the nave) read as shown for one tick, its two lamps
+  came on and faded out over 0.25 s, and with prop lights capped at 6 (the three
+  rings exactly) they pushed two ring fills out and the edge fade dimmed the
+  rest. Prop lights now publish up to 12, staged; the list's importance cut
+  keeps the total. Reproduced in the lab walk (three shots at 40%) and gone
+  after it.
+- Python suite 353 OK (2 skipped), CI runtime tests pass. Note 660.
+
+Work log, 2026-12-19 (Done, user-accepted): the user played the nave and the
+altar chamber on the real display and accepted the window shafts, the altar
+chamber's ray, the stability pass and the flash fix. User accepted.
+
 ### D57U - Lamps for the multiplayer levels
 
 **Status: V2 (post-release; user request 2026-12-12; not now).** Dependencies: D57, D57V.

@@ -1,3 +1,20 @@
+## 2026-12-19 - D57X: HOLY TERROR nave light (Done)
+
+- [D57X](../jobs/lighting.md#d57x---holy-terror-nave-light-remaster-window-rays-and-chandeliers-room-43):
+  the nave's purple window rays (type 476 wedges whose tops stopped at the
+  pillar line) are drawn as soft shafts fitted to each window's glass, fading
+  to the floor and depth-tested, with drifting dust, the glass's panes
+  projected on the floor and a glow over all six panes. A room holding a ray
+  is a nave room: RELIT ambient 30%, a baked pool of the glass's color and a
+  faint window glow per ray. Ring chandeliers over a tall hall hang their fill
+  near the floor (level 7's keep theirs). RELIT and ENHANCED; ORIGINAL and
+  Vanilla unchanged. `lamp nave off|on` compares. Stability pass: the nave's
+  depth-tested lights are painted after the scene (a pane glow covered by its
+  glass for frames), and a shaft lights Duke and his weapon with a models-only
+  light (framework flag, runtime patch). The altar chamber's ray (a 24-vertex
+  build) is fitted too, and prop lights publish up to 12 (a room shown for one
+  tick pushed the rings' light out: a chandelier flash). [Note 660](660-d57x-nave-light.md).
+
 ## 2026-12-18 - D22H10: HOLY TERROR prayer bench genuflect (Done, user-accepted 2026-12-18)
 
 - [D22H10](../jobs/campaign-performance.md#d22h10---holy-terror-prayer-bench-kneel):

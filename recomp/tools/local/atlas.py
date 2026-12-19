@@ -82,7 +82,7 @@ def parse_levels(words):
 class Game:
     """One offscreen launch. Private settings copy, empty cards, own port."""
 
-    def __init__(self, port=9721, exe=None, extra_env=None, keep=None, vanilla=False, cards=None, controls=None):
+    def __init__(self, port=9721, exe=None, extra_env=None, keep=None, vanilla=False, cards=None, controls=None, display=None):
         if subprocess.run(['pgrep', '-x', 'Duke_Nukem__Tim'], capture_output=True).stdout:
             raise SystemExit('a game is running; close it first (debug quit on port 9123)')
         self.port = port
@@ -106,6 +106,8 @@ class Game:
             env['DNTTK_EXE'] = str(Path(exe).resolve())
         env.pop('DISPLAY', None)
         env.pop('WAYLAND_DISPLAY', None)
+        if display:   # a private X server (Xvfb) of the lab's, e.g. for its key repeats (D19AI2)
+            env.update(DISPLAY=display, SDL_VIDEODRIVER='x11')
         self.log_path = self.dir / 'run.log'
         self.log = self.log_path.open('w')
         args = [sys.executable, str(ROOT / 'tools/local/run.py'), '--settings-file', str(self.dir / 'profiles.json'),

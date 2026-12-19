@@ -1583,7 +1583,7 @@ static void d08q10_sound_trace(CPUState* cpu,uint32_t address) {
     static const bool on=std::getenv("DNTTK_SOUND_TRACE")!=nullptr;
     // D41U: also the position (a1) and the game tick, and 0x8006b73c's calls.
     if(on){const uint32_t a1=cpu->gpr[5];const bool pos=guest_data_ok(a1,12);   // D49I: enemies in the Expansion 1 pool too
-        std::fprintf(stderr,"ttk-sound %08x id=%04x ra=%08x mode=%u anim=%u y=%d tick=%u at=%d,%d,%d a1=%08x\n",address,cpu->gpr[4],cpu->gpr[31],
+        std::fprintf(stderr,"ttk-sound %08x id=%04x a2=%x a3=%x ra=%08x mode=%u anim=%u y=%d tick=%u at=%d,%d,%d a1=%08x\n",address,cpu->gpr[4],cpu->gpr[6],cpu->gpr[7],cpu->gpr[31],
         psx_mod_read_byte(player+0x22c),psx_mod_read_half(player+0x60),(int32_t)psx_mod_read_word(player+8),(unsigned)input_host_frame(),
         pos?(int32_t)psx_mod_read_word(a1):0,pos?(int32_t)psx_mod_read_word(a1+4):0,pos?(int32_t)psx_mod_read_word(a1+8):0,a1);}
 }

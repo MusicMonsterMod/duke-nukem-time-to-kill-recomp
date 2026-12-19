@@ -2943,7 +2943,7 @@ level (mean 10,400); back to 1,400 after leaving.
 
 ### D19AI2 - A complete sound test
 
-**Status: Todo.** Dependencies: D19AI1.
+**Status: Done, user-accepted 2026-12-19.** Dependencies: D19AI1.
 
 The SOUND TEST page (D19AI, D19AI1; notes 630 and 658) still leaves sounds out
 or plays them differently from the game, so it cannot be trusted as the full
@@ -2968,6 +2968,50 @@ Scope:
 - Page Up / Page Down repeat while held, at the page's arrow repeat speed
   (D19AJ), as well as single presses.
 - Retail audio stays local; nothing is extracted into the repository.
+
+**2026-12-19 - built (Needs playtest),
+[note 661](../documentation/661-d19ai2-complete-sound-test.md).**
+
+- Cause: the game's pitch is linear. The voice setup `0x80068690` writes
+  the SPU pitch register (`0x800bb2cc`) with (note + value) * 23. Value
+  `0x40`, the default every call but `0x8006b73c` stores, is 4 plus a random
+  0-7. The page used 44100 * 2^((note - 64) / 12) Hz, right only near note
+  40. LEVEL rows played through the game's call (right pitch, wrong SECS),
+  but OTHERS' host voice used the formula. Outside HOLY TERROR the choir
+  (`16003`, note 7) is an OTHERS row, and it played at about `0x98` instead
+  of `0xFD`-`0x104`. In the nave the level's choir voice measured `0x100`;
+  no traced sound call starts it (an ambient keyed from level data, at the
+  default pitch).
+- Pitch: rates and SECS from the linear pitch; OTHERS at (note + value) *
+  23. A static pass over the executable and the 25 level overlays found the
+  sounds the code plays at its own value through `0x8006b73c` (table
+  `test_pitches`: `101e` -20 / -23, `6009` +15, random spreads for `6001`
+  and the footsteps, and others). A sound the code never plays at the default
+  plays at its value: from LEVEL through the host voice, its sample read from
+  SPU RAM. The hint names the value.
+- A LEVEL sound the game's call refuses (one instance at a time: the choir
+  already looping in the nave) plays from SPU RAM at the same pitch.
+- Every sound: OTHERS keyed by sample and note (a shared sample at another
+  note is its own sound; 372 sounds from 332 samples on the disc): 238 at
+  TIME TO KILL (was 199), 791 on the page in all. The hint gives ONLY HERE,
+  ONLY THERE, IN n LEVELS or IN EVERY LEVEL.
+- Page Up / Page Down: a system key repeat is one more page
+  (`note_menu_repeat`), as D19AJ's arrows.
+- Diagnostics: `sound_test_sel` (selected id and group, host voice pitch) in
+  the menu JSON; `DNTTK_SOUND_TRACE` lines carry a2 / a3; `atlas.Game`
+  takes `display=` for a private Xvfb.
+- Evidence (`recomp/analysis/d19ai2/`, local, offscreen): LEVEL `16003` in
+  the nave plays at `0x103`; LEVEL `101e` (note 40) at `0x1CC`; OTHERS
+  `16003` at TIME TO KILL at `0xFE`-`0x101` over four plays. Xvfb at the
+  desktop's 500 ms / 33 Hz repeat: Page Down held 2 s reaches the end of
+  OTHERS (row 237), Page Up held 1 s climbs 18 pages, one tap one page.
+  D19AI1's lab passes again; native suite 17 of 17; local unit tests pass.
+- Limits: not heard offscreen (listening is the playtest); where a sound
+  plays is per level, not per room; no new names; calls that compute the id
+  are left out of the pitch table, `9004`'s state-driven value is drawn at
+  random in its range, and pitch bends of a playing sound are not reproduced.
+
+**2026-12-19 - closed out.** User accepted. Done.
 
 ### D19AJ - Arrow navigation at EDuke32 speed
 

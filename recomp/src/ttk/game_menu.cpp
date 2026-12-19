@@ -1569,6 +1569,10 @@ struct TestSound {
     int level=-1;                  // other levels: the bank's level; voice: the one level that plays it
     int caller=0;                  // voice: 0 the main code, 1 one level's code, 2 no caller found
     bool repeats=false;            // voice: may play again (flag bit 1)
+    int note=64;                   // D19AI2: the entry's note (byte 2)
+    uint64_t hash=0;               // D19AI2: the sample's bytes (level, others)
+    uint32_t levels=0;             // D19AI2: the levels whose bank has this sound (bit n level n)
+    const struct TestPitch* pitch=nullptr;   // D19AI2: how the code plays it, where traced
 };
 // Names only where the code that plays the sound is traced (groups 0-7 and
 // 28 are the same in every level).
@@ -1579,6 +1583,58 @@ const TestName test_names[]={
     {0x2009,"DUKE PAIN"},{0x200a,"DUKE PAIN FALL"},{0x3003,"DUKE DIVE"},{0x7004,"ITEM PICKUP"},
     {0x7005,"ITEM PICKUP 2"},{0x7009,"DUKE DEATH"},{0x1c000,"DUKE HURT WATER"},
 };
+// D19AI2: the game's pitch. The voice setup (0x80068690) programs the SPU
+// pitch register (0x800bb2cc) with (note + value) * 23, value the sound's
+// signed pitch byte (object +0x3e): 0x40, what every call but 0x8006b73c
+// stores, means value 4 plus a random 0-7 (0x80068738). Linear, not in
+// semitones: 0x1000 plays 44100 Hz, so note 40 plays about 10.9 kHz and
+// HOLY TERROR's choir (16003, note 7) 0xFD-0x104, as heard in the nave.
+constexpr int pitch_default=0x40;
+int test_spu_pitch(int note,int value) {
+    if(value==pitch_default) return (note+4)*23+(int)(SDL_GetTicks()%8);
+    return std::max(1,(note+value)*23);
+}
+double test_rate(int note,int value) {   // Hz, the default's spread averaged
+    const double p=value==pitch_default ? (note+4)*23+3.5 : std::max(1,(note+value)*23);
+    return p*44100.0/4096;
+}
+// D19AI2: the sounds the code plays at a pitch of its own through
+// 0x8006b73c(id, position, volume, pitch), from a static pass over the
+// executable and the 25 level overlays (call sites with a constant id;
+// documentation/661-d19ai2-complete-sound-test.md). level -1: the main code
+// (every level). lo..hi: the values; varies: the code draws one in the range
+// each time (random or from the game's state), else lo is the commonest and
+// hi another call's. also_default: the id is also played at the default
+// pitch somewhere, which the page then keeps.
+struct TestPitch {int level;uint32_t id;int lo,hi;bool varies,also_default;};
+const TestPitch test_pitches[]={
+    {-1,0x100f,-10,-10,false,true},{-1,0x1016,-18,-18,false,true},{-1,0x101e,-20,-23,false,false},
+    {-1,0x6003,-15,-15,false,false},{-1,0x6004,-10,-10,false,false},{-1,0x6005,-15,-15,false,true},
+    {-1,0x6009,15,15,false,false},{-1,0x600f,-8,-8,false,false},{-1,0x7002,-8,-8,false,true},
+    {-1,0x7003,-8,-7,false,false},{-1,0xd009,-5,-5,false,false},{-1,0x15006,-10,-10,false,false},
+    {-1,0x6001,-4,3,true,false},{-1,0x100c,-7,0,true,false},{-1,0x9004,51,60,true,false},
+    {-1,0x2000,-4,3,true,true},{-1,0x2001,-4,3,true,true},
+    {0,0x7008,10,10,false,true},{1,0xc001,-10,-10,false,false},{5,0x100b,12,12,false,true},
+    {6,0x7001,-12,-12,false,false},{6,0x7008,5,5,false,true},{9,0x100b,12,12,false,true},
+};
+const TestPitch* test_pitch_of(int level,uint32_t id) {
+    for(const TestPitch& p:test_pitches) if(p.id==id && p.level==level) return &p;
+    for(const TestPitch& p:test_pitches) if(p.id==id && p.level<0) return &p;
+    return nullptr;
+}
+// The value the page plays a sound at: the code's own where it has one
+// and never plays the id at the default; a varying one drawn as the code does.
+int test_value(const TestSound& t) {
+    const TestPitch* p=t.pitch;
+    if(!p || p->also_default) return pitch_default;
+    if(!p->varies) return p->lo;
+    return p->lo+(int)(SDL_GetTicks()%(uint64_t)(p->hi-p->lo+1));
+}
+int test_shown_value(const TestSound& t) {   // for the rate and length shown
+    const TestPitch* p=t.pitch;
+    if(!p || p->also_default) return pitch_default;
+    return p->varies ? (p->lo+p->hi)/2 : p->lo;
+}
 std::vector<TestSound> test_sounds;
 std::vector<int> test_view;    // test_sounds in the shown order; cursor indexes it
 std::vector<int> test_items;   // rows: a test_view index, or -1 - group (a group heading)
@@ -1624,7 +1680,6 @@ const char voice_callers[voice_lines+1]=
 constexpr double xa_sector_secs=2016.0/37800;   // a 37.8 kHz stereo sector: 2016 frames
 struct OwnCueRow {ttk::OwnCue cue;const char* name;};
 const OwnCueRow own_cues[]={{ttk::OwnCue::NightVision,"NIGHT VISION"},{ttk::OwnCue::BioMask,"BIO MASK"},{ttk::OwnCue::Piano,"PIANO"}};
-std::vector<uint64_t> loaded_hashes;   // the loaded bank's samples (other levels leave them out)
 void test_read_sources() {
     const int base=(int)psx_mod_read_word(xa_base);
     for(int k=0;k<music_tracks;++k) {
@@ -1676,25 +1731,25 @@ void test_read_sources() {
         t.cue=(int)o.cue;t.name=o.name;t.timed=true;t.rate=44100;t.secs=frames/44100.0;
         test_sounds.push_back(t);
     }
-    // The other levels' banks, read once from the disc; samples the loaded
-    // bank has are this level's.
-    loaded_hashes.clear();
-    for(int k=0;k+1<sample_count;++k) {
-        const uint32_t start=psx_mod_read_word(sample_starts+4u*k), end=psx_mod_read_word(sample_starts+4u*k+4);
-        if(start<0x1000 || end<=start || end>0x80000 || end-start>0x40000) continue;
-        std::vector<uint8_t> bytes(end-start);
-        if(spu_ram_peek(start,bytes.data(),(uint32_t)bytes.size())!=bytes.size()) continue;
-        loaded_hashes.push_back(ttk::sound_test::sample_hash(bytes.data(),bytes.size()));
-    }
+    // The other levels' banks, read once from the disc; D19AI2: every sound
+    // (sample and note) the loaded bank does not play is listed, under the
+    // first level that has it; the loaded bank's sounds learn their levels.
     const auto& bank=ttk::sound_test::disc_bank_sounds();
+    const size_t level_end=test_sounds.size();
+    for(TestSound& t:test_sounds) if(t.section==TestSection::Level && t.hash)
+        for(const auto& d:bank) if(d.hash==t.hash && d.note==t.note) {t.levels=d.levels;break;}
     for(size_t b=0;b<bank.size();++b) {
         const auto& d=bank[b];
-        if(std::find(loaded_hashes.begin(),loaded_hashes.end(),d.hash)!=loaded_hashes.end()) continue;
+        bool loaded=false;
+        for(size_t i=0;i<level_end && !loaded;++i) loaded=test_sounds[i].section==TestSection::Level && test_sounds[i].hash==d.hash && test_sounds[i].note==d.note;
+        if(loaded) continue;
         TestSound t;t.section=TestSection::Others;t.group=0x500+d.level;t.index=(int)(d.id&0x7ff);t.id=d.id;
-        t.bank=(int)b;t.level=d.level;t.name=test_name(d.id);
-        t.rate=(int)std::lround(44100.0*std::pow(2.0,(d.note-64)/12.0));t.volume=d.volume;
+        t.bank=(int)b;t.level=d.level;t.name=test_name(d.id);t.note=d.note;t.hash=d.hash;t.levels=d.levels;
+        t.pitch=test_pitch_of(d.level,d.id);
+        const double rate=test_rate(d.note,test_shown_value(t));
+        t.rate=(int)std::lround(rate);t.volume=d.volume;
         t.positional=d.positional;t.range=d.range;t.loop=d.loop;
-        t.timed=t.rate>0;t.secs=t.timed ? (double)(d.blocks.size()/16)*28.0/t.rate : 0;
+        t.timed=t.rate>0;t.secs=t.timed ? (double)(d.blocks.size()/16)*28.0/rate : 0;
         test_sounds.push_back(t);
     }
 }
@@ -1713,16 +1768,22 @@ void test_read() {
             t.name=test_name(t.id);
             if(!t.off) {
                 t.program=psx_mod_read_byte(d);t.tone=psx_mod_read_byte(d+1);
-                t.rate=(int)std::lround(44100.0*std::pow(2.0,(psx_mod_read_byte(d+2)-64)/12.0));
+                t.note=psx_mod_read_byte(d+2);
+                t.pitch=test_pitch_of(level(),t.id);   // D19AI2
+                const double rate=test_rate(t.note,test_shown_value(t));
+                t.rate=(int)std::lround(rate);
                 t.volume=(int16_t)psx_mod_read_half(d+6);
                 t.positional=psx_mod_read_byte(d+12)!=1;
                 t.range=psx_mod_read_byte(d+13)|psx_mod_read_byte(d+14)<<8;
                 const int k=t.program*16+t.tone;
                 if(k+1<sample_count && t.rate>0) {
                     const uint32_t start=psx_mod_read_word(sample_starts+4u*k), end=psx_mod_read_word(sample_starts+4u*k+4);
-                    if(start>=0x1000 && end>start && end<=0x80000) {
-                        t.timed=true;t.secs=(end-start)/16*28.0/t.rate;
+                    if(start>=0x1000 && end>start && end<=0x80000 && end-start<=0x40000) {
+                        t.timed=true;t.secs=(end-start)/16*28.0/rate;
                         t.loop=(sample_end_flags(start,end)&2)!=0;
+                        std::vector<uint8_t> bytes(end-start);
+                        if(spu_ram_peek(start,bytes.data(),(uint32_t)bytes.size())==bytes.size())
+                            t.hash=ttk::sound_test::sample_hash(bytes.data(),bytes.size());
                     }
                 }
             }
@@ -1875,7 +1936,7 @@ void test_sort_next(int to=-1) {
 // The sound the page started is still playing: its object is busy (+8) with
 // our id (+0x5c), and a one-shot's sample has not run out.
 bool test_sound_live() {
-    if(test_playing>=0 && test_sounds[test_playing].section!=TestSection::Level) return ttk::sound_test::active();   // D19AI1: the host voice
+    if(test_playing>=0 && (test_sounds[test_playing].section!=TestSection::Level || !test_handle)) return ttk::sound_test::active();   // D19AI1: the host voice (D19AI2: a LEVEL sound at the code's pitch too)
     if(!test_handle || test_playing<0) return false;
     const uint32_t obj=0x80000000u|(test_handle&0xffffffu);
     if(obj<0x80010000u || obj>=0x80200000u) return false;
@@ -1901,8 +1962,26 @@ template<class G> void test_tick(G& g) {
         bool host=false;
         switch(t.section) {
         case TestSection::Level: {
+            // D19AI2: a sound the code plays only at a pitch of its own plays
+            // through the host voice at that pitch, its sample read from SPU
+            // RAM (the game's call would give the default).
+            const int value=test_value(t);
+            auto from_spu_ram=[&]() {
+                const int k=t.program*16+t.tone;
+                const uint32_t start=k+1<sample_count ? psx_mod_read_word(sample_starts+4u*k) : 0, end=k+1<sample_count ? psx_mod_read_word(sample_starts+4u*k+4) : 0;
+                if(start>=0x1000 && end>start && end<=0x80000 && end-start<=0x40000) {
+                    std::vector<uint8_t> bytes(end-start);
+                    if(spu_ram_peek(start,bytes.data(),(uint32_t)bytes.size())==bytes.size())
+                        host=st::play_adpcm(std::move(bytes),test_spu_pitch(t.note,value),t.volume);
+                }
+            };
+            if(value!=pitch_default) {from_spu_ram();break;}
             SpuGlobalState before{};spu_get_global_state(&before);
             test_handle=g.call(fn_sound,t.id,0,0,0);
+            // The game plays some sounds once at a time (HOLY TERROR's choir,
+            // already looping in the nave): the call refuses, so the page
+            // plays the same sample at the same pitch itself.
+            if(!test_handle) {from_spu_ram();break;}
             SpuGlobalState after{};spu_get_global_state(&after);
             // The voice it keyed: the key-on latch (one voice a call), else
             // the voices that started.
@@ -1922,7 +2001,7 @@ template<class G> void test_tick(G& g) {
         case TestSection::Others: {
             const auto& bank=st::disc_bank_sounds();
             if(t.bank>=0 && t.bank<(int)bank.size()) {
-                host=st::play_adpcm(bank[t.bank].blocks,t.rate,t.volume);   // at SOUND EFFECTS
+                host=st::play_adpcm(bank[t.bank].blocks,test_spu_pitch(t.note,test_value(t)),t.volume);   // at SOUND EFFECTS
             }
             break;
         }
@@ -3962,6 +4041,27 @@ void test_meter(Guest& g,int x,int y,bool hi) {
     }
 }
 // D19AI1: the hint's two lines for the sections past the level's bank.
+// D19AI2: the levels whose bank has the sound, and the pitch the code
+// plays it at where traced.
+std::string test_levels_text(const TestSound& t) {
+    const int n=__builtin_popcount(t.levels);
+    if(n<=0) return "";
+    if(n==1) return t.section==TestSection::Level ? "ONLY HERE" : "ONLY THERE";
+    return n==32 ? "IN EVERY LEVEL" : "IN "+std::to_string(n)+" LEVELS";
+}
+std::string test_pitch_text(const TestSound& t) {
+    const TestPitch* p=t.pitch;
+    if(!p) return "";
+    auto v=[](int x) {return (x>0 ? "+" : "")+std::to_string(x);};
+    if(p->varies) return std::string(p->also_default ? "ALSO PITCH " : "PITCH ")+v(p->lo)+" TO "+v(p->hi);
+    std::string s=(p->also_default ? "ALSO PITCH " : "PITCH ")+v(p->lo);
+    if(p->hi!=p->lo) s+=" OR "+v(p->hi);
+    return s;
+}
+std::string test_join(std::string a,const std::string& b) {
+    if(b.empty()) return a;
+    return a.empty() ? b : a+". "+b;
+}
 std::vector<std::string> test_hint(const TestSound& t) {
     int n=0;for(const TestSound& s:test_sounds) if(s.section==t.section) ++n;
     const std::string of=std::to_string(t.index+(t.section==TestSection::Voice ? 0 : 1))+" OF "+std::to_string(n);
@@ -3982,7 +4082,8 @@ std::vector<std::string> test_hint(const TestSound& t) {
         std::string b=std::to_string(t.rate)+" HZ";
         if(t.loop) b+=". LOOPS";
         b+=t.positional ? ". 3D" : ". 2D";
-        return {test_group_name(t.group)+", GROUP "+std::to_string(t.id>>12)+", SOUND "+std::to_string(t.index+1)+". FROM THE DISC",b+". AT THE SOUND EFFECTS LEVEL"};
+        b=test_join(b,test_pitch_text(t));
+        return {test_join(test_group_name(t.group)+", GROUP "+std::to_string(t.id>>12)+", SOUND "+std::to_string(t.index+1),test_levels_text(t)),b+". AT THE SOUND EFFECTS LEVEL"};
     }
     case TestSection::Level: break;
     }
@@ -4062,6 +4163,7 @@ void draw_sound_test(Guest& g,const Geometry& geo) {
         int n=0;for(const TestSound& s:test_sounds) if(s.group==t.group) ++n;
         std::string a=test_group_name(t.group)+", "+std::to_string(t.index+1)+" OF "+std::to_string(n);
         if(!t.off) a+=". PROGRAM "+std::to_string(t.program)+", TONE "+std::to_string(t.tone);
+        if(!t.off) a=test_join(a,test_levels_text(t));   // D19AI2
         std::string b;
         if(t.off) b="SWITCHED OFF IN THIS LEVEL";
         else {
@@ -4070,6 +4172,7 @@ void draw_sound_test(Guest& g,const Geometry& geo) {
             if(!t.positional) b+=". 2D";
             else if(t.range>0) b+=". 3D, HEARD TO "+std::to_string((t.range+512)/1024)+"K";
             else b+=". 3D";
+            b=test_join(b,test_pitch_text(t));   // D19AI2
         }
         lines={a,b};
     }
@@ -6771,7 +6874,7 @@ extern "C" const char* ttk_game_menu_json() {
     unsigned long long cursor_live=0,cursor_event=0,cursor_moves=0;input_menu_cursor_counts(cursor_live,cursor_event,cursor_moves); // D19Z7
     uint64_t cs[4];menu_click_stats(cs); // D19AJ
     uint64_t host_test[4];ttk::sound_test::stats(host_test); // D19AI1
-    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu,%llu,%llu,%d,%llu,%llu],\"death_prompt\":\"%s\",\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"start_exit_drops\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"menu_sounds\":[%llu,%llu],\"click\":[%llu,%llu,%llu,%llu,%llu,%llu],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u],\"sound_test\":[%d,%d,%d,%d,%llu,%llu,%d,%d,%d,%llu,%llu,%llu,%llu,%llu,%.3f,%u,%llu]}",
+    std::snprintf(buffer,sizeof buffer,"{\"settings\":{\"word\":%u,\"game_speed\":%u,\"enforced\":%llu,\"card_packs\":%llu,\"card_loads\":%llu,\"card_auto_aim\":%s},\"owned\":%s,\"page\":%d,\"screen\":%d,\"cursor\":%d,\"top\":%d,\"items\":%d,\"entries\":%llu,\"draws\":%llu,\"writes\":%llu,\"finals\":%llu,\"handoff\":%d,\"pending_state\":%d,\"loading\":%s,\"card\":[%llu,%llu,%llu],\"identity\":%s,\"drops\":%llu,\"drop\":[%d,%u,%u],\"skips\":[%llu,%llu,%llu,%llu],\"skip_ra\":\"%x\",\"quick\":[%d,%d,%d],\"stats\":[%d,%d,%llu,%llu],\"death\":[%d,%u,%llu,%llu,%llu,%llu,%llu,%d,%llu,%llu],\"death_prompt\":\"%s\",\"title\":[%llu,%.0f],\"glyph_wraps\":[%llu,%llu],\"tap_drops\":[%llu,%d,%d,%u,%u,%u],\"title_gap_taps\":%llu,\"start_exit_drops\":%llu,\"speed_holds\":%llu,\"pointer\":[%llu,%llu,%d,%d,%d,%d],\"menu_sounds\":[%llu,%llu],\"click\":[%llu,%llu,%llu,%llu,%llu,%llu],\"cursor_reads\":[%llu,%llu,%llu],\"layer\":[%llu,%llu,%llu,%llu,%u,%u,%d,%d,%u,%llu,%llu,%llu,%llu,%llu,%llu,%d,%u],\"sound_test\":[%d,%d,%d,%d,%llu,%llu,%d,%d,%d,%llu,%llu,%llu,%llu,%llu,%.3f,%u,%llu],\"sound_test_sel\":[%d,%d,%d]}",
         psx_mod_read_half(settings_word),psx_mod_read_half(game_speed),(unsigned long long)enforced,(unsigned long long)card_packs,(unsigned long long)card_loads,card.auto_aim?"true":"false",
         owned?"true":"false",(int)page,screen,cursor,top,(int)list.size(),(unsigned long long)entries,(unsigned long long)draws,(unsigned long long)writes,
         (unsigned long long)finals,(int)handoff,pending_state,loading?"true":"false",(unsigned long long)card_skips,(unsigned long long)card_hidden,(unsigned long long)psx_mod_unpaced_vblanks(),identity_checked?(identity_ok?"true":"false"):"null",(unsigned long long)drops,drop_why,drop_state,drop_sub,(unsigned long long)skip_owned,(unsigned long long)skip_screen,(unsigned long long)skip_image,(unsigned long long)drawn_calls,skip_ra,quick_slot,direct_open?1:0,(int)direct,stats_open?1:0,stats_wait,(unsigned long long)stats_entries,(unsigned long long)stats_continues,
@@ -6784,7 +6887,8 @@ extern "C" const char* ttk_game_menu_json() {
         (unsigned long long)layer_misses,(unsigned long long)layer_resets,layer_miss_want,layer_miss_count,
         (int)test_sounds.size(),test_sort,test_playing>=0 ? (int)test_sounds[test_playing].id : -1,test_sound_live()?1:0,(unsigned long long)test_plays,(unsigned long long)test_stops,(int)test_items.size(),
         test_section,(int)test_view.size(),(unsigned long long)host_test[0],(unsigned long long)host_test[1],(unsigned long long)host_test[2],(unsigned long long)host_test[3],(unsigned long long)test_rereads,
-        (double)spu_page_gain(),test_keep,(unsigned long long)test_keep_sets); // D19AI, D19AI1
+        (double)spu_page_gain(),test_keep,(unsigned long long)test_keep_sets, // D19AI, D19AI1
+        test_view.empty() ? -1 : (int)test_sounds[test_view[cursor]].id,test_view.empty() ? -1 : test_sounds[test_view[cursor]].group,ttk::sound_test::voice_pitch()); // D19AI2: the selection, the host voice's pitch
     // D20L lab (level_end_lab.py): the level-end page's state.
     const int used=(int)std::strlen(buffer);
     if(used>1 && used<(int)sizeof buffer-400)

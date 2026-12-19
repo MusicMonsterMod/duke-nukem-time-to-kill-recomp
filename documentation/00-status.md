@@ -1,3 +1,17 @@
+## 2026-12-19 - D19AI2: a complete SOUND TEST (Done, user-accepted)
+
+- [D19AI2](../jobs/menus-ui.md#d19ai2---a-complete-sound-test): the game's
+  sound pitch is linear, (note + 4) * 23 plus a random 0-7 (`0x80068690`).
+  The page's semitone formula played OTHERS' low notes too low (HOLY TERROR's
+  choir `16003` at about `0x98` instead of the nave's `0x100`). SOUND TEST now
+  shows and plays every sound at the game's pitch, including the code's own
+  pitch values from a static pass (`0x8006b73c`). A LEVEL sound the game
+  refuses (one instance at a time) plays from SPU RAM. OTHERS lists every disc
+  sound by sample and note (238 at TIME TO KILL) with the levels it plays in.
+  Page Up / Page Down repeat while held. Offscreen labs measured the pitches
+  and the repeat; listening is the playtest. Modernized only.
+  [Note 661](661-d19ai2-complete-sound-test.md).
+
 ## 2026-12-19 - D57X: HOLY TERROR nave light (Done)
 
 - [D57X](../jobs/lighting.md#d57x---holy-terror-nave-light-remaster-window-rays-and-chandeliers-room-43):

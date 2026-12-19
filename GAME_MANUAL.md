@@ -2845,6 +2845,13 @@ the original's style:
   rest at SOUND EFFECTS. Opened from the main menu, the page fades out the
   sounds of the level behind the title, and fades them back in when you
   leave it.
+  Every sound plays at the pitch the game plays it at (D19AI2), including
+  the ones the game always plays higher or lower than their bank's note
+  (the hint names that pitch). OTHERS lists every sound on the disc that
+  the current level does not play, even a shared sample that another level
+  plays at another pitch. The hint says where a sound plays: ONLY HERE,
+  ONLY THERE, IN n LEVELS or IN EVERY LEVEL. Holding Page Up or Page Down
+  keeps paging.
 - **CONTROLS**: control scheme, **KEY BINDINGS** (below), mouse sensitivity
   (slider), invert mouse and **PROMPT ICONS** (AUTOMATIC, KEYBOARD,
   PLAYSTATION or XBOX buttons in the menu prompts, see Menu keys).

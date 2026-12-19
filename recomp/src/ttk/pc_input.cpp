@@ -131,11 +131,17 @@ static void note_menu_down(int code,int mods) {
 }
 // D19AJ: a system key repeat of a held arrow key is one more menu step, as
 // EDuke32 takes them (its menus step on every key-down event the system sends).
+// D19AI2: a held Page Up / Page Down repeats the same way, one more page a
+// repeat (SOUND TEST is the one page that takes them).
 static void note_menu_repeat(int code) {
     int k=-1;
     switch(code) {
     case SDL_SCANCODE_UP: k=0;break; case SDL_SCANCODE_DOWN: k=1;break;
     case SDL_SCANCODE_LEFT: k=2;break; case SDL_SCANCODE_RIGHT: k=3;break;
+    case SDL_SCANCODE_PAGEUP: case SDL_SCANCODE_PAGEDOWN:
+        if(menu_downs[code==SDL_SCANCODE_PAGEUP ? 10 : 11].load()<6) ++menu_downs[code==SDL_SCANCODE_PAGEUP ? 10 : 11];
+        pointer_disarm();
+        return;
     default: return;
     }
     if(menu_reps[k].load()<6)++menu_reps[k];

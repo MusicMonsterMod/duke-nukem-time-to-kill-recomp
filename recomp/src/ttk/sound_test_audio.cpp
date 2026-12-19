@@ -182,12 +182,13 @@ bool play_pcm(const int16_t* mono,unsigned frames) {
     voice.mono=mono;voice.frames=frames;
     return begin(Kind::Pcm,true);
 }
-bool play_adpcm(std::vector<uint8_t> blocks,int rate,int volume) {
-    if(blocks.size()<16 || rate<=0) return false;
+static int last_pitch=0;   // D19AI2 diagnostics (voice_pitch)
+bool play_adpcm(std::vector<uint8_t> blocks,int pitch,int volume) {
+    if(blocks.size()<16 || pitch<=0) return false;
     voice=Voice{};
     blocks.resize(blocks.size()/16*16);
     voice.blocks=std::move(blocks);
-    voice.pitch=(uint32_t)std::clamp((int)((int64_t)rate*4096/44100),1,0x3fff);
+    voice.pitch=(uint32_t)std::clamp(pitch,1,0x3fff);last_pitch=(int)voice.pitch;
     voice.volume=std::clamp(volume,0,0x3fff);
     return begin(Kind::Adpcm,true);
 }
@@ -210,6 +211,7 @@ void close() {
     if(out) {SDL_DestroyAudioStream(out);out=nullptr;}
 #endif
 }
+int voice_pitch() {return active() ? last_pitch : 0;}
 void stats(uint64_t o[4]) {
     o[0]=pushed;o[1]=started;o[2]=sectors;
 #if defined(PSX_SDL3)
@@ -265,7 +267,7 @@ bool read_file(const char* const* path,int parts,std::vector<uint8_t>& out) {
 // One SND.DAT (tools/local/build_ttk_sound.py's Bank): 29 groups of (count,
 // offset) at +0xc, 16-byte entries from +0xf4; the VH after the table (its
 // sample count at +0x16, its last 0x200 bytes 256 sizes / 8), then the VB.
-void parse_bank(int level,const std::vector<uint8_t>& d,std::vector<BankSound>& out,std::vector<uint64_t>& seen) {
+void parse_bank(int level,const std::vector<uint8_t>& d,std::vector<BankSound>& out) {
     constexpr uint32_t groups=29,entries=12+8*groups;
     if(d.size()<entries) return;
     const uint32_t table=le32(&d[0]),vh_size=le32(&d[4]),vb_size=le32(&d[8]);
@@ -289,9 +291,13 @@ void parse_bank(int level,const std::vector<uint8_t>& d,std::vector<BankSound>& 
             if(v<1 || v>used || v>=256 || size[v]<16) continue;
             const uint8_t* sample=vb+start[v];
             const uint64_t h=sample_hash(sample,size[v]);
-            if(std::find(seen.begin(),seen.end(),h)!=seen.end()) continue;
-            seen.push_back(h);
-            BankSound b;
+            // D19AI2: one sound per sample and note (a level that plays the
+            // sample at another note has a sound of its own); the levels that
+            // have it are gathered on the first.
+            bool known=false;
+            for(BankSound& o:out) if(o.hash==h && o.note==e[2]) {o.levels|=1u<<level;known=true;break;}
+            if(known) continue;
+            BankSound b;b.levels=1u<<level;
             b.level=level;b.id=g<<12|i;b.note=e[2];b.volume=(int16_t)le16(e+6);
             b.positional=e[12]!=1;b.range=e[13]|e[14]<<8;b.hash=h;
             b.blocks.assign(sample,sample+size[v]);
@@ -306,13 +312,12 @@ const std::vector<BankSound>& disc_bank_sounds() {
     static bool read=false;
     if(read) return sounds;
     read=true;
-    std::vector<uint64_t> seen;
     std::vector<uint8_t> file;
     for(int level=0;level<32;++level) {
         char d[8],db[8];
         std::snprintf(d,sizeof d,"D%d",level/10);std::snprintf(db,sizeof db,"DB%02d",level);
         const char* const path[]={d,db,"SND.DAT;1"};
-        if(read_file(path,3,file)) parse_bank(level,file,sounds,seen);
+        if(read_file(path,3,file)) parse_bank(level,file,sounds);
     }
     return sounds;
 }

@@ -26,7 +26,7 @@ The sound table (pointer `0x800c39c4`, read by `0x80068b20`): 29 groups of
 | Entry byte | Meaning |
 | --- | --- |
 | 0, 1 | VAB program and tone |
-| 2 | the note played; every tone's center is 64, so the rate is 44100 * 2^((note - 64) / 12) Hz (note 40 = 11025 Hz) |
+| 2 | the note played. Corrected by D19AI2 ([note 661](661-d19ai2-complete-sound-test.md)): the game's SPU pitch is linear, (note + 4) * 23 plus a random 0-7 at the default (note 40 about 10.9 kHz); the semitone formula first used here was right only near note 40 |
 | 4 | flags; `0x80` switched off in this level, `4` one instance |
 | 6-7 | volume, of 16383 |
 | 12 | 1 for a 2D sound |

@@ -884,7 +884,7 @@ Space) the same. Water landings (0x3001) keep the original.
 
 ### D49K - Auto aim sends rounds away from the aimed enemy
 
-**Status: Todo.** Dependencies: D49H (Laser Gatling bolts off target, Done),
+**Status: Done (user-accepted 2026-12-19; closed out).** Dependencies: D49H (Laser Gatling bolts off target, Done),
 D10H3 (Duke 3D style auto aim).
 
 The user reported that auto aim sometimes sends rounds somewhere other than
@@ -900,6 +900,62 @@ one under the crosshair (a nearer or other target in its cone, a stale lock,
 the bolt's own launch), and fix it so a target under the crosshair wins,
 for every weapon. Modernized only, Vanilla unchanged. Acceptance: user
 playtest with the Laser Gatling and the other weapons on Moloch.
+
+**Work log (2026-12-19, In progress: reproduction).** Lab
+`recomp/analysis/d49k/lab.py` (offscreen, level 29, private card copies;
+`shoot` pins Moloch with `testmove`, `track` keeps the crosshair on a free
+Moloch while fire is held, `angles` reads each bolt's pool record). Developer
+line `ttk-duke-aim-candidate` (with `DNTTK_AIM_TRACE=1`) prints every enemy
+auto aim considers, with its cone and screen-slope figures.
+- The video: Duke hovers on the jetpack above the arena, looking steeply down
+  at Moloch with the crosshair on his chest; the drawn bolt streaks run from
+  the barrel far past him toward the arena's far side, while an impact flash
+  shows on Moloch. Later, flatter shots with the crosshair above Moloch are
+  pulled onto him by auto aim as intended.
+- Moloch is type 62, class 30, hostile, in room 6's targetable list; his aim
+  center `+0xec` is 252 units above his position.
+- Not reproduced yet: from the ground (auto aimed shots land), pinned and seen
+  from the jetpack 2,400 units above (every bolt hits), and tracking a free
+  Moloch from 3,700 units up (81 of 82 shots met him). Bolt flights are
+  straight along the written direction, and the pool's yaw/pitch fields (the
+  streak's draw angles) match the direction at view pitches 0 to 60 degrees.
+- Found on the way: auto aim's vertical test is EDuke32's slope window
+  (0.625), which is about 32 degrees either side of a level view but narrows
+  to about 8 degrees at a 60 degree look down; and the view stops at about 60
+  degrees down, so a Moloch directly below cannot be put under the crosshair.
+
+**Work log (2026-12-19, Needs playtest: cause and fix).** The user's save
+state (UI slot 10, a private copy in the lab) reproduced it at once: Duke
+hovering on the jetpack just above a block at the arena's edge, looking
+steeply down at Moloch, crosshair on him.
+- Cause: not auto aim. Every shot was refused by the Modernized aim, and the
+  game fired its own bolt, level and without the view's pitch (direction y
+  -2 of 4096), which flew far past Moloch. The D49F drawn barrel sits about
+  1,000 units ahead along the view, so looking steeply down it was 670 units
+  below Duke's feet. The body-to-muzzle cover check started at Duke's x, z at
+  the muzzle's height, a point inside the block under him; its trace met the
+  block at its own start, the retreat had no direction and the shot was
+  refused (31 of 31 shots, `barrel_launches` 0). Only the Laser Gatling
+  (record 28, the drawn-barrel launch) reaches that far below Duke; the other
+  guns launch from his skeleton muzzle.
+- Fix (`weapon_aim.cpp`): the cover segment's start takes the muzzle's height
+  only within Duke's own height (his position +4 up to 280 units above it,
+  his eye), also after the D49F floor guard. Modernized only (the hook is
+  gated by `input_modernized()`); Vanilla unchanged.
+- After, same save, fire held 3 s: 32 of 32 shots on the aimed path, each
+  round's line meets Moloch (`check=2`), Moloch's health falls faster than
+  before (19,328 against 21,280 after the same burst). Same spot with the
+  Desert Eagle (22 shots), Combat Shotgun (9) and Buffalo Rifle (3): every
+  shot meets Moloch. Before/after frames: `research/before-after/D49K/`
+  (local).
+- Tests: `ttk-aim-test`, `ttk-input-test` and `ttk-controls-test` (D07
+  final-controls fixture) pass; Python 353 OK (2 skipped). `ttk-input-test`
+  had stopped linking after D22H10 (no stub for `prayer_pad_request`); stub
+  added.
+- Not changed: auto aim's narrowing vertical window at steep looks (above).
+  Acceptance: the user's playtest at slot 10 and against Moloch generally.
+
+**Closeout (2026-12-19).** User accepted after a playtest at the reported spot.
 
 ### D51 - Continuous fire stops when running into a wall
 

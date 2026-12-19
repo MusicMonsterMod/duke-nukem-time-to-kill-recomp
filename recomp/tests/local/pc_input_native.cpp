@@ -1379,6 +1379,7 @@ int main() {
 }
 
 namespace ttk { void screen_flash_request(int,int,int,int,bool) {} void screen_flash_test_hurt(int,int) {} }
+namespace ttk { int prayer_pad_request() {return 0;} }   // D22H10 prayer bench (modern_controls.cpp)
 namespace ttk { bool wall_press_ready() {return false;} void wall_press_request(bool) {} int wall_press_state() {return 0;} void wall_press_end() {} // D71 (modern_controls.cpp)
 long level_current() {return -1;} } // D61 (level_select.cpp)
 namespace ttk { bool directional_takeoff_ready(){return preparing;} bool edge_jump_queued(){return edge_queued;}

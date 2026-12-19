@@ -397,10 +397,11 @@ static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const
             for(int k=0;k<seen.n;++k) if(seen.actor[k]==actor) for(int j=0;j<3;++j)point[j]-=seen.shift[k][j];
             const double vx=point[0]-eye[0],vz=point[2]-eye[2],along=vx*fx+vz*fz;
             const double depth=(point[0]-body[0])*fx+(point[2]-body[2])*fz;
-            if(along<=0 || depth<=duke_aim_min || depth>duke_aim_range)continue;
             const double angle=std::atan2(std::abs(vx*fz-vz*fx),along);
-            if(angle>cone)continue;
             const double slope=(point[1]-eye[1])/std::hypot(vx,vz);
+            if(diagnostics())std::fprintf(stderr,"ttk-duke-aim-candidate actor=%08x point=%.0f,%.0f,%.0f along=%.0f depth=%.0f angle=%.2f slope=%.3f view_slope=%.3f\n",actor,point[0],point[1],point[2],along,depth,angle*180/3.141592653589793,slope,view_slope);
+            if(along<=0 || depth<=duke_aim_min || depth>duke_aim_range)continue;
+            if(angle>cone)continue;
             if(std::abs(slope-view_slope)>=duke_aim_screen)continue;
             found[n++]={actor,depth,angle};
         }
@@ -784,6 +785,8 @@ static bool bolt_launch_enabled() {
 }
 bool aim_bolt_launch_enabled() {return bolt_launch_enabled();}
 static bool barrel_launch_record(unsigned weapon) {return weapon==28;}
+// D49K: Duke's eye stands 240-293 units above his position +4 (y grows down).
+static constexpr double duke_body_height=280;
 static unsigned barrel_launches,barrel_refused,barrel_guarded,barrel_steps;
 static double last_barrel_offset,last_barrel_step;
 // The drawn barrel tip in the world: the eye and view rows the shot aims from
@@ -868,7 +871,16 @@ static void aim_hook_body(CPUState* cpu,uint32_t address) {
         }
         if(!barrel)++barrel_refused;
     }
-    read_vector(player+4,body);body[1]=muzzle[1];
+    // D49K: the body-to-muzzle cover segment starts inside Duke, at the
+    // muzzle's height only within his own height (position +4 up to about
+    // his eye). Looking steeply down, the drawn barrel sits up to 700 units
+    // below his feet; a start that far down lay inside a floor or block Duke
+    // hovered over (MOLOCH's arena on the jetpack), the cover retreat had no
+    // direction, the shot was refused and the game fired its own level,
+    // pitch-less bolt far past the enemy under the crosshair.
+    double feet=0;
+    auto body_height=[&](double y){return std::clamp(y,feet-duke_body_height,feet);};
+    read_vector(player+4,body);feet=body[1];body[1]=body_height(muzzle[1]);
     // The screen ray begins at Duke's depth. Geometry behind the character
     // (between the follow camera and Duke) must not turn a shot backwards.
     // The physical projectile and body-to-muzzle check still enforce all cover.
@@ -913,8 +925,8 @@ static void aim_hook_body(CPUState* cpu,uint32_t address) {
         int floor_kind=0;double hit[3];
         if(trace(cpu,eye,muzzle,hit,floor_kind) && floor_kind==1) {
             double back[3];for(int i=0;i<3;++i)back[i]=eye[i]-hit[i];
-            if(normal(back)) {for(int i=0;i<3;++i)muzzle[i]=hit[i]+back[i]*8;body[1]=muzzle[1];++barrel_guarded;}
-            else {std::copy(native_muzzle,native_muzzle+3,muzzle);body[1]=muzzle[1];barrel=false;}
+            if(normal(back)) {for(int i=0;i<3;++i)muzzle[i]=hit[i]+back[i]*8;body[1]=body_height(muzzle[1]);++barrel_guarded;}
+            else {std::copy(native_muzzle,native_muzzle+3,muzzle);body[1]=body_height(muzzle[1]);barrel=false;}
         }
     }
     ok=ok && trace(cpu,body,muzzle,safe,cover);

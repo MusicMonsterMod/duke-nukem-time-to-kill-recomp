@@ -2941,6 +2941,34 @@ level (mean 10,400); back to 1,400 after leaving.
 
 **2026-12-18 - closed out.** User accepted. Done.
 
+### D19AI2 - A complete sound test
+
+**Status: Todo.** Dependencies: D19AI1.
+
+The SOUND TEST page (D19AI, D19AI1; notes 630 and 658) still leaves sounds out
+or plays them differently from the game, so it cannot be trusted as the full
+list. Found on 2026-12-19: HOLY TERROR's nave choir is the level's ambient
+loop `16003` (LEVEL GROUP 22: 2D, loops, a 1.9 s held chord), which the level
+plays at SPU pitch `0x100`, while the page's row carries the bank's note 7
+(about `0x98`, some 9 semitones lower), so on the page it is likely heard
+lower and slower than in the church and is hard to recognize. The user
+reported not finding it among the looped entries.
+
+Scope:
+
+- A true sound test: every sound of the game listed, from every level's bank
+  as well as the shared groups, the music tracks, the movies' sound, Duke's
+  lines and the recomp's own cues; one entry per distinct sound, with where it
+  plays (level, and room or situation where traced) and a name where the code
+  that plays it is known.
+- Each sound played the way the game plays it: the pitch, volume and loop the
+  level's own code uses (ambient loops, positional sounds, pitch-varied
+  sounds), not only the bank's default note. Measure the in-game pitch of each
+  level loop (SPU voice state in the lab) and check the page against it.
+- Page Up / Page Down repeat while held, at the page's arrow repeat speed
+  (D19AJ), as well as single presses.
+- Retail audio stays local; nothing is extracted into the repository.
+
 ### D19AJ - Arrow navigation at EDuke32 speed
 
 **Status: Done (user-accepted 2026-12-05; closed out). Dependencies: D19Z10, D19Z8.**

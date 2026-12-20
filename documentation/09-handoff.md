@@ -1,4 +1,4 @@
-## 2026-12-20 - D22K: save and load round-trips per level (Needs playtest)
+## 2026-12-20 - D22K: save and load round-trips per level (Done, user-accepted)
 
 - [D22K](../jobs/campaign-performance.md#d22k---save-and-load-round-trips-per-level):
   offscreen labs in all 15 campaign levels, first and third person. A
@@ -10,7 +10,7 @@
   levels; MOLOCH has none, the ending follows). LOAD GAME from the title and
   the death list resumed play. No lost state or failed load, so no follow-up
   job; matrix Saves column filled. No code change.
-  [Note 662](662-d22k-save-load-round-trips.md).
+  User accepted. [Note 662](662-d22k-save-load-round-trips.md).
 
 ## 2026-12-19 - D57X: HOLY TERROR nave light (Done)
 

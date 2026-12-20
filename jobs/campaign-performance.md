@@ -1179,7 +1179,7 @@ reuse elsewhere. User accepted.
 
 ### D22K - Save and load round-trips per level
 
-**Status: Needs playtest ([note 662](../documentation/662-d22k-save-load-round-trips.md)). Dependencies: D22E.** Per level, verify SAVE GAME / LOAD GAME (savestates) and the statistics-screen save: saving mid-level and after completion, then loading, resumes in the right place with inventory, health, objectives and Modernized controls intact. Private cards and saves only.
+**Status: Done, user-accepted 2026-12-20 ([note 662](../documentation/662-d22k-save-load-round-trips.md)). Dependencies: D22E.** Per level, verify SAVE GAME / LOAD GAME (savestates) and the statistics-screen save: saving mid-level and after completion, then loading, resumes in the right place with inventory, health, objectives and Modernized controls intact. Private cards and saves only.
 
 **Acceptance:** saves column filled per level; any lost state or failed load has a dedicated job.
 
@@ -1211,8 +1211,8 @@ Work log 2026-12-20 ([note 662](../documentation/662-d22k-save-load-round-trips.
   unit of the save. Lab pitfalls for later save labs are listed in the note.
 - Matrix note 330: Saves column filled (row note 16).
 
-Remaining: the user's review, and optionally a save and load of their own in
-any level.
+User accepted (2026-12-20): saves and loads have held up in the user's own
+play; no change needed.
 
 ### D22L - Movies and scripted sequences per level
 

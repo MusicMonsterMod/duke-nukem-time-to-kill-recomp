@@ -333,7 +333,12 @@ the input layer acts captured and holds Shift + W with a constant turn).
 logs all) with the Modernized hook time and the costliest hooks; a logic
 frame is normally two video fields (33.4 ms). Runtime telemetry:
 `phase_profile`, `phase_hot` (diff two snapshots), `frame_perf`. Reference
-script: `recomp/analysis/d08y-gap-jump/gpuperf.py` (local only).
+script: `recomp/analysis/d08y-gap-jump/gpuperf.py` (local only). Native and
+interpreted coverage (D22G, [note 663](663-d22g-native-coverage.md)):
+`dispatch_stats` (static hits, misses), `dirty_ram_regions` (the whole
+interpreter PC table summed by address range, for example
+`"edges":"0x10000,0xCA968,0xCE0AC"`; diff two replies), `overlay_loader_status`
+(overlay native or interpreted entries).
 
 Offscreen runs have no display refresh, so GRAPHICS AUTO picks 60: set
 `graphics: custom` in the private profile to measure at a requested FRAME RATE

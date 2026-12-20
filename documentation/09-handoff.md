@@ -1,3 +1,16 @@
+## 2026-12-20 - D22G: per-level native/interpreted coverage (Done, user-accepted)
+
+- [D22G](../jobs/campaign-performance.md#d22g---per-level-nativeinterpreted-coverage-measurement):
+  one offscreen campaign chain from a new game, measured per level (load,
+  12 s of scripted play, `endlevel` exit) and through the ending. The main
+  EXE runs compiled in every level, with 0 dispatch misses, aborts or guard
+  yields. The interpreter runs 37k-90k instructions/s in play (under 0.2% of
+  guest work): kernel code installed at run time, the game's self-patched
+  EXE pages and the level's own overlay code (2-50%; no level overlay has a
+  compiled library). MOVIE.OVR runs natively in the ending. No problem traced
+  to interpretation, so no D23G item. New debug command `dirty_ram_regions`.
+  Matrix Native column filled. User accepted. [Note 663](663-d22g-native-coverage.md).
+
 ## 2026-12-20 - D22K: save and load round-trips per level (Done, user-accepted)
 
 - [D22K](../jobs/campaign-performance.md#d22k---save-and-load-round-trips-per-level):

@@ -57,7 +57,8 @@ Out of campaign scope (D22N): challenge stages 21-26, two-player arenas
 - **Native code (I + A, D23F, [note 105](105-d23f-fast-timing.md)):** level
   overlay code runs as compiled overlay libraries. The interpreter took about
   5% of the emulation thread on the one measured route (fast timing, slot 9,
-  150%). No per-level dispatch or interpreter counters exist yet (D22G).
+  150%). D22G (A, 2026-12-20) measured every level along the campaign chain
+  (row note 17).
 - **Saves (A, D19Q/D20/D26A/D20B):** SAVE GAME / LOAD GAME savestates work as
   a system. D26A saved in level 1, traveled to level 5 and loaded back into
   level 1 with controls active. D20B saved the level-complete statistics
@@ -87,22 +88,22 @@ level), **Prog** (progression items and gates), **Enemies**, **Weapons**,
 
 | Idx | Name | Load | Handoff | Prog | Enemies | Weapons | Boss | Saves | Scripted | Native | Played |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | TIME TO KILL | A new game + select, 1st/3rd (13) | U (portal, D22A); A (D20B); A endlevel (13); A real exit by play, portal (14) | A items, locks, portal 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | A (D20B); A all routes, 1st/3rd (16) | A 3 cameras, portal exit (15) | - | U partial (1) |
-| 1 | DUKE HILL | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit by play, lift exit (14) | A key, lock, exit 1st/3rd; papers D22H1 (14) | A; 540 explosives only, original (U) (12) | A 14/14 (12) | n/a | A (D26A); A all routes, 1st/3rd (16) | A area exit (15) | - | U partial (3) |
-| 2 | MINER 69ER | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 50 (13) | A key, lock, exit 1st/3rd (14) | A; 847 untested (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A area exit (13, 15) | - | - |
-| 3 | GOLD AND GUNS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit by play, exit object 4 (14) | A switches, gate, exit 1st/3rd (14) | A; 605 turret cannot be harmed, original (U); 44 flyer: see level 7 (12) | A 14/14 (12) | n/a | U load (5); A all routes, 1st/3rd (16) | A area exit (15) | - | - |
-| 5 | OBEY OR DIE | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit by play, portal (14) | A crystals, portal 1st/3rd; key once, lock D22H2 (14) | A (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A 3 cameras, portal exit (15) | - | - |
-| 6 | FAMILY JEWELS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 27 (13) | A key, jewels, wheel, exit 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | U load (5); A all routes, 1st/3rd (16) | A area exit (15) | - | U reported (7) |
-| 7 | RESISTANCE IS FEUDAL | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 32 (13) | A carried keys, locks, exit 1st/3rd (14) | A; 44 flyer U (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A area exit (15) | - | - |
-| 8 | HOLY TERROR | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 11 (13) | A none; exit 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A teleporter exit (15) | - | - |
-| 9 | PIG FACTORY | A new game + select, 1st/3rd (13) | A endlevel (13); real exit gated, D22H2 (14) | A Lab Key, lock, crystals; Valve Room Key and portal D22H2 (14) | A (12) | A 14/14 (12) | n/a | U load (5); A all routes, 1st/3rd (16) | A 3 cameras; portal exit U (15) | - | - |
-| 10 | HOG HEAVEN | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 43 (13) | A keys, locks, exit 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A area exit (15) | - | U partial (9) |
-| 11 | LET THE GAMES BEGIN | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 20 (13) | A key, lock, exit 1st/3rd (14) | A; 44 flyer: see level 7 (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A teleporter exit (15) | - | U partial (10) |
-| 12 | BLOOD BATHS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 9 (13) | A none; exit 1st/3rd (14) | A; 848 untested (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A 8 teleporters, teleporter exit (15) | - | - |
-| 27 | THE REAPER | A new game + select, 1st/3rd (13) | A endlevel (13); real exit is the boss, D22J | n/a | boss damaged A (12) | D22J | - | A all routes, 1st/3rd (16) | A boss kill exit (15) | - | - |
-| 28 | WING'ED DEATH | A new game + select, 1st/3rd (13) | A endlevel (13); real exit is the boss, D22J | n/a | boss damaged A (12) | D22J | - | A all routes, 1st/3rd (16) | A boss kill exit (15) | - | - |
-| 29 | MOLOCH THE GATEKEEPER | A new game + select, 1st/3rd (13) | A endlevel to the title (13); ending D22M | n/a | boss damaged A (12) | D22J | - | A all routes, 1st/3rd; no statistics save after the final level (16) | A 4 teleporters, boss kill exit (15) | - | - |
-| - | Ending (VICTRY, KILT, CREDIT) | n/a | - | n/a | n/a | n/a | n/a | n/a | A ending route, U (11, 15) | - | - |
+| 0 | TIME TO KILL | A new game + select, 1st/3rd (13) | U (portal, D22A); A (D20B); A endlevel (13); A real exit by play, portal (14) | A items, locks, portal 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | A (D20B); A all routes, 1st/3rd (16) | A 3 cameras, portal exit (15) | A 0 misses; 0.8k interp/field, overlay 18% (17) | U partial (1) |
+| 1 | DUKE HILL | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit by play, lift exit (14) | A key, lock, exit 1st/3rd; papers D22H1 (14) | A; 540 explosives only, original (U) (12) | A 14/14 (12) | n/a | A (D26A); A all routes, 1st/3rd (16) | A area exit (15) | A 0 misses; 1.4k interp/field, overlay 48% (17) | U partial (3) |
+| 2 | MINER 69ER | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 50 (13) | A key, lock, exit 1st/3rd (14) | A; 847 untested (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A area exit (13, 15) | A 0 misses; 1.5k interp/field, overlay 50% (17) | - |
+| 3 | GOLD AND GUNS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit by play, exit object 4 (14) | A switches, gate, exit 1st/3rd (14) | A; 605 turret cannot be harmed, original (U); 44 flyer: see level 7 (12) | A 14/14 (12) | n/a | U load (5); A all routes, 1st/3rd (16) | A area exit (15) | A 0 misses; 0.6k interp/field, overlay 2% (17) | - |
+| 5 | OBEY OR DIE | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit by play, portal (14) | A crystals, portal 1st/3rd; key once, lock D22H2 (14) | A (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A 3 cameras, portal exit (15) | A 0 misses; 1.0k interp/field, overlay 31% (17) | - |
+| 6 | FAMILY JEWELS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 27 (13) | A key, jewels, wheel, exit 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | U load (5); A all routes, 1st/3rd (16) | A area exit (15) | A 0 misses; 0.9k interp/field, overlay 33% (17) | U reported (7) |
+| 7 | RESISTANCE IS FEUDAL | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 32 (13) | A carried keys, locks, exit 1st/3rd (14) | A; 44 flyer U (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A area exit (15) | A 0 misses; 0.6k interp/field, overlay 3% (17) | - |
+| 8 | HOLY TERROR | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 11 (13) | A none; exit 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A teleporter exit (15) | A 0 misses; 0.6k interp/field, overlay 3% (17) | - |
+| 9 | PIG FACTORY | A new game + select, 1st/3rd (13) | A endlevel (13); real exit gated, D22H2 (14) | A Lab Key, lock, crystals; Valve Room Key and portal D22H2 (14) | A (12) | A 14/14 (12) | n/a | U load (5); A all routes, 1st/3rd (16) | A 3 cameras; portal exit U (15) | A 0 misses; 1.1k interp/field, overlay 35% (17) | - |
+| 10 | HOG HEAVEN | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 43 (13) | A keys, locks, exit 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A area exit (15) | A 0 misses; 0.8k interp/field, overlay 22% (17) | U partial (9) |
+| 11 | LET THE GAMES BEGIN | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 20 (13) | A key, lock, exit 1st/3rd (14) | A; 44 flyer: see level 7 (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A teleporter exit (15) | A 0 misses; 0.6k interp/field, overlay 4% (17) | U partial (10) |
+| 12 | BLOOD BATHS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 9 (13) | A none; exit 1st/3rd (14) | A; 848 untested (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A 8 teleporters, teleporter exit (15) | A 0 misses; 1.4k interp/field, overlay 46% (17) | - |
+| 27 | THE REAPER | A new game + select, 1st/3rd (13) | A endlevel (13); real exit is the boss, D22J | n/a | boss damaged A (12) | D22J | - | A all routes, 1st/3rd (16) | A boss kill exit (15) | A 0 misses; 0.8k interp/field, overlay 17% (17) | - |
+| 28 | WING'ED DEATH | A new game + select, 1st/3rd (13) | A endlevel (13); real exit is the boss, D22J | n/a | boss damaged A (12) | D22J | - | A all routes, 1st/3rd (16) | A boss kill exit (15) | A 0 misses; 0.7k interp/field, overlay 16% (17) | - |
+| 29 | MOLOCH THE GATEKEEPER | A new game + select, 1st/3rd (13) | A endlevel to the title (13); ending D22M | n/a | boss damaged A (12) | D22J | - | A all routes, 1st/3rd; no statistics save after the final level (16) | A 4 teleporters, boss kill exit (15) | A 0 misses; 0.8k interp/field, overlay 23% (17) | - |
+| - | Ending (VICTRY, KILT, CREDIT) | n/a | - | n/a | n/a | n/a | n/a | n/a | A ending route, U (11, 15) | A movie library native (17) | - |
 
 In every row, Load stands on the shared D26A/D22B baseline. The **Prog** "I
 items" cells use the mission items the game itself names for each level
@@ -192,6 +193,16 @@ boss levels name no mission items, so D22H still has to check their gates
     CONTINUE (14 levels; MOLOCH has no statistics save, the ending follows).
     LOAD GAME from the title and the death list resumed play. No lost state
     or failed load.
+17. D22G (A, 2026-12-20, [note 663](663-d22g-native-coverage.md)): one
+    campaign chain from a new game, measured per level in three phases: the
+    load, 12 s of scripted play and the `endlevel` exit. The main EXE ran
+    compiled in every level with no dispatch miss, interpreter abort or
+    guard yield. The interpreter ran 37k-90k instructions/s in play (under
+    0.2% of guest work): runtime-installed kernel code, the game's
+    self-patched EXE pages and the level's own overlay code (no level overlay
+    has a compiled library; 2-50% of interpreted instructions by level).
+    MOVIE.OVR ran its compiled library in the ending. This is one route per
+    level, not exhaustive coverage. No problem traced to interpretation.
 
 The user also reported medieval-era play (first-person height and kick good,
 D22B; D23C moat/Necro slowdown). The level index for those reports was not
@@ -250,6 +261,6 @@ progress. Note 281 leaves D18 listening checks open.
 - No boss fight has any evidence.
 - Enemy and weapon evidence existed only for levels 0 and 1, and only for the
   energy weapon. D22I (note 412) has since filled both columns.
-- No per-level native counters exist.
+- No per-level native counters existed. D22G (note 663) has since filled the Native column.
 - Campaign order is still unknown until D26D. D22F and D22O need it to check
   "correct next level", so D26D should be done before or alongside them.

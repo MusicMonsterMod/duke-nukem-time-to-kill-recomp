@@ -598,9 +598,45 @@ keeps a stale aim vector). [Note 152](documentation/152-d22d-energy-beam.md).
 
 ### D22G - Per-level native/interpreted coverage measurement
 
-**Status: Todo. Dependencies: D22E. Coordinate with D23G.** Per level, capture dispatch-miss, interpreter/fallback and dirty-code counters for a representative route (load, early play, one transition). Record which overlays and code paths run natively and which are interpreted, honestly and without claiming exhaustive dynamic coverage. Measurement only; making more code native and the fast-path work belong to D23G.
+**Status: Done, user-accepted 2026-12-20 ([note 663](../documentation/663-d22g-native-coverage.md)). Dependencies: D22E. Coordinate with D23G.** Per level, capture dispatch-miss, interpreter/fallback and dirty-code counters for a representative route (load, early play, one transition). Record which overlays and code paths run natively and which are interpreted, honestly and without claiming exhaustive dynamic coverage. Measurement only; making more code native and the fast-path work belong to D23G.
 
 **Acceptance:** the native coverage column is filled per level with the measured route named, and any correctness or performance problem traced to interpretation becomes a D23G item or a dedicated job.
+
+Work log 2026-12-20 ([note 663](../documentation/663-d22g-native-coverage.md)):
+
+- Route: one offscreen D22F campaign chain from a new game, first person,
+  60 Hz, private cards. Each campaign level in order (0 to 29) was measured
+  in three phases: the load (CONTINUE to arrival), 12 s of the same scripted
+  play, and the `endlevel` exit through the statistics page. The ending was
+  then measured for 200 s. Guest counters were normalized per field. The
+  desktop was under an unrelated render (load average 30-44), so the
+  wall-time shares are indicative only.
+- Result: the main EXE runs compiled in every level. There were 0 dispatch
+  misses, 0 interpreter aborts and 0 guard yields in every phase. The
+  interpreter ran 0.6k-1.5k instructions per field in play (37k-90k/s, under
+  0.2% of guest work). It ran runtime-installed kernel code (28-66%), the
+  game's self-patched EXE pages around `0x800b4478` (5-12%, one diverged text
+  page) and the level's own overlay code (2-50%: most in DUKE HILL, MINER
+  69ER and BLOOD BATHS, almost none in GOLD AND GUNS, RESISTANCE IS FEUDAL,
+  HOLY TERROR and LET THE GAMES BEGIN). No level overlay has a compiled
+  library (as D23G step 3 found). MOVIE.OVR ran its compiled library in the
+  ending. The trusted native bodies (D17BF10) ran in every level. They now
+  call the normalize core `0x800b3d9c` that the cached math library used to
+  serve.
+- No correctness or performance problem traced to interpretation, so no
+  D23G item or new job.
+- Tooling: new debug command `dirty_ram_regions`, which sums the whole
+  interpreter PC table by address range on the server. `dirty_ram_stats`'
+  per-PC list stops at its 32 KB reply, and summing that list undercounted
+  by a third. New counter `g_precise_insns_run` (the precise slicer; 0 on
+  this route). Framework patch exported and verified against the pinned
+  dependency.
+- Limits: one scripted route per level, not exhaustive dynamic coverage.
+  Natural exits, third person, Vanilla and the challenge stages were not
+  measured here.
+- Matrix note 330: Native column filled (row note 17).
+
+User accepted (2026-12-20).
 
 ### D22H - Progression items and objectives per level
 

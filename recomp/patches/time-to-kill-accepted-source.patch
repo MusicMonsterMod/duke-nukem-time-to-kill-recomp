@@ -2236,7 +2236,7 @@ index 6c3be641..f637ead6 100644
      int64_t ix = ds_index_of(addr);
      if (ix == -1) return;
 diff --git a/runtime/src/debug_server.c b/runtime/src/debug_server.c
-index 645f055e..4f0f291c 100644
+index 645f055e..cf4df4a5 100644
 --- a/runtime/src/debug_server.c
 +++ b/runtime/src/debug_server.c
 @@ -128,6 +128,23 @@ static int    s_resp_overflow = 0;
@@ -2328,7 +2328,88 @@ index 645f055e..4f0f291c 100644
      for (uint32_t i = 0; i < word_count; i++) {
          n += snprintf(buf + n, sizeof(buf) - n,
                        "%s\"0x%08X\"",
-@@ -4975,6 +5017,59 @@ static void handle_ping(int id, const char *json)
+@@ -2984,6 +3026,80 @@ static void handle_dirty_ram_stats(int id, const char *json)
+     send_fmt("%s", buf);
+ }
+ 
++/* dirty_ram_regions: the whole interpreter PC table summed by physical
++ * address range, server-side. dirty_ram_stats lists per-PC entries only up to
++ * its 32 KB reply, so a sum of that list misses part of the table.
++ * {"cmd":"dirty_ram_regions","edges":"0x10000,0xCA968"} -> buckets
++ * [0,e0) [e0,e1) ... [eN,inf) with insns, hits, entries (from native code),
++ * distinct PCs and the four PCs with the most instructions, plus insns_run and
++ * precise_insns (the precise slicer's steps, which no PC entry carries).
++ * Counters are cumulative since boot; callers diff two replies. */
++#define DRR_MAX_BUCKETS 8
++#define DRR_TOP 4
++static void handle_dirty_ram_regions(int id, const char *json)
++{
++    char ebuf[256] = {0};
++    uint32_t edges[DRR_MAX_BUCKETS - 1];
++    int nedges = 0;
++    if (json_get_str(json, "edges", ebuf, sizeof(ebuf))) {
++        char *p = ebuf;
++        while (*p && nedges < DRR_MAX_BUCKETS - 1) {
++            char *end = NULL;
++            unsigned long v = strtoul(p, &end, 0);
++            if (end == p) break;
++            edges[nedges++] = (uint32_t)v & 0x1FFFFFFFu;
++            p = end;
++            while (*p == ',' || *p == ' ') p++;
++        }
++    }
++    struct { uint64_t insns, hits, entries; uint32_t pcs;
++             uint32_t top_pc[DRR_TOP]; uint64_t top_insns[DRR_TOP]; } b[DRR_MAX_BUCKETS];
++    memset(b, 0, sizeof(b));
++    int nb = nedges + 1;
++    for (int i = 0; i < DIRTY_RAM_PC_TABLE_SIZE; i++) {
++        const DirtyRamPcEntry *e = &g_dirty_ram_pc_table[i];
++        if (e->pc == 0 || e->hits == 0) continue;
++        uint32_t phys = e->pc & 0x1FFFFFFFu;
++        int k = 0;
++        while (k < nedges && phys >= edges[k]) k++;
++        b[k].insns += e->insns; b[k].hits += e->hits;
++        b[k].entries += e->entry_hits; b[k].pcs++;
++        for (int t = 0; t < DRR_TOP; t++) {
++            if (e->insns > b[k].top_insns[t]) {
++                for (int s = DRR_TOP - 1; s > t; s--) {
++                    b[k].top_insns[s] = b[k].top_insns[s - 1];
++                    b[k].top_pc[s] = b[k].top_pc[s - 1];
++                }
++                b[k].top_insns[t] = e->insns; b[k].top_pc[t] = e->pc;
++                break;
++            }
++        }
++    }
++    extern uint64_t g_dirty_ram_insns_run;
++    extern uint64_t g_precise_insns_run;
++    char buf[4096];
++    int n = snprintf(buf, sizeof(buf),
++                     "{\"id\":%d,\"ok\":true,\"insns_run\":%llu,"
++                     "\"precise_insns\":%llu,\"buckets\":[", id,
++                     (unsigned long long)g_dirty_ram_insns_run,
++                     (unsigned long long)g_precise_insns_run);
++    for (int k = 0; k < nb; k++) {
++        n += snprintf(buf + n, sizeof(buf) - n,
++                      "%s{\"lo\":\"0x%08X\",\"insns\":%llu,\"hits\":%llu,"
++                      "\"entries\":%llu,\"pcs\":%u,\"top\":[",
++                      k ? "," : "", k ? (unsigned)edges[k - 1] : 0u,
++                      (unsigned long long)b[k].insns, (unsigned long long)b[k].hits,
++                      (unsigned long long)b[k].entries, (unsigned)b[k].pcs);
++        for (int t = 0; t < DRR_TOP && b[k].top_insns[t]; t++)
++            n += snprintf(buf + n, sizeof(buf) - n, "%s[\"0x%08X\",%llu]",
++                          t ? "," : "", (unsigned)b[k].top_pc[t],
++                          (unsigned long long)b[k].top_insns[t]);
++        n += snprintf(buf + n, sizeof(buf) - n, "]}");
++    }
++    snprintf(buf + n, sizeof(buf) - n, "]}\n");
++    send_fmt("%s", buf);
++}
++
+ static void handle_dirty_ram_unsupported(int id, const char *json)
+ {
+     (void)json;
+@@ -4975,6 +5091,59 @@ static void handle_ping(int id, const char *json)
               s_unknown_unique_count);
  }
  
@@ -2388,7 +2469,7 @@ index 645f055e..4f0f291c 100644
  static void handle_frame(int id, const char *json)
  {
      (void)json;
-@@ -4999,7 +5094,7 @@ static void handle_frame_fingerprint(int id, const char *json)
+@@ -4999,7 +5168,7 @@ static void handle_frame_fingerprint(int id, const char *json)
      uint32_t avail = (s_fp_total < FP_RING_CAP) ? (uint32_t)s_fp_total : FP_RING_CAP;
      uint32_t start = (s_fp_total < FP_RING_CAP) ? 0 : s_fp_head;
  
@@ -2397,7 +2478,7 @@ index 645f055e..4f0f291c 100644
      char *out = (char *)malloc(BUF);
      if (!out) { send_err(id, "oom"); return; }
      size_t pos = 0;
-@@ -5014,7 +5109,7 @@ static void handle_frame_fingerprint(int id, const char *json)
+@@ -5014,7 +5183,7 @@ static void handle_frame_fingerprint(int id, const char *json)
          pos += snprintf(out + pos, BUF - pos,
                          "%s{\"frame\":%u,\"wr\":\"0x%016llx\",\"pc\":\"0x%016llx\",\"wc\":%llu,"
                          "\"mmio\":\"0x%016llx\",\"mc\":%llu,"
@@ -2406,7 +2487,7 @@ index 645f055e..4f0f291c 100644
                          emitted ? "," : "", e->frame,
                          (unsigned long long)e->wr_hash,
                          (unsigned long long)e->pc_hash,
-@@ -5023,7 +5118,7 @@ static void handle_frame_fingerprint(int id, const char *json)
+@@ -5023,7 +5192,7 @@ static void handle_frame_fingerprint(int id, const char *json)
                          (unsigned long long)e->mmio_count,
                          (unsigned long long)e->sp_hash,
                          (unsigned long long)e->sp_count,
@@ -2415,7 +2496,7 @@ index 645f055e..4f0f291c 100644
          emitted++;
      }
      pos += snprintf(out + pos, BUF - pos, "]}\n");
-@@ -5230,6 +5325,10 @@ static void handle_geom_correction(int id, const char *json)
+@@ -5230,6 +5399,10 @@ static void handle_geom_correction(int id, const char *json)
       * game's vertex path never reaches us in a matchable form, which only
       * full value propagation can fix; a high ambiguous share instead means
       * distinct vertices are landing on the same pixel. */
@@ -2426,7 +2507,7 @@ index 645f055e..4f0f291c 100644
      uint32_t lookups = 0, hits = 0, unrec = 0, ambig = 0;
      gte_geometry_correction_stats(&lookups, &hits, &unrec, &ambig);
      /* PGXP dataflow census (per-vertex): the primary provenance source.
-@@ -5247,6 +5346,7 @@ static void handle_geom_correction(int id, const char *json)
+@@ -5247,6 +5420,7 @@ static void handle_geom_correction(int id, const char *json)
      uint64_t tc_att = 0, tc_arm = 0, tc_off = 0, tc_nosrc = 0, tc_noz = 0;
      gpu_texture_correction_stats(&tc_att, &tc_arm, &tc_off, &tc_nosrc, &tc_noz);
      send_fmt("{\"id\":%d,\"ok\":true,"
@@ -2434,7 +2515,7 @@ index 645f055e..4f0f291c 100644
               "\"geometry_correction\":%d,"
               "\"geometry_vertex_hits\":%u,"
               "\"perspective_triangles\":%u,"
-@@ -5258,7 +5358,10 @@ static void handle_geom_correction(int id, const char *json)
+@@ -5258,7 +5432,10 @@ static void handle_geom_correction(int id, const char *json)
               "\"native\":%llu,\"value_mismatch\":%llu,\"trunc_reject\":%llu,"
               "\"tolerance_reject\":%llu,\"w_valid\":%llu,"
               "\"produced\":%llu,\"swc2_stores\":%llu}}",
@@ -2446,7 +2527,7 @@ index 645f055e..4f0f291c 100644
               gte_geometry_correction_enabled(),
               (unsigned)hits,
               (unsigned)gpu_texture_correction_hits(),
-@@ -6683,6 +6786,7 @@ extern int psx_audio_out_stats(double *fill_ms, double *target_ms,
+@@ -6683,6 +6860,7 @@ extern int psx_audio_out_stats(double *fill_ms, double *target_ms,
                                 uint64_t *overflow_drops, double *correction,
                                 int *legacy, int *host_rate);
  
@@ -2454,7 +2535,7 @@ index 645f055e..4f0f291c 100644
  static void handle_audio_stats(int id, const char *json)
  {
      (void)json;
-@@ -6707,7 +6811,7 @@ static void handle_audio_stats(int id, const char *json)
+@@ -6707,7 +6885,7 @@ static void handle_audio_stats(int id, const char *json)
               "\"mutes\":%llu,\"unmutes\":%llu,\"events_total\":%llu,"
               "\"out\":{\"active\":%d,\"mode\":\"%s\",\"host_rate\":%d,"
               "\"fill_ms\":%.1f,\"target_ms\":%.1f,\"underruns\":%llu,"
@@ -2463,7 +2544,7 @@ index 645f055e..4f0f291c 100644
               "\"correction\":%.5f}}",
               id,
               (unsigned long long)st.tap_frames[0],
-@@ -6733,6 +6837,7 @@ static void handle_audio_stats(int id, const char *json)
+@@ -6733,6 +6911,7 @@ static void handle_audio_stats(int id, const char *json)
               fill_ms, target_ms,
               (unsigned long long)out_underruns,
               (unsigned long long)overflow_drops,
@@ -2471,7 +2552,7 @@ index 645f055e..4f0f291c 100644
               correction);
  }
  
-@@ -7843,6 +7948,86 @@ static void handle_gl_interp(int id, const char *json)
+@@ -7843,6 +8022,86 @@ static void handle_gl_interp(int id, const char *json)
               (unsigned long long)swaps);
  }
  
@@ -2558,7 +2639,7 @@ index 645f055e..4f0f291c 100644
  /* gl_wide_fast on=<0|1>: native-wide centre-blit fast path. 1 (default) = skip
   * the redundant centre mirror and copy the canonical 4:3 frame into the wide
   * surface centre at present (fast). 0 = re-rasterize the whole wide surface
-@@ -8571,7 +8756,7 @@ static void disp_ring_capture(void)
+@@ -8571,7 +8830,7 @@ static void disp_ring_capture(void)
      static int enabled = -1;
      if (enabled < 0) {
          const char *e = getenv("PSX_DISPLAY_RING");
@@ -2567,7 +2648,7 @@ index 645f055e..4f0f291c 100644
      }
      if (!enabled) return;
      if (!s_disp_ring_px) {
-@@ -8859,6 +9044,16 @@ static void handle_present_shot(int id, const char *json)
+@@ -8859,6 +9118,16 @@ static void handle_present_shot(int id, const char *json)
      if (!json_get_str(json, "path", path, sizeof(path)))
          strncpy(path, "psx_present_shot.png", sizeof(path) - 1);
      path[sizeof(path) - 1] = '\0';
@@ -2584,7 +2665,7 @@ index 645f055e..4f0f291c 100644
      if (!present_shot_request(path)) {
          send_err(id, "present_shot unavailable (headless, or the Vulkan backend "
                       "which has no present readback)");
-@@ -13295,14 +13490,23 @@ static void handle_lockstep_func(int id, const char *json) {
+@@ -13295,14 +13564,23 @@ static void handle_lockstep_func(int id, const char *json) {
      extern void ls_func_set_window(uint32_t, uint32_t);
      extern void ls_func_set_record_only(int);
      extern int  ls_get_func_json(char*, int);
@@ -2609,7 +2690,7 @@ index 645f055e..4f0f291c 100644
  }
  
  /* ---- phase_profile: statistical wall-time attribution (always-on) ---------
-@@ -13667,6 +13871,10 @@ static const CmdEntry s_commands[] = {
+@@ -13667,6 +13945,10 @@ static const CmdEntry s_commands[] = {
      { "xprobe_arm",        handle_xprobe_arm },
      { "xprobe_watch",      handle_xprobe_watch },
      { "ce_profile",        handle_ce_profile },
@@ -2620,7 +2701,7 @@ index 645f055e..4f0f291c 100644
      { "frame",             handle_frame },
      { "frame_fingerprint", handle_frame_fingerprint },
      { "record_frame",      handle_record_frame },
-@@ -13702,6 +13910,9 @@ static const CmdEntry s_commands[] = {
+@@ -13702,6 +13984,9 @@ static const CmdEntry s_commands[] = {
      { "present_ring",      handle_present_ring },
      { "frame_perf",        handle_frame_perf },
      { "gl_ws_ablate",      handle_gl_ws_ablate },
@@ -2630,7 +2711,15 @@ index 645f055e..4f0f291c 100644
      { "gl_interp",         handle_gl_interp },
      { "gl_wide_fast",      handle_gl_wide_fast },
      { "synth_recurse",     handle_synth_recurse },
-@@ -14439,14 +14650,23 @@ void debug_server_init(int port)
+@@ -13758,6 +14043,7 @@ static const CmdEntry s_commands[] = {
+     { "probe_trace",       handle_probe_trace },
+     { "probe_clear",       handle_probe_clear },
+     { "dirty_ram_stats",   handle_dirty_ram_stats },
++    { "dirty_ram_regions", handle_dirty_ram_regions },
+     { "dirty_ram_unsupported", handle_dirty_ram_unsupported },
+     { "dirty_block_log",   handle_dirty_block_log },
+     { "dirty_flow_log",    handle_dirty_flow_log },
+@@ -14439,14 +14725,23 @@ void debug_server_init(int port)
  static int recv_line(sock_t c, char *buf, int cap)
  {
      int len = 0;
@@ -2655,7 +2744,7 @@ index 645f055e..4f0f291c 100644
      buf[cap - 1] = '\0';
      return cap - 1;   /* over-long line: take what we have */
  }
-@@ -14463,6 +14683,17 @@ static int io_thread_main(void *arg)
+@@ -14463,6 +14758,17 @@ static int io_thread_main(void *arg)
          int clen = sizeof(caddr);
          sock_t c = accept(s_listen, (struct sockaddr *)&caddr, &clen);
          if (c == SOCK_INVALID) { if (!s_io_running) break; SDL_Delay(5); continue; }
@@ -2673,7 +2762,7 @@ index 645f055e..4f0f291c 100644
  
          char req[RECV_BUF_SIZE];
          int rl = recv_line(c, req, sizeof(req));
-@@ -14665,18 +14896,25 @@ void debug_server_check_watchpoints(void)
+@@ -14665,18 +14971,25 @@ void debug_server_check_watchpoints(void)
  
  void debug_server_shutdown(void)
  {
@@ -2703,7 +2792,7 @@ index 645f055e..4f0f291c 100644
      if (s_client != SOCK_INVALID) {
          sock_close(s_client);
          s_client = SOCK_INVALID;
-@@ -14726,3 +14964,14 @@ int debug_server_turbo_enabled(void)
+@@ -14726,3 +15039,14 @@ int debug_server_turbo_enabled(void)
  {
      return s_turbo_enabled != 0;
  }
@@ -2731,10 +2820,21 @@ index 43468d75..922a42d6 100644
 +#include "psx_obs.h"
 +PSX_OBS_REGISTER(s_ring)
 diff --git a/runtime/src/dirty_ram_interp.c b/runtime/src/dirty_ram_interp.c
-index 1fd738b2..a3850542 100644
+index 1fd738b2..3878c0a9 100644
 --- a/runtime/src/dirty_ram_interp.c
 +++ b/runtime/src/dirty_ram_interp.c
-@@ -1262,6 +1262,18 @@ static void xprobe_event(uint32_t src_pc, uint8_t op, uint8_t site, uint32_t tar
+@@ -42,6 +42,10 @@
+ 
+ uint64_t g_dirty_ram_blocks_run = 0;
+ uint64_t g_dirty_ram_insns_run  = 0;
++/* Instructions the precise slicer (psx_run_precise) stepped. Part of
++ * g_dirty_ram_insns_run but never attributed to a PC-table entry, so the
++ * debug server reports it beside the per-region sums (dirty_ram_regions). */
++uint64_t g_precise_insns_run = 0;
+ uint64_t g_dirty_window_dispatches = 0;  /* capture-window interp dispatches */
+ uint64_t g_dirty_ram_aborts     = 0;
+ uint64_t g_dirty_ram_guard_yields = 0;
+@@ -1262,6 +1266,18 @@ static void xprobe_event(uint32_t src_pc, uint8_t op, uint8_t site, uint32_t tar
      }
  }
  
@@ -2753,7 +2853,15 @@ index 1fd738b2..a3850542 100644
  /* Emit the flight-recorder rings as JSON (called by crash_trace). The detail dump
   * is OLDEST-first so the transition (last normal frame -> first runaway crossings)
   * is visible; the trip fires early enough that the onset is still in the ring. */
-@@ -2759,6 +2771,34 @@ int psx_slice_block_impl(CPUState *cpu, uint32_t block_addr, uint32_t bcyc, int
+@@ -2613,6 +2629,7 @@ static void psx_run_precise(CPUState *cpu, uint32_t bcyc, int deadline_entry) {
+         cosim_exec_one_begin();
+         int transferred = exec_one(cpu, pc, &next_pc);  /* charges its own interlock */
+         g_dirty_ram_insns_run++;
++        g_precise_insns_run++;
+ #ifdef PSX_COSIM
+         if (!cosim_exec_one_did_hook()) { extern void cosim_instr(uint32_t); cosim_instr(pc); }
+ #endif
+@@ -2759,6 +2776,34 @@ int psx_slice_block_impl(CPUState *cpu, uint32_t block_addr, uint32_t bcyc, int
      return 1;
  }
  
@@ -2788,7 +2896,7 @@ index 1fd738b2..a3850542 100644
  static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_addr) {
      uint32_t phys = addr & 0x1FFFFFFFu;
      int clean_game_text_miss = 0;
-@@ -2784,12 +2824,48 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
+@@ -2784,12 +2829,48 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
  
  #ifdef PSX_HAS_GAME_DISPATCH
  #ifndef PSX_NO_DEBUG_TOOLS
@@ -2840,7 +2948,7 @@ index 1fd738b2..a3850542 100644
          g_mixed_depth++;
          {
              ls_func_enter(addr, cpu);
-@@ -2927,7 +3003,10 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
+@@ -2927,7 +3008,10 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
       * stub" by capturing cpu->gpr[31] (the caller's RA) at dispatch time.
       * Always-on; eviction keeps memory bounded. Honors the capture freeze. */
  #ifndef PSX_NO_DEBUG_TOOLS
@@ -2852,7 +2960,7 @@ index 1fd738b2..a3850542 100644
          uint64_t s = g_dirty_ram_block_log_seq++;
          DirtyRamBlockLogEntry *e =
              &g_dirty_ram_block_log[s & (DIRTY_RAM_BLOCK_LOG_CAP - 1u)];
-@@ -3464,7 +3543,15 @@ static int     s_lsf_div_trace_n = 0, s_lsf_div_idx = 0;
+@@ -3464,7 +3548,15 @@ static int     s_lsf_div_trace_n = 0, s_lsf_div_idx = 0;
  void ls_set_window(uint32_t lo, uint32_t hi) { s_ls_frame_lo = lo; s_ls_frame_hi = hi; }
  void ls_set_record_only(int on) { s_ls_record_only = on; }
  void ls_func_set_window(uint32_t lo, uint32_t hi) { s_lsf_frame_lo = lo; s_lsf_frame_hi = hi; }
@@ -2868,7 +2976,7 @@ index 1fd738b2..a3850542 100644
  
  void ls_note_exception_entry(void) {
      if (s_lsf_active) s_lsf_saw_irq = 1;
-@@ -3812,8 +3899,10 @@ void ls_func_enter(uint32_t entry_pc, CPUState *cpu) {
+@@ -3812,8 +3904,10 @@ void ls_func_enter(uint32_t entry_pc, CPUState *cpu) {
      }
      uint32_t phys = entry_pc & 0x1FFFFFFFu;
      if (phys < 0x00010000u || phys >= 0x00200000u) return;
@@ -2879,7 +2987,7 @@ index 1fd738b2..a3850542 100644
      s_lsf_entry = entry_pc;
      s_lsf_frame = frame;
      s_lsf_saw_irq = 0;
-@@ -3860,7 +3949,7 @@ void ls_func_exit(uint32_t entry_pc, CPUState *cpu, int handled) {
+@@ -3860,7 +3954,7 @@ void ls_func_exit(uint32_t entry_pc, CPUState *cpu, int handled) {
  void ls_at_leader(uint32_t leader_phys, CPUState *cpu) {
      if (s_lsf_active) {
          if (!s_lsf_recording && cpu && !s_lsf_div.found && g_ls_mode == 0) {
@@ -2888,7 +2996,7 @@ index 1fd738b2..a3850542 100644
              s_lsf_entry = leader_phys | 0x80000000u;
              s_ls_trace_n = 0;
              s_ls_trace_idx = 0;
-@@ -3959,3 +4048,10 @@ int ls_get_func_json(char *buf, int buflen) {
+@@ -3959,3 +4053,10 @@ int ls_get_func_json(char *buf, int buflen) {
      p += snprintf(buf + p, buflen - p, "]}");
      return p;
  }

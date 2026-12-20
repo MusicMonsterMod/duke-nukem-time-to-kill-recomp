@@ -43,6 +43,9 @@
 #include "challenge_era.h"   // D18E
 #include "console_syntax.h"
 #include "prop_lights.h"
+#include "drill_pit.h"   // D45
+#include "drill_ambience.h"   // D45
+#include "sound_test_audio.h"   // D45: the disc's sound banks
 #include "window_rays.h"   // D57X (club_lights.inc: the nave rule)
 #include "sky_borrow.h"
 #include "vista_camera.h"
@@ -1374,6 +1377,7 @@ static bool crystal_holder_usable(CPUState* cpu,uint32_t handler,uint32_t object
 #include "goto.inc"   // D61
 #include "flight_unwedge.inc"   // D08Z14
 #include "relit.inc"
+#include "drill_pit.inc"   // D45 (before club_lights.inc: its apply)
 #include "club_lights.inc"   // D57J
 #include "lamp_bake.inc"
 static void face_view() {
@@ -1415,6 +1419,7 @@ static void face_view() {
 #include "pole_visibility.inc"
 #include "earthquake.inc"
 #include "blast_audio.inc"   // after kick.inc (kick_call)
+#include "drill_events.inc"   // D45 (kick_call, earthquake)
 
 static void hook_body(CPUState* cpu, uint32_t address);
 // Frame diagnostics (DNTTK_FRAME_TRACE=1): wall time between player updates
@@ -3074,7 +3079,7 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     // D08A4: the sound routine; only the pickup tail's call (ra 0x800828d8) goes further.
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006b73c,[](CPUState* cpu,uint32_t){ttk::steroids_damage_restore();ttk::sound_logged(cpu);ttk::d08q10_sound_trace(cpu,0x8006b73c);ttk::lights_sound(cpu);ttk::blast_audio_positional(cpu);if(cpu->gpr[31]==0x800828d8u){ttk::steroids_pickup_sound(cpu);ttk::pickup_flash_sound(cpu);}});
     // D27A: the player update; only Duke's call goes further.
-    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800412a4,[](CPUState* cpu,uint32_t){ttk::steroids_damage_restore();if(cpu->gpr[4]==ttk::player){ttk::lights_tick();ttk::blast_audio_tick();ttk::flash_frame(cpu);ttk::run_click_presync();ttk::jet_water_start(cpu);ttk::grounded_water_jet_close_arm(cpu);}});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800412a4,[](CPUState* cpu,uint32_t){ttk::steroids_damage_restore();if(cpu->gpr[4]==ttk::player){ttk::lights_tick();ttk::blast_audio_tick();ttk::drill_tick(cpu);ttk::flash_frame(cpu);ttk::run_click_presync();ttk::jet_water_start(cpu);ttk::grounded_water_jet_close_arm(cpu);}});
     // D12C: the damage sphere; only the original kick's call (ra 0x80049098) goes further.
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800a979c,[](CPUState* cpu,uint32_t){ttk::steroids_damage_restore();ttk::far_kick_entry(cpu);if(cpu->gpr[31]==0x80049098u)ttk::kick_sphere_entry(cpu);});
     // D17BF4: radius damage (blasts) and flame damage reach sleeping copies.

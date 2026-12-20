@@ -46,7 +46,7 @@ enum {prop_light_none=0,prop_light_stove=1,prop_light_chandelier=2,prop_light_ri
       prop_light_cage=6,prop_light_train=7,prop_light_globe=8,prop_light_street=9,
       prop_light_neon_bar=10,prop_light_canopy=11,prop_light_club_bar=12,prop_light_table_lamp=13,prop_light_pendant=14,prop_light_bulb=15,
       prop_light_candle_stand=16,prop_light_delorean=17,prop_light_atomic=18,prop_light_powerup=19,prop_light_teleporter=20,
-      prop_light_window_ray=21,prop_light_stained_window=22};
+      prop_light_window_ray=21,prop_light_stained_window=22,prop_light_drill_anchor=23};   // D45: a drill pit's beam or wall lamp
 // D57X: prop_light_window_ray, a stained-glass window's light ray (prop type
 // 476, HOLY TERROR's nave): its hand-built wedge is left undrawn and a soft
 // shaft fitted to its window's glass is drawn instead (window_rays.h), with

@@ -61,7 +61,8 @@
 struct LevelLamp {double p[3];float rgb[3];double radius;float k;int style;std::string note;int phase=0;float depth=1;int room=-2;
                   std::vector<PropRef> props;int standing=-1;uint32_t broke_tick=0;bool wall_checked=false;int monitor=-1;
                   int duke_hitag=0,duke_on=duke_default_on_shade,duke_off=duke_default_off_shade;   // D41AB
-                  int club=0;float file_rgb[3]={0,0,0};double file_radius=0;};   // D57J: 1 reshaped (the file's values kept), 2 added by the club rule
+                  int club=0;float file_rgb[3]={0,0,0};double file_radius=0;   // D57J: 1 reshaped (the file's values kept), 2 added by the club rule
+                  int drill=0;};   // D45: a drill pit lamp's role (drill_pit.inc), its level drill_lamp_value
 enum {lamp_steady,lamp_flicker,lamp_pulse,lamp_candle,lamp_strobe,lamp_broken,lamp_wave,lamp_signal,lamp_duke,lamp_styles};
 static const char* const lamp_style_names[lamp_styles]={"steady","flicker","pulse","candle","strobe","broken","wave","signal","duke"};
 static constexpr unsigned level_lamp_max=12;          // of PSX_MOD_MAX_LIGHTS per image
@@ -206,6 +207,8 @@ std::snprintf(b,sizeof b,"wave:%d:%.2f",l.phase,l.depth);return b;
 }
 // D57J (club_lights.inc): nightclub rooms.
 static void club_reset();
+static float drill_lamp_value(const LevelLamp& l);   // D45 (drill_pit.inc)
+static bool drill_room(int room);static float drill_ambient_now();static float drill_lamp_mean(int role);
 static void club_update();
 static void club_file_values(LevelLamp& l);
 static void club_write_dropped(std::ostream& f);
@@ -221,6 +224,7 @@ static void apt_console(const char* rest);
 static bool nave_room(int room);         // D57X
 static float nave_ambient_now();
 static void nave_console(const char* rest);
+static void drill_console(const char* rest);   // D45 (drill_events.inc)
 // D41E (relit.inc): ambient directives in the lamp file.
 static bool relit_parse_line(const char* line);
 static void relit_reset();
@@ -302,6 +306,7 @@ static float lamp_style_value(int style,uint32_t t,uint32_t seed) {
 struct LampWave;
 static float lamp_wave_value(const LampWave& w,int phase,float depth);
 static float lamp_level_value(const LevelLamp& l,const LampWave& wave,uint32_t seed) {
+    if(l.drill) return drill_lamp_value(l);   // D45
     if(l.style==lamp_wave) return lamp_wave_value(wave,l.phase,l.depth);
     if(l.style==lamp_duke) return duke_random_light_level(ttk_draw_clock_ms(),l.duke_hitag,l.duke_on,l.duke_off);
     return lamp_style_value(l.style,light_ticks,seed);
@@ -575,7 +580,13 @@ static unsigned level_lamps_publish(PSXModLight* out,unsigned room) {
         float& v=level_lamp_vis[i];
         v=v<target?target:std::max(target,v-step);   // on at once, out over level_lamp_gate_fade
         const double dx=l.p[0]-duke[0],dy=l.p[1]-duke[1],dz=l.p[2]-duke[2];
-        const double d=std::sqrt(dx*dx+dy*dy+dz*dz)-l.radius;
+        double d=std::sqrt(dx*dx+dy*dy+dz*dz)-l.radius;
+        // D45: a drill pit's event lamps take no place while dark; its cutter
+        // lights (what the pit is about) come before the rest of the room's.
+        if(l.drill) {
+            if(drill_lamp_mean(l.drill)<0.1f && drill_lamp_value(l)<0.01f) continue;
+            if(l.drill<=3) d-=6000;   // key, churn, crown
+        }
         // Out of sight, beyond the limit, or broken and out (D54): no place in the budget.
         const bool out=l.standing==0 && level_lamps_breaks.load(std::memory_order_relaxed) && light_ticks-l.broke_tick>prop_dying_ticks;
         if((int)i!=level_lamp_selected && (d>level_lamp_far || v<=0.01f || out)) continue;
@@ -1226,6 +1237,7 @@ static void level_lamp_run(CPUState* cpu,const std::string& cmd) {
     else if(!std::strcmp(verb,"club")) club_console(rest);   // D57J
     else if(!std::strcmp(verb,"apartment")) apt_console(rest);   // D57L
     else if(!std::strcmp(verb,"nave")) nave_console(rest);   // D57X
+    else if(!std::strcmp(verb,"drill")) drill_console(rest);   // D45
     else if(!std::strcmp(verb,"add") || !std::strcmp(verb,"here")) {
         LevelLamp l{};l.rgb[0]=1.0f;l.rgb[1]=0.85f;l.rgb[2]=0.6f;l.radius=4000;l.k=1;l.style=lamp_steady;
         if(s) {for(int i=0;i<3;++i) l.rgb[i]=s->rgb[i];l.radius=s->radius;l.k=s->k;l.style=s->style;}
@@ -1548,6 +1560,7 @@ bool lamp_console_command(const char* line,void (*say)(const char*),bool& close)
             "\tlamp coins on|off\tthe power-up coins' soft glow (off: their own spinning halo)",
             "\tlamp emitters fixtures|all\tonly light fixtures glow as emitters, or any model",
             "\tlamp club [on|off]\tthe nightclub rule (D57J): dark club rooms lit by their fixtures",
+            "\tlamp drill [on|off|blast|surge]\tthe drill pit rule (D45): the drill lit hot, its events",
             "AMBIENT\tlamp ambient\tthis room's target and why",
             "\tlamp ambient P [where]\thow far RELIT dims the painted light (P 20-100; where: unlit, outdoor, room N, here)",
             "\tlamp ambient clear [room N|here]\tthe level's defaults, or that room follows the level",
@@ -1566,8 +1579,8 @@ bool lamp_console_command(const char* line,void (*say)(const char*),bool& close)
     if(!std::strcmp(arg,"coins on") || !std::strcmp(arg,"coins")) {powerup_glow_enabled.store(true);say("Lamp: power-up coins glow");return true;}
     if(!std::strcmp(arg,"lava off")) {lava_lights_enabled.store(false);say("Lamp: lava gives no light (session)");return true;}   // D57A
     if(!std::strcmp(arg,"lava on") || !std::strcmp(arg,"lava")) {lava_lights_enabled.store(true);say("Lamp: lava gives light");return true;}
-    if(!std::strcmp(arg,"props off")) {prop_lights_enabled.store(false);say("Lamp: woodburners, chandeliers, fire barrels, barricade and caged lamps, the subway globes and train dark (session)");return true;}
-    if(!std::strcmp(arg,"props on") || !std::strcmp(arg,"props")) {prop_lights_enabled.store(true);say("Lamp: woodburners, chandeliers, fire barrels, barricade and caged lamps, the subway globes and train lit");return true;}
+    if(!std::strcmp(arg,"props off")) {prop_lights_enabled.store(false);say("Lamp: woodburners, chandeliers, fire barrels, barricade, caged and round wall lamps, the subway globes and train dark (session)");return true;}
+    if(!std::strcmp(arg,"props on") || !std::strcmp(arg,"props")) {prop_lights_enabled.store(true);say("Lamp: woodburners, chandeliers, fire barrels, barricade, caged and round wall lamps, the subway globes and train lit");return true;}
     if(!std::strcmp(arg,"breaks off")) {level_lamps_breaks.store(0);say("Lamp: lamps stay lit when their props break (session, to compare)");return true;}
     if(!std::strcmp(arg,"breaks on") || !std::strcmp(arg,"breaks")) {level_lamps_breaks.store(1);say("Lamp: a lamp goes out when its prop breaks");return true;}
     if(!std::strcmp(arg,"gate off")) {level_lamps_gate.store(0);say("Lamp: lamps light through walls from unseen rooms (session)");return true;}
@@ -1581,7 +1594,7 @@ bool lamp_console_command(const char* line,void (*say)(const char*),bool& close)
         for(const std::string& r:level_lamp_listing) say(r.c_str());
         return true;
     }
-    static const char* const verbs[]={"ambient","add","here","pick","move","nudge","color","colour","radius","power","style","note","del","save","reload","clear","scan","signs","bind","unbind","club","apartment","nave"};
+    static const char* const verbs[]={"ambient","add","here","pick","move","nudge","color","colour","radius","power","style","note","del","save","reload","clear","scan","signs","bind","unbind","club","apartment","nave","drill"};
     bool known=false;for(const char* v:verbs) {const size_t n=std::strlen(v);if(!std::strncmp(arg,v,n) && (!arg[n] || arg[n]==' ')) known=true;}
     if(!known) {say("Lamp: unknown command (type lamp for help)");return true;}
     {std::lock_guard<std::mutex> g(level_lamp_mutex);if(level_lamp_queue.size()<64) level_lamp_queue.emplace_back(arg);}

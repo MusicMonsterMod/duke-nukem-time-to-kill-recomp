@@ -1,5 +1,6 @@
 #include "night_vision_audio.h"
 #include "piano_audio.h"
+#include "drill_ambience.h"
 #include "piano_pcm.h"
 #include <vector>
 #include "night_vision_pcm.h"
@@ -8,6 +9,7 @@
 #include <array>
 #include <cassert>
 #include <cstdint>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 static bool modern=true,gameplay=true;
@@ -138,6 +140,36 @@ int main() {
     for(unsigned i=0;i<1000;++i)assert(song[2*i]==piano_pcm[5000+i]);
     listener[0]=5000;ttk_audio_mix(song.data(),1000); // fade out
     std::fill(song.begin(),song.end(),0);ttk_audio_mix(song.data(),1000);assert(silence());
+    // D45: the drill approach ambience: ADPCM decode (loop body), silent with
+    // no scene heard, heard in a scene, crossfaded in (not a step), silent in
+    // Vanilla, with the effects muted and after the pause fade, restarted by a load.
+    {
+        uint8_t blocks[48]={};blocks[1]=4;blocks[16+1]=0;blocks[32+1]=3;
+        for(int b=0;b<3;++b) {blocks[16*b]=0x00;for(int i=2;i<16;++i) blocks[16*b+i]=(uint8_t)(b==1?0x77:0x11);}
+        size_t loop_start=9;bool loops=false;
+        const std::vector<float> pcm=ttk::drill_ambience_decode(blocks,sizeof blocks,loop_start,loops);
+        assert(pcm.size()==84 && loops && loop_start==0 && pcm[0]>0 && pcm[30]>pcm[0]);
+        std::vector<float> tone(4410);for(size_t i=0;i<tone.size();++i) tone[i]=(float)std::sin(i*0.25)*0.5f;
+        for(const auto& src:ttk::drill_ambience_sources()) {assert(!ttk::drill_ambience_ready());ttk::drill_ambience_sound(src.id,tone,0,true,1.0);}
+        assert(ttk::drill_ambience_ready());
+        std::vector<int16_t> d(2*4410,0);
+        auto quiet=[&]{return std::all_of(d.begin(),d.end(),[](int x){return x==0;});};
+        auto peak=[&](size_t from,size_t to){int p=0;for(size_t i=2*from;i<2*to;++i)p=std::max(p,std::abs((int)d[i]));return p;};
+        auto run=[&](int frames){std::fill(d.begin(),d.end(),0);ttk_audio_mix(d.data(),frames);};
+        float none[ttk::drill_scenes]={},pit[ttk::drill_scenes]={};pit[ttk::drill_scene_pit]=1;
+        ttk_audio_reset();modern=true;gameplay=true;volume=0x3fff;
+        ttk::drill_ambience_target(none);run(4410);assert(quiet());
+        ttk::drill_ambience_target(pit);run(4410);assert(!quiet() && peak(0,200)<peak(4000,4410));   // a 1.5 s fade in
+        for(int i=0;i<20;++i) run(4410);assert(peak(0,4410)>3000 && ttk::drill_ambience_level()>0.99f);
+        volume=0;run(4410);assert(quiet());volume=0x3fff;
+        gameplay=false;run(4410);assert(peak(4000,4410)==0);run(4410);assert(quiet());gameplay=true;
+        run(4410);assert(!quiet());
+        ++loads;run(4410);assert(ttk::drill_ambience_level()<0.2f);
+        modern=false;run(4410);assert(quiet());modern=true;
+        ttk::drill_ambience_target(none);for(int i=0;i<20;++i) run(4410);assert(quiet() && ttk::drill_ambience_level()==0);
+        ttk_audio_reset();
+    }
+    std::puts("PASS: D45 drill ambience: decode, scenes crossfade, Modernized only, effects mute, pause fade, load restart");
     std::puts("PASS: D38 fixed-source XYZ proximity, full/half/zero range, smooth transitions, silent cursor progression and no source relocation");
     std::puts("PASS: D38 full piano PCM, chunk boundaries, repeat suppression, gadget coexistence, effects gain/mute, pause/load/world/reset/Vanilla cancellation");
     std::puts("PASS: Bio Mask exact PCM, volume/mute, pause/load/Off/Vanilla, restart and face-cue replacement");

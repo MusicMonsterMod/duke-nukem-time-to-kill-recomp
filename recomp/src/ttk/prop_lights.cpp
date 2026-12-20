@@ -36,6 +36,7 @@
 #include "cpu_state.h"
 #include "gpu.h"
 #include "window_rays.h"   // D57X
+#include "drill_pit.h"   // D45
 #if defined(PSX_SDL3)
 #include <SDL3/SDL.h>
 #else
@@ -311,6 +312,7 @@ int kind_of(uint32_t mesh) {
     if(club_bar_mesh(mesh)) return prop_light_club_bar;
     if(window_ray_mesh(mesh) && rays_fitted.load(std::memory_order_relaxed)) return prop_light_window_ray;   // D57X: fitted (drawn as built until then)
     if(stained_window_mesh(mesh)) return prop_light_stained_window;
+    if(pit_beam_mesh(mesh) || pit_globe_mesh(mesh)) return prop_light_drill_anchor;   // D45
     return prop_light_none;
 }
 bool visuals() {
@@ -411,6 +413,15 @@ bool cage_colour(uint32_t mesh,float rgb[3]) {return lamp_colour(mesh,26,rgb);}
 // DNTTK_PROP_LIGHT_GLOBE="r g b strength radius" (r g b: the color when the
 // texture cannot be read), DNTTK_PROP_GLOBE_HALO="size level".
 Tune globe_light{{1.0f,0.82f,0.40f},1.0f,3600};
+// D45: the round wall lamp (prop type 760, model 1480: 25 vertices, a lit
+// disc in a four-armed bracket; MINER 69ER's drill pit and two rooms of the
+// mine, wherever else a level places it): a short, hot teal pool on its
+// wall, 150 out from its face (model -z faces the room). Spread wider, the
+// light washed the whole wall flat and read as no lamp at all. Developer:
+// DNTTK_PROP_LIGHT_WALL_GLOBE="r g b strength radius".
+Tune wall_globe_light{{0.30f,0.85f,1.00f},3.5f,1800};
+constexpr float wall_globe_at[3]={0,0,-150};
+size_t wall_globes=0;
 float globe_halo_size=460,globe_halo_level=80;
 constexpr float globe_at[3]={0,0,0};
 struct GlobeSlot {std::atomic<uint32_t> mesh{0};std::atomic<float> rgb[3]{{1.0f},{0.82f},{0.40f}};std::atomic<bool> lit{false};};
@@ -996,7 +1007,7 @@ uint32_t stand_swap(uint32_t mesh) {
 void scan_props() {
     uint32_t car=0,car_room=0;   // D57B rev 2
     rays=0;
-    emitters.clear();stoves=chandeliers=rings=barrels=barricades=cages=cages_bound=globes=street_lamps=table_lamps=pendants=bulbs=candle_stands=deloreans=0;scan_sig=0;cages_pending=false;
+    emitters.clear();stoves=chandeliers=rings=barrels=barricades=cages=cages_bound=globes=wall_globes=street_lamps=table_lamps=pendants=bulbs=candle_stands=deloreans=0;scan_sig=0;cages_pending=false;
     const uint32_t train_was=train.o;train.o=0;
     unsigned cage_models=0,globe_models=0;
     for(BlinkSlot& b:blink_slots) {b.mesh.store(0,std::memory_order_relaxed);b.level.store(0,std::memory_order_relaxed);}
@@ -1022,9 +1033,19 @@ void scan_props() {
             if(!kind && !barrel) continue;
             if(prop_light_club_kind(kind)) continue;   // D57J: their lights are club lamps (club_lights.inc)
             if(kind==prop_light_powerup) continue;   // D56B: the coins are lit as pickups (scan_pickups)
+            if(kind==prop_light_drill_anchor && !pit_globe_mesh(mesh)) continue;   // D45: the pit's beams only carry the drill's glows (drill_pit.inc)
             double p[3];for(int k=0;k<3;++k) p[k]=(int32_t)psx_mod_read_word(o+4+4*k);
             const double yaw=(int16_t)psx_mod_read_half(o+0x1c)*(2*pi/4096);
             Emitter e{};e.room=r;e.seed=o;e.ref=prop_ref(o);
+            if(kind==prop_light_drill_anchor) {
+                // D45: the round wall lamp, in any level; a lamp the level file binds keeps that lamp alone.
+                const int32_t at[3]={(int32_t)p[0],(int32_t)p[1],(int32_t)p[2]};
+                const int bound=level_lamp_bound ? level_lamp_bound((uint16_t)psx_mod_read_half(o+0x2c),at,nullptr) : 0;
+                if(bound<0) {cages_pending=true;continue;}
+                if(bound==2) continue;
+                place(e.p,p,yaw,wall_globe_at);e.own=wall_globe_light;e.tune=&e.own;e.cage=true;   // steady
+                emitters.push_back(e);++wall_globes;continue;
+            }
             if(kind==prop_light_train) {
                 // D41AA: its lights follow it each image (train_update, publish).
                 if(train_was!=o || !train.mesh) train.state=~0u;
@@ -1158,7 +1179,7 @@ void scan_props() {
     for(unsigned i=globe_models;i<8;++i) globe_slots[i].mesh.store(0,std::memory_order_relaxed);
     if(!train.o) {train.mesh=0;train.state=~0u;train_mesh_now.store(0,std::memory_order_relaxed);}
     if(std::getenv("DNTTK_PROP_LIGHT_TRACE"))
-        std::fprintf(stderr,"[TTK prop light] level %u: %zu stoves, %zu chandeliers, %zu rings, %zu fire barrels, %zu barricades, %zu caged lamps (%zu lit by the level file), %zu globes, %zu street lamps, %zu table lamps, %zu hanging lamps, %zu bare bulbs, %zu candle stands, %zu DeLoreans, %zu lights\n",scan_level,stoves,chandeliers,rings,barrels,barricades,cages,cages_bound,globes,street_lamps,table_lamps,pendants,bulbs,candle_stands,deloreans,emitters.size());
+        std::fprintf(stderr,"[TTK prop light] level %u: %zu stoves, %zu chandeliers, %zu rings, %zu fire barrels, %zu barricades, %zu caged lamps (%zu lit by the level file), %zu globes, %zu wall lamps, %zu street lamps, %zu table lamps, %zu hanging lamps, %zu bare bulbs, %zu candle stands, %zu DeLoreans, %zu lights\n",scan_level,stoves,chandeliers,rings,barrels,barricades,cages,cages_bound,globes,wall_globes,street_lamps,table_lamps,pendants,bulbs,candle_stands,deloreans,emitters.size());
     if(std::getenv("DNTTK_PROP_LIGHT_TRACE")) for(const CageSlot& c:cage_slots) if(const uint32_t m=c.mesh.load(std::memory_order_relaxed))
         std::fprintf(stderr,"[TTK prop light] caged lamp model %08x color %.2f %.2f %.2f\n",m,c.rgb[0].load(),c.rgb[1].load(),c.rgb[2].load());
     for(Emitter& e:emitters) if(e.blink_mesh || e.cage) e.tune=&e.own;   // after the moves
@@ -2000,6 +2021,156 @@ unsigned nave_glows(int kind,uint32_t ms,PropGlow* out,unsigned max) {
     }
     return n;
 }
+// D45: the drill pit (drill_pit.h, documentation/666-d45-drill-pit.md).
+// The game draws the drill (head, column, lobes) with its own routine: moving
+// models reach this path only when they cross the near plane. The pit's
+// static props do (its gantry beams), so they carry the drill's glows: the
+// first of them drawn in an image draws the heat round the
+// head (the bloom over the collar, embers rising off the cut, low haze lit by
+// the fire, hot points where each lobe meets the rock, the alarm's beacon
+// and, while an event shakes the pit, grit falling from the roof), placed in
+// world terms and taken into that prop's model space, painted after the
+// scene and depth-tested. The shaft's light column and the blast's flare are
+// drawn with their own prop.
+unsigned drill_glows(int kind,uint32_t ms,PropGlow* out,unsigned max) {
+    (void)kind;
+    if(!drill_fx.on.load(std::memory_order_relaxed) || !drill_fx.found.load(std::memory_order_relaxed) || !drill_part("glows")) return 0;
+    const uint32_t o=prop_glow_object;
+    if(!o) return 0;
+    const double secs=ms/1000.0;
+    unsigned n=0;
+    auto halo=[&](float x,float y,float z,float w,float h,float k,float r,float g,float b)->PropGlow* {
+        if(n>=max || k<=0.5f) return nullptr;
+        out[n]=billboard(x,y,z,w,h,0.5f,0,prop_white_halo_u,0,prop_white_halo_w,prop_white_halo_h,k*r,k*g,k*b);
+        out[n].depth=true;out[n].late=true;
+        return &out[n++];
+    };
+    // World to this prop's model space (static: its record's place and turn).
+    double pp[3];for(int k=0;k<3;++k) pp[k]=(int32_t)psx_mod_read_word(o+4+4*k);
+    const double pyaw=(int16_t)psx_mod_read_half(o+0x1c)*(2*pi/4096);
+    // A glow coming near the eye (camera +0x14) fades out before its texture
+    // fills the view.
+    double eye[3];for(int k=0;k<3;++k) eye[k]=(int32_t)psx_mod_read_word(0x800d6eb0u+0x14+4*k);
+    auto wh=[&](double x,double y,double z,float w,float h,float k,float r,float g,float b)->PropGlow* {
+        const double sz=std::max(w,h),d=std::sqrt((x-eye[0])*(x-eye[0])+(y-eye[1])*(y-eye[1])+(z-eye[2])*(z-eye[2]));
+        const float near_fade=(float)std::clamp((d-0.5*sz)/(0.7*sz),0.0,1.0);
+        k*=near_fade*near_fade*(3-2*near_fade);
+        const double wp[3]={x,y,z};double m[3];window_ray_unplace(m,pp,pyaw,wp);
+        return halo((float)m[0],(float)m[1],(float)m[2],w,h,k,r,g,b);
+    };
+    static std::atomic<uint32_t> heat_image{0};
+    // Beams only: a wall lamp's record turns it by more than its yaw.
+    if(pit_beam_mesh(psx_mod_read_word(o+0x44)) && heat_image.exchange(ms|1u,std::memory_order_relaxed)!=(ms|1u)) {
+        const double hx=drill_fx.head_at[0].load(),hy=drill_fx.head_at[1].load(),hz=drill_fx.head_at[2].load();
+        if(static const bool trace=std::getenv("DNTTK_DRILL_TRACE")!=nullptr;trace) {
+            static std::atomic<unsigned> images{0};
+            if(++images%600==1) std::fprintf(stderr,"[TTK drill] heat drawn %u images (beam %08x at %.0f %.0f %.0f yaw %.2f; head %.0f %.0f %.0f)\n",images.load(),o,pp[0],pp[1],pp[2],pyaw,hx,hy,hz);
+        }
+        const float heat=drill_fx.heat.load(std::memory_order_relaxed),grit=drill_fx.grit.load(std::memory_order_relaxed);
+        const float breath=0.90f+0.10f*prop_light_noise(secs*1.7,11);
+        // The heat (the head's origin is about 1000 over the pit floor, y
+        // grows down): glows round the cut at the head's foot, just outside
+        // it (the head's own faces would hide one at its middle), each
+        // breathing on its own.
+        for(int i=0;i<8;++i) {
+            const double a=i*0.7854+0.2;
+            const float b=breath*(0.75f+0.25f*prop_light_noise(secs*2.3+i*1.7,20+i));
+            wh(hx+3400*std::cos(a),hy+820,hz+3400*std::sin(a),5200,1500,75*heat*b,1.0f,0.42f,0.12f);
+        }
+        // Haze lying on the floor round the drill, lit by it (each sheet's
+        // soft lower rim at the floor, so it never cuts a line across it).
+        for(int i=0;i<4;++i) {
+            const double a=i*1.5708+0.4+0.15*std::sin(secs*0.21+i);
+            wh(hx+3000*std::cos(a),hy-120,hz+3000*std::sin(a),10000,2200,20*heat*(0.8f+0.2f*prop_light_noise(secs*0.4,40+i)),1.0f,0.48f,0.24f);
+        }
+        // Hot points where each lobe meets the rock, jumping round its rim.
+        const unsigned lobes=std::min(4u,drill_fx.lobes.load(std::memory_order_relaxed));
+        for(unsigned l=0;l<lobes;++l) {
+            const uint32_t lo=drill_fx.lobe[l].load(std::memory_order_relaxed);
+            if(!lo) continue;
+            const double lx=(int32_t)psx_mod_read_word(lo+4),ly=(int32_t)psx_mod_read_word(lo+8),lz=(int32_t)psx_mod_read_word(lo+12);
+            for(int i=0;i<4;++i) {
+                const double t=secs*7.0+i*0.29+l*0.17;const uint32_t step=(uint32_t)std::floor(t);
+                const float life=(float)(t-std::floor(t));
+                const uint32_t sd=l*977u+(uint32_t)i*31u;
+                const float a=6.2832f*prop_light_noise(step*1.3+i*17.0,sd+70),r=1350+500*prop_light_noise(step*2.1,sd+90);
+                const float k=190*heat*(1-life)*(1-life)*(prop_light_noise(step*3.7,sd+110)>0.3f?1.0f:0.0f);
+                const float sz=340+240*prop_light_noise(step*0.7,sd+130);
+                wh(lx+r*std::cos(a),ly+980-40*life,lz+r*std::sin(a),sz,sz,k,1.0f,0.78f,0.42f);
+            }
+        }
+        // Embers: rising off the cut, spiralling round, cooling as they climb.
+        for(int i=0;i<16;++i) {
+            const uint32_t sd=3000u+(uint32_t)i*7919u;
+            const float speed=0.10f+0.08f*prop_light_noise(i*1.9,sd);
+            const float t=(float)std::fmod(prop_light_noise(i*3.3,sd+1)*5.0+secs*speed,1.0);
+            const float a=6.2832f*prop_light_noise(i*2.7,sd+2)+t*1.4f,r=2400+1900*prop_light_noise(i*4.3,sd+3)-500*t;
+            const float y=950-4600*t+80*std::sin((float)(secs*2.0+i));
+            const float env=std::sin(3.14159f*std::min(1.0f,t*1.6f))*(1-t);
+            const float k=200*heat*env*(0.6f+0.4f*prop_light_noise(secs*6+i,sd+4));
+            const float sz=55+45*prop_light_noise(i*0.9,sd+5);
+            wh(hx+r*std::cos(a),hy+y,hz+r*std::sin(a),sz,sz,k,1.0f,0.55f-0.25f*t,0.18f-0.12f*t);
+        }
+        // The alarm: red lamps round the column over the gantry (3945 over
+        // the head, at its lamp; the column is about 930 across half), two
+        // beams turning.
+        const float alarm=drill_fx.alarm.load(std::memory_order_relaxed);
+        if(alarm>0.01f) {
+            const float ph=drill_fx.alarm_phase.load(std::memory_order_relaxed);
+            for(int i=0;i<4;++i) {
+                const double a=i*1.5708+0.7854;
+                wh(hx+1050*std::cos(a),hy-3945,hz+1050*std::sin(a),1000,1000,255*alarm,1.0f,0.25f,0.12f);
+            }
+            for(int i=0;i<2;++i) {
+                const float a=ph+i*3.14159f,c=std::max(0.0f,std::cos(a));
+                wh(hx+1500*std::cos(a),hy-3945,hz+1500*std::sin(a),4200,2200,255*alarm*c*c,1.0f,0.12f,0.06f);
+            }
+        }
+        // Grit: thin streaks falling from the roof over the drill while the pit shakes.
+        for(int i=0;i<14 && grit>0.02f;++i) {
+            const uint32_t sd=5000u+(uint32_t)i*104729u;
+            const float t=(float)std::fmod(prop_light_noise(i*2.9,sd)*3.0+secs*(0.55f+0.3f*prop_light_noise(i*1.1,sd+1)),1.0);
+            const float a=6.2832f*prop_light_noise(i*5.1,sd+2),r=1500+3300*prop_light_noise(i*3.9,sd+3);
+            const float y=-6300+7250*t*t;
+            const float k=60*grit*std::sin(3.14159f*t);
+            if(PropGlow* g=wh(hx+r*std::cos(a),hy+y,hz+r*std::sin(a),16,320,k,1.0f,0.78f,0.58f)) g->upright=true;
+        }
+    }
+    // An anchor: the shaft's column or the blast's flare, on its own prop only.
+    if(o==drill_fx.shaft.o.load(std::memory_order_relaxed)) {
+        const float x=drill_fx.shaft.at[0].load(),y=drill_fx.shaft.at[1].load(),z=drill_fx.shaft.at[2].load(),h=drill_fx.shaft_h.load();
+        const float breath=0.84f+0.16f*std::sin((float)(secs*1.3));
+        // The column: a camera-facing upright sheet of the haze beam texture
+        // turned over (bright and narrow at the hole, widening and fading up
+        // to the bars). A negative height reads the texture's rows upward.
+        if(n<max) {
+            PropGlow& g=out[n++];
+            g=billboard(x,y,z,2400,h,1.0f,0,prop_beam_u,prop_beam_h-1,prop_beam_w,-(prop_beam_h-2),0,0,0);
+            const float top=26*breath,bot=95*breath;
+            g.rgb[0]=level8(top*0.35f);g.rgb[1]=level8(top*0.95f);g.rgb[2]=level8(top);
+            g.fade=true;g.rgb_far[0]=level8(bot*0.35f);g.rgb_far[1]=level8(bot*0.95f);g.rgb_far[2]=level8(bot);
+            g.upright=true;g.depth=true;
+        }
+        // The glow in the hole.
+        halo(x,y-150,z,3000,1600,80*breath,0.35f,0.95f,1.0f);
+        // Motes rising slowly up the column.
+        for(int i=0;i<10;++i) {
+            const uint32_t sd=7000u+(uint32_t)i*6151u;
+            const float t=(float)std::fmod(prop_light_noise(i*2.3,sd)*4.0+secs*(0.05f+0.04f*prop_light_noise(i*1.3,sd+1)),1.0);
+            const float dx=700*(prop_light_noise(i*3.1,sd+2)-0.5f)+60*std::sin((float)(secs*0.7+i)),dz=700*(prop_light_noise(i*4.7,sd+3)-0.5f);
+            const float k=120*std::sin(3.14159f*t)*(1-0.6f*t)*(0.6f+0.4f*prop_light_noise(secs*1.5+i,sd+4));
+            halo(x+dx,y-h*0.85f*t,z+dz,70,70,k,0.55f,0.95f,1.0f);
+        }
+    } else if(o==drill_fx.blast.o.load(std::memory_order_relaxed)) {
+        const float f=drill_fx.flash.load(std::memory_order_relaxed);
+        if(f>0.01f) {
+            const float x=drill_fx.blast.at[0].load(),y=drill_fx.blast.at[1].load(),z=drill_fx.blast.at[2].load();
+            halo(x,y,z,9000,9000,200*f,1.0f,0.55f,0.22f);
+            halo(x,y,z,3600,3600,255*f*f,1.0f,0.85f,0.60f);
+        }
+    }
+    return n;
+}
 unsigned glows(uint32_t mesh,int kind,PropGlow* out,unsigned max) {
     if(!visuals()) return 0;
     const uint32_t ms=now_ms();unsigned n=0;
@@ -2120,6 +2291,8 @@ unsigned glows(uint32_t mesh,int kind,PropGlow* out,unsigned max) {
         }
     } else if(prop_light_club_kind(kind)) {
         n=club_glows(kind,out,max);
+    } else if(kind==prop_light_drill_anchor) {
+        n=drill_glows(kind,ms,out,max);   // D45
     } else if(kind==prop_light_window_ray || kind==prop_light_stained_window) {
         n=nave_glows(kind,ms,out,max);   // D57X
         for(unsigned i=0;i<n;++i) out[i].late=true;
@@ -2300,6 +2473,7 @@ TTK_REGISTER(register_ttk_prop_lights, TTK_RANK_PROP_LIGHTS) {
     if(const char* e=std::getenv("DNTTK_PROP_BARRICADE_HALO")) std::sscanf(e,"%f %f %f",&ttk::barricade_halo_size,&ttk::barricade_halo_level,&ttk::barricade_decay);
     ttk::tune("DNTTK_PROP_LIGHT_CAGE",ttk::cage_light);
     ttk::tune("DNTTK_PROP_LIGHT_GLOBE",ttk::globe_light);   // D57C
+    ttk::tune("DNTTK_PROP_LIGHT_WALL_GLOBE",ttk::wall_globe_light);   // D45
     ttk::tune("DNTTK_PROP_LIGHT_STREET",ttk::street_light);   // D57I
     ttk::tune("DNTTK_PROP_LIGHT_TABLE_LAMP",ttk::table_lamp_light);   // D57D
     if(const char* e=std::getenv("DNTTK_PROP_TABLE_LAMP_AT")) ttk::table_lamp_at[1]=(float)std::atof(e);

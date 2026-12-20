@@ -1,3 +1,34 @@
+## 2026-12-20 - D45: MINER 69ER drill pit (Done, user-accepted)
+
+- Closed out: the user accepted the whole job on the real display. Second
+  pass and sounds: the game's own 0xD007 and 0x1013 for the blast and surge,
+  and the user's approach ambience (`drill_ambience.cpp`).
+
+## 2026-12-20 - D45: MINER 69ER drill pit, second pass
+
+- Second pass: the pit's RELIT light at 10% with the drill as the focal
+  point; the round wall lamp (type 760) gives real light wherever it is used
+  (a prop lamp by model); models over a drop take the nearest floor within
+  2048 (a cutter lobe no longer turns cyan over the shaft). The sound layer
+  followed: the user's mix plays in the game.
+
+## 2026-12-20 - D45: MINER 69ER drill pit (first pass)
+
+- [D45](../jobs/campaign-performance.md#d45---miner-69er-drill-section-drama):
+  the drill pit (level 2, room 38) gets prototype B's "Hellmouth" light
+  through a rule found by the drill's model (molten key under the head, a
+  warm crown, teal rims at the wall lamps, the pit at 35% in RELIT), drawn
+  heat, embers, contact hot points, haze and grit carried by the gantry
+  beams, a cyan light and light column in the always-open shaft, the arrival
+  blast on the east wall with the game's own fire and blast sounds, surges
+  every 20-32 s, a red alarm beacon and the level's own sounds for the
+  blast (0xD007) and the surge (0x1013 loop; the synthesized boom, grind and
+  klaxon removed), and the user's approach ambience mix (five scenes from the
+  room 34 landmark to the tunnel, crossfaded by room, the game's own drill
+  hum giving way to it; `drill_ambience.cpp`). Modernized only; console `lamp drill [on|off|blast|surge]`.
+  Local tests pass; offscreen frames only. Open: real-display playtest at
+  180 Hz (look, sound levels). [Note 666](666-d45-drill-pit.md).
+
 ## 2026-12-20 - D17CH: OBEY OR DIE desk (Done, user-accepted)
 
 - [D17CH](../jobs/graphics.md#d17ch---obey-or-die-desk-back-see-through-room-12)

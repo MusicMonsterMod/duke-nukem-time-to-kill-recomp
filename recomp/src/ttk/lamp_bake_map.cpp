@@ -159,6 +159,27 @@ uint32_t lamp_bake_floor(float x,float y,float z) {
     };
     const int ix=(int)cx,iz=(int)cz;
     scan(ix,iz);
+    // D45: over a hole (a shaft, a pit's mouth, a ledge's drop) the floor
+    // straight down lies far under the model, lit by another room: the
+    // drill's lobes took the shaft's light as they swept over its mouth. A
+    // floor more than lbm_drop under the point gives way to the nearest floor
+    // within that drop, searched ring by ring out to lbm_reach; none: as before.
+    // Developer A/B: DNTTK_FLOOR_DROP=0 (the floor straight down only).
+    constexpr float lbm_drop=2048.0f,lbm_reach=1536.0f;
+    static const bool drop_on=[]{const char* e=std::getenv("DNTTK_FLOOR_DROP");return !(e && e[0]=='0');}();
+    if(drop_on && best && by>y+lbm_drop) {
+        const uint32_t deep=best;const float deep_y=by;
+        const int rings=std::max(1,(int)(lbm_reach/f.cell));
+        best=0;by=1e30f;
+        auto near_scan=[&](int i,int j){
+            if(i<0 || j<0 || i>=(int)f.w || j>=(int)f.h) return;
+            const size_t c=(size_t)j*f.w+(size_t)i;
+            for(uint32_t k=f.start[c];k<f.start[c+1];++k) if(f.y[k]>=y-64.0f && f.y[k]<=y+lbm_drop && f.y[k]<by) {by=f.y[k];best=f.surf[k];}
+        };
+        for(int r=1;r<=rings && !best;++r)
+            for(int d=-r;d<=r;++d) {near_scan(ix+d,iz-r);near_scan(ix+d,iz+r);if(d>-r && d<r) {near_scan(ix-r,iz+d);near_scan(ix+r,iz+d);}}
+        if(!best) {best=deep;by=deep_y;}
+    }
     // D41P2: a floor smaller than a cell covers no cell center (a beam, a
     // step, a ledge): the eight cells around.
     if(!best) for(int dj=-1;dj<=1;++dj) for(int di=-1;di<=1;++di) if(di || dj) scan(ix+di,iz+dj);

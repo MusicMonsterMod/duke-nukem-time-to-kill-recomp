@@ -1,6 +1,7 @@
 #include "movie_player.h"
 #include "night_vision_audio.h"
 #include "piano_audio.h"
+#include "drill_ambience.h"   // D45
 #include "night_vision_pcm.h"
 #include "bio_mask_pcm.h"
 #include "modern_controls.h"
@@ -56,10 +57,11 @@ const int16_t* ttk::own_cue(OwnCue cue,unsigned& frames) {
     }
     frames=0;return nullptr;
 }
-extern "C" void ttk_audio_reset() {cursor=samples;ttk::piano_audio_reset();ttk::media::movie_audio_reset();if(extra_reset) extra_reset();}
+extern "C" void ttk_audio_reset() {cursor=samples;ttk::piano_audio_reset();ttk::drill_ambience_reset();ttk::media::movie_audio_reset();if(extra_reset) extra_reset();}
 extern "C" void ttk_audio_mix(int16_t* stereo,int frames) {
     ttk::piano_audio_mix(stereo,frames);
     ttk::media::movie_audio_mix(stereo,frames);   // D18F: the movie's sound
+    ttk::drill_ambience_mix(stereo,frames);   // D45: the drill approach ambience
     if(extra_mix) extra_mix(stereo,frames);
     if(cursor==samples || !stereo || frames<=0)return;
     if(!enabled(mask_cue) || loads!=psx_mod_savestate_loads() || !ttk::replay_gameplay_context()) {

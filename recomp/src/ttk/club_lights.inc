@@ -103,7 +103,7 @@ static void club_tune_once() {
 }
 static void club_reset() {club_st.loaded_tick=light_ticks;club_st.next_try=0;club_st.done=false;club_st.room.clear();club_st.dropped.clear();club_st.fixtures=club_st.shaped=club_st.added=0;
                          club_st.apt.clear();club_st.apts=club_st.windows=0;club_st.show.clear();club_st.shows=0;
-                         club_st.nave.clear();club_st.naves=club_st.nave_lamps=0;}
+                         club_st.nave.clear();club_st.naves=club_st.nave_lamps=0;drill_reset();}
 static bool nave_room(int room) {return room>=0 && (size_t)room<club_st.nave.size() && club_st.nave[(size_t)room] && nave_lights_enabled.load(std::memory_order_relaxed);}
 static float nave_ambient_now() {club_tune_once();return nave_ambient;}
 static bool apt_room(int room) {return room>=0 && (size_t)room<club_st.apt.size() && club_st.apt[(size_t)room];}
@@ -136,9 +136,10 @@ static void club_apply() {
     club_st.done=true;club_st.level=level_lamps_level;club_st.sig=shadow_mesh_sig;
     const bool club_on=club_lights_enabled.load(std::memory_order_relaxed),apt_on=apartment_lights_enabled.load(std::memory_order_relaxed);
     const bool nave_on=nave_lights_enabled.load(std::memory_order_relaxed);   // D57X
-    if((!club_on && !apt_on && !nave_on) || !prop_light_kind) return;
     const uint32_t table=psx_mod_read_word(0x800da454),rooms=psx_mod_read_word(0x800da47c);
     if(!rooms || rooms>256 || table<0x80010000u || table>0x80200000u-rooms*88 || (table&3)) return;
+    if(drill_fx.on.load(std::memory_order_relaxed)) {drill_apply(table,rooms);if(drill.lamps) {level_lamp_selected=-1;signal_cache_clear();}}   // D45 (drill_pit.inc)
+    if((!club_on && !apt_on && !nave_on) || !prop_light_kind) return;
     struct Fixture {int kind;double p[3],yaw;uint32_t room;};
     std::vector<Fixture> fx,pendants;std::vector<uint32_t> seen;
     std::vector<std::pair<uint32_t,uint32_t>> rays;   // D57X: window ray props, room
@@ -259,9 +260,9 @@ static void club_update() {
     if(!club_st.done) {club_apply();level_lamp_snapshot();}
     // None yet: every 30 ticks for 30 s after the load (one walk of the
     // room lists, about 400 objects).
-    else if(!club_st.fixtures && !club_st.apts && !club_st.shows && !club_st.naves && light_ticks-club_st.loaded_tick<900 && light_ticks>=club_st.next_try) {
+    else if(!club_st.fixtures && !club_st.apts && !club_st.shows && !club_st.naves && !drill_fx.found.load() && light_ticks-club_st.loaded_tick<900 && light_ticks>=club_st.next_try) {
         club_st.next_try=light_ticks+30;club_apply();
-        if(club_st.fixtures || club_st.windows || club_st.nave_lamps) level_lamp_snapshot();
+        if(club_st.fixtures || club_st.windows || club_st.nave_lamps || drill.lamps) level_lamp_snapshot();
     }
 }
 // lamp save: the file's own values (the rule is applied at every load).

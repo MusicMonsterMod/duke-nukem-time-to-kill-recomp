@@ -829,6 +829,29 @@ a fire barrel, a neon sign, a red light) and its light sputters out with it
 and stays out, also after loading a save made after the break; a save from
 before brings it back. They come and go with LIGHTING (ENHANCED or RELIT).
 
+**The drill pit (D45).** In MINER 69ER the giant drill churning into the
+rock glows molten from the cut under its head, its top and the column lit
+warm by the heat, while the rest of the pit sits in darkness: in RELIT the
+pit's own light is turned far down so the drill carries the room, and the
+round wall lamps throw short teal pools on the rock round them. Those wall
+lamps light their walls wherever the game uses them (the mine's other rooms
+too), and go dark when broken. Embers rise off the cut, hot points flicker where the cutter lobes bite
+the floor and the game's own sparks fly from them. The open shaft at the
+pit's far end, where the monkey bars lead, glows cold cyan with a faint
+column of light rising from it. As Duke comes out onto the ledge, a charge
+goes off high on the east wall: fire, sparks and a deep boom, the pit
+shakes, grit falls, the drill flares and a red beacon turns on the column.
+Every 20 to 30 seconds while Duke is in the pit the
+cutter bites harder: its light flares, sparks fly, the grind swells and the
+beacon turns. The drill is heard before it is seen: a low rumble of
+machinery and drone grows from the mine corridor near the pit, builds down
+the mineshaft and the ledge room into the full roar of the pit, and follows
+Duke down the chute, fading away along the tunnel as the shaking stops.
+Modernized only (Vanilla is unchanged);
+the lights need LIGHTING ENHANCED or RELIT. Console: `lamp drill` shows the
+rule, `lamp drill off` / `lamp drill on` compares without and with it for the
+session, `lamp drill blast` and `lamp drill surge` start the events.
+
 **Baked lamps (D41M).** The level's lamps light the walls, floors and
 ceilings from a light map worked out once per level: every lamp lights its
 surroundings all the time (no limit on how many, no lamps fading in and out

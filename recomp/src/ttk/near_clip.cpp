@@ -3072,8 +3072,8 @@ uint64_t prop_glow_quads=0;
 void prop_glows(Frame& f,uint32_t mesh,int kind) {
     // D08A50: a halo is light, not a creature's skin: no night-vision remap.
     struct NvKeep {Frame& f;bool was;~NvKeep(){f.nv_glow=was;}} nv_keep{f,f.nv_glow};f.nv_glow=false;
-    PropGlow glows[48];   // D57X: a window ray's shaft, floor and dust take 38
-    const unsigned n=prop_light_glows(mesh,kind,glows,48);
+    PropGlow glows[96];   // D57X: a window ray's shaft, floor and dust take 38; D45 a drill pit's heat about 80
+    const unsigned n=prop_light_glows(mesh,kind,glows,96);
     for(unsigned i=0;i<n;++i) {
         const PropGlow& q=glows[i];
         const size_t first=f.verts.size();
@@ -3956,7 +3956,7 @@ void object(CPUState* cpu) {
             // D57L: a lamp whose halo follows its own room: the prop record
             // being drawn, found in the draw's registers (its model +0x44).
             prop_glow_object=0;
-            if(kind==prop_light_table_lamp || prop_light_hanging(kind) || kind==prop_light_teleporter || kind==prop_light_window_ray) {   // D57X: its own glass
+            if(kind==prop_light_table_lamp || prop_light_hanging(kind) || kind==prop_light_teleporter || kind==prop_light_window_ray || kind==prop_light_drill_anchor) {   // D57X: its own glass; D45: the pit's beams and wall lamps
                 // D36P: a teleporter pad is a level object (not a kind 1 prop).
                 const bool pad=kind==prop_light_teleporter;
                 for(int r:{16,17,18,19,20,21,22,23,4,5,6,7}) {

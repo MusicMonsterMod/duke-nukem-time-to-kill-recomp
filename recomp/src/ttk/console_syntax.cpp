@@ -101,7 +101,7 @@ const Command table[]={
     {"chainsound",toggle,0,1,"chainsound [on|off|default]","Chained blast sounds"},
     // level_lights.inc, club_lights.inc, relit.inc
     {"lamp","help off on list crystals pickups lava props breaks gate emitters fixtures all ambient add here pick "
-     "move nudge color colour radius power style note del save reload clear scan signs bind unbind club apartment nave "
+     "move nudge color colour radius power style note del save reload clear scan signs bind unbind club apartment nave drill blast surge "
      "steady flicker pulse candle strobe broken wave signal duke unlit outdoor room reach lamps",note_text,1,
      "lamp help","Level lights editor"},
     // steroids_beat.inc

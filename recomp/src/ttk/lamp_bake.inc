@@ -68,7 +68,9 @@ static bool bake_yield_on() {static const bool v=[]{const char* t=std::getenv("D
 static bool lamp_bake_running() {
     return bake_state.job.valid() && bake_state.job.wait_for(std::chrono::seconds(0))!=std::future_status::ready;
 }
+static float drill_lamp_swing(int role);   // D45 (drill_pit.inc)
 static float lamp_style_mean(const LevelLamp& l) {
+    if(l.drill) return drill_lamp_mean(l.drill);
     switch(l.style) {
     case lamp_flicker: return 0.945f;
     case lamp_pulse: return 0.7f;
@@ -85,6 +87,7 @@ static float lamp_style_mean(const LevelLamp& l) {
 // the bake's choice of a face's four channel lamps. A steady lamp on a prop
 // goes out when the prop breaks (D54).
 static float lamp_style_swing(const LevelLamp& l) {
+    if(l.drill) return drill_lamp_swing(l.drill);
     switch(l.style) {
     case lamp_flicker: return 0.3f;
     case lamp_pulse: return 0.3f;

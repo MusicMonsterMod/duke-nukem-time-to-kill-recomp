@@ -7,6 +7,134 @@ from the board on 2026-11-10 (D58), one section per job in ID order.
 
 ## Jobs
 
+### D45 - MINER 69ER drill section drama
+
+**Status: Done, user-accepted 2026-12-20 ([note 666](../documentation/666-d45-drill-pit.md)).** Dependencies: D44C; read the level geometry guide (note 617) first.
+
+Tasteful set-piece additions for MINER 69ER's drill pit (room 38, UI slot 11)
+that complement the drill and its puzzle: light, effects and events
+(explosions on arrival), inspired by Duke 3D levels like LA Rumble. Small
+level editing, not a redesign; Modernized only, Vanilla and LIGHTING
+ORIGINAL unchanged. Rescoped 2026-12-20: the user reported the section reads
+all brown with almost no contrast on the drill and no lighting, and asked for
+a full research pass on how games and films stage a machine like this, with
+the strip club (D57J) and the HOLY TERROR nave (D57X) as the standard.
+
+**Work log (2026-12-20, design).** Measured (lab `recomp/analysis/d45/`,
+local; offscreen, private settings copy, developer vista camera; the player's
+files hash-checked by the atlas guard): room 38 is 10 x 14 grid cells (x
+-28672..-18432, z 16384..30720), floor 6144, roof -1280; Duke enters on a
+ledge from room 36 (floor 4096); the shaft to room 11 is a 2 x 2 cell hole at
+the south end. `level02.lights` has no lamp in rooms 38, 36, 35 or 11, so
+RELIT treats the pit as unlit; the eight wall globes (type 760) glow but give
+no light. The cutter lobes rotate over a churned floor; the column (type 424)
+rises from a spiked collar to a grated gantry; types 337 and 754 are the
+cutter arms and high braces.
+
+Research (sourced, in the artifact): Duke 3D SE2/SE33 events, Half-Life's
+Blast Pit, Deep Rock Galactic, Metro, FFVII Remake's reactors, Gears of War 2,
+Doom Eternal; Armageddon, Total Recall, Dune, The Core, Star Trek (2009), Man
+of Steel (ASC and VFX write-ups); real mine lighting (amber beacons, sodium
+and LED floods, water spray at the cutter face); level-lighting craft (GDC
+2018, Raven's Scott Warren, Vlambeer's screen shake). Synthesis: a hot key
+from below the drill, a cold rim to split warm and cool, sparks, mist and
+dust together at the face, pools of light with dark between, one trigger for
+every part of an event.
+
+Prototypes in the engine (private lamp files, nothing in the build changed):
+A balanced, B "Hellmouth" (molten cutter key, globes as teal rims, red alarm,
+ambient 35%), C sodium work floods (reads all orange-brown again; shown as
+the foil). Paint-overs of B: the drill alive (sparks at the rock contact,
+embers, haze, grit) and an arrival blast. A menu of options (L1-L6 light,
+F1-F5 effects, E1-E4 events, S1-S2 sound) with costs; recommended B light,
+F1-F4, E1 and E2, and E3 if the puzzle ends with a breakthrough into the
+shaft. Private artifact "MINER 69ER drill drama". Open: the user's pick and
+how the drill puzzle ends.
+
+**Work log (2026-12-20, build).** The user chose prototype B with the
+recommended effects (F1-F4), the arrival blast on the east wall (E1), drill
+surges (E2), a big blast sound and a klaxon, and asked for the always-open
+shaft (the way on: across the pit on the monkey bars, then down) to draw the
+eye; no breakthrough event. Built, Modernized only, no level geometry changed
+([note 666](../documentation/666-d45-drill-pit.md)):
+
+- A drill pit rule (`recomp/src/ttk/drill_pit.inc`, found by the cutter
+  head's model): B's lamps added at every load (molten key under the head,
+  churn, a warm crown over it, a teal rim at each wall lamp, a red alarm on
+  the column, the blast's flash, a cyan light in the shaft) and the pit's own
+  light at 35% in RELIT. Role levels drive both the live lamps and the bake's
+  channels; the cutter's lamps rank first for the 12 live places and the dark
+  event lamps take none.
+- Drawn heat (`prop_lights.cpp drill_glows`), carried by the pit's gantry
+  beams since the game draws the moving drill itself: glows round the cut,
+  floor haze, hot points at each lobe's contact, embers, the alarm beacon,
+  grit during events (faded near the eye); the shaft's light column, a glow
+  in the hole and rising motes.
+- Events (`drill_events.inc`): the arrival blast (the game's explosion fire,
+  sparks and blast sounds pitched down, a synthesized boom, a short quake,
+  flash, grit, an 11 s alarm beacon, the cutter flaring), surges every
+  20-32 s, contact sparks at the lobes.
+- Sounds: originally synthesized (`drill_audio.cpp`, boom and grind);
+  replaced by the game's own 0xD007 and 0x1013 (work log below).
+- Console `lamp drill [on|off|blast|surge]`; GAME_MANUAL updated.
+
+Evidence: build-local; 353 local tests passed (2 skipped); the native audio
+test passes with a new D45 check; offscreen frames of the lit pit, the blast
+sequence, a surge and the shaft, against prototype B and the rule off; the
+effects expire within 4 s and do no damage (Duke's health falls the same with
+the rule off: the pit itself hurts). Open: playtest on the real display at
+180 Hz (look, sound levels, surge rhythm). A warm panel left lit on the east
+wall after the blast (a model lit from the floors' bake by the flash lamp's
+mean) was fixed: the flash and alarm hold a mean of 0.
+
+**Work log (2026-12-20, klaxon removed).** After the first look the user had
+the synthesized klaxon removed (the arrival's four blasts and each surge's
+one); the cue, its tuning switch and its calls are gone, the column's red
+beacon still turns. The native audio test now covers the boom and the grind;
+an arrival and a surge still run.
+
+**Work log (2026-12-20, second pass).** From the user's first look: a darker
+room with the drill as the focal point, wall lamps that give real light
+wherever the game uses them, no color jump on a lobe over the shaft mouth,
+and sound design. Done: RELIT ambient 35% to 10% with a stronger key and
+crown; the round wall lamp (type 760) is a prop lamp of its own, found by
+model in any level (all 14 in MINER 69ER: rooms 19, 29, 38; a short hot teal
+pool, 150 off its face, 1800 reach), replacing the rule's wide rims, which
+washed walls flat; models over a drop take the nearest floor within 2048
+instead of the floor far below (`lamp_bake_floor`, every model;
+`DNTTK_FLOOR_DROP=0` A/B). Evidence: offscreen frames (mood, a lobe over the
+mouth off/on, rooms 19 and 29 off/on); 353 local tests passed (2 skipped).
+Sound: the user's shortlist of game sounds decoded from the owned disc into a
+private mixer page (distance from the room 34 approach to the cutter, per
+layer volume, pitch, reach, Copy mix); the in-game sound layer waits on the
+user's mix. [Note 666](../documentation/666-d45-drill-pit.md).
+
+**Work log (2026-12-20, the game's own sounds).** From the user's sound-test
+survey: the synthesized boom and grind are removed (`drill_audio.cpp` and its
+audio test block gone). The blast plays level 2's 0xD007 and the surge its
+0x1013 loop at the drill head, through the game's positional sound routine;
+the loop is stopped with the game's stop 0x8006af44 when the 2.7 s swell
+ends. Explosions the user noted for later (0x6000 from level 4, 0x17007,
+0xA000, 0x12008, 0x100B) and the bell tone 0x7008 are in the artifact's
+mixer. Evidence: build-local; native audio test passes; offscreen `sfx list`
+shows 0xD007 with the blast, 0x1013 during a surge and gone after it.
+
+**Work log (2026-12-20, approach ambience).** The mixer page was rebuilt in
+the format of the user's ambience mixers (five scenes along the route) and
+the user sent a mix. It plays in the game (`drill_ambience.cpp`, mixed in
+`ttk_audio_mix`): 26 layers decoded from the owned disc's banks once (36 ms),
+the page's lowpass, pan and timing reproduced, scenes chosen by Duke's room
+and position and crossfaded, the landmark scene growing toward the user's
+landmark and the after scene fading along the tunnel to nothing before the
+tremor ends. The game's own drill hum 0xD000 is silenced in the level while
+it runs (given back with the rule off). The page's defaults are the user's
+mix. Evidence: build-local; native audio test with a new D45 ambience check;
+offscreen route run (weights per room, the tunnel fade, 0xD000 silenced and
+restored). Open: the level on the real display.
+
+**Closeout (2026-12-20).** User accepted the whole job on the real display:
+the light, the events, the sounds and the approach ambience's flow. Done.
+
 ### D45A - MINER 69ER exit tunnel that leads somewhere
 
 **Status: Todo (filed 2026-12-13).** Dependencies: D20L, D36Q; read the level

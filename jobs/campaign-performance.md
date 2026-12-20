@@ -1179,9 +1179,40 @@ reuse elsewhere. User accepted.
 
 ### D22K - Save and load round-trips per level
 
-**Status: Todo. Dependencies: D22E.** Per level, verify SAVE GAME / LOAD GAME (savestates) and the statistics-screen save: saving mid-level and after completion, then loading, resumes in the right place with inventory, health, objectives and Modernized controls intact. Private cards and saves only.
+**Status: Needs playtest ([note 662](../documentation/662-d22k-save-load-round-trips.md)). Dependencies: D22E.** Per level, verify SAVE GAME / LOAD GAME (savestates) and the statistics-screen save: saving mid-level and after completion, then loading, resumes in the right place with inventory, health, objectives and Modernized controls intact. Private cards and saves only.
 
 **Acceptance:** saves column filled per level; any lost state or failed load has a dedicated job.
+
+Work log 2026-12-20 ([note 662](../documentation/662-d22k-save-load-round-trips.md)):
+
+- Offscreen labs on the dev build at `a61a211`, private card and savestate
+  copies, player saves and profile hash-checked unchanged after every run
+  (`recomp/analysis/d22k/`, local).
+- Per level and view: state changed with cheats, a hit through Duke's damage
+  handler, a walk and a turn; pause SAVE GAME; travel to another level; loaded
+  back by the debug load (F7's), pause LOAD GAME and F9, each after a further
+  hit and walk. Level, health at the instant of the load, mission items, the
+  weapon and ammo record, held item, selected weapon and upgrades, challenge
+  flag, scheme and position matched the save, and W moved Duke afterwards
+  (control lease `active` in first person).
+- Completion: statistics SAVE GAME, CONTINUE (arrival A), load the save (the
+  statistics screen again, same state), CONTINUE (arrival B): A and B agreed in
+  every level. MOLOCH's statistics screen offers no SAVE GAME by design (the
+  ending follows, `stats_can_save()`).
+- Result: 15 of 15 levels in first and third person for the mid-level save
+  and its three loads; 14 of 14 for the statistics save. LOAD GAME from the
+  title (11 of 12, the miss a lab key artifact) and from the death list (2 of
+  2) resumed play with the saved state. No lost state or failed load, so no
+  follow-up job.
+- Explained, not defects: WING'ED DEATH's save spot is against the arena wall
+  (the same short walk with no load); PIG FACTORY's and MOLOCH's start areas
+  kill Duke within seconds of a load in third person (retaken in room 25 and
+  with `dnkroz`); after F9 in captured play Duke's heading is within one game
+  unit of the save. Lab pitfalls for later save labs are listed in the note.
+- Matrix note 330: Saves column filled (row note 16).
+
+Remaining: the user's review, and optionally a save and load of their own in
+any level.
 
 ### D22L - Movies and scripted sequences per level
 

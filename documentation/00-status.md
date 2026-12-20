@@ -1,3 +1,35 @@
+## 2026-12-20 - D22J: boss encounters (Done, user-accepted)
+
+- [D22J](../jobs/campaign-performance.md#d22j---boss-encounters) closed: all
+  three boss fights work in the user's playtest, and sound effects hold after
+  a death to THE REAPER (`recomp/src/ttk/sound_nodes.inc`). WING'ED DEATH is
+  very easy, as in the original (observation, no rebalance). Backlog: D17CH.
+  [Note 664](664-d22j-boss-encounters.md).
+
+## 2026-12-20 - D22J: sound effects lost after dying to THE REAPER (fixed, Needs playtest)
+
+- [D22J](../jobs/campaign-performance.md#d22j---boss-encounters) playtest
+  fix: after a death in THE REAPER's arena the music played but sound effects
+  stopped. The original's sound update leaves a faded sound's freed node
+  marked live, and the boss's stop of its arena loop freed it a second time
+  (our death scene lets the boss act while Duke lies there), corrupting the
+  sound lists. Each frame flip (`0x8001fcbc`) now clears the state of free
+  nodes (Modernized, `recomp/src/ttk/sound_nodes.inc`; developer
+  `DNTTK_SOUND_LIST_CHECK=1`). 24 lab deaths: sound effects back every time
+  play resumed. [Note 664](664-d22j-boss-encounters.md).
+
+## 2026-12-20 - D22J: boss encounters (Needs playtest)
+
+- [D22J](../jobs/campaign-performance.md#d22j---boss-encounters): all three
+  bosses (THE REAPER, WING'ED DEATH, MOLOCH; no boss fight in any other level)
+  killed from full health by aimed mouse fire in Modernized, first and third
+  person (`recomp/tools/local/boss_lab.py`). Each kill ends the level and
+  CONTINUE reaches the next (5, 9, the ending). Mortal runs: the bosses'
+  attacks kill a standing Duke in 20-50 s. The energy weapon hurts no boss,
+  the flamethrower only MOLOCH (original rules, checked with original aiming
+  too). Matrix Boss column filled. Waiting on the user's fights with THE
+  REAPER and WING'ED DEATH. [Note 664](664-d22j-boss-encounters.md).
+
 ## 2026-12-20 - D22G: per-level native/interpreted coverage (Done, user-accepted)
 
 - [D22G](../jobs/campaign-performance.md#d22g---per-level-nativeinterpreted-coverage-measurement):

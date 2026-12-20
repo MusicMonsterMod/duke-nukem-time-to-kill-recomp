@@ -100,9 +100,9 @@ level), **Prog** (progression items and gates), **Enemies**, **Weapons**,
 | 10 | HOG HEAVEN | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, room 43 (13) | A keys, locks, exit 1st/3rd (14) | A (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A area exit (15) | A 0 misses; 0.8k interp/field, overlay 22% (17) | U partial (9) |
 | 11 | LET THE GAMES BEGIN | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 20 (13) | A key, lock, exit 1st/3rd (14) | A; 44 flyer: see level 7 (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A teleporter exit (15) | A 0 misses; 0.6k interp/field, overlay 4% (17) | U partial (10) |
 | 12 | BLOOD BATHS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 9 (13) | A none; exit 1st/3rd (14) | A; 848 untested (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A 8 teleporters, teleporter exit (15) | A 0 misses; 1.4k interp/field, overlay 46% (17) | - |
-| 27 | THE REAPER | A new game + select, 1st/3rd (13) | A endlevel (13); real exit is the boss, D22J | n/a | boss damaged A (12) | D22J | - | A all routes, 1st/3rd (16) | A boss kill exit (15) | A 0 misses; 0.8k interp/field, overlay 17% (17) | - |
-| 28 | WING'ED DEATH | A new game + select, 1st/3rd (13) | A endlevel (13); real exit is the boss, D22J | n/a | boss damaged A (12) | D22J | - | A all routes, 1st/3rd (16) | A boss kill exit (15) | A 0 misses; 0.7k interp/field, overlay 16% (17) | - |
-| 29 | MOLOCH THE GATEKEEPER | A new game + select, 1st/3rd (13) | A endlevel to the title (13); ending D22M | n/a | boss damaged A (12) | D22J | - | A all routes, 1st/3rd; no statistics save after the final level (16) | A 4 teleporters, boss kill exit (15) | A 0 misses; 0.8k interp/field, overlay 23% (17) | - |
+| 27 | THE REAPER | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, boss kill (18) | n/a | boss damaged A (12) | A 7 weapons vs the boss; energy weapon none, flamethrower none on 27/28, original rules (18) | A win 1st/3rd, mortal win 3rd; next OBEY OR DIE (18) | A all routes, 1st/3rd (16) | A boss kill exit (15) | A 0 misses; 0.8k interp/field, overlay 17% (17) | - |
+| 28 | WING'ED DEATH | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, boss kill (18) | n/a | boss damaged A (12) | A 7 weapons vs the boss; energy weapon none, flamethrower none on 27/28, original rules (18) | A win 1st/3rd; next PIG FACTORY (18) | A all routes, 1st/3rd (16) | A boss kill exit (15) | A 0 misses; 0.7k interp/field, overlay 16% (17) | - |
+| 29 | MOLOCH THE GATEKEEPER | A new game + select, 1st/3rd (13) | A endlevel to the title (13); ending D22M | n/a | boss damaged A (12) | A 7 weapons vs the boss; energy weapon none, original rules (18) | A win 1st/3rd, U win (D20L); next the ending (18) | A all routes, 1st/3rd; no statistics save after the final level (16) | A 4 teleporters, boss kill exit (15) | A 0 misses; 0.8k interp/field, overlay 23% (17) | - |
 | - | Ending (VICTRY, KILT, CREDIT) | n/a | - | n/a | n/a | n/a | n/a | n/a | A ending route, U (11, 15) | A movie library native (17) | - |
 
 In every row, Load stands on the shared D26A/D22B baseline. The **Prog** "I
@@ -203,6 +203,16 @@ boss levels name no mission items, so D22H still has to check their gates
     has a compiled library; 2-50% of interpreted instructions by level).
     MOVIE.OVR ran its compiled library in the ending. This is one route per
     level, not exhaustive coverage. No problem traced to interpretation.
+18. D22J (A, 2026-12-20, [note 664](664-d22j-boss-encounters.md)): the
+    three boss levels hold one boss each and no other level has a boss
+    fight. Each boss was killed from full health by aimed mouse fire in
+    Modernized (`tools/local/boss_lab.py`), first and third person; the
+    kill fired the level's own end, the level-end page opened and CONTINUE
+    reached OBEY OR DIE, PIG FACTORY and the ending. With Duke mortal the
+    bosses' attacks killed a standing lab Duke in 20-50 s (one mortal win,
+    THE REAPER, third person). The energy weapon hurts no boss and the
+    flamethrower hurts only MOLOCH: the game's own rules, measured with
+    original aiming too. MOLOCH was also beaten in the user's D20L playtest.
 
 The user also reported medieval-era play (first-person height and kick good,
 D22B; D23C moat/Necro slowdown). The level index for those reports was not
@@ -258,7 +268,7 @@ progress. Note 281 leaves D18 listening checks open.
 ## Gaps this baseline found
 
 - No level other than level 0 has a recorded natural exit.
-- No boss fight has any evidence.
+- No boss fight has any evidence. D22J (note 664) has since filled the Boss column.
 - Enemy and weapon evidence existed only for levels 0 and 1, and only for the
   energy weapon. D22I (note 412) has since filled both columns.
 - No per-level native counters existed. D22G (note 663) has since filled the Native column.

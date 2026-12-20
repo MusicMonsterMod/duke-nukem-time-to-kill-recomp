@@ -6119,3 +6119,26 @@ street view unchanged, a savestate keeps it. Modernized only;
 (local). Remaining: the user's look from the jetpack and a vista, at 21:9.
 
 **2026-12-15 - Done.** User accepted.
+
+### D17CH - OBEY OR DIE: desk back see-through (room 12)
+
+**Status: Todo (backlog, not started). Dependencies: D17BR (level geometry
+guide, note 617).**
+
+On OBEY OR DIE (level 5) there is a desk where a cash register would be.
+Seen from behind, in room 12 at 5959 -9724 -314, facing 208 (landmark line
+`NAME 5 5959 -9724 -314 208`), the back of the desk is transparent. From the
+other side, in room 17 at 5583 -9726 -2328, facing 354 (landmark line
+`NAME 5 5583 -9726 -2328 354`), it is opaque. Make the two sides consistent.
+
+- First classify it (D57O): find whether the desk is a prop model or part
+  of the level's room geometry, and whether the back has no face, a face
+  culled from that side, or a face with a transparent texture or texels.
+  Compare with the original drawn the same way (a Vanilla run) to separate
+  the game's own state from anything of ours.
+- Fix it at its owner. A prop model is fixed as the model, everywhere it
+  appears. Level geometry is fixed in place, on the level's grid and in its
+  piece format (note 617). New faces take the desk's own textures.
+- Check both landmarks in first and third person, and from any other angle
+  where the desk shows.
+

@@ -1317,6 +1317,7 @@ static bool crystal_holder_usable(CPUState* cpu,uint32_t handler,uint32_t object
 #include "steroids.inc"
 #include "steroids_beat.inc"
 #include "sound_fade.inc"   // D73
+#include "sound_nodes.inc"   // D22J
 #include "console_idle.inc"
 #include "run_click.inc"
 #include "pickup_select.inc"
@@ -3091,6 +3092,8 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     // D08Z1: after ttk.modern.controls at the same entry, so the velocity is final.
     psx_mod_register_function_entry_plugin("ttk.jump.walls",0x8003ebf4,[](CPUState* cpu,uint32_t){ttk::jump_walls_presolve(cpu);ttk::jump_walls_bounce_rerun(cpu);});
     // D08Z2: the sound call; only the bounce's contact sound (ra 0x80055a10) goes further.
+    // D22J: the frame flip, right after the sound update (sound_nodes.inc).
+    psx_mod_register_function_entry_plugin("ttk.sound.nodes",0x8001fcbc,[](CPUState*,uint32_t){ttk::sound_nodes_flip();});
     psx_mod_register_function_entry_plugin("ttk.jump.walls",0x8006bbd8,[](CPUState* cpu,uint32_t){ttk::d08q10_sound_trace(cpu,0x8006bbd8);ttk::jump_walls_bounce_sound(cpu);if(cpu->gpr[31]==0x80082d3cu)ttk::pickup_flash_sound(cpu);});
     // D08Z5: the slope slide start (after the mode 2 store), its fall start and that fall's launch rotation.
     psx_mod_register_function_entry_plugin("ttk.wall.backflip",0x8005446c,[](CPUState* cpu,uint32_t){ttk::wall_backflip_slide_start(cpu);});

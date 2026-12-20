@@ -1209,9 +1209,66 @@ reuse elsewhere. User accepted.
 
 ### D22J - Boss encounters
 
-**Status: Todo. Dependencies: D22E.** Identify every boss encounter and its level. For each: the encounter starts, the boss can be damaged and defeated with Modernized controls and aiming in first and third person, and defeat triggers the correct progression. Use private saves placed just before each boss; the user's playthrough confirms difficulty and feel where automation cannot.
+**Status: Done (user-accepted 2026-12-20; [note 664](../documentation/664-d22j-boss-encounters.md)). Dependencies: D22E.** Identify every boss encounter and its level. For each: the encounter starts, the boss can be damaged and defeated with Modernized controls and aiming in first and third person, and defeat triggers the correct progression. Use private saves placed just before each boss; the user's playthrough confirms difficulty and feel where automation cannot.
 
 **Acceptance:** each boss has a recorded win (automated or user playtest) and correct progression, or a dedicated blocker job.
+
+Work log 2026-12-20 ([note 664](../documentation/664-d22j-boss-encounters.md)):
+
+- Encounters: one boss per boss level (27 THE REAPER type 61, 20000
+  health; 28 WING'ED DEATH type 901, 22500; 29 MOLOCH type 62, 25000), each
+  the level's only spawner row. No other level places a boss type, and the
+  boss health bar is drawn only in levels 27-30 (30 is the cut fourth boss).
+- New tracked lab `recomp/tools/local/boss_lab.py`: private offscreen game
+  (atlas), the player's aiming settings, `dnstuff`, the camera turned onto
+  the boss's aim point with real mouse counts (degrees per count measured
+  per fight), mouse fire weapon by weapon, no writes to the boss; Duke placed
+  2500 units from the boss after 10 s with no damage (0-3 times a fight).
+  After the kill: the level's own exit, the level-end page, CONTINUE.
+- Result, god mode: all three bosses killed in first and third person
+  (36-128 s); every kill fired the exit, opened the page and reached the
+  game's next level (5, 9, the ending). One first-person WING'ED DEATH run
+  hit the 300 s limit at half health with the boss circling far out; the
+  rerun won.
+- Duke mortal (the lab never dodges): the bosses killed him in 20-50 s in
+  both views, so their attacks work; THE REAPER was still beaten once in
+  third person.
+- The energy weapon hurts no boss and the flamethrower only MOLOCH. Checked
+  as a possible D22D-type fault: the bosses are in their rooms' targetable
+  lists, beams lock onto them with view aiming and with original aiming (none
+  of our beam code running), and the game's beam updater still deals no
+  damage. The game's own rules; no change.
+- Matrix note 330: Boss column filled, boss real exits recorded (row note
+  18). Player saves and profile hash-checked unchanged.
+
+Remaining: the user's own fights with THE REAPER and WING'ED DEATH for
+difficulty and feel (MOLOCH was beaten in the D20L playtest).
+
+Work log 2026-12-20, playtest fix ([note 664](../documentation/664-d22j-boss-encounters.md#playtest-fix-no-sound-effects-after-dying-to-the-reaper)):
+
+- The user reported that after dying to THE REAPER the music played but no
+  sound effect did. Reproduced offscreen (about 1 death of 4-6): the
+  game's sound lists were corrupted, so no new sound got a voice.
+- Cause, an original bug that our death scene (D42) exposes: the sound
+  update's per-node step frees a sound whose fade has ended and then writes
+  its old state back onto the freed node (`0x80069b68`). THE REAPER's level
+  code keeps its arena loop's handle and stops it on each state change. Under
+  the death scene it does so while Duke lies there, and the stop frees the
+  node a second time, which joins the playing list to the free list.
+- Fix (Modernized, `recomp/src/ttk/sound_nodes.inc`): at each frame flip
+  (`0x8001fcbc`, right after the sound update) every free node gets the free
+  state back. Developer `DNTTK_SOUND_LIST_CHECK=1` checks the lists at each
+  flip. Vanilla unchanged.
+- Verified: 24 deaths in the arena (3 to the boss itself) with the fix.
+  Every run that came back into play had its sound effects, and the lists
+  were never broken. Player saves and profile hash-checked unchanged.
+
+Playtest 2026-12-20: the user fought all three bosses in this build. Every
+fight worked, and sound effects held after a death to THE REAPER.
+Observation only: WING'ED DEATH is very easy, as in the original's own
+balance; no rebalance wanted.
+
+**2026-12-20 - Done.** User accepted.
 
 ### D22K - Save and load round-trips per level
 

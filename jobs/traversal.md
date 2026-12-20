@@ -423,6 +423,54 @@ from D42's visible death state, with the console reachable and the death
 menu closed or out of the way. Its text gains the user's 2026-11-03
 requirements in its own section (2026-11-02 intake, "Update 2026-11-03").
 
+### D08G10 - Cheat review: the original's pad codes, dn cheats and a cheats list
+
+**Status: Todo (backlog, not started; added 2026-12-20). Dependencies:
+D08G.**
+
+The original enters its cheats on the pause screen with ten-press pad codes.
+Some of them no longer work in our build. The published list:
+
+| Cheat | Code (while paused) |
+|-------|---------------------|
+| All inventory | R1 R1 R1 R1 R1 L2 L2 L2 L2 L2 |
+| All keys | Up Right Up Left Down Up Right Left Right Down |
+| All weapons | L1 L2 Up L1 L2 Down R1 Right R2 Left |
+| Big head Duke | R1 x9, Up |
+| Big headed enemies | R1 x9, Left |
+| Double damage | L2 R2 L2 R2 L2 R2 L2 R2 L2 R2 |
+| Hidden movie | L1+L2+R1+R2 at the GT Interactive logo |
+| Infinite continues | Left Right Up Left Right Down Left Right L1 R1 |
+| Invincibility | L2 R1 L1 R2 Up Down Up Down Select Select |
+| Invisible | L1 R1 L1 R1 L1 R1 L1 R1 L1 R1 |
+| Level select | Down x9, Up; then TIME TO KILL on the main menu |
+| Super weapons | R1 R2 L2 L1 R1 R2 L2 L1 Select Select |
+| Temporary invincibility | R1 L2 L1 L2 R1 L1 R1 L2 L1 L2 |
+| Tiny head Duke | R1 x9, Down |
+| Tiny headed enemies | R1 x9, Right |
+| Unlimited ammo | Left Right Left Right Select Left Right Left Right Select |
+
+Not needed: infinite continues (our death scene never reaches the game over,
+D42) and the hidden movie (the console `movies` command plays it).
+
+Scope:
+
+- Review first: what we have (every `dn` cheat, D08G and its follow-ups,
+  D26O and the D08A49 rule), what the original has (each code above, found
+  in the game's own pause-screen code), and which original codes work today
+  in Modernized and in Vanilla, and why the others do not (our pause pages
+  own the pause screen's input since D19Z12). Present it as a have / need
+  list with a proposal for how to go forward, for the user to choose.
+- Each original cheat we lack becomes a `dn` cheat with the Duke 3D style
+  confirmation (D08G1, D08G2), through the game's own effect where one
+  exists. Keep the inventory rule: cheats never give back a mission item
+  already used at its lock (D08A49).
+- Controller players: bring the pad codes back on our pause page
+  (Modernized), so they work as on the disc. Vanilla keeps the original
+  pause screen and its codes.
+- A console `cheats` command lists every cheat: the `dn` word, what it does
+  and the pad code where there is one. The manual lists them too.
+
 ### D08H — Apartment furniture, hidden pickup and switch targeting
 
 **Done — user accepted remaining playtest, 2026-09-28.** Movement was already

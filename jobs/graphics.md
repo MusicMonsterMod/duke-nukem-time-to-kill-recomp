@@ -6122,7 +6122,7 @@ street view unchanged, a savestate keeps it. Modernized only;
 
 ### D17CH - OBEY OR DIE: desk back see-through (room 12)
 
-**Status: Todo (backlog, not started). Dependencies: D17BR (level geometry
+**Status: Done, user-accepted 2026-12-20. Dependencies: D17BR (level geometry
 guide, note 617).**
 
 On OBEY OR DIE (level 5) there is a desk where a cash register would be.
@@ -6141,4 +6141,32 @@ other side, in room 17 at 5583 -9726 -2328, facing 354 (landmark line
   piece format (note 617). New faces take the desk's own textures.
 - Check both landmarks in first and third person, and from any other angle
   where the desk shows.
+
+Work log:
+
+- 2026-12-20 - Needs playtest. The desk is a prop, object type 196 (12
+  corners, 600 x 600 x 340), not level geometry. Its customer side has a
+  top strip, a kick strip and a single-sided recessed panel on the back
+  plane facing the customer; its clerk side has no face, so from room 12 the
+  desk was an empty frame. D17BA's open-model rule skipped the panel because
+  its back is the model's outside. Fix in `near_clip.cpp`: a list of
+  backless models keyed by their corner checksum. A listed model's inward
+  side-wall face also gets its back side, closing the desk with its own
+  texture. The same model has four copies each on TIME TO KILL, OBEY OR DIE,
+  PIG FACTORY and Modern 4, and all of them get the fix. Developer switch
+  `DNTTK_MODEL_BACKS=0`. Before/after offscreen shots in first and third
+  person: room 12 closed, room 17 and the room 13 desks unchanged. Local
+  unit tests pass. [Note 665](../documentation/665-d17ch-desk-back.md).
+- 2026-12-20 - Needs playtest, round 2. The user found the OBEY OR DIE desk
+  plain black next to TIME TO KILL's textured copy, and reported a flicker at
+  its lower left (video, and a save state at the customer side). The black is
+  the level's own tile. The body now takes TIME TO KILL's tile through the
+  D61B look pack (level 5 entry, the donor block and CLUT copied to free
+  VRAM). The flicker (the west wall over the desk's left side panel, 7-37
+  units in front of the wall) did not reproduce in about 2,900 lab frames,
+  the user's save state replay included. At the user's choice, the desk's
+  faces take 32 units of contact depth and two slots of painter lead
+  (`DNTTK_DESK_CONTACT=0` off). Unit tests pass. Note 665.
+- 2026-12-20 - Done. The user's playtest on the real display: the flicker
+  is gone and the textured desk is right. User accepted.
 

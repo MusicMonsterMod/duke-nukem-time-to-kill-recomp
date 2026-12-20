@@ -439,6 +439,7 @@ struct Vertex { double p[3],uv[2],rgb[3]; int original; double ex=0,ey=0; double
 struct Poly {
     uint32_t source=0;
     bool phone_back=false;
+    bool desk_contact=false;   // D17CH: the counter desk's faces (desk_contact_shift)
     bool lab_mark=false;   // D36O lab (DNTTK_VIEWMODEL_CULL=mark): drawn first, magenta
     bool native_order=false;int native_slot=-1;
     unsigned count;int idx[4];uint32_t colors[4],uv[4],clut,tpage,command;bool textured;int bias;
@@ -1221,11 +1222,22 @@ double det(const double* a,const double* b,const double* c) {
 // units, and anything nearer still hides it. Developer:
 // DNTTK_FLAT_PROP_CONTACT=2 restores the plain prop rule.
 // Returns the amount to subtract from a view-space plane distance d.
-double prop_contact_shift(double d,bool phone_back,bool flat=false) {
+// D17CH: the counter desk (backless_model) stands turned about 5 degrees
+// against its room's wall, one corner 7 units from it and the other 37. The
+// user saw the wall break through the desk's lower left side for a frame
+// while stepping back and forth in front of it (not reproduced in the lab).
+// Its faces take 32 units of contact depth from either side, and two slots
+// of lead in painter order, so the wall it nearly touches stays behind it.
+// It still loses to anything nearer than that. Developer:
+// DNTTK_DESK_CONTACT=0 keeps the plain prop rule.
+bool desk_contact_on() {static const bool v=env_int("DNTTK_DESK_CONTACT",1,0,1)!=0;return v;}
+constexpr int desk_contact_units=32,desk_slot_lead=2;
+double prop_contact_shift(double d,bool phone_back,bool flat=false,bool desk=false) {
     static const int contact=env_int("DNTTK_PROP_CONTACT",2,0,2);
     static const int flat_contact=env_int("DNTTK_FLAT_PROP_CONTACT",4,0,16);
     static const bool phone_depth=env_int("DNTTK_PHONE_BACK_DEPTH",1,0,1)!=0;
-    const int allowance=phone_back && phone_depth && d>0 ? 16:flat && contact ? flat_contact:contact;
+    const int allowance=desk && desk_contact_on() ? desk_contact_units :
+        phone_back && phone_depth && d>0 ? 16:flat && contact ? flat_contact:contact;
     return std::copysign(std::min((double)allowance,std::abs(d)*0.5),d);
 }
 // D17AV: smooth quad shading (draw). The break shows as a change of slope
@@ -1482,7 +1494,7 @@ template<class Shape> void draw_shape(Frame& f,const Poly& poly) {
     if(warped) local.depth_plane={};
     if(f.object && !poly.actor && !f.viewmodel) {
         auto& p=local.depth_plane;
-        p.d-=prop_contact_shift(p.d,poly.phone_back,f.flat_prop || poly.base);
+        p.d-=prop_contact_shift(p.d,poly.phone_back,f.flat_prop || poly.base,poly.desk_contact);
     }
     // D17W: push a face the original paints over slightly behind its plane
     // (about 0.8 units at 3400), so the depth test keeps the original's winner.
@@ -1566,7 +1578,7 @@ bool front_facing(const Frame& f,const Poly& poly,uint32_t flags,bool second_tri
 // the near path takes it over. DNTTK_SCENE_PROP_CONTACT=0 (developer)
 // gives prop packets exact depth for comparison.
 bool scene_depth() {static const bool v=env_int("DNTTK_SCENE_DEPTH",1,0,1)!=0;return v;}
-struct SceneDepthMesh { bool live=false,prop=false,phone=false,flat=false;uint32_t cursor=0;std::vector<NearProjected> verts;std::vector<uint8_t> base;std::vector<std::pair<uint32_t,uint16_t>> keys; };
+struct SceneDepthMesh { bool live=false,prop=false,phone=false,flat=false,desk=false;uint32_t cursor=0;std::vector<NearProjected> verts;std::vector<uint8_t> base;std::vector<std::pair<uint32_t,uint16_t>> keys; };
 SceneDepthMesh scene_pending;
 void scene_depth_cancel() {scene_pending.live=false;}
 uint64_t scene_depth_meshes,scene_depth_packets,scene_depth_ambiguous,scene_depth_wraps,scene_depth_polygons,scene_depth_unmatched,scene_depth_breaks;
@@ -1615,7 +1627,7 @@ void scene_depth_flush() {
                 index[0]==0 && index[1]==4 && index[2]==2 && index[3]==6;
             bool base=!scene_pending.base.empty();
             for(unsigned k=0;k<corners && base;++k) base=scene_pending.base[index[k]];
-            if(!warped && std::abs(plane.d)>1e-9) scale=1-prop_contact_shift(plane.d,phone_back,scene_pending.flat || base)/plane.d;
+            if(!warped && std::abs(plane.d)>1e-9) scale=1-prop_contact_shift(plane.d,phone_back,scene_pending.flat || base,scene_pending.desk)/plane.d;
         }
         for(unsigned k=0;k<corners;++k) {
             const NearProjected& v=verts[index[k]];
@@ -1628,12 +1640,12 @@ void scene_depth_flush() {
 }
 // prop: a non-actor object mesh (host pieces of it take the contact
 // allowance); phone: the verified payphone shape at the static-prop caller.
-void scene_depth_begin(const Frame& f,bool prop=false,bool phone=false) {
+void scene_depth_begin(const Frame& f,bool prop=false,bool phone=false,bool desk=false) {
     scene_depth_flush();
     if(!scene_depth() || !input_modernized()) return;
     auto& m=scene_pending;
     static const bool prop_contact=env_int("DNTTK_SCENE_PROP_CONTACT",1,0,1)!=0;
-    m.verts=f.verts;m.keys.clear();m.prop=prop && prop_contact;m.phone=phone;m.flat=f.flat_prop;m.base=f.base;
+    m.verts=f.verts;m.keys.clear();m.prop=prop && prop_contact;m.phone=phone;m.desk=desk;m.flat=f.flat_prop;m.base=f.base;
     for(size_t i=0;i<f.verts.size();++i)
         if(f.verts[i].safe && f.verts[i].view[2]>16) m.keys.push_back({f.verts[i].sxy,(uint16_t)i});
     std::sort(m.keys.begin(),m.keys.end());
@@ -2690,6 +2702,27 @@ bool phone_mesh(uint32_t vertices,unsigned count) {
 // first-person layer and the sky keep the original rule.
 // DNTTK_OPEN_MODELS=0 (developer) keeps the original cull everywhere.
 uint64_t open_model_builds=0,open_model_meshes=0,open_model_faces=0,open_model_drawn=0;
+// D17CH: shipped props with no face on one side, listed by the checksum of
+// their corner positions (count, FNV-1a as computed below). Such a model's
+// side wall that faces inward also gets its back side, so the model is closed
+// from behind with that face's own texture. The listed model is the counter
+// desk of rooms 8, 12 and 13 of TIME TO KILL, OBEY OR DIE, PIG FACTORY and
+// Modern 4 (type 196; 600 x 600 x 340): its customer side is a top strip, a
+// kick strip and a recessed panel on the back plane facing the customer, and
+// its clerk side has no face, so from there the desk was an empty frame.
+// The same corners in every level; textures and face order differ.
+// DNTTK_MODEL_BACKS=0 (developer) keeps the original cull.
+uint64_t model_backs_meshes=0,model_backs_faces=0;
+bool model_backs_on() {static const bool v=env_int("DNTTK_MODEL_BACKS",1,0,1)!=0;return v;}
+bool backless_model(unsigned count,uint32_t corners) {
+    return count==12 && corners==0x631564e5u;
+}
+// FNV-1a of a mesh's corner positions, as open_model_faces_of computes it.
+uint32_t corner_sum(uint32_t vertices,unsigned count) {
+    uint32_t sum=2166136261u;
+    for(unsigned i=0;i<count;++i) sum=((sum^psx_mod_read_word(vertices+8*i))*16777619u^psx_mod_read_half(vertices+8*i+4))*16777619u;
+    return sum;
+}
 struct OpenModel {uint32_t vertices=0,list=0,count=0,sum=0;std::vector<uint32_t> faces;};
 const std::vector<uint32_t>& open_model_faces_of(uint32_t mesh,uint32_t vertices,uint32_t list,unsigned count) {
     static std::unordered_map<uint32_t,OpenModel> cache;
@@ -2697,6 +2730,7 @@ const std::vector<uint32_t>& open_model_faces_of(uint32_t mesh,uint32_t vertices
     // a checksum of its corner positions and face corner lists.
     uint32_t sum=2166136261u,cursor=list;
     for(unsigned i=0;i<count;++i) sum=((sum^psx_mod_read_word(vertices+8*i))*16777619u^psx_mod_read_half(vertices+8*i+4))*16777619u;
+    const bool backed=model_backs_on() && backless_model(count,sum);
     for(unsigned guard=0;guard<=256;++guard) {
         const uint32_t header=psx_mod_read_word(cursor);cursor+=4;sum=(sum^header)*16777619u;
         const uint32_t type=header&0xffff,n=header>>16,size=object_record_size(type);
@@ -2753,8 +2787,14 @@ const std::vector<uint32_t>& open_model_faces_of(uint32_t mesh,uint32_t vertices
     bool open=false;
     for(const auto& [a,b]:edges)
         open|=!std::binary_search(sorted.begin(),sorted.end(),std::make_pair(b,a)) && std::min(y_of(a),y_of(b))<base-4;
-    if(open) {
-        ++open_model_meshes;
+    if(open || backed) {
+        if(open) ++open_model_meshes;
+        if(backed) ++model_backs_meshes;
+        double low[3]={32767,32767,32767},high[3]={-32768,-32768,-32768};
+        for(unsigned i=0;i<count;++i) {
+            double p[3];position(i,p);
+            for(int k=0;k<3;++k) {low[k]=std::min(low[k],p[k]);high[k]=std::max(high[k],p[k]);}
+        }
         for(const auto& face:faces) {
             // With y down, (v1-v0) x (v2-v0) of a front face points into the
             // model: the center lies on the side its back faces.
@@ -2764,7 +2804,23 @@ const std::vector<uint32_t>& open_model_faces_of(uint32_t mesh,uint32_t vertices
                 const double dot=face.normal[0]*other.normal[0]+face.normal[1]*other.normal[1]+face.normal[2]*other.normal[2];
                 twin|=&other!=&face && dot<-0.99 && std::abs(face.d+other.d)<8.0;
             }
-            if(inside>1.0 && !face.translucent && !twin) m.faces.push_back(face.record);
+            if(face.translucent || twin) continue;
+            if(open && inside>1.0) {m.faces.push_back(face.record);continue;}
+            // D17CH: a listed model's face that lies on the model's outer
+            // box, in a side wall (not its top or base), with its front
+            // turned inward, is the only face of that side: its back is the
+            // model's outside.
+            if(!backed || inside>-1.0) continue;
+            int axis=-1;
+            for(int k=0;k<3;k+=2) if(std::abs(face.normal[k])>0.999) axis=k;
+            if(axis<0) continue;
+            bool hull=high[axis]>low[axis];
+            double first[3];position(face.idx[0],first);
+            for(unsigned j=0;j<face.n && hull;++j) {
+                double q[3];position(face.idx[j],q);
+                hull=q[axis]==first[axis] && (q[axis]==low[axis] || q[axis]==high[axis]);
+            }
+            if(hull) {m.faces.push_back(face.record);++model_backs_faces;}
         }
         std::sort(m.faces.begin(),m.faces.end());
         open_model_faces+=m.faces.size();
@@ -3558,6 +3614,7 @@ void object(CPUState* cpu) {
     f.verts.resize(count);
     // D17AC: the payphone shape at the verified static-prop loop.
     const bool phone=!actor && !viewmodel && cpu->gpr[31]==0x80032288 && phone_mesh(vertices,count);
+    const bool desk=!actor && !viewmodel && !body && count==12 && model_backs_on() && backless_model(count,corner_sum(vertices,count));
     bool any=viewmodel || body;
     // D17BF8A: the mesh topology's signature (vertex positions here, the
     // list's headers and corner words below).
@@ -3602,7 +3659,7 @@ void object(CPUState* cpu) {
     f.far=f.scene;for(const auto& v:f.verts) f.far&=v.sz>=far_z;
     trace_vertices(f);
     // As in world(): only a downgraded scene mesh leaves native packets.
-    if(f.scene && !body && !forced) scene_depth_begin(f,!actor,phone); else scene_depth_flush();
+    if(f.scene && !body && !forced) scene_depth_begin(f,!actor,phone,desk); else scene_depth_flush();
     if(!any && !forced) {trace_record(f,"native_mesh",0);if(!f.trace) return;}
     struct Taken {uint32_t record,type;};
     std::vector<Group> groups;std::vector<Taken> taken;
@@ -3651,7 +3708,7 @@ void object(CPUState* cpu) {
         if(!f.sky && !viewmodel) frame_after_missed+=(uint32_t)taken.size()*0x34;
         if(tv || costume) return;   // D53: never leave TV faces to the original routine (D18E: nor the costume's)
         forced=false;f.scene=false;++unified_downgrades;trace_record(f,"unified_downgrade",0);
-        if(!body) scene_depth_begin(f,!actor,phone);
+        if(!body) scene_depth_begin(f,!actor,phone,desk);
         if(!any) return;
         continue;
     }
@@ -3770,6 +3827,7 @@ void object(CPUState* cpu) {
         }
         p.command=(textured?0x34000000u:0x30000000u)|((bits&0x10)<<21)|command_bits;
         if(!f.base.empty()) {p.base=true;for(unsigned j=0;j<p.count;++j) p.base=p.base && f.base[p.idx[j]];}
+        if(desk && desk_contact_on()) {p.desk_contact=true;p.bias-=desk_slot_lead;}
         p.phone_back=phone && type==0x2c && word==0x06020400u &&
             !(p.command&0x02000000u);
         // D17AH diagnostic: keep each sky face's native AVSZ ordering key.
@@ -4428,7 +4486,7 @@ const char* near_clip_debug_json() {
             (unsigned long long)s.triangles,(unsigned long long)s.budget_hits,(unsigned long long)s.skipped);
     };
     char w[256],o[256];part(world_stats,w,sizeof w);part(object_stats,o,sizeof o);
-    std::snprintf(buffer,sizeof buffer,"{\"biomask_draws\":%llu,\"biomask_triangles\":%llu,\"enabled\":%s,\"world\":%s,\"object\":%s,\"refused\":%llu,\"copy_overflows\":%llu,\"duke_skips\":%llu,\"fades_skipped\":%llu,\"fade_tests\":%llu,\"zsf3\":%d,\"arena_size\":%u,\"frame_used_peak\":%u,\"host_bytes_peak\":%u,\"packet_skips\":%llu,\"mesh_fallbacks\":%llu,\"whole_polygons\":%llu,\"subdivided_kept\":%llu,\"viewmodel\":{\"meshes\":%llu,\"packets\":%llu,\"discards\":%llu},\"scene_depth\":{\"meshes\":%llu,\"packets\":%llu,\"ambiguous\":%llu,\"wraps\":%llu,\"polygons\":%llu,\"unmatched\":%llu,\"breaks\":%llu},\"measure\":{\"frames\":%llu,\"demand_peak\":%u,\"demand_avg\":%llu,\"frames_over_budget\":%llu,\"emits_peak\":%llu,\"hook_us_peak\":%llu,\"hook_us_avg\":%llu,\"kind_peak\":[%u,%u,%u,%u,%u],\"kind_avg\":[%llu,%llu,%llu,%llu,%llu],\"unified\":%s,\"unified_downgrades\":%llu,\"fallbacks\":[%llu,%llu,%llu],\"near_fallbacks\":%llu},\"water\":{\"seen\":%llu,\"taken\":%llu,\"guard\":%llu,\"grid\":%llu,\"near_cleared\":%llu,\"near_dropped\":%llu,\"budget_native\":%llu},\"coplanar\":{\"hits\":%llu,\"builds\":%llu,\"checked\":%llu,\"mismatch\":%llu,\"prune_checked\":%llu,\"prune_mismatch\":%llu,\"prune_fallbacks\":%llu,\"obj\":[%llu,%llu,%llu,%llu,%llu]},\"models\":{\"seen\":%llu,\"taken\":%llu,\"mismatch\":%llu,\"near_cleared\":%llu,\"faces\":%llu,\"faces_taken\":%llu,\"faces_native\":%llu,\"faces_dropped\":%llu,\"faces_budget\":%llu,\"flat\":%llu,\"faces_decal\":%llu,\"room_lifts\":%llu,\"sides_cleared\":%llu,\"flags_lifted\":%llu,\"backface\":%llu,\"refined\":%llu,\"refine_skipped\":%llu,\"refine_max\":%.3f,\"refine_last\":[%.2f,%.2f,%.2f,%.0f,%.0f,%.0f]},\"open_models\":{\"builds\":%llu,\"open\":%llu,\"faces\":%llu,\"drawn\":%llu},\"folded_quads\":%llu,\"viewmodel_folded\":%llu,\"game_view_drops\":%llu,\"security_tv_fallbacks\":%llu,\"exact_origin\":[%llu,%llu]}",
+    std::snprintf(buffer,sizeof buffer,"{\"biomask_draws\":%llu,\"biomask_triangles\":%llu,\"enabled\":%s,\"world\":%s,\"object\":%s,\"refused\":%llu,\"copy_overflows\":%llu,\"duke_skips\":%llu,\"fades_skipped\":%llu,\"fade_tests\":%llu,\"zsf3\":%d,\"arena_size\":%u,\"frame_used_peak\":%u,\"host_bytes_peak\":%u,\"packet_skips\":%llu,\"mesh_fallbacks\":%llu,\"whole_polygons\":%llu,\"subdivided_kept\":%llu,\"viewmodel\":{\"meshes\":%llu,\"packets\":%llu,\"discards\":%llu},\"scene_depth\":{\"meshes\":%llu,\"packets\":%llu,\"ambiguous\":%llu,\"wraps\":%llu,\"polygons\":%llu,\"unmatched\":%llu,\"breaks\":%llu},\"measure\":{\"frames\":%llu,\"demand_peak\":%u,\"demand_avg\":%llu,\"frames_over_budget\":%llu,\"emits_peak\":%llu,\"hook_us_peak\":%llu,\"hook_us_avg\":%llu,\"kind_peak\":[%u,%u,%u,%u,%u],\"kind_avg\":[%llu,%llu,%llu,%llu,%llu],\"unified\":%s,\"unified_downgrades\":%llu,\"fallbacks\":[%llu,%llu,%llu],\"near_fallbacks\":%llu},\"water\":{\"seen\":%llu,\"taken\":%llu,\"guard\":%llu,\"grid\":%llu,\"near_cleared\":%llu,\"near_dropped\":%llu,\"budget_native\":%llu},\"coplanar\":{\"hits\":%llu,\"builds\":%llu,\"checked\":%llu,\"mismatch\":%llu,\"prune_checked\":%llu,\"prune_mismatch\":%llu,\"prune_fallbacks\":%llu,\"obj\":[%llu,%llu,%llu,%llu,%llu]},\"models\":{\"seen\":%llu,\"taken\":%llu,\"mismatch\":%llu,\"near_cleared\":%llu,\"faces\":%llu,\"faces_taken\":%llu,\"faces_native\":%llu,\"faces_dropped\":%llu,\"faces_budget\":%llu,\"flat\":%llu,\"faces_decal\":%llu,\"room_lifts\":%llu,\"sides_cleared\":%llu,\"flags_lifted\":%llu,\"backface\":%llu,\"refined\":%llu,\"refine_skipped\":%llu,\"refine_max\":%.3f,\"refine_last\":[%.2f,%.2f,%.2f,%.0f,%.0f,%.0f]},\"open_models\":{\"builds\":%llu,\"open\":%llu,\"faces\":%llu,\"drawn\":%llu,\"backs\":[%llu,%llu]},\"folded_quads\":%llu,\"viewmodel_folded\":%llu,\"game_view_drops\":%llu,\"security_tv_fallbacks\":%llu,\"exact_origin\":[%llu,%llu]}",
         (unsigned long long)mask_draws,(unsigned long long)mask_triangles,enabled()?"true":"false",w,o,(unsigned long long)refused,(unsigned long long)copy_overflows,(unsigned long long)duke_skips,(unsigned long long)fades_skipped,(unsigned long long)fade_tests,(int)last_zsf3,arena_size,frame_used_peak,host_bytes_peak,(unsigned long long)packet_skips,(unsigned long long)mesh_fallbacks,(unsigned long long)subdivision_whole,(unsigned long long)subdivision_kept,(unsigned long long)viewmodel_meshes,(unsigned long long)viewmodel_packets,(unsigned long long)viewmodel_discards,(unsigned long long)scene_depth_meshes,(unsigned long long)scene_depth_packets,(unsigned long long)scene_depth_ambiguous,(unsigned long long)scene_depth_wraps,(unsigned long long)scene_depth_polygons,(unsigned long long)scene_depth_unmatched,(unsigned long long)scene_depth_breaks,
         (unsigned long long)demand_frames,demand_peak,(unsigned long long)(demand_frames?demand_total/demand_frames:0),(unsigned long long)demand_over,(unsigned long long)emits_peak,(unsigned long long)hook_us_peak,(unsigned long long)(hook_frames?hook_us_total/hook_frames:0),
         kind_peak[0],kind_peak[1],kind_peak[2],kind_peak[3],kind_peak[4],
@@ -4441,7 +4499,7 @@ const char* near_clip_debug_json() {
         (unsigned long long)coplanar_hits,(unsigned long long)coplanar_builds,(unsigned long long)coplanar_checked,(unsigned long long)coplanar_mismatch,(unsigned long long)coplanar_prune_checked,(unsigned long long)coplanar_prune_mismatch,(unsigned long long)coplanar_prune_fallbacks,(unsigned long long)coplanar_obj_meshes,(unsigned long long)coplanar_obj_faces,(unsigned long long)coplanar_obj_tested,(unsigned long long)coplanar_obj_found,(unsigned long long)coplanar_obj_max,
         (unsigned long long)model_seen,(unsigned long long)model_taken,(unsigned long long)model_mismatch,(unsigned long long)model_near_cleared,(unsigned long long)model_faces,
         (unsigned long long)model_faces_taken,(unsigned long long)model_faces_native,(unsigned long long)model_faces_dropped,(unsigned long long)model_faces_budget,(unsigned long long)model_flat,(unsigned long long)model_faces_decal,(unsigned long long)object_room_lifts,(unsigned long long)model_sides_cleared,(unsigned long long)model_flags_lifted,(unsigned long long)model_backface,(unsigned long long)model_refined,(unsigned long long)model_refine_skipped,model_refine_max,model_refine_last[0],model_refine_last[1],model_refine_last[2],model_refine_last[3],model_refine_last[4],model_refine_last[5],
-        (unsigned long long)open_model_builds,(unsigned long long)open_model_meshes,(unsigned long long)open_model_faces,(unsigned long long)open_model_drawn,(unsigned long long)folded_quads,(unsigned long long)viewmodel_folded,(unsigned long long)game_view_drops,(unsigned long long)security_tv_fallbacks,
+        (unsigned long long)open_model_builds,(unsigned long long)open_model_meshes,(unsigned long long)open_model_faces,(unsigned long long)open_model_drawn,(unsigned long long)model_backs_meshes,(unsigned long long)model_backs_faces,(unsigned long long)folded_quads,(unsigned long long)viewmodel_folded,(unsigned long long)game_view_drops,(unsigned long long)security_tv_fallbacks,
         (unsigned long long)exact_origin_used,(unsigned long long)exact_origin_far);
     // D17BF8A: the mesh topology cache.
     if(const size_t len=std::strlen(buffer);len>1 && buffer[len-1]=='}')

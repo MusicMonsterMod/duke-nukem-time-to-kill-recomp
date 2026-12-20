@@ -464,6 +464,40 @@ keeps the original vibration only.
 Acceptance: the user feels the original events on their pad; Modernized
 additions judged with the user; keyboard-only play and Vanilla unchanged.
 
+### D09D - Gamepad feel review: turning smoothness and run
+
+**Status: Todo (backlog, not started; added 2026-12-20). Dependencies: D09.**
+
+Playing with the gamepad feels off compared with the mouse. Two reported
+symptoms:
+
+- Turning with the right stick looks like a low frame rate, even when the
+  game is running at full rate.
+- Running by holding the stick far over is very hard to keep up, and Duke
+  is nearly always running anyway. Either a click of L3 toggles run (held
+  until clicked again or the stick returns to rest), or L2 (the back trigger)
+  runs.
+
+Scope:
+
+- Measure first. Check whether the turn really steps (camera yaw per
+  displayed frame at 180 Hz and 60 Hz, stick sampled per frame or per game
+  tic, any quantization or smoothing in the stick path) or only reads as
+  steppy because of its response curve and acceleration. Separate a
+  presentation fault from a feel choice.
+- Research how AAA first- and third-person games set up a pad, with sources:
+  stick dead zones (radial, inner and outer), response curves, turn
+  acceleration and ramp-up, aim assist slowdown (and whether it fits here),
+  sprint on L3 (toggle or hold) or a trigger, and the default layouts of
+  well-known shooters and action games. Aim for a scheme most players feel
+  at home with.
+- Propose a default scheme and its settings (a run toggle, the turn curve,
+  options a player can change) for the user to choose, then implement the
+  chosen one in Modernized. Vanilla keeps the original pad. Prompts, KEY
+  BINDINGS (D19AG) and the manual follow the change.
+- An artifact presents the research and the proposal: what the games do,
+  the measurements, the options side by side.
+
 ### D10 — Third-person camera polish
 
 **Done - user accepted 2026-09-29.** Distance

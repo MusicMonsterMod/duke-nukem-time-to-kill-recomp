@@ -1,3 +1,16 @@
+## 2026-12-20 - D17CH: OBEY OR DIE desk (Done, user-accepted)
+
+- [D17CH](../jobs/graphics.md#d17ch---obey-or-die-desk-back-see-through-room-12)
+  closed. The counter desk prop (type 196, model 471; on TIME TO KILL, OBEY
+  OR DIE, PIG FACTORY and Modern 4) had no face on its clerk side. Its
+  recessed panel now also draws its back side (`near_clip.cpp`,
+  `DNTTK_MODEL_BACKS=0` off). OBEY OR DIE's copies take TIME TO KILL's
+  textured tile through the D61B look pack (`build_ttk_look.py`, level 5).
+  The desk's faces get a 32-unit contact allowance and two slots of painter
+  lead against the wall they nearly touch (`DNTTK_DESK_CONTACT=0` off); the
+  user's flicker report is gone on the real display, though the lab never
+  reproduced it. [Note 665](665-d17ch-desk-back.md).
+
 ## 2026-12-20 - D22J: boss encounters (Done, user-accepted)
 
 - [D22J](../jobs/campaign-performance.md#d22j---boss-encounters) closed: all

@@ -128,6 +128,30 @@ FIXES = {
              place=(537, 132), clut=(880, 1), uvs={i: [(138, 162), (138, 189), (128, 160), (128, 191)] for i in (3, 4, 5)},
              uv0=(128, 160)),
     ],
+    5: [
+        # D17CH: the counter desk (type 196, model 471; rooms 8, 12, 13). On
+        # OBEY OR DIE its body (faces 6-17: the sides, top and recessed panel)
+        # is a plain near-black tile (page 0x3a u c0-cf v 90-9f, CLUT 0x17b8).
+        # TIME TO KILL ships the same model with a textured gray tile (page
+        # 0x28 u a0-af v 70-7f, CLUT 0x0339) that the room's light colors;
+        # the body takes that tile, with its own UVs (the same corners, faces
+        # in another order). The red strips keep the level's own texture.
+        dict(model=471, verts=12, faces=list(range(6, 18)), total=18, donor=(0, 552, 112, 4, 16, 912, 12),
+             place=(714, 8), clut=(816, 44), uv0=(160, 112), uvs=dict(zip(range(6, 18), [
+                 [(175, 114), (160, 112), (160, 127), (160, 127)],   # 8 7 2
+                 [(175, 127), (160, 112), (175, 112), (175, 112)],   # 2 5 7
+                 [(160, 127), (175, 126), (175, 127), (175, 127)],   # 11 9 10
+                 [(160, 127), (175, 114), (175, 126), (175, 126)],   # 11 3 9
+                 [(160, 127), (160, 112), (175, 114), (175, 114)],   # 11 5 3
+                 [(175, 114), (160, 127), (175, 126), (175, 126)],   # 8 2 0
+                 [(175, 112), (160, 127), (160, 112), (160, 112)],   # 6 5 7
+                 [(160, 127), (175, 112), (175, 127), (175, 127)],   # 5 6 4
+                 [(175, 114), (160, 112), (175, 112), (175, 112)],   # 3 5 4
+                 [(175, 114), (175, 112), (160, 112), (160, 112)],   # 8 6 7
+                 [(175, 126), (160, 127), (175, 127), (175, 127)],   # 0 2 1
+                 [(160, 112), (175, 127), (160, 127), (160, 127)],   # 5 2 11
+             ]))),
+    ],
     14: grenade((552, 32), (608, 32)),
     30: grenade((776, 32), (800, 32)),
     13: grenade((812, 76), (912, 32)) + [

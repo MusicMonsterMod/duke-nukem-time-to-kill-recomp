@@ -50,6 +50,7 @@
 #include "window_rays.h"   // D57X (club_lights.inc: the nave rule)
 #include "sky_borrow.h"
 #include "exit_tunnel.h"   // D45A
+#include "hog_forecourt.h"   // D45B
 #include "vista_camera.h"
 #include "game_menu.h"   // D20L: vista_hold
 #include "duke_flicker.h"
@@ -1370,6 +1371,7 @@ static bool crystal_holder_usable(CPUState* cpu,uint32_t handler,uint32_t object
 #include "jewel_colours.inc"
 #include "spawn.inc"
 #include "exit_tunnel.inc"   // D45A
+#include "hog_forecourt.inc"   // D45B
 #include "crystal_slots.inc" // D08A43
 #include "crystal_order.inc" // D22H7
 #include "opened_lock.inc" // D08A56
@@ -1833,6 +1835,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             cheats_update(cpu);
             spawn_update(cpu);
             exit_tunnel_lanterns(cpu); // D45A
+            hog_forecourt_props(cpu); // D45B
             unwedge_update(cpu); // D08Z14
             crystal_slots_update(cpu); // D08A43
             crystal_order_update(cpu); // D22H7

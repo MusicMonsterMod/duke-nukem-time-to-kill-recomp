@@ -1,3 +1,19 @@
+## 2026-12-21 - D45B: HOG HEAVEN ends at a court (Done, user-accepted)
+
+- [D45B](../jobs/campaign-performance.md#d45b---hog-heavens-ending-area-remaster-the-bare-corridor):
+  HOG HEAVEN's exit corridor ended on a landing hung over black, under an
+  open porch ring. Modernized, Polymorph: a court built round the landing
+  from the level's own town-court and bath pieces (6 world pieces, 329 faces
+  on the grid, laid out by `tools/local/build_hog_forecourt.py`), with the
+  gold-door doorway and emblem on the corridor's axis, a coffered recess in
+  the porch ceiling, the corridor painted toward daylight and a daylight
+  lamp; the gold doors (closed static leaves, no controller), emblem and
+  cypresses placed by CreateObject, and the same closed doors behind Duke at
+  LET THE GAMES BEGIN's start (the user's option C with both additions).
+  Exit trigger and collision unchanged. `DNTTK_HOG_FORECOURT=0` keeps the
+  original. Lab: traces, shots, savestate loads (no doubled props), Vanilla
+  unchanged. User accepted. [Note 669](669-d45b-hog-heaven-forecourt.md).
+
 ## 2026-12-21 - D45A: MINER 69ER exit tunnel (Done, user-accepted)
 
 - [D45A](../jobs/campaign-performance.md#d45a---miner-69er-exit-tunnel-that-leads-somewhere):

@@ -4,6 +4,7 @@
 -54592 -2573 -35456  0.89 0.92 1.00  4143  0.60  steady  # scan room 18
 -54613 -2573 -25190  0.89 0.92 1.00  4124  0.60  steady  # scan room 18
 -25572 -1331 -11453  1.00 0.97 0.80  6000  0.60  steady  # scan room 39
+-114688 -1536 -25600  1.00 0.97 0.80  7000  0.60  steady  # D45B daylight over the forecourt round room 43's landing (as room 39's)
 -27636 461 -60287  1.00 0.47 0.19  2999  0.60  steady  # scan room 14
 -50185 2253 -56320  1.00 0.48 0.20  2843  0.60  steady  # scan room 24
 -33042 38 -60028  1.00 0.69 0.22  3697  1.00  candle  # sign type 446 room 1 animated prop 446 -33310 402 -59906

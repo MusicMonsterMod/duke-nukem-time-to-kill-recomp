@@ -215,8 +215,8 @@ room 22's lantern match.
 
 ### D45B - HOG HEAVEN's ending area: remaster the bare corridor
 
-**Status: Todo (backlog; filed 2026-12-13 from the D20L fifth playtest,
-rescoped 2026-12-15). Dependencies: D20L, D36Q; read the level geometry guide
+**Status: Done, user-accepted 2026-12-21 ([note 669](../documentation/669-d45b-hog-heaven-forecourt.md); filed 2026-12-13
+from the D20L fifth playtest, rescoped 2026-12-15). Dependencies: D20L, D36Q; read the level geometry guide
 (note 617) first.**
 
 Rescoped 2026-12-15: the level-end vista is not the problem; the ending area
@@ -239,6 +239,77 @@ deliberate and finished.
   only; Vanilla keeps the original area.
 - The level's ending is unchanged in kind and trigger (D36Q); check the
   level-end page (D20L) still frames well over the new area.
+
+**2026-12-21 - research and options (In progress).**
+
+- The way out: the gold doors (room 38), room 42 (a 3-cell corridor, x
+  -97280..-94208) and room 43 (flags 0x108, 377 faces, 4 pieces): 8 more
+  corridor cells (pieces 2, 3, x -105472..-97280) and an 8-cell landing
+  (pieces 0, 1): a raised path between two ledges with no walls and no
+  ground. Below the sky's hill band there is only black: the landing hangs
+  in a void. Corridor and landing paint is `0x232323` (the lamp bake lights
+  it).
+- The exit (call 3, an area exit) fires on entering room 43, 8 cells before
+  the opening: Duke never steps out. The whole walk from the doors, and the
+  frame the time slip holds, look at a small square of sky over black. The
+  level-end page frames the town courtyard spot and is not affected.
+- The next level, LET THE GAMES BEGIN, starts Duke in a corridor of exactly
+  the same size (2048 wide, 2432 high, room 0), 4.6 cells from its mouth,
+  facing it: two columns, the same raised path between relief ledges, a
+  cobbled court with a tiled portico, frieze and torches (room 1). Its
+  corridor paint rises toward the mouth (up to `0x788385`). Both levels use
+  the same sky (fill `000099`, clouds, hill band). HOG HEAVEN's landing is a
+  bare stub of that entrance.
+- Private options artifact: in-engine frames of both levels from the vista
+  camera at matched distances from each mouth; an in-engine paint prototype
+  (daylight spill along the corridor, room 42/43 vertex paint written in
+  RAM); mockups of A, a haze below the hills, and C, the next level's frame
+  composited into the opening. Options: A sunlit haze, B ground under the
+  landing, C the next level's forecourt (recommended: corridor spill, two
+  columns at the mouth, a cobbled court and portico on the landing's grid
+  from HOG HEAVEN's own Roman pieces), D a lookout with the arena across a
+  valley. Nothing built or changed in the game yet; which court pieces HOG
+  HEAVEN's texture set holds is still to check.
+
+**2026-12-21 - option chosen and scope (In progress).** The user chose
+option C, with two additions: the landing's ceiling, an open ring through
+which the sky shows, gets a closed porch ceiling as LET THE GAMES BEGIN's
+entrance has (coffered panel, frieze trim); and LET THE GAMES BEGIN's start
+corridor gets the gold doors behind Duke, so the two levels join from both
+ends. The doors are decoration only: no controller, no interaction. Found so
+far: LET THE GAMES BEGIN's columns are objects (types 108, 109; models 261,
+262), not loaded in HOG HEAVEN, so its own column model is needed; the gold
+doors (leaves type 492, frame 493; models 907, 908) are loaded in both
+levels (LET THE GAMES BEGIN room 39 uses them); vertex height bytes cannot
+place geometry above room 43's top, so the court's walls and portico roof
+need a height offset for the rebuilt piece. Paused before building.
+
+**2026-12-21 - built (Needs playtest).** Modernized builds the court from
+HOG HEAVEN's own pieces (`tools/local/build_hog_forecourt.py` lays out room
+39's column wall, niche arcade, cobbles and plinth, room 18's coffer, into
+`hog_forecourt_faces.inc`): 6 world pieces, 329 faces on the grid, in the
+caps block after the D45A marker (`hog_forecourt_build.inc`, from
+`find_shafts`). The far wall carries room 39's gold-door doorway on the
+corridor's axis; the court floor lies 1024 below the landing's foot so four
+wall rows fit under room 43's top (vertex heights cannot rise above the
+origin); risers close the landing's edges; the porch ceiling's hole becomes
+a coffered recess. Room 43's corridor pieces are drawn as copies painted
+toward daylight from the trigger to the mouth; a daylight lamp over the
+court (`level10.lights`). Props by CreateObject (`hog_forecourt.inc`), once
+per level start or load, only where absent: room 39's gold-door posts (492),
+lintel (493), closed leaves (491, the static leaf of room 7; no controller),
+emblem (379) and cypresses (951) in the court, and the same closed doors
+against LET THE GAMES BEGIN's corridor end wall behind Duke. Found: an
+object's yaw and pitch are at +0x1c/+0x1e with copies at +0x24/+0x26; its
+light byte +0x1b is set from its floor cell and stays 0 (black) off the
+room's grid, so props get room 39's values. Lab: build and prop traces,
+shots, savestate save/load keeps 10 and 5 props (0 made), switch off builds
+nothing, Vanilla has none, Duke enters room 43 the same with the forecourt on
+and off. Matched before/after shots in `research/before-after/D45B/`. Not
+yet seen on the real display.
+[Note 669](../documentation/669-d45b-hog-heaven-forecourt.md).
+
+**2026-12-21 - Done.** Played on the desktop. User accepted.
 
 ### D18 - FMV and audio presentation safeguards
 

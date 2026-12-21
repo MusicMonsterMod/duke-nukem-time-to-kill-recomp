@@ -24,6 +24,7 @@
 #include "teleport_pads.h"   // D36P
 #include "sky_borrow.h"
 #include "exit_tunnel.h"   // D45A
+#include "hog_forecourt.h"   // D45B
 #include "live_env.h"
 #include "near_clip.h"   // D17BW: the VRAM snapshot
 #include "ttk_register.h"
@@ -204,6 +205,7 @@ static bool build_exit_tunnel(const ExitTunnel& et,uint32_t table,uint32_t rooms
                            et.level,et.room,keep.size(),back.size(),et.extend_cells,lastcell.size()*et.extend_cells,nv,et.ramp_from,piece,src);
     return true;
 }
+#include "hog_forecourt_build.inc"   // D45B
 void find_shafts(uint32_t level,bool gaps,bool reshape,bool ceilings,bool tunnel) {
     const auto t0=std::chrono::steady_clock::now();
     shaft_rooms.clear();
@@ -796,6 +798,7 @@ void find_shafts(uint32_t level,bool gaps,bool reshape,bool ceilings,bool tunnel
     }
     // D45A: the exit tunnel, after every other builder.
     if(tunnel && build) if(const ExitTunnel* et=exit_tunnel_for(level)) build_exit_tunnel(*et,table,rooms,caps,block_end,trace);
+    if(tunnel && build && hog_forecourt_level(level)) build_hog_forecourt(table,rooms,caps,block_end,trace);   // D45B
     if(build) {
         psx_mod_write_word(roof_cap_block+4,(uint32_t)caps.size());
         for(size_t i=0;i<caps.size();++i) {psx_mod_write_word(roof_cap_block+8+8*(uint32_t)i,caps[i].first);psx_mod_write_word(roof_cap_block+12+8*(uint32_t)i,caps[i].second);}
@@ -1261,7 +1264,7 @@ void hook(CPUState* cpu,uint32_t address) {
         for(uint32_t l:cap_levels) caps_only|=l==level && input_modernized() && roof_cap_block;
         for(uint32_t l:reshape_levels) reshape|=l==level && input_modernized() && roof_cap_block && !reshape_off();
         const bool ceilings=ceiling_level(level) && input_modernized() && roof_cap_block;   // D18E
-        const bool tunnel=exit_tunnel_for(level) && exit_tunnel_on() && input_modernized() && roof_cap_block;   // D45A
+        const bool tunnel=((exit_tunnel_for(level) && exit_tunnel_on()) || hog_forecourt_level(level)) && input_modernized() && roof_cap_block;   // D45A, D45B
         if(painted || caps_only || reshape || ceilings || tunnel) {
             const uint32_t loads=psx_mod_savestate_loads();
             if(level!=shaft_level || loads!=shaft_loads) {shaft_level=level;shaft_loads=loads;find_shafts(level,painted || caps_only,reshape,ceilings,tunnel);}

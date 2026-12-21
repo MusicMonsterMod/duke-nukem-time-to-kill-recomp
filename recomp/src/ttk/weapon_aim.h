@@ -23,6 +23,9 @@ bool vista_segment_query(CPUState* cpu,const double* from,const double* to,doubl
 // D10F1: the same query for the camera lens, passing over one actor (0: Duke)
 // and naming the actor it stops at (kind 2).
 bool camera_segment_query(CPUState* cpu,const double* from,const double* to,double* hit,int& kind,uint32_t ignore,uint32_t* actor);
+// D74: a round's own sweep query (shooter passed over, hit-test word, room
+// seed), naming the object it stops at (kind 2).
+bool round_segment_query(CPUState* cpu,const double* from,const double* to,double* hit,int& kind,uint32_t ignore,uint32_t test,int seed,uint32_t* actor);
 }
 extern "C" int ttk_aim_reticle();
 extern "C" int ttk_aim_crosshair_enabled(void);

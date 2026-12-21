@@ -1,6 +1,6 @@
 # Time to Kill jobs - Weapons and combat
 
-Job descriptions and work logs for D38, D39, D44, D44D, D49, D49J, D51, D63, D63A and D63B. Status and
+Job descriptions and work logs for D38, D39, D44, D44D, D49, D49J, D51, D63, D63A, D63B and D74. Status and
 dependencies are on [the job board](../MODERNIZATION_JOBS.md); the dated
 session log is in the `log-YYYY-MM.md` files beside this one. Moved verbatim
 from the board on 2026-11-10 (D58), one section per job in ID order.
@@ -1391,3 +1391,113 @@ equipment and upper track rows; player files hash-checked unchanged):
   gave a Pipe Bomb there), so its rise is built but unobserved.
 
 Closed out, 2026-12-10: User accepted. Done.
+
+### D74 - Belfry bells toll when shot
+
+**Status: Done, user-accepted 2026-12-21 ([note 667](../documentation/667-d74-belfry-bells.md)).** Selected 2026-12-20. Make
+HOLY TERROR's bronze bells toll when Duke shoots them, with the supplied bell
+sample (`research/idoberg-creepy-bell-fx-246592.mp3`, local) tidied to sit in
+the game. Each weapon gets a rule: rounds and thrown blades toll, the energy
+weapon and laser gatling make no sound, and rapid fire (gatling, held Desert
+Eagle) must not retrigger the sample over and over. Modernized only; Vanilla
+unchanged. Acceptance: the user's choices on the safeguard design, a private
+slot 12 check of every weapon class against a bell, audio mix and load/pause
+boundaries, Vanilla isolation and the user's listening playtest.
+
+Work log:
+
+- 2026-12-20, research. The game's only bells are in level 8: three in room
+  59 (the belfry hall of UI slot 12) and one in room 42. Each bell is two
+  objects: the bell with its wooden headstock (type 148, a 46-vertex model
+  about 2040 units across) and the clapper inside it (type 486, 24
+  vertices). Neither has the pass-through type flag 0x10. Measured on a
+  private copy of UI slot 12 (lab `recomp/analysis/bells/`, local): the
+  segment query `0x8006d980` that rounds use returned the bell objects for
+  Desert Eagle lines at two bells and at a headstock; a line just under the
+  lip missed and met the wall. Bells have damage class 0 and health 1 and
+  stay in place when shot. Hook point from the code trace: the object hit
+  handler (`0x8006fd10`, impact sound `0x8006f2c4` by projectile kind);
+  blasts and flames reach props through `0x800a9bf8` and `0x800a9ee0`. Kinds
+  (from the type table `0x800c4bc0`): Desert Eagle 0, shotgun 1, buffalo
+  rifle 6, gatling 7, knife 16, axe 17, crossbow 18, energy weapon 15, laser
+  gatling 27, freezer 13, flames 14/26. Today kinds 0, 6 and 7 play the
+  ricochet `0x6007`/`0x6008` on one hit in four; blades thunk with `0x1001`.
+- The sample: 3.5 s stereo with anti-correlated channels (a mono fold loses
+  about 5 dB), the ring cut at about -23 dB, peak -10.7 dBFS. A tidied mono
+  toll (right channel, the bell's partials continued with a matched noise
+  layer to a natural fade, 55 Hz high-pass, -1 dBFS, 6.4 s) is in the
+  artifact. Research on other games and audio middleware (RE4, Hitman, Sniper
+  Elite, Counter-Strike, Sea of Thieves, Minecraft; Unreal concurrency, FMOD,
+  Wwise, Source impact thresholds) supports one ringing state per bell with
+  a restrike gate and a ping layer. The recommended design and the four
+  simpler alternatives are playable in the artifact's bell lab. Proposed
+  audio path: the host mixer with distance falloff and the effects volume as
+  for the D38 piano, plus a pan from the listener angle.
+- Open choices for the user: gatling behavior (ring state or pings only),
+  blasts by radius, a small swing on heavy strikes, enemies hearing the bell,
+  and the toll's credit. The toll follows the night-vision and Bio Mask cue
+  precedent: the finished edited WAV is tracked in `recomp/assets/audio/`
+  and embedded by the build (credited in its README, with a processing
+  script that recreates it from the local source), so a clone built with
+  its owner's disc has the bell.
+- 2026-12-20, decision: the user confirmed the toll ships as a tracked,
+  edited WAV with a credit in `recomp/assets/audio/README.md` (source sound
+  by idoberg on Pixabay, link and license check date), as for the other
+  Pixabay cues.
+- 2026-12-20, decision: the user chose mode E (one ring state per bell,
+  0.7 s restrike gate, energy with a ceiling, two toll voices with a 0.3 s
+  fade-out) for rapid fire, with the ping layer slightly quieter than the
+  first draft (2.5 dB in the artifact's lab; the final level set by ear in
+  the game). Still open: blasts by radius, a swing on heavy strikes,
+  enemies hearing the bell.
+- 2026-12-20, swing feasibility (not yet proven). Objects are drawn by the
+  loop at `0x800a2860`, which passes each draw record to `0x800a2690`: model
+  at record `+0x2c`, a rotation and translation matrix at `+0xc`, placed by
+  `0x8002e02c`. A draw-time hook for the bell model can multiply a swing
+  into that matrix about the headstock pivot (the clapper on its own lag);
+  Polymorph takes the game's projection, so it follows. A blind probe on a
+  private run (heading changed on the object, and writes to records holding
+  the bell's position) showed no usable result: the matrix is not stored on
+  the object. Proof shot first when the job is built.
+- 2026-12-20, decisions complete: explosions near a bell do not toll; an
+  RPG rocket (kinds 8 and 28) that hits the bell directly tolls at full
+  strength through the object-hit path. Pipe bombs, holy hand grenades and
+  dynamite stay silent. The swing is wanted and is built first, proven
+  with before/after shots. No enemy reaction. Ready to implement.
+- 2026-12-20, belfry motif: the user asked for the three room 59 bells to
+  be tuned to the opening interval of Lee Jackson's "Grabbag" (up a minor
+  third, then a whole step), from the user's own playing; the theme's MIDI
+  is not used. The toll's strike tone is F (about 174 Hz). Candidates: D F G
+  (-3, 0, +2 semitones, recommended) or C D# F (-5, -2, 0), each bell the
+  toll resampled; the room 42 bell keeps F. Both are playable in the
+  artifact. The composer's credit and copyright notices and the Gearbox
+  notice (wording from the theme's license file) are added to `README.md`
+  and `recomp/assets/audio/README.md` for the piano and this motif.
+- 2026-12-20, decision: the user chose C D# F for the three room 59 bells
+  (-5, -2 and 0 semitones from the toll's F, the toll resampled per bell;
+  F# A B was also auditioned), to be confirmed by ear in the game. The
+  motif plays in the order a player meets the bells; the room 42 bell keeps
+  F. Every design choice is made; implementation starts with the swing.
+- 2026-12-21, built (Modernized only): `belfry_bells.cpp` finds the bells
+  and clappers by their models, asks the game's own segment query again at
+  each round sweep near a bell (`round_segment_query`), applies the weapon
+  table (headstock-first lines knock on wood, one strike a shotgun blast)
+  and swings each bell about its headstock axle in the draw's copy of its
+  matrix, the clapper trailing; the pose reaches the redraw workers in the
+  render state. `bell_audio.cpp` holds the ring state (1.5 s energy, 0.7 s
+  restrike gate, two tolls a bell with a 0.3 s choke, pings at 0.75 and
+  four a bell), the C D# F resampling, distance and pan, the effects
+  slider, pause hold and 150 ms load fade. The toll is
+  `recomp/assets/audio/bell-toll.wav` from the tracked
+  `prepare_bell_audio.py` (deterministic), credited in both READMEs.
+  Offscreen on a private slot 12 copy: Desert Eagle, shotgun, Gatling (15
+  rounds, 3 tolls), knife, axe, buffalo rifle, crossbow and a direct RPG
+  hit each strike with their strength; the Laser Gatling stays silent and
+  the energy weapon never enters the sweep; pitches -5, -2, 0 along the
+  row; a smooth swing at the auto frame rate; Vanilla inactive. Native
+  `ttk-audio-test` covers the ring state. Needs the user's listening test
+  (level, pings, pitches, swing size).
+
+**Closeout (2026-12-21, Done).** The user played the bells in game and
+accepted the toll level, the pings, the C D# F pitches and the swing as built.
+No tuning change. User accepted.

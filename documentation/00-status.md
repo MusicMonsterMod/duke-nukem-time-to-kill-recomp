@@ -1,3 +1,14 @@
+## 2026-12-21 - D74: belfry bells (Done, user-accepted)
+
+- Closed out: the user accepted the toll level, pings, C D# F pitches and
+  swing in game as built, with no tuning change.
+
+- HOLY TERROR's bells toll when shot (Modernized): weapon table by
+  projectile kind, ring state per bell (Gatling bursts swell, never
+  retrigger), synthesized pings, C D# F along the belfry row, a swing on the
+  headstock with the clapper trailing. Every weapon verified offscreen on a
+  private slot 12 copy. [Note 667](667-d74-belfry-bells.md).
+
 ## 2026-12-20 - D45: MINER 69ER drill pit (Done, user-accepted)
 
 - Closed out: the user accepted the whole job on the real display. Second

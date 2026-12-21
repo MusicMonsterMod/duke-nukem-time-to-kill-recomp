@@ -28,6 +28,7 @@
 #include "menu_latency.h"
 #include "pc_input.h"
 #include "modern_controls.h"
+#include "belfry_bells.h"   // D74
 #include "weapon_aim.h"
 #include "near_clip.h"
 #include "security_monitor.h"
@@ -3992,7 +3993,7 @@ TTK_REGISTER(register_ttk_frame_replay, TTK_RANK_FRAME_REPLAY) {
     psx_mod_register_function_entry_plugin("ttk.frame.replay.profile",0x8001ca4cu,ttk::quality_actor_end);
     // D49E: after the transform's record/substitute step, so the bolt's drawn
     // streak is changed in this draw's own copy only.
-    psx_mod_register_function_entry_plugin("ttk.frame.replay.xf",0x800292a0u,[](CPUState* cpu,uint32_t fn){ttk::thrown_pose(cpu);ttk::transform_load(cpu,fn);ttk::bolt_at_barrel(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.frame.replay.xf",0x800292a0u,[](CPUState* cpu,uint32_t fn){ttk::thrown_pose(cpu);ttk::bell_pose(cpu);ttk::transform_load(cpu,fn);ttk::bolt_at_barrel(cpu);});
     psx_mod_register_function_entry_plugin("ttk.frame.replay",0x8001fba0u,ttk::composition_end);
     psx_mod_register_function_entry_plugin("ttk.frame.replay",ttk::flip,ttk::redraw_only_flip);
 }

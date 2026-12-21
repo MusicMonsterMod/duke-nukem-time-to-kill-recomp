@@ -46,6 +46,7 @@
 #define TTK_RANK_HIDDEN_LEVEL_LOOK  19   /* hidden_level_look.cpp */
 #define TTK_RANK_AUTOMAP            20   /* automap.cpp (D70) */
 #define TTK_RANK_CHALLENGE_ERA      21   /* challenge_era.cpp (D18E) */
+#define TTK_RANK_BELFRY_BELLS       22   /* belfry_bells.cpp (D74) */
 
 #if defined(__GNUC__) || defined(__clang__)
 /* Priorities 0-100 are the implementation's. */

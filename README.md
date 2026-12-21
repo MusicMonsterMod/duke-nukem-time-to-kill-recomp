@@ -182,7 +182,19 @@ extracted art is distributed.
   [UI art inventory](recomp/assets/ui/README.md).
 - **Custom Bio Mask first-person mesh** by MusicMonsterMod.
 - **Piano interpolation of "Grabbag" by Lee Jackson**, performed by
-  MusicMonsterMod, for the playable saloon piano.
+  MusicMonsterMod by ear, for the playable saloon piano. A
+  free, non-commercial fan work; the composer's notices:
+
+  > Grabbag (Duke Nukem Theme) - composed by Lee Jackson
+  > Copyright ©1995 Lee Jackson. All rights reserved.
+  >
+  > Duke Nukem is © 1999-2011 Gearbox Software, LLC. All rights reserved.
+  > Duke Nukem, the Duke Nukem nuclear symbol, Duke Nukem Forever, Gearbox
+  > Software and the Gearbox logo are registered trademarks of Gearbox
+  > Software, LLC in the U.S. and/or other countries and used here under
+  > license.
+- **Belfry bell audio**: adapted from [Creepy Bell Fx](https://pixabay.com/sound-effects/film-special-effects-creepy-bell-fx-246592/)
+  by **IdoBerg**, under the Pixabay Content License.
 - **Bio Mask audio**: adapted from [Gas Decompression](https://pixabay.com/sound-effects/film-special-effects-gas-decompression-329819/)
   by **CreatorsHome**, under the Pixabay Content License.
 - **Night-vision audio**: adapted from [Old camera flash](https://pixabay.com/sound-effects/technology-old-camera-flash-6800/)

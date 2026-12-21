@@ -50,7 +50,58 @@ included. Successful activation and removal (automatic or manual) play
 one cue; depletion, failed use, pause, restoring an active mask in gas, and held repeats do not. Restoring an
 active mask in clean air removes it after the exit grace, with a removal cue.
 
+## Belfry bell toll
+
+`bell-toll.wav` is a 6.4-second edited toll from
+[Creepy Bell Fx](https://pixabay.com/sound-effects/film-special-effects-creepy-bell-fx-246592/)
+by IdoBerg, under the [Pixabay Content License](https://pixabay.com/service/license-summary/)
+(source and license checked 2026-12-20). The user supplied the MP3 and asked for
+it as the sound of a shot belfry bell (D74), tidied to sit in the game.
+
+The source is 3.5 s of stereo whose channels are anti-correlated (a mono fold
+loses about 5 dB and thins the body) and whose ring is cut off at about
+-23 dB. The edit keeps the right channel, trims the lead-in to 4 ms before the
+strike, removes rumble below 55 Hz, and continues the ring past the cut: the
+48 strongest partials of the last 1.2 s, each with its own measured decay, are
+fitted to the last half second and carried on for 3 s with a noise layer
+shaped like the fit's residual, crossfaded over 120 ms. A 0.6 s raised-cosine
+release ends it; peak -3 dBFS with TPDF dither. No pitch or speed change in
+the file: the game plays it at three pitches by resampling (the three belfry
+bells sound C, D sharp and F, the opening interval of "Grabbag", see the
+notices below for the theme; one bell alone keeps the toll's own F). Mono
+44.1 kHz 16-bit PCM matches the runtime mixer. Endpoints are zero. This
+modified effect is embedded as part of the game, not distributed as standalone
+stock audio.
+
+`bell-toll.json` records hashes, the measured partials and levels. Reproduce
+with (FFmpeg and NumPy; deterministic, fixed seeds):
+
+```sh
+python3 recomp/tools/local/prepare_bell_audio.py /path/to/idoberg-creepy-bell-fx-246592.mp3 recomp/assets/audio/bell-toll.wav
+```
+
+The short metal pings under each strike are synthesized at run time
+(`recomp/src/ttk/bell_audio.cpp`); no recording is used for them. Note 667
+has the bells' behavior.
+
 ## Playable piano
+
+### Grabbag notices
+
+The piano performance (and any later cue built on the theme) interpolates
+"Grabbag" by Lee Jackson, played by MusicMonsterMod; no MIDI or recording of
+the theme was used. This is a free, non-commercial fan work. The composer's
+requested notices:
+
+> Grabbag (Duke Nukem Theme) - composed by Lee Jackson
+> Copyright ©1995 Lee Jackson. All rights reserved.
+>
+> Duke Nukem is © 1999-2011 Gearbox Software, LLC. All rights reserved.
+> Duke Nukem, the Duke Nukem nuclear symbol, Duke Nukem Forever, Gearbox
+> Software and the Gearbox logo are registered trademarks of Gearbox
+> Software, LLC in the U.S. and/or other countries and used here under
+> license.
+
 
 Piano performance and supplied recording: **MusicMonsterMod**. The short
 performance interpolates "Grabbag" by **Lee Jackson**; this credit identifies

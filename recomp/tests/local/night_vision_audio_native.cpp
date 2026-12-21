@@ -1,6 +1,8 @@
 #include "night_vision_audio.h"
 #include "piano_audio.h"
 #include "drill_ambience.h"
+#include "bell_audio.h"
+#include "bell_toll_pcm.h"
 #include "piano_pcm.h"
 #include <vector>
 #include "night_vision_pcm.h"
@@ -169,6 +171,56 @@ int main() {
         ttk::drill_ambience_target(none);for(int i=0;i<20;++i) run(4410);assert(quiet() && ttk::drill_ambience_level()==0);
         ttk_audio_reset();
     }
+    {
+        // D74: the belfry bells' ring state and voices.
+        std::vector<int16_t> d(2*44100,0);
+        auto run=[&](int frames){std::fill(d.begin(),d.end(),0);ttk_audio_mix(d.data(),frames);};
+        auto quiet=[&](int frames){for(int i=0;i<2*frames;++i) if(d[i]) return false;return true;};
+        auto voices=[](int& t,int& p){ttk::bell_voices(t,p);};
+        const double at[3]={0,0,0};int t=0,p=0;
+        ttk_audio_reset();modern=true;gameplay=true;volume=0x3fff;
+        ttk::bell_listener(0,0,0,1,0);
+        // A strike at full strength right at the ear: the toll's own PCM (level 0.85), plus a ping.
+        ttk::bell_strike(0,at,1.0,ttk::bell_ping_none,0);
+        voices(t,p);assert(t==1 && p==0);
+        run(64);
+        for(int i=1;i<64;++i) {const int want=int(std::lround(bell_toll_pcm[i]*0.85));assert(std::abs(d[2*i]-want)<=1 && d[2*i]==d[2*i+1]);}
+        // The restrike gate: a second strike 0.1 s later swells the ring, no second toll.
+        run(4410);ttk::bell_strike(0,at,0.9,ttk::bell_ping_light,0);
+        voices(t,p);assert(t==1 && p==1);
+        // After 0.7 s a strike tolls again; a third toll chokes the oldest within 0.3 s.
+        run(31000);ttk::bell_strike(0,at,0.9,ttk::bell_ping_light,0);voices(t,p);assert(t==2);
+        run(31000);ttk::bell_strike(0,at,0.9,ttk::bell_ping_light,0);voices(t,p);assert(t==3);
+        run(13300);voices(t,p);assert(t==2);
+        // A Gatling burst (12 rounds in 1.2 s): two tolls at most, four pings at most.
+        ttk_audio_reset();
+        int most_pings=0;
+        for(int i=0;i<12;++i) {ttk::bell_strike(1,at,0.35,ttk::bell_ping_light,-5);voices(t,p);most_pings=std::max(most_pings,p);assert(t<=2);run(4410);}
+        assert(most_pings<=4 && most_pings>=1);
+        // The energy decays: 1.5 s time constant.
+        ttk_audio_reset();ttk::bell_strike(2,at,1.0,ttk::bell_ping_none,0);run(44100);run(22050);
+        assert(std::fabs(ttk::bell_energy(2)-std::exp(-1.0))<0.02);
+        // Pitch: C (-5 semitones) runs the toll slower (rate 2^(-5/12)).
+        ttk_audio_reset();ttk::bell_strike(3,at,1.0,ttk::bell_ping_none,-5);run(1000);
+        {const double pos=999*std::pow(2.0,-5/12.0);const int a=int(pos);const double f=pos-a;
+         const int want=int(std::lround((bell_toll_pcm[a]*(1-f)+bell_toll_pcm[a+1]*f)*0.85));assert(std::abs(d[2*999]-want)<=1);}
+        // Distance and pan: 3072 away on the right is half level, louder on the right.
+        ttk_audio_reset();const double right_at[3]={3072,0,0};
+        ttk::bell_strike(0,right_at,1.0,ttk::bell_ping_none,0);run(2000);
+        {int l=0,r=0;for(int i=0;i<2000;++i) {l=std::max(l,std::abs((int)d[2*i]));r=std::max(r,std::abs((int)d[2*i+1]));}assert(r>l && l>0);}
+        // The effects slider mutes it; Vanilla never strikes; a pause holds every voice.
+        ttk_audio_reset();volume=0;ttk::bell_strike(0,at,1.0,ttk::bell_ping_light,0);run(4410);assert(quiet(4410));volume=0x3fff;
+        ttk_audio_reset();modern=false;ttk::bell_strike(0,at,1.0,ttk::bell_ping_light,0);voices(t,p);assert(t==0 && p==0);modern=true;
+        ttk_audio_reset();ttk::bell_strike(0,at,1.0,ttk::bell_ping_none,0);run(4410);
+        gameplay=false;run(4410);run(4410);assert(quiet(4410));voices(t,p);assert(t==1);
+        gameplay=true;run(4410);assert(!quiet(4410));
+        // A load fades every voice out over 150 ms.
+        ++loads;run(8000);voices(t,p);assert(t==0 && p==0);
+        // Vanilla mid-ring: faded out too.
+        ttk::bell_strike(0,at,1.0,ttk::bell_ping_light,0);run(100);modern=false;run(8000);voices(t,p);assert(t==0 && p==0);modern=true;
+        ttk_audio_reset();
+    }
+    std::puts("PASS: D74 bells: exact toll PCM, restrike gate, two-toll choke, Gatling caps, energy decay, pitch, distance/pan, effects mute, Vanilla, pause hold, load fade");
     std::puts("PASS: D45 drill ambience: decode, scenes crossfade, Modernized only, effects mute, pause fade, load restart");
     std::puts("PASS: D38 fixed-source XYZ proximity, full/half/zero range, smooth transitions, silent cursor progression and no source relocation");
     std::puts("PASS: D38 full piano PCM, chunk boundaries, repeat suppression, gadget coexistence, effects gain/mute, pause/load/world/reset/Vanilla cancellation");

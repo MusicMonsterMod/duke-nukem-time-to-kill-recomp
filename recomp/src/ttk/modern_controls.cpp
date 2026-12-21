@@ -15,6 +15,7 @@
 // control_guards.inc (LEVEL00, LEVEL01). Original routines retain all integration,
 // collision responses and camera constraints. No final position writes.
 #include "modern_controls.h"
+#include "belfry_bells.h"   // D74
 #include "night_vision_audio.h"
 #include "piano_audio.h"
 #include "anim_override.h"
@@ -2573,6 +2574,8 @@ struct RenderState {
     bool coin_glow;
     // D08A59: the newest frame's posed thrown rounds (thrown_tumble.inc).
     TumbleView tumble;
+    // D74: the belfry bells' swing (belfry_bells.cpp).
+    BellView bells;
     // D20L1: vista mode or the level-end page: no challenge timer or stage
     // message over the picture (game_menu.cpp vista_picture_quiet).
     bool vista_quiet;
@@ -2650,6 +2653,7 @@ void render_state_save(void* out) {
     r.quake=quake_view;
     r.lights=light_view;
     r.tumble=tumble_view;
+    r.bells=bell_view();
     r.ammo_view=ammo_view;
     r.laser_toe_in=aim_bolt_launch_enabled();
     r.emitters_fixtures=model_emitters_fixtures_only.load(std::memory_order_relaxed);
@@ -2785,6 +2789,7 @@ void render_state_load(const void* in) {
     quake_view=r.quake;
     light_view=r.lights;
     tumble_view=r.tumble;
+    bell_view()=r.bells;
     if(automap_state_load) automap_state_load(r.automap_full);
     override_ammo_view=r.ammo_view;
     laser_toe_in_replay=r.laser_toe_in?1:0;

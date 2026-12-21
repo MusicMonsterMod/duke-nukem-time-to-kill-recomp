@@ -221,7 +221,7 @@ set_source_files_properties("${PSXRECOMP_ROOT}/runtime/src/host_osd.c" PROPERTIE
 # (disc/, made by build.py) at build time; never committed. Without a prepared
 # disc the runtime keeps its generic host font and the switcher shows no icons.
 target_sources(psx-runtime PRIVATE src/ttk/ttk_font.cpp src/ttk/inventory_hud.cpp src/ttk/savestate_panel.cpp src/ttk/console_syntax.cpp)
-target_sources(psx-runtime PRIVATE src/ttk/hidden_level_sound.cpp src/ttk/hidden_level_look.cpp src/ttk/automap.cpp src/ttk/automap_build.cpp src/ttk/challenge_era.cpp)
+target_sources(psx-runtime PRIVATE src/ttk/hidden_level_sound.cpp src/ttk/hidden_level_look.cpp src/ttk/automap.cpp src/ttk/automap_build.cpp src/ttk/challenge_era.cpp src/ttk/belfry_bells.cpp)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(TTK_DISC_IMAGE "${CMAKE_CURRENT_SOURCE_DIR}/disc/time-to-kill.bin")
 set(TTK_DISC_EXE "${CMAKE_CURRENT_SOURCE_DIR}/disc/SLUS_005.83")
@@ -395,12 +395,18 @@ add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/piano_pcm.h"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/audio/piano.wav"
         "${CMAKE_CURRENT_BINARY_DIR}/piano_pcm.h" piano
     DEPENDS tools/local/embed_night_vision_audio.py assets/audio/piano.wav VERBATIM)
-add_custom_target(ttk-night-vision-asset DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/night_vision_pcm.h" "${CMAKE_CURRENT_BINARY_DIR}/bio_mask_pcm.h" "${CMAKE_CURRENT_BINARY_DIR}/piano_pcm.h")
-target_sources(psx-runtime PRIVATE src/ttk/night_vision_audio.cpp src/ttk/piano_audio.cpp src/ttk/drill_ambience.cpp src/ttk/concurrent_music.cpp)
-set_source_files_properties(src/ttk/night_vision_audio.cpp src/ttk/piano_audio.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}")
+# D74: the belfry bell toll.
+add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/bell_toll_pcm.h"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/embed_night_vision_audio.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/audio/bell-toll.wav"
+        "${CMAKE_CURRENT_BINARY_DIR}/bell_toll_pcm.h" bell_toll
+    DEPENDS tools/local/embed_night_vision_audio.py assets/audio/bell-toll.wav VERBATIM)
+add_custom_target(ttk-night-vision-asset DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/night_vision_pcm.h" "${CMAKE_CURRENT_BINARY_DIR}/bio_mask_pcm.h" "${CMAKE_CURRENT_BINARY_DIR}/piano_pcm.h" "${CMAKE_CURRENT_BINARY_DIR}/bell_toll_pcm.h")
+target_sources(psx-runtime PRIVATE src/ttk/night_vision_audio.cpp src/ttk/piano_audio.cpp src/ttk/bell_audio.cpp src/ttk/drill_ambience.cpp src/ttk/concurrent_music.cpp)
+set_source_files_properties(src/ttk/night_vision_audio.cpp src/ttk/piano_audio.cpp src/ttk/bell_audio.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}")
 add_dependencies(psx-runtime ttk-night-vision-asset)
 if(TARGET SDL3::SDL3)
-add_executable(ttk-audio-test EXCLUDE_FROM_ALL tests/local/night_vision_audio_native.cpp src/ttk/night_vision_audio.cpp src/ttk/piano_audio.cpp src/ttk/drill_ambience.cpp)
+add_executable(ttk-audio-test EXCLUDE_FROM_ALL tests/local/night_vision_audio_native.cpp src/ttk/night_vision_audio.cpp src/ttk/piano_audio.cpp src/ttk/bell_audio.cpp src/ttk/drill_ambience.cpp)
 target_include_directories(ttk-audio-test PRIVATE src/ttk "${CMAKE_CURRENT_BINARY_DIR}" ${PSXRECOMP_ROOT}/runtime/include)
 target_compile_features(ttk-audio-test PRIVATE cxx_std_17)
 target_compile_options(ttk-audio-test PRIVATE -UNDEBUG)

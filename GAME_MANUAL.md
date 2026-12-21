@@ -593,6 +593,21 @@ third person. One press is one prayer of about three seconds; holding **E**
 does not lengthen it, and Duke does not move, jump or draw his weapon until he
 is back on his feet. Vanilla keeps the original quick crouch.
 
+### Belfry bells (Modernized, D74)
+
+HOLY TERROR's bronze bells ring when you hit them. The Desert Eagle, the
+shotgun, the Buffalo Rifle, a thrown knife or axe, a crossbow bolt and a
+direct RPG rocket hit toll the bell, with a short metal ping for every round
+or blade (a rocket's toll has none). The Gatling Gun makes the ringing bell
+swell with a patter of pings instead of restarting the toll on every round.
+The Energy Weapon, the Laser Gatling, the Freezer, flames and explosions make
+no sound on a bell, and a round into the wooden headstock only knocks. Struck
+bells swing on their headstocks, their clappers swinging a beat behind. The
+three bells in the belfry are tuned C, D sharp and F, so striking them in
+the order you meet them plays a familiar three notes. The sound comes from
+the bell, follows the SOUND effects volume, holds while the game is paused
+and stops on a load. Vanilla keeps the original silent bells.
+
 ### Security monitors (Modernized, Polymorph, D53)
 
 With **SECURITY MONITORS** set to **DUKE 3D** (the default), the game's

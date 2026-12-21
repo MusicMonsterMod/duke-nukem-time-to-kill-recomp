@@ -156,6 +156,11 @@ bool atlas_segment_query(CPUState* cpu,const double* from,const double* to,doubl
 bool vista_segment_query(CPUState* cpu,const double* from,const double* to,double* hit,int& kind,int room) {
     return identity() && trace(cpu,from,to,hit,kind,nullptr,player,0,room);
 }
+// D74: a round's own sweep, asked again (belfry_bells.cpp): the shooter it
+// passes over, its hit-test word and its room seed, as 0x8006dd2c passes them.
+bool round_segment_query(CPUState* cpu,const double* from,const double* to,double* hit,int& kind,uint32_t ignore,uint32_t test,int seed,uint32_t* actor) {
+    return identity() && trace(cpu,from,to,hit,kind,actor,ignore,test,seed);
+}
 bool camera_segment_query(CPUState* cpu,const double* from,const double* to,double* hit,int& kind,uint32_t ignore,uint32_t* actor) {
     return player_identity_ready() && identity() && trace(cpu,from,to,hit,kind,actor,ignore?ignore:player);
 }

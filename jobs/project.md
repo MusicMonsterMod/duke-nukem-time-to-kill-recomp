@@ -604,6 +604,39 @@ User accepted 2026-12-11. Done. The Windows executable's embedded icon is
 checked with the first Windows build (D24). The window icon is the single 256 px image, so the desktop scales it
 for small sizes; the head crops apply where the `.ico` is used (Windows).
 
+### D32A - Game icon: Duke's head at every size
+
+**Done (user-accepted 2026-12-21). Opened 2026-12-21 at the user's request.** The D32 window
+icon (`recomp/assets/psxrecomp.png`, the one image SDL hands the window
+manager as `_NET_WM_ICON`) was the 256 px full portrait, so a desktop panel
+that scales it to 24-32 px showed a tiny figure. The user found the 16-64 px
+head crops read well and asked for the head at every size.
+
+**Work log, 2026-12-21.**
+
+- `research/artwork/d32-icon/build_icons.py` (local): 128 and 256 px now use
+  the head-and-shoulders crop (`head-crop-460.png`) that 48 and 64 px use;
+  16-32 px keep the tight head crop. The 16-64 px entries are bit-identical
+  to D32's. `psxrecomp.png` is the 256 px head crop; `psxrecomp.ico` holds the
+  same seven sizes (219 KB).
+- Framework (`runtime.cmake`, exported into the accepted patch, applies to the
+  pinned checkout): the icon PNG was staged beside the executable by a
+  `POST_BUILD` step, so an icon-only change never reached `build-local`
+  until the next relink. It is now a file dependency (single-config
+  generators with the executable in the binary directory; others keep the
+  `POST_BUILD` copy), and touching the PNG restages it.
+- Evidence: `build-local` on a private Xvfb display (X11 driver, private
+  settings and cards, port 9387): the game window's `_NET_WM_ICON` is 256x256
+  and matches the new `psxrecomp.png` exactly (maximum difference 0; 253 against
+  the old portrait).
+- Remaining: the user's panel bar on the real desktop. A `.desktop` entry
+  still comes with D24 (Flatpak), which should install the PNG set into
+  `hicolor` so each size is picked as drawn.
+
+User accepted 2026-12-21. Done. The optimized builds (`build-lto`,
+`build-pgo`) restage the new icon on their next build; the Windows executable
+embeds the new `.ico` with the next Windows build (D24).
+
 ### D33 - Review: Modernized by default, Vanilla behind a flag
 
 **Done (user-accepted 2026-10-20).** Opened 2026-10-20 at the user's request

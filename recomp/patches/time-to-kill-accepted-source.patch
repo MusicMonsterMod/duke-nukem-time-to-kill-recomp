@@ -1693,7 +1693,7 @@ index 00000000..678f083f
 +#endif
 +#endif
 diff --git a/runtime/runtime.cmake b/runtime/runtime.cmake
-index 149a3fdc..48698346 100644
+index 149a3fdc..5f334f50 100644
 --- a/runtime/runtime.cmake
 +++ b/runtime/runtime.cmake
 @@ -326,6 +326,25 @@ set(PSXRECOMP_RUNTIME_SOURCES
@@ -1722,6 +1722,39 @@ index 149a3fdc..48698346 100644
      ${PSXRECOMP_ROOT}/runtime/src/host_time.c
      ${PSXRECOMP_ROOT}/runtime/src/psx_fiber.c
      ${PSXRECOMP_ROOT}/runtime/src/sio.c
+@@ -1115,7 +1134,10 @@ function(psxrecomp_add_runtime_target target)
+         # Stage PNG beside the exe when present (AppImage / desktop / SDL icon).
+         get_filename_component(_psxrt_ico_dir "${PSXRT_APP_ICON}" DIRECTORY)
+         set(_psxrt_png "${_psxrt_ico_dir}/psxrecomp.png")
+-        if(EXISTS "${_psxrt_png}")
++        get_property(_psxrt_multi GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
++        get_target_property(_psxrt_rt_dir ${target} RUNTIME_OUTPUT_DIRECTORY)
++        if(EXISTS "${_psxrt_png}" AND (_psxrt_multi OR _psxrt_rt_dir))
++            # Executable outside the binary dir: stage when it links.
+             add_custom_command(TARGET ${target} POST_BUILD
+                 COMMAND ${CMAKE_COMMAND} -E make_directory
+                     "$<TARGET_FILE_DIR:${target}>/assets"
+@@ -1124,6 +1146,20 @@ function(psxrecomp_add_runtime_target target)
+                     "$<TARGET_FILE_DIR:${target}>/assets/psxrecomp.png"
+                 COMMENT "Staging psxrecomp.png app icon"
+                 VERBATIM)
++        elseif(EXISTS "${_psxrt_png}")
++            # A file dependency, not POST_BUILD: an icon-only change must
++            # restage without waiting for the executable to relink.
++            set(_psxrt_png_out "${CMAKE_CURRENT_BINARY_DIR}/assets/psxrecomp.png")
++            add_custom_command(OUTPUT "${_psxrt_png_out}"
++                COMMAND ${CMAKE_COMMAND} -E make_directory
++                    "${CMAKE_CURRENT_BINARY_DIR}/assets"
++                COMMAND ${CMAKE_COMMAND} -E copy_if_different
++                    "${_psxrt_png}" "${_psxrt_png_out}"
++                DEPENDS "${_psxrt_png}"
++                COMMENT "Staging psxrecomp.png app icon"
++                VERBATIM)
++            add_custom_target(${target}_app_icon_png DEPENDS "${_psxrt_png_out}")
++            add_dependencies(${target} ${target}_app_icon_png)
+         endif()
+     endif()
+ 
 diff --git a/runtime/src/audio_trace.c b/runtime/src/audio_trace.c
 index 9008c094..26aca3cf 100644
 --- a/runtime/src/audio_trace.c

@@ -3639,6 +3639,70 @@ Work log, 2026-12-19 (Done, user-accepted): the user played the nave and the
 altar chamber on the real display and accepted the window shafts, the altar
 chamber's ray, the stability pass and the flash fix. User accepted.
 
+### D57Y - HOLY TERROR stained-glass shards in front of the nave light
+
+**Status: Done, user-accepted 2026-12-21. Dependencies: D57X (the nave light).**
+Source: the user's playtest report on 2026-12-21 (private UI slot 10, HOLY TERROR).
+
+The user reported that breaking the stained-glass window straight ahead of
+Duke, on the way into the nave, shows the violet light rays in front of the
+shattered glass instead of behind it, and asked whether glass breaking is
+already on the list of effects taken off the emulated path (as the burning
+baskets and other effects were).
+Acceptance: the shards fly in front of the nave light from the reported spot;
+the D57X light keeps its steadiness (no pop of the pane glows or shafts);
+Modernized only, Vanilla and LIGHTING ORIGINAL unchanged.
+
+#### Work log
+
+2026-12-21 - cause, fix and lab checks.
+
+- Private copy of UI slot 10 (file slot 9, hash-checked) in
+  `recomp/analysis/d57y/` (local); `look.py` loads it offscreen and fires
+  the held weapon (`play mouse1`).
+- Reproduced: the window breaks into flying pieces and the violet shaft and
+  pane light of the nave beyond are drawn over them.
+- The glass: its static prop (mesh `0x801322d4`, drawn by the static prop
+  loop) dies through the same shatter `0x800a072c` as the D23AT baskets;
+  the pieces live in the burning-piece table and are ticked by `0x8009db98`
+  (developer census: shatter 235k cycles taken back at the break, the tick
+  100k-133k an update while the pieces fly). Both already run off the
+  emulated clock since D23AT, game-wide: glass breaking was covered by that
+  job, though not named in it.
+- The pieces are drawn by the game's effect list (`0x800390b0`) as its own
+  packets: no host depth, only their ordering slot (a primitive trace shows
+  no host mesh for them).
+- The cause: D57X paints every nave light (shafts, pane glows, floor glass)
+  at a fixed slot by the eye (slot 2), after the whole scene, so no opaque
+  face could paint over it; the depth test hides it behind walls. The
+  game's own depthless packets nearer than the light (the shards, also
+  particles and sprites) were then painted before it and covered.
+- Fix (`near_clip.cpp`): such a light is painted in the slot just nearer
+  than its own nearest corner instead. Anything nearer than the light sorts
+  after it again; an opaque face behind it still sorts farther (the world
+  sorts by a face's farthest corner; the window's glass lies behind its pane
+  glow). Developer `DNTTK_PROP_GLOW_LATE_SLOT` (-2 the nearest corner, the
+  default; 0-2047 a fixed slot, D57X's 2; -1 the light's own sort depth).
+  The D45 drill pit's glows use the same rule and take the same change.
+- Lab (the slot copy, the shot fired, frames at 6-60 ticks): old rule, the
+  shaft over the shards in every frame they cross it; new rule, the shards
+  in front of it.
+- D57X regression (its lab, the user's earlier UI slot 9 copy, 180 Hz turn
+  sweep of 180 frames, violet pixels counted): new rule and old rule give
+  the same smooth curve, no single-frame drop; the light's own sort depth
+  reproduces the pop (down to 34 pixels). The vista check (three spots, three
+  pitches, 108 frames): violet pixel counts equal to the old rule in every
+  frame.
+- D45 drill pit (MINER 69ER room 38, same rule): one fresh boot, the same
+  view under slot 2, the new rule, the light's own depth and a fixed slot
+  150 gives four identical images. A large orange wall-lamp halo on the pit's
+  left wall shows in some runs and not others under every rule (it follows
+  the pit's event timing, not this change); noted, not changed here.
+- Before/after: `research/before-after/d57y/` (local).
+- Offscreen captures on the real GPU; the user's display decides.
+
+2026-12-21 - closed out. User accepted.
+
 ### D57U - Lamps for the multiplayer levels
 
 **Status: V2 (post-release; user request 2026-12-12; not now).** Dependencies: D57, D57V.

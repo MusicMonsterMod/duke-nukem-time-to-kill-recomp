@@ -226,6 +226,20 @@ a moment while walking down the nave toward the altar (at 0:20).
   lab. The one-tick room visibility that lit room 60 is the game's portal pass,
   left as it is: a light it brings in no longer displaces another.
 
+## Follow-up: the stained glass breaking in front of the light (D57Y, 2026-12-21)
+
+Breaking the stained-glass window on the way into the nave (the user's UI
+slot 10), the shards flew under the nave's light instead of in front of it.
+The shards are the game's own effect packets (the D23AT shatter, already off
+the emulated clock): no host depth, only an ordering slot, and the fixed late
+slot 2 painted the light after them. A late light is now painted in the slot
+just nearer than its own nearest corner (never nearer than 2): what is nearer
+than the light sorts after it, while opaque faces behind it still sort
+farther, so the D57X pop fix holds (the 180 Hz sweep and the 108-frame vista
+check match the slot 2 rule). `DNTTK_PROP_GLOW_LATE_SLOT` now defaults to -2
+(the nearest corner); 2 gives the D57X rule. Job:
+[D57Y](../jobs/lighting.md#d57y---holy-terror-stained-glass-shards-in-front-of-the-nave-light).
+
 ## Tuning (lab, RELIT, vista frames)
 
 | Pass | Ambient | Pools (strength, radius) | Window glows | Floor glass | Ring fill | Look |

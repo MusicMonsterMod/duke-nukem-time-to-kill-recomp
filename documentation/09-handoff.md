@@ -1,3 +1,13 @@
+## 2026-12-21 - D57Y: stained-glass shards in front of the nave light (Done, user-accepted)
+
+- [D57Y](../jobs/lighting.md#d57y---holy-terror-stained-glass-shards-in-front-of-the-nave-light):
+  the D57X window lights (and the D45 pit glows) are painted in the slot
+  just nearer than their own nearest corner instead of a fixed slot by the
+  eye, so the game's own depthless effects in front of them (the shards of
+  the broken stained glass before the nave) draw over them. D57X pop checks
+  unchanged. Glass breaking already runs off the emulated clock (D23AT
+  shatter). [Note 660](660-d57x-nave-light.md), follow-up section.
+
 ## 2026-12-21 - D74: belfry bells (Done, user-accepted)
 
 - Closed out: the user accepted the toll level, pings, C D# F pitches and

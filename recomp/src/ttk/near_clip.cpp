@@ -3143,10 +3143,31 @@ void prop_glows(Frame& f,uint32_t mesh,int kind) {
         // behind the pane's glow, a wall behind a shaft), and a face painted
         // after it covered it whole for a frame or more. The depth test still
         // hides it behind what stands in front. Slot 2 keeps what is within a
-        // hand's reach of the eye after it. Developer DNTTK_PROP_GLOW_LATE_SLOT
-        // (0-2047; -1 the light's own sort depth).
-        static const int late_slot=env_int("DNTTK_PROP_GLOW_LATE_SLOT",2,-1,0x7ff);
-        if(q.late && q.depth && late_slot>=0 && unified_scene(f)) {p.native_order=true;p.native_slot=late_slot;}
+        // hand's reach of the eye after it.
+        // D57Y: the slot is the one just nearer than the light's own nearest
+        // corner, not a fixed slot by the eye. The game's own effect packets
+        // (the shards of a broken window, particles, sprites) carry no depth,
+        // only their slot: at slot 2 a shaft was painted over the shards of
+        // the stained glass flying toward Duke in front of it. An opaque face
+        // behind the light still sorts farther than its nearest corner (the
+        // world sorts by a face's farthest corner, the window's glass lies
+        // behind its pane glow), so it cannot paint over the light.
+        // Developer DNTTK_PROP_GLOW_LATE_SLOT (-2 the nearest corner, the
+        // default; 0-2047 a fixed slot, D57X's 2; -1 the light's own sort
+        // depth).
+        static const int late_slot=env_int("DNTTK_PROP_GLOW_LATE_SLOT",-2,-2,0x7ff);
+        if(q.late && q.depth && late_slot!=-1 && unified_scene(f)) {
+            int slot=late_slot;
+            if(slot==-2) {
+                uint16_t zmin=0xffff;
+                for(size_t j=first;j<f.verts.size();++j) zmin=std::min(zmin,f.verts[j].sz);
+                Poly key=p;key.native_order=false;key.key_z=std::max<int>(zmin,1);key.bias=0;key.actor=true;   // no object bias: the corner's own depth
+                Vertex none[3]{};
+                slot=slot_index(f,key,none);
+                slot=slot<0 ? -1 : std::max(2,slot-1);   // never nearer than D57X's slot 2 (what is within a hand's reach stays in front)
+            }
+            if(slot>=0) {p.native_order=true;p.native_slot=slot;}
+        }
         draw(f,p);++prop_glow_quads;
     }
 }

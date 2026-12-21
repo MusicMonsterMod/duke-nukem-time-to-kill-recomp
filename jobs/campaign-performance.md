@@ -137,8 +137,8 @@ the light, the events, the sounds and the approach ambience's flow. Done.
 
 ### D45A - MINER 69ER exit tunnel that leads somewhere
 
-**Status: Todo (filed 2026-12-13).** Dependencies: D20L, D36Q; read the level
-geometry guide (note 617) first.
+**Status: Done, user-accepted 2026-12-21 ([note 668](../documentation/668-d45a-exit-tunnel.md)).**
+Dependencies: D20L, D36Q; read the level geometry guide (note 617) first.
 
 At MINER 69ER's end the level finishes in a short corridor that reads as a
 dead end. The user asked for the tunnel to carry on: longer, dark at its far
@@ -147,6 +147,71 @@ Duke walks on into it as the level ends; research how other shooters stage
 an exit into the unknown, then design it. New geometry stays on the game's
 grid and piece format (D17BQ). The user's save at the spot (player slot 12)
 is copied privately to `research/savestates/d20l/slot12/` for reference.
+
+**2026-12-21 - research and options (In progress).**
+
+- The exit room is room 50: 7 x 2 cells (x 84992 to 92160, z -12288 to
+  -10240, 1920 high), one piece of 62 faces, one portal to room 22 behind
+  the boarded door (objects type 358, the door, and 583, the grille above
+  it). The exit (call 3) fires as Duke enters the room, so he never walks
+  it: what matters is what is drawn from room 22 and in the frame the time
+  slip holds (D36Q area exit). Every vertex of room 50 is painted
+  `0x414141`: no falloff, so the far wall is lit as the doorway and the
+  plank path visibly ends at it.
+- The reference, FAMILY JEWELS room 27: 2 x 6 cells under a timber gable,
+  the floor ramping down 256 a cell over 5 cells, paint from a blue-gray at
+  the mouth to `000000` at the far end, no back wall, a torch at the mouth.
+- In-engine prototypes (private offscreen lab, vista camera, room 50's
+  vertex paint and grid bytes written through the debug port; not final
+  art): A a fade to black (paint only), B the fade plus the last cells
+  dipping 256 a cell, C B plus warm lantern paint at the mouth; D (a bend
+  out of sight) sketched only. Private options artifact with the frames;
+  recommended C built at full length (a ramp with no back wall, two of the
+  level's lanterns, type 371, at the mouth). Scratch lab outside the
+  repository; nothing built or changed in the game yet.
+
+**2026-12-21 - option C built (Needs playtest).**
+
+The user chose option C. Modernized, Polymorph:
+
+- Room 50 is rebuilt as one world piece in the roof caps' block
+  (`sky_borrow.cpp` `build_exit_tunnel`, identity and switch in
+  `exit_tunnel.h`): every face copied with its texture entry, flags and corner
+  order; past cell 3 floor and ceiling step down 256 a cell on the 128 grid;
+  the back wall moved 4 cells on and the last cell repeated down the ramp (92
+  faces, 97 corners, the far end 2048 down). Paint from the room's 0x41 at the
+  door to black by cell 5, with a warm pool round each lantern. The original
+  piece is left out of the host's draw and the live-shadow mesh; guest RAM of
+  the level is unchanged.
+- Two of the level's wall lanterns (type 371) are made by the game's
+  CreateObject on the side walls of cell 1 at room 22's height and yaws
+  (`exit_tunnel.inc`), once per level start or savestate load and only where
+  none hangs; their candle lamps are two lines of `level02.lights`.
+- Developer: `DNTTK_EXIT_TUNNEL=0` keeps the room as built;
+  `DNTTK_SKY_SHAFT_TRACE=1` traces the build and the lanterns.
+- Lab (offscreen, private settings and cards): the build and lantern trace
+  lines; shots from room 22 (door moved aside in RAM for the shot), the
+  doorway and inside show the lanterns and the planks dropping into black
+  with no wall in view; a savestate saved and loaded twice keeps exactly two
+  lanterns; `goto 2 room 50` still ends the level; the switch off builds
+  nothing. Vanilla: every path is gated on Modernized (its lab run cannot use
+  the developer `goto`). Before and after shots in
+  `research/before-after/D45A/` (local).
+- Remaining: the look on the real display at 180 Hz, reached by play.
+
+**2026-12-21 - the lanterns light the tunnel as the level's others.**
+
+On the real display the two lanterns gave less light than the level's other
+lanterns: the tunnel piece lives in the caps block, outside the room mesh the
+lamp bake lights, so only a weak painted pool stood in for their candles.
+Now the shadow and bake mesh (`light_shadows.inc`) takes the tunnel piece in
+place of the hidden original, the painted pool is gone, and the two candle
+lamps (lowered to the height the wall check gives room 22's lanterns) bake
+onto the rock and planks with the same flicker, reach and wall shadows as any
+lantern. Lab: the bake now holds 12059 faces (92 in, 62 out); shots beside
+room 22's lantern match.
+
+**2026-12-21 - Done.** User accepted on the real display.
 
 ### D45B - HOG HEAVEN's ending area: remaster the bare corridor
 

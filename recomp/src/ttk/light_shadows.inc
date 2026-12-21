@@ -87,6 +87,7 @@ static uint64_t shadow_mesh_signature() {
         mix(psx_mod_read_word(a));mix(psx_mod_read_word(a+4));mix(psx_mod_read_word(a+8));mix(n);mix(list);
         if(!n || !shadow_ram(list,n*4)) continue;
         for(unsigned i=0;i<n;++i) {const uint32_t piece=psx_mod_read_word(list+4*i);mix(piece);if(shadow_ram(piece,0x1c)) mix(psx_mod_read_half(piece+0x14));}
+        for(uint32_t piece:exit_tunnel_pieces(r)) {mix(piece);mix(psx_mod_read_half(piece+0x14));}   // D45A: rebuilt once the tunnel is built
     }
     return h;
 }
@@ -98,12 +99,21 @@ static void shadow_mesh_build() {
         const uint32_t a=table+88*r;
         const double org[3]={(double)(int32_t)psx_mod_read_word(a),(double)(int32_t)psx_mod_read_word(a+4),(double)(int32_t)psx_mod_read_word(a+8)};
         const unsigned n=psx_mod_read_byte(a+0x32);const uint32_t list=psx_mod_read_word(a+0x40);
-        if(!n || !shadow_ram(list,n*4)) continue;
-        for(unsigned i=0;i<n;++i) {
+        // The room's pieces; D45A: a rebuilt exit tunnel (exit_tunnel.h) stands
+        // in for the piece it replaces, so the bake lights it as any wall.
+        std::vector<uint32_t> room_pieces;
+        if(n && shadow_ram(list,n*4)) for(unsigned i=0;i<n;++i) {
             const uint32_t piece=psx_mod_read_word(list+4*i);
             if(!shadow_ram(piece,0x1c) || piece>0x801f0000u) continue;
+            if(exit_tunnel_hides(r,piece)) continue;
+            room_pieces.push_back(piece);
+        }
+        for(uint32_t piece:exit_tunnel_pieces(r)) room_pieces.push_back(piece);
+        // Guest RAM, or the caps block in mod memory (the tunnel).
+        auto mesh_ram=[](uint32_t at,uint32_t size){return shadow_ram(at,size) || (roof_cap_owns(at) && roof_cap_owns(at+size-1));};
+        for(uint32_t piece:room_pieces) {
             const unsigned count=psx_mod_read_half(piece+0x14);
-            if(!count || count>256 || piece+0x1c+8*count>0x80200000u) continue;
+            if(!count || count>256 || !mesh_ram(piece+0x1c,8*count)) continue;
             float v[256][3];
             unsigned join_idx[3];uint32_t join_word[3];const unsigned joins=vault_join_find(piece,join_idx,join_word);   // D17BV
             for(unsigned j=0;j<count;++j) {
@@ -122,12 +132,12 @@ static void shadow_mesh_build() {
                 }
             };
             uint32_t cursor=piece+psx_mod_read_word(piece+0x18);
-            bool ok=shadow_ram(cursor,4);
+            bool ok=mesh_ram(cursor,4);
             for(unsigned guard=0;ok && guard<=256;++guard) {
                 const uint32_t header=psx_mod_read_word(cursor);cursor+=4;
                 const uint32_t type=header&0xffff,m=header>>16;
                 if(type==0xff) break;
-                if((type!=0x60 && type!=0x61) || !m || m>4096 || !shadow_ram(cursor,m*8)) {ok=false;break;}
+                if((type!=0x60 && type!=0x61) || !m || m>4096 || !mesh_ram(cursor,m*8)) {ok=false;break;}
                 for(uint32_t k=0;k<m;++k,cursor+=8) {
                     const uint32_t word=psx_mod_read_word(cursor);
                     unsigned idx[4];bool in=true;

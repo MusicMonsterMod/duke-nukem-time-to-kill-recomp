@@ -23,6 +23,7 @@
 // turns it off.
 #include "teleport_pads.h"   // D36P
 #include "sky_borrow.h"
+#include "exit_tunnel.h"   // D45A
 #include "live_env.h"
 #include "near_clip.h"   // D17BW: the VRAM snapshot
 #include "ttk_register.h"
@@ -106,7 +107,104 @@ struct CeilingFill {uint32_t level,room;int16_t tex;};
 constexpr CeilingFill ceiling_fills[]={{23,2,128},{23,3,128},{24,8,58},{24,9,58}};
 bool ceilings_off() {static const bool off=std::getenv("DNTTK_HALL_CEILINGS") && !std::strcmp(std::getenv("DNTTK_HALL_CEILINGS"),"0");return off;}
 bool ceiling_level(uint32_t level) {for(const auto& c:ceiling_fills) if(c.level==level) return !ceilings_off();return false;}
-void find_shafts(uint32_t level,bool gaps,bool reshape,bool ceilings) {
+// D45A: an exit room rebuilt as a tunnel going down into the dark (exit_tunnel.h).
+// One piece at the caps block's end (after `block_end`), preceded by its
+// 16-byte marker; false when the room is not as built or does not fit.
+static bool build_exit_tunnel(const ExitTunnel& et,uint32_t table,uint32_t rooms,std::vector<std::pair<uint32_t,uint32_t>>& caps,uint32_t& block_end,bool trace) {
+    auto say=[&](const char* why){if(trace) std::fprintf(stderr,"[TTK sky] D45A level %u room %u: tunnel not built (%s)\n",et.level,et.room,why);return false;};
+    if(et.room>=rooms) return say("no such room");
+    const uint32_t a=table+88*et.room;
+    for(int k=0;k<3;++k) if((int32_t)psx_mod_read_word(a+4*k)!=et.org[k] || (int32_t)psx_mod_read_word(a+0x20+4*k)!=et.max[k]) return say("its box differs");
+    if(psx_mod_read_byte(a+0x32)!=1) return say("not one piece");
+    const uint32_t list=psx_mod_read_word(a+0x40);
+    if(list<0x80010000u || list>0x801ffffcu || (list&3)) return say("no piece list");
+    const uint32_t src=psx_mod_read_word(list);
+    if(src<0x80010000u || src>0x801f0000u || (src&3)) return say("no piece");
+    const unsigned count=psx_mod_read_half(src+0x14);
+    if(!count || count>256) return say("vertex count");
+    const unsigned last=(unsigned)((et.max[0]-et.org[0])>>10);   // the back wall's x grid byte
+    const unsigned far=last+et.extend_cells;
+    if(far>31) return say("too long for the grid bytes");
+    struct G {uint8_t x,y,z;};
+    std::vector<G> vg(count);
+    for(unsigned i=0;i<count;++i) {const uint32_t w0=psx_mod_read_word(src+0x1c+8*i);vg[i]={uint8_t(w0),uint8_t(w0>>8),uint8_t(w0>>16)};}
+    struct F {unsigned n;G c[4];int16_t tex;uint16_t flags;};
+    std::vector<F> keep,lastcell,back;
+    uint32_t cur=src+psx_mod_read_word(src+0x18);
+    for(unsigned guard=0;guard<4;++guard) {
+        const uint32_t h=psx_mod_read_word(cur);cur+=4;
+        const uint32_t type=h&0xffff,m=h>>16;
+        if(type==0xff) break;
+        if((type!=0x60 && type!=0x61) || !m || m>512) return say("face list");
+        for(uint32_t k=0;k<m;++k,cur+=8) {
+            const uint32_t word=psx_mod_read_word(cur);
+            F f{type==0x61?4u:3u,{},(int16_t)psx_mod_read_half(cur+4),psx_mod_read_half(cur+6)};
+            bool all_last=true,in_last=true;
+            for(unsigned j=0;j<f.n;++j) {
+                const unsigned i=(word>>(8*j))&0xff;if(i>=count) return say("corner index");
+                f.c[j]=vg[i];all_last&=f.c[j].x==last;in_last&=f.c[j].x+1>=last;
+            }
+            if(all_last) {back.push_back(f);continue;}   // the back wall: moved to the far end
+            keep.push_back(f);
+            if(in_last) lastcell.push_back(f);
+        }
+    }
+    if(back.empty() || lastcell.empty()) return say("no back wall or last cell");
+    // The last cell repeats down the ramp, then the back wall closes the far end.
+    for(unsigned e=1;e<=et.extend_cells;++e) for(F f:lastcell) {for(unsigned j=0;j<f.n;++j) f.c[j].x=uint8_t(f.c[j].x+e);keep.push_back(f);}
+    for(F f:back) {for(unsigned j=0;j<f.n;++j) f.c[j].x=uint8_t(far);keep.push_back(f);}
+    // Corners: stepped down from ramp_from (two 128 steps a cell), painted by place.
+    auto drop=[&](unsigned x){return x>et.ramp_from?2*(x-et.ramp_from):0u;};
+    // The room's own light at the door (its 0x41), falling to black past the
+    // ramp's crest. The lanterns' light is the bake's, as on every wall.
+    auto paint=[&](const G& g)->uint32_t{
+        static const double ramp[]={1.0,0.8,0.45,0.16,0.04,0.0};
+        const double fade=g.x>=5?0.0:ramp[g.x];
+        const double rgb[3]={65*fade,65*fade,65*fade};
+        uint32_t out=0;for(int c=0;c<3;++c) out|=(uint32_t)std::clamp((int)std::lround(rgb[c]),0,255)<<(8*c);
+        return out;
+    };
+    std::map<uint32_t,unsigned> index;std::vector<uint32_t> w0s,rgbs;
+    auto corner=[&](G g)->unsigned{
+        const G moved{g.x,uint8_t(g.y+drop(g.x)),g.z};
+        const uint32_t w0=moved.x|moved.y<<8|(uint32_t)moved.z<<16;
+        auto it=index.find(w0);if(it!=index.end()) return it->second;
+        const unsigned i=(unsigned)w0s.size();index[w0]=i;w0s.push_back(w0);rgbs.push_back(paint(g));return i;
+    };
+    std::vector<std::array<uint8_t,4>> idx(keep.size());
+    for(size_t f=0;f<keep.size();++f) for(unsigned j=0;j<keep[f].n;++j) idx[f][j]=(uint8_t)corner(keep[f].c[j]);
+    const unsigned nv=(unsigned)w0s.size(),read_v=(nv+2)/3*3;
+    if(read_v>255) return say("over one piece's corner bytes");
+    unsigned quads=0,tris=0;for(const F& f:keep) (f.n==4?quads:tris)++;
+    const uint32_t list_off=(0x1c+8*read_v+15)&~15u,bytes=list_off+(quads?4+8*quads:0)+(tris?4+8*tris:0)+4;
+    if(caps.size()>=roof_cap_table_max || block_end+16+bytes>roof_cap_block_size) return say("caps block full");
+    const uint32_t mark=roof_cap_block+block_end,piece=mark+16;block_end=(block_end+16+bytes+15)&~15u;
+    psx_mod_write_word(mark,exit_tunnel_magic);psx_mod_write_word(mark+4,et.room);psx_mod_write_word(mark+8,src);psx_mod_write_word(mark+12,0);
+    for(uint32_t k=0;k<0x1c;k+=4) psx_mod_write_word(piece+k,psx_mod_read_word(src+k));
+    int32_t lo[3]={INT32_MAX,INT32_MAX,INT32_MAX},hi[3]={INT32_MIN,INT32_MIN,INT32_MIN};
+    for(uint32_t w0:w0s) {
+        const int32_t v[3]={(int16_t)(((w0&0xff)<<10)&0xffff),(int16_t)((((w0>>8)&0xff)<<7)&0xffff),(int16_t)((((w0>>16)&0xff)<<10)&0xffff)};
+        for(int k=0;k<3;++k) {lo[k]=std::min(lo[k],v[k]);hi[k]=std::max(hi[k],v[k]);}
+    }
+    for(int k=0;k<3;++k) {psx_mod_write_half(piece+4+2*k,(uint16_t)(int16_t)lo[k]);psx_mod_write_half(piece+12+2*k,(uint16_t)(int16_t)hi[k]);}
+    psx_mod_write_half(piece+0x14,(uint16_t)read_v);psx_mod_write_word(piece+0x18,list_off);
+    for(unsigned k=0;k<read_v;++k) {const unsigned s=k<nv?k:nv-1;psx_mod_write_word(piece+0x1c+8*k,w0s[s]);psx_mod_write_word(piece+0x20+8*k,rgbs[s]);}
+    uint32_t out=piece+list_off;
+    for(unsigned kind=4;kind>=3;--kind) {
+        const unsigned n=kind==4?quads:tris;if(!n) continue;
+        psx_mod_write_word(out,(kind==4?0x61u:0x60u)|n<<16);out+=4;
+        for(size_t f=0;f<keep.size();++f) if(keep[f].n==kind) {
+            uint32_t word=0;for(unsigned j=0;j<kind;++j) word|=(uint32_t)idx[f][j]<<(8*j);
+            psx_mod_write_word(out,word);psx_mod_write_half(out+4,(uint16_t)keep[f].tex);psx_mod_write_half(out+6,keep[f].flags);out+=8;
+        }
+    }
+    psx_mod_write_word(out,0xffu);
+    caps.push_back({et.room,piece});
+    if(trace) std::fprintf(stderr,"[TTK sky] D45A level %u room %u: exit tunnel rebuilt: %zu faces (%zu back wall moved %u cells on, %zu repeated), %u corners, down from cell %u, piece %08x stands for %08x\n",
+                           et.level,et.room,keep.size(),back.size(),et.extend_cells,lastcell.size()*et.extend_cells,nv,et.ramp_from,piece,src);
+    return true;
+}
+void find_shafts(uint32_t level,bool gaps,bool reshape,bool ceilings,bool tunnel) {
     const auto t0=std::chrono::steady_clock::now();
     shaft_rooms.clear();
     std::vector<std::pair<uint32_t,uint32_t>> caps;   // room, piece
@@ -696,6 +794,8 @@ void find_shafts(uint32_t level,bool gaps,bool reshape,bool ceilings) {
         if(trace) std::fprintf(stderr,"[TTK sky] D18E level %u room %u: ceiling at y %d, entry %d: %u tiles, %u halves, %u columns left open, %u halves without an entry (piece %08x)\n",
                                level,cp.room,cp.y,cp.tex,nq,nt,cp.columns,missing,piece);
     }
+    // D45A: the exit tunnel, after every other builder.
+    if(tunnel && build) if(const ExitTunnel* et=exit_tunnel_for(level)) build_exit_tunnel(*et,table,rooms,caps,block_end,trace);
     if(build) {
         psx_mod_write_word(roof_cap_block+4,(uint32_t)caps.size());
         for(size_t i=0;i<caps.size();++i) {psx_mod_write_word(roof_cap_block+8+8*(uint32_t)i,caps[i].first);psx_mod_write_word(roof_cap_block+12+8*(uint32_t)i,caps[i].second);}
@@ -1161,15 +1261,16 @@ void hook(CPUState* cpu,uint32_t address) {
         for(uint32_t l:cap_levels) caps_only|=l==level && input_modernized() && roof_cap_block;
         for(uint32_t l:reshape_levels) reshape|=l==level && input_modernized() && roof_cap_block && !reshape_off();
         const bool ceilings=ceiling_level(level) && input_modernized() && roof_cap_block;   // D18E
-        if(painted || caps_only || reshape || ceilings) {
+        const bool tunnel=exit_tunnel_for(level) && exit_tunnel_on() && input_modernized() && roof_cap_block;   // D45A
+        if(painted || caps_only || reshape || ceilings || tunnel) {
             const uint32_t loads=psx_mod_savestate_loads();
-            if(level!=shaft_level || loads!=shaft_loads) {shaft_level=level;shaft_loads=loads;find_shafts(level,painted || caps_only,reshape,ceilings);}
+            if(level!=shaft_level || loads!=shaft_loads) {shaft_level=level;shaft_loads=loads;find_shafts(level,painted || caps_only,reshape,ceilings,tunnel);}
             sky_borrow_shaft_shown.store(painted && shaft_shown(),std::memory_order_relaxed);
         } else {
             sky_borrow_shaft_shown.store(false,std::memory_order_relaxed);
             shaft_level=~0u;   // D17BP: a level without a painted sky (its caps table names another level)
         }
-        grille_bands::tick(level,painted || caps_only || reshape || ceilings);   // D17BW
+        grille_bands::tick(level,painted || caps_only || reshape || ceilings || tunnel);   // D17BW
         return;
     }
     if(address==0x8001fc44u) {

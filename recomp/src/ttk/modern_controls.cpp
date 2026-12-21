@@ -49,6 +49,7 @@
 #include "sound_test_audio.h"   // D45: the disc's sound banks
 #include "window_rays.h"   // D57X (club_lights.inc: the nave rule)
 #include "sky_borrow.h"
+#include "exit_tunnel.h"   // D45A
 #include "vista_camera.h"
 #include "game_menu.h"   // D20L: vista_hold
 #include "duke_flicker.h"
@@ -1368,6 +1369,7 @@ static bool crystal_holder_usable(CPUState* cpu,uint32_t handler,uint32_t object
 #include "keycard_colours.inc"
 #include "jewel_colours.inc"
 #include "spawn.inc"
+#include "exit_tunnel.inc"   // D45A
 #include "crystal_slots.inc" // D08A43
 #include "crystal_order.inc" // D22H7
 #include "opened_lock.inc" // D08A56
@@ -1830,6 +1832,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             climb_exit_update(); // D35I5
             cheats_update(cpu);
             spawn_update(cpu);
+            exit_tunnel_lanterns(cpu); // D45A
             unwedge_update(cpu); // D08Z14
             crystal_slots_update(cpu); // D08A43
             crystal_order_update(cpu); // D22H7

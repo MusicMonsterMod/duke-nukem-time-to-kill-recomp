@@ -1,3 +1,16 @@
+## 2026-12-21 - D45A: MINER 69ER exit tunnel (Done, user-accepted)
+
+- [D45A](../jobs/campaign-performance.md#d45a---miner-69er-exit-tunnel-that-leads-somewhere):
+  the exit room (room 50) read as a closet with a lit back wall. Modernized,
+  Polymorph: rebuilt as a tunnel whose planks ramp down 256 a cell past where
+  the wall stood, painted from the room's light at the door to black, with two
+  of the level's wall lanterns at the mouth, their candle lamps baked onto the
+  tunnel as every lantern of the level (the user's
+  option C, FAMILY JEWELS' look). On the grid, the room's own tiles; guest
+  RAM of the level unchanged apart from the two lanterns. `DNTTK_EXIT_TUNNEL=0`
+  keeps the original. Lab: shots, savestate loads (no doubled lanterns), the
+  exit still ends the level. User accepted. [Note 668](668-d45a-exit-tunnel.md).
+
 ## 2026-12-21 - D57Y: stained-glass shards in front of the nave light (Done, user-accepted)
 
 - [D57Y](../jobs/lighting.md#d57y---holy-terror-stained-glass-shards-in-front-of-the-nave-light):

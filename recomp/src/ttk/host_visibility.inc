@@ -507,6 +507,7 @@ static bool host_vis_walk(CPUState* cpu) {
         for(unsigned i=0;i<n;++i) {
             const uint32_t piece=psx_mod_read_word(list+4*i);
             if(piece<0x80010000u || piece>0x801f0000u || (piece&3)) continue;
+            if(exit_tunnel_hides(room,piece)) continue;   // D45A: drawn as the rebuilt tunnel (a cap below)
             double lo[3],hi[3],d2=0;
             for(int k=0;k<3;++k) {
                 lo[k]=origin[k]+(int16_t)psx_mod_read_half(piece+4+2*k);hi[k]=origin[k]+(int16_t)psx_mod_read_half(piece+12+2*k);

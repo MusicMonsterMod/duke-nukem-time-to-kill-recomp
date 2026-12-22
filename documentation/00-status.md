@@ -1,3 +1,13 @@
+## 2026-12-22 - D08AG: one line between wading and swimming (Done, user-accepted)
+
+- [D08AG](../jobs/traversal.md#d08ag---one-line-between-wading-and-swimming-pig-factory-ramp-softlock):
+  a softlock at the foot of PIG FACTORY's flooded-room ramp (Vanilla too): the
+  swim handlers let Duke wade under 0x281 deep while the land handler swam him
+  again from 0x200 with his chest under water. Modernized vetoes that land
+  entry while he stands or wades with support under 0x281 (`grounded_water.inc`
+  kind 6, `DNTTK_WADE_BAND=0` off). Lab from a private save copy: 8/8 in both
+  views, 2/8 with the fix off. Confirmed in the user's playtest. User accepted. [Note 673](673-d08ag-wade-swim-line.md).
+
 ## 2026-12-22 - D17CI: MOLOCH ceiling strip and dais structure (Done, user-accepted)
 
 - [D17CI](../jobs/graphics.md#d17ci---moloch-ceiling-strip-open-to-the-sky-and-the-dais-structure-seen-from-one-side):

@@ -4904,6 +4904,46 @@ water-entry resistance, shallow-water jumps and weapon use; no unintended
 forward drift or excessive travel after release. Check both cameras, multiple
 entry heights and another water location. Vanilla remains unchanged.
 
+### D08AG - One line between wading and swimming (PIG FACTORY ramp softlock)
+
+**Status: Done (user-accepted 2026-12-22, [note 673](../documentation/673-d08ag-wade-swim-line.md)). Dependencies: D08AE (Done).**
+Reported while playtesting D22H3: in PIG FACTORY's flooded room Duke walked
+down the ramp into the water, came back toward it and stopped floating at its
+foot (UI slot 9 of the player's session, kept as a private copy). No key moved
+him; leaving the water there had always felt slightly off.
+
+**Cause (original game, Vanilla too):** the swim handlers hand Duke to the
+wade when the depth is under 0x281; the land handler (0x80055e80) puts a
+standing or wading Duke back into the surface swim when the depth is 0x200 or
+more and his chest is under the surface. On the ramp (support 603 deep) the
+two pass him back and forth every update. Moving, he drifts out anyway;
+stopped there, the idle handler's probes see the ramp as blocked in every
+direction and nothing moves him.
+
+**Scope:** Modernized, both SWIMMING options: while Duke stands or wades with
+support under 0x281, veto that one land-side surface entry (the D08AE 0x80056240
+skip, same authenticated frame), so the swim handler's own line holds both
+ways. Vanilla unchanged; `DNTTK_WADE_BAND=0` turns it off.
+
+**Acceptance:** from the private copy of the stuck save every direction moves
+Duke; he walks up the ramp out of the water, back in and out again; deep water
+still swims; D08AC-D08AF regressions hold; the user confirms walking out of
+water feels right.
+
+Work log, 2026-12-22 (Needs playtest): found from the session log (Duke at
+66905, -3953, 47690 for the rest of the session, surface idle 4/122) and the
+private save copy. Ruled out the depth ray (0x8007c0b0 finds no floor there) and
+a host-forced stand-up (the land handler re-entered the swim at once). The
+veto (`grounded_water.inc`, kind 6 `grounded_water_wade_band`) passes 8/8 in
+first and third person (W, S, A and D from the stuck spot, out of the water,
+back in and out, deep swim and surface idle kept); with it off 2/8, as in the
+game; Vanilla still floats there. Pressing Ctrl at the spot was the way out
+before the fix. D08AE regression suite: gaits (60/120 Hz),
+swimming, ORIGINAL and Vanilla match the accepted runs; the jump-physics run
+jump at depth 640 fails with the fix on and off alike (the fixture's water
+volume is now 896 deep), so it predates this job. Unit tests pass.
+Confirmed in the user's playtest. User accepted.
+
 ### D08Z11 - Holding Space jumps again as soon as Duke lands
 
 **Status: Done (user-accepted 2026-11-25). Dependencies: D08Z10.** [Note 136](../documentation/136-d08z3-modern-landing.md#d08z11-follow-up-held-space-re-jumps-at-once-2026-11-25).

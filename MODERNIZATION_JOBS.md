@@ -322,6 +322,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D08AD](jobs/traversal.md#d08ad---fix-third-person-locomotion-animations-in-deeper-shallow-water) | Fix third-person walk/run animations in deeper shallow water (updated slot 10) | Done (user-accepted 2026-10-22) | D08AC, D08K11 |
 | [D08AE](jobs/traversal.md#d08ae---restore-deep-water-entry-resistance-and-timely-swim-handoff) | Restore deep-water entry resistance and timely swim handoff (slots 9 and 2) | Done (user-accepted 2026-10-22) | D08AC, D08AD |
 | [D08AF](jobs/traversal.md#d08af---smooth-plunge-to-swimming-control-handoff-at-maximum-depth) | Smooth plunge-to-swimming control handoff at maximum depth (UI slot 9) | Done | D08AE, D08O |
+| [D08AG](jobs/traversal.md#d08ag---one-line-between-wading-and-swimming-pig-factory-ramp-softlock) | One line between wading and swimming (PIG FACTORY ramp softlock) | Done (user-accepted 2026-12-22) | D08AE |
 | [D08O3](jobs/traversal.md#d08o3---e-in-water-keeps-the-weapon) | E in water keeps the weapon: redraw when no climb-out follows the stow | Done (user-accepted; closed 2026-10-30) | D08O1 |
 | [D08O4](jobs/traversal.md#d08o4---brief-ctrl-dive-keeps-swimming-forward-after-release) | Brief Ctrl dive keeps swimming forward after release (dive anim plays on; player UI slot 3) | Done (user-accepted) | D08O |
 | [D08O5](jobs/traversal.md#d08o5---left-click-draws-a-holstered-weapon-while-swimming) | Left click draws a holstered weapon while swimming | Done (user-accepted 2026-11-01; note 345) | D08O1, D08O3 |

@@ -1133,6 +1133,11 @@ With `MODERN`, walking on the bottom uses normal land jumps, air control
 and landing, following the selected JUMPING style. `ORIGINAL` retains the
 older wade jumps and special ledge help. Deep-water diving, ascent and
 swim-fire controls remain the same in both.
+Wading and swimming change over at one depth both ways (D08AG): Duke wades
+wherever the floor under him is shallow enough to stand, and swims only where
+it is not, so walking out of water up a ramp or shelf is smooth, and stopping
+at the foot of one never leaves him floating there (PIG FACTORY's flooded
+room could hold him until a dive). Vanilla keeps the original.
 A change applies at once, even mid-swim, and is saved. Vanilla always uses the
 original speeds. Choose **U** in `--settings`, or:
 

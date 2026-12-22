@@ -98,9 +98,39 @@ static void grounded_water_dispatch(CPUState* cpu,uint32_t ra) {
 // recheck the refreshed water depth at the final neck lookup. Deep entry and
 // existing surface/underwater modes retain native physics and effects.
 static bool grounded_water_jet_transition(CPUState* cpu,uint32_t ra);
+// D08AG: one line between wading and swimming, the swim handler's own. The
+// surface swim hands Duke to the wade when the depth is under 0x281 (idle
+// 0x800456e4, strokes 0x80045cb4/0x80045fc4/0x80046230). The land handler
+// (0x80055e80) puts a standing or wading Duke back into the surface swim
+// (0x80056370: mode 4, anim 122) as soon as the depth is 0x200 or more and
+// his chest is under the surface: on a ramp or shelf between 0x200 and 0x281
+// deep the two pass him back and forth every update. Walking or swimming he
+// still drifts out (the "something off" on leaving water); stopped at the
+// foot of PIG FACTORY's flooded-room ramp (66905, 47690; support 603 deep)
+// nothing moves him and he floats there for good, in Vanilla too. While
+// Duke stands or wades with support under 0x281, veto that one entry (the
+// same 0x80056240 skip as D08AE's shallow landings), through the same
+// authenticated pre-state frame. Deeper support, falls (D08AE's kind 2),
+// dives and every other entry stay native. Modernized, both SWIMMING
+// options; DNTTK_WADE_BAND=0 turns it off.
+static bool grounded_water_wade_band() {
+    static const bool on=[]{const char* v=std::getenv("DNTTK_WADE_BAND");return !(v && v[0]=='0');}();
+    if(!on || !input_modernized() || !water_present() || !psx_mod_read_word(player+0x20c))return false;
+    if(psx_mod_read_byte(player+0x22c)>1 || airborne_jump_anim(psx_mod_read_half(player+0x60)))return false;
+    const int32_t support=(int32_t)psx_mod_read_word(player+0x1c8)-water_surface_y();
+    return support>0 && support<0x281;
+}
+static uint64_t wade_band_vetoes;
 static void grounded_water_transition(CPUState* cpu,uint32_t ra) {
     ground_water_dispatch_sp=0;
     if(grounded_water_jet_transition(cpu,ra))return;
+    if(cpu->gpr[4]==player && ra==0x8005a4f8 && grounded_water_wade_band() &&
+       input_snapshot(Context::Gameplay).active && player_identity_ready()) {
+        ground_water_dispatch_sp=cpu->gpr[29];
+        ground_water_dispatch_epoch=input_snapshot(Context::Gameplay).epoch;ground_water_kind=6;
+        ++wade_band_vetoes;
+        return;
+    }
     if(cpu->gpr[4]!=player || ra!=0x8005a4f8 || !grounded_water_flight() ||
        psx_mod_read_byte(player+0x22c)!=9 || !input_snapshot(Context::Gameplay).active ||
        !independent_camera() || !player_identity_ready())return;
@@ -201,7 +231,7 @@ static void grounded_water_query(CPUState* cpu,uint32_t address) {
     if(address==0x8004b644)grounded_water_complete(cpu);
     if(!ground_water_dispatch_sp)return;
     const uint32_t sp=cpu->gpr[29];
-    const bool transition=ground_water_kind==2 || ground_water_kind==5;
+    const bool transition=ground_water_kind==2 || ground_water_kind==5 || ground_water_kind==6;
     const uint32_t target=ground_water_kind==4?0x8004b644:transition?0x80055e80:0x80048410;
     const uint32_t caller=ground_water_kind==4?0x8005a470:transition?0x8005a4f8:0x8004b634;
     const unsigned frame_size=ground_water_kind==4?0x20:transition?0x50:0x28;
@@ -214,7 +244,8 @@ static void grounded_water_query(CPUState* cpu,uint32_t address) {
        g_precise_mode || g_ls_mode || g_psx_call_bail || !identity() ||
        (ground_water_kind>=2 && ground_water_kind<=4 && !grounded_water_modern()) ||
        ((ground_water_kind==2 || ground_water_kind==3) && !grounded_water_flight()) ||
-       (ground_water_kind==5 && !grounded_water_jetpack())) {
+       (ground_water_kind==5 && !grounded_water_jetpack()) ||
+       (ground_water_kind==6 && !grounded_water_wade_band())) {
         ground_water_dispatch_sp=0;return;
     }
     for(const auto& p:ground_water_patches)

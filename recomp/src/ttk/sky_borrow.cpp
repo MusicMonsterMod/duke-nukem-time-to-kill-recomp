@@ -108,6 +108,24 @@ struct CeilingFill {uint32_t level,room;int16_t tex;};
 constexpr CeilingFill ceiling_fills[]={{23,2,128},{23,3,128},{24,8,58},{24,9,58}};
 bool ceilings_off() {static const bool off=std::getenv("DNTTK_HALL_CEILINGS") && !std::strcmp(std::getenv("DNTTK_HALL_CEILINGS"),"0");return off;}
 bool ceiling_level(uint32_t level) {for(const auto& c:ceiling_fills) if(c.level==level) return !ceilings_off();return false;}
+// D17CI: a strip of ceiling tiles the level leaves out, filled with the tile
+// at one end of the strip (documentation/671-d17ci-moloch-ceiling-and-dais.md).
+// MOLOCH THE GATEKEEPER (level 29) room 6: the north row of the arena's rim,
+// z -15360..-14336, has its flat ceiling at y -3072 only in the two end cells
+// (x -5120 and x 3072, entries 278 and 467: one tile of page 0x18, palette
+// 0x1bf8); the seven cells between are open to the sky, between the wall
+// top at z -15360 and the sloped ceiling rising from z -14336. Each missing
+// cell takes the source cell's face shifted along the row (entry, corner
+// order and so winding and texture orientation, flags); each corner takes
+// the paint of the room's own vertex there (the wall tops and the slope's
+// foot), so the light continues. Checked against the data at each load:
+// the source must be a whole downward-facing tile at that height, and a cell
+// that already has a face there is left as it is. Drawn with its room (host
+// visibility, Polymorph). Developer: DNTTK_CEILING_STRIP=0 leaves it open.
+struct CeilingStrip {uint32_t level,room;int32_t y,x0,z0,x1,z1,src_x,src_z;};
+constexpr CeilingStrip ceiling_strips[]={{29,6,-3072,-4096,-15360,3072,-14336,-5120,-15360}};
+bool ceiling_strip_off() {static const bool off=std::getenv("DNTTK_CEILING_STRIP") && !std::strcmp(std::getenv("DNTTK_CEILING_STRIP"),"0");return off;}
+bool ceiling_strip_level(uint32_t level) {for(const auto& c:ceiling_strips) if(c.level==level) return !ceiling_strip_off();return false;}
 // D45A: an exit room rebuilt as a tunnel going down into the dark (exit_tunnel.h).
 // One piece at the caps block's end (after `block_end`), preceded by its
 // 16-byte marker; false when the room is not as built or does not fit.
@@ -206,7 +224,7 @@ static bool build_exit_tunnel(const ExitTunnel& et,uint32_t table,uint32_t rooms
     return true;
 }
 #include "hog_forecourt_build.inc"   // D45B
-void find_shafts(uint32_t level,bool gaps,bool reshape,bool ceilings,bool tunnel) {
+void find_shafts(uint32_t level,bool gaps,bool reshape,bool ceilings,bool tunnel,bool strips) {
     const auto t0=std::chrono::steady_clock::now();
     shaft_rooms.clear();
     std::vector<std::pair<uint32_t,uint32_t>> caps;   // room, piece
@@ -237,6 +255,7 @@ void find_shafts(uint32_t level,bool gaps,bool reshape,bool ceilings,bool tunnel
     std::vector<CeilPending> ceil_pending;
     // D17BQ: off-center gable roofs rebuilt on the grid (see reshape_gable).
     std::vector<TilePending> reshaped;
+    std::vector<TilePending> strip_tiles;   // D17CI (ceiling_strips)
     // D22H5: every room's face edges (ends ordered), with the room. A gap whose
     // rim is also an edge of another room's face is a passage between rooms
     // (level 9 room 24: the opening under the secret room 48, closed by a
@@ -324,6 +343,40 @@ void find_shafts(uint32_t level,bool gaps,bool reshape,bool ceilings,bool tunnel
         for(const auto& h:rims) if(h.second>=shaft_rim_min && h.first<=top+256) {
             shaft_rooms[r]=1;
             if(trace) std::fprintf(stderr,"[TTK sky] level %u room %u: open shaft top at y %d (%u rim edges)\n",level,r,h.first,h.second);
+        }
+        if(caps_on && strips) for(const CeilingStrip& cs:ceiling_strips) {
+            // D17CI: the missing cells of a ceiling row (see ceiling_strips).
+            if(cs.level!=level || cs.room!=r) continue;
+            // The whole flat 1024 tiles at the strip's height, by their minimum corner.
+            auto tile_at=[&](int32_t x,int32_t z)->int{
+                for(size_t fi=0;fi<faces.size();++fi) {
+                    if(corners[fi]!=4) continue;
+                    int32_t lx=INT32_MAX,hx=INT32_MIN,lz=INT32_MAX,hz=INT32_MIN;bool flat=true;
+                    for(unsigned k=0;k<4;++k) {const P& q=faces[fi][k];flat&=q.y==cs.y;lx=std::min(lx,q.x);hx=std::max(hx,q.x);lz=std::min(lz,q.z);hz=std::max(hz,q.z);}
+                    if(flat && lx==x && lz==z && hx==x+1024 && hz==z+1024) return (int)fi;
+                }
+                return -1;
+            };
+            const int src=tile_at(cs.src_x,cs.src_z);
+            // A ceiling: corners 0, 1, 2 turn positive in (x, z) (the level's floors turn negative).
+            const int64_t cr=src<0?0:(int64_t)(faces[(size_t)src][1].x-faces[(size_t)src][0].x)*(faces[(size_t)src][2].z-faces[(size_t)src][0].z)
+                                     -(int64_t)(faces[(size_t)src][1].z-faces[(size_t)src][0].z)*(faces[(size_t)src][2].x-faces[(size_t)src][0].x);
+            if(src<0 || cr<=0) {if(trace) std::fprintf(stderr,"[TTK sky] D17CI level %u room %u: no downward source tile at %d %d %d, left open\n",level,r,cs.src_x,cs.y,cs.src_z);continue;}
+            const std::array<P,4> sf=faces[(size_t)src];
+            TilePending tp{};tp.room=r;std::copy(org,org+3,tp.org);tp.header_from=first_piece;unsigned kept=0;
+            for(int32_t x=cs.x0;x<cs.x1;x+=1024) for(int32_t z=cs.z0;z<cs.z1;z+=1024) {
+                if(tile_at(x,z)>=0) {++kept;continue;}
+                std::array<P,4> t{};std::array<uint32_t,4> c{};
+                for(unsigned k=0;k<4;++k) {
+                    t[k]={sf[k].x-cs.src_x+x,sf[k].y,sf[k].z-cs.src_z+z};
+                    c[k]=0x808080;bool own=false;
+                    for(const auto& pc:colour) if(pc.first==t[k]) {c[k]=pc.second;own=true;break;}
+                    if(!own) for(const auto& pc:colour) if(pc.first==sf[k]) {c[k]=pc.second;break;}
+                }
+                tp.tiles.push_back(t);tp.tex.push_back(info[(size_t)src].tex);tp.flags.push_back(info[(size_t)src].flags);tp.rgb.push_back(c);
+            }
+            if(trace) std::fprintf(stderr,"[TTK sky] D17CI level %u room %u: ceiling strip at y %d, entry %d: %zu tiles filled, %u already there\n",level,r,cs.y,info[(size_t)src].tex,tp.tiles.size(),kept);
+            if(!tp.tiles.empty()) strip_tiles.push_back(std::move(tp));
         }
         if(caps_on && reshape) {
             // D17BQ: a gable roof one grid cell off its room's center. Tiles of
@@ -608,6 +661,7 @@ void find_shafts(uint32_t level,bool gaps,bool reshape,bool ceilings,bool tunnel
         tile_pending.erase(std::remove_if(tile_pending.begin(),tile_pending.end(),[&](const TilePending& tp){return passage(tp.room,tp.rim);}),tile_pending.end());
     }
     tile_pending.insert(tile_pending.end(),reshaped.begin(),reshaped.end());
+    tile_pending.insert(tile_pending.end(),strip_tiles.begin(),strip_tiles.end());   // D17CI
     // Build the caps (mod memory, kept for the level).
     uint32_t block_end=0x100;   // D18E: the end of what the builders below wrote
     for(const Pending& pd:pending) {
@@ -1265,15 +1319,16 @@ void hook(CPUState* cpu,uint32_t address) {
         for(uint32_t l:reshape_levels) reshape|=l==level && input_modernized() && roof_cap_block && !reshape_off();
         const bool ceilings=ceiling_level(level) && input_modernized() && roof_cap_block;   // D18E
         const bool tunnel=((exit_tunnel_for(level) && exit_tunnel_on()) || hog_forecourt_level(level)) && input_modernized() && roof_cap_block;   // D45A, D45B
-        if(painted || caps_only || reshape || ceilings || tunnel) {
+        const bool strips=ceiling_strip_level(level) && input_modernized() && roof_cap_block;   // D17CI
+        if(painted || caps_only || reshape || ceilings || tunnel || strips) {
             const uint32_t loads=psx_mod_savestate_loads();
-            if(level!=shaft_level || loads!=shaft_loads) {shaft_level=level;shaft_loads=loads;find_shafts(level,painted || caps_only,reshape,ceilings,tunnel);}
+            if(level!=shaft_level || loads!=shaft_loads) {shaft_level=level;shaft_loads=loads;find_shafts(level,painted || caps_only,reshape,ceilings,tunnel,strips);}
             sky_borrow_shaft_shown.store(painted && shaft_shown(),std::memory_order_relaxed);
         } else {
             sky_borrow_shaft_shown.store(false,std::memory_order_relaxed);
             shaft_level=~0u;   // D17BP: a level without a painted sky (its caps table names another level)
         }
-        grille_bands::tick(level,painted || caps_only || reshape || ceilings || tunnel);   // D17BW
+        grille_bands::tick(level,painted || caps_only || reshape || ceilings || tunnel || strips);   // D17BW
         return;
     }
     if(address==0x8001fc44u) {

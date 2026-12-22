@@ -92,6 +92,24 @@ constexpr VertexMove vault_join_moves[]={
     {21,0,-10240,-1792,-5120,-2048},  // D17BU vertex 31 / 9 (faces 184, 327)
     {21,0,-10240,-1792,-4096,-2048},  // D17BU vertex 15 (faces 298, 327)
 };
+// D17CI: MOLOCH THE GATEKEEPER (level 29) room 6, the grille dais in the
+// middle of the arena (documentation/671-d17ci-moloch-ceiling-and-dais.md).
+// Under the see-through grille platform and ramps (x -4096..4096, z
+// -4096..3072, top at y -384) the level builds a tub: a pit down to y 3072
+// around a hollow core, 249 single-sided faces in pieces 8, 14, 15, 16, 24,
+// 31 and 32. Most of its walls and slopes are wound to be seen from outside
+// the dais, not from above the grille, so looking down through the grille the
+// far side and the core's funnel are culled and the structure's back
+// disappears as Duke walks round it. Every face with all corners in the box
+// is drawn from both sides (the face's own texture and paint, mirrored on the
+// back), the grille's slab included: its panels on the far sides of the
+// octagon face away from a viewer outside and culled too, so about half the
+// sides' grating showed at any time (D17CI round 2). No
+// back-to-back duplicates exist there to fight in depth. Picture only:
+// collision (LEVELxx.COL) and the level's data are unchanged. Modernized,
+// Polymorph. Developer: DNTTK_TWO_SIDED=0 keeps the original cull.
+struct TwoSidedBox {uint32_t level,room;int x0,y0,z0,x1,y1,z1;};
+constexpr TwoSidedBox two_sided_boxes[]={{29,6,-4096,-384,-4096,4096,3072,3072}};
 // The levels with a move (the find below is skipped on every other level).
 constexpr bool vault_join_level(uint32_t level) {
     for(const VertexMove& m:vault_join_moves) if(m.level==level) return true;
@@ -106,6 +124,7 @@ constexpr bool vertex_move_on_grid(const VertexMove& m) {return ((m.to_y-m.y)%12
 #include "sky_borrow.h"   // D17BW: grille_skip_face
 #include "mod_plugins.h"
 #include "pc_input.h"
+#include <cstdio>
 #include <cstdlib>
 namespace ttk {
 inline bool stray_fin_on() {static const bool on=[] {const char* e=std::getenv("DNTTK_STRAY_FIN");return !(e && e[0]=='0');}();return on;}
@@ -159,6 +178,30 @@ inline unsigned vault_join_find(uint32_t mesh,unsigned idx[3],uint32_t word[3]) 
         }
     }
     return n;
+}
+inline bool two_sided_on() {static const bool on=[] {const char* e=std::getenv("DNTTK_TWO_SIDED");return !(e && e[0]=='0');}();return on;}
+// D17CI: the two-sided box for this level, or none. The lab switch
+// DNTTK_TWO_SIDED_BOX="level room x0 y0 z0 x1 y1 z1" replaces the table (to
+// try a region); DNTTK_TWO_SIDED=0 turns both off.
+inline const TwoSidedBox* two_sided_box(uint32_t level) {
+    static const TwoSidedBox lab=[] {TwoSidedBox b{~0u,0,0,0,0,0,0,0};
+        if(const char* e=std::getenv("DNTTK_TWO_SIDED_BOX")) std::sscanf(e,"%u %u %d %d %d %d %d %d",&b.level,&b.room,&b.x0,&b.y0,&b.z0,&b.x1,&b.y1,&b.z1);
+        return b;}();
+    if(!two_sided_on()) return nullptr;
+    if(lab.level!=~0u) return lab.level==level?&lab:nullptr;
+    for(const TwoSidedBox& b:two_sided_boxes) if(b.level==level) return &b;
+    return nullptr;
+}
+// The room origin of a world mesh piece when it belongs to `room` (false otherwise).
+inline bool mesh_room_origin(uint32_t mesh,uint32_t room,int32_t org[3]) {
+    const uint32_t table=psx_mod_read_word(0x800da454u),rooms=psx_mod_read_word(0x800da47cu);
+    if(room>=rooms || rooms>512 || table<0x80010000u || table>0x801fff00u-88*rooms) return false;
+    const uint32_t rec=table+88*room,list=psx_mod_read_word(rec+0x40);const unsigned pieces=psx_mod_read_byte(rec+0x32);
+    if(!pieces || list<0x80010000u || list>0x80200000u-4*pieces) return false;
+    bool ours=false;for(unsigned i=0;i<pieces && !ours;++i) ours=psx_mod_read_word(list+4*i)==mesh;
+    if(!ours) return false;
+    for(int k=0;k<3;++k) org[k]=(int32_t)psx_mod_read_word(rec+4*k);
+    return true;
 }
 }
 #endif

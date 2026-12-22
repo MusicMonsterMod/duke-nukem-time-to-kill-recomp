@@ -6170,3 +6170,64 @@ Work log:
 - 2026-12-20 - Done. The user's playtest on the real display: the flicker
   is gone and the textured desk is right. User accepted.
 
+
+### D17CI - MOLOCH: ceiling strip open to the sky, and the dais structure seen from one side
+
+**Status: Done, user-accepted 2026-12-22. Dependencies: D17BR (level geometry guide, note
+617), D17CE (the lent sky that now shows through the gap).**
+
+Two defects in MOLOCH THE GATEKEEPER (level 29), room 6, the boss arena:
+
+- At -3942 -500 -12766, facing 137 (landmark line
+  `NAME 29 -3942 -500 -12766 137`), a section of the ceiling is missing and
+  the sky shows through it. Fill it.
+- In the grille-covered section in the middle of the arena, seen from
+  -143 -510 3680, facing 181 (landmark line `NAME 29 -143 -510 3680 181`),
+  the structure inside has walls drawn from one side only: walking round it,
+  its back side disappears. Make it visible from both sides, as earlier
+  one-sided fixes did (D17CH, D17BA).
+
+Follow the level geometry standard (note 617): find the faces in the data,
+classify, stay on the grid and in the level's own textures, check collision,
+Modernized only, a developer switch, before/after shots.
+
+Work log:
+
+- 2026-12-22 - Needs playtest. **Ceiling:** the north row of the arena's
+  rim (z -15360..-14336) has its flat ceiling at y -3072 only in its two
+  end cells (x -5120 and x 3072, the same tile, entries 278 and 467); the
+  seven cells between have no face, so the lent sky showed between the wall
+  top and the sloped ceiling. Collision has the same opening (no ceiling
+  layer there). The D66C gap filler could not see it (the wall-top edges
+  count as shaft rims, and the gap is low in the room), so a checked entry
+  in `sky_borrow.cpp` (`ceiling_strips`, built in `find_shafts` with the
+  D66C tile writer) fills the seven cells with the end cell's face shifted
+  along the row: same entry, corner order and flags, the room's own paint at
+  every corner. `DNTTK_CEILING_STRIP=0` leaves it open. **Dais:** the
+  grille dais (x -4096..4096, z -4096..3072, ramps up to a platform at
+  -384) covers a tub, a pit down to 3072 around a hollow core. Its 249
+  faces are single-sided and most face away from a viewer above the grille,
+  so looking through the grille the far side and the core's funnel were
+  culled. Faces in that box are now drawn two-sided in the Polymorph world
+  path (`stray_faces.h` `two_sided_boxes`, `near_clip.cpp`). The two grille
+  tiles (ramp slab and platform) kept their cull in this round (changed in
+  round 2). No back-to-back duplicates there. `DNTTK_TWO_SIDED=0` keeps the
+  original cull; `DNTTK_TWO_SIDED_BOX` is a lab override. Offscreen
+  before/after shots (`research/before-after/D17CI/`, local): the strip
+  closed from the reported view and looking up; through the grille from the
+  dais edge the far wall no longer shows through the structure. Level 9's
+  D66C caps are unchanged (2 tiles). Local unit tests pass (354, 2 skipped).
+  Remaining: a playtest on the real display at both landmarks, walking
+  round the dais; a jetpack flight straight up the strip passes through the
+  drawn ceiling (render fix only, as with every cap).
+  [Note 671](../documentation/671-d17ci-moloch-ceiling-and-dais.md).
+- 2026-12-22 - Needs playtest, round 2. The user confirmed the ceiling
+  fixed but found only about half the dais drawn from both sides. A
+  near-clip trace showed all 172 non-grille faces in the box drawn
+  two-sided; the 77 faces with the grille slab tile, kept one-sided on
+  purpose in round 1, culled on the far sides of the octagon as seen from
+  outside. The exception is removed: the whole box is two-sided, so every
+  side's grating shows (a denser lattice through both faces of the slab).
+  Offscreen shots from floor level on four sides. Note 671.
+- 2026-12-22 - Done. The user's playtest: the ceiling strip closed and the
+  dais drawn from both sides on every side. User accepted.

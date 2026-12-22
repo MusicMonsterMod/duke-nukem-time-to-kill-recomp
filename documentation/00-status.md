@@ -1,3 +1,15 @@
+## 2026-12-22 - D17CI: MOLOCH ceiling strip and dais structure (Done, user-accepted)
+
+- [D17CI](../jobs/graphics.md#d17ci---moloch-ceiling-strip-open-to-the-sky-and-the-dais-structure-seen-from-one-side):
+  MOLOCH THE GATEKEEPER room 6, Modernized, Polymorph. Seven ceiling cells
+  missing at y -3072 on the arena's north rim are filled with the row's own
+  end tile and the room's paint (`sky_borrow.cpp` `ceiling_strips`,
+  `DNTTK_CEILING_STRIP=0`). The tub under the grille dais in the middle is
+  drawn two-sided, grille included (round 2: the grille kept
+  one-sided at first left the far sides missing; `stray_faces.h`
+  `two_sided_boxes`, `DNTTK_TWO_SIDED=0`). Collision unchanged. Offscreen
+  before/after shots; unit tests pass. Both confirmed in the user's playtest. User accepted. [Note 671](671-d17ci-moloch-ceiling-and-dais.md).
+
 ## 2026-12-21 - D22M: end-game flow (Done, user-accepted 2026-12-22)
 
 - [D22M](../jobs/campaign-performance.md#d22m---end-game-flow-final-level-ending-and-return-to-title):

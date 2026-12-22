@@ -1925,6 +1925,9 @@ void world(CPUState* cpu) {
     // under it (D41P, for models): a ceiling showed the floor's lamp pool and
     // the shadows across it (E2C2's portal room). It keeps its painted colors.
     if(roof_cap_owns(mesh)) f.hanging=true;
+    // D17CI: faces of this piece drawn from both sides (stray_faces.h).
+    const TwoSidedBox* two_box=nullptr;int32_t two_org[3]={0,0,0};
+    if(const TwoSidedBox* lb=two_sided_box(psx_mod_read_word(0x800be570u)); lb && input_modernized() && mesh_room_origin(mesh,lb->room,two_org)) two_box=lb;
     std::vector<Poly> polys;polys.reserve(taken.size());
     for(uint32_t tagged:taken) {
         const uint32_t record=tagged&~1u;
@@ -1935,7 +1938,17 @@ void world(CPUState* cpu) {
         // D17BS: a stray face of the original level data (stray_faces.h).
         if(stray_world_face(mesh,record,p.count)) {trace_record(f,"stray_face",record);continue;}
         Poly drawn=p;const bool repeated=unified_scene(f) && repeated_corner_triangle(drawn);
-        if(!(psx_mod_read_half(record+6)&0x200) && !front_facing(f,repeated?drawn:p,flags,!repeated)) {++world_stats.culled;trace_record(f,"backface",record);continue;}
+        bool two_sided=(psx_mod_read_half(record+6)&0x200)!=0;
+        if(two_box && !two_sided) {
+            bool in=true;
+            for(unsigned j=0;j<p.count && in;++j) {
+                const uint32_t w0=psx_mod_read_word(mesh+0x1c+8*p.idx[j]);
+                const int x=two_org[0]+(int16_t)(((w0&0xff)<<10)&0xffff),y=two_org[1]+(int16_t)((((w0>>8)&0xff)<<7)&0xffff),z=two_org[2]+(int16_t)((((w0>>16)&0xff)<<10)&0xffff);
+                in=x>=two_box->x0 && x<=two_box->x1 && y>=two_box->y0 && y<=two_box->y1 && z>=two_box->z0 && z<=two_box->z1;
+            }
+            if(in) {two_sided=true;trace_record(f,"two_sided",record);}
+        }
+        if(!two_sided && !front_facing(f,repeated?drawn:p,flags,!repeated)) {++world_stats.culled;trace_record(f,"backface",record);continue;}
         // D17AM2: the original's own per-polygon rules (0x80011634..0x800116f0,
         // 0x80011894..0x800118a8) for faces it would have drawn itself. With
         // context flag 0x80, a polygon whose corners all lie past one edge of

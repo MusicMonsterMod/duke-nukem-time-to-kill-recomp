@@ -78,6 +78,30 @@ int main() {
             subprocess.run(['c++', '-std=c++17', '-I', str(root / 'src/ttk'), str(p / 'test.cpp'), '-o', str(p / 'test')], check=True)
             subprocess.run([str(p / 'test')], check=True)
 
+    def test_two_sided_box_is_on_the_grid(self):
+        """D17CI: MOLOCH's dais box (stray_faces.h) lies on the level grid."""
+        root = Path(__file__).resolve().parents[2]
+        source = r'''
+#include "stray_faces.h"
+int main() {
+    int n=0;
+    for(const auto& b:ttk::two_sided_boxes) {
+        if(b.x0%1024 || b.x1%1024 || b.z0%1024 || b.z1%1024 || b.y0%128 || b.y1%128) return 1;
+        if(b.x0>=b.x1 || b.y0>=b.y1 || b.z0>=b.z1) return 2;
+        if(b.level==29) {
+            if(b.room!=6) return 3;
+            ++n;
+        }
+    }
+    return n==1?0:6;
+}
+'''
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            (p / 'test.cpp').write_text(source)
+            subprocess.run(['c++', '-std=c++17', '-I', str(root / 'src/ttk'), str(p / 'test.cpp'), '-o', str(p / 'test')], check=True)
+            subprocess.run([str(p / 'test')], check=True)
+
 
 if __name__ == '__main__':
     unittest.main()

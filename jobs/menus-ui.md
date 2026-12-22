@@ -1495,6 +1495,21 @@ fix. D19U2 is Done. Commit/push as MusicMonsterMod
 authorized. Retained limits: counter (levels 21-26), air icon under water,
 21:9 and the 180 Hz display were not seen in testing.
 
+### D19U3 - Borderless HUD by default
+
+**Status: Needs playtest. Dependencies: D19U1.** User request, 2026-12-22: new
+Modernized players start with STATUS BARS on BORDERLESS instead of FULL.
+Acceptance: a fresh profile and the menu's Defaults give BORDERLESS; a saved
+FULL, BORDERLESS or HIDDEN stays; Vanilla unchanged.
+
+**2026-12-22 - implementation.** `player_profiles.DEFAULT_CONTROLS` and the
+STATUS BARS row's default in `game_menu.cpp`. No schema change: profiles store
+the value, so a saved FULL stays FULL (a default never changed cannot be told
+from a choice); a profile without a stored value gets BORDERLESS. Vanilla is
+still launched with `native`. Offscreen new game on fresh defaults: health and
+ammo without their boxes; Vanilla keeps its boxes. The menu's Defaults action
+was not driven in a lab run.
+
 ### D19V - Remove redundant Advanced Settings view toggles
 
 **Status: Done (user-accepted; closeout authorized 2026-10-28).**

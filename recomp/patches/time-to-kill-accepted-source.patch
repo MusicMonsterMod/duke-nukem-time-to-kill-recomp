@@ -134,7 +134,7 @@ index cb14c4b7..db8c45a5 100644
  
  
 diff --git a/runtime/CMakeLists.txt b/runtime/CMakeLists.txt
-index df6b213d..c2b97d33 100644
+index df6b213d..8f5ae353 100644
 --- a/runtime/CMakeLists.txt
 +++ b/runtime/CMakeLists.txt
 @@ -511,6 +511,22 @@ if(BUILD_TESTING)
@@ -160,6 +160,25 @@ index df6b213d..c2b97d33 100644
          add_test(NAME setup_package_bios_hint_test
                   COMMAND ${Python3_EXECUTABLE}
                           ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_setup_package_bios_hint.py)
+@@ -571,6 +587,18 @@ if(BUILD_TESTING)
+         add_test(NAME setup_package_archive_platform_copy_test
+                  COMMAND ${Python3_EXECUTABLE}
+                          ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_setup_package_archive_platform_copy.py)
++        add_test(NAME function_entry_table_test
++                 COMMAND ${Python3_EXECUTABLE}
++                         ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_function_entry_table.py)
++        add_test(NAME mod_memory_pinned_test
++                 COMMAND ${Python3_EXECUTABLE}
++                         ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mod_memory_pinned.py)
++        add_test(NAME native_function_test
++                 COMMAND ${Python3_EXECUTABLE}
++                         ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_native_function.py)
++        add_test(NAME text_equivalent_test
++                 COMMAND ${Python3_EXECUTABLE}
++                         ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_text_equivalent.py)
+     endif()
+ 
+     # Full card protocol regression: read, write, address echo, per-slot state,
 diff --git a/runtime/include/audio_trace.h b/runtime/include/audio_trace.h
 index 6d55b102..ca5a8b34 100644
 --- a/runtime/include/audio_trace.h

@@ -2937,7 +2937,7 @@ it only changes how fast Duke's and the enemies' animations play (about 15% eith
 In the original that also moves Duke: at 100 he covers about a third more ground, below
 50 barely less. Modernized movement has its own pace, so there it changed only the
 animations; Modernized always plays at the original's default, 50. Vanilla keeps the original GAME SETTINGS slider, and the value saved on your
-memory card is kept for it. **Status bars** now offers **Full**, **Borderless** and **Hidden** in
+memory card is kept for it. **Status bars** offers **Full**, **Borderless** (the default) and **Hidden** in
 Options > Gameplay. During Modernized gameplay, **-** steps Full -> Borderless
 -> Hidden, and **= / +** steps back. Each press moves one level and stops at
 an endpoint. Borderless retains the icons and numbers, removing their frames

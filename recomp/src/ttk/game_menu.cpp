@@ -501,7 +501,7 @@ std::vector<Screen> make_screens() {
         {"CROSSHAIR",Section::Controls,"crosshair","DNTTK_CROSSHAIR",true,"SHOWS OR HIDES THE CROSSHAIR",
          {on_off[0],on_off[1]},0},
         {"GORE",Section::Game,"gore",nullptr,true,"HOW MUCH BLOOD",{{"NONE","0","0"},{"SOME","1","1"},{"LOTS","2","2"}},2},
-        {"STATUS BARS",Section::Controls,"status_bars","DNTTK_STATUS_BARS",true,"THE HUD AT THE BOTTOM. MINUS AND PLUS CHANGE IT IN GAME",{{"FULL","full","\"full\""},{"BORDERLESS","borderless","\"borderless\""},{"HIDDEN","hidden","\"hidden\""}},0},
+        {"STATUS BARS",Section::Controls,"status_bars","DNTTK_STATUS_BARS",true,"THE HUD AT THE BOTTOM. MINUS AND PLUS CHANGE IT IN GAME",{{"FULL","full","\"full\""},{"BORDERLESS","borderless","\"borderless\""},{"HIDDEN","hidden","\"hidden\""}},1},
         // D22H3A: the mission inventory opens on a newly acquired mission item.
         {"MISSION PICKUPS",Section::Controls,"mission_pickups","DNTTK_MISSION_PICKUPS",true,"SHOWS THE MISSION ITEMS WHEN YOU PICK UP A KEY, CRYSTAL OR OTHER MISSION ITEM",
          {{"ON","on","\"on\""},{"OFF","off","\"off\""}},0},

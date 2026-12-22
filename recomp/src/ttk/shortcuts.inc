@@ -151,6 +151,30 @@ static void mission_givable_scan() {
     givable_scan_items=items;givable_scan_ready=true;
     mission_givable(level,items);
 }
+// D22H3A (MISSION PICKUPS, Modernized, on by default): when a mission item's
+// found bit (bit 0 of player+0x354+4*i, i = 6..16) turns on, the mission
+// inventory opens on it, as the gadget switcher shows a newly selected gadget.
+// That bit is set only by a pickup, a crystal taken from a holder or socket,
+// or a cheat; a new level, a level reset or a savestate load restores flags
+// instead, so a change of level or of the load count only takes a new
+// baseline. Several at once (dnitems) show the last.
+static uint32_t mission_found_mask,mission_found_loads;
+static unsigned mission_found_level=~0u;
+static bool mission_pickups_on() {
+    const char* v=ttk_live_env("DNTTK_MISSION_PICKUPS");
+    return !(v && !std::strcmp(v,"off"));
+}
+static void mission_pickup_announce() {
+    uint32_t mask=0;
+    for(unsigned i=6;i<17;++i)if(psx_mod_read_half(player+0x354+4*i)&1)mask|=1u<<i;
+    const unsigned level=psx_mod_read_word(0x800be570);
+    const uint32_t loads=psx_mod_savestate_loads();
+    const uint32_t fresh=mask&~mission_found_mask;
+    const bool same=level==mission_found_level && loads==mission_found_loads;
+    mission_found_mask=mask;mission_found_level=level;mission_found_loads=loads;
+    if(!same || !fresh || !input_modernized() || !mission_pickups_on() || !gameplay_context())return;
+    for(int i=16;i>=6;--i)if(fresh&(1u<<i)){mission_announce(i);break;}
+}
 // Share the original menu's remembered ID. Its list rebuild maps this ID to
 // the cursor at885e0; browsing writes it at893c8. Never rewrite its list/cursor.
 static void inventory_feedback(bool announce) {
@@ -172,9 +196,11 @@ static void inventory_feedback(bool announce) {
     uint16_t mission[17]{};
     for(unsigned i=6;i<17;++i)mission[i]=psx_mod_read_half(player+0x354+4*i);
     jewel_mission_view(mission);   // D60: a jewel lent to the lock shows as itself
+    crystal_mission_view(mission);   // D22H3: in the machine or in a socket
     mission_keycard_colours(keycard_colours_on());   // D08A46: icons match the cards
     mission_jewel_colours(jewel_colours_on());   // D08A45: jewel icons match the jewels
     mission_givable_scan();   // D08A48: list only what the level can give
+    mission_pickup_announce();   // D22H3A
     mission_update(psx_mod_read_word(0x800be570),mission);
 }
 // D08A19: mark a mission item used. The original uses it up at animation 47
@@ -225,7 +251,10 @@ static void remember_item(unsigned item) {
 static void mission_use(CPUState* cpu,int item) {
     if(item<6 || item>16)return;
     const unsigned owned=psx_mod_read_half(player+0x354+4*item);
-    if(!(owned&1)) {input_notice(owned&mission_used_bit?"ALREADY USED":"NOT FOUND YET");return;}
+    if(!(owned&1)) {
+        const char* where=crystal_mission_notice(item,owned);   // D22H3: where the crystal is
+        input_notice(where?where:owned&mission_used_bit?"ALREADY USED":"NOT FOUND YET");return;
+    }
     if(!original_call(cpu,0x80077f28,0)) {
         std::fprintf(stderr,"[TTK mission] use of item %d skipped: no nested call here\n",item);return;
     }

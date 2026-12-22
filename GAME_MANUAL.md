@@ -4176,7 +4176,19 @@ item stays done: **E** there does nothing, as at every reader in the original
 again and close what it had opened). This covers locks that take several items at
 once too: DUKE HILL's bank vault takes all three papers and ticks each one
 (D22H1). Saves and savestates keep this; a new level
-starts clean. **[ / ]** switch to the gadgets. The
+starts clean.
+Energy crystals tell where they are (D22H3). Crystals seated in the time
+machine show NOT FOUND YET until you first come near the machine; then they
+read IN THE MACHINE, with the green tick, and count toward found/total and
+the level's MISSION ITEMS statistic. A crystal you put in a socket it must
+come back out of (PIG FACTORY's wall socket) shows a steel up arrow and reads
+IN A SOCKET. Enter on a crystal you are not holding says IN THE MACHINE, IN
+THE WALL SOCKET or IN A SOCKET. **E** at an empty holder of the time machine
+with no crystal in hand says "THE MACHINE NEEDS A CRYSTAL".
+When you pick up a key card, crystal or other mission item, the mission
+inventory opens on it for a moment with its card (D22H3A), as the gadget
+switcher does when a pickup selects a gadget. OPTIONS > GAMEPLAY > MISSION
+PICKUPS turns this off (Comma/Period still open the list). **[ / ]** switch to the gadgets. The
 gadget switcher itself shows gadgets only; its selected frame is now orange.
 In a level without mission items (HOLY TERROR, GOLD AND GUNS and others),
 **, / .** show an empty slot with "MISSION NONE" and the card "NO MISSION ITEMS"

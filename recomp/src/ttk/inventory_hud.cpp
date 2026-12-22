@@ -47,17 +47,22 @@ uint16_t mission_flags[17];
 // Comma/Period presses from the input thread: count and net direction.
 std::atomic<unsigned> browse_presses{0};
 std::atomic<int> browse_steps{0};
+int announce_item=-1;   // D22H3A: emulation thread only
 int browse;
 uint64_t mission_expires;
 uint32_t card_pixels[592*52];
 struct MissionArt {std::string name;Sprite icon,missing;};
 std::vector<MissionArt> mission_art;
-Sprite frame_grey,frame_orange,frame_steel,used_tick;
+Sprite frame_grey,frame_orange,frame_steel,used_tick,socket_mark;
 bool mission_loaded;
 bool found(const MissionDef& d){return mission_flags[d.item]&1;}
+// D22H3: a crystal seated in the time machine (seen there or put back), and
+// one in a socket it must come back out of (the strip's copy of the flags).
+bool in_machine(const MissionDef& d){return !(mission_flags[d.item]&1) && (mission_flags[d.item]&ttk::mission_seen_bit);}
+bool in_socket(const MissionDef& d){return !(mission_flags[d.item]&1) && !in_machine(d) && (mission_flags[d.item]&ttk::mission_socket_view_bit);}
 // D08A19: used up at its lock (see ttk::mission_used_bit); it stays collected.
-bool used(const MissionDef& d){return (mission_flags[d.item]&(ttk::mission_used_bit|1))==ttk::mission_used_bit;}
-bool collected(const MissionDef& d){return found(d) || used(d);}
+bool used(const MissionDef& d){return (mission_flags[d.item]&(ttk::mission_used_bit|1))==ttk::mission_used_bit && !in_machine(d) && !in_socket(d);}
+bool collected(const MissionDef& d){return found(d) || used(d) || in_machine(d) || in_socket(d);}
 // D08A48: the items the level can give (bit i), once its objects were scanned.
 unsigned givable_level=~0u;
 uint32_t givable_items;
@@ -65,7 +70,7 @@ uint32_t givable_items;
 // the level was not scanned yet. GOLD AND GUNS's named key has no giver and no
 // lock (note 517), so it is not listed.
 bool listed(const MissionDef& d,const uint16_t* f){
-    return givable_level!=d.level || ((givable_items>>d.item)&1) || (f[d.item]&(1|ttk::mission_used_bit));
+    return givable_level!=d.level || ((givable_items>>d.item)&1) || (f[d.item]&(1|ttk::mission_used_bit|ttk::mission_seen_bit));
 }
 const char* mission_kind(const char* name){
     if(std::strstr(name,"CRYSTAL"))return "CRYSTAL";
@@ -213,6 +218,7 @@ bool load_mission(){
         else if(kind==3)frame_orange=std::move(sprite);
         else if(kind==4)frame_steel=std::move(sprite);
         else if(kind==5 && sprite.w<=16 && sprite.h<=16)used_tick=std::move(sprite);
+        else if(kind==6 && sprite.w<=16 && sprite.h<=16)socket_mark=std::move(sprite);   // D22H3
         else return false;
     }
     if(!frame_grey.w || !frame_orange.w || !frame_steel.w)return false;
@@ -267,7 +273,10 @@ struct Canvas {
 void framed_icon(Canvas& c,const Sprite& frame,const MissionDef& d,int x,int y){
     c.stretch(frame,x,y,42,39);
     if(const MissionArt* a=art_for(d.name,d.item))c.sprite(collected(d)?a->icon:a->missing,x+5,y+3,2);
-    if(used(d) && used_tick.w)c.sprite(used_tick,x+5+(16-used_tick.w)*2,y+3+(16-used_tick.h)*2,2);
+    // D22H3: a crystal in the time machine keeps the tick; one in a socket
+    // shows the socket mark (Console steel up arrow) in the same corner.
+    const Sprite& mark=in_socket(d)?socket_mark:used_tick;
+    if((used(d) || in_machine(d) || in_socket(d)) && mark.w)c.sprite(mark,x+5+(16-mark.w)*2,y+3+(16-mark.h)*2,2);
 }
 unsigned found_count(){unsigned n=0;for(int i=0;i<slot_count;++i)n+=collected(*slots[i]);return n;}
 // D08A39: the panel is at least as wide as "MISSION", a gap and the widest
@@ -363,6 +372,13 @@ void mission_update(unsigned level,const uint16_t* mission) {
     slot_count=0;
     for(const auto& d:mission_table)if(d.level==level && listed(d,mission_flags) && slot_count<max_slots)slots[slot_count++]=&d;
     if(browse>=slot_count)browse=0;
+    // D22H3A: a newly acquired item opens the strip on its slot.
+    if(announce_item>=0) {
+        const int item=announce_item;announce_item=-1;
+        for(unsigned i=0;i<slot_count;++i)if(int(slots[i]->item)==item && input_snapshot(Context::Gameplay).active) {
+            browse=i;mission_expires=SDL_GetTicks()+2500;expires=0;break;
+        }
+    }
     const unsigned presses=browse_presses.exchange(0);
     const int steps=browse_steps.exchange(0);
     if(!presses || !input_snapshot(Context::Gameplay).active)return;
@@ -378,10 +394,11 @@ void mission_tally(unsigned level,const uint16_t* flags,int& got,int& total) {
         if(d.level!=level || !listed(d,flags))continue;
         ++total;
         const unsigned v=flags[d.item];
-        if((v&1) || (v&mission_used_bit))++got;
+        if(v&(1u|mission_used_bit|mission_seen_bit))++got;   // D22H3: seen in the machine counts
     }
 }
 void mission_browse_press(int direction) {browse_steps.fetch_add(direction);browse_presses.fetch_add(1);}
+void mission_announce(int item) {announce_item=item;}
 void mission_givable(unsigned level,uint32_t items) {givable_level=level;givable_items=items;}
 }
 extern "C" int ttk_inventory_pixels(const uint32_t* p){return p==pixels || p==card_pixels;}
@@ -409,8 +426,9 @@ extern "C" int ttk_mission_card_image(const uint32_t** out,int* width,int* heigh
     framed_icon(c,frame_steel,d,10,6);
     ttk_font_draw(got?TTK_FONT_PANEL_SLOT:TTK_FONT_PANEL_SLOT_SELECTED,d.name,card_pixels,w,h,64,12);
     ttk_font_draw(TTK_FONT_PANEL_DIM,mission_kind(d.name),card_pixels,w,h,66,30);
-    const char* status=used(d)?"USED":got?"FOUND":"NOT FOUND YET";
-    const int set=used(d)?int(TTK_FONT_MISSION_USED):got?int(TTK_FONT_MISSION_FOUND):int(TTK_FONT_PANEL_DIM);
+    const char* status=in_machine(d)?"IN THE MACHINE":in_socket(d)?"IN A SOCKET":used(d)?"USED":got?"FOUND":"NOT FOUND YET";
+    const int set=in_machine(d)||used(d)?int(TTK_FONT_MISSION_USED):in_socket(d)?int(TTK_FONT_MISSION_SOCKET):
+                  got?int(TTK_FONT_MISSION_FOUND):int(TTK_FONT_PANEL_DIM);
     const int sw=ttk_font_text_width(set,status);
     if(sw>0)ttk_font_draw(set,status,card_pixels,w,h,w-sw-14,22);
     *out=card_pixels;*width=w;*height=h;return 1;

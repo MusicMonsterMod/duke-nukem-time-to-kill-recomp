@@ -12,7 +12,10 @@ the ASCII name, u16 w, u16 h and RGBA bytes. Kinds:
   2 frame gray (the project frame as drawn), 3 frame orange (gadget selection),
   4 frame steel (browsed mission slot / item card),
   5 used tick (D08A19: items/mark-used.png, the user's green tick, at most 16x16,
-    drawn over the icon's bottom-right corner once the item is used).
+    drawn over the icon's bottom-right corner once the item is used),
+  6 socket mark (D22H3: items/mark-socket.png, the user's choice: an 8x8 up
+    arrow in Console steel, drawn in the tick's corner while a crystal sits in
+    a socket it must come back out of).
 The orange and steel frames are palette swaps (approved design E): each frame
 pixel's brightness, normalized over the frame, picks a step of the ramp, so the
 bevel and shading carry over. Only color values are reused (the orange ramp is
@@ -89,6 +92,11 @@ def build(ui=UI):
         raise SystemExit(f'mark-used.png: at most 16x16, got {w}x{h}')
     entries.append(entry(5, 'used', w, h, tick))
     provenance['used tick'] = 'mark-used.png'
+    w, h, mark = read_rgba_png(ui / 'items/mark-socket.png')
+    if w > 16 or h > 16:
+        raise SystemExit(f'mark-socket.png: at most 16x16, got {w}x{h}')
+    entries.append(entry(6, 'socket', w, h, mark))
+    provenance['socket mark'] = 'mark-socket.png'
     return b'TTKMIS1\0' + struct.pack('<I', len(entries)) + b''.join(entries), provenance
 
 

@@ -502,6 +502,9 @@ std::vector<Screen> make_screens() {
          {on_off[0],on_off[1]},0},
         {"GORE",Section::Game,"gore",nullptr,true,"HOW MUCH BLOOD",{{"NONE","0","0"},{"SOME","1","1"},{"LOTS","2","2"}},2},
         {"STATUS BARS",Section::Controls,"status_bars","DNTTK_STATUS_BARS",true,"THE HUD AT THE BOTTOM. MINUS AND PLUS CHANGE IT IN GAME",{{"FULL","full","\"full\""},{"BORDERLESS","borderless","\"borderless\""},{"HIDDEN","hidden","\"hidden\""}},0},
+        // D22H3A: the mission inventory opens on a newly acquired mission item.
+        {"MISSION PICKUPS",Section::Controls,"mission_pickups","DNTTK_MISSION_PICKUPS",true,"SHOWS THE MISSION ITEMS WHEN YOU PICK UP A KEY, CRYSTAL OR OTHER MISSION ITEM",
+         {{"ON","on","\"on\""},{"OFF","off","\"off\""}},0},
         {"VIEW BOB",Section::Controls,"view_bob","DNTTK_VIEW_BOB",true,"FIRST PERSON HEAD BOB WHILE WALKING",
          {{"OFF","off","\"off\""},{"SUBTLE","subtle","\"subtle\""},{"ON","on","\"on\""},{"STRONG","strong","\"strong\""}},2},
         // D36N: the first-person weapon and arms' motion (viewmodel_motion.inc).

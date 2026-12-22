@@ -577,6 +577,41 @@ static void test_crystal_order_rules() {
     assert(cr::hint_line(cr::filled(zero))==10 && cr::hint_line(cr::filled(one))==-1 && cr::hint_line(cr::filled(part))==0xb9);
     std::printf("PASS: D22H7 crystal holders, choice, exit arrangements and level-0 lines\n");
 }
+// D22H3: what the mission strip says about a crystal, when it is seen, the
+// count, and Enter's notice.
+static void test_crystal_state_rules() {
+    namespace cr=ttk::crystal_rules;
+    const uint16_t F=cr::found_bit,U=cr::used_bit,S=cr::seen_bit,K=cr::socket_view_bit;
+    // PIG FACTORY's chain for the crystal Duke carries.
+    assert(cr::mission_view(0,true)==0);              // in the machine, not seen yet: NOT FOUND YET
+    assert(cr::mission_view(S,true)==S);              // seen there: IN THE MACHINE
+    assert(cr::mission_view(S|F,false)==F);           // taken: FOUND (the seen marker never shows)
+    assert(cr::mission_view(S|U,false)==(U|K));         // in the wall socket: IN A SOCKET
+    assert(cr::mission_view(S|F,false)==F);           // taken back out: FOUND
+    assert(cr::mission_view(S|U,true)==(S|U));        // back in the machine: IN THE MACHINE
+    assert(cr::mission_view(U,true)==(U|S));          // TIME TO KILL / OBEY OR DIE: placed in a receptacle
+    assert(cr::mission_view(U,false)==(U|K));         // in a start holder or OBEY OR DIE's red device
+    assert(cr::mission_view(K|S,false)==0);           // stale view bits never stick
+    assert(cr::mission_view(0x8000|F,false)==(0x8000|F));   // other bits kept
+    // The count: held, used or seen; never the bare flag.
+    assert(!cr::counts(0) && cr::counts(F) && cr::counts(U) && cr::counts(S) && !cr::counts(K));
+    // Seen: Duke within 2048 across and 1536 up or down of a portal holder;
+    // only crystals never taken.
+    assert(cr::near_holder(2048,0,0) && cr::near_holder(1448,1536,1448) && !cr::near_holder(1449,0,1449));
+    assert(!cr::near_holder(0,1537,0) && !cr::near_holder(0,-1537,0) && cr::near_holder(0,-1536,0));
+    assert(cr::near_holder(-2048,0,0) && !cr::near_holder(2000000000,0,2000000000));
+    assert(cr::unseen(0) && cr::unseen(K) && !cr::unseen(F) && !cr::unseen(U) && !cr::unseen(S));
+    // Enter on a crystal Duke does not hold.
+    assert(!cr::mission_notice(F,true,false) && !cr::mission_notice(0,true,false) && !cr::mission_notice(0,false,false));
+    assert(!std::strcmp(cr::mission_notice(S,true,false),"IN THE MACHINE"));
+    assert(!std::strcmp(cr::mission_notice(U,true,false),"IN THE MACHINE"));
+    assert(!std::strcmp(cr::mission_notice(U,false,true),"IN THE WALL SOCKET"));
+    assert(!std::strcmp(cr::mission_notice(U,false,false),"IN A SOCKET"));
+    assert(!std::strcmp(cr::empty_holder_notice,"THE MACHINE NEEDS A CRYSTAL") && cr::wall_socket_type==1003);
+    // The markers never touch the game's bit 0 (D08A19's rule for host markers).
+    assert(!(S&1) && !(K&1) && !(U&1) && S!=U && K!=U && K!=S);
+    std::printf("PASS: D22H3 crystal mission states, seen reach, count and notices\n");
+}
 // D08A56: an opened item lock refuses once its item is gone; removal types,
 // other paths, closed locks and an item Duke still has or holds are left alone.
 static void test_opened_lock_rules() {
@@ -599,6 +634,7 @@ static void test_opened_lock_rules() {
 int main(int argc,char** argv) {
     test_jewel_rules();
     test_crystal_order_rules();
+    test_crystal_state_rules();
     test_opened_lock_rules();
     test_mission_used_rules();
     // D14F: a clean launch really uses the new default. Keep the historical

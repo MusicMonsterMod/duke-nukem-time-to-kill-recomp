@@ -1048,7 +1048,7 @@ after every run (`recomp/analysis/d22h2/`, local).
 
 ### D22H3 - PIG FACTORY crystal UX
 
-**Status: Todo (user request 2026-12-03). Dependencies: design approval.**
+**Status: Done (user-accepted 2026-12-22, [note 672](../documentation/672-d22h3-pig-factory-crystal-states.md)). Dependencies: none.** Follow-up: D08A60 (chunky mission inventory borders).
 In PIG FACTORY the three crystals start in their holders; the portal opens
 when any one of them is placed in the socket (slot 7) and back in its holder
 pattern (`LEVEL09 0x800cd188`). The mission list keeps the other two as not
@@ -1060,6 +1060,88 @@ statistics count), for the user's choice; then implement in Modernized only.
 **Acceptance:** the user picks a design from the artifact; in Modernized the
 mission list and statistics tell the player what the crystals need, PIG
 FACTORY still completes as before, Vanilla unchanged.
+
+Work log, 2026-12-22 (In progress, design): a private design artifact for the
+user's choice. Facts from notes 603 and 611 and the 1998 GameFAQs walkthrough
+(local `research/d26d/`): the crystals start seated in the portal holders, so
+the two never taken stay NOT FOUND YET; the wall socket (slot 14) marks its
+crystal USED although it must come back; a run finished as designed ends on
+MISSION ITEMS 3 OF 5. Research: Resident Evil 2 (2019) check mark and seen
+items, the Resident Evil emblem swap, Doom's locked-object line, Half-Life 2's
+battery gate lights, Metroid Prime's totems, Silent Hill's self-marked map,
+Quake II (2023)'s compass, Navi, hint-design writing and Nightdive's remaster
+approach. Proposal A (recommended): host-only mission card, strip and
+statistics states NOT FOUND YET, IN THE MACHINE (seen on approach), FOUND,
+IN A SOCKET (own mark, not the USED tick; Enter notice IN THE WALL SOCKET) and
+USED for keys; the tally counts crystals in the machine (5 OF 5); E or Enter at
+an empty portal holder with no crystal says THE MACHINE NEEDS A CRYSTAL; no
+waypoints, glow, objectives or new lines; rules from the holders, not the
+level number. B: the count and the socket mark only. C: A plus holder lamps
+(level art, later). Open: the user's choice of package, when the untouched
+crystals appear, wording and the socket mark's color. No code changed.
+Second revision the same day: the artifact now uses lab captures of today's
+build in PIG FACTORY (offscreen, private card copies from the D22H7 lab,
+player files hash-checked) and draws its strips and cards with a script port
+of the mission HUD (`inventory_hud.cpp`) from the project's mission art and
+font packs; the port matched a capture pixel for pixel. It adds a gallery of
+twelve 8x8 socket mark candidates on the USED tick's own ramp (ring, seated
+gem, return arrow, take-out arrow, holder cup, slot frame, hourglass,
+exclamation, crystal outline, lamp, plug, back arrow) in five colors (cyan,
+amber, orange, steel, portal violet), shown live in the strip and card.
+Waits for the user's pick. No code changed.
+Third revision: the user shortlisted the take-out arrow and the back arrow in
+a steel color, still deciding between them. The page now shows both in the
+project's Console steel palette (font picker; the steel frame's ramp): the
+tick's five levels on Console steel steps 1, 3, 5, 8 and 11 (navy outline to
+`#bcdcfc`), with IN A SOCKET tinted to step 11. Console steel is an existing
+project palette, so no new color joins the picker.
+
+Work log, 2026-12-22 (Needs playtest): the user chose package A, the
+take-out arrow in Console steel, untouched crystals appearing on sight of the
+machine, and the empty-holder line. Implemented in Modernized: the seen marker
+(0x2000 in the item's mission flag, kept by saves and savestates) set within
+2048 units of any portal holder; the strip and card states IN THE MACHINE
+(tick, gold) and IN A SOCKET (`mark-socket.png`, pack kind 6; font set 16 in
+`#bcdcfc`); the count and statistics include crystals in the machine; Enter
+notices IN THE MACHINE, IN THE WALL SOCKET, IN A SOCKET; E or Enter at an
+empty portal holder with no crystal says THE MACHINE NEEDS A CRYSTAL; the
+inventory cheats keep seen and used crystals. Rules in `crystal_order_rules.h`
+with native rule tests. Lab by play (`analysis/d22h3/lab.py`): first and third
+person 15/15 each, through HOG HEAVEN's load with MISSION ITEMS 5 OF 5;
+Vanilla 4/4 unchanged. D22H7 suite on levels 0, 5 and 9 passes apart from its
+old pad step (level ends logged). Unit tests pass. Remaining: the user's
+playtest. [Note 672](../documentation/672-d22h3-pig-factory-crystal-states.md).
+
+2026-12-22: the crystal states were confirmed in the user's playtest. User
+accepted. The playtest gave rise to sub-ticket D22H3A (the strip opens on a
+newly acquired mission item); the job closes with it.
+
+### D22H3A - MISSION PICKUPS: the mission inventory opens on a new mission item
+
+**Status: Done (user-accepted 2026-12-22, [note 672](../documentation/672-d22h3-pig-factory-crystal-states.md#d22h3a-mission-pickups)). Dependencies: D22H3.**
+Sub-ticket of D22H3. When Duke acquires a mission item (a key card, a crystal
+from a holder or socket, any other item of the level's mission list), the
+mission inventory strip opens on that item with its card, as the gadget
+switcher shows itself when a pickup or a depleted gadget selects another one.
+On by default; OPTIONS > GAMEPLAY > MISSION PICKUPS turns it off. Modernized
+only; Vanilla never shows it.
+
+#### Work log
+
+2026-12-22: `shortcuts.inc` `mission_pickup_announce` watches the found bit
+(bit 0 of player+0x354+4*i, items 6..16) in the inventory feedback each frame
+and announces an item whose bit turns on; a change of level or of the
+savestate load count only takes a new baseline (a load, a new level or a level
+reset restores flags, which is not a pickup). `inventory_hud.cpp`
+`mission_announce` opens the strip on that slot for 2.5 seconds at the next
+mission update (as a Comma/Period press does; gadget switcher closed). Option
+`mission_pickups` on/off: profile schema 90, `run.py --mission-pickups`,
+`DNTTK_MISSION_PICKUPS` read live, GAMEPLAY row after STATUS BARS; Vanilla
+`off`. Lab (`analysis/d22h3/pickups.py`, private card copies, player files
+hash-checked): on, the strip opens on the green crystal Duke takes and on
+nothing else (not on a savestate load, idle, or placing a crystal) and closes
+again; off, it never opens: 6/6. Unit tests 355 pass (2 skipped), with the new
+profile test. Confirmed in the user's playtest. User accepted.
 
 ### D22H4 - PIG FACTORY ladder warps Duke to the top
 

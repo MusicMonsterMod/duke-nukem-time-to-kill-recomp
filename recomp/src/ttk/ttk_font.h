@@ -50,6 +50,8 @@ enum {TTK_FONT_LEVEL_TITLE=13};
 // D20I: LEVEL STATS letters (red; also a finished count) and values (beige),
 // TTK Medium Italic 1x in EDuke32's colors.
 enum {TTK_FONT_STATS_LABEL=14,TTK_FONT_STATS_VALUE=15};
+// D22H3: IN A SOCKET on the item card (system font, Console steel #bcdcfc).
+enum {TTK_FONT_MISSION_SOCKET=16};
 int ttk_font_draw(int set,const char* text,uint32_t* dst,int dst_w,int dst_h,int x,int y);
 // D19T: the same with `spacing` extra pixels after each letter (one call per
 // line, so its double quotes open and close in turn).

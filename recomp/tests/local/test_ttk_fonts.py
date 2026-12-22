@@ -28,7 +28,7 @@ class DiscFontPack(unittest.TestCase):
         for b in payload:
             h = ((h ^ b) * 16777619) & 0xffffffff
         self.assertEqual(h, digest)
-        self.assertEqual(struct.unpack_from('<I', payload, 0)[0], 16)  # D08A19: 12 mission_used; D43: 13 level_title; D20I: 14, 15
+        self.assertEqual(struct.unpack_from('<I', payload, 0)[0], 17)  # D08A19: 12 mission_used; D43: 13 level_title; D20I: 14, 15; D22H3: 16 mission_socket
         line, scale, shadow, _, colour = struct.unpack_from('<BBBBI', payload, 4 + 13 * 776)
         self.assertEqual((line, scale, shadow, colour), (19, 1, 1, 0xff140000))  # D43: red 1x, near-black shadow
         # D20I LEVEL STATS: Medium Italic 1x, red letters and beige values, each its own shadow.

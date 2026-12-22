@@ -90,6 +90,11 @@ class MissionItems(unittest.TestCase):
         ticks = [(w, h, px) for k, n, w, h, px in found if k == 5]
         self.assertEqual(len(ticks), 1)
         self.assertEqual(ticks[0], mission.read_rgba_png(ROOT / 'assets/ui/items/mark-used.png'))
+        # D22H3: the socket mark, as drawn, in Console steel (the steel frame's ramp).
+        marks = [(w, h, px) for k, n, w, h, px in found if k == 6]
+        self.assertEqual(len(marks), 1)
+        self.assertEqual(marks[0], mission.read_rgba_png(ROOT / 'assets/ui/items/mark-socket.png'))
+        self.assertTrue({marks[0][2][i:i + 3].hex() for i in range(0, len(marks[0][2]), 4) if marks[0][2][i + 3]} <= set(mission.RAMP_STEEL))
         for kind, ramp in [(3, mission.RAMP_ORANGE), (4, mission.RAMP_STEEL)]:
             colours = {frames[kind][i:i + 3].hex() for i in range(0, len(frames[kind]), 4) if frames[kind][i + 3]}
             self.assertTrue(colours <= set(ramp), kind)

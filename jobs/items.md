@@ -3169,6 +3169,31 @@ unchanged.
 Holy Hand Grenade tumble along the throw; pipe bombs and Dynamite rest lying
 at their own heading, the grenade rights itself and rocks to rest upright.
 
+### D08A60 - Chunky pixel-art borders for the mission inventory
+
+**Status: Todo (filed 2026-12-22). Dependencies: D08A5 (mission inventory),
+D22H3 (crystal states, socket mark).**
+The mission inventory's own UI elements (the strip on Comma/Period, its item
+slots with the gray, orange and steel frames, and the item card above it)
+are outlined with thin 1px borders. The user finds that elegant line out of
+keeping with Time to Kill: the frames should be chunky pixel art, in the
+style of the game's own HUD boxes and the project's original TTK-style UI
+pieces.
+
+Scope:
+- First a design artifact with a choice of border treatments (thickness,
+  bevel or stepped corners, highlight and shadow pixels, corner pieces,
+  selected-slot frame), drawn at the game's pixel scale over real in-game
+  captures of the strip and card, in the project palettes (Console steel and
+  the mission font colors). The user picks before any implementation.
+- Then: the chosen frames for the strip panel, the slots (normal, selected,
+  socket state) and the card, as project art in the mission pack
+  (`build_ttk_mission_items.py`, `recomp/assets/ui/items/`), drawn by
+  `inventory_hud.cpp`. Modernized only; Vanilla unchanged.
+- Check the gadget switcher and the empty panel (MISSION NONE) for the same
+  border, so the two strips stay one family.
+- Validate in game at the player's frame rate, with before/after shots.
+
 ### D60A - Pistol drawn at a crystal receptacle (not reproduced)
 
 **Status: Canceled 2026-12-13 (not reproduced; reopen on a recurrence).

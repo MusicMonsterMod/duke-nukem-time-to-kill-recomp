@@ -8,6 +8,27 @@
   kind 6, `DNTTK_WADE_BAND=0` off). Lab from a private save copy: 8/8 in both
   views, 2/8 with the fix off. Confirmed in the user's playtest. User accepted. [Note 673](673-d08ag-wade-swim-line.md).
 
+## 2026-12-22 - D22H3A: MISSION PICKUPS (Done, user-accepted)
+
+- [D22H3A](../jobs/campaign-performance.md#d22h3a---mission-pickups-the-mission-inventory-opens-on-a-new-mission-item):
+  Modernized: acquiring a mission item opens the mission inventory strip on it
+  with its card. OPTIONS > GAMEPLAY > MISSION PICKUPS (on/off, default on;
+  profile schema 90, `run.py --mission-pickups`, `DNTTK_MISSION_PICKUPS` live).
+  Loads, new levels and level resets never announce. Lab 6/6. Confirmed in the user's playtest. User accepted. D22H3's crystal
+  states were confirmed in the user's playtest (user accepted); both closed.
+  Next in the backlog: D08A60, chunky pixel-art mission inventory borders. [Note 672](672-d22h3-pig-factory-crystal-states.md#d22h3a-mission-pickups).
+
+## 2026-12-22 - D22H3: PIG FACTORY crystal states (Done, user-accepted)
+
+- [D22H3](../jobs/campaign-performance.md#d22h3---pig-factory-crystal-ux):
+  Modernized mission inventory tells where each energy crystal is: IN THE
+  MACHINE once seen (tick, counted; statistics 5 OF 5 on a run finished as
+  designed), IN A SOCKET with a Console steel take-out arrow, Enter notices
+  saying where a crystal is, and THE MACHINE NEEDS A CRYSTAL at an empty
+  portal holder. Seen marker 0x2000 in the item's mission flag (saves keep it);
+  `DNTTK_CRYSTAL_STATES=0` turns it off. Lab by play first and third person
+  15/15 each, Vanilla 4/4. Confirmed in the user's playtest. User accepted. [Note 672](672-d22h3-pig-factory-crystal-states.md).
+
 ## 2026-12-22 - D17CI: MOLOCH ceiling strip and dais structure (Done, user-accepted)
 
 - [D17CI](../jobs/graphics.md#d17ci---moloch-ceiling-strip-open-to-the-sky-and-the-dais-structure-seen-from-one-side):

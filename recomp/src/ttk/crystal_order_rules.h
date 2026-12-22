@@ -70,4 +70,50 @@ inline unsigned filled(const uint8_t states[3]) {
     return n;
 }
 inline int hint_line(unsigned filled_before) {return filled_before==0?10:filled_before==2?0xb9:-1;}
+
+// D22H3: what the mission inventory says about a crystal (Modernized). The
+// game's flag halfword per item (player+0x354 + 4 * item): bit 0 found, the
+// host's 0x4000 used marker (D08A19), and the host's 0x2000 seen marker set
+// here: an untaken crystal seated in a portal holder that Duke has come near
+// (PIG FACTORY's crystals start in the time machine). The original only
+// tests, sets and clears bit 0, so the markers ride in savestates and card
+// saves and a new level clears them. 0x1000 never reaches the game: the
+// strip's own copy of the flags uses it for "in a socket".
+constexpr uint16_t found_bit=1,used_bit=0x4000,seen_bit=0x2000,socket_view_bit=0x1000;
+// The strip's view of one crystal flag. in_exit: the crystal is seated in one
+// of the level's portal holders (the exit holders above).
+//   found                       -> FOUND (as the game has it)
+//   in a portal holder, used or seen -> IN THE MACHINE (seen_bit; the tick)
+//   used anywhere else          -> IN A SOCKET (socket_view_bit; the socket mark)
+//   otherwise                   -> NOT FOUND YET
+inline uint16_t mission_view(uint16_t v,bool in_exit) {
+    const uint16_t bare=uint16_t(v&~(seen_bit|socket_view_bit));
+    if(v&found_bit)return bare;
+    if(in_exit && (v&(used_bit|seen_bit)))return uint16_t(bare|seen_bit);
+    if(v&used_bit)return uint16_t(bare|socket_view_bit);
+    return bare;
+}
+// Collected for the strip's found/total and the statistics: held, used up
+// or seen in the machine (a crystal in a socket is used).
+inline bool counts(uint16_t v) {return (v&(found_bit|used_bit|seen_bit))!=0;}
+// Seen: Duke comes within about two grid cells across and one and a half up
+// or down of any portal holder (the machine); then every crystal there that
+// was never taken is seen.
+constexpr int32_t seen_reach=2048,seen_height=1536;
+inline bool near_holder(int32_t dx,int32_t dy,int32_t dz) {
+    if(dy<-seen_height || dy>seen_height)return false;
+    return int64_t(dx)*dx+int64_t(dz)*dz<=int64_t(seen_reach)*seen_reach;
+}
+inline bool unseen(uint16_t v) {return !(v&(found_bit|used_bit|seen_bit));}
+// Enter on a crystal Duke does not hold: where it is, or nullptr for the
+// original answer (NOT FOUND YET / ALREADY USED). wall_socket: it sits in
+// PIG FACTORY's wall socket (type 1003).
+inline const char* mission_notice(uint16_t v,bool in_exit,bool wall_socket) {
+    if(v&found_bit)return nullptr;
+    if(in_exit && (v&(used_bit|seen_bit)))return "IN THE MACHINE";
+    if(v&used_bit)return wall_socket?"IN THE WALL SOCKET":"IN A SOCKET";
+    return nullptr;
+}
+constexpr const char* empty_holder_notice="THE MACHINE NEEDS A CRYSTAL";
+constexpr unsigned wall_socket_type=1003;
 }

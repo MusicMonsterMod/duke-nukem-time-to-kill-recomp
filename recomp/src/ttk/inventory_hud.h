@@ -14,6 +14,10 @@ void mission_update(unsigned level,const uint16_t* flags);
 void mission_keycard_colours(bool on);
 void mission_jewel_colours(bool on);   // D08A45: jewel icons match the world
 void mission_browse_press(int direction);
+// D22H3A: a mission item (6..16) Duke has just acquired: the mission
+// inventory opens on it with its card, as the gadget switcher does when a
+// pickup selects a gadget (applied at the next mission_update).
+void mission_announce(int item);
 bool mission_visible();
 void mission_close();
 // D08A18: inventory item (6..16) of the browsed slot while the mission
@@ -52,6 +56,10 @@ void mission_givable(unsigned level,uint32_t items);
 // savestates and card saves and a level reset clears it. Used = marker set
 // and bit 0 clear.
 constexpr uint16_t mission_used_bit=0x4000;
+// D22H3: host markers for the energy crystals (crystal_order_rules.h): 0x2000
+// seen in the time machine (in the game's flag, like the used marker; in the
+// strip's copy: IN THE MACHINE), 0x1000 only in the strip's copy (IN A SOCKET).
+constexpr uint16_t mission_seen_bit=0x2000,mission_socket_view_bit=0x1000;
 }
 extern "C" {
 #endif

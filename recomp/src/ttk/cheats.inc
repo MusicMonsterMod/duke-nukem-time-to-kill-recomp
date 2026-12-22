@@ -273,7 +273,8 @@ static void cheats_update(CPUState* cpu) {
         ok=original_call(cpu,0x8003d840,0);
         unsigned withheld=0;
         for(unsigned i=6;i<17;++i) {
-            if(!(before[i]&1) && (before[i]&mission_used_bit)) {psx_mod_write_half(player+0x354+4*i,before[i]);continue;}
+            // D60: a used item stays used; D22H3: a crystal seen in the machine stays there.
+            if(!(before[i]&1) && (before[i]&(mission_used_bit|mission_seen_bit))) {psx_mod_write_half(player+0x354+4*i,before[i]);continue;}
             if(known && input_modernized() && !((givable>>i)&1) && !(before[i]&1)) {
                 psx_mod_write_half(player+0x354+4*i,before[i]);psx_mod_write_half(player+0x356+4*i,amount_before[i]);
                 withheld|=1u<<i;

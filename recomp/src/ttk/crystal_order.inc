@@ -30,12 +30,30 @@
 //   receptacles instead of those holding their own crystal.
 // The retyped holders live in guest RAM, so savestates carry them.
 // Developer: DNTTK_CRYSTAL_ORDER=0 off, DNTTK_CRYSTAL_TRACE=1 log.
+//
+// D22H3 (note 672): the mission inventory tells where each crystal is.
+// PIG FACTORY's crystals start in the time machine (its portal holders), and
+// one goes to the wall socket (type 1003) for the Valve Room Key case and
+// must come back. Here, each player update, an untaken crystal in a portal
+// holder that Duke comes near gets the seen marker (0x2000 in its flag); the
+// strip's copy of the flags then shows IN THE MACHINE (tick) or IN A SOCKET
+// (the socket mark) from the holders' states (crystal_rules::mission_view),
+// Enter on a crystal Duke does not hold says where it is, and E at an empty
+// portal holder with no crystal says THE MACHINE NEEDS A CRYSTAL. The rules
+// come from the holders, so TIME TO KILL and OBEY OR DIE (crystals in
+// separate start holders) only see the socket state. DNTTK_CRYSTAL_STATES=0
+// turns D22H3 off.
 namespace cr=crystal_rules;
 static uint64_t crystal_retypes=0,crystal_exit_opens=0,crystal_hint_lines=0;
 static bool crystal_order_on() {
     static const bool on=[]{const char* t=std::getenv("DNTTK_CRYSTAL_ORDER");return !t || std::strcmp(t,"0");}();
     return on;
 }
+static bool crystal_states_on() {
+    static const bool on=[]{const char* t=std::getenv("DNTTK_CRYSTAL_STATES");return !t || std::strcmp(t,"0");}();
+    return on;
+}
+static uint64_t crystal_seen_marks=0,crystal_state_notices=0;
 static bool crystal_trace() {static const bool on=std::getenv("DNTTK_CRYSTAL_TRACE")!=nullptr;return on;}
 // A generic crystal holder (object pointer checked), else false.
 static bool crystal_generic_holder_object(uint32_t o) {
@@ -57,6 +75,13 @@ static bool crystal_holder_retype(uint32_t holder,int item,const char* why) {
     if(crystal_trace())std::fprintf(stderr,"[TTK crystal order] %s: holder %08x type %u -> %u (item %d)\n",why,holder,type,want,item);
     return true;
 }
+// D22H3: holder is one of this level's portal (exit) holders.
+static bool crystal_portal_holder(uint32_t holder) {
+    const cr::ExitSet* e=cr::exit_set(psx_mod_read_word(0x800be570));
+    if(!e)return false;
+    for(uint8_t slot:e->slots) if(psx_mod_read_word(0x800d2550+4*uint32_t(slot))==holder)return true;
+    return false;
+}
 // 0x80051890 entry (the idle Action) on a fresh Cross.
 static void crystal_order_action(CPUState* cpu) {
     if(!crystal_order_on() || cpu->gpr[4]!=player || !player_identity_ready() || !gameplay_context() ||
@@ -67,13 +92,22 @@ static void crystal_order_action(CPUState* cpu) {
     bool found[3];bool any=false;
     for(int i=0;i<3;++i) {found[i]=psx_mod_read_half(crystal_flag(unsigned(cr::first_item+i)))&1;any|=found[i];}
     const int hand=crystal_hand();
-    if(!any && !cr::is_crystal(hand))return;
+    const bool none=!any && !cr::is_crystal(hand);
+    if(none && !crystal_states_on())return;
     const uint32_t contact=psx_mod_read_word(player+0x174);
     const uint16_t contact_side=psx_mod_read_half(player+0x178);
     const bool ok=original_call(cpu,0x80077f28,0);
     const uint32_t holder=psx_mod_read_word(player+0x174);
+    if(none && crystal_trace())std::fprintf(stderr,"[TTK crystal states] no-crystal press: finder %d, object %08x\n",ok,holder);
     psx_mod_write_word(player+0x174,contact);psx_mod_write_half(player+0x178,contact_side);
     if(!ok || !crystal_generic_holder_object(holder) || psx_mod_read_byte(holder+0x35))return;
+    if(none) {
+        // D22H3: an empty portal holder and no crystal to give it.
+        const bool portal=crystal_portal_holder(holder);
+        if(crystal_trace())std::fprintf(stderr,"[TTK crystal states] press with no crystal at holder %08x (portal %d)\n",holder,portal);
+        if(portal) {input_notice(cr::empty_holder_notice);++crystal_state_notices;}
+        return;
+    }
     const int item=cr::choice(found,hand,cr::holder_item(psx_mod_read_half(holder+0x2c)));
     if(item>=0)crystal_holder_retype(holder,item,"press");
 }
@@ -95,11 +129,67 @@ static bool crystal_exit_states(const cr::ExitSet& e,uint8_t states[3]) {
     }
     return true;
 }
+// D22H3: once Duke comes near any portal holder, every crystal in the portal
+// holders that was never taken is seen.
+static void crystal_seen_update(const cr::ExitSet& e) {
+    if(!crystal_states_on())return;
+    const int32_t px=(int32_t)psx_mod_read_word(player+4),py=(int32_t)psx_mod_read_word(player+8),pz=(int32_t)psx_mod_read_word(player+12);
+    uint32_t holders[3];int items[3];bool near=false,any=false;
+    for(int i=0;i<3;++i) {
+        const uint32_t o=psx_mod_read_word(0x800d2550+4*uint32_t(e.slots[i]));
+        holders[i]=0;items[i]=-1;
+        if(!crystal_generic_holder_object(o))continue;
+        holders[i]=o;
+        const int item=cr::item_of_state(psx_mod_read_byte(o+0x35));
+        if(cr::is_crystal(item) && cr::unseen(psx_mod_read_half(crystal_flag(unsigned(item))))) {items[i]=item;any=true;}
+        near|=cr::near_holder((int32_t)psx_mod_read_word(o+4)-px,(int32_t)psx_mod_read_word(o+8)-py,(int32_t)psx_mod_read_word(o+12)-pz);
+    }
+    if(!any || !near)return;
+    for(int i=0;i<3;++i) {
+        if(items[i]<0)continue;
+        const uint32_t f=crystal_flag(unsigned(items[i]));
+        psx_mod_write_half(f,uint16_t(psx_mod_read_half(f)|cr::seen_bit));++crystal_seen_marks;
+        if(crystal_trace())std::fprintf(stderr,"[TTK crystal states] level %u: item %d seen in portal holder %u\n",e.level,items[i],e.slots[i]);
+    }
+}
+// D22H3: whether item sits in a portal holder, and in the wall socket.
+static void crystal_where(int item,bool& in_exit,bool& wall_socket) {
+    in_exit=wall_socket=false;
+    const cr::ExitSet* e=cr::exit_set(psx_mod_read_word(0x800be570));
+    if(!e || !cr::is_crystal(item))return;
+    const unsigned state=cr::state_of(item);
+    for(uint8_t slot:e->slots) {
+        const uint32_t o=psx_mod_read_word(0x800d2550+4*uint32_t(slot));
+        if(crystal_generic_holder_object(o) && psx_mod_read_byte(o+0x35)==state)in_exit=true;
+    }
+    for(uint32_t i=0;i<64 && !in_exit;++i) {
+        const uint32_t o=psx_mod_read_word(0x800d2550+4*i);
+        if(crystal_ram(o,0x60) && psx_mod_read_half(o+0x2c)==cr::wall_socket_type && psx_mod_read_byte(o+0x35)==state)wall_socket=true;
+    }
+}
+// D22H3: the strip's copy of the flags (shortcuts.inc, after the jewel view).
+static void crystal_mission_view(uint16_t* mission) {
+    if(!crystal_order_on() || !crystal_states_on() || !cr::exit_set(psx_mod_read_word(0x800be570)))return;
+    for(int item=cr::first_item;item<=cr::last_item;++item) {
+        bool in_exit,wall;crystal_where(item,in_exit,wall);
+        mission[item]=cr::mission_view(mission[item],in_exit);
+    }
+}
+// D22H3: Enter on a crystal Duke does not hold; nullptr for the original notice.
+static const char* crystal_mission_notice(int item,uint16_t owned) {
+    if(!crystal_order_on() || !crystal_states_on() || !cr::is_crystal(item) || !cr::exit_set(psx_mod_read_word(0x800be570)))return nullptr;
+    bool in_exit,wall;crystal_where(item,in_exit,wall);
+    const char* text=cr::mission_notice(owned,in_exit,wall);
+    if(text)++crystal_state_notices;
+    return text;
+}
 // Each player update (after crystal_slots_update).
 static void crystal_order_update(CPUState* cpu) {
     if(!crystal_order_on() || !player_identity_ready() || psx_mod_read_word(0x800c27bc)!=1 || !gameplay_context())return;
     const cr::ExitSet* e=cr::exit_set(psx_mod_read_word(0x800be570));
-    if(!e || psx_mod_read_byte(0x800c5684))return;
+    if(!e)return;
+    crystal_seen_update(*e);   // D22H3
+    if(psx_mod_read_byte(0x800c5684))return;
     uint8_t states[3];
     if(!crystal_exit_states(*e,states) || !cr::exit_filled(states))return;
     if(e->extra_slot>=0) {

@@ -12,7 +12,7 @@
 #include <vector>
 namespace {
 // D26L: 96 glyphs, ASCII 32..126 and 127 for the opening double quote (TTKFONT3).
-constexpr unsigned max_sets=16,glyph_count=96,set_bytes=8+glyph_count*8;
+constexpr unsigned max_sets=24,glyph_count=96,set_bytes=8+glyph_count*8;
 constexpr char open_quote=char(127);
 struct Glyph {unsigned w,h,advance,y,offset;};
 struct Set {unsigned line_height,scale;bool shadow;uint32_t shadow_colour;Glyph glyphs[glyph_count];};

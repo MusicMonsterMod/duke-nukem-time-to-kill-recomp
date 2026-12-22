@@ -98,6 +98,8 @@ SETS = [  # name, font, palette or '#rrggbb' tint (system font), scale, spacing,
     # (and a finished count) red, the values beige, each with a shadow in its hue.
     ('level_stats_label', 'medium', 'stats_red', 1, 0, 0xff180400),
     ('level_stats_value', 'medium', 'stats_beige', 1, 0, 0xff180c04),
+    # D22H3: IN A SOCKET on the item card, in Console steel (step 11, #bcdcfc).
+    ('mission_socket', 'system', '#bcdcfc', 1, 0, False),
 ]
 FONT_INFO = {'big': (BIG_ROWS, 17, 8), 'medium': (MEDIUM_ROWS, 11, 5), 'system': (None, 8, 8), 'micro': (None, 5, 4)}  # rows, height, space
 EXCLAMATION = {'big': (2, 3), 'medium': (1, 2)}  # D24C: period rows trimmed, stem taper (px)

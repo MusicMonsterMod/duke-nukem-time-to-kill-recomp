@@ -1319,6 +1319,9 @@ static void jewel_mission_view(uint16_t* mission);
 static bool crystal_mission_usable(CPUState* cpu,uint32_t handler,uint32_t object,int wanted,int item);
 // D22H7 (crystal_order.inc): an empty crystal holder takes the browsed crystal.
 static bool crystal_holder_usable(CPUState* cpu,uint32_t handler,uint32_t object,int item);
+// D22H3 (crystal_order.inc): where each crystal is, for the mission strip and Enter.
+static void crystal_mission_view(uint16_t* mission);
+static const char* crystal_mission_notice(int item,uint16_t owned);
 #include "shortcuts.inc"
 #include "steroids.inc"
 #include "steroids_beat.inc"

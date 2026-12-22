@@ -1627,7 +1627,7 @@ working in play. User accepted.
 
 ### D22M - End-game flow: final level, ending and return to title
 
-**Status: Todo. Dependencies: D22E, D22J.** Verify the final level's completion, the ending movie and credits, and the return to the title or menu, plus any post-game unlocks the original grants. Use a private save near the end.
+**Status: Done (user-accepted 2026-12-22, [note 670](../documentation/670-d22m-end-game-flow.md); no game change). Dependencies: D22E, D22J.** Verify the final level's completion, the ending movie and credits, and the return to the title or menu, plus any post-game unlocks the original grants. Use a private save near the end.
 
 **Acceptance:** the ending plays through to its normal conclusion in Modernized with no hang, recorded in the matrix.
 
@@ -1647,6 +1647,43 @@ check the stream's first frames before blaming the decoder. The input that
 stayed captured from MOLOCH's end through the movies into PRESS START (Enter
 and the mouse dead until Escape) is fixed under D20L: a capture never
 outlives gameplay.
+
+Work log 2026-12-21 (offscreen lab, dev build at `06fda57`, no game change):
+the new `recomp/tools/local/ending_lab.py` plays the end of the campaign and
+a new game after it. Modernized, first and third person, five runs: MOLOCH
+killed by aimed fire (86-132 s), the level-end page, CONTINUE, VICTRY, KILT
+on the hardest difficulty (one run), CREDIT played out (220 s, two runs) or
+skipped, the title by itself with no key (PRESS START), each clip once through
+the recomp's player with 0 emulated MDEC decodes; a new game from that title
+started in TIME TO KILL with health, weapons, ammo, items and upgrades equal
+to the first new game's, W walked, the first-person lease active. Vanilla
+(`endlevel`, the original player) reached the original title by itself and
+its new game started fresh. The ending routine `0x80028124` plays the movies
+and sets the title mode; it writes no unlock or completion flag, so the
+original grants no post-game reward. Observations, no defect: the god mode
+word outlives a new game (the original's; with it the D08Q4 jetpack), and a
+leftover energy weapon lock list at `player+0x858` (harmless: the list pool is
+built once at startup and the next acquisition frees it). Matrix: level 29's
+Handoff and the Ending row, row note 19. User playtest 2026-12-21
+(session log of the desktop's normal build): the user finished MOLOCH in first
+person on the hardest difficulty, and the ending played VICTRY, KILT and
+CREDIT to the title (its vista loaded by itself). A new game then started in
+TIME TO KILL and played on for several minutes at 172-179 presents/s, and the
+session quit cleanly with no error lines. One observation, not a hang: the
+heap grew about 440 MB in the minute before the level end (rss 750 to 1159 MB,
+D23BD's growth warning) and stayed near 1250 MB afterward.
+
+Follow-up 2026-12-22 (the heap growth; no change): not the level's exploding
+pods. A private offscreen run fired at 30 of the level's type-151 objects
+(12 destroyed) for 12 minutes with `run.py`'s allocation trace preloaded:
+malloc flat at 905 MB. The user's second MOLOCH finish, traced, with pods
+going off throughout the fight: malloc flat at 904 MB every minute to the
+ending (rss 598-656 MB), its bursts all freed; the large blocks are the GL
+driver's textures and render targets from start-up. The single jump matches
+D23BD's pattern (one jump between minutes 7 and 11 of a session, whatever
+is happening); that session ended near minute 5, before the window. D23BD
+stays canceled; `--trace-allocations` on a session past 12 minutes would
+name the owner if wanted. User accepted.
 
 ### D22N - Extra modes and multiplayer: co-op, online play and test scope
 

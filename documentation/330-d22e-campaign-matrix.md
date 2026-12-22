@@ -102,8 +102,8 @@ level), **Prog** (progression items and gates), **Enemies**, **Weapons**,
 | 12 | BLOOD BATHS | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, object 9 (13) | A none; exit 1st/3rd (14) | A; 848 untested (12) | A 14/14 (12) | n/a | A all routes, 1st/3rd (16) | A 8 teleporters, teleporter exit (15) | A 0 misses; 1.4k interp/field, overlay 46% (17) | - |
 | 27 | THE REAPER | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, boss kill (18) | n/a | boss damaged A (12) | A 7 weapons vs the boss; energy weapon none, flamethrower none on 27/28, original rules (18) | A win 1st/3rd, mortal win 3rd; next OBEY OR DIE (18) | A all routes, 1st/3rd (16) | A boss kill exit (15) | A 0 misses; 0.8k interp/field, overlay 17% (17) | - |
 | 28 | WING'ED DEATH | A new game + select, 1st/3rd (13) | A endlevel (13); A real exit, boss kill (18) | n/a | boss damaged A (12) | A 7 weapons vs the boss; energy weapon none, flamethrower none on 27/28, original rules (18) | A win 1st/3rd; next PIG FACTORY (18) | A all routes, 1st/3rd (16) | A boss kill exit (15) | A 0 misses; 0.7k interp/field, overlay 16% (17) | - |
-| 29 | MOLOCH THE GATEKEEPER | A new game + select, 1st/3rd (13) | A endlevel to the title (13); ending D22M | n/a | boss damaged A (12) | A 7 weapons vs the boss; energy weapon none, original rules (18) | A win 1st/3rd, U win (D20L); next the ending (18) | A all routes, 1st/3rd; no statistics save after the final level (16) | A 4 teleporters, boss kill exit (15) | A 0 misses; 0.8k interp/field, overlay 23% (17) | - |
-| - | Ending (VICTRY, KILT, CREDIT) | n/a | - | n/a | n/a | n/a | n/a | n/a | A ending route, U (11, 15) | A movie library native (17) | - |
+| 29 | MOLOCH THE GATEKEEPER | A new game + select, 1st/3rd (13) | A endlevel to the title (13); A boss kill, CONTINUE, the ending, the title by play, 1st/3rd (19) | n/a | boss damaged A (12) | A 7 weapons vs the boss; energy weapon none, original rules (18) | A win 1st/3rd, U win (D20L); next the ending (18) | A all routes, 1st/3rd; no statistics save after the final level (16) | A 4 teleporters, boss kill exit (15) | A 0 misses; 0.8k interp/field, overlay 23% (17) | - |
+| - | Ending (VICTRY, KILT, CREDIT) | n/a | A the title by itself, then a fresh new game; Vanilla A (19) | n/a | n/a | n/a | n/a | n/a | A ending route, U (11, 15, 19) | A movie library native (17) | - |
 
 In every row, Load stands on the shared D26A/D22B baseline. The **Prog** "I
 items" cells use the mission items the game itself names for each level
@@ -213,6 +213,17 @@ boss levels name no mission items, so D22H still has to check their gates
     THE REAPER, third person). The energy weapon hurts no boss and the
     flamethrower hurts only MOLOCH: the game's own rules, measured with
     original aiming too. MOLOCH was also beaten in the user's D20L playtest.
+19. D22M (A, 2026-12-21, [note 670](670-d22m-end-game-flow.md)): the end
+    of the campaign by play in Modernized, first and third person: MOLOCH
+    killed by aimed fire, the level-end page, CONTINUE, VICTRY, KILT on the
+    hardest difficulty, CREDIT played out (220 s) or skipped, the title by
+    itself (PRESS START), each clip once through the recomp's player; a new
+    game from that title started in TIME TO KILL with health, weapons, ammo,
+    items and upgrades as at the first new game, W walked and the first-person
+    lease was active. Vanilla's ending (`endlevel`, the original player)
+    reached the original title and its new game started fresh. The ending
+    grants nothing (I: `0x80028124` plays the movies and sets the title mode,
+    no unlock). The god mode word outlives a new game, as in the original.
 
 The user also reported medieval-era play (first-person height and kick good,
 D22B; D23C moat/Necro slowdown). The level index for those reports was not

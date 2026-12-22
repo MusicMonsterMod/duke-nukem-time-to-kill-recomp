@@ -1,3 +1,17 @@
+## 2026-12-21 - D22M: end-game flow (Done, user-accepted 2026-12-22)
+
+- [D22M](../jobs/campaign-performance.md#d22m---end-game-flow-final-level-ending-and-return-to-title):
+  no game change. `tools/local/ending_lab.py` plays the end of the campaign:
+  MOLOCH killed by aimed fire, the level-end page, CONTINUE, the ending's
+  movies (VICTRY, KILT on the hardest difficulty, CREDIT played out or
+  skipped), the title by itself and a new game from it. Modernized, first and
+  third person, five runs: every clip once through the recomp's player, the
+  title with no key, a new game fresh (health, weapons, ammo, items and
+  upgrades as at the first new game) with working controls. Vanilla's ending
+  reached its title and a fresh new game too. The ending grants no unlock
+  (`0x80028124`). The god mode word outlives a new game, as in the original.
+  Matrix row note 19. [Note 670](670-d22m-end-game-flow.md).
+
 ## 2026-12-21 - D45B: HOG HEAVEN ends at a court (Done, user-accepted)
 
 - [D45B](../jobs/campaign-performance.md#d45b---hog-heavens-ending-area-remaster-the-bare-corridor):

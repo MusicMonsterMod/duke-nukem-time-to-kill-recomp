@@ -555,7 +555,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D19U](jobs/menus-ui.md#d19u---live-minusplus-status-bar-controls) | Live minus/plus status-bar controls | Done (user-accepted) | D04, D19N |
 | [D19U1](jobs/menus-ui.md#d19u1---borderless-status-bars-and-three-level-hud-selection) | Borderless status bars and three-level HUD selection | Done (user-accepted) | D19U |
 | [D19U2](jobs/menus-ui.md#d19u2---borderless-hud-no-black-squares-behind-icons) | Borderless HUD: no black squares behind icons | Done (user-accepted) | D19U1 |
-| [D19U3](jobs/menus-ui.md#d19u3---borderless-hud-by-default) | Borderless HUD by default (Modernized; a saved choice stays) | Needs playtest | D19U1 |
+| [D19U3](jobs/menus-ui.md#d19u3---borderless-hud-by-default) | Borderless HUD by default (Modernized; a saved choice stays) | Done (user-accepted 2026-12-22) | D19U1 |
 | [D19L](jobs/menus-ui.md#d19l---menus-stay-up-while-demo-scenes-load) | Menus stay up and responsive while demo scenes load behind the title menu (no blank spinner gap) | Done (user-accepted 2026-10-19 with D19O) | D19J, D19E |
 | [D19M](jobs/menus-ui.md#d19m---quit-game-closes-the-program) | QUIT GAME menu item that closes the whole program (pause list, death list, title main menu), with a YES / NO prompt | Done (user-accepted 2026-10-19; title item in D19J, accepted) | D19H |
 | [D19O](jobs/menus-ui.md#d19o---frontend-redraws-flash-back-to-the-previous-menu-image) | Frontend redraws flash back to the previous menu image after a change (PRESS START -> main menu: 13 presents of PRESS START; also in the original menus) | Done (user-accepted 2026-10-19) | D19C, D19J |

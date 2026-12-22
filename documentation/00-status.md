@@ -1,11 +1,11 @@
-## 2026-12-22 - D19U3 Borderless HUD by default (Needs playtest)
+## 2026-12-22 - D19U3 Borderless HUD by default (Done, user-accepted)
 
 [D19U3](../jobs/menus-ui.md#d19u3---borderless-hud-by-default): Modernized's STATUS BARS default
 is BORDERLESS (fresh profiles and the menu's Defaults); saved choices stay,
 Vanilla unchanged. Also: the four framework tests added by the D17BF jobs
 (`function_entry_table`, `mod_memory_pinned`, `native_function`,
 `text_equivalent`) are registered in the framework patch; unregistered, they
-stopped a fresh clone at the recompiler's configure step.
+stopped a fresh clone at the recompiler's configure step. User accepted.
 
 ## 2026-12-22 - D08AG: one line between wading and swimming (Done, user-accepted)
 

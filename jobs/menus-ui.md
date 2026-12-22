@@ -1497,7 +1497,7 @@ authorized. Retained limits: counter (levels 21-26), air icon under water,
 
 ### D19U3 - Borderless HUD by default
 
-**Status: Needs playtest. Dependencies: D19U1.** User request, 2026-12-22: new
+**Status: Done (user-accepted 2026-12-22). Dependencies: D19U1.** User request, 2026-12-22: new
 Modernized players start with STATUS BARS on BORDERLESS instead of FULL.
 Acceptance: a fresh profile and the menu's Defaults give BORDERLESS; a saved
 FULL, BORDERLESS or HIDDEN stays; Vanilla unchanged.
@@ -1509,6 +1509,8 @@ from a choice); a profile without a stored value gets BORDERLESS. Vanilla is
 still launched with `native`. Offscreen new game on fresh defaults: health and
 ammo without their boxes; Vanilla keeps its boxes. The menu's Defaults action
 was not driven in a lab run.
+
+**2026-12-22 - accepted.** User accepted. Done.
 
 ### D19V - Remove redundant Advanced Settings view toggles
 

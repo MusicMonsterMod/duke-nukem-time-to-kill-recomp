@@ -3171,7 +3171,7 @@ at their own heading, the grenade rights itself and rocks to rest upright.
 
 ### D08A60 - Chunky pixel-art borders for the mission inventory
 
-**Status: Todo (filed 2026-12-22). Dependencies: D08A5 (mission inventory),
+**Status: Done (user-accepted 2026-12-22, [note 674](../documentation/674-d08a60-glass-hud-box.md)). Dependencies: D08A5 (mission inventory),
 D22H3 (crystal states, socket mark).**
 The mission inventory's own UI elements (the strip on Comma/Period, its item
 slots with the gray, orange and steel frames, and the item card above it)
@@ -3193,6 +3193,29 @@ Scope:
 - Check the gadget switcher and the empty panel (MISSION NONE) for the same
   border, so the two strips stay one family.
 - Validate in game at the player's frame rate, with before/after shots.
+
+**2026-12-22 - design artifact, waiting for the user's choice.** Private page
+"Mission inventory frames": four treatments drawn over in-game captures with
+the game's icons and lettering (Long HUD box, Key cap, Wall plate, Corner
+brackets), rim weight 1-3 texels, three backings, the gadget selection frame
+and the empty panel. Finding: the present strip mixes three pixel sizes (icons
+at 2x, the 25x23 frame stretched to 42x39, a 1 px outline that is half an icon
+texel); every option paints on the icons' 2x grid. Card plus five-item strip
+area against today at the suggested settings: HUD box -2%, brackets +16%,
+plate +21%, key cap +28%. Suggested: Long HUD box, rim 2, after the original
+46x16 box (record `0x800c44a4`). No game code changed.
+
+**Round 2.** The user chose to refine a fifth style based on the Long HUD box:
+**Glass HUD box**, the same rim and slot dividers on the present 62% glass
+backing, the card one open pane with no divider before the status. It is the
+page's default. No game code changed.
+
+**Implemented.** The user chose the Glass HUD box, rim 2, glass backing.
+`hud_frame.h` paints it in code (the strip's width varies, so it is not pack
+art) for the strip, the card, the empty panel and, in orange, the gadget
+selection. The 13 native strip and card images equal the design pixel for
+pixel; checked in game in levels 0, 5 and 8, with a before shot and Vanilla.
+User accepted.
 
 ### D60A - Pistol drawn at a crystal receptacle (not reproduced)
 

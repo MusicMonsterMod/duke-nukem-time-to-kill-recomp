@@ -1,3 +1,12 @@
+## 2026-12-22 - D08A60 Glass HUD box frames (Done, user-accepted)
+
+[D08A60](../jobs/items.md#d08a60---chunky-pixel-art-borders-for-the-mission-inventory):
+Modernized's mission strip, item card, empty panel and gadget selection use one
+pixel-art metal frame built like the game's own HUD boxes, on the icons' 2x
+grid, over the present glass backing (`hud_frame.h`). The user chose it from a
+design page. Pixel-equal to the design in the native test; checked in game in
+three levels; Vanilla unchanged. User accepted. [Note 674](674-d08a60-glass-hud-box.md).
+
 ## 2026-12-22 - D19U3 Borderless HUD by default (Done, user-accepted)
 
 [D19U3](../jobs/menus-ui.md#d19u3---borderless-hud-by-default): Modernized's STATUS BARS default
@@ -25,7 +34,7 @@ stopped a fresh clone at the recompiler's configure step. User accepted.
   profile schema 90, `run.py --mission-pickups`, `DNTTK_MISSION_PICKUPS` live).
   Loads, new levels and level resets never announce. Lab 6/6. Confirmed in the user's playtest. User accepted. D22H3's crystal
   states were confirmed in the user's playtest (user accepted); both closed.
-  Next in the backlog: D08A60, chunky pixel-art mission inventory borders. [Note 672](672-d22h3-pig-factory-crystal-states.md#d22h3a-mission-pickups).
+  [Note 672](672-d22h3-pig-factory-crystal-states.md#d22h3a-mission-pickups).
 
 ## 2026-12-22 - D22H3: PIG FACTORY crystal states (Done, user-accepted)
 

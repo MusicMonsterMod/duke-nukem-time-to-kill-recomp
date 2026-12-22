@@ -1,5 +1,6 @@
 #include "vista_camera.h"
 #include "inventory_hud.h"
+#include "hud_frame.h"
 #include "ttk_font.h"
 #include "pc_input.h"
 #include "mod_plugins.h"
@@ -18,7 +19,7 @@ uint64_t epoch,sequence,expires;
 uint32_t inventory_loads;
 constexpr unsigned order[]={5,4,1,2,3}; // D08A4: steroids after the medkit, as in EDuke32
 struct Sprite {int w,h;std::vector<uint32_t> rgba;};
-Sprite icons[6], cursor, digits[10], percent_glyph;
+Sprite icons[6], cursor /* the pre-D08A60 frame, still in the pack */, digits[10], percent_glyph;
 bool icons_loaded, digits_loaded;
 // D08A5 mission row (shipped design F). The level's mission items are the
 // original Select inventory's own list: its name function 0x80087d4c returns a
@@ -50,10 +51,10 @@ std::atomic<int> browse_steps{0};
 int announce_item=-1;   // D22H3A: emulation thread only
 int browse;
 uint64_t mission_expires;
-uint32_t card_pixels[592*52];
+uint32_t card_pixels[ttk::hud_frame::card_w*ttk::hud_frame::card_h*4];
 struct MissionArt {std::string name;Sprite icon,missing;};
 std::vector<MissionArt> mission_art;
-Sprite frame_grey,frame_orange,frame_steel,used_tick,socket_mark;
+Sprite used_tick,socket_mark;
 bool mission_loaded;
 bool found(const MissionDef& d){return mission_flags[d.item]&1;}
 // D22H3: a crystal seated in the time machine (seen there or put back), and
@@ -91,17 +92,6 @@ void blit(const uint32_t* src,int sw,int sh,int dx,int dy,int width,int height,i
             int px=dx+x*scale+sx,py=dy+y*scale+sy;
             if(px>=0 && py>=0 && px<width && py<height)pixels[py*width+px]=c;
         }
-    }
-}
-// Nearest-neighbor stretch (tile0020 frame → fixed cell that covers icon + %).
-void blit_stretch(const uint32_t* src,int sw,int sh,int dx,int dy,int dw,int dh,int width,int height){
-    if(sw<=0||sh<=0||dw<=0||dh<=0)return;
-    for(int y=0;y<dh;++y)for(int x=0;x<dw;++x){
-        // Sample pixel centers so both edges of a frame keep the same width.
-        int sx=(2*x+1)*sw/(2*dw),sy=(2*y+1)*sh/(2*dh);
-        uint32_t c=src[sy*sw+sx];if(!(c>>24))continue;
-        int px=dx+x,py=dy+y;
-        if(px>=0 && py>=0 && px<width && py<height)pixels[py*width+px]=c;
     }
 }
 uint32_t argb(const unsigned char* b){
@@ -182,7 +172,7 @@ bool load_digits(){
     return tile==3076 && read_sprite(percent_glyph,pack.data(),o,pack.size(),16);
 }
 bool load_mission(){
-    if(mission_loaded)return frame_grey.w>0;
+    if(mission_loaded)return !mission_art.empty();
     mission_loaded=true;
     const char* override_path=std::getenv("DNTTK_MISSION_ITEMS");
     std::string path;
@@ -214,16 +204,13 @@ bool load_mission(){
             auto it=std::find_if(art.begin(),art.end(),[&](const MissionArt& a){return a.name==name;});
             if(it==art.end()){art.push_back({name,{},{}});it=art.end()-1;}
             (kind?it->missing:it->icon)=std::move(sprite);
-        } else if(kind==2)frame_grey=std::move(sprite);
-        else if(kind==3)frame_orange=std::move(sprite);
-        else if(kind==4)frame_steel=std::move(sprite);
+        } else if(kind>=2 && kind<=4)continue;   // the frames before D08A60 (hud_frame.h draws them)
         else if(kind==5 && sprite.w<=16 && sprite.h<=16)used_tick=std::move(sprite);
         else if(kind==6 && sprite.w<=16 && sprite.h<=16)socket_mark=std::move(sprite);   // D22H3
         else return false;
     }
-    if(!frame_grey.w || !frame_orange.w || !frame_steel.w)return false;
     mission_art=std::move(art);
-    return true;
+    return !mission_art.empty();
 }
 // D08A46: the key cards of mission slot 7 are red in the Duke 3D colors; with
 // them off they show the blue card's icon, as in the world.
@@ -251,35 +238,29 @@ uint32_t over(uint32_t dst,uint32_t src){
 struct Canvas {
     uint32_t* px;int w,h;
     void set(int x,int y,uint32_t c){if(x>=0 && y>=0 && x<w && y<h)px[y*w+x]=over(px[y*w+x],c);}
-    void panel(int x,int y,int rw,int rh){
-        // rgba(12,14,20,0.62) with a 1 px #3a4150 outline (design E).
-        for(int yy=y;yy<y+rh;++yy)for(int xx=x;xx<x+rw;++xx)
-            if(xx>=0 && yy>=0 && xx<w && yy<h)
-                px[yy*w+xx]=(yy==y || yy==y+rh-1 || xx==x || xx==x+rw-1)?0xff3a4150u:0x9e0c0e14u;
-    }
     void sprite(const Sprite& s,int x,int y,int scale){
         for(int yy=0;yy<s.h*scale;++yy)for(int xx=0;xx<s.w*scale;++xx)set(x+xx,y+yy,s.rgba[(yy/scale)*s.w+xx/scale]);
     }
-    void stretch(const Sprite& s,int x,int y,int dw,int dh){
-        // Pixel-center sampling: the 25x23 frame at 42x39 keeps equal top/bottom
-        // and left/right borders (plain y*h/dh gave a 2 px top, 1 px bottom).
-        for(int yy=0;yy<dh;++yy)for(int xx=0;xx<dw;++xx)
-            set(x+xx,y+yy,s.rgba[((2*yy+1)*s.h/(2*dh))*s.w+(2*xx+1)*s.w/(2*dw)]);
+    // One D08A60 frame texel (2x2 pixels) at texel tx,ty from pixel ox,oy.
+    void texel(int ox,int oy,int tx,int ty,uint32_t c){
+        for(int j=0;j<2;++j)for(int i=0;i<2;++i){
+            const int x=ox+tx*2+i,y=oy+ty*2+j;
+            if(x>=0 && y>=0 && x<w && y<h)px[y*w+x]=c;
+        }
     }
 };
-// One framed mission slot: the 25x23 project frame at 42x39, the 16x16 icon at
-// 2x inside it, a dim silhouette while the item is missing. D08A19: a used
-// item keeps its icon with the user's tick on the icon's bottom-right corner.
-void framed_icon(Canvas& c,const Sprite& frame,const MissionDef& d,int x,int y){
-    c.stretch(frame,x,y,42,39);
-    if(const MissionArt* a=art_for(d.name,d.item))c.sprite(collected(d)?a->icon:a->missing,x+5,y+3,2);
+// One mission slot's 16x16 icon at 2x, a dim silhouette while the item is
+// missing. D08A19: a used item keeps its icon with the user's tick on the
+// icon's bottom-right corner. The cell around it is hud_frame.h's (D08A60).
+void slot_icon(Canvas& c,const MissionDef& d,int x,int y){
+    if(const MissionArt* a=art_for(d.name,d.item))c.sprite(collected(d)?a->icon:a->missing,x,y,2);
     // D22H3: a crystal in the time machine keeps the tick; one in a socket
     // shows the socket mark (Console steel up arrow) in the same corner.
     const Sprite& mark=in_socket(d)?socket_mark:used_tick;
-    if((used(d) || in_machine(d) || in_socket(d)) && mark.w)c.sprite(mark,x+5+(16-mark.w)*2,y+3+(16-mark.h)*2,2);
+    if((used(d) || in_machine(d) || in_socket(d)) && mark.w)c.sprite(mark,x+(16-mark.w)*2,y+(16-mark.h)*2,2);
 }
 unsigned found_count(){unsigned n=0;for(int i=0;i<slot_count;++i)n+=collected(*slots[i]);return n;}
-// D08A39: the panel is at least as wide as "MISSION", a gap and the widest
+// The panel's width in pixels. D08A39: the panel is at least as wide as "MISSION", a gap and the widest
 // count this level can show ("N/N" in either color), so the label and the
 // count never overlap (one-item levels 3 and 11 were 58 px wide); the icons
 // stay centered in it.
@@ -290,32 +271,31 @@ int mission_panel_width(int max_width){
     const int cw=std::max({0,ttk_font_text_width(TTK_FONT_MISSION_COUNT,widest),
                            ttk_font_text_width(TTK_FONT_MISSION_COMPLETE,widest)});
     constexpr int margin=8,gap=10;
-    return std::min(max_width,std::max(std::max(slot_count,1)*46+12,margin+lw+gap+cw+margin));
+    // Whole texels (D08A60).
+    const int texels=std::max(ttk::hud_frame::strip_width(slot_count),(margin+lw+gap+cw+margin+1)/2);
+    return std::min(max_width/2,texels)*2;
 }
 void draw_mission_row(uint32_t* px,int w,int h,int y0){
+    namespace frame=ttk::hud_frame;
     Canvas c{px,w,h};
-    const int pw=mission_panel_width(w),ph=70,x0=(w-pw)/2;
-    c.panel(x0,y0,pw,ph);
-    const bool art=load_mission();
-    if(!slot_count) {
-        // D08A48: a level without mission items answers Comma/Period with one
-        // empty gray slot and MISSION / NONE, so the press is never silent.
-        if(art)c.stretch(frame_grey,x0+(pw-42)/2,y0+6,42,39);
-        ttk_font_draw(TTK_FONT_MISSION_LABEL,"MISSION",px,w,h,x0+8,y0+52);
-        const int tw=ttk_font_text_width(TTK_FONT_MISSION_COUNT,"NONE");
-        if(tw>0)ttk_font_draw(TTK_FONT_MISSION_COUNT,"NONE",px,w,h,x0+pw-tw-8,y0+52);
-        return;
+    const int pw=mission_panel_width(w),x0=(w-pw)/2;
+    auto put=[&](int x,int y,uint32_t color){c.texel(x0,y0,x,y,color);};
+    // D08A48: a level without mission items answers Comma/Period with one
+    // empty slot and MISSION / NONE, so the press is never silent.
+    frame::strip(put,slot_count,pw/2,slot_count?browse:-1);
+    if(load_mission())for(int i=0;i<slot_count;++i)
+        slot_icon(c,*slots[i],x0+(frame::strip_cell(slot_count,pw/2,i)+2)*2,y0+(frame::rim+3)*2);
+    char text[16]="NONE";
+    int set=TTK_FONT_MISSION_COUNT;
+    if(slot_count) {
+        const unsigned got=found_count();
+        std::snprintf(text,sizeof text,"%u/%d",got,slot_count);
+        if(int(got)==slot_count)set=TTK_FONT_MISSION_COMPLETE;
     }
-    const int icons_x=x0+(pw-(slot_count*46-4))/2;
-    for(int i=0;i<slot_count;++i)if(art)
-        framed_icon(c,i==browse?frame_steel:frame_grey,*slots[i],icons_x+i*46,y0+6);
-    char text[16];
-    const unsigned got=found_count();
-    std::snprintf(text,sizeof text,"%u/%d",got,slot_count);
-    ttk_font_draw(TTK_FONT_MISSION_LABEL,"MISSION",px,w,h,x0+8,y0+52);
-    const int set=int(got)==slot_count?TTK_FONT_MISSION_COMPLETE:TTK_FONT_MISSION_COUNT;
+    const int text_y=y0+(2*frame::rim+frame::cell+3)*2,margin=(frame::rim+3)*2;
+    ttk_font_draw(TTK_FONT_MISSION_LABEL,"MISSION",px,w,h,x0+margin,text_y);
     const int tw=ttk_font_text_width(set,text);
-    if(tw>0)ttk_font_draw(set,text,px,w,h,x0+pw-tw-8,y0+52);
+    if(tw>0)ttk_font_draw(set,text,px,w,h,x0+pw-tw-margin+2,text_y);   // +2: the last glyph's spacing
 }
 void draw_percent(unsigned value,int center_x,int top,int width,int height){
     if(!load_digits())return;
@@ -402,44 +382,45 @@ void mission_announce(int item) {announce_item=item;}
 void mission_givable(unsigned level,uint32_t items) {givable_level=level;givable_items=items;}
 }
 extern "C" int ttk_inventory_pixels(const uint32_t* p){return p==pixels || p==card_pixels;}
-// D08A5 item card: fixed 592x52 at the top of the screen with the mission inventory.
+// D08A5 item card at the top of the screen with the mission inventory: the
+// D08A60 glass box, 592x50.
 extern "C" int ttk_mission_card_image(const uint32_t** out,int* width,int* height,int available_width) {
     if(ttk::vista_mode_quiet()) {*out=nullptr;*width=*height=0;return 0;}   // D20L vista mode
     *out=nullptr;*width=*height=0;
-    constexpr int w=592,h=52;
+    namespace frame=ttk::hud_frame;
+    constexpr int w=frame::card_w*2,h=frame::card_h*2,text_x=(frame::box+5)*2,right=w-(frame::rim+5)*2;
     if(!ttk::mission_visible() || available_width<w || !load_mission())return 0;
+    if(slot_count && browse>=slot_count)return 0;
     Canvas c{card_pixels,w,h};
+    std::fill(card_pixels,card_pixels+w*h,0u);
+    auto put=[&](int x,int y,uint32_t color){c.texel(0,0,x,y,color);};
+    frame::card(put);
+    *out=card_pixels;*width=w;*height=h;
     if(!slot_count) {
-        // D08A48: the empty panel's card: an empty steel frame and the heading.
-        std::fill(card_pixels,card_pixels+w*h,0u);
-        c.panel(0,0,w,h);
-        c.stretch(frame_steel,10,6,42,39);
-        // The heading alone, centered on the frame (user, 2026-11-20: no second line).
-        ttk_font_draw(TTK_FONT_PANEL_SLOT_SELECTED,"NO MISSION ITEMS",card_pixels,w,h,64,19);
-        *out=card_pixels;*width=w;*height=h;return 1;
+        // D08A48: the empty panel's card: an empty steel cell and the heading
+        // alone, centered on it (user, 2026-11-20: no second line).
+        ttk_font_draw(TTK_FONT_PANEL_SLOT_SELECTED,"NO MISSION ITEMS",card_pixels,w,h,text_x,18);
+        return 1;
     }
-    if(browse>=slot_count)return 0;
     const MissionDef& d=*slots[browse];
     const bool got=collected(d);
-    std::fill(card_pixels,card_pixels+w*h,0u);
-    c.panel(0,0,w,h);
-    framed_icon(c,frame_steel,d,10,6);
-    ttk_font_draw(got?TTK_FONT_PANEL_SLOT:TTK_FONT_PANEL_SLOT_SELECTED,d.name,card_pixels,w,h,64,12);
-    ttk_font_draw(TTK_FONT_PANEL_DIM,mission_kind(d.name),card_pixels,w,h,66,30);
+    slot_icon(c,d,(frame::rim+3)*2,(frame::rim+3)*2);
+    ttk_font_draw(got?TTK_FONT_PANEL_SLOT:TTK_FONT_PANEL_SLOT_SELECTED,d.name,card_pixels,w,h,text_x,11);
+    ttk_font_draw(TTK_FONT_PANEL_DIM,mission_kind(d.name),card_pixels,w,h,text_x+2,29);
     const char* status=in_machine(d)?"IN THE MACHINE":in_socket(d)?"IN A SOCKET":used(d)?"USED":got?"FOUND":"NOT FOUND YET";
     const int set=in_machine(d)||used(d)?int(TTK_FONT_MISSION_USED):in_socket(d)?int(TTK_FONT_MISSION_SOCKET):
                   got?int(TTK_FONT_MISSION_FOUND):int(TTK_FONT_PANEL_DIM);
     const int sw=ttk_font_text_width(set,status);
-    if(sw>0)ttk_font_draw(set,status,card_pixels,w,h,w-sw-14,22);
-    *out=card_pixels;*width=w;*height=h;return 1;
+    if(sw>0)ttk_font_draw(set,status,card_pixels,w,h,right-sw,21);
+    return 1;
 }
 extern "C" int ttk_inventory_image(const uint32_t** out,int* width,int* height,int available_width) {
     if(ttk::vista_mode_quiet()) {*out=nullptr;*width=*height=0;return 0;}   // D20L vista mode
     *out=nullptr;*width=*height=0;
     // D08A5: the mission inventory is its own surface at the switcher's place:
-    // the panel plus 2 transparent lines under its outline.
+    // the panel plus 2 transparent lines under its rim.
     if(ttk::mission_visible()) {
-        const int w=std::min(available_width,304),h=72;
+        const int w=std::min(available_width,304),h=ttk::hud_frame::strip_h*2+2;
         if(w<240)return 0;
         std::fill(pixels,pixels+w*h,0u);
         draw_mission_row(pixels,w,h,0);
@@ -448,20 +429,23 @@ extern "C" int ttk_inventory_image(const uint32_t** out,int* width,int* height,i
     if(!ttk::inventory_visible())return 0;
     unsigned count=0;for(unsigned i:order)count+=available(i);
     if(!count)return 0;
-    // Locked strip cell: frame 50×60, frame_dy=-6 (icons/% stay at cell_top).
-    // Hybrid strip: every owned gadget with charge. Fixed cell holds icon above
-    // and THREEBYFIVE % on one baseline; tile0020 is stretched to that cell and
-    // drawn under the % so the frame never clips the numbers.
-    int w=std::min(available_width,304),h=64;
+    // Every owned gadget with charge: the icon above, its % on one baseline.
+    // The D08A60 frame (54x62) is drawn first, so it never covers either.
+    int w=std::min(available_width,304),h=68;
     if(w<240)return 0;
     std::fill(pixels,pixels+w*h,0u);
-    constexpr int cell_w=50,cell_h=60,cell_top=4,icon_box=36,frame_dy=-6;
+    constexpr int cell_w=50,cell_top=8,icon_box=36;
     int pct_top=cell_top+icon_box+2;
     int slot=std::min(72,w/int(count)),left=(w-slot*count)/2,index=0;
     const bool have_icons=load_icons();
     for(unsigned i:order)if(available(i)) {
         int x=left+index++*slot;
         int cell_x=x+(slot-cell_w)/2;
+        if(selected==i) {
+            Canvas c{pixels,w,h};
+            auto put=[&](int tx,int ty,uint32_t color){c.texel(cell_x-2,1,tx,ty,color);};
+            ttk::hud_frame::gadget(put);
+        }
         if(have_icons && icons[i].w) {
             int iw=icons[i].w*2,ih=icons[i].h*2;
             blit(icons[i].rgba.data(),icons[i].w,icons[i].h,
@@ -474,12 +458,6 @@ extern "C" int ttk_inventory_image(const uint32_t** out,int* width,int* height,i
                 if(my+d>=0 && my+d<h)pixels[(my+d)*w+mx]=0xffffd050u;
             }
         }
-        // D08A5: the project frame in the tile0020 orange ramp (design E).
-        if(selected==i && load_mission())
-            blit_stretch(frame_orange.rgba.data(),frame_orange.w,frame_orange.h,cell_x,cell_top+frame_dy,cell_w,cell_h,w,h);
-        else if(selected==i && have_icons && cursor.w)
-            blit_stretch(cursor.rgba.data(),cursor.w,cursor.h,cell_x,cell_top+frame_dy,cell_w,cell_h,w,h);
-        // % after the frame so the bottom border cannot cover the digits.
         draw_percent(percent(i),x+slot/2,pct_top,w,h);
     }
     *out=pixels;*width=w;*height=h;return 1;

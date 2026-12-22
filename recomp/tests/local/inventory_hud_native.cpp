@@ -34,7 +34,7 @@ int main(int argc,char**argv) {
     for(unsigned selected:{1u,2u,3u,5u}) {
         ttk::inventory_update(selected,flags,amount,capacities,true);
         for(int width:{240,304,624,1008}) {
-            assert(visible(width) && w<=width && h==64);
+            assert(visible(width) && w<=width && h==68);
             unsigned opaque=0,transparent=0;
             for(int y=0;y<h;++y)for(int x=0;x<w;++x) {
                 auto c=pixels[y*w+x];opaque+=(c>>24)==255;transparent+=c==0;
@@ -67,14 +67,14 @@ int main(int argc,char**argv) {
     // [ / ] show only the gadgets, even in a level with mission items.
     ttk::mission_update(6,mission);
     ttk::inventory_update(2,flags,amount,capacities,true);ttk::mission_update(6,mission);
-    assert(visible() && w==304 && h==64 && !ttk::mission_visible());
+    assert(visible() && w==304 && h==68 && !ttk::mission_visible());
     assert(!ttk_mission_card_image(&card,&cw,&ch,624));
     save("gadgets-level6",pixels,w,h);
     // Comma/Period open the mission inventory instead (the gadgets close), on the
     // first item; the card shows with it.
     ttk::mission_browse_press(1);ttk::mission_update(6,mission);
     assert(ttk::mission_visible() && !ttk::inventory_visible());
-    assert(visible() && w==304 && h==72);
+    assert(visible() && w==304 && h==76);
     unsigned translucent=0;for(int i=0;i<w*h;++i)translucent+=(pixels[i]>>24)>0 && (pixels[i]>>24)<255;
     assert(translucent>1000); // the gray panel
     for(int x=0;x<w;++x)assert(!pixels[(h-1)*w+x]); // margin under the outline
@@ -95,7 +95,7 @@ int main(int argc,char**argv) {
         assert(!green && pink>40);   // off: the original pink drawing
         ttk::mission_jewel_colours(true);ttk::mission_update(6,mission);visible();
     }
-    assert(ttk_mission_card_image(&card,&cw,&ch,624) && cw==592 && ch==52);
+    assert(ttk_mission_card_image(&card,&cw,&ch,624) && cw==592 && ch==50);
     save("card-key1-missing",card,cw,ch);
     assert(!ttk_mission_card_image(&card,&cw,&ch,500)); // needs the full width
     ttk::mission_browse_press(1);ttk::mission_update(6,mission);
@@ -105,7 +105,7 @@ int main(int argc,char**argv) {
     visible();save("mission-level6-last",pixels,w,h);
     // [ / ] close the mission inventory and show the gadgets.
     ttk::inventory_update(2,flags,amount,capacities,true);ttk::mission_update(6,mission);
-    assert(!ttk::mission_visible() && ttk::inventory_visible() && visible() && h==64);
+    assert(!ttk::mission_visible() && ttk::inventory_visible() && visible() && h==68);
     // Reopening shows the item last browsed; closing (Enter / U) hides both surfaces.
     ttk::mission_browse_press(1);ttk::mission_update(6,mission);assert(ttk::mission_visible());
     ttk::mission_close();assert(!ttk::mission_visible() && !ttk_mission_card_image(&card,&cw,&ch,624));
@@ -120,9 +120,9 @@ int main(int argc,char**argv) {
     // nothing is browsed, so Enter has no item.
     ttk::mission_close();ttk::mission_update(8,mission);assert(!ttk::mission_visible());
     ttk::mission_browse_press(1);ttk::mission_update(8,mission);
-    assert(ttk::mission_visible() && visible() && h==72 && ttk::mission_browsed_item()==-1);
+    assert(ttk::mission_visible() && visible() && h==76 && ttk::mission_browsed_item()==-1);
     save("mission-empty",pixels,w,h);
-    assert(ttk_mission_card_image(&card,&cw,&ch,624) && cw==592 && ch==52);save("card-empty",card,cw,ch);
+    assert(ttk_mission_card_image(&card,&cw,&ch,624) && cw==592 && ch==50);save("card-empty",card,cw,ch);
     ttk::mission_browse_press(-1);ttk::mission_update(8,mission);assert(ttk::mission_visible() && ttk::mission_browsed_item()==-1);
     ttk::mission_close();
     // All found turns the count green; works without gadgets.
@@ -130,16 +130,16 @@ int main(int argc,char**argv) {
     uint16_t none[6]{};
     ttk::inventory_update(5,none,amount,capacities,false);ttk::mission_update(0,all);
     ttk::mission_browse_press(1);ttk::mission_update(0,all);
-    assert(visible() && h==72);save("mission-level0-complete",pixels,w,h);
+    assert(visible() && h==76);save("mission-level0-complete",pixels,w,h);
     // D08A19: the subway key used (marker, bit 0 clear), the Transport Room ID
     // found. The used key keeps its icon with the tick and counts as collected.
-    auto ticked=[&](const uint32_t* px,int stride){ // tick area: icon pixels 8..15 at 2x
-        int green=0;for(int y=25;y<41;++y)for(int x=31;x<47;++x){const uint32_t c=px[y*stride+x];
+    auto ticked=[&](const uint32_t* px,int stride){ // tick area: icon pixels 8..15 at 2x (icon at 10,10)
+        int green=0;for(int y=26;y<42;++y)for(int x=26;x<42;++x){const uint32_t c=px[y*stride+x];
             const int r=(c>>16)&255,g=(c>>8)&255,b=c&255;green+=(c>>24)>128 && g>r+30 && g>b+30;}
         return green;};
     uint16_t used[17]{};used[6]=ttk::mission_used_bit;used[7]=1;
     ttk::mission_update(0,used); // still open on the first slot
-    assert(ttk::mission_browsed_item()==6 && visible() && h==72);save("mission-level0-used",pixels,w,h);
+    assert(ttk::mission_browsed_item()==6 && visible() && h==76);save("mission-level0-used",pixels,w,h);
     assert(ttk_mission_card_image(&card,&cw,&ch,624));save("card-key-used",card,cw,ch);
     assert(ticked(card,cw)>8);
     // Found again (a use given back): bit 0 wins, FOUND without a tick.
@@ -154,7 +154,7 @@ int main(int argc,char**argv) {
     for(unsigned level:{3u,11u,2u})for(int found=0;found<2;++found) {
         uint16_t f[17]{};if(found){f[6]=1;f[7]=1;}
         ttk::mission_update(level,f);ttk::mission_browse_press(1);ttk::mission_update(level,f);
-        assert(visible() && h==72);
+        assert(visible() && h==76);
         const int items=level==2?2:1;char widest[8];std::snprintf(widest,sizeof widest,"%d/%d",items,items);
         const int need=8+ttk_font_text_width(TTK_FONT_MISSION_LABEL,"MISSION")+10+
             std::max(ttk_font_text_width(TTK_FONT_MISSION_COUNT,widest),ttk_font_text_width(TTK_FONT_MISSION_COMPLETE,widest))+8;

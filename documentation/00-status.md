@@ -1,3 +1,13 @@
+## 2026-12-23 - D10J, D19Z13: third person no longer sees through walls; save previews (Done, user-accepted)
+
+[D10J](../jobs/controls.md#d10j---third-person-camera-sees-through-walls): three causes found
+and all three fixed, with the pictures and measurements in
+[note 685](685-d10j-see-through-walls-research.md). The pictures drawn
+between camera updates are held clear of walls too (`drawn_lens_hold`).
+[D19Z13](../jobs/menus-ui.md#d19z13---true-proportions-and-an-orange-frame-for-the-save-load-and-level-pictures):
+save previews keep their true proportions; the picture has the mission inventory's frame
+in orange. Next, not started: D12G, the third-person crouched kick.
+
 ## 2026-12-23 - D12F running kick, D12F1 flying kick review (Done, user-accepted)
 
 [D12F](../jobs/first-person.md#d12f---first-person-kick-speed-in-third-person): third-person

@@ -34,6 +34,7 @@
 #include "code_identity.h"
 #include "enemy_pool.h"
 #include "near_clip.h"
+#include "guest_collision.h"   // D10J
 #include "jewel_device_rules.h"
 #include "crystal_order_rules.h"
 #include "unlock_rules.h"
@@ -56,6 +57,7 @@
 #include "game_menu.h"   // D20L: vista_hold
 #include "duke_flicker.h"
 #include "prop_state.h"
+#include "prop_box.h"   // D10J
 #include "screen_flash.h"
 #include "teleport_pads.h"   // D36P
 #include "level_select.h"   // D61 goto: level_travel, level_current
@@ -368,6 +370,7 @@ static bool teleport_portal_look();   // D36P (teleport.inc)
 // D10I: the modern third-person follow (clear_lens.inc) and how far above the
 // native look target the crosshair's point sits (Duke centered below it).
 static double camera_raise;
+static void third_person_near_fade(CPUState* cpu);   // D10J
 static bool camera_follow_modern() {
     static const bool on=[] {const char* t=std::getenv("DNTTK_CAMERA_FOLLOW");return !t || std::strcmp(t,"original");}();
     return on;
@@ -2282,7 +2285,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
     } else if (address==0x800292a0) {
         first_person_weapon_joint(cpu,ra);
         view_locked_transform(cpu,ra);   // D08A53: after the joint's matrix is chosen
-        if(ra==0x80034c6c) third_person_mesh_begin(cpu);
+        if(ra==0x80034c6c) {third_person_mesh_begin(cpu);third_person_near_fade(cpu);}
     } else if (address==0x80033e40 || address==0x800341e4 || address==0x80033f5c) {
         first_person_weapon_attached(cpu,address,ra);
     } else if (address==0x8003ade4) {
@@ -2840,6 +2843,33 @@ bool third_person_camera_live() {
     if(render_override)return override_third_camera && fp_blend==0 && psx_mod_read_word(camera+0xa4)==player;
     return tight_camera_enabled() && input_modernized() && independent_camera() && orbit_valid && fp_blend==0 &&
         (render_override?override_lease_cam:last_lease_cam) && psx_mod_read_word(camera+0xa4)==player;
+}
+bool third_person_orbit_live() {
+    return input_modernized() && independent_camera() && orbit_valid && fp_blend==0 &&
+        (render_override?override_lease_cam:last_lease_cam) && psx_mod_read_word(camera+0xa4)==player;
+}
+// D10J: Duke's draw (0x800348d8) sets his close-up fade (depth under 1024:
+// light blend, brightness depth / 8) at his first joint only, and skips each
+// joint nearer than the projection distance (386). With the lens closer than
+// that the first joint is skipped and the rest, his gun hand first, came out
+// solid: a floating shotgun. The later joints then get the fade the first
+// one would have set, from its own depth.
+static void third_person_near_fade(CPUState* cpu) {
+    static double root=1e9;
+    if(cpu->gpr[20]!=player || cpu->gpr[4]!=camera) return;
+    const unsigned joint=cpu->gpr[23];
+    if(joint==0) {
+        root=1e9;
+        if(!third_person_orbit_live() || !identity()) return;
+        const uint32_t matrix=cpu->gpr[5];
+        root=0;
+        for(int k=0;k<3;++k) root+=((double)(int32_t)psx_mod_read_word(matrix+0x14+4*k)-(int32_t)psx_mod_read_word(camera+0x14+4*k))*(int16_t)psx_mod_read_half(camera+12+2*k)/4096.0;
+        return;
+    }
+    if(root>=(double)(cpu->gte_ctrl[26]&0xffff) || cpu->gpr[19]!=render_context) return;
+    const uint32_t level=(uint32_t)std::clamp(root/8,0.0,255.0);
+    psx_mod_write_word(render_context+0x48,0x02000000u);psx_mod_write_word(render_context+0x4c,0x00600000u);
+    for(int k=0;k<3;++k) {psx_mod_write_byte(render_context+0x54+k,(uint8_t)level);cpu->gte_ctrl[13+k]=level<<4;}   // 0x80010d44
 }
 static bool body_coverage_supported() {return render_override?override_body_coverage:psx_mod_present_replay_available()!=0;}
 static bool third_person_body_effect() {

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seeing through walls</title>
+<meta name="claude:search" content="How the third-person camera in the Duke Nukem: Time to Kill recompilation was stopped from seeing through walls, hatches and doors: before and after pictures, a test of the moving camera, causes, a survey by level and how other games do it.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eceef2);--soft:light-dark(#555b66,#a9b0bc);--line:light-dark(#d5d8de,#2d333d);--red:light-dark(#c1121f,#ff6b74);--blue:light-dark(#0b4f8a,#7db9ee);--zone:light-dark(#f3f5f8,#171c24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Literata,Georgia,serif;overflow-x:clip}
+section,header{padding:clamp(28px,4vw,56px) max(5vw,16px,(100% - 1240px)/2)}
+section:nth-of-type(even){background:var(--zone)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin-block:0 .5em}h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin-block:0 .5em}h3{font-size:20px;margin:0 0 .3em}
+p,li{max-width:70ch}header p,section p{margin-block:0 1em}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-block:20px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+figure{margin:0}img{display:block;width:100%;height:auto}figcaption{font-size:15px;color:var(--soft);padding-top:6px}
+figcaption b{color:var(--ink)}.bad b{color:var(--red)}.good b{color:var(--blue)}
+strong.n{display:block;font-size:44px;line-height:1.1;color:var(--red)}
+table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}td.b{width:26%}
+.bar{display:flex;align-items:center;gap:8px}.bar i{height:12px;background:var(--red)}.f .bar i,.bar.f i{background:var(--blue)}
+code{font-size:.88em;overflow-wrap:anywhere}a{color:var(--blue)}.scroll{overflow-x:auto}
+.pick{border:2px solid var(--blue);padding:18px 22px}
+@media(max-width:700px){.two,.three{grid-template-columns:minmax(0,1fr)}table{font-size:14px}}
+</style></head><body>
+<header>
+<h1>The third-person camera no longer sees through walls in any place tested</h1>
+<p>You found a case the first version of this page missed: turning right in slot 5 still swung the camera through the wall. That is now fixed too, in every third-person view.</p>
+<p><b>What I got wrong:</b> my moving test checked the camera the game itself uses, 20 to 30 times a second. The pictures between those updates turn on to your newest mouse position, and nothing checked them against the walls. The test now checks every picture drawn.</p>
+<div class="three">
+<div><strong class="n">752 of 3,863</strong><p>pictures drawn while turning were past a wall before this fix, in slot 5 and four other places.</p></div>
+<div><strong class="n" style="color:var(--blue)">0 of 3,851</strong><p>in the same places and turns with the fix.</p></div>
+<div><strong class="n" style="color:var(--blue)">0 of 4,415</strong><p>in the final build: shoulder and classic views, running, looking up and down, 60 and 120 pictures a second.</p></div>
+</div>
+</header>
+
+<section><h2>Before and after</h2>
+<p>Each pair is the same build at the same place. "Before" has the fixes switched off; in slot 5, only the newest one.</p>
+<h3>Your slot 5, turning right</h3><div class="two"><figure class="bad"><img src="s5-old.jpg" alt="Slot 5 turning right, before"><figcaption><b>Before this fix.</b> The turn swings the camera out to the street.</figcaption></figure><figure class="good"><img src="s5-new.jpg" alt="Slot 5 turning right, after"><figcaption><b>After.</b> The same turn at about the same moment: it stays in the bedroom.</figcaption></figure></div>
+<h3>Your slot 4, HOLY TERROR</h3><div class="two"><figure class="bad"><img src="s4-old.jpg" alt="Your slot 4, HOLY TERROR, before"><figcaption><b>Before.</b> The shaft shows through the hatch.</figcaption></figure><figure class="good"><img src="s4-new.jpg" alt="Your slot 4, HOLY TERROR, after"><figcaption><b>After.</b> The hatch is solid.</figcaption></figure></div>
+<h3>Your slot 3, TIME TO KILL</h3><div class="two"><figure class="bad"><img src="s3-old.jpg" alt="Your slot 3, TIME TO KILL, before"><figcaption><b>Before.</b> The camera is outside the bedroom, looking at the street.</figcaption></figure><figure class="good"><img src="s3-new.jpg" alt="Your slot 3, TIME TO KILL, after"><figcaption><b>After.</b> It stays inside, 333 units from Duke, who fades.</figcaption></figure></div>
+<h3>GOLD AND GUNS, a mine door behind Duke</h3><div class="two"><figure class="bad"><img src="mine-old.jpg" alt="GOLD AND GUNS, a mine door behind Duke, before"><figcaption><b>Before.</b> The camera is in the door: a black gap opens in the wall.</figcaption></figure><figure class="good"><img src="mine-new.jpg" alt="GOLD AND GUNS, a mine door behind Duke, after"><figcaption><b>After.</b> The camera stops in front of the door.</figcaption></figure></div>
+<h3>HOLY TERROR, a chapel door behind Duke</h3><div class="two"><figure class="bad"><img src="chapel-old.jpg" alt="HOLY TERROR, a chapel door behind Duke, before"><figcaption><b>Before.</b> The faded door hangs over the left half of the view.</figcaption></figure><figure class="good"><img src="chapel-new.jpg" alt="HOLY TERROR, a chapel door behind Duke, after"><figcaption><b>After.</b> Clear view.</figcaption></figure></div>
+<h3>BLOOD BATHS, swimming under a low ceiling</h3><div class="two"><figure class="bad"><img src="pool-old.jpg" alt="BLOOD BATHS, swimming under a low ceiling, before"><figcaption><b>Before.</b> The camera is above the ceiling, in the dark band at the top.</figcaption></figure><figure class="good"><img src="pool-new.jpg" alt="BLOOD BATHS, swimming under a low ceiling, after"><figcaption><b>After.</b> It stays under the ceiling.</figcaption></figure></div>
+<h3>RESISTANCE IS FEUDAL, a barred gate: unchanged on purpose</h3><div class="two"><figure class="bad"><img src="gate-old.jpg" alt="RESISTANCE IS FEUDAL, a barred gate: unchanged on purpose, before"><figcaption><b>Before.</b> The gate between camera and Duke fades.</figcaption></figure><figure class="good"><img src="gate-new.jpg" alt="RESISTANCE IS FEUDAL, a barred gate: unchanged on purpose, after"><figcaption><b>After.</b> It still does. You can see through bars, so they do not stop the camera.</figcaption></figure></div>
+<h3>First person in slot 4: unchanged</h3><div class="two"><figure class="bad"><img src="fp-old.jpg" alt="First person in slot 4: unchanged, before"><figcaption><b>Before.</b> Solid floor.</figcaption></figure><figure class="good"><img src="fp-new.jpg" alt="First person in slot 4: unchanged, after"><figcaption><b>After.</b> The same.</figcaption></figure></div>
+</section>
+
+<section><h2>What was built</h2>
+<div class="three">
+<div><h3>1. Fade only what hides Duke</h3><p>The game's fade now needs a line from the camera to Duke's head, chest, hips or feet to cross the object. Barred gates still fade.</p></div>
+<div><h3>2. The wall always wins</h3><p>The 450 minimum is gone. The camera stops 48 units in front of whatever it meets, and if there is no room for that, halfway to it. It is never placed at or behind the hit.</p></div>
+<div><h3>3. Solid doors are walls</h3><p>The game reads each panel's shape and the see-through part of its texture. Solid ones stop the camera; bars, glass and crates do not. There is no list, so custom levels work too.</p></div>
+</div>
+<h3>4. Every drawn picture is checked</h3><p>Pictures between game updates now test the walls at their own angle, and come in at once if needed. This costs about 0.006 ms a picture.</p>
+<p>Testing turned up one more fault. With the camera very close, the game stopped drawing Duke's body but left his shotgun solid in mid-air. The weapon now fades with him.</p>
+<h3>Compared with Quake III</h3>
+<p>Quake's rule is that the camera goes where the sweep stops, with no minimum. Fix 2 follows it. This camera also returns outward smoothly instead of jumping, and treats see-through bars differently from doors. One difference in Quake's favor: it sweeps a solid box, while this camera tests four lines, the center and three around it. A post thinner than the 48-unit gap between lines could slip through; none did in the tests.</p>
+<h3>How it was tested</h3>
+<ul><li><b>Every picture while turning:</b> see the figures at the top. The wall positions come from the level's own collision data.</li>
+<li><b>The game's own camera in motion:</b> 1 of 4,051 readings past a wall, against 1,712 of 2,274 with the old rules. This is the test that missed slot 5. Duke backed, strafed and turned against walls in seven levels. Each camera position was checked against the level's own collision.</li>
+<li><b>A door opening:</b> shut, the camera held at 338 units; opened, it went back to its full 3,244; shut again, 338. The door was moved by the test, not by a switch.</li>
+<li><b>Speed:</b> about 0.11 ms per camera update, against 0.13 before.</li>
+<li><b>Automatic tests:</b> all pass, including new ones for each fix.</li></ul>
+<h3>Still open</h3>
+<ul><li>Between game updates only walls and solid doors are checked. Large furniture, such as the wardrobe, is checked at each game update, so a fast turn could show its inside for a moment. I did not see that in the pictures.</li>
+<li>Vanilla was checked by automatic tests, not played.</li><li>Opening the slot 4 hatch with its switches was not tried.</li></ul>
+</section>
+
+
+<section><h2>What went wrong</h2>
+<p>The rest of this page is the original research, with one correction under cause 3.</p>
+<h3>1. A fade meant for things in front of Duke also hits things that are not</h3>
+<p>The game draws an object almost transparent when its center is nearer to the camera than Duke and its screen rectangle touches his. The hatch passes both tests (3,580 units away, Duke 3,674), but no line from the camera to Duke's head, chest, hips or feet crosses it. It is under his feet. It looks completely gone because the remaining trace of a dark hatch is too faint to see.</p>
+<h3>2. The camera has a minimum distance, and it wins over the wall</h3>
+<p>The camera shortens its distance when a wall is behind Duke, but never below 450 units. With his back closer to the wall than that, it goes through. In slot 3 it sits 58 units outside the room, so you see the street and black emptiness. This minimum came with our own D10F1 camera.</p>
+<div class="two">
+<figure class="bad"><img src="wall-now.jpg" alt="Slot 3 from outside the room"><figcaption><b>Slot 3 before.</b> Duke is in a bedroom; the camera is outside it.</figcaption></figure>
+<figure class="good"><img src="wall-96.jpg" alt="Slot 3 from inside the bedroom"><figcaption><b>Minimum lowered to 96.</b> The camera stays inside, 333 units from Duke, and he turns to a ghost.</figcaption></figure>
+</div>
+<h3>3. Doors and gates did not reliably stop the camera</h3>
+<p>The game's collision check skips some panels by a flag, and our camera let others pass because it expected the fade to handle them. The 450 minimum then pushed it into the rest.</p>
+<p><b>Correction:</b> the first version of this page said five of eight panels never registered. Three of those tests had Duke standing beside the panel, not in front of it. Tested again, two of the eight are skipped by the flag, and both are barred gates.</p>
+<div class="two">
+<figure class="bad"><img src="door6-now.jpg" alt="Family Jewels, a door that is not drawn"><figcaption><b>FAMILY JEWELS, room 54.</b> The camera is inside a solid door, which has vanished.</figcaption></figure>
+<figure class="bad"><img src="gate7-now.jpg" alt="Resistance is Feudal, a gate that is not drawn"><figcaption><b>RESISTANCE IS FEUDAL, room 5.</b> A closed gate stands between the camera and Duke, faded to nothing. Fading is wanted for bars; being beyond the gate is fine too.</figcaption></figure>
+</div>
+</section>
+
+<section><h2>Why first person holds</h2>
+<div class="two"><div>
+<p>Its camera is Duke's eye, and Duke cannot stand inside a wall, so causes 2 and 3 cannot happen. For cause 1, our first-person view already switches this fade off: at the same check it hands the game an empty rectangle.</p>
+<p>Third person can use that same hook, deciding object by object. The near-wall clipping from D11B already runs in third person and is not at fault here.</p></div>
+<figure class="good"><img src="first.jpg" alt="Slot 4 in first person, solid floor"><figcaption><b>Slot 4, first person.</b> The floor is solid.</figcaption></figure></div>
+</section>
+
+<section><h2>How often it happened</h2>
+<div class="three">
+<div><strong class="n">9.5%</strong><p>of random standing spots have at least one heading where the 450 minimum puts the camera behind a wall (716 of 7,500).</p></div>
+<div><strong class="n">8.2%</strong><p>of spots have a view where a panel closing an opening is faded without being in front of Duke (613 of 7,500).</p></div>
+<div><strong class="n">46%</strong><p>of all fades on such panels are of that needless kind (3,131 of 6,785 views).</p></div>
+</div>
+<p>Bars: spots affected, out of 500 per level. Before the fixes. The game has 327 panels of 74 types that close an opening and may fade.</p>
+<div class="scroll"><table><thead><tr><th>Level</th><th>Panels</th><th>Camera behind a wall</th><th>Needless fade</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p style="margin-top:16px;color:var(--soft);font-size:15px">Computed offline from each level's own collision and object data, for the centered view at the default distance, 16 headings and 3 pitches per spot. Spots are spread evenly over the floor, so real play, which hugs walls and doors, may differ. Panels include bars and grates. These are figures from before the fixes. Cause 3 is not counted by level. The six challenge stages have no such panels and no collision file of their own, so they are not in the camera figures.</p>
+</section>
+
+<section><h2>How other games handle it</h2>
+<table class="refs"><thead><tr><th>Source</th><th>What it does</th><th>Use here</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/id-Software/Quake-III-Arena/blob/master/code/cgame/cg_view.c">Quake III Arena</a>, released code</td><td>Sweeps a small box from the player to the camera and puts the camera where it stops. No minimum distance.</td><td>Fix 2: the wall always wins.</td></tr>
+<tr><td><a href="https://www.gamedeveloper.com/programming/accurate-collision-zoom-for-cameras">Accurate Collision Zoom for Cameras</a>, Eric Undersander, 2013</td><td>Describes this same glimpse into the next room. Tests the four corners of the near plane instead of one line. Keeps a minimum distance so the camera does not enter the character's face.</td><td>We already test a ring around the lens. Its minimum is the part to treat with care.</td></tr>
+<tr><td><a href="https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachineDeoccluder.html">Unity Cinemachine Deoccluder</a>, manual</td><td>Chosen object layers count as obstacles; a separate "transparent" list never blocks the view.</td><td>Fix 3: solid doors stop the camera, bars and crates do not.</td></tr>
+<tr><td><a href="https://github.com/LostArtefacts/TRX/blob/develop/src/trx/game/camera/los_camera.c">TRX</a>, open-source Tomb Raider I-III</td><td>When the wanted position is blocked, tries other positions around Lara.</td><td>Not recommended: it would turn the view away from your mouse aim.</td></tr>
+</tbody></table>
+</section>
+
+<script>{
+const d=[["TIME TO KILL",21,45,41],["DUKE HILL",38,42,38],["MINER 69ER",9,70,19],["GOLD AND GUNS",2,62,3],["OBEY OR DIE",25,57,63],["FAMILY JEWELS",17,57,22],["RESISTANCE IS FEUDAL",33,53,26],["HOLY TERROR",27,45,81],["PIG FACTORY",23,59,74],["HOG HEAVEN",30,47,47],["LET THE GAMES BEGIN",29,50,65],["BLOOD BATHS",73,50,134],["THE REAPER",0,23,0],["WING'ED DEATH",0,35,0],["MOLOCH THE GATEKEEPER",0,21,0]];
+const b=(v,c)=>`<td class="b"><div class="bar ${c}"><i style="width:${v/134*75}%"></i>${v}</div></td>`;
+document.getElementById('rows').innerHTML=d.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td>${b(r[2],'')}${b(r[3],'f')}</tr>`).join('');
+}</script></body></html>

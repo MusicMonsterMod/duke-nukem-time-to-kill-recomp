@@ -38,20 +38,6 @@ bool cv_cam_valid=false;double cv_m[9],cv_eye[3];
 uint32_t cv_serial=~0u;
 uint64_t cv_images=0,cv_quads=0,cv_dropped=0;
 
-struct GuestCol {
-    bool column(int k,uint32_t* cells,int* n,uint32_t* entries) const {
-        const uint32_t c=col+0x2c+8u*(uint32_t)k;
-        const uint32_t p=psx_mod_read_word(c);const int nc=(int16_t)psx_mod_read_half(c+4);
-        if(nc<=0) {*n=0;return true;}
-        if(p<0x80010000u || p>0x801ffff0u || nc>256) return false;
-        *cells=p;*n=nc;*entries=p+2u*(uint32_t)nc;return true;
-    }
-    uint8_t u8(uint32_t a) const {return psx_mod_read_byte(a);}
-    int16_t s16(uint32_t a) const {return (int16_t)psx_mod_read_half(a);}
-    int32_t s32(uint32_t a) const {return (int32_t)psx_mod_read_word(a);}
-    uint32_t col=0;
-};
-
 struct CvSeg { double a[3],b[3]; uint32_t color; float width; double dist; };
 
 void cv_world_to_view(const double w[3],double v[3]) {

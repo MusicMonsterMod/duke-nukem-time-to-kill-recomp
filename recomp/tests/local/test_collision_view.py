@@ -4,6 +4,7 @@ ceilings at the same points, and the walking rule on a synthetic level (a
 step of 128, a step of 384, a missing cell, a low ceiling). With the owned
 disc's collision files extracted locally (research/d61a/disc), every level
 is compared at random points too; CI has no retail data and skips that."""
+import argparse
 import importlib.util
 import random
 import subprocess
@@ -46,6 +47,11 @@ int main(int argc,char** argv) {
     for(int k=0;k<160;++k) {m.at.push_back(at);at+=2*m.s16(0x2c+8*k+4)+7*m.s16(0x2c+8*k+6);}
     ttk::colview::Collision<FileMem> col(m,0);
     if(!col.sane()) return 3;
+    if(argc>2) { // D10J: lines "x y z x y z", answered "code t"
+        double a[3],b[3],t;
+        while(std::scanf("%lf %lf %lf %lf %lf %lf",a,a+1,a+2,b,b+1,b+2)==6) {const int r=col.ray(a,b,t);std::printf("%d %.6f\n",r,t);}
+        return 0;
+    }
     char op;long x,z,y;
     while(std::scanf(" %c %ld %ld %ld",&op,&x,&z,&y)==4) {
         if(op=='L') {
@@ -73,10 +79,10 @@ class CollisionView(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def run_queries(self, data, lines):
+    def run_queries(self, data, lines, *mode):
         f = Path(self.tmp.name) / 'level.col'
         f.write_bytes(data)
-        r = subprocess.run([str(self.exe), str(f)], input='\n'.join(lines) + '\n', capture_output=True, text=True, check=True)
+        r = subprocess.run([str(self.exe), str(f), *mode], input='\n'.join(lines) + '\n', capture_output=True, text=True, check=True)
         return r.stdout.split('\n')[:len(lines)]
 
     def compare_layers(self, data, points):
@@ -129,6 +135,39 @@ class CollisionView(unittest.TestCase):
                         pts.append((col.min[0] + k * 1024 + rnd.randrange(1024), col.min[2] + zc * 1024 + rnd.randrange(1024)))
             with self.subTest(level=path.name):
                 self.compare_layers(data, pts[:3000])
+
+    # D10J: the drawn camera's line test against the decoded game trace.
+    def compare_rays(self, data, count, seed, spans):
+        tracer = tlt.lt.Tracer(data)
+        c, rnd, pairs = tracer.c, random.Random(seed), []
+        while len(pairs) < count:
+            a = [rnd.randint(c.min[k], c.max[k]) for k in range(3)]
+            if tracer.query(a)[0] == 0:
+                pairs.append((a, [a[k] + rnd.randint(-spans[k], spans[k]) for k in range(3)]))
+        out = self.run_queries(data, [' '.join(map(str, a + b)) for a, b in pairs], 'ray')
+        far = 0
+        for (a, b), line in zip(pairs, out):
+            code, t = line.split()
+            length = sum((b[k] - a[k]) ** 2 for k in range(3)) ** 0.5
+            want = tracer.trace(a, b)
+            met = length if want['code'] == 0 else sum((want['point'][k] - a[k]) ** 2 for k in range(3)) ** 0.5
+            far += abs((length if code == '0' else float(t) * length) - met) > 24
+        return far
+
+    def test_rays_on_a_synthetic_level(self):
+        self.assertEqual(self.compare_rays(tlt.build(), 600, 3, (2500, 1500, 1500)), 0)
+        self.assertEqual(self.run_queries(tlt.build(), ['3500 1000 500 100 1000 500'], 'ray')[0].split()[0], '2')
+
+    def test_rays_match_the_game_trace_on_every_level(self):
+        try:
+            levels = lc.load(argparse.Namespace(dir=None))
+        except (Exception, SystemExit):
+            self.skipTest('no owned disc (local only)')
+        self.assertGreater(len(levels), 10)
+        for n, c in sorted(levels.items()):
+            with self.subTest(level=n):
+                # Whole-unit rounding in the game's planes can turn a grazing line.
+                self.assertLessEqual(self.compare_rays(bytes(c.data if hasattr(c, 'data') else c), 400, n, (3500, 2500, 3500)), 4)
 
 
 if __name__ == '__main__':

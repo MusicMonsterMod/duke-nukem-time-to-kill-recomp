@@ -206,6 +206,9 @@ void render_state_prepare();
 void object_room_entry(struct CPUState* cpu,uint32_t address);
 bool late_view(double& yaw, double& pitch, double at_ms=-1);
 bool late_pivot(double* xyz);
+// D10J: holds a drawn third-person lens in front of walls (clear_lens.inc);
+// right and down are the drawn view's rows. True when eye moved.
+bool drawn_lens_hold(const double* pivot,double* eye,const double* right,const double* down,double at_ms);
 double late_fp_blend();
 bool late_heading(double& heading);   // D10I
 bool late_rigid_boom();
@@ -255,6 +258,8 @@ void render_state_blend_newer(void* out,const void* older,double alpha);
 // D11B: the eye view is live (Modernized, orbit lease, first-person blend > 0).
 bool first_person_view_live();
 bool third_person_camera_live();
+// D10J: the drawn view is the third-person orbit camera on Duke (live or redraw).
+bool third_person_orbit_live();
 bool third_person_duke_drawing();
 double third_person_body_coverage();
 // D41C: Duke's body in an outside view with no power-up effect (lightable).

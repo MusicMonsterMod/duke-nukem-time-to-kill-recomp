@@ -1421,8 +1421,10 @@ orbit camera stays on its own line behind Duke and never sits inside a wall or a
 large piece of furniture such as the apartment wardrobe: when something solid
 is in the way it moves in front of it at once, then eases back out (after about
 a tenth of a second, over about a third of a second) when the way clears, so it
-no longer jumps across a doorway. The closest it comes is about 450 units, and
-the shoulder offset shrinks with it. Small objects such as crates still fade
+no longer jumps across a doorway. It comes as
+close as the wall asks (D10J), so with his back to a wall Duke fades, his weapon
+with him; the shoulder offset shrinks too. Closed solid doors, hatches and
+shutters stop the camera like a wall; bars, grates and glass do not. Small objects such as crates still fade
 out of the way as before, and Duke still fades when the camera is close. On the
 monkey bars the camera stays below the grill, so looking down shows the floor
 underneath. Free Look keeps Duke in view the same way. Your camera distance and
@@ -2224,7 +2226,8 @@ DNTTK_NEAR_CLIP=0 python3 recomp/tools/local/run.py
 
 In first person, props you walk right up to (doors, sign poles) now stay
 solid. The original game fades them to see-through so Duke stays visible in
-third person; third person keeps that. To see the original fade in first person
+third person; third person keeps that only for things really between the
+camera and Duke (D10J). To see the original fade in first person
 for one launch:
 
 ```sh

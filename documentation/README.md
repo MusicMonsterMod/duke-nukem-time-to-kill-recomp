@@ -106,6 +106,7 @@ Statistics research (D20E): kills, the enemy total for X OF Y, shots and hits: [
 - [D12E3 two kicks](680-d12e3-two-kicks.md).
 - [D12F charge kick research](681-d12f-charge-kick-research.md) - [standalone artifact](artifacts/third-person-charge-kick.html).
 - [D12F running kick: check and build](684-d12f-running-kick-check.md) - [standalone artifact](artifacts/running-kick-build-plan.html).
+- [D10J third person sees through walls: research and fixes](685-d10j-see-through-walls-research.md) - [standalone artifact](artifacts/third-person-see-through.html).
 - [D10I modern third-person camera](683-d10i-third-person-camera.md).
 - [D10I third-person camera research](682-d10i-third-person-camera-research.md) - [standalone artifact](artifacts/third-person-camera-plan.html).
 - [D12E3 third-person kick options](679-d12e3-third-person-kick-options.md) - [standalone artifact](artifacts/third-person-kick-options.html).

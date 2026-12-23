@@ -595,6 +595,19 @@ upside down, as the kick's was before D12E3.
 - Acceptance: the user accepts the look, or names what to change.
 - 2026-12-23: user accepted as it is; no code changed.
 
+### D12G - Third-person crouched kick
+
+**Status: Todo. Dependencies: D12E3, D12F. Related: D12A, D08K (crouch).**
+Kick while crouched in third person, much as first person already does. An artifact with
+animation options comes first; nothing goes into the game before the user approves one.
+
+- First step: check what the kick does today while crouched and crouch-walking, in both
+  views, then show crouched kick animations on Duke's own skeleton in an artifact.
+- Acceptance: the user approves the animation before it is built; Duke stays low through
+  the kick, also under a low ceiling and while crouch-walking; hits, reach and sound match
+  the first-person crouched kick; standing, running and jump kicks, first person and
+  Vanilla unchanged.
+
 ### D14 — Widescreen, FOV and visibility
 
 **Done (user-accepted 2026-10-01).** Modernized opens in true widescreen (default

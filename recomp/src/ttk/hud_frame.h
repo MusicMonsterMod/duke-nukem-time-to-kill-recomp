@@ -1,6 +1,7 @@
 #pragma once
 // D08A60: the Glass HUD box, the frame of the mission strip, its item card and
-// the gadget switcher's selection. It is built the way the game builds its own
+// the gadget switcher's selection, and (D19Z13) of the picture on the save,
+// load and level pages in the menu lettering's orange (game_menu.cpp, its own texel size). It is built the way the game builds its own
 // HUD boxes (the 46x16 record 0x800c44a4): one lit metal rim whose gleam wanders
 // along it, a dark liner inside it and shared dividers between the cells. The
 // pixels are original: the light is the formula below, on the project's ramps.
@@ -21,15 +22,17 @@ constexpr int card_w=296,card_h=box;
 constexpr int gadget_w=27,gadget_h=31;
 constexpr uint32_t ink=0xff080808u,glass=0x9e0c0e14u;   // the strip's 62% backing
 
-enum class Metal {gray,steel,orange};
+enum class Metal {gray,steel,orange,menu};
 inline constexpr uint32_t gray_ramp[]={0x080808,0x101010,0x181818,0x212121,0x292929,0x393939,0x424242,
     0x525252,0x636363,0x737373,0x848484,0x949494,0xa5a5a5,0xb5b5b5};
 inline constexpr uint32_t steel_ramp[]={0x0c0c18,0x14182c,0x202840,0x405080,0x5c70a0,0x7088b4,0x84a4cc,
     0x94b0d8,0xa4c4e4,0xb4d4f4,0xbcdcfc};   // Console steel
 inline constexpr uint32_t orange_ramp[]={0x341c00,0x442800,0x583000,0x6c3800,0x804000,0x904800,0xa45000,
     0xb45404,0xcc6818,0xd47430,0xd88444};   // the old tile0020 colors
+inline constexpr uint32_t menu_ramp[]={0x2e1b00,0x472b00,0x633a00,0x7b4a00,0x8c5800,0x9d6300,0xc67b00,
+    0xdd8900,0xec9305,0xff9d00,0xffae19};   // the menu font's own orange
 inline uint32_t shade(Metal metal,double light) {
-    const uint32_t* ramp=metal==Metal::gray?gray_ramp:metal==Metal::steel?steel_ramp:orange_ramp;
+    const uint32_t* ramp=metal==Metal::gray?gray_ramp:metal==Metal::steel?steel_ramp:metal==Metal::menu?menu_ramp:orange_ramp;
     const int last=int(metal==Metal::gray?std::size(gray_ramp):std::size(steel_ramp))-1;
     return 0xff000000u|ramp[std::clamp(int(std::floor(light*last+.5)),0,last)];
 }
@@ -87,6 +90,12 @@ template<class Put> void card(Put& put) {
     for(int i=rim;i<card_w-rim;++i)put(i,rim,ink);
     metal_rim(put,0,0,box,card_h,Metal::steel);
     for(int j=rim;j<card_h-rim;++j){put(rim,j,ink);put(box,j,ink);}
+}
+// A bare frame around a picture: the rim and a dark line inside it.
+template<class Put> void open_box(Put& put,int w,int h,Metal metal) {
+    metal_rim(put,0,0,w,h,metal);
+    for(int i=rim;i<w-rim;++i){put(i,rim,ink);put(i,h-1-rim,ink);}
+    for(int j=rim;j<h-rim;++j){put(rim,j,ink);put(w-1-rim,j,ink);}
 }
 // The gadget switcher's selection: the same box around an icon and its percent.
 template<class Put> void gadget(Put& put) {

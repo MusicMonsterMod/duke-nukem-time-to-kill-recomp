@@ -14,6 +14,10 @@
 //   from that lens (its root nearer than 1024 in depth, 0x80034e18: crates,
 //   breakables) is passed over, so that fade still handles it; a large one
 //   (the apartment wardrobe, root far from its doors) stops the lens;
+// - a closed solid panel (D10J, prop_box.h: a door, a hatch, a shutter) stops
+//   the lens like a wall. The query skips some of them (type flag 0x10) and
+//   reports others as actors, which were passed over and then faded away;
+//   bars, grates, glass and crates still let it through;
 // - inward changes are immediate; outward ones hold briefly, then ease in
 //   host time, so a doorway clearing cannot pop the camera across a room;
 // - the follow (D10I) turns with the view, so a mouse turn never swings Duke;
@@ -57,7 +61,6 @@ static double clear_lens_param(const char* name,double fallback,double lo,double
     const char* t=std::getenv(name);char* end=nullptr;const double v=t?std::strtod(t,&end):fallback;
     return t && end && !*end && std::isfinite(v) && v>=lo && v<=hi ? v : fallback;
 }
-static double clear_lens_floor() {static const double v=clear_lens_param("DNTTK_CAMERA_FLOOR",450,96,1600);return v;}
 static double clear_lens_hold() {static const double v=clear_lens_param("DNTTK_CAMERA_RETURN_HOLD",100,0,2000);return v;}
 static double clear_lens_return() {static const double v=clear_lens_param("DNTTK_CAMERA_RETURN",350,0,4000);return v;}
 static constexpr double clear_lens_ring=48, clear_lens_margin=48;
@@ -66,11 +69,20 @@ static constexpr double clear_lens_fade_depth=896;
 // Monkey bars: the lens keeps this far below the grate origin (D08J4 grates
 // sit about 240 above the pivot), and never nearer the pivot than the minimum.
 static constexpr double clear_lens_grate_gap=96, clear_lens_minimum=96;
+// D10J: the wall wins. The lens used to stay 450 from the pivot, so a wall
+// nearer than that behind Duke left it outside the room, looking in through
+// the wall. It now comes in as far as the wall asks, and Duke fades. Never at
+// or past the hit: closer than the margin allows, it takes half the way.
+// Developer DNTTK_CAMERA_FLOOR=450 restores the old distance.
+static double clear_lens_floor() {static const double v=clear_lens_param("DNTTK_CAMERA_FLOOR",clear_lens_minimum,clear_lens_minimum,1600);return v;}
+static double clear_lens_stand(double hit,double floor) {
+    return std::max(hit-clear_lens_margin,floor>clear_lens_minimum ? floor : std::min(floor,hit/2));
+}
 // D08J3A: attached to a climb (ladder, pole, chain, climbing wall), a ledge
 // hang or shimmy, or the monkey bars, the climbed surface is within a body
 // width of the pivot. Viewed from that side, a lens held at the ground floor
-// (450) sits behind it: the frame showed only the surface, Duke hidden. There
-// the floor is the minimum, so the lens stays in front of the surface and the
+// (then 450) sat behind it: the frame showed only the surface, Duke hidden. There
+// the floor is the minimum (since D10J on the ground too), so the lens stays in front of the surface and the
 // native fade covers Duke when it comes close.
 static bool clear_lens_attached() {
     const unsigned mode=psx_mod_read_byte(player+0x22c);
@@ -90,7 +102,56 @@ static double clear_lens_under(const double* from,const double* to) {
 // unavailable. An actor stops the query; one the native draw fades from to
 // is passed over (the query restarts just past it, at most three times).
 static bool clear_lens_trace_on() {static const bool on=std::getenv("DNTTK_CLEAR_LENS_TRACE")!=nullptr;return on;}
+// D10J: the closed solid panels near this update's boom.
+struct ClearLensPanel {uint32_t object;PropBox box;};
+static std::vector<ClearLensPanel> clear_lens_panels;
+static unsigned clear_lens_panel_stops=0;
+static bool clear_lens_panels_on() {static const bool on=[] {const char* t=std::getenv("DNTTK_SOLID_PANELS");return !t || std::strcmp(t,"0");}();return on;}
+static bool clear_lens_panel_solid(uint32_t object,const PropBox& box) {
+    const int thin=panel_axis(box);
+    if(thin<0) return false;
+    // Judged once a model, from the level's VRAM snapshot; until there is one
+    // (a moment after a load) nothing extra stops the lens.
+    static std::unordered_map<uint32_t,double> shares;static const std::vector<uint16_t>* from=nullptr;
+    const auto vram=near_clip_vram(psx_mod_read_word(0x800be570));
+    if(!vram || vram->size()<1024u*512u) return false;
+    if(vram.get()!=from) {shares.clear();from=vram.get();}
+    const uint32_t mesh=psx_mod_read_word(object+0x44);
+    auto it=shares.find(mesh);
+    if(it==shares.end()) {
+        it=shares.emplace(mesh,panel_solid_share(object,thin,vram->data())).first;
+        if(clear_lens_trace_on()) std::fprintf(stderr,"[clear lens] panel type %u mesh %08x solid %.2f\n",psx_mod_read_half(object+0x2c),mesh,it->second);
+    }
+    return it->second>=panel_solid_least;
+}
+static void clear_lens_panels_gather(const double* pivot,double reach) {
+    clear_lens_panels.clear();
+    if(!clear_lens_panels_on()) return;
+    for(const PropRef& p:prop_snapshot_take().standing) {
+        double far=0;for(int k=0;k<3;++k) far=std::max(far,std::abs(p.p[k]-pivot[k]));
+        if(far>reach+6000) continue;
+        PropBox box;
+        if(!prop_box(p.o,box)) continue;
+        double gap=0,size=0;
+        for(int k=0;k<3;++k) {gap+=(box.center[k]-pivot[k])*(box.center[k]-pivot[k]);size+=box.half[k]*box.half[k];}
+        if(std::sqrt(gap)>reach+std::sqrt(size)+clear_lens_ring) continue;
+        if(prop_box_enter(box,pivot,pivot)<=1) continue;   // Duke stands in it: it cannot hold the lens
+        if(clear_lens_panel_solid(p.o,box)) clear_lens_panels.push_back({p.o,box});
+    }
+}
+static double clear_lens_panel_fraction(const double* from,const double* to) {
+    double t=1;
+    for(const auto& p:clear_lens_panels) {const double at=prop_box_enter(p.box,from,to);if(at<t) t=at;}
+    return t;
+}
+static double clear_lens_query(CPUState* cpu,const double* from,const double* to);
 static double clear_lens_fraction(CPUState* cpu,const double* from,const double* to) {
+    const double panel=clear_lens_panel_fraction(from,to);
+    if(panel<1) ++clear_lens_panel_stops;
+    const double t=clear_lens_query(cpu,from,to);
+    return t<0 ? t : std::min(t,panel);
+}
+static double clear_lens_query(CPUState* cpu,const double* from,const double* to) {
     const double length=std::sqrt((to[0]-from[0])*(to[0]-from[0])+(to[1]-from[1])*(to[1]-from[1])+(to[2]-from[2])*(to[2]-from[2]));
     if(length<1) return 1;
     double start[3]={from[0],from[1],from[2]};
@@ -223,6 +284,7 @@ static bool clear_lens_solve(CPUState* cpu,uint32_t sp) {
     if(clear_lens.valid && std::equal(key,key+8,clear_lens.key) && clear_lens.reused<1) {
         clear=clear_lens.clear;++clear_lens.reused;++clear_lens.reuses;
     } else {
+        clear_lens_panels_gather(target,reach);
         const double up=lens[1]<target[1]?-1:1; // row[1] points down the view
         const double ring[4][2]={{0,0},{1,0},{-1,0},{0,up}};
         for(const auto& o:ring) {
@@ -235,7 +297,7 @@ static bool clear_lens_solve(CPUState* cpu,uint32_t sp) {
         std::copy(key,key+8,clear_lens.key);clear_lens.clear=clear;clear_lens.reused=0;
     }
     const double floor=std::min(clear_lens_attached()?clear_lens_attached_floor():clear_lens_floor(),reach);
-    double goal=std::clamp(clear*reach-(clear<1?clear_lens_margin:0),floor,reach);
+    double goal=clear<1?std::min(reach,clear_lens_stand(clear*reach,floor)):reach;
     const double under=clear_lens_under(target,lens);
     if(under<1) goal=std::min(goal,std::max(clear_lens_minimum,under*reach));
     const double now=input_clock_ms();
@@ -310,7 +372,7 @@ static bool clear_lens_solve(CPUState* cpu,uint32_t sp) {
     if((length>floor && !covered) || placed_under<1) {
         double t=length>floor && !covered?clear_lens_fraction(cpu,target,placed):1;
         if(t<0) return false;
-        if(t<1) t=std::max(floor,t*length-clear_lens_margin)/length;
+        if(t<1) t=clear_lens_stand(t*length,floor)/length;
         if(placed_under<1) t=std::min(t,std::max(clear_lens_minimum,placed_under*length)/length);
         if(t<1) {
             const double keep=t;
@@ -352,12 +414,77 @@ static void clear_lens_follow(CPUState* cpu,uint32_t ra,uint32_t sp) {
 static bool clear_lens_rigid() {
     return camera_follow_modern() && clear_lens.live && clear_lens.solved==cameras && fp_blend==0;
 }
+// D10J: the pictures drawn between camera updates. Each turns the boom to the
+// newest look (frame_replay.cpp apply_late), up to a few tens of degrees past
+// the view the lens above was cleared for, at that view's length: turning
+// beside a wall swung the drawn lens into it until the next update. The drawn
+// lens is therefore held clear as well, by the same rule and ring. The query
+// is guest code and cannot run at a present, so the host reads the level's
+// collision (guest_collision.h); the closed panels are the last update's.
+// It does not depend on the solve above: an update whose query gave no answer
+// is held clear here too. Inward at once, outward after the same hold and easing.
+// Developer DNTTK_DRAWN_LENS=0 leaves the drawn lens as it swung.
+struct DrawnLens {bool held=false;double limit=0,ms=0,hold_ms=0;unsigned checks=0,pulls=0,solid=0;double most=0;uint64_t ns=0;};
+static DrawnLens drawn_lens;
+static double drawn_lens_clear(const double* pv,const double* to) {
+    double t=clear_lens_panel_fraction(pv,to);
+    const uint32_t at=psx_mod_read_word(0x800da348u);
+    if(at<0x80010000u || at>0x801ff000u) return t;
+    GuestCol mem;mem.col=at;
+    const colview::Collision<GuestCol> col(mem,at);
+    double met=1;
+    if(!col.sane()) return t;
+    const int hit=col.ray(pv,to,met);
+    if(hit==2) {++drawn_lens.solid;return t;} // the pivot is not in open space: no answer
+    return hit ? std::min(t,met) : t;
+}
+bool drawn_lens_hold(const double* pv,double* eye,const double* right,const double* down,double at_ms) {
+    static const bool on=[] {const char* t=std::getenv("DNTTK_DRAWN_LENS");return !t || std::strcmp(t,"0");}();
+    if(!on || !clear_lens_enabled() || tight_camera_enabled() || !third_person_orbit_live()) {drawn_lens.held=false;return false;}
+    const auto t0=std::chrono::steady_clock::now();
+    double length=0,away[3];
+    for(int i=0;i<3;++i) {away[i]=eye[i]-pv[i];length+=away[i]*away[i];}
+    length=std::sqrt(length);
+    if(length<=1) return false;
+    for(double& v:away) v/=length;
+    const double far=length+clear_lens_margin,ring=clear_lens_ring*std::min(1.0,far/std::max(1.0,radius+193));
+    const double side=away[1]<0?-1:1;
+    const double offsets[4][2]={{0,0},{1,0},{-1,0},{0,side}};
+    double clear=1;
+    for(const auto& o:offsets) {
+        double to[3];
+        for(int i=0;i<3;++i) to[i]=pv[i]+away[i]*far+(right[i]*o[0]+down[i]*o[1])*ring;
+        clear=std::min(clear,drawn_lens_clear(pv,to));
+    }
+    double want=length;
+    if(clear<1) want=std::min(length,clear_lens_stand(clear*far,clear_lens_minimum));
+    const double under=clear_lens_under(pv,eye);
+    if(under<1) want=std::min(want,std::max(clear_lens_minimum,under*length));
+    ++drawn_lens.checks;
+    const double dt=at_ms-drawn_lens.ms;
+    if(dt<0 || dt>250) drawn_lens.held=false;
+    drawn_lens.ms=at_ms;
+    if(want<length-1 && (!drawn_lens.held || want<=drawn_lens.limit)) {
+        drawn_lens.held=true;drawn_lens.limit=want;drawn_lens.hold_ms=at_ms+clear_lens_hold();
+    } else if(drawn_lens.held && at_ms>=drawn_lens.hold_ms) {
+        const double tau=clear_lens_return()/3;
+        drawn_lens.limit+=tau>0 ? (want-drawn_lens.limit)*(1-std::exp(-dt/tau)) : want-drawn_lens.limit;
+        if(drawn_lens.limit>=length-1) drawn_lens.held=false;
+    }
+    const double shown=drawn_lens.held ? std::min(want,drawn_lens.limit) : want;
+    drawn_lens.ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-t0).count();
+    if(shown>=length-1) return false;
+    ++drawn_lens.pulls;drawn_lens.most=std::max(drawn_lens.most,length-shown);
+    for(int i=0;i<3;++i) eye[i]=pv[i]+away[i]*shown;
+    return true;
+}
 static const char* clear_lens_debug_json() {
-    static char text[560];
-    std::snprintf(text,sizeof text,"{\"enabled\":%s,\"live\":%s,\"lens\":%.1f,\"goal\":%.1f,\"reach\":%.1f,\"floor\":%.0f,\"attached\":%s,\"updates\":%u,\"probes\":%u,\"hits\":%u,\"actors\":%u,\"pulls\":%u,\"holds\":%u,\"declines\":%u,\"reuses\":%u,\"us\":%llu,\"peak_us\":%llu,\"follow\":%s,\"raise\":%.1f,\"side\":%.1f,\"ahead\":%.1f,\"drop\":%.1f}",
+    static char text[820];
+    std::snprintf(text,sizeof text,"{\"enabled\":%s,\"live\":%s,\"lens\":%.1f,\"goal\":%.1f,\"reach\":%.1f,\"floor\":%.0f,\"attached\":%s,\"updates\":%u,\"probes\":%u,\"hits\":%u,\"actors\":%u,\"pulls\":%u,\"holds\":%u,\"declines\":%u,\"reuses\":%u,\"panels\":%zu,\"panel_stops\":%u,\"us\":%llu,\"peak_us\":%llu,\"follow\":%s,\"raise\":%.1f,\"side\":%.1f,\"ahead\":%.1f,\"drop\":%.1f,\"drawn\":{\"checks\":%u,\"pulls\":%u,\"solid\":%u,\"most\":%.0f,\"us\":%llu}}",
         clear_lens_enabled()?"true":"false",clear_lens.live?"true":"false",clear_lens.lens,clear_lens.goal,clear_lens.reach,clear_lens_floor(),clear_lens_attached()?"true":"false",
-        clear_lens.updates,clear_lens.probes,clear_lens.hits,clear_lens.actors,clear_lens.pulls,clear_lens.holds,clear_lens.declines,clear_lens.reuses,
+        clear_lens.updates,clear_lens.probes,clear_lens.hits,clear_lens.actors,clear_lens.pulls,clear_lens.holds,clear_lens.declines,clear_lens.reuses,clear_lens_panels.size(),clear_lens_panel_stops,
         (unsigned long long)(clear_lens.ns/1000),(unsigned long long)(clear_lens.peak_ns/1000),
-        clear_lens.following?"true":"false",camera_raise,clear_lens.side,clear_lens.ahead,clear_lens.shown_drop);
+        clear_lens.following?"true":"false",camera_raise,clear_lens.side,clear_lens.ahead,clear_lens.shown_drop,
+        drawn_lens.checks,drawn_lens.pulls,drawn_lens.solid,drawn_lens.most,(unsigned long long)(drawn_lens.ns/1000));
     return text;
 }

@@ -131,6 +131,86 @@ template<class Mem> struct Collision {
         for(int i=0;i<n;++i) if(feet-l[i].floor>step_up) return Block::step;
         return Block::low;
     }
+    // D10J: a line against the level (0x80060980's rules, level_trace.py, in
+    // real arithmetic): 0 clear, 1 met at t (0..1), 2 the start is not in open
+    // space. Walls are cell edges where the line is not inside a layer of the
+    // next cell; floors and ceilings are the layer's planes.
+    int ray(const double* a,const double* b,double& t) const {
+        t=1;
+        const double d[3]={b[0]-a[0],b[1]-a[1],b[2]-a[2]};
+        auto at=[&](double u,int k) {return a[k]+d[k]*u;};
+        auto down=[](double v) {const auto i=(int64_t)v;return v<(double)i ? i-1 : i;};
+        auto first=[&](int k) {return (int)down((a[k]-lo[k])/cell);};
+        int cx=first(0),cz=first(2);double u=0;
+        for(int guard=0;guard<2048;++guard) {
+            // Where the line leaves this cell.
+            const double x0=lo[0]+double(cx)*cell,z0=lo[2]+double(cz)*cell;
+            double ux=2,uz=2;
+            if(d[0]!=0) ux=((d[0]>0?x0+cell:x0)-a[0])/d[0];
+            if(d[2]!=0) uz=((d[2]>0?z0+cell:z0)-a[2])/d[2];
+            double end=ux<uz?ux:uz;if(end>1) end=1;if(end<u) end=u;
+            // As the game's stack query, a point above or below the box has no cell.
+            const bool level=at(u,1)>=lo[1]-1 && at(u,1)<=hi[1]+1;
+            const uint32_t s=level?stack(cx,cz):0;
+            if(!s) {t=u;return u>0?1:2;}
+            const uint8_t flags=m.u8(s+6);
+            double cut=end;
+            if(flags&0x80) { // the diagonal: fx = fz, or fx + fz = 1024
+                const double sg=((flags>>5)&1)?1:-1,gap=((flags>>5)&1)?cell:0;
+                const double g0=(at(u,0)-x0)+sg*(at(u,2)-z0)-gap,g1=(at(end,0)-x0)+sg*(at(end,2)-z0)-gap;
+                if((g0<0)!=(g1<0) && g0!=g1) cut=u+(end-u)*g0/(g0-g1);
+            }
+            double from=u;
+            for(int piece=0;piece<2;++piece) {
+                const double to=piece?end:cut;
+                if(piece && !(to>from)) break;
+                const double mid=(from+to)/2;
+                const int tri=flags&0x80 ? triangle(int32_t(at(mid,0)-x0),int32_t(at(mid,2)-z0),flags) : -1;
+                const int r=within(s,tri,x0,z0,at,from,to,t);
+                if(r) return r==1 && t<=0 ? 2 : 1;
+                from=to;
+            }
+            if(end>=1) return 0;
+            u=end;
+            if(ux<=uz) cx+=d[0]>0?1:-1;
+            if(uz<=ux) cz+=d[2]>0?1:-1;
+        }
+        return 0;
+    }
+private:
+    double plane(double x,double z,double x0,double z0,uint32_t e,bool floor) const {
+        const double y=hi[1]-double(m.u8(e+(floor?0:2)))*step;
+        const int slope=m.u8(e+(floor?1:3));
+        if(!slope || slope>=(floor?n_floor:n_ceil)) return y;
+        const uint32_t at=slopes+6u*uint32_t((floor?0:n_floor)+slope);
+        const double ny=m.s16(at+2);if(ny==0) return y;
+        const double off=((m.u8(e+6)>>5)&3)==3 ? cell-1 : 0;
+        return y-(m.s16(at)*(x-x0-off)+m.s16(at+4)*(z-z0-off))/ny;
+    }
+    // One piece of the line in one cell (or triangle): 0 clear, 1 met at t.
+    template<class At> int within(uint32_t e,int tri,double x0,double z0,const At& at,double from,double to,double& t) const {
+        constexpr double slack=2; // the game's planes are whole units
+        const double y=at(from,1);
+        for(int guard=0;guard<64;++guard,e+=7) {
+            const uint8_t fl=m.u8(e+6);
+            if(tri<0 || ((fl>>5)&3)==tri) {
+                const double c0=y-plane(at(from,0),at(from,2),x0,z0,e,false);
+                if(c0>=-slack) {
+                    const double f0=plane(at(from,0),at(from,2),x0,z0,e,true)-y;
+                    if(f0<-slack) {t=from;return 1;}
+                    const double q=at(to,1);
+                    const double c1=q-plane(at(to,0),at(to,2),x0,z0,e,false),f1=plane(at(to,0),at(to,2),x0,z0,e,true)-q;
+                    double met=2;
+                    if(c1<-slack) met=c0<=0 ? 0 : c0/(c0-c1);
+                    if(f1<-slack) {const double k=f0<=0 ? 0 : f0/(f0-f1);if(k<met) met=k;}
+                    if(met>1) return 0;
+                    t=from+(to-from)*met;return 1;
+                }
+            }
+            if(fl&1) break;
+        }
+        t=from;return 1;
+    }
 };
 
 }

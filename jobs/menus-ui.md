@@ -2446,6 +2446,47 @@ movies keep no cursor; Vanilla unchanged.
   there); the restore covers any change of the prompt.
 - Closed out 2026-12-10: User accepted.
 
+### D19Z13 - True proportions and an orange frame for the save, load and level pictures
+
+**Status: Done (user-accepted 2026-12-23). Dependencies: D19Q (SAVE GAME), D08A60 (the frame), D08G10 (LEVEL SELECT).**
+The user reported that the preview on SAVE GAME and LOAD GAME makes Duke look
+short and wide, and asked for the accepted mission inventory border around
+the picture there and on LEVEL SELECT, in the orange of the menu text. Modernized only.
+
+**2026-12-23 - built.**
+- **Cause of the stretch:** since D17AR3 a preview taken while redraws are shown
+  is cut from the presented image, 4/3 of its height wide. The game's pixels are
+  not square (512 columns by 240 lines across 4:3), so that kept 5/8 of the 4:3
+  width and drew it across the whole picture: 1.6 times too wide. The cut now
+  goes by columns (`gl_renderer_grab_presented_argb`), and a new preview
+  carries a 4-byte mark after its pixels, which older builds ignore.
+- **Existing saves:** `slot_picture.h` corrects an unmarked preview as it is
+  read; no file is rewritten. The lost sides cannot come back, so it shows the
+  full width and the lower 5/8 of the height. Previews in the game's own 15-bit
+  colors came from the other path, were always right and stay whole. Used by
+  LOAD GAME, SAVE GAME, their questions, the picture kept from a loaded slot,
+  and the F7 panel. LEVEL SELECT's pictures were already right.
+- **Also found:** a quick save in widescreen after a load could store a picture
+  from before that load (the read used an old attachment of a texture made
+  again). Now it shows the saved moment.
+- **Frame:** `hud_frame.h` gained a bare box and an orange sampled from the menu
+  font. It goes round the page between heading and prompts and round the
+  picture, on SAVE GAME, LOAD GAME, OVERWRITE, DELETE, LOAD THIS GAME?, LEVEL
+  SELECT, GO TO and the difficulty page opened from LEVEL SELECT (a new game's
+  is unchanged). LEVEL SELECT's list moved 9 units right and its picture is
+  slightly smaller to make room.
+  The user wanted the picture framed, not the page: the page frame is removed, and
+  with it every layout change (list, picture sizes, difficulty page) is back as before.
+- **Checked (first build, with the page frame):** every page in private runs at 16:9 (1024x576) and 4:3 (640x480);
+  hover, DELETE and the scroll arrow by pointer; menu and quick saves
+  matched the screen at 1.0 wide in both shapes (1.6 before); page cost
+  unchanged. `ttk-slot-picture-test` (new, portable, in CI) passes.
+- **Not checked:** a window larger than 1024x576 (the offscreen display's
+  limit; the frame is placed by fractions of the picture), and the F7 panel by eye.
+- After the page frame came off: the same pages again at both sizes, nothing overlaps.
+
+2026-12-23: user accepted.
+
 ### D19AC - Crash on opening OPTIONS from the pause menu
 
 **Status: Done (user-confirmed 2026-10-30, [note 328](documentation/328-d19ac-options-crash.md)). Related: D19AB.**

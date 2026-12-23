@@ -84,6 +84,7 @@
 #include "weapon_aim.h"
 #include "psx_sdl.h"
 #include "savestate.h"
+#include "hud_frame.h"
 #include "savestate_slots.h"
 #include "ttk_font.h"
 #include "inventory_hud.h"
@@ -2094,7 +2095,7 @@ void load_now() {
         loading=true;loading_from=psx_mod_savestate_loads();sound(0);
         // Resume policy is set from the successfully applied load generation.
         // A paused save that does not resume keeps its own picture for SAVE GAME.
-        pause_thumb_ok=thumb_from_load=savestate_read_thumb(cursor,pause_thumb,SAVESTATE_THUMB_W,SAVESTATE_THUMB_H)!=0;
+        pause_thumb_ok=thumb_from_load=savestate_slot_picture(cursor,pause_thumb);
         return;
     }
     page=Page::Load;load_note="THIS SAVE COULD NOT BE LOADED";sound(1);
@@ -2980,7 +2981,7 @@ QuickResult game_menu_quick(Quick q) {
     if(!savestate_request_load(quick_slot)) {input_notice("THIS SAVE COULD NOT BE LOADED");return QuickResult::Done;}
     quick_loading=true;quick_loading_from=from;
     // Resume policy is set from the successfully applied load generation.
-    pause_thumb_ok=thumb_from_load=savestate_read_thumb(quick_slot,pause_thumb,SAVESTATE_THUMB_W,SAVESTATE_THUMB_H)!=0;
+    pause_thumb_ok=thumb_from_load=savestate_slot_picture(quick_slot,pause_thumb);
     return QuickResult::Load;
 }
 
@@ -4556,6 +4557,11 @@ void overlay_thumb(int slot,bool dim,const Geometry& geo,int x,int y,int w,int h
     o.slot=slot;o.dim=dim;o.tx=canvas_x(geo,x);o.ty=canvas_y(geo,y);
     o.tw=canvas_x(geo,x+w)-o.tx;o.th=canvas_y(geo,y+h)-o.ty;
 }
+// D19Z13: the picture on the save, load and level pages has the mission
+// inventory's frame (D08A60, hud_frame.h) in the menu lettering's orange. A
+// frame texel is a line of the 240-line picture, 3 canvas pixels, square on
+// screen as the inventory's.
+constexpr int frame_texel=canvas_h/240;
 // D08G10: LEVEL SELECT's pictures, build-local/ttk-levels.pack: made from the
 // owned disc by build_level_pictures.py (all at once, by the game itself), so
 // never tracked. "TTKLVL1\0", count, width, height, then per level its index
@@ -4631,8 +4637,8 @@ bool overlay_heading(const Geometry& geo,const std::string& text,int x,int y) {
 // A line's size at 1x: the steel set one pixel apart (steel_width), others as the set draws.
 int overlay_line_w(const OverlayText& t) {return t.set==steel_set ? steel_width(t.text)/steel_scale+1 : ttk_font_text_width(t.set,t.text.c_str())+2;}
 int overlay_line_h(const OverlayText& t) {return ttk_font_line_height(t.set)+1;}
-// The slot's picture (bilinear) in the gold frame of the menu art with a dark
-// outer line; an incompatible slot darkened. Then the text lines.
+// The slot's picture (bilinear) in its frame, an incompatible slot darkened.
+// Then the text lines.
 void overlay_compose(const Overlay& o,OverlayImage& out) {
     static uint32_t argb[SAVESTATE_THUMB_W*SAVESTATE_THUMB_H];
     // D19Z8: each slot's picture read once per save (its stamp): the menu
@@ -4645,29 +4651,40 @@ void overlay_compose(const Overlay& o,OverlayImage& out) {
         Thumb& t=thumbs[o.slot];
         const int64_t stamp=slot_info[o.slot].stamp;
         if(!stamp || t.stamp!=stamp || t.px.empty()) {
-            t.ok=savestate_read_thumb(o.slot,argb,SAVESTATE_THUMB_W,SAVESTATE_THUMB_H)!=0;
+            t.ok=savestate_slot_picture(o.slot,argb);
             t.px.assign(argb,argb+SAVESTATE_THUMB_W*SAVESTATE_THUMB_H);t.stamp=stamp;
         } else std::copy(t.px.begin(),t.px.end(),argb);
         picture=t.ok;
     }
     int x0=canvas_w,y0=canvas_h,x1=0,y1=0;
     auto grow=[&](int a,int b,int c,int d) {x0=std::min(x0,a);y0=std::min(y0,b);x1=std::max(x1,c);y1=std::max(y1,d);};
-    if(picture) grow(o.tx,o.ty,o.tx+o.tw,o.ty+o.th);
+    namespace frame=hud_frame;
+    constexpr int T=frame_texel;
+    // The picture's frame in whole texels, on the texel grid.
+    const int fx0=o.tx/T*T, fy0=o.ty/T*T, fw=(o.tw+T/2)/T, fh=(o.th+T/2)/T;
+    if(picture) grow(fx0,fy0,fx0+fw*T,fy0+fh*T);
     for(const OverlayText& t:o.lines) {const int w=int(overlay_line_w(t)*t.sx+0.5f);grow(t.x-w/2,t.y,t.x-w/2+w,t.y+int(overlay_line_h(t)*t.sy+0.5f));}
     x0=std::max(x0,0);y0=std::max(y0,0);x1=std::min(x1,canvas_w);y1=std::min(y1,canvas_h);
     if(x1<=x0 || y1<=y0) {out.w=out.h=0;return;}
     out.x=x0;out.y=y0;out.w=x1-x0;out.h=y1-y0;
     out.px.assign(size_t(out.w)*out.h,0u);
-    if(picture) for(int y=0;y<o.th;++y) for(int x=0;x<o.tw;++x) {
-        const int px=o.tx+x-x0, py=o.ty+y-y0;
+    auto texels=[&](int ox,int oy) {return [&out,ox,oy,x0,y0](int tx,int ty,uint32_t c) {
+        for(int y=0;y<frame_texel;++y) for(int x=0;x<frame_texel;++x) {
+            const int px=ox+tx*frame_texel+x-x0, py=oy+ty*frame_texel+y-y0;
+            if(px>=0 && py>=0 && px<out.w && py<out.h) out.px[size_t(py)*out.w+px]=c;
+        }
+    };};
+    if(picture) {auto put=texels(fx0,fy0);frame::open_box(put,fw,fh,frame::Metal::menu);}
+    // Inside the rim and its dark line; square pixels, what overhangs cut evenly.
+    const int in=(frame::rim+1)*T, iw=fw*T-2*in, ih=fh*T-2*in;
+    const float per=std::min(float(SAVESTATE_THUMB_W)/std::max(iw,1),float(SAVESTATE_THUMB_H)/std::max(ih,1));
+    const float sx0=(SAVESTATE_THUMB_W-iw*per)/2, sy0=(SAVESTATE_THUMB_H-ih*per)/2;
+    if(picture) for(int y=0;y<ih;++y) for(int x=0;x<iw;++x) {
+        const int px=fx0+in+x-x0, py=fy0+in+y-y0;
         if(px<0 || py<0 || px>=out.w || py>=out.h) continue;
-        const bool outer=x<2 || y<2 || x>=o.tw-2 || y>=o.th-2;
-        const bool inner=!outer && (x<5 || y<5 || x>=o.tw-5 || y>=o.th-5);
         uint32_t c;
-        if(outer) c=0x160f33u;
-        else if(inner) c=0xc9861au;
-        else {
-            const float fx=std::max(0.f,(x+0.5f)*SAVESTATE_THUMB_W/o.tw-0.5f), fy=std::max(0.f,(y+0.5f)*SAVESTATE_THUMB_H/o.th-0.5f);
+        {
+            const float fx=std::max(0.f,sx0+(x+0.5f)*per-0.5f), fy=std::max(0.f,sy0+(y+0.5f)*per-0.5f);
             const int ix=std::min((int)fx,SAVESTATE_THUMB_W-1), iy=std::min((int)fy,SAVESTATE_THUMB_H-1);
             const int jx=std::min(ix+1,SAVESTATE_THUMB_W-1), jy=std::min(iy+1,SAVESTATE_THUMB_H-1);
             const float ax=fx-ix, ay=fy-iy;

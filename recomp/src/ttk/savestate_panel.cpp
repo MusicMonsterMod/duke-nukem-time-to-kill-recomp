@@ -12,6 +12,7 @@
 #include "ttk_register.h"
 #include "level_select.h"
 #include "savestate_slots.h"
+#include "slot_picture.h"
 #include "pc_input.h"
 #include "mod_plugins.h"
 #include "savestate.h"
@@ -97,6 +98,11 @@ bool savestate_slot_complete(int slot) {
     while(file>>word>>value) if(word=="complete") return value==1;
     return false;
 }
+bool savestate_slot_picture(int slot,uint32_t* argb) {
+    if(!savestate_read_thumb(slot,argb,SAVESTATE_THUMB_W,SAVESTATE_THUMB_H))return false;
+    slot_picture::correct(argb,SAVESTATE_THUMB_W,SAVESTATE_THUMB_H,savestate_thumb_marked(slot)!=0);
+    return true;
+}
 // The sidecar goes only once the slot file is gone: a failed delete leaves
 // the save as it was.
 bool savestate_slot_delete(int slot) {
@@ -162,7 +168,7 @@ int render(uint32_t* dst,int w,int h,int selected) {
         s.stroke(24,y,592,98,2,on?0xff5fa8ffu:0xff2c323eu);
         if(on)s.fill(24,y,4,98,0xff5fa8ffu);
         // 4:3 thumbnail, 104x78.
-        if(savestate_read_thumb(slot,thumb,SAVESTATE_THUMB_W,SAVESTATE_THUMB_H)) {
+        if(ttk::savestate_slot_picture(slot,thumb)) {
             for(int ty=0;ty<78;++ty)for(int tx=0;tx<104;++tx)
                 s.fill(38+tx,y+10+ty,1,1,0xff000000u|thumb[(ty*SAVESTATE_THUMB_H/78)*SAVESTATE_THUMB_W+tx*SAVESTATE_THUMB_W/104]);
             s.stroke(37,y+9,106,80,1,0xff3a4150u);

@@ -4,7 +4,7 @@
 # builds and runs (tests/native/CMakeLists.txt).
 # Needs TTK_SOURCE_ROOT (the recomp directory), PSXRECOMP_ROOT and
 # TTK_PORTABLE_TEST_EXCLUDE (EXCLUDE_FROM_ALL or empty).
-set(TTK_PORTABLE_TESTS ttk-flash-test ttk-automap-test ttk-console-syntax-test ttk-xa-test ttk-media-test ttk-unlock-test)
+set(TTK_PORTABLE_TESTS ttk-flash-test ttk-automap-test ttk-console-syntax-test ttk-xa-test ttk-media-test ttk-unlock-test ttk-prop-box-test ttk-slot-picture-test)
 
 # Screen flash rules (D23F).
 add_executable(ttk-flash-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/screen_flash_native.cpp)
@@ -42,3 +42,15 @@ add_executable(ttk-unlock-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/t
 target_include_directories(ttk-unlock-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk)
 target_compile_options(ttk-unlock-test PRIVATE -UNDEBUG)
 target_compile_features(ttk-unlock-test PRIVATE cxx_std_17)
+
+# D10J: which props hide Duke and which panels stop the third-person lens.
+add_executable(ttk-prop-box-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/prop_box_native.cpp)
+target_include_directories(ttk-prop-box-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk ${PSXRECOMP_ROOT}/runtime/include)
+target_compile_options(ttk-prop-box-test PRIVATE -UNDEBUG)
+target_compile_features(ttk-prop-box-test PRIVATE cxx_std_17)
+
+# D19Z13: save previews in their true proportions, and the menu pages' frame.
+add_executable(ttk-slot-picture-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/slot_picture_native.cpp)
+target_include_directories(ttk-slot-picture-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk)
+target_compile_options(ttk-slot-picture-test PRIVATE -UNDEBUG)
+target_compile_features(ttk-slot-picture-test PRIVATE cxx_std_17)

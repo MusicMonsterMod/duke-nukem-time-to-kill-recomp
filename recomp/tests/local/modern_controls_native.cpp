@@ -5853,14 +5853,24 @@ int main(int argc,char** argv) {
                 const double lens=metric("\"lens\":");
                 assert(lens<700 && lens>=450 && lens<reach);
                 assert(view[2]>open_z); // the anchor lands forward of the open boom, toward Duke
-                // A wall inside the floor: the lens stops at the floor (450).
+                // D10J: a wall nearer than the old floor (450): the lens stays
+                // in front of it. DNTTK_CAMERA_FLOOR=450 (developer) goes past.
+                const char* floor_env=std::getenv("DNTTK_CAMERA_FLOOR");
+                const bool old_floor=floor_env && !std::strcmp(floor_env,"450");
+                if(!old_floor) for(double wall:{300.0,140.0,60.0,20.0}) {
+                    ttk::camera_wall=tx-wall;lens_update(16,view);lens_update(16,view);
+                    const double lens=metric("\"lens\":");
+                    assert(lens>0 && lens<=std::max(wall,60.0)*1.2 && (wall<60 || lens<wall));
+                }
+                ttk::camera_wall=0;for(int i=0;i<90;++i)lens_update(1000.0/60,view);
                 ttk::camera_wall=tx-300;lens_update(16,view);lens_update(16,view);
-                assert(std::abs(metric("\"lens\":")-450)<1);
+                const double close=metric("\"lens\":");
+                assert(old_floor ? std::abs(close-450)<1 : close<300 && close>=96);
                 // Clear again: hold briefly, then ease back out in host time.
                 ttk::camera_wall=0;lens_update(16,view);lens_update(16,view);
-                assert(std::abs(metric("\"lens\":")-450)<1);
+                assert(std::abs(metric("\"lens\":")-close)<1);
                 lens_update(150,view);
-                const double easing=metric("\"lens\":");assert(easing>450 && easing<reach);
+                const double easing=metric("\"lens\":");assert(easing>close && easing<reach);
                 for(int i=0;i<90;++i)lens_update(1000.0/60,view);
                 assert(std::abs(metric("\"lens\":")-reach)<1e-6);
                 {
@@ -5875,10 +5885,67 @@ int main(int argc,char** argv) {
                     psx_mod_write_byte(p+0x22c,m0);psx_mod_write_byte(p+0x22d,m1);psx_mod_write_half(p+0x60,a0);
                     assert(metric("\"attached\":false")>=0);
                     for(int i=0;i<90;++i)lens_update(1000.0/60,view);
-                    assert(std::abs(metric("\"lens\":")-450)<1); // back on the ground: eased out to the 450 floor
+                    assert(std::abs(metric("\"lens\":")-close)<1); // back on the ground: the ground's own distance
                     ttk::camera_wall=0;for(int i=0;i<90;++i)lens_update(1000.0/60,view);
                     assert(std::abs(metric("\"lens\":")-reach)<1e-6);
-                    std::puts("PASS: D08J3A clear lens: climbs use the minimum floor, the ground keeps 450");
+                    std::puts("PASS: D08J3A clear lens: climbs use the minimum floor; D10J: so does the ground");
+                }
+                {
+                    call(0x800348d8,c,p,0x8003769c);call(0x8001ca4c,0,0,0x800376b4); // Duke's draw: the live frame's lease
+                    assert(ttk::third_person_orbit_live());
+                    // D10J: a drawn lens (between updates, at a newer look) is held in
+                    // front of the level's own walls, read from guest RAM: a 4 x 4 cell
+                    // box whose -X side is 500 behind the pivot.
+                    constexpr uint32_t col=0x801a0000u;constexpr unsigned size=0x700;
+                    std::vector<uint8_t> kept(size);for(unsigned i=0;i<size;++i) {kept[i]=psx_mod_read_byte(col+i);psx_mod_write_byte(col+i,0);}
+                    const uint32_t at=psx_mod_read_word(0x800da348u);
+                    const double pv[3]={8000,2000,8000},right[3]={0,0,1},down[3]={0,1,0};
+                    const int32_t lo[3]={7500,0,5952},hi[3]={7500+4096,4000,5952+4096};
+                    for(int i=0;i<3;++i) {psx_mod_write_word(col+4*i,(uint32_t)lo[i]);psx_mod_write_word(col+0x10+4*i,(uint32_t)hi[i]);}
+                    for(unsigned k=0;k<4;++k) {
+                        const uint32_t cells=col+0x600+0x20*k;
+                        psx_mod_write_word(col+0x2c+8*k,cells);psx_mod_write_half(col+0x2c+8*k+4,4);psx_mod_write_half(col+0x2c+8*k+6,1);
+                        for(unsigned z=0;z<4;++z) psx_mod_write_byte(cells+2*z,z);
+                        psx_mod_write_byte(cells+8+2,31);psx_mod_write_byte(cells+8+6,1); // floor at 4000, ceiling 3968 up
+                    }
+                    psx_mod_write_word(0x800da348u,col);
+                    auto held=[&](double x,double z,double ms) {
+                        double eye[3]={pv[0]+x,pv[1],pv[2]+z};
+                        const bool moved=ttk::drawn_lens_hold(pv,eye,right,down,ms);
+                        const double d=std::hypot(eye[0]-pv[0],eye[2]-pv[2]);
+                        assert(moved==(d<std::hypot(x,z)-0.5));return d;
+                    };
+                    assert(std::abs(held(0,1500,1000)-1500)<1);               // open: as it swung
+                    const double wall=held(-1500,0,1016);assert(wall<500 && wall>440); // turned at the wall: in front of it at once
+                    assert(std::abs(held(-300,0,1033)-300)<1);                 // already nearer: untouched
+                    const double kept_in=held(0,1500,1050);assert(kept_in<wall+1); // past the wall: held a moment,
+                    double last=kept_in;for(double ms=1150;ms<2000;ms+=16) {const double d=held(0,1500,ms);assert(d>=last-1);last=d;} // then eased out
+                    assert(std::abs(last-1500)<2);
+                    psx_mod_write_word(0x800da348u,at);
+                    for(unsigned i=0;i<size;++i) psx_mod_write_byte(col+i,kept[i]);
+                    std::puts("PASS: D10J a lens drawn between updates is held in front of the level's walls and eases back out");
+                }
+                {
+                    // D10J: Duke's first joint nearer than the projection distance is
+                    // skipped, and with it his close-up fade; the later joints get it.
+                    constexpr uint32_t ctx=0x800d67a8,m=0x801e0000;
+                    uint32_t kept[8];for(int i=0;i<8;++i) kept[i]=psx_mod_read_word(m+4*i);
+                    int32_t row[3];for(int k=0;k<3;++k) row[k]=(int16_t)psx_mod_read_half(c+12+2*k);
+                    auto joint=[&](double depth,unsigned index) {
+                        for(int k=0;k<3;++k) psx_mod_write_word(m+0x14+4*k,(uint32_t)((int32_t)psx_mod_read_word(c+0x14+4*k)+(int32_t)std::lround(row[k]*depth/4096)));
+                        CPUState cpu{};cpu.gpr[4]=c;cpu.gpr[5]=m;cpu.gpr[19]=ctx;cpu.gpr[20]=p;cpu.gpr[23]=index;cpu.gpr[29]=0x801f0000;cpu.gpr[31]=0x80034c6c;cpu.gte_ctrl[26]=386;
+                        hooks().at(0x800292a0)(&cpu,0x800292a0);
+                    };
+                    auto faded=[&](double depth){psx_mod_write_word(ctx+0x48,0);joint(depth,0);joint(depth+200,5);return psx_mod_read_word(ctx+0x48)==0x02000000u;};
+                    call(0x800348d8,c,p,0x8003769c);
+                    const uint32_t k48=psx_mod_read_word(ctx+0x48),k4c=psx_mod_read_word(ctx+0x4c),k54=psx_mod_read_word(ctx+0x54);
+                    assert(faded(200) && psx_mod_read_word(ctx+0x4c)==0x600000u && std::abs((int)psx_mod_read_byte(ctx+0x54)-25)<=1);
+                    assert(!faded(500));   // the game's own fade ran
+                    ttk::modern=false;assert(!faded(200));ttk::modern=true;
+                    psx_mod_write_word(ctx+0x48,k48);psx_mod_write_word(ctx+0x4c,k4c);psx_mod_write_word(ctx+0x54,k54);
+                    call(0x8001ca4c,0,0,0x800376b4);
+                    for(int i=0;i<8;++i) psx_mod_write_word(m+4*i,kept[i]);
+                    std::puts("PASS: D10J Duke's hand and weapon keep his close-up fade when his nearest joints are skipped");
                 }
                 const char* follow_env=std::getenv("DNTTK_CAMERA_FOLLOW");
                 if(!follow_env || std::strcmp(follow_env,"original")) {
@@ -5902,7 +5969,7 @@ int main(int argc,char** argv) {
                     // Against a wall the gap over his head shrinks with the lens.
                     psx_mod_write_word(p+0x7c0,y0);settle();
                     ttk::camera_wall_axis=0;ttk::camera_wall=tx-300;settle();
-                    assert(std::abs(metric("\"lens\":")-450)<1 && std::abs(metric("\"raise\":")-(94+106*450/3196.0))<1);
+                    {const double l=metric("\"lens\":");assert(std::abs(l-close)<40 && std::abs(metric("\"raise\":")-(94+106*std::max(0.1,l/3196.0)))<1);}
                     ttk::camera_wall=0;settle();
                     psx_mod_write_word(p+0x7c0,y0+9000);lens_update(16,view);
                     // A teleport is a cut, not a chase.

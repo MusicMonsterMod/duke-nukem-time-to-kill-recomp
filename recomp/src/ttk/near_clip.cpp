@@ -43,6 +43,7 @@
 // start, +0x78 OT depth limit. Ordering table 0x800d27a0 (2048 head/tail
 // pairs) and its bitmap 0x800d26a0.
 #include "near_clip.h"
+#include "prop_box.h"
 #include "sky_render.h"
 #include "sky_borrow.h"
 #include "security_monitor.h"
@@ -62,7 +63,7 @@
 #include "live_env.h"
 #define TTK_STRAY_FACES_GUEST
 #include "stray_faces.h"
-#include "collision_view.h"   // D17BT1
+#include "guest_collision.h"   // D17BT1
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -4030,10 +4031,28 @@ void object(CPUState* cpu) {
 // nearly invisible. In the eye view the test is given an empty rectangle far
 // off screen (only this call's argument changes). DNTTK_FP_OCCLUDER_FADE=1
 // keeps the original fade (a future menu toggle, D19).
+// D10J: in the third-person orbit view the fade stays for a prop that hides
+// Duke (prop_box.h: a line from the lens to his body crosses its box) and is
+// taken from every other one: a hatch under his feet or a door beside him
+// overlaps his rectangle too and showed the rooms behind it. Decided from the
+// drawing camera (s6) alone, so redraws decide as the live frame does.
+// Developer DNTTK_OCCLUDER_FADE=1 keeps the original test.
 bool keep_fade() {static const bool v=env_int("DNTTK_FP_OCCLUDER_FADE",0,0,1)==1;return v;}
-void occluder_test(CPUState* cpu) {
+bool keep_orbit_fade() {static const bool v=env_int("DNTTK_OCCLUDER_FADE",0,0,1)==1;return v;}
+bool occluder_hides_duke(CPUState* cpu) {
+    const uint32_t object=cpu->gpr[18],view=cpu->gpr[22];
+    if(object<0x80010000u || object>0x801fff00u || (object&3) || view<0x80010000u || view>0x801fff00u || (view&3)) return true;
+    const uint32_t duke=psx_mod_read_word(view+0xa4);
+    if(duke<0x80010000u || duke>0x801fff00u || (duke&3)) return true;
+    PropBox box;
+    if(!prop_box(object,box)) return true;
+    double lens[3],body[3];
+    for(int k=0;k<3;++k) {lens[k]=(int32_t)psx_mod_read_word(view+0x14+4*k);body[k]=(int32_t)psx_mod_read_word(duke+4+4*k);}
+    return occluder_hides_body(box,lens,body);
+}
+void occluder_test(CPUState* cpu,bool eye) {
     ++fade_tests;
-    if(keep_fade() || cpu->gpr[31]!=0x80032010) return;
+    if(cpu->gpr[31]!=0x80032010 || (eye ? keep_fade() : keep_orbit_fade() || occluder_hides_duke(cpu))) return;
     if(!empty_rect) {
         empty_rect=psx_mod_alloc_guest_memory(16,16);
         if(!empty_rect) return;
@@ -4126,7 +4145,8 @@ void near_hook_body(CPUState* cpu,uint32_t address) {
     }
     const bool eye=first_person_view_live();
     const bool third=third_person_camera_live();
-    const bool clip_live=eye || third || widescreen_near_clip_live();
+    const bool orbit=address==0x8002ee50 && third_person_orbit_live();   // D10J
+    const bool clip_live=eye || third || orbit || widescreen_near_clip_live();
     const bool object_filter=address==0x80010000 && input_modernized();
     if(!clip_live && !object_filter) return;
     if(address==0x80026164) {
@@ -4148,7 +4168,7 @@ void near_hook_body(CPUState* cpu,uint32_t address) {
         }
         return;
     }
-    if(address==0x8002ee50) {if((eye || third) && identity()) occluder_test(cpu); return;}
+    if(address==0x8002ee50) {if((eye || orbit) && identity()) occluder_test(cpu,eye); return;}
     {
         const uint32_t cursor=psx_mod_read_word(context),start=psx_mod_read_word(context+4),end=psx_mod_read_word(context+8);
         bool empty=true;

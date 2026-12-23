@@ -187,7 +187,7 @@ int main() {
         ttk::console_complete("",0,0,&from,c);
         assert(from==0 && int(c.size())==ttk::console_command_count());   // Tab on an empty line: every command
         ttk::console_tab_list(c,[](const char* l){assert(std::strlen(l)<96);rows+=l;rows+='\n';});
-        assert(rows[0]=='\t' && rows.find("\tclear\t")!=std::string::npos);
+        assert(rows[0]=='\t' && (rows.find("\tclear\t")!=std::string::npos || rows.find("\tclear\n")!=std::string::npos));   // any column
         std::vector<std::string> many(150,"x");
         rows.clear();ttk::console_tab_list(many,[](const char* l){rows+=l;rows+='\n';});
         assert(rows.find("... and 30 more")!=std::string::npos);

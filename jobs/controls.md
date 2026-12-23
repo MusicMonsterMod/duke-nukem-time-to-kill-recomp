@@ -1103,7 +1103,7 @@ side offset in classic (`ttk-controls-test`, five variants), saving
 
 ### D10J - Third-person camera sees through walls
 
-**Status: Todo (backlog, not started). Dependencies: D10I, D10F1. Related: D10F2, D10B1, D11B, D17BU.**
+**Status: Done (user-accepted 2026-12-23, [note 685](../documentation/685-d10j-see-through-walls-research.md)). Dependencies: D10I, D10F1. Related: D10F2, D10B1, D11B, D17BU.**
 User report, 2026-12-23: in UI slot 4 the panel below Duke, which opens onto a hidden
 room once the switches are hit, turns see-through with no cause and shows the room.
 Many other places let the player look through walls in third person, every few seconds in
@@ -1126,6 +1126,31 @@ play; first person hardly ever does. The job is game-wide; the saves are example
 - Acceptance: slot 4's panel stays solid until its switches open it; the surveyed spots
   no longer show what is behind a wall in any third-person view; doors, grills and
   crates that should fade still do; first person and Vanilla unchanged.
+
+#### Work log
+
+2026-12-23: report only, no game code. Three causes: the original's fade of props nearer
+than Duke hits panels that do not hide him (UI slot 4, proven by exempting the hatch);
+the clear lens's 450 minimum beats the wall (UI slot 3, proven with 96); some closed
+panels do not stop the lens. Offline survey: 9.5% of random standing spots have a
+heading with the lens past a wall, 8.2% a needless fade. Three fixes proposed.
+
+2026-12-23: the user chose all three; built. Only a prop between the lens and Duke fades,
+the wall beats the old 450 minimum, closed solid panels stop the lens (judged from shape
+and texture, no list), and Duke's weapon fades with him when the lens is very close.
+Moving-camera samples past a wall: 1,712 of 2,274 before, 1 of 4,051 after (a sample that
+mixed two updates; 0 of 603 on repeat). Both saves repaired; first person looks the same.
+Tests pass. Remaining: the user's judgment of the feel.
+
+2026-12-23: the user reported the wall still clipping in UI slot 5 when turning right at
+varying speeds. Cause: pictures drawn between camera updates turn the boom to the newest
+look without a wall check, and the earlier moving test read only the game's camera. Each
+drawn lens is now held in front of walls and closed panels at its own angle. Drawn
+pictures past a wall while turning: 752 of 3,863 before, 0 of 3,851 after; other views,
+movement, pitch and 120 a second: 0 of 4,415. Furniture that only the game's own query
+knows (the wardrobe) is not part of the between-update check.
+
+2026-12-23: user accepted.
 
 ### D10H9 - Press to fire on the energy weapon and flamethrower
 

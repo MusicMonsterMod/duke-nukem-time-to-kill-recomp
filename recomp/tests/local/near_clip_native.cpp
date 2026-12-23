@@ -32,7 +32,7 @@ extern "C" int pgxp_mesh_vertex(uint32_t addr,uint32_t,int32_t* x,int32_t* y,uin
 #include <vector>
 static uint8_t ram[0x200000];
 static PSXModFunctionEntryCallback near_hook;
-static bool live_eye=false,modern=true,live_third=false,duke=false,interaction=false,test_viewmodel=false;
+static bool live_eye=false,modern=true,live_third=false,live_orbit=false,duke=false,interaction=false,test_viewmodel=false;
 static ttk::LimbOwner test_owner=ttk::LimbOwner::DisplayHand;
 static int test_part=0x0f;
 static double body_coverage=1;
@@ -127,7 +127,7 @@ extern "C" int psx_mod_gpu_host_vertex_world_surface(uint32_t,uint32_t,float,flo
 extern "C" int psx_mod_gpu_host_vertex_world_normal_surface(uint32_t,uint32_t,float,float,float,float,float,float,uint32_t){return 1;}   // D41P
 // The cowboy hat mesh test (D08A / modern_controls.cpp) never matches here.
 namespace ttk {bool cowboy_hat_mesh(uint32_t){return false;} void cowboy_hat_mesh_begin(CPUState*){}}
-namespace ttk {void first_person_mesh_begin(CPUState*){} void third_person_mesh_begin(CPUState*){} bool input_modernized(){return modern;} bool first_person_view_live(){return live_eye;} bool third_person_camera_live(){return modern && live_third;} double third_person_body_coverage(){return body_coverage;} bool third_person_body_lightable(){return false;} double first_person_legs_coverage(){return 1.0;} bool widescreen_near_clip_live(){return false;} bool third_person_duke_drawing(){return duke;} bool first_person_duke_drawing(){return duke;} bool first_person_actor_drawing(){return duke;} LimbPresentation first_person_limb_presentation(){return test_viewmodel?limb_presentation(test_owner,test_part):lower_body?limb_presentation(LimbOwner::Body,5,true):interaction?limb_presentation(LimbOwner::Interaction,0x0f):LimbPresentation{};} bool first_person_interaction_drawing(){return interaction;} bool first_person_weapon_drawing(){return false;} uint64_t input_host_frame(){return 0;}}
+namespace ttk {void first_person_mesh_begin(CPUState*){} void third_person_mesh_begin(CPUState*){} bool input_modernized(){return modern;} bool first_person_view_live(){return live_eye;} bool third_person_camera_live(){return modern && live_third;} bool third_person_orbit_live(){return modern && live_orbit;} double third_person_body_coverage(){return body_coverage;} bool third_person_body_lightable(){return false;} double first_person_legs_coverage(){return 1.0;} bool widescreen_near_clip_live(){return false;} bool third_person_duke_drawing(){return duke;} bool first_person_duke_drawing(){return duke;} bool first_person_actor_drawing(){return duke;} LimbPresentation first_person_limb_presentation(){return test_viewmodel?limb_presentation(test_owner,test_part):lower_body?limb_presentation(LimbOwner::Body,5,true):interaction?limb_presentation(LimbOwner::Interaction,0x0f):LimbPresentation{};} bool first_person_interaction_drawing(){return interaction;} bool first_person_weapon_drawing(){return false;} uint64_t input_host_frame(){return 0;}}
 static int16_t sx(uint32_t p){return (int16_t)p;} static int16_t sy(uint32_t p){return (int16_t)(p>>16);}
 // A whole-hook observation oracle: compare this digest across separate runs
 // with the diagnostic gate disabled/enabled. Covers all fixture RAM and CPU
@@ -598,6 +598,27 @@ static void packet_contracts(const char* executable) {
             test_viewmodel=false;ttk::near_clip_load_frame_state({0,0,0,0});
             std::puts("PASS: D36O held-weapon folded quad draws its front half and the weapon is depth-tested in its own slice (Modernized); back faces culled, flat faces, kick leg and Vanilla painter-only");
         }
+        {
+            // D10J: in the orbit view the fade stays only for a prop that hides Duke.
+            const bool was_eye=live_eye,was_third=live_third;live_eye=live_third=false;live_orbit=true;
+            auto c=reset();c.gpr[31]=0x80032010;
+            const uint32_t view=0x80150000,man=0x80150200,prop=0x80150400;
+            c.gpr[18]=prop;c.gpr[22]=view;
+            auto place=[](uint32_t a,int x,int y,int z){psx_mod_write_word(a,(uint32_t)x);psx_mod_write_word(a+4,(uint32_t)y);psx_mod_write_word(a+8,(uint32_t)z);};
+            place(view+0x14,0,-1500,-3200);psx_mod_write_word(view+0xa4,man);place(man+4,0,-505,0);
+            for(uint32_t i=0;i<0x60;i+=4) psx_mod_write_word(prop+i,0);
+            psx_mod_write_half(prop+0x22,4096);
+            auto half=[&](int x,int y,int z){const int v[3]={x,y,z};for(int k=0;k<3;++k){psx_mod_write_half(prop+0x4c+2*k,(uint16_t)-v[k]);psx_mod_write_half(prop+0x54+2*k,(uint16_t)v[k]);}};
+            auto fades=[&]{c.gpr[4]=0x80140000;observed_hook(&c,0x8002ee50);return c.gpr[4]==0x80140000;};
+            half(1024,0,1024);place(prop+4,0,0,-1100);assert(!fades());      // the hatch before his feet
+            half(1024,800,64);place(prop+4,0,-800,-1500);assert(fades());    // a door between
+            place(prop+4,1500,-800,-1500);assert(!fades());                  // a door beside
+            modern=false;assert(fades());modern=true;                        // Vanilla: the game's own test
+            c.gpr[31]=0x80032014;assert(fades());c.gpr[31]=0x80032010;       // another caller
+            psx_mod_write_word(view+0xa4,0);assert(fades());                 // unknown view: the game's own test
+            live_orbit=false;live_eye=was_eye;live_third=was_third;
+            std::puts("PASS: D10J orbit view fades only a prop that hides Duke");
+        }
         std::puts("D20H mid-frame load: the rest of a loaded frame goes to the next region, restored packets intact PASS");
         std::puts("D17AM2 unified geometry: one GT4 per unclipped quad, native slots, far silhouettes, clip-rectangle cull, painter-only translucency, Vanilla guard PASS");
         return;
@@ -914,6 +935,7 @@ static void packet_contracts(const char* executable) {
         live_eye=true;
         observed_hook(&c,0x8002ee50);
         assert(c.gpr[4]!=0x80140000); // Earlier first-person fix remains active
+        live_eye=false;
     }
     std::puts("PASS: D10B1 native third-person occluder input preserved; first-person suppression retained");
     std::puts("PASS: D10B body packet coverage, native opaque body, solid-door caller and Vanilla gates");

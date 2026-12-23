@@ -1297,6 +1297,26 @@ bool apply_late(const InterpState& a,const InterpState& b,double alpha,Params& p
     }
     return true;
 }
+// D10J: the third-person lens as this redraw draws it, late or blended, held
+// clear of walls at its own angle (clear_lens.inc).
+void hold_drawn_lens(const InterpState& a,const InterpState& b,double alpha,Params& p,double at_ms) {
+    CameraState& c=p.camera;
+    if(!(p.flags&1) || c.base!=camera_base || late_fp_blend()!=0 || !a.has_pivot || !b.has_pivot) return;
+    double pv[3],eye[3],right[3],down[3];
+    const double w=std::clamp(alpha,0.0,1.0);
+    for(int i=0;i<3;++i) {pv[i]=a.pivot[i]+(b.pivot[i]-a.pivot[i])*w;eye[i]=c.pos[i];right[i]=c.rot[i]/4096.0;down[i]=c.rot[3+i]/4096.0;}
+    const bool moved=drawn_lens_hold(pv,eye,right,down,at_ms);
+    if(moved) {
+        for(int i=0;i<3;++i) {
+            const int32_t by=(int32_t)std::lround(eye[i])-c.pos[i];
+            c.pos[i]+=by;c.view_t[i]+=by;c.anchor[i]+=by;
+        }
+        p.flags|=2;
+    }
+    static const char* path=std::getenv("DNTTK_DRAWN_LENS_LOG"); // developer: every drawn lens
+    static FILE* log=path?std::fopen(path,"w"):nullptr;
+    if(log) {std::fprintf(log,"%u %.1f %.1f %.1f %d %d %d %d %d %d %.1f %d\n",psx_mod_read_word(0x800be570),pv[0],pv[1],pv[2],c.pos[0],c.pos[1],c.pos[2],c.rot[6],c.rot[7],c.rot[8],at_ms,moved?1:0);std::fflush(log);}
+}
 // D20L: the vista camera. The redraw is drawn from the vista pose in place of
 // the player's camera (as apply_late writes the late view): rotation, view
 // matrix (its row scales kept), eye, view translation (the eye), anchor and
@@ -1434,7 +1454,9 @@ int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_
         if(bolt_barrel_enabled()) p.flags|=64;   // D49E
         last_late_yaw=999.0f;
         if(late) {
-            if(apply_late(base.state,next.state,alpha,p,look_ms)) {
+            const bool turned=apply_late(base.state,next.state,alpha,p,look_ms);
+            hold_drawn_lens(base.state,next.state,alpha,p,look_ms>=0?look_ms:input_clock_ms());
+            if(turned) {
                 ++late_applied;
                 if((p.flags&8) && aim_beam_follow_enabled()) p.flags|=16;
                 if(view_at>=0) {

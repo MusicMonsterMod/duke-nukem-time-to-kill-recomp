@@ -1,3 +1,14 @@
+## 2026-12-23 - D08Q16 two jetpack styles, live (Done, user-accepted)
+
+[D08Q16](../jobs/traversal.md#d08q16---two-jetpack-styles-eduke32-and-classic-live):
+OPTIONS > GAMEPLAY > JETPACK offers EDUKE32 (the default) and CLASSIC (the
+original burst flight with modern controls), applied on CONFIRM, in flight too.
+Before, the ADVANCED row waited for the next launch, and MODERN and EDUKE32
+differed only in fuel drain; a saved MODERN becomes EDUKE32 (schema 91).
+Checked offscreen through the real menu, in the air, on the ground and under
+water; Classic matches a Vanilla reference flight. Vanilla unchanged. User accepted.
+[Note 676](676-d08q16-two-jetpack-styles.md).
+
 ## 2026-12-23 - D26O dnunlock: all locks toggled (Done, user-accepted)
 
 [D26O](../jobs/menus-ui.md#d26o---dnunlock-all-locks-toggled):

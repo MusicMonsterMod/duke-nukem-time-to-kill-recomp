@@ -137,7 +137,7 @@ static void grounded_water_transition(CPUState* cpu,uint32_t ra) {
     ground_water_dispatch_sp=cpu->gpr[29];
     ground_water_dispatch_epoch=input_snapshot(Context::Gameplay).epoch;ground_water_kind=2;
 }
-// D08Q10: host-owned jetpack flight (Modern/EDuke32) treats the water
+// D08Q10: host-owned jetpack flight (EDuke32) treats the water
 // surface as a floor and may hover under it after a water start. The same native swim
 // entry (its head/root band test, any mode but 4/5/8) would otherwise turn
 // mode 10 into surface swimming and close the pack. Veto only that entry,
@@ -167,7 +167,7 @@ static void grounded_water_complete(CPUState* cpu) {
     ground_water_dispatch_sp=cpu->gpr[29];ground_water_dispatch_epoch=f.epoch;
     ground_water_kind=4;
 }
-// D08Q10: Duke's update (800412a4) under host flight (Modern/EDuke32) in
+// D08Q10: Duke's update (800412a4) under host flight (EDuke32) in
 // water. With the root under the water level the pack stays open; with the
 // head under it Duke holds his breath as in swim state 5 (air drains, native
 // drowning at 0, god mode unchanged). Patch at the update's entry so the

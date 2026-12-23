@@ -1183,7 +1183,7 @@ FIRST PERSON, Modern controls and Independent camera. CONFIRM applies and
 saves it immediately, including during flight. Global THIRD PERSON always
 wins. Leaving flight returns to the current global VIEW.
 
-The choice is independent of JETPACK's Modern / Classic / EDuke32 movement
+The choice is independent of JETPACK's EDuke32 / Classic movement
 and fuel scheme. It does not change flight controls, hover or reflected flames.
 The launcher accepts `--jetpack-view first` or `--jetpack-view legacy-third`;
 these update the saved preference. Add `--show-settings` to save without launching.
@@ -2319,17 +2319,17 @@ underwater) to a low hover at ground level. The sound and flames stay on;
 **J** switches the pack off for a controlled fall with the camera still live.
 Duke's height stays where **Space** or **Ctrl** left it: flying, turning,
 looking up or down and hovering do not change it (D08Q6; there is no hover
-bob in Modern). Descent checks the surface
+bob). Descent checks the surface
 beneath Duke: leaving a platform lets **Ctrl** continue down to lower ground,
 and releasing it holds the new height. Flight adjusts vertically along rising
-floors, descending ceilings and small steps where Duke fits. Modern/EDuke32
-follow a contacted slope during ordinary WASD flight; holding **Space** or
+floors, descending ceilings and small steps where Duke fits. EDuke32
+follows a contacted slope during ordinary WASD flight; holding **Space** or
 **Ctrl** is not required. Following ends when the surface ends. Holding **Space**
 at a ceiling or the outdoor height limit settles against the boundary instead
 of repeatedly bumping it. Walls and gaps with insufficient clearance still
 block travel. Classic shares the clearance handling while retaining its
 original thrust and landing behavior.
-**Water** (Modern and EDuke32, D08Q10): **J** also starts the jetpack while
+**Water** (EDUKE32 style, D08Q10): **J** also starts the jetpack while
 swimming on the surface or underwater. On the surface he lifts off exactly
 like a ground start, to the same height above the water. Underwater, as in
 EDuke32, he stays exactly where he is and then flies freely: **Space** up (and
@@ -2343,7 +2343,7 @@ flying over the water never sinks him back in. **J** off over water drops him
 in to swim as before; **J** off or running out of fuel under water goes
 straight back to swimming where he is, without a splash. Classic keeps the
 original rule: no jetpack in water.
-Fuel drains while flying and while hovering (the original rule); when it runs
+Fuel drains while flying and while hovering; when it runs
 out Duke falls the same way. The ground controls return the moment he lands.
 With view aiming enabled, aim with the mouse and fire the equipped weapon with
 **LMB** during flight in either scheme. The enabled crosshair stays visible;
@@ -2362,41 +2362,29 @@ now recovers when normal captured ground play resumes, including affected saves.
 This restores selection/J without refilling fuel or granting a missing pack.
 
 
-**EDuke32 jetpack (optional, Modernized only, D08S candidate)**: **J** starts
-flight immediately: a short automatic lift from the ground, or a hover at
-the activation height during a jump/fall (no added boost). **J** again switches
-it off immediately into a normal fall. **Space** climbs, **Ctrl** descends,
-**W/A/S/D** fly relative to the view, and releasing input hovers. A full pack
-provides 61 seconds of flight, including hover; pausing does not use fuel.
-The existing percentage shows the remaining share of that duration. Fuel-out
-also switches the pack off. God mode keeps unlimited fuel. Descending to ground
-level keeps the sound and flames running until **J** switches the pack off.
-Water works as for Modern above: **J** starts in or under water and Duke
-holds his position until **Space**, and the surface is a floor while flying (D08Q10). Flight retains your selected first- or third-person view.
+**Two jetpack styles** (Modernized, D08Q16): **OPTIONS > GAMEPLAY > JETPACK**,
+applied as soon as you confirm, in flight too:
 
-Select **EDUKE32** in **OPTIONS > ADVANCED**, **JETPACK** under the MOVEMENT
-heading (next launch), or launch with the following command. This saves the preference:
+- **EDUKE32** (the default) is the flight described above: **J** flies at once,
+  letting go hovers, and a full pack lasts 61 seconds, hover included. Pausing
+  uses no fuel, the HUD percentage shows the share left, and god mode keeps it
+  full. Running out switches the pack off.
+- **CLASSIC** is Time to Kill's original flight with the modern camera, mouse
+  and **W/A/S/D**: **J** only gets the pack ready, **Space** boosts, and gravity
+  pulls Duke down whenever he is not thrusting. **Shift** toggles the original
+  hover; **Ctrl** does not descend. Fuel, lift and cut-out are the original's,
+  and there is no flight in water.
 
-```sh
+Changing to CLASSIC in the air lets Duke fall until you boost; under water he
+swims. Changing to EDUKE32 in the air holds his height. The former MODERN style
+is now EDUKE32. From the launcher (saved):
+
+```
+python3 recomp/tools/local/run.py --jetpack classic
 python3 recomp/tools/local/run.py --jetpack eduke32
 ```
 
-**Classic jetpack (optional, Modernized only)**: modern controls with the
-original burst-style flight. Select it once from the terminal; it is remembered:
-
-```
-python3 recomp/tools/local/run.py --jetpack classic --show-settings
-python3 recomp/tools/local/run.py --jetpack modern --show-settings
-```
-
-Modern (above) is the default. Classic keeps the same controls - mouse turns
-Duke and the camera, **W/A/S/D** fly relative to the camera, **J** toggles the
-pack - but the flight is the original burst style: **Space** boosts, and the
-original gravity pulls Duke down whenever you are not boosting. There is no
-hover on release and no **Ctrl** descent; **Shift** toggles the original hover.
-Fuel, lift and cut-out are the original's. Vanilla is unaffected by this choice.
-Standing-jump input ordering and feel are accepted;
-broader terrain and campaign coverage remain separate work.
+Vanilla is unaffected by this choice.
 For a fully original camera in Modernized, select **7 Camera** in settings and
 choose `original`. That menu also edits sensitivity (degrees per mouse count,
 0.01–2; default 0.12) and vertical inversion. Vanilla always uses its original camera.
@@ -2902,9 +2890,9 @@ the original's style:
   widescreen, frame rate, renderer (Polymorph / Classic), draw distance, field of view,
   camera distance, **LEVEL STATS** and **PERFORMANCE STATS** (see Level stats below).
 - **GAMEPLAY**: view, shoulder, camera distance, crosshair, gore, status bars,
-  view bob and **weapon motion** (see Weapon motion above).
+  **jetpack**, view bob and **weapon motion** (see Weapon motion above).
 - **ADVANCED**: one list under headings. CAMERA AND AIM: camera, weapon aim, first-person legs.
-  MOVEMENT: jump, jump walls, wall backflip, crouch, swimming, jetpack.
+  MOVEMENT: jump, jump walls, wall backflip, crouch, swimming.
   COMBAT: kick (third person: quick / original), weapon feel, **auto aim**.
   ITEMS: dynamite, steroids. GRAPHICS: backend (OpenGL / software), filter,
   geometry, textures, **LA horizon**.
@@ -2970,10 +2958,10 @@ defaults. The line above the buttons describes the highlighted option.
 These apply as soon as you confirm: mouse sensitivity, invert mouse, window,
 widescreen, camera, view, shoulder, camera distance, weapon aim, crosshair,
 auto aim, gore, status bars, red dot, jump, jump walls, landing,
-swimming, dynamite, view bob, renderer and draw distance. Frame rate applies at once too, from any launch rate (choosing ORIGINAL 30
+swimming, jetpack, dynamite, view bob, renderer and draw distance. Frame rate applies at once too, from any launch rate (choosing ORIGINAL 30
 returns to the original presentation); with the software renderer it says
 **NEXT LAUNCH**, like backend, resolution, filter,
-geometry, textures, CPU speed, CPU timing, jetpack and steroids, which apply
+geometry, textures, CPU speed, CPU timing and steroids, which apply
 the next time you start the game. A new widescreen shape also reshapes a plain
 window (fullscreen and maximized windows show bars instead). Confirmed
 settings are saved to your profile when the game closes, the same settings

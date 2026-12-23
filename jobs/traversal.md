@@ -3099,6 +3099,23 @@ Acceptance (private save copies, first and third person):
 5. Crouch, crouch-walk, crouch-jump and jetpack controls show no regressions;
    `ttk-controls-test` passes; Vanilla unchanged.
 
+### D08Q16 - Two jetpack styles, EDuke32 and Classic, live
+
+**Status: Done (user-accepted 2026-12-23; [note 676](documentation/676-d08q16-two-jetpack-styles.md)). Dependencies: D08R, D08S.**
+
+The user reported that the JETPACK options change nothing, and asked for two
+settings that work: EDUKE32 (the default, replacing MODERN) and CLASSIC (the
+original Time to Kill flight), in GAMEPLAY instead of ADVANCED, applied live.
+
+Acceptance: confirming either style changes the flight at once, in the air too;
+CLASSIC flies as the original; the choice is saved; Vanilla unchanged.
+
+Work log, 2026-12-23: the row was next-launch only, and MODERN differed from
+EDUKE32 only in fuel drain. The scheme is now read live, `modern` migrates to
+`eduke32` (schema 91), and live switches handle fuel, water and an armed pack.
+Measured offscreen against Vanilla; tables in the note.
+- **2026-12-23 - closed out.** User accepted. Done.
+
 ### D08R - Selectable jetpack scheme: Modern / Classic (WASD)
 
 **Done on user acceptance (2026-09-29).**

@@ -249,11 +249,11 @@ never commit or distribute them. Without a prepared disc, the runtime uses its
 generic host font and the switcher shows no icons. Keep the packs beside the
 executable when copying a local build.
 
-## Jetpack scheme (D08R)
+## Jetpack scheme (D08R, D08Q16)
 
-`run.py --jetpack classic|modern` saves the Modernized jetpack scheme
-(profile schema 11; older files migrate with a backup). Append
-`--show-settings` to save without launching. Modern is the default D08Q
+`run.py --jetpack eduke32|classic` saves the Modernized jetpack scheme
+(OPTIONS > GAMEPLAY > JETPACK, live; schema 91 turned `modern` into `eduke32`).
+Append `--show-settings` to save without launching. EDuke32 is the default
 flight; Classic keeps the modern controls with the original burst physics. Vanilla ignores it. See
 [57-jetpack-controls.md](57-jetpack-controls.md).
 

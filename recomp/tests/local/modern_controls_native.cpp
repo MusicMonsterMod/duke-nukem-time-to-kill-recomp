@@ -814,7 +814,7 @@ int main(int argc,char** argv) {
         camera(1);assert(ttk::movement_ready());
         std::puts("PASS: D07E lease lasts one game frame, also in slow scenes");
     }
-    if(const char* scheme=std::getenv("DNTTK_JETPACK");scheme && !std::strcmp(scheme,"eduke32")) {
+    if(const char* scheme=std::getenv("DNTTK_JETPACK");!scheme || std::strcmp(scheme,"classic")) {
         auto camera=[&](){call(0x8003ade4,c,p,0x80025ee8);};
         auto poll=[&](){call(0x80058120,p,0,0x80041c44,0x801fff00);};
         auto toggle=[&](){ttk::input.commands[0]=ttk::jetpack;ttk::input.command_count=1;++ttk::input.command_serial;camera();poll();ttk::input.command_count=0;};
@@ -8844,7 +8844,7 @@ int main(int argc,char** argv) {
                 psx_mod_write_word(p+0x20c,0);
                 psx_mod_write_half(p+0x358,3);
                 ttk::input.active=false;
-                for(const char* scheme:{"modern","classic","eduke32"}) {
+                for(const char* scheme:{"eduke32","classic"}) {
                     setenv("DNTTK_JETPACK",scheme,1);
                     for(const uint8_t* parts:{first_map,cowboy}) {
                         layout(parts);const unsigned head=psx_mod_read_byte(desc+0x34);
@@ -8901,7 +8901,7 @@ int main(int argc,char** argv) {
                     }
                 }
                 // D35C: flight choice, replay, global precedence and exit.
-                for(const char* scheme:{"modern","classic","eduke32"}) {
+                for(const char* scheme:{"eduke32","classic"}) {
                     setenv("DNTTK_JETPACK",scheme,1);
                     for(unsigned animation=163;animation<=170;++animation) {
                         psx_mod_write_byte(p+0x22c,10);psx_mod_write_byte(p+0x22d,0);

@@ -23,7 +23,7 @@
 //     (face_view).
 //   • J while flying → original item toggle (select_weapon), the handler then
 //     cuts out to the 108 fall; the camera lease survives that fall.
-// Modern/EDuke32 own a smoothly eased velocity. Native pads retain flame,
+// EDuke32 own a smoothly eased velocity. Native pads retain flame,
 // lean, firing and fuel behavior; predicted native thrust is canceled before
 // integration. D08Q8 resolves the integrated step with authenticated native
 // collision sweeps, including stable floor/ceiling clearance and small steps.
@@ -105,7 +105,7 @@ static uint64_t jet_lift_frame,jet_lift_epoch;
 static float jet_lift_distance=k_jet_start_lift;
 static uint64_t jet_lift_fields=k_jet_start_fields;
 static int32_t jet_lift_y;
-// D08Q10: the water surface is a floor while flying (Modern/EDuke32). The
+// D08Q10: the water surface is a floor while flying (EDuke32). The
 // flight envelope's feet sit at root + 624; a floor contact holds them 32
 // above (D08Q8), so the same clearance applies to water. As in EDuke32, a
 // start in or under water holds Duke where he is (no automatic rise; user,
@@ -263,7 +263,7 @@ static bool jet_instant_toggle(CPUState* cpu) {
     jet_fuel_expected=(int16_t)psx_mod_read_half(player+0x35a);
     input_notice("JETPACK ON");return true;
 }
-// D08Q10: a native cut-out under water (Modern fuel-out, a blast) becomes
+// D08Q10: a native cut-out under water (a blast) becomes
 // native underwater swimming (state 5 / pose 127, +0x23e = -1) at once. The
 // cut-out happens inside the mode-10 handler, and the same update's pre-state
 // step (80055e80, after the handler) then takes a falling 108 into water as a
@@ -316,13 +316,25 @@ static void jetpack_update(CPUState* cpu) {
     }
     jet_was_flying=flying;
     jet_epoch=f.epoch;
+    // D08Q16: JETPACK changed to CLASSIC in the menu while flying under water.
+    // The original has no flight there: Duke swims at once, as after J.
+    static bool was_classic=jetpack_classic();
+    const bool to_classic=jetpack_classic() && !was_classic;
+    was_classic=jetpack_classic();
+    if(to_classic && flying && jetpack_input_ready() && water_present() &&
+       (int32_t)psx_mod_read_word(player+8)>water_surface_y() && jet_eduke_off(cpu))return;
+    // Classic arms the pack on the ground (J, then Space). EDuke32 has no such
+    // state: after a live switch, or a Classic save, close it, or the original
+    // Space takeoff would answer a jump.
+    if(!flying && mode==0 && (psx_mod_read_half(player+0x358)&0x8003)==3 && jet_instant_ready())
+        jet_eduke_off(cpu,false);
     if(!flying || !jetpack_input_ready() || jetpack_classic()) {
         // A new flight (or lease) starts from the original's own motion.
         if(jet_trace() && jet_flight_live)std::fprintf(stderr,"ttk-jet reset flying=%d ready=%d anim=%u mode=%u flags=%08x refusal=%s\n",
             flying,jetpack_input_ready(),animation,mode,psx_mod_read_word(player+0x224),lease_refusal_reason());
         jet_lift_active=false;
         if(!flying)jet_air_height_hold=false;
-        if(jetpack_eduke32())jet_fuel_frame=0;
+        jet_fuel_frame=0; // D08Q16: a live switch back never bills the Classic time
         jet_flight_live=false;
         jet_hold_valid=false;
         jet_thrust_prev[0]=jet_thrust_prev[1]=jet_thrust_prev[2]=0;
@@ -337,7 +349,7 @@ static void jetpack_update(CPUState* cpu) {
         }
         return;
     }
-    if(jetpack_eduke32()) {
+    {
         const int fuel=(int16_t)psx_mod_read_half(player+0x35a);
         const int cap=(int16_t)psx_mod_read_half(0x800c2716);
         const uint64_t frame=input_host_frame();
@@ -440,13 +452,6 @@ static void jetpack_update(CPUState* cpu) {
             jet_thrust_prev[axis]*(axis==1?1:step_dt)/2;
         psx_mod_write_word(player+0x1f4+4*axis,(uint32_t)bv[axis]);
         psx_mod_write_word(player+0x1e4+4*axis,0); // the handler sets this update's thrust
-    }
-    // Fuel: the original drains dt per update while it thrusts (fed pads) or
-    // hovers; hovering and Ctrl alone feed it nothing, so drain for it (its
-    // fuel < dt check then cuts out).
-    if(!jet_pads_fed && !psx_mod_read_half(0x800c3cc4)) {
-        const int16_t fuel=(int16_t)psx_mod_read_half(player+0x35a);
-        psx_mod_write_half(player+0x35a,(uint16_t)std::max<int32_t>(0,fuel-(int32_t)dt));
     }
     if(jet_trace())std::fprintf(stderr,"ttk-jet dt=%.0f anim=%u st=%u/%u flags=%08x xyz=%d,%d,%d h=%u foot=%d floor=%d vel=%.0f/%.0f/%.0f want=%.0f/%.0f/%.0f fuel=%d asc=%d desc=%d hold=%d/%d\n",
         dt,animation,mode,psx_mod_read_byte(player+0x22d),psx_mod_read_word(player+0x224),
@@ -753,7 +758,7 @@ static void jet_bubbles(CPUState* cpu) {
 static void jet_post_update(CPUState* cpu) {
     if(jet_fuel_pending) {
         jet_fuel_pending=false;
-        if(input_modernized() && jetpack_eduke32() && player_identity_ready()) {
+        if(input_modernized() && player_identity_ready()) {
             // Preserve a native pickup or god-mode top-up during this update.
             const int current=(int16_t)psx_mod_read_half(player+0x35a);
             if(current>jet_fuel_seed) {

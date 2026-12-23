@@ -502,6 +502,9 @@ std::vector<Screen> make_screens() {
          {on_off[0],on_off[1]},0},
         {"GORE",Section::Game,"gore",nullptr,true,"HOW MUCH BLOOD",{{"NONE","0","0"},{"SOME","1","1"},{"LOTS","2","2"}},2},
         {"STATUS BARS",Section::Controls,"status_bars","DNTTK_STATUS_BARS",true,"THE HUD AT THE BOTTOM. MINUS AND PLUS CHANGE IT IN GAME",{{"FULL","full","\"full\""},{"BORDERLESS","borderless","\"borderless\""},{"HIDDEN","hidden","\"hidden\""}},1},
+        // D08Q16: the flight scheme, live (jetpack.inc).
+        {"JETPACK",Section::Controls,"jetpack","DNTTK_JETPACK",true,"EDUKE32: INSTANT FLIGHT. CLASSIC: ORIGINAL BURSTS",
+         {{"EDUKE32","eduke32","\"eduke32\""},{"CLASSIC","classic","\"classic\""}},0},
         // D22H3A: the mission inventory opens on a newly acquired mission item.
         {"MISSION PICKUPS",Section::Controls,"mission_pickups","DNTTK_MISSION_PICKUPS",true,"SHOWS THE MISSION ITEMS WHEN YOU PICK UP A KEY, CRYSTAL OR OTHER MISSION ITEM",
          {{"ON","on","\"on\""},{"OFF","off","\"off\""}},0},
@@ -570,8 +573,6 @@ std::vector<Screen> make_screens() {
         // D08O6: air on surfacing (swim.inc).
         {"BREATH RESTORE",Section::Controls,"breath_restore","DNTTK_BREATH_RESTORE",true,"INSTANT: FULL AIR THE MOMENT DUKE SURFACES",
          {{"INSTANT","instant","\"instant\""},{"CLASSIC","classic","\"classic\""}},0},
-        {"JETPACK",Section::Controls,"jetpack","DNTTK_JETPACK",false,"EDUKE32: INSTANT FLIGHT, 61 SECONDS OF FUEL",
-         {{"MODERN","modern","\"modern\""},{"CLASSIC","classic","\"classic\""},{"EDUKE32","eduke32","\"eduke32\""}},0},
         // D12E1: the third-person quick kick (tp_kick.inc); ORIGINAL keeps 112..115.
         heading("COMBAT"),
         {"KICK",Section::Controls,"third_person_kick","DNTTK_TP_KICK",true,"QUICK: A FAST KICK IN THIRD PERSON, WEAPON STAYS UP",

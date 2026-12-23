@@ -745,14 +745,10 @@ static void select_weapon(CPUState* cpu) {
     bool mission_enter=false;
     if(mission_visible())for(unsigned n=0;n<f.command_count && n<32;++n)if(f.commands[n]==item_use)mission_enter=true;
     if(mission_enter) {const int item=mission_browsed_item();mission_close();mission_use(cpu,item);}
-    // D08S: Modern starts on ground or in a jump/fall. Its accepted in-flight
-    // off toggle stays intact; EDuke32 uses its immediate toggle in both states.
-    // D08Q10: both also start while swimming (surface 4, underwater 5), and
-    // Modern switches off under water the same way (straight to swimming).
-    const unsigned jet_mode=psx_mod_read_byte(player+0x22c);
-    const bool jet_submerged=jet_mode==10 && psx_mod_read_word(player+0x834)!=0x40000000 &&
-        (int32_t)psx_mod_read_word(player+8)>(int32_t)psx_mod_read_word(player+0x834);
-    if(jetpack_eduke32() || (!jetpack_classic() && (jet_mode==0 || jet_mode==9 || jet_mode==4 || jet_mode==5 || jet_submerged)))for(unsigned n=0;n<f.command_count && n<32;++n)
+    // D08S, D08Q16: EDuke32's J starts and stops flight at once: on ground, in
+    // a jump or fall, swimming (surface 4, underwater 5) and in flight. In
+    // Classic J only arms the pack below; Space takes off, as in the original.
+    if(!jetpack_classic())for(unsigned n=0;n<f.command_count && n<32;++n)
         if(f.commands[n]==jetpack || (f.commands[n]==item_use && selected_item==1 && !mission_enter)) {
             if(jet_instant_toggle(cpu)) {remember_item(1);inventory_feedback(false);}
             return;

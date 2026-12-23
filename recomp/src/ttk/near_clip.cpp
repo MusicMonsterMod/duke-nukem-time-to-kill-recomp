@@ -486,6 +486,8 @@ struct Frame {
     bool trace=false;uint64_t trace_call=0;uint32_t mesh=0,instance=0,caller=0;
     // D17BI: a static prop whose vertices all lie on one plane (flat_mesh).
     bool flat_prop=false;
+    // D17CJ: a flat prop whose plane is upright in its model (flat_mesh).
+    bool sheet_prop=false;
     // D17BY: per vertex, on the prop's bottom plane (base_vertices; empty: none).
     std::vector<uint8_t> base;
     int glow_slot=-1;   // D56B: the ordering slot a power-up coin's glow takes (just nearer than the coin)
@@ -1232,12 +1234,20 @@ double det(const double* a,const double* b,const double* c) {
 // DNTTK_DESK_CONTACT=0 keeps the plain prop rule.
 bool desk_contact_on() {static const bool v=env_int("DNTTK_DESK_CONTACT",1,0,1)!=0;return v;}
 constexpr int desk_contact_units=32,desk_slot_lead=2;
-double prop_contact_shift(double d,bool phone_back,bool flat=false,bool desk=false) {
+// D17CJ: an upright flat prop is a sheet on a wall (a sliding secret door, a
+// poster, a ladder). DUKE HILL's open bookcase door stands 3 units behind
+// the shelf wall it slid over, which the original paints it on; the room and
+// the prop are rounded to the GTE's grid separately, so the gap between the
+// two planes moves with the view and at times used up the 4 units a flat
+// prop had: the whole sheet swapped with the wall as Duke turned. Developer:
+// DNTTK_SHEET_PROP_CONTACT=4 restores the flat rule.
+double prop_contact_shift(double d,bool phone_back,bool flat=false,bool desk=false,bool sheet=false) {
     static const int contact=env_int("DNTTK_PROP_CONTACT",2,0,2);
     static const int flat_contact=env_int("DNTTK_FLAT_PROP_CONTACT",4,0,16);
+    static const int sheet_contact=env_int("DNTTK_SHEET_PROP_CONTACT",8,0,16);
     static const bool phone_depth=env_int("DNTTK_PHONE_BACK_DEPTH",1,0,1)!=0;
     const int allowance=desk && desk_contact_on() ? desk_contact_units :
-        phone_back && phone_depth && d>0 ? 16:flat && contact ? flat_contact:contact;
+        phone_back && phone_depth && d>0 ? 16:sheet && contact ? sheet_contact:flat && contact ? flat_contact:contact;
     return std::copysign(std::min((double)allowance,std::abs(d)*0.5),d);
 }
 // D17AV: smooth quad shading (draw). The break shows as a change of slope
@@ -1494,7 +1504,7 @@ template<class Shape> void draw_shape(Frame& f,const Poly& poly) {
     if(warped) local.depth_plane={};
     if(f.object && !poly.actor && !f.viewmodel) {
         auto& p=local.depth_plane;
-        p.d-=prop_contact_shift(p.d,poly.phone_back,f.flat_prop || poly.base,poly.desk_contact);
+        p.d-=prop_contact_shift(p.d,poly.phone_back,f.flat_prop || poly.base,poly.desk_contact,f.sheet_prop);
     }
     // D17W: push a face the original paints over slightly behind its plane
     // (about 0.8 units at 3400), so the depth test keeps the original's winner.
@@ -1578,7 +1588,7 @@ bool front_facing(const Frame& f,const Poly& poly,uint32_t flags,bool second_tri
 // the near path takes it over. DNTTK_SCENE_PROP_CONTACT=0 (developer)
 // gives prop packets exact depth for comparison.
 bool scene_depth() {static const bool v=env_int("DNTTK_SCENE_DEPTH",1,0,1)!=0;return v;}
-struct SceneDepthMesh { bool live=false,prop=false,phone=false,flat=false,desk=false;uint32_t cursor=0;std::vector<NearProjected> verts;std::vector<uint8_t> base;std::vector<std::pair<uint32_t,uint16_t>> keys; };
+struct SceneDepthMesh { bool live=false,prop=false,phone=false,flat=false,desk=false,sheet=false;uint32_t cursor=0;std::vector<NearProjected> verts;std::vector<uint8_t> base;std::vector<std::pair<uint32_t,uint16_t>> keys; };
 SceneDepthMesh scene_pending;
 void scene_depth_cancel() {scene_pending.live=false;}
 uint64_t scene_depth_meshes,scene_depth_packets,scene_depth_ambiguous,scene_depth_wraps,scene_depth_polygons,scene_depth_unmatched,scene_depth_breaks;
@@ -1627,7 +1637,7 @@ void scene_depth_flush() {
                 index[0]==0 && index[1]==4 && index[2]==2 && index[3]==6;
             bool base=!scene_pending.base.empty();
             for(unsigned k=0;k<corners && base;++k) base=scene_pending.base[index[k]];
-            if(!warped && std::abs(plane.d)>1e-9) scale=1-prop_contact_shift(plane.d,phone_back,scene_pending.flat || base,scene_pending.desk)/plane.d;
+            if(!warped && std::abs(plane.d)>1e-9) scale=1-prop_contact_shift(plane.d,phone_back,scene_pending.flat || base,scene_pending.desk,scene_pending.sheet)/plane.d;
         }
         for(unsigned k=0;k<corners;++k) {
             const NearProjected& v=verts[index[k]];
@@ -1645,7 +1655,7 @@ void scene_depth_begin(const Frame& f,bool prop=false,bool phone=false,bool desk
     if(!scene_depth() || !input_modernized()) return;
     auto& m=scene_pending;
     static const bool prop_contact=env_int("DNTTK_SCENE_PROP_CONTACT",1,0,1)!=0;
-    m.verts=f.verts;m.keys.clear();m.prop=prop && prop_contact;m.phone=phone;m.desk=desk;m.flat=f.flat_prop;m.base=f.base;
+    m.verts=f.verts;m.keys.clear();m.prop=prop && prop_contact;m.phone=phone;m.desk=desk;m.flat=f.flat_prop;m.sheet=f.sheet_prop;m.base=f.base;
     for(size_t i=0;i<f.verts.size();++i)
         if(f.verts[i].safe && f.verts[i].view[2]>16) m.keys.push_back({f.verts[i].sxy,(uint16_t)i});
     std::sort(m.keys.begin(),m.keys.end());
@@ -3473,7 +3483,7 @@ bool base_vertices(uint32_t vertices,unsigned count,std::vector<uint8_t>& base) 
     if(on<3) base.clear();
     return !base.empty();
 }
-bool flat_mesh(uint32_t vertices,unsigned count) {
+bool flat_mesh(uint32_t vertices,unsigned count,bool* upright=nullptr) {
     if(count<3 || count>256) return false;
     int64_t v[256][3];
     for(unsigned i=0;i<count;++i) {
@@ -3489,6 +3499,7 @@ bool flat_mesh(uint32_t vertices,unsigned count) {
             const double d=((double)n[0]*(v[i][0]-v[0][0])+(double)n[1]*(v[i][1]-v[0][1])+(double)n[2]*(v[i][2]-v[0][2]))/length;
             if(std::abs(d)>0.5) return false;
         }
+        if(upright) *upright=std::abs((double)n[1])<0.1*length;
         return true;
     }
     return false;
@@ -3661,7 +3672,8 @@ void object(CPUState* cpu) {
         any|=!f.verts[i].safe || f.verts[i].sz<std::max<uint32_t>(object_perspective_z,2048);
     }
     // D17BI: flat props take the decal allowance (prop_contact_shift).
-    f.flat_prop=f.scene && !actor && !body && flat_mesh(vertices,count);
+    f.sheet_prop=false;
+    f.flat_prop=f.scene && !actor && !body && flat_mesh(vertices,count,&f.sheet_prop);
     // D17BY: a prop's base faces (the bird cage's floor on its crate in
     // MINER 69ER) are decals on what it stands on, like a flat prop: both
     // props took the same allowance, the floor tied with the crate top and

@@ -6231,3 +6231,19 @@ Work log:
   Offscreen shots from floor level on four sides. Note 671.
 - 2026-12-22 - Done. The user's playtest: the ceiling strip closed and the
   dais drawn from both sides on every side. User accepted.
+
+### D17CJ - DUKE HILL: the open bookcase door flickers (room 22)
+
+- Report (2026-12-23, UI slot 1): in its open state the hidden door's texture
+  flickers heavily while looking around; closed (a fresh level) it looks fine.
+- Acceptance: the open door is steady from every heading, on top of the wall as
+  in the original; the closed door, other flat props and Vanilla unchanged.
+- 2026-12-23, Needs playtest ([note 677](../documentation/677-d17cj-open-bookcase-door.md)):
+  the panel (type 615, one flat sheet at x 23549) stands 3 units behind the
+  shelf wall (x 23552); the flat-prop allowance of 4 units (D17BI) left 1, and
+  the view's rounding used that up. Upright flat props now take 8 units
+  (`near_clip.cpp`, `DNTTK_SHEET_PROP_CONTACT`). 26 headings from a private
+  copy of the save: the wall takes over at 3 with the old rule, at none now.
+  Near-clip contract test and local unit tests pass.
+- 2026-12-23 - Done. Confirmed fixed in play. User accepted.
+

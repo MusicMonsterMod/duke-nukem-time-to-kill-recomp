@@ -46,7 +46,9 @@ struct InputFrame {
     int commands[32]{};
     unsigned command_count = 0;
     double distance_total = 0;
-    // D10: recenter presses this epoch; shoulder side -1 left, 0 centered, 1 right.
+    // D10: recenter presses this epoch; third-person view (D10I2):
+    // 0 above (centered, crosshair over Duke), 2 classic (centered, original height),
+    // -1 left shoulder, 1 right shoulder.
     uint64_t recenter_total = 0;
     // D10C: Look Up / Down presses this epoch, so a tap between camera updates counts.
     uint64_t look_press_total = 0;
@@ -166,6 +168,10 @@ bool input_first_person();
 int input_shoulder();
 void input_set_view(bool first);
 void input_set_shoulder(int side);
+constexpr int camera_classic=2;
+// The saved names: center (above), classic, left, right.
+int input_shoulder_value(const char* name);
+const char* input_shoulder_name(int side);
 const char* input_binding_name(Action action);
 // Crouch passes false to follow the speed binding/RUN MODE in Original water too.
 bool input_running(bool allow_wade_override=true);

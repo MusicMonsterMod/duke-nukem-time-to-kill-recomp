@@ -1406,6 +1406,16 @@ jetpack flight, attached traversal and scripted cameras retain their existing
 controls. Entering an unsupported state, changing view, loading or releasing
 capture clears the inspection. Vanilla is unchanged.
 
+**Framing and follow (Modernized third person, D10I).** The view is centered
+behind Duke with the crosshair just above his head, so he does not cover what
+you aim at. The view and Duke's body turn with the mouse at once, without
+swinging behind it. In a long fall or on the jetpack the camera keeps up so that
+Duke stays in the picture. The crosshair comes down under a low ceiling; the
+classic and shoulder views (H), climbing and swimming keep their own height. The Original
+camera, first person and Vanilla are unchanged. The first launch with this
+camera sets the centered view and the Original distance once; choose your own
+again with H and Alt + wheel.
+
 **Camera against walls (Modernized third person, D10F1, accepted 2026-11-04).** The
 orbit camera stays on its own line behind Duke and never sits inside a wall or a
 large piece of furniture such as the apartment wardrobe: when something solid
@@ -2070,9 +2080,11 @@ and Cancel discards edits. Display Defaults restores Original.
 **V** recenters the camera: it swings smoothly back to the original follow angle
 behind Duke. Moving the mouse cancels the swing. On foot Duke already turns with
 the view, so V mostly levels the camera's up/down angle.
-**H** cycles the camera shoulder: centered, right shoulder, left shoulder. Shots
-still go to the crosshair; walls still pull the camera in. The side you choose
-is saved too. Both keys are rebindable (`camera_recenter`, `camera_shoulder`).
+**H** cycles the third-person view: **above** (the default: centered, with the
+crosshair over Duke's head), **classic** (centered at the original height, with the
+crosshair on Duke), **left shoulder**, **right shoulder**, then above again. Shots
+still go to the crosshair; walls still pull the camera in. The view you choose is
+saved too, and is also in OPTIONS > GAMEPLAY > CAMERA. Both keys are rebindable (`camera_recenter`, `camera_shoulder`).
 
 Third-person view uses the game's native obstruction handling, including
 translucent foreground objects that keep Duke visible during combat and his
@@ -2106,7 +2118,7 @@ python3 recomp/tools/local/run.py --camera-distance 3000 --shoulder right --show
 ```
 
 `--camera-distance` takes `original` or 768-6144 game units; `--shoulder` takes
-`center`, `right` or `left`. Both update your saved Modernized preferences.
+`center` (above), `classic`, `left` or `right`. Both update your saved Modernized preferences.
 
 **P** toggles **first person** (prototype, Modernized with the independent
 camera). The view moves to Duke's eyes with a wider field of view; the mouse
@@ -2891,7 +2903,7 @@ the original's style:
 - **DISPLAY**: window (windowed / borderless / exclusive), resolution,
   widescreen, frame rate, renderer (Polymorph / Classic), draw distance, field of view,
   camera distance, **LEVEL STATS** and **PERFORMANCE STATS** (see Level stats below).
-- **GAMEPLAY**: view, shoulder, camera distance, crosshair, gore, status bars,
+- **GAMEPLAY**: view, camera, camera distance, crosshair, gore, status bars,
   **jetpack**, view bob and **weapon motion** (see Weapon motion above).
 - **ADVANCED**: one list under headings. CAMERA AND AIM: camera, weapon aim, first-person legs.
   MOVEMENT: jump, jump walls, wall backflip, crouch, swimming.
@@ -3938,12 +3950,13 @@ choice immediately. Vanilla always uses NEVER. The launcher accepts
 `--equip-pickups if-new|never` (saves the preference); terminal `--settings`
 uses **E Equip pickups**.
 
-### Third-person quick kick (D12E1)
+### Third-person quick kick (D12E1, D12E3)
 
-In third person, **Q** is a fast MMA-style roundhouse with the left leg, the
+In third person, **Q** is a fast front kick with the left boot, the
 third-person partner of the first-person quick kick: the same cadence (the shin
 is out about 0.15 s after the press, about 0.45 s a kick), reach and damage.
-Duke's hips turn over into the kick while his arms, chest and weapon stay near
+Most kicks land angled, with Duke's hips turned; about one in ten is a square big
+boot. His arms, chest and weapon stay near
 your aim, so you can keep firing while he kicks, with any weapon or holstered,
 standing, walking, running or in a jump. Tap Q repeatedly or hold it to chain
 kicks. With the Mighty Boot selected (key 1), holding the
@@ -4217,9 +4230,9 @@ IN A SOCKET. Enter on a crystal you are not holding says IN THE MACHINE, IN
 THE WALL SOCKET or IN A SOCKET. **E** at an empty holder of the time machine
 with no crystal in hand says "THE MACHINE NEEDS A CRYSTAL".
 When you pick up a key card, crystal or other mission item, the mission
-inventory opens on it for a moment with its card (D22H3A), as the gadget
-switcher does when a pickup selects a gadget. OPTIONS > GAMEPLAY > MISSION
-PICKUPS turns this off (Comma/Period still open the list). **[ / ]** switch to the gadgets. The
+inventory opens on it for a moment with its card, in place of the original
+text message (D22H3A, D22H3B). OPTIONS > GAMEPLAY > MISSION PICKUPS OFF brings
+the original message back instead (Comma/Period still open the list). **[ / ]** switch to the gadgets. The
 gadget switcher itself shows gadgets only; its selected frame is now orange.
 In a level without mission items (HOLY TERROR, GOLD AND GUNS and others),
 **, / .** show an empty slot with "MISSION NONE" and the card "NO MISSION ITEMS"

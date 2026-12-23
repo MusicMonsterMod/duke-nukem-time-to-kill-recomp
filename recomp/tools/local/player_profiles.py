@@ -26,7 +26,7 @@ CAMERAS = ('independent', 'original')
 # D08Q16 (schema 91): eduke32 (the default) or classic, the original burst
 # flight. The former modern was eduke32 with the original fuel drain.
 JETPACK_SCHEMES = ('eduke32', 'classic')
-SHOULDERS = ('center', 'right', 'left')
+SHOULDERS = ('center', 'classic', 'left', 'right')   # center: the above view (D10I2)
 VIEWS = ('third', 'first')
 # D35A: action keys are added only with implemented eye paths. Their values
 # differ from global VIEW: legacy-third means the Modernized orbit for an action.
@@ -123,8 +123,8 @@ PROMPT_ICONS = ('automatic', 'keyboard', 'playstation', 'xbox')
 # original: the Los Angeles sky as the game draws it. Vanilla always original.
 LA_HORIZONS = ('skyline', 'original')
 # D22H3A (Modernized, schema 90): MISSION PICKUPS. on (default): picking up a
-# key, crystal or other mission item opens the mission inventory on it; off:
-# it opens only on Comma/Period. Vanilla always off.
+# key, crystal or other mission item opens the mission inventory on it in place
+# of the original message (D22H3B, schema 93); off: the message alone. Vanilla always off.
 MISSION_PICKUPS_MODES = ('on', 'off')
 # D39C Screen Flashes (Modernized only; Vanilla never flashes). on: Duke3D
 # palfrom-style colored flashes as measured; reduced: half strength, at most
@@ -357,7 +357,7 @@ def validate_controls(value):
         value['frame_rate'] not in FRAME_RATES or value['view_bob'] not in VIEW_BOBS or
         value['draw_distance'] not in DRAW_DISTANCES or value['steroids'] not in STEROIDS_MODES or value['jump_walls'] not in JUMP_WALLS or value['landing'] not in LANDINGS or value['auto_bio_mask'] not in AUTO_BIO_MASK_MODES or value['equip_pickups'] not in EQUIP_PICKUPS_MODES or value['screen_flashes'] not in SCREEN_FLASHES_MODES or value['sidearm_return'] not in SIDEARM_RETURN_MODES or value['third_person_kick'] not in THIRD_PERSON_KICKS or value['weapon_feel'] not in WEAPON_FEELS or value['earthquakes'] not in EARTHQUAKE_MODES or value['dynamic_lights'] not in DYNAMIC_LIGHTS_MODES or value['security_monitors'] not in SECURITY_MONITORS_MODES or value['shadow_edges'] not in SHADOW_EDGES_MODES or value['vsync'] not in VSYNC_MODES or value['graphics'] not in GRAPHICS_MODES or type(value['level_stats']) is not bool or type(value['fps']) is not bool or value['night_vision'] not in NIGHT_VISION_MODES or value['dynamite'] not in DYNAMITE_MODES or value['swimming'] not in SWIMMING_MODES or value['wall_backflip'] not in WALL_BACKFLIPS or value['crouch'] not in CROUCH_MODES):
         raise ValueError('Camera must be independent/original; sensitivity 0.01..2 degrees/count; invert_y boolean; jetpack eduke32/classic; '
-                         'camera_distance 0 (original) or 768..6144; shoulder center/right/left; view third/first; '
+                         'camera_distance 0 (original) or 768..6144; shoulder center/classic/left/right; view third/first; '
                          'widescreen off/16:9/16:10/21:9/auto; cpu_overclock 100/125/150/175/200; cpu_timing accurate/fast; jump assisted/manual; '
                          'frame_rate ' + '/'.join(FRAME_RATES) + '; view_bob ' + '/'.join(VIEW_BOBS) + '; geometry_precision and texture_precision original/corrected; draw_distance original/extended; steroids portable/original; jump_walls slide/original; landing modern/original; auto_bio_mask on/off; equip_pickups if-new/never; screen_flashes on/reduced/off; sidearm_return auto/never; third_person_kick quick/original; weapon_feel retro/modern; earthquakes on/off; dynamic_lights on/relit/off; security_monitors duke3d/ttk; shadow_edges smooth/simple/off; vsync on/off/adaptive; graphics auto/simple/balanced/pretty/ultra/custom; level_stats and fps booleans; night_vision modern/original; dynamite modern/original; swimming modern/original; wall_backflip modern/original; crouch modern/original.')
     return dict(value)
@@ -557,7 +557,7 @@ VANILLA_NOTICE = ('Modernized is now the default profile; your Vanilla settings 
 
 
 def defaults():
-    return {'version': 91, 'active': 'modernized',
+    return {'version': 93, 'active': 'modernized',
             'profiles': {mode: default_profile(mode) for mode in MODES}}
 
 
@@ -603,7 +603,7 @@ def load(path):
         notices.append('Unreadable profile settings; restored Modernized defaults.')
     else:
         version = data.get('version')
-        if type(version) is int and version > 91:
+        if type(version) is int and version > 93:
             raise ValueError(f'Profile settings version {version} is newer than this launcher; file left unchanged.')
         if type(version) is int and version == 0:
             mode = data.get('mode', 'modernized')
@@ -612,8 +612,8 @@ def load(path):
                 if renderer in RENDERERS:
                     result['profiles'][mode]['presentation']['renderer'] = renderer
             changed = True
-            notices.append('Migrated version 0 profile settings to version 91.')
-        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91):
+            notices.append('Migrated version 0 profile settings to version 93.')
+        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93):
             if data.get('active') == 'vanilla':
                 notices.append(VANILLA_NOTICE)
             profiles = data.get('profiles', {})
@@ -634,6 +634,10 @@ def load(path):
                     except ValueError as exc:
                         notices.append(f'{mode}: {exc} Restored presentation defaults.')
                 if isinstance(profile, dict) and isinstance(profile.get('controls'), dict):
+                    if version < 93:   # D22H3B: it now replaces the pickup message; on for everyone, once
+                        profile = {**profile, 'controls': {**profile['controls'], 'mission_pickups': 'on'}}
+                        # D10I: the new framing (centered, crosshair above Duke) starts for everyone once.
+                        if mode == 'modernized': profile['controls'].update(shoulder='center', camera_distance=0)
                     if version < 91 and profile['controls'].get('jetpack') == 'modern':
                         profile = {**profile, 'controls': {**profile['controls'], 'jetpack': 'eduke32'}}   # D08Q16
                     try:
@@ -732,8 +736,8 @@ def load(path):
                 return result, notices
             changed = result != data
             if changed and result != {**data, 'active': 'modernized'}:
-                notices.append(f'Migrated version {version} profile settings to version 91; retained preferences and added control and presentation defaults.'
-                               if version < 91 else
+                notices.append(f'Migrated version {version} profile settings to version 93; retained preferences and added control and presentation defaults.'
+                               if version < 93 else
                                'Invalid or unsupported profile fields were reset; valid preferences were retained.')
         else:
             changed = True

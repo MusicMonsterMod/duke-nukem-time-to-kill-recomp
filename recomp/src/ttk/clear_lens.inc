@@ -16,14 +16,18 @@
 //   (the apartment wardrobe, root far from its doors) stops the lens;
 // - inward changes are immediate; outward ones hold briefly, then ease in
 //   host time, so a doorway clearing cannot pop the camera across a room;
-// - the state's native follow lag (rates at 0x800c0d4c) is kept; the lens it
-//   leaves is traced again and pulled in front of any world hit;
+// - the follow (D10I) turns with the view, so a mouse turn never swings Duke;
+//   only his own movement leaves the camera behind: sideways and ahead at the
+//   state's native rates (0x800c0d4c), vertically with a soft limit, so he
+//   cannot fall out of the picture. The lens it leaves is traced again and
+//   pulled in front of any world hit;
 // - hanging from monkey bars (D08J4), the grates are objects the query does
 //   not report: the lens stays below the hanging grate's plane, closer than
 //   the floor if it must, so looking down shows the floor and not the grill.
 // The result goes to the easing as one view-space delta at rate 1. Native
 // fades, room/height queries, the saved distance and shoulder, yaw/pitch and
-// aim are unchanged. Developer A/B: DNTTK_CLEAR_LENS=0 keeps the native solve.
+// aim are unchanged. Developer A/B: DNTTK_CLEAR_LENS=0 keeps the native solve,
+// DNTTK_CAMERA_FOLLOW=original the native easing, rotation smoothing and body.
 struct ClearLens {
     bool valid=false,live=false;
     uint64_t solved=0;                // camera update (cameras) last solved
@@ -37,6 +41,11 @@ struct ClearLens {
     uint32_t blockers[4]{};unsigned blocker_count=0;
     unsigned updates=0,probes=0,hits=0,actors=0,pulls=0,holds=0,declines=0,reuses=0;
     uint64_t ns=0,peak_ns=0;          // solve time (diagnostics)
+    // D10I follow: Duke's lead over the camera. side/ahead in the view's yaw
+    // frame; drop is the unlimited vertical lead (y grows downward).
+    bool following=false;uint64_t field=0;
+    double from[3]{},side=0,ahead=0,drop=0,shown_drop=0;
+    double raise_full=0;int32_t roof_key[4]{};double roof=0;bool roof_known=false;
 };
 static ClearLens clear_lens;
 static bool clear_lens_enabled() {
@@ -130,11 +139,66 @@ static int32_t clear_lens_ease(int32_t delta,int32_t rate) {
     if(delta==rate) return 1;
     return int32_t((int64_t(delta)*4096/rate)>>12);
 }
+// D10I vertical follow: the time constant in the air, and the most Duke may
+// lead the camera, as shares of the lens distance (down; up is three times it).
+static double camera_air_tau() {static const double v=clear_lens_param("DNTTK_CAMERA_AIR_MS",116,1,1000);return v;}
+static double camera_drop_limit() {static const double v=clear_lens_param("DNTTK_CAMERA_DROP",4,1,50)/100;return v;}
+static double camera_soft_lead(double raw,double down,double up) {
+    return raw>0 ? down*(1-std::exp(-raw/down)) : -up*(1-std::exp(raw/up));
+}
+// D10I: the look point's height over the native one (camera_raise, pivot()).
+// The above view only: the classic and shoulder views, climbs and swimming keep theirs. A
+// low ceiling limits it. Duke's head top is 94 above the native look point;
+// the gap from there up to the crosshair follows the lens distance (chosen at
+// 3196), so it keeps its size in the picture: a wall behind the camera must
+// not leave Duke below it.
+static double camera_raise_goal() {
+    static const double raise=clear_lens_param("DNTTK_CAMERA_RAISE",200,0,400);
+    if(!camera_follow_modern() || input_snapshot(Context::Gameplay).shoulder || clear_lens_attached() || native_swim_pose_early()) return 0;
+    return raise;
+}
+// base: the pivot without the raise. step: how far a ceiling pushed it down
+// at once (the vertical follow smooths that). False: the query is unavailable.
+static bool camera_raise_update(CPUState* cpu,const double* base,bool cut,double ms,double& step) {
+    static constexpr double headroom=56; // over the raised pivot: the probe ring and a little
+    constexpr double head=94,chosen=3196;
+    const double goal=camera_raise_goal(),ease=1-std::exp(-ms/150);
+    double& full=clear_lens.raise_full;
+    full=cut || std::abs(goal-full)<0.5 ? goal : full+(goal-full)*ease;
+    const double lens=clear_lens.valid ? clear_lens.lens : radius+193;
+    const double want=full<=head ? full : head+(full-head)*std::clamp(lens/chosen,0.1,2.0);
+    step=0;
+    if(want<=0) {camera_raise=0;return true;}
+    const int32_t key[4]={(int32_t)base[0],(int32_t)base[1],(int32_t)base[2],(int32_t)want};
+    if(!clear_lens.roof_known || !std::equal(key,key+4,clear_lens.roof_key)) {
+        const double top[3]={base[0],base[1]-want-headroom,base[2]};
+        double hit[3];int kind=0;uint32_t actor=0;
+        if(!camera_segment_query(cpu,base,top,hit,kind,0,&actor)) return false;
+        ++clear_lens.probes;
+        clear_lens.roof=kind==1 ? std::max(0.0,base[1]-hit[1]-headroom) : want;
+        std::copy(key,key+4,clear_lens.roof_key);clear_lens.roof_known=true;
+    }
+    const double before=std::min(camera_raise,want);
+    if(clear_lens.roof<before) {if(!cut) step=before-clear_lens.roof;camera_raise=clear_lens.roof;return true;}
+    const double limit=std::min(want,clear_lens.roof);
+    camera_raise=cut || limit-before<0.5 ? limit : before+(limit-before)*ease;
+    return true;
+}
 // Once per camera update, at its first easing call. sp: the 0x8003ade4 frame.
 static bool clear_lens_solve(CPUState* cpu,uint32_t sp) {
     clear_lens.blocker_count=0;
     double target[3];
     if(!pivot(target)) return false;
+    const bool modern=camera_follow_modern();
+    const uint64_t field=input_snapshot(Context::Gameplay).sequence;
+    const double follow_ms=clear_lens.valid ? 1000.0/60*std::clamp<double>((double)(field-clear_lens.field),1,15) : 0;
+    clear_lens.field=field;
+    double native_y=target[1],roof_step=0;
+    if(modern) {
+        target[1]+=camera_raise;
+        if(!camera_raise_update(cpu,target,!clear_lens.valid,follow_ms,roof_step)) return false;
+        native_y=target[1];target[1]-=camera_raise;
+    }
     const double half=(int16_t)psx_mod_read_half(camera+0x42)/2.0;
     if(half<16 || half>1024) return false;
     // View rows as the easing uses them (orbit_constraint wrote them).
@@ -188,6 +252,7 @@ static bool clear_lens_solve(CPUState* cpu,uint32_t sp) {
         if(goal-clear_lens.lens<1) clear_lens.lens=goal;
     }
     if(clear_lens.lens>=reach-1 && goal>=reach-1) clear_lens.lens=reach; // unobstructed: the native boom
+    const bool seeded=clear_lens.valid && clear_lens.following;
     clear_lens.valid=true;clear_lens.goal=goal;clear_lens.reach=reach;
     // Anchor whose lens lies on the pivot->preferred-lens ray at that distance.
     const double scale=clear_lens.lens/reach;
@@ -196,11 +261,41 @@ static bool clear_lens_solve(CPUState* cpu,uint32_t sp) {
     // Native follow lag, per view axis, from this state's rates.
     const uint32_t rates=0x800c0d4c+8*(cpu->gpr[19]&0xff);
     double eased[3],delta[3]={};
-    for(int r=0;r<3;++r) {
-        double v=0;for(int k=0;k<3;++k) v+=row[r][k]*(anchor[k]-current[k]);
-        eased[r]=clear_lens_ease((int32_t)std::lround(v),(int16_t)psx_mod_read_half(rates+2*r));
+    if(modern) {
+        const double sy=std::sin(inspection_yaw()),cy=std::cos(inspection_yaw());
+        const double down=camera_drop_limit()*reach,up=3*down;
+        double lead[3];   // how far Duke got ahead of the camera, world
+        // His own movement only: the raise has its own easing.
+        const double at[3]={target[0],native_y,target[2]};
+        if(seeded) for(int i=0;i<3;++i) lead[i]=at[i]-clear_lens.from[i];
+        else {   // after first person, a load or a cut: from where the camera is
+            for(int i=0;i<3;++i) lead[i]=anchor[i]-current[i];
+            clear_lens.side=clear_lens.ahead=clear_lens.drop=0;
+        }
+        bool cut=false;for(double v:lead) cut|=std::abs(v)>1500;
+        if(cut) {clear_lens.side=clear_lens.ahead=clear_lens.drop=0;for(double& v:lead) v=0;} // a teleport
+        auto rate=[&](int axis) {return std::max<int>(1,(int16_t)psx_mod_read_half(rates+2*axis));};
+        auto follow=[](double v,int r) {v-=v/r;return std::abs(v)<1 ? 0 : v;};
+        clear_lens.side=follow(clear_lens.side+lead[0]*cy-lead[2]*sy,rate(0));
+        clear_lens.ahead=follow(clear_lens.ahead+lead[0]*sy+lead[2]*cy,rate(2));
+        lead[1]+=roof_step;
+        const unsigned state=cpu->gpr[19]&0xff;
+        const int vertical=rate(1);
+        // On the ground the native rate, in time (30 updates a second).
+        const double tau=state==9 || state==10 ? camera_air_tau() : vertical>1 ? -1000.0/30/std::log(1-1.0/vertical) : 0;
+        clear_lens.drop=tau>0 ? std::clamp((clear_lens.drop+lead[1])*std::exp(-std::max(follow_ms,1000.0/60)/tau),-2*up,2*down) : 0;
+        if(std::abs(clear_lens.drop)<0.5) clear_lens.drop=0;
+        clear_lens.shown_drop=camera_soft_lead(clear_lens.drop,down,up);
+        const double behind[3]={clear_lens.side*cy+clear_lens.ahead*sy,clear_lens.shown_drop,clear_lens.ahead*cy-clear_lens.side*sy};
+        for(int i=0;i<3;++i) {delta[i]=anchor[i]-behind[i]-current[i];clear_lens.from[i]=at[i];}
+        clear_lens.following=true;
+    } else {
+        for(int r=0;r<3;++r) {
+            double v=0;for(int k=0;k<3;++k) v+=row[r][k]*(anchor[k]-current[k]);
+            eased[r]=clear_lens_ease((int32_t)std::lround(v),(int16_t)psx_mod_read_half(rates+2*r));
+        }
+        for(int k=0;k<3;++k) for(int r=0;r<3;++r) delta[k]+=row[r][k]*eased[r];
     }
-    for(int k=0;k<3;++k) for(int r=0;r<3;++r) delta[k]+=row[r][k]*eased[r];
     // The lens the lag leaves must be clear as well. Within the probed ring
     // and no farther out than the cleared lens, it already is.
     double placed[3],length=0,off=0;
@@ -241,22 +336,28 @@ static void clear_lens_follow(CPUState* cpu,uint32_t ra,uint32_t sp) {
     if(axis<0 || sp!=orbit_sp-0xb8 || constraint_update!=cameras) return;
     if(clear_lens.solved!=cameras) {
         // A gap (first person, a lost lease, a load) starts from the preferred boom.
-        if(clear_lens.solved+1!=cameras) clear_lens.valid=false;
+        if(clear_lens.solved+1!=cameras) clear_lens.valid=clear_lens.following=clear_lens.roof_known=false;
         clear_lens.solved=cameras;
         const auto t0=std::chrono::steady_clock::now();
         clear_lens.live=clear_lens_solve(cpu,sp);
         const uint64_t ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-t0).count();
         clear_lens.ns+=ns;clear_lens.peak_ns=std::max(clear_lens.peak_ns,ns);
-        if(!clear_lens.live) {++clear_lens.declines;clear_lens.valid=false;}
+        if(!clear_lens.live) {++clear_lens.declines;clear_lens.valid=clear_lens.following=false;}
     }
     if(!clear_lens.live) return;
     cpu->gpr[4]=(uint32_t)clear_lens.view[axis];cpu->gpr[5]=1;
 }
+// D10I: this update's boom turned with the view, so its rotation must be the
+// view's own (0x80028f2c otherwise eases 0.66 of the way each update).
+static bool clear_lens_rigid() {
+    return camera_follow_modern() && clear_lens.live && clear_lens.solved==cameras && fp_blend==0;
+}
 static const char* clear_lens_debug_json() {
-    static char text[416];
-    std::snprintf(text,sizeof text,"{\"enabled\":%s,\"live\":%s,\"lens\":%.1f,\"goal\":%.1f,\"reach\":%.1f,\"floor\":%.0f,\"attached\":%s,\"updates\":%u,\"probes\":%u,\"hits\":%u,\"actors\":%u,\"pulls\":%u,\"holds\":%u,\"declines\":%u,\"reuses\":%u,\"us\":%llu,\"peak_us\":%llu}",
+    static char text[560];
+    std::snprintf(text,sizeof text,"{\"enabled\":%s,\"live\":%s,\"lens\":%.1f,\"goal\":%.1f,\"reach\":%.1f,\"floor\":%.0f,\"attached\":%s,\"updates\":%u,\"probes\":%u,\"hits\":%u,\"actors\":%u,\"pulls\":%u,\"holds\":%u,\"declines\":%u,\"reuses\":%u,\"us\":%llu,\"peak_us\":%llu,\"follow\":%s,\"raise\":%.1f,\"side\":%.1f,\"ahead\":%.1f,\"drop\":%.1f}",
         clear_lens_enabled()?"true":"false",clear_lens.live?"true":"false",clear_lens.lens,clear_lens.goal,clear_lens.reach,clear_lens_floor(),clear_lens_attached()?"true":"false",
         clear_lens.updates,clear_lens.probes,clear_lens.hits,clear_lens.actors,clear_lens.pulls,clear_lens.holds,clear_lens.declines,clear_lens.reuses,
-        (unsigned long long)(clear_lens.ns/1000),(unsigned long long)(clear_lens.peak_ns/1000));
+        (unsigned long long)(clear_lens.ns/1000),(unsigned long long)(clear_lens.peak_ns/1000),
+        clear_lens.following?"true":"false",camera_raise,clear_lens.side,clear_lens.ahead,clear_lens.shown_drop);
     return text;
 }

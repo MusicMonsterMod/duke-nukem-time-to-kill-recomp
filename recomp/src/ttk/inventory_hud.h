@@ -18,6 +18,8 @@ void mission_browse_press(int direction);
 // inventory opens on it with its card, as the gadget switcher does when a
 // pickup selects a gadget (applied at the next mission_update).
 void mission_announce(int item);
+// D22H3B: the level's mission inventory has a slot for this item.
+bool mission_named(unsigned level,int item);
 bool mission_visible();
 void mission_close();
 // D08A18: inventory item (6..16) of the browsed slot while the mission

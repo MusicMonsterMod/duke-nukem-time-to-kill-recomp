@@ -1,3 +1,20 @@
+## 2026-12-23 - D10I and D10I2 camera, D22H3B pickups, D12E3 kicks, D08Q17 jetpack sound (Done, user-accepted)
+
+[D10I](../jobs/controls.md#d10i---modern-third-person-camera): centered view, crosshair
+above Duke, no swing in turns, Duke kept in the picture in falls
+([note 683](683-d10i-third-person-camera.md)).
+[D10I2](../jobs/controls.md#d10i2---third-person-view-cycle): H cycles above, classic,
+left, right.
+[D22H3B](../jobs/campaign-performance.md#d22h3b---the-mission-inventory-replaces-the-pickup-message):
+the mission inventory takes the place of the pickup message for mission items.
+[D12E3](../jobs/first-person.md#d12e3---third-person-kick-redesign): two new
+third-person kicks ([note 680](680-d12e3-two-kicks.md)).
+[D08Q17](../jobs/traversal.md#d08q17---jetpack-silent-while-a-level-flame-jet-burns): the
+jetpack keeps its sound while a level's flame jet burns. User accepted.
+Open: [D12F](../jobs/first-person.md#d12f---first-person-kick-speed-in-third-person)
+waits for the user's choice ([note 681](681-d12f-charge-kick-research.md)). The random
+slowdowns on a newly set up computer come from its own power control (log, 2026-12-23).
+
 ## 2026-12-23 - D08G10 cheat review, pad codes and LEVEL SELECT (Done, user-accepted)
 
 [D08G10](../jobs/traversal.md#d08g10---cheat-review-the-originals-pad-codes-dn-cheats-and-a-cheats-list):

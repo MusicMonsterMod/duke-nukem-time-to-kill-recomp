@@ -131,6 +131,8 @@ static bool spawn_crystal_collect(CPUState* cpu,uint32_t object,const SpawnCryst
     psx_mod_write_half(flag,psx_mod_read_half(flag)|1);           // as 80091FC4 stores a taken crystal
     psx_mod_write_half(0x800dcd90+2*index,c.message);             // pickup message id (80082D20)
     psx_mod_write_word(0x800dcd98+4*index,0x4b0/players);         // its display time (80082DD4)
+    if(mission_pickup_item((1u<<c.item)&~mission_found_mask,psx_mod_read_word(0x800be570),psx_mod_savestate_loads()))
+        mission_message_clear();                                  // D22H3B: the strip shows it instead
     cheat_call(cpu,0x8006bbd8,0x7005);                            // 761's pickup sound
     if(psx_mod_read_byte(object+0x35)==2)                          // still bouncing: as 80082D4C
         cheat_call(cpu,0x8008f104,psx_mod_read_word(object+0x10));

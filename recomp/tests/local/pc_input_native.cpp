@@ -885,7 +885,7 @@ int main() {
     ttk_live_env_set("DNTTK_CONTROL_SCHEME","modern");
     key(SDL_SCANCODE_W,false);key(SDL_SCANCODE_A,false);CHECK(tick().active);
     // D10 camera keys: V counts recenter presses per epoch, H cycles the shoulder
-    // center -> right -> left -> center from the profile's starting side. Neither
+    // above -> classic -> left -> right -> above (D10I2) from the profile's starting side. Neither
     // becomes a guest command; the original camera option ignores both.
     ttk::input_release();SDL_unsetenv_unsafe("DNTTK_INPUT_BINDINGS");SDL_setenv_unsafe("DNTTK_CAMERA_SHOULDER","left",1);
     ttk::input_init(win);focus(true);capture_fixture();
@@ -901,8 +901,9 @@ int main() {
     key(SDL_SCANCODE_PAGEDOWN,true);key(SDL_SCANCODE_PAGEDOWN,true,true);key(SDL_SCANCODE_PAGEDOWN,false);
     key(SDL_SCANCODE_HOME,true);key(SDL_SCANCODE_HOME,false);
     CHECK(tick().look_press_total==2 && tick().command_count==0);
-    key(SDL_SCANCODE_H,true);key(SDL_SCANCODE_H,false);CHECK(tick().shoulder==0);
     key(SDL_SCANCODE_H,true);key(SDL_SCANCODE_H,false);CHECK(tick().shoulder==1);
+    key(SDL_SCANCODE_H,true);key(SDL_SCANCODE_H,false);CHECK(tick().shoulder==0);
+    key(SDL_SCANCODE_H,true);key(SDL_SCANCODE_H,false);CHECK(tick().shoulder==ttk::camera_classic);
     key(SDL_SCANCODE_H,true);key(SDL_SCANCODE_H,false);CHECK(tick().shoulder==-1 && tick().command_count==0);
     ttk::input_release();key(SDL_SCANCODE_V,true);key(SDL_SCANCODE_V,false);key(SDL_SCANCODE_H,true);key(SDL_SCANCODE_H,false);
     capture_fixture();CHECK(tick().recenter_total==0 && tick().shoulder==-1); // uncaptured keys ignored; side kept

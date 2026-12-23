@@ -158,22 +158,46 @@ static void mission_givable_scan() {
 // or a cheat; a new level, a level reset or a savestate load restores flags
 // instead, so a change of level or of the load count only takes a new
 // baseline. Several at once (dnitems) show the last.
+// D22H3B: it takes the place of the game's own pickup message, which is taken
+// back before it is drawn. The dispatcher stores the message's id for Duke at
+// 0x800dcd90 (80082d20) just before the pickup's sound call; 0 draws nothing.
+// An item without a slot in the level's inventory keeps its message.
 static uint32_t mission_found_mask,mission_found_loads;
 static unsigned mission_found_level=~0u;
 static bool mission_pickups_on() {
     const char* v=ttk_live_env("DNTTK_MISSION_PICKUPS");
     return !(v && !std::strcmp(v,"off"));
 }
-static void mission_pickup_announce() {
+static uint32_t mission_found_now() {
     uint32_t mask=0;
     for(unsigned i=6;i<17;++i)if(psx_mod_read_half(player+0x354+4*i)&1)mask|=1u<<i;
+    return mask;
+}
+// The item the strip will open on for these new found bits, or 0.
+static int mission_pickup_item(uint32_t fresh,unsigned level,uint32_t loads) {
+    if(!fresh || level!=mission_found_level || loads!=mission_found_loads || !input_modernized() ||
+       !mission_pickups_on() || !gameplay_context() || !input_snapshot(Context::Gameplay).active)return 0;
+    for(int i=16;i>=6;--i)if((fresh&(1u<<i)) && mission_named(level,i))return i;
+    return 0;
+}
+static unsigned mission_messages_replaced;
+static void mission_message_clear() {
+    const uint32_t message=0x800dcd90+2*(psx_mod_read_byte(player+0x233)&1);
+    if(psx_mod_read_half(message)) {psx_mod_write_half(message,0);++mission_messages_replaced;}
+}
+// The dispatcher's pickup sound (0x8006bbd8 at ra 0x80082d3c; s1 Duke, s0 taken).
+static void mission_pickup_message(CPUState* cpu) {
+    if(cpu->gpr[17]!=player || cpu->gpr[16]!=1 || !player_identity_ready())return;
+    if(mission_pickup_item(mission_found_now()&~mission_found_mask,psx_mod_read_word(0x800be570),psx_mod_savestate_loads()))mission_message_clear();
+}
+static void mission_pickup_announce() {
+    const uint32_t mask=mission_found_now();
     const unsigned level=psx_mod_read_word(0x800be570);
     const uint32_t loads=psx_mod_savestate_loads();
     const uint32_t fresh=mask&~mission_found_mask;
-    const bool same=level==mission_found_level && loads==mission_found_loads;
+    const int item=mission_pickup_item(fresh,level,loads);
     mission_found_mask=mask;mission_found_level=level;mission_found_loads=loads;
-    if(!same || !fresh || !input_modernized() || !mission_pickups_on() || !gameplay_context())return;
-    for(int i=16;i>=6;--i)if(fresh&(1u<<i)){mission_announce(i);break;}
+    if(item)mission_announce(item);
 }
 // Share the original menu's remembered ID. Its list rebuild maps this ID to
 // the cursor at885e0; browsing writes it at893c8. Never rewrite its list/cursor.

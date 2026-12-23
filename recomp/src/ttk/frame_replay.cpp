@@ -296,6 +296,7 @@ struct PartPose {uint32_t rec, gen; int32_t pos[3]; uint16_t ang[3], pad;};
 struct InterpState {
     CameraState camera{};
     bool has_pivot=false; double pivot[3]{};   // orbit pivot (late camera, third person)
+    bool faces=false; double heading=0;        // D10I: Duke's heading, when the view turns him
     int nactors=0;
     ActorState actor[max_actors];
     int nposes=0;
@@ -348,6 +349,7 @@ void capture_state(InterpState& st) {
     // lists (D10H8) alternated between its two positions.
     read_camera(st.camera,composition_camera());
     st.has_pivot=late_pivot(st.pivot);
+    st.faces=late_heading(st.heading);
     st.nactors=0;
     auto add=[&](uint32_t actor){
         for(int i=0;i<st.nactors;++i) if(st.actor[i].actor==actor) return;
@@ -635,14 +637,15 @@ uint64_t captures=0,publishes=0,submits=0,presented=0,reused=0,no_job=0,failures
 struct Params {
     uint32_t magic;
     float alpha;
-    uint32_t flags;          // 1 = camera fields present, 4 = loading image (logo angle), 8 = body camera, 16 = D49 beams follow the view, 32 = D49C beam animation (beam_t), 64 = D49E bolts at the barrel, 256 = D20L vista camera (Duke left out), 512 = D17U2 our loading logo (the game's left out)
+    uint32_t flags;          // 1 = camera fields present, 4 = loading image (logo angle), 8 = body camera, 16 = D49 beams follow the view, 32 = D49C beam animation (beam_t), 64 = D49E bolts at the barrel, 256 = D20L vista camera (Duke left out), 512 = D17U2 our loading logo (the game's left out), 1024 = D10I third-person body camera
     uint32_t nmats;          // matrix patches following the header
     CameraState camera;
     uint32_t render_len;     // draw-time host state after the patches
     uint32_t nxf;            // transform substitutions after the render state
     NearClipFrameState near; // D17A: the live frame's near clip accounting
     int32_t logo;            // D17U: logo angle to show (flag 4)
-    int16_t body_rot[9],body_view[9]; // D14H: Duke's own draw (flag 8)
+    int16_t body_rot[9],body_view[9]; // D14H: Duke's own draw (flags 8, 1024)
+    double body_turn,body_pivot[3];   // D10I: Duke turned by this about the pivot (flag 1024)
     uint64_t serial;         // D17AY: base frame (present trace)
     float beam_t;            // D49C: redraw time in game frames past the drawn frame's list (flag 32)
     uint32_t nposes;         // D17AY: in-between object poses
@@ -1220,8 +1223,32 @@ bool apply_late(const InterpState& a,const InterpState& b,double alpha,Params& p
         for(int r=0;r<3;++r) v[r]=ra[3*r]*d[0]+ra[3*r+1]*d[1]+ra[3*r+2]*d[2];
         for(int i=0;i<3;++i) q[i]=(int32_t)std::lround(pv[i]+rl[i]*v[0]+rl[3+i]*v[1]+rl[6+i]*v[2]);
     };
-    move(c.anchor);
-    if(!eye) {move(c.pos);move(c.view_t);p.flags|=2;}
+    // D10I: the third-person boom turns rigidly with the view, so its lens is
+    // the same view-space offset in both game frames; blend that offset. The
+    // blended world positions cut the corner of a fast turn.
+    const CameraState &ca=a.camera,&cb=b.camera;
+    const bool boom=!eye && late_rigid_boom() && ca.base==c.base && cb.base==c.base;
+    auto swing=[&](int32_t q[3],const int32_t qa[3],const int32_t qb[3]) {
+        double v[3]={};
+        for(int side=0;side<2;++side) {
+            const CameraState& s=side?cb:ca;const int32_t* from=side?qb:qa;const double* about=side?b.pivot:a.pivot;
+            const double w=side?alpha:1-alpha;
+            for(int r=0;r<3;++r) {
+                double n=0,d=0;
+                for(int k=0;k<3;++k) {n+=(double)s.rot[3*r+k]*s.rot[3*r+k];d+=s.rot[3*r+k]*(from[k]-about[k]);}
+                n=std::sqrt(n); if(n<1024) return false;
+                v[r]+=w*d/n;
+            }
+        }
+        for(int i=0;i<3;++i) q[i]=(int32_t)std::lround(pv[i]+rl[i]*v[0]+rl[3+i]*v[1]+rl[6+i]*v[2]);
+        return true;
+    };
+    if(!boom || !swing(c.anchor,ca.anchor,cb.anchor)) move(c.anchor);
+    if(!eye) {
+        if(!boom || !swing(c.pos,ca.pos,cb.pos)) move(c.pos);
+        if(!boom || !swing(c.view_t,ca.view_t,cb.view_t)) move(c.view_t);
+        p.flags|=2;
+    }
     double vs[3];
     for(int r=0;r<3;++r) {double n=0; for(int k=0;k<3;++k) n+=(double)c.view[3*r+k]*c.view[3*r+k]; vs[r]=std::sqrt(n);}
     for(int i=0;i<9;++i) {
@@ -1244,6 +1271,29 @@ bool apply_late(const InterpState& a,const InterpState& b,double alpha,Params& p
             p.body_view[i]=(int16_t)std::lround(std::clamp(rb[i]*vs[i/3],-32768.0,32767.0));
         }
         p.flags|=8;
+    }
+    // D10I: the same in third person. Duke's skeleton stands at the blended
+    // game heading; seen by a camera turned back about his pivot, he is drawn
+    // at the late view's. A frame where the view does not own his heading
+    // (climbs, scripted moves) blends the turn out.
+    if(!eye && body && late_fp_blend()==0 && (a.faces || b.faces)) {
+        constexpr double pi=3.14159265358979;
+        auto wrap=[](double v) {return std::remainder(v,2*pi);};
+        const double heading=a.faces && b.faces ? a.heading+wrap(b.heading-a.heading)*alpha : a.faces ? a.heading : b.heading;
+        const double weight=a.faces && b.faces ? 1.0 : std::clamp(a.faces ? 1-alpha : alpha,0.0,1.0);
+        const double turn=wrap(ly-heading)*weight;
+        if(std::abs(turn)>1e-4 && std::abs(turn)<100*pi/180) {
+            const double s=std::sin(turn),k=std::cos(turn);
+            for(int r=0;r<3;++r) {
+                const double x=rl[3*r],z=rl[3*r+2],rb[3]={x*k-z*s,rl[3*r+1],x*s+z*k};
+                for(int i=0;i<3;++i) {
+                    p.body_rot[3*r+i]=(int16_t)std::lround(rb[i]*4096);
+                    p.body_view[3*r+i]=(int16_t)std::lround(std::clamp(rb[i]*vs[r],-32768.0,32767.0));
+                }
+            }
+            p.body_turn=turn;for(int i=0;i<3;++i) p.body_pivot[i]=pv[i];
+            p.flags|=1024;
+        }
     }
     return true;
 }
@@ -1293,7 +1343,7 @@ bool apply_vista(Params& p) {
         c.anchor[i]=(int32_t)std::lround(v.eye[i]+fwd[i]*c.distance*0.5);   // as the game's own camera
     }
     c.room=(uint32_t)v.room;
-    p.flags=(p.flags&~(2u|8u|16u))|1u|256u;
+    p.flags=(p.flags&~(2u|8u|16u|1024u))|1u|256u;
     vista_job_count.fetch_add(1,std::memory_order_relaxed);
     return true;
 }
@@ -1796,7 +1846,7 @@ void capture(CPUState* cpu,int kind) {
         }
         captured_menu=f->menu;
     }
-    if(f->loading) {f->state.nactors=0;f->state.has_pivot=false;read_camera(f->state.camera);}
+    if(f->loading) {f->state.nactors=0;f->state.has_pivot=f->state.faces=false;read_camera(f->state.camera);}
     else capture_state(f->state);
     static const bool pose_trace=std::getenv("DNTTK_POSE_TRACE")!=nullptr;
     if(pose_trace) std::fprintf(stderr,
@@ -1819,7 +1869,10 @@ void capture(CPUState* cpu,int kind) {
 // Worker process: draw a published frame (memory and CPU already loaded).
 const uint8_t* sub_table=nullptr; uint32_t sub_n=0, sub_cursor=0;
 // D14H: the late and body cameras for this redraw (replay_body_camera).
-struct BodyCamera {bool valid=false,body=false; int16_t rot[2][9],view[2][9];} body_camera;
+// third (D10I): his turn about the pivot, and the eye and view translation the
+// other draws use, kept while his own are in the camera.
+struct BodyCamera {bool valid=false,body=false; int16_t rot[2][9],view[2][9];
+    bool third=false; double turn=0,pivot[3]{}; int32_t eye[2][3]{};} body_camera;
 // D17AY: this redraw's in-between object poses and its place in the timeline.
 struct DrawPoses {bool valid=false,tick=false; uint64_t serial=0; float alpha=0; uint32_t n=0; ObjectPose pose[max_poses];} draw_poses;
 // D44A: the earthquake (earthquake.inc) in the camera of the image being
@@ -1874,6 +1927,10 @@ void quake_begin(bool live) {
     if(body_camera.valid) {
         std::memcpy(body_camera.rot[0],quake_cam.cam[0].rot,sizeof body_camera.rot[0]);
         std::memcpy(body_camera.view[0],quake_cam.cam[0].view,sizeof body_camera.view[0]);
+        if(body_camera.third && yaw!=0) {   // in third person Duke shakes with the world
+            const double c=std::cos(yaw),s=std::sin(yaw);
+            for(int r=0;r<3;++r) {quake_turn(body_camera.rot[1]+3*r,c,s);quake_turn(body_camera.view[1]+3*r,c,s);}
+        }
     }
     quake_cam.valid=true; quake_cam.eye=eye; quake_cam.live=live;
     ++(live ? quake_live : quake_redraws);
@@ -2206,7 +2263,7 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
     const uint32_t cb=p.camera.base;
     if((p.flags&1) && !known_camera(cb)) p.flags&=~1u;
     const bool own=cb==camera_base;
-    if(!own) p.flags&=~(2u|8u|16u);
+    if(!own) p.flags&=~(2u|8u|16u|1024u);
     if(p.flags&1) {
         if(cam_mask&1) for(int i=0;i<9;++i) psx_mod_write_half(cb+2*i,(uint16_t)p.camera.rot[i]);
         if(cam_mask&2) {
@@ -2227,6 +2284,12 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
             if(desc>=0x80010000u && desc<0x80200000u) psx_mod_write_byte(desc,0);
         }
         body_camera={}; beam_follow_job=false;
+        if((p.flags&1024) && (cam_mask&5)==5) {
+            body_camera.valid=body_camera.third=true;body_camera.turn=p.body_turn;
+            for(int i=0;i<3;++i) body_camera.pivot[i]=p.body_pivot[i];
+            std::memcpy(body_camera.rot[0],p.camera.rot,sizeof p.body_rot);std::memcpy(body_camera.view[0],p.camera.view,sizeof p.body_view);
+            std::memcpy(body_camera.rot[1],p.body_rot,sizeof p.body_rot);std::memcpy(body_camera.view[1],p.body_view,sizeof p.body_view);
+        }
         if((p.flags&8) && (cam_mask&5)==5) {
             body_camera.valid=true;
             std::memcpy(body_camera.rot[0],p.camera.rot,sizeof p.body_rot);std::memcpy(body_camera.view[0],p.camera.view,sizeof p.body_view);
@@ -3517,12 +3580,34 @@ void replay_quake_camera(bool duke) {
 }
 void replay_quake_restore() {if(!psx_mod_replay_active()) quake_end();}
 void replay_beam_roots() {beam_roots_at_barrel();}
-void replay_body_camera(bool duke) {
+static void body_camera_switch(bool duke) {
     if(!body_camera.valid || body_camera.body==duke) return;
     body_camera.body=duke;
+    if(body_camera.third) {
+        const double s=std::sin(body_camera.turn),c=std::cos(body_camera.turn);
+        for(int n=0;n<2;++n) {
+            const uint32_t at=camera_base+(n?0x34u:0x14u);int32_t* kept=body_camera.eye[n];
+            if(!duke) {for(int i=0;i<3;++i) psx_mod_write_word(at+4*i,(uint32_t)kept[i]);continue;}
+            for(int i=0;i<3;++i) kept[i]=(int32_t)psx_mod_read_word(at+4*i);
+            const double x=kept[0]-body_camera.pivot[0],z=kept[2]-body_camera.pivot[2];
+            psx_mod_write_word(at,(uint32_t)(int32_t)std::lround(body_camera.pivot[0]+x*c-z*s));
+            psx_mod_write_word(at+8,(uint32_t)(int32_t)std::lround(body_camera.pivot[2]+z*c+x*s));
+        }
+    }
     for(int i=0;i<9;++i) {
         psx_mod_write_half(camera_base+2*i,(uint16_t)body_camera.rot[duke][i]);
         psx_mod_write_half(camera_base+0x20+2*i,(uint16_t)body_camera.view[duke][i]);
+    }
+}
+void replay_body_camera(bool own) {
+    body_camera_switch(own);
+    // D10I: Duke's place in the picture, and a point ahead of him (his facing).
+    if(own && present_trace_enabled() && draw_poses.valid) {
+        double pos[3],yaw=0;draw_object_pose(duke,pos,&yaw);
+        present_trace("duke_root",pos);
+        const double a=yaw*2*3.14159265358979/4096;
+        const double ahead[3]={pos[0]+256*std::sin(a),pos[1],pos[2]+256*std::cos(a)};
+        present_trace("duke_ahead",ahead);
     }
 }
 
@@ -3598,7 +3683,7 @@ void present_trace_value(const char* name,double value) {
 // camera's rotation, so a contact fixed to the world (the push grip) can be
 // placed in the body view where the late camera sees the object.
 bool replay_late_rotation(int16_t rot[9]) {
-    if(!body_camera.valid || !body_camera.body) return false;
+    if(!body_camera.valid || !body_camera.body || body_camera.third) return false;
     std::memcpy(rot,body_camera.rot[0],sizeof body_camera.rot[0]);
     return true;
 }

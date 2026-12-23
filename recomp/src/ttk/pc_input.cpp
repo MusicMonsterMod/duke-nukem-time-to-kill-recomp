@@ -218,8 +218,9 @@ static void camera_action(int action) {
         std::fprintf(stderr,"[TTK input] %s\n",text);
         return;
     }
-    shoulder=shoulder==0?1:shoulder==1?-1:0;
-    const char* text=shoulder>0?"CAMERA: RIGHT SHOULDER":shoulder<0?"CAMERA: LEFT SHOULDER":"CAMERA: CENTERED";
+    // D10I2: above, classic, left, right.
+    shoulder=shoulder==0?camera_classic:shoulder==camera_classic?-1:shoulder<0?1:0;
+    const char* text=shoulder==0?"CAMERA: ABOVE":shoulder==camera_classic?"CAMERA: CLASSIC":shoulder<0?"CAMERA: LEFT SHOULDER":"CAMERA: RIGHT SHOULDER";
     host_osd_push_centered(text,1500);
     std::fprintf(stderr,"[TTK input] %s\n",text);
 }
@@ -562,8 +563,7 @@ void input_init(SDL_Window* w) {
     capture_offer=false;
     const char* mode = std::getenv("DNTTK_INPUT_MODE");
     modern = mode && std::strcmp(mode, "modernized") == 0;
-    const char* side = std::getenv("DNTTK_CAMERA_SHOULDER");
-    shoulder = side && !std::strcmp(side,"right") ? 1 : side && !std::strcmp(side,"left") ? -1 : 0;
+    shoulder = input_shoulder_value(std::getenv("DNTTK_CAMERA_SHOULDER"));
     const char* view = std::getenv("DNTTK_CAMERA_VIEW");
     first_person = view && !std::strcmp(view,"first");
     focused = w && (SDL_GetWindowFlags(w) & SDL_WINDOW_INPUT_FOCUS);
@@ -669,7 +669,12 @@ int input_no_key() {return no_key;}
 bool input_first_person() {return first_person;}
 int input_shoulder() {return shoulder;}
 void input_set_view(bool first) {first_person=first;}
-void input_set_shoulder(int side) {shoulder=side>0?1:side<0?-1:0;}
+void input_set_shoulder(int side) {shoulder=side==camera_classic?camera_classic:side>0?1:side<0?-1:0;}
+int input_shoulder_value(const char* name) {
+    if(!name) return 0;
+    return !std::strcmp(name,"right") ? 1 : !std::strcmp(name,"left") ? -1 : !std::strcmp(name,"classic") ? camera_classic : 0;
+}
+const char* input_shoulder_name(int side) {return side==camera_classic ? "classic" : side>0 ? "right" : side<0 ? "left" : "center";}
 const char* input_binding_name(Action action) {
     if(action<0 || action>=action_count)return "";
     const int code=binds[action];
@@ -1582,7 +1587,7 @@ void input_frame() {
     }
     // Diagnostics only (DNTTK_TEST_INPUT=<file>): a script steers the
     // offscreen game. The file is re-read every input frame: held key names
-    // (w a s d shift ctrl space e q up down enter left right x z c esc v backspace
+    // (w a s d shift ctrl space e q up down enter left right x z c esc v p h backspace
     // pgup pgdn home end delete; D26J: grave opens/closes the console, 1;
     // D39E: 0, the Freezer's key; D10H1: 2-9, the other weapon keys),
     // mouse1 (held left button, D08K6),
@@ -1606,7 +1611,7 @@ void input_frame() {
             {"space",SDL_SCANCODE_SPACE},{"e",SDL_SCANCODE_E},{"q",SDL_SCANCODE_Q},
             {"up",SDL_SCANCODE_UP},{"down",SDL_SCANCODE_DOWN},{"enter",SDL_SCANCODE_RETURN},
             {"left",SDL_SCANCODE_LEFT},{"right",SDL_SCANCODE_RIGHT},{"x",SDL_SCANCODE_X},{"z",SDL_SCANCODE_Z},
-            {"c",SDL_SCANCODE_C},{"esc",SDL_SCANCODE_ESCAPE},{"v",SDL_SCANCODE_V},{"p",SDL_SCANCODE_P},{"backspace",SDL_SCANCODE_BACKSPACE},{"scroll",SDL_SCANCODE_SCROLLLOCK},
+            {"c",SDL_SCANCODE_C},{"esc",SDL_SCANCODE_ESCAPE},{"v",SDL_SCANCODE_V},{"p",SDL_SCANCODE_P},{"h",SDL_SCANCODE_H},{"backspace",SDL_SCANCODE_BACKSPACE},{"scroll",SDL_SCANCODE_SCROLLLOCK},
             {"pgup",SDL_SCANCODE_PAGEUP},{"pgdn",SDL_SCANCODE_PAGEDOWN},{"home",SDL_SCANCODE_HOME},{"end",SDL_SCANCODE_END},{"delete",SDL_SCANCODE_DELETE},
             {"grave",SDL_SCANCODE_GRAVE},{"1",SDL_SCANCODE_1},{"0",SDL_SCANCODE_0},
             {"2",SDL_SCANCODE_2},{"3",SDL_SCANCODE_3},{"4",SDL_SCANCODE_4},{"5",SDL_SCANCODE_5},{"6",SDL_SCANCODE_6},

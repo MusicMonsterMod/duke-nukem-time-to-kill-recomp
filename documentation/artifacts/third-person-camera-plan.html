@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Duke's third-person camera</title>
+<meta name="claude:search" content="An interactive study of a third-person game camera. A block-built room is seen through today's camera and a proposed one, side by side, with a standing aim, a fast turn, a jump and a long fall to play, scrub and tune with sliders. Below are the three causes, delay figures, how other games do it and a plan to copy. Yellow stage, condensed poster lettering. Also: over the shoulder camera, camera lag, fall camera.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171614);--ink:light-dark(#191714,#f3efe6);--soft:light-dark(#5b554b,#b9b1a2);--line:light-dark(#d9d4c9,#3b3832);--red:light-dark(#c01522,#ff6a5e);--blue:light-dark(#2c5aa0,#7fa8e8);--y:#f4bd14;--k:#191714}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:14px}h3{font-size:27px;margin-bottom:8px}
+p{margin:0 0 12px;max-width:68ch}a{color:inherit;text-underline-offset:3px}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px);border-top:2px solid var(--line)}.in{max-width:1240px;margin:auto}
+#stage{background:var(--y);color:var(--k);padding-block:24px 26px;border:0}
+#stage>.in>p{margin:8px 0 14px;font-size:18px}
+#view{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+#try{overflow:hidden;cursor:crosshair;touch-action:none;max-width:1120px;background:#23272e}#try canvas{position:absolute;inset:0;width:100%;height:100%}#try:focus-visible{outline:3px solid #c01522;outline-offset:2px}
+#view canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.v{position:relative}.pic{aspect-ratio:16/9;position:relative}
+.v h2{font-size:24px;margin:0 0 4px}
+.x{position:absolute;z-index:2;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}
+.x:before,.x:after{content:"";position:absolute;background:#7dff5a;box-shadow:0 0 0 1px #000}
+.x:before{left:12px;top:0;width:2px;height:26px}.x:after{top:12px;left:0;height:2px;width:26px}
+.gone{position:absolute;z-index:2;left:0;right:0;bottom:8px;text-align:center}
+.gone span{background:#191714;color:#fff;font-weight:600;padding:3px 10px}
+.say{margin:6px 0 0;font-size:16px;min-height:3.1em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 14px;border:2px solid currentColor;background:transparent;color:inherit;border-radius:4px;cursor:pointer}
+#stage button[aria-pressed=true]{background:var(--k);color:var(--y);border-color:var(--k)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #c01522;outline-offset:2px}
+input[type=range]{accent-color:var(--k);height:36px;width:100%;margin:0}
+.time{display:flex;gap:10px;align-items:center;flex:1 1 260px;font-variant-numeric:tabular-nums}.time span{flex:0 0 4.2em}
+.sl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 22px;margin-top:6px}
+.sl label{font-size:16px;line-height:1.3}.sl b{display:block;font-variant-numeric:tabular-nums}
+.lab{font-weight:600;margin-right:4px}
+#sub{margin:22px 0 0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 48px}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 40px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-top:1px solid var(--line)}thead th{border:0;color:var(--soft)}
+.scroll{overflow-x:auto}
+#plot{position:relative}#plot svg{display:block;width:100%;height:auto}#plot text{font:15px Barlow,Arial,sans-serif;fill:var(--ink)}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:15px;line-height:1.35;padding:6px 10px;display:none;white-space:nowrap}
+dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}dl div{border-top:1px solid var(--line);padding-block:14px}
+dt{font:700 22px "Barlow Condensed",sans-serif}dd{margin:0;max-width:62ch}
+ol,ul{padding-left:1.2em;margin:0 0 12px;max-width:72ch}li{margin-bottom:8px}
+.pick{background:light-dark(#fbe9b0,#3a2f0c)}.q{margin:0 0 16px}.q .row{margin-top:6px}
+.pick button[aria-pressed=true]{background:var(--ink);color:light-dark(#fbe9b0,#3a2f0c);border-color:var(--ink)}
+#out{display:block;margin:12px 0;user-select:all}
+small{font-size:15px;color:var(--soft)}
+@media(max-width:900px){.sl{grid-template-columns:repeat(2,minmax(0,1fr))}.why{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){#view,.two,dl{grid-template-columns:minmax(0,1fr)}.say{min-height:0}th,td{padding-right:10px}}
+</style></head><body>
+<section class="band" id="stage"><div class="in">
+<h1>Keep Duke centered, with the crosshair above his head</h1>
+<p>Click the picture, then look with the mouse. WASD runs, Space jumps, click shoots, Esc lets go. If the mouse isn't captured, drag to look.</p>
+<div class="pic" id="try" tabindex="0" role="application" aria-label="Playable camera demo"><canvas id="tc"></canvas><i class="x"></i></div>
+<div class="row" id="heights"></div>
+<label class="time" style="margin-top:8px"><span style="flex-basis:9em" id="hn"></span><input id="hs" type="range" min="0" max="400" step="8" aria-label="Crosshair height"></label>
+<p id="hf" style="margin:4px 0 30px;font-size:16px"></p>
+<h2>Now and proposed, side by side</h2>
+<p>Left is the camera you have now. Right is the one I'd build. Both run the game's own camera math in a test room. Pick a scene, slow it down, and move the sliders.</p>
+<div class="row" id="scenes" style="margin-top:0"></div>
+<div id="view"><canvas id="c"></canvas>
+<div class="v"><h2>Now</h2><div class="pic" id="pa"><i class="x"></i><div class="gone" id="ga" hidden><span>Duke is off the screen</span></div></div><p class="say" id="sa"></p></div>
+<div class="v"><h2>Proposed</h2><div class="pic" id="pb"><i class="x"></i><div class="gone" id="gb" hidden><span>Duke is off the screen</span></div></div><p class="say" id="sb"></p></div></div>
+<div class="row"><button id="play" aria-pressed="false">Play</button><span id="speeds" class="row" style="margin:0"></span>
+<label class="time"><span id="ms"></span><input id="t" type="range" min="0" max="1000" value="0" aria-label="Time in the scene"></label></div>
+<div id="sub"><h3>Tune the proposed camera</h3>
+<div class="row" id="presets" style="margin-top:0"></div>
+<div class="sl" id="sliders"></div>
+<div class="row"><button id="turnfix" aria-pressed="true">Camera and body turn with the mouse</button></div></div>
+</div></section>
+
+<section class="band" style="border:0"><div class="in"><h2>What causes the three things you noticed</h2>
+<div class="why">
+<div><h3>Crosshair on his head</h3><p>The camera always looks straight through a point on Duke's neck, 256 units above his hips. The crosshair is the center of the picture, so it sits on him at every angle.</p><p>Raising that point puts the crosshair above him and keeps him in the middle.</p></div>
+<div><h3>Turning feels late</h3><p>The picture itself turns as fast as in first person. Duke doesn't. The camera slides back behind him over the next few game updates, and his body is drawn about 90 ms behind your view.</p><p>First person already has a fix for the body. Third person never got it.</p></div>
+<div><h3>He falls out of the picture</h3><p>In the air the camera closes only a twelfth of the height gap per update. The original got away with it by tilting down to watch Duke. Modern mouse look took over the tilt, and the slow follow stayed.</p><p>His feet leave the picture after 0.4 seconds. All of him is gone after 1.1.</p></div>
+</div></div></section>
+
+<section class="band"><div class="in two">
+<div><h2>How far Duke drops in the picture</h2>
+<p>A 5,900 unit fall, about seven times Duke's height. It is the longest drop that doesn't hurt him. Below the bottom edge, even the top of his head is out of view.</p>
+<p>The blue line follows the sliders above.</p></div>
+<div id="plot"><svg viewBox="0 0 600 330" role="img" aria-label="Height of Duke's head on screen during a long fall, now and proposed"></svg><div id="tip"></div></div>
+</div></section>
+
+<section class="band"><div class="in"><h2>Where the delay really is</h2>
+<div class="scroll"><table><thead><tr><th>After you move the mouse</th><th>First person</th><th>Third person now</th><th>Proposed</th></tr></thead><tbody>
+<tr><th>The picture turns</th><td>64 to 74 ms at 120 Hz</td><td>Same path, same delay</td><td>Same</td></tr>
+<tr><th>The camera is back behind Duke</th><td>Nothing to move</td><td>130 to 180 ms after you stop turning</td><td>At once</td></tr>
+<tr><th>Duke's body faces your view</th><td>Drawn with the view</td><td>About 97 ms behind at 60 Hz, 91 at 120, 89 at 180</td><td>Drawn with the view</td></tr>
+<tr><th>A new bullet hole or flash appears</th><td>About 17 to 23 ms after the game makes it</td><td>About 57 to 77 ms</td><td>Close to first person, as a later step</td></tr>
+</tbody></table></div>
+<p style="margin-top:14px"><small>The first row was measured earlier on the field laptop, and the last row in earlier lab runs. The middle rows are calculated from the code. The picture delay at 180 Hz has not been measured from mouse to screen.</small></p>
+</div></section>
+
+<section class="band"><div class="in"><h2>What a higher crosshair costs</h2><div class="two">
+<div><p>Shots still go to the crosshair, but they leave from the gun, and the gun is now further below the line you look along. Up close, the shot crosses the picture at a steeper angle.</p>
+<p>His feet also sit near the bottom edge, so much more height starts to cut them off.</p>
+<ul><li>Over low cover you can see a target your gun can't reach yet.</li><li>Under low ceilings the camera has less room, so the height must shrink there.</li><li>H can still move to either shoulder.</li><li>Climbing keeps its centered view. Swimming, crouching and security cameras keep their framing.</li></ul></div>
+<div class="scroll"><table><thead><tr><th>Shot angle away from your view</th><th>Now, centered</th><th>Raised 200</th><th>H today, 640 right</th></tr></thead><tbody>
+<tr><th>Target 1,000 units past the gun</th><td>18°</td><td>27°</td><td>32°</td></tr><tr><th>2,000 units</th><td>9°</td><td>14°</td><td>17°</td></tr><tr><th>6,000 units</th><td>3°</td><td>5°</td><td>6°</td></tr></tbody></table>
+<p style="margin-top:12px"><small>Calculated with the gun 300 units below and 100 beside the view line, from the earlier aim work. Within 512 units the point-blank rule takes over: it caps the angle at 35° for walls and leaves shots at enemies exact.</small></p></div>
+</div></div></section>
+
+<section class="band"><div class="in"><h2>How other games do it</h2><dl id="games"></dl>
+<p style="margin-top:18px">I found no published camera speeds or fall limits for the big third-person shooters. The engine manuals and developer articles agree on the idea: smooth the follow, but cap how far the character can get away. The exact numbers here are mine, fitted to Duke's fall speed.</p></div></section>
+
+<section class="band"><div class="in"><h2>The plan</h2>
+<ol><li><b>Keep Duke in the picture.</b> A faster follow in the air, with a firm cap on how far he can drop or rise. It covers falls, jumps and the jetpack. No new setting.</li>
+<li><b>Turn as one piece.</b> The camera swings with the mouse, and his body is drawn facing your view. No new setting, and shots don't change.</li>
+<li><b>Crosshair above Duke.</b> Centered by default, with a Camera Height slider on our own options page. The shoulder views stay on H.</li>
+<li><b>Fresher hits and flashes.</b> Try first person's newer drawing in third person, and keep it only if movement stays smooth.</li></ol>
+<p>Each stage can be played and judged alone. Vanilla, the Original camera choice and first person don't change.</p></div></section>
+
+<section class="band pick"><div class="in"><h2>What I need from you</h2>
+<div id="qs"></div>
+<div class="row"><button id="copy">Copy my answers</button><span id="said" role="status"></span></div><output id="out"></output>
+<small>I left out tilting the camera down in a fall because it would move your aim, a zoom while firing because the earlier aim study ruled it out and you agreed, and a blocked-shot marker because that job was canceled. The test room has no camera collision. Duke is a stand-in figure I built, not his game model.</small>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),RAD=Math.PI/180,UP=1/30;
+$('games').innerHTML=[
+['Unreal Engine','Its standard camera arm has follow lag, plus a separate "max distance the camera target may lag". Turn lag is its own switch.','https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/SpringArmComponent','Epic documentation'],
+['Unity Cinemachine','The third-person rig has a shoulder offset, an arm height and a left-to-right camera side. Its framing tool has hard limits the target may not leave.','https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachineThirdPersonFollow.html','Unity manual'],
+['Warframe','H switches the camera side, the same key as here. A camera position setting adds Side Offset and Far Offset.','https://wiki.warframe.com/w/Options','Warframe wiki'],
+['OpenMW','A shoulder view with its own side and height numbers. It can switch shoulders by itself near an obstacle.','https://openmw.readthedocs.io/en/openmw-0.47.0_a/reference/modding/settings/camera.html','OpenMW documentation'],
+['ARC Raiders','A key swaps shoulders, so you can look around cover from the open side.','https://allthings.how/arc-raiders-shoulder-swap-keyboard-and-controller-controls','AllThings.How guide'],
+['2D platformers','One developer uses "panic lines": when a falling player crosses one, the camera hurries to catch up.','https://gamedeveloper.com/design/camera-logic-in-a-2d-platformer','Game Developer']
+].map(g=>`<div><dt>${g[0]}</dt><dd>${g[1]} <a href="${g[2]}">${g[3]}</a></dd></div>`).join('');
+
+/* ---------- the camera, in game units: x right, y down, z ahead; 30 updates a second ---------- */
+const H=386,HALF=193,PITCH=2.44*RAD,LOOK=.013,WORLD=.069,G=46,VT=33678;   // WORLD: third person is drawn 69 ms back
+const S={shoulder:0,raise:200,dist:3003,tau:116,limit:4,turn:true};
+const FALL=5900;
+const SC={
+ aim:{n:'Stand and aim',len:4,yaw:t=>8*Math.sin(t*Math.PI/2)*RAD,at:1},
+ turn:{n:'Fast turn',len:2.2,yaw:t=>{const a=Math.min(1,Math.max(0,(t-.3)/.25)),b=Math.min(1,Math.max(0,(t-1.3)/.25));return 90*(a-b)*RAD},at:.55},
+ jump:{n:'Jump',len:1.7,yaw:()=>0,v0:-7360,start:.2,at:.6},
+ fall:{n:'Long fall',len:2.7,yaw:()=>0,start:.3,drop:FALL,at:1.5}};
+const ease=(d,r)=>{d=Math.round(d);if(Math.abs(d)<r)return d;if(d===r)return 1;return Math.floor(Math.trunc(d*4096/r)/4096)};   // 0x8002a038
+const rot=(a,p)=>{const s=Math.sin(a),c=Math.cos(a),q=Math.sin(p),k=Math.cos(p);return[[c,0,-s],[-s*q,k,-c*q],[s*k,q,c*k]]};
+const mul=(m,v)=>m.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]),inv=(m,v)=>[0,1,2].map(i=>m[0][i]*v[0]+m[1][i]*v[1]+m[2][i]*v[2]);
+function sim(sc,now,o){          // one record per game update
+ const R=now?3003:o.dist,raise=now?0:o.raise,side=now?0:o.shoulder,D=R+HALF,L=o.limit/100*D,U=3*L,keep=Math.exp(-UP*1000/o.tau);
+ let y=0,vy=0,air=false,done=false,raw=0,pl=null,psi=sc.yaw(0),yp=psi,out=[];
+ const tgt=()=>[0,y-256-raise,0];
+ let m=rot(psi,PITCH),a=tgt().map((q,i)=>q-m[2][i]*R);
+ for(let k=0;k<=Math.ceil(sc.len/UP)+4;k++){
+  const t=k*UP,th=sc.yaw(t),y0=y;
+  if(sc.start&&!done&&t>sc.start+1e-6){if(!air){air=true;vy=sc.v0||0}
+   y+=(vy*10+G*50)/1024;vy=Math.min(vy+G*10,VT);const floor=sc.drop||0;if(vy>0&&y>=floor){y=floor;air=false;done=true}}
+  const T=tgt();m=rot(th,PITCH);let off;
+  if(now){
+   const e=mul(m,T.map((q,i)=>q-m[2][i]*R-a[i])),r=air?[2,12,4]:[2,5,4],d=inv(m,e.map((q,i)=>ease(q,r[i])));
+   a=a.map((q,i)=>q+d[i]);psi+=2700/4096*(th-psi);
+   off=mul(rot(psi,PITCH),a.map((q,i)=>q-m[2][i]*HALF-T[i]));
+  }else{
+   raw=Math.max(-2*U,Math.min(2*L,(raw+y-y0)*keep));
+   const lag=raw>0?L*(1-Math.exp(-raw/L)):-U*(1-Math.exp(raw/U));
+   off=[side,0,-D];const v=mul(m,[0,-lag,0]);off=off.map((q,i)=>q+v[i]);
+   if(!o.turn){          // the old sideways and depth easing, without the vertical part
+    const f=rot(th,0),g=[side*f[0][0]-R*f[2][0],side*f[0][2]-R*f[2][2]];if(!pl)pl=g;
+    const e0=g[0]-pl[0],e1=g[1]-pl[1],r=(e0*f[0][0]+e1*f[0][2])/2,z=(e0*f[2][0]+e1*f[2][2])/4;
+    pl=[pl[0]+r*f[0][0]+z*f[2][0],pl[1]+r*f[0][2]+z*f[2][2]];psi+=2700/4096*(th-psi);
+    const q=rot(psi,0),lx=pl[0]-f[2][0]*HALF,lz=pl[1]-f[2][2]*HALF;
+    off=[lx*q[0][0]+lz*q[0][2],off[1],off[2]+D+lx*q[2][0]+lz*q[2][2]]}
+  }
+  out.push({y,T,off,head:yp,air});yp=th;
+ }
+ return out}
+const mix=(a,b,u)=>a+(b-a)*u;
+function shown(sc,rec,t,now,o){   // what a present at time t shows
+ const w=Math.max(0,(t-WORLD)/UP),i=Math.min(rec.length-2,Math.floor(w)),u=Math.min(1,w-i),a=rec[i],b=rec[i+1];
+ const yaw=sc.yaw(Math.max(0,t-LOOK)),m=rot(yaw,PITCH),off=a.off.map((q,k)=>mix(q,b.off[k],u)),T=a.T.map((q,k)=>mix(q,b.T[k],u)),d=inv(m,off);
+ return{yaw,m,eye:T.map((q,k)=>q+d[k]),y:mix(a.y,b.y,u),body:!now&&o.turn?yaw:mix(a.head,b.head,u),air:b.air}}
+const onScreen=(s,h,x=0)=>{const v=mul(s.m,[x-s.eye[0],s.y-h-s.eye[1],-s.eye[2]]);return[H*v[0]/v[2]/213.33,H*v[1]/v[2]/120]};   // -1..1 across, -1..1 down; h above the hips
+let cur='aim',ra,rb,time=1,play=false,speed=1,dirty=true;
+const resim=()=>{ra=sim(SC[cur],true,S);rb=sim(SC[cur],false,S);dirty=true;plot()};
+const press=(box,v)=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(v)));
+
+/* ---------- controls ---------- */
+$('scenes').innerHTML=Object.keys(SC).map(k=>`<button data-v="${k}">${SC[k].n}</button>`).join('');
+$('speeds').innerHTML=[[1,'Full speed'],[.25,'1/4 speed']].map(s=>`<button data-v="${s[0]}">${s[1]}</button>`).join('');
+const PS={rec:['Above his head',{shoulder:0,raise:200,dist:3003,tau:116,limit:4,turn:true}],still:['Fixes only, centered',{shoulder:0,raise:0,dist:3003,tau:116,limit:4,turn:true}],right:['Right shoulder',{shoulder:360,raise:64,dist:3003,tau:116,limit:4,turn:true}],wide:['As wide as H today',{shoulder:640,raise:0,dist:3003,tau:116,limit:4,turn:true}],left:['Left shoulder',{shoulder:-360,raise:64,dist:3003,tau:116,limit:4,turn:true}]};
+$('presets').innerHTML=Object.keys(PS).map(k=>`<button data-v="${k}">${PS[k][0]}</button>`).join('');
+const SL=[['shoulder','Shoulder offset',-640,640,20,v=>v?Math.abs(v)+(v>0?' right':' left'):'Centered'],['raise','Crosshair raised',0,400,8,v=>v+' units'],['dist','Distance',1536,4608,1,v=>v===3003?'3003, as now':v],['tau','Follow time in the air',40,400,4,v=>v+' ms'],['limit','Most he can drop',1,20,1,v=>v+'% of distance']];
+$('sliders').innerHTML=SL.map(s=>`<label>${s[1]}<b id="n-${s[0]}"></b><input type="range" id="s-${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}"></label>`).join('');
+const HT=[[0,'Now'],[120,'Just clear, 120'],[200,'Above, 200'],[280,'High, 280']];
+$('heights').innerHTML=HT.map(h=>`<button data-v="${h[0]}">${h[1]}</button>`).join('');
+$('heights').onclick=e=>{const b=e.target.closest('button');if(b){S.shoulder=0;S.raise=+b.dataset.v;sync()}};
+$('hs').oninput=e=>{S.raise=+e.target.value;sync()};
+const hts=()=>{press($('heights'),S.shoulder?-1:S.raise);$('hs').value=S.raise;$('hn').textContent='Raised '+S.raise+' units';
+ const f=onScreen(shown(SC.aim,sim(SC.aim,false,S),0,false,S),-512)[1];
+ $('hf').textContent=f>1?'Looking level, his feet are cut off at this height.':`Looking level, his feet are ${Math.round(50+50*f)}% of the way down the picture.`};
+const sync=()=>{SL.forEach(s=>{$('s-'+s[0]).value=S[s[0]];$('n-'+s[0]).textContent=s[5](S[s[0]])});$('turnfix').setAttribute('aria-pressed',S.turn);
+ press($('presets'),Object.keys(PS).find(k=>Object.keys(PS[k][1]).every(q=>PS[k][1][q]===S[q])));resim();say();ans();hts()};
+SL.forEach(s=>$('s-'+s[0]).oninput=e=>{S[s[0]]=+e.target.value;if(s[0]==='dist'&&Math.abs(S.dist-3003)<50)S.dist=3003;sync()});
+$('presets').onclick=e=>{const b=e.target.closest('button');if(b){Object.assign(S,PS[b.dataset.v][1]);sync()}};
+$('turnfix').onclick=()=>{S.turn=!S.turn;sync()};
+const setPlay=p=>{play=p;$('play').textContent=p?'Pause':'Play';$('play').setAttribute('aria-pressed',p);dirty=true};
+const scene=(k,at)=>{cur=k;time=at??0;press($('scenes'),k);resim();say()};
+$('scenes').onclick=e=>{const b=e.target.closest('button');if(b){scene(b.dataset.v);setPlay(true)}};
+$('speeds').onclick=e=>{const b=e.target.closest('button');if(b){speed=+b.dataset.v;press($('speeds'),speed);setPlay(true)}};press($('speeds'),1);
+$('play').onclick=()=>{if(!play&&time>=SC[cur].len-.01)time=0;setPlay(!play)};
+$('t').oninput=()=>{time=$('t').value/1000*SC[cur].len;setPlay(false)};
+
+/* ---------- captions, worked out from the same records ---------- */
+function facts(now){const sc=SC[cur],rec=now?ra:rb,o=S;let feet=null,head=null,off=0,trail=0,low=-9;
+ for(let t=0;t<sc.len;t+=1/120){const s=shown(sc,rec,t,now,o),f=onScreen(s,-512)[1],h=onScreen(s,350)[1],c=onScreen(s,256)[0];
+  if(f>1&&feet===null)feet=t-(sc.start||0)-WORLD;if(h>1&&head===null)head=t-(sc.start||0)-WORLD;low=Math.max(low,h);
+  const rest=onScreen(shown(sc,rec,0,now,o),256)[0];off=Math.max(off,Math.abs(c-rest));trail=Math.max(trail,Math.abs(s.yaw-s.body)/RAD)}
+ return{feet,head,off,trail,low}}
+function caption(now){const f=facts(now),o=now?{shoulder:0,raise:0,dist:3003}:S;
+ if(cur==='aim'){const s=onScreen(shown(SC.aim,now?ra:rb,0,now,S),0)[0],clear=Math.abs(o.shoulder)>70||o.raise>104;
+  return (clear?'The crosshair is clear of his head. ':'The crosshair sits on his neck and hides what he aims at. ')+`Duke stands ${Math.round(50+50*s)}% of the way across the picture.`}
+ if(cur==='turn')return f.off<.01&&f.trail<1?'A quarter turn in a quarter second. Duke keeps his place in the picture and faces where you look.':`A quarter turn in a quarter second. Duke slides ${Math.round(f.off*50)}% of the picture's width, and his body trails your view by up to ${Math.round(f.trail)}°.`;
+ const cut=f.feet===null?'His feet stay in the picture.':f.feet<=0?'His feet are already cut off at this distance.':`His feet leave the picture ${f.feet.toFixed(1)} s after he drops.`;
+ if(cur==='jump')return f.feet===null?'His whole body stays in the picture.':f.feet<=0?cut:'His feet dip out of the picture as he lands.';
+ return cut+(f.head===null?' You never lose sight of him.':` All of him is gone after ${f.head.toFixed(1)} s.`)}
+const say=()=>{$('sa').textContent=caption(true);$('sb').textContent=caption(false)};
+
+/* ---------- the fall plot ---------- */
+let pd=[];
+function plot(){const sc=SC.fall,a=sim(sc,true,S),b=sim(sc,false,S),X=t=>14+t/2.1*570,Y=v=>38+v*112;pd=[];
+ for(let t=0;t<=2.1;t+=1/60){const at=t+sc.start+WORLD;pd.push([t,onScreen(shown(sc,a,at,true,S),350)[1],onScreen(shown(sc,b,at,false,S),350)[1]])}
+ const line=i=>pd.map((p,k)=>(k?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[i]).toFixed(1)).join('');
+ const mx=pd.reduce((m,p)=>p[1]>m[1]?p:m),e=pd[Math.round(pd.length*.8)];
+ document.querySelector('#plot svg').innerHTML=`<rect x="14" y="${Y(1)}" width="570" height="${Y(2.2)-Y(1)}" fill="var(--line)" opacity=".45"/>
+ <line x1="14" x2="584" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><line x1="14" x2="584" y1="${Y(1)}" y2="${Y(1)}" stroke="var(--ink)" stroke-width="1.5"/>
+ <text x="584" y="16" text-anchor="end">Middle of the picture</text><text x="18" y="${Y(1)+20}">Bottom edge. Below here he is gone.</text>
+ <path d="${line(1)}" fill="none" stroke="var(--red)" stroke-width="2.5"/><path d="${line(2)}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
+ <circle cx="${X(mx[0])}" cy="${Y(mx[1])}" r="5" fill="var(--red)"/><text x="${X(mx[0])-12}" y="${Y(mx[1])+5}" text-anchor="end" font-weight="600">Now</text>
+ <text x="${X(e[0])}" y="${Math.min(Y(e[2])+22,Y(.9))}" text-anchor="middle" font-weight="600" id="pl">Proposed</text>
+ ${[0,.5,1,1.5,2].map(t=>`<text x="${X(t)}" y="312" text-anchor="${t?'middle':'start'}">${t}${t===2?' s':''}</text>`).join('')}
+ <line id="hair" y1="24" y2="292" stroke="var(--soft)" visibility="hidden"/>`;
+ const pick=ev=>{const r=$('plot').getBoundingClientRect(),q=(ev.clientX-r.left)/r.width*600,t=(q-14)/570*2.1,p=pd[Math.max(0,Math.min(pd.length-1,Math.round(t*60)))],x=X(p[0]),h=$('hair');
+  h.setAttribute('x1',x);h.setAttribute('x2',x);h.setAttribute('visibility','visible');const f=v=>v>1?'out of view':Math.max(0,Math.round(50+50*v))+'% down';
+  const T=$('tip');T.innerHTML=`${p[0].toFixed(2)} s<br>Now: ${f(p[1])}<br>Proposed: ${f(p[2])}`;T.style.display='block';T.style.top='8px';T.style.left=Math.max(0,Math.min(r.width-T.offsetWidth,x/600*r.width+10))+'px'};
+ $('plot').onpointermove=$('plot').onpointerdown=pick;$('plot').onpointerleave=()=>{$('tip').style.display='none';$('hair').setAttribute('visibility','hidden')}}
+
+/* ---------- questions ---------- */
+const Q=[['frame','Default framing?',['Centered, crosshair above Duke','Right shoulder','Leave it as it is now']],['order','What first?',['Stages 1 and 2 together','Everything at once','Only the fall fix']]];
+const A={frame:0,order:0};
+$('qs').innerHTML=Q.map(q=>`<div class="q" id="q-${q[0]}"><b>${q[1]}</b><div class="row">${q[2].map((x,i)=>`<button data-v="${i}">${x}</button>`).join('')}</div></div>`).join('');
+const ans=()=>{Q.forEach(q=>press($('q-'+q[0]),A[q[0]]));$('out').textContent=`Camera: ${Q[0][2][A.frame].toLowerCase()}. Build: ${Q[1][2][A.order].toLowerCase()}. Sliders: shoulder ${S.shoulder}, raise ${S.raise}, distance ${S.dist}, follow ${S.tau} ms, drop limit ${S.limit}%.`};
+$('qs').onclick=e=>{const b=e.target.closest('button');if(b){A[b.closest('.q').id.slice(2)]=+b.dataset.v;ans()}};
+$('copy').onclick=()=>{ans();navigator.clipboard.writeText($('out').textContent).then(()=>$('said').textContent='Copied',()=>$('said').textContent='Select the line below and copy it')};
+
+const want=location.hash.slice(1).split(',');
+scene(SC[want[0]]?want[0]:'aim',SC[want[0]]?(want[1]?+want[1]:SC[want[0]].at):1);sync();ans();
+
+if(window.THREE){
+const T=THREE,mat=c=>new T.MeshLambertMaterial({color:c,side:T.DoubleSide});
+const JEAN=mat(0x2b579b),JEAN2=mat(0x244a86),SKIN=mat(0xd99a6c),RED=mat(0xd01c1f),VEST=mat(0x6b2a1c),BLK=mat(0x26242a),HAIR=mat(0xead05a),GUN=mat(0x55585e),BELT=mat(0x4a2c18);
+// a tube of 8-sided rings; s=[along,offA,offB,radA,radB]; axis y (down) or z (ahead)
+function loft(s,m,ax='y'){const p=[],ix=[],n=8;s.forEach(r=>{for(let i=0;i<n;i++){const a=(i+.5)/n*Math.PI*2,c=Math.cos(a),q=Math.sin(a),f=v=>Math.sign(v)*Math.abs(v)**.7;const x=r[1]+f(c)*r[3],w=r[2]+f(q)*r[4];p.push(...(ax==='y'?[x,r[0],w]:[x,w,r[0]]))}});
+for(let j=0;j<s.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;ix.push(a,b,a+n,b,b+n,a+n)}
+for(let i=1;i<n-1;i++){ix.push(0,i,i+1);const b=(s.length-1)*n;ix.push(b,b+i+1,b+i)}
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);const u=g.toNonIndexed();u.computeVertexNormals();return new T.Mesh(u,m)}
+const J=(par,x,y,z,...ms)=>{const o=new T.Group();o.position.set(x,y,z);ms.forEach(m=>o.add(m));par.add(o);return o};
+function figure(){const root=new T.Group(),j={};
+j.p=J(root,0,0,0,loft([[-42,0,-10,74,52],[-10,0,-10,80,56],[45,0,-12,82,60],[78,0,-12,58,48]],JEAN),loft([[-46,0,-10,78,56],[-24,0,-10,80,58]],BELT));
+const leg=(s,a,b,c)=>{j[a]=J(j.p,s*33,47,-13,loft([[-25,s*6,8,50,56],[60,s*8,16,54,62],[150,s*4,26,46,50],[224,0,37,41,45]],JEAN));
+ j[b]=J(j[a],0,224,37,loft([[-22,0,2,40,43],[30,0,-4,42,46],[110,0,-10,38,44],[165,0,-14,40,46]],JEAN2),loft([[150,0,-15,34,40],[262,0,-22,28,34]],BLK));
+ j[c]=J(j[b],0,220,-25,loft([[-38,0,2,28,40],[0,s*2,6,36,24],[50,s*3,12,38,20],[104,s*3,19,22,10]],BLK,'z'))};
+leg(-1,'lh','lk','la');leg(1,'rh','rk','ra');
+j.c=J(j.p,0,-13,-20,loft([[-6,0,6,72,50],[-60,0,6,76,52],[-120,0,6,104,64],[-165,0,2,108,58],[-198,0,-4,60,38]],RED),loft([[-10,-52,4,26,58],[-80,-60,4,32,66],[-150,-68,2,40,68],[-192,-46,-2,26,46]],VEST),loft([[-10,52,4,26,58],[-80,60,4,32,66],[-150,68,2,40,68],[-192,46,-2,26,46]],VEST));
+J(j.c,0,-192,4,loft([[14,0,-2,34,34],[-34,0,4,32,32]],SKIN),loft([[-24,0,12,30,36],[-44,0,12,42,46],[-86,0,8,43,48],[-112,0,6,42,48]],SKIN),loft([[-98,0,-4,45,50],[-116,0,4,46,52],[-146,0,8,40,50]],HAIR),loft([[-90,0,46,41,14],[-74,0,46,38,13]],BLK));
+const arm=(s,n,gun)=>{const u=j[n]=J(j.c,s*112,-162,0,loft([[-26,0,0,30,34],[20,s*4,0,37,40],[80,s*2,0,33,34],[134,0,0,26,28]],SKIN));
+ const f=j[n+'f']=J(u,0,130,0,loft([[-8,0,0,26,28],[40,0,0,29,30],[110,0,0,20,22]],SKIN),loft([[92,0,0,24,26],[128,0,0,26,30],[164,0,0,20,24]],BLK));
+ if(gun)J(f,0,140,0,loft([[-16,0,34,10,34],[14,0,26,10,30]],GUN),loft([[4,0,56,10,15],[110,0,56,10,15]],GUN))};
+arm(1,'ar',true);arm(-1,'al',false);root.j=j;return root}
+function pose(j,air){j.ar.rotation.set(1.35,0,-.05);j.arf.rotation.set(.12,0,0);j.al.rotation.set(air?.5:-.15,0,air?1.0:.2);j.alf.rotation.set(air?.5:.45,0,0);
+ j.lh.rotation.set(air?.6:.12,0,.05);j.lk.rotation.set(air?-.9:-.25,0,0);j.rh.rotation.set(air?.15:-.05,0,-.05);j.rk.rotation.set(air?-.6:-.15,0,0);j.la.rotation.set(air?-.3:.13,0,0);j.ra.rotation.set(air?-.3:.2,0,0)}
+const world=new T.Scene();world.background=new T.Color(0x23272e);world.fog=new T.Fog(0x23272e,9000,26000);
+world.add(new T.HemisphereLight(0xffffff,0x6a6258,.8));const sun=new T.DirectionalLight(0xffffff,.55);sun.position.set(3000,8000,5000);world.add(sun);
+const game=new T.Group();game.rotation.x=Math.PI;world.add(game);   // game space: y down, z ahead
+const room=new T.Group(),shaft=new T.Group();game.add(room,shaft);
+const tex=(a,b)=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle=a;g.fillRect(0,0,64,64);g.strokeStyle=b;g.lineWidth=3;g.strokeRect(0,0,64,64);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t};
+const box=(par,w,h,d,x,y,z,a,b)=>{const g=new T.BoxGeometry(w,h,d),uv=g.attributes.uv,n=g.attributes.normal;for(let i=0;i<uv.count;i++){const X=Math.abs(n.getX(i))>.5?d:w,Y=Math.abs(n.getY(i))>.5?d:h;uv.setXY(i,uv.getX(i)*X/1024,uv.getY(i)*Y/1024)}
+ const m=new T.Mesh(g,new T.MeshLambertMaterial({map:tex(a,b)}));m.position.set(x,y,z);par.add(m);return m};
+box(room,16384,128,16384,0,576,0,'#8a8377','#6f695f');
+for(const s of[-1,1]){box(room,256,4096,16384,s*8192,-1472,0,'#a35f43','#7f4731');box(room,16384,4096,256,0,-1472,s*8192,'#9d8f6d','#7c7055')}
+[[2600,1700],[-2900,2600],[3300,-2400],[-2500,-3200],[4700,4300],[-5200,5000]].forEach(p=>box(room,1024,1024,1024,p[0],0,p[1],'#c79a4a','#8d6a2c'));
+[[-1500,6500],[5800,600],[-5900,-900]].forEach(p=>box(room,512,3072,512,p[0],-1024,p[1],'#5f7f97','#456073'));
+const foe=(x,z)=>{box(room,300,640,120,x,192,z,'#3f8f4a','#2c6b36');const h=box(room,170,190,120,x,-230,z,'#7ecb63','#4f9440')};foe(0,5200);foe(900,5600);foe(5600,-300);
+// the shaft: Duke steps off a ledge and falls past a banded wall
+box(shaft,6144,FALL+9000,256,0,FALL/2-900,4096,'#9d8f6d','#7c7055');
+for(const s of[-1,1])box(shaft,256,FALL+9000,14336,s*3800,FALL/2-900,-2000,'#a35f43','#7f4731');
+box(shaft,8192,128,14336,0,FALL+576,-2000,'#8a8377','#6f695f');
+for(let y=0;y<FALL;y+=2048)box(shaft,6144,128,512,0,y+576,3800,'#d0482f','#8f2c1b');
+const ledge=box(shaft,1024,128,700,0,576,80,'#5f7f97','#456073');
+const fig=figure();game.add(fig);
+const cam=new T.PerspectiveCamera(2*Math.atan(120/H)/RAD,16/9,20,40000),R=new T.WebGLRenderer({canvas:$('c'),antialias:true,preserveDrawingBuffer:true});R.setScissorTest(true);cam.matrixAutoUpdate=false;
+const wrap=$('view');
+function shoot(el,now){const sc=SC[cur],s=shown(sc,now?ra:rb,time,now,S),a=el.getBoundingClientRect(),b=wrap.getBoundingClientRect();
+ fig.position.set(0,s.y,0);fig.rotation.y=s.body;pose(fig.j,s.air);
+ room.visible=cur!=='fall';shaft.visible=cur==='fall';ledge.visible=time<sc.start+WORLD;
+ const m=s.m,e=s.eye;   // game rows right, down, ahead -> three columns right, up, back, with (x,y,z) -> (x,-y,-z)
+ const r=[m[0][0],-m[0][1],-m[0][2]],u=[-m[1][0],m[1][1],m[1][2]],k=[-m[2][0],m[2][1],m[2][2]];
+ cam.matrix.set(r[0],u[0],k[0],e[0],r[1],u[1],k[1],-e[1],r[2],u[2],k[2],-e[2],0,0,0,1);cam.updateMatrixWorld(true);
+ const x=a.left-b.left,y=b.bottom-a.bottom;R.setViewport(x,y,a.width,a.height);R.setScissor(x,y,a.width,a.height);R.render(world,cam);
+ $(now?'ga':'gb').hidden=onScreen(s,350)[1]<=1}
+const draw=()=>{shoot($('pa'),true);shoot($('pb'),false);$('ms').textContent=time.toFixed(2)+' s';$('t').value=time/SC[cur].len*1000};
+const size=()=>{const b=wrap.getBoundingClientRect();R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(b.width,b.height,false);R.setScissorTest(false);R.setClearColor(0xf4bd14);R.clear();R.setScissorTest(true);dirty=true};
+new ResizeObserver(size).observe(wrap);size();
+/* ---------- playable demo: framing only, simple movement ---------- */
+const tc=$('try'),R2=new T.WebGLRenderer({canvas:$('tc'),antialias:true}),K={},P={x:0,y:0,z:-1500,vy:0,yaw:0,p:PITCH,head:0,lag:0,run:0};let on=false,near=true,pt=0,moved=0;
+const CR=[[2600,1700],[-2900,2600],[3300,-2400],[-2500,-3200],[4700,4300],[-5200,5000],[-1500,6500],[5800,600],[-5900,-900]];
+const size2=()=>{const b=tc.getBoundingClientRect();R2.setPixelRatio(Math.min(2,devicePixelRatio||1));R2.setSize(b.width,b.height,false)};new ResizeObserver(size2).observe(tc);size2();
+new IntersectionObserver(e=>near=e[0].isIntersecting).observe(tc);
+const look=(x,y)=>{P.yaw+=x*.0025;P.p=Math.max(-.7,Math.min(.8,P.p+y*.0025))},locked=()=>document.pointerLockElement===tc;
+const marks=[],ray=new T.Raycaster(),md=new T.MeshBasicMaterial({color:0xffe14a});
+const fire=()=>{const f=rot(P.yaw,P.p)[2];ray.set(new T.Vector3(P.x,-(P.y-256-S.raise+P.lag),-P.z),new T.Vector3(f[0],-f[1],-f[2]));room.visible=true;world.updateMatrixWorld(true);
+ const h=ray.intersectObjects(room.children)[0];if(!h)return;const m=new T.Mesh(new T.SphereGeometry(34,8,6),md);m.position.copy(h.point);world.add(m);marks.push(m);if(marks.length>20)world.remove(marks.shift())};
+tc.onpointerdown=e=>{on=true;tc.focus({preventScroll:true});moved=0;if(locked()){fire();return}pt=1;try{tc.setPointerCapture(e.pointerId)}catch(_){}
+ if(e.pointerType==='mouse'&&tc.requestPointerLock)try{const q=tc.requestPointerLock();if(q&&q.catch)q.catch(()=>{})}catch(_){}};
+let px=0,py=0;tc.addEventListener('pointermove',e=>{if(locked())look(e.movementX,e.movementY);else if(pt&&moved){look(e.clientX-px,e.clientY-py)}if(pt)moved+=Math.abs(e.clientX-px);px=e.clientX;py=e.clientY;if(pt&&!moved)moved=.01});
+tc.onpointerup=()=>{if(pt&&!locked()&&moved<6)fire();pt=0};tc.onpointercancel=()=>{pt=0};
+const key=d=>e=>{if(!['KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code)||e.ctrlKey||e.metaKey)return;K[e.code]=d;e.preventDefault()};
+tc.addEventListener('keydown',key(1));tc.addEventListener('keyup',key(0));tc.addEventListener('blur',()=>{for(const k in K)K[k]=0});
+function demo(dt){const a=(K.KeyD||0)-(K.KeyA||0),b=(K.KeyW||0)-(K.KeyS||0),n=Math.hypot(a,b),y0=P.y;
+ if(n){const c=Math.cos(P.yaw),q=Math.sin(P.yaw),v=2929*dt/n,x=P.x+(a*c+b*q)*v,z=P.z+(b*c-a*q)*v,ok=(x,z)=>Math.abs(x)<7700&&Math.abs(z)<7700&&!CR.some(k=>Math.abs(x-k[0])<640&&Math.abs(z-k[1])<640);
+  if(ok(x,P.z))P.x=x;if(ok(P.x,z))P.z=z;P.run+=dt*11}
+ if(K.Space&&P.y===0)P.vy=-2200;if(P.vy||P.y<0){P.y+=P.vy*dt;P.vy+=4043*dt;if(P.y>=0){P.y=0;P.vy=0}}
+ P.lag=Math.max(-384,Math.min(128,(P.lag-(P.y-y0))*Math.exp(-dt*1000/S.tau)));
+ const m=rot(P.yaw,P.p),D=S.dist+HALF,t=[P.x+m[0][0]*S.shoulder,P.y-256-S.raise+P.lag,P.z+m[0][2]*S.shoulder];let d=D;
+ [[7950,7950],[480,99999],[7950,7950]].forEach((w,i)=>{const e=-m[2][i];if(e>0)d=Math.min(d,(w[0]-t[i])/e);if(e<0)d=Math.min(d,(-w[1]-t[i])/e)});d=Math.max(300,d);
+ const e=t.map((q,i)=>q-m[2][i]*d);
+ fig.position.set(P.x,P.y,P.z);fig.rotation.y=P.yaw;pose(fig.j,P.y<0);
+ if(n&&P.y===0){const w=Math.sin(P.run);fig.j.lh.rotation.x=.2+w*.75;fig.j.rh.rotation.x=.2-w*.75;fig.j.lk.rotation.x=-.6+w*.4;fig.j.rk.rotation.x=-.6-w*.4}
+ fig.visible=d>700;room.visible=true;shaft.visible=ledge.visible=false;marks.forEach(q=>q.visible=true);
+ cam.matrix.set(m[0][0],-m[1][0],-m[2][0],e[0],-m[0][1],m[1][1],m[2][1],-e[1],-m[0][2],m[1][2],m[2][2],-e[2],0,0,0,1);cam.updateMatrixWorld(true);R2.render(world,cam);
+ marks.forEach(q=>q.visible=false);fig.visible=true}
+let last=0,rest=0;const tick=n=>{const dt=Math.min(50,n-last);last=n;
+ if(play){if(rest>0){rest-=dt;if(rest<=0)time=0}else{time+=dt/1000*speed;if(time>=SC[cur].len){time=SC[cur].len;rest=600}}dirty=true}
+ if(near)demo(dt/1000);if(dirty){dirty=false;draw()}requestAnimationFrame(tick)};requestAnimationFrame(tick);
+}else{$('hf').textContent='The 3D view could not load.';$('sa').textContent='The 3D view could not load. The rest of the page still works.'}
+}</script></body></html>

@@ -298,9 +298,45 @@ static void jet_water_start(CPUState* cpu) {
        input_snapshot(Context::Gameplay).epoch!=jet_water_request_epoch || (mode!=4 && mode!=5))return;
     jet_water_starting=true;jet_instant_toggle(cpu);jet_water_starting=false;
 }
+// D08Q17: the flight loop 0x1c002 (handle +0x26c) is a sound the game plays
+// only once at a time (descriptor flag 4). Two level scripts borrow it for
+// their flame jets, at the jet's place (levels 5 and 10), so while one burned,
+// near or far, the start for Duke was refused and he flew in silence. When
+// his own start (0x8004a728, ra 0x8004a7d8) was refused by such a sound, it is
+// asked for again with the level's copies out of the once-only search (their
+// id, +0x5c, reads as an unused sound number for that one call).
+static constexpr uint32_t jet_loop_id=0x1c002, jet_loop_ra=0x8004a7d8, jet_loop_hidden=0x1c7ff;
+static bool jet_loop_asked;
+static unsigned jet_loop_voices;
+static void jet_loop_request(CPUState* cpu) {
+    if(cpu->gpr[31]==jet_loop_ra && cpu->gpr[4]==jet_loop_id && cpu->gpr[5]==player+4)jet_loop_asked=true;
+}
+static void jet_loop_own_voice(CPUState* cpu,bool flying) {
+    const bool asked=jet_loop_asked;jet_loop_asked=false;
+    if(!asked || !flying || !input_modernized() || psx_mod_read_word(player+0x26c))return;
+    const uint32_t base=psx_mod_read_word(0x800c39bc),count=psx_mod_read_word(0x800c39c0);
+    if(base<0x80010000u || count==0 || count>256 || base+0x78u*count>0x80200000u)return;
+    uint32_t hidden[8];unsigned n=0;
+    uint32_t node=psx_mod_read_word(0x800da5b8);
+    for(uint32_t i=0;node && i<count;++i) {
+        if(node<base || node>=base+0x78u*count || (node-base)%0x78u)return;
+        if(psx_mod_read_word(node+0x5c)==jet_loop_id) {
+            if(psx_mod_read_word(node+0x18)==player+4 || n==8)return; // already his
+            hidden[n++]=node;
+        }
+        node=psx_mod_read_word(node);
+    }
+    if(!n)return; // refused for another reason (no free voice, no sound group)
+    for(unsigned i=0;i<n;++i)psx_mod_write_word(hidden[i]+0x5c,jet_loop_hidden);
+    int32_t handle=0;
+    const bool called=original_call(cpu,0x8006b270,player+4,&handle,0x900,jet_loop_id);
+    for(unsigned i=0;i<n;++i)psx_mod_write_word(hidden[i]+0x5c,jet_loop_id);
+    if(called && handle) {psx_mod_write_word(player+0x26c,(uint32_t)handle);++jet_loop_voices;}
+}
 static void jetpack_update(CPUState* cpu) {
     const auto& f=input_snapshot(Context::Gameplay);
     const bool flying=jetpack_flying_early();
+    jet_loop_own_voice(cpu,flying);
     const unsigned animation=psx_mod_read_half(player+0x60);
     const unsigned mode=psx_mod_read_byte(player+0x22c);
     if(jet_was_flying && !flying) {

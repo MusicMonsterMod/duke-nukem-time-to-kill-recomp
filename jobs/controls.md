@@ -1052,6 +1052,55 @@ new hits 18.5 ms after their game frame (6.7 degrees at 360 deg/s), delay
 beam's D49/D49A follow (glow and sparks) stays as accepted; revisit only if
 the user asks.
 
+### D10I - Modern third-person camera
+
+**Status: Done (user-accepted 2026-12-23;
+[note 683](../documentation/683-d10i-third-person-camera.md), research in
+[note 682](../documentation/682-d10i-third-person-camera-research.md)).
+Dependencies: D10F1, D10G.** The user reported the crosshair over Duke's head,
+turning that feels late, and Duke falling out of the picture.
+
+User decision, 2026-12-23: centered, crosshair above Duke, stages 1 and 2
+together; shoulder 0, raise 200, distance 3003, follow 116 ms, drop limit 4%.
+
+- Stage 1 (built): a faster vertical follow in the air with a limit on how far he can drop.
+- Stage 2 (built): the camera and Duke's body turn with the view, together.
+- Framing (built): the crosshair raised above his head in the centered view.
+- Not built: a menu row for the height, and first person's newer world draw in
+  third person (stage 4, optional).
+- To check: the clear lens may drop the third-person kick's camera punch.
+- Acceptance: Duke stays in the picture in every harmless fall; no swing after a
+  turn; the user accepts the framing; first person, ORIGINAL and Vanilla unchanged.
+
+#### Work log
+
+2026-12-23: built and measured offscreen; see note 683 for the design, numbers
+and limits. Profile schema 93 sets the centered view and the ORIGINAL distance
+once in existing Modernized profiles; later choices are kept.
+
+2026-12-23: user accepted.
+
+### D10I2 - Third-person view cycle
+
+**Status: Done (user-accepted 2026-12-23). Dependencies: D10I.**
+User decision, 2026-12-23: the above view is the Modernized default and the
+camera key (H) cycles above, classic, left shoulder, right shoulder, above.
+
+- Classic is centered at the original height, crosshair on Duke. It keeps D10I's
+  turning and fall follow; only the framing is the original's.
+- OPTIONS > GAMEPLAY > CAMERA (was SHOULDER) and `--shoulder` offer the same four.
+- The saved name of the above view stays `center`, so no profile changes.
+- Acceptance: the user cycles all four in play and the choice survives a restart.
+
+#### Work log
+
+2026-12-23: `pc_input.cpp` `camera_action`; the raise applies to the above view
+only (`camera_raise_goal`). Tests: cycle order (`ttk-input-test`), no raise and no
+side offset in classic (`ttk-controls-test`, five variants), saving
+(`test_player_profiles.py`).
+
+2026-12-23: user accepted.
+
 ### D10H9 - Press to fire on the energy weapon and flamethrower
 
 **Status: Done (user-accepted 2026-11-09; user chose proposals 1-3, the recommendation; [note 425](documentation/425-d10h9-stream-weapon-press.md); user report 2026-11-08, D49B playtest: a lag between the mouse click and the actual firing on the energy weapon and the flamethrower). Dependencies: D10H4.**

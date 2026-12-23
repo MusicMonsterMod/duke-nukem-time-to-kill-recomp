@@ -500,8 +500,8 @@ std::vector<Screen> make_screens() {
     }};
     s[2]={"GAMEPLAY",{
         view_row("VIEW","view","DNTTK_CAMERA_VIEW","FIRST OR THIRD PERSON. THE FIRST / THIRD PERSON KEY SWITCHES IN GAME"),
-        {"SHOULDER",Section::Controls,"shoulder","DNTTK_CAMERA_SHOULDER",true,"THIRD PERSON CAMERA SIDE. THE SHOULDER KEY SWITCHES IT IN GAME",
-         {{"CENTER","center","\"center\""},{"RIGHT","right","\"right\""},{"LEFT","left","\"left\""}},0},
+        {"CAMERA",Section::Controls,"shoulder","DNTTK_CAMERA_SHOULDER",true,"THIRD PERSON. ABOVE: CROSSHAIR OVER DUKE. CLASSIC: ORIGINAL HEIGHT. THE CAMERA KEY SWITCHES IT",
+         {{"ABOVE","center","\"center\""},{"CLASSIC","classic","\"classic\""},{"LEFT","left","\"left\""},{"RIGHT","right","\"right\""}},0},
         {"CROSSHAIR",Section::Controls,"crosshair","DNTTK_CROSSHAIR",true,"SHOWS OR HIDES THE CROSSHAIR",
          {on_off[0],on_off[1]},0},
         {"GORE",Section::Game,"gore",nullptr,true,"HOW MUCH BLOOD",{{"NONE","0","0"},{"SOME","1","1"},{"LOTS","2","2"}},2},
@@ -510,7 +510,7 @@ std::vector<Screen> make_screens() {
         {"JETPACK",Section::Controls,"jetpack","DNTTK_JETPACK",true,"EDUKE32: INSTANT FLIGHT. CLASSIC: ORIGINAL BURSTS",
          {{"EDUKE32","eduke32","\"eduke32\""},{"CLASSIC","classic","\"classic\""}},0},
         // D22H3A: the mission inventory opens on a newly acquired mission item.
-        {"MISSION PICKUPS",Section::Controls,"mission_pickups","DNTTK_MISSION_PICKUPS",true,"SHOWS THE MISSION ITEMS WHEN YOU PICK UP A KEY, CRYSTAL OR OTHER MISSION ITEM",
+        {"MISSION PICKUPS",Section::Controls,"mission_pickups","DNTTK_MISSION_PICKUPS",true,"A NEW KEY, CRYSTAL OR OTHER MISSION ITEM SHOWS IN YOUR MISSION ITEMS. OFF: THE ORIGINAL MESSAGE",
          {{"ON","on","\"on\""},{"OFF","off","\"off\""}},0},
         {"VIEW BOB",Section::Controls,"view_bob","DNTTK_VIEW_BOB",true,"FIRST PERSON HEAD BOB WHILE WALKING",
          {{"OFF","off","\"off\""},{"SUBTLE","subtle","\"subtle\""},{"ON","on","\"on\""},{"STRONG","strong","\"strong\""}},2},
@@ -1450,7 +1450,7 @@ const KeyRow key_rows[]={
     {"USE ITEM",item_use,"ENTER","ENTER USES IT. ADD A SECOND KEY"},
     {"MEDKIT",medkit},{"STEROIDS",steroids},{"JETPACK",jetpack},{"GOGGLES",goggles},{"BIO MASK",biomask},
     {"PREVIOUS MISSION ITEM",mission_previous},{"NEXT MISSION ITEM",mission_next},
-    {"CAMERA",-1},{"FIRST / THIRD PERSON",camera_view},{"SHOULDER",camera_shoulder},{"RECENTER CAMERA",camera_recenter},
+    {"CAMERA",-1},{"FIRST / THIRD PERSON",camera_view},{"SWITCH CAMERA",camera_shoulder,nullptr,"THIRD PERSON: ABOVE, CLASSIC, LEFT, RIGHT"},{"RECENTER CAMERA",camera_recenter},
     {"LESS HUD",hud_less,nullptr,"FULL TO BORDERLESS TO HIDDEN"},
     {"MORE HUD",hud_more,nullptr,"HIDDEN TO BORDERLESS TO FULL"},
     {"FREE LOOK",camera_free_look,nullptr,"HOLD TO LOOK AROUND DUKE"},
@@ -2412,7 +2412,7 @@ void apply_live(const Row& r,int v) {
     }
     else if(key=="crosshair") ttk_aim_reset_crosshair_override();
     else if(key=="view") input_set_view(!std::strcmp(value,"first"));
-    else if(key=="shoulder") input_set_shoulder(!std::strcmp(value,"right") ? 1 : !std::strcmp(value,"left") ? -1 : 0);
+    else if(key=="shoulder") input_set_shoulder(input_shoulder_value(value));
     else if(key=="first_person_fov") first_person_set_fov(std::atof(value));
     else if(key=="camera_distance") camera_set_distance(std::atof(value));
     else if(key=="display") psx_mod_request_fullscreen_mode(!std::strcmp(value,"exclusive") ? 2 : !std::strcmp(value,"borderless") ? 1 : 0);
@@ -2447,8 +2447,7 @@ void refresh_from_game(int s) {
     set("status_bars",ttk_live_env("DNTTK_STATUS_BARS"));
     set("fps",psx_mod_fps_display() ? "1" : "0");
     set("view",input_first_person() ? "first" : "third");
-    const int side=input_shoulder();
-    set("shoulder",side>0 ? "right" : side<0 ? "left" : "center");
+    set("shoulder",input_shoulder_name(input_shoulder()));
     const int distance_row=row_of(s,"camera_distance");
     if(distance_row>=0) committed[s][distance_row]=(int)std::round(camera_distance_setting());
 }

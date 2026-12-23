@@ -207,6 +207,8 @@ void object_room_entry(struct CPUState* cpu,uint32_t address);
 bool late_view(double& yaw, double& pitch, double at_ms=-1);
 bool late_pivot(double* xyz);
 double late_fp_blend();
+bool late_heading(double& heading);   // D10I
+bool late_rigid_boom();
 void replay_body_camera(bool duke);
 void replay_beam_roots();
 // D44A earthquakes (earthquake.inc): fix the offset of the live image about

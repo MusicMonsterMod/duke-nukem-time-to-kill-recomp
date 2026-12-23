@@ -3179,6 +3179,32 @@ EDUKE32 only in fuel drain. The scheme is now read live, `modern` migrates to
 Measured offscreen against Vanilla; tables in the note.
 - **2026-12-23 - closed out.** User accepted. Done.
 
+### D08Q17 - Jetpack silent while a level flame jet burns
+
+**Status: Done (user-accepted 2026-12-23). Dependencies: D08Q16.**
+The user reported the jetpack going silent at one point in OBEY OR DIE and kept
+a save there.
+
+**Acceptance:** in Modernized the jetpack sounds whenever it flies, near or far
+from a burning flame jet, and the jet keeps its own sound; Vanilla unchanged.
+
+#### Work log
+
+2026-12-23: an original quirk. The flight loop `0x1c002` (handle `+0x26c`,
+started at `8004a7d0`) may play only once at a time (sound descriptor flag 4,
+checked in `8006b270`). The flame jets of levels 5 and 10 burn in cycles and use
+the same loop as their roar (level 5: overlay `800cba74`, handle `+0xac` of
+`0x800dd878`). While one burned anywhere in the level, Duke's start was refused. In a
+private copy of the save, three of three flights were silent (`+0x26c` 0, the
+jet's copy on the playing list at a fixed place). Fix (`jetpack.inc`,
+`jet_loop_own_voice`): when Duke's own start is refused by a level's copy, it is
+asked for once more with that copy's id hidden for the one call. Same save after
+the fix: the loop follows Duke in every flight, stops with the pack, and the
+jet's copy stays. Checked by the game's sound list; offscreen runs have no
+audible sound. Native test added (eduke32 variant).
+
+2026-12-23: user accepted.
+
 ### D08R - Selectable jetpack scheme: Modern / Classic (WASD)
 
 **Done on user acceptance (2026-09-29).**

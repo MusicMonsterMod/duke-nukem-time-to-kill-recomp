@@ -708,8 +708,8 @@ def write_host_pack(group, path):
     import ttk_onehand_pullup
     entries.append(dict(group=0xffff, clip=ttk_onehand_pullup.ONEHAND_CLIP, source_sha256='00' * 32,
                         frames=ttk_onehand_pullup.frames(group)))
-    # D12E1: the third-person quick kick's legs and pelvis (ttk_quick_kick.py),
-    # a left-leg roundhouse, written by tp_kick.inc.
+    # D12E1, D12E3: the third-person quick kick's legs and pelvis, two styles
+    # (ttk_quick_kick.py), written by tp_kick.inc.
     import ttk_quick_kick
     entries += ttk_quick_kick.pack_entries(group)
     # D08J10: the legs stepping onto a ladder from the floor (ttk_ladder_entry.py),

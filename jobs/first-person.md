@@ -533,6 +533,40 @@ struck enemy; gamepad rumble on a hit; optional short magnetism if D12E1 play
 shows near misses. Each piece judged with the user; Vanilla and ORIGINAL
 unchanged.
 
+### D12E3 - Third-person kick redesign
+
+**Status: Done (user-accepted 2026-12-23; [note 680](../documentation/680-d12e3-two-kicks.md),
+options [note 679](documentation/679-d12e3-third-person-kick-options.md)).
+Dependencies: D12E1.** The user reported the third-person kick's foot turning
+upside down; the timing and play are right. Research and visual options first,
+then build the chosen kick.
+
+- Acceptance: the boot never turns against the shin beyond a natural range;
+  the user accepts the look in game, from behind and from the side; timing, hits,
+  chaining, first person, KICK: ORIGINAL and Vanilla unchanged.
+- 2026-12-23: cause measured (the reference foot rotation applied in full over
+  hips at 0.7; the ankle spins 88 degrees about the shin). Five replacements
+  solved on Duke's skeleton at the runtime's key times and shown on an
+  interactive page. No code or build change; not yet seen in the running game.
+- 2026-12-23: the user chose A and B, mixed. Clips 51 (angled boot) and 52 (big
+  boot, 1 in 10, never twice running); jump kicks fixed to show the kicking leg.
+  Checked offscreen in the game (note 680). Open: the user's look and feel.
+
+2026-12-23: user accepted.
+
+### D12F - First-person kick speed in third person
+
+**Status: Todo (research ready 2026-12-23, waiting for the user's choice;
+[note 681](../documentation/681-d12f-charge-kick-research.md)). Dependencies: D12E3.**
+The user wants to charge enemies while shooting and kicking in third person as in
+first person; today each kick caps Duke at the walking pace.
+
+- Computed: held kicking runs at about 32 percent of first person's speed.
+- Recommended: lift the cap while running and give the support leg a hop timed to
+  the kick. First step: the kick over the live run.
+- Acceptance: travel within 3 percent of first person, no visible foot slide, both
+  kick styles, standing and walking kicks, first person and Vanilla unchanged.
+
 ### D14 — Widescreen, FOV and visibility
 
 **Done (user-accepted 2026-10-01).** Modernized opens in true widescreen (default

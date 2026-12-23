@@ -1143,6 +1143,42 @@ nothing else (not on a savestate load, idle, or placing a crystal) and closes
 again; off, it never opens: 6/6. Unit tests 355 pass (2 skipped), with the new
 profile test. Confirmed in the user's playtest. User accepted.
 
+2026-12-23: off by default at the user's request; the game's own item name on
+pickup is enough. Profile schema 92 turns it off once in existing profiles; the
+menu row stays, and a later choice is kept. Superseded the same day by D22H3B.
+
+### D22H3B - The mission inventory replaces the pickup message
+
+**Status: Done (user-accepted 2026-12-23). Dependencies: D22H3A.**
+User decision, 2026-12-23: picking up a mission item shows the mission inventory
+in place of the game's own text message, never both.
+
+- MISSION PICKUPS ON (default again): the strip and card open, no message.
+- OFF: the original message alone. Vanilla: the original message.
+- Every other pickup keeps its message. A mission item with no slot in the
+  level's mission inventory keeps its message too, so nothing goes unannounced.
+- Acceptance: the user picks up key cards and crystals in play and sees the
+  mission inventory only.
+
+#### Work log
+
+2026-12-23: the pickup dispatcher (0x80081a48) stores Duke's message id at
+0x800dcd90 (80082d20) just before its sound call (0x8006bbd8, ra 0x80082d3c),
+which the title code already hooks. `mission_pickup_message` clears the id there
+when a found bit is new and the strip will open on that item
+(`mission_pickup_item`, shared with the announcement), so the text is never
+drawn. `spawn_crystal_collect` does the same for console crystals. Profile
+schema 93 turns the option on once in existing profiles; a later choice is kept.
+Offscreen in level 0, private cards: on, SUBWAY SECURITY KEY, TRANSPORT ROOM ID
+and the red crystal opened the strip and their message id never appeared in
+polling; a medkit kept its message. Off, the first key and the crystal showed
+their original messages and the strip stayed closed. Not seen in play: a key
+dropped by an enemy, a crystal from its holder (the original has no message
+there), and a Vanilla pickup (the console cannot spawn in Vanilla; the code is
+gated on Modernized).
+
+2026-12-23: user accepted.
+
 ### D22H4 - PIG FACTORY ladder warps Duke to the top
 
 **Status: Done (user-accepted 2026-12-03; [note 608](../documentation/608-d22h4-ladder-catch-warp.md)). Dependencies: none.**

@@ -379,6 +379,10 @@ void mission_tally(unsigned level,const uint16_t* flags,int& got,int& total) {
 }
 void mission_browse_press(int direction) {browse_steps.fetch_add(direction);browse_presses.fetch_add(1);}
 void mission_announce(int item) {announce_item=item;}
+bool mission_named(unsigned level,int item) {
+    for(const auto& d:mission_table)if(d.level==level && int(d.item)==item)return true;
+    return false;
+}
 void mission_givable(unsigned level,uint32_t items) {givable_level=level;givable_items=items;}
 }
 extern "C" int ttk_inventory_pixels(const uint32_t* p){return p==pixels || p==card_pixels;}

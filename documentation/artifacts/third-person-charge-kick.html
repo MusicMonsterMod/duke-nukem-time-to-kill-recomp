@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Duke's running kick</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171614);--ink:light-dark(#191714,#f3efe6);--soft:light-dark(#5b554b,#b9b1a2);--line:light-dark(#d9d4c9,#3b3832);--red:light-dark(#c01522,#ff6a5e);--blue:light-dark(#2c5aa0,#7fa8e8);--grey:light-dark(#b3ab9c,#6f685c);--y:#f4bd14;--k:#191714}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:14px}h3{font-size:27px}
+p{margin:0 0 12px;max-width:68ch}a{color:inherit;text-underline-offset:3px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.band+.band{border-top:2px solid var(--line)}
+#stage{background:var(--y);color:var(--k);padding-block:24px 26px}
+#stage p{margin:8px 0 12px;font-size:18px}
+#lanes{position:relative}#lanes canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font:700 21px/1.2 "Barlow Condensed",sans-serif;border-top:2px solid var(--k);padding-top:5px;position:relative;z-index:1}
+.hd span{font:600 15px Barlow,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.vp{aspect-ratio:5300/970}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#stage button{border-color:var(--k);color:var(--k)}#stage button[aria-pressed=true]{background:var(--k);color:var(--y)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row label{display:flex;gap:10px;align-items:center;flex:1 1 240px;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;accent-color:var(--k);height:44px}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px;margin-top:8px}.key i{display:inline-block;width:26px;height:7px;margin-right:7px;vertical-align:middle}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 48px}
+#close{position:relative;height:clamp(280px,34vw,400px);background:var(--y);touch-action:pan-y;cursor:grab}#close canvas{position:absolute;inset:0;width:100%;height:100%}
+#chart{position:relative}#chart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+#chart text{font:600 14px Barlow,sans-serif;fill:var(--soft)}
+#tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.4;padding:6px 10px;border-radius:4px;display:none;white-space:nowrap}
+.lg{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:15px;margin-bottom:8px}.lg i{display:inline-block;width:22px;height:4px;vertical-align:middle;margin-right:7px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 12px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left;padding-left:0}th{font-weight:600;color:var(--soft);font-size:15px;vertical-align:bottom}tr.now td{color:var(--red);font-weight:600}tr.rec td{font-weight:600}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:14px 34px;padding-block:24px;border-top:2px solid var(--line)}
+.opt p{margin-bottom:8px}
+.film{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--y);color:var(--k);align-self:start}
+.film figure{margin:0;text-align:center;font-size:14px;padding-bottom:6px}.film img{width:100%;display:block}
+.tag{color:var(--red);font-weight:600}
+dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}dl div{border-top:1px solid var(--line);padding-block:14px}
+dt{font:700 22px "Barlow Condensed",sans-serif}dd{margin:0;max-width:62ch}
+.pick{background:light-dark(#fbe9b0,#3a2f0c)}
+.pick fieldset{border:0;padding:0;margin:0 0 16px}.pick legend{font-weight:600;padding:0;margin-bottom:6px}
+#out{display:block;margin:12px 0;user-select:all}
+small{font-size:14px;color:var(--soft)}
+@media(max-width:820px){.opt,.two,dl{grid-template-columns:minmax(0,1fr)}.hd{font-size:18px}.hd span{font-size:13px}th,td{padding-inline:8px;font-size:15px}.film figure{font-size:12px}}
+</style></head><body>
+<section class="band" id="stage"><div class="in">
+<h1>Duke can kick at full speed. His other foot has to hop.</h1>
+<p>Same start, same clock, kick held down. First person never slows. Third person brakes to a walk for every kick. Pick a fix for the bottom lane and race it.</p>
+<div id="lanes">
+<div class="hd">First person<span id="s0"></span></div><div class="vp"></div>
+<div class="hd">Third person today<span id="s1"></span></div><div class="vp"></div>
+<div class="hd"><b id="n2"></b><span id="s2"></span></div><div class="vp"></div>
+<canvas id="c"></canvas></div>
+<div class="key"><span><i style="background:#d01c1f"></i>Boot sliding on the floor</span><span><i style="background:#191714;width:14px"></i>Boot planted, no slide</span><span>The top runner only marks first-person speed. You never see those legs in the game.</span></div>
+<div class="row" id="opts"></div>
+<div class="row"><button id="play">Pause</button><span id="speeds" class="row" style="margin:0"></span>
+<label for="t"><span id="ms"></span><input id="t" type="range" min="0" max="2400" value="1000" aria-label="Time in the charge"></label></div>
+<div class="row"><span id="holds" class="row" style="margin:0"></span><span id="styles" class="row" style="margin:0"></span></div>
+</div></section>
+
+<section class="band"><div class="in two">
+<div><h2>Look at the feet</h2><div id="close"><canvas id="c2"></canvas></div><div class="row" id="cams"></div>
+<p style="margin-top:10px"><small>Drag to turn. The close-up follows your chosen fix and uses the same clock. The figure and its run are my stand-ins, not Duke's game model or animation.</small></p></div>
+<div><h2>Speed during the charge</h2><div class="lg" id="lg"></div><div id="chart"></div>
+<p style="margin-top:10px"><small>Distance covered in each game update, as a share of running speed. Calculated from the game code at 30 updates a second, not recorded from play. In today's line, the small bumps are the forward step in each kick. The tall spikes are single updates that get past the brake between held kicks.</small></p></div>
+</div></section>
+
+<section class="band"><div class="in"><h2>What the brake costs</h2>
+<div class="wrap"><table><thead><tr><th>Running with kick held</th><th>Average speed</th><th>Travel in one kick (450 ms)</th><th>Kicks per second</th><th>Support foot slide per kick</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p style="margin-top:14px">Damage per hit, hit window and shooting already match first person, and third person repeats its kick sooner. Speed is the part that is missing. The slide column says why the brake was added: a boot that stays down while Duke runs skates across the floor.</p>
+</div></section>
+
+<section class="band"><div class="in"><h2>Four ways to do it</h2>
+<p>All keep the new kicks, the 450 ms timing, the left leg and the gun on target. The pictures show the angled boot.</p><div id="list"></div></div></section>
+
+<section class="band"><div class="in"><h2>How other games handle it</h2><dl id="games"></dl>
+<p style="margin-top:18px">I found no published speed or foot-planting numbers for these kicks, beyond Duke 3D's source and the Team Fortress 2 wiki. My reading: a charge feels strong when the attack belongs to the run and does not interrupt it.</p></div></section>
+
+<section class="band pick"><div class="in"><h2>What I need from you</h2><div id="qs"></div>
+<div class="row"><button id="copy">Copy my answers</button><span id="said" role="status"></span></div><output id="out"></output>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>{
+const D={"ms":[0,40,67,92,110,125,138,150,200,283,317,350,375,400,425,450],"clips":{"angled":[[[0.0,0.0,0.0,1.0],[0.1743,0.0095,0.1235,0.9769],[-0.3171,0.0,0.0,0.9484],[0.1355,-0.0386,-0.1299,0.9815],[0.1784,0.0247,-0.1284,0.9752],[-0.3171,0.0,0.0,0.9484],[0.1316,0.0044,0.1233,0.9836]],[[0.0032,0.0681,0.0002,0.9977],[0.1995,-0.0422,0.1382,0.9692],[-0.4045,0.0,0.0,0.9145],[0.1126,-0.0232,-0.0811,0.9901],[0.1939,0.0134,-0.125,0.9729],[-0.3147,0.0,0.0,0.9492],[0.1121,0.0054,0.1206,0.9863]],[[0.0085,0.1392,0.0012,0.9902],[0.2842,-0.093,0.1724,0.9385],[-0.6041,0.0,0.0,0.7969],[0.0784,-0.0042,-0.0381,0.9962],[0.2075,0.0027,-0.1204,0.9708],[-0.3118,0.0,0.0,0.9502],[0.0913,0.011,0.1157,0.989]],[[0.0332,0.198,0.0068,0.9796],[0.5178,-0.1277,0.2485,0.8086],[-0.8054,0.0,0.0,0.5927],[0.0791,0.002,-0.0081,0.9968],[0.2029,0.0076,-0.1265,0.971],[-0.3137,0.0,0.0,0.9495],[0.075,0.0125,0.1082,0.9912]],[[0.0593,0.2415,0.0146,0.9685],[0.767,-0.074,0.2842,0.5705],[-0.8528,0.0,0.0,0.5222],[0.1045,-0.0,-0.0,0.9945],[0.1941,0.0083,-0.1379,0.9712],[-0.3169,0.0,0.0,0.9485],[0.0649,0.0144,0.1018,0.9926]],[[0.0793,0.2761,0.023,0.9576],[0.8245,0.0369,0.3047,0.4754],[-0.7751,0.0,0.0,0.6318],[0.0984,-0.0,-0.0,0.9951],[0.1885,0.0054,-0.1489,0.9707],[-0.3196,0.0,0.0,0.9476],[0.0581,0.0134,0.0964,0.9936]],[[0.0994,0.3074,0.0322,0.9458],[0.7474,0.1165,0.3704,0.5391],[-0.5745,0.0,0.0,0.8185],[0.0872,-0.0,-0.0,0.9962],[0.1824,-0.0037,-0.1614,0.9699],[-0.322,0.0,0.0,0.9467],[0.053,0.0168,0.0928,0.9941]],[[0.1226,0.3391,0.0447,0.9317],[0.5303,0.041,0.4419,0.7224],[-0.0435,0.0,0.0,0.9991],[0.0698,-0.0,-0.0,0.9976],[0.1768,-0.0076,-0.1792,0.9678],[-0.3252,0.0,0.0,0.9456],[0.0474,0.0139,0.0872,0.995]],[[0.1304,0.3467,0.0488,0.9276],[0.5195,0.0464,0.4477,0.7263],[-0.0435,0.0,0.0,0.9991],[0.0698,-0.0,-0.0,0.9976],[0.1721,-0.0188,-0.1838,0.9676],[-0.3262,0.0,0.0,0.9453],[0.0479,0.0139,0.0881,0.9949]],[[0.1145,0.3394,0.0418,0.9327],[0.5615,0.0601,0.438,0.6995],[-0.1208,0.0,0.0,0.9927],[0.0523,-0.0,-0.0,0.9986],[0.1831,-0.0049,-0.1729,0.9678],[-0.3237,0.0,0.0,0.9462],[0.0459,0.0139,0.0862,0.9951]],[[0.0833,0.2913,0.0254,0.9527],[0.7754,0.1094,0.3233,0.5313],[-0.6717,0.0,0.0,0.7408],[0.0698,-0.0,-0.0,0.9976],[0.1899,0.0012,-0.1509,0.9701],[-0.3196,0.0,0.0,0.9476],[0.0547,0.0161,0.0947,0.9939]],[[0.0513,0.2075,0.011,0.9768],[0.7295,-0.052,0.24,0.6384],[-0.7948,0.0,0.0,0.6069],[0.0698,-0.0,-0.0,0.9976],[0.1907,0.0105,-0.1353,0.9722],[-0.3169,0.0,0.0,0.9485],[0.074,0.0132,0.1067,0.9914]],[[0.0322,0.1394,0.0046,0.9897],[0.4966,-0.084,0.1841,0.8441],[-0.6924,0.0,0.0,0.7215],[0.0708,-0.0012,-0.0137,0.9974],[0.1882,0.019,-0.1306,0.9732],[-0.3164,0.0,0.0,0.9486],[0.0916,0.0071,0.1138,0.9893]],[[0.0173,0.0784,0.0015,0.9968],[0.2976,-0.0569,0.144,0.9421],[-0.5025,0.0,0.0,0.8646],[0.0872,-0.0073,-0.0439,0.9952],[0.1843,0.022,-0.1287,0.9742],[-0.3164,0.0,0.0,0.9486],[0.1087,0.0056,0.1192,0.9869]],[[0.0059,0.0271,0.0002,0.9996],[0.1865,-0.0159,0.1284,0.9739],[-0.3481,0.0,0.0,0.9374],[0.1113,-0.0254,-0.0952,0.9889],[0.1807,0.0232,-0.1282,0.9749],[-0.3169,0.0,0.0,0.9485],[0.1238,0.0056,0.1223,0.9847]],[[0.0,0.0,0.0,1.0],[0.1743,0.0095,0.1235,0.9769],[-0.3171,0.0,0.0,0.9484],[0.1355,-0.0386,-0.1299,0.9815],[0.1784,0.0247,-0.1284,0.9752],[-0.3171,0.0,0.0,0.9484],[0.1316,0.0044,0.1233,0.9836]]],"boot":[[[0.0,0.0,0.0,1.0],[0.1743,0.0095,0.1235,0.9769],[-0.3171,0.0,0.0,0.9484],[0.1355,-0.0386,-0.1299,0.9815],[0.1784,0.0247,-0.1284,0.9752],[-0.3171,0.0,0.0,0.9484],[0.1316,0.0044,0.1233,0.9836]],[[0.0032,0.0271,0.0,0.9996],[0.2107,-0.0276,0.136,0.9676],[-0.4038,0.0,0.0,0.9148],[0.1084,-0.0081,-0.0779,0.991],[0.1841,0.032,-0.1289,0.9739],[-0.3164,0.0,0.0,0.9486],[0.1216,0.0032,0.1213,0.9851]],[[0.0088,0.0522,0.0005,0.9986],[0.3113,-0.0537,0.1653,0.9343],[-0.6039,0.0,0.0,0.797],[0.0747,0.0073,-0.0344,0.9966],[0.1872,0.0408,-0.1301,0.9728],[-0.3162,0.0,0.0,0.9487],[0.1116,0.0054,0.1191,0.9866]],[[0.0339,0.0691,0.0024,0.997],[0.5627,-0.104,0.2217,0.7895],[-0.8014,0.0,0.0,0.5981],[0.0872,0.0071,-0.0051,0.9962],[0.1694,0.054,-0.1372,0.9744],[-0.3193,0.0,0.0,0.9477],[0.1062,0.0076,0.117,0.9874]],[[0.0608,0.0784,0.0049,0.9951],[0.8096,-0.0874,0.1799,0.5518],[-0.8411,0.0,0.0,0.5408],[0.1218,-0.0,-0.0,0.9925],[0.1474,0.0649,-0.1467,0.976],[-0.3225,0.0,0.0,0.9466],[0.104,0.0063,0.1152,0.9879]],[[0.0823,0.0825,0.0068,0.9932],[0.8787,-0.0603,0.1118,0.4602],[-0.749,0.0,0.0,0.6626],[0.1218,-0.0,-0.0,0.9925],[0.1282,0.0691,-0.1543,0.9772],[-0.3247,0.0,0.0,0.9458],[0.104,0.0071,0.115,0.9879]],[[0.1042,0.0867,0.009,0.9907],[0.8498,-0.0449,0.0749,0.5198],[-0.5329,0.0,0.0,0.8462],[0.1218,-0.0,-0.0,0.9925],[0.1086,0.073,-0.1624,0.978],[-0.3267,0.0,0.0,0.9451],[0.104,0.0066,0.1145,0.9879]],[[0.1299,0.095,0.0125,0.9869],[0.7014,-0.0552,0.0471,0.709],[-0.0435,0.0,0.0,0.9991],[0.1045,-0.0,-0.0,0.9945],[0.0867,0.0757,-0.1734,0.9781],[-0.3286,0.0,0.0,0.9445],[0.103,0.0068,0.114,0.9881]],[[0.1384,0.095,0.0134,0.9857],[0.6977,-0.0561,0.0435,0.7128],[-0.0435,0.0,0.0,0.9991],[0.1045,-0.0,-0.0,0.9945],[0.0776,0.074,-0.176,0.9785],[-0.3291,0.0,0.0,0.9443],[0.1042,0.0068,0.1145,0.9879]],[[0.1213,0.0952,0.0117,0.988],[0.724,-0.0525,0.0464,0.6862],[-0.1069,0.0,0.0,0.9943],[0.0872,-0.0,-0.0,0.9962],[0.0955,0.0774,-0.1707,0.9776],[-0.3281,0.0,0.0,0.9446],[0.102,0.0071,0.1135,0.9883]],[[0.0869,0.0869,0.0076,0.9924],[0.8615,-0.0464,0.0828,0.4988],[-0.6422,0.0,0.0,0.7665],[0.1045,-0.0,-0.0,0.9945],[0.1265,0.0764,-0.1575,0.9764],[-0.3252,0.0,0.0,0.9456],[0.1016,0.0068,0.1138,0.9883]],[[0.0523,0.0696,0.0037,0.9962],[0.7652,-0.0762,0.1482,0.6219],[-0.7845,0.0,0.0,0.6202],[0.0872,-0.0,-0.0,0.9962],[0.1533,0.0669,-0.144,0.9753],[-0.3216,0.0,0.0,0.9469],[0.1055,0.0063,0.1157,0.9876]],[[0.0325,0.053,0.0017,0.9981],[0.5203,-0.0725,0.1577,0.8362],[-0.6879,0.0,0.0,0.7258],[0.0732,0.0051,-0.0098,0.9973],[0.1657,0.053,-0.1367,0.9752],[-0.3196,0.0,0.0,0.9476],[0.1116,0.0056,0.1184,0.9867]],[[0.0173,0.0349,0.0005,0.9992],[0.3088,-0.0364,0.1365,0.9406],[-0.5013,0.0,0.0,0.8653],[0.0847,0.0,-0.0417,0.9955],[0.1734,0.0391,-0.1319,0.9752],[-0.3181,0.0,0.0,0.948],[0.1189,0.0051,0.1208,0.9855]],[[0.0059,0.0132,0.0,0.9999],[0.1899,-0.0107,0.1277,0.9734],[-0.3477,0.0,0.0,0.9376],[0.1094,-0.019,-0.094,0.9894],[0.177,0.0281,-0.1289,0.9753],[-0.3174,0.0,0.0,0.9483],[0.127,0.0059,0.1228,0.9843]],[[0.0,0.0,0.0,1.0],[0.1743,0.0095,0.1235,0.9769],[-0.3171,0.0,0.0,0.9484],[0.1355,-0.0386,-0.1299,0.9815],[0.1784,0.0247,-0.1284,0.9752],[-0.3171,0.0,0.0,0.9484],[0.1316,0.0044,0.1233,0.9836]]]}},MS=D.ms,$=i=>document.getElementById(i);
+// ---- the charge, from the game code: 30 updates a second, movement first, then the kick logic
+const RUN=9520*10.5/1024*30,WALK=2030*10.5/1024*30,DT=1000/30,LEAD=200,END=2400,TARGET=4700,STOP=TARGET-330;
+const ss=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},mix=(a,b,u)=>a+(b-a)*u;
+const soft=e=>e<80?mix(1,.6,ss(e/80)):e<250?.6:mix(.6,1,ss((e-250)/100));
+function sim(mode,hold,end=END,stop=STOP){let x=0,st=null,on=false,stepped=false,nk=0;const X=[],kicks=[];
+for(let n=0;n*DT<=end+DT;n++){const t=n*DT,e=on?t-st:1e9;
+ const v=mode==='today'&&e<350?WALK:mode==='soft'&&e<350?RUN*soft(e):RUN;
+ if(n)x=Math.min(stop,x+v*DT/1000);
+ if(on&&e>=(mode==='fp'?450:hold?350:450)-1e-6)on=false;
+ if(!on&&t>=LEAD-1e-6&&(hold||!nk)){on=true;st=t;stepped=false;kicks.push({t,hit:0,chain:nk>0});nk++}
+ const k=kicks[kicks.length-1],q=on?t-st:-1;
+ if((mode==='today'||mode==='bare')&&q>=125&&!stepped){stepped=true;x=Math.min(stop,x+35)}
+ if(q>=133&&q<=334&&!k.hit&&TARGET-x<=480)k.hit=t;
+ X.push(x)}const a=X.findIndex(v=>v>=stop-1);return{X,kicks,mode,hold,stop,arr:a<0?1e9:a*DT}}
+const at=(s,t)=>{const i=Math.min(s.X.length-2,Math.floor(t/DT)),u=t/DT-i;return mix(s.X[i],s.X[i+1],Math.min(1,u))};
+const kickAt=(s,t)=>{let r=null;for(const k of s.kicks)if(k.t<=t+1e-6)r=k;return r};
+const stats=m=>{const h=sim(m,true,8000,1e9),a=h.kicks[2],b=h.kicks[12],o=sim(m,false,3000,1e9);
+ const per=(b.t-a.t)/10,avg=(at(h,b.t)-at(h,a.t))/(b.t-a.t)*1000;return{avg,per,one:at(o,LEAD+450)-at(o,LEAD),perKick:avg*per/1000}};
+const M={fp:'First person',today:'Third person today',bound:'A. Running kick',over:'B. Kick over the run',soft:'C. Softer brake',bare:'D. No brake'};
+const ST=Object.fromEntries(Object.keys(M).map(m=>[m,stats(m)]));window.STATS=ST;
+const slide=m=>['today','soft','bare'].includes(m)?ST[m].perKick:null;
+$('tb').innerHTML=Object.keys(M).map(m=>`<tr class="${m==='today'?'now':m==='bound'?'rec':''}"><td>${M[m]}</td><td>${Math.round(ST[m].avg/RUN*100)}%</td><td>${Math.round(ST[m].one)} units</td><td>${(1000/ST[m].per).toFixed(1)}</td><td>${m==='fp'?'legs not shown':slide(m)?`${(slide(m)/150).toFixed(1)} boot lengths`:m==='bound'?'about none':'about none, but uneven'}</td></tr>`).join('');
+
+const O={
+bound:['A','Running kick','The left leg kicks. The right foot plants under the strike, stays put while Duke passes over it, then springs him to the next kick.','Full first-person speed with a boot that grips the floor. It reads as a charge: hop, boot, hop, boot.','Needs new motion for the right leg and careful blending. The only option with real animation work.','Recommended'],
+over:['B','Kick over the run','The left leg kicks. The right leg just carries on with its normal run.','Full speed, and a small change. A good first test in the game.','The right leg does not know about the kick. In about 1 of 4 presses it is swinging forward at the strike, so both legs fly out in front.'],
+soft:['C','Softer brake','Duke eases to 60 percent of running speed, then eases back.','Smooth, and it keeps a sense of weight.','Still slower than first person, and the planted boot still slides.'],
+bare:['D','No brake','Remove the slowdown and change nothing else.','Full speed right away, with almost no code.','He skates on one leg. It is easy to see from the side.']};
+const FILM=[67,110,150,283,350],FN=['Lift','Chamber','Strike','Push off','Return'];
+$('list').innerHTML=Object.entries(O).map(([k,o])=>`<article class="opt"><div><h3>${o[0]}. ${o[1]}${o[5]?` <span class="tag">${o[5]}</span>`:''}</h3><p>${o[2]}</p><p><b>For:</b> ${o[3]}</p><p><b>Against:</b> ${o[4]}</p><button data-v="${k}">Race this one</button></div><div class="film" id="f-${k}"></div></article>`).join('');
+$('games').innerHTML=[
+['Duke Nukem 3D','The quick kick never touches your speed. The selected boot is different: its kick adds extra floor friction, which works out to about half speed if you keep kicking. Both rules are in the released source.','https://github.com/jonof/jfduke3d/blob/master/src/player.c','player.c, JFDuke3D'],
+['Deathloop','Arkane had a rule that the kick must never block the player\'s controls. They tested many leg shapes and angles, in first and third person.','https://blog.playstation.com/?p=355211','PlayStation Blog'],
+['Team Fortress 2','The Demoman\'s shield charge runs at 750 units a second, 250 percent of his normal speed. Swinging his weapon ends it, so the hit is the end of the charge.','https://wiki.teamfortress.com/wiki/Charging','Team Fortress Wiki'],
+['Warframe','Some melee weapons can be swung while sprinting. Attacking in a slide has its own spinning move.','https://wiki.warframe.com/w/Movement','Warframe Wiki'],
+['Unreal Engine','Its Stride Warping tool changes step length to fit how fast a character really moves. That is the idea behind A: fit the step to the speed.','https://dev.epicgames.com/documentation/en-us/unreal-engine/pose-warping-in-unreal-engine','Epic documentation'],
+['Do people notice sliding feet?','Yes. A 2011 study reports that viewers could see slides under 21 mm in most conditions. I could read only its summary.','https://diglib.eg.org/handle/10.2312/SCA.SCA11.287-294','Prazak, Hoyet and O\'Sullivan']
+].map(g=>`<div><dt>${g[0]}</dt><dd>${g[1]} <a href="${g[2]}">${g[3]}</a></dd></div>`).join('');
+
+const QS=[['fix','Which fix?',Object.values(O).map(o=>o[0]+' '+o[1])],['dir','Full speed when kicking sideways or backward too?',['Yes, like first person','Only when charging forward']],['rate','Keep the faster third-person kick rate at full speed?',['Yes, 2.7 a second','Match first person, 2.1']]],ans=[0,0,0];
+$('qs').innerHTML=QS.map((q,i)=>`<fieldset><legend>${i+1}. ${q[1]}</legend><div class="row" style="margin:0">${q[2].map((a,j)=>`<button data-q="${i}" data-v="${j}">${a}</button>`).join('')}</div></fieldset>`).join('');
+const say=()=>{$('qs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',ans[b.dataset.q]==b.dataset.v));$('out').textContent='Fix: '+QS[0][2][ans[0]]+'. Sideways and backward: '+QS[1][2][ans[1]]+'. Kick rate: '+QS[2][2][ans[2]]+'.'};
+$('qs').onclick=e=>{const b=e.target.closest('button');if(b){ans[b.dataset.q]=+b.dataset.v;say()}};say();
+$('copy').onclick=()=>navigator.clipboard.writeText($('out').textContent).then(()=>$('said').textContent='Copied',()=>$('said').textContent='Select the line below and copy it');
+
+let cur='bound',hold=true,style='angled',rate=.5,time=1000,play=!matchMedia('(prefers-reduced-motion: reduce)').matches,yaw=-1.75,pitch=.13,S=[],marks=[],dirty=true;
+const press=(b,v)=>b.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===String(v)));
+const btns=(id,a)=>$(id).innerHTML=a.map(([v,n])=>`<button data-v="${v}">${n}</button>`).join('');
+btns('opts',Object.entries(O).map(([k,o])=>[k,o[0]+' '+o[1]]));btns('speeds',[[1,'Full speed'],[.5,'1/2'],[.15,'1/7']]);btns('holds',[[1,'Hold kick'],[0,'One kick']]);btns('styles',[['angled','Angled boot'],['boot','Big boot']]);
+const CAM={Side:[-Math.PI/2,.07],'Front angle':[-2.3,.12],'Behind Duke':[-.18,.24]};btns('cams',Object.keys(CAM).map(c=>[c,c]));
+const on=(id,f)=>$(id).onclick=e=>{const b=e.target.closest('button');if(b)f(b.dataset.v)};
+const setPlay=p=>{play=p;$('play').textContent=p?'Pause':'Play';dirty=true};
+on('opts',v=>{cur=v;build()});on('list',v=>{cur=v;time=0;build();setPlay(true);$('stage').scrollIntoView()});
+on('speeds',v=>{rate=+v;press($('speeds'),v);setPlay(true)});on('holds',v=>{hold=v==='1';build()});on('styles',v=>{style=v;build()});
+on('cams',v=>{[yaw,pitch]=CAM[v];press($('cams'),v);dirty=true});
+$('play').onclick=()=>setPlay(!play);$('t').oninput=()=>{time=+$('t').value;setPlay(false)};
+press($('speeds'),rate);press($('cams'),'');
+
+// ---- feet: my own run cycle and the support-leg track for option A (ahead of the pelvis, height over the floor)
+const CYC=180/315*1000,SW=240,ST_MS=485/RUN*1000,SF=ST_MS/CYC,PER=ST.bound.per,S0=140;
+const foot=(u,plant)=>plant?{z:SW-485*u,y:u>.6?55*((u-.6)/.4)**2:0,a:u>.6?-.55*(u-.6)/.4:u<.15?.12*(1-u/.15):0,c:true}
+ :{z:mix(-245,SW,ss(u)*.8+u*.2),y:55*(1-u)+235*Math.sin(Math.PI*u**.75)*(1-.35*u),a:mix(-.55,.12,u)-.75*Math.sin(Math.PI*u)*(1-u),c:false};
+const runFoot=p=>{p=((p%1)+1)%1;return p<SF?foot(p/SF,true):foot((p-SF)/(1-SF),false)};
+const hop=e=>{let p=((e-S0)%PER+PER)%PER;return p<ST_MS?foot(p/ST_MS,true):foot((p-ST_MS)/(PER-ST_MS),false)};
+const still=(s,t)=>s.kicks.length&&at(s,t)>STOP-300&&s.stop<1e8?1-ss((s.arr-t)/90):0;
+const lf=(a,b,u)=>({z:mix(a.z,b.z,u),y:mix(a.y,b.y,u),a:mix(a.a,b.a,u),c:u<.5?a.c:b.c});
+const drop=p=>24+16*Math.cos(4*Math.PI*(p-SF/2)),hopDrop=e=>14+26*Math.cos(2*Math.PI*(e-S0-ST_MS/2)/PER);
+const PLANT={z:0,y:0,a:0,c:true};
+// weights of the kick for time e in it
+const info=(s,t)=>{const k=kickAt(s,t);const h=still(s,t);if(!k||t-k.t>=450||s.mode==='fp')return{w:0,p:t/CYC,h};const e=t-k.t;return{e,chain:k.chain,w:1-ss((e-350)/100),i:k.chain?1:ss(e/50),i2:k.chain?1:ss(e/110),p:t/CYC,h}};
+const support=(mode,n)=>lf(support0(mode,n),PLANT,n.h),free=n=>lf(runFoot(n.p),PLANT,n.h);
+function support0(mode,n){const r=runFoot(n.p+.5);if(!n.w)return r;if(mode==='over')return r;if(mode==='bound')return lf(r,hop(n.e),n.w*n.i2);return lf(r,PLANT,n.w*n.i)}
+function contacts(s){const seg=[],open={};for(let t=0;t<=END;t+=8){const n=info(s,t);if(n.h>.2)break;const x=at(s,t),f={r:support(s.mode,n)};if(n.w<.5)f.l=free(n);
+ for(const k of['l','r']){const q=f[k];if(q&&q.c){const z=x+q.z+35;if(!open[k]){open[k]={a:z,b:z,t0:t,pts:[],k};seg.push(open[k])}open[k].pts.push([t,z]);open[k].b=z}else open[k]=null}}return seg}
+function build(){S=[sim('fp',hold),sim('today',hold),sim(cur,hold)];marks=S.map(contacts);$('n2').textContent=M[cur];press($('opts'),cur);press($('holds'),hold?1:0);press($('styles'),style);chart();dirty=true}
+
+// ---- speed chart
+let cw=560;const CH=300,PAD=[38,16,10,30];
+function chart(){const w=cw,px=t=>PAD[0]+t/END*(w-PAD[0]-PAD[1]),py=v=>CH-PAD[3]-v/112*(CH-PAD[2]-PAD[3]);
+ const v=s=>s.X.slice(1).map((x,i)=>[(i)*DT,(x-s.X[i])/DT*1000/RUN*100]).filter(a=>a[0]<END-1);
+ const path=s=>{let d='';v(s).forEach(([t,y],i)=>{d+=`${i?'L':'M'}${px(t).toFixed(1)} ${py(Math.min(112,y)).toFixed(1)}H${px(Math.min(END,t+DT)).toFixed(1)}`});return d};
+ $('chart').innerHTML=`<svg viewBox="0 0 ${w} ${CH}" role="img" aria-label="Speed over time for first person, third person today and the chosen fix">`+[0,50,100].map(g=>`<line x1="${PAD[0]}" x2="${w-PAD[1]}" y1="${py(g)}" y2="${py(g)}" stroke="var(--line)"/><text x="${PAD[0]-6}" y="${py(g)+5}" text-anchor="end">${g}%</text>`).join('')+[0,500,1000,1500,2000].map(t=>`<text x="${px(t)}" y="${CH-8}" text-anchor="middle">${t/1000} s</text>`).join('')
+ +`<path d="${path(S[0])}" fill="none" stroke="var(--grey)" stroke-width="7"/><path d="${path(S[1])}" fill="none" stroke="var(--red)" stroke-width="2"/><path d="${path(S[2])}" fill="none" stroke="var(--blue)" stroke-width="2.5"/><line id="cur" y1="${PAD[2]}" y2="${CH-PAD[3]}" stroke="var(--ink)" stroke-width="1.5"/></svg><div id="tip"></div>`;
+ $('lg').innerHTML=[['--grey','First person'],['--red','Today'],['--blue',M[cur]]].map(a=>`<span><i style="background:var(${a[0]})"></i>${a[1]}</span>`).join('');
+ const svg=$('chart').firstChild,tm=e=>{const b=svg.getBoundingClientRect();return Math.max(0,Math.min(END-DT,((e.clientX-b.left)/b.width*w-PAD[0])/(w-PAD[0]-PAD[1])*END))};
+ svg.onpointermove=e=>{const t=tm(e),i=Math.floor(t/DT),g=s=>Math.round((s.X[i+1]-s.X[i])/DT*1000/RUN*100);$('tip').style.display='block';$('tip').innerHTML=`${(t/1000).toFixed(2)} s<br>First person ${g(S[0])}%<br>Today ${g(S[1])}%<br>${M[cur]} ${g(S[2])}%`;const b=svg.getBoundingClientRect(),x=e.clientX-b.left;$('tip').style.left=(x>b.width/2?x-$('tip').offsetWidth-12:x+12)+'px'};
+ svg.onpointerleave=()=>$('tip').style.display='none';svg.onclick=e=>{time=tm(e);setPlay(false);$('t').value=time};
+ cursor()}
+function cursor(){const l=$('cur');if(l){const x=PAD[0]+time/END*(cw-PAD[0]-PAD[1]);l.setAttribute('x1',x);l.setAttribute('x2',x)}}
+
+if(play)time=0;
+const labels=()=>S.forEach((s,i)=>{const x=at(s,time),h=s.kicks.filter(k=>k.hit&&k.hit<=time).length,a=s.X.findIndex(v=>v>=STOP-1);
+ $('s'+i).textContent=x>=STOP-1?`there in ${(a*DT/1000).toFixed(1)} s, ${h} kick${h===1?'':'s'} landed`:`${Math.round(x/STOP*100)}% of the way`});
+build();
+
+if(window.THREE){
+const T=THREE,V=(...a)=>new T.Vector3(...a),mat=(c)=>new T.MeshLambertMaterial({color:c,side:T.DoubleSide});
+const JEAN=mat(0x2b579b),JEAN2=mat(0x244a86),SKIN=mat(0xd99a6c),RED=mat(0xd01c1f),VEST=mat(0x6b2a1c),BLK=mat(0x26242a),SOLE=mat(0xffffff),HAIR=mat(0xead05a),GUN=mat(0x55585e),BELT=mat(0x4a2c18);
+// a tube of 8-sided rings; s=[along,offA,offB,radA,radB]; axis y (down) or z (ahead)
+function loft(s,m,ax='y'){const p=[],ix=[],n=8;s.forEach(r=>{for(let i=0;i<n;i++){const a=(i+.5)/n*Math.PI*2,c=Math.cos(a),q=Math.sin(a),f=v=>Math.sign(v)*Math.abs(v)**.7;const x=r[1]+f(c)*r[3],w=r[2]+f(q)*r[4];p.push(...(ax==='y'?[x,r[0],w]:[x,w,r[0]]))}});
+for(let j=0;j<s.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;ix.push(a,b,a+n,b,b+n,a+n)}
+for(let i=1;i<n-1;i++){ix.push(0,i,i+1);const b=(s.length-1)*n;ix.push(b,b+i+1,b+i)}
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);const u=g.toNonIndexed();u.computeVertexNormals();return new T.Mesh(u,m)}
+const J=(par,x,y,z,...ms)=>{const o=new T.Group();o.position.set(x,y,z);ms.forEach(m=>o.add(m));par.add(o);return o};
+function figure(){const root=new T.Group();root.rotation.z=Math.PI;const j={};
+j.p=J(root,0,0,0,loft([[-42,0,-10,74,52],[-10,0,-10,80,56],[45,0,-12,82,60],[78,0,-12,58,48]],JEAN),loft([[-46,0,-10,78,56],[-24,0,-10,80,58]],BELT));
+const leg=(s,a,b,c)=>{j[a]=J(j.p,s*33,47,-13,loft([[-25,s*6,8,50,56],[60,s*8,16,54,62],[150,s*4,26,46,50],[224,0,37,41,45]],JEAN));
+ j[b]=J(j[a],0,224,37,loft([[-22,0,2,40,43],[30,0,-4,42,46],[110,0,-10,38,44],[165,0,-14,40,46]],JEAN2),loft([[150,0,-15,34,40],[262,0,-22,28,34]],BLK));
+ j[c]=J(j[b],0,257,-25,loft([[-38,0,2,28,40],[-20,s*2,2,32,30],[0,s*2,6,36,24],[50,s*3,12,38,20],[88,s*3,16,34,15],[104,s*3,19,22,10]],BLK,'z'),loft([[-40,0,34,31,7],[0,s*2,34,38,7],[60,s*3,34,41,7],[96,s*3,34,34,7],[110,s*3,34,20,7]],SOLE,'z'))};
+leg(-1,'lh','lk','la');leg(1,'rh','rk','ra');
+j.c=J(j.p,0,-13,-20,loft([[-6,0,6,72,50],[-60,0,6,76,52],[-120,0,6,104,64],[-165,0,2,108,58],[-198,0,-4,60,38]],RED),loft([[-10,-52,4,26,58],[-80,-60,4,32,66],[-150,-68,2,40,68],[-192,-46,-2,26,46]],VEST),loft([[-10,52,4,26,58],[-80,60,4,32,66],[-150,68,2,40,68],[-192,46,-2,26,46]],VEST));
+J(j.c,0,-192,4,loft([[14,0,-2,34,34],[-34,0,4,32,32]],SKIN),loft([[-24,0,12,30,36],[-44,0,12,42,46],[-86,0,8,43,48],[-112,0,6,42,48]],SKIN),loft([[-98,0,-4,45,50],[-116,0,4,46,52],[-146,0,8,40,50]],HAIR),loft([[-90,0,46,41,14],[-74,0,46,38,13]],BLK));
+const arm=(s,ux,uz,fx,fz,gun)=>{const u=J(j.c,s*112,-162,0,loft([[-26,0,0,30,34],[20,s*4,0,37,40],[80,s*2,0,33,34],[134,0,0,26,28]],SKIN));u.rotation.set(ux,0,uz);
+ const f=J(u,0,130,0,loft([[-8,0,0,26,28],[40,0,0,29,30],[110,0,0,20,22]],SKIN),loft([[92,0,0,24,26],[128,0,0,26,30],[164,0,0,20,24]],BLK));f.rotation.set(fx,0,fz);
+ if(gun)J(f,0,140,0,loft([[-16,0,34,10,34],[14,0,26,10,30]],GUN),loft([[4,0,56,10,15],[110,0,56,10,15]],GUN))};
+arm(1,.55,-.1,1.0,.12,true);arm(-1,-.2,.3,.95,-.35,false);
+const all=new T.Group();all.add(root);all.j=j;all.root=root;return all}
+
+const names=['p','lh','lk','la','rh','rk','ra'],clip={};for(const k in D.clips)clip[k]=D.clips[k].map(p=>p.map(q=>new T.Quaternion(...q)));
+const id=new T.Quaternion(),X1=V(1,0,0),RX=a=>new T.Quaternion().setFromAxisAngle(X1,a);
+const L1=Math.hypot(224,37),L2=Math.hypot(257,25),A0=Math.atan2(37,224),B0=Math.atan2(-25,257);
+// two-bone leg: foot target in the level frame, whatever way the hips are turned
+function ik(pq,side,f,dy){const h=V(side*33,47,-13).applyQuaternion(pq),y=470-dy-f.y-h.y,z=f.z-h.z,L=Math.max(80,Math.min(.985*(L1+L2),Math.hypot(y,z))),th=Math.atan2(z,y);
+ const u=th+Math.acos(Math.max(-1,Math.min(1,(L1*L1+L*L-L2*L2)/(2*L1*L)))),s=Math.atan2(L*Math.sin(th)-L1*Math.sin(u),L*Math.cos(th)-L1*Math.cos(u)),a=u-A0,b=s-B0;
+ return[pq.clone().invert().multiply(RX(a)),RX(b-a),RX(f.a-b)]}
+const clipAt=(st,ms)=>{const c=clip[st];let i=0;while(i<14&&ms>=MS[i+1])i++;const u=Math.min(1,(ms-MS[i])/(MS[i+1]-MS[i]));return names.map((_,x)=>c[i][x].clone().slerp(c[i+1][x],u))};
+const LEAN=RX(-.1);
+function put(fig,mode,n,st){const d0=mix(drop(n.p),6,n.h);let pq=LEAN.clone().slerp(id,n.h),l=ik(pq,-1,free(n),d0),dy=d0,r;const j=fig.j;
+ const planted=['today','soft','bare'].includes(mode);
+ if(n.w){const c=clipAt(st,n.e),w=n.w*n.i;let kp=c[0],kl=c.slice(1,4);
+  if(n.chain&&n.e<50){const b=clipAt(st,PER),u=ss(n.e/50);kp=b[0].slerp(c[0],u);kl=b.slice(1,4).map((q,i)=>q.slerp(c[i+1],u))}
+  pq.slerp(kp,w);l=l.map((q,i)=>q.slerp(kl[i],w));
+  if(mode==='bound')dy=mix(dy,mix(hopDrop(n.e),4,n.h),n.w*n.i2);else if(planted)dy=mix(dy,3,w)}
+ r=ik(pq,1,support(mode,n),dy);
+ j.p.quaternion.copy(pq);[l,r].forEach((g,s)=>g.forEach((q,i)=>j[['lh','lk','la','rh','rk','ra'][s*3+i]].quaternion.copy(q)));
+ fig.root.position.y=-dy;j.c.quaternion.copy(pq).invert().slerp(id,.35)}
+const scene=new T.Scene();scene.add(new T.HemisphereLight(0xffffff,0x9a7a30,.75));const sun=new T.DirectionalLight(0xffffff,.65);scene.add(sun,sun.target);
+const fig=figure();scene.add(fig);
+const flat=(c)=>new T.MeshBasicMaterial({color:c}),FY=-512;
+const plane=(w,l,m,y)=>{const o=new T.Mesh(new T.PlaneGeometry(w,l),m);o.rotation.x=-Math.PI/2;o.position.y=y;return o};
+const floor=plane(420,7000,flat(0xd9a406),FY-2);floor.position.z=2300;scene.add(floor);
+for(let z=-1000;z<=5700;z+=500){const b=plane(420,14,flat(0xb98a00),FY-1);b.position.z=z;scene.add(b)}
+// a padded training post
+const post=new T.Group();[[70,840,0x5a3a22,0],[118,430,0xf3efe6,60],[121,90,0xd01c1f,60]].forEach(a=>{const m=new T.Mesh(new T.CylinderGeometry(a[0],a[0],a[1],14),mat(a[2]));m.position.y=a[3]+(a[1]===840?420:420);post.add(m)});post.position.set(0,FY,TARGET);scene.add(post);
+const star=new T.Mesh(new T.RingGeometry(20,130,8,1),new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,transparent:true}));star.rotation.y=-Math.PI/2;scene.add(star);
+const RM=flat(0xd01c1f),KM=flat(0x191714),pool=[];for(let i=0;i<60;i++){const m=plane(1,1,RM,FY+1);m.visible=false;scene.add(m);pool.push(m)}
+function stage(i,t,big){const s=S[i],x=at(s,t),n=info(s,t);put(fig,s.mode,n,style);fig.position.z=x;
+ let u=0;pool.forEach(m=>m.visible=false);for(const g of marks[i]){if(g.t0>t||u>=pool.length)break;let b=g.a;for(const q of g.pts){if(q[0]>t)break;b=q[1]}const len=b-g.a,m=pool[u++],sl=len>45;m.visible=true;m.material=sl?RM:KM;m.scale.set(sl?(big?200:90):(big?170:62),Math.max(130,len+130),1);m.position.set(big?-40:-33*(g.k==='r'?1:-1),FY+1+u*.02,(g.a+b)/2)}
+ const k=[...s.kicks].reverse().find(k=>k.hit&&k.hit<=t),q=k?t-k.hit:1e9;post.rotation.x=q<260?.12*Math.sin(Math.PI*q/260):0;star.visible=q<110;star.position.set(-140,40,TARGET-110);star.scale.setScalar(.6+q/110);star.material.opacity=1-q/110;return x}
+const rend=c=>{const r=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true});r.setClearColor(0xf4bd14,1);return r};
+const R=rend($('c')),R2=rend($('c2'));R.setScissorTest(true);
+const oc=new T.OrthographicCamera(-2650,2650,485,-485,10,20000),cam=new T.PerspectiveCamera(28,1,10,20000);
+const aim=(c,x,y,a,p,d)=>{c.position.set(Math.sin(a)*d*Math.cos(p),y+Math.sin(p)*d,x-Math.cos(a)*d*Math.cos(p));c.lookAt(0,y,x);sun.position.copy(c.position).add(V(-300,1500,900));sun.target.position.set(0,y,x);sun.target.updateMatrixWorld()};
+// strips: the third kick of a held charge
+{R2.setPixelRatio(1);R2.setSize(280,280,false);const keep=[S,marks,cur];for(const k in O){S=[sim(k,true,END,1e9)];marks=S.map(contacts);post.visible=false;const t0=S[0].kicks[2].t;
+$('f-'+k).innerHTML=FILM.map((m,i)=>{const x=stage(0,t0+m);cam.aspect=1;cam.updateProjectionMatrix();aim(cam,x+110,-90,-1.75,.12,2300);R2.render(scene,cam);return `<figure><img alt="${O[k][1]} at ${m} milliseconds" src="${$('c2').toDataURL('image/jpeg',.85)}">${FN[i]}</figure>`}).join('')}
+[S,marks,cur]=keep;post.visible=true}
+const vps=[...document.querySelectorAll('.vp')];
+const size=()=>{const pr=Math.min(2,devicePixelRatio||1);let b=$('lanes').getBoundingClientRect();R.setPixelRatio(pr);R.setSize(b.width,b.height,false);b=$('close').getBoundingClientRect();R2.setPixelRatio(pr);R2.setSize(b.width,b.height,false);cam.aspect=b.width/b.height;cam.updateProjectionMatrix();const w=Math.max(300,Math.round($('chart').getBoundingClientRect().width));if(w!==cw){cw=w;chart()}dirty=true};
+const ro=new ResizeObserver(size);ro.observe($('lanes'));ro.observe($('close'));ro.observe($('chart'));size();
+const draw=()=>{const B=$('lanes').getBoundingClientRect();R.setScissorTest(false);R.clear();R.setScissorTest(true);
+ vps.forEach((v,i)=>{const b=v.getBoundingClientRect(),y=B.bottom-b.bottom;stage(i,time,true);aim(oc,2250,-100,-Math.PI/2,.24,8000);R.setViewport(0,y,b.width,b.height);R.setScissor(0,y,b.width,b.height);R.render(scene,oc)});
+ const x=stage(2,time);aim(cam,x+120*Math.abs(Math.sin(yaw)),-90,yaw,pitch,cam.aspect<1.3?2700:2350);R2.render(scene,cam);
+ labels();cursor();$('ms').textContent=(time/1000).toFixed(2)+' s';if(play)$('t').value=time};
+let last=0,rest=0;const tick=n=>{const dt=Math.min(50,n-last);last=n;if(play){if(rest>0){rest-=dt;if(rest<=0)time=0}else{time+=dt*rate;if(time>=END){time=END;rest=900}}dirty=true}if(dirty){dirty=false;draw()}requestAnimationFrame(tick)};requestAnimationFrame(tick);
+let px=null,py;const vw=$('close');vw.onpointerdown=e=>{px=e.clientX;py=e.clientY;vw.setPointerCapture(e.pointerId)};vw.onpointerup=vw.onpointercancel=()=>px=null;
+vw.onpointermove=e=>{if(px===null)return;yaw+=(e.clientX-px)*.01;pitch=Math.max(.02,Math.min(1.2,pitch+(e.clientY-py)*.006));px=e.clientX;py=e.clientY;press($('cams'),'');dirty=true};
+const h=new URLSearchParams(location.hash.slice(1));if(h.has('t')){time=+h.get('t');if(h.has('o'))cur=h.get('o');if(h.has('one'))hold=false;if(h.has('style'))style=h.get('style');build();$('t').value=time;setPlay(false)}else setPlay(play);
+}else{$('n2').textContent+=' (the 3D view could not load)';labels()}
+}</script></body></html>

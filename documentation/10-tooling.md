@@ -638,6 +638,9 @@ lookup change and its compiled oracle test. All these remain local to recomp.
   `levels.py` (LEVELxx.OVR survey) and `selfwrites.py`. Private cards are a
   dated copy of the player's files; port 9243. `setup.py` rebinds Fire to Q in
   the private profile so scripted input can shoot.
+- `TTK_TEST_SOFT=1` makes `ttk-controls-test` report a failed check and go on.
+  `DNTTK_JETPACK=eduke32` runs only the 10 jetpack groups; the default run must
+  print all of them (184 on 2026-12-23).
 - `ttk-controls-test EXE LEVEL00_FIXTURE [LEVEL01.OVR [LEVELS_DIR]]`: the
   optional owned LEVEL01.OVR (extract it locally from the disc) adds the D22A
   level-identity group; LEVELS_DIR, a directory of every owned LEVELxx.OVR,

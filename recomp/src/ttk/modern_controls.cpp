@@ -279,7 +279,8 @@ static void key_turn(const InputFrame& f) {
     if(turn) recentering=false;
 }
 static double saved_distance=-1,written_distance=-1;
-static int written_shoulder=2,seen_shoulder=2,written_view=2,seen_view=2;
+static constexpr int shoulder_unset=99;
+static int written_shoulder=shoulder_unset,seen_shoulder=shoulder_unset,written_view=2,seen_view=2;
 static uint64_t camera_pref_changed;
 static LookAccumulator look;
 // D11 first-person blend, 0 = third-person orbit, 1 = eye level (first_person.inc).
@@ -364,13 +365,20 @@ static double sensitivity() {
 }
 double input_look_radians_per_count() {return sensitivity();}   // D70A: the map turns from the same look
 static bool teleport_portal_look();   // D36P (teleport.inc)
+// D10I: the modern third-person follow (clear_lens.inc) and how far above the
+// native look target the crosshair's point sits (Duke centered below it).
+static double camera_raise;
+static bool camera_follow_modern() {
+    static const bool on=[] {const char* t=std::getenv("DNTTK_CAMERA_FOLLOW");return !t || std::strcmp(t,"original");}();
+    return on;
+}
 static bool pivot(double* xyz) {
     if (psx_mod_read_word(camera+0x50)!=player+0x7bc ||
         (psx_mod_read_word(camera+0x4c)!=player+0x7bc && !teleport_portal_look())) return false;
     for (int i=0;i<3;++i) xyz[i]=(int32_t)psx_mod_read_word(player+0x7bc+4*i);
     // Original normal-camera target offset. The D10 shoulder offset is applied
     // to the camera position in orbit_constraint, never to this look target.
-    xyz[1]+=(int32_t)psx_mod_read_word(camera+0x88);
+    xyz[1]+=(int32_t)psx_mod_read_word(camera+0x88)-camera_raise;
     return true;
 }
 // D10 persistence. The launcher owns the profile; the runtime only reports the
@@ -385,10 +393,7 @@ static void camera_persist(uint64_t sequence,int shoulder,int view) {
     const char* path=std::getenv("DNTTK_CAMERA_STATE_FILE");
     if(!path || !*path)return;
     if(written_distance<0)written_distance=camera_saved_distance();
-    if(written_shoulder==2) {
-        const char* side=std::getenv("DNTTK_CAMERA_SHOULDER");
-        written_shoulder=side && !std::strcmp(side,"right")?1:side && !std::strcmp(side,"left")?-1:0;
-    }
+    if(written_shoulder==shoulder_unset) written_shoulder=input_shoulder_value(std::getenv("DNTTK_CAMERA_SHOULDER"));
     if(written_view==2) {
         const char* text=std::getenv("DNTTK_CAMERA_VIEW");
         written_view=text && !std::strcmp(text,"first");
@@ -400,7 +405,7 @@ static void camera_persist(uint64_t sequence,int shoulder,int view) {
     std::string temporary=std::string(path)+".tmp";
     if(FILE* file=std::fopen(temporary.c_str(),"w")) {
         const bool ok=std::fprintf(file,"{\"camera_distance\": %.0f, \"shoulder\": \"%s\", \"view\": \"%s\"}\n",distance,
-                                   shoulder>0?"right":shoulder<0?"left":"center",view?"first":"third")>0;
+                                   input_shoulder_name(shoulder),view?"first":"third")>0;
         if(std::fclose(file)==0 && ok && std::rename(temporary.c_str(),path)==0) {
             written_distance=distance;written_shoulder=shoulder;written_view=view;return;
         }
@@ -570,7 +575,7 @@ static void orbit_begin(uint32_t sp) {
         // Shoulder side eases across; 0.22 of the boom, bounded for close/far.
         // D08J3: climbs center the view whatever the shoulder setting; the
         // preference itself is untouched and returns when the climb ends.
-        const int shoulder=climb_state_early()?0:f.shoulder;
+        const int shoulder=climb_state_early() || f.shoulder==camera_classic?0:f.shoulder;
         const double clearance=tight_camera_enabled() && fp_blend==0 ? camera_smoothstep(0.25,0.9,tight_distance/std::max(radius,1.0)) : 1.0;
         const double side=shoulder*std::clamp(0.22*radius,192.0,640.0)*clearance;
         shoulder_offset+=(side-shoulder_offset)*blend;
@@ -1388,6 +1393,8 @@ static const char* crystal_mission_notice(int item,uint16_t owned);
 #include "drill_pit.inc"   // D45 (before club_lights.inc: its apply)
 #include "club_lights.inc"   // D57J
 #include "lamp_bake.inc"
+// D10I: Duke's heading was the view's at this player update.
+static bool body_faces_view;
 static void face_view() {
     // Game yaw: +Z=0, +X=1024. Do not copy view pitch into the body's Euler angles.
     if(prayer_owns())return;   // D22H10: kneeling at a bench, squared to it
@@ -2146,6 +2153,8 @@ static void hook_body(CPUState* cpu, uint32_t address) {
         const bool direct=ra==0x8002920c && cpu->gpr[4]==camera && cpu->gpr[5]==camera+0x54;
         if (!smooth && !direct) return;
         view_matrix(cpu->gpr[4]);++orientations;
+        // D10I: s3 is the step toward this view (of 4096); all of it.
+        if(smooth && clear_lens_rigid()) cpu->gpr[19]=4096;
     } else if (address==0x8004ac08) {
         jet_clearance_step(cpu);
     } else if (address==0x80058120) {
@@ -2160,7 +2169,8 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             select_weapon(cpu);
             kick_update(cpu);
             tp_kick_update(cpu);
-            if(facing_ready())face_view();
+            body_faces_view=facing_ready();   // D10I (late_heading)
+            if(body_faces_view)face_view();
             prayer_face();   // D22H10
         }
     } else if (address==0x80097a44) {
@@ -2246,6 +2256,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
         duke_drawing=cpu->gpr[4]==camera && cpu->gpr[5]==player && (ra==0x8003769c || (ra==0x8003771c && death_eye_state()));
         third_body_drawing=duke_drawing;
         weapon_draw_bounds(duke_drawing && fp_blend>0 && identity(),false);
+        if(duke_drawing && fp_blend==0) replay_body_camera(true);   // D10I: until the next list step
         {
             // D17: the live evaluation is kept for render replay workers;
             // lease_ready() itself must not be called again (state() has effects).
@@ -2624,6 +2635,14 @@ bool late_view(double& out_yaw,double& out_pitch,double at_ms) {
 }
 bool late_pivot(double* xyz) {return pivot(xyz);}
 double late_fp_blend() {return fp_blend;}
+// D10I: Duke's heading in this game frame, when it is the player's view that
+// turns him (third person): a redraw may then draw him at its own later view.
+bool late_heading(double& heading) {
+    if(!camera_follow_modern() || !body_faces_view || fp_blend!=0 || free_look.active || prayer_owns()) return false;
+    heading=(psx_mod_read_half(player+0x1c)&4095)*tau/4096;
+    return true;
+}
+bool late_rigid_boom() {return camera_follow_modern();}
 size_t render_state_size() {return sizeof(RenderState);}
 void render_state_save(void* out) {
     // D41T: a blast, launch or spark since this tick's rebuild (lights_tick)
@@ -3111,7 +3130,7 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     // D08Z2: the sound call; only the bounce's contact sound (ra 0x80055a10) goes further.
     // D22J: the frame flip, right after the sound update (sound_nodes.inc).
     psx_mod_register_function_entry_plugin("ttk.sound.nodes",0x8001fcbc,[](CPUState*,uint32_t){ttk::sound_nodes_flip();});
-    psx_mod_register_function_entry_plugin("ttk.jump.walls",0x8006bbd8,[](CPUState* cpu,uint32_t){ttk::d08q10_sound_trace(cpu,0x8006bbd8);ttk::jump_walls_bounce_sound(cpu);if(cpu->gpr[31]==0x80082d3cu)ttk::pickup_flash_sound(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.jump.walls",0x8006bbd8,[](CPUState* cpu,uint32_t){ttk::d08q10_sound_trace(cpu,0x8006bbd8);ttk::jump_walls_bounce_sound(cpu);if(cpu->gpr[31]==0x80082d3cu){ttk::pickup_flash_sound(cpu);ttk::mission_pickup_message(cpu);}});
     // D08Z5: the slope slide start (after the mode 2 store), its fall start and that fall's launch rotation.
     psx_mod_register_function_entry_plugin("ttk.wall.backflip",0x8005446c,[](CPUState* cpu,uint32_t){ttk::wall_backflip_slide_start(cpu);});
     psx_mod_register_function_entry_plugin("ttk.wall.backflip",0x8003f060,[](CPUState* cpu,uint32_t){ttk::wall_backflip_fall(cpu);});
@@ -3126,5 +3145,5 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006d594,[](CPUState* cpu,uint32_t){ttk::dynamite_sparks(cpu);});
     // D49I: a dormant enemy neither hears the noise loop nor calls out (enemy_reach.inc).
     psx_mod_register_function_entry_plugin("ttk.enemy.reach",0x8001ca4c,[](CPUState* cpu,uint32_t){ttk::reach_noise_step(cpu);});
-    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006b270,[](CPUState* cpu,uint32_t){ttk::reach_noise_voice(cpu);ttk::d08q10_sound_trace(cpu,0x8006b270);if(cpu->gpr[31]==0x80054cb0u)ttk::hook(cpu,0x8006b270);if(cpu->gpr[31]==0x80054ce4u)ttk::landing_fire_keep(cpu);if(cpu->gpr[31]==0x800538c4u)ttk::weapon_feel_bump(cpu);ttk::dynamite_sizzle(cpu);ttk::lights_sound_water(cpu);ttk::blast_audio_plain(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006b270,[](CPUState* cpu,uint32_t){ttk::jet_loop_request(cpu);ttk::reach_noise_voice(cpu);ttk::d08q10_sound_trace(cpu,0x8006b270);if(cpu->gpr[31]==0x80054cb0u)ttk::hook(cpu,0x8006b270);if(cpu->gpr[31]==0x80054ce4u)ttk::landing_fire_keep(cpu);if(cpu->gpr[31]==0x800538c4u)ttk::weapon_feel_bump(cpu);ttk::dynamite_sizzle(cpu);ttk::lights_sound_water(cpu);ttk::blast_audio_plain(cpu);});
 }

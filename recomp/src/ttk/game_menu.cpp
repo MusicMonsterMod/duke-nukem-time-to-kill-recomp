@@ -90,6 +90,7 @@
 #include "near_clip.h"
 #include "screen_flash.h"   // D20L: the vista fade
 #include "vista_camera.h"   // D20L
+#include "level_select.h"   // D08G10
 #include "../../psxrecomp/runtime/src/gpu_uv.h"   // D19Z8: the renderer's PS1 uv model
 #include <algorithm>
 #include <array>
@@ -100,6 +101,8 @@
 #include <cstring>
 #include <ctime>
 #include <deque>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
@@ -352,6 +355,7 @@ bool our_screen(const MenuContext* c,uint16_t sub) {
 }
 // Text flags: font << 8, 4 centered, 8 right-aligned, 1 highlighted (blue CLUT).
 constexpr uint32_t font_small=0, font_menu=0x100, centre=4, right=8, blue=1;
+constexpr uint32_t text_red=0x20;   // the text call's red (note 159)
 enum Icon {icon_triangle=4, icon_circle=5, icon_cross=6, icon_square=7, icon_change=11, icon_select=12};
 
 struct Choice {const char* label;const char* env;const char* json;};
@@ -668,8 +672,8 @@ bool sound_master_pending=false;
 // D19AK: Episode is SELECT AN EPISODE (from NEW GAME); D19AL: Multi is
 // MULTIPLAYER (its one mode today, TWO PLAYER, opens TWO PLAYER OPTIONS).
 // Both are ours alone: no original screen or variable stands behind them.
-enum class Page {Options, Pause, Death, Brief, Ask, Main, Difficulty, TwoPlayer, Character, Keys, Load, LoadAsk, Save, SaveAsk, DeleteAsk, Stats, GameOver, SoundTest, Episode, Multi, Press};
-enum class Act {Resume, Brief, Options, Save, Load, Restart, MainMenu, Continue, Quit, QuitGame, OnePlayer, TwoPlayer, Level, RestoreKeys};
+enum class Page {Options, Pause, Death, Brief, Ask, Main, Difficulty, TwoPlayer, Character, Keys, Load, LoadAsk, Save, SaveAsk, DeleteAsk, Stats, GameOver, SoundTest, Episode, Multi, Press, Levels, LevelAsk};
+enum class Act {Resume, Brief, Options, Save, Load, Restart, MainMenu, Continue, Quit, QuitGame, OnePlayer, TwoPlayer, LevelSelect, RestoreKeys};
 struct ListItem {const char* label;Act act;};
 std::atomic<uint64_t> press_left_field{0};   // D20L: when PRESS START was left (its press is its own)
 bool title_page(Page p) {return p==Page::Press || p==Page::Main || p==Page::Difficulty || p==Page::TwoPlayer || p==Page::Character || p==Page::Episode || p==Page::Multi;}
@@ -679,7 +683,7 @@ struct Episode {const char* name;uint16_t level;};
 constexpr Episode episodes[]={{"THE OLD WEST",0},{"MEDIEVAL",5},{"ANCIENT ROME",9}};
 constexpr int episode_count=(int)std::size(episodes);
 int episode_cursor=0;         // the episode chosen, kept while CHOOSE DIFFICULTY LEVEL is open
-bool difficulty_from_episode=false;   // Escape there returns to SELECT AN EPISODE (not from the debug LEVEL item)
+Page difficulty_from=Page::Main;   // Escape there returns to SELECT AN EPISODE or LEVEL SELECT (D08G10)
 // D19J: the title pages act in the frontend tick, on the originals' variables,
 // in the order the keys came (a page change and the next key in one tick).
 enum class Cmd {Up, Down, Left, Right, Confirm, Back, Pick};
@@ -699,6 +703,17 @@ enum class Handoff {None, Pending, Armed};
 Handoff handoff=Handoff::None;
 Page page=Page::Options;
 std::vector<ListItem> list;   // the pause or death list on screen
+// D08G10: LEVEL SELECT in the lists (dnlevels, the pad code): this run of the
+// program only, so host state that no save, setting or savestate holds.
+// list_levels: the list on screen was built with it.
+std::atomic<bool> level_select_on{false};
+bool list_levels=false;
+// A pad code entered on the pause list: run at the next pause dispatch, its
+// confirmation shown in the title's place for 3 s (the original's 900 / 300).
+PadTyping pad_typing;
+Cheat pad_cheat_pending=Cheat::None;
+std::string pause_note;
+uint64_t pause_note_until=0;
 Page ask_from=Page::Pause;    // a YES / NO prompt: the list it came from,
 Act ask_act=Act::Resume;      // what YES does
 Act return_item=Act::Resume;  // the item highlighted when the list comes back
@@ -706,7 +721,7 @@ Act return_item=Act::Resume;  // the item highlighted when the list comes back
 // does on that confirmation (its sound, flags and calls) and what the main
 // loop then does with its result. The handler itself never runs: it would draw
 // the old screen into the next image, which then shows for one frame.
-enum class Final {None, Resume, PauseRestart, PauseMainMenu, DeathContinue, DeathRestart, DeathQuit, DeathScene};
+enum class Final {None, Resume, PauseRestart, PauseMainMenu, DeathContinue, DeathRestart, DeathQuit, DeathScene, PauseTravel, DeathTravel};
 // D42: the death scene (see death_update_entry). death_state is the dying
 // state the waiting state replaced (0: not known, after a load on the list).
 bool death_scene=false, death_open=false;
@@ -1365,15 +1380,16 @@ bool has_briefing() {
 // and QUIT, or REPLAY LEVEL and GIVE UP in the challenge stages.
 void build_list(Page p) {
     list.clear();
+    const bool levels=list_levels=level_select_on.load();
     if(p==Page::Main) {
-        // D19J: the original main menu's items (its fifth, the level, only
-        // while the original's debug level choice is on: 0x800d2528 = 5).
+        // D19J: the original main menu's items. Its fifth, the level choice
+        // of its own level select code, is our LEVEL SELECT (D08G10).
         // D19AK / D19AL: ONE PLAYER reads NEW GAME, TWO PLAYER reads MULTIPLAYER.
         list.push_back({"NEW GAME",Act::OnePlayer});
         list.push_back({"MULTIPLAYER",Act::TwoPlayer});
         list.push_back({"LOAD GAME",Act::Load});
+        if(levels) list.push_back({"LEVEL SELECT",Act::LevelSelect});
         list.push_back({"OPTIONS",Act::Options});
-        if((int16_t)psx_mod_read_half(fe_items)>4) list.push_back({"LEVEL",Act::Level});
     } else if(p==Page::Pause) {
         list.push_back({"RESUME",Act::Resume});
         if(has_briefing()) list.push_back({"MISSION BRIEFING",Act::Brief});
@@ -1381,15 +1397,18 @@ void build_list(Page p) {
         if(psx_mod_read_word(players)==1) {
             if(!duke_dead()) list.push_back({"SAVE GAME",Act::Save}); // D19Q; D42: not on the death scene
             list.push_back({"LOAD GAME",Act::Load});
+            if(levels) list.push_back({"LEVEL SELECT",Act::LevelSelect});
         }
         if(!challenge()) list.push_back({"RESTART LEVEL",Act::Restart});
         list.push_back({"MAIN MENU",Act::MainMenu});
     } else if(challenge()) {
         list.push_back({"REPLAY LEVEL",Act::Continue});
+        if(levels) list.push_back({"LEVEL SELECT",Act::LevelSelect});
         list.push_back({"GIVE UP",Act::Quit});
     } else {
         list.push_back({"CONTINUE",Act::Continue});
         list.push_back({"LOAD GAME",Act::Load});
+        if(levels) list.push_back({"LEVEL SELECT",Act::LevelSelect});
         list.push_back({"RESTART LEVEL",Act::Restart});
         list.push_back({"QUIT TO MENU",Act::Quit}); // D19P: QUIT, beside QUIT GAME
     }
@@ -1401,6 +1420,13 @@ int item_of(Act a) {
 }
 void open_list(Page p,Act highlight) {
     page=p;build_list(p);cursor=item_of(highlight);top=0;screen=-1;direct_open=false;
+}
+// D08G10: LEVEL SELECT switched while a list is up (the pad code, or dnlevels
+// in the console): the row comes or goes, the highlight stays on its item.
+void list_refresh() {
+    if((page!=Page::Main && page!=Page::Pause && page!=Page::Death) || list.empty() || list_levels==level_select_on.load()) return;
+    const Act at=list[std::clamp<int>(cursor,0,(int)list.size()-1)].act;
+    build_list(page);cursor=item_of(at);
 }
 // ---- D19G: KEY BINDINGS ----
 // Every action, grouped; a row without an action is a section heading (the
@@ -2074,13 +2100,69 @@ void load_now() {
     page=Page::Load;load_note="THIS SAVE COULD NOT BE LOADED";sound(1);
 }
 
+// ---- D08G10: LEVEL SELECT ----
+// LOAD GAME's page with the levels down the side: each episode's heading, its
+// levels in play order and its challenge stages (level_select.cpp's order; the
+// hidden levels are not in it), the chosen one's picture on the right. In play
+// the page opens on the level Duke is in. A choice in play asks GO TO X? (NO
+// first) and travels as the console's level command does; on the title it asks
+// the difficulty and starts a new game there.
+int level_rows[40], level_row_count=0;   // a level's index, or -e for episode e's heading
+Page levels_from=Page::Main;
+int levels_last=-1;      // the level last chosen on the title, for the way back
+int save_choice=1;       // SaveAsk and LevelAsk: 0 YES, 1 NO
+int travel_to=-1;        // Final::PauseTravel / DeathTravel
+bool level_row_ok(int r) {return r>=0 && r<level_row_count && level_rows[r]>=0;}
+int levels_max_top() {return std::max(0,level_row_count-load_rows_visible);}
+void levels_scroll() {
+    // An episode's heading stays in view with its first level.
+    const int first=cursor>0 && level_rows[cursor-1]<0 ? cursor-1 : cursor;
+    if(first<top) top=first;
+    if(cursor>=top+load_rows_visible) top=cursor-load_rows_visible+1;
+    top=std::clamp(top,0,levels_max_top());
+}
+void levels_show(int n) {
+    page=Page::Levels;cursor=1;top=0;
+    for(int i=0;i<level_row_count;++i) if(level_rows[i]>=0 && level_rows[i]==n) cursor=i;
+    levels_scroll();
+}
+void open_levels(Page from) {
+    level_row_count=level_select_rows(level_rows,(int)std::size(level_rows));
+    if(level_row_count<2) {level_row_count=0;sound(1);return;}   // the game's level order was not recognized
+    levels_from=from;thumb_hide();
+    levels_show(from==Page::Main ? levels_last : level());
+    sound(0);
+}
+void levels_back() {
+    thumb_hide();
+    open_list(levels_from,Act::LevelSelect);
+    if(levels_from==Page::Main) title_enter=true;   // as LOAD GAME's way back
+    sound(0);
+}
+void levels_move(int dir) {
+    int c=cursor;
+    do c=(c+dir+level_row_count)%level_row_count; while(level_rows[c]<0);
+    cursor=c;levels_scroll();sound(1);
+}
+void enter_difficulty();
+void levels_confirm() {
+    if(!level_row_ok(cursor)) return;
+    if(levels_from!=Page::Main) {page=Page::LevelAsk;save_choice=1;sound(0);return;}
+    levels_last=level_rows[cursor];
+    psx_mod_write_half(players_choice,1);psx_mod_write_half(level_choice,(uint16_t)levels_last);
+    difficulty_from=Page::Levels;enter_difficulty();thumb_hide();sound(1);
+}
+void level_go() {
+    travel_to=level_rows[cursor];
+    pending_final=levels_from==Page::Death ? Final::DeathTravel : Final::PauseTravel;
+}
+
 // ---- D19Q: SAVE GAME to the savestate slots ----
 // The page is LOAD GAME's (its slots, thumbnail and details) with every slot
 // open: an empty one saves at once, a used one asks OVERWRITE THIS SAVE? (NO
 // first, as the other prompts that lose something). The save is F7's: the
 // framework writes the paused game at its next safe point; the page then says
 // SAVED or that it could not.
-int save_choice=1;  // SaveAsk: 0 YES, 1 NO
 void open_save() {
     read_slots();thumb_hide();
     page=Page::Save;cursor=0;top=0;load_note.clear();
@@ -2222,6 +2304,7 @@ void list_confirm() {
     case Act::Brief: page=Page::Brief;sound(0);break;
     case Act::Options: page=Page::Options;screen=-1;cursor=0;top=0;back_label=contexts[1].back_label;sound(0);break;
     case Act::Load: open_load(page);sound(0);break;
+    case Act::LevelSelect: open_levels(page);break;   // D08G10
     case Act::Save: open_save();sound(0);break;
     case Act::Resume: act_now(a);break;
     // D42: continues are unlimited, so CONTINUE (and REPLAY LEVEL) act at
@@ -2250,7 +2333,8 @@ void move(int dir) {
     if(page==Page::Load) {load_move(dir);return;}
     if(page==Page::LoadAsk) return;
     if(page==Page::Save) {load_move(dir);return;}
-    if(page==Page::SaveAsk) {save_choice^=1;sound(1);return;}
+    if(page==Page::Levels) {levels_move(dir);return;}   // D08G10
+    if(page==Page::SaveAsk || page==Page::LevelAsk) {save_choice^=1;sound(1);return;}
     if(page==Page::DeleteAsk) {delete_choice^=1;sound(1);return;}
     if(page==Page::Keys) {if(!key_wait) keys_move(dir);return;}
     if(page==Page::SoundTest) {test_jump(cursor+dir);return;}   // D19AI
@@ -2510,6 +2594,8 @@ void confirm() {
     case Page::GameOver: if(over_wait<=over_early) over_continue=true;return; // D19Z12; D18F: early
     case Page::Save: save_confirm();return;
     case Page::SaveAsk: if(save_choice==0) save_now(); else {page=Page::Save;sound(1);} return;
+    case Page::Levels: levels_confirm();return;   // D08G10
+    case Page::LevelAsk: if(save_choice==0) level_go(); else {page=Page::Levels;sound(1);} return;
     case Page::DeleteAsk: if(delete_choice==0) delete_now(); else {page=delete_from;sound(1);} return;
     case Page::Options: break;
     default: title_cmds.push_back(Cmd::Confirm);return; // D19J: the title pages
@@ -2541,6 +2627,8 @@ void back(uint16_t mode) {
         if(direct_open) {act_now(Act::Resume);return;} // D20: F2 / F6 from play: back to play
         open_list(Page::Pause,Act::Save);sound(0);return;
     case Page::SaveAsk: page=Page::Save;sound(1);return;
+    case Page::Levels: levels_back();return;   // D08G10
+    case Page::LevelAsk: page=Page::Levels;sound(1);return;
     case Page::DeleteAsk: page=delete_from;sound(1);return;
     case Page::Options: break;
     default: title_cmds.push_back(Cmd::Back);return; // D19J: the title pages
@@ -2641,7 +2729,8 @@ void pointer_select(int i) {
         break;
     case Page::Load: case Page::Save: if(i<0 || i>=SAVESTATE_SLOTS) return; before=cursor;cursor=i;if(before!=i) load_note.clear();break;
     case Page::SoundTest: if(i<0 || i>=(int)test_view.size()) return; before=cursor;cursor=i;break;
-    case Page::SaveAsk: before=save_choice;save_choice=i&1;break;
+    case Page::Levels: if(!level_row_ok(i)) return; before=cursor;cursor=i;break;   // D08G10
+    case Page::SaveAsk: case Page::LevelAsk: before=save_choice;save_choice=i&1;break;
     case Page::DeleteAsk: before=delete_choice;delete_choice=i&1;break;
     case Page::Stats: if(stats_wait>0 || stats_items()<2 || i<0 || i>1) return; before=cursor;cursor=i;break;
     default: return;
@@ -2686,6 +2775,11 @@ void list_set_top(int first) {
     } else if(page==Page::Load || page==Page::Save) {
         top=std::clamp(first,0,SAVESTATE_SLOTS-load_rows_visible);
         cursor=std::clamp(cursor,top,top+load_rows_visible-1);
+    } else if(page==Page::Levels) {   // D08G10
+        top=std::clamp(first,0,levels_max_top());
+        const int last=std::min(top+load_rows_visible,level_row_count)-1;
+        if(cursor<top) {cursor=top;while(cursor<last && level_rows[cursor]<0) ++cursor;}
+        if(cursor>last) {cursor=last;while(cursor>top && level_rows[cursor]<0) --cursor;}
     } else if(page==Page::Options && screen>=0) {
         const Screen& sc=screens[screen];
         const int n=(int)sc.rows.size(), units=rows_visible(sc);
@@ -2919,6 +3013,12 @@ bool controller_input(unsigned seat,uint16_t buttons) {
         if(pressed&(0x4000|8)) second_character_cmds.push_back(Cmd::Confirm);
         else if(pressed&0x1000) second_character_cmds.push_back(Cmd::Back);
         return true;
+    }
+    // D08G10: the original's pad codes, on our pause list. The d-pad still
+    // moves the highlight; L1, R1, L2, R2 and Select do nothing else here.
+    if(owned && page==Page::Pause) {
+        const Cheat code=pad_typing.press(pressed);
+        if(code!=Cheat::None) pad_cheat_pending=code;
     }
     MenuKeys k;
     k.up_taps=!!(pressed&0x10);k.down_taps=!!(pressed&0x40);
@@ -4193,11 +4293,12 @@ void draw_sound_test(Guest& g,const Geometry& geo) {
 // A centered list in the menu font, 19 apart, centered where OPTIONS' three were
 // (the original's own arithmetic), plus a shift.
 void draw_list(Guest& g,const Geometry& geo,int shift) {
-    const int n=(int)list.size(), y=(geo.h-57)/2+geo.y0-19*(n-3)/2+shift;
+    // D08G10: nine rows (LEVEL SELECT on a level with a briefing) sit closer.
+    const int n=(int)list.size(), step=n>8 ? 17 : 19, y=(geo.h-57)/2+geo.y0-step*(n-3)/2+shift+(n>8?5:0);
     for(int i=0;i<n;++i) {
-        g.say(list[i].label,0,y+19*i,font_menu|centre|(i==cursor?blue:0));
+        g.say(list[i].label,0,y+step*i,font_menu|centre|(i==cursor?blue:0));
         const int w=g.width(list[i].label,font_menu);
-        hot_band(Hot::Row,i,-w/2,w-w/2,y+19*i,19,menu_text_h); // D19Z
+        hot_band(Hot::Row,i,-w/2,w-w/2,y+step*i,step,menu_text_h); // D19Z
     }
 }
 // D19Z: a centered row of game text (or our label) as a pointer target.
@@ -4231,7 +4332,14 @@ void level_title(Guest& g,const Geometry& geo) {
 }
 int prompt_y(const Geometry& geo) {return -geo.y0-(geo.h>>4)-19;}
 void draw_pause(Guest& g,const Geometry& geo) {
-    level_title(g,geo);
+    // D08G10: a pad code's confirmation, in blue in the title's place.
+    if(!pause_note.empty() && SDL_GetTicks()>=pause_note_until) pause_note.clear();
+    if(pause_note.empty()) level_title(g,geo);
+    else {
+        const uint32_t f=g.width(pause_note.c_str(),font_menu)<=geo.w-24 ? font_menu : font_small;
+        g.say(pause_note.c_str(),0,heading_y(geo),f|centre|blue);
+        overlay_commit();
+    }
     draw_list(g,geo,0);
     const int y=prompt_y(geo);
     g.prompt(icon_select,"SELECT",-geo.w/4,y);
@@ -4291,11 +4399,6 @@ void draw_main(Guest& g,const Geometry& geo) {
         switch(list[i].act) {
         case Act::Load: g.say_id(text_load,0,y,f);hot_id(g,i,text_load,0,y,font_small,15);break;
         case Act::Options: g.say_id(text_options,0,y,f);hot_id(g,i,text_options,0,y,font_small,15);break;
-        case Act::Level: {
-            const int id=half(level_names+2*(psx_mod_read_half(level_choice)&31));
-            if(id>0 && id<=text_last) {g.say_id(id,0,y,f);hot_id(g,i,id,0,y,font_small,15);}
-            break;
-        }
         default: g.say(list[i].label,0,y,f);hot_label(g,i,list[i].label,0,y,font_small,15);break; // QUIT GAME; D19AK / D19AL: NEW GAME, MULTIPLAYER
         }
     }
@@ -4418,8 +4521,9 @@ struct OverlayText {std::string text;int x,y;int set=steel_set;float sx=steel_sc
     bool operator==(const OverlayText& o) const {return text==o.text && x==o.x && y==o.y && set==o.set && sx==o.sx && sy==o.sy;}};
 struct Overlay {
     int slot=-1;bool dim=false;int tx=0,ty=0,tw=0,th=0; // thumbnail, canvas pixels
+    int level=-1;                                        // D08G10: a level's picture instead of a slot's
     std::vector<OverlayText> lines;                      // centered at x, top at y
-    bool operator==(const Overlay& o) const {return slot==o.slot && dim==o.dim && tx==o.tx && ty==o.ty && tw==o.tw && th==o.th && lines==o.lines;}
+    bool operator==(const Overlay& o) const {return slot==o.slot && level==o.level && dim==o.dim && tx==o.tx && ty==o.ty && tw==o.tw && th==o.th && lines==o.lines;}
 };
 std::mutex thumb_mutex;
 Overlay overlay_next, overlay_shown;
@@ -4453,6 +4557,45 @@ void overlay_thumb(int slot,bool dim,const Geometry& geo,int x,int y,int w,int h
     o.slot=slot;o.dim=dim;o.tx=canvas_x(geo,x);o.ty=canvas_y(geo,y);
     o.tw=canvas_x(geo,x+w)-o.tx;o.th=canvas_y(geo,y+h)-o.ty;
 }
+// D08G10: LEVEL SELECT's pictures, build-local/ttk-levels.pack: made from the
+// owned disc by build_level_pictures.py (all at once, by the game itself), so
+// never tracked. "TTKLVL1\0", count, width, height, then per level its index
+// and RGB rows, little endian. Read once; without it the page has no pictures.
+const std::vector<uint32_t>* level_picture(int n) {
+    static std::vector<uint32_t> pictures[32];
+    static bool tried=false;
+    if(!tried) {
+        tried=true;
+        std::string path;
+        if(const char* p=std::getenv("DNTTK_LEVEL_PICTURES")) path=p;
+        else if(auto base=SDL_GetBasePath()) {
+            path=std::string(base)+"ttk-levels.pack";
+#if !defined(PSX_SDL3)
+            SDL_free(base);
+#endif
+        }
+        std::ifstream file(path,std::ios::binary);
+        std::vector<uint8_t> b((std::istreambuf_iterator<char>(file)),std::istreambuf_iterator<char>());
+        auto word=[&](size_t o) {return uint32_t(b[o])|uint32_t(b[o+1])<<8|uint32_t(b[o+2])<<16|uint32_t(b[o+3])<<24;};
+        constexpr size_t pixels=size_t(SAVESTATE_THUMB_W)*SAVESTATE_THUMB_H, record=4+3*pixels;
+        if(b.size()>=20 && !std::memcmp(b.data(),"TTKLVL1\0",8) && word(12)==SAVESTATE_THUMB_W && word(16)==SAVESTATE_THUMB_H &&
+           word(8)<=32 && b.size()==20+word(8)*record) {
+            for(uint32_t i=0;i<word(8);++i) {
+                const size_t o=20+i*record;
+                const uint32_t level=word(o);
+                if(level>=32) continue;
+                auto& px=pictures[level];px.resize(pixels);
+                for(size_t k=0;k<pixels;++k) px[k]=0xff000000u|uint32_t(b[o+4+3*k])<<16|uint32_t(b[o+5+3*k])<<8|b[o+6+3*k];
+            }
+        } else std::fprintf(stderr,"[TTK menu] no level pictures (ttk-levels.pack): LEVEL SELECT shows names only\n");
+    }
+    return n>=0 && n<32 && !pictures[n].empty() ? &pictures[n] : nullptr;
+}
+bool overlay_level(int n,const Geometry& geo,int x,int y,int w,int h) {
+    if(!level_picture(n)) return false;
+    overlay_thumb(-1,false,geo,x,y,w,h);overlay_next.level=n;
+    return true;
+}
 void overlay_text(const Geometry& geo,const std::string& text,int x,int y) {overlay_next.lines.push_back({text,canvas_x(geo,x),canvas_y(geo,y)});}
 int overlay_line_w(const OverlayText& t);
 int overlay_line_h(const OverlayText& t);
@@ -4472,6 +4615,20 @@ bool overlay_title(const Geometry& geo,std::string text,int x,int y) {
     overlay_next.lines.push_back(t);
     return true;
 }
+// D08G10: a heading in a list of the small menu font: the same letters at the
+// same size and place (a font pixel per game screen pixel), in the title's red.
+// False without the TTK fonts. Developer: DNTTK_LIST_HEADING=steel draws them in
+// Console steel (the console's set) for comparison.
+bool overlay_heading(const Geometry& geo,const std::string& text,int x,int y) {
+    static const int set=[]{const char* e=std::getenv("DNTTK_LIST_HEADING");return e && !std::strcmp(e,"steel") ? steel_set : (int)TTK_FONT_LIST_HEADING;}();
+    if(ttk_font_line_height(set)<=0) return false;
+    const int sw=(int16_t)psx_mod_read_half(geometry+4);
+    OverlayText t{text,0,canvas_y(geo,y),set};
+    t.sx=float(canvas_w)/float(sw>=256 && sw<=1024 ? sw : geo.w);t.sy=float(canvas_h)/240.f;
+    t.x=canvas_x(geo,x)+int(overlay_line_w(t)*t.sx+0.5f)/2;
+    overlay_next.lines.push_back(t);
+    return true;
+}
 // A line's size at 1x: the steel set one pixel apart (steel_width), others as the set draws.
 int overlay_line_w(const OverlayText& t) {return t.set==steel_set ? steel_width(t.text)/steel_scale+1 : ttk_font_text_width(t.set,t.text.c_str())+2;}
 int overlay_line_h(const OverlayText& t) {return ttk_font_line_height(t.set)+1;}
@@ -4484,7 +4641,8 @@ void overlay_compose(const Overlay& o,OverlayImage& out) {
     struct Thumb {int64_t stamp=0;bool ok=false;std::vector<uint32_t> px;};
     static Thumb thumbs[SAVESTATE_SLOTS];
     bool picture=false;
-    if(o.slot>=0 && o.slot<SAVESTATE_SLOTS) {
+    if(const auto* px=level_picture(o.level)) {std::copy(px->begin(),px->end(),argb);picture=true;}   // D08G10
+    else if(o.slot>=0 && o.slot<SAVESTATE_SLOTS) {
         Thumb& t=thumbs[o.slot];
         const int64_t stamp=slot_info[o.slot].stamp;
         if(!stamp || t.stamp!=stamp || t.px.empty()) {
@@ -4544,7 +4702,7 @@ void overlay_commit() {
     if(overlay_capturing) {overlay_captured=overlay_next;overlay_next=Overlay{};return;}   // D19Z8
     std::lock_guard<std::mutex> lock(thumb_mutex);
     Overlay o=overlay_next;overlay_next=Overlay{};
-    if(o.slot<0 && o.lines.empty()) {overlay_on=false;overlay_valid=false;return;}
+    if(o.slot<0 && o.level<0 && o.lines.empty()) {overlay_on=false;overlay_valid=false;return;}
     if(!overlay_valid || !(o==overlay_shown)) {overlay_compose(o,overlay_live);overlay_shown=o;overlay_valid=true;}
     overlay_mode=psx_mod_read_half(game_mode);
     overlay_on=overlay_live.w>0;overlay_until=SDL_GetTicks()+(overlay_mode==0 ? 2500 : 250);
@@ -4731,6 +4889,68 @@ void draw_delete_ask(Guest& g,const Geometry& geo) {
     g.prompt(icon_cross,"CONFIRM",0,py);
     g.prompt(icon_triangle,"CANCEL",geo.w/4,py);
 }
+// D08G10: LEVEL SELECT, on LOAD GAME's layout.
+void draw_levels(Guest& g,const Geometry& geo) {
+    g.say("LEVEL SELECT",0,heading_y(geo),font_menu|centre);
+    // The longest name (MOLOCH THE GATEKEEPER) needs a little more room than a
+    // save's: the list starts 10 further left, the picture is a bit smaller.
+    const int x=-geo.w/2+26, y0=-66, spacing=14, codes=g.width("E1C2",font_small)+9;
+    const int th=70, tw=th*geo.w/geo.h, cx=geo.w/2-8-tw/2, ty=-66;
+    for(int j=0;j<load_rows_visible && top+j<level_row_count;++j) {
+        const int i=top+j, y=y0+spacing*j, n=level_rows[i];
+        if(n<0) {
+            const std::string era=-n<=episode_count ? std::string(": ")+episodes[-n-1].name : "";
+            const std::string head="EPISODE "+std::to_string(-n)+era;
+            // Letter by letter, each where the menu font puts it. Without the
+            // TTK fonts, that font's own dark red.
+            const int whole=g.width(head.c_str(),font_small);
+            for(size_t k=0;k<head.size();++k) {
+                if(head[k]==' ') continue;
+                if(!overlay_heading(geo,head.substr(k,1),x+whole-g.width(head.c_str()+k,font_small),y)) {g.say(head.c_str(),x,y,font_small|text_red);break;}
+            }
+            continue;
+        }
+        char code[16];level_label(unsigned(n),code,sizeof code);
+        const uint32_t f=font_small|(i==cursor?blue:0);
+        g.say(code,x,y,f);g.say(level_name(n).c_str(),x+codes,y,f);
+        hot_band(Hot::Row,i,x-4,cx-tw/2-10,y,spacing,small_text_h);
+    }
+    if(level_row_count>load_rows_visible) {
+        g.scroll_bar(x-26+g.units(8),y0-2,y0+spacing*load_rows_visible-6,top,load_rows_visible,level_row_count);
+        g.art_flush();
+    }
+    if(level_row_ok(cursor)) {
+        const int n=level_rows[cursor];
+        overlay_level(n,geo,cx-tw/2,ty,tw,th);
+        const char* era=n>=21 && n<=26 ? "CHALLENGE" : level_era(unsigned(n));
+        if(*era) g.say(era,cx,ty+th+16,font_small|centre);
+        if(levels_from!=Page::Main && n==level()) g.say_dim("YOU ARE HERE",cx,ty+th+30,font_small|centre);
+    }
+    overlay_commit();
+    const int py=prompt_y(geo);
+    g.prompt_id(icon_select,-(geo.w/4),py,text_select);
+    g.prompt_id(icon_cross,0,py,text_confirm);
+    g.prompt_id(icon_triangle,geo.w/4,py,text_return);
+}
+// GO TO X?, as OVERWRITE THIS SAVE? asks: the picture, YES and NO (NO first).
+void draw_level_ask(Guest& g,const Geometry& geo) {
+    g.say("LEVEL SELECT",0,heading_y(geo),font_menu|centre);
+    const int n=level_row_ok(cursor) ? level_rows[cursor] : 0;
+    const int th=62, tw=th*geo.w/geo.h, ty=-76;
+    overlay_level(n,geo,-tw/2,ty,tw,th);
+    overlay_commit();
+    const std::string ask="GO TO "+level_name(n)+"?";
+    const bool fits=g.width(ask.c_str(),font_menu)<=geo.w-24;
+    g.say(ask.c_str(),0,ty+th+(fits?16:18),(fits?font_menu:font_small)|centre);
+    g.say_dim("UNSAVED PROGRESS WILL BE LOST",0,ty+th+35,font_small|centre);
+    g.say_id(text_yes,0,ty+th+54,font_menu|centre|(save_choice==0?blue:0));
+    g.say_id(text_no,0,ty+th+72,font_menu|centre|(save_choice==1?blue:0));
+    hot_id(g,0,text_yes,0,ty+th+54,font_menu,18);hot_id(g,1,text_no,0,ty+th+72,font_menu,18);
+    const int py=prompt_y(geo);
+    g.prompt(icon_select,"SELECT",-geo.w/4,py);
+    g.prompt(icon_cross,"CONFIRM",0,py);
+    g.prompt(icon_triangle,"CANCEL",geo.w/4,py);
+}
 // LOAD THIS GAME?, as the original LOAD screen asks, with CONFIRM and CANCEL.
 void draw_load_ask(Guest& g,const Geometry& geo) {
     g.say_id(text_load,0,heading_y(geo),font_menu|centre);
@@ -4845,7 +5065,6 @@ void enemy_extras_tick() {
     }
     extras_watch.live=live;extras_watch.was_playing=playing;
 }
-constexpr uint32_t text_red=0x20;   // the text call's red (note 159)
 constexpr int stats_title_lift=10;
 constexpr int stats_title_rise=4;   // D20L: game pixels up
 uint8_t title_tint[3]={0xff,0xc0,0xc0};   // the red brightened (developer: DNTTK_TITLE_TINT=r,g,b)
@@ -5082,13 +5301,6 @@ void enter_character() {
 }
 // Wrap v + step into [0, n), as the handlers do for their values.
 int16_t wrap_add(int16_t v,int step,int n) {const int r=v+step;return (int16_t)(r>=n ? 0 : r<0 ? n-1 : r);}
-// The original main menu's level choice (its fifth item): 0-3, 5-12, 21-29.
-void step_level(int dir) {
-    int v=half(level_choice)+dir;
-    if(dir>0) {if(v>=32) v=0;if(v==13) v=21;else if(v==4) v=5;else if(v==30) v=0;}
-    else {if(v<0) v=31;if(v==20) v=12;else if(v==4) v=3;else if(v==31) v=29;}
-    psx_mod_write_half(level_choice,(uint16_t)v);
-}
 // One key on a title page: the original handler's response. Returns the sound.
 int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
     switch(page) {
@@ -5110,14 +5322,14 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
         switch(cmd) {
         case Cmd::Up: cursor=(cursor+n-1)%n;s=1;break;
         case Cmd::Down: cursor=(cursor+1)%n;s=1;break;
-        case Cmd::Left: case Cmd::Right: if(a==Act::Level) {step_level(cmd==Cmd::Right ? 1 : -1);s=1;} break;
+        case Cmd::Left: case Cmd::Right: break;
         case Cmd::Back: break; // nothing, as the original
         case Cmd::Pick: if(arg>=0 && arg<n && arg!=cursor) cursor=arg; break; // D19Z; D19Z10: silent
         case Cmd::Confirm:
             s=1;
             switch(a) {
             case Act::OnePlayer: psx_mod_write_half(players_choice,1);page=Page::Episode;cursor=episode_cursor=0;break; // D19AK
-            case Act::Level: psx_mod_write_half(players_choice,1);difficulty_from_episode=false;enter_difficulty();break;
+            case Act::LevelSelect: open_levels(Page::Main);s=-1;break;   // D08G10; it sounds itself
             case Act::TwoPlayer: page=Page::Multi;cursor=0;break; // D19AL
             case Act::Load: psx_mod_write_half(players_choice,1);open_load(Page::Main);break; // D19K
             case Act::Options:
@@ -5140,7 +5352,8 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
         case Cmd::Pick: if(arg<0 || arg>3 || arg==c) return -1; psx_mod_write_half(diff_cursor,(uint16_t)arg);return -1; // D19Z; D19Z10: silent
         case Cmd::Back:
             psx_mod_write_half(diff_cursor,psx_mod_read_half(diff_saved));psx_mod_write_word(diff_fresh,1);
-            if(difficulty_from_episode) {page=Page::Episode;cursor=episode_cursor;return 0;} // D19AK
+            if(difficulty_from==Page::Episode) {page=Page::Episode;cursor=episode_cursor;return 0;} // D19AK
+            if(difficulty_from==Page::Levels) {levels_show(levels_last);return 0;} // D08G10
             enter_main();return 0;
         case Cmd::Confirm: pending_state=state_difficulty;handoff=Handoff::Pending;return -1; // its handler sounds
         default: return -1;
@@ -5185,7 +5398,7 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
             // The difficulty handler starts the game at the level choice.
             episode_cursor=cursor;
             psx_mod_write_half(level_choice,episodes[cursor].level);
-            difficulty_from_episode=true;
+            difficulty_from=Page::Episode;
             enter_difficulty();
             return 1;
         default: return -1;
@@ -5380,6 +5593,7 @@ void game_menu_tick(CPUState* cpu) {
 bool vista_fail_open();   // D20L2, with the level end over a vista
 bool fail_reload=false;   // D20L2: the next final is a load's silent GIVE UP
 bool vista_can_open(VistaPose& v);
+constexpr uint32_t sound_cheat=0x3000;   // D08G10: 0x80083680's
 bool gameplay_tick(CPUState* cpu) {
     uint16_t sub=psx_mod_read_half(pause_screen);
     if(resume_load) {
@@ -5396,7 +5610,7 @@ bool gameplay_tick(CPUState* cpu) {
     if(pending_final!=Final::None) {
         const Final f=pending_final;
         pending_final=Final::None;
-        const bool pause=f==Final::Resume || f==Final::PauseRestart || f==Final::PauseMainMenu;
+        const bool pause=f==Final::Resume || f==Final::PauseRestart || f==Final::PauseMainMenu || f==Final::PauseTravel;
         bool give_up_vista=false;   // D20L2
         death_prompt_clear();
         if(sub==(pause ? ours_sub : death_sub)) {
@@ -5435,11 +5649,15 @@ bool gameplay_tick(CPUState* cpu) {
                     if(!give_up_vista && challenge()) screen_fade_cut("give up");
                     if(!give_up_vista) g.call(fn_event,challenge() ? event_restart : event_quit,0,0,0);
                     break;
+                // D08G10: LEVEL SELECT: RESTART LEVEL's own way out, the level
+                // load then taking the chosen level (level_select.cpp).
+                case Final::PauseTravel: screen_fade_cut("level select");level_travel_menu(travel_to);psx_mod_write_half(pause_reset,1);psx_mod_write_half(pause_screen,restart_code);break;
+                case Final::DeathTravel: screen_fade_cut("level select");level_travel_menu(travel_to);psx_mod_write_half(death_reset,1);break;
                 case Final::None: break;
                 }
                 // The handler returned 0 (resume, continue, restart and quit
                 // from death): the main loop's resume (0x80026950-0x80026994).
-                if(f!=Final::PauseRestart && f!=Final::PauseMainMenu) {
+                if(f!=Final::PauseRestart && f!=Final::PauseMainMenu && f!=Final::PauseTravel) {
                     const uint32_t flags=player+player_size*psx_mod_read_half(controller_pad)+player_flags;
                     psx_mod_write_half(paused,0);
                     psx_mod_write_word(flags,psx_mod_read_word(flags)|0x4000u);
@@ -5460,7 +5678,26 @@ bool gameplay_tick(CPUState* cpu) {
         }
         return true;
     }
+    // D08G10: a pad code entered on the list, run where the original ran it: in
+    // the pause dispatch, with its own confirmation sound.
+    if(pad_cheat_pending!=Cheat::None) {
+        const Cheat code=pad_cheat_pending;pad_cheat_pending=Cheat::None;
+        if(owned && page==Page::Pause && sub==ours_sub) {
+            char said[64]="";
+            busy=true;
+            {
+                Guest g(cpu);
+                g.call(fn_sound,sound_cheat,0,0,0);
+            }
+            pad_cheat(cpu,code,said,sizeof said);
+            busy=false;
+            pause_note=said;for(char& ch:pause_note) ch=(char)std::toupper((unsigned char)ch);
+            pause_note_until=SDL_GetTicks()+3000;
+            list_refresh();
+        }
+    }
     if(sub==pause_top) {
+        pad_typing.reset();pause_note.clear();
         death_prompt_clear(); // D42: Escape on the death scene; Open presses
         death_scene=false;    // made in the pause menu are dropped on return
         // D19Q: the displayed image is still the last of play.
@@ -5540,7 +5777,7 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
         // A savestate saved on one of our pages: the main menu again.
         enter_main();owned=true;back_label=c->back_label;title_cmds.clear();
     }
-    if(!title_page(page) && page!=Page::Ask && page!=Page::Load && page!=Page::LoadAsk && page!=Page::DeleteAsk) return false;
+    if(!title_page(page) && page!=Page::Ask && page!=Page::Load && page!=Page::LoadAsk && page!=Page::DeleteAsk && page!=Page::Levels) return false;
     busy=true;
     {
         Guest g(cpu);
@@ -5552,7 +5789,7 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
         }
         // D19K: keys queued behind the one that opened LOAD GAME (or QUIT
         // GAME?) act on that page, as they would have a moment later.
-        for(;i<title_cmds.size() && pending_state<0 && (page==Page::Load || page==Page::LoadAsk || page==Page::DeleteAsk || page==Page::Ask);++i) {
+        for(;i<title_cmds.size() && pending_state<0 && (page==Page::Load || page==Page::LoadAsk || page==Page::DeleteAsk || page==Page::Ask || page==Page::Levels);++i) {
             switch(title_cmds[i].cmd) {
             case Cmd::Up: move(-1);break;
             case Cmd::Down: move(1);break;
@@ -5889,12 +6126,12 @@ void layer_publish(const std::vector<LayerPage>& pages,const LayerAtlas& atlas) 
 // D19Z8: the page's selection, as pointer_select sets it (-1: none).
 int selection() {
     switch(page) {
-    case Page::SaveAsk: return save_choice;
+    case Page::SaveAsk: case Page::LevelAsk: return save_choice;
     case Page::DeleteAsk: return delete_choice;
     case Page::Difficulty: return (int16_t)psx_mod_read_half(diff_cursor);   // the original's own cursors
     case Page::TwoPlayer: return (int16_t)psx_mod_read_half(two_cursor);
     case Page::Options: case Page::Pause: case Page::Death: case Page::Ask: case Page::Keys:
-    case Page::Main: case Page::Load: case Page::Save: case Page::SoundTest: case Page::Episode: case Page::Multi: case Page::Press: return cursor;
+    case Page::Main: case Page::Load: case Page::Save: case Page::SoundTest: case Page::Episode: case Page::Multi: case Page::Press: case Page::Levels: return cursor;
     default: return -1;
     }
 }
@@ -5930,6 +6167,8 @@ void draw_switch(Guest& g,const Geometry& geo) {
     case Page::Save: draw_load(g,geo,true);break;
     case Page::SaveAsk: draw_save_ask(g,geo);break;
     case Page::DeleteAsk: draw_delete_ask(g,geo);break;
+    case Page::Levels: draw_levels(g,geo);break;        // D08G10
+    case Page::LevelAsk: draw_level_ask(g,geo);break;
     }
 }
 // D19Z8: the page as drawn with each other row selected that the pointer can
@@ -5957,7 +6196,8 @@ int layer_variant_row_ok(int r) {
     case Page::Episode: return r<episode_count;
     case Page::Multi: case Page::Press: return r<1;
     case Page::Load: case Page::Save: return r<SAVESTATE_SLOTS;
-    case Page::Ask: case Page::SaveAsk: case Page::DeleteAsk: return r<=1;
+    case Page::Ask: case Page::SaveAsk: case Page::DeleteAsk: case Page::LevelAsk: return r<=1;
+    case Page::Levels: return level_row_ok(r);   // D08G10
     case Page::Keys: return r<key_row_count && key_rows[r].action>=0;
     case Page::SoundTest: return r<(int)test_view.size();
     default: return false;
@@ -5993,7 +6233,7 @@ void layer_after_draw(CPUState* cpu,const Geometry& geo,LayerCapture& cap) {
         for(const int r:rows) {
             if(SDL_GetPerformanceCounter()-t0>budget) break;
             switch(page) {
-            case Page::SaveAsk: save_choice=r&1;break;
+            case Page::SaveAsk: case Page::LevelAsk: save_choice=r&1;break;
             case Page::DeleteAsk: delete_choice=r&1;break;
             case Page::Difficulty: psx_mod_write_half(diff_cursor,(uint16_t)r);break;
             case Page::TwoPlayer: psx_mod_write_half(two_cursor,(uint16_t)r);break;
@@ -6017,7 +6257,7 @@ void layer_after_draw(CPUState* cpu,const Geometry& geo,LayerCapture& cap) {
             // The thumbnail and save time this selection shows (LOAD / SAVE).
             if(!(overlay_captured==drawn_overlay)) {
                 auto img=std::make_shared<OverlayImage>();
-                if(overlay_captured.slot>=0 || !overlay_captured.lines.empty()) overlay_compose(overlay_captured,*img);
+                if(overlay_captured.slot>=0 || overlay_captured.level>=0 || !overlay_captured.lines.empty()) overlay_compose(overlay_captured,*img);
                 v.overlay=std::move(img);
             }
             if(ok && !find(v.selection)) {C.pages.push_back(std::move(v));added=true;}
@@ -6062,7 +6302,8 @@ void draw_page(CPUState* cpu,const MenuContext* c) {
     ttk_menu_drawn(); // D19B diagnostics
     // (D20L: the pause, briefing, main and PRESS START pages commit their title lines.)
     if(page!=Page::Load && page!=Page::LoadAsk && page!=Page::Save && page!=Page::SaveAsk && page!=Page::DeleteAsk &&
-       page!=Page::Pause && page!=Page::Brief && page!=Page::Main && page!=Page::Press) thumb_hide();
+       page!=Page::Pause && page!=Page::Brief && page!=Page::Main && page!=Page::Press && page!=Page::Levels && page!=Page::LevelAsk) thumb_hide();
+    list_refresh();   // D08G10
     busy=true;
     const bool layer=!layer_dev_off() && layer_presenter(); // D19Z8
     LayerCapture cap;
@@ -6353,8 +6594,9 @@ void death_live_draw(CPUState* cpu) {
     std::lock_guard<std::recursive_mutex> lock(mutex);
     savestate_check();
     if(!death_live) return;
+    list_refresh();   // D08G10
     if(psx_mod_read_half(game_mode)!=1 || !challenge() || !duke_dead() || psx_mod_read_half(paused) ||
-       !owned || (page!=Page::Death && page!=Page::Ask)) {
+       !owned || (page!=Page::Death && page!=Page::Ask && page!=Page::Levels && page!=Page::LevelAsk)) {
         std::fprintf(stderr,"[TTK menu] the live death list closed (mode %u, level %d, dead %d, page %d)\n",psx_mod_read_half(game_mode),level(),duke_dead()?1:0,(int)page);
         death_live_close();return;
     }
@@ -6381,6 +6623,8 @@ void death_live_draw(CPUState* cpu) {
                 psx_mod_write_word(flags,psx_mod_read_word(flags)|0x4000u);
             }
             if(f==Final::DeathQuit) vista=true;
+            // D08G10: as dnscotty on the death scene, which death_update_entry then holds.
+            if(f==Final::DeathTravel) {screen_fade_cut("level select");death_travel=level_travel_menu(travel_to);}
         }
         busy=false;
         death_live_close();death_live_release=true;
@@ -6433,6 +6677,7 @@ bool vista_can_open(VistaPose& v) {
     return vista_spot_pick(level(),v);
 }
 void vista_open(const VistaPose& v,bool failed);
+bool level_select_toggle() {const bool on=!level_select_on.load();level_select_on.store(on);return on;}   // D08G10
 bool death_list_live() {return death_live_flag.load();}   // D20L4
 bool vista_hold(int32_t left_ms) {
     if(vista_end==VistaEnd::Open && vista_saving) return true;
@@ -6767,7 +7012,7 @@ void game_menu_frame(CPUState* cpu) {
     // D20L: the pause page's host overlay (its title line) leaves with the
     // menu: once play resumes the pause dispatch no longer draws the page, so
     // the overlay would linger until its 250 ms ran out.
-    if(c->mode==1 && !psx_mod_read_half(paused) && vista_end==VistaEnd::None && !stats_open) thumb_hide();
+    if(c->mode==1 && !psx_mod_read_half(paused) && vista_end==VistaEnd::None && !stats_open && !death_live) thumb_hide();   // D08G10: LEVEL SELECT over a live stage keeps its picture
     if(c->mode==1) return; // D19I: drawn at the pause dispatch (game_menu_tick)
     ensure_init();
     if(!authentic()) return;

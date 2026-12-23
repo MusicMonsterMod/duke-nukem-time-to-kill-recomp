@@ -1,3 +1,15 @@
+## 2026-12-23 - D08G10 cheat review, pad codes and LEVEL SELECT (Done, user-accepted)
+
+[D08G10](../jobs/traversal.md#d08g10---cheat-review-the-originals-pad-codes-dn-cheats-and-a-cheats-list):
+the original's pause-screen pad codes work again in Modernized (14 of its 19;
+infinite continues and the four movie codes are left out), each running its `dn`
+cheat. Eight new words: the head sizes, invisibility, Double Duke, timed
+invulnerability and `dnlevels`. `dnlevels` (Down x9, Up on a pad) adds LEVEL
+SELECT to the title, pause and death menus until the game is closed: the 21
+levels by episode with a picture each. The console's `cheats` lists everything.
+Checked offscreen with a virtual gamepad; Vanilla keeps its 19 codes.
+User accepted. [Note 678](678-d08g10-cheat-review.md).
+
 ## 2026-12-23 - D17CJ DUKE HILL open bookcase door flicker (Done, user-accepted)
 
 [D17CJ](../jobs/graphics.md#d17cj---duke-hill-the-open-bookcase-door-flickers-room-22):

@@ -620,6 +620,11 @@ bool cheat_console_command(const char* line,void (*say)(const char*),bool& close
     for(auto code:cheat_codes) {
         if(std::strcmp(line,code.text))continue;
         if(!modern) {say("Cheat codes are Modernized only");return true;}
+        // D08G10: LEVEL SELECT is a menu switch: it needs no game.
+        if(code.action==Cheat::Levels) {
+            say(level_select_toggle() ? "LEVEL SELECT: ON - in the title, pause and death menus until you close the game" : "LEVEL SELECT: OFF");
+            return true;
+        }
         if(level_current()<0) {say("Start or load a game first");return true;}
         console_cheat=code.action;
         close=true;

@@ -82,8 +82,9 @@ def parse_levels(words):
 class Game:
     """One offscreen launch. Private settings copy, empty cards, own port."""
 
-    def __init__(self, port=9721, exe=None, extra_env=None, keep=None, vanilla=False, cards=None, controls=None, display=None):
-        if subprocess.run(['pgrep', '-x', 'Duke_Nukem__Tim'], capture_output=True).stdout:
+    def __init__(self, port=9721, exe=None, extra_env=None, keep=None, vanilla=False, cards=None, controls=None, display=None, alongside=False):
+        # alongside: one of several private launches at once (build_level_pictures.py checks first)
+        if not alongside and subprocess.run(['pgrep', '-x', 'Duke_Nukem__Tim'], capture_output=True).stdout:
             raise SystemExit('a game is running; close it first (debug quit on port 9123)')
         self.port = port
         self.keep = bool(keep)

@@ -8,6 +8,10 @@ bool movement_ready();
 // D08G9: a cheat typed on the death scene (game_menu's death hook): true for
 // dnkroz / dncornholio (god mode is now on; the caller revives Duke), other
 // cheats are refused with the dead notice.
+// D08G10: a pad code entered on our pause list, run now; its confirmation (or
+// refusal) goes to text for the menu to show.
+enum class Cheat;
+void pad_cheat(CPUState* cpu,Cheat command,char* text,unsigned cap);
 int death_cheat_take();   // 0 none, 1 dnkroz (revive), 2 dnscotty (traveling)
 // D08G9: the revive is under way (the death view's roll unwinds after it).
 void death_view_revive();

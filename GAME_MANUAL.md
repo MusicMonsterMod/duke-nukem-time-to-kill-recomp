@@ -2748,6 +2748,8 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
   `--settings` uses **V Level stats** and **Y FPS display**. Vanilla shows
   neither by default (the console `fps` command still works there for the
   session).
+- **LEVEL SELECT** is in the title, pause and death menus only after the
+  `dnlevels` cheat (see Typed debugging cheats), and never saved.
 - **LOAD GAME** (title, pause and death menus) lists the 12 savestate slots
   (the same slots as F7) with the level name, opening on slot 01.
   The chosen slot's picture, era and save time (in the console's steel
@@ -3748,9 +3750,51 @@ its normal job straight away.
 | `dnunlimited` | Toggle unlimited ammo/charges |
 | `dnupgrade` | Upgrade every weapon (Laser Gatling, Incendiary RPG, HiTemp Flamethrower, plus Desert Eagle, Shotgun and Energy Weapon); weapons picked up later arrive upgraded, and the upgrade stays through saves |
 | `dnunlock` | Toggle all locks, as in Duke Nukem 3D: ALL LOCKS TOGGLED. Every lock, switch and puzzle in the level is solved (the energy crystals, the FAMILY JEWELS wheel and the GOLD AND GUNS guns too) and every door they open opens. Type it again to shut those doors, and again to open them; the locks stay solved. Crystals and jewels go into their machines and show USED; keys you hold stay yours. On PIG FACTORY it also drains the end section and lights the portal. Lifts, secrets and level exits are left alone |
+| `dnbighead` / `dntinyhead` | Big or tiny head for Duke; type it again for his normal head. Lasts until you turn it off or close the game |
+| `dnbigenemy` / `dntinyenemy` | The same for every enemy |
+| `dninvisible` | Invisibility for 20 seconds, as the pickup gives |
+| `dndouble` | Double Duke (double damage) for 20 seconds |
+| `dninvincible` | Invulnerability for 20 seconds |
+| `dnlevels` | Add LEVEL SELECT to the title, pause and death menus, or take it away again (see below) |
 | `dntlod` | Just for fun: shows "Play Zaxtor's Oblivion!" |
 | `dnshowmap` | Toggle the whole level on the level map (Tab): rooms you have not explored yet are shown dimmed and gray. SHOW MAP: ON / SHOW MAP: OFF; turning it off keeps what you explored |
 | `dnscotty###` | Warp to a level, as in Duke Nukem 3D: the episode, then the level in two digits (`dnscotty103` is E1L3, `dnscotty205` E2L5 WING'ED DEATH). 06 and 07 are the episode's two challenge stages (`dnscotty106` is E1C1). Type the digits on the top row; the code ends on the third digit. The level starts fresh, as `level e1l3` does. It works on the death scene too, and a number that names no level does nothing, both as in Duke Nukem 3D. The hidden levels are not reachable |
+
+**Pad codes.** The original's cheat codes work on our pause menu: pause, then
+enter the ten presses on the gamepad. Each does what its word does, and the
+confirmation shows at the top of the menu. The highlight moves while you enter
+the D-pad's part; that is harmless. A slip needs no fresh start: just enter the
+code again.
+
+| Cheat | Pad code (on the pause menu) |
+| --- | --- |
+| God mode (`dnkroz`) | L2 R1 L1 R2 Up Down Up Down Select Select |
+| All weapons (`dnweapons`) | L1 L2 Up L1 L2 Down R1 Right R2 Left |
+| All inventory (`dninventory`) | R1 x5, L2 x5 |
+| All keys (`dnkeys`) | Up Right Up Left Down Up Right Left Right Down |
+| Unlimited ammo (`dnunlimited`) | Left Right Left Right Select Left Right Left Right Select |
+| Super weapons (`dnupgrade`) | R1 R2 L2 L1 R1 R2 L2 L1 Select Select |
+| Level select (`dnlevels`) | Down x9, Up |
+| Big head Duke (`dnbighead`) | R1 x9, Up |
+| Tiny head Duke (`dntinyhead`) | R1 x9, Down |
+| Big head enemies (`dnbigenemy`) | R1 x9, Left |
+| Tiny head enemies (`dntinyenemy`) | R1 x3, L1 x3, R2 x3, Right (or R1 x9, Right) |
+| Invisibility (`dninvisible`) | L1 R1, five times |
+| Double Duke (`dndouble`) | L2 R2, five times |
+| Invulnerability, 20 seconds (`dninvincible`) | R1 L2 L1 L2 R1 L1 R1 L2 L1 L2 |
+
+The original's infinite continues code is not needed (continues are unlimited)
+and its movie codes are replaced by the console's `movies`. Vanilla keeps the
+original pause screen and all of its codes.
+
+**LEVEL SELECT.** With `dnlevels` (or its pad code) the title, pause and death
+menus have a LEVEL SELECT row: every level by episode with a picture of the one
+chosen. From the title it asks the difficulty and starts a new game there. In
+play it opens on the level you are in, asks GO TO (level)? and starts that level
+fresh, as `level e1l3` does; unsaved progress is lost. It is never saved: close
+the game and it is gone. In a two-player game it is not in the pause menu.
+
+The console command `cheats` lists every cheat with its word and pad code.
 
 The three inventory cheats (`dnstuff`, `dninventory`, `dnitems`) treat steroids the same way: a running dose stops and comes back as a full held dose (Modernized portable steroids). Armor and steroids are separate, so the armor grant never changes the steroids.
 

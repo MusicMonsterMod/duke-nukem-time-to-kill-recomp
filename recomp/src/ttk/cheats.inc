@@ -1,5 +1,13 @@
 // Typed debugging conveniences. Original TTK grant/toggle contracts are decoded
 // in documentation/38-debug-cheats.md; the active controls identity gates calls.
+// D08G10: a cheat's confirmation: the notice, or (a pad code on our pause
+// menu) the text the menu shows itself.
+static char* cheat_said;
+static unsigned cheat_said_cap;
+static void cheat_notice(const char* text) {
+    if(cheat_said)std::snprintf(cheat_said,cheat_said_cap,"%s",text);
+    else input_notice(text);
+}
 struct HiddenEnemy {uint32_t row,type;int16_t health;bool active;};
 static std::vector<HiddenEnemy> hidden_enemies;
 static uint32_t hidden_table,hidden_count;
@@ -133,10 +141,17 @@ static void upgrade_weapons() {
 // (8003d7bc/8003d738/8003d840 change no pose, mode or held weapon). Refused
 // only while dead (D08G9), in a scripted scene (+0x224 bit 0x20000000), outside
 // captured single-player gameplay, or when the guest call cannot be made.
+// D08G10: ready for a cheat from our pause menu: player_identity_ready's
+// checks for a game that is paused.
+static bool paused_identity_ready() {
+    return input_modernized() && psx_mod_read_half(0x800bcbb0)==1 && psx_mod_read_half(0x800be568) &&
+        psx_mod_read_word(camera+0xa4)==player && psx_mod_read_word(player+0x7d4)==camera && identity();
+}
 static const char* cheat_refusal(CPUState* cpu,bool from_console=false) {
     // D26N: a console cheat does not need the keyboard's capture (the mouse
     // may not have been captured again yet after a level change).
-    if((!from_console && !input_snapshot(Context::Gameplay).active) || !player_identity_ready() || psx_mod_read_word(0x800c27bc)!=1)
+    if((!from_console && !input_snapshot(Context::Gameplay).active) || !(cheat_said?paused_identity_ready():player_identity_ready()) ||
+       psx_mod_read_word(0x800c27bc)!=1)
         return "Cheat unavailable here";
     if((psx_mod_read_word(player)&2) || (int16_t)psx_mod_read_half(player+0x32)<=0)
         return "Cheat unavailable - Duke is dead";
@@ -207,36 +222,66 @@ int death_cheat_take() {
     const Cheat command=input_take_cheat();
     if(command==Cheat::None)return 0;
     if(command==Cheat::Scotty)return scotty_travel(true) ? 2 : 0;
+    if(command==Cheat::Levels) {cheat_notice(level_select_toggle()?"LEVEL SELECT: ON":"LEVEL SELECT: OFF");return 0;}   // D08G10: the death list has it too
     if(command!=Cheat::God || !player_identity_ready()) {input_notice("Cheat unavailable - Duke is dead");return 0;}
     psx_mod_write_half(0x800c3cc6,1);
     input_notice("GOD MODE: ON");
     return 1;
 }
 static bool unlock_all(CPUState* cpu);   // D26O (unlock.inc)
+// D08G10: a head size the original draws from (0x800c0bf4 Duke's, 0x800c0bf6
+// the enemies'; 4096 is 1). The same cheat again puts the normal head back.
+static void head_cheat(uint32_t at,uint16_t size,const char* on,const char* off) {
+    const bool back=psx_mod_read_half(at)==size;
+    psx_mod_write_half(at,back?4096:size);
+    cheat_notice(back?off:on);
+}
+// D08G10: a power-up as its coin gives it: 6000 (20 s) in the player's timer.
+static void power_cheat(unsigned at,const char* name) {psx_mod_write_half(player+at,6000);cheat_notice(name);}
+static void cheat_run(CPUState* cpu,Cheat command,bool from_console);
 static void cheats_update(CPUState* cpu) {
     god_mode_update();
     bool from_console=false;
     auto command=input_take_cheat(&from_console);
-    if(command==Cheat::None)return;
-    if(auto refusal=cheat_refusal(cpu,from_console)) {input_notice(refusal);return;}
+    if(command!=Cheat::None)cheat_run(cpu,command,from_console);
+}
+// D08G10: a pad code entered on our pause menu (game_menu.cpp, the pause
+// dispatch): the same cheat, its confirmation returned for the menu.
+void pad_cheat(CPUState* cpu,Cheat command,char* text,unsigned cap) {
+    if(!text || !cap)return;
+    text[0]=0;cheat_said=text;cheat_said_cap=cap;
+    cheat_run(cpu,command,true);
+    cheat_said=nullptr;
+}
+static void cheat_run(CPUState* cpu,Cheat command,bool from_console) {
+    // D08G10: a menu switch, wherever Duke is.
+    if(command==Cheat::Levels) {cheat_notice(level_select_toggle()?"LEVEL SELECT: ON":"LEVEL SELECT: OFF");return;}
+    if(auto refusal=cheat_refusal(cpu,from_console)) {cheat_notice(refusal);return;}
     bool ok=true;
     switch(command) {
-    case Cheat::Monsters: if(!toggle_monsters(cpu))input_notice("Enemy toggle unavailable");return;
+    case Cheat::Monsters: if(!toggle_monsters(cpu))cheat_notice("Enemy toggle unavailable");return;
     case Cheat::God:
         psx_mod_write_half(0x800c3cc6,!psx_mod_read_half(0x800c3cc6));
         god_mode_update();
-        if(psx_mod_read_half(0x800c3cc6))input_notice("GOD MODE: ON");
-        else {input_notice("GOD MODE: OFF");god_mode_off_feel(cpu);}
+        if(psx_mod_read_half(0x800c3cc6))cheat_notice("GOD MODE: ON");
+        else {cheat_notice("GOD MODE: OFF");god_mode_off_feel(cpu);}
         return;
-    case Cheat::Upgrade: upgrade_weapons();input_notice("Weapons Upgraded");return;
-    case Cheat::Tlod: input_notice("Play Zaxtor's Oblivion!");return;
+    case Cheat::Upgrade: upgrade_weapons();cheat_notice("Weapons Upgraded");return;
+    case Cheat::Tlod: cheat_notice("Play Zaxtor's Oblivion!");return;
     case Cheat::Scotty: scotty_travel(false);return;   // D26D
     // D70: Duke 3D's map cheat: the level map shows the rooms not explored yet too.
-    case Cheat::ShowMap: input_notice(input_automap_toggle_reveal()?"SHOW MAP: ON":"SHOW MAP: OFF");return;
-    case Cheat::Unlock: if(!unlock_all(cpu))input_notice("Cheat unavailable - try again");return;   // D26O
+    case Cheat::ShowMap: cheat_notice(input_automap_toggle_reveal()?"SHOW MAP: ON":"SHOW MAP: OFF");return;
+    case Cheat::Unlock: if(!unlock_all(cpu))cheat_notice("Cheat unavailable - try again");return;   // D26O
+    case Cheat::BigHead: head_cheat(0x800c0bf4,8192,"BIG HEAD DUKE","NORMAL HEAD DUKE");return;   // D08G10
+    case Cheat::TinyHead: head_cheat(0x800c0bf4,2048,"TINY HEAD DUKE","NORMAL HEAD DUKE");return;
+    case Cheat::BigEnemy: head_cheat(0x800c0bf6,8192,"BIG HEAD ENEMY","NORMAL HEAD ENEMY");return;
+    case Cheat::TinyEnemy: head_cheat(0x800c0bf6,2048,"TINY HEAD ENEMY","NORMAL HEAD ENEMY");return;
+    case Cheat::Invisible: power_cheat(0x89c,"INVISIBILITY");return;
+    case Cheat::DoubleDuke: power_cheat(0x89e,"DOUBLE DUKE");return;
+    case Cheat::Invincible: power_cheat(0x8a0,"INVULNERABILITY");return;
     case Cheat::Unlimited:
         psx_mod_write_half(0x800c3cc4,!psx_mod_read_half(0x800c3cc4));
-        input_notice(psx_mod_read_half(0x800c3cc4)?"Unlimited ammo ON":"Unlimited ammo OFF");return;
+        cheat_notice(psx_mod_read_half(0x800c3cc4)?"Unlimited ammo ON":"Unlimited ammo OFF");return;
     case Cheat::Stuff: case Cheat::Weapons: ok=original_call(cpu,0x8003d7bc,0);break;
     default:break;
     }
@@ -295,5 +340,5 @@ static void cheats_update(CPUState* cpu) {
     const char* message=command==Cheat::Stuff?"Giving Everything!":command==Cheat::Weapons?"Got All Weapons/Ammo":
         command==Cheat::Inventory?"Got All Inventory":command==Cheat::Items?"Giving Everything!":command==Cheat::Keys?"Got All Keys":
         command==Cheat::Ammo?"Owned weapon ammo refilled":command==Cheat::Hyper?"Steroids":"Health restored";
-    input_notice(ok?message:"Cheat could not complete");
+    cheat_notice(ok?message:"Cheat could not complete");
 }

@@ -425,7 +425,7 @@ requirements in its own section (2026-11-02 intake, "Update 2026-11-03").
 
 ### D08G10 - Cheat review: the original's pad codes, dn cheats and a cheats list
 
-**Status: Todo (backlog, not started; added 2026-12-20). Dependencies:
+**Status: Done (user-accepted 2026-12-23; added 2026-12-20). Dependencies:
 D08G.**
 
 The original enters its cheats on the pause screen with ten-press pad codes.
@@ -470,6 +470,69 @@ Scope:
   pause screen and its codes.
 - A console `cheats` command lists every cheat: the `dn` word, what it does
   and the pad code where there is one. The manual lists them too.
+
+**Work log (2026-12-23, In progress: review; no game code changed).**
+
+- The disc's table (`0x800c3d8c`, 19 codes, read again from the owned
+  executable; note 560 section 6) is read by `0x80083680`, called only from the
+  original pause menu handler (`0x80085a14`). Our pause page stands in for that
+  handler, so no code reaches the game in Modernized.
+- Lab, offscreen, private copies, level 0, each code entered by pad on the
+  pause screen: Vanilla 19 of 19 take effect; Modernized 0 of 19 (the reader's
+  press count stays 0).
+- The published tiny headed enemies code (R1 x9, Right) does nothing on the
+  disc. The real one is R1 x3, L1 x3, R2 x3, Right.
+- The disc's head sizes (`0x800c0bf4` Duke, `0x800c0bf6` enemies; 4096 normal,
+  8192 big, 2048 tiny) and the three timed power-ups (6000 units, 20 s) draw
+  correctly in Modernized, third person, when set directly.
+- Proposal: 14 codes back on our pause page, each running its `dn` cheat;
+  seven new words (`dnbighead`, `dntinyhead`, `dnbigenemy`, `dntinyenemy`,
+  `dninvisible`, `dndouble`, `dninvincible`); a console `cheats` list; cut the
+  99 continues code and the four movie codes. The user
+chose this proposal.
+- Level select, the user's direction (2026-12-23): not the disc's one LEVEL row
+  but a page of our own built like LOAD GAME (levels down the side by episode,
+  the chosen level's picture on the right), opened by a LEVEL SELECT row on the
+  title, pause and death lists. The row shows once the pad code (or a new word,
+  proposed `dnlevels`) is entered and is never saved: the switch must live on
+  the host, not in the disc's `0x800bdea6`, which a savestate would bring back.
+  From pause and death it follows the level warp's rules (`level_travel`); from
+  the title it starts a new game at the level, so it asks the difficulty.
+  Pictures: the `vistas.txt` spots cover all 21 levels; they show the game, so
+  they are made locally and never tracked. Simulated on the design page.
+
+**Work log (2026-12-23, Needs playtest: built).**
+[Note 678](../documentation/678-d08g10-cheat-review.md).
+
+- User decisions: LEVEL SELECT lists the 21 levels of the game and not the
+  hidden ones; its pictures are made all at once from the owned disc; tiny head
+  enemies take both the disc's code and the published one.
+- Our pause page reads the 14 pad codes and the alias (`PadTyping`,
+  `cheat_codes.h`: the last ten presses, so a slip needs no clean start). Each
+  runs its `dn` cheat in the pause dispatch with the disc's sound; the
+  confirmation shows in blue in the title's place for 3 seconds.
+- Eight new words: `dnbighead`, `dntinyhead`, `dnbigenemy`, `dntinyenemy`,
+  `dninvisible`, `dndouble`, `dninvincible`, `dnlevels`.
+- LEVEL SELECT (title, pause and death lists, the challenge stages' too): a page
+  of our own on LOAD GAME's layout. In play it opens on the present level, asks
+  GO TO X? (NO first) and travels by the console's level warp; on the title it
+  asks the difficulty and starts there. The switch is host state for this run
+  only: no save, setting or savestate holds it.
+- `build_level_pictures.py` (run by `build.py`) photographs all 21 levels with
+  the built game, about a minute and a half, into the local `ttk-levels.pack`.
+- The console `cheats` command lists every cheat with its word, effect and code.
+- Offscreen, private copies: Modernized, a virtual gamepad, 15 of 15 codes act
+  and LEVEL SELECT switches on and off; travel from pause, the death list and a
+  stage's live death list; a new game at E2L2 from the title; mouse hover and
+  click; the loadout after the page's travel equals the console `level`
+  command's; a save made with it on does not bring it back. Vanilla: 19 of 19
+  codes as before.
+- Tests: 360 Python tests, `ttk-input-test` (all pad codes, slips, breaks) and
+  `ttk-controls-test` (new head and power-up cases; its link repaired).
+- Not checked: how the big and tiny heads look in every era, and a physical
+  gamepad.
+- User review: the episode headings read as grayed out. They now use the rows'
+  own font in the project's title red (font set 17). User accepted.
 
 ### D08H — Apartment furniture, hidden pickup and switch targeting
 

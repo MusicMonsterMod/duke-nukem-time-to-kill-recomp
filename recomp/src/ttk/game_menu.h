@@ -45,4 +45,8 @@ bool vista_hold(int32_t left_ms);
 // D20L4: a stage's REPLAY LEVEL / GIVE UP list is up over the running level
 // (no gameplay capture meanwhile).
 bool death_list_live();
+// D08G10: LEVEL SELECT on the title, pause and death lists. On for this run of
+// the program only: host state, in no save, setting or savestate. The toggle
+// (dnlevels, the pad code) returns the new state.
+bool level_select_toggle();
 }

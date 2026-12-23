@@ -138,6 +138,13 @@ On an existing checkout, `python3 tools/local/apply_runtime_patches.py` performs
 the same idempotent check. A conflicting runtime revision fails rather than
 discarding edits. The [CD seek fix](14-gameplay-voice-seek.md) explains the current patch.
 
+The ordinary local build ends with `tools/local/build_level_pictures.py` (D08G10):
+the built game photographs its 21 levels for LEVEL SELECT (private offscreen
+launches side by side, about a minute and a half) into
+`build-local/ttk-levels.pack`. It runs only when the pack is missing or its spots
+changed; `--force` takes them again and `build.py --skip-level-pictures` leaves
+them out (the page then shows names only). The pack is retail-derived: local only.
+
 The ordinary local build now also runs `tools/local/build_movie_overlay.py`,
 which needs GCC and compiles this revision's MOVIE.OVR from the prepared disc.
 To rebuild that stage alone from `recomp/`:

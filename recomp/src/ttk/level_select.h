@@ -78,6 +78,14 @@ bool round_follow_console_command(const char* line, void (*say)(const char*), bo
 // when started, else the refusal. any_index admits the skipped indices 0-31.
 // D26D: dead_ok, dnscotty on the death scene (Duke 3D warps a dead player too).
 const char* level_travel(long n, bool any_index, bool dead_ok=false);
+// D08G10: the travel from our LEVEL SELECT page as it closes in play (the menu
+// is still up, so none of the console's refusals): the caller has checked
+// level_select_rows. False when the code or the level is not recognized.
+bool level_travel_menu(long n);
+// D08G10: LEVEL SELECT's rows: each episode's heading (-1, -2, ...), its levels
+// in play order, then its challenge stages. Returns the count, 0 when the
+// game's level order was not recognized. The hidden levels are not in it.
+int level_select_rows(int* rows,int cap);
 // D61: the level index in play, or -1 outside gameplay.
 long level_current();
 // D24B: the game's own name for level n (from guest RAM, "" when unavailable).

@@ -37,6 +37,9 @@ extern "C" int dirty_ram_register_native_function(uint32_t,DirtyRamNativeFunctio
 #include "opened_lock_rules.h"
 #include "mission_used_rules.h"
 #include "pc_input.h"
+#include "belfry_bells.h"
+#include "drill_ambience.h"
+#include "sound_test_audio.h"
 #include "cpu_state.h"
 #include "mod_plugins.h"
 #include "security_monitor.h"
@@ -449,8 +452,20 @@ bool input_take_jump(){bool result=jump_pending;jump_pending=false;return result
 // D08Z11: the held jump counts as a press at a landing hand-over.
 static unsigned rejump_calls;
 bool input_rejump_held(){++rejump_calls;if(!modern || !input.held[jump])return false;jump_pending=true;return true;}
+// D45, D74 (drill ambience, belfry bells) and D08A48: not exercised here.
+void mission_announce(int){}
+BellView& bell_view(){static BellView v{};return v;}
+const std::vector<DrillAmbienceSource>& drill_ambience_sources(){static const std::vector<DrillAmbienceSource> none;return none;}
+void drill_ambience_sound(uint32_t,std::vector<float>,size_t,bool,double){}
+bool drill_ambience_ready(){return false;}
+std::vector<float> drill_ambience_decode(const uint8_t*,size_t,size_t&,bool&){return {};}
+void drill_ambience_target(const float (&)[drill_scenes]){}
+float drill_ambience_level(){return 0;}
+namespace sound_test {const std::vector<BankSound>& disc_bank_sounds(){static const std::vector<BankSound> none;return none;}}
 // D61 level travel and atlas queries: not exercised here.
 const char* level_travel(long,bool,bool){return "";}
+static bool level_select_on=false;
+bool level_select_toggle(){return level_select_on=!level_select_on;}   // D08G10
 int input_cheat_warp(){return 0;}
 bool input_interact_owns_cross(){return false;}
 long level_current(){return 0;}
@@ -9540,6 +9555,21 @@ int main(int argc,char** argv) {
         std::puts("PASS: D08Q4 god mode health/jetpack pin and jetpack grant, Atomic surplus kept, off resumes; D08G3 upgrade bits and mask");
     }
     {
+        {
+            // D08G10: the original's head sizes (the same cheat again: normal),
+            // its 20-second power-ups, and a pad code's text for the menu.
+            using C=ttk::Cheat;
+            for(auto [at,big,tiny]:{std::tuple{0x800c0bf4u,C::BigHead,C::TinyHead},std::tuple{0x800c0bf6u,C::BigEnemy,C::TinyEnemy}}) {
+                psx_mod_write_half(at,4096);
+                cheat(big);assert(psx_mod_read_half(at)==8192);cheat(big);assert(psx_mod_read_half(at)==4096);
+                cheat(tiny);assert(psx_mod_read_half(at)==2048);cheat(big);assert(psx_mod_read_half(at)==8192);
+                cheat(big);assert(psx_mod_read_half(at)==4096);
+            }
+            for(auto [at,c]:{std::pair{0x89cu,C::Invisible},std::pair{0x89eu,C::DoubleDuke},std::pair{0x8a0u,C::Invincible}}) {
+                psx_mod_write_half(p+at,0);cheat(c);assert(psx_mod_read_half(p+at)==6000);psx_mod_write_half(p+at,0);
+            }
+            cheat(C::Levels);assert(ttk::level_select_on);cheat(C::Levels);assert(!ttk::level_select_on);
+        }
         // D08G8: every living state takes cheats (air 9, ladder 3, surface 4,
         // underwater 5, jetpack 10, frozen); dead, a scripted scene and a busy
         // guest stack refuse them.

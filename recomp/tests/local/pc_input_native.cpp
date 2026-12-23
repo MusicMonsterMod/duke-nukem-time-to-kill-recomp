@@ -89,6 +89,7 @@ static void capture_fixture() {
     ttk::input_release_for_menu();
     for(int i=0;i<13;++i) {ttk::input_offer_gameplay_capture();tick();}
 }
+namespace ttk {bool level_select_toggle() {static bool on=false;return on=!on;}}   // D08G10 (game_menu.cpp)
 int main() {
     CHECK(SDL_Init(SDL_INIT_VIDEO) == 0);
     win = SDL_CreateWindow("D04 native test", 0, 0, 320, 240, 0);
@@ -789,6 +790,33 @@ int main() {
     for(auto code:ttk::cheat_codes) {
         for(const char* c=code.text;*c;++c){key(SDL_Scancode(SDL_SCANCODE_A+*c-'a'),true);key(SDL_Scancode(SDL_SCANCODE_A+*c-'a'),false);tick();}
         CHECK(ttk::input_take_cheat()==code.action && ttk::input_take_cheat()==ttk::Cheat::None);
+    }
+    {
+        // D08G10: no word begins with another (typing acts on the first whole word).
+        for(auto a:ttk::cheat_codes)for(auto b:ttk::cheat_codes)
+            CHECK(a.text==b.text || std::strncmp(a.text,b.text,std::strlen(a.text)));
+        // Every pad code runs its cheat on its tenth press, once, after a slip
+        // too, and each cheat has a word.
+        auto bit=[](char c)->uint16_t {switch(c){case 'U':return 0x10;case 'R':return 0x20;case 'D':return 0x40;case 'L':return 0x80;
+            case '2':return 0x100;case '4':return 0x200;case '1':return 0x400;case '3':return 0x800;default:return 1;}};
+        for(auto code:ttk::pad_codes) {
+            CHECK(std::strlen(code.text)==ttk::pad_code_length);
+            bool word=false;for(auto w:ttk::cheat_codes)word=word || w.action==code.action;
+            CHECK(word);
+            for(const char* slip:{"","3","UD13S"}) {
+                ttk::PadTyping pad;
+                for(const char* c=slip;*c;++c)CHECK(pad.press(bit(*c))==ttk::Cheat::None);
+                for(unsigned i=0;i<ttk::pad_code_length;++i)
+                    CHECK(pad.press(bit(code.text[i]))==(i==ttk::pad_code_length-1?code.action:ttk::Cheat::None));
+                CHECK(pad.press(bit(code.text[9]))==ttk::Cheat::None);
+            }
+            // Cross, Triangle or Start in the middle breaks it.
+            for(uint16_t other:{0x4000,0x1000,0x8}) {
+                ttk::PadTyping pad;
+                for(unsigned i=0;i<9;++i)pad.press(bit(code.text[i]));
+                pad.press(other);CHECK(pad.press(bit(code.text[9]))==ttk::Cheat::None);
+            }
+        }
     }
     for(char c:std::string("dnk")){key(SDL_Scancode(SDL_SCANCODE_A+c-'a'),true);key(SDL_Scancode(SDL_SCANCODE_A+c-'a'),false);tick();}
     focus(false);focus(true);capture_fixture();

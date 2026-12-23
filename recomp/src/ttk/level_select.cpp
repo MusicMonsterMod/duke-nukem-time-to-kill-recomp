@@ -343,6 +343,27 @@ const char* level_travel(long n, bool any_index, bool dead_ok) {
     return nullptr;
 }
 
+bool level_travel_menu(long n) {
+    if(!authentic() || !selectable(n) || name(unsigned(n)).empty())return false;
+    pending=n;pending_loads=psx_mod_savestate_loads();
+    psx_mod_write_byte(end_code,restart);
+    std::fprintf(stderr,"[TTK level] LEVEL SELECT: travel to %ld %s\n",n,name(unsigned(n)).c_str());
+    return true;
+}
+int level_select_rows(int* rows,int cap) {
+    const Order* o=authentic()?order():nullptr;
+    if(!o)return 0;
+    int n=0;
+    auto add=[&](int v) {if(n<cap)rows[n++]=v;};
+    for(size_t e=0;e<o->episodes.size();++e) {
+        add(-int(e)-1);
+        for(int l:o->episodes[e])if(selectable(l))add(l);
+        for(size_t k=0;k<o->challenge.size();++k)
+            if(std::find(o->episodes[e].begin(),o->episodes[e].end(),o->from[k])!=o->episodes[e].end())add(o->challenge[k]);
+    }
+    return n;
+}
+
 long level_current() {return in_play() ? long(psx_mod_read_word(level)) : -1;}
 
 bool level_title(unsigned n, char* out, unsigned cap) {
@@ -362,6 +383,7 @@ bool console_chain_ready() {return pending<0 && !goto_busy() && !travel_refusal(
 bool level_console_command(const char* line, void (*say)(const char*), bool& close) {
     close=false;
     if(spawn_console_command(line,say,close))return true;
+    if(!std::strcmp(line,"cheats")) {console_cheats(say);return true;} // D08G10
     if(cheat_console_command(line,say,close))return true; // D26N
     if(earthquake_console_command(line,say,close))return true;
     if(lights_console_command(line,say,close))return true;

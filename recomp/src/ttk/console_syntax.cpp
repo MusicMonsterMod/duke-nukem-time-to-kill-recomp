@@ -4,6 +4,7 @@
 // against every command the handlers parse. Contract:
 // documentation/567-d26l2-console-syntax-highlighting.md.
 #include "console_syntax.h"
+#include "cheat_codes.h"
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -56,6 +57,7 @@ const Command table[]={
     {"quickload","",0,0,"quickload","Load the last slot used (F9)"},
     // D26N: the typed cheat codes (cheat_codes.h, cheat_console_command in
     // pc_input.cpp), Modernized: the console closes and the cheat runs.
+    {"cheats","",0,0,"cheats","List every cheat: its word and its pad code"},   // D08G10
     {"dnkroz","",0,1,"dnkroz","Cheat: god mode on/off (alias dncornholio)"},
     {"dncornholio","",0,2,"dncornholio","dnkroz"},
     {"dnstuff","",0,1,"dnstuff","Cheat: weapons, ammo, inventory, keys, armor"},
@@ -72,6 +74,14 @@ const Command table[]={
     {"dnmonsters","",0,1,"dnmonsters","Cheat: hide/show enemies"},
     {"dnshowmap","",0,1,"dnshowmap","Cheat: the map shows every room on/off"},
     {"dnunlock","",0,1,"dnunlock","Cheat: every lock and puzzle solved, their doors open/shut"},
+    {"dnbighead","",0,1,"dnbighead","Cheat: big head Duke on/off"},   // D08G10
+    {"dntinyhead","",0,1,"dntinyhead","Cheat: tiny head Duke on/off"},
+    {"dnbigenemy","",0,1,"dnbigenemy","Cheat: big head enemies on/off"},
+    {"dntinyenemy","",0,1,"dntinyenemy","Cheat: tiny head enemies on/off"},
+    {"dninvisible","",0,1,"dninvisible","Cheat: invisibility, 20 seconds"},
+    {"dndouble","",0,1,"dndouble","Cheat: Double Duke, 20 seconds"},
+    {"dninvincible","",0,1,"dninvincible","Cheat: invulnerability, 20 seconds"},
+    {"dnlevels","",0,1,"dnlevels","Cheat: LEVEL SELECT in the menus on/off"},
     {"dntlod","",0,1,"dntlod","Cheat: a message"},
     // spawn.inc, goto.inc, far_hits.inc
     {"goto","help list landmarks here fix rooms room object at face quiet safe end open",landmarks,0,"goto help",
@@ -493,12 +503,27 @@ const Section sections[]={
     {"TRAVEL","goto levels level endlevel quicksave quickload"},
     {"SPAWN","spawn items enemies"},
     {"GAME","option renderer palfrom fps"},
+    {"CHEATS","cheats"},
     {"CONSOLE","help history clear quit"},
     {"WORLD LABS","warp vista farhits earthquake light chainsound lamp sfx pad"},
     {"AIM LABS","autoaim pointblank shotview shootseen roundfollow beamfollow beamanim boltlaunch boltbarrel testmove"},
     {"DUKE LABS","fov fpidle fpgrip hangpose crouchstand crouchwalk crouchscan"},
     {"RENDER LABS","redrawonly hostvis smoothquads"},
 };
+// "333333333U" as "R1 x9 Up".
+std::string pad_code_label(const char* code) {
+    std::string out;
+    for(const char* p=code;*p;) {
+        const char c=*p;int n=0;
+        while(p[n]==c)++n;
+        p+=n;
+        const char* w=c=='U'?"Up":c=='D'?"Down":c=='L'?"Left":c=='R'?"Right":c=='S'?"Select":c=='1'?"L1":c=='2'?"L2":c=='3'?"R1":"R2";
+        const bool many=n>2;
+        for(int i=0;i<(many?1:n);++i)out+=(out.empty()?"":" ")+std::string(w);
+        if(many)out+=" x"+std::to_string(n);
+    }
+    return out;
+}
 void console_help(void (*say)(const char*),bool all) {
     say(all ? "Commands, with the developer labs (help: the everyday ones):"
             : "Commands (help all: the developer labs too):");
@@ -523,6 +548,35 @@ void console_help(void (*say)(const char*),bool all) {
     for(int i=0;i<table_n;++i)if(!shown[size_t(i)] && listed(table[i]))row("OTHER",first,table[i]);
     say("Paste: Shift+Insert, Ctrl+V, right-click. Copy: Ctrl+Shift+C. Ctrl+C clears the line");
     say("Tab completes a command or name; Tab again lists the choices");
+}
+// D08G10: the cheats list: the word, what it does (help's own summary) and the
+// pad code, for our menus and, in Vanilla, the original's pause screen.
+void console_cheats(void (*say)(const char*)) {
+    static const Section groups[]={
+        {"GIVE","dnstuff dnweapons dninventory dnkeys dnitems dnammo dnhealth dnhyper dnupgrade"},
+        {"DUKE","dnkroz dnunlimited dninvincible dninvisible dndouble"},
+        {"LEVEL","dnlevels dnscotty dnunlock dnshowmap dnmonsters"},
+        {"FUN","dnbighead dntinyhead dnbigenemy dntinyenemy dntlod"},
+    };
+    say("Cheats: type the word in play or here. Pad codes: on the pause menu");
+    for(const Section& sec:groups) {
+        bool first=true;
+        for(const char* p=sec.names;*p;) {
+            while(*p==' ')++p;
+            const char* e=p;while(*e && *e!=' ')++e;
+            const std::string w(p,size_t(e-p));p=e;
+            const Command* c=find_command(w,false,nullptr);
+            if(!c)continue;
+            const char* what=c->summary;
+            if(!std::strncmp(what,"Cheat: ",7))what+=7;
+            std::string pad;
+            for(const auto& word:cheat_codes)if(w==word.text)
+                for(const auto& code:pad_codes)if(code.action==word.action) {pad=pad_code_label(code.text);break;}
+            char line[192];
+            std::snprintf(line,sizeof line,"%s\t%s\t%s%s%s",first?sec.label:"",c->usage,what,pad.empty()?"":"\t",pad.c_str());
+            say(line);first=false;
+        }
+    }
 }
 // D26L4: a known command whose arguments no handler took: its usage, so it
 // never answers "Unknown command" (warp, option, sfx alone, quicksave x).

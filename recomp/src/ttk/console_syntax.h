@@ -42,6 +42,10 @@ void console_classify(const char* text,bool typed,int caret,Syn* out,int n);
 uint32_t console_colour(Syn s);
 // Help from the table: the everyday commands, or with all every command.
 void console_help(void (*say)(const char*),bool all);
+// D08G10: "cheats", every cheat with its word and pad code, and a pad code in
+// words ("R1 x9 Up").
+void console_cheats(void (*say)(const char*));
+std::string pad_code_label(const char* code);
 // D26L4: says the usage of line's first word when the table knows it
 // (returns false for an unknown command).
 bool console_usage(const char* line,void (*say)(const char*));

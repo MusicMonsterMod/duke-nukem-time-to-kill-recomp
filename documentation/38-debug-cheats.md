@@ -39,6 +39,9 @@ until the player later lands or enters gameplay.
 | `dnunlimited` | Toggle original unlimited ammo/charge mode |
 | `dnupgrade` | Original weapon upgrades for weapons 4/5/7/8/9/10 and the persistent mask (D08G3) |
 | `dnunlock` | Every lock, switch and puzzle solved and their doors opened; a further use shuts or opens the doors (D26O, [note 675](675-d26o-dnunlock.md)) |
+| `dnbighead`, `dntinyhead`, `dnbigenemy`, `dntinyenemy` | The original's head sizes (D08G10, [note 678](678-d08g10-cheat-review.md)) |
+| `dninvisible`, `dndouble`, `dninvincible` | The original's power-up timers, 20 seconds (D08G10) |
+| `dnlevels` | LEVEL SELECT in the menus, this run only (D08G10) |
 | `dntlod` | Fun notice only: "Play Zaxtor's Oblivion!" (D08G6); no state change |
 
 These are TTK equivalents: `dnstuff` does not promise Duke 3D items such as HoloDuke,

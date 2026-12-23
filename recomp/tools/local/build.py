@@ -20,6 +20,8 @@ def main():
     p.add_argument('--configure-only',action='store_true')
     p.add_argument('--skip-movie-overlay',action='store_true',
                    help='omit the GCC movie shard (slower intro playback)')
+    p.add_argument('--skip-level-pictures',action='store_true',
+                   help='omit the LEVEL SELECT pictures (the page then shows names only)')
     args=p.parse_args()
     if args.jobs<1:p.error('--jobs must be positive')
     env=os.environ.copy()
@@ -54,5 +56,10 @@ def main():
         run(['cmake','--build','--preset','local-dev','--parallel',args.jobs],env)
         if not args.skip_movie_overlay:
             run([sys.executable,'tools/local/build_movie_overlay.py','--jobs',args.jobs],env)
+        if not args.skip_level_pictures:
+            # D08G10: the built game photographs its 21 levels (about a minute,
+            # only when missing). The game is complete without them.
+            if subprocess.run([sys.executable,'tools/local/build_level_pictures.py'],cwd=ROOT,env=env).returncode:
+                print('LEVEL SELECT will show names only; run tools/local/build_level_pictures.py to try again',flush=True)
 if __name__=='__main__':
     raise SystemExit(main() or 0)

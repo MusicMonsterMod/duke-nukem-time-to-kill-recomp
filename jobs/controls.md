@@ -1101,6 +1101,32 @@ side offset in classic (`ttk-controls-test`, five variants), saving
 
 2026-12-23: user accepted.
 
+### D10J - Third-person camera sees through walls
+
+**Status: Todo (backlog, not started). Dependencies: D10I, D10F1. Related: D10F2, D10B1, D11B, D17BU.**
+User report, 2026-12-23: in UI slot 4 the panel below Duke, which opens onto a hidden
+room once the switches are hit, turns see-through with no cause and shows the room.
+Many other places let the player look through walls in third person, every few seconds in
+play; first person hardly ever does. The job is game-wide; the saves are examples.
+
+- Evidence: the user's UI slot 4, level index 8, copied to `research/savestates/d10j/`
+  (local, hash-checked). Work on copies only. The other slots of that day are in
+  `slots/` there (UI slots 1-3, level indexes 1, 5 and 0); the user says a couple of the
+  saves show such spots, which ones is to be found out.
+- First step is a report, no code: a new artifact with
+  1. the cause in slot 4. To test, none established yet: the native fade of objects near
+     the lens (`0x80034e18`), the lens inside or beyond the panel, near-plane clipping,
+     and the room and portal choice from the lens position;
+  2. why first person holds in the same spot, and which of its parts could serve
+     third person (D11B clips near polygons there);
+  3. a survey of the levels for other spots, by cause, with pictures and counts;
+  4. how other games solved it, with sources: published talks, papers, engine
+     documentation or released code, not recollection;
+  5. fix options with their costs, and a recommendation for the user to choose from.
+- Acceptance: slot 4's panel stays solid until its switches open it; the surveyed spots
+  no longer show what is behind a wall in any third-person view; doors, grills and
+  crates that should fade still do; first person and Vanilla unchanged.
+
 ### D10H9 - Press to fire on the energy weapon and flamethrower
 
 **Status: Done (user-accepted 2026-11-09; user chose proposals 1-3, the recommendation; [note 425](documentation/425-d10h9-stream-weapon-press.md); user report 2026-11-08, D49B playtest: a lag between the mouse click and the actual firing on the energy weapon and the flamethrower). Dependencies: D10H4.**

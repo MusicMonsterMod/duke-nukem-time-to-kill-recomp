@@ -2445,7 +2445,6 @@ static void hook_body(CPUState* cpu, uint32_t address) {
         if(step_dispatch && !input_running()) {
             length=std::min(length,20.0);gait_length=length;
         }
-        if(!stopping) length=tp_kick_pace(length,dt);   // D12E1: walking pace through a kick
         Vec2 delta{length*intent.x,length*intent.z};
         // D71B: along a plain wall, the share of the request that runs along it.
         if(!stopping && wall_slide_live) {
@@ -3099,7 +3098,7 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800374cc,[](CPUState* cpu,uint32_t){ttk::open_sky_object_pass(cpu);ttk::sleeping_draw(cpu);});
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006cefc,[](CPUState*,uint32_t){ttk::reach_restore();});
     // D08O2A: a shared matrix routine; its own hook keeps the per-joint cost to a few compares.
-    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800b42ec,[](CPUState* cpu,uint32_t){ttk::swim_aim_arm(cpu);ttk::climb_aim_arm(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800b42ec,[](CPUState* cpu,uint32_t){ttk::hop_root(cpu);ttk::swim_aim_arm(cpu);ttk::climb_aim_arm(cpu);});
     // D08AA: a shared rotation; only the swim tail's call (ra 0x80046ec8) goes further.
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80066e34,[](CPUState* cpu,uint32_t){if(cpu->gpr[31]==0x80046ec8u)ttk::swim_pace(cpu);});
     // Shared bone lookup: D08AF plunge sweep, D08J5 pole floor probe and D08AC final water-entry

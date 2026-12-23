@@ -556,8 +556,8 @@ then build the chosen kick.
 
 ### D12F - First-person kick speed in third person
 
-**Status: Todo (research ready 2026-12-23, waiting for the user's choice;
-[note 681](../documentation/681-d12f-charge-kick-research.md)). Dependencies: D12E3.**
+**Status: Done (user-accepted 2026-12-23; [note 681](../documentation/681-d12f-charge-kick-research.md),
+[note 684](../documentation/684-d12f-running-kick-check.md)). Dependencies: D12E3.**
 The user wants to charge enemies while shooting and kicking in third person as in
 first person; today each kick caps Duke at the walking pace.
 
@@ -566,6 +566,34 @@ first person; today each kick caps Duke at the walking pace.
   the kick. First step: the kick over the live run.
 - Acceptance: travel within 3 percent of first person, no visible foot slide, both
   kick styles, standing and walking kicks, first person and Vanilla unchanged.
+- 2026-12-23: option A solved on Duke's skeleton over his recorded run, 112 cases:
+  the planted boot moves at most 0.3 units an update. Measured live: 1000 units a
+  second with kick held against 2955 in first person, and the stutter is confirmed.
+  The planned fixed 485-unit step does not fit the leg; the boot now locks to a
+  floor point within reach. Flat ground only; no game code changed (note 684).
+- 2026-12-23, built: the user picked the option A page's own motion, with the hips
+  dropping and springing on each hop. `tp_kick_hop.inc`; the walking-pace cap is gone.
+  Third person holds 2961-3003 units a second with the kick held (first person 2963 and
+  2998); a planted boot stays within 5.2 units of its floor point in 444 live checks,
+  slopes, steps, walls and hits included. Sideways and backward keep the live run on the
+  right leg.
+- 2026-12-23: user accepted.
+
+### D12F1 - Third-person flying kick review
+
+**Status: Done (user-accepted 2026-12-23). Dependencies: D12F.**
+The user cannot turn the camera to see a kick in a jump and asked whether its boot is
+upside down, as the kick's was before D12E3.
+
+- 2026-12-23: in-game pictures from the front and both sides, standing and running jump,
+  angled boot and big boot. In all of them the sole faces the target and the toes point
+  up. Six of them, and one jump in five steps, are in the running kick artifact.
+- Free look ends when Duke leaves the ground (`inspect_ok`, the D10E scope), so the
+  pictures came from a temporary test build with that limit lifted; not kept.
+- For the verdict: in a standing jump the right leg hangs straight, the jump's own pose;
+  in a running jump it trails.
+- Acceptance: the user accepts the look, or names what to change.
+- 2026-12-23: user accepted as it is; no code changed.
 
 ### D14 — Widescreen, FOV and visibility
 

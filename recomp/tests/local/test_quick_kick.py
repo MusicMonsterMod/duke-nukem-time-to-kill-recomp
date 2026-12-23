@@ -1,5 +1,5 @@
 """D12E3: the third-person quick kick's two styles (ttk_quick_kick.py, tp_kick.inc)."""
-import math, re, sys, unittest
+import math, re, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 import numpy as np
@@ -30,7 +30,22 @@ class RuntimeContract(unittest.TestCase):
         # was still the right-leg kick's and hid the kick in a jump.
         text = (ROOT / 'src/ttk/tp_kick.inc').read_text()
         self.assertEqual((qk.KICKING[0], qk.WRITTEN), (HIP, (0, 1, 2, 3, 5, 6, 7)))
-        self.assertIn('if(tp_air && j>=5) {tp_last[j]=crouch_record_q(r);continue;}', text)
+        self.assertIn('j<5 || !tp_active ? w : tp_air ? 0 : w*(1-hop.run)', text)
+
+    def test_a_kick_never_caps_the_run(self):
+        # D12F: first-person speed; the 35 unit step is only for a kick not run into.
+        controls = (ROOT / 'src/ttk/modern_controls.cpp').read_text()
+        self.assertNotIn('tp_kick_pace', controls)
+        self.assertIn('ttk::hop_root(cpu);', controls)
+        self.assertIn('if(t>=tp_kick_snap && hop.running) tp_stepped=true;', (ROOT / 'src/ttk/tp_kick.inc').read_text())
+
+    @unittest.skipUnless(shutil.which('g++'), 'g++ required')
+    def test_the_planted_boot_does_not_slide(self):
+        with tempfile.TemporaryDirectory() as d:
+            exe = Path(d) / 'hop'
+            subprocess.run(['g++', '-std=c++17', '-O1', '-Wall', '-I', str(ROOT / 'src/ttk'),
+                            str(ROOT / 'tests/local/kick_hop_native.cpp'), '-o', str(exe)], check=True)
+            subprocess.run([str(exe)], check=True, timeout=60)
 
 
 @unittest.skipUnless(IMAGE.exists() and EXE.exists(), 'prepared owned disc required')

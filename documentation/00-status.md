@@ -1,3 +1,15 @@
+## 2026-12-23 - D12F running kick, D12F1 flying kick review (Done, user-accepted)
+
+[D12F](../jobs/first-person.md#d12f---first-person-kick-speed-in-third-person): third-person
+kicks keep full running speed, as in first person. Running forward, the right boot plants
+under each strike, stays on its floor point and springs Duke to the next
+(`tp_kick_hop.inc`, [note 684](684-d12f-running-kick-check.md)).
+[D12F1](../jobs/first-person.md#d12f1---third-person-flying-kick-review): the boot is
+upright in jump kicks; nothing changed. User accepted.
+Open: [D10J](../jobs/controls.md#d10j---third-person-camera-sees-through-walls), third
+person seeing through walls, starts with a report. The slowdowns' source is not
+established (log, 2026-12-23).
+
 ## 2026-12-23 - D10I and D10I2 camera, D22H3B pickups, D12E3 kicks, D08Q17 jetpack sound (Done, user-accepted)
 
 [D10I](../jobs/controls.md#d10i---modern-third-person-camera): centered view, crosshair

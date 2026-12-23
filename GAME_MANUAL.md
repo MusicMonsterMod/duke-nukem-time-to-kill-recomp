@@ -3960,7 +3960,10 @@ boot. His arms, chest and weapon stay near
 your aim, so you can keep firing while he kicks, with any weapon or holstered,
 standing, walking, running or in a jump. Tap Q repeatedly or hold it to chain
 kicks. With the Mighty Boot selected (key 1), holding the
-left mouse button kicks too. While the leg is out Duke slows to a walk, and he
+left mouse button kicks too. Kicking never slows Duke: run with Shift and hold the
+kick to charge at full speed, as in first person. His other boot plants under
+each strike and springs him on to the next one; running sideways or backward it
+keeps its normal run. Standing or walking, he
 steps a little into each kick (never through a wall or an edge). A kick that
 connects lands with the impact thud (its pitch varies a little from kick to
 kick), a burst of sparks at the contact, a brief hold of the strike pose and a

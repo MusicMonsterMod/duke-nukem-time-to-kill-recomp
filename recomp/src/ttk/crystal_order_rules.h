@@ -10,6 +10,7 @@
 // 17), whose own type names the one crystal it takes: 180 red, 181 blue, 182
 // green. The three types share one type row and one mesh.
 #include <cstdint>
+#include <initializer_list>
 
 namespace ttk::crystal_rules {
 constexpr int first_item=11,last_item=13;

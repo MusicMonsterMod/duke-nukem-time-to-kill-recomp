@@ -36,6 +36,7 @@
 #include "near_clip.h"
 #include "jewel_device_rules.h"
 #include "crystal_order_rules.h"
+#include "unlock_rules.h"
 #include "mission_used_rules.h"
 #include "opened_lock_rules.h"
 #include "lamp_bake.h"
@@ -1383,6 +1384,7 @@ static const char* crystal_mission_notice(int item,uint16_t owned);
 #include "pickup_nudge.inc"
 #include "level_lights.inc"
 #include "goto.inc"   // D61
+#include "unlock.inc"   // D26O
 #include "flight_unwedge.inc"   // D08Z14
 #include "relit.inc"
 #include "drill_pit.inc"   // D45 (before club_lights.inc: its apply)

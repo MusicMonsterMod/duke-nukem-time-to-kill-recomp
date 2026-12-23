@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <cstring>
 namespace ttk {
-enum class Cheat { None, Monsters, God, Stuff, Keys, Weapons, Inventory, Items, Ammo, Health, Unlimited, Hyper, Upgrade, Tlod, ShowMap, Scotty };
+enum class Cheat { None, Monsters, God, Stuff, Keys, Weapons, Inventory, Items, Ammo, Health, Unlimited, Hyper, Upgrade, Tlod, ShowMap, Scotty, Unlock };
 struct CheatCode {const char* text;Cheat action;};
 inline constexpr CheatCode cheat_codes[]={
     {"dnmonsters",Cheat::Monsters},{"dnkroz",Cheat::God},{"dncornholio",Cheat::God},
@@ -10,7 +10,8 @@ inline constexpr CheatCode cheat_codes[]={
     {"dninventory",Cheat::Inventory},{"dnitems",Cheat::Items},
     {"dnammo",Cheat::Ammo},{"dnhealth",Cheat::Health},{"dnunlimited",Cheat::Unlimited},
     {"dnhyper",Cheat::Hyper},{"dnupgrade",Cheat::Upgrade},
-    {"dntlod",Cheat::Tlod},{"dnshowmap",Cheat::ShowMap}};
+    {"dntlod",Cheat::Tlod},{"dnshowmap",Cheat::ShowMap},
+    {"dnunlock",Cheat::Unlock}};   // D26O
 // Physical letters match the existing PC action layer. D alone remains normal
 // strafing; DN enters cheat typing and consumes the remaining gameplay keys.
 // D26D: Duke 3D's level warp, "dnscotty" then three digits: the episode, then

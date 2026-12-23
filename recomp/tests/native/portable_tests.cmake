@@ -4,7 +4,7 @@
 # builds and runs (tests/native/CMakeLists.txt).
 # Needs TTK_SOURCE_ROOT (the recomp directory), PSXRECOMP_ROOT and
 # TTK_PORTABLE_TEST_EXCLUDE (EXCLUDE_FROM_ALL or empty).
-set(TTK_PORTABLE_TESTS ttk-flash-test ttk-automap-test ttk-console-syntax-test ttk-xa-test ttk-media-test)
+set(TTK_PORTABLE_TESTS ttk-flash-test ttk-automap-test ttk-console-syntax-test ttk-xa-test ttk-media-test ttk-unlock-test)
 
 # Screen flash rules (D23F).
 add_executable(ttk-flash-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/screen_flash_native.cpp)
@@ -36,3 +36,9 @@ add_executable(ttk-media-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/te
 target_include_directories(ttk-media-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk)
 target_compile_options(ttk-media-test PRIVATE -UNDEBUG)
 target_compile_features(ttk-media-test PRIVATE cxx_std_17)
+
+# D26O: dnunlock's level tables and door rules.
+add_executable(ttk-unlock-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/unlock_rules_native.cpp)
+target_include_directories(ttk-unlock-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk)
+target_compile_options(ttk-unlock-test PRIVATE -UNDEBUG)
+target_compile_features(ttk-unlock-test PRIVATE cxx_std_17)

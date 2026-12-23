@@ -38,6 +38,7 @@ until the player later lands or enters gameplay.
 | `dnhealth` | Restore living Duke to 100 health |
 | `dnunlimited` | Toggle original unlimited ammo/charge mode |
 | `dnupgrade` | Original weapon upgrades for weapons 4/5/7/8/9/10 and the persistent mask (D08G3) |
+| `dnunlock` | Every lock, switch and puzzle solved and their doors opened; a further use shuts or opens the doors (D26O, [note 675](675-d26o-dnunlock.md)) |
 | `dntlod` | Fun notice only: "Play Zaxtor's Oblivion!" (D08G6); no state change |
 
 These are TTK equivalents: `dnstuff` does not promise Duke 3D items such as HoloDuke,
@@ -53,7 +54,7 @@ are unchanged. The last three
 spellings are explicit debugging additions, not claims of original Duke 3D codes.
 `dnscotty###` (level warp, D26D: [note 628](628-d26d-level-numbering.md)) and
 `dnshowmap` (D70) were added later.
-`dngod` (World Tour alias), `dnclip`, `dnunlock`, `dnskill#`, `dnview`, `dnrate`, `dndebug`, `dncoords`, `dncashman`, `dnbeta`,
+`dngod` (World Tour alias), `dnclip`, `dnskill#`, `dnview`, `dnrate`, `dndebug`, `dncoords`, `dncashman`, `dnbeta`,
 `dntodd` and `dnallen` are not implemented. Their original-game contracts or equivalents
 have not been verified in this build.
 

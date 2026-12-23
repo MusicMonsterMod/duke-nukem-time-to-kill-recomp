@@ -71,6 +71,7 @@ const Command table[]={
     {"dnupgrade","",0,1,"dnupgrade","Cheat: upgrade weapons"},
     {"dnmonsters","",0,1,"dnmonsters","Cheat: hide/show enemies"},
     {"dnshowmap","",0,1,"dnshowmap","Cheat: the map shows every room on/off"},
+    {"dnunlock","",0,1,"dnunlock","Cheat: every lock and puzzle solved, their doors open/shut"},
     {"dntlod","",0,1,"dntlod","Cheat: a message"},
     // spawn.inc, goto.inc, far_hits.inc
     {"goto","help list landmarks here fix rooms room object at face quiet safe end open",landmarks,0,"goto help",

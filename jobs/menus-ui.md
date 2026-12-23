@@ -3990,7 +3990,7 @@ reported, and this round fixed:
 - The next level sometimes opened with one shot after the player had left
   the window during the screen: a capture now takes a fresh mouse press.
 Checked offscreen (note 645). E3L1 waits on D26O (`dnunlock`, which should
-also drain the water at its end section).
+also drain the water at its end section; implemented 2026-12-23, note 675).
 
 Work log 2026-12-13 (second playtest): the enemies in the shot moved with
 still legs and the screen looked less smooth: the vista only moved the redraw
@@ -5264,8 +5264,7 @@ and every line ran. User accepted.
 
 ### D26O - dnunlock: all locks toggled
 
-**Status: Todo (backlog; user request 2026-12-12; not now).** Dependencies: none.
-
+**Status: Done** (2026-12-23, user-accepted). Dependencies: none. [Note 675](../documentation/675-d26o-dnunlock.md).
 
 A debug cheat like Duke Nukem 3D's `dnunlock` (read EDuke32's cheat code for
 its exact behavior and message): typing it toggles every lock in the level
@@ -5286,6 +5285,24 @@ given back, and the mission inventory's USED markers stay consistent.
 PIG FACTORY (E3L1), added 2026-12-13 from the D20L playtest: `dnunlock` must
 also drain the water at the end section, so the level can be ended.
 Modernized and the console; one-player games.
+
+**2026-12-23, implemented.** `dnunlock`, typed or from the console
+(`unlock.inc`, tables in `unlock_rules.h`). Each level's use handler was read
+from its overlay for which lock, switch or puzzle opens which objects. A use
+sets every lock solved once, moves crystals and jewels into their devices as
+used items, and runs the doors with the game's own controllers: the shut ones
+first, and with none shut it shuts them. EDuke32 toggles each door on its own;
+here the first use always leaves the whole level open. PIG FACTORY's wheels
+are turned (room 61 drains) and its portal lights.
+
+Evidence: offscreen runs of the 11 levels with locks, three uses each (93
+doors open, shut, open; nothing listed twice), and of BLOOD BATHS and a level
+without locks; PIG FACTORY ended by stepping into the portal; keys in hand
+kept, crystals and jewels marked used and not given back by `dnkeys`; four
+quick uses; one HOLY TERROR lever pulled beforehand; savestate round trip;
+Vanilla refuses it. New native test `ttk-unlock-test` (also in CI).
+
+User accepted. Known limits are in the note.
 
 ### D26P - dnmonsters leaves OBEY OR DIE's tanks
 

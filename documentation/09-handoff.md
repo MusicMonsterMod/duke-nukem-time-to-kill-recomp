@@ -1,3 +1,14 @@
+## 2026-12-23 - D26O dnunlock: all locks toggled (Done, user-accepted)
+
+[D26O](../jobs/menus-ui.md#d26o---dnunlock-all-locks-toggled):
+the `dnunlock` cheat, typed or from the console: ALL LOCKS TOGGLED, every
+lock, switch and puzzle of the level set solved, and every door they open run
+by the game's own controllers (a further use shuts the doors, the next opens
+them). PIG FACTORY's end section drains and its portal lights, so the level
+can be ended. Used mission items stay used. Checked offscreen in the 11
+levels with locks and in 2 without; PIG FACTORY ended through its portal.
+Vanilla refuses it. User accepted. [Note 675](675-d26o-dnunlock.md).
+
 ## 2026-12-22 - D08A60 Glass HUD box frames (Done, user-accepted)
 
 [D08A60](../jobs/items.md#d08a60---chunky-pixel-art-borders-for-the-mission-inventory):

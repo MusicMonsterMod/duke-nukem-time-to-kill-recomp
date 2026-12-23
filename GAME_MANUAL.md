@@ -3412,13 +3412,11 @@ level's own code (outside an exit room, beside an exit pad, or at an exit
 switch: walk to it and press E). On a level that ends when every enemy is
 down (the bosses) it ends the level at once.
 
-Ending a level by hand, where `goto end` alone is not enough (until a
-`dnunlock` exists):
+Ending a level by hand, where `goto end` alone is not enough:
 
 - **DUKE HILL:** `goto end`, step forward and pull the lever closest to you.
-- **PIG FACTORY:** `goto room 40` and turn the wheel in that room; `goto
-  room 29` and press the button a few steps in front of you; `goto room 61`
-  and step into the portal.
+- **PIG FACTORY:** `dnunlock`, wait a few seconds for the water to drain, then
+  `goto room 61` and step into the portal.
 
 **I** toggles the Modernized crosshair on/off (EDuke-style). The original TTK
 weapons/inventory screen stays on **Right Shift** (Select); press it again to close.
@@ -3761,6 +3759,7 @@ its normal job straight away.
 | `dnhealth` | Restore 100 health |
 | `dnunlimited` | Toggle unlimited ammo/charges |
 | `dnupgrade` | Upgrade every weapon (Laser Gatling, Incendiary RPG, HiTemp Flamethrower, plus Desert Eagle, Shotgun and Energy Weapon); weapons picked up later arrive upgraded, and the upgrade stays through saves |
+| `dnunlock` | Toggle all locks, as in Duke Nukem 3D: ALL LOCKS TOGGLED. Every lock, switch and puzzle in the level is solved (the energy crystals, the FAMILY JEWELS wheel and the GOLD AND GUNS guns too) and every door they open opens. Type it again to shut those doors, and again to open them; the locks stay solved. Crystals and jewels go into their machines and show USED; keys you hold stay yours. On PIG FACTORY it also drains the end section and lights the portal. Lifts, secrets and level exits are left alone |
 | `dntlod` | Just for fun: shows "Play Zaxtor's Oblivion!" |
 | `dnshowmap` | Toggle the whole level on the level map (Tab): rooms you have not explored yet are shown dimmed and gray. SHOW MAP: ON / SHOW MAP: OFF; turning it off keeps what you explored |
 | `dnscotty###` | Warp to a level, as in Duke Nukem 3D: the episode, then the level in two digits (`dnscotty103` is E1L3, `dnscotty205` E2L5 WING'ED DEATH). 06 and 07 are the episode's two challenge stages (`dnscotty106` is E1C1). Type the digits on the top row; the code ends on the third digit. The level starts fresh, as `level e1l3` does. It works on the death scene too, and a number that names no level does nothing, both as in Duke Nukem 3D. The hidden levels are not reachable |

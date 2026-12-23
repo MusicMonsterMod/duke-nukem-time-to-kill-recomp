@@ -212,6 +212,7 @@ int death_cheat_take() {
     input_notice("GOD MODE: ON");
     return 1;
 }
+static bool unlock_all(CPUState* cpu);   // D26O (unlock.inc)
 static void cheats_update(CPUState* cpu) {
     god_mode_update();
     bool from_console=false;
@@ -232,6 +233,7 @@ static void cheats_update(CPUState* cpu) {
     case Cheat::Scotty: scotty_travel(false);return;   // D26D
     // D70: Duke 3D's map cheat: the level map shows the rooms not explored yet too.
     case Cheat::ShowMap: input_notice(input_automap_toggle_reveal()?"SHOW MAP: ON":"SHOW MAP: OFF");return;
+    case Cheat::Unlock: if(!unlock_all(cpu))input_notice("Cheat unavailable - try again");return;   // D26O
     case Cheat::Unlimited:
         psx_mod_write_half(0x800c3cc4,!psx_mod_read_half(0x800c3cc4));
         input_notice(psx_mod_read_half(0x800c3cc4)?"Unlimited ammo ON":"Unlimited ammo OFF");return;

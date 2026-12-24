@@ -356,6 +356,13 @@ The native test binaries are `EXCLUDE_FROM_ALL`: build them by target
 (`cmake --build --preset local-dev --target ttk-controls-test ...`) before
 running them. See [note 131](131-d12c-kick-impact.md).
 
+## Controller rumble (D09C)
+
+Three hooks (`0x8001E840`, `0x8001E8A4`, `0x8001E97C`, the original's vibration
+calls) were added to `game.local.toml` and regenerated with
+`psxrecomp_cli.py generate`; codegen hash unchanged. The mixer's test is
+`ttk-rumble-test`. See [note 694](694-d09c-controller-rumble.md).
+
 ## Loading screens (D17U)
 
 One hook (`0x80025554`, the loading-screen logo draw) was added to

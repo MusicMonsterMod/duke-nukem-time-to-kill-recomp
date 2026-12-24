@@ -106,6 +106,7 @@ const Command table[]={
     {"redrawonly",toggle,0,1,"redrawonly [on|off|default]","Frame redraw lab"},
     {"boltbarrel",toggle,0,1,"boltbarrel [on|off|default]","Crossbow bolts leave the barrel"},
     // earthquake.inc, dynamic_lights.inc, light_shadows.inc, blast_audio.inc
+    {"rumble","",0,0,"rumble [effect]","Play a controller rumble effect; alone it lists them"},   // D09C
     {"earthquake","",0,1,"earthquake [seconds]","Shake the level (0 to 600 seconds)"},
     {"light","off bake on default mode enhanced relit original budget smooth fire bolts shadows ray moving "
      "sharp simple reference at",0,1,"light [r g b [radius]]","Test light at Duke (light off; light mode ...)"},
@@ -505,7 +506,7 @@ const Section sections[]={
     {"GAME","option renderer palfrom fps"},
     {"CHEATS","cheats"},
     {"CONSOLE","help history clear quit"},
-    {"WORLD LABS","warp vista farhits earthquake light chainsound lamp sfx pad"},
+    {"WORLD LABS","warp vista farhits earthquake rumble light chainsound lamp sfx pad"},
     {"AIM LABS","autoaim pointblank shotview shootseen roundfollow beamfollow beamanim boltlaunch boltbarrel testmove"},
     {"DUKE LABS","fov fpidle fpgrip hangpose crouchstand crouchwalk crouchscan"},
     {"RENDER LABS","redrawonly hostvis smoothquads"},

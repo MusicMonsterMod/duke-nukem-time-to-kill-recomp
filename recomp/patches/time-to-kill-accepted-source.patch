@@ -15973,7 +15973,7 @@ index 3a43a141d..2d9ed690d 100644
              if (horizon_kind == 2) {
                  s_extra_horizon_hits++;
 diff --git a/runtime/src/main.cpp b/runtime/src/main.cpp
-index fe3175832..62ad8aec5 100644
+index fe3175832..6360ae480 100644
 --- a/runtime/src/main.cpp
 +++ b/runtime/src/main.cpp
 @@ -5,6 +5,9 @@
@@ -16004,17 +16004,18 @@ index fe3175832..62ad8aec5 100644
  #include "latency_ring.h"
  #include "sio.h"
  #ifndef PSX_MAX_PLAYERS
-@@ -107,6 +114,9 @@ extern "C" void psx_game_codegen_relaunch_or_exit(const char* disc_path);
+@@ -107,6 +114,10 @@ extern "C" void psx_game_codegen_relaunch_or_exit(const char* disc_path);
  extern "C" void psx_game_codegen_forward_if_built(int argc, char** argv);
  #endif
  #include "psx_sdl.h"
 +#include "pc_input.h"
++#include "rumble.h"
 +#include "level_select.h"
 +#include "console_syntax.h"
  #if defined(PSX_SDL3)
  /*
   * SDL_main.h is a single-header implementation in SDL3. Keep it in the one
-@@ -128,6 +138,7 @@ extern "C" void psx_game_codegen_forward_if_built(int argc, char** argv);
+@@ -128,6 +139,7 @@ extern "C" void psx_game_codegen_forward_if_built(int argc, char** argv);
  #include <cstdio>
  #include <cstring>
  #include <cstdlib>
@@ -16022,7 +16023,16 @@ index fe3175832..62ad8aec5 100644
  #include <exception>
  #include <array>
  #include <filesystem>
-@@ -592,11 +603,787 @@ static void fps_telemetry_toggle(void) {
+@@ -376,6 +388,8 @@ struct PlayerInput {
+     SDL_JoystickID      instance = -1;
+     uint8_t rumble_small = 0;
+     uint8_t rumble_large = 0;
++    uint32_t rumble_small_until = 0;   /* SDL ticks: shortest pulse a motor can be felt at */
++    uint16_t rumble_low = 0, rumble_high = 0;   /* last levels from ttk::rumble_output */
+     bool    rumble_known = false;
+     bool    rumble_warned = false;
+ };
+@@ -592,11 +606,787 @@ static void fps_telemetry_toggle(void) {
      if (!enabled && sdl_window && !s_fps_base_title.empty())
          SDL_SetWindowTitle(sdl_window, s_fps_base_title.c_str());
      if (!enabled)
@@ -16813,7 +16823,7 @@ index fe3175832..62ad8aec5 100644
  /* Hold-to-act host hotkeys must not fire while the game window does not hold
   * keyboard focus.
   *
-@@ -1006,11 +1793,20 @@ static void post_load_probe_on_vblank(int turbo_active, int present_reached) {
+@@ -1006,11 +1796,20 @@ static void post_load_probe_on_vblank(int turbo_active, int present_reached) {
   * longjmp). Clears present latches and forces the next vblank to show the
   * restored VRAM — including a blank if display was disabled in the snapshot. */
  static void savestate_input_guard_arm(void);
@@ -16835,7 +16845,7 @@ index fe3175832..62ad8aec5 100644
      if (is_load && ok)
          savestate_input_guard_arm();
      if (is_load) {
-@@ -1029,7 +1825,61 @@ extern "C" void psx_frontend_on_savestate_notify(int is_load, int slot, int ok)
+@@ -1029,7 +1828,61 @@ extern "C" void psx_frontend_on_savestate_notify(int is_load, int slot, int ok)
      host_osd_push(buf, 2000);
  }
  
@@ -16897,7 +16907,7 @@ index fe3175832..62ad8aec5 100644
      mod_runtime_on_savestate_loaded();
      s_disabled_frame_presented = false;
      s_force_present_after_load = true;
-@@ -1266,6 +2116,18 @@ static int           g_frame_interpolation_blend =
+@@ -1266,6 +2119,18 @@ static int           g_frame_interpolation_blend =
      PSX_MOD_FRAME_INTERPOLATION_LINEAR;
  static int           g_frame_interpolation_blend_default =
      PSX_MOD_FRAME_INTERPOLATION_LINEAR;
@@ -16916,7 +16926,7 @@ index fe3175832..62ad8aec5 100644
  static std::array<int, PSX_MAX_PLAYERS> g_mod_controller_mode_override =
      [] {
          std::array<int, PSX_MAX_PLAYERS> modes{};
-@@ -1308,6 +2170,74 @@ static Uint32 psx_fullscreen_flag_for_mode(int mode) {
+@@ -1308,6 +2173,74 @@ static Uint32 psx_fullscreen_flag_for_mode(int mode) {
      return 0;                                            /* windowed */
  }
  
@@ -16991,7 +17001,7 @@ index fe3175832..62ad8aec5 100644
  /* FMV auto-skip detection hooks (cdrom.c / mdec.c). */
  extern "C" int      cdrom_xa_stream_active(void);
  extern "C" uint32_t mdec_get_decode_count(void);
-@@ -1455,6 +2385,75 @@ extern "C" int psx_mod_set_frame_interpolation(
+@@ -1455,6 +2388,75 @@ extern "C" int psx_mod_set_frame_interpolation(
      return 1;
  }
  
@@ -17067,7 +17077,7 @@ index fe3175832..62ad8aec5 100644
  extern "C" int psx_mod_set_frame_interpolation_blend(
      uint32_t blend_mode) {
      if (blend_mode != PSX_MOD_FRAME_INTERPOLATION_LINEAR &&
-@@ -1515,6 +2514,23 @@ extern "C" int psx_mod_set_load_acceleration(
+@@ -1515,6 +2517,23 @@ extern "C" int psx_mod_set_load_acceleration(
      return 1;
  }
  
@@ -17091,7 +17101,7 @@ index fe3175832..62ad8aec5 100644
  extern "C" int psx_mod_set_disc_speed(
      uint32_t divisor, uint32_t instant_max_per_frame) {
      /* Any positive divisor is arithmetically safe: cdrom.c divides the sector
-@@ -1749,6 +2765,109 @@ static void update_adaptive_widescreen() {
+@@ -1749,6 +2768,109 @@ static void update_adaptive_widescreen() {
      refresh_widescreen_projection();
  }
  
@@ -17201,7 +17211,7 @@ index fe3175832..62ad8aec5 100644
  /* SDL GL attributes are global inputs to the next context creation.  Set the
   * runtime requirements immediately before every GL window, because launcher
   * teardown resets them and macOS otherwise supplies a legacy 2.1 context. */
-@@ -1770,6 +2889,32 @@ extern "C" void psx_ws_set_native_wide(int on) {
+@@ -1770,6 +2892,32 @@ extern "C" void psx_ws_set_native_wide(int on) {
  extern "C" int psx_ws_get_native_wide(void) { return g_ws_native_wide; }
  
  static bool          g_gl_active = false;    /* GL context live -> GL present path */
@@ -17234,7 +17244,7 @@ index fe3175832..62ad8aec5 100644
  static bool          g_vk_active = false;    /* Vulkan context live -> VK present path */
  
  /* present_shot — capture the COMPOSED present surface, i.e. the frame after the
-@@ -1802,6 +2947,31 @@ static char             s_present_shot_path[512];
+@@ -1802,6 +2950,31 @@ static char             s_present_shot_path[512];
  static bool             s_present_shot_pending = false;
  static std::atomic<int> s_present_shot_seq{0};   /* bumps on every completion */
  static std::atomic<int> s_present_shot_ok{0};    /* 1 = last completion wrote a PNG */
@@ -17266,7 +17276,7 @@ index fe3175832..62ad8aec5 100644
  
  extern "C" int present_shot_request(const char *path)
  {
-@@ -1816,6 +2986,7 @@ extern "C" int present_shot_request(const char *path)
+@@ -1816,6 +2989,7 @@ extern "C" int present_shot_request(const char *path)
          std::lock_guard<std::mutex> lk(s_present_shot_mtx);
          std::snprintf(s_present_shot_path, sizeof(s_present_shot_path), "%s", path);
          s_present_shot_pending = true;
@@ -17274,7 +17284,7 @@ index fe3175832..62ad8aec5 100644
      }
      return 1;
  }
-@@ -1827,6 +2998,11 @@ extern "C" int present_shot_take(char *out, int n)
+@@ -1827,6 +3001,11 @@ extern "C" int present_shot_take(char *out, int n)
      if (!out || n <= 0) return 0;
      std::lock_guard<std::mutex> lk(s_present_shot_mtx);
      if (!s_present_shot_pending) return 0;
@@ -17286,7 +17296,7 @@ index fe3175832..62ad8aec5 100644
      std::snprintf(out, (size_t)n, "%s", s_present_shot_path);
      s_present_shot_pending = false;   /* claimed */
      return 1;
-@@ -2900,7 +4076,7 @@ static int present_vsync_owns_cadence(void) {
+@@ -2900,7 +4079,7 @@ static int present_vsync_owns_cadence(void) {
          return 0;
      if (g_frame_period_ms <= 0.0)
          return 0;
@@ -17295,7 +17305,7 @@ index fe3175832..62ad8aec5 100644
          return 0;
      if (g_netplay_vsync_forced_off || psx_netplay_active())
          return 0;
-@@ -2938,6 +4114,8 @@ static void present_track_video_standard(void) {
+@@ -2938,6 +4117,8 @@ static void present_track_video_standard(void) {
  static int present_effective_swap_interval(void) {
      if (g_netplay_vsync_forced_off || psx_netplay_active())
          return 0;
@@ -17304,7 +17314,7 @@ index fe3175832..62ad8aec5 100644
      if (g_frame_interpolation)
          return 0;
      if (g_frame_period_ms <= 0.0)
-@@ -2953,6 +4131,7 @@ static int present_should_wall_pace(void) {
+@@ -2953,6 +4134,7 @@ static int present_should_wall_pace(void) {
      if (g_frame_interpolation && g_gl_active &&
          gl_renderer_interpolation_owns_cadence())
          return 0;
@@ -17312,7 +17322,7 @@ index fe3175832..62ad8aec5 100644
      /* Run the pacer even when driver vsync is SUPPOSED to own the cadence.
       *
       * Skipping it here trusts the swap to block, and a swap that does not
-@@ -2985,6 +4164,108 @@ static void apply_present_cadence(void) {
+@@ -2985,6 +4167,108 @@ static void apply_present_cadence(void) {
  #endif
  }
  
@@ -17421,7 +17431,7 @@ index fe3175832..62ad8aec5 100644
  static void log_present_cadence(void) {
      if (present_vsync_owns_cadence()) {
          /* The pacer still runs underneath as a deadline cap (see
-@@ -3050,7 +4331,20 @@ static void netplay_soft_exit(const char *origin) {
+@@ -3050,7 +4334,20 @@ static void netplay_soft_exit(const char *origin) {
      std::exit(0);
  }
  
@@ -17442,7 +17452,7 @@ index fe3175832..62ad8aec5 100644
      /* (sljit removed 2026-07-15: overlay_compile_worker_stop joined the
       * off-thread JIT worker here; the worker no longer exists.) */
      psx_netplay_shutdown();
-@@ -3074,6 +4368,19 @@ static void shutdown_runtime(void) {
+@@ -3074,6 +4371,19 @@ static void shutdown_runtime(void) {
      debug_server_shutdown();
  }
  
@@ -17462,7 +17472,7 @@ index fe3175832..62ad8aec5 100644
  /* Tear down the game window/GL/audio after a lobby soft-return. Leaves SDL
   * subsystems and the lobby WebSocket intact for the next launcher session. */
  static void teardown_game_session_keep_lobby(void) {
-@@ -3133,6 +4440,13 @@ static void sdl_audio_gain_ramp(int16_t* buf, int frames, float g0, float g1) {
+@@ -3133,6 +4443,13 @@ static void sdl_audio_gain_ramp(int16_t* buf, int frames, float g0, float g1) {
   * sdl_audio_fadein_left is declared with present_session_reset. */
  static const int sdl_audio_fade_samples = 44100 * 40 / 1000;  /* 40 ms */
  
@@ -17476,7 +17486,7 @@ index fe3175832..62ad8aec5 100644
  static void sdl_audio_pump(bool discard_output = false) {
      /* Guest-cycle SPU advance must not depend on host audio device/backpressure.
       * Win↔Linux rollback forked on aux/spu when one peer skipped spu_render
-@@ -3197,13 +4511,29 @@ static void sdl_audio_pump(bool discard_output = false) {
+@@ -3197,13 +4514,29 @@ static void sdl_audio_pump(bool discard_output = false) {
      static uint64_t cycle_carry = 0;
      const uint64_t now_cycles = psx_cycle_count;
      if (g_audio_cycle_resync) {
@@ -17507,7 +17517,7 @@ index fe3175832..62ad8aec5 100644
          return;
      }
      if (last_cycles == 0) last_cycles = now_cycles;
-@@ -3230,7 +4560,10 @@ static void sdl_audio_pump(bool discard_output = false) {
+@@ -3230,7 +4563,10 @@ static void sdl_audio_pump(bool discard_output = false) {
      int host_frames = 0;
      while (remaining > 0) {
          const int chunk = remaining > 2048 ? 2048 : remaining;
@@ -17518,7 +17528,7 @@ index fe3175832..62ad8aec5 100644
          remaining -= chunk;
          host_frames = chunk;
          if (discard_output) {
-@@ -3321,6 +4654,16 @@ extern "C" int psx_audio_out_stats(double *fill_ms, double *target_ms,
+@@ -3321,6 +4657,16 @@ extern "C" int psx_audio_out_stats(double *fill_ms, double *target_ms,
      return 1;
  }
  
@@ -17535,7 +17545,7 @@ index fe3175832..62ad8aec5 100644
  /* Lightweight production-safe cadence probe. Unlike the TCP debug build this
   * adds no per-block or per-instruction recording. All counter/timer work below
   * is opt-in via PSX_RUNTIME_PERF_DIAG; the normal Release path pays only the
-@@ -3671,6 +5014,18 @@ static void sdl_audio_pump_midframe(void) {
+@@ -3671,6 +5017,18 @@ static void sdl_audio_pump_midframe(void) {
      }
  }
  
@@ -17554,7 +17564,7 @@ index fe3175832..62ad8aec5 100644
  static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
      {   /* Tag audio events with the vblank frame counter. */
          extern uint64_t s_frame_count;
-@@ -3682,6 +5037,8 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
+@@ -3682,6 +5040,8 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
      static int sink_was_active = 0;
  
      if (hard_mute_active) {
@@ -17563,7 +17573,7 @@ index fe3175832..62ad8aec5 100644
          if (!muted) {
              int tail = sdl_audio_fade_samples;
              const int buf_cap = (int)(sizeof(sdl_audio_buf) / (2 * sizeof(int16_t)));
-@@ -3718,6 +5075,7 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
+@@ -3718,6 +5078,7 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
          audio_trace_event(AUDIO_EV_UNMUTE, (uint32_t)sdl_audio_fadein_left, 0);
          extern int g_audio_unmute_resync;
          g_audio_unmute_resync = 1;
@@ -17571,7 +17581,7 @@ index fe3175832..62ad8aec5 100644
      }
      if (turbo_sink_active) {
          if (!sink_was_active) {
-@@ -3736,6 +5094,7 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
+@@ -3736,6 +5097,7 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
          audio_trace_event(AUDIO_EV_UNMUTE,
                            (uint32_t)sdl_audio_fadein_left, 2);
          g_audio_unmute_resync = 1;
@@ -17579,7 +17589,24 @@ index fe3175832..62ad8aec5 100644
      }
      s_audio_gate = AUDIO_GATE_NORMAL;
      sdl_audio_pump(false);
-@@ -4233,6 +5592,14 @@ static void close_controller(void) {
+@@ -4216,7 +5578,7 @@ static void load_input_config(const char* argv0) {
+ 
+ static void close_player(PlayerInput& p) {
+     if (p.handle) {
+-        if (p.rumble_small || p.rumble_large)
++        if (p.rumble_small || p.rumble_large || p.rumble_low || p.rumble_high)
+             (void)SDL_GameControllerRumble(p.handle, 0, 0, 0);
+         SDL_GameControllerClose(p.handle);
+         p.handle = nullptr;
+@@ -4224,6 +5586,7 @@ static void close_player(PlayerInput& p) {
+     }
+     p.rumble_small = 0;
+     p.rumble_large = 0;
++    p.rumble_low = p.rumble_high = 0;
+     p.rumble_known = false;
+     p.rumble_warned = false;
+ }
+@@ -4233,6 +5596,14 @@ static void close_controller(void) {
          close_player(g_players[s]);
  }
  
@@ -17594,7 +17621,7 @@ index fe3175832..62ad8aec5 100644
  static int device_claimed_by_other(int self_slot, SDL_JoystickID inst) {
      for (int o = 0; o < PSX_MAX_PLAYERS; o++) {
          if (o == self_slot) continue;
-@@ -4276,8 +5643,8 @@ static void open_player(PlayerInput& p, int self_slot) {
+@@ -4276,8 +5647,8 @@ static void open_player(PlayerInput& p, int self_slot) {
              SDL_JoystickGetGUIDString(g, p.guid, (int)sizeof(p.guid));
          }
          const char* name = SDL_GameControllerName(p.handle);
@@ -17605,18 +17632,76 @@ index fe3175832..62ad8aec5 100644
          p.rumble_known = false;
          p.rumble_warned = false;
      }
-@@ -4298,7 +5665,9 @@ static void update_controller_rumble(void) {
+@@ -4297,8 +5668,29 @@ static void update_controller_rumble(void) {
+         const int sio_slot = controller_port_route_sio_for_host(
              host, g_controller_ports_swapped ? 1 : 0);
          PlayerInput& p = g_players[host];
++        /* Modernized: the title's own mixer sets both motors (D09C). Sent on a
++         * change, and renewed while on, as below. */
++        uint16_t own_low = 0, own_high = 0;
++        const unsigned own_seat = ttk::input_split_keyboard()
++            ? (sio_slot == 0 ? 1u : 2u) : (unsigned)sio_slot;
++        if (ttk::rumble_output(own_seat, own_low, own_high)) {
++            if (p.handle && (own_low || own_high || p.rumble_low || p.rumble_high))
++                SDL_GameControllerRumble(p.handle, own_low, own_high,
++                                         (own_low || own_high) ? 100u : 0u);
++            p.rumble_low = own_low;
++            p.rumble_high = own_high;
++            continue;
++        }
          uint8_t small = 0, large = 0;
 -        sio_get_pad_rumble(sio_slot, &small, &large);
 +        if(ttk::input_split_keyboard()) {
 +            if(sio_slot==0) sio_get_pad_rumble(1,&small,&large);
 +        } else sio_get_pad_rumble(sio_slot, &small, &large);
++        /* The game's shortest pulse (a pistol shot) lasts about 7 ms; a motor
++         * needs 20-50 ms to turn at all. Hold the small motor that long. */
++        const uint32_t ticks = (uint32_t)SDL_GetTicks();
++        if (small) p.rumble_small_until = ticks + 50u;
++        else if ((int32_t)(p.rumble_small_until - ticks) > 0 && p.rumble_small)
++            small = p.rumble_small;
          if (!p.handle) {
              p.rumble_small = small;
              p.rumble_large = large;
-@@ -4478,6 +5847,8 @@ static bool controller_source_pressed_h(SDL_GameController* h, const ControllerS
+@@ -4363,6 +5755,19 @@ static int effective_player_mode_for_sio(const PlayerInput& p, int sio_slot) {
+ 
+ static bool dev_any_input_enabled();
+ 
++/* Whether the emulated pad answers the DualShock setup commands. A real
++ * DualShock with its analog light off polls as a plain digital pad but still
++ * answers them, which is how a game finds its motors. Without that, Time to
++ * Kill marks the pad as having none and never sends its vibration (D09C). So
++ * a physical gamepad in digital mode on Vanilla is that DualShock: same
++ * buttons and pad ID, motors found. A keyboard stays a plain digital pad, and
++ * Modernized drives the motors itself (rumble_output above). */
++static int player_config_capable(const PlayerInput& p, int mode, int sio_slot) {
++    if (mode != PSXRecompV4::PAD_MODE_DIGITAL) return 1;
++    return p.kind == 2 && !ttk::input_modernized() &&
++           !sio_pad_on_multitap(sio_slot);
++}
++
+ static int host_player_for_sio_slot(int sio_slot) {
+     return controller_port_route_host_for_sio(
+         sio_slot, g_controller_ports_swapped ? 1 : 0);
+@@ -4389,7 +5794,7 @@ static void refresh_sio_port_routes(void) {
+         sio_set_pad_analog(sio_slot, pad_mode_boot_analog(mode),
+                            0x80, 0x80, 0x80, 0x80);
+         sio_set_pad_config_capable(
+-            sio_slot, mode != PSXRecompV4::PAD_MODE_DIGITAL);
++            sio_slot, player_config_capable(p, mode, sio_slot));
+     }
+ }
+ 
+@@ -4419,7 +5824,7 @@ static void refresh_player_devices(void) {
+          * Multitap taps are always digital (see sio_pad_on_multitap). */
+         sio_set_pad_config_capable(
+             s, policy.callback ? policy.config_capable
+-                               : mode != PSXRecompV4::PAD_MODE_DIGITAL);
++                               : player_config_capable(p, mode, s));
+     }
+     if (!netplay)
+         refresh_sio_port_routes();
+@@ -4478,6 +5883,8 @@ static bool controller_source_pressed_h(SDL_GameController* h, const ControllerS
   * (arrows=d-pad, X/S/Z/A=Cross/Circle/Square/Triangle, Q/W/E/R=L1/R1/L2/R2,
   * Return=Start, RShift=Select) plus T/Y=L3/R3 stick clicks. */
  static uint16_t pad_from_keyboard(int player) {
@@ -17625,7 +17710,7 @@ index fe3175832..62ad8aec5 100644
      const Uint8* keys = SDL_GetKeyboardState(NULL);
      return psx_keybinds_pad_word(keys, player);
  }
-@@ -4575,6 +5946,7 @@ static uint16_t pad_buttons_for(const PlayerInput& p, int player, bool suppress_
+@@ -4575,6 +5982,7 @@ static uint16_t pad_buttons_for(const PlayerInput& p, int player, bool suppress_
  static void pad_sticks_for(const PlayerInput& p, int player, uint8_t out[4]) {
      out[0] = out[1] = out[2] = out[3] = 0x80;
      if (p.kind == 1) {
@@ -17633,7 +17718,7 @@ index fe3175832..62ad8aec5 100644
          /* Keyboard analog: the configurable left/right stick-direction binds
           * (default = arrow keys on the LEFT stick; RIGHT stick unbound), so the
           * old keyboard analog behaviour is preserved unless the user rebinds. */
-@@ -5033,6 +6405,33 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5033,6 +6441,33 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
      out->analog = 0;
      out->connected = 0;
  
@@ -17667,7 +17752,7 @@ index fe3175832..62ad8aec5 100644
      const int host = host_player_for_sio_slot(s);
      PlayerInput& p = g_players[host];
      const int  player  = host + 1;          /* keybinds.ini section (1..5) */
-@@ -5086,6 +6485,9 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5086,6 +6521,9 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
                                : (uint16_t)0xFFFF;
      /* kind==1 already consumed the binds inside pad_buttons_for — ANDing the
       * same word twice is idempotent, so this stays a plain source check. */
@@ -17677,7 +17762,7 @@ index fe3175832..62ad8aec5 100644
      if (src.keybinds)
          btn &= pad_from_keyboard(player);
      if (src.all_pads)
-@@ -5100,7 +6502,7 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5100,7 +6538,7 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
       * inside pad_sticks_for; psx_keybinds_sticks only widens a deflection, so
       * applying it twice is idempotent. */
      if (eff_analog) {
@@ -17686,7 +17771,7 @@ index fe3175832..62ad8aec5 100644
              const Uint8* keys = SDL_GetKeyboardState(NULL);
              psx_keybinds_sticks(keys, player, st);
          }
-@@ -5109,6 +6511,17 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5109,6 +6547,17 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
      }
      controller_pad_compose_physical(effective_mode, st, st); /* centred unless ANALOG; never D-pad-derived */
  
@@ -17704,7 +17789,7 @@ index fe3175832..62ad8aec5 100644
      out->buttons = btn;
      out->lx = st[0]; out->ly = st[1]; out->rx = st[2]; out->ry = st[3];
      out->analog = eff_analog ? 1u : 0u;
-@@ -5153,6 +6566,11 @@ static int capture_pad_slot_exclusive(int s, PsxNetPad* out, int present_sio_slo
+@@ -5153,6 +6602,11 @@ static int capture_pad_slot_exclusive(int s, PsxNetPad* out, int present_sio_slo
  
      controller_pad_compose_physical(effective_mode, st, st); /* centred unless ANALOG; never D-pad-derived */
  
@@ -17716,7 +17801,7 @@ index fe3175832..62ad8aec5 100644
      out->buttons = btn;
      out->lx = st[0]; out->ly = st[1]; out->rx = st[2]; out->ry = st[3];
      out->analog = eff_analog ? 1u : 0u;
-@@ -5550,6 +6968,7 @@ static void netplay_barrier_admit(int override) {
+@@ -5550,6 +7004,7 @@ static void netplay_barrier_admit(int override) {
          if (!g_headless) {
              SDL_Event ev;
              while (SDL_PollEvent(&ev)) {
@@ -17724,7 +17809,7 @@ index fe3175832..62ad8aec5 100644
                  if (ev.type == SDL_QUIT) {
                      netplay_soft_exit("sdl_window_close");
                      if (psx_return_to_lobby_requested()) return;
-@@ -5616,6 +7035,9 @@ static void sample_pad_into_sio(int override) {
+@@ -5616,6 +7071,9 @@ static void sample_pad_into_sio(int override) {
      for (int s = 0; s < n; s++) {
          PsxNetPad pad;
          if (!capture_pad_slot(s, &pad)) continue;  /* no device in this port */
@@ -17734,7 +17819,7 @@ index fe3175832..62ad8aec5 100644
          /* Push sticks every frame; request the pad type (digital/analog) through
           * the coherent channel so a policy switch is applied only at an idle,
           * non-config bus boundary (never mid-poll / mid-handshake). This is the
-@@ -6086,9 +7508,11 @@ static int runtime_ui_set_value(void*, const RecompRuntimeUiItem *item,
+@@ -6086,9 +7544,11 @@ static int runtime_ui_set_value(void*, const RecompRuntimeUiItem *item,
      if (std::strcmp(item->key, RECOMP_RUNTIME_UI_KEY_FULLSCREEN) == 0) {
          if (value < 0 || value > 2) return 0;
          g_fullscreen = value;
@@ -17747,7 +17832,7 @@ index fe3175832..62ad8aec5 100644
      } else if (std::strcmp(item->key,
                             RECOMP_RUNTIME_UI_KEY_WINDOW_SCALE) == 0) {
          if (value < 1 || value > 4) return 0;
-@@ -6702,9 +8126,11 @@ static void rewind_pause_present(void) {
+@@ -6702,9 +8162,11 @@ static void rewind_pause_present(void) {
  
  /* Freeze guest in vblank present while the rewind filmstrip is open. */
  static void rewind_host_pause_loop(void) {
@@ -17759,7 +17844,7 @@ index fe3175832..62ad8aec5 100644
              if (ev.type == SDL_QUIT) {
                  psx_crash_trace_set_exit_origin("sdl_window_close");
                  shutdown_runtime();
-@@ -6712,7 +8138,7 @@ static void rewind_host_pause_loop(void) {
+@@ -6712,7 +8174,7 @@ static void rewind_host_pause_loop(void) {
              } else if (ev.type == SDL_CONTROLLERDEVICEADDED) {
                  refresh_player_devices();
              } else if (ev.type == SDL_CONTROLLERDEVICEREMOVED) {
@@ -17768,7 +17853,7 @@ index fe3175832..62ad8aec5 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6744,9 +8170,11 @@ static void rewind_host_pause_loop(void) {
+@@ -6744,9 +8206,11 @@ static void rewind_host_pause_loop(void) {
  
  /* Freeze guest in vblank present while the save-state slot menu is open. */
  static void savestate_menu_host_pause_loop(void) {
@@ -17780,7 +17865,7 @@ index fe3175832..62ad8aec5 100644
              if (ev.type == SDL_QUIT) {
                  psx_crash_trace_set_exit_origin("sdl_window_close");
                  shutdown_runtime();
-@@ -6754,7 +8182,7 @@ static void savestate_menu_host_pause_loop(void) {
+@@ -6754,7 +8218,7 @@ static void savestate_menu_host_pause_loop(void) {
              } else if (ev.type == SDL_CONTROLLERDEVICEADDED) {
                  refresh_player_devices();
              } else if (ev.type == SDL_CONTROLLERDEVICEREMOVED) {
@@ -17789,7 +17874,7 @@ index fe3175832..62ad8aec5 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6792,9 +8220,11 @@ static void savestate_menu_host_pause_loop(void) {
+@@ -6792,9 +8256,11 @@ static void savestate_menu_host_pause_loop(void) {
   * Applying the routing permutation here means no guest instruction or SIO byte
   * transfer runs concurrently with the change. */
  static void runtime_settings_menu_host_pause_loop(void) {
@@ -17801,7 +17886,7 @@ index fe3175832..62ad8aec5 100644
              if (ev.type == SDL_QUIT) {
                  psx_crash_trace_set_exit_origin("sdl_window_close");
                  shutdown_runtime();
-@@ -6802,7 +8232,7 @@ static void runtime_settings_menu_host_pause_loop(void) {
+@@ -6802,7 +8268,7 @@ static void runtime_settings_menu_host_pause_loop(void) {
              } else if (ev.type == SDL_CONTROLLERDEVICEADDED) {
                  refresh_player_devices();
              } else if (ev.type == SDL_CONTROLLERDEVICEREMOVED) {
@@ -17810,7 +17895,7 @@ index fe3175832..62ad8aec5 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6842,1178 +8272,1289 @@ struct NetplayVblankEpilogue {
+@@ -6842,1178 +8308,1289 @@ struct NetplayVblankEpilogue {
  };
  
  /* Called from gpu_vblank_tick() at each simulated vblank. */
@@ -17829,14 +17914,6 @@ index fe3175832..62ad8aec5 100644
 -            post_load_probe_on_vblank(*turbo, *reached);
 -        }
 -    } probe_scope{&probe_turbo, &probe_reached};
--
--#ifndef PSX_NO_DEBUG_TOOLS
--    debug_server_set_fmv_quiet(mdec_recently_active(2));
--    /* Debug server: pause gate, poll commands, record frame, check watchpoints. */
--    debug_server_wait_if_paused();
--    debug_server_poll();
--    debug_server_record_frame();
--    debug_server_check_watchpoints();
 +static NetplayVblankEpilogue sdl_present_display(NetplayVblankEpilogue ep, int override);
 +static void flip_present_display(int override) {
 +    (void)sdl_present_display(NetplayVblankEpilogue{}, override);
@@ -17851,6 +17928,14 @@ index fe3175832..62ad8aec5 100644
 +    return 1;
 +}
  
+-#ifndef PSX_NO_DEBUG_TOOLS
+-    debug_server_set_fmv_quiet(mdec_recently_active(2));
+-    /* Debug server: pause gate, poll commands, record frame, check watchpoints. */
+-    debug_server_wait_if_paused();
+-    debug_server_poll();
+-    debug_server_record_frame();
+-    debug_server_check_watchpoints();
+-
 -    /* Check debug server input override. */
 -    int override = debug_server_get_input_override();
 -#else
@@ -20189,7 +20274,7 @@ index fe3175832..62ad8aec5 100644
  static void sdl_vblank_present(void) {
      NetplayVblankEpilogue ep = sdl_vblank_present_body();
      /* Selfcheck span-end rewind: after present-body C++ RAII, before any
-@@ -11437,7 +12978,16 @@ namespace {
+@@ -11437,7 +13014,16 @@ namespace {
  }  // namespace
  #endif
  
@@ -20206,7 +20291,7 @@ index fe3175832..62ad8aec5 100644
      /* Force line-buffered output so messages appear even if killed. */
      std::setvbuf(stdout, nullptr, _IOLBF, BUFSIZ);
      std::setvbuf(stderr, nullptr, _IOLBF, BUFSIZ);
-@@ -11481,6 +13031,12 @@ int main(int argc, char** argv) {
+@@ -11481,6 +13067,12 @@ int main(int argc, char** argv) {
      int         cli_renderer   = -1;   /* 0=software 1=opengl 2=vulkan */
      const char* cli_window_title = nullptr;  /* label windows in a fleet */
      const char* cli_memcard_dir = nullptr;   /* isolate writable state in a fleet */
@@ -20219,7 +20304,7 @@ index fe3175832..62ad8aec5 100644
      std::vector<std::string> cli_path_arg_storage;
      cli_path_arg_storage.reserve((size_t)argc);
      auto is_cli_option = [](const char* arg) {
-@@ -11551,6 +13107,33 @@ int main(int argc, char** argv) {
+@@ -11551,6 +13143,33 @@ int main(int argc, char** argv) {
              if      (std::strcmp(r, "software") == 0) cli_renderer = 0;
              else if (std::strcmp(r, "opengl")   == 0) cli_renderer = 1;
              else if (std::strcmp(r, "vulkan")   == 0) cli_renderer = 2;
@@ -20253,7 +20338,7 @@ index fe3175832..62ad8aec5 100644
          } else if (std::strcmp(argv[i], "--window-title") == 0 && i + 1 < argc) {
              cli_window_title = argv[++i];
          } else if (std::strcmp(argv[i], "--launcher") == 0) {
-@@ -13568,6 +15151,22 @@ int main(int argc, char** argv) {
+@@ -13568,6 +15187,22 @@ int main(int argc, char** argv) {
      if (cli_debug_port >= 0) debug_port      = (uint16_t)cli_debug_port;
      if (cli_renderer   >= 0) g_video_renderer = cli_renderer;
      if (cli_window_title)    window_title     = cli_window_title;
@@ -20276,7 +20361,7 @@ index fe3175832..62ad8aec5 100644
      if (cli_memcard_dir) {
          memcard_dir = std::filesystem::path(cli_memcard_dir);
          if (memcard_dir.is_relative())
-@@ -13764,6 +15363,13 @@ session_reboot:
+@@ -13764,6 +15399,13 @@ session_reboot:
      gpu_texture_correction_set(g_video_perspective_texturing);
      pgxp_set_cpu_mode(g_video_pgxp_cpu_mode);
      pgxp_set_tolerance(g_video_pgxp_tolerance);
@@ -20290,7 +20375,16 @@ index fe3175832..62ad8aec5 100644
      if (g_video_geometry_correction || g_video_perspective_texturing) {
          std::fprintf(stdout,
                       "psxrecomp: geometry correction %s, perspective texturing %s%s\n",
-@@ -14078,6 +15684,17 @@ session_reboot:
+@@ -13834,7 +15476,7 @@ session_reboot:
+             const int mode = effective_player_mode_for_sio(g_players[s], s);
+             sio_set_pad_connected(s, (g_players[s].kind != 0 || dev_p1) ? 1 : 0);
+             sio_set_pad_analog(s, pad_mode_boot_analog(mode), 0x80, 0x80, 0x80, 0x80);
+-            sio_set_pad_config_capable(s, mode != PSXRecompV4::PAD_MODE_DIGITAL);
++            sio_set_pad_config_capable(s, player_config_capable(g_players[s], mode, s));
+         }
+     }
+     /* SPU float-shadow gate must be set before spu_init() (which runs
+@@ -14078,6 +15720,17 @@ session_reboot:
  #endif
  
      Uint32 win_flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE;
@@ -20308,7 +20402,7 @@ index fe3175832..62ad8aec5 100644
      if (g_video_renderer == 1) {
          configure_core_gl_context_attributes();
          win_flags |= SDL_WINDOW_OPENGL;
-@@ -14086,7 +15703,7 @@ session_reboot:
+@@ -14086,7 +15739,7 @@ session_reboot:
      /* Fullscreen on launch (launcher's tri-state Fullscreen control): 1 =
       * borderless desktop fullscreen (keeps the desktop resolution, letterboxes
       * the image), 2 = exclusive fullscreen (real display-mode change), 0 =
@@ -20317,7 +20411,7 @@ index fe3175832..62ad8aec5 100644
      win_flags |= psx_fullscreen_flag_for_mode(g_fullscreen);
      /* Open at the user-chosen window size (default 1280 wide) instead of the
       * old hardcoded 640x480, so the game doesn't boot into a tiny window. The
-@@ -14105,7 +15722,9 @@ session_reboot:
+@@ -14105,7 +15758,9 @@ session_reboot:
          std::fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
          return 1;
      }
@@ -20327,7 +20421,7 @@ index fe3175832..62ad8aec5 100644
  
      /* Maximise instead of computing the frame size ourselves.
       *
-@@ -14210,6 +15829,19 @@ session_reboot:
+@@ -14210,6 +15865,19 @@ session_reboot:
                                            ? 1000.0 / g_frame_period_ms
                                            : 59.94,
                                        g_frame_interpolation_blend);
@@ -20347,7 +20441,7 @@ index fe3175832..62ad8aec5 100644
      }
      /* Vulkan backend: create the instance/device/swapchain on the
       * SDL_WINDOW_VULKAN window. On failure, fall back to software (vkb_init
-@@ -14576,6 +16208,8 @@ session_reboot:
+@@ -14576,6 +16244,8 @@ session_reboot:
      psx_selfcheck_init(&cpu, memory_get_bios_checksum(), game_entry_pc);
  
      /* Execute. */
@@ -20356,7 +20450,7 @@ index fe3175832..62ad8aec5 100644
      std::fprintf(stdout, "psxrecomp runtime: executing from PC=0x%08X\n", cpu.pc);
  
  #if defined(PSX_ORACLE_BUILD)
-@@ -14766,6 +16400,7 @@ session_reboot:
+@@ -14766,6 +16436,7 @@ session_reboot:
          }
      }
  
@@ -20364,7 +20458,7 @@ index fe3175832..62ad8aec5 100644
      psx_scheduler_run(&cpu);
      if (psx_return_to_lobby_requested() && g_netplay_from_lobby)
          goto soft_return_lobby;
-@@ -14805,11 +16440,28 @@ session_reboot:
+@@ -14805,11 +16476,28 @@ session_reboot:
                  std::fprintf(tf, "    {\"addr\":\"0x%08X\",\"val\":\"0x%08X\"}%s\n",
                               a, v, (w < 39) ? "," : "");
              }
@@ -27305,7 +27399,7 @@ index 000000000..8be911f50
 +    out[3] = atomic_load(&s_cls_dropped); out[4] = atomic_load(&s_cls_full);
 +}
 diff --git a/runtime/src/sio.c b/runtime/src/sio.c
-index 08dcadd09..9bec3ffee 100644
+index 08dcadd09..96a403be4 100644
 --- a/runtime/src/sio.c
 +++ b/runtime/src/sio.c
 @@ -17,6 +17,7 @@
@@ -27316,7 +27410,18 @@ index 08dcadd09..9bec3ffee 100644
  #include <stdlib.h>
  #include <string.h>
  
-@@ -393,8 +394,16 @@ static uint16_t sio_last_ctrl_on_tx = 0; /* CTRL at last TX write */
+@@ -63,6 +64,10 @@ static uint8_t pad_rumble_map[PSX_MAX_PLAYERS][6] = {
+ };
+ static PSX_BSS uint8_t pad_rumble_small[PSX_MAX_PLAYERS];
+ static PSX_BSS uint8_t pad_rumble_large[PSX_MAX_PLAYERS];
++/* Highest level since the host last read each motor. A game may poll its pad
++ * several times a frame (Time to Kill does, from a timer), so a pulse shorter
++ * than a frame would otherwise be missed. Host only: never in a snapshot. */
++static PSX_BSS uint8_t pad_rumble_peak[PSX_MAX_PLAYERS][2];
+ 
+ /* Analog-mode lock, per logical pad. A real DualShock's config command 0x44
+  * 0x..02/0x03 locks/unlocks the mode (dualshock.cpp:714-725); a locked pad
+@@ -393,8 +398,16 @@ static uint16_t sio_last_ctrl_on_tx = 0; /* CTRL at last TX write */
  static PSX_BSS SioTraceEntry sio_trace_buf[SIO_TRACE_CAP];
  static int sio_trace_idx = 0;       /* next write position */
  static uint32_t sio_trace_seq = 0;  /* monotonic sequence number */
@@ -27333,7 +27438,7 @@ index 08dcadd09..9bec3ffee 100644
      if (buf_out) *buf_out = sio_trace_buf;
      if (write_idx_out) *write_idx_out = sio_trace_idx;
      return sio_trace_seq;
-@@ -782,6 +791,7 @@ static void txn_close(uint8_t end_reason, uint8_t terminal_state, uint32_t func)
+@@ -782,6 +795,7 @@ static void txn_close(uint8_t end_reason, uint8_t terminal_state, uint32_t func)
  static PSX_BSS SioIrqEntry sio_irq_buf[SIO_IRQ_RING_CAP];
  static int       sio_irq_idx = 0;
  static uint32_t  sio_irq_seq = 0;
@@ -27341,7 +27446,7 @@ index 08dcadd09..9bec3ffee 100644
  
  /* Pending-IRQ context — captured when the countdown is armed, used when it fires. */
  static uint8_t   sio_irq_pending_source     = SIO_IRQ_SRC_UNKNOWN;
-@@ -791,6 +801,11 @@ static uint8_t   sio_irq_pending_mc_state   = 0;
+@@ -791,6 +805,11 @@ static uint8_t   sio_irq_pending_mc_state   = 0;
  static uint32_t  sio_irq_pending_byte_seq   = 0;
  
  uint32_t sio_get_irq_ring(const SioIrqEntry **buf_out, int *write_idx_out) {
@@ -27353,7 +27458,33 @@ index 08dcadd09..9bec3ffee 100644
      if (buf_out) *buf_out = sio_irq_buf;
      if (write_idx_out) *write_idx_out = sio_irq_idx;
      return sio_irq_seq;
-@@ -2028,7 +2043,7 @@ static void sio_process_byte(uint8_t tx_byte) {
+@@ -1171,6 +1190,9 @@ void sio_get_pad_rumble(int slot, uint8_t *small, uint8_t *large) {
+     if (slot >= 0 && slot < PSX_MAX_PLAYERS && (pad_connected & (1u << slot))) {
+         s = pad_rumble_small[slot];
+         l = pad_rumble_large[slot];
++        if (pad_rumble_peak[slot][0] > s) s = pad_rumble_peak[slot][0];
++        if (pad_rumble_peak[slot][1] > l) l = pad_rumble_peak[slot][1];
++        pad_rumble_peak[slot][0] = pad_rumble_peak[slot][1] = 0;
+     }
+     if (small) *small = s;
+     if (large) *large = l;
+@@ -1569,9 +1591,15 @@ static void pad_process_byte(uint8_t tx_byte) {
+                     const unsigned map_index = (unsigned)pad_response_idx - 2u;
+                     const uint8_t motor = pad_rumble_map[rs][map_index];
+                     if (motor == 0x00)
++                    {
+                         pad_rumble_small[rs] = tx_byte;
++                        if (tx_byte > pad_rumble_peak[rs][0]) pad_rumble_peak[rs][0] = tx_byte;
++                    }
+                     else if (motor == 0x01)
++                    {
+                         pad_rumble_large[rs] = tx_byte;
++                        if (tx_byte > pad_rumble_peak[rs][1]) pad_rumble_peak[rs][1] = tx_byte;
++                    }
+                 }
+                 /* 0x4D uses the same six wire positions. pad_response[] was
+                  * populated with the old values before the transaction, so
+@@ -2028,7 +2056,7 @@ static void sio_process_byte(uint8_t tx_byte) {
  
      /* ---- Trace: capture post-state and record entry ---- */
      {
@@ -27362,7 +27493,7 @@ index 08dcadd09..9bec3ffee 100644
          e->seq           = sio_trace_seq;
          e->tx            = tx_byte;
          e->rx            = sio_rx_data;
-@@ -2673,7 +2688,7 @@ static void sio_fire_ack_irq(void) {
+@@ -2673,7 +2701,7 @@ static void sio_fire_ack_irq(void) {
  
      extern uint32_t g_debug_current_func_addr;
      extern uint8_t psx_read_byte(uint32_t addr);
@@ -27371,7 +27502,7 @@ index 08dcadd09..9bec3ffee 100644
      e->seq            = sio_irq_seq;
      e->byte_seq       = sio_irq_pending_byte_seq;
      e->i_stat_before  = i_stat_before;
-@@ -2854,7 +2869,7 @@ void sio_tick(int cycles) {
+@@ -2854,7 +2882,7 @@ void sio_tick(int cycles) {
              /* SIO IRQ ring capture. */
              extern uint32_t g_debug_current_func_addr;
              extern uint8_t psx_read_byte(uint32_t addr);
@@ -27380,7 +27511,7 @@ index 08dcadd09..9bec3ffee 100644
              e->seq            = sio_irq_seq;
              e->byte_seq       = sio_irq_pending_byte_seq;
              e->i_stat_before  = i_stat_before;
-@@ -3036,7 +3051,17 @@ void sio_snapshot_section_ends(uint32_t out[5]) {
+@@ -3036,7 +3064,17 @@ void sio_snapshot_section_ends(uint32_t out[5]) {
      out[4] = (uint32_t)w.written;
  }
  
@@ -27399,7 +27530,7 @@ index 08dcadd09..9bec3ffee 100644
      uint32_t u;
      int32_t i;
      int16_t tr;
-@@ -3044,11 +3069,11 @@ static int sio_snap_parse(PstR *r) {
+@@ -3044,11 +3082,11 @@ static int sio_snap_parse(PstR *r) {
          !pst_r_u16(r, &sio_stat) || !pst_r_u16(r, &sio_mode) ||
          !pst_r_u16(r, &sio_ctrl) || !pst_r_u16(r, &sio_baud))
          return 0;
@@ -27413,7 +27544,7 @@ index 08dcadd09..9bec3ffee 100644
          return 0;
      pad_state = (PadState)u;
      selected_slot = (int)i;
-@@ -3061,7 +3086,7 @@ static int sio_snap_parse(PstR *r) {
+@@ -3061,7 +3099,7 @@ static int sio_snap_parse(PstR *r) {
          pad_response_idx = 0;
          pad_current_cmd = 0;
      }
@@ -27422,7 +27553,7 @@ index 08dcadd09..9bec3ffee 100644
          if (!pst_r_i16(r, &tr))
              return 0;
          pad_type_req[s] = (int8_t)tr;
-@@ -3122,15 +3147,15 @@ static int sio_snap_parse(PstR *r) {
+@@ -3122,15 +3160,15 @@ static int sio_snap_parse(PstR *r) {
          memset(pad_rumble_map, 0xFF, sizeof(pad_rumble_map));
          memset(pad_rumble_small, 0, sizeof(pad_rumble_small));
          memset(pad_rumble_large, 0, sizeof(pad_rumble_large));
@@ -27442,7 +27573,7 @@ index 08dcadd09..9bec3ffee 100644
          return 0;
      if (r->p != r->end) return 0;
      return 1;
-@@ -3156,8 +3181,23 @@ int sio_snapshot_read(const uint8_t *p, uint32_t len) {
+@@ -3156,8 +3194,23 @@ int sio_snapshot_read(const uint8_t *p, uint32_t len) {
      const uint32_t rumble_bytes = (uint32_t)(sizeof(pad_rumble_map) +
                                    sizeof(pad_rumble_small) +
                                    sizeof(pad_rumble_large));

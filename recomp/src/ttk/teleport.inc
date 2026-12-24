@@ -81,7 +81,7 @@ static uint32_t teleport_record(uint32_t actor) {
 // 0x80099614 entry: a beam starts on an actor.
 static void teleport_beam_start(CPUState* cpu) {
     if(cpu->gpr[4]!=player || !teleport_modern()) return;
-    if(cpu->gpr[5]) {++tp_beams_out;teleport_flash_depart();}
+    if(cpu->gpr[5]) {++tp_beams_out;teleport_flash_depart();rumble_play(Rumble::teleport_out);}
     else ++tp_beams_in;
 }
 // 0x800996f4 entry: one beam update (a0 the actor).
@@ -117,7 +117,7 @@ static void teleport_beam_update(CPUState* cpu) {
     psx_mod_write_byte(player+0x1b,light);
     psx_mod_write_word(player,psx_mod_read_word(player)&~(0x20000000u|0x10000u|0x40u));
     psx_mod_write_half(rec+2,2);psx_mod_write_half(rec,(uint16_t)(flags|2));
-    teleport_flash_arrive();
+    teleport_flash_arrive();rumble_play(Rumble::teleport_in);
     ++tp_fast_in;
 }
 // Pads that read as live (teleport_pads.h): each pad's own light (+0x1b,
@@ -168,6 +168,8 @@ static void teleport_frame() {
     const uint8_t s=psx_mod_read_byte(tp_exit_state);
     auto start=[&](LevelEndKind kind) {
         level_end_start(kind);
+        // D09C: a build-up through the slip, cut dead at the black.
+        rumble_play(Rumble::slip,0,1,1,(float)(kind==LevelEndKind::Teleport ? tp_exit_hold_ms-tp_area_hold_ms : 0));
         int32_t hold=kind==LevelEndKind::Teleport ? tp_exit_hold_ms : tp_area_hold_ms;
         // Developer: DNTTK_EXIT_HOLD_MS sets the countdown (D36Q research).
         static const int32_t dev_hold=[]{const char* t=std::getenv("DNTTK_EXIT_HOLD_MS");return t?std::atoi(t):0;}();

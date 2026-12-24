@@ -12,8 +12,16 @@ gamepad database types them as XBOX360, PS5 and NINTENDO_SWITCH_PRO.
 
 Needs write access to /dev/uinput (run with sudo if it is root only). The
 device disappears when the process ends. Uses python-evdev (system Python).
+
+D09C: the pad also has two rumble motors, so a test can record what a real pad
+would be told to do. `pad.rumble` lists (seconds, strong, weak), one entry per
+change as the kernel's force feedback calls arrive (0..65535; strong is the
+slow heavy motor, weak the fast light one). At exit the command-line tool
+prints them.
 """
+import select
 import sys
+import threading
 import time
 
 from evdev import AbsInfo, UInput, ecodes as e
@@ -37,14 +45,46 @@ class VirtualPad:
         hat = AbsInfo(value=0, min=-1, max=1, fuzz=0, flat=0, resolution=0)
         caps = {e.EV_KEY: list(BUTTONS.values()),
                 e.EV_ABS: [(e.ABS_X, stick), (e.ABS_Y, stick), (e.ABS_RX, stick), (e.ABS_RY, stick),
-                           (e.ABS_Z, trigger), (e.ABS_RZ, trigger), (e.ABS_HAT0X, hat), (e.ABS_HAT0Y, hat)]}
+                           (e.ABS_Z, trigger), (e.ABS_RZ, trigger), (e.ABS_HAT0X, hat), (e.ABS_HAT0Y, hat)],
+                e.EV_FF: [e.FF_RUMBLE, e.FF_PERIODIC, e.FF_SQUARE, e.FF_TRIANGLE, e.FF_SINE, e.FF_GAIN]}
         k = KINDS[kind]
         # D19Z9: Linux's xpad reports the Xbox X / Y buttons as BTN_X / BTN_Y
         # (BTN_NORTH / BTN_WEST), and SDL's mapping for that pad follows it:
         # send those codes so `x` and `y` arrive as the buttons they name.
         self.buttons = dict(BUTTONS, x=e.BTN_NORTH, y=e.BTN_WEST) if kind == 'xbox' else BUTTONS
-        self.ui = UInput(caps, name=k['name'], vendor=k['vendor'], product=k['product'], version=k['version'], bustype=e.BUS_USB)
+        self.ui = UInput(caps, name=k['name'], vendor=k['vendor'], product=k['product'], version=k['version'], bustype=e.BUS_USB, max_effects=16)
+        self.rumble, self._effects, self._playing, self._closing = [], {}, None, False
+        self._motors = threading.Thread(target=self._motor_loop, daemon=True)
+        self._motors.start()   # before SDL opens the pad: an upload waits for an answer
         time.sleep(1.0)   # let udev and SDL see it
+
+    def _motor_loop(self):
+        while not self._closing:
+            if not select.select([self.ui.fd], [], [], 0.05)[0]:
+                continue
+            for event in self.ui.read():
+                if event.type == e.EV_UINPUT and event.code == e.UI_FF_UPLOAD:
+                    upload = self.ui.begin_upload(event.value)
+                    r = upload.effect.u.ff_rumble_effect
+                    self._effects[upload.effect.id] = (r.strong_magnitude, r.weak_magnitude)
+                    upload.retval = 0
+                    self.ui.end_upload(upload)
+                    if self._playing == upload.effect.id:   # changed while it plays
+                        self._note(self._effects[upload.effect.id])
+                elif event.type == e.EV_UINPUT and event.code == e.UI_FF_ERASE:
+                    erase = self.ui.begin_erase(event.value)
+                    erase.retval = 0
+                    self.ui.end_erase(erase)
+                    if self._playing == erase.effect_id:
+                        self._playing = None
+                        self._note((0, 0))
+                elif event.type == e.EV_FF and event.code in self._effects:
+                    self._playing = event.code if event.value else None
+                    self._note(self._effects[event.code] if event.value else (0, 0))
+
+    def _note(self, motors):
+        if not self.rumble or self.rumble[-1][1:] != motors:
+            self.rumble.append((time.monotonic(), *motors))
 
     def _set(self, code, value, kind=e.EV_KEY):
         self.ui.write(kind, code, value)
@@ -68,6 +108,8 @@ class VirtualPad:
         self._set(STICKS[name], int(value), e.EV_ABS)
 
     def close(self):
+        self._closing = True
+        self._motors.join(1)
         self.ui.close()
 
 
@@ -90,6 +132,8 @@ def main():
         elif w[0] == 'stick':
             pad.stick(w[1], w[2])
         print('ok', flush=True)
+    for at, strong, weak in pad.rumble:
+        print(f'rumble {at - pad.rumble[0][0]:8.3f}s strong {strong:5d} weak {weak:5d}')
     pad.close()
 
 

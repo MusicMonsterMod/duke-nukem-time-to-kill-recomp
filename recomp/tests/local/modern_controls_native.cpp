@@ -36,6 +36,7 @@ extern "C" int dirty_ram_register_native_function(uint32_t,DirtyRamNativeFunctio
 #include "crystal_order_rules.h"
 #include "opened_lock_rules.h"
 #include "mission_used_rules.h"
+#include "rumble.h"
 #include "pc_input.h"
 #include "belfry_bells.h"
 #include "drill_ambience.h"
@@ -519,10 +520,59 @@ uint16_t input_last_pad(){return test_pad;}
 uint64_t input_host_frame(){return input.sequence;}
 static double clock_ms=1000;
 double input_clock_ms(){return clock_ms;}
+static PromptDevice prompt_device=PromptDevice::Xbox;
+PromptDevice input_prompt_device(){return prompt_device;}
 }
 static void call(uint32_t address,uint32_t a0,uint32_t a1,uint32_t ra,uint32_t sp=0x801f0000,uint32_t a2=0) {
     CPUState cpu{};cpu.gpr[4]=a0;cpu.gpr[5]=a1;cpu.gpr[6]=a2;cpu.gpr[31]=ra;cpu.gpr[29]=sp;
     hooks().at(address)(&cpu,address);
+}
+// D09C: the original's vibration calls become effects by who made them.
+static void test_rumble() {
+    const uint32_t p=0x800d7198,shooter=p;
+    for(uint32_t a:{0x800bcbb0u,0x800be568u,0x800d2540u}) psx_mod_write_half(a,a==0x800bcbb0u);
+    const uint32_t players=psx_mod_read_word(0x800c27bc);psx_mod_write_word(0x800c27bc,1);
+    const uint8_t weapon=psx_mod_read_byte(p+0x3b9);
+    ttk::modern=true;ttk::prompt_device=ttk::PromptDevice::Xbox;
+    unsetenv("DNTTK_VIBRATION");
+    auto fire=[&](unsigned held,unsigned used,uint32_t ra) {
+        ttk::rumble_stop();ttk::clock_ms+=1000;psx_mod_write_byte(p+0x3b9,(uint8_t)held);
+        CPUState cpu{};cpu.gpr[4]=0;cpu.gpr[5]=3;cpu.gpr[17]=shooter;cpu.gpr[18]=used;cpu.gpr[31]=ra;cpu.gpr[29]=0x801f0000;
+        hooks().at(0x8001e840)(&cpu,0x8001e840);
+    };
+    auto level=[](unsigned seat=0) {uint16_t l=1,h=1;assert(ttk::rumble_output(seat,l,h));return std::pair<unsigned,unsigned>(l,h);};
+    level();   // the first frame starts silent (a savestate load does too)
+    fire(4,4,0x8004f844);const auto pistol=level();
+    assert(pistol.first && pistol.second>pistol.first && level(1).second==0);   // another pad stays still
+    fire(6,6,0x8004fbd8);const auto rifle=level();assert(rifle.first>pistol.first);
+    fire(7,28,0x8004fc64);const auto laser=level();
+    fire(7,7,0x8004fc3c);const auto gatling=level();assert(laser.second>gatling.second && laser.first<gatling.first);
+    // An unknown weapon and a caller of the other two functions are silent.
+    fire(12,12,0x8004fc64);assert(level()==std::make_pair(0u,0u));
+    {CPUState cpu{};cpu.gpr[4]=0;cpu.gpr[5]=240;cpu.gpr[31]=0x8004fc8c;hooks().at(0x8001e8a4)(&cpu,0x8001e8a4);assert(level().first==0);}
+    // The VIBRATION row: half is weaker, 0 is off; a bad value counts as 100.
+    setenv("DNTTK_VIBRATION","50",1);fire(4,4,0x8004f844);assert(level().second<pistol.second && level().second);
+    setenv("DNTTK_VIBRATION","0",1);fire(4,4,0x8004f844);assert(level()==std::make_pair(0u,0u));
+    setenv("DNTTK_VIBRATION","banana",1);fire(4,4,0x8004f844);assert(level()==pistol);
+    unsetenv("DNTTK_VIBRATION");
+    // Keyboard or mouse in use, a pause, and Vanilla: nothing from the mixer.
+    fire(4,4,0x8004f844);ttk::prompt_device=ttk::PromptDevice::Keyboard;assert(level().second==0);
+    ttk::prompt_device=ttk::PromptDevice::Xbox;assert(level().second==0);   // and it does not resume
+    fire(4,4,0x8004f844);psx_mod_write_half(0x800be568,1);assert(level().second==0);
+    fire(4,4,0x8004f844);assert(level().second==0);psx_mod_write_half(0x800be568,0);
+    ttk::modern=false;fire(4,4,0x8004f844);
+    {uint16_t l=1,h=1;assert(!ttk::rumble_output(0,l,h) && !l && !h);}
+    ttk::modern=true;assert(level().second==0);
+    // Two players: each port's shots go to its own pad, whatever device was last used.
+    psx_mod_write_word(0x800c27bc,2);ttk::prompt_device=ttk::PromptDevice::Keyboard;
+    fire(4,4,0x8004f844);assert(level(0).second && !level(1).second);
+    ttk::rumble_stop();ttk::clock_ms+=1000;
+    {CPUState cpu{};cpu.gpr[4]=1;cpu.gpr[5]=3;cpu.gpr[17]=shooter;cpu.gpr[31]=0x8004f844;hooks().at(0x8001e840)(&cpu,0x8001e840);}
+    assert(!level(0).second && level(1).second);
+    ttk::prompt_device=ttk::PromptDevice::Xbox;
+    ttk::rumble_stop();
+    psx_mod_write_byte(p+0x3b9,weapon);psx_mod_write_word(0x800c27bc,players);
+    std::puts("PASS: D09C rumble: effects by caller and weapon, other pads silent, strength, OFF, keyboard, pause and Vanilla");
 }
 // D60: FAMILY JEWEL flags. A lock wanting W lent J; trade back once W is
 // used up (J used, its place, the hand on J), undo when the use did not start,
@@ -2612,6 +2662,7 @@ int main(int argc,char** argv) {
     ++ttk::input.epoch;assert(!ttk::locomotion_input_ready());--ttk::input.epoch;
     psx_mod_write_half(p+0x60,63);psx_mod_write_byte(p+0x22c,0);psx_mod_write_byte(p+0x22d,0);
     call(0x8003ade4,c,p,0x80025ee8);
+    test_rumble();
     // Numbered selection requests original equipment transition, never grants a weapon.
     psx_mod_write_half(p+0x74,5);ttk::input.command_serial=1;ttk::input.command_count=1;ttk::input.commands[0]=ttk::weapon_group_3;
     psx_mod_write_byte(p+0x3b8,2);psx_mod_write_byte(p+0x3b9,4);psx_mod_write_word(p+0x224,0);

@@ -386,6 +386,7 @@ bool level_console_command(const char* line, void (*say)(const char*), bool& clo
     if(!std::strcmp(line,"cheats")) {console_cheats(say);return true;} // D08G10
     if(cheat_console_command(line,say,close))return true; // D26N
     if(earthquake_console_command(line,say,close))return true;
+    if(rumble_console_command(line,say,close))return true; // D09C
     if(lights_console_command(line,say,close))return true;
     if(automap_console_command(line,say,close))return true; // D70
     if(blast_audio_console_command(line,say,close))return true; // D41U

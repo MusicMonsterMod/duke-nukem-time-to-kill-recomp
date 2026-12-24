@@ -3566,6 +3566,12 @@ it. Gameplay capture happens automatically; Start opens pause.
 - **STICK LOOK**: the overall turn speed, 30-360 degrees per second (200).
 - **STICK DEADZONE**: how far the sticks move before they count, 5-50 percent (15).
 - **INVERT CONTROLLER**: off by default.
+- **VIBRATION**: how strongly the gamepad rumbles: OFF, or 10 to 100 (100).
+  Each step plays a sample on the pad. Each weapon has its own feel, hits grow
+  with the damage, blasts fade with distance, and kicks rumble only when they
+  touch something. Low health brings a soft heartbeat. Nothing rumbles while
+  you play with the keyboard and mouse. Vanilla has the original's own
+  vibration instead, set in the original options.
 
 The table is the default map; **OPTIONS > CONTROLS > KEY BINDINGS**, gamepad
 icon, rebinds every button action (see KEY BINDINGS above), including WALK / RUN on L3. Walking and running keep the
@@ -4265,8 +4271,8 @@ charge goes off (Duke 3D's earthquake, as EDuke32 plays it):
   shakes with the ground he stands on.
 - **Everywhere Duke is**: it keeps shaking while he jumps, falls, swims, flies
   the jetpack or climbs (Duke 3D stops it in the air; here it does not).
-- **Controller**: the pad rumbles with it, as faintly as EDuke32's does, when
-  vibration is on in the game's controller options.
+- **Controller**: the pad rumbles in heavy surges while it lasts, at the
+  strength of **OPTIONS > CONTROLS > VIBRATION**.
 
 Aiming, movement and the camera's own motion are never moved by it: shots go
 where the steady crosshair points. **OPTIONS > GAMEPLAY > EARTHQUAKES** turns

@@ -40,7 +40,7 @@ static bool quake_shown;                    // the starting tic has been compose
 static uint32_t quake_loads;
 static std::atomic<int> quake_request{-1};  // console, in tics x 1000
 static uint32_t quake_scratch;
-static uint64_t quake_starts,quake_barrels,quake_vests,quake_images,quake_rumbles,quake_trains,quake_robots,quake_bosses,quake_tremors,quake_tremor_masks;
+static uint64_t quake_starts,quake_barrels,quake_vests,quake_images,quake_trains,quake_robots,quake_bosses,quake_tremors,quake_tremor_masks;
 static constexpr unsigned quake_train_crash=48;
 static bool earthquake_enabled() {
     const char* t=ttk_live_env("DNTTK_EARTHQUAKES");
@@ -183,16 +183,8 @@ static void earthquake_scripted() {
     }
     const unsigned state=psx_mod_read_byte(quake_train+0x35);
     if(quake_train_state==2 && state==3 && earthquake_enabled()) {++quake_trains;earthquake_start(quake_train_crash,"train");}
+    if(quake_train_state==2 && state==3) rumble_play(Rumble::crash);   // D09C
     quake_train_state=state;
-}
-// The native pad rumble latch 0x8001e97c(port, strength): raise the pad's
-// motor byte when rumble is enabled (0x800c3f9c & 0x30) and the pad has one.
-static void earthquake_rumble(unsigned strength) {
-    const unsigned port=psx_mod_read_byte(player+0x233);
-    if(port>=4 || (psx_mod_read_half(0x800c3f9c)&0x30)!=0x30)return;
-    const uint32_t pad=0x800d1610+0x22c*port;
-    if(!psx_mod_read_byte(pad+0x216) || psx_mod_read_byte(pad+0x228)>=strength)return;
-    psx_mod_write_byte(pad+0x228,(uint8_t)strength);++quake_rumbles;
 }
 // Live gameplay composition entry (once a game frame; not while paused):
 // the countdown, the pad and this image's offset. A start composes its first
@@ -218,8 +210,6 @@ void earthquake_compose() {
     // Duke 3D shakes only on the ground (on_ground); here it keeps going in
     // jumps, falls, water, flight and climbs (user, 2026-11-05).
     const unsigned t=(unsigned)std::ceil(quake_left-1e-6);
-    // EDuke32 rumbles both motors at t << 8 of 65535 while the eye shakes.
-    earthquake_rumble(std::min(255u,t));
     quake_view.on=true;quake_view.tic=t;
     quake_view.dy=(t&1)?-quake_bob:quake_bob;   // game Y grows downward, as Build z
     quake_view.yaw=(t&2)?0.0:quake_yaw;
@@ -268,9 +258,9 @@ bool earthquake_console_command(const char* line,void (*say)(const char*),bool& 
 }
 const char* earthquake_json() {
     static char b[384];
-    std::snprintf(b,sizeof b,"{\"enabled\":%s,\"left\":%.2f,\"tic\":%u,\"on\":%s,\"starts\":%llu,\"barrels\":%llu,\"vests\":%llu,\"images\":%llu,\"rumbles\":%llu,\"trains\":%llu,\"robots\":%llu,\"bosses\":%llu,\"tremors\":%llu,\"tremor_masks\":%llu}",
+    std::snprintf(b,sizeof b,"{\"enabled\":%s,\"left\":%.2f,\"tic\":%u,\"on\":%s,\"starts\":%llu,\"barrels\":%llu,\"vests\":%llu,\"images\":%llu,\"trains\":%llu,\"robots\":%llu,\"bosses\":%llu,\"tremors\":%llu,\"tremor_masks\":%llu}",
         earthquake_enabled()?"true":"false",quake_left,quake_view.tic,quake_view.on?"true":"false",(unsigned long long)quake_starts,(unsigned long long)quake_barrels,
-        (unsigned long long)quake_vests,(unsigned long long)quake_images,(unsigned long long)quake_rumbles,(unsigned long long)quake_trains,
+        (unsigned long long)quake_vests,(unsigned long long)quake_images,(unsigned long long)quake_trains,
         (unsigned long long)quake_robots,(unsigned long long)quake_bosses,(unsigned long long)quake_tremors,(unsigned long long)quake_tremor_masks);
     return b;
 }

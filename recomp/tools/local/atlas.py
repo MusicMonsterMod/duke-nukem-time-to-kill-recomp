@@ -48,6 +48,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from debug_client import request  # noqa: E402
 import level_atlas as la  # noqa: E402
+import player_profiles  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]       # recomp/
 WORK = ROOT.parent                              # the workspace
@@ -94,7 +95,9 @@ class Game:
             shutil.rmtree(self.dir / 'cards', ignore_errors=True)
             shutil.copytree(cards, self.dir / 'cards')
         (self.dir / 'cards').mkdir(exist_ok=True)
-        settings = json.loads((ROOT / 'config' / 'player-profiles.json').read_text())
+        # The private copy is migrated first, so a new setting in controls is not reset by run.py's own migration.
+        (self.dir / 'profiles.json').write_text((ROOT / 'config' / 'player-profiles.json').read_text())
+        settings = player_profiles.load(self.dir / 'profiles.json')[0]
         if controls:   # the copy only, e.g. {'draw_distance': 'extended'} (D17CB)
             settings['profiles']['modernized']['controls'].update(controls)
         (self.dir / 'profiles.json').write_text(json.dumps(settings))

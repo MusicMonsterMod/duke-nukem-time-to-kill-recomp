@@ -20,6 +20,7 @@
 // rate: auto (every display refresh up to 240, evenly divided above), display (the monitor's refresh), 30, 60 (the original presentation,
 // no replays), 120, 144, 165, 180, 240 or unlimited. Vanilla always runs 60.
 // DNTTK_FRAME_INTERP=off disables the redraws (developer, documentation/80).
+#include "rumble.h"
 #include "movie_player.h"
 #include "cpu_state.h"
 #include "ttk_register.h"
@@ -4016,8 +4017,8 @@ bool renderer_console_command(const char* line,void (*say)(const char*),bool& cl
 }
 extern "C" void gl_renderer_present_tint_diag(uint64_t* asked,uint64_t* drawn,float last[4]);
 const char* quake_json() {
-    static char b[512];
-    std::snprintf(b,sizeof b,"{\"controls\":%s,\"live\":%llu,\"redraws\":%llu,\"restores\":%llu,\"kept\":%llu}",earthquake_json(),
+    static char b[2048];
+    std::snprintf(b,sizeof b,"{\"controls\":%s,\"rumble\":%s,\"live\":%llu,\"redraws\":%llu,\"restores\":%llu,\"kept\":%llu}",earthquake_json(),rumble_json(),
         (unsigned long long)quake_live,(unsigned long long)quake_redraws,(unsigned long long)quake_restores,(unsigned long long)quake_kept);
     return b;
 }

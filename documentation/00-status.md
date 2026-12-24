@@ -1,3 +1,10 @@
+## 2026-12-24 - D09C: controller rumble (Done, user-accepted)
+
+[D09C](../jobs/controls.md#d09c---controller-rumble): the original's vibration never reached a pad, because the game saw one without
+motors; Vanilla now sends it. Modernized has its own mixer with 34 effects and 7 held beds, and OPTIONS > CONTROLS >
+VIBRATION (OFF to 100, schema 98) ([note 694](694-d09c-controller-rumble.md)). Checked offscreen with a
+virtual gamepad. User accepted. D17CM (an untextured object in a shopping cart, level 0) was added as Todo.
+
 ## 2026-12-24 - D09D: smooth gamepad turning, STICK RUN and TURN FEEL (Done, user-accepted)
 
 [D09D](../jobs/controls.md#d09d---gamepad-feel-review-turning-smoothness-and-run): the right stick's turn reached the screen once per input

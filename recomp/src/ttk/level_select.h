@@ -13,6 +13,7 @@ bool console_chain_ready();
 bool spawn_console_command(const char* line, void (*say)(const char*), bool& close);
 bool cheat_console_command(const char* line, void (*say)(const char*), bool& close); // D26N, pc_input.cpp
 bool earthquake_console_command(const char* line, void (*say)(const char*), bool& close);
+bool rumble_console_command(const char* line, void (*say)(const char*), bool& close);   // D09C
 bool lights_console_command(const char* line, void (*say)(const char*), bool& close);
 // D70 (developer): "automap ..." (automap.cpp), the level map's state and switches.
 bool automap_console_command(const char* line, void (*say)(const char*), bool& close);

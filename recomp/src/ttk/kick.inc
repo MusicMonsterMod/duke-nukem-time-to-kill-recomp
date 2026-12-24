@@ -234,6 +234,7 @@ static bool kick_call(CPUState* source,uint32_t address,const uint32_t (&args)[6
 // D12C: the wall-bump thud at Duke, once per connecting kick.
 static void kick_impact(CPUState* cpu,bool object) {
     ++(object?impact_objects:impact_walls);
+    rumble_play(object?Rumble::kick_hit:Rumble::kick_wall,0);   // D09C: contact only, a miss stays still
     if(impact_id()<0) return;
     // The routine refuses a sound whose id is already playing (0x8006b7b0,
     // table flag 4), and Duke walking into a wall plays the same 0x2007

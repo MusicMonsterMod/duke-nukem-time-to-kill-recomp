@@ -63,6 +63,7 @@
 #include "prop_state.h"
 #include "prop_box.h"   // D10J
 #include "screen_flash.h"
+#include "rumble.h"   // D09C
 #include "teleport_pads.h"   // D36P
 #include "level_select.h"   // D61 goto: level_travel, level_current
 #include "pgxp.h"
@@ -1459,6 +1460,7 @@ static void face_view() {
 #include "pole_visibility.inc"
 #include "earthquake.inc"
 #include "blast_audio.inc"   // after kick.inc (kick_call)
+#include "rumble.inc"   // D09C (after earthquake.inc)
 #include "drill_events.inc"   // D45 (kick_call, earthquake)
 
 static void hook_body(CPUState* cpu, uint32_t address);
@@ -3151,7 +3153,7 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
         if(a) psx_mod_register_function_entry_plugin("ttk.lights.probe",(uint32_t)a,[](CPUState* cpu,uint32_t fn){ttk::lights_probe_entry(cpu,fn);});
         q=*end?end+1:end;
     }
-    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80028a2c,[](CPUState* cpu,uint32_t){ttk::lights_shake(cpu);ttk::earthquake_native_shake(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80028a2c,[](CPUState* cpu,uint32_t){ttk::lights_shake(cpu);ttk::rumble_shake(cpu);ttk::earthquake_native_shake(cpu);});
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80025944,[](CPUState* cpu,uint32_t){ttk::reach_hold(cpu);});
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800632b8,[](CPUState* cpu,uint32_t){ttk::reach_release(cpu);});
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800374cc,[](CPUState* cpu,uint32_t){ttk::open_sky_object_pass(cpu);ttk::sleeping_draw(cpu);});
@@ -3166,9 +3168,9 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     // D22H7: TIME TO KILL's crystal placement lines (any order).
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80092dfc,[](CPUState* cpu,uint32_t){if(ttk::input_modernized())ttk::crystal_hint_entry(cpu);});
     // D08A4: the sound routine; only the pickup tail's call (ra 0x800828d8) goes further.
-    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006b73c,[](CPUState* cpu,uint32_t){ttk::steroids_damage_restore();ttk::sound_logged(cpu);ttk::d08q10_sound_trace(cpu,0x8006b73c);ttk::lights_sound(cpu);ttk::blast_audio_positional(cpu);if(cpu->gpr[31]==0x800828d8u){ttk::steroids_pickup_sound(cpu);ttk::pickup_flash_sound(cpu);}});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006b73c,[](CPUState* cpu,uint32_t){ttk::steroids_damage_restore();ttk::sound_logged(cpu);ttk::d08q10_sound_trace(cpu,0x8006b73c);ttk::lights_sound(cpu);ttk::rumble_sound(cpu);ttk::blast_audio_positional(cpu);if(cpu->gpr[31]==0x800828d8u){ttk::steroids_pickup_sound(cpu);ttk::pickup_flash_sound(cpu);ttk::rumble_pickup(cpu,true);}});
     // D27A: the player update; only Duke's call goes further.
-    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800412a4,[](CPUState* cpu,uint32_t){ttk::steroids_damage_restore();if(cpu->gpr[4]==ttk::player){ttk::duke_shade_tick();ttk::lights_tick();ttk::blast_audio_tick();ttk::drill_tick(cpu);ttk::flash_frame(cpu);ttk::run_click_presync();ttk::jet_water_start(cpu);ttk::grounded_water_jet_close_arm(cpu);}});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800412a4,[](CPUState* cpu,uint32_t){ttk::steroids_damage_restore();if(cpu->gpr[4]==ttk::player){ttk::duke_shade_tick();ttk::lights_tick();ttk::blast_audio_tick();ttk::rumble_tick();ttk::drill_tick(cpu);ttk::flash_frame(cpu);ttk::run_click_presync();ttk::jet_water_start(cpu);ttk::grounded_water_jet_close_arm(cpu);}});
     // D12C: the damage sphere; only the original kick's call (ra 0x80049098) goes further.
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800a979c,[](CPUState* cpu,uint32_t){ttk::steroids_damage_restore();ttk::far_kick_entry(cpu);if(cpu->gpr[31]==0x80049098u)ttk::kick_sphere_entry(cpu);});
     // D17BF4: radius damage (blasts) and flame damage reach sleeping copies.
@@ -3178,6 +3180,8 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     // D73: the challenge countdown (its text call; the box follows it).
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8008b454,[](CPUState* cpu,uint32_t a){ttk::challenge_timer_entry(cpu,a);});
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8002e850,[](CPUState* cpu,uint32_t){ttk::steroids_damage_restore();if(cpu->gpr[31]==0x800265d4u){ttk::steroids_hud_restore();ttk::widescreen_hud_restore();ttk::flash_dead_frame();ttk::teleport_frame();}});
+    // D09C: the original's three vibration calls (rumble.inc).
+    for(uint32_t address:{0x8001e840u,0x8001e8a4u,0x8001e97cu}) psx_mod_register_function_entry_plugin("ttk.rumble",address,ttk::rumble_native);
     // D35I: authenticated wall motion before the native climb dispatcher.
     psx_mod_register_function_entry_plugin("ttk.wall.climb",0x80043eb8,[](CPUState* cpu,uint32_t){ttk::wall_climb_dispatch(cpu,cpu->gpr[31]);});
     psx_mod_register_function_entry_plugin("ttk.climb.fire",0x80043eb8,[](CPUState* cpu,uint32_t){ttk::climb_fire_dispatch(cpu);});
@@ -3191,7 +3195,7 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     // D08Z2: the sound call; only the bounce's contact sound (ra 0x80055a10) goes further.
     // D22J: the frame flip, right after the sound update (sound_nodes.inc).
     psx_mod_register_function_entry_plugin("ttk.sound.nodes",0x8001fcbc,[](CPUState*,uint32_t){ttk::sound_nodes_flip();});
-    psx_mod_register_function_entry_plugin("ttk.jump.walls",0x8006bbd8,[](CPUState* cpu,uint32_t){ttk::d08q10_sound_trace(cpu,0x8006bbd8);ttk::jump_walls_bounce_sound(cpu);if(cpu->gpr[31]==0x80082d3cu){ttk::pickup_flash_sound(cpu);ttk::mission_pickup_message(cpu);}});
+    psx_mod_register_function_entry_plugin("ttk.jump.walls",0x8006bbd8,[](CPUState* cpu,uint32_t){ttk::d08q10_sound_trace(cpu,0x8006bbd8);ttk::jump_walls_bounce_sound(cpu);if(cpu->gpr[31]==0x80082d3cu){ttk::pickup_flash_sound(cpu);ttk::rumble_pickup(cpu,false);ttk::mission_pickup_message(cpu);}});
     // D08Z5: the slope slide start (after the mode 2 store), its fall start and that fall's launch rotation.
     psx_mod_register_function_entry_plugin("ttk.wall.backflip",0x8005446c,[](CPUState* cpu,uint32_t){ttk::wall_backflip_slide_start(cpu);});
     psx_mod_register_function_entry_plugin("ttk.wall.backflip",0x8003f060,[](CPUState* cpu,uint32_t){ttk::wall_backflip_fall(cpu);});
@@ -3199,12 +3203,12 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     // D08Z5: the slide's jump start (99/100 backwards) at the lower-body initializer.
     psx_mod_register_function_entry_plugin("ttk.wall.backflip",0x800493a4,[](CPUState* cpu,uint32_t){ttk::wall_backflip_jump(cpu);});
     // D08A13: Duke's damage handler; running steroids no longer shield the hit.
-    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800a40a8,[](CPUState* cpu,uint32_t){ttk::steroids_damage_entry(cpu);ttk::bio_mask_damage_entry(cpu);ttk::damage_flash_entry(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800a40a8,[](CPUState* cpu,uint32_t){ttk::steroids_damage_entry(cpu);ttk::bio_mask_damage_entry(cpu);ttk::damage_flash_entry(cpu);ttk::rumble_damage_entry(cpu);});
     // D08A12: the held-throwable handler; dynamite stays unlit until fire.
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8004dea4,[](CPUState* cpu,uint32_t){ttk::dynamite_entry(cpu);});
     // D08A12: the sparks and the sizzle; only the unlit stick's calls (ra 0x8004e138 / 0x8004e154) go further.
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006d594,[](CPUState* cpu,uint32_t){ttk::dynamite_sparks(cpu);});
     // D49I: a dormant enemy neither hears the noise loop nor calls out (enemy_reach.inc).
     psx_mod_register_function_entry_plugin("ttk.enemy.reach",0x8001ca4c,[](CPUState* cpu,uint32_t){ttk::reach_noise_step(cpu);});
-    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006b270,[](CPUState* cpu,uint32_t){ttk::jet_loop_request(cpu);ttk::reach_noise_voice(cpu);ttk::d08q10_sound_trace(cpu,0x8006b270);if(cpu->gpr[31]==0x80054cb0u)ttk::hook(cpu,0x8006b270);if(cpu->gpr[31]==0x80054ce4u)ttk::landing_fire_keep(cpu);if(cpu->gpr[31]==0x800538c4u)ttk::weapon_feel_bump(cpu);ttk::dynamite_sizzle(cpu);ttk::lights_sound_water(cpu);ttk::blast_audio_plain(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006b270,[](CPUState* cpu,uint32_t){ttk::jet_loop_request(cpu);ttk::reach_noise_voice(cpu);ttk::d08q10_sound_trace(cpu,0x8006b270);if(cpu->gpr[31]==0x80054cb0u)ttk::hook(cpu,0x8006b270);if(cpu->gpr[31]==0x80054ce4u)ttk::landing_fire_keep(cpu);if(cpu->gpr[31]==0x800538c4u)ttk::weapon_feel_bump(cpu);ttk::dynamite_sizzle(cpu);ttk::lights_sound_water(cpu);ttk::rumble_sound(cpu);ttk::blast_audio_plain(cpu);});
 }

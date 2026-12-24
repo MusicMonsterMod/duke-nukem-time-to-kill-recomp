@@ -6288,3 +6288,19 @@ inside and through their doors; other levels lose no scenery; Vanilla unchanged.
   (`DNTTK_ROOFED_ROOMS=0` off). Compared on and off in 148 views on four levels; tests:
   `test_roofed_room.py`. Small scraps remain from wall-top height in later yards of the level.
 - 2026-12-24, Done. User accepted.
+
+### D17CM - Something in the shopping cart has no texture
+
+**Status: Todo (added 2026-12-24). Dependencies: D17BR (level geometry guide).**
+
+Report (UI slot 1, TIME TO KILL, level 0): the shopping cart holds something that shows with a missing
+texture. A read-only copy of the save and its picture is in the ignored `recomp/analysis/d17cm/slot1/`.
+
+Scope: find the faces and what they ask for (texture page, palette, coordinates), and whether the
+original shows the same or this port lost it. If the disc never had it loaded, deduce what it was
+meant to be from the level's other textures, other carts and other levels. Present the candidates
+with pictures before choosing one.
+
+Acceptance: the cart's contents read as a believable object in the game's own style, approved by the
+user; geometry, collision, saves and Vanilla unchanged.
+

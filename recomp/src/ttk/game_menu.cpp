@@ -79,6 +79,7 @@
 #include "cpu_state.h"
 #include "mod_plugins.h"
 #include "code_identity.h"
+#include "rumble.h"
 #include "pc_input.h"
 #include "modern_controls.h"
 #include "weapon_aim.h"
@@ -447,6 +448,9 @@ std::vector<Screen> make_screens() {
          "HOW FAR THE STICKS MOVE BEFORE THEY COUNT, IN PERCENT",{},15,true,5,50,5},
         {"INVERT CONTROLLER",Section::Controls,"controller_invert_y","DNTTK_CONTROLLER_INVERT_Y",true,
          "MOVING THE RIGHT STICK UP LOOKS DOWN",{{"OFF","0","false"},{"ON","1","true"}},0},
+        // D09C: controller rumble (rumble.h); each step plays a sample on the pad.
+        {"VIBRATION",Section::Controls,"vibration","DNTTK_VIBRATION",true,
+         "HOW STRONGLY THE GAMEPAD RUMBLES. CHANGE IT TO FEEL IT",{},100,true,0,100,10},
         // D19F: the menu prompts' buttons (pc_prompts).
         {"PROMPT ICONS",Section::Controls,"prompt_icons","DNTTK_PROMPT_ICONS",true,"BUTTONS SHOWN IN MENUS. AUTOMATIC: THE LAST DEVICE USED",
          {{"AUTOMATIC","automatic","\"automatic\""},{"KEYBOARD","keyboard","\"keyboard\""},{"PLAYSTATION","playstation","\"playstation\""},{"XBOX","xbox","\"xbox\""}},0},
@@ -1377,6 +1381,7 @@ int row_units(const Screen& s,int i) {
 void slider_value(const Row& r,int v,char* out,size_t n) {
     if(r.key && !std::strcmp(r.key,"first_person_fov")) std::snprintf(out,n,"%d",v);
     else if(r.key && !std::strcmp(r.key,"camera_distance") && v==0) std::snprintf(out,n,"ORIGINAL");
+    else if(r.key && !std::strcmp(r.key,"vibration") && v==0) std::snprintf(out,n,"OFF");
     else if(r.scale==1) std::snprintf(out,n,"%d",v);
     else std::snprintf(out,n,"%.2f",v*r.scale);
 }
@@ -2460,6 +2465,7 @@ void change(int dir,uint64_t held_ms) {
             choice_from_env(screens[screen].rows[jump],!std::strcmp(r.choices[v].env,"legacy") ? "assisted" : "manual");
     }
     if(v!=before) sound(1);
+    if(v!=before && r.key && !std::strcmp(r.key,"vibration")) rumble_preview(v);   // D09C
 }
 // D19G: rows that apply when confirmed. D19G1: FRAME RATE wherever replay
 // presentation can run (OpenGL), from any launch rate.

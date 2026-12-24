@@ -443,7 +443,7 @@ open; this is not a diagnosis of the user's report. [Note 294](documentation/294
 
 ### D09C - Controller rumble
 
-**Status: Todo. Dependencies: D09, D09A.** User (2026-11-04, canceling
+**Status: Done (user-accepted 2026-12-24). Dependencies: D09, D09A.** User (2026-11-04, canceling
 D12E2): rumble moves to the backlog as a standalone job for later.
 
 Known from earlier notes (not yet verified on hardware): the game drives
@@ -463,6 +463,16 @@ keeps the original vibration only.
 
 Acceptance: the user feels the original events on their pad; Modernized
 additions judged with the user; keyboard-only play and Vanilla unchanged.
+
+Work log, 2026-12-24 ([note 694](../documentation/694-d09c-controller-rumble.md), [artifact](https://claude.ai/artifact/YM7vt4sxtVhqsSHt8wNGov)):
+
+- The original's vibration never reached a pad: the game saw a digital pad without motors. Vanilla now
+  presents a pad with motors and holds the shortest pulses to 50 ms.
+- Modernized has its own mixer: 34 effects and 7 held beds for weapons, hits, landings, kicks that touch, blasts by
+  distance, pickups, jetpack, earthquakes, teleports, the level end, death and low health. A miss is silent.
+- OPTIONS > CONTROLS > VIBRATION: OFF, 10 to 100, a sample at each step (schema 98).
+- Verified offscreen with a virtual gamepad and native tests. User accepted. Not tested separately:
+  a two-player game with two pads and the rarer events in play (note 694).
 
 ### D09D - Gamepad feel review: turning smoothness and run
 

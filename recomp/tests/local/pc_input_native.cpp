@@ -141,15 +141,81 @@ int main() {
     auto sample=[&](){SDL_UpdateJoysticks();ttk::input_controller_sample(pad);return tick();};
     SDL_SetJoystickVirtualAxis(joystick,0,3000);CHECK(sample().move_x==0 && !sample().held[ttk::fire]);
     SDL_SetJoystickVirtualAxis(joystick,0,20000);auto cf=sample();
-    CHECK(cf.move_x>0.4f && cf.move_x<0.7f && cf.move_y==0 && cf.device==ttk::Device::Controller);
+    CHECK(cf.move_x>0.999f && cf.move_y==0 && cf.device==ttk::Device::Controller);   // D09D: a full pace at any push
+    SDL_setenv_unsafe("DNTTK_CONTROLLER_RUN","hold",1);cf=sample();CHECK(cf.move_x>0.4f && cf.move_x<0.7f);
+    SDL_unsetenv_unsafe("DNTTK_CONTROLLER_RUN");
     SDL_SetJoystickVirtualAxis(joystick,1,-32768);cf=sample();CHECK(cf.move_x>0 && cf.move_y>0 && std::hypot(cf.move_x,cf.move_y)<=1.001f);
     SDL_SetJoystickVirtualAxis(joystick,2,32767);sample();SDL_Delay(20);cf=sample();CHECK(cf.look_x>0 && cf.look_y==0);
     SDL_SetJoystickVirtualAxis(joystick,2,0);SDL_SetJoystickVirtualAxis(joystick,3,24000);
-    SDL_Delay(10);CHECK(sample().look_y>0);
-    SDL_setenv_unsafe("DNTTK_CONTROLLER_INVERT_Y","1",1);SDL_Delay(10);CHECK(sample().look_y<0);
-    SDL_setenv_unsafe("DNTTK_MOUSE_INVERT_Y","1",1);SDL_Delay(10);CHECK(sample().look_y>0);
+    // D09D: a rate acts from the input frame that reads it, so each change shows in the frame after.
+    auto look=[&](){sample();SDL_Delay(10);return sample();};
+    CHECK(look().look_y>0);
+    SDL_setenv_unsafe("DNTTK_CONTROLLER_INVERT_Y","1",1);CHECK(look().look_y<0);
+    SDL_setenv_unsafe("DNTTK_MOUSE_INVERT_Y","1",1);CHECK(look().look_y>0);
     SDL_unsetenv_unsafe("DNTTK_CONTROLLER_INVERT_Y");SDL_unsetenv_unsafe("DNTTK_MOUSE_INVERT_Y");
     SDL_SetJoystickVirtualAxis(joystick,3,0);
+    {   // D09D: a held stick turns by the same amount in every present, before
+        // and after the input frame that counts it, and stops when released.
+        SDL_setenv_unsafe("DNTTK_CONTROLLER_FEEL","linear",1);
+        SDL_SetJoystickVirtualAxis(joystick,2,32767);sample();sample();
+        const double t0=ttk::input_clock_ms(),rate=180/1000.0/0.12;   // counts per ms at full stick
+        auto live=[&](double ms)->double {uint64_t e=0;double x=0,y=0;CHECK(ttk::input_live_look(e,x,y,ms));return x;};
+        double early[8];
+        for(int i=0;i<8;++i) early[i]=live(t0+i*4);
+        for(int i=1;i<8;++i) CHECK(std::abs(early[i]-early[i-1]-4*rate)<0.02);
+        SDL_Delay(17);sample();
+        for(int i=0;i<8;++i) CHECK(std::abs(live(t0+i*4)-early[i])<0.02);
+        const double total=sample().total_x;
+        SDL_SetJoystickVirtualAxis(joystick,2,0);sample();
+        const double stop=live(ttk::input_clock_ms());
+        CHECK(stop>=total && std::abs(live(ttk::input_clock_ms()+30)-stop)<0.001);
+        CHECK(std::abs(sample().total_x-stop)<0.02);
+        // TURN FEEL: degrees a second at a push, from the look itself.
+        auto turn=[&](const char* feel,int axis,int push,int settle)->double {
+            if(feel) SDL_setenv_unsafe("DNTTK_CONTROLLER_FEEL",feel,1); else SDL_unsetenv_unsafe("DNTTK_CONTROLLER_FEEL");
+            SDL_SetJoystickVirtualAxis(joystick,axis,(Sint16)push);
+            for(int i=0;i<settle;++i) {sample();SDL_Delay(10);}
+            const double at=ttk::input_clock_ms();uint64_t e=0;double x0,y0,x1,y1;
+            sample();CHECK(ttk::input_live_look(e,x0,y0,at+5) && ttk::input_live_look(e,x1,y1,at+15));
+            SDL_SetJoystickVirtualAxis(joystick,axis,0);sample();
+            return (axis==2 ? x1-x0 : y1-y0)*0.12*100;
+        };
+        auto near=[](double a,double b){return std::abs(a-b)<0.5;};
+        CHECK(near(turn("linear",2,32767,2),180) && near(turn("linear",3,32767,2),180));
+        CHECK(near(turn("steady",2,32767,40),180) && near(turn("steady",3,32767,2),108));
+        CHECK(near(turn(nullptr,2,32767,40),320) && near(turn(nullptr,2,-32768,40),-320));   // default: balanced, rim turn in full
+        CHECK(near(turn("balanced",3,32767,40),120));                                      // none of it up and down
+        CHECK(near(turn("quick",2,32767,40),440));
+        CHECK(near(turn("balanced",2,16384,2),200*std::pow((0.5-0.15)/0.82,1.8)));
+        CHECK(turn("balanced",2,4800,2)==0);                                               // inside the 15% dead zone
+        SDL_setenv_unsafe("DNTTK_CONTROLLER_SPEED","100",1);CHECK(near(turn("balanced",2,32767,40),160));
+        SDL_unsetenv_unsafe("DNTTK_CONTROLLER_SPEED");SDL_unsetenv_unsafe("DNTTK_CONTROLLER_FEEL");
+    }
+    {   // D09D: STICK RUN.
+        auto push=[&](double p){SDL_SetJoystickVirtualAxis(joystick,1,(Sint16)(-32767*p));sample();return ttk::input_running(false);};
+        auto click=[&](){SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_LEFT_STICK,true);sample();
+            SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_LEFT_STICK,false);sample();return ttk::input_running(false);};
+        // always, the default: past 55%, again under 45%, no flicker between.
+        SDL_SetJoystickVirtualAxis(joystick,0,0);
+        push(0);CHECK(!push(0.30) && !push(0.50) && push(0.60) && push(0.50));
+        CHECK(push(0.40));SDL_Delay(90);CHECK(!push(0.40) && !push(0.50));          // kept 80 ms, then a walk
+        CHECK(push(1));CHECK(push(0.30));CHECK(push(0));                             // springing back never walks
+        push(1);CHECK(!click() && !push(1) && !push(0));CHECK(!push(1) && click());  // walking stays on until clicked
+        SDL_setenv_unsafe("DNTTK_CONTROLLER_DEADZONE","50",1);push(0);CHECK(!push(0.55) && push(0.65));   // still a walk above a wide dead zone
+        SDL_unsetenv_unsafe("DNTTK_CONTROLLER_DEADZONE");
+        // The keyboard keeps its own rule while it moves Duke.
+        push(0);key(SDL_SCANCODE_W,true);sample();CHECK(!ttk::input_running(false));
+        key(SDL_SCANCODE_LSHIFT,true);sample();CHECK(ttk::input_running(false));key(SDL_SCANCODE_LSHIFT,false);key(SDL_SCANCODE_W,false);
+        // toggle: a click at any push; a second click or a rest ends it, a change of direction does not.
+        SDL_setenv_unsafe("DNTTK_CONTROLLER_RUN","toggle",1);
+        CHECK(!push(1) && click() && push(0.30));push(0);CHECK(push(-1));
+        push(0);SDL_Delay(170);push(0);CHECK(!push(1) && click() && !click());
+        // hold: as before, only while the button is down.
+        SDL_setenv_unsafe("DNTTK_CONTROLLER_RUN","hold",1);
+        CHECK(!push(1));SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_LEFT_STICK,true);CHECK(push(1));
+        SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_LEFT_STICK,false);CHECK(!push(1));
+        SDL_unsetenv_unsafe("DNTTK_CONTROLLER_RUN");push(0);
+    }
     SDL_SetJoystickVirtualAxis(joystick,2,0);SDL_SetJoystickVirtualAxis(joystick,0,0);SDL_SetJoystickVirtualAxis(joystick,1,0);
     SDL_SetJoystickVirtualAxis(joystick,5,32767);cf=sample();CHECK(cf.held[ttk::fire]);
     SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_SOUTH,true);cf=sample();CHECK(cf.held[ttk::jump] && ttk::input_jump_pending());

@@ -1,3 +1,11 @@
+## 2026-12-24 - D09D: smooth gamepad turning, STICK RUN and TURN FEEL (Done, user-accepted)
+
+[D09D](../jobs/controls.md#d09d---gamepad-feel-review-turning-smoothness-and-run): the right stick's turn reached the screen once per input
+frame, so up to three of four images stood still. Every present now draws its own share
+([note 693](693-d09d-gamepad-feel.md)). The user confirmed it in the game.
+A push past 55% of the left stick now runs and L3 switches walking on or off; the right stick has a curve and a
+faster rim. OPTIONS > CONTROLS: STICK RUN and TURN FEEL (schema 97). User accepted.
+
 ## 2026-12-24 - D08AH3, D08AH4, D08AH9: MODERN's motion retuned (Done, user-accepted)
 
 MODERN now has a gentler push (1760 units a second), the original standing jump and a new CALM QUICK mantle (0.95 s for a

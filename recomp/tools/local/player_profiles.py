@@ -358,7 +358,10 @@ DEFAULT_CONTROLS = {'status_bars': 'borderless', 'scheme': 'modern', 'camera': '
 # display is how the game opens (the runtime reports the last state at exit);
 # fullscreen_mode is what F11 enters from a window.
 SOUND_DEFAULTS = dict(sound_master=-1, sound_effects=-1, sound_music=-1, sound_speech=-1, sound_mode=-1)
-CONTROLLER_DEFAULTS = dict(controller_speed=180, controller_deadzone=20, controller_invert_y=False, split_devices="two-pads")
+# D09D: STICK RUN and TURN FEEL, with their speed and dead zone (pc_input.cpp).
+CONTROLLER_RUNS = ('always', 'toggle', 'hold')
+CONTROLLER_FEELS = ('steady', 'balanced', 'quick', 'linear')
+CONTROLLER_DEFAULTS = dict(controller_run='always', controller_feel='balanced', controller_speed=200, controller_deadzone=15, controller_invert_y=False, split_devices="two-pads")
 DEFAULT_CONTROLS.update(SOUND_DEFAULTS)
 DEFAULT_CONTROLS.update(CONTROLLER_DEFAULTS)
 
@@ -422,6 +425,8 @@ def validate_controls(value):
         type(value['controller_deadzone']) is not int or not 5 <= value['controller_deadzone'] <= 50 or
         type(value['controller_invert_y']) is not bool):
         raise ValueError('Controller speed 30..360, deadzone 5..50 percent, inversion boolean.')
+    if not valid_enum(value['controller_run'], CONTROLLER_RUNS) or not valid_enum(value['controller_feel'], CONTROLLER_FEELS):
+        raise ValueError('Controller run must be always, toggle or hold; controller feel steady, balanced, quick or linear.')
     if value.get('model_shadows') not in MODEL_SHADOWS_MODES or value.get('glows') not in GLOWS_MODES:
         raise ValueError('Model shadows must be on, round or off; glows on or off.')
     if value.get('night_vision_look') not in NIGHT_VISION_LOOKS:
@@ -679,7 +684,7 @@ VANILLA_NOTICE = ('Modernized is now the default profile; your Vanilla settings 
 
 
 def defaults():
-    return {'version': 96, 'active': 'modernized',
+    return {'version': 97, 'active': 'modernized',
             'profiles': {mode: default_profile(mode) for mode in MODES}}
 
 
@@ -725,7 +730,7 @@ def load(path):
         notices.append('Unreadable profile settings; restored Modernized defaults.')
     else:
         version = data.get('version')
-        if type(version) is int and version > 96:
+        if type(version) is int and version > 97:
             raise ValueError(f'Profile settings version {version} is newer than this launcher; file left unchanged.')
         if type(version) is int and version == 0:
             mode = data.get('mode', 'modernized')
@@ -734,8 +739,8 @@ def load(path):
                 if renderer in RENDERERS:
                     result['profiles'][mode]['presentation']['renderer'] = renderer
             changed = True
-            notices.append('Migrated version 0 profile settings to version 96.')
-        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96):
+            notices.append('Migrated version 0 profile settings to version 97.')
+        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97):
             if data.get('active') == 'vanilla':
                 notices.append(VANILLA_NOTICE)
             profiles = data.get('profiles', {})
@@ -765,6 +770,14 @@ def load(path):
                     if version in (94, 95) and profile['controls'].get('play_style') == 'modern':
                         # Schemas 95 and 96: MODERN has the original standing jump, the CALM QUICK mantle and GRAB on the key.
                         profile = {**profile, 'controls': {**profile['controls'], 'standing_jump': 'original', 'mantle': 'calm', 'grab': 'hold'}}
+                    if version < 97:
+                        # D09D: STICK RUN and TURN FEEL start at their defaults. The old default
+                        # speed (180) and dead zone (20) become the new ones; a changed value stays.
+                        old = {'controller_speed': 180, 'controller_deadzone': 20}
+                        profile = {**profile, 'controls': {
+                            **{k: v for k, v in profile['controls'].items() if k not in old or v != old[k]},
+                            **{k: CONTROLLER_DEFAULTS[k] for k in ('controller_run', 'controller_feel')},
+                            **{k: CONTROLLER_DEFAULTS[k] for k in old if profile['controls'].get(k) == old[k]}}}
                     if version < 94:   # D19Z14, below
                         profile = {**profile, 'controls': {k: v for k, v in profile['controls'].items()
                                                            if k not in ('play_style', 'play_style_custom', *MOTION_MODES)}}
@@ -864,8 +877,8 @@ def load(path):
                 return result, notices
             changed = result != data
             if changed and result != {**data, 'active': 'modernized'}:
-                notices.append(f'Migrated version {version} profile settings to version 96; retained preferences and added control and presentation defaults.'
-                               if version < 96 else
+                notices.append(f'Migrated version {version} profile settings to version 97; retained preferences and added control and presentation defaults.'
+                               if version < 97 else
                                'Invalid or unsupported profile fields were reset; valid preferences were retained.')
         else:
             changed = True

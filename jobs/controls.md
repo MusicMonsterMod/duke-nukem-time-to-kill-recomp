@@ -466,7 +466,7 @@ additions judged with the user; keyboard-only play and Vanilla unchanged.
 
 ### D09D - Gamepad feel review: turning smoothness and run
 
-**Status: Todo (backlog, not started; added 2026-12-20). Dependencies: D09.**
+**Status: Done (user-accepted 2026-12-24). Dependencies: D09.**
 
 Playing with the gamepad feels off compared with the mouse. Two reported
 symptoms:
@@ -497,6 +497,19 @@ Scope:
   BINDINGS (D19AG) and the manual follow the change.
 - An artifact presents the research and the proposal: what the games do,
   the measurements, the options side by side.
+
+**2026-12-24 - Turning fixed, schemes proposed.** With the right stick held still, 75% of the presents at 240 Hz
+showed no turn (52% at 120 Hz, 23% at 60 Hz): each input frame's turn was drawn as one step. The stick is now a
+rate that every present reads for its own time; 1 to 2% after the fix. Running needs L3 held down, since stick
+deflection never decides it. The research, a playable demo and three schemes are in
+[note 693](../documentation/693-d09d-gamepad-feel.md) and its artifact. Remaining: a playtest on the real display
+with a real pad, and the choice of run and turn scheme.
+
+**2026-12-24 - Scheme chosen and built.** The user confirmed smooth turning in the game and chose always run with
+balanced turning. OPTIONS > CONTROLS has STICK RUN (ALWAYS, TOGGLE, HOLD) and TURN FEEL (STEADY, BALANCED, QUICK,
+LINEAR); STICK LOOK and STICK DEADZONE default to 200 and 15 (schema 97). In ALWAYS and TOGGLE a walk or a run is
+always at its full pace; before, the pace also grew with the push. Measured in the game, tests pass
+([note 693](../documentation/693-d09d-gamepad-feel.md)). User accepted.
 
 ### D10 — Third-person camera polish
 

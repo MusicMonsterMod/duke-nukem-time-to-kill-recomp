@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Duke gamepad feel</title>
+<meta name="claude:search" content="A playable gamepad feel study for Duke Nukem: Time to Kill. Walk and shoot around a small 3D street with a controller, keyboard or on-screen sticks, switch between control schemes and old and fixed turning, read the measurements and sources, then copy your picks. Red, black and yellow page with a game window on top; a controller test range and control scheme comparison.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161213);--ink:light-dark(#171112,#f6eeee);--soft:light-dark(#f3eded,#241c1d);--rule:light-dark(#d8caca,#463638);--mute:light-dark(#5f5052,#bfaeb0);--red:#b20f1c;--hot:light-dark(#b20f1c,#ff6b70);--yel:#ffd21f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:12px}h3{font-size:22px;margin-bottom:6px}
+p{margin:0 0 14px;max-width:68ch}a{color:var(--hot)}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.hero{background:var(--red);color:#fff;padding-top:26px}.hero a{color:#fff}
+.hero p{margin:8px 0 18px;font-size:17px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 330px;background:#120d0e;color:#f6eeee;border-radius:6px;overflow:hidden}
+.view{position:relative;aspect-ratio:16/10;background:#33202a;touch-action:none}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:14px;text-shadow:0 1px 2px #000,0 0 6px #000;pointer-events:none}
+.xh{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;pointer-events:none;background:linear-gradient(#fff,#fff) 50%/2px 100% no-repeat,linear-gradient(#fff,#fff) 50%/100% 2px no-repeat;opacity:.85}
+.xh.hit{filter:sepia(1) saturate(9) hue-rotate(-40deg)}
+.pads{position:absolute;inset:auto 12px 12px;display:flex;justify-content:space-between;pointer-events:none}
+.st{width:104px;height:104px;border-radius:50%;background:#0007;border:2px solid #fff6;position:relative;pointer-events:auto;touch-action:none;cursor:grab}
+.st i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#f6eeee;box-shadow:inset 0 -6px 8px #0005}
+.st b{position:absolute;border:1px dashed #ffd21f;border-radius:50%;transform:translate(-50%,-50%);left:50%;top:50%}
+@media(min-width:901px){.view{aspect-ratio:auto;min-height:100%}}.trace{position:relative;grid-column:1/-1;height:84px;border-top:1px solid #453638}.trace canvas{width:100%;height:100%;display:block}
+.trace span{position:absolute;left:12px;top:6px;font-size:13px;text-shadow:0 0 4px #120d0e,0 0 4px #120d0e}
+.ctl{padding:14px 16px;display:grid;gap:12px;align-content:start}
+fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;font-weight:600;margin-bottom:5px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:600 14px/1.15 Saira,sans-serif;min-height:44px;padding:6px 11px;border:1px solid #6b5558;background:#2a2021;color:#f6eeee;border-radius:4px;cursor:pointer;flex:1 1 auto}
+button:hover{background:#3b2d2f}button[aria-pressed=true]{background:var(--yel);color:#171112;border-color:var(--yel)}
+:focus-visible{outline:3px solid #2f8bff;outline-offset:2px}
+.row{display:grid;grid-template-columns:104px 1fr 62px;gap:8px;align-items:center;font-size:14px}
+input[type=range]{width:100%;height:30px;accent-color:var(--yel)}output{text-align:right;font-variant-numeric:tabular-nums}
+.keys{font-size:14px;margin:12px 0 0}
+.fig{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:22px 0;border-top:4px solid var(--hot)}
+.fig div{padding:12px 18px 0 0}.fig strong{display:block;font:800 clamp(34px,6vw,64px)/1 "Saira Condensed",sans-serif;color:var(--hot)}
+.plots{display:grid;gap:18px;margin:18px 0}.plots svg{width:100%;height:120px;display:block}
+.plots p{margin:0 0 2px;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.bar{display:grid;grid-template-columns:86px 1fr;gap:10px;align-items:center;margin:8px 0;font-weight:600}.bar i{display:block;height:34px;background:var(--hot);color:#fff;font-style:normal;padding:5px 8px;white-space:nowrap;overflow:visible}:root .bar i{color:light-dark(#fff,#171112)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}th{font-weight:600;color:var(--mute)}
+.soft{background:var(--soft)}.scroll{overflow-x:auto}
+.plan{display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px}.plan article{border-top:4px solid var(--rule);padding-top:12px}.plan .best{border-color:var(--hot)}
+.plan ul{margin:0 0 14px;padding-left:18px}.plan button,.copy{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.copy{flex:none;padding-inline:20px}pre{background:var(--bg);border:1px solid var(--rule);padding:14px;white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;margin:0 0 12px}
+svg text{font:13px Saira,sans-serif;fill:var(--mute)}
+.src{columns:2;column-gap:32px;font-size:14px;padding-left:18px}.src li{break-inside:avoid;margin-bottom:6px;overflow-wrap:anywhere}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.trace{grid-row:2}.plan,.two{grid-template-columns:minmax(0,1fr);gap:26px}.src{columns:1}}
+@media(max-width:600px){.fig{grid-template-columns:1fr}.st{width:86px;height:86px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack tr{border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mute)}}
+</style></head><body>
+<section class="hero band"><div class="in">
+<h1>The turn stood still in three images out of four</h1>
+<p>You were right: the frame rate was fine, but turning on the pad was not. Play both versions here, then try the run and turn options. Plug in a pad and press a button, or use the keyboard, or drag the sticks.</p>
+<div class="stage">
+<div class="view" id="view"><div class="hud"><span id="pad">No pad yet: press a button on it</span><span id="stat"></span></div><div class="xh" id="xh"></div>
+<div class="pads"><div class="st" id="sl" aria-label="Move stick"><b id="dz"></b><b id="rz"></b><i></i></div><div class="st" id="sr" aria-label="Look stick"><b id="dz2"></b><i></i></div></div></div>
+<div class="ctl">
+<fieldset><legend>Scheme</legend><div class="seg" data-k="scheme"></div></fieldset>
+<fieldset><legend>Turning on screen</legend><div class="seg" data-k="fix"></div></fieldset>
+<fieldset><legend>Run</legend><div class="seg" data-k="run"></div></fieldset>
+<fieldset><legend>Turn feel</legend><div class="seg" data-k="feel"></div></fieldset>
+<label class="row">Turn speed<input type="range" id="speed" min="60" max="360" step="10"><output id="speedo"></output></label>
+<label class="row">Dead zone<input type="range" id="dead" min="5" max="30"><output id="deado"></output></label>
+<div class="seg"><button id="slow" aria-pressed="false">Slow near targets</button><button id="tp" aria-pressed="false">Third person</button><button id="auto" aria-pressed="false">Hold a turn for me</button></div>
+</div>
+<div class="trace"><canvas id="tr"></canvas><span>How far the view turned in each image you were shown</span></div>
+</div>
+<p class="keys">Pad: sticks move and look, R2 fires, L3 as the run option says, Select swaps the view. Keyboard: WASD, arrow keys look, Shift is L3, Q is L2, Space fires.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>What you were seeing</h2>
+<p>The right stick was read about 60 times a second and each read was handed over as one finished lump of turning. The screen refreshes faster than that, so the view stood still, lunged, and stood still again. The mouse never had this problem, because it reports hundreds of tiny moves that land between images.</p>
+<div class="fig" id="fig"></div>
+<div class="plots" id="plots"></div>
+<p id="cap"></p>
+<div class="scroll"><table class="stack" id="meas"><thead><tr><th>Display and view</th><th>Images with no turn, before</th><th>After the fix</th><th>Biggest jump against the average, before</th><th>After</th></tr></thead><tbody></tbody></table></div>
+<p style="margin-top:16px"><b>The fix.</b> The game now treats the stick as a speed that carries on until the next read, so every image can work out its own share of the turn. It is in the local build, not committed. Neither pad is to blame: your PS3 pad at rest wandered by one step in 256.</p>
+</div></section>
+
+<section class="band soft"><div class="in">
+<h2>Why running is awkward</h2>
+<div class="two"><div>
+<p>Running has nothing to do with how far you push. Any push past the dead zone walks. To run, you have to keep L3 squeezed while steering with the same thumb, and let go to walk again. The keyboard's run mode has no button on the pad, so every session starts at a walk.</p>
+<p>Game Accessibility Guidelines singles this out: holding needs "much greater motor ability than pressing", particularly on L3 and R3. Xbox guideline 107 names sprinting as an action players should be able to leave on.</p>
+</div><div>
+<div class="bar"><span>Walk</span><i style="width:21.3%"></i></div><div class="bar"><span>Run</span><i style="width:100%">4.7 times faster</i></div>
+<p style="margin-top:12px">Those are the full speeds. Correction: I first wrote that nothing lies between them, but the game also slowed Duke down on a partial push. The scheme you picked now walks or runs at full speed, as in this demo.</p></div></div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Three schemes to choose from</h2>
+<div class="plan" id="plan"></div>
+<h3 style="margin-top:34px">Your buttons can stay where they are</h3>
+<p>The current map already follows shooter habit: R2 fires, Cross jumps, Circle crouches, Square uses, R3 kicks, and L1 and R1 change weapons. The one habit it breaks is L2, which aims in most games and grabs crates here. I would leave it, since Duke has no aim mode in the default controls.</p>
+</div></section>
+
+<section class="band soft"><div class="in">
+<h2>What other games do</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Game</th><th>How you run</th><th>Can you leave it on?</th></tr></thead><tbody id="runs"></tbody></table></div>
+<h3 style="margin-top:32px">Turning numbers from published source code</h3>
+<p>Big studios rarely publish theirs, so these come from shooters whose code can be read.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Game</th><th>Turn speed</th><th>Look up and down</th><th>Curve</th><th>Dead zone</th><th>Extra at the rim</th></tr></thead><tbody id="turns"></tbody></table></div>
+<p style="margin-top:16px">All three square the stick, so small pushes are gentle and the rim is fast. Today's Duke is a straight line at 180 degrees a second in both directions, which makes fine aim twitchy and turning around slow.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Send me your picks</h2>
+<p>This follows whatever the demo is set to. Copy it into our chat and I will build it.</p>
+<pre id="pick"></pre><button class="copy" id="copy">Copy my picks</button>
+<h3 style="margin-top:38px">How far to trust this</h3>
+<p>The measurements come from the real game, run off screen on this computer with a simulated stick held still. Pauses between test steps are left out. The demo is a stand-in: its street, body and speeds are simplified, and its "before" turning is modeled on the captured pattern. Schemes, thresholds and curve values are my judgment, informed by the sources; no published run threshold turned up. The game list rests partly on third-party guides, marked below. No study of thumb strain from holding a stick turned up either.</p>
+<h3 style="margin-top:26px">Sources</h3><ul class="src" id="src"></ul>
+</div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), D={"old":[0.0,0.0,3.708,0.0,0.0,0.0,0.0,0.0,0.0,4.136,0.0,0.0,1.672,0.0,0.0,0.0,0.0,0.0,4.167,0.0,1.841,0.0,0.0,0.0,0.0,3.755,0.0,0.0,2.25,0.0,0.0,0.0,0.0,0.0,0.0,0.0,6.506,0.0,0.0,0.0,0.0,3.591,0.0,1.973,0.0,0.0,0.0,0.0,3.661,0.0,0.0,2.281,0.0,0.0,0.0,0.0,3.845,0.0,0.0,2.162,0.0,0.0,0.0,0.0,0.0,0.0,4.688,0.0,1.404,0.0,0.0,0.0,3.592,0.0,0.0,2.332,0.0,0.0,0.0,0.0,4.111,0.0,1.895,0.002,0.0,0.0,0.0,3.37,0.594,0.0,0.0,2.173,0.0,0.0,0.0,0.0,3.762,0.0,2.115,0.0,0.0,0.0,0.0,3.738,0.0,0.0,2.339,0.0,0.0,0.0,0.0,0.0,4.58,0.043,1.329,0.0,0.0,0.0,0.0,0.0],"new":[0.751,0.75,0.749,0.751,0.75,0.762,0.749,0.693,0.674,0.669,0.689,0.667,0.694,0.702,0.75,0.723,0.75,0.693,0.686,0.689,0.675,0.693,0.718,0.75,0.75,0.75,0.75,0.741,0.75,0.75,0.75,0.75,0.75,0.75,0.759,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.658,0.674,0.694,0.707,0.68,0.68,0.731,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.764,0.757,0.75,0.75,0.762,1.488,0.75,0.75,0.75,0.75,0.695,0.678,0.679,0.714,0.75,0.795,0.814,0.842,0.782,0.75,0.75,0.75,0.75,0.75,0.75,0.749,0.75,0.75,0.75,0.729,0.75,0.75,0.75,0.75,0.75,0.75,0.727,0.75,0.75,0.75,0.75,0.726,0.817,0.829,0.883,0.823,0.81,0.822,0.838,0.814,0.75,0.75,0.75,0.75,0.75,0.75,0.724,0.693,0.724],"mouse":0.068,"table":[{"n":"240 Hz, first person","f0":0.745,"f1":0.005,"m0":8.62,"m1":2.99},{"n":"120 Hz, third person","f0":0.516,"f1":0.023,"m0":4.64,"m1":1.18},{"n":"60 Hz, first person","f0":0.227,"f1":0.009,"m0":2.24,"m1":1.98}]};
+// ---- options ----
+const OPT={
+ scheme:[['duke','Always run'],['shooter','L3 toggle'],['trigger','L2 run'],['today','Today']],
+ fix:[['old','Before'],['new','Fixed']],
+ run:[['push','Push further'],['l3','L3 toggle'],['l2','Hold L2'],['held','Hold L3']],
+ feel:[['steady','Steady'],['balanced','Balanced'],['quick','Quick'],['line','Straight line']]};
+const FEEL={steady:{e:2,boost:0,s:180,p:.6},balanced:{e:1.8,boost:120,s:200,p:.6},quick:{e:1.6,boost:200,s:240,p:.65},line:{e:1,boost:0,s:180,p:1}};
+const SCH={duke:{run:'push',feel:'balanced',dead:15},shooter:{run:'l3',feel:'balanced',dead:15},trigger:{run:'l2',feel:'steady',dead:15},today:{run:'held',feel:'line',dead:20}};
+let S={scheme:'duke',fix:'old',run:'push',feel:'balanced',speed:200,dead:15,slow:false,tp:false};
+try{const o=JSON.parse(localStorage.getItem('d09d')||'null');if(o&&FEEL[o.feel]&&SCH[o.scheme])S={...S,...o}}catch{}
+let running=false,autoTurn=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RUN_AT=.55,RUN_OFF=.45,WALK=2030/1024,RUN=9520/1024;
+for(const seg of document.querySelectorAll('.seg[data-k]')){const k=seg.dataset.k;
+ seg.innerHTML=OPT[k].map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('');
+ seg.onclick=e=>{const v=e.target.dataset.v;if(!v)return;S[k]=v;
+  if(k==='scheme'){Object.assign(S,SCH[v]);S.speed=FEEL[S.feel].s}
+  if(k==='feel')S.speed=FEEL[v].s; running=false;sync()}}
+$('speed').oninput=e=>{S.speed=+e.target.value;sync()};$('dead').oninput=e=>{S.dead=+e.target.value;sync()};
+$('slow').onclick=()=>{S.slow=!S.slow;sync()};$('tp').onclick=()=>{S.tp=!S.tp;sync()};$('auto').onclick=()=>{autoTurn=!autoTurn;sync()};
+const name=(k,v)=>OPT[k].find(o=>o[0]===v)[1];
+function sync(){
+ for(const seg of document.querySelectorAll('.seg[data-k]'))for(const b of seg.children){
+  let on=S[seg.dataset.k]===b.dataset.v;if(on&&seg.dataset.k==='scheme'){const c=SCH[S.scheme];on=c.run===S.run&&c.feel===S.feel}b.setAttribute('aria-pressed',on)}
+ $('speed').value=S.speed;$('speedo').textContent=S.speed+'°/s';$('dead').value=S.dead;$('deado').textContent=S.dead+'%';
+ $('slow').setAttribute('aria-pressed',S.slow);$('tp').setAttribute('aria-pressed',S.tp);$('auto').setAttribute('aria-pressed',autoTurn);
+ for(const i of ['dz','dz2'])$(i).style.width=$(i).style.height=44+S.dead*.56+'px';
+ $('rz').style.width=$('rz').style.height=44+RUN_AT*56+'px';$('rz').style.display=S.run==='push'?'':'none';
+ const f=FEEL[S.feel];
+ $('pick').textContent=`D09D picks\nRun: ${name('run',S.run)}${S.run==='push'?` (runs past ${Math.round(RUN_AT*100)}% of the stick, walks again under ${Math.round(RUN_OFF*100)}%)`:''}\nTurn feel: ${name('feel',S.feel)}, ${S.speed} degrees a second${f.boost?`, plus ${f.boost} at the rim`:''}, curve ${f.e}, up and down at ${Math.round(f.p*100)}%\nDead zone: ${S.dead}%\nSlow near targets: ${S.slow?'on':'off'}`;
+ try{localStorage.setItem('d09d',JSON.stringify(S))}catch{}
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('pick').textContent);$('copy').textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('pick'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='Selected: press Ctrl+C'}setTimeout(()=>$('copy').textContent='Copy my picks',2500)};
+// ---- fixed content ----
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('plan').innerHTML=[
+ ['duke','Always run','best','My recommendation. Duke runs whenever you mean it.',['Runs past about half the stick, walks below that','L3 is freed: click to walk until clicked again, for ledges','Balanced turning with a quicker rim for spinning around'],'Costs a little walking range. The half-way point needs your thumb to confirm it.'],
+ ['shooter','L3 toggle','','Closest to Halo and Resident Evil 4.',['Click L3 once to run, at any push','Stops on a second click or when the stick comes to rest','Same balanced turning'],'You click again after every stop, on the hardest button to press.'],
+ ['trigger','L2 run','','Your other idea: a trigger under the finger.',['Hold L2 to run, release to walk','Grab has to move, perhaps to share Square','Steady turning, no rim boost'],'Swaps a held click for a held trigger, and moves a control you already know.']
+].map(([k,t,c,l,u,m])=>`<article class="${c}"><h3>${t}</h3><p>${l}</p><ul>${u.map(x=>`<li>${x}</li>`).join('')}</ul><p>${m}</p><button data-try="${k}">Try it in the demo</button></article>`).join('');
+$('plan').onclick=e=>{const k=e.target.dataset.try;if(!k)return;Object.assign(S,{scheme:k,fix:'new'},SCH[k]);S.speed=FEEL[S.feel].s;running=false;sync();$('view').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'})};
+const rows=(id,a)=>{$(id).innerHTML=a.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')};
+rows('runs',[['DOOM (2016)','One fast speed, no run button','Always on'],['Apex Legends','Press and hold L3','Auto sprint option'],['Halo Infinite','Click L3 once','Stays on after jumps'],['Resident Evil 4 remake','Click L3 or R1 once','While the stick keeps moving'],['The Last of Us Part II','Hold L1','Toggle option'],['Gears 5','Hold A','No run toggle found'],['Red Dead Redemption 2','Tap A or X','Toggle option; easing the stick walks'],['Call of Duty: Modern Warfare III','Manual sprint','Automatic sprint option']]);
+rows('turns',[['QuakeSpasm','240°/s','130°/s','Squared','17.5%','None'],['Yamagi Quake II','160°/s','120°/s','Squared','16%','+220°/s over 0.35 s'],['Doom 3 BFG','240°/s','100°/s','Squared','20%','None'],['Duke today','180°/s','180°/s','Straight line','20%','None'],['Duke, Balanced','200°/s','120°/s','Power 1.8','15%','+120°/s over 0.25 s']]);
+$('src').innerHTML=[['QuakeSpasm source','https://raw.githubusercontent.com/sezero/quakespasm/master/Quake/in_sdl.c'],['Yamagi Quake II source','https://raw.githubusercontent.com/yquake2/yquake2/master/src/client/input/sdl2.c'],['Doom 3 BFG source','https://raw.githubusercontent.com/id-Software/DOOM-3-BFG/master/neo/framework/UsercmdGen.cpp'],['Xbox Accessibility Guideline 107','https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/107'],['Game Accessibility Guidelines: held buttons','https://gameaccessibilityguidelines.com/avoid-provide-alternatives-to-requiring-buttons-to-be-held-down/'],['Apex Legends controls, EA','https://help.ea.com/en/articles/apex-legends/pc-and-controller-settings/'],['Apex auto sprint, PC Gamer','https://www.pcgamer.com/apex-legends-update/3/'],['The Last of Us Part II accessibility, PlayStation','https://www.playstation.com/en-us/games/the-last-of-us-part-ii/accessibility/'],['Modern Warfare III controls, Activision','https://www.callofduty.com/guides/training/call-of-duty-modern-warfare-III-play-guides-training-controls-xbox-series-s-xbox-series-x'],['Gears 5 accessibility','https://www.gearsofwar.com/en-au/games/gears-5/accessibility/'],['Gears 5 sprint, third-party guide','https://gamertweak.com/how-to-sprint-use-blind-fire-in-gears-5'],['Halo Infinite, third-party guide','https://www.familygamingdatabase.com/accessibility/Halo+Infinite'],['Resident Evil 4, third-party guide','https://seekingtech.com/how-to-change-run-and-crouch-to-hold-instead-of-toggle-in-resident-evil-4-remake/'],['Red Dead Redemption 2, third-party guide','https://www.rdr2.org/guides/red-dead-redemption-2-control-settings-guide-x-a-sprinting-and-more/'],['DOOM (2016), player posts','https://steamcommunity.com/app/379720/discussions/0/357286119108819725'],['Scaled dead zones, Game Developer','https://www.gamedeveloper.com/disciplines/doing-thumbstick-dead-zones-right']].map(([t,u])=>`<li><a href="${u}">${t}</a></li>`).join('');
+// ---- measured data ----
+if(D.old){
+ const pc=x=>Math.round(x*100)+'%';
+ $('fig').innerHTML=[[pc(D.table[0].f0),'of images at 240 Hz showed no turn before the fix'],[pc(D.table[0].f1),'after it, with the stick held the same way'],[pc(D.mouse),'for the mouse at the same speed']].map(([a,b])=>`<div><strong>${a}</strong>${b}</div>`).join('');
+ $('meas').tBodies[0].innerHTML=D.table.map(r=>`<tr>${[r.n,pc(r.f0),pc(r.f1),r.m0.toFixed(1)+' times',r.m1.toFixed(1)+' times'].map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+ $('plots').innerHTML='<div><p>Before</p><svg id="g0" role="img" aria-label="Uneven spikes with gaps"></svg></div><div><p>Fixed</p><svg id="g1" role="img" aria-label="Even steps"></svg></div>';
+ $('cap').textContent=`Degrees turned in each of ${D.old.length} consecutive images, ${Math.round(D.old.length/2.4)/100} seconds of the real game at 240 Hz with the right stick held at full.`;
+ const mx=Math.max(...D.old,...D.new);
+ const draw=()=>[['g0',D.old],['g1',D.new]].forEach(([id,a])=>{const s=$(id),w=s.clientWidth,h=120,b=h-6,x0=34,bw=(w-x0)/a.length;
+  s.innerHTML=[0,2,4].map(v=>{const y=b-v/mx*(b-14);return `<line x1="${x0}" x2="${w}" y1="${y}" y2="${y}" stroke="var(--rule)"/><text x="0" y="${y+4}">${v}°</text>`}).join('')+a.map((v,i)=>`<rect x="${(x0+i*bw).toFixed(1)}" y="${(b-Math.max(v,0)/mx*(b-14)).toFixed(1)}" width="${Math.max(bw-1,1).toFixed(1)}" height="${(Math.max(v,0)/mx*(b-14)).toFixed(1)}" fill="var(--hot)"/>`).join('')});
+ const ro=new ResizeObserver(draw);ro.observe($('g0'));
+}
+for(const c of document.querySelectorAll('.stack tbody td'))c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex].textContent;
+// ---- input ----
+const K={},touch={l:null,r:null};
+addEventListener('keydown',e=>{if(e.target.matches('input,button')&&/^(Space|Arrow)/.test(e.code)&&!e.target.matches('button'))return;
+ if(/^(Key[WASDQ]|Arrow|Space|Shift)/.test(e.code)&&inView){if(e.code==='Space'&&e.target.matches('button'))return;if(!/^Shift/.test(e.code))e.preventDefault();if(!K[e.code]&&/^Shift/.test(e.code))edge.l3=true;if(!K[e.code]&&e.code==='Space')edge.fire=true;K[e.code]=true;autoOff()}});
+addEventListener('keyup',e=>{K[e.code]=false});addEventListener('blur',()=>{for(const k in K)K[k]=false});
+const edge={};let inView=true;const io=new IntersectionObserver(e=>{inView=e[0].isIntersecting});io.observe($('view'));
+const autoOff=()=>{if(autoTurn){autoTurn=false;sync()}};
+for(const [id,k] of [['sl','l'],['sr','r']]){const el=$(id);
+ const mv=e=>{const r=el.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width*.36),y=(e.clientY-r.top-r.height/2)/(r.height*.36);const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}touch[k]=[x,y]};
+ el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);autoOff();mv(e)};el.onpointermove=e=>touch[k]&&mv(e);el.onpointerup=el.onpointercancel=()=>touch[k]=null}
+let last={},padErr=false,rawPad=null;
+function readPad(){
+ let gp=null;try{gp=[...navigator.getGamepads()].find(g=>g&&g.connected&&g.axes.length>=4)}catch{padErr=true}
+ rawPad=gp;
+ if(!gp){$('pad').textContent=padErr?'This window blocks pads: use the sticks or keys':'No pad yet: press a button on it';return null}
+ const b=i=>{const v=gp.buttons[i];return v?(v.pressed||v.value>.5):false},n=gp.id.replace(/\(.*|[0-9a-f]{4}-[0-9a-f]{4}-/gi,'').trim();
+ $('pad').textContent=n.slice(0,34)||'Pad connected';
+ // A pad the browser has no map for reports Linux's own order: L2 and R2 are axes 2 and 5.
+ return gp.mapping==='standard'||gp.axes.length<6?{l:[gp.axes[0],gp.axes[1]],r:[gp.axes[2],gp.axes[3]],l2:b(6),r2:b(7),l3:b(10),sel:b(8)}
+  :{l:[gp.axes[0],gp.axes[1]],r:[gp.axes[3],gp.axes[4]],l2:gp.axes[2]>0,r2:gp.axes[5]>0,l3:b(11),sel:b(8)};
+}
+function sticks(){
+ const p=readPad();let l=[0,0],r=[0,0],l2=!!K.KeyQ,l3=!!(K.ShiftLeft||K.ShiftRight),fire=false,l3e=!!edge.l3;edge.l3=false;if(edge.fire){fire=true;edge.fire=false}
+ if(p){if(Math.hypot(...p.l)>.2||Math.hypot(...p.r)>.2){l=p.l;r=p.r;autoOff()}l2=l2||p.l2;l3=l3||p.l3;if(p.l3&&!last.l3)l3e=true;if(p.r2&&!last.r2)fire=true;if(p.sel&&!last.sel){S.tp=!S.tp;sync()}if(p){l=p.l;r=p.r}last=p}
+ const k=(a,b)=>(K[a]?1:0)-(K[b]?1:0);
+ if(touch.l)l=touch.l;else{const x=k('KeyD','KeyA'),y=k('KeyS','KeyW');if(x||y){const m=Math.hypot(x,y);l=[x/m,y/m]}}
+ if(touch.r)r=touch.r;else{const x=k('ArrowRight','ArrowLeft'),y=k('ArrowDown','ArrowUp');if(x||y){const m=Math.hypot(x,y);r=[x/m,y/m]}}
+ if(autoTurn)r=[.62,0];
+ return{l,r,l2,l3,l3e,fire};
+}
+function shape(v,exp){const d=S.dead/100,m=Math.hypot(v[0],v[1]);if(m<=d)return[0,0,0];const t=Math.min(1,(m-d)/(1-d-.03)),o=Math.pow(t,exp);return[v[0]/m*o,v[1]/m*o,t]}
+// ---- scene ----
+const T=window.THREE;
+if(!T){$('stat').textContent='The 3D library did not load';sync()}
+else{
+let ren;try{ren=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch{$('stat').textContent='This browser has no WebGL'}
+if(ren){
+$('view').prepend(ren.domElement);const scene=new T.Scene();scene.background=new T.Color('#5c2a3a');scene.fog=new T.Fog('#5c2a3a',14,46);
+const cam=new T.PerspectiveCamera(62,1.6,.05,90);cam.rotation.order='YXZ';
+const tex=(w,h,f,rx=1,ry=1)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.magFilter=T.NearestFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t};
+let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+const speck=(g,w,h,a)=>{for(let i=0;i<w*h/3;i++){g.fillStyle=`rgba(${rnd()<.5?'0,0,0':'255,230,200'},${rnd()*a})`;g.fillRect(rnd()*w|0,rnd()*h|0,1,1)}};
+const brick=(base,mort)=>(g,w,h)=>{g.fillStyle=mort;g.fillRect(0,0,w,h);for(let y=0;y<h;y+=8)for(let x=-16;x<w;x+=16){g.fillStyle=base[rnd()*base.length|0];g.fillRect(x+(y/8%2)*8+1,y+1,15,7)}speck(g,w,h,.16)};
+const slab=(g,w,h)=>{g.fillStyle='#6d5a5c';g.fillRect(0,0,w,h);g.strokeStyle='#4a3b3e';g.lineWidth=2;g.strokeRect(0,0,w,h);speck(g,w,h,.2)};
+const crate=(g,w,h)=>{g.fillStyle='#a26a35';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=11){g.fillStyle='#7f4f25';g.fillRect(0,y,w,1)}g.strokeStyle='#5c3717';g.lineWidth=7;g.strokeRect(3,3,w-6,h-6);g.beginPath();g.moveTo(0,h);g.lineTo(w,0);g.stroke();speck(g,w,h,.2)};
+const shade=(geo,lo=.45)=>{const n=geo.attributes.normal,p=geo.attributes.position,c=[];geo.computeBoundingBox();const b=geo.boundingBox;for(let i=0;i<p.count;i++){const s=(.62+.22*n.getY(i)+.16*n.getX(i)+.1*n.getZ(i))*(lo+(1-lo)*((p.getY(i)-b.min.y)/(b.max.y-b.min.y||1)));c.push(s*1.25,s*1.12,s*1.08)}geo.setAttribute('color',new T.Float32BufferAttribute(c,3));return geo};
+const boxes=[];
+function box(x,y,z,w,h,d,t,solid=true){const m=new T.Mesh(shade(new T.BoxGeometry(w,h,d)),new T.MeshBasicMaterial({map:t,vertexColors:true}));m.position.set(x,y+h/2,z);scene.add(m);if(solid)boxes.push([x-w/2,x+w/2,z-d/2,z+d/2,y+h]);return m}
+const B1=['#8e3b33','#7d3029','#9a463a','#6f2a26'],B2=['#7a6a78','#6a5b6b','#867684','#5d505f'];
+const wall=(x,z,w,d,h,b)=>box(x,0,z,w,h,d,tex(128,128,brick(b,'#3a2529'),Math.max(w,d)/3,h/3));
+const fl=new T.Mesh(new T.PlaneGeometry(64,64),new T.MeshBasicMaterial({map:tex(64,64,slab,32,32)}));fl.rotation.x=-Math.PI/2;scene.add(fl);
+const H=15;wall(0,-H,2*H,1,6,B1);wall(0,H,2*H,1,5,B2);wall(-H,0,1,2*H,5,B2);wall(H,0,1,2*H,7,B1);wall(-6,-5,5,3,4,B1);wall(7,4,3,6,4.5,B2);
+for(const [x,z,y] of [[2,-6,0],[3.3,-6.4,0],[2.6,-6.2,1.2],[-9,6,0],[-7.7,6.3,0],[9,-9,0]])box(x,y,z,1.2,1.2,1.2,tex(64,64,crate));
+for(const [x,z] of [[-3,3],[4,10],[-11,-2],[11,-4]]){const m=new T.Mesh(shade(new T.CylinderGeometry(.42,.42,1.2,14)),new T.MeshBasicMaterial({color:'#c0392b',vertexColors:true}));m.position.set(x,.6,z);scene.add(m);boxes.push([x-.42,x+.42,z-.42,z+.42,1.2])}
+const sign=(txt,x,y,z,r,w,c)=>{const m=new T.Mesh(new T.PlaneGeometry(w,1.3),new T.MeshBasicMaterial({map:tex(256,64,(g,a,b)=>{g.fillStyle='#160d10';g.fillRect(0,0,a,b);g.strokeStyle=c;g.lineWidth=4;g.strokeRect(5,5,a-10,b-10);g.fillStyle=c;g.font='800 38px "Saira Condensed",Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,a/2,b/2+3)}),fog:false}));m.position.set(x,y,z);m.rotation.y=r;scene.add(m)};
+sign('BURGERS',-3,4,-14.45,0,5.4,'#ffd21f');sign('MOTEL',14.45,4.6,2,-Math.PI/2,5,'#ff7a8a');sign('GYM',-14.45,3.6,-6,Math.PI/2,4,'#7fe3ff');sign('OPEN 24H',4,3.7,14.45,Math.PI,5,'#ff7a8a');
+const moon=new T.Mesh(new T.CircleGeometry(4,40),new T.MeshBasicMaterial({color:'#f5d9b0',fog:false}));moon.position.set(-9,21,-46);moon.lookAt(0,0,0);scene.add(moon);
+// targets
+const targets=[],tt=tex(64,96,(g)=>{g.fillStyle='#24331f';g.fillRect(0,0,64,96);g.fillStyle='#6d8f3f';g.fillRect(16,30,32,66);g.beginPath();g.arc(32,20,15,0,7);g.fill();g.fillStyle='#4c6a2b';g.fillRect(8,36,10,40);g.fillRect(46,36,10,40);g.fillStyle='#ffd21f';g.fillRect(23,16,6,5);g.fillRect(36,16,6,5);g.fillStyle='#d33';g.beginPath();g.arc(32,54,8,0,7);g.fill()});
+for(const [x,z] of [[-1,-12],[8,-12],[-12,-10],[12,1],[1,12],[-11,11],[12,12],[-1,-7.5]]){const m=new T.Mesh(new T.PlaneGeometry(1.1,1.7),new T.MeshBasicMaterial({map:tt,side:T.DoubleSide}));m.position.set(x,.85,z);scene.add(m);targets.push({m,down:0})}
+// Duke stand-in and gun
+const duke=new T.Group(),part=(w,h,d,x,y,z,c)=>{const m=new T.Mesh(shade(new T.BoxGeometry(w,h,d),.7),new T.MeshBasicMaterial({color:c,vertexColors:true}));m.position.set(x,y,z);duke.add(m);return m};
+const legL=part(.2,.8,.24,-.14,.42,0,'#3d5a8c'),legR=part(.2,.8,.24,.14,.42,0,'#3d5a8c');part(.56,.62,.3,0,1.12,0,'#c4202b');part(.16,.6,.18,-.37,1.1,0,'#d79a72');part(.16,.18,.6,.34,1.24,-.26,'#d79a72');part(.28,.28,.28,0,1.58,0,'#d79a72');part(.31,.11,.31,0,1.75,0,'#e8c25a');part(.3,.07,.05,0,1.6,-.15,'#151010');part(.09,.12,.36,.34,1.3,-.66,'#26262b');scene.add(duke);
+const gun=new T.Group();{const g=(w,h,d,x,y,z,c)=>{const m=new T.Mesh(shade(new T.BoxGeometry(w,h,d),.7),new T.MeshBasicMaterial({color:c,vertexColors:true,fog:false,depthTest:true}));m.position.set(x,y,z);gun.add(m)};g(.05,.07,.3,0,0,-.1,'#4c4c55');g(.045,.13,.06,0,-.09,.02,'#2a2024');g(.07,.09,.1,0,-.1,.06,'#d79a72');g(.09,.1,.4,.02,-.15,.28,'#d79a72')}gun.position.set(.2,-.17,-.42);cam.add(gun);scene.add(cam);
+const flash=new T.Mesh(new T.PlaneGeometry(.22,.22),new T.MeshBasicMaterial({color:'#ffd21f',transparent:true,opacity:.9,fog:false}));flash.position.set(0,.01,-.34);flash.visible=false;gun.add(flash);
+// ---- motion ----
+let px=0,pz=2,yaw=0,pitch=0,boost=0,shown=0,shownP=0,evAt=0,evN=0,hz=0,prev=0,score=0,t0=0,best=0,bob=0,flashT=0;const hist=new Float32Array(400);let hn=0;
+const free=(x,z)=>!boxes.some(b=>x>b[0]-.32&&x<b[1]+.32&&z>b[2]-.32&&z<b[3]+.32);
+const ray=new T.Raycaster(),solidMeshes=scene.children.filter(m=>m.isMesh&&m!==fl);
+const over=()=>{ray.setFromCamera({x:0,y:0},cam);const h=ray.intersectObjects([...solidMeshes,...targets.filter(t=>!t.down).map(t=>t.m)]);return h.length?targets.find(t=>t.m===h[0].object):null};
+const near=()=>targets.some(t=>{if(t.down)return false;const v=t.m.position.clone().project(cam);return v.z<1&&Math.abs(v.x)<.11&&Math.abs(v.y)<.3});
+const size=()=>{const r=$('view').getBoundingClientRect();ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()};
+const vs=new ResizeObserver(size);vs.observe($('view'));
+const tc=$('tr'),tx=tc.getContext('2d');
+function trace(){const w=tc.clientWidth,h=tc.clientHeight,q=Math.min(devicePixelRatio,2);if(tc.width!==w*q){tc.width=w*q;tc.height=h*q}tx.setTransform(q,0,0,q,0,0);tx.clearRect(0,0,w,h);const n=Math.min(160,w/5|0),bw=w/n;let m=.4;for(let i=0;i<n;i++)m=Math.max(m,hist[(hn-1-i+4000)%400]);tx.fillStyle='#ffd21f';for(let i=0;i<n;i++){const v=hist[(hn-n+i+4000)%400]/m*(h-26);tx.fillRect(i*bw,h-v,Math.max(bw-1.5,1),v)}}
+function step(now){
+ requestAnimationFrame(step);if(!inView){prev=now;return}
+ const raw=now-prev;prev=now;if(raw<=0||raw>500)return;const dt=Math.min(raw/1000,.05);hz=hz?hz+(1000/raw-hz)*.03:1000/raw;
+ const i=sticks(),f=FEEL[S.feel],r=shape(i.r,f.e),l=shape(i.l,1);
+ $('sl').querySelector('i').style.transform=`translate(${i.l[0]*28}px,${i.l[1]*28}px)`;$('sr').querySelector('i').style.transform=`translate(${i.r[0]*28}px,${i.r[1]*28}px)`;
+ // turn
+ boost=f.boost&&r[2]>=.97&&Math.abs(r[0])>.7?Math.min(1,boost+dt/.25):0;
+ const drag=S.slow&&near()?.6:1,oldP=pitch,oldY=yaw;
+ yaw+=(r[0]*S.speed+Math.sign(r[0])*boost*f.boost)*drag*dt;pitch=Math.max(-70,Math.min(70,pitch-r[1]*S.speed*f.p*drag*dt));
+ // Before: the turn reaches the screen only at input frames, 23 then 10 ms apart as captured; under 90 Hz every second image.
+ const was=shown;
+ if(S.fix==='new'){shown=yaw;shownP=pitch}
+ else if(hz<90){if(evN++%2){shown=yaw;shownP=pitch}}
+ else if(now>=evAt){shown=yaw;shownP=pitch;evAt=Math.max(evAt+(evN++%2?10.1:23.3),now-20)}
+ hist[hn++%400]=Math.abs(shown-was);if(hn>=4000)hn-=2000;
+ // run
+ const push=l[2];let run=false;
+ if(S.run==='push'){if(i.l3e)walkLock=!walkLock;const raw=Math.hypot(i.l[0],i.l[1]);running=!walkLock&&raw>(running?RUN_OFF:RUN_AT);run=running}
+ else{walkLock=false;if(S.run==='l3'){if(i.l3e&&push)running=!running;if(!push)running=false;run=running}else run=S.run==='l2'?i.l2:i.l3}
+ const m=Math.hypot(l[0],l[1]);if(m){const sp=(run?RUN:WALK)*dt,a=yaw*Math.PI/180,fx=l[0]/m,fz=-l[1]/m;const nx=px+(Math.cos(a)*fx+Math.sin(a)*fz)*sp,nz=pz+(Math.sin(a)*fx-Math.cos(a)*fz)*sp;if(free(nx,pz))px=nx;if(free(px,nz))pz=nz;bob+=dt*(run?13:5)}
+ // camera
+ cam.rotation.set(shownP*Math.PI/180,-shown*Math.PI/180,0);const eye=1.62;
+ if(S.tp){const dv=new T.Vector3(0,0,1).applyEuler(cam.rotation);let d=3.1;for(;d>.7;d-=.2)if(free(px+dv.x*d,pz+dv.z*d))break;cam.position.set(px+dv.x*d,Math.max(.25,1.75+dv.y*d),pz+dv.z*d);cam.position.x+=Math.cos(shown*Math.PI/180)*.45;cam.position.z+=Math.sin(shown*Math.PI/180)*.45}
+ else cam.position.set(px,eye+(m?Math.sin(bob*2)*.02:0),pz);
+ duke.visible=S.tp;gun.visible=!S.tp;duke.position.set(px,0,pz);duke.rotation.y=-shown*Math.PI/180;const sw=m?Math.sin(bob)*(run?.7:.35):0;legL.rotation.x=sw;legR.rotation.x=-sw;gun.position.y=-.17+(m?Math.abs(Math.sin(bob))*.012:0);
+ cam.updateMatrixWorld();
+ if(i.fire){if(!t0&&!score)t0=now;flashT=now+50;const h=over();if(h){h.down=now;score++;if(score===targets.length){best=(now-t0)/1000}}}
+ flash.visible=now<flashT;
+ for(const t of targets){t.m.rotation.y=Math.atan2(px-t.m.position.x,pz-t.m.position.z);t.m.visible=!t.down}
+ if(score===targets.length&&targets.every(t=>now-t.down>2500)){score=0;t0=0;for(const t of targets)t.down=0}
+ $('xh').classList.toggle('hit',!!over());
+ if(hn%12===0)$('stat').textContent=`${Math.round(hz)} Hz, ${m?(run?'running':'walking'):walkLock?'walk locked':'standing'}, ${score===targets.length?`all down in ${best.toFixed(1)} s`:`${score} of ${targets.length} down`}`;
+ ren.render(scene,cam);trace();
+}
+let walkLock=false;sync();requestAnimationFrame(t=>{prev=t;requestAnimationFrame(step)});
+}}
+}
+</script></body></html>

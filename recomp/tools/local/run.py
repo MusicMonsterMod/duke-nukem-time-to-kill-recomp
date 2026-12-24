@@ -326,6 +326,8 @@ def main(argv=None):
     env['DNTTK_CROSSHAIR'] = '1' if controls['crosshair'] else '0'
     env['DNTTK_WEAPON_AIM'] = controls['weapon_aim'] if settings['active'] == 'modernized' else 'original'
     env['DNTTK_CAMERA_MODE'] = controls['camera'] if settings['active'] == 'modernized' else 'original'
+    env['DNTTK_CONTROLLER_RUN'] = controls['controller_run']  # D09D
+    env['DNTTK_CONTROLLER_FEEL'] = controls['controller_feel']
     env['DNTTK_CONTROLLER_SPEED'] = str(controls['controller_speed'])
     env['DNTTK_SPLIT_DEVICES'] = controls['split_devices']
     env['DNTTK_CONTROLLER_DEADZONE'] = str(controls['controller_deadzone'])

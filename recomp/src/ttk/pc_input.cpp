@@ -194,9 +194,21 @@ static unsigned controller_trigger_blocked;
 static int16_t controller_axes[6];
 static bool controller_connected;
 static std::atomic<unsigned> controller_connections{0};
-static double controller_at;
 static float controller_x, controller_y;
 static bool action_down(int action);
+// D09D: STICK RUN (DNTTK_CONTROLLER_RUN). always (default): the left stick
+// past run_at runs, a gentler push walks, and the WALK / RUN button switches
+// walking on until pressed again. toggle: that button starts a run, which ends
+// on a second press or with the stick at rest. hold: the button acts as
+// the key does (RUN MODE reversed while held), as before D09D.
+enum class PadRun {Always,Toggle,Hold};
+static PadRun pad_run_mode() {
+    const char* s=ttk_live_env("DNTTK_CONTROLLER_RUN");
+    return s && !std::strcmp(s,"toggle") ? PadRun::Toggle : s && !std::strcmp(s,"hold") ? PadRun::Hold : PadRun::Always;
+}
+static bool pad_running,pad_run_latch,pad_walk_on;
+static double pad_run_ms;   // the last input frame that asked for the current run
+static bool pad_run_owns();
 static double wheel_fraction, distance_total;
 // D10 camera: recenter presses are counted per epoch (clear() resets them);
 // the shoulder side survives capture changes and starts from the profile.
@@ -258,6 +270,25 @@ struct LookSample {double ms,x,y;};
 static LookSample look_ring[512];
 static unsigned look_n;
 static double look_cx, look_cy;
+// D09D: the right stick is a turn rate, not a series of moves: the rate read
+// at each input frame holds until the next one, so the look is known at any
+// time in between and a present draws its own share of the turn. As moves in
+// the ring above, a whole field's turn showed within 8 ms and the view stood
+// still between them (three of four images at 240 Hz).
+struct PadLook {double ms=0,x=0,y=0,rate_x=0,rate_y=0;};   // totals at ms, then counts per ms
+static PadLook pad_look[64];
+static unsigned pad_look_n;
+static constexpr double pad_look_hold_ms=50;   // a longer gap between input frames turns no further
+static void pad_look_at(double ms,double& x,double& y) {
+    x=y=0;
+    if(!pad_look_n) return;
+    const unsigned first=pad_look_n>64?pad_look_n-64:0;
+    unsigned i=pad_look_n-1;
+    while(i>first && pad_look[i%64].ms>ms) --i;
+    const PadLook& p=pad_look[i%64];
+    const double held=std::clamp(ms-p.ms,0.0,pad_look_hold_ms);
+    x=p.x+p.rate_x*held;y=p.y+p.rate_y*held;
+}
 static double event_ms(const SDL_Event& e) {
     // SDL event time on the SDL tick clock, moved to the performance clock.
     const double perf_ms=(double)SDL_GetPerformanceCounter()*1000.0/(double)SDL_GetPerformanceFrequency();
@@ -391,7 +422,7 @@ static void clear() {
     automap_zoom.store(0);
     controller_blocked|=controller_buttons;
     controller_trigger_blocked|=(controller_axes[4]>8192?1u:0u)|(controller_axes[5]>8192?2u:0u);
-    std::fill(controller_held,controller_held+action_count,false);controller_x=controller_y=0;controller_at=0;
+    std::fill(controller_held,controller_held+action_count,false);controller_x=controller_y=0;
     cheat_typing.reset();cheat_pending=Cheat::None;menu_select_deadline=0;
     std::memset(keys, 0, sizeof keys);
     std::memset(mouse, 0, sizeof mouse);
@@ -401,7 +432,7 @@ static void clear() {
     jump_deadline=jump_pressed_at=0;airborne_interact=false;ledge_dropping=false;climb_exit_e_spent=false;prayer_e_spent=false;
     interaction_pending=false;interaction_pulse=0;interaction_started=false;holster_pulse=0;swim_redraw=0;
     push_reset();
-    ++epoch; total_x = total_y = 0; look_n=0; look_cx=look_cy=0;
+    ++epoch; total_x = total_y = 0; look_n=0; look_cx=look_cy=0; pad_look_n=0;
     device = Device::None;
 }
 // Cheat typing stops held movement keys without touching mouse look (D08G5).
@@ -558,7 +589,7 @@ static bool allowed(int code) {
 void input_init(SDL_Window* w) {
     window = w;inventory_enter_down=false;crouch_latched=false;crouch_cancel_held=false;crouch_jump_consumed=false;
     cancel_restore();
-    autorun = false;
+    autorun = false;pad_running=pad_run_latch=pad_walk_on=false;
     initial_capture = !std::getenv("DNTTK_AUTO_CAPTURE") || std::strcmp(std::getenv("DNTTK_AUTO_CAPTURE"),"0");
     capture_offer=false;
     const char* mode = std::getenv("DNTTK_INPUT_MODE");
@@ -768,10 +799,19 @@ static const char* grab_label() {
     for(char* c=text;*c;++c)*c=char(std::toupper((unsigned char)*c));
     return text;
 }
+static bool pad_run_owns() {
+    if(!controller_connected || pad_run_mode()==PadRun::Hold) return false;
+    if(controller_x || controller_y) return true;
+    // At rest (rising in water, hovering) the pad still decides while it is
+    // the device in use, unless a key moves Duke.
+    return device==Device::Controller && !action_down(move_forward) && !action_down(move_back) && !action_down(move_left) && !action_down(move_right);
+}
 // D08AA: Shift (or Caps Lock) decides walk/run in water as on land; shallow
 // water no longer forces the run (D08AB: unless SWIMMING is original).
+// D09D: while the pad moves Duke its STICK RUN rule decides (controller_run_step).
 bool input_running(bool allow_wade_override) {
     if(allow_wade_override && wade_full_speed_ready())return true;
+    if(pad_run_owns()) return pad_running;
     return autorun != action_down(walk);
 }
 bool input_auto_stow_pending() {
@@ -1313,10 +1353,62 @@ static void controller_stick(int x,int y,float& ox,float& oy,double deadzone) {
     ox=float(nx*scale);oy=float(ny*scale);
 }
 static bool controller_lt_down,controller_rt_down,controller_jump_down,controller_crouch_down; // D19AG: press edges
+static void controller_run_step(double push,double dz,bool pressed,double now) {
+    const PadRun mode=pad_run_mode();
+    const bool moving=push>dz;
+    if(mode!=PadRun::Always) pad_walk_on=false;
+    if(mode!=PadRun::Toggle) pad_run_latch=false;
+    if(mode==PadRun::Always) {
+        if(pressed) {pad_walk_on=!pad_walk_on;input_notice(pad_walk_on ? "WALK ON" : "WALK OFF");}
+        // Two thresholds, so a thumb resting on the line does not flicker; both
+        // stay above a large dead zone. The run outlasts the stick's spring
+        // back to rest, or every stop would end in a step of walking.
+        const double run_at=std::max(0.55,dz+0.10),run_off=std::max(0.45,dz+0.03);
+        static bool going=false;   // apart from pad_running, which is on at rest: a gentle push starts as a walk
+        if(!moving) going=false;
+        else if(push>(going ? run_off : run_at)) {going=true;pad_run_ms=now;}
+        else if(now-pad_run_ms>=80) going=false;
+        pad_running=!pad_walk_on && (going || !moving);
+    } else if(mode==PadRun::Toggle) {
+        if(pressed && moving) pad_run_latch=!pad_run_latch;
+        // A change of direction crosses the center: only a rest ends the run.
+        if(moving) pad_run_ms=now;
+        else if(now-pad_run_ms>150) pad_run_latch=false;
+        pad_running=pad_run_latch;
+    } else pad_running=false;
+}
+// D09D: TURN FEEL (DNTTK_CONTROLLER_FEEL): the right stick's curve, its share
+// of STICK LOOK, the extra turn at the rim and the vertical share. STICK LOOK
+// scales all of it; the extra rates are for its default, 200 degrees a second.
+struct PadFeel {const char* name;double share,power,boost,pitch;};
+static const PadFeel& pad_feel() {
+    static const PadFeel feels[]={{"balanced",1.0,1.8,120,0.6},{"steady",0.9,2.0,0,0.6},{"quick",1.2,1.6,200,0.65},{"linear",0.9,1.0,0,1.0}};
+    const char* s=ttk_live_env("DNTTK_CONTROLLER_FEEL");
+    if(s) for(const auto& f:feels) if(!std::strcmp(s,f.name)) return f;
+    return feels[0];
+}
+// Degrees per second for the right stick, x right and y down.
+static void controller_turn(double dz,double speed,double dt,double& x,double& y) {
+    static double boost=0;   // 0..1, ramps in at the rim and drops at once
+    const PadFeel& f=pad_feel();
+    const double nx=controller_axes[2]/32768.0,ny=controller_axes[3]/32768.0,length=std::hypot(nx,ny);
+    x=y=0;
+    if(length<=dz) {boost=0;return;}
+    const double travel=std::min(1.0,(length-dz)/(1-dz-0.03)),out=std::pow(travel,f.power)/length;
+    const bool rim=f.boost>0 && travel>=0.97 && std::abs(nx*out)>0.7;
+    boost=rim ? std::min(1.0,boost+dt/0.25) : 0;
+    x=nx*out*speed*f.share+std::copysign(boost*f.boost*speed/200,nx);
+    y=ny*out*speed*f.share*f.pitch;
+}
 static void controller_frame() {
     const double now=input_clock_ms();
-    const double dt=controller_at?std::clamp((now-controller_at)/1000.0,0.0,0.05):0;
-    controller_at=now;
+    static double last_ms=0;
+    const double dt=last_ms ? std::clamp((now-last_ms)/1000,0.0,0.05) : 0;last_ms=now;
+    // D09D: the turn since the last input frame, at the rate held through it.
+    double turned_x=0,turned_y=0;pad_look_at(now,turned_x,turned_y);
+    const PadLook before=pad_look_n ? pad_look[(pad_look_n-1)%64] : PadLook{};
+    if(before.rate_x || before.rate_y) pad_look[pad_look_n++%64]={now,turned_x,turned_y,0,0};
+    if(focused && captured) {dx+=float(turned_x-before.x);dy+=float(turned_y-before.y);}   // drawn already, so counted even as a menu opens
     std::fill(controller_held,controller_held+action_count,false);controller_x=controller_y=0;
     controller_blocked&=controller_buttons;
     controller_trigger_blocked&=(controller_axes[4]>8192?1u:0u)|(controller_axes[5]>8192?2u:0u);
@@ -1326,10 +1418,12 @@ static void controller_frame() {
     if(!controller_connected || !focused || !captured || console_hold || !input_controller_owns_gameplay())return;
     auto button=[&](int b){return (buttons&(1u<<b))!=0;};
     auto edge=[&](int b){return (pressed&(1u<<b))!=0;};
-    const double dz=controller_setting("DNTTK_CONTROLLER_DEADZONE",20,5,50)/100;
+    const double dz=controller_setting("DNTTK_CONTROLLER_DEADZONE",15,5,50)/100;
     controller_stick(controller_axes[0],controller_axes[1],controller_x,controller_y,dz);
+    // D09D: STICK RUN picks the walk or the run, each at its full pace as on
+    // the keyboard. HOLD keeps the pace that grows with the push.
+    if(const float length=std::hypot(controller_x,controller_y);length>0 && pad_run_mode()!=PadRun::Hold) {controller_x/=length;controller_y/=length;}
     controller_y=-controller_y;
-    float lx=0,ly=0;controller_stick(controller_axes[2],controller_axes[3],lx,ly,dz);
     controller_held[move_left]=controller_x<0;controller_held[move_right]=controller_x>0;
     controller_held[move_forward]=controller_y>0;controller_held[move_back]=controller_y<0;
     // D19AG: every bound pad button (pad_binds) holds its action as a key
@@ -1345,6 +1439,8 @@ static void controller_frame() {
     const bool jump_was=controller_jump_down, crouch_was=controller_crouch_down;
     for(int a=0;a<action_count;++a) if(pad_binds[a]) controller_held[a]=pad_down(pad_binds[a]);
     controller_jump_down=controller_held[jump];controller_crouch_down=controller_held[crouch];
+    if(pad_run_mode()!=PadRun::Hold) controller_held[walk]=false;
+    controller_run_step(std::hypot(controller_axes[0]/32768.0,controller_axes[1]/32768.0),dz,pressed_now(walk),now);
     if(pressed_now(jump)) {
         crouch_jump_press();
         if(!push_latched && !crouch_jump_consumed){jump_deadline=sequence+8;jump_pressed_at=sequence;}
@@ -1371,13 +1467,16 @@ static void controller_frame() {
     else if(pressed_now(quick_load)) input_quick(Quick::Load);
     // Convert angular velocity into the common camera accumulator. Cancel the
     // mouse-specific scale/inversion so pad preferences remain independent.
-    const double speed=controller_setting("DNTTK_CONTROLLER_SPEED",180,30,360);
+    double lx=0,ly=0;controller_turn(dz,controller_setting("DNTTK_CONTROLLER_SPEED",200,30,360),dt,lx,ly);
     const double mouse_scale=controller_setting("DNTTK_MOUSE_SENSITIVITY",0.12,0.01,2);
     const bool mouse_inv=controller_setting("DNTTK_MOUSE_INVERT_Y",0,0,1)!=0;
     const bool pad_inv=controller_setting("DNTTK_CONTROLLER_INVERT_Y",0,0,1)!=0;
-    const double x=lx*speed*dt/mouse_scale,y=ly*speed*dt/mouse_scale*(mouse_inv!=pad_inv?-1:1);
-    dx+=float(x);dy+=float(y);
-    if(x || y) {look_cx+=x;look_cy+=y;look_ring[look_n++%512]={now,look_cx,look_cy};}
+    const double rate=1/1000.0/mouse_scale;
+    if(lx || ly) {
+        // Replaces the stop written above at the same time.
+        if(!(before.rate_x || before.rate_y)) ++pad_look_n;
+        pad_look[(pad_look_n-1)%64]={now,turned_x,turned_y,lx*rate,ly*rate*(mouse_inv!=pad_inv?-1:1)};
+    }
     if(controller_x || controller_y || lx || ly || pressed || controller_axes[4]>8192 || controller_axes[5]>8192)device=Device::Controller;
 }
 void input_frame() {
@@ -1962,6 +2061,11 @@ bool input_live_look(uint64_t& out_epoch, double& x, double& y, double at_ms) {
         }
     }
     out_epoch=epoch; x=total_x+px; y=total_y+py;
+    if(pad_look_n) {   // D09D: the stick's turn up to that time, past or future of the last input frame
+        double sx=0,sy=0;pad_look_at(at_ms<0 ? input_clock_ms() : at_ms,sx,sy);
+        const PadLook& last=pad_look[(pad_look_n-1)%64];
+        x+=sx-last.x;y+=sy-last.y;
+    }
     if(at_ms<0 || !ns) return true;
     // The look at at_ms: the totals after the last event at or before it,
     // plus the share of the next event's step (spread over at most 8 ms
@@ -2600,7 +2704,7 @@ uint16_t input_pad() {
     // (0x8001e070 mode 2), so in walk mode Duke never idled. It is let go once
     // the player has been idle 0.5 s with Duke standing (idle_walk_release).
     if (locomotion && !short_fall_input_ready() && !wade_full_speed_ready() &&
-        !(autorun != action_down(walk)) && !idle_walk_release()) value &= ~pads[walk];
+        !input_running(false) && !idle_walk_release()) value &= ~pads[walk];
     // Camera-relative ground locomotion injects Forward for any WASD so the
     // original gait runs; free swim must keep distinct D-pad bits (A/D/S).
     if(captured && directional_takeoff_ready())value &= ~16;

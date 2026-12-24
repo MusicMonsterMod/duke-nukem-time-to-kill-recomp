@@ -111,6 +111,7 @@ Statistics research (D20E): kills, the enemy total for X OF Y, shots and hits: [
 - [D17CL a roofed room never shows over a wall](689-d17cl-roofed-rooms.md).
 - [D08AH fluid motion: causes and plan](690-d08ah-fluid-motion-study.md).
 - [D08AI what a DUKE 3D style would take (canceled)](691-d08ai-duke3d-style-scope.md).
+- [D09D gamepad feel: smooth turning, STICK RUN and TURN FEEL](693-d09d-gamepad-feel.md) - [standalone artifact](artifacts/gamepad-feel.html).
 - [D08AH fluid motion as built](692-d08ah-fluid-motion-build.md).
 - [D17CK, D41AG wall textures put right and god rays](688-d17ck-wall-art.md).
 - [D41AF Duke drawn in the light where he is](687-d41af-duke-shade.md)

@@ -3536,9 +3536,9 @@ it. Gameplay capture happens automatically; Start opens pause.
 
 | Control (PlayStation / Xbox) | Action |
 | --- | --- |
-| Left stick | Move relative to the camera |
+| Left stick | Move relative to the camera: a gentle push walks, a push past about half way runs |
 | Right stick | Look and aim |
-| L3 / left-stick click, held | Run (walk while RUN MODE is on) |
+| L3 / left-stick click | Switch walking on or off (WALK ON / WALK OFF), for ledges and tight spots; see STICK RUN |
 | R2 / RT | Fire; draw a holstered weapon |
 | L2 / LT, held | Grab and manipulate; precision aim with Original aiming |
 | Cross / A | Jump; ascend in water or flight |
@@ -3553,11 +3553,22 @@ it. Gameplay capture happens automatically; Start opens pause.
 | Select / Back | First-/third-person view |
 | Start / Menu | Pause; resume from the pause list; on the death scene, open the death menu |
 
-**OPTIONS > CONTROLS** offers controller look speed (30-360 degrees/second),
-radial stick deadzone (5-50 percent) and independent vertical inversion. Defaults
-are 180 degrees/second, 20 percent and inversion off. Confirm changes to save.
+**OPTIONS > CONTROLS** has the gamepad's settings. Confirm changes to save.
+
+- **STICK RUN**: ALWAYS (default) runs when you push the left stick further and
+  walks on a gentle push; L3 keeps Duke walking until you click it again.
+  TOGGLE: click L3 to run, again (or let the stick rest) to stop running.
+  HOLD: run only while L3 is held (walk while RUN MODE is on), as in older
+  versions. The rule also covers jumps, water, the jetpack and crouch walking.
+- **TURN FEEL**: how the right stick turns. BALANCED (default) is gentle near
+  the center and faster at the edge; STEADY has no extra speed at the edge;
+  QUICK turns fastest; LINEAR has no curve, as in older versions.
+- **STICK LOOK**: the overall turn speed, 30-360 degrees per second (200).
+- **STICK DEADZONE**: how far the sticks move before they count, 5-50 percent (15).
+- **INVERT CONTROLLER**: off by default.
+
 The table is the default map; **OPTIONS > CONTROLS > KEY BINDINGS**, gamepad
-icon, rebinds every button action (see KEY BINDINGS above). Stick direction is analog; walking/running retain the
+icon, rebinds every button action (see KEY BINDINGS above), including WALK / RUN on L3. Walking and running keep the
 accepted game speeds. Buttons/triggers held through a menu or focus transition
 must be released before they can act again.
 

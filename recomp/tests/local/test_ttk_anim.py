@@ -138,7 +138,7 @@ class OwnedDisc(unittest.TestCase):
             path = Path(tmp) / 'anim.pack'
             cw.write_host_pack(self.g, path)
             data = path.read_bytes()
-        self.assertEqual(struct.unpack_from('<I', data, 8)[0], 27)  # walk/idle, run, matching upper clips, one-hand pull-up, two quick kicks (D12E3), ladder step-in (D08J10), wall climb and shimmy (D35I2), pole climb (D35I4), prayer genuflect (D22H10), padding
+        self.assertEqual(struct.unpack_from('<I', data, 8)[0], 28)  # walk/idle, run, matching upper clips, one-hand pull-up, two quick kicks (D12E3), crouched kick (D12G), ladder step-in (D08J10), wall climb and shimmy (D35I2), pole climb (D35I4), prayer genuflect (D22H10), padding
 
     def test_prayer_genuflect(self):
         # D22H10: the prayer-bench genuflect (host clip 81). Keys every

@@ -3953,7 +3953,7 @@ choice immediately. Vanilla always uses NEVER. The launcher accepts
 `--equip-pickups if-new|never` (saves the preference); terminal `--settings`
 uses **E Equip pickups**.
 
-### Third-person quick kick (D12E1, D12E3)
+### Third-person quick kick (D12E1, D12E3, D12G)
 
 In third person, **Q** is a fast front kick with the left boot, the
 third-person partner of the first-person quick kick: the same cadence (the shin
@@ -3972,8 +3972,11 @@ connects lands with the impact thud (its pitch varies a little from kick to
 kick), a burst of sparks at the contact, a brief hold of the strike pose and a
 small camera punch; a kick into empty air only whooshes. Kicks do not knock
 enemies back. In a jump the other leg keeps the jump's pose and there is no
-step. Not crouched, swimming, climbing or on the jetpack (Q does nothing
-there, as before). E never kicks.
+step. Crouched (**CROUCH: MODERN**), he kicks straight out at hip height: kneeling,
+his right knee stays on the floor; crouch walking or running low, in any
+direction, he keeps his full crouch pace and stays under low ceilings. Not with
+**CROUCH: ORIGINAL**, swimming, climbing or on the jetpack (Q does nothing there,
+as before). E never kicks.
 
 **OPTIONS > ADVANCED > COMBAT > KICK** chooses **QUICK** (the default) or
 **ORIGINAL** (the original full-body kicks, only standing still with the Boot

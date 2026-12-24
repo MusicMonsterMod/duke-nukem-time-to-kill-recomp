@@ -307,6 +307,8 @@ using CrouchQuat=std::array<double,4>;   // game order x, y, z, w (unit)
 // 62 less a slight raise.
 static constexpr double crouch_fire_lean=50.0;
 static bool crouch_fire_tilting;
+static double tp_low_lean=1;        // D12G: a crouched kick eases the lean (tp_kick_low.inc)
+static double crouch_fire_shown;    // the lean the shoulders were turned back for
 // 0x80097a44 (the original aim's look-at) for the chest while firing crouched:
 // the view direction d tilted down by crouch_fire_lean about the look-at's
 // right axis r = (d.z, 0, -d.x); u = d x r points down (y is down).
@@ -320,7 +322,7 @@ static bool crouch_fire_direction(int32_t dir[3]) {
     for(double& v:d)v/=n;
     for(double& v:r)v/=rn;
     const double u[3]={d[1]*r[2]-d[2]*r[1],d[2]*r[0]-d[0]*r[2],d[0]*r[1]-d[1]*r[0]};
-    const double a=crouch_fire_weight*crouch_fire_lean*3.141592653589793/180.0,c=std::cos(a),s=std::sin(a);
+    const double a=crouch_fire_shown*crouch_fire_lean*3.141592653589793/180.0,c=std::cos(a),s=std::sin(a);
     for(int i=0;i<3;++i)dir[i]=int32_t(std::lround((d[i]*c+u[i]*s)*4096.0));
     return true;
 }
@@ -412,7 +414,8 @@ static void crouch_walk_upper(uint32_t desc,bool owning) {
             std::array<CrouchQuat,32> q[4]{};uint32_t m[4]{};
             for(unsigned ch=1;ch<4;++ch) if(!crouch_channel_pose(ch,q[ch],m[ch])) m[ch]=0;
             // M(q') = A_tilt^T M(q): q' = q (x) (sin(-lean/2), 0, 0, cos(lean/2)).
-            const double h=-crouch_fire_weight*crouch_fire_lean*3.141592653589793/360.0;
+            crouch_fire_shown=crouch_fire_weight*tp_low_lean;
+            const double h=-crouch_fire_shown*crouch_fire_lean*3.141592653589793/360.0;
             const CrouchQuat untilt{std::sin(h),0,0,std::cos(h)};
             for(unsigned j:crouch_upper_ids) {
                 const unsigned ch=j>=13 && j<=15 ? 1 : j>=10 && j<=12 ? 2 : 3;

@@ -17,6 +17,9 @@ shin by an up/down flex only, so its roll can come only from the hip and knee.
 - clip 52, big boot (now and then): a square front thrust, sole to the target,
   toes up.
 
+- clip 53, kneeling boot (D12G, note 686): crouched, straight out at hip height,
+  sole to the target. Pelvis and left leg only; tp_kick.inc keeps the right leg.
+
 Each style is a short table of control poses in Duke's level axes (x right,
 y down, z ahead), relative to the pelvis, interpolated by a monotone cubic at
 the runtime's key times and solved with two-bone IK. The support ankle stays
@@ -75,6 +78,23 @@ STYLES = {
         (400, 4, 2, (-120, 390, 60), (0, -.4, 1), 4, 6, .35),
         (450, *REST))),
 }
+
+# D12G: from the one-knee kneel (animation 178, the left foot in front): hip turn, lean,
+# ankle from the pelvis, knee direction, flex, weight of the kneel's own left foot.
+KNEEL, KNEEL_HEIGHT, LOW_CLIP = 178, 282, 53
+LOW_REST = (0, 0, (0, 0, 0), (-.2, -.6, 1), 0, 0, 1)
+LOW = (
+    (0, *LOW_REST),
+    (67, 8, 3, (-108, 190, 170), (-.35, -1, .6), 6, 0, .35),
+    (110, 16, 8, (-74, 128, 262), (-.35, -1, .5), 12, 0, 0),          # chamber: the knee stays off the chest
+    (138, 21, 9, (-32, 30, 385), (0, -1, .2), 12, 0, 0),
+    (150, 24, 11, (-14, -6, 468), (.1, -1, 0), 10, 0, 0),             # strike
+    (200, 25, 12, (-12, -10, 470), (.1, -1, 0), 10, 0, 0),
+    (283, 24, 10, (-14, 0, 462), (.1, -1, 0), 8, 0, 0),
+    (317, 18, 7, (-40, 50, 340), (0, -1, .2), 10, 0, 0),
+    (350, 11, 5, (-80, 150, 265), (-.35, -1, .5), 8, 0, 0),
+    (400, 4, 1, (-112, 215, 130), (-.15, -.8, .8), 3, 0, .5),
+    (450, *LOW_REST))
 
 
 def turn(axis, degrees):
@@ -153,16 +173,49 @@ def key_poses(group, style):
     return [key_pose(group, STYLES[style][1], ms, idle_mats) for ms in KEY_MS]
 
 
+def kneel_pose(group):
+    quats, _ = group.animation_quats(KNEEL, 0)
+    return quats, t.pose(group.hierarchies[t.DUKE_HIERARCHY], quats, root_position=(0, -KNEEL_HEIGHT, 0))
+
+
+def low_pelvis(group, pelvis_m, kneel):
+    """Where the pelvis goes so that the right hip joint, and with it the whole
+    kneeling leg, stays where it is (tp_kick_low.inc does the same)."""
+    hip = cw.Leg(group, SUPPORT).hip_offset
+    return kneel[0][1] + kneel[0][0] @ hip - pelvis_m @ hip
+
+
+def low_poses(group):
+    """The kneeling boot at the key times: pelvis and left leg."""
+    left, (_, kneel), out = cw.Leg(group, KICKING), kneel_pose(group), []
+    for ms in KEY_MS:
+        v = control(LOW, ms)
+        n = min(1.0, max(0.0, v[10]))
+        pelvis_m = turn((1, 0, 0), v[1]) @ turn((0, 1, 0), v[0]) @ kneel[0][0]
+        pelvis_t = low_pelvis(group, pelvis_m, kneel)
+        target = (1 - n) * (v[2:5] + pelvis_t) + n * kneel[KICKING[2]][1]
+        pole = (1 - n) * v[5:8] / np.linalg.norm(v[5:8]) + n * np.array([-.15, -.4, 1])
+        hip, knee, _, _ = left.solve(pelvis_m, pelvis_t, target, np.eye(3), pole / np.linalg.norm(pole))
+        shin_m = pelvis_m @ hip @ knee
+        ankle = shin_m.T @ part_way(shin_m @ turn((1, 0, 0), v[8]), kneel[KICKING[2]][0], n)
+        out.append({j: fit13(cw.game_q(m)) for j, m in {0: pelvis_m, 1: hip, 2: knee, 3: ankle}.items()})
+    return out
+
+
 def frames(group, style):
     """Host extra-clip frames (ttk_crouch_walk.host_frames format, leading copy)."""
     fr = [dict(events=0, ticks=cw.HOST_TICKS, commands=[dict(joint=j, q=q[j], flags=0) for j in sorted(q)])
-          for q in key_poses(group, style)]
+          for q in (low_poses(group) if style == 'low' else key_poses(group, style))]
     return cw.host_frames(fr)
 
 
 def pack_entries(group):
     return [dict(group=0xffff, clip=clip, source_sha256='00' * 32, frames=frames(group, style))
             for style, (clip, _) in STYLES.items()]
+
+
+def low_entries(group):
+    return [dict(group=0xffff, clip=LOW_CLIP, source_sha256='00' * 32, frames=frames(group, 'low'))]
 
 
 def render_sheets(group, out):
@@ -201,7 +254,7 @@ def main():
     if a.render:
         render_sheets(group, a.render)
         return
-    for e in pack_entries(group):
+    for e in pack_entries(group) + low_entries(group):
         for f in e['frames']:
             for c in f['commands']:
                 t.encode_command(c)

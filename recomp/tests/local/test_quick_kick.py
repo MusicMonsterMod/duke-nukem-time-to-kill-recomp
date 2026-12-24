@@ -25,6 +25,10 @@ class RuntimeContract(unittest.TestCase):
             self.assertIn(f'tp_kick_{style}={clip},', text)
             self.assertEqual((table[0][0], table[-1][0]), (qk.KEY_MS[0], qk.KEY_MS[-1]))
 
+    def test_the_crouched_clip_matches_the_runtime(self):
+        self.assertIn(f'tp_kick_kneel={qk.LOW_CLIP},', (ROOT / 'src/ttk/tp_kick.inc').read_text())
+        self.assertEqual((qk.LOW[0][0], qk.LOW[-1][0]), (qk.KEY_MS[0], qk.KEY_MS[-1]))
+
     def test_a_jump_kick_leaves_only_the_support_leg_on_the_jump(self):
         # Joints 1-3 are the kicking left leg, 5-7 the right. Until D12E3 the rule
         # was still the right-leg kick's and hid the kick in a jump.
@@ -88,9 +92,29 @@ class Poses(unittest.TestCase):
             ankle = poses[STRIKE][ANKLE][1] - poses[STRIKE][0][1]
             self.assertLess(np.linalg.norm(ankle - np.array([-10, -60, 460.0])), 40, style)
 
+    def test_the_crouched_kick_stays_low_and_off_the_chest(self):
+        # D12G, clip 53: the right leg is the kneel's own, its hip joint held in place.
+        quats, kneel = qk.kneel_pose(self.group)
+        joints = self.hierarchy['joints']
+        verts = lambda j, m: np.array(self.group.model(joints[j]['model'])['vertices'], float) @ m[j][0].T + m[j][1]
+        for ms, q in zip(qk.KEY_MS, qk.low_poses(self.group)):
+            pelvis = t.quat_matrix(q[0])
+            q = {**quats, **q, 5: cw.game_q(pelvis.T @ kneel[0][0] @ t.quat_matrix(quats[5]))}
+            mats = t.pose(self.hierarchy, q, root_position=tuple(qk.low_pelvis(self.group, pelvis, kneel)))
+            for j in (14, 15, 16, 17):
+                self.assertLess(np.linalg.norm(mats[j][1] - kneel[j][1]), 2, (ms, j))
+            self.assertLess(-min(verts(j, mats)[:, 1].min() for j in range(len(joints))), 0x2c0, ms)
+            self.assertLess(max(verts(j, mats)[:, 1].max() for j in (12, 13)), 4, ms)
+            shin = np.linspace(mats[KNEE][1], mats[ANKLE][1], 9)
+            gap = np.linalg.norm(verts(1, mats)[:, None] - shin[None], axis=2).min()
+            self.assertGreater(gap, 40, ms)
+            if ms == 150:
+                self.assertLess((mats[ANKLE][0] @ self.idle[ANKLE][0].T @ np.array([0, 0, 1.0]))[1], -0.85)
+                self.assertGreater(mats[ANKLE][1][2], 450)
+
     def test_pack_entries(self):
-        entries = qk.pack_entries(self.group)
-        self.assertEqual([e['clip'] for e in entries], [51, 52])
+        entries = qk.pack_entries(self.group) + qk.low_entries(self.group)
+        self.assertEqual([e['clip'] for e in entries], [51, 52, 53])
         for e in entries:
             self.assertEqual(len(e['frames']), len(qk.KEY_MS) + 1)
 

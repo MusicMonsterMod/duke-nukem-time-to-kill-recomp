@@ -1,3 +1,10 @@
+## 2026-12-24 - D12G crouched kick in third person (Done, user-accepted)
+
+[D12G](../jobs/first-person.md#d12g---third-person-crouched-kick): third person
+refused the kick while crouched. The user chose the kneeling boot from four options and it is
+built (`tp_kick_low.inc`, [note 686](686-d12g-crouched-kick-options.md)): kneeling, crouch walking
+and running low, at full pace. Checked offscreen. User accepted.
+
 ## 2026-12-23 - D10J, D19Z13: third person no longer sees through walls; save previews (Done, user-accepted)
 
 [D10J](../jobs/controls.md#d10j---third-person-camera-sees-through-walls): three causes found

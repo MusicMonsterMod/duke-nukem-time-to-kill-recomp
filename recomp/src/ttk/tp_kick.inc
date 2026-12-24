@@ -30,8 +30,9 @@
 // - Movement: a kick never slows Duke (D12F, as in first person). Running, the
 //   right leg hops under the kick (tp_kick_hop.inc). Standing or walking, he
 //   takes a 35 unit step forward on the snap through the standing hull probe.
+// - Crouched (D12G): the kneeling boot, clip 53 (tp_kick_low.inc); no step.
 // First person keeps D12A (kick.inc); Vanilla never gets here.
-static constexpr unsigned tp_kick_angled=51,tp_kick_boot=52,tp_kick_keys=16;
+static constexpr unsigned tp_kick_angled=51,tp_kick_boot=52,tp_kick_kneel=53,tp_kick_keys=16;   // kneel: D12G, crouched
 static constexpr unsigned tp_kick_boot_in=9;   // after an angled boot, 1 in 9 is a big boot: 1 kick in 10 overall, never two in a row
 static constexpr double tp_kick_key_ms[tp_kick_keys]={0,40,67,92,110,125,138,150,200,283,317,350,375,400,425,450};   // ttk_quick_kick.py KEY_MS
 static constexpr double tp_kick_total=450,tp_kick_regain=350,tp_kick_ramp_in=50,tp_kick_snap=125,tp_chest_follow=0.35;
@@ -49,6 +50,9 @@ static bool tp_kick_key(unsigned clip,unsigned key,std::array<std::array<int32_t
     return crouch_frame_quats(first+1+key,q,mask);
 }
 #include "tp_kick_hop.inc"
+#include "tp_kick_low.inc"
+static constexpr double tp_kick_height_low=45;   // the boot over the crouched hips
+static double tp_kick_rise() {return hop_crouched?tp_kick_height_low:tp_kick_height;}
 static double tp_cancel_height;   // the hop's drop when a kick is cut short
 static double tp_hop_shown;   // the hop's weight in the pose shown last
 static bool tp_active,tp_queued,tp_sounded,tp_stepped,tp_impacted,tp_paused,tp_from_valid,tp_shown;
@@ -84,6 +88,11 @@ static bool tp_kick_ready() {
     uint32_t first,count;
     for(unsigned clip:{tp_kick_angled,tp_kick_boot})
         if(!ttk::anim_extra_clip(clip,first,count) || count!=tp_kick_keys+1) return false;
+    if(tp_kick_low()) {
+        tp_refuse_reason=6;   // an older clip pack
+        if(!ttk::anim_extra_clip(tp_kick_kneel,first,count) || count!=tp_kick_keys+1) return false;
+        tp_refuse_reason=0;return true;
+    }
     tp_refuse_reason=0;
     if(tp_kick_air()) return true;
     tp_refuse_reason=4;
@@ -127,7 +136,9 @@ static unsigned tp_kick_pick() {
     return tp_clip!=tp_kick_boot && (uint64_t(tp_random*0x9e3779b1u)*tp_kick_boot_in>>32)==0 ? tp_kick_boot : tp_kick_angled;
 }
 static void tp_kick_start() {
-    tp_clip=tp_kick_pick();
+    tp_clip=tp_kick_low() ? tp_kick_kneel : tp_kick_pick();
+    hop_crouched=tp_clip==tp_kick_kneel;
+    if(hop_crouched) ++tp_low_kicks;
     if(tp_clip==tp_kick_boot) ++tp_boots;
     tp_from_valid=tp_shown;
     if(tp_shown) for(unsigned i=0;i<9;++i) tp_from[i]=tp_last[i];
@@ -146,6 +157,7 @@ static bool tp_kick_request(bool queue) {
 static void tp_kick_cancel() {
     if(!tp_active) return;
     tp_active=tp_queued=false;tp_cancel_ms=input_clock_ms();++tp_cancels;
+    tp_cancel_shift=hop.shift;
 }
 // orbit_constraint: the camera punch, a world offset of the orbit target.
 static void tp_kick_camera_offset(double* out) {
@@ -171,7 +183,13 @@ static void tp_kick_update(CPUState* cpu) {
     if(!tp_spark_point) tp_spark_point=psx_mod_alloc_guest_memory(16,16);
     const auto& f=input_snapshot(Context::Gameplay);
     if(tp_active && !tp_kick_ready()) {tp_kick_cancel();return;}
-    tp_air=tp_kick_air();
+    const bool low=tp_kick_low();
+    if(tp_active && low!=(tp_clip==tp_kick_kneel)) {   // landed in a crouch, or crouched off a ledge
+        const bool again=tp_queued || f.held[quick_kick];
+        tp_kick_cancel();
+        if(again) tp_kick_request(false);
+    }
+    tp_air=!low && tp_kick_air();
     if(tp_active) {
         const double t=tp_kick_elapsed();
         const bool again=tp_queued || f.held[quick_kick] || (f.held[fire] && boot_selected());
@@ -188,7 +206,8 @@ static void tp_kick_update(CPUState* cpu) {
         tp_sounded=true;
         if(kick_call(cpu,kick_sound_routine,{kick_sound,player+4,0x800,0,0,0})) ++tp_sounds;
     }
-    if(t>=tp_kick_snap && hop.running) tp_stepped=true;   // the run carries him
+    if(t>=tp_kick_snap && hop.running) tp_stepped=true;
+    if(hop_crouched) tp_stepped=true;   // the run carries him
     if(!tp_stepped && t>=tp_kick_snap && !tp_air) {
         // The original 115 steps into its kick: a short step through the
         // standing hull (walls, objects, edges, steps); refused, Duke stays.
@@ -213,7 +232,7 @@ static void tp_kick_update(CPUState* cpu) {
     }
     const double right[3]={forward[2],0,-forward[0]};
     for(int i=0;i<3;++i) point[i]=hip[i]+forward[i]*tp_kick_reach+right[i]*side;
-    point[1]-=tp_kick_height;
+    point[1]-=tp_kick_rise();
     for(int i=0;i<3;++i) end[i]=hip[i]+view[i]*kick_trace_length;
     int kind=0;
     if(view_segment_query(cpu,hip,end,hit,kind) && kind &&
@@ -243,7 +262,7 @@ static void tp_kick_update(CPUState* cpu) {
     if(!struck) {
         double from[3],to[3];
         for(int i=0;i<3;++i) {from[i]=hip[i];to[i]=hip[i]+forward[i]*impact_reach;}
-        from[1]=to[1]=hip[1]-tp_kick_height;
+        from[1]=to[1]=hip[1]-tp_kick_rise();
         int k=0;
         if(view_segment_query(cpu,from,to,hit,k) && k==1) for(int i=0;i<3;++i) spark[i]=hit[i]-forward[i]*8;
     }
@@ -279,6 +298,7 @@ static bool tp_kick_clip_pose(double c,CrouchQuat (&out)[9]) {
     const unsigned clip=tp_clip;
     if(!tp_kick_key(clip,k,a,ma) || !tp_kick_key(clip,k+1,b,mb)) return false;
     for(unsigned j:tp_kick_written) {
+        if(clip==tp_kick_kneel && j>=5) {out[j]={0,0,0,1};continue;}   // the right leg is tp_low_support's
         if(!(ma>>j&1) || !(mb>>j&1)) return false;
         out[j]=crouch_slerp(crouch_qnorm({double(a[j][0]),double(a[j][1]),double(a[j][2]),double(a[j][3])}),
                             crouch_qnorm({double(b[j][0]),double(b[j][1]),double(b[j][2]),double(b[j][3])}),u);
@@ -288,8 +308,10 @@ static bool tp_kick_clip_pose(double c,CrouchQuat (&out)[9]) {
 // 0x800411b8 (player update, last call before the model build).
 static void tp_kick_pose(CPUState* cpu) {
     if(cpu->gpr[4]!=player || cpu->gpr[31]!=0x80042634) return;
-    hop_travel(psx_mod_read_byte(player+0x22c)==0 && !tp_kick_air());
-    hop.height=0;
+    if(!tp_active) hop_crouched=tp_kick_low();
+    hop_travel(hop_crouched || (psx_mod_read_byte(player+0x22c)==0 && !tp_kick_air()));
+    hop.height=0;hop.shift={};
+    tp_low_chest_step(tp_active && hop_crouched && (tp_kick_elapsed()<320 || tp_queued || input_snapshot(Context::Gameplay).held[quick_kick]));
     const uint32_t desc=duke_model();
     const double now=input_clock_ms();
     const bool fading=!tp_active && tp_cancel_ms>=0 && now-tp_cancel_ms<tp_kick_cancel_fade && tp_shown;
@@ -309,13 +331,19 @@ static void tp_kick_pose(CPUState* cpu) {
         const double u=1-(now-tp_cancel_ms)/tp_kick_cancel_fade;
         w=u*u*(3-2*u);
         hop.height=tp_cancel_height*w;
+        for(int i=0;i<3;++i)hop.shift[i]=tp_cancel_shift[i]*w;
     }
     const uint32_t pelvis_r=crouch_joint_record(desc,0),chest_r=crouch_joint_record(desc,9);
     if(!pelvis_r || !chest_r) {tp_shown=false;return;}
     const CrouchQuat pelvis_live=crouch_record_q(pelvis_r),chest_live=crouch_record_q(chest_r);
+    const bool low=tp_active && hop_crouched;
+    CrouchQuat support[3];
+    if(low) for(unsigned i=0;i<3;++i) support[i]=crouch_record_q(crouch_joint_record(desc,5+i));
     for(unsigned j:tp_kick_written) {
         const uint32_t r=crouch_joint_record(desc,j);
         if(!r) continue;
+        if(low && j==5) tp_low_support(desc,pelvis_live,tp_last[0],support);
+        if(low && j>=5) {crouch_record_write(r,tp_last[j]=support[j-5]);continue;}
         // The right leg (the left kicks) keeps the jump's pose in the air and the
         // run's own while Duke runs; the hop below goes on top of it.
         const double share=j<5 || !tp_active ? w : tp_air ? 0 : w*(1-hop.run);
@@ -337,15 +365,16 @@ static void tp_kick_pose(CPUState* cpu) {
     // The chest follows the hips' turn by tp_chest_follow only: kept is its
     // world rotation (world = local (x) parent, game order), followed its local.
     const CrouchQuat pelvis_now=crouch_record_q(pelvis_r);
+    if(low) {tp_low_upper(desc,chest_live,pelvis_live,pelvis_now);tp_shown=true;++tp_pose_writes;return;}
     const CrouchQuat kept=crouch_qnorm(crouch_qmul(crouch_qmul(chest_live,pelvis_live),crouch_qinv(pelvis_now)));
     crouch_record_write(chest_r,crouch_slerp(kept,chest_live,tp_chest_follow));
     tp_shown=true;++tp_pose_writes;
 }
 static const char* tp_kick_debug_json() {
     static char buffer[1500];
-    std::snprintf(buffer,sizeof buffer,"{\"quick\":%s,\"ready\":%s,\"active\":%s,\"air\":%u,\"ms\":%.0f,\"kicks\":%llu,\"clip\":%u,\"boots\":%llu,\"chains\":%llu,\"converts\":%llu,\"fire_starts\":%llu,\"suppressed\":%llu,\"cancels\":%llu,\"hit_calls\":%llu,\"hits\":%llu,\"walls\":%llu,\"surface_points\":%llu,\"sounds\":%llu,\"sparks\":%llu,\"steps\":%llu,\"step_blocks\":%llu,\"hop\":{\"running\":%s,\"run\":%.2f,\"weight\":%.2f,\"planted\":%s,\"height\":%.1f,\"roll\":%.2f,\"slip\":%.2f,\"drift\":%.1f,\"drift_checks\":%llu,\"plants\":%llu,\"lifts\":%llu,\"lets_go\":%llu},\"pose_writes\":%llu,\"paused\":%s,\"requests\":%llu,\"refusals\":%llu,\"reason\":%u}",
+    std::snprintf(buffer,sizeof buffer,"{\"quick\":%s,\"ready\":%s,\"active\":%s,\"air\":%u,\"ms\":%.0f,\"kicks\":%llu,\"clip\":%u,\"boots\":%llu,\"low\":%llu,\"chains\":%llu,\"converts\":%llu,\"fire_starts\":%llu,\"suppressed\":%llu,\"cancels\":%llu,\"hit_calls\":%llu,\"hits\":%llu,\"walls\":%llu,\"surface_points\":%llu,\"sounds\":%llu,\"sparks\":%llu,\"steps\":%llu,\"step_blocks\":%llu,\"hop\":{\"running\":%s,\"run\":%.2f,\"weight\":%.2f,\"planted\":%s,\"height\":%.1f,\"roll\":%.2f,\"slip\":%.2f,\"drift\":%.1f,\"drift_checks\":%llu,\"plants\":%llu,\"lifts\":%llu,\"lets_go\":%llu},\"pose_writes\":%llu,\"paused\":%s,\"requests\":%llu,\"refusals\":%llu,\"reason\":%u}",
         tp_kick_quick()?"true":"false",tp_kick_ready()?"true":"false",tp_active?"true":"false",tp_air?1u:0u,tp_active?tp_kick_elapsed():0.0,
-        (unsigned long long)tp_kicks,tp_clip,(unsigned long long)tp_boots,(unsigned long long)tp_chains,(unsigned long long)tp_converts,(unsigned long long)tp_fire_starts,(unsigned long long)tp_suppressed,
+        (unsigned long long)tp_kicks,tp_clip,(unsigned long long)tp_boots,(unsigned long long)tp_low_kicks,(unsigned long long)tp_chains,(unsigned long long)tp_converts,(unsigned long long)tp_fire_starts,(unsigned long long)tp_suppressed,
         (unsigned long long)tp_cancels,(unsigned long long)tp_hit_calls,(unsigned long long)tp_hits,(unsigned long long)tp_walls,(unsigned long long)tp_surface_points,
         (unsigned long long)tp_sounds,(unsigned long long)tp_sparks,(unsigned long long)tp_steps,(unsigned long long)tp_step_blocks,
         hop.running?"true":"false",hop.run,tp_active?tp_hop_shown:0.0,hop.planted?"true":"false",hop.height,hop.roll,hop.slip,hop_drift,(unsigned long long)hop_drift_checks,(unsigned long long)hop_plants,(unsigned long long)hop_lifts,(unsigned long long)hop_lets_go,

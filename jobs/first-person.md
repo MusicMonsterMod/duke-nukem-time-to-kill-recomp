@@ -597,7 +597,8 @@ upside down, as the kick's was before D12E3.
 
 ### D12G - Third-person crouched kick
 
-**Status: Todo. Dependencies: D12E3, D12F. Related: D12A, D08K (crouch).**
+**Status: Done (user-accepted 2026-12-24; [note 686](../documentation/686-d12g-crouched-kick-options.md)).
+Dependencies: D12E3, D12F. Related: D12A, D08K (crouch).**
 Kick while crouched in third person, much as first person already does. An artifact with
 animation options comes first; nothing goes into the game before the user approves one.
 
@@ -607,6 +608,17 @@ animation options comes first; nothing goes into the game before the user approv
   the kick, also under a low ceiling and while crouch-walking; hits, reach and sound match
   the first-person crouched kick; standing, running and jump kicks, first person and
   Vanilla unchanged.
+- 2026-12-23: measured live: third person refuses every kick while kneeling or crouch
+  walking; first person kicks normally at full crouch-walk speed. Four options solved on
+  Duke's skeleton (kneeling boot, low angled boot, rising boot, floor sweep), kneeling,
+  crouch walking and running low, all under the crouch hull. Recommended: the kneeling
+  boot. Not run in the game; no game code changed.
+- 2026-12-23, built: the user chose the kneeling boot. Clip 53 and `tp_kick_low.inc`;
+  the right leg stays still when kneeling and plants its boot under each strike when moving.
+  Offscreen: full crouch pace with the kick held (630 walking, 2949 running), planted toe
+  within 4.5 units, first contact as in first person. CROUCH MODERN only. Not
+  covered by the tests: slopes and steps, a real low ceiling.
+- 2026-12-24: user accepted.
 
 ### D14 — Widescreen, FOV and visibility
 

@@ -728,6 +728,9 @@ def write_host_pack(group, path):
     # written by prayer_kneel.inc while the bench's use runs.
     import ttk_prayer_kneel
     entries += ttk_prayer_kneel.pack_entries(group)
+    # D12G: the crouched kick (ttk_quick_kick.py), last so that no earlier
+    # clip's frame numbers move; written by tp_kick.inc.
+    entries += ttk_quick_kick.low_entries(group)
     # Padding after the last clip: the original stepper (0x80059db0) loops a
     # channel within the animation's own clip, so if it ever advanced a
     # host-driven channel it would walk on past the extra clips; with a weapon

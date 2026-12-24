@@ -21,6 +21,11 @@ static constexpr double hop_ankle=38,hop_hips=498,hop_bob=26,hop_arc=235;   // h
 static constexpr double hop_reach=0.985,hop_roll=1.05,hop_fade=80,hop_in=110;
 static constexpr double hop_speed=5000;                            // a run, in the units of modern_run_pace
 static constexpr double hop_facing=0.6;                            // cosine: travel within about 53 degrees of the heading
+// D12G: the same boot under a crouched kick (tp_kick_low.inc), in any direction
+// at the crouch's own pace: a short, low step whose length follows the speed.
+static constexpr double hop_low_speed=300,hop_low_land=100,hop_low_side=56,hop_low_ahead_ms=90,hop_low_ahead_most=235;
+static constexpr double hop_low_lift=325,hop_low_lift_run=295,hop_low_arc=45,hop_low_arc_run=75;
+static bool hop_crouched;                 // this update: the kick is the crouched one
 static struct {
     bool valid,running,facing,planted,lifted,landed;
     double run,face,from,period,height;   // weights 0..1; height added to the drawn pelvis (positive is down)
@@ -28,6 +33,8 @@ static struct {
     double lift_ms,lift_roll,roll;
     HopM boot;                            // the planted boot's heading
     bool settled;                         // the planted boot was shown at full weight
+    double pace;                          // units a millisecond
+    HopV shift;                           // the crouched kick's hip pivot, world, added with height
     double slip;                          // the solved toe from its floor point (0 while the leg reaches)
 } hop;
 static double hop_drift;                  // debug: the farthest a planted toe was drawn from its floor point
@@ -95,11 +102,12 @@ static void hop_travel(bool ground) {
     const HopV d{at[0]-hop.last[0],0,at[2]-hop.last[2]};
     const double step=hop_len(d);
     const unsigned dt=psx_mod_read_half(player+0xba);
-    hop.running=hop.valid && ground && gait_running && dt>0 && dt<=64 && step<600 && step*1024/dt>hop_speed;
+    hop.running=hop.valid && ground && (hop_crouched || gait_running) && dt>0 && dt<=64 && step<600 && step*1024/dt>(hop_crouched?hop_low_speed:hop_speed);
     if(hop.running) {
         hop.travel={d[0]/step,0,d[2]/step};
         const double a=(psx_mod_read_half(player+0x1c)&4095)*6.283185307179586/4096;
-        hop.facing=hop.travel[0]*std::sin(a)+hop.travel[2]*std::cos(a)>hop_facing;
+        hop.facing=hop_crouched || hop.travel[0]*std::sin(a)+hop.travel[2]*std::cos(a)>hop_facing;
+        hop.pace=step/(dt*(1000.0/600));
     }
     hop.last=at;hop.valid=true;
     // 10 units a field, 60 fields a second (note 80).
@@ -115,6 +123,7 @@ static void hop_start(double shown,double lasted) {
     hop.period=lasted>=hop_period && lasted<=hop_period+100?lasted:hop_period;
     if(shown<=0) hop.planted=hop.lifted=false;
 }
+static CrouchQuat hop_live_pelvis{0,0,0,1},hop_live_leg[2]{{0,0,0,1},{0,0,0,1}};   // the crouch walk's own right leg
 static double hop_floor(double x,double z,double here) {
     float y=0;
     return lamp_bake_floor_height(float(x),float(here-200),float(z),&y,nullptr,true) && std::abs(y-here)<=160 ? double(y) : here;
@@ -122,7 +131,12 @@ static double hop_floor(double x,double z,double here) {
 // The right leg at kick time e; pelvis: its local rotation this update; live:
 // the leg as it stands. Returns the hop's weight and sets hop.height.
 static double hop_pose(uint32_t desc,double e,double now,double fade,const CrouchQuat& pelvis,CrouchQuat (&leg)[3]) {
-    const double w=std::max(hop.from,hop_ease(e/hop_in))*hop.face*fade;
+    const bool low=hop_crouched;
+    const double land_ms=low?hop_low_land:hop_land;
+    const double step_ahead=low?std::min(hop.pace*hop_low_ahead_ms,hop_low_ahead_most):hop_ahead;
+    const double lift_ms=hop.pace>2?hop_low_lift_run:hop_low_lift;
+    const double step_behind=low?std::max(20.0,hop.pace*(lift_ms-land_ms)-step_ahead):hop_behind;
+    const double w=(low?1.0:std::max(hop.from,hop_ease(e/hop_in)))*hop.face*fade;
     hop.height=0;
     if(w<=0) {hop.planted=hop.lifted=false;return 0;}
     uint32_t r[4];HopLeg l;
@@ -140,10 +154,16 @@ static double hop_pose(uint32_t desc,double e,double now,double fade,const Crouc
     const double a=(psx_mod_read_half(player+0x1c)&4095)*6.283185307179586/4096;
     const HopM turn={{{std::cos(a),0,std::sin(a)},{0,1,0},{-std::sin(a),0,std::cos(a)}}};
     const HopV ahead=hop.travel,right{hop.travel[2],0,-hop.travel[0]};
+    // Crouched, Duke faces the view whichever way he goes: his knee and the
+    // boot's place beside him follow the heading, the step the travel.
+    const HopV knee=low?HopV{std::sin(a),0,std::cos(a)}:ahead,beside=low?HopV{std::cos(a),0,-std::sin(a)}:right;
+    const double side_by=low?hop_low_side:hop_side;
+    const double land_along=step_ahead+hop_dot(beside,ahead)*side_by,land_side=hop_dot(beside,right)*side_by;
     const double floor=(int32_t)psx_mod_read_word(player+0x1c8);
     HopV at=hop.last;
+    if(low) for(int i=0;i<3;++i)at[i]+=hop.shift[i];
     const double live=floor-at[1];
-    if(live>400 && live<640) {
+    if(!low && live>400 && live<640) {
         hop.height=w*(live-(hop_hips-hop_bob*std::cos(6.283185307179586*(e-hop_low)/hop.period)));
         at[1]+=hop.height;
     }
@@ -152,9 +172,9 @@ static double hop_pose(uint32_t desc,double e,double now,double fade,const Crouc
     const double most=hop_leg_length(l);
     auto boot=[&](double roll,const HopM& heading){return hop_mm(heading,hop_mm(hop_pitch(roll),flat));};
     auto ankle_on_toe=[&](double roll){return hop_add(hop.toe,hop_mv(boot(roll,hop.boot),l.toe),-1);};
-    if(!hop.planted && !hop.landed && e>=hop_land && e<hop_period-hop_land/2) {
+    if(!hop.planted && !hop.landed && e>=land_ms && e<hop_period-hop_land/2) {
         // As far ahead as the step goes, or as the leg reaches from this height.
-        HopV p=hop_add(hop_add(at,right,hop_side),ahead,hop_ahead);
+        HopV p=hop_add(hop_add(at,right,land_side),ahead,land_along);
         p[1]=hop_floor(p[0],p[2],floor)-hop_ankle;
         const HopV from=hop_add(p,hip,-1);
         const double out=hop_dot(from,ahead),rest=hop_dot(from,from)-out*out,reach=std::sqrt(std::max(0.0,most*most-rest))-4;
@@ -165,13 +185,13 @@ static double hop_pose(uint32_t desc,double e,double now,double fade,const Crouc
     HopV ankle{};double roll=0;
     if(hop.planted) {
         // Rolls up on its toe late in the step, sooner if the leg runs out.
-        const double u=(hop_ahead-hop_dot(hop_add(ankle_on_toe(0),at,-1),ahead))/(hop_ahead+hop_behind);
+        const double u=(land_along-hop_dot(hop_add(ankle_on_toe(0),at,-1),ahead))/(step_ahead+step_behind);
         roll=0.55*std::clamp((u-0.6)/0.4,0.0,1.0);
         while(roll<=hop_roll && hop_len(hop_add(ankle_on_toe(roll),hip,-1))>most) roll+=0.05;
-        if(u>1.1 || roll>hop_roll) {
+        if(roll>hop_roll || (low?e>=lift_ms || e<land_ms:u>1.1)) {
             // Off the floor from where the boot was shown last.
             hop.planted=false;++hop_lifts;
-            if(u<0.9) ++hop_lets_go;
+            if(!low && u<0.9) ++hop_lets_go;
             const HopV off=hop_add(ankle_on_toe(std::min(roll,hop_roll)),at,-1);
             hop.lifted=true;hop.lift={hop_dot(off,ahead),hop_dot(off,right),floor-at[1]-off[1]-hop_ankle};
             hop.lift_ms=now;hop.lift_roll=std::min(roll,hop_roll);
@@ -182,17 +202,24 @@ static double hop_pose(uint32_t desc,double e,double now,double fade,const Crouc
         if(!hop.lifted) {   // the first kick: from behind, as after a step
             hop.lifted=true;hop.lift={-hop_behind,hop_side,55};hop.lift_roll=0.55;
             hop.lift_ms=kick+hop_land-(hop_period-hop_land);
+            if(low) {   // from where the crouch walk has it
+                HopM m=hop_mm(turn,hop_matrix(crouch_qnorm(hop_live_pelvis)));HopV p=hop_add(hop.last,hop_mv(m,l.hip));
+                m=hop_mm(m,hop_matrix(hop_live_leg[0]));p=hop_add(p,hop_mv(m,l.thigh));
+                m=hop_mm(m,hop_matrix(hop_live_leg[1]));p=hop_add(hop_add(p,hop_mv(m,l.shin)),at,-1);
+                hop.lift={hop_dot(p,ahead),hop_dot(p,right),std::max(0.0,floor-at[1]-p[1]-hop_ankle)};
+                hop.lift_ms=now;hop.lift_roll=0;
+            }
         }
-        const double land=kick+hop_land+(hop.landed?hop.period:0);
+        const double land=kick+land_ms+(hop.landed?hop.period:0);
         const double u=std::clamp((now-hop.lift_ms)/std::max(1.0,land-hop.lift_ms),0.0,1.0),s=hop_ease(u);
-        const double along=hop.lift[0]+(hop_ahead-hop.lift[0])*(0.8*s+0.2*u),side=hop.lift[1]+(hop_side-hop.lift[1])*s;
-        const double up=hop.lift[2]*(1-u)+hop_arc*std::sin(3.141592653589793*std::pow(u,0.75))*(1-0.35*u);
-        roll=hop.lift_roll+(-0.12-hop.lift_roll)*u+0.75*std::sin(3.141592653589793*u)*(1-u);
+        const double along=hop.lift[0]+(land_along-hop.lift[0])*(0.8*s+0.2*u),side=hop.lift[1]+(land_side-hop.lift[1])*s;
+        const double up=hop.lift[2]*(1-u)+(low?(hop.pace>2?hop_low_arc_run:hop_low_arc):hop_arc)*std::sin(3.141592653589793*std::pow(u,0.75))*(1-0.35*u);
+        roll=hop.lift_roll+(-0.12-hop.lift_roll)*u+(low?0.25:0.75)*std::sin(3.141592653589793*u)*(1-u);
         ankle=hop_add(hop_add(at,ahead,along),right,side);ankle[1]=floor-hop_ankle-up;
     }
     const HopM foot=boot(roll,hop.planted?hop.boot:turn);
     HopM local[3];
-    const HopV reached=hop_solve(l,body,hip,ankle,ahead,foot,local);
+    const HopV reached=hop_solve(l,body,hip,ankle,knee,foot,local);
     hop.roll=roll;hop.slip=hop.planted?hop_len(hop_add(reached,ankle,-1)):0;
     hop.settled=hop.planted && w>=1;
     for(int i=0;i<3;++i)leg[i]=hop_quat(local[i]);
@@ -201,6 +228,7 @@ static double hop_pose(uint32_t desc,double e,double now,double fade,const Crouc
 // 0x800b42ec entry: the pelvis composed under Duke's root (0x800987cc, or
 // 0x80097c04 while firing). The root's own offset is zero there.
 static void hop_root(CPUState* cpu) {
-    if(hop.height==0 || (cpu->gpr[31]!=0x800988c8u && cpu->gpr[31]!=0x80097d74u) || cpu->gpr[21]!=player || cpu->gpr[4]!=0x1f800000u) return;
-    psx_mod_write_word(0x1f800018u,(uint32_t)(int32_t)std::lround(hop.height));
+    if((hop.height==0 && hop.shift==HopV{}) || (cpu->gpr[31]!=0x800988c8u && cpu->gpr[31]!=0x80097d74u) || cpu->gpr[21]!=player || cpu->gpr[4]!=0x1f800000u) return;
+    for(unsigned i=0;i<3;++i) if(i==1 || hop.shift[i]!=0)
+        psx_mod_write_word(0x1f800014u+4*i,(uint32_t)(int32_t)std::lround(hop.shift[i]+(i==1?hop.height:0)));
 }

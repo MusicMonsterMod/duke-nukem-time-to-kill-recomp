@@ -453,7 +453,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D12E3](jobs/first-person.md#d12e3---third-person-kick-redesign) | Third-person kick redesign: angled boot, now and then a big boot; jump kicks show the kicking leg | Done (user-accepted 2026-12-23, note 680) | D12E1 |
 | [D12F](jobs/first-person.md#d12f---first-person-kick-speed-in-third-person) | First-person kick speed in third person: charge, shoot and kick without slowing down | Done (user-accepted 2026-12-23, note 684) | D12E3 |
 | [D12F1](jobs/first-person.md#d12f1---third-person-flying-kick-review) | Third-person flying kick review: is the boot the right way up in a jump, both kick styles | Done (user-accepted 2026-12-23; boot upright, nothing to fix) | D12F |
-| [D12G](jobs/first-person.md#d12g---third-person-crouched-kick) | Third-person kick while crouched, as first person has it; an artifact and an approved animation first | Todo | D12E3, D12F |
+| [D12G](jobs/first-person.md#d12g---third-person-crouched-kick) | Third-person kick while crouched, as first person has it; the kneeling boot | Done (user-accepted 2026-12-24, note 686) | D12E3, D12F |
 | [D11C](jobs/first-person.md#d11c---savestates-can-keep-dukes-first-person-head-hidden-slot-12) | Savestates can keep Duke's first-person head hidden (slot 12) | Done | D11 |
 | [D11D](jobs/first-person.md#d11d---first-person-eye-height-from-dukes-real-proportions-game-wide) | First-person eye height from Duke's real proportions, game-wide (LEVEL01 slot 8) | Done (user-accepted; closed 2026-10-30) | D11, D22A |
 | [D11E](jobs/first-person.md#d11e---first-person-while-swimming-game-wide) | First person while swimming (underwater eye view, game-wide) | Done (user-accepted 2026-10-24) | D08O, D11, D22B |

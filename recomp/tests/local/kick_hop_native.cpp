@@ -65,6 +65,7 @@ int main() {
             CrouchQuat q[3];
             const double w=hop_pose(desc,now-start,now,1,pelvis,q);
             assert(w>=0 && w<=1);
+            if(w<=0) continue;   // no leg written yet
             for(const auto& v:q)for(double x:v)assert(std::isfinite(x));
             const HopV body{hop.last[0],hop.last[1]+hop.height,hop.last[2]};
             const HopV toe=toe_of(pelvis,q,yaw,body);
@@ -89,6 +90,33 @@ int main() {
         hop.valid=true;hop.last[0]+=std::cos(yaw)*step;hop.last[2]-=std::sin(yaw)*step;hop_travel(true);
         assert(hop.running && !hop.facing);hop_start(0,0);
         CrouchQuat q[3];assert(hop_pose(desc,200,now,1,pelvis,q)==0 && hop.height==0);
+    }
+    // D12G: crouched, walking and running, ahead, sideways and backward.
+    hop_crouched=true;gait_running=false;
+    for(int fields:{2,3}) for(double units:{640.0,2960.0}) for(double way:{0.0,1.5708,3.1416,-0.785}) {
+        const double yaw=0.6,ms=fields*1000/60.0,step=units*ms/1000;
+        const CrouchQuat pelvis=crouch_qnorm({0.05,0.2,0.0,0.97});
+        half(player+0x1c,uint16_t(std::lround(yaw*4096/6.283185307179586)));half(player+0xba,uint16_t(fields*10));psx_mod_write_word(player+0x1c8,1000);
+        hop={};hop_reset();
+        double now=0,start=-1,worst=0,x=0,z=0;int planted=0,strikes=0;HopV last{};bool was=false;
+        for(int n=0;n<90;++n,now+=ms) {
+            x+=step*std::sin(yaw+way);z+=step*std::cos(yaw+way);
+            psx_mod_write_word(player+4,uint32_t(int32_t(std::lround(5000+x))));psx_mod_write_word(player+8,1000-(units>2000?365:321));
+            psx_mod_write_word(player+12,uint32_t(int32_t(std::lround(7000+z))));
+            hop_travel(true);
+            if(n<4) continue;
+            assert(hop.running && hop.facing);
+            if(start<0 || now-start>=350) {hop_start(start<0?0:1,now-start);start=now;}
+            CrouchQuat q[3];hop.shift={6,-2,4};
+            assert(hop_pose(desc,now-start,now,1,pelvis,q)==1 && hop.height==0);
+            const HopV toe=toe_of(pelvis,q,yaw,hop_add(hop.last,hop.shift));
+            if(now-start>=133 && now-start<=333) {++strikes;planted+=hop.planted;}
+            if(hop.planted) {assert(hop.slip<1);if(was) worst=std::max(worst,hop_len(hop_add(toe,last,-1)));}
+            assert(toe[1]<=1000+12);
+            was=hop.planted;last=toe;
+        }
+        if(worst>=1 || planted*10<strikes*6) std::printf("low %d %.0f way %.2f slide %.2f planted %d/%d\n",fields,units,way,worst,planted,strikes);
+        assert(worst<1.5 && planted*10>=strikes*6);
     }
     std::puts("kick hop ok");
 }

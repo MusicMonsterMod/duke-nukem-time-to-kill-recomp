@@ -12,7 +12,10 @@
 
 namespace {
 struct Slot {std::atomic<const char*> name{nullptr},value{nullptr};};
-Slot slots[32];
+// D08AH7: every OPTIONS row that changes live can take a slot (69 on
+// 2026-12-24); a full table drops the change.
+constexpr int slot_count=128;
+Slot slots[slot_count];
 }
 
 // D23AK (developer PSX_RW_LEAN=1): what a name resolves to (its slot, or the
@@ -25,7 +28,7 @@ namespace {
 std::atomic<unsigned> slot_gen{1};
 const char* live_env_full(const char* name,int& slot) {
     slot=-1;
-    for(int i=0;i<32;++i) {
+    for(int i=0;i<slot_count;++i) {
         const char* n=slots[i].name.load(std::memory_order_acquire);
         if(!n) break;
         if(!std::strcmp(n,name)) {slot=i;return slots[i].value.load(std::memory_order_acquire);}

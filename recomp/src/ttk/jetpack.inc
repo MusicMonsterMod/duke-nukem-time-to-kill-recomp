@@ -137,6 +137,37 @@ static void jet_eduke_pose(unsigned animation,unsigned mode) {
     jet_flight_live=false;jet_hold_valid=false;jet_root_bias=0;
     takeoff_valid=false;flight_valid=false;delayed_takeoff=false;fall_velocity_pending=false;
 }
+// D08AH2: the horizontal flight velocity survives the cut-out (J, empty tank)
+// and a relight in that fall; only the vertical speed starts over, as in
+// EDuke32. World scale: jet_fall_scale is this fall's integration step over
+// the global one (steroid_air_time changes it during the fall).
+static double jet_fall_scale=1.0;
+static Vec2 jet_carry_read() {
+    if(jet_flight_live)return {jet_vel[0],jet_vel[2]}; // +0x1f4 has the thrust taken off
+    const double k=psx_mod_read_byte(player+0x22c)==9 ? jet_fall_scale : 1.0;
+    return {k*(int32_t)psx_mod_read_word(player+0x1f4),k*(int32_t)psx_mod_read_word(player+0x1fc)};
+}
+static void jet_carry_write(Vec2 v) {
+    psx_mod_write_word(player+0x1f4,(uint32_t)(int32_t)std::lround(v.x));
+    psx_mod_write_word(player+0x1fc,(uint32_t)(int32_t)std::lround(v.z));
+}
+// A savestate made in this fall carries it: the player word +0x86c holds a
+// signature while it lasts. No original code addresses that word and it reads
+// 0 in every level, so an ordinary fall never has it.
+static constexpr uint32_t jet_fall_word=player+0x86c,jet_fall_mark=0x4c41464a; // "JFAL"
+static bool jet_fall_marked() {return psx_mod_read_word(jet_fall_word)==jet_fall_mark;}
+static void jet_fall_sign(bool on) {psx_mod_write_word(jet_fall_word,on?jet_fall_mark:0u);}
+// Player update: the first one after a load takes such a fall up again; the
+// signature goes with the fall.
+static void jet_fall_loaded(unsigned animation,unsigned mode) {
+    static uint32_t loads=psx_mod_savestate_loads();
+    const bool loaded=loads!=psx_mod_savestate_loads();loads=psx_mod_savestate_loads();
+    if(!input_modernized() || jet_fall_grace || !jet_fall_marked())return;
+    if(loaded && (animation==108 || animation==107) && mode==9 && jet_fall_steer()) {
+        jet_fall_grace=true;jet_fall_scale=steroid_air_scale();
+        if(jet_trace())std::fprintf(stderr,"ttk-jfall adopted\n");
+    } else jet_fall_sign(false);
+}
 static bool jet_eduke_off(CPUState* cpu,bool fall=true) {
     // Original close stops the flight loop sound and clears its flags.
     if(!original_call(cpu,0x8003ff6c,1))return false;
@@ -149,9 +180,11 @@ static bool jet_eduke_off(CPUState* cpu,bool fall=true) {
     const bool submerged=fall && water_present() &&
         (int32_t)psx_mod_read_word(player+8)>water_surface_y();
     if(fall) {
+        const Vec2 carry=jet_fall_steer() ? jet_carry_read() : Vec2{0,0};
         psx_mod_write_word(player+0x224,psx_mod_read_word(player+0x224)&~0x8e000000u);
         if(submerged) {jet_eduke_pose(127,5);psx_mod_write_half(player+0x23e,0xffff);}
-        else jet_eduke_pose(108,9);
+        else {jet_eduke_pose(108,9);jet_carry_write(carry);}
+        jet_fall_scale=1.0;
     }
     jet_fall_grace=fall && !submerged;jet_was_flying=false;
     jet_epoch=input_snapshot(Context::Gameplay).epoch;
@@ -237,7 +270,15 @@ static bool jet_instant_toggle(CPUState* cpu) {
     if(!original_call(cpu,0x8004001c,0))return false;
     psx_mod_write_word(player,psx_mod_read_word(player)&~0x20u);
     psx_mod_write_word(player+0x224,psx_mod_read_word(player+0x224)&~0x88000041u);
+    // D08AH2: a relight in the pack's fall, or a launch from any other jump or
+    // fall, keeps the horizontal speed (a steroid jump's step is longer).
+    Vec2 carry{0,0};
+    if(mode==9 && jet_fall_steer()) {
+        if(!jet_fall_steered())jet_fall_scale=steroid_air_scale();
+        carry=jet_carry_read();
+    }
     jet_eduke_pose(163,10); // authenticated native entry's lower-body setup
+    jet_carry_write(carry);
     input_jetpack_started(mode==0);
     if(kneeling) {
         const int32_t standing=(int32_t)psx_mod_read_word(player+0x1c8)-k_jet_stand_pelvis;
@@ -339,6 +380,7 @@ static void jetpack_update(CPUState* cpu) {
     jet_loop_own_voice(cpu,flying);
     const unsigned animation=psx_mod_read_half(player+0x60);
     const unsigned mode=psx_mod_read_byte(player+0x22c);
+    jet_fall_loaded(animation,mode);
     if(jet_was_flying && !flying) {
         // Cut-out in the air: original 108 fall (mode byte 10 on the cut-out
         // update, then 9). Landing (mode 0), any other state or a fresh
@@ -347,7 +389,9 @@ static void jetpack_update(CPUState* cpu) {
         // cut-out update can still show the flight anim.
         jet_fall_grace=(animation==108 || jetpack_anim(animation)) && (mode==9 || mode==10) && input_modernized();
         if(jet_fall_grace && jet_cutout_swim())jet_fall_grace=false;
-    } else if(jet_fall_grace && (animation!=108 || (mode!=9 && mode!=10) || !f.active || f.epoch!=jet_epoch)) {
+    } else if(jet_fall_grace && ((mode!=9 && mode!=10) || (jet_fall_steer() ? animation!=108 && animation!=107 :
+              animation!=108 || !f.active || f.epoch!=jet_epoch))) { // D08AH2: a steered fall resumes after a pause or a wall bounce (107)
+        if(jet_trace())std::fprintf(stderr,"ttk-jfall end anim=%u mode=%u active=%d epoch=%d\n",animation,mode,f.active,f.epoch==jet_epoch);
         jet_fall_grace=false;
     }
     jet_was_flying=flying;
@@ -494,6 +538,37 @@ static void jetpack_update(CPUState* cpu) {
         (int32_t)psx_mod_read_word(player+4),y,(int32_t)psx_mod_read_word(player+12),psx_mod_read_half(player+0x1c),
         (int32_t)psx_mod_read_word(player+0x10),(int32_t)psx_mod_read_word(player+0x1c8),
         jet_vel[0],jet_vel[1],jet_vel[2],want_x,want_y,want_z,(int16_t)psx_mod_read_half(player+0x35a),ascend,descend,jet_hold_valid,jet_hold_y);
+}
+// D08AH2: seconds to close 90 percent of the gap to the requested speed in the
+// fall, and clock ticks per second (0x800d21fc counts 10 per 30 Hz update).
+static constexpr double k_jet_fall_t90=0.37,k_jet_clock=300.0;
+// From the ballistic update (0x8003ebf4 from 0x80055934), before the wall
+// slide, the original gravity, swept collision and integration: WASD drives
+// the fall toward the flight's walk or run pace, no key slows it at the same
+// rate. Returns true when this fall is ours.
+static bool jet_fall_drive(CPUState* cpu,uint32_t ra,const InputFrame& f) {
+    if(cpu->gpr[4]!=player || ra!=0x80055934 || !jet_fall_steered() || !f.active || f.epoch!=jet_epoch ||
+       (psx_mod_read_word(player)&0x20002) || (psx_mod_read_word(player+0x224)&0x20000200) ||
+       psx_mod_read_word(camera+0xa4)!=player || psx_mod_read_word(player+0x7d4)!=camera || !identity())return false;
+    const double step=std::clamp<uint32_t>(psx_mod_read_word(0x800d21fc),1u,60u);
+    const double own=std::clamp<unsigned>(psx_mod_read_half(player+0xba),1u,120u);
+    Vec2 v=jet_carry_read();
+    if(!f.held[original_aim]) {
+        const Vec2 wish=movement(view_yaw(),f.move_x,std::clamp(f.move_y+f.arrow_y,-1.f,1.f));
+        v=air_drive(v,wish,jet_horizontal_pace(),k_jet_fall_t90,step/k_jet_clock,true);
+        // Under one unit per update: stop (the original's shift floors, so a
+        // residue would creep).
+        if(wish.x==0 && wish.z==0 && std::hypot(v.x,v.z)*step<1024.0)v={0,0};
+    }
+    jet_fall_scale=own/step;jet_fall_sign(true);
+    jet_carry_write({v.x/jet_fall_scale,v.z/jet_fall_scale});
+    // An E reach (109) from here is an owned flight and steers like a jump's.
+    flight_valid=true;flight_epoch=f.epoch;
+    flight_intent=Vec2{std::sin(view_yaw()),std::cos(view_yaw())};
+    manual_air_seed();
+    if(jet_trace())std::fprintf(stderr,"ttk-jfall step=%.0f own=%.0f v=%.0f/%d/%.0f xyz=%d,%d,%d\n",step,own,v.x,(int32_t)psx_mod_read_word(player+0x1f8),v.z,
+        (int32_t)psx_mod_read_word(player+4),(int32_t)psx_mod_read_word(player+8),(int32_t)psx_mod_read_word(player+12));
+    return true;
 }
 // D08Q8: resolve the integrated root before the native axis-separated apply.
 // The native sweep remains the collision oracle. Every trial restores actor

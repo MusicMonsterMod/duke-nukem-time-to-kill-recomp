@@ -231,6 +231,97 @@ WALL_BACKFLIPS = ('modern', 'original')
 # crouch plus a direction walks low (camera-relative, Duke facing the view);
 # original: crouch plus a direction rolls.
 CROUCH_MODES = ('modern', 'original')
+# D08AH (Modernized only, schema 94; note 690): fluid motion. The first value
+# is MODERN's. Vanilla always keeps the original motion (CLASSIC's values).
+# jetpack_fall: steer keeps the speed and steers after J, drop falls straight.
+JETPACK_FALLS = ('steer', 'drop')
+# air_push: strong moves Duke where the player pushes during a standing jump.
+AIR_PUSHES = ('strong', 'original')
+# standing_jump: quick reaches the same height in about half the time.
+STANDING_JUMPS = ('original', 'quick')
+# high_ledges: auto takes the high jump when a ledge ahead needs it.
+HIGH_LEDGES_MODES = ('auto', 'original')
+# grab: auto catches a ladder or ledge Duke is pushed toward in the air; hold
+# needs the grab key.
+GRABS = ('hold', 'auto')
+# grab_reach: long catches from a little further back.
+GRAB_REACHES = ('long', 'original')
+# mantle: calm goes up and over in one smooth pull, quick twice as fast; flow takes off before the wall and
+# never stops; nopause climbs as the original and hands control back at once.
+MANTLES = ('calm', 'quick', 'flow', 'nopause', 'original')
+MOTION_MODES = {'jetpack_fall': JETPACK_FALLS, 'air_push': AIR_PUSHES, 'standing_jump': STANDING_JUMPS,
+                'high_ledges': HIGH_LEDGES_MODES, 'grab': GRABS, 'grab_reach': GRAB_REACHES, 'mantle': MANTLES}
+# D19Z14 (Modernized only, schema 94): PLAY STYLE. modern (default) and classic
+# set every row below; custom is the player's own mix, kept in
+# play_style_custom while another style is on. game_menu.cpp's style_rows is
+# the same table (test_play_style). To leave the original controls out of
+# classic, make its scheme 'modern' here and there.
+PLAY_STYLE_MODES = ('modern', 'classic', 'custom')
+PLAY_STYLES = {
+    'modern': {'scheme': 'modern', 'jump': 'manual', 'standing_jump': 'original', 'air_push': 'strong',
+               'high_ledges': 'auto', 'jump_walls': 'slide', 'wall_backflip': 'modern', 'grab': 'hold',
+               'grab_reach': 'long', 'mantle': 'calm', 'ladder_climbing': 'modern', 'jetpack': 'eduke32',
+               'jetpack_fall': 'steer', 'swimming': 'modern', 'breath_restore': 'instant', 'crouch': 'modern'},
+    'classic': {'scheme': 'legacy', 'jump': 'assisted', 'standing_jump': 'original', 'air_push': 'original',
+                'high_ledges': 'original', 'jump_walls': 'original', 'wall_backflip': 'original', 'grab': 'hold',
+                'grab_reach': 'original', 'mantle': 'original', 'ladder_climbing': 'classic', 'jetpack': 'classic',
+                'jetpack_fall': 'drop', 'swimming': 'original', 'breath_restore': 'classic', 'crouch': 'original'},
+}
+STYLE_KEYS = tuple(PLAY_STYLES['modern'])
+
+
+def style_rows(controls):
+    return {key: controls[key] for key in STYLE_KEYS}
+
+
+def match_play_style(controls):
+    """After a style's row changed: the style the rows now are, or custom, kept as the mix."""
+    rows = style_rows(controls)
+    for style, values in PLAY_STYLES.items():
+        if rows == values:
+            return {**controls, 'play_style': style}
+    return {**controls, 'play_style': 'custom', 'play_style_custom': rows}
+
+
+def settle_play_style(controls):
+    """match_play_style, only when the rows are no longer what the style says."""
+    named = PLAY_STYLES.get(controls['play_style'], controls['play_style_custom'])
+    return controls if style_rows(controls) == named else match_play_style(controls)
+
+
+# The aim rows are each control scheme's own (scheme_aim): kept as they were
+# when a scheme is left and restored when it comes back. These are the first
+# visit's (game_menu.cpp scheme_aim_defaults).
+SCHEME_AIM_DEFAULTS = {'modern': {'aim_assist': 'hitscan', 'red_dot': False, 'crosshair': True},
+                       'legacy': {'aim_assist': 'original-lock', 'red_dot': True, 'crosshair': False}}
+
+
+def change_scheme(controls, scheme):
+    """The controls with another CONTROL SCHEME, as the menu's row does it."""
+    if scheme == controls['scheme']:
+        return dict(controls)
+    kept = {**controls['scheme_aim'], controls['scheme']: {key: controls[key] for key in SCHEME_AIM_DEFAULTS['modern']}}
+    return {**controls, 'scheme': scheme, 'jump': 'assisted' if scheme == 'legacy' else 'manual',
+            **SCHEME_AIM_DEFAULTS[scheme], **kept.get(scheme, {}), 'scheme_aim': kept}
+
+
+def valid_scheme_aim(value):
+    return (isinstance(value, dict) and set(value) <= set(SCHEME_AIM_DEFAULTS) and
+            all(isinstance(rows, dict) and set(rows) == set(SCHEME_AIM_DEFAULTS['modern']) and
+                valid_enum(rows['aim_assist'], AIM_ASSISTS) and type(rows['red_dot']) is bool and type(rows['crosshair']) is bool
+                for rows in value.values()))
+
+
+def apply_play_style(controls, style):
+    """The controls with a style chosen, as the menu's PLAY STYLE row does it:
+    custom brings the last mix back; a changed scheme brings its own aim rows."""
+    rows = PLAY_STYLES[style] if style != 'custom' else controls['play_style_custom'] or style_rows(controls)
+    result = {**change_scheme(controls, rows['scheme']), **rows, 'play_style': style}
+    if style == 'custom':
+        result['play_style_custom'] = dict(rows)
+    return result
+
+
 # D17 presentation rate (Modernized only; Vanilla always uses the original
 # presentation). Game logic keeps its original timing at every value.
 # D23AG (schema 79): every number counts new pictures a second. original is
@@ -263,7 +354,7 @@ CAMERA_DISTANCE_RANGE = (768, 6144)
 # bullet guns; off; original-lock. Schema 70 split eduke32 from hitscan: the
 # first builds' duke3d and a schema 69 eduke32 both meant hitscan.
 AIM_ASSISTS = ('eduke32', 'hitscan', 'off', 'original-lock')
-DEFAULT_CONTROLS = {'status_bars': 'borderless', 'scheme': 'modern', 'camera': 'independent', 'mouse_sensitivity': 0.12, 'invert_y': False, 'weapon_aim': 'view', 'crosshair': True, 'red_dot': False, 'aim_assist': 'hitscan', 'jetpack': 'eduke32', 'camera_distance': 0, 'first_person_legs': 'on', 'first_person_fov': 90, 'shoulder': 'center', 'view': 'third', 'widescreen': '16:9', 'cpu_overclock': 150, 'cpu_timing': 'fast', 'jump': 'manual', 'frame_rate': 'auto', 'view_bob': 'on', 'geometry_precision': 'corrected', 'texture_precision': 'corrected', 'draw_distance': 'extended', 'world_renderer': 'polymorph', 'steroids': 'portable', 'jump_walls': 'slide', 'landing': 'modern', 'dynamite': 'modern', 'auto_bio_mask': 'on', 'equip_pickups': 'if-new', 'screen_flashes': 'on', 'sidearm_return': 'auto', 'third_person_kick': 'quick', 'weapon_feel': 'retro', 'earthquakes': 'on', 'dynamic_lights': 'on', 'vsync': 'on', 'graphics': 'auto', 'security_monitors': 'duke3d', 'shadow_edges': 'smooth', 'model_shadows': 'on', 'glows': 'on', 'level_stats': True, 'fps': False, 'night_vision': 'modern', 'swimming': 'modern', 'swim_view': 'first', 'jetpack_view': 'first', 'push_view': 'first', 'ladder_view': 'first', 'pole_view': 'first', 'mantle_view': 'first', 'overhead_view': 'first', 'wall_view': 'first', 'wall_backflip': 'modern', 'crouch': 'modern', 'night_vision_look': 'duke3d', 'breath_restore': 'instant', 'idle_animations': 'on', 'duke_talk': 'on', 'ladder_climbing': 'modern', 'hhg_look': 'accurate', 'weapon_motion': 'on', 'weapon_switch': 'modern', 'prompt_icons': 'automatic', 'la_horizon': 'skyline', 'mission_pickups': 'on'}
+DEFAULT_CONTROLS = {'status_bars': 'borderless', 'scheme': 'modern', 'camera': 'independent', 'mouse_sensitivity': 0.12, 'invert_y': False, 'weapon_aim': 'view', 'crosshair': True, 'red_dot': False, 'aim_assist': 'hitscan', 'jetpack': 'eduke32', 'camera_distance': 0, 'first_person_legs': 'on', 'first_person_fov': 90, 'shoulder': 'center', 'view': 'third', 'widescreen': '16:9', 'cpu_overclock': 150, 'cpu_timing': 'fast', 'jump': 'manual', 'frame_rate': 'auto', 'view_bob': 'on', 'geometry_precision': 'corrected', 'texture_precision': 'corrected', 'draw_distance': 'extended', 'world_renderer': 'polymorph', 'steroids': 'portable', 'jump_walls': 'slide', 'landing': 'modern', 'dynamite': 'modern', 'auto_bio_mask': 'on', 'equip_pickups': 'if-new', 'screen_flashes': 'on', 'sidearm_return': 'auto', 'third_person_kick': 'quick', 'weapon_feel': 'retro', 'earthquakes': 'on', 'dynamic_lights': 'on', 'vsync': 'on', 'graphics': 'auto', 'security_monitors': 'duke3d', 'shadow_edges': 'smooth', 'model_shadows': 'on', 'glows': 'on', 'level_stats': True, 'fps': False, 'night_vision': 'modern', 'swimming': 'modern', 'swim_view': 'first', 'jetpack_view': 'first', 'push_view': 'first', 'ladder_view': 'first', 'pole_view': 'first', 'mantle_view': 'first', 'overhead_view': 'first', 'wall_view': 'first', 'wall_backflip': 'modern', 'crouch': 'modern', 'night_vision_look': 'duke3d', 'breath_restore': 'instant', 'idle_animations': 'on', 'duke_talk': 'on', 'ladder_climbing': 'modern', 'hhg_look': 'accurate', 'weapon_motion': 'on', 'weapon_switch': 'modern', 'prompt_icons': 'automatic', 'la_horizon': 'skyline', 'mission_pickups': 'on', 'play_style': 'modern', 'play_style_custom': {}, 'scheme_aim': {}, **{key: modes[0] for key, modes in MOTION_MODES.items()}}
 # display is how the game opens (the runtime reports the last state at exit);
 # fullscreen_mode is what F11 enters from a window.
 SOUND_DEFAULTS = dict(sound_master=-1, sound_effects=-1, sound_music=-1, sound_speech=-1, sound_mode=-1)
@@ -282,6 +373,11 @@ PREVIEW = ('Modernized first-map preview: captured WASD is camera-relative; mous
            'View aiming covers supported weapons, with AUTO AIM HITSCAN for the Desert Eagle, Combat Shotgun, Buffalo Rifle and Gatling; others retain original aiming. Gameplay captures automatically on first entry; Escape pauses and frees the mouse; resume captures automatically. OPTIONS > CONTROLS selects Modern or Legacy; F10 has no action.')
 
 
+STYLE_CHOICES = {'scheme': ('modern', 'legacy'), 'jump': JUMP_STYLES, 'jump_walls': JUMP_WALLS, 'wall_backflip': WALL_BACKFLIPS,
+                 'ladder_climbing': LADDER_CLIMBING_MODES, 'jetpack': JETPACK_SCHEMES, 'swimming': SWIMMING_MODES,
+                 'breath_restore': BREATH_RESTORES, 'crouch': CROUCH_MODES, **MOTION_MODES}
+
+
 def validate_controls(value):
     # D19V: discard retired overrides, including stale menu sidecar values.
     # Keep other preferences even when an obsolete value is malformed.
@@ -292,6 +388,9 @@ def validate_controls(value):
         if 'underwater_breathing' in value:
             old = value.pop('underwater_breathing')
             value.setdefault('breath_restore', old)
+        # D19Z14: aim rows that are not whole are forgotten, nothing else.
+        if not valid_scheme_aim(value.get('scheme_aim')):
+            value['scheme_aim'] = {}
         # D10H4: WEAPON FEEL's first build saved retro as eduke32.
         if value.get('weapon_feel') == 'eduke32':
             value['weapon_feel'] = 'retro'
@@ -345,6 +444,11 @@ def validate_controls(value):
         raise ValueError('LA horizon must be skyline or original.')
     if value.get('mission_pickups') not in MISSION_PICKUPS_MODES:
         raise ValueError('Mission pickups must be on or off.')
+    for key, modes in MOTION_MODES.items():
+        if not valid_enum(value[key], modes):
+            raise ValueError(f"{key} must be {', '.join(modes[:-1])} or {modes[-1]}.")
+    if not valid_enum(value['play_style'], PLAY_STYLE_MODES):
+        raise ValueError('Play style must be modern, classic or custom.')
     if not valid_enum(value['split_devices'], ('two-pads', 'keyboard-pad')):
         raise ValueError('Split devices must be two-pads or keyboard-pad.')
     sensitivity = value['mouse_sensitivity']
@@ -360,7 +464,15 @@ def validate_controls(value):
                          'camera_distance 0 (original) or 768..6144; shoulder center/classic/left/right; view third/first; '
                          'widescreen off/16:9/16:10/21:9/auto; cpu_overclock 100/125/150/175/200; cpu_timing accurate/fast; jump assisted/manual; '
                          'frame_rate ' + '/'.join(FRAME_RATES) + '; view_bob ' + '/'.join(VIEW_BOBS) + '; geometry_precision and texture_precision original/corrected; draw_distance original/extended; steroids portable/original; jump_walls slide/original; landing modern/original; auto_bio_mask on/off; equip_pickups if-new/never; screen_flashes on/reduced/off; sidearm_return auto/never; third_person_kick quick/original; weapon_feel retro/modern; earthquakes on/off; dynamic_lights on/relit/off; security_monitors duke3d/ttk; shadow_edges smooth/simple/off; vsync on/off/adaptive; graphics auto/simple/balanced/pretty/ultra/custom; level_stats and fps booleans; night_vision modern/original; dynamite modern/original; swimming modern/original; wall_backflip modern/original; crouch modern/original.')
-    return dict(value)
+    # D19Z14: a mix that is not whole is forgotten, never the other
+    # preferences; rows that are not the named style's are the player's own mix.
+    value = dict(value)
+    mix = value['play_style_custom']
+    if not (isinstance(mix, dict) and set(mix) == set(STYLE_KEYS) and all(valid_enum(mix[key], STYLE_CHOICES[key]) for key in STYLE_KEYS)):
+        value['play_style_custom'] = {}
+    if style_rows(value) != PLAY_STYLES.get(value['play_style']):
+        value = {**value, 'play_style': 'custom', 'play_style_custom': style_rows(value)}
+    return value
 
 
 
@@ -510,6 +622,16 @@ def menu_presentation(presentation):
     return ','.join(f'{key}={presentation[key]}' for key in ('renderer', 'internal_scale', 'display', 'output_filter'))
 
 
+def new_motion(controls):
+    """Schema 94's keys for an older profile. The new motion is MODERN's: a
+    profile with MODERN's older rows becomes MODERN, and a changed row stays and
+    gives CUSTOM (validate_controls). One that had chosen the original for every
+    row keeps the original motion too, so it is CLASSIC."""
+    old = [key for key in STYLE_KEYS if key not in MOTION_MODES]
+    style = 'classic' if all(controls.get(key) == PLAY_STYLES['classic'][key] for key in old) else 'modern'
+    return {'play_style': style, 'play_style_custom': {}, **{key: PLAY_STYLES[style][key] for key in MOTION_MODES}}
+
+
 def absorb_menu_settings(settings_path, settings):
     """Merge the settings last confirmed in the in-game OPTIONS screens (D19).
 
@@ -557,7 +679,7 @@ VANILLA_NOTICE = ('Modernized is now the default profile; your Vanilla settings 
 
 
 def defaults():
-    return {'version': 93, 'active': 'modernized',
+    return {'version': 96, 'active': 'modernized',
             'profiles': {mode: default_profile(mode) for mode in MODES}}
 
 
@@ -603,7 +725,7 @@ def load(path):
         notices.append('Unreadable profile settings; restored Modernized defaults.')
     else:
         version = data.get('version')
-        if type(version) is int and version > 93:
+        if type(version) is int and version > 96:
             raise ValueError(f'Profile settings version {version} is newer than this launcher; file left unchanged.')
         if type(version) is int and version == 0:
             mode = data.get('mode', 'modernized')
@@ -612,8 +734,8 @@ def load(path):
                 if renderer in RENDERERS:
                     result['profiles'][mode]['presentation']['renderer'] = renderer
             changed = True
-            notices.append('Migrated version 0 profile settings to version 93.')
-        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93):
+            notices.append('Migrated version 0 profile settings to version 96.')
+        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96):
             if data.get('active') == 'vanilla':
                 notices.append(VANILLA_NOTICE)
             profiles = data.get('profiles', {})
@@ -640,8 +762,14 @@ def load(path):
                         if mode == 'modernized': profile['controls'].update(shoulder='center', camera_distance=0)
                     if version < 91 and profile['controls'].get('jetpack') == 'modern':
                         profile = {**profile, 'controls': {**profile['controls'], 'jetpack': 'eduke32'}}   # D08Q16
+                    if version in (94, 95) and profile['controls'].get('play_style') == 'modern':
+                        # Schemas 95 and 96: MODERN has the original standing jump, the CALM QUICK mantle and GRAB on the key.
+                        profile = {**profile, 'controls': {**profile['controls'], 'standing_jump': 'original', 'mantle': 'calm', 'grab': 'hold'}}
+                    if version < 94:   # D19Z14, below
+                        profile = {**profile, 'controls': {k: v for k, v in profile['controls'].items()
+                                                           if k not in ('play_style', 'play_style_custom', *MOTION_MODES)}}
                     try:
-                        result['profiles'][mode]['controls'] = validate_controls({**({"split_devices":"two-pads"} if version < 56 else {}), **(CONTROLLER_DEFAULTS if version < 55 else {}), **(SOUND_DEFAULTS if version < 53 else {}), **({k:v for k,v in DEFAULT_CONTROLS.items() if k in ('crosshair','red_dot','aim_assist')} if version < 5 else {}), **({'weapon_aim':'view'} if version < 4 else {}), **({'jetpack':'eduke32'} if version < 11 else {}), **({'camera_distance':0,'shoulder':'center'} if version < 12 else {}), **({'view':'third'} if version < 13 else {}), **({'widescreen':'16:9'} if version < 18 else {}), **({'cpu_overclock':150} if version < 19 else {}), **({'jump':'assisted'} if version < 20 else {}), **({'frame_rate':'original'} if version < 21 else {}), **({'view_bob':'on'} if version < 22 else {}), **({'geometry_precision':'original','texture_precision':'original'} if version < 23 else {}), **({'draw_distance':'extended'} if version < 24 else {}), **({'cpu_timing':'fast'} if version < 25 else {}), **({'steroids':'portable'} if version < 29 else {}), **({'jump_walls':'slide'} if version < 30 else {}), **({'landing':'modern'} if version < 31 else {}), **({'dynamite':'modern'} if version < 32 else {}), **({'swimming':'modern'} if version < 33 else {}), **({'wall_backflip':'modern'} if version < 37 else {}), **({'crouch':'modern'} if version < 39 else {}), **({'scheme':'modern'} if version < 40 else {}), **({'swim_view':'first'} if version < 41 else {}), **({'jetpack_view':'first'} if version < 42 else {}), **({'push_view':'first'} if version < 43 else {}), **({'ladder_view':'first'} if version < 44 else {}), **({'pole_view':'first'} if version < 45 else {}), **({'mantle_view':'first'} if version < 46 else {}), **({'overhead_view':'first'} if version < 47 else {}), **({'wall_view':'first'} if version < 48 else {}), **({'night_vision':'modern'} if version < 51 else {}), **({'auto_bio_mask':'on'} if version < 52 else {}), **({'equip_pickups':'if-new'} if version < 61 else {}), **({'screen_flashes':'on'} if version < 62 else {}), **({'level_stats':True,'fps':False} if version < 63 else {}), **({'sidearm_return':'never'} if version < 64 else {}), **({'third_person_kick':'quick'} if version < 66 else {}), **({'weapon_feel':'retro'} if version < 67 else {}), **({'earthquakes':'on'} if version < 68 else {}), **({'dynamic_lights':'on'} if version < 71 else {}), **({'security_monitors':'duke3d'} if version < 72 else {}), **({'shadow_edges':'smooth'} if version < 73 else {}), **({'vsync':'on'} if version < 74 else {}), **({'model_shadows':'on','glows':'on'} if version < 75 else {}), **({'night_vision_look':'duke3d'} if version < 77 else {}), **({'breath_restore':'instant'} if version < 80 else {}), **({'idle_animations':'on','duke_talk':'on'} if version < 81 else {}), **({'ladder_climbing':'modern'} if version < 82 else {}), **({'hhg_look':'accurate'} if version < 83 else {}), **({'weapon_motion':'on'} if version < 84 else {}), **({'weapon_switch':'modern'} if version < 87 else {}), **({'prompt_icons':'automatic'} if version < 87 else {}), **({'la_horizon':'skyline'} if version < 89 else {}), **({'mission_pickups':'on'} if version < 90 else {}), **profile['controls'], **({'graphics':'custom'} if version < 74 else {}), **({'sidearm_return':'never'} if version == 64 else {}), **({'aim_assist':'hitscan'} if version < 69 and mode == 'modernized' and profile['controls'].get('aim_assist','off') == 'off' else {}), **({'aim_assist':'hitscan'} if version == 69 and profile['controls'].get('aim_assist') in ('eduke32','duke3d') else {})})
+                        result['profiles'][mode]['controls'] = validate_controls({**({"split_devices":"two-pads"} if version < 56 else {}), **(CONTROLLER_DEFAULTS if version < 55 else {}), **(SOUND_DEFAULTS if version < 53 else {}), **({k:v for k,v in DEFAULT_CONTROLS.items() if k in ('crosshair','red_dot','aim_assist')} if version < 5 else {}), **({'weapon_aim':'view'} if version < 4 else {}), **({'jetpack':'eduke32'} if version < 11 else {}), **({'camera_distance':0,'shoulder':'center'} if version < 12 else {}), **({'view':'third'} if version < 13 else {}), **({'widescreen':'16:9'} if version < 18 else {}), **({'cpu_overclock':150} if version < 19 else {}), **({'jump':'assisted'} if version < 20 else {}), **({'frame_rate':'original'} if version < 21 else {}), **({'view_bob':'on'} if version < 22 else {}), **({'geometry_precision':'original','texture_precision':'original'} if version < 23 else {}), **({'draw_distance':'extended'} if version < 24 else {}), **({'cpu_timing':'fast'} if version < 25 else {}), **({'steroids':'portable'} if version < 29 else {}), **({'jump_walls':'slide'} if version < 30 else {}), **({'landing':'modern'} if version < 31 else {}), **({'dynamite':'modern'} if version < 32 else {}), **({'swimming':'modern'} if version < 33 else {}), **({'wall_backflip':'modern'} if version < 37 else {}), **({'crouch':'modern'} if version < 39 else {}), **({'scheme':'modern'} if version < 40 else {}), **({'swim_view':'first'} if version < 41 else {}), **({'jetpack_view':'first'} if version < 42 else {}), **({'push_view':'first'} if version < 43 else {}), **({'ladder_view':'first'} if version < 44 else {}), **({'pole_view':'first'} if version < 45 else {}), **({'mantle_view':'first'} if version < 46 else {}), **({'overhead_view':'first'} if version < 47 else {}), **({'wall_view':'first'} if version < 48 else {}), **({'night_vision':'modern'} if version < 51 else {}), **({'auto_bio_mask':'on'} if version < 52 else {}), **({'equip_pickups':'if-new'} if version < 61 else {}), **({'screen_flashes':'on'} if version < 62 else {}), **({'level_stats':True,'fps':False} if version < 63 else {}), **({'sidearm_return':'never'} if version < 64 else {}), **({'third_person_kick':'quick'} if version < 66 else {}), **({'weapon_feel':'retro'} if version < 67 else {}), **({'earthquakes':'on'} if version < 68 else {}), **({'dynamic_lights':'on'} if version < 71 else {}), **({'security_monitors':'duke3d'} if version < 72 else {}), **({'shadow_edges':'smooth'} if version < 73 else {}), **({'vsync':'on'} if version < 74 else {}), **({'model_shadows':'on','glows':'on'} if version < 75 else {}), **({'night_vision_look':'duke3d'} if version < 77 else {}), **({'breath_restore':'instant'} if version < 80 else {}), **({'idle_animations':'on','duke_talk':'on'} if version < 81 else {}), **({'ladder_climbing':'modern'} if version < 82 else {}), **({'hhg_look':'accurate'} if version < 83 else {}), **({'weapon_motion':'on'} if version < 84 else {}), **({'weapon_switch':'modern'} if version < 87 else {}), **({'prompt_icons':'automatic'} if version < 87 else {}), **({'la_horizon':'skyline'} if version < 89 else {}), **({'mission_pickups':'on'} if version < 90 else {}), **(new_motion(profile['controls']) if version < 94 else {}), **profile['controls'], **({'graphics':'custom'} if version < 74 else {}), **({'sidearm_return':'never'} if version == 64 else {}), **({'aim_assist':'hitscan'} if version < 69 and mode == 'modernized' and profile['controls'].get('aim_assist','off') == 'off' else {}), **({'aim_assist':'hitscan'} if version == 69 and profile['controls'].get('aim_assist') in ('eduke32','duke3d') else {})})
                     except ValueError as exc:
                         notices.append(f'{mode}: {exc} Restored camera defaults.')
                 # Schema 28 (D08A5): Comma/Period move from original strafe to the mission
@@ -736,8 +864,8 @@ def load(path):
                 return result, notices
             changed = result != data
             if changed and result != {**data, 'active': 'modernized'}:
-                notices.append(f'Migrated version {version} profile settings to version 93; retained preferences and added control and presentation defaults.'
-                               if version < 93 else
+                notices.append(f'Migrated version {version} profile settings to version 96; retained preferences and added control and presentation defaults.'
+                               if version < 96 else
                                'Invalid or unsupported profile fields were reset; valid preferences were retained.')
         else:
             changed = True
@@ -782,6 +910,8 @@ def describe(settings):
         lines.append(f"View: {controls['view']} person ({pc_input_key(settings, 'camera_view')} toggles in game, saved; "
                      "first-person supports swimming and jetpack flight; push/pull and attached traversal use third person)")
         lines.append(f"Widescreen: {describe_widescreen(controls['widescreen'])}")
+        lines.append(f"Play style: {controls['play_style']} (modern: built for mouse and keyboard; classic: the original motion and controls; custom: your own mix)")
+        lines.append('Style rows: ' + ', '.join(f'{key} {controls[key]}' for key in STYLE_KEYS))
         lines.append(f"Jump: {describe_jump(controls['jump'])}")
         lines.append(f"Jump wall contact: {describe_jump_walls(controls['jump_walls'])}")
         lines.append(f"Landing: {describe_landing(controls['landing'])}")
@@ -934,9 +1064,12 @@ def menu(settings, read=input, write=print):
     """Small terminal selector; cancellation leaves the caller's settings intact."""
     edited = copy.deepcopy(settings)
     while True:
+        # D19Z14: a style's row changed in the last round.
+        mod = edited['profiles']['modernized']
+        mod['controls'] = settle_play_style(mod['controls'])
         write('\n' + describe(edited))
         write('3 Renderer  |  4 Restore this profile  |  R Resolution and display\n'
-              'G Geometry and texture precision (Modernized)  |  D Draw distance (Modernized)  |  W Widescreen (Modernized)  |  J Jump style (Modernized)  |  K Jump wall contact (Modernized)  |  P Wall backflip (Modernized)  |  C Crouch (Modernized)  |  L Landing (Modernized)  |  M Auto Bio Mask (Modernized)  |  E Equip pickups (Modernized)  |  X Screen flashes (Modernized)  |  A Sidearm return (Modernized)  |  Q Third-person kick (Modernized)  |  H Weapon feel (Modernized)  |  Z Earthquakes (Modernized)  |  I Lighting (Modernized)  |  V Level stats (Modernized)  |  Y FPS display (Modernized)  |  N Night vision (Modernized)  |  T Dynamite (Modernized)  |  U Swimming (Modernized)  |  F Frame rate (Modernized)  |  B View bob (Modernized)  |  S Steroids (Modernized)  |  5 Save and return  |  6 PC bindings (Modernized)  |  7 Camera (Modernized)  |  8 Weapon aiming (Modernized)  |  9 Aiming display / assistance (Modernized)  |  0 Cancel')
+              'G Geometry and texture precision (Modernized)  |  D Draw distance (Modernized)  |  W Widescreen (Modernized)  |  O Play style and its rows (Modernized)  |  J Jump style (Modernized)  |  K Jump wall contact (Modernized)  |  P Wall backflip (Modernized)  |  C Crouch (Modernized)  |  L Landing (Modernized)  |  M Auto Bio Mask (Modernized)  |  E Equip pickups (Modernized)  |  X Screen flashes (Modernized)  |  A Sidearm return (Modernized)  |  Q Third-person kick (Modernized)  |  H Weapon feel (Modernized)  |  Z Earthquakes (Modernized)  |  I Lighting (Modernized)  |  V Level stats (Modernized)  |  Y FPS display (Modernized)  |  N Night vision (Modernized)  |  T Dynamite (Modernized)  |  U Swimming (Modernized)  |  F Frame rate (Modernized)  |  B View bob (Modernized)  |  S Steroids (Modernized)  |  5 Save and return  |  6 PC bindings (Modernized)  |  7 Camera (Modernized)  |  8 Weapon aiming (Modernized)  |  9 Aiming display / assistance (Modernized)  |  0 Cancel')
         choice = read('Choice: ').strip()
         if choice == '3':
             write('1 OpenGL  |  2 Software')
@@ -975,6 +1108,22 @@ def menu(settings, read=input, write=print):
                 edited['profiles']['modernized']['controls']['widescreen'] = value
             elif value:
                 write('Choose one of the listed values; widescreen unchanged.')
+        elif choice.lower() == 'o':
+            if edited['active'] != 'modernized':
+                write('Vanilla always plays the original motion; select Modernized for the play style.')
+                continue
+            write('modern: built for mouse and keyboard. classic: the original motion and controls. custom: your own last mix. '
+                  'Or one row and its value, which makes the mix your own:\n' +
+                  '\n'.join(f"  {key} {'/'.join(STYLE_CHOICES[key])}" for key in STYLE_KEYS))
+            values = read('Play style, or row value (e.g. classic, or mantle nopause; blank cancels): ').split()
+            controls = edited['profiles']['modernized']['controls']
+            if len(values) == 1 and values[0] in PLAY_STYLE_MODES:
+                edited['profiles']['modernized']['controls'] = apply_play_style(controls, values[0])
+            elif len(values) == 2 and values[0] in STYLE_CHOICES and values[1] in STYLE_CHOICES[values[0]]:
+                edited['profiles']['modernized']['controls'] = (change_scheme(controls, values[1]) if values[0] == 'scheme' else
+                                                                {**controls, values[0]: values[1]})
+            elif values:
+                write('Choose a listed style, or a listed row and value; play style unchanged.')
         elif choice.lower() == 'j':
             if edited['active'] != 'modernized':
                 write('Vanilla always keeps the original jump; select Modernized for the jump style.')

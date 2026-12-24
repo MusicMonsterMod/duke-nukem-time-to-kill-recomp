@@ -191,6 +191,7 @@ bool input_restore_owned();
 void input_restore_served();
 // D08X: E asks for an airborne reach (held, pending or already reaching).
 bool input_airborne_reach_held();
+bool input_ledge_dropping();   // letting go of a hang on purpose
 // D08T1: Grab / Manipulate is requesting or holding a pushable object, so any
 // captured Cross is the grab's own, never E's interaction/mantle.
 bool input_push_grab_owns_cross();

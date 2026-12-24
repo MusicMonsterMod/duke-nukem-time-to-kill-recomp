@@ -50,6 +50,15 @@ int main() {
     const char bad[]={'D','N','T','T','K','_','X'};   // no terminator: ignored
     ttk_live_env_unpack(bad,sizeof bad);
     assert(ttk_live_env("DNTTK_X")==nullptr);
+    // D08AH7: more names than the menu has rows; none is dropped, and all of
+    // them fit the block that travels with a frame.
+    static std::string names[90];char big[4096];
+    for(int i=0;i<90;++i) {names[i]="DNTTK_LIVE_TEST_MANY_"+std::to_string(i);ttk_live_env_set(names[i].c_str(),"original");}
+    for(const auto& n:names)assert(ttk_live_env(n.c_str()) && !std::strcmp(ttk_live_env(n.c_str()),"original"));
+    const size_t all=ttk_live_env_pack(big,sizeof big);
+    ttk_live_env_set(names[89].c_str(),"modern");
+    ttk_live_env_unpack(big,all);
+    assert(!std::strcmp(ttk_live_env(names[89].c_str()),"original"));
     std::puts("PASS: live settings start from the environment and follow the menu");
     return 0;
 }

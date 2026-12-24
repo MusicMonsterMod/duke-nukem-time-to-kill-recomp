@@ -49,6 +49,7 @@ static bool ladder_climbing_modern() {
 static constexpr unsigned ladder_entry_clip=188;
 static unsigned ladder_last_mode;
 static struct {bool active;uint32_t object;double sx,sz,ax,az;int syaw,ayaw;unsigned ticks,updates;double dy,done;} ladder_settle;
+static bool ladder_settling() {return ladder_settle.active;}   // D08AH5
 static struct {uint32_t object;int32_t y,y0;unsigned ticks;unsigned clip;} ladder_catch;
 static unsigned ladder_ground_entries,ladder_catch_entries,ladder_transfer_entries;
 // The ground mount's legs (ttk_ladder_entry.py, host extra clip 61): keys

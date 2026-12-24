@@ -1,3 +1,18 @@
+## 2026-12-24 - D08AH3, D08AH4, D08AH9: MODERN's motion retuned (Done, user-accepted)
+
+MODERN now has a gentler push (1760 units a second), the original standing jump and a new CALM QUICK mantle (0.95 s for a
+one-block ledge, no hang or crouch); GRAB is back on the key. QUICK jump, QUICK and FLOW mantles and AUTO grab stay as
+choices. A standing jump pushed at a ledge goes over it on the way up, and the high ledge from 1100 units is no longer missed. Schema 96 moves saved MODERN profiles to the new values
+([note 692](692-d08ah-fluid-motion-build.md)). 403 Python tests without a failure and 187 native groups pass.
+
+## 2026-12-24 - D08AH2 to D08AH10, D19Z14: fluid motion built (Done, user-accepted)
+
+Standing jumps, catches, mantles and the jetpack fall flow into the run: the picked values are what MODERN plays, and
+PLAY STYLE (MODERN, CLASSIC, CUSTOM) with CUSTOMIZE STYLE is in OPTIONS > GAMEPLAY. A code review's eight findings are
+fixed, and the live settings table no longer drops changes past 32 ([note 692](692-d08ah-fluid-motion-build.md)).
+402 Python tests ran without a failure (3 skipped) and 187 native groups pass. The DUKE 3D style (D08AI) was canceled;
+its scope is in [note 691](691-d08ai-duke3d-style-scope.md).
+
 ## 2026-12-24 - D17CL: a roofed hall no longer shows over the courtyard wall (Done, user-accepted)
 
 [D17CL](../jobs/graphics.md#d17cl---a-roofed-halls-ceiling-shows-over-the-courtyard-wall): at the start of LET

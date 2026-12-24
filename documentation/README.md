@@ -109,6 +109,9 @@ Statistics research (D20E): kills, the enemy total for X OF Y, shots and hits: [
 - [D10J third person sees through walls: research and fixes](685-d10j-see-through-walls-research.md) - [standalone artifact](artifacts/third-person-see-through.html).
 - [D12G third-person crouched kick: options and build](686-d12g-crouched-kick-options.md) - [standalone artifact](artifacts/third-person-crouched-kick.html)
 - [D17CL a roofed room never shows over a wall](689-d17cl-roofed-rooms.md).
+- [D08AH fluid motion: causes and plan](690-d08ah-fluid-motion-study.md).
+- [D08AI what a DUKE 3D style would take (canceled)](691-d08ai-duke3d-style-scope.md).
+- [D08AH fluid motion as built](692-d08ah-fluid-motion-build.md).
 - [D17CK, D41AG wall textures put right and god rays](688-d17ck-wall-art.md).
 - [D41AF Duke drawn in the light where he is](687-d41af-duke-shade.md)
 - [D10I modern third-person camera](683-d10i-third-person-camera.md).

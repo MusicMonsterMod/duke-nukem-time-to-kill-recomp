@@ -129,6 +129,7 @@ static void terrain_update(CPUState* cpu) {
     if(animation!=97 || !takeoff_owned() || !takeoff_direction ||
        psx_mod_read_byte(player+0x22c)!=9 || (int32_t)psx_mod_read_word(player+0x1f8)>=0 ||
        !(f.move_x || f.move_y))return;
+    if(stand_high_owned())return;   // D08AH8: already the jump that reaches it
     // A head-height ray can report clear while the feet still intersect a
     // low obstacle. Retain the original refused query's absolute support top;
     // do not start horizontal flight until the existing vertical arc clears it.
@@ -145,8 +146,9 @@ static void terrain_update(CPUState* cpu) {
         // pose (the tucked legs are most of its reach), its arc from here, and
         // no travel into the face until the feet clear the top (walk_hold).
         // Taller obstacles keep the high jump.
-        const int32_t vy=(int32_t)psx_mod_read_word(player+0x1f8);
+        const int32_t vy=stand_native_vy();   // D08AH4: on the normal arc
         if(-rise<=walk_jump_reach && vy<-walk_jump_vy_gap && original_call(cpu,0x8003e2d0,98)) {
+            stand_jump_release();
             walk_hold_speed=std::hypot((double)(int32_t)psx_mod_read_word(player+0x1f4),(double)(int32_t)psx_mod_read_word(player+0x1fc));
             psx_mod_write_word(player+0x1f8,vy+walk_jump_vy_gap);
             psx_mod_write_word(player+0x1f4,0);psx_mod_write_word(player+0x1fc,0);
@@ -156,6 +158,7 @@ static void terrain_update(CPUState* cpu) {
             return;
         }
     }
+    if(stand_push_owned())return;   // D08AH3: the push itself goes over the top
     if(takeoff_obstacle && (int32_t)psx_mod_read_word(player+0x10)>takeoff_top)return;
     auto direction=movement(view_yaw(),f.move_x,f.move_y);
     if(direction.x*takeoff_intent.x+direction.z*takeoff_intent.z<0.8)return;

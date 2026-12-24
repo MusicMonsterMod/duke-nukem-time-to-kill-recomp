@@ -781,8 +781,9 @@ bool input_auto_stow_pending() {
 // started is live) during a jump: the host may arm the original reach early.
 bool input_airborne_reach_held() {
     return modern && focused && captured && !push_latched && !push_request &&
-        !ledge_dropping && ((action_down(interact) && !climb_exit_e_spent) || airborne_interact || interaction_pending || ladder_leap_active());
+        !ledge_dropping && ((action_down(interact) && !climb_exit_e_spent) || airborne_interact || interaction_pending || ladder_leap_active() || air_grab_wanted());
 }
+bool input_ledge_dropping() {return ledge_dropping;}
 bool input_jump_pending() {
     return modern && focused && captured && jump_deadline && sequence<=jump_deadline;
 }
@@ -1531,6 +1532,15 @@ void input_frame() {
         std::fprintf(stderr,"[TTK wall] seq=%u wall=%d door=%d side=%d pending=%d started=%d jump=%d drawn=%d\n",sequence,wall_now,door_now,sidearm_mantle_state(),
             interaction_pending,interaction_started,input_jump_pending(),weapon_drawn());
     if(wall_now>=2) wall_press_end();
+    // D08AH10: a direction held at a ladder or ledge in the air puts a drawn
+    // weapon away as E does, for that catch only: no Cross follows the stow,
+    // so nothing on the ground is ever used by it.
+    static bool grab_stow;
+    if(captured && focused && air_grab_wanted() && !interaction_pending && weapon_drawn() && !action_down(fire)) {
+        interaction_pending=true;interaction_deadline=sequence+45;interaction_pulse=0;interaction_started=false;holster_pulse=0;grab_stow=true;
+    }
+    if(grab_stow && (!interaction_pending || action_down(interact)))grab_stow=false;
+    if(grab_stow && (!weapon_drawn() || !air_grab_wanted())) {interaction_pending=false;grab_stow=false;}
     if(interaction_pending && !interaction_started && door_now!=1 && wall_now!=1 && sidearm_mantle_state()!=1 && interaction_holster_ready()) {
         // Shorter Circle pulse once jumping/airborne so stow begins inside the
         // ladder contact window; grounded approach keeps a slightly longer tap.
@@ -2555,6 +2565,7 @@ uint16_t input_pad() {
     // game's own exit takes the press; Space still does too).
     if(captured && action_down(interact) && security_view_input_ready()) value &= ~16384;
     if(captured && !push_owned && !(push_letting_go && push_grab_ready()) && (interact_held || airborne_interact || ladder_leap_active() || (interaction_pulse && sequence<=interaction_pulse)) && interaction_ready() && !ladder_let_go) value &= ~16384;
+    if(captured && !push_owned && air_grab_hands_ready()) value &= ~16384;   // D08AH10
     if(captured && restore_owned && restore_pulse && sequence<=restore_pulse &&
        !action_down(interact) && interaction_restore_ready())circle_request=true;
     // Bound fire draws a settled holstered weapon through original Circle.

@@ -185,6 +185,13 @@ static void steroid_air_time(CPUState* cpu,uint32_t ra) {
     psx_mod_write_half(player+0xba,(uint16_t)scaled);
     ++steroid_air_steps;
 }
+// The same gain as a speed factor for a flight this rule covers (D08AH2: the
+// jetpack takes over a jump's speed), 1 for any other.
+static double steroid_air_scale() {
+    const unsigned rate=psx_mod_read_half(player+0xb0);
+    return psx_mod_read_byte(player+0x22c)==9 && psx_mod_read_half(player+0x68)==3 && (steroid_flags()&2) &&
+        (int16_t)psx_mod_read_half(player+0x366)>0 && rate>0x1000 && rate<=0x2000 && landing_modern() && !steroid_air_original() ? rate/4096.0 : 1.0;
+}
 static const char* unwedge_debug_json();   // flight_unwedge.inc
 static const char* landing_debug_json() {
     static char buffer[384];

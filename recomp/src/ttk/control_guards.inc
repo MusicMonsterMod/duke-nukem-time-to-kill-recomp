@@ -114,6 +114,8 @@ static const Guard guards[] = {
     {0x80049238, 32, "29af658c24995bc89cf4d41252919963e7415a197ca66389774ef5d75c8a5b2c"},
     {0x8001414c, 8, "dfc8ce8176e239747860f79dc901550d9525deab302f9c5c8079e30a4556bec0"},
     {0x800557f8, 880, "62ced50fcdb59f2a6a9ed22808cfb695caf79eb60d8d95c6ca02f3503264209e"},
+    {0x80055b68, 540, "9a526fbc68ebc87f736c0cd95a09027c7545e98e06eb130380ae8454b579fe93"}, // D08AH3 standing jump handler
+    {0x80055208, 1032, "18d0c156fd8403a030f28619bda128699271a04892c978af3313b167a4478c8b"}, // D08AH5 airborne acquisition
     {0x8003ebf4, 332, "0a0b8b7f95633200f3150baac485db4716e776bf752140993730da438087f203"},
     // D08Z1: the flight sweep and its result finalizer (wall normal +0x194,
     // result 1 wall / 2 floor / 3 ceiling), run in isolation by jump_walls.inc.

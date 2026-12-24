@@ -49,6 +49,14 @@ def main(argv=None):
     p.add_argument('--widescreen', choices=profiles.WIDESCREEN_MODES, help='save Modernized widescreen: off (4:3), 16:9, 16:10, 21:9 or auto (follows the window)')
     p.add_argument('--cpu-timing', choices=profiles.CPU_TIMINGS, help='save Modernized CPU timing model: fast (default; gameplay uses far less host CPU at the same emulated speed) or accurate (full cycle model); Vanilla always uses accurate')
     p.add_argument('--cpu-overclock', type=int, choices=profiles.CPU_OVERCLOCKS, help='save Modernized emulated CPU speed in percent (default 150 keeps busy views at 30 fps; 100 = original; Vanilla always uses 100)')
+    p.add_argument('--play-style', choices=profiles.PLAY_STYLE_MODES, help='save Modernized PLAY STYLE: modern (default; built for mouse and keyboard, fluid motion), classic (the original motion and controls) or custom (your own last mix); a flag for one of its rows makes the mix your own')
+    p.add_argument('--jetpack-fall', choices=profiles.JETPACK_FALLS, help='save Modernized fall after switching the jetpack off: steer (default; keep your speed and steer) or drop (the original); Vanilla always uses drop')
+    p.add_argument('--air-push', choices=profiles.AIR_PUSHES, help='save Modernized push in a standing jump: strong (default; move where you push for the whole jump) or original')
+    p.add_argument('--standing-jump', choices=profiles.STANDING_JUMPS, help='save Modernized standing jump: original (default) or quick (the same height, up and down in half the time)')
+    p.add_argument('--high-ledges', choices=profiles.HIGH_LEDGES_MODES, help='save Modernized high ledges: auto (default; the high jump when a ledge ahead needs it) or original')
+    p.add_argument('--grab', choices=profiles.GRABS, help='save Modernized grab: hold (default; hold the grab key) or auto (push toward a ladder or ledge in the air to grab it)')
+    p.add_argument('--grab-reach', choices=profiles.GRAB_REACHES, help='save Modernized grab reach: long (default; catches from a little further back) or original')
+    p.add_argument('--mantle', choices=profiles.MANTLES, help='save Modernized mantle: calm (default; one smooth pull up and over), quick (twice as fast), flow (takes off before the wall and never stops), nopause (up, then run at once) or original')
     p.add_argument('--jump-walls', choices=profiles.JUMP_WALLS, help='save Modernized jump wall contact: slide (EDuke32 style, keep the arc and slide along) or original (bounce off)')
     p.add_argument('--crouch', choices=profiles.CROUCH_MODES, help='save Modernized crouch: modern (default; hold crouch and move to walk low, Duke facing the view) or original (crouch and a direction roll); Vanilla always uses original')
     p.add_argument('--wall-backflip', choices=profiles.WALL_BACKFLIPS, help='save Modernized wall backflip: modern (default; sliding off a steep car body or slope, Duke drops where it ends) or original (the backflip-like slip and backwards launch); Vanilla always uses original')
@@ -146,8 +154,12 @@ def main(argv=None):
             profile = settings['profiles']['modernized']
             profile['bindings'] = pc_input.rebind(profile['bindings'], a.bind)
             changed = True
-        if a.idle_animations is not None or a.duke_talk is not None or a.breath_restore is not None or a.ladder_climbing is not None or a.hhg_look is not None or a.la_horizon is not None or a.mission_pickups is not None or a.weapon_motion is not None or a.weapon_switch is not None or a.prompt_icons is not None or a.vsync is not None or a.graphics is not None or a.auto_bio_mask is not None or a.equip_pickups is not None or a.screen_flashes is not None or a.sidearm_return is not None or a.third_person_kick is not None or a.weapon_feel is not None or a.earthquakes is not None or a.dynamic_lights is not None or a.lighting is not None or a.security_monitors is not None or a.shadow_edges is not None or a.model_shadows is not None or a.glows is not None or a.level_stats is not None or a.fps is not None or a.night_vision is not None or a.night_vision_look is not None or a.wall_view is not None or a.overhead_view is not None or a.mantle_view is not None or a.pole_view is not None or a.ladder_view is not None or a.push_view is not None or a.jetpack_view is not None or a.swim_view is not None or a.steroids is not None or a.draw_distance is not None or a.world_renderer is not None or a.geometry_precision is not None or a.texture_precision is not None or a.view_bob is not None or a.frame_rate is not None or a.jump is not None or a.jump_walls is not None or a.landing is not None or a.wall_backflip is not None or a.crouch is not None or a.dynamite is not None or a.swimming is not None or a.cpu_overclock is not None or a.cpu_timing is not None or a.widescreen is not None or a.camera_distance is not None or a.shoulder is not None or a.view is not None or a.jetpack is not None or a.aim_assist is not None or a.red_dot is not None or a.crosshair is not None or a.weapon_aim is not None or a.camera is not None or a.mouse_sensitivity is not None or a.invert_y is not None:
+        if a.play_style is not None or any(getattr(a, key) is not None for key in profiles.MOTION_MODES) or a.idle_animations is not None or a.duke_talk is not None or a.breath_restore is not None or a.ladder_climbing is not None or a.hhg_look is not None or a.la_horizon is not None or a.mission_pickups is not None or a.weapon_motion is not None or a.weapon_switch is not None or a.prompt_icons is not None or a.vsync is not None or a.graphics is not None or a.auto_bio_mask is not None or a.equip_pickups is not None or a.screen_flashes is not None or a.sidearm_return is not None or a.third_person_kick is not None or a.weapon_feel is not None or a.earthquakes is not None or a.dynamic_lights is not None or a.lighting is not None or a.security_monitors is not None or a.shadow_edges is not None or a.model_shadows is not None or a.glows is not None or a.level_stats is not None or a.fps is not None or a.night_vision is not None or a.night_vision_look is not None or a.wall_view is not None or a.overhead_view is not None or a.mantle_view is not None or a.pole_view is not None or a.ladder_view is not None or a.push_view is not None or a.jetpack_view is not None or a.swim_view is not None or a.steroids is not None or a.draw_distance is not None or a.world_renderer is not None or a.geometry_precision is not None or a.texture_precision is not None or a.view_bob is not None or a.frame_rate is not None or a.jump is not None or a.jump_walls is not None or a.landing is not None or a.wall_backflip is not None or a.crouch is not None or a.dynamite is not None or a.swimming is not None or a.cpu_overclock is not None or a.cpu_timing is not None or a.widescreen is not None or a.camera_distance is not None or a.shoulder is not None or a.view is not None or a.jetpack is not None or a.aim_assist is not None or a.red_dot is not None or a.crosshair is not None or a.weapon_aim is not None or a.camera is not None or a.mouse_sensitivity is not None or a.invert_y is not None:
             controls = dict(settings['profiles']['modernized']['controls'])
+            # D19Z14: the style first, so a row's own flag wins over it.
+            if a.play_style is not None: controls = profiles.apply_play_style(controls, a.play_style)
+            for key in profiles.MOTION_MODES:
+                if getattr(a, key) is not None: controls[key] = getattr(a, key)
             if a.aim_assist is not None: controls['aim_assist'] = a.aim_assist
             if a.jetpack is not None: controls['jetpack'] = a.jetpack
             if a.widescreen is not None: controls['widescreen'] = a.widescreen
@@ -222,7 +234,7 @@ def main(argv=None):
                     a.draw_distance is not None):
                 controls['graphics'] = 'custom'
             if a.graphics is not None: controls['graphics'] = a.graphics
-            settings['profiles']['modernized']['controls'] = profiles.validate_controls(controls)
+            settings['profiles']['modernized']['controls'] = profiles.validate_controls(profiles.settle_play_style(controls))
             changed = True
         if a.settings:
             edited = profiles.menu(settings)
@@ -350,6 +362,13 @@ def main(argv=None):
     env['PSX_CPU_OVERCLOCK'] = str(controls['cpu_overclock'] if modernized else 100)
     env['DNTTK_CPU_TIMING'] = controls['cpu_timing'] if modernized else 'accurate'
     env['DNTTK_JUMP'] = controls['jump'] if modernized else 'assisted'
+    # D19Z14, D08AH: PLAY STYLE (for the menu) and the motion rows; Vanilla is the original.
+    env['DNTTK_PLAY_STYLE'] = controls['play_style'] if modernized else 'classic'
+    env['DNTTK_PLAY_STYLE_CUSTOM'] = ','.join(f'{k}={v}' for k, v in controls['play_style_custom'].items()) if modernized else ''
+    env['DNTTK_SCHEME_AIM'] = ','.join(f"{scheme}.{k}={int(v) if type(v) is bool else v}"
+                                       for scheme, rows in controls['scheme_aim'].items() for k, v in rows.items()) if modernized else ''
+    for key in profiles.MOTION_MODES:
+        env['DNTTK_' + key.upper()] = controls[key] if modernized else profiles.PLAY_STYLES['classic'][key]
     env['DNTTK_JUMP_WALLS'] = controls['jump_walls'] if modernized else 'original'
     env['DNTTK_LANDING'] = controls['landing'] if modernized else 'original'
     env['DNTTK_WALL_BACKFLIP'] = controls['wall_backflip'] if modernized else 'original'

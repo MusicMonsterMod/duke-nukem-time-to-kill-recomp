@@ -5050,6 +5050,238 @@ jump at depth 640 fails with the fix on and off alike (the fixture's water
 volume is now 896 deep), so it predates this job. Unit tests pass.
 Confirmed in the user's playtest. User accepted.
 
+### D08AH - Fluid motion: jump, jetpack cut, catch and mantle (parent)
+
+**Status: Done (user-accepted 2026-12-24). Dependencies: D08Z, D08Q16, D08X, D08J1.**
+The run is fluid; four places still are not: the fall after cutting the jetpack, the
+standing jump, catching a ladder or ledge from slightly too far back, and the pause at the
+top of a mantle. Each is its own job below, each with its own option, so any of them can be
+turned off alone.
+
+**Scope:** Modernized only. Vanilla keeps the original motion. No level geometry changes.
+
+**Acceptance:** the children are accepted and work together in one run: jump, catch, mantle,
+run on, fly, cut, steer, land.
+
+### D08AH1 - Motion study and playable browser demo
+
+**Status: Done, values picked 2026-12-24 ([note 690](../documentation/690-d08ah-fluid-motion-study.md)). Dependencies: D08AH.**
+Measure what the game does today, read EDuke32's own movement code, survey how other
+games solve the jump, the catch and the mantle, and put today and the proposal side by side
+in a playable browser page with live tuning.
+
+**Acceptance:** the user has played the demo and picked the values, or the direction, for
+D08AH2 to D08AH6.
+
+Work log, 2026-12-24 (Needs playtest): causes found for all four problems, measured
+offscreen where possible (note 690). The browser demo runs today's motion and the
+proposed one on the same inputs at four stations, with a switch and sliders per job. Its
+model was checked against the measured jumps, mantles and jetpack fall in headless Chrome.
+The user could not reach the demo's high ledge: with W down
+before Space the low forward jump played. The demo now has D08AH8's rule and says which jump played.
+Waiting for the user's choice of values, the no-keys jetpack fall and the running-jump arc.
+
+- **2026-12-24 - values picked.** The user picked the In between jump with the Flow mantle, every switch on
+  (table in note 690). After a jetpack cut Duke slows down with no key held. The running jump keeps its arc.
+
+### D08AH2 - Steer the fall after cutting the jetpack, as in EDuke32
+
+**Status: Done (user-accepted 2026-12-24). Dependencies: D08AH1, D08Q16.**
+Pressing J in flight drops Duke straight down with no steering. EDuke32 keeps his
+speed through the cut and lets WASD steer the whole fall. The reference is settled: EDuke32.
+
+**Acceptance:** forward speed carries through the cut; WASD steers the fall in any
+direction until he lands; J lights the pack again in the fall; water entry, landings and fall
+damage are unchanged; an option turns it off.
+
+**Built 2026-12-24** ([note 692](../documentation/692-d08ah-fluid-motion-build.md)): Speed survives the cut, a relight and a launch from a jump; WASD steers the fall; steroids, savestates, Classic and Vanilla checked.
+
+### D08AH3 - Standing jump: push forward in mid-air
+
+**Status: Done (user-accepted 2026-12-24). Dependencies: D08AH1, D08Z, D08Z7.**
+After Space from a standstill, holding W moves Duke only a fraction. Make the push
+useful enough to close the last step to a ledge or ladder.
+
+**Acceptance:** Space, then W, travels a clearly useful distance in the camera's
+direction; Space alone still lands on the spot (D08Z14); an option turns it off.
+
+**Built 2026-12-24** ([note 692](../documentation/692-d08ah-fluid-motion-build.md)): W/A/S/D push the standing jump from the takeoff: 876 to 962 units against 546. Saves made mid-jump reload to the same jump.
+
+**Changed 2026-12-24** after a first playtest: push 1760 units a second, 90 percent after 0.20 s. Pushed at a ledge from close by, he goes over it while rising instead of waiting for the way down.
+
+### D08AH4 - Jump weight: less float, same reach
+
+**Status: Done (user-accepted 2026-12-24). Dependencies: D08AH1, D08AH3.**
+The arc feels like low gravity. Try a heavier arc (faster rise and fall) that keeps
+the apex height, so what Duke can reach upward does not change.
+
+**Acceptance:** the user picks the arc in play; no gap or ledge that the campaign needs
+goes out of reach; fall damage is unchanged; an option turns it off.
+
+**Built 2026-12-24** ([note 692](../documentation/692-d08ah-fluid-motion-build.md)): 0.67 s in the air against 1.47 s at the same apex; long drops and their damage unchanged.
+
+**Changed 2026-12-24** after a first playtest: MODERN keeps the original standing jump; QUICK stays as a choice.
+
+### D08AH5 - Ladder and ledge catch from slightly too far back
+
+**Status: Done (user-accepted 2026-12-24). Dependencies: D08AH1, D08AH3, D08J1, D08X.**
+Jumps at a ladder or ledge miss when Duke starts a little too far back. After
+D08AH3, measure which near misses remain and widen the catch only for those.
+
+**Acceptance:** near misses while pushing toward the target catch; no catch behind Duke,
+through walls or without the player asking for it; an option turns it off.
+
+**Built 2026-12-24** ([note 692](../documentation/692-d08ah-fluid-motion-build.md)): Ladders catch from 500 off the panel and ledges from 430 off the face, with a six-update pull.
+
+### D08AH6 - Mantle flows through at the top, no pause
+
+**Status: Done (user-accepted 2026-12-24). Dependencies: D08AH1, D35I3, D35I5, D08Z3.**
+Duke stops at the top of a ledge before he can move. With a direction held he should
+come over the top already moving.
+
+**Acceptance:** with W held, no standstill between the pull-up and the run, in first and
+third person; with nothing held he settles as today; narrow ledges, crouch-only tops and held
+fire (D08Z8) stay safe; an option turns it off.
+
+**Built 2026-12-24** ([note 692](../documentation/692-d08ah-fluid-motion-build.md)): NO PAUSE hands over at the top with a direction held; it keeps the crouched end under a low ceiling (native test).
+
+### D08AH7 - Options page rows for the fluid motion jobs
+
+**Status: Done (user-accepted 2026-12-24). Dependencies: D08AH2, D08AH3, D08AH4, D08AH5, D08AH6, D08AH8, D08AH9, D08AH10.**
+One place for the switches of D08AH2 to D08AH6 and D08AH8 to D08AH10: profile settings, launcher flags and live rows
+in OPTIONS. Kept apart so the parallel jobs do not all edit the menu and the profile schema.
+
+**Acceptance:** every switch applies live, is saved, migrates old profiles and is fixed to the
+original for Vanilla.
+
+**Built 2026-12-24** ([note 692](../documentation/692-d08ah-fluid-motion-build.md)): The rows are on OPTIONS > GAMEPLAY > CUSTOMIZE STYLE; a row without effect is gray and says what it needs.
+
+### D08AH8 - High jump when E is held at a ledge only it can reach
+
+**Status: Done (user-accepted 2026-12-24). Dependencies: D08AH1, D08AH3.**
+With a direction already held, Space gives the low forward jump (apex 463) or the running
+jump (about 590), not the high standing jump (1076). A ledge that needs the high jump is then
+out of reach whatever the push. Found when the user could not reach the demo's high ledge.
+
+**Scope:** with E and a direction held toward a ledge that the low jump cannot reach and the
+high jump can, take the high jump with the D08AH3 push. Every other jump keeps its arc.
+
+**Acceptance:** the ledge is caught whether the direction goes down before or after Space; jumps
+at gaps and at lower ledges are unchanged; an option turns it off.
+
+**Built 2026-12-24** ([note 692](../documentation/692-d08ah-fluid-motion-build.md)): The high jump is chosen for ledges, crates and ladders only it can reach; running jumps over gaps are unchanged.
+
+### D08AH9 - Mantle styles that keep Duke moving forward
+
+**Status: Done (user-accepted 2026-12-24). Dependencies: D08AH1, D08AH6.**
+Removing the crouch at the top (D08AH6) still leaves Duke standing at the wall for about 0.7 s
+in the reach and the first half of the pull. The user wants a mantle that keeps the feeling of moving forward, with
+a few styles to choose from. Demo styles, for a 1024 ledge at a run:
+
+| Style | Getting up | Slowest forward speed |
+| --- | --- | --- |
+| Today | 1.55 s | full stop |
+| No pause (D08AH6) | 0.92 s | full stop |
+| Quick | 0.48 s | full stop |
+| Flow | 0.43 s | 49 percent of the run |
+| Vault | 0.30 s | 92 percent of the run |
+
+**Scope:** the style the user picks. Flow and Vault start the rise before the wall and leave at run speed;
+they need a shortened or authored animation, which the demo does not prove.
+
+**Acceptance:** the chosen style plays in first and third person without a visible stop or clipping at the
+lip; the D08AH6 safety cases hold; an option selects the style or the original.
+
+**Built 2026-12-24** ([note 692](../documentation/692-d08ah-fluid-motion-build.md)): FLOW: control back after 0.40 s against 1.55 s, with the original sounds; camera eased in third person.
+
+**Changed 2026-12-24** after a first playtest: the demo's Quick style built and made MODERN's: 0.47 s for a 1024 ledge from a jump, 0.33 s for a low one, the hands visible in first person. FLOW stays as a choice.
+
+**Changed 2026-12-24** after a second playtest: CALM QUICK added, half way between the original and QUICK, and made MODERN's; then about 6 percent quicker (0.95 s).
+
+### D08AH10 - Grab ladders and ledges without E when pushing toward them
+
+**Status: Done (user-accepted 2026-12-24). Dependencies: D08AH1, D08AH5, D08AH8.**
+A high ledge needs E, a direction and Space together, with E down before the jump. The user
+found the demo's high ledge clumsy twice for that reason. In the demo, pushing toward the target
+in the air is enough, and E keeps working.
+
+**Scope:** an option: in the air, a direction held toward a ladder or ledge grabs it by the D08AH5
+window; D08AH8 then no longer needs E either. Mantles from the ground keep E.
+
+**Acceptance:** direction and Space alone reach a high ledge; no grab when moving away or along a wall, or with no
+direction held; dropping past a ledge can be done without catching it; an option turns it off.
+
+**Built 2026-12-24** ([note 692](../documentation/692-d08ah-fluid-motion-build.md)): Pushing toward a ladder or ledge in the air catches it without E; 120 scripted jumps gave one probably unwanted grab.
+
+**Changed 2026-12-24** after a playtest: MODERN keeps HOLD KEY; AUTO stays as a choice.
+
+### D08AI - DUKE 3D play style, matching Duke Nukem 3D
+
+**Status: Canceled (user decision, 2026-12-24; [note 691](../documentation/691-d08ai-duke3d-style-scope.md)). Dependencies: D19Z14, D08AH.**
+A play style that matches Duke Nukem 3D as closely as this game allows: movement first, then combat and items.
+The user asked for the idea to be recorded, not started. EDuke32's movement numbers are in note 690; combat
+and items need their own study.
+
+**Acceptance:** agreed when the job is selected. Until it is ready the menu does not list it.
+
+**Canceled 2026-12-24:** the pace of Duke Nukem 3D does not fit this game's levels and balance. The steerable jetpack fall (D08AH2) is
+what was worth taking from it. The study stays in note 691.
+
+### D08AI1 - Speed lab for the DUKE 3D style
+
+**Status: Canceled (user decision, 2026-12-24). Dependencies: D08AH.**
+Scope, size and risk: [note 691](../documentation/691-d08ai-duke3d-style-scope.md).
+
+### D08AI2 - Host-driven ground speed with friction and coasting
+
+**Status: Canceled (user decision, 2026-12-24). Dependencies: D08AI1.**
+Scope, size and risk: [note 691](../documentation/691-d08ai-duke3d-style-scope.md).
+
+### D08AI3 - Ground collision in smaller steps
+
+**Status: Canceled (user decision, 2026-12-24). Dependencies: D08AI1.**
+Scope, size and risk: [note 691](../documentation/691-d08ai-duke3d-style-scope.md).
+
+### D08AI4 - One jump, fall and jetpack on the same velocity
+
+**Status: Canceled (user decision, 2026-12-24). Dependencies: D08AI2.**
+Scope, size and risk: [note 691](../documentation/691-d08ai-duke3d-style-scope.md).
+
+### D08AI5 - First-person arms, bob and footsteps at the DUKE 3D pace
+
+**Status: Canceled (user decision, 2026-12-24). Dependencies: D08AI2.**
+Scope, size and risk: [note 691](../documentation/691-d08ai-duke3d-style-scope.md).
+
+### D08AI6 - Third-person fast run animation
+
+**Status: Canceled (user decision, 2026-12-24). Dependencies: D08AI2.**
+Scope, size and risk: [note 691](../documentation/691-d08ai-duke3d-style-scope.md).
+
+### D08AI7 - Water, crouch, steroids and kick at the DUKE 3D pace
+
+**Status: Canceled (user decision, 2026-12-24). Dependencies: D08AI2.**
+Scope, size and risk: [note 691](../documentation/691-d08ai-duke3d-style-scope.md).
+
+### D08AI8 - Shotgun and RPG rates and weapon switch time as in Duke 3D
+
+**Status: Canceled (user decision, 2026-12-24). Dependencies: D08AI.**
+Scope, size and risk: [note 691](../documentation/691-d08ai-duke3d-style-scope.md).
+
+### D08AI9 - Damage and enemy balance for the DUKE 3D style
+
+**Status: Canceled (user decision, 2026-12-24). Dependencies: D08AI1.**
+Scope, size and risk: [note 691](../documentation/691-d08ai-duke3d-style-scope.md).
+
+### D08AI10 - Campaign pass for the DUKE 3D style
+
+**Status: Canceled (user decision, 2026-12-24). Dependencies: D08AI2, D08AI3, D08AI4, D08AI7.**
+Scope, size and risk: [note 691](../documentation/691-d08ai-duke3d-style-scope.md).
+
+### D08AI11 - DUKE 3D entry in PLAY STYLE
+
+**Status: Canceled (user decision, 2026-12-24). Dependencies: D19Z14, D08AI2 to D08AI8.**
+Scope, size and risk: [note 691](../documentation/691-d08ai-duke3d-style-scope.md).
+
 ### D08Z11 - Holding Space jumps again as soon as Duke lands
 
 **Status: Done (user-accepted 2026-11-25). Dependencies: D08Z10.** [Note 136](../documentation/136-d08z3-modern-landing.md#d08z11-follow-up-held-space-re-jumps-at-once-2026-11-25).

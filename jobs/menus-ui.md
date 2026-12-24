@@ -5712,3 +5712,25 @@ left out there. Full and Borderless unchanged. Offscreen shot on stage 21:
 nothing in the top-left corner with HIDDEN.
 
 **2026-12-07 - accepted.** User accepted. Done.
+
+### D19Z14 - PLAY STYLE: MODERN, CLASSIC and CUSTOM
+
+**Status: Done (user-accepted 2026-12-24). Dependencies: D08AH7.**
+The fluid motion is a large change from the original, so the menu needs one clear choice for how Duke
+moves, with room for more styles later. Designed in the D08AH1 browser demo as a clickable menu.
+
+**Design:** the D08AH motion becomes MODERN itself, not a third style (user decision, 2026-12-24): it finishes what MODERN
+started and suits mouse and keyboard. CLASSIC stays the original motion and suits a d-pad and a slower pace. Changing one row
+gives CUSTOM, as GRAPHICS does (D23P2), and the custom mix is kept when another style is tried. The rows sit under
+CUSTOMIZE STYLE: the MOVEMENT rows from ADVANCED, JETPACK from GAMEPLAY and the new D08AH7 rows. A style never
+changes key bindings, perspective, graphics or sound. A profile on the old MODERN gets the new one.
+
+**Decided (2026-12-24):** one PLAY STYLE row at the top of GAMEPLAY with CUSTOMIZE STYLE under it, not a page of its own.
+New profiles start in MODERN without a question.
+
+CLASSIC also selects CONTROL SCHEME LEGACY (original turning and aiming); that row is in CUSTOMIZE STYLE.
+
+**Acceptance:** each style sets exactly its rows, live and saved; CUSTOM works both ways; old profiles move over
+without losing rows changed by hand; Vanilla has no such row; the pages are our own (D19Z12).
+
+**Built 2026-12-24** ([note 692](../documentation/692-d08ah-fluid-motion-build.md)): PLAY STYLE and CUSTOMIZE STYLE, profile schema 96 with migration. CLASSIC selects CONTROL SCHEME LEGACY; each scheme keeps its own aim rows.

@@ -104,6 +104,7 @@
 #include <deque>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
@@ -370,6 +371,7 @@ struct Row {
     bool link=false; // D19G: CONFIRM opens a page (KEY BINDINGS), no value of its own
     bool heading=false; // D19N: an amber section heading (ADVANCED), skipped by the cursor
     bool sound_test=false; // D19AI: CONFIRM opens SOUND TEST (link set too)
+    bool customize=false; // D19Z14: CONFIRM opens CUSTOMIZE STYLE (link set too)
 };
 // One value per row: a choice index, or the slider value.
 using Values=std::vector<int>;
@@ -398,8 +400,13 @@ Row sound_test_row() {
     Row r{"SOUND TEST",Section::Controls,nullptr,nullptr,true,"EVERY SOUND OF THIS LEVEL. CONFIRM OPENS",{},0};
     r.link=true;r.sound_test=true;return r;
 }
+Row customize_row() {
+    Row r{"CUSTOMIZE STYLE",Section::Controls,nullptr,nullptr,true,"EVERY ROW THE STYLE SETS, ONE BY ONE. CONFIRM OPENS",{},0};
+    r.link=true;r.customize=true;return r;
+}
+constexpr int gameplay_screen=2, style_screen=5;
 std::vector<Screen> make_screens() {
-    std::vector<Screen> s(5);
+    std::vector<Screen> s(6);
     s[4]={"SOUND",{
         {"MASTER VOLUME",Section::Sound,"sound_master","DNTTK_SOUND_MASTER",true,"VOLUME OF ALL GAME AUDIO",{},100,true,0,100,5},
         {"SOUND EFFECTS",Section::Sound,"sound_effects","DNTTK_SOUND_EFFECTS",true,"WEAPONS, WORLD SOUNDS AND GADGET CUES",{},100,true,0,100,5},
@@ -415,10 +422,7 @@ std::vector<Screen> make_screens() {
         sound_test_row(),
     }};
     s[0]={"CONTROLS",{
-        {"CONTROL SCHEME",Section::Controls,"scheme","DNTTK_CONTROL_SCHEME",true,
-         "ALSO SETS AUTO AIM, CROSSHAIR AND JUMP. CHANGE THEM AFTER",
-         {{"MODERN","modern","\"modern\""},{"LEGACY","legacy","\"legacy\""}},0},
-        // D19F2: KEY BINDINGS right below CONTROL SCHEME.
+        // D19Z14: CONTROL SCHEME, the first row before, is on CUSTOMIZE STYLE.
         // D19AG: the keyboard's list or the gamepad's: CHANGE picks one (shown
         // as their icons), CONFIRM opens it; the device used last is picked.
         {"KEY BINDINGS",Section::Controls,nullptr,nullptr,true,"KEYS OR GAMEPAD BUTTONS. CHANGE PICKS, CONFIRM OPENS",
@@ -499,7 +503,12 @@ std::vector<Screen> make_screens() {
         {"PERFORMANCE STATS",Section::Controls,"fps",nullptr,true,"FRAMES PER SECOND AND TIMING AT THE TOP LEFT, AS THE FPS COMMAND",
          {on_off[0],on_off[1]},1},
     }};
-    s[2]={"GAMEPLAY",{
+    s[gameplay_screen]={"GAMEPLAY",{
+        // D19Z14: how Duke moves, one choice over the rows of CUSTOMIZE STYLE
+        // (style_rows below; row_desc has each choice's description).
+        {"PLAY STYLE",Section::Controls,"play_style","DNTTK_PLAY_STYLE",true,"",
+         {{"MODERN","modern","\"modern\""},{"CLASSIC","classic","\"classic\""},{"CUSTOM","custom","\"custom\""}},0},
+        customize_row(),
         view_row("VIEW","view","DNTTK_CAMERA_VIEW","FIRST OR THIRD PERSON. THE FIRST / THIRD PERSON KEY SWITCHES IN GAME"),
         {"CAMERA",Section::Controls,"shoulder","DNTTK_CAMERA_SHOULDER",true,"THIRD PERSON. ABOVE: CROSSHAIR OVER DUKE. CLASSIC: ORIGINAL HEIGHT. THE CAMERA KEY SWITCHES IT",
          {{"ABOVE","center","\"center\""},{"CLASSIC","classic","\"classic\""},{"LEFT","left","\"left\""},{"RIGHT","right","\"right\""}},0},
@@ -507,9 +516,6 @@ std::vector<Screen> make_screens() {
          {on_off[0],on_off[1]},0},
         {"GORE",Section::Game,"gore",nullptr,true,"HOW MUCH BLOOD",{{"NONE","0","0"},{"SOME","1","1"},{"LOTS","2","2"}},2},
         {"STATUS BARS",Section::Controls,"status_bars","DNTTK_STATUS_BARS",true,"THE HUD AT THE BOTTOM. MINUS AND PLUS CHANGE IT IN GAME",{{"FULL","full","\"full\""},{"BORDERLESS","borderless","\"borderless\""},{"HIDDEN","hidden","\"hidden\""}},1},
-        // D08Q16: the flight scheme, live (jetpack.inc).
-        {"JETPACK",Section::Controls,"jetpack","DNTTK_JETPACK",true,"EDUKE32: INSTANT FLIGHT. CLASSIC: ORIGINAL BURSTS",
-         {{"EDUKE32","eduke32","\"eduke32\""},{"CLASSIC","classic","\"classic\""}},0},
         // D22H3A: the mission inventory opens on a newly acquired mission item.
         {"MISSION PICKUPS",Section::Controls,"mission_pickups","DNTTK_MISSION_PICKUPS",true,"A NEW KEY, CRYSTAL OR OTHER MISSION ITEM SHOWS IN YOUR MISSION ITEMS. OFF: THE ORIGINAL MESSAGE",
          {{"ON","on","\"on\""},{"OFF","off","\"off\""}},0},
@@ -560,24 +566,6 @@ std::vector<Screen> make_screens() {
                  "IN FIRST PERSON PLAY: THE VIEW IN CEILING HANGS AND ON MONKEY BARS",true),
         view_row("WALL CLIMB VIEW","wall_view","DNTTK_WALL_VIEW",
                  "IN FIRST PERSON PLAY: THE VIEW CLIMBING WALLS AND LEAVING THEM",true),
-        heading("MOVEMENT"),
-        {"JUMP",Section::Controls,"jump","DNTTK_JUMP",true,"MANUAL: JUMP THE MOMENT YOU PRESS AND STEER IN THE AIR",
-         {{"ASSISTED","assisted","\"assisted\""},{"MANUAL","manual","\"manual\""}},1},
-        {"WALLS MID-JUMP",Section::Controls,"jump_walls","DNTTK_JUMP_WALLS",true,"SLIDE: A WALL HIT IN THE AIR STOPS ONLY THE MOTION INTO IT",
-         {{"SLIDE","slide","\"slide\""},{"ORIGINAL","original","\"original\""}},0},
-        {"WALL BACKFLIP",Section::Controls,"wall_backflip","DNTTK_WALL_BACKFLIP",true,"MODERN: NO BACKWARDS LAUNCH OFF STEEP SLOPES AND OBJECTS",
-         {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
-        {"CROUCH",Section::Controls,"crouch","DNTTK_CROUCH",true,"MODERN: CROUCH WALK AND CROUCH ON LANDING",
-         {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
-        // D08J10, D35I3: ladder, wall, pole and chain grabs climb on at once
-        // (ladder_grab.inc, climb_catch.inc).
-        {"LADDER CLIMBING",Section::Controls,"ladder_climbing","DNTTK_LADDER_CLIMBING",true,"MODERN: GRAB ON AND CLIMB HAND OVER HAND AT ONCE",
-         {{"MODERN","modern","\"modern\""},{"CLASSIC","classic","\"classic\""}},0},
-        {"SWIMMING",Section::Controls,"swimming","DNTTK_SWIMMING",true,"MODERN: SHIFT WALKS OR RUNS IN WATER AS ON LAND",
-         {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
-        // D08O6: air on surfacing (swim.inc).
-        {"BREATH RESTORE",Section::Controls,"breath_restore","DNTTK_BREATH_RESTORE",true,"INSTANT: FULL AIR THE MOMENT DUKE SURFACES",
-         {{"INSTANT","instant","\"instant\""},{"CLASSIC","classic","\"classic\""}},0},
         // D12E1: the third-person quick kick (tp_kick.inc); ORIGINAL keeps 112..115.
         heading("COMBAT"),
         {"KICK",Section::Controls,"third_person_kick","DNTTK_TP_KICK",true,"QUICK: A FAST KICK IN THIRD PERSON, WEAPON STAYS UP",
@@ -635,6 +623,51 @@ std::vector<Screen> make_screens() {
         // Modernized holds it at 50 (hold_game_speed); Vanilla keeps the
         // original GAME SETTINGS slider.
     }};
+    // D19Z14: every row a play style sets, opened from GAMEPLAY. D08AH's
+    // rows (note 690) are read live by the motion code, as the older ones are.
+    s[style_screen]={"CUSTOMIZE STYLE",{
+        heading("CONTROLS"),
+        {"CONTROL SCHEME",Section::Controls,"scheme","DNTTK_CONTROL_SCHEME",true,
+         "LEGACY: ORIGINAL TURNING. ALSO SETS AIM, CROSSHAIR AND JUMP",
+         {{"MODERN","modern","\"modern\""},{"LEGACY","legacy","\"legacy\""}},0},
+        heading("JUMPING"),
+        {"JUMP",Section::Controls,"jump","DNTTK_JUMP",true,"MANUAL: JUMP THE MOMENT YOU PRESS AND STEER IN THE AIR",
+         {{"MANUAL","manual","\"manual\""},{"ASSISTED","assisted","\"assisted\""}},0},
+        {"STANDING JUMP",Section::Controls,"standing_jump","DNTTK_STANDING_JUMP",true,"QUICK: THE SAME HEIGHT, UP AND DOWN IN HALF THE TIME",
+         {{"ORIGINAL","original","\"original\""},{"QUICK","quick","\"quick\""}},0},
+        {"AIR PUSH",Section::Controls,"air_push","DNTTK_AIR_PUSH",true,"STRONG: MOVE WHERE YOU PUSH FOR THE WHOLE STANDING JUMP",
+         {{"STRONG","strong","\"strong\""},{"ORIGINAL","original","\"original\""}},0},
+        {"HIGH LEDGES",Section::Controls,"high_ledges","DNTTK_HIGH_LEDGES",true,"AUTO: THE HIGH JUMP WHEN A LEDGE AHEAD NEEDS IT",
+         {{"AUTO","auto","\"auto\""},{"ORIGINAL","original","\"original\""}},0},
+        {"WALLS MID-JUMP",Section::Controls,"jump_walls","DNTTK_JUMP_WALLS",true,"SLIDE: A WALL HIT IN THE AIR STOPS ONLY THE MOTION INTO IT",
+         {{"SLIDE","slide","\"slide\""},{"ORIGINAL","original","\"original\""}},0},
+        {"WALL BACKFLIP",Section::Controls,"wall_backflip","DNTTK_WALL_BACKFLIP",true,"MODERN: NO BACKWARDS LAUNCH OFF STEEP SLOPES AND OBJECTS",
+         {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
+        heading("CLIMBING"),
+        {"GRAB",Section::Controls,"grab","DNTTK_GRAB",true,"AUTO: PUSH TOWARD A LADDER OR LEDGE IN THE AIR TO GRAB IT",
+         {{"HOLD KEY","hold","\"hold\""},{"AUTO","auto","\"auto\""}},0},
+        {"GRAB REACH",Section::Controls,"grab_reach","DNTTK_GRAB_REACH",true,"LONG: CATCHES FROM A LITTLE FURTHER BACK",
+         {{"LONG","long","\"long\""},{"ORIGINAL","original","\"original\""}},0},
+        {"MANTLE",Section::Controls,"mantle","DNTTK_MANTLE",true,"CALM QUICK: ONE SMOOTH PULL. QUICK: TWICE AS FAST",
+         {{"CALM QUICK","calm","\"calm\""},{"QUICK","quick","\"quick\""},{"FLOW","flow","\"flow\""},{"NO PAUSE","nopause","\"nopause\""},{"ORIGINAL","original","\"original\""}},0},
+        // D08J10, D35I3: ladder, wall, pole and chain grabs climb on at once
+        // (ladder_grab.inc, climb_catch.inc).
+        {"LADDER CLIMBING",Section::Controls,"ladder_climbing","DNTTK_LADDER_CLIMBING",true,"MODERN: GRAB ON AND CLIMB HAND OVER HAND AT ONCE",
+         {{"MODERN","modern","\"modern\""},{"CLASSIC","classic","\"classic\""}},0},
+        heading("JETPACK, WATER AND CROUCH"),
+        // D08Q16: the flight scheme, live (jetpack.inc).
+        {"JETPACK",Section::Controls,"jetpack","DNTTK_JETPACK",true,"EDUKE32: INSTANT FLIGHT. CLASSIC: ORIGINAL BURSTS",
+         {{"EDUKE32","eduke32","\"eduke32\""},{"CLASSIC","classic","\"classic\""}},0},
+        {"JETPACK FALL",Section::Controls,"jetpack_fall","DNTTK_JETPACK_FALL",true,"STEER: KEEP YOUR SPEED AND STEER AFTER SWITCHING IT OFF",
+         {{"STEER","steer","\"steer\""},{"DROP","drop","\"drop\""}},0},
+        {"SWIMMING",Section::Controls,"swimming","DNTTK_SWIMMING",true,"MODERN: SHIFT WALKS OR RUNS IN WATER AS ON LAND",
+         {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
+        // D08O6: air on surfacing (swim.inc).
+        {"BREATH RESTORE",Section::Controls,"breath_restore","DNTTK_BREATH_RESTORE",true,"INSTANT: FULL AIR THE MOMENT DUKE SURFACES",
+         {{"INSTANT","instant","\"instant\""},{"CLASSIC","classic","\"classic\""}},0},
+        {"CROUCH",Section::Controls,"crouch","DNTTK_CROUCH",true,"MODERN: CROUCH WALK AND CROUCH ON LANDING",
+         {{"MODERN","modern","\"modern\""},{"ORIGINAL","original","\"original\""}},0},
+    }};
     return s;
 }
 
@@ -651,6 +684,8 @@ std::vector<Screen> screens;
 std::vector<Values> committed, draft;
 std::once_flag init_once;
 std::deque<std::string> owned_strings; // env values not among the choices (stable addresses)
+std::map<std::string,std::string> style_mix; // D19Z14: the last CUSTOM play style, key to value (empty: none yet)
+std::map<std::string,std::string> scheme_aim; // D19Z14: "scheme.key" to value: AUTO AIM, RED DOT and CROSSHAIR as last left under that scheme
 
 int screen=-1;            // -1 OPTIONS, else screens[]
 int cursor=0, top=0;      // selection and first visible row
@@ -1050,6 +1085,19 @@ void init() {
         committed.push_back(v);
     }
     draft=committed;
+    // D19Z14: the saved CUSTOM mix and each scheme's aim rows, "key=value,key=value".
+    auto read=[](const char* env,std::map<std::string,std::string>& out) {
+        const char* value=std::getenv(env);
+        const std::string text=value ? value : "";
+        for(size_t at=0;at<text.size();) {
+            size_t end=text.find(',',at);if(end==std::string::npos) end=text.size();
+            const size_t eq=text.find('=',at);
+            if(eq<end) out[text.substr(at,eq-at)]=text.substr(eq+1,end-eq-1);
+            at=end+1;
+        }
+    };
+    read("DNTTK_PLAY_STYLE_CUSTOM",style_mix);
+    read("DNTTK_SCHEME_AIM",scheme_aim);
     for(int i=0;i<5;++i) {
         const char* v=std::getenv(screens[4].rows[i].env);
         if(v && *v) sound_want[i]=std::clamp(std::atoi(v),0,i==4?1:100);
@@ -1208,6 +1256,26 @@ std::string key_said(int code) {
     return key_shown(code);
 }
 
+// D19Z14: the aim rows each control scheme keeps for itself (scheme_aim).
+const char* const aim_keys[3]={"aim_assist","red_dot","crosshair"};
+const Choice* choice_named(const std::string& key,const std::string& value) {
+    for(const auto& s:screens) for(const auto& r:s.rows)
+        if(r.key && key==r.key) for(const auto& c:r.choices) if(value==c.env) return &c;
+    return nullptr;
+}
+std::string scheme_aim_json() {
+    std::string out;
+    for(const char* scheme:{"modern","legacy"}) {
+        std::string rows;
+        for(const char* key:aim_keys) {
+            const auto kept=scheme_aim.find(std::string(scheme)+"."+key);
+            const Choice* c=kept==scheme_aim.end() ? nullptr : choice_named(key,kept->second);
+            if(c) rows+=std::string(rows.empty()?"":",")+"\""+key+"\":"+c->json;
+        }
+        if(!rows.empty()) out+=std::string(out.empty()?"":",")+"\""+scheme+"\":{"+rows+"}";
+    }
+    return "{"+out+"}";
+}
 // The confirmed settings, for run.py (DNTTK_MENU_SETTINGS_FILE).
 void write_settings() {
     const char* path=std::getenv("DNTTK_MENU_SETTINGS_FILE");
@@ -1228,6 +1296,11 @@ void write_settings() {
         std::string& out=(r.section==Section::Controls || r.section==Section::Sound) ? controls : presentation;
         out+=std::string(out.empty()?"":",")+"\""+r.key+"\":"+value;
     }
+    // D19Z14: the CUSTOM play style's own values, kept while another is on.
+    std::string mix;
+    for(const auto& m:style_mix) mix+=std::string(mix.empty()?"":",")+"\""+m.first+"\":\""+m.second+"\"";
+    controls+=",\"play_style_custom\":{"+mix+"}";
+    controls+=",\"scheme_aim\":"+scheme_aim_json();
     // D19G: the bindings in the profile's terms (run.py validates them).
     for(int a=0;a<action_count;++a)
         bindings+=std::string(a?",":"")+"\""+action_names[a]+"\":\""+token_of(input_binding_code(Action(a)))+"\"";
@@ -2355,12 +2428,16 @@ void move(int dir) {
     }
     sound(1);
 }
+int row_of(int s,const char* key) {
+    for(size_t i=0;i<screens[s].rows.size();++i) if(screens[s].rows[i].key && !std::strcmp(screens[s].rows[i].key,key)) return (int)i;
+    return -1;
+}
 void change(int dir,uint64_t held_ms) {
     if(title_page(page)) {title_cmds.push_back(dir<0 ? Cmd::Left : Cmd::Right);return;}
     if(page==Page::SoundTest) {test_group(dir);return;}   // D19AI: a group
     if(page!=Page::Options || screen<0) return;
     Row& r=screens[screen].rows[cursor];
-    if(r.sound_test) return;   // D19AI: no value to change
+    if(r.sound_test || r.customize) return;   // D19AI, D19Z14: no value to change
     int& v=draft[screen][cursor];
     const int before=v;
     if(r.slider) {
@@ -2368,6 +2445,13 @@ void change(int dir,uint64_t held_ms) {
         if(!std::strcmp(r.key,"camera_distance") && v>0 && v<768)v=dir>0?768:0;
     }
     else {const int n=(int)r.choices.size();v=(v+dir+n)%n;}
+    // D19Z14: JUMP is on CONTROL SCHEME's page, so the scheme's JUMP
+    // (scheme_aim_defaults) shows at once and can be changed before CONFIRM.
+    if(r.key && !std::strcmp(r.key,"scheme") && v!=before) {
+        const int jump=row_of(screen,"jump");
+        if(jump>=0) draft[screen][jump]=v==committed[screen][cursor] ? committed[screen][jump] :
+            choice_from_env(screens[screen].rows[jump],!std::strcmp(r.choices[v].env,"legacy") ? "assisted" : "manual");
+    }
     if(v!=before) sound(1);
 }
 // D19G: rows that apply when confirmed. D19G1: FRAME RATE wherever replay
@@ -2376,10 +2460,6 @@ bool row_live(const Row& r) {
     if(!r.live) return false;
     if(r.key && !std::strcmp(r.key,"frame_rate")) return frame_rate_live();
     return true;
-}
-int row_of(int s,const char* key) {
-    for(size_t i=0;i<screens[s].rows.size();++i) if(screens[s].rows[i].key && !std::strcmp(screens[s].rows[i].key,key)) return (int)i;
-    return -1;
 }
 // A confirmed value, now. Settings read through ttk_live_env() take the new
 // value; view, shoulder, distance and the display go to their owners.
@@ -2457,14 +2537,27 @@ void open_screen(int s) {
     screen=s;cursor=first_row(screens[s]);top=0;
     // D19AG: KEY BINDINGS picks the device used last.
     for(size_t i=0;i<screens[s].rows.size();++i)
-        if(screens[s].rows[i].link && !screens[s].rows[i].sound_test) committed[s][i]=input_prompt_device()==PromptDevice::Keyboard ? 0 : 1;
+        if(screens[s].rows[i].link && !screens[s].rows[i].sound_test && !screens[s].rows[i].customize) committed[s][i]=input_prompt_device()==PromptDevice::Keyboard ? 0 : 1;
     draft[s]=committed[s];sound(0);
 }
 // Apply once on a confirmed scheme transition, never on load or every frame:
 // subsequent manual aiming choices belong to the player. D08Z10 (user,
 // 2026-11-13: modern controls use manual jumping): MODERN also sets
-// JUMP MANUAL, LEGACY sets JUMP ASSISTED.
-void scheme_aim_defaults(bool legacy) {
+// JUMP MANUAL, LEGACY sets JUMP ASSISTED. keep: the rows confirmed by hand
+// together with it (D19Z14). The aim rows are each scheme's own: left holds
+// them as they were under the scheme before, and a scheme used before gets its
+// own back; the defaults are for the first visit.
+using AimRows=std::array<std::string,3>;
+AimRows aim_rows() {
+    AimRows out;
+    for(size_t s=0;s<screens.size();++s) for(int k=0;k<3;++k) {
+        const int i=row_of((int)s,aim_keys[k]);
+        if(i>=0) out[k]=screens[s].rows[i].choices[committed[s][i]].env;
+    }
+    return out;
+}
+void scheme_aim_defaults(bool legacy,const AimRows& left,const std::vector<std::string>& keep={}) {
+    for(int k=0;k<3;++k) scheme_aim[std::string(legacy ? "modern." : "legacy.")+aim_keys[k]]=left[k];
     for(size_t s=0;s<screens.size();++s) for(size_t i=0;i<screens[s].rows.size();++i) {
         Row& r=screens[s].rows[i];
         if(!r.key)continue;
@@ -2472,7 +2565,9 @@ void scheme_aim_defaults(bool legacy) {
         const char* value=key=="aim_assist" ? (legacy?"original-lock":"hitscan") :
             key=="red_dot" ? (legacy?"1":"0") : key=="crosshair" ? (legacy?"0":"1") :
             key=="jump" ? (legacy?"assisted":"manual") : nullptr;
-        if(!value)continue;
+        const auto kept=scheme_aim.find((legacy ? "legacy." : "modern.")+key);
+        if(kept!=scheme_aim.end()) value=intern(kept->second.c_str());
+        if(!value || std::find(keep.begin(),keep.end(),key)!=keep.end())continue;
         const int v=choice_from_env(r,value);
         committed[s][i]=draft[s][i]=v;
         apply_live(r,v);
@@ -2519,8 +2614,93 @@ void graphics_custom() {
         apply_live(r,v);
     }
 }
+// D19Z14: PLAY STYLE. The rows a style sets, all on CUSTOMIZE STYLE
+// (player_profiles.PLAY_STYLES, kept in step by test_play_style). CLASSIC is
+// the original motion with the original controls: to leave the controls out of
+// it, make both values of "scheme" the same here and there.
+struct StyleRow {const char* key; const char* value[2];};
+const char* const style_names[2]={"modern","classic"};
+const StyleRow style_rows[]={
+    {"scheme",{"modern","legacy"}},
+    {"jump",{"manual","assisted"}},
+    {"standing_jump",{"original","original"}},
+    {"air_push",{"strong","original"}},
+    {"high_ledges",{"auto","original"}},
+    {"jump_walls",{"slide","original"}},
+    {"wall_backflip",{"modern","original"}},
+    {"grab",{"hold","hold"}},
+    {"grab_reach",{"long","original"}},
+    {"mantle",{"calm","original"}},
+    {"ladder_climbing",{"modern","classic"}},
+    {"jetpack",{"eduke32","classic"}},
+    {"jetpack_fall",{"steer","drop"}},
+    {"swimming",{"modern","original"}},
+    {"breath_restore",{"instant","classic"}},
+    {"crouch",{"modern","original"}},
+};
+bool style_key(const std::string& key) {
+    for(const auto& r:style_rows) if(key==r.key) return true;
+    return false;
+}
+const char* style_value(const char* key) {
+    const int i=row_of(style_screen,key);
+    return screens[style_screen].rows[i].choices[committed[style_screen][i]].env;
+}
+// One row's confirmed value, live. True when it changed.
+bool set_row(int s,const char* key,const char* value) {
+    const int i=row_of(s,key);
+    Row& r=screens[s].rows[i];
+    const int v=choice_from_env(r,value);
+    if(committed[s][i]==v) return false;
+    committed[s][i]=draft[s][i]=v;
+    apply_live(r,v);
+    return true;
+}
+void style_mix_keep() {for(const auto& r:style_rows) style_mix[r.key]=style_value(r.key);}
+// Sets every row of the style; CUSTOM brings the last mix back (without one,
+// the rows stay and become it). True when CONTROL SCHEME changed: the caller
+// refreshes the replay workers.
+bool play_style_apply(const std::string& style,const AimRows& left,const std::vector<std::string>& keep={}) {
+    int k=-1;
+    for(int i=0;i<2;++i) if(style==style_names[i]) k=i;
+    auto want=[&](const StyleRow& r)->const char* {
+        if(k>=0) return r.value[k];
+        const auto m=style_mix.find(r.key);
+        return m==style_mix.end() ? style_value(r.key) : intern(m->second.c_str());
+    };
+    // The scheme first: its own JUMP gives way to the style's.
+    const bool scheme=set_row(style_screen,"scheme",want(style_rows[0]));
+    if(scheme) scheme_aim_defaults(!std::strcmp(style_value("scheme"),"legacy"),left,keep);
+    for(const auto& r:style_rows) set_row(style_screen,r.key,want(r));
+    if(k<0) style_mix_keep();
+    return scheme;
+}
+// A style's row changed by hand: the style those rows now are, or CUSTOM,
+// kept as the mix.
+void play_style_match() {
+    const char* style="custom";
+    for(int k=0;k<2;++k) {
+        bool all=true;
+        for(const auto& r:style_rows) all=all && !std::strcmp(style_value(r.key),r.value[k]);
+        if(all) {style=style_names[k];break;}
+    }
+    if(!std::strcmp(style,"custom")) style_mix_keep();
+    set_row(gameplay_screen,"play_style",style);
+}
 void leave_screen(bool keep) {
     const int s=screen;
+    // D19Z14: a new PLAY STYLE, or a style's row changed by hand. Rows of this
+    // page confirmed with it win over CONTROL SCHEME's own defaults.
+    const int style=row_of(s,"play_style");
+    const bool style_changed=keep && style>=0 && draft[s][style]!=committed[s][style];
+    bool style_row_changed=false;
+    std::vector<std::string> by_hand;
+    const AimRows aim_before=aim_rows();
+    if(s==style_screen) by_hand.push_back("jump");   // shown on the page as confirmed
+    for(size_t i=0;i<screens[s].rows.size();++i) if(screens[s].rows[i].key && draft[s][i]!=committed[s][i]) {
+        by_hand.push_back(screens[s].rows[i].key);
+        if(style_key(by_hand.back())) style_row_changed=true;
+    }
     // D23P2: a new GRAPHICS grade, or a grade's row changed by hand.
     const int graphics=row_of(s,"graphics");
     const bool graphics_changed=keep && graphics>=0 && draft[s][graphics]!=committed[s][graphics];
@@ -2550,15 +2730,23 @@ void leave_screen(bool keep) {
         committed[s]=draft[s];
         if(graphics_changed) graphics_grade(screens[s].rows[graphics].choices[committed[s][graphics]].env);
         else if(grade_row_changed) graphics_custom();
-        if(scheme_changed) scheme_aim_defaults(!std::strcmp(screens[s].rows[scheme].choices[committed[s][scheme]].env,"legacy"));
+        if(scheme_changed) scheme_aim_defaults(!std::strcmp(screens[s].rows[scheme].choices[committed[s][scheme]].env,"legacy"),aim_before,by_hand);
+        bool style_scheme=false;
+        if(style_changed) style_scheme=play_style_apply(screens[s].rows[style].choices[committed[s][style]].env,aim_before,by_hand);
+        else if(style_row_changed) play_style_match();
         // Replay workers are forked processes: inherit the completed preset,
         // including live marker visibility, before rendering resumed gameplay.
-        if(scheme_changed || marker_changed || worker_row_changed) psx_mod_replay_workers_refresh();
+        if(scheme_changed || style_scheme || marker_changed || worker_row_changed) psx_mod_replay_workers_refresh();
         write_settings();
     }
     draft[s]=committed[s];
     screen=-1;cursor=0;top=0;sound(0);
     for(int i=0;i<option_count;++i) if(options_items[i].screen==s) cursor=i;
+    if(s==style_screen) {   // D19Z14: back to GAMEPLAY, on the row that opened it
+        open_screen(gameplay_screen);
+        for(size_t i=0;i<screens[screen].rows.size();++i) if(screens[screen].rows[i].customize) cursor=(int)i;
+        settings_scroll(screens[screen]);
+    }
 }
 void defaults() {
     if(page==Page::Stats) {stats_save();return;} // D20B: Square is SAVE
@@ -2601,6 +2789,9 @@ void confirm() {
     default: title_cmds.push_back(Cmd::Confirm);return; // D19J: the title pages
     }
     if(screen>=0 && screens[screen].rows[cursor].sound_test) {open_sound_test();return;}   // D19AI
+    if(screen>=0 && screens[screen].rows[cursor].customize) {   // D19Z14: this page confirmed, so the rows are its style's
+        leave_screen(true);open_screen(style_screen);return;
+    }
     if(screen>=0 && screens[screen].rows[cursor].link) {open_keys(draft[screen][cursor]==1);return;}
     if(screen>=0) {leave_screen(true);return;}
     const Item& it=options_items[cursor];
@@ -3790,8 +3981,31 @@ const char* needs(const Row& r) {
     // SPEECH is muted (every speech line goes through the one say 0x8006cad8 /
     // line table 0x800c0dac; no other speaker was found, note 531).
     if(k=="idle_animations" && is("idle_animations","voice") && is("duke_talk","off")) return "VOICE ONLY IS SILENT: DUKE TALK IS OFF, IN SOUND";
+    // D19Z14: what the motion code asks (note 690): stand_setting() is JUMP
+    // MANUAL; pushing, grabbing and steering in the air read the modern
+    // controls' input, as mantle_style() does; the steered fall is EDUKE32's.
+    const bool assisted=is("jump","assisted"), legacy=is("scheme","legacy");
+    if(k=="standing_jump" && assisted) return "NEEDS JUMP MANUAL";
+    if(k=="air_push" || k=="high_ledges" || k=="grab" || k=="grab_reach") {
+        if(legacy) return assisted ? "NEEDS CONTROL SCHEME MODERN AND JUMP MANUAL" : "NEEDS CONTROL SCHEME MODERN";
+        if(assisted) return "NEEDS JUMP MANUAL";
+    }
+    if(k=="mantle" && legacy) return "NEEDS CONTROL SCHEME MODERN";
+    if(k=="jetpack_fall") {
+        const bool classic=is("jetpack","classic");
+        if(legacy) return classic ? "NEEDS CONTROL SCHEME MODERN AND JETPACK EDUKE32" : "NEEDS CONTROL SCHEME MODERN";
+        if(classic) return "NEEDS JETPACK EDUKE32";
+    }
     if(k=="sound_speech" && is("duke_talk","off")) return "MUTED: DUKE TALK IS OFF";
     return nullptr;
+}
+// D19Z14: a row's description; PLAY STYLE has one a choice.
+const char* row_desc(const Row& r,int v) {
+    static const char* const style[3]={"BUILT FOR MOUSE AND KEYBOARD. STEERED JUMPS, LONG REACH, FAST CLIMBS",
+        "THE 1998 GAME. SLOWER AND STEADIER, AT HOME ON A D-PAD",
+        "YOUR OWN MIX. IT IS KEPT WHEN YOU TRY ANOTHER STYLE"};
+    if(r.key && !std::strcmp(r.key,"play_style") && v>=0 && v<3) return style[v];
+    return r.desc;
 }
 // D19F2: the scroll bar's center, where the SELECT scroll mark stood.
 int scroll_x(const Geometry& geo) {return geo.w/2-geo.w/8+12;}
@@ -3835,7 +4049,8 @@ void text_audit(Guest& g,const Geometry& geo) {
         if(r.heading) {const int w=g.width(r.label,font_small);add(w<=2*value_room,where+" heading "+std::to_string(w));continue;}
         label(where,r.label);
         for(const Choice& c:r.choices) value(where,c.label);
-        desc(where,r.desc);
+        if(r.key && !std::strcmp(r.key,"play_style")) for(int v=0;v<3;++v) desc(where,row_desc(r,v));
+        else desc(where,r.desc);
         if(!row_live(r)) desc(where,std::string(r.desc)+". NEXT LAUNCH");
     }
     for(const KeyRow& k:key_rows) {
@@ -3972,6 +4187,10 @@ void draw_settings(Guest& g,const Geometry& geo) {
             g.say((std::string(r.label)+":").c_str(),-10,y,font_small|right|hi);
             g.pad_piece(pa_dev_speaker,10,y-2);
             if(hi) g.art(MenuArt{art_track_full.x,(uint16_t)(art_track_full.y+1),14,1},10+g.units(3),y+11,true);
+        } else if(r.customize) {
+            // D19Z14: a page of its own, no value.
+            g.say((std::string(r.label)+":").c_str(),-10,y,font_small|right|hi);
+            g.say("OPEN",10,y,font_small);
         } else if(r.link) {
             // D19AG: the keyboard and the gamepad (in the connected pad's look),
             // the picked one bright, underlined in the row's blue under the cursor.
@@ -3999,7 +4218,7 @@ void draw_settings(Guest& g,const Geometry& geo) {
         if(top>0 || last<n-1) g.scroll_bar(scroll_x(geo),y0-2,y0+spacing*vis-6,top,vis,settings_max_top(s)+vis);
     }
     const Row& r=s.rows[cursor];
-    std::string desc=r.desc;
+    std::string desc=row_desc(r,v[cursor]);
     if(const char* need=needs(r)) desc=need;
     else if(!row_live(r)) desc+=". NEXT LAUNCH";
     std::vector<std::string> lines;
@@ -7060,6 +7279,9 @@ bool option_console_command(const char* line,void (*say)(const char*),bool& clos
         if(v<0) {say("Option: not one of that row's values");return true;}
         committed[s][(size_t)i]=draft[s][(size_t)i]=v;
         apply_live(r,v);
+        // D19Z14: a style sets its rows; one of them alone gives its style.
+        if(!std::strcmp(key,"play_style")) {if(play_style_apply(value,aim_rows())) psx_mod_replay_workers_refresh();}
+        else if(style_key(key)) play_style_match();
         for(const char* k:{"model_shadows","glows","shadow_edges","dynamic_lights","draw_distance"})
             if(!std::strcmp(key,k)) psx_mod_replay_workers_refresh();
         char reply[160];std::snprintf(reply,sizeof reply,"Option %s: %s (this session, not saved)",key,r.choices[(size_t)v].label);

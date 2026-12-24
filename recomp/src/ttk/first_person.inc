@@ -333,6 +333,7 @@ static bool hang_eye_setback() {
     const unsigned a=psx_mod_read_half(player+0x60),mode=psx_mod_read_byte(player+0x22c);
     return fp_policy.action==PerspectiveAction::Mantle && hang_eye_owner() && (mode==6 || mode==7) && a>=147 && a<=153;
 }
+static bool mantle_flow_eye_root();   // mantle_flow.inc (D08AH6, D08AH9)
 // Requested anchor for the eye view; false when the neck joint is unavailable.
 static bool first_person_anchor(const double* forward,double* anchor) {
     double neck[3];
@@ -360,7 +361,7 @@ static bool first_person_anchor(const double* forward,double* anchor) {
     // ends where an ordinary crouch puts it.
     const unsigned anchor_animation=psx_mod_read_half(player+0x60);
     const bool fall_start=anchor_animation==108 && psx_mod_read_byte(player+0x22c)==0 && psx_mod_read_byte(player+0x22d)==0;
-    const bool root_height=root_anchored || fall_start || crouch_landing_eye_root();
+    const bool root_height=root_anchored || fall_start || crouch_landing_eye_root() || mantle_flow_eye_root();
     if(root_height) pivot_y=root[1];
     // Rebase the previous offset when switching between root and land pivot;
     // real body travel stays immediate, only the posture difference is eased.

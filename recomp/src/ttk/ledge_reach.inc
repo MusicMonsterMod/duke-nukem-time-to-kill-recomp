@@ -408,17 +408,19 @@ struct ReachTry {int16_t dy,turn;};
 // every three updates; the lifted turned tries come round every twelve.
 static constexpr ReachTry core_rising[]={{0,290},{0,-290},{-160,0},{-320,0},{-480,0},{0,580},{0,-580}};
 static constexpr ReachTry core_falling[]={{0,290},{0,-290},{-160,0},{240,0},{-320,0},{360,0},{-480,0},{120,0},{0,580},{0,-580},{480,0}};
+static constexpr ReachTry core_pushed[]={{0,0},{240,0},{-160,0},{360,0},{-320,0},{480,0},{-480,0},{120,0}};   // D08AH5
 static constexpr ReachTry reach_extra[]={{-160,290},{-160,-290},{-320,290},{-320,-290},{-480,290},{-480,-290},
     {-160,580},{-160,-580},{-320,580},{-320,-580},{-480,580},{-480,-580}};
 static constexpr unsigned reach_core_budget=4,reach_extra_budget=1;
 static unsigned reach_core_cursor,reach_extra_cursor;
 static bool reach_session;
+static bool grab_reach_long();   // D08AH5 (air_grab.inc)
 static void ledge_reach_retry(CPUState* cpu) {
     const unsigned animation=psx_mod_read_half(player+0x60);
     const auto& f=input_snapshot(Context::Gameplay);
     const unsigned upper=psx_mod_read_half(player+0x74);
     const bool eligible=psx_mod_read_byte(player+0x22c)==9 &&
-        (animation==109 || (animation==107 && bounce_updates>=1 && bounce_updates<=4) ||
+        (animation==109 || (animation==97 && grab_reach_long()) || (animation==107 && bounce_updates>=1 && bounce_updates<=4) ||
          ((animation==98 || animation==103 || animation==104 || animation==108) && jump_wall_recent(1,4))) &&
         f.active && !f.held[original_aim] && input_airborne_reach_held() && player_identity_ready() &&
         psx_mod_read_byte(player+0x3b8)==0 && !(psx_mod_read_word(player)&0x20002) &&
@@ -427,9 +429,13 @@ static void ledge_reach_retry(CPUState* cpu) {
     if(!reach_session) {reach_session=true;reach_core_cursor=reach_extra_cursor=0;}
     // The lowered tries only on the way down: the band they cover (feet below
     // a ledge top the rising arc already passed) is only met descending.
-    const bool falling=animation!=109 || (int32_t)psx_mod_read_word(player+0x1f8)>0;
-    const ReachTry* core=falling?core_falling:core_rising;
-    const unsigned core_n=falling?std::size(core_falling):std::size(core_rising);
+    const bool falling=(animation!=109 && animation!=97) || (int32_t)psx_mod_read_word(player+0x1f8)>0;
+    // D08AH5: the standing jump pushed at a ledge meets it rising too: its top
+    // is past his hands before the weapon is away. Over it at once, instead of
+    // a float in front of it until he comes down.
+    const bool rising_push=animation==97 && !falling && (f.move_x || f.move_y);
+    const ReachTry* core=rising_push?core_pushed:falling?core_falling:core_rising;
+    const unsigned core_n=rising_push?std::size(core_pushed):falling?std::size(core_falling):std::size(core_rising);
     ReachTry plan[reach_core_budget+reach_extra_budget];unsigned n=0;
     for(unsigned k=0;k<reach_core_budget;++k)plan[n++]=core[(reach_core_cursor+k)%core_n];
     for(unsigned k=0;k<reach_extra_budget;++k)plan[n++]=reach_extra[(reach_extra_cursor+k)%std::size(reach_extra)];
@@ -441,6 +447,7 @@ static void ledge_reach_retry(CPUState* cpu) {
     const uint16_t keep1c=psx_mod_read_half(player+0x1c),keep24=psx_mod_read_half(player+0x24);
     for(unsigned t=0;t<n;++t) {
         const ReachTry r=plan[t];
+        if(animation==97 && r.turn)continue;   // D08AH5: within 45 degrees; air_grab.inc turns him
         psx_mod_write_word(player+8,uint32_t(y+r.dy));
         // Angle forgiveness (D08X): the facing test (0x8007eaf0) wants the body
         // heading (+0x24) within 45 degrees of the wall normal and the probe
@@ -448,6 +455,8 @@ static void ledge_reach_retry(CPUState* cpu) {
         // flight, so try it turned up to about 51 degrees either way.
         psx_mod_write_half(player+0x1c,uint16_t((keep1c+r.turn)&4095));
         psx_mod_write_half(player+0x24,uint16_t((keep24+r.turn)&4095));
+        // D08AH5: 97's own probe is straight overhead and refuses while rising.
+        if(animation==97)psx_mod_write_half(player+0x60,109);
         int32_t caught=0;
         if(!original_call(cpu,0x80055208,0,&caught)) {restore();return;}
         const unsigned mode=psx_mod_read_byte(player+0x22c);
@@ -483,7 +492,8 @@ static void ledge_reach_retry(CPUState* cpu) {
         // D08Y: only a ledge (mode 6) whose top is 0x60..0x4c0 above the feet;
         // a lower lip is left to the flight's own landing (and, should he bounce
         // off it, to ledge_step_up). Anything else is left exactly as it was.
-        if(mode!=6 || rel>-0x60 || rel<-0x4c0) {restore();continue;}
+        // Rising, only the tops the raised tries no longer reach.
+        if(mode!=6 || rel>-0x60 || rel<(rising_push?-0x240:-0x4c0)) {restore();continue;}
         // Squared to the wall by the facing test; keep the catch's X/Z (at the
         // face), the real height, and start the mantle as the ground does.
         const uint16_t heading=psx_mod_read_half(player+0x24);

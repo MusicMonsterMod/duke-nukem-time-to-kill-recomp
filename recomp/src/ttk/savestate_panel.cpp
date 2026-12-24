@@ -226,10 +226,22 @@ static SidecarCapture sidecar_capture;
 namespace ttk {
 void automap_sidecar_capture();               // D70 (automap.cpp)
 void automap_sidecar_write(std::ostream& out);
+bool grab_pull_offset(int32_t* out);          // D08AH5 (modern_controls.cpp)
+// D08AH5: a state saved while Duke is still drawn into a catch has that offset
+// in his position: "catch X Y Z" beside the slot takes it out after the load.
+static int32_t catch_offset[3];static bool catch_saved;
+bool savestate_catch_offset(int32_t* out) {
+    const int slot=savestate_last_load_slot();
+    if(slot<0)return false;
+    std::ifstream file(sidecar_path(slot));std::string word;
+    while(file>>word)if(word=="catch")return bool(file>>out[0]>>out[1]>>out[2]);
+    return false;
+}
 }
 extern "C" void ttk_savestate_captured(int slot) {
     ttk::sidecar_capture={slot,(uint16_t)psx_mod_read_half(0x800bcbb0),psx_mod_read_word(0x800be570)};
     ttk::automap_sidecar_capture();   // D70: the explored rooms of the saved moment
+    ttk::catch_saved=ttk::grab_pull_offset(ttk::catch_offset);
 }
 extern "C" void ttk_savestate_saved(int slot) {
     const std::string path=ttk::sidecar_path(slot);
@@ -247,6 +259,7 @@ extern "C" void ttk_savestate_saved(int slot) {
     if(mode==2) file<<"complete 1\n";      // loads onto the statistics screen
     else if(resume) file<<"resume 1\n";
     if(mode==1) ttk::automap_sidecar_write(file);   // D70: "automap LEVEL ROOMS bits"
+    if(mode==1 && captured && ttk::catch_saved)file<<"catch "<<ttk::catch_offset[0]<<' '<<ttk::catch_offset[1]<<' '<<ttk::catch_offset[2]<<"\n";
 }
 
 TTK_REGISTER(register_ttk_savestate_panel, TTK_RANK_SAVESTATE_PANEL) {

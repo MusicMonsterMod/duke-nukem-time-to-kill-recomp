@@ -68,15 +68,16 @@ hooks are not forced onto it. Report any remaining loss of control with the
 session log in `recomp/build-local/logs/`.
 **F10 has no action.** **Tab** opens the level map (Modernized, see **Level map
 (Modernized, D70)** below). Use Escape to pause and free the cursor, then resume to
-recapture. In **OPTIONS > CONTROLS > CONTROL SCHEME**, choose **MODERN**
+recapture. In **OPTIONS > GAMEPLAY > CUSTOMIZE STYLE > CONTROL SCHEME**, choose **MODERN**
 (default) or explicitly choose **LEGACY** and CONFIRM. The choice applies
 immediately and survives relaunches; loading a save cannot change it.
 Changing to **LEGACY** also sets **AUTO AIM ORIGINAL**, **RED DOT ON**,
 **CROSSHAIR OFF** and **JUMP ASSISTED**. Changing back to **MODERN** sets
 **AUTO AIM HITSCAN**, **RED DOT OFF**, **CROSSHAIR ON** and **JUMP MANUAL**. These are starting presets: you can
-adjust the individual settings afterward. Manual adjustments survive restarts
-and save loads; they reset only when you confirm a different control scheme.
-Canceling the Controls page changes none of them.
+adjust the individual settings afterward. Manual adjustments survive restarts and
+save loads. Each scheme keeps its own AUTO AIM, RED DOT and CROSSHAIR, and they come back with it.
+Canceling the page changes none of them. JUMP follows the scheme at
+once there, and you can change it before you confirm.
 
 Legacy uses original turning and aiming with the configured action bindings:
 W/S forward/back, A/D or Left/Right turn, Space jumps, left mouse fires/actions,
@@ -1159,7 +1160,7 @@ python3 recomp/tools/local/run.py --swimming modern --show-settings
 
 See [notes](documentation/157-d08ab-swimming-option.md).
 
-**BREATH RESTORE** in OPTIONS > ADVANCED (Modernized, D08O6, beside
+**BREATH RESTORE** in OPTIONS > GAMEPLAY > CUSTOMIZE STYLE (Modernized, D08O6, beside
 SWIMMING) chooses how air comes back after a dive. **INSTANT** (the default,
 as in Duke Nukem 3D): the air is full again the moment Duke surfaces, and the
 air box goes at once; a quick dip starts full every time. **CLASSIC**: Time to
@@ -1396,7 +1397,7 @@ capture again after returning. **Escape** pauses/resumes; the pause menu always 
 resuming captures it again. **Enter** uses the
 currently selected inventory gadget (EDuke-style); it never opens the pause menu.
 **F10 has no action.** Control scheme selection is only in
-**OPTIONS > CONTROLS > CONTROL SCHEME**, followed by CONFIRM.
+**OPTIONS > GAMEPLAY > CUSTOMIZE STYLE > CONTROL SCHEME**, followed by CONFIRM.
 Loading an F7 savestate restores automatic capture once gameplay is live again.
 In supported first-level standing/walking states,
 mouse movement orbits the third-person camera. With view weapon aiming enabled,
@@ -1579,8 +1580,51 @@ waits for the edge and leaps from the lip, so you no longer have to time Space
 to the last moment. A quick tap is enough. Near furniture and small steps the
 jump still fires immediately.
 
+**Play style (Modernized, D19Z14).**
+
+**OPTIONS > GAMEPLAY > PLAY STYLE** sets how Duke moves, in one choice:
+
+- **MODERN** (the default) is built for mouse and keyboard: jumps you steer, a
+  long reach and fast climbs.
+- **CLASSIC** is the 1998 game: the original motion, and the original turning
+  and aiming (**CONTROL SCHEME LEGACY**). It suits a d-pad.
+- **CUSTOM** is your own mix. It is kept while you try another style and comes
+  back when you choose CUSTOM again.
+
+**CUSTOMIZE STYLE**, right under it, opens every row a style sets. Changing one
+makes the style CUSTOM; rows that match MODERN or CLASSIC again show that name.
+Everything applies on CONFIRM, also while you play; CANCEL changes nothing.
+A row that needs another one is gray, and its description says which. A style never touches your keys, view, graphics or sound.
+
+| Row | MODERN | CLASSIC |
+| --- | --- | --- |
+| CONTROL SCHEME | MODERN | LEGACY |
+| JUMP | MANUAL | ASSISTED |
+| STANDING JUMP (also QUICK) | ORIGINAL | ORIGINAL |
+| AIR PUSH | STRONG | ORIGINAL |
+| HIGH LEDGES | AUTO | ORIGINAL |
+| WALLS MID-JUMP | SLIDE | ORIGINAL |
+| WALL BACKFLIP | MODERN | ORIGINAL |
+| GRAB (also AUTO) | HOLD KEY | HOLD KEY |
+| GRAB REACH | LONG | ORIGINAL |
+| MANTLE (also QUICK, FLOW, NO PAUSE) | CALM QUICK | ORIGINAL |
+| LADDER CLIMBING | MODERN | CLASSIC |
+| JETPACK | EDUKE32 | CLASSIC |
+| JETPACK FALL | STEER | DROP |
+| SWIMMING | MODERN | ORIGINAL |
+| BREATH RESTORE | INSTANT | CLASSIC |
+| CROUCH | MODERN | ORIGINAL |
+
+A profile from before this setting becomes MODERN if you had not changed any of
+the older rows. Rows you had changed stay as they were, and the style is CUSTOM.
+From the terminal: `run.py --play-style modern|classic|custom`,
+`--standing-jump original|quick`, `--air-push strong|original`,
+`--high-ledges auto|original`, `--grab hold|auto`, `--grab-reach long|original`,
+`--mantle calm|quick|flow|nopause|original`, `--jetpack-fall steer|drop`;
+`--settings` has them under **O**. Vanilla always plays the original motion.
+
 **Manual jump style (Modernized default since D08Z10, 2026-11-13; D08Z, accepted
-2026-10-01).** **OPTIONS > CONTROLS > JUMP**. With `assisted`, the original
+2026-10-01).** **OPTIONS > GAMEPLAY > CUSTOMIZE STYLE > JUMP**. With `assisted`, the original
 style, near a gap the game picks the takeoff point, Duke winds up before a
 standing jump, and once he is in the air the arc is fixed. The `manual` style,
 the Modernized default, hands the jump to you:
@@ -1589,7 +1633,7 @@ the Modernized default, hands the jump to you:
   you time the takeoff yourself.
 - Pressed a fraction of a second too late, just after running off an edge, the
   jump still happens (about 0.15 s of grace).
-- In the air, **W/A/S/D** steer relative to the camera: turn the jump with the
+- In the air, **W/A/S/D** steer a walking or running jump relative to the camera: turn the jump with the
   mouse and W, brake or back out with S. Steering is capped at takeoff speed;
   with no key held he keeps his momentum. This also works while
   reaching for a ledge with **E**.
@@ -1611,8 +1655,33 @@ the Modernized default, hands the jump to you:
   minecart keep the high standing jump, but he goes on over the top at the
   walking jump's speed instead of drifting.
 
-The gap help described below (low-lip scramble, E climb) still applies. Gravity,
-jump height and running speed are the original ones. New Modernized profiles
+- **AIR PUSH: STRONG** (D08AH3): **Space** from a standstill jumps straight up,
+  and **W/A/S/D** then push Duke that way at once, on the way up too, up to two
+  blocks in one jump. With no key he lands where he stood.
+- **STANDING JUMP** (D08AH4) is **ORIGINAL** by default. **QUICK** is as high but
+  over in 0.7 s instead of 1.4. Long drops fall and hurt as before.
+- **HIGH LEDGES: AUTO** (D08AH8): push toward a ledge, crate or ladder that only the
+  high jump can reach and Duke makes the high jump. Every other walking or
+  running jump is as before, so gaps play the same.
+
+**Grabbing in the air (Modernized, D08AH5, D08AH10).** **GRAB** is **HOLD KEY** by
+default: hold **E** in the air to catch. With **GRAB: AUTO** Duke catches a
+ladder or ledge, or climbs a crate, when you push toward it in the
+air; **E** is not needed. Let go of the keys, or push away, and he does not
+catch. **GRAB REACH: LONG** lets him catch from about half a block, drawn in over
+a moment. **ORIGINAL** puts that back. Both need JUMP MANUAL.
+
+**Mantling without the stop (Modernized, D08AH6, D08AH9).** **MANTLE** has five
+choices. **CALM QUICK** (the default) takes Duke up and over in one smooth pull of
+about a second, without the hang or the crouch, and into his walk or run.
+**QUICK** is the same in half the time. **FLOW** takes Duke over a ledge in one move of about
+0.4 s and straight into his walk or run; run at a ledge with **E** held and he
+starts it just before the wall. **NO PAUSE** is the original climb without the
+crouch at the top when you hold a direction. **ORIGINAL** is the 1998 climb.
+Where there is no room to stand, the original climb plays.
+
+The gap help described below (low-lip scramble, E climb) still applies. Running
+speed and the height of every jump are the original ones. New Modernized profiles
 start on `manual`, and confirming **CONTROL SCHEME MODERN** selects it; a saved
 `assisted` choice is kept. To choose from the terminal:
 
@@ -1653,7 +1722,7 @@ In Modernized Duke jumps up the face instead: he rises and drifts uphill,
 lands on it a little higher and slips again, so with well-timed jumps you can
 work your way up (as in Duke Nukem 3D), and sometimes onto the car.
 First and third person behave the same. Wall contact in the air is the
-separate WALLS MID-JUMP setting above. In game: OPTIONS > ADVANCED > MOVEMENT >
+separate WALLS MID-JUMP setting above. In game: OPTIONS > GAMEPLAY > CUSTOMIZE STYLE >
 WALL BACKFLIP. To get the original back:
 
 ```
@@ -1739,7 +1808,7 @@ up with the ladder in the air if you were a little to one side. Without E
 nothing changes: Duke stops at the wall as before. Vanilla is unchanged; there
 you jump with E held.
 
-**LADDER CLIMBING (Modernized, D08J10).** In OPTIONS > ADVANCED > MOVEMENT.
+**LADDER CLIMBING (Modernized, D08J10).** In OPTIONS > GAMEPLAY > CUSTOMIZE STYLE.
 **MODERN** (the default): Duke gets onto a ladder with his normal hand-over-hand
 climb. From the floor (W + E at the ladder) he reaches up, steps his left
 foot onto the bottom rung while the right stays on the floor, and pulls
@@ -2391,7 +2460,7 @@ now recovers when normal captured ground play resumes, including affected saves.
 This restores selection/J without refilling fuel or granting a missing pack.
 
 
-**Two jetpack styles** (Modernized, D08Q16): **OPTIONS > GAMEPLAY > JETPACK**,
+**Two jetpack styles** (Modernized, D08Q16): **OPTIONS > GAMEPLAY > CUSTOMIZE STYLE > JETPACK**,
 applied as soon as you confirm, in flight too:
 
 - **EDUKE32** (the default) is the flight described above: **J** flies at once,
@@ -2403,6 +2472,12 @@ applied as soon as you confirm, in flight too:
   pulls Duke down whenever he is not thrusting. **Shift** toggles the original
   hover; **Ctrl** does not descend. Fuel, lift and cut-out are the original's,
   and there is no flight in water.
+
+**JETPACK FALL** (D08AH2) sets what happens when an EDUKE32 pack goes off in the
+air, by **J** or an empty tank. **STEER** (the default) keeps your speed and
+**W/A/S/D** steer the fall, as in EDuke32; with no key held Duke slows down.
+**J** again picks the flight up at that speed. **DROP** falls straight down.
+CLASSIC always falls the original way.
 
 Changing to CLASSIC in the air lets Duke fall until you boost; under water he
 swims. Changing to EDUKE32 in the air holds his height. The former MODERN style
@@ -2914,16 +2989,15 @@ the original's style:
   plays at another pitch. The hint says where a sound plays: ONLY HERE,
   ONLY THERE, IN n LEVELS or IN EVERY LEVEL. Holding Page Up or Page Down
   keeps paging.
-- **CONTROLS**: control scheme, **KEY BINDINGS** (below), mouse sensitivity
+- **CONTROLS**: **KEY BINDINGS** (below), mouse sensitivity
   (slider), invert mouse and **PROMPT ICONS** (AUTOMATIC, KEYBOARD,
   PLAYSTATION or XBOX buttons in the menu prompts, see Menu keys).
 - **DISPLAY**: window (windowed / borderless / exclusive), resolution,
   widescreen, frame rate, renderer (Polymorph / Classic), draw distance, field of view,
   camera distance, **LEVEL STATS** and **PERFORMANCE STATS** (see Level stats below).
-- **GAMEPLAY**: view, camera, camera distance, crosshair, gore, status bars,
-  **jetpack**, view bob and **weapon motion** (see Weapon motion above).
+- **GAMEPLAY**: **play style** and **customize style** (see Play style), view, camera, camera distance, crosshair, gore, status bars,
+  view bob and **weapon motion** (see Weapon motion above).
 - **ADVANCED**: one list under headings. CAMERA AND AIM: camera, weapon aim, first-person legs.
-  MOVEMENT: jump, jump walls, wall backflip, crouch, swimming.
   COMBAT: kick (third person: quick / original), weapon feel, **auto aim**.
   ITEMS: dynamite, steroids. GRAPHICS: backend (OpenGL / software), filter,
   geometry, textures, **LA horizon**.
@@ -4319,7 +4393,7 @@ at the top of the screen. Partial, invalid and canceled entries display nothing.
 
 ### Crouch walking and running (Modernized)
 
-With **CROUCH: MODERN** (the default; OPTIONS > ADVANCED > MOVEMENT, or
+With **CROUCH: MODERN** (the default; OPTIONS > GAMEPLAY > CUSTOMIZE STYLE, or
 `run.py --crouch modern|original`), **hold Left Ctrl** or **tap C** to crouch,
 then use **W/A/S/D** to move low in any direction. **Hold Left Shift** to move
 at running pace while staying crouched; release it to return to crouch-walk pace.

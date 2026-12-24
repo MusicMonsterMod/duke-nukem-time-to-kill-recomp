@@ -245,6 +245,35 @@ static bool camera_raise_update(CPUState* cpu,const double* base,bool cut,double
     camera_raise=cut || limit-before<0.5 ? limit : before+(limit-before)*ease;
     return true;
 }
+// D08AH9: the flow mantle rises a whole ledge in 0.4 s, so a ceiling's or
+// wall's edge behind Duke would cut the lens in at once. Its path is known: at
+// its start the boom is traced along it, and where it will be blocked the lens
+// comes in smoothly until then. Only ever nearer than the traced distance.
+static bool mantle_flow_ahead(double q,double* step,double& now,double& seconds);   // mantle_flow.inc
+static struct {bool on=false;double from=0,to=0,first=0,last=0,by=1;} clear_lens_early;
+static double clear_lens_flow_limit(CPUState* cpu,const double* target,const double* lens,double reach,double floor) {
+    auto& e=clear_lens_early;
+    double step[3],now=0,seconds=0;
+    if(!clear_lens.valid || !mantle_flow_ahead(1,step,now,seconds)) {e.on=false;return reach;}
+    if(!e.on || now<e.last) {
+        e.on=true;e.from=e.to=clear_lens.lens;e.first=now;e.by=1;
+        bool blocked=false;double before=now;
+        for(double q:{0.25,0.35,0.45,0.55,0.7,0.85,1.0,1.4}) {
+            if(q<=now)continue;
+            mantle_flow_ahead(q,step,now,seconds);
+            double from[3],to[3];
+            for(int i=0;i<3;++i) {from[i]=target[i]+step[i];to[i]=lens[i]+step[i];}
+            const double t=clear_lens_fraction(cpu,from,to);
+            if(t<0)break;
+            const double stand=t<1?clear_lens_stand(t*reach,floor):reach;
+            if(stand<e.from-100) {if(!blocked)e.by=before;blocked=true;}
+            before=q;e.to=std::min(e.to,stand);
+        }
+    }
+    e.last=now;
+    const double u=std::clamp((now-e.first)/std::max(0.3,e.by-e.first),0.0,1.0);
+    return e.from+(e.to-e.from)*u*u*(3-2*u);
+}
 // Once per camera update, at its first easing call. sp: the 0x8003ade4 frame.
 static bool clear_lens_solve(CPUState* cpu,uint32_t sp) {
     clear_lens.blocker_count=0;
@@ -300,6 +329,7 @@ static bool clear_lens_solve(CPUState* cpu,uint32_t sp) {
     double goal=clear<1?std::min(reach,clear_lens_stand(clear*reach,floor)):reach;
     const double under=clear_lens_under(target,lens);
     if(under<1) goal=std::min(goal,std::max(clear_lens_minimum,under*reach));
+    if(modern) {const double early=clear_lens_flow_limit(cpu,target,lens,reach,floor);if(early<goal && early<clear_lens.lens)goal=early;}
     const double now=input_clock_ms();
     const double dt=clear_lens.valid?std::clamp(now-clear_lens.ms,0.0,250.0):0;
     clear_lens.ms=now;

@@ -510,6 +510,8 @@ static bool grab_owns;
 bool input_push_grab_owns_cross(){return grab_owns;}
 static bool reach_held;
 bool input_airborne_reach_held(){return reach_held;}
+bool input_ledge_dropping(){return false;}
+bool savestate_catch_offset(int32_t*){return false;}
 bool input_modernized(){return modern;}bool input_modern_controls(){const char* s=std::getenv("DNTTK_CONTROL_SCHEME");return modern && (!s || std::strcmp(s,"legacy"));}
 const InputFrame& input_snapshot(Context){return input;}
 static uint16_t test_pad=0xffff;
@@ -4246,6 +4248,126 @@ int main(int argc,char** argv) {
         update();
         for(int k=0;k<3;++k)psx_mod_write_word(p+4+4*k,saved_pose[k]);
         std::puts("PASS: D35I5 off a climb without the wait: the pole step-off entered at its drop with the skipped motion (the first key's rest, the skipped keys, the backward previous frame), handed to the floor at the feet with the height still to come; the ladder top into its pull-up and over the top, its step eased; floor mounts, CLASSIC, Vanilla and the original switch untouched");
+    }
+    {
+        // D08AH6, D08AH9: DNTTK_MANTLE. A 512 ledge ahead (135, heading 0), the
+        // clip's channel 0 as a synthetic table; the landing probe answers with
+        // a flat top and clearance_result as the room above it.
+        auto late=[&]{CPUState s{};s.gpr[4]=p;s.gpr[29]=0x801fff00;s.gpr[31]=0x80042634;hooks().at(0x800411b8)(&s,0x800411b8);};
+        auto at=[&](int k){return int32_t(psx_mod_read_word(p+4+4*k));};
+        auto anim=[&]{return psx_mod_read_half(p+0x60);};
+        auto mode=[&]{return psx_mod_read_byte(p+0x22c);};
+        const uint32_t frm=0x801e7000,rot=0x801e6000;
+        std::vector<uint32_t> kept;for(uint32_t a=0;a<0x230;a+=4)kept.push_back(psx_mod_read_word(p+a));
+        const auto old_frm=psx_mod_read_word(0x800d8324),old_rot=psx_mod_read_word(0x800d8320);
+        const auto old_input=ttk::input;const auto old_clear=clearance_result;const auto old_drop=lookahead_drop;const auto old_object=hull_object;
+        const int clip=int16_t(psx_mod_read_half(0x800c2d64+8*135));assert(clip>0 && clip<2048);
+        const uint32_t saved_clip=psx_mod_read_word(0x800d8328+4*clip);
+        psx_mod_write_word(0x800d8324,frm);psx_mod_write_word(0x800d8320,rot);
+        psx_mod_write_half(0x800d8328+4*clip,60);psx_mod_write_half(0x800d8328+4*clip+2,10);
+        for(uint32_t f=60;f<70;++f) {
+            psx_mod_write_word(frm+8*f,40u<<16);psx_mod_write_half(frm+8*f+4,f);psx_mod_write_half(frm+8*f+6,1);
+            psx_mod_write_word(rot+8*f,(1u<<29)|((f>=67?0u:uint32_t(-60)&0x3fff)<<14));psx_mod_write_word(rot+8*f+4,f>=67?40:20);
+        }
+        clearance_result=0x600;lookahead_drop=0;hull_object=0;psx_mod_write_half(c+12,0);psx_mod_write_half(c+16,4096);
+        auto hold=[&](float forward){++ttk::input.sequence;ttk::input.active=true;ttk::input.move_x=0;ttk::input.move_y=forward;
+            ttk::input.held[ttk::move_forward]=forward>0;};
+        // Two updates of a run toward the ledge, then the original's mantle start.
+        auto start=[&](unsigned key){
+            for(uint32_t v:{0x1cu,0x24u})psx_mod_write_half(p+v,0);
+            for(uint32_t v:{0x174u,0x17cu,0x224u,0x1f4u,0x1f8u,0x1fcu})psx_mod_write_word(p+v,0);
+            psx_mod_write_word(p,psx_mod_read_word(p)&~0x20002u);psx_mod_write_half(p+0xba,11);
+            psx_mod_write_byte(p+0x3b8,0);psx_mod_write_byte(p+0x22c,0);psx_mod_write_word(p+0x1c8,0);psx_mod_write_word(p+0x1c4,0);
+            for(int ch=0;ch<4;++ch){psx_mod_write_half(p+0x60+0x14*ch,76);psx_mod_write_half(p+0x6a+0x14*ch,0);}
+            psx_mod_write_word(p+4,0);psx_mod_write_word(p+8,uint32_t(-507));psx_mod_write_word(p+12,0);late();
+            psx_mod_write_word(p+12,100);late();
+            for(int ch=0;ch<4;++ch)psx_mod_write_half(p+0x60+0x14*ch,135);
+            psx_mod_write_half(p+0x64,60+key);psx_mod_write_half(p+0x66,60+key);psx_mod_write_half(p+0x62,40);
+            psx_mod_write_byte(p+0x22c,8);psx_mod_write_word(p+0x1c4,uint32_t(-512));psx_mod_write_word(p+12,125);};
+        auto untouched=[&](unsigned key){start(key);for(int k=0;k<4;++k)late();return at(1)==-507 && at(2)==125 && anim()==135 && mode()==8;};
+        unsetenv("DNTTK_MANTLE");ttk_live_env_set("DNTTK_MANTLE",nullptr);hold(1);
+        assert(untouched(0) && untouched(7));                               // unset: the original clip
+        ttk_live_env_set("DNTTK_MANTLE","original");assert(untouched(0) && untouched(7));
+        ttk_live_env_set("DNTTK_MANTLE","sideways");assert(untouched(0) && untouched(7));
+        // flow: up and forward in every update, on top at the gait within 0.40 s.
+        ttk_live_env_set("DNTTK_MANTLE","flow");start(0);
+        int updates=0,y=-507,z=100;
+        for(;updates<14 && anim()==135;++updates){late();assert(at(1)<=y && at(2)>z+8);y=at(1);z=at(2);}
+        assert(updates>=9 && updates<=12 && (anim()==76 || anim()==72) && mode()==0);
+        assert(std::abs(at(1)+1019)<=1 && at(2)>=400+90 && int32_t(psx_mod_read_word(p+0x1c8))==-512);
+        // Let go on the way: he still comes up, and stands.
+        start(0);late();late();hold(0);for(int k=0;k<14 && anim()==135;++k)late();
+        assert(anim()==63 && mode()==0 && std::abs(at(1)+1019)<=1);
+        // quick: a low ledge in 0.33 s, up in one pull that never sinks, the way
+        // over in its second half; no run-up from further off.
+        ttk_live_env_set("DNTTK_MANTLE","quick");hold(1);start(0);
+        updates=0;y=-507;z=0;int half=0;
+        for(;updates<14 && anim()==135;++updates){late();assert(at(1)<=y && at(2)>=z);y=at(1);z=at(2);if(at(1)>-763)half=at(2);}
+        assert(updates>=8 && updates<=10 && (anim()==76 || anim()==72) && mode()==0);
+        assert(half<=260 && std::abs(at(1)+1019)<=1 && at(2)>=400+90 && int32_t(psx_mod_read_word(p+0x1c8))==-512);
+        // calm: the same pull in 0.58 s.
+        ttk_live_env_set("DNTTK_MANTLE","calm");start(0);
+        updates=0;y=-507;z=0;
+        for(;updates<24 && anim()==135;++updates){late();assert(at(1)<=y && at(2)>=z);y=at(1);z=at(2);}
+        assert(updates>=16 && updates<=20 && (anim()==76 || anim()==72) && mode()==0 && std::abs(at(1)+1019)<=1 && at(2)>=400+90);
+        ttk_live_env_set("DNTTK_MANTLE","quick");
+        start(0);late();late();hold(0);for(int k=0;k<14 && anim()==135;++k)late();
+        assert(anim()==63 && mode()==0 && std::abs(at(1)+1019)<=1);
+        hold(1);clearance_result=0x300;assert(untouched(0));clearance_result=0x600;
+        ttk_live_env_set("DNTTK_MANTLE","flow");
+        // No room to stand up there, or no level floor: the original clip.
+        hold(1);clearance_result=0x300;assert(untouched(0));clearance_result=0x600;
+        lookahead_drop=300;assert(untouched(0));lookahead_drop=0;
+        // Onto a crate: its movement carries him; its record reused, gone or far
+        // off in one update, he keeps the last good place and lets go of it.
+        {
+            const uint32_t crate=0x801ea000,node=0x801ea800;
+            const auto old_list=psx_mod_read_word(p+0x220);
+            std::vector<uint32_t> old;for(uint32_t a=0;a<0x60;a+=4)old.push_back(psx_mod_read_word(crate+a));
+            const uint32_t old_node[2]={psx_mod_read_word(node+4),psx_mod_read_word(node+8)};
+            psx_mod_write_word(node+4,0);psx_mod_write_word(node+8,crate);psx_mod_write_word(p+0x220,node);
+            auto onto=[&]{
+                psx_mod_write_word(crate+4,0);psx_mod_write_word(crate+8,0);psx_mod_write_word(crate+12,400);psx_mod_write_half(crate+0x2c,46);psx_mod_write_word(node+8,crate);
+                start(0);psx_mod_write_word(p+0x174,crate);late();psx_mod_write_word(p+0x17c,crate);};
+            auto rest=[&]{for(int k=0;k<14 && anim()==135;++k)late();};
+            onto();late();
+            for(int k=0;k<3;++k){psx_mod_write_word(crate+4,uint32_t(20*(k+1)));late();}
+            rest();assert(at(0)==60 && psx_mod_read_word(p+0x17c)==crate);
+            for(int kind=0;kind<3;++kind) {
+                onto();psx_mod_write_word(crate+4,20);late();assert(at(0)==20);
+                if(kind==0)psx_mod_write_half(crate+0x2c,47);
+                if(kind==1)psx_mod_write_word(node+8,0x801eb000);
+                psx_mod_write_word(crate+4,kind==2?4000:60);late();
+                assert(at(0)==20 && psx_mod_read_word(p+0x17c)==0);
+                rest();assert(at(0)==20 && mode()==0);
+            }
+            for(uint32_t a=0;a<0x60;a+=4)psx_mod_write_word(crate+a,old[a/4]);
+            psx_mod_write_word(node+4,old_node[0]);psx_mod_write_word(node+8,old_node[1]);psx_mod_write_word(p+0x220,old_list);
+        }
+        // A savestate loaded in the middle ends the host's move.
+        start(0);late();late();++save_loads;y=at(1);z=at(2);late();late();assert(at(1)==y && at(2)==z && anim()==135);
+        // nopause: the climb is the clip's; from its first key on top the step
+        // that is left is short, and only with the direction held.
+        ttk_live_env_set("DNTTK_MANTLE","nopause");
+        assert(untouched(0) && untouched(6));
+        start(7);psx_mod_write_word(p+8,uint32_t(-1019));updates=0;z=125;
+        for(;updates<8 && anim()==135;++updates){late();assert(at(2)>=z);z=at(2);}
+        assert(updates<=6 && (anim()==76 || anim()==72) && mode()==0 && at(2)>125 && std::abs(at(1)+1019)<=1);
+        // Too low to stand up there: the clip keeps its own crouched end.
+        clearance_result=0x300;assert(untouched(7));clearance_result=0x600;
+        hold(0);assert(untouched(7));
+        hold(-1);assert(untouched(7));
+        // Vanilla never.
+        hold(1);ttk::modern=false;
+        for(const char* v:{"calm","quick","flow","nopause"}){ttk_live_env_set("DNTTK_MANTLE",v);assert(untouched(0) && untouched(7));}
+        ttk::modern=true;ttk_live_env_set("DNTTK_MANTLE","original");
+        psx_mod_write_byte(p+0x22c,0);psx_mod_write_half(p+0x60,63);late();
+        ttk_live_env_set("DNTTK_MANTLE",nullptr);
+        clearance_result=old_clear;lookahead_drop=old_drop;hull_object=old_object;
+        const auto sequence=ttk::input.sequence;ttk::input=old_input;ttk::input.sequence=sequence+1;
+        psx_mod_write_word(0x800d8328+4*clip,saved_clip);psx_mod_write_word(0x800d8324,old_frm);psx_mod_write_word(0x800d8320,old_rot);
+        for(uint32_t a=0;a<0x230;a+=4)psx_mod_write_word(p+a,kept[a/4]);
+        std::puts("PASS: D08AH6, D08AH9 mantle styles: flow rises and moves forward in every update into the gait, stands when let go, keeps the original clip without room; quick and calm up and over in one pull; nopause hands over from the clip's first key on top only with the direction held; savestate load, unset, original and Vanilla untouched");
     }
     {
         // D08J8: held fire inside a climb over a lip draws the sidearm at once

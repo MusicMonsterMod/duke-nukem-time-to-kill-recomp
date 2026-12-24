@@ -1706,6 +1706,9 @@ tap S again on the last rung). **W** from the last rung climbs back up. His weap
 other E climbs. Walking or running off the edge without E still drops or jumps
 as before, and E away from a ladder top does its normal job. Vanilla has no top
 mount, so there the only way down is to jump.
+In Modernized, Duke and ladders take the light of the place they are in: a
+ladder from a lit room into a dark one is lit at the top and fades on the way
+down, where the original drew both in the light of the floor below (D41AF).
 
 **Climbing down a wall from the top (Modernized, D35I1).**
 At a reachable climbing-wall edge, `E TO CLIMB DOWN` offers a way back down.

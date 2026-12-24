@@ -1,3 +1,12 @@
+## 2026-12-24 - D41AF Duke drawn in the light where he is (Done, user-accepted)
+
+[D41AF](../jobs/lighting.md#d41af---duke-drawn-in-the-light-where-he-is): on a DUKE
+HILL ladder Duke was solid black: the original lights him by the floor under him at any
+distance. Modernized now uses the floors and painted walls around him, with a gradual change
+([note 687](687-d41af-duke-shade.md)). Checked offscreen; Vanilla unchanged.
+Second pass: ladders are lit at the top and fade downward, and E TO CLIMB DOWN shows at this
+ladder (D41AF1). User accepted.
+
 ## 2026-12-24 - D12G crouched kick in third person (Done, user-accepted)
 
 [D12G](../jobs/first-person.md#d12g---third-person-crouched-kick): third person

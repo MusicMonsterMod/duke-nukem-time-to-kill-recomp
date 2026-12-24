@@ -64,6 +64,7 @@
 #define TTK_STRAY_FACES_GUEST
 #include "stray_faces.h"
 #include "guest_collision.h"   // D17BT1
+#include "duke_shade.h"   // D41AF
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -3434,6 +3435,35 @@ void scene_glows(CPUState* cpu) {
         draw(f,p);++glow_quads;
     }
 }
+// D41AF: a plain ladder's light by height (duke_shade.h; note 687). object:
+// a level object the static prop loop draws (its color set at 0x8003207c to
+// 0x800321b4). Developer DNTTK_DUKE_SHADE=0.
+struct LadderShade {bool on=false;double foot=0,head=0,fog=1;int32_t y=0,top=0;};
+LadderShade ladder_shade(CPUState* cpu,uint32_t object,uint32_t vertices,unsigned count) {
+    LadderShade l;
+    static const bool enabled=env_int("DNTTK_DUKE_SHADE",1,0,1)!=0;
+    if(!enabled || !input_modernized() || object<0x80010000u || object>0x801fff00u || (object&3) || !count) return l;
+    const uint32_t types=psx_mod_read_word(0x800d2660u);
+    if(types<0x80010000u || types>0x801f0000u || (types&3)) return l;
+    const uint32_t kind=psx_mod_read_word(types+28u*psx_mod_read_half(object+0x2c));
+    if(!(kind&0x200u) || (kind&0x500u)) return l;                 // ladder_top.inc plain_ladder
+    if(psx_mod_read_word(0x800c0bb8u)) return l;                  // one color for every object
+    const uint32_t table=psx_mod_read_word(0x800da454u),room=psx_mod_read_byte(object+0x2e);
+    if(table<0x80010000u || table>0x801f0000u || (table&3) || room>=psx_mod_read_word(0x800da47cu)) return l;
+    if(psx_mod_read_word(table+88*room+0x0c)&2) return l;         // the room's own flat color
+    const uint32_t at=psx_mod_read_word(0x800da348u);
+    if(at<0x80010000u || at>0x801ff000u || (at&3)) return l;
+    int16_t high=INT16_MAX;for(unsigned i=0;i<count;++i) high=std::min(high,(int16_t)psx_mod_read_half(vertices+8*i+2));
+    l.y=(int32_t)psx_mod_read_word(object+8);l.top=l.y+high;
+    GuestCol mem;mem.col=at;const colview::Collision<GuestCol> col(mem,at);
+    if(!col.sane() || !duke_shade::ladder_top_light(col,(int32_t)psx_mod_read_word(object+4),(int32_t)psx_mod_read_word(object+12),l.top,l.head)) return l;
+    l.foot=psx_mod_read_byte(object+0x1b);
+    // The game mixes the light with the fog by the prop's depth (s4).
+    if(!(psx_mod_read_word(object)&0x400u))
+        l.fog=1-std::clamp((int32_t)cpu->gpr[20]-(int32_t)psx_mod_read_word(context+0x6c),0,4096)/4096.0;
+    l.on=l.head!=l.foot;
+    return l;
+}
 #include "collision_view.inc"   // D17BT1
 // D23T: what the game's object renderer gets for an object whose every face
 // is host-drawn (no polygons left to it):
@@ -3835,6 +3865,7 @@ void object(CPUState* cpu) {
     // D17BA: both sides of an open static model's one-sided faces.
     const std::vector<uint32_t>* open_faces=open_models_on() && unified_scene(f) && !actor && !body && !viewmodel && !f.sky ?
         &open_model_faces_of(mesh,vertices,list,count) : nullptr;
+    const LadderShade ladder=f.static_prop && !actor && !body ? ladder_shade(cpu,cpu->gpr[18],vertices,count) : LadderShade{};   // D41AF
     for(const auto& [record,type]:taken) {
         Poly p{};p.source=record;p.count=(type&8)?4:3;p.actor=actor;
         // D41K: a neon sign face takes no light; the rest of its prop does.
@@ -3941,6 +3972,13 @@ void object(CPUState* cpu) {
             if(prop_tone!=1.0f) {
                 uint32_t t=0;
                 for(int k=0;k<3;++k) t|=(uint32_t)std::lround(((c>>(8*k))&0xff)*prop_tone)<<(8*k);
+                c=t;
+            }
+            if(ladder.on && textured && !gouraud && !(bits&2)) {   // D41AF
+                const double below=ladder.y+(int16_t)psx_mod_read_half(vertices+8*p.idx[j]+2)-ladder.top;
+                const double more=(duke_shade::ladder_light(ladder.foot,ladder.head,below)-ladder.foot)*ladder.fog;
+                uint32_t t=0;
+                for(int k=0;k<3;++k) t|=(uint32_t)std::clamp(std::lround(((c>>(8*k))&0xff)+more),0L,255L)<<(8*k);
                 c=t;
             }
             // D36P: the pad's metal frame (its faces lit by the object's

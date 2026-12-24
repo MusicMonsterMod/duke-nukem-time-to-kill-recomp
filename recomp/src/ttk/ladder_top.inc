@@ -91,32 +91,70 @@ static bool ladder_panel(uint32_t object,const int16_t* b,LadderPanel& out) {
     // Flat: no more than 64 deep across the normal.
     return std::abs(across_z?wx:wz)<=64;
 }
+// D41AF1: the cell list holds the objects of Duke's room and its neighbors. A
+// ladder belongs to the room its middle is in: DUKE HILL's cellar ladder
+// (type 639) starts two openings below the hall it leads up to, so on the
+// hall floor the list has no ladder at all. The next rooms' plain ladders are
+// then tried by the same rule, with a clear line to the climbing place.
+template<class Try> static bool ladder_far_rooms(const Try& test) {
+    const uint32_t table=psx_mod_read_word(0x800da454),rooms=psx_mod_read_word(0x800da47c),own=psx_mod_read_byte(player+0x2e);
+    if(table<0x80010000u || (table&3) || rooms>256 || own>=rooms || table>0x801fff00u-88*rooms)return false;
+    bool seen[256]={};uint8_t queue[256];unsigned n=0,from=0;
+    seen[own]=true;queue[n++]=(uint8_t)own;
+    for(int hop=0;hop<2;++hop) {
+        const unsigned end=n;
+        for(;from<end;++from) {
+            const uint32_t rec=table+88*queue[from],portals=psx_mod_read_word(rec+0x38);
+            const unsigned count=psx_mod_read_byte(rec+0x30);
+            if(portals<0x80010000u || (portals&3) || portals>0x801fff00u-36*count)continue;
+            for(unsigned i=0;i<count;++i) {
+                const int to=(int16_t)psx_mod_read_half(portals+36*i+0x0e);
+                if(to>=0 && (uint32_t)to<rooms && !seen[to]) {seen[to]=true;queue[n++]=(uint8_t)to;}
+            }
+        }
+    }
+    for(unsigned i=0;i<n;++i) {
+        uint32_t node=psx_mod_read_word(table+88*queue[i]+0x48);
+        for(int guard=0;node && guard<256;++guard) {
+            if(node<0x80010000u || node>=0x80200000u || (node&3))break;
+            const uint32_t object=psx_mod_read_word(node+8);
+            node=psx_mod_read_word(node+4);
+            if(plain_ladder(object_type_flags(object)) && test(object))return true;
+        }
+    }
+    return false;
+}
+static bool ladder_line_clear(const LadderTop& to) {
+    const uint32_t at=psx_mod_read_word(0x800da348);
+    if(at<0x80010000u || at>0x801ff000u || (at&3))return false;
+    GuestCol mem;mem.col=at;
+    const colview::Collision<GuestCol> col(mem,at);
+    const double y=(int32_t)psx_mod_read_word(player+8);
+    const double a[3]={(double)(int32_t)psx_mod_read_word(player+4),y,(double)(int32_t)psx_mod_read_word(player+12)},b[3]={to.x,y,to.z};
+    double t;return col.sane() && col.ray(a,b,t)==0;
+}
 // A ladder or wall panel in Duke's cell list (0x80077f28) whose top is
 // just below the floor he stands on, within reach of its panel.
 static bool ladder_top_find(LadderTop& out) {
     const double px=(int32_t)psx_mod_read_word(player+4),py=(int32_t)psx_mod_read_word(player+8),
         pz=(int32_t)psx_mod_read_word(player+12);
-    uint32_t node=psx_mod_read_word(player+0x220);
-    for(int guard=0;node && guard<64;++guard) {
-        if(node<0x80010000u || node>=0x80200000u || (node&3))return false;
-        const uint32_t object=psx_mod_read_word(node+8);
-        node=psx_mod_read_word(node+4);
+    const auto test=[&](uint32_t object) {
         const uint32_t flags=object_type_flags(object);
         const bool wall=(flags&0x700u)==0x100u;
-        if(!plain_ladder(flags) && !wall)continue;
+        if(!plain_ladder(flags) && !wall)return false;
         int16_t b[8];
         LadderPanel pa;
-        if(!ladder_box(object,b) || !ladder_panel(object,b,pa))continue;
+        if(!ladder_box(object,b) || !ladder_panel(object,b,pa))return false;
         const double half=pa.half;
-        if(half<64 || half>1024)continue;
+        if(half<64 || half>1024)return false;
         const double nx=pa.nx,nz=pa.nz,tx=pa.tx,tz=pa.tz,cx=pa.cx,cz=pa.cz,top=pa.top;
         const double rx=px-cx,rz=pz-cz;
         const double normal=rx*nx+rz*nz,lateral=rx*tx+rz*tz,above=top-py;
         if(above<300 || above>800 || std::abs(lateral)>half+120 ||
-           std::abs(normal)<40 || std::abs(normal)>(wall?560:420))continue;
+           std::abs(normal)<40 || std::abs(normal)>(wall?560:420))return false;
         // Wall entry stays inside this panel and keeps the lateral position.
         // Adjacent tiles are separate attachments, not ladder center lines.
-        if(wall && std::abs(lateral)>half-40)continue;
+        if(wall && std::abs(lateral)>half-40)return false;
         // Climb on the far face, facing the panel (toward the platform).
         const double side=normal>0?-1:1;
         out.object=object;out.wall=wall;
@@ -124,8 +162,15 @@ static bool ladder_top_find(LadderTop& out) {
         out.z=cz+side*200*nz+(wall?lateral*tz:0);out.y=top+320;
         out.yaw=int(std::lround(std::atan2(-side*nx,-side*nz)*4096/tau))&4095;
         return true;
+    };
+    uint32_t node=psx_mod_read_word(player+0x220);
+    for(int guard=0;node && guard<64;++guard) {
+        if(node<0x80010000u || node>=0x80200000u || (node&3))return false;
+        const uint32_t object=psx_mod_read_word(node+8);
+        node=psx_mod_read_word(node+4);
+        if(test(object))return true;
     }
-    return false;
+    return ladder_far_rooms([&](uint32_t object) {return test(object) && ladder_line_clear(out);});
 }
 // Settled normal ground under a live modern lease: never airborne, in water,
 // on the jetpack, grabbing, in a mantle or already attached.

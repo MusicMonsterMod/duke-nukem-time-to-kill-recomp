@@ -3259,6 +3259,29 @@ to the software renderer mid-level, played a minute and switched back to
 Polymorph with no issue. User accepted.
 
 
+### D41AF - Duke drawn in the light where he is
+
+**Status: Done (user-accepted 2026-12-24, [note 687](../documentation/687-d41af-duke-shade.md)). Dependencies: D41C.**
+Report: DUKE HILL, UI slot 1, third person: Duke is solid black on a ladder in
+a lit shaft, with no gradual change from the dark area to the light one.
+
+Acceptance: Duke takes the light of the place he is in and changes gradually
+between dark and light areas; the level's own look, what notices him and
+Vanilla unchanged.
+
+Work log, 2026-12-24: the original lights Duke with one byte of the collision
+floor under him, at any distance; here the cellar's black floor, for the whole
+climb. Modernized now blends the floors around him, lets a distant floor give
+way to the painted walls and eases the result (`duke_shade.h`,
+`duke_shade.inc`). At the save's spot 0 became 47 of 128 and the hall stays at
+54. The game's own byte is not changed. Checked offscreen in third and first
+person, old against new, and in Vanilla.
+Second pass, 2026-12-24, on the user's request: the ladder itself is lit at its
+top and fades to its own floor's light within 768 units, so the dark cellar
+stays dark. D41AF1: E TO CLIMB DOWN now shows at this ladder's top; the ladder
+belongs to a room two openings away and was never looked at. Checked offscreen
+down and back up. User accepted.
+
 ### D57P - DUKE HILL woodburner that is not lit (room 20)
 
 **Status: Done (user-accepted 2026-12-07). Dependencies: D41L (woodburners burn, by model).**

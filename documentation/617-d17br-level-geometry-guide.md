@@ -131,7 +131,7 @@ Room flags (+0x0C), campaign file values then load-time changes:
 | 0x1 | Set on 666 of 790 rooms in the file (indoor rooms; water rooms carry it, but so do dry ones). Exact meaning UNKNOWN | MEASURED; NOTE 401, 550 |
 | 0x2 | Use the flat room color +0x54 | CODE |
 | 0x4 | Secret area. Set **at load** (file 0x1 -> 0x5 in 48 rooms, 0x8 -> 0xC, 0x20 -> 0x24) | MEASURED; NOTE 559 |
-| 0x8 | Sky/outdoor room: its box reaches far above its walls | CODE `draw_distance.inc`; NOTE 550 |
+| 0x8 | Sky/outdoor room: its box reaches far above its walls. Also set on 19 rooms that are roofed all over (D17CL, note 689) | CODE `draw_distance.inc`; NOTE 550 |
 | 0x10, 0x20 | Ambience flags used by `0x8006C138` | NOTE 559 |
 | 0x40, 0x2000_0000, 0x4000_0000, 0x8000_0000 | Set at load or by play; meaning UNKNOWN | MEASURED |
 

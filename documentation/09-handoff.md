@@ -1,3 +1,10 @@
+## 2026-12-24 - D17CL: a roofed hall no longer shows over the courtyard wall (Done, user-accepted)
+
+[D17CL](../jobs/graphics.md#d17cl---a-roofed-halls-ceiling-shows-over-the-courtyard-wall): at the start of LET
+THE GAMES BEGIN the inside of the next hall's ceiling stood over the wall. The over-the-walls
+rule took roofed rooms with the sky flag for open air; they now show through their openings only, in
+every level and both renderers ([note 689](689-d17cl-roofed-rooms.md)). Checked offscreen; Vanilla unchanged.
+
 ## 2026-12-24 - D41AG1: light shafts in third person (Done, user-accepted)
 
 The light shafts of HOG HEAVEN's bath hall and HOLY TERROR's nave no longer show level edges, bright

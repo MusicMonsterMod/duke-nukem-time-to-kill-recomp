@@ -108,6 +108,7 @@ Statistics research (D20E): kills, the enemy total for X OF Y, shots and hits: [
 - [D12F running kick: check and build](684-d12f-running-kick-check.md) - [standalone artifact](artifacts/running-kick-build-plan.html).
 - [D10J third person sees through walls: research and fixes](685-d10j-see-through-walls-research.md) - [standalone artifact](artifacts/third-person-see-through.html).
 - [D12G third-person crouched kick: options and build](686-d12g-crouched-kick-options.md) - [standalone artifact](artifacts/third-person-crouched-kick.html)
+- [D17CL a roofed room never shows over a wall](689-d17cl-roofed-rooms.md).
 - [D17CK, D41AG wall textures put right and god rays](688-d17ck-wall-art.md).
 - [D41AF Duke drawn in the light where he is](687-d41af-duke-shade.md)
 - [D10I modern third-person camera](683-d10i-third-person-camera.md).

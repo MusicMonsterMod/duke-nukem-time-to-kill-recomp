@@ -224,6 +224,66 @@ static void host_vis_union(double a[4],const double b[4]) {a[0]=std::min(a[0],b[
 // game, and gameplay reads that list).
 static std::vector<bool> host_vis_developer;
 static uint64_t host_vis_developer_dropped=0;
+// D17CL: a roofed room (roofed_room.h) does not show over a wall, but a yard
+// that does may have an opening into it (DUKE HILL's porch, room 28, behind
+// yard 27). From each selected room but the camera's own, whose openings the
+// portal walk has followed, the openings that face the eye are followed into
+// the roofed rooms, each through what is left of its rectangle. Only rooms
+// the over-the-walls test itself offered are in `roofed`: nothing is added.
+static void roofed_through_openings(const HostVisCamera& c,uint32_t table,uint32_t rooms,uint32_t source,const std::vector<bool>& roofed,
+                                    std::vector<HostVisRoom>& sel,std::vector<uint32_t>& order) {
+    std::vector<uint32_t> queue;
+    for(uint32_t room:order) if(room!=source) queue.push_back(room);
+    std::vector<uint8_t> visits(rooms,0);
+    for(size_t qi=0;qi<queue.size() && qi<1024;++qi) {
+        const uint32_t room=queue[qi],a=table+room*88;
+        const unsigned count=psx_mod_read_byte(a+0x30);
+        const uint32_t portals=psx_mod_read_word(a+0x38);
+        if(!count || count>64 || portals<0x80010000u || portals>0x80200000u-count*36 || (portals&3)) continue;
+        double origin[3];for(int i=0;i<3;++i) origin[i]=(int32_t)psx_mod_read_word(a+4*i);
+        for(unsigned i=0;i<count;++i) {
+            const uint32_t p=portals+i*36;
+            const int32_t target=(int16_t)psx_mod_read_half(p+14);
+            if((psx_mod_read_half(p+6)&2) || target<0 || (uint32_t)target>=rooms || !roofed[target]) continue;
+            static constexpr unsigned outline[4]={0,1,3,2};
+            double w[4][3],v[4][3],b[4];
+            for(unsigned k=0;k<4;++k) {
+                for(unsigned j=0;j<3;++j) w[k][j]=origin[j]+(int16_t)psx_mod_read_half(p+8*outline[k]+2*j);
+                host_vis_view(c,w[k],v[k]);
+            }
+            // The opening lies in one plane of the grid; the eye must be on
+            // the side away from the roofed room.
+            const uint32_t t=table+(uint32_t)target*88;bool faces=false;
+            for(int k=0;k<3;++k) {
+                if(w[0][k]!=w[1][k] || w[0][k]!=w[2][k] || w[0][k]!=w[3][k]) continue;
+                const double middle=((double)(int32_t)psx_mod_read_word(t+4*k)+(int32_t)psx_mod_read_word(t+0x20+4*k))/2;
+                faces=(middle-w[0][k])*(c.eye[k]-w[0][k])<0;
+            }
+            if(!faces || !host_vis_bounds(v,4,b)) continue;
+            const double* r=sel[room].r;
+            const double s[4]={std::max(b[0]*c.h,r[0]),std::max(b[1]*c.h,r[1]),std::min(b[2]*c.h,r[2]),std::min(b[3]*c.h,r[3])};
+            if(s[2]<=s[0] || s[3]<=s[1]) continue;
+            auto& q=sel[target];
+            if(q.on) {
+                if(s[0]>=q.r[0]-0.5 && s[1]>=q.r[1]-0.5 && s[2]<=q.r[2]+0.5 && s[3]<=q.r[3]+0.5) continue;
+                host_vis_union(q.r,s);
+            } else {std::copy(s,s+4,q.r);q.on=true;order.push_back((uint32_t)target);++host_vis_extra;}
+            if(++visits[target]<=8) queue.push_back((uint32_t)target);
+        }
+    }
+}
+// The same for Classic's list: rects of the listed rooms in, roofed ones added.
+static void roofed_through_openings(const OpenSkyView& view,uint32_t table,uint32_t rooms,uint32_t source,const std::vector<bool>& roofed,
+                                    std::vector<std::array<int32_t,4>>& rect,std::vector<uint32_t>& order) {
+    HostVisCamera c;
+    for(int i=0;i<9;++i) c.m[i]=view.m[i];
+    for(int i=0;i<3;++i) c.eye[i]=view.eye[i];
+    c.h=view.h;
+    std::vector<HostVisRoom> sel(rooms);
+    for(uint32_t room:order) {sel[room].on=true;for(int k=0;k<4;++k) sel[room].r[k]=rect[room][k];}
+    roofed_through_openings(c,table,rooms,source,roofed,sel,order);
+    for(uint32_t room:order) for(int k=0;k<4;++k) rect[room][k]=(int32_t)(k<2?std::floor(sel[room].r[k]):std::ceil(sel[room].r[k]));
+}
 // Room selection: host portal walk plus, from a sky room, sky rooms seen over
 // the walls. Returns the selected rooms in discovery order.
 static void host_vis_select(const HostVisCamera& c,uint32_t table,uint32_t rooms,uint32_t source,const double guard[4],
@@ -309,16 +369,19 @@ static void host_vis_select(const HostVisCamera& c,uint32_t table,uint32_t rooms
     static std::vector<OpenSkyBox> walls,pieces;
     if(!open_sky_pieces(home,walls)) return;
     const int32_t far=(int32_t)psx_mod_read_word(view_limits+0x74);
+    static std::vector<bool> roofed;roofed.assign(rooms,false);bool any_roofed=false;
     for(uint32_t room=0;room<rooms;++room) {
         const uint32_t a=table+room*88;
         if(room==source || !(psx_mod_read_word(a+12)&8)) continue;
         if(over_walls==1 && !region[room]) {++host_vis_region_skipped;continue;}
         if(!sel[room].on && !open_sky_in_view(a,v.m,v.eye,v.h,v.rect[0],v.rect[1],v.rect[2],v.rect[3],far)) continue;
         if(!open_sky_pieces(a,pieces) || pieces.empty() || !open_sky_seen(v,lo,hi,walls,pieces,r)) continue;
+        if(roofed_room(a,room)) {roofed[room]=true;any_roofed=true;continue;}   // D17CL: through openings only (below)
         const double s[4]={(double)r[0],(double)r[1],(double)r[2],(double)r[3]};
         if(sel[room].on) host_vis_union(sel[room].r,s);
         else {std::copy(s,s+4,sel[room].r);sel[room].on=true;order.push_back(room);++host_vis_extra;}
     }
+    if(any_roofed) roofed_through_openings(c,table,rooms,source,roofed,sel,order);
 }
 static void host_vis_write_list(const HostVisEntry* e,uint32_t n) {
     for(uint32_t i=0;i<n;++i) {

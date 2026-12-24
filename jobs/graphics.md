@@ -6270,3 +6270,21 @@ correct examples; geometry, collision, saves and Vanilla unchanged.
   slots checked offscreen, on and off; Vanilla slot 4 is pixel-identical. Tests:
   `test_wall_art.py`. Other levels were not surveyed for the same faults.
 - 2026-12-24, Done. User accepted.
+
+### D17CL - A roofed hall's ceiling shows over the courtyard wall
+
+**Status: Done (user-accepted 2026-12-24, [note 689](../documentation/689-d17cl-roofed-rooms.md)). Dependencies: D17BB, D17BC (over-the-walls
+rule), D17BR (level geometry guide).**
+
+Report (UI slot 1, LET THE GAMES BEGIN): over the wall in front of Duke the inside of the next
+room's ceiling is visible. That hall has a raised middle; the matching hall opposite has a pointed roof.
+
+Acceptance: no part of either hall shows over the courtyard's walls; the halls look the same
+inside and through their doors; other levels lose no scenery; Vanilla unchanged.
+
+- 2026-12-24, Needs playtest: the original never showed it. Our over-the-walls rule took the
+  hall for open sky, because the disc flags it so. A room with a ceiling over all of its floor
+  (`roofed_room.h`) now shows through openings only, in both renderers
+  (`DNTTK_ROOFED_ROOMS=0` off). Compared on and off in 148 views on four levels; tests:
+  `test_roofed_room.py`. Small scraps remain from wall-top height in later yards of the level.
+- 2026-12-24, Done. User accepted.

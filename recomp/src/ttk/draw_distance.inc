@@ -188,6 +188,32 @@ static void widen_portals() {
 // the outer wall and Classic never draws more than Polymorph selects. The
 // same switch serves both (DNTTK_OVER_WALLS=0|all, console "hostvis walls").
 // Developer: DNTTK_OPEN_SKY=0 keeps the portal-walk list (Classic only).
+// D17CL: a room with the sky bit but a ceiling over all of its floor is never
+// offered over a wall in either list (roofed_room.h); it shows through its
+// openings only (roofed_through_openings, host_visibility.inc). The
+// answer is kept per room while the room's record and mesh stay the same.
+// Developer: DNTTK_ROOFED_ROOMS=0 offers them again.
+struct GuestMem {
+    uint8_t u8(uint32_t a) const {return psx_mod_read_byte(a);}
+    uint16_t u16(uint32_t a) const {return psx_mod_read_half(a);}
+    uint32_t u32(uint32_t a) const {return psx_mod_read_word(a);}
+};
+static uint64_t roofed_skipped=0;
+static bool roofed_room(uint32_t record,uint32_t room) {
+    static const bool on=[]{const char* t=std::getenv("DNTTK_ROOFED_ROOMS");return !t || std::strcmp(t,"0");}();
+    struct Known {uint32_t key[6];bool set,roofed;};
+    static Known known[256]={};
+    if(!on || room>=256) return false;
+    const uint32_t list=psx_mod_read_word(record+0x40),count=psx_mod_read_byte(record+0x32);
+    if(!count || list<0x80010000u || list>0x801ffffcu || (list&3)) return false;
+    const uint32_t mesh=psx_mod_read_word(list);
+    if(mesh<0x80010000u || mesh>0x801fffe0u || (mesh&3)) return false;
+    const uint32_t key[6]={psx_mod_read_word(0x800be570u),record,list,count,mesh,psx_mod_read_word(mesh+0x14)^psx_mod_read_word(mesh+0x18)};
+    Known& k=known[room];
+    if(!k.set || std::memcmp(k.key,key,sizeof key)) {std::memcpy(k.key,key,sizeof key);k.set=true;k.roofed=room_is_roofed(GuestMem{},record);}
+    if(k.roofed) ++roofed_skipped;
+    return k.roofed;
+}
 static int host_vis_over_walls();
 static void host_vis_sky_region(uint32_t table,uint32_t rooms,uint32_t source,std::vector<bool>& region);
 static uint64_t open_sky_frames=0,open_sky_opened=0,open_sky_added=0,open_sky_region_skipped=0;
@@ -287,6 +313,8 @@ static bool open_sky_seen(const OpenSkyView& v,const int32_t lo[3],const int32_t
     out[2]=(int32_t)std::min<double>(v.rect[2],std::ceil(r[2])+8);out[3]=(int32_t)std::min<double>(v.rect[3],std::ceil(r[3])+8);
     return out[2]>out[0] && out[3]>out[1];
 }
+static void roofed_through_openings(const OpenSkyView& view,uint32_t table,uint32_t rooms,uint32_t source,const std::vector<bool>& roofed,
+                                    std::vector<std::array<int32_t,4>>& rect,std::vector<uint32_t>& order);
 static void open_sky_write(uint32_t e,const int32_t r[4]) {
     psx_mod_write_half(e,(uint16_t)(int16_t)r[0]);psx_mod_write_half(e+2,(uint16_t)(int16_t)r[1]);
     psx_mod_write_half(e+4,(uint16_t)(int16_t)(r[2]-r[0]));psx_mod_write_half(e+6,(uint16_t)(int16_t)(r[3]-r[1]));
@@ -319,12 +347,18 @@ static void open_sky_rooms() {
         ++open_sky_region_skipped;return true;
     };
     bool listed[128]={};
+    static std::vector<bool> roofed;roofed.assign(rooms,false);bool any_roofed=false;   // D17CL
+    const auto under_roof=[&](uint32_t room) {
+        if(!roofed_room(table+room*88,room)) return false;
+        roofed[room]=true;any_roofed=true;return true;
+    };
     for(uint32_t i=0;i<count;++i) {
         const uint32_t e=0x800d68b0+12*i,room=psx_mod_read_word(e+8);
         if(room>=rooms) continue;
         listed[room]=true;
         if(room==source || !(psx_mod_read_word(table+room*88+12)&8) || outside(room)) continue;
         if(!open_sky_pieces(table+room*88,pieces) || !open_sky_seen(v,lo,hi,walls,pieces,r)) continue;
+        if(under_roof(room)) continue;
         const int32_t x=(int16_t)psx_mod_read_half(e),y=(int16_t)psx_mod_read_half(e+2);
         const int32_t w=(int16_t)psx_mod_read_half(e+4),hh=(int16_t)psx_mod_read_half(e+6);
         if(w>0 && hh>0) {r[0]=std::min(r[0],x);r[1]=std::min(r[1],y);r[2]=std::max(r[2],x+w);r[3]=std::max(r[3],y+hh);}
@@ -338,9 +372,26 @@ static void open_sky_rooms() {
         if(listed[room] || !(psx_mod_read_word(a+12)&8) || outside(room)) continue;
         if(!open_sky_in_view(a,v.m,v.eye,v.h,v.rect[0]-16,v.rect[1]-16,v.rect[2]+16,v.rect[3]+16,far)) continue;
         if(!open_sky_pieces(a,pieces) || pieces.empty() || !open_sky_seen(v,lo,hi,walls,pieces,r)) continue;
+        if(under_roof(room)) continue;
         const uint32_t e=0x800d68b0+12*count;
         open_sky_write(e,r);
         psx_mod_write_word(e+8,room);++count;++open_sky_added;
+    }
+    if(any_roofed) {
+        std::vector<std::array<int32_t,4>> rect(rooms);std::vector<uint32_t> order;
+        for(uint32_t i=0;i<count;++i) {
+            const uint32_t e=0x800d68b0+12*i,room=psx_mod_read_word(e+8);
+            if(room>=rooms) continue;
+            const int32_t x=(int16_t)psx_mod_read_half(e),y=(int16_t)psx_mod_read_half(e+2);
+            rect[room]={x,y,x+(int16_t)psx_mod_read_half(e+4),y+(int16_t)psx_mod_read_half(e+6)};order.push_back(room);
+        }
+        const size_t before=order.size();
+        roofed_through_openings(v,table,rooms,source,roofed,rect,order);
+        for(size_t i=before;i<order.size() && count<31;++i) {
+            const uint32_t e=0x800d68b0+12*count;
+            open_sky_write(e,rect[order[i]].data());
+            psx_mod_write_word(e+8,order[i]);++count;++open_sky_added;
+        }
     }
     open_sky_original=psx_mod_read_word(0x800d68a8);open_sky_count=count;
     psx_mod_write_word(0x800d68a8,count);
@@ -416,9 +467,9 @@ static const char* draw_distance_debug_json() {
     uint64_t checks=0,flips=0;gte_nclip_culling_stats(&checks,&flips);
     std::snprintf(buffer,sizeof buffer,"{\"mode\":\"%s\",\"switches\":%llu,\"frames\":%llu,\"refusals\":%llu,\"original\":%d,\"extended\":%d,"
         "\"portals_widened\":%llu,\"original_margin\":{\"frames\":%llu,\"ns\":%llu},\"nclip_checks\":%llu,\"nclip_flips\":%llu,"
-        "\"open_sky\":{\"frames\":%llu,\"opened\":%llu,\"added\":%llu,\"region_skipped\":%llu},\"host_visibility\":%s,\"enemies\":%s,\"eye_room\":%s}",
+        "\"open_sky\":{\"frames\":%llu,\"opened\":%llu,\"added\":%llu,\"region_skipped\":%llu,\"roofed_skipped\":%llu},\"host_visibility\":%s,\"enemies\":%s,\"eye_room\":%s}",
         draw_distance_extended()?"extended":"original",(unsigned long long)draw_distance_switches,(unsigned long long)distance_frames,(unsigned long long)distance_refusals,
         distance_original,distance_extended,(unsigned long long)portal_widened,(unsigned long long)portal_widen_frames,(unsigned long long)portal_widen_ns,(unsigned long long)checks,(unsigned long long)flips,
-        (unsigned long long)open_sky_frames,(unsigned long long)open_sky_opened,(unsigned long long)open_sky_added,(unsigned long long)open_sky_region_skipped,host_visibility_debug_json(),enemy_reach_debug_json(),eye_room_debug_json());
+        (unsigned long long)open_sky_frames,(unsigned long long)open_sky_opened,(unsigned long long)open_sky_added,(unsigned long long)open_sky_region_skipped,(unsigned long long)roofed_skipped,host_visibility_debug_json(),enemy_reach_debug_json(),eye_room_debug_json());
     return buffer;
 }

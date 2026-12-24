@@ -1,3 +1,18 @@
+## 2026-12-24 - D41AG1: light shafts in third person (Done, user-accepted)
+
+The light shafts of HOG HEAVEN's bath hall and HOLY TERROR's nave no longer show level edges, bright
+lines or a dark sliver as a third-person camera moves through them ([note 688](688-d17ck-wall-art.md)).
+Checked offscreen.
+
+## 2026-12-24 - D17CK, D41AG: wall textures put right, god rays in the bath hall (Done, user-accepted)
+
+[D17CK](../jobs/graphics.md#d17ck---wrong-wall-textures-duke-hill-and-hog-heaven): eight spots
+in DUKE HILL and HOG HEAVEN where the original lays wall tiles wrongly now line up. The build
+repairs nine tiles from the owned disc and 134 faces take them; geometry is untouched
+([note 688](688-d17ck-wall-art.md)). [D41AG](../jobs/lighting.md#d41ag---hog-heaven-bath-skylights-god-rays-room-18):
+sun shafts, light on the floor and dust under the two skylights of HOG HEAVEN's bath hall.
+Checked offscreen; Vanilla unchanged.
+
 ## 2026-12-24 - D41AF Duke drawn in the light where he is (Done, user-accepted)
 
 [D41AF](../jobs/lighting.md#d41af---duke-drawn-in-the-light-where-he-is): on a DUKE

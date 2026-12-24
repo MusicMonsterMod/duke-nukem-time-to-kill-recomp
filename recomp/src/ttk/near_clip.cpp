@@ -63,6 +63,7 @@
 #include "live_env.h"
 #define TTK_STRAY_FACES_GUEST
 #include "stray_faces.h"
+#include "wall_art.h"   // D17CK
 #include "guest_collision.h"   // D17BT1
 #include "duke_shade.h"   // D41AF
 #include <algorithm>
@@ -1421,8 +1422,14 @@ void draw(Frame& f,const Poly& poly) {
 }
 template<class Shape> void draw_shape(Frame& f,const Poly& poly) {
     ++f.stats->polys;
-    const bool lean_planes=lean_cut(128);
-    const double pgx=std::max(guard_xr,480/(double)f.g.h),pgy=std::max(guard_yr,240/(double)f.g.h);
+    const bool lean_planes=lean_cut(128) || poly.glow_depth;   // D41AG1: pgx below
+    // D41AG1: a packet's x ends at 1023 and at a narrow field of view the guard
+    // band reaches past it (386 * 3 = 1158): a corner there was pulled in to
+    // the limit, and a light's sheet running past the lens lost a sliver, a
+    // dark streak in the light. A light's sheet is clipped inside the limit.
+    const bool in_packet=poly.glow_depth;
+    const double pgx0=std::max(guard_xr,480/(double)f.g.h),pgy=std::max(guard_yr,240/(double)f.g.h);
+    const double pgx=in_packet ? std::min(pgx0,(1020-std::fabs(f.g.ofx/65536.0))/f.g.h) : pgx0;
     static const bool source_order=env_int("DNTTK_SOURCE_ORDER",1,0,1)!=0;
     Shape shape;
     static const int order3[3]={0,1,2},order4[4]={0,1,3,2};
@@ -1744,6 +1751,7 @@ bool repeated_corner_triangle(Poly& p) {
 // 0x80011020 entry: a0 mesh, a1 ordering table, a2 render context, a3 bitmap.
 void scene_glows(CPUState* cpu);   // D41S (after prop_glows)
 void collision_view(CPUState* cpu);   // D17BT1 (collision_view.inc)
+void skylight_rays(CPUState* cpu,uint32_t mesh);   // D41AG (skylight_rays.inc)
 // D57O: the one corner of GOLD AND GUNS' lava pit (UI slot 10, room 49)
 // whose striped texture is laid slanted (user, 2026-11-24: only that one
 // texture in that exact spot). The sloped corner triangle (texture entry
@@ -1825,7 +1833,7 @@ void world(CPUState* cpu) {
     ++world_stats.seen;
     const unsigned count=psx_mod_read_half(mesh+0x14);
     if(!count || count>256) return;
-    if(unified()) {scene_glows(cpu);collision_view(cpu);}   // D41S, D17BT1: once per image, at its first room piece
+    if(unified()) {scene_glows(cpu);skylight_rays(cpu,mesh);collision_view(cpu);}   // D41S, D41AG (at its room's first piece), D17BT1: once per image, at its first room piece
     Frame f{};if(!begin(f,cpu,false)) return;
     f.scene=true;
     trace_begin(f,cpu);
@@ -1940,6 +1948,9 @@ void world(CPUState* cpu) {
     // D17CI: faces of this piece drawn from both sides (stray_faces.h).
     const TwoSidedBox* two_box=nullptr;int32_t two_org[3]={0,0,0};
     if(const TwoSidedBox* lb=two_sided_box(psx_mod_read_word(0x800be570u)); lb && input_modernized() && mesh_room_origin(mesh,lb->room,two_org)) two_box=lb;
+    // D17CK: this level's faces with a repaired texture (wall_art.h).
+    const WallArtLevel* art=wall_art_level_count && input_modernized() ? wall_art_level(psx_mod_read_word(0x800be570u)) : nullptr;
+    const uint32_t art_base=art ? psx_mod_read_word(0x800da454u) : 0;
     std::vector<Poly> polys;polys.reserve(taken.size());
     for(uint32_t tagged:taken) {
         const uint32_t record=tagged&~1u;
@@ -2005,6 +2016,10 @@ void world(CPUState* cpu) {
             for(unsigned j=0;j<p.count;++j) p.uv[j]=(p.uv[j]&0xff)|((v0+v1-(p.uv[j]>>8))<<8);
         }
         upright_slanted_triangle(mesh,tex,p);   // D57O
+        if(art) if(const WallArtFace* a=wall_art_face(*art,record-art_base,word,psx_mod_read_word(record+4))) {   // D17CK
+            p.tpage=a->tpage;p.clut=a->clut;p.foreign=a->bank!=0;
+            for(unsigned j=0;j<p.count;++j) p.uv[j]=(uint32_t)a->uv[2*j]|(uint32_t)a->uv[2*j+1]<<8;
+        }
         // D17AO1: a painted sky opens onto the borrowed sky drawn behind it.
         if(sky_borrow_skip(p.clut,p.tpage,p.uv,p.count)) {trace_record(f,"sky_borrow",record);continue;}
         // Light table when every corner's color-index byte has bit 4 (0x80011908).
@@ -3094,6 +3109,50 @@ NearProjected project_view(const NearGte& g,const double view[3]) {
 // Billboards face the camera: their corners are offset in view space from
 // the projected anchor.
 uint64_t prop_glow_quads=0;
+// D57X, D57Y: the ordering slot of a light painted after the scene, its corners
+// f.verts[first..]: just nearer than its own nearest corner (the reasons are
+// at its use in prop_glows). -1: the light's own sort depth.
+int late_light_slot(const Frame& f,const Poly& p,size_t first) {
+    static const int late_slot=env_int("DNTTK_PROP_GLOW_LATE_SLOT",-2,-2,0x7ff);
+    if(late_slot==-1 || !unified_scene(f)) return -1;
+    if(late_slot!=-2) return late_slot;
+    uint16_t zmin=0xffff;
+    for(size_t j=first;j<f.verts.size();++j) zmin=std::min(zmin,f.verts[j].sz);
+    Poly key=p;key.native_order=false;key.key_z=std::max<int>(zmin,1);key.bias=0;key.actor=true;   // no object bias: the corner's own depth
+    Vertex none[3]{};
+    const int slot=slot_index(f,key,none);
+    return slot<0 ? -1 : std::max(2,slot-1);   // never nearer than D57X's slot 2 (what is within a hand's reach stays in front)
+}
+// D41AG1: how much of a light shaft's sheet shows, per corner f.verts[first..]
+// (a flat quad; the eye is the view's origin). A shaft is a few flat sheets.
+// With the lens close to a sheet's plane the near plane cut the sheet along a
+// hard line across the picture (level where the sheet leans toward the view),
+// and a sheet seen edge-on folded into one bright line; both came and went as
+// a third-person camera moved through the light. So a sheet fades out as the
+// eye nears its plane: over sheet_fade_range units, or for a far corner a
+// sixth of its distance (about 9 degrees off edge-on). The plane is the whole
+// sheet's and the rest is the corner's own, so the pieces of one sheet still
+// meet without a step. DNTTK_SHAFT_FADE=0 (developer): no fade.
+void sheet_fade(const Frame& f,size_t first,double out[4]) {
+    static const int range=env_int("DNTTK_SHAFT_FADE",420,0,4000);
+    for(int j=0;j<4;++j) out[j]=1;
+    if(!range) return;
+    const double* a=f.verts[first].view;const double* b=f.verts[first+1].view;const double* c=f.verts[first+2].view;
+    const double u[3]={b[0]-a[0],b[1]-a[1],b[2]-a[2]},v[3]={c[0]-a[0],c[1]-a[1],c[2]-a[2]};
+    const double n[3]={u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]},l=std::sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);
+    if(l<1e-6) return;
+    const double off=std::fabs(n[0]*a[0]+n[1]*a[1]+n[2]*a[2])/l;
+    for(int j=0;j<4;++j) {
+        const double* p=f.verts[first+j].view;
+        // From 90 units: past the near plane's reach at the picture's corners.
+        const double t=std::clamp((off-90)/std::max<double>(range,0.16*std::sqrt(p[0]*p[0]+p[1]*p[1]+p[2]*p[2])),0.0,1.0);
+        out[j]=t*t*(3-2*t);
+    }
+}
+uint32_t scaled_rgb(uint32_t c,double k) {
+    uint32_t o=0;for(int s=0;s<24;s+=8) o|=(uint32_t)std::lround(((c>>s)&0xff)*k)<<s;
+    return o;
+}
 void prop_glows(Frame& f,uint32_t mesh,int kind) {
     // D08A50: a halo is light, not a creature's skin: no night-vision remap.
     struct NvKeep {Frame& f;bool was;~NvKeep(){f.nv_glow=was;}} nv_keep{f,f.nv_glow};f.nv_glow=false;
@@ -3154,6 +3213,11 @@ void prop_glows(Frame& f,uint32_t mesh,int kind) {
         const uint32_t col=(uint32_t)q.rgb[0]|(uint32_t)q.rgb[1]<<8|(uint32_t)q.rgb[2]<<16;
         const uint32_t col_far=q.fade ? (uint32_t)q.rgb_far[0]|(uint32_t)q.rgb_far[1]<<8|(uint32_t)q.rgb_far[2]<<16 : col;   // D57X
         for(unsigned j=0;j<4;++j) {p.idx[j]=(int)(first+j);p.colors[j]=j<2?col:col_far;}
+        if(kind==prop_light_window_ray && q.fade) {   // D41AG1: a shaft's sheet
+            double k[4];sheet_fade(f,first,k);
+            for(int j=0;j<4;++j) p.colors[j]=scaled_rgb(p.colors[j],k[j]);
+            if(!(p.colors[0]|p.colors[1]|p.colors[2]|p.colors[3])) {f.verts.resize(first);continue;}
+        }
         p.glow_depth=q.depth;
         // D56B: a power-up coin's glow is painted after every face of its
         // coin (painter order, additive). At its own slot (the coin's center)
@@ -3180,19 +3244,7 @@ void prop_glows(Frame& f,uint32_t mesh,int kind) {
         // Developer DNTTK_PROP_GLOW_LATE_SLOT (-2 the nearest corner, the
         // default; 0-2047 a fixed slot, D57X's 2; -1 the light's own sort
         // depth).
-        static const int late_slot=env_int("DNTTK_PROP_GLOW_LATE_SLOT",-2,-2,0x7ff);
-        if(q.late && q.depth && late_slot!=-1 && unified_scene(f)) {
-            int slot=late_slot;
-            if(slot==-2) {
-                uint16_t zmin=0xffff;
-                for(size_t j=first;j<f.verts.size();++j) zmin=std::min(zmin,f.verts[j].sz);
-                Poly key=p;key.native_order=false;key.key_z=std::max<int>(zmin,1);key.bias=0;key.actor=true;   // no object bias: the corner's own depth
-                Vertex none[3]{};
-                slot=slot_index(f,key,none);
-                slot=slot<0 ? -1 : std::max(2,slot-1);   // never nearer than D57X's slot 2 (what is within a hand's reach stays in front)
-            }
-            if(slot>=0) {p.native_order=true;p.native_slot=slot;}
-        }
+        if(q.late && q.depth) {const int slot=late_light_slot(f,p,first);if(slot>=0) {p.native_order=true;p.native_slot=slot;}}
         draw(f,p);++prop_glow_quads;
     }
 }
@@ -3464,6 +3516,7 @@ LadderShade ladder_shade(CPUState* cpu,uint32_t object,uint32_t vertices,unsigne
     l.on=l.head!=l.foot;
     return l;
 }
+#include "skylight_rays.inc"   // D41AG
 #include "collision_view.inc"   // D17BT1
 // D23T: what the game's object renderer gets for an object whose every face
 // is host-drawn (no polygons left to it):

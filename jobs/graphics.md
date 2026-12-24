@@ -6247,3 +6247,26 @@ Work log:
   Near-clip contract test and local unit tests pass.
 - 2026-12-23 - Done. Confirmed fixed in play. User accepted.
 
+### D17CK - Wrong wall textures: DUKE HILL and HOG HEAVEN
+
+**Status: Done (user-accepted 2026-12-24, [note 688](../documentation/688-d17ck-wall-art.md)). Dependencies: D17BR (level geometry
+guide), D08L7 (second texture bank).**
+
+Report (UI slots 1-8), wall textures laid wrongly by the original levels:
+
+- DUKE HILL: slot 1, artifacts on the parapet; slot 2, a lintel whose logs do
+  not line up; slot 3, the wrong tiles at the top of the timber building; slot
+  4, tiles with a black background showing.
+- HOG HEAVEN: slots 5, 6 and 8, courses and columns that do not line up; slot 7,
+  a wall tree with its top drawn twice.
+
+Acceptance: each spot reads as one continuous wall, matching the level's own
+correct examples; geometry, collision, saves and Vanilla unchanged.
+
+- 2026-12-24, Needs playtest: the build repairs nine tiles from the owned disc
+  (`build_ttk_walls.py`, `ttk-walls.pack`) and lists 134 faces (22 and 112) that take them or
+  another tile of the level; the Polymorph world path swaps only the picture of
+  a face whose record matches (`wall_art.h`, `DNTTK_WALL_ART=0` off). All eight
+  slots checked offscreen, on and off; Vanilla slot 4 is pixel-identical. Tests:
+  `test_wall_art.py`. Other levels were not surveyed for the same faults.
+- 2026-12-24, Done. User accepted.

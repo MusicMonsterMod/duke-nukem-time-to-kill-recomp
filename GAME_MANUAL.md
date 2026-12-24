@@ -413,6 +413,15 @@ cabin's open shaft in GOLD AND GUNS (an opening at the top of a shaft, found
 from the level's shape, D17BJ); a gap in a cave roof is not a window: it is
 closed with the roof's own rock (D17BP). Vanilla keeps the painted picture.
 
+Some walls in DUKE HILL and HOG HEAVEN were laid wrongly in the original:
+rooftop moldings with stray specks or a black background, a gable of the wrong
+pieces, logs on the slant, brick courses and columns that broke halfway up,
+and a wall tree with its top drawn twice. Modernized puts them right (D17CK).
+In HOG HEAVEN's bath hall the sun now falls through the two skylights in
+visible shafts, with drifting dust and a pale patch where it lands (D41AG;
+with LIGHTING set to ENHANCED or RELIT and PROP LIGHTS on). Vanilla keeps
+both as shipped.
+
 In PIG FACTORY, parts of the flooded room's pool are water you can swim in,
 but the original never drew their surface: the two square shafts off the pool
 (beside the brick pillar and across from it), where looking down from the

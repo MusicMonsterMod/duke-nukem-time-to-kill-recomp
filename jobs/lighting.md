@@ -3282,6 +3282,27 @@ stays dark. D41AF1: E TO CLIMB DOWN now shows at this ladder's top; the ladder
 belongs to a room two openings away and was never looked at. Checked offscreen
 down and back up. User accepted.
 
+### D41AG - HOG HEAVEN bath skylights: god rays (room 18)
+
+**Status: Done (user-accepted 2026-12-24, [note 688](../documentation/688-d17ck-wall-art.md)). Dependencies: D41C, D57X (the nave light).**
+
+Request (UI slot 9): the bath hall's two skylights are bright panes with no
+light under them; add god rays.
+
+Acceptance: shafts of sun under both skylights, steady while looking around,
+hidden behind what stands in front; LIGHTING ORIGINAL and Vanilla unchanged.
+
+- 2026-12-24, Needs playtest: slanting shafts, a pale patch on the rim, pool and grate,
+  and drifting dust, in the manner of the HOLY TERROR nave
+  (`skylight_rays.inc`, `DNTTK_SKY_RAYS=0` off). Drawn with LIGHTING ENHANCED and RELIT
+  while PROP LIGHTS is on; checked offscreen in all three LIGHTING modes and Vanilla. No
+  measurable cost in the drawing hook.
+- 2026-12-24, D41AG1 (Needs playtest): the user reported level artifacts coming and going in
+  third person inside the shafts, less so in HOLY TERROR's nave. Sheets now fade as the lens
+  nears their plane (both levels), a dark sliver from a packet limit is gone, and the bath
+  shafts fade out at the floor (note 688). Checked offscreen on private copies of both saves.
+- 2026-12-24, Done, with D41AG1. User accepted.
+
 ### D57P - DUKE HILL woodburner that is not lit (room 20)
 
 **Status: Done (user-accepted 2026-12-07). Dependencies: D41L (woodburners burn, by model).**
@@ -3753,4 +3774,3 @@ finds level by level. Weigh the cost: a rule by type cannot be tuned per
 copy or baked by D41M without extra work. Then scan the arenas' rooms for
 their painted lights. Needs the D57V review first, so no wrong type joins
 the game-wide list.
-

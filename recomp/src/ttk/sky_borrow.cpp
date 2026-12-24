@@ -24,6 +24,7 @@
 #include "teleport_pads.h"   // D36P
 #include "sky_borrow.h"
 #include "exit_tunnel.h"   // D45A
+#include "wall_art.h"   // D17CK
 #include "hog_forecourt.h"   // D45B
 #include "live_env.h"
 #include "near_clip.h"   // D17BW: the VRAM snapshot
@@ -1385,7 +1386,8 @@ void inject(CPUState* cpu) {
 // and frame palettes at x 256-463, y 482 and D17CF's ridge ramp at x 256-271,
 // y 483, D18E's era Dukes at x 0-191, y 256-511 and their palettes at x
 // 256-447, y 160-255, and D17CE2's city skyline at x 192-255, y 256-511 with
-// its CLUT at x 448, y 417. Built once, on
+// its CLUT at x 448, y 417, and D17CK's wall tiles at x 256-447, y 256-479
+// (wall_art.cpp). Built once, on
 // the renderer's first upload.
 extern "C" const uint16_t* ttk_foreign_vram(void) {
     static std::vector<uint16_t> bank;
@@ -1410,6 +1412,7 @@ extern "C" const uint16_t* ttk_foreign_vram(void) {
         costume_paint_bank(bank.data());   // D18E: the era Dukes' texels at x 0-191, y 256-511, palettes at x 256-447, y 160-255
         teleport_pad_paint_bank(bank.data());   // D36P: the teleporter disc and frame palettes at x 256-463, y 482
         for(int i=0;i<16;++i) bank[size_t(ridge_clut_y)*1024+ridge_clut_x+i]=ridge_edge_word(ridge_source[i]);   // D17CF: FAMILY JEWELS' ridge ramp at x 256, y 483
+        wall_art_paint_bank(bank.data());   // D17CK: repaired wall tiles at x 256-447, y 256-479 (after every other user)
         bool any=sky;for(size_t i=0;!any && i<bank.size();++i) any=bank[i]!=0;
         if(!any) bank.clear();
     });

@@ -202,8 +202,12 @@ The half `+0x16` of a spawner record marks a row a level script holds
 damage, so `spawn enemy 57` in level 0 could give an inert pig cop. The
 record is now chosen by rank: an ordinary row first, then one not in play,
 then a script-held row only when nothing else of that type is left. Verified
-in level 0 (the pig cop is damaged and dies). Known limits, D22I1: path,
-wall and ceiling creatures (classes 21, 27, 52: types 44, 847, 848) leave
-their spawn point at once, wall-mounted turrets (540) spawn in mid-air, and
-after such spawns later ones in the same level often fail with "Spawn could
-not complete". See [note 412](412-d22i-enemies-weapons.md).
+in level 0 (the pig cop is damaged and dies). See
+[note 412](412-d22i-enemies-weapons.md).
+
+## D22I1 addition: flyers and turrets (2026-12-25)
+
+Flyers (44, 847, 848) spawn inside a flight zone that holds Duke, turrets (204,
+540, 605) on the level's own stand, and a full level makes room by sending the
+farthest standing enemy back to its row. A type the level does not place is
+refused with the list. See [note 702](702-d22i1-spawn-places.md).

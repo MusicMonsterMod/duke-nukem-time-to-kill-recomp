@@ -151,7 +151,8 @@ boss levels name no mission items, so D22H still has to check their gates
     non-boss level, and every placed weapon and ammo pickup appears. Type 540 takes only
     explosive damage, the original design (U, 2026-11-08); 605 (a turret) cannot be harmed and must be deactivated, also the original (U); the flyers (44) die in play with the
     Desert Eagle via AUTO AIM HITSCAN (U, 2026-11-08); 847 and 848 could not be
-    placed by the spawn tool (D22I1). D22I accepted 2026-11-08.
+    placed by the spawn tool then; D22I1 (2026-12-25) places both
+    ([note 702](702-d22i1-spawn-places.md)). D22I accepted 2026-11-08.
 13. D22F (A, 2026-12-02, [note 600](600-d22f-load-handoff-sweep.md)): every
     campaign level loaded from a new game and from `level N`, in first and third
     person, with its overlay byte-equal to the disc (level 0: two data bytes),

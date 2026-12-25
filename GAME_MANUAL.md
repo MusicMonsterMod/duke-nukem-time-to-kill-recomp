@@ -3453,10 +3453,15 @@ not the level's crystals, and the console says so.
 this level: type number, name where known (50 Necro), how many the level
 places, and "(non-hostile)" for characters that do not fight. `spawn enemy <type>` brings one of them to life about 1500 units in front of
 the view (for example `spawn enemy 50`, a Necro, in level 6). It uses the
-level's own spawner: an enemy of that type not yet in play is moved there and
-created the original way (one already in play is moved instead), and if the
-level's limit of live enemies is reached the farthest one is removed first.
-Only types the level places can be spawned.
+level's own spawner: an enemy of that type not yet in play is brought there,
+or a new one is added when all are in play. If the level's limit of live
+enemies is reached, the farthest one that is only standing goes first.
+Only types the level places can be spawned; for any other the console says so
+and shows the list.
+
+Flyers (44, the bat 847, 848) appear in the air in front of you and stay around you, in
+the level's own flight area or in the open air of the place you stand in.
+Turrets (204, 540, 605) stand on the floor on the level's own mount, facing you.
 
 **Hordes (Modernized, D17BF8D1).** `spawn enemy TYPE COUNT` brings up to 256
 of that enemy at once, for example `spawn enemy 57 100`.

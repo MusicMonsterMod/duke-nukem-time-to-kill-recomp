@@ -1581,9 +1581,27 @@ reuse elsewhere. User accepted.
 
 ### D22I1 - Spawn tool: path, wall and ceiling creatures and mounted turrets
 
-**Status: Todo. Dependencies: D22I.** `spawn enemy` cannot place classes 21, 27 and 52 (types 44, 847, 848): they leave the spawn point at once along fixed lines above or away from Duke and no shot can meet them. Type 44 is the flying enemy; the user killed them in play with the Desert Eagle via AUTO AIM HITSCAN (2026-11-08, private UI slot 8), so only 847 and 848 lack any damage evidence. Wall-mounted turrets (540) spawn in mid-air. After such spawns, later spawns in the same level often fail ("Spawn could not complete"). Find how the original places these (their spawn points, rails or mounts) and spawn them in a reachable, visible place, then run the D22I sweep (`recomp/analysis/d22i/sweep.py`) for those types. [Note 412](documentation/412-d22i-enemies-weapons.md), finding 3.
+**Status: Done (user-accepted 2026-12-25; [note 702](../documentation/702-d22i1-spawn-places.md)). Dependencies: D22I.** `spawn enemy` could not place classes 21, 27 and 52 (types 44, 847, 848): they leave the spawn point at once along fixed lines above or away from Duke and no shot can meet them. Type 44 is the flying enemy; the user killed them in play with the Desert Eagle via AUTO AIM HITSCAN (2026-11-08, private UI slot 8), so only 847 and 848 lack any damage evidence. Wall-mounted turrets (540) spawn in mid-air. After such spawns, later spawns in the same level often fail ("Spawn could not complete"). Find how the original places these (their spawn points, rails or mounts) and spawn them in a reachable, visible place, then run the D22I sweep (`recomp/analysis/d22i/sweep.py`) for those types. [Note 412](documentation/412-d22i-enemies-weapons.md), finding 3.
 
 **Acceptance:** each of 44, 847, 848 and 540 can be spawned visibly in front of Duke in its levels, later spawns keep working, and the sweep records whether each takes damage and dies.
+
+Work log 2026-12-25 ([note 702](../documentation/702-d22i1-spawn-places.md)):
+
+- Cause: 44, 847 and 848 fly only inside the level's flight zones; spawned
+  outside one they left for a point read from address 0. Turrets are not
+  wall-mounted: the level stands them on objects of its own. Later spawns
+  failed at the level's live enemy limit.
+- Flyers now spawn in a zone that holds Duke (the level's, or a new box of
+  open air), turrets on a copy of the level's stand, facing him. A full level
+  sends its farthest standing enemy back to its row. A type the level does
+  not place is refused with the list.
+- New lab `recomp/tools/local/spawn_lab.py`: 9 of 9 cases (44, 847, 848, 204,
+  540, 605 in their levels) placed, held and followed by four more spawns.
+  44, 847, 848 and 204 die; 540 dies to the RPG only; 605 takes no damage
+  (both original design).
+- Savestates, a level change and Vanilla checked. New unit test
+  `test_flight_box.py`.
+- User accepted.
 
 ### D22I2 - Damage rules of turrets 540 and 605
 

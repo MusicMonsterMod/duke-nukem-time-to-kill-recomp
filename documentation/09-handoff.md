@@ -1,3 +1,11 @@
+## 2026-12-25 - D22I1: flyers and turrets from the spawn tool (Done, user-accepted)
+
+[D22I1](../jobs/campaign-performance.md#d22i1---spawn-tool-path-wall-and-ceiling-creatures-and-mounted-turrets): `spawn enemy` now puts flyers (44, 847, 848)
+in the air in front of Duke, where they stay, and turrets (204, 540, 605) on the level's own stand. A level at its enemy
+limit makes room, and a type the level does not place is refused with the list ([note 702](702-d22i1-spawn-places.md)).
+All nine type and level pairs pass the new `spawn_lab.py`; every flyer and 204 dies, 540 to the RPG only, 605 to nothing
+(original design). Vanilla unchanged. User accepted.
+
 ## 2026-12-25 - D08Q18: the jetpack descends as fast as it climbs (Done, user-accepted)
 
 [D08Q18](../jobs/traversal.md#d08q18---jetpack-descends-as-fast-as-it-climbs): in the EDUKE32 style Ctrl

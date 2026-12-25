@@ -646,6 +646,14 @@ lookup change and its compiled oracle test. All these remain local to recomp.
   level-identity group; LEVELS_DIR, a directory of every owned LEVELxx.OVR,
   adds the D22B group over all 21 selectable levels.
 
+## Spawn lab (D22I1)
+
+`tools/local/spawn_lab.py [--cases LEVEL:TYPE ...] [--weapons 5,8] [--view third]`
+spawns each flyer and turret in its levels in private offscreen games and checks
+that it is in front of Duke, stays there, and that later spawns work; damage per
+weapon is reported. Shots and `report.json` go to `research/d22i1/` (local). See
+[note 702](702-d22i1-spawn-places.md).
+
 ## Level overlay guards (D22B)
 
 `tools/local/level_overlay_guards.py [--disc BIN] [--check]` reads the owned

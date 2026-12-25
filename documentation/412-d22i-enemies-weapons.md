@@ -65,7 +65,7 @@ around (user, D44C), 540 and 605 turrets (user, 2026-11-08). Class is the actor'
 | ---: | --- | --- |
 | 0 | 26 died; 57 damaged; 204 died | 14/14 hit, 8 killed |
 | 1 | 26 died; 57 died; 540 (gatling turret) explosives only, original design (U) | 14/14 hit, 7 killed |
-| 2 | 26 died; 57 died; 1044 closes in and dies by itself; 847 untested | 14/14 hit, 7 killed |
+| 2 | 26 died; 57 died; 1044 closes in and dies by itself; 847 died (D22I1) | 14/14 hit, 7 killed |
 | 3 | 26 died; 57 died; 605 (turret) cannot be harmed, original design (U); 1044 dies by itself; 44 (flyer) see level 7 | 14/14 hit, 11 killed |
 | 5 | 26 died; 622 (robotic turret) damaged | 14/14 hit, 7 killed |
 | 6 | 26 died; 57 died | 14/14 hit, 7 killed |
@@ -74,7 +74,7 @@ around (user, D44C), 540 and 605 turrets (user, 2026-11-08). Class is the actor'
 | 9 | 44 (flyer) see level 7 (U); 57 damaged; 95 died; 204 died; 623 (robotic turret) died | 14/14 hit, 9 killed |
 | 10 | 26 died; 57 died | 14/14 hit, 7 killed |
 | 11 | 95 died; 44 (flyer) see level 7 | 14/14 hit, 7 killed |
-| 12 | 57 died; 848 untested | 14/14 hit, 8 killed |
+| 12 | 57 died; 848 died (D22I1) | 14/14 hit, 8 killed |
 | 27 | 61 (boss) damaged | D22J |
 | 28 | 901 (boss) damaged | D22J |
 | 29 | 62 (boss, Moloch) damaged | D22J |
@@ -116,6 +116,8 @@ missing move is not a missing reaction.
    (level 12), classes 27 and 52, behave the same way in the sweep and are
    still untested. After such spawns, later spawns in the same level often
    fail ("Spawn could not complete"). Tool limitation, D22I1.
+   **Resolved 2026-12-25 (D22I1, [note 702](702-d22i1-spawn-places.md)):** all
+   three spawn in front of Duke and stay; the results are there.
 4. **Type 1044, vest pig (levels 2, 3)** closes in and dies on its own
    every time (no shot needed): consistent with a suicide bomber. Not a
    failure; its damage to Duke was not measured (god mode).
@@ -152,6 +154,7 @@ one not in play". Contract note 111 updated.
 
 - **D22I1** - spawn tool support for path, wall and ceiling creatures
   (classes 21, 27, 52: types 44, 847, 848), wall-mounted turrets (540) and
-  the spawner failing after them; then sweep those types.
+  the spawner failing after them; then sweep those types. Implemented
+  2026-12-25, [note 702](702-d22i1-spawn-places.md).
 - **D22I2** - closed without work: the user settled both damage rules
   (540 explosives only, 605 must be deactivated) as the original design.

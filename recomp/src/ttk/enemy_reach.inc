@@ -369,6 +369,11 @@ static bool reach_woken_actor(uint32_t actor) {
     for(const auto& a:reach_actors) if(a.actor==actor) return a.woken || a.grace;
     return false;
 }
+// D22I1: a place among the fighting ones for an enemy the spawn tool made, so
+// it acts at once where the level's own already fill every place.
+static void reach_engage(uint32_t actor) {
+    if(guest_actor_ok(actor)) reach_engaged.push_back(actor);
+}
 static void reach_note_created(uint32_t record,uint32_t actor) {
     // The pool reuses the slot of the enemy that gave way: replace its entry.
     const ReachActor fresh{record,actor,(int16_t)psx_mod_read_half(actor+0x32),false,false,30};

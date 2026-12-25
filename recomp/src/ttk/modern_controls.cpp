@@ -36,6 +36,7 @@
 #include "roofed_room.h"
 #include "code_identity.h"
 #include "enemy_pool.h"
+#include "flight_box.h"
 #include "near_clip.h"
 #include "guest_collision.h"   // D10J
 #include "duke_shade.h"   // D41AF

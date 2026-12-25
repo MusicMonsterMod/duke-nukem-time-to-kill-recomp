@@ -12,10 +12,13 @@
 
 # <img src=".github/readme/icon.png" alt="Game icon: Duke in his red tank top and sunglasses" width="64" align="center">&nbsp; Duke Nukem: Time to Kill - Recompiled
 
-The 1998 PlayStation game, running natively on PC. The build turns **your own
-disc** into a PC program by static recompilation, then plays it with modern
-controls, a first-person view, high frame rates and new lighting. The original
-game is one flag away (`--vanilla`) and plays exactly as it did.
+Duke's 1998 PlayStation adventure, rebuilt as a modern PC shooter. Play it in
+first or third person with mouse aim or a gamepad, in widescreen, at up to 240
+frames a second, with dynamic lighting, fluid mantling, and a Duke 3D-style
+jetpack and automap.
+
+This is not an emulator. Your own disc is recompiled into a native PC program,
+with a new renderer, controls, cameras and menus built on top.
 
 **No game data is included.** You need your own USA disc, SLUS-00583.
 Europe/PAL (SLES-01515) is a different release and will not work.
@@ -54,8 +57,9 @@ Since then:
 - **Menus of our own.** Title, pause, options, death and statistics pages,
   redrawn by the port and answering at once.
 - **Things the disc was hiding.** A level atlas mapped every room of every
-  level. It turned up 132 unused voice lines, a Commando Duke, and four hidden
-  levels, now playable with modern controls.
+  level. It turned up 132 unused voice lines, a Commando Duke, and two
+  unfinished levels that never made the game, which we may return to after
+  release.
 - **Extras.** Duke 3D-style security monitors, the classic
   cheats, a console with level select and item spawning, and a playable saloon
   piano.

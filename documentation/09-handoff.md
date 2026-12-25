@@ -1,3 +1,12 @@
+## 2026-12-25 - D23AG1: a fixed frame rate shows its own number (Done, user-accepted)
+
+[D23AG1](../jobs/campaign-performance.md#d23ag1---fixed-frame-rates-between-display-multiples): with VERTICAL SYNC on, a FRAME RATE that does not
+divide the display's refresh (144 on 240 Hz, 120 on 180 Hz) showed nearly as many pictures as the display has refreshes, many
+drawn for another moment. Presents and in-between pictures now share the display's refresh grid
+([note 700](700-d23ag1-refresh-grid.md)): 144 shows 142 (236 before), 180 shows 179 (229). AUTO, whole
+fractions, VERTICAL SYNC off and Vanilla are unchanged. Measured on a real 240 Hz screen; 180 Hz only by its ratio. User accepted.
+Added as Todo: [D09F](../jobs/controls.md#d09f---quick-forward-flick-of-the-left-stick-steps-duke-backward), a very quick forward flick of the left stick steps Duke backward.
+
 ## 2026-12-25 - D50F: saving and loading without the stalls, clear notices (Done, user-accepted)
 
 [D50F](../jobs/campaign-performance.md#d50f---saving-or-loading-sometimes-slows-the-game-and-the-save-notice-is-unclear): a load stopped the picture

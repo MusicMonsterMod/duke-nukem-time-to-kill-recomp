@@ -5714,7 +5714,7 @@ D23AJ.
 
 ### D23AG1 - Fixed frame rates between display multiples
 
-**Status: Todo (found by D23AG, 2026-11-18; [note 509](../documentation/509-d23ag-overnight-chain.md) section 1). Dependencies: D23AG.**
+**Status: Done (user-accepted 2026-12-25; [note 700](../documentation/700-d23ag1-refresh-grid.md); found by D23AG, [note 509](../documentation/509-d23ag-overnight-chain.md) section 1). Dependencies: D23AG.**
 
 MEASURED (desktop, real 180 Hz screen, ULTRA, level 0): with VSYNC on, a
 fixed FRAME RATE below the display's refresh used to present at every
@@ -5730,6 +5730,18 @@ or skipped (120: 119.9 presents but 67-82 new pictures, visible judder).
 Work: plan each game frame's in-betweens at the times the presents will
 actually take on the refresh grid (or choose the nearest even divisor and
 say so in the menu), so the label equals the measured new pictures.
+
+Work log, 2026-12-25 ([note 700](../documentation/700-d23ag1-refresh-grid.md)): built the first option.
+Refreshes are numbered and a stateless rule picks the chosen rate's share of them
+(`present_grid.h`); presents go there, and every in-between is planned for the slot that shows it
+(`psx_mod_present_after`). MEASURED on a real 240 Hz screen, old and new in one session: 144 236 to 142 new
+pictures a second, 165 222 to 164, 180 229 to 179; 160 and 192, the ratios of 120 and 144 on 180 Hz, 224 to 159 and
+228 to 191. Pictures are 0.2-0.3 ms rms from their moment (0.5-2.1 before) and the turn's
+speed varies by about AUTO's 11-12% (15-28% before). AUTO, 120, 60, VERTICAL SYNC off and Vanilla unchanged.
+Developer console `presentgrid [on|off] [RATE]`. Not run on a real 180 Hz screen; gaps
+of one and two refreshes stay, by nature of the ratio.
+
+**2026-12-25 - closed out.** User accepted. Done. The playtest also found a separate stick fault, [D09F](controls.md#d09f---quick-forward-flick-of-the-left-stick-steps-duke-backward).
 
 ### D23AH - Profile-guided and link-time optimized build
 

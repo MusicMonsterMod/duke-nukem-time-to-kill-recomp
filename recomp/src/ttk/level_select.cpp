@@ -412,6 +412,7 @@ bool level_console_command(const char* line, void (*say)(const char*), bool& clo
     if(hostvis_console_command(line,say,close))return true;
     if(smoothquads_console_command(line,say,close))return true;
     if(redraw_only_console_command(line,say,close))return true;
+    if(present_grid_console_command(line,say,close))return true;
     if(renderer_console_command(line,say,close))return true;
     if(flash_console_command(line,say,close))return true;
     if(media::movie_console_command(line,say,close))return true; // D18F

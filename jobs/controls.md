@@ -604,6 +604,26 @@ it); fixed and measured on the skeleton.
 
 Closed out 2026-12-25. User accepted.
 
+### D09F - Quick forward flick of the left stick steps Duke backward
+
+**Status: Todo (user report, 2026-12-25). Dependencies: D09D.**
+
+The user reported, playing from UI slot 1 with a gamepad: after an extremely quick forward flick of the left
+stick, Duke walks a step or two backward. It does not happen every time; varying the flick brings it out.
+Found during the D23AG1 playtest. No evidence links it to that change, which only places pictures.
+
+Not investigated. First idea, PROPOSED and unproven: a released stick springs past its center, and
+the few samples on the other side pass the dead zone and read as a short push back. With STICK RUN each push moves at
+a full walk or run pace (D09D), and a step once begun may play on, so a brief overshoot could show as whole steps.
+
+Work: record raw left stick samples of real flicks on the user's pad (time, x, y) beside the direction the game
+is given and Duke's movement, to tell an overshoot from a fault in our own handling (stale direction, the turn to face
+the camera, the walk/run hook). Replay the recording on a private copy of the slot, then fix the cause found.
+
+Acceptance: recorded and synthetic flicks forward, back, left, right and diagonal never move Duke against the
+flick; a deliberate quick reversal still answers at once, with no added delay to starts, stops or turns; slow
+pushes and STICK RUN's rule are unchanged; first and third person; keys and Vanilla unchanged.
+
 ### D10 — Third-person camera polish
 
 **Done - user accepted 2026-09-29.** Distance

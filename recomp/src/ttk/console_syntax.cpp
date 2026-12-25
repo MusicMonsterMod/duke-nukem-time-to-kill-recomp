@@ -103,6 +103,7 @@ const Command table[]={
     {"flash","",0,2,"flash I R G B","palfrom"},
     // frame_replay.cpp
     {"renderer","polymorph classic",0,0,"renderer R","Switch renderer: polymorph or classic (this session)"},
+    {"presentgrid","on off",0,1,"presentgrid [on|off] [RATE]","Pictures on the display's refresh grid"},
     {"redrawonly",toggle,0,1,"redrawonly [on|off|default]","Frame redraw lab"},
     {"boltbarrel",toggle,0,1,"boltbarrel [on|off|default]","Crossbow bolts leave the barrel"},
     // earthquake.inc, dynamic_lights.inc, light_shadows.inc, blast_audio.inc
@@ -509,7 +510,7 @@ const Section sections[]={
     {"WORLD LABS","warp vista farhits earthquake rumble light chainsound lamp sfx pad"},
     {"AIM LABS","autoaim pointblank shotview shootseen roundfollow beamfollow beamanim boltlaunch boltbarrel testmove"},
     {"DUKE LABS","fov fpidle fpgrip hangpose crouchstand crouchwalk crouchscan"},
-    {"RENDER LABS","redrawonly hostvis smoothquads"},
+    {"RENDER LABS","redrawonly presentgrid hostvis smoothquads"},
 };
 // "333333333U" as "R1 x9 Up".
 std::string pad_code_label(const char* code) {

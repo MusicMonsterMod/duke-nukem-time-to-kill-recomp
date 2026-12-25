@@ -41,6 +41,8 @@ bool smoothquads_console_command(const char* line, void (*say)(const char*), boo
 // D17AR3 (developer): "redrawonly [on|off|default]" (frame_replay.cpp),
 // redraw-only live frames for the session.
 bool redraw_only_console_command(const char* line, void (*say)(const char*), bool& close);
+// D23AG1 (developer): "presentgrid [on|off] [RATE]" (frame_replay.cpp).
+bool present_grid_console_command(const char* line, void (*say)(const char*), bool& close);
 // D40: "renderer [polymorph|classic]" (frame_replay.cpp), the world renderer
 // in game for the session, as EDuke32's setrendermode.
 bool renderer_console_command(const char* line, void (*say)(const char*), bool& close);

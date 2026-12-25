@@ -1574,7 +1574,10 @@ void submit_due(const PSXModPresentInfo* info,Frame* shown) {
         late_lead_ms+=std::clamp(wanted-late_lead_ms,-change,change);
         last_adjust=now_ms;
     }
-    for(double t=(double)info->next_deadline*to_ms; t-now_ms<=late_lead_ms; t+=period_ms) {
+    // D23AG1: at the presents' own times, which are not 1 / present_hz apart
+    // when the rate does not divide the display's refresh.
+    uint64_t due=info->next_deadline;
+    for(double t=(double)due*to_ms; t-now_ms<=late_lead_ms; due=psx_mod_present_after(due),t=(double)due*to_ms) {
         if(t<now_ms-period_ms*0.5) continue;
         for(int k=0;k<2;++k) {
             Frame* f=k?next:shown;
@@ -1588,7 +1591,7 @@ void submit_due(const PSXModPresentInfo* info,Frame* shown) {
             Frame* to=frame_by_serial(f->serial+1);
             if(!to) continue;
             bool have=false;
-            for(int i=0;i<f->njobs;++i) if(std::fabs(f->target[i]-t)<period_ms*0.5) {have=true;break;}
+            for(int i=0;i<f->njobs;++i) if(std::fabs(f->target[i]-t)<period_ms*0.4) {have=true;break;}   // D23AG1: slots can be just over half a period apart
             if(have || f->njobs>=max_jobs) continue;
             const double base=k?end_ms:flip_ms;
             const double alpha=std::clamp((t-base)/interval_ms,0.0,1.0);
@@ -2802,7 +2805,7 @@ void prefetch(const PSXModPresentInfo* info) {
 // time since the last flip, the wanted alpha, the index shown (-1: the real
 // image), how many of the frame's redraws were ready in a worker and how many
 // were cached, and whether the shown one was drawn at its present.
-struct TraceEntry {float ms,alpha; int8_t shown,njobs,ready,cached,drawn; uint32_t serial; float yaw; double t; float pa; float age;};
+struct TraceEntry {float ms,alpha; int8_t shown,njobs,ready,cached,drawn; uint32_t serial; float yaw; double t; float pa; float age; float off;};   // off: D23AG1, shown - planned time (ms)
 TraceEntry trace_ring[128]; unsigned trace_n=0;
 // D10G3: the late view the last present showed (shot_view, weapon_aim.cpp).
 // Presents and the game update run on the emulation thread.
@@ -2850,6 +2853,7 @@ void trace(const PSXModPresentInfo* info,double alpha,const Frame* f,int shown,b
     e.alpha=(float)alpha; e.shown=(int8_t)shown; e.drawn=drawn; e.serial=f?(uint32_t)f->serial:0;
     e.yaw=f && shown>=0 ? (f->loading ? 10000.0f+f->logo_shown[shown] : f->late_yaw[shown]) : 999.0f;   // D17U2: loading images trace 10000 + the logo angle
     e.pa=f && shown>=0 ? f->alpha[shown] : -1.0f;
+    e.off=f && shown>=0 ? (float)(e.t*1000.0-f->target[shown]) : 999.0f;
     static double last_look=0;
     if(f && shown>=0) last_look=late_camera() && f->late_yaw[shown]<900 ? f->look_time[shown] : 0;
     else if(shown==-1) last_look=0;
@@ -2906,7 +2910,11 @@ int timeline_provider(const PSXModPresentInfo* info) {
     }
     adjust_ms=now_ms;
     update_world_delay(now_ms,period);
-    for(double t=1000.0*info->next_deadline/info->frequency;t-now_ms<=late_lead_ms;t+=period) {
+    // D23AG1: each picture is planned for the refresh that will show it. The
+    // presents are not 1 / present_hz apart when the rate does not divide the
+    // display's refresh (120 on 180 Hz: one, then two refreshes).
+    uint64_t due=info->next_deadline;
+    for(double t=1000.0*due/info->frequency;t-now_ms<=late_lead_ms;due=psx_mod_present_after(due),t=1000.0*due/info->frequency) {
         Frame* next=nullptr;double alpha=0;Frame* f=timeline_pair(t,next,alpha);
         if(!f && (f=menu_alone())) {next=f;alpha=0;}
         if(!f) {++ro_nopair;continue;}
@@ -3044,7 +3052,7 @@ int provider(const PSXModPresentInfo* info,void*) {
     for(int i=shown->njobs-1;i>=0;--i) {
         // Late camera: the redraw made for this present, else the newest
         // earlier one that is ready.
-        if(late_camera() && !test0) {if(shown->target[i]>now_ms+half_ms) continue;}
+        if(late_camera() && !test0) {if(shown->target[i]>now_ms+half_ms*0.5) continue;}   // D23AG1: not the next slot's
         else if(!test0 && shown->alpha[i]>alpha+1e-6) continue;
         if(test0 && i!=0) continue;
         int c=cache_find(shown->serial,i);
@@ -3986,6 +3994,22 @@ bool redraw_only_console_command(const char* line,void (*say)(const char*),bool&
     say(redraw_only_switch()?"Redraw-only live frames on (developer).":"Redraw-only live frames off.");
     return true;
 }
+// D23AG1 (developer, this session): "presentgrid [on|off] [RATE]" switches the
+// refresh grid of a rate that does not divide the display's and may set any
+// rate (30 to 1000), so 160 on 240 Hz measures what 120 gives on 180 Hz.
+bool present_grid_console_command(const char* line,void (*say)(const char*),bool& close) {
+    if(std::strcmp(line,"presentgrid") && std::strncmp(line,"presentgrid ",12)) return false;
+    close=false;
+    const char* v=line+11; while(*v==' ') ++v;
+    int set=-1;
+    if(!std::strncmp(v,"on",2) && (!v[2] || v[2]==' ')) {set=1;v+=2;}
+    else if(!std::strncmp(v,"off",3) && (!v[3] || v[3]==' ')) {set=0;v+=3;}
+    while(*v==' ') ++v;
+    if(*v && !frame_rate_set(v)) {say("The rate cannot change here.");return true;}
+    double st[3];psx_mod_present_grid(set,st);
+    char text[160];std::snprintf(text,sizeof text,"Present grid: share %.4f, blank measured %.0f times, last %.1f s ago.",st[0],st[1],st[2]);
+    say(text);return true;
+}
 // D40: the world renderer in game, as EDuke32's setrendermode. Applies at the
 // next flip; the OPTIONS row saves the choice, the console does not.
 bool world_renderer_request(bool classic) {
@@ -4058,7 +4082,7 @@ const char* frame_replay_debug_json() {
         const unsigned first=trace_n>128?trace_n-128:0;
         for(unsigned i=first;i<trace_n && n<(int)sizeof buffer-200;++i) {
             const TraceEntry& e=trace_ring[i%128];
-            n+=std::snprintf(buffer+n,sizeof buffer-n,"%.1f/%.2f/%d/%d/%d/%d%s/%u/%.4f/%.6f/%.2f/%.2f ",e.ms,e.alpha,e.shown,e.ready,e.cached,e.njobs,e.drawn?"d":"",e.serial,e.yaw,e.t,e.pa,e.age);
+            n+=std::snprintf(buffer+n,sizeof buffer-n,"%.1f/%.2f/%d/%d/%d/%d%s/%u/%.4f/%.6f/%.2f/%.2f/%.3f ",e.ms,e.alpha,e.shown,e.ready,e.cached,e.njobs,e.drawn?"d":"",e.serial,e.yaw,e.t,e.pa,e.age,e.off);
         }
         n+=std::snprintf(buffer+n,sizeof buffer-n,"\",\"queued\":\"");
         const unsigned qf=queue_n>32?queue_n-32:0;

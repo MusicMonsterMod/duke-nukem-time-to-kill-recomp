@@ -242,6 +242,14 @@ for the next launch):
   `60`, because pictures between two refreshes never reach the screen and
   drawing them only took processor time the game needed. On a 120 Hz or
   faster display you get the full 120. Your setting is not changed.
+  A rate below your display's refresh shows exactly its number too (D23AG1):
+  120 on a 180 Hz screen or 144 on a 240 Hz one used to show nearly as many
+  pictures as the screen has refreshes. When the rate does not divide the
+  refresh evenly, a picture stays for one refresh, the next for two, and
+  each is drawn for the moment you see it, so movement keeps an even speed.
+  For equal times choose AUTO or an even fraction (60 or 120 on 240 Hz, 60 on
+  180 Hz). This needs VERTICAL SYNC on; with it
+  off, the pictures keep the rate's own clock, as before.
 - `unlimited`: the fastest paced redraw rate the scene can sustain; useful
   for stress testing, with no promise of one new image per monitor refresh.
 

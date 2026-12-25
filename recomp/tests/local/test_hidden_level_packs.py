@@ -6,6 +6,10 @@ ROOT = Path(__file__).resolve().parents[2]
 IMAGE = ROOT / 'disc/time-to-kill.bin'
 sys.path.insert(0, str(ROOT / 'tools/local'))
 import build_ttk_sound as snd  # noqa: E402
+try:
+    import build_ttk_look as look  # noqa: E402
+except ImportError:   # Pillow
+    look = None
 
 
 def bank(groups, samples, used=None):
@@ -55,6 +59,33 @@ class SoundPatch(unittest.TestCase):
         self.assertEqual(b.used, 2)
 
 
+@unittest.skipUnless(look, 'Pillow required')
+class CartSkull(unittest.TestCase):
+    """D17CM: the skull's painting and tiles (no disc)."""
+
+    def test_the_painting_fills_every_tile_but_the_side(self):
+        px, palette = look.skull_sheet('cart-skull.png')
+        self.assertEqual(len(set(palette[1:])), 15)
+        for name, (sx, w, h, _) in look.SKULL_TILES.items():
+            tile = [px[y * 128 + sx + x] for y in range(h) for x in range(w)]
+            self.assertEqual(any(tile) if name == 'side' else not all(tile), False, name)   # the side view comes from the disc
+
+    def test_faces_stay_inside_their_tiles_on_one_page(self):
+        self.assertEqual(len(look.SKULL_FACES), 38)
+        uvs = look.skull_uvs([[(0, 0), (31, 31), (17, 17), (15, 2)]] * 38)
+        for i, tile in enumerate(look.SKULL_FACES):
+            _, w, h, (x, y) = look.SKULL_TILES[tile]
+            self.assertEqual(look.page5(x, y), 28)
+            for uv in uvs[i]:
+                self.assertTrue(0 <= (uv & 255) - x % 64 * 4 < w and 0 <= (uv >> 8) - y % 256 < h)
+
+    def test_only_the_background_is_filled(self):
+        k, p, d = (0, 0, 0), (200, 200, 200), (8, 8, 8)
+        out = look.fill_background([k, k, k, k, k,  k, p, p, p, k,  k, p, d, p, k,  k, p, p, p, k,  k, k, k, k, k], 5, 5)
+        self.assertEqual(out[12], d)   # an eye socket stays dark
+        self.assertEqual([c for i, c in enumerate(out) if i != 12], [p] * 24)
+
+
 @unittest.skipUnless(IMAGE.exists(), 'prepared owned disc required')
 class DiscPacks(unittest.TestCase):
     def test_build(self):
@@ -77,6 +108,8 @@ class DiscPacks(unittest.TestCase):
                 for _ in range(uploads):
                     x, y, w, h = struct.unpack_from('<4H', b, o); o += 8 + 2 * w * h
             self.assertEqual(o, len(b))
+            # D17CM: all 38 faces of the object in TIME TO KILL's shopping cart.
+            self.assertEqual(models[0], [(518, 32, 38, 38)])
             for level in (9, 13, 14, 30):
                 self.assertIn((1129, 35, 23, 15), models[level])
                 self.assertIn((1129, 35, 23, 8), models[level])

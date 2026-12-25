@@ -418,6 +418,7 @@ Some walls in DUKE HILL and HOG HEAVEN were laid wrongly in the original:
 rooftop moldings with stray specks or a black background, a gable of the wrong
 pieces, logs on the slant, brick courses and columns that broke halfway up,
 and a wall tree with its top drawn twice. Modernized puts them right (D17CK).
+The scrambled object in the shopping cart of TIME TO KILL is a human skull in Modernized (D17CM).
 In HOG HEAVEN's bath hall the sun now falls through the two skylights in
 visible shafts, with drifting dust and a pale patch where it lands (D41AG;
 with LIGHTING set to ENHANCED or RELIT and PROP LIGHTS on). Vanilla keeps

@@ -6291,7 +6291,7 @@ inside and through their doors; other levels lose no scenery; Vanilla unchanged.
 
 ### D17CM - Something in the shopping cart has no texture
 
-**Status: Todo (added 2026-12-24). Dependencies: D17BR (level geometry guide).**
+**Status: Done (user-accepted 2026-12-25). Dependencies: D17BR (level geometry guide).**
 
 Report (UI slot 1, TIME TO KILL, level 0): the shopping cart holds something that shows with a missing
 texture. A read-only copy of the save and its picture is in the ignored `recomp/analysis/d17cm/slot1/`.
@@ -6303,4 +6303,22 @@ with pictures before choosing one.
 
 Acceptance: the cart's contents read as a believable object in the game's own style, approved by the
 user; geometry, collision, saves and Vanilla unchanged.
+
+- 2026-12-25, identified, nothing changed in the game. The object is its own prop: type 223, model
+  `0x206`, beside the cart (type 222), 32 vertices and 38 faces. Every face has palette `0xFFFF` and
+  page 0, so it samples screen memory. The disc has the same in all three levels that load the model
+  (0, 3 and 12); only level 0 places it. This port did not lose the texture.
+- Its shape is a cranium with a face and jaw on one side, and its texture coordinates survive: a
+  mirrored half face (16 x 32), a side view (32 wide), back, top and base. By inference, a human skull.
+  The skeleton prop (type 294, model `0x257`) has no head.
+- Skull art is on the disc in levels 2 and 11 (side 24 x 24, bearded front 16 x 32), used by the
+  seated dead man (type 755, level 2). That it was this model's own texture is not proven.
+- Seven looks were painted on the real mesh for the choice: painted skull (recommended), skull from
+  the disc art, mannequin head, severed head, helmet, watermelon, trash. Scripts and pictures are in the ignored
+  `recomp/analysis/d17cm/work/`. Next: the chosen look in game, Modernized only.
+- 2026-12-25, Needs playtest: the painted skull, chosen by the user, is in the game
+  ([note 698](../documentation/698-d17cm-cart-skull.md)). It is an entry in the look pack (D61B). Checked
+  offscreen on the reported save, on a fresh start and in Vanilla (unchanged). The game's own placement
+  turned the face to the wall; the user chose to turn it to the room, Modernized only (heading 0 to 2560).
+- 2026-12-25, Done: user accepted.
 

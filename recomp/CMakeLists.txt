@@ -290,6 +290,7 @@ if(EXISTS "${TTK_DISC_IMAGE}" AND EXISTS "${TTK_DISC_EXE}")
             --image "${TTK_DISC_IMAGE}" --output "${CMAKE_CURRENT_BINARY_DIR}/ttk-look.pack"
         DEPENDS "${TTK_DISC_IMAGE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_look.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/assets/hidden-levels/true-grit-totem-wing.png"
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets/props/cart-skull.png"
         VERBATIM)
     add_custom_target(ttk-look-assets DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ttk-look.pack")
     add_dependencies(psx-runtime ttk-look-assets)

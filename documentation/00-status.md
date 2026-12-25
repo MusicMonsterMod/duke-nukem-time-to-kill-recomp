@@ -1,3 +1,10 @@
+## 2026-12-25 - D17CM: a skull in the shopping cart (Done, user-accepted)
+
+[D17CM](../jobs/graphics.md#d17cm---something-in-the-shopping-cart-has-no-texture): the disc never gave the object a texture, but its
+shape and texture coordinates are those of a human skull. Modernized now draws it as one, in the project's own
+painting with a side view from the owned disc ([note 698](698-d17cm-cart-skull.md)). It is also turned to face the
+room; the original had its face to the wall. Vanilla is unchanged. User accepted.
+
 ## 2026-12-25 - D08AJ to D08AJ5: the new shimmy; D09E to D09E3: swimming directions (Done, user-accepted)
 
 [D08AJ](../jobs/traversal.md#d08aj---fluid-shimmy-along-ledges-parent): Duke moves hand over hand along a ledge at twice the old pace, stops and turns

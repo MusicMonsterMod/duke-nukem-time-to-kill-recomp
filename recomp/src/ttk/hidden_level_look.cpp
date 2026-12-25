@@ -351,12 +351,39 @@ void street_lamp_cap() {
     std::fprintf(stderr,"[TTK look] the street lamp post's top closed (type 160, model %u, D17CG)\n",model);
 }
 
+// D17CM: the skull in TIME TO KILL's shopping cart (type 223, room 48) is
+// placed with its face to the cage wall, where Duke cannot stand. It is turned
+// to the open corner (+x, +z), so the face shows. Only that object, at its own
+// place and with the disc's heading (0); position and tilt
+// stay (its box, 108 x 128 and centered, turns with it inside the cart). Developer: DNTTK_CART_SKULL_TURN=0 off.
+constexpr uint32_t skull_room=48,skull_type=223;
+constexpr int32_t skull_place[3]={11696,-6415,90383};
+constexpr uint16_t skull_yaw=2560;   // 4096 a turn
+void cart_skull_turn() {
+    static const bool enabled=[]{const char* t=std::getenv("DNTTK_CART_SKULL_TURN");return !t || std::strcmp(t,"0");}();
+    if(!enabled) return;
+    const uint32_t rooms=psx_mod_read_word(0x800da454u);
+    if(psx_mod_read_word(0x800da47cu)<=skull_room || !ram(rooms,88*(skull_room+1))) return;
+    for(uint32_t head:{0x48u,0x4cu}) {
+        uint32_t node=psx_mod_read_word(rooms+88*skull_room+head);
+        for(unsigned guard=0;guard<256 && ram(node,12);++guard,node=psx_mod_read_word(node+4)) {
+            const uint32_t o=psx_mod_read_word(node+8);
+            if(!ram(o,0x60) || psx_mod_read_half(o+0x2c)!=skull_type) continue;
+            bool placed=true;for(int k=0;k<3;++k) placed&=int32_t(psx_mod_read_word(o+4+4*k))==skull_place[k];
+            if(!placed || psx_mod_read_half(o+0x1c)!=0) continue;
+            psx_mod_write_half(o+0x1c,skull_yaw);
+            std::fprintf(stderr,"[TTK look] level 0: the cart's skull turned to face the room (D17CM)\n");
+        }
+    }
+}
+
 void look_update(CPUState* cpu,uint32_t) {
     if(cpu->gpr[4]!=player || !ttk::input_modernized()) return;
     static const bool enabled=[]{const char* t=std::getenv("DNTTK_HIDDEN_LOOK");return !t || std::strcmp(t,"0");}();
     if(!enabled) return;
     if(psx_mod_read_word(level_word)==4) totem_collision();
     if(psx_mod_read_word(level_word)==9) wheel_cap();
+    if(psx_mod_read_word(level_word)==0) cart_skull_turn();
     street_lamp_cap();   // D17CG: levels 0, 5 and 9 (wherever the post's model is loaded)
     std::call_once(pack_once,load_pack);
     if(pack.empty()) return;

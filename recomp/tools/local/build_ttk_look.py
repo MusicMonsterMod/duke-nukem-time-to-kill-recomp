@@ -20,7 +20,9 @@ faces only), and a source:
          and scales from True Grit's raw image, recolored by brightness into
          the totem's gold ramp (CLUT 0x1438), with UVs projected from the
          head's vertices (DB04MOD.BIN): side faces take the profile (snout
-         forward), the top, underside and back the scales.
+         forward), the top, underside and back the scales;
+  skull  (TIME TO KILL's object in the shopping cart, D17CM) the project's own
+         painting (recomp/assets/props) with a side view from the disc.
 A level's texture VRAM is its two raw images (DBnnA.RAW at (512,0) 448x256,
 DBnnB.RAW at (512,256) 512x256). Every place a block or CLUT goes was chosen
 all zero in the hidden level's raw image and clear of every texture its world
@@ -44,6 +46,7 @@ from disc_lab import Disc  # noqa: E402
 
 ROOT = HERE.parents[1]
 ART = ROOT / 'assets/hidden-levels'
+PROPS = ROOT / 'assets/props'
 A_W, B_W, H = 448, 512, 256
 
 # level -> fixes. donor: (level, x, y, w, h, clut x, y) source; place: (x, y) of
@@ -110,7 +113,28 @@ def stage_weapons(blocks='ABC'):
     return out
 
 
+# D17CM: the object in TIME TO KILL's shopping cart (type 223, model 518). No
+# level has its texture: every face names CLUT 0xffff on every level that loads
+# it (0, 3, 12), and only level 0 places it. The mesh and the UVs the disc kept
+# are a human skull's: a face mirrored about its center line (u 15), a side
+# view, the back, the cranium's top and base. documentation/698.
+# assets/props/cart-skull.png is the project's painting, one 16-color sheet;
+# its side view (u 16-47) is blank there and is made here from the skull MINER
+# 69ER's dead man wears (type 755), in the sheet's bone colors. Tile: (sheet x,
+# width, height, place in level 0's VRAM); all on page 28, zero with a margin in
+# the raw image and in a player's session nine minutes into the level.
+SKULL_TILES = {'front': (0, 16, 32, (770, 432)), 'side': (16, 32, 32, (784, 450)), 'back': (48, 16, 32, (775, 432)),
+               'flank': (64, 16, 32, (794, 450)), 'cap': (80, 16, 18, (780, 432)), 'base': (96, 16, 18, (780, 452)),
+               'inner': (112, 16, 8, (770, 465))}
+SKULL_CLUT = (976, 424)
+SKULL_FACES = (['back', 'side', 'side', 'side', 'back', 'side', 'side', 'back', 'back', 'side', 'side', 'side', 'flank',
+                'inner', 'inner', 'flank', 'front', 'front', 'front', 'inner', 'inner', 'front'] + ['cap'] * 8 + ['base'] * 8)
+SKULL_DONOR = (2, 576, 24, 488, 24, 24, 0x2638)   # level, page x, u, y, w, h, CLUT
+SKULL_BONE = (176, 168, 134)                      # the painting's bone, 8-bit
+SKULL_LIGHT = (206, 196, 160)                     # its brightest
+
 FIXES = {
+    0: [dict(model=518, verts=32, faces=list(range(38)), total=38, skull='cart-skull.png')],
     21: stage_weapons(), 22: stage_weapons(), 23: stage_weapons('AB'), 25: stage_weapons(), 26: stage_weapons(),
     9: grenade((628, 136), (816, 86)) + [
         # D66A: the valve wheel (type 1001, model 482; rooms 40 and 53): faces
@@ -188,8 +212,8 @@ MODEL_TABLE = 2048 * 4
 RECORD = {0x20: 8, 0x28: 8, 0x30: 12, 0x38: 12, 0x24: 16, 0x2c: 16, 0x34: 20, 0x3c: 20}
 
 
-def model_mesh(mod, ident):
-    """Vertices and textured faces (type, vertex indices) of a model in a level's model file."""
+def model_mesh(mod, ident, uvs=None):
+    """Vertices and textured faces (type, vertex indices) of a model in a level's model file; uvs takes four (u, v) a face."""
     offset = struct.unpack_from('<I', mod, 4 * ident)[0]
     if offset == 0xffffffff:
         raise SystemExit(f'model {ident} missing')
@@ -210,6 +234,9 @@ def model_mesh(mod, ident):
             if kind in (0x24, 0x2c):
                 w = struct.unpack_from('<I', mod, cur + RECORD[kind] * k)[0]
                 faces.append((kind, [(w >> (8 * j)) & 0xff for j in range(4 if kind == 0x2c else 3)]))
+                if uvs is not None:
+                    t = struct.unpack_from('<6H', mod, cur + RECORD[kind] * k + 4)
+                    uvs.append([(c & 0xff, c >> 8) for c in (t[0], t[2], t[4], t[5])])
         cur += n * RECORD[kind]
 
 
@@ -276,6 +303,62 @@ def head_uvs(verts, faces, indices, u0, v0):
     return out
 
 
+def fill_background(px, w, h, dark=60):
+    """The dark background joined to the picture's border takes the nearest painted texel."""
+    todo = [(x, y) for y in range(h) for x in range(w)
+            if (x in (0, w - 1) or y in (0, h - 1)) and sum(px[y * w + x]) < dark]
+    back = set(todo)
+    while todo:
+        x, y = todo.pop()
+        for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= a < w and 0 <= b < h and (a, b) not in back and sum(px[b * w + a]) < dark:
+                back.add((a, b))
+                todo.append((a, b))
+    painted = [(x, y) for y in range(h) for x in range(w) if (x, y) not in back]
+    if not painted:
+        raise SystemExit('the skull donor is empty')
+    out = list(px)
+    for x, y in back:
+        a, b = min(painted, key=lambda p: (p[0] - x) ** 2 + (p[1] - y) ** 2)
+        out[y * w + x] = px[b * w + a]
+    return out
+
+
+def skull_side(vram, palette):
+    """D17CM: the side view, 32x32 palette indices: the donor turned to face u 31, in the sheet's bone."""
+    _, x0, u0, v0, w, h, clut = SKULL_DONOR
+    px = [tuple((c >> s & 31) * 8 for s in (0, 5, 10)) for c in texels(vram, x0, u0, v0, w, h, clut)]
+    px = fill_background(px, w, h)
+    big = [px[(2 * y + 1) * h // 64 * w + w - 1 - (2 * x + 1) * w // 64] for y in range(32) for x in range(32)]
+    gain = [0.98 * SKULL_BONE[k] * len(big) / sum(c[k] for c in big) for k in range(3)]
+    out = []
+    for c in big:
+        c = [v * g for v, g in zip(c, gain)]
+        c = [min(v, m + (v - m) * 0.12) for v, m in zip(c, SKULL_LIGHT)]
+        out.append(min(range(1, 16), key=lambda i: sum((a - b) ** 2 for a, b in zip(c, palette[i]))))
+    return out
+
+
+def skull_sheet(name):
+    """The painting's 128x32 indices and its 16 colors (8-bit; index 0 is unused)."""
+    img = Image.open(PROPS / name)
+    if img.mode != 'P' or img.size != (128, 32):
+        raise SystemExit(f'{name}: expected a 128x32 indexed image')
+    px, pal = list(img.getdata()), img.getpalette()
+    if max(px) > 15 or len(pal) < 48:
+        raise SystemExit(f'{name}: expected 16 colors')
+    return px, [tuple(pal[3 * i:3 * i + 3]) for i in range(16)]
+
+
+def skull_uvs(faces):
+    """The disc's own local UVs, moved onto each face's tile (kept inside it)."""
+    out = {}
+    for i, (tile, uv) in enumerate(zip(SKULL_FACES, faces)):
+        _, w, h, (x, y) = SKULL_TILES[tile]
+        out[i] = [(y % 256 + min(v, h - 1)) << 8 | ((x % 64) * 4 + min(u, w - 1)) for u, v in uv]
+    return out
+
+
 def raw_path(level, part):
     return f'/D{level // 10}/DB{level:02d}/DB{level:02d}{part}.RAW;1'
 
@@ -318,7 +401,7 @@ def main():
     ap.add_argument('--output', default=str(ROOT / 'build-local/ttk-look.pack'))
     args = ap.parse_args()
 
-    levels = set(FIXES) | {f['donor'][0] for fixes in FIXES.values() for f in fixes if 'donor' in f}
+    levels = set(FIXES) | {f['donor'][0] for fixes in FIXES.values() for f in fixes if 'donor' in f} | {SKULL_DONOR[0]}
     disc = Disc(args.image)
     try:
         files = {f['path']: f for f in disc.files()}
@@ -328,7 +411,7 @@ def main():
                 raise SystemExit(f'{path} not found')
             return disc.read(e['lba'], e['size'])
         vram = {lv: Vram(read(raw_path(lv, 'A')), read(raw_path(lv, 'B'))) for lv in levels}
-        mods = {4: read('/D0/DB04/DB04MOD.BIN;1')}
+        mods = {lv: read(f'/D0/DB{lv:02d}/DB{lv:02d}MOD.BIN;1') for lv in (0, 4)}
     finally:
         disc.close()
 
@@ -370,6 +453,23 @@ def main():
                     raise SystemExit(f'model {f["model"]}: unexpected mesh')
                 uvs = head_uvs(verts, faces, f['faces'], (px % 64) * 4, py % 256)
                 entries.append((f['model'], f['verts'], f['total'], clut_id, page, 0, 0, 2, f['faces'], uvs))
+                continue
+            elif 'skull' in f:   # D17CM
+                uv = []
+                verts, faces = model_mesh(mods[level], f['model'], uv)
+                if len(verts) != f['verts'] or len(faces) != f['total']:
+                    raise SystemExit(f'model {f["model"]}: unexpected mesh')
+                sheet, palette = skull_sheet(f['skull'])
+                side = skull_side(vram[SKULL_DONOR[0]], palette)
+                for name, (sx, w, h, (px, py)) in SKULL_TILES.items():
+                    tile = side if name == 'side' else [sheet[y * 128 + sx + x] for y in range(h) for x in range(w)]
+                    if not all(tile):
+                        raise SystemExit(f'{f["skull"]}: a hole in the {name} tile')
+                    put(px, py, w // 4, h, [sum(tile[i + k] << (4 * k) for k in range(4)) for i in range(0, w * h, 4)])
+                put(*SKULL_CLUT, 16, 1, [0x8000 | sum((c * 31 + 127) // 255 << (5 * k) for k, c in enumerate(rgb)) for rgb in palette])
+                px, py = SKULL_TILES['front'][3]
+                entries.append((f['model'], f['verts'], f['total'], SKULL_CLUT[1] << 6 | SKULL_CLUT[0] // 16, page5(px, py), 0, 0, 2,
+                                f['faces'], skull_uvs(uv)))
                 continue
             elif 'own' in f:
                 clut_id, page = f['own'][0], f['own'][1] & 0x1f

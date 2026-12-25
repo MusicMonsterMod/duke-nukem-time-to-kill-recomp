@@ -1,3 +1,11 @@
+## 2026-12-25 - D50F: saving and loading without the stalls, clear notices (Done, user-accepted)
+
+[D50F](../jobs/campaign-performance.md#d50f---saving-or-loading-sometimes-slows-the-game-and-the-save-notice-is-unclear): a load stopped the picture
+three times; two of the three are gone (84 to 44 ms in all at 240 Hz), and the first save of a session no longer holds an
+image. Every notice names its slot and comes after the file is complete, with its own text for a failure. Also fixed: a
+load during the intro could stop the picture, and a damaged save could leave the running game half overwritten
+([note 699](699-d50f-save-load-stalls.md)). Vanilla keeps its own notice. User accepted.
+
 ## 2026-12-25 - D17CM: a skull in the shopping cart (Done, user-accepted)
 
 [D17CM](../jobs/graphics.md#d17cm---something-in-the-shopping-cart-has-no-texture): the disc never gave the object a texture, but its

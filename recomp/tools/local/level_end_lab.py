@@ -287,6 +287,7 @@ def run_level(lv, args, out, port):
             saved = lab.wait(lambda: lab.vista().get('saving') == 0 and lab.vista().get('page') == PAGE_STATS, 20)
             v = lab.vista()
             lab.check('saved', saved, v)
+            lab.shot('saved')   # D50F: SAVED TO SLOT 01 under the list
             lab.check('god after save', v.get('god') == 1, v.get('god'))
             g.call('savestate', op='load', slot=0)
             time.sleep(2.0)

@@ -884,7 +884,7 @@ bool thumb_from_load=false; // pause_thumb is the loaded slot's picture
 // EDuke32, so the first quick save opens SAVE GAME and quick load LOAD GAME.
 int quick_slot=-1;
 // A quick save or load under way: its notice comes once the framework is done.
-bool quick_saving=false, quick_saved=false, quick_loading=false;
+bool quick_saving=false, quick_loading=false;
 int quick_save_slot=-1;
 uint32_t quick_loading_from=0;
 // F2 / F3 (or a quick key with no slot yet): the pause menu about to open goes
@@ -2267,10 +2267,14 @@ void save_done() {
     vista_save_end();
     // D20: SAVE GAME opened from play (F2, or F6 with no slot yet) closes on a
     // save, as EDuke32's does.
-    if(save_written && direct_open) {input_notice("GAME SAVED");load_note.clear();act_now(Act::Resume);return;}
+    // The notice itself is ttk_savestate_notice's (D50F).
+    if(save_written && direct_open) {load_note.clear();act_now(Act::Resume);return;}
     // D20B: from the statistics screen, back to it.
-    if(save_written && stats_open) {input_notice("GAME SAVED");load_note.clear();page=Page::Stats;cursor=1;sound(0);return;}
-    if(save_written) {char t[32];std::snprintf(t,sizeof t,"SAVED TO SLOT %02d",save_slot+1);load_note=t;sound(0);}
+    // D50F: with the result under its list, as on SAVE GAME (no toast shows there).
+    if(save_written) {
+        char t[32];std::snprintf(t,sizeof t,"SAVED TO SLOT %02d",save_slot+1);load_note=t;sound(0);
+        if(stats_open) {page=Page::Stats;cursor=1;}
+    }
     else {load_note="THE GAME COULD NOT BE SAVED";sound(1);}
 }
 void save_confirm() {
@@ -2331,14 +2335,12 @@ bool duke_dead() {return (psx_mod_read_word(player)&2) && (int16_t)psx_mod_read_
 void quick_poll() {
     // savestate_busy: the result comes when the file is written (D50A writer).
     if(quick_saving && !savestate_busy()) {
-        quick_saving=false;
-        input_notice(quick_saved ? "GAME SAVED" : "THE GAME COULD NOT BE SAVED");
+        quick_saving=false;   // its notice came with the result (ttk_savestate_notice)
     }
     if(quick_loading && !savestate_pending()) {
         quick_loading=false;
         if(psx_mod_savestate_loads()==quick_loading_from) {
             resume_load=false;thumb_from_load=false;
-            input_notice("THIS SAVE COULD NOT BE LOADED");
         }
     }
     if(direct!=Page::Options && SDL_GetTicks()>direct_until) direct=Page::Options;
@@ -3171,13 +3173,15 @@ QuickResult game_menu_quick(Quick q) {
     if(q==Quick::Save || q==Quick::SaveMenu) {
         if(death_list || duke_dead()) {input_notice("CAN'T SAVE WHILE DEAD");return QuickResult::Done;}
         if(q==Quick::SaveMenu || quick_slot<0) return quick_open(Page::Save);
-        quick_save_slot=quick_slot;quick_saved=false;
-        if(savestate_request_save(quick_slot)) quick_saving=true;
+        quick_save_slot=quick_slot;
+        // D50F: SAVING... replaces the last notice, so saving twice in a row
+        // shows two notices, not one that never changed.
+        if(savestate_request_save(quick_slot)) {quick_saving=true;input_notice("SAVING...");}
         else input_notice("THE GAME COULD NOT BE SAVED");
         return QuickResult::Done;
     }
     bool ready=q==Quick::Load && quick_slot>=0;
-    if(ready) {read_slots();ready=loadable(quick_slot);}
+    if(ready) ready=savestate_slot_exists(quick_slot) && savestate_slot_compatible(quick_slot,nullptr,0);
     if(!ready) {
         // No slot yet (or it is gone): LOAD GAME, from the death list too.
         if(!death_list) return quick_open(Page::Load);
@@ -5380,6 +5384,7 @@ void draw_stats(Guest& g,const Geometry& geo) {
     hot_label(g,0,"CONTINUE",0,ly,font_menu,19); // D19Z
     if(items>1) hot_label(g,1,"SAVE GAME",0,ly+19,font_menu,19);
     const int py=prompt_y(geo);
+    if(!load_note.empty()) g.say(load_note.c_str(),0,ly-20,font_small|centre);   // the prompts' gap is the list's
     if(items>1) {
         g.prompt(icon_select,"SELECT",-geo.w/8,py);
         g.prompt(icon_cross,"CONFIRM",geo.w/8,py);
@@ -6712,7 +6717,7 @@ void stats_flip(CPUState* cpu) {
         stats_best_update(!stats_after_load);
         thumb_from_load=false;resume_load=false;
         stats_after_load=false;stats_open=true;stats_continue=false;
-        owned=true;page=Page::Stats;screen=-1;cursor=0;top=0;direct_open=false;++entries;++stats_entries;
+        owned=true;page=Page::Stats;screen=-1;cursor=0;top=0;direct_open=false;load_note.clear();++entries;++stats_entries;
         input_release_for_menu();
     } else stats_wait-=(int)psx_mod_read_word(tick_fields);
     busy=true;
@@ -6975,7 +6980,7 @@ void vista_open(const VistaPose& v,bool failed) {
     stats_best_update(true);
     end_thumb_ok=savestate_grab_thumb(end_thumb)!=0;   // SAVE GAME's picture of play
     stats_after_load=false;stats_open=true;stats_continue=false;stats_wait=1;vista_opened=SDL_GetTicks();
-    owned=true;page=Page::Stats;screen=-1;cursor=0;top=0;direct_open=false;++entries;++stats_entries;
+    owned=true;page=Page::Stats;screen=-1;cursor=0;top=0;direct_open=false;load_note.clear();++entries;++stats_entries;
     vista_end=VistaEnd::Open;vista_image=0;vista_level=level();++vista_opens;
     vista_failed=failed;
     if(failed) {++vista_fail_opens;vista_fail_timer=(int32_t)psx_mod_read_word(stage_timer);psx_mod_write_word(stage_timer,0);}
@@ -7615,9 +7620,24 @@ bool game_menu_saved(int slot) {
     const bool ours=saving && slot==save_slot;
     if(ours) save_written=true;
     quick_slot=slot; // D20: any save
-    if(quick_saving && slot==quick_save_slot) quick_saved=true;
     return ours;
 }
+}
+// D50F: one notice for every save and load (F6, F9, F2, F7's menu; a page that
+// stays open says it in its own line), shown when the framework reports the result: a save's file is
+// complete on disk by then. It names the slot. Vanilla keeps the framework's text.
+extern "C" int ttk_savestate_notice(int is_load,int slot,int ok) {
+    using namespace ttk;
+    if(!enabled()) return 0;
+    {   // The page that asked and stays open says it itself (load_note): one message.
+        std::lock_guard<std::recursive_mutex> lock(mutex);
+        if(is_load ? (loading && !ok) : (saving && slot==save_slot && !(ok && direct_open))) return 1;
+    }
+    char text[64];
+    std::snprintf(text,sizeof text,is_load ? (ok ? "GAME LOADED - SLOT %02d" : "SLOT %02d COULD NOT BE LOADED")
+                                           : (ok ? "GAME SAVED - SLOT %02d" : "THE GAME COULD NOT BE SAVED TO SLOT %02d"),slot+1);
+    input_notice(text,ok ? 3000 : 6000);
+    return 1;
 }
 
 // D19K: CHECKING MEMORY CARD and CHECKING SAVE GAME FILE, drawn by states 1

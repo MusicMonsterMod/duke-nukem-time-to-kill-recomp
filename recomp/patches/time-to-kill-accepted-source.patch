@@ -214,10 +214,10 @@ index 6d55b102c..ca5a8b345 100644
  void audio_trace_pcm(int tap, const int16_t *stereo, int frames);
  
 diff --git a/runtime/include/boot_state.h b/runtime/include/boot_state.h
-index 420b06a5b..57f82a0cd 100644
+index 420b06a5b..714e8c6a8 100644
 --- a/runtime/include/boot_state.h
 +++ b/runtime/include/boot_state.h
-@@ -104,12 +104,25 @@ enum {
+@@ -104,12 +104,32 @@ enum {
                                from identical baselines). Optional on load for
                                old blobs (left untouched when absent).          */
      BS_SEC_SCHED  = 0x11,  /* deterministic scheduler return continuation       */
@@ -233,12 +233,19 @@ index 420b06a5b..57f82a0cd 100644
                       uint32_t entry_pc, const char* path);
  
 +/* D50A: boot_state_save in two steps. capture (emulation thread): the disk
-+ * layout with raw sections into a malloc'd buffer (caller frees);
++ * layout with raw sections into the caller's malloc'd buffer (D50F: kept
++ * between saves; *data NULL at first, grown when needed);
 + * write_packed (any thread): compress and write it, byte-identical to a
 + * boot_state_save of the same moment. */
 +int  boot_state_capture(const CPUState* cpu, uint32_t bios_checksum,
-+                        uint32_t entry_pc, uint8_t** out_data, size_t* out_len);
++                        uint32_t entry_pc, uint8_t** data, size_t* cap, size_t* out_len);
++/* A first buffer of this size holds a whole raw state (9.8 MB in Time to Kill
++ * with its mod memory), so a save does not grow it. */
++#define BOOT_STATE_CAPTURE_BYTES (12u * 1024u * 1024u)
 +int  boot_state_write_packed(const uint8_t* raw, size_t len, const char* path);
++/* D50F: the reverse (any thread): a file's sections inflated into the
++ * capture's layout, for boot_state_load_buffer. Malloc'd, caller frees. */
++int  boot_state_unpack_file(const char* path, uint8_t** out_data, size_t* out_len);
 +
  /* Same as boot_state_save, but into a malloc'd buffer (caller frees *out_data).
   * Compresses large sections (disk-oriented). */
@@ -1881,7 +1888,7 @@ index 11a875f44..fd5440022 100644
 +#include "psx_obs.h"
 +PSX_OBS_REGISTER(s_ring)
 diff --git a/runtime/src/boot_state.c b/runtime/src/boot_state.c
-index f0284eaf5..c1615773f 100644
+index f0284eaf5..921796336 100644
 --- a/runtime/src/boot_state.c
 +++ b/runtime/src/boot_state.c
 @@ -4,6 +4,7 @@
@@ -1928,7 +1935,7 @@ index f0284eaf5..c1615773f 100644
      if (ok) {
          /* I-cache tags: warm loads must replay with the fetch-cost state the
           * live timeline had, or miss cycles differ per peer/retry and IRQ
-@@ -469,16 +474,93 @@ static int boot_state_save_to(BsOut* o, const CPUState* cpu,
+@@ -469,19 +474,176 @@ static int boot_state_save_to(BsOut* o, const CPUState* cpu,
  
  int boot_state_save(const CPUState* cpu, uint32_t bios_checksum,
                      uint32_t entry_pc, const char* path) {
@@ -1965,26 +1972,31 @@ index f0284eaf5..c1615773f 100644
 + * section exactly as boot_state_save would and writes the file the same way
 + * (beside the target, renamed over it once complete). The bytes on disk are
 + * identical to a direct boot_state_save of the same moment. */
++/* D50F: the buffer is the caller's and is kept between saves (*data, *cap; it
++ * grows when needed), so a save faults no new pages in on the emulation
++ * thread. */
 +int boot_state_capture(const CPUState* cpu, uint32_t bios_checksum,
-+                       uint32_t entry_pc, uint8_t** out_data, size_t* out_len) {
++                       uint32_t entry_pc, uint8_t** data, size_t* cap, size_t* out_len) {
 +    BsOut o;
-+    if (!out_data || !out_len) return 0;
-+    *out_data = NULL;
++    int ok;
++    if (!data || !cap || !out_len) return 0;
 +    *out_len = 0;
 +    memset(&o, 0, sizeof o);
 +    o.capture = 1;
-+    o.cap = 5u * 1024u * 1024u;
-+    o.data = (uint8_t*)malloc(o.cap);
-+    if (!o.data) return 0;
-+    if (!boot_state_save_to(&o, cpu, bios_checksum, entry_pc)) {
-+        free(o.data);
-+        return 0;
++    o.data = *data;
++    o.cap = *data ? *cap : 0;
++    if (!o.data) {
++        o.cap = BOOT_STATE_CAPTURE_BYTES;
++        o.data = (uint8_t*)malloc(o.cap);
++        if (!o.data) return 0;
 +    }
-+    *out_data = o.data;
-+    *out_len = o.len;
-+    return 1;
-+}
-+
++    ok = boot_state_save_to(&o, cpu, bios_checksum, entry_pc);
++    *data = o.data;
++    *cap = o.cap;
++    if (ok) *out_len = o.len;
+     return ok;
+ }
+ 
 +int boot_state_write_packed(const uint8_t* raw, size_t len, const char* path) {
 +    BsOut o;
 +    char tmp[1100];
@@ -2022,10 +2034,88 @@ index f0284eaf5..c1615773f 100644
 +    if (ok && rename(tmp, path) != 0) ok = 0;
 +    if (!ok)
 +        remove(tmp);
-     return ok;
- }
- 
-@@ -659,6 +741,8 @@ static int apply_section(uint32_t tag, const uint8_t* p, uint32_t len,
++    return ok;
++}
++
++static int boot_state_parse_header(const uint8_t* file, size_t file_len,
++                                   BootStateHeader* h_out);
++/* Sections a state must hold to be loaded. */
++#define BOOT_STATE_REQUIRED ( \
++        (1u<<BS_SEC_CPU)|(1u<<BS_SEC_RAM)|(1u<<BS_SEC_SPAD)|(1u<<BS_SEC_IRQ)| \
++        (1u<<BS_SEC_TIMER)|(1u<<BS_SEC_CLOCK)|(1u<<BS_SEC_GPU)|(1u<<BS_SEC_VRAM)| \
++        (1u<<BS_SEC_SPU)|(1u<<BS_SEC_SPURAM)|(1u<<BS_SEC_CDROM)|(1u<<BS_SEC_DMA)| \
++        (1u<<BS_SEC_SIO)|(1u<<BS_SEC_MDEC)|(1u<<BS_SEC_DIRTY)| \
++        (1u<<BS_SEC_SCHED))
++
++/* D50F: the reverse (any thread): read a file and inflate its sections into
++ * the capture's layout, so the emulation thread only applies them
++ * (boot_state_load_buffer takes both layouts and makes every check itself). 0
++ * for a file that cannot be read or is not laid out as a state. */
++int boot_state_unpack_file(const char* path, uint8_t** out_data, size_t* out_len) {
++    BootStateHeader h;
++    BsOut o;
++    uint8_t* file = NULL;
++    size_t at = BOOT_STATE_HEADER_WIRE_BYTES, len;
++    uint32_t seen = 0;
++    long sz;
++    int ok = 0;
++    FILE* f;
++    if (!path || !out_data || !out_len) return 0;
++    *out_data = NULL;
++    *out_len = 0;
++    f = fopen(path, "rb");
++    if (!f) return 0;
++    if (fseek(f, 0, SEEK_END) == 0 && (sz = ftell(f)) >= (long)at &&
++        sz <= 64L * 1024L * 1024L && fseek(f, 0, SEEK_SET) == 0 &&
++        (file = (uint8_t*)malloc((size_t)sz)) != NULL)
++        ok = fread(file, 1, (size_t)sz, f) == (size_t)sz;
++    fclose(f);
++    if (!ok) { free(file); return 0; }
++    len = (size_t)sz;
++    ok = boot_state_parse_header(file, len, &h) && h.magic == BOOT_STATE_MAGIC;
++    memset(&o, 0, sizeof o);
++    o.cap = BOOT_STATE_CAPTURE_BYTES;
++    o.data = (uint8_t*)malloc(o.cap);
++    if (!o.data) ok = 0;
++    if (ok) ok = bs_write(&o, file, at);
++    for (uint32_t i = 0; ok && i < h.section_count; i++) {
++        PstR r;
++        uint32_t tag = 0, flags = 0, raw_len = 0;
++        uint64_t n = 0;
++        if (len - at < 16u) { ok = 0; break; }
++        pst_r_init(&r, file + at, 16);
++        if (!pst_r_u32(&r, &tag) || !pst_r_u32(&r, &flags) || !pst_r_u64(&r, &n)) { ok = 0; break; }
++        at += 16u;
++        if (n > (uint64_t)(len - at)) { ok = 0; break; }
++        if (h.version >= 4u && flags == BOOT_STATE_SEC_ZLIB) {
++            uint8_t* raw;
++            uLong got;
++            if (n < 4u) { ok = 0; break; }
++            pst_r_init(&r, file + at, 4);
++            if (!pst_r_u32(&r, &raw_len) || raw_len == 0 || raw_len > 64u * 1024u * 1024u ||
++                (raw = (uint8_t*)malloc(raw_len)) == NULL) { ok = 0; break; }
++            got = (uLong)raw_len;
++            ok = uncompress(raw, &got, file + at + 4, (uLong)(n - 4u)) == Z_OK && got == (uLong)raw_len &&
++                 write_section_raw(&o, tag, 0u, raw, raw_len);
++            free(raw);
++        } else {
++            ok = write_section_raw(&o, tag, flags, file + at, n);   /* unknown flags: the load refuses them */
++        }
++        if (tag < 32u) seen |= 1u << tag;
++        at += (size_t)n;
++    }
++    if ((seen & BOOT_STATE_REQUIRED) != BOOT_STATE_REQUIRED) ok = 0;
++    free(file);
++    if (!ok) { free(o.data); return 0; }
++    *out_data = o.data;
++    *out_len = o.len;
++    return 1;
++}
++
+ static int boot_state_save_buffer_ex(const CPUState* cpu, uint32_t bios_checksum,
+                                      uint32_t entry_pc, uint8_t** out_data,
+                                      size_t* out_len, int no_zlib) {
+@@ -659,6 +821,8 @@ static int apply_section(uint32_t tag, const uint8_t* p, uint32_t len,
          return sio_snapshot_read(p, len);
      case BS_SEC_MDEC:
          return mdec_snapshot_read(p, len);
@@ -2034,7 +2124,7 @@ index f0284eaf5..c1615773f 100644
      case BS_SEC_DIRTY: {
          uint32_t wc;
          uint32_t* words;
-@@ -740,9 +824,15 @@ int boot_state_check_buffer(const uint8_t* file, size_t file_len,
+@@ -740,9 +904,15 @@ int boot_state_check_buffer(const uint8_t* file, size_t file_len,
                              char* reason, size_t reason_cap) {
      BootStateHeader h;
      char part[96];
@@ -2052,7 +2142,7 @@ index f0284eaf5..c1615773f 100644
  
      if (!file || file_len < BOOT_STATE_HEADER_WIRE_BYTES) {
          boot_state_append_reason(reason, reason_cap, "missing_or_truncated");
-@@ -779,7 +869,23 @@ int boot_state_check_buffer(const uint8_t* file, size_t file_len,
+@@ -779,7 +949,23 @@ int boot_state_check_buffer(const uint8_t* file, size_t file_len,
                   (unsigned)h.entry_pc, (unsigned)entry_pc);
          boot_state_append_reason(reason, reason_cap, part);
      }
@@ -2077,7 +2167,7 @@ index f0284eaf5..c1615773f 100644
          snprintf(part, sizeof(part), "codegen_hash=%08X(want %08X)",
                   (unsigned)h.codegen_hash,
                   (unsigned)PSX_OVERLAY_CODEGEN_HASH);
-@@ -796,7 +902,7 @@ int boot_state_check_buffer(const uint8_t* file, size_t file_len,
+@@ -796,7 +982,7 @@ int boot_state_check_buffer(const uint8_t* file, size_t file_len,
          boot_state_append_reason(reason, reason_cap, part);
      }
  
@@ -2086,7 +2176,21 @@ index f0284eaf5..c1615773f 100644
          return 0;
      return 1;
  }
-@@ -1029,6 +1135,8 @@ int boot_state_load_buffer(const uint8_t* file, size_t file_len,
+@@ -930,12 +1116,7 @@ int boot_state_load_buffer(const uint8_t* file, size_t file_len,
+     const uint8_t* end;
+     BootStateHeader h;
+     char reject[256];
+-    const uint32_t required =
+-        (1u<<BS_SEC_CPU)|(1u<<BS_SEC_RAM)|(1u<<BS_SEC_SPAD)|(1u<<BS_SEC_IRQ)|
+-        (1u<<BS_SEC_TIMER)|(1u<<BS_SEC_CLOCK)|(1u<<BS_SEC_GPU)|(1u<<BS_SEC_VRAM)|
+-        (1u<<BS_SEC_SPU)|(1u<<BS_SEC_SPURAM)|(1u<<BS_SEC_CDROM)|(1u<<BS_SEC_DMA)|
+-        (1u<<BS_SEC_SIO)|(1u<<BS_SEC_MDEC)|(1u<<BS_SEC_DIRTY)|
+-        (1u<<BS_SEC_SCHED);
++    const uint32_t required = BOOT_STATE_REQUIRED;
+     uint32_t seen = 0;
+     int ok = 1;
+     const double t0 = boot_state_mono_ms();
+@@ -1029,6 +1210,8 @@ int boot_state_load_buffer(const uint8_t* file, size_t file_len,
  
      if (!ok || (seen & required) != required)
          return 0;
@@ -2095,7 +2199,7 @@ index f0284eaf5..c1615773f 100644
  
      /* RAM was memcpy'd; force overlay revalidation before resume. */
      overlay_watch_invalidate_after_ram_restore();
-@@ -1038,10 +1146,11 @@ int boot_state_load_buffer(const uint8_t* file, size_t file_len,
+@@ -1038,10 +1221,11 @@ int boot_state_load_buffer(const uint8_t* file, size_t file_len,
          fprintf(stderr,
                  "savestate: load_timing read=0.0 inflate=%.1f "
                  "apply_ram=%.1f apply_vram=%.1f apply_spuram=%.1f "
@@ -4380,7 +4484,7 @@ index aaf69df70..35e65446c 100644
 +#undef X
 +}
 diff --git a/runtime/src/gpu_gl_renderer.c b/runtime/src/gpu_gl_renderer.c
-index d0ccc3d5e..8ed62d6a3 100644
+index d0ccc3d5e..d4b0d8fe8 100644
 --- a/runtime/src/gpu_gl_renderer.c
 +++ b/runtime/src/gpu_gl_renderer.c
 @@ -1,3 +1,7 @@
@@ -9720,7 +9824,7 @@ index d0ccc3d5e..8ed62d6a3 100644
      if (lx != 0 || ly != 0 || lw != ww || lh != wh) {
          glClearColor(0.f, 0.f, 0.f, 1.f);
          glClear(GL_COLOR_BUFFER_BIT);
-@@ -3905,153 +7363,3189 @@ static void interp_present_source_interval(void) {
+@@ -3905,153 +7363,3195 @@ static void interp_present_source_interval(void) {
      }
  }
  
@@ -11362,7 +11466,13 @@ index d0ccc3d5e..8ed62d6a3 100644
 + * any guest instruction boundary: batched draws are flushed first, as at a
 + * VBlank present. */
 +uint64_t gl_renderer_rp_tick(uint64_t now) {
-+    if (!s_ctx || !s_raster_ok || !s_rp_enabled || !s_rp_valid[0] || s_rr_active) return 0;
++    if (!s_ctx || !s_raster_ok || !s_rp_enabled || s_rr_active) return 0;
++    /* D50F: with redraw-only live frames the game's own image is blind and never
++     * captured again. A foreign present (a movie, a blank, the first images of a
++     * load) dropped the last capture, and presents then stopped for good, until a
++     * menu drew live frames. Redraws need no capture: once the game's own images
++     * are shown again (s_rp_last_disp_y), keep presenting them. */
++    if (!s_rp_valid[0] && !(s_rp_real_blind && s_rp_last_disp_y >= 0)) return 0;
 +    psx_rt_poll();   /* images the render thread finished (D17AW) */
 +    uint64_t f = SDL_GetPerformanceFrequency();
 +    double target = replay_resolved_hz(s_rp_target_hz, s_rp_host_hz);
@@ -13047,7 +13157,7 @@ index d0ccc3d5e..8ed62d6a3 100644
       * inside the rect; interior sampling is unchanged. */
      u0 = ((float)x + 0.5f) / (float)tex_w;
      v0 = ((float)y + 0.5f) / (float)tex_h;
-@@ -4067,11 +10561,11 @@ static void present_target_quad(GLuint tex, int tex_w, int tex_h,
+@@ -4067,11 +10567,11 @@ static void present_target_quad(GLuint tex, int tex_w, int tex_h,
          v0 = v1;
          v1 = t;
      }
@@ -13063,7 +13173,7 @@ index d0ccc3d5e..8ed62d6a3 100644
  }
  
  /* Bezel art: a still image behind the frame, filling whatever the letterbox or
-@@ -4104,19 +10598,19 @@ int gl_renderer_has_bezel(void) { return s_bezel_tex != 0; }
+@@ -4104,19 +10604,19 @@ int gl_renderer_has_bezel(void) { return s_bezel_tex != 0; }
  static void present_bezel(int ww, int wh, int lx, int ly, int lw, int lh) {
      if (!s_bezel_tex || ww <= 0 || wh <= 0) return;
      if (lx <= 0 && ly <= 0 && lw >= ww && lh >= wh) return;
@@ -13090,7 +13200,7 @@ index d0ccc3d5e..8ed62d6a3 100644
  }
  
  int gl_renderer_present_hold_last(void) {
-@@ -4131,8 +10625,8 @@ int gl_renderer_present_hold_last(void) {
+@@ -4131,8 +10631,8 @@ int gl_renderer_present_hold_last(void) {
       * the hold texture. Still present the host overlays: otherwise save-state
       * rejection/status messages are generated but remain invisible on GL. */
      if (s_hold_kind == HOLD_NONE || !s_hold_tex) {
@@ -13101,7 +13211,7 @@ index d0ccc3d5e..8ed62d6a3 100644
          glClearColor(0.f, 0.f, 0.f, 1.f);
          glClear(GL_COLOR_BUFFER_BIT);
          latency_ring_mark(LAT_SWAP_BEGIN);
-@@ -4141,8 +10635,8 @@ int gl_renderer_present_hold_last(void) {
+@@ -4141,8 +10641,8 @@ int gl_renderer_present_hold_last(void) {
          s_probe_swap++;
          return 1;
      }
@@ -13112,7 +13222,7 @@ index d0ccc3d5e..8ed62d6a3 100644
      glClearColor(0.f, 0.f, 0.f, 1.f);
      glClear(GL_COLOR_BUFFER_BIT);
      if (s_hold_kind == HOLD_DRAWABLE) {
-@@ -4204,7 +10698,8 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
+@@ -4204,7 +10704,8 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
          !present_dirty_test(disp_x, disp_y, disp_x + w - 1, disp_y + h - 1) &&
          !host_osd_needs_present() &&
          !psx_present_vsync_owns_cadence() &&
@@ -13122,7 +13232,7 @@ index d0ccc3d5e..8ed62d6a3 100644
          s_probe_skip++;
          gl_perf_present_enter();
          gl_perf_present_exit(0);
-@@ -4221,12 +10716,22 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
+@@ -4221,12 +10722,22 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
       * display mode (e.g. 216/224-line menus) must fill the rect as before.
       * The FMV band fix lives in the depth24/CPU present paths only. */
  
@@ -13147,7 +13257,7 @@ index d0ccc3d5e..8ed62d6a3 100644
      int interp_pair = interp_capture(s_hr_fbo, disp_x, disp_y, w, h,
                                       linear, force_4_3, GL_PRES_VRAM);
      if (interp_pair) {
-@@ -4266,11 +10771,24 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
+@@ -4266,11 +10777,24 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
   * x-translated by the reveal offset. No-op when s_wide_fast is off (then the
   * mirror drew the full surface, as before). Shared by both present paths. */
  static void wide_blit_center(GLuint wide_fbo, int base_x, int disp_y, int disp_h) {
@@ -13173,7 +13283,7 @@ index d0ccc3d5e..8ed62d6a3 100644
      /* Copy the canonical framebuffer column into the wide surface CENTRE over the
       * FULL VRAM height, not just the current display band [disp_y, disp_y+disp_h].
       * The wide surface holds BOTH vertical double-buffer bands (Ape flips
-@@ -4279,16 +10797,22 @@ static void wide_blit_center(GLuint wide_fbo, int base_x, int disp_y, int disp_h
+@@ -4279,16 +10803,22 @@ static void wide_blit_center(GLuint wide_fbo, int base_x, int disp_y, int disp_h
       * column makes the wide CENTRE bit-identical to what the full mirror would
       * have drawn there for every band, so nothing the present reads is ever left
       * black. The margins (x outside the centre) are untouched. */
@@ -13205,7 +13315,7 @@ index d0ccc3d5e..8ed62d6a3 100644
  }
  
  /* GPU-direct native-wide present: blit the displayed buffer's wide FBO straight
-@@ -4315,7 +10839,8 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
+@@ -4315,7 +10845,8 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
          !present_dirty_test(0, disp_y, VRAM_W - 1, disp_y + disp_h - 1) &&
          !host_osd_needs_present() &&
          !psx_present_vsync_owns_cadence() &&
@@ -13215,7 +13325,7 @@ index d0ccc3d5e..8ed62d6a3 100644
          s_probe_skip++;
          gl_perf_present_enter();
          gl_perf_present_exit(1);
-@@ -4327,11 +10852,38 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
+@@ -4327,11 +10858,38 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
      letterbox_rect(ww, wh, &lx, &ly, &lw, &lh);
      wide_blit_center(fbo, disp_x, disp_y, disp_h);   /* fast-path: authoritative centre */
  
@@ -13257,7 +13367,7 @@ index d0ccc3d5e..8ed62d6a3 100644
      }
      int interp_pair = interp_capture(fbo, 0, disp_y, g_wide_w, disp_h,
                                       linear, 0, GL_PRES_WIDE);
-@@ -4390,6 +10942,555 @@ static const GpuRenderBackend GL_BACKEND = {
+@@ -4390,6 +10948,555 @@ static const GpuRenderBackend GL_BACKEND = {
      .wide_clear_margins = glb_wide_clear_margins,
      .render_wide_display = glb_render_wide_display,
      .wide_dump_full = glb_wide_dump_full,
@@ -15973,7 +16083,7 @@ index 3a43a141d..2d9ed690d 100644
              if (horizon_kind == 2) {
                  s_extra_horizon_hits++;
 diff --git a/runtime/src/main.cpp b/runtime/src/main.cpp
-index fe3175832..6360ae480 100644
+index fe3175832..95b497a0b 100644
 --- a/runtime/src/main.cpp
 +++ b/runtime/src/main.cpp
 @@ -5,6 +5,9 @@
@@ -16823,12 +16933,13 @@ index fe3175832..6360ae480 100644
  /* Hold-to-act host hotkeys must not fire while the game window does not hold
   * keyboard focus.
   *
-@@ -1006,11 +1796,20 @@ static void post_load_probe_on_vblank(int turbo_active, int present_reached) {
+@@ -1006,13 +1796,24 @@ static void post_load_probe_on_vblank(int turbo_active, int present_reached) {
   * longjmp). Clears present latches and forces the next vblank to show the
   * restored VRAM — including a blank if display was disabled in the snapshot. */
  static void savestate_input_guard_arm(void);
 +extern "C" void ttk_savestate_saved(int slot);
 +extern "C" void ttk_savestate_captured(int slot);
++extern "C" int ttk_savestate_notice(int is_load, int slot, int ok);
 +/* D50A: the moment a save's state is copied (its file is written after, off
 + * this thread): the target records what it needs from this moment. */
 +extern "C" void psx_frontend_on_savestate_captured(int slot) {
@@ -16844,8 +16955,11 @@ index fe3175832..6360ae480 100644
 +    }
      if (is_load && ok)
          savestate_input_guard_arm();
++    if (ttk_savestate_notice(is_load, slot, ok)) return;   /* D50F: the title says it (Modernized) */
      if (is_load) {
-@@ -1029,7 +1828,61 @@ extern "C" void psx_frontend_on_savestate_notify(int is_load, int slot, int ok)
+         if (ok)
+             snprintf(buf, sizeof(buf), "Loaded slot %d", disp);
+@@ -1029,7 +1830,61 @@ extern "C" void psx_frontend_on_savestate_notify(int is_load, int slot, int ok)
      host_osd_push(buf, 2000);
  }
  
@@ -16907,7 +17021,7 @@ index fe3175832..6360ae480 100644
      mod_runtime_on_savestate_loaded();
      s_disabled_frame_presented = false;
      s_force_present_after_load = true;
-@@ -1266,6 +2119,18 @@ static int           g_frame_interpolation_blend =
+@@ -1266,6 +2121,18 @@ static int           g_frame_interpolation_blend =
      PSX_MOD_FRAME_INTERPOLATION_LINEAR;
  static int           g_frame_interpolation_blend_default =
      PSX_MOD_FRAME_INTERPOLATION_LINEAR;
@@ -16926,7 +17040,7 @@ index fe3175832..6360ae480 100644
  static std::array<int, PSX_MAX_PLAYERS> g_mod_controller_mode_override =
      [] {
          std::array<int, PSX_MAX_PLAYERS> modes{};
-@@ -1308,6 +2173,74 @@ static Uint32 psx_fullscreen_flag_for_mode(int mode) {
+@@ -1308,6 +2175,74 @@ static Uint32 psx_fullscreen_flag_for_mode(int mode) {
      return 0;                                            /* windowed */
  }
  
@@ -17001,7 +17115,7 @@ index fe3175832..6360ae480 100644
  /* FMV auto-skip detection hooks (cdrom.c / mdec.c). */
  extern "C" int      cdrom_xa_stream_active(void);
  extern "C" uint32_t mdec_get_decode_count(void);
-@@ -1455,6 +2388,75 @@ extern "C" int psx_mod_set_frame_interpolation(
+@@ -1455,6 +2390,75 @@ extern "C" int psx_mod_set_frame_interpolation(
      return 1;
  }
  
@@ -17077,7 +17191,7 @@ index fe3175832..6360ae480 100644
  extern "C" int psx_mod_set_frame_interpolation_blend(
      uint32_t blend_mode) {
      if (blend_mode != PSX_MOD_FRAME_INTERPOLATION_LINEAR &&
-@@ -1515,6 +2517,23 @@ extern "C" int psx_mod_set_load_acceleration(
+@@ -1515,6 +2519,23 @@ extern "C" int psx_mod_set_load_acceleration(
      return 1;
  }
  
@@ -17101,7 +17215,7 @@ index fe3175832..6360ae480 100644
  extern "C" int psx_mod_set_disc_speed(
      uint32_t divisor, uint32_t instant_max_per_frame) {
      /* Any positive divisor is arithmetically safe: cdrom.c divides the sector
-@@ -1749,6 +2768,109 @@ static void update_adaptive_widescreen() {
+@@ -1749,6 +2770,109 @@ static void update_adaptive_widescreen() {
      refresh_widescreen_projection();
  }
  
@@ -17211,7 +17325,7 @@ index fe3175832..6360ae480 100644
  /* SDL GL attributes are global inputs to the next context creation.  Set the
   * runtime requirements immediately before every GL window, because launcher
   * teardown resets them and macOS otherwise supplies a legacy 2.1 context. */
-@@ -1770,6 +2892,32 @@ extern "C" void psx_ws_set_native_wide(int on) {
+@@ -1770,6 +2894,32 @@ extern "C" void psx_ws_set_native_wide(int on) {
  extern "C" int psx_ws_get_native_wide(void) { return g_ws_native_wide; }
  
  static bool          g_gl_active = false;    /* GL context live -> GL present path */
@@ -17244,7 +17358,7 @@ index fe3175832..6360ae480 100644
  static bool          g_vk_active = false;    /* Vulkan context live -> VK present path */
  
  /* present_shot — capture the COMPOSED present surface, i.e. the frame after the
-@@ -1802,6 +2950,31 @@ static char             s_present_shot_path[512];
+@@ -1802,6 +2952,31 @@ static char             s_present_shot_path[512];
  static bool             s_present_shot_pending = false;
  static std::atomic<int> s_present_shot_seq{0};   /* bumps on every completion */
  static std::atomic<int> s_present_shot_ok{0};    /* 1 = last completion wrote a PNG */
@@ -17276,7 +17390,7 @@ index fe3175832..6360ae480 100644
  
  extern "C" int present_shot_request(const char *path)
  {
-@@ -1816,6 +2989,7 @@ extern "C" int present_shot_request(const char *path)
+@@ -1816,6 +2991,7 @@ extern "C" int present_shot_request(const char *path)
          std::lock_guard<std::mutex> lk(s_present_shot_mtx);
          std::snprintf(s_present_shot_path, sizeof(s_present_shot_path), "%s", path);
          s_present_shot_pending = true;
@@ -17284,7 +17398,7 @@ index fe3175832..6360ae480 100644
      }
      return 1;
  }
-@@ -1827,6 +3001,11 @@ extern "C" int present_shot_take(char *out, int n)
+@@ -1827,6 +3003,11 @@ extern "C" int present_shot_take(char *out, int n)
      if (!out || n <= 0) return 0;
      std::lock_guard<std::mutex> lk(s_present_shot_mtx);
      if (!s_present_shot_pending) return 0;
@@ -17296,7 +17410,7 @@ index fe3175832..6360ae480 100644
      std::snprintf(out, (size_t)n, "%s", s_present_shot_path);
      s_present_shot_pending = false;   /* claimed */
      return 1;
-@@ -2900,7 +4079,7 @@ static int present_vsync_owns_cadence(void) {
+@@ -2900,7 +4081,7 @@ static int present_vsync_owns_cadence(void) {
          return 0;
      if (g_frame_period_ms <= 0.0)
          return 0;
@@ -17305,7 +17419,7 @@ index fe3175832..6360ae480 100644
          return 0;
      if (g_netplay_vsync_forced_off || psx_netplay_active())
          return 0;
-@@ -2938,6 +4117,8 @@ static void present_track_video_standard(void) {
+@@ -2938,6 +4119,8 @@ static void present_track_video_standard(void) {
  static int present_effective_swap_interval(void) {
      if (g_netplay_vsync_forced_off || psx_netplay_active())
          return 0;
@@ -17314,7 +17428,7 @@ index fe3175832..6360ae480 100644
      if (g_frame_interpolation)
          return 0;
      if (g_frame_period_ms <= 0.0)
-@@ -2953,6 +4134,7 @@ static int present_should_wall_pace(void) {
+@@ -2953,6 +4136,7 @@ static int present_should_wall_pace(void) {
      if (g_frame_interpolation && g_gl_active &&
          gl_renderer_interpolation_owns_cadence())
          return 0;
@@ -17322,7 +17436,7 @@ index fe3175832..6360ae480 100644
      /* Run the pacer even when driver vsync is SUPPOSED to own the cadence.
       *
       * Skipping it here trusts the swap to block, and a swap that does not
-@@ -2985,6 +4167,108 @@ static void apply_present_cadence(void) {
+@@ -2985,6 +4169,108 @@ static void apply_present_cadence(void) {
  #endif
  }
  
@@ -17431,7 +17545,7 @@ index fe3175832..6360ae480 100644
  static void log_present_cadence(void) {
      if (present_vsync_owns_cadence()) {
          /* The pacer still runs underneath as a deadline cap (see
-@@ -3050,7 +4334,20 @@ static void netplay_soft_exit(const char *origin) {
+@@ -3050,7 +4336,20 @@ static void netplay_soft_exit(const char *origin) {
      std::exit(0);
  }
  
@@ -17452,7 +17566,7 @@ index fe3175832..6360ae480 100644
      /* (sljit removed 2026-07-15: overlay_compile_worker_stop joined the
       * off-thread JIT worker here; the worker no longer exists.) */
      psx_netplay_shutdown();
-@@ -3074,6 +4371,19 @@ static void shutdown_runtime(void) {
+@@ -3074,6 +4373,19 @@ static void shutdown_runtime(void) {
      debug_server_shutdown();
  }
  
@@ -17472,7 +17586,7 @@ index fe3175832..6360ae480 100644
  /* Tear down the game window/GL/audio after a lobby soft-return. Leaves SDL
   * subsystems and the lobby WebSocket intact for the next launcher session. */
  static void teardown_game_session_keep_lobby(void) {
-@@ -3133,6 +4443,13 @@ static void sdl_audio_gain_ramp(int16_t* buf, int frames, float g0, float g1) {
+@@ -3133,6 +4445,13 @@ static void sdl_audio_gain_ramp(int16_t* buf, int frames, float g0, float g1) {
   * sdl_audio_fadein_left is declared with present_session_reset. */
  static const int sdl_audio_fade_samples = 44100 * 40 / 1000;  /* 40 ms */
  
@@ -17486,7 +17600,7 @@ index fe3175832..6360ae480 100644
  static void sdl_audio_pump(bool discard_output = false) {
      /* Guest-cycle SPU advance must not depend on host audio device/backpressure.
       * Win↔Linux rollback forked on aux/spu when one peer skipped spu_render
-@@ -3197,13 +4514,29 @@ static void sdl_audio_pump(bool discard_output = false) {
+@@ -3197,13 +4516,29 @@ static void sdl_audio_pump(bool discard_output = false) {
      static uint64_t cycle_carry = 0;
      const uint64_t now_cycles = psx_cycle_count;
      if (g_audio_cycle_resync) {
@@ -17517,7 +17631,7 @@ index fe3175832..6360ae480 100644
          return;
      }
      if (last_cycles == 0) last_cycles = now_cycles;
-@@ -3230,7 +4563,10 @@ static void sdl_audio_pump(bool discard_output = false) {
+@@ -3230,7 +4565,10 @@ static void sdl_audio_pump(bool discard_output = false) {
      int host_frames = 0;
      while (remaining > 0) {
          const int chunk = remaining > 2048 ? 2048 : remaining;
@@ -17528,7 +17642,7 @@ index fe3175832..6360ae480 100644
          remaining -= chunk;
          host_frames = chunk;
          if (discard_output) {
-@@ -3321,6 +4657,16 @@ extern "C" int psx_audio_out_stats(double *fill_ms, double *target_ms,
+@@ -3321,6 +4659,16 @@ extern "C" int psx_audio_out_stats(double *fill_ms, double *target_ms,
      return 1;
  }
  
@@ -17545,7 +17659,7 @@ index fe3175832..6360ae480 100644
  /* Lightweight production-safe cadence probe. Unlike the TCP debug build this
   * adds no per-block or per-instruction recording. All counter/timer work below
   * is opt-in via PSX_RUNTIME_PERF_DIAG; the normal Release path pays only the
-@@ -3671,6 +5017,18 @@ static void sdl_audio_pump_midframe(void) {
+@@ -3671,6 +5019,18 @@ static void sdl_audio_pump_midframe(void) {
      }
  }
  
@@ -17564,7 +17678,7 @@ index fe3175832..6360ae480 100644
  static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
      {   /* Tag audio events with the vblank frame counter. */
          extern uint64_t s_frame_count;
-@@ -3682,6 +5040,8 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
+@@ -3682,6 +5042,8 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
      static int sink_was_active = 0;
  
      if (hard_mute_active) {
@@ -17573,7 +17687,7 @@ index fe3175832..6360ae480 100644
          if (!muted) {
              int tail = sdl_audio_fade_samples;
              const int buf_cap = (int)(sizeof(sdl_audio_buf) / (2 * sizeof(int16_t)));
-@@ -3718,6 +5078,7 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
+@@ -3718,6 +5080,7 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
          audio_trace_event(AUDIO_EV_UNMUTE, (uint32_t)sdl_audio_fadein_left, 0);
          extern int g_audio_unmute_resync;
          g_audio_unmute_resync = 1;
@@ -17581,7 +17695,7 @@ index fe3175832..6360ae480 100644
      }
      if (turbo_sink_active) {
          if (!sink_was_active) {
-@@ -3736,6 +5097,7 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
+@@ -3736,6 +5099,7 @@ static void sdl_audio_update(int hard_mute_active, int turbo_sink_active) {
          audio_trace_event(AUDIO_EV_UNMUTE,
                            (uint32_t)sdl_audio_fadein_left, 2);
          g_audio_unmute_resync = 1;
@@ -17589,7 +17703,7 @@ index fe3175832..6360ae480 100644
      }
      s_audio_gate = AUDIO_GATE_NORMAL;
      sdl_audio_pump(false);
-@@ -4216,7 +5578,7 @@ static void load_input_config(const char* argv0) {
+@@ -4216,7 +5580,7 @@ static void load_input_config(const char* argv0) {
  
  static void close_player(PlayerInput& p) {
      if (p.handle) {
@@ -17598,7 +17712,7 @@ index fe3175832..6360ae480 100644
              (void)SDL_GameControllerRumble(p.handle, 0, 0, 0);
          SDL_GameControllerClose(p.handle);
          p.handle = nullptr;
-@@ -4224,6 +5586,7 @@ static void close_player(PlayerInput& p) {
+@@ -4224,6 +5588,7 @@ static void close_player(PlayerInput& p) {
      }
      p.rumble_small = 0;
      p.rumble_large = 0;
@@ -17606,7 +17720,7 @@ index fe3175832..6360ae480 100644
      p.rumble_known = false;
      p.rumble_warned = false;
  }
-@@ -4233,6 +5596,14 @@ static void close_controller(void) {
+@@ -4233,6 +5598,14 @@ static void close_controller(void) {
          close_player(g_players[s]);
  }
  
@@ -17621,7 +17735,7 @@ index fe3175832..6360ae480 100644
  static int device_claimed_by_other(int self_slot, SDL_JoystickID inst) {
      for (int o = 0; o < PSX_MAX_PLAYERS; o++) {
          if (o == self_slot) continue;
-@@ -4276,8 +5647,8 @@ static void open_player(PlayerInput& p, int self_slot) {
+@@ -4276,8 +5649,8 @@ static void open_player(PlayerInput& p, int self_slot) {
              SDL_JoystickGetGUIDString(g, p.guid, (int)sizeof(p.guid));
          }
          const char* name = SDL_GameControllerName(p.handle);
@@ -17632,7 +17746,7 @@ index fe3175832..6360ae480 100644
          p.rumble_known = false;
          p.rumble_warned = false;
      }
-@@ -4297,8 +5668,29 @@ static void update_controller_rumble(void) {
+@@ -4297,8 +5670,29 @@ static void update_controller_rumble(void) {
          const int sio_slot = controller_port_route_sio_for_host(
              host, g_controller_ports_swapped ? 1 : 0);
          PlayerInput& p = g_players[host];
@@ -17663,7 +17777,7 @@ index fe3175832..6360ae480 100644
          if (!p.handle) {
              p.rumble_small = small;
              p.rumble_large = large;
-@@ -4363,6 +5755,19 @@ static int effective_player_mode_for_sio(const PlayerInput& p, int sio_slot) {
+@@ -4363,6 +5757,19 @@ static int effective_player_mode_for_sio(const PlayerInput& p, int sio_slot) {
  
  static bool dev_any_input_enabled();
  
@@ -17683,7 +17797,7 @@ index fe3175832..6360ae480 100644
  static int host_player_for_sio_slot(int sio_slot) {
      return controller_port_route_host_for_sio(
          sio_slot, g_controller_ports_swapped ? 1 : 0);
-@@ -4389,7 +5794,7 @@ static void refresh_sio_port_routes(void) {
+@@ -4389,7 +5796,7 @@ static void refresh_sio_port_routes(void) {
          sio_set_pad_analog(sio_slot, pad_mode_boot_analog(mode),
                             0x80, 0x80, 0x80, 0x80);
          sio_set_pad_config_capable(
@@ -17692,7 +17806,7 @@ index fe3175832..6360ae480 100644
      }
  }
  
-@@ -4419,7 +5824,7 @@ static void refresh_player_devices(void) {
+@@ -4419,7 +5826,7 @@ static void refresh_player_devices(void) {
           * Multitap taps are always digital (see sio_pad_on_multitap). */
          sio_set_pad_config_capable(
              s, policy.callback ? policy.config_capable
@@ -17701,7 +17815,7 @@ index fe3175832..6360ae480 100644
      }
      if (!netplay)
          refresh_sio_port_routes();
-@@ -4478,6 +5883,8 @@ static bool controller_source_pressed_h(SDL_GameController* h, const ControllerS
+@@ -4478,6 +5885,8 @@ static bool controller_source_pressed_h(SDL_GameController* h, const ControllerS
   * (arrows=d-pad, X/S/Z/A=Cross/Circle/Square/Triangle, Q/W/E/R=L1/R1/L2/R2,
   * Return=Start, RShift=Select) plus T/Y=L3/R3 stick clicks. */
  static uint16_t pad_from_keyboard(int player) {
@@ -17710,7 +17824,7 @@ index fe3175832..6360ae480 100644
      const Uint8* keys = SDL_GetKeyboardState(NULL);
      return psx_keybinds_pad_word(keys, player);
  }
-@@ -4575,6 +5982,7 @@ static uint16_t pad_buttons_for(const PlayerInput& p, int player, bool suppress_
+@@ -4575,6 +5984,7 @@ static uint16_t pad_buttons_for(const PlayerInput& p, int player, bool suppress_
  static void pad_sticks_for(const PlayerInput& p, int player, uint8_t out[4]) {
      out[0] = out[1] = out[2] = out[3] = 0x80;
      if (p.kind == 1) {
@@ -17718,7 +17832,7 @@ index fe3175832..6360ae480 100644
          /* Keyboard analog: the configurable left/right stick-direction binds
           * (default = arrow keys on the LEFT stick; RIGHT stick unbound), so the
           * old keyboard analog behaviour is preserved unless the user rebinds. */
-@@ -5033,6 +6441,33 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5033,6 +6443,33 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
      out->analog = 0;
      out->connected = 0;
  
@@ -17752,7 +17866,7 @@ index fe3175832..6360ae480 100644
      const int host = host_player_for_sio_slot(s);
      PlayerInput& p = g_players[host];
      const int  player  = host + 1;          /* keybinds.ini section (1..5) */
-@@ -5086,6 +6521,9 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5086,6 +6523,9 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
                                : (uint16_t)0xFFFF;
      /* kind==1 already consumed the binds inside pad_buttons_for — ANDing the
       * same word twice is idempotent, so this stays a plain source check. */
@@ -17762,7 +17876,7 @@ index fe3175832..6360ae480 100644
      if (src.keybinds)
          btn &= pad_from_keyboard(player);
      if (src.all_pads)
-@@ -5100,7 +6538,7 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5100,7 +6540,7 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
       * inside pad_sticks_for; psx_keybinds_sticks only widens a deflection, so
       * applying it twice is idempotent. */
      if (eff_analog) {
@@ -17771,7 +17885,7 @@ index fe3175832..6360ae480 100644
              const Uint8* keys = SDL_GetKeyboardState(NULL);
              psx_keybinds_sticks(keys, player, st);
          }
-@@ -5109,6 +6547,17 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5109,6 +6549,17 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
      }
      controller_pad_compose_physical(effective_mode, st, st); /* centred unless ANALOG; never D-pad-derived */
  
@@ -17789,7 +17903,7 @@ index fe3175832..6360ae480 100644
      out->buttons = btn;
      out->lx = st[0]; out->ly = st[1]; out->rx = st[2]; out->ry = st[3];
      out->analog = eff_analog ? 1u : 0u;
-@@ -5153,6 +6602,11 @@ static int capture_pad_slot_exclusive(int s, PsxNetPad* out, int present_sio_slo
+@@ -5153,6 +6604,11 @@ static int capture_pad_slot_exclusive(int s, PsxNetPad* out, int present_sio_slo
  
      controller_pad_compose_physical(effective_mode, st, st); /* centred unless ANALOG; never D-pad-derived */
  
@@ -17801,7 +17915,7 @@ index fe3175832..6360ae480 100644
      out->buttons = btn;
      out->lx = st[0]; out->ly = st[1]; out->rx = st[2]; out->ry = st[3];
      out->analog = eff_analog ? 1u : 0u;
-@@ -5550,6 +7004,7 @@ static void netplay_barrier_admit(int override) {
+@@ -5550,6 +7006,7 @@ static void netplay_barrier_admit(int override) {
          if (!g_headless) {
              SDL_Event ev;
              while (SDL_PollEvent(&ev)) {
@@ -17809,7 +17923,7 @@ index fe3175832..6360ae480 100644
                  if (ev.type == SDL_QUIT) {
                      netplay_soft_exit("sdl_window_close");
                      if (psx_return_to_lobby_requested()) return;
-@@ -5616,6 +7071,9 @@ static void sample_pad_into_sio(int override) {
+@@ -5616,6 +7073,9 @@ static void sample_pad_into_sio(int override) {
      for (int s = 0; s < n; s++) {
          PsxNetPad pad;
          if (!capture_pad_slot(s, &pad)) continue;  /* no device in this port */
@@ -17819,7 +17933,7 @@ index fe3175832..6360ae480 100644
          /* Push sticks every frame; request the pad type (digital/analog) through
           * the coherent channel so a policy switch is applied only at an idle,
           * non-config bus boundary (never mid-poll / mid-handshake). This is the
-@@ -6086,9 +7544,11 @@ static int runtime_ui_set_value(void*, const RecompRuntimeUiItem *item,
+@@ -6086,9 +7546,11 @@ static int runtime_ui_set_value(void*, const RecompRuntimeUiItem *item,
      if (std::strcmp(item->key, RECOMP_RUNTIME_UI_KEY_FULLSCREEN) == 0) {
          if (value < 0 || value > 2) return 0;
          g_fullscreen = value;
@@ -17832,7 +17946,7 @@ index fe3175832..6360ae480 100644
      } else if (std::strcmp(item->key,
                             RECOMP_RUNTIME_UI_KEY_WINDOW_SCALE) == 0) {
          if (value < 1 || value > 4) return 0;
-@@ -6702,9 +8162,11 @@ static void rewind_pause_present(void) {
+@@ -6702,9 +8164,11 @@ static void rewind_pause_present(void) {
  
  /* Freeze guest in vblank present while the rewind filmstrip is open. */
  static void rewind_host_pause_loop(void) {
@@ -17844,7 +17958,7 @@ index fe3175832..6360ae480 100644
              if (ev.type == SDL_QUIT) {
                  psx_crash_trace_set_exit_origin("sdl_window_close");
                  shutdown_runtime();
-@@ -6712,7 +8174,7 @@ static void rewind_host_pause_loop(void) {
+@@ -6712,7 +8176,7 @@ static void rewind_host_pause_loop(void) {
              } else if (ev.type == SDL_CONTROLLERDEVICEADDED) {
                  refresh_player_devices();
              } else if (ev.type == SDL_CONTROLLERDEVICEREMOVED) {
@@ -17853,7 +17967,7 @@ index fe3175832..6360ae480 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6744,9 +8206,11 @@ static void rewind_host_pause_loop(void) {
+@@ -6744,9 +8208,11 @@ static void rewind_host_pause_loop(void) {
  
  /* Freeze guest in vblank present while the save-state slot menu is open. */
  static void savestate_menu_host_pause_loop(void) {
@@ -17865,7 +17979,7 @@ index fe3175832..6360ae480 100644
              if (ev.type == SDL_QUIT) {
                  psx_crash_trace_set_exit_origin("sdl_window_close");
                  shutdown_runtime();
-@@ -6754,7 +8218,7 @@ static void savestate_menu_host_pause_loop(void) {
+@@ -6754,7 +8220,7 @@ static void savestate_menu_host_pause_loop(void) {
              } else if (ev.type == SDL_CONTROLLERDEVICEADDED) {
                  refresh_player_devices();
              } else if (ev.type == SDL_CONTROLLERDEVICEREMOVED) {
@@ -17874,7 +17988,7 @@ index fe3175832..6360ae480 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6792,9 +8256,11 @@ static void savestate_menu_host_pause_loop(void) {
+@@ -6792,9 +8258,11 @@ static void savestate_menu_host_pause_loop(void) {
   * Applying the routing permutation here means no guest instruction or SIO byte
   * transfer runs concurrently with the change. */
  static void runtime_settings_menu_host_pause_loop(void) {
@@ -17886,7 +18000,7 @@ index fe3175832..6360ae480 100644
              if (ev.type == SDL_QUIT) {
                  psx_crash_trace_set_exit_origin("sdl_window_close");
                  shutdown_runtime();
-@@ -6802,7 +8268,7 @@ static void runtime_settings_menu_host_pause_loop(void) {
+@@ -6802,7 +8270,7 @@ static void runtime_settings_menu_host_pause_loop(void) {
              } else if (ev.type == SDL_CONTROLLERDEVICEADDED) {
                  refresh_player_devices();
              } else if (ev.type == SDL_CONTROLLERDEVICEREMOVED) {
@@ -17895,7 +18009,7 @@ index fe3175832..6360ae480 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6842,1178 +8308,1289 @@ struct NetplayVblankEpilogue {
+@@ -6842,1178 +8310,1289 @@ struct NetplayVblankEpilogue {
  };
  
  /* Called from gpu_vblank_tick() at each simulated vblank. */
@@ -20274,7 +20388,7 @@ index fe3175832..6360ae480 100644
  static void sdl_vblank_present(void) {
      NetplayVblankEpilogue ep = sdl_vblank_present_body();
      /* Selfcheck span-end rewind: after present-body C++ RAII, before any
-@@ -11437,7 +13014,16 @@ namespace {
+@@ -11437,7 +13016,16 @@ namespace {
  }  // namespace
  #endif
  
@@ -20291,7 +20405,7 @@ index fe3175832..6360ae480 100644
      /* Force line-buffered output so messages appear even if killed. */
      std::setvbuf(stdout, nullptr, _IOLBF, BUFSIZ);
      std::setvbuf(stderr, nullptr, _IOLBF, BUFSIZ);
-@@ -11481,6 +13067,12 @@ int main(int argc, char** argv) {
+@@ -11481,6 +13069,12 @@ int main(int argc, char** argv) {
      int         cli_renderer   = -1;   /* 0=software 1=opengl 2=vulkan */
      const char* cli_window_title = nullptr;  /* label windows in a fleet */
      const char* cli_memcard_dir = nullptr;   /* isolate writable state in a fleet */
@@ -20304,7 +20418,7 @@ index fe3175832..6360ae480 100644
      std::vector<std::string> cli_path_arg_storage;
      cli_path_arg_storage.reserve((size_t)argc);
      auto is_cli_option = [](const char* arg) {
-@@ -11551,6 +13143,33 @@ int main(int argc, char** argv) {
+@@ -11551,6 +13145,33 @@ int main(int argc, char** argv) {
              if      (std::strcmp(r, "software") == 0) cli_renderer = 0;
              else if (std::strcmp(r, "opengl")   == 0) cli_renderer = 1;
              else if (std::strcmp(r, "vulkan")   == 0) cli_renderer = 2;
@@ -20338,7 +20452,7 @@ index fe3175832..6360ae480 100644
          } else if (std::strcmp(argv[i], "--window-title") == 0 && i + 1 < argc) {
              cli_window_title = argv[++i];
          } else if (std::strcmp(argv[i], "--launcher") == 0) {
-@@ -13568,6 +15187,22 @@ int main(int argc, char** argv) {
+@@ -13568,6 +15189,22 @@ int main(int argc, char** argv) {
      if (cli_debug_port >= 0) debug_port      = (uint16_t)cli_debug_port;
      if (cli_renderer   >= 0) g_video_renderer = cli_renderer;
      if (cli_window_title)    window_title     = cli_window_title;
@@ -20361,7 +20475,7 @@ index fe3175832..6360ae480 100644
      if (cli_memcard_dir) {
          memcard_dir = std::filesystem::path(cli_memcard_dir);
          if (memcard_dir.is_relative())
-@@ -13764,6 +15399,13 @@ session_reboot:
+@@ -13764,6 +15401,13 @@ session_reboot:
      gpu_texture_correction_set(g_video_perspective_texturing);
      pgxp_set_cpu_mode(g_video_pgxp_cpu_mode);
      pgxp_set_tolerance(g_video_pgxp_tolerance);
@@ -20375,7 +20489,7 @@ index fe3175832..6360ae480 100644
      if (g_video_geometry_correction || g_video_perspective_texturing) {
          std::fprintf(stdout,
                       "psxrecomp: geometry correction %s, perspective texturing %s%s\n",
-@@ -13834,7 +15476,7 @@ session_reboot:
+@@ -13834,7 +15478,7 @@ session_reboot:
              const int mode = effective_player_mode_for_sio(g_players[s], s);
              sio_set_pad_connected(s, (g_players[s].kind != 0 || dev_p1) ? 1 : 0);
              sio_set_pad_analog(s, pad_mode_boot_analog(mode), 0x80, 0x80, 0x80, 0x80);
@@ -20384,7 +20498,7 @@ index fe3175832..6360ae480 100644
          }
      }
      /* SPU float-shadow gate must be set before spu_init() (which runs
-@@ -14078,6 +15720,17 @@ session_reboot:
+@@ -14078,6 +15722,17 @@ session_reboot:
  #endif
  
      Uint32 win_flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE;
@@ -20402,7 +20516,7 @@ index fe3175832..6360ae480 100644
      if (g_video_renderer == 1) {
          configure_core_gl_context_attributes();
          win_flags |= SDL_WINDOW_OPENGL;
-@@ -14086,7 +15739,7 @@ session_reboot:
+@@ -14086,7 +15741,7 @@ session_reboot:
      /* Fullscreen on launch (launcher's tri-state Fullscreen control): 1 =
       * borderless desktop fullscreen (keeps the desktop resolution, letterboxes
       * the image), 2 = exclusive fullscreen (real display-mode change), 0 =
@@ -20411,7 +20525,7 @@ index fe3175832..6360ae480 100644
      win_flags |= psx_fullscreen_flag_for_mode(g_fullscreen);
      /* Open at the user-chosen window size (default 1280 wide) instead of the
       * old hardcoded 640x480, so the game doesn't boot into a tiny window. The
-@@ -14105,7 +15758,9 @@ session_reboot:
+@@ -14105,7 +15760,9 @@ session_reboot:
          std::fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
          return 1;
      }
@@ -20421,7 +20535,7 @@ index fe3175832..6360ae480 100644
  
      /* Maximise instead of computing the frame size ourselves.
       *
-@@ -14210,6 +15865,19 @@ session_reboot:
+@@ -14210,6 +15867,19 @@ session_reboot:
                                            ? 1000.0 / g_frame_period_ms
                                            : 59.94,
                                        g_frame_interpolation_blend);
@@ -20441,7 +20555,7 @@ index fe3175832..6360ae480 100644
      }
      /* Vulkan backend: create the instance/device/swapchain on the
       * SDL_WINDOW_VULKAN window. On failure, fall back to software (vkb_init
-@@ -14576,6 +16244,8 @@ session_reboot:
+@@ -14576,6 +16246,8 @@ session_reboot:
      psx_selfcheck_init(&cpu, memory_get_bios_checksum(), game_entry_pc);
  
      /* Execute. */
@@ -20450,7 +20564,7 @@ index fe3175832..6360ae480 100644
      std::fprintf(stdout, "psxrecomp runtime: executing from PC=0x%08X\n", cpu.pc);
  
  #if defined(PSX_ORACLE_BUILD)
-@@ -14766,6 +16436,7 @@ session_reboot:
+@@ -14766,6 +16438,7 @@ session_reboot:
          }
      }
  
@@ -20458,7 +20572,7 @@ index fe3175832..6360ae480 100644
      psx_scheduler_run(&cpu);
      if (psx_return_to_lobby_requested() && g_netplay_from_lobby)
          goto soft_return_lobby;
-@@ -14805,11 +16476,28 @@ session_reboot:
+@@ -14805,11 +16478,28 @@ session_reboot:
                  std::fprintf(tf, "    {\"addr\":\"0x%08X\",\"val\":\"0x%08X\"}%s\n",
                               a, v, (w < 39) ? "," : "");
              }
@@ -26663,10 +26777,10 @@ index 000000000..51629acac
 +    return gl_replay_cache_to_bank(cache, bx, by, bw, bh, crop, gamma);
 +}
 diff --git a/runtime/src/savestate.c b/runtime/src/savestate.c
-index 7f191c991..0b84ef195 100644
+index 7f191c991..d6dc0561a 100644
 --- a/runtime/src/savestate.c
 +++ b/runtime/src/savestate.c
-@@ -27,6 +27,7 @@
+@@ -27,11 +27,13 @@
  #include <string.h>
  #include <sys/stat.h>
  #include <time.h>
@@ -26674,7 +26788,13 @@ index 7f191c991..0b84ef195 100644
  #ifdef _WIN32
  #include <direct.h>
  #include <windows.h>
-@@ -62,6 +63,16 @@ static int      s_load_pending = -1;
+ #else
+ #include <dirent.h>
++#include <sys/mman.h>
+ #include <sys/stat.h>
+ #include <time.h>
+ #endif
+@@ -62,6 +64,16 @@ static int      s_load_pending = -1;
  static int      s_load_completed = 0;
  static int      s_load_failed = 0;
  static uint32_t s_status_generation = 0;
@@ -26691,7 +26811,7 @@ index 7f191c991..0b84ef195 100644
  static int      s_status_pending = 0;
  static int      s_status_last_ok = 0;
  static int      s_status_last_load = 0;
-@@ -199,7 +210,24 @@ static int savestate_active_capture_boundary_ok(const CPUState* cpu,
+@@ -199,7 +211,24 @@ static int savestate_active_capture_boundary_ok(const CPUState* cpu,
  void savestate_poll_irq_return(CPUState* cpu, uint32_t resume_pc)
  {
      int slot;
@@ -26717,7 +26837,23 @@ index 7f191c991..0b84ef195 100644
          !savestate_flat_context_ok(resume_pc, cpu->gpr[29]) ||
          !psx_scheduler_disk_snapshot_ready())
          return;
-@@ -572,6 +600,20 @@ int savestate_slot_exists(int slot) {
+@@ -474,6 +503,7 @@ static void note_unscoped_legacy_states(const char* bios_dir) {
+     }
+ }
+ 
++static void savestate_buffer_prepare(void);
+ void savestate_configure(const char* dir, uint32_t bios_checksum, uint32_t entry_pc,
+                          const char* bios_token, uint32_t openbios_wordsum) {
+     s_bios_checksum = bios_checksum;
+@@ -502,6 +532,7 @@ void savestate_configure(const char* dir, uint32_t bios_checksum, uint32_t entry
+             s_dir[sizeof(s_dir) - 1] = '\0';
+         }
+         ensure_dir(s_dir);
++        savestate_buffer_prepare();
+         savestate_set_status_detail("ready: %s", s_dir);
+         savestate_diag("startup", -1,
+                        "root=\"%s\" bios_dir=\"%s\" bios_token=%s "
+@@ -572,6 +603,20 @@ int savestate_slot_exists(int slot) {
      return sz > 0;
  }
  
@@ -26738,7 +26874,7 @@ index 7f191c991..0b84ef195 100644
  int savestate_slot_mtime(int slot, int64_t* out_time) {
      char path[600];
      if (out_time) *out_time = 0;
-@@ -593,15 +635,27 @@ int savestate_slot_mtime(int slot, int64_t* out_time) {
+@@ -593,15 +638,27 @@ int savestate_slot_mtime(int slot, int64_t* out_time) {
  #endif
  }
  
@@ -26772,7 +26908,7 @@ index 7f191c991..0b84ef195 100644
      dw = di.width ? di.width : 320u;
      dh = di.height ? di.height : 240u;
      for (y = 0; y < SAVESTATE_THUMB_H; y++) {
-@@ -613,6 +667,35 @@ int savestate_capture_thumb(int slot) {
+@@ -613,6 +670,35 @@ int savestate_capture_thumb(int slot) {
                  : (gpu_display_pixel_argb(&di, sx, sy) | 0xFF000000u);
          }
      }
@@ -26808,7 +26944,7 @@ index 7f191c991..0b84ef195 100644
      hdr.magic[0] = 'P';
      hdr.magic[1] = 'S';
      hdr.magic[2] = 'T';
-@@ -624,7 +707,8 @@ int savestate_capture_thumb(int slot) {
+@@ -624,7 +710,8 @@ int savestate_capture_thumb(int slot) {
      if (fwrite(&hdr, 1, sizeof(hdr), f) != sizeof(hdr) ||
          fwrite(thumb, sizeof(uint32_t),
                 SAVESTATE_THUMB_W * SAVESTATE_THUMB_H, f) !=
@@ -26818,7 +26954,46 @@ index 7f191c991..0b84ef195 100644
          fclose(f);
          remove(path);
          return 0;
-@@ -860,6 +944,10 @@ int savestate_request_load_blob_protocol(const void* data, size_t size) {
+@@ -659,9 +746,13 @@ int savestate_read_thumb(int slot, uint32_t* out_argb, int out_w, int out_h) {
+ }
+ 
+ int savestate_slot_compatible(int slot, char* reason, size_t reason_cap) {
+-    uint8_t* data = NULL;
++    /* D50F: the header alone answers this (boot_state_check_buffer reads no
++     * further); the whole file was read, 2 MB for each slot of the menus' list
++     * and of every quick load. */
++    uint8_t data[BOOT_STATE_HEADER_WIRE_BYTES];
++    char path[600];
+     size_t size = 0;
+-    int ok;
++    FILE* f;
+     if (reason && reason_cap)
+         reason[0] = '\0';
+     if (!s_configured) {
+@@ -669,15 +760,17 @@ int savestate_slot_compatible(int slot, char* reason, size_t reason_cap) {
+             snprintf(reason, reason_cap, "not_configured");
+         return 0;
+     }
+-    if (!savestate_read_slot(slot, &data, &size) || !data) {
++    if (savestate_slot_path(slot, path, sizeof(path)) && (f = fopen(path, "rb")) != NULL) {
++        size = fread(data, 1, sizeof data, f);
++        fclose(f);
++    }
++    if (!size) {
+         if (reason && reason_cap)
+             snprintf(reason, reason_cap, "missing");
+         return 0;
+     }
+-    ok = boot_state_check_buffer(data, size, s_bios_checksum, s_entry_pc,
+-                                 reason, reason_cap);
+-    free(data);
+-    return ok;
++    return boot_state_check_buffer(data, size, s_bios_checksum, s_entry_pc,
++                                   reason, reason_cap);
+ }
+ 
+ int savestate_read_slot(int slot, uint8_t** data_out, size_t* size_out) {
+@@ -860,6 +953,10 @@ int savestate_request_load_blob_protocol(const void* data, size_t size) {
      return 1;
  }
  
@@ -26829,7 +27004,7 @@ index 7f191c991..0b84ef195 100644
  int savestate_pending(void) {
      return (s_save_pending >= 0 || s_load_pending >= 0) ? 1 : 0;
  }
-@@ -900,8 +988,112 @@ uint32_t savestate_last_save_pc(void) {
+@@ -900,8 +997,214 @@ uint32_t savestate_last_save_pc(void) {
      return s_last_save_pc;
  }
  
@@ -26842,15 +27017,16 @@ index 7f191c991..0b84ef195 100644
 + * exactly as before (status, log, notify). A load, another save and exit
 + * wait for a write in flight first. */
 +typedef struct SaveWriteJob {
-+    uint8_t*  raw;
-+    size_t    len;
++    uint8_t*  raw;            /* D50F: kept between saves, never freed */
++    size_t    cap, len;
 +    char      path[600];
 +    int       slot;
 +    uint32_t  pc, sp, ra, tcb;
 +    int       thumb_ok;
 +    uint32_t  thumb[SAVESTATE_THUMB_W * SAVESTATE_THUMB_H];
-+    double    t0, capture_ms;
++    double    t0, capture_ms, state_ms, thumb_ms;
 +    volatile int ok;
++    int       verify;         /* developer PSX_SAVE_VERIFY: 1 reads back as written, -1 differs */
 +    double    write_ms;
 +} SaveWriteJob;
 +static SaveWriteJob s_write_job;
@@ -26858,6 +27034,26 @@ index 7f191c991..0b84ef195 100644
 +static int          s_write_running = 0;      /* thread started, not joined */
 +static volatile int s_write_done = 0;         /* set by the writer when finished */
 +extern void psx_frontend_on_savestate_captured(int slot);
++
++/* D50F: the save buffer, ready before the first save: that one took 9 to 12 ms
++ * on the emulation thread (new pages, and the buffer grown on the way) where
++ * the next took 2 to 3, and showed as a late image. Kept out of the redraw
++ * workers' forks, which would make every page of it copy-on-write again. */
++static void savestate_buffer_prepare(void) {
++    SaveWriteJob* j = &s_write_job;
++    if (j->raw) return;
++    j->raw = (uint8_t*)malloc(BOOT_STATE_CAPTURE_BYTES);
++    if (!j->raw) return;                      /* the save asks again */
++    j->cap = BOOT_STATE_CAPTURE_BYTES;
++#if defined(__linux__) && defined(MADV_DONTFORK)
++    {
++        const uintptr_t a = ((uintptr_t)j->raw + 4095u) & ~(uintptr_t)4095u;
++        const uintptr_t b = ((uintptr_t)j->raw + j->cap) & ~(uintptr_t)4095u;
++        (void)madvise((void*)a, (size_t)(b - a), MADV_DONTFORK);
++    }
++#endif
++    memset(j->raw, 1, j->cap);
++}
 +
 +int savestate_busy(void) {
 +    return savestate_pending() || s_write_running;
@@ -26868,6 +27064,17 @@ index 7f191c991..0b84ef195 100644
 +    const double t = savestate_mono_ms();
 +    j->ok = boot_state_write_packed(j->raw, j->len, j->path);
 +    j->write_ms = savestate_mono_ms() - t;
++    j->verify = 0;
++    if (j->ok) {
++        const char* v = getenv("PSX_SAVE_VERIFY");
++        if (v && v[0] == '1') {   /* D50F: what a load will read, against the copy */
++            uint8_t* back = NULL;
++            size_t n = 0;
++            j->verify = boot_state_unpack_file(j->path, &back, &n) && n == j->len &&
++                        memcmp(back, j->raw, n) == 0 ? 1 : -1;
++            free(back);
++        }
++    }
 +    __atomic_store_n(&s_write_done, 1, __ATOMIC_RELEASE);
 +    return NULL;
 +}
@@ -26877,8 +27084,6 @@ index 7f191c991..0b84ef195 100644
 +    SaveWriteJob* j = &s_write_job;
 +    const int ok = j->ok;
 +    s_write_done = 0;
-+    free(j->raw);
-+    j->raw = NULL;
 +    if (ok) {
 +        s_last_save_pc = j->pc;
 +        s_save_failed = 0;
@@ -26892,9 +27097,11 @@ index 7f191c991..0b84ef195 100644
 +    s_status_pending = 0;
 +    s_status_last_ok = ok ? 1 : 0;
 +    s_status_generation++;
-+    fprintf(stderr, "savestate: save_timing capture=%.1f ms on the emulation thread, "
-+                    "write=%.1f ms on the writer, done %.1f ms after the save\n",
-+            j->capture_ms, j->write_ms, savestate_mono_ms() - j->t0);
++    fprintf(stderr, "savestate: save_timing capture=%.1f ms on the emulation thread "
++                    "(state %.1f, picture %.1f), "
++                    "write=%.1f ms on the writer, done %.1f ms after the save%s\n",
++            j->capture_ms, j->state_ms, j->thumb_ms, j->write_ms, savestate_mono_ms() - j->t0,
++            j->verify > 0 ? ", reads back identical" : j->verify < 0 ? ", READS BACK DIFFERENT" : "");
 +    fprintf(stderr, "savestate: %s slot %d @ pc=0x%08X -> %s\n",
 +            ok ? "SAVED" : "SAVE FAILED", j->slot, (unsigned)j->pc, j->path);
 +    {
@@ -26934,6 +27141,76 @@ index 7f191c991..0b84ef195 100644
 +    s_write_running = 0;
 +}
 +
++/* D50F: a load's file is read and inflated off the emulation thread (it held
++ * the picture about 20 ms: twice the file read, 3.5 MB of inflate). The game
++ * plays on until the state is ready, and the emulation thread only applies
++ * it. Netplay loads keep the direct path (peers apply at one barrier). */
++typedef struct LoadPrepJob {
++    char      path[600];
++    uint8_t*  raw;
++    size_t    len;
++    double    ms;
++} LoadPrepJob;
++static LoadPrepJob  s_prep;
++static pthread_t    s_prep_thread;
++static int          s_prep_running = 0;       /* thread started, not joined */
++static volatile int s_prep_done = 0;
++
++static void* savestate_prep_main(void* arg) {
++    LoadPrepJob* j = (LoadPrepJob*)arg;
++    const double t = savestate_mono_ms();
++    if (!boot_state_unpack_file(j->path, &j->raw, &j->len)) { j->raw = NULL; j->len = 0; }
++    j->ms = savestate_mono_ms() - t;
++    __atomic_store_n(&s_prep_done, 1, __ATOMIC_RELEASE);
++    return NULL;
++}
++
++/* 1 once the staged load can be applied: *raw is the inflated state, or NULL
++ * to load the file directly (no thread, netplay). -1 when the file could not
++ * be read whole: the direct path applies a state section by section, so a
++ * damaged file left the running game half overwritten (a black picture); it
++ * is refused here with the game untouched. 0 while it is still being read. */
++static int savestate_load_ready(uint8_t** raw, size_t* len, double* ms) {
++    char path[600];
++    *raw = NULL;
++    *len = 0;
++    *ms = 0.0;
++    if (s_load_blob || psx_netplay_active()) return 1;
++    if (s_write_running || s_save_pending >= 0) return 0;   /* a save asked for before lands first */
++    if (!savestate_slot_path(s_load_pending, path, sizeof(path))) return 1;
++    if (s_prep_running) {
++        if (!__atomic_load_n(&s_prep_done, __ATOMIC_ACQUIRE)) return 0;
++        pthread_join(s_prep_thread, NULL);
++        s_prep_running = 0;
++        if (strcmp(path, s_prep.path) == 0) {
++            *raw = s_prep.raw;
++            *len = s_prep.len;
++            *ms = s_prep.ms;
++            s_prep.raw = NULL;
++            return *raw ? 1 : -1;
++        }
++        free(s_prep.raw);                     /* another slot was asked for since */
++        s_prep.raw = NULL;
++    }
++    snprintf(s_prep.path, sizeof s_prep.path, "%s", path);
++    s_prep.raw = NULL;
++    s_prep.len = 0;
++    s_prep_done = 0;
++    if (pthread_create(&s_prep_thread, NULL, savestate_prep_main, &s_prep) != 0) return 1;
++    s_prep_running = 1;
++    return 0;
++}
++
++/* A save is about to replace a slot's file: what was read of it is old, and
++ * Windows cannot replace a file that is open. The load reads it again. */
++static void savestate_prep_discard(void) {
++    if (!s_prep_running) return;
++    pthread_join(s_prep_thread, NULL);
++    s_prep_running = 0;
++    free(s_prep.raw);
++    s_prep.raw = NULL;
++}
++
  void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
 +    if (s_write_running && __atomic_load_n(&s_write_done, __ATOMIC_ACQUIRE))
 +        savestate_writer_finish();
@@ -26942,18 +27219,19 @@ index 7f191c991..0b84ef195 100644
  
      if (s_save_pending >= 0) {
          int slot = s_save_pending;
-@@ -1031,36 +1223,55 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
+@@ -1031,36 +1334,55 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
                   * the block leader the interrupt path would resume at). */
                  CPUState snap = *cpu;
                  snap.pc = pc;
 -                int ok = boot_state_save(&snap, s_bios_checksum, s_entry_pc, path);
 +                savestate_writer_flush();   /* one write at a time */
++                savestate_prep_discard();
 +                SaveWriteJob* jb = &s_write_job;
 +                jb->t0 = savestate_mono_ms();
-+                jb->raw = NULL;
 +                jb->len = 0;
 +                int ok = boot_state_capture(&snap, s_bios_checksum, s_entry_pc,
-+                                            &jb->raw, &jb->len);
++                                            &jb->raw, &jb->cap, &jb->len);
++                jb->state_ms = savestate_mono_ms() - jb->t0;
                  if (ok) {
 -                    s_last_save_pc = pc;
 -                    s_save_failed = 0;
@@ -26966,6 +27244,7 @@ index 7f191c991..0b84ef195 100644
 +                    jb->ra = cpu->gpr[31];
 +                    jb->tcb = psx_scheduler_snapshot_return_tcb();
 +                    jb->thumb_ok = savestate_grab_thumb(jb->thumb);
++                    jb->thumb_ms = savestate_mono_ms() - jb->t0 - jb->state_ms;
 +                    jb->ok = 0;
 +                    jb->write_ms = 0.0;
 +                    psx_frontend_on_savestate_captured(slot);
@@ -26988,8 +27267,6 @@ index 7f191c991..0b84ef195 100644
 +                        savestate_writer_report();
 +                    }
                  } else {
-+                    free(jb->raw);
-+                    jb->raw = NULL;
                      s_last_save_pc = 0;
                      s_save_failed = 1;
 -                    savestate_set_status_detail("save rejected: file write failed");
@@ -27023,15 +27300,55 @@ index 7f191c991..0b84ef195 100644
              } else {
                  s_last_save_pc = 0;
                  s_save_failed = 1;
-@@ -1073,6 +1284,7 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
+@@ -1072,7 +1394,12 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
+         }
      }
  
-     if (s_load_pending >= 0) {
+-    if (s_load_pending >= 0) {
++    uint8_t* prep_raw = NULL;
++    size_t prep_len = 0;
++    double prep_ms = 0.0;
++    const int load_ready = s_load_pending >= 0 ? savestate_load_ready(&prep_raw, &prep_len, &prep_ms) : 0;
++    if (load_ready != 0) {
 +        savestate_writer_flush();   /* D50A: a save still being written lands first */
          int slot = s_load_pending;
          int loaded = 0;
          int preflight_ok = 0;
-@@ -1178,6 +1390,7 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
+@@ -1107,8 +1434,11 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
+                 psx_frontend_on_savestate_notify(1, slot, 0);
+             }
+         } else if (savestate_slot_path(slot, path, sizeof(path))) {
+-            preflight_ok = boot_state_peek_cpu_context(path, &saved_pc,
+-                                                       &saved_sp, &saved_ra) &&
++            preflight_ok = load_ready > 0 &&
++                           (prep_raw ? boot_state_peek_cpu_context_buffer(prep_raw, prep_len, &saved_pc,
++                                                                          &saved_sp, &saved_ra)
++                                     : boot_state_peek_cpu_context(path, &saved_pc,
++                                                       &saved_sp, &saved_ra)) &&
+                            savestate_flat_context_ok(saved_pc, saved_sp);
+             savestate_diag("load_preflight", slot,
+                            "outcome=%s path=\"%s\" pc=0x%08X sp=0x%08X "
+@@ -1117,7 +1447,10 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
+                            (unsigned)saved_pc, (unsigned)saved_sp,
+                            (unsigned)saved_ra);
+             if (preflight_ok)
+-                loaded = boot_state_load(path, s_bios_checksum, s_entry_pc, cpu);
++                loaded = prep_raw ? boot_state_load_buffer(prep_raw, prep_len, s_bios_checksum, s_entry_pc, cpu)
++                                  : boot_state_load(path, s_bios_checksum, s_entry_pc, cpu);
++            free(prep_raw);
++            prep_raw = NULL;
+             if (!loaded) {
+                 fprintf(stderr,
+                         "savestate: LOAD FAILED slot %d %s "
+@@ -1128,6 +1461,7 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
+                 s_load_failed = 1;
+                 savestate_set_status_detail(
+                     preflight_ok ? "load rejected: state apply failed"
++                    : load_ready < 0 ? "load rejected: missing or damaged file"
+                                  : "load rejected: invalid guest PC or stack");
+                 savestate_diag("load_apply", slot, "outcome=failed path=\"%s\"",
+                                path);
+@@ -1178,6 +1512,7 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
              s_status_pending = 0;
              s_status_last_ok = 1;
              s_status_generation++;
@@ -27039,6 +27356,20 @@ index 7f191c991..0b84ef195 100644
              /* Restage FBO/present latch so the restored frame is visible
               * immediately (avoids disabled-display blank latch + stale smooth). */
              psx_frontend_on_savestate_loaded();
+@@ -1187,11 +1522,11 @@ void savestate_poll(CPUState* cpu, uint32_t resume_pc) {
+             t_after_frontend = savestate_mono_ms();
+             fprintf(stderr,
+                     "savestate: LOADED slot %d -> resuming pc=0x%08X "
+-                    "(boot=%.1f frontend=%.1f poll_total=%.1f ms)%s\n",
++                    "(boot=%.1f frontend=%.1f poll_total=%.1f ms, read %.1f ms beside the game)%s\n",
+                     slot, (unsigned)cpu->pc,
+                     t_after_boot - t_load0,
+                     t_after_frontend - t_after_boot,
+-                    t_after_frontend - t_load0,
++                    t_after_frontend - t_load0, prep_ms,
+                     path[0] ? "" : " [blob]");
+             psx_frontend_on_savestate_notify(1, slot, 1);
+             /* Unwind to the scheduler and re-dispatch the restored PC. Never
 diff --git a/runtime/src/shadow_mesh.c b/runtime/src/shadow_mesh.c
 new file mode 100644
 index 000000000..8be911f50
@@ -28887,6 +29218,19 @@ index 000000000..a600c1ca1
 +job = worker[worker.index('int psx_mod_replay_present_job(int job)'):]
 +assert 'render_replay_feed(job_out((uint32_t)job), j->out_words)' in job.split('}')[0] + job.split('}')[1]
 +print('replay light state: ok')
+diff --git a/runtime/tests/test_savestate_capture_boundary_guards.py b/runtime/tests/test_savestate_capture_boundary_guards.py
+index 83b8e26af..b37c25ad1 100644
+--- a/runtime/tests/test_savestate_capture_boundary_guards.py
++++ b/runtime/tests/test_savestate_capture_boundary_guards.py
+@@ -148,7 +148,7 @@ def main() -> int:
+         "psx_scheduler_snapshot_boundary_active()",
+     ):
+         require(savestate, needle, "flat scratchpad-stack scheduler boundary")
+-    load_path = savestate[savestate.index("if (s_load_pending >= 0)") :]
++    load_path = savestate[savestate.index("if (load_ready != 0)") :]
+     if "savestate_snapshot_context_ok" in load_path:
+         raise AssertionError("state loads must admit serialized scratchpad stacks")
+     if load_path.count("savestate_flat_context_ok") < 3:
 diff --git a/runtime/tests/test_starvation_watchdog_wrap.py b/runtime/tests/test_starvation_watchdog_wrap.py
 new file mode 100644
 index 000000000..73381ac04

@@ -1451,8 +1451,17 @@ static void level_lamps_update(CPUState* cpu) {
     static std::future<NeonResult> neon_job;static unsigned neon_gen,neon_job_gen,neon_job_level;static bool neon_job_table;
     static double neon_snap_ms;static std::chrono::steady_clock::time_point neon_job_t0;
     static std::shared_ptr<NeonSnapshot> neon_pending;static unsigned neon_pending_gen,neon_vram_polls;static bool neon_vram_wait;
+    static bool neon_live;static std::vector<uint32_t> neon_faces,neon_glow;   // D50F: the set in use, and that it is
     if(const unsigned loads=psx_mod_savestate_loads();level!=neon_level || loads!=neon_loads) {
-        neon_level=level;neon_loads=loads;neon_due=light_ticks+45;neon_had_table=false;near_clip_set_glow_faces({});near_clip_set_glow_meshes({});++neon_gen;
+        // D50F: a savestate brings the level's textures with it, so its scan runs at
+        // once instead of 45 ticks later in play; and a load within the level
+        // keeps the set it has (static props: the scan finds the same one and
+        // the workers, which hold it already, are not forked again: that held the
+        // picture 15-22 ms, 1.6 s after every load).
+        const bool state_load=loads!=neon_loads && neon_loads!=~0u;
+        neon_live=neon_live && state_load && level==neon_level;
+        if(!neon_live) {near_clip_set_glow_faces({});near_clip_set_glow_meshes({});}
+        neon_level=level;neon_loads=loads;neon_due=light_ticks+(state_load?1:45);neon_had_table=false;++neon_gen;
     }
     if((neon_due && light_ticks>=neon_due) || (!neon_due && !neon_had_table && near_clip_object_animation())) {
         neon_due=0;neon_had_table=near_clip_object_animation()!=0;
@@ -1498,6 +1507,10 @@ static void level_lamps_update(CPUState* cpu) {
                          level,neon.size(),neon_snap_ms,neon_vram_polls,ms,neon_job_table?"":", animated faces not yet known");
             neon_vram_polls=0;
             const size_t glowing=got.glow.size();
+            for(auto* v:{&neon,&got.glow}) {std::sort(v->begin(),v->end());v->erase(std::unique(v->begin(),v->end()),v->end());}
+            const bool same=neon_live && neon==neon_faces && got.glow==neon_glow;   // D50F
+            neon_live=true;neon_faces=neon;neon_glow=got.glow;
+            uint32_t set=2166136261u;for(auto* v:{&neon_faces,&neon_glow}) for(uint32_t a:*v) set=(set^a)*16777619u;
             near_clip_set_glow_faces(std::move(neon));
             near_clip_set_glow_meshes(std::move(got.glow));   // D41AC
             // D41AC: the redraw workers are forked copies taken at the level
@@ -1505,8 +1518,9 @@ static void level_lamps_update(CPUState* cpu) {
             // neon faces and glowing props as the live image (developer
             // DNTTK_NEON_REFORK=0 skips it, to compare).
             static const bool refork=[]{const char* e=std::getenv("DNTTK_NEON_REFORK");return !(e && e[0]=='0');}();
-            if(refork) psx_mod_replay_workers_refresh();
-            std::fprintf(stderr,"[TTK lamp] level %u: %zu glowing props keep their emitter glow%s\n",level,glowing,refork?"; redraw workers refreshed":"");
+            if(refork && !same) psx_mod_replay_workers_refresh();
+            std::fprintf(stderr,"[TTK lamp] level %u: %zu glowing props keep their emitter glow (set %08x)%s\n",level,glowing,set,
+                         same?"; unchanged":refork?"; redraw workers refreshed":"");
         }
     }
     std::deque<std::string> todo;

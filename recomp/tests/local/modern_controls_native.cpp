@@ -462,7 +462,7 @@ bool camera_segment_query(CPUState*,const double* from,const double* to,double* 
 static InputFrame input;
 static Cheat pending_cheat=Cheat::None;
 Cheat input_take_cheat(bool* from_console){if(from_console)*from_console=false;auto c=pending_cheat;pending_cheat=Cheat::None;return c;}   // D26N signature
-void input_notice(const char*){}
+void input_notice(const char*,int){}
 extern "C" void host_osd_push_centered(const char*,int){}
 extern "C" uint16_t gpu_vram_peek(int,int){return 0;}
 // Runtime words API with PSX_RW_LEAN off (memory.c): writes go word by word,

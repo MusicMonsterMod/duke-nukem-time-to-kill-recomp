@@ -27,7 +27,7 @@ static SDL_Window* window;
 static CheatTyping cheat_typing;
 static Cheat cheat_pending=Cheat::None;
 static uint64_t cheat_deadline;
-void input_notice(const char* message) {host_osd_push_centered(message,3000);std::fprintf(stderr,"[TTK cheat] %s\n",message);}
+void input_notice(const char* message,int ms) {host_osd_push_centered(message,ms);std::fprintf(stderr,"[TTK cheat] %s\n",message);}
 // D26N: a cheat from the console has its own slot: the typed code's slot is
 // for keys and is cleared whenever capture or the console changes.
 static Cheat console_cheat=Cheat::None;

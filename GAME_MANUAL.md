@@ -2894,7 +2894,7 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
   SAVE GAME opens SAVE GAME (a savestate slot, not the memory card). Up /
   Down (or the pointer) choose, Enter (X) confirms; V is a shortcut for
   SAVE GAME. A save there returns to
-  the statistics screen with GAME SAVED; Escape on SAVE GAME also returns.
+  the statistics screen, which says SAVED TO SLOT NN; Escape on SAVE GAME also returns.
   Such a save shows the level's last picture and LEVEL COMPLETE on LOAD GAME,
   and loading it opens the statistics screen again, ready to continue. SAVE
   is not offered before the final ending (CONTINUE only). Modernized never
@@ -3675,15 +3675,18 @@ These work the way they do in Duke Nukem 3D / EDuke32, in one-player games:
 
 - **F6 quick save** saves over the last slot you used this session (saved to
   or loaded from, by any route: SAVE GAME, LOAD GAME, F7 or the quick keys)
-  and says GAME SAVED. Play does not stop. If you have not used a slot yet
+  and says SAVING..., then GAME SAVED - SLOT NN once the file is complete on
+  disk, or THE GAME COULD NOT BE SAVED TO SLOT NN (the slot keeps what it
+  had). Play does not stop. If you have not used a slot yet
   since starting the program, F6 opens SAVE GAME instead. Dead, it says
   CAN'T SAVE WHILE DEAD.
 - **F9 quick load** loads that slot at once, with no question, and play goes
-  on from it. With no slot used yet (or if that save is gone or from another
+  on from it, with GAME LOADED - SLOT NN. A damaged save says SLOT NN COULD
+  NOT BE LOADED and the game you are in goes on untouched. With no slot used yet (or if that save is gone or from another
   build) it opens LOAD GAME. F9 also works on the death screen.
 - **F2** opens SAVE GAME and **F3** opens LOAD GAME straight from play.
   Escape there goes back to play, and a save made there returns to play with
-  GAME SAVED. (F3 on the death screen opens LOAD GAME, and Escape returns to
+  GAME SAVED - SLOT NN. (F3 on the death screen opens LOAD GAME, and Escape returns to
   the death screen.)
 - The quick keys do nothing in the title menus, the pause menu and two-player
   games. QUICK SAVE and QUICK LOAD can be rebound in KEY BINDINGS (section

@@ -100,7 +100,7 @@ uint64_t input_host_frame();
 bool input_test_no_water();
 Cheat input_take_cheat(bool* from_console=nullptr); // D26N: true for a console cheat
 int input_cheat_warp(); // D26D: the dnscotty number (episode * 100 + level) with Cheat::Scotty
-void input_notice(const char* message);
+void input_notice(const char* message,int ms=3000);
 // D08A18: start the normal E interaction (stow, then the original action), as
 // if E were pressed; from the emulation thread.
 void input_request_interaction();

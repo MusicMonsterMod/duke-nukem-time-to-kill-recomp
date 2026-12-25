@@ -5003,8 +5003,8 @@ Work log:
 
 ### D50F - Saving or loading sometimes slows the game and the save notice is unclear
 
-**Status: Todo (backlog; user playthrough commentary 2026-11-14). Dependencies: D50D.**
-Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list; the user's own words are kept where they matter).
+**Status: Done (user-accepted 2026-12-25). Dependencies: D50D.**
+Source: the user's long playthrough on 2026-11-14 (spoken commentary, tidied into a list).
 
 User, 2026-11-14: a save or load sometimes gives a noticeable slowdown, and
 they do not always get a clear confirmation that the save worked.
@@ -5024,6 +5024,28 @@ admission, capture, write and load; make the notice unambiguous (shown after
 the write succeeds, a clear failure notice otherwise); check whether
 repeated save/load contributes to D17BH. Acceptance: no visible slowdown on
 save or load in the user's playtest, success and failure each clearly shown.
+
+Work log, 2026-12-25 (details, tables and limits: [note 699](../documentation/699-d50f-save-load-stalls.md)):
+
+- Reproduced in private offscreen games on copies of real saves, walking, at
+  240 and 180 Hz. A load stopped the picture three times: 22-27 ms (file read
+  and inflate on the game thread), 39-51 ms (the new scene's first image), and
+  14-20 ms about 1.6 s later (redraw workers forked again after the neon scan).
+  The first save of a session held one image 13-15 ms.
+- Now the file is read and inflated beside the game, the workers are forked
+  again only when the level's sign set changed, and the save buffer is ready
+  before the first save. Stops over 8 ms per load, four loads each: 84 to 44 ms
+  at 240 Hz, 91 to 48 ms at 180 Hz. The pause at the scene change itself
+  remains (39-49 ms); saves show no stop over 9 ms.
+- Notices name the slot and come after the file is complete; F6 says SAVING...
+  first. Failures have their own text and stay 6 s. A menu page that stays open
+  says it in its own line; the level-end statistics page showed nothing before.
+- Two older faults found and fixed: a load during the intro movie could stop
+  the picture until a menu opened, and a damaged file left the running game
+  half overwritten (a black picture) before it was refused.
+- D17BH was closed 2026-11-15 with another cause; no save or load link found.
+- User accepted. Opening SAVE GAME still takes about 116 ms
+  for its first image (unchanged, not part of this job).
 
 ### D50G - A sleeping enemy on screen corrupts the frame; the GPU runs away
 

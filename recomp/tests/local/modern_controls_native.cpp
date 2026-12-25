@@ -1163,7 +1163,7 @@ int main(int argc,char** argv) {
             for(int i=0;i<30;++i)update();assert(std::abs(bv(1)+11800)<=300);
             ttk::input.held[ttk::jump]=false;y(-11000,1200);for(int i=0;i<40;++i)update();
             assert(std::abs(bv(1))<=120); // captured at -11000 (plus any learned offset)
-            ttk::input.held[ttk::crouch]=true;for(int i=0;i<30;++i)update();assert(std::abs(bv(1)-6000)<=300);
+            ttk::input.held[ttk::crouch]=true;for(int i=0;i<30;++i)update();assert(std::abs(bv(1)-11800)<=300); // D08Q18: as fast as the climb
             // D08Q8: live geometry tests run the root-apply hook, not the
             // pre-handler velocity setup. Cached floor cannot veto descent.
             y(-11000,5000);psx_mod_write_half(p+0xfe,0);

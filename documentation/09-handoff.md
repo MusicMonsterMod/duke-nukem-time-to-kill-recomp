@@ -1,3 +1,10 @@
+## 2026-12-25 - D08Q18: the jetpack descends as fast as it climbs (Done, user-accepted)
+
+[D08Q18](../jobs/traversal.md#d08q18---jetpack-descends-as-fast-as-it-climbs): in the EDUKE32 style Ctrl
+descended at about half the climb speed. Both are now 3450 units a second, as EDuke32
+does with one step for both ([note 57](57-jetpack-controls.md#d08q18-2026-12-25-descent-matches-the-climb)).
+Landings and the water surface checked against the old speed; CLASSIC and Vanilla unchanged. User accepted.
+
 ## 2026-12-25 - D09F: a released stick no longer steps Duke backward (Done, user-accepted)
 
 [D09F](../jobs/controls.md#d09f---quick-forward-flick-of-the-left-stick-steps-duke-backward): a quickly released left stick springs past center, up to 67% of a push on the user's

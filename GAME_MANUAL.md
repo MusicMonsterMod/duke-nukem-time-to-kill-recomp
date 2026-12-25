@@ -2434,8 +2434,8 @@ camera together (so do **Left** / **Right**), **W/A/S/D** (or **Up** / **Down**)
 walking or running pace with a short start and stop. **Shift** reverses the
 current walk/run choice, as on land (including **Caps Lock** run mode). Active
 steroids boost horizontal flight by the same proportion as land movement.
-Releasing every key **hovers** perfectly still, **Ctrl** descends quickly (the same speed as diving
-underwater) to a low hover at ground level. The sound and flames stay on;
+Releasing every key **hovers** perfectly still, **Ctrl** descends as fast as
+**Space** climbs, to a low hover at ground level. The sound and flames stay on;
 **Space** climbs again without restarting the pack, and
 **J** switches the pack off for a controlled fall with the camera still live.
 Duke's height stays where **Space** or **Ctrl** left it: flying, turning,

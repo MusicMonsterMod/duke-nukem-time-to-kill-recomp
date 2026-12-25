@@ -34,7 +34,7 @@
 // Speeds in bv units (bv * dt / 1024 = units per update). Measured from the
 // original (post-handler trace, Classic): horizontal flight reaches ~16000
 // (still accelerating at walls; ~18000 seen), Square's climb caps at -11832.
-// Descent ~ the old Modern Ctrl rate (D08Q1, ~490 per 12 frames here).
+// D08Q18: Ctrl descends at the climb speed, as in EDuke32 (one step both ways).
 // D08Q9: horizontal flight uses the land pace. The native steroid timer
 // adds 0x640 to the 0x1000 animation rate at 800414c8; flight integration
 // uses the unscaled global dt, so apply that gain once to its target pace.
@@ -43,7 +43,7 @@ static float jet_horizontal_pace() {
     return (float)modern_pace(input_running())*(boosted ? 5696.f/4096.f : 1.f);
 }
 static constexpr float k_jet_climb = 11800.f;
-static constexpr float k_jet_descend = 6000.f;
+static constexpr float k_jet_descend = k_jet_climb;
 // Ease time constants (dt units, ~ms): horizontal starts/stops over a few
 // updates; vertical stops quickly so a released climb barely overshoots.
 static constexpr float k_jet_ease_ms = 50.f;

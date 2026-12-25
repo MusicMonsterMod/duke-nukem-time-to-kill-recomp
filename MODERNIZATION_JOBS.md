@@ -373,6 +373,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D08Q11](jobs/traversal.md#d08q11---jetpack-lifts-off-directly-from-toggle-crouch) | Jetpack lifts off directly from toggle-crouch (no extra Space) | Done (user-accepted 2026-11-02; note 364) | D08Q, D08S, D08K |
 | [D08Q16](jobs/traversal.md#d08q16---two-jetpack-styles-eduke32-and-classic-live) | Two jetpack styles, EDUKE32 (default) and CLASSIC, in OPTIONS > GAMEPLAY, applied live | Done (user-accepted 2026-12-23; note 676) | D08R, D08S |
 | [D08Q17](jobs/traversal.md#d08q17---jetpack-silent-while-a-level-flame-jet-burns) | The jetpack keeps its sound while a level's flame jet burns (OBEY OR DIE report) | Done (user-accepted 2026-12-23) | D08Q16 |
+| [D08Q18](jobs/traversal.md#d08q18---jetpack-descends-as-fast-as-it-climbs) | The jetpack descends as fast as it climbs (EDUKE32 style) | Done (user-accepted 2026-12-25) | D08Q1, D08Q16 |
 | [D08T](jobs/traversal.md#d08t---pushable-objects-modern-grab-pushpull-and-climb) | Pushable objects: modern grab/push/pull and climb (alley dumpster) | Done | D08 |
 | [D08T1](jobs/traversal.md#d08t1---separate-pushpull-manipulation-from-mantling) | Separate push/pull from mantling: E always mantles, hold RMB to grab | Done | D08T, D04 |
 | [D08T2](jobs/traversal.md#d08t2---duke-symbol-pushable-blocks-with-modern-controls-game-wide) | Duke-symbol pushable blocks cannot be pushed with Modern controls (RMB grab, game-wide) | Done (user-accepted; closed 2026-10-30) | D08T1, D22B |

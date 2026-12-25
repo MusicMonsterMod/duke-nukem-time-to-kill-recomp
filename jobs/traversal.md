@@ -3205,6 +3205,29 @@ audible sound. Native test added (eduke32 variant).
 
 2026-12-23: user accepted.
 
+### D08Q18 - Jetpack descends as fast as it climbs
+
+**Status: Done (user-accepted 2026-12-25). Dependencies: D08Q1, D08Q16.**
+The user reported a slow jetpack descent and chose to match it to the climb,
+without a setting.
+
+**Acceptance:** in the EDUKE32 style Ctrl descends at the speed Space climbs;
+landings stay soft, the water surface still stops him, a release settles as
+after a climb; CLASSIC and Vanilla unchanged; the user confirms the feel.
+
+#### Work log
+
+2026-12-25: the climb is the original's (11800, 3450 units a second); the
+descent was our own 6000 (1770), set in D08Q1 to match the underwater dive.
+EDuke32 uses one step for both. `k_jet_descend` now equals `k_jet_climb`
+(`jetpack.inc`). Measured offscreen against a build with the old speed: 3450
+both ways, no health lost on landing, same stop above the floor and the water,
+about 120 units of travel after a release (as after a climb). Slopes and steps
+are covered by the native tests only. Details in
+[note 57](documentation/57-jetpack-controls.md#d08q18-2026-12-25-descent-matches-the-climb).
+
+2026-12-25: user accepted.
+
 ### D08R - Selectable jetpack scheme: Modern / Classic (WASD)
 
 **Done on user acceptance (2026-09-29).**

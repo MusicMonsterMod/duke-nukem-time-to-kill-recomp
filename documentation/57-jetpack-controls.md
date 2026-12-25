@@ -209,3 +209,23 @@ original thrust from WASD) is superseded. Modern now owns the flight
 velocity directly, feeds the original no flight pads, and works around
 `8004ac08` dropping horizontal motion when the vertical root is 0. Classic is
 unchanged. See [note 109](109-d08q6-jetpack-altitude-hold.md).
+
+## D08Q18 (2026-12-25): descent matches the climb
+
+EDUKE32 style only: `k_jet_descend` 6000 -> `k_jet_climb` (11800). This replaces
+the D08Q1 target (the underwater dive). EDuke32's `P_DoJetpack` moves Duke by the
+same `jetpackzincrement` up and down. Flight under water uses it too.
+
+Offscreen, old and new builds at the same spots (`DNTTK_JET_TRACE`, 30 Hz updates):
+
+| | Old | New |
+| --- | --- | --- |
+| Climb, units a second | 3450 | 3450 |
+| Descent, units a second | 1770 | 3450 |
+| Level 0 floor -9216: rests at | -9843, -9863 | -9872, -9872 |
+| Health over two landings (enemies kept away) | 10000 -> 10000 | 10000 -> 10000 |
+| Water surface 1024: hovers at | descending past 332 when the sample ended | 368 (656 above, D08Q10) |
+
+A release in mid-air travels about 120 units before the hold, as after a climb.
+`ttk-controls-test` passes (default and `DNTTK_JETPACK=eduke32`), with its sloped
+and stepped floor cases; slopes were not flown live.

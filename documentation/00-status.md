@@ -1,3 +1,10 @@
+## 2026-12-25 - D09F: a released stick no longer steps Duke backward (Done, user-accepted)
+
+[D09F](../jobs/controls.md#d09f---quick-forward-flick-of-the-left-stick-steps-duke-backward): a quickly released left stick springs past center, up to 67% of a push on the user's
+pad, and one input frame reading it ran Duke a stride backward. That rebound now counts as rest; a real reversal still counts.
+Recorded flicks replayed in the game: 21 of 40 went wrong before, 0 of 60 now ([note 701](701-d09f-stick-rebound.md)).
+A fast reversal reads 16 ms later on average. Vanilla unchanged. User accepted.
+
 ## 2026-12-25 - D23AG1: a fixed frame rate shows its own number (Done, user-accepted)
 
 [D23AG1](../jobs/campaign-performance.md#d23ag1---fixed-frame-rates-between-display-multiples): with VERTICAL SYNC on, a FRAME RATE that does not

@@ -9,6 +9,7 @@
 #include "game_menu.h"
 #include "live_env.h"
 #include "screen_flash.h"
+#include "stick_spring.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -17,7 +18,9 @@
 #include <cstring>
 #include <atomic>
 #include <mutex>
+#include <string>
 #include <thread>
+#include <vector>
 
 extern "C" uint64_t s_frame_count;
 extern "C" int mdec_recently_active(uint32_t within_frames); // mdec.c (D19Z12)
@@ -1269,12 +1272,75 @@ static void test_controllers() {
     }
     for(int i=0;i<2;++i) if(pads[i]) for(int b=0;b<SDL_GAMEPAD_BUTTON_COUNT;++b)
         SDL_SetJoystickVirtualButton(pads[i],b,(masks[i]&(1u<<b))!=0);
+    // D09F: PATH.flick holds a serial number and lines of `ms x y` (axis
+    // values): each new serial plays once on pad 1's left stick at the recorded
+    // times, so a real flick can be replayed. Steps that fell between two input
+    // frames are all delivered in order, as a real pad's queue does.
+    {
+        struct Point {double ms;int x,y;};
+        static std::vector<Point> flick;static long played=0;static double from=0;static size_t next=0;
+        if(FILE* f=std::fopen((std::string(path)+".flick").c_str(),"r")) {
+            long serial=0;
+            if(std::fscanf(f,"%ld",&serial)==1 && serial!=played) {
+                played=serial;from=input_clock_ms();flick.clear();next=0;
+                Point p{};while(std::fscanf(f,"%lf %d %d",&p.ms,&p.x,&p.y)==3)flick.push_back(p);
+            }
+            std::fclose(f);
+        }
+        const double t=input_clock_ms()-from;
+        if(next<flick.size() && pads[0]) {
+            for(;next<flick.size() && flick[next].ms<=t;++next) {
+                SDL_SetJoystickVirtualAxis(pads[0],0,(Sint16)std::clamp(flick[next].x,-32768,32767));
+                SDL_SetJoystickVirtualAxis(pads[0],1,(Sint16)std::clamp(flick[next].y,-32768,32767));
+                SDL_UpdateJoysticks();
+            }
+            if(next) {axes[0]=flick[next-1].x;axes[1]=flick[next-1].y;}
+        }
+    }
     for(int i=0;i<2;++i) if(pads[i]) for(int a=0;a<6;++a)
         SDL_SetJoystickVirtualAxis(pads[i],a,(Sint16)std::clamp(axes[i*6+a],-32768,32767));
 #endif
 }
 // D09: native stick/action input, independent of keyboard bindings.
 unsigned input_controller_connections() {return controller_connections.load();}
+// D09F: every report of the gameplay pad's left stick, at its own time, so a
+// flick shorter than an input frame still explains the rebound that follows.
+struct StickReport {double ms;int16_t x,y;};
+static std::mutex stick_reports_lock;
+static std::vector<StickReport> stick_reports;
+static std::atomic<SDL_JoystickID> stick_reports_pad{0};
+static double stick_deadzone();
+static StickSpring stick_spring;
+#if defined(PSX_SDL3)
+static bool SDLCALL stick_report(void*,SDL_Event* e) {
+    if(e->type!=SDL_EVENT_GAMEPAD_AXIS_MOTION || e->gaxis.which!=stick_reports_pad.load() || e->gaxis.axis>SDL_GAMEPAD_AXIS_LEFTY) return true;
+    const double ms=event_ms(*e);
+    std::lock_guard<std::mutex> l(stick_reports_lock);
+    // One report moves both axes in two events with one time.
+    static int16_t x=0,y=0;static Uint64 last=0;static SDL_JoystickID which=0;
+    if(which!=e->gaxis.which) {which=e->gaxis.which;x=y=0;last=0;}
+    (e->gaxis.axis==SDL_GAMEPAD_AXIS_LEFTX ? x : y)=e->gaxis.value;
+    if(e->gaxis.timestamp==last && !stick_reports.empty()) stick_reports.back()={stick_reports.back().ms,x,y};
+    else if(stick_reports.size()<512) stick_reports.push_back({ms,x,y});
+    last=e->gaxis.timestamp;
+    return true;
+}
+#endif
+// The left stick without its rebound, for this input frame.
+static void stick_take(double now,double& x,double& y) {
+    static std::vector<StickReport> taken;
+    {std::lock_guard<std::mutex> l(stick_reports_lock);taken.swap(stick_reports);stick_reports.clear();}
+    const double dz=stick_deadzone();
+    for(const auto& r:taken) stick_spring.feed(std::min(r.ms,now),r.x/32768.0,r.y/32768.0,dz);
+    // The sample repeats the last report, or is older than it; it only counts
+    // by itself (no reports: a pad just connected, or SDL2). Fed at `now` it
+    // also says that a stick held still was held until now.
+    static StickReport last{};
+    if(!taken.empty()) last=taken.back();
+    else last={now,controller_axes[0],controller_axes[1]};
+    stick_spring.feed(now,last.x/32768.0,last.y/32768.0,dz);
+    stick_spring.read(now,x,y);
+}
 static ControllerSample controller_samples[2];
 static uint64_t controller_samples_generation0=~0ull;
 static SDL_JoystickID controller_ids[2]{};
@@ -1328,6 +1394,12 @@ void input_controller_sample(SDL_GameController* pad, SDL_GameController* second
     if(controller_connected && !sample.connected && device==Device::Controller) {
         input_release();input_state_loaded();initial_capture=true;
     }
+    if(stick_reports_pad.exchange(controller_ids[0])!=controller_ids[0]) {
+        std::lock_guard<std::mutex> l(stick_reports_lock);stick_reports.clear();stick_spring.reset();
+    }
+#if defined(PSX_SDL3)
+    static const bool watched=SDL_AddEventWatch(stick_report,nullptr);(void)watched;
+#endif
     controller_connected=sample.connected;controller_buttons=sample.buttons;
     std::copy(sample.axes,sample.axes+6,controller_axes);
     if(!sample.connected)controller_previous=0;
@@ -1348,8 +1420,9 @@ static double controller_setting(const char* key,double fallback,double lo,doubl
     const double v=s?std::strtod(s,&end):fallback;
     return !std::isfinite(v) || v<lo || v>hi || (s && (end==s || *end)) ? fallback : v;
 }
-static void controller_stick(int x,int y,float& ox,float& oy,double deadzone) {
-    const double nx=x/32768.0,ny=y/32768.0,length=std::hypot(nx,ny);
+static double stick_deadzone() {return controller_setting("DNTTK_CONTROLLER_DEADZONE",15,5,50)/100;}
+static void controller_stick(double nx,double ny,float& ox,float& oy,double deadzone) {
+    const double length=std::hypot(nx,ny);
     const double scale=length>deadzone ? std::min(1.0,(length-deadzone)/(1-deadzone))/length : 0;
     ox=float(nx*scale);oy=float(ny*scale);
 }
@@ -1405,6 +1478,7 @@ static void controller_frame() {
     const double now=input_clock_ms();
     static double last_ms=0;
     const double dt=last_ms ? std::clamp((now-last_ms)/1000,0.0,0.05) : 0;last_ms=now;
+    double stick_x=0,stick_y=0;stick_take(now,stick_x,stick_y);   // D09F: read in every frame, so no old report waits
     // D09D: the turn since the last input frame, at the rate held through it.
     double turned_x=0,turned_y=0;pad_look_at(now,turned_x,turned_y);
     const PadLook before=pad_look_n ? pad_look[(pad_look_n-1)%64] : PadLook{};
@@ -1419,8 +1493,8 @@ static void controller_frame() {
     if(!controller_connected || !focused || !captured || console_hold || !input_controller_owns_gameplay())return;
     auto button=[&](int b){return (buttons&(1u<<b))!=0;};
     auto edge=[&](int b){return (pressed&(1u<<b))!=0;};
-    const double dz=controller_setting("DNTTK_CONTROLLER_DEADZONE",15,5,50)/100;
-    controller_stick(controller_axes[0],controller_axes[1],controller_x,controller_y,dz);
+    const double dz=stick_deadzone();
+    controller_stick(stick_x,stick_y,controller_x,controller_y,dz);
     controller_push=std::min(1.f,std::hypot(controller_x,controller_y));
     // D09D: STICK RUN picks the walk or the run, each at its full pace as on
     // the keyboard. HOLD keeps the pace that grows with the push.
@@ -1459,7 +1533,7 @@ static void controller_frame() {
     for(int a=0;a<action_count;++a) if(pad_binds[a]) controller_held[a]=pad_down(pad_binds[a]);
     controller_jump_down=controller_held[jump];controller_crouch_down=controller_held[crouch];
     if(pad_run_mode()!=PadRun::Hold) controller_held[walk]=false;
-    controller_run_step(std::hypot(controller_axes[0]/32768.0,controller_axes[1]/32768.0),dz,pressed_now(walk),now);
+    controller_run_step(std::hypot(stick_x,stick_y),dz,pressed_now(walk),now);
     if(pressed_now(jump)) {
         crouch_jump_press();
         if(!push_latched && !crouch_jump_consumed){jump_deadline=sequence+8;jump_pressed_at=sequence;}
@@ -2025,6 +2099,16 @@ void input_frame() {
     } else {
         activity_was_active=false;
         std::lock_guard<std::mutex> l(automap_scroll_lock);automap_scroll_now={};automap_turn_counts=0;
+    }
+    // D09F developer trace (DNTTK_STICK_TRACE=path): the raw left stick beside
+    // the direction the game is given and Duke's movement, per input frame.
+    static FILE* const stick_trace=[]{const char* t=std::getenv("DNTTK_STICK_TRACE");return t && *t ? std::fopen(t,"w") : nullptr;}();
+    if(stick_trace) {
+        const uint32_t p=0x800d7198;
+        std::fprintf(stick_trace,"%.2f %d %d %.3f %.3f %d %d %d %d %d %d %llu %d\n",input_clock_ms(),controller_axes[0],controller_axes[1],
+            frame.move_x,frame.move_y,(int32_t)psx_mod_read_word(p+4),(int32_t)psx_mod_read_word(p+8),(int32_t)psx_mod_read_word(p+12),
+            psx_mod_read_half(p+0x60),psx_mod_read_half(p+0x1c)&4095,psx_mod_read_half(p+0xba),(unsigned long long)frame.sequence,int(frame.active));
+        std::fflush(stick_trace);
     }
     dx = dy = 0;
     // D18F: held skip keys (DNTTK_TEST_INPUT sets them without events).

@@ -4,7 +4,7 @@
 # builds and runs (tests/native/CMakeLists.txt).
 # Needs TTK_SOURCE_ROOT (the recomp directory), PSXRECOMP_ROOT and
 # TTK_PORTABLE_TEST_EXCLUDE (EXCLUDE_FROM_ALL or empty).
-set(TTK_PORTABLE_TESTS ttk-flash-test ttk-automap-test ttk-console-syntax-test ttk-xa-test ttk-media-test ttk-unlock-test ttk-prop-box-test ttk-slot-picture-test ttk-rumble-test)
+set(TTK_PORTABLE_TESTS ttk-flash-test ttk-automap-test ttk-console-syntax-test ttk-xa-test ttk-media-test ttk-unlock-test ttk-prop-box-test ttk-slot-picture-test ttk-rumble-test ttk-stick-test)
 
 # Screen flash rules (D23F).
 add_executable(ttk-flash-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/screen_flash_native.cpp)
@@ -17,6 +17,12 @@ add_executable(ttk-rumble-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/t
 target_include_directories(ttk-rumble-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk)
 target_compile_options(ttk-rumble-test PRIVATE -UNDEBUG)
 target_compile_features(ttk-rumble-test PRIVATE cxx_std_17)
+
+# D09F: the left stick's rebound after a quick release.
+add_executable(ttk-stick-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/stick_spring_native.cpp)
+target_include_directories(ttk-stick-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk)
+target_compile_options(ttk-stick-test PRIVATE -UNDEBUG)
+target_compile_features(ttk-stick-test PRIVATE cxx_std_17)
 
 # D70: the level map's builder on a synthetic level (no retail data).
 add_executable(ttk-automap-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/automap_native.cpp ${TTK_SOURCE_ROOT}/src/ttk/automap_build.cpp)

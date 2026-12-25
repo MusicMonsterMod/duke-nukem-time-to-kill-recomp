@@ -3588,6 +3588,8 @@ it. Gameplay capture happens automatically; Start opens pause.
   QUICK turns fastest; LINEAR has no curve, as in older versions.
 - **STICK LOOK**: the overall turn speed, 30-360 degrees per second (200).
 - **STICK DEADZONE**: how far the sticks move before they count, 5-50 percent (15).
+  When you let go of the left stick quickly it springs past its center for a moment;
+  that does not move Duke, whatever this is set to.
 - **INVERT CONTROLLER**: off by default.
 - **VIBRATION**: how strongly the gamepad rumbles: OFF, or 10 to 100 (100).
   Each step plays a sample on the pad. Each weapon has its own feel, hits grow

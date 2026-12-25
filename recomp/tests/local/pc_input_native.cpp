@@ -234,6 +234,24 @@ int main() {
         SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_LEFT_STICK,false);CHECK(!push(1));
         SDL_unsetenv_unsafe("DNTTK_CONTROLLER_RUN");push(0);
     }
+    {   // D09F: a stick springing past its center is not a push the other way;
+        // reports between two input frames count too.
+        auto put=[&](double v){SDL_SetJoystickVirtualAxis(joystick,1,(Sint16)(-32767*v));SDL_UpdateJoysticks();};
+        put(0);SDL_Delay(100);sample();
+        put(1);CHECK(sample().move_y>0.99f);
+        put(-0.4);cf=sample();CHECK(cf.move_y==0 && !cf.held[ttk::move_back] && ttk::input_running(false));
+        put(0);sample();SDL_Delay(100);
+        put(1);SDL_Delay(1);put(0.2);SDL_Delay(1);put(-0.4);cf=sample();CHECK(cf.move_y==0 && !cf.held[ttk::move_back]);
+        put(0);sample();SDL_Delay(100);
+        // A report newer than the frame's sample is not undone by that sample.
+        put(0.4);sample();SDL_SetJoystickVirtualAxis(joystick,1,(Sint16)(-32767*0.27));SDL_UpdateJoysticks();ttk::input_controller_sample(pad);
+        put(0);put(-0.2);CHECK(tick().move_y==0);CHECK(sample().move_y==0);
+        put(0);sample();SDL_Delay(100);
+        put(1);sample();put(-0.9);cf=sample();CHECK(cf.move_y<-0.99f && cf.held[ttk::move_back]);
+        put(0);sample();SDL_Delay(100);
+        put(-0.3);CHECK(sample().move_y<-0.99f);put(0);sample();
+        std::puts("PASS: D09F a released stick's rebound does not move Duke; a reversal does at once");
+    }
     SDL_SetJoystickVirtualAxis(joystick,2,0);SDL_SetJoystickVirtualAxis(joystick,0,0);SDL_SetJoystickVirtualAxis(joystick,1,0);
     SDL_SetJoystickVirtualAxis(joystick,5,32767);cf=sample();CHECK(cf.held[ttk::fire]);
     SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_SOUTH,true);cf=sample();CHECK(cf.held[ttk::jump] && ttk::input_jump_pending());

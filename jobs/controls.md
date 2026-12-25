@@ -606,7 +606,7 @@ Closed out 2026-12-25. User accepted.
 
 ### D09F - Quick forward flick of the left stick steps Duke backward
 
-**Status: Todo (user report, 2026-12-25). Dependencies: D09D.**
+**Status: Done (user-accepted 2026-12-25, [note 701](../documentation/701-d09f-stick-rebound.md)). Dependencies: D09D.**
 
 The user reported, playing from UI slot 1 with a gamepad: after an extremely quick forward flick of the left
 stick, Duke walks a step or two backward. It does not happen every time; varying the flick brings it out.
@@ -623,6 +623,16 @@ the camera, the walk/run hook). Replay the recording on a private copy of the sl
 Acceptance: recorded and synthetic flicks forward, back, left, right and diagonal never move Duke against the
 flick; a deliberate quick reversal still answers at once, with no added delay to starts, stops or turns; slow
 pushes and STICK RUN's rule are unchanged; first and third person; keys and Vanilla unchanged.
+
+Work log, 2026-12-25: the idea above is confirmed. On the user's pad a fast flick springs past center, by up to 67% of a
+full push for 10 to 30 ms; one input frame landing there ran Duke a whole stride backward. The rebound now counts as
+rest, and a reversal past 80% of the push counts at once. The user's recorded flicks replayed in the game: Duke went
+against 21 of 40 before and 0 of 60 now, first and third person; none crouched or on the water surface. Recorded
+reversals turn him in 14 to 54 ms (19 to 33 before). At every frame phase a fast reversal reads 16 ms later on
+average, short of the acceptance's no added delay to turns; the user is to judge it. Vanilla measured unchanged. Climbing
+and the jetpack share the path but were not run ([note 701](../documentation/701-d09f-stick-rebound.md)).
+
+Closed out 2026-12-25 after a playtest on the real pad, the feel of reversals included. User accepted.
 
 ### D10 — Third-person camera polish
 

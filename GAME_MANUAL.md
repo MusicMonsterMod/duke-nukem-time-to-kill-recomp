@@ -3728,6 +3728,17 @@ The normal launcher stores memory-card data under `recomp/saves/local-play/`. Ke
 
 Earlier FMV checks reached normal intro speed without audio underruns. **Stuttering audio with slowed play in Modernized mode** (Vanilla unaffected) had a measured cause — the control layer's original-code check was re-reading 81 KB of guest memory about 46 times every frame, costing 5 ms of each 16.7 ms frame and starving the audio output — and is fixed (confirmed in play; see [58-modernized-frame-budget.md](documentation/58-modernized-frame-budget.md)). If it returns, note the scene and send the session log from `recomp/build-local/logs/`. **Intro-movie stutter** had a separate cause: the compiled movie code was left behind when the control hooks changed. The build and the launcher now refresh it automatically (about a fifth of a second), and the session log says `ttk-fmv: native movie decoder active` or prints a warning with the fix ([59-fmv-shard-namespace.md](documentation/59-fmv-shard-namespace.md)). Earlier crackle notes: [46](documentation/46-turning-audio-inventory-progress.md). Keep `recomp/build-local/cache/` with the executable: it contains the compiled movie code. If it is missing, rebuild it with `python3 recomp/tools/local/build_movie_overlay.py`. Close other game instances before testing. Press Enter to skip the intro if needed. Full-campaign accuracy is still being verified.
 
+**Short slowdowns on a laptop with a small power supply (Linux, D23AQ).** Some laptops brake the whole processor for a moment when
+their supply is smaller than the original one (USB-C, for example): the game drops to about half speed and the sound cuts out for a
+second. The session log then usually says `the computer braked its processor`. Start the game once with:
+
+```sh
+python3 recomp/tools/local/run.py --power-saver on
+```
+
+The launcher then holds the desktop's power-saver profile while the game runs and gives the old profile back afterward. It
+remembers this for the computer; `--power-saver off` stops it. It needs `powerprofilesctl` ([note 703](documentation/703-d23aq-struggle-points.md)).
+
 To try the software renderer:
 
 ```sh

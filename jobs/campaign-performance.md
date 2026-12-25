@@ -6199,7 +6199,7 @@ add that fix back first.
 
 ### D23AQ - The field laptop's struggle points
 
-**Status: Todo (2026-11-19). Dependencies: D23AO.**
+**Status: Done (2026-12-25, user-accepted; [note 703](../documentation/703-d23aq-struggle-points.md)). Widened 2026-12-25 to struggle points on any computer. Dependencies: D23AO.**
 
 With the frame rate held (D23AO), the field laptop's game itself falls
 behind real time for a few seconds in heavy spots: 88-95% speed at nine level
@@ -6218,6 +6218,16 @@ seconds down to 45.3, in every run; the cost is spread over the whole update
 (no plugin hook above 6.4 ms). UI slot 9: the first three seconds after the
 load at 40-43 game frames in one run of three. Reproduce with the D23Z lab's
 walk (`CASES=rates`, the player's profile).
+
+Work log, 2026-12-25 ([note 703](../documentation/703-d23aq-struggle-points.md)): the user widened the job to struggle points
+in general, on the current computer. No place in 23 levels (1,899 rooms, fights included) falls behind there. The
+slow seconds recorded came with the computer braking its processor to about 400 MHz on its USB-C supply. Same scene, alternated:
+308 brakes in 248 s on balanced, 1 on power saver. Added `run.py --power-saver on|off` (per computer, off by default, on for the
+current one) and the processor's clock in the session log. Vanilla identical in 18 of 18 captures; 418 unit tests pass.
+Remaining: the field laptop's spots, a different limit (15 W), unmeasured since; the brake's source.
+
+Closed out, 2026-12-25: a 13-minute play session with power saver held logged no brake; one slow second besides a level load, unexplained.
+User accepted.
 
 ### D23AR - GOLD AND GUNS top level in shot
 

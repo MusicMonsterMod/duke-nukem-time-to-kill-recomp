@@ -1505,14 +1505,37 @@ extern "C" void gl_renderer_replay_diag(uint64_t* presents,uint64_t* replays,uin
 // under 58 frames/s, late presents (1.4x the second's mean interval or more:
 // 8 ms and over at 180 presents a second), a missed redraw, an audio underrun or the audio ring falling 40
 // ms or more. Presents bucketed as the GL renderer counts them (<2, <4, <5,
-// <6, <8, <12, <20, >=20 ms). Healthy seconds log nothing; at most 300
-// lines a session. Modernized only (the lease runs only there).
+// <6, <8, <12, <20, >=20 ms). Healthy seconds log nothing. Modernized only
+// (the lease runs only there). D23AQ: at most 300 lines a session for seconds
+// the game kept up in and 300 more for slow ones (three long sessions had
+// spent the one budget on late presents), and a slow second says how low the
+// processor's clock fell under a heavy update (Linux): 400-800 MHz is the
+// computer's own brake (power, heat), not the scene's cost.
 static double hitch_fill_min=1e9,hitch_fill_start=-1;
 static void hitch_sample_fill(double fill) {if(hitch_fill_start<0)hitch_fill_start=fill;hitch_fill_min=std::min(hitch_fill_min,fill);}
+static unsigned hitch_clock_mhz=0;static double hitch_update_ms=0;   // lowest clock seen and costliest update this second
+static void hitch_sample_clock() {
+#if defined(__linux__)
+    static uint64_t last_cpu=0,last_wall=0;
+    timespec c,w;clock_gettime(CLOCK_THREAD_CPUTIME_ID,&c);clock_gettime(CLOCK_MONOTONIC,&w);
+    const uint64_t cpu=(uint64_t)c.tv_sec*1000000000ull+(uint64_t)c.tv_nsec,wall=(uint64_t)w.tv_sec*1000000000ull+(uint64_t)w.tv_nsec;
+    const double ms=(cpu-last_cpu)/1e6,gap=(wall-last_wall)/1e6;const bool primed=last_wall!=0;
+    last_cpu=cpu;last_wall=wall;
+    if(!primed || gap>=1000) return;   // a menu, pause or load between two updates
+    hitch_update_ms=std::max(hitch_update_ms,ms);
+    if(ms<20) return;                  // an ordinary update: the file is not read
+    char path[80];std::snprintf(path,sizeof path,"/sys/devices/system/cpu/cpu%d/cpufreq/scaling_cur_freq",sched_getcpu());
+    if(FILE* f=std::fopen(path,"r")) {
+        unsigned khz=0;if(std::fscanf(f,"%u",&khz)==1 && khz>=1000 && (!hitch_clock_mhz || khz/1000<hitch_clock_mhz)) hitch_clock_mhz=khz/1000;
+        std::fclose(f);
+    }
+#endif
+}
 extern uint64_t ro_drops_total();
 extern "C" uint64_t psx_audio_out_rebuffers(void);
 static void hitch_second(double rate,double dt,bool unjudged) {
-    static uint64_t last_p,last_m,last_h[8],last_ur,last_ro,last_rb;static bool primed;static unsigned lines;
+    static uint64_t last_p,last_m,last_h[8],last_ur,last_ro,last_rb;static bool primed;static unsigned lines,slow_lines;
+    const unsigned mhz=hitch_clock_mhz;const double update_ms=hitch_update_ms;hitch_clock_mhz=0;hitch_update_ms=0;
     const uint64_t ro=ro_drops_total(),dro=ro-last_ro;last_ro=ro;
     const uint64_t rb=psx_audio_out_rebuffers(),drb=rb-last_rb;last_rb=rb;
     uint64_t p=0,r=0,m=0,h[8]{};double hz=0;gl_renderer_replay_diag(&p,&r,&m,&hz,h);
@@ -1524,19 +1547,25 @@ static void hitch_second(double rate,double dt,bool unjudged) {
     uint64_t d[8];for(int i=0;i<8;++i)d[i]=h[i]-last_h[i];
     const uint64_t dp=p-last_p,dm=m-last_m,dur=ur-last_ur;
     last_p=p;last_m=m;std::copy(h,h+8,last_h);last_ur=ur;
-    if(unjudged || lines>=300) return;
+    const bool slow=rate<58;
+    if(unjudged || (slow?slow_lines:lines)>=300) return;
     // Late: a bucket starting at 1.4x the second's mean present interval or
     // more (so a governed rate of every 2nd or 3rd refresh is not "late").
     static constexpr double lo[8]={0,2,4,5,6,8,12,20};
     const double mean=dp?1000.0*dt/dp:1000.0;
     uint64_t late=0;for(int i=0;i<8;++i) if(lo[i]>=1.4*mean) late+=d[i];
     const bool fell=audio && fill_start>=0 && fill_start-fill_min>=40;
-    if(rate>=58 && late<3 && !dm && !dur && !fell && !dro && !drb) return;
-    ++lines;
-    std::fprintf(stderr,"[TTK hitch] game %.1f/s, presents %.0f/s, late %llu (presents 8-12 ms %llu, 12-20 %llu, 20+ %llu), missed %llu, audio %.0f->%.0f (min %.0f) ms, underruns %llu, rebuffers %llu, redraw-only off %llu, weapon %u, lights %u, view %s, Duke %d %d %d\n",
+    if(!slow && late<3 && !dm && !dur && !fell && !dro && !drb) return;
+    ++(slow?slow_lines:lines);
+    char host_part[96]="";
+    if(update_ms>=20) {
+        const int n=std::snprintf(host_part,sizeof host_part,", costliest update %.0f ms",update_ms);
+        if(mhz && n>0) std::snprintf(host_part+n,sizeof host_part-(size_t)n," at %u MHz%s",mhz,mhz<=800?" (the computer braked its processor)":"");
+    }
+    std::fprintf(stderr,"[TTK hitch] game %.1f/s, presents %.0f/s, late %llu (presents 8-12 ms %llu, 12-20 %llu, 20+ %llu), missed %llu, audio %.0f->%.0f (min %.0f) ms, underruns %llu, rebuffers %llu, redraw-only off %llu, weapon %u, lights %u, view %s, Duke %d %d %d%s\n",
         rate,dp/dt,(unsigned long long)late,(unsigned long long)d[5],(unsigned long long)d[6],(unsigned long long)d[7],(unsigned long long)dm,
         fill_start,audio?fill:0.0,fill_min>=1e9?0.0:fill_min,(unsigned long long)dur,(unsigned long long)drb,(unsigned long long)dro,(unsigned)psx_mod_read_byte(player+0x3b9),light_view.n,
-        first_person_view_live()?"first":"third",(int32_t)psx_mod_read_word(player+4),(int32_t)psx_mod_read_word(player+8),(int32_t)psx_mod_read_word(player+12));
+        first_person_view_live()?"first":"third",(int32_t)psx_mod_read_word(player+4),(int32_t)psx_mod_read_word(player+8),(int32_t)psx_mod_read_word(player+12),host_part);
 }
 // D23Z: slow seconds in a row before the overclock pause. Developer
 // DNTTK_OC_PAUSE_AFTER=N (1-5) overrides.
@@ -1557,6 +1586,7 @@ static void overclock_lease() {
     if(psx_mod_savestate_loads()!=loads_seen) {loads_seen=psx_mod_savestate_loads();settle_until=now+std::chrono::seconds(3);audio_filled=false;audio_arm_at=now+std::chrono::milliseconds(500);audio_shed_fill=1e9;}
     if(now-last_call>std::chrono::milliseconds(500)) {audio_filled=false;audio_arm_at=now+std::chrono::milliseconds(500);audio_shed_fill=1e9;}  // menu, pause, level load: the ring refills
     last_call=now;
+    hitch_sample_clock();   // D23AQ
     double fill=0,target=0,correction=0;uint64_t underruns=0,drops=0;int legacy=1,host_rate=0;
     if(psx_audio_out_stats(&fill,&target,&underruns,&drops,&correction,&legacy,&host_rate) && !legacy && target>0) {
         hitch_sample_fill(fill);

@@ -1,3 +1,10 @@
+## 2026-12-25 - D23AQ: struggle points, the computer braked, not the game (Done, user-accepted)
+
+[D23AQ](../jobs/campaign-performance.md#d23aq---the-field-laptops-struggle-points): on the current computer no room of 23 levels falls behind. Its slow seconds came
+with the processor braking to about 400 MHz on a USB-C supply. `run.py --power-saver on` holds the desktop's power-saver profile while the
+game runs: 308 brakes in 248 s before, 1 with it ([note 703](703-d23aq-struggle-points.md)). The session log now names a braked processor.
+Vanilla unchanged. The field laptop's spots were not remeasured. User accepted.
+
 ## 2026-12-25 - D22I1: flyers and turrets from the spawn tool (Done, user-accepted)
 
 [D22I1](../jobs/campaign-performance.md#d22i1---spawn-tool-path-wall-and-ceiling-creatures-and-mounted-turrets): `spawn enemy` now puts flyers (44, 847, 848)

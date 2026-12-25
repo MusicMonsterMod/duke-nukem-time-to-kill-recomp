@@ -9,6 +9,7 @@ import sys
 
 import player_profiles as profiles
 import gpu_auto
+import host_power
 import pc_input
 import pad_input
 import optimized_build
@@ -115,11 +116,14 @@ def main(argv=None):
     p.add_argument('--frame-rate', choices=profiles.FRAME_RATES, help="save Modernized frame rate, in new pictures a second: auto (your display's refresh, up to 240), display (the monitor's refresh), original (the original look, about 30), 30, 60, 120, 144, 165, 180, 240 (at most your display's refresh) or unlimited; game speed is unchanged, Vanilla always uses original")
     p.add_argument('--trace-allocations', action='store_true', help='developer (Linux): log every large allocation with its call stack to build-local/logs/alloc-*.log (D23BD; summarize with alloc_trace_report.py)')
     p.add_argument('--no-session-log', action='store_true', help='do not mirror runtime stderr into build-local/logs/session-*.log')
+    p.add_argument('--power-saver', choices=('on', 'off'), help="Linux laptops: hold the desktop's power-saver profile while the game runs, remembered for this computer (default off). For a laptop whose processor brakes on a small power supply (session log: the computer braked its processor)")
     a = p.parse_args(argv)
     import disc_lab
     disc_lab.ensure_game_dir()
     if not 1024 <= a.debug_port <= 65535:
         p.error('debug port must be in 1024..65535')
+    if a.power_saver:
+        host_power.save(a.settings_file, a.power_saver == 'on')
     if a.settings and not sys.stdin.isatty():
         p.error('--settings requires a terminal; use --vanilla, --renderer and --show-settings in scripts')
     try:
@@ -456,10 +460,14 @@ def main(argv=None):
         env.setdefault('PSX_FORENSICS', '0')
     if a.trace_allocations:
         trace_allocations(env)
-    if a.no_session_log:
-        status = subprocess.call(command, cwd=ROOT, env=env)
-    else:
-        status = run_with_session_log(command, env)
+    held = host_power.hold(a.settings_file)   # D23AQ
+    try:
+        if a.no_session_log:
+            status = subprocess.call(command, cwd=ROOT, env=env)
+        else:
+            status = run_with_session_log(command, env)
+    finally:
+        host_power.release(held)
     save_menu_settings(a.settings_file)
     save_camera_state(a.settings_file)
     save_presentation_state(a.settings_file, settings['active'])

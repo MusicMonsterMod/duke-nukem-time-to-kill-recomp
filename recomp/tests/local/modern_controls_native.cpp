@@ -187,7 +187,18 @@ static uint32_t door_finder_object;static bool door_press_accept=true;
 static unsigned door_finds,door_presses,host_calls_open;static uint32_t door_press_word;
 extern "C" void psx_mod_host_call_begin(void){++host_calls_open;}
 extern "C" void psx_mod_host_call_end(void){assert(host_calls_open);--host_calls_open;}
+// D08AJ3: a block to hang from, x and z ranges, its top at shim_top (y down).
+static bool shim_world;static double shim_box[4]={-900,300,0,2000};static constexpr int shim_top=-3000;
+static unsigned shim_asks;
 extern "C" void psx_dispatch_call(CPUState* cpu,uint32_t address,uint32_t) {
+    if(shim_world && address==0x8007e340) {
+        // As the original: from the posed right hand 275 ahead must be over the block's top.
+        const uint32_t p=0x800d7198,at=psx_mod_read_word(p+0x3c)+32*psx_mod_read_byte(psx_mod_read_word(p+0x40)+0x24+15)+0x14;
+        const double a=psx_mod_read_half(p+0x1c)*6.283185307179586/4096,x=(int32_t)psx_mod_read_word(at),z=(int32_t)psx_mod_read_word(at+8);
+        auto in=[&](double px,double pz){return px>shim_box[0] && px<shim_box[1] && pz>shim_box[2] && pz<shim_box[3];};
+        ++shim_asks;psx_mod_write_word(p+0x174,0);
+        cpu->gpr[2]=!in(x,z) && in(x+std::sin(a)*275,z+std::cos(a)*275)?0:1;cpu->pc=0;return;
+    }
     if(address==0x80077f28) {++door_finds;psx_mod_write_word(0x800d7198+0x174,door_finder_object);psx_mod_write_half(0x800d7198+0x178,7);cpu->pc=0;return;}
     if(address==0x80051890) {
         const uint32_t p=0x800d7198,word=psx_mod_read_word(0x800d1b50+4*psx_mod_read_byte(p+0x233));
@@ -427,6 +438,17 @@ bool view_segment_query(CPUState*,const double*,const double* to,double* hit,int
 // along camera_wall_axis blocks every segment crossing it.
 static double camera_wall;static int camera_wall_axis;static unsigned camera_queries;
 bool camera_segment_query(CPUState*,const double* from,const double* to,double* hit,int& kind,uint32_t,uint32_t* actor) {
+    if(::shim_world) {
+        double in=0,out=1;const double lo[3]={::shim_box[0],double(::shim_top),::shim_box[2]},hi[3]={::shim_box[1],1e6,::shim_box[3]};
+        for(int i=0;i<3;++i) {
+            const double d=to[i]-from[i];
+            if(std::abs(d)<1e-9) {if(from[i]<lo[i] || from[i]>hi[i])out=-1;continue;}
+            const double a=(lo[i]-from[i])/d,b=(hi[i]-from[i])/d;in=std::max(in,std::min(a,b));out=std::min(out,std::max(a,b));
+        }
+        kind=in<=out;for(int i=0;i<3;++i)hit[i]=kind?from[i]+(to[i]-from[i])*in:to[i];
+        if(actor)*actor=0;
+        return true;
+    }
     ++camera_queries;if(actor)*actor=0;
     const int a=camera_wall_axis;
     const double d=to[a]-from[a];
@@ -1627,6 +1649,73 @@ int main(int argc,char** argv) {
         assert(psx_mod_read_half(p+0x68)==0 && psx_mod_read_half(p+0x6a)==0);
         std::copy(memory.begin(),memory.end(),ram);++g_dirty_ram_code_gen;ttk::input=input;ttk::test_pad=0xffff;
         std::puts("PASS: D08T8 support mismatch, clearance refusal restoration, original pull-up and input/state/profile/code guards");
+    }
+    // D08AJ3: the host's shimmy on a model block: pace, start, stop, turn, the
+    // corner both ways, a refused corner's end, let go between faces, Vanilla.
+    {
+        const auto memory=std::vector<uint8_t>(ram,ram+sizeof ram);const auto input=ttk::input;
+        const uint32_t mats=0x801e4000,model=0x801e6000;
+        auto s32=[](uint32_t a){return double(int32_t(psx_mod_read_word(a)));};
+        psx_mod_write_word(p+0x3c,mats);psx_mod_write_word(p+0x40,model);
+        for(int i=0;i<24;++i)psx_mod_write_byte(model+0x24+i,uint8_t(i));
+        psx_mod_write_word(0x800d21fc,10);
+        auto hang=[&](double x) {
+            ttk::input={};ttk::input.active=true;ttk::input.device=ttk::Device::Keyboard;
+            psx_mod_write_word(p,0);psx_mod_write_word(p+0x224,0);psx_mod_write_byte(p+0x3b8,0);
+            psx_mod_write_byte(p+0x22c,6);psx_mod_write_byte(p+0x22d,6);psx_mod_write_half(p+0x60,149);psx_mod_write_half(p+0x74,149);
+            psx_mod_write_word(p+0x17c,0);psx_mod_write_half(p+0x180,0xffff);psx_mod_write_word(p+0x1c8,uint32_t(shim_top));
+            psx_mod_write_word(p+4,uint32_t(int32_t(x)));psx_mod_write_word(p+8,uint32_t(shim_top+456));psx_mod_write_word(p+12,uint32_t(-107));
+            psx_mod_write_half(p+0x1c,0);psx_mod_write_half(p+0x24,0);
+        };
+        // One update: the hook's start, the original's hang code (none), our step.
+        auto update=[&](double lean) {
+            ++ttk::input.sequence;ttk::input.move_x=float(lean);ttk::input.held[ttk::move_left]=lean<0;ttk::input.held[ttk::move_right]=lean>0;
+            call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);call(0x80055e80,p,0,0x8005a4b0,0x801fff00);
+        };
+        shim_world=true;hang(-600);update(0);
+        assert(ttk::shimmy_owns_sides() && s32(p+4)==-600 && s32(p+12)==-107 && s32(p+8)==shim_top+456);
+        double last=s32(p+4);update(1);update(1);assert(s32(p+4)>last);   // within 0.1 s
+        for(int i=0;i<4;++i)update(1);
+        for(int i=0;i<10;++i) {last=s32(p+4);update(1);assert(std::abs(s32(p+4)-last-20)<=1 && s32(p+12)==-107);}   // 600 a second
+        for(int i=0;i<4;++i)update(0);
+        last=s32(p+4);update(0);assert(s32(p+4)==last && psx_mod_read_half(p+0x60)==149);   // still within 0.13 s
+        ttk::input.held[ttk::walk]=true;for(int i=0;i<8;++i)update(-1);
+        last=s32(p+4);update(-1);assert(std::abs(last-s32(p+4)-25)<=1);ttk::input.held[ttk::walk]=false;   // Shift: 750
+        update(1);update(1);update(1);last=s32(p+4);update(1);update(1);assert(s32(p+4)>last);   // turned round
+        // Round the outside corner at x=300 with the key held: on the face x=300, looking at it.
+        bool between=false;double step=0,x=s32(p+4),z=s32(p+12);
+        for(int i=0;i<90;++i) {
+            update(1);between|=ttk::shimmy_between_faces();
+            step=std::max(step,std::hypot(s32(p+4)-x,s32(p+12)-z));x=s32(p+4);z=s32(p+12);
+            assert(x>=300 || z<=-106);   // never in the block
+        }
+        assert(between && !ttk::shimmy_between_faces() && std::abs(x-407)<=1 && z>300 && psx_mod_read_half(p+0x1c)==3072 && step<45);
+        // Back, let go in the corner: he goes on to a face and hangs square there.
+        while(!ttk::shimmy_between_faces())update(-1);
+        for(int i=0;i<4;++i)update(-1);
+        assert(ttk::shimmy_between_faces());
+        for(int i=0;i<40;++i)update(0);
+        assert(!ttk::shimmy_between_faces() && (psx_mod_read_half(p+0x1c)==3072 || psx_mod_read_half(p+0x1c)==0));
+        // A block too thin to go round: he stops with both hands on it, and holds still there.
+        shim_box[3]=200;hang(-600);for(int i=0;i<90;++i)update(1);
+        assert(std::abs(s32(p+4)-200)<=5 && s32(p+12)==-107 && psx_mod_read_half(p+0x1c)==0);
+        last=s32(p+4);for(int i=0;i<30;++i) {update(1);assert(s32(p+4)==last);}
+        shim_box[3]=2000;
+        // S and held fire stop him; Vanilla and other clips are not touched.
+        hang(-600);ttk::input.held[ttk::move_back]=true;for(int i=0;i<5;++i)update(1);assert(s32(p+4)==-600);
+        hang(-600);ttk::modern=false;for(int i=0;i<5;++i)update(1);assert(s32(p+4)==-600 && !ttk::shimmy_owns_sides());ttk::modern=true;
+        hang(-600);psx_mod_write_half(p+0x60,152);for(int i=0;i<5;++i)update(1);assert(s32(p+4)==-600 && ttk::shimmy_owns_sides());   // no repeat of the old step
+        // A catch with D held: the original never sees it, and he goes once the clip is over.
+        hang(-600);psx_mod_write_half(p+0x60,148);update(1);assert(ttk::shimmy_owns_sides() && s32(p+4)==-600);
+        psx_mod_write_half(p+0x60,149);for(int i=0;i<4;++i)update(1);assert(s32(p+4)>-600);
+        // The stick's own push sets the pace.
+        for(auto [push,step]:{std::pair{.05f,250/30.},{.45f,425/30.},{.87f,20.},{1.f,25.}}) {
+            hang(-800);ttk::input.push=push;for(int i=0;i<8;++i)update(1);
+            last=s32(p+4);update(1);update(1);update(1);assert(std::abs((s32(p+4)-last)/3-step)<.7);
+        }
+
+        shim_world=false;std::copy(memory.begin(),memory.end(),ram);++g_dirty_ram_code_gen;ttk::input=input;
+        std::printf("PASS: D08AJ3 shimmy pace, start, stop, turn, corner and thin end on a model block (%u ledge tests); Vanilla and other clips untouched\n",shim_asks);
     }
     // D08U top-of-ladder mount: the slot-12 sewer ladder (type 308, a 378 x 6142
     // panel at x -4136, yaw 1024, top 507 below the walkway). E's request at the
@@ -10535,6 +10624,71 @@ int main(int argc,char** argv) {
         ttk::input.move_x=-1;ttk::input.move_y=0;stroke(4,123,-0x444,0);assert(vx()==-0x444);
         ttk::input.move_x=0;ttk::input.move_y=1;stroke(5,128,0,0x149f,-300);assert(vz()==0x149f && (int16_t)psx_mod_read_half(angles+2)==-300);
         unsetenv("DNTTK_SWIMMING");stroke(4,125,0,0x1333);assert(vz()==9520);
+        {
+            // D09E: a surface stroke swims exactly the asked way, stick or keys.
+            const auto before=ttk::input;
+            const unsigned slot=psx_mod_read_byte(p+0x233)&3u;
+            const uint32_t tables[]={0x800d1ce8,0x800d14f8,0x800d1a68,0x800d1b80};
+            uint32_t old_ptr[4],old_word[4];
+            for(int i=0;i<4;++i) {
+                old_ptr[i]=psx_mod_read_word(tables[i]+4*slot);
+                psx_mod_write_word(tables[i]+4*slot,0x800d1440+4*(i+1));old_word[i]=psx_mod_read_word(0x800d1440+4*(i+1));
+            }
+            auto pads=[&](int on) {for(int i=0;i<4;++i)psx_mod_write_word(0x800d1440+4*(i+1),i==on?1:0);};
+            auto entry=[&](uint32_t caller=0x8004b5bc) {
+                CPUState cpu{};cpu.gpr[4]=p;cpu.gpr[29]=0x801fff00;cpu.gpr[31]=caller;hooks().at(0x800455bc)(&cpu,0x800455bc);
+            };
+            auto leave=[&]{CPUState cpu{};cpu.gpr[4]=p;cpu.gpr[29]=0x801fff00;hooks().at(0x80055e80)(&cpu,0x80055e80);};
+            const double view=metric("\"yaw\":");
+            const int face=(int)std::lround(view*4096/ttk::tau)&4095;
+            static constexpr unsigned clips[]={125,126,123,124};static constexpr double axes[]={0,180,-90,90};
+            for(int degrees=-180;degrees<180;degrees+=15) {
+                const double a=degrees*ttk::tau/360;
+                ttk::input.move_x=(float)std::sin(a);ttk::input.move_y=(float)std::cos(a);++ttk::input.sequence;
+                const int s=(int)ttk::swim_stroke(ttk::input.move_x,ttk::input.move_y,ttk::SwimStroke::None)-1;
+                pads(s);psx_mod_write_byte(p+0x22c,4);psx_mod_write_half(p+0x60,125);psx_mod_write_word(p+0x224,0);
+                psx_mod_write_half(p+0x1c,face);psx_mod_write_half(p+0x2b4,640);
+                entry();
+                assert(psx_mod_read_half(p+0x60)==clips[s] && psx_mod_read_half(p+0x2b4)==0); // clip swapped, no idle between
+                const double path=psx_mod_read_half(p+0x1c)*ttk::tau/4096+axes[s]*ttk::tau/360;
+                assert(std::fabs(std::remainder(path-view-a,ttk::tau))<0.003);
+                assert(psx_mod_read_half(p+0x24)==psx_mod_read_half(p+0x1c)); // the climb-out reads this one
+                leave();assert(psx_mod_read_half(p+0x1c)==face && psx_mod_read_half(p+0x24)==face); // the view's heading is back
+            }
+            ttk::input.move_x=1;ttk::input.move_y=0;++ttk::input.sequence;
+            auto still=[&]{psx_mod_write_half(p+0x60,125);psx_mod_write_half(p+0x1c,face);entry();
+                const bool same=psx_mod_read_half(p+0x1c)==face && psx_mod_read_half(p+0x60)==125;leave();return same;};
+            pads(3);assert(!still());
+            pads(-1);psx_mod_write_half(p+0x60,122);entry();assert(psx_mod_read_half(p+0x60)==122 && psx_mod_read_half(p+0x1c)==face); // not sampled yet
+            pads(3);ttk::modern=false;assert(still());ttk::modern=true;               // Vanilla
+            psx_mod_write_half(p+0x60,124);psx_mod_write_half(p+0x1c,face);entry(0x80040000);assert(psx_mod_read_half(p+0x1c)==face); // foreign caller
+            // A climb-out from the forward stroke, stick to the right: he keeps
+            // the heading of the ledge until its clip ends.
+            pads(0);psx_mod_write_half(p+0x60,125);psx_mod_write_half(p+0x1c,face);entry();
+            const unsigned ledge=psx_mod_read_half(p+0x1c);
+            assert(std::abs(((int)(ledge-face-1024+2048)&4095)-2048)<=1);
+            psx_mod_write_half(p+0x60,142);psx_mod_write_byte(p+0x22c,8);leave();
+            assert(psx_mod_read_half(p+0x1c)==ledge);
+            call(0x8003ade4,c,p,0x80025ee8);assert(psx_mod_read_half(p+0x1c)==ledge);
+            psx_mod_write_half(p+0x60,125);psx_mod_write_byte(p+0x22c,4);
+            // D09E3: underwater the handler travels the asked way, whatever way the
+            // drawn body faces; the body's own heading is back at the next step.
+            psx_mod_write_byte(p+0x22c,5);psx_mod_write_half(p+0x60,128);
+            for(int degrees=-180;degrees<180;degrees+=45) {
+                const double a=degrees*ttk::tau/360;
+                ttk::input.move_x=(float)std::sin(a);ttk::input.move_y=(float)std::cos(a);++ttk::input.sequence;
+                psx_mod_write_half(p+0x1c,777);psx_mod_write_half(p+0x24,777);entry();
+                assert(std::fabs(std::remainder(psx_mod_read_half(p+0x1c)*ttk::tau/4096-view-a,ttk::tau))<0.003);
+                leave();assert(psx_mod_read_half(p+0x1c)==777 && psx_mod_read_half(p+0x24)==777);
+            }
+            ttk::modern=false;entry();assert(psx_mod_read_half(p+0x1c)==777);leave();ttk::modern=true;
+            psx_mod_write_half(p+0x60,125);psx_mod_write_byte(p+0x22c,4);
+            ttk::input.move_x=ttk::input.move_y=0;++ttk::input.sequence;ttk::running=true;
+            stroke(4,125,0,0x1333);assert(vz()==0);                                     // let go: stop, no stray stroke
+            for(int i=0;i<4;++i){psx_mod_write_word(0x800d1440+4*(i+1),old_word[i]);psx_mod_write_word(tables[i]+4*slot,old_ptr[i]);}
+            ttk::input=before;ttk::input.sequence+=100;
+            std::puts("PASS: D09E surface swimming: heading at 24 angles, clip change without idle, release, Vanilla, foreign caller; D09E3 underwater travel apart from the drawn body");
+        }
         // D08AF: bracket the native integrator and pre-collision sweep.
         // Simulate its output; the blend may change only horizontal root.
         auto plunge=[&](int vy,bool release=false,uint32_t caller=0x8004b5bc,

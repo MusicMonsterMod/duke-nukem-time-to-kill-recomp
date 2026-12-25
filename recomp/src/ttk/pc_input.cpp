@@ -1,4 +1,5 @@
 #include "pc_input.h"
+#include "control_math.h"
 #include "menu_latency.h"
 #include "modern_controls.h"
 #include "host_osd.h"
@@ -194,7 +195,7 @@ static unsigned controller_trigger_blocked;
 static int16_t controller_axes[6];
 static bool controller_connected;
 static std::atomic<unsigned> controller_connections{0};
-static float controller_x, controller_y;
+static float controller_x, controller_y, controller_push;
 static bool action_down(int action);
 // D09D: STICK RUN (DNTTK_CONTROLLER_RUN). always (default): the left stick
 // past run_at runs, a gentler push walks, and the WALK / RUN button switches
@@ -1409,7 +1410,7 @@ static void controller_frame() {
     const PadLook before=pad_look_n ? pad_look[(pad_look_n-1)%64] : PadLook{};
     if(before.rate_x || before.rate_y) pad_look[pad_look_n++%64]={now,turned_x,turned_y,0,0};
     if(focused && captured) {dx+=float(turned_x-before.x);dy+=float(turned_y-before.y);}   // drawn already, so counted even as a menu opens
-    std::fill(controller_held,controller_held+action_count,false);controller_x=controller_y=0;
+    std::fill(controller_held,controller_held+action_count,false);controller_x=controller_y=controller_push=0;
     controller_blocked&=controller_buttons;
     controller_trigger_blocked&=(controller_axes[4]>8192?1u:0u)|(controller_axes[5]>8192?2u:0u);
     const uint32_t buttons=controller_buttons&~controller_blocked;
@@ -1420,12 +1421,30 @@ static void controller_frame() {
     auto edge=[&](int b){return (pressed&(1u<<b))!=0;};
     const double dz=controller_setting("DNTTK_CONTROLLER_DEADZONE",15,5,50)/100;
     controller_stick(controller_axes[0],controller_axes[1],controller_x,controller_y,dz);
+    controller_push=std::min(1.f,std::hypot(controller_x,controller_y));
     // D09D: STICK RUN picks the walk or the run, each at its full pace as on
     // the keyboard. HOLD keeps the pace that grows with the push.
     if(const float length=std::hypot(controller_x,controller_y);length>0 && pad_run_mode()!=PadRun::Hold) {controller_x/=length;controller_y/=length;}
     controller_y=-controller_y;
-    controller_held[move_left]=controller_x<0;controller_held[move_right]=controller_x>0;
-    controller_held[move_forward]=controller_y>0;controller_held[move_back]=controller_y<0;
+    // D09E: the held directions are the nearest of eight, with 5 degrees of
+    // hold at each edge; controller_x/y keep the exact angle.
+    static int lean_x=0,lean_y=0;
+    const float lean_length=std::hypot(controller_x,controller_y);
+    auto lean=[&](float v,int& held) {
+        const float share=lean_length>0?v/lean_length:0;
+        held=share>(held>0?.30f:.38f)?1:share<(held<0?-.30f:-.38f)?-1:0;
+    };
+    lean(controller_x,lean_x);lean(controller_y,lean_y);
+    // D08AJ3: along a ledge the stick has four ways, so a thumb a little low
+    // does not let go. It stays sideways until well past the diagonal.
+    static bool along=false;
+    if(shimmy_owns_sides() && lean_length>0) {
+        along=std::abs(controller_x)>std::abs(controller_y)*(along?.7f:1.f);
+        (along?lean_y:lean_x)=0;
+        if(along && !lean_x)lean_x=controller_x>0?1:-1;
+    } else along=false;
+    controller_held[move_left]=lean_x<0;controller_held[move_right]=lean_x>0;
+    controller_held[move_forward]=lean_y>0;controller_held[move_back]=lean_y<0;
     // D19AG: every bound pad button (pad_binds) holds its action as a key
     // does (action_down), and its press does what the key's press does. The
     // triggers count past a quarter of their travel.
@@ -1966,6 +1985,7 @@ void input_frame() {
         frame.move_y=std::clamp(keyboard_y+controller_y,-1.f,1.f);
         float magnitude = std::hypot(frame.move_x, frame.move_y);
         if (magnitude > 1) { frame.move_x /= magnitude; frame.move_y /= magnitude; }
+        frame.push = controller_push;
         frame.arrow_y = float(keys[SDL_SCANCODE_UP]) - float(keys[SDL_SCANCODE_DOWN]);
         frame.look_x = dx; frame.look_y = dy;
         frame.device = device;
@@ -2558,6 +2578,10 @@ uint16_t input_pad() {
             !pole_view_from_front(action_down(move_left) || action_down(move_right));
         if(action_down(move_left) && !action_down(move_right)) value &= pole?~32:~128;
         if(action_down(move_right) && !action_down(move_left)) value &= pole?~128:~32;
+        // D08AJ3: in a ledge hang the host moves him sideways; between two faces
+        // of a corner there is nothing to climb onto yet.
+        if(shimmy_owns_sides()) value |= 32|128;
+        if(shimmy_between_faces()) value |= 16;
         // D08J5: Ctrl lets go of a pole or chain, as under a ceiling; so does S
         // resting at its end with nothing to step onto (original Square).
         if(pole_sidestep_ready() && (crouch_down() || (descending && pole_let_go_ready()))) {
@@ -2600,14 +2624,19 @@ uint16_t input_pad() {
     if(captured && ceiling_hang_ready()) {
         value |= 16|32|64|128;
         if(ceiling_hang_drop()) value &= ~pads[jump];
-        else if(ceiling_hang_advance()) value &= ~16;
+        else if(ceiling_hang_advance() && !shimmy_overhead_owns()) value &= ~16;
     }
     if(captured && ceiling_armed_drop()) value &= ~pads[jump];
     // D08V: an unowned fall keeps the original fall buttons the tank fallback
     // used to give (Up/Down and the strafe pads, never D-pad turns).
     // D22B: a dodge roll or slope slide gets none; it ends in idle and the
     // lease resumes.
-    if(traversal_camera && !traversal_input_ready() && !committed_camera_ready()) {
+    // D09E: a climb-out begun swimming asks only for Forward, whatever way
+    // the stick or the keys point from the view: he walks on along it, where Back or a
+    // strafe started a step of the original's own off the ledge.
+    const bool swim_climb=(frame.move_x || frame.move_y) && swim_dir_climb_ready();
+    if(swim_climb) value &= ~16;
+    else if(traversal_camera && !traversal_input_ready() && !committed_camera_ready()) {
         uint16_t strafe_left=0,strafe_right=0;
         swim_strafe_pads(strafe_left,strafe_right);
         if(action_down(move_forward) && !action_down(move_back)) value &= ~16;
@@ -2615,17 +2644,27 @@ uint16_t input_pad() {
         if(action_down(move_left) && !action_down(move_right)) value &= ~strafe_left;
         if(action_down(move_right) && !action_down(move_left)) value &= ~strafe_right;
     }
-    // Free swim: W/S → D-pad Up/Down for 8005201c; A/D → the layout's strafe
-    // buttons (L2/R2 by default). D-pad Left/Right would turn (anims 71/70).
-    // Space suppressed (host soft ascend). Forward magnitude word is written
-    // from swim.inc.
-    if(captured && swim_input_ready()) {
+    // Free swim: forward / back are D-pad Up/Down for 8005201c, sideways the
+    // layout's strafe buttons (L2/R2 by default). D-pad Left/Right would turn
+    // (anims 71/70). Space suppressed (host soft ascend). Forward magnitude
+    // word is written from swim.inc.
+    // D09E: one stroke at a time (swim_stroke); the exact angle is the body
+    // heading's (swim_dir_begin). A stick's four held actions answer to any
+    // lean, so a thumb a few degrees off straight ahead used to press a strafe
+    // button as well, and W+D went by the original's own offset, not at 45.
+    static SwimStroke swim_pad_stroke=SwimStroke::None;
+    const bool swim_pads=captured && swim_input_ready();
+    if(!swim_pads) swim_pad_stroke=SwimStroke::None;
+    else {
         uint16_t strafe_left=0,strafe_right=0;
         swim_strafe_pads(strafe_left,strafe_right);
-        if(action_down(move_forward) && !action_down(move_back)) value &= ~16;
-        if(action_down(move_back) && !action_down(move_forward)) value &= ~64;
-        if(action_down(move_left) && !action_down(move_right)) value &= ~strafe_left;
-        if(action_down(move_right) && !action_down(move_left)) value &= ~strafe_right;
+        // The original climbs out only from the forward stroke: E takes it, so he
+        // climbs out wherever he is steered.
+        swim_pad_stroke=(action_down(interact) || swim_climb) && (frame.move_x || frame.move_y)?SwimStroke::Forward:swim_stroke(frame.move_x,frame.move_y,swim_pad_stroke);
+        if(swim_pad_stroke==SwimStroke::Forward) value &= ~16;
+        else if(swim_pad_stroke==SwimStroke::Back) value &= ~64;
+        else if(swim_pad_stroke==SwimStroke::Left) value &= ~strafe_left;
+        else if(swim_pad_stroke==SwimStroke::Right) value &= ~strafe_right;
     }
     // D08Q jetpack flight (original mode 10): the body faces the camera, so
     // original Up/Down thrust and the layout's strafe pads are camera-relative;

@@ -249,8 +249,11 @@ GRAB_REACHES = ('long', 'original')
 # mantle: calm goes up and over in one smooth pull, quick twice as fast; flow takes off before the wall and
 # never stops; nopause climbs as the original and hands control back at once.
 MANTLES = ('calm', 'quick', 'flow', 'nopause', 'original')
+# shimmy (D08AJ, schema 99): fluid goes hand over hand along ledges and under bars.
+SHIMMIES = ('fluid', 'original')
 MOTION_MODES = {'jetpack_fall': JETPACK_FALLS, 'air_push': AIR_PUSHES, 'standing_jump': STANDING_JUMPS,
-                'high_ledges': HIGH_LEDGES_MODES, 'grab': GRABS, 'grab_reach': GRAB_REACHES, 'mantle': MANTLES}
+                'high_ledges': HIGH_LEDGES_MODES, 'grab': GRABS, 'grab_reach': GRAB_REACHES, 'mantle': MANTLES,
+                'shimmy': SHIMMIES}
 # D19Z14 (Modernized only, schema 94): PLAY STYLE. modern (default) and classic
 # set every row below; custom is the player's own mix, kept in
 # play_style_custom while another style is on. game_menu.cpp's style_rows is
@@ -260,11 +263,11 @@ PLAY_STYLE_MODES = ('modern', 'classic', 'custom')
 PLAY_STYLES = {
     'modern': {'scheme': 'modern', 'jump': 'manual', 'standing_jump': 'original', 'air_push': 'strong',
                'high_ledges': 'auto', 'jump_walls': 'slide', 'wall_backflip': 'modern', 'grab': 'hold',
-               'grab_reach': 'long', 'mantle': 'calm', 'ladder_climbing': 'modern', 'jetpack': 'eduke32',
+               'grab_reach': 'long', 'mantle': 'calm', 'shimmy': 'fluid', 'ladder_climbing': 'modern', 'jetpack': 'eduke32',
                'jetpack_fall': 'steer', 'swimming': 'modern', 'breath_restore': 'instant', 'crouch': 'modern'},
     'classic': {'scheme': 'legacy', 'jump': 'assisted', 'standing_jump': 'original', 'air_push': 'original',
                 'high_ledges': 'original', 'jump_walls': 'original', 'wall_backflip': 'original', 'grab': 'hold',
-                'grab_reach': 'original', 'mantle': 'original', 'ladder_climbing': 'classic', 'jetpack': 'classic',
+                'grab_reach': 'original', 'mantle': 'original', 'shimmy': 'original', 'ladder_climbing': 'classic', 'jetpack': 'classic',
                 'jetpack_fall': 'drop', 'swimming': 'original', 'breath_restore': 'classic', 'crouch': 'original'},
 }
 STYLE_KEYS = tuple(PLAY_STYLES['modern'])
@@ -685,7 +688,7 @@ VANILLA_NOTICE = ('Modernized is now the default profile; your Vanilla settings 
 
 
 def defaults():
-    return {'version': 98, 'active': 'modernized',
+    return {'version': 99, 'active': 'modernized',
             'profiles': {mode: default_profile(mode) for mode in MODES}}
 
 
@@ -731,7 +734,7 @@ def load(path):
         notices.append('Unreadable profile settings; restored Modernized defaults.')
     else:
         version = data.get('version')
-        if type(version) is int and version > 98:
+        if type(version) is int and version > 99:
             raise ValueError(f'Profile settings version {version} is newer than this launcher; file left unchanged.')
         if type(version) is int and version == 0:
             mode = data.get('mode', 'modernized')
@@ -740,8 +743,8 @@ def load(path):
                 if renderer in RENDERERS:
                     result['profiles'][mode]['presentation']['renderer'] = renderer
             changed = True
-            notices.append('Migrated version 0 profile settings to version 98.')
-        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98):
+            notices.append('Migrated version 0 profile settings to version 99.')
+        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99):
             if data.get('active') == 'vanilla':
                 notices.append(VANILLA_NOTICE)
             profiles = data.get('profiles', {})
@@ -781,6 +784,10 @@ def load(path):
                             **{k: CONTROLLER_DEFAULTS[k] for k in old if profile['controls'].get(k) == old[k]}}}
                     if version < 98:   # D09C: VIBRATION starts at 100
                         profile = {**profile, 'controls': {**profile['controls'], 'vibration': CONTROLLER_DEFAULTS['vibration']}}
+                    if 94 <= version < 99:   # D08AJ: the new SHIMMY, but not for CLASSIC; also in a kept mix
+                        c = profile['controls']; mix = c.get('play_style_custom')
+                        profile = {**profile, 'controls': {'shimmy': 'original' if c.get('play_style') == 'classic' else 'fluid', **c,
+                                   **({'play_style_custom': {'shimmy': 'fluid', **mix}} if isinstance(mix, dict) and mix else {})}}
                     if version < 94:   # D19Z14, below
                         profile = {**profile, 'controls': {k: v for k, v in profile['controls'].items()
                                                            if k not in ('play_style', 'play_style_custom', *MOTION_MODES)}}
@@ -880,8 +887,8 @@ def load(path):
                 return result, notices
             changed = result != data
             if changed and result != {**data, 'active': 'modernized'}:
-                notices.append(f'Migrated version {version} profile settings to version 98; retained preferences and added control and presentation defaults.'
-                               if version < 98 else
+                notices.append(f'Migrated version {version} profile settings to version 99; retained preferences and added control and presentation defaults.'
+                               if version < 99 else
                                'Invalid or unsupported profile fields were reset; valid preferences were retained.')
         else:
             changed = True

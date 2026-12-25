@@ -58,6 +58,7 @@ struct InputFrame {
     bool first_person = false;
     bool held[action_count]{};
     float move_x = 0, move_y = 0, look_x = 0, look_y = 0;
+    float push = 0;   // D08AJ3: how far the left stick is pushed, 0..1, whatever STICK RUN makes of it
     // D08Q6: the fixed Up / Down arrows (up - down); jetpack flight treats
     // them as forward / back like W / S. D10D: Left / Right are turn keys.
     float arrow_y = 0;

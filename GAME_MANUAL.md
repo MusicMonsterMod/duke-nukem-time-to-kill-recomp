@@ -1141,6 +1141,9 @@ at the land speeds in shallow water, wading, on the surface and underwater.
 shallow and waist-deep water always run, the surface strokes are the original
 fixed speeds (fast forward, slower back, a slow sideways stroke) and
 underwater thrust is the original fixed speed, whatever Shift says.
+On the surface Duke swims exactly where the left stick or the movement keys point
+(W+D is a true 45 degrees), and **E** or its pad button climbs out at a ledge in that
+direction (D09E, D09E1). The view with the crosshair above his head keeps that gap in water.
 With `MODERN`, walking on the bottom uses normal land jumps, air control
 and landing, following the selected JUMPING style. `ORIGINAL` retains the
 older wade jumps and special ledge help. Deep-water diving, ascent and
@@ -1534,6 +1537,13 @@ ledge hang, **W** pulls up when the landing is clear; **Space** or **S** release
 Release Space and E before asking for a fresh grab. The apartment platform
 pull-up correction (D08T8) is accepted.
 
+**Moving along a ledge (Modernized, D08AJ).** In a ledge hang, **A** and **D** (or the left stick) move Duke hand over hand at a
+steady pace, and he stops or turns round as soon as you do. A light push of the stick is slow; **Shift** or a full stick is faster.
+He goes round corners, outside and inside, while you hold the direction. **W** pulls up and **S** or **Space** lets go at
+any moment, except that in the middle of a corner **W** waits until he is on the next wall. Held **left click** stops him and draws the
+sidearm. He stops at the end of the ledge. The same pace and hand over hand apply under climbable ceilings.
+**OPTIONS > GAMEPLAY > CUSTOMIZE STYLE > SHIMMY** switches between FLUID and ORIGINAL. Vanilla keeps the original steps.
+
 **Jumping in shallow water (Modernized, D08AC).** With SWIMMING MODERN,
 walking on the bottom uses the same movement, jumps and landings as dry
 ground. Third-person walking and running retain their complete land animation
@@ -1608,6 +1618,7 @@ A row that needs another one is gray, and its description says which. A style ne
 | GRAB (also AUTO) | HOLD KEY | HOLD KEY |
 | GRAB REACH | LONG | ORIGINAL |
 | MANTLE (also QUICK, FLOW, NO PAUSE) | CALM QUICK | ORIGINAL |
+| SHIMMY | FLUID | ORIGINAL |
 | LADDER CLIMBING | MODERN | CLASSIC |
 | JETPACK | EDUKE32 | CLASSIC |
 | JETPACK FALL | STEER | DROP |
@@ -1620,7 +1631,8 @@ the older rows. Rows you had changed stay as they were, and the style is CUSTOM.
 From the terminal: `run.py --play-style modern|classic|custom`,
 `--standing-jump original|quick`, `--air-push strong|original`,
 `--high-ledges auto|original`, `--grab hold|auto`, `--grab-reach long|original`,
-`--mantle calm|quick|flow|nopause|original`, `--jetpack-fall steer|drop`;
+`--mantle calm|quick|flow|nopause|original`, `--shimmy fluid|original`,
+`--jetpack-fall steer|drop`;
 `--settings` has them under **O**. Vanilla always plays the original motion.
 
 **Manual jump style (Modernized default since D08Z10, 2026-11-13; D08Z, accepted
@@ -2020,7 +2032,7 @@ turns to face the way you steer and goes hand over hand. At the end of the
 ceiling he stops and keeps hanging. Press **Ctrl** or **Space** to let go.
 Hold **left click** while hanging there (Modernized, D08J6D): Duke stops, keeps
 one hand on the bars, draws his sidearm and fires where the crosshair points.
-If he is moving hand over hand, he stops at the next grip first. The
+If he is moving hand over hand, he stops first. The
 sidearm swap, the short click (draw only) and SIDEARM RETURN work as on
 climbs. **WASD** holster by themselves and then move on; **Ctrl** or
 **Space** let go with the pistol still out, so Duke lands ready to shoot. In
@@ -2384,6 +2396,8 @@ Underwater air remains automatic; there is no scuba item and none will be added.
 you swim. On the surface and underwater Duke keeps swimming (W/A/S/D, Space,
 Ctrl) while he fires, and shots go to the crosshair like on land. The original
 game stopped Duke underwater whenever fire was held; Vanilla still does.
+Underwater Duke keeps facing the crosshair, with a small lean toward the side
+he swims to, whether he fires or not (D09E3).
 While he swims and fires underwater, Duke raises his arms and weapon toward
 the crosshair (D08O2A) while his body, head and legs keep the swim stroke.
 Number keys, **'** / **;** and the mouse wheel switch weapons in the water too,

@@ -521,6 +521,89 @@ LINEAR); STICK LOOK and STICK DEADZONE default to 200 and 15 (schema 97). In ALW
 always at its full pace; before, the pace also grew with the push. Measured in the game, tests pass
 ([note 693](../documentation/693-d09d-gamepad-feel.md)). User accepted.
 
+### D09E - Left stick: swimming on the water surface goes in all directions
+
+**Status: Done (user-accepted 2026-12-25). Dependencies: D09, D09D.**
+
+Report (UI slot 2, TIME TO KILL, level 0): moving on the surface of the water with the left stick
+feels wrong; Duke goes in all sorts of directions. A read-only copy of the save is in the ignored
+`recomp/analysis/d09e/slot2/`.
+
+To establish first (answered in the work log): whether W/A/S/D at the same spot is right, whether swimming
+under water is affected, first and third person, and whether it predates D09D (stick run and pace) or
+the fluid motion work (D08AH). Compare the stick's angle with Duke's actual path around the full
+circle, at gentle and full push, with the camera still and turning.
+
+Acceptance: on the surface Duke goes where the stick points relative to the camera, steadily, at any
+angle and push, as smoothly as on land; keyboard swimming, diving, climbing out and Vanilla
+unchanged; the user confirms on their pad.
+
+Work log, 2026-12-24: reproduced offscreen from a copy of the slot, the same in first and third person. The surface
+stroke had eight fixed directions, up to 50 degrees off the stick, and any sideways lean pressed a strafe button:
+a 3 degree sway threw Duke about 20 degrees off, and turning the stick round once left him a median 42 degrees off.
+Now he swims along the stick (within 3.2 degrees at 24 angles, walk and run) with one stroke at a time, no idle
+between strokes, a clean stop, and he climbs out with E wherever the stick points. The cause predates D09D (read,
+not run on an older build). Under water was right already. Keys and Vanilla measured unchanged; new native test
+groups pass ([note 695](../documentation/695-d09e-stick-surface-swimming.md)).
+
+User accepted the motion, 2026-12-24. Two follow-ups from the same playtest: D09E1 and D09E2.
+
+Closed out 2026-12-25. User accepted.
+
+### D09E1 - Exact directions for keys in water, wall climb and the stick audit
+
+**Status: Done (user-accepted 2026-12-25). Dependencies: D09E.**
+
+The user chose to correct the W+D diagonals on the water surface too, and asked whether wall climbing and the
+jetpacks share the stick fault. Acceptance: key diagonals swim at 45 degrees; a slight lean of the stick never acts
+as a full direction on climbs, hangs, falls or the CLASSIC jetpack; keys elsewhere and Vanilla unchanged.
+
+Work log, 2026-12-24: keys use the stick's exact surface heading (within 3 degrees; E climbs out in all six key
+directions tried). The audit confirmed the fault on walls (any lean climbed at 45 degrees), the CLASSIC jetpack (28 degrees off)
+and near-sideways on ladders; the MODERN jetpack's path was right. The held directions are now the nearest of eight
+with hysteresis, and a wall climb follows the exact angle at the same pace. The CLASSIC jetpack keeps the
+original's own 28 degree diagonal. Poles, chains, hangs and unowned falls use the same held directions but were not
+measured ([note 695](../documentation/695-d09e-stick-surface-swimming.md)).
+
+Closed out 2026-12-25. User accepted.
+
+### D09E2 - Crosshair above the head in water
+
+**Status: Done (user-accepted 2026-12-25). Dependencies: D09E, D10I.**
+
+Report: with the camera that puts the crosshair above Duke's head, the crosshair sat on his head in water.
+Acceptance: the same clearance on the surface and underwater as on land, eased between them; the other
+views, first person and Vanilla unchanged.
+
+Work log, 2026-12-24: D10I's look-point raise was switched off for swimming. It now has a share of its own on the
+surface and underwater. Measured: his highest joint is 41 and 36 lines below the crosshair (land 38) and the raise
+eases through dive, surfacing and climb-out. A low ceiling over water was not measured
+([note 695](../documentation/695-d09e-stick-surface-swimming.md)). The user's playtest confirmed that shots in water
+land on the crosshair.
+
+Closed out 2026-12-25. User accepted.
+
+### D09E3 - Body faces the crosshair while shooting underwater
+
+**Status: Done (user-accepted 2026-12-25). Dependencies: D09E, D08O2A.**
+
+Report: swimming sideways with A and D while shooting, Duke's whole body turns left or right although the
+camera does not, and the shots still land on the crosshair.
+Acceptance: while he shoots, his body faces the crosshair in every swim direction; he still travels the asked
+way at the same pace; swimming without shooting, the surface and Vanilla unchanged.
+
+Work log, 2026-12-25: under water the body heading was the travel direction, 90 degrees off the crosshair with A or D
+and 180 with S; only the shoulders aimed. The travel heading is now used only by the original's swim step. While he
+shoots the drawn body stays on the crosshair with a 12 degree lean into a sideways swim. Turns are eased, as on the
+surface ([note 695](../documentation/695-d09e-stick-surface-swimming.md)).
+
+Work log, 2026-12-25 (2): user accepted the shooting posture and asked for it at all times. All underwater swimming now keeps
+the body on the view with the same small lean toward the side he moves; paths and pace as before. The lean
+was not reaching the drawn model at first (the facing written before the model build, and the redraw between updates, undid
+it); fixed and measured on the skeleton.
+
+Closed out 2026-12-25. User accepted.
+
 ### D10 — Third-person camera polish
 
 **Done - user accepted 2026-09-29.** Distance

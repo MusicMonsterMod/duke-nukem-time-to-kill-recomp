@@ -587,25 +587,85 @@ static int32_t swim_pitch_step(int32_t current,int32_t target) {
 }
 static unsigned swim_pitch_eases;
 
-// Underwater (state 5): body yaw = camera-relative move direction (view yaw
-// when idle); body pitch eases toward swim_target_pitch. The original thrust
-// (Square, injected by input_pad) follows the target (swim_pace).
-static void swim_steer_underwater(const InputFrame& f) {
-    const bool moving=f.move_x || f.move_y;
-    double heading_rad=view_yaw();
-    if(moving) {
-        const auto dir=movement(view_yaw(),f.move_x,f.move_y);
-        heading_rad=std::atan2(dir.x,dir.z);
+// Underwater (state 5): Duke travels the camera-relative move direction. The
+// original thrust (Square, injected by input_pad) moves and probes along the
+// body yaw, so that heading (and pitch, +0x1e) is there only from the swim handler's entry to
+// the next update step (swim_under_begin / swim_under_restore, as on the
+// surface); otherwise both are the drawn body's.
+// D09E3: the body keeps to the view, as when strafing on land, and only leans 12
+// degrees into a sideways swim. It used to face where he swam: 90 degrees off the
+// view (and his own shots) with A or D, backward with S. It turns half the gap an
+// update, at most 22.5 degrees. Body pitch follows the view too, or Space / Ctrl
+// when he is not shooting; the thrust follows swim_target_pitch (swim_pace).
+static int swim_aim_tail=-1;                  // updates since fire was released (-1: no shot in progress)
+static bool swim_under_heading;               // +0x1c is the travel's, not the body's
+static uint16_t swim_under_body,swim_under_body_pitch;
+static double swim_under_offset;              // drawn body yaw from the view's, 4096 a turn
+static uint64_t swim_under_epoch,swim_under_frame;
+static constexpr double k_swim_strafe_lean=4096/30.0;
+static bool swim_shooting(const InputFrame& f) {
+    // From the press, so he is already facing it when the gun is out.
+    return (f.held[fire] && !f.held[holster]) || (swim_aim_tail>=0 && psx_mod_read_byte(player+0x3b8)==2);
+}
+static int swim_travel_yaw(const InputFrame& f) {
+    const auto dir=movement(view_yaw(),f.move_x,f.move_y);
+    return static_cast<int>(std::lround(std::atan2(dir.x,dir.z)*4096/tau))&4095;
+}
+static void swim_steer_underwater(const InputFrame& f,bool step) {
+    const bool moving=f.move_x || f.move_y,shooting=swim_shooting(f);
+    const int view=static_cast<int>(std::lround(view_yaw()*4096/tau))&4095;
+    auto wrap=[](double v){return std::remainder(v,4096.0);};
+    if(swim_under_epoch!=f.epoch || f.sequence<swim_under_frame || f.sequence-swim_under_frame>12)
+        swim_under_offset=wrap((int16_t)psx_mod_read_half(player+0x1c)-view);
+    swim_under_epoch=f.epoch;swim_under_frame=f.sequence;
+    const double goal=moving ? k_swim_strafe_lean*f.move_x/std::hypot((double)f.move_x,(double)f.move_y) : 0;
+    if(step) {
+        const double d=goal-swim_under_offset;   // both within half a turn of the view: never round his back
+        swim_under_offset=wrap(swim_under_offset+(std::fabs(d)<=8?d:std::clamp(d/2,-256.0,256.0)));
     }
-    const int heading=static_cast<int>(std::lround(heading_rad*4096/tau)) & 4095;
+    const int heading=(view+static_cast<int>(std::lround(swim_under_offset)))&4095;
     psx_mod_write_half(player+0x1c,heading);
     psx_mod_write_half(player+0x24,heading);
     psx_mod_write_half(player+0x2b4,0);
-    const int32_t target=swim_target_pitch(f);
+    const bool vertical=f.held[jump]!=f.held[crouch] && !shooting;
+    const int32_t target=vertical ? swim_target_pitch(f)
+        : (int32_t)std::lround(std::clamp(-pitch*4096/tau,(double)-k_swim_pitch_max,(double)k_swim_pitch_max));
     const int32_t body_pitch=swim_pitch_step((int16_t)psx_mod_read_half(player+0x1e),target);
     if(body_pitch!=target)++swim_pitch_eases;
     psx_mod_write_half(player+0x1e,(int16_t)body_pitch);
     psx_mod_write_half(player+0x26,(int16_t)body_pitch);
+}
+static int swim_body_lean() {
+    if(!swim_native_underwater() || !swim_lease_ready())return 0;
+    const auto& f=input_snapshot(Context::Gameplay);
+    if(swim_under_epoch!=f.epoch || f.sequence<swim_under_frame || f.sequence-swim_under_frame>12)return 0;
+    return static_cast<int>(std::lround(swim_under_offset));
+}
+static void swim_under_restore() {
+    if(!swim_under_heading)return;
+    swim_under_heading=false;
+    psx_mod_write_half(player+0x1c,swim_under_body);
+    psx_mod_write_half(player+0x24,swim_under_body);
+    psx_mod_write_half(player+0x1e,swim_under_body_pitch);
+    psx_mod_write_half(player+0x26,swim_under_body_pitch);
+}
+static void swim_under_begin(CPUState* cpu,uint32_t ra) {
+    swim_under_restore();
+    if(cpu->gpr[4]!=player || ra!=0x8004b5bc || !swim_lease_ready() || !swim_native_underwater())return;
+    const auto& f=input_snapshot(Context::Gameplay);
+    if(!f.move_x && !f.move_y && f.held[jump]==f.held[crouch])return;
+    swim_under_body=psx_mod_read_half(player+0x1c);
+    swim_under_body_pitch=psx_mod_read_half(player+0x1e);
+    const uint16_t heading=f.move_x || f.move_y ? (uint16_t)swim_travel_yaw(f) : swim_under_body;
+    // The probe ahead, and the thrust with SWIMMING original, go by the pitch too.
+    if(psx_mod_read_half(player+0x60)!=133) {
+        const uint16_t travel=(uint16_t)(int16_t)swim_target_pitch(f);
+        psx_mod_write_half(player+0x1e,travel);
+        psx_mod_write_half(player+0x26,travel);
+    }
+    psx_mod_write_half(player+0x1c,heading);
+    psx_mod_write_half(player+0x24,heading);
+    swim_under_heading=true;
 }
 
 // D08AA - surface and underwater strokes at the shared walk/run pace. The
@@ -626,6 +686,106 @@ static void swim_steer_underwater(const InputFrame& f) {
 static constexpr double k_swim_surface_forward=0x1333, k_swim_surface_back=0xaaa, k_swim_surface_strafe=0x444;
 static constexpr double k_swim_thrust=0x149f;
 static unsigned swim_paces;
+
+// D09E - any direction on the surface (stick or keys). The original's strokes move Duke along
+// one body axis, and a strafe button held with forward or back turns the
+// stroke by a fixed offset (+0x2b4): eight directions, up to 50 degrees off the
+// stick, W+D 24 off 45. Under Modern controls the surface stroke instead runs
+// with the body heading +0x1c set so that its axis points the asked way, from
+// the swim handler's entry (0x800455bc, ra 0x8004b5bc) to the next update step
+// (0x80055e80). The original's own obstacle probe (0x8007be9c), wall slide and
+// displacement all read that heading, so Duke is tested along the way he
+// goes. The heading then returns to the view, and the turn is drawn through
+// +0x2b4, the original's own body offset, eased (swim_dir_draw).
+// A change of stroke used to pass through the idle 122, one update without
+// motion, and restart the button's pressure ramp: the clip is changed at the
+// entry instead, from the buttons the game has sampled, and the ramp is kept.
+// Both SWIMMING options; the original pad controls and Vanilla keep the offsets.
+static unsigned swim_dir_updates,swim_dir_swaps;
+static bool swim_dir_heading;               // +0x1c is the stroke's, not the view's
+static uint16_t swim_dir_view=0;            // the heading to put back
+static bool swim_dir_climb=false;           // a climb-out begun along the stick
+static bool swim_dir_live=false;            // this update's stroke is steered here
+static int32_t swim_dir_target=0,swim_dir_offset=0;
+static double swim_dir_share=0;
+static uint64_t swim_dir_epoch=0,swim_dir_frame=0;
+static bool swim_dir_recent(const InputFrame& f) {
+    return swim_dir_epoch==f.epoch && f.sequence>=swim_dir_frame && f.sequence-swim_dir_frame<=12;
+}
+static bool swim_dir_sampled(uint32_t table) {
+    const uint32_t word=psx_mod_read_word(table+4*(psx_mod_read_byte(player+0x233)&3u));
+    return word>=k_pad_words && word<k_pad_words+4*k_pad_word_stride*4 && !(word&3) && (psx_mod_read_word(word)&1u);
+}
+static int32_t swim_yaw_delta(int32_t d) {return ((d+2048)&4095)-2048;}
+static bool swim_climb_out_anim(unsigned animation) {return animation>=134 && animation<=142;}
+// The climb-out moves along the body heading. Its clip counts as wading once
+// the ledge is under him, and turned to the view then, with the stick
+// pointing off it, he would go along the wall and drop back in.
+static bool swim_dir_climbing() {
+    if(swim_dir_climb && (swim_dir_epoch!=input_snapshot(Context::Gameplay).epoch ||
+                            !swim_climb_out_anim(psx_mod_read_half(player+0x60))))swim_dir_climb=false;
+    return swim_dir_climb;
+}
+bool swim_dir_climb_ready() {return swim_dir_climb && input_modernized() && identity() && swim_dir_climbing();}
+static void swim_dir_restore() {
+    swim_under_restore();
+    if(!swim_dir_heading)return;
+    swim_dir_heading=false;
+    // A climb-out or a dive that began in the handler keeps the way he swam.
+    const unsigned animation=psx_mod_read_half(player+0x60);
+    swim_dir_climb=swim_climb_out_anim(animation);
+    if(!swim_surface_anim(animation))return;
+    psx_mod_write_half(player+0x1c,swim_dir_view);
+    psx_mod_write_half(player+0x24,swim_dir_view);
+}
+static void swim_dir_begin(CPUState* cpu,uint32_t ra) {
+    swim_dir_restore();
+    swim_under_begin(cpu,ra);
+    swim_dir_live=false;
+    if(cpu->gpr[4]!=player || ra!=0x8004b5bc || !swim_input_ready() || !swim_native_surface())return;
+    const auto& f=input_snapshot(Context::Gameplay);
+    if(!f.move_x && !f.move_y)return;
+    const bool on[]={false,swim_dir_sampled(0x800d1ce8),swim_dir_sampled(0x800d14f8),
+                     swim_dir_sampled(0x800d1a68),swim_dir_sampled(0x800d1b80)};
+    static constexpr unsigned clips[]={122,125,126,123,124};
+    const unsigned animation=psx_mod_read_half(player+0x60);
+    int stroke=0;
+    for(int i=1;i<5;++i)if(animation==clips[i])stroke=i;
+    if(!on[stroke]) {
+        int next=0;
+        for(int i=1;i<5 && !next;++i)if(on[i])next=i;
+        if(!next)return;   // not sampled yet, or let go: the original decides
+        if(stroke && !(psx_mod_read_word(player+0x224)&0x241)) {
+            psx_mod_write_half(player+0x60,clips[next]);
+            psx_mod_write_half(player+0x68,0);
+            psx_mod_write_half(player+0x6a,0);
+            ++swim_dir_swaps;
+        }
+        stroke=next;
+    }
+    const auto dir=movement(view_yaw(),f.move_x,f.move_y);
+    const int32_t heading=(int32_t)std::lround((std::atan2(dir.x,dir.z)-swim_stroke_axis(SwimStroke(stroke)))*4096/tau)&4095;
+    if(!swim_dir_recent(f)) {swim_dir_offset=(int16_t)psx_mod_read_half(player+0x2b4);swim_dir_share=0;}
+    swim_dir_epoch=f.epoch;swim_dir_frame=f.sequence;
+    swim_dir_view=psx_mod_read_half(player+0x1c);
+    swim_dir_target=swim_yaw_delta(heading-swim_dir_view);
+    psx_mod_write_half(player+0x1c,(uint16_t)heading);
+    psx_mod_write_half(player+0x24,(uint16_t)heading);   // the climb-out (0x8007eaf0) takes a wall within 45 degrees of this one
+    psx_mod_write_half(player+0x2b4,0);
+    swim_dir_heading=swim_dir_live=true;
+    ++swim_dir_updates;
+}
+// Just before Duke is built: half the remaining turn each update, at most 22.5 degrees.
+static void swim_dir_draw(CPUState* cpu,uint32_t ra) {
+    swim_dir_restore();
+    if(!swim_dir_live || cpu->gpr[4]!=player || ra!=0x80042634)return;
+    swim_dir_live=false;
+    if(!swim_native_surface())return;
+    const int32_t d=swim_dir_target-swim_dir_offset;   // both within half a turn of the view: never round his back
+    swim_dir_offset+=std::abs(d)<=8?d:std::clamp<int32_t>(d/2,-256,256);
+    psx_mod_write_half(player+0x2b4,(uint16_t)(int16_t)swim_dir_offset);
+}
+
 static void swim_pace(CPUState* cpu) {
     if(cpu->gpr[5]!=player+0x1f4 || !swim_lease_ready() || !swimming_modern())return;
     const auto& f=input_snapshot(Context::Gameplay);
@@ -636,7 +796,14 @@ static void swim_pace(CPUState* cpu) {
     // is still turning toward it (swim_steer_underwater).
     if(swim_native_underwater() && animation>=128 && animation<=130)
         psx_mod_write_half(angles+2,(uint16_t)(int16_t)swim_target_pitch(f));
-    if(!f.move_x && !f.move_y)return;
+    if(!f.move_x && !f.move_y) {
+        // D09E: the stick or key is back at rest but the game has not sampled that
+        // yet: stop, rather than one stroke at the original speed along the view.
+        if(swim_native_surface() && swim_dir_recent(f)) {
+            psx_mod_write_word(velocity,0);psx_mod_write_word(velocity+8,0);
+        }
+        return;
+    }
     const double pace=modern_pace(input_running());
     if(swim_native_surface()) {
         // One local axis carries the stroke: Z forward / back, X sideways.
@@ -645,7 +812,12 @@ static void swim_pace(CPUState* cpu) {
         const uint32_t axis=velocity+(sideways?0:8);
         const double v=(int32_t)psx_mod_read_word(axis);
         if(base<=0 || !v || std::fabs(v)>base)return;
-        psx_mod_write_word(axis,(int32_t)std::lround(v/base*pace));
+        double share=v/base;
+        if(swim_dir_live) {
+            swim_dir_share=std::max(swim_dir_share,std::fabs(share));
+            share=std::copysign(swim_dir_share,share);
+        }
+        psx_mod_write_word(axis,(int32_t)std::lround(share*pace));
         ++swim_paces;
         return;
     }
@@ -798,8 +970,6 @@ static void swim_fire_hide(CPUState* cpu,uint32_t ra) {
 // animation start, the camera update or the next entry.
 static unsigned swim_aims, swim_aim_restores, swim_arm_aims;
 static bool swim_aim_set;
-// Updates since fire was released (-1: no shot in progress).
-static int swim_aim_tail=-1;
 static constexpr int k_swim_aim_tail=90;
 static void swim_aim_restore() {
     if(!swim_aim_set)return;
@@ -917,6 +1087,7 @@ static void swim_stranded_check(CPUState* cpu) {
 
 static void swim_update(CPUState* cpu,bool late) {
     const auto& f=input_snapshot(Context::Gameplay);
+    swim_dir_restore();   // D09E: a handler that began a climb-out skips the next step's restore
     if(!late)swim_stranded_check(cpu);
     // The assist runs at the ballistic hook (no swim lease in flight); drop it
     // here if the jump never became airborne or the frame is gone.
@@ -960,7 +1131,7 @@ static void swim_update(CPUState* cpu,bool late) {
 
     if(swim_native_underwater()) {
         if(!late)swim_end_dive(f);
-        swim_steer_underwater(f);
+        swim_steer_underwater(f,!late);
         return;
     }
     if(swim_native_surface()) {
@@ -970,6 +1141,7 @@ static void swim_update(CPUState* cpu,bool late) {
         swim_try_dive(cpu,f);
         return;
     }
+    if(swim_dir_climbing())return;   // D09E
     if(free_swimming()) {
         // Land-side water anims (70/80/81/175–177, mid depth) before the
         // original hands over to its swim states. Space ascends, Ctrl dips.

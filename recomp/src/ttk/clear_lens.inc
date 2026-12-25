@@ -208,14 +208,17 @@ static double camera_soft_lead(double raw,double down,double up) {
     return raw>0 ? down*(1-std::exp(-raw/down)) : -up*(1-std::exp(raw/up));
 }
 // D10I: the look point's height over the native one (camera_raise, pivot()).
-// The above view only: the classic and shoulder views, climbs and swimming keep theirs. A
+// The above view only: the classic and shoulder views and climbs keep theirs.
+// Swimming has its own share (D09E): upright on the surface his head is nearer
+// the native look point than on land, lying forward underwater it is lower. A
 // low ceiling limits it. Duke's head top is 94 above the native look point;
 // the gap from there up to the crosshair follows the lens distance (chosen at
 // 3196), so it keeps its size in the picture: a wall behind the camera must
 // not leave Duke below it.
 static double camera_raise_goal() {
     static const double raise=clear_lens_param("DNTTK_CAMERA_RAISE",200,0,400);
-    if(!camera_follow_modern() || input_snapshot(Context::Gameplay).shoulder || clear_lens_attached() || native_swim_pose_early()) return 0;
+    if(!camera_follow_modern() || input_snapshot(Context::Gameplay).shoulder || clear_lens_attached()) return 0;
+    if(native_swim_pose_early()) return raise*(psx_mod_read_byte(player+0x22c)==5 ? 0.7 : 1.25);
     return raise;
 }
 // base: the pivot without the raise. step: how far a ceiling pushed it down
@@ -368,7 +371,13 @@ static bool clear_lens_solve(CPUState* cpu,uint32_t sp) {
         if(cut) {clear_lens.side=clear_lens.ahead=clear_lens.drop=0;for(double& v:lead) v=0;} // a teleport
         auto rate=[&](int axis) {return std::max<int>(1,(int16_t)psx_mod_read_half(rates+2*axis));};
         auto follow=[](double v,int r) {v-=v/r;return std::abs(v)<1 ? 0 : v;};
-        clear_lens.side=follow(clear_lens.side+lead[0]*cy-lead[2]*sy,rate(0));
+        // D08AJ5: a pull-up's own rate is four times the hang's. The way he is
+        // ahead from a shimmy goes on easing at the hang's, or the lens lurched.
+        static int hang_rate;
+        const int lens_state=cpu->gpr[19]&0xff;
+        if(lens_state==6 || lens_state==7)hang_rate=rate(0);
+        else if((lens_state!=8 && lens_state!=9) || std::abs(clear_lens.side)<8)hang_rate=0;
+        clear_lens.side=follow(clear_lens.side+lead[0]*cy-lead[2]*sy,std::max(hang_rate,rate(0)));
         clear_lens.ahead=follow(clear_lens.ahead+lead[0]*sy+lead[2]*cy,rate(2));
         lead[1]+=roof_step;
         const unsigned state=cpu->gpr[19]&0xff;

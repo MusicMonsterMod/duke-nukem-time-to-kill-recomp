@@ -1,4 +1,5 @@
 // SDL integration of production input module; no guest/disc/card dependencies.
+#include "control_math.h"
 #include "pc_input.h"
 #include "game_menu.h"
 #include "live_env.h"
@@ -51,7 +52,7 @@ static bool alive=true,view_aim;
 static bool idle_release; // D53B
 static bool push_grab,push_contact,push_idle;
 static bool trav_camera, roll_camera;
-static bool ledge_hang;
+static bool ledge_hang,shimmy_sides,shimmy_corner,shimmy_bars;
 static bool grab_wanted,grab_hands;static bool ladder_top,ladder_on,ladder_exit,ladder_end,pole,pole_front,pole_end,ceiling,ceiling_adv,ceiling_let_go,ceiling_armed;static int ladder_hang;
 static unsigned ladder_requests;
 static bool ladder_leap,leap_on;static unsigned ladder_leaps;
@@ -145,6 +146,23 @@ int main() {
     SDL_setenv_unsafe("DNTTK_CONTROLLER_RUN","hold",1);cf=sample();CHECK(cf.move_x>0.4f && cf.move_x<0.7f);
     SDL_unsetenv_unsafe("DNTTK_CONTROLLER_RUN");
     SDL_SetJoystickVirtualAxis(joystick,1,-32768);cf=sample();CHECK(cf.move_x>0 && cf.move_y>0 && std::hypot(cf.move_x,cf.move_y)<=1.001f);
+    {   // D09E: the held directions are the nearest of eight; move_x / move_y keep the angle.
+        auto lean=[&](double deg) {
+            const double r=deg*ttk::tau/360;
+            SDL_SetJoystickVirtualAxis(joystick,0,(Sint16)std::lround(30000*std::sin(r)));
+            SDL_SetJoystickVirtualAxis(joystick,1,(Sint16)std::lround(-30000*std::cos(r)));
+            const auto f=sample();
+            return int(f.held[ttk::move_right])-int(f.held[ttk::move_left])+3*(int(f.held[ttk::move_forward])-int(f.held[ttk::move_back]));
+        };
+        lean(0);for(double d : {-15.,-3.,0.,3.,15.}) CHECK(lean(d)==3);
+        CHECK(sample().move_x>0.1f);                            // 15 degrees still steers
+        CHECK(lean(30)==4 && lean(45)==4 && lean(60)==4 && lean(85)==1 && lean(95)==1 && lean(135)==-2);
+        CHECK(lean(180)==-3 && lean(-135)==-4 && lean(-90)==-1 && lean(-45)==2);
+        lean(0);CHECK(lean(20)==3);lean(45);CHECK(lean(20)==4);   // the edge holds
+        SDL_SetJoystickVirtualAxis(joystick,0,0);SDL_SetJoystickVirtualAxis(joystick,1,0);
+        cf=sample();for(int i : {ttk::move_left,ttk::move_right,ttk::move_forward,ttk::move_back}) CHECK(!cf.held[i]);
+        std::puts("PASS: D09E a stick holds the nearest of eight directions, with hysteresis, and lets go at rest");
+    }
     SDL_SetJoystickVirtualAxis(joystick,2,32767);sample();SDL_Delay(20);cf=sample();CHECK(cf.look_x>0 && cf.look_y==0);
     SDL_SetJoystickVirtualAxis(joystick,2,0);SDL_SetJoystickVirtualAxis(joystick,3,24000);
     // D09D: a rate acts from the input frame that reads it, so each change shows in the frame after.
@@ -503,6 +521,21 @@ int main() {
         key(SDL_SCANCODE_C,true);key(SDL_SCANCODE_C,false);key(SDL_SCANCODE_LCTRL,true);CHECK(tick().held[ttk::crouch]);
         ttk::input_jetpack_started(false);CHECK(now.held[ttk::crouch]);
         key(SDL_SCANCODE_LCTRL,false);CHECK(!tick().held[ttk::crouch]);
+    }
+    {   // D09E: one surface stroke for each stick angle, held through a sway.
+        using S=ttk::SwimStroke;
+        auto at=[](double deg,S held) {const double a=deg*ttk::tau/360;return ttk::swim_stroke(std::sin(a),std::cos(a),held);};
+        CHECK(ttk::swim_stroke(0,0,S::Forward)==S::None);
+        CHECK(at(0,S::None)==S::Forward && at(60,S::None)==S::Forward && at(-60,S::None)==S::Forward);
+        CHECK(at(90,S::None)==S::Right && at(-90,S::None)==S::Left && at(75,S::None)==S::Right && at(-105,S::None)==S::Left);
+        CHECK(at(180,S::None)==S::Back && at(-120,S::None)==S::Back && at(120,S::None)==S::Back);
+        CHECK(at(72,S::Forward)==S::Forward && at(63,S::Right)==S::Right && at(78,S::Forward)==S::Right && at(57,S::Right)==S::Forward);
+        CHECK(at(-179,S::Back)==S::Back && at(179,S::Back)==S::Back);
+        for(int d=-180;d<=180;++d) {   // the axis is never more than its sector from the stick
+            const S s=at(d,S::None);
+            CHECK(std::fabs(std::remainder(d*ttk::tau/360-ttk::swim_stroke_axis(s),ttk::tau))<=ttk::tau*3/16+1e-9);
+        }
+        std::puts("PASS: D09E one surface stroke per stick angle, with hysteresis");
     }
     for(bool* state : {&d21_swimming,&d21_underwater,&traversal,&trav_camera}) {
         key(SDL_SCANCODE_C,true);key(SDL_SCANCODE_C,false);CHECK(tick().held[ttk::crouch]);
@@ -1182,6 +1215,17 @@ int main() {
     key(SDL_SCANCODE_A,false);key(SDL_SCANCODE_D,true);tick();CHECK((ttk::input_pad()&(32|128))==32);
     pole=false;tick();CHECK((ttk::input_pad()&(32|128))==128);
     key(SDL_SCANCODE_D,false);tick();
+    // D08AJ3: the host moves him along a ledge, so the original gets no Left or
+    // Right (its own steps would start); W still climbs, but not between two faces.
+    shimmy_sides=true;key(SDL_SCANCODE_D,true);tick();CHECK((ttk::input_pad()&(32|128))==(32|128));
+    key(SDL_SCANCODE_W,true);tick();CHECK((ttk::input_pad()&(16|32|128))==(32|128));
+    shimmy_corner=true;tick();CHECK((ttk::input_pad()&(16|32|128))==(16|32|128));
+    shimmy_corner=false;shimmy_sides=false;tick();CHECK((ttk::input_pad()&(16|32|128))==128);
+    key(SDL_SCANCODE_W,false);key(SDL_SCANCODE_D,false);tick();
+    // Under the bars it gets no Up while the host carries him.
+    ceiling=ceiling_adv=true;tick();CHECK((ttk::input_pad()&16)==0);
+    shimmy_bars=true;tick();CHECK((ttk::input_pad()&16)==16);
+    shimmy_bars=ceiling=ceiling_adv=false;tick();
     // D08J3: seen from Duke's front (free camera) the swap is undone; the side
     // is only re-read while A/D are up.
     pole=true;pole_front=true;tick();(void)ttk::input_pad();key(SDL_SCANCODE_A,true);tick();CHECK((ttk::input_pad()&(32|128))==32);
@@ -1487,7 +1531,7 @@ long level_current() {return -1;} } // D61 (level_select.cpp)
 namespace ttk { bool directional_takeoff_ready(){return preparing;} bool edge_jump_queued(){return edge_queued;}
 bool short_fall_input_ready() { return shortfall && flight; } bool fire_draw_ready() { return ready && holstered; } bool airborne_input_ready() { return flight; } bool interaction_alive() { return alive; } bool interaction_restore_ready() { return ready && holstered; } bool interaction_swim_restore_ready() { return false; } bool swim_fire_cross_masked() { return false; } bool climb_fire_hold_ready() { return climb_hold; } bool climb_stow_ready() { return climb_stow; } bool mantle_fire_cross_masked() { return mantle_masked; } bool switch_fire_masked() { return false; } bool hang_weapon_ready() { return hang_armed; } bool hang_drop_armed_ready(bool drop) { return drop && hang_armed && !holstered; } bool hang_pullup_input_ready(bool pull) { return pull && hang_sidearm; } bool trav_hang_climbing() { return trav_hang; } bool door_use_ready() { return false; } void door_use_request() {} int door_use_state() { return 0; } void door_use_end() {} bool armed_pullup_fire_masked() { return pullup_masked; } bool view_aim_input_ready(){return view_aim;}
 bool sidearm_in_flight() { return sidearm_air; } bool sidearm_weapon_out() { return sidearm_air; } bool sidearm_mantle_ready() { return sidearm_ok && sidearm_state==0; } void sidearm_mantle_ask() { sidearm_state=1; ++sidearm_asks; } int sidearm_mantle_state() { return sidearm_state; } void sidearm_mantle_end() { if(sidearm_state!=1) sidearm_state=0; } void sidearm_mantle_cancel() { sidearm_state=0; } bool interaction_climb_started() { return traversal; } bool weapon_drawn() { return !holstered; } bool weapon_holstered() { return holstered; } bool player_identity_ready() { return true; }
-bool crouch_walk_input_ready() { return crouch_walk; } bool movement_ready() { return ready; } bool locomotion_input_ready() { return flight; } bool traversal_input_ready() { return traversal; } bool traversal_camera_ready() { return trav_camera; } bool committed_camera_ready() { return roll_camera; } bool swim_input_ready() { return d21_swimming; } bool wade_full_speed_ready() { return wade_full_speed; } bool swim_host_owns_jump() { return false; } void swim_strafe_pads(uint16_t& left,uint16_t& right) { left=0x100; right=0x200; } bool swim_thrust_input_ready() { return d21_underwater; } bool jetpack_input_ready() { return jet; } bool jetpack_classic_input_ready() { return jet && jet_classic; } bool interaction_holster_ready() { return (ready || flight) && !holstered && !switching; } bool interaction_ready() { return (ready || flight || traversal) && holstered && !switching; } bool security_view_input_ready() { return security_view; } bool push_grab_ready() { return push_grab; } bool push_contact_ready() { return push_contact; } bool push_idle_ready() { return push_idle; } uint16_t push_pad(float,float y) { return !push_grab?0:y>0?16:y<0?64:0; } const char* controls_debug_json() { return "{}"; } const char* lease_refusal_reason() { return refusal; }
+bool crouch_walk_input_ready() { return crouch_walk; } bool movement_ready() { return ready; } bool locomotion_input_ready() { return flight; } bool traversal_input_ready() { return traversal; } bool traversal_camera_ready() { return trav_camera; } bool committed_camera_ready() { return roll_camera; } bool swim_input_ready() { return d21_swimming; } bool wade_full_speed_ready() { return wade_full_speed; } bool swim_host_owns_jump() { return false; } bool swim_dir_climb_ready() { return false; } void swim_strafe_pads(uint16_t& left,uint16_t& right) { left=0x100; right=0x200; } bool swim_thrust_input_ready() { return d21_underwater; } bool jetpack_input_ready() { return jet; } bool jetpack_classic_input_ready() { return jet && jet_classic; } bool interaction_holster_ready() { return (ready || flight) && !holstered && !switching; } bool interaction_ready() { return (ready || flight || traversal) && holstered && !switching; } bool security_view_input_ready() { return security_view; } bool push_grab_ready() { return push_grab; } bool push_contact_ready() { return push_contact; } bool push_idle_ready() { return push_idle; } uint16_t push_pad(float,float y) { return !push_grab?0:y>0?16:y<0?64:0; } const char* controls_debug_json() { return "{}"; } const char* lease_refusal_reason() { return refusal; }
 bool idle_walk_release() { return idle_release; }
-bool ladder_top_available() { return ladder_top; } void ladder_top_request() { ++ladder_requests; } bool ladder_descent_ready() { return ladder_on && traversal; } int ladder_bottom_hang() { return traversal ? ladder_hang : 0; } bool ladder_end_below() { return traversal && ladder_end; } bool ladder_mount_finishing() { return false; } bool ladder_exit_ready() { return ladder_exit && traversal; } bool object_hang_release_ready() { return false; } bool ledge_hang_ready() { return ledge_hang && traversal; } bool pole_sidestep_ready() { return pole && traversal; } bool pole_view_from_front(bool held) { static bool front; if(!held) front=pole_front; return front; } bool pole_let_go_ready() { return pole_end && pole && traversal; } bool ceiling_hang_ready() { return ceiling && traversal; } bool ceiling_hang_advance() { return ceiling_adv && ceiling && traversal; } bool ceiling_hang_drop() { return ceiling_let_go && ceiling && traversal; } bool ceiling_armed_drop() { return ceiling_armed && !traversal; } bool ceiling_weapon_ready() { return ceiling_armed; }
+bool ladder_top_available() { return ladder_top; } void ladder_top_request() { ++ladder_requests; } bool ladder_descent_ready() { return ladder_on && traversal; } int ladder_bottom_hang() { return traversal ? ladder_hang : 0; } bool ladder_end_below() { return traversal && ladder_end; } bool ladder_mount_finishing() { return false; } bool ladder_exit_ready() { return ladder_exit && traversal; } bool object_hang_release_ready() { return false; } bool ledge_hang_ready() { return ledge_hang && traversal; } bool shimmy_owns_sides() { return shimmy_sides && traversal; } bool shimmy_between_faces() { return shimmy_corner && traversal; } bool shimmy_overhead_owns() { return shimmy_bars && traversal; } bool pole_sidestep_ready() { return pole && traversal; } bool pole_view_from_front(bool held) { static bool front; if(!held) front=pole_front; return front; } bool pole_let_go_ready() { return pole_end && pole && traversal; } bool ceiling_hang_ready() { return ceiling && traversal; } bool ceiling_hang_advance() { return ceiling_adv && ceiling && traversal; } bool ceiling_hang_drop() { return ceiling_let_go && ceiling && traversal; } bool ceiling_armed_drop() { return ceiling_armed && !traversal; } bool ceiling_weapon_ready() { return ceiling_armed; }
 bool air_grab_wanted() { return grab_wanted; } bool air_grab_hands_ready() { return grab_wanted && grab_hands; } bool ladder_leap_ready() { return ladder_leap; } bool ladder_leap_active() { return leap_on; } void ladder_leap_note() { ++ladder_leaps; } }

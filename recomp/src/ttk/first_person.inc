@@ -323,6 +323,7 @@ static constexpr double swim_eye_above_root=294;
 // Anchor above the root so native flight lean cannot move the eye sideways.
 static constexpr double jet_eye_above_root=294;
 static bool eye_was_root_anchored;
+static bool first_person_seen() {return fp_policy.effective;}
 static double eye_reference_offset;
 
 static bool eye_rel_valid, bob_last_valid;

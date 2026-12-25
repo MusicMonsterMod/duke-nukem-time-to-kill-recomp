@@ -89,7 +89,10 @@ static void wall_climb_dispatch(CPUState* cpu,uint32_t ra) {
     // D08J6A: held fire with a sidearm to draw stops the climb like zero input.
     const bool firing=f.held[fire] && !f.held[holster] && !f.held[interact] && climb_fire_hold_ready();
     const int horizontal=firing?0:(f.move_x>0)-(f.move_x<0),vertical=firing?0:(f.move_y>0)-(f.move_y<0);
-    const int direction=horizontal+3*vertical;
+    // D09E: the clip goes by the held directions, the step by the exact angle.
+    const int direction=firing?0:int(f.held[move_right])-int(f.held[move_left])+3*(int(f.held[move_forward])-int(f.held[move_back]));
+    const double reach=std::hypot(f.move_x,f.move_y);
+    const double share_x=horizontal?std::fabs(f.move_x)/reach:0,share_y=vertical?std::fabs(f.move_y)/reach:0;
     if(wall_epoch!=f.epoch || direction!=wall_last_direction) {
         // Native idle dispatch chooses the proper animation, without waiting
         // for the old directional stroke to finish. Zero input stops at once.
@@ -102,12 +105,11 @@ static void wall_climb_dispatch(CPUState* cpu,uint32_t ra) {
     // 350. The wall strokes keep their own tempo (no sped-up clip).
     // Developer: DNTTK_WALL_PACE overrides the multiplier (1 = the D35I pace).
     static const double wall_ladder_pace=[]{const char* t=std::getenv("DNTTK_WALL_PACE");const double v=t?std::atof(t):0;return v>0?v:2.0;}();
-    const double length=horizontal && vertical?std::sqrt(2.0):1.0;
-    const double base=std::min(32u,psx_mod_read_word(0x800d21fc))/length;
+    const double base=std::min(32u,psx_mod_read_word(0x800d21fc));
     // Up, down and sideways at ladder pace with the new climb and shimmy (D35I2).
     // Developer: DNTTK_WALL_SIDE_PACE overrides the sideways multiplier.
     static const double wall_side_pace=[]{const char* t=std::getenv("DNTTK_WALL_SIDE_PACE");const double v=t?std::atof(t):0;return v>0?v:2.0;}();
-    const double step=wall_ladder_pace*base,side_step=wall_side_pace*base;
+    const double step=wall_ladder_pace*base*share_y,side_step=wall_side_pace*base*share_x;
     const double yaw=(psx_mod_read_half(player+0x1c)&4095)*tau/4096;
     if(wall_climb_w>0)pose.rest_hands(yaw);
     const int dx=int(std::lround(std::cos(yaw)*horizontal*side_step));
@@ -131,12 +133,12 @@ static void wall_climb_dispatch(CPUState* cpu,uint32_t ra) {
     // still reaches as far as the original near a top or a side boundary.
     const auto half=[](int v){return v/2;};
     bool moved_v=false,moved_h=false;
-    if(vertical)moved_v=axis(vertical>0?0:1,0,dy,0) || (half(dy) && axis(vertical>0?0:1,0,half(dy),0));
-    if(horizontal) {
+    if(dy)moved_v=axis(vertical>0?0:1,0,dy,0) || (half(dy) && axis(vertical>0?0:1,0,half(dy),0));
+    if(dx || dz) {
         if(axis(horizontal>0?3:2,dx,0,dz)) {moved_h=true;wall_climb_side_phase+=horizontal*std::hypot(double(dx),double(dz));}
         else if((half(dx) || half(dz)) && axis(horizontal>0?3:2,half(dx),0,half(dz))) {moved_h=true;wall_climb_side_phase+=horizontal*std::hypot(double(half(dx)),double(half(dz)));}
     }
-    if(moved_v)wall_climb_last_axis=1;
+    if(moved_v && (!moved_h || share_y>=share_x-1e-3))wall_climb_last_axis=1;
     else if(moved_h)wall_climb_last_axis=2;
     // The original dispatcher still owns strokes, sounds, top/bottom exits
     // and release. Its animation-root motion must not add a second step.

@@ -661,6 +661,8 @@ std::vector<Screen> make_screens() {
          {{"LONG","long","\"long\""},{"ORIGINAL","original","\"original\""}},0},
         {"MANTLE",Section::Controls,"mantle","DNTTK_MANTLE",true,"CALM QUICK: ONE SMOOTH PULL. QUICK: TWICE AS FAST",
          {{"CALM QUICK","calm","\"calm\""},{"QUICK","quick","\"quick\""},{"FLOW","flow","\"flow\""},{"NO PAUSE","nopause","\"nopause\""},{"ORIGINAL","original","\"original\""}},0},
+        {"SHIMMY",Section::Controls,"shimmy","DNTTK_SHIMMY",true,"FLUID: FAST AND AROUND CORNERS",
+         {{"FLUID","fluid","\"fluid\""},{"ORIGINAL","original","\"original\""}},0},
         // D08J10, D35I3: ladder, wall, pole and chain grabs climb on at once
         // (ladder_grab.inc, climb_catch.inc).
         {"LADDER CLIMBING",Section::Controls,"ladder_climbing","DNTTK_LADDER_CLIMBING",true,"MODERN: GRAB ON AND CLIMB HAND OVER HAND AT ONCE",
@@ -2644,6 +2646,7 @@ const StyleRow style_rows[]={
     {"grab",{"hold","hold"}},
     {"grab_reach",{"long","original"}},
     {"mantle",{"calm","original"}},
+    {"shimmy",{"fluid","original"}},
     {"ladder_climbing",{"modern","classic"}},
     {"jetpack",{"eduke32","classic"}},
     {"jetpack_fall",{"steer","drop"}},
@@ -4003,7 +4006,7 @@ const char* needs(const Row& r) {
         if(legacy) return assisted ? "NEEDS CONTROL SCHEME MODERN AND JUMP MANUAL" : "NEEDS CONTROL SCHEME MODERN";
         if(assisted) return "NEEDS JUMP MANUAL";
     }
-    if(k=="mantle" && legacy) return "NEEDS CONTROL SCHEME MODERN";
+    if((k=="mantle" || k=="shimmy") && legacy) return "NEEDS CONTROL SCHEME MODERN";
     if(k=="jetpack_fall") {
         const bool classic=is("jetpack","classic");
         if(legacy) return classic ? "NEEDS CONTROL SCHEME MODERN AND JETPACK EDUKE32" : "NEEDS CONTROL SCHEME MODERN";

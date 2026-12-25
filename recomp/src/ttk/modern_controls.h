@@ -118,6 +118,7 @@ bool mid_wade_input_ready();
 bool swim_host_owns_jump();
 /* Active-layout strafe pad masks (8005201c strafe words, default L2/R2). */
 void swim_strafe_pads(uint16_t& left,uint16_t& right);
+bool swim_dir_climb_ready();   // D09E: climbing out of water along the stick
 /* Original underwater state (player+0x22c == 5): WASD / Space / Ctrl inject
    Square thrust along the host-steered body yaw/pitch; no D-pad (that is pitch). */
 bool swim_thrust_input_ready();
@@ -146,6 +147,10 @@ bool object_hang_release_ready();
 /* D08J4: hanging under a climbable ceiling (mode 7, not a crate). The pad
    carries only the host's Up (advance) or Square (Ctrl lets go). */
 bool ceiling_hang_ready();
+// D08AJ3 (shimmy.inc): the host moves Duke along the ledge or the bars.
+bool shimmy_owns_sides();
+bool shimmy_overhead_owns();
+bool shimmy_between_faces();
 bool ceiling_hang_advance();
 bool ceiling_hang_drop();
 bool ceiling_armed_drop();

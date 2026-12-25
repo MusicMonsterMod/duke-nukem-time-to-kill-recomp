@@ -27,6 +27,26 @@ struct LookAccumulator {
 };
 inline double wrap_yaw(double yaw) {return std::remainder(yaw,tau);}
 inline double clamp_pitch(double pitch) {return std::clamp(pitch,-tau/6,tau/6);}
+// D09E: the surface stroke for a stick direction. The original has four, each
+// along one body axis; the body heading carries the rest of the angle, so the
+// stroke only decides the clip. Forward and back take the wide sectors, as
+// their clips suit a turned body; the held stroke keeps 7.5 degrees more on
+// each side, so a thumb on a line does not flicker.
+enum class SwimStroke {None,Forward,Back,Left,Right};
+inline double swim_stroke_axis(SwimStroke s) {
+    return s==SwimStroke::Back?tau/2:s==SwimStroke::Left?-tau/4:s==SwimStroke::Right?tau/4:0;
+}
+inline SwimStroke swim_stroke(double right,double forward,SwimStroke held) {
+    if(!right && !forward)return SwimStroke::None;
+    const double angle=std::atan2(right,forward);
+    auto inside=[&](SwimStroke s,double extra) {
+        const double half=(s==SwimStroke::Left || s==SwimStroke::Right)?tau/16:tau*3/16;
+        return std::fabs(std::remainder(angle-swim_stroke_axis(s),tau))<=half+extra;
+    };
+    if(held!=SwimStroke::None && inside(held,tau/48))return held;
+    for(auto s:{SwimStroke::Forward,SwimStroke::Back,SwimStroke::Left})if(inside(s,0))return s;
+    return SwimStroke::Right;
+}
 // D08Z air steering step: move the horizontal velocity at most accel toward
 // the requested direction at the flight's speed cap. The path stays inside
 // the cap, so steering never gains speed, and a turn finishes in finite time.

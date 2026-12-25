@@ -34,7 +34,7 @@ static void ceiling_hang_update() {
     ++ceiling_updates;
     const auto& f=input_snapshot(Context::Gameplay);
     if(f.held[crouch]) {ceiling_drop=true;++ceiling_drops;return;}
-    if(!f.move_x && !f.move_y)return;
+    if((!f.move_x && !f.move_y) || shimmy_overhead_owns())return;   // D08AJ5: the host carries him (shimmy.inc)
     // D08J6D: held fire stops the travel at the next hang for the sidearm draw.
     if(f.held[fire] && !f.held[holster] && !f.held[interact] && climb_fire_hold_ready())return;
     const auto dir=movement(view_yaw(),f.move_x,f.move_y);

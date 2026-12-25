@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Duke shimmy lab</title>
+<meta name="claude:search" content="A playable ledge shimmy lab for Duke Nukem: Time to Kill. Hang from a wall in 3D and move left and right with keys, a gamepad or touch buttons, compare the original motion with three new styles, tune pace, reach, sway and timing with sliders, watch the speed chart and copy the settings. Red, black and yellow page; an animation tuning sandbox.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161213);--ink:light-dark(#171112,#f6eeee);--soft:light-dark(#f3eded,#241c1d);--rule:light-dark(#d8caca,#463638);--mute:light-dark(#5f5052,#bfaeb0);--red:#b20f1c;--hot:light-dark(#b20f1c,#ff6b70);--yel:#ffd21f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,48px)}h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:12px}h3{font-size:22px;margin-bottom:6px}
+p{margin:0 0 14px;max-width:68ch}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px)}.in{max-width:1240px;margin:auto}.soft{background:var(--soft)}
+.hero{background:var(--red);color:#fff;padding-top:22px}.hero p{margin:8px 0 16px;font-size:17px}
+.stage{background:#120d0e;color:#f6eeee;border-radius:6px;overflow:hidden}
+.view{position:relative;height:clamp(320px,56vw,600px);touch-action:none;background:#2b2024}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.hud{position:absolute;left:12px;right:12px;top:10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-weight:600;font-size:15px;text-shadow:0 1px 2px #000,0 0 6px #000;pointer-events:none}
+.touch{position:absolute;inset:auto 10px 10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.touch div{display:flex;gap:6px;align-items:end}
+.touch button{pointer-events:auto;min-width:56px;min-height:56px;background:#000a;color:#fff;border:1px solid #fff6;touch-action:none;user-select:none;-webkit-user-select:none;padding:4px 8px}
+.touch button.on{background:var(--yel);color:#171112}
+#chart{display:block;width:100%;height:96px;border-top:1px solid #453638}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;padding:12px 14px;border-top:1px solid #453638}
+fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;font-weight:600;margin-bottom:5px}.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:600 15px/1.15 Saira,sans-serif;min-height:44px;padding:6px 13px;border:1px solid #6b5558;background:#2a2021;color:#f6eeee;border-radius:4px;cursor:pointer}
+button:hover{background:#3b2d2f}button[aria-pressed=true]{background:var(--yel);color:#171112;border-color:var(--yel)}
+:focus-visible{outline:3px solid #2f8bff;outline-offset:2px}
+.keys{font-size:15px;margin:12px 0 0;max-width:none}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 22px}
+.stats div{border-top:4px solid var(--rule);padding:10px 0}.stats b{display:block;font:800 32px/1.05 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums}.stats span{font-size:14px;display:block}.stats em{font-style:normal;font-weight:600;font-size:14px;color:var(--mute)}
+.stats .no{border-color:var(--hot)}.stats .no em{color:var(--hot)}.stats .yes{border-color:var(--ink)}.stats .yes em{color:var(--ink)}
+.sl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 36px;margin:18px 0}
+.sl label{display:grid;grid-template-columns:minmax(0,1fr) auto;font-weight:600;font-size:15px}.sl output{font-variant-numeric:tabular-nums}.sl span{grid-column:1/-1;font-weight:400;font-size:14px;color:var(--mute);line-height:1.35}
+input[type=range]{grid-column:1/-1;width:100%;height:36px;accent-color:var(--red);margin:0}
+.q{display:grid;grid-template-columns:1fr 1fr;gap:20px 40px}.q legend{font-size:17px}.q button,.act button{background:var(--bg);color:var(--ink);border-color:var(--rule)}.q button[aria-pressed=true],.act button[aria-pressed=true]{background:var(--yel);color:#171112;border-color:var(--yel)}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 12px}.act .go{background:var(--red);color:#fff;border-color:var(--red)}
+textarea{width:100%;min-height:150px;font:14px/1.45 ui-monospace,monospace;padding:12px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px 48px}ul{margin:0;padding-left:20px}li{margin-bottom:8px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.sl{grid-template-columns:1fr 1fr}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.sl,.q{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:1fr 1fr}.view{height:440px}}
+</style></head><body>
+<section class="hero band"><div class="in">
+<h1>Shimmy lab</h1>
+<p>Hang on the ledge and move. Switch between the original motion and three new ones on the same controls, tune the one you like, then copy your settings back to me.</p>
+<div class="stage">
+<div class="view" id="view"><div class="hud"><span id="now"></span><span id="pad"></span></div>
+<div class="touch"><div><button data-k="l">Left</button><button data-k="r">Right</button><button data-k="f">Fast</button></div><div><button data-k="d">Drop</button><button data-k="u">Up</button></div></div></div>
+<canvas id="chart" role="img" aria-label="Speed over the last four seconds"></canvas>
+<div class="bar">
+<fieldset><legend>Motion</legend><div class="seg" id="style"></div></fieldset>
+<fieldset><legend>Compare</legend><div class="seg"><button id="ghost" aria-pressed="false">Original as ghost</button></div></fieldset>
+<fieldset><legend>Camera</legend><div class="seg"><button id="fp" aria-pressed="false">First person</button><button id="cam0">Recenter</button></div></fieldset>
+<fieldset><legend>Time</legend><div class="seg" id="time"></div></fieldset>
+<fieldset><legend>Go to</legend><div class="seg" id="place"></div></fieldset>
+</div></div>
+<p class="keys">A and D or the arrows move, Shift is faster, W or E pulls up, S or Space drops (he jumps back up), R resets. A gamepad's left stick works too: press a button on it first. Drag the picture to look around.</p>
+</div></section>
+<section class="band"><div class="in">
+<h2>What the motion does right now</h2>
+<p>Measured from the simulation above as you play. The limits are the ones proposed for the finished job.</p>
+<div class="stats" id="stats"></div></div></section>
+<section class="band soft"><div class="in">
+<h2>Tune it</h2>
+<div class="seg act" id="presets"></div>
+<div class="sl" id="sliders"></div>
+<p>The sliders drive Hand over hand and Momentum. Retimed uses the pace and timing ones only. The original ignores them all.</p>
+</div></section>
+<section class="band"><div class="in">
+<h2>Four choices I need from you</h2>
+<div class="q" id="qs"></div>
+<div class="act"><button class="go" id="copy">Copy settings</button><button id="apply">Use pasted settings</button><button id="reset">Back to defaults</button></div>
+<p id="said" role="status"></p>
+<label for="box">Settings as text (paste here to load them)</label><textarea id="box" spellcheck="false"></textarea>
+</div></section>
+<section class="band soft"><div class="in two"><div>
+<h2>The four motions</h2><ul>
+<li><b>Original.</b> One step is six keys, 0.91 seconds. It carries him 239 units left but only 190 right, and slides backward over its last third. A press, a release or a turn waits for the step to end.</li>
+<li><b>Retimed.</b> The original's reaches at a steady pace, stopping at once. Cheapest to build, but the hands slide along the ledge.</li>
+<li><b>Hand over hand.</b> New. The holding hand stays put on the ledge while the body passes under it. He can stop or turn in the middle of a reach. My recommendation.</li>
+<li><b>Momentum.</b> The same, with a bigger body swing, a lunge from a standstill and a pull-and-glide in each reach.</li></ul></div>
+<div><h2>What is real here</h2><ul>
+<li>The original's step length, timing and hand path come from the game's files. The live shimmy has not been measured in the running game yet, so its real start and stop delays could differ.</li>
+<li>Every slider default is my suggestion. The sway and head turn start from the wall climb style you chose.</li>
+<li>For scale: the wall climb already moves sideways at about 750 units a second.</li>
+<li>The figure and the wall are stand-ins, not the game's models. The pull-up is only a sketch of the flow mantle at its 0.42 second time.</li></ul></div></div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+// ---- simulation: pure functions, y up, units as in the game, fixed step ----
+const DT=1/120,TAU=Math.PI*2;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,sm=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+const V=(x,y,z)=>[x,y,z],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(a[0],a[1],a[2]),nrm=a=>mul(a,1/(len(a)||1)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],lerp3=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
+// The ledge: s runs to Duke's right. n points away from the wall.
+const SEG=[{s0:-3300,s1:-2100,p:[-3300,0],n:[0,1]},{s0:-1650,s1:1700,p:[-1650,0],n:[0,1]},{s0:1700,s1:2600,p:[1700,0],n:[-1,0]},{s0:2600,s1:3700,p:[1700,900],n:[0,1]}];
+const FLOOR=-1180,OFF=104,REST=-400,STANDY=561;
+const segAt=s=>{let b=SEG[0];for(const g of SEG)if(s>=g.s0)b=g;return b};
+const edge=s=>{const g=segAt(s),d=s-g.s0;return{p:[g.p[0]+g.n[1]*d,0,g.p[1]-g.n[0]*d],n:[g.n[0],0,g.n[1]]}};
+const CORNERS=[1700,2600];
+function frame(s,off=OFF){ // body place on the offset path, corners rounded over 220 units each way
+  for(const c of CORNERS){const R=220,u=(s-c+R)/(2*R);if(u>0&&u<1){
+    const a=edge(c-R),b=edge(c+R),k=edge(c),A=add(a.p,mul(a.n,off)),B=add(b.p,mul(b.n,off)),C=add(k.p,add(mul(a.n,off),mul(b.n,off)));
+    const p=add(add(mul(A,(1-u)*(1-u)),mul(C,2*u*(1-u))),mul(B,u*u)),t=sm(0,1,u),n=nrm(lerp3(a.n,b.n,t));return{p,n,r:[n[2],0,-n[0]]}}}
+  const e=edge(s);return{p:add(e.p,mul(e.n,off)),n:e.n,r:[e.n[2],0,-e.n[0]]}}
+const run=(s,corners)=>{const g=segAt(s);return corners&&g.s0>=-1650?[-1650,3700]:[g.s0,g.s1]};
+// The original's steps, read from the game files: 6 keys, 50 ticks each at 330 a second.
+// root: sideways travel per key. L/R: each hand's place from the pelvis (sideways, up).
+const KEY=50/330,ORG={'-1':{root:[-6,-55,-152,-96,57,13],L:[[-98,420],[-238,382],[-94,448],[1,440],[-63,423],[-91,417]],R:[[103,411],[151,403],[291,313],[171,349],[109,424],[84,423]],leg:[[-35,20],[60,190],[-35,130],[-195,-180],[-115,-3],[25,115]]},
+ '1':{root:[7,104,157,57,-64,-71],L:[[-84,417],[-165,401],[-311,294],[-192,350],[-110,423],[-37,427]],R:[[139,420],[211,400],[66,455],[0,446],[68,431],[137,412]],leg:[[-65,-55],[-185,-110],[15,70],[170,190],[20,90],[-130,-20]]}};
+const DEF={top:600,gentle:250,start:.12,stop:.10,rev:.15,reach:300,overlap:25,lift:35,sway:13,lag:.12,head:22,bob:12,fast:1.25};
+const start0=s=>({mode:'hang',t:0,mt:0,s,v:0,dir:1,h:[{s:s-100,u:1,hold:true,l:0},{s:s+100,u:1,hold:true,l:0}],next:-1,q:0,first:false,
+  roll:0,rollv:0,leg:0,legv:0,leg2:0,leg2v:0,head:0,raise:0,rv:0,ratio:0,ph:0,clip:0,ct:0,mv:0,lh:[[-97,424],[103,421]],dist:0,
+  m:{p:0,t:0,from:s,moved:0,full:0,sf:0,tf:0,avg:0,first:null,start:null,stop:null,rev:null,back:0,slip:0,rel:0,relv:0,wasrev:false,limit:false,run:0}});
+const spring=(o,k,vk,target,w,z)=>{const a=w*w*(target-o[k])-2*z*w*o[vk];o[vk]+=a*DT;o[k]+=o[vk]*DT};
+function goalSpeed(P,i){const m=Math.min(1,Math.abs(i.x));if(!m)return 0;return Math.sign(i.x)*mix(P.gentle,P.top,i.analog?clamp((m-.05)/.9,0,1):1)*(i.fast?P.fast:1)}
+function step(o,P,i,style){
+  const n=structuredClone(o),hand=style==='B'||style==='C';n.t+=DT;n.mt+=DT;
+  if(n.mode!=='hang'){other(n,P);if(n.mode!=='hang')return n}
+  const g=goalSpeed(P,i),lim=run(n.s,P.corners),lo=lim[0]+135,hi=lim[1]-135,s0=n.s;
+  if(i.up){n.mode='up';n.mt=0;n.v0=n.v;return n}
+  if(i.down){n.mode='fall';n.mt=0;n.v0=n.v;return n}
+  if(style==='O')original(n,g,lo,hi);
+  else{
+    const c=style==='C',quick=style==='A';let want=g;
+    const room=want>0?hi-n.s:want<0?n.s-lo:1e9;if(want)want=Math.sign(want)*Math.min(Math.abs(want),Math.max(0,room)*9);
+    const top=Math.max(Math.abs(g),Math.abs(n.v),1);let rate;
+    if(!g)rate=(n.m.relv||top)/Math.max(quick?Math.min(.06,P.stop):P.stop,DT);
+    else if(n.v*g<0||n.m.wasrev)rate=1.9*Math.abs(g)/Math.max(P.rev,DT);
+    else rate=.9*Math.abs(g)/Math.max(quick?Math.min(.06,P.start):P.start,DT)*(c?1.35:1);
+    if(room<200)rate=Math.max(rate,Math.abs(n.v)*12);
+    n.v+=clamp(want-n.v,-rate*DT,rate*DT);
+    let ds=n.v*DT;if(c)ds*=(1+.12*Math.sin(TAU*2*n.ph-1))/1.0073; // pull and glide; the average keeps the pace
+    n.s=clamp(n.s+ds,Math.min(lo,s0),Math.max(hi,s0));
+    if(quick)retimed(n,g)}
+  const ds=n.s-s0;n.dist+=Math.abs(ds);
+  if(g)n.dir=Math.sign(g);
+  n.ratio=clamp(Math.abs(n.v)/600,0,1.3);
+  if(hand)hands(n,P,g,Math.abs(ds),style==='C',lim);
+  // the body: weight moves over the holding hand, legs trail and swing on
+  const air=k=>n.h[k].hold?0:Math.sin(Math.PI*n.h[k].u),pw=style==='C'?1.4:1;
+  if(hand){
+    spring(n,'roll','rollv',((air(1)-air(0))*1.5+.22*Math.sign(n.v)*Math.min(1,n.ratio))*P.sway*pw*Math.min(1,.35+n.ratio)*Math.PI/180,17,.85);
+    const w=style==='C'?8.5:10,z=style==='C'?.3:.5,t=clamp(-n.v*P.lag/470,-.42,.42)*(style==='C'?1.5:1.15)-n.roll*.55;
+    spring(n,'leg','legv',t,w,z);spring(n,'leg2','leg2v',n.leg,15,.5);
+  }else{const L=ORG[n.dir].leg,k=n.ph*6,a=Math.floor(k)%6,b=(a+1)%6,f=k-Math.floor(k),w=n.mv;
+    spring(n,'leg','legv',w*mix(L[a][0]+L[a][1],L[b][0]+L[b][1],f)/2/480,22,.9);n.leg2=n.leg;spring(n,'roll','rollv',w*(style==='O'||style==='A'?-1:1)*Math.sin(TAU*n.ph)*.12*n.dir,18,.9)}
+  n.head+=(Math.sign(n.v)*Math.min(1,Math.abs(n.v)/200)*P.head*Math.PI/180-n.head)*Math.min(1,DT*9);
+  // height: hang low, rise only as far as the holding hands' reach asks
+  if(hand){const need=reachNeed(n,P),soon=Math.max(need,reachNeed({...n,s:n.s+n.v*.05},P)),b=P.bob*(Math.max(air(0),air(1))*2-1)*Math.min(1,n.ratio*1.5);
+    spring(n,'raise','rv',Math.max(soon,0)-b,32,1);if(n.raise<need-9){const e=Math.min(need-9-n.raise,1100*DT);n.raise+=e;n.rv=Math.max(n.rv,e/DT*.5)}}
+  else{n.raise*=.9;n.rv=0}
+  metrics(n,P,i,g,ds,style);return n}
+function original(n,g,lo,hi){ // input is read only when a step ends
+  if(!n.clip){n.v=0;if(!g||(g>0?hi-n.s<20:n.s-lo<20)){n.mv=Math.max(0,n.mv-DT*8);handKeys(n,0);return}n.clip=Math.sign(g);n.ct=0;n.dir=n.clip}
+  const k=Math.min(5,Math.floor(n.ct/KEY)),d=ORG[n.clip].root[k]*DT/KEY,p=n.s;n.s=clamp(n.s+d,Math.min(lo,p),Math.max(hi,p));n.v=(n.s-p)/DT;n.ct+=DT;n.ph=Math.min(.9999,n.ct/(6*KEY));n.mv=Math.min(1,n.mv+DT*12);handKeys(n,1);
+  if(n.ct>=6*KEY-1e-9){n.clip=0;n.ph=0}}
+function retimed(n,g){const go=Math.abs(n.v)>1;n.mv=clamp(n.mv+(go?DT*10:-DT*8),0,1);if(go){const d=Math.sign(n.v);if(d!==n.dir)n.ph=0;n.dir=d;n.ph=(n.ph+Math.abs(n.v)*DT/214)%1}handKeys(n,.9)}
+function handKeys(n){const O=ORG[n.dir],k=n.ph*6,a=Math.floor(k)%6,b=(a+1)%6,f=k-Math.floor(k),rest=[[-97,424],[103,421]];
+  [O.L,O.R].forEach((K,h)=>{for(let c=0;c<2;c++){const t=mix(rest[h][c],mix(K[a][c],K[b][c],f),n.mv);n.lh[h][c]+=(t-n.lh[h][c])*Math.min(1,DT*30)}});
+  n.h.forEach((h,k)=>{h.s=n.s+n.lh[k][0];h.l=0;h.hold=true})}
+const ez=u=>{u=clamp(u,0,1);return .5*(u*u*u*(u*(u*6-15)+10))+.5*(1-Math.cos(Math.PI*u))/2};
+function hands(n,P,g,ds,c,lim){
+  const v=Math.abs(n.v),d=.375+.5*P.overlap/100,S=Math.min(P.reach,235/(1-d))*mix(.62,1,clamp(v/Math.max(P.top,1),0,1)),dir=Math.sign(n.v)||n.dir,lead=dir>0?1:0,W=100+(g?10*Math.min(1,n.ratio):0);
+  n.ph=(n.ph+ds/(S||1)/2)%1;
+  const up=[0,1].filter(k=>!n.h[k].hold),begin=k=>{const h=n.h[k];h.hold=false;h.u=0;h.a=h.s;h.far=0;n.next=1-k;n.q=.5};
+  if(g&&Math.abs(n.s-(n.was??n.s+1))>1e-6){
+    if(n.go!==Math.sign(g)){n.go=Math.sign(g);n.first=v<P.top*.5;
+      if(up.length){n.next=1-up[0];n.q=Math.min(n.q,.5*(1-n.h[up[0]].u))}else{n.next=g>0?1:0;n.q=0}}
+    n.q-=ds/S;
+    // a holding arm at its limit goes first
+    for(const k of [0,1])if(n.h[k].hold&&!up.length&&Math.abs(n.h[k].s-(n.s+(k?100:-100)))>165){n.next=k;n.q=0}
+    if(n.q<=0&&n.h[n.next].hold&&(up.length===0||n.h[1-n.next].u>=.999||d>.5&&n.h[1-n.next].u>=.5/d-.02))begin(n.next)
+  }else if(!g){n.go=0;
+    if(!up.length&&v<120){const e=[0,1].map(k=>Math.abs(n.h[k].s-(n.s+(k?100:-100)))),k=e[1]>e[0]?1:0;if(e[k]>14)begin(k)}}
+  n.was=n.s;
+  for(const k of [0,1]){const h=n.h[k];if(h.hold)continue;
+    const r=g?clamp(v/(d*S),1/.40,1/.08):1/.18,T=1/r,rem=(1-h.u)*T;
+    let land=g?dir*clamp((S-v*T)/2,0,125):0;if(c&&g&&n.first&&k===lead)land=dir*Math.min(135,Math.abs(land)*1.35);
+    const glide=g?n.v*rem:n.v*Math.min(rem,P.stop*.5);
+    let t=n.s+glide+(k?W:-W)+land;t=clamp(t,lim[0]+28,lim[1]-28);
+    for(const q of CORNERS)if(Math.abs(t-q)<30)t=q+(t>=q?30:-30);
+    const u=Math.min(1,h.u+r*DT),A=ez(h.u),B=ez(u),f=A<1?(B-A)/(1-A):1;
+    h.s+=clamp((t-h.s)*clamp(f,0,1),-3600*DT,3600*DT);h.u=u;h.far=Math.max(h.far||0,Math.abs(h.s-h.a));
+    h.l=Math.sin(Math.PI*u)**1.2*clamp((h.far||0)/90,0,1);
+    if(u>=1){h.hold=true;h.l=0;n.first=false}}}
+const ARM=[132,126],REACH=254;
+function torso(n,style){ // pelvis and shoulders, wall frame of the body
+  const b=frame(n.s),up=[0,1,0],y=REST+n.raise+(style==='O'||style==='A'?-22:0),pel=add(b.p,V(0,y,0)),f=mul(b.n,-1);
+  const c=Math.cos(n.roll),s=Math.sin(n.roll),r1=add(mul(b.r,c),mul(up,s)),u1=add(mul(up,c),mul(b.r,-s)),yaw=n.head*.35,r2=nrm(add(mul(r1,Math.cos(yaw)),mul(f,-Math.sin(yaw)))),f2=cross(u1,r2);
+  return{b,pel,r:r1,u:u1,r2,f:f2[0]*f[0]+f2[2]*f[2]<0?mul(f2,-1):f2,sh:[-1,1].map(k=>add(add(pel,mul(u1,178)),add(mul(r2,98*k),mul(f,14))))}}
+const wrist=(n,k,P)=>{const h=n.h[k],e=edge(h.s);return add(add(e.p,mul(e.n,6+h.l*(P.lift*.75+8))),V(0,8+h.l*P.lift,0))};
+function reachNeed(n,P){const q={...n,raise:0},t=torso(q,'B');let need=-30;
+  for(const k of [0,1]){const w=wrist(n,k,P),d=sub(w,t.sh[k]),a=Math.hypot(d[0],d[2]),m=Math.sqrt(Math.max(400,248*248-a*a)),h=n.h[k],q=h.hold?1:sm(.25,.92,Math.abs(2*h.u-1));need=Math.max(need,mix(-30,d[1]-m,q))}
+  return clamp(need,-30,240)}
+function other(n,P){const t=n.mt;n.m.run=0;
+  n.v*=.94;n.head*=.94;n.roll*=.92;spring(n,'leg','legv',0,9,.4);n.leg2=n.leg;
+  if(n.mode==='up'&&t>=.42){n.mode='stand';n.mt=0}else if(n.mode==='stand'&&t>=.75){n.mode='back';n.mt=0}else if(n.mode==='fall'&&t>=.62){n.mode='jump';n.mt=0}
+  else if((n.mode==='back'&&t>=.5)||(n.mode==='jump'&&t>=.32)){const m=n.m,s=n.s;Object.assign(n,start0(s),{t:n.t});m.p=0;n.m=m}}
+function metrics(n,P,i,g,ds,style){const m=n.m,s=Math.sign(g);
+  if(s!==m.p){if(s){m.wasrev=m.p!==0&&m.p===-s||m.p===0&&n.v*s<-1;m.t=n.t;m.from=n.s;if(!m.wasrev)m.first=null;m.full=0;m.back=0;m.slip=0;m.limit=false}
+    else{m.rel=n.t;m.relv=Math.abs(n.v-0)||1;m.pend=true}m.p=s}
+  if(s){m.relv=0;const T=n.t-m.t+DT,d=(n.s-m.from)*s;if(m.first===null&&d>5)m.first=T;
+    if(!m.full&&n.v*s>=.9*Math.abs(g)){m.full=1;m.sf=n.s;m.tf=n.t;if(m.wasrev)m.rev=T;else m.start=T;m.wasrev=false}
+    if(ds*s<-1e-6&&(!m.wasrev||style==='O')&&(m.first!==null))m.back+=-ds*s;
+    const L=run(n.s,P.corners);if(n.s<L[0]+330||n.s>L[1]-330)m.limit=true;
+    if(!m.limit){if(style==='O'){if(T>1.8)m.avg=d/T}else if(m.full&&n.t-m.tf>.7)m.avg=(n.s-m.sf)*s/(n.t-m.tf)}m.goal=Math.abs(g)}
+  else if(m.pend&&Math.abs(n.v)<1&&!n.clip){m.stop=n.t-m.rel;m.pend=false}
+  if(style==='O'||style==='A'){const e=n.h.map((h,k)=>Math.abs(h.s-(m['o'+k]??h.s)));n.h.forEach((h,k)=>m['o'+k]=h.s);if(e[0]+e[1]>.01&&Math.abs(ds)>0){m.acc=(m.acc||0)+Math.min(e[0],e[1]);m.ad=(m.ad||0)+Math.abs(ds);if(m.ad>300){m.slip=Math.max(m.slip,m.acc);m.acc=m.ad=0}}}
+  else{const t=torso(n,style);for(const k of [0,1])if(n.h[k].hold)m.slip=Math.max(m.slip,len(sub(wrist(n,k,P),t.sh[k]))-(ARM[0]+ARM[1]))}}
+function ik(a,c,l1,l2,pole,soft=0){let d=sub(c,a),D=len(d);if(soft>.5&&D>l1+l2-2*soft){const e=l1+l2-2*soft,k=e+2*soft*(1-Math.exp(-(D-e)/(2*soft)));d=mul(d,k/D);c=add(a,d);D=k}const M=l1+l2-.01;if(D>M){d=mul(d,M/D);c=add(a,d);D=M}D=Math.max(D,20);const u=nrm(d),x=(l1*l1-l2*l2+D*D)/(2*D),h=Math.sqrt(Math.max(0,l1*l1-x*x)),p=nrm(sub(pole,mul(u,dot(pole,u))));return[add(a,add(mul(u,x),mul(p,h))),c]}
+function pose(n,P,style){ // world points of the figure
+  const org=style==='O'||style==='A',T=torso(n,style),f=mul(T.b.n,-1),up=[0,1,0];let pel=T.pel,sh=T.sh,shift=[0,0,0],leg=[0,0],flex=[.20,.27],knee=[.42,.52],hw=0,m=n.mode,t=n.mt;
+  const stand=add(add(T.b.p,mul(f,OFF+150)),V(0,STANDY,0));
+  if(m==='up'||m==='stand'||m==='back'){let u=m==='up'?t/.42:m==='stand'?1:1-sm(0,.5,t);const a=pel,y=mix(a[1],STANDY,u<1?Math.sin(u*Math.PI/2)**1.15:1),z=sm(.45,1,u)*(OFF+150);
+    pel=add(V(a[0],y,a[2]),mul(f,z+(m==='stand'?0:0)));hw=sm(.62,1,u);const b=Math.sin(Math.PI*clamp(u*1.05,0,1));flex=[mix(.2,.02,u)+b*.55,mix(.27,.02,u)+b*1.75];knee=[mix(.42,.04,u)+b*.8,mix(.52,.04,u)+b*1.9]}
+  else if(m==='fall'||m==='jump'){const fl=FLOOR+STANDY,d=pel[1]-fl,tf=Math.sqrt(2*d/4900);let y,cr=0;
+    if(m==='fall'){y=pel[1]-Math.min(d,2450*t*t);cr=t>tf?Math.sin(Math.PI*clamp((t-tf)/.4,0,1)):0;hw=sm(0,.12,t)}else{const u=sm(0,.32,t);y=mix(fl,pel[1],u);hw=1-sm(.12,.3,t);cr=(1-sm(0,.1,t))*.4}
+    pel=[pel[0],y-cr*110,pel[2]];const c=cr*.85+(m==='fall'&&t<tf?.12:0);flex=[c+.1,c+.1];knee=[2*c+.2,2*c+.2]}
+  shift=sub(pel,T.pel);sh=sh.map(p=>add(p,shift));
+  const at=[0,1].map(k=>{const s=k?1:-1;let w=wrist(n,k,P);if(org&&m==='hang')w=add(edge(n.h[k].s).p,V(0,Math.min(8,8+(n.lh[k][1]-420)*.35),0)),w=add(w,mul(edge(n.h[k].s).n,6));
+    const side=add(sh[k],add(mul(T.r,26*s),add(mul(up,-222),mul(f,38))));w=lerp3(w,side,hw);
+    const above=sm(-60,60,sh[k][1]-w[1]);return ik(sh[k],w,ARM[0],ARM[1],add(add(mul(T.r,s*(.95-.3*above)),mul(up,mix(-.35,.1,above))),mul(f,mix(-.5,-.9,above))),m==='hang'?n.h[k].l*9:0)});
+  const L=[0,1].map(k=>{const s=k?1:-1,hip=add(pel,add(mul(T.r,48*s),mul(T.u,-44))),sc=(m==='hang'?1:0)*(n.leg2-n.leg)*.5,q=n.leg*(1+s*.16*(n.dir>0?1:-1))+n.roll*.25+s*.03+s*.16*n.roll,q2=n.leg2*1.35+s*.02+sc;
+    const D=(a,b)=>nrm(add(add(mul(T.b.r,Math.sin(a)*Math.cos(b)),mul(up,-Math.cos(a)*Math.cos(b))),mul(f,Math.sin(b))));
+    const kn=add(hip,mul(D(q,flex[k]),227)),dn=D(q2,flex[k]-knee[k]),an=add(kn,mul(dn,250)),fd=m==='hang'?nrm(add(mul(f,.75),mul(up,-.62))):nrm(add(mul(f,1),mul(up,-.05)));return[hip,kn,an,add(an,mul(fd,72))]});
+  const neck=add(pel,mul(T.u,206)),hy=n.head*.9,hf=nrm(add(mul(f,Math.cos(hy)),add(mul(T.b.r,Math.sin(hy)),mul(up,m==='hang'?.18:0)))),head=add(neck,add(mul(up,58),mul(hf,12)));
+  return{pel,chest:add(pel,mul(T.u,112)),neck,head,hf:add(head,mul(hf,100)),r:add(pel,mul(T.r,100)),r2:add(pel,mul(T.r2,100)),sh0:sh[0],sh1:sh[1],el0:at[0][0],el1:at[1][0],w0:at[0][1],w1:at[1][1],hp0:L[0][0],kn0:L[0][1],an0:L[0][2],to0:L[0][3],hp1:L[1][0],kn1:L[1][1],an1:L[1][2],to1:L[1][3],n:add(pel,mul(T.b.n,100)),loose:hw}}
+
+// ---- settings ----
+const SL=[['top','Pace',250,900,10,'units/s','Keys, or the stick pushed all the way'],['gentle','Gentle stick pace',100,500,10,'units/s','The lightest push that moves him'],['fast','Shift',1,1.6,.05,'x','How much faster than the pace above'],
+['start','Time to get going',0,.4,.01,'s','Standstill to 90% of the pace'],['stop','Time to stop',0,.3,.01,'s','From letting go'],['rev','Time to turn back',0,.4,.01,'s','Left to right without letting go'],
+['reach','Reach of each hand',150,420,10,'units','How far a hand travels in one stroke'],['overlap','Hand overlap',0,50,1,'%','25: one hand lands as the other leaves. More is quicker, less is steadier'],['lift','Hand lift',0,90,1,'units','How high the moving hand comes off the ledge'],
+['sway','Body sway',0,25,1,'deg','The body rolls under the holding hand'],['lag','Leg drag',0,.3,.01,'s','How long the legs trail behind'],['head','Head turn',0,40,1,'deg','He looks where he is going'],['bob','Bob',0,40,1,'units','Up and down in each stroke']];
+const PRE={Calm:{top:420,gentle:180,start:.18,stop:.16,rev:.24,reach:260,overlap:15,lift:28,sway:9,lag:.10,head:18,bob:8,fast:1.25},Balanced:{...DEF},Fast:{top:750,gentle:300,start:.09,stop:.08,rev:.12,reach:350,overlap:32,lift:45,sway:15,lag:.14,head:26,bob:16,fast:1.2}};
+const ST={O:'Original',A:'Retimed',B:'Hand over hand',C:'Momentum'};
+const QS=[['corners','At a corner of the wall',['Stop','Go around']],['faster','What makes him faster',['Shift or a full stick','One pace only']],['fire','Firing while moving along',['Stops him','Keeps him moving']],['ceiling','The ceiling hang',['Later','Do it in the same job']]];
+let S={P:{...DEF},style:'B',q:{corners:0,faster:0,fire:0,ceiling:0},ghost:false};
+const $=i=>document.getElementById(i),KEYN='dnttk-shimmy-lab';
+const take=o=>{if(!o||typeof o!=='object')return false;let any=false;for(const [k,,a,b] of SL)if(Number.isFinite(o.P?.[k])){S.P[k]=clamp(o.P[k],a,b);any=true}if(ST[o.style]){S.style=o.style;any=true}for(const [k,,c] of QS)if(c[o.q?.[k]]!==undefined)S.q[k]=o.q[k];S.ghost=!!o.ghost;return any};
+try{take(JSON.parse(localStorage.getItem(KEYN)))}catch{}
+const text=()=>`Shimmy lab settings\nMotion: ${ST[S.style]}\n`+SL.map(([k,n,,,,u])=>`${n}: ${S.P[k]} ${u}`).join('\n')+'\n'+QS.map(([k,n,c])=>`${n}: ${c[S.q[k]]}`).join('\n')+'\n'+JSON.stringify({style:S.style,P:S.P,q:S.q});
+const save=()=>{try{localStorage.setItem(KEYN,JSON.stringify(S))}catch{}if(document.activeElement!==$('box'))$('box').value=text()};
+const press=(box,arr,cur,fn)=>{$(box).innerHTML=arr.map(([k,n])=>`<button data-v="${k}">${n}</button>`).join('');const up=()=>{for(const b of $(box).children)b.setAttribute('aria-pressed',b.dataset.v===String(cur()))};$(box).onclick=e=>{const b=e.target.closest('button');if(b){fn(b.dataset.v);up();save()}};up();return up};
+const upStyle=press('style',Object.entries(ST),()=>S.style,v=>{S.style=v;reset(sim.s)});
+$('sliders').innerHTML=SL.map(([k,n,a,b,st,u,d])=>`<label for="s-${k}">${n}<output id="o-${k}"></output><input type="range" id="s-${k}" min="${a}" max="${b}" step="${st}"><span>${d}</span></label>`).join('');
+const show=()=>{for(const [k,,,,st,u] of SL){$('s-'+k).value=S.P[k];$('o-'+k).textContent=(st<.1?(+S.P[k]).toFixed(2):S.P[k])+(u==='%'||u==='x'?u:' '+u)}};
+$('sliders').addEventListener('input',e=>{const k=e.target.id.slice(2);S.P[k]=+e.target.value;show();upPre();save()});
+const upPre=press('presets',Object.keys(PRE).map(k=>[k,k]),()=>Object.keys(PRE).find(k=>SL.every(([p])=>Math.abs(PRE[k][p]-S.P[p])<1e-6))||'',v=>{S.P={...PRE[v]};show()});
+$('qs').innerHTML=QS.map(([k,n,c])=>`<fieldset><legend>${n}</legend><div class="seg" id="q-${k}"></div></fieldset>`).join('');
+const upQ=QS.map(([k,,c])=>press('q-'+k,c.map((t,i)=>[i,t]),()=>S.q[k],v=>{S.q[k]=+v}));
+const say=t=>{$('said').textContent=t};
+$('copy').onclick=async()=>{const t=text();$('box').value=t;try{await navigator.clipboard.writeText(t);say('Copied. Paste it back to me.')}catch{$('box').focus();$('box').select();say('Your browser blocked the copy. The text below is selected: copy it by hand.')}};
+const all=()=>{show();upStyle();upPre();upQ.forEach(f=>f());$('ghost').setAttribute('aria-pressed',S.ghost)};
+$('apply').onclick=()=>{const m=$('box').value.match(/\{[\s\S]*\}/);let ok=false;try{ok=take(JSON.parse(m[0]))}catch{}say(ok?'Loaded.':'I could not find settings in that text.');if(ok){all();reset(sim.s);try{localStorage.setItem(KEYN,JSON.stringify(S))}catch{}}};
+$('reset').onclick=()=>{S.P={...DEF};S.style='B';S.q={corners:0,faster:0,fire:0,ceiling:0};all();save();say('Defaults are back.')};
+$('ghost').onclick=()=>{S.ghost=!S.ghost;$('ghost').setAttribute('aria-pressed',S.ghost);ghost=start0(sim.s);save()};
+let first=false;$('fp').onclick=()=>{first=!first;$('fp').setAttribute('aria-pressed',first)};$('cam0').onclick=()=>{orb.y=.32;orb.p=.10};
+let speed=1,paused=false,stepOne=0;
+const upTime=press('time',[['1','Full'],['0.5','Half'],['0.25','Quarter'],['0','Pause'],['s','Step']],()=>paused?'0':String(speed),v=>{if(v==='s'){paused=true;stepOne=4}else if(v==='0')paused=!paused;else{speed=+v;paused=false}});
+press('place',[['-300','Long run'],['-1450','Gap'],['1450','Inside corner'],['2350','Outside corner']],()=>'',v=>reset(+v));
+// ---- input ----
+const K={},T={};
+const map={KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'f',ShiftRight:'f',KeyW:'u',KeyE:'u',ArrowUp:'u',KeyS:'d',Space:'d',ArrowDown:'d'};
+const typing=e=>/^(TEXTAREA)$/.test(e.target.tagName)||e.target.type==='range'&&/^Arrow/.test(e.code)||e.target.tagName==='BUTTON'&&e.code==='Space';
+addEventListener('keydown',e=>{if(typing(e)||e.ctrlKey||e.metaKey||e.altKey)return;if(e.code==='KeyR'){reset(-300);return}const k=map[e.code];if(k){if(!e.repeat)K[k]=1;const r=$('view').getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)e.preventDefault()}});
+addEventListener('keyup',e=>{const k=map[e.code];if(k)K[k]=0});addEventListener('blur',()=>{for(const k in K)K[k]=0;for(const k in T)T[k]=0});
+document.querySelectorAll('.touch button').forEach(b=>{const k=b.dataset.k,on=v=>e=>{e.preventDefault();T[k]=v;b.classList.toggle('on',!!v)};b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);on(1)(e)});b.addEventListener('pointerup',on(0));b.addEventListener('pointercancel',on(0));b.addEventListener('contextmenu',e=>e.preventDefault())});
+let lean=0,padName='';
+function input(){
+  let x=(K.r||T.r?1:0)-(K.l||T.l?1:0),fast=K.f||T.f,up=K.u||T.u,down=K.d||T.d,analog=false;
+  let g=null;try{g=[...navigator.getGamepads()].find(q=>q&&q.connected)}catch{}
+  padName=g?'Gamepad ready':'';
+  if(g&&!x){const ax=g.axes[0]||0,ay=g.axes[1]||0,l=Math.hypot(ax,ay),dz=.15;let m=l>dz?Math.min(1,(l-dz)/(1-dz)):0;const sh=l?ax/l:0; // nearest of eight directions, with 5 degrees of hold
+    lean=m?(sh>(lean>0?.30:.38)?1:sh<(lean<0?-.30:-.38)?-1:0):0;if(lean){x=lean*Math.max(m,.01);analog=true}
+    if(m&&!lean&&-ay>.6)up=1;const b=i=>g.buttons[i]?.pressed;if(b(14))x=-1,analog=false;if(b(15))x=1,analog=false;fast=fast||b(10)||b(7);up=up||b(2)||b(12);down=down||b(1)||b(13)}
+  if(S.q.faster===1){fast=false;if(x)x=Math.sign(x),analog=false}
+  return{x,analog,fast:!!fast,up:!!up,down:!!down}}
+// ---- picture ----
+const TH=window.THREE,view=$('view');let sim=start0(-300),ghost=start0(-300),pp=null,pg=null;
+const PS=()=>({...S.P,corners:S.q.corners===1});
+function reset(s){sim=start0(s);ghost=start0(s);pp=pg=null;hist.length=0;camS=null}
+const hist=[];let camS=null;const orb={y:.32,p:.10};
+let R=null;
+if(TH){try{R=new TH.WebGLRenderer({antialias:true})}catch{}}
+if(!R)$('now').textContent='The 3D view could not start. The numbers and sliders still work.';
+const scene=TH&&new TH.Scene(),cam=TH&&new TH.PerspectiveCamera(50,1,20,12000);
+let fig,gfig;
+if(R){R.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(R.domElement);scene.background=new TH.Color(0x2b2024);scene.fog=new TH.Fog(0x2b2024,2600,7000);
+  scene.add(new TH.HemisphereLight(0xffe8d8,0x3a2a36,.75));const sun=new TH.DirectionalLight(0xfff0dc,.85);sun.position.set(-900,1500,1600);scene.add(sun);
+  const paint=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;f(x,r);const t=new TH.CanvasTexture(c);t.wrapS=t.wrapT=TH.RepeatWrapping;t.magFilter=TH.NearestFilter;t.anisotropy=8;return t};
+  const brick=paint(64,64,(x,r)=>{x.fillStyle='#33262a';x.fillRect(0,0,64,64);for(let y=0;y<4;y++)for(let i=-1;i<3;i++){const X=i*32+(y%2)*16,l=30+r()*10;x.fillStyle=`hsl(${350+r()*14} 18% ${l}%)`;x.fillRect(X+1,y*16+1,30,14);x.fillStyle=`hsl(350 16% ${l+8}%)`;x.fillRect(X+1,y*16+1,30,2);for(let k=0;k<9;k++){x.fillStyle=`hsl(350 14% ${l-9+r()*12}%)`;x.fillRect(X+2+r()*27|0,y*16+3+r()*11|0,2,1)}}});
+  const stone=paint(64,32,(x,r)=>{x.fillStyle='#a08b6d';x.fillRect(0,0,64,32);x.fillStyle='#c5ae88';x.fillRect(0,0,64,5);x.fillStyle='#6b5a48';x.fillRect(0,27,64,5);x.fillRect(0,0,2,32);for(let k=0;k<70;k++){x.fillStyle=r()<.5?'#8c795f':'#b19c7a';x.fillRect(r()*64|0,5+r()*22|0,2,1)}});
+  const slab=paint(32,32,(x,r)=>{x.fillStyle='#5a4a4c';x.fillRect(0,0,32,32);x.fillStyle='#463a3c';x.fillRect(0,0,32,1);x.fillRect(0,0,1,32);for(let k=0;k<40;k++){x.fillStyle=r()<.5?'#514345':'#635254';x.fillRect(r()*32|0,r()*32|0,2,1)}});
+  const quad=(a,b,c,d,tex,ul,vl,col=0xffffff)=>{const g=new TH.BufferGeometry();g.setAttribute('position',new TH.Float32BufferAttribute([...a,...b,...c,...a,...c,...d],3));g.setAttribute('uv',new TH.Float32BufferAttribute([0,0,ul,0,ul,vl,0,0,ul,vl,0,vl],2));g.computeVertexNormals();scene.add(new TH.Mesh(g,new TH.MeshLambertMaterial({map:tex,color:col,side:TH.DoubleSide})))};
+  const lift=(p,y,o,n)=>[p[0]+n[0]*o,y,p[2]+n[2]*o];
+  for(const g of SEG){const n=[g.n[0],0,g.n[1]],e=[g.n[1],0,-g.n[0]],L=g.s1-g.s0,a=[g.p[0],0,g.p[1]],b=add(a,mul(e,L)),x0=g.s0===2600?1:0,x1=g.s0===1700?1:0;
+    quad(lift(a,FLOOR,-14,n),lift(b,FLOOR,-14,n),lift(b,-90,-14,n),lift(a,-90,-14,n),brick,L/512,(-90-FLOOR)/512);
+    const ao=x0?add(a,mul(e,-0)):a;quad(lift(ao,-90,0,n),lift(b,-90,0,n),lift(b,0,0,n),lift(ao,0,0,n),stone,L/256,1);
+    quad(lift(a,-90,0,n),lift(b,-90,0,n),lift(b,-90,-14,n),lift(a,-90,-14,n),stone,L/256,.1,0x777777);
+    if(g.s0!==1700)quad(a,b,lift(b,0,-1500,n),lift(a,0,-1500,n),slab,L/256,1500/256);
+    if(g.s0===-3300||g.s0===3700)0;
+    for(const [q,s] of [[a,-1],[b,1]])if(s<0?(g.s0===-3300||g.s0===-1650):(g.s1===-2100||g.s1===3700)){quad(lift(q,FLOOR,0,n),lift(q,FLOOR,-1500,n),lift(q,0,-1500,n),lift(q,0,0,n),brick,1500/512,-FLOOR/512,0xc8b8b8)}}
+  quad([-6000,FLOOR,-3000],[6000,FLOOR,-3000],[6000,FLOOR,5000],[-6000,FLOOR,5000],slab,12000/512,8000/512,0xb8a8a8);
+  // gap bottom: the wall behind, far back
+  quad([-6000,FLOOR,-1500],[1700,FLOOR,-1500],[1700,1400,-1500],[-6000,1400,-1500],brick,7700/512,2580/512,0x70606a);quad([1700,FLOOR,-1500],[6000,FLOOR,-1500],[6000,1400,-1500],[1700,1400,-1500],brick,4300/512,2580/512,0x70606a);
+  // ---- stand-in figure: tapered blocks ----
+  const block=(s,col,mat)=>{ // rings [y,halfwidth x,halfdepth z,offset z,shade]
+    const p=[],c=[],k=new TH.Color(),q=(a,b,e,d,sh)=>{for(const [v,l] of [[a,0],[b,0],[e,1],[a,0],[e,1],[d,1]]){p.push(...v);k.set(col).multiplyScalar(sh[l]);c.push(k.r,k.g,k.b)}};
+    const ring=r=>[[-1,-.55],[-.55,-1],[.55,-1],[1,-.55],[1,.55],[.55,1],[-.55,1],[-1,.55]].map(([x,z])=>[x*r[1],r[0],z*r[2]+(r[3]||0)]);
+    for(let i=0;i<s.length-1;i++){const A=ring(s[i]),B=ring(s[i+1]);for(let j=0;j<8;j++){const m=(j+1)%8;q(A[m],A[j],B[j],B[m],[s[i][4]??1,s[i+1][4]??1])}}
+    for(const [r,f] of [[s[0],1],[s[s.length-1],0]]){const A=ring(r);for(let j=1;j<7;j++){const t=[A[0],A[j],A[j+1]];if(!f)t.reverse();for(const v of t){p.push(...v);k.set(col).multiplyScalar((r[4]??1)*.95);c.push(k.r,k.g,k.b)}}}
+    const g=new TH.BufferGeometry();g.setAttribute('position',new TH.Float32BufferAttribute(p,3));g.setAttribute('color',new TH.Float32BufferAttribute(c,3));g.computeVertexNormals();return new TH.Mesh(g,mat)};
+  const make=gh=>{const mat=gh?new TH.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.34,depthWrite:false,side:TH.DoubleSide}):new TH.MeshLambertMaterial({vertexColors:true,side:TH.DoubleSide});
+    const c=gh?{shirt:0x9fc4e8,skin:0x9fc4e8,pants:0x9fc4e8,boot:0x9fc4e8,hair:0x9fc4e8,belt:0x9fc4e8}:{shirt:0xb3202a,skin:0xd9a078,pants:0x3f5f95,boot:0x3c2d28,hair:0xe2bf55,belt:0x4b382c};
+    const G=new TH.Group(),m={};const a=(n,s,k)=>{m[n]=block(s,c[k],mat);m[n].matrixAutoUpdate=false;m[n].frustumCulled=false;G.add(m[n])};
+    a('pelvis',[[-52,56,46,0,.7],[-20,72,54,0,.95],[22,66,48,0,1]],'pants');a('belt',[[18,69,51,0,.8],[34,69,51,0,1]],'belt');
+    a('chest',[[-84,62,45,0,.75],[-20,78,54,0,.95],[46,96,60,2,1.05],[78,82,46,0,1.1],[94,34,32,0,1]],'shirt');
+    a('neck',[[-14,25,25,0,.7],[24,24,24,0,.85]],'skin');a('head',[[-36,26,30,8,.75],[-16,36,42,6,.95],[30,38,46,0,1]],'skin');a('hair',[[-22,20,16,-34,.7],[6,40,24,-26,.85],[36,42,49,-1,1],[56,34,42,-3,1.08]],'hair');
+    for(const k of [0,1]){a('ua'+k,[[-10,30,30,0,1.05],[36,37,35,0,1],[100,29,28,0,.9],[136,24,24,0,.8]],'skin');a('fa'+k,[[-6,25,25,0,.85],[34,32,30,0,1],[110,20,19,0,.9]],'skin');a('gl'+k,[[-26,21,20,0,.8],[2,23,21,0,1]],'belt');a('hd'+k,[[-8,24,18,0,.9],[24,27,20,0,1],[46,24,14,8,1]],'skin');
+      a('th'+k,[[-16,44,46,0,.95],[60,46,46,0,1],[190,34,36,0,.9],[232,31,33,0,.8]],'pants');a('sh'+k,[[-8,31,33,0,.85],[60,37,38,-8,1],[170,27,28,0,.85]],'pants');a('bt'+k,[[150,33,34,0,1.1],[190,29,31,0,.9],[256,31,34,0,.8]],'boot');a('ft'+k,[[-26,32,24,4,.8],[40,34,22,4,.95],[92,28,14,8,.9]],'boot')}
+    scene.add(G);return{G,m}};
+  fig=make(false);gfig=make(true);gfig.G.visible=false}
+const M=TH&&new TH.Matrix4(),v3=a=>new TH.Vector3(a[0],a[1],a[2]);
+function put(m,at,y,zHint){y=nrm(y);let x=cross(y,zHint);if(len(x)<1e-3)x=cross(y,[.3,.2,1]);x=nrm(x);const z=cross(x,y);M.makeBasis(v3(x),v3(y),v3(z));M.setPosition(at[0],at[1],at[2]);m.matrix.copy(M)}
+function draw(f,q,hide){const m=f.m,up=sub(q.neck,q.pel),nn=sub(q.n,q.pel),fw=mul(nn,-1);
+  const z=(r)=>cross(nrm(sub(r,q.pel)),nrm(up)); // points away from the wall
+  const fr=r=>{const k=z(r);return dot(k,fw)>0?k:mul(k,-1)};
+  put(m.pelvis,q.pel,up,fr(q.r));put(m.belt,q.pel,up,fr(q.r));put(m.chest,q.chest,up,fr(q.r2));put(m.neck,q.neck,sub(q.head,q.neck),fr(q.r2));const hf=sub(q.hf,q.head);put(m.head,add(q.head,[0,8,0]),[0,1,0],hf);put(m.hair,add(q.head,[0,8,0]),[0,1,0],hf);
+  for(const k of [0,1]){const a=q['sh'+k],e=q['el'+k],w=q['w'+k],up1=sub(e,a),fo=sub(w,e);put(m['ua'+k],a,up1,fo);put(m['fa'+k],e,fo,fw);put(m['gl'+k],w,fo,fw);
+    const grip=nrm(add(mul(nrm(fo),q.loose*.95+.25),mul(nrm(fw),.9*(1-q.loose))));put(m['hd'+k],w,grip,q.loose>.5?fw:[0,-1,0]);
+    put(m['th'+k],q['hp'+k],sub(q['kn'+k],q['hp'+k]),fw);const s=sub(q['an'+k],q['kn'+k]);put(m['sh'+k],q['kn'+k],s,fw);put(m['bt'+k],q['kn'+k],s,fw);put(m['ft'+k],q['an'+k],sub(q['to'+k],q['an'+k]),[0,1,0])}
+  for(const n of ['head','hair','neck'])m[n].visible=!hide;m.chest.visible=!hide}
+const blend=(a,b,t)=>{if(!a)return b;const o={};for(const k in b)o[k]=Array.isArray(b[k])?lerp3(a[k],b[k],t):mix(a[k],b[k],t);return o};
+let drag=null;view.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag=[e.clientX,e.clientY];view.setPointerCapture(e.pointerId)});view.addEventListener('pointermove',e=>{if(!drag)return;orb.y=clamp(orb.y-(e.clientX-drag[0])*.006,-1.45,1.45);orb.p=clamp(orb.p+(e.clientY-drag[1])*.005,-.5,1.2);drag=[e.clientX,e.clientY]});view.addEventListener('pointerup',()=>drag=null);view.addEventListener('pointercancel',()=>drag=null);
+function camera(q,f){const r=view.getBoundingClientRect(),asp=r.width/Math.max(1,r.height);cam.aspect=asp;
+  if(first){const hf=nrm(sub(q.hf,q.head)),e=add(q.head,add(mul(nrm(sub(q.n,q.pel)),sim.mode==='hang'?85:0),[0,40,0]));cam.fov=82;cam.position.set(...e);const y=(.32-orb.y)*.9,d=nrm(add(add(mul(hf,Math.cos(y)),mul(cross(hf,[0,1,0]),Math.sin(y))),[0,.42-orb.p*1.2,0]));cam.lookAt(...add(e,mul(d,100)))}
+  else{const n=nrm(sub(q.n,q.pel)),rt=[n[2],0,-n[0]],a=clamp(orb.y-.85*sm(1100,1450,sim.s)*(1-sm(1750,2000,sim.s)),-1.45,1.45);let t=lerp3(q.pel,add(f.p,[0,REST,0]),.35);t=[t[0],t[1]+40,t[2]];if(!camS)camS={t,n};camS.t=lerp3(camS.t,t,.22);camS.n=nrm(lerp3(camS.n,n,.09));
+    const N=camS.n,Rr=[N[2],0,-N[0]],D=asp<1?1800:1520,d=add(add(mul(N,Math.cos(a)*Math.cos(orb.p)),mul(Rr,Math.sin(a)*Math.cos(orb.p))),[0,Math.sin(orb.p),0]);let far=120;while(far<D){const c=add(camS.t,mul(d,far+90));if(c[0]>1690&&c[2]<910&&c[1]<60||c[2]<14&&c[1]<60&&c[0]<1700&&c[0]>-1650)break;far+=30}camS.d=Math.min(far,mix(camS.d??D,far,.12));const p=add(camS.t,mul(d,camS.d));p[1]=Math.max(p[1],FLOOR+60);cam.fov=46;cam.position.set(...p);cam.lookAt(...camS.t)}
+  cam.updateProjectionMatrix()}
+const size=()=>{const r=view.getBoundingClientRect();if(R)R.setSize(r.width,r.height,false);const c=$('chart'),q=Math.min(devicePixelRatio,2);c.width=c.clientWidth*q;c.height=96*q};
+const ro=new ResizeObserver(size);ro.observe(view);size();
+function chart(){const c=$('chart'),x=c.getContext('2d'),q=c.width/Math.max(1,c.clientWidth),w=c.width/q,h=96;x.setTransform(q,0,0,q,0,0);x.fillStyle='#120d0e';x.fillRect(0,0,w,h);
+  const max=Math.max(700,S.P.top*S.P.fast*1.12),y=v=>h/2+4-v/max*(h/2-12),N=480;x.strokeStyle='#453638';x.lineWidth=1;x.beginPath();x.moveTo(0,y(0));x.lineTo(w,y(0));x.stroke();x.setLineDash([4,5]);x.beginPath();for(const v of [S.P.top,-S.P.top]){x.moveTo(0,y(v));x.lineTo(w,y(v))}x.stroke();x.setLineDash([]);
+  for(const [k,col] of S.ghost?[[1,'#9fc4e8'],[0,'#ffd21f']]:[[0,'#ffd21f']]){x.strokeStyle=col;x.lineWidth=2;x.beginPath();hist.forEach((p,i)=>{const X=w-(hist.length-i)/N*w;i?x.lineTo(X,y(p[k])):x.moveTo(X,y(p[k]))});x.stroke()}
+  x.font='600 13px Saira,sans-serif';x.fillStyle='#f6eeee';x.fillText('Speed, last 4 s: right is up, left is down',10,16)}
+const card=(n,v,u,ok,lim)=>`<div class="${ok===null?'':ok?'yes':'no'}"><span>${n}</span><b>${v===null?'-':v}</b><em>${v===null?u:u+' '+(ok===null?'':(ok?'Pass':'Over the limit'))+(lim?', '+lim:'')}</em></div>`;
+function stats(){const m=sim.m,P=S.P,t=1/120+.006,o=S.style==='O',goal=o?P.top:(m.goal||P.top);
+  $('stats').innerHTML=card('Average pace',m.avg?Math.round(m.avg):null,m.avg?'units/s.':'hold a direction',m.avg?Math.abs(m.avg-goal)<=goal*.05:null,'within 5% of '+Math.round(goal))+
+  card('First movement',m.first?m.first.toFixed(2):null,m.first?'s.':'press a direction',m.first?m.first<=.1+t:null,'0.10 s')+
+  card('Stop',m.stop?m.stop.toFixed(2):null,m.stop?'s.':'let go',m.stop?m.stop<=P.stop+t+.004:null,P.stop.toFixed(2)+' s')+
+  card('Turning back',m.rev?m.rev.toFixed(2):null,m.rev?'s.':'go the other way',m.rev?m.rev<=P.rev+t+.004:null,P.rev.toFixed(2)+' s')+
+  card('Hand slip',m.first||m.slip?Math.round(m.slip):null,m.first||m.slip?'units.':'move first',m.first||m.slip?m.slip<=5:null,'5 units')+
+  card('Slid backward',m.first?Math.round(m.back):null,m.first?'units.':'move first',m.first?m.back<1:null,'none')}
+let acc=0,last=0,fc=0,cur=null,gcur=null;
+function tick(i){const P=PS();pp=cur;pg=gcur;sim=step(sim,P,i,S.style);cur=pose(sim,P,S.style);if(S.ghost){ghost=step(ghost,P,i,'O');gcur=pose(ghost,P,'O')}hist.push([sim.mode==='hang'?sim.v:0,ghost.mode==='hang'?ghost.v:0]);if(hist.length>480)hist.shift()}
+function render(a){const q=blend(pp,cur,a);if(R&&q){draw(fig,q,first);camera(q,frame(sim.s));gfig.G.visible=S.ghost;if(S.ghost&&gcur)draw(gfig,blend(pg,gcur,a),false);R.render(scene,cam)}
+  if(fc++%2===0)chart();if(fc%12===1){stats();const M0={up:'Pulling up',stand:'On top',back:'Back to the ledge',fall:'Dropped',jump:'Jumping back up'};if(R)$('now').textContent=ST[S.style]+(sim.mode==='hang'?'  '+Math.round(Math.abs(sim.v))+' units/s':'  '+M0[sim.mode]);$('pad').textContent=padName}}
+function loop(t){requestAnimationFrame(loop);const d=Math.min(.05,(t-last)/1000||0);last=t;if(window.__auto)return;const i=input();if(stepOne){while(stepOne){tick(i);stepOne--}acc=0}else if(!paused){acc+=d*speed;while(acc>=DT){tick(i);acc-=DT}}render(paused?1:acc/DT)}
+all();save();tick({x:0});requestAnimationFrame(loop);
+window.__lab={go(script,style,o={}){window.__auto=true;S.style=style;Object.assign(S.q,o.q||{});S.ghost=!!o.ghost;upStyle();first=!!o.first;reset(o.s??-300);cur=gcur=null;if(o.y!=null)orb.y=o.y;if(o.p!=null)orb.p=o.p;for(const [T,i] of script)for(let k=0;k<Math.round(T/DT);k++){tick({x:0,...i});if(R&&k%2===0){camera(cur,frame(sim.s))}}for(let k=0;k<(o.settle??0);k++)camera(cur,frame(sim.s));fc=0;render(1);stats()}};
+}
+</script></body></html>

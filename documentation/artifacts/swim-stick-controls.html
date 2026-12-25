@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Duke swim and stick controls</title>
+<meta name="claude:search" content="Results and playtest checklist for swimming and left-stick controls in Duke Nukem: Time to Kill. Turn a stick dial to compare Duke's measured path before and after the fix, read the changes to climbing, jetpacks, keys and the water camera, then tick off the play tests and copy the results. Red, black and yellow page; a controls report and test sheet.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161213);--ink:light-dark(#171112,#f6eeee);--soft:light-dark(#f3eded,#241c1d);--rule:light-dark(#d8caca,#463638);--mute:light-dark(#5f5052,#bfaeb0);--red:#b20f1c;--hot:light-dark(#b20f1c,#ff6b70);--yel:#ffd21f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:12px}h3{font-size:22px;margin-bottom:4px}
+p{margin:0 0 14px;max-width:68ch}code{overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.hero{background:var(--red);color:#fff}.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p{font-size:17px;margin-top:14px}
+.dial{width:100%;max-width:470px;display:block;margin:auto;touch-action:none;cursor:grab}
+.dial text{font:600 15px Saira,sans-serif;fill:#fff}
+label{font-weight:600}input[type=range]{width:100%;height:44px;accent-color:var(--yel)}
+.read{display:flex;flex-wrap:wrap;gap:6px 28px;font-weight:600;font-size:17px}
+.read b{font:800 34px/1 "Saira Condensed",sans-serif;display:block;font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid #2f8bff;outline-offset:2px}
+.soft{background:var(--soft)}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:26px clamp(24px,4vw,56px);margin-top:20px}
+.list p{margin:0}
+.bar{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:4px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
+.bar strong{font-weight:600}.bar div{display:grid;gap:4px}
+.bar i{display:flex;align-items:center;gap:8px;font-style:normal;font-size:14px;white-space:nowrap}
+.bar i::before{content:"";width:calc(var(--w)*.72);min-width:3px;height:16px;background:var(--mute)}.bar i.new::before{background:var(--hot)}
+.t{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 10px;padding:14px 0;border-top:1px solid var(--rule)}
+.t input[type=checkbox]{width:26px;height:26px;margin:2px;accent-color:var(--red)}.t span{color:var(--mute);display:block;font-weight:400}
+.t input[type=text]{grid-column:2;margin-top:6px;width:100%;max-width:560px;min-height:44px;font:16px Saira,sans-serif;padding:6px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink)}
+button{font:600 16px Saira,sans-serif;min-height:44px;padding:8px 20px;border:0;border-radius:4px;background:var(--ink);color:var(--bg);cursor:pointer;margin-top:18px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin-bottom:8px}
+@media(max-width:760px){.hero .in,.list{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<section class="hero band"><div class="in"><div>
+<h1>Duke now goes where the stick points</h1>
+<p>On the water surface he only knew eight directions, and the slightest sideways lean counted as a full strafe. Turn the stick to compare his measured path.</p>
+<label for="ang">Stick angle</label><input id="ang" type="range" min="0" max="345" step="15" value="15">
+<div class="read"><span>Stick<b id="rs"></b></span><span>Before, off by<b id="rb"></b></span><span>Now, off by<b id="rn"></b></span></div>
+</div>
+<svg class="dial" id="dial" viewBox="-170 -170 340 340" role="img" aria-label="Stick direction with Duke's path before and after">
+<circle r="150" fill="#7d0913"/><circle r="150" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><g id="tk"></g>
+<g id="old"><path d="M-5 0V-100H-16L0-128 16-100H5V0Z" fill="#171112"/></g>
+<g id="new"><path d="M-5 0V-100H-16L0-128 16-100H5V0Z" fill="#ffd21f"/></g>
+<circle id="kn" r="17" fill="#fff"/><circle r="12" fill="#fff"/>
+<text id="lo">Before</text><text id="ln">Now</text>
+</svg></div></section>
+<section class="band"><div class="in">
+<h2>What changed</h2>
+<p>The swimming motion is accepted. Everything else here is built and measured in the running game with a simulated pad, and waits for your playtest.</p>
+<div class="list">
+<div><h3>Swimming with the stick (accepted)</h3><p>Within 3.3° at every angle tested, walking and running. No stall between strokes, and a clean stop.</p></div>
+<div><h3>W+D and the other key diagonals</h3><p>They were about 20° off. They now swim within 3° of the true diagonal.</p></div>
+<div><h3>Climbing out of the water</h3><p>E works at a ledge whichever way you are steering, with stick or keys.</p></div>
+<div><h3>Crosshair above the head, in water</h3><p>The camera's lift was switched off for swimming. The gap now matches land on the surface and underwater, and eases as you dive or surface.</p></div>
+<div><h3>Climbing walls</h3><p>Any lean used to climb at 45° and drag. Duke now climbs along the stick at full pace.</p></div>
+<div><h3>Jetpacks</h3><p>CLASSIC veered 28° at a slight lean and now flies straight. MODERN already followed the stick exactly.</p></div>
+</div></div></section>
+<section class="band soft"><div class="in">
+<h2>A small lean stays small</h2>
+<p>How far Duke went off the stick's direction with the thumb just 5° off straight. Before is gray, now is red.</p>
+<div id="bars"></div></div></section>
+<section class="band"><div class="in">
+<h2>What to play before we close it</h2>
+<p>Start with <code>python3 recomp/tools/local/run.py</code>. Ticks and notes stay in this browser; copy them back when you are done.</p>
+<div id="tests"></div><button id="copy">Copy results</button>
+</div></section>
+<section class="band soft"><div class="in">
+<h2>What the measurements do not cover</h2>
+<ul>
+<li>Poles, chains, ledge hangs and some falls share the stick fix, but were not measured. Those are the ones where your playtest matters most.</li>
+<li>In water, the raised camera under a low ceiling and where your shots land were not measured.</li>
+<li>CLASSIC jetpack diagonals still fly 28° from forward, with keys too. That is the original's own flight, so I left it. MODERN gives exact angles.</li>
+<li>Vanilla still swims in the original's own fixed directions.</li>
+<li>Nothing is committed yet. Jobs D09E, D09E1 and D09E2; details in <code>documentation/695-d09e-stick-surface-swimming.md</code>.</li>
+</ul></div></section>
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.PI/180;
+// measured path per 15 degrees of stick, full push, third person
+const was=[0.3,56.3,56.9,55.9,56.9,56.9,90.2,115.1,115.1,114.3,114.3,115.1,179.5,-136.2,-136.2,-135.9,-135.1,-135.9,-90.5,-50,-50,-48.7,-50,-50.3];
+const now=[0.4,15.3,30.5,45.5,60.5,75.5,90.2,104.9,120,134.9,149.7,164.8,179.4,-165.6,-150.6,-135.6,-120.5,-105.4,-90.4,-75.4,-60.2,-45,-29.8,-14.6];
+const off=(a,b)=>Math.abs(((a-b+540)%360+360)%360-180);
+$('tk').innerHTML=was.map((_,i)=>`<path d="M0-150V-${i%6?142:134}" stroke="#fff" stroke-width="2" transform="rotate(${i*15})"/>`).join('');
+const put=(e,a,r)=>{e.setAttribute('x',Math.sin(a*R)*r);e.setAttribute('y',-Math.cos(a*R)*r+5);e.setAttribute('text-anchor','middle')};
+const draw=()=>{const s=+$('ang').value,i=s/15;
+$('old').setAttribute('transform',`rotate(${was[i]})`);$('new').setAttribute('transform',`rotate(${now[i]})`);
+$('kn').setAttribute('cx',Math.sin(s*R)*150);$('kn').setAttribute('cy',-Math.cos(s*R)*150);
+const near=off(was[i],now[i])<14;put($('lo'),was[i],near?52:78);put($('ln'),now[i],near?88:78);
+$('ln').setAttribute('style','fill:#fff;paint-order:stroke;stroke:#7d0913;stroke-width:5px');$('lo').setAttribute('style','fill:#fff;paint-order:stroke;stroke:#171112;stroke-width:5px');
+$('rs').textContent=s+'°';$('rb').textContent=off(was[i],s).toFixed(1)+'°';$('rn').textContent=off(now[i],s).toFixed(1)+'°'};
+$('ang').addEventListener('input',draw);
+const drag=e=>{if(e.type==='pointermove'&&!e.buttons)return;const b=$('dial').getBoundingClientRect(),a=Math.atan2(e.clientX-b.x-b.width/2,-(e.clientY-b.y-b.height/2))/R;$('ang').value=(Math.round(a/15)*15+360)%360;draw()};
+$('dial').addEventListener('pointerdown',drag);$('dial').addEventListener('pointermove',drag);draw();
+$('bars').innerHTML=[['Wall climb',40,0.7],['CLASSIC jetpack',23,4.3],['MODERN jetpack',0,0]].map(([n,a,b])=>`<div class="bar"><strong>${n}</strong><div><i style="--w:${a*2}%">${a}°</i><i class="new" style="--w:${b*2}%">${b}°</i></div></div>`).join('')+'<p style="margin-top:14px">CLASSIC only has eight directions, so a small lean now flies straight ahead instead of veering to its diagonal.</p>';
+const T=[['swim-keys','Swim with W+D and the other diagonals','TIME TO KILL, slot 2. Duke should go straight along the diagonal.'],
+['cam-surface','Crosshair on the surface','Your usual camera, crosshair above the head. Look level, up and down.'],
+['cam-dive','Crosshair through a dive','Dive, swim, surface, climb out. The view should ease, never jump.'],
+['cam-shoot','Shoot in the water','Shots should land on the crosshair, on the surface and underwater.'],
+['wall','Climb a wall with the stick','Straight up without zigzags, then at a slant.'],
+['pole','Poles, chains and ladders','A slightly crooked thumb should not send him sideways or stop him.'],
+['ledge','Shimmy along a ledge, then pull up','Sideways should stay a shimmy; only a clear push up climbs.'],
+['classic','CLASSIC jetpack','Hold forward for a few seconds: he should fly straight.'],
+['modern','MODERN jetpack','Any angle, and his lean should not flicker.']];
+let S={};try{S=JSON.parse(localStorage.getItem('dnttk-d09e')||'{}')}catch{}
+$('tests').innerHTML=T.map(([i,n,d])=>`<div class="t"><input type="checkbox" id="c-${i}"><label for="c-${i}">${n}<span>${d}</span></label><input type="text" id="n-${i}" aria-label="Note: ${n}" placeholder="Anything wrong?"></div>`).join('');
+for(const [i] of T){$('c-'+i).checked=!!S[i]?.ok;$('n-'+i).value=S[i]?.note||''}
+$('tests').addEventListener('input',()=>{for(const [i] of T)S[i]={ok:$('c-'+i).checked,note:$('n-'+i).value};try{localStorage.setItem('dnttk-d09e',JSON.stringify(S))}catch{}});
+$('copy').addEventListener('click',async()=>{const x='D09E playtest\n'+T.map(([i,n])=>`${$('c-'+i).checked?'OK':'not ticked'} - ${n}${$('n-'+i).value?': '+$('n-'+i).value:''}`).join('\n');
+try{await navigator.clipboard.writeText(x);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy was blocked by the browser'}setTimeout(()=>$('copy').textContent='Copy results',1800)});
+}
+</script></body></html>

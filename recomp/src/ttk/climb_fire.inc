@@ -71,7 +71,7 @@ bool climb_fire_hold_ready() {
 // the step ends at its rest, where the flag-8 refusal holds Duke.
 static bool climb_fire_draw_ready() {
     const unsigned a=psx_mod_read_half(player+0x60);
-    return climb_weapon_ready() && climb_fire_hold_ready() && psx_mod_read_half(player+0x74)==a &&
+    return climb_weapon_ready() && climb_fire_hold_ready() && !shimmy_between_faces() && psx_mod_read_half(player+0x74)==a &&
         !(psx_mod_read_word(player+0x224)&0x2cd);
 }
 // Armed on a climb in the weapon's settled idle, or the one-arm aim hold (8)

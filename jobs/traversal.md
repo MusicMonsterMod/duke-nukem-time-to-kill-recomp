@@ -5215,6 +5215,94 @@ direction held; dropping past a ledge can be done without catching it; an option
 
 **Changed 2026-12-24** after a playtest: MODERN keeps HOLD KEY; AUTO stays as a choice.
 
+### D08AJ - Fluid shimmy along ledges (parent)
+
+**Status: Done (user-accepted 2026-12-25). Dependencies: D08AH, D35I2.**
+Hanging from a ledge and moving sideways works, but it is slow and clunky beside the mantles (D08AH6, D08AH9)
+and the wall climb (D35I2). Make it faster and fluid, with a new animation if that is what it takes.
+The analysis is in [note 696](../documentation/696-d08aj-shimmy-analysis.md).
+
+**Order and team:** D08AJ1 lab (an animation agent and a page agent; the user picks the values), D08AJ2 baseline
+(one agent), D08AJ3 motion, D08AJ4 animation, D08AJ5 integration, then a separate test agent that did not write the code.
+
+**Acceptance (parent):** both directions move at the chosen pace (within 5 percent) and never backward while held; Duke moves
+within 0.1 s of the press; he stops and turns round within the chosen times, in mid-stroke; the holding hand does not slide
+on the ledge; pull-up, drop and one-hand fire work at any moment; he never goes past a ledge end or through a
+wall; the same at 60, 120 and 180 fps; Vanilla unchanged; the user accepts the feel in play.
+
+Closed out 2026-12-25. User accepted.
+
+### D08AJ1 - Shimmy analysis and playable browser lab
+
+**Status: Done (2026-12-25; the user picked the values). Dependencies: D08AJ.**
+A browser page with a ledge, a stand-in figure and the same keys and stick as the game. It plays the original
+shimmy, a retimed original, a hand-over-hand cycle and one with body swing, with a slider for every value.
+
+**Acceptance:** the user has played it and picked the style and the values, and answered the open questions
+(corners, a faster pace on Shift or full stick, firing while moving, the ceiling hang).
+
+Work log, 2026-12-25: the lab is built ([shimmy-lab.html](../documentation/artifacts/shimmy-lab.html)). At the default values hand
+over hand moves at 600 units a second both ways, starts in 0.05 s, stops in 0.10 s, turns round in 0.15 s and its holding hand
+does not slide; the same at 60, 120 and 180 fps. These are the page's own figures, not the game's. Known: with corners on, a body
+point passes the smoothness limit for a moment; extreme sliders together can slip a hand 16 units; the pull-up, the drop
+and the gap are sketches. Keys, touch and a simulated gamepad work.
+
+Work log, 2026-12-25: the user picked hand over hand at 600 units a second, corners go round, faster on Shift or a full stick, firing
+stops him, and the ceiling hang in the same job. All values are in [note 697](../documentation/697-d08aj3-shimmy-motion.md).
+
+### D08AJ2 - Measure the original shimmy in the game
+
+**Status: Done (2026-12-25). Dependencies: D08AJ.**
+The figures in note 696 come from the clips on the disc, not from play. Find a dependable way to hang from a
+ledge in a test run, then measure pace, start, stop, reversal, ledge ends and corners.
+
+**Acceptance:** a repeatable test scene and a table of the measured values beside the ones read from the clips.
+
+Work log, 2026-12-25: measured in play. 290 units a second to the left and 244 to the right, 67 and 132 units backward in each stroke,
+up to 0.81 s until he is still. Table in [note 697](../documentation/697-d08aj3-shimmy-motion.md); the clip figures are in note 696.
+
+### D08AJ3 - Shimmy motion and collision
+
+**Status: Done (user-accepted 2026-12-25). Dependencies: D08AJ1, D08AJ2.**
+Move Duke along the ledge at the picked pace instead of by the clip's own steps. Keep the original's ledge test
+(0x8007e340) for each step, its wall alignment and its hang height.
+
+**Acceptance:** the parent's pace, start, stop, turn and ledge-end limits, measured in the game.
+
+Work log, 2026-12-25: built in `shimmy.inc`. A separate tester measured 598 to 600 units a second at 60, 120 and 180 fps, 750 with Shift,
+no step backward, and 44 of 48 surveyed corners taken. It found three faults, now fixed and re-measured: a direction held through a
+catch kept the old steps, STICK RUN made every lean of the stick a full one, and after a corner the keys could swap. Open: ledges on crates
+and moving objects were not tested; his body is up to half again as fast for a moment round an outside corner. [note 697](../documentation/697-d08aj3-shimmy-motion.md).
+
+Closed out 2026-12-25. User accepted.
+
+### D08AJ4 - Hand-over-hand shimmy animation
+
+**Status: Done (user-accepted 2026-12-25). Dependencies: D08AJ1, D08AJ3.**
+The picked cycle, driven by distance as the wall climb is, with the holding hand fixed to the ledge.
+
+**Acceptance:** no sliding hand, no pop at start, stop or turn; the user accepts the look in third person.
+
+Work log, 2026-12-25: built in `shimmy_pose.inc`, with an offline test. In the game a holding hand moves 1 to 6 units, the wrists stay 90 or more
+apart, and the arms ease into a pull-up or a drop started in mid-stroke. [note 697](../documentation/697-d08aj3-shimmy-motion.md).
+
+Closed out 2026-12-25. User accepted.
+
+### D08AJ5 - Shimmy in first person, with the camera and weapons
+
+**Status: Done (user-accepted 2026-12-25). Dependencies: D08AJ4.**
+The first-person contact arms (D36H5), the hang eye, the camera, one-hand fire (D08J6, D08J7), the pull-up into
+the flow mantle and the drop. Read the D36 audit (note 257) and notes 305 and 306 first.
+
+**Acceptance:** first-person hands meet the ledge through a whole shimmy; fire, pull-up and drop work from any
+point of it; saves made in mid-shimmy load.
+
+Work log, 2026-12-25: in first person the view comes round a corner with Duke, and the hands meet the ledge there. The third-person camera
+no longer lurches at a pull-up (65 units in a step, now 14). SHIMMY, FLUID or ORIGINAL, is a row of CUSTOMIZE STYLE (schema 99). Fire, pull-up and drop work from mid-stroke; saves made in mid-corner load.
+In a corner W and fire wait until he is on the nearer face, up to 0.65 s. [note 697](../documentation/697-d08aj3-shimmy-motion.md).
+
+Closed out 2026-12-25. User accepted.
+
 ### D08AI - DUKE 3D play style, matching Duke Nukem 3D
 
 **Status: Canceled (user decision, 2026-12-24; [note 691](../documentation/691-d08ai-duke3d-style-scope.md)). Dependencies: D19Z14, D08AH.**

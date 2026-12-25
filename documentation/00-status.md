@@ -1,3 +1,37 @@
+## 2026-12-25 - D08AJ to D08AJ5: the new shimmy; D09E to D09E3: swimming directions (Done, user-accepted)
+
+[D08AJ](../jobs/traversal.md#d08aj---fluid-shimmy-along-ledges-parent): Duke moves hand over hand along a ledge at twice the old pace, stops and turns
+at once, goes round corners, and is faster on Shift or a full stick; the same under ceiling bars. Two separate testers found nine
+faults worth fixing; eight are fixed and re-measured and one did not come back ([note 697](697-d08aj3-shimmy-motion.md)). [D09E3](../jobs/controls.md#d09e3---body-faces-the-crosshair-while-shooting-underwater):
+Duke keeps facing ahead when he swims sideways or back under water, shooting or not, with a slight angle to the side he goes
+([note 695](695-d09e-stick-surface-swimming.md)). SHIMMY, FLUID or ORIGINAL,
+is a row of CUSTOMIZE STYLE (schema 99). Not tested: ledges on crates and moving objects. User accepted.
+
+## 2026-12-25 - D09E3: body faces the crosshair underwater (Needs playtest); D08AJ1 shimmy lab ready to play
+
+User accepted D09E1 and D09E2. [D09E3](../jobs/controls.md#d09e3---body-faces-the-crosshair-while-shooting-underwater): shooting while
+swimming sideways or back under water, Duke's body faced where he swam. It now stays on the crosshair and he travels as before
+([note 695](695-d09e-stick-surface-swimming.md)). New: [D08AJ](../jobs/traversal.md#d08aj---fluid-shimmy-along-ledges-parent), a fluid shimmy, with
+its analysis ([note 696](696-d08aj-shimmy-analysis.md)) and a browser lab, which waits for the user's values; and D75, a V2 job to look into
+RetroAchievements.
+
+## 2026-12-24 - D09E1, D09E2: exact directions elsewhere, crosshair above the head in water (user accepted 2026-12-25)
+
+[D09E1](../jobs/controls.md#d09e1---exact-directions-for-keys-in-water-wall-climb-and-the-stick-audit): W+D and the other key diagonals swim
+at 45 degrees. A slight lean of the left stick no longer counts as a full direction on wall climbs, ladders,
+hangs, falls and the CLASSIC jetpack, and a wall climb follows the exact angle.
+[D09E2](../jobs/controls.md#d09e2---crosshair-above-the-head-in-water): the camera with the crosshair above Duke's head keeps that gap
+on the surface and underwater. Measured offscreen; poles, chains, hangs and falls were not
+([note 695](695-d09e-stick-surface-swimming.md)). The motion of D09E itself: user accepted.
+
+## 2026-12-24 - D09E: the left stick on the water surface (user accepted)
+
+[D09E](../jobs/controls.md#d09e---left-stick-swimming-on-the-water-surface-goes-in-all-directions): the surface stroke knew eight
+directions, up to 50 degrees off the stick, and the slightest sideways lean counted as a full strafe. Duke now swims
+exactly where the stick points, at any angle, and climbs out that way with E
+([note 695](695-d09e-stick-surface-swimming.md)). Measured offscreen from a copy of the reported slot;
+keys and Vanilla unchanged at that point.
+
 ## 2026-12-24 - D09C: controller rumble (Done, user-accepted)
 
 [D09C](../jobs/controls.md#d09c---controller-rumble): the original's vibration never reached a pad, because the game saw one without

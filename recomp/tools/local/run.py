@@ -56,6 +56,7 @@ def main(argv=None):
     p.add_argument('--high-ledges', choices=profiles.HIGH_LEDGES_MODES, help='save Modernized high ledges: auto (default; the high jump when a ledge ahead needs it) or original')
     p.add_argument('--grab', choices=profiles.GRABS, help='save Modernized grab: hold (default; hold the grab key) or auto (push toward a ladder or ledge in the air to grab it)')
     p.add_argument('--grab-reach', choices=profiles.GRAB_REACHES, help='save Modernized grab reach: long (default; catches from a little further back) or original')
+    p.add_argument('--shimmy', choices=profiles.SHIMMIES, help='save Modernized shimmy: fluid (default; hand over hand along ledges, round corners and under climbable ceilings) or original; Vanilla always uses original')
     p.add_argument('--mantle', choices=profiles.MANTLES, help='save Modernized mantle: calm (default; one smooth pull up and over), quick (twice as fast), flow (takes off before the wall and never stops), nopause (up, then run at once) or original')
     p.add_argument('--jump-walls', choices=profiles.JUMP_WALLS, help='save Modernized jump wall contact: slide (EDuke32 style, keep the arc and slide along) or original (bounce off)')
     p.add_argument('--crouch', choices=profiles.CROUCH_MODES, help='save Modernized crouch: modern (default; hold crouch and move to walk low, Duke facing the view) or original (crouch and a direction roll); Vanilla always uses original')

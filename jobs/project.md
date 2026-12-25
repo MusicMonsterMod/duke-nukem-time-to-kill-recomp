@@ -3143,3 +3143,17 @@ fades a chosen sound in play.
 Work log 2026-12-13 (second D20L playtest): the level end's fade now starts
 as the page opens and runs 2.5 s (no 2 s hold), so DUKE HILL's lift
 machinery fades with the screen.
+
+### D75 - RetroAchievements investigation
+
+**Status: V2 (post-release; user request 2026-12-25; not now). Dependencies: none.**
+Reference: <https://retroachievements.org/game/11400>. Find out whether this game can support RetroAchievements.
+Nothing has been researched yet.
+
+To answer: does the site accept a recompiled PC version at all, and under which rules (client approval,
+hardcore mode, save states, cheats); can its client library read our game memory as the achievement set expects, and is
+the set made for our disc version; which Modernized features (console, cheats, save anywhere, changed movement)
+would have to be off, or make a run count as softcore; login, privacy and offline play; license fit.
+
+**Acceptance:** a short report with a yes, no or conditions, the work it would take, and follow-up jobs if it is worth doing.
+No account, login or contact with the site without the user's word.

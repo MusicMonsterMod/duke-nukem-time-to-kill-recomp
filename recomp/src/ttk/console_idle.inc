@@ -56,10 +56,12 @@
 // menu, as EDuke32's) makes VOICE ONLY an OFF, and plays every speech line
 // silently (concurrent_music.cpp).
 static bool console_idle_held, console_idle_view;
-static uint64_t console_idle_epoch;
+static PSX_RL uint64_t console_idle_epoch;
+PSX_RL_COPY(console_idle_epoch)
 static unsigned console_idle_value, console_idle_keeps, console_idle_view_keeps;
 static uint64_t idle_activity_seen;
-static bool idle_holster_expect, idle_holstered, idle_draw_queued, idle_draw_boost;
+static PSX_RL bool idle_holster_expect, idle_holstered, idle_draw_queued, idle_draw_boost;
+PSX_RL_COPY(idle_holster_expect) PSX_RL_COPY(idle_holstered) PSX_RL_COPY(idle_draw_queued) PSX_RL_COPY(idle_draw_boost)
 static unsigned idle_weapon, idle_draw_updates, idle_expect_updates, idle_clock=3000, idle_lines;
 static bool idle_fidget_seen;
 static uint32_t idle_rng=0x2545f491u;
@@ -113,8 +115,10 @@ static unsigned fp_idle_slot() {
     const unsigned slot=psx_mod_read_byte(player+0x3b9);
     return slot==27?9:slot==28?7:slot==29?8:slot;
 }
-static int fp_idle_variant=-1, fp_idle_previous=-1;
-static double fp_idle_t, fp_idle_weight;
+static PSX_RL int fp_idle_variant=-1, fp_idle_previous=-1;
+PSX_RL_COPY(fp_idle_variant) PSX_RL_COPY(fp_idle_previous)
+static PSX_RL double fp_idle_t, fp_idle_weight;
+PSX_RL_COPY(fp_idle_t) PSX_RL_COPY(fp_idle_weight)
 static bool fp_idle_fading;
 static unsigned fp_idle_weapon, fp_idle_starts, fp_idle_ends, fp_idle_cuts;
 // Catmull-Rom through the keys, flat at both ends.
@@ -139,7 +143,8 @@ static void fp_idle_sample(int variant,double t,double* out) {
 // off" clears the hold. DNTTK_FP_IDLE=0 turns the gestures off (A/B).
 static std::atomic<int> fp_idle_hold_variant{-1}, fp_idle_play_request{-1};
 static std::atomic<double> fp_idle_hold_t{0};
-static double fp_idle_raw[6];static std::atomic<bool> fp_idle_raw_on{false};
+static PSX_RL double fp_idle_raw[6]; PSX_RL_COPY(fp_idle_raw)
+static std::atomic<bool> fp_idle_raw_on{false};
 static bool fp_idle_freeze(int& variant,double& t) {
     variant=fp_idle_hold_variant.load(std::memory_order_relaxed);t=fp_idle_hold_t.load(std::memory_order_relaxed);
     return variant>=0 && variant<fp_idle_gesture_count;

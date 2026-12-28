@@ -46,6 +46,8 @@ def recipe(exe):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--gcc', default='gcc')
+    parser.add_argument('--cache-dir', type=Path, default=ROOT / 'build-local/cache')
     parser.add_argument('--jobs', type=int, default=2)
     parser.add_argument('--if-ready', action='store_true')
     parser.add_argument('--quiet', action='store_true')
@@ -53,7 +55,7 @@ def main():
     args = parser.parse_args()
     recompiler = ROOT / 'build-recompiler' / ('psxrecomp-game.exe' if os.name == 'nt' else 'psxrecomp-game')
     exe = ROOT / 'disc/SLUS_005.83'
-    if not exe.is_file() or not recompiler.is_file() or not shutil.which('gcc'):
+    if not exe.is_file() or not recompiler.is_file() or not shutil.which(args.gcc):
         if args.if_ready:
             print('geometry math shard: skipped, prerequisites unavailable')
             return 0
@@ -70,8 +72,8 @@ def main():
     command = [sys.executable, str(ROOT / 'psxrecomp/tools/compile_overlays.py'),
                '--captures', str(captures), '--game-toml', str(ROOT / 'game.local.toml'),
                '--recompiler', str(recompiler), '--runtime-include', str(ROOT / 'psxrecomp/runtime/include'),
-               '--out-dir', str(ROOT / 'build-local/cache'), '--compiler', 'gcc',
-               '--gcc', 'gcc', '--flavor', '0', '--cps', '--jobs', str(args.jobs)]
+               '--out-dir', str(args.cache_dir), '--compiler', 'gcc',
+               '--gcc', args.gcc, '--flavor', '0', '--cps', '--jobs', str(args.jobs)]
     if args.force:
         command.append('--force')
     env = os.environ.copy()

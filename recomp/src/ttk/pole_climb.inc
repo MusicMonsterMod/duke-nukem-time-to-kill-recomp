@@ -40,15 +40,19 @@ static constexpr unsigned pole_mount_updates=12;
 // A floor more than this above Duke's feet is not a step-off for Down.
 static constexpr int32_t pole_floor_above=100;
 static constexpr unsigned pole_stall_updates=8;
-static unsigned pole_mount_starts,pole_mounts,pole_mount_aborts,pole_floor_rejects,pole_stall_drops;
-static struct {
+static PSX_RL unsigned pole_mount_starts,pole_mounts,pole_mount_aborts,pole_floor_rejects,pole_stall_drops;
+PSX_RL_COPY(pole_mount_starts) PSX_RL_COPY(pole_mounts) PSX_RL_COPY(pole_mount_aborts) PSX_RL_COPY(pole_floor_rejects)
+PSX_RL_COPY(pole_stall_drops)
+static PSX_RL_OBJ struct {
     bool active;
     uint32_t object;
     double ax,az,sy,ay;
     int syaw;
     unsigned ticks;
 } pole_mount;
-static struct {unsigned count; int32_t y; bool stalled;} pole_stall;
+PSX_RL_COPY(pole_mount)
+static PSX_RL_OBJ struct {unsigned count; int32_t y; bool stalled;} pole_stall;
+PSX_RL_COPY(pole_stall)
 static bool pole_object(uint32_t flags) {return (flags&object_pole) && !(flags&0x300u);}
 struct PoleAxis {double x,z,top,bottom;};
 static bool pole_axis(uint32_t object,PoleAxis& out) {

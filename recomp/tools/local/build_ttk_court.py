@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""D45B: lay out HOG HEAVEN's forecourt from the level's own pieces.
+"""D45B: HOG HEAVEN's forecourt, laid out from the owned disc (Python standard library only).
 
 HOG HEAVEN ends in a corridor whose last room (43) opens on a stair landing
-over nothing. This tool writes the court that now stands round it
-(recomp/src/ttk/hog_forecourt_faces.inc), in the game's world-piece format,
-by replaying faces of the level's own rooms, each with its texture entry,
-flags, corner order and paint:
+over nothing. This tool lays out the court that now stands round it, in the
+game's world-piece format, by replaying faces of the level's own rooms, each
+with its texture entry, flags, corner order and paint (LEVEL10.BIN):
 
 - the far wall: room 39's column wall with the gold doors' doorway (z -14336),
   turned to face the corridor and carried on its column rhythm to 12 cells;
@@ -19,15 +18,14 @@ flags, corner order and paint:
   cornice tiles round coffers from the baths (room 18).
 
 Every corner is on the room's grid (x and z in 1024 cells, y in 128 steps
-from room 43's origin, note 617). Also written: the props the court takes
-(the gold doors, the emblem and cypresses, placed as in room 39) and the gold
-doors for LET THE GAMES BEGIN's start corridor.
+from room 43's origin, note 617). The props the court takes are placed by hand
+(hog_forecourt.h).
 
-Reads the atlas RAM dump of level 10 (research/atlas/raw/level10.ram, made by
-`atlas.py capture 10`); local only. The output holds grid positions, texture
-entry numbers and paint, no texels.
-
-    python3 recomp/tools/local/build_hog_forecourt.py
+Pack "TTKCORT1" (little endian): u32 version 1, u32 pieces, u32 faces, then per
+face u8 piece, u8 corners (3 or 4), 4 x i8 x (1024 cells), 4 x u8 y (128 steps),
+4 x i8 z, i16 texture entry, u16 flags, 4 x u32 paint, all from room 43's origin.
+Retail-derived: build output only, never committed. Loaded by
+src/ttk/hog_forecourt.cpp; without it the level keeps its original end.
 """
 import argparse
 import struct
@@ -37,12 +35,18 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from level_atlas import Ram  # noqa: E402
-import level_geometry_survey as gs  # noqa: E402
+from disc_lab import Disc  # noqa: E402
 
-WORK = HERE.parents[2]
-RAW = WORK / 'research/atlas/raw/level10.ram'
-OUT = WORK / 'recomp/src/ttk/hog_forecourt_faces.inc'
+ROOT = HERE.parents[1]
+LEVEL, SIZE = '/D1/DB10/LEVEL10.BIN;1', 221368
+TABLE = 0x11b4          # its room table, 88 bytes a room
+# Room -> where its pieces stand in the file, in the game's order.
+PIECES = {
+    18: (0x17508, 0x179b4, 0x17c60, 0x18074, 0x182d0, 0x186d4, 0x189f0, 0x18d84,
+         0x19030, 0x1943c, 0x19698, 0x19b4c, 0x19df8, 0x1a184, 0x1a430, 0x1a854),
+    39: (0x28164, 0x284f0, 0x28874, 0x28bc8),
+    43: (0x2c368, 0x2c7e0, 0x2cc30, 0x2cfac),
+}
 
 ROOM = 43
 ORG = (-113664, -3456, -30720)          # room 43's origin (its box as built is checked at run time)
@@ -58,13 +62,30 @@ RING_Y, RECESS_Y = -3072, -3456
 CORNER_BUDGET = 250
 
 
-def faces_of(room):
-    out = []
-    for p in room['pieces']:
-        for f in p['faces']:
-            cs = [p['verts'][i] for i in f['idx']]
-            out.append(dict(n=len(cs), tex=f['tex'], flags=f['flags'], pos=[tuple(c['pos']) for c in cs],
-                            rgb=[c['rgb'] for c in cs]))
+def faces_of(data, room):
+    """A room's faces in level coordinates (the formats: documentation/617)."""
+    org, out = struct.unpack_from('<3i', data, TABLE + 88 * room), []
+    for at in PIECES[room]:
+        count, faces = struct.unpack_from('<H', data, at + 0x14)[0], struct.unpack_from('<I', data, at + 0x18)[0]
+        if not 0 < count < 256 or not 0x1c + 8 * count <= faces < 0x1000:
+            raise SystemExit(f'{LEVEL}: no piece of room {room} at {at:#x}')
+        corners = []
+        for k in range(count):
+            word, paint = struct.unpack_from('<II', data, at + 0x1c + 8 * k)
+            step = [(word & 0xff) << 10, (word >> 8 & 0xff) << 7, (word >> 16 & 0xff) << 10]
+            corners.append((tuple(o + (s - 0x10000 if s >= 0x8000 else s) for o, s in zip(org, (s & 0xffff for s in step))), paint & 0xffffff))
+        cur = at + faces
+        while True:
+            head = struct.unpack_from('<I', data, cur)[0]
+            cur += 4
+            if head & 0xffff not in (0x60, 0x61):
+                break
+            n = 3 + (head & 1)
+            for _ in range(head >> 16):
+                word, tex, flags = struct.unpack_from('<IhH', data, cur)
+                cur += 8
+                cs = [corners[word >> 8 * k & 0xff] for k in range(n)]
+                out.append(dict(n=n, tex=tex, flags=flags, pos=[c[0] for c in cs], rgb=[c[1] for c in cs]))
     return out
 
 
@@ -143,9 +164,10 @@ def ystretch(src0, src1, dst0, dst1):
     return lambda y: round(dst0 + (y - src0) * (dst1 - dst0) / (src1 - src0))
 
 
-def build(r):
-    rooms, _ = gs.read_rooms(r)
-    r39, r43, r18 = faces_of(rooms[39]), faces_of(rooms[43]), faces_of(rooms[18])
+def build(data):
+    if len(data) != SIZE or struct.unpack_from('<3i', data, TABLE + 88 * ROOM) != ORG:
+        raise SystemExit(f'{LEVEL}: not as expected on this disc')
+    r39, r43, r18 = faces_of(data, 39), faces_of(data, 43), faces_of(data, 18)
     court = Court()
     inside39 = (-25600, -7000)
 
@@ -267,38 +289,7 @@ def build(r):
     return court
 
 
-def props():
-    """Room 39's door posts, lintel and emblem with closed leaves, two of its cypresses and two more by
-    the sides; and the same doors behind Duke at LET THE GAMES BEGIN's start.
-
-    Each prop: (type, x, y, z, yaw, pitch, light). Light is the object's light byte (+0x1b), which the
-    game sets from the floor cell where an object stands and leaves 0 off its room's grid: room 39's own
-    values in the court, the corridor's 35 at LET THE GAMES BEGIN. Closed leaves (type 491, static, no
-    controller) hang as HOG HEAVEN room 7's: 134 in from their post along the doorway, 149 out from
-    the posts' plane toward the viewer, 3 lower, turned as their post.
-    """
-    def far(x, y, z, yaw):
-        return (z + FAR_X + 14336, y + COURT_Y - SRC_FLOOR, -x - 25600 - 25600, (yaw + 1024) & 4095)
-    def court(t, src, pitch=0, light=109):
-        return (t,) + far(*src) + (pitch, light)
-    hog = [court(492, (-26480, -896, -14649, 0)), court(492, (-24747, -896, -14649, 2048)),
-           court(493, (-25609, -1945, -14649, 0)), court(379, (-25758, -3114, -14185, 2048), 1024, 122),
-           court(951, (-23132, -837, -13824, 0), 0, 128), court(951, (-28322, -837, -13824, 0), 0, 128),
-           (951, -115712, -837 + COURT_Y, Z_LO + 560, 0, 0, 128), (951, -115712, -837 + COURT_Y, Z_HI - 560, 0, 0, 128)]
-    # the court's leaves: the doorway is x-const facing +x (the viewer), posts at its z ends
-    posts = sorted((p for p in hog if p[0] == 492), key=lambda p: p[3])
-    for post, inward in zip(posts, (134, -134)):
-        hog.append((491, post[1] + 149, post[2] - 3, post[3] + inward, post[4], 0, 109))
-    # LET THE GAMES BEGIN room 0: the corridor's end wall is z 0 (Duke starts at
-    # z -9750 facing -z). The doorway is z-const facing -z, centered on the
-    # corridor (x 1024), the posts 153 off the wall as HOG HEAVEN hangs them.
-    lgb = [(492, 1024 - 867, -896, -153, 0, 0, 35), (492, 1024 + 867, -896, -153, 2048, 0, 35),
-           (493, 1024, -1945, -153, 0, 0, 35),
-           (491, 1024 - 867 + 134, -899, -153 - 149, 0, 0, 35), (491, 1024 + 867 - 134, -899, -153 - 149, 2048, 0, 35)]
-    return hog, lgb
-
-
-def emit(court, hog, lgb, out):
+def pack(court):
     groups = defaultdict(list)
     for face in court.faces:
         groups[face[0]].append(face)
@@ -315,45 +306,32 @@ def emit(court, hog, lgb, out):
             corners |= new
         if cur:
             pieces.append((name, cur))
-    lines = ['// D45B: HOG HEAVEN\'s forecourt, laid out from the level\'s own pieces by',
-             '// recomp/tools/local/build_hog_forecourt.py (do not edit by hand; see that tool).',
-             '// Corners: x and z in 1024 cells, y in 128 steps from room 43\'s origin.',
-             f'// {len(court.faces)} faces in {len(pieces)} pieces.',
-             'static constexpr ForecourtFace forecourt_faces[]={']
-    for k, (name, faces) in enumerate(pieces):
+    out = [b'TTKCORT1', struct.pack('<III', 1, len(pieces), len(court.faces))]
+    for k, (_, faces) in enumerate(pieces):
         for _, n, pos, tex, flags, rgb in faces:
-            gx = [(x - ORG[0]) // CELL for x, _, _ in pos]
-            gy = [(y - ORG[1]) // STEP for _, y, _ in pos]
-            gz = [(z - ORG[2]) // CELL for _, _, z in pos]
-            pad = lambda v: v + [v[-1]] * (4 - len(v))
-            lines.append('    {%d,%d,{%s},{%s},{%s},%d,0x%x,{%s}},   // %s' % (
-                k, n, ','.join(map(str, pad(gx))), ','.join(map(str, pad(gy))), ','.join(map(str, pad(gz))),
-                tex, flags, ','.join('0x%08x' % c for c in pad(list(rgb))), name))
-    lines.append('};')
-    lines.append(f'constexpr unsigned forecourt_piece_count={len(pieces)};')
-    lines.append('static constexpr ForecourtProp forecourt_props[]={')
-    for level, room, group in ((10, ROOM, hog), (11, 0, lgb)):
-        for t, x, y, z, yaw, pitch, light in group:
-            lines.append(f'    {{{level},{room},{t},{x},{y},{z},{yaw},{pitch},{light}}},')
-    lines.append('};')
-    out.write_text('\n'.join(lines) + '\n')
-    return pieces
+            def four(v):
+                return v + [v[-1]] * (4 - len(v))
+            out.append(struct.pack('<BB4b4B4bhH4I', k, n, *four([(x - ORG[0]) // CELL for x, _, _ in pos]),
+                                   *four([(y - ORG[1]) // STEP for _, y, _ in pos]),
+                                   *four([(z - ORG[2]) // CELL for _, _, z in pos]), tex, flags, *four(list(rgb))))
+    return b''.join(out)
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--ram', default=str(RAW))
-    ap.add_argument('--out', default=str(OUT))
-    a = ap.parse_args()
-    r = Ram(Path(a.ram).read_bytes())
-    rooms, _ = gs.read_rooms(r)
-    assert rooms[ROOM]['org'] == list(ORG), rooms[ROOM]['org']
-    court = build(r)
-    hog, lgb = props()
-    pieces = emit(court, hog, lgb, Path(a.out))
-    for name, faces in pieces:
-        print(f'{name}: {len(faces)} faces')
-    print(f'{len(court.faces)} faces, {len(pieces)} pieces -> {a.out}')
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument('--image', default=str(ROOT / 'disc/time-to-kill.bin'))
+    ap.add_argument('--output', default=str(ROOT / 'build-local/ttk-court.pack'))
+    args = ap.parse_args()
+    disc = Disc(args.image)
+    try:
+        found = [f for f in disc.files() if f['path'] == LEVEL]
+        if not found:
+            raise SystemExit(f'{LEVEL}: not on this disc')
+        court = build(bytes(disc.read(found[0]['lba'], found[0]['size'])))
+    finally:
+        disc.close()
+    Path(args.output).write_bytes(pack(court))
+    print(f'{args.output}: {len(court.faces)} faces')
 
 
 if __name__ == '__main__':

@@ -24,8 +24,10 @@
 // room at all (a wall-clipped camera), keeps the game's room.
 // Developer: DNTTK_EYE_ROOM=0 keeps the game's room; DNTTK_EYE_ROOM_TRACE=1
 // prints each walk's start room (in, out) and eye.
-static uint64_t eye_room_checks=0,eye_room_moves=0,eye_room_unfound=0;
-static uint32_t eye_room_last_from=0xffffffffu,eye_room_last_to=0xffffffffu;
+static PSX_RL uint64_t eye_room_checks=0,eye_room_moves=0,eye_room_unfound=0;
+PSX_RL_COPY(eye_room_checks) PSX_RL_COPY(eye_room_moves) PSX_RL_COPY(eye_room_unfound)
+static PSX_RL uint32_t eye_room_last_from=0xffffffffu,eye_room_last_to=0xffffffffu;
+PSX_RL_COPY(eye_room_last_from) PSX_RL_COPY(eye_room_last_to)
 static bool eye_room_inside(uint32_t a,const int32_t eye[3]) {
     for(int k=0;k<3;++k) {
         const int32_t lo=(int32_t)psx_mod_read_word(a+4*k),hi=(int32_t)psx_mod_read_word(a+0x20+4*k);

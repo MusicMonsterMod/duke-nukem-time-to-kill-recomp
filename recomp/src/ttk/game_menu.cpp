@@ -60,7 +60,9 @@
 // runs underneath (its timer is held, so it never shows its prompts or reads
 // the pad, and its text is hidden); CONFIRM hands it the result its own Cross
 // gives (documentation/179-d20b-statistics-screen.md).
+#include "psx_replay_local.h"
 #include "game_menu.h"
+#include "base_path.h"
 #include "movie_player.h"   // D18F
 #include "menu_latency.h"
 #include "menu_click.h"
@@ -83,6 +85,7 @@
 #include "pc_input.h"
 #include "modern_controls.h"
 #include "weapon_aim.h"
+#include "psx_replace_file.h"
 #include "psx_sdl.h"
 #include "savestate.h"
 #include "hud_frame.h"
@@ -90,6 +93,7 @@
 #include "ttk_font.h"
 #include "inventory_hud.h"
 #include "near_clip.h"
+#include "challenge_era.h"
 #include "screen_flash.h"   // D20L: the vista fade
 #include "vista_camera.h"   // D20L
 #include "level_select.h"   // D08G10
@@ -112,8 +116,8 @@
 #include <string>
 #include <vector>
 
-extern "C" int g_psx_call_bail, g_precise_mode, g_ls_mode;
-extern "C" int gl_renderer_is_software(void); // D17BG
+extern "C" PSX_RL int g_psx_call_bail, g_precise_mode, g_ls_mode;
+
 
 namespace ttk {bool frame_rate_live();bool frame_rate_set(const char* value);bool world_renderer_request(bool classic);}
 
@@ -1329,7 +1333,7 @@ void write_settings() {
     const std::string temp=std::string(path)+".tmp";
     if(FILE* f=std::fopen(temp.c_str(),"wb")) {
         const bool ok=std::fwrite(text.data(),1,text.size(),f)==text.size();
-        if(std::fclose(f)==0 && ok && std::rename(temp.c_str(),path)==0) {++writes;return;}
+        if(std::fclose(f)==0 && ok && psx_replace_file(temp.c_str(),path)==0) {++writes;return;}
     }
     std::remove(temp.c_str());
     std::fprintf(stderr,"[TTK menu] could not write %s\n",path);
@@ -1348,7 +1352,7 @@ Repeat rep_up,rep_down,rep_left,rep_right;
 // EDuke32's own pad repeat (control.cpp USERINPUTDELAY 500 ms, then
 // USERINPUTFASTDELAY 60 ms). D19B's rule of one step per drawn image is gone:
 // the menu layer (D19Z8) shows every step on the next present.
-extern "C" uint64_t s_frame_count;
+extern "C" PSX_RL uint64_t s_frame_count;
 constexpr uint64_t repeat_delay_ms=500, repeat_step_ms=60;
 uint64_t repeat_due=0;   // D19B diagnostics: when the last repeat step was due (SDL ms)
 int repeat(Repeat& r,bool held,int taps,uint64_t now) {
@@ -4812,7 +4816,7 @@ const std::vector<uint32_t>* level_picture(int n) {
         tried=true;
         std::string path;
         if(const char* p=std::getenv("DNTTK_LEVEL_PICTURES")) path=p;
-        else if(auto base=SDL_GetBasePath()) {
+        else if(auto base=ttk_base_path()) {
             path=std::string(base)+"ttk-levels.pack";
 #if !defined(PSX_SDL3)
             SDL_free(base);
@@ -6063,14 +6067,14 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
         second_character_cmds.clear();
         if(title_enter) {
             // State 6: the idle time starts again and the level choice resets.
-            psx_mod_write_half(fe_timer,idle_fields);psx_mod_write_half(level_choice,0);
+            // D17BG's notice of a missing graphics driver was here. It is up
+            // from the first picture now, for the title can take minutes to
+            // get this far without a driver (driver_notice.cpp, D24L). These
+            // lines fill its place: the training counts of the release build
+            // name the functions below by their line.
+            psx_mod_write_half(fe_timer,idle_fields);
+            psx_mod_write_half(level_choice,0);
             title_enter=false;
-            // D17BG: once per launch, a software OpenGL (no GPU driver) is named.
-            static bool software_told=false;
-            if(!software_told && gl_renderer_is_software()) {
-                software_told=true;
-                host_osd_push_centered("SOFTWARE OPENGL: NO GPU DRIVER. THE GAME WILL RUN SLOWLY AND SOME SURFACES MAY DRAW WRONGLY. INSTALL YOUR GRAPHICS DRIVER.",8000);
-            }
         }
         if(page==Page::Press && pending_state<0) press_tick();   // D20L
         if(page==Page::Main && pending_state<0) {
@@ -6658,7 +6662,7 @@ void best_times_write(const std::string& path,const std::vector<BestTime>& all) 
     const std::string temp=path+".tmp";
     if(FILE* f=std::fopen(temp.c_str(),"wb")) {
         const bool ok=std::fwrite(text.data(),1,text.size(),f)==text.size();
-        if(std::fclose(f)==0 && ok && std::rename(temp.c_str(),path.c_str())==0) return;
+        if(std::fclose(f)==0 && ok && psx_replace_file(temp.c_str(),path.c_str())==0) return;
     }
     std::remove(temp.c_str());
     std::fprintf(stderr,"[TTK menu] could not write %s\n",path.c_str());
@@ -7353,9 +7357,11 @@ void console_option_values(const std::string& key,std::vector<std::string>& out)
 }
 } // namespace ttk
 
+namespace ttk {void hidden_look_after_load();}   // hidden_level_look.cpp
 // Called synchronously after successful restore, before any restored present.
 extern "C" void ttk_load_ui_restored() {
     using namespace ttk;
+    costume_after_load();hidden_look_after_load();   // D22K1: pointers into the saving session's mod memory
     load_ui={};
     if(!enabled() || !authentic()) return;
     std::lock_guard<std::recursive_mutex> lock(mutex);
@@ -7484,7 +7490,8 @@ static constexpr int title_cap_w=1024,title_cap_h=48;
 static uint32_t title_out[title_cap_w*title_cap_h];
 namespace ttk {bool vista_mode_quiet() {return vista_mode_flag.load(std::memory_order_relaxed);}}
 namespace ttk {
-std::atomic<bool> vista_quiet_replayed{false};
+PSX_RL std::atomic<bool> vista_quiet_replayed{false};
+PSX_RL_COPY(vista_quiet_replayed)
 bool vista_picture_quiet() {
     if(psx_mod_replay_active()) return vista_quiet_replayed.load(std::memory_order_relaxed);
     return vista_mode_flag.load(std::memory_order_relaxed) || vista_end!=VistaEnd::None;

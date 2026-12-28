@@ -1,0 +1,54 @@
+--- a/src/runtime/runtime.c
++++ b/src/runtime/runtime.c
+@@ -970,7 +970,7 @@
+     // FTW_MOUNT: prevent deletion of files on other mounted filesystems
+     // FTW_PHYS: do not follow symlinks, but report symlinks as such; this way, the symlink targets, which might point
+     //           to locations outside path will not be deleted accidentally (attackers might abuse this)
+-    int rv = nftw(path, &rm_recursive_callback, 0, FTW_DEPTH | FTW_MOUNT | FTW_PHYS);
++    int rv = nftw(path, &rm_recursive_callback, 16, FTW_DEPTH | FTW_MOUNT | FTW_PHYS);  /* musl does nothing with 0 */
+ 
+     return rv == 0;
+ }
+@@ -1747,7 +1747,7 @@
+                 }
+                 free(new_prog);
+             } else {
+-                printf("Error: No suitable fusermount binary found on the $PATH\n");
++                if (verbose) printf("Error: No suitable fusermount binary found on the $PATH\n");
+             }
+         }
+ 
+@@ -1775,8 +1775,10 @@
+                    "if you run it with the --appimage-extract option. \n"
+                    "See https://github.com/AppImage/AppImageKit/wiki/FUSE \n"
+                    "for more information";
+-            printf("\n%s\n", title);
+-            printf("%s\n", body);
++            if (arg && strcmp(arg, "appimage-mount") == 0) {
++                printf("\n%s\n", title);
++                printf("%s\n", body);
++            }
+         };
+     } else {
+         /* in parent, child is $pid */
+@@ -1786,11 +1788,19 @@
+         close(keepalive_pipe[1]);
+ 
+         /* Pause until mounted */
+-        read(keepalive_pipe[0], &c, 1);
++        ssize_t mounted = read(keepalive_pipe[0], &c, 1);
+ 
+         /* Fuse process has now daemonized, reap our child */
+         waitpid(pid, NULL, 0);
+ 
++        /* No FUSE on this system: start again as with --appimage-extract-and-run. */
++        if (mounted <= 0 && !(arg && strcmp(arg, "appimage-mount") == 0) && getenv("APPIMAGE_EXTRACT_AND_RUN") == NULL) {
++            fprintf(stderr, "FUSE is not available here; unpacking to a temporary folder instead.\n");
++            rmdir(mount_dir);
++            setenv("APPIMAGE_EXTRACT_AND_RUN", "1", 1);
++            execv("/proc/self/exe", argv);
++        }
++
+         dir_fd = open(mount_dir, O_RDONLY);
+         if (dir_fd == -1) {
+             perror("open dir error");

@@ -25,6 +25,7 @@
 // Polymorph shows; the flames and glows are drawn by the near-clip object
 // path from the second texture bank (x 256..335, painted here). Classic and
 // Vanilla: nothing changes.
+#include "psx_replay_local.h"
 #include "prop_lights.h"
 #include "ttk_register.h"
 #include "prop_state.h"
@@ -321,6 +322,7 @@ bool visuals() {
 uint32_t now_ms() {return ttk_draw_clock_ms();}   // D23N1: held during a redraw job
 
 // Tuning (developer): DNTTK_PROP_LIGHT_<NAME>="r g b strength radius".
+// Set at startup and constant after it, so every thread shares them: emitters keep pointers to them (D24M).
 struct Tune {float rgb[3],k,radius;};
 Tune fire_light{{1.0f,0.46f,0.15f},1.5f,2800};          // the stove's fire, before its door
 Tune candle_light{{1.0f,0.80f,0.52f},0.9f,1600};        // among the candles: ceiling and arms
@@ -340,7 +342,8 @@ float barricade_halo_size=240,barricade_halo_level=90,barricade_decay=90;
 // The lamp's level now per barricade model (any thread reads it for the
 // halo): written by the game thread's frame hook from the D55 reading.
 struct BlinkSlot {std::atomic<uint32_t> mesh{0};std::atomic<float> level{0};std::atomic<float> rgb[3]{{1.0f},{0.77f},{0.0f}};};
-BlinkSlot blink_slots[8];
+PSX_RL_OBJ BlinkSlot blink_slots[8];
+PSX_RL_COPY(blink_slots)
 BlinkSlot* blink_slot(uint32_t mesh,bool add) {
     for(BlinkSlot& b:blink_slots) if(b.mesh.load(std::memory_order_relaxed)==mesh) return &b;
     if(add) for(BlinkSlot& b:blink_slots) if(!b.mesh.load(std::memory_order_relaxed)) {b.mesh.store(mesh,std::memory_order_relaxed);return &b;}
@@ -357,7 +360,8 @@ float cage_halo_size=300,cage_halo_level=60;
 // The color per lamp model (any thread reads it for the halo): written by
 // the game thread's prop scan.
 struct CageSlot {std::atomic<uint32_t> mesh{0};std::atomic<float> rgb[3]{{1.0f},{0.90f},{0.62f}};};
-CageSlot cage_slots[16];
+PSX_RL_OBJ CageSlot cage_slots[16];
+PSX_RL_COPY(cage_slots)
 const CageSlot* cage_slot(uint32_t mesh) {
     for(const CageSlot& c:cage_slots) if(c.mesh.load(std::memory_order_relaxed)==mesh) return &c;
     return nullptr;
@@ -421,11 +425,13 @@ Tune globe_light{{1.0f,0.82f,0.40f},1.0f,3600};
 // DNTTK_PROP_LIGHT_WALL_GLOBE="r g b strength radius".
 Tune wall_globe_light{{0.30f,0.85f,1.00f},3.5f,1800};
 constexpr float wall_globe_at[3]={0,0,-150};
-size_t wall_globes=0;
+PSX_RL size_t wall_globes=0;
+PSX_RL_COPY(wall_globes)
 float globe_halo_size=460,globe_halo_level=80;
 constexpr float globe_at[3]={0,0,0};
 struct GlobeSlot {std::atomic<uint32_t> mesh{0};std::atomic<float> rgb[3]{{1.0f},{0.82f},{0.40f}};std::atomic<bool> lit{false};};
-GlobeSlot globe_slots[8];
+PSX_RL_OBJ GlobeSlot globe_slots[8];
+PSX_RL_COPY(globe_slots)
 const GlobeSlot* globe_slot(uint32_t mesh) {
     for(const GlobeSlot& g:globe_slots) if(g.mesh.load(std::memory_order_relaxed)==mesh) return &g;
     return nullptr;
@@ -460,7 +466,8 @@ float street_halo_size=560,street_halo_level=100,street_halo_rgb[3]={1.0f,0.72f,
 Tune table_lamp_light{{1.0f,0.78f,0.50f},1.2f,2600};
 float table_lamp_at[3]={0,-40,0};
 constexpr float table_shade_at[3]={0,-90,0};
-float table_halo_size=520,table_halo_level=70,table_halo_rgb[3]={1.0f,0.90f,0.62f};
+PSX_RL float table_halo_size=520,table_halo_level=70,table_halo_rgb[3]={1.0f,0.90f,0.62f};
+PSX_RL_COPY(table_halo_size) PSX_RL_COPY(table_halo_level) PSX_RL_COPY(table_halo_rgb)
 // D57K: the hanging ceiling lamp: a bare tungsten bulb under a shallow
 // shade, hung low over the room. One steady light just under the bulb, so
 // the floor and the furniture under it take the pool and the ceiling, far
@@ -575,7 +582,8 @@ Tune apartment_table{{1.0f,0.60f,0.32f},0.9f,2300};
 Tune apartment_bulb{{1.0f,0.58f,0.34f},0.45f,2000};
 float apartment_bulb_halo[5]={300,140,1.0f,0.86f,0.58f};   // hot: Relit's low ambient grays the bulb's own texture
 Tune dark_table{{1.0f,0.55f,0.22f},0.80f,2200};
-float dark_table_halo[4]={45,1.0f,0.62f,0.30f};
+PSX_RL float dark_table_halo[4]={45,1.0f,0.62f,0.30f};
+PSX_RL_COPY(dark_table_halo)
 // The look each lamp's halo takes, worked out by the draw itself (1 an
 // apartment lamp, 2 switched off, 0 as before): the scan records each lamp's
 // prop, model, room and whether it is an apartment room, and the draw reads
@@ -584,7 +592,8 @@ float dark_table_halo[4]={45,1.0f,0.62f,0.30f};
 // screens, and the image after each rescan - and the old halo showed round a
 // switched-off lamp; user, 2026-11-22.)
 struct LookSlot {std::atomic<uint32_t> o{0},mesh{0},room{0};std::atomic<bool> apt{false};};
-LookSlot look_slots[16];
+PSX_RL_OBJ LookSlot look_slots[16];
+PSX_RL_COPY(look_slots)
 unsigned room_light(uint32_t table,uint32_t rooms,uint32_t room);
 int slot_look(const LookSlot& l) {
     if(!apartment_lights_enabled.load(std::memory_order_relaxed)) return 0;
@@ -630,7 +639,8 @@ struct PropStyle {bool duke;int hitag,on,off;};
 // The Duke tick the game frame was composed at (composition_hook, from the
 // draw clock): the frame's lights and the halos of all its images read the
 // same tick, so a light and its halo flash together.
-std::atomic<uint32_t> duke_tick_frame{0};
+PSX_RL std::atomic<uint32_t> duke_tick_frame{0};
+PSX_RL_COPY(duke_tick_frame)
 float prop_style_level(const PropStyle& p) {
     return p.duke?duke_random_light_level_at(duke_tick_frame.load(std::memory_order_relaxed),p.hitag,p.on,p.off):1.0f;
 }
@@ -657,8 +667,10 @@ constexpr float train_lead_lamps[3][3]={{117,-27,179},{99,-27,359},{81,-27,533}}
 constexpr float train_tail_lamps[3][3]={{-9386,-27,184},{-9386,-27,-24},{-9386,-27,-234}};
 float train_halo_lamp=110,train_halo_beacon=70,train_halo_beam=90,train_halo_flash=130,train_halo_sparks=170;
 // The train now (game thread writes; the halos read it on any thread).
-std::atomic<uint32_t> train_mesh_now{0},train_state_now{0},train_start_ms{0},train_crash_ms{0};
-std::atomic<float> train_side{1};
+PSX_RL std::atomic<uint32_t> train_mesh_now{0},train_state_now{0},train_start_ms{0},train_crash_ms{0};
+PSX_RL_COPY(train_mesh_now) PSX_RL_COPY(train_state_now) PSX_RL_COPY(train_start_ms) PSX_RL_COPY(train_crash_ms)
+PSX_RL std::atomic<float> train_side{1};
+PSX_RL_COPY(train_side)
 struct TrainLook {float lead,tail,beacon,beam,flash,sparks;};
 // A light blowing: two lit ticks, then three in four for a second, fading.
 float train_sputter(uint32_t t,uint32_t ms_len,uint32_t seed) {
@@ -722,6 +734,7 @@ float atomic_halo[2]={380,90};   // D57N: size, level (developer DNTTK_ATOMIC_HA
 // D57F: an energy crystal away from its first holder, when the level binds
 // no lamp of its type (a custom level): the D41D1 sign scan's colors.
 Tune crystal_red{{1.00f,0.09f,0.36f},1.0f,1791},crystal_blue{{0.26f,0.19f,1.00f},1.0f,1758},crystal_green{{0.31f,1.00f,0.25f},1.0f,1710};
+
 // D56B: the power-up coins (powerup_types order: invulnerability gold,
 // invisibility violet, Double Duke rose; the D36M power-up tints), lit from
 // the coin's center, and the soft glow round each (developer
@@ -731,11 +744,13 @@ float powerup_halo[2]={760,110};
 // D36P: teleporter pads, lit just above the disc (up is -y), and the glow
 // over the disc (developer DNTTK_PROP_LIGHT_TELEPORTER, DNTTK_TELEPORTER_HALO="size level y").
 Tune pad_light{{0.30f,0.58f,1.35f},1.15f,2400};
-float pad_halo[3]={900,120,-60};
+PSX_RL float pad_halo[3]={900,120,-60};
+PSX_RL_COPY(pad_halo)
 constexpr float pad_lift=140;
 // The wide halo of the leak and halo looks (teleport_pads.h; developer
 // DNTTK_PAD_HALO_WIDE="width level y").
-float pad_halo_wide[3]={1700,150,-20};
+PSX_RL float pad_halo_wide[3]={1700,150,-20};
+PSX_RL_COPY(pad_halo_wide)
 // The leak look's light pool: a flat ring of light lying on the pad (half
 // width, level, height in model units; DNTTK_PAD_POOL="half level y"; the
 // ring's peak sits at 0.61 of the half width,
@@ -799,37 +814,52 @@ struct Emitter {double p[3];const Tune* tune;bool fire;uint32_t seed;uint32_t ro
                bool lava=false;   // D57A: a pool of lava (lava_level)
                bool lava_pick=false;float lava_w=0;bool lava_in_view=false;   // D57Q: chosen; its faded weight; its room shown
                bool pad=false;};  // D36P: a teleporter pad (lit while usable, teleport_pads.h)
-uint64_t scan_sig=0;   // the level the emitters were found on (prop_state.h)
-std::vector<Emitter> emitters;
-uint32_t scan_level=~0u,scan_frame=0,frames=0,vis_ms=0,scan_loads=~0u;
-size_t stoves=0,chandeliers=0,rings=0,barrels=0,barricades=0,cages=0,cages_bound=0,globes=0,street_lamps=0,table_lamps=0,pendants=0,bulbs=0,candle_stands=0,deloreans=0;
+PSX_RL uint64_t scan_sig=0;   // the level the emitters were found on (prop_state.h)
+PSX_RL_COPY(scan_sig)
+PSX_RL_OBJ std::vector<Emitter> emitters;
+PSX_RL_COPY(emitters)
+PSX_RL uint32_t scan_level=~0u,scan_frame=0,frames=0,vis_ms=0,scan_loads=~0u;
+PSX_RL_COPY(scan_level) PSX_RL_COPY(scan_frame) PSX_RL_COPY(frames) PSX_RL_COPY(vis_ms) PSX_RL_COPY(scan_loads)
+PSX_RL size_t stoves=0,chandeliers=0,rings=0,barrels=0,barricades=0,cages=0,cages_bound=0,globes=0,street_lamps=0,table_lamps=0,pendants=0,bulbs=0,candle_stands=0,deloreans=0;
+PSX_RL_COPY(stoves) PSX_RL_COPY(chandeliers) PSX_RL_COPY(rings) PSX_RL_COPY(barrels) PSX_RL_COPY(barricades)
+PSX_RL_COPY(cages) PSX_RL_COPY(cages_bound) PSX_RL_COPY(globes) PSX_RL_COPY(street_lamps) PSX_RL_COPY(table_lamps)
+PSX_RL_COPY(pendants) PSX_RL_COPY(bulbs) PSX_RL_COPY(candle_stands) PSX_RL_COPY(deloreans)
 // D41AA: the train (one a level; game thread): its record, its room (it
 // relinks as it runs) and the overlay state last seen (~0u: none yet).
 struct Train {uint32_t o=0,mesh=0,room=0,state=~0u,room_frame=0;int32_t crash_p[3]={0,0,0};bool crashed_here=false;};
-Train train;
+PSX_RL_OBJ Train train;
+PSX_RL_COPY(train)
 Emitter train_lights[6];   // lamps, tail, beacon, beam, flash, sparks (persistent: the room fade)
-bool cages_pending=false;   // D41Z: the level's lamps not loaded at the scan: scan again soon
+PSX_RL bool cages_pending=false;   // D41Z: the level's lamps not loaded at the scan: scan again soon
+PSX_RL_COPY(cages_pending)
 // D56: glowing pickups, rescanned every 10 frames (dropped and spawned ones
 // appear within a sixth of a second); one taken goes dark at once.
-std::vector<Emitter> pickups;
-uint32_t pickup_frame=0;
+PSX_RL_OBJ std::vector<Emitter> pickups;
+PSX_RL_COPY(pickups)
+PSX_RL uint32_t pickup_frame=0;
+PSX_RL_COPY(pickup_frame)
 // D57F: crystals away from their first holder, rescanned with the pickups.
-std::vector<Emitter> crystals;
+PSX_RL_OBJ std::vector<Emitter> crystals;
+PSX_RL_COPY(crystals)
 // D36P: teleporter pads, rescanned with the pickups (level object table).
-std::vector<Emitter> pads;
+PSX_RL_OBJ std::vector<Emitter> pads;
+PSX_RL_COPY(pads)
 // D57X: the window rays found by the scan (object, room) and their fitted
 // shafts in each ray's own model space, for the draw threads: slot o is
 // written last (release) and cleared first, so a reader sees a whole fit or
 // none. Developer: DNTTK_NAVE=0 starts with the nave off ("lamp nave off").
 constexpr unsigned ray_slot_max=8;
 struct RayObject {uint32_t o,room;};
-RayObject ray_objects[ray_slot_max];unsigned rays=0;
+PSX_RL_OBJ RayObject ray_objects[ray_slot_max]; PSX_RL_COPY(ray_objects)
+PSX_RL unsigned rays=0;
+PSX_RL_COPY(rays)
 constexpr int ray_floor_strips=8;   // the floor light in strips along its length, each on the floor under it
 // w0, inv, dir, len (D57X light on models): the glass's top-left corner in
 // the world, the inverse of the columns (across the glass, down the glass,
 // along the light), the light's direction and each corner's length to the floor.
 struct RaySlot {std::atomic<uint32_t> o{0};float g[4][3],f[4][3],floor[ray_floor_strips];double w0[3],inv[9],dir[3],len[4];};
-RaySlot ray_slots[ray_slot_max];
+PSX_RL_OBJ RaySlot ray_slots[ray_slot_max];
+PSX_RL_COPY(ray_slots)
 void fit_rays() {
     unsigned n=0;
     for(unsigned i=0;i<rays && n<ray_slot_max;++i) {
@@ -1227,15 +1257,20 @@ void blink_update() {
 }
 // D57A: the level's lava pools (game thread; on a level change or a load,
 // again while the level's textures are not yet in VRAM).
-std::vector<Emitter> lava;
-uint32_t lava_level_seen=~0u,lava_loads_seen=~0u,lava_frame=0;unsigned lava_tries=0;bool lava_pending=false;
+PSX_RL_OBJ std::vector<Emitter> lava;
+PSX_RL_COPY(lava)
+PSX_RL uint32_t lava_level_seen=~0u,lava_loads_seen=~0u,lava_frame=0; PSX_RL_COPY(lava_level_seen) PSX_RL_COPY(lava_loads_seen) PSX_RL_COPY(lava_frame)
+PSX_RL unsigned lava_tries=0; PSX_RL_COPY(lava_tries)
+PSX_RL bool lava_pending=false;
+PSX_RL_COPY(lava_pending)
 // The mean color (0..1) of a world texture entry's texels (its UV box,
 // through its CLUT); false when nothing readable is there (not loaded yet).
 // It reads the level's VRAM snapshot that the neon scan (or, in LIGHTING
 // ORIGINAL, D57F's share) already takes a moment after each load, delivered
 // without a GPU wait (near_clip_vram): reading VRAM here (gpu_vram_peek, or
 // one gpu_vram_copy) stalled the game thread 24 ms on the GL readback.
-std::shared_ptr<const std::vector<uint16_t>> lava_vram;
+PSX_RL_OBJ std::shared_ptr<const std::vector<uint16_t>> lava_vram;
+PSX_RL_COPY(lava_vram)
 bool texture_mean(uint32_t t1,uint32_t t2,uint32_t t3,double out[3]) {
     if(!lava_vram || lava_vram->size()<1024*512) return false;
     const uint32_t clut=t1>>16,tp=(t2>>16)&0x1ff,uv[4]={t1&0xffff,t2&0xffff,t3&0xffff,t3>>16};
@@ -1884,7 +1919,8 @@ float nave_shaft_rgb[3]={0.74f,0.36f,1.0f},nave_shaft_level=30,nave_shaft_end=0.
 float nave_dust_count=12,nave_dust_level=46,nave_dust_size=34;
 float nave_pane_rgb[3]={0.80f,0.42f,1.0f},nave_pane_level=58;
 float nave_floor_level=30;   // the glass's colors on the floor (DNTTK_NAVE_FLOOR="level")
-int nave_sheets[2]={3,3};   // sheets across the width, across the depth (DNTTK_NAVE_SHEETS="width depth", 0-3 each)
+PSX_RL int nave_sheets[2]={3,3};   // sheets across the width, across the depth (DNTTK_NAVE_SHEETS="width depth", 0-3 each)
+PSX_RL_COPY(nave_sheets)
 constexpr float nave_hue[3][3]={{1.00f,1.00f,1.00f},{1.18f,0.92f,0.82f},{0.80f,1.04f,1.10f}};   // as is, rosier, bluer
 float nave_sun(uint32_t ms) {return 0.90f+0.10f*prop_light_noise(ms/1000.0*0.11,57);}
 // D57X: the shafts' light on Duke. Where he stands in a shaft (his place
@@ -2032,6 +2068,10 @@ unsigned nave_glows(int kind,uint32_t ms,PropGlow* out,unsigned max) {
 // world terms and taken into that prop's model space, painted after the
 // scene and depth-tested. The shaft's light column and the blast's flare are
 // drawn with their own prop.
+// D24M: the image whose heat is drawn, one for each thread: redraw threads
+// draw different images at the same time, and with one variable for all they
+// took each other's turn (the heat twice in one image, none in the other).
+PSX_RL uint32_t heat_image=0; PSX_RL_COPY(heat_image)
 unsigned drill_glows(int kind,uint32_t ms,PropGlow* out,unsigned max) {
     (void)kind;
     if(!drill_fx.on.load(std::memory_order_relaxed) || !drill_fx.found.load(std::memory_order_relaxed) || !drill_part("glows")) return 0;
@@ -2058,9 +2098,9 @@ unsigned drill_glows(int kind,uint32_t ms,PropGlow* out,unsigned max) {
         const double wp[3]={x,y,z};double m[3];window_ray_unplace(m,pp,pyaw,wp);
         return halo((float)m[0],(float)m[1],(float)m[2],w,h,k,r,g,b);
     };
-    static std::atomic<uint32_t> heat_image{0};
     // Beams only: a wall lamp's record turns it by more than its yaw.
-    if(pit_beam_mesh(psx_mod_read_word(o+0x44)) && heat_image.exchange(ms|1u,std::memory_order_relaxed)!=(ms|1u)) {
+    if(pit_beam_mesh(psx_mod_read_word(o+0x44)) && heat_image!=(ms|1u)) {
+        heat_image=ms|1u;
         const double hx=drill_fx.head_at[0].load(),hy=drill_fx.head_at[1].load(),hz=drill_fx.head_at[2].load();
         if(static const bool trace=std::getenv("DNTTK_DRILL_TRACE")!=nullptr;trace) {
             static std::atomic<unsigned> images{0};

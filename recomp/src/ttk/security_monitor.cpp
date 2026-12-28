@@ -37,7 +37,9 @@
 // Art: assets/ui/security-monitor (Photon Studio), packed by
 // tools/local/build_ttk_security_monitor.py into ttk-security-monitor.pack.
 // TTK, Classic and Vanilla: nothing changes.
+#include "psx_replay_local.h"
 #include "security_monitor.h"
+#include "base_path.h"
 #include "ttk_register.h"
 #include "prop_state.h"
 #include "live_env.h"
@@ -78,7 +80,7 @@ uint32_t rd16(const std::vector<uint8_t>& b,size_t o) {return b[o]|b[o+1]<<8;}
 void load_pack() {
     std::string path;
     if(const char* p=std::getenv("DNTTK_SECURITY_PACK")) path=p;
-    else if(auto base=SDL_GetBasePath()) {
+    else if(auto base=ttk_base_path()) {
         path=std::string(base)+"ttk-security-monitor.pack";
 #if !defined(PSX_SDL3)
         SDL_free(base);
@@ -158,7 +160,7 @@ struct Built {
     std::vector<V> verts;
     struct Rec {unsigned idx[4];uint32_t uv[4];int kind;};
     std::vector<Rec> recs;
-    uint32_t vertices=0,palette=0,list=0,screen_rec=0,bytes=0;
+    uint32_t vertices=0,palette=0,list=0,bytes=0;
 };
 Built built;
 unsigned vert_index(std::vector<V>& vs,const V& v) {
@@ -251,11 +253,9 @@ void write_mesh(uint32_t mesh_template,int feed_rect=-1) {
                 const int du=feed_x[feed_rect]-256-128;
                 for(auto& x:uv) x=uint32_t(int(x&0xff)+du)|((x>>8)+feed_y)<<8;
                 page=feed_tpage;
-                built.screen_rec=at;
             } else if(r.kind==screen_face) {
                 const uint32_t dv=screen_uv_v[cursor_on()?1:0]<<8;
                 for(auto& x:uv) x+=dv;
-                built.screen_rec=at;
             }
             psx_mod_write_word(at,r.idx[0]|r.idx[1]<<8|r.idx[2]<<16|r.idx[3]<<24);
             psx_mod_write_word(at+4,uv[0]);                    // CLUT 0 (direct color)
@@ -279,8 +279,9 @@ bool monitor_mesh(uint32_t mesh) {
     return psx_mod_read_word(list)==0x0009002cu && psx_mod_read_word(vp)==0x00faff38u && psx_mod_read_half(vp+4)==0 &&
            psx_mod_read_half(bounds+14)==320;
 }
-uint64_t swaps=0,lamps_published=0;
-uint32_t last_template=0;
+PSX_RL uint64_t swaps=0;   // D24M: redraw threads swap too
+uint64_t lamps_published=0;
+PSX_RL uint32_t last_template=0;
 
 // Controls that glow: interactive keypads (type 477's one-quad panel, on
 // consoles and on walls; its switched-on model too) and the lightning power
@@ -292,7 +293,7 @@ uint32_t last_template=0;
 // forked in such a period drew the panel unlit, blue in the power light.
 bool keypad_mesh(uint32_t mesh);
 bool sign_mesh(uint32_t mesh);
-uint64_t glow_swaps=0;
+PSX_RL uint64_t glow_swaps=0;   // statistics; a redraw counts its own
 uint32_t keypad_level=255;
 // D17BM: the power sign is steady, lit at the most a vertex color gives
 // (255, twice the neutral 128), like the keypads; it once breathed 170..255
@@ -332,7 +333,8 @@ uint32_t frames_now();
 // ---- D53A: the camera feed ------------------------------------------------
 // The object the object-list loop is drawing (its kinds' draw routines are
 // called (camera, object, ...)); in a redraw worker too.
-uint32_t drawing_object=0;
+PSX_RL uint32_t drawing_object=0;
+PSX_RL_COPY(drawing_object)
 // Guest block (mod memory, so a redraw worker reads the frame's own values):
 // +0 the TV showing the feed (0: none), +4 the bank rectangle with the newest
 // picture (0 or 1) | 0x100 once one is there.

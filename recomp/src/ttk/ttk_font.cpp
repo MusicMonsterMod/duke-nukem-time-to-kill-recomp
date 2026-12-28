@@ -3,6 +3,7 @@
 // replaced the Duke Nukem 3D message/Atomic glyph pack. Glyph colors, spacing,
 // scale and the drop shadow come from the pack; this file only lays text out.
 #include "ttk_font.h"
+#include "base_path.h"
 #include "pc_input.h"
 #include <algorithm>
 #include <cstdlib>
@@ -27,7 +28,7 @@ bool load() {
     std::string path;
     if(override_path)path=override_path;
     else {
-        auto base=SDL_GetBasePath();if(!base)return false;
+        auto base=ttk_base_path();if(!base)return false;
         path=std::string(base)+"ttk-fonts.pack";
 #if !defined(PSX_SDL3)
         SDL_free(base);

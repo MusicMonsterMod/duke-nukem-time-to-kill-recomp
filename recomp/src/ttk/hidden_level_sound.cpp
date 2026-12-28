@@ -28,6 +28,7 @@
 // lives in guest RAM and SPU RAM, so savestates carry it. Developer:
 // DNTTK_HIDDEN_SOUND=0 off, DNTTK_SOUND_PACK another pack.
 #include "ttk_register.h"
+#include "base_path.h"
 #include "code_identity.h"
 #include "cpu_state.h"
 #include "mod_plugins.h"
@@ -48,7 +49,7 @@
 #include <string>
 #include <vector>
 
-extern "C" uint8_t* g_psx_ram;
+extern "C" PSX_RL uint8_t *g_psx_ram;
 
 namespace {
 constexpr uint32_t table_word=0x800c39c4u,table_buffer=0x2000u,entries_at=0xf4u;
@@ -73,7 +74,7 @@ uint32_t rd32(const std::vector<uint8_t>& b,size_t o) {
 void load_pack() {
     std::string path;
     if(const char* p=std::getenv("DNTTK_SOUND_PACK")) path=p;
-    else if(auto base=SDL_GetBasePath()) {
+    else if(auto base=ttk_base_path()) {
         path=std::string(base)+"ttk-sound.pack";
 #if !defined(PSX_SDL3)
         SDL_free(base);

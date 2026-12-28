@@ -34,7 +34,8 @@ static constexpr double eye_height=96;
 // emulation thread runs. Replay consumes the projection captured with its frame,
 // never a worker's fork-time environment or a later live setting.
 static std::atomic<int> fp_fov_override{0};
-static int override_eye_projection=fp_fov_projection(fp_fov_default);
+static PSX_RL_OBJ int override_eye_projection=fp_fov_projection(fp_fov_default);
+PSX_RL_COPY(override_eye_projection)
 static int launch_eye_projection() {
     static const int value=[]{
         const char* text=std::getenv("DNTTK_FP_FOV");
@@ -83,13 +84,20 @@ static const char* first_person_fov_debug_json() {
         fp_fov_degrees(h),fp_fov_degrees(h,120),fp_fov_degrees(h,(256.0+margin)/1.6),h,margin);
     return text;
 }
-static double eye_offset[3];
-static bool eye_offset_valid;
-static ActionPerspective fp_policy;
-static bool min_boom_written;
-static uint32_t head_flag, backpack_flag;
-static uint64_t fp_updates, fp_fallbacks, head_hides, projections;
-static int last_projection;
+static PSX_RL double eye_offset[3];
+PSX_RL_COPY(eye_offset)
+static PSX_RL bool eye_offset_valid;
+PSX_RL_COPY(eye_offset_valid)
+static PSX_RL_OBJ ActionPerspective fp_policy;
+PSX_RL_COPY(fp_policy)
+static PSX_RL bool min_boom_written;
+PSX_RL_COPY(min_boom_written)
+static PSX_RL uint32_t head_flag, backpack_flag;
+PSX_RL_COPY(head_flag) PSX_RL_COPY(backpack_flag)
+static PSX_RL uint64_t fp_updates, fp_fallbacks, head_hides, projections;
+PSX_RL_COPY(fp_updates) PSX_RL_COPY(fp_fallbacks) PSX_RL_COPY(head_hides) PSX_RL_COPY(projections)
+static PSX_RL int last_projection;
+PSX_RL_COPY(last_projection)
 
 static int head_joint() {
     const uint32_t desc=duke_model();
@@ -125,7 +133,8 @@ static void head_restore() {
 // 0x800b4d9c(H) entry from the render's per-frame load of camera[+0x42].
 // D17AY: the blend steps per game tick while the view enters or leaves the
 // eye; a redraw uses the in-between blend (render_state_blend_mask).
-static double override_projection_blend=0;
+static PSX_RL double override_projection_blend=0;
+PSX_RL_COPY(override_projection_blend)
 static void first_person_projection(CPUState* cpu,uint32_t ra) {
     const int original=(int16_t)psx_mod_read_half(camera+0x42);
     const double blend=render_override && replay_redraw_active() ? override_projection_blend : fp_blend;
@@ -281,7 +290,7 @@ static void first_person_update(const InputFrame& f,unsigned ticks,bool acquirin
 // DNTTK_VIEW_BOB: off, subtle, on (default), strong, or a scale (0..3).
 // D19: parsed again when the OPTIONS screens change it.
 static double view_bob_scale() {
-    static const char* parsed=nullptr; static double v=1.0; static bool have=false;
+    static PSX_RL const char* parsed=nullptr; static PSX_RL double v=1.0; static PSX_RL bool have=false;   // D24M: the text is each thread's own
     const char* t=ttk_live_env("DNTTK_VIEW_BOB");
     if(have && t==parsed) return v;
     have=true; parsed=t;
@@ -311,9 +320,13 @@ static double view_bob_scale() {
 // View bob off keeps the plain D17C eye (no glide, no bob).
 static constexpr double bob_depth=16, bob_walk_speed=10, bob_rate=26.0/2048*2*3.14159265358979;
 static constexpr double bob_lead=16, bob_lag=64;
-static double eye_rel[3], bob_phase, bob_amount, bob_last[3], bob_dip, bob_glide[2], bob_velocity[2];
-static uint64_t bob_frame;
-static unsigned bob_still;
+static PSX_RL double eye_rel[3], bob_phase, bob_amount, bob_last[3], bob_dip, bob_glide[2], bob_velocity[2];
+PSX_RL_COPY(eye_rel) PSX_RL_COPY(bob_phase) PSX_RL_COPY(bob_amount) PSX_RL_COPY(bob_last) PSX_RL_COPY(bob_dip)
+PSX_RL_COPY(bob_glide) PSX_RL_COPY(bob_velocity)
+static PSX_RL uint64_t bob_frame;
+PSX_RL_COPY(bob_frame)
+static PSX_RL unsigned bob_still;
+PSX_RL_COPY(bob_still)
 // D11E: a swimming head pitches through the whole stroke (over 400 units of
 // vertical pose change). Keep the eye on the body, with the floating neck's
 // measured height (about 198) plus the existing 96-unit eye offset. Surface
@@ -322,12 +335,16 @@ static constexpr double swim_eye_above_root=294;
 // D11F: flight has the same measured upright neck height (about 198).
 // Anchor above the root so native flight lean cannot move the eye sideways.
 static constexpr double jet_eye_above_root=294;
-static bool eye_was_root_anchored;
+static PSX_RL bool eye_was_root_anchored;
+PSX_RL_COPY(eye_was_root_anchored)
 static bool first_person_seen() {return fp_policy.effective;}
-static double eye_reference_offset;
+static PSX_RL double eye_reference_offset;
+PSX_RL_COPY(eye_reference_offset)
 
-static bool eye_rel_valid, bob_last_valid;
-uint64_t bob_updates;
+static PSX_RL bool eye_rel_valid, bob_last_valid;
+PSX_RL_COPY(eye_rel_valid) PSX_RL_COPY(bob_last_valid)
+PSX_RL uint64_t bob_updates;
+PSX_RL_COPY(bob_updates)
 static constexpr double hang_setback=128;
 static bool hang_eye_owner();
 static bool hang_eye_setback() {
@@ -540,7 +557,8 @@ static void first_person_unsolved_eye(CPUState* cpu,uint32_t ra,uint32_t sp) {
     if(axis==2)hang_eye_request=false;
 }
 // 0x8002a038 entry from the normal camera's follow easing (0x8003ade4 frame).
-static uint64_t fp_follows;
+static PSX_RL uint64_t fp_follows;
+PSX_RL_COPY(fp_follows)
 static void first_person_follow(CPUState* cpu,uint32_t ra,uint32_t sp) {
     if(fp_blend<=0 || !orbit_valid || (ra!=0x8003af40 && ra!=0x8003af60 && ra!=0x8003af80) ||
        sp!=orbit_sp-0xb8) return;
@@ -556,7 +574,8 @@ static void first_person_follow(CPUState* cpu,uint32_t ra,uint32_t sp) {
 // bit 0 on a joint record (its only joint flag writes set bit 4, 0x8009d974 and
 // 0x800a33c8; no overlay writes the flag byte), so an unowned bit here is a
 // stale hide of ours and is cleared, in either view.
-static uint64_t head_reclaims;
+static PSX_RL uint64_t head_reclaims;
+PSX_RL_COPY(head_reclaims)
 static void first_person_draw(bool duke,bool eye) {
     head_restore();
     if(!duke) return;
@@ -603,24 +622,32 @@ static void first_person_draw(bool duke,bool eye) {
 // level view frame, pushed forward past the near cull, with the view pitch
 // applied. Duke's joint matrices are never written.
 static constexpr uint32_t hand_record_byte=0x33;
-static uint32_t weapon_matrix;
+static PSX_RL uint32_t weapon_matrix;
+PSX_RL_COPY(weapon_matrix)
 // D49: the drawn barrel tip in the view frame, from this composition's Duke draw.
-static bool fp_muzzle_ok;
-static double fp_muzzle_view[3];
+static PSX_RL bool fp_muzzle_ok;
+PSX_RL_COPY(fp_muzzle_ok)
+static PSX_RL double fp_muzzle_view[3];
+PSX_RL_COPY(fp_muzzle_view)
 // Duke's draw, from its entry (0x800348d8, ra 0x8003769c) to the list step
 // after it (0x8001ca4c, ra 0x800376b4). duke_drawing is not usable here: the
 // draw's own callees reach 0x8001ca4c before the joint loop.
-static bool weapon_duke_draw, weapon_live;
-static bool display_hand_done;
+static PSX_RL bool weapon_duke_draw, weapon_live;
+PSX_RL_COPY(weapon_duke_draw) PSX_RL_COPY(weapon_live)
+static PSX_RL bool display_hand_done;
+PSX_RL_COPY(display_hand_done)
 // From the hand joint's transform to the next joint's: the hand mesh and its
 // attached draws, which the near-clip object path draws on top (D12).
-static LimbPresentation limb_draw;
+static PSX_RL_OBJ LimbPresentation limb_draw;
+PSX_RL_COPY(limb_draw)
 // Native actor-loop brightness (s2) is reused after the transform hook by
 // 0x8003505c, including per-joint tint paths. Restore only at the next joint
 // in this same actor stack frame, never in an attached mesh's register frame.
 struct JointLightSave { bool active=false; uint32_t sp=0,brightness=0; };
-static JointLightSave joint_light_save;
-static uint64_t weapon_hands, weapon_draws, weapon_flashes, weapon_items;
+static PSX_RL_OBJ JointLightSave joint_light_save;
+PSX_RL_COPY(joint_light_save)
+static PSX_RL uint64_t weapon_hands, weapon_draws, weapon_flashes, weapon_items;
+PSX_RL_COPY(weapon_hands) PSX_RL_COPY(weapon_draws) PSX_RL_COPY(weapon_flashes) PSX_RL_COPY(weapon_items)
 // Placement in the level view frame (x right, y down, z ahead). The pistol's
 // firing pose puts the hand at about (84, 120, 257) from the eye; that pose is
 // drawn at the anchor, and the animation's motion about it is scaled by the
@@ -667,7 +694,8 @@ static constexpr double weapon_slot_tilt[32][3]={{},{-30,-20,40},{-40,0,0},{},{-
 // compares before and after; redraw workers take the live frame's switch from
 // the render state.
 static constexpr double gatling_old_tilt[3]={-12,-26,16};
-static int laser_toe_in_replay=-1;
+static PSX_RL int laser_toe_in_replay=-1;
+PSX_RL_COPY(laser_toe_in_replay)
 static bool laser_toe_in() {return laser_toe_in_replay>=0 ? laser_toe_in_replay!=0 : aim_bolt_launch_enabled();}
 static const double* slot_tilt(unsigned slot) {
     static double table[32][3];
@@ -715,8 +743,10 @@ static double drawn_muzzle_scale() {
     static const int on=ttk_env_switch("DNTTK_FP_MUZZLE_SCALE");
     return on ? slot_scale(weapon_view_slot()) : 1.0;
 }
-static uint32_t drawn_muzzle_vector;   // guest copy for the flash's a3 (three shorts)
-static uint64_t muzzle_scaled_flashes;
+static PSX_RL uint32_t drawn_muzzle_vector;   // guest copy for the flash's a3 (three shorts)
+PSX_RL_COPY(drawn_muzzle_vector)
+static PSX_RL uint64_t muzzle_scaled_flashes;
+PSX_RL_COPY(muzzle_scaled_flashes)
 // Developer tuning only (not saved): DNTTK_FP_WEAPON_SLOT<n>=x,y,z replaces a
 // slot's offset.
 static const double* slot_offset(unsigned slot) {
@@ -768,7 +798,8 @@ static bool kick_leg_joint(CPUState* cpu);
 // End a verified draw scope with restoration; world/replay replacement instead
 // discards ownership without restoring bytes into a different RAM image.
 static void limb_scope_end(CPUState* cpu) {fade_restore(cpu);limb_draw={};}
-static bool motion_frame_done;   // D36N: the motion layer stepped in this live frame
+static PSX_RL bool motion_frame_done;   // D36N: the motion layer stepped in this live frame
+PSX_RL_COPY(motion_frame_done)
 static void limb_scope_forget() {limb_draw={};joint_light_save={};weapon_live=false;weapon_duke_draw=false;display_hand_done=false;motion_frame_done=false;}
 static void limb_claim(CPUState* cpu,LimbOwner owner,int part,bool bridge=false) {
     limb_draw=limb_presentation(owner,part,bridge);
@@ -786,7 +817,8 @@ static void limb_claim(CPUState* cpu,LimbOwner owner,int part,bool bridge=false)
 static void weapon_release() {weapon_live=false;limb_scope_end(nullptr);}
 // Refreshed at every Duke draw, including replay workers. The weapon draw
 // replaces this fallback with the native per-joint environment color.
-static uint32_t biomask_light;
+static PSX_RL uint32_t biomask_light;
+PSX_RL_COPY(biomask_light)
 static void weapon_draw_bounds(bool duke_entry,bool list_step_after_duke) {
     joint_light_save={}; // the native actor epilogue restores its caller's s2
     if(duke_entry) {
@@ -830,7 +862,7 @@ struct FirePose { bool known; double q[4]; double rel[3]; double torso_q[4]; dou
 // Slots 9 and 10 fire from the carry pose, so the ready pose changes nothing.
 // Survey 2026-09-29 (street, standing, level view): first muzzle-flash frame.
 // Slots 9 and 10 fire from their carry pose.
-static FirePose fire_poses[32]={
+static PSX_RL_OBJ FirePose fire_poses[32]={
     {},
     {},
     {},
@@ -844,13 +876,17 @@ static FirePose fire_poses[32]={
     {true,{0.6855,0.7262,-0.0094,0.0524},{104.3,-50.7,65.0},{0.9994,-0.0344,0.0000,-0.0001},{0.6,284.0,-26.2},true}, // 10
     {true,{0.7068,0.7073,0.0060,-0.0097},{145.3,-65.2,42.5},{0.9994,-0.0344,0.0000,-0.0001},{-0.1,283.0,-25.5},true}, // 11
 };
+PSX_RL_COPY(fire_poses)
 static bool weapon_ready_pose() {
     static const bool value=[]{const char* t=std::getenv("DNTTK_FP_WEAPON_POSE");return !(t && std::strcmp(t,"animated")==0);}();
     return value;
 }
-static double live_q[4], live_rel[3], live_torso_q[4], live_torso[3];
-static bool live_valid;
-static uint64_t weapon_readies, poses_recorded;
+static PSX_RL double live_q[4], live_rel[3], live_torso_q[4], live_torso[3];
+PSX_RL_COPY(live_q) PSX_RL_COPY(live_rel) PSX_RL_COPY(live_torso_q) PSX_RL_COPY(live_torso)
+static PSX_RL bool live_valid;
+PSX_RL_COPY(live_valid)
+static PSX_RL uint64_t weapon_readies, poses_recorded;
+PSX_RL_COPY(weapon_readies) PSX_RL_COPY(poses_recorded)
 using Mat3=double[3][3];
 static void mat_mul(const Mat3 a,const Mat3 b,Mat3 out) {
     double t[3][3];
@@ -877,7 +913,8 @@ static void quat_mat(const double* q,Mat3 m) {
 // Recoil kick per muzzle-flash frame: up to 7 degrees muzzle up and 30 units
 // back, decaying by 0.7 a frame.
 static constexpr double kick_angle=7*3.14159265358979/180, kick_back=30, kick_decay=0.7;
-static double kick;
+static PSX_RL double kick;
+PSX_RL_COPY(kick)
 static unsigned weapon_view_slot() {
     const unsigned slot=psx_mod_read_byte(player+0x3b8)==2 ? psx_mod_read_byte(player+0x3b9) : 32u;
     // D12D: 8003df40 resolves the upgraded flamethrower, gatling and RPG
@@ -900,7 +937,8 @@ static unsigned weapon_view_slot() {
 // D36H also uses this reconstruction for the Buffalo Rifle reload below.
 // Replay workers do not run the stance/animation updates. Their fork-time
 // crouch statics are stale, so use the eligibility published with this frame.
-static bool override_crouch_weapon, override_swim_weapon;
+static PSX_RL bool override_crouch_weapon, override_swim_weapon;
+PSX_RL_COPY(override_crouch_weapon) PSX_RL_COPY(override_swim_weapon)
 static bool crouch_weapon_active() {
     if(render_override)return override_crouch_weapon;
     return input_modernized() && crouch_walk_modern() &&
@@ -917,7 +955,8 @@ static bool swim_weapon_view_active() {
 // Buffalo presentation follows the original reload clock, but uses a grip
 // designed for the eye camera. The retail wrist roll is a third-person pose.
 struct RifleReload { double lift=0,pull=0; };
-static RifleReload override_rifle_reload;
+static PSX_RL_OBJ RifleReload override_rifle_reload;
+PSX_RL_COPY(override_rifle_reload)
 static bool rifle_clip(unsigned channel,unsigned& first,unsigned& count) {
     const unsigned clip=psx_mod_read_half(0x800c2d64+8*27+2*channel);
     if(clip>=2048)return false;
@@ -986,7 +1025,8 @@ static bool rifle_ready_arm(unsigned channel,Mat3 hand,double* rel) {
 struct RunArms {
     double weight=0, q[6][4]{}, left[3]{};
 };
-static RunArms override_run_arms;
+static PSX_RL_OBJ RunArms override_run_arms;
+PSX_RL_COPY(override_run_arms)
 static bool arm_clip(unsigned anim,unsigned channel,unsigned& first,unsigned& count) {
     const unsigned clip=psx_mod_read_half(0x800c2d64+8*anim+2*channel);
     if(clip>=2048)return false;
@@ -1053,7 +1093,8 @@ struct ExactArms {bool valid, run_baked, run_keys, held_keys, has_bones; double 
     double scale[6];     // has_bones: the live joint matrices' scale (about 0.99)
     bool has_roll[4]; double roll[4],roll_w[2];   // rest rolls (left upper, left forearm, right upper, right forearm), the lock's eased weight per side
 };
-static ExactArms override_exact_arms;
+static PSX_RL_OBJ ExactArms override_exact_arms;
+PSX_RL_COPY(override_exact_arms)
 // One key's chains (left from channel 2, right from channel 1), relative to
 // the right wrist like arm_reference.
 static bool exact_arms_from(const std::array<CrouchQuat,32>* arm,ExactArms& e) {
@@ -1117,7 +1158,8 @@ static bool run_arm_eligible(unsigned slot,unsigned upper);
 // the arms are drawn as before and moving they keep that look without the
 // per-tick noise. DNTTK_FP_EXACT_BIAS=0 (A/B) draws the pure channel pose.
 struct ArmBias {bool valid; Mat3 rot[6]; double left[3]; double bone[6][3]; double scale[6];};
-static ArmBias arm_bias[33];
+static PSX_RL_OBJ ArmBias arm_bias[33];
+PSX_RL_COPY(arm_bias)
 // D08A53 round 2: the forearms rolled about their own axis against the fixed
 // hand: 33-39 degrees through the Gatling's and Freezer's run and hop, 77-89
 // on the Buffalo's support wrist, 38-117 as the view pitched while walking,
@@ -1127,13 +1169,15 @@ static ArmBias arm_bias[33];
 // nothing ever snaps; moving, it holds. The bend and swing stay animated.
 // DNTTK_FP_WRIST_ROLL=0 (A/B) keeps the animated roll.
 struct ArmRoll {bool valid; double deg;};
-static ArmRoll arm_roll[33][4];
+static PSX_RL_OBJ ArmRoll arm_roll[33][4];
+PSX_RL_COPY(arm_roll)
 // The lock's weight eases (30% a tick) toward 1 while a weapon is drawn with a
 // rest roll and toward 0 otherwise (the empty hand of a draw, holster or
 // switch, slot 32), from 0 again after any gap in the exact pose (crouch,
 // swim, climbs): a draw or switch never snaps the forearm (a Pipe Bomb redraw
 // turned it 65 degrees in one tick when the lock simply switched off).
-static double roll_weight[2],roll_last[4];
+static PSX_RL double roll_weight[2],roll_last[4];
+PSX_RL_COPY(roll_weight) PSX_RL_COPY(roll_last)
 // D36N: seed rest rolls (degrees: left upper, left forearm, right upper,
 // right forearm; NAN none). The lock learned a weapon's rest roll only while
 // Duke stood still with it, so a weapon first drawn on the move had no lock
@@ -1177,9 +1221,12 @@ static const char* arm_roll_json() {
     }
     return buf;
 }
-static uint64_t roll_tick=~0ull,roll_valid_tick;
-static uint32_t arm_bias_root[3];
-static uint64_t arm_bias_updates;
+static PSX_RL uint64_t roll_tick=~0ull,roll_valid_tick;
+PSX_RL_COPY(roll_tick) PSX_RL_COPY(roll_valid_tick)
+static PSX_RL uint32_t arm_bias_root[3];
+PSX_RL_COPY(arm_bias_root)
+static PSX_RL uint64_t arm_bias_updates;
+PSX_RL_COPY(arm_bias_updates)
 static bool arm_still() {
     // Root ground position and heading unchanged since the previous game
     // tick (the idle clip moves the root height, D17C; that adds no noise).
@@ -1188,7 +1235,8 @@ static bool arm_still() {
     std::memcpy(arm_bias_root,now,sizeof now);
     return same;
 }
-static bool arm_still_tick;
+static PSX_RL bool arm_still_tick;
+PSX_RL_COPY(arm_still_tick)
 static void arm_bias_apply(const ArmBias& b,ExactArms& e) {
     for(unsigned n=0;n<6;++n) {Mat3 k,o;quat_mat(e.q[n],k);mat_mul(b.rot[n],k,o);mat_quat(o,e.q[n]);}
     for(int r=0;r<3;++r)e.left[r]+=b.left[r];
@@ -1347,7 +1395,8 @@ static RunArms running_arm_pose() {
 // D08A53: the Throwing Knife, Throwing Axe and Crossbow (1-3) have no seed
 // either; walking and running their live hand vibrated 2-4 px (a third to
 // over half of the steps reversing), so they take the channel hand too.
-static uint64_t switch_hold_hands;   // D63C: hands held at the throwables' hold key in a switch
+static PSX_RL uint64_t switch_hold_hands;   // D63C: hands held at the throwables' hold key in a switch
+PSX_RL_COPY(switch_hold_hands)
 static bool throwable_channel_hand(unsigned slot) {
     static const bool live=[]{const char* t=std::getenv("DNTTK_FP_THROW_HAND");return t && !std::strcmp(t,"live");}();
     return !live && input_modernized() && ((slot>=1 && slot<=3) || slot==12 || slot==13 || slot==14);
@@ -1418,7 +1467,8 @@ static bool animated_weapon_channel_live(double* q,double* pos) {
 // D17AY: the channel's keys and timer advance per game tick; a redraw uses
 // the hand captured with its game frame, blended toward the next one.
 struct ChannelHand {bool valid; double q[4],rel[3];};
-static ChannelHand override_channel_hand;
+static PSX_RL_OBJ ChannelHand override_channel_hand;
+PSX_RL_COPY(override_channel_hand)
 static bool animated_weapon_channel(double* q,double* pos) {
     if(!render_override || !replay_redraw_active()) return animated_weapon_channel_live(q,pos);
     if(!override_channel_hand.valid) return false;
@@ -1457,8 +1507,10 @@ static bool display_pose(Mat3 lh,double* rel,bool& ready) {
 }
 // Shared draw scratch for display arm segments and hidden unused arms. Each
 // transform consumes it immediately; no allocation or saved skeleton is added.
-static uint32_t hidden_matrix;
-static uint64_t arm_hides;
+static PSX_RL uint32_t hidden_matrix;
+PSX_RL_COPY(hidden_matrix)
+static PSX_RL uint64_t arm_hides;
+PSX_RL_COPY(arm_hides)
 static bool weapon_held() {const unsigned s=psx_mod_read_byte(player+0x3b8);return s==1 || s==2;}
 // D08J7D: the one-handed armed pull-up (D08J7C) from the eye. In the armed
 // sidearm hang and through the pull-up the off hand (parts 10-12) is on the
@@ -1475,7 +1527,8 @@ static bool weapon_held() {const unsigned s=psx_mod_read_byte(player+0x3b8);retu
 // the viewmodel, aimed at the crosshair. lip: the D08J7D lip pin applies
 // (ledge only); a climb hand keeps its native world position.
 struct OnehandView {bool offhand; double raise; bool lip;};
-static OnehandView override_onehand_view;
+static PSX_RL_OBJ OnehandView override_onehand_view;
+PSX_RL_COPY(override_onehand_view)
 // The off hand only while it is on the lip: 140 lifts it off from about
 // frame 4 (400-860 units over the lip by frame 5, D35G alley platform), and
 // the eye rig would then stretch it into a glove beside the eye. Its native
@@ -1517,7 +1570,8 @@ static OnehandView onehand_view_live() {
 static OnehandView onehand_view() {return render_override ? override_onehand_view : onehand_view_live();}
 // D53G: the first-person idle gesture's pose (console_idle.inc); redraw
 // workers take the published frame's (blended between ticks).
-static double override_fp_idle[6];
+static PSX_RL double override_fp_idle[6];
+PSX_RL_COPY(override_fp_idle)
 static void fp_idle_view(double* out) {
     if(render_override) std::memcpy(out,override_fp_idle,sizeof override_fp_idle);
     else fp_idle_pose_live(out);
@@ -1545,8 +1599,10 @@ static const double* onehand_raise_pose() {
 // bits 0x40, 0x2000, 0x4000) keep theirs.
 static constexpr uint32_t render_context=0x800d67a8;
 struct FadeSave { bool active; uint32_t command,tpage,flat; int32_t bk[3]; };
-static FadeSave fade_save;
-static uint64_t fade_clears;
+static PSX_RL_OBJ FadeSave fade_save;
+PSX_RL_COPY(fade_save)
+static PSX_RL uint64_t fade_clears;
+PSX_RL_COPY(fade_clears)
 static void fade_clear(CPUState* cpu) {
     const uint32_t command=psx_mod_read_word(render_context+0x48),tpage=psx_mod_read_word(render_context+0x4c);
     if(command!=0x2000000 || tpage!=0x600000 || (psx_mod_read_word(player)&0x6040)) return;
@@ -1614,9 +1670,12 @@ bool first_person_drawn_muzzle(double v[3]) {
 // written as; another writer of the same scratch never matches.
 // DNTTK_FP_VIEW_EXACT=0 (A/B) keeps the world-rounded transform.
 struct ViewExact {bool valid,has_rot; double view[3],rot[3][3]; uint32_t bytes[8];};
-static ViewExact weapon_exact, hidden_exact;
-static uint32_t view_lock_camera, view_lock_matrix;
-static uint64_t view_exact_draws;
+static PSX_RL_OBJ ViewExact weapon_exact, hidden_exact;
+PSX_RL_COPY(weapon_exact) PSX_RL_COPY(hidden_exact)
+static PSX_RL uint32_t view_lock_camera, view_lock_matrix;
+PSX_RL_COPY(view_lock_camera) PSX_RL_COPY(view_lock_matrix)
+static PSX_RL uint64_t view_exact_draws;
+PSX_RL_COPY(view_exact_draws)
 // view: the intended offset from the eye in view axes (C (pos - eye)) as the
 // matrix was placed; rounded once at the transform, it stays fixed however
 // the camera rows' rounding moves between the write and the draw.
@@ -1652,21 +1711,25 @@ static void view_exact_camera(double c[3][3]) {
     for(int i=0;i<3;++i){c[0][i]=r[i];c[1][i]=u[i];c[2][i]=f[i];}
 }
 // D36N: the view lock's camera-space refinement, 4 (quarter units); A/B DNTTK_FP_SUBUNIT=1..4.
-static uint64_t view_subunit_limited;
+static PSX_RL uint64_t view_subunit_limited;
+PSX_RL_COPY(view_subunit_limited)
 // One factor for every view-locked part of a frame (hand, arms, weapon mesh):
 // they sort against each other by depth, and a part at another factor would
 // sort as if nearer or farther. Chosen in prepare_display_matrix from the
 // view's projection scale and the weapon's display scale (the Energy Weapon
 // and Freezer meshes are drawn at 1.4: at 4 their rotation would pass the
 // 16-bit limit, their mesh fell back alone and covered Duke's hand).
-static double view_subunit_frame=4;
+static PSX_RL double view_subunit_frame=4;
+PSX_RL_COPY(view_subunit_frame)
 static double view_subunit() {
     static const double k=[]{const char* t=std::getenv("DNTTK_FP_SUBUNIT");const int v=t?std::atoi(t):4;return double(std::clamp(v,1,4));}();
     return k;
 }
 // D49G: the muzzle flash and held item share the lock; A/B DNTTK_FP_ATTACHED_LOCK=0.
-static ViewExact attached_exact;
-static uint64_t attached_locks;
+static PSX_RL_OBJ ViewExact attached_exact;
+PSX_RL_COPY(attached_exact)
+static PSX_RL uint64_t attached_locks;
+PSX_RL_COPY(attached_locks)
 static bool attached_lock_on() {static const int on=ttk_env_switch("DNTTK_FP_ATTACHED_LOCK");return on!=0;}
 static void view_locked_transform(CPUState* cpu,uint32_t ra) {
     const bool enabled=view_exact_on();
@@ -2537,7 +2600,8 @@ static double arm_shoulder_clearance(uint32_t desc,uint32_t mats,double base) {
 // cannot clear hides them for that draw instead of showing open shorts.
 // Developer A/B only: DNTTK_FP_SWIM_LEGS=native (the plain D36J5 legs);
 // DNTTK_FP_SWIM_LEG_MARGIN=<units> tunes the surface margin.
-static uint64_t swim_legs_hidden=0;
+static PSX_RL uint64_t swim_legs_hidden=0;
+PSX_RL_COPY(swim_legs_hidden)
 static bool swim_legs_native() {
     static const bool native=[]{const char* t=std::getenv("DNTTK_FP_SWIM_LEGS");return t && !std::strcmp(t,"native");}();
     return native;
@@ -3370,7 +3434,8 @@ static void first_person_ladder_near(CPUState* cpu,uint32_t ra) {
 // own formula is completed for that case: max(depth, H) = H. Only the main
 // camera's own target; reflections use the stacked mirror camera. Vanilla
 // never reaches it. DNTTK_TARGET_DEPTH=0 (developer) keeps the stale value.
-static uint64_t target_depth_writes=0;
+static PSX_RL uint64_t target_depth_writes=0;
+PSX_RL_COPY(target_depth_writes)
 static void camera_target_near(CPUState* cpu,uint32_t ra) {
     if(ra!=0x80034c8c || render_override || !input_modernized())return;
     static const bool off=[]{const char* t=std::getenv("DNTTK_TARGET_DEPTH");return t && !std::strcmp(t,"0");}();

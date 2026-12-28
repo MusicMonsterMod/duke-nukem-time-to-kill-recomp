@@ -1,4 +1,5 @@
 // D45: MINER 69ER's drill approach ambience (drill_ambience.h).
+#include "psx_replay_local.h"
 #include "drill_ambience.h"
 #include <algorithm>
 #include <atomic>
@@ -66,7 +67,8 @@ Voice voices[layers];
 std::atomic<float> target[drill_scenes];
 float weight[drill_scenes]={};
 std::atomic<float> level{0};
-float gate=0;uint32_t loads=~0u;bool started=false;
+float gate=0;uint32_t loads=~0u;PSX_RL bool started=false;
+PSX_RL_COPY(started)
 uint32_t rng=0x2545f491u;
 double rnd() {rng=rng*1664525u+1013904223u;return (rng>>8)/16777216.0;}
 double tune() {

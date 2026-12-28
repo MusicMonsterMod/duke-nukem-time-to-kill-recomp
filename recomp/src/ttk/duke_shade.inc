@@ -4,8 +4,11 @@
 // notice him by it), so its value never changes. The redraw workers get the
 // shown value with the render state. Developer: DNTTK_DUKE_SHADE=0.
 static duke_shade::Shown duke_shade_now;
-static int duke_shade_shown=-1;               // -1: the original's byte
-static bool duke_shade_put=false;static uint8_t duke_shade_saved;
+static PSX_RL int duke_shade_shown=-1;               // -1: the original's byte
+PSX_RL_COPY(duke_shade_shown)
+static PSX_RL bool duke_shade_put=false; PSX_RL_COPY(duke_shade_put)
+static PSX_RL uint8_t duke_shade_saved;
+PSX_RL_COPY(duke_shade_saved)
 static double duke_shade_goal,duke_shade_floor,duke_shade_trust;
 struct ShadeVertex {uint32_t paint;int32_t at[3];};   // paint: guest address of its color
 static std::vector<ShadeVertex> duke_shade_verts;

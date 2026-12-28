@@ -21,8 +21,10 @@
 
 namespace viewclk {
 
-bool on=false, in_comp=false;
-uint64_t comps=0, cycles_back=0, billed_calls=0;
+PSX_RL bool on=false, in_comp=false;
+PSX_RL_COPY(on) PSX_RL_COPY(in_comp)
+PSX_RL uint64_t comps=0, cycles_back=0, billed_calls=0;
+PSX_RL_COPY(comps) PSX_RL_COPY(cycles_back) PSX_RL_COPY(billed_calls)
 
 // Developer (DNTTK_VIEW_AUDIT=N): for N compositions, every guest byte the
 // audited routine writes (the composition, or DNTTK_VIEW_AUDIT_FN) is
@@ -30,7 +32,8 @@ uint64_t comps=0, cycles_back=0, billed_calls=0;
 // that nothing else rewrote since is a reader: gameplay reading what the
 // routine made. Reads by the composition itself never count. Ranges, counts
 // and the return-address register at the first reads go to stderr.
-int audit_left=0;
+PSX_RL int audit_left=0;
+PSX_RL_COPY(audit_left)
 const char* audit_file=nullptr;   // DNTTK_VIEW_AUDIT_FILE: the audit waits until this file exists
 bool audit_ready() {
     if(!audit_left) return false;
@@ -46,7 +49,8 @@ constexpr u32 SPACE=0x200000u+0x400u;
 std::vector<u32> w_ep, g_ep;     // per byte: update it was written by the routine / by anything else
 std::vector<u32> blk_n, blk_ep;  // per 16 bytes: updates the routine wrote it in
 u32 ep=0;
-int mode=0;                      // 0 ignore, 1 the audited routine, 2 everything else
+PSX_RL int mode=0;                      // 0 ignore, 1 the audited routine, 2 everything else
+PSX_RL_COPY(mode)
 u32 fn_sp=0;
 // Access context: the last function the dispatcher entered (the call ring)
 // and the return-address register, as one id.
@@ -219,6 +223,25 @@ void trace_report(uint64_t check) {
     for(size_t k=i;k<n && shown<12;++k) if(a[k].a==b[k].a && a[k].v!=b[k].v && seen.insert(a[k].a).second) {
         ++shown;std::fprintf(stderr,"[view trace]   value differs at load %zu: %08X billed %08X span %08X ra %08X\n",k,a[k].a,a[k].v,b[k].v,a[k].ra);}
 }
+// D23AW1: the game writes its packets into one ring (0x800d67a8: cursor, start,
+// end; 139,744 bytes). In Classic at MODERNIZED draw distances two busy
+// pictures do not fit (level 4's tower: 74 to 81 KB each). The original's
+// composition took long enough for the GPU to stay ahead; off the clock the
+// GPU stands still, so when a list is still being drawn (a page opened from
+// play), the new picture wrote over it. The list then ran through program
+// memory and could overwrite all of VRAM, the menu font included. So first
+// wait, on the clock, until the last picture's lists are drawn: the walking
+// one and those in the game library's queue (0x800c8730/0x800c8734), with the
+// game's own DrawSync(0) (0x800b0c08), as its flip does.
+PSX_RL uint64_t sync_waits=0; PSX_RL_COPY(sync_waits)
+void finish_lists(CPUState* c,u32 ret) {
+    if(!psx_mod_gpu_list_walking() && psx_mod_read_word(0x800c8730u)==psx_mod_read_word(0x800c8734u)) return;
+    ++sync_waits;
+    u32 gpr[32];std::memcpy(gpr,c->gpr,sizeof gpr);const u32 hi=c->hi,lo=c->lo;
+    c->gpr[4]=0;c->gpr[RA]=ret;
+    psx_dispatch_call(c,0x800b0c08u,ret);
+    std::memcpy(c->gpr,gpr,sizeof gpr);c->hi=hi;c->lo=lo;
+}
 void run_span(CPUState* c,u32 ret) {
     psx_cycles_free_begin();debris::free_open=true;
     psx_dispatch_call(c,0x80026164u,ret);
@@ -293,6 +316,7 @@ int comp(CPUState* c,u32) {
     in_comp=true;psx_mod_host_call_begin();
     const int mode0=mode;
     if(aud_me) audit_step_begin(c); else if(aud) mode=0;   // reads by the composition never count
+    if(span) finish_lists(c,ret);
     static uint64_t n=0;
     if(span && check_every && ++n%check_every==0) comp_checked(c,ret);
     else if(span) run_span(c,ret);
@@ -337,8 +361,8 @@ void report_check() {
 }
 void report() {
     report_check();
-    if(on) std::fprintf(stderr,"[view clock] compositions %llu off the clock, cycles taken back %llu, billed carve-out calls %llu\n",
-        (unsigned long long)comps,(unsigned long long)cycles_back,(unsigned long long)billed_calls);
+    if(on) std::fprintf(stderr,"[view clock] compositions %llu off the clock, cycles taken back %llu, billed carve-out calls %llu, waits for the last picture %llu, interrupts inside free spans %llu, with the clock standing %llu (VBlanks %llu)\n",
+        (unsigned long long)comps,(unsigned long long)cycles_back,(unsigned long long)billed_calls,(unsigned long long)sync_waits,(unsigned long long)psx_cycles_free_holds(0),(unsigned long long)psx_cycles_free_holds(1),(unsigned long long)psx_cycles_free_holds(2));
     if(audit_left>0 && ep) {psx_mem_audit_set(nullptr);audit_report();}
 }
 

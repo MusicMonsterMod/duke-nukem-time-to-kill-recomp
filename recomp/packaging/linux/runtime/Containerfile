@@ -1,0 +1,16 @@
+# D24L: the AppImage runtime, release 20251108 of AppImage/type2-runtime, with
+# one change (extract-without-fuse.patch): where FUSE is missing the official one
+# prints a message to a terminal nobody sees; this one unpacks and starts.
+# The official build steps: scripts/docker/Dockerfile and scripts/build-runtime.sh.
+FROM docker.io/library/alpine:3.21
+RUN apk add --no-cache bash alpine-sdk util-linux strace file autoconf automake libtool xz eudev-dev gettext-dev linux-headers meson \
+    zstd-dev zstd-static zlib-dev zlib-static clang musl-dev mimalloc-dev
+WORKDIR /src
+RUN wget -q -O r.tar.gz https://github.com/AppImage/type2-runtime/archive/refs/tags/20251108.tar.gz \
+ && echo "4c4f6df4647c9f01f871d7edd3716d8aeeffda9d22ffbebe3fccd95a6ab52c95  r.tar.gz" | sha256sum -c - \
+ && tar xzf r.tar.gz --strip-components=1 && rm r.tar.gz
+# The empty file: libfuse would otherwise make a device, which an ordinary account cannot.
+RUN touch /dev/fuse && bash scripts/common/install-dependencies.sh
+COPY extract-without-fuse.patch /tmp/
+RUN patch -p1 < /tmp/extract-without-fuse.patch && printf '20251108-ttk1' > src/runtime/version && bash scripts/build-runtime.sh \
+ && cp out/runtime-x86_64 /runtime-x86_64 && sha256sum /runtime-x86_64

@@ -37,15 +37,20 @@
 // slot and the holders share (0x01008000), so LA's switches, whose +0x35 1
 // means on, are not taken for red's device. Developer: DNTTK_CRYSTAL_SLOTS=0 off,
 // DNTTK_CRYSTAL_OUT=N how much of a plate's crystal shows (default 60).
-static uint64_t crystal_slot_links=0,crystal_slot_unlinks=0,crystal_slot_released=0;
-static uint32_t crystal_slot_map_level=0xffffffffu,crystal_slot_map_loads=0,crystal_slot_map_table=0;
-static uint32_t crystal_slot_map[3]={};
+static PSX_RL uint64_t crystal_slot_links=0,crystal_slot_unlinks=0,crystal_slot_released=0;
+PSX_RL_COPY(crystal_slot_links) PSX_RL_COPY(crystal_slot_unlinks) PSX_RL_COPY(crystal_slot_released)
+static PSX_RL uint32_t crystal_slot_map_level=0xffffffffu,crystal_slot_map_loads=0,crystal_slot_map_table=0;
+PSX_RL_COPY(crystal_slot_map_level) PSX_RL_COPY(crystal_slot_map_loads) PSX_RL_COPY(crystal_slot_map_table)
+static PSX_RL uint32_t crystal_slot_map[3]={};
+PSX_RL_COPY(crystal_slot_map)
 struct CrystalShown {uint32_t object=0;int32_t p[3]={};};
-static CrystalShown crystal_shown[3];
+static PSX_RL_OBJ CrystalShown crystal_shown[3];
+PSX_RL_COPY(crystal_shown)
 static constexpr uint32_t crystal_rooms_table=0x800da454,crystal_generic_holder=0x80092e98;
 static constexpr uint32_t crystal_device_flags=0x01008000u;   // D57F (type flag word)
 static constexpr int32_t crystal_holder_lift=194;              // a holder seats its crystal 194 above it
-static uint64_t crystal_slot_repaired=0;
+static PSX_RL uint64_t crystal_slot_repaired=0;
+PSX_RL_COPY(crystal_slot_repaired)
 // The game routine with both arguments set (cheat_call leaves a1 alone when 0).
 static bool crystal_call(CPUState* cpu,uint32_t address,uint32_t a0,uint32_t a1,uint32_t* result) {
     CPUState copy=*cpu;
@@ -140,8 +145,12 @@ static void crystal_unlink(CPUState* cpu,uint32_t crystal,uint32_t rooms) {
 // E use runs. They come back as soon as the chosen crystal is in Duke's hand,
 // or 120 game frames later if the use never starts, and after any load.
 static constexpr uint16_t crystal_aside_bit=0x0800;
-static unsigned crystal_aside_item=0;static uint64_t crystal_aside_until=0;static uint32_t crystal_aside_loads=0;
-static uint64_t crystal_aside_frames=0,crystal_choices=0;
+static PSX_RL unsigned crystal_aside_item=0; PSX_RL_COPY(crystal_aside_item)
+static PSX_RL uint64_t crystal_aside_until=0; PSX_RL_COPY(crystal_aside_until)
+static PSX_RL uint32_t crystal_aside_loads=0;
+PSX_RL_COPY(crystal_aside_loads)
+static PSX_RL uint64_t crystal_aside_frames=0,crystal_choices=0;
+PSX_RL_COPY(crystal_aside_frames) PSX_RL_COPY(crystal_choices)
 static uint32_t crystal_flag(unsigned item){return player+0x354+4*item;}
 static void crystal_aside_restore() {
     for(unsigned i=11;i<=13;++i) {

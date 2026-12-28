@@ -1,6 +1,7 @@
 // SLUS-00583 scene lifetime: retire leftover scene lists BEFORE heap reuse.
 // This implements the no-callback list release at 8001C83C/8001C6AC.
 // It never suppresses an object update or repairs an object's handler index.
+#include "psx_replay_local.h"
 #include "cpu_state.h"
 #include "ttk_register.h"
 #include "mod_plugins.h"
@@ -8,7 +9,7 @@
 #include <array>
 #include <vector>
 #include <cstdio>
-extern "C" { extern int g_precise_mode,g_ls_mode,g_psx_call_bail; }
+extern "C" { extern PSX_RL int g_precise_mode,g_ls_mode,g_psx_call_bail; }
 namespace ttk {
 namespace {
 constexpr uint32_t pool=0x800ce418, nodes=1024, stride=12;

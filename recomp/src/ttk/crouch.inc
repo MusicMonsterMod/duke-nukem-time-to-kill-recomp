@@ -1,12 +1,16 @@
 // Original crouch enter/reverse animation 176; idle 178; movement 181..184.
 // Own only requests started on supported ground. Never synthesize Triangle's turn.
-static bool crouch_owned, crouch_boost;
-static uint32_t crouch_sp;
-static unsigned crouch_entries,crouch_exits,crouch_blocked;
+static PSX_RL bool crouch_owned, crouch_boost;
+PSX_RL_COPY(crouch_owned) PSX_RL_COPY(crouch_boost)
+static PSX_RL uint32_t crouch_sp;
+PSX_RL_COPY(crouch_sp)
+static PSX_RL unsigned crouch_entries,crouch_exits,crouch_blocked;
+PSX_RL_COPY(crouch_entries) PSX_RL_COPY(crouch_exits) PSX_RL_COPY(crouch_blocked)
 // D08K7: still kneeling (178) with crouch released, the stand-up refused or not
 // yet allowed. crouch_walk.inc keeps the directions (never the original roll)
 // and stance_request stands Duke as soon as there is room.
-static bool crouch_stand_pending;
+static PSX_RL bool crouch_stand_pending;
+PSX_RL_COPY(crouch_stand_pending)
 static bool crouch_walk_modern();
 static bool crouch_stand_room(CPUState* cpu);   // crouch_hull.inc
 static bool crouch_pose(unsigned animation) {return animation==176 || (animation>=178 && animation<=184);}

@@ -25,8 +25,9 @@ static constexpr double hop_facing=0.6;                            // cosine: tr
 // at the crouch's own pace: a short, low step whose length follows the speed.
 static constexpr double hop_low_speed=300,hop_low_land=100,hop_low_side=56,hop_low_ahead_ms=90,hop_low_ahead_most=235;
 static constexpr double hop_low_lift=325,hop_low_lift_run=295,hop_low_arc=45,hop_low_arc_run=75;
-static bool hop_crouched;                 // this update: the kick is the crouched one
-static struct {
+static PSX_RL bool hop_crouched;                 // this update: the kick is the crouched one
+PSX_RL_COPY(hop_crouched)
+static PSX_RL_OBJ struct {
     bool valid,running,facing,planted,lifted,landed;
     double run,face,from,period,height;   // weights 0..1; height added to the drawn pelvis (positive is down)
     HopV last,travel,toe,lift;            // lift: along the travel, side, height over the floor
@@ -37,9 +38,13 @@ static struct {
     HopV shift;                           // the crouched kick's hip pivot, world, added with height
     double slip;                          // the solved toe from its floor point (0 while the leg reaches)
 } hop;
-static double hop_drift;                  // debug: the farthest a planted toe was drawn from its floor point
-static uint64_t hop_drift_checks;
-static uint64_t hop_plants,hop_lifts,hop_lets_go;
+PSX_RL_COPY(hop)
+static PSX_RL double hop_drift;                  // debug: the farthest a planted toe was drawn from its floor point
+PSX_RL_COPY(hop_drift)
+static PSX_RL uint64_t hop_drift_checks;
+PSX_RL_COPY(hop_drift_checks)
+static PSX_RL uint64_t hop_plants,hop_lifts,hop_lets_go;
+PSX_RL_COPY(hop_plants) PSX_RL_COPY(hop_lifts) PSX_RL_COPY(hop_lets_go)
 static HopV hop_mv(const HopM& m,const HopV& v) {HopV o;for(int i=0;i<3;++i)o[i]=m[i][0]*v[0]+m[i][1]*v[1]+m[i][2]*v[2];return o;}
 static HopM hop_mm(const HopM& a,const HopM& b) {HopM o{};for(int i=0;i<3;++i)for(int j=0;j<3;++j)for(int k=0;k<3;++k)o[i][j]+=a[i][k]*b[k][j];return o;}
 static HopM hop_tr(const HopM& a) {HopM o;for(int i=0;i<3;++i)for(int j=0;j<3;++j)o[i][j]=a[j][i];return o;}
@@ -123,7 +128,8 @@ static void hop_start(double shown,double lasted) {
     hop.period=lasted>=hop_period && lasted<=hop_period+100?lasted:hop_period;
     if(shown<=0) hop.planted=hop.lifted=false;
 }
-static CrouchQuat hop_live_pelvis{0,0,0,1},hop_live_leg[2]{{0,0,0,1},{0,0,0,1}};   // the crouch walk's own right leg
+static PSX_RL_OBJ CrouchQuat hop_live_pelvis{0,0,0,1},hop_live_leg[2]{{0,0,0,1},{0,0,0,1}};   // the crouch walk's own right leg
+PSX_RL_COPY(hop_live_pelvis) PSX_RL_COPY(hop_live_leg)
 static double hop_floor(double x,double z,double here) {
     float y=0;
     return lamp_bake_floor_height(float(x),float(here-200),float(z),&y,nullptr,true) && std::abs(y-here)<=160 ? double(y) : here;

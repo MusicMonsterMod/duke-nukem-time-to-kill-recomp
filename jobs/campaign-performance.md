@@ -1707,6 +1707,34 @@ Work log 2026-12-20 ([note 662](../documentation/662-d22k-save-load-round-trips.
 User accepted (2026-12-20): saves and loads have held up in the user's own
 play; no change needed.
 
+### D22K1 - Loading a CHALLENGE STAGE 2 savestate after another level stops the game
+
+**Status: Needs playtest (merged 2026-12-28). Dependencies: D22K.** The release gate's soak test found it in the last commit (6555806), so it
+is not caused by the release work: in Modernized, loading a CHALLENGE STAGE 2 savestate after playing another level
+ends with `DISPATCH FATAL: misaligned target 0x01316D97`, at every try. One Vanilla try loaded normally.
+
+**Acceptance:** the cause is identified; the load works from every level in Modernized and Vanilla; a regression test
+covers it; other savestate loads across levels are checked for the same cause.
+
+**Work log**
+
+- 2026-12-26: Filed from the D24 merge gate. Diagnosis in a separate copy.
+- 2026-12-26: Cause: Modernized keeps extra data in added memory whose block addresses depend on the session's play
+  order. A load restores game RAM whole, but the blocks only up to the first that differs, so pointers to later blocks
+  went wrong: the era costume (CHALLENGE STAGE 2, 3, 4, 6: the game stops), totem pole boxes (level 4), the valve
+  wheel (level 9) and street lamps (levels 0, 5, 9). Fixed at the load, savestate format unchanged; existing states
+  load. All 462 ordered level pairs loaded in both views on the normal build. In the D24 merge copy, not yet in this
+  tree; the merged, optimized and threaded builds are still to be tested.
+- 2026-12-28: In all release candidates. With the redraw threads merged in, 280 ordered level pairs loaded in each view without a stop. Loads
+  passed on the optimized build of an earlier candidate; candidate 8 once failed at the 17th restart with other tests running, then passed 60 of 60. Merged into this tree on 2026-12-28.
+
+### D22K2 - Flight zone lists are given back at restarts
+
+**Status: Needs playtest (merged 2026-12-28). Dependencies: D22K.**
+
+The original's own flaw, which extended enemy reach meets at every restart. BLOOD BATHS lost 27 of 464 entries a restart. Fixed: 60 restarts at
+  474 to 475 free, and old saves are repaired at the first restart or level change. Left: a save with almost nothing free can run out before that. Vanilla keeps the original's loss.
+
 ### D22L - Movies and scripted sequences per level
 
 **Status: Done (user-accepted 2026-12-18; [note 659](../documentation/659-d22l-scripted-sequences.md)). Dependencies: D22E. Related: D18F.** Inventory the FMVs and in-engine scripted sequences tied to each level (intros, cutscenes, between-level movies) and confirm each plays once at the right time, with audio, and returns control correctly. Recomp-owned FMV playback and replacement is D18F, not this job.
@@ -6708,6 +6736,40 @@ Work log, 2026-12-11 (note
 - Remaining: the user's playtest; the field laptop is not measured.
 - 2026-12-11: User accepted. Done. The drawing difference in the check moves to D23BA.
 
+### D23AW1 - Classic: pause page can break the drawing list and the menu font
+
+**Status: Needs playtest (merged 2026-12-28). Dependencies: D23AW.** Found in the D24M work on 2026-12-26; older than it, and present in the
+last commit. Since D23AW the picture is composed with the emulated clock stopped, so the GPU's walk through the last
+drawing list stands still while new packets are written. In the Classic renderer two heavy pictures do not fit in the
+game's 139,744-byte packet ring, and the new one overwrites the list still being read. A stray word can then become an
+upload over most of video memory: level textures return at the next load, the menu font stays noise until a restart.
+
+**Acceptance:** no broken list at the level 4 tower with the pause page opened repeatedly, at normal speed and with a
+slower walk; Vanilla unchanged; no measurable cost in Polymorph.
+
+**Work log**
+
+- 2026-12-26: Two independent investigations agree. A script at the level 4 tower gave 10 broken lists in 25 page
+  openings on the last commit's code, and 0 in 25 with off-clock composition switched off. A prototype fix gave 0 in
+  100. Chosen fix: the game's own DrawSync(0) runs before composing off the clock when a list is still walking or
+  queued. In the D24 merge copy, not yet in this tree. Not covered: one picture larger than the whole ring (note
+  352); the largest seen was 88 KB.
+- 2026-12-28: In all release candidates. 0 broken lists in 225 page openings with the fix, 125 of them with a slower list walk. One picture
+  larger than the whole ring stays uncovered (D23AW3). Merged into this tree on 2026-12-28.
+
+### D23AW2 - An interrupt while the emulated clock stands stops the game
+
+**Status: Needs playtest (merged 2026-12-28). Dependencies: D23AW.**
+
+The interrupted code waits for a timer that does not move. Shown on the last commit too. With the fix no freeze in 6,809 forced cases;
+  without it 10 of 10 launches froze. How often it comes in ordinary play is not known.
+
+### D23AW3 - Classic: one picture larger than the whole drawing ring
+
+**Status: Todo (after the first alpha). Dependencies: D23AW1.**
+
+Not seen: the largest picture was 88 KB of the 139 KB ring. Proposal: do not send such a list and keep the last picture for one frame.
+
 ### D23AX - Sprite projectiles blended at 180 Hz
 
 **Status: Done (user-accepted 2026-12-11). Dependencies: D23AU.** [Note 638](../documentation/638-d23ax-sprite-rounds-at-180hz.md).
@@ -6992,6 +7054,55 @@ Work log, 2026-12-17:
   when malloc's total rose by over 256 MB in the minute.
 
 Canceled on the user's decision: no action needed.
+
+### D23BE - FRAME RATE unlimited shows finished pictures
+
+**Status: Todo (after the first alpha). Dependencies: D24M.**
+
+The fix for repeated pictures leaves unlimited alone, because late pictures lower the rate there. Find a rule that does not.
+
+### D23BF - Processor cost of lava and the movies at 240
+
+**Status: Todo (after the first alpha). Dependencies: D24M.**
+
+Candidate 8 costs 6.8 percent (lava) and 8.3 percent (movie) more than the last commit at 240; the limit is 3. Late frames in play rose from 9.7 to 17.7 a
+  minute; the candidate with 12.0 had no wait for redraws, so look there first (cause not shown). The movie needed fewer processor
+  cycles at a lower clock, so measure cycles and clock apart.
+
+### D23BG - FRAME RATE 240 with slow drawing starves the game
+
+**Status: Todo (after the first alpha). Dependencies: D24N.**
+
+In the virtual machine 110 pictures a second were drawn while the game ran at 4 percent; loading level 1 took 2.5 min instead of 1 at 60. Leave the game at least the time of
+  the last picture. Important for weak computers.
+
+### D23BH - Copy only the changed memory pages on every system
+
+**Status: Todo (after the first alpha). Dependencies: D24M, D24N.**
+
+Linux 6.7 and newer copies changed pages only. Elsewhere, older Linux kernels included, every publish and job copies the whole image, about 1 ms each. Windows
+  has `GetWriteWatch` for memory from `VirtualAlloc`. Behind the platform layer, as the rule on Linux-only code asks.
+
+### D23BI - Black or wrong pictures right after a load
+
+**Status: Todo (after the first alpha). Dependencies: D17AW.**
+
+Filmed at 120: 8 of 20 loads showed black live pictures for 4 to 270 ms, on both the last commit and the release; none in 10 with in-between pictures off. Film the
+  first redraw after a session's first load with it: it can be wrong or show the old level (seen in the check, not on the screen).
+
+### D23BJ - Watchdogs and the render queue
+
+**Status: Todo (after the first alpha). Dependencies: D23AW2.**
+
+The starvation watchdog counts emulated time, so it cannot fire while the clock stands. It is not reset after a load and then logs a false absence. A broadcast made
+  while holding the queue lock can make the game wait for a render thread the system has stopped. D23AF7 fixed another fault of the same watchdog.
+
+### D23BK - Off-clock composition in very heavy scenes
+
+**Status: Todo (after the first alpha). Dependencies: D23AW.**
+
+When one update takes longer than the overclock lease, the composition is charged again, just when the game is slowest (matters for the V2 hordes).
+  `DNTTK_VIEW_CHECK=3` is not clean under load on any build: about 40 of 200 compositions, where note 641 said near zero.
 
 ### D22P - GOLD AND GUNS skeleton key and the closed room in the lava hall (research)
 

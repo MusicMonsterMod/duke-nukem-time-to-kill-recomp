@@ -26,7 +26,7 @@
 // descriptor flags), the live records by creator and the cycles each effect
 // draw takes back.
 
-extern "C" uint64_t s_frame_count;
+extern "C" PSX_RL uint64_t s_frame_count;
 namespace debris {
 
 struct Src {uint64_t n=0; u32 flags_or=0, flags_and=0xffffffffu;};
@@ -53,10 +53,12 @@ constexpr u32 trail_sites[]={
 };
 bool trails=true;
 bool on=false, census=false, in_walk=false, in_create=false;
-bool free_open=false;   // a psx_cycles_free span is open (they do not nest)
+PSX_RL bool free_open=false;   // a psx_cycles_free span is open (they do not nest)
+PSX_RL_COPY(free_open)
 uint64_t creates_free=0, create_cycles_back=0;
 std::unordered_map<u32,bool> cosmetic_rec;   // record -> made by a cosmetic site
-std::unordered_map<u32,u32> generation;      // record -> creation count (redraw blending)
+PSX_RL_OBJ std::unordered_map<u32,u32> generation;      // record -> creation count (redraw blending)
+PSX_RL_COPY(generation)
 u32 creations=0;
 uint32_t loads_seen=0;
 void sync_loads() {
@@ -247,8 +249,10 @@ int shatter_call(CPUState* c,u32 address) {
     return 1;
 }
 
-bool in_draw=false;
-uint64_t draws=0, draw_cycles_back=0;
+PSX_RL bool in_draw=false;
+PSX_RL_COPY(in_draw)
+PSX_RL uint64_t draws=0, draw_cycles_back=0;
+PSX_RL_COPY(draws) PSX_RL_COPY(draw_cycles_back)
 int effect_draw(CPUState* c,u32 address) {
     if(c->write_word!=psx_write_word || c->write_half!=psx_write_half || c->write_byte!=psx_write_byte) return 0;
     if(in_draw || free_open || psx_mod_replay_active()) return 0;

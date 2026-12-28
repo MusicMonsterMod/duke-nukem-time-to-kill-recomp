@@ -57,7 +57,8 @@ struct Side {
     uint8_t mod[8u<<20];
 };
 Side* side[2]={nullptr,nullptr};   // 0 the reference (the copy), 1 the job
-int role=-1;                       // in a checked job: which side this process is
+PSX_RL int role=-1;                       // in a checked job: which side this process is
+PSX_RL_COPY(role)
 bool logging=false;
 pid_t child=-1;
 int prev_mode=1;

@@ -41,7 +41,8 @@ constexpr uint32_t beam_spark_kind=0x04002706u;
 // Guest memory (visible to the workers' copies): +0 the scan counter, then
 // one 32-byte tag per effect slot, then one per spark slot: +0 tag, +4 the
 // scan that tagged it, +8 shot eye, +0x14 shot forward x4096.
-uint32_t impact_tags=0;
+PSX_RL uint32_t impact_tags=0;
+PSX_RL_COPY(impact_tags)
 void impact_follow_prepare() {
     if(!impact_tags) impact_tags=psx_mod_alloc_guest_memory(16+(fx_slots+spark_slots)*impact_record,16);
 }
@@ -58,9 +59,12 @@ int pool_slot(uint32_t a,uint32_t pool,uint32_t stride,uint32_t slots) {
     return (int)((a-pool)/stride);
 }
 struct ImpactSeen {uint32_t scan=0,kind=0;int32_t pos[3]={0,0,0};};
-ImpactSeen fx_seen[fx_slots], spark_seen[spark_slots];
-uint64_t impact_epoch=~uint64_t(0);
-uint64_t impact_glows=0, impact_sparks=0, impact_glow_misses=0;
+PSX_RL_OBJ ImpactSeen fx_seen[fx_slots], spark_seen[spark_slots];
+PSX_RL_COPY(fx_seen) PSX_RL_COPY(spark_seen)
+PSX_RL uint64_t impact_epoch=~uint64_t(0);
+PSX_RL_COPY(impact_epoch)
+PSX_RL uint64_t impact_glows=0, impact_sparks=0, impact_glow_misses=0;
+PSX_RL_COPY(impact_glows) PSX_RL_COPY(impact_sparks) PSX_RL_COPY(impact_glow_misses)
 void impact_tag_write(uint32_t at,uint32_t scan,const double eye[3],const double fwd[3]) {
     psx_mod_write_word(at,impact_tag);psx_mod_write_word(at+4,scan);
     for(int k=0;k<3;++k) {
@@ -157,7 +161,8 @@ double impact_weight(uint32_t age,bool spark) {
     if(fade<=0 || age>=hold+fade) return 0.0;
     return 1.0-(age-hold)/fade;
 }
-uint64_t impact_moved_glows=0, impact_moved_sparks=0;
+PSX_RL uint64_t impact_moved_glows=0, impact_moved_sparks=0;
+PSX_RL_COPY(impact_moved_glows) PSX_RL_COPY(impact_moved_sparks)
 void impacts_follow_view(const CameraState& c) {
     if(!impact_tags || !impact_follow_enabled()) return;
     double rl[9];

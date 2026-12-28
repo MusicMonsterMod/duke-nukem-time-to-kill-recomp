@@ -1,7 +1,7 @@
 // D45B: HOG HEAVEN's forecourt pieces (hog_forecourt.h). Included by
 // sky_borrow.cpp after build_exit_tunnel; called from find_shafts.
 //
-// One world piece per group of hog_forecourt_faces.inc and one daylit copy of
+// One world piece per group of ttk-court.pack and one daylit copy of
 // each corridor piece, each at the caps block's end preceded by the 16-byte
 // marker the D45A tunnel uses (exit_tunnel_magic, the room, the piece it stands
 // for or 0): host visibility then leaves a copied original out and the lamp
@@ -42,6 +42,7 @@ static bool write_marked_piece(uint32_t room,uint32_t stands_for,uint32_t header
 }
 static bool build_hog_forecourt(uint32_t table,uint32_t rooms,std::vector<std::pair<uint32_t,uint32_t>>& caps,uint32_t& block_end,bool trace) {
     const Forecourt& fc=hog_forecourt;
+    const ForecourtCourt& court=forecourt_court();
     auto say=[&](const char* why){if(trace) std::fprintf(stderr,"[TTK sky] D45B level %u room %u: forecourt not built (%s)\n",fc.level,fc.room,why);return false;};
     if(fc.room>=rooms) return say("no such room");
     const uint32_t a=table+88*fc.room;
@@ -51,7 +52,7 @@ static bool build_hog_forecourt(uint32_t table,uint32_t rooms,std::vector<std::p
     if(npieces!=4 || list<0x80010000u || list>0x801ffffcu || (list&3)) return say("not its four pieces");
     // The texture entries the court uses must be in the level's table (the
     // level's own entries; a different table is a different level).
-    int16_t top_tex=0;for(const ForecourtFace& f:forecourt_faces) top_tex=std::max(top_tex,f.tex);
+    int16_t top_tex=0;for(const ForecourtFace& f:court.faces) top_tex=std::max(top_tex,f.tex);
     uint32_t header_from=0;
     unsigned copied=0;
     // The corridor's pieces (every corner between the mouth and the room's
@@ -95,9 +96,9 @@ static bool build_hog_forecourt(uint32_t table,uint32_t rooms,std::vector<std::p
     if(copied!=2) return say("the corridor is not two pieces");
     // The court, piece by piece.
     unsigned built=0,nfaces=0;
-    for(unsigned p=0;p<forecourt_piece_count;++p) {
+    for(unsigned p=0;p<court.pieces;++p) {
         std::map<uint64_t,uint8_t> index;std::vector<CapVert> verts;std::vector<CapFace> faces;
-        for(const ForecourtFace& f:forecourt_faces) {
+        for(const ForecourtFace& f:court.faces) {
             if(f.piece!=p) continue;
             CapFace out{f.n,{},f.tex,f.flags};
             for(unsigned j=0;j<f.n;++j) {

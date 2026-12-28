@@ -34,7 +34,7 @@
 // breath (a list; default all), DNTTK_FP_MOTION_LOG=1 (one line per update).
 
 static double weapon_motion_scale() {
-    static const char* parsed=nullptr; static double v=1.0; static bool have=false;
+    static PSX_RL const char* parsed=nullptr; static PSX_RL double v=1.0; static PSX_RL bool have=false;   // D24M: the text is each thread's own
     const char* t=ttk_live_env("DNTTK_WEAPON_MOTION");
     if(have && t==parsed) return v;
     have=true; parsed=t;
@@ -131,11 +131,14 @@ struct MotionState {
     uint64_t updates=0, resets=0, landings=0;
     double last_impact=0;
 };
-static MotionState motion;
+static PSX_RL_OBJ MotionState motion;
+PSX_RL_COPY(motion)
 // The pose (6), then the Shotgun's pump slide (0..1) and support-grip hold weight.
 static constexpr int motion_values=8;
-static double motion_pose_live[motion_values];
-static double override_motion_pose[motion_values];
+static PSX_RL double motion_pose_live[motion_values];
+PSX_RL_COPY(motion_pose_live)
+static PSX_RL double override_motion_pose[motion_values];
+PSX_RL_COPY(override_motion_pose)
 
 static void motion_reset() {
     const auto updates=motion.updates,resets=motion.resets+1,landings=motion.landings;
@@ -168,8 +171,10 @@ static void motion_slot_shape(unsigned slot,double* p) {
 // the fore-end, holds, drives forward, and the gun cants so the stroke reads.
 // Progress 0..1 through clip 26 from its key and the key's countdown.
 struct PumpTrack {unsigned key=0; unsigned span=1;};
-static PumpTrack pump_track;
-static double grip_hold, pump_slide_now, pump_cant_now;   // live
+static PSX_RL_OBJ PumpTrack pump_track;
+PSX_RL_COPY(pump_track)
+static PSX_RL double grip_hold, pump_slide_now, pump_cant_now;   // live
+PSX_RL_COPY(grip_hold) PSX_RL_COPY(pump_slide_now) PSX_RL_COPY(pump_cant_now)
 static double shotgun_pump_progress() {
     const unsigned anim=psx_mod_read_half(player+0x74),timer=psx_mod_read_half(player+0x76),key=psx_mod_read_half(player+0x78);
     if(anim==24 || anim==25) {pump_track={};return 0;}

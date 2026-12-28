@@ -26,9 +26,8 @@ import math
 import sys
 from pathlib import Path
 
-import numpy as np
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from np_lite import np  # numpy, or a small stand-in without it
 import ttk_anim as t
 
 # Direction -> unit travel (game x, z) and the original walk whose legs clip a
@@ -125,10 +124,21 @@ class Leg:
         # it so the knee points forward.
         v_local = self.thigh + knee @ self.shin
         base = align(v_local, v_world_dir)
-        best, best_score = base, -1e9
-        for k in range(720):
+        def twisted(k):
             cand = axis_angle(v_world_dir, k * math.pi / 360) @ base
-            score = (cand @ self.thigh) @ forward
+            return cand, (cand @ self.thigh) @ forward
+        # The score is a sine of the twist, so three samples tell where its top
+        # is and only the half degrees there need a look (the same pick as
+        # trying all 720). A flat score has no clear top: try them all.
+        s0, s1, s2 = (float(twisted(k)[1]) for k in (0, 240, 480))
+        x, y = (2 * s0 - s1 - s2) / 3, (s1 - s2) / math.sqrt(3)
+        tries = range(720)
+        if math.hypot(x, y) > 1e-3:
+            top = round(math.degrees(math.atan2(y, x)) * 2)
+            tries = sorted((top + i) % 720 for i in range(-3, 4))
+        best, best_score = base, -1e9
+        for k in tries:
+            cand, score = twisted(k)
             if score > best_score:
                 best, best_score = cand, score
         hip_world = best
@@ -755,6 +765,8 @@ def main():
     p.add_argument('--set', action='append', default=[], metavar='KEY=VALUE',
                    help='tactical crouch-walk parameter (TACTICAL), e.g. --set hip_ratio=0.62; for variant packs '
                         'tried with DNTTK_ANIM_PACK')
+    p.add_argument('--image', type=Path, default=t.DISC_PATH, help='prepared MODE2/2352 image')
+    p.add_argument('--exe', type=Path, default=t.EXE_PATH)
     a = p.parse_args()
     for kv in a.set:
         key, value = kv.split('=', 1)
@@ -762,7 +774,7 @@ def main():
             p.error(f'unknown parameter {key}; one of {", ".join(TACTICAL)}')
         TACTICAL[key] = float(value)
         REFERENCE_OVERRIDES[key] = float(value)
-    group = t.Group(a.group)
+    group = t.Group(a.group, a.image, a.exe)
     if a.host_pack:
         a.output.parent.mkdir(parents=True, exist_ok=True)
         print(a.output, write_host_pack(group, a.output))

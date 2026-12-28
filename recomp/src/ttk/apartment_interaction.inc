@@ -6,8 +6,10 @@ static bool apartment_object(uint32_t object,unsigned type,unsigned kind) {
     return object>=0x800e0000 && object<=0x801f0000 && !(object&3) &&
         psx_mod_read_half(object+0x2c)==type && psx_mod_read_byte(object+0x34)==kind;
 }
-static uint32_t ignored_pickup;
-static unsigned concealed_pickups;
+static PSX_RL uint32_t ignored_pickup;
+PSX_RL_COPY(ignored_pickup)
+static PSX_RL unsigned concealed_pickups;
+PSX_RL_COPY(concealed_pickups)
 static void apartment_pickup(CPUState* cpu) {
     const auto& f=input_snapshot(Context::Gameplay);
     const uint32_t object=cpu->gpr[5],bed=psx_mod_read_word(0x800d257c);
@@ -61,7 +63,8 @@ static bool use_finder_aim(CPUState* cpu,double reach,double* range=nullptr) {
     if(range)*range=distance;
     return true;
 }
-static unsigned switch_queries;
+static PSX_RL unsigned switch_queries;
+PSX_RL_COPY(switch_queries)
 static void apartment_switch_query(CPUState* cpu) {
     const uint32_t object=cpu->gpr[5];
     if(!use_finder_first_ray(cpu) || object!=psx_mod_read_word(0x800d25b0) ||
@@ -77,7 +80,8 @@ static void apartment_switch_query(CPUState* cpu) {
 // (a slot-6 counter, the Old West dresser), so the 512-unit finder ray never
 // reaches them and E does nothing. Extend only their first ray to 896 units;
 // the original callback, line-up, pose, quote and repeat rules run unchanged.
-static unsigned mirror_queries;
+static PSX_RL unsigned mirror_queries;
+PSX_RL_COPY(mirror_queries)
 static bool mirror_object(uint32_t object) {
     const uint32_t table=psx_mod_read_word(0x800d2660);
     const unsigned type=psx_mod_read_half(object+0x2c);

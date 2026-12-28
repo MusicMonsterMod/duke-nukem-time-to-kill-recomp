@@ -1,3 +1,4 @@
+#include "psx_replay_local.h"
 #include "action_perspective.h"
 #include "live_env.h"
 #include "tight_camera.h"
@@ -21,7 +22,7 @@ extern "C" void gpu_write_gp0(uint32_t) {} // D08A51 hhg_look.inc VRAM uploads
 extern "C" void gte_nclip_culling_stats(uint64_t* checks,uint64_t* flips) {*checks=*flips=0;}
 // D23Z runtime symbols (spike trace, neon VRAM copy) the suite does not exercise.
 extern "C" int gpu_vram_copy_async(uint16_t*,int) {return 0;}
-extern "C" {uint64_t s_frame_count=0;void (*g_psx_mod_hook_observer)(struct CPUState*,uint32_t,int)=nullptr;}
+extern "C" {PSX_RL uint64_t s_frame_count=0;void (*g_psx_mod_hook_observer)(struct CPUState*,uint32_t,int)=nullptr;}
 // Owned-data integration harness. Models call contracts, not terrain/animation.
 #include "dirty_ram_interp.h"
 // D17BF8A: the developer crowd draw bound registers a native body (inert here).
@@ -29,6 +30,8 @@ extern "C" int dirty_ram_register_native_function(uint32_t,DirtyRamNativeFunctio
 #include "modern_controls.h"
 #include "level_select.h"
 #include "enemy_pool.h"
+#include "hog_forecourt.h"
+namespace ttk { const ForecourtCourt& forecourt_court() {static const ForecourtCourt none{};return none;} }   // hog_forecourt.cpp reads the disc
 #include "control_math.h"
 #include "first_person_fov.h"
 #include "contact_arm_ik.h"
@@ -99,7 +102,7 @@ extern "C" uint32_t psx_mod_read_word(uint32_t a) {return psx_mod_read_half(a)|(
 // Runtime RAM image + RAM-code generation (memory.c). The runtime bumps the
 // generation on clean->dirty page transitions and executable-range marks;
 // this mock bumps on every store, the conservative model.
-extern "C" {uint8_t* g_psx_ram=ram;uint32_t g_dirty_ram_code_gen=1;}
+extern "C" {PSX_RL uint8_t* g_psx_ram=ram;PSX_RL uint32_t g_dirty_ram_code_gen=1;}
 // A guest store into guarded code: the runtime marks the page (generation bump).
 static void poke(uint32_t offset) {ram[offset]^=1;++g_dirty_ram_code_gen;}
 extern "C" void psx_mod_write_byte(uint32_t a,uint8_t v) {ram[a&0x1fffff]=v;++writes;++g_dirty_ram_code_gen;}
@@ -136,7 +139,7 @@ extern "C" int psx_mod_set_fixed_display_aspect(uint32_t n,uint32_t d) {aspect_n
 static unsigned adaptive_num,adaptive_den;static int32_t ws_margin;
 extern "C" int psx_mod_set_adaptive_display_aspect(uint32_t n,uint32_t d) {adaptive_num=n;adaptive_den=d;return 1;}
 extern "C" int32_t psx_mod_widescreen_x_margin(void) {return ws_margin;}
-extern "C" {int g_precise_mode=0,g_ls_mode=0,g_psx_call_bail=0;}
+extern "C" {PSX_RL int g_precise_mode=0,g_ls_mode=0,g_psx_call_bail=0;}
 static int clearance_result=2048;
 static uint32_t hull_object;static int hull_ray_hit,hull_steep;static std::vector<int32_t> hull_ray_y;   // D08K2
 static int32_t hull_object_top;   // D08K7: the step 0x80077748 reports onto the contact's top
@@ -168,7 +171,7 @@ static std::vector<std::array<uint32_t,4>> steroid_sounds;
 // D08Y: the runtime CPU overclock lease (renewed from the player update).
 static unsigned overclock_renewals;extern "C" void psx_overclock_renew(void){++overclock_renewals;}
 // D10H6: the overclock scale held fire raises (CPU SPEED 150).
-extern "C" uint32_t g_psx_overclock_q16=43690u;
+extern "C" PSX_RL uint32_t g_psx_overclock_q16=43690u;
 // D08Z1: the isolated flight sweep 0x8007a98c reports `jw_result` with the
 // normal (jw_nx, 0, jw_nz) for its first `jw_hits` calls, then a clear path.
 static unsigned pole_draw_calls;
@@ -467,7 +470,7 @@ extern "C" void host_osd_push_centered(const char*,int){}
 extern "C" uint16_t gpu_vram_peek(int,int){return 0;}
 // Runtime words API with PSX_RW_LEAN off (memory.c): writes go word by word,
 // reads report "no fast path" so callers read each word themselves.
-extern "C" {int g_psx_rw_lean_suspend=0;}
+extern "C" {PSX_RL int g_psx_rw_lean_suspend=0;}
 extern "C" int psx_mod_write_words(uint32_t a,const uint32_t* w,uint32_t n){for(uint32_t i=0;i<n;++i)psx_mod_write_word(a+4*i,w[i]);return 0;}
 extern "C" int psx_mod_read_words(uint32_t,uint32_t*,uint32_t){return 0;}
 extern "C" int psx_host_physical_cores(void){return 4;}
@@ -740,7 +743,71 @@ static void test_opened_lock_rules() {
     assert(!ol::refuses(true,true,5,0,2,4) && !ol::refuses(true,true,17,0,2,4) && !ol::refuses(true,true,-1,0,2,4));
     std::printf("PASS: D08A56 opened item locks: generic path, used items, refusal\n");
 }
+// D24M: an actor's lists go back to the pool: its removal, its row's,
+// the level's teardown; entries lost earlier between levels.
+static void actor_lists_test() {
+    constexpr uint32_t pool=0x800ce418,rows=0x80160000,types=0x80168000,world=0x800c5694;
+    for(uint32_t a:{0x800964e4u,0x80096924u,0x80026f90u,0x8002b9f4u}) assert(hooks().count(a));
+    const uint32_t fixed[]={0x800d2660,0x800ce408,0x800d1418,world,world+4,0x800ddafc,0x800ccbf4,0x800c0bc0};
+    uint32_t was[8];for(int i=0;i<8;++i) was[i]=psx_mod_read_word(fixed[i]);
+    std::vector<uint32_t> pool_was(3*1024);for(uint32_t i=0;i<3*1024;++i) pool_was[i]=psx_mod_read_word(pool+4*i);
+    for(uint32_t i=0;i<28*2048/4;++i) psx_mod_write_word(types+4*i,0);
+    psx_mod_write_word(0x800d2660,types);
+    psx_mod_write_word(types+28*848,1);psx_mod_write_byte(types+28*848+6,52);
+    psx_mod_write_word(types+28*57,1);psx_mod_write_byte(types+28*57+6,6);
+    auto fresh=[&]{
+        for(uint32_t i=0;i<1024;++i) {psx_mod_write_word(pool+12*i,0);psx_mod_write_word(pool+12*i+4,i<1023?pool+12*i+12:0);psx_mod_write_word(pool+12*i+8,0);}
+        psx_mod_write_word(0x800ce408,pool);psx_mod_write_half(0x800d141a,1024);
+        for(uint32_t h:{world,world+4,0x800ddafcu,0x800ccbf4u,0x800c0bc0u}) psx_mod_write_word(h,0);
+    };
+    auto take=[&](uint32_t head,uint32_t data){                     // as 0x8001c6dc
+        const uint32_t e=psx_mod_read_word(0x800ce408);
+        psx_mod_write_word(0x800ce408,psx_mod_read_word(e+4));psx_mod_write_half(0x800d141a,uint16_t(psx_mod_read_half(0x800d141a)-1));
+        psx_mod_write_word(e+4,psx_mod_read_word(head));psx_mod_write_word(e+8,data);psx_mod_write_word(head,e);return e;};
+    auto walk=[&]{int n=0;for(uint32_t e=psx_mod_read_word(0x800ce408);e && n<2000;e=psx_mod_read_word(e+4)) ++n;assert(n==psx_mod_read_half(0x800d141a));return n;};
+    auto actor=[&](int i,uint32_t type){const uint32_t a=0x80170000+0x400*i;for(int k=0;k<0x2cc;k+=4) psx_mod_write_word(a+k,0);psx_mod_write_half(a+0x2c,uint16_t(type));return a;};
+    auto run=[&](uint32_t address,uint32_t a0,uint32_t ra){CPUState c{};c.gpr[4]=a0;c.gpr[31]=ra;c.gpr[29]=0x801f0000;const CPUState b=c;hooks().at(address)(&c,address);assert(!std::memcmp(&b,&c,sizeof c));};
+    ttk::modern=true;
+    // Its own removal: the zones back, the head cleared, a second call changes nothing.
+    fresh();uint32_t bird=actor(0,848);
+    for(int i=0;i<3;++i) take(bird+0x28c,0x80190000+i*32);
+    take(bird+0x220,3);assert(walk()==1020);
+    ttk::modern=false;run(0x800964e4,bird,0);assert(walk()==1020);   // Vanilla: the original's loss
+    ttk::modern=true;run(0x800964e4,bird,0);
+    assert(walk()==1023 && !psx_mod_read_word(bird+0x28c) && psx_mod_read_word(bird+0x220));   // that list is the original's
+    run(0x800964e4,bird,0);assert(walk()==1023);
+    // Another class keeps its own value there, whatever it looks like.
+    fresh();uint32_t other=actor(1,57);const uint32_t held=take(other+0x28c,5);
+    run(0x800964e4,other,0);assert(walk()==1023 && psx_mod_read_word(other+0x28c)==held);
+    // Unsound lists stay: a free entry, an address off the pool's grid, a loop.
+    fresh();bird=actor(0,848);
+    for(uint32_t bad:{pool+12*500,pool+4,0x80170000u}) {psx_mod_write_word(bird+0x28c,bad);run(0x800964e4,bird,0);assert(walk()==1024 && psx_mod_read_word(bird+0x28c)==bad);}
+    psx_mod_write_word(bird+0x28c,0);const uint32_t loop=take(bird+0x28c,9);psx_mod_write_word(loop+4,loop);
+    run(0x800964e4,bird,0);assert(walk()==1023);
+    // The row's removal.
+    fresh();bird=actor(0,848);take(bird+0x28c,7);take(bird+0x28c,8);
+    psx_mod_write_word(rows+4,bird);run(0x80096924,rows,0);
+    assert(walk()==1024 && !psx_mod_read_word(bird+0x28c));
+    psx_mod_write_word(rows+4,0);run(0x80096924,rows,0);assert(walk()==1024);
+    // The teardown: every flyer in the actor list, nothing else.
+    fresh();bird=actor(0,848);other=actor(1,57);const uint32_t second=actor(2,848);
+    take(bird+0x28c,7);take(bird+0x28c,8);take(second+0x28c,7);take(other+0x28c,7);
+    for(uint32_t a:{bird,other,second}) take(world,a);
+    run(0x80026f90,0,0);assert(walk()==1024-3-1);
+    // Between levels: lost entries back; not from another caller, not with a list in use, not in Vanilla.
+    fresh();uint32_t lost=0x80178000;psx_mod_write_word(lost,0);for(int i=0;i<27;++i) take(lost,7);
+    run(0x8002b9f4,1,0x80012340);assert(walk()==997);
+    psx_mod_write_word(world,pool);run(0x8002b9f4,1,0x800270d0);assert(walk()==997);psx_mod_write_word(world,0);
+    ttk::modern=false;run(0x8002b9f4,1,0x800270d0);assert(walk()==997);
+    ttk::modern=true;run(0x8002b9f4,1,0x800270d0);assert(walk()==1024);
+    run(0x8002b9f4,1,0x800270d0);assert(walk()==1024);
+    for(int i=0;i<8;++i) psx_mod_write_word(fixed[i],was[i]);
+    for(uint32_t i=0;i<3*1024;++i) psx_mod_write_word(pool+4*i,pool_was[i]);
+    std::puts("PASS: D24M actor lists: removal, row removal, teardown and entries lost earlier; other classes, unsound lists and Vanilla unchanged");
+}
+
 int main(int argc,char** argv) {
+    if(argc==2 && !std::strcmp(argv[1],"actor-lists")) {actor_lists_test();return 0;}   // this group alone, no game files
     test_jewel_rules();
     test_crystal_order_rules();
     test_crystal_state_rules();
@@ -10988,6 +11055,8 @@ int main(int argc,char** argv) {
             psx_mod_write_word(0x800ddb04,pool_was[0]);psx_mod_write_word(0x800ddb08,pool_was[1]);
             std::puts("PASS: D17BF6 enemy pool in the pinned block: zero-byte requests, pool/table/skeletons pointed, other callers and Vanilla unchanged");
         }
+
+        actor_lists_test();   // D24M
 
     }
     assert(ttk::camera_body_coverage(650,0)==0);

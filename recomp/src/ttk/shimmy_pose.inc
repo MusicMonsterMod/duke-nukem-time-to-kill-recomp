@@ -438,11 +438,16 @@ static Result solve(const State& s,const Skeleton& k) {
 } // namespace shimmy
 
 #ifndef SHIMMY_POSE_CORE_ONLY
-static shimmy::State shimmy_state;
-static ShimmyMotion shimmy_motion;
-static bool shimmy_motion_fresh;
-static double shimmy_root_shown[3],shimmy_miss_most;   // the pelvis from Duke's place, world axes
-static unsigned shimmy_pose_writes,shimmy_pose_missing,shimmy_pose_roots;
+static PSX_RL_OBJ shimmy::State shimmy_state;
+PSX_RL_COPY(shimmy_state)
+static PSX_RL_OBJ ShimmyMotion shimmy_motion;
+PSX_RL_COPY(shimmy_motion)
+static PSX_RL bool shimmy_motion_fresh;
+PSX_RL_COPY(shimmy_motion_fresh)
+static PSX_RL double shimmy_root_shown[3],shimmy_miss_most;   // the pelvis from Duke's place, world axes
+PSX_RL_COPY(shimmy_root_shown) PSX_RL_COPY(shimmy_miss_most)
+static PSX_RL unsigned shimmy_pose_writes,shimmy_pose_missing,shimmy_pose_roots;
+PSX_RL_COPY(shimmy_pose_writes) PSX_RL_COPY(shimmy_pose_missing) PSX_RL_COPY(shimmy_pose_roots)
 static bool shimmy_pose_enabled() {
     static const bool on=[]{const char* v=std::getenv("DNTTK_SHIMMY_POSE");return !v || std::strcmp(v,"0");}();
     return on;

@@ -28,15 +28,21 @@
 // Not changed: the D08J5 pole top mount (154 from E at the top, pole_mount),
 // D36S's corner hand-off (207/210 on a wall), the step-offs and exits.
 static constexpr unsigned climb_wall_idle=198,climb_pole_step=194,climb_pole_rest=192;
-static unsigned climb_catch_last_mode;
-static struct {uint32_t object;int32_t y,y0;unsigned ticks,clip;} climb_catch;
-static struct {bool active;double dy,done;unsigned ticks,updates;} climb_ease;
+static PSX_RL unsigned climb_catch_last_mode;
+PSX_RL_COPY(climb_catch_last_mode)
+static PSX_RL_OBJ struct {uint32_t object;int32_t y,y0;unsigned ticks,clip;} climb_catch;
+PSX_RL_COPY(climb_catch)
+static PSX_RL_OBJ struct {bool active;double dy,done;unsigned ticks,updates;} climb_ease;
+PSX_RL_COPY(climb_ease)
 // The wall idle's placement step, spread out: stage 0 waits for it (one
 // update), then the step is taken back and given again over the settle.
 // Run at 0x800411b8 (after the animation runner, before the model build), so
 // the step is measured and spread before any frame shows it (a hand-over made
 // in that hook itself is measured at the next update's).
-static struct {bool active;unsigned stage,ticks,updates;int32_t x0,z0;double dx,dz,offx,offz;} climb_follow;static unsigned climb_wall_catches,climb_wall_mounts,climb_pole_catches,climb_pole_mounts,climb_late_mounts;
+static PSX_RL_OBJ struct {bool active;unsigned stage,ticks,updates;int32_t x0,z0;double dx,dz,offx,offz;} climb_follow; PSX_RL_COPY(climb_follow)
+static PSX_RL unsigned climb_wall_catches,climb_wall_mounts,climb_pole_catches,climb_pole_mounts,climb_late_mounts;
+PSX_RL_COPY(climb_wall_catches) PSX_RL_COPY(climb_wall_mounts) PSX_RL_COPY(climb_pole_catches)
+PSX_RL_COPY(climb_pole_mounts) PSX_RL_COPY(climb_late_mounts)
 static bool climb_wall_object(uint32_t flags) {return (flags&0x700u)==0x100u;}
 static bool climb_catch_enabled() {
     if(!ladder_climbing_modern() || !player_identity_ready() || mount.active || pole_mount.active)return false;

@@ -27,7 +27,8 @@
 // slip is covered too. Locks that take more than one item (the FAMILY JEWELS
 // wheel) still answer for each item Duke owns. Developer:
 // DNTTK_OPENED_LOCK=0 off, DNTTK_OPENED_LOCK_TRACE=1 log.
-static uint64_t opened_lock_refusals=0;
+static PSX_RL uint64_t opened_lock_refusals=0;
+PSX_RL_COPY(opened_lock_refusals)
 static bool opened_lock_on() {
     static const bool on=[]{const char* t=std::getenv("DNTTK_OPENED_LOCK");return !t || std::strcmp(t,"0");}();
     return on;

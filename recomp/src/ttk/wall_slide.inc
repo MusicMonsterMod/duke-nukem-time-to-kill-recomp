@@ -24,11 +24,17 @@
 // position add. Objects, ledges Duke can climb, head-on presses and corners
 // keep the original answer (obstacle action, mantles, the bump, the stop).
 // DNTTK_WALL_SLIDE=0 turns it off (lab A/B); DNTTK_WALL_SLIDE_TRACE=1 logs.
-static unsigned wall_slide_plans,wall_slide_walls,wall_slide_corners,wall_slide_heads,
+static PSX_RL unsigned wall_slide_plans,wall_slide_walls,wall_slide_corners,wall_slide_heads,
     wall_slide_objects,wall_slide_ledges,wall_slide_moves,wall_slide_probes,wall_slide_axis;
-static bool wall_slide_live;          // this update's handler slides
-static Vec2 wall_slide_dir{0,0};      // unit tangent
-static double wall_slide_share=1;     // the requested direction's share along it
+PSX_RL_COPY(wall_slide_plans) PSX_RL_COPY(wall_slide_walls) PSX_RL_COPY(wall_slide_corners)
+PSX_RL_COPY(wall_slide_heads) PSX_RL_COPY(wall_slide_objects) PSX_RL_COPY(wall_slide_ledges)
+PSX_RL_COPY(wall_slide_moves) PSX_RL_COPY(wall_slide_probes) PSX_RL_COPY(wall_slide_axis)
+static PSX_RL bool wall_slide_live;          // this update's handler slides
+PSX_RL_COPY(wall_slide_live)
+static PSX_RL_OBJ Vec2 wall_slide_dir{0,0};      // unit tangent
+PSX_RL_COPY(wall_slide_dir)
+static PSX_RL double wall_slide_share=1;     // the requested direction's share along it
+PSX_RL_COPY(wall_slide_share)
 // Head-on cone, in the game's angle units (4096 a turn): 0x100 is 22.5 degrees.
 static int32_t wall_slide_cone() {
     static int32_t cone=[]{
@@ -52,8 +58,10 @@ static int wall_slide_trace() {
 // The probe's player fields are put back afterwards; the slide fields are
 // returned when the answer is a wall.
 struct WallProbe {int32_t result=0,floor=0,angle=0;uint32_t object=0;Vec2 tangent{0,0};};
-static bool wall_slide_steer;          // the nested probe's direction, for the 0x800780b4 hook
-static Vec2 wall_slide_steer_dir{0,0};
+static PSX_RL bool wall_slide_steer;          // the nested probe's direction, for the 0x800780b4 hook
+PSX_RL_COPY(wall_slide_steer)
+static PSX_RL_OBJ Vec2 wall_slide_steer_dir{0,0};
+PSX_RL_COPY(wall_slide_steer_dir)
 static bool wall_slide_probe(CPUState* cpu,Vec2 direction,WallProbe& out) {
     if(guest_busy || cpu->gpr[29]<0x801f4000 || cpu->gpr[29]>0x801ffff0 ||
        g_precise_mode || g_ls_mode || g_psx_call_bail)return false;

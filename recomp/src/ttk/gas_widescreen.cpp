@@ -3,6 +3,7 @@
 // the native vertical boundary and animated material 5, then hardcodes X to
 // +/-256. Change the completed packet, leaving all simulation and material
 // fields intact. Replay workers execute the same hook with their live margin.
+#include "psx_replay_local.h"
 #include "cpu_state.h"
 #include "ttk_register.h"
 #include "mod_plugins.h"
@@ -10,8 +11,8 @@
 #include "code_identity.h"
 #include <cstdlib>
 
-extern "C" uint8_t* g_psx_ram;
-extern "C" uint32_t g_dirty_ram_code_gen;
+extern "C" PSX_RL uint8_t *g_psx_ram;
+extern "C" PSX_RL uint32_t g_dirty_ram_code_gen;
 
 namespace {
 void gas_widescreen(CPUState* cpu,uint32_t) {
@@ -32,8 +33,8 @@ void gas_widescreen(CPUState* cpu,uint32_t) {
         {0x8002fc38u,0x3b4u,"4b8b7820898b618e07f406e4e42c5090d7650962a469a23f2b03d509e49fd51f"},
         {0x800354a0u,0x34u,"4c62604065e9200cfa73c3198352791638e763031273d916428fbfb28404b700"},
     };
-    static std::array<std::vector<uint32_t>,2> expected;
-    static ttk::IdentityMemo memo;
+    static thread_local std::array<std::vector<uint32_t>,2> expected;
+    static thread_local ttk::IdentityMemo memo;
     const auto frame=ttk::input_host_frame();
     if(!memo.valid(frame,g_dirty_ram_code_gen))
         memo.set(frame,g_dirty_ram_code_gen,ttk::code_identity(guards,expected,psx_mod_read_word,g_psx_ram));

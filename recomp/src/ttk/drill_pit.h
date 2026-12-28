@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include "psx_replay_local.h"
 #include "mod_plugins.h"
 
 namespace ttk {
@@ -60,7 +61,8 @@ struct DrillFx {
     std::atomic<uint32_t> lobe[4]{};
     std::atomic<float> shaft_h{5000};    // the column's height
 };
-inline DrillFx drill_fx;
+inline PSX_RL_OBJ DrillFx drill_fx;
+PSX_RL_COPY_INLINE(drill_fx)
 // Developer: DNTTK_DRILL_PARTS, the parts that run ("lamps,glows,events,ambience" by
 // default), for A/B tests.
 inline bool drill_part(const char* part) {

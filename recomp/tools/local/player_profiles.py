@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import tempfile
 import uuid
+import held_files
 import pc_input
 import pad_input
 
@@ -574,7 +575,7 @@ def absorb_presentation_state(settings_path, settings, mode):
                                          'window_width': min(width, WINDOW_WIDTH_RANGE[1]) if type(width) is int and width else 0})
     except (ValueError, TypeError, KeyError, UnicodeError):
         updated = None
-    state.unlink(missing_ok=True)
+    held_files.unlink(state)
     if updated is None or updated == settings['profiles'][mode]['presentation']:
         return False
     settings['profiles'][mode]['presentation'] = updated
@@ -613,7 +614,7 @@ def absorb_camera_state(settings_path, settings):
         controls = validate_controls(controls)
     except (ValueError, TypeError, KeyError, UnicodeError):
         controls = None
-    state.unlink(missing_ok=True)
+    held_files.unlink(state)
     if controls is None or controls == settings['profiles']['modernized']['controls']:
         return False
     settings['profiles']['modernized']['controls'] = controls
@@ -672,7 +673,7 @@ def absorb_menu_settings(settings_path, settings):
         pad_bindings = pad_input.complete(dict(data['pad_bindings'])) if 'pad_bindings' in data else profile['pad_bindings']
     except (ValueError, TypeError, KeyError, AttributeError, UnicodeError):
         controls = None
-    state.unlink(missing_ok=True)
+    held_files.unlink(state)
     if controls is None:
         return False
     profile = settings['profiles']['modernized']
@@ -705,10 +706,10 @@ def save(path, settings):
             stream.write('\n')
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, path)
+        held_files.replace(temporary, path)
     finally:
         if os.path.exists(temporary):
-            os.unlink(temporary)
+            held_files.unlink(temporary)
 
 
 def load(path):

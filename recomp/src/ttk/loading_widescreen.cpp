@@ -1,6 +1,7 @@
 // D17AD: repeat the native loading backdrop into the widescreen margins.
 // Keep the original FT4, texture window and spinner unchanged. Insert two
 // translated copies before the texture-window reset in the native DMA chain.
+#include "psx_replay_local.h"
 #include "cpu_state.h"
 #include "ttk_register.h"
 #include "mod_plugins.h"
@@ -8,8 +9,8 @@
 #include "live_env.h"
 #include "code_identity.h"
 
-extern "C" uint8_t* g_psx_ram;
-extern "C" uint32_t g_dirty_ram_code_gen;
+extern "C" PSX_RL uint8_t *g_psx_ram;
+extern "C" PSX_RL uint32_t g_dirty_ram_code_gen;
 namespace {
 constexpr uint32_t backdrop=0x800d24e8u, quad=backdrop+12;
 constexpr uint32_t region_bytes=80, regions=4;
@@ -37,8 +38,8 @@ void extend(CPUState* cpu,uint32_t) {
     }
     struct Guard {uint32_t address,size;const char* digest;};
     static const Guard guards[]={{0x800220f4u,0x19cu,"3daceb419526e21889e8c5b7a26f09f187388d83a4b9cb5fd2bb1a2351a0b902"}};
-    static std::array<std::vector<uint32_t>,1> expected;
-    static ttk::IdentityMemo memo;
+    static thread_local std::array<std::vector<uint32_t>,1> expected;
+    static thread_local ttk::IdentityMemo memo;
     const auto frame=ttk::input_host_frame();
     if(!memo.valid(frame,g_dirty_ram_code_gen))
         memo.set(frame,g_dirty_ram_code_gen,ttk::code_identity(guards,expected,psx_mod_read_word,g_psx_ram));

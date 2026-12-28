@@ -61,19 +61,27 @@ static bool shadow_edges_smooth() {
     const char* t=ttk_live_env("DNTTK_SHADOW_EDGES");
     return !(t && (!std::strcmp(t,"simple") || !std::strcmp(t,"off")));
 }
-static uint64_t shadow_mesh_sig;static uint32_t shadow_mesh_loads=~0u;
-static uint64_t shadow_dropped;   // D41E: lights dimmed or dropped for want of a map
-static uint32_t shadow_mesh_tris,shadow_mesh_chunks,shadow_mesh_builds;static double shadow_mesh_ms;
-static std::vector<float> shadow_mesh_copy;static std::vector<uint32_t> shadow_mesh_owner;   // ray test (console)
+static PSX_RL uint64_t shadow_mesh_sig; PSX_RL_COPY(shadow_mesh_sig)
+static uint32_t shadow_mesh_loads=~0u;
+static PSX_RL uint64_t shadow_dropped;   // D41E: lights dimmed or dropped for want of a map
+PSX_RL_COPY(shadow_dropped)
+static PSX_RL uint32_t shadow_mesh_tris,shadow_mesh_chunks,shadow_mesh_builds; PSX_RL_COPY(shadow_mesh_tris) PSX_RL_COPY(shadow_mesh_chunks) PSX_RL_COPY(shadow_mesh_builds)
+static double shadow_mesh_ms;
+static PSX_RL_OBJ std::vector<float> shadow_mesh_copy; PSX_RL_COPY(shadow_mesh_copy)
+static std::vector<uint32_t> shadow_mesh_owner;   // ray test (console)
 // D41M: each face of the mesh (its record address in the piece's polygon
 // list and its triangles in shadow_mesh_copy), for the lamp bake.
 struct ShadowFace {uint32_t record,first,count;};
 static std::vector<ShadowFace> shadow_mesh_faces;static uint32_t shadow_mesh_builds_seen;
 static constexpr unsigned shadow_new_per_tick=8;
 struct ShadowSlot {float p[3];float far;uint32_t stamp,tick;bool used;};
-static ShadowSlot shadow_slots[PSX_MOD_SHADOW_SLOTS];static uint32_t shadow_stamp_next=1;
-static uint32_t shadow_new_tick=~0u,shadow_new_count;
-static uint64_t shadow_assigned,shadow_new,shadow_deferred;
+static PSX_RL_OBJ ShadowSlot shadow_slots[PSX_MOD_SHADOW_SLOTS]; PSX_RL_COPY(shadow_slots)
+static PSX_RL uint32_t shadow_stamp_next=1;
+PSX_RL_COPY(shadow_stamp_next)
+static PSX_RL uint32_t shadow_new_tick=~0u,shadow_new_count;
+PSX_RL_COPY(shadow_new_tick) PSX_RL_COPY(shadow_new_count)
+static PSX_RL uint64_t shadow_assigned,shadow_new,shadow_deferred;
+PSX_RL_COPY(shadow_assigned) PSX_RL_COPY(shadow_new) PSX_RL_COPY(shadow_deferred)
 static bool shadow_ram(uint32_t a,uint32_t size) {return a>=0x80010000u && a<=0x80200000u-size && !(a&3);}
 // Rooms, their pieces and the pieces' sizes: changes when a level loads.
 static uint64_t shadow_mesh_signature() {

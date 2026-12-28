@@ -63,6 +63,9 @@ struct BakeOutput {
 };
 
 bool lamp_bake(const BakeInput& in, BakeOutput& out, std::string& error);
+// The program closes: a running bake gives up within moments and returns
+// false, and so does any later one. Its owner then writes and shows nothing.
+void lamp_bake_give_up();
 
 // Cache file (one per level): the inputs' hash in the name, raw output.
 uint64_t lamp_bake_hash(const BakeInput& in);

@@ -6,8 +6,8 @@
 // ceiling was an open ring, over nothing but the sky's hill band and black.
 // LET THE GAMES BEGIN starts in a corridor of the same size that opens on a
 // sunlit court. Modernized builds that court round the landing from the
-// level's own pieces (hog_forecourt_faces.inc, laid out by
-// tools/local/build_hog_forecourt.py) as world pieces in the roof caps' block
+// level's own pieces (ttk-court.pack, laid out from the player's disc by
+// tools/local/build_ttk_court.py) as world pieces in the roof caps' block
 // (sky_borrow.h), drawn with room 43 by host visibility:
 // - the far wall is room 39's column wall with its gold doors and emblem,
 //   facing the corridor, carried on its column rhythm; the sides are its
@@ -29,13 +29,36 @@
 #pragma once
 #include <cstdint>
 #include <cstdlib>
+#include <vector>
 
 namespace ttk {
 struct ForecourtFace {uint8_t piece,n;int8_t x[4];uint8_t y[4];int8_t z[4];int16_t tex;uint16_t flags;uint32_t rgb[4];};
 // A prop: its type, place, yaw and pitch (compass, 4096 a turn) and light byte
 // (the game lights an object from its floor cell, and leaves 0 off the room's grid).
 struct ForecourtProp {uint32_t level,room;uint16_t type;int32_t x,y,z;uint16_t yaw,pitch;uint8_t light;};
-#include "hog_forecourt_faces.inc"
+struct ForecourtCourt {uint32_t pieces=0;std::vector<ForecourtFace> faces;};
+const ForecourtCourt& forecourt_court();   // any thread; no faces without the pack
+// The gold doors with closed leaves, the emblem and cypresses, placed as in
+// room 39 and by the sides; the same doors behind Duke at LET THE GAMES
+// BEGIN's start. Light: room 39's own values in the court, the corridor's 35 there.
+// Leaves hang as room 7's: 134 in from their post, 149 out toward the viewer, 3 lower.
+inline constexpr ForecourtProp forecourt_props[]={
+    {10,43,492,-118073,128,-24720,1024,0,109},
+    {10,43,492,-118073,128,-26453,3072,0,109},
+    {10,43,493,-118073,-921,-25591,1024,0,109},
+    {10,43,379,-117609,-2090,-25442,3072,1024,122},
+    {10,43,951,-117248,187,-28068,1024,0,128},
+    {10,43,951,-117248,187,-22878,1024,0,128},
+    {10,43,951,-115712,187,-31184,0,0,128},
+    {10,43,951,-115712,187,-20016,0,0,128},
+    {10,43,491,-117924,125,-26319,3072,0,109},
+    {10,43,491,-117924,125,-24854,1024,0,109},
+    {11,0,492,157,-896,-153,0,0,35},
+    {11,0,492,1891,-896,-153,2048,0,35},
+    {11,0,493,1024,-1945,-153,0,0,35},
+    {11,0,491,291,-899,-302,0,0,35},
+    {11,0,491,1757,-899,-302,2048,0,35},
+};
 struct Forecourt {
     uint32_t level,room;
     int32_t org[3],max[3];       // room 43's box as built (identity check)
@@ -53,7 +76,7 @@ inline constexpr ForecourtPropRoom forecourt_prop_rooms[]={
     {11,0,{0,-2432,-14336},{2048,256,0}},
 };
 inline bool hog_forecourt_on() {
-    static const bool on=[]{const char* e=std::getenv("DNTTK_HOG_FORECOURT");return !(e && e[0]=='0');}();
+    static const bool on=[]{const char* e=std::getenv("DNTTK_HOG_FORECOURT");return !(e && e[0]=='0') && !forecourt_court().faces.empty();}();
     return on;
 }
 inline bool hog_forecourt_level(uint32_t level) {return level==hog_forecourt.level && hog_forecourt_on();}

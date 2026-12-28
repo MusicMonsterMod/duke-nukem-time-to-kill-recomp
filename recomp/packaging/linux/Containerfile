@@ -1,0 +1,8 @@
+# D24L: the tools that wrap a release folder into the Linux downloads. The
+# programs in the downloads are not built here (tools/release/Containerfile is).
+FROM docker.io/library/debian:13
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    appstream binutils ca-certificates desktop-file-utils elfutils faketime flatpak flatpak-builder \
+    gir1.2-appstream-1.0 libarchive-tools ostree python3 python3-gi python3-numpy python3-pil squashfs-tools xz-utils zstd \
+ && rm -rf /var/lib/apt/lists/*

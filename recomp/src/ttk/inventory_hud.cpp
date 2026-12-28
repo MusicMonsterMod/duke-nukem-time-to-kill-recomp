@@ -1,4 +1,5 @@
 #include "vista_camera.h"
+#include "base_path.h"
 #include "inventory_hud.h"
 #include "hud_frame.h"
 #include "ttk_font.h"
@@ -113,7 +114,7 @@ bool load_icons(){
     std::string path;
     if(override_path)path=override_path;
     else {
-        auto base=SDL_GetBasePath();if(!base)return false;
+        auto base=ttk_base_path();if(!base)return false;
         path=std::string(base)+"ttk-inv-icons.pack";
 #if !defined(PSX_SDL3)
         SDL_free(base);
@@ -147,7 +148,7 @@ bool load_digits(){
     std::string path;
     if(override_path)path=override_path;
     else {
-        auto base=SDL_GetBasePath();if(!base)return false;
+        auto base=ttk_base_path();if(!base)return false;
         path=std::string(base)+"ttk-inv-digits.pack";
 #if !defined(PSX_SDL3)
         SDL_free(base);
@@ -178,7 +179,7 @@ bool load_mission(){
     std::string path;
     if(override_path)path=override_path;
     else {
-        auto base=SDL_GetBasePath();if(!base)return false;
+        auto base=ttk_base_path();if(!base)return false;
         path=std::string(base)+"ttk-mission-items.pack";
 #if !defined(PSX_SDL3)
         SDL_free(base);

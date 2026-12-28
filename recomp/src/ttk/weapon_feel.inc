@@ -29,17 +29,29 @@
 // Ammo, damage, spread, the TTK-only weapons (Crossbow, Buffalo Rifle,
 // Flamethrower), the Energy Weapon and throws stay original.
 static std::atomic<uint64_t> feel_press_serial{0}, feel_press_seen{0}, feel_updates{0}, feel_latch_until{0};
-static uint64_t feel_presses, feel_latches, feel_boosted_shots, feel_shots, feel_boost_updates, feel_expired;
-static bool feel_pending;          // a latched press whose round has not left yet
-static unsigned feel_pending_updates;
-static uint64_t feel_last_shot=0;  // player update of the last gun call
-static unsigned feel_last_weapon;
-static uint64_t feel_cadence_updates;
-static unsigned feel_last_gap;     // updates between the last two shots
-static bool feel_paced;            // the last cadence update reached its shot
-static int feel_clock;             // game clock since the last held shot
-static int feel_last_clock;        // clock units between the last two paced shots
-static int feel_step;              // the clock of the last paced update
+static PSX_RL uint64_t feel_presses, feel_latches, feel_boosted_shots, feel_shots, feel_boost_updates, feel_expired;
+PSX_RL_COPY(feel_presses) PSX_RL_COPY(feel_latches) PSX_RL_COPY(feel_boosted_shots) PSX_RL_COPY(feel_shots)
+PSX_RL_COPY(feel_boost_updates) PSX_RL_COPY(feel_expired)
+static PSX_RL bool feel_pending;          // a latched press whose round has not left yet
+PSX_RL_COPY(feel_pending)
+static PSX_RL unsigned feel_pending_updates;
+PSX_RL_COPY(feel_pending_updates)
+static PSX_RL uint64_t feel_last_shot=0;  // player update of the last gun call
+PSX_RL_COPY(feel_last_shot)
+static PSX_RL unsigned feel_last_weapon;
+PSX_RL_COPY(feel_last_weapon)
+static PSX_RL uint64_t feel_cadence_updates;
+PSX_RL_COPY(feel_cadence_updates)
+static PSX_RL unsigned feel_last_gap;     // updates between the last two shots
+PSX_RL_COPY(feel_last_gap)
+static PSX_RL bool feel_paced;            // the last cadence update reached its shot
+PSX_RL_COPY(feel_paced)
+static PSX_RL int feel_clock;             // game clock since the last held shot
+PSX_RL_COPY(feel_clock)
+static PSX_RL int feel_last_clock;        // clock units between the last two paced shots
+PSX_RL_COPY(feel_last_clock)
+static PSX_RL int feel_step;              // the clock of the last paced update
+PSX_RL_COPY(feel_step)
 static bool weapon_feel_retro() {
     const char* v=ttk_live_env("DNTTK_WEAPON_FEEL");
     return input_modernized() && (!v || std::strcmp(v,"modern"));
@@ -160,13 +172,21 @@ static bool weapon_feel_armed() {
 //    sounds still play; no ammo is spent in the ramp.
 // Ammo, damage, the beam's lock and reach and fireball flight stay original.
 static std::atomic<bool> feel_stream_hold{false};
-static bool feel_stream_pending;
-static unsigned feel_stream_updates,feel_stream_after;
-static bool feel_raise_forward;      // the direction track 24 plays (key order)
-static bool feel_raise_turned;       // a lowering was run out: the next 24 is the raise
-static bool feel_ready_pending;      // fire was held in 23; refresh the hold when the stream ends
-static unsigned feel_raise_prev_upper,feel_raise_prev_key;
-static uint64_t feel_stream_presses,feel_stream_started,feel_stream_expired,feel_ready_holds,feel_ramp_cuts,feel_stream_raises;
+static PSX_RL bool feel_stream_pending;
+PSX_RL_COPY(feel_stream_pending)
+static PSX_RL unsigned feel_stream_updates,feel_stream_after;
+PSX_RL_COPY(feel_stream_updates) PSX_RL_COPY(feel_stream_after)
+static PSX_RL bool feel_raise_forward;      // the direction track 24 plays (key order)
+PSX_RL_COPY(feel_raise_forward)
+static PSX_RL bool feel_raise_turned;       // a lowering was run out: the next 24 is the raise
+PSX_RL_COPY(feel_raise_turned)
+static PSX_RL bool feel_ready_pending;      // fire was held in 23; refresh the hold when the stream ends
+PSX_RL_COPY(feel_ready_pending)
+static PSX_RL unsigned feel_raise_prev_upper,feel_raise_prev_key;
+PSX_RL_COPY(feel_raise_prev_upper) PSX_RL_COPY(feel_raise_prev_key)
+static PSX_RL uint64_t feel_stream_presses,feel_stream_started,feel_stream_expired,feel_ready_holds,feel_ramp_cuts,feel_stream_raises;
+PSX_RL_COPY(feel_stream_presses) PSX_RL_COPY(feel_stream_started) PSX_RL_COPY(feel_stream_expired)
+PSX_RL_COPY(feel_ready_holds) PSX_RL_COPY(feel_ramp_cuts) PSX_RL_COPY(feel_stream_raises)
 static bool weapon_feel_stream_weapon(unsigned weapon) {return weapon==9 || weapon==27 || weapon==10;}
 static bool weapon_feel_stream_armed() {
     return weapon_feel_retro() && player_identity_ready() && psx_mod_read_byte(player+0x3b8)==2 && weapon_feel_stream_weapon(psx_mod_read_byte(player+0x3b9));
@@ -255,9 +275,11 @@ void weapon_feel_shot() {
 // DNTTK_WEAPON_FEEL_CPU (200 by default; never below the player's CPU SPEED;
 // run.py --fire-cpu off passes 100). Walking, running and swimming cover the
 // same distance at either speed (measured; note 391).
-extern "C" uint32_t g_psx_overclock_q16;
-static uint64_t feel_cpu_until, feel_cpu_updates;
-static bool feel_cpu_on;
+extern "C" PSX_RL uint32_t g_psx_overclock_q16;
+static PSX_RL uint64_t feel_cpu_until, feel_cpu_updates;
+PSX_RL_COPY(feel_cpu_until) PSX_RL_COPY(feel_cpu_updates)
+static PSX_RL bool feel_cpu_on;
+PSX_RL_COPY(feel_cpu_on)
 static void weapon_feel_cpu(uint64_t updates,bool fire_held) {
     static const uint32_t base=g_psx_overclock_q16;   // the player's CPU SPEED
     if(fire_held && weapon_feel_armed())feel_cpu_until=updates+3;
@@ -417,8 +439,10 @@ static int weapon_feel_delta(unsigned upper,int delta,bool fire_held) {
 // D08J9: doors no longer come here; through an armed door use the weapon
 // fires by itself (door_use.inc), and door_fire_owned only admits the shot
 // rules (pacing, first-shot boost, view-aimed rounds) as on the ground.
-static bool trav_driving;
-static unsigned trav_drive_starts;
+static PSX_RL bool trav_driving;
+PSX_RL_COPY(trav_driving)
+static PSX_RL unsigned trav_drive_starts;
+PSX_RL_COPY(trav_drive_starts)
 static bool door_fire_owned() {return armed_door_use();}
 static bool trav_fire_owned() {
     const unsigned a=psx_mod_read_half(player+0x60);
@@ -439,8 +463,10 @@ static void trav_fire_drive(unsigned upper,bool held) {
 // clips refuse each update. While the track is driven it is set for the model
 // build (0x800411b8, climb_aim_begin) and taken back at the next player
 // update, before the game reads it.
-static bool trav_aim_flag;
-static unsigned trav_aim_builds;
+static PSX_RL bool trav_aim_flag;
+PSX_RL_COPY(trav_aim_flag)
+static PSX_RL unsigned trav_aim_builds;
+PSX_RL_COPY(trav_aim_builds)
 static void trav_aim_flag_set() {
     const uint32_t flags=psx_mod_read_word(player+0x224);
     if(!trav_driving || psx_mod_read_half(player+0x74)!=trav_fire_track() || (flags&0x100) || !trav_fire_owned())return;
@@ -458,7 +484,8 @@ static void trav_aim_flag_clear() {
 // D10H6 pacing) would reach its end, the host wraps it to its first key, as
 // a looping track does, and gives the runner no delta. Stops at the fire key
 // if the carry would pass it, so no shot is skipped.
-static unsigned trav_wraps;
+static PSX_RL unsigned trav_wraps;
+PSX_RL_COPY(trav_wraps)
 static int trav_fire_wrap(int delta) {
     const unsigned track=trav_fire_track();
     if(!trav_driving || psx_mod_read_half(player+0x74)!=track || delta<=0)return delta;

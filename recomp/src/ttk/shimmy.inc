@@ -28,7 +28,7 @@ struct ShimmyHold {uint32_t object=0;uint16_t box=0xffff;int32_t ledge=0;};
 struct ShimmySpot {bool ok=false;ShimmyHold hold;};
 struct ShimmyFace {double x=0,z=0,t=0;uint16_t yaw=0;};   // the lip point at distance t, and Duke's yaw there
 struct ShimmyCorner {bool on=false;double x=0,z=0,t=0;uint16_t yaw[2]{};ShimmyHold hold[2];};   // [0] the face left of it
-static struct {
+static PSX_RL_OBJ struct {
     bool on=false,due=false,ceiling=false,carried=false;   // carried: his ledge moves, the original's own steps then
     double t=0,v=0;int want=0;
     ShimmyFace face;ShimmyCorner corner;
@@ -43,6 +43,7 @@ static struct {
     uint32_t loads=0;bool loaded=false;      // from a savestate, until he is taken over or is off the ledge
     unsigned updates=0,takes=0,corners=0,refusals=0,probes=0,heals=0,stops=0;int why=0;
 } shimmy_now;
+PSX_RL_COPY(shimmy_now)
 static bool first_person_seen();   // first_person.inc
 static bool shimmy_enabled() {const char* v=ttk_live_env("DNTTK_SHIMMY");return !v || (std::strcmp(v,"original") && std::strcmp(v,"0"));}
 static bool shimmy_hanging() {

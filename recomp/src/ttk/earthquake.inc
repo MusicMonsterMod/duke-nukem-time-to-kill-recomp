@@ -34,13 +34,20 @@ static constexpr double quake_bob=21;       // 797-unit standing eye / 38 (Duke 
 static constexpr double quake_yaw=8*tau/2048; // 1.41 degrees
 static constexpr unsigned quake_detonation=16;
 struct QuakeView {bool on=false,eye=false;double dy=0,yaw=0;unsigned tic=0;};
-static QuakeView quake_view;                // this image's offset (RenderState carries it to workers)
-static double quake_left;                   // Duke 3D g_earthquakeTime, fractional below 30 fps
-static bool quake_shown;                    // the starting tic has been composed
-static uint32_t quake_loads;
+static PSX_RL_OBJ QuakeView quake_view;                // this image's offset (RenderState carries it to workers)
+PSX_RL_COPY(quake_view)
+static PSX_RL double quake_left;                   // Duke 3D g_earthquakeTime, fractional below 30 fps
+PSX_RL_COPY(quake_left)
+static PSX_RL bool quake_shown;                    // the starting tic has been composed
+PSX_RL_COPY(quake_shown)
+static PSX_RL uint32_t quake_loads;
+PSX_RL_COPY(quake_loads)
 static std::atomic<int> quake_request{-1};  // console, in tics x 1000
 static uint32_t quake_scratch;
-static uint64_t quake_starts,quake_barrels,quake_vests,quake_images,quake_trains,quake_robots,quake_bosses,quake_tremors,quake_tremor_masks;
+static PSX_RL uint64_t quake_starts,quake_barrels,quake_vests,quake_images,quake_trains,quake_robots,quake_bosses,quake_tremors,quake_tremor_masks;
+PSX_RL_COPY(quake_starts) PSX_RL_COPY(quake_barrels) PSX_RL_COPY(quake_vests) PSX_RL_COPY(quake_images)
+PSX_RL_COPY(quake_trains) PSX_RL_COPY(quake_robots) PSX_RL_COPY(quake_bosses) PSX_RL_COPY(quake_tremors)
+PSX_RL_COPY(quake_tremor_masks)
 static constexpr unsigned quake_train_crash=48;
 static bool earthquake_enabled() {
     const char* t=ttk_live_env("DNTTK_EARTHQUAKES");
@@ -152,9 +159,12 @@ static void earthquake_tremor_mask() {
 // 3 is the impact. The train relinks between rooms as it runs, so it is
 // found by walking every room's object list (table 0x800da454, 88 bytes a
 // room, list +0x48, nodes +4 next, +8 object).
-static uint32_t quake_train;
-static unsigned quake_train_state=~0u;
-static uint32_t quake_train_loads;
+static PSX_RL uint32_t quake_train;
+PSX_RL_COPY(quake_train)
+static PSX_RL unsigned quake_train_state=~0u;
+PSX_RL_COPY(quake_train_state)
+static PSX_RL uint32_t quake_train_loads;
+PSX_RL_COPY(quake_train_loads)
 static uint32_t earthquake_find_train() {
     const uint32_t table=psx_mod_read_word(0x800da454),rooms=std::min(256u,psx_mod_read_word(0x800da47c));
     if(!table)return 0;

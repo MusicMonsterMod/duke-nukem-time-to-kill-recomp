@@ -39,11 +39,17 @@ struct RelitLevel {
 static constexpr float relit_default_lamps=1.70f,relit_default_reach=1.35f;
 static constexpr float relit_default_indoor=0.60f,relit_default_unlit=0.80f,relit_default_outdoor=0.85f;
 static constexpr float relit_ease=1.0f/48;          // ambient change per game tick (0.4 in about half a second)
-static RelitLevel relit_level;                      // game thread, with level_lamps
-static std::vector<uint16_t> relit_room_lamps;      // lamps per room (this level)
-static size_t relit_room_lamps_for=~size_t(0);
-static uint32_t relit_room_lamps_tick;
-static int relit_room=-1;static float relit_target=1;static const char* relit_why="";
+static PSX_RL_OBJ RelitLevel relit_level;                      // game thread, with level_lamps
+PSX_RL_COPY(relit_level)
+static PSX_RL_OBJ std::vector<uint16_t> relit_room_lamps;      // lamps per room (this level)
+PSX_RL_COPY(relit_room_lamps)
+static PSX_RL size_t relit_room_lamps_for=~size_t(0);
+PSX_RL_COPY(relit_room_lamps_for)
+static PSX_RL uint32_t relit_room_lamps_tick;
+PSX_RL_COPY(relit_room_lamps_tick)
+static PSX_RL int relit_room=-1; PSX_RL_COPY(relit_room)
+static PSX_RL float relit_target=1; PSX_RL_COPY(relit_target)
+static const char* relit_why="";
 static unsigned relit_level_seen=~0u;static uint32_t relit_loads_seen=~0u;
 static bool lights_relit() {
     const char* t=ttk_live_env("DNTTK_LIGHTS");

@@ -1,3 +1,4 @@
+#include "psx_replay_local.h"
 // SDL integration of production input module; no guest/disc/card dependencies.
 #include "control_math.h"
 #include "pc_input.h"
@@ -12,7 +13,15 @@
 #define CHECK(expr) do { if (!(expr)) { std::fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #expr); return 1; } } while (0)
 static unsigned notices;
 static int crosshair_forced=-1;
-extern "C" void host_osd_push_centered(const char*,int) {++notices;}
+static std::string toast;   // D24L: the notice that no graphics driver was found
+extern "C" void host_osd_push_centered(const char* s,int) {++notices;toast=s;}
+extern "C" void host_osd_push(const char*,int) {toast.clear();}
+extern "C" int host_osd_text_centered(void) {return !toast.empty();}
+extern "C" int host_osd_text_is(const char* s) {return toast==s;}
+extern "C" int gl_renderer_is_software(void) {return 1;}
+extern "C" int gl_renderer_replay_available(void) {return 1;}
+static uint64_t pictures;
+extern "C" uint64_t gl_renderer_pres_total(void) {return pictures;}
 extern "C" int ttk_aim_crosshair_enabled(void) {
     if(crosshair_forced>=0)return crosshair_forced;
     return 1;
@@ -29,7 +38,7 @@ extern "C" uint16_t psx_mod_read_half(uint32_t address) {auto it=guest.find(addr
 extern "C" uint32_t psx_mod_read_word(uint32_t address) {return psx_mod_read_half(address) | ((uint32_t)psx_mod_read_half(address+2)<<16);}
 extern "C" uint8_t psx_mod_read_byte(uint32_t address) {return uint8_t(psx_mod_read_half(address&~1u)>>(8*(address&1)));}
 namespace ttk {bool level_end_vista_on(){return false;} bool death_list_live(){return false;}}   // D20L level-end page, death list (screen_flash.cpp, game_menu.cpp)
-extern "C" uint64_t s_frame_count=0;
+extern "C" PSX_RL uint64_t s_frame_count=0;
 static int mdec_active=0;
 extern "C" int mdec_recently_active(uint32_t) {return mdec_active;} // D19Z12: a movie decoding
 static SDL_Window* win;
@@ -97,6 +106,8 @@ int main() {
     CHECK(win);
     SDL_setenv_unsafe("DNTTK_INPUT_MODE", "modernized", 1);
     ttk::input_init(win);
+    tick();CHECK(toast.find("NO GRAPHICS DRIVER")==0);   // D24L: up from the first pump, until a key (driver_notice_native.cpp has the rest)
+    pictures=1;key(SDL_SCANCODE_F12,true);key(SDL_SCANCODE_F12,false);CHECK(toast.empty());notices=0;
     CHECK(std::strcmp(ttk::input_binding_name(ttk::original_aim),"Unbound")==0);
     CHECK(std::strcmp(ttk::input_binding_name(ttk::grab),"Mouse2")==0);
     CHECK(std::strcmp(ttk::input_binding_name(ttk::grab_alt),"Left Alt")==0);

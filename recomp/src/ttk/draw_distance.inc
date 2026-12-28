@@ -38,10 +38,14 @@ static const DistanceGuard distance_guards[]={
     {0x8002e610,0xd0,"08bea76836167641001e18d7469f0a3fb15442e9e990c99e383317dce7297d16"},
     {0x80062b48,0x2c0,"2e0537eefa1b92abf3563535274f4fa675ffbce808f0c5644f0c77f099771d76"},
 };
-static std::array<std::vector<uint32_t>,2> distance_words;
-static uint64_t distance_frames=0,distance_refusals=0,portal_widened=0;
-static uint64_t portal_widen_ns=0,portal_widen_frames=0;   // D17BZ: ORIGINAL's margin pass time and frames
-static int32_t distance_original=0,distance_extended=0;
+static PSX_RL_OBJ std::array<std::vector<uint32_t>,2> distance_words;
+PSX_RL_COPY(distance_words)
+static PSX_RL uint64_t distance_frames=0,distance_refusals=0,portal_widened=0;
+PSX_RL_COPY(distance_frames) PSX_RL_COPY(distance_refusals) PSX_RL_COPY(portal_widened)
+static PSX_RL uint64_t portal_widen_ns=0,portal_widen_frames=0;   // D17BZ: ORIGINAL's margin pass time and frames
+PSX_RL_COPY(portal_widen_ns) PSX_RL_COPY(portal_widen_frames)
+static PSX_RL int32_t distance_original=0,distance_extended=0;
+PSX_RL_COPY(distance_original) PSX_RL_COPY(distance_extended)
 #include "eye_room.inc"
 // D17P1: the setting changes in game (OPTIONS > DISPLAY, live). Every reader
 // goes through draw_distance_extended(), which returns a latch, so a whole
@@ -55,8 +59,10 @@ static int32_t distance_original=0,distance_extended=0;
 // the lighting (D41V), sleeping enemies and dormant enemies decide per frame,
 // and the dormant class swap is always undone (reach_restore/reach_release).
 // The enemy slot count (D17BF3) follows at the next level load.
-static std::atomic<int> draw_distance_state{-1};
-static uint64_t draw_distance_switches=0;
+static PSX_RL std::atomic<int> draw_distance_state{-1};
+PSX_RL_COPY(draw_distance_state)
+static PSX_RL uint64_t draw_distance_switches=0;
+PSX_RL_COPY(draw_distance_switches)
 static bool draw_distance_read() {
     const char* t=ttk_live_env("DNTTK_DRAW_DISTANCE");
     return t && !std::strcmp(t,"extended");
@@ -198,11 +204,12 @@ struct GuestMem {
     uint16_t u16(uint32_t a) const {return psx_mod_read_half(a);}
     uint32_t u32(uint32_t a) const {return psx_mod_read_word(a);}
 };
-static uint64_t roofed_skipped=0;
+static PSX_RL uint64_t roofed_skipped=0;
+PSX_RL_COPY(roofed_skipped)
 static bool roofed_room(uint32_t record,uint32_t room) {
     static const bool on=[]{const char* t=std::getenv("DNTTK_ROOFED_ROOMS");return !t || std::strcmp(t,"0");}();
     struct Known {uint32_t key[6];bool set,roofed;};
-    static Known known[256]={};
+    static PSX_RL_OBJ Known known[256]={};
     if(!on || room>=256) return false;
     const uint32_t list=psx_mod_read_word(record+0x40),count=psx_mod_read_byte(record+0x32);
     if(!count || list<0x80010000u || list>0x801ffffcu || (list&3)) return false;
@@ -216,8 +223,11 @@ static bool roofed_room(uint32_t record,uint32_t room) {
 }
 static int host_vis_over_walls();
 static void host_vis_sky_region(uint32_t table,uint32_t rooms,uint32_t source,std::vector<bool>& region);
-static uint64_t open_sky_frames=0,open_sky_opened=0,open_sky_added=0,open_sky_region_skipped=0;
-static uint32_t open_sky_original=0,open_sky_count=0;
+static PSX_RL uint64_t open_sky_frames=0,open_sky_opened=0,open_sky_added=0,open_sky_region_skipped=0;
+PSX_RL_COPY(open_sky_frames) PSX_RL_COPY(open_sky_opened) PSX_RL_COPY(open_sky_added)
+PSX_RL_COPY(open_sky_region_skipped)
+static PSX_RL uint32_t open_sky_original=0,open_sky_count=0;
+PSX_RL_COPY(open_sky_original) PSX_RL_COPY(open_sky_count)
 static bool open_sky_enabled() {
     static const bool v=[]{const char* t=std::getenv("DNTTK_OPEN_SKY");return !t || std::strcmp(t,"0");}();
     return v;
@@ -338,16 +348,16 @@ static void open_sky_rooms() {
     v.rect[0]=(int16_t)rx;v.rect[1]=(int16_t)ry;v.rect[2]=(int16_t)rx+(int16_t)rw;v.rect[3]=(int16_t)ry+(int16_t)rh;
     const uint32_t home=table+source*88;
     for(int i=0;i<3;++i) {lo[i]=(int32_t)psx_mod_read_word(home+4*i);hi[i]=(int32_t)psx_mod_read_word(home+0x20+4*i);}
-    static std::vector<OpenSkyBox> walls,pieces;
+    static PSX_RL_OBJ std::vector<OpenSkyBox> walls,pieces;   // D24M: a redraw runs beside the live walk (Classic)
     if(!open_sky_pieces(home,walls)) return;
-    static std::vector<bool> region;
+    static PSX_RL_OBJ std::vector<bool> region;
     if(over_walls==1) host_vis_sky_region(table,rooms,source,region);
     const auto outside=[&](uint32_t room) {
         if(over_walls!=1 || region[room]) return false;
         ++open_sky_region_skipped;return true;
     };
     bool listed[128]={};
-    static std::vector<bool> roofed;roofed.assign(rooms,false);bool any_roofed=false;   // D17CL
+    static PSX_RL_OBJ std::vector<bool> roofed;roofed.assign(rooms,false);bool any_roofed=false;   // D17CL
     const auto under_roof=[&](uint32_t room) {
         if(!roofed_room(table+room*88,room)) return false;
         roofed[room]=true;any_roofed=true;return true;
@@ -437,7 +447,8 @@ static void draw_distance_apply(CPUState* cpu,uint32_t address,uint32_t ra) {
     if(!code_identity(distance_guards,distance_words)) {++distance_refusals;return;}
     // Developer: DNTTK_PRECISE_CULLING=0 keeps native NCLIP decisions.
     static const bool culling=[]{const char* t=std::getenv("DNTTK_PRECISE_CULLING");
-        const bool on=!t || std::strcmp(t,"0");gte_nclip_culling_set(on);return on;}();(void)culling;
+        return !t || std::strcmp(t,"0");}();
+    gte_nclip_culling_set(culling);   // D24M: each thread's own, so not inside the once-only read
     const int32_t fade=(int32_t)psx_mod_read_word(level_fade);
     const int32_t alternate=(int32_t)psx_mod_read_word(level_alternate);
     const int32_t mesh=fade+0x13d0;

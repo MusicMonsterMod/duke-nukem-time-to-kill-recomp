@@ -1,3 +1,4 @@
+#include "psx_replay_local.h"
 #include "concurrent_music.h"
 #include "cdrom.h"
 #include "spu.h"
@@ -9,7 +10,7 @@
 #include <vector>
 #include <cstring>
 static std::vector<uint8_t> ram(2*1024*1024);
-extern "C" {uint8_t* g_psx_ram=ram.data();}
+extern "C" {PSX_RL uint8_t* g_psx_ram;}
 static bool modern=true,fail=false;
 static uint32_t loads;
 static int reads,last_sector;
@@ -33,7 +34,7 @@ extern "C" int cdrom_host_xa_read(int sector,int file,int channel,int history[4]
 extern "C" uint32_t spu_read(uint32_t addr){assert(addr==0x1f801db0 || addr==0x1f801db2);return cd_gain;}
 extern "C" void spu_write(uint32_t addr,uint32_t value){assert(addr==0x1f801db0 || addr==0x1f801db2);cd_gain=value;}
 extern "C" void spu_debug_info(SpuDebugInfo* out){*out={};out->ctrl=0x8001;out->main_l=out->main_r=16383;}
-int main(int argc,char** argv){
+int main(int argc,char** argv){g_psx_ram=ram.data();
  assert(argc==2);std::ifstream in(argv[1],std::ios::binary);assert(in);
  std::vector<uint8_t> exe((std::istreambuf_iterator<char>(in)),{});
  uint32_t base;std::memcpy(&base,exe.data()+24,4);

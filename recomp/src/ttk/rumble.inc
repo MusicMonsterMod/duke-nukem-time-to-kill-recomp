@@ -91,7 +91,8 @@ static void rumble_shake(CPUState* cpu) {
 // read at the first frame that shows it, so the pad does not wait for the next
 // player update (33-50 ms).
 struct RumbleHurt {bool on=false,gate=false,frozen=false,played=false;unsigned type=0;int health=0,armour=0,taken=0;uint64_t loads=0;};
-static RumbleHurt rumble_hurt_now;
+static PSX_RL_OBJ RumbleHurt rumble_hurt_now;
+PSX_RL_COPY(rumble_hurt_now)
 static void rumble_hurt_check(bool done) {
     RumbleHurt& h=rumble_hurt_now;
     if(!h.on) return;

@@ -1,6 +1,7 @@
 // D17R: the sky's fill, backdrop and clip rectangle across the widescreen
 // margins. Loads the owned EXE (the sky routine identity guard) and drives the
 // registered hook with the original call sites. Usage: ttk-sky-test EXE
+#include "psx_replay_local.h"
 #include "cpu_state.h"
 #include "mod_plugins.h"
 #include "sky_borrow.h"
@@ -19,7 +20,7 @@ static std::map<uint32_t,PSXModFunctionEntryCallback>& hook_table(){static std::
 static int32_t margin=0;
 static bool modern=true;
 static uint16_t projection=256;
-extern "C" {uint8_t* g_psx_ram=ram;uint32_t g_dirty_ram_code_gen=1;}
+extern "C" {PSX_RL uint8_t* g_psx_ram=ram;PSX_RL uint32_t g_dirty_ram_code_gen=1;}
 extern "C" uint8_t psx_mod_read_byte(uint32_t a){return ram[a&0x1fffff];}
 extern "C" uint16_t psx_mod_read_half(uint32_t a){return psx_mod_read_byte(a)|(psx_mod_read_byte(a+1)<<8);}
 extern "C" uint32_t psx_mod_read_word(uint32_t a){return psx_mod_read_half(a)|(uint32_t(psx_mod_read_half(a+2))<<16);}
@@ -179,7 +180,9 @@ int main(int argc,char** argv) {
         assert(ridge_edge_word(0x9c06)==(0x9c06|5u<<5));
         assert(ridge_edge_word(0x8401)==(0x8401|1u<<5));
         assert(ridge_edge_word(0x8000)==0x8000 && ridge_edge_word(0)==0);
-        for(uint16_t w:ridge_source) assert((ridge_edge_word(w)&~(31u<<5))==(w&~(31u<<5)));
+        for(uint32_t w=0;w<0x10000;++w) assert((ridge_edge_word(uint16_t(w))&~(31u<<5))==(w&~(31u<<5)));
+        assert(sky_ridge_bank_clut(0x28f8,0x2e)==0);   // no disc palettes: the ring keeps its own
+        disc_palettes_loaded.store(true);
         const uint16_t bank=uint16_t(ridge_clut_y<<6|ridge_clut_x>>4);
         for(uint16_t c:ridge_cluts) {assert(sky_ridge_bank_clut(c,0x2e)==bank);assert(sky_ridge_bank_clut(c,0x6e)==bank);}
         assert(sky_ridge_bank_clut(0x28f8,0x3b)==0);

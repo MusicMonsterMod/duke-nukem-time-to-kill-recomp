@@ -45,8 +45,10 @@ struct TumbleView {
     Entry e[tumble_view_max];
     int n;
 };
-TumbleView tumble_view{};      // newest live frame's posed rounds (worker: the job's)
-uint32_t tumble_view_counter=0;
+PSX_RL_OBJ TumbleView tumble_view{};      // newest live frame's posed rounds (worker: the job's)
+PSX_RL_COPY(tumble_view)
+PSX_RL uint32_t tumble_view_counter=0;
+PSX_RL_COPY(tumble_view_counter)
 struct TumbleState {
     bool live=false,launched=false;
     uint8_t type=0;
@@ -62,8 +64,10 @@ struct TumbleState {
     int16_t m[9]{};
     int32_t dt[3]{};
 };
-TumbleState tumble_state[tumble_slots];
-uint64_t tumble_posed=0,tumble_worker_applied=0;
+PSX_RL_OBJ TumbleState tumble_state[tumble_slots];
+PSX_RL_COPY(tumble_state)
+PSX_RL uint64_t tumble_posed=0,tumble_worker_applied=0;
+PSX_RL_COPY(tumble_posed) PSX_RL_COPY(tumble_worker_applied)
 
 bool thrown_tumble_enabled() {
     if(!input_modernized()) return false;

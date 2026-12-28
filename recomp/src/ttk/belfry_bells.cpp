@@ -37,6 +37,7 @@
 // Developer: DNTTK_BELLS=0 off, DNTTK_BELL_SWING=0 no swing,
 // DNTTK_BELL_TRACE=1 strikes, scans and draws (bell_audio.cpp has the rest),
 // DNTTK_BELL_TRACE=2 also a line for every round sweep.
+#include "psx_replay_local.h"
 #include "belfry_bells.h"
 #include "bell_audio.h"
 #include "code_identity.h"
@@ -54,7 +55,7 @@
 #include <cstring>
 #include <vector>
 
-extern "C" {extern int g_ls_mode,g_psx_call_bail;extern uint32_t g_dirty_ram_code_gen;}
+extern "C" {extern PSX_RL int g_ls_mode,g_psx_call_bail;extern PSX_RL uint32_t g_dirty_ram_code_gen;}
 
 namespace ttk {
 namespace {
@@ -71,7 +72,7 @@ const Guard guards[]={
     {0x8006dd2c,0x8c,"3bc3a2a3a46d0db8b85231ccaad220f76a63c9f1777cb72e509b97979783e681"},   // the round sweep
     {0x80031d10,0x40,"7d4ba42c80395d03092200a190cf027c16d98ea03decd8ee5461767b361e4649"},   // the kind-1 object draw
 };
-std::array<std::vector<uint32_t>,2> guard_words;
+PSX_RL_OBJ std::array<std::vector<uint32_t>,2> guard_words;
 
 struct Bell {
     uint32_t obj=0,clapper=0;
@@ -86,8 +87,10 @@ Bell bells[bell_max];
 int nbells=0;
 uint32_t scan_loads=~0u,scan_counter=0,step_counter=0;
 bool scanned=false;
-BellView live_view{};
-uint32_t drawing=0;           // the bell or clapper inside its draw
+PSX_RL_OBJ BellView live_view{};
+PSX_RL_COPY(live_view)
+PSX_RL uint32_t drawing=0;           // the bell or clapper inside its draw
+PSX_RL_COPY(drawing)
 struct Hit {uint32_t round,counter;int bell;};
 Hit recent[16]{};int recent_next=0;
 unsigned scans=0,queries=0,hits=0,knocks=0,silent=0,refused=0,posed=0;
@@ -102,7 +105,7 @@ bool swing_enabled() {
 }
 bool trace() {static const bool t=std::getenv("DNTTK_BELL_TRACE")!=nullptr;return t;}
 bool identity_ok() {
-    static IdentityMemo memo;
+    static PSX_RL IdentityMemo memo;
     const uint64_t frame=input_host_frame();
     if(!memo.valid(frame,g_dirty_ram_code_gen)) memo.set(frame,g_dirty_ram_code_gen,code_identity(guards,guard_words));
     return memo.ok;

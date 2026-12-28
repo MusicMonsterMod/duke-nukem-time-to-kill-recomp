@@ -1,0 +1,23 @@
+id: io.github.musicmonstermod.DukeTTKRecomp
+name: 'Duke Nukem: Time to Kill - Recompiled'
+summary: Play your own Time to Kill disc on a modern PC
+website: https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp
+source_url: https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp
+build:
+  manifest: io.github.musicmonstermod.DukeTTKRecomp.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Game
+  tags: [Duke Nukem, Time to Kill, PlayStation, PS1, recompilation, shooter]
+update:
+  command: ./resolve-update.sh
+policy:
+  # Source is public; the framework's license (PolyForm Noncommercial) is not an open-source one.
+  proprietary: true
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        Game controllers. Flatpak before 1.15.6 can give them only together
+        with all other devices.

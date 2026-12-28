@@ -35,7 +35,7 @@ out_dir = "generated"
 strict = true
 
 [runtime]
-window_title = "duke-nukem-time-to-kill- Recompiled"
+window_title = "Duke Nukem: Time to Kill - Recompiled"
 memcard_dir = "saves"
 
 [video]

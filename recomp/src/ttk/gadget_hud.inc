@@ -192,8 +192,10 @@ static constexpr KeyedIcon keyed_icons[]={
     {0x800c4554,0x0d1037ffu,1008,153,1004,205},  // counter (levels 21-26, multiplayer)
 };
 static constexpr unsigned keyed_count=sizeof keyed_icons/sizeof keyed_icons[0];
-static bool keyed_icons_applied=false;
-static unsigned keyed_loads;
+static PSX_RL bool keyed_icons_applied=false;
+PSX_RL_COPY(keyed_icons_applied)
+static PSX_RL unsigned keyed_loads;
+PSX_RL_COPY(keyed_loads)
 static bool keyed_record_original(const KeyedIcon& k) {
     return psx_mod_read_word(k.record)==k.word0 && psx_mod_read_word(k.record+4)==k.cell_x &&
            psx_mod_read_word(k.record+8)==k.cell_y;
@@ -362,7 +364,8 @@ static bool gadget_box_draw(CPUState* source,unsigned item,int x,int y,bool lit)
     const int32_t value=capacity?charge*100/(int32_t)capacity:charge;
     return hud_box_draw(source,gadget_icon(item),own_art(item),value,x,y,lit);
 }
-static unsigned powerup_draws,challenge_draws;
+static PSX_RL unsigned powerup_draws,challenge_draws;
+PSX_RL_COPY(powerup_draws) PSX_RL_COPY(challenge_draws)
 static void challenge_hud(CPUState* cpu) {
     // Pickup type 633 sets this byte at 0x80082d08; original reset 0x8003ff34
     // clears it. Read guest state each draw, including savestate/replay copies.

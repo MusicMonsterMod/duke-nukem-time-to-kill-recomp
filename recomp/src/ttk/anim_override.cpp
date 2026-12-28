@@ -24,7 +24,9 @@
 // The header keeps the original pointers and ANM records, so a state
 // whose buffer does not survive restore is put back on the originals using
 // validated metadata from the immutable saved allocation, not cleared live DMA.
+#include "psx_replay_local.h"
 #include "cpu_state.h"
+#include "base_path.h"
 #include "ttk_register.h"
 #include "mod_plugins.h"
 #include "code_identity.h"
@@ -45,7 +47,7 @@
 #include <fstream>
 #include <string>
 #include <vector>
-extern "C" { extern int g_precise_mode,g_ls_mode,g_psx_call_bail; }
+extern "C" { extern PSX_RL int g_precise_mode,g_ls_mode,g_psx_call_bail; }
 namespace ttk {
 namespace {
 constexpr uint32_t frm_global=0x800d8324, rot_global=0x800d8320, anm_table=0x800d8328, anm_clips=2048;
@@ -61,12 +63,18 @@ const Guard guards[]={
 };
 struct Frame {uint16_t events,ticks,count;};
 struct Entry {uint16_t group,clip;uint8_t digest[32];std::vector<Frame> frames;std::vector<uint32_t> words;};
-std::vector<Entry> entries;
-bool loaded;
-uint32_t buffer;          // this process's buffer (0 until the first application)
-uint32_t loads_seen;
-bool invalid_saved_tables;
-unsigned applied,restored,adopted,refused;
+PSX_RL_OBJ std::vector<Entry> entries;
+PSX_RL_COPY(entries)
+PSX_RL bool loaded;
+PSX_RL_COPY(loaded)
+PSX_RL uint32_t buffer;          // this process's buffer (0 until the first application)
+PSX_RL_COPY(buffer)
+PSX_RL uint32_t loads_seen;
+PSX_RL_COPY(loads_seen)
+PSX_RL bool invalid_saved_tables;
+PSX_RL_COPY(invalid_saved_tables)
+PSX_RL unsigned applied,restored,adopted,refused;
+PSX_RL_COPY(applied) PSX_RL_COPY(restored) PSX_RL_COPY(adopted) PSX_RL_COPY(refused)
 
 bool main_ram(uint32_t a) {return a>=0x80010000u && a<0x80200000u;}
 bool read_pack(const std::string& path) {
@@ -107,7 +115,7 @@ void load_packs() {
             if(b>a) paths.push_back(s.substr(a,b-a));
             a=b+1;
         }
-    } else if(auto base=SDL_GetBasePath()) {
+    } else if(auto base=ttk_base_path()) {
         paths.push_back(std::string(base)+"ttk-anim.pack");
 #if !defined(PSX_SDL3)
         SDL_free(base);

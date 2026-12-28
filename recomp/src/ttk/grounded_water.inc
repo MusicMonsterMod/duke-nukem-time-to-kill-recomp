@@ -54,12 +54,18 @@ static constexpr GroundWaterPatch ground_water_patches[]={
 static constexpr unsigned k_jet_air_patch=std::size(ground_water_patches)-2;
 static constexpr unsigned k_jet_close_patch=std::size(ground_water_patches)-1;
 static constexpr uint32_t k_jet_patches=(1u<<k_jet_air_patch)|(1u<<k_jet_close_patch);
-static uint32_t ground_water_dispatch_sp;
-static uint64_t ground_water_dispatch_epoch;
-static uint32_t ground_water_patch_mask;
-static unsigned ground_water_kind;
-static uint32_t jet_close_sp,jet_close_ra,jet_close_armed;
-static uint64_t jet_close_epoch;
+static PSX_RL uint32_t ground_water_dispatch_sp;
+PSX_RL_COPY(ground_water_dispatch_sp)
+static PSX_RL uint64_t ground_water_dispatch_epoch;
+PSX_RL_COPY(ground_water_dispatch_epoch)
+static PSX_RL uint32_t ground_water_patch_mask;
+PSX_RL_COPY(ground_water_patch_mask)
+static PSX_RL unsigned ground_water_kind;
+PSX_RL_COPY(ground_water_kind)
+static PSX_RL uint32_t jet_close_sp,jet_close_ra,jet_close_armed;
+PSX_RL_COPY(jet_close_sp) PSX_RL_COPY(jet_close_ra) PSX_RL_COPY(jet_close_armed)
+static PSX_RL uint64_t jet_close_epoch;
+PSX_RL_COPY(jet_close_epoch)
 static void grounded_water_restore() {
     if(!ground_water_patch_mask)return;
     for(unsigned i=0;i<std::size(ground_water_patches);++i) {
@@ -120,7 +126,8 @@ static bool grounded_water_wade_band() {
     const int32_t support=(int32_t)psx_mod_read_word(player+0x1c8)-water_surface_y();
     return support>0 && support<0x281;
 }
-static uint64_t wade_band_vetoes;
+static PSX_RL uint64_t wade_band_vetoes;
+PSX_RL_COPY(wade_band_vetoes)
 static void grounded_water_transition(CPUState* cpu,uint32_t ra) {
     ground_water_dispatch_sp=0;
     if(grounded_water_jet_transition(cpu,ra))return;

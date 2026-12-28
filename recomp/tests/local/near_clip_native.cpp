@@ -1,3 +1,4 @@
+#include "psx_replay_local.h"
 #include "limb_presentation.h"
 #include "bio_mask_mesh.h"
 #include <cstdlib>
@@ -40,7 +41,7 @@ static float observed_coverage=1;
 static unsigned host_vertices;
 struct HostCorner {uint32_t word;int32_t x,y;float z,u,v,depth;};
 static std::vector<HostCorner> host_corners;
-extern "C" {uint8_t* g_psx_ram=ram;uint32_t g_dirty_ram_code_gen=1;}
+extern "C" {PSX_RL uint8_t* g_psx_ram=ram;PSX_RL uint32_t g_dirty_ram_code_gen=1;}
 extern "C" uint32_t psx_mod_alloc_guest_memory(uint32_t size,uint32_t){static uint32_t next=0x801d0000;const auto result=next;next+=size;assert(next<=0x80200000);return result;}
 // D17R1 host packet arena (GPU DMA aperture).
 static uint32_t dma_next=0x80f00000,dma_allocations;
@@ -112,7 +113,7 @@ extern "C" uint32_t psx_mod_savestate_loads(void){return test_loads;}
 namespace ttk {bool frame_trace_on(){return false;} void frame_trace_account(uint32_t,long){}}
 // Runtime words API with PSX_RW_LEAN off (memory.c): writes go word by word,
 // reads report "no fast path" so callers read each word themselves.
-extern "C" {int g_psx_rw_lean_suspend=0;}
+extern "C" {PSX_RL int g_psx_rw_lean_suspend=0;}
 extern "C" int psx_mod_write_words(uint32_t a,const uint32_t* w,uint32_t n){for(uint32_t i=0;i<n;++i)psx_mod_write_word(a+4*i,w[i]);return 0;}
 extern "C" int psx_mod_read_words(uint32_t,uint32_t*,uint32_t){return 0;}
 namespace ttk {bool live_frame_redraw_only(){return false;}}

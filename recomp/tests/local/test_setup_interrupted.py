@@ -1,0 +1,353 @@
+#!/usr/bin/env python3
+"""D24J: a setup stopped at any moment recovers at the next start.
+
+The real engine runs with stand-ins for the compiler, the recompiler, the pack
+builders and the disc, so a whole setup takes a fraction of a second. Then:
+- it is killed before and after every file it finishes, one point after another;
+- every file it left behind at such a point is cut, emptied and filled with zeros;
+- every file of the finished setup is damaged in the same ways.
+Each time the next start has to reach the same result without asking anything."""
+import hashlib
+import itertools
+import os
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+import types
+import unittest
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools/local'))
+import game_code  # noqa: E402
+import setup_engine as se  # noqa: E402
+
+EXE, MOVIE = b'boot executable ' * 200, b'movie' * 20
+PACKS = (('build_a.py', ('--image', '--exe'), ('a.pack', 'a.json')), ('build_b.py', ('--image', '--exe', '--host-pack'), ('b.pack',)))
+
+
+# The stand-ins: called in place of a process, with its command line and folder.
+
+def build_pack(args, cwd):
+    out, exe = Path(args[-1]), Path(args[args.index('--exe') + 1]).read_bytes()
+    for name in next(files for script, _, files in PACKS if script == Path(args[0]).name):
+        (out.parent / name).write_bytes(name.encode() + exe)
+
+
+def compiler(args, cwd):
+    if '-r' in args:                 # game_code.combine
+        listed = next(a[1:] for a in args if a.startswith('@'))
+        files = [Path(line.strip('"')) for line in Path(listed).read_text().splitlines()]
+        if not all(f.read_bytes().startswith(b'object ') for f in files):
+            return 'bad object'
+        data = b''.join(f.read_bytes() for f in files)
+    elif '-c' not in args:           # game_code.link_program
+        ours, game = (Path(a).read_bytes() for a in args if a.endswith('.o'))
+        if ours != b'ours' or not game.startswith(b'object '):
+            return 'bad object'
+        data = b'program ' + game
+    else:
+        data = b'object ' + (cwd / args[args.index('-c') + 1]).read_bytes()
+    Path(args[args.index('-o') + 1]).write_bytes(data)
+
+
+def recompiler(args, cwd):
+    (cwd / 'generated').mkdir()
+    for i in range(3):
+        (cwd / f'generated/SLUS_005.83_full_0{i}.c').write_bytes(b'%d ' % i + (cwd / 'disc/SLUS_005.83').read_bytes())
+
+
+def overlays(args, cwd):
+    out, capture = Path(args[args.index('--out-dir') + 1]) / 'v1', Path(args[args.index('--captures') + 1])
+    out.mkdir(exist_ok=True)
+    (out / f'{capture.stem}.so').write_bytes(capture.read_bytes())
+    (out / f'{capture.stem}.c').write_text('code')
+    return 'PSX_SHARD_RESULT ok=1 failed=0', 0
+
+
+TOOLS = {'cc': compiler, 'recompiler': recompiler, 'compile_overlays.py': overlays, **{name: build_pack for name, *_ in PACKS}}
+
+
+class Child:
+    numbers = itertools.count(1 << 30)      # no real process
+
+    def __init__(self, command, cwd=None, stdout=None, **options):
+        self.pid, self.args = next(self.numbers), list(map(str, command))
+        while Path(self.args[0]).name not in TOOLS:      # the interpreter and its options
+            self.args.pop(0)
+        answer = TOOLS[Path(self.args[0]).name](self.args, Path(cwd or '.'))
+        text, self.code = answer if isinstance(answer, tuple) else (answer or '', 1 if answer else 0)
+        stdout.write(text.encode())
+
+    def poll(self): return self.code
+    def wait(self, timeout=None): return self.code
+
+
+class Killed(BaseException):
+    pass
+
+
+class NoWindow:
+    canceled, child = False, None
+
+    def __init__(self, *a): pass
+    def step(self, text): pass
+    def progress(self, value): pass
+    def send(self, *fields): pass
+    def close(self): pass
+
+    def ask(self, problem):
+        raise AssertionError(f'a page: {problem.title}: {problem.body}')
+
+
+class Interrupted(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.top = top = Path(tmp.name)
+        self.app, self.disc = top / 'app', top / 'game/disc.bin'
+        for name in (game_code.TIMING, game_code.ENTRY, game_code.SEEDS, game_code.PROFILE, se.CONFIG,
+                     *(f'{game_code.INCLUDE}/{h}' for h in game_code.HEADERS)):
+            self.write(self.app / name, '\n')
+        for name in ('tools/local/build_a.py', 'tools/local/build_b.py', 'psxrecomp/tools/compile_overlays.py'):
+            self.write(self.app / name, '\n')
+        self.write(self.app / se.PROGRAM / 'link.json', '["program.o", "GAME"]')
+        self.write(self.app / se.PROGRAM / 'program.o', 'ours')
+        self.write(self.disc, 'disc')
+        exe = hashlib.sha256(EXE).hexdigest()
+        for target, name, value in (
+                (se, 'PACKS', PACKS), (se, 'Window', NoWindow), (se, 'classify', lambda p: ('valid', str(p))),
+                (se.disc_lab, 'EXE_SHA256', exe), (se.Setup, 'extract_exe', lambda *a: (EXE, MOVIE)),
+                (se.Setup, 'check_game', lambda *a: None),
+                (se.build_movie_overlay, 'recipe', lambda data: {'m': data.decode()}),
+                (se.build_math_overlay, 'recipe', lambda data: {'n': len(data)}),
+                (game_code.Children, 'start', Child), (game_code.time, 'sleep', lambda t: None),
+                (se.os, 'fsync', lambda f: None)):
+            patch = mock.patch.object(target, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.keys = se.part_keys(self.app)
+        self.place = self.at(top / 'data')
+        self.start(self.place)
+        self.whole = self.result(self.place)
+        self.assertEqual(len(self.whole), 8)      # game code, game, executable, 3 pack files, 2 shards
+
+    @staticmethod
+    def write(path, text):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def at(self, data):
+        def refresh():
+            self.write(data / 'home/own', 'ours')
+        return types.SimpleNamespace(
+            app=self.app, data=data, home=data / 'home', game_folder=self.disc.parent, marker=data / 'home/setup.json',
+            disc_file=data / 'config/disc.json', log_file=data / 'log', program='program', build='b1', key=lambda: 'k1',
+            part_keys=lambda: self.keys, gcc='cc', recompiler='recompiler',
+            refresh_resources=refresh, resources_intact=lambda: (data / 'home/own').is_file(),
+            tool_environment=os.environ.copy, window_environment=dict)
+
+    def start(self, place, **kw):
+        self.log = []
+        self.assertEqual(se.ensure(place, self.log.append, **kw), self.disc)
+
+    def result(self, place):
+        parts = se.read_json(place.marker)['parts']
+        files = {name for part in parts.values() for name in part['files']}
+        self.assertTrue((place.home / 'own').is_file())
+        self.assertFalse((place.data / 'setup').exists())
+        self.assertEqual(files | {'own', 'setup.json'}, {f.relative_to(place.home).as_posix() for f in place.home.rglob('*') if f.is_file()})
+        return {name: (place.home / name).read_bytes() for name in files}
+
+    def killed_at(self, place, point):
+        """A setup that dies before (odd) or after (even) one of the renames, which
+        finish every file of it. False when it got through."""
+        last, before = (point + 1) // 2, point % 2
+        count = [0]
+
+        def dying(real):
+            def call(*a, **kw):
+                count[0] += 1
+                if count[0] == last and before:
+                    raise Killed
+                real(*a, **kw)
+                if count[0] == last:
+                    raise Killed
+            return call
+        with mock.patch.object(os, 'replace', dying(os.replace)):
+            try:
+                self.start(place)
+            except Killed:
+                return True
+        return False
+
+    # -- A build step whose own program could not start another one (Setup.built).
+
+    def failing(self, step, times, text='ld.lld did not start', then=None):
+        """The stand-ins, with one step failing the first `times` times. Returns the starts of it."""
+        starts, seen = [], []
+
+        def is_step(args):
+            name = Path(args[0]).name
+            return {'join': name == 'cc' and '-r' in args, 'link': name == 'cc' and '-r' not in args and '-c' not in args,
+                    'compile': name == 'cc' and '-c' in args, 'shards': name == 'compile_overlays.py', 'packs': name == 'build_a.py',
+                    'generate': name == 'recompiler'}[step]
+
+        def wrap(real):
+            def call(args, cwd):
+                if not is_step(args):
+                    return real(args, cwd)
+                folder = Path(args[args.index('--out-dir' if step == 'shards' else '-o') + 1]) if step in ('shards', 'link', 'join') else None
+                if folder:
+                    folder = folder if step == 'shards' else folder.parent
+                    seen.append(sorted(f.name for f in folder.rglob('*') if f.suffix not in ('.log', '.files')))
+                starts.append(1)
+                if len(starts) <= times:
+                    if folder:
+                        (folder / 'left behind').write_text('half')
+                    if then:
+                        then()
+                    return f'{text} {len(starts)}', 1
+                return real(args, cwd)
+            return call
+        patch = mock.patch.dict(TOOLS, {name: wrap(tool) for name, tool in TOOLS.items()})
+        patch.start()
+        self.addCleanup(patch.stop)
+        return starts, seen
+
+    def page_of(self, place):
+        """The page the player gets (and leaves with QUIT)."""
+        pages = []
+        with mock.patch.object(NoWindow, 'ask', lambda window, problem: pages.append(problem) or ('button', 'quit')):
+            self.log = []
+            try:
+                se.ensure(place, self.log.append)
+            except se.Stop as stop:
+                return pages, stop.code
+        return pages, None
+
+    def test_failed_once_works_without_a_page(self):
+        for step in ('join', 'link', 'shards'):
+            with self.subTest(step):
+                place = self.at(self.top / f'once-{step}')
+                starts, seen = self.failing(step, 1)
+                self.start(place)
+                self.assertEqual(self.result(place), self.whole)
+                self.assertEqual(len(starts), 3 if step == 'shards' else 2)
+                self.assertEqual(seen[1], [], 'the repeat found something of the first attempt')
+                self.assertEqual(sum('once more' in t and '(exit 1)' in t and 'ld.lld did not start 1' in t for t in self.log), 1)
+                mock.patch.stopall()
+                self.setUp()
+
+    def test_failed_twice_shows_the_first_error(self):
+        for step in ('join', 'link', 'shards'):
+            with self.subTest(step):
+                place = self.at(self.top / f'twice-{step}')
+                starts, _ = self.failing(step, 2)
+                pages, code = self.page_of(place)
+                self.assertEqual(([p.title for p in pages], code, len(starts)), (['The setup did not work'], 1, 2))
+                text = '\n'.join(self.log)
+                self.assertIn('ld.lld did not start 2', text)
+                about = next(t for t in self.log if t.startswith('setup: CompileFailed'))
+                self.assertIn('ld.lld did not start 1', about)
+                self.assertNotIn('ld.lld did not start 2', about)
+                self.start(place)       # TRY AGAIN, or the next start
+                self.assertEqual(self.result(place), self.whole)
+                mock.patch.stopall()
+                self.setUp()
+
+    def test_no_repeat_after_cancel_or_on_a_full_disk(self):
+        place = self.at(self.top / 'cancel')
+        starts, _ = self.failing('link', 9, then=lambda: setattr(NoWindow, 'canceled', True))
+        self.addCleanup(setattr, NoWindow, 'canceled', False)
+        self.assertEqual((self.page_of(place), len(starts)), (([], 0), 1))
+        NoWindow.canceled = False
+        mock.patch.stopall()
+        self.setUp()
+        place = self.at(self.top / 'full')
+        starts, _ = self.failing('link', 9, 'ld.lld: error: No space left on device')
+        pages, _ = self.page_of(place)
+        self.assertEqual((len(pages), len(starts)), (1, 1))
+        self.assertNotEqual(pages[0].title, 'The setup did not work')
+
+    def test_other_steps_are_not_repeated(self):
+        """They start no program that starts another one: what Windows refuses there, Children.start sees."""
+        for step in ('packs', 'generate', 'compile'):
+            with self.subTest(step):
+                starts, _ = self.failing(step, 9)
+                pages, _ = self.page_of(self.at(self.top / f'other-{step}'))
+                self.assertEqual(len(pages), 1)
+                self.assertEqual(sum('once more' in t for t in self.log), 0)
+                self.assertLessEqual(len(starts), 3)     # the files of a compile run side by side
+                mock.patch.stopall()
+                self.setUp()
+
+    def test_killed_at_every_file(self):
+        point, resumed = 1, 0
+        while True:
+            place = self.at(self.top / f'kill{point}')
+            if not self.killed_at(place, point):
+                break
+            self.start(place)
+            self.assertEqual(self.result(place), self.whole, point)
+            resumed += 'setup: continuing' in self.log or 'setup: in place' in self.log
+            shutil.rmtree(place.data)
+            point += 1
+        self.assertGreater(point, 20)
+        self.assertGreater(resumed, 15)
+
+    def test_left_files_damaged(self):
+        """What a power cut leaves: the names are there, the contents are not."""
+        damages = {'cut': lambda b: b[:len(b) // 2], 'empty': lambda b: b'', 'zeros': lambda b: b'\0' * len(b)}
+        # Late enough that every kind of piece exists: before and after the switch.
+        points, point = [], 1
+        while True:
+            place = self.at(self.top / 'probe')
+            dead = self.killed_at(place, point)
+            if dead and any((place.data / 'setup' / n).exists() for n in ('stage/code.json', 'ready.json')):
+                points.append(point)
+            shutil.rmtree(place.data)
+            if not dead:
+                break
+            point += 1
+        self.assertGreater(len(points), 5)
+        tried = 0
+        for point in (points[0], points[len(points) // 2], points[-1]):
+            source = self.at(self.top / 'left')
+            self.assertTrue(self.killed_at(source, point))
+            for f in sorted(p.relative_to(source.data) for p in source.data.rglob('*') if p.is_file()):
+                for name, damage in damages.items():
+                    place = self.at(self.top / 'again')
+                    shutil.copytree(source.data, place.data)
+                    (place.data / f).write_bytes(damage((place.data / f).read_bytes()))
+                    self.start(place)
+                    self.assertEqual(self.result(place), self.whole, (point, f, name))
+                    shutil.rmtree(place.data)
+                    tried += 1
+            shutil.rmtree(source.data)
+        self.assertGreater(tried, 60)
+
+    def test_finished_files_damaged(self):
+        for name in [*self.whole, 'setup.json', '../config/disc.json']:
+            for damage in (lambda b: b[:len(b) // 2], lambda b: b'', lambda b: b'\0' * len(b), None):
+                path = self.place.home / name
+                if damage:
+                    path.write_bytes(damage(path.read_bytes()))
+                else:
+                    path.unlink()
+                self.start(self.place)
+                self.assertEqual(self.result(self.place), self.whole, name)
+
+    def test_a_tool_that_always_fails_gets_a_page(self):
+        place = self.at(self.top / 'bad')
+        with mock.patch.dict(TOOLS, cc=lambda args, cwd: 'no'):
+            for _ in range(2):
+                with self.assertRaisesRegex(AssertionError, 'a page: The setup did not work'):
+                    self.start(place)
+        self.start(place)
+        self.assertEqual(self.result(place), self.whole)
+
+
+if __name__ == '__main__':
+    unittest.main()

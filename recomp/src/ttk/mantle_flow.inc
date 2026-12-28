@@ -49,17 +49,20 @@ static constexpr MantleClip mflow_clips[]={
     {140,0,6,5,{{943,0},{782,3},{468,4},{30,4.9},{0,5}}},
 };
 struct MantlePose {std::array<CrouchQuat,32> q;uint32_t mask;};
-static struct {
+static PSX_RL_OBJ struct {
     bool active,tail,quick,grunted,landed;const MantleClip* clip;
     double t,T,wait,rise,D,near,m0,m1,pace;double ux,uz,sx,sz;int32_t x,y,z,top;double from_yaw,to_yaw;
     uint32_t object;unsigned type;bool lost;std::array<int32_t,3> origin,carry;uint64_t loads;MantlePose start;
 } mflow;
-static struct {bool valid;unsigned anim,mode;int32_t x,y,z;uint16_t yaw;double vx,vz;uint64_t loads;MantlePose pose;} mflow_last;
+PSX_RL_COPY(mflow)
+static PSX_RL_OBJ struct {bool valid;unsigned anim,mode;int32_t x,y,z;uint16_t yaw;double vx,vz;uint64_t loads;MantlePose pose;} mflow_last;
+PSX_RL_COPY(mflow_last)
 // The camera's own pivot still trails the climb for some updates after the
 // handover (it lifted the first-person eye about 75 at once): the eye takes its
 // height from the root until it has settled (first_person_anchor).
 static constexpr uint64_t flow_eye_frames=40;
-static uint64_t mflow_eye_until;
+static PSX_RL uint64_t mflow_eye_until;
+PSX_RL_COPY(mflow_eye_until)
 static bool mantle_flow_eye_root() {return input_host_frame()<mflow_eye_until && psx_mod_read_byte(player+0x22c)==0;}
 // The camera's look point (+0x7bc) carries an offset of the clip key shown:
 // about 60 over the root on the ground, up to 200 in the pull-up. The original
@@ -67,7 +70,8 @@ static bool mantle_flow_eye_root() {return input_host_frame()<mflow_eye_until &&
 // put the camera's line over a low ceiling's edge and back. It keeps the ground
 // offset through the move and hands back to the game's own after it.
 static constexpr double flow_look_above=62,flow_look_in=0.10,flow_look_out=0.15;
-static double mflow_look;
+static PSX_RL double mflow_look;
+PSX_RL_COPY(mflow_look)
 static double mantle_flow_look(double y) {
     return mflow_look<=0?y:y+((int32_t)psx_mod_read_word(player+8)-flow_look_above-y)*mflow_look*mflow_look*(3-2*mflow_look);
 }
@@ -353,7 +357,8 @@ struct PlayerKeep {
 // up with (0x8007eaf0, 0x8007ec4c: 275 off it, on an object also across it; a
 // jump mantle glides there). From a hang the face is looked for. Duke is put
 // back as he was; false when the ledge does not take it.
-static uint32_t mflow_support[2];
+static PSX_RL uint32_t mflow_support[2];
+PSX_RL_COPY(mflow_support)
 static bool mflow_plan(CPUState* cpu,unsigned anim,int32_t top,double ux,double uz,double line_x,double line_z,uint32_t object) {
     const unsigned play=anim==139?140:anim;
     const MantleClip* clip=mflow_clip(play);

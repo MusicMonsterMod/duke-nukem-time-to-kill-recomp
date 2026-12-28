@@ -14,7 +14,8 @@
 // The test mover below is debug-only (backtick console "crouchwalk"); D08K4
 // turns the probe into the Modernized crouch walk.
 static constexpr int32_t crouch_hull=0x2c0, crouch_step_up=0x100, crouch_step_down=0x100;
-static unsigned hull_probes,hull_moves,hull_blocks[8],hull_squeeze_moves;
+static PSX_RL unsigned hull_probes,hull_moves,hull_blocks[8],hull_squeeze_moves;
+PSX_RL_COPY(hull_probes) PSX_RL_COPY(hull_moves) PSX_RL_COPY(hull_blocks) PSX_RL_COPY(hull_squeeze_moves)
 // Debug only: crouchwalk's optional third number tests the probe at another hull height.
 static std::atomic<int> hull_test_height{crouch_hull};
 enum HullBlock {hull_clear=0,hull_low=1,hull_wall=2,hull_ray=3,hull_slope=4,hull_edge=5,hull_object=6,hull_failed=7};
@@ -157,7 +158,8 @@ static HullBlock crouch_probe(CPUState* cpu,int32_t dx,int32_t dz,int32_t& step_
 // D08K7 stand-up (crouch.inc): the standing clearance 0x370 (as 0x8007926c)
 // over the floor Duke is on, a walkable object's top included; anything
 // taller than a step overlapping him refuses. Player fields unchanged.
-static unsigned stand_checks,stand_refusals;
+static PSX_RL unsigned stand_checks,stand_refusals;
+PSX_RL_COPY(stand_checks) PSX_RL_COPY(stand_refusals)
 static std::atomic<bool> stand_test_block{false};   // debug: "crouchstand block" refuses every stand-up
 static bool crouch_stand_room(CPUState* cpu) {
     ++stand_checks;
@@ -173,7 +175,8 @@ static bool crouch_stand_room(CPUState* cpu) {
 // Debug test mover: while Duke holds the stationary crouch (lower animation
 // 178) on ordinary ground, move him (fwd, side) units per update relative to
 // his facing, sliding along whichever axis is clear. Feet keep the crouch idle.
-static int hull_test_fwd,hull_test_side;
+static PSX_RL int hull_test_fwd,hull_test_side;
+PSX_RL_COPY(hull_test_fwd) PSX_RL_COPY(hull_test_side)
 static std::atomic<bool> hull_test_world{false};  // crouchgo: (dx, dz) in world units
 static std::atomic<bool> hull_test_on{false};
 static std::atomic<int> hull_scan_request{0},hull_scan_step{64};

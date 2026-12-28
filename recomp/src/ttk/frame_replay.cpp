@@ -20,6 +20,8 @@
 // rate: auto (every display refresh up to 240, evenly divided above), display (the monitor's refresh), 30, 60 (the original presentation,
 // no replays), 120, 144, 165, 180, 240 or unlimited. Vanilla always runs 60.
 // DNTTK_FRAME_INTERP=off disables the redraws (developer, documentation/80).
+#include "psx_replay_local.h"
+#include "due_picture.h"
 #include "rumble.h"
 #include "movie_player.h"
 #include "cpu_state.h"
@@ -67,19 +69,19 @@
 #include <string>
 
 extern "C" {
-extern int g_psx_call_bail;
+extern PSX_RL int g_psx_call_bail;
 int overlay_loader_prepare_address(uint32_t addr);
 int dirty_ram_text_register_equivalent(uint32_t phys,uint32_t image_word,uint32_t live_word);
 }
 
-extern "C" uint64_t s_frame_count;
+extern "C" PSX_RL uint64_t s_frame_count;
 extern "C" const char* ttk_frontend_input_json();
 extern "C" const char* ttk_game_menu_json();
 extern "C" const char* ttk_menu_layer_json();   // D19Z8
 extern "C" double ttk_frontend_press_ms();
 extern "C" uint64_t ttk_frontend_press_field();
-extern "C" uint8_t* g_psx_ram;
-extern "C" uint32_t g_dirty_ram_code_gen;
+extern "C" PSX_RL uint8_t *g_psx_ram;
+extern "C" PSX_RL uint32_t g_dirty_ram_code_gen;
 namespace ttk {
 void native_pose_activate();   // D17BF10 (native_pose.cpp)
 void native_hit_activate();    // D17BF12 (native_hit.inc, in native_pose.cpp)
@@ -184,11 +186,14 @@ const char* menu_latency_json() {
     return buf;
 }
 constexpr uint32_t room_walk=0x80039dd0;   // eye room: (target pos, eye, target room, previous room)
-uint64_t room_walks=0;                     // worker-side count (diagnostic)
+PSX_RL uint64_t room_walks=0;                     // worker-side count (diagnostic)
+PSX_RL_COPY(room_walks)
 // Optional worker timing, separate from the emulation-thread sample profile.
 bool quality_profile() {static const bool on=std::getenv("DNTTK_REPLAY_PROFILE")!=nullptr;return on;}
-uint64_t quality_actor_start=0,quality_actor_ticks=0;
-unsigned quality_actor_count=0;
+PSX_RL uint64_t quality_actor_start=0,quality_actor_ticks=0;
+PSX_RL_COPY(quality_actor_start) PSX_RL_COPY(quality_actor_ticks)
+PSX_RL unsigned quality_actor_count=0;
+PSX_RL_COPY(quality_actor_count)
 void quality_actor_end(CPUState*,uint32_t) {
     if(quality_actor_start) {quality_actor_ticks+=SDL_GetPerformanceCounter()-quality_actor_start;quality_actor_start=0;}
 }
@@ -661,10 +666,16 @@ struct MatPatch {uint32_t addr; Mat mat;};
 constexpr uint32_t params_max=60000;
 uint64_t game_camera_blends=0;   // D52: in-betweens of a game-owned camera
 std::atomic<bool> vista_on{false};   // D20L: the vista camera is set (vista_set)
-uint64_t blended_poses=0,blended_mats=0,skipped_actors=0,camera_cuts=0,pending_flips=0,blended_xf=0,skipped_objects=0,substituted=0,sub_misses=0;
+PSX_RL uint64_t blended_poses=0,blended_mats=0,skipped_actors=0,camera_cuts=0,pending_flips=0,blended_xf=0,skipped_objects=0,substituted=0,sub_misses=0;
+PSX_RL_COPY(blended_poses) PSX_RL_COPY(blended_mats) PSX_RL_COPY(skipped_actors) PSX_RL_COPY(camera_cuts)
+PSX_RL_COPY(pending_flips) PSX_RL_COPY(blended_xf) PSX_RL_COPY(skipped_objects) PSX_RL_COPY(substituted)
+PSX_RL_COPY(sub_misses)
 Frame* rec_frame=nullptr;      // live frame whose transforms are being recorded
-uint32_t xf_obj=0; uint16_t xf_seq=0;
-uint32_t scratch=0;            // mod memory ring for substituted matrices
+PSX_RL uint32_t xf_obj=0; PSX_RL_COPY(xf_obj)
+PSX_RL uint16_t xf_seq=0;
+PSX_RL_COPY(xf_seq)
+PSX_RL uint32_t scratch=0;            // mod memory ring for substituted matrices
+PSX_RL_COPY(scratch)
 constexpr int scratch_n=64;
 
 // Build the job parameters for base frame a toward frame b at alpha.
@@ -1637,7 +1648,8 @@ bool redraw_only_switch() {
     const int o=redraw_only_override.load(std::memory_order_relaxed);
     return o>=0 ? o!=0 : v>=0 ? v!=0 : !ttk_world_classic();
 }
-bool live_redraw_only=false, redraw_only_engaged=false, redraw_only_submit=false;
+PSX_RL bool live_redraw_only=false, redraw_only_engaged=false, redraw_only_submit=false;
+PSX_RL_COPY(live_redraw_only) PSX_RL_COPY(redraw_only_engaged) PSX_RL_COPY(redraw_only_submit)
 unsigned ro_good=0, ro_miss_run=0;
 // D50: when the last fresh redraw was shown (presenter, below). A short gap
 // in the workers' redraws (the energy beam's draw code makes every redraw
@@ -1697,7 +1709,7 @@ void redraw_only_decide(bool gameplay) {
                 (unsigned long long)(ro_miss_cls[0]-seen_cls[0]),(unsigned long long)(ro_miss_cls[1]-seen_cls[1]),(unsigned long long)(ro_miss_cls[2]-seen_cls[2]),(unsigned long long)(ro_miss_cls[3]-seen_cls[3]),
                 (unsigned long long)(ro_nopair-seen_np),(unsigned long long)(ro_nojob-seen_nj));
             for(int k=0;k<4;++k) seen_cls[k]=ro_miss_cls[k];seen_np=ro_nopair;seen_nj=ro_nojob;
-            if(logged<60) {char w[768];render_worker_stats(w,sizeof w);   // the whole JSON (words_max is last)
+            if(logged<60) {char w[1024];render_worker_stats(w,sizeof w);   // the whole JSON (words_max is last)
                 std::fprintf(stderr,"[TTK redraw-only] in-worker misses: render thread drawing %llu, image gone %llu, job freed %llu, worker failed %llu, queued %llu, running %llu, job age at its present mean %.1f max %.1f ms; lead %.1f, ready p99 %.1f ms; workers %s\n",
                 (unsigned long long)ro_miss_rt_pending,(unsigned long long)ro_miss_rt_gone,(unsigned long long)ro_miss_free,(unsigned long long)ro_miss_wfail,
                 (unsigned long long)ro_miss_queued,(unsigned long long)ro_miss_running,ro_miss_age_n?ro_miss_age_sum/ro_miss_age_n:0.0,ro_miss_age_max,late_lead_ms,late_ready_ms,w);}
@@ -1774,7 +1786,7 @@ void composition_hook(CPUState* cpu,uint32_t address) {
         live_redraw_only=redraw_only_submit=false;
         psx_mod_live_draw_skip_enable(replay_on && interp_replay && redraw_only_switch());
     }
-    if(address!=composition || !replay_on || !interp_replay || psx_mod_replay_active()) return;
+    if(address!=composition || psx_mod_replay_active() || !replay_on || !interp_replay) return;
     const bool fe=frontend_composition(cpu);
     if(!fe && (cpu->gpr[31]!=composition_ret || psx_mod_read_word(0x800c27bc)!=1)) return;
     if(continuous_timeline() && !fe && !replay_gameplay_context()) return;
@@ -1893,14 +1905,18 @@ void capture(CPUState* cpu,int kind) {
 }
 
 // Worker process: draw a published frame (memory and CPU already loaded).
-const uint8_t* sub_table=nullptr; uint32_t sub_n=0, sub_cursor=0;
+PSX_RL const uint8_t* sub_table=nullptr; PSX_RL_COPY(sub_table)
+PSX_RL uint32_t sub_n=0, sub_cursor=0;
+PSX_RL_COPY(sub_n) PSX_RL_COPY(sub_cursor)
 // D14H: the late and body cameras for this redraw (replay_body_camera).
 // third (D10I): his turn about the pivot, and the eye and view translation the
 // other draws use, kept while his own are in the camera.
-struct BodyCamera {bool valid=false,body=false; int16_t rot[2][9],view[2][9];
+PSX_RL_OBJ struct BodyCamera {bool valid=false,body=false; int16_t rot[2][9],view[2][9];
     bool third=false; double turn=0,pivot[3]{}; int32_t eye[2][3]{};} body_camera;
+PSX_RL_COPY(body_camera)
 // D17AY: this redraw's in-between object poses and its place in the timeline.
-struct DrawPoses {bool valid=false,tick=false; uint64_t serial=0; float alpha=0; uint32_t n=0; ObjectPose pose[max_poses];} draw_poses;
+PSX_RL_OBJ struct DrawPoses {bool valid=false,tick=false; uint64_t serial=0; float alpha=0; uint32_t n=0; ObjectPose pose[max_poses];} draw_poses;
+PSX_RL_COPY(draw_poses)
 // D44A: the earthquake (earthquake.inc) in the camera of the image being
 // drawn: the eye moved by dy and the view turned by yaw about the eye. cam[0]
 // is what every draw sees; in first person Duke's own draw (arms, weapon,
@@ -1909,8 +1925,9 @@ struct DrawPoses {bool valid=false,tick=false; uint64_t serial=0; float alpha=0;
 // tic's offset holds between game frames, never blended. Live, the steady
 // camera comes back when the composition ends (or at the next camera update),
 // in each field nothing else has changed since.
-struct QuakeCamera {bool valid=false,eye=false,duke=false,live=false; CameraState cam[2];} quake_cam;
-uint64_t quake_live=0,quake_redraws=0,quake_restores=0,quake_kept=0;
+PSX_RL_OBJ struct QuakeCamera {bool valid=false,eye=false,duke=false,live=false; CameraState cam[2];} quake_cam;
+PSX_RL_COPY(quake_cam)
+PSX_RL uint64_t quake_live=0,quake_redraws=0,quake_restores=0,quake_kept=0;   // statistics; a redraw counts its own
 void write_camera(const CameraState& c,bool rotation) {
     if(rotation) for(int i=0;i<9;++i) {
         psx_mod_write_half(camera_base+2*i,(uint16_t)c.rot[i]);
@@ -2059,7 +2076,8 @@ void beams_follow_view(const CameraState& c) {
 // Duke's view-aimed beams gets its origin on the barrel tip Duke's draw
 // recorded (view frame) under the world camera, and its angles pointed from
 // it to the end. Worker copy only.
-bool beam_follow_job=false;
+PSX_RL bool beam_follow_job=false;
+PSX_RL_COPY(beam_follow_job)
 void beam_roots_at_barrel() {
     if(!psx_mod_replay_active() || !beam_follow_job || !body_camera.valid || body_camera.body) return;
     static const bool trace=std::getenv("DNTTK_BEAM_FOLLOW_TRACE")!=nullptr;
@@ -2095,7 +2113,8 @@ void beam_roots_at_barrel() {
 // advance, taken the short way round a 4096 turn (2454 = -1642 at N 10 with
 // 3 strands: the wave seen at the game's rate flows from the gun), and the
 // draw count by whole frames on the same clock. Every beam, any owner.
-uint64_t beam_anims=0;
+PSX_RL uint64_t beam_anims=0;
+PSX_RL_COPY(beam_anims)
 void beams_animate(double t) {
     const int n=(int16_t)psx_mod_read_half(0x800c3b3cu);
     if(n<=0 || n>256 || !(t>-2.0 && t<2.0)) return;
@@ -2188,9 +2207,10 @@ void result(bool same) {
 }
 }  // namespace sd
 // D23N5 (render_worker.c): a developer re-run of a job holds the first run's clock.
-extern "C" uint32_t g_psx_rw_clock_last,g_psx_rw_clock_repeat;
+extern "C" PSX_RL uint32_t g_psx_rw_clock_last,g_psx_rw_clock_repeat;
+extern "C" PSX_RL int g_psx_rw_pin_last;
 extern "C" void ttk_fast_timing_job(int on);
-extern "C" int g_psx_rw_lean_suspend,g_render_replay_record;
+extern "C" PSX_RL int g_psx_rw_lean_suspend,g_render_replay_record;
 int worker_draw(CPUState* source,const void* params,uint32_t len) {
     // D23N1: one clock for everything this job draws from the time (live_env.h).
     // The lamp bake table is held the same way (lamp_bake_map.h).
@@ -2199,13 +2219,12 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
     // fallback) keeps the outer job's clock and table; before, its own hold
     // took another clock and its release left the rest of the outer job on
     // the live clock (note 483 section 5's non-repeatable jobs).
-    static int clock_depth=0;
+    static PSX_RL int clock_depth=0;
     // D23AK: a re-run on the first run's clock (g_psx_rw_clock_repeat) also reads
     // the bake half the first run pinned, so a bake published in between does
     // not make the two runs differ.
-    static int last_pin=-1;
     struct ClockHold {ClockHold(){if(clock_depth++) return;const uint32_t t=g_psx_rw_clock_repeat?g_psx_rw_clock_repeat:(uint32_t)SDL_GetTicks();g_psx_rw_clock_last=t;ttk_draw_clock_hold(t?t:1u);
-        if(g_psx_rw_clock_repeat) lamp_bake_pin_half(last_pin); else {lamp_bake_pin(true);last_pin=lamp_bake_pinned();}} ~ClockHold(){if(--clock_depth) return;ttk_draw_clock_hold(0);lamp_bake_pin(false);}} clock_hold;
+        if(g_psx_rw_clock_repeat) lamp_bake_pin_half(g_psx_rw_pin_last); else {lamp_bake_pin(true);g_psx_rw_pin_last=lamp_bake_pinned();}} ~ClockHold(){if(--clock_depth) return;ttk_draw_clock_hold(0);lamp_bake_pin(false);}} clock_hold;
     // D23AK (developer PSX_RW_LEAN=1): the outermost job of a worker runs the
     // fast CPU timing model (fast_timing.c); the lean check's reference run
     // (g_psx_rw_lean_suspend) keeps the accurate one.
@@ -2219,6 +2238,7 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
     if(len<sizeof(Params)) return 0;
     Params p;
     std::memcpy(&p,params,sizeof p);
+#if defined(__linux__)   // the rebuild checks of redraw_check.inc (forked workers only)
     // D23N4b cost (developer, DNTTK_N4_COST=1, note 487): this job's class
     // and time at the outermost call (redraw_check.inc).
     struct JobT {uint64_t c0;int cls=-1;bool outer;JobT():c0(n1::cnow()),outer(n1::cost.depth++==0){if(outer) n1::cost.recorded=false;}
@@ -2227,7 +2247,7 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
     // D23N4b (developer, DNTTK_N4_REBUILD=1, off by default): a later job of a
     // frame may rebuild in place (redraw_n2.inc); its image is saved first so
     // a rebuild that is flagged falls back to the full job.
-    static std::vector<uint8_t> n4b_image;bool n4b_saved=false;
+    static PSX_RL_OBJ std::vector<uint8_t> n4b_image;bool n4b_saved=false;
     const uint64_t n4b_t0=SDL_GetPerformanceCounter();
     static bool n4b_self_restore=false;
     auto self_cmp=[]{static const bool v=[]{const char* t=std::getenv("DNTTK_N4_SELF");return t && t[0]=='1';}();return v;};
@@ -2242,7 +2262,7 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
     // recorded, into a scratch stream; then the job runs as N4b runs it
     // (rebuild, or fallback) and its stream is compared with the reference.
     static const int n4b_vfirst=[]{const char* t=std::getenv("DNTTK_N4_VERIFY_FIRST");return t?std::atoi(t):0;}();
-    static unsigned n4b_vfc=0;static std::vector<uint32_t> n4b_ref;bool n4b_ref_ok=false;
+    static unsigned n4b_vfc=0;static PSX_RL_OBJ std::vector<uint32_t> n4b_ref;bool n4b_ref_ok=false;
     if(n4b_saved && n4b_vfirst>0 && ++n4b_vfc%(unsigned)n4b_vfirst==0) {
         uint32_t nw0=0;uint32_t* base=const_cast<uint32_t*>(render_replay_record_words(&nw0));
         std::vector<uint32_t> pre(base,base+nw0);
@@ -2264,6 +2284,7 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
         render_replay_record_begin(base,1u<<20);if(nw0) render_replay_record_splice(pre.data(),nw0);
         if(sdo) sd::take(true);    // D3: what the first run left changed
     }
+#endif
     bolt_barrel_job=(p.flags&64)!=0;   // D49E
     if(p.magic!=0x54544b32u || sizeof(Params)+(uint64_t)p.nmats*sizeof(MatPatch)>len) return 0;
     // Developer mask DNTTK_INTERP_CAM: 1 rotation, 2 anchor/distance/room,
@@ -2370,7 +2391,7 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
     // Substituted matrices live in mod memory allocated here, in the worker,
     // after the image load (which resets the allocator to the live process's
     // watermark): backing Expansion 1 in the live process is guest-visible.
-    scratch=psx_mod_alloc_guest_memory(0x20*scratch_n,16);
+    scratch=psx_mod_alloc_job_memory(0x20*scratch_n,16);
     const uint32_t xf_at=render_at+p.render_len;
     if(p.nxf && xf_at+(uint64_t)p.nxf*sizeof(Frame::Xf)<=len) {
         sub_table=(const uint8_t*)params+xf_at; sub_n=p.nxf;
@@ -2409,6 +2430,7 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
     if((p.flags&32) && !(p.flags&4)) beams_animate(p.beam_t);
     n1::begin(cpu,p);   // D23N1 developer check (DNTTK_N1_CHECK)
     tchk::begin(cpu,p); // D23T developer check (DNTTK_T_CHECK)
+#if defined(__linux__)
     bool n4b_rebuilt=false;
     if(n1::n4b_job) {
         n1::n4b_job=false;
@@ -2434,7 +2456,9 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
             if(cf) {n1::cost.full+=__rdtsc()-cf;++n1::cost.full_n;}
             return r;
         }
-    } else {
+    } else
+#endif
+    {
         // D17U2: while the presenter draws our logo (flag 512, decided when
         // the job is submitted: the workers are other processes), a loading
         // redraw starts at the logo routine's return (its caller's tail): the
@@ -2485,6 +2509,7 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
             (SDL_GetPerformanceCounter()-quality_start)*ms,quality_actor_ticks*ms,quality_actor_count,
             psx_mod_read_word(0x800d68a8),(unsigned long long)(substituted-hits0),(unsigned long long)(sub_misses-miss0));
     }
+#if defined(__linux__)
     // D23N4b developer comparison (DNTTK_N4_VERIFY=N): every Nth accepted
     // rebuild, the full job is run again from the job's image into a scratch
     // stream and compared word for word; the rebuild's stream is kept.
@@ -2540,6 +2565,7 @@ int worker_draw(CPUState* source,const void* params,uint32_t len) {
         if(n4b_vjobs%16==0) std::fprintf(stderr,"[n2 check %ld] D23N4b verify: accepted rebuilds compared with the full job %llu exact %llu\n",(long)getpid(),(unsigned long long)n4b_vjobs,(unsigned long long)n4b_vexact);
         render_replay_record_begin(base,1u<<20);render_replay_record_splice(mine.data(),nw);   // the channel as the full run left it
     }
+#endif
     return ok ? 1 : 0;
 }
 
@@ -2878,6 +2904,31 @@ void trace(const PSXModPresentInfo* info,double alpha,const Frame* f,int shown,b
 }
 // A frame published with flip count c is on screen from flip c+lag (its image
 // is drawn after its own flip and displayed at the next one).
+// The present (ms) the redraw on screen was made for; the game's own picture on
+// screen counts as newer than all redraws so far (provider).
+double shown_target=-1e30;
+// A break since the last due present: no finished redraw from before it is new.
+// The frames go at the next capture or rate change (reset_timeline); this holds
+// until then, and after a movie, which resets nothing.
+void shown_target_break(double now_ms,double period) {
+    static double last_ms=0,last_period=0;static uint32_t loads=0;
+    const uint32_t n=psx_mod_savestate_loads();
+    if(n!=loads || now_ms-last_ms>last_period*8.0 || std::fabs(period-last_period)>period*.01)
+        shown_target=due_picture_shown_now(now_ms,period);
+    last_ms=now_ms;last_period=period;loads=n;
+}
+// A finished redraw nobody has seen, for a present before `newest` (due_picture.h).
+Frame* unseen_redraw(double newest,double period,int& pick) {
+    constexpr int most=int(sizeof frames/sizeof *frames)*max_jobs;
+    double target[most];int ready[most],n=0;Frame* of[most];int at[most];
+    for(auto& f:frames) if(f.valid) for(int i=0;i<f.njobs;++i) {
+        if(f.target[i]<=shown_target || f.target[i]>=newest) continue;
+        target[n]=f.target[i];ready[n]=cache_find(f.serial,i)>=0;of[n]=&f;at[n++]=i;
+    }
+    const int k=due_picture_unseen(target,ready,n,shown_target,newest,period);
+    if(k<0) return nullptr;
+    pick=at[k];return of[k];
+}
 int timeline_provider(const PSXModPresentInfo* info) {
     static bool suspended=false;
     if(!replay_context()) {
@@ -2972,6 +3023,7 @@ int timeline_provider(const PSXModPresentInfo* info) {
         }
         return 0;
     }
+    shown_target_break(now_ms,period);
     Frame* best=nullptr;int pick=-1;double at=-1;
     for(auto& f:frames) if(f.valid) for(int i=0;i<f.njobs;++i) {
         if(f.target[i]>now_ms+period*.25 || f.target[i]<=at) continue;
@@ -2983,12 +3035,23 @@ int timeline_provider(const PSXModPresentInfo* info) {
         int c=cache_find(best->serial,pick);bool drawn=false;
         // D17AW: queued on the render thread and not finished yet. The
         // single-thread path drew it right here; wait for it a little.
-        if(c<0) {
+        // D24: or an unseen one before it is shown (due_picture.h), and this
+        // one is only queued. Not at unlimited, where late pictures lower the
+        // rate (late_pace).
+        int before=-1;
+        Frame* unseen=target_hz==-1 ? nullptr : unseen_redraw(at,period,before);
+        const bool behind=due_picture_stays_behind(unseen?1:-1,psx_mod_replay_wait_budget_ms())!=0;
+        if(c<0 && !behind) {
             const int p=cache_pending_find(best->serial,pick);
             if(p>=0 && psx_mod_replay_wait_cache(p,due_wait_ms)) {c=cache_find(best->serial,pick);drawn=true;}
         }
-        if(c<0 && (rt_async() || info->slack_ms>=slack_floor_ms) && render(*best,pick,info,true)) {c=cache_find(best->serial,pick);drawn=true;}
+        if(c<0 && (rt_async() || info->slack_ms>=slack_floor_ms) && render(*best,pick,info,!behind)) {c=cache_find(best->serial,pick);drawn=true;}
+        if(unseen && (behind || c<0)) {
+            const int o=cache_find(unseen->serial,before);
+            if(o>=0) {best=unseen;pick=before;c=o;drawn=false;}
+        }
         if(c>=0) {
+            shown_target=std::max(shown_target,best->target[pick]);
             if(target_hz==-1) late_pace(c==last_shown_cache);
             shown_serial=best->serial;cache[c].used=++cache_clock;++reused;
             ++ro_good;ro_miss_run=0;ro_last_good=std::chrono::steady_clock::now();
@@ -3020,7 +3083,7 @@ int timeline_provider(const PSXModPresentInfo* info) {
     }
     ++no_job;trace(info,0,nullptr,-1,false);return 0;
 }
-int provider(const PSXModPresentInfo* info,void*) {
+int provider_picture(const PSXModPresentInfo* info) {
     if(!interp_replay || !input_modernized() || !info) return 0;
     // D34B: native split screen retains alternate viewports in live VRAM.
     // Never display a stale single-view/loading replay over the running match.
@@ -3080,6 +3143,12 @@ int provider(const PSXModPresentInfo* info,void*) {
     last_shown_cache=-1;
     ++no_job;
     return 0;
+}
+int provider(const PSXModPresentInfo* info,void*) {
+    const int picture=provider_picture(info);
+    if(!picture && info && info->due && info->frequency && info->present_hz>0)   // the game's own picture is shown
+        shown_target=due_picture_shown_now(1000.0*info->now/info->frequency,1000.0/info->present_hz);
+    return picture;
 }
 
 // D36Q: the level-end time slip shears the presented picture (Modernized,
@@ -3468,7 +3537,7 @@ uint32_t drawing_kind[max_actors];
 void actor_draw(CPUState* cpu,uint32_t address) {
     // D52: objects drawn through the composition's camera (a game-owned view
     // too); a mirror's stacked camera stays out.
-    if(!interp_replay || cpu->gpr[4]!=composition_camera()) return;
+    if((!psx_mod_replay_active() && !interp_replay) || cpu->gpr[4]!=composition_camera()) return;   // a redraw exists only with it on (D24M)
     xf_obj=cpu->gpr[5]; xf_seq=0;
     if(psx_mod_replay_active()) {
         if(quality_profile()) {quality_actor_end(nullptr,0);quality_actor_start=SDL_GetPerformanceCounter();++quality_actor_count;}
@@ -3481,11 +3550,11 @@ void actor_draw(CPUState* cpu,uint32_t address) {
 // 0x800292a0(camera, matrix): one transform load inside an object's draw.
 // Live frames record it; a worker's redraw substitutes the interpolated one.
 void transform_load(CPUState* cpu,uint32_t) {
-    if(!interp_replay || cpu->gpr[4]!=composition_camera()) return;
+    if((!psx_mod_replay_active() && !interp_replay) || cpu->gpr[4]!=composition_camera()) return;   // a redraw exists only with it on (D24M)
     const uint32_t sky_ra=cpu->gpr[31];
     // D52: the sky is built around whichever camera draws it.
     const bool sky=sky_transform_call(camera_base,sky_ra);
-    static SkyRenderIdentity sky_identity;
+    static PSX_RL_OBJ SkyRenderIdentity sky_identity;
     static const bool sky_native=[]{const char* t=std::getenv("DNTTK_SKY_CAMERA");return !(t && !std::strcmp(t,"0"));}();
     static const bool sky_trace=std::getenv("DNTTK_SKY_TRACE")!=nullptr;
     if(sky && sky_native && sky_identity.valid(input_host_frame(),g_dirty_ram_code_gen,g_psx_ram)) {
@@ -3575,7 +3644,7 @@ void transform_load(CPUState* cpu,uint32_t) {
 void composition_end(CPUState* cpu,uint32_t) {
     if(!psx_mod_replay_active() && cpu->gpr[31]==0x80026904u) {quake_end();live_vista_end();}
     if(!psx_mod_replay_active() && cpu->gpr[31]==frontend_close_ret) live_vista_end();   // D19AM: the title's flip closes its chain
-    if(!interp_replay || psx_mod_replay_active() || !rec_frame) return;
+    if(psx_mod_replay_active() || !interp_replay || !rec_frame) return;
     if(cpu->gpr[31]!=(rec_frame->frontend ? frontend_close_ret : 0x80026904u)) return;
     rec_frame->xf_done=true;
     static const bool pose_trace=std::getenv("DNTTK_POSE_TRACE")!=nullptr;

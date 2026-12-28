@@ -44,7 +44,8 @@
 // separate start holders) only see the socket state. DNTTK_CRYSTAL_STATES=0
 // turns D22H3 off.
 namespace cr=crystal_rules;
-static uint64_t crystal_retypes=0,crystal_exit_opens=0,crystal_hint_lines=0;
+static PSX_RL uint64_t crystal_retypes=0,crystal_exit_opens=0,crystal_hint_lines=0;
+PSX_RL_COPY(crystal_retypes) PSX_RL_COPY(crystal_exit_opens) PSX_RL_COPY(crystal_hint_lines)
 static bool crystal_order_on() {
     static const bool on=[]{const char* t=std::getenv("DNTTK_CRYSTAL_ORDER");return !t || std::strcmp(t,"0");}();
     return on;
@@ -53,7 +54,8 @@ static bool crystal_states_on() {
     static const bool on=[]{const char* t=std::getenv("DNTTK_CRYSTAL_STATES");return !t || std::strcmp(t,"0");}();
     return on;
 }
-static uint64_t crystal_seen_marks=0,crystal_state_notices=0;
+static PSX_RL uint64_t crystal_seen_marks=0,crystal_state_notices=0;
+PSX_RL_COPY(crystal_seen_marks) PSX_RL_COPY(crystal_state_notices)
 static bool crystal_trace() {static const bool on=std::getenv("DNTTK_CRYSTAL_TRACE")!=nullptr;return on;}
 // A generic crystal holder (object pointer checked), else false.
 static bool crystal_generic_holder_object(uint32_t o) {

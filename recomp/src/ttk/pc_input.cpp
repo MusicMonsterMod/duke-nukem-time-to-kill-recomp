@@ -1,3 +1,4 @@
+#include "psx_replay_local.h"
 #include "pc_input.h"
 #include "control_math.h"
 #include "menu_latency.h"
@@ -7,6 +8,7 @@
 #include "weapon_aim.h"
 #include "mod_plugins.h"
 #include "game_menu.h"
+#include "lamp_bake.h"
 #include "live_env.h"
 #include "screen_flash.h"
 #include "stick_spring.h"
@@ -21,8 +23,8 @@
 #include <string>
 #include <thread>
 #include <vector>
-
-extern "C" uint64_t s_frame_count;
+#include "driver_notice.h"
+extern "C" PSX_RL uint64_t s_frame_count;
 extern "C" int mdec_recently_active(uint32_t within_frames); // mdec.c (D19Z12)
 
 namespace ttk {
@@ -243,7 +245,8 @@ static void camera_action(int action) {
 static int commands[32];
 static unsigned command_count;
 static uint64_t command_serial,command_deadline;
-static uint64_t sequence, epoch;
+static PSX_RL uint64_t sequence, epoch;
+PSX_RL_COPY(sequence) PSX_RL_COPY(epoch)
 // D08T2: hints follow every fresh contact or grab, at most once per cooldown
 // (about five seconds), instead of only the first few of a session.
 static constexpr uint64_t hint_cooldown=300;
@@ -261,7 +264,8 @@ static void command(int action) {
     }
     if(action>=weapon_previous && action<=weapon_last || action>=weapon_group_1 && action<=weapon_group_0)cancel_restore();
 }
-static InputFrame frame, empty;
+static PSX_RL_OBJ InputFrame frame, empty;
+PSX_RL_COPY(frame)
 // CROUCH TOGGLE (KEY BINDINGS; HELD CROUCH before D19AE) is a press-to-toggle
 // stance, distinct from the momentary key.
 static bool crouch_latched, crouch_cancel_held, crouch_jump_consumed;
@@ -862,7 +866,8 @@ bool input_rejump_held() {
 }
 
 // ---- D19F1: the prompts' device ----
-static std::atomic<int> prompt_device{(int)PromptDevice::Keyboard};
+static PSX_RL std::atomic<int> prompt_device{(int)PromptDevice::Keyboard};
+PSX_RL_COPY(prompt_device)
 static double prompt_mouse_travel;static uint64_t prompt_mouse_at;
 PromptDevice input_prompt_device() {return (PromptDevice)prompt_device.load(std::memory_order_relaxed);}
 static void prompt_keyboard_event(const SDL_Event& e) {
@@ -973,7 +978,7 @@ void input_set_skip_handlers(void (*press)(),void (*held)(bool)) {skip_press_fn=
 void input_event(const SDL_Event& e) {
     if (!window) return;
     event_thread.store(this_thread(),std::memory_order_relaxed); // D19Z7
-    prompt_keyboard_event(e); // D19F1
+    prompt_keyboard_event(e);driver_notice_event(e); // D19F1, D24L
 #if defined(PSX_SDL3)
     if ((e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_MINIMIZED)
         && e.window.windowID == SDL_GetWindowID(window)) {
@@ -996,7 +1001,7 @@ void input_event(const SDL_Event& e) {
         }
     }
 #endif
-    if (e.type == SDL_QUIT) { input_release(); return; }
+    if (e.type == SDL_QUIT) { lamp_bake_give_up(); input_release(); return; }   // the window closes, or QUIT GAME
     // D18F: a key, button or click that skips a movie or a card (note 657).
 #if defined(PSX_SDL3)
     if((e.type==SDL_EVENT_KEY_DOWN && !e.key.repeat && (e.key.scancode==SDL_SCANCODE_ESCAPE || e.key.scancode==SDL_SCANCODE_RETURN
@@ -1573,7 +1578,7 @@ static void controller_frame() {
     if(controller_x || controller_y || lx || ly || pressed || controller_axes[4]>8192 || controller_axes[5]>8192)device=Device::Controller;
 }
 void input_frame() {
-    test_controllers();
+    test_controllers();driver_notice_frame(); // D24L
     if(!modern || !focused) cursor_menu=false;
     cursor_sync(); // D19Z3: capture, focus and console changes
     {   // D20L: a level that starts playing (phase 0x800ce1b0 becomes 2) starts

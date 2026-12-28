@@ -51,7 +51,8 @@ struct ClearLens {
     double from[3]{},side=0,ahead=0,drop=0,shown_drop=0;
     double raise_full=0;int32_t roof_key[4]{};double roof=0;bool roof_known=false;
 };
-static ClearLens clear_lens;
+static PSX_RL_OBJ ClearLens clear_lens;
+PSX_RL_COPY(clear_lens)
 static bool clear_lens_enabled() {
     static const bool enabled=[] {const char* t=std::getenv("DNTTK_CLEAR_LENS");return !t || std::strcmp(t,"0");}();
     return enabled;
@@ -104,8 +105,10 @@ static double clear_lens_under(const double* from,const double* to) {
 static bool clear_lens_trace_on() {static const bool on=std::getenv("DNTTK_CLEAR_LENS_TRACE")!=nullptr;return on;}
 // D10J: the closed solid panels near this update's boom.
 struct ClearLensPanel {uint32_t object;PropBox box;};
-static std::vector<ClearLensPanel> clear_lens_panels;
-static unsigned clear_lens_panel_stops=0;
+static PSX_RL_OBJ std::vector<ClearLensPanel> clear_lens_panels;
+PSX_RL_COPY(clear_lens_panels)
+static PSX_RL unsigned clear_lens_panel_stops=0;
+PSX_RL_COPY(clear_lens_panel_stops)
 static bool clear_lens_panels_on() {static const bool on=[] {const char* t=std::getenv("DNTTK_SOLID_PANELS");return !t || std::strcmp(t,"0");}();return on;}
 static bool clear_lens_panel_solid(uint32_t object,const PropBox& box) {
     const int thin=panel_axis(box);
@@ -253,7 +256,8 @@ static bool camera_raise_update(CPUState* cpu,const double* base,bool cut,double
 // its start the boom is traced along it, and where it will be blocked the lens
 // comes in smoothly until then. Only ever nearer than the traced distance.
 static bool mantle_flow_ahead(double q,double* step,double& now,double& seconds);   // mantle_flow.inc
-static struct {bool on=false;double from=0,to=0,first=0,last=0,by=1;} clear_lens_early;
+static PSX_RL_OBJ struct {bool on=false;double from=0,to=0,first=0,last=0,by=1;} clear_lens_early;
+PSX_RL_COPY(clear_lens_early)
 static double clear_lens_flow_limit(CPUState* cpu,const double* target,const double* lens,double reach,double floor) {
     auto& e=clear_lens_early;
     double step[3],now=0,seconds=0;
@@ -278,6 +282,7 @@ static double clear_lens_flow_limit(CPUState* cpu,const double* target,const dou
     return e.from+(e.to-e.from)*u*u*(3-2*u);
 }
 // Once per camera update, at its first easing call. sp: the 0x8003ade4 frame.
+static PSX_RL int clear_lens_hang_rate; PSX_RL_COPY(clear_lens_hang_rate)
 static bool clear_lens_solve(CPUState* cpu,uint32_t sp) {
     clear_lens.blocker_count=0;
     double target[3];
@@ -373,11 +378,10 @@ static bool clear_lens_solve(CPUState* cpu,uint32_t sp) {
         auto follow=[](double v,int r) {v-=v/r;return std::abs(v)<1 ? 0 : v;};
         // D08AJ5: a pull-up's own rate is four times the hang's. The way he is
         // ahead from a shimmy goes on easing at the hang's, or the lens lurched.
-        static int hang_rate;
         const int lens_state=cpu->gpr[19]&0xff;
-        if(lens_state==6 || lens_state==7)hang_rate=rate(0);
-        else if((lens_state!=8 && lens_state!=9) || std::abs(clear_lens.side)<8)hang_rate=0;
-        clear_lens.side=follow(clear_lens.side+lead[0]*cy-lead[2]*sy,std::max(hang_rate,rate(0)));
+        if(lens_state==6 || lens_state==7)clear_lens_hang_rate=rate(0);
+        else if((lens_state!=8 && lens_state!=9) || std::abs(clear_lens.side)<8)clear_lens_hang_rate=0;
+        clear_lens.side=follow(clear_lens.side+lead[0]*cy-lead[2]*sy,std::max(clear_lens_hang_rate,rate(0)));
         clear_lens.ahead=follow(clear_lens.ahead+lead[0]*sy+lead[2]*cy,rate(2));
         lead[1]+=roof_step;
         const unsigned state=cpu->gpr[19]&0xff;
@@ -464,7 +468,8 @@ static bool clear_lens_rigid() {
 // is held clear here too. Inward at once, outward after the same hold and easing.
 // Developer DNTTK_DRAWN_LENS=0 leaves the drawn lens as it swung.
 struct DrawnLens {bool held=false;double limit=0,ms=0,hold_ms=0;unsigned checks=0,pulls=0,solid=0;double most=0;uint64_t ns=0;};
-static DrawnLens drawn_lens;
+static PSX_RL_OBJ DrawnLens drawn_lens;
+PSX_RL_COPY(drawn_lens)
 static double drawn_lens_clear(const double* pv,const double* to) {
     double t=clear_lens_panel_fraction(pv,to);
     const uint32_t at=psx_mod_read_word(0x800da348u);

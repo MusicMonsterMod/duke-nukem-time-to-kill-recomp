@@ -38,10 +38,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
-
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from np_lite import np  # numpy, or a small stand-in without it
 WORKSPACE = HERE.parents[2]
 EXE_PATH = WORKSPACE / 'recomp/disc/SLUS_005.83'
 DISC_PATH = WORKSPACE / 'recomp/disc/time-to-kill.bin'
@@ -59,20 +58,20 @@ def sext(value, bits):
 
 
 # ---------------------------------------------------------------- disc access
-def read_exe():
+def read_exe(path=None):
     from disc_lab import EXE_SHA256
-    data = EXE_PATH.read_bytes()
+    data = Path(path or EXE_PATH).read_bytes()
     if hashlib.sha256(data).hexdigest() != EXE_SHA256:
-        raise SystemExit('recomp/disc/SLUS_005.83 is not the verified USA executable')
+        raise SystemExit(f'{Path(path).name if path else "recomp/disc/SLUS_005.83"} is not the verified USA executable')
     return data
 
 
-def read_group(group):
+def read_group(group, image=None):
     """All files of /Dn/DBnn as {short name: bytes} (e.g. 'HIE', 'A.RAW').
     One group per level index, DB00-DB31, in /D0 to /D3 (D70B)."""
     from disc_lab import Disc
     folder = f'/DB{group:02d}/'
-    disc = Disc(DISC_PATH)
+    disc = Disc(Path(image or DISC_PATH))
     try:
         out = {}
         for f in disc.files():
@@ -320,10 +319,11 @@ def texture_page(vram, tpage, clut):
 
 # --------------------------------------------------------------- the model
 class Group:
-    def __init__(self, group):
+    def __init__(self, group, image=None, exe=None):
+        """image, exe: the prepared disc files, when not recomp/disc's."""
         self.group = group
-        self.files = read_group(group)
-        self.tracks, self.flags = exe_tables()
+        self.files = read_group(group, image)
+        self.tracks, self.flags = exe_tables(read_exe(exe))
         self.hierarchies = parse_hierarchies(self.files['HIE'])
         self._models = {}
         self._vram = None

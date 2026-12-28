@@ -47,10 +47,16 @@
 //   DNTTK_NATIVE_DRAW_CYC=B,I   cycle charge: B a call, I per 1000 instructions
 //   DNTTK_NATIVE_DRAW_TIME=1    host time per call (stderr)
 
-bool draw_in_check=false, draw_check_on=false, draw_time_on=false, draw_run_orig=false;
-uint64_t draw_packet_words=0, draw_check_every=0, draw_calls=0, draw_wrapped=0, draw_guest_calls=0;
-uint64_t draw_checks=0, draw_exact=0, draw_diverged=0, draw_skipped=0, draw_outliers=0, draw_samples=0;
-uint64_t draw_ns_orig=0, draw_ns_native=0, draw_t_calls=0, draw_t_ns=0;
+PSX_RL bool draw_in_check=false, draw_check_on=false, draw_time_on=false, draw_run_orig=false;
+PSX_RL_COPY(draw_in_check) PSX_RL_COPY(draw_check_on) PSX_RL_COPY(draw_time_on) PSX_RL_COPY(draw_run_orig)
+PSX_RL uint64_t draw_packet_words=0, draw_check_every=0, draw_calls=0, draw_wrapped=0, draw_guest_calls=0;
+PSX_RL_COPY(draw_packet_words) PSX_RL_COPY(draw_check_every) PSX_RL_COPY(draw_calls) PSX_RL_COPY(draw_wrapped)
+PSX_RL_COPY(draw_guest_calls)
+PSX_RL uint64_t draw_checks=0, draw_exact=0, draw_diverged=0, draw_skipped=0, draw_outliers=0, draw_samples=0;
+PSX_RL_COPY(draw_checks) PSX_RL_COPY(draw_exact) PSX_RL_COPY(draw_diverged) PSX_RL_COPY(draw_skipped)
+PSX_RL_COPY(draw_outliers) PSX_RL_COPY(draw_samples)
+PSX_RL uint64_t draw_ns_orig=0, draw_ns_native=0, draw_t_calls=0, draw_t_ns=0;
+PSX_RL_COPY(draw_ns_orig) PSX_RL_COPY(draw_ns_native) PSX_RL_COPY(draw_t_calls) PSX_RL_COPY(draw_t_ns)
 int draw_fault=0;
 // Cycle charge: the original's own cycles (its call less what nested guest
 // calls and the pose charge themselves) in proportion to the instructions the
@@ -60,8 +66,10 @@ int draw_fault=0;
 // cycles either way. The two-term fit is shown too, but under FAST timing it
 // gives a negative base. I in milli-cycles.
 s32 draw_cyc_base=0, draw_cyc_insn_m=1034;
-double draw_sum_y=0, draw_sum_n=0, draw_sum_charge=0;
-double draw_ls[2][3]={};
+PSX_RL double draw_sum_y=0, draw_sum_n=0, draw_sum_charge=0;
+PSX_RL_COPY(draw_sum_y) PSX_RL_COPY(draw_sum_n) PSX_RL_COPY(draw_sum_charge)
+PSX_RL double draw_ls[2][3]={};
+PSX_RL_COPY(draw_ls)
 
 // D17BF8B: the rest poses of stand-ins, by stand-in address.
 struct StandInPose {
@@ -74,8 +82,10 @@ struct StandInPose {
         return true;
     }
 };
-std::unordered_map<u32,StandInPose> stand_in_poses;
-uint64_t stand_in_pose_hits=0,stand_in_pose_builds=0;
+PSX_RL_OBJ std::unordered_map<u32,StandInPose> stand_in_poses;
+PSX_RL_COPY(stand_in_poses)
+PSX_RL uint64_t stand_in_pose_hits=0,stand_in_pose_builds=0;
+PSX_RL_COPY(stand_in_pose_hits) PSX_RL_COPY(stand_in_pose_builds)
 bool stand_in_pose_cache_on() {static const bool on=[]{const char* t=std::getenv("DNTTK_STAND_IN_POSE");return !t || std::strcmp(t,"0");}();return on;}
 struct DrawCtx : HitCtx {
     int64_t guest_cycles=0;   // not used for the charge: nested guest calls charge themselves

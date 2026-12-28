@@ -2,16 +2,21 @@
 // in documentation/38-debug-cheats.md; the active controls identity gates calls.
 // D08G10: a cheat's confirmation: the notice, or (a pad code on our pause
 // menu) the text the menu shows itself.
-static char* cheat_said;
-static unsigned cheat_said_cap;
+static PSX_RL char* cheat_said;
+PSX_RL_COPY(cheat_said)
+static PSX_RL unsigned cheat_said_cap;
+PSX_RL_COPY(cheat_said_cap)
 static void cheat_notice(const char* text) {
     if(cheat_said)std::snprintf(cheat_said,cheat_said_cap,"%s",text);
     else input_notice(text);
 }
 struct HiddenEnemy {uint32_t row,type;int16_t health;bool active;};
-static std::vector<HiddenEnemy> hidden_enemies;
-static uint32_t hidden_table,hidden_count;
-static bool monsters_hidden;
+static PSX_RL_OBJ std::vector<HiddenEnemy> hidden_enemies;
+PSX_RL_COPY(hidden_enemies)
+static PSX_RL uint32_t hidden_table,hidden_count;
+PSX_RL_COPY(hidden_table) PSX_RL_COPY(hidden_count)
+static PSX_RL bool monsters_hidden;
+PSX_RL_COPY(monsters_hidden)
 // D26P: the object type table holds 1062 types of 28 bytes (0x8001b634, as
 // spawn.inc and push.inc read it); the vest pig 1044 and the CHALLENGE STAGE 3
 // flyer 1057 are past 1024, which made dnmonsters refuse those levels.

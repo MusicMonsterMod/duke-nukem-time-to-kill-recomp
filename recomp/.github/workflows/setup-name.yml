@@ -19,8 +19,8 @@ jobs:
         with:
           python-version: '3.12'
 
-      # The three files that declare the executable name must agree. A mismatch
-      # means the setup forwarder looks for a binary that CMake does not build.
+      # The two files that declare the executable name must agree. A mismatch
+      # means the packager looks for a binary that CMake does not build.
       - name: Verify setup executable name
         shell: bash
         run: |

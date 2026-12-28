@@ -11,6 +11,8 @@
 // shaft) shows the same sky instead of black. Shared with near_clip.cpp, which is also linked into
 // the native tests, so the state lives here.
 #pragma once
+#include "disc_palettes.h"   // D17CF: the ridge's own ramp
+#include "psx_replay_local.h"
 #include "mod_plugins.h"
 #include <atomic>
 #include <algorithm>
@@ -29,11 +31,14 @@ inline constexpr PaintedSky painted_skies[]={{3,0x1438,0x000e,64,232,86,255}};
 // Set by sky_borrow.cpp each composition: the borrowed sky is loaded,
 // Modernized, one player, the sky routine authenticated and this level has
 // a painted sky and no sky of its own.
-inline bool sky_borrow_ready=false;
-inline uint32_t sky_borrow_level=~0u;
+inline PSX_RL bool sky_borrow_ready=false;
+PSX_RL_COPY_INLINE(sky_borrow_ready)
+inline PSX_RL uint32_t sky_borrow_level=~0u;
+PSX_RL_COPY_INLINE(sky_borrow_level)
 // The guest copy of the borrowed meshes (mod memory, above main RAM), which
 // the near-clip host path accepts for the sky routine's draws.
-inline uint32_t sky_borrow_copy=0,sky_borrow_copy_end=0;
+inline PSX_RL uint32_t sky_borrow_copy=0,sky_borrow_copy_end=0;
+PSX_RL_COPY_INLINE(sky_borrow_copy) PSX_RL_COPY_INLINE(sky_borrow_copy_end)
 inline bool sky_borrow_owns(uint32_t address) {return sky_borrow_copy && address>=sky_borrow_copy && address<sky_borrow_copy_end;}
 
 inline bool painted_sky_face(uint32_t level,uint32_t clut,uint32_t tpage,const uint32_t uv[4],unsigned count) {
@@ -52,7 +57,8 @@ inline bool painted_sky_face(uint32_t level,uint32_t clut,uint32_t tpage,const u
 // sky to leave out this composition.
 // D17BP: a painted face left out in this composition (the near-clip path
 // may run on the redraw workers too, hence atomic).
-inline std::atomic<bool> sky_borrow_face_left{false},sky_borrow_face_left_prev{false};
+inline PSX_RL std::atomic<bool> sky_borrow_face_left{false},sky_borrow_face_left_prev{false};
+PSX_RL_COPY_INLINE(sky_borrow_face_left) PSX_RL_COPY_INLINE(sky_borrow_face_left_prev)
 inline bool sky_borrow_skip(uint32_t clut,uint32_t tpage,const uint32_t uv[4],unsigned count) {
     const bool skip=sky_borrow_ready && painted_sky_face(sky_borrow_level,clut,tpage,uv,count);
     if(skip) sky_borrow_face_left.store(true,std::memory_order_relaxed);
@@ -67,7 +73,8 @@ inline bool sky_borrow_skip(uint32_t clut,uint32_t tpage,const uint32_t uv[4],un
 // a level rim of unshared wall edges with nothing above (sky_borrow.cpp,
 // found from the level's mesh). A gap in a roof (sloped edges, sloped
 // faces round it) is no shaft and stays black, as the original drew it.
-inline std::atomic<bool> sky_borrow_shaft_shown{false};
+inline PSX_RL std::atomic<bool> sky_borrow_shaft_shown{false};
+PSX_RL_COPY_INLINE(sky_borrow_shaft_shown)
 // D17BP rev 2: roof gaps closed with rock (sky_borrow.cpp find_shafts). The
 // caps live in one block of mod memory, allocated on the first live frame
 // (before any redraw worker is forked, so every worker knows it) and filled
@@ -75,7 +82,8 @@ inline std::atomic<bool> sky_borrow_shaft_shown{false};
 // frame's own image. Table: +0 the level it was built for, +4 count, then
 // (room, piece) pairs; the pieces follow at +0x100. host_visibility.inc
 // draws them with their room, near_clip accepts them.
-inline uint32_t roof_cap_block=0;
+inline PSX_RL uint32_t roof_cap_block=0;
+PSX_RL_COPY_INLINE(roof_cap_block)
 // D17BW: the grille bands' pieces follow the caps' in the same block (grille_bands.inc);
 // its size stays (the bump allocations after it keep their savestate addresses).
 constexpr uint32_t roof_cap_block_size=0x4000,roof_cap_table_max=30;
@@ -104,11 +112,11 @@ inline bool grille_skip_face(uint32_t record) {
 // Modernized draws those faces with the same ramp given the sky's green
 // (green = 0.83 red, the backdrop's ratio at the horizon), from the second
 // bank at (ridge_clut_x, ridge_clut_y). Texels, UVs and the opaque body are
-// the game's own. Developer DNTTK_SKY_RIDGE_EDGE=0 keeps the original ramp.
+// the game's own, the ramp read from the disc (disc_palettes.h; without it the
+// ring keeps its own). Developer DNTTK_SKY_RIDGE_EDGE=0 keeps the original ramp.
 inline constexpr uint16_t ridge_cluts[]={0x28b8,0x28f8,0x2938};
 inline constexpr uint16_t ridge_page=0x00e;   // x 896, y 0, 4-bit
 inline constexpr int ridge_clut_x=256,ridge_clut_y=483;   // free: the pad palettes end at y 482
-inline constexpr uint16_t ridge_source[16]={0,0,0,0,0,0x9c06,0x9805,0x9404,0x8c03,0x8c02,0x8802,0x8401,0x8401,0x8000,0x8000,0x8000};
 inline constexpr uint16_t ridge_edge_word(uint16_t w) {
     const int r=w&31,g=(r*83+50)/100;
     return uint16_t((w&~(31u<<5))|uint16_t(g<<5));
@@ -119,13 +127,14 @@ inline bool ridge_edge_on() {
 }
 // The bank CLUT word for a ring face of the ridge's texture (0: not one).
 inline uint16_t sky_ridge_bank_clut(uint32_t clut,uint32_t tpage) {
-    if(!ridge_edge_on() || (tpage&0x19f)!=ridge_page) return 0;
+    if(!disc_palettes_ready() || !ridge_edge_on() || (tpage&0x19f)!=ridge_page) return 0;
     for(uint16_t c:ridge_cluts) if((clut&0xffff)==c) return uint16_t(ridge_clut_y<<6|ridge_clut_x>>4);
     return 0;
 }
 // D61B: a hidden level whose own sky layers load untextured draws the
 // borrowed set whenever the game draws its sky (sky_borrow.cpp).
-inline std::atomic<bool> sky_borrow_always{false};
+inline PSX_RL std::atomic<bool> sky_borrow_always{false};
+PSX_RL_COPY_INLINE(sky_borrow_always)
 inline bool sky_borrow_wanted() {
     return sky_borrow_ready && (sky_borrow_always.load(std::memory_order_relaxed) ||
                                 sky_borrow_face_left.load(std::memory_order_relaxed) || sky_borrow_face_left_prev.load(std::memory_order_relaxed) ||

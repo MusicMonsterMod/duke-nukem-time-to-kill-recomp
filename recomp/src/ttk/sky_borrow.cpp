@@ -21,7 +21,10 @@
 // owned disc). No pack, Vanilla, two players, a level with its own sky or an
 // unauthenticated routine: nothing changes. DNTTK_SKY_BORROW=0 (developer)
 // turns it off.
+#include "disc_palettes.h"
+#include "psx_replay_local.h"
 #include "teleport_pads.h"   // D36P
+#include "base_path.h"
 #include "sky_borrow.h"
 #include "exit_tunnel.h"   // D45A
 #include "wall_art.h"   // D17CK
@@ -59,8 +62,8 @@ namespace ttk {bool automap_full_frame();}   // automap.cpp (D17CE2)
 #include <string>
 #include <vector>
 
-extern "C" uint8_t* g_psx_ram;
-extern "C" uint32_t g_dirty_ram_code_gen;
+extern "C" PSX_RL uint8_t *g_psx_ram;
+extern "C" PSX_RL uint32_t g_dirty_ram_code_gen;
 
 namespace ttk {
 bool host_visibility_room_shown(uint32_t room);   // D17AT6 (host_visibility.inc)
@@ -74,8 +77,10 @@ namespace {
 // one height, at the room's top, has an open shaft top: the borrowed sky is
 // drawn while it is shown. Developer: DNTTK_SKY_SHAFT_TRACE=1 lists them.
 constexpr unsigned shaft_rim_min=3;
-std::vector<uint8_t> shaft_rooms;   // 1: the room has an open shaft top
-uint32_t shaft_level=~0u,shaft_loads=~0u;
+PSX_RL_OBJ std::vector<uint8_t> shaft_rooms;   // 1: the room has an open shaft top
+PSX_RL_COPY(shaft_rooms)
+PSX_RL uint32_t shaft_level=~0u,shaft_loads=~0u;
+PSX_RL_COPY(shaft_level) PSX_RL_COPY(shaft_loads)
 // D17BP rev 2: roof gaps closed with rock. A gap in a roof (a loop of
 // unshared edges, near level, in the upper quarter of its room, every corner
 // on the room's grid, round one missing grid point: GOLD AND GUNS room 16, a
@@ -1019,7 +1024,7 @@ uint32_t record_size(uint32_t type) {
 void load_pack() {
     std::string path;
     if(const char* p=std::getenv("DNTTK_SKY_PACK")) path=p;
-    else if(auto base=SDL_GetBasePath()) {
+    else if(auto base=ttk_base_path()) {
         path=std::string(base)+"ttk-sky.pack";
 #if !defined(PSX_SDL3)
         SDL_free(base);
@@ -1136,13 +1141,20 @@ void load_pack() {
 }
 bool pack_ok() {std::call_once(pack_once,load_pack);return pack.ok;}
 
-uint32_t copy=0;         // guest copy of the meshes (allocated live, never in a worker)
-uint32_t mesh_at[mesh_count]={};
-uint32_t modern_table=0,modern_at[modern_count]={};   // D61B: the modern set, after Duke Hill's
-uint32_t lent_table=0,lent_ring=0;   // D17CE1: ids 0x612..0x61b (the ring, then the modern set)
-bool injected=false;
-uint32_t saved[6];
-uint64_t injections=0;
+PSX_RL uint32_t copy=0;         // guest copy of the meshes (allocated live, never in a worker)
+PSX_RL_COPY(copy)
+PSX_RL uint32_t mesh_at[mesh_count]={};
+PSX_RL_COPY(mesh_at)
+PSX_RL uint32_t modern_table=0,modern_at[modern_count]={};   // D61B: the modern set, after Duke Hill's
+PSX_RL_COPY(modern_table) PSX_RL_COPY(modern_at)
+PSX_RL uint32_t lent_table=0,lent_ring=0;   // D17CE1: ids 0x612..0x61b (the ring, then the modern set)
+PSX_RL_COPY(lent_table) PSX_RL_COPY(lent_ring)
+PSX_RL bool injected=false;
+PSX_RL_COPY(injected)
+PSX_RL uint32_t saved[6];
+PSX_RL_COPY(saved)
+PSX_RL uint64_t injections=0;
+PSX_RL_COPY(injections)
 
 bool enabled() {
     static const bool on=[]{const char* t=std::getenv("DNTTK_SKY_BORROW");return !(t && !std::strcmp(t,"0"));}();
@@ -1192,7 +1204,8 @@ void end_after_first_group(uint32_t at,const std::vector<uint8_t>& m) {
     const uint32_t next=list+4+size*(header>>16);
     if(next+4<=m.size() && (rd32(m,next)&0xffff)!=0xff) psx_mod_write_word(at+next,0xffu);
 }
-bool sky_open=false;   // this injection restores a level's own sky (no deck)
+PSX_RL bool sky_open=false;   // this injection restores a level's own sky (no deck)
+PSX_RL_COPY(sky_open)
 void write_set(uint32_t table,const uint32_t* at_list,const uint32_t* ids,const std::vector<uint8_t>* meshes,uint32_t count) {
     for(uint32_t i=0;i<count;++i) {
         const auto& m=meshes[i];const uint32_t at=at_list[i];
@@ -1241,9 +1254,12 @@ bool own_bands_unresolved() {
     }
     return false;
 }
-int active_set=0;
-bool ring_only=false;   // D17CE2: the level's own sky, with the city ring added
-Horizon active_horizon=Horizon::off;   // D17CE1: a lent sky's horizon this composition
+PSX_RL int active_set=0;
+PSX_RL_COPY(active_set)
+PSX_RL bool ring_only=false;   // D17CE2: the level's own sky, with the city ring added
+PSX_RL_COPY(ring_only)
+PSX_RL_OBJ Horizon active_horizon=Horizon::off;   // D17CE1: a lent sky's horizon this composition
+PSX_RL_COPY(active_horizon)
 // D17CD: in a level with a painted sky the routine runs only where the
 // composition sees the opening, in the render workers (Polymorph's host
 // walk), whose RAM is thrown away: the live sky phase counter 0x800c0c64
@@ -1252,7 +1268,8 @@ Horizon active_horizon=Horizon::off;   // D17CE1: a lent sky's horizon this comp
 // first lines do (0x80038908-0x80038934: unless the halves 0x800be568 or
 // 0x800d2540 are set, add the game delta 0x800d21fc). Nothing but that
 // routine reads it (note 92).
-bool live_ran=false;
+PSX_RL bool live_ran=false;
+PSX_RL_COPY(live_ran)
 void advance_sky_phase() {
     if(psx_mod_read_half(0x800be568u) || psx_mod_read_half(0x800d2540u)) return;
     psx_mod_write_word(0x800c0c64u,psx_mod_read_word(0x800c0c64u)+psx_mod_read_word(0x800d21fcu));
@@ -1265,10 +1282,13 @@ void restore() {
 }
 
 #include "grille_bands.inc"   // D17BW
-bool ring_hidden=false;uint32_t ring_saved=0;   // D17CE2: the full map's ring word
+PSX_RL bool ring_hidden=false; PSX_RL_COPY(ring_hidden)
+PSX_RL uint32_t ring_saved=0;   // D17CE2: the full map's ring word
+PSX_RL_COPY(ring_saved)
 void inject(CPUState* cpu);
 
 void hook(CPUState* cpu,uint32_t address) {
+    forecourt_court();disc_palettes_load();   // before anything of the first composition is drawn
     if(address==0x80026164u) {
         restore();
         // D17BP: the roof caps' block, on the first live frame (no worker forked yet).
@@ -1281,7 +1301,7 @@ void hook(CPUState* cpu,uint32_t address) {
         for(const auto& s:painted_skies) painted|=s.level==level;
         int restore=-1;
         for(const auto& r:restored_skies) if(r.level==level) restore=r.set;
-        static SkyRenderIdentity identity;
+        static PSX_RL_OBJ SkyRenderIdentity identity;
         const bool common=enabled() && input_modernized() && psx_mod_read_word(players)==1 && pack_ok();
         if(restore>=0 && !(common && (restore==0 || pack.modern_ok) && own_bands_unresolved())) restore=-1;
         active_horizon=Horizon::off;
@@ -1410,8 +1430,10 @@ extern "C" const uint16_t* ttk_foreign_vram(void) {
         keycard_paint_bank(bank.data());   // D08A46: red and yellow key card palettes at x 256-287, y 480
         jewel_paint_bank(bank.data());   // D08A45: blue, green and red jewel palettes at x 256-447, y 481
         costume_paint_bank(bank.data());   // D18E: the era Dukes' texels at x 0-191, y 256-511, palettes at x 256-447, y 160-255
-        teleport_pad_paint_bank(bank.data());   // D36P: the teleporter disc and frame palettes at x 256-463, y 482
-        for(int i=0;i<16;++i) bank[size_t(ridge_clut_y)*1024+ridge_clut_x+i]=ridge_edge_word(ridge_source[i]);   // D17CF: FAMILY JEWELS' ridge ramp at x 256, y 483
+        if(disc_palettes_load()) {
+            teleport_pad_paint_bank(bank.data());   // D36P: the teleporter disc and frame palettes at x 256-463, y 482
+            for(int i=0;i<16;++i) bank[size_t(ridge_clut_y)*1024+ridge_clut_x+i]=ridge_edge_word(disc_palettes.ridge[i]);   // D17CF: FAMILY JEWELS' ridge ramp at x 256, y 483
+        }
         wall_art_paint_bank(bank.data());   // D17CK: repaired wall tiles at x 256-447, y 256-479 (after every other user)
         bool any=sky;for(size_t i=0;!any && i<bank.size();++i) any=bank[i]!=0;
         if(!any) bank.clear();

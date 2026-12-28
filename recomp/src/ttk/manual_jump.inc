@@ -31,9 +31,12 @@ static constexpr double air_nominal_dt=11.0;
 static constexpr double air_cap_floor=2048.0;
 // Preparation 96 runs this many times faster (14..18 fields -> 5..6).
 static constexpr int quick_takeoff_scale=3;
-static double air_cap;
-static unsigned air_steers, coyote_jumps, quick_takeoffs;
-static bool quick_takeoff_boost;
+static PSX_RL double air_cap;
+PSX_RL_COPY(air_cap)
+static PSX_RL unsigned air_steers, coyote_jumps, quick_takeoffs;
+PSX_RL_COPY(air_steers) PSX_RL_COPY(coyote_jumps) PSX_RL_COPY(quick_takeoffs)
+static PSX_RL bool quick_takeoff_boost;
+PSX_RL_COPY(quick_takeoff_boost)
 static double air_control_scale() {
     const char* text=std::getenv("DNTTK_AIR_CONTROL");
     char* end=nullptr;const double value=text?std::strtod(text,&end):1.0;
@@ -49,7 +52,8 @@ static void manual_air_seed() {
 // From the owned ballistic update (0x8003ebf4 from 0x80055934), before the
 // original gravity, swept collision and integration of this update.
 static void manual_air_steer(const InputFrame& f,double cap);
-static bool walk_hold;   // terrain.inc (D08Z13): no steering into the face
+static PSX_RL bool walk_hold;   // terrain.inc (D08Z13): no steering into the face
+PSX_RL_COPY(walk_hold)
 static void manual_air_control(const InputFrame& f) {
     if(walk_hold || !manual_jump() || !flight_valid || flight_epoch!=f.epoch || f.held[original_aim] || air_cap<=0)return;
     manual_air_steer(f,air_cap);

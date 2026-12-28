@@ -36,7 +36,8 @@ constexpr uint32_t bolt_draw_ret=0x80031900u, bolt_type=27u;
 // Live decision (Modernized, console "boltbarrel" override, else the
 // environment); a redraw worker takes it from its job (flag 64).
 std::atomic<int> bolt_barrel_override{-1};
-bool bolt_barrel_job=false;
+PSX_RL bool bolt_barrel_job=false;
+PSX_RL_COPY(bolt_barrel_job)
 bool bolt_barrel_enabled() {
     if(!input_modernized()) return false;
     const int o=bolt_barrel_override.load(std::memory_order_relaxed);
@@ -44,7 +45,8 @@ bool bolt_barrel_enabled() {
     const char* v=ttk_live_env("DNTTK_BOLT_BARREL");
     return !(v && v[0]=='0' && !v[1]);
 }
-uint64_t bolt_moves=0;
+PSX_RL uint64_t bolt_moves=0;
+PSX_RL_COPY(bolt_moves)
 void bolt_at_barrel(CPUState* cpu) {
     if(cpu->gpr[31]!=bolt_draw_ret || cpu->gpr[4]!=camera_base) return;
     const uint32_t a=cpu->gpr[19];   // 0x8003177c keeps the round in s3

@@ -10,4 +10,6 @@ inline bool costume_owns(uint32_t address) {return costume_copy && address>=cost
 void costume_paint_bank(uint16_t* bank);
 // The era group whose costume Duke wears now (1, 6 or 10), or 0.
 uint32_t costume_worn();
+// D22K1: at a savestate load, before the guest runs on.
+void costume_after_load();
 }

@@ -17,7 +17,8 @@
 // to catch; with nothing in reach Duke flies, lands or bounces exactly as
 // before. Jumps without E, Vanilla and precision aim are unchanged.
 static constexpr uint32_t reach_armed=0x800000u;
-static unsigned ledge_reach_arms;
+static PSX_RL unsigned ledge_reach_arms;
+PSX_RL_COPY(ledge_reach_arms)
 // Called from the owned-jump ballistic hook (0x8003ebf4 from 0x80055934), whose
 // guards already require Duke, mode 9, an original jump animation and identity.
 static void ledge_reach_arm(const InputFrame& f) {
@@ -41,13 +42,16 @@ static void ledge_reach_arm(const InputFrame& f) {
 // bounce off a climbable object whose top is within that range above Duke's
 // feet, start the matching original mantle from where he is in the air.
 static constexpr uint32_t object_mantle=0xc0u;
-static int32_t stand_offset=507;   // floor (+0x1c8) minus root Y while standing
-static unsigned air_mantles, bounce_updates, armed_air_mantles, armed_stow_cuts;
+static PSX_RL int32_t stand_offset=507;   // floor (+0x1c8) minus root Y while standing
+PSX_RL_COPY(stand_offset)
+static PSX_RL unsigned air_mantles, bounce_updates, armed_air_mantles, armed_stow_cuts;
+PSX_RL_COPY(air_mantles) PSX_RL_COPY(bounce_updates) PSX_RL_COPY(armed_air_mantles) PSX_RL_COPY(armed_stow_cuts)
 // An armed sidearm climb (a walked or jump mantle, a jump grab) in progress,
 // until it reaches the ledge hang (then trav_hang: the one-handed pull-up)
 // or the ground. D08J8's trav_drawn does not last through every one: a jump
 // mantle starts in mode 0, where trav_weapon_ready refuses 139.
-static bool sidearm_climb_live;
+static PSX_RL bool sidearm_climb_live;
+PSX_RL_COPY(sidearm_climb_live)
 // D08Z8: the climb sidearm (climb_fire.inc) drawn, which may mantle armed.
 static bool sidearm_drawn() {
     return psx_mod_read_byte(player+0x3b8)==2 && base_weapon(psx_mod_read_byte(player+0x3b9))==climb_sidearm;
@@ -141,11 +145,16 @@ static unsigned mantle_animation(int32_t rel) {
 // weapon pose is the upper animation itself (after a plain mantle the upper
 // would follow the legs with the weapon lowered and unable to fire), so the
 // upper block (+0x74, 0x14 bytes) is kept and put back when the mantle ends.
-static unsigned mantle_upper_handoffs,mantle_upper_restores;
-static uint32_t mantle_upper_block[0x14/4];
-static bool mantle_upper_pending;
-static uint8_t mantle_upper_equip;
-static uint64_t mantle_upper_loads;
+static PSX_RL unsigned mantle_upper_handoffs,mantle_upper_restores;
+PSX_RL_COPY(mantle_upper_handoffs) PSX_RL_COPY(mantle_upper_restores)
+static PSX_RL uint32_t mantle_upper_block[0x14/4];
+PSX_RL_COPY(mantle_upper_block)
+static PSX_RL bool mantle_upper_pending;
+PSX_RL_COPY(mantle_upper_pending)
+static PSX_RL uint8_t mantle_upper_equip;
+PSX_RL_COPY(mantle_upper_equip)
+static PSX_RL uint64_t mantle_upper_loads;
+PSX_RL_COPY(mantle_upper_loads)
 // The upper track takes the mantle (D08Z2), its weapon block kept for the end
 // (jump mantles here, the D08Z8 sidearm mantle).
 static void mantle_upper_handoff(unsigned climb) {
@@ -347,8 +356,10 @@ static void ledge_pullup_retry(CPUState* cpu) {
 // D08J4: every other mode-7 hang is a climbable ceiling with its own controls
 // (ceiling_hang.inc); the earlier stall and S releases dropped Duke there in
 // mid-travel, so they are gone.
-static unsigned hang_releases;
-static bool hang_release;
+static PSX_RL unsigned hang_releases;
+PSX_RL_COPY(hang_releases)
+static PSX_RL bool hang_release;
+PSX_RL_COPY(hang_release)
 static void object_hang_update() {
     const unsigned animation=psx_mod_read_half(player+0x60);
     const bool was=hang_release;
@@ -363,7 +374,8 @@ bool object_hang_release_ready() {return hang_release;}
 // a bounce 107), retry that same original acquisition with Duke raised 160,
 // 320 and 480 (about an arm's length); the original decides the catch, its type and hang. A miss restores
 // everything. Vanilla and jumps without E never see it.
-static unsigned lift_catches,turn_catches,ladder_lift_placements;
+static PSX_RL unsigned lift_catches,turn_catches,ladder_lift_placements;
+PSX_RL_COPY(lift_catches) PSX_RL_COPY(turn_catches) PSX_RL_COPY(ladder_lift_placements)
 static int32_t last_lift;
 // D08Y gap jumps (documentation/77-d08y-gap-jump-research.md): a jump that
 // meets a level-geometry ledge with the feet a little below its top (the far
@@ -375,15 +387,20 @@ static int32_t last_lift;
 // a ledge with headroom in front of him and leaves its top in +0x1c8, and is
 // turned into the original height mantle (134..137, 139) from where he is,
 // exactly as the jump mantle does for crates.
-static unsigned drop_mantles;
-static int32_t last_drop_rel;
+static PSX_RL unsigned drop_mantles;
+PSX_RL_COPY(drop_mantles)
+static PSX_RL int32_t last_drop_rel;
+PSX_RL_COPY(last_drop_rel)
 // A jump mantle starts where the catch placed Duke (at the face, up to ~400
 // units ahead of where he flies). Jumping him there in one update read as a
 // pop, so the mantle starts where he is and glides him to that point over its
 // first updates (the original mantle's own root motion still runs).
-static bool mantle_gliding;
-static int32_t glide_x,glide_z;
-static unsigned glide_updates,glides;
+static PSX_RL bool mantle_gliding;
+PSX_RL_COPY(mantle_gliding)
+static PSX_RL int32_t glide_x,glide_z;
+PSX_RL_COPY(glide_x) PSX_RL_COPY(glide_z)
+static PSX_RL unsigned glide_updates,glides;
+PSX_RL_COPY(glide_updates) PSX_RL_COPY(glides)
 static void mantle_glide_start(uint32_t x,uint32_t z) {
     glide_x=(int32_t)x;glide_z=(int32_t)z;glide_updates=0;mantle_gliding=true;++glides;
 }
@@ -412,8 +429,10 @@ static constexpr ReachTry core_pushed[]={{0,0},{240,0},{-160,0},{360,0},{-320,0}
 static constexpr ReachTry reach_extra[]={{-160,290},{-160,-290},{-320,290},{-320,-290},{-480,290},{-480,-290},
     {-160,580},{-160,-580},{-320,580},{-320,-580},{-480,580},{-480,-580}};
 static constexpr unsigned reach_core_budget=4,reach_extra_budget=1;
-static unsigned reach_core_cursor,reach_extra_cursor;
-static bool reach_session;
+static PSX_RL unsigned reach_core_cursor,reach_extra_cursor;
+PSX_RL_COPY(reach_core_cursor) PSX_RL_COPY(reach_extra_cursor)
+static PSX_RL bool reach_session;
+PSX_RL_COPY(reach_session)
 static bool grab_reach_long();   // D08AH5 (air_grab.inc)
 static void ledge_reach_retry(CPUState* cpu) {
     const unsigned animation=psx_mod_read_half(player+0x60);
@@ -518,9 +537,12 @@ static void ledge_reach_retry(CPUState* cpu) {
 // update the ledge first comes in reach. Taller ledges are left to the E jump
 // mantle (ledge_reach_retry) or the original bounce. An E jump whose lowered
 // catch found a lip under 0x60 (left to the landing) is covered here too.
-static unsigned step_ups,flight_updates;
-static int32_t last_step_rel;
-static unsigned last_flight_anim;
+static PSX_RL unsigned step_ups,flight_updates;
+PSX_RL_COPY(step_ups) PSX_RL_COPY(flight_updates)
+static PSX_RL int32_t last_step_rel;
+PSX_RL_COPY(last_step_rel)
+static PSX_RL unsigned last_flight_anim;
+PSX_RL_COPY(last_flight_anim)
 static void ledge_step_up(CPUState* cpu) {
     const unsigned animation=psx_mod_read_half(player+0x60);
     const unsigned mode=psx_mod_read_byte(player+0x22c);
@@ -585,8 +607,10 @@ static void ledge_step_up(CPUState* cpu) {
 // top (+0x1c8 in the hang). So when an E jump has just caught a ledge (mode 6
 // entered from flight), ease the root to that height over a few updates.
 static constexpr int32_t k_hang_drop=456;
-static bool hang_settling;
-static unsigned hang_settles;
+static PSX_RL bool hang_settling;
+PSX_RL_COPY(hang_settling)
+static PSX_RL unsigned hang_settles;
+PSX_RL_COPY(hang_settles)
 static void ledge_hang_settle() {
     const unsigned animation=psx_mod_read_half(player+0x60);
     const unsigned mode=psx_mod_read_byte(player+0x22c);

@@ -1,0 +1,47 @@
+# D24L: the Flatpak. build_packages.py copies this file beside the prepared
+# folders "program" (the release folder, without its game folder) and "share"
+# (icon, desktop file, metainfo) and builds it without a network.
+id: io.github.musicmonstermod.DukeTTKRecomp
+branch: stable
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: duke-ttk
+separate-locales: false
+build-options:
+  # The files are finished: the packed compiler must stay as it is.
+  strip: false
+  no-debuginfo: true
+finish-args:
+  # Window: Wayland, or X11 where there is no Wayland.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  # Graphics card and game controllers. Flatpak before 1.15.6 (Mint 22, Ubuntu
+  # 24.04, Debian 12) can give controllers only with "all". Flatpak 1.17 and
+  # later reads the last word as "all only if false" and gives "dri" and "input"
+  # alone (measured with 1.18.6, where the documented !has-input-device did not
+  # narrow anything); older ones ignore it.
+  - --metadata=Context=devices=dri;input;all;if:all:false;
+  # The window's application id, for the taskbar icon.
+  - --env=SDL_APP_ID=io.github.musicmonstermod.DukeTTKRecomp
+  # No network, no home folder, no other files: the disc comes through the file
+  # dialog or lies in ~/.var/app/io.github.musicmonstermod.DukeTTKRecomp/data/duke-ttk-recomp/game
+modules:
+  - name: duke-ttk-recomp
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib /app/bin /app/share/licenses/io.github.musicmonstermod.DukeTTKRecomp
+      - cp -a program /app/lib/duke-ttk-recomp
+      - ln -s ../lib/duke-ttk-recomp/duke-ttk /app/bin/duke-ttk
+      - cp -a share/. /app/share/
+      - install -Dm644 program/CREDITS.txt program/THIRD-PARTY.txt -t /app/share/licenses/io.github.musicmonstermod.DukeTTKRecomp/
+      - cp -a program/licenses/. /app/share/licenses/io.github.musicmonstermod.DukeTTKRecomp/
+    sources:
+      - type: dir
+        path: program
+        dest: program
+      - type: dir
+        path: share
+        dest: share

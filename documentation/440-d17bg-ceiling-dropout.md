@@ -63,6 +63,12 @@ User choice: no renderer workaround; tell the player instead.
   `ttk-live-env-test` pass. Patch exported and applied to a clean
   checkout of the pinned framework (`08ec704a`).
 
+D24L (2026-12-27) replaced the main menu's notice. Without a driver the title can take minutes to reach the main menu, and
+the notice only came there, for 8 s. `driver_notice.cpp` now puts it up from the first picture until a key, mouse button or
+pad button is pressed, once per launch. A press made before the notice was in a picture does not close it, and the press
+still does what it does in the game. It is not shown when OpenGL failed to start and the game draws by itself: that is
+not slow. The Vanilla rule is the same as before.
+
 ## Possible follow-ups (not done)
 
 - Make the offscreen harness match the player: run the test window on a

@@ -8,8 +8,10 @@
 // lamp bound to its place. They are made once per level start or savestate
 // load, only when no lantern already hangs there (a savestate made later holds
 // them). Modernized only; DNTTK_EXIT_TUNNEL=0 makes none.
-static uint32_t exit_lantern_level=~0u,exit_lantern_loads=~0u;
-static unsigned exit_lantern_tries;
+static PSX_RL uint32_t exit_lantern_level=~0u,exit_lantern_loads=~0u;
+PSX_RL_COPY(exit_lantern_level) PSX_RL_COPY(exit_lantern_loads)
+static PSX_RL unsigned exit_lantern_tries;
+PSX_RL_COPY(exit_lantern_tries)
 static bool exit_lantern_present(uint32_t room_record,int32_t x,int32_t y,int32_t z) {
     uint32_t node=psx_mod_read_word(room_record+0x48);
     for(unsigned guard=0;guard<2048 && node>=0x80010000u && node<0x801ffff4u && !(node&3);++guard) {

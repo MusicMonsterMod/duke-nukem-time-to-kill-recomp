@@ -36,9 +36,8 @@ import math
 import sys
 from pathlib import Path
 
-import numpy as np
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from np_lite import np  # numpy, or a small stand-in without it
 import ttk_anim as t
 import ttk_crouch_walk as cw
 
@@ -124,7 +123,7 @@ def control(table, ms):
     """The control values at ms: monotone cubic (Fritsch-Carlson), no overshoot."""
     ts = [k[0] for k in table]
     v = np.array([[k[1], k[2], *k[3], *k[4], k[5], k[6], k[7]] for k in table], float)
-    h = np.diff(ts).astype(float)[:, None]
+    h = np.array([[b - a] for a, b in zip(ts, ts[1:])], float)
     d = np.diff(v, axis=0) / h
     m = np.zeros_like(v)
     for i in range(1, len(ts) - 1):

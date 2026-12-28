@@ -1,3 +1,4 @@
+#include "psx_replay_local.h"
 #include <atomic>
 #include "ttk_register.h"
 #include <chrono>
@@ -22,23 +23,33 @@
 #endif
 #include <algorithm>
 #include "vista_camera.h"   // D20L: no crosshair over the vista
-extern "C" {extern int g_precise_mode,g_ls_mode,g_psx_call_bail;}
+extern "C" {extern PSX_RL int g_precise_mode,g_ls_mode,g_psx_call_bail;}
 namespace ttk {
 constexpr uint32_t player=0x800d7198, camera=0x800d6eb0;
 struct Guard {uint32_t address,size;const char* digest;};
 #include "aim_guards.inc"
-static unsigned shots, rejected, queries, lease_misses;
-static char last_lease_miss[96]="none";
-static int last_kind, last_weapon;
-static double last_origin[3],last_target[3],last_direction[3];
-static bool busy;
-static unsigned hidden_markers, assisted_shots;
-static bool last_assisted;
-static unsigned close_retractions;
+static PSX_RL unsigned shots, rejected, queries, lease_misses;
+PSX_RL_COPY(shots) PSX_RL_COPY(rejected) PSX_RL_COPY(queries) PSX_RL_COPY(lease_misses)
+static PSX_RL char last_lease_miss[96]="none";
+PSX_RL_COPY(last_lease_miss)
+static PSX_RL int last_kind, last_weapon;
+PSX_RL_COPY(last_kind) PSX_RL_COPY(last_weapon)
+static PSX_RL double last_origin[3],last_target[3],last_direction[3];
+PSX_RL_COPY(last_origin) PSX_RL_COPY(last_target) PSX_RL_COPY(last_direction)
+static PSX_RL bool busy;   // not copied to redraw threads: see aim_fork_child
+static PSX_RL unsigned hidden_markers, assisted_shots;
+PSX_RL_COPY(hidden_markers) PSX_RL_COPY(assisted_shots)
+static PSX_RL bool last_assisted;
+PSX_RL_COPY(last_assisted)
+static PSX_RL unsigned close_retractions;
+PSX_RL_COPY(close_retractions)
 // D10G1: shots bent toward the view because the crosshair point was close.
-static unsigned point_blank_shots;
-static double last_bend;
-static uint32_t aim_vector, aim_origin, beam_origins;
+static PSX_RL unsigned point_blank_shots;
+PSX_RL_COPY(point_blank_shots)
+static PSX_RL double last_bend;
+PSX_RL_COPY(last_bend)
+static PSX_RL uint32_t aim_vector, aim_origin, beam_origins;
+PSX_RL_COPY(aim_vector) PSX_RL_COPY(aim_origin) PSX_RL_COPY(beam_origins)
 // One record per projectile pool slot (100 x 0x60 at 0x800da978): the beam's
 // fixed origin (+0, read by the updater through projectile +0x18), a tag
 // (+12) and, for D49, the view the shot was aimed from: eye (+16) and
@@ -51,10 +62,14 @@ void aim_render_prepare() {
     if(!aim_origin) aim_origin=psx_mod_alloc_guest_memory(16,16);
     if(!beam_origins) beam_origins=psx_mod_alloc_guest_memory(beam_slots*beam_record,16);
 }
-static uint32_t beam_shot_sp;
-static uint64_t beam_epoch;
-static bool beam_pending;
-static unsigned view_beams;
+static PSX_RL uint32_t beam_shot_sp;
+PSX_RL_COPY(beam_shot_sp)
+static PSX_RL uint64_t beam_epoch;
+PSX_RL_COPY(beam_epoch)
+static PSX_RL bool beam_pending;
+PSX_RL_COPY(beam_pending)
+static PSX_RL unsigned view_beams;
+PSX_RL_COPY(view_beams)
 static bool view_mode() {
     if(!input_modern_controls())return false;
     const char* mode=ttk_live_env("DNTTK_WEAPON_AIM");
@@ -66,9 +81,10 @@ static bool supported(unsigned weapon) {return view_weapon_supported(weapon);}
 // and beam completion without widening any locomotion writes (D07F: jumps
 // and falls). D08J6A: of the attached states, only an armed settled climb.
 static bool shot_ready() {return movement_ready() || airborne_shot_ready() || jetpack_input_ready() || swim_weapon_ready() || climb_shot_ready();}
-extern "C" uint8_t* g_psx_ram;
-extern "C" uint32_t g_dirty_ram_code_gen;
-static uint64_t aim_identity_calls, aim_identity_checks;
+extern "C" PSX_RL uint8_t *g_psx_ram;
+extern "C" PSX_RL uint32_t g_dirty_ram_code_gen;
+static PSX_RL uint64_t aim_identity_calls, aim_identity_checks;
+PSX_RL_COPY(aim_identity_calls) PSX_RL_COPY(aim_identity_checks)
 static bool identity() {
     static thread_local std::array<std::vector<uint32_t>,sizeof aim_guards/sizeof aim_guards[0]> expected;
     static thread_local IdentityMemo memo;
@@ -251,9 +267,12 @@ static bool shot_view_enabled() {
     if(o>=0)return o!=0;
     const char* v=std::getenv("DNTTK_SHOT_VIEW");return !v || std::strcmp(v,"0");
 }
-static unsigned screen_view_shots,screen_view_refused;
-static bool last_screen_view;
-static double last_view_shift,last_view_turn,last_view_age;
+static PSX_RL unsigned screen_view_shots,screen_view_refused;
+PSX_RL_COPY(screen_view_shots) PSX_RL_COPY(screen_view_refused)
+static PSX_RL bool last_screen_view;
+PSX_RL_COPY(last_screen_view)
+static PSX_RL double last_view_shift,last_view_turn,last_view_age;
+PSX_RL_COPY(last_view_shift) PSX_RL_COPY(last_view_turn) PSX_RL_COPY(last_view_age)
 static void screen_view(double* eye,double* forward) {
     last_screen_view=false;last_view_shift=last_view_turn=0;last_view_age=-1;
     double e[3],f[3],age=0;
@@ -298,10 +317,15 @@ static void screen_view(double* eye,double* forward) {
 static constexpr int duke_aim_cone_default=48;
 static constexpr double duke_aim_min=256,duke_aim_range=16384,duke_aim_screen=100.0/160.0;
 static std::atomic<int> duke_aim_cone{duke_aim_cone_default};
-static unsigned duke_aim_shots,duke_aim_searches,duke_aim_misses,duke_aim_copy_wakes,crosshair_enemy_shots;
-static uint32_t last_duke_aim_actor,last_duke_aim_row;
-static double last_duke_aim_angle;
-static int last_duke_aim_candidates;
+static PSX_RL unsigned duke_aim_shots,duke_aim_searches,duke_aim_misses,duke_aim_copy_wakes,crosshair_enemy_shots;
+PSX_RL_COPY(duke_aim_shots) PSX_RL_COPY(duke_aim_searches) PSX_RL_COPY(duke_aim_misses)
+PSX_RL_COPY(duke_aim_copy_wakes) PSX_RL_COPY(crosshair_enemy_shots)
+static PSX_RL uint32_t last_duke_aim_actor,last_duke_aim_row;
+PSX_RL_COPY(last_duke_aim_actor) PSX_RL_COPY(last_duke_aim_row)
+static PSX_RL double last_duke_aim_angle;
+PSX_RL_COPY(last_duke_aim_angle)
+static PSX_RL int last_duke_aim_candidates;
+PSX_RL_COPY(last_duke_aim_candidates)
 // 0 none, 1 HITSCAN, 2 EDUKE32 (all).
 static int duke_aim_mode() {
     const char* v=ttk_live_env("DNTTK_AIM_ASSIST");
@@ -336,9 +360,12 @@ struct SeenRewind {
     uint32_t actor[seen_max];double shift[seen_max][3];
     uint32_t addr[seen_words],old[seen_words];
 };
-static unsigned seen_shots,seen_rewinds;
-static double last_seen_shift;
-static int last_seen_actors;
+static PSX_RL unsigned seen_shots,seen_rewinds;
+PSX_RL_COPY(seen_shots) PSX_RL_COPY(seen_rewinds)
+static PSX_RL double last_seen_shift;
+PSX_RL_COPY(last_seen_shift)
+static PSX_RL int last_seen_actors;
+PSX_RL_COPY(last_seen_actors)
 static bool ram_word(uint32_t a,uint32_t n) {return !(a&3) && guest_data_ok(a,n);}   // D17BF6: or the enemy pool
 static void seen_rewind(SeenRewind& r) {
     r.n=r.nwords=0;
@@ -473,7 +500,7 @@ static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const
 // Silent while every requested dot is hidden.
 namespace {
 enum MarkerLeak {leak_state,leak_stack,leak_return,leak_primitive,leak_code,leak_other_path,leak_kinds};
-unsigned marker_leaks[leak_kinds],marker_leak_total;uint32_t marker_leak_ra;
+PSX_RL unsigned marker_leaks[leak_kinds],marker_leak_total;PSX_RL uint32_t marker_leak_ra;   // each thread reports its own
 void marker_leak(MarkerLeak kind,uint32_t ra) {
     ++marker_leaks[kind];marker_leak_ra=ra;
     if(marker_leak_total++%1800)return;
@@ -512,7 +539,8 @@ static void marker_hook(CPUState* cpu,uint32_t address) {
 static bool diagnostics() {const char* v=std::getenv("DNTTK_AIM_TRACE");return v && !std::strcmp(v,"1");}
 // D10H2 diagnostics: the actor the last shot met under the crosshair (or the
 // nearest moving drawn actor), logged with each flight step of the round.
-static uint32_t diag_actor;
+static PSX_RL uint32_t diag_actor;
+PSX_RL_COPY(diag_actor)
 static void observe(CPUState* cpu,uint32_t address) {
     if(!diagnostics() || busy || !input_snapshot(Context::Gameplay).active)return;
     uint32_t a=cpu->gpr[4];
@@ -559,7 +587,8 @@ static bool beam_reach(uint32_t actor) {
     for(int i=0;i<3;++i)d+=(a[i]-b[i])*(a[i]-b[i]);
     return d<(double)(int32_t)psx_mod_read_word(0x800c3b58);
 }
-static uint32_t beam_target, beam_displaced;
+static PSX_RL uint32_t beam_target, beam_displaced;
+PSX_RL_COPY(beam_target) PSX_RL_COPY(beam_displaced)
 // D17BF4: the nearest sleeping copy whose body the beam's line (eye to the
 // crosshair point) passes, inside the beam's range and in clear view; woken.
 static uint32_t beam_copy(CPUState* cpu,const double* eye,const double* to,uint32_t fallback) {
@@ -591,8 +620,10 @@ static uint32_t beam_copy(CPUState* cpu,const double* eye,const double* to,uint3
     const uint32_t actor=far_copy_wake(cpu,rows[best]);
     return actor?actor:fallback;
 }
-static double beam_eye[3], beam_forward[3];
-static unsigned beam_locks, beam_extra_locks;
+static PSX_RL double beam_eye[3], beam_forward[3];
+PSX_RL_COPY(beam_eye) PSX_RL_COPY(beam_forward)
+static PSX_RL unsigned beam_locks, beam_extra_locks;
+PSX_RL_COPY(beam_locks) PSX_RL_COPY(beam_extra_locks)
 // The upgrade's extra beams keep the original's other locks within its own
 // 45-degree cone, measured round the view instead of Duke's aim vector.
 static bool beam_extra_ok(uint32_t actor) {
@@ -671,7 +702,8 @@ bool beam_anim_console_command(const char* line,void (*say)(const char*),bool& c
 // targetable actor under the crosshair (D22D) instead of the original
 // acquisition, or none (a miss). Each projectile owns a safe physical origin
 // for its short visual lifetime.
-static bool beam_extra_pending;
+static PSX_RL bool beam_extra_pending;
+PSX_RL_COPY(beam_extra_pending)
 static void beam_finish(CPUState* cpu) {
     const auto& f=input_snapshot(Context::Gameplay);
     const uint32_t object=cpu->gpr[16],index=cpu->gpr[17];
@@ -729,9 +761,12 @@ static bool round_follow_enabled() {
     const char* v=std::getenv("DNTTK_ROUND_FOLLOW");return !v || std::strcmp(v,"0");
 }
 struct RoundFollow {bool armed=false;uint32_t actor=0;int32_t origin[3]={0,0,0};double pos[3]={0,0,0},target[3]={0,0,0};};
-static RoundFollow follow;
-static unsigned follow_arms,follow_shifts;
-static double last_follow_shift;
+static PSX_RL_OBJ RoundFollow follow;
+PSX_RL_COPY(follow)
+static PSX_RL unsigned follow_arms,follow_shifts;
+PSX_RL_COPY(follow_arms) PSX_RL_COPY(follow_shifts)
+static PSX_RL double last_follow_shift;
+PSX_RL_COPY(last_follow_shift)
 static void follow_arm(uint32_t actor,const double* origin,const double* target) {
     follow.armed=false;
     if(!round_follow_enabled() || !ram_word(actor,0x100) || actor==player || (psx_mod_read_word(actor)&2))return;
@@ -792,8 +827,10 @@ bool aim_bolt_launch_enabled() {return bolt_launch_enabled();}
 static bool barrel_launch_record(unsigned weapon) {return weapon==28;}
 // D49K: Duke's eye stands 240-293 units above his position +4 (y grows down).
 static constexpr double duke_body_height=280;
-static unsigned barrel_launches,barrel_refused,barrel_guarded,barrel_steps;
-static double last_barrel_offset,last_barrel_step;
+static PSX_RL unsigned barrel_launches,barrel_refused,barrel_guarded,barrel_steps;
+PSX_RL_COPY(barrel_launches) PSX_RL_COPY(barrel_refused) PSX_RL_COPY(barrel_guarded) PSX_RL_COPY(barrel_steps)
+static PSX_RL double last_barrel_offset,last_barrel_step;
+PSX_RL_COPY(last_barrel_offset) PSX_RL_COPY(last_barrel_step)
 // The drawn barrel tip in the world: the eye and view rows the shot aims from
 // (the shown view, or the game camera when the shot uses it).
 static bool drawn_barrel(const double* eye,bool screen,double* out) {
@@ -1220,7 +1257,8 @@ const char* aim_debug_json() {
     std::snprintf(out,sizeof out,"{\"bolt_launch\":%s,\"barrel_launches\":%u,\"barrel_refused\":%u,\"barrel_guarded\":%u,\"barrel_steps\":%u,\"last_barrel_offset\":%.0f,\"round_test\":%u,\"round_follow\":%s,\"follow_arms\":%u,\"follow_shifts\":%u,\"last_follow_shift\":%.0f,\"auto_aim\":\"%s\",\"duke_aim_cone\":%d,\"duke_aim_shots\":%u,\"duke_aim_searches\":%u,\"duke_aim_misses\":%u,\"duke_aim_copy_wakes\":%u,\"crosshair_enemy_shots\":%u,\"last_duke_aim_row\":\"%08x\",\"last_duke_aim_actor\":\"%08x\",\"last_duke_aim_angle\":%.2f,\"last_duke_aim_candidates\":%d,\"shoot_seen\":%s,\"seen_shots\":%u,\"seen_rewinds\":%u,\"last_seen_actors\":%d,\"last_seen_shift\":%.0f,\"shot_view\":%s,\"screen_view_shots\":%u,\"screen_view_refused\":%u,\"last_screen_view\":%s,\"last_view_shift\":%.0f,\"last_view_turn\":%.2f,\"last_view_age\":%.1f,\"point_blank_shots\":%u,\"point_blank_lift\":%.2f,\"last_bend\":%.1f,\"beam_locks\":%u,\"beam_extra_locks\":%u,\"close_retractions\":%u,\"assisted_shots\":%u,\"hidden_markers\":%u,\"last_assisted\":%s,\"reticle\":%s,\"shots\":%u,\"rejected\":%u,\"queries\":%u,\"lease_misses\":%u,\"last_lease_miss\":\"%s\",\"identity_calls\":%llu,\"identity_checks\":%llu,\"weapon\":%d,\"hit_kind\":%d,\"origin\":[%.0f,%.0f,%.0f],\"target\":[%.0f,%.0f,%.0f],\"direction\":[%.0f,%.0f,%.0f]}",bolt_launch_enabled()?"true":"false",barrel_launches,barrel_refused,barrel_guarded,barrel_steps,last_barrel_offset,round_test(),round_follow_enabled()?"true":"false",follow_arms,follow_shifts,last_follow_shift,ttk_live_env("DNTTK_AIM_ASSIST")?ttk_live_env("DNTTK_AIM_ASSIST"):"off",duke_aim_cone.load(std::memory_order_relaxed),duke_aim_shots,duke_aim_searches,duke_aim_misses,duke_aim_copy_wakes,crosshair_enemy_shots,last_duke_aim_row,last_duke_aim_actor,last_duke_aim_angle,last_duke_aim_candidates,shoot_seen_enabled()?"true":"false",seen_shots,seen_rewinds,last_seen_actors,last_seen_shift,shot_view_enabled()?"true":"false",screen_view_shots,screen_view_refused,last_screen_view?"true":"false",last_view_shift,last_view_turn,last_view_age,point_blank_shots,lift_setting(),last_bend,beam_locks,beam_extra_locks,close_retractions,assisted_shots,hidden_markers,last_assisted?"true":"false",ttk_aim_reticle()?"true":"false",shots,rejected,queries,lease_misses,last_lease_miss,(unsigned long long)aim_identity_calls,(unsigned long long)aim_identity_checks,last_weapon,last_kind,last_origin[0],last_origin[1],last_origin[2],last_target[0],last_target[1],last_target[2],last_direction[0],last_direction[1],last_direction[2]);return out;
 }
 }
-static int crosshair_forced=-1; // -1 follow env; 0/1 override (I key, EDuke-style)
+static PSX_RL int crosshair_forced=-1; // -1 follow env; 0/1 override (I key, EDuke-style)
+PSX_RL_COPY(crosshair_forced)
 // D09B: the selected native marker owns the display even between its poses.
 // Keep the crosshair preference so switching RED DOT off restores it.
 static bool native_marker_selected() {
@@ -1267,7 +1305,8 @@ extern "C" int ttk_aim_crosshair_image(const uint32_t** pixels,int* width,int* h
 // game 0): a redraw worker forked while the game thread was inside the aim
 // code (busy set across its game-routine calls) kept busy set for good, so
 // its marker hook took every dot as "state" and drew it. A forked child never
-// resumes that aim work: it starts with busy clear.
+// resumes that aim work: it starts with busy clear. A redraw thread has its
+// own busy and never gets the game thread's (D24M), for the same reason.
 #if !defined(_WIN32)
 static void aim_fork_child() {ttk::busy=false;}
 #endif

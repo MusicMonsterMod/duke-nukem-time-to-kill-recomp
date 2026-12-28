@@ -515,7 +515,7 @@ static std::string goto_atlas_dir() {
     std::error_code ec;
     if(*TTK_ATLAS_DIR && std::filesystem::is_directory(TTK_ATLAS_DIR,ec)) return TTK_ATLAS_DIR;
     std::string dir="atlas";
-    if(auto base=SDL_GetBasePath()) {
+    if(auto base=ttk_base_path()) {
         dir=std::string(base)+"atlas";
 #if !defined(PSX_SDL3)
         SDL_free(base);

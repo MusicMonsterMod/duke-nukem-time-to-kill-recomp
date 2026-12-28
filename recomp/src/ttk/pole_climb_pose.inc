@@ -18,9 +18,12 @@
 // overrides the pace multiplier.
 static constexpr unsigned pole_climb_clip=73;
 static constexpr double pole_climb_cycle=518.0;   // ttk_pole_climb.py: the ladder strokes 299 + 219
-static double pole_climb_w,pole_climb_phase;
-static struct {bool valid;uint32_t object;int32_t y;} pole_pace_last;
-static unsigned pole_climb_writes,pole_climb_missing,pole_pace_steps;
+static PSX_RL double pole_climb_w,pole_climb_phase;
+PSX_RL_COPY(pole_climb_w) PSX_RL_COPY(pole_climb_phase)
+static PSX_RL_OBJ struct {bool valid;uint32_t object;int32_t y;} pole_pace_last;
+PSX_RL_COPY(pole_pace_last)
+static PSX_RL unsigned pole_climb_writes,pole_climb_missing,pole_pace_steps;
+PSX_RL_COPY(pole_climb_writes) PSX_RL_COPY(pole_climb_missing) PSX_RL_COPY(pole_pace_steps)
 static bool pole_climb_wanted() {
     const char* compare=std::getenv("DNTTK_POLE_CLIMB");
     if(compare && !std::strcmp(compare,"original"))return false;

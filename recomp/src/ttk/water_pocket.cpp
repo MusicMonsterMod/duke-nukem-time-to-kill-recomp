@@ -15,6 +15,7 @@
 // 0x8001fba0 restores anything left over, so no save sees the change. Tiles
 // then take the usual water path (D17AF clip, D17AN depth).
 // DNTTK_WATER_POCKET=0 (developer) keeps the authored data.
+#include "psx_replay_local.h"
 #include "cpu_state.h"
 #include "ttk_register.h"
 #include "mod_plugins.h"
@@ -23,8 +24,8 @@
 #include <cstdlib>
 #include <cstring>
 
-extern "C" uint8_t* g_psx_ram;
-extern "C" uint32_t g_dirty_ram_code_gen;
+extern "C" PSX_RL uint8_t *g_psx_ram;
+extern "C" PSX_RL uint32_t g_dirty_ram_code_gen;
 
 namespace {
 constexpr uint32_t room_table=0x800da454u,room_count=0x800da47cu,level_tag=0x800ca968u;
@@ -38,7 +39,9 @@ const Pocket pockets[]={
     {6,{6144,3584,5120,0,7168,3968,6144}},  // beach corner, opposite
 };
 constexpr unsigned pocket_count=sizeof pockets/sizeof pockets[0];
-uint32_t cleared[pocket_count]={};uint64_t cleared_epoch=0;bool holding=false;
+PSX_RL uint32_t cleared[pocket_count]={}; PSX_RL_COPY(cleared)
+PSX_RL uint64_t cleared_epoch=0;PSX_RL bool holding=false;
+PSX_RL_COPY(cleared_epoch) PSX_RL_COPY(holding)
 bool box_is(uint32_t box,const int16_t (&want)[7]) {
     static const unsigned at[]={0,1,2,4,5,6};   // x0 y0 z0 . x1 y1 z1
     for(unsigned i:at) if((int16_t)psx_mod_read_half(box+8+2*i)!=want[i]) return false;
@@ -51,8 +54,8 @@ bool identity() {
         {0x80030020u,0xe0u,"91b8cc3941786b13cc8963864efbd2fe65631d4ee50a10fb905bba57e784ef9f"},
         {0x800379ecu,0xc0u,"27c6dddd6f6305174f8476aea0507a760387d0cf312661850d11efe49d91484c"},
     };
-    static std::array<std::vector<uint32_t>,3> expected;
-    static ttk::IdentityMemo memo;
+    static PSX_RL_OBJ std::array<std::vector<uint32_t>,3> expected;
+    static PSX_RL_OBJ ttk::IdentityMemo memo;
     const auto frame=ttk::input_host_frame();
     if(!memo.valid(frame,g_dirty_ram_code_gen))
         memo.set(frame,g_dirty_ram_code_gen,ttk::code_identity(guards,expected,psx_mod_read_word,g_psx_ram));

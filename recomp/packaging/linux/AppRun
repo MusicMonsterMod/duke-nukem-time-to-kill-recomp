@@ -1,0 +1,8 @@
+#!/bin/sh
+# The first program of the AppImage. The runtime sets APPIMAGE, the path of the
+# file the player started; the launcher looks for the game folder beside it.
+here=$(dirname -- "$(readlink -f -- "$0")")
+# The window's application id is the desktop file's name, so that the taskbar
+# shows this icon.
+export SDL_APP_ID="${SDL_APP_ID:-io.github.musicmonstermod.DukeTTKRecomp}"
+exec "$here/usr/lib/duke-ttk-recomp/duke-ttk" "$@"

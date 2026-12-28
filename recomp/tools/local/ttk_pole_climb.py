@@ -29,9 +29,8 @@ import math
 import sys
 from pathlib import Path
 
-import numpy as np
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from np_lite import np  # numpy, or a small stand-in without it
 import ttk_anim as t
 import ttk_crouch_walk as cw
 import ttk_wall_climb as wc

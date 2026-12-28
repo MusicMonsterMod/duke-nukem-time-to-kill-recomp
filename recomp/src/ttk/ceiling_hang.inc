@@ -15,8 +15,10 @@
 // every other hang are unchanged.
 static constexpr int ceiling_turn_rate=320;      // game yaw units per player update (4096 = 360 degrees)
 static constexpr int ceiling_advance_window=640; // advance once within ~56 degrees of the wanted heading
-static unsigned ceiling_updates,ceiling_turns,ceiling_advances,ceiling_drops;
-static bool ceiling_advance,ceiling_drop;
+static PSX_RL unsigned ceiling_updates,ceiling_turns,ceiling_advances,ceiling_drops;
+PSX_RL_COPY(ceiling_updates) PSX_RL_COPY(ceiling_turns) PSX_RL_COPY(ceiling_advances) PSX_RL_COPY(ceiling_drops)
+static PSX_RL bool ceiling_advance,ceiling_drop;
+PSX_RL_COPY(ceiling_advance) PSX_RL_COPY(ceiling_drop)
 
 static bool ceiling_hang_state() {
     const unsigned animation=psx_mod_read_half(player+0x60);

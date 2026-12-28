@@ -37,7 +37,9 @@
 // D41T: chain counts the blasts a blast light has taken in (1 for its own).
 struct LightSrc {double p[3];float rgb[3];double radius;int age,life,kind,chain=1;float k=1;double reach=0;};
 enum {light_kind_blast=1,light_kind_muzzle=2,light_kind_test=3,light_kind_spark=4};
-static LightSrc light_srcs[24];static unsigned light_src_count;
+static PSX_RL_OBJ LightSrc light_srcs[24]; PSX_RL_COPY(light_srcs)
+static PSX_RL unsigned light_src_count;
+PSX_RL_COPY(light_src_count)
 // D41H: smooth tells near_clip.cpp to give model corners smoothed normals
 // (console "light smooth on|off", DNTTK_SMOOTH_LIGHT=0 developer default off).
 // D41F: nsh shadowed lights (light_shadows.inc); their lights' flags name the slot.
@@ -52,7 +54,8 @@ template<unsigned N> struct LightViewN {uint32_t n=0;float amb=1;bool smooth=tru
 static constexpr unsigned light_stage_max=64;
 using LightView=LightViewN<PSX_MOD_MAX_LIGHTS>;
 using LightStage=LightViewN<light_stage_max>;
-static LightView light_view;                 // this image's lights (RenderState)
+static PSX_RL_OBJ LightView light_view;                 // this image's lights (RenderState)
+PSX_RL_COPY(light_view)
 static std::atomic<int> light_console{0};    // 1 add test light, 2 clear
 static std::atomic<int> light_smooth{-1};     // D41H session override (-1 default)
 static bool light_smooth_on() {
@@ -62,8 +65,11 @@ static bool light_smooth_on() {
 }
 static float light_console_rgb[3]={1.0f,0.85f,0.6f};static double light_console_radius=4000;
 static bool light_console_at;static double light_console_pos[3];   // D41K: "light at x y z ..."
-static uint64_t light_blasts,light_muzzles,light_uploads,light_enemy_muzzles,light_sparks;
-static uint32_t light_ticks,light_duke_launch_tick=~0u;  // D41B: game tics; Duke's last launch
+static PSX_RL uint64_t light_blasts,light_muzzles,light_uploads,light_enemy_muzzles,light_sparks;
+PSX_RL_COPY(light_blasts) PSX_RL_COPY(light_muzzles) PSX_RL_COPY(light_uploads) PSX_RL_COPY(light_enemy_muzzles)
+PSX_RL_COPY(light_sparks)
+static PSX_RL uint32_t light_ticks,light_duke_launch_tick=~0u;  // D41B: game tics; Duke's last launch
+PSX_RL_COPY(light_ticks) PSX_RL_COPY(light_duke_launch_tick)
 static bool light_duke_flash_pending;
 static uint32_t light_loads;
 static bool lights_enabled() {
@@ -85,7 +91,8 @@ static bool light_budget_on() {
 }
 // D41E (relit.inc): the painted light's scale for this tick: 1 in Enhanced,
 // the camera room's eased value in Relit; DNTTK_LIGHT_AMBIENT fixes it.
-static float light_relit_amb=1.0f;
+static PSX_RL float light_relit_amb=1.0f;
+PSX_RL_COPY(light_relit_amb)
 static void relit_tick();
 static bool light_relit_lamp_gain(float& gain,float& reach);
 static float light_ambient() {
@@ -118,7 +125,8 @@ static LightSrc* light_add(const double p[3],float r,float g,float b,double radi
 // D41T: rebuild the light view once a tick (lights_tick), and at the image's
 // capture when an event since then changed the sources (render_state_save),
 // never once per event: a 20-barrel chain rebuilt it 20 times in one tick.
-static bool light_dirty;
+static PSX_RL bool light_dirty;
+PSX_RL_COPY(light_dirty)
 // Brightness over a light's life: blasts swell for a tic then fall away,
 // the muzzle flash is on for its tic and gone, a test light stays.
 static double light_envelope(const LightSrc& s) {
@@ -258,7 +266,9 @@ static unsigned lights_flight(PSXModLight* out,unsigned room) {
 // the live object; spawner and object rows up to the count 0x800de724).
 // Collected once per game tick into light_fire; the flicker changes per tick.
 struct FireLight {float p[3];float k;double radius;bool blue;};
-static FireLight light_fire[8];static unsigned light_fire_count;
+static PSX_RL_OBJ FireLight light_fire[8]; PSX_RL_COPY(light_fire)
+static PSX_RL unsigned light_fire_count;
+PSX_RL_COPY(light_fire_count)
 static uint64_t light_burning_ticks,light_flame_ticks;
 static float light_flicker(uint32_t seed) {
     return 0.80f+0.40f*(float)(((light_ticks*2654435761u)^(seed*40503u))>>24&255)/255.0f;
@@ -349,22 +359,26 @@ static void shadows_assign(LightStage& v,const uint8_t* cand);
 static void lamp_bake_levels(LightStage& v,unsigned lamp0,unsigned lamp1);   // D41M (lamp_bake.inc)
 static int lamp_bake_d41p(uint8_t* cand,unsigned lamp0,unsigned lamp1);      // D41P developer (lamp_bake.inc)
 static float lamp_bake_published_reach(unsigned lamp);                      // D41M (lamp_bake.inc)
-static unsigned level_lamps_out_index[PSX_MOD_MAX_LIGHTS];   // D41M: level_lamps_publish's lights, by lamp
+static PSX_RL unsigned level_lamps_out_index[PSX_MOD_MAX_LIGHTS];   // D41M: level_lamps_publish's lights, by lamp
+PSX_RL_COPY(level_lamps_out_index)
 static void lamp_bake_tick();
 static std::atomic<int> lamp_bake_override{-1};   // D41M console (lamp_bake.inc)
 static void shadow_mesh_tick();
 static bool shadow_moving_on();   // D41N (light_shadows.inc)
-static double shadow_probe_eye[3];
+static PSX_RL double shadow_probe_eye[3];
+PSX_RL_COPY(shadow_probe_eye)
 static bool shadows_console(const char* arg,void (*say)(const char*));
 extern "C" void gl_shadow_counters(uint64_t out[4]);   // D41P2 developer count
-static uint32_t light_count_tick=~0u;   // D41T developer count: the tick last printed
+static PSX_RL uint32_t light_count_tick=~0u;   // D41T developer count: the tick last printed
+PSX_RL_COPY(light_count_tick)
 // D41T: a light's importance to this image: brightness times reach over
 // distance from Duke (the D41F shadow score).
 static double light_importance(const PSXModLight& l,const double duke[3]) {
     const double dx=l.x-duke[0],dy=l.y-duke[1],dz=l.z-duke[2],r2=(double)l.radius*l.radius;
     return std::max({l.r,l.g,l.b})*r2/(dx*dx+dy*dy+dz*dz+r2+1.0);
 }
-static uint64_t light_cut_dark,light_cut_rank;   // D41T developer counts
+static PSX_RL uint64_t light_cut_dark,light_cut_rank;   // D41T developer counts
+PSX_RL_COPY(light_cut_dark) PSX_RL_COPY(light_cut_rank)
 static void lights_publish() {
     light_dirty=false;
     LightStage v;v.amb=light_ambient();v.smooth=light_smooth_on();

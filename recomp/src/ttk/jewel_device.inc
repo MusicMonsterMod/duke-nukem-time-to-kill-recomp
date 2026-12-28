@@ -32,10 +32,14 @@
 // Vanilla runs none of this (hook() and select_weapon are Modernized only).
 // The flag rules are in jewel_device_rules.h.
 namespace jr=jewel_rules;
-static unsigned jewel_lends,jewel_returns,jewel_undos,jewel_places;
-static int jewel_preferred=-1;         // D08A18 Enter: the browsed jewel
-static uint64_t jewel_preferred_update,jewel_updates;
-static uint32_t jewel_preferred_loads;
+static PSX_RL unsigned jewel_lends,jewel_returns,jewel_undos,jewel_places;
+PSX_RL_COPY(jewel_lends) PSX_RL_COPY(jewel_returns) PSX_RL_COPY(jewel_undos) PSX_RL_COPY(jewel_places)
+static PSX_RL int jewel_preferred=-1;         // D08A18 Enter: the browsed jewel
+PSX_RL_COPY(jewel_preferred)
+static PSX_RL uint64_t jewel_preferred_update,jewel_updates;
+PSX_RL_COPY(jewel_preferred_update) PSX_RL_COPY(jewel_updates)
+static PSX_RL uint32_t jewel_preferred_loads;
+PSX_RL_COPY(jewel_preferred_loads)
 static uint32_t jewel_flag_address(unsigned item) {return player+0x354+4*item;}
 static void jewel_read(uint16_t* f) {for(unsigned i=0;i<jr::items;++i)f[i]=psx_mod_read_half(jewel_flag_address(jr::first_item+i));}
 static void jewel_write(const uint16_t* f) {

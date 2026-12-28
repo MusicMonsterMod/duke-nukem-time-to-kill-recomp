@@ -53,19 +53,36 @@ static bool tp_kick_key(unsigned clip,unsigned key,std::array<std::array<int32_t
 #include "tp_kick_low.inc"
 static constexpr double tp_kick_height_low=45;   // the boot over the crouched hips
 static double tp_kick_rise() {return hop_crouched?tp_kick_height_low:tp_kick_height;}
-static double tp_cancel_height;   // the hop's drop when a kick is cut short
-static double tp_hop_shown;   // the hop's weight in the pose shown last
-static bool tp_active,tp_queued,tp_sounded,tp_stepped,tp_impacted,tp_paused,tp_from_valid,tp_shown;
-static unsigned tp_impact_step=2;
-static bool tp_air;   // this update: Duke is in a jump or fall
-static double tp_start_ms,tp_hit_ms,tp_cancel_ms=-1,tp_punch_start=-1e9;
-static double tp_punch_dir[3];
-static CrouchQuat tp_from[9],tp_last[9];
-static unsigned tp_clip=tp_kick_angled;   // this kick's style
-static uint32_t tp_random=0x9e3779b9u;     // our own sequence: the game's random numbers are never drawn
-static uint64_t tp_boots;
-static uint32_t tp_point,tp_spark_point;
-static uint64_t tp_kicks,tp_chains,tp_converts,tp_fire_starts,tp_cancels,tp_hit_calls,tp_hits,tp_walls,tp_sounds,tp_sparks,tp_steps,tp_step_blocks,tp_pose_writes,tp_suppressed,tp_surface_points;
+static PSX_RL double tp_cancel_height;   // the hop's drop when a kick is cut short
+PSX_RL_COPY(tp_cancel_height)
+static PSX_RL double tp_hop_shown;   // the hop's weight in the pose shown last
+PSX_RL_COPY(tp_hop_shown)
+static PSX_RL bool tp_active,tp_queued,tp_sounded,tp_stepped,tp_impacted,tp_paused,tp_from_valid,tp_shown;
+PSX_RL_COPY(tp_active) PSX_RL_COPY(tp_queued) PSX_RL_COPY(tp_sounded) PSX_RL_COPY(tp_stepped) PSX_RL_COPY(tp_impacted)
+PSX_RL_COPY(tp_paused) PSX_RL_COPY(tp_from_valid) PSX_RL_COPY(tp_shown)
+static PSX_RL unsigned tp_impact_step=2;
+PSX_RL_COPY(tp_impact_step)
+static PSX_RL bool tp_air;   // this update: Duke is in a jump or fall
+PSX_RL_COPY(tp_air)
+static PSX_RL double tp_start_ms,tp_hit_ms,tp_cancel_ms=-1,tp_punch_start=-1e9;
+PSX_RL_COPY(tp_start_ms) PSX_RL_COPY(tp_hit_ms) PSX_RL_COPY(tp_cancel_ms) PSX_RL_COPY(tp_punch_start)
+static PSX_RL double tp_punch_dir[3];
+PSX_RL_COPY(tp_punch_dir)
+static PSX_RL_OBJ CrouchQuat tp_from[9],tp_last[9];
+PSX_RL_COPY(tp_from) PSX_RL_COPY(tp_last)
+static PSX_RL unsigned tp_clip=tp_kick_angled;   // this kick's style
+PSX_RL_COPY(tp_clip)
+static PSX_RL uint32_t tp_random=0x9e3779b9u;     // our own sequence: the game's random numbers are never drawn
+PSX_RL_COPY(tp_random)
+static PSX_RL uint64_t tp_boots;
+PSX_RL_COPY(tp_boots)
+static PSX_RL uint32_t tp_point,tp_spark_point;
+PSX_RL_COPY(tp_point) PSX_RL_COPY(tp_spark_point)
+static PSX_RL uint64_t tp_kicks,tp_chains,tp_converts,tp_fire_starts,tp_cancels,tp_hit_calls,tp_hits,tp_walls,tp_sounds,tp_sparks,tp_steps,tp_step_blocks,tp_pose_writes,tp_suppressed,tp_surface_points;
+PSX_RL_COPY(tp_kicks) PSX_RL_COPY(tp_chains) PSX_RL_COPY(tp_converts) PSX_RL_COPY(tp_fire_starts)
+PSX_RL_COPY(tp_cancels) PSX_RL_COPY(tp_hit_calls) PSX_RL_COPY(tp_hits) PSX_RL_COPY(tp_walls) PSX_RL_COPY(tp_sounds)
+PSX_RL_COPY(tp_sparks) PSX_RL_COPY(tp_steps) PSX_RL_COPY(tp_step_blocks) PSX_RL_COPY(tp_pose_writes)
+PSX_RL_COPY(tp_suppressed) PSX_RL_COPY(tp_surface_points)
 static bool tp_kick_quick() {
     const char* v=ttk_live_env("DNTTK_TP_KICK");
     return input_modernized() && (!v || std::strcmp(v,"original"));
@@ -78,7 +95,8 @@ static bool tp_kick_air() {
     const unsigned mode=psx_mod_read_byte(player+0x22c),previous=psx_mod_read_byte(player+0x22d),lower=psx_mod_read_half(player+0x60);
     return mode==9 || (mode==0 && (previous==9 || lower==96 || lower==97));
 }
-static unsigned tp_refuse_reason;
+static PSX_RL unsigned tp_refuse_reason;
+PSX_RL_COPY(tp_refuse_reason)
 static bool tp_kick_ready() {
     tp_refuse_reason=1;
     if(!tp_kick_quick() || !independent_camera() || fp_blend>0 || !player_identity_ready()) return false;
@@ -146,7 +164,8 @@ static void tp_kick_start() {
     tp_active=true;tp_queued=false;tp_sounded=tp_stepped=tp_impacted=tp_paused=false;
     tp_start_ms=input_clock_ms();tp_cancel_ms=-1;++tp_kicks;
 }
-static uint64_t tp_requests,tp_refusals;
+static PSX_RL uint64_t tp_requests,tp_refusals;
+PSX_RL_COPY(tp_requests) PSX_RL_COPY(tp_refusals)
 static bool tp_kick_request(bool queue) {
     ++tp_requests;
     if(!tp_kick_ready()) {++tp_refusals;return false;}

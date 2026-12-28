@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <atomic>
 #include <cstdlib>
+#include "psx_replay_local.h"
 #include <cstring>
 
 namespace ttk {
@@ -31,7 +32,8 @@ inline bool guest_actor_ok(uint32_t a) {
 // 1,024-slot pool's growth after a level load and the stand-ins' horde limits
 // (1,024 kept, 256 drawn a frame) and the horde wake rule; off, those keep
 // their earlier behavior.
-inline std::atomic<int> horde_mode_state{-1};   // -1 not read yet, 0 off, 1 on
+inline PSX_RL std::atomic<int> horde_mode_state{-1};   // -1 not read yet, 0 off, 1 on
+PSX_RL_COPY_INLINE(horde_mode_state)
 inline bool horde_mode() {
     int v=horde_mode_state.load(std::memory_order_relaxed);
     if(v<0) {const char* t=std::getenv("DNTTK_HORDE");v=t && !std::strcmp(t,"1");horde_mode_state.store(v,std::memory_order_relaxed);}

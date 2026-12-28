@@ -29,10 +29,14 @@
 // DNTTK_CLUB_REACH=<percent>, DNTTK_CLUB_SATURATE=<exponent>,
 // DNTTK_CLUB_KEY="r g b strength radius", DNTTK_CLUB_KEY_AT="x y z" (canopy
 // model space), DNTTK_CLUB_SPOT="strength radius distance" (along the aim).
-static float club_ambient=0.30f,club_reach=0.55f,club_saturate=1.6f;
-static float club_key_rgb[3]={1.0f,0.68f,0.55f},club_key_k=4.0f,club_key_radius=2000;   // Bastard Amber-like (Rosco 02), the brightest in the room
-static float club_key_at[3]={-38,600,27};   // 600 under the rim, 760 over the stage
-static float club_spot_k=1.3f,club_spot_radius=1500,club_spot_dist=1300;
+static PSX_RL float club_ambient=0.30f,club_reach=0.55f,club_saturate=1.6f;
+PSX_RL_COPY(club_ambient) PSX_RL_COPY(club_reach) PSX_RL_COPY(club_saturate)
+static PSX_RL float club_key_rgb[3]={1.0f,0.68f,0.55f},club_key_k=4.0f,club_key_radius=2000;   // Bastard Amber-like (Rosco 02), the brightest in the room
+PSX_RL_COPY(club_key_rgb) PSX_RL_COPY(club_key_k) PSX_RL_COPY(club_key_radius)
+static PSX_RL float club_key_at[3]={-38,600,27};   // 600 under the rim, 760 over the stage
+PSX_RL_COPY(club_key_at)
+static PSX_RL float club_spot_k=1.3f,club_spot_radius=1500,club_spot_dist=1300;
+PSX_RL_COPY(club_spot_k) PSX_RL_COPY(club_spot_radius) PSX_RL_COPY(club_spot_dist)
 // D57L (documentation/544-d57l-apartment-mood-lighting.md): a room holding the
 // hanging lamp (prop type 229, by model) is an apartment room (levels 0 and
 // 9, room 8). In RELIT its painted light is dimmed further (apt_ambient: the
@@ -41,19 +45,24 @@ static float club_spot_k=1.3f,club_spot_radius=1500,club_spot_dist=1300;
 // room (its street window). The lamps' looks are in prop_lights.cpp.
 // Developer: DNTTK_APARTMENT_AMBIENT=<percent>,
 // DNTTK_APARTMENT_WINDOW="r g b strength radius inside above".
-static float apt_ambient=0.45f;
+static PSX_RL float apt_ambient=0.45f;
+PSX_RL_COPY(apt_ambient)
 // D57B rev 2: a room holding the secret DeLorean (prop_light_delorean, by
 // model) is a showcase room: in RELIT its painted light is dimmed well down
 // (show_ambient) so the car, lit by its own headlights and vents, is the
 // room's focal point. It follows the prop lights ("lamp props off" brings
 // the room's old light back). Developer: DNTTK_SHOWCASE_AMBIENT=<percent>.
-static float show_ambient=0.35f;
+static PSX_RL float show_ambient=0.35f;
+PSX_RL_COPY(show_ambient)
 // Its other lamps (the level file's: GOLD AND GUNS's two wall torches in the
 // car's cave) shine at show_lamps of their color, so the car's own lights
 // lead; set before the bake (they are baked lamps), for the level, so "lamp
 // props off" does not bring them back (developer: DNTTK_SHOWCASE_LAMPS=<percent>).
-static float show_lamps=0.45f;
-static float apt_window_rgb[3]={1.0f,0.50f,0.18f},apt_window_k=0.35f,apt_window_radius=1400,apt_window_in=250,apt_window_up=300;
+static PSX_RL float show_lamps=0.45f;
+PSX_RL_COPY(show_lamps)
+static PSX_RL float apt_window_rgb[3]={1.0f,0.50f,0.18f},apt_window_k=0.35f,apt_window_radius=1400,apt_window_in=250,apt_window_up=300;
+PSX_RL_COPY(apt_window_rgb) PSX_RL_COPY(apt_window_k) PSX_RL_COPY(apt_window_radius) PSX_RL_COPY(apt_window_in)
+PSX_RL_COPY(apt_window_up)
 // D57X (documentation/660-d57x-nave-light.md): a room holding a stained-glass
 // window ray (window_rays.h, by model: HOLY TERROR's nave) is a nave room.
 // In RELIT its painted light is dimmed further (nave_ambient), so the
@@ -65,10 +74,13 @@ static float apt_window_rgb[3]={1.0f,0.50f,0.18f},apt_window_k=0.35f,apt_window_
 // Developer: DNTTK_NAVE=0 (start with it off), DNTTK_NAVE_AMBIENT=<percent>,
 // DNTTK_NAVE_POOL="r g b strength radius up", DNTTK_NAVE_GLOW="r g b
 // strength radius along".
-static float nave_ambient=0.30f;
-static float nave_pool_rgb[3]={1.0f,0.34f,0.88f},nave_pool_k=0.15f,nave_pool_radius=2000,nave_pool_up=500;
-static float nave_glow_rgb[3]={0.78f,0.40f,1.0f},nave_glow_k=0.12f,nave_glow_radius=2000,nave_glow_along=1500;
-static struct ClubState {
+static PSX_RL float nave_ambient=0.30f;
+PSX_RL_COPY(nave_ambient)
+static PSX_RL float nave_pool_rgb[3]={1.0f,0.34f,0.88f},nave_pool_k=0.15f,nave_pool_radius=2000,nave_pool_up=500;
+PSX_RL_COPY(nave_pool_rgb) PSX_RL_COPY(nave_pool_k) PSX_RL_COPY(nave_pool_radius) PSX_RL_COPY(nave_pool_up)
+static PSX_RL float nave_glow_rgb[3]={0.78f,0.40f,1.0f},nave_glow_k=0.12f,nave_glow_radius=2000,nave_glow_along=1500;
+PSX_RL_COPY(nave_glow_rgb) PSX_RL_COPY(nave_glow_k) PSX_RL_COPY(nave_glow_radius) PSX_RL_COPY(nave_glow_along)
+static PSX_RL_OBJ struct ClubState {
     unsigned level=~0u;bool done=false;uint64_t sig=0;
     std::vector<uint8_t> room;                      // per room: 1 = a nightclub room
     unsigned fixtures=0,shaped=0,added=0;
@@ -81,6 +93,7 @@ static struct ClubState {
     std::vector<uint8_t> nave;                      // D57X: per room: 1 = a nave room (a window ray's)
     unsigned naves=0,nave_lamps=0;
 } club_st;
+PSX_RL_COPY(club_st)
 static void club_tune_once() {
     static bool done=false;
     if(done) return;

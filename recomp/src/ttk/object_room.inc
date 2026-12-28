@@ -12,8 +12,10 @@
 // rectangles; host depth still hides what lies behind their walls. Live
 // frames and redraws alike (the copy goes in mod memory reserved before the
 // redraw workers fork, render_state_prepare).
-uint32_t object_room_scratch=0;
-uint64_t object_room_widened=0;
+PSX_RL uint32_t object_room_scratch=0;
+PSX_RL_COPY(object_room_scratch)
+PSX_RL uint64_t object_room_widened=0;
+PSX_RL_COPY(object_room_widened)
 static bool object_room_addr(uint32_t a,uint32_t n) {
     if(a&1) return false;
     if(a>=0x80010000u && a<=0x80200000u-n) return true;
@@ -21,7 +23,7 @@ static bool object_room_addr(uint32_t a,uint32_t n) {
     return p>=0x1f000000u && p+n<=0x1f800000u && (a&0xe0000000u)!=0;
 }
 static bool object_room_on() {
-    static int v=-1;if(v<0) {const char* e=std::getenv("DNTTK_OBJECT_ROOM");v=!(e && e[0]=='0');}
+    static PSX_RL int v=-1;if(v<0) {const char* e=std::getenv("DNTTK_OBJECT_ROOM");v=!(e && e[0]=='0');}
     return v && input_modernized() && draw_distance_extended();
 }
 static void object_room_rect(CPUState* cpu,uint32_t scratch) {

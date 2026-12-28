@@ -11,7 +11,8 @@
 static constexpr unsigned wall_climb_up_clip=71,wall_climb_side_clip=72,wall_climb_keys=32,wall_climb_ease=4;
 static constexpr double wall_climb_cycle=518.0;        // ttk_wall_climb.py: strokes 299 + 219
 static constexpr double wall_climb_side_cycle=340.0;   // ttk_wall_climb.py STYLES[STYLE] step (D, swing)
-static double wall_climb_side_w;   // wall_climb_w is in wall_climb.inc
+static PSX_RL double wall_climb_side_w;   // wall_climb_w is in wall_climb.inc
+PSX_RL_COPY(wall_climb_side_w)
 // The pose between the two keys around phase in a cycle of a host clip.
 static bool wall_climb_sample(unsigned clip,double phase,double cycle,std::array<CrouchQuat,17>& out,uint32_t& mask) {
     uint32_t first,count;
@@ -29,7 +30,8 @@ static bool wall_climb_sample(unsigned clip,double phase,double cycle,std::array
                             crouch_qnorm({double(b[j][0]),double(b[j][1]),double(b[j][2]),double(b[j][3])}),f);
     return true;
 }
-static unsigned wall_climb_writes,wall_climb_missing,wall_climb_armed;
+static PSX_RL unsigned wall_climb_writes,wall_climb_missing,wall_climb_armed;
+PSX_RL_COPY(wall_climb_writes) PSX_RL_COPY(wall_climb_missing) PSX_RL_COPY(wall_climb_armed)
 static bool wall_climb_pose_wanted() {
     const char* compare=std::getenv("DNTTK_WALL_MOTION");
     if(compare && !std::strcmp(compare,"original"))return false;

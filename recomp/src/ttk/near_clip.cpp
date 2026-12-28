@@ -1,3 +1,4 @@
+#include "psx_replay_local.h"
 #include <chrono>
 #include "ttk_register.h"
 // D11B: near clipping for the Modernized eye view.
@@ -70,6 +71,7 @@
 #include <array>
 #include <atomic>
 #include <mutex>
+#include <new>
 #include <cmath>
 #include <cstdio>
 #include <cstdint>
@@ -90,8 +92,8 @@
 #endif
 #endif
 
-extern "C" uint8_t* g_psx_ram;
-extern "C" uint32_t g_dirty_ram_code_gen;
+extern "C" PSX_RL uint8_t *g_psx_ram;
+extern "C" PSX_RL uint32_t g_dirty_ram_code_gen;
 namespace ttk {
 bool wheel_list_owns(uint32_t list);   // D66A (hidden_level_look.cpp)
 bool street_lamp_list_owns(uint32_t list);   // D17CG (hidden_level_look.cpp)
@@ -135,13 +137,16 @@ bool tint() {static const bool v=env_int("DNTTK_NEAR_TINT",0,0,1)==1;return v;}
 // that follow the original renderer's edges, plus per-vertex depth and
 // texture coordinates, so the GPU maps it with correct perspective. Pieces
 // outside unified geometry are split only to keep their sort depth local.
-uint64_t precise_triangles;
-uint64_t baked_corners;   // D41M: world corners emitted with a baked surface
+PSX_RL uint64_t precise_triangles;
+PSX_RL_COPY(precise_triangles)
+PSX_RL uint64_t baked_corners;   // D41M: world corners emitted with a baked surface
+PSX_RL_COPY(baked_corners)
 // D41P2 census (developer, DNTTK_BAKE_CENSUS=1): lit polygons by how they
 // take the fixed lamps, per process every 5 s: world faces with their own
 // bake, world faces without one, flat object faces, models over a baked
 // floor, models with no floor found.
-uint64_t bake_census[6];
+PSX_RL uint64_t bake_census[6];
+PSX_RL_COPY(bake_census)
 void bake_census_count(unsigned k) {
     static const bool on=std::getenv("DNTTK_BAKE_CENSUS")!=nullptr;if(!on) return;
     static thread_local auto t0=std::chrono::steady_clock::now();
@@ -219,15 +224,22 @@ constexpr uint32_t object_perspective_z=3072;
 struct Frame;
 bool unified_scene(const Frame& f);
 // Per-frame demand (bytes emit wanted, written or not) and host hook time.
-uint32_t frame_demand_bytes,demand_peak;uint64_t demand_frames,demand_over,demand_total;
-uint64_t frame_hook_us,hook_us_peak,hook_us_total,hook_frames,frame_emits,emits_peak;
+PSX_RL uint32_t frame_demand_bytes,demand_peak; PSX_RL_COPY(frame_demand_bytes) PSX_RL_COPY(demand_peak)
+PSX_RL uint64_t demand_frames,demand_over,demand_total;
+PSX_RL_COPY(demand_frames) PSX_RL_COPY(demand_over) PSX_RL_COPY(demand_total)
+PSX_RL uint64_t frame_hook_us,hook_us_peak,hook_us_total,hook_frames,frame_emits,emits_peak;
+PSX_RL_COPY(frame_hook_us) PSX_RL_COPY(hook_us_peak) PSX_RL_COPY(hook_us_total) PSX_RL_COPY(hook_frames)
+PSX_RL_COPY(frame_emits) PSX_RL_COPY(emits_peak)
 // Demand by owner: world, prop (and water), actor, sky, first-person layer.
-uint32_t frame_kind_bytes[5],kind_peak[5];uint64_t kind_total[5];
+PSX_RL uint32_t frame_kind_bytes[5],kind_peak[5]; PSX_RL_COPY(frame_kind_bytes) PSX_RL_COPY(kind_peak)
+PSX_RL uint64_t kind_total[5];
+PSX_RL_COPY(kind_total)
 // D17AR2: the packets the props and actors (which follow the room walk) drew
 // last frame plus what the meshes refused the host path would have needed (a
 // quad each): a reserve sized from what they drew alone would shrink once
 // they were squeezed.
-uint32_t frame_after_missed=0,last_after_walk_bytes=0;
+PSX_RL uint32_t frame_after_missed=0,last_after_walk_bytes=0;
+PSX_RL_COPY(frame_after_missed) PSX_RL_COPY(last_after_walk_bytes)
 void measure_rollover() {
     if(frame_demand_bytes || frame_hook_us) {
         ++demand_frames;demand_total+=frame_demand_bytes;demand_peak=std::max(demand_peak,frame_demand_bytes);
@@ -243,16 +255,27 @@ void measure_rollover() {
 }
 
 struct Stats { uint64_t seen,taken,polys,culled,triangles,budget_hits,skipped; };
-Stats world_stats,object_stats;
-uint64_t refused,copy_overflows,duke_skips,fades_skipped,fade_tests;
-uint32_t empty_rect;
-uint32_t copy_base;
-int32_t last_zsf3;
-uint32_t arena_size;uint64_t packet_skips,mesh_fallbacks;
+PSX_RL_OBJ Stats world_stats,object_stats;
+PSX_RL_COPY(world_stats) PSX_RL_COPY(object_stats)
+PSX_RL uint64_t refused,copy_overflows,duke_skips,fades_skipped,fade_tests;
+PSX_RL_COPY(refused) PSX_RL_COPY(copy_overflows) PSX_RL_COPY(duke_skips) PSX_RL_COPY(fades_skipped)
+PSX_RL_COPY(fade_tests)
+PSX_RL uint32_t empty_rect;
+PSX_RL_COPY(empty_rect)
+PSX_RL uint32_t copy_base;
+PSX_RL_COPY(copy_base)
+PSX_RL int32_t last_zsf3;
+PSX_RL_COPY(last_zsf3)
+PSX_RL uint32_t arena_size; PSX_RL_COPY(arena_size)
+PSX_RL uint64_t packet_skips,mesh_fallbacks;
+PSX_RL_COPY(packet_skips) PSX_RL_COPY(mesh_fallbacks)
 // Frame accounting: a frame starts when the OT bitmap is still empty.
-uint32_t frame_first_cursor,frame_host_bytes,frame_used_peak,host_bytes_peak;
-uint32_t mask_arena;
-uint64_t mask_draws,mask_triangles;
+PSX_RL uint32_t frame_first_cursor,frame_host_bytes,frame_used_peak,host_bytes_peak;
+PSX_RL_COPY(frame_first_cursor) PSX_RL_COPY(frame_host_bytes) PSX_RL_COPY(frame_used_peak) PSX_RL_COPY(host_bytes_peak)
+PSX_RL uint32_t mask_arena;
+PSX_RL_COPY(mask_arena)
+PSX_RL uint64_t mask_draws,mask_triangles;
+PSX_RL_COPY(mask_draws) PSX_RL_COPY(mask_triangles)
 // Keep the accepted 1174-triangle capacity for asset rollback. Four regions
 // coexist with the 512 KiB world arena and 320 KiB animation overrides.
 // Reserve before any savestate load: importing a saved allocation tail must
@@ -266,8 +289,10 @@ static_assert(mask_blocks%host_regions==0,"regions share the Bio Mask blocks eve
 // and arms; the leg is drawn first, so the guns and hands always cover it (the
 // user: the kick always stays below his hands and the guns).
 struct HeldPacket { uint32_t prim,tag; double z; uint8_t rank; };
-std::vector<HeldPacket> held_packets;
-uint32_t held_frame;
+PSX_RL_OBJ std::vector<HeldPacket> held_packets;
+PSX_RL_COPY(held_packets)
+PSX_RL uint32_t held_frame;
+PSX_RL_COPY(held_frame)
 // D20C: the region in use is mirrored in the word after the arena (mod memory,
 // which savestates carry with the arena). A loaded frame's ordering table links
 // into the region it was built in, so after a load the next frame moves on from
@@ -278,7 +303,8 @@ uint32_t held_frame;
 // two 256 KB regions (values 4-5); the next region after a load is the one its
 // frame's packets do not occupy, in either layout.
 constexpr uint32_t mirror_tag=4;
-uint32_t host_arena_base,host_region,region_mirror,region_loads;
+PSX_RL uint32_t host_arena_base,host_region,region_mirror,region_loads;
+PSX_RL_COPY(host_arena_base) PSX_RL_COPY(host_region) PSX_RL_COPY(region_mirror) PSX_RL_COPY(region_loads)
 // A displayed frame's packets all go in one region (see the arena above).
 // Besides the composition, a pass that starts on an empty OT (the world
 // renderer called from 0x80037c54 and the object filter from 0x80038c94 in
@@ -287,7 +313,8 @@ uint32_t host_arena_base,host_region,region_mirror,region_loads;
 // overwrote its first before the GPU drew it (garbage lines, then GP0 0x1F /
 // 0xFD halts). The first reset after a flip picks the frame's region; later
 // ones keep appending to it. Cleared by near_clip_flip().
-bool region_chosen=false;
+PSX_RL bool region_chosen=false;
+PSX_RL_COPY(region_chosen)
 void region_mirror_store() {if(region_mirror) psx_mod_write_word(region_mirror,host_region+mirror_tag);}
 uint32_t region_after(uint32_t mirrored) {
     if(mirrored>=mirror_tag && mirrored<mirror_tag+host_regions) return (mirrored-mirror_tag+1)%host_regions;
@@ -311,7 +338,8 @@ uint32_t region_after(uint32_t mirrored) {
 // images and savestates copy only the part ever written. Developer
 // DNTTK_EXTRA_ARENA=0: without it.
 constexpr uint32_t extra_region_bytes=1024*1024,extra_chunk=64*1024;
-uint32_t extra_arena=0;
+PSX_RL uint32_t extra_arena=0;
+PSX_RL_COPY(extra_arena)
 uint32_t host_arena() {
     if(!host_arena_base) {
         host_arena_base=psx_mod_alloc_gpu_dma_memory(arena_bytes+16,16);
@@ -376,9 +404,13 @@ uint32_t region_address(uint32_t offset) {
 // on top of the weapon.
 constexpr uint32_t viewmodel_slot=1;
 
-uint64_t viewmodel_meshes,viewmodel_packets,viewmodel_discards,cursor_restarts;
-uint64_t game_view_drops;   // D52: object faces left to the original in a game-owned view
-uint64_t security_tv_fallbacks;   // D53: TV meshes the host path left; the TTK monitor was drawn
+PSX_RL uint64_t viewmodel_meshes,viewmodel_packets,viewmodel_discards,cursor_restarts;
+PSX_RL_COPY(viewmodel_meshes) PSX_RL_COPY(viewmodel_packets) PSX_RL_COPY(viewmodel_discards)
+PSX_RL_COPY(cursor_restarts)
+PSX_RL uint64_t game_view_drops;   // D52: object faces left to the original in a game-owned view
+PSX_RL_COPY(game_view_drops)
+PSX_RL uint64_t security_tv_fallbacks;   // D53: TV meshes the host path left; the TTK monitor was drawn
+PSX_RL_COPY(security_tv_fallbacks)
 
 // DNTTK_NEAR_CLIP (developer A/B, not a saved preference): 0 off, "world" or
 // "object" for one renderer only; anything else, or unset, both.
@@ -393,8 +425,8 @@ unsigned renderers() {
 }
 bool enabled() {return renderers()!=0;}
 bool identity() {
-    static std::array<std::vector<uint32_t>,std::size(near_guards)> expected;
-    static IdentityMemo memo;
+    static PSX_RL_OBJ std::array<std::vector<uint32_t>,std::size(near_guards)> expected;
+    static PSX_RL_OBJ IdentityMemo memo;
     const uint64_t frame=input_host_frame();
     if(!memo.valid(frame,g_dirty_ram_code_gen))
         memo.set(frame,g_dirty_ram_code_gen,code_identity(near_guards,expected,psx_mod_read_word,g_psx_ram));
@@ -402,21 +434,25 @@ bool identity() {
 }
 int32_t clamp(int64_t v,int64_t lo,int64_t hi){return (int32_t)std::min(hi,std::max(lo,v));}
 // Hardware divide (psx-spx UNR), as the runtime's gte_divide.
-uint8_t div_table[0x101];
-int32_t gte_divide(uint16_t h,uint16_t sz) {
-    static const bool ready=[]{
+// Built by the compiler (D24M): a once-only fill would reach only one thread's copy.
+struct DivTable {
+    uint8_t v[0x101];
+    constexpr DivTable():v{} {
         for(uint32_t d=0x8000;d<0x10000;d+=0x80) {
             uint32_t xa=512;
             for(unsigned i=1;i<5;++i) xa=(xa*(1024u*512u-((d>>7)*xa)))>>18;
-            div_table[(d>>7)&0xff]=(uint8_t)(((xa+1)>>1)-0x101);
+            v[(d>>7)&0xff]=(uint8_t)(((xa+1)>>1)-0x101);
         }
-        div_table[0x100]=div_table[0xff];return true;
-    }();(void)ready;
+        v[0x100]=v[0xff];
+    }
+};
+constexpr DivTable div_table;
+int32_t gte_divide(uint16_t h,uint16_t sz) {
     if((uint32_t)sz*2<=h) return 0x1ffff;
     unsigned shift=0;while(shift<16 && !(sz&(0x8000u>>shift)))++shift;
     const uint32_t n=(uint32_t)h<<shift,d=(uint32_t)sz<<shift;
     const uint16_t dd=(uint16_t)(d|0x8000);
-    const int32_t x=0x101+div_table[((dd&0x7fff)+0x40)>>7];
+    const int32_t x=0x101+div_table.v[((dd&0x7fff)+0x40)>>7];
     const int32_t t=(((int32_t)dd*-x)+0x80)>>8;
     const int32_t r=((x*(131072+t))+0x80)>>8;
     const uint32_t q=(uint32_t)(((uint64_t)n*(uint32_t)r+32768)>>16);
@@ -633,7 +669,8 @@ uint32_t far_reserve() {static const uint32_t v=1024u*env_int("DNTTK_UNIFIED_FAR
 // the original renderer once a frame held about 80 KB, and it drew them black.
 // In such a frame the props and actors themselves no longer leave the far
 // reserve: the world already left them their share.
-bool host_piece=false,host_frame=false;
+PSX_RL bool host_piece=false,host_frame=false;
+PSX_RL_COPY(host_piece) PSX_RL_COPY(host_frame)
 uint32_t after_walk_reserve() {
     return std::clamp<uint32_t>(last_after_walk_bytes+last_after_walk_bytes/4+2*takeover_reserve+4096,24*1024,64*1024);
 }
@@ -679,7 +716,7 @@ uint32_t packed_xy(const Frame& f,const Vertex& v) {
 // face lengths once; 128 the clip planes' guard ratios once a polygon.
 // PSX_RW_LEAN read once here as the framework reads it (psx_rw_lean); its
 // developer check suspends the cuts for a reference run (g_psx_rw_lean_suspend).
-extern "C" int g_psx_rw_lean_suspend;
+extern "C" PSX_RL int g_psx_rw_lean_suspend;
 const bool lean_env=[]{const char* e=std::getenv("PSX_RW_LEAN");return e && e[0]=='1';}();
 const unsigned lean_off=[]{const char* t=std::getenv("DNTTK_LEAN_BISECT");return t?(unsigned)std::strtoul(t,nullptr,0):0u;}();
 inline bool lean_cut(unsigned bit) {return lean_env && !g_psx_rw_lean_suspend && !(lean_off&bit);}
@@ -692,7 +729,8 @@ inline long lround_exact(double x) {
     if(d>=0.5) t+=1.0; else if(d<=-0.5) t-=1.0;
     return (long)t;
 }
-bool tint_object;
+PSX_RL bool tint_object;
+PSX_RL_COPY(tint_object)
 uint32_t rgb_word(const Vertex& v) {
     if(tint()) return tint_object?0xc04020u:0x2040c0u;
     uint32_t w=0;
@@ -719,10 +757,16 @@ int slot_index(const Frame& f,const Poly& poly,const Vertex* v) {
 }
 // D41A: view to world (relative to the eye) for lit corners: v = M d / 4096,
 // so d = 4096 M^-1 v. Set by the host walk each frame, cleared at its start.
-bool light_frame=false,light_smooth=false;double light_inv[9];
-bool light_eye_valid=false;double light_eye[3];   // D41P
-double light_m[9];   // D41S: view = light_m (world - eye) / 4096
-uint32_t image_serial=0;   // D41S: images composed (glows once per image)
+PSX_RL bool light_frame=false,light_smooth=false; PSX_RL_COPY(light_frame) PSX_RL_COPY(light_smooth)
+PSX_RL double light_inv[9];
+PSX_RL_COPY(light_inv)
+PSX_RL bool light_eye_valid=false; PSX_RL_COPY(light_eye_valid)
+PSX_RL double light_eye[3];   // D41P
+PSX_RL_COPY(light_eye)
+PSX_RL double light_m[9];   // D41S: view = light_m (world - eye) / 4096
+PSX_RL_COPY(light_m)
+PSX_RL uint32_t image_serial=0;   // D41S: images composed (glows once per image)
+PSX_RL_COPY(image_serial)
 // D41P2: polygon floors for meshes without one and flat object faces;
 // developer DNTTK_POLY_FLOOR=0 keeps D41P's mesh-origin floors alone.
 const bool model_bake_floors=[]{const char* t=std::getenv("DNTTK_POLY_FLOOR");return !(t && t[0]=='0');}();
@@ -748,7 +792,8 @@ void shadow_probe_corner(float x,float y,float z) {
 inline float bake_snap(double v) {return (float)(std::floor(v/8.0+0.5)*8.0);}
 // D17BO: static props look up their floor from their own position (Frame
 // exact_origin). DNTTK_EXACT_ORIGIN=0 (developer) keeps the view's snapped one.
-uint64_t exact_origin_used=0,exact_origin_far=0;
+PSX_RL uint64_t exact_origin_used=0,exact_origin_far=0;
+PSX_RL_COPY(exact_origin_used) PSX_RL_COPY(exact_origin_far)
 bool exact_origin_on() {static const bool v=env_int("DNTTK_EXACT_ORIGIN",1,0,1)!=0;return v;}
 // D66F: Duke's first-person model is drawn in its own enlarged view space
 // (its pieces' origins 2000-2500 units from the eye), so for the light it
@@ -773,10 +818,13 @@ bool lit_frame(const Frame& f,const Poly& poly) {
 // why prop polygons went unlit (sky, glow face, ...) and the image's lights,
 // logged every 120 images, to compare how one light reaches walls and props.
 struct LightProbe { double n=0,base=0,add=0,gain=0,nl=0,reach=0,one=0,two=0,flat=0; };
-std::vector<uint32_t> glow_faces; // D41D1/D41K, sorted face records (near_clip_set_glow_faces)
-std::vector<uint32_t> glow_meshes; // D41AC, sorted meshes of glowing static props (near_clip_set_glow_meshes)
+PSX_RL_OBJ std::vector<uint32_t> glow_faces; // D41D1/D41K, sorted face records (near_clip_set_glow_faces)
+PSX_RL_COPY(glow_faces)
+PSX_RL_OBJ std::vector<uint32_t> glow_meshes; // D41AC, sorted meshes of glowing static props (near_clip_set_glow_meshes)
+PSX_RL_COPY(glow_meshes)
 bool light_probe_on() {static const bool v=std::getenv("DNTTK_LIGHT_PROBE")!=nullptr;return v;}
-unsigned light_probe_why[8];std::mutex light_probe_lock;LightProbe light_probe[3];PSXModLight light_probe_l[PSX_MOD_MAX_LIGHTS];int light_probe_n=0;float light_probe_amb=1;unsigned light_probe_frames=0;
+unsigned light_probe_why[8];std::mutex light_probe_lock;PSX_RL_OBJ LightProbe light_probe[3]; PSX_RL_COPY(light_probe)
+PSXModLight light_probe_l[PSX_MOD_MAX_LIGHTS];int light_probe_n=0;float light_probe_amb=1;unsigned light_probe_frames=0;
 double probe_limit(double m) {return m>0.35?0.35+0.65*(1.0-std::exp(-(m-0.35)/0.65)):m;}   // gpu_gl_renderer.c lit_col (D41K)
 std::unordered_map<uint32_t,LightProbe> light_probe_mesh;std::unordered_map<uint32_t,std::array<unsigned,2>> light_probe_polys;thread_local uint32_t light_probe_cur;
 void light_probe_corner(int kind,uint32_t mesh,const double rgb[3],const float w[3],const double fnrm[3],const double* nv) {
@@ -1258,7 +1306,8 @@ double prop_contact_shift(double d,bool phone_back,bool flat=false,bool desk=fal
 // panel breaks at a twist of 7 (corner 0x39 against 0x32), clearly visible.
 // Below 2 (one color step) there is nothing to see.
 constexpr int smooth_quad_twist=2;
-uint64_t smooth_quad_count=0,smooth_quad_joins=0;
+PSX_RL uint64_t smooth_quad_count=0,smooth_quad_joins=0;
+PSX_RL_COPY(smooth_quad_count) PSX_RL_COPY(smooth_quad_joins)
 // Developer console "smoothquads [on|off|default]" overrides it for the
 // session in live frames (A/B shots at 60 Hz; redraw workers keep the
 // switch).
@@ -1277,8 +1326,10 @@ double smooth_quad_min_px() {
     const int o=smooth_min_override.load(std::memory_order_relaxed);
     return o<0 ? v : o;
 }
-uint64_t smooth_quad_small=0;
-uint64_t small_models=0;
+PSX_RL uint64_t smooth_quad_small=0;
+PSX_RL_COPY(smooth_quad_small)
+PSX_RL uint64_t small_models=0;
+PSX_RL_COPY(small_models)
 template<class Shape> bool smooth_quad_large(const Frame& f,const Shape& shape) {
     const double min=smooth_quad_min_px();
     if(min<=0) return true;
@@ -1384,16 +1435,20 @@ void join_smooth_pairs(const Frame& f,std::vector<Poly>& polys) {
     for(size_t i=0;i<polys.size();++i) if(!gone[i]) polys[out++]=polys[i];
     polys.resize(out);
 }
-// At most four corners plus one per clip plane: no heap per polygon.
+// At most four corners plus one per clip plane: no heap per polygon. A quad that
+// crosses itself can gain more (13 seen in 1.5 million random ones); what does
+// not fit is left out, never written past the end (D24M).
+constexpr unsigned shape_corners=16;
 struct ShapeFull {
-    Vertex v[12];unsigned n=0;
+    Vertex v[shape_corners];unsigned n=0;
     size_t size() const {return n;}
     Vertex* data() {return v;}
     Vertex* begin() {return v;} Vertex* end() {return v+n;}
     const Vertex* begin() const {return v;} const Vertex* end() const {return v+n;}
     Vertex& operator[](size_t i) {return v[i];}
     const Vertex& operator[](size_t i) const {return v[i];}
-    void push_back(const Vertex& x) {v[n++]=x;}
+    void push_back(const Vertex& x) {if(n<shape_corners) v[n++]=x;}
+    Vertex& next() {Vertex& x=v[n++];x=Vertex{};return x;}
     void clear() {n=0;}
 };
 // D23AK (developer PSX_RW_LEAN=1): the same shape without initializing or
@@ -1401,7 +1456,7 @@ struct ShapeFull {
 // ever read).
 static_assert(std::is_trivially_copyable<Vertex>::value,"Vertex is copied as bytes");
 struct ShapeLean {
-    alignas(Vertex) unsigned char raw[12*sizeof(Vertex)];unsigned n=0;
+    alignas(Vertex) unsigned char raw[shape_corners*sizeof(Vertex)];unsigned n=0;
     ShapeLean() {}
     ShapeLean(const ShapeLean& o):n(o.n) {std::memcpy(raw,o.raw,n*sizeof(Vertex));}
     ShapeLean& operator=(const ShapeLean& o) {n=o.n;std::memcpy(raw,o.raw,n*sizeof(Vertex));return *this;}
@@ -1413,7 +1468,11 @@ struct ShapeLean {
     const Vertex* begin() const {return v();} const Vertex* end() const {return v()+n;}
     Vertex& operator[](size_t i) {return v()[i];}
     const Vertex& operator[](size_t i) const {return v()[i];}
-    void push_back(const Vertex& x) {std::memcpy(raw+n*sizeof(Vertex),&x,sizeof(Vertex));++n;}
+    // The polygon's own three or four corners always fit, and are made in their place. Made elsewhere and copied, the copy
+    // reads 16 bytes at once of what was just written as 8 and 8, and the processor waits for that: two thirds of the time
+    // of draw_shape in the pause menu (D24I).
+    Vertex& next() {return *new(raw+n++*sizeof(Vertex)) Vertex{};}
+    void push_back(const Vertex& x) {if(n>=shape_corners) return;std::memcpy(raw+n*sizeof(Vertex),&x,sizeof(Vertex));++n;}
     void clear() {n=0;}
 };
 template<class Shape> void draw_shape(Frame& f,const Poly& poly);
@@ -1436,7 +1495,7 @@ template<class Shape> void draw_shape(Frame& f,const Poly& poly) {
     const int* order=poly.count==3?order3:order4;
     for(unsigned j=0;j<poly.count;++j) {
         const int k=order[j],i=poly.idx[k];
-        Vertex v{};
+        Vertex& v=shape.next();
         for(int a=0;a<3;++a){v.p[a]=f.verts[i].view[a];v.rgb[a]=(poly.colors[k]>>(8*a))&0xff;}
         v.uv[0]=poly.uv[k]&0xff;v.uv[1]=(poly.uv[k]>>8)&0xff;
         for(int a=0;a<3;++a) v.n[a]=poly.n[k][a];
@@ -1446,7 +1505,6 @@ template<class Shape> void draw_shape(Frame& f,const Poly& poly) {
             v.ex=(pgxp_mesh_geometry()?f.verts[i].x16/65536.0:(int16_t)f.verts[i].sxy)-x;
             v.ey=(pgxp_mesh_geometry()?f.verts[i].y16/65536.0:(int16_t)(f.verts[i].sxy>>16))-y;
         }
-        shape.push_back(v);
     }
     Poly local=poly;
     local.depth_plane=near_depth_plane(shape[0].p,shape[1].p,shape[2].p);
@@ -1598,9 +1656,13 @@ bool front_facing(const Frame& f,const Poly& poly,uint32_t flags,bool second_tri
 // gives prop packets exact depth for comparison.
 bool scene_depth() {static const bool v=env_int("DNTTK_SCENE_DEPTH",1,0,1)!=0;return v;}
 struct SceneDepthMesh { bool live=false,prop=false,phone=false,flat=false,desk=false,sheet=false;uint32_t cursor=0;std::vector<NearProjected> verts;std::vector<uint8_t> base;std::vector<std::pair<uint32_t,uint16_t>> keys; };
-SceneDepthMesh scene_pending;
+PSX_RL_OBJ SceneDepthMesh scene_pending;
+PSX_RL_COPY(scene_pending)
 void scene_depth_cancel() {scene_pending.live=false;}
-uint64_t scene_depth_meshes,scene_depth_packets,scene_depth_ambiguous,scene_depth_wraps,scene_depth_polygons,scene_depth_unmatched,scene_depth_breaks;
+PSX_RL uint64_t scene_depth_meshes,scene_depth_packets,scene_depth_ambiguous,scene_depth_wraps,scene_depth_polygons,scene_depth_unmatched,scene_depth_breaks;
+PSX_RL_COPY(scene_depth_meshes) PSX_RL_COPY(scene_depth_packets) PSX_RL_COPY(scene_depth_ambiguous)
+PSX_RL_COPY(scene_depth_wraps) PSX_RL_COPY(scene_depth_polygons) PSX_RL_COPY(scene_depth_unmatched)
+PSX_RL_COPY(scene_depth_breaks)
 void scene_depth_flush() {
     if(!scene_pending.live) return;
     scene_pending.live=false;
@@ -1707,10 +1769,12 @@ bool animate(uint32_t& t1,uint32_t& t2,uint32_t& t3,bool object) {
 
 void rank_coplanar(const Frame& f,std::vector<Poly>& polys);
 void rank_coplanar_world(const Frame& f,std::vector<Poly>& polys,uint32_t mesh,uint64_t sig,const std::vector<uint32_t>& taken);
-extern uint64_t coplanar_hits,coplanar_builds;
+extern PSX_RL uint64_t coplanar_hits,coplanar_builds;
 inline uint64_t coplanar_mix(uint64_t h,uint32_t w);
-uint64_t unified_downgrades,fallback_kind[3],near_fallbacks;
-uint32_t last_object_animation; // D41D1
+PSX_RL uint64_t unified_downgrades,fallback_kind[3],near_fallbacks;
+PSX_RL_COPY(unified_downgrades) PSX_RL_COPY(fallback_kind) PSX_RL_COPY(near_fallbacks)
+PSX_RL uint32_t last_object_animation; // D41D1
+PSX_RL_COPY(last_object_animation)
 // Bytes a mesh's taken faces are expected to need before it is taken over.
 // Unified scene geometry: about one packet per face (most are unclipped quads).
 // D17AR2: a distant host piece (every vertex 4096+ away) is never cut by the
@@ -1724,9 +1788,13 @@ uint32_t mesh_need(const Frame& f,size_t faces) {
 // (near_clip_host_world_piece) is either drawn here whole or left untouched,
 // never downgraded part way, since the game's walk that would draw the rest
 // is emptied. host_walk_kept: the pieces the game's own walk still draws.
-bool host_walk_filter=false;
-std::vector<uint32_t> host_walk_kept;
-uint64_t host_world_pieces=0,host_world_left=0,host_walk_nulled=0,host_left_far=0,host_left_near=0;
+PSX_RL bool host_walk_filter=false;
+PSX_RL_COPY(host_walk_filter)
+PSX_RL_OBJ std::vector<uint32_t> host_walk_kept;
+PSX_RL_COPY(host_walk_kept)
+PSX_RL uint64_t host_world_pieces=0,host_world_left=0,host_walk_nulled=0,host_left_far=0,host_left_near=0;
+PSX_RL_COPY(host_world_pieces) PSX_RL_COPY(host_world_left) PSX_RL_COPY(host_walk_nulled) PSX_RL_COPY(host_left_far)
+PSX_RL_COPY(host_left_near)
 // D17AV: a quad record that repeats a corner draws one triangle: of the
 // GPU's two halves (0 1 2) and (1 2 3), the one with three corners. The
 // world cull (front_facing) accepts a quad seen from either side when its
@@ -2055,8 +2123,10 @@ unsigned object_record_size(uint32_t type) {
 // framebuffer, producing opaque patches that depend on camera/draw order.
 // Filter a private mesh copy before both native and host rendering; never
 // alter the level mesh or suppress valid black/transparent texture frames.
-uint32_t missing_texture_copy;
-uint64_t missing_texture_faces;
+PSX_RL uint32_t missing_texture_copy;
+PSX_RL_COPY(missing_texture_copy)
+PSX_RL uint64_t missing_texture_faces;
+PSX_RL_COPY(missing_texture_faces)
 void filter_missing_animation(CPUState* cpu) {
     static const bool on=env_int("DNTTK_MISSING_ANIMATION",1,0,1)!=0;
     if(!on || !input_modernized()) return;
@@ -2115,9 +2185,12 @@ struct CoplanarFace {double n[3],d,c[4][3];unsigned count;};
 int coplanar_prune_mode() {static const int v=env_int("DNTTK_COPLANAR_PRUNE",1,0,2);return v;}
 bool coplanar_prune() {return coplanar_prune_mode()!=0;}
 bool coplanar_prune_check() {return coplanar_prune_mode()==2;}
-uint64_t coplanar_prune_checked=0,coplanar_prune_mismatch=0,coplanar_prune_fallbacks=0;
+PSX_RL uint64_t coplanar_prune_checked=0,coplanar_prune_mismatch=0,coplanar_prune_fallbacks=0;
+PSX_RL_COPY(coplanar_prune_checked) PSX_RL_COPY(coplanar_prune_mismatch) PSX_RL_COPY(coplanar_prune_fallbacks)
 // Object searches: meshes, planar faces, pairs the rule ran on, pairs found, largest mesh.
-uint64_t coplanar_obj_meshes=0,coplanar_obj_faces=0,coplanar_obj_tested=0,coplanar_obj_found=0,coplanar_obj_max=0;
+PSX_RL uint64_t coplanar_obj_meshes=0,coplanar_obj_faces=0,coplanar_obj_tested=0,coplanar_obj_found=0,coplanar_obj_max=0;
+PSX_RL_COPY(coplanar_obj_meshes) PSX_RL_COPY(coplanar_obj_faces) PSX_RL_COPY(coplanar_obj_tested)
+PSX_RL_COPY(coplanar_obj_found) PSX_RL_COPY(coplanar_obj_max)
 bool coplanar_face(CoplanarFace& a,unsigned count) {
     // D17AV: a triangle stored as a quad repeats one corner (indices
     // a,b,c,a: the GPU draws a,b,c twice). In edge order the repeat can land
@@ -2432,8 +2505,10 @@ void rank_coplanar(const Frame& f,std::vector<Poly>& polys) {
 // space every frame, as before, and DNTTK_COPLANAR_CHECK=1 (developer) runs
 // both and counts meshes whose ranks or sort depths differ.
 struct CoplanarMesh {uint64_t sig=0;std::vector<std::pair<uint32_t,uint32_t>> pairs;};
-std::vector<std::pair<uint32_t,CoplanarMesh>> coplanar_meshes; // sorted by mesh address
-uint64_t coplanar_hits=0,coplanar_builds=0,coplanar_checked=0,coplanar_mismatch=0;
+PSX_RL_OBJ std::vector<std::pair<uint32_t,CoplanarMesh>> coplanar_meshes; // sorted by mesh address
+PSX_RL_COPY(coplanar_meshes)
+PSX_RL uint64_t coplanar_hits=0,coplanar_builds=0,coplanar_checked=0,coplanar_mismatch=0;
+PSX_RL_COPY(coplanar_hits) PSX_RL_COPY(coplanar_builds) PSX_RL_COPY(coplanar_checked) PSX_RL_COPY(coplanar_mismatch)
 bool coplanar_cache() {static const bool on=env_int("DNTTK_COPLANAR_CACHE",1,0,1)==1;return on;}
 inline uint64_t coplanar_mix(uint64_t h,uint32_t w) {return (h^w)*0x100000001b3ull;}
 // taken: every face of the mesh (unified geometry takes them all), tagged
@@ -2513,9 +2588,14 @@ struct MeshTopology {
     // Coplanar candidates (records) and whether they were built.
     bool cop_built=false;std::vector<uint32_t> cop_records;
 };
-std::unordered_map<uint64_t,MeshTopology> mesh_topologies;
-uint64_t topo_builds=0,topo_hits=0,topo_adj_builds=0,topo_singular=0,topo_checked=0,topo_mismatch=0;
-uint64_t topo_cop_skipped=0,topo_cop_subset=0,topo_cop_full=0,topo_cop_checked=0,topo_cop_mismatch=0,topo_cop_meshes=0,topo_cop_records=0;
+PSX_RL_OBJ std::unordered_map<uint64_t,MeshTopology> mesh_topologies;
+PSX_RL_COPY(mesh_topologies)
+PSX_RL uint64_t topo_builds=0,topo_hits=0,topo_adj_builds=0,topo_singular=0,topo_checked=0,topo_mismatch=0;
+PSX_RL_COPY(topo_builds) PSX_RL_COPY(topo_hits) PSX_RL_COPY(topo_adj_builds) PSX_RL_COPY(topo_singular)
+PSX_RL_COPY(topo_checked) PSX_RL_COPY(topo_mismatch)
+PSX_RL uint64_t topo_cop_skipped=0,topo_cop_subset=0,topo_cop_full=0,topo_cop_checked=0,topo_cop_mismatch=0,topo_cop_meshes=0,topo_cop_records=0;
+PSX_RL_COPY(topo_cop_skipped) PSX_RL_COPY(topo_cop_subset) PSX_RL_COPY(topo_cop_full) PSX_RL_COPY(topo_cop_checked)
+PSX_RL_COPY(topo_cop_mismatch) PSX_RL_COPY(topo_cop_meshes) PSX_RL_COPY(topo_cop_records)
 bool topology_cache() {static const bool v=env_int("DNTTK_TOPOLOGY_CACHE",1,0,1)!=0;return v;}
 bool topology_check() {static const bool v=env_int("DNTTK_TOPOLOGY_CHECK",0,0,1)!=0;return v;}
 inline uint64_t topo_mix(uint64_t h,uint32_t w) {return (h^w)*0x100000001b3ull;}
@@ -2741,7 +2821,9 @@ bool phone_mesh(uint32_t vertices,unsigned count) {
 // face's own texture and color. Static scene props only: actors, Duke, the
 // first-person layer and the sky keep the original rule.
 // DNTTK_OPEN_MODELS=0 (developer) keeps the original cull everywhere.
-uint64_t open_model_builds=0,open_model_meshes=0,open_model_faces=0,open_model_drawn=0;
+PSX_RL uint64_t open_model_builds=0,open_model_meshes=0,open_model_faces=0,open_model_drawn=0;
+PSX_RL_COPY(open_model_builds) PSX_RL_COPY(open_model_meshes) PSX_RL_COPY(open_model_faces)
+PSX_RL_COPY(open_model_drawn)
 // D17CH: shipped props with no face on one side, listed by the checksum of
 // their corner positions (count, FNV-1a as computed below). Such a model's
 // side wall that faces inward also gets its back side, so the model is closed
@@ -2752,7 +2834,8 @@ uint64_t open_model_builds=0,open_model_meshes=0,open_model_faces=0,open_model_d
 // its clerk side has no face, so from there the desk was an empty frame.
 // The same corners in every level; textures and face order differ.
 // DNTTK_MODEL_BACKS=0 (developer) keeps the original cull.
-uint64_t model_backs_meshes=0,model_backs_faces=0;
+PSX_RL uint64_t model_backs_meshes=0,model_backs_faces=0;
+PSX_RL_COPY(model_backs_meshes) PSX_RL_COPY(model_backs_faces)
 bool model_backs_on() {static const bool v=env_int("DNTTK_MODEL_BACKS",1,0,1)!=0;return v;}
 bool backless_model(unsigned count,uint32_t corners) {
     return count==12 && corners==0x631564e5u;
@@ -2765,7 +2848,7 @@ uint32_t corner_sum(uint32_t vertices,unsigned count) {
 }
 struct OpenModel {uint32_t vertices=0,list=0,count=0,sum=0;std::vector<uint32_t> faces;};
 const std::vector<uint32_t>& open_model_faces_of(uint32_t mesh,uint32_t vertices,uint32_t list,unsigned count) {
-    static std::unordered_map<uint32_t,OpenModel> cache;
+    static PSX_RL_OBJ std::unordered_map<uint32_t,OpenModel> cache;
     // The model's data may be replaced by a level load: the cache entry holds
     // a checksum of its corner positions and face corner lists.
     uint32_t sum=2166136261u,cursor=list;
@@ -2876,23 +2959,27 @@ bool open_models_on() {static const bool v=env_int("DNTTK_OPEN_MODELS",1,0,1)!=0
 // half vanished as the view turned (a sliver under the cabin). Unified scene
 // meshes draw such a quad as its front half, as the world's repeated-corner
 // triangle (D17AV). DNTTK_FOLDED_QUADS=0 (developer) keeps the original cull.
-uint64_t folded_quads=0;
+PSX_RL uint64_t folded_quads=0;
+PSX_RL_COPY(folded_quads)
 // D36O lab: the held weapon's culled faces per draw, printed when they change.
 // D36O: the held weapon is culled the same way. Its models were built for the
 // original's views; first person turns them further (D36N motion, D53G
 // gestures), and the Energy Weapon's housing side, a quad folded along its
 // diagonal, lost its front half 2.5 degrees from ready (note 573). Modernized
 // only; DNTTK_VIEWMODEL_FOLDED=0 (developer) keeps the original cull.
-uint64_t viewmodel_folded=0;
+PSX_RL uint64_t viewmodel_folded=0;
+PSX_RL_COPY(viewmodel_folded)
 bool viewmodel_folded_live() {static const bool v=env_int("DNTTK_VIEWMODEL_FOLDED",1,0,1)!=0;return v && input_modernized();}
 bool vm_cull_log_on() {static const bool v=env_int("DNTTK_VIEWMODEL_CULL_LOG",0,0,1)!=0;return v;}
-static std::string vm_cull_line;static uint32_t vm_cull_mesh;
+static PSX_RL_OBJ std::string vm_cull_line; PSX_RL_COPY(vm_cull_line)
+static PSX_RL uint32_t vm_cull_mesh;
+PSX_RL_COPY(vm_cull_mesh)
 void vm_cull_note(uint32_t mesh,uint32_t offset,uint32_t type,bool half_front) {
     if(mesh!=vm_cull_mesh) {vm_cull_mesh=mesh;char m[24];std::snprintf(m,sizeof m," mesh=%08x",mesh);vm_cull_line+=m;}
     char b[40];std::snprintf(b,sizeof b," %x:%02x%s",offset,type,half_front?"F":"");vm_cull_line+=b;
 }
 void vm_cull_flush() {
-    static std::string last;
+    static PSX_RL_OBJ std::string last;
     if(!vm_cull_log_on() || vm_cull_line==last) {vm_cull_line.clear();return;}
     std::fprintf(stderr,"[d36o] cull%s\n",vm_cull_line.c_str());
     last=vm_cull_line;vm_cull_line.clear();vm_cull_mesh=0;
@@ -3108,7 +3195,8 @@ NearProjected project_view(const NearGte& g,const double view[3]) {
 // second bank, self-lit, painter-ordered like other translucent faces.
 // Billboards face the camera: their corners are offset in view space from
 // the projected anchor.
-uint64_t prop_glow_quads=0;
+PSX_RL uint64_t prop_glow_quads=0;
+PSX_RL_COPY(prop_glow_quads)
 // D57X, D57Y: the ordering slot of a light painted after the scene, its corners
 // f.verts[first..]: just nearer than its own nearest corner (the reasons are
 // at its use in prop_glows). -1: the light's own sort depth.
@@ -3266,10 +3354,15 @@ void prop_glows(Frame& f,uint32_t mesh,int kind) {
 // painter-ordered like the D41L prop glows.
 // Both need LIVE SHADOWS OFF; developer DNTTK_MODEL_SHADOWS=off and
 // DNTTK_GLOWS=off (also the menu rows) turn each off.
-std::vector<std::array<float,8>> glow_src;
-uint32_t glow_serial=~0u;
-uint64_t shade_seen=0,shade_emitted=0;
-uint64_t glow_quads=0,shade_meshes=0,shade_faces=0,shade_dropped=0,shade_skipped=0;
+PSX_RL_OBJ std::vector<std::array<float,8>> glow_src;
+PSX_RL_COPY(glow_src)
+PSX_RL uint32_t glow_serial=~0u;
+PSX_RL_COPY(glow_serial)
+PSX_RL uint64_t shade_seen=0,shade_emitted=0;
+PSX_RL_COPY(shade_seen) PSX_RL_COPY(shade_emitted)
+PSX_RL uint64_t glow_quads=0,shade_meshes=0,shade_faces=0,shade_dropped=0,shade_skipped=0;
+PSX_RL_COPY(glow_quads) PSX_RL_COPY(shade_meshes) PSX_RL_COPY(shade_faces) PSX_RL_COPY(shade_dropped)
+PSX_RL_COPY(shade_skipped)
 bool d41s_base() {
     const char* t=ttk_live_env("DNTTK_SHADOW_EDGES");
     if(t && !std::strcmp(t,"off")) return true;
@@ -3392,14 +3485,17 @@ void model_shade(Frame& f,const std::vector<Poly>& polys) {
 // ordered as the planar shadow's faces.
 constexpr int round_sides=12;
 constexpr double round_scale=0.6,round_min=80,round_max=300,round_first=150;
-uint64_t round_discs=0;
+PSX_RL uint64_t round_discs=0;
+PSX_RL_COPY(round_discs)
 struct RoundSeen {uint32_t serial=~0u;double cur=0,last=0;};
+// The size comes from the image before, so a worker starts from the live picture's (D24M).
+PSX_RL_OBJ std::unordered_map<uint32_t,RoundSeen> round_seen;
+PSX_RL_COPY(round_seen)
 void model_round(Frame& f,const std::vector<Poly>& polys,uint32_t obj) {
     if(!light_eye_valid || polys.empty() || (obj&3) || ((obj<0x80010000u || obj>0x801fff00u) && !enemy_pool_has(obj,0x100))) return;
     const double ox=(int32_t)psx_mod_read_word(obj+4),oy=(int32_t)psx_mod_read_word(obj+8),oz=(int32_t)psx_mod_read_word(obj+12);
-    static thread_local std::unordered_map<uint32_t,RoundSeen> seen;
-    if(seen.size()>512) seen.clear();
-    RoundSeen& r=seen[obj];
+    if(round_seen.size()>512) round_seen.clear();
+    RoundSeen& r=round_seen[obj];
     const bool first=r.serial!=image_serial;
     if(first) {r.last=r.cur>0?r.cur:r.last;r.cur=0;r.serial=image_serial;}
     // This limb's reach from the center (a limb far from it: another object).
@@ -3535,8 +3631,10 @@ LadderShade ladder_shade(CPUState* cpu,uint32_t object,uint32_t vertices,unsigne
 //     (0x80010d60 copies it on), so it is not exact; developer only
 //     (DNTTK_OBJECT_NULL=3), for the cost bound;
 //   4 as 3 with every leftover poisoned (the first D23T check).
-int object_null_mode=env_int("DNTTK_OBJECT_NULL",1,0,4);
-uint32_t poison_state=0x9e3779b9u;
+PSX_RL_OBJ int object_null_mode=env_int("DNTTK_OBJECT_NULL",1,0,4);
+PSX_RL_COPY(object_null_mode)
+PSX_RL uint32_t poison_state=0x9e3779b9u;
+PSX_RL_COPY(poison_state)
 uint32_t poison() {poison_state^=poison_state<<13;poison_state^=poison_state>>17;poison_state^=poison_state<<5;return poison_state;}
 void object_null_poison(CPUState* cpu,uint32_t mesh) {
     // The vertex buffer (6 words for each three vertices).
@@ -3551,7 +3649,8 @@ void object_null_poison(CPUState* cpu,uint32_t mesh) {
     for(int r:{2,3,8,9,10,11,12,13,14,15}) cpu->gpr[r]=poison();
     for(uint32_t i=4;i<=0x38;i+=4) psx_mod_write_word(cpu->gpr[29]-i,poison());
 }
-uint64_t hidden_objects=0;   // D23AK: objects a hidden live frame did not emit
+PSX_RL uint64_t hidden_objects=0;   // D23AK: objects a hidden live frame did not emit
+PSX_RL_COPY(hidden_objects)
 // D17BI: every vertex of the mesh (model space, exact integers) within half a
 // unit of the plane of its first three non-collinear vertices.
 // D17BY: the vertices on a prop's bottom plane, the largest model y (y grows
@@ -3640,7 +3739,7 @@ void object(CPUState* cpu) {
     // Duke 3D's shimmer while usable, smoked glass while not, and may spin.
     int pad_palette=-1;double pad_turn=0;
     float pad_frame=1.0f;uint16_t pad_clut_a=0;bool frame_style=false,leak_style=false;float pad_vs[64]={};float pad_beat=0;
-    if(prop_kind==prop_light_teleporter && prop_light_visuals && prop_light_visuals() && teleport_pad_ours.load(std::memory_order_relaxed)) {
+    if(prop_kind==prop_light_teleporter && prop_light_visuals && prop_light_visuals() && teleport_pad_ours.load(std::memory_order_relaxed) && disc_palettes_ready()) {
         uint32_t pad=0;
         for(int r:{18,16,17,19,20,21,22,23,4,5,6,7}) {
             const uint32_t o=cpu->gpr[r];
@@ -3697,7 +3796,7 @@ void object(CPUState* cpu) {
     f.glow=tv || glow_copy;   // D53: the TV screen and the self-lit keypad give light; they take none
     // D17AH: native sky layers are composed in painter order, not world depth.
     // Retain perspective texture coordinates and all clipping/ordering rules.
-    static SkyRenderIdentity sky_identity;
+    static PSX_RL_OBJ SkyRenderIdentity sky_identity;
     const uint32_t sky_ra=cpu->gpr[31];
     static const bool sky_painter=env_int("DNTTK_SKY_PAINTER",1,0,1)!=0;
     f.sky=sky_painter &&
@@ -4169,8 +4268,10 @@ void occluder_test(CPUState* cpu,bool eye) {
 // polygon only and restored before the next one. DNTTK_WORLD_SUBDIVISION=1
 // (developer) keeps the original subdivision for comparisons.
 constexpr uint32_t near_flag=1u<<21;
-uint32_t subdivision_restore_addr,subdivision_restore_value;
-uint64_t subdivision_whole,subdivision_kept;
+PSX_RL uint32_t subdivision_restore_addr,subdivision_restore_value;
+PSX_RL_COPY(subdivision_restore_addr) PSX_RL_COPY(subdivision_restore_value)
+PSX_RL uint64_t subdivision_whole,subdivision_kept;
+PSX_RL_COPY(subdivision_whole) PSX_RL_COPY(subdivision_kept)
 bool subdivision_bypass() {
     static const bool v=env_int("DNTTK_WORLD_SUBDIVISION",0,0,1)==0;
     return v && pgxp_mesh_textures();

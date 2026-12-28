@@ -1,0 +1,177 @@
+# D24L: everything in the Linux downloads that someone else made (and what we
+# made), with its license. scan_package.py fails when a text is missing or when
+# a program or library in the download belongs to no component; build_packages.py
+# writes THIRD-PARTY.txt from this list.
+#
+# where    "release" (all downloads), "appimage" (only there)
+# files    programs, libraries and data it covers, as paths in the release folder
+# texts    license texts, as paths in the download's licenses/ folder
+# source   where the source is. GPL and LGPL parts need the exact version here.
+
+# credits  names that CREDITS.txt (made from README.md) must have, so that a
+#          credit lost in README.md stops the build too
+credits = ["Matthew Stanley (mstan)", "RetroPortingToolkit", "Alexbeav", "recomp-ui", "PCSX-Redux", "OpenBIOS", "libchdr",
+    "3x5 Microfont", "nimaid", "Original UI art by MusicMonsterMod", "Custom Bio Mask first-person mesh by MusicMonsterMod",
+    "\"Grabbag\" by Lee Jackson, performed by MusicMonsterMod by ear", "Grabbag (Duke Nukem Theme) - composed by Lee Jackson",
+    "Copyright \u00a91995 Lee Jackson. All rights reserved.", "Gearbox Software, LLC", "Creepy Bell Fx", "IdoBerg", "Gas Decompression",
+    "CreatorsHome", "Old camera flash", "MichelleGrobler", "freesound_community", "Pixabay Content License", "Big and Medium Italic fonts",
+    "Game icon", "KaBoom", "U.S. Marine Corps", "not affiliated with or endorsed by Gearbox"]
+
+[[component]]
+name = "Duke Nukem: Time to Kill - Recompiled"
+license = "MIT"
+where = "release"
+files = ["duke-ttk", "README.txt", "THIRD-PARTY.txt", "CREDITS.txt", "licenses/*", "game/*", "app/Duke_Nukem__Time_to_Kill_Recompiled", "app/program/program.o", "app/tools/*", "app/src/*",
+    "app/assets/*", "app/resources/*", "app/seeds/*", "app/counts/*", "app/game.toml", "app/program/link.json", "app/game-code-key", "app/VERSION", "app/BUILD", "app/*.json"]
+texts = ["this-project.txt"]
+source = "https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp"
+
+[[component]]
+name = "PSXRecomp"
+license = "PolyForm Noncommercial 1.0.0"
+where = "release"
+files = ["app/psxrecomp-game", "app/psxrecomp/*", "app/Duke_Nukem__Time_to_Kill_Recompiled", "app/program/program.o"]
+texts = ["psxrecomp.txt"]
+source = "https://github.com/RetroPortingToolKit/psxrecomp"
+note = "With our changes, which are in recomp/patches/ of this project."
+
+[[component]]
+name = "OpenBIOS (PCSX-Redux)"
+license = "MIT"
+where = "release"
+files = ["app/resources/bios/openbios.bin"]
+texts = ["OpenBIOS.txt"]
+source = "https://github.com/grumpycoders/pcsx-redux"
+
+[[component]]
+name = "SDL 3"
+license = "Zlib; its HIDAPI and YUV code BSD-3-Clause"
+where = "release"
+files = ["app/Duke_Nukem__Time_to_Kill_Recompiled", "app/program/program.o"]
+texts = ["SDL3.txt", "SDL3-hidapi.txt", "SDL3-yuv2rgb.txt"]
+source = "https://github.com/libsdl-org/SDL"
+
+[[component]]
+name = "libchdr, with LZMA SDK, miniz and Zstandard"
+license = "BSD-3-Clause; public domain; MIT; BSD-3-Clause"
+where = "release"
+files = ["app/Duke_Nukem__Time_to_Kill_Recompiled", "app/program/program.o", "app/psxrecomp-game"]
+texts = ["libchdr.txt", "lzma.txt", "miniz.txt", "zstd.txt"]
+source = "https://github.com/rtissera/libchdr"
+
+[[component]]
+name = "pl_mpeg and stb_image"
+license = "MIT"
+where = "release"
+files = ["app/Duke_Nukem__Time_to_Kill_Recompiled", "app/program/program.o"]
+texts = ["pl_mpeg.txt", "stb_image.txt"]
+source = "https://github.com/phoboslab/pl_mpeg and https://github.com/nothings/stb"
+
+[[component]]
+name = "fmt, toml11, ELFIO and rabbitizer"
+license = "MIT"
+where = "release"
+files = ["app/psxrecomp-game"]
+texts = ["fmt.txt", "toml11.txt", "ELFIO.txt", "rabbitizer.txt"]
+source = "https://github.com/fmtlib/fmt, https://github.com/ToruNiina/toml11, https://github.com/serge1/ELFIO, https://github.com/Decompollaborate/rabbitizer"
+
+[[component]]
+name = "libstdc++ and libgcc, built into our programs"
+license = "GPL-3.0 with the GCC Runtime Library Exception 3.1"
+where = "release"
+files = ["duke-ttk", "app/Duke_Nukem__Time_to_Kill_Recompiled", "app/program/program.o", "app/psxrecomp-game"]
+texts = ["GCC-runtime-exception.txt", "common/GPL-3"]
+source = "The gcc-13 package in app/toolchain/licenses/SOURCES.txt"
+
+[[component]]
+name = "Python 3.12 (python-build-standalone), with OpenSSL, zlib, bzip2, liblzma, libffi and others"
+license = "PSF-2.0; Apache-2.0; and the ones in python-libraries.txt"
+where = "release"
+files = ["app/python/*"]
+texts = ["python.txt", "python-libraries.txt"]
+source = "https://github.com/astral-sh/python-build-standalone and https://www.python.org"
+note = "python-libraries.txt is that project's own list for all its builds; it also names libraries this build does not have."
+
+[[component]]
+name = "The packed compiler: GCC 13, GNU binutils 2.38, GMP, MPFR, MPC, ISL, Zstandard, zlib, and C headers of glibc and Linux, from Ubuntu 22.04"
+license = "GPL-3.0-or-later, LGPL-3.0-or-later, LGPL-2.1-or-later, MIT, BSD, Zlib, GPL-2.0 with the Linux syscall note"
+where = "release"
+files = ["app/toolchain/*"]
+texts = ["common/GPL-2", "common/GPL-3", "common/LGPL-2", "common/LGPL-2.1", "common/LGPL-3", "common/GFDL-1.2", "common/GFDL-1.3",
+    "common/Artistic", "../app/toolchain/licenses/SOURCES.txt", "../app/toolchain/licenses/gcc-13-x86-64-linux-gnu.txt", "../app/toolchain/licenses/cpp-13-x86-64-linux-gnu.txt",
+    "../app/toolchain/licenses/binutils-x86-64-linux-gnu.txt", "../app/toolchain/licenses/libbinutils.txt", "../app/toolchain/licenses/libctf0.txt",
+    "../app/toolchain/licenses/libgmp10.txt", "../app/toolchain/licenses/libmpfr6.txt", "../app/toolchain/licenses/libmpc3.txt",
+    "../app/toolchain/licenses/libisl23.txt", "../app/toolchain/licenses/libzstd1.txt", "../app/toolchain/licenses/zlib1g.txt",
+    "../app/toolchain/licenses/libc6-dev.txt", "../app/toolchain/licenses/linux-libc-dev.txt"]
+source = "app/toolchain/licenses/SOURCES.txt names every source package and its exact version"
+note = "Separate programs, started as they are. The only change is the library search path inside the files (patchelf)."
+
+[[component]]
+name = "Start files and libraries of glibc 2.35 and GCC 13 that the player's computer links the game with, from Ubuntu 22.04"
+license = "LGPL-2.1-or-later, with linking exceptions for the start files; GPL-3.0 with the GCC Runtime Library Exception 3.1"
+where = "release"
+files = ["app/program/libc.so.6", "app/program/libm.so.6", "app/program/crt*.o", "app/program/Scrt1.o", "app/program/libc_nonshared.a"]
+texts = ["common/LGPL-2.1", "common/GPL-2", "common/GPL-3", "GCC-runtime-exception.txt", "../app/toolchain/licenses/libc6.txt",
+    "../app/toolchain/licenses/libc6-dev.txt", "../app/toolchain/licenses/libgcc-13-dev.txt"]
+source = "app/toolchain/licenses/SOURCES.txt names every source package and its exact version"
+note = "The libraries are only read while linking; the game runs with the system's own."
+
+[[component]]
+name = "zlib 1.2.11, built into our program"
+license = "Zlib"
+where = "release"
+files = ["app/Duke_Nukem__Time_to_Kill_Recompiled", "app/program/program.o"]
+texts = ["../app/toolchain/licenses/zlib1g-dev.txt"]
+source = "The zlib package in app/toolchain/licenses/SOURCES.txt"
+
+[[component]]
+name = "Anton and Barlow Condensed, the letters of the setup window"
+license = "OFL-1.1"
+where = "release"
+files = ["app/assets/ui/setup/letters.png"]
+texts = ["Anton.txt", "Barlow-Condensed.txt"]
+source = "https://github.com/googlefonts/AntonFont and https://github.com/jpt/barlow"
+
+[[component]]
+name = "3x5 Microfont by nimaid"
+license = "CC0-1.0"
+where = "release"
+files = ["app/assets/ui/fonts/microfont/*", "app/resources/ttk-inv-digits.pack"]
+texts = ["Microfont.txt"]
+source = "https://github.com/nimaid/microfont"
+
+[[component]]
+name = "Crouched walk: \"Modern Army Soldier with +24 pro Animations\" by abdlilah ben"
+license = "CC-BY-4.0"
+where = "release"
+files = ["app/assets/anim/crouch-walk-mocap.json"]
+texts = ["common/CC-BY-4.0"]
+source = "https://sketchfab.com/3d-models/modern-army-soldier-with-24-pro-animations-37566d930fa7404f87847b7fca8dca97"
+note = "Changed: sampled, reduced and fitted to the game's own figure."
+
+[[component]]
+name = "Sounds built into the program: bell by IdoBerg, Bio Mask by CreatorsHome, night vision by MichelleGrobler, from Pixabay"
+license = "Pixabay Content License (https://pixabay.com/service/license-summary/)"
+where = "release"
+files = ["app/Duke_Nukem__Time_to_Kill_Recompiled", "app/program/program.o"]
+texts = []
+source = "https://pixabay.com/sound-effects/"
+note = "Changed, and used only as part of the program."
+
+[[component]]
+name = "Photo behind Duke in the icon: \"KaBoom\" by the U.S. Marine Corps"
+license = "Public domain"
+where = "release"
+files = []
+texts = []
+source = "https://commons.wikimedia.org/wiki/File:KaBoom_(8248032542).jpg"
+
+[[component]]
+name = "AppImage runtime 20251108, with libfuse 3.15.0, squashfuse 0.5.2, musl, mimalloc, zlib and Zstandard"
+license = "MIT; LGPL-2.1; BSD-2-Clause; MIT; MIT; Zlib; BSD-3-Clause"
+where = "appimage"
+files = []
+texts = ["appimage/type2-runtime.txt", "appimage/libfuse.txt", "appimage/squashfuse.txt", "appimage/musl.txt", "appimage/mimalloc.txt",
+    "appimage/zlib.txt", "appimage/zstd.txt"]
+note = "With two small changes of ours; recomp/packaging/linux/runtime/ of this project builds it, also with another libfuse."
+source = "https://github.com/AppImage/type2-runtime/tree/20251108 and https://github.com/libfuse/libfuse/releases/tag/fuse-3.15.0"

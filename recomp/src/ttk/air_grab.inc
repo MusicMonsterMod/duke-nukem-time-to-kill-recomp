@@ -14,15 +14,28 @@
 static bool grab_reach_long() {return stand_setting("DNTTK_GRAB_REACH","long");}
 static constexpr double grab_ladder_reach=500,grab_ledge_reach=430,grab_native_reach=400,grab_crate_reach=330,grab_seek=1300;
 static constexpr unsigned grab_leave_updates=12,grab_pull_updates=6;
-static bool grab_wanted;
-static unsigned grab_unpulls;static uint64_t grab_pull_loads;
-static uint64_t grab_wanted_epoch,grab_wanted_sequence;
-static unsigned grab_left,grab_last_mode,grab_autos,grab_catches,grab_ladders,grab_ledges,grab_pulls,grab_blocked_ways,grab_refusals;
-static struct {bool active;double from[3];int32_t given[3];bool height;unsigned ticks;} grab_pull;
-static struct {bool valid;int32_t at[3],step[3];} grab_flight;
+static PSX_RL bool grab_wanted;
+PSX_RL_COPY(grab_wanted)
+static PSX_RL unsigned grab_unpulls; PSX_RL_COPY(grab_unpulls)
+static PSX_RL uint64_t grab_pull_loads;
+PSX_RL_COPY(grab_pull_loads)
+static PSX_RL uint64_t grab_wanted_epoch,grab_wanted_sequence;
+PSX_RL_COPY(grab_wanted_epoch) PSX_RL_COPY(grab_wanted_sequence)
+static PSX_RL unsigned grab_left,grab_last_mode,grab_autos,grab_catches,grab_ladders,grab_ledges,grab_pulls,grab_blocked_ways,grab_refusals;
+PSX_RL_COPY(grab_left) PSX_RL_COPY(grab_last_mode) PSX_RL_COPY(grab_autos) PSX_RL_COPY(grab_catches)
+PSX_RL_COPY(grab_ladders) PSX_RL_COPY(grab_ledges) PSX_RL_COPY(grab_pulls) PSX_RL_COPY(grab_blocked_ways)
+PSX_RL_COPY(grab_refusals)
+static PSX_RL_OBJ struct {bool active;double from[3];int32_t given[3];bool height;unsigned ticks;} grab_pull;
+PSX_RL_COPY(grab_pull)
+static PSX_RL_OBJ struct {bool valid;int32_t at[3],step[3];} grab_flight;
+PSX_RL_COPY(grab_flight)
 // A target that refused twice in a flight is asked every third update only.
-static struct {uint32_t key;unsigned refused,wait;} grab_retry;
-static double grab_ms_max,grab_ms_try,grab_ms_sum;static unsigned grab_ms_over;static unsigned grab_ms_n,grab_tries,grab_looks;
+static PSX_RL_OBJ struct {uint32_t key;unsigned refused,wait;} grab_retry;
+PSX_RL_COPY(grab_retry)
+static PSX_RL double grab_ms_max,grab_ms_try,grab_ms_sum; PSX_RL_COPY(grab_ms_max) PSX_RL_COPY(grab_ms_try) PSX_RL_COPY(grab_ms_sum)
+static PSX_RL unsigned grab_ms_over; PSX_RL_COPY(grab_ms_over)
+static PSX_RL unsigned grab_ms_n,grab_tries,grab_looks;
+PSX_RL_COPY(grab_ms_n) PSX_RL_COPY(grab_tries) PSX_RL_COPY(grab_looks)
 static bool grab_may_try(uint32_t key) {
     if(grab_retry.key!=key)grab_retry={key,0,0};
     if(grab_retry.wait) {--grab_retry.wait;return false;}

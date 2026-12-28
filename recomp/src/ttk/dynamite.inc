@@ -28,8 +28,10 @@ static bool dynamite_modern() {
     const char* v=ttk_live_env("DNTTK_DYNAMITE");
     return !v || std::strcmp(v,"original");
 }
-static bool dynamite_lit,dynamite_quiet,dynamite_seen; // dynamite_redraw(s): shortcuts.inc
-static uint32_t dynamite_loads;
+static PSX_RL bool dynamite_lit,dynamite_quiet,dynamite_seen; // dynamite_redraw(s): shortcuts.inc
+PSX_RL_COPY(dynamite_lit) PSX_RL_COPY(dynamite_quiet) PSX_RL_COPY(dynamite_seen)
+static PSX_RL uint32_t dynamite_loads;
+PSX_RL_COPY(dynamite_loads)
 static unsigned dynamite_holds,dynamite_lights,dynamite_stows,dynamite_quiet_sparks,dynamite_quiet_sizzles;
 static bool dynamite_in_hand() {return psx_mod_read_half(player+0x3b8)==0x0e02;}
 // Any hook: the lit stick has left the hand (thrown, exploded, stowed) or a

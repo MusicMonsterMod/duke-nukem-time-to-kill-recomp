@@ -92,9 +92,11 @@ static constexpr uint32_t sphere_reject_radius=0xf0000000u;
 static constexpr uint32_t impact_sound_routine=0x8006b73c;
 static constexpr int impact_octave_up=48;
 static constexpr uint32_t impact_stop_routine=0x80068900;
-static uint64_t impact_replaced;
+static PSX_RL uint64_t impact_replaced;
+PSX_RL_COPY(impact_replaced)
 // D12E1: a pitch step added to the impact for one call (the third-person kick).
-static int impact_pitch_offset;
+static PSX_RL int impact_pitch_offset;
+PSX_RL_COPY(impact_pitch_offset)
 static int impact_pitch() {
     static const int value=[]{
         const char* text=std::getenv("DNTTK_KICK_IMPACT_PITCH");char* end=nullptr;
@@ -106,7 +108,8 @@ static int impact_pitch() {
 // Volume multiplier for the impact's own sound (user: twice, then three
 // times, 2026-10-08); DNTTK_KICK_IMPACT_GAIN=1..4.
 static constexpr uint32_t impact_default_gain=3;
-static uint32_t impact_volume;
+static PSX_RL uint32_t impact_volume;
+PSX_RL_COPY(impact_volume)
 static uint32_t impact_gain() {
     static const uint32_t value=[]{
         const char* text=std::getenv("DNTTK_KICK_IMPACT_GAIN");char* end=nullptr;
@@ -115,9 +118,13 @@ static uint32_t impact_gain() {
     }();
     return value;
 }
-static bool kick_impacted, orig_impacted;
-static unsigned orig_kick_anim;
-static uint64_t impacts, impact_objects, impact_walls, impact_orig_calls, impact_failed;
+static PSX_RL bool kick_impacted, orig_impacted;
+PSX_RL_COPY(kick_impacted) PSX_RL_COPY(orig_impacted)
+static PSX_RL unsigned orig_kick_anim;
+PSX_RL_COPY(orig_kick_anim)
+static PSX_RL uint64_t impacts, impact_objects, impact_walls, impact_orig_calls, impact_failed;
+PSX_RL_COPY(impacts) PSX_RL_COPY(impact_objects) PSX_RL_COPY(impact_walls) PSX_RL_COPY(impact_orig_calls)
+PSX_RL_COPY(impact_failed)
 static int impact_id() {
     static const int value=[]{
         const char* text=std::getenv("DNTTK_KICK_IMPACT");
@@ -128,12 +135,18 @@ static int impact_id() {
     }();
     return value;
 }
-static bool kick_active, kick_sounded, kick_queued;
+static PSX_RL bool kick_active, kick_sounded, kick_queued;
+PSX_RL_COPY(kick_active) PSX_RL_COPY(kick_sounded) PSX_RL_COPY(kick_queued)
 // D08A53: a quick kick is playing (live, or as the redraw's render state carries it).
 static bool quick_kick_live() {return kick_active;}
-static uint64_t kick_start;
-static uint32_t kick_point, leg_matrices;
-static uint64_t kicks, kick_converts, kick_hit_calls, kick_sounds, kick_leg_draws, kick_cancels, kick_surface_points, kick_fire_starts, kick_thigh_draws, kick_queues, kick_repeats, kick_suppressed;
+static PSX_RL uint64_t kick_start;
+PSX_RL_COPY(kick_start)
+static PSX_RL uint32_t kick_point, leg_matrices;
+PSX_RL_COPY(kick_point) PSX_RL_COPY(leg_matrices)
+static PSX_RL uint64_t kicks, kick_converts, kick_hit_calls, kick_sounds, kick_leg_draws, kick_cancels, kick_surface_points, kick_fire_starts, kick_thigh_draws, kick_queues, kick_repeats, kick_suppressed;
+PSX_RL_COPY(kicks) PSX_RL_COPY(kick_converts) PSX_RL_COPY(kick_hit_calls) PSX_RL_COPY(kick_sounds)
+PSX_RL_COPY(kick_leg_draws) PSX_RL_COPY(kick_cancels) PSX_RL_COPY(kick_surface_points) PSX_RL_COPY(kick_fire_starts)
+PSX_RL_COPY(kick_thigh_draws) PSX_RL_COPY(kick_queues) PSX_RL_COPY(kick_repeats) PSX_RL_COPY(kick_suppressed)
 // Display: the leg's root-relative pose plus an offset from the eye (view
 // units: x right, y down, z ahead), turned 12 degrees in about the hip, so the
 // leg rises from the lower left and the boot lands just under the crosshair,
@@ -444,8 +457,10 @@ static bool door_kick_frame_live(double& frame) {
 }
 // D17AY: the guest key and timer advance per game tick; a redraw uses the
 // frame captured with its game frame, blended toward the next one.
-static bool override_door_valid=false;
-static double override_door_frame=0;
+static PSX_RL bool override_door_valid=false;
+PSX_RL_COPY(override_door_valid)
+static PSX_RL double override_door_frame=0;
+PSX_RL_COPY(override_door_frame)
 static bool door_kick_frame(double& frame) {
     if(!render_override || !replay_redraw_active()) return door_kick_frame_live(frame);
     if(!override_door_valid) return false;

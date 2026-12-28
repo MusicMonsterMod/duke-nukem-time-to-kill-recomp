@@ -38,6 +38,7 @@
 //                             joint taking an aim branch (whose guest calls
 //                             charge their own cycles as well)
 
+#include "psx_replay_local.h"
 #include "cpu_state.h"
 #include "mod_plugins.h"
 #include "dirty_ram_interp.h"
@@ -59,7 +60,7 @@
 #include <map>
 #include <set>
 #include <string>
-extern "C" uint64_t g_psx_overclock_rewound;   // D17BF8C: the controller profile's uncompressed clock
+extern "C" PSX_RL uint64_t g_psx_overclock_rewound;   // D17BF8C: the controller profile's uncompressed clock
 
 extern "C" {
 uint32_t psx_read_word(uint32_t addr);
@@ -68,7 +69,7 @@ uint8_t  psx_read_byte(uint32_t addr);
 void     psx_write_word(uint32_t addr, uint32_t val);
 void     psx_write_half(uint32_t addr, uint16_t val);
 void     psx_get_freeze_diag(uint64_t*, uint32_t*, int*, int*, uint64_t*, uint64_t*);
-extern uint8_t* g_psx_ram;
+extern PSX_RL uint8_t *g_psx_ram;
 }
 
 namespace ttk {
@@ -88,14 +89,19 @@ enum : int {ZR=0,AT,V0,V1,A0,A1,A2,A3,T0,T1,T2,T3,T4,T5,T6,T7,S0,S1,S2,S3,S4,S5,
 s32 cyc_base=-119, cyc_joint=924, cyc_aim=78;
 bool check_on=false;
 uint64_t check_every=0, calls=0;
-bool in_check=false;
+PSX_RL bool in_check=false;
+PSX_RL_COPY(in_check)
 uint64_t checks=0, check_exact=0, check_diverged=0, check_skipped=0;
 uint64_t orig_cycles=0, orig_joints=0, orig_aims=0;
-u32 joints_this=0, aims_this=0;
-uint64_t exact_draw=0, exact_other=0, kind[3]={}, kind_this[3]={};   // kinds: 0x80097a44, 0x800978f8, head
+PSX_RL u32 joints_this=0, aims_this=0;
+PSX_RL_COPY(joints_this) PSX_RL_COPY(aims_this)
+PSX_RL uint64_t exact_draw=0, exact_other=0, kind[3]={}, kind_this[3]={};   // kinds: 0x80097a44, 0x800978f8, head
+PSX_RL_COPY(exact_draw) PSX_RL_COPY(exact_other) PSX_RL_COPY(kind) PSX_RL_COPY(kind_this)
 uint64_t cycle_samples=0, cycle_outliers=0;
-uint64_t ns_orig=0, ns_native=0, ns_guest=0, n_guest=0;
-bool gte_ref=false, in_timing=false, aims_guest=false, time_on=false, run_orig=false;
+PSX_RL uint64_t ns_orig=0, ns_native=0, ns_guest=0, n_guest=0;
+PSX_RL_COPY(ns_orig) PSX_RL_COPY(ns_native) PSX_RL_COPY(ns_guest) PSX_RL_COPY(n_guest)
+PSX_RL bool gte_ref=false, in_timing=false, aims_guest=false, time_on=false, run_orig=false;
+PSX_RL_COPY(gte_ref) PSX_RL_COPY(in_timing) PSX_RL_COPY(aims_guest) PSX_RL_COPY(time_on) PSX_RL_COPY(run_orig)
 uint64_t t_calls=0, t_ns=0;
 int fault=0;   // DNTTK_NATIVE_POSE_FAULT=1: the check's negative control (one wrong table half)
 // Least squares of the original's cycles (less what the native's own guest
@@ -103,12 +109,19 @@ int fault=0;   // DNTTK_NATIVE_POSE_FAULT=1: the check's negative control (one w
 // their products.
 double ls[9]={};
 
-inline u32 lw(u32 a) {
+// These take constants nearly everywhere: inline they shrink to a few moves,
+// and compilers disagree about it (GCC 12 kept the calls, GCC 13 did not).
+#if defined(__GNUC__) || defined(__clang__)
+#define TTK_POSE_INLINE __attribute__((always_inline)) inline
+#else
+#define TTK_POSE_INLINE inline
+#endif
+TTK_POSE_INLINE u32 lw(u32 a) {
     const u32 p=a&0x1FFFFFFFu;
     if(p<0x200000u && !(p&3u)) {u32 v;std::memcpy(&v,g_psx_ram+p,4);return v;}
     return psx_read_word(a);
 }
-inline u32 lhu(u32 a) {
+TTK_POSE_INLINE u32 lhu(u32 a) {
     const u32 p=a&0x1FFFFFFFu;
     if(p<0x200000u && !(p&1u)) {uint16_t v;std::memcpy(&v,g_psx_ram+p,2);return v;}
     return psx_read_half(a);
@@ -145,7 +158,7 @@ struct Ctx {
         d[15]=d[14];pack_irgb();d[31]=lzcr(d[30]);
         for(int i:{4,12,20,26,27,29,30}) k[i]=sx16(k[i]);
     }
-    void mtc2(int reg,u32 v) {
+    TTK_POSE_INLINE void mtc2(int reg,u32 v) {
         if(gte_ref) {gte_write_data(c,(uint8_t)reg,v);return;}
         u32* d=c->gte_data;
         switch(reg) {
@@ -156,7 +169,7 @@ struct Ctx {
         default: gte_write_data(c,(uint8_t)reg,v);
         }
     }
-    u32 mfc2(int reg) {
+    TTK_POSE_INLINE u32 mfc2(int reg) {
         if(gte_ref) return gte_read_data(c,(uint8_t)reg);
         switch(reg) {
         case 0: case 1: case 2: case 9: case 10: case 11: case 25: case 26: case 27: case 31: return c->gte_data[reg];
@@ -188,7 +201,7 @@ struct Ctx {
     }
     void end_flag() {if(flag&0x7F87E000u) flag|=0x80000000u;c->gte_ctrl[31]=flag;}
     s32 ir(int i) {return (int16_t)(c->gte_data[8+i]&0xffffu);}
-    void cop2(u32 cmd) {
+    TTK_POSE_INLINE void cop2(u32 cmd) {
         if(gte_ref) {gte_execute(c,cmd);return;}
         const u32* k=c->gte_ctrl;
         const bool sf=(cmd>>19)&1u,lm=(cmd>>10)&1u;
@@ -1021,7 +1034,9 @@ uint32_t debris_particle_generation(uint32_t rec) {
 // billed, and stamps the record it returns with a new generation, so a
 // reused record is never blended from the projectile it held before.
 namespace rounds {
-u32 gen[96];u32 made=0;uint32_t loads_seen=0;bool in_alloc=false;
+PSX_RL u32 gen[96]; PSX_RL_COPY(gen)
+u32 made=0;PSX_RL uint32_t loads_seen=0; PSX_RL_COPY(loads_seen)
+bool in_alloc=false;
 int alloc(CPUState* c,u32) {
     if(c->write_word!=psx_write_word || in_alloc) return 0;
     const u32 ret=c->gpr[RA];

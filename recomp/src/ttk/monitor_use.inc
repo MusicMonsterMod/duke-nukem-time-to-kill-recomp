@@ -23,10 +23,14 @@
 static constexpr unsigned monitor_use_anim=277,monitor_idle_anim=63;
 static constexpr unsigned monitor_use_ids[8]={9,16,10,11,12,13,14,15};
 static constexpr double monitor_use_ramp_in_ms=60,monitor_use_ramp_out_ms=150;
-static double monitor_use_weight=0,monitor_use_last_ms=-1;
-static CrouchQuat monitor_use_last[8];
-static bool monitor_use_owned=false;
-static uint64_t monitor_use_writes=0,monitor_use_uses=0;
+static PSX_RL double monitor_use_weight=0,monitor_use_last_ms=-1;
+PSX_RL_COPY(monitor_use_weight) PSX_RL_COPY(monitor_use_last_ms)
+static PSX_RL_OBJ CrouchQuat monitor_use_last[8];
+PSX_RL_COPY(monitor_use_last)
+static PSX_RL bool monitor_use_owned=false;
+PSX_RL_COPY(monitor_use_owned)
+static PSX_RL uint64_t monitor_use_writes=0,monitor_use_uses=0;
+PSX_RL_COPY(monitor_use_writes) PSX_RL_COPY(monitor_use_uses)
 // The use in progress (stages 1..8, committed) of a monitor drawn as the TV,
 // while 277 plays on the legs channel.
 static bool monitor_use_active() {

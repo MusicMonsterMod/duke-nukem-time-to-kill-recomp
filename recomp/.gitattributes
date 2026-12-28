@@ -7,4 +7,3 @@
 *.ps1 text eol=crlf
 # Preserve the imported scaffold's exact terminal blank lines.
 LICENSE whitespace=-blank-at-eof
-codegen_setup.c whitespace=-blank-at-eof

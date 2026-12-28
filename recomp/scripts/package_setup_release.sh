@@ -62,15 +62,13 @@ exec bash "${PACKAGER}" \
   --artifact "${ARTIFACT_TAG}" \
   --zip-prefix Duke-Nukem-Time-to-Kill-Recomp \
   --exe-name Duke_Nukem__Time_to_Kill_Recompiled \
-  --display-name "Duke Nukem: Time to Kill Recompiled" \
+  --display-name "Duke Nukem: Time to Kill - Recompiled" \
   --recompiler-build "${RECOMPILER_BUILD}" \
   --version-env RELEASE_VERSION \
   --disc-hint "your legally owned Duke Nukem: Time to Kill disc" \
   --project-file CMakeLists.txt \
   --project-file game.toml \
   --project-file VERSION \
-  --project-file codegen_setup.c \
-  --project-file codegen_setup.h \
   --project-file README.md \
   --project-file LICENSE \
   --project-file project-manifest.toml \

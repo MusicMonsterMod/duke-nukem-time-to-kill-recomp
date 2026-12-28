@@ -50,7 +50,8 @@ static unsigned sleep_cap=sleep_bump_max;
 // at the right game speed into slow motion (measured: 10.2 updates a second
 // in real time either way, the game's own step 13.4 charged and 29.9 free).
 static bool sleep_free_cycles() {static const bool on=[]{const char* t=std::getenv("DNTTK_STAND_IN_CYCLES");return t && !std::strcmp(t,"0");}();return on;}
-static uint64_t sleep_cycles_back=0;
+static PSX_RL uint64_t sleep_cycles_back=0;
+PSX_RL_COPY(sleep_cycles_back)
 struct SleepCycles {
     bool on=false;
     SleepCycles() {if(sleep_free_cycles() && !psx_mod_replay_active()) {psx_cycles_free_begin();on=true;}}
@@ -63,7 +64,8 @@ static unsigned sleep_draw_cap() {   // read at first use (registration runs bef
 }
 // Stand-ins kept: all of the block in horde mode, the D17BF 48 otherwise.
 static unsigned sleep_use() {return horde_mode()?sleep_cap:std::min(sleep_cap,sleep_bump_max);}
-static uint32_t sleep_table=0;              // guest: count, then {row, stand-in, room, distance} x sleep_cap
+static PSX_RL uint32_t sleep_table=0;              // guest: count, then {row, stand-in, room, distance} x sleep_cap
+PSX_RL_COPY(sleep_table)
 static uint32_t sleep_pool[sleep_max]={};   // guest stand-in blocks
 struct SleepSlot {uint32_t row=0,type=0;int32_t pos[3]={};uint32_t room=0;int32_t floor=0,base=0,y=0;bool built=false,on_floor=false;};
 // Resting height by type, learned from live enemies of that type: ground
@@ -81,11 +83,16 @@ static void sleep_reserve() {
     stand_in_lo=base;stand_in_hi=base+sleep_max*sleep_block;
     std::fprintf(stderr,"[TTK sleeping] %u stand-ins at %08x\n",sleep_max,base);
 }
-static uint32_t sleep_rows_table=0,sleep_loads=0,sleep_level=0xffffffffu;
-static uint64_t sleep_built=0,sleep_build_fail=0,sleep_drawn=0,sleep_frames=0,sleep_handover=0,sleep_alloc_fail=0;
-static uint32_t sleep_last_listed=0,sleep_last_drawn=0,sleep_last_eligible=0;
+static PSX_RL uint32_t sleep_rows_table=0,sleep_loads=0,sleep_level=0xffffffffu;
+PSX_RL_COPY(sleep_rows_table) PSX_RL_COPY(sleep_loads) PSX_RL_COPY(sleep_level)
+static PSX_RL uint64_t sleep_built=0,sleep_build_fail=0,sleep_drawn=0,sleep_frames=0,sleep_handover=0,sleep_alloc_fail=0;
+PSX_RL_COPY(sleep_built) PSX_RL_COPY(sleep_build_fail) PSX_RL_COPY(sleep_drawn) PSX_RL_COPY(sleep_frames)
+PSX_RL_COPY(sleep_handover) PSX_RL_COPY(sleep_alloc_fail)
+static PSX_RL uint32_t sleep_last_listed=0,sleep_last_drawn=0,sleep_last_eligible=0;
+PSX_RL_COPY(sleep_last_listed) PSX_RL_COPY(sleep_last_drawn) PSX_RL_COPY(sleep_last_eligible)
 static unsigned sleep_handover_logged=0;
-static uint64_t sleep_update_us=0,sleep_draw_us=0,sleep_host_rooms=0;
+static PSX_RL uint64_t sleep_update_us=0,sleep_draw_us=0,sleep_host_rooms=0;
+PSX_RL_COPY(sleep_update_us) PSX_RL_COPY(sleep_draw_us) PSX_RL_COPY(sleep_host_rooms)
 static int sleep_mode() {
     static const int m=[]{const char* t=std::getenv("DNTTK_SLEEPING_ENEMIES");
         if(t && !std::strcmp(t,"0")) return 0;
@@ -343,7 +350,7 @@ static void sleeping_draw(CPUState* source) {
     if(!np) return;
     std::sort(picks,picks+np,[](const Pick& a,const Pick& b){return a.d<b.d;});
     if(np>sleep_draw_cap()) np=sleep_draw_cap();
-    static uint32_t stack[1024],scratch[256],state[0x88/4];
+    static PSX_RL uint32_t stack[1024],scratch[256],state[0x88/4];
     const uint32_t base=(top-4096)&~3u;
     for(unsigned i=0;i<1024;++i) stack[i]=psx_mod_read_word(base+4*i);
     for(unsigned i=0;i<256;++i) scratch[i]=psx_mod_read_word(0x1f800000+4*i);

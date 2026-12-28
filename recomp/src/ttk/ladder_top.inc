@@ -34,9 +34,10 @@ static unsigned ladder_mount_updates() {
         const long x=v?std::atol(v):0;return x>=4 && x<=60?unsigned(x):ladder_mount_default_updates;}();
     return n;
 }
-static unsigned ladder_mount_finishes;
+static PSX_RL unsigned ladder_mount_finishes;
+PSX_RL_COPY(ladder_mount_finishes)
 struct LadderTop { uint32_t object; double x,y,z; int yaw; bool wall=false; };
-static struct {
+static PSX_RL_OBJ struct {
     bool active;
     bool wall;
     uint32_t object;
@@ -44,8 +45,11 @@ static struct {
     int syaw,ayaw;
     unsigned ticks;
 } mount;
-static uint64_t ladder_request_frame;
-static unsigned ladder_mounts, ladder_mount_starts, ladder_mount_aborts;
+PSX_RL_COPY(mount)
+static PSX_RL uint64_t ladder_request_frame;
+PSX_RL_COPY(ladder_request_frame)
+static PSX_RL unsigned ladder_mounts, ladder_mount_starts, ladder_mount_aborts;
+PSX_RL_COPY(ladder_mounts) PSX_RL_COPY(ladder_mount_starts) PSX_RL_COPY(ladder_mount_aborts)
 static bool plain_ladder(uint32_t flags) {return (flags&object_ladder) && !(flags&0x500u);}
 // D08J5 poles and chains (pole_climb.inc) share the E request and its hint.
 struct PoleTop;
@@ -218,13 +222,16 @@ int ladder_bottom_hang() {
 //    pose (fall 108, landing), instead of Down.
 // A ladder that reaches its floor never trips the probe and keeps the
 // original 185 step-off.
-static bool ladder_end_open;
+static PSX_RL bool ladder_end_open;
+PSX_RL_COPY(ladder_end_open)
 static constexpr uint32_t ladder_end_margin=96;
 // The rung where Duke was stopped: he settles a little higher (rest 186/187),
 // where the probe no longer sees the end, so it stays the last rung until he
 // climbs up from it or leaves the ladder.
-static struct {bool on; uint32_t object; int32_t y;} ladder_last_rung;
-static unsigned ladder_end_probes, ladder_end_hits, ladder_end_stops;
+static PSX_RL_OBJ struct {bool on; uint32_t object; int32_t y;} ladder_last_rung;
+PSX_RL_COPY(ladder_last_rung)
+static PSX_RL unsigned ladder_end_probes, ladder_end_hits, ladder_end_stops;
+PSX_RL_COPY(ladder_end_probes) PSX_RL_COPY(ladder_end_hits) PSX_RL_COPY(ladder_end_stops)
 static bool ladder_climb_early() {
     const unsigned animation=psx_mod_read_half(player+0x60);
     return animation>=186 && animation<=189 && psx_mod_read_byte(player+0x22c)==3 &&
@@ -287,7 +294,8 @@ static void ladder_end_update(CPUState* cpu) {
 // the way for the length of the call and, if it passes, starts the original
 // exit 190 exactly as the handler does (+0x60 = 190, +0x68 = +0x6a = 0). Walls,
 // crates and other objects still refuse the exit; Vanilla is unchanged.
-static unsigned ladder_actor_exits,ladder_actor_checks;
+static PSX_RL unsigned ladder_actor_exits,ladder_actor_checks;
+PSX_RL_COPY(ladder_actor_exits) PSX_RL_COPY(ladder_actor_checks)
 static bool ladder_actor(uint32_t object) {
     if((object&3) || ((object<0x80010000u || object>=0x801ffd00u) && !enemy_pool_has(object,0x2cc)))return false;
     const unsigned kind=psx_mod_read_byte(object+0x15);
@@ -471,9 +479,12 @@ static constexpr double leap_rise_min=300,leap_rise_max=1400;
 // panel only) until he is leap_inset inside it, where the original catches.
 static constexpr double leap_side=180,leap_inset=60,leap_step=70;
 static constexpr unsigned leap_updates=45;
-static unsigned ladder_leaps,ladder_leap_nudges;
-static struct { double cx,cz,tx,tz,half; } leap_found;
-static struct { bool active; double cx,cz,tx,tz,half; unsigned ticks; bool airborne; } leap;
+static PSX_RL unsigned ladder_leaps,ladder_leap_nudges;
+PSX_RL_COPY(ladder_leaps) PSX_RL_COPY(ladder_leap_nudges)
+static PSX_RL_OBJ struct { double cx,cz,tx,tz,half; } leap_found;
+PSX_RL_COPY(leap_found)
+static PSX_RL_OBJ struct { bool active; double cx,cz,tx,tz,half; unsigned ticks; bool airborne; } leap;
+PSX_RL_COPY(leap)
 // Panel distance at which the jump is pressed: running, walking, standing.
 static double ladder_leap_distance(unsigned animation) {
     if(animation>=76 && animation<=79)return 750;

@@ -61,25 +61,40 @@ static const HostVisGuard host_vis_guards[]={
     {0x800374cc,0x2ac,"0a623badc1e3360e74e61e7da97d2010ddc21cc1e89bd4d34c45a5f0cbe5c71a"},
     {0x80031d10,0x654,"8ed8575e0fd05c6291209498ae990fb0048fd0cfb15990e8cc7914cfa9fe96b2"},
 };
-static std::array<std::vector<uint32_t>,5> host_vis_words;
-static uint64_t host_vis_near_openings=0;
-static uint64_t host_vis_frames=0,host_vis_refusals=0,host_vis_rooms=0,host_vis_extra=0,host_vis_tested=0,host_vis_selected=0,host_vis_left=0;
-static uint64_t host_vis_redraw_only=0;
-static uint64_t host_vis_missed=0,host_vis_widened=0,host_vis_select_us=0,host_vis_draw_us=0;
-static uint32_t host_vis_last_missed=0,host_vis_last_missed_from=0;
+static PSX_RL_OBJ std::array<std::vector<uint32_t>,5> host_vis_words;
+PSX_RL_COPY(host_vis_words)
+static PSX_RL uint64_t host_vis_near_openings=0;
+PSX_RL_COPY(host_vis_near_openings)
+static PSX_RL uint64_t host_vis_frames=0,host_vis_refusals=0,host_vis_rooms=0,host_vis_extra=0,host_vis_tested=0,host_vis_selected=0,host_vis_left=0;
+PSX_RL_COPY(host_vis_frames) PSX_RL_COPY(host_vis_refusals) PSX_RL_COPY(host_vis_rooms) PSX_RL_COPY(host_vis_extra)
+PSX_RL_COPY(host_vis_tested) PSX_RL_COPY(host_vis_selected) PSX_RL_COPY(host_vis_left)
+static PSX_RL uint64_t host_vis_redraw_only=0;
+PSX_RL_COPY(host_vis_redraw_only)
+static PSX_RL uint64_t host_vis_missed=0,host_vis_widened=0,host_vis_select_us=0,host_vis_draw_us=0;
+PSX_RL_COPY(host_vis_missed) PSX_RL_COPY(host_vis_widened) PSX_RL_COPY(host_vis_select_us) PSX_RL_COPY(host_vis_draw_us)
+static PSX_RL uint32_t host_vis_last_missed=0,host_vis_last_missed_from=0;
+PSX_RL_COPY(host_vis_last_missed) PSX_RL_COPY(host_vis_last_missed_from)
 // D17AR4: openings given an open upper edge (D17Y) by the host walk.
-static uint64_t host_vis_open_tops=0;
+static PSX_RL uint64_t host_vis_open_tops=0;
+PSX_RL_COPY(host_vis_open_tops)
 // D17AR4 audit: entries checked, past the host rectangle, open upper edges,
 // open upper edges past the host's top; the largest overshoot and last room.
-static uint64_t host_vis_audit[4]={};static double host_vis_audit_max=0;static uint32_t host_vis_audit_room=0;
+static PSX_RL uint64_t host_vis_audit[4]={}; PSX_RL_COPY(host_vis_audit)
+static PSX_RL double host_vis_audit_max=0; PSX_RL_COPY(host_vis_audit_max)
+static PSX_RL uint32_t host_vis_audit_room=0;
+PSX_RL_COPY(host_vis_audit_room)
 // D17AX: last frame's selected rooms (bit 8: drew a piece); fixed storage,
 // since the debug server reads it from another thread.
-static uint16_t host_vis_last_order[256];static uint32_t host_vis_last_order_n=0;
-static uint32_t host_vis_last_rooms=0,host_vis_last_pieces=0,host_vis_last_game=0;
+static PSX_RL uint16_t host_vis_last_order[256]; PSX_RL_COPY(host_vis_last_order)
+static PSX_RL uint32_t host_vis_last_order_n=0;
+PSX_RL_COPY(host_vis_last_order_n)
+static PSX_RL uint32_t host_vis_last_rooms=0,host_vis_last_pieces=0,host_vis_last_game=0;
+PSX_RL_COPY(host_vis_last_rooms) PSX_RL_COPY(host_vis_last_pieces) PSX_RL_COPY(host_vis_last_game)
 // Developer console "hostvis [on|off|default]" overrides the switch for the
 // session. Redraw workers get the live frame's value with each job
 // (RenderState), so high-refresh frames follow the toggle too.
-static std::atomic<int> host_vis_override{-1};
+static PSX_RL std::atomic<int> host_vis_override{-1};
+PSX_RL_COPY(host_vis_override)
 // D40: without either, the live renderer decides (Classic: off).
 static bool host_visibility_enabled() {
     static const int v=ttk_env_switch("DNTTK_HOST_VISIBILITY");
@@ -122,7 +137,8 @@ static void host_vis_sky_region(uint32_t table,uint32_t rooms,uint32_t source,st
         }
     }
 }
-static uint64_t host_vis_region_skipped=0;
+static PSX_RL uint64_t host_vis_region_skipped=0;
+PSX_RL_COPY(host_vis_region_skipped)
 static double host_vis_guard() {
     static const double v=[]{const char* t=std::getenv("DNTTK_HOST_VIS_GUARD");
         const long n=t?std::atol(t):15;return (n>=0 && n<=100 ? n : 15)/100.0;}();
@@ -130,22 +146,32 @@ static double host_vis_guard() {
 }
 struct HostVisEntry {uint32_t room;int16_t r[4];};
 // Saved game list (restored for the object pass) and the props pass list.
-static HostVisEntry host_vis_game[32],host_vis_props[32];
-static uint32_t host_vis_game_count=0,host_vis_props_count=0;
-static bool host_vis_live=false;
+static PSX_RL_OBJ HostVisEntry host_vis_game[32],host_vis_props[32];
+PSX_RL_COPY(host_vis_game) PSX_RL_COPY(host_vis_props)
+static PSX_RL uint32_t host_vis_game_count=0,host_vis_props_count=0;
+PSX_RL_COPY(host_vis_game_count) PSX_RL_COPY(host_vis_props_count)
+static PSX_RL bool host_vis_live=false;
+PSX_RL_COPY(host_vis_live)
 // D17AT6: every room the host showed in the frame being drawn (game-listed
 // rooms included). Small models such as blood pools are drawn only for rooms
 // set in the portal walk's bitset (0x800e1f10, see host_visibility_room_shown).
-static uint64_t host_vis_lights_only_frames=0;   // D41V
-static std::vector<bool> host_vis_shown;
-static bool host_vis_shown_valid=false;
+static PSX_RL uint64_t host_vis_lights_only_frames=0;   // D41V
+PSX_RL_COPY(host_vis_lights_only_frames)
+static PSX_RL_OBJ std::vector<bool> host_vis_shown;
+PSX_RL_COPY(host_vis_shown)
+static PSX_RL bool host_vis_shown_valid=false;
+PSX_RL_COPY(host_vis_shown_valid)
 struct HostVisCamera {double m[9];double eye[3];double h;};
 // D17AZ: the live frame's camera and guard-banded view (view-rect coordinates
 // centered on the GTE offset), for the object reach test at the object pass.
-static HostVisCamera host_vis_frame_cam;static double host_vis_frame_guard[4];
-static uint32_t host_vis_frame_cam_addr=0;   // the camera record it came from (object_room.inc)
+static PSX_RL_OBJ HostVisCamera host_vis_frame_cam; PSX_RL_COPY(host_vis_frame_cam)
+static PSX_RL double host_vis_frame_guard[4];
+PSX_RL_COPY(host_vis_frame_guard)
+static PSX_RL uint32_t host_vis_frame_cam_addr=0;   // the camera record it came from (object_room.inc)
+PSX_RL_COPY(host_vis_frame_cam_addr)
 // Each shown room's screen rectangle (view-rect coordinates, as sel[].r) for the frame (object_room.inc).
-static std::vector<std::array<double,4>> host_vis_room_rect;
+static PSX_RL_OBJ std::vector<std::array<double,4>> host_vis_room_rect;
+PSX_RL_COPY(host_vis_room_rect)
 // View-space position (x right, y down, z forward) of a world point.
 static void host_vis_view(const HostVisCamera& c,const double p[3],double v[3]) {
     const double d[3]={p[0]-c.eye[0],p[1]-c.eye[1],p[2]-c.eye[2]};
@@ -222,8 +248,10 @@ static void host_vis_union(double a[4],const double b[4]) {a[0]=std::min(a[0],b[
 // original view, and overrunning it corrupted the GPU stream. They stay out
 // of the props/actors list and the shown set (their objects belong to the
 // game, and gameplay reads that list).
-static std::vector<bool> host_vis_developer;
-static uint64_t host_vis_developer_dropped=0;
+static PSX_RL_OBJ std::vector<bool> host_vis_developer;
+PSX_RL_COPY(host_vis_developer)
+static PSX_RL uint64_t host_vis_developer_dropped=0;
+PSX_RL_COPY(host_vis_developer_dropped)
 // D17CL: a roofed room (roofed_room.h) does not show over a wall, but a yard
 // that does may have an opening into it (DUKE HILL's porch, room 28, behind
 // yard 27). From each selected room but the camera's own, whose openings the
@@ -357,7 +385,7 @@ static void host_vis_select(const HostVisCamera& c,uint32_t table,uint32_t rooms
     const uint32_t home=table+source*88;
     const int over_walls=host_vis_over_walls();
     if(!(psx_mod_read_word(home+12)&8) || !over_walls) return;
-    static std::vector<bool> region;
+    static PSX_RL_OBJ std::vector<bool> region;
     if(over_walls==1) host_vis_sky_region(table,rooms,source,region);
     OpenSkyView v;
     for(int i=0;i<9;++i) v.m[i]=(int16_t)c.m[i];
@@ -366,10 +394,10 @@ static void host_vis_select(const HostVisCamera& c,uint32_t table,uint32_t rooms
     for(int i=0;i<4;++i) v.rect[i]=(int32_t)std::lround(guard[i]);
     int32_t lo[3],hi[3],r[4];
     for(int i=0;i<3;++i) {lo[i]=(int32_t)psx_mod_read_word(home+4*i);hi[i]=(int32_t)psx_mod_read_word(home+0x20+4*i);}
-    static std::vector<OpenSkyBox> walls,pieces;
+    static PSX_RL_OBJ std::vector<OpenSkyBox> walls,pieces;
     if(!open_sky_pieces(home,walls)) return;
     const int32_t far=(int32_t)psx_mod_read_word(view_limits+0x74);
-    static std::vector<bool> roofed;roofed.assign(rooms,false);bool any_roofed=false;
+    static PSX_RL_OBJ std::vector<bool> roofed;roofed.assign(rooms,false);bool any_roofed=false;
     for(uint32_t room=0;room<rooms;++room) {
         const uint32_t a=table+room*88;
         if(room==source || !(psx_mod_read_word(a+12)&8)) continue;
@@ -447,7 +475,7 @@ static bool host_vis_walk(CPUState* cpu) {
     host_vis_live=false;
     lights_upload(false,nullptr,nullptr); // D41A: no lit corners until this frame's camera is known
     // The session log records the switch (the environment and console are not).
-    static int logged=-1;
+    static PSX_RL int logged=-1;
     const int on=host_visibility_enabled();
     if(on!=logged) {std::fprintf(stderr,"[TTK hostvis] host world visibility %s\n",on?"on":"off");logged=on;}
     if(!on || !near_clip_host_world_live()) return false;
@@ -481,7 +509,7 @@ static bool host_vis_walk(CPUState* cpu) {
         const uint32_t e=0x800d68b0+12*i;host_vis_game[i].room=psx_mod_read_word(e+8);
         for(int k=0;k<4;++k) host_vis_game[i].r[k]=(int16_t)psx_mod_read_half(e+2*k);
     }
-    static std::vector<HostVisRoom> sel;static std::vector<uint32_t> order;
+    static PSX_RL_OBJ std::vector<HostVisRoom> sel;static PSX_RL_OBJ std::vector<uint32_t> order;
     const auto t0=std::chrono::steady_clock::now();
     host_vis_select(c,table,rooms,source,guard,sel,order);
     const auto t1=std::chrono::steady_clock::now();
@@ -554,13 +582,13 @@ static bool host_vis_walk(CPUState* cpu) {
     uint32_t saved_ctrl[32],saved_gpr[32];
     std::memcpy(saved_ctrl,cpu->gte_ctrl,sizeof saved_ctrl);std::memcpy(saved_gpr,cpu->gpr,sizeof saved_gpr);
     for(int i=0;i<5;++i) cpu->gte_ctrl[i]=psx_mod_read_word(cam+0x20+4*i);
-    static std::vector<uint32_t> left;left.clear();
+    static PSX_RL_OBJ std::vector<uint32_t> left;left.clear();
     std::vector<bool> left_room(rooms,false);
     const uint32_t flat=psx_mod_read_word(0x800c0bb8);
     // Pieces in view, then drawn nearest first: the packet budget then runs
     // out, if ever, on the farthest pieces, not on whichever room came last.
     struct Pick {double distance;uint32_t piece,room;};
-    static std::vector<Pick> picks;picks.clear();
+    static PSX_RL_OBJ std::vector<Pick> picks;picks.clear();
     for(uint32_t room:order) {
         const uint32_t a=table+room*88;
         double origin[3];for(int i=0;i<3;++i) origin[i]=(int32_t)psx_mod_read_word(a+4*i);
@@ -596,8 +624,8 @@ static bool host_vis_walk(CPUState* cpu) {
     std::stable_sort(picks.begin(),picks.end(),[](const Pick& x,const Pick& y){
         const bool a=host_vis_developer[x.room],b=host_vis_developer[y.room];
         return a!=b ? b : x.distance<y.distance;});
-    static std::vector<bool> picked;picked.assign(rooms,false);for(const Pick& k:picks) picked[k.room]=true;
-    static unsigned trace_picked[256],trace_drawn[256],trace_left[256];static double trace_us[256];
+    static PSX_RL_OBJ std::vector<bool> picked;picked.assign(rooms,false);for(const Pick& k:picks) picked[k.room]=true;
+    static PSX_RL unsigned trace_picked[256],trace_drawn[256],trace_left[256];static PSX_RL double trace_us[256];
     if(vis_trace) {std::fill(trace_picked,trace_picked+256,0u);std::fill(trace_drawn,trace_drawn+256,0u);std::fill(trace_left,trace_left+256,0u);std::fill(trace_us,trace_us+256,0.0);for(const Pick& k:picks) if(k.room<256) ++trace_picked[k.room];}
     unsigned pieces_drawn=0;uint32_t current=~0u,flags=0x300;
     // D17AR3: a redraw-only live frame is never shown (frame_replay.cpp); its
@@ -721,8 +749,10 @@ static void host_vis_scene() {
 // object membership and every handler stay the game's. Actors (kind 2) and
 // the rest stay on the pass (D17AQ). Redraw workers run the same pass.
 // Developer: DNTTK_OBJECT_REACH=0 turns it off.
-static uint64_t host_vis_reach_drawn=0,host_vis_reach_tested=0,host_vis_reach_us=0;
-static uint32_t host_vis_reach_last=0;
+static PSX_RL uint64_t host_vis_reach_drawn=0,host_vis_reach_tested=0,host_vis_reach_us=0;
+PSX_RL_COPY(host_vis_reach_drawn) PSX_RL_COPY(host_vis_reach_tested) PSX_RL_COPY(host_vis_reach_us)
+static PSX_RL uint32_t host_vis_reach_last=0;
+PSX_RL_COPY(host_vis_reach_last)
 static bool host_vis_reach_enabled() {
     static const bool v=[]{const char* t=std::getenv("DNTTK_OBJECT_REACH");return !(t && !std::strcmp(t,"0"));}();
     return v;
@@ -739,12 +769,12 @@ static void host_vis_reach_draw(CPUState* source) {
     const auto t0=std::chrono::steady_clock::now();
     std::vector<bool> listed(rooms,false);
     for(uint32_t i=0;i<host_vis_game_count;++i) if(host_vis_game[i].room<rooms) listed[host_vis_game[i].room]=true;
-    static std::vector<std::array<double,6>> boxes;boxes.resize(rooms);
+    static PSX_RL_OBJ std::vector<std::array<double,6>> boxes;boxes.resize(rooms);
     for(uint32_t room=0;room<rooms;++room) {
         const uint32_t a=table+room*88;
         for(int k=0;k<3;++k) {boxes[room][k]=(int32_t)psx_mod_read_word(a+4*k);boxes[room][3+k]=(int32_t)psx_mod_read_word(a+0x20+4*k);}
     }
-    static std::vector<uint32_t> draw;draw.clear();
+    static PSX_RL_OBJ std::vector<uint32_t> draw;draw.clear();
     for(uint32_t room=0;room<rooms && draw.size()<32;++room) {
         if(listed[room]) continue;
         const double* rlo=boxes[room].data();const double* rhi=rlo+3;

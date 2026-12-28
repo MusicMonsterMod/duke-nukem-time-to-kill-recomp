@@ -48,8 +48,12 @@ struct Face {std::array<P,4> c;std::array<uint32_t,4> rgb;unsigned nc;int16_t te
 struct Entry {uint32_t w0,w1,w2;uint16_t clut() const {return (uint16_t)(w0>>16);} uint16_t page() const {return (uint16_t)(w1>>16);}
               int u(int k) const {return (int)((k==0?w0:k==1?w1:k==2?w2:(w2>>16))&0xff);} int v(int k) const {return (int)(((k==0?w0:k==1?w1:k==2?w2:(w2>>16))>>8)&0xff);}};
 struct Tile {uint32_t room;std::array<P,4> c;unsigned nc;int16_t tex;std::array<uint32_t,4> rgb;};
-uint32_t done_level=~0u,done_loads=~0u,frame=0;unsigned tries=0;bool pending=false;
-unsigned built_tiles=0,unpainted=0;
+PSX_RL uint32_t done_level=~0u,done_loads=~0u,frame=0; PSX_RL_COPY(done_level) PSX_RL_COPY(done_loads) PSX_RL_COPY(frame)
+PSX_RL unsigned tries=0; PSX_RL_COPY(tries)
+PSX_RL bool pending=false;
+PSX_RL_COPY(pending)
+PSX_RL unsigned built_tiles=0,unpainted=0;
+PSX_RL_COPY(built_tiles) PSX_RL_COPY(unpainted)
 // Developer DNTTK_GRILLE_BAND_PROBE=<entry>: every band in that texture entry, to find them on screen.
 int probe_tex() {static const int v=std::getenv("DNTTK_GRILLE_BAND_PROBE")?std::atoi(std::getenv("DNTTK_GRILLE_BAND_PROBE")):-1;return v;}
 bool off() {static const bool v=std::getenv("DNTTK_GRILLE_BANDS") && !std::strcmp(std::getenv("DNTTK_GRILLE_BANDS"),"0");return v;}

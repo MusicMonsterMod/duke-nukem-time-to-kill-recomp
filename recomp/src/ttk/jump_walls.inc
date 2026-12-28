@@ -46,8 +46,10 @@ static bool jump_wall_anim_pending;
 static uint16_t jump_wall_anim,jump_wall_track,jump_wall_track2;
 // Player updates since the last slide (0 in the update it happened; counted
 // at the start of each player update, like the bounce's own updates).
-static unsigned jump_wall_age=0xffff;
-static uint64_t jump_wall_loads;
+static PSX_RL unsigned jump_wall_age=0xffff;
+PSX_RL_COPY(jump_wall_age)
+static PSX_RL uint64_t jump_wall_loads;
+PSX_RL_COPY(jump_wall_loads)
 // The horizontal velocity before the slide: where he was heading into the wall.
 static double jump_wall_vx,jump_wall_vz;
 static void jump_walls_update() {

@@ -32,7 +32,9 @@
 // Replacements: <exe>/media/<NAME>.mpg (MPEG-1 video, MP2 audio) for a clip,
 // <NAME>.png for a card (DNTTK_MEDIA_DIR overrides the folder); the disc's own
 // otherwise. DNTTK_MOVIES=original keeps the game's own player.
+#include "psx_replay_local.h"
 #include "movie_player.h"
+#include "base_path.h"
 #include "movie_codec.h"
 #include "movie_str.h"
 #include "mod_plugins.h"
@@ -61,7 +63,7 @@
 #include <mutex>
 #include <vector>
 
-extern uint64_t psx_cycle_count;
+extern PSX_RL uint64_t psx_cycle_count;
 
 namespace ttk::media {
 namespace {
@@ -111,7 +113,7 @@ bool ready() {return !movies_original() && presenter_asked.load() && !psx_mod_re
 std::string media_dir() {
     if(const char* d=std::getenv("DNTTK_MEDIA_DIR"); d && *d) {std::string s=d;if(s.back()!='/') s+='/';return s;}
     std::string s;
-    if(auto base=SDL_GetBasePath()) {
+    if(auto base=ttk_base_path()) {
         s=std::string(base)+"media/";
 #if !defined(PSX_SDL3)
         SDL_free((void*)base);

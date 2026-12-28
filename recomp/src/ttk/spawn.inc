@@ -97,8 +97,10 @@ static const SpawnCrystal* spawn_crystal(int number) {
     return nullptr;
 }
 struct SpawnedCrystal {uint32_t object;const SpawnCrystal* crystal;};
-static std::vector<SpawnedCrystal> spawned_crystals;
-static uint32_t spawned_level,spawned_loads;
+static PSX_RL_OBJ std::vector<SpawnedCrystal> spawned_crystals;
+PSX_RL_COPY(spawned_crystals)
+static PSX_RL uint32_t spawned_level,spawned_loads;
+PSX_RL_COPY(spawned_level) PSX_RL_COPY(spawned_loads)
 static bool spawn_item_found(unsigned item){return psx_mod_read_half(player+0x354+4*item)&1;}
 // The level's own objects (table 800D2550, 64 pointers) include its real
 // crystals. A tracked address that shows up there is never ours.
@@ -185,7 +187,8 @@ static void spawn_crystal_update(CPUState* cpu) {
 // it to its new cell.
 static constexpr int32_t spawn_reach_margin=128,spawn_wall_margin=128,spawn_drop_limit=256;
 static constexpr int spawn_turn_step=10,spawn_turn_limit=40;
-static unsigned spawn_moves,spawn_blocked;
+static PSX_RL unsigned spawn_moves,spawn_blocked;
+PSX_RL_COPY(spawn_moves) PSX_RL_COPY(spawn_blocked)
 // The room lists (0x800da454, 88-byte rooms, list at +0x48) hold every placed
 // object; solid ones are those push_step_clear also stops at (type flags set,
 // no flag 8). The way from Duke to the spot + margin, widened by the margin,
@@ -304,7 +307,8 @@ static bool goto_console_command(const char* line,void (*say)(const char*),bool&
 static bool vista_console_command(const char* line,void (*say)(const char*),bool& close);
 static void goto_update(CPUState* cpu);
 static int spawn_pending=-1;
-static uint64_t spawn_deadline;
+static PSX_RL uint64_t spawn_deadline;
+PSX_RL_COPY(spawn_deadline)
 static void spawn_update(CPUState* cpu) {
     // A typed request arrives while the console has just released the mouse,
     // so it does not need captured input, only a verified Modernized gameplay
@@ -467,7 +471,8 @@ static uint32_t cast_node(int32_t x,int32_t y,int32_t z,uint32_t row_index) {
 }
 // The spawner tick (before the actor loop): the death and removal write-back
 // the game does for its own rows.
-static uint64_t cast_made=0,cast_returned=0;
+static PSX_RL uint64_t cast_made=0,cast_returned=0;
+PSX_RL_COPY(cast_made) PSX_RL_COPY(cast_returned)
 static void cast_promote(CPUState* cpu,uint32_t first,uint32_t end);
 static void cast_tick(CPUState* cpu) {
     uint32_t first=0,end=0;

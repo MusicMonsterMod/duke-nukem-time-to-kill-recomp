@@ -50,6 +50,7 @@ def recipe(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--gcc', default='gcc')
+    parser.add_argument('--cache-dir', type=Path, default=ROOT / 'build-local/cache')
     parser.add_argument('--jobs', type=int, default=2)
     parser.add_argument('--force', action='store_true')
     parser.add_argument('--if-ready', action='store_true',
@@ -89,7 +90,7 @@ def main():
                '--captures', str(captures), '--game-toml', str(ROOT / 'game.local.toml'),
                '--recompiler', str(recompiler),
                '--runtime-include', str(ROOT / 'psxrecomp/runtime/include'),
-               '--out-dir', str(ROOT / 'build-local/cache'), '--compiler', 'gcc',
+               '--out-dir', str(args.cache_dir), '--compiler', 'gcc',
                '--gcc', args.gcc, '--flavor', '0', '--cps', '--jobs', str(args.jobs)]
     if args.force:
         command.append('--force')

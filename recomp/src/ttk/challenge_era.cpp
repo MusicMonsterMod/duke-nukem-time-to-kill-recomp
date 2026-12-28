@@ -47,12 +47,15 @@
 // dressed are given back their meshes). This also clears E3C2's arm marking:
 // group 26's VRAM has 64 other words inside the modern Duke's arm texels
 // (x 832-847, y 160-223). DNTTK_COSTUME_TRACE logs the swaps.
+#include "psx_replay_local.h"
 #include "cpu_state.h"
+#include "base_path.h"
 #include "ttk_register.h"
 #include "mod_plugins.h"
 #include "pc_input.h"
 #include "code_identity.h"
 #include "challenge_era.h"
+#include "mod_memory.h"
 #include "live_env.h"
 #if defined(PSX_SDL3)
 #include <SDL3/SDL.h>
@@ -68,8 +71,8 @@
 #include <cstring>
 #include <vector>
 
-extern "C" uint8_t* g_psx_ram;
-extern "C" int g_psx_call_bail, g_precise_mode, g_ls_mode;
+extern "C" PSX_RL uint8_t *g_psx_ram;
+extern "C" PSX_RL int g_psx_call_bail, g_precise_mode, g_ls_mode;
 
 namespace {
 struct Guard {uint32_t address,size;const char* digest;};
@@ -81,7 +84,8 @@ const Guard guards[]={
     {0x800c26b8u,0x3cu,"df04652e4840395573797ca9ddb4c4eba5b3475e12b52a1d62af0af82355686d"},   // the five track records
     {0x8003b9d0u,0x480u,"d0dbc333202e95a827bdbef48cf436ec4d82d0842c9b308886dbecd9bf1b57bb"},  // the per-frame update
 };
-std::array<std::vector<uint32_t>,6> expected;
+PSX_RL_OBJ std::array<std::vector<uint32_t>,6> expected;
+PSX_RL_COPY(expected)
 
 constexpr uint32_t mode=0x800bcbb0u,phase=0x800ce1b0u,level_index=0x800be570u,players=0x800c27bcu;
 constexpr uint32_t end_code=0x800be55eu,menu=0x800be56au,paused_a=0x800be568u,paused_b=0x800d2540u;
@@ -107,7 +111,8 @@ void select_track(int t) {
     psx_mod_write_word(music_channel,psx_mod_read_word(rec));
 }
 
-unsigned started=0,selected=0;
+PSX_RL unsigned started=0,selected=0;
+PSX_RL_COPY(started) PSX_RL_COPY(selected)
 
 // The costume (see the header comment): the era Duke's meshes, from
 // build-local/ttk-costume.pack (build_ttk_costume.py, from the owned disc).
@@ -132,7 +137,7 @@ bool mesh_valid(const std::vector<uint8_t>& m) {
 void load_costume() {
     std::string path;
     if(const char* p=std::getenv("DNTTK_COSTUME_PACK")) path=p;
-    else if(auto base=SDL_GetBasePath()) {
+    else if(auto base=ttk_base_path()) {
         path=std::string(base)+"ttk-costume.pack";
 #if !defined(PSX_SDL3)
         SDL_free(base);
@@ -182,11 +187,17 @@ int costume_era(uint32_t level) {
     return -1;
 }
 constexpr uint32_t player=0x800d7198u,hierarchies=0x800ddb14u;
-uint32_t era_at[3][19];          // each era's mesh copies
-uint32_t stage_mesh[32];         // the stage's own Duke mesh per ROT joint (0: unknown)
-uint32_t written_level=~0u,written_loads=~0u;int written_era=-1;
-unsigned swaps=0;
-uint32_t worn_level=~0u,worn_group=0;   // read by the automap
+PSX_RL uint32_t era_at[3][19];          // each era's mesh copies
+PSX_RL_COPY(era_at)
+PSX_RL uint32_t stage_mesh[32];         // the stage's own Duke mesh per ROT joint (0: unknown)
+PSX_RL_COPY(stage_mesh)
+PSX_RL uint32_t written_level=~0u,written_loads=~0u; PSX_RL_COPY(written_level) PSX_RL_COPY(written_loads)
+PSX_RL int written_era=-1;
+PSX_RL_COPY(written_era)
+PSX_RL unsigned swaps=0;
+PSX_RL_COPY(swaps)
+PSX_RL uint32_t worn_level=~0u,worn_group=0;   // read by the automap
+PSX_RL_COPY(worn_level) PSX_RL_COPY(worn_group)
 bool ram_mesh(uint32_t a) {return a>=0x80010000u && a<=0x801fff00u && !(a&3);}
 bool desc_ok(uint32_t d) {return d>=0x80010000u && d<=0x801fff00u-0x44-0x28*19 && !(d&3) && psx_mod_read_byte(d)==19;}
 // A Duke hierarchy's joints: each record's mesh, the stage's or the era's.
@@ -287,6 +298,32 @@ void composition(CPUState*,uint32_t) {
 
 namespace ttk {
 uint32_t costume_copy=0,costume_copy_end=0;
+// D22K1: a state saved dressed holds 37 or more pointers into the saving
+// session's copy. This session's copy may lie elsewhere (its blocks were
+// allocated in another order), or not exist yet: the joints then named
+// another block, and the game's draw routine ran wild over it (DISPATCH FATAL),
+// or drew the era's meshes with the stage's textures. Every such joint takes
+// the stage's own mesh back, which the saved copy's id names; then Duke is
+// dressed again from this session's copy.
+void costume_after_load() {
+    const uint32_t table=psx_mod_read_word(hierarchies),models=psx_mod_read_word(0x800ddb18u);
+    if(!ram_mesh(table) || !ram_mesh(models) || models>0x801fff00u-0x2000) return;
+    const uint32_t pristine=psx_mod_read_word(table+4),live=psx_mod_read_word(player+0x40);
+    unsigned back=0;
+    for(uint32_t desc:{pristine,live==pristine?0u:live}) {
+        if(!desc_ok(desc)) continue;
+        for(unsigned r=0;r<19;++r) {
+            const uint32_t at=desc+0x44+0x28*r+0x24,mesh=psx_mod_read_word(at);
+            uint8_t id[2];
+            if(ram_mesh(mesh) || !psx_mod_memory_saved_guest_bytes(mesh,id,2)) continue;
+            const uint32_t n=id[0]|id[1]<<8,own=n<2048?psx_mod_read_word(models+4*n):0u;
+            if(ram_mesh(own)) {psx_mod_write_word(at,own);++back;}
+        }
+    }
+    if(!back) return;
+    std::fprintf(stderr,"[TTK costume] %u joints of the loaded state given back the stage's meshes (D22K1)\n",back);
+    costume_tick();
+}
 uint32_t costume_worn() {return worn_level==psx_mod_read_word(level_index)?worn_group:0;}
 void costume_paint_bank(uint16_t* bank) {
     if(!costume_ok() || costume_off()) return;

@@ -29,9 +29,12 @@ static int beat_sound() {  // -1: off
     }();
     return id;
 }
-static int beat_bucket=-1,beat_start,beat_last;
-static uint64_t beat_loads;
-static unsigned beats,beat_skips,beat_resyncs,beat_restarts;
+static PSX_RL int beat_bucket=-1,beat_start,beat_last;
+PSX_RL_COPY(beat_bucket) PSX_RL_COPY(beat_start) PSX_RL_COPY(beat_last)
+static PSX_RL uint64_t beat_loads;
+PSX_RL_COPY(beat_loads)
+static PSX_RL unsigned beats,beat_skips,beat_resyncs,beat_restarts;
+PSX_RL_COPY(beats) PSX_RL_COPY(beat_skips) PSX_RL_COPY(beat_resyncs) PSX_RL_COPY(beat_restarts)
 // An original sound call on a private stack: positional at Duke (0x8006b73c,
 // the pickup tail's args) or the plain call 0x8006bbd8(id). handle, when
 // given, receives the call's return (0 if refused): the sound object's

@@ -32,15 +32,25 @@
 //   obstacle actions, or no contact within 0.4 s of a tap / 0.67 s held) answers "no":
 //   E stows and goes on as before (revision 1 then covers held fire).
 // No savestate is taken or loaded while the loan is open.
-static std::atomic<int> sidearm_request{0};   // 0 idle, 1 asked, 2 mantled, 3 no mantle
-static unsigned sidearm_asks,sidearm_mantles,sidearm_misses,sidearm_loans,sidearm_handoffs,sidearm_expiries;
-static unsigned sidearm_reaches,sidearm_reach_hangs,sidearm_stand_ins,sidearm_pose_keeps;
-static unsigned sidearm_loan_repairs;   // non-mantle loans whose upper followed the legs
+static PSX_RL std::atomic<int> sidearm_request{0};   // 0 idle, 1 asked, 2 mantled, 3 no mantle
+PSX_RL_COPY(sidearm_request)
+static PSX_RL unsigned sidearm_asks,sidearm_mantles,sidearm_misses,sidearm_loans,sidearm_handoffs,sidearm_expiries;
+PSX_RL_COPY(sidearm_asks) PSX_RL_COPY(sidearm_mantles) PSX_RL_COPY(sidearm_misses) PSX_RL_COPY(sidearm_loans)
+PSX_RL_COPY(sidearm_handoffs) PSX_RL_COPY(sidearm_expiries)
+static PSX_RL unsigned sidearm_reaches,sidearm_reach_hangs,sidearm_stand_ins,sidearm_pose_keeps;
+PSX_RL_COPY(sidearm_reaches) PSX_RL_COPY(sidearm_reach_hangs) PSX_RL_COPY(sidearm_stand_ins)
+PSX_RL_COPY(sidearm_pose_keeps)
+static PSX_RL unsigned sidearm_loan_repairs;   // non-mantle loans whose upper followed the legs
+PSX_RL_COPY(sidearm_loan_repairs)
 // sidearm_climb_live (ledge_reach.inc): the armed climb in progress.
-static unsigned sidearm_wait;                 // player updates since the question
-static bool sidearm_loan;
-static uint8_t sidearm_loan_equip;
-static uint16_t sidearm_loan_upper,sidearm_loan_lower;
+static PSX_RL unsigned sidearm_wait;                 // player updates since the question
+PSX_RL_COPY(sidearm_wait)
+static PSX_RL bool sidearm_loan;
+PSX_RL_COPY(sidearm_loan)
+static PSX_RL uint8_t sidearm_loan_equip;
+PSX_RL_COPY(sidearm_loan_equip)
+static PSX_RL uint16_t sidearm_loan_upper,sidearm_loan_lower;
+PSX_RL_COPY(sidearm_loan_upper) PSX_RL_COPY(sidearm_loan_lower)
 // Stuck-weapon fix (2026-11-07): the weapon's whole upper block (+0x74, 0x14
 // bytes). Lent as holstered, a free upper body follows the legs: when the
 // walk handler changed the lower clip inside the loan (walking into a wall,
@@ -48,9 +58,11 @@ static uint16_t sidearm_loan_upper,sidearm_loan_lower;
 // put equipment 2 back over an upper on the legs' clip. That upper then
 // followed the legs for good: no weapon state handler, no shot, no switch.
 static uint32_t sidearm_loan_block[0x14/4];
-static uint32_t sidearm_loan_word,sidearm_loan_pad;
+static PSX_RL uint32_t sidearm_loan_word,sidearm_loan_pad;
+PSX_RL_COPY(sidearm_loan_word) PSX_RL_COPY(sidearm_loan_pad)
 static constexpr unsigned sidearm_tap_updates=12,sidearm_hold_updates=20;   // 0.4 s / 0.67 s
-static unsigned sidearm_refusals;   // obstacle actions in a row that did not mantle
+static PSX_RL unsigned sidearm_refusals;   // obstacle actions in a row that did not mantle
+PSX_RL_COPY(sidearm_refusals)
 // D66E: with SIDEARM RETURN AUTO a two-handed gun asks too: the climb starts
 // at once (no stow, no empty hands) and the sidearm takes over with it; the
 // gun comes back when Duke is up (climb_fire_ground_restore).
@@ -133,9 +145,12 @@ static void sidearm_loan_close() {
 // and put back at the Action's entry (next after the call), else at this
 // update's fire request entry or the next player update.
 static constexpr unsigned fire_refusal_pose=5;   // the sidearm's ready pose, bit 8 set
-static bool fire_upper_lent;
-static uint16_t fire_upper_saved;
-static unsigned fire_refusals;
+static PSX_RL bool fire_upper_lent;
+PSX_RL_COPY(fire_upper_lent)
+static PSX_RL uint16_t fire_upper_saved;
+PSX_RL_COPY(fire_upper_saved)
+static PSX_RL unsigned fire_refusals;
+PSX_RL_COPY(fire_refusals)
 static void fire_cross_restore() {
     if(!fire_upper_lent)return;
     fire_upper_lent=false;
@@ -247,9 +262,12 @@ bool sidearm_in_flight() {
 // SIDEARM RETURN as on every climb) and is drawn in the hand (upper 6, the
 // D08J8 draw). No catch: the weapon stays; a reach that lands empty swaps
 // nothing.
-static unsigned sidearm_swap_catches,sidearm_swap_probes,sidearm_swap_reaches;
-static bool sidearm_swap_pending;
-static uint32_t sidearm_probe_saved[0x8a4/4];
+static PSX_RL unsigned sidearm_swap_catches,sidearm_swap_probes,sidearm_swap_reaches;
+PSX_RL_COPY(sidearm_swap_catches) PSX_RL_COPY(sidearm_swap_probes) PSX_RL_COPY(sidearm_swap_reaches)
+static PSX_RL bool sidearm_swap_pending;
+PSX_RL_COPY(sidearm_swap_pending)
+static PSX_RL uint32_t sidearm_probe_saved[0x8a4/4];
+PSX_RL_COPY(sidearm_probe_saved)
 static void sidearm_swap_reach(CPUState* cpu) {
     if(sidearm_swap_pending || !usable_weapon(climb_sidearm) ||
        base_weapon(psx_mod_read_byte(player+0x3b9))==climb_sidearm)return;

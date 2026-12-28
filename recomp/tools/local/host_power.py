@@ -14,6 +14,8 @@ from pathlib import Path
 import shutil
 import subprocess
 
+import held_files
+
 FILE = 'host-power.json'
 TOOL = 'powerprofilesctl'
 
@@ -33,8 +35,8 @@ def save(settings_file, on):
     path = path_for(settings_file)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + '.tmp')
-    temporary.write_text(json.dumps({'power_saver': bool(on)}) + '\n')
-    os.replace(temporary, path)
+    held_files.write(temporary, json.dumps({'power_saver': bool(on)}) + '\n')
+    held_files.replace(temporary, path)
 
 
 def command(pid):

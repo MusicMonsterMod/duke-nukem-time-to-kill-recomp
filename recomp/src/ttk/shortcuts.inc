@@ -1,9 +1,12 @@
 // Included in the guarded controls adapter. Slot/name proof: 33-controls-shortcuts.md.
 static constexpr unsigned weapon_order[]={0,1,2,4,5,7,8,12,13,14,10,9,6,3,11};
 static constexpr unsigned group_start[]={0,3,4,5,6,7,10,11,12,14,15};
-static unsigned equipped=255,last_equipped=255,selected_item=5;
-static uint64_t command_seen;
-static bool guest_busy;
+static PSX_RL unsigned equipped=255,last_equipped=255,selected_item=5;
+PSX_RL_COPY(equipped) PSX_RL_COPY(last_equipped) PSX_RL_COPY(selected_item)
+static PSX_RL uint64_t command_seen;
+PSX_RL_COPY(command_seen)
+static PSX_RL bool guest_busy;
+PSX_RL_COPY(guest_busy)
 // D08A4 portable steroids (steroids.inc, included after this file).
 static bool portable_steroids();
 static unsigned steroid_doses();
@@ -17,11 +20,13 @@ static void pickup_weapon_drawn();
 static void pickup_weapon_cancel();
 // D08A12 next stick after a throw (dynamite.inc, included later).
 static bool dynamite_redraw_due(unsigned equipment,uint32_t flags);
-static bool dynamite_redraw;
+static PSX_RL bool dynamite_redraw;
+PSX_RL_COPY(dynamite_redraw)
 // D08J6A sidearm swap returned on the ground (climb_fire.inc, included later).
 static void climb_fire_ground_restore(const InputFrame& f,unsigned equipment,uint32_t flags);
 static void climb_swap_cancel(); // D08J7C
-static unsigned dynamite_redraws;
+static PSX_RL unsigned dynamite_redraws;
+PSX_RL_COPY(dynamite_redraws)
 static unsigned base_weapon(unsigned slot) {return slot==27?9:slot==28?7:slot==29?8:slot;}
 static unsigned upgraded_record(unsigned slot) {return slot==7?28:slot==8?29:slot==9?27:0;}
 // D08J12: a challenge stage equips the upgraded record itself (E2C1 28, E2C2
@@ -121,9 +126,12 @@ static bool usable_item(unsigned item) {
 // scan reports only when every pointer checked out; until then the mission
 // inventory lists every named item, as before. Every 30 updates: about 450
 // reads.
-static unsigned givable_scan_level=~0u,givable_scan_tick;
-static uint32_t givable_scan_loads,givable_scan_items;
-static bool givable_scan_ready;   // D08A49: a scan finished on this level since it began (or the load)
+static PSX_RL unsigned givable_scan_level=~0u,givable_scan_tick;
+PSX_RL_COPY(givable_scan_level) PSX_RL_COPY(givable_scan_tick)
+static PSX_RL uint32_t givable_scan_loads,givable_scan_items;
+PSX_RL_COPY(givable_scan_loads) PSX_RL_COPY(givable_scan_items)
+static PSX_RL bool givable_scan_ready;   // D08A49: a scan finished on this level since it began (or the load)
+PSX_RL_COPY(givable_scan_ready)
 static void mission_givable_scan() {
     const unsigned level=psx_mod_read_word(0x800be570);
     const uint32_t loads=psx_mod_savestate_loads();
@@ -162,8 +170,10 @@ static void mission_givable_scan() {
 // back before it is drawn. The dispatcher stores the message's id for Duke at
 // 0x800dcd90 (80082d20) just before the pickup's sound call; 0 draws nothing.
 // An item without a slot in the level's inventory keeps its message.
-static uint32_t mission_found_mask,mission_found_loads;
-static unsigned mission_found_level=~0u;
+static PSX_RL uint32_t mission_found_mask,mission_found_loads;
+PSX_RL_COPY(mission_found_mask) PSX_RL_COPY(mission_found_loads)
+static PSX_RL unsigned mission_found_level=~0u;
+PSX_RL_COPY(mission_found_level)
 static bool mission_pickups_on() {
     const char* v=ttk_live_env("DNTTK_MISSION_PICKUPS");
     return !(v && !std::strcmp(v,"off"));
@@ -180,7 +190,8 @@ static int mission_pickup_item(uint32_t fresh,unsigned level,uint32_t loads) {
     for(int i=16;i>=6;--i)if((fresh&(1u<<i)) && mission_named(level,i))return i;
     return 0;
 }
-static unsigned mission_messages_replaced;
+static PSX_RL unsigned mission_messages_replaced;
+PSX_RL_COPY(mission_messages_replaced)
 static void mission_message_clear() {
     const uint32_t message=0x800dcd90+2*(psx_mod_read_byte(player+0x233)&1);
     if(psx_mod_read_half(message)) {psx_mod_write_half(message,0);++mission_messages_replaced;}
@@ -234,9 +245,12 @@ static void inventory_feedback(bool announce) {
 // and drops the marker. D22H1: DUKE HILL's vault takes its three papers in
 // one frame of the use without Duke holding any, so an item whose bit 0
 // clears while a use runs counts as used too (mission_used_rules.h).
-static unsigned used_track_level=~0u;
-static uint32_t used_track_loads;
-static uint16_t used_track_prev[17];
+static PSX_RL unsigned used_track_level=~0u;
+PSX_RL_COPY(used_track_level)
+static PSX_RL uint32_t used_track_loads;
+PSX_RL_COPY(used_track_loads)
+static PSX_RL uint16_t used_track_prev[17];
+PSX_RL_COPY(used_track_prev)
 static void mission_used_track() {
     const bool holding=psx_mod_read_byte(player+0x3b8)==1;
     const unsigned held=psx_mod_read_byte(player+0x3b9);
@@ -349,9 +363,12 @@ static void use_item(CPUState* cpu,unsigned item) {
 }
 // D08A24: native gas is damage type 12; the area query tests the
 // head joint in +0x88c. Only native item/model endpoints are changed.
-static bool bio_mask_suppressed, bio_mask_exposed;
-static unsigned bio_mask_clear_updates;
-static uint64_t bio_mask_loads;
+static PSX_RL bool bio_mask_suppressed, bio_mask_exposed;
+PSX_RL_COPY(bio_mask_suppressed) PSX_RL_COPY(bio_mask_exposed)
+static PSX_RL unsigned bio_mask_clear_updates;
+PSX_RL_COPY(bio_mask_clear_updates)
+static PSX_RL uint64_t bio_mask_loads;
+PSX_RL_COPY(bio_mask_loads)
 static bool bio_mask_auto() {
     const char* v=ttk_live_env("DNTTK_AUTO_BIO_MASK");
     return input_modernized() && (!v || std::strcmp(v,"off"));
@@ -479,8 +496,10 @@ static bool night_vision_toggle() {
     input_notice(on?"NIGHT VISION ON":"NIGHT VISION OFF");
     return true;
 }
-static unsigned swim_redraws; // D08O3
-static unsigned swim_fire_draws; // D08O5
+static PSX_RL unsigned swim_redraws; // D08O3
+PSX_RL_COPY(swim_redraws)
+static PSX_RL unsigned swim_fire_draws; // D08O5
+PSX_RL_COPY(swim_fire_draws)
 // D08A37: Modernized weapon commands (group keys, previous/next, last) are
 // queued instead of dropped when the weapon is not ready: held fire (every
 // weapon stays on its fire tracks), a draw, a landing, a reload. While one
@@ -492,15 +511,23 @@ static unsigned swim_fire_draws; // D08O5
 // (EDuke32 style). Expires after 1.5 s waiting / 3 s drawing, or when the
 // weapons lease is lost (a mantle, a climb, E). Dynamite keeps its charged
 // throw: no mask while it is out (the queue still waits for its rest).
-static unsigned switch_target=255;   // queued weapon, not yet requested
-static unsigned switch_drawing=255;  // requested, waiting for its ready loop
-static double switch_wait_ms;
-static std::chrono::steady_clock::time_point switch_clock;
+static PSX_RL unsigned switch_target=255;   // queued weapon, not yet requested
+PSX_RL_COPY(switch_target)
+static PSX_RL unsigned switch_drawing=255;  // requested, waiting for its ready loop
+PSX_RL_COPY(switch_drawing)
+static PSX_RL double switch_wait_ms;
+PSX_RL_COPY(switch_wait_ms)
+static PSX_RL_OBJ std::chrono::steady_clock::time_point switch_clock;
+PSX_RL_COPY(switch_clock)
 static std::atomic<bool> switch_mask{false};
-static unsigned switch_cuts,switch_queued,switch_served,switch_expired,switch_dropped,switch_ready,switch_masked_updates,switch_retargets;
+static PSX_RL unsigned switch_cuts,switch_queued,switch_served,switch_expired,switch_dropped,switch_ready,switch_masked_updates,switch_retargets;
+PSX_RL_COPY(switch_cuts) PSX_RL_COPY(switch_queued) PSX_RL_COPY(switch_served) PSX_RL_COPY(switch_expired)
+PSX_RL_COPY(switch_dropped) PSX_RL_COPY(switch_ready) PSX_RL_COPY(switch_masked_updates) PSX_RL_COPY(switch_retargets)
 // D08A58: the queued 12 is a new pipe bomb drawn from the detonator.
-static bool switch_bomb;
-static unsigned switch_bombs;
+static PSX_RL bool switch_bomb;
+PSX_RL_COPY(switch_bomb)
+static PSX_RL unsigned switch_bombs;
+PSX_RL_COPY(switch_bombs)
 bool switch_fire_masked() {return switch_mask.load(std::memory_order_relaxed);}
 static void switch_clear(bool expired=false) {
     if(expired && (switch_target<=14 || switch_drawing<=14))++switch_expired;

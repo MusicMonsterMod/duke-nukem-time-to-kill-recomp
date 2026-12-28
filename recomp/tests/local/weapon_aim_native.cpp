@@ -1,4 +1,5 @@
 // Collision fixture checks for the actual adapter; not retail geometry proof.
+#include "psx_replay_local.h"
 #include "weapon_aim.h"
 #include "level_select.h"
 #include "modern_controls.h"
@@ -12,7 +13,7 @@
 #include <fstream>
 #include <cstdio>
 extern "C" int psx_mod_replay_active(void){return 0;}   // live game, no redraw worker
-extern "C" {int g_precise_mode=0,g_ls_mode=0,g_psx_call_bail=0;}
+extern "C" {PSX_RL int g_precise_mode=0,g_ls_mode=0,g_psx_call_bail=0;}
 static unsigned char ram[0x200000],scratch[1024];
 static PSXModFunctionEntryCallback callback;
 static bool ready=true,modern=true,cover=false,jet_ready=false,swim_ready=false,air_ready=false,climb_ready=false;
@@ -22,7 +23,7 @@ static unsigned char& byte(uint32_t a) {return (a&0x1ffffc00)==0x1f800000?scratc
 extern "C" uint8_t psx_mod_read_byte(uint32_t a){return byte(a);}
 extern "C" uint16_t psx_mod_read_half(uint32_t a){return byte(a)|(byte(a+1)<<8);}
 extern "C" uint32_t psx_mod_read_word(uint32_t a){return psx_mod_read_half(a)|(uint32_t(psx_mod_read_half(a+2))<<16);}
-extern "C" {uint8_t* g_psx_ram=ram;uint32_t g_dirty_ram_code_gen=1;}
+extern "C" {PSX_RL uint8_t* g_psx_ram=ram;PSX_RL uint32_t g_dirty_ram_code_gen=1;}
 static void pokeb(uint32_t a){byte(a)^=1;++g_dirty_ram_code_gen;}
 extern "C" void psx_mod_write_byte(uint32_t a,uint8_t v){byte(a)=v;++writes;++g_dirty_ram_code_gen;}
 extern "C" void psx_mod_write_half(uint32_t a,uint16_t v){psx_mod_write_byte(a,v);psx_mod_write_byte(a+1,v>>8);}

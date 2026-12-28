@@ -37,8 +37,11 @@ static int throw_tap_floor() {
     const int n=std::atoi(v);
     return n<0 ? 0 : n>700 ? 700 : n;
 }
-static unsigned throw_quick_skips,throw_quick_refusals,throw_tap_lifts,throw_clip_swaps;
-static unsigned throw_quick_last_anim,throw_quick_last_frame;
+static PSX_RL unsigned throw_quick_skips,throw_quick_refusals,throw_tap_lifts,throw_clip_swaps;
+PSX_RL_COPY(throw_quick_skips) PSX_RL_COPY(throw_quick_refusals) PSX_RL_COPY(throw_tap_lifts)
+PSX_RL_COPY(throw_clip_swaps)
+static PSX_RL unsigned throw_quick_last_anim,throw_quick_last_frame;
+PSX_RL_COPY(throw_quick_last_anim) PSX_RL_COPY(throw_quick_last_frame)
 static bool throw_quick_on() {
     if(!input_modernized()) return false;
     const char* v=ttk_live_env("DNTTK_THROW_FEEL");

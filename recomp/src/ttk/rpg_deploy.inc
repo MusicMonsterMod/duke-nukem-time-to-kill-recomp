@@ -44,7 +44,8 @@ static constexpr unsigned rpg_armed_state=6, rpg_vertices=60;
 static bool rpg_deploy_owned() {
     return rpg_deploy_enabled() && (render_override ? override_switch_pose : switch_pose_live)[7]>0.5;
 }
-static int16_t rpg_rest[rpg_vertices][4];
+static PSX_RL int16_t rpg_rest[rpg_vertices][4];
+PSX_RL_COPY(rpg_rest)
 // The front collar of a pod (left pod numbering; the right pod is +16).
 static bool rpg_collar(unsigned i) {i&=15;return i<2 || (i>=4 && i<=7) || i==12 || i==13;}
 static bool rpg_deploy_prepare() {

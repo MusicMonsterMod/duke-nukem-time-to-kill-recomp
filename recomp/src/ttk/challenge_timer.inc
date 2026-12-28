@@ -28,7 +28,8 @@
 // nothing shows (the empty HUD).
 static constexpr uint32_t challenge_timer_text_ra=0x80026de4u;
 static constexpr int challenge_timer_cell=18;   // the icon cell's 19 columns, sharing its divider with the box's left edge
-static unsigned challenge_timer_moves,challenge_timer_bares,challenge_timer_icons;
+static PSX_RL unsigned challenge_timer_moves,challenge_timer_bares,challenge_timer_icons;
+PSX_RL_COPY(challenge_timer_moves) PSX_RL_COPY(challenge_timer_bares) PSX_RL_COPY(challenge_timer_icons)
 // D20L1: the console's vista mode leaves nothing over the picture, the
 // timer included, in the redraws too (vista_picture_quiet). Under the
 // level-end page the stage's timer has already stopped and is not drawn.

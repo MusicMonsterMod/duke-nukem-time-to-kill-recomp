@@ -25,6 +25,8 @@ static uint32_t crouch_joint_record(uint32_t d,unsigned id) {return d+0x44+0x28*
 static uint32_t lamp_bake_floor_height(float,float,float,float*,float*,bool) {return 0;}
 static constexpr unsigned tp_kick_angled=51;
 static bool tp_kick_key(unsigned,unsigned,std::array<std::array<int32_t,4>,32>& q,uint32_t& mask) {for(auto& v:q)v={0,0,0,4096};mask=~0u;return true;}
+#include "psx_replay_local.h"   // PSX_RL in the .inc below
+void psx_rl_register(PsxRlVar*) {}   // no redraw threads here
 #include "tp_kick_hop.inc"
 
 static const HopLeg leg{{33,47,-13},{0,224,37},{0,257,-25},{0,30,90}};

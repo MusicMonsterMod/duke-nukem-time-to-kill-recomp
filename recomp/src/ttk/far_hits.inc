@@ -42,11 +42,15 @@ static const DistanceGuard far_guards[]={
     {0x80098f3c,0x40,"ae43313fa6f82a0c9ecc9e7dc1c3040d88f8846f592242e49654a14b2046a154"},   // spawner creation
     {0x80098d70,0x40,"cd1f161338f229d66741ebc56f66ddd01fbef9b36323fe6a97275e6fead35842"},   // spawner removal
 };
-static std::array<std::vector<uint32_t>,4> far_words;
+static PSX_RL_OBJ std::array<std::vector<uint32_t>,4> far_words;
+PSX_RL_COPY(far_words)
 static std::atomic<int> far_override{-1};   // console: -1 default, 0 off, 1 on
-static uint64_t far_stretched=0,far_rounds=0,far_wakes=0,far_wake_fail=0,far_wake_full=0,far_wake_yield=0,far_tests=0,far_refusals=0;
+static PSX_RL uint64_t far_stretched=0,far_rounds=0,far_wakes=0,far_wake_fail=0,far_wake_full=0,far_wake_yield=0,far_tests=0,far_refusals=0;
+PSX_RL_COPY(far_stretched) PSX_RL_COPY(far_rounds) PSX_RL_COPY(far_wakes) PSX_RL_COPY(far_wake_fail)
+PSX_RL_COPY(far_wake_full) PSX_RL_COPY(far_wake_yield) PSX_RL_COPY(far_tests) PSX_RL_COPY(far_refusals)
 static int32_t far_last_range=0;
-static uint32_t far_last_yield=0;
+static PSX_RL uint32_t far_last_yield=0;
+PSX_RL_COPY(far_last_yield)
 static bool far_range_enabled() {
     static const bool v=[]{const char* t=std::getenv("DNTTK_ROUND_RANGE");return !t || std::strcmp(t,"original");}();
     const int o=far_override.load(std::memory_order_relaxed);
@@ -187,8 +191,11 @@ static void far_hits_sweep(CPUState* cpu) {
 // the outer blast's walk may hold that enemy's node).
 // Developer: DNTTK_FAR_TRACE=1 logs each blast and flame call and each copy
 // it reaches.
-static uint64_t far_area_calls[3]={},far_area_wakes[3]={},far_area_near=0,far_area_blocked=0,far_area_skipped=0;
-static uint32_t far_los_block=0;
+static PSX_RL uint64_t far_area_calls[3]={},far_area_wakes[3]={},far_area_near=0,far_area_blocked=0,far_area_skipped=0;
+PSX_RL_COPY(far_area_calls) PSX_RL_COPY(far_area_wakes) PSX_RL_COPY(far_area_near) PSX_RL_COPY(far_area_blocked)
+PSX_RL_COPY(far_area_skipped)
+static PSX_RL uint32_t far_los_block=0;
+PSX_RL_COPY(far_los_block)
 static const DistanceGuard far_area_guards[]={
     {0x800a9390,0x1a4,"dc91d6458c865ad87dd5537b9c0b4f118b9cb411a8028840b1f99a39c7d2319d"},   // the reach test
     {0x800a95f8,0x38,"263dc8978414a5991951289f0024b46384d401e3c2c2049b40debacab03803c2"},    // the blast walk's line test call
@@ -198,7 +205,8 @@ static const DistanceGuard far_area_guards[]={
     {0x80096c74,0x28,"21ff72332ae2fef5f2b0a7a6c27f3cc3544ffc21687a4863770ec4757a9b20cd"},    // an exploding object's blast call
     {0x80060980,0x40,"98f07c6c4a8fdc036a2ddf00c0ffa865578f6a7eeb6924feb55cd64d549ec8e8"},    // the line test
 };
-static std::array<std::vector<uint32_t>,7> far_area_words;
+static PSX_RL_OBJ std::array<std::vector<uint32_t>,7> far_area_words;
+PSX_RL_COPY(far_area_words)
 static bool far_trace() {static const bool v=[]{const char* t=std::getenv("DNTTK_FAR_TRACE");return t && !std::strcmp(t,"1");}();return v;}
 // Game RAM, or the mod memory at physical 0x1f000000 (1 MB) that holds the
 // stand-ins and their skeleton copies.
@@ -340,8 +348,10 @@ int far_copy_targets(uint32_t* rows,double (*points)[3],double* radii,int max,do
     }
     return out;
 }
-static uint64_t far_beam_wakes=0,far_beam_fail=0;
-static uint64_t far_aim_copies=0;   // auto aim shots that took a copy (weapon_aim.cpp)
+static PSX_RL uint64_t far_beam_wakes=0,far_beam_fail=0;
+PSX_RL_COPY(far_beam_wakes) PSX_RL_COPY(far_beam_fail)
+static PSX_RL uint64_t far_aim_copies=0;   // auto aim shots that took a copy (weapon_aim.cpp)
+PSX_RL_COPY(far_aim_copies)
 void far_note_aim_copy() {++far_aim_copies;}
 uint32_t far_copy_wake(CPUState* cpu,uint32_t row) {
     if(!far_wake_enabled() || !guest_data_ok(row,0x30) || (psx_mod_read_word(row+0x14)&0x17) || !code_identity(far_guards,far_words)) {++far_beam_fail;return 0;}

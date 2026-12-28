@@ -61,26 +61,34 @@ extern "C" void psx_write_byte(uint32_t addr, uint8_t val);
 inline void sb(u32 a,u32 v) {psx_write_byte(a,(uint8_t)v);}
 
 bool pose_registered=false;   // the native pose is in the table (native_pose_activate)
-bool hit_in_check=false, hit_check_on=false, hit_time_on=false, hit_run_orig=false;
-uint64_t hit_check_every=0, hit_calls=0, hit_wrapped=0;
-uint64_t hit_checks=0, hit_exact=0, hit_diverged=0, hit_skipped=0, hit_outliers=0, hit_samples=0;
-uint64_t hit_ns_orig=0, hit_ns_native=0, hit_t_calls=0, hit_t_ns=0;
+PSX_RL bool hit_in_check=false, hit_check_on=false, hit_time_on=false, hit_run_orig=false;
+PSX_RL_COPY(hit_in_check) PSX_RL_COPY(hit_check_on) PSX_RL_COPY(hit_time_on) PSX_RL_COPY(hit_run_orig)
+PSX_RL uint64_t hit_check_every=0, hit_calls=0, hit_wrapped=0;
+PSX_RL_COPY(hit_check_every) PSX_RL_COPY(hit_calls) PSX_RL_COPY(hit_wrapped)
+PSX_RL uint64_t hit_checks=0, hit_exact=0, hit_diverged=0, hit_skipped=0, hit_outliers=0, hit_samples=0;
+PSX_RL_COPY(hit_checks) PSX_RL_COPY(hit_exact) PSX_RL_COPY(hit_diverged) PSX_RL_COPY(hit_skipped)
+PSX_RL_COPY(hit_outliers) PSX_RL_COPY(hit_samples)
+PSX_RL uint64_t hit_ns_orig=0, hit_ns_native=0, hit_t_calls=0, hit_t_ns=0;
+PSX_RL_COPY(hit_ns_orig) PSX_RL_COPY(hit_ns_native) PSX_RL_COPY(hit_t_calls) PSX_RL_COPY(hit_t_ns)
 int hit_fault=0;
 // Cycle charge: by default the original's, from the check mode's least-squares
 // fit over 29,284 exact calls (level 9, 13 enemies, CPU SPEED 150%): 356 a
 // call + 1.332 an instruction + 30 a divide, on top of the native pose's own
 // charge and what nested guest calls charge themselves. I in milli-cycles.
 s32 hit_cyc_base=356, hit_cyc_insn_m=1332, hit_cyc_div=30;
-double hit_sum_y=0, hit_sum_charge=0;   // the original's cycles and the charge, over the fitted checks
+PSX_RL double hit_sum_y=0, hit_sum_charge=0;   // the original's cycles and the charge, over the fitted checks
+PSX_RL_COPY(hit_sum_y) PSX_RL_COPY(hit_sum_charge)
 // Paths taken: model-box tests, 0x80075840, 0x80075bfc, 0x800987cc, poses
 // native / guest, jump-table fall-outs, 0x8001fe80; and their sums over the
 // exact checks (for the report).
 enum {P_MBOX,P_75840,P_75BFC,P_987CC,P_POSE,P_POSE_GUEST,P_JUMP_OUT,P_FE80,P_N};
-uint64_t hit_path[P_N]={}, hit_path_exact[P_N]={};
+PSX_RL uint64_t hit_path[P_N]={}, hit_path_exact[P_N]={};
+PSX_RL_COPY(hit_path) PSX_RL_COPY(hit_path_exact)
 const char* const hit_path_name[P_N]={"model-box","80075840","80075BFC","800987CC","pose native","pose guest","jump-table fall-out","8001FE80"};
 // Least squares of the original's cycles (less what the native's own nested
 // calls charge) against instructions and divides: y = B + I*n + D*d.
-double hit_ls[4][5]={};
+PSX_RL double hit_ls[4][5]={};
+PSX_RL_COPY(hit_ls)
 
 struct HitCtx : Ctx {
     u32 n=0, nd=0;          // instructions executed, divides (the charge's measure)
@@ -127,11 +135,11 @@ struct HitCtx : Ctx {
     // reaches the GTE (most pre-test misses) leaves it untouched.
     bool canon_done=false;
     void gte_first() {if(!canon_done) {canon_done=true;if(!gte_ref) canon();}}
-    void mtc2(int reg,u32 v) {gte_first();Ctx::mtc2(reg,v);}
-    u32 mfc2(int reg) {gte_first();return Ctx::mfc2(reg);}
+    TTK_POSE_INLINE void mtc2(int reg,u32 v) {gte_first();Ctx::mtc2(reg,v);}
+    TTK_POSE_INLINE u32 mfc2(int reg) {gte_first();return Ctx::mfc2(reg);}
     void ctc2(int reg,u32 v) {gte_first();Ctx::ctc2(reg,v);}
     u32 cfc2(int reg) {gte_first();return Ctx::cfc2(reg);}
-    void cop2(u32 cmd) {gte_first();Ctx::cop2(cmd);}
+    TTK_POSE_INLINE void cop2(u32 cmd) {gte_first();Ctx::cop2(cmd);}
     // The three actor tests, counted.
     void mbox_call() {++path[P_MBOX];mbox();}
     void box_list_call() {++path[P_75840];box_list();}

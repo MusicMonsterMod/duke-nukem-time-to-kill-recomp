@@ -41,11 +41,16 @@ constexpr uint32_t settle_fx_pool=0x800c5894u, settle_fx_count=0x800c5898u, sett
 // (3 words), +0x10 count, +0x14 one 0x14-byte entry per effect alive at the
 // gun call (+0 address, +4 type, +8 position).
 constexpr uint32_t settle_max_fx=64u, settle_entry=0x14u, settle_pending=0x44343750u;
-static uint32_t settle_block;
+static PSX_RL uint32_t settle_block;
+PSX_RL_COPY(settle_block)
 static uint64_t settle_frame;
-static uint64_t settle_shots,settle_moves,settle_fx_moved,settle_lights_moved,settle_expired;
-static std::atomic<uint64_t> settle_replays{0};   // worker redraws that moved a shot's smoke
-static double settle_last[3];
+static PSX_RL uint64_t settle_shots,settle_moves,settle_fx_moved,settle_lights_moved,settle_expired;
+PSX_RL_COPY(settle_shots) PSX_RL_COPY(settle_moves) PSX_RL_COPY(settle_fx_moved) PSX_RL_COPY(settle_lights_moved)
+PSX_RL_COPY(settle_expired)
+static PSX_RL std::atomic<uint64_t> settle_replays{0};   // worker redraws that moved a shot's smoke
+PSX_RL_COPY(settle_replays)
+static PSX_RL double settle_last[3];
+PSX_RL_COPY(settle_last)
 static bool muzzle_settle_enabled() {
     const char* v=ttk_live_env("DNTTK_MUZZLE_SETTLE");
     return input_modernized() && !(v && v[0]=='0' && !v[1]);

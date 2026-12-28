@@ -29,10 +29,15 @@
 // request as the number keys (+0x3ba, flag 4), so the original stow/draw, ammo
 // and HUD run. NEVER does neither this nor the D08A9 item selection.
 struct PickupSnapshot {bool pending;uint32_t loads;uint16_t flags[6];int16_t amounts[6];uint16_t weapons[15];};
-static PickupSnapshot pickup_before;
-static unsigned pickup_selection,pickup_selects,pickup_deferred,pickup_refills;
-static unsigned pickup_weapon=255,pickup_weapon_age,pickup_weapon_draws,pickup_weapon_drops;
-static uint32_t pickup_weapon_loads;
+static PSX_RL_OBJ PickupSnapshot pickup_before;
+PSX_RL_COPY(pickup_before)
+static PSX_RL unsigned pickup_selection,pickup_selects,pickup_deferred,pickup_refills;
+PSX_RL_COPY(pickup_selection) PSX_RL_COPY(pickup_selects) PSX_RL_COPY(pickup_deferred) PSX_RL_COPY(pickup_refills)
+static PSX_RL unsigned pickup_weapon=255,pickup_weapon_age,pickup_weapon_draws,pickup_weapon_drops;
+PSX_RL_COPY(pickup_weapon) PSX_RL_COPY(pickup_weapon_age) PSX_RL_COPY(pickup_weapon_draws)
+PSX_RL_COPY(pickup_weapon_drops)
+static PSX_RL uint32_t pickup_weapon_loads;
+PSX_RL_COPY(pickup_weapon_loads)
 static bool equip_pickups() {
     const char* v=ttk_live_env("DNTTK_EQUIP_PICKUPS");
     return input_modernized() && (!v || std::strcmp(v,"never"));

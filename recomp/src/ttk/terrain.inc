@@ -31,9 +31,12 @@ static bool terrain_step_probe(CPUState* cpu) {
 // tucked feet the walking arc lifts the feet about 560 over the floor: tops up
 // to 448 (3.5 of the level's 128 steps) leave room to move on over them.
 static constexpr int32_t walk_jump_reach=448, walk_jump_vy_gap=9268-5445;
-static unsigned walk_arc_takeoffs, walk_speed_releases, high_speed_releases;
-static uint64_t walk_hold_epoch;
-static double walk_hold_speed;
+static PSX_RL unsigned walk_arc_takeoffs, walk_speed_releases, high_speed_releases;
+PSX_RL_COPY(walk_arc_takeoffs) PSX_RL_COPY(walk_speed_releases) PSX_RL_COPY(high_speed_releases)
+static PSX_RL uint64_t walk_hold_epoch;
+PSX_RL_COPY(walk_hold_epoch)
+static PSX_RL double walk_hold_speed;
+PSX_RL_COPY(walk_hold_speed)
 static void terrain_update(CPUState* cpu) {
     const auto& f=input_snapshot(Context::Gameplay);
     const unsigned animation=psx_mod_read_half(player+0x60);

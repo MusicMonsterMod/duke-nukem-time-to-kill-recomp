@@ -53,20 +53,29 @@ static constexpr float k_jet_hold_gain = 6.f;
 static constexpr float k_jet_hold_max = 600.f;
 // Vertical speed (bv) under which a released climb/descent is captured.
 static constexpr float k_jet_capture_speed = 300.f;
-static unsigned jet_hover_engages, jet_descents, jet_updates, jet_classic_updates, jet_hold_captures, jet_root_nudges;
-static bool jet_was_flying, jet_hold_valid, jet_flight_live;
+static PSX_RL unsigned jet_hover_engages, jet_descents, jet_updates, jet_classic_updates, jet_hold_captures, jet_root_nudges;
+PSX_RL_COPY(jet_hover_engages) PSX_RL_COPY(jet_descents) PSX_RL_COPY(jet_updates) PSX_RL_COPY(jet_classic_updates)
+PSX_RL_COPY(jet_hold_captures) PSX_RL_COPY(jet_root_nudges)
+static PSX_RL bool jet_was_flying, jet_hold_valid, jet_flight_live;
+PSX_RL_COPY(jet_was_flying) PSX_RL_COPY(jet_hold_valid) PSX_RL_COPY(jet_flight_live)
 static bool jet_air_height_hold;
-static int32_t jet_hold_y;
-static float jet_vel[3];
+static PSX_RL int32_t jet_hold_y;
+PSX_RL_COPY(jet_hold_y)
+static PSX_RL float jet_vel[3];
+PSX_RL_COPY(jet_vel)
 // The original's thrust velocity +0x1e4..+0x1ec after the previous update
 // (jet_post_update), world space; it changes slowly, so it predicts this
 // update's thrust for the cancellation below.
-static int32_t jet_thrust_prev[3];
-static bool jet_pads_fed;
+static PSX_RL int32_t jet_thrust_prev[3];
+PSX_RL_COPY(jet_thrust_prev)
+static PSX_RL bool jet_pads_fed;
+PSX_RL_COPY(jet_pads_fed)
 // Vertical root (units) planned this update, and the learned offset between
 // the root the handler applies and the plan.
-static float jet_root_planned, jet_root_bias;
-static uint64_t jet_epoch;
+static PSX_RL float jet_root_planned, jet_root_bias;
+PSX_RL_COPY(jet_root_planned) PSX_RL_COPY(jet_root_bias)
+static PSX_RL uint64_t jet_epoch;
+PSX_RL_COPY(jet_epoch)
 
 static bool jet_trace() {
     static const bool enabled=std::getenv("DNTTK_JET_TRACE")!=nullptr;
@@ -87,24 +96,33 @@ bool jetpack_classic_input_ready() { return jetpack_classic() && jetpack_input_r
 // D08S: keep native item capacity/HUD/save units. One full pack is 3660
 // 60 Hz input fields (61 seconds), independent of presentation rate and the
 // original variable animation dt. A sub-unit remainder is host-only.
-static uint64_t jet_fuel_frame, jet_fuel_epoch, jet_fuel_fraction;
-static int jet_fuel_expected=-1, jet_fuel_after, jet_fuel_seed;
-static bool jet_fuel_pending;
+static PSX_RL uint64_t jet_fuel_frame, jet_fuel_epoch, jet_fuel_fraction;
+PSX_RL_COPY(jet_fuel_frame) PSX_RL_COPY(jet_fuel_epoch) PSX_RL_COPY(jet_fuel_fraction)
+static PSX_RL int jet_fuel_expected=-1, jet_fuel_after, jet_fuel_seed;
+PSX_RL_COPY(jet_fuel_expected) PSX_RL_COPY(jet_fuel_after) PSX_RL_COPY(jet_fuel_seed)
+static PSX_RL bool jet_fuel_pending;
+PSX_RL_COPY(jet_fuel_pending)
 // J's short, accelerating lift follows the reference's ten 30 Hz updates.
 // Move through native velocity/collision, never by teleporting the root.
 static constexpr float k_jet_start_lift=640.f;
 static constexpr uint64_t k_jet_start_fields=20;
 // D08Q11: standing idle pelvis above the feet (animation 63 bobs 506..525).
 static constexpr int32_t k_jet_stand_pelvis=515;
-static bool jet_lift_active;
-static bool jet_head_under; // D08Q10 surfacing: head under the water last update
-static uint64_t jet_lift_frame,jet_lift_epoch;
+static PSX_RL bool jet_lift_active;
+PSX_RL_COPY(jet_lift_active)
+static PSX_RL bool jet_head_under; // D08Q10 surfacing: head under the water last update
+PSX_RL_COPY(jet_head_under)
+static PSX_RL uint64_t jet_lift_frame,jet_lift_epoch;
+PSX_RL_COPY(jet_lift_frame) PSX_RL_COPY(jet_lift_epoch)
 // D08Q10: a start on the water surface (or wading) lifts like a ground start
 // to the same height above the surface floor, so its distance and duration
 // scale together and the lift keeps the ground start's curve and pace.
-static float jet_lift_distance=k_jet_start_lift;
-static uint64_t jet_lift_fields=k_jet_start_fields;
-static int32_t jet_lift_y;
+static PSX_RL float jet_lift_distance=k_jet_start_lift;
+PSX_RL_COPY(jet_lift_distance)
+static PSX_RL uint64_t jet_lift_fields=k_jet_start_fields;
+PSX_RL_COPY(jet_lift_fields)
+static PSX_RL int32_t jet_lift_y;
+PSX_RL_COPY(jet_lift_y)
 // D08Q10: the water surface is a floor while flying (EDuke32). The
 // flight envelope's feet sit at root + 624; a floor contact holds them 32
 // above (D08Q8), so the same clearance applies to water. As in EDuke32, a
@@ -141,7 +159,8 @@ static void jet_eduke_pose(unsigned animation,unsigned mode) {
 // and a relight in that fall; only the vertical speed starts over, as in
 // EDuke32. World scale: jet_fall_scale is this fall's integration step over
 // the global one (steroid_air_time changes it during the fall).
-static double jet_fall_scale=1.0;
+static PSX_RL double jet_fall_scale=1.0;
+PSX_RL_COPY(jet_fall_scale)
 static Vec2 jet_carry_read() {
     if(jet_flight_live)return {jet_vel[0],jet_vel[2]}; // +0x1f4 has the thrust taken off
     const double k=psx_mod_read_byte(player+0x22c)==9 ? jet_fall_scale : 1.0;
@@ -195,8 +214,10 @@ static bool jet_eduke_off(CPUState* cpu,bool fall=true) {
 // which keeps running its surface/underwater state on the same update and
 // would undo a start there. A swim start waits for the next player-update
 // entry (jetpack_update), before the pre-state step and any handler.
-static bool jet_water_request,jet_water_starting;
-static uint64_t jet_water_request_epoch;
+static PSX_RL bool jet_water_request,jet_water_starting;
+PSX_RL_COPY(jet_water_request) PSX_RL_COPY(jet_water_starting)
+static PSX_RL uint64_t jet_water_request_epoch;
+PSX_RL_COPY(jet_water_request_epoch)
 static bool jet_instant_toggle(CPUState* cpu) {
     if(jet_trace())std::fprintf(stderr,"ttk-jtoggle ready=%d mode=%u anim=%u flags=%08x item=%04x starting=%d\n",jet_instant_ready(),
         psx_mod_read_byte(player+0x22c),psx_mod_read_half(player+0x60),psx_mod_read_word(player+0x224),psx_mod_read_half(player+0x358),jet_water_starting);
@@ -347,8 +368,10 @@ static void jet_water_start(CPUState* cpu) {
 // asked for again with the level's copies out of the once-only search (their
 // id, +0x5c, reads as an unused sound number for that one call).
 static constexpr uint32_t jet_loop_id=0x1c002, jet_loop_ra=0x8004a7d8, jet_loop_hidden=0x1c7ff;
-static bool jet_loop_asked;
-static unsigned jet_loop_voices;
+static PSX_RL bool jet_loop_asked;
+PSX_RL_COPY(jet_loop_asked)
+static PSX_RL unsigned jet_loop_voices;
+PSX_RL_COPY(jet_loop_voices)
 static void jet_loop_request(CPUState* cpu) {
     if(cpu->gpr[31]==jet_loop_ra && cpu->gpr[4]==jet_loop_id && cpu->gpr[5]==player+4)jet_loop_asked=true;
 }
@@ -580,7 +603,8 @@ struct JetSurface {
     int x=0,y=0,z=0,kind=0,nx=0,ny=0,nz=0,px=0,py=0,pz=0;
     double remainder=0;
 };
-static JetSurface jet_surface;
+static PSX_RL_OBJ JetSurface jet_surface;
+PSX_RL_COPY(jet_surface)
 static void jet_clearance_step(CPUState* cpu) {
     if(cpu->gpr[4]!=player || cpu->gpr[31]!=0x8004b570 || guest_busy ||
        !jetpack_input_ready())return;
@@ -798,8 +822,10 @@ static void jet_clearance_step(CPUState* cpu) {
 // keeps that cadence with the same spawner, and the pack adds a trail (about
 // every 0.15-0.3 s thrusting, 0.5-1 s hovering; dt is the native ~280/s
 // animation unit). Host-side random numbers leave the guest RNG untouched.
-static int32_t jet_breath_ms=-1,jet_trail_ms=-1; // native dt units
-static uint32_t jet_bubble_seed=0x2545f491u;
+static PSX_RL int32_t jet_breath_ms=-1,jet_trail_ms=-1; // native dt units
+PSX_RL_COPY(jet_breath_ms) PSX_RL_COPY(jet_trail_ms)
+static PSX_RL uint32_t jet_bubble_seed=0x2545f491u;
+PSX_RL_COPY(jet_bubble_seed)
 static unsigned jet_bubble_rand() {jet_bubble_seed=jet_bubble_seed*1103515245u+12345u;return (jet_bubble_seed>>16)&0x7fff;}
 static bool jet_bubble_spawn(CPUState* cpu,unsigned count,int32_t x,int32_t y,int32_t z) {
     // original_call runs at sp-0x100 and restores the 4 KiB under sp; the

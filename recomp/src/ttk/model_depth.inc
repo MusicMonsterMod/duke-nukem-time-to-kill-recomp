@@ -26,15 +26,19 @@
 // zero-length link. A face the host cannot take stays native, unless it has
 // a near corner (its native corners are saturated), which is dropped.
 // DNTTK_MODEL_DEPTH=0 (developer) leaves these models to the game.
-uint64_t model_seen=0,model_taken=0,model_mismatch=0,model_near_cleared=0,model_flat=0,model_sides_cleared=0;
-uint64_t model_faces=0,model_faces_decal=0,model_faces_taken=0,model_faces_native=0,model_faces_dropped=0,model_faces_budget=0;
+PSX_RL uint64_t model_seen=0,model_taken=0,model_mismatch=0,model_near_cleared=0,model_flat=0,model_sides_cleared=0;
+PSX_RL_COPY(model_seen) PSX_RL_COPY(model_taken) PSX_RL_COPY(model_mismatch) PSX_RL_COPY(model_near_cleared)
+PSX_RL_COPY(model_flat) PSX_RL_COPY(model_sides_cleared)
+PSX_RL uint64_t model_faces=0,model_faces_decal=0,model_faces_taken=0,model_faces_native=0,model_faces_dropped=0,model_faces_budget=0;
+PSX_RL_COPY(model_faces) PSX_RL_COPY(model_faces_decal) PSX_RL_COPY(model_faces_taken) PSX_RL_COPY(model_faces_native)
+PSX_RL_COPY(model_faces_dropped) PSX_RL_COPY(model_faces_budget)
 bool model_render_identity() {
     struct Guard {uint32_t address,size;const char* digest;};
     static const Guard guards[]={
         {0x8002bd48u,0x1b00u,"6116a797bf00bb5f68f19b40760f9beb01607d5d28e6f498ea9a47db9fa18165"},
         {0x8002d848u,0x838u,"710946d7ac90d8ce2bc90760e408ef2744943c6af1bad5863ce3f9e6240d4ce4"}};
-    static std::array<std::vector<uint32_t>,2> words;
-    static IdentityMemo memo;
+    static PSX_RL_OBJ std::array<std::vector<uint32_t>,2> words;
+    static PSX_RL_OBJ IdentityMemo memo;
     if(!memo.valid(input_host_frame(),g_dirty_ram_code_gen))
         memo.set(input_host_frame(),g_dirty_ram_code_gen,
             code_identity(guards,words,psx_mod_read_word,g_psx_ram));
@@ -48,7 +52,7 @@ bool model_live() {
 }
 // The model being drawn by 0x8002d848: its vertices in view space, and which
 // of them the game flagged near (their projected corners are saturated).
-struct ModelDraw {
+PSX_RL_OBJ struct ModelDraw {
     bool live=false;
     NearGte g{};
     uint32_t records=0;
@@ -65,6 +69,7 @@ struct ModelDraw {
     struct Face {uint8_t corners;uint8_t idx[4];bool facing;};
     std::vector<Face> faces;
 } model_draw;
+PSX_RL_COPY(model_draw)
 // D17AT8: 0x8002d604, the facing test of a face flagged 0x200, drops it when
 // its screen NCLIP is under 2 (back-facing) and also when it is over 120000:
 // a face too big on screen, a limit for the original's small view. A large
@@ -74,8 +79,10 @@ struct ModelDraw {
 // cleared in its face flags (restored when the model ends, so the model data
 // is unchanged for everything else) and the host tests facing itself, in
 // view space and without a size limit (model_link).
-std::vector<std::pair<uint32_t,uint32_t>> model_flag_saved;
-uint64_t model_backface=0,model_flags_lifted=0;
+PSX_RL_OBJ std::vector<std::pair<uint32_t,uint32_t>> model_flag_saved;
+PSX_RL_COPY(model_flag_saved)
+PSX_RL uint64_t model_backface=0,model_flags_lifted=0;
+PSX_RL_COPY(model_backface) PSX_RL_COPY(model_flags_lifted)
 void model_flags_restore() {
     for(auto it=model_flag_saved.rbegin();it!=model_flag_saved.rend();++it) psx_mod_write_word(it->first,it->second);
     model_flag_saved.clear();
@@ -84,8 +91,12 @@ constexpr unsigned model_vertex_limit=1024;
 void object_room_restore();
 // D17AT11: the object 0x800a2690 is drawing and the camera MATRIX its model
 // is placed with (0x8002df20 reads it through the context's +0xc).
-uint32_t model_object=0,model_camera=0;
-uint64_t model_refined=0,model_refine_skipped=0;double model_refine_max=0;double model_refine_last[6];
+PSX_RL uint32_t model_object=0,model_camera=0;
+PSX_RL_COPY(model_object) PSX_RL_COPY(model_camera)
+PSX_RL uint64_t model_refined=0,model_refine_skipped=0; PSX_RL_COPY(model_refined) PSX_RL_COPY(model_refine_skipped)
+PSX_RL double model_refine_max=0; PSX_RL_COPY(model_refine_max)
+PSX_RL double model_refine_last[6];
+PSX_RL_COPY(model_refine_last)
 void model_begin(CPUState* cpu) {
     model_draw.live=false;
     object_room_restore();model_flags_restore();model_draw.faces.clear();
@@ -223,8 +234,10 @@ void model_end() {model_draw.live=false;model_flags_restore();object_room_restor
 // test only and cleared again when its faces start (model_begin), at the next
 // object, or at the next scene, so nothing else in the frame (gameplay
 // included) sees a changed bitset. Classic and Vanilla never reach this.
-uint32_t object_room_word=0,object_room_bit=0;
-uint64_t object_room_lifts=0;
+PSX_RL uint32_t object_room_word=0,object_room_bit=0;
+PSX_RL_COPY(object_room_word) PSX_RL_COPY(object_room_bit)
+PSX_RL uint64_t object_room_lifts=0;
+PSX_RL_COPY(object_room_lifts)
 void object_room_restore() {
     if(!object_room_word) return;
     psx_mod_write_word(object_room_word,psx_mod_read_word(object_room_word)&~object_room_bit);
@@ -256,7 +269,9 @@ void object_room_lift(CPUState* cpu) {
 // table the redraw workers share (mapped before they fork, as the D41P floor
 // map; they never get the snapshot itself). Unknown (before the snapshot, or
 // a palette the game thread has not drawn yet): the game's blend.
-std::shared_ptr<const std::vector<uint16_t>> model_vram;uint32_t model_vram_level=~0u;
+PSX_RL_OBJ std::shared_ptr<const std::vector<uint16_t>> model_vram; PSX_RL_COPY(model_vram)
+PSX_RL uint32_t model_vram_level=~0u;
+PSX_RL_COPY(model_vram_level)
 struct StainTable {std::atomic<uint32_t> level;uint8_t v[65536];};   // level + 1 (0: none); 1 stain, 2 glow
 StainTable* stain_table=[]() -> StainTable* {
 #if defined(__linux__) || defined(__APPLE__)
@@ -269,13 +284,15 @@ bool model_stain_palette(uint32_t clut) {
     StainTable& t=*stain_table;
     const uint32_t lv=psx_mod_read_word(0x800be570)+1;
     const std::vector<uint16_t>* v=model_vram && model_vram_level+1==lv && model_vram->size()>=1024u*512u ? model_vram.get() : nullptr;
-    static const std::vector<uint16_t>* from=nullptr;
-    if(v && (t.level.load(std::memory_order_acquire)!=lv || v!=from)) {   // a new snapshot (this process has it: the game thread)
+    static const std::vector<uint16_t>* from=nullptr;   // the game thread's only
+    const bool worker=psx_rl_worker!=0;   // D24M: a worker judges for itself and never writes the shared table
+    if(v && !worker && (t.level.load(std::memory_order_acquire)!=lv || v!=from)) {   // a new snapshot (this process has it: the game thread)
         t.level.store(0,std::memory_order_release);std::memset(t.v,0,sizeof t.v);from=v;t.level.store(lv,std::memory_order_release);
     }
-    if(t.level.load(std::memory_order_acquire)!=lv) return false;
+    const bool known=t.level.load(std::memory_order_acquire)==lv;
+    if(!known && !(worker && v)) return false;
     clut&=0xffff;
-    if(const uint8_t k=t.v[clut]) return k==1;
+    if(const uint8_t k=known?t.v[clut]:0) return k==1;
     if(!v) return false;   // a worker: the game thread judges it
     const unsigned x=(clut&0x3f)*16,y=(clut>>6)&0x1ff;
     bool stain=true;
@@ -285,6 +302,7 @@ bool model_stain_palette(uint32_t clut) {
         const int r=e&31,g=(e>>5)&31,b=(e>>10)&31;
         if(std::max(r,std::max(g,b))<=3) stain=false;
     }
+    if(worker) return stain;
     t.v[clut]=stain?1:2;
     if(std::getenv("DNTTK_STAIN_TRACE")) std::fprintf(stderr,"[TTK stain] palette %04x: %s\n",clut,stain?"a stain (drawn solid)":"a glow (kept additive)");
     return stain;

@@ -6,11 +6,13 @@
 // game thread writes the idle half and then flips the index, so a worker
 // reading mid-update sees one whole table. Elsewhere (no fork) it is plain
 // memory.
+#include "psx_replay_local.h"
 #include "lamp_bake_map.h"
 
 #include <algorithm>
 #include <cmath>
 #include <atomic>
+#include <cstdlib>
 #include <cstring>
 
 #if defined(__linux__) || defined(__APPLE__)
@@ -134,7 +136,8 @@ void lamp_bake_floor_stage(const LampFloorGrid& g) {
 // half way through one, and a rebuilt job sees what the job it rebuilds saw.
 // The writer only ever rewrites the idle half, so the pinned half stays whole
 // until the next publish but one (seconds apart: a bake takes seconds).
-int lbm_pinned=-1;
+PSX_RL int lbm_pinned=-1;
+PSX_RL_COPY(lbm_pinned)
 void lamp_bake_pin(bool on) {lbm_pinned=on && lbm ? (int)(lbm->active.load(std::memory_order_acquire)&1u) : -1;}
 // D23AK: a developer re-run of a job (render_worker.c's checks) reads the half
 // the first run read, as it holds the first run's draw clock.

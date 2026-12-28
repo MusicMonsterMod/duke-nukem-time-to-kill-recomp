@@ -36,7 +36,9 @@ struct PropSnapshot {
     bool valid=false;                              // the room table looked sane and held props
     uint64_t level_sig=0;                          // the room table's fingerprint (rooms and their origins)
 };
-inline thread_local PropSnapshot prop_snapshot;
+// Inside a function: lld loses the start-up routine of a thread-local variable
+// with a constructor in whole-program optimization for Windows (D24N).
+inline PropSnapshot& prop_snapshot() { static thread_local PropSnapshot s; return s; }
 
 inline PropRef prop_ref(uint32_t o) {
     PropRef r;r.o=o;r.type=(uint16_t)psx_mod_read_half(o+0x2c);
@@ -53,7 +55,7 @@ inline bool prop_broken_flag(uint32_t o) {return (psx_mod_read_word(o)&4u)!=0;}
 // The snapshot, rebuilt when older than 5 ms (callers in one game tick
 // share it) or when fresh is asked for (editor commands).
 inline const PropSnapshot& prop_snapshot_take(bool fresh=false) {
-    PropSnapshot& s=prop_snapshot;
+    PropSnapshot& s=prop_snapshot();
     const auto now=std::chrono::steady_clock::now();
     if(s.ever && !fresh && now-s.taken<std::chrono::milliseconds(5)) return s;
     s.taken=now;s.ever=true;s.linked.clear();s.standing.clear();s.standing_keys.clear();s.valid=false;

@@ -19,9 +19,10 @@
 // Lighting ORIGINAL draws no lamps; Vanilla and Classic never run this.
 // "drill off" (session) reloads the lamps without the rule.
 // Developer: DNTTK_DRILL=0 (start with it off), DNTTK_DRILL_AMBIENT=<percent>.
-static float drill_ambient=0.10f;
+static PSX_RL float drill_ambient=0.10f;
+PSX_RL_COPY(drill_ambient)
 enum {drill_role_none=0,drill_role_key,drill_role_churn,drill_role_crown,drill_role_alarm,drill_role_flash,drill_role_shaft};
-static struct DrillPit {
+static PSX_RL_OBJ struct DrillPit {
     std::vector<uint8_t> room;                 // per room: 1 = a drill pit
     int pit=-1;                                // the (first) pit room
     uint32_t head=0;std::vector<uint32_t> lobes;
@@ -29,6 +30,7 @@ static struct DrillPit {
     double room_lo[3]={0,0,0},room_hi[3]={0,0,0};
     bool hole_ok=false;unsigned lamps=0;
 } drill;
+PSX_RL_COPY(drill)
 static void drill_tune_once() {
     static bool done=false;
     if(done) return;

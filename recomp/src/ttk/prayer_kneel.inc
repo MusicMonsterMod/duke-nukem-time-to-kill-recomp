@@ -35,13 +35,20 @@ static constexpr double prayer_ramp_in_ms=80,prayer_ramp_out_ms=150,prayer_align
 static constexpr double prayer_face_distance=85;               // ttk_prayer_kneel.py GEN_FACE
 static constexpr double prayer_lateral=80;
 enum class PrayerPhase {idle,playing,standing};
-static PrayerPhase prayer_phase=PrayerPhase::idle;
-static double prayer_start_ms,prayer_weight,prayer_last_ms=-1;
-static int prayer_heading=-1;   // the yaw last written (4096ths), -1 = none
-static double prayer_from[3],prayer_to[3],prayer_yaw_from,prayer_yaw_to;   // [0] x, [2] z; yaw in 4096ths
-static bool prayer_aligned;
-static uint32_t prayer_object;
-static uint64_t prayer_uses,prayer_writes,prayer_missing,prayer_releases;
+static PSX_RL_OBJ PrayerPhase prayer_phase=PrayerPhase::idle;
+PSX_RL_COPY(prayer_phase)
+static PSX_RL double prayer_start_ms,prayer_weight,prayer_last_ms=-1;
+PSX_RL_COPY(prayer_start_ms) PSX_RL_COPY(prayer_weight) PSX_RL_COPY(prayer_last_ms)
+static PSX_RL int prayer_heading=-1;   // the yaw last written (4096ths), -1 = none
+PSX_RL_COPY(prayer_heading)
+static PSX_RL double prayer_from[3],prayer_to[3],prayer_yaw_from,prayer_yaw_to;   // [0] x, [2] z; yaw in 4096ths
+PSX_RL_COPY(prayer_from) PSX_RL_COPY(prayer_to) PSX_RL_COPY(prayer_yaw_from) PSX_RL_COPY(prayer_yaw_to)
+static PSX_RL bool prayer_aligned;
+PSX_RL_COPY(prayer_aligned)
+static PSX_RL uint32_t prayer_object;
+PSX_RL_COPY(prayer_object)
+static PSX_RL uint64_t prayer_uses,prayer_writes,prayer_missing,prayer_releases;
+PSX_RL_COPY(prayer_uses) PSX_RL_COPY(prayer_writes) PSX_RL_COPY(prayer_missing) PSX_RL_COPY(prayer_releases)
 static bool prayer_wanted() {
     if(!input_modernized() || psx_mod_replay_active())return false;
     static const bool original=[]{const char* v=std::getenv("DNTTK_PRAYER");return v && !std::strcmp(v,"original");}();

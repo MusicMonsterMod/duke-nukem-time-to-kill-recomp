@@ -243,7 +243,7 @@ bool pad_addr(uint32_t a) {return (a&0x1fffffffu)>=0x1f800000u && (a&0x1fffffffu
 int32_t pred_eye[3]; int16_t pred_view[2][9]; bool pred_body=false, pred_ok=false;
 void predict_camera(const CPUState& job) {
     pred_ok=false;
-    const uint32_t mem=psx_mod_alloc_guest_memory(0x800,16);
+    const uint32_t mem=psx_mod_alloc_job_memory(0x800,16);
     if(!mem) return;
     CPUState c=job;
     c.pc=0; c.gpr[31]=sentinel; c.gpr[29]=mem+0x7f0; c.gpr[4]=camera_base; c.gpr[5]=mem;
@@ -2563,7 +2563,7 @@ void begin(const CPUState& job,uint64_t serial,float alpha) {
     have_prediction=false;
     ++st.jobs;
     if(!prev_e.valid || prev_e.serial!=serial || prev_e.alpha==alpha || !in::pred_ok) {++st.no_prev;return;}
-    const uint32_t mem=psx_mod_alloc_guest_memory(0x1000,16);
+    const uint32_t mem=psx_mod_alloc_job_memory(0x1000,16);
     if(!mem) return;
     u_ww0=job.write_word;u_wh0=job.write_half;u_wb0=job.write_byte;
     if(orig_ww) {u_ww0=orig_ww;u_wh0=orig_wh;u_wb0=orig_wb;}

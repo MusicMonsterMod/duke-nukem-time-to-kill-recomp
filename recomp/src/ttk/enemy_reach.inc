@@ -61,7 +61,8 @@ static const DistanceGuard reach_guards[]={
     {0x80099048,0x11c,"d88d5e063bd93cf473a293616ff3fb7a7aef4c34be41227f88e1d7fe98286863"},
     {0x800675d4,0xa8,"32e7b08ed2721b9c6f60a4ef56d6c4f0b22213c2fe388bb5869a1763ab503cbc"},
 };
-static std::array<std::vector<uint32_t>,7> reach_words;
+static PSX_RL_OBJ std::array<std::vector<uint32_t>,7> reach_words;
+PSX_RL_COPY(reach_words)
 static uint64_t reach_spawn_in=0,reach_spawn_out=0,reach_kept=0,reach_removed=0,reach_refusals=0;
 static uint64_t reach_held=0,reach_woken=0,reach_healed=0,reach_churn=0;
 static uint32_t reach_far_point=0;
@@ -79,7 +80,8 @@ static uint32_t reach_far_point=0;
 // load measured; 8 more slots take 16.5 KB.
 static constexpr uint32_t slots_table=0x800c56b4,slots_levels=32;
 static constexpr uint16_t slots_original[slots_levels]={12,20,10,12,12,12,12,12,12,12,12,12,12,12,20,1,1,1,1,1,1,10,18,16,16,20,10,1,1,1,1,20};
-static std::vector<uint32_t> reach_engaged;
+static PSX_RL_OBJ std::vector<uint32_t> reach_engaged;
+PSX_RL_COPY(reach_engaged)
 static std::atomic<int> reach_fighters{0};   // D17BF8D1: 0 = the level's own count
 // D17BF8B far tier: an enemy that would only stand dormant away from Duke
 // becomes a record again (the game's removal 0x80098d70; its row keeps its
@@ -100,7 +102,8 @@ static unsigned tier_why[8]={};   // engaged, dying, held, near, grace, script, 
 static std::unordered_map<uint32_t,unsigned> tier_streak;   // actor -> ticks dormant
 // An enemy Duke woke (a far hit) stays real for tier_hold_ticks spawner ticks.
 static constexpr unsigned tier_hold_ticks=120;
-static std::unordered_map<uint32_t,unsigned> tier_held;   // actor -> ticks left
+static PSX_RL_OBJ std::unordered_map<uint32_t,unsigned> tier_held;   // actor -> ticks left
+PSX_RL_COPY(tier_held)
 static void tier_hold_actor(uint32_t actor) {tier_held[actor]=tier_hold_ticks;}
 // A hurt enemy that went back to its row: its health, given back when the
 // row's enemy is created again (it returns hurt and woken, never healed).
@@ -167,8 +170,10 @@ static const DistanceGuard pool_guards[]={
     {0x8002b834,0xc8,"b8ed744c4798314adab193850a9c5ac5b267a8bd8b460c4305aa4bf038ab7094"},
 };
 static std::array<std::vector<uint32_t>,2> pool_words;
-static uint32_t pool_state=0,pool_count=0,pool_level=0,pool_skeletons_seen=0;
-static uint64_t pool_moved=0,pool_heap_loads=0,pool_aborted=0;
+static PSX_RL uint32_t pool_state=0,pool_count=0,pool_level=0,pool_skeletons_seen=0;
+PSX_RL_COPY(pool_state) PSX_RL_COPY(pool_count) PSX_RL_COPY(pool_level) PSX_RL_COPY(pool_skeletons_seen)
+static PSX_RL uint64_t pool_moved=0,pool_heap_loads=0,pool_aborted=0;
+PSX_RL_COPY(pool_moved) PSX_RL_COPY(pool_heap_loads) PSX_RL_COPY(pool_aborted)
 static uint32_t pool_heap_kept=0;
 // Startup (registration): pin the block once, at its largest size.
 static uint32_t cast_reserve();   // the second cast list's rows and nodes (spawn.inc)
@@ -317,7 +322,8 @@ static const char* enemy_pool_debug_json() {
     return buffer;
 }
 struct ReachActor {uint32_t record,actor;int16_t health;bool woken,dormant;uint8_t grace=0;};
-static std::vector<ReachActor> reach_actors;
+static PSX_RL_OBJ std::vector<ReachActor> reach_actors;
+PSX_RL_COPY(reach_actors)
 struct ReachSwap {uint32_t actor;uint8_t cls;};
 static std::vector<ReachSwap> reach_swaps;
 static bool enemy_reach_live() {
@@ -437,8 +443,10 @@ static bool reach_keeps_original(uint32_t record) {
 // dormant enemy within 2048 of Duke, or hurt within 90 frames of an attack,
 // is not reported. Each spawner is reported once a level load, with the line
 // for the list above; the debug JSON keeps the last ones ("hazard").
-static uint32_t reach_duke_attack_frame=0;
-static bool reach_duke_attack_seen=false;
+static PSX_RL uint32_t reach_duke_attack_frame=0;
+PSX_RL_COPY(reach_duke_attack_frame)
+static PSX_RL bool reach_duke_attack_seen=false;
+PSX_RL_COPY(reach_duke_attack_seen)
 static void reach_duke_attacked() {reach_duke_attack_frame=psx_mod_read_word(0x800bcba4);reach_duke_attack_seen=true;}
 static uint64_t reach_hazard_hits=0;
 static std::vector<uint32_t> reach_hazard_rows;   // rows reported this level load
@@ -697,9 +705,11 @@ static bool reach_dormant(uint32_t actor) {
 // voice refused (a0 = -1: 0x8006b270 bails on it) and those fields put back
 // from the tick's copy at the loop's next step. Awake enemies hear as before.
 struct ReachEar {uint32_t actor,heard,at[3];uint16_t when;uint8_t mood;};
-static std::vector<ReachEar> reach_ears;
-static uint64_t reach_unheard=0,reach_ear_restored=0,reach_voice_refused=0;
-static uint32_t reach_ears_loads=0;   // savestate loads when copied: a load since makes the copy stale
+static PSX_RL_OBJ std::vector<ReachEar> reach_ears;
+PSX_RL_COPY(reach_ears)
+static PSX_RL uint64_t reach_unheard=0,reach_ear_restored=0,reach_voice_refused=0;
+PSX_RL_COPY(reach_unheard) PSX_RL_COPY(reach_ear_restored) PSX_RL_COPY(reach_voice_refused)
+static PSX_RL uint32_t reach_ears_loads=0;PSX_RL_COPY(reach_ears_loads)   // savestate loads when copied: a load since makes the copy stale
 static void reach_ears_copy() {
     reach_ears.clear();reach_ears_loads=psx_mod_savestate_loads();
     for(const auto& a:reach_actors) if(a.dormant) {
@@ -740,9 +750,12 @@ static void reach_noise_step(CPUState* cpu) {
 // and position) happens at once, as before. Developer DNTTK_HEARD_DELAY=0
 // (at once), =MS or =MIN-MAX.
 struct HeardVoice {uint32_t id,actor,due;uint16_t type;};
-static std::vector<HeardVoice> heard_voices;
-static uint32_t heard_clock=0,heard_loads=0,heard_seed=0x2545f491u;
-static uint64_t heard_delayed=0,heard_played=0,heard_dropped=0;
+static PSX_RL_OBJ std::vector<HeardVoice> heard_voices;
+PSX_RL_COPY(heard_voices)
+static PSX_RL uint32_t heard_clock=0,heard_loads=0,heard_seed=0x2545f491u;
+PSX_RL_COPY(heard_clock) PSX_RL_COPY(heard_loads) PSX_RL_COPY(heard_seed)
+static PSX_RL uint64_t heard_delayed=0,heard_played=0,heard_dropped=0;
+PSX_RL_COPY(heard_delayed) PSX_RL_COPY(heard_played) PSX_RL_COPY(heard_dropped)
 static void heard_delay_ms(uint32_t& lo,uint32_t& hi) {
     static const std::pair<uint32_t,uint32_t> v=[]{
         const char* t=std::getenv("DNTTK_HEARD_DELAY");

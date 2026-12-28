@@ -24,7 +24,8 @@ constexpr uint16_t keycard_ramps[2][16]={
     {0xa37f,0x975f,0x8f1d,0x8a77,0x82fc,0x82db,0x82ba,0x8299,0x8299,0x8257,0x8235,0x81d2,0x814d,0x80e9,0x8064,0x8000},
 };
 constexpr unsigned keycard_type_first=153;   // 153 blue, 154 red, 155 yellow
-uint64_t keycard_frames[2]={0,0};
+PSX_RL uint64_t keycard_frames[2]={0,0};
+PSX_RL_COPY(keycard_frames)
 }
 
 bool keycard_colours_on() {

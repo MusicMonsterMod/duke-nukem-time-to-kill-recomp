@@ -1,0 +1,46 @@
+id: io.github.musicmonstermod.DukeTTKRecomp
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: duke-ttk
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Window: Wayland, or X11 where there is no Wayland.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  # Graphics card and game controllers; older Flatpak has no narrower grant for controllers.
+  - --device=all
+  # The window's application id, for the taskbar icon.
+  - --env=SDL_APP_ID=io.github.musicmonstermod.DukeTTKRecomp
+modules:
+  - name: duke-ttk-recomp
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 duke-ttk-wrapper /app/bin/duke-ttk
+      - install -Dm644 io.github.musicmonstermod.DukeTTKRecomp.desktop -t /app/share/applications/
+      - install -Dm644 io.github.musicmonstermod.DukeTTKRecomp.metainfo.xml -t /app/share/metainfo/
+      - install -Dm644 io.github.musicmonstermod.DukeTTKRecomp.png -t /app/share/icons/hicolor/256x256/apps/
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: duke-ttk.tar.gz
+        only-arches: [x86_64]
+        url: https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/releases/download/v@VERSION@/@TARBALL@
+        sha256: @SHA256@
+        size: @SIZE@
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: duke-ttk-wrapper
+      - type: file
+        path: io.github.musicmonstermod.DukeTTKRecomp.desktop
+      - type: file
+        path: io.github.musicmonstermod.DukeTTKRecomp.metainfo.xml
+      - type: file
+        path: io.github.musicmonstermod.DukeTTKRecomp.png

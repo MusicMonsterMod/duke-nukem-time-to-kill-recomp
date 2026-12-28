@@ -19,6 +19,7 @@
 // D17O camera-relative matrices and 4:3 (m=0, Vanilla) are untouched.
 // D14D additionally expands local X by 256/H when Modernized H<256.
 // DNTTK_SKY_WIDE=0 (developer) keeps the original sky geometry.
+#include "psx_replay_local.h"
 #include "cpu_state.h"
 #include "ttk_register.h"
 #include "mod_plugins.h"
@@ -30,8 +31,8 @@
 #include <cstdlib>
 #include <cstring>
 
-extern "C" uint8_t* g_psx_ram;
-extern "C" uint32_t g_dirty_ram_code_gen;
+extern "C" PSX_RL uint8_t *g_psx_ram;
+extern "C" PSX_RL uint32_t g_dirty_ram_code_gen;
 
 namespace ttk {
 namespace {
@@ -61,11 +62,11 @@ void sky_background(CPUState* cpu) {
         {0x8002e610u,0x240u,"4b2d97487b942d6385d247a6bbe76a1c5c523a85114ed1365a14ea846ed2dde8"},
         {0x800265b4u,0x18u,"f2c1356dabf524276451a5e06a8bfd7906b975495c95ccb52d1b8b5477517054"},
     };
-    static std::array<std::vector<uint32_t>,2> words;
-    static IdentityMemo memo;
+    static PSX_RL_OBJ std::array<std::vector<uint32_t>,2> words;
+    static PSX_RL_OBJ IdentityMemo memo;
     if(!memo.valid(input_host_frame(),g_dirty_ram_code_gen))
         memo.set(input_host_frame(),g_dirty_ram_code_gen,code_identity(guards,words,psx_mod_read_word,g_psx_ram));
-    static SkyRenderIdentity sky;
+    static PSX_RL_OBJ SkyRenderIdentity sky;
     if(memo.ok && sky.valid(input_host_frame(),g_dirty_ram_code_gen,g_psx_ram))
         psx_mod_write_word(sp+0x28,1);
 }
@@ -75,7 +76,7 @@ int32_t margin() {
     if(off) return -1;
     const int32_t m=psx_mod_widescreen_x_margin();
     if(m<0 || m>512 || psx_mod_read_word(players)>=2) return -1;
-    static SkyRenderIdentity identity;
+    static PSX_RL_OBJ SkyRenderIdentity identity;
     return identity.valid(input_host_frame(),g_dirty_ram_code_gen,g_psx_ram) ? m : -1;
 }
 

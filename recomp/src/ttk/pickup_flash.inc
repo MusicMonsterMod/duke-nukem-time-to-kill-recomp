@@ -16,7 +16,8 @@
 // DNTTK_DAMAGE_TRACE=1 also prints each pickup (survey).
 static unsigned pickup_flashes,pickup_tint_skips;
 static bool powerup_tint_running();
-static uint64_t pickup_calls,pickup_flashed_call;
+static PSX_RL uint64_t pickup_calls,pickup_flashed_call;
+PSX_RL_COPY(pickup_calls) PSX_RL_COPY(pickup_flashed_call)
 static void pickup_flash_begin() {++pickup_calls;}   // dispatcher entry
 static bool flash_events_ready() {
     return input_modernized() && !screen_flash_classic() && player_identity_ready() && psx_mod_read_half(0x800bcbb0)==1;
@@ -50,8 +51,10 @@ static void pickup_flash_sound(CPUState* cpu) {
 // Duke's update drains the timers after this hook, so a timer this frame's
 // step uses up has already ended: the tint ends with the frame that shows it.
 // Ending clears only our own hold; Vanilla and Classic draw nothing.
-static unsigned powerup_holds;
-static DamageFlash powerup_held;
+static PSX_RL unsigned powerup_holds;
+PSX_RL_COPY(powerup_holds)
+static PSX_RL_OBJ DamageFlash powerup_held;
+PSX_RL_COPY(powerup_held)
 static bool powerup_running(uint32_t timer) {
     const int32_t left=(int16_t)psx_mod_read_half(player+timer);
     const int32_t step=(int16_t)psx_mod_read_half(0x800d21fc);
@@ -83,9 +86,10 @@ static void powerup_tint_update() {
 // here: the red fades as usual and a power-up tint ends at once. Called from
 // the main loop's HUD call (0x8002e850 at ra 0x800265d4), an existing hook;
 // never in a redraw (replay re-runs guest code, it must not change state).
-static unsigned dead_flash_frames;
+static PSX_RL unsigned dead_flash_frames;
+PSX_RL_COPY(dead_flash_frames)
 static void flash_dead_frame() {
-    static uint64_t seen=~0ull;
+    static PSX_RL uint64_t seen=~0ull;
     const uint64_t updates=screen_flash_update_count();
     const bool ran=updates!=seen;
     seen=updates;

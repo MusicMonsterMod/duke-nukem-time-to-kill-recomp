@@ -62,6 +62,7 @@
 // and empties the world's buckets, so the game's status bar stays over the
 // map and the world is not drawn underneath it (EDuke32 skips the 3D view
 // there).
+#include "psx_replay_local.h"
 #include "ttk_automap.h"
 #include "automap_build.h"
 #include "challenge_era.h"   // D18E
@@ -89,7 +90,7 @@
 #include <unordered_map>
 #include <vector>
 
-extern "C" uint8_t* g_psx_ram;
+extern "C" PSX_RL uint8_t *g_psx_ram;
 
 namespace ttk {
 const char* level_era(unsigned level);   // savestate_panel.cpp
@@ -136,7 +137,8 @@ std::mutex explored_lock;
 uint32_t explored[TTK_AUTOMAP_ROOM_WORDS]{};
 uint32_t explored_level=~0u,explored_table=0,explored_count=0;
 uint32_t seen_loads=0;bool was_in_play=false;
-int render_full=0;   // this frame keeps only its HUD (a redraw: its job's choice, D70J)
+PSX_RL int render_full=0;   // this frame keeps only its HUD (a redraw: its job's choice, D70J)
+PSX_RL_COPY(render_full)
 bool redrawing() {return psx_mod_replay_active()!=0;}
 std::atomic<uint32_t> full_asked_ms{0};
 std::atomic<uint32_t> hud_kept_ms{0};   // the live frame's status-bar link-up ran with the world emptied
@@ -148,7 +150,8 @@ Sample prev_s,cur_s;
 double walk_phase=0;   // Duke's stride, for the sprite's walk frames
 double cut_smooth=0;bool cut_valid=false;double cut_at=-1;
 
-uint64_t stat_presents=0,stat_full_frames=0,stat_emptied=0,stat_kept=0,stat_samples=0,stat_resets=0,stat_sidecar_loads=0;
+uint64_t stat_presents=0,stat_samples=0,stat_resets=0,stat_sidecar_loads=0;
+PSX_RL uint64_t stat_full_frames=0,stat_emptied=0,stat_kept=0;
 int stat_last_floors=0,stat_last_lines=0,stat_last_mode=0;
 int stat_hud_kept=-1;uint64_t stat_moved=0;double last_cx=0,last_cz=0;   // presents whose center moved (display-rate motion)
 
@@ -349,7 +352,7 @@ bool hud_packet(uint32_t q) {
     const uint32_t tp=psx_mod_read_word(q+((cmd&0x10)?24:20))>>16;   // gouraud: one more word before it
     return (tp&0x1f)==0x0f;
 }
-uint64_t stat_near_cut=0;   // world packets taken out of bucket 0
+PSX_RL uint64_t stat_near_cut=0;   // world packets taken out of bucket 0
 // Keeps the HUD packets of bucket b in their order; false when none are left.
 bool keep_hud_only(uint32_t b) {
     const uint32_t head=psx_mod_read_word(b),tail=psx_mod_read_word(b+4);

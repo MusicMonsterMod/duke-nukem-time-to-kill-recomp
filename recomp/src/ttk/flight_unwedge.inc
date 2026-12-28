@@ -15,8 +15,10 @@
 // hangs on, a slow lift); DNTTK_UNWEDGE=off for A/B.
 static constexpr unsigned unwedge_ticks=8;
 static constexpr double unwedge_radius=400,unwedge_body=880,unwedge_reach=1400;
-static unsigned unwedge_still,unwedge_moves,unwedge_fails;
-static int32_t unwedge_last[3];
+static PSX_RL unsigned unwedge_still,unwedge_moves,unwedge_fails;
+PSX_RL_COPY(unwedge_still) PSX_RL_COPY(unwedge_moves) PSX_RL_COPY(unwedge_fails)
+static PSX_RL int32_t unwedge_last[3];
+PSX_RL_COPY(unwedge_last)
 static bool unwedge_off() {
     const char* v=std::getenv("DNTTK_UNWEDGE");
     return v && !std::strcmp(v,"off");

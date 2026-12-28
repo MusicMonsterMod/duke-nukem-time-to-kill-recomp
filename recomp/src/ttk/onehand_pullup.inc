@@ -19,10 +19,13 @@
 // DNTTK_ONEHAND_PULLUP=0 keeps the D08J7C prototype pose (developer A/B).
 static constexpr unsigned onehand_clip=41;
 static constexpr double onehand_ramp_ms=140,onehand_aim_ms=70;
-static double onehand_gun_weight=1;
+static PSX_RL double onehand_gun_weight=1;
+PSX_RL_COPY(onehand_gun_weight)
 static constexpr unsigned onehand_ids[8]={9,16,10,11,12,13,14,15};
-static CrouchQuat onehand_last[8];
-static double onehand_last_ms=-1;
+static PSX_RL_OBJ CrouchQuat onehand_last[8];
+PSX_RL_COPY(onehand_last)
+static PSX_RL double onehand_last_ms=-1;
+PSX_RL_COPY(onehand_last_ms)
 // Channel 0's position on 140 (frames from the clip's first, t), false off it.
 static bool onehand_position(uint32_t& kp,uint32_t& kc,double& t) {
     const int clip=int16_t(psx_mod_read_half(0x800c2d64+8*140));

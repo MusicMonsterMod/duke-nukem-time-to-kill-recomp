@@ -2,6 +2,7 @@
 // supports a live change reads its DNTTK_* setting through ttk_live_env()
 // instead of getenv(): the value the menu last confirmed, else the launch
 // environment. No dependencies, so module unit tests link it as is.
+#include "psx_replay_local.h"
 #include "live_env.h"
 #include <atomic>
 #include <cstdint>
@@ -15,7 +16,8 @@ struct Slot {std::atomic<const char*> name{nullptr},value{nullptr};};
 // D08AH7: every OPTIONS row that changes live can take a slot (69 on
 // 2026-12-24); a full table drops the change.
 constexpr int slot_count=128;
-Slot slots[slot_count];
+PSX_RL_OBJ Slot slots[slot_count];
+PSX_RL_COPY(slots)
 }
 
 // D23AK (developer PSX_RW_LEAN=1): what a name resolves to (its slot, or the
@@ -25,7 +27,8 @@ Slot slots[slot_count];
 // it). A slot's value is still read at each call. The result is the same
 // pointer the full lookup returns.
 namespace {
-std::atomic<unsigned> slot_gen{1};
+PSX_RL std::atomic<unsigned> slot_gen{1};
+PSX_RL_COPY(slot_gen)
 const char* live_env_full(const char* name,int& slot) {
     slot=-1;
     for(int i=0;i<slot_count;++i) {
@@ -83,7 +86,7 @@ extern "C" size_t ttk_live_env_pack(char* out,size_t cap) {
 extern "C" void ttk_live_env_unpack(const char* in,size_t len) {
     // Names and values are kept for the life of the process, as
     // ttk_live_env_set requires; a menu offers few values, so this stays small.
-    static std::set<std::string> kept;
+    static PSX_RL_OBJ std::set<std::string> kept;
     auto keep=[](const char* t) {return kept.insert(t).first->c_str();};
     size_t i=0;
     while(in && i<len && in[i]) {
@@ -100,7 +103,7 @@ extern "C" void ttk_live_env_unpack(const char* in,size_t len) {
     }
 }
 
-namespace {std::atomic<int> world_classic{-1};}
+namespace {PSX_RL std::atomic<int> world_classic{-1}; PSX_RL_COPY(world_classic)}
 extern "C" int ttk_world_classic(void) {
     int v=world_classic.load(std::memory_order_relaxed);
     if(v<0) {
@@ -122,6 +125,6 @@ extern "C" int ttk_env_switch(const char* name) {
 #else
 #include <SDL.h>
 #endif
-namespace {uint32_t draw_clock_held=0;}
+namespace {PSX_RL uint32_t draw_clock_held=0; PSX_RL_COPY(draw_clock_held)}
 extern "C" uint32_t ttk_draw_clock_ms(void) {return draw_clock_held ? draw_clock_held : (uint32_t)SDL_GetTicks();}
 extern "C" void ttk_draw_clock_hold(uint32_t ms) {draw_clock_held=ms;}

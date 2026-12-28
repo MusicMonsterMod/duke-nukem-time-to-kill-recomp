@@ -1,0 +1,13 @@
+# The build system of the Linux release: glibc 2.35, so the program runs on
+# everything from 2022 on, with GCC 13 (the desktop's version, and the one the
+# release's code was measured with) from the Ubuntu toolchain team's archive.
+FROM docker.io/library/ubuntu:22.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends software-properties-common gnupg \
+ && add-apt-repository -y ppa:ubuntu-toolchain-r/test \
+ && apt-get install -y --no-install-recommends gcc-13 g++-13 make cmake ninja-build pkg-config git ca-certificates patchelf file \
+ libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
+ libdrm-dev libgbm-dev libgl-dev libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev libopengl-dev libglx-dev \
+ libwayland-dev wayland-protocols libdecor-0-dev libpipewire-0.3-dev libpulse-dev libasound2-dev libjack-dev libsndio-dev libdbus-1-dev libudev-dev libibus-1.0-dev libfribidi-dev libthai-dev liburing-dev zlib1g-dev \
+ && ln -s gcc-13 /usr/bin/gcc && ln -s g++-13 /usr/bin/g++ && ln -s gcc-13 /usr/bin/cc && ln -s g++-13 /usr/bin/c++ \
+ && ln -s gcc-ar-13 /usr/bin/gcc-ar && ln -s gcc-ranlib-13 /usr/bin/gcc-ranlib

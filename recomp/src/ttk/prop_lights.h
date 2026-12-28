@@ -7,7 +7,9 @@
 // the module through these pointers, set by its constructor, so test
 // binaries that link near_clip.cpp or modern_controls.cpp alone need nothing.
 #pragma once
+#include "psx_replay_local.h"
 #include <atomic>
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -86,7 +88,16 @@ inline std::atomic<bool> apartment_lights_enabled{true};
 // dims with the room. Console "lamp emitters all" (session) restores the
 // old rule, where any model could be one; "lamp emitters fixtures" the new.
 // Developer DNTTK_MODEL_EMITTERS=all starts with the old rule.
-inline std::atomic<bool> model_emitters_fixtures_only{[]{const char* e=std::getenv("DNTTK_MODEL_EMITTERS");return !(e && !std::strcmp(e,"all"));}()};
+// (No thread-local variable here may need a start-up routine: lld loses it in
+// whole-program optimization for Windows, D24N. So the default is looked up when read.)
+struct EmittersFixturesOnly {
+    std::atomic<signed char> set{-1};
+    static bool start() {static const bool v=[]{const char* e=std::getenv("DNTTK_MODEL_EMITTERS");return !(e && !std::strcmp(e,"all"));}();return v;}
+    bool load(std::memory_order o=std::memory_order_seq_cst) const {const signed char v=set.load(o);return v<0 ? start() : v!=0;}
+    void store(bool v,std::memory_order o=std::memory_order_seq_cst) {set.store(v,o);}
+};
+inline PSX_RL_OBJ EmittersFixturesOnly model_emitters_fixtures_only;
+PSX_RL_COPY_INLINE(model_emitters_fixtures_only)
 // D57L: the prop record being drawn when prop_light_glows runs (0: not known),
 // so a lamp's halo can follow its own room (near_clip.cpp sets it).
 inline thread_local uint32_t prop_glow_object=0;
@@ -96,7 +107,8 @@ inline thread_local uint32_t prop_glow_object=0;
 // the lens halos and beams (prop_lights.cpp).
 constexpr float club_can_x[4]={-1600,-550,550,1600},club_can_y=232,club_can_z=-160;
 constexpr float club_can_aim[3]={0,0.42f,-0.91f};
-inline float club_gel[4][3]={{1.0f,0.10f,0.55f},{0.30f,0.22f,1.0f},{0.30f,0.22f,1.0f},{1.0f,0.10f,0.55f}};
+inline PSX_RL float club_gel[4][3]={{1.0f,0.10f,0.55f},{0.30f,0.22f,1.0f},{0.30f,0.22f,1.0f},{1.0f,0.10f,0.55f}};
+PSX_RL_COPY_INLINE(club_gel)
 // The model kind of an object mesh (prop_light_none for every other mesh).
 inline int (*prop_light_kind)(uint32_t mesh)=nullptr;
 // Whether the drawn extras (flames, the grate's glow) are on: Modernized,
@@ -154,7 +166,8 @@ inline std::atomic<bool> prop_lights_enabled{true};
 // the first live frame, before any redraw worker is forked; filled by the
 // live prop scan): +0 the level, +4 count, then (model, copy) pairs. The
 // near-clip object path draws the copy instead (prop_mesh_swap).
-inline uint32_t prop_stand_block=0;
+inline PSX_RL uint32_t prop_stand_block=0;
+PSX_RL_COPY_INLINE(prop_stand_block)
 constexpr uint32_t prop_stand_block_size=0x800;
 inline bool prop_stand_owns(uint32_t address) {return prop_stand_block && address>=prop_stand_block && address<prop_stand_block+prop_stand_block_size;}
 inline uint32_t (*prop_mesh_swap)(uint32_t mesh)=nullptr;
@@ -165,7 +178,8 @@ inline uint32_t (*prop_mesh_swap)(uint32_t mesh)=nullptr;
 // faces (their records, sorted) are in a mod-memory block allocated on the
 // first live frame, filled by the live prop scan: +0 the level, +4 count,
 // then the records. Developer: DNTTK_GLOW_FLIP=0 leaves them as they are.
-inline uint32_t glow_flip_block=0;
+inline PSX_RL uint32_t glow_flip_block=0;
+PSX_RL_COPY_INLINE(glow_flip_block)
 constexpr uint32_t glow_flip_block_size=0x1000,glow_flip_max=(0x1000-8)/4;
 inline bool glow_flip_has(uint32_t record) {
     if(!glow_flip_block) return false;
@@ -181,7 +195,8 @@ inline std::atomic<bool> lava_lights_enabled{true};
 inline std::atomic<bool> prop_pickups_enabled{true};
 // D56B: console "lamp coins off|on": off keeps the power-up coins' own
 // spinning halo and draws no glow (their light stays with "lamp pickups").
-inline std::atomic<bool> powerup_glow_enabled{true};
+inline PSX_RL std::atomic<bool> powerup_glow_enabled{true};
+PSX_RL_COPY_INLINE(powerup_glow_enabled)
 // D56B: whether a face of a mesh of this kind is left undrawn (the power-up
 // coins' halo ring: every corner on vertices 18-33), when the drawn extras
 // are on. corners: the face's vertex indices.

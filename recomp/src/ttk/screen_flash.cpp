@@ -1,5 +1,6 @@
 // D39B: Duke3D palfrom-style screen flashes (screen_flash.h, note 370).
 // The record lives in mod memory; Polymorph's present tint draws it.
+#include "psx_replay_local.h"
 #include "screen_flash.h"
 #include "near_clip.h"
 #include "live_env.h"
@@ -19,13 +20,15 @@ constexpr uint32_t colour_tag=0x39000000u, level_tag=0x5d390000u;
 constexpr uint32_t frame_delta=0x800d21fc, game_mode=0x800bcbb0, paused=0x800be568, suspended=0x800d2540;
 double now_ms() {return 1000.0*(double)SDL_GetPerformanceCounter()/(double)SDL_GetPerformanceFrequency();}
 // Host time and frame delta of the last player update (live fade).
-double tick_ms=0; uint32_t tick_delta=flash_tic; uint64_t updates=0, starts=0;
+double tick_ms=0; uint32_t tick_delta=flash_tic; PSX_RL uint64_t updates=0, starts=0;
+PSX_RL_COPY(updates) PSX_RL_COPY(starts)
 std::atomic<uint32_t> requested{0};
 std::atomic<uint64_t> request_count{0};
 uint32_t held=0;
 struct Note {double t; float w; int16_t slot; bool drawn;};
 Note notes[2048]; unsigned notes_n=0;
-char damage_note[96]=""; uint64_t damage_notes=0;
+PSX_RL char damage_note[96]=""; PSX_RL uint64_t damage_notes=0;
+PSX_RL_COPY(damage_notes)
 char pickup_note[96]=""; uint64_t pickup_notes=0;
 std::atomic<uint32_t> hurt_request{0};
 }

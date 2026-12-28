@@ -25,7 +25,8 @@ static constexpr PickupNudge pickup_nudges[]={
     // 755 south of the jetpack.
     {10,581,-38468,-57721,6724,-1479,"atomic health",-1536},
 };
-static unsigned pickup_nudge_ticks,pickup_nudge_moves;
+static PSX_RL unsigned pickup_nudge_ticks,pickup_nudge_moves;
+PSX_RL_COPY(pickup_nudge_ticks) PSX_RL_COPY(pickup_nudge_moves)
 // D22H6: the Valve Room Key (placement row 150, type 154) sits in the middle
 // of its case (object 9, front face x 47333). The original standing step
 // treats the case as a wall and stops Duke's center 320 off the key, outside
@@ -101,8 +102,10 @@ static void pickup_nudge_update(CPUState* cpu) {
 // (level object 10, type 978) opens when the crystal goes into socket 14; its
 // state byte +0x35 is 0 until then. Modernized only (the entry hook returns
 // earlier in Vanilla).
-static uint32_t pickup_stand_in;
-static unsigned valve_key_refusals;
+static PSX_RL uint32_t pickup_stand_in;
+PSX_RL_COPY(pickup_stand_in)
+static PSX_RL unsigned valve_key_refusals;
+PSX_RL_COPY(valve_key_refusals)
 static bool valve_key_closed(CPUState* cpu) {
     const uint32_t key=cpu->gpr[5];
     if(cpu->gpr[4]!=player || cpu->gpr[31]!=0x8007fe6c || psx_mod_read_word(0x800be570)!=9 || !cheat_ram(key,96) ||

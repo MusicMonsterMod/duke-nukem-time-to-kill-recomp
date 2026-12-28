@@ -36,7 +36,8 @@ constexpr uint32_t tv_demo_start=0x8001e6d4, tv_input_bytes=0x95c;
 constexpr int16_t tv_clock_end=599;
 // The original rows (owned SLUS-00583), put back once a load has read ours.
 constexpr int16_t tv_original[4][4]={{0,4,5,6},{2,7,8,9},{6,10,11,12},{10,13,14,15}};
-std::atomic<bool> title_vista_flag{false};
+PSX_RL std::atomic<bool> title_vista_flag{false};
+PSX_RL_COPY(title_vista_flag)
 struct TitleVista {
     bool live=false;            // a scene of ours runs (sub-state 2)
     bool row_written=false;     // a row of ours waits for the load to read it
@@ -50,7 +51,8 @@ struct TitleVista {
     uint64_t scenes=0, switches=0, neutral=0;
     bool muted=false;           // the voices faded for the scene's end (back once it is torn down)
 };
-TitleVista tv;
+PSX_RL_OBJ TitleVista tv;
+PSX_RL_COPY(tv)
 bool title_vista_wanted() {
     static const bool off=[]{const char* t=std::getenv("DNTTK_TITLE_VISTA");return t && *t=='0';}();
     return !off && input_modernized();

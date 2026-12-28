@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include "disc_palettes.h"   // the disc's own palettes
+#include "psx_replay_local.h"
 #include "mod_plugins.h"
 
 namespace ttk {
@@ -43,16 +45,16 @@ inline bool teleport_pad_usable(uint32_t o) {
 // indices 0-6 and 10 the cyan-white glow, 7-9 and 11-15 the dark rim. The
 // palette is the disc's look, as Duke 3D's pad is its tile's frames: the
 // disc faces read one of ours from the second texture bank (y 482, x 256
-// on, 16 entries each): four shimmer frames and an off one.
+// on, 16 entries each): four shimmer frames and an off one. The palette they
+// are made from comes from the disc (disc_palettes.h); without it the pad
+// keeps the original look.
 constexpr int teleport_pad_clut_x=256,teleport_pad_clut_y=482;
-constexpr uint16_t teleport_pad_retail[16]={0xffff,0xfff9,0xfff3,0xff72,0xff2b,0xfed0,0xfe2a,0xc9f0,
-                                            0xd5ce,0xc5ad,0xf587,0xb96c,0xc927,0xb107,0xa4e7,0x9484};
 enum {teleport_pad_frames=4,teleport_pad_off=4,teleport_pad_palettes=5};
 inline bool teleport_pad_glow_index(int i) {return i<=6 || i==10;}
 inline float teleport_pad_beat_frame(int f);
 // Palette p: shimmer frame 0..3 or the off palette (4).
 inline uint16_t teleport_pad_entry(int p,int i) {
-    const uint16_t c=teleport_pad_retail[i];
+    const uint16_t c=disc_palettes.pad_disc[i];
     float r=(float)(c&31),g=(float)((c>>5)&31),b=(float)((c>>10)&31);
     if(p==teleport_pad_off) {
         // Off: dark smoked glass, the pattern kept faintly in a cool gray.
@@ -80,12 +82,9 @@ inline uint16_t teleport_pad_entry(int p,int i) {
 // pulse it where its vertex color alone barely does. Ours: one pair per
 // shimmer frame, the gray lifted and cooled toward the disc's blue by the
 // beat, at x 336 on (A then B for frames 0..3).
-constexpr uint16_t teleport_pad_frame_retail[2][16]={
-    {0xce31,0xc5ef,0xc1cf,0xc1ce,0xb98d,0xb56b,0xb14a,0xa929,0xa508,0xa0e7,0x9cc6,0x98a6,0x98a5,0x9084,0x8c63,0x8842},
-    {0x8821,0x8c42,0x9063,0x9484,0x9485,0x98a5,0x9ca6,0x9cc6,0xa0e7,0xa4e8,0xa508,0xa929,0xb12a,0xb16b,0xbd8d,0xc9ef}};
 constexpr int teleport_pad_frame_clut_x=teleport_pad_clut_x+16*teleport_pad_palettes;
 inline uint16_t teleport_pad_frame_entry(int f,int which,int i) {
-    const uint16_t c=teleport_pad_frame_retail[which][i];
+    const uint16_t c=disc_palettes.pad_frame[which][i];
     const float e=teleport_pad_beat_frame(f);
     float r=(float)(c&31),g=(float)((c>>5)&31),b=(float)((c>>10)&31);
     r=r*(1+0.30f*e);g=g*(1+0.65f*e)+2*e;b=b*(1+1.0f*e)+4*e;
@@ -110,8 +109,10 @@ inline std::atomic<bool> teleport_pad_ours{true};
 // address); the draws and the lights read it (any thread).
 constexpr uint32_t teleport_pad_flare_ms=450;
 constexpr unsigned teleport_pad_flare_slots=16;
-inline std::atomic<uint32_t> teleport_pad_flare_obj[teleport_pad_flare_slots];
-inline std::atomic<uint32_t> teleport_pad_flare_at[teleport_pad_flare_slots];
+inline PSX_RL_OBJ std::atomic<uint32_t> teleport_pad_flare_obj[teleport_pad_flare_slots]{};   // {}: no start-up routine (prop_lights.h)
+PSX_RL_COPY_INLINE(teleport_pad_flare_obj)
+inline PSX_RL_OBJ std::atomic<uint32_t> teleport_pad_flare_at[teleport_pad_flare_slots]{};
+PSX_RL_COPY_INLINE(teleport_pad_flare_at)
 // 0..1: how far into its flare the pad is at ms (0 none, 1 the start).
 inline float teleport_pad_flare(uint32_t o,uint32_t ms) {
     for(unsigned i=0;i<teleport_pad_flare_slots;++i) if(teleport_pad_flare_obj[i].load(std::memory_order_relaxed)==o) {
@@ -146,7 +147,8 @@ inline float teleport_pad_beat_frame(int f) {
 // Developer: "pad hold 0..3" holds one step for stills ("pad hold off").
 inline std::atomic<int> teleport_pad_hold{-1};
 // Developer: the draws' last choice (debug JSON).
-inline std::atomic<uint32_t> teleport_pad_draws{0};inline std::atomic<int> teleport_pad_drawn_palette{-1};
+inline PSX_RL std::atomic<uint32_t> teleport_pad_draws{0}; PSX_RL_COPY_INLINE(teleport_pad_draws)inline PSX_RL std::atomic<int> teleport_pad_drawn_palette{-1};
+PSX_RL_COPY_INLINE(teleport_pad_drawn_palette)
 inline int teleport_pad_frame(uint32_t ms) {
     const int h=teleport_pad_hold.load(std::memory_order_relaxed);
     return h>=0 ? h : (int)((ms/67u)%4u);

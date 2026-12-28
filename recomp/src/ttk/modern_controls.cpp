@@ -1,4 +1,7 @@
+#include "psx_replay_local.h"
+#include "psx_replace_file.h"
 #include "tight_camera.h"
+#include "base_path.h"
 #include "ttk_register.h"
 #include "dirty_ram_interp.h"
 #include <sstream>
@@ -92,9 +95,10 @@ static int ttk_trace_pid() {return _getpid();}
 static int ttk_trace_pid() {return (int)getpid();}
 #endif
 
-extern "C" {extern int g_precise_mode,g_ls_mode,g_psx_call_bail;}
-extern "C" int g_ttk_hook_mute;
-int g_ttk_hook_mute=0;
+extern "C" {extern PSX_RL int g_precise_mode,g_ls_mode,g_psx_call_bail;}
+extern "C" PSX_RL int g_ttk_hook_mute;
+PSX_RL int g_ttk_hook_mute=0;
+PSX_RL_COPY(g_ttk_hook_mute)
 namespace ttk {
 static constexpr uint32_t player=0x800d7198, camera=0x800d6eb0;
 // D08AA: the one Modernized walk/run pace. These are the land baselines
@@ -119,7 +123,8 @@ static constexpr double mid_wade_run_gain=4.0, mid_wade_run_floor=80.0, mid_wade
 static constexpr double mid_wade_walk_gain=2.0, mid_wade_walk_floor=40.0, mid_wade_walk_ceiling=60.0;
 struct Guard { uint32_t address, size; const char* digest; };
 #include "control_guards.inc"
-static uint64_t camera_frame, camera_epoch, ground_frame, ground_epoch;
+static PSX_RL uint64_t camera_frame, camera_epoch, ground_frame, ground_epoch;
+PSX_RL_COPY(camera_frame) PSX_RL_COPY(camera_epoch) PSX_RL_COPY(ground_frame) PSX_RL_COPY(ground_epoch)
 // D07E: a lease stays fresh for one game frame, measured in host input frames
 // (one per vblank). The game updates the camera every 3 at its usual 20 fps,
 // so the window is the original 4 there; a busy scene (an upgraded energy
@@ -127,7 +132,8 @@ static uint64_t camera_frame, camera_epoch, ground_frame, ground_epoch;
 // camera intervals plus one, up to frame_window_cap. A pause or a scene that
 // stops the camera still lapses within the cap.
 static constexpr unsigned frame_window_min=4, frame_window_cap=10;
-static unsigned camera_intervals[4], camera_interval_next, frame_window=frame_window_min;
+static PSX_RL unsigned camera_intervals[4], camera_interval_next, frame_window=frame_window_min;
+PSX_RL_COPY(camera_intervals) PSX_RL_COPY(camera_interval_next) PSX_RL_COPY(frame_window)
 static void frame_window_reset() {
     std::fill(std::begin(camera_intervals),std::end(camera_intervals),0u);frame_window=frame_window_min;
 }
@@ -138,72 +144,120 @@ static void frame_window_note(uint64_t interval) {
     frame_window=std::clamp(slowest+1,frame_window_min,frame_window_cap);
 }
 static bool within_frame(uint64_t now, uint64_t then) {return now>=then && now-then<=frame_window;}
-static uint64_t moves, probes, cameras, refusals;
-static Vec2 intent{};
-static double gait_length;
-static uint64_t gait_frame, gait_epoch;
-static bool gait_running;
-static double stride_speed,fall_speed;
-static uint64_t stride_epoch,landing_until,landing_epoch;
-static uint32_t walking_sp, probe_return, walking_size;
-static bool had_movement;
-static bool flight_valid;
-static bool takeoff_valid, takeoff_direction;
-static uint64_t takeoff_epoch, takeoff_frame;
-static Vec2 takeoff_intent{};
-static bool takeoff_obstacle;
-static int32_t takeoff_top;
-static unsigned standing_takeoffs, blocked_drifts;
-static bool vertical_steer;
-static uint64_t vertical_epoch;
-static double vertical_cap;
+static PSX_RL uint64_t moves, probes, cameras, refusals;
+PSX_RL_COPY(moves) PSX_RL_COPY(probes) PSX_RL_COPY(cameras) PSX_RL_COPY(refusals)
+static PSX_RL_OBJ Vec2 intent{};
+PSX_RL_COPY(intent)
+static PSX_RL double gait_length;
+PSX_RL_COPY(gait_length)
+static PSX_RL uint64_t gait_frame, gait_epoch;
+PSX_RL_COPY(gait_frame) PSX_RL_COPY(gait_epoch)
+static PSX_RL bool gait_running;
+PSX_RL_COPY(gait_running)
+static PSX_RL double stride_speed,fall_speed;
+PSX_RL_COPY(stride_speed) PSX_RL_COPY(fall_speed)
+static PSX_RL uint64_t stride_epoch,landing_until,landing_epoch;
+PSX_RL_COPY(stride_epoch) PSX_RL_COPY(landing_until) PSX_RL_COPY(landing_epoch)
+static PSX_RL uint32_t walking_sp, probe_return, walking_size;
+PSX_RL_COPY(walking_sp) PSX_RL_COPY(probe_return) PSX_RL_COPY(walking_size)
+static PSX_RL bool had_movement;
+PSX_RL_COPY(had_movement)
+static PSX_RL bool flight_valid;
+PSX_RL_COPY(flight_valid)
+static PSX_RL bool takeoff_valid, takeoff_direction;
+PSX_RL_COPY(takeoff_valid) PSX_RL_COPY(takeoff_direction)
+static PSX_RL uint64_t takeoff_epoch, takeoff_frame;
+PSX_RL_COPY(takeoff_epoch) PSX_RL_COPY(takeoff_frame)
+static PSX_RL_OBJ Vec2 takeoff_intent{};
+PSX_RL_COPY(takeoff_intent)
+static PSX_RL bool takeoff_obstacle;
+PSX_RL_COPY(takeoff_obstacle)
+static PSX_RL int32_t takeoff_top;
+PSX_RL_COPY(takeoff_top)
+static PSX_RL unsigned standing_takeoffs, blocked_drifts;
+PSX_RL_COPY(standing_takeoffs) PSX_RL_COPY(blocked_drifts)
+static PSX_RL bool vertical_steer;
+PSX_RL_COPY(vertical_steer)
+static PSX_RL uint64_t vertical_epoch;
+PSX_RL_COPY(vertical_epoch)
+static PSX_RL double vertical_cap;
+PSX_RL_COPY(vertical_cap)
 static bool takeoff_owned() {
     const auto& f=input_snapshot(Context::Gameplay);
     return takeoff_valid && f.active && takeoff_epoch==f.epoch &&
         f.sequence>=takeoff_frame && f.sequence-takeoff_frame<=60;
 }
-static uint64_t movement_frame, flight_epoch;
-static Vec2 flight_intent{};
-static uint64_t jumps, speed_changes, selections;
-static uint32_t weapon_update_sp;
-static bool weapon_transition_boost;
-static uint64_t intent_epoch;
-static bool walking;
-static bool step_dispatch, short_fall, large_fall, delayed_takeoff, fall_velocity_pending, fall_walking, small_landing;
-static uint64_t terrain_epoch;
-static int32_t delayed_vertical;
-static unsigned step_drops, run_offs, delayed_jumps, edge_jumps, edge_postpones;
+static PSX_RL uint64_t movement_frame, flight_epoch;
+PSX_RL_COPY(movement_frame) PSX_RL_COPY(flight_epoch)
+static PSX_RL_OBJ Vec2 flight_intent{};
+PSX_RL_COPY(flight_intent)
+static PSX_RL uint64_t jumps, speed_changes, selections;
+PSX_RL_COPY(jumps) PSX_RL_COPY(speed_changes) PSX_RL_COPY(selections)
+static PSX_RL uint32_t weapon_update_sp;
+PSX_RL_COPY(weapon_update_sp)
+static PSX_RL bool weapon_transition_boost;
+PSX_RL_COPY(weapon_transition_boost)
+static PSX_RL uint64_t intent_epoch;
+PSX_RL_COPY(intent_epoch)
+static PSX_RL bool walking;
+PSX_RL_COPY(walking)
+static PSX_RL bool step_dispatch, short_fall, large_fall, delayed_takeoff, fall_velocity_pending, fall_walking, small_landing;
+PSX_RL_COPY(step_dispatch) PSX_RL_COPY(short_fall) PSX_RL_COPY(large_fall) PSX_RL_COPY(delayed_takeoff)
+PSX_RL_COPY(fall_velocity_pending) PSX_RL_COPY(fall_walking) PSX_RL_COPY(small_landing)
+static PSX_RL uint64_t terrain_epoch;
+PSX_RL_COPY(terrain_epoch)
+static PSX_RL int32_t delayed_vertical;
+PSX_RL_COPY(delayed_vertical)
+static PSX_RL unsigned step_drops, run_offs, delayed_jumps, edge_jumps, edge_postpones;
+PSX_RL_COPY(step_drops) PSX_RL_COPY(run_offs) PSX_RL_COPY(delayed_jumps) PSX_RL_COPY(edge_jumps)
+PSX_RL_COPY(edge_postpones)
 
-static bool orbit_valid;
-static uint32_t orbit_sp;
-static uint64_t looks, orbits, facings, arms, orientations;
-static uint32_t presentation_vector;
-static double yaw,pitch,radius,preferred_radius,distance_seen;
-static uint64_t distance_epoch,distance_frame;
+static PSX_RL bool orbit_valid;
+PSX_RL_COPY(orbit_valid)
+static PSX_RL uint32_t orbit_sp;
+PSX_RL_COPY(orbit_sp)
+static PSX_RL uint64_t looks, orbits, facings, arms, orientations;
+PSX_RL_COPY(looks) PSX_RL_COPY(orbits) PSX_RL_COPY(facings) PSX_RL_COPY(arms) PSX_RL_COPY(orientations)
+static PSX_RL uint32_t presentation_vector;
+PSX_RL_COPY(presentation_vector)
+static PSX_RL double yaw,pitch,radius,preferred_radius,distance_seen;
+PSX_RL_COPY(yaw) PSX_RL_COPY(pitch) PSX_RL_COPY(radius) PSX_RL_COPY(preferred_radius) PSX_RL_COPY(distance_seen)
+static PSX_RL uint64_t distance_epoch,distance_frame;
+PSX_RL_COPY(distance_epoch) PSX_RL_COPY(distance_frame)
 // D10: recenter swing, shoulder offset and persisted camera preferences.
-static bool recentering,rest_pitch_valid;
-static double rest_pitch,shoulder_offset;
-static double tight_distance=6144;
-static uint64_t tight_hold_until=0;
-static bool tight_compressed=false;
-static unsigned tight_return_rate=6;
+static PSX_RL bool recentering,rest_pitch_valid;
+PSX_RL_COPY(recentering) PSX_RL_COPY(rest_pitch_valid)
+static PSX_RL double rest_pitch,shoulder_offset;
+PSX_RL_COPY(rest_pitch) PSX_RL_COPY(shoulder_offset)
+static PSX_RL double tight_distance=6144;
+PSX_RL_COPY(tight_distance)
+static PSX_RL uint64_t tight_hold_until=0;
+PSX_RL_COPY(tight_hold_until)
+static PSX_RL bool tight_compressed=false;
+PSX_RL_COPY(tight_compressed)
+static PSX_RL unsigned tight_return_rate=6;
+PSX_RL_COPY(tight_return_rate)
 static bool tight_camera_enabled() {
     // D10B1: native obstruction handling is the player default. D10B is
     // retained only for explicit developer comparisons.
     static const bool enabled=[] {const char* t=std::getenv("DNTTK_TIGHT_CAMERA");return t && !std::strcmp(t,"1");}();
     return enabled;
 }
-static uint64_t recenter_seen,recenters;
+static PSX_RL uint64_t recenter_seen,recenters;
+PSX_RL_COPY(recenter_seen) PSX_RL_COPY(recenters)
 // D10F1: the camera update (cameras) whose constraint the orbit last requested.
-static uint64_t constraint_update;
+static PSX_RL uint64_t constraint_update;
+PSX_RL_COPY(constraint_update)
 // D10E: yaw/pitch remain the gameplay heading; only the camera solver and
 // presenter receive these inspection offsets. No player/animation state writes.
 struct FreeLook {
     bool active=false,held=false;
     double x=0,y=0,ms=0,eye[3]{};
 };
-static FreeLook free_look;
-static bool free_look_cancelled;
+static PSX_RL_OBJ FreeLook free_look;
+PSX_RL_COPY(free_look)
+static PSX_RL bool free_look_cancelled;
+PSX_RL_COPY(free_look_cancelled)
 bool free_look_active() {return free_look.active;}
 static double inspection_yaw() {return wrap_yaw(yaw+free_look.x);}
 static double inspection_pitch() {return clamp_pitch(pitch+free_look.y);}
@@ -219,10 +273,14 @@ bool free_look_aim(double* eye,double* forward) {
 // it back to the rest pitch on release; Lock Look Up / Down turn it and leave
 // it. Timed on the presenter clock, so late_view draws the same pitch between
 // game frames (smooth at high refresh). Pitch grows downward (mouse down).
-static int key_hold;                 // pitch direction held: -1 up, 1 down
-static bool key_lock,key_return;
-static double key_ms=-1;             // when pitch last caught up with the keys
-static uint64_t key_looks,key_returns,key_taps,look_press_seen;
+static PSX_RL int key_hold;                 // pitch direction held: -1 up, 1 down
+PSX_RL_COPY(key_hold)
+static PSX_RL bool key_lock,key_return;
+PSX_RL_COPY(key_lock) PSX_RL_COPY(key_return)
+static PSX_RL double key_ms=-1;             // when pitch last caught up with the keys
+PSX_RL_COPY(key_ms)
+static PSX_RL uint64_t key_looks,key_returns,key_taps,look_press_seen;
+PSX_RL_COPY(key_looks) PSX_RL_COPY(key_returns) PSX_RL_COPY(key_taps) PSX_RL_COPY(look_press_seen)
 static constexpr double key_look_rate=150*tau/360, key_lock_rate=80*tau/360;
 // The V swing's 0.75 per vblank, per second: home in about a third of a second.
 static constexpr double key_return_rate=17.26;
@@ -260,10 +318,14 @@ static void key_look(const InputFrame& f,bool mouse) {
 // NORMALTURN 15, doubled when running). Yaw grows to the right (mouse right).
 // Timed on the presenter clock like the look keys, so late_view turns
 // smoothly between game frames.
-static int turn_hold;                // -1 left, 1 right
-static bool turn_running;
-static double turn_ms=-1,turn_since; // last catch-up; when the key went down
-static uint64_t key_turns;
+static PSX_RL int turn_hold;                // -1 left, 1 right
+PSX_RL_COPY(turn_hold)
+static PSX_RL bool turn_running;
+PSX_RL_COPY(turn_running)
+static PSX_RL double turn_ms=-1,turn_since; // last catch-up; when the key went down
+PSX_RL_COPY(turn_ms) PSX_RL_COPY(turn_since)
+static PSX_RL uint64_t key_turns;
+PSX_RL_COPY(key_turns)
 static constexpr double build_tic_rate=30*tau/2048;  // one unit per tic, rad/s
 static constexpr double turn_preamble_rate=5*build_tic_rate,turn_normal_rate=15*build_tic_rate,turn_preamble_s=0.125;
 // Angle turned after holding a turn key for `held` seconds.
@@ -286,36 +348,50 @@ static void key_turn(const InputFrame& f) {
     turn_hold=turn;turn_running=input_running();
     if(turn) recentering=false;
 }
-static double saved_distance=-1,written_distance=-1;
+static PSX_RL double saved_distance=-1,written_distance=-1;
+PSX_RL_COPY(saved_distance) PSX_RL_COPY(written_distance)
 static constexpr int shoulder_unset=99;
-static int written_shoulder=shoulder_unset,seen_shoulder=shoulder_unset,written_view=2,seen_view=2;
-static uint64_t camera_pref_changed;
-static LookAccumulator look;
+static PSX_RL int written_shoulder=shoulder_unset,seen_shoulder=shoulder_unset,written_view=2,seen_view=2;
+PSX_RL_COPY(written_shoulder) PSX_RL_COPY(seen_shoulder) PSX_RL_COPY(written_view) PSX_RL_COPY(seen_view)
+static PSX_RL uint64_t camera_pref_changed;
+PSX_RL_COPY(camera_pref_changed)
+static PSX_RL_OBJ LookAccumulator look;
+PSX_RL_COPY(look)
 // D11 first-person blend, 0 = third-person orbit, 1 = eye level (first_person.inc).
-static double fp_blend;
-static uint64_t fp_frame;
+static PSX_RL double fp_blend;
+PSX_RL_COPY(fp_blend)
+static PSX_RL uint64_t fp_frame;
+PSX_RL_COPY(fp_frame)
 // D11: a jump that starts while the eye view is live keeps the camera-only
 // lease through its original animations (Space-only jumps have no flight lease).
 // D22B: in third person too; the orbit used to drop to the original camera.
-static bool jump_camera;
+static PSX_RL bool jump_camera;
+PSX_RL_COPY(jump_camera)
 // D17: set in a render replay worker, which has no live lease of its own.
-static bool render_override=false, override_lease_cam=false, last_lease_cam=false;
-static bool override_body_coverage=false,override_third_camera=false;
+static PSX_RL bool render_override=false, override_lease_cam=false, last_lease_cam=false;
+PSX_RL_COPY(render_override) PSX_RL_COPY(override_lease_cam) PSX_RL_COPY(last_lease_cam)
+static PSX_RL bool override_body_coverage=false,override_third_camera=false;
+PSX_RL_COPY(override_body_coverage) PSX_RL_COPY(override_third_camera)
 // Nested uses of the generic list iterator cannot release this actor draw.
 // Only the verified outer object-list successor or another actor can end it.
-static bool third_body_drawing=false;
+static PSX_RL bool third_body_drawing=false;
+PSX_RL_COPY(third_body_drawing)
 // Draw-local ownership: reflected Duke is a separate pass, never the primary
 // first-person body/viewmodel. Reset at its verified list successor or entry
 // to another actor, and when a replay/world snapshot is installed.
-static bool mirror_duke_drawing=false;
-static double override_kick_frame=0;
+static PSX_RL bool mirror_duke_drawing=false;
+PSX_RL_COPY(mirror_duke_drawing)
+static PSX_RL double override_kick_frame=0;
+PSX_RL_COPY(override_kick_frame)
 // D12A first-person quick kick (kick.inc).
 static bool kick_request(bool queue=false);
 static bool tp_kick_request(bool queue);   // D12E1 tp_kick.inc
 static void tp_kick_camera_offset(double* out);
 // D11B: between Duke's actor draw entry and the next object-list step.
-static bool duke_drawing,actor_drawing;
-static uint32_t actor_draw_sp; // D36H9: the object loop's sp at the actor entry
+static PSX_RL bool duke_drawing,actor_drawing;
+PSX_RL_COPY(duke_drawing) PSX_RL_COPY(actor_drawing)
+static PSX_RL uint32_t actor_draw_sp; // D36H9: the object loop's sp at the actor entry
+PSX_RL_COPY(actor_draw_sp)
 static bool jump_animation(unsigned animation) {
     return animation==96 || animation==97 || animation==98 || animation==103 ||
         animation==104 || animation==105 || animation==109;
@@ -375,7 +451,8 @@ double input_look_radians_per_count() {return sensitivity();}   // D70A: the map
 static bool teleport_portal_look();   // D36P (teleport.inc)
 // D10I: the modern third-person follow (clear_lens.inc) and how far above the
 // native look target the crosshair's point sits (Duke centered below it).
-static double camera_raise;
+static PSX_RL double camera_raise;
+PSX_RL_COPY(camera_raise)
 static void third_person_near_fade(CPUState* cpu);   // D10J
 static bool camera_follow_modern() {
     static const bool on=[] {const char* t=std::getenv("DNTTK_CAMERA_FOLLOW");return !t || std::strcmp(t,"original");}();
@@ -417,7 +494,7 @@ static void camera_persist(uint64_t sequence,int shoulder,int view) {
     if(FILE* file=std::fopen(temporary.c_str(),"w")) {
         const bool ok=std::fprintf(file,"{\"camera_distance\": %.0f, \"shoulder\": \"%s\", \"view\": \"%s\"}\n",distance,
                                    input_shoulder_name(shoulder),view?"first":"third")>0;
-        if(std::fclose(file)==0 && ok && std::rename(temporary.c_str(),path)==0) {
+        if(std::fclose(file)==0 && ok && psx_replace_file(temporary.c_str(),path)==0) {
             written_distance=distance;written_shoulder=shoulder;written_view=view;return;
         }
     }
@@ -472,9 +549,12 @@ static bool death_eye_state() {
 // D08G9: after a dnkroz revive the roll unwinds, half per tic (Duke 3D's
 // rotscrnang -= rotscrnang >> 1 once alive); CONTINUE and restarts reset it.
 struct DeathView {bool active=false,revived=false;double start_ms=0,roll0=0,turn_ms=0,unwind=0,unwind_ms=0;uint32_t killer=0;uint16_t killer_id=0;};
-static DeathView death_view;
-static uint32_t last_hit_source;
-static double last_hit_ms;
+static PSX_RL_OBJ DeathView death_view;
+PSX_RL_COPY(death_view)
+static PSX_RL uint32_t last_hit_source;
+PSX_RL_COPY(last_hit_source)
+static PSX_RL double last_hit_ms;
+PSX_RL_COPY(last_hit_ms)
 static constexpr double death_standing_eye=294; // the upright eye above the root (swim, climb)
 static double death_fall_fraction() {
     const double tics=std::max(0.0,(input_clock_ms()-death_view.start_ms)*30/1000);
@@ -682,8 +762,10 @@ static void view_matrix(uint32_t destination) {
 }
 // D36H9: requested eye delta (world) of a fully blended first-person
 // mantle/hang eye, for first_person_unsolved_eye after the native solve.
-static bool hang_eye_request;
-static double hang_eye_delta[3];
+static PSX_RL bool hang_eye_request;
+PSX_RL_COPY(hang_eye_request)
+static PSX_RL double hang_eye_delta[3];
+PSX_RL_COPY(hang_eye_delta)
 static bool hang_eye_owner();
 static bool unsolved_eye_owner();
 static void orbit_constraint(uint32_t delta) {
@@ -716,9 +798,10 @@ static void orbit_constraint(uint32_t delta) {
 #include "apartment_secret.inc"
 // Runtime RAM image and RAM-code generation (memory.c). The plugin is linked
 // into the runtime; the native tests define both beside their RAM mock.
-extern "C" uint8_t* g_psx_ram;
-extern "C" uint32_t g_dirty_ram_code_gen;
-static uint64_t identity_calls, identity_checks, identity_ns;
+extern "C" PSX_RL uint8_t *g_psx_ram;
+extern "C" PSX_RL uint32_t g_dirty_ram_code_gen;
+static PSX_RL uint64_t identity_calls, identity_checks, identity_ns;
+PSX_RL_COPY(identity_calls) PSX_RL_COPY(identity_checks) PSX_RL_COPY(identity_ns)
 static constexpr uint32_t level_base=0x800ca968;
 static constexpr size_t level_count=sizeof level_overlays/sizeof level_overlays[0];
 // D22A: the authenticated level overlay of the last identity verdict (its
@@ -756,7 +839,7 @@ static bool identity() {
     if(!memo.ok)++refusals;
     // Name the guard that broke, once per transition, so a lost lease in a
     // playtest log says which original code changed.
-    static bool reported;
+    static PSX_RL bool reported;
     if(!memo.ok && !reported) {
         uint32_t address=0,live=0,want=0;
         const uint32_t tag=psx_mod_read_word(level_base);
@@ -794,7 +877,8 @@ static bool gameplay_context() {
 static bool world_lit_context() {
     return gameplay_context() || (psx_mod_read_half(0x800bcbb0)==0 && title_vista_live());
 }
-static const char* last_refusal="";
+static PSX_RL const char* last_refusal="";
+PSX_RL_COPY(last_refusal)
 const char* lease_refusal_reason() { return last_refusal; }
 static void lease_refuse_trace(const char* why, bool ident) {
     last_refusal=why;
@@ -846,7 +930,9 @@ static bool shallow_land_water_early() {
 // such a lapse; movement, aim and capture keep their own water checks.
 // A lapse is one episode until 30 host frames pass without one; the log names
 // each episode once (at most every 2 s), the counters keep every check.
-static uint64_t swim_plane_lapses, swim_plane_lapse_checks, swim_plane_lapse_frame, swim_plane_lapse_logged;
+static PSX_RL uint64_t swim_plane_lapses, swim_plane_lapse_checks, swim_plane_lapse_frame, swim_plane_lapse_logged;
+PSX_RL_COPY(swim_plane_lapses) PSX_RL_COPY(swim_plane_lapse_checks) PSX_RL_COPY(swim_plane_lapse_frame)
+PSX_RL_COPY(swim_plane_lapse_logged)
 static bool native_swim_pose_early() {
     const unsigned mode=psx_mod_read_byte(player+0x22c), a=psx_mod_read_half(player+0x60);
     return (mode==4 || mode==5) && a>=122 && a<=133;
@@ -915,7 +1001,8 @@ static bool jetpack_classic() {
 static bool jet_instant_toggle(CPUState* cpu);
 // After the jetpack cuts out in the air (fuel, J) the original falls with 108
 // in mode 9; keep the mouse camera through that fall until the landing.
-static bool jet_fall_grace;
+static PSX_RL bool jet_fall_grace;
+PSX_RL_COPY(jet_fall_grace)
 // D08AH2: the fall after an EDUKE32 jetpack cut-out steers (DNTTK_JETPACK_FALL
 // =steer, read live). Unset or any other value: the straight drop.
 static bool jet_fall_steer() {
@@ -984,7 +1071,8 @@ static bool roll_state_early() {
 // D08Z5: Jump on the slope starts 99 or 100 (a backflip, Original) and can
 // enter, slide and leave in one update (99 at 9/0); a standing jump's 99/100
 // comes from 97, mode 9. The latch carries the camera through that landing only.
-static bool slide_landing;
+static PSX_RL bool slide_landing;
+PSX_RL_COPY(slide_landing)
 static bool slide_state_early() {
     const unsigned animation=psx_mod_read_half(player+0x60);
     const unsigned mode=psx_mod_read_byte(player+0x22c), previous=psx_mod_read_byte(player+0x22d);
@@ -1420,7 +1508,8 @@ static const char* crystal_mission_notice(int item,uint16_t owned);
 #include "club_lights.inc"   // D57J
 #include "lamp_bake.inc"
 // D10I: Duke's heading was the view's at this player update.
-static bool body_faces_view;
+static PSX_RL bool body_faces_view;
+PSX_RL_COPY(body_faces_view)
 static bool swim_dir_climbing();   // swim.inc
 static int swim_body_lean();       // swim.inc: Duke's own turn from the view underwater
 static void face_view() {
@@ -1467,6 +1556,7 @@ static void face_view() {
 #include "weapon_feel.inc"
 #include "pole_visibility.inc"
 #include "earthquake.inc"
+#include "actor_lists.inc"   // D24M (after spawn.inc)
 #include "blast_audio.inc"   // after kick.inc (kick_call)
 #include "rumble.inc"   // D09C (after earthquake.inc)
 #include "drill_events.inc"   // D45 (kick_call, earthquake)
@@ -1511,9 +1601,12 @@ extern "C" void gl_renderer_replay_diag(uint64_t* presents,uint64_t* replays,uin
 // spent the one budget on late presents), and a slow second says how low the
 // processor's clock fell under a heavy update (Linux): 400-800 MHz is the
 // computer's own brake (power, heat), not the scene's cost.
-static double hitch_fill_min=1e9,hitch_fill_start=-1;
+static PSX_RL double hitch_fill_min=1e9,hitch_fill_start=-1;
+PSX_RL_COPY(hitch_fill_min) PSX_RL_COPY(hitch_fill_start)
 static void hitch_sample_fill(double fill) {if(hitch_fill_start<0)hitch_fill_start=fill;hitch_fill_min=std::min(hitch_fill_min,fill);}
-static unsigned hitch_clock_mhz=0;static double hitch_update_ms=0;   // lowest clock seen and costliest update this second
+static PSX_RL unsigned hitch_clock_mhz=0; PSX_RL_COPY(hitch_clock_mhz)
+static PSX_RL double hitch_update_ms=0;   // lowest clock seen and costliest update this second
+PSX_RL_COPY(hitch_update_ms)
 static void hitch_sample_clock() {
 #if defined(__linux__)
     static uint64_t last_cpu=0,last_wall=0;
@@ -1660,7 +1753,9 @@ static void overclock_lease() {
     }
     if(now>=paused_until)psx_overclock_renew();
 }
-static long frame_us;static std::map<uint32_t,long> frame_per;
+static PSX_RL_OBJ long frame_us; PSX_RL_COPY(frame_us)
+static PSX_RL_OBJ std::map<uint32_t,long> frame_per;
+PSX_RL_COPY(frame_per)
 bool frame_trace_on() {static const bool on=std::getenv("DNTTK_FRAME_TRACE")!=nullptr;return on;}
 void frame_trace_account(uint32_t address,long us) {frame_us+=us;frame_per[address]+=us;}
 // D08Q10 diagnostics (DNTTK_SOUND_TRACE): every 8006bbd8 / 8006b270 sound
@@ -1677,9 +1772,10 @@ static void d08q10_sound_trace(CPUState* cpu,uint32_t address) {
 // emulation-thread CPU time or wall time since the previous update exceeds MS
 // is logged with the field counter (PSX_PROF_FRAMES tags profiler stacks
 // with it) and the plugin hooks that took the most time in it.
-extern "C" uint64_t s_frame_count;
+extern "C" PSX_RL uint64_t s_frame_count;
 static int spike_trace_ms() {static const int v=[]{const char* t=std::getenv("DNTTK_SPIKE_TRACE");return t?std::max(1,std::atoi(t)):0;}();return v;}
-static std::map<uint32_t,uint64_t> spike_hooks;static uint64_t spike_hook_t0;
+static PSX_RL_OBJ std::map<uint32_t,uint64_t> spike_hooks; PSX_RL_COPY(spike_hooks)
+static uint64_t spike_hook_t0;
 #if defined(__linux__)
 static uint64_t spike_now_ns(bool thread_cpu) {timespec ts;clock_gettime(thread_cpu?CLOCK_THREAD_CPUTIME_ID:CLOCK_MONOTONIC,&ts);return (uint64_t)ts.tv_sec*1000000000ull+(uint64_t)ts.tv_nsec;}
 #else
@@ -1691,7 +1787,8 @@ static uint64_t spike_now_ns(bool) {return (uint64_t)std::chrono::duration_cast<
 // object pass 80025944, 8006cefc, composition 80026164, flip 8001fcbc).
 extern "C" uint64_t psx_get_cycle_count(void);
 static bool cycle_marks_on() {static const bool v=std::getenv("DNTTK_CYCLE_MARKS")!=nullptr;return v;}
-static std::vector<std::pair<uint32_t,uint64_t>> cycle_marks;
+static PSX_RL_OBJ std::vector<std::pair<uint32_t,uint64_t>> cycle_marks;
+PSX_RL_COPY(cycle_marks)
 static void spike_observe(CPUState*,uint32_t address,int phase) {
     if(!phase) {
         if(cycle_marks_on() && cycle_marks.size()<1024) {
@@ -1759,7 +1856,8 @@ static void hook(CPUState* cpu, uint32_t address) {
 // may resume midway through drawing, before the next normal-camera callback.
 // Discard old draw tokens without writing them into the newly loaded RAM;
 // first_person_draw reclaims any hidden flags stored in the save itself.
-static bool piano_use_held;
+static PSX_RL bool piano_use_held;
+PSX_RL_COPY(piano_use_held)
 static void camera_world_reset() {
     piano_audio_reset();
     piano_use_held=input_snapshot(Context::Gameplay).held[interact];
@@ -1780,14 +1878,17 @@ static void camera_world_reset() {
     shimmy_reset();shimmy_pose_reset();   // D08AJ
     jump_camera=false;flight_valid=false;takeoff_valid=false;
 }
+// Per thread like the count it is compared with: shared, the emulation thread
+// would move it to a load that a redraw worker's own count has not reached, and
+// the worker would reset its camera in every job.
+static PSX_RL uint32_t hook_loads_seen; PSX_RL_COPY(hook_loads_seen)
 static void hook_body(CPUState* cpu, uint32_t address) {
-    static uint32_t loads_seen=psx_mod_savestate_loads();
     const uint32_t loads=psx_mod_savestate_loads();
-    if(loads!=loads_seen) {
+    if(loads!=hook_loads_seen) {
         // D08G8: a load's longjmp can abandon a host guest call
         // (original_call and friends) mid-flight; that call never clears
         // guest_busy, which would refuse every later one.
-        loads_seen=loads;camera_world_reset();input_state_loaded();guest_busy=false;
+        hook_loads_seen=loads;camera_world_reset();input_state_loaded();guest_busy=false;
         swim_dir_heading=swim_dir_climb=swim_under_heading=false;   // D09E: the heading to put back was the old state's
     }
     // D08S pause/menus can keep fields advancing without a player update.
@@ -2932,7 +3033,7 @@ bool third_person_orbit_live() {
 // solid: a floating shotgun. The later joints then get the fade the first
 // one would have set, from its own depth.
 static void third_person_near_fade(CPUState* cpu) {
-    static double root=1e9;
+    static PSX_RL double root=1e9;
     if(cpu->gpr[20]!=player || cpu->gpr[4]!=camera) return;
     const unsigned joint=cpu->gpr[23];
     if(joint==0) {
@@ -2991,8 +3092,10 @@ void first_person_mesh_begin(CPUState* cpu) {
 // reaching the crown, the brim or its back; the original's vertices keep their
 // light data. Rebuilt at every draw (redraw workers draw from their own RAM).
 // DNTTK_COWBOY_HAT=0 (developer) keeps the native bare head.
-static uint32_t hat_copy[2];
-static uint64_t hat_draws;
+static PSX_RL uint32_t hat_copy[2];
+PSX_RL_COPY(hat_copy)
+static PSX_RL uint64_t hat_draws;
+PSX_RL_COPY(hat_draws)
 static constexpr uint32_t hat_copy_bytes=0x1000;
 bool cowboy_hat_mesh(uint32_t address) {
     for(const uint32_t c:hat_copy) if(c && address>=c && address<c+hat_copy_bytes) return true;
@@ -3173,7 +3276,7 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800996f4,[](CPUState* cpu,uint32_t){ttk::teleport_beam_update(cpu);});
     ttk::crowd_bound_register();   // D17BF8A developer cost bound
     ttk::doom_sight_register();    // D17BF8C Doom sight (horde mode only)
-    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80099530,[](CPUState* cpu,uint32_t){ttk::vista_spawner_center(cpu);ttk::cast_tick(cpu);ttk::reach_tick(cpu);ttk::sleeping_update(cpu);ttk::far_probe(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80099530,[](CPUState* cpu,uint32_t){ttk::vista_spawner_center(cpu);ttk::cast_tick(cpu);ttk::reach_tick(cpu);ttk::sleeping_update(cpu);ttk::far_probe(cpu);ttk::actor_lists_watch();});
     // D17BF2/D17BF1: Duke's projectiles before each sweep (round range, far wakes).
     psx_mod_register_function_entry_plugin("ttk.far.hits",0x8006dd2c,[](CPUState* cpu,uint32_t){ttk::far_hits_sweep(cpu);});
     // D17BF3: the spawner setup at level load (more enemy slots).
@@ -3257,4 +3360,9 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     // D49I: a dormant enemy neither hears the noise loop nor calls out (enemy_reach.inc).
     psx_mod_register_function_entry_plugin("ttk.enemy.reach",0x8001ca4c,[](CPUState* cpu,uint32_t){ttk::reach_noise_step(cpu);});
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006b270,[](CPUState* cpu,uint32_t){ttk::jet_loop_request(cpu);ttk::reach_noise_voice(cpu);ttk::d08q10_sound_trace(cpu,0x8006b270);if(cpu->gpr[31]==0x80054cb0u)ttk::hook(cpu,0x8006b270);if(cpu->gpr[31]==0x80054ce4u)ttk::landing_fire_keep(cpu);if(cpu->gpr[31]==0x800538c4u)ttk::weapon_feel_bump(cpu);ttk::dynamite_sizzle(cpu);ttk::lights_sound_water(cpu);ttk::rumble_sound(cpu);ttk::blast_audio_plain(cpu);});
+    // D24M: an actor's lists back to the pool: its own removal, its row's, the level's teardown. Kept last: the training counts go by a hook's place here.
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800964e4,[](CPUState* cpu,uint32_t){ttk::actor_lists_removed(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80096924,[](CPUState* cpu,uint32_t){ttk::actor_lists_row_removed(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80026f90,[](CPUState* cpu,uint32_t){ttk::actor_lists_teardown(cpu);});
+    psx_mod_register_function_entry_plugin("ttk.actor.lists",0x8002b9f4,[](CPUState* cpu,uint32_t){ttk::actor_lists_reclaim(cpu);});
 }

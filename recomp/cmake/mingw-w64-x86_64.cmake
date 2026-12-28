@@ -1,0 +1,18 @@
+# Cross-compile the Windows x64 build from Linux with llvm-mingw (D24N).
+# Pass -DLLVM_MINGW_ROOT=<unpacked release> or put its bin directory in PATH.
+set(CMAKE_SYSTEM_NAME Windows)
+set(CMAKE_SYSTEM_PROCESSOR x86_64)
+set(LLVM_MINGW_ROOT "$ENV{LLVM_MINGW_ROOT}" CACHE PATH "Unpacked llvm-mingw release")
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES LLVM_MINGW_ROOT)
+set(_ttk_mingw "x86_64-w64-mingw32")
+if(LLVM_MINGW_ROOT)
+    set(_ttk_mingw "${LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32")
+    set(CMAKE_FIND_ROOT_PATH "${LLVM_MINGW_ROOT}/x86_64-w64-mingw32")
+endif()
+set(CMAKE_C_COMPILER "${_ttk_mingw}-clang")
+set(CMAKE_CXX_COMPILER "${_ttk_mingw}-clang++")
+set(CMAKE_RC_COMPILER "${_ttk_mingw}-windres")
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)

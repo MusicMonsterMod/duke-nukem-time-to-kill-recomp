@@ -2,13 +2,14 @@
 // mesh renderer. Recover the authored grid corners before GTE saturation and
 // clip emitted oversized tiles, preserving their native painter slot/material.
 // Included inside near_clip.cpp's anonymous namespace after object().
-uint64_t water_seen=0,water_taken=0,water_guard_reject=0,water_grid_reject=0;
+PSX_RL uint64_t water_seen=0,water_taken=0,water_guard_reject=0,water_grid_reject=0;
+PSX_RL_COPY(water_seen) PSX_RL_COPY(water_taken) PSX_RL_COPY(water_guard_reject) PSX_RL_COPY(water_grid_reject)
 bool water_render_identity() {
     struct Guard {uint32_t address,size;const char* digest;};
     static const Guard guards[]={{0x8002ef90u,0xcc0u,
         "52db23011c61c794e5d5f5923fdf405242612f7ff8251d5e1734d151fc0b1daa"}};
-    static std::array<std::vector<uint32_t>,1> words;
-    static IdentityMemo memo;
+    static PSX_RL_OBJ std::array<std::vector<uint32_t>,1> words;
+    static PSX_RL_OBJ IdentityMemo memo;
     if(!memo.valid(input_host_frame(),g_dirty_ram_code_gen))
         memo.set(input_host_frame(),g_dirty_ram_code_gen,
             code_identity(guards,words,psx_mod_read_word,g_psx_ram));
@@ -33,7 +34,8 @@ bool water_valid(uint32_t p,unsigned n) {return p>=0x80010000u && p<=0x80200000u
 // saturated packet). The current row is cleared up to the vertex being
 // flagged; its last vertex, and the previous row, are cleared again when the
 // row's tiles are built. Far and screen culling of other tiles is unchanged.
-uint64_t water_near_cleared=0,water_near_dropped=0,water_budget_native=0;
+PSX_RL uint64_t water_near_cleared=0,water_near_dropped=0,water_budget_native=0;
+PSX_RL_COPY(water_near_cleared) PSX_RL_COPY(water_near_dropped) PSX_RL_COPY(water_budget_native)
 void water_clear_near(uint32_t row,unsigned count) {
     if(!water_valid(row,16*count)) return;
     for(unsigned i=0;i<count;++i) {

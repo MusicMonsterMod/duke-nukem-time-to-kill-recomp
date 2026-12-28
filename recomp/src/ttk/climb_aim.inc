@@ -34,27 +34,41 @@
 // the same channel split there. First person is D08J6C.
 // DNTTK_CLIMB_AIM=0 keeps the D08J6A pose (developer A/B).
 static constexpr double climb_aim_ramp_ms=160;
-static double climb_chest_max=50*tau/360,climb_head_max=70*tau/360,
+static PSX_RL double climb_chest_max=50*tau/360,climb_head_max=70*tau/360,
     climb_gun_right=110*tau/360,climb_gun_left=60*tau/360,climb_pitch_max=70*tau/360;
-static double climb_aim_weight,climb_aim_last_ms=-1;
-static bool climb_aim_set;
+PSX_RL_COPY(climb_chest_max) PSX_RL_COPY(climb_head_max) PSX_RL_COPY(climb_gun_right) PSX_RL_COPY(climb_gun_left)
+PSX_RL_COPY(climb_pitch_max)
+static PSX_RL double climb_aim_weight,climb_aim_last_ms=-1;
+PSX_RL_COPY(climb_aim_weight) PSX_RL_COPY(climb_aim_last_ms)
+static PSX_RL bool climb_aim_set;
+PSX_RL_COPY(climb_aim_set)
 // The turn this build applies (radians, right positive) and the clamped aim.
-static double climb_chest_yaw,climb_head_yaw,climb_aim_dir[3];
-static double climb_view_delta;
-static uint32_t climb_aim_vector;
-static int32_t climb_saved_aim[3];
+static PSX_RL double climb_chest_yaw,climb_head_yaw,climb_aim_dir[3];
+PSX_RL_COPY(climb_chest_yaw) PSX_RL_COPY(climb_head_yaw) PSX_RL_COPY(climb_aim_dir)
+static PSX_RL double climb_view_delta;
+PSX_RL_COPY(climb_view_delta)
+static PSX_RL uint32_t climb_aim_vector;
+PSX_RL_COPY(climb_aim_vector)
+static PSX_RL int32_t climb_saved_aim[3];
+PSX_RL_COPY(climb_saved_aim)
 // Off-hand IK progress in the current build (0 idle, 1 shoulder solved, 2 forearm).
-static bool climb_rf_valid;
-static int climb_ik_stage;
-static bool climb_aim_lent;
-static unsigned climb_aim_lends,climb_aim_returns;
+static PSX_RL bool climb_rf_valid;
+PSX_RL_COPY(climb_rf_valid)
+static PSX_RL int climb_ik_stage;
+PSX_RL_COPY(climb_ik_stage)
+static PSX_RL bool climb_aim_lent;
+PSX_RL_COPY(climb_aim_lent)
+static PSX_RL unsigned climb_aim_lends,climb_aim_returns;
+PSX_RL_COPY(climb_aim_lends) PSX_RL_COPY(climb_aim_returns)
 static void climb_aim_return() {
     if(!climb_aim_lent)return;
     climb_aim_lent=false;
     for(int i=0;i<3;++i)psx_mod_write_word(player+0x124+4*i,(uint32_t)climb_saved_aim[i]);
     ++climb_aim_returns;
 }
-static unsigned climb_aim_builds,climb_chest_turns,climb_offhand_holds,climb_head_turns,climb_look_aims;
+static PSX_RL unsigned climb_aim_builds,climb_chest_turns,climb_offhand_holds,climb_head_turns,climb_look_aims;
+PSX_RL_COPY(climb_aim_builds) PSX_RL_COPY(climb_chest_turns) PSX_RL_COPY(climb_offhand_holds)
+PSX_RL_COPY(climb_head_turns) PSX_RL_COPY(climb_look_aims)
 // Developer tuning, degrees: DNTTK_CLIMB_AIM_LIMITS=chest,head,gun_right,gun_left,pitch.
 static void climb_aim_limits() {
     static bool read;
@@ -83,16 +97,24 @@ static void climb_aim_limits() {
 // and the original's own state never change.
 // DNTTK_CLIMB_SWING=0 is the D08J6B behavior;
 // DNTTK_CLIMB_SWING_LIMITS=start,max,left,rate (degrees, deg/s).
-static double climb_swing_start=90*tau/360,climb_swing_max=100*tau/360,climb_swing_left=130*tau/360,
+static PSX_RL double climb_swing_start=90*tau/360,climb_swing_max=100*tau/360,climb_swing_left=130*tau/360,
     climb_swing_rate=360*tau/360;
-static double climb_swing_angle,climb_swing_target,climb_swing_applied,climb_reach_error;
-static bool climb_swing_family_now,climb_swing_root_done,climb_pivot_valid;
-static double climb_pivot[3],climb_pivot_actor[3]; // world: the off hand's unswung contact, Duke's position then
+PSX_RL_COPY(climb_swing_start) PSX_RL_COPY(climb_swing_max) PSX_RL_COPY(climb_swing_left) PSX_RL_COPY(climb_swing_rate)
+static PSX_RL double climb_swing_angle,climb_swing_target,climb_swing_applied,climb_reach_error;
+PSX_RL_COPY(climb_swing_angle) PSX_RL_COPY(climb_swing_target) PSX_RL_COPY(climb_swing_applied)
+PSX_RL_COPY(climb_reach_error)
+static PSX_RL bool climb_swing_family_now,climb_swing_root_done,climb_pivot_valid;
+PSX_RL_COPY(climb_swing_family_now) PSX_RL_COPY(climb_swing_root_done) PSX_RL_COPY(climb_pivot_valid)
+static PSX_RL double climb_pivot[3],climb_pivot_actor[3]; // world: the off hand's unswung contact, Duke's position then
+PSX_RL_COPY(climb_pivot) PSX_RL_COPY(climb_pivot_actor)
 // What the root build applied: a yaw about the pivot and (D08J11) a body offset T,
 // x' = pv + R(x + T - pv); the off hand's contact takes both back out.
-static double climb_root_yaw,climb_root_t[3];
-static unsigned climb_root_swings,climb_root_mismatches;
-static bool climb_root_transposed;
+static PSX_RL double climb_root_yaw,climb_root_t[3];
+PSX_RL_COPY(climb_root_yaw) PSX_RL_COPY(climb_root_t)
+static PSX_RL unsigned climb_root_swings,climb_root_mismatches;
+PSX_RL_COPY(climb_root_swings) PSX_RL_COPY(climb_root_mismatches)
+static PSX_RL bool climb_root_transposed;
+PSX_RL_COPY(climb_root_transposed)
 static int climb_swing_enabled() {
     static int v=-1;
     if(v<0) {
@@ -265,10 +287,15 @@ static ClimbM climb_swing(ClimbV a,ClimbV b) {
 // Off-hand arm hold, solved across its three compositions in one build.
 // The forearm's local rotation comes from the previous build (the climb
 // rests while armed); without it the shoulder only keeps its orientation.
-static ClimbM climb_rf,climb_ws_orig,climb_ws_new,climb_wf_orig,climb_wf_new;
-static ClimbV climb_elbow,climb_target;
-static unsigned climb_ik_solves;
-static double climb_ik_reach;
+static PSX_RL_OBJ ClimbM climb_rf,climb_ws_orig,climb_ws_new,climb_wf_orig,climb_wf_new;
+PSX_RL_COPY(climb_rf) PSX_RL_COPY(climb_ws_orig) PSX_RL_COPY(climb_ws_new) PSX_RL_COPY(climb_wf_orig)
+PSX_RL_COPY(climb_wf_new)
+static PSX_RL_OBJ ClimbV climb_elbow,climb_target;
+PSX_RL_COPY(climb_elbow) PSX_RL_COPY(climb_target)
+static PSX_RL unsigned climb_ik_solves;
+PSX_RL_COPY(climb_ik_solves)
+static PSX_RL double climb_ik_reach;
+PSX_RL_COPY(climb_ik_reach)
 // D08J11: climb_ik_fit (ladder_armed_hang.inc), written by the off-hand solve.
 static bool climb_arm_records(uint32_t model,int& fore,int& hand) {
     fore=duke_part_joint(model,part_left_shoulder+1);hand=duke_part_joint(model,part_left_shoulder+2);
@@ -432,9 +459,12 @@ static bool climb_aim_direction(CPUState* cpu) {
 // DNTTK_CLIMB_TURN_BIAS (degrees, chains only, 35) tune it. On a chain the
 // view is kept that far to his gun side: facing it, the line of fire would
 // run through the chain (its box is about 69 units each side of the axis).
-static int climb_turn_rate,climb_turn_bias,climb_turn_mode; // mode 0 off, 1 follow, 2 arc
-static int climb_turn_error;
-static unsigned climb_turn_updates,climb_turns,climb_turn_blocks;
+static PSX_RL int climb_turn_rate,climb_turn_bias,climb_turn_mode; // mode 0 off, 1 follow, 2 arc
+PSX_RL_COPY(climb_turn_rate) PSX_RL_COPY(climb_turn_bias) PSX_RL_COPY(climb_turn_mode)
+static PSX_RL int climb_turn_error;
+PSX_RL_COPY(climb_turn_error)
+static PSX_RL unsigned climb_turn_updates,climb_turns,climb_turn_blocks;
+PSX_RL_COPY(climb_turn_updates) PSX_RL_COPY(climb_turns) PSX_RL_COPY(climb_turn_blocks)
 // Chains hang close to walls (the D35F chain is about 200 units from one), and
 // the original places Duke from his yaw without a wall test: a turn step is
 // taken only if the world is clear from Duke's chest to his new place, a body

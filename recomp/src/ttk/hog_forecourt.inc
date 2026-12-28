@@ -12,8 +12,10 @@
 // object of that type already stands (a savestate made later holds them).
 // They are decoration: no door controller (type 1059) is made, so the doors
 // never open. Modernized only; DNTTK_HOG_FORECOURT=0 makes none.
-static uint32_t forecourt_prop_level=~0u,forecourt_prop_loads=~0u;
-static unsigned forecourt_prop_tries;
+static PSX_RL uint32_t forecourt_prop_level=~0u,forecourt_prop_loads=~0u;
+PSX_RL_COPY(forecourt_prop_level) PSX_RL_COPY(forecourt_prop_loads)
+static PSX_RL unsigned forecourt_prop_tries;
+PSX_RL_COPY(forecourt_prop_tries)
 static bool forecourt_prop_present(uint32_t room_record,uint16_t type,int32_t x,int32_t y,int32_t z) {
     uint32_t node=psx_mod_read_word(room_record+0x48);
     for(unsigned guard=0;guard<2048 && node>=0x80010000u && node<0x801ffff4u && !(node&3);++guard) {

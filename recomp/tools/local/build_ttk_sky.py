@@ -48,6 +48,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from build_ttk_inv_icons import read_indexed_png  # noqa: E402
 from disc_lab import Disc  # noqa: E402
 
 ROOT = HERE.parents[1]
@@ -87,21 +88,18 @@ CITY_TILES = 16
 
 def city_horizon(ring):
     """The ring with its faces on the skyline's tiles, and its bank rectangles."""
-    from PIL import Image
-    im = Image.open(CITY_PNG)
-    if im.mode != 'P' or im.size != (64 * CITY_TILES, 64):
+    w, h, px, pal, info = read_indexed_png(CITY_PNG)
+    if (w, h) != (64 * CITY_TILES, 64):
         raise SystemExit(f'{CITY_PNG}: expected a 1024 x 64 indexed image')
-    px = list(im.getdata())
-    if max(px) > 15:
-        raise SystemExit(f'{CITY_PNG}: more than 16 colors')
+    if max(px) > 15 or len(pal) < 48:
+        raise SystemExit(f'{CITY_PNG}: expected 16 colors')
     try:   # the faces' tiles, in order round the ring (draw_ttk_skyline.py)
-        faces = [int(t) for t in im.info['ttk-faces'].split(',')]
+        faces = [int(t) for t in info['ttk-faces'].split(',')]
     except (KeyError, ValueError):
         raise SystemExit(f'{CITY_PNG}: no ttk-faces face order')
     if len(faces) != 36 or not all(0 <= t < CITY_TILES for t in faces):
         raise SystemExit(f'{CITY_PNG}: the face order needs 36 tiles of {CITY_TILES}')
-    pal = im.getpalette()[:48]
-    clear = im.info.get('transparency')
+    clear = info.get('transparency')
     clut = []
     for i in range(16):
         r, g, b = (round(v * 31 / 255) for v in pal[3 * i:3 * i + 3])

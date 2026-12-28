@@ -68,18 +68,30 @@ static constexpr double k_ledge_speed_hold_far = 4000.0; // … when the ledge w
 static constexpr double k_ledge_speed_base = 1900.0;  // XZ from takeoff otherwise (flight ≈40 ticks → travel ≈ speed/4)
 static constexpr double k_ledge_speed_per_unit = 3.5; // + per unit of probe distance
 static constexpr double k_ledge_speed_max = 6400.0;  // ≈ 98's own 6007
-static uint64_t swim_frame, swim_epoch;
-static unsigned swim_mantles, wade_jumps, swim_dives, ledge_assists;
-static int swim_water_holdoff;
-static int swim_boost_frames;
-static Vec2 swim_boost_dir{};
-static bool swim_boost_running;
-static double swim_boost_want; // >0: exact ledge-assist speed instead of walk/run top-up
-static bool swim_ledge_pending, swim_ledge_hold_xz;
-static int32_t swim_ledge_top;
-static Vec2 swim_ledge_dir{};
-static double swim_ledge_speed;
-static uint64_t swim_ledge_epoch;
+static PSX_RL uint64_t swim_frame, swim_epoch;
+PSX_RL_COPY(swim_frame) PSX_RL_COPY(swim_epoch)
+static PSX_RL unsigned swim_mantles, wade_jumps, swim_dives, ledge_assists;
+PSX_RL_COPY(swim_mantles) PSX_RL_COPY(wade_jumps) PSX_RL_COPY(swim_dives) PSX_RL_COPY(ledge_assists)
+static PSX_RL int swim_water_holdoff;
+PSX_RL_COPY(swim_water_holdoff)
+static PSX_RL int swim_boost_frames;
+PSX_RL_COPY(swim_boost_frames)
+static PSX_RL_OBJ Vec2 swim_boost_dir{};
+PSX_RL_COPY(swim_boost_dir)
+static PSX_RL bool swim_boost_running;
+PSX_RL_COPY(swim_boost_running)
+static PSX_RL double swim_boost_want; // >0: exact ledge-assist speed instead of walk/run top-up
+PSX_RL_COPY(swim_boost_want)
+static PSX_RL bool swim_ledge_pending, swim_ledge_hold_xz;
+PSX_RL_COPY(swim_ledge_pending) PSX_RL_COPY(swim_ledge_hold_xz)
+static PSX_RL int32_t swim_ledge_top;
+PSX_RL_COPY(swim_ledge_top)
+static PSX_RL_OBJ Vec2 swim_ledge_dir{};
+PSX_RL_COPY(swim_ledge_dir)
+static PSX_RL double swim_ledge_speed;
+PSX_RL_COPY(swim_ledge_speed)
+static PSX_RL uint64_t swim_ledge_epoch;
+PSX_RL_COPY(swim_ledge_epoch)
 
 static bool swim_trace() {
     static const bool enabled=std::getenv("DNTTK_SWIM_TRACE")!=nullptr;
@@ -544,7 +556,8 @@ static void swim_try_dive(CPUState* cpu,const InputFrame& f) {
 // injected Square goes; with no swim input left the dive now ends the way its
 // own handler (0x80046814) does: anim 127, track 0 (its +0x264 sound is unset
 // during 133). Runs before the original handler in the same update.
-static unsigned swim_dive_stops;
+static PSX_RL unsigned swim_dive_stops;
+PSX_RL_COPY(swim_dive_stops)
 static void swim_end_dive(const InputFrame& f) {
     if(psx_mod_read_half(player+0x60)!=133)return;
     if(f.move_x || f.move_y || f.held[jump] || f.held[crouch])return;
@@ -585,7 +598,8 @@ static int32_t swim_pitch_step(int32_t current,int32_t target) {
     const int32_t step=std::clamp<int32_t>(d/2,-k_swim_pitch_turn,k_swim_pitch_turn);
     return current+step;
 }
-static unsigned swim_pitch_eases;
+static PSX_RL unsigned swim_pitch_eases;
+PSX_RL_COPY(swim_pitch_eases)
 
 // Underwater (state 5): Duke travels the camera-relative move direction. The
 // original thrust (Square, injected by input_pad) moves and probes along the
@@ -597,11 +611,16 @@ static unsigned swim_pitch_eases;
 // view (and his own shots) with A or D, backward with S. It turns half the gap an
 // update, at most 22.5 degrees. Body pitch follows the view too, or Space / Ctrl
 // when he is not shooting; the thrust follows swim_target_pitch (swim_pace).
-static int swim_aim_tail=-1;                  // updates since fire was released (-1: no shot in progress)
-static bool swim_under_heading;               // +0x1c is the travel's, not the body's
-static uint16_t swim_under_body,swim_under_body_pitch;
-static double swim_under_offset;              // drawn body yaw from the view's, 4096 a turn
-static uint64_t swim_under_epoch,swim_under_frame;
+static PSX_RL int swim_aim_tail=-1;                  // updates since fire was released (-1: no shot in progress)
+PSX_RL_COPY(swim_aim_tail)
+static PSX_RL bool swim_under_heading;               // +0x1c is the travel's, not the body's
+PSX_RL_COPY(swim_under_heading)
+static PSX_RL uint16_t swim_under_body,swim_under_body_pitch;
+PSX_RL_COPY(swim_under_body) PSX_RL_COPY(swim_under_body_pitch)
+static PSX_RL double swim_under_offset;              // drawn body yaw from the view's, 4096 a turn
+PSX_RL_COPY(swim_under_offset)
+static PSX_RL uint64_t swim_under_epoch,swim_under_frame;
+PSX_RL_COPY(swim_under_epoch) PSX_RL_COPY(swim_under_frame)
 static constexpr double k_swim_strafe_lean=4096/30.0;
 static bool swim_shooting(const InputFrame& f) {
     // From the press, so he is already facing it when the gun is out.
@@ -701,14 +720,22 @@ static unsigned swim_paces;
 // motion, and restart the button's pressure ramp: the clip is changed at the
 // entry instead, from the buttons the game has sampled, and the ramp is kept.
 // Both SWIMMING options; the original pad controls and Vanilla keep the offsets.
-static unsigned swim_dir_updates,swim_dir_swaps;
-static bool swim_dir_heading;               // +0x1c is the stroke's, not the view's
-static uint16_t swim_dir_view=0;            // the heading to put back
-static bool swim_dir_climb=false;           // a climb-out begun along the stick
-static bool swim_dir_live=false;            // this update's stroke is steered here
-static int32_t swim_dir_target=0,swim_dir_offset=0;
-static double swim_dir_share=0;
-static uint64_t swim_dir_epoch=0,swim_dir_frame=0;
+static PSX_RL unsigned swim_dir_updates,swim_dir_swaps;
+PSX_RL_COPY(swim_dir_updates) PSX_RL_COPY(swim_dir_swaps)
+static PSX_RL bool swim_dir_heading;               // +0x1c is the stroke's, not the view's
+PSX_RL_COPY(swim_dir_heading)
+static PSX_RL uint16_t swim_dir_view=0;            // the heading to put back
+PSX_RL_COPY(swim_dir_view)
+static PSX_RL bool swim_dir_climb=false;           // a climb-out begun along the stick
+PSX_RL_COPY(swim_dir_climb)
+static PSX_RL bool swim_dir_live=false;            // this update's stroke is steered here
+PSX_RL_COPY(swim_dir_live)
+static PSX_RL int32_t swim_dir_target=0,swim_dir_offset=0;
+PSX_RL_COPY(swim_dir_target) PSX_RL_COPY(swim_dir_offset)
+static PSX_RL double swim_dir_share=0;
+PSX_RL_COPY(swim_dir_share)
+static PSX_RL uint64_t swim_dir_epoch=0,swim_dir_frame=0;
+PSX_RL_COPY(swim_dir_epoch) PSX_RL_COPY(swim_dir_frame)
 static bool swim_dir_recent(const InputFrame& f) {
     return swim_dir_epoch==f.epoch && f.sequence>=swim_dir_frame && f.sequence-swim_dir_frame<=12;
 }
@@ -844,9 +871,12 @@ static void swim_pace(CPUState* cpu) {
 // the sweep uses 0x58; caller + stack + input epoch scope this single use.
 // Vertical velocity/root, drag accumulators, water ownership and completion
 // remain native. Nothing is retained in guest velocity after input release.
-static bool swim_plunge_pending;
-static uint32_t swim_plunge_sp;
-static uint64_t swim_plunge_epoch,swim_plunge_frame;
+static PSX_RL bool swim_plunge_pending;
+PSX_RL_COPY(swim_plunge_pending)
+static PSX_RL uint32_t swim_plunge_sp;
+PSX_RL_COPY(swim_plunge_sp)
+static PSX_RL uint64_t swim_plunge_epoch,swim_plunge_frame;
+PSX_RL_COPY(swim_plunge_epoch) PSX_RL_COPY(swim_plunge_frame)
 static void swim_plunge_begin(CPUState* cpu) {
     swim_plunge_pending=false;
     if(cpu->gpr[4]!=player || cpu->gpr[31]!=0x8004b5bcu ||
@@ -901,10 +931,14 @@ static void swim_plunge_sweep(CPUState* cpu) {
 // update also restore it if that step does not run (other hooks do not: the
 // handler calls 0x80076330 before its fire test). The weapon still sees
 // fire; the original thrust then carries Duke where swim.inc points him.
-static unsigned swim_fire_masks, swim_fire_restores;
-static uint32_t swim_fire_word;
-static uint32_t swim_fire_value;
-static bool swim_fire_hidden;
+static PSX_RL unsigned swim_fire_masks, swim_fire_restores;
+PSX_RL_COPY(swim_fire_masks) PSX_RL_COPY(swim_fire_restores)
+static PSX_RL uint32_t swim_fire_word;
+PSX_RL_COPY(swim_fire_word)
+static PSX_RL uint32_t swim_fire_value;
+PSX_RL_COPY(swim_fire_value)
+static PSX_RL bool swim_fire_hidden;
+PSX_RL_COPY(swim_fire_hidden)
 bool swim_weapon_ready() {
     return swim_lease_ready() && (swim_native_underwater() || swim_native_surface());
 }
@@ -968,8 +1002,10 @@ static void swim_fire_hide(CPUState* cpu,uint32_t ra) {
 // out and no original aim bit; no game memory is written for that. Disarmed
 // after the second shoulder or at the swim handler, the next update step, an
 // animation start, the camera update or the next entry.
-static unsigned swim_aims, swim_aim_restores, swim_arm_aims;
-static bool swim_aim_set;
+static PSX_RL unsigned swim_aims, swim_aim_restores, swim_arm_aims;
+PSX_RL_COPY(swim_aims) PSX_RL_COPY(swim_aim_restores) PSX_RL_COPY(swim_arm_aims)
+static PSX_RL bool swim_aim_set;
+PSX_RL_COPY(swim_aim_set)
 static constexpr int k_swim_aim_tail=90;
 static void swim_aim_restore() {
     if(!swim_aim_set)return;
@@ -1065,8 +1101,10 @@ static void swim_aim_begin(CPUState* cpu,uint32_t ra) {
 // D61 exit: Duke drops onto the floor below and lands. D11E1's lapses keep
 // the mask set and are not touched. Vanilla unchanged.
 static constexpr unsigned k_swim_stranded_calls=30;
-static unsigned swim_stranded_run;
-static uint64_t swim_strandings;
+static PSX_RL unsigned swim_stranded_run;
+PSX_RL_COPY(swim_stranded_run)
+static PSX_RL uint64_t swim_strandings;
+PSX_RL_COPY(swim_strandings)
 static void swim_stranded_check(CPUState* cpu) {
     const unsigned mode=psx_mod_read_byte(player+0x22c),animation=psx_mod_read_half(player+0x60);
     const bool stranded=cpu && input_modernized() && gameplay_context() && identity() &&
@@ -1161,7 +1199,8 @@ static void swim_update(CPUState* cpu,bool late) {
 // 12000). INSTANT, Duke 3D's rule: the first frame Duke is not under water
 // the air is full, so the air box goes at once and a quick dip starts full
 // again. Air use under water is untouched.
-static uint64_t breathing_refills=0;
+static PSX_RL uint64_t breathing_refills=0;
+PSX_RL_COPY(breathing_refills)
 static bool breathing_instant() {
     const char* v=ttk_live_env("DNTTK_BREATH_RESTORE");
     return v && !std::strcmp(v,"instant");

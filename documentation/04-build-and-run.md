@@ -188,8 +188,9 @@ backup. See [input contexts, testing and limits](19-pc-action-input.md).
 Native SDL checks can be built separately without running a game:
 
 ```sh
-cmake --build recomp/build-local --target ttk-input-test --parallel 4
+cmake --build recomp/build-local --target ttk-input-test ttk-driver-notice-test --parallel 4
 xvfb-run -a recomp/build-local/ttk-input-test
+recomp/build-local/ttk-driver-notice-test   # D24L: no display needed
 ```
 
 The reviewed runtime patches form an ordered stack. The applicator validates

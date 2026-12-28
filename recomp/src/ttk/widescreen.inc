@@ -64,9 +64,12 @@ bool widescreen_near_clip_live() {
 // the same saved window (gadget_hud.inc), so the whole layout is saved.
 static constexpr uint32_t hud_layout=0x800dd778;
 static constexpr unsigned hud_pairs=16;
-static uint32_t hud_saved[hud_pairs];
-static bool hud_applied=false;
-static bool hud_border_applied=false, override_hud_borderless=false;
+static PSX_RL uint32_t hud_saved[hud_pairs];
+PSX_RL_COPY(hud_saved)
+static PSX_RL bool hud_applied=false;
+PSX_RL_COPY(hud_applied)
+static PSX_RL bool hud_border_applied=false, override_hud_borderless=false;
+PSX_RL_COPY(hud_border_applied) PSX_RL_COPY(override_hud_borderless)
 static bool hud_borderless() {
     if(render_override) return override_hud_borderless;
     const char* mode=ttk_live_env("DNTTK_STATUS_BARS");

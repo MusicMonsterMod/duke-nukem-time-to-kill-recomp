@@ -1,4 +1,5 @@
 // D17AD: drive the registered hook against the owned executable.
+#include "psx_replay_local.h"
 #include "cpu_state.h"
 #include "mod_plugins.h"
 #include <cassert>
@@ -17,7 +18,7 @@ static int32_t margin=0;
 static bool modern=true;
 static const char* wide="16:9";
 extern "C" const char* ttk_live_env(const char*){return wide;}
-extern "C" {uint8_t* g_psx_ram=ram;uint32_t g_dirty_ram_code_gen=1;}
+extern "C" {PSX_RL uint8_t* g_psx_ram=ram;PSX_RL uint32_t g_dirty_ram_code_gen=1;}
 extern "C" uint8_t psx_mod_read_byte(uint32_t a){return ram[a&0xffffff];}
 extern "C" uint16_t psx_mod_read_half(uint32_t a){return psx_mod_read_byte(a)|(psx_mod_read_byte(a+1)<<8);}
 extern "C" uint32_t psx_mod_read_word(uint32_t a){return psx_mod_read_half(a)|(uint32_t(psx_mod_read_half(a+2))<<16);}

@@ -1,6 +1,19 @@
 cmake_minimum_required(VERSION 3.20)
 project(duke_nukem_time_to_kill_recomp LANGUAGES C CXX)
 
+# D24M: the redraw threads' own variables (PSX_RL) are reached through the thread register. Intel's performance cores do
+# about one such access a cycle, against three ordinary loads, and the emulation thread was 5 to 12 percent slower for it.
+# With this option a function loads the thread's address once and uses ordinary addresses. ARM and Windows work that way
+# without it, and macOS calls a function. The link needs it too: whole-program optimization makes the machine code there.
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$" AND NOT WIN32 AND NOT APPLE)
+    include(CheckCCompilerFlag)
+    check_c_compiler_flag(-mno-tls-direct-seg-refs PSX_HAS_NO_TLS_DIRECT_SEG_REFS)
+    if(PSX_HAS_NO_TLS_DIRECT_SEG_REFS)
+        add_compile_options(-mno-tls-direct-seg-refs)
+        add_link_options(-mno-tls-direct-seg-refs)
+    endif()
+endif()
+
 # Keep debug symbols/server in the player build, but optimize the generated
 # instruction helpers for throughput. The opening scene exhausted its CPU
 # budget with the default RelWithDebInfo -O2 build (D17B, 2026-10-03).
@@ -24,23 +37,60 @@ set(PSXRECOMP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/psxrecomp" CACHE PATH
 # if(EXISTS "${PSXRECOMP_ROOT}/lib/recomp-net/CMakeLists.txt")
 #     set(PSX_NETPLAY ON CACHE BOOL "…" FORCE)
 # endif()
+# D24I: the release holds no game code. The build ends in one object with all
+# the rest; the first start makes the game code from the player's disc and links
+# the two (tools/local/game_code.py). Off (the default, and every developer
+# build): the generated C is compiled and linked here.
+# The windows' identity for desktops. Provisional. The packages name it as well:
+# packaging/linux/build_packages.py.
+set(TTK_APP_ID "io.github.musicmonstermod.DukeTTKRecomp")
+option(TTK_SPLIT_GAME_CODE "Release program without game code or disc packs" OFF)
+if(TTK_SPLIT_GAME_CODE)
+    set(PSX_GAME_CODE_LATER ON CACHE BOOL "Leave the generated game code to a later link" FORCE)
+    set(PSX_GAME_CODE_KEY_DIR "${CMAKE_BINARY_DIR}/game-code-key")
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    set(TTK_RECOMPILER "${CMAKE_CURRENT_SOURCE_DIR}/build-recompiler/psxrecomp-game${CMAKE_EXECUTABLE_SUFFIX}"
+        CACHE FILEPATH "The recompiler shipped with this program")
+    add_custom_target(ttk-game-code-key
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/game_code.py" key
+            --recompiler "${TTK_RECOMPILER}" --header "${PSX_GAME_CODE_KEY_DIR}/psx_game_code_key.h"
+        BYPRODUCTS "${PSX_GAME_CODE_KEY_DIR}/psx_game_code_key.h"
+        COMMENT "Checking the game code key" VERBATIM)
+    # The program as one object for the player's own link, then as it is shipped.
+    set(CMAKE_CXX_LINK_EXECUTABLE "\"${Python3_EXECUTABLE}\" \"${CMAKE_CURRENT_SOURCE_DIR}/tools/release/link_program.py\" \
+<CMAKE_CXX_COMPILER> <FLAGS> <CMAKE_CXX_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> <LINK_LIBRARIES>")
+endif()
 set(PSX_SETUP_WIZARD ON CACHE BOOL
     "Advertise first-run setup wizard + Generate & rebuild in recomp-ui" FORCE)
+# D24I: OpenBIOS is the only BIOS this program links, so a retail image is never
+# looked for, asked for or used, whatever a settings file or --bios names.
+set(PSXRECOMP_BIOS_STEMS "OpenBIOS" CACHE STRING "Recompiled BIOS stems to link" FORCE)
 include("${PSXRECOMP_ROOT}/runtime/runtime.cmake")
 
 psxrecomp_add_game_runtime(psx-runtime
     # ENABLE_NETPLAY_IF_PRESENT
     # NETPLAY_LOBBY_URL "ws://netplay.retcomm.net:8765"
     ENABLE_SETUP_WIZARD
-    WINDOW_TITLE "Duke Nukem: Time to Kill Recompiled"
+    WINDOW_TITLE "Duke Nukem: Time to Kill - Recompiled"
     EXE_NAME "Duke_Nukem__Time_to_Kill_Recompiled"
     DEFAULT_GAME_CONFIG_PATH "game.toml"
     MAX_PLAYERS 2
     APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/assets/psxrecomp.ico"
     GEN_MARKER "generated/SLUS_005.83_dispatch.c"
     GEN_FULL_GLOB "generated/SLUS_005.83_full_*.c"
-    CODEGEN_SETUP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/codegen_setup.c"
 )
+
+# D24N: Windows executable resources beside the icon: UTF-8 paths and the version.
+if(WIN32)
+    file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" TTK_VERSION_TEXT)
+    string(STRIP "${TTK_VERSION_TEXT}" TTK_VERSION_TEXT)
+    string(REGEX MATCHALL "[0-9]+" _ttk_version_parts "${TTK_VERSION_TEXT}")
+    list(APPEND _ttk_version_parts 0 0 0 0)
+    list(SUBLIST _ttk_version_parts 0 4 _ttk_version_parts)
+    list(JOIN _ttk_version_parts "," TTK_RC_VERSION)
+    configure_file(assets/windows/app.rc.in "${CMAKE_CURRENT_BINARY_DIR}/ttk_app.rc" @ONLY)
+    target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/ttk_app.rc")
+endif()
 
 # D15: retain projection provenance through resident mesh drawing/subdivision.
 # Compile authored build definitions, never edit generated C or change save ABI.
@@ -53,7 +103,15 @@ if(TTK_FT_CALIBRATE)
 else()
     set(_ttk_timing_header fast_timing.h)
 endif()
-file(GLOB _ttk_generated_mesh "${CMAKE_CURRENT_SOURCE_DIR}/generated/SLUS_005.83_full_*.c")
+set(_ttk_generated_mesh "")
+if(TTK_SPLIT_GAME_CODE)
+    add_dependencies(psx-runtime ttk-game-code-key)
+    set_property(TARGET psx-runtime APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tools/release/link_program.py")
+    target_sources(psx-runtime PRIVATE src/ttk/setup_ui.cpp src/ttk/focus_handover.cpp)
+else()
+    # The same flags for the later link: tools/local/game_code.py.
+    file(GLOB _ttk_generated_mesh "${CMAKE_CURRENT_SOURCE_DIR}/generated/SLUS_005.83_full_*.c")
+endif()
 foreach(_ttk_source IN LISTS _ttk_generated_mesh)
     file(STRINGS "${_ttk_source}" _ttk_mesh_entry REGEX "^void func_800(10000|11020|1205C|12960)")
     if(_ttk_mesh_entry)
@@ -114,7 +172,9 @@ endif()
 # only from build.py; a stranded shard silently drops the intro to the
 # interpreter. Skips without a prepared disc/recompiler; a failed compile fails
 # the build. See documentation/59-fmv-shard-namespace.md.
+# D24N: a cross-build cannot use this computer's shards (tools/local/build_windows.py makes its own).
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
+if(NOT TTK_SPLIT_GAME_CODE AND NOT CMAKE_CROSSCOMPILING)   # D24J: the first start makes both shards
 add_custom_target(ttk-movie-shard ALL
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_movie_overlay.py"
         --if-ready --quiet
@@ -133,22 +193,50 @@ add_custom_target(ttk-math-shard ALL
     COMMENT "Checking the initialized geometry math shard"
     VERBATIM)
 add_dependencies(ttk-math-shard psx-runtime)
+endif()
 
 # D04 PC action input; framework seams are retained in patches/.
-target_sources(psx-runtime PRIVATE src/ttk/pc_input.cpp src/ttk/modern_controls.cpp src/ttk/weapon_aim.cpp src/ttk/near_clip.cpp src/ttk/sky_widescreen.cpp src/ttk/sky_borrow.cpp src/ttk/wall_art.cpp src/ttk/gas_widescreen.cpp src/ttk/frame_replay.cpp src/ttk/loading_logo.cpp src/ttk/native_pose.cpp src/ttk/screen_flash.cpp src/ttk/rumble.cpp src/ttk/frontend_input.cpp src/ttk/level_select.cpp src/ttk/game_menu.cpp src/ttk/menu_click.cpp src/ttk/sound_test_audio.cpp src/ttk/menu_latency.cpp src/ttk/live_env.cpp src/ttk/anim_override.cpp src/ttk/loading_widescreen.cpp src/ttk/water_pocket.cpp src/ttk/security_monitor.cpp src/ttk/prop_lights.cpp src/ttk/lamp_bake.cpp src/ttk/lamp_bake_map.cpp
+target_sources(psx-runtime PRIVATE src/ttk/pc_input.cpp src/ttk/modern_controls.cpp src/ttk/weapon_aim.cpp src/ttk/near_clip.cpp src/ttk/sky_widescreen.cpp src/ttk/sky_borrow.cpp src/ttk/disc_palettes.cpp src/ttk/hog_forecourt.cpp src/ttk/wall_art.cpp src/ttk/gas_widescreen.cpp src/ttk/frame_replay.cpp src/ttk/loading_logo.cpp src/ttk/native_pose.cpp src/ttk/screen_flash.cpp src/ttk/rumble.cpp src/ttk/frontend_input.cpp src/ttk/level_select.cpp src/ttk/game_menu.cpp src/ttk/menu_click.cpp src/ttk/driver_notice.cpp src/ttk/sound_test_audio.cpp src/ttk/menu_latency.cpp src/ttk/live_env.cpp src/ttk/anim_override.cpp src/ttk/loading_widescreen.cpp src/ttk/water_pocket.cpp src/ttk/security_monitor.cpp src/ttk/prop_lights.cpp src/ttk/lamp_bake.cpp src/ttk/lamp_bake_map.cpp
     src/ttk/movie_player.cpp src/ttk/movie_codec.cpp src/ttk/movie_str.cpp src/ttk/pl_mpeg_impl.c)   # D18F
+# D41D: level light files are edited in the source tree in a dev build. The
+# release program finds both folders beside its packs (D24K).
+if(TTK_SPLIT_GAME_CODE)
+    target_compile_definitions(psx-runtime PRIVATE TTK_LIGHTS_DIR="" TTK_ATLAS_DIR="")
 # D41D: level light files are edited in the source tree in a dev build.
-target_compile_definitions(psx-runtime PRIVATE TTK_LIGHTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/lights")
-target_compile_definitions(psx-runtime PRIVATE TTK_ATLAS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/atlas")   # D61 goto landmarks
+# D24N: a build for another computer reads the copies beside the executable.
+elseif(CMAKE_CROSSCOMPILING)
+    target_compile_definitions(psx-runtime PRIVATE TTK_LIGHTS_DIR="" TTK_ATLAS_DIR="")
+    foreach(_ttk_dir lights atlas)
+        add_custom_command(TARGET psx-runtime POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${CMAKE_CURRENT_SOURCE_DIR}/assets/${_ttk_dir}" "$<TARGET_FILE_DIR:psx-runtime>/${_ttk_dir}"
+            VERBATIM)
+    endforeach()
+else()
+    target_compile_definitions(psx-runtime PRIVATE TTK_LIGHTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/lights")
+    target_compile_definitions(psx-runtime PRIVATE TTK_ATLAS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/atlas")   # D61 goto landmarks
+endif()
 target_include_directories(psx-runtime PRIVATE src/ttk)
+set_property(SOURCE "${PSXRECOMP_ROOT}/runtime/src/main.cpp" src/ttk/setup_ui.cpp APPEND PROPERTY COMPILE_DEFINITIONS PSX_APP_ID="${TTK_APP_ID}")
 
 # Explicit opt-in native input checks use the same SDL backend as the player.
 if(TARGET SDL3::SDL3)
-    add_executable(ttk-input-test EXCLUDE_FROM_ALL tests/local/pc_input_native.cpp src/ttk/pc_input.cpp src/ttk/live_env.cpp)
+    add_executable(ttk-input-test EXCLUDE_FROM_ALL tests/local/pc_input_native.cpp src/ttk/pc_input.cpp src/ttk/driver_notice.cpp src/ttk/live_env.cpp src/ttk/lamp_bake.cpp)
     target_include_directories(ttk-input-test PRIVATE src/ttk ${PSXRECOMP_ROOT}/runtime/include)
     target_compile_definitions(ttk-input-test PRIVATE PSX_SDL3=1)
     target_compile_features(ttk-input-test PRIVATE cxx_std_17)
     target_link_libraries(ttk-input-test PRIVATE SDL3::SDL3)
+    add_executable(ttk-lamp-bake-test EXCLUDE_FROM_ALL tests/local/lamp_bake_stop_native.cpp src/ttk/lamp_bake.cpp)
+    target_include_directories(ttk-lamp-bake-test PRIVATE src/ttk ${PSXRECOMP_ROOT}/runtime/include)
+    target_compile_definitions(ttk-lamp-bake-test PRIVATE PSX_SDL3=1)
+    target_compile_options(ttk-lamp-bake-test PRIVATE -UNDEBUG)
+    target_compile_features(ttk-lamp-bake-test PRIVATE cxx_std_17)
+    target_link_libraries(ttk-lamp-bake-test PRIVATE SDL3::SDL3)
+    add_executable(ttk-driver-notice-test EXCLUDE_FROM_ALL tests/local/driver_notice_native.cpp)   # D24L
+    target_include_directories(ttk-driver-notice-test PRIVATE src/ttk ${PSXRECOMP_ROOT}/runtime/include)
+    target_compile_definitions(ttk-driver-notice-test PRIVATE PSX_SDL3=1)
+    target_compile_features(ttk-driver-notice-test PRIVATE cxx_std_17)
+    target_link_libraries(ttk-driver-notice-test PRIVATE SDL3::SDL3)
 endif()
 
 if(TARGET SDL3::SDL3)
@@ -175,6 +263,28 @@ target_compile_options(ttk-near-test PRIVATE -UNDEBUG)
 target_compile_features(ttk-near-test PRIVATE cxx_std_17)
 target_compile_definitions(ttk-near-test PRIVATE PSX_SDL3=1)
 target_link_libraries(ttk-near-test PRIVATE SDL3::SDL3)
+endif()
+
+if(TARGET SDL3::SDL3)
+    # D24N: the drawing code's threads and locks, the same on every system.
+    add_executable(ttk-lock-test EXCLUDE_FROM_ALL tests/local/psx_lock_native.c)
+    target_include_directories(ttk-lock-test PRIVATE ${PSXRECOMP_ROOT}/runtime/include)
+    target_compile_definitions(ttk-lock-test PRIVATE PSX_SDL3=1)
+    target_compile_features(ttk-lock-test PRIVATE c_std_11)
+    target_link_libraries(ttk-lock-test PRIVATE SDL3::SDL3)
+    add_executable(ttk-render-queue-test EXCLUDE_FROM_ALL tests/local/render_queue_native.c)
+    add_executable(ttk-sleep-test EXCLUDE_FROM_ALL tests/local/host_sleep_native.c ${PSXRECOMP_ROOT}/runtime/src/host_time.c)
+    foreach(test ttk-render-queue-test ttk-sleep-test)
+        target_include_directories(${test} PRIVATE ${PSXRECOMP_ROOT}/runtime/include ${PSXRECOMP_ROOT}/runtime/src)
+        target_compile_definitions(${test} PRIVATE PSX_SDL3=1)
+        target_compile_features(${test} PRIVATE c_std_11)
+        target_link_libraries(${test} PRIVATE SDL3::SDL3)
+    endforeach()
+    if(WIN32)
+        add_executable(ttk-freeze-stack-test EXCLUDE_FROM_ALL tests/local/freeze_stack_native.c)
+        target_include_directories(ttk-freeze-stack-test PRIVATE ${PSXRECOMP_ROOT}/runtime/src)
+        target_link_libraries(ttk-freeze-stack-test PRIVATE dbghelp user32)
+    endif()
 endif()
 
 if(TARGET SDL3::SDL3)
@@ -225,7 +335,7 @@ target_sources(psx-runtime PRIVATE src/ttk/hidden_level_sound.cpp src/ttk/hidden
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(TTK_DISC_IMAGE "${CMAKE_CURRENT_SOURCE_DIR}/disc/time-to-kill.bin")
 set(TTK_DISC_EXE "${CMAKE_CURRENT_SOURCE_DIR}/disc/SLUS_005.83")
-if(EXISTS "${TTK_DISC_IMAGE}" AND EXISTS "${TTK_DISC_EXE}")
+if(EXISTS "${TTK_DISC_IMAGE}" AND EXISTS "${TTK_DISC_EXE}" AND NOT TTK_SPLIT_GAME_CODE)
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ttk-fonts.pack" "${CMAKE_CURRENT_BINARY_DIR}/ttk-fonts.json" "${CMAKE_CURRENT_BINARY_DIR}/ttk-ui.pack"
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_fonts.py"
             --image "${TTK_DISC_IMAGE}" --exe "${TTK_DISC_EXE}" --output "${CMAKE_CURRENT_BINARY_DIR}/ttk-fonts.pack"
@@ -251,10 +361,29 @@ if(EXISTS "${TTK_DISC_IMAGE}" AND EXISTS "${TTK_DISC_EXE}")
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_sky.py"
             --image "${TTK_DISC_IMAGE}" --output "${CMAKE_CURRENT_BINARY_DIR}/ttk-sky.pack"
         DEPENDS "${TTK_DISC_IMAGE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_sky.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_inv_icons.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/assets/sky/la-skyline.png"
         VERBATIM)
     add_custom_target(ttk-sky-assets DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ttk-sky.pack")
     add_dependencies(psx-runtime ttk-sky-assets)
+    # D24J: the few palettes our own looks are made from (the teleporter pads'
+    # disc and frame, FAMILY JEWELS' ridge); loaded by disc_palettes.cpp. Retail-derived.
+    add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ttk-palettes.pack"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_palettes.py"
+            --image "${TTK_DISC_IMAGE}" --output "${CMAKE_CURRENT_BINARY_DIR}/ttk-palettes.pack"
+        DEPENDS "${TTK_DISC_IMAGE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_palettes.py"
+        VERBATIM)
+    add_custom_target(ttk-palette-assets DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ttk-palettes.pack")
+    add_dependencies(psx-runtime ttk-palette-assets)
+    # D45B, D24J: HOG HEAVEN's forecourt, laid out from the level's own pieces;
+    # loaded by hog_forecourt.cpp. Retail-derived.
+    add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ttk-court.pack"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_court.py"
+            --image "${TTK_DISC_IMAGE}" --output "${CMAKE_CURRENT_BINARY_DIR}/ttk-court.pack"
+        DEPENDS "${TTK_DISC_IMAGE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_court.py"
+        VERBATIM)
+    add_custom_target(ttk-court-assets DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ttk-court.pack")
+    add_dependencies(psx-runtime ttk-court-assets)
     # D17CK: repaired wall tiles (DUKE HILL, HOG HEAVEN) and the faces that
     # take them; loaded by wall_art.cpp. Retail-derived output.
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ttk-walls.pack"
@@ -289,6 +418,7 @@ if(EXISTS "${TTK_DISC_IMAGE}" AND EXISTS "${TTK_DISC_EXE}")
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_look.py"
             --image "${TTK_DISC_IMAGE}" --output "${CMAKE_CURRENT_BINARY_DIR}/ttk-look.pack"
         DEPENDS "${TTK_DISC_IMAGE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_look.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_inv_icons.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/assets/hidden-levels/true-grit-totem-wing.png"
             "${CMAKE_CURRENT_SOURCE_DIR}/assets/props/cart-skull.png"
         VERBATIM)
@@ -300,6 +430,7 @@ if(EXISTS "${TTK_DISC_IMAGE}" AND EXISTS "${TTK_DISC_EXE}")
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_hhg.py"
             --image "${TTK_DISC_IMAGE}" --output "${CMAKE_CURRENT_BINARY_DIR}/ttk-hhg.pack"
         DEPENDS "${TTK_DISC_IMAGE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_hhg.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_inv_icons.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/build_ttk_look.py"
         VERBATIM)
     add_custom_target(ttk-hhg-assets DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ttk-hhg.pack")
@@ -310,7 +441,7 @@ if(EXISTS "${TTK_DISC_IMAGE}" AND EXISTS "${TTK_DISC_EXE}")
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ttk-anim.pack"
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_crouch_walk.py"
             --host-pack "${CMAKE_CURRENT_BINARY_DIR}/ttk-anim.pack"
-        DEPENDS "${TTK_DISC_IMAGE}" "${TTK_DISC_EXE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_crouch_walk.py"
+        DEPENDS "${TTK_DISC_IMAGE}" "${TTK_DISC_EXE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_crouch_walk.py" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/np_lite.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_anim.py" "${CMAKE_CURRENT_SOURCE_DIR}/assets/anim/crouch-walk-mocap.json"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_onehand_pullup.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_quick_kick.py"
@@ -377,6 +508,13 @@ target_compile_options(ttk-live-env-test PRIVATE -UNDEBUG)
 target_compile_features(ttk-live-env-test PRIVATE cxx_std_17)
 target_compile_definitions(ttk-live-env-test PRIVATE PSX_SDL3=1)
 target_link_libraries(ttk-live-env-test PRIVATE SDL3::SDL3)
+endif()
+
+if(TARGET SDL3::SDL3)
+    add_executable(ttk-redraw-worker-test EXCLUDE_FROM_ALL tests/local/redraw_worker_native.c ${PSXRECOMP_ROOT}/runtime/src/psx_replay_local.c)
+    target_include_directories(ttk-redraw-worker-test PRIVATE ${PSXRECOMP_ROOT}/runtime/include)
+    target_compile_definitions(ttk-redraw-worker-test PRIVATE PSX_SDL3=1)
+    target_link_libraries(ttk-redraw-worker-test PRIVATE SDL3::SDL3)
 endif()
 
 if(TARGET SDL3::SDL3)
@@ -453,6 +591,13 @@ if(TARGET SDL3::SDL3)
     target_link_libraries(ttk-loading-test PRIVATE SDL3::SDL3)
 endif()
 
+if(TTK_SPLIT_GAME_CODE)
+    # The place of the game code: optimized with the rest, its empty functions
+    # would be built into their callers.
+    set_property(SOURCE "${PSXRECOMP_ROOT}/runtime/src/psx_game_code_none.c" APPEND PROPERTY COMPILE_OPTIONS
+        $<$<C_COMPILER_ID:GNU,Clang,AppleClang>:-fno-lto>)
+endif()
+
 # D23AH (developer): PSX_NO_LTO_GLOB is a list of file patterns compiled without
 # link-time optimization in an LTO build (tools/local/optimized_build.py), to
 # find which sources change behavior under LTO. Empty (the default): no effect.
@@ -464,3 +609,13 @@ if(PSX_NO_LTO_GLOB)
     list(LENGTH _ttk_no_lto _ttk_no_lto_n)
     message(STATUS "PSX_NO_LTO_GLOB: ${_ttk_no_lto_n} sources without LTO")
 endif()
+
+# D24M: title sources with per-thread replay state register it; the native
+# tests link that registry too.
+get_property(_ttk_test_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+foreach(_ttk_test IN LISTS _ttk_test_targets)
+    if(_ttk_test MATCHES "^ttk-.*-test$")
+        target_sources(${_ttk_test} PRIVATE ${PSXRECOMP_ROOT}/runtime/src/psx_replay_local.c)
+        target_include_directories(${_ttk_test} PRIVATE ${PSXRECOMP_ROOT}/runtime/include)
+    endif()
+endforeach()

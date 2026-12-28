@@ -48,7 +48,8 @@ constexpr uint16_t jewel_ramps[3][jewel_palettes][16]={
         {0xb9dd,0xb9ff,0xb19f,0xb19f,0xb19f,0xb5bf,0x8000,0x8000,0x8000,0x8000,0x8000,0x8000,0x8000,0x8000,0x8000,0x8000},
     },
 };
-uint64_t jewel_frames[3]={0,0,0},jewel_holder_frames=0;
+PSX_RL uint64_t jewel_frames[3]={0,0,0},jewel_holder_frames=0;
+PSX_RL_COPY(jewel_frames) PSX_RL_COPY(jewel_holder_frames)
 // The mesh of model m, or 0.
 uint32_t jewel_model_mesh(unsigned m) {
     const uint32_t models=psx_mod_read_word(0x800ddb18);

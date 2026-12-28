@@ -1,5 +1,6 @@
 // D17CK: loads ttk-walls.pack (tools/local/build_ttk_walls.py) for wall_art.h.
 #include "wall_art.h"
+#include "base_path.h"
 #if defined(PSX_SDL3)
 #include <SDL3/SDL.h>
 #else
@@ -52,7 +53,7 @@ void load() {
     if(const char* e=std::getenv("DNTTK_WALL_ART");e && e[0]=='0') return;
     std::string path;
     if(const char* p=std::getenv("DNTTK_WALL_PACK")) path=p;
-    else if(auto base=SDL_GetBasePath()) {
+    else if(auto base=ttk_base_path()) {
         path=std::string(base)+"ttk-walls.pack";
 #if !defined(PSX_SDL3)
         SDL_free(base);

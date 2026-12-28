@@ -21,6 +21,7 @@
 // while the tick last read the button as pressed (its release not seen yet)
 // likewise waits for a read release first.
 // DNTTK_FRONTEND_SEEN=off (developer) keeps the D17T 6-field hold.
+#include "psx_replay_local.h"
 #include "cpu_state.h"
 #include "game_menu.h"
 #include "mod_plugins.h"
@@ -31,7 +32,7 @@
 #include <cstdlib>
 #include <cstring>
 
-extern "C" uint64_t s_frame_count;
+extern "C" PSX_RL uint64_t s_frame_count;
 
 namespace ttk {
 namespace {

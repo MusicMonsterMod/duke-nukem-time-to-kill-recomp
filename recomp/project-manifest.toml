@@ -28,9 +28,9 @@ repository = "https://github.com/TechnicallyComputers/retcomm-studio"
 commit = "249422969c1c59ac2a1f8aa2299e876a7133998e"
 
 [release]
-version = "0.3.6"
+version = "0.1.0-alpha.1"
 platform = "multi-platform"
 supported_platforms = ["windows-x64", "linux-x64", "macos-arm64", "macos-x64"]
 graduation_state = "bootstrap_verified"
 private_gameplay_confirmed = true
-public_package_status = "v0.3.6_three_platform_candidate"
+public_package_status = "v0.1.0-alpha.1_three_platform_candidate"

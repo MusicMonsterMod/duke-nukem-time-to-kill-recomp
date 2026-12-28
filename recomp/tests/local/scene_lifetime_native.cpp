@@ -1,3 +1,4 @@
+#include "psx_replay_local.h"
 #include "cpu_state.h"
 #include "mod_plugins.h"
 #include <cassert>
@@ -5,7 +6,7 @@
 #include <cstring>
 #include <fstream>
 #include <vector>
-extern "C" {int g_precise_mode=0,g_ls_mode=0,g_psx_call_bail=0;}
+extern "C" {PSX_RL int g_precise_mode=0,g_ls_mode=0,g_psx_call_bail=0;}
 static unsigned char ram[0x200000],baseline[0x200000];
 static PSXModFunctionEntryCallback callback;
 static unsigned writes;

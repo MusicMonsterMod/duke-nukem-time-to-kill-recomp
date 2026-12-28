@@ -12,8 +12,10 @@
 // DNTTK_DAMAGE_TRACE=1 prints every Duke hit and what it drew (survey).
 struct DamageHit {bool pending=false;unsigned type=0;int amount=0;uint32_t source=0,ra=0;int projectile=-1;
     int16_t health=0,armour=0;bool gate=false,frozen=false;uint64_t loads=0;};
-static DamageHit damage_hit;
-static unsigned damage_flashes,damage_cancelled,damage_kept;
+static PSX_RL_OBJ DamageHit damage_hit;
+PSX_RL_COPY(damage_hit)
+static PSX_RL unsigned damage_flashes,damage_cancelled,damage_kept;
+PSX_RL_COPY(damage_flashes) PSX_RL_COPY(damage_cancelled) PSX_RL_COPY(damage_kept)
 // damage_frame_lost (cheats.inc): what this game frame's hits took so far;
 // the pellets of one shotgun blast are separate handler calls, judged
 // together (reset at each player update).

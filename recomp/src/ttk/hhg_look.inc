@@ -43,7 +43,8 @@
 // of that level; the conversion then takes the pickup from the pack and sends
 // the art with the GPU's own CPU-to-VRAM copy (GP0 0xa0) first. Levels whose
 // pickup loads untextured (9, 13, 14, 30) get the art from the D61B look pack.
-static uint64_t hhg_converts=0,hhg_refusals=0;
+static PSX_RL uint64_t hhg_converts=0,hhg_refusals=0;
+PSX_RL_COPY(hhg_converts) PSX_RL_COPY(hhg_refusals)
 static double hhg_fit_error=0;
 static void hhg_refuse(int why) {
     ++hhg_refusals;
@@ -91,11 +92,12 @@ struct HhgPick {unsigned nv=0;uint32_t face_bytes=0;std::vector<std::array<doubl
 struct HhgUpload {uint16_t x=0,y=0,w=0,h=0;std::vector<uint16_t> words;};
 struct HhgPackLevel {uint32_t level=0;HhgPick pick;std::vector<HhgUpload> uploads;};
 static std::vector<HhgPackLevel> hhg_pack;
-static uint64_t hhg_pack_uses=0;
+static PSX_RL uint64_t hhg_pack_uses=0;
+PSX_RL_COPY(hhg_pack_uses)
 static void hhg_load_pack() {
     std::string path;
     if(const char* p=std::getenv("DNTTK_HHG_PACK")) path=p;
-    else if(auto base=SDL_GetBasePath()) {
+    else if(auto base=ttk_base_path()) {
         path=std::string(base)+"ttk-hhg.pack";
 #if !defined(PSX_SDL3)
         SDL_free(base);
@@ -200,8 +202,10 @@ struct HhgSaved {
     std::vector<uint32_t> verts,face_words;uint16_t box[8]={};uint64_t converted=0;
 };
 struct HhgPair {HhgSaved held,thrown;};
-static std::vector<HhgPair> hhg_saved;   // newest last, a few levels
-static uint64_t hhg_restores=0;
+static PSX_RL_OBJ std::vector<HhgPair> hhg_saved;   // newest last, a few levels
+PSX_RL_COPY(hhg_saved)
+static PSX_RL uint64_t hhg_restores=0;
+PSX_RL_COPY(hhg_restores)
 static uint64_t hhg_sum(const HhgMesh& m) {
     uint64_t h=1469598103934665603ull;
     auto mix=[&](uint32_t w){h=(h^w)*1099511628211ull;};

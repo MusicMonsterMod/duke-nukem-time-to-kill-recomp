@@ -58,7 +58,7 @@
 // DNTTK_FP_SWITCH_ITEMS=0 (A/B: a held item keeps the dropped gun's pose).
 
 static bool weapon_switch_modern() {
-    static const char* parsed=nullptr; static bool v=true; static bool have=false;
+    static PSX_RL const char* parsed=nullptr; static PSX_RL bool v=true; static PSX_RL bool have=false;   // D24M: the text is each thread's own
     const char* t=ttk_live_env("DNTTK_WEAPON_SWITCH");
     if(have && t==parsed) return v;
     have=true; parsed=t;
@@ -120,24 +120,33 @@ struct SwitchState {
     // D63A: RPG deploy, 0 retracted to 1 seated (above 1 in the lock).
     double dep=1, dep_from=1; bool empty=false; uint64_t deploys=0, retracts=0;
 };
-static SwitchState sw;
+static PSX_RL_OBJ SwitchState sw;
+PSX_RL_COPY(sw)
 // Published pose: pitch, yaw, roll, x, y, z, then full size (1) or not (0),
 // then D63A's RPG deploy: owned (1) or native (0), and the deploy amount,
 // then D36U's empty-hands hide (1).
 static constexpr int switch_values=10;   // D36U: [9] hide the native empty hands at the eye
-static double switch_pose_live[switch_values];
-static double override_switch_pose[switch_values];
-static uint32_t rpg_copy, rpg_copy_source;   // D63A: guest copy of the armed mesh, and the mesh it copies (rpg_deploy.inc)
-static uint64_t rpg_deploy_draws;     // D63A: eye-view RPG draws with the posed copy (rpg_deploy.inc)
-static uint64_t switch_items;          // D17BF6 playtest: held items shown natively in the hidden phase
-static uint64_t switch_track_boosts;   // updates the switch factor sped up (modern_controls.cpp)
-static uint64_t switch_empty_hides;    // D36U: empty-hand arm draws hidden at the eye in a switch
+static PSX_RL double switch_pose_live[switch_values];
+PSX_RL_COPY(switch_pose_live)
+static PSX_RL double override_switch_pose[switch_values];
+PSX_RL_COPY(override_switch_pose)
+static PSX_RL uint32_t rpg_copy, rpg_copy_source;   // D63A: guest copy of the armed mesh, and the mesh it copies (rpg_deploy.inc)
+PSX_RL_COPY(rpg_copy) PSX_RL_COPY(rpg_copy_source)
+static PSX_RL uint64_t rpg_deploy_draws;     // D63A: eye-view RPG draws with the posed copy (rpg_deploy.inc)
+PSX_RL_COPY(rpg_deploy_draws)
+static PSX_RL uint64_t switch_items;          // D17BF6 playtest: held items shown natively in the hidden phase
+PSX_RL_COPY(switch_items)
+static PSX_RL uint64_t switch_track_boosts;   // updates the switch factor sped up (modern_controls.cpp)
+PSX_RL_COPY(switch_track_boosts)
+static PSX_RL uint64_t switch_empty_hides;    // D36U: empty-hand arm draws hidden at the eye in a switch
+PSX_RL_COPY(switch_empty_hides)
 
 static bool switch_transition_anim(unsigned upper) {
     return upper==6 || upper==7 || upper==13 || upper==21 || upper==22 || upper==30 || upper==31 || upper==36 || upper==40;
 }
 // The eye view the switch layer serves (live updates only).
-static bool switch_test_fp;   // native test: stand in for the live eye view
+static PSX_RL bool switch_test_fp;   // native test: stand in for the live eye view
+PSX_RL_COPY(switch_test_fp)
 static bool switch_fp_live() {
     return input_modernized() && weapon_switch_modern() && (switch_test_fp || (first_person_view_live() && fp_policy.effective));
 }

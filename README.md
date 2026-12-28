@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/actions/workflows/ci.yml"><img src="https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/platform-Linux-2b7bb9" alt="Platform: Linux">
+  <img src="https://img.shields.io/badge/platform-Windows-0078d4" alt="Platform: Windows">
   <img src="https://img.shields.io/badge/disc-SLUS--00583%20(USA)-555" alt="Disc: SLUS-00583 (USA)">
   <a href="https://recomp.fyi/game/duke-nukem-time-to-kill-ps1"><img src="https://img.shields.io/badge/recomp.board-listed-c8102e?labelColor=1a1a1a" alt="Listed on recomp.board"></a>
   <a href="https://playported.com/ports/961-duke-nukem-time-to-kill/"><img src="https://playported.com/badge.svg" alt="Listed on PlayPorted"></a>
@@ -132,7 +133,9 @@ with `run.py --vanilla`.
 
 ## Build it yourself
 
-Linux is the tested platform. Windows comes later.
+Linux is where the game is made and tested most. The Windows version is new.
+
+### Linux
 
 ```bash
 git clone --recurse-submodules https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp.git
@@ -156,7 +159,7 @@ The game starts in Modernized; `run.py --vanilla` plays the original for one
 launch. The [manual](GAME_MANUAL.md) covers controls and options. For an
 existing clone, run `git submodule update --init --recursive` first.
 
-### Optional: the optimized build
+#### Optional: the optimized build
 
 `build.py` makes the normal build, which is quick to rebuild. For the fastest
 game, build it again with link-time and profile-guided optimization (LTO+PGO)
@@ -177,6 +180,25 @@ rebuilds from the last training in about 9). Play it with the same `run.py`,
 which prints which build it launches. `optimized_build.py install --restore`
 puts the normal build back. Details in the
 [build notes](documentation/554-d23ah-lto-pgo-build.md).
+
+### Windows
+
+The Windows version is built on Linux, with
+[llvm-mingw](https://github.com/mstorsjo/llvm-mingw) as the cross-compiler.
+Building on Windows itself has not been tried. Building it needs Podman, CMake,
+Wine for the test start, your disc in `game/`, and about 10 GB.
+
+The first time, training builds play the game by themselves, so that the
+compilers learn what runs most; allow about 2 hours. The
+[release guide](documentation/705-d24-release-guide.md) has the steps. After
+that, one command makes all four downloads, Windows and Linux, in about 20
+minutes, and starts each one once:
+
+```bash
+.venv/bin/python recomp/tools/release/release.py
+```
+
+The Windows part alone is `recomp/tools/release/build_windows.py`.
 
 ## What is in here, and what is not
 
@@ -204,6 +226,9 @@ distributed.
   launcher and in-game UI, by RetroPortingToolkit (MIT), pinned as `recomp/recomp-ui`.
 - **[3x5 Microfont](https://github.com/nimaid/microfont)** by nimaid (CC0 1.0):
   the Modernized inventory switcher digits.
+- **[Anton](https://github.com/googlefonts/AntonFont)** by the Anton Project
+  Authors and **[Barlow Condensed](https://github.com/jpt/barlow)** by the Barlow
+  Project Authors (SIL Open Font License 1.1): the letters of the setup window.
 - **Original UI art** by MusicMonsterMod, including the inventory frame,
   crosshair, mission-item icons, medkit, steroids, invincibility,
   invisibility, Double Duke, the challenge-item icon and the used-item tick.

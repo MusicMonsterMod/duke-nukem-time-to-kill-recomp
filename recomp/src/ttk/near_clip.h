@@ -2,12 +2,14 @@
 #include <cstdint>
 #include <vector>
 #include <memory>
+#include "psx_replay_local.h"
 #include <array>
 struct CPUState;
 namespace ttk {
 // D63A: the eye-view RPG's posed copy of its armed mesh (rpg_deploy.inc):
 // header and vertices in mod memory, faces the model's own.
-inline uint32_t rpg_deploy_block=0,rpg_deploy_block_size=0;
+inline PSX_RL uint32_t rpg_deploy_block=0,rpg_deploy_block_size=0;
+PSX_RL_COPY_INLINE(rpg_deploy_block) PSX_RL_COPY_INLINE(rpg_deploy_block_size)
 inline bool rpg_deploy_owns(uint32_t address) {return rpg_deploy_block && address>=rpg_deploy_block && address<rpg_deploy_block+rpg_deploy_block_size;}
 // D11B: world-mesh near clipping for the eye view (near_clip.cpp).
 // Screen-space helpers exposed for the native test.

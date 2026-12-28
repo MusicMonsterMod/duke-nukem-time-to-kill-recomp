@@ -5,16 +5,19 @@
 // the module through these pointers, set by its constructor, so test binaries
 // that link near_clip.cpp or modern_controls.cpp alone need nothing more.
 #pragma once
+#include "psx_replay_local.h"
 #include <cstdint>
 #include "mod_plugins.h"
 
 namespace ttk {
 // The guest copy of the TV mesh (vertices, palette and polygon list).
-inline uint32_t security_tv_copy=0,security_tv_copy_end=0;
+inline PSX_RL uint32_t security_tv_copy=0,security_tv_copy_end=0;
+PSX_RL_COPY_INLINE(security_tv_copy) PSX_RL_COPY_INLINE(security_tv_copy_end)
 inline bool security_tv_owns(uint32_t address) {return security_tv_copy && address>=security_tv_copy && address<security_tv_copy_end;}
 // Self-lit copies of retail meshes (the console keypad): retail textures,
 // fixed bright color, drawn without room or dynamic light.
-inline uint32_t security_glow_copy=0,security_glow_copy_end=0;
+inline PSX_RL uint32_t security_glow_copy=0,security_glow_copy_end=0;
+PSX_RL_COPY_INLINE(security_glow_copy) PSX_RL_COPY_INLINE(security_glow_copy_end)
 inline bool security_glow_owns(uint32_t address) {return security_glow_copy && address>=security_glow_copy && address<security_glow_copy_end;}
 // The TV mesh (or a self-lit copy) for a mesh the object renderer is about to draw, or 0
 // (no change). Former description: the TV mesh for a monitor mesh the object renderer is about to draw, or 0

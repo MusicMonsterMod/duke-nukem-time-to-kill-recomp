@@ -1450,6 +1450,13 @@ traffic lights still flash. Patch re-exported, tests pass. Note 502.
 
 **Accepted (2026-11-17).** User accepted. Done.
 
+### D55B - Traffic-light glow: hard edges at the start of level 1
+
+**Status: Todo (after the first alpha). Dependencies: D55, D55A.**
+
+A lighter patch with hard edges changes between red and yellow. On Linux, Windows and in the Classic renderer; not in Vanilla. Probably D55's glow on whole
+  faces, not proven. D55 and D55A are Done and about the light's color, flash and absence.
+
 ### D56A - GOLD AND GUNS flying enemies' shots give light
 
 **Status: Done (user-accepted 2026-12-05; [note 618](../documentation/618-d56a-flyer-fireball-lights.md)). Dependencies: D56.**

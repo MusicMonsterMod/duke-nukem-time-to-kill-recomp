@@ -71,7 +71,8 @@ static bool door_owner() {
 }
 // A use of a door in progress (stages 1..8), weapon out. Inside the weapon's
 // window (below) 0x40 is lent out.
-static bool door_window;
+static PSX_RL bool door_window;
+PSX_RL_COPY(door_window)
 static bool armed_door_use() {
     const unsigned stage=psx_mod_read_byte(player+0x27d);
     return stage>=1 && stage<=8 && (door_window || (psx_mod_read_word(player+0x224)&0x40)) && door_owner() &&
@@ -84,7 +85,9 @@ static uint32_t door_action_word() {
     return word<0x80010000u || word>=0x80200000u || (word&3) ? 0 : word;
 }
 static std::atomic<int> door_request{0};   // 0 idle, 1 asked, 2 door use started, 3 no door
-static unsigned door_requests,door_uses,door_misses,door_refusals,door_kicks,door_gates,door_clicks;
+static PSX_RL unsigned door_requests,door_uses,door_misses,door_refusals,door_kicks,door_gates,door_clicks;
+PSX_RL_COPY(door_requests) PSX_RL_COPY(door_uses) PSX_RL_COPY(door_misses) PSX_RL_COPY(door_refusals)
+PSX_RL_COPY(door_kicks) PSX_RL_COPY(door_gates) PSX_RL_COPY(door_clicks)
 // Input thread: E pressed, weapon out on the ground, no use running.
 bool door_use_ready() {
     return door_request.load()==0 && door_owner() && psx_mod_read_byte(player+0x27d)==0 &&
@@ -151,7 +154,8 @@ static void door_fire_request() {
 static constexpr uint32_t door_kick_entry=0x800c2824+4*116, door_kick_flags=0x22441;
 // No savestate is taken or loaded while it is open (psx_mod_host_call_begin
 // holds both), so a saved game never keeps the lent state.
-static unsigned door_windows;
+static PSX_RL unsigned door_windows;
+PSX_RL_COPY(door_windows)
 static void door_window_close() {
     if(!door_window)return;
     door_window=false;psx_mod_host_call_end();
@@ -170,7 +174,8 @@ static void door_window_open() {
 // Fire request entry (0x80058120, ra 0x80041c44).
 static void door_fire_window_end() {door_window_close();}
 // Once per player update (0x8005a210 entry, ra 0x80041b34).
-static bool door_kick_seen;
+static PSX_RL bool door_kick_seen;
+PSX_RL_COPY(door_kick_seen)
 static void door_use_update(CPUState* cpu) {
     door_window_close();
     door_use_answer(cpu);

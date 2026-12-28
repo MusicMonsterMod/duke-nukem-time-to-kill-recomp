@@ -47,23 +47,30 @@ static bool ladder_climbing_modern() {
     return input_modernized() && !(v && !std::strcmp(v,"classic"));
 }
 static constexpr unsigned ladder_entry_clip=188;
-static unsigned ladder_last_mode;
-static struct {bool active;uint32_t object;double sx,sz,ax,az;int syaw,ayaw;unsigned ticks,updates;double dy,done;} ladder_settle;
+static PSX_RL unsigned ladder_last_mode;
+PSX_RL_COPY(ladder_last_mode)
+static PSX_RL_OBJ struct {bool active;uint32_t object;double sx,sz,ax,az;int syaw,ayaw;unsigned ticks,updates;double dy,done;} ladder_settle;
+PSX_RL_COPY(ladder_settle)
 static bool ladder_settling() {return ladder_settle.active;}   // D08AH5
-static struct {uint32_t object;int32_t y,y0;unsigned ticks;unsigned clip;} ladder_catch;
-static unsigned ladder_ground_entries,ladder_catch_entries,ladder_transfer_entries;
+static PSX_RL_OBJ struct {uint32_t object;int32_t y,y0;unsigned ticks;unsigned clip;} ladder_catch;
+PSX_RL_COPY(ladder_catch)
+static PSX_RL unsigned ladder_ground_entries,ladder_catch_entries,ladder_transfer_entries;
+PSX_RL_COPY(ladder_ground_entries) PSX_RL_COPY(ladder_catch_entries) PSX_RL_COPY(ladder_transfer_entries)
 // The ground mount's legs (ttk_ladder_entry.py, host extra clip 61): keys
 // 0..ladder_entry_keys, one per player update from the conversion, while the
 // ease brings Duke onto the line (the right foot stays planted, the left steps
 // onto the bottom rung); then 188's live legs take over across
 // ladder_entry_handback updates.
 static constexpr unsigned ladder_entry_leg_clip=61,ladder_entry_keys=3,ladder_entry_handback=4;
-static struct {bool active;unsigned u;} ladder_legs;
-static unsigned ladder_leg_writes;
+static PSX_RL_OBJ struct {bool active;unsigned u;} ladder_legs;
+PSX_RL_COPY(ladder_legs)
+static PSX_RL unsigned ladder_leg_writes;
+PSX_RL_COPY(ladder_leg_writes)
 // Where Duke stood at the last update on the floor: the original 185 places
 // him on the ladder's center line 275 from the panel at once (up to about 200
 // sideways after an angled approach); the ease starts from here instead.
-static struct {bool valid;int32_t x,z;uint16_t yaw;} ladder_floor_pose;
+static PSX_RL_OBJ struct {bool valid;int32_t x,z;uint16_t yaw;} ladder_floor_pose;
+PSX_RL_COPY(ladder_floor_pose)
 // The climbing line on Duke's side of a plain ladder panel.
 static bool ladder_line(uint32_t object,double& x,double& z,int& yaw) {
     int16_t b[8];
@@ -139,8 +146,10 @@ static constexpr int16_t ladder_toe_below[4][4][2]={
 static constexpr double ladder_rung0=234,ladder_rung_reach=30,ladder_dangle_ramp=4,ladder_dangle_in=3;
 static constexpr unsigned ladder_hang_anim=149;
 static constexpr double ladder_hang_period_ms=1800,ladder_sway_ms=300,ladder_sway_share=0.35;
-static struct {bool active;uint32_t object;int32_t bottom;unsigned u;double w[2];bool from_set;CrouchQuat from[9];double sway,last_ms;} ladder_dangle;
-static unsigned ladder_dangle_starts,ladder_dangle_writes;
+static PSX_RL_OBJ struct {bool active;uint32_t object;int32_t bottom;unsigned u;double w[2];bool from_set;CrouchQuat from[9];double sway,last_ms;} ladder_dangle;
+PSX_RL_COPY(ladder_dangle)
+static PSX_RL unsigned ladder_dangle_starts,ladder_dangle_writes;
+PSX_RL_COPY(ladder_dangle_starts) PSX_RL_COPY(ladder_dangle_writes)
 static void ladder_dangle_start(uint32_t object) {
     int16_t b[8];
     if(!ladder_box(object,b)){ladder_dangle.active=false;return;}
@@ -230,7 +239,8 @@ static void ladder_dangle_pose() {
 // update, so the hook below would only see it one update later, after a
 // frame drawn at the original's placement. Checked again at 0x800411b8
 // (before the model build): converted there, that frame never shows.
-static unsigned ladder_late_converts;
+static PSX_RL unsigned ladder_late_converts;
+PSX_RL_COPY(ladder_late_converts)
 static void ladder_entry_late(CPUState* cpu) {
     if(cpu->gpr[4]!=player || cpu->gpr[31]!=0x80042634 || ladder_last_mode!=0)return;
     if(psx_mod_read_half(player+0x60)!=185 || psx_mod_read_byte(player+0x22c)!=8)return;

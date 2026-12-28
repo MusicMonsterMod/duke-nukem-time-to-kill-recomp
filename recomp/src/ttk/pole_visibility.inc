@@ -3,7 +3,8 @@
 // entire mesh when the lower room leaves the portal list. Submit just that
 // attachment through the native static-object renderer, only when its room
 // is absent. Keep the portal list, object membership and world draws intact.
-static uint32_t pole_visibility_object;
+static PSX_RL uint32_t pole_visibility_object;
+PSX_RL_COPY(pole_visibility_object)
 static void pole_visibility_update() {
     const unsigned mode=psx_mod_read_byte(player+0x22c),pose=psx_mod_read_half(player+0x60);
     const uint32_t object=psx_mod_read_word(player+0x17c);

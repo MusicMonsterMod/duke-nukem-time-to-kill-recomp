@@ -50,11 +50,15 @@ static constexpr ArmedHangShape armed_hang_shapes[3]={
     {"pull",25,90,0}};
 static std::atomic<int> armed_hang_tune_on{0},armed_hang_tune_drop{0},armed_hang_tune_forward{0},armed_hang_tune_side{0};
 // trim: what the fit took off the candidate's drop (debug).
-static struct {double w,last_ms;int shape;double drop,forward,side,trim;double t[3];} armed_hang={0,-1,0,0,0,0,0,{0,0,0}};
+static PSX_RL_OBJ struct {double w,last_ms;int shape;double drop,forward,side,trim;double t[3];} armed_hang={0,-1,0,0,0,0,0,{0,0,0}};
+PSX_RL_COPY(armed_hang)
 // Written by the D08J6B off-hand solve (climb_aim.inc): the drop at which the
 // hand is at full reach from the shoulder (the arm straight, never stretched).
-static double climb_ik_fit,armed_hang_fit=1e9;static bool climb_ik_fit_valid;
-static unsigned armed_hang_builds,armed_hang_arm_writes;
+static PSX_RL double climb_ik_fit,armed_hang_fit=1e9; PSX_RL_COPY(climb_ik_fit) PSX_RL_COPY(armed_hang_fit)
+static PSX_RL bool climb_ik_fit_valid;
+PSX_RL_COPY(climb_ik_fit_valid)
+static PSX_RL unsigned armed_hang_builds,armed_hang_arm_writes;
+PSX_RL_COPY(armed_hang_builds) PSX_RL_COPY(armed_hang_arm_writes)
 // 0 off, 1..3 the candidate (2, side, when unset: the user's choice).
 static int armed_hang_shape() {
     const char* v=ttk_live_env("DNTTK_LADDER_ARMED_HANG");
@@ -127,8 +131,11 @@ static void armed_hang_pose(CPUState* cpu) {
 // the world once fully in (firing and the rest idle no longer slide it along
 // or off the rung; Duke never moves while armed), and eases back to the posed
 // hand on the way out.
-static bool armed_hang_grip_frozen;static double armed_hang_grip_world[3];
-static unsigned armed_hang_grip_freezes;
+static PSX_RL bool armed_hang_grip_frozen; PSX_RL_COPY(armed_hang_grip_frozen)
+static PSX_RL double armed_hang_grip_world[3];
+PSX_RL_COPY(armed_hang_grip_world)
+static PSX_RL unsigned armed_hang_grip_freezes;
+PSX_RL_COPY(armed_hang_grip_freezes)
 static contact_arm::Vec armed_hang_grip(contact_arm::Vec hand,contact_arm::Vec actor) {
     auto& g=armed_hang_grip_world;
     if(armed_hang.w<=0) {armed_hang_grip_frozen=false;return hand;}

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Duke Nukem: Time to Kill - Recompiled
+GenericName=Action Game
+Comment=Play your own disc of the 1998 game with modern controls and graphics
+Exec=duke-ttk
+Icon=io.github.musicmonstermod.DukeTTKRecomp
+Terminal=false
+Categories=Game;ActionGame;
+Keywords=duke;nukem;ttk;recomp;playstation;shooter;
+StartupWMClass=io.github.musicmonstermod.DukeTTKRecomp
+PrefersNonDefaultGPU=true

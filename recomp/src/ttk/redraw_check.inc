@@ -46,8 +46,8 @@
 #if defined(__linux__)
 }  // namespace
 }  // namespace ttk
-extern "C" uint32_t g_debug_last_store_pc;
-extern "C" int g_ttk_hook_mute;
+extern "C" PSX_RL uint32_t g_debug_last_store_pc;
+extern "C" PSX_RL int g_ttk_hook_mute;
 namespace ttk {
 namespace {
 namespace n1 {
@@ -75,7 +75,7 @@ bool logging=false;
 // back later job, 3 not recorded) and, inside them, by part. Counted with
 // the TSC (calibrated against the SDL clock) at the outermost worker_draw.
 bool cost_on() {static const bool v=[]{const char* t=std::getenv("DNTTK_N4_COST");return t && t[0]=='1';}();return v;}
-struct Cost {
+PSX_RL_OBJ struct Cost {
     uint64_t n[4]={},t[4]={};          // jobs and ticks by class
     uint64_t save=0,saves=0;           // the fallback image save
     uint64_t obs=0,obs_n2=0,obs_scr=0; // the hook observer: all, its decisions part, of which scratch runs (ns)
@@ -85,6 +85,7 @@ struct Cost {
     uint64_t stores=0,hooks=0,rec=0;   // per recorded job
     uint64_t tsc0=0,sdl0=0;int depth=0;bool recorded=false;
 } cost;
+PSX_RL_COPY(cost)
 uint64_t n4_scratch_ns();
 inline uint64_t cnow() {return cost_on()?__rdtsc():0;}
 void cost_report() {
@@ -116,7 +117,8 @@ void wb(uint32_t a,uint8_t v) {note(a,v,1);orig_wb(a,v);}
 // source's (ct_src), the verify-first reference's (ct_ref) and the in-place
 // rebuild's (ct_reb); the first entry where they part is printed.
 struct CT {uint32_t addr,ra,phase,cursor,s1,s2,f[4],z[4],wv;uint32_t st[36];uint32_t cw[98];};
-std::vector<uint8_t> ct_ram_cur,ct_ram_ref,ct_ram_reb,ct_mod_cur,ct_mod_ref,ct_mod_reb;bool ct_ram_taken=false;   // RAM + scratchpad at the first object pass entry
+std::vector<uint8_t> ct_ram_cur,ct_ram_ref,ct_ram_reb,ct_mod_cur,ct_mod_ref,ct_mod_reb;PSX_RL bool ct_ram_taken=false;   // RAM + scratchpad at the first object pass entry
+PSX_RL_COPY(ct_ram_taken)
 uint32_t ct_watch=0;   // a packet word to follow (set by the first post-flip difference)
 void n4_wv_dump(const CT&);
 std::vector<CT> ct_cur,ct_src,ct_ref,ct_reb;
@@ -191,7 +193,7 @@ void observe(CPUState* cpu,uint32_t addr,int phase) {
 }
 int every() {static const int v=[]{const char* t=std::getenv("DNTTK_N1_CHECK");const long n=t?std::strtol(t,nullptr,10):0;return n>0 && n<100000 ? (int)n : 0;}();return v;}
 struct Totals {uint64_t exact_pgxp_annotations=0,jobs=0,exact=0,differ=0,child_failed=0,overflow=0,stores=0,hooks=0,depth_resets=0;double job_ms=0,rebuild_ms=0;} totals;
-pid_t child=-1; int go_fd=-1;
+PSX_RL int child=-1; int go_fd=-1;   // a process of the developer check
 // D23N2 inventory (DNTTK_N2_DIFF=1): every gameplay job is recorded (no
 // copy, no rebuild) and compared with the previous job of the same game
 // frame recorded by this worker: which top-level hooks see other CPU state,
@@ -202,14 +204,16 @@ int diff_mode() {static const int v=[]{const char* t=std::getenv("DNTTK_N2_DIFF"
 struct Record {uint64_t serial=~0ull;float alpha=0;uint64_t t0=0,t1=0;std::vector<Store> stores;std::vector<Hook> hooks;std::vector<uint32_t> words;} prev;
 const uint32_t* parent_stream=nullptr;
 bool n4b_on();bool n4b_run(CPUState&);void n4b_where(uint32_t);void n4b_ot_snap(int);
-bool n4b_job=false;           // D23N4b: this job rebuilds in place
+PSX_RL bool n4b_job=false;           // D23N4b: this job rebuilds in place
+PSX_RL_COPY(n4b_job)
 CPUState prev_flip_cpu{};uint32_t prev_prefix=0,prev_cursor=0,prev_channel[3]={};   // the recorded (first) job's flip state and stream prefix
 uint64_t t_begin=0;
 double ms_since(uint64_t t) {return (double)(SDL_GetPerformanceCounter()-t)*1000.0/(double)SDL_GetPerformanceFrequency();}
 bool io(uint32_t a) {a&=0x1fffffffu;return a>=0x1f801000u && a<0x1f803000u;}
 #include "redraw_n2.inc"
 bool recording() {return diff_mode() || n2_mask();}
-bool recording_only=false;
+PSX_RL bool recording_only=false;
+PSX_RL_COPY(recording_only)
 uint64_t cur_serial=0; float cur_alpha=0;
 uint64_t rec_t0=0,rec_t1=0;
 struct HookStat {uint64_t seen=0,differ=0;uint32_t gpr=0,gte_data=0,gte_ctrl=0,hilo=0;};

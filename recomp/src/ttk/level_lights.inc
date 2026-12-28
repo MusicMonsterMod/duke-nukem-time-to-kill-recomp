@@ -68,18 +68,23 @@ static const char* const lamp_style_names[lamp_styles]={"steady","flicker","puls
 static constexpr unsigned level_lamp_max=12;          // of PSX_MOD_MAX_LIGHTS per image
 static constexpr double level_lamp_far=32000,level_lamp_fade=4000;
 static double level_lamp_cut_fade(double d,double cut,double width) {return std::clamp((cut-d)/width,0.0,1.0);}
-static std::vector<LevelLamp> level_lamps;           // game thread
-static unsigned level_lamps_level=~0u;
+static PSX_RL_OBJ std::vector<LevelLamp> level_lamps;           // game thread
+PSX_RL_COPY(level_lamps)
+static PSX_RL unsigned level_lamps_level=~0u;
+PSX_RL_COPY(level_lamps_level)
 static bool level_lamps_dirty;                        // edited since load or save
-static int level_lamp_selected=-1;
-static uint32_t level_lamp_flash_until;               // light_ticks: the selected lamp blinks
+static PSX_RL int level_lamp_selected=-1;
+PSX_RL_COPY(level_lamp_selected)
+static PSX_RL uint32_t level_lamp_flash_until;               // light_ticks: the selected lamp blinks
+PSX_RL_COPY(level_lamp_flash_until)
 static std::atomic<int> level_lamps_shown{1};         // console "lamp off|on" (session)
 // D41D1 room gate: a lamp lights only while Polymorph shows its room (the
 // host visibility walk, host_visibility.inc), fading over level_lamp_gate_fade
 // ticks, so a sign behind a wall does not light the room in front of it.
 static std::atomic<int> level_lamps_gate{1};          // console "lamp gate off|on" (session)
 static constexpr float level_lamp_gate_fade=8;
-static std::vector<float> level_lamp_vis;             // per lamp, 0-1
+static PSX_RL_OBJ std::vector<float> level_lamp_vis;             // per lamp, 0-1
+PSX_RL_COPY(level_lamp_vis)
 // D41E: the rooms whose lamps may light. The rooms shown face the camera,
 // so with only them a quick turn switched lamps on and off around Duke. With
 // shadows on (walls stop the light, D41F) the rooms within level_lamp_hops
@@ -88,7 +93,8 @@ static std::vector<float> level_lamp_vis;             // per lamp, 0-1
 // Without shadows the gate stays the rooms shown, so no sign lights the room
 // in front of its wall.
 static constexpr unsigned level_lamp_hops=3;
-static std::vector<bool> level_lamp_rooms;
+static PSX_RL_OBJ std::vector<bool> level_lamp_rooms;
+PSX_RL_COPY(level_lamp_rooms)
 static void level_lamp_rooms_update() {
     if(!host_vis_shown_valid) return;   // mid-walk: hold
     level_lamp_rooms=host_vis_shown;
@@ -116,12 +122,16 @@ static void level_lamp_rooms_update() {
 static bool level_lamp_room_lit(int room) {
     return room<0 || ((size_t)room<level_lamp_rooms.size() && level_lamp_rooms[room]);
 }
-static uint32_t level_lamp_vis_tick;
-static std::string level_lamps_path_used;
+static PSX_RL uint32_t level_lamp_vis_tick;
+PSX_RL_COPY(level_lamp_vis_tick)
+static PSX_RL_OBJ std::string level_lamps_path_used;
+PSX_RL_COPY(level_lamps_path_used)
 // D54: lamps out with their props (console "lamp breaks off" compares).
 static std::atomic<int> level_lamps_breaks{1};
-static uint32_t level_lamp_prop_loads=~0u;            // savestate loads when the lamps' prop states were last known
-static uint64_t level_lamp_prop_sig;                  // the level the lamps' props were seen on (prop_state.h)
+static PSX_RL uint32_t level_lamp_prop_loads=~0u;            // savestate loads when the lamps' prop states were last known
+PSX_RL_COPY(level_lamp_prop_loads)
+static PSX_RL uint64_t level_lamp_prop_sig;                  // the level the lamps' props were seen on (prop_state.h)
+PSX_RL_COPY(level_lamp_prop_sig)
 // The "prop TYPE x y z" entries of a lamp's note.
 static void level_lamp_parse_props(LevelLamp& l) {
     l.props.clear();l.standing=-1;
@@ -146,16 +156,18 @@ static unsigned level_lamp_listing_level=~0u;
 
 static inline double lamp_ss(double a,double b,double x) {const double t=std::clamp((x-a)/(b-a),0.0,1.0);return t*t*(3-2*t);}
 static void signal_cache_clear();
-static std::vector<std::array<float,3>> signal_last;   // D55: per lamp, the color last shown (held while it dies)
+static PSX_RL_OBJ std::vector<std::array<float,3>> signal_last;   // D55: per lamp, the color last shown (held while it dies)
+PSX_RL_COPY(signal_last)
 // D55A: per lamp, this tick's signal color and brightness (every signal
 // lamp, near Duke or not: the bake lights them all); -1 not read yet.
-static std::vector<std::array<float,4>> signal_state;
+static PSX_RL_OBJ std::vector<std::array<float,4>> signal_state;
+PSX_RL_COPY(signal_state)
 static std::string level_lamps_dir() {
     if(const char* e=std::getenv("DNTTK_LIGHTS_DIR"); e && *e) return e;
     std::error_code ec;
     if(*TTK_LIGHTS_DIR && std::filesystem::is_directory(TTK_LIGHTS_DIR,ec)) return TTK_LIGHTS_DIR;
     std::string dir="lights";
-    if(auto base=SDL_GetBasePath()) {
+    if(auto base=ttk_base_path()) {
         dir=std::string(base)+"lights";
 #if !defined(PSX_SDL3)
         SDL_free(base);
@@ -378,9 +390,12 @@ static float lamp_wave_value(const LampWave& w,int phase,float depth) {
 // whose frames flash gets this from the sign scan, whatever its type.
 struct SignalFace {uint32_t t1,t2,t3;unsigned nc;double area;};
 struct SignalGlow {double e=0;float rgb[3]={0,0,0};};   // e: emitter fraction (times the face area for its glow)
-static std::map<uint32_t,std::vector<SignalFace>> signal_faces;              // mesh -> its animated faces
-static std::map<std::array<uint32_t,5>,SignalGlow> signal_glows;             // face + frame -> glow
-static std::map<std::array<uint32_t,4>,double> signal_peaks;                  // animation entry + face -> brightest frame
+static PSX_RL_OBJ std::map<uint32_t,std::vector<SignalFace>> signal_faces;              // mesh -> its animated faces
+PSX_RL_COPY(signal_faces)
+static PSX_RL_OBJ std::map<std::array<uint32_t,5>,SignalGlow> signal_glows;             // face + frame -> glow
+PSX_RL_COPY(signal_glows)
+static PSX_RL_OBJ std::map<std::array<uint32_t,4>,double> signal_peaks;                  // animation entry + face -> brightest frame
+PSX_RL_COPY(signal_peaks)
 static void signal_cache_clear() {signal_faces.clear();signal_glows.clear();signal_peaks.clear();signal_last.clear();signal_state.clear();}
 static inline bool signal_ram_ok(uint32_t a,uint32_t n=4) {return a>=0x80010000u && a<=0x80200000u-n && !(a&3);}
 static const std::vector<SignalFace>& signal_mesh_faces(uint32_t mesh) {
@@ -540,7 +555,8 @@ static bool signal_mesh_flashes(uint32_t mesh) {
     }
     return any && hi>0 && lo<=hi/10;
 }
-static uint32_t signal_cache_loads=~0u;
+static PSX_RL uint32_t signal_cache_loads=~0u;
+PSX_RL_COPY(signal_cache_loads)
 // D55A: a signal lamp's color and brightness this tick (signal_state),
 // applied to the color and level of a lamp being published.
 static void signal_lamp_now(unsigned i,float rgb[3],float& e) {

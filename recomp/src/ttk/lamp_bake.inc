@@ -35,7 +35,11 @@ struct LampBakeJob {ttk::BakeOutput out;bool ok=false,cached=false;std::string e
 // same clock as the renderer's [gl bake] line and Python's time.monotonic).
 static double bake_now() {return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();}
 static struct {uint64_t loads=~0ull;unsigned level=~0u;double t=0,inputs=0,start=0;bool open=false;} bake_load;
-static struct {
+static struct LampBakeState {
+    // Any end of the program (closing the window says so earlier, pc_input.cpp):
+    // the job's own destructor waits for its thread, which would otherwise
+    // finish the level first (seconds, with the window gone).
+    ~LampBakeState() {ttk::lamp_bake_give_up();}
     uint64_t key=0;                 // inputs of the bake shown (or being made)
     bool active=false;
     unsigned level=~0u,lamps=0;     // lamps baked (level_lamps[0..lamps))
@@ -63,7 +67,8 @@ static struct {
 // the bake ends (replay_load_bake, frame_replay.cpp). The bake's output is unchanged
 // (charts are independent; only the pace of the work changes).
 extern "C" int psx_host_physical_cores(void);
-static std::atomic<int> bake_behind{0};
+static PSX_RL std::atomic<int> bake_behind{0};
+PSX_RL_COPY(bake_behind)
 static bool bake_yield_on() {static const bool v=[]{const char* t=std::getenv("DNTTK_BAKE_YIELD");return !(t && t[0]=='0');}();return v;}
 static bool lamp_bake_running() {
     return bake_state.job.valid() && bake_state.job.wait_for(std::chrono::seconds(0))!=std::future_status::ready;
@@ -126,7 +131,7 @@ static std::string lamp_bake_cache_dir() {
     // first bakes without touching the player's cache).
     if(const char* t=std::getenv("DNTTK_LAMP_BAKE_CACHE"); t && *t) return t;
     std::string dir="cache/lamp-bake";
-    if(auto base=SDL_GetBasePath()) {
+    if(auto base=ttk_base_path()) {
         dir=std::string(base)+"cache/lamp-bake";
 #if !defined(PSX_SDL3)
         SDL_free(base);

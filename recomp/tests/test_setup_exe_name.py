@@ -24,11 +24,6 @@ def main() -> int:
             r'\bEXE_NAME\s+"([^"]+)"',
             "EXE_NAME",
         ),
-        "setup forwarder": extract(
-            ROOT / "codegen_setup.c",
-            r'\.exe_basename\s*=\s*"([^"]+)"',
-            "exe_basename",
-        ),
         "release packager": extract(
             ROOT / "scripts" / "package_setup_release.sh",
             r"--exe-name\s+([^\s\\]+)",

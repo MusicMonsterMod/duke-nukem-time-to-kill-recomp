@@ -1,6 +1,7 @@
 /* SLUS-00583 only: accelerate the movie player's empty STR-ring polling loop.
  * No decoder, guest instruction, CD cadence, or video frame is replaced.
  * See documentation/13-fmv-fidelity-pass.md for the disassembly evidence. */
+#include "psx_replay_local.h"
 #include <stdint.h>
 #include "ttk_register.h"
 #include <stdio.h>
@@ -9,15 +10,15 @@
 #include "cpu_state.h"
 #include "psx_cycles.h"
 /* Runtime CPU overclock bookkeeping (patches/time-to-kill-*-cpu-overclock). */
-extern uint64_t g_psx_overclock_rewound, g_psx_overclock_exempt;
+extern PSX_RL uint64_t g_psx_overclock_rewound, g_psx_overclock_exempt;
 #include "interrupts.h"
 #include "dma.h"
 #include "mod_plugins.h"
 #include "fmv_poll_math.h"
 #include "overlay_loader.h"
 
-extern uint64_t g_mmio_access_count;
-extern int g_psx_call_bail, g_precise_mode, g_ls_mode;
+extern PSX_RL uint64_t g_mmio_access_count;
+extern PSX_RL int g_psx_call_bail, g_precise_mode, g_ls_mode;
 extern int psx_selfcheck_enabled(void);
 extern int psx_netplay_active(void);
 
@@ -53,25 +54,20 @@ static int same_state(const CPUState *cpu) {
         cpu->ld_absorb==previous.ld_absorb;
 }
 
+/* The resident caller (poll; decrement s0; loop until ready or timeout) and
+ * the whole poll routine it calls, recognized by a checksum of their words:
+ * 64-bit FNV-1a, one step per 32-bit word. Each step is a bijection of the
+ * state, so any one changed word always changes the result. It runs on every
+ * poll: 52 reads and multiplications, no table and no allocation. */
+#define POLL_CODE_FNV1A64 UINT64_C(0x7f75d0e9f69a7d05)
+static uint64_t code_hash(uint64_t h,uint32_t address,unsigned words) {
+    for(unsigned i=0;i<words;i++)
+        h=(h^psx_mod_read_word(address+i*4))*UINT64_C(0x100000001b3);
+    return h;
+}
 static int code_matches(void) {
-    /* Unique resident caller: poll; decrement s0; loop until ready or timeout. */
-    static const uint32_t expected[]={0x0c02e06f,0x27a50014,0x10400005,
-        0x2610ffff,0x1600fffb,0x27a40010};
-    for(unsigned i=0;i<sizeof(expected)/sizeof(expected[0]);i++)
-        if(psx_mod_read_word(0x800ab370u+i*4)!=expected[i])return 0;
-    static const uint32_t callee[]={
-        0x00803821u,0x3c02800fu,0x8c42811cu,0x3c03800fu,0x8c638130u,0x00021140u,
-        0x00623021u,0x94c30000u,0x24020001u,0x1462000du,0x00a04021u,0x3c02800fu,
-        0x8c428124u,0x3c01800fu,0x10400002u,0xac20811cu,0xa4c00000u,0x3c02800fu,
-        0x8c42811cu,0x3c03800fu,0x8c638130u,0x00021140u,0x00623021u,0x94c30000u,
-        0x24020002u,0x14620012u,0x24020001u,0x24020004u,0xa4c20000u,0x00001021u,
-        0x3c03800fu,0x8c638134u,0x3c04800fu,0x8c848130u,0x3c05800fu,0x8ca5811cu,
-        0x00031940u,0x00832021u,0x00051980u,0x00651823u,0x00031940u,0x00832021u,
-        0xace40000u,0xad060000u,0x03e00008u,0x00000000u,
-    };
-    for(unsigned i=0;i<sizeof(callee)/sizeof(callee[0]);i++)
-        if(psx_mod_read_word(0x800b81bcu+i*4)!=callee[i])return 0;
-    return 1;
+    uint64_t h=code_hash(UINT64_C(0xcbf29ce484222325),0x800ab370u,6);
+    return code_hash(h,0x800b81bcu,46)==POLL_CODE_FNV1A64;
 }
 
 static void report(void) {
@@ -146,7 +142,7 @@ static void ttk_movie_poll(CPUState *cpu,uint32_t address) {
          * Device catch-up still executes
          * all intermediate sample/timer events on their original guest clock. */
         psx_devices_service_to_now();
-        extern uint32_t i_stat, i_mask;
+        extern PSX_RL uint32_t i_stat, i_mask;
         if((i_stat&i_mask) || !dma_disjoint(phys+index*32u) ||
            psx_mod_read_word(0x800e811cu)!=index ||
            psx_mod_read_word(0x800e8130u)!=ring ||

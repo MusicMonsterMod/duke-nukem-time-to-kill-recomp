@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.musicmonstermod.DukeTTKRecomp</id>
+  <name>Duke Nukem: Time to Kill - Recompiled</name>
+  <summary>Play your own Time to Kill disc on a modern PC</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT AND PolyForm-Noncommercial-1.0.0</project_license>
+  <developer id="io.github.musicmonstermod">
+    <name>MusicMonsterMod</name>
+  </developer>
+  <description>
+    <p>An unofficial PC port of the 1998 PlayStation game, made by static recompilation, with modern camera and aiming
+      controls, high resolution, widescreen and high frame rates. The original controls and look remain available.</p>
+    <p>The game itself is not included. You need your own disc of the USA version (SLUS-00583) as an image file: .cue with
+      .bin, .img with .ccd, .bin or .chd. The first start sets the game up from that disc once, on your computer, and
+      shows its progress. It needs no other programs and no network.</p>
+    <p>This is a free fan project for noncommercial use. It is not made, approved or supported by the owners of Duke Nukem.</p>
+  </description>
+  <launchable type="desktop-id">io.github.musicmonstermod.DukeTTKRecomp.desktop</launchable>
+  <url type="homepage">https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp</url>
+  <url type="bugtracker">https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/issues</url>
+  <url type="vcs-browser">https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Third-person view</caption>
+      <image>https://raw.githubusercontent.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/main/.github/images/tp-1.jpg</image>
+    </screenshot>
+    <screenshot>
+      <caption>First-person view</caption>
+      <image>https://raw.githubusercontent.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/main/.github/images/fp-1.jpg</image>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Game</category>
+    <category>ActionGame</category>
+  </categories>
+  <provides>
+    <binary>duke-ttk</binary>
+  </provides>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>gamepad</control>
+  </supports>
+  <content_rating type="oars-1.1">
+    <!-- Checked by build_packages.py: these answers give age 18, as the original. Enemies burst into body parts; the club
+         has pole dancers. ESRB: Mature, Animated Blood and Gore, Animated Violence, Strong Sexual Content; BBFC: 18. -->
+    <content_attribute id="violence-fantasy">intense</content_attribute>
+    <content_attribute id="violence-realistic">intense</content_attribute>
+    <content_attribute id="violence-bloodshed">intense</content_attribute>
+    <content_attribute id="sex-themes">moderate</content_attribute>
+    <content_attribute id="sex-appearance">intense</content_attribute>
+    <content_attribute id="language-profanity">moderate</content_attribute>
+    <content_attribute id="language-humor">intense</content_attribute>
+    <content_attribute id="drugs-alcohol">mild</content_attribute>
+    <content_attribute id="drugs-narcotics">mild</content_attribute>
+  </content_rating>
+  <releases>
+    <release type="@TYPE@" version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

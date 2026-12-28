@@ -34,9 +34,13 @@ int collision_view_mode() {
     return !std::strcmp(e,"walls")?1:!std::strcmp(e,"floors")?2:(!std::strcmp(e,"all") || !std::strcmp(e,"on") || !std::strcmp(e,"1"))?3:0;
 }
 // The frame's camera, whatever the lighting and draw distance (host_visibility.inc).
-bool cv_cam_valid=false;double cv_m[9],cv_eye[3];
-uint32_t cv_serial=~0u;
-uint64_t cv_images=0,cv_quads=0,cv_dropped=0;
+PSX_RL bool cv_cam_valid=false; PSX_RL_COPY(cv_cam_valid)
+PSX_RL double cv_m[9],cv_eye[3];
+PSX_RL_COPY(cv_m) PSX_RL_COPY(cv_eye)
+PSX_RL uint32_t cv_serial=~0u;
+PSX_RL_COPY(cv_serial)
+PSX_RL uint64_t cv_images=0,cv_quads=0,cv_dropped=0;
+PSX_RL_COPY(cv_images) PSX_RL_COPY(cv_quads) PSX_RL_COPY(cv_dropped)
 
 struct CvSeg { double a[3],b[3]; uint32_t color; float width; double dist; };
 
@@ -102,8 +106,9 @@ void collision_view(CPUState* cpu) {
     // The segments depend on the eye's cell, Duke's floor and the mode: they
     // are built again when one changes, else every 8 images (moving floors),
     // so redraws mostly only draw them.
-    static std::vector<CvSeg> segs;
-    static uint32_t key_at=0,key_age=0;static int key_cx=1<<30,key_cz=0,key_mode=0;static int32_t key_feet=0;
+    // Each thread's own (D24M): two redraws build theirs at the same time.
+    static thread_local std::vector<CvSeg> segs;
+    static thread_local uint32_t key_at=0,key_age=0;static thread_local int key_cx=1<<30,key_cz=0,key_mode=0;static thread_local int32_t key_feet=0;
     const bool rebuild=key_at!=at || key_cx!=ecx || key_cz!=ecz || key_mode!=mode || key_feet!=feet || ++key_age>=8;
     if(rebuild) {
     key_at=at;key_cx=ecx;key_cz=ecz;key_mode=mode;key_feet=feet;key_age=0;

@@ -15,11 +15,8 @@
 #include <cstring>
 #include <fstream>
 #include <thread>
-#if defined(__linux__)
-#include <sys/resource.h>
-#include <sys/syscall.h>
-#include <unistd.h>
-#endif
+#include "psx_replace_file.h"
+#include "psx_sdl.h"
 
 namespace ttk {
 namespace {
@@ -138,7 +135,14 @@ struct Chart {V3 p0,e1,e2;int w=0,h=0;bool wide=false;int u[2]={-1,-1},v[2]={-1,
 
 inline float smooth(float a,float b,float x){const float t=std::clamp((x-a)/(b-a),0.0f,1.0f);return t*t*(3-2*t);}
 
+// All bits set; 0 once the program closes (lamp_bake_give_up). A mask on limits
+// the bake has anyway, not a test of its own: a new branch takes the build's
+// training record from the bake, and it ran 5% slower (measured 2026-12-27).
+std::atomic<int> going{-1};
+
 } // namespace
+
+void lamp_bake_give_up() {going.store(0,std::memory_order_relaxed);}
 
 bool lamp_bake(const BakeInput& in,BakeOutput& out,std::string& error) {
     const auto t0=std::chrono::steady_clock::now();
@@ -234,7 +238,7 @@ bool lamp_bake(const BakeInput& in,BakeOutput& out,std::string& error) {
     auto work=[&]{
         std::vector<float> wsum;std::vector<float> per;   // per texel x lamp
         for(;;) {
-            const size_t at=next.fetch_add(1);if(at>=nt) break;
+            const size_t at=next.fetch_add(1);if(at>=(nt & (size_t)going.load(std::memory_order_relaxed))) break;
             const size_t i=work_order[at];
             // D23AF1: chart cost timed only when the game can ask for its CPU back.
             struct Yield {const std::atomic<int>* b;std::chrono::steady_clock::time_point t;
@@ -268,7 +272,7 @@ bool lamp_bake(const BakeInput& in,BakeOutput& out,std::string& error) {
             for(int s=0;s<2;++s) {
                 if(c.u[s]<0) continue;
                 const V3 ns=s?mul(n,-1):n;
-                for(int j=0;j<c.h;++j) for(int k=0;k<c.w;++k) {
+                for(int j=0;j<(c.h & going.load(std::memory_order_relaxed));++j) for(int k=0;k<c.w;++k) {
                     const V3 centre=on_face(add(c.p0,add(mul(c.e1,(k+0.5f)*tx),mul(c.e2,(j+0.5f)*tx))));
                     for(size_t L=0;L<nl;++L) {
                         const BakeLamp& lp=in.lamps[c.lamps[L]];const V3 lpos{lp.p[0],lp.p[1],lp.p[2]};
@@ -347,8 +351,10 @@ bool lamp_bake(const BakeInput& in,BakeOutput& out,std::string& error) {
     const unsigned hw=std::max(1u,std::thread::hardware_concurrency());
     const unsigned nthreads=in.threads?in.threads:std::clamp(hw/2,1u,8u);
     auto low=[&]{
-#if defined(__linux__)
-        setpriority(PRIO_PROCESS,(id_t)syscall(SYS_gettid),19);
+#if defined(PSX_SDL3)
+        SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_LOW);   // nice 19 on Linux
+#else
+        SDL_SetThreadPriority(SDL_THREAD_PRIORITY_LOW);
 #endif
         work();
     };
@@ -356,7 +362,7 @@ bool lamp_bake(const BakeInput& in,BakeOutput& out,std::string& error) {
     for(auto& t:pool) t.join();
     out.rays=rays;out.texels=texels;out.lamp_texels=lamp_texels;out.faces_lit=lit;out.faces_two_sided=two;out.channel_overflows=over;out.strong_overflows=strong;for(int q=0;q<4;++q) out.faces_vary[q]=fv[q];
     out.ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count();
-    return true;
+    return going.load(std::memory_order_relaxed)!=0;   // false: given up, incomplete
 }
 
 uint64_t lamp_bake_hash(const BakeInput& in) {
@@ -384,7 +390,7 @@ bool lamp_bake_save(const std::string& path,const BakeOutput& o) {
         f.write((const char*)o.charts.data(),o.charts.size()*4);
         if(!f) return false;
     }
-    return std::rename(tmp.c_str(),path.c_str())==0;
+    return psx_replace_file(tmp.c_str(),path.c_str())==0;
 }
 
 bool lamp_bake_load(const std::string& path,BakeOutput& o) {

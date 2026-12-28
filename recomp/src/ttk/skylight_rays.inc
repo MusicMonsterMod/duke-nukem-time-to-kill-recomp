@@ -34,7 +34,8 @@ const SkyRayTune& sky_ray_tune() {
         return t;}();
     return tune;
 }
-uint32_t sky_ray_serial=~0u;
+PSX_RL uint32_t sky_ray_serial=~0u;
+PSX_RL_COPY(sky_ray_serial)
 // One additive quad of the second bank's light page, corners in the world;
 // k0 colors corners 0 and 1, k1 corners 2 and 3.
 // sheet: a shaft's sheet, which fades as the eye nears its plane (sheet_fade).

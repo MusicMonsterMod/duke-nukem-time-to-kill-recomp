@@ -49,8 +49,10 @@ static bool portable_steroids() {
 // 0x80048410, the status bar 0x8008ba30, the heartbeat) runs from a hooked
 // function, whose entry puts bit 1 back first.
 // DNTTK_STEROID_SHIELD=original keeps the original shield (diagnostics).
-static bool steroid_damage_hidden;
-static uint64_t steroid_damage_loads;
+static PSX_RL bool steroid_damage_hidden;
+PSX_RL_COPY(steroid_damage_hidden)
+static PSX_RL uint64_t steroid_damage_loads;
+PSX_RL_COPY(steroid_damage_loads)
 static unsigned steroid_damage_passes;
 static bool steroid_shield_original() {
     static const bool keep=[]{const char* v=std::getenv("DNTTK_STEROID_SHIELD");return v && !std::strcmp(v,"original");}();
@@ -101,9 +103,12 @@ static void steroids_damage_entry(CPUState* cpu) {
 // composition, so they restore it the same way.
 // Bit 1 is the only mark of running steroids (bit 0 may be off), so the hide
 // remembers it; a savestate loaded in between keeps the loaded flags.
-static bool steroid_hud_hidden;
-static uint64_t steroid_hud_loads;
-static unsigned steroid_hud_hides;
+static PSX_RL bool steroid_hud_hidden;
+PSX_RL_COPY(steroid_hud_hidden)
+static PSX_RL uint64_t steroid_hud_loads;
+PSX_RL_COPY(steroid_hud_loads)
+static PSX_RL unsigned steroid_hud_hides;
+PSX_RL_COPY(steroid_hud_hides)
 static void steroids_hud_restore() {
     if(!steroid_hud_hidden) return;
     steroid_hud_hidden=false;
@@ -126,7 +131,8 @@ static void steroids_hud_hide() {
     steroid_hud_hidden=true;steroid_hud_loads=psx_mod_savestate_loads();++steroid_hud_hides;
 }
 struct SteroidPickup {bool pending;uint16_t flags;};
-static SteroidPickup steroid_pickup;
+static PSX_RL_OBJ SteroidPickup steroid_pickup;
+PSX_RL_COPY(steroid_pickup)
 // D08A14: death ends steroids, as in Duke 3D. The original keeps every item
 // through death: while Duke is dead (player word 0 bit 1, health 0, gameplay
 // state 0x800bcbb0 still 1) his update no longer drains +0x366, and Continue
@@ -136,7 +142,8 @@ static SteroidPickup steroid_pickup;
 // cleared, as the drain leaves them at 0. So no box, heartbeat or switcher
 // entry while dead or after Continue. Checked at every hook while dead, so a
 // savestate taken while dead (before this change) clears on load too.
-static unsigned steroid_death_clears;
+static PSX_RL unsigned steroid_death_clears;
+PSX_RL_COPY(steroid_death_clears)
 static void steroids_death_clear() {
     if(!portable_steroids() || !(psx_mod_read_word(player)&2) || (int16_t)psx_mod_read_half(player+0x32)>0) return;
     const unsigned flags=psx_mod_read_half(player+0x364);
@@ -148,8 +155,11 @@ static void steroids_death_clear() {
     steroid_hud_hidden=steroid_damage_hidden=steroid_pickup.pending=false;
     ++steroid_death_clears;
 }
-static uint32_t steroid_left_object;
-static unsigned steroid_stores,steroid_full_leaves,steroid_refreshes,steroid_uses,steroid_refusals,steroid_late_settles;
+static PSX_RL uint32_t steroid_left_object;
+PSX_RL_COPY(steroid_left_object)
+static PSX_RL unsigned steroid_stores,steroid_full_leaves,steroid_refreshes,steroid_uses,steroid_refusals,steroid_late_settles;
+PSX_RL_COPY(steroid_stores) PSX_RL_COPY(steroid_full_leaves) PSX_RL_COPY(steroid_refreshes) PSX_RL_COPY(steroid_uses)
+PSX_RL_COPY(steroid_refusals) PSX_RL_COPY(steroid_late_settles)
 static bool steroid_object(uint32_t object) {
     return !(object&3) && object>=0x80010000 && object<=0x801fffa0 && psx_mod_read_half(object+0x2c)==638;
 }
@@ -225,7 +235,8 @@ static bool steroids_use(CPUState* cpu) {
 // countdown that is not a whole number of steps rounds down to one (at most
 // one step of the stride skipped, once), so a run that takes steroids runs as
 // one started on them. Modernized portable steroids only.
-static unsigned steroid_gait_aligns;
+static PSX_RL unsigned steroid_gait_aligns;
+PSX_RL_COPY(steroid_gait_aligns)
 static void steroids_gait_align() {
     if(!steroids_running() || !player_identity_ready()) return;
     const unsigned clip=psx_mod_read_half(player+0x60);

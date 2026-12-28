@@ -45,7 +45,10 @@
 // (PAIN87.VOC) is 3.8 dB under PISTOL.VOC; +6 dB closes the gap.
 // DNTTK_WALL_GRUNT_GAIN=1..4 (lab A/B only).
 static std::atomic<int> wall_press_request_state{0};   // 0 idle, 1 asked, 2 plain wall, 3 something there, 4 open
-static unsigned wall_press_asks,wall_press_plain,wall_press_open,wall_press_objects,wall_press_ledges,wall_press_grunts,wall_press_failed;
+static PSX_RL unsigned wall_press_asks,wall_press_plain,wall_press_open,wall_press_objects,wall_press_ledges,wall_press_grunts,wall_press_failed;
+PSX_RL_COPY(wall_press_asks) PSX_RL_COPY(wall_press_plain) PSX_RL_COPY(wall_press_open)
+PSX_RL_COPY(wall_press_objects) PSX_RL_COPY(wall_press_ledges) PSX_RL_COPY(wall_press_grunts)
+PSX_RL_COPY(wall_press_failed)
 static constexpr unsigned wall_press_grunt=0x200c;
 static constexpr uint32_t wall_press_grunt_default_gain=2;
 static uint32_t wall_press_grunt_gain() {
@@ -56,7 +59,8 @@ static uint32_t wall_press_grunt_gain() {
     }();
     return value;
 }
-static unsigned wall_press_grunt_volume;   // the last grunt's volume after the gain (debug)
+static PSX_RL unsigned wall_press_grunt_volume;   // the last grunt's volume after the gain (debug)
+PSX_RL_COPY(wall_press_grunt_volume)
 // The grunt at Duke, louder (D71A). False if the call was refused.
 static bool wall_press_play_grunt(CPUState* cpu) {
     uint32_t handle=0;
@@ -69,7 +73,8 @@ static bool wall_press_play_grunt(CPUState* cpu) {
 }
 static constexpr int32_t wall_press_reach=740,wall_press_top=0x4e0;   // above the 0x4c0 climb limit
 static constexpr double wall_press_lane=256;   // half Duke's path width for objects in front
-static uint64_t wall_press_last_grunt_ms;
+static PSX_RL uint64_t wall_press_last_grunt_ms;
+PSX_RL_COPY(wall_press_last_grunt_ms)
 static std::atomic<bool> wall_press_fresh{true};   // a new press (may grunt); false: a recheck while E is held
 static unsigned wall_press_rechecks;
 static bool wall_press_enabled() {
@@ -96,7 +101,8 @@ void wall_press_end() {int s=wall_press_request_state.load();if(s>=2)wall_press_
 // no readable box counts by its position alone. Behind Duke only an object he
 // touches counts. Mounts (ladders, poles, wall panels: type flags 0x700) reach
 // farther, as the ladder leap does.
-static uint32_t wall_press_object_seen;
+static PSX_RL uint32_t wall_press_object_seen;
+PSX_RL_COPY(wall_press_object_seen)
 static bool wall_press_object_near(double px,double pz,double fx,double fz,int32_t feet) {
     auto near=[&](uint32_t object)->bool {
         if(object==player || object<0x80010000u || object>=0x80200000u || (object&3))return false;

@@ -38,9 +38,12 @@ static constexpr ClimbExitKind climb_exit_kinds[]={
 };
 // stage 1: the clip has had one update (its first key's rate is measured
 // there); stage 2: entered, the skipped motion eased in over the kept key.
-static struct {bool active;const ClimbExitKind* kind;unsigned stage,u,n;int32_t x,y,z;double add[3],done[3];} climb_exit;
-static struct {uint32_t flags;unsigned mode;} climb_exit_last;
-static unsigned climb_exit_entries,climb_exit_handovers;
+static PSX_RL_OBJ struct {bool active;const ClimbExitKind* kind;unsigned stage,u,n;int32_t x,y,z;double add[3],done[3];} climb_exit;
+PSX_RL_COPY(climb_exit)
+static PSX_RL_OBJ struct {uint32_t flags;unsigned mode;} climb_exit_last;
+PSX_RL_COPY(climb_exit_last)
+static PSX_RL unsigned climb_exit_entries,climb_exit_handovers;
+PSX_RL_COPY(climb_exit_entries) PSX_RL_COPY(climb_exit_handovers)
 static bool climb_exit_wanted() {
     const char* v=std::getenv("DNTTK_CLIMB_EXIT");
     if(v && !std::strcmp(v,"original"))return false;
@@ -153,7 +156,8 @@ static void climb_exit_ease() {
 }
 // The original's end of a step-off (0x8004cb68), early: the idle 63 in mode 0,
 // with the root motion of the keys not shown given at once.
-static struct {unsigned u,n;double add[2],done[2];} climb_exit_after;
+static PSX_RL_OBJ struct {unsigned u,n;double add[2],done[2];} climb_exit_after;
+PSX_RL_COPY(climb_exit_after)
 static void climb_exit_hand_over(const ClimbExitKind& k,int key) {
     double rest[3];
     if(climb_exit.u<climb_exit.n){for(int i=0;i<3;++i)rest[i]=climb_exit.add[i]-climb_exit.done[i];climb_exit_move(rest);climb_exit.u=climb_exit.n;}

@@ -18,9 +18,12 @@
 // is) and the same weapon is requested through the original's own draw
 // (+0x3ba, +0x224 |= 4), the way a number key draws from holstered. Each
 // repair is logged with its context.
-static unsigned weapon_pose_bad_updates,weapon_pose_repairs;
-static unsigned weapon_pose_last_lower,weapon_pose_last_weapon;
-static uint64_t weapon_pose_loads;
+static PSX_RL unsigned weapon_pose_bad_updates,weapon_pose_repairs;
+PSX_RL_COPY(weapon_pose_bad_updates) PSX_RL_COPY(weapon_pose_repairs)
+static PSX_RL unsigned weapon_pose_last_lower,weapon_pose_last_weapon;
+PSX_RL_COPY(weapon_pose_last_lower) PSX_RL_COPY(weapon_pose_last_weapon)
+static PSX_RL uint64_t weapon_pose_loads;
+PSX_RL_COPY(weapon_pose_loads)
 static bool weapon_pose_stuck() {
     if(psx_mod_read_byte(player+0x3b8)!=2)return false;
     const unsigned weapon=psx_mod_read_byte(player+0x3b9);

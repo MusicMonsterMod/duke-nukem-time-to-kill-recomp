@@ -29,23 +29,33 @@ constexpr uint32_t tp_exit_state=0x800c5684,tp_exit_timer=0x800dd820,tp_portal_p
 constexpr int tp_speed=8;              // departure beam: 0.8 s becomes about 0.15 s
 constexpr int32_t tp_exit_hold_ms=830; // D36Q teleporter exit: the flare, the 600 ms slip, a black beat
 constexpr int32_t tp_area_hold_ms=700; // D36Q area exit: the 600 ms slip, a black beat
-static uint64_t tp_fast_out,tp_fast_in,tp_exit_cuts,tp_beams_out,tp_beams_in;
-static uint8_t tp_last_exit_state;
+static PSX_RL uint64_t tp_fast_out,tp_fast_in,tp_exit_cuts,tp_beams_out,tp_beams_in;
+PSX_RL_COPY(tp_fast_out) PSX_RL_COPY(tp_fast_in) PSX_RL_COPY(tp_exit_cuts) PSX_RL_COPY(tp_beams_out)
+PSX_RL_COPY(tp_beams_in)
+static PSX_RL uint8_t tp_last_exit_state;
+PSX_RL_COPY(tp_last_exit_state)
 // D36Q: an exit while Duke is mid-line waits for him (live view, the exit
 // countdown held), then slips; capped so a stuck stream never strands play.
 constexpr uint32_t tp_speech_state=0x800c26a8;   // 5-7 while a line streams (concurrent_music.cpp)
 constexpr int64_t tp_line_cap_ms=4000;
-static bool tp_line_wait;
-static LevelEndKind tp_line_kind;
-static std::chrono::steady_clock::time_point tp_line_t0;
-static uint64_t tp_line_waits;
+static PSX_RL bool tp_line_wait;
+PSX_RL_COPY(tp_line_wait)
+static PSX_RL_OBJ LevelEndKind tp_line_kind;
+PSX_RL_COPY(tp_line_kind)
+static PSX_RL_OBJ std::chrono::steady_clock::time_point tp_line_t0;
+PSX_RL_COPY(tp_line_t0)
+static PSX_RL uint64_t tp_line_waits;
+PSX_RL_COPY(tp_line_waits)
 // While Duke finishes a line at an area exit he can look and shoot with his
 // feet planted (the game's exit lock, class 5 and the camera's follow bit, is
 // lifted and put back as the slip starts; movement input is held back by
 // input_plant_feet); a teleporter exit stays locked (its beam is running).
-static bool tp_line_free;
-static uint8_t tp_line_class;
-static uint32_t tp_line_cam;
+static PSX_RL bool tp_line_free;
+PSX_RL_COPY(tp_line_free)
+static PSX_RL uint8_t tp_line_class;
+PSX_RL_COPY(tp_line_class)
+static PSX_RL uint32_t tp_line_cam;
+PSX_RL_COPY(tp_line_cam)
 static void teleport_line_free(bool on) {
     if(on) {
         tp_line_class=psx_mod_read_byte(player+0x15);tp_line_cam=psx_mod_read_word(camera+0x80);
@@ -56,7 +66,8 @@ static void teleport_line_free(bool on) {
         input_plant_feet(false);
     }
 }
-static int64_t tp_line_last_ms;
+static PSX_RL int64_t tp_line_last_ms;
+PSX_RL_COPY(tp_line_last_ms)
 static bool teleport_duke_talking() {
     const int st=psx_mod_read_half(tp_speech_state);
     return (st==5 || st==6 || st==7) && !duke_talk_muted();
@@ -65,8 +76,10 @@ static bool teleport_duke_talking() {
 // the words end (measured on DUKE HILL's lever line): the wait also ends once
 // the CD input (the voice) has had no audible frame for tp_line_quiet_ms.
 constexpr int64_t tp_line_quiet_ms=250;
-static uint64_t tp_line_audible;
-static std::chrono::steady_clock::time_point tp_line_heard;
+static PSX_RL uint64_t tp_line_audible;
+PSX_RL_COPY(tp_line_audible)
+static PSX_RL_OBJ std::chrono::steady_clock::time_point tp_line_heard;
+PSX_RL_COPY(tp_line_heard)
 static uint64_t teleport_voice_audible() {
     AudioTraceStats st{};audio_trace_get_stats(&st);
     return st.tap_audible[AUDIO_TAP_CD_IN];
@@ -125,8 +138,11 @@ static void teleport_beam_update(CPUState* cpu) {
 // value while usable (the shimmer is added at the draw, near_clip.cpp) and
 // is near dark while not.
 // The value the level gave it is the base (kept per object table slot).
-static uint32_t tp_pad_obj[64];static uint8_t tp_pad_base[64];static bool tp_pad_was[64];
-static uint64_t tp_pad_flares;
+static uint32_t tp_pad_obj[64];static PSX_RL uint8_t tp_pad_base[64]; PSX_RL_COPY(tp_pad_base)
+static PSX_RL bool tp_pad_was[64];
+PSX_RL_COPY(tp_pad_was)
+static PSX_RL uint64_t tp_pad_flares;
+PSX_RL_COPY(tp_pad_flares)
 // A pad that turns usable while the level runs flares (teleport_pads.h);
 // one usable from its first frame (level start, a load) does not.
 static void teleport_pad_flare_start(uint32_t o,uint32_t ms) {
@@ -139,7 +155,8 @@ static void teleport_pad_flare_start(uint32_t o,uint32_t ms) {
     teleport_pad_flare_at[slot].store(ms,std::memory_order_relaxed);teleport_pad_flare_obj[slot].store(o,std::memory_order_relaxed);
     ++tp_pad_flares;
 }
-static uint64_t tp_pad_frames;
+static PSX_RL uint64_t tp_pad_frames;
+PSX_RL_COPY(tp_pad_frames)
 static void teleport_pads_frame() {
     const uint32_t ms=ttk_draw_clock_ms();   // the draws' clock (flares, shimmer)
     for(uint32_t i=0;i<64;++i) {

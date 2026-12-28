@@ -33,7 +33,7 @@ static bool air_push_strong() {return stand_setting("DNTTK_AIR_PUSH","strong");}
 static bool standing_jump_quick() {return stand_setting("DNTTK_STANDING_JUMP","quick");}
 static constexpr double stand_push_pace=1760.0*1024/stand_ticks,stand_push_t90=0.20;
 static constexpr double stand_clip_out=128;                     // as wall_separation (D08Z1)
-static struct {
+static PSX_RL_OBJ struct {
     bool active,push,quick,arced,hidden,high;   // hidden: the velocities are to be put back; high: D08AH8's; arced: this update's step was the quick arc's
     unsigned idle;                   // player updates without the integration
     double vx,vz,cx,cz;              // horizontal velocity, and the part of a unit not moved yet
@@ -42,8 +42,12 @@ static struct {
     double y0;                       // takeoff height (+8)
     uint64_t loads;
 } stand;
-static uint64_t stand_loads_seen;
-static unsigned stand_starts,stand_pushes,stand_clips,stand_blocks,stand_arcs,stand_releases,stand_adopts;
+PSX_RL_COPY(stand)
+static PSX_RL uint64_t stand_loads_seen;
+PSX_RL_COPY(stand_loads_seen)
+static PSX_RL unsigned stand_starts,stand_pushes,stand_clips,stand_blocks,stand_arcs,stand_releases,stand_adopts;
+PSX_RL_COPY(stand_starts) PSX_RL_COPY(stand_pushes) PSX_RL_COPY(stand_clips) PSX_RL_COPY(stand_blocks)
+PSX_RL_COPY(stand_arcs) PSX_RL_COPY(stand_releases) PSX_RL_COPY(stand_adopts)
 // Gravity and terminal speed as 0x8003ebf4 reads them.
 static double stand_gravity() {
     const int64_t x=(int64_t)(int32_t)((uint32_t)psx_mod_read_half(0x800c3d1a)<<20);
@@ -212,7 +216,8 @@ static void stand_jump_entry(CPUState* cpu) {
 }
 // The handler is done: the velocities read true again (0x80055e80, the
 // player update's step right after it).
-static unsigned stand_reveals,stand_late;
+static PSX_RL unsigned stand_reveals,stand_late;
+PSX_RL_COPY(stand_reveals) PSX_RL_COPY(stand_late)
 static void stand_jump_reveal() {
     if(!stand.active || !stand.hidden || psx_mod_savestate_loads()!=stand.loads || psx_mod_read_byte(player+0x22c)!=9)return;
     stand.hidden=false;++stand_reveals;

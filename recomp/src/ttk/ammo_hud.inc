@@ -43,17 +43,22 @@
 #include "ammo_icons.h"
 static constexpr uint32_t ammo_belt=0x800c4514;
 static constexpr unsigned ammo_belts=4;
-static bool ammo_belts_hidden=false;
-static int ammo_view=-1;            // k_ammo_cells index of this frame's icon, -1 the game's belt
-static int override_ammo_view=-1;   // the live frame's choice, in a redraw
-static unsigned ammo_draws,ammo_shots,ammo_refills,ammo_reloads;
+static PSX_RL bool ammo_belts_hidden=false;
+PSX_RL_COPY(ammo_belts_hidden)
+static PSX_RL int ammo_view=-1;            // k_ammo_cells index of this frame's icon, -1 the game's belt
+PSX_RL_COPY(ammo_view)
+static PSX_RL int override_ammo_view=-1;   // the live frame's choice, in a redraw
+PSX_RL_COPY(override_ammo_view)
+static PSX_RL unsigned ammo_draws,ammo_shots,ammo_refills,ammo_reloads;
+PSX_RL_COPY(ammo_draws) PSX_RL_COPY(ammo_shots) PSX_RL_COPY(ammo_refills) PSX_RL_COPY(ammo_reloads)
 struct AmmoAnim {
     int slot=-1,ammo=0,clip=0,before=0;
     int32_t t=0,shot=0,start=0,end=0,refill=0,reload=0;
     bool shot_valid=false,refill_valid=false,reloading=false,reload_track=false;
     uint32_t loads=0;
 };
-static AmmoAnim ammo_anim;
+static PSX_RL_OBJ AmmoAnim ammo_anim;
+PSX_RL_COPY(ammo_anim)
 static int ammo_slot_ammo(unsigned slot) {
     return (int16_t)psx_mod_read_half(player+0x2c6+4*slot);
 }

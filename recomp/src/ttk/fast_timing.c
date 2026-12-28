@@ -11,6 +11,7 @@
  * per instruction in 1/256), DNTTK_FT_LOAD_CYCLES (flat extra per main-RAM
  * load) and DNTTK_FT_EDGE_PERIOD (edges between maintenance
  * checks, power of two not required). */
+#include "psx_replay_local.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,19 +31,24 @@
  * updates; menus, movies and loading still return to accurate within 0.2 s. */
 #define TTK_FT_LEASE_CYCLES (12ull * 564480ull)
 
-int ttk_ft_on = 0;
+PSX_RL int ttk_ft_on = 0;
+PSX_RL_COPY(ttk_ft_on)
 int g_ttk_ft_quiet = 0;
-uint32_t g_ttk_ft_budget = TTK_FT_EDGE_PERIOD;
+PSX_RL uint32_t g_ttk_ft_budget = TTK_FT_EDGE_PERIOD;
+PSX_RL_COPY(g_ttk_ft_budget)
 uint32_t g_ttk_ft_load_cycles = TTK_FT_LOAD_CYCLES;
 uint32_t g_ttk_ft_instr_q8 = TTK_FT_INSTR_Q8;
-uint32_t g_ttk_ft_frac = 0;
+PSX_RL uint32_t g_ttk_ft_frac = 0;
+PSX_RL_COPY(g_ttk_ft_frac)
 
 static int s_enabled = 0;
 static uint32_t s_period = TTK_FT_EDGE_PERIOD;
-static uint64_t s_until = 0;
-static uint64_t s_slow_edges = 0, s_maintenance = 0, s_leases = 0, s_lapses = 0;
+static PSX_RL uint64_t s_until = 0;
+PSX_RL_COPY(s_until)
+static PSX_RL uint64_t s_slow_edges = 0, s_maintenance = 0, s_leases = 0, s_lapses = 0;
+PSX_RL_COPY(s_slow_edges) PSX_RL_COPY(s_maintenance) PSX_RL_COPY(s_leases) PSX_RL_COPY(s_lapses)
 
-extern int g_ls_replay_active;
+extern PSX_RL int g_ls_replay_active;
 extern int g_event_step_conservative;
 
 __attribute__((constructor)) static void ttk_ft_from_env(void) {
@@ -79,7 +85,7 @@ int ttk_fast_timing_enabled(void) { return s_enabled; }
  * sent every branch edge down the slow path. It is lifted for the job and put
  * back after it. */
 void ttk_fast_timing_job(int on) {
-    static uint64_t saved_service = 0;
+    static PSX_RL uint64_t saved_service = 0;
     if (on) {
         s_until = psx_cycle_count + TTK_FT_LEASE_CYCLES;
         ttk_ft_on = 1;

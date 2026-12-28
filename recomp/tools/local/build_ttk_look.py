@@ -38,10 +38,10 @@ only, never committed. Loaded by src/ttk/hidden_level_look.cpp.
 """
 import argparse, hashlib, struct, sys
 from pathlib import Path
-from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from build_ttk_inv_icons import read_indexed_png  # noqa: E402
 from disc_lab import Disc  # noqa: E402
 
 ROOT = HERE.parents[1]
@@ -341,10 +341,9 @@ def skull_side(vram, palette):
 
 def skull_sheet(name):
     """The painting's 128x32 indices and its 16 colors (8-bit; index 0 is unused)."""
-    img = Image.open(PROPS / name)
-    if img.mode != 'P' or img.size != (128, 32):
+    w, h, px, pal, _ = read_indexed_png(PROPS / name)
+    if (w, h) != (128, 32):
         raise SystemExit(f'{name}: expected a 128x32 indexed image')
-    px, pal = list(img.getdata()), img.getpalette()
     if max(px) > 15 or len(pal) < 48:
         raise SystemExit(f'{name}: expected 16 colors')
     return px, [tuple(pal[3 * i:3 * i + 3]) for i in range(16)]
@@ -382,10 +381,9 @@ class Vram:
 
 def art_words(name, w, h):
     """Our indexed painting as 4-bit VRAM words (four texels a word, low nibble first)."""
-    img = Image.open(ART / name)
-    if img.mode != 'P' or img.size != (4 * w, h):
+    iw, ih, px, _, _ = read_indexed_png(ART / name)
+    if (iw, ih) != (4 * w, h):
         raise SystemExit(f'{name}: expected a {4 * w}x{h} indexed image')
-    px = list(img.getdata())
     if max(px) > 15:
         raise SystemExit(f'{name}: more than 16 colors')
     return [sum(px[y * 4 * w + 4 * i + k] << (4 * k) for k in range(4)) for y in range(h) for i in range(w)]

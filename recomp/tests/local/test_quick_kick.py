@@ -48,6 +48,7 @@ class RuntimeContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             exe = Path(d) / 'hop'
             subprocess.run(['g++', '-std=c++17', '-O1', '-Wall', '-I', str(ROOT / 'src/ttk'),
+                            '-I', str(ROOT / 'psxrecomp/runtime/include'),   # psx_replay_local.h
                             str(ROOT / 'tests/local/kick_hop_native.cpp'), '-o', str(exe)], check=True)
             subprocess.run([str(exe)], check=True, timeout=60)
 

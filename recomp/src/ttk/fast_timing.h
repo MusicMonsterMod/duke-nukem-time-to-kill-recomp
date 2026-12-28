@@ -43,6 +43,7 @@
  * stores back the value it already holds. */
 #ifndef TTK_FAST_TIMING_H
 #define TTK_FAST_TIMING_H
+#include "psx_tls.h"
 
 #include "../../generated/SLUS_005.83_decls.h"
 #include <string.h>
@@ -52,15 +53,15 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-extern int ttk_ft_on;                /* fast model active (fast_timing.c)     */
+extern PSX_RL int ttk_ft_on;                /* fast model active (fast_timing.c)     */
 extern int g_ttk_ft_quiet;           /* player session: observers inert       */
-extern uint32_t g_ttk_ft_budget;     /* edges left before a maintenance check */
+extern PSX_RL uint32_t g_ttk_ft_budget;     /* edges left before a maintenance check */
 extern uint32_t g_ttk_ft_load_cycles;
 extern uint32_t g_ttk_ft_instr_q8;      /* guest cycles per instruction, 1/256 */
-extern uint32_t g_ttk_ft_frac;          /* charged remainder, 1/256 cycle       */
-extern uint32_t i_stat, i_mask;
-extern volatile uint32_t g_psx_last_fn_entry;
-extern uint8_t *g_psx_ram;
+extern PSX_RL uint32_t g_ttk_ft_frac;          /* charged remainder, 1/256 cycle       */
+extern PSX_RL uint32_t i_stat, i_mask;
+extern PSX_RL volatile uint32_t g_psx_last_fn_entry;
+extern PSX_RL uint8_t *g_psx_ram;
 void ttk_ft_edge_slow(CPUState *cpu, uint32_t resume_pc);
 #ifdef __cplusplus
 }

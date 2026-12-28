@@ -28,7 +28,8 @@ static bool landing_modern() {
     const char* v=ttk_live_env("DNTTK_LANDING");
     return !v || std::strcmp(v,"original");
 }
-static unsigned landing_recoveries,landing_fire_recoveries,landing_fire_kept;   // D49J: the last two
+static PSX_RL unsigned landing_recoveries,landing_fire_recoveries,landing_fire_kept;   // D49J: the last two
+PSX_RL_COPY(landing_recoveries) PSX_RL_COPY(landing_fire_recoveries) PSX_RL_COPY(landing_fire_kept)
 // Ground dispatcher 0x80048410 from the player update (ra 0x8004b634), before
 // it runs this update's handler for +0x60.
 static bool landing_recover(CPUState* cpu,uint32_t ra,const InputFrame& f) {
@@ -96,7 +97,8 @@ static void landing_fire_keep(CPUState* cpu) {
 // itself, the landing choice and sound stay original.
 // D08Z15: shallow water owned by SWIMMING MODERN (D08AC, land gaits in
 // grounded water) re-jumps the same; SWIMMING ORIGINAL keeps its wade.
-static unsigned landing_rejumps;
+static PSX_RL unsigned landing_rejumps;
+PSX_RL_COPY(landing_rejumps)
 static bool landing_rejump(CPUState* cpu,uint32_t ra,const InputFrame& f) {
     if(cpu->gpr[4]!=player || ra!=0x8004b634 || !landing_modern() || !manual_jump() ||
        psx_mod_read_half(player+0x60)!=78 ||
@@ -133,7 +135,8 @@ static bool landing_rejump(CPUState* cpu,uint32_t ra,const InputFrame& f) {
 // step on dry ground, as Duke 3D crouches in place (the deep-water 176 dip and
 // the crouch walk 181-184 stay original).
 // DNTTK_JUMP_STEADY=off restores the original steps for A/B.
-static unsigned steady_steps;
+static PSX_RL unsigned steady_steps;
+PSX_RL_COPY(steady_steps)
 static bool steady_off() {
     const char* v=std::getenv("DNTTK_JUMP_STEADY");
     return v && !std::strcmp(v,"off");
@@ -168,7 +171,8 @@ static void landing_steady(CPUState* cpu,uint32_t ra,const InputFrame& f) {
 // (D08Q9 applies the gain itself) and DNTTK_STEROID_AIR=original: original.
 // Read at the airborne handler's integration call (ra 0x80055934), before the
 // other hooks at that entry, so the presolve and steering see the same step.
-static unsigned steroid_air_steps;
+static PSX_RL unsigned steroid_air_steps;
+PSX_RL_COPY(steroid_air_steps)
 static bool steroid_air_original() {
     const char* v=std::getenv("DNTTK_STEROID_AIR");
     return v && !std::strcmp(v,"original");

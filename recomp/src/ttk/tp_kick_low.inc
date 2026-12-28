@@ -11,9 +11,12 @@
 //   does not move. Firing, the aim owns the chest: its lean is eased instead
 //   (tp_low_lean, crouch_walk.inc).
 static constexpr double tp_low_raise=46,tp_low_up=90,tp_low_down=130;   // degrees, ms
-static HopV tp_cancel_shift;
-static double tp_low_chest;                 // 0..1, linear in time
-static uint64_t tp_low_kicks;
+static PSX_RL_OBJ HopV tp_cancel_shift;
+PSX_RL_COPY(tp_cancel_shift)
+static PSX_RL double tp_low_chest;                 // 0..1, linear in time
+PSX_RL_COPY(tp_low_chest)
+static PSX_RL uint64_t tp_low_kicks;
+PSX_RL_COPY(tp_low_kicks)
 static bool tp_kick_low() {
     return crouch_walk_owning.load() && psx_mod_read_half(player+0x60)==178 && crouch_ground_state();
 }

@@ -23,7 +23,8 @@ static constexpr uint32_t object_pushable=0x08000000u, object_climbable=0xc0u;
 // 0x8001b634 allocates the type table as 0x7428 bytes: 1062 types of 28 bytes.
 // D08T2: later eras use types above 512 (medieval Duke-symbol block: 924).
 static constexpr unsigned object_type_count=0x7428u/28u;
-static unsigned push_masks, push_idle_masks;
+static PSX_RL unsigned push_masks, push_idle_masks;
+PSX_RL_COPY(push_masks) PSX_RL_COPY(push_idle_masks)
 static uint32_t object_type_flags(uint32_t object) {
     if((object&3) || ((object<0x80010000u || object>=0x80200000u) && !enemy_pool_has(object,0x2cc)))return 0;
     const uint32_t table=psx_mod_read_word(0x800d2660);
@@ -163,11 +164,16 @@ static void push_idle_action(CPUState* cpu,uint32_t ra) {
 // receives zero root motion and no bone-driven object displacement.
 static bool object_box(uint32_t object,int16_t* box);
 static bool ladder_box(uint32_t object,int16_t* box);
-static uint32_t push_manual_object;
-static uint64_t push_manual_epoch;
-static double push_sound_distance;
-static int push_blocked_pad;
-static unsigned push_manual_moves,push_manual_blocks;
+static PSX_RL uint32_t push_manual_object;
+PSX_RL_COPY(push_manual_object)
+static PSX_RL uint64_t push_manual_epoch;
+PSX_RL_COPY(push_manual_epoch)
+static PSX_RL double push_sound_distance;
+PSX_RL_COPY(push_sound_distance)
+static PSX_RL int push_blocked_pad;
+PSX_RL_COPY(push_blocked_pad)
+static PSX_RL unsigned push_manual_moves,push_manual_blocks;
+PSX_RL_COPY(push_manual_moves) PSX_RL_COPY(push_manual_blocks)
 static bool push_manual_enabled() {
     const char* value=std::getenv("DNTTK_PUSH");
     return !value || std::strcmp(value,"original");
@@ -240,7 +246,10 @@ static void push_authored_offset(uint32_t object,int32_t& ox,int32_t& oz) {
 // D66D: why the last step was refused (DNTTK_PUSH_TRACE): 1 no box, 2 block floor
 // query, 3 block step/clearance, 4 Duke floor query, 5 Duke floor, 6 block face sweep,
 // 7 Duke sweep, 8 object list (push_why_object), 9 room table.
-static int push_why;static uint32_t push_why_object;static int32_t push_why_step,push_why_clear,push_why_height;
+static PSX_RL int push_why; PSX_RL_COPY(push_why)
+static PSX_RL uint32_t push_why_object; PSX_RL_COPY(push_why_object)
+static PSX_RL int32_t push_why_step,push_why_clear,push_why_height;
+PSX_RL_COPY(push_why_step) PSX_RL_COPY(push_why_clear) PSX_RL_COPY(push_why_height)
 static bool push_step_clear(CPUState* cpu,uint32_t object,int dx,int dz) {
     push_why=1;PushBounds b;if(!push_bounds(object,b))return false;
     const HullState saved=hull_save();const uint32_t feet=psx_mod_read_word(player+0x1c8);
@@ -368,7 +377,8 @@ static void push_lane_acquire(CPUState* cpu) {
 // D35D1: set while the release below replays grab 121 toward its let-go, so
 // the first-person grip can stay on the object instead of dipping to the
 // clip's start (entry and release share its keyframes). Draw-time only.
-static bool push_letgo;
+static PSX_RL bool push_letgo;
+PSX_RL_COPY(push_letgo)
 static void push_manual_release(bool orphan=false) {
     if((push_manual_object || orphan) && push_animation(psx_mod_read_half(player+0x60))) {
         push_letgo=true;

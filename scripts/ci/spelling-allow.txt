@@ -32,3 +32,7 @@ recomp/src/ttk/level_lights.inc :: (also colour)
 recomp/src/ttk/weapon_aim.cpp :: std::strcmp(v,"centre")
 recomp/tools/local/build_ttk_inv_digits.py :: 'colour': 'rgb(
 recomp/tools/local/performance_audit.py :: 'Travelling to '
+
+# Texts of other people's licenses, kept as written (D24L).
+recomp/packaging/linux/licenses/appimage/musl.txt
+recomp/packaging/linux/licenses/python-libraries.txt

@@ -1,0 +1,139 @@
+# D24N: everything in the Windows download that someone else made (and what we
+# made), with its license. The fields are those of packaging/linux/components.toml;
+# build_zip.py uses this list in its place.
+
+# credits  names that CREDITS.txt (made from README.md) must have, so that a
+#          credit lost in README.md stops the build too
+credits = ["Matthew Stanley (mstan)", "RetroPortingToolkit", "Alexbeav", "recomp-ui", "PCSX-Redux", "OpenBIOS", "libchdr",
+    "3x5 Microfont", "nimaid", "Original UI art by MusicMonsterMod", "Custom Bio Mask first-person mesh by MusicMonsterMod",
+    "\"Grabbag\" by Lee Jackson, performed by MusicMonsterMod by ear", "Grabbag (Duke Nukem Theme) - composed by Lee Jackson",
+    "Copyright \u00a91995 Lee Jackson. All rights reserved.", "Gearbox Software, LLC", "Creepy Bell Fx", "IdoBerg", "Gas Decompression",
+    "CreatorsHome", "Old camera flash", "MichelleGrobler", "freesound_community", "Pixabay Content License", "Big and Medium Italic fonts",
+    "Game icon", "KaBoom", "U.S. Marine Corps", "not affiliated with or endorsed by Gearbox"]
+
+[[component]]
+name = "Duke Nukem: Time to Kill - Recompiled"
+license = "MIT"
+where = "release"
+files = ["duke-ttk.exe", "README.txt", "THIRD-PARTY.txt", "CREDITS.txt", "licenses/*", "game/*", "app/Duke_Nukem__Time_to_Kill_Recompiled.exe", "app/program/program.o", "app/tools/*", "app/src/*",
+    "app/assets/*", "app/resources/*", "app/seeds/*", "app/counts/*", "app/game.toml", "app/program/link.json", "app/program/*.res", "app/game-code-key", "app/VERSION", "app/BUILD", "app/*.json"]
+texts = ["this-project.txt"]
+source = "https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp"
+
+[[component]]
+name = "PSXRecomp"
+license = "PolyForm Noncommercial 1.0.0"
+where = "release"
+files = ["app/psxrecomp-game.exe", "app/psxrecomp/*", "app/Duke_Nukem__Time_to_Kill_Recompiled.exe", "app/program/program.o"]
+texts = ["psxrecomp.txt"]
+source = "https://github.com/RetroPortingToolKit/psxrecomp"
+note = "With our changes, which are in recomp/patches/ of this project."
+
+[[component]]
+name = "OpenBIOS (PCSX-Redux)"
+license = "MIT"
+where = "release"
+files = ["app/resources/bios/openbios.bin"]
+texts = ["OpenBIOS.txt"]
+source = "https://github.com/grumpycoders/pcsx-redux"
+
+[[component]]
+name = "SDL 3"
+license = "Zlib; its HIDAPI and YUV code BSD-3-Clause"
+where = "release"
+files = ["app/Duke_Nukem__Time_to_Kill_Recompiled.exe", "app/program/program.o"]
+texts = ["SDL3.txt", "SDL3-hidapi.txt", "SDL3-yuv2rgb.txt"]
+source = "https://github.com/libsdl-org/SDL"
+
+[[component]]
+name = "libchdr, with LZMA SDK, miniz and Zstandard"
+license = "BSD-3-Clause; public domain; MIT; BSD-3-Clause"
+where = "release"
+files = ["app/Duke_Nukem__Time_to_Kill_Recompiled.exe", "app/program/program.o", "app/psxrecomp-game.exe"]
+texts = ["libchdr.txt", "lzma.txt", "miniz.txt", "zstd.txt"]
+source = "https://github.com/rtissera/libchdr"
+
+[[component]]
+name = "pl_mpeg and stb_image"
+license = "MIT"
+where = "release"
+files = ["app/Duke_Nukem__Time_to_Kill_Recompiled.exe", "app/program/program.o"]
+texts = ["pl_mpeg.txt", "stb_image.txt"]
+source = "https://github.com/phoboslab/pl_mpeg and https://github.com/nothings/stb"
+
+[[component]]
+name = "fmt, toml11, ELFIO and rabbitizer"
+license = "MIT"
+where = "release"
+files = ["app/psxrecomp-game.exe"]
+texts = ["fmt.txt", "toml11.txt", "ELFIO.txt", "rabbitizer.txt"]
+source = "https://github.com/fmtlib/fmt, https://github.com/ToruNiina/toml11, https://github.com/serge1/ELFIO, https://github.com/Decompollaborate/rabbitizer"
+
+[[component]]
+name = "Python 3.14 for Windows (embeddable package), with libffi, zlib and liblzma, and Microsoft's C runtime files that come with it"
+license = "PSF-2.0; MIT; Zlib; public domain; Microsoft's terms for vcruntime140 (all in python.txt)"
+where = "release"
+files = ["app/python/*"]
+texts = ["python.txt"]
+source = "https://www.python.org/downloads/ and https://github.com/python/cpython"
+note = "The files of python.org, without the parts nothing here uses; python314._pth is ours."
+
+[[component]]
+name = "The packed compiler: llvm-mingw (Clang, LLD, LLVM, libc++, libunwind, compiler-rt, MinGW-w64 headers and winpthreads)"
+license = "Apache-2.0 with LLVM exceptions; MinGW-w64 runtime: ZPL-2.1, public domain and others; winpthreads: MIT and BSD-3-Clause"
+where = "release"
+files = ["app/toolchain/*"]
+texts = ["../app/toolchain/licenses/LLVM.txt", "../app/toolchain/licenses/COPYING.MinGW-w64-runtime.txt", "../app/toolchain/licenses/COPYING.MinGW-w64.txt",
+    "../app/toolchain/licenses/COPYING.winpthreads.txt", "../app/toolchain/licenses/COPYING.txt", "../app/toolchain/licenses/SOURCES.txt"]
+source = "https://github.com/mstorsjo/llvm-mingw; app/toolchain/licenses/SOURCES.txt names the release"
+note = "Separate programs, started as they are, unchanged."
+
+[[component]]
+name = "libc++, libunwind, compiler-rt and the MinGW-w64 runtime, built into our programs and linked with the game on the player's computer"
+license = "Apache-2.0 with LLVM exceptions; MinGW-w64 runtime: ZPL-2.1, public domain and others; winpthreads: MIT and BSD-3-Clause"
+where = "release"
+files = ["duke-ttk.exe", "app/Duke_Nukem__Time_to_Kill_Recompiled.exe", "app/psxrecomp-game.exe", "app/program/program.o", "app/program/crt*.o", "app/program/lib*.a"]
+texts = ["../app/toolchain/licenses/LLVM.txt", "../app/toolchain/licenses/COPYING.MinGW-w64-runtime.txt", "../app/toolchain/licenses/COPYING.winpthreads.txt"]
+source = "https://github.com/mstorsjo/llvm-mingw; app/toolchain/licenses/SOURCES.txt names the release"
+
+[[component]]
+name = "Anton and Barlow Condensed, the letters of the setup window"
+license = "OFL-1.1"
+where = "release"
+files = ["app/assets/ui/setup/letters.png"]
+texts = ["Anton.txt", "Barlow-Condensed.txt"]
+source = "https://github.com/googlefonts/AntonFont and https://github.com/jpt/barlow"
+
+[[component]]
+name = "3x5 Microfont by nimaid"
+license = "CC0-1.0"
+where = "release"
+files = ["app/assets/ui/fonts/microfont/*", "app/resources/ttk-inv-digits.pack"]
+texts = ["Microfont.txt"]
+source = "https://github.com/nimaid/microfont"
+
+[[component]]
+name = "Crouched walk: \"Modern Army Soldier with +24 pro Animations\" by abdlilah ben"
+license = "CC-BY-4.0"
+where = "release"
+files = ["app/assets/anim/crouch-walk-mocap.json"]
+texts = ["common/CC-BY-4.0"]
+source = "https://sketchfab.com/3d-models/modern-army-soldier-with-24-pro-animations-37566d930fa7404f87847b7fca8dca97"
+note = "Changed: sampled, reduced and fitted to the game's own figure."
+
+[[component]]
+name = "Sounds built into the program: bell by IdoBerg, Bio Mask by CreatorsHome, night vision by MichelleGrobler, from Pixabay"
+license = "Pixabay Content License (https://pixabay.com/service/license-summary/)"
+where = "release"
+files = ["app/Duke_Nukem__Time_to_Kill_Recompiled.exe", "app/program/program.o"]
+texts = []
+source = "https://pixabay.com/sound-effects/"
+note = "Changed, and used only as part of the program."
+
+[[component]]
+name = "Photo behind Duke in the icon: \"KaBoom\" by the U.S. Marine Corps"
+license = "Public domain"
+where = "release"
+files = []
+texts = []
+source = "https://commons.wikimedia.org/wiki/File:KaBoom_(8248032542).jpg"

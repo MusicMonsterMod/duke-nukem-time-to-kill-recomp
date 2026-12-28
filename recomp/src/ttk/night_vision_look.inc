@@ -29,9 +29,12 @@ constexpr uint32_t nv_effect_colour=0x800c0bb8u, nv_effect_flag=0x800c270cu, nv_
 // The object loop's draw routines by object kind (table 0x800c0bf8), each
 // called (camera, object); 0x8001ca4c is the loop's step after each.
 constexpr uint32_t nv_draws[]={0x800632b0u,0x80031d10u,0x80032e78u,0x800348d8u,0x80031c14u};
-uint32_t nv_object=0,nv_object_sp=0;
-bool nv_object_glows=false;
-uint64_t nv_cleared=0,nv_glow_objects=0;
+PSX_RL uint32_t nv_object=0,nv_object_sp=0;
+PSX_RL_COPY(nv_object) PSX_RL_COPY(nv_object_sp)
+PSX_RL bool nv_object_glows=false;
+PSX_RL_COPY(nv_object_glows)
+PSX_RL uint64_t nv_cleared=0,nv_glow_objects=0;
+PSX_RL_COPY(nv_cleared) PSX_RL_COPY(nv_glow_objects)
 uint8_t nv_lut[32*32*32*3];
 bool nv_lut_built=false;
 }

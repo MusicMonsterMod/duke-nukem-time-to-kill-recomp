@@ -9,6 +9,7 @@
 // while guest RAM still holds the saved state; slots saved before this show the
 // slot number and time only.
 #include "ttk_font.h"
+#include "base_path.h"
 #include "ttk_register.h"
 #include "level_select.h"
 #include "savestate_slots.h"
@@ -40,7 +41,7 @@ bool load_ui() {
     const char* override_path=std::getenv("DNTTK_UI_PACK");
     std::string path;
     if(override_path)path=override_path;
-    else {auto base=SDL_GetBasePath();if(!base)return false;path=std::string(base)+"ttk-ui.pack";}
+    else {auto base=ttk_base_path();if(!base)return false;path=std::string(base)+"ttk-ui.pack";}
     std::ifstream file(path,std::ios::binary|std::ios::ate);
     if(!file || file.tellg()<12 || file.tellg()>1024*1024)return false;
     std::vector<unsigned char> data(static_cast<size_t>(file.tellg()));file.seekg(0);

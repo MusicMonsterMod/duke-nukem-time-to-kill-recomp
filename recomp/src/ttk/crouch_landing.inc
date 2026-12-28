@@ -2,22 +2,27 @@
 // The original selector still owns collision, sound, damage and the landing
 // choice. Intercept only its soft-landing animation at the existing lower
 // channel initializer, before that animation can be initialized or displayed.
-static bool crouch_landing_armed,crouch_landing_started;
+static PSX_RL bool crouch_landing_armed,crouch_landing_started;
+PSX_RL_COPY(crouch_landing_armed) PSX_RL_COPY(crouch_landing_started)
 // D08K15: the native camera pivot is already on the floor when Duke lands,
 // while the crouch landing still eases his root down over its ramp. Measured
 // from that pivot the eye followed the higher neck out of its dead band and
 // settled 128 units above an ordinary crouch (at the edge of the crouched-legs
 // envelope, so turning popped the left leg in and out). During the ease the
 // eye takes its height from the root instead (first_person_anchor).
-static bool crouch_landing_easing;
+static PSX_RL bool crouch_landing_easing;
+PSX_RL_COPY(crouch_landing_easing)
 static bool crouch_landing_eye_root() {
     if(crouch_landing_easing && (!crouch_owned || psx_mod_read_half(player+0x60)!=178 || !crouch_walk_ramp_left))
         crouch_landing_easing=false;
     return crouch_landing_easing;
 }
-static uint64_t crouch_landing_epoch;
-static uint32_t crouch_landing_sp;
-static unsigned crouch_landings;
+static PSX_RL uint64_t crouch_landing_epoch;
+PSX_RL_COPY(crouch_landing_epoch)
+static PSX_RL uint32_t crouch_landing_sp;
+PSX_RL_COPY(crouch_landing_sp)
+static PSX_RL unsigned crouch_landings;
+PSX_RL_COPY(crouch_landings)
 static bool crouch_landing_input() {
     const auto& f=input_snapshot(Context::Gameplay);
     uint32_t first,count;

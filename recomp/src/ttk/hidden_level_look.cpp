@@ -19,9 +19,12 @@
 // Modernized only; no pack, Vanilla or another level: nothing changes. VRAM
 // and RAM are both in a savestate. Models load with each level, so this runs
 // again after every load. Developer: DNTTK_HIDDEN_LOOK=0 off.
+#include "psx_replay_local.h"
 #include "ttk_register.h"
+#include "base_path.h"
 #include "cpu_state.h"
 #include "mod_plugins.h"
+#include "mod_memory.h"
 #include "pc_input.h"
 #include "gpu.h"
 #if defined(PSX_SDL3)
@@ -53,7 +56,7 @@ uint64_t fixed_faces=0,uploads_sent=0;
 void load_pack() {
     std::string path;
     if(const char* p=std::getenv("DNTTK_LOOK_PACK")) path=p;
-    else if(auto base=SDL_GetBasePath()) {
+    else if(auto base=ttk_base_path()) {
         path=std::string(base)+"ttk-look.pack";
 #if !defined(PSX_SDL3)
         SDL_free(base);
@@ -209,6 +212,12 @@ void totem_collision() {
 // mesh's polygon list is copied to mod memory with the cap appended; a
 // savestate restores both as saved. Developer: DNTTK_WHEEL_CAP=0 off.
 uint32_t wheel_list=0;uint64_t wheel_caps=0;
+constexpr uint32_t wheel_list_bytes=4+15*16+4+2*16+4+2*16+4;
+bool wheel_copy_layout(uint32_t list) {
+    const uint32_t t=list+4+15*16;
+    return psx_mod_read_word(list)==(0x2cu|15u<<16) && psx_mod_read_word(t)==(0x24u|2u<<16) &&
+           psx_mod_read_word(t+4+32)==(0x2cu|2u<<16) && (psx_mod_read_word(t+4+32+4+32)&0xffffu)==0xffu;
+}
 void wheel_cap() {
     // 0 off, 1 or 2: which way round the cap is drawn (2 the reverse winding).
     static const int mode=[]{const char* t=std::getenv("DNTTK_WHEEL_CAP");return t?std::atoi(t):4;}();
@@ -225,16 +234,10 @@ void wheel_cap() {
     // near_clip did not own it and the wheel went to the native draw (the
     // D66A flicker after a load). Our copy is recognized by its layout (the
     // disc's 15 quads and 2 triangles, then the cap's 2 quads, then the end).
-    {
-        const uint32_t n=4+15*16+4+2*16+4+2*16+4;
-        const uint32_t t=list+4+15*16;
-        if(list>=0x9f000000u && list+n<=0x9f800000u && !(list&3) &&
-           psx_mod_read_word(list)==(0x2cu|15u<<16) && psx_mod_read_word(t)==(0x24u|2u<<16) &&
-           psx_mod_read_word(t+4+32)==(0x2cu|2u<<16) && (psx_mod_read_word(t+4+32+4+32)&0xffffu)==0xffu) {
-            wheel_list=list;++wheel_caps;
-            std::fprintf(stderr,"[TTK look] level 9: the valve wheel's closed hub taken back from the savestate (D66A)\n");
-            return;
-        }
+    if(list>=0x9f000000u && list+wheel_list_bytes<=0x9f800000u && !(list&3) && wheel_copy_layout(list)) {
+        wheel_list=list;++wheel_caps;
+        std::fprintf(stderr,"[TTK look] level 9: the valve wheel's closed hub taken back from the savestate (D66A)\n");
+        return;
     }
     if(!ram(list,4) || !ram(vlist,8*24)) return;
     // The disc's list: 15 textured quads then 2 textured triangles.
@@ -248,7 +251,7 @@ void wheel_cap() {
     auto vx=[&](unsigned i,int k){return (double)(int16_t)psx_mod_read_half(vlist+8*i+2*k);};
     if(vx(12,0)!=51 || vx(12,2)!=77 || vx(0,2)!=0) return;
     if(psx_mod_replay_active()) return;
-    if(!wheel_list) {wheel_list=psx_mod_alloc_guest_memory(4+15*16+4+2*16+4+2*16+4,16);if(!wheel_list) return;}
+    if(!wheel_list) {wheel_list=psx_mod_alloc_guest_memory(wheel_list_bytes,16);if(!wheel_list) return;}
     // The texture: the rim's side band (face 9: the solid yellow stripes), its
     // four corners laid on each half of the hub's end hexagon.
     const uint32_t clut=psx_mod_read_word(rec(9)+4)>>16,page=psx_mod_read_word(rec(9)+8)>>16;
@@ -287,7 +290,8 @@ void wheel_cap() {
 // copied to mod memory with the caps appended and the mesh points at the
 // copy; a savestate's copy is taken back by its layout. Every post of every
 // level shares the one model. Developer: DNTTK_LAMP_CAP=0 off.
-uint32_t lamp_list=0;uint64_t lamp_caps=0;
+PSX_RL uint32_t lamp_list=0; PSX_RL_COPY(lamp_list)
+uint64_t lamp_caps=0;
 constexpr uint32_t lamp_quads=17,lamp_tris=6,lamp_cap_count=3;
 constexpr uint32_t lamp_disc_bytes=4+lamp_quads*16+4+lamp_tris*16;   // without the end marker
 constexpr uint32_t lamp_list_bytes=lamp_disc_bytes+4+lamp_cap_count*16+4;
@@ -453,8 +457,10 @@ void look_update(CPUState* cpu,uint32_t) {
 // list and timing are untouched. Developer: DNTTK_HIDDEN_WATER=0 off.
 constexpr uint32_t materials_word=0x800c597cu;
 constexpr unsigned water_materials[3]={0,1,4};
-uint16_t water_last[3][6];bool water_have[3];uint32_t water_level=~0u;uint64_t water_loads=~0ull;
-uint64_t water_narrowed=0,water_held=0;
+// D24M: the hook runs in redraws too, so each redraw thread has its own.
+PSX_RL uint16_t water_last[3][6];PSX_RL bool water_have[3];PSX_RL uint32_t water_level=~0u;PSX_RL uint64_t water_loads=~0ull;
+PSX_RL_COPY(water_last) PSX_RL_COPY(water_have) PSX_RL_COPY(water_level) PSX_RL_COPY(water_loads)
+PSX_RL uint64_t water_narrowed=0,water_held=0;
 void water_fix(CPUState*,uint32_t) {
     if(!ttk::input_modernized()) return;
     static const bool enabled=[]{const char* t=std::getenv("DNTTK_HIDDEN_WATER");return !t || std::strcmp(t,"0");}();
@@ -499,7 +505,10 @@ void water_fix(CPUState*,uint32_t) {
 // DNTTK_FLOODED_ROOM=0 off.
 constexpr uint32_t flooded_room=31,flood_source=28;
 constexpr int32_t flood_doorway_x=58368+64;
-uint32_t flood_root=0;uint64_t flood_queries=0;
+// D24M (TH08): a redraw asks too (an object in room 31). It has its own copy of
+// the live game's address and never makes the block; without one it draws that
+// picture with the original's answer.
+PSX_RL uint32_t flood_root=0;PSX_RL uint64_t flood_queries=0;PSX_RL_COPY(flood_root) PSX_RL_COPY(flood_queries)
 void flooded_room_query(CPUState* cpu,uint32_t) {
     static const bool enabled=[]{const char* t=std::getenv("DNTTK_FLOODED_ROOM");return !t || std::strcmp(t,"0");}();
     if(!enabled || cpu->gpr[6]!=flooded_room || psx_mod_read_word(level_word)!=9 || !ttk::input_modernized()) return;
@@ -511,12 +520,41 @@ void flooded_room_query(CPUState* cpu,uint32_t) {
     psx_mod_write_word(flood_root+4,psx_mod_read_word(root+4));
     psx_mod_write_word(flood_root+8,psx_mod_read_word(root+8));
     cpu->gpr[5]=flood_root;cpu->gpr[6]=flood_source;
-    if(!flood_queries++) std::fprintf(stderr,"[TTK look] level 9: the Atomic Health room (31) takes the shaft's water (room 28, D22H2)\n");
+    if(!flood_queries++ && !psx_mod_replay_active()) std::fprintf(stderr,"[TTK look] level 9: the Atomic Health room (31) takes the shaft's water (room 28, D22H2)\n");
 }
 }
 
 
 namespace ttk {
+// D22K1: at a savestate load, before the guest runs on. The model table keeps
+// pointers into three of the blocks above. Where this session's blocks lie in
+// another order the saved bytes are not at those addresses, so they are copied
+// into this session's own block and the model points there. A list that did
+// come back in place stays (taken back by its layout, above). The poles' boxes
+// have no such check, and another block of their size could own the address by
+// now: they always move. A state saved after such a bad load holds another
+// block's bytes: its list becomes an empty one (the model is not drawn).
+void hidden_look_after_load() {
+    const uint32_t level=psx_mod_read_word(level_word),table=psx_mod_read_word(models_word);
+    if(!ram(table,4*4096)) return;
+    auto move=[&](uint32_t model,uint32_t field,uint32_t bytes,uint32_t& ours,bool (*list_ok)(uint32_t)) {
+        const uint32_t mesh=model<4096?psx_mod_read_word(table+4*model):0u;
+        if(!ram(mesh,0x18)) return;
+        const uint32_t from=psx_mod_read_word(mesh+field);
+        std::vector<uint8_t> b(bytes);
+        const int saved=psx_mod_memory_saved_guest_bytes(from,b.data(),bytes);
+        if(!saved || (saved==1 && (list_ok ? list_ok(from) : from==ours))) return;
+        if(!ours && !(ours=psx_mod_alloc_guest_memory(bytes,16))) return;
+        for(uint32_t i=0;i<bytes;++i) psx_mod_write_byte(ours+i,b[i]);
+        if(list_ok && !list_ok(ours)) psx_mod_write_word(ours,0xffu);
+        psx_mod_write_word(mesh+field,ours);
+        std::fprintf(stderr,"[TTK look] level %u: model %u's block moved from the savestate's %08x to %08x (D22K1)\n",level,model,from,ours);
+    };
+    if(level==4) move(87,8,64,pole_array,nullptr);
+    if(level==9) move(482,0x14,wheel_list_bytes,wheel_list,wheel_copy_layout);
+    const uint32_t types=psx_mod_read_word(0x800d2660u);
+    if((level==0 || level==5 || level==9) && ram(types,28*161)) move(psx_mod_read_half(types+28*160+16),0x14,lamp_list_bytes,lamp_list,lamp_copy_layout);
+}
 // D66A: near_clip host-draws a model only from game RAM or a known copy: the
 // valve wheel's list in mod memory is one (else it went to the native draw).
 bool wheel_list_owns(uint32_t list) {return wheel_list && list==wheel_list;}

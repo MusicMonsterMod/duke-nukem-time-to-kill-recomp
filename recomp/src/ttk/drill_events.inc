@@ -23,7 +23,7 @@ static constexpr uint32_t drill_spark_burst=0x8006d594u,drill_sound_pitched=0x80
 static constexpr uint32_t drill_sound_stop=0x8006af44u;   // stops a sound by its handle (as the Gatling's loop, D08Z8)
 static constexpr uint32_t drill_boom_id=0xd007u,drill_grind_id=0x1013u;
 static constexpr double drill_hz=30;   // player updates a second
-static struct DrillRun {
+static PSX_RL_OBJ struct DrillRun {
     uint32_t loads=~0u,level=~0u,tick=0;
     uint32_t blast_at=0,surge_at=0,next_surge=0,next_spark=0;bool blasted=false,surging=false,blasting=false;
     float alarm_until=0;uint32_t alarm_end=0;
@@ -32,6 +32,7 @@ static struct DrillRun {
     unsigned blasts=0,surges=0,sparks=0,calls_failed=0;
     int request=0;   // console: 1 blast, 2 surge
 } drill_run;
+PSX_RL_COPY(drill_run)
 static float drill_rand() {drill_run.rng=drill_run.rng*1664525u+1013904223u;return (float)(drill_run.rng>>8)/16777216.0f;}
 static bool drill_events_on() {return input_modernized() && drill_part("events") && drill_fx.on.load(std::memory_order_relaxed) && drill_fx.found.load(std::memory_order_relaxed) && drill.pit>=0;}
 // A guest call with a world point (and a color) in our scratch block.

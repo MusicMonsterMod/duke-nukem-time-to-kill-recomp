@@ -111,43 +111,79 @@ def png(path, pixels):
                      chunk(b'IDAT', zlib.compress(data, 9)) + chunk(b'IEND', b''))
 
 
-def read_rgba_png(path):
-    """8-bit RGBA, non-interlaced PNG (the project's own UI art), standard library only."""
+def _png_chunks(path):
+    """(header fields, [(tag, body)]) of a PNG, standard library only."""
     data = Path(path).read_bytes()
     if data[:8] != b'\x89PNG\r\n\x1a\n':
         raise SystemExit(f'{path}: not a PNG')
-    offset, idat, header = 8, b'', None
-    while offset < len(data):
+    offset, chunks, header = 8, [], None
+    while offset + 8 <= len(data):
         length, tag = struct.unpack_from('>I4s', data, offset)
         body = data[offset + 8:offset + 8 + length]
         if tag == b'IHDR':
             header = struct.unpack('>IIBBBBB', body)
-        elif tag == b'IDAT':
-            idat += body
+        chunks.append((tag, body))
         offset += 12 + length
         if tag == b'IEND':
             break
-    if not header or header[2:] != (8, 6, 0, 0, 0):
-        raise SystemExit(f'{path}: need an 8-bit RGBA, non-interlaced PNG')
-    w, h = header[:2]
-    raw, stride, rows, prev = zlib.decompress(idat), w * 4, [], bytes(w * 4)
+    return header, chunks
+
+
+def _png_rows(path, chunks, h, stride, back):
+    """The picture's rows of bytes, unfiltered; back: bytes to the pixel on the left."""
+    raw = zlib.decompress(b''.join(body for tag, body in chunks if tag == b'IDAT'))
+    rows, prev = [], bytes(stride)
     for y in range(h):
         kind, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
-        for x in range(stride):
-            a = line[x - 4] if x >= 4 else 0
+        if kind > 4:
+            raise SystemExit(f'{path}: bad PNG filter')
+        for x in range(stride if kind else 0):
+            a = line[x - back] if x >= back else 0
             b = prev[x]
-            c = prev[x - 4] if x >= 4 else 0
+            c = prev[x - back] if x >= back else 0
             if kind == 1: line[x] = (line[x] + a) & 255
             elif kind == 2: line[x] = (line[x] + b) & 255
             elif kind == 3: line[x] = (line[x] + (a + b) // 2) & 255
-            elif kind == 4:
+            else:
                 p = a + b - c
                 pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
                 line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
-            elif kind != 0:
-                raise SystemExit(f'{path}: bad PNG filter')
         rows.append(bytes(line)); prev = line
-    return w, h, b''.join(rows)
+    return rows
+
+
+def read_rgba_png(path):
+    """8-bit RGBA, non-interlaced PNG (the project's own UI art), standard library only."""
+    header, chunks = _png_chunks(path)
+    if not header or header[2:] != (8, 6, 0, 0, 0):
+        raise SystemExit(f'{path}: need an 8-bit RGBA, non-interlaced PNG')
+    w, h = header[:2]
+    return w, h, b''.join(_png_rows(path, chunks, h, w * 4, 4))
+
+
+def read_indexed_png(path):
+    """An indexed, non-interlaced PNG, standard library only: (width, height,
+    [palette index per pixel], [r, g, b, ...] palette, info). info has the text
+    chunks by key and 'transparency' as Pillow gives it: the index when one
+    entry is clear and all others opaque, else the alpha bytes."""
+    header, chunks = _png_chunks(path)
+    if not header or header[2] not in (1, 2, 4, 8) or header[3:] != (3, 0, 0, 0):
+        raise SystemExit(f'{path}: need an indexed, non-interlaced PNG')
+    w, h, depth = header[:3]
+    palette, info = [], {}
+    for tag, body in chunks:
+        if tag == b'PLTE':
+            palette = list(body)
+        elif tag == b'tEXt':
+            key, _, text = body.partition(b'\0')
+            info[key.decode('latin-1')] = text.decode('latin-1')
+        elif tag == b'tRNS':
+            single = body.count(0) == 1 and body.count(255) == len(body) - 1
+            info['transparency'] = body.index(0) if single else body
+    mask, each = (1 << depth) - 1, 8 // depth
+    pixels = [row[x // each] >> (8 - depth * (x % each + 1)) & mask
+              for row in _png_rows(path, chunks, h, (w * depth + 7) // 8, 1) for x in range(w)]
+    return w, h, pixels, palette, info
 
 
 def frame_entry(path):

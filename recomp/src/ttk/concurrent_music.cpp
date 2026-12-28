@@ -10,7 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 
-extern "C" uint8_t* g_psx_ram;
+extern "C" PSX_RL uint8_t *g_psx_ram;
 namespace {
 struct Guard {uint32_t address,size;const char* digest;};
 const Guard guards[]={{0x8003b780,0xd4c,"296a0bb7eacd8327cfc9ff79989ce414c984d1d063ba0905c5ee5c4f42f7aab6"}};

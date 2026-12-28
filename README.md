@@ -12,27 +12,47 @@
 
 # <img src=".github/readme/icon.png" alt="Game icon: Duke in his red tank top and sunglasses" width="64" align="center">&nbsp; Duke Nukem: Time to Kill - Recompiled
 
-Duke's 1998 PlayStation adventure, rebuilt as a modern PC shooter. Play it in
-first or third person with mouse aim or a gamepad, in widescreen, at up to 240
-frames a second, with dynamic lighting, fluid mantling, and a Duke 3D-style
-jetpack and automap.
+**Duke's 1998 PlayStation adventure is a PC game now.** First or third person,
+mouse aim or gamepad, widescreen, up to 240 frames a second, with dynamic
+lighting, a jetpack and a level map.
 
-This is not an emulator. Your own disc is recompiled into a native PC program,
-with a new renderer, controls, cameras and menus built on top.
+It is not an emulator. The game is rebuilt from your own disc into a native
+program, with a renderer, controls, cameras and menus of our own on top.
 
-**No game data is included.** You need your own USA disc, SLUS-00583.
-Europe/PAL (SLES-01515) is a different release and will not work.
+**No game data is included.** You need your own USA disc, SLUS-00583. The
+European disc (SLES-01515) is a different release and will not work.
 
 <p align="center"><a href="https://youtu.be/CgNDSR__zJg"><img src="https://i.ytimg.com/vi/CgNDSR__zJg/maxresdefault.jpg" alt="Watch the gameplay video on YouTube: Duke Nukem: Time to Kill in first person on PC" width="100%"></a></p>
 <p align="center"><strong>Real gameplay, unedited and unfiltered.</strong> Damn, 29,000 views in 48 hours, lookin' good! <a href="https://youtu.be/CgNDSR__zJg">&#9654; Watch it on YouTube</a></p>
 
-[Game manual](GAME_MANUAL.md) | [Status](documentation/00-status.md) | [Job board](MODERNIZATION_JOBS.md) | [Documentation](documentation/README.md)
+[Controls](#controls) | [Build it](#build-it-yourself) | [Game manual](GAME_MANUAL.md) | [Status](documentation/00-status.md) | [Job board](MODERNIZATION_JOBS.md) | [Documentation](documentation/README.md)
 
-## The story so far
+## Controls
+
+| Key | What it does |
+| --- | --- |
+| **W A S D** and mouse | Move and look |
+| **Left click** | Fire |
+| **Space** / **Ctrl** | Jump / crouch |
+| **Shift** / **Caps Lock** | Hold to run / always run |
+| **E** | Use |
+| **Q** | Kick |
+| **1** to **0** | Weapons |
+| **P** | First person or third person |
+| **H** | Change the third-person camera |
+| **J** | Jetpack |
+| **Tab** | Map |
+| **F6** / **F9** | Quick save / quick load |
+| **Esc** | Pause |
+
+To see or change every key, open **OPTIONS > CONTROLS > KEY BINDINGS** in the
+game. Controllers work too, and have their own list there.
+
+## What we did to Duke
 
 The project started on September 27, 2026 with one goal: Time to Kill on a PC,
 built from the disc, without emulating it. The first level ran within days.
-Since then:
+Then it got out of hand:
 
 - **Modern controls.** WASD moves Duke relative to the camera, the mouse turns
   the camera, and aiming is independent of both. Full controller support. Run
@@ -71,9 +91,9 @@ Since then:
 More than 700 jobs are finished. The [job board](MODERNIZATION_JOBS.md) has
 every one, with what was done and how it was checked.
 
-## In pictures
+## See it running
 
-All images are captured from this build, at 1024x576.
+Every picture is from this build, at 1024x576.
 
 <p align="center"><img src=".github/readme/light-lava.jpg" alt="First person in the GOLD AND GUNS mine: the lava pit lights the walls and ceiling"></p>
 <p align="center"><em>RELIT lighting in first person: the lava pit lights the mine in GOLD AND GUNS.</em></p>
@@ -97,10 +117,10 @@ mission-item and gadget icons.
 
 <p align="center"><img src=".github/readme/original-art.gif" alt="Ammo counters for the Crossbow, Desert Eagle, Shotgun, Energy Weapon, Laser Gatling, Freezer, RPG and Dynamite, above an energy crystal, three Family Jewels, the skeleton key, a keycard, the medkit and the invincibility icon"></p>
 
-## Vanilla or Modernized
+## The way you remember it, or the way we play it
 
-Modernized is the default. Vanilla is the original game, for one launch, with
-`run.py --vanilla`.
+Modernized is the default. Vanilla is the original game, for one launch: start it
+with `run.py --vanilla`.
 
 | | Vanilla | Modernized |
 | --- | --- | --- |
@@ -110,7 +130,7 @@ Modernized is the default. Vanilla is the original game, for one launch, with
 | Graphics | The original look | GRAPHICS picks SIMPLE to ULTRA for your graphics card; ENHANCED or RELIT lighting; longer draw distance |
 | Extras | None | Duke 3D-style keys, mantling, quick kick, level map, console |
 
-## Build and play (Linux)
+## Build it yourself
 
 Linux is the tested platform. Windows comes later.
 
@@ -158,14 +178,14 @@ which prints which build it launches. `optimized_build.py install --restore`
 puts the normal build back. Details in the
 [build notes](documentation/554-d23ah-lto-pgo-build.md).
 
-## What is in this repository
+## What is in here, and what is not
 
 The port's own source is under [recomp/](recomp/): the title code, controls,
 renderer work, patches, build tools and tests. The PSXRecomp framework and the
 shared UI are pinned submodules; our framework changes live in one tracked
 patch that the build applies. The build generates the game code from your disc
-on your machine. No disc image, generated code, compiled game, save or
-extracted art is distributed.
+on your machine. No disc image, generated game code, save or extracted art is
+distributed.
 
 ## Credits
 

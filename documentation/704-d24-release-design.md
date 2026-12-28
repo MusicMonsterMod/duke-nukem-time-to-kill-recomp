@@ -158,7 +158,7 @@ R7 = `8b0cfa6ca6bd95ce` / `07ece61f09e2533a`; R8 = candidate 8.
 | Vanilla | Passed: starts, a game loads and plays | - |
 | First start | Passed once each: AppImage, `.tar.gz` and Flatpak on Linux, zip under Wine. AppImage on Ubuntu 22.04 and the Flatpak in a small test desktop passed. Windows 11 virtual machine 29 of 31 (sound switched off for the run; a script error on the SmartScreen page), Proton 11.0 22 of 23 and Wine 9.0 16 of 17 (software-drawn test display), both 18 of 18 with real keys. Fedora and Debian not repeated | R6 passed on Ubuntu 22.04, Fedora 43 and Debian 12, and as a Flatpak in a small test desktop. Windows 11 virtual machine 28 of 31, then 13 of 13 on the same installation |
 | Contents | Passed: 0 findings in all four downloads | - |
-| Suites | 589 Python tests ran and passed, 4 skipped. In this tree: 591 ran and passed, 3 skipped; native, framework and clean-clone tests passed | - |
+| Suites | 589 Python tests ran and passed, 4 skipped. In this tree: 591 ran, 588 passed, 3 skipped; native, framework and clean-clone tests passed | - |
 
 Ratios are processor time of the emulation thread, release against the last commit; 1.03 is the limit.
 

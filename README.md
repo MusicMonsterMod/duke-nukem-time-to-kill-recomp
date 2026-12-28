@@ -23,6 +23,9 @@ with a new renderer, controls, cameras and menus built on top.
 **No game data is included.** You need your own USA disc, SLUS-00583.
 Europe/PAL (SLES-01515) is a different release and will not work.
 
+<p align="center"><a href="https://youtu.be/CgNDSR__zJg"><img src="https://i.ytimg.com/vi/CgNDSR__zJg/maxresdefault.jpg" alt="Watch the gameplay video on YouTube: Duke Nukem: Time to Kill in first person on PC" width="100%"></a></p>
+<p align="center"><strong>Real gameplay, unedited and unfiltered.</strong> Damn, 29,000 views in 48 hours, lookin' good! <a href="https://youtu.be/CgNDSR__zJg">&#9654; Watch it on YouTube</a></p>
+
 [Game manual](GAME_MANUAL.md) | [Status](documentation/00-status.md) | [Job board](MODERNIZATION_JOBS.md) | [Documentation](documentation/README.md)
 
 ## The story so far
@@ -57,8 +60,9 @@ Since then:
 - **Menus of our own.** Title, pause, options, death and statistics pages,
   redrawn by the port and answering at once.
 - **Things the disc was hiding.** A level atlas mapped every room of every
-  level. It turned up 132 unused voice lines, a Commando Duke, and two
-  unfinished levels that never made the game, which we may return to after
+  level. It turned up 132 unused audio files and two unfinished levels that
+  never made the game. One of them is Commando Duke's own map; until now his
+  costume was only known from multiplayer. We may return to both levels after
   release.
 - **Extras.** Duke 3D-style security monitors, the classic
   cheats, a console with level select and item spawning, and a playable saloon

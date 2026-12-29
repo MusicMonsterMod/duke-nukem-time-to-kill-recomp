@@ -16,6 +16,9 @@ finish-args:
   - --device=all
   # The window's application id, for the taskbar icon.
   - --env=SDL_APP_ID=io.github.musicmonstermod.DukeTTKRecomp
+  # OPTIONS > ADVANCED > POWER SAVER asks the desktop's power service (today's name and its older one).
+  - --system-talk-name=org.freedesktop.UPower.PowerProfiles
+  - --system-talk-name=net.hadess.PowerProfiles
 modules:
   - name: duke-ttk-recomp
     buildsystem: simple

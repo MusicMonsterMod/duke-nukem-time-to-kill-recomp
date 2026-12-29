@@ -57,10 +57,12 @@ static bool sidearm_drawn() {
     return psx_mod_read_byte(player+0x3b8)==2 && base_weapon(psx_mod_read_byte(player+0x3b9))==climb_sidearm;
 }
 // D08Z8 revision 5: another weapon drawn and firing, which a jump climb swaps
-// for the sidearm (as D08J8 does on climbs).
+// for the sidearm (as D08J8 does on climbs). D08AK9: an automatic grab too: from
+// one truck to the next he is on the ground again before a big gun is away, and
+// the climb draws the sidearm anyway.
 static bool sidearm_swap_ready() {
     const auto& f=input_snapshot(Context::Gameplay);
-    return input_modernized() && f.active && f.held[fire] && psx_mod_read_byte(player+0x3b8)==2 &&
+    return input_modernized() && f.active && (f.held[fire] || air_grab_wanted()) && psx_mod_read_byte(player+0x3b8)==2 &&
         base_weapon(psx_mod_read_byte(player+0x3b9))!=climb_sidearm && usable_weapon(climb_sidearm);
 }
 // The swap itself, the D08J8 way: the weapon kept for SIDEARM RETURN, its
@@ -75,6 +77,41 @@ static void sidearm_swap_in() {
     psx_mod_write_half(player+0x74,6);psx_mod_write_half(player+0x7c,0);psx_mod_write_half(player+0x7e,0);
     weapon_feel_draw_press();++selections;
     sidearm_climb_live=true;
+}
+// D08AK9: an automatic grab without fire: the climb starts at once and the weapon
+// goes down inside it, its own holster (the draw track backwards, 0x7e = 1), before
+// the sidearm comes up. A stow already begun in the air goes on from where it is.
+static constexpr unsigned sidearm_lower_updates=14;
+static PSX_RL unsigned sidearm_lowering;   // updates left, 0 = none
+PSX_RL_COPY(sidearm_lowering)
+static PSX_RL unsigned sidearm_lowers;
+PSX_RL_COPY(sidearm_lowers)
+static PSX_RL uint64_t sidearm_lower_loads;
+PSX_RL_COPY(sidearm_lower_loads)
+static bool sidearm_lower_live() {return sidearm_lowering!=0;}
+static bool sidearm_lower_begin(const uint32_t* block) {
+    const unsigned w=base_weapon(psx_mod_read_byte(player+0x3b9)),upper=block[0]&0xffff;
+    if(w<5 || w>11 || input_snapshot(Context::Gameplay).held[fire])return false;
+    const bool stow=upper==21 || upper==22 || upper==30 || upper==31 || upper==36;
+    if(stow && (block[2]>>16)==1) {
+        for(unsigned i=0;i<0x14/4;++i)psx_mod_write_word(player+0x74+4*i,block[i]);
+    } else {
+        const unsigned track=stow?upper:upper==20?21:upper==29?30:upper==35?36:weapon_draw_track[w];
+        if(!track)return false;
+        psx_mod_write_half(player+0x74,uint16_t(track));psx_mod_write_half(player+0x7c,0);psx_mod_write_half(player+0x7e,1);
+    }
+    sidearm_lowering=sidearm_lower_updates;sidearm_lower_loads=psx_mod_savestate_loads();
+    sidearm_climb_live=true;++sidearm_lowers;
+    return true;
+}
+// Once per player update: down, or fire pressed: the sidearm.
+static void sidearm_lower_update() {
+    if(!sidearm_lowering)return;
+    const unsigned a=psx_mod_read_half(player+0x60),equipment=psx_mod_read_byte(player+0x3b8);
+    if(sidearm_lower_loads!=psx_mod_savestate_loads() || !player_identity_ready() || a<134 || a>140 ||
+       !usable_weapon(climb_sidearm) || sidearm_drawn()) {sidearm_lowering=0;return;}
+    if(--sidearm_lowering && equipment==2 && !input_snapshot(Context::Gameplay).held[fire])return;
+    sidearm_lowering=0;sidearm_swap_in();trav_drawn=true;
 }
 // 0x80073ae8 for box index 0, for every object kind: the object's box list
 // (+0x44), a multi-box model (type flag 0x2000: model +0x68 -> +8) or the
@@ -294,7 +331,9 @@ static void ledge_reach_mantle(CPUState* cpu) {
     if(swap) {
         // Revision 5: the other weapon gives way to the sidearm; its pose is
         // not the one to bring back after the climb.
-        mantle_upper_pending=false;sidearm_swap_in();++armed_air_mantles;
+        const bool kept=mantle_upper_pending;
+        mantle_upper_pending=false;++armed_air_mantles;
+        if(!kept || !sidearm_lower_begin(mantle_upper_block))sidearm_swap_in();
     } else if(armed) {
         trav_drawn=true;sidearm_climb_live=true;++armed_air_mantles;
         // A mid-air E stow (upper 6) the mantle interrupted: the gun comes back
@@ -434,6 +473,8 @@ PSX_RL_COPY(reach_core_cursor) PSX_RL_COPY(reach_extra_cursor)
 static PSX_RL bool reach_session;
 PSX_RL_COPY(reach_session)
 static bool grab_reach_long();   // D08AH5 (air_grab.inc)
+static void grab_end_stow();     // D08AK9 (air_grab.inc)
+static bool grab_stow_tail();
 static void ledge_reach_retry(CPUState* cpu) {
     const unsigned animation=psx_mod_read_half(player+0x60);
     const auto& f=input_snapshot(Context::Gameplay);
@@ -443,9 +484,10 @@ static void ledge_reach_retry(CPUState* cpu) {
          ((animation==98 || animation==103 || animation==104 || animation==108) && jump_wall_recent(1,4))) &&
         f.active && !f.held[original_aim] && input_airborne_reach_held() && player_identity_ready() &&
         psx_mod_read_byte(player+0x3b8)==0 && !(psx_mod_read_word(player)&0x20002) &&
-        !(psx_mod_read_word(player+0x224)&0x241u) && upper<280 && !(psx_mod_read_word(0x800c2824+4*upper)&8);
+        !(psx_mod_read_word(player+0x224)&0x241u) && ((upper<280 && !(psx_mod_read_word(0x800c2824+4*upper)&8)) || grab_stow_tail());
     if(!eligible) {reach_session=false;return;}
-    if(!reach_session) {reach_session=true;reach_core_cursor=reach_extra_cursor=0;}
+    const bool first=!reach_session;
+    if(first) {reach_session=true;reach_core_cursor=reach_extra_cursor=0;}
     // The lowered tries only on the way down: the band they cover (feet below
     // a ledge top the rising arc already passed) is only met descending.
     const bool falling=(animation!=109 && animation!=97) || (int32_t)psx_mod_read_word(player+0x1f8)>0;
@@ -455,10 +497,13 @@ static void ledge_reach_retry(CPUState* cpu) {
     const bool rising_push=animation==97 && !falling && (f.move_x || f.move_y);
     const ReachTry* core=rising_push?core_pushed:falling?core_falling:core_rising;
     const unsigned core_n=rising_push?std::size(core_pushed):falling?std::size(core_falling):std::size(core_rising);
-    ReachTry plan[reach_core_budget+reach_extra_budget];unsigned n=0;
-    for(unsigned k=0;k<reach_core_budget;++k)plan[n++]=core[(reach_core_cursor+k)%core_n];
+    // D08AK9: rising past the top with his hands just free, every height at once
+    // that one time: the next update would be a frame late.
+    ReachTry plan[std::size(core_pushed)+reach_extra_budget];unsigned n=0;
+    const unsigned budget=first && rising_push?unsigned(std::size(core_pushed)):reach_core_budget;
+    for(unsigned k=0;k<budget;++k)plan[n++]=core[(reach_core_cursor+k)%core_n];
     for(unsigned k=0;k<reach_extra_budget;++k)plan[n++]=reach_extra[(reach_extra_cursor+k)%std::size(reach_extra)];
-    reach_core_cursor+=reach_core_budget;reach_extra_cursor+=reach_extra_budget;
+    reach_core_cursor+=budget;reach_extra_cursor+=reach_extra_budget;
     static uint32_t saved[0x8a4/4];
     for(unsigned i=0;i<0x8a4/4;++i)saved[i]=psx_mod_read_word(player+4*i);
     auto restore=[&]{for(unsigned i=0;i<0x8a4/4;++i)if(psx_mod_read_word(player+4*i)!=saved[i])psx_mod_write_word(player+4*i,saved[i]);};
@@ -476,6 +521,7 @@ static void ledge_reach_retry(CPUState* cpu) {
         psx_mod_write_half(player+0x24,uint16_t((keep24+r.turn)&4095));
         // D08AH5: 97's own probe is straight overhead and refuses while rising.
         if(animation==97)psx_mod_write_half(player+0x60,109);
+        if(grab_stow_tail())psx_mod_write_half(player+0x74,109);   // D08AK9
         int32_t caught=0;
         if(!original_call(cpu,0x80055208,0,&caught)) {restore();return;}
         const unsigned mode=psx_mod_read_byte(player+0x22c);
@@ -518,6 +564,7 @@ static void ledge_reach_retry(CPUState* cpu) {
         const uint16_t heading=psx_mod_read_half(player+0x24);
         const uint32_t x=psx_mod_read_word(player+4),z=psx_mod_read_word(player+12);
         restore();
+        grab_end_stow();
         mantle_glide_start(x,z);
         psx_mod_write_half(player+0x1c,heading);psx_mod_write_half(player+0x24,heading);
         jump_mantle_start(mantle_animation(rel),feet,rel);

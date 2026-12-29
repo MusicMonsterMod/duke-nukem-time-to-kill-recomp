@@ -756,6 +756,8 @@ def both(a, b):
     """Two windows of one build in one hold as one."""
     r = {}
     for k, x in a.items():
+        if k not in b:      # 'state' and 'loud', set after the first window
+            continue
         y = b[k]
         if k in ('braked', 'throttles', 'seconds') or k == 'hist': r[k] = [p + q for p, q in zip(x, y)] if isinstance(x, list) else x + y
         elif k in ('intervals_ms', 'steps'): r[k] = x + y

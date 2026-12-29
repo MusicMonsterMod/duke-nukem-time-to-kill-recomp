@@ -71,6 +71,7 @@ static unsigned climb_settle_updates() {return unsigned(ladder_env_long("DNTTK_L
 // Ease the height by dy over the settle, on top of whatever the climb itself
 // does (in steps, as ladder_settle_write).
 static void climb_ease_start(double dy) {climb_ease={true,dy,0,0,climb_settle_updates()};}
+static bool climb_wall_easing() {return climb_follow.active;}   // air_grab.inc
 static void climb_follow_update() {
     auto& m=climb_follow;
     if(!m.active)return;

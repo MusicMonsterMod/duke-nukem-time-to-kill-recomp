@@ -18,6 +18,9 @@ SHIM = r'''
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+enum { PSX_STALL_DRAW };   /* stall_log.h: measured elsewhere */
+static int psx_stall_enter(int part) { (void)part; return -1; }
+static void psx_stall_leave(int before) { (void)before; }
 typedef unsigned GLenum;
 enum { GL_TRIANGLES=1, GL_LINES, GL_BLEND, GL_DEPTH_TEST, GL_LEQUAL,
        GL_TRUE, PSXGL_ARRAY_BUFFER, PSXGL_STREAM_DRAW };

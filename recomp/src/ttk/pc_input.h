@@ -118,6 +118,7 @@ const InputFrame& input_snapshot(Context context);
 // consumed). False unless Modernized gameplay holds the captured mouse.
 // at_ms >= 0: the look as it was at that time (performance clock, ms).
 bool input_live_look(uint64_t& epoch, double& x, double& y, double at_ms=-1);
+unsigned input_mouse_rate();   // D24W8: the most mouse reports a second so far (over a quarter of a second)
 // The presenter clock input_live_look's at_ms uses (performance counter, ms).
 double input_clock_ms();
 bool input_modernized();
@@ -182,11 +183,16 @@ bool input_take_jump();
 bool input_take_swim_redraw();
 bool input_jump_pending();
 bool input_rejump_held();   // D08Z11
+void input_keep_jump();     // D08AK3
+void input_jump_late();     // D08AK3
+double input_sample_age_ms();
 // D08Q11: a jetpack start ends the C crouch stance; ground starts also ignore
 // a crouch key held from before the start until it is released.
 void input_jetpack_started(bool ground);
 // Bounded E-owned stow, including its post-holster airborne blend.
 bool input_auto_stow_pending();
+// D08AK8: the stow under way is the automatic grab's own, not E's.
+bool input_grab_stow();
 // D66E: an E stow still owns the weapon's return; served hands it to the mantle queue.
 bool input_restore_owned();
 void input_restore_served();

@@ -57,6 +57,7 @@
 // DNTTK_FP_SWITCH_HOLD=0 (A/B: the throwables' native clip 40 in a switch),
 // DNTTK_FP_SWITCH_ITEMS=0 (A/B: a held item keeps the dropped gun's pose).
 
+static bool sidearm_lower_live();   // ledge_reach.inc
 static bool weapon_switch_modern() {
     static PSX_RL const char* parsed=nullptr; static PSX_RL bool v=true; static PSX_RL bool have=false;   // D24M: the text is each thread's own
     const char* t=ttk_live_env("DNTTK_WEAPON_SWITCH");
@@ -174,7 +175,7 @@ static void switch_publish(bool full) {
     switch_pose_live[6]=full?1:0;
     switch_pose_live[7]=switch_rpg()?1:0;
     switch_pose_live[8]=sw.dep;
-    switch_pose_live[9]=switch_empty_hide_now()?1:0;
+    switch_pose_live[9]=switch_empty_hide_now()?(sidearm_lower_live()?2:1):0;   // 2: in a climb too (D08AK9)
 }
 // The drawn RPG's rockets, the word 0x8004013c reads: the held record's, or
 // the Incendiary RPG's (29) when the held record carries the upgrade bit (8),
@@ -339,13 +340,16 @@ static void switch_tick(bool fire) {
 // empty hands (a request pending) hides them too. Throws keep theirs.
 static bool switch_empty_hide_now() {
     static const int on=ttk_env_switch("DNTTK_FP_SWITCH_GRIP");
-    if(!on || sw.thrown!=255 || !sw.asked) return false;
+    if(!on || sw.thrown!=255 || !(sw.asked || sidearm_lower_live())) return false;   // D08AK9: down inside a climb
     // The drop: the game empties the hands during an update after this
     // layer has stepped, so the frame that shows them first still carries
     // this update's phase.
     if(sw.phase==SwitchPhase::Away) return !sw.from_det;
     if(sw.phase!=SwitchPhase::Hidden) return false;
     return sw.switching || !sw.empty_settled || psx_mod_read_byte(player+0x3ba)!=0;
+}
+static bool switch_hides_climb_hands() {
+    return switch_fp_live() && (render_override ? override_switch_pose : switch_pose_live)[9]>1.5 && psx_mod_read_byte(player+0x3b8)==0;
 }
 static bool switch_hides_empty_hands() {
     return switch_fp_live() && (render_override ? override_switch_pose : switch_pose_live)[9]>0.5;

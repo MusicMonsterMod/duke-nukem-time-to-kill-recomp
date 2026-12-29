@@ -405,7 +405,8 @@ Scripted offscreen play (D17 third pass): `STEER=1` makes `d17.py up` pass
 it (`face(yaw)`, `inp('w shift dx=2')`). Mouse words: `mouse1` left, `mouse3` middle, `mouse2`
 right (the default Grab, D66D). `mousems=N` (D70E), held, pushes real motion
 events of N counts every millisecond from a side thread, as a mouse delivers
-them between the event pumps, so the late-look paths see them. Lab games also receive a real gamepad
+them between the event pumps, so the late-look paths see them; `mousehz=N`
+(D24W8) beside it makes the same movement in N reports a second. Lab games also receive a real gamepad
 (the runtime allows background joystick events): run them with
 `SDL_GAMECONTROLLER_IGNORE_DEVICES=0xVID/0xPID` (and
 `SDL_JOYSTICK_BLACKLIST_DEVICES`) for any connected pad. `monitor.py SECONDS [keys]` prints

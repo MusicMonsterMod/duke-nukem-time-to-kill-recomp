@@ -28,6 +28,9 @@ static PSX_RL uint64_t eye_room_checks=0,eye_room_moves=0,eye_room_unfound=0;
 PSX_RL_COPY(eye_room_checks) PSX_RL_COPY(eye_room_moves) PSX_RL_COPY(eye_room_unfound)
 static PSX_RL uint32_t eye_room_last_from=0xffffffffu,eye_room_last_to=0xffffffffu;
 PSX_RL_COPY(eye_room_last_from) PSX_RL_COPY(eye_room_last_to)
+// D24W3: how often and how far the first-person eye was held in open space (first_person.inc).
+static PSX_RL uint64_t eye_holds=0,eye_solved_holds=0,eye_drawn_holds=0;static PSX_RL double eye_hold_most=0;
+PSX_RL_COPY(eye_holds) PSX_RL_COPY(eye_solved_holds) PSX_RL_COPY(eye_drawn_holds) PSX_RL_COPY(eye_hold_most)
 static bool eye_room_inside(uint32_t a,const int32_t eye[3]) {
     for(int k=0;k<3;++k) {
         const int32_t lo=(int32_t)psx_mod_read_word(a+4*k),hi=(int32_t)psx_mod_read_word(a+0x20+4*k);
@@ -196,9 +199,10 @@ static void eye_room_portal_walk(CPUState* cpu) {
         (int32_t)psx_mod_read_word(cam+0x14),(int32_t)psx_mod_read_word(cam+0x18),(int32_t)psx_mod_read_word(cam+0x1c));
 }
 static const char* eye_room_debug_json() {
-    static char buffer[192];
-    std::snprintf(buffer,sizeof buffer,"{\"checks\":%llu,\"moves\":%llu,\"unfound\":%llu,\"last_from\":%d,\"last_to\":%d}",
+    static char buffer[320];
+    std::snprintf(buffer,sizeof buffer,"{\"checks\":%llu,\"moves\":%llu,\"unfound\":%llu,\"last_from\":%d,\"last_to\":%d,\"held\":%llu,\"held_most\":%.0f,\"solved_held\":%llu,\"drawn_held\":%llu}",
         (unsigned long long)eye_room_checks,(unsigned long long)eye_room_moves,(unsigned long long)eye_room_unfound,
-        (int)eye_room_last_from,(int)eye_room_last_to);
+        (int)eye_room_last_from,(int)eye_room_last_to,
+        (unsigned long long)eye_holds,eye_hold_most,(unsigned long long)eye_solved_holds,(unsigned long long)eye_drawn_holds);   // D24W3
     return buffer;
 }

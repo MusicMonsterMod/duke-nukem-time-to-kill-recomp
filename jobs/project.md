@@ -429,6 +429,9 @@ The full run of `ttk-controls-test` stops at an older check. `s_place_state` pas
 Controllers, Windows 10, Windows on a real graphics card, AMD and Intel graphics, AMD processors, a normal Linux desktop, sleep and wake. D19F3 covers the
   Xbox pad's prompts only; D25 is the acceptance of the whole release. macOS has no download and is not part of this row.
 
+First results (2026-12-28, D24W): Windows 10 and 11 on real NVIDIA cards, an AMD processor and Sony controllers work. Still open: AMD and Intel
+graphics, Xbox pads, a normal Linux desktop, sleep and wake.
+
 ### D24V - Updates from inside the game
 
 **Status: Todo (after the first alpha; added 2026-12-28). Dependencies: D24K, D24L, D24N.** Design of the downloads: [note 704](../documentation/704-d24-release-design.md).
@@ -457,6 +460,209 @@ Scope:
 Acceptance: on Linux (AppImage, `.tar.gz`) and Windows an older release finds, installs and starts a newer one from a test release
 list, with saves and settings kept; pulled network, full disk, wrong checksum and a stop halfway all leave a working game; with the setting
 off there is no connection at all.
+
+### D24W - First Windows test reports
+
+**Status: Needs playtest (2026-12-28). Dependencies: D24N.** Parent of D24W1-D24W6.
+
+Three reports on the Windows zip of v0.1.0-alpha.1: Windows 11 (RTX 4090, Ryzen 7 9800X3D), Windows 10 (RTX 3090, i7-10700K) and Proton
+(RTX 5070, Core Ultra 7 255HX). The report sheet stays local (`research/duke-on-windows-tests.txt`), as do the Proton session's logs, settings and saves
+(`research/alpha1-reports/`). Testers are not named here before they are credited.
+
+Worked in all three: unpacking and starting, setup (38 seconds to about 4 minutes), saving and coming back, controllers (a DualShock 4 and
+a "DualShock 5" were named). The Windows 11 system held 240 pictures a second at 4K.
+
+Not worked on here:
+
+- FRAME RATE of 300 and more stutters, and so does a mouse polling above 4 kHz (Windows 11 report). Accepted as limits; list them in
+  [note 706](../documentation/706-d24-known-limits.md) at the closeout.
+- Windows Defender warns about the unsigned program or scans it first. Already in note 706.
+- Wish: a free camera on the map. It exists (F, follow mode, D70A), so it only needs to be easier to find. The other wish, automatic
+  mantling, is D24W5.
+
+**Working through it in one go (user decision, 2026-12-28).** Selecting D24W selects all five children, worked on side by side by several
+agents. The fixes make v0.1.0-alpha.2.
+
+- One lead owns the board, the notes, the merge and the final tests. Each child gets one agent with its own work tree, build folder, debug port, settings and
+  test cards. Agents do not commit and do not edit the board.
+- Start D24W1, D24W2, D24W3 and D24W5 together. D24W4 starts when D24W1's stall log exists, because it uses it.
+- Speed measurements (D24W1, D24W4) need a quiet computer: nobody else builds or plays while one runs, so keep them short and announce them. Check the power
+  supply and the processor speed before each one.
+- D24W1 names its cause from a measurement before anything is changed. D24W2 goes ahead with D64's lab when the tester's save is not here.
+- Merge one child at a time, in the order D24W2, D24W3, D24W5, D24W1, D24W4, then one build and one run of the usual tests on the result. Vanilla gets a
+  launch check only. Do not repeat a test that passed on unchanged code.
+- What needs a person or a tester's computer (the feel of D24W5, the picture on real Windows for D24W1 and D24W4) becomes Needs playtest with a short list, not a
+  guess.
+- When everything is merged, set `recomp/VERSION` to 0.1.0-alpha.2 and offer the user the release build (note 705). The build of the downloads, commits, pushes and publishing each
+  wait for the user's word.
+
+Acceptance: each child is fixed, or closed with its reason, or waits only for a named check by a person; note 706 carries what stays; the fixes are in v0.1.0-alpha.2.
+
+Work log 2026-12-28: all seven children are merged and in v0.1.0-alpha.2, with the SOURCE play style (D08AK). A separate review of the merge found two faults, both fixed: the quick end of the Windows program (D24W7) did not wait for a save still being written, and SOURCE kept its landing state through a climb. 604 Python tests pass on the merged source. What is left needs players and testers; each child names it.
+
+### D24W1 - Half-second stalls on Windows and Proton
+
+**Status: Needs playtest (2026-12-28). Dependencies: D24W.** Related: D23BH, D23BG, D23AQ.
+
+The Proton session's log has 19 seconds with a sound underrun in about 22 minutes of play. In those seconds the game ran at 24 to 51 updates
+instead of 60 and the picture at 79 to 195 instead of 240, so game, picture and sound stopped together, for up to about half a second. A Linux
+log of the same release has none in about 6 minutes; that is short, and the power supply of the two sessions is not known to be the same.
+
+Reported or logged places in level 1 (`NAME 0 x y z facing`):
+
+- `5674 -6648 37950 84` (room 18), at the train button: 31 updates a second in the log.
+- `24331 -6648 82437 75` (room 51): the stall is logged close by, at 23941 -6638 82527.
+- `18173 -6654 127283 34` (room 42): two stalls while standing still.
+- The Windows 10 report has one strong lag spike in the corridor opposite the night vision goggles, toward the sentry gun, near
+  `37449 -6391 108405 276` (room 38). It did not come back on a second run, and there is no log of it yet.
+- The Proton report also has the level-end picture holding a little longer than on Linux.
+
+Causes are open. Look first at what happens once and then never again in a session (new code captured, first use of a sound, picture or shader, a file written),
+because stalls that do not repeat fit that. Then the whole-image copies for the in-between pictures: `restored from written pages 0.0%` in the log means
+that Windows copies everything (D23BH). Rule out the processor braking on a USB-C supply (D23AQ); the Windows log cannot show it.
+
+Method: make the game log the part that took the time in any stall over 100 ms, then play the listed places on Proton on a
+full power supply, first run and second run, with FRAME RATE 60 and 240, against the same route on Linux.
+
+Acceptance: the cause is named from a measurement; the level 1 route on Proton has no sound underrun after the level has started; Linux speed and Vanilla unchanged.
+
+Work log 2026-12-28 ([note 713](../documentation/713-d24w1-stalls.md)): **the half-second stalls are not explained and not fixed.** A separate freeze of 7 seconds after a start was located in the tester's dump: the renderer asked OpenGL for its state while NVIDIA's driver thread was busy. It no longer asks while drawing. The session log now names the part that took the time in every stall (`[TTK stall]`). Proton at 60: no stall and no underrun; at 240: 2 stalls and 1 underrun a route for both the old and the new program, one run each. Not run on real Windows. Needs: the logs folder of the next session of each tester.
+
+Work log 2026-12-28, from a played session of v0.1.0-alpha.2 under Proton: **the cause of the Proton stalls is the braked processor** (D23AQ, note 703). With the desktop's
+balanced profile every second with a sound underrun was logged with the processor down to about 390 MHz. The game's notice came at the third one. The user then chose the power-saver
+profile and reported the stalls gone. The older session's log could not show the brake, so for its 19 seconds this is the likely cause, not a proven one. Still open: the one lag spike of
+the Windows 10 report, on a desktop computer, and the confirmation of the start freeze.
+
+One stall of another kind is in that session after the switch: 428 ms at 22:43:40 in level 1, room 31 (`63628 -5625 53882`), once, without a sound gap. 347 ms of it were drawing, with the
+processor at work for only 20 ms, so the game waited for the graphics driver. Not looked into yet.
+
+### D24W2 - Second key card missing in level 1
+
+**Status: Monitoring (2026-12-28). Dependencies: D24W, D64.** Related: D22K, D17BF6.
+
+On Windows 10 the player could not get the second key card in level 1. A second run was normal. The player may still have a save of
+the broken state. It can block the level, so it matters even when rare.
+
+An older lead: D64 was closed on a user report without measuring again. In its lab a card dropped near the east end of rooms 17 and 77 came to rest about
+260 units under the floor, out of sight and reach. The place in this report is not known.
+
+Method: ask for the tester's `logs` and `saves` folders and where the second card was expected. On a private copy of the save, find the card: still with its carrier, carrier
+never woken or gone, dropped out of reach, or already counted as taken. Without the save, run D64's lab scripts again (`recomp/analysis/d17bf6/drop.py`, local) over
+all places where the carrier can die.
+
+Acceptance: the cause is known and fixed so that a card always ends where it can be reached; or, with no save and a clean lab run, Monitoring.
+
+Work log 2026-12-28 ([note 712](../documentation/712-d24w2-mission-drops.md)): not reproduced; the carrier dropped its card in 205 of 205 deaths, near and far, with shotgun, pistol and gatling gun. One original fault can lose it: with 32 uncollected drops in the level the game creates no further one. Fixed in general (Modernized): a dead carrier's item that Duke never had is dropped again, or laid where he stands when he was close for 12 seconds without getting it. States saved after the loss recover. That this was the tester's case is not proven. Open question to the tester: were most dropped items left lying?
+
+### D24W3 - First-person view through the ceiling in the crate room
+
+**Status: Needs playtest (2026-12-28). Dependencies: D24W, D11B.** Related: D11D.
+
+In first person the view went through the ceiling in level 1's crate room, on the way between the dark doorway and the boxes (Windows 11, 4K at 240). The user knows
+of something like it there but could not repeat it on Proton. The exact spot, and whether Duke stood on a box or jumped, are not known.
+
+Method: do not hunt by hand. Find the room, then place Duke by script on the doorway, the floor and every box, standing, crouched, jumping and mantling, looking
+all around, and report each picture where the eye is above the ceiling or a ceiling face is missing. Test in-between pictures too: the report came from 240.
+It is not known to be a Windows fault, so start on Linux.
+
+Acceptance: the spot is found and fixed and the same sweep is clean; third person and Vanilla unchanged. If the sweep finds nothing, ask the tester for a landmark line, then Monitoring.
+
+Work log 2026-12-28 ([note 714](../documentation/714-d24w3-first-person-eye-clear.md)): the eye went up to 330 units into the wall over the dark doorway when Duke climbed the crates inside it, and close under the ceiling on the upper crates. It is now held 64 units clear of walls, ceilings and lintels in every level. Crate room: 0 of 502,159 pictures at fault, 75 of 235,448 before; all rooms of level 1: 0 of 307,900. That this is the reported spot is inferred.
+
+### D24W4 - Hitches after switching back in borderless
+
+**Status: Needs playtest (2026-12-28). Dependencies: D24W, D24W1.**
+
+On Windows 11 in borderless the game hitched for about 20 seconds after each switch back to it. The Windows 10 and Proton reports had no such trouble. The log of
+that session would show whether the game or only the picture falls behind.
+
+Method: after D24W1, whose stall log helps here. Switch away and back on Windows at 240 and see how the game catches up: picture pacing, the sound buffer and the in-between
+picture workers. Virtual machine results do not count for speed (no graphics card).
+
+Acceptance: smooth within a second of coming back, confirmed by the tester; or the cause is outside the game and note 706 says so.
+
+Work log 2026-12-28 ([note 711](../documentation/711-d24w4-switching-back.md)): not reproduced, cause not proven. On return the sound buffer, the learned timer lateness, the display phase and Windows' quality of service now start afresh, and UNLIMITED finds its rate in 0.5 s instead of 12. The log's `[TTK window]` lines say what the next step is. Needs: the Windows 11 tester switches away and back a few times and sends the logs folder.
+
+### D24W5 - Automatic mantling as an option
+
+**Status: Needs playtest (2026-12-28). Dependencies: D24W, D08AH10.** Related: D08T1, D08AH8, D08AH9.
+
+A tester asked for automatic mantling. Half of it exists since D08AH10: OPTIONS > GAMEPLAY > CUSTOMIZE STYLE > GRAB: AUTO catches a ladder
+or ledge in the air when the player pushes toward it. Mantles from the ground always need E. The user wants automatic mantling as an option, not
+as the default.
+
+Scope: a choice that also mantles from the ground when the player keeps pushing into a ledge or crate Duke can climb, with a short hold
+so that brushing past or taking cover does not climb. Reuse the tests that E uses. Decide whether it is a third choice of GRAB or its own row, and give it a name and help text
+that a new player finds. HOLD KEY stays the default in every style, and saved settings do not change.
+
+Acceptance: with the option on, level 1's crates and ledges are climbed with the direction alone; no climb when running along a wall, backing away,
+fighting beside a crate, pushing a block or riding a lift; keyboard and controller, first and third person; with it off, nothing changes; Vanilla unchanged.
+
+Work log 2026-12-28 ([note 707](../documentation/707-d24w5-automatic-mantling.md)): GRAB has a third choice, AUTO CLIMB; HOLD KEY stays the default in MODERN and CLASSIC. The direction alone, held for 0.2 seconds, climbs what E climbs (314 of 321 spots gave the same answer, 6 of the other 7 on a repeat). No climb while running along, backing off, fighting, crouching or on a lift. One case is by design: running along a ledge straight into another one climbs that.
+
+### D24W6 - Play well on a small USB-C supply
+
+**Status: Needs playtest (2026-12-28). Dependencies: D23AQ, D24W.** Related: D24W1.
+
+On a USB-C supply smaller than its own adapter a gaming laptop can brake its processor to about 400 MHz when processor and graphics chip peak
+together ([note 703](../documentation/703-d23aq-struggle-points.md)). Holding power saver cures it on Linux through `run.py` only. The Windows program, also under Proton, has nothing like it.
+
+Method: find and remove processor work of ours that does nothing (waiting in a loop, workers that spin); then a request for lower peaks that each system offers to an ordinary
+program, given back at the end; under Proton, the launch option if nothing else reaches.
+
+Acceptance: fewer brakes and slow seconds measured on the same scene and supply, on Linux and with the Windows program under Proton; no loss of smoothness or input delay on a full supply; Vanilla unchanged.
+
+Work log 2026-12-28 ([note 708](../documentation/708-d24w6-small-power-supply.md)): OPTIONS > ADVANCED > PERFORMANCE > POWER SAVER, off by default. Linux: 13 brakes in 16 seconds without it, 1 with it, game at 60 either way. Windows asks for a lower clock in its own way; that has not run on real Windows. Under Proton the row cannot reach the system and says so; the manual has the Steam launch option.
+
+### D24W7 - Windows program crashes while it ends
+
+**Status: Needs playtest (added and fixed 2026-12-28). Dependencies: D24W.** Related: D24W1.
+
+One tester's setup log has three of four sessions ending in a crash (0xC0000005 twice, 0xC0000409 once), after the saves and settings were written. The player then
+reads that the game stopped by itself, and a crash dump of about 28 MB is left behind.
+
+Work log 2026-12-28: the crash is inside the C library's end of the program; which part is not known. The Windows program now writes everything itself, waits for a save still
+being written, and ends without that step. Under Proton three of three closed windows ended in 0.1 s with a clean report. Older tests ended the game by a debug
+command and so never saw this. Not run on real Windows.
+
+Acceptance: a tester quits several times, by the menu and by the window, and never sees the message.
+
+### D24W8 - Stutter with very fast mice
+
+**Status: Needs playtest (2026-12-29). Dependencies: D24W.** Note: [717](../documentation/717-d24w8-fast-mice.md). Known limit: [note 706](../documentation/706-d24-known-limits.md).
+
+The Windows 11 report has stutter with a mouse polling above 4 kHz. Cause not measured. First suspect: every report is handled as an event of its own.
+
+Method: send 1000, 4000 and 8000 synthetic reports a second and measure what each costs; then join the reports between two pictures into one movement, without losing any of it. Log the highest
+report rate of a session.
+
+Acceptance: 8000 reports a second cost no more than 1000 within the noise; the view turns by exactly the same angle for the same movement; confirmed by the tester.
+
+Work log 2026-12-29: cause measured. The late view copied only the first 128 reports waiting in the queue; at 8000 a second more wait, so the newest movement was missing and the view stood still, then
+jumped. No report was lost and none cost much, so they are not joined: every waiting report is now used, in order. Pictures standing still at 8000 a second and 240 pictures: 26 to 27 percent before,
+3.7 after in the Windows program under Proton; 25.9 to 0.3 under Linux. View angles are the same as before at 125 to 1000 reports. A session's log ends with the highest report rate. Left: under Proton
+8000 reports still cost pictures (149 instead of 223 a second), in Wine and SDL's reading thread. Real Windows 11 and a real fast mouse are not tested.
+
+### D24X - Training in parts for the optimized build
+
+**Status: Todo (after v0.1.0-alpha.2; added 2026-12-28). Dependencies: D24N, D62.** Guide: [note 705](../documentation/705-d24-release-guide.md).
+
+A release reuses the training counts there are and takes about 20 minutes. New counts take about 2 hours for both systems, all or nothing. User wish: divide the
+training, so that a change to the movement only needs the movement trained again.
+
+What is there already (read from the tools): the build names the functions that lost their counts; `pgo_train.py` can play parts of its route (`--views`, `--levels`,
+`--crowd-levels`, `--classic-levels`, `--vanilla-levels`); GCC keeps its counts per source file and LLVM per function, and `llvm-profdata` can pick functions by name.
+
+To do:
+
+- Name the parts by what they play: movement, first person, drawing at 240, fights, menus, Classic, Vanilla, game code. Give each a route of a few minutes, and a movement route that
+  jumps, climbs, swims and uses every play style (today's route only walks).
+- From the list of lost functions, choose the parts to play; replace only the counts of the changed files or functions and keep the rest.
+- Check the weights first: the compiler judges what is hot against the sum of all counts, so a part played for longer or shorter than before must be scaled.
+- The counting build is needed each time (7 minutes for Linux, 5 for Windows, measured): see whether only the changed files can be built with counters.
+
+Acceptance: after a change to the movement code alone, new counts for both systems in 30 minutes or less, unattended; the `speed` test is no slower than with whole
+training; the release tool says which parts are worth training.
 
 ### D25 — Modernized edition release acceptance
 

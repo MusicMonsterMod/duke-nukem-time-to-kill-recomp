@@ -24,6 +24,8 @@
 #include <thread>
 #include <vector>
 #include "driver_notice.h"
+#include "power_saver.h"
+#include "switch_back.h"
 extern "C" PSX_RL uint64_t s_frame_count;
 extern "C" int mdec_recently_active(uint32_t within_frames); // mdec.c (D19Z12)
 
@@ -181,17 +183,22 @@ static void cancel_restore() { restore_owned=false;restore_pulse=restore_settle=
 // Releasing Grab lets go. E is never a grab: push.inc masks E's Cross at the
 // original idle grab, so E mantles a pushable object like any other.
 static bool push_request, push_latched, push_released, push_letting_go;
+// D08T14: a grab that could not start or was lost asks again by itself, Grab
+// still held: a refused one once Duke has moved (push_refused).
+static bool push_refused;
 static uint64_t push_request_at, push_deadline, push_holster_pulse;
-static unsigned push_lost;
+static unsigned push_lost, push_idle_fields, push_air_fields;
+static bool grab_stow;   // see the automatic grab's stow below
 static bool push_touching;
 // D08U: ladder-top hint once per arrival, twice per session.
 static bool ladder_top_seen;
 // D08J1: one host jump per E hold at an overhead ladder.
 static bool ladder_leap_used;
-static void push_reset() {push_request=push_latched=false;push_holster_pulse=0;push_lost=0;}
+static void push_reset() {push_request=push_latched=push_refused=false;push_holster_pulse=0;push_lost=0;}
 // Any end of a grab needs a fresh Grab press before the next one, and E's
 // Cross waits until the original has actually let go.
-static void push_let_go() {push_latched=push_request=false;push_released=push_letting_go=true;}
+static void push_let_go() {push_latched=push_request=push_refused=false;push_released=push_letting_go=true;}
+static void push_give_up() {push_latched=push_request=false;push_letting_go=push_refused=true;push_spot_note();}
 static bool keys[512], mouse[6];
 static float dx, dy;
 static bool controller_held[action_count];
@@ -297,16 +304,70 @@ static void pad_look_at(double ms,double& x,double& y) {
     const double held=std::clamp(ms-p.ms,0.0,pad_look_hold_ms);
     x=p.x+p.rate_x*held;y=p.y+p.rate_y*held;
 }
-static double event_ms(const SDL_Event& e) {
-    // SDL event time on the SDL tick clock, moved to the performance clock.
+// SDL's event times are on its tick clock: what to add for the performance clock.
+static double event_clock() {
     const double perf_ms=(double)SDL_GetPerformanceCounter()*1000.0/(double)SDL_GetPerformanceFrequency();
 #if defined(PSX_SDL3)
-    const double ticks_ms=(double)SDL_GetTicksNS()/1e6, at=(double)e.motion.timestamp/1e6;
+    return perf_ms-(double)SDL_GetTicksNS()/1e6;
 #else
-    const double ticks_ms=(double)SDL_GetTicks(), at=(double)e.motion.timestamp;
+    return perf_ms-(double)SDL_GetTicks();
 #endif
-    return perf_ms-(ticks_ms-at);
 }
+static double event_ticks(const SDL_Event& e) {
+#if defined(PSX_SDL3)
+    return (double)e.motion.timestamp/1e6;
+#else
+    return (double)e.motion.timestamp;
+#endif
+}
+static double event_ms(const SDL_Event& e) {return event_clock()+event_ticks(e);}
+// D24W8: every mouse report still queued for our window, oldest first; they
+// stay queued. The queue is walked in place (under SDL's lock: keep `each`
+// short). A copy of the first 128 reports missed the newest movement as soon as
+// more were waiting (8000 a second and one 60 Hz field, or fewer and a late
+// field), and the view stood still, then jumped.
+#if defined(PSX_SDL3)
+using QueueKeeps=bool;
+#else
+using QueueKeeps=int;
+#endif
+template<class Each> struct QueueWalk {
+    Each& each;decltype(SDL_GetWindowID(nullptr)) id;
+    static QueueKeeps SDLCALL visit(void* self,SDL_Event* e) {
+        auto& walk=*static_cast<QueueWalk*>(self);
+        if(e->type==SDL_MOUSEMOTION && e->motion.windowID==walk.id) walk.each(*e);
+        return 1;
+    }
+};
+template<class Each> static void walk_queue(Each& each) {
+    QueueWalk<Each> walk{each,SDL_GetWindowID(window)};
+    SDL_FilterEvents(QueueWalk<Each>::visit,&walk);
+}
+template<class Each> static void queued_motion(Each each) {
+    bool pump=true;
+#if defined(_WIN32)
+    // SDL reads a captured mouse there on a thread of its own, so its reports
+    // are queued without a pump. While they flow (one under a millisecond old),
+    // do not ask Windows for messages at every picture too: with thousands of
+    // reports a second that slowed the game. Other systems deliver in the pump.
+    if(captured) {
+        double newest=-1;
+        auto time=[&](const SDL_Event& e) {newest=event_ticks(e);};
+        walk_queue(time);
+        pump=!(input_clock_ms()-event_clock()-newest<1.0);
+    }
+#endif
+    if(pump) SDL_PumpEvents();
+    walk_queue(each);
+}
+// D24W8: the most mouse reports in a quarter of a second, for the end of the session log.
+static unsigned mouse_reports,mouse_reports_most;
+static void count_mouse_report(double ms) {
+    static double since;
+    if(ms-since>=250 || ms<since) {since=ms;mouse_reports=0;}
+    mouse_reports_most=std::max(mouse_reports_most,++mouse_reports);
+}
+unsigned input_mouse_rate() {return mouse_reports_most*4;}
 static Device device;
 static int binds[action_count] = {
 #define TTK_ACTION(name, token, code, pad) code,
@@ -600,6 +661,7 @@ void input_init(SDL_Window* w) {
     autorun = false;pad_running=pad_run_latch=pad_walk_on=false;
     initial_capture = !std::getenv("DNTTK_AUTO_CAPTURE") || std::strcmp(std::getenv("DNTTK_AUTO_CAPTURE"),"0");
     capture_offer=false;
+    power_saver_start();   // D24W6
     const char* mode = std::getenv("DNTTK_INPUT_MODE");
     modern = mode && std::strcmp(mode, "modernized") == 0;
     shoulder = input_shoulder_value(std::getenv("DNTTK_CAMERA_SHOULDER"));
@@ -742,9 +804,60 @@ static bool crouch_down() {
     return (!crouch_cancel_held && action_down(crouch)) || crouch_latched;
 }
 static bool jump_down() { return !crouch_jump_consumed && action_down(jump); }
+// How long a press waits for the ground: 0.13 s, with SOURCE ground 0.2 s, so one
+// made in the last of a flight or a climb still jumps (D08AK3).
+static uint64_t jump_window() {return source_takeoffs()?12:8;}
+static void crouch_jump_press();
+static void test_controllers();
+// D08AK3: the jump key or button as late as it can be read. Events come in with the
+// runtime's pump once a field; at a player update this looks at what the OS has
+// delivered since (as the late camera does for the mouse). The event stays queued
+// for the next pump, which then does everything but count it a second time.
+static double jump_seen_ms=-1;
+static bool pad_jump_seen;   // a pad's press the next field must not count again
+static bool jump_event(const SDL_Event& e) {
+#if defined(PSX_SDL3)
+    if(e.type==SDL_EVENT_KEY_DOWN)return !e.key.repeat && (int)e.key.scancode==binds[jump];
+#else
+    if(e.type==SDL_KEYDOWN)return !e.key.repeat && (int)e.key.keysym.scancode==binds[jump];
+#endif
+    return e.type==SDL_MOUSEBUTTONDOWN && binds[jump]==-int(e.button.button);
+}
+static bool jump_button(const SDL_Event& e) {
+#if defined(PSX_SDL3)
+    return e.type==SDL_EVENT_GAMEPAD_BUTTON_DOWN && pad_binds[jump]==e.gbutton.button+1;
+#else
+    return e.type==SDL_CONTROLLERBUTTONDOWN && pad_binds[jump]==e.cbutton.button+1;
+#endif
+}
+static bool jump_counted(const SDL_Event& e) {return jump_seen_ms>=0 && event_ms(e)<=jump_seen_ms+0.5;}
+void input_jump_late() {
+    static const bool on=[]{const char* t=std::getenv("DNTTK_LATE_PEEK");return !(t && t[0]=='0' && !t[1]);}();
+    if(!on || !modern || !focused || !captured || push_latched || crouch_latched || crouch_jump_consumed || console_hold ||
+       event_thread.load(std::memory_order_relaxed)!=this_thread())return;
+    test_controllers();
+    SDL_PumpEvents();
+    SDL_Event events[64];
+#if defined(PSX_SDL3)
+    constexpr auto button_type=SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+#else
+    constexpr auto button_type=SDL_CONTROLLERBUTTONDOWN;
+#endif
+    for(int kind=0;kind<3;++kind) {
+        if(kind==2 && (!controller_connected || !input_controller_owns_gameplay()))continue;
+        const auto type=kind==0?SDL_KEYDOWN:kind==1?SDL_MOUSEBUTTONDOWN:button_type;
+        const int n=SDL_PeepEvents(events,64,SDL_PEEKEVENT,type,type);
+        for(int i=0;i<n;++i)if((kind==2?jump_button(events[i]):jump_event(events[i])) && !jump_counted(events[i])) {
+            jump_seen_ms=event_ms(events[i]);
+            if(kind==2)pad_jump_seen=true;
+            jump_deadline=sequence+jump_window();jump_pressed_at=sequence;
+        }
+    }
+}
 static void crouch_jump_press() {
     if(!crouch_latched) return;
     crouch_latched=false;
+    if(source_takeoffs()) return;   // up and off at once
     crouch_jump_consumed=true;
     crouch_cancel_held=binds[crouch] && action_down(crouch);
     jump_deadline=jump_pressed_at=0;
@@ -822,8 +935,10 @@ bool input_running(bool allow_wade_override) {
     if(pad_run_owns()) return pad_running;
     return autorun != action_down(walk);
 }
+bool input_grab_stow() {return grab_stow && !action_down(interact);}
 bool input_auto_stow_pending() {
-    return modern && focused && captured && (interaction_pending || airborne_interact) && interaction_started && restore_owned && sequence<=interaction_deadline;
+    return modern && focused && captured && restore_owned &&
+        (push_request || ((interaction_pending || airborne_interact) && interaction_started && sequence<=interaction_deadline));
 }
 // D08X: E is held (or its press is still pending, or the airborne reach it
 // started is live) during a jump: the host may arm the original reach early.
@@ -859,9 +974,10 @@ bool input_take_jump() {
 }
 // D08Z11: a jump still held at a landing counts as a fresh press (the run
 // continuation 78 hands over to the stride, which takes only buffered presses).
+void input_keep_jump() {if(input_jump_pending())jump_deadline=std::max(jump_deadline,sequence+4);}   // D08AK3
 bool input_rejump_held() {
     if(!modern || !focused || !captured || push_latched || !jump_down())return false;
-    if(!input_jump_pending()){jump_deadline=sequence+8;jump_pressed_at=sequence;}
+    if(!input_jump_pending()){jump_deadline=sequence+jump_window();jump_pressed_at=sequence;}
     return true;
 }
 
@@ -975,10 +1091,33 @@ static void pointer_event(const SDL_Event& e) {
 static void (*skip_press_fn)()=nullptr;
 static void (*skip_held_fn)(bool)=nullptr;
 void input_set_skip_handlers(void (*press)(),void (*held)(bool)) {skip_press_fn=press;skip_held_fn=held;}
+static WindowEvent window_event_of(const SDL_Event& e) {
+#if defined(PSX_SDL3)
+    if(e.type<SDL_EVENT_WINDOW_FIRST || e.type>SDL_EVENT_WINDOW_LAST || e.window.windowID!=SDL_GetWindowID(window)) return WindowEvent::None;
+    switch(e.type) {
+    case SDL_EVENT_WINDOW_FOCUS_GAINED: return WindowEvent::Front;
+    case SDL_EVENT_WINDOW_FOCUS_LOST: return WindowEvent::NotFront;
+    case SDL_EVENT_WINDOW_MINIMIZED: case SDL_EVENT_WINDOW_HIDDEN: case SDL_EVENT_WINDOW_OCCLUDED: return WindowEvent::Hidden;
+    case SDL_EVENT_WINDOW_SHOWN: case SDL_EVENT_WINDOW_EXPOSED: case SDL_EVENT_WINDOW_RESTORED: return WindowEvent::Shown;
+    default: return WindowEvent::None;
+    }
+#else
+    if(e.type!=SDL_WINDOWEVENT || e.window.windowID!=SDL_GetWindowID(window)) return WindowEvent::None;
+    switch(e.window.event) {
+    case SDL_WINDOWEVENT_FOCUS_GAINED: return WindowEvent::Front;
+    case SDL_WINDOWEVENT_FOCUS_LOST: return WindowEvent::NotFront;
+    case SDL_WINDOWEVENT_MINIMIZED: case SDL_WINDOWEVENT_HIDDEN: return WindowEvent::Hidden;
+    case SDL_WINDOWEVENT_SHOWN: case SDL_WINDOWEVENT_EXPOSED: case SDL_WINDOWEVENT_RESTORED: return WindowEvent::Shown;
+    default: return WindowEvent::None;
+    }
+#endif
+}
 void input_event(const SDL_Event& e) {
     if (!window) return;
     event_thread.store(this_thread(),std::memory_order_relaxed); // D19Z7
+    if(e.type==SDL_MOUSEMOTION && e.motion.windowID==SDL_GetWindowID(window)) count_mouse_report(event_ticks(e)); // D24W8
     prompt_keyboard_event(e);driver_notice_event(e); // D19F1, D24L
+    if(modern) window_event(window_event_of(e),SDL_GetTicks()/1000.0);   // D24W4
 #if defined(PSX_SDL3)
     if ((e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_MINIMIZED)
         && e.window.windowID == SDL_GetWindowID(window)) {
@@ -1001,7 +1140,10 @@ void input_event(const SDL_Event& e) {
         }
     }
 #endif
-    if (e.type == SDL_QUIT) { lamp_bake_give_up(); input_release(); return; }   // the window closes, or QUIT GAME
+    if (e.type == SDL_QUIT) {   // the window closes, or QUIT GAME
+        if(modern && mouse_reports_most) {std::fprintf(stderr,"[TTK input] fastest mouse movement: about %u reports a second\n",input_mouse_rate());mouse_reports_most=0;}
+        lamp_bake_give_up(); input_release(); return;
+    }
     // D18F: a key, button or click that skips a movie or a card (note 657).
 #if defined(PSX_SDL3)
     if((e.type==SDL_EVENT_KEY_DOWN && !e.key.repeat && (e.key.scancode==SDL_SCANCODE_ESCAPE || e.key.scancode==SDL_SCANCODE_RETURN
@@ -1143,7 +1285,7 @@ void input_event(const SDL_Event& e) {
         if (pressed) device = Device::Keyboard;
         // Space is always jump; while Duke holds an object it is ignored.
         if(pressed && captured && code==binds[jump] && !push_latched && !crouch_jump_consumed) {
-            jump_deadline=sequence+8;jump_pressed_at=sequence;
+            if(!jump_counted(e)) {jump_deadline=sequence+jump_window();jump_pressed_at=sequence;}
             // Armed run-jumps often press E during flight. If E is already held
             // at takeoff, keep/refresh the stow lease so the weapon clears early.
             if(action_down(interact) || interaction_pending) {
@@ -1195,7 +1337,7 @@ void input_event(const SDL_Event& e) {
                 if(binds[i]==-int(e.button.button))camera_action(i);
             device = Device::Mouse;
             if(e.type==SDL_MOUSEBUTTONDOWN && binds[jump]==-int(e.button.button) && !push_latched && !crouch_jump_consumed) {
-                jump_deadline=sequence+8;
+                if(!jump_counted(e))jump_deadline=sequence+jump_window();
                 if(action_down(interact) || interaction_pending) {
                     interaction_pending=true;interaction_deadline=sequence+120;
                 }
@@ -1480,6 +1622,7 @@ static void controller_turn(double dz,double speed,double dt,double& x,double& y
     y=ny*out*speed*f.share*f.pitch;
 }
 static void controller_frame() {
+    const bool jump_seen=pad_jump_seen;pad_jump_seen=false;   // D08AK3
     const double now=input_clock_ms();
     static double last_ms=0;
     const double dt=last_ms ? std::clamp((now-last_ms)/1000,0.0,0.05) : 0;last_ms=now;
@@ -1541,7 +1684,7 @@ static void controller_frame() {
     controller_run_step(std::hypot(stick_x,stick_y),dz,pressed_now(walk),now);
     if(pressed_now(jump)) {
         crouch_jump_press();
-        if(!push_latched && !crouch_jump_consumed){jump_deadline=sequence+8;jump_pressed_at=sequence;}
+        if(!push_latched && !crouch_jump_consumed && !jump_seen){jump_deadline=sequence+jump_window();jump_pressed_at=sequence;}
     }
     if(jump_was && !controller_jump_down && !action_down(jump)) crouch_jump_consumed=false;
     if(pressed_now(crouch))momentary_crouch_press();
@@ -1577,7 +1720,10 @@ static void controller_frame() {
     }
     if(controller_x || controller_y || lx || ly || pressed || controller_axes[4]>8192 || controller_axes[5]>8192)device=Device::Controller;
 }
+static double sampled_ms;
+double input_sample_age_ms() {return input_clock_ms()-sampled_ms;}   // since the last pump (diagnostics)
 void input_frame() {
+    sampled_ms=input_clock_ms();
     test_controllers();driver_notice_frame(); // D24L
     if(!modern || !focused) cursor_menu=false;
     cursor_sync(); // D19Z3: capture, focus and console changes
@@ -1631,16 +1777,15 @@ void input_frame() {
         const bool grabbed=push_grab_ready();
         const bool want=grab_down();
         if(push_latched) {
-            // Releasing Grab lets go. Hit reactions, a blocked object or the
-            // original letting go end it too; a short gap covers the
-            // grab/push/pull transitions. Any end needs a fresh Grab press.
+            // Releasing Grab lets go. Hit reactions or the original letting go
+            // end it too; a short gap covers the grab/push/pull transitions.
             if(!want)push_let_go();
             else if(grabbed)push_lost=0;
-            else if(++push_lost>12)push_let_go();
+            else if(++push_lost>12)push_give_up();
         }
         if(push_request && !want)push_let_go();
         if(push_request && grabbed) {
-            push_latched=true;push_request=false;push_lost=0;
+            push_latched=true;push_request=false;push_lost=0;push_spot_clear();
             if(hint_due(push_notice_at)) {
                 char text[64];
                 std::snprintf(text,sizeof text,"%s PUSH/PULL - RELEASE %s TO LET GO",hint_pad() ? "STICK" : "W/S",grab_label());
@@ -1649,13 +1794,25 @@ void input_frame() {
             }
             std::fprintf(stderr,"[TTK input] Pushable object grabbed\n");
         }
-        if(push_request && sequence>push_deadline)push_let_go();
+        if(push_request) {
+            // A shot, reload or switch under way ends first; the stow is asked
+            // for until it has begun, however the press fell (D08T14).
+            if(weapon_drawn() && sequence<push_request_at+240)push_deadline=sequence+90;
+            if(interaction_holster_ready() && sequence>push_holster_pulse+6) {
+                push_holster_pulse=sequence+4;restore_owned=true;restore_pulse=restore_settle=0;
+            }
+            push_idle_fields=push_idle_ready()?push_idle_fields+1:0;
+            push_air_fields=push_wait_grounded()?0:push_air_fields+1;
+            if(push_idle_fields>24 || push_air_fields>6 || sequence>push_deadline)push_give_up();
+        }
+        if(push_refused && push_spot_left())push_refused=false;
         const bool touching=push_contact_ready();
-        if(!push_released && !push_latched && !push_request && want && touching) {
-            push_request=true;push_request_at=sequence;push_deadline=sequence+90;push_holster_pulse=0;
+        if(!push_released && !push_refused && !push_latched && !push_request && want && touching) {
+            push_request=true;push_request_at=sequence;push_deadline=sequence+90;push_holster_pulse=0;push_idle_fields=push_air_fields=0;
+            restore_pulse=restore_settle=0;
             if(interaction_holster_ready()) {
                 // Only a stowed Duke can grab; redraw after, as for E interactions.
-                push_holster_pulse=sequence+4;restore_owned=true;restore_pulse=restore_settle=0;
+                push_holster_pulse=sequence+4;restore_owned=true;
             }
         }
         // Discoverability: a fresh touch names the grab input.
@@ -1666,7 +1823,7 @@ void input_frame() {
             std::fprintf(stderr,"[TTK input] Hint: %s\n",text);
         }
         push_touching=touching;
-        if(!want)push_released=false;
+        if(!want) {push_released=push_refused=false;push_spot_clear();}
         if(!grabbed)push_letting_go=false;
         // D08U discoverability: a ladder top names E (D08T2 cooldown).
         const bool ladder_top=ladder_top_available();
@@ -1731,13 +1888,14 @@ void input_frame() {
     if(wall_now>=2) wall_press_end();
     // D08AH10: a direction held at a ladder or ledge in the air puts a drawn
     // weapon away as E does, for that catch only: no Cross follows the stow,
-    // so nothing on the ground is ever used by it.
-    static bool grab_stow;
-    if(captured && focused && air_grab_wanted() && !interaction_pending && weapon_drawn() && !action_down(fire)) {
+    // so nothing on the ground is ever used by it. D24W5: so does one held into
+    // a crate or ledge on the ground with AUTO CLIMB, for that climb only.
+    const bool grab_asks=air_grab_wanted() || auto_climb_wanted();
+    if(captured && focused && grab_asks && !interaction_pending && weapon_drawn() && !action_down(fire)) {
         interaction_pending=true;interaction_deadline=sequence+45;interaction_pulse=0;interaction_started=false;holster_pulse=0;grab_stow=true;
     }
     if(grab_stow && (!interaction_pending || action_down(interact)))grab_stow=false;
-    if(grab_stow && (!weapon_drawn() || !air_grab_wanted())) {interaction_pending=false;grab_stow=false;}
+    if(grab_stow && (!weapon_drawn() || !grab_asks)) {interaction_pending=false;grab_stow=false;}
     if(interaction_pending && !interaction_started && door_now!=1 && wall_now!=1 && sidearm_mantle_state()!=1 && interaction_holster_ready()) {
         // Shorter Circle pulse once jumping/airborne so stow begins inside the
         // ladder contact window; grounded approach keeps a slightly longer tap.
@@ -1750,7 +1908,7 @@ void input_frame() {
     else if(captured && focused && !ladder_leap_used && !push_latched && !push_request &&
             !input_jump_pending() && ladder_leap_ready()) {
         ladder_leap_used=true;ladder_leap_note();
-        jump_deadline=sequence+8;jump_pressed_at=sequence;
+        jump_deadline=sequence+jump_window();jump_pressed_at=sequence;
         interaction_pending=true;interaction_deadline=sequence+120;
     }
     if(airborne_interact && (!airborne_input_ready() || action_down(fire)))airborne_interact=false;
@@ -1770,7 +1928,7 @@ void input_frame() {
             // One short original draw request, never a held/repeated toggle.
             if(sequence>restore_pulse)cancel_restore();
         } else if(!interaction_pending && !push_request && !push_latched && sequence>interaction_pulse &&
-                  !action_down(interact) && (interaction_restore_ready() || interaction_swim_restore_ready())) {
+                  !action_down(interact) && !auto_climb_wanted() && (interaction_restore_ready() || interaction_swim_restore_ready())) {
             if(!restore_settle)restore_settle=sequence;
             // D08O3: in water the draw is the original weapon request instead.
             if(sequence-restore_settle>=6 && interaction_swim_restore_ready()) {swim_redraw=sequence+30;cancel_restore();}
@@ -1802,7 +1960,7 @@ void input_frame() {
     // cheat=<word>, act=<action> (D07E) and quick=<save/load/savemenu/loadmenu>
     // (D20; once per change of word) and
     // dx=<counts> dy=<counts>
-    // per frame.
+    // per frame, and line=<id> t=<frame> (D08AK3): words at exact input frames.
     // Never set by run.py.
     static const char* test_input=std::getenv("DNTTK_TEST_INPUT");
     if(test_input && modern) {
@@ -1828,10 +1986,28 @@ void input_frame() {
         for(size_t i=0;i<sizeof named/sizeof named[0];++i){was[i]=keys[named[i].code];keys[named[i].code]=false;}
         mouse[1]=false;mouse[2]=false;mouse[3]=false;
         bool no_water=false;
-        double mouse_rate=0;
+        double mouse_rate=0,mouse_hz=1000;
         if(FILE* f=std::fopen(test_input,"r")) {
             char word[64];
+            // D08AK3: t=N, a timeline in one file: the words after it hold from
+            // N input frames after line=<id> last changed, until the next t=.
+            static char line_last[24];static uint64_t line_start=0;
+            bool timed_out=false;
             while(std::fscanf(f,"%63s",word)==1) {
+                if(!std::strncmp(word,"line=",5)) {
+                    if(std::strcmp(line_last,word+5)) {std::snprintf(line_last,sizeof line_last,"%s",word+5);line_start=sequence;}
+                    continue;
+                }
+                if(!std::strncmp(word,"t=",2)) {
+                    const uint64_t at=line_start+(uint64_t)std::max(0,std::atoi(word+2));
+                    if(sequence>=at) {
+                        timed_out=false;
+                        for(const auto& n:named) keys[n.code]=false;   // the step replaces the one before
+                        mouse[1]=mouse[2]=mouse[3]=false;mouse_rate=0;
+                    } else timed_out=true;
+                    continue;
+                }
+                if(timed_out) continue;
                 if(!std::strncmp(word,"cheat=",6)) {
                     static char last[24];
                     if(std::strcmp(last,word+6)) {
@@ -1904,24 +2080,32 @@ void input_frame() {
                 // millisecond from a side thread, as a mouse delivers them
                 // between the event pumps (the late-look paths see them).
                 else if(!std::strncmp(word,"mousems=",8)) mouse_rate=std::atof(word+8);
+                // D24W8: mousehz=N, the same movement in N reports a second (1000 if left out).
+                else if(!std::strncmp(word,"mousehz=",8)) mouse_hz=std::clamp(std::atof(word+8),1.0,64000.0);
                 else for(const auto& n:named) if(!std::strcmp(word,n.name)) keys[n.code]=true;
             }
             std::fclose(f);
-            static std::atomic<double> test_mouse_rate{0};
+            static std::atomic<double> test_mouse_rate{0},test_mouse_hz{1000};
             static std::atomic<uint32_t> test_mouse_window{0};
-            test_mouse_rate.store(mouse_rate);
+            test_mouse_hz.store(mouse_hz);test_mouse_rate.store(mouse_rate);
             if(window) test_mouse_window.store(SDL_GetWindowID(window));
             static bool test_mouse_thread=false;
             if(mouse_rate!=0 && !test_mouse_thread) {
                 test_mouse_thread=true;
                 std::thread([]{
+                    double next=0;   // when the next report is due (ms); its time is that, however late this thread wakes
                     for(;;) {
-                        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-                        const double r=test_mouse_rate.load();
-                        if(r==0) continue;
-                        SDL_Event e{};e.type=SDL_MOUSEMOTION;e.motion.windowID=test_mouse_window.load();
-                        e.motion.xrel=float(r);
-                        SDL_PushEvent(&e);
+                        std::this_thread::sleep_for(std::chrono::microseconds(200));
+                        const double r=test_mouse_rate.load(),step=1000.0/test_mouse_hz.load(),now=input_clock_ms()-event_clock();
+                        if(r==0 || now-next>200) next=now;
+                        for(;r!=0 && next<=now;next+=step) {
+                            SDL_Event e{};e.type=SDL_MOUSEMOTION;e.motion.windowID=test_mouse_window.load();
+                            e.motion.xrel=float(r*step);
+#if defined(PSX_SDL3)
+                            e.motion.timestamp=(Uint64)(next*1e6);
+#endif
+                            SDL_PushEvent(&e);
+                        }
                     }
                 }).detach();
             }
@@ -2008,6 +2192,26 @@ void input_frame() {
             }
             button_was[0]=button_now[0];button_was[1]=button_now[1];
         }
+        // D24W4: "away" while the window is to seem behind another one.
+        {
+            static bool away_was=false;bool away_now=false;
+            if(FILE* f=std::fopen(test_input,"r")) {
+                char word[64];
+                while(std::fscanf(f,"%63s",word)==1) if(!std::strcmp(word,"away")) away_now=true;
+                std::fclose(f);
+            }
+            if(window && away_now!=away_was) {
+                SDL_Event e{};
+#if defined(PSX_SDL3)
+                e.type=away_now?SDL_EVENT_WINDOW_FOCUS_LOST:SDL_EVENT_WINDOW_FOCUS_GAINED;
+#else
+                e.type=SDL_WINDOWEVENT;e.window.event=away_now?SDL_WINDOWEVENT_FOCUS_LOST:SDL_WINDOWEVENT_FOCUS_GAINED;
+#endif
+                e.window.windowID=SDL_GetWindowID(window);
+                SDL_PushEvent(&e);
+            }
+            away_was=away_now;
+        }
         // Edges become key events, so press-driven actions (E) run as for a
         // real keyboard (queued; handled by the next event pump).
         for(size_t i=0;i<sizeof named/sizeof named[0];++i) if(was[i]!=keys[named[i].code] && window) {
@@ -2043,6 +2247,7 @@ void input_frame() {
     if(crouch_jump_consumed && focused && captured && !action_down(jump)) crouch_jump_consumed=false;
     frame = {};
     frame.sequence = ++sequence; frame.epoch = epoch;
+    if(modern) window_update(SDL_GetTicks()/1000.0);   // D24W4
     // Player intent survives menus, console, focus loss and explicit Legacy.
     frame.first_person=first_person;frame.shoulder=shoulder;
     if (input_modern_controls() && focused && captured) {
@@ -2133,13 +2338,7 @@ double input_automap_pending_turn_counts() {
     if(!input_automap_scroll() || !focused || !captured || !window || console_hold) return 0;
     static const bool peek=[]{const char* t=std::getenv("DNTTK_LATE_PEEK");return !(t && t[0]=='0' && !t[1]);}();
     double px=dx;
-    if(peek) {
-        SDL_PumpEvents();
-        SDL_Event events[128];
-        const int n=SDL_PeepEvents(events,128,SDL_PEEKEVENT,SDL_MOUSEMOTION,SDL_MOUSEMOTION);
-        const auto id=SDL_GetWindowID(window);
-        for(int i=0;i<n;++i) if(events[i].motion.windowID==id) px+=events[i].motion.xrel;
-    }
+    if(peek) queued_motion([&](const SDL_Event& e) {px+=e.motion.xrel;});
     return px;
 }
 bool input_live_look(uint64_t& out_epoch, double& x, double& y, double at_ms) {
@@ -2147,11 +2346,10 @@ bool input_live_look(uint64_t& out_epoch, double& x, double& y, double at_ms) {
     // D70A: the map's scroll mode takes the look; the camera holds still.
     if(input_automap_scroll()) {out_epoch=epoch;x=total_x;y=total_y;return true;}
     double px=dx,py=dy;
-    // Samples: consumed motion, then the peeked queue continuing the sums.
-    static LookSample s[640];
-    int ns=0;
-    const unsigned first=look_n>512?look_n-512:0;
-    for(unsigned i=first;i<look_n;++i) s[ns++]=look_ring[i%512];
+    // The two reports around at_ms: `after` the first of those later than it, `before` the one
+    // ahead of that. Looked for in the queue, whose sums go on from the reports taken, then in those.
+    LookSample before{},after{},last=look_n ? look_ring[(look_n-1)%512] : LookSample{};
+    bool found=false,first=false,reached=false,any=look_n!=0;
     double cx=look_cx, cy=look_cy;
     // Motion arrives with the runtime's event pump once per guest field; peek
     // at what the OS has delivered since, so a late camera sees it now. The
@@ -2159,15 +2357,15 @@ bool input_live_look(uint64_t& out_epoch, double& x, double& y, double at_ms) {
     static const bool peek=[]{const char* t=std::getenv("DNTTK_LATE_PEEK");return !(t && t[0]=='0' && !t[1]);}();
     // D26J: the console takes queued motion; it never reaches the look.
     if(peek && !console_hold) {
-        SDL_PumpEvents();
-        SDL_Event events[128];
-        const int n=SDL_PeepEvents(events,128,SDL_PEEKEVENT,SDL_MOUSEMOTION,SDL_MOUSEMOTION);
-        const auto id=SDL_GetWindowID(window);
-        for(int i=0;i<n;++i) if(events[i].motion.windowID==id) {
-            px+=events[i].motion.xrel;py+=events[i].motion.yrel;
-            cx+=events[i].motion.xrel;cy+=events[i].motion.yrel;
-            if(ns<640) s[ns++]={event_ms(events[i]),cx,cy};
-        }
+        const double clock=event_clock();
+        queued_motion([&](const SDL_Event& e) {
+            px+=e.motion.xrel;py+=e.motion.yrel;
+            cx+=e.motion.xrel;cy+=e.motion.yrel;
+            const LookSample s{clock+event_ticks(e),cx,cy};
+            if(s.ms<=at_ms) {found=false;reached=true;}
+            else if(!found) {found=true;after=s;before=last;first=!any;}
+            last=s;any=true;
+        });
     }
     out_epoch=epoch; x=total_x+px; y=total_y+py;
     if(pad_look_n) {   // D09D: the stick's turn up to that time, past or future of the last input frame
@@ -2175,22 +2373,22 @@ bool input_live_look(uint64_t& out_epoch, double& x, double& y, double at_ms) {
         const PadLook& last=pad_look[(pad_look_n-1)%64];
         x+=sx-last.x;y+=sy-last.y;
     }
-    if(at_ms<0 || !ns) return true;
+    if(at_ms<0) return true;
+    const unsigned oldest=look_n>512?look_n-512:0;
+    if(!reached) for(unsigned i=look_n;i>oldest && look_ring[(i-1)%512].ms>at_ms;--i) {
+        found=true;after=look_ring[(i-1)%512];first=i-1==oldest;
+        if(!first) before=look_ring[(i-2)%512];
+    }
+    if(!found) return true;
     // The look at at_ms: the totals after the last event at or before it,
     // plus the share of the next event's step (spread over at most 8 ms
     // before that event, so a move after a pause does not start early).
-    double ax=cx, ay=cy;
-    int k=ns;
-    while(k>0 && s[k-1].ms>at_ms) --k;
-    if(k<ns) {
-        const LookSample& b=s[k];
-        // Before the first kept sample: 0 at the epoch start, else unknown
-        // (ring overflow) and taken as that sample.
-        const LookSample a=k>0 ? s[k-1] : first==0 ? LookSample{b.ms-8.0,0.0,0.0} : b;
-        const double from=std::max(a.ms,b.ms-8.0);
-        const double w=b.ms>from ? std::clamp((at_ms-from)/(b.ms-from),0.0,1.0) : 0.0;
-        ax=a.x+(b.x-a.x)*w; ay=a.y+(b.y-a.y)*w;
-    }
+    // Before the first kept sample: 0 at the epoch start, else unknown
+    // (ring overflow) and taken as that sample.
+    if(first) before=oldest==0 ? LookSample{after.ms-8.0,0.0,0.0} : after;
+    const double from=std::max(before.ms,after.ms-8.0);
+    const double w=after.ms>from ? std::clamp((at_ms-from)/(after.ms-from),0.0,1.0) : 0.0;
+    const double ax=before.x+(after.x-before.x)*w, ay=before.y+(after.y-before.y)*w;
     x-=cx-ax; y-=cy-ay;
     return true;
 }
@@ -2446,16 +2644,12 @@ void input_menu_cursor_counts(unsigned long long& live,unsigned long long& event
 static bool live_pointer(float& x,float& y) {
     static const bool on=[]{const char* t=std::getenv("DNTTK_MENU_CURSOR_LIVE");return !(t && t[0]=='0' && !t[1]);}();
     if(!on || event_thread.load(std::memory_order_relaxed)!=this_thread()) return false;
-    SDL_PumpEvents();
-    static SDL_Event events[256];
-    const int n=SDL_PeepEvents(events,256,SDL_PEEKEVENT,SDL_MOUSEMOTION,SDL_MOUSEMOTION);
-    const auto id=SDL_GetWindowID(window);
-    int last=-1;
-    for(int i=0;i<n;++i) if(events[i].motion.windowID==id) last=i;
-    if(last<0) return false;
+    bool any=false;float px=0,py=0;
+    queued_motion([&](const SDL_Event& e) {any=true;px=(float)e.motion.x;py=(float)e.motion.y;});
+    if(!any) return false;
     int w=0,h=0;SDL_GetWindowSize(window,&w,&h);
     if(w<=0 || h<=0) return false;
-    x=(float)events[last].motion.x/(float)w;y=(float)events[last].motion.y/(float)h;
+    x=px/(float)w;y=py/(float)h;
     return true;
 }
 // D19Z6: the console takes the mouse events itself (they never reach
@@ -2618,10 +2812,15 @@ uint16_t input_pad() {
     const bool push_releasing = captured && !push_owned && push_letting_go && push_grab_ready();
     // D08V: mouse camera kept through a mantle/hang/pull-up or unowned fall.
     const bool traversal_camera = captured && traversal_camera_ready();
+    // On a ladder, pole, chain or climbing wall the original's jump lets go. A Space
+    // still down from the jump that caught it is not that: only a fresh press is.
+    static bool climb_jump_spent;
+    if(!jump_down()) climb_jump_spent=false;
+    else if(!climb_attached(true)) climb_jump_spent=true;
     if (captured) for (int i = 0; i < action_count; ++i)
         if (!(locomotion && i == walk) && !(jet && i == walk && !jetpack_classic_input_ready()) &&
             !(i==original_aim && view_aim_input_ready()) &&
-            !(i==jump && (swim_host_owns_jump() || push_owned || crouch_jump_consumed)) && action_down(i)) value &= ~pads[i];
+            !(i==jump && (swim_host_owns_jump() || push_owned || crouch_jump_consumed || (climb_jump_spent && climb_attached()))) && action_down(i)) value &= ~pads[i];
     // D10H4: WEAPON FEEL RETRO keeps a press on the fire pad until the game
     // has sampled it; the masks below still win (draws, climbs, pull-ups).
     if (captured && input_modern_controls() && weapon_feel_latched_fire()) value &= ~pads[fire];
@@ -2805,7 +3004,7 @@ uint16_t input_pad() {
     // Once drawing starts the readiness gate closes; held fire then reaches the
     // original weapon handler. No shot is buffered after release or focus loss.
     if(captured && action_down(fire) && !action_down(holster) &&
-       !action_down(interact) && fire_draw_ready() && !mantle_fire_cross_masked() && !interaction_over_fire &&
+       !action_down(interact) && !push_owned && fire_draw_ready() && !mantle_fire_cross_masked() && !interaction_over_fire &&
        !switch_fire_masked()) {
         value |= 16384;
         circle_request=true;
@@ -2813,7 +3012,7 @@ uint16_t input_pad() {
     // D08O5: in water the draw is the original weapon request (select_weapon),
     // not Circle; unarmed Cross stays off until the weapon is out.
     if(captured && action_down(fire) && !action_down(holster) &&
-       !action_down(interact) && swim_fire_cross_masked()) value |= 16384;
+       !action_down(interact) && (swim_fire_cross_masked() || air_draw_cross_masked())) value |= 16384;
     // D08J6A: unarmed Cross stays off while fire waits for the sidearm on a
     // climb. Armed, climbing input spends one Circle tap to stow; the held
     // direction then climbs on once traversal input resumes (holstered).
@@ -2850,7 +3049,7 @@ uint16_t input_pad() {
         if(push_grab) value &= ~(16384|push_pad(frame.move_x,frame.move_y));
         else {
             if(push_holster_pulse && sequence<=push_holster_pulse && interaction_holster_ready()) circle_request=true;
-            if(sequence>=push_request_at+6 && push_idle_ready()) value &= ~16384;
+            if(push_cross_due()) value &= ~16384;
         }
     }
     // Circle is the original tap-or-hold button: a tap holsters, draws or

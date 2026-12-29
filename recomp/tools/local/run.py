@@ -124,12 +124,14 @@ def main(argv=None, place=None):
     p.add_argument('--widescreen', choices=profiles.WIDESCREEN_MODES, help='save Modernized widescreen: off (4:3), 16:9, 16:10, 21:9 or auto (follows the window)')
     p.add_argument('--cpu-timing', choices=profiles.CPU_TIMINGS, help='save Modernized CPU timing model: fast (default; gameplay uses far less host CPU at the same emulated speed) or accurate (full cycle model); Vanilla always uses accurate')
     p.add_argument('--cpu-overclock', type=int, choices=profiles.CPU_OVERCLOCKS, help='save Modernized emulated CPU speed in percent (default 150 keeps busy views at 30 fps; 100 = original; Vanilla always uses 100)')
-    p.add_argument('--play-style', choices=profiles.PLAY_STYLE_MODES, help='save Modernized PLAY STYLE: modern (default; built for mouse and keyboard, fluid motion), classic (the original motion and controls) or custom (your own last mix); a flag for one of its rows makes the mix your own')
+    p.add_argument('--play-style', choices=profiles.PLAY_STYLE_MODES, help='save Modernized PLAY STYLE: modern (default; built for mouse and keyboard, fluid motion), source (modern with the quick starts, stops and strafes of a Source engine game, heavier jumps and automatic climbing), classic (the original motion and controls) or custom (your own last mix); a flag for one of its rows makes the mix your own')
     p.add_argument('--jetpack-fall', choices=profiles.JETPACK_FALLS, help='save Modernized fall after switching the jetpack off: steer (default; keep your speed and steer) or drop (the original); Vanilla always uses drop')
+    p.add_argument('--ground', choices=profiles.GROUNDS, help='save Modernized running: original (default) or source (even acceleration, a short braked stop, the opposite key brakes)')
+    p.add_argument('--jump-weight', choices=profiles.JUMP_WEIGHTS, help='save Modernized jump weight: original (default) or heavy (the same height and reach, up and down sooner)')
     p.add_argument('--air-push', choices=profiles.AIR_PUSHES, help='save Modernized push in a standing jump: strong (default; move where you push for the whole jump) or original')
     p.add_argument('--standing-jump', choices=profiles.STANDING_JUMPS, help='save Modernized standing jump: original (default) or quick (the same height, up and down in half the time)')
     p.add_argument('--high-ledges', choices=profiles.HIGH_LEDGES_MODES, help='save Modernized high ledges: auto (default; the high jump when a ledge ahead needs it) or original')
-    p.add_argument('--grab', choices=profiles.GRABS, help='save Modernized grab: hold (default; hold the grab key) or auto (push toward a ladder or ledge in the air to grab it)')
+    p.add_argument('--grab', choices=profiles.GRABS, help='save Modernized grab: hold (default; hold the interact key), auto (push toward a ladder or ledge in the air to grab it) or climb (auto, and keep walking into a crate or ledge to climb it)')
     p.add_argument('--grab-reach', choices=profiles.GRAB_REACHES, help='save Modernized grab reach: long (default; catches from a little further back) or original')
     p.add_argument('--shimmy', choices=profiles.SHIMMIES, help='save Modernized shimmy: fluid (default; hand over hand along ledges, round corners and under climbable ceilings) or original; Vanilla always uses original')
     p.add_argument('--mantle', choices=profiles.MANTLES, help='save Modernized mantle: calm (default; one smooth pull up and over), quick (twice as fast), flow (takes off before the wall and never stops), nopause (up, then run at once) or original')
@@ -190,7 +192,7 @@ def main(argv=None, place=None):
     p.add_argument('--frame-rate', choices=profiles.FRAME_RATES, help="save Modernized frame rate, in new pictures a second: auto (your display's refresh, up to 240), display (the monitor's refresh), original (the original look, about 30), 30, 60, 120, 144, 165, 180, 240 (at most your display's refresh) or unlimited; game speed is unchanged, Vanilla always uses original")
     p.add_argument('--trace-allocations', action='store_true', help='developer (Linux): log every large allocation with its call stack to build-local/logs/alloc-*.log (D23BD; summarize with alloc_trace_report.py)')
     p.add_argument('--no-session-log', action='store_true', help='do not mirror runtime stderr into build-local/logs/session-*.log')
-    p.add_argument('--power-saver', choices=('on', 'off'), help="Linux laptops: hold the desktop's power-saver profile while the game runs, remembered for this computer (default off). For a laptop whose processor brakes on a small power supply (session log: the computer braked its processor)")
+    p.add_argument('--power-saver', choices=('on', 'off'), help="remember POWER SAVER for this computer (default off): the game asks the system to hold the processor back while it runs (Linux power profiles, Windows 11 EcoQoS). For a laptop whose processor brakes on a small power supply (session log: the computer braked its processor)")
     a = p.parse_args(argv)
     place.begin()
     if not 1024 <= a.debug_port <= 65535:
@@ -515,14 +517,11 @@ def main(argv=None, place=None):
     if a.trace_allocations:
         trace_allocations(env)
     place.environment(env)
-    held = host_power.hold(a.settings_file)   # D23AQ
-    try:
-        if a.no_session_log:
-            status = place.call(command, env)
-        else:
-            status = run_with_session_log(command, env, place)
-    finally:
-        host_power.release(held)
+    env['DNTTK_POWER_SAVER'] = 'on' if host_power.load(a.settings_file) else 'off'   # D23AQ, D24W6: the game asks the system
+    if a.no_session_log:
+        status = place.call(command, env)
+    else:
+        status = run_with_session_log(command, env, place)
     save_menu_settings(a.settings_file)
     save_camera_state(a.settings_file)
     save_presentation_state(a.settings_file, settings['active'])

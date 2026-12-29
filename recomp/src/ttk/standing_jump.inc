@@ -115,20 +115,23 @@ static void stand_jump_adopt() {
         if(!push)stand.active=false;
     }
 }
+static void air_draw_loaded();                                      // air_draw.inc
 static void grab_loaded();                                          // air_grab.inc
 // The first player code after a savestate load, in any profile.
 static void motion_loaded() {
     const uint64_t loads=psx_mod_savestate_loads();
     if(loads==stand_loads_seen)return;
     stand_loads_seen=loads;
-    grab_loaded();stand_jump_adopt();
+    grab_loaded();air_draw_loaded();stand_jump_adopt();
 }
 static void stand_wall_note(Vec2 heading);                          // air_grab.inc
+// Without the wind-up the push starts sooner; a little less of it keeps the reach (D08AK3).
+static double stand_pace() {return source_takeoffs()?stand_push_pace*source_push:stand_push_pace;}
 // The horizontal step of one update of 97: swept, clipped, applied.
 static void stand_jump_push(CPUState* cpu,const InputFrame& f,int dt) {
     const bool drive=f.active && !f.held[original_aim] && (f.move_x || f.move_y);
     const Vec2 wish=drive?movement(view_yaw(),f.move_x,f.move_y):Vec2{0,0};
-    Vec2 v=air_drive({stand.vx,stand.vz},wish,stand_push_pace,stand_push_t90,dt/stand_ticks,true);
+    Vec2 v=air_drive({stand.vx,stand.vz},wish,stand_pace(),stand_push_t90,dt/stand_ticks,stand.high || !source_weight_on());
     if(!drive && std::hypot(v.x,v.z)<120)v={0,0};
     const Vec2 before=v;
     static uint32_t saved[0x8a4/4];
@@ -171,6 +174,7 @@ static void stand_jump_arc(int dt) {
     if(normal)stand.quick=false;     // as fast as a normal fall from here on: the original goes on alone
 }
 static void high_ledge_takeoff(CPUState* cpu,const InputFrame& f);   // high_ledge.inc
+static Vec2 source_takeoff();                                          // source_move.inc
 // Entry of 0x8003ebf4, after ttk.modern.controls' own hook and before the wall
 // slide's (jump_walls.inc).
 static void stand_jump_entry(CPUState* cpu) {
@@ -187,7 +191,8 @@ static void stand_jump_entry(CPUState* cpu) {
     const bool launch=psx_mod_read_byte(player+0x22d)==0 && !psx_mod_read_word(player+0x200);
     if(ra==0x80055bc4 && animation==97 && launch) {
         stand.active=false;
-        if(!special)stand_jump_begin(0,0,false);
+        const Vec2 along=source_takeoff();
+        if(!special)stand_jump_begin(along.x,along.z,false);
     } else if(ra==0x80055934 && launch) {
         stand.active=false;
         if(!special)high_ledge_takeoff(cpu,f);
@@ -206,7 +211,7 @@ static void stand_jump_entry(CPUState* cpu) {
             const bool drive=f.active && !f.held[original_aim] && (f.move_x || f.move_y);
             const Vec2 wish=drive?movement(view_yaw(),f.move_x,f.move_y):Vec2{0,0};
             const Vec2 v=air_drive({(double)(int32_t)psx_mod_read_word(player+0x1f4),(double)(int32_t)psx_mod_read_word(player+0x1fc)},
-                wish,stand_push_pace,stand_push_t90,dt/stand_ticks,true);
+                wish,stand_pace(),stand_push_t90,dt/stand_ticks,!source_weight_on());
             psx_mod_write_word(player+0x1f4,(uint32_t)(int32_t)std::lround(v.x));
             psx_mod_write_word(player+0x1fc,(uint32_t)(int32_t)std::lround(v.z));
         }

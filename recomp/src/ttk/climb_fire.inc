@@ -437,6 +437,7 @@ static bool mantle_climbing(const InputFrame& f) {
 // (0x80058120) is refused every update, so weapon_feel.inc drives their fire
 // track (trav_fire_drive). In the pull-up the D08J7C one-handed pose applies.
 static bool trav_clip(unsigned a) {return (a>=134 && a<=140) || a==142 || a==190 || a==196 || a==206;}
+static void sidearm_lower_update();   // ledge_reach.inc
 static bool trav_weapon_ready() {
     const unsigned a=psx_mod_read_half(player+0x60),mode=psx_mod_read_byte(player+0x22c);
     return attached_weapon_owner() && trav_clip(a) && (mode==8 || (mode==0 && a<=138)) && identity();
@@ -517,6 +518,7 @@ static void mantle_fire_update() {
     for(bool& b:pullup_boosted)b=false;
     if(!interaction_alive() || !gameplay_context()) {mantle_draw_queued=mantle_draw_boost=trav_drawn=false;return;}
     const auto& f=input_snapshot(Context::Gameplay);
+    sidearm_lower_update();   // D08AK9
     trav_fire_update(f);
     const unsigned equipment=psx_mod_read_byte(player+0x3b8),upper=psx_mod_read_half(player+0x74);
     const uint32_t flags=psx_mod_read_word(player+0x224);

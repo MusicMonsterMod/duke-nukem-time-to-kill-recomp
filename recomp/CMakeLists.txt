@@ -196,7 +196,7 @@ add_dependencies(ttk-math-shard psx-runtime)
 endif()
 
 # D04 PC action input; framework seams are retained in patches/.
-target_sources(psx-runtime PRIVATE src/ttk/pc_input.cpp src/ttk/modern_controls.cpp src/ttk/weapon_aim.cpp src/ttk/near_clip.cpp src/ttk/sky_widescreen.cpp src/ttk/sky_borrow.cpp src/ttk/disc_palettes.cpp src/ttk/hog_forecourt.cpp src/ttk/wall_art.cpp src/ttk/gas_widescreen.cpp src/ttk/frame_replay.cpp src/ttk/loading_logo.cpp src/ttk/native_pose.cpp src/ttk/screen_flash.cpp src/ttk/rumble.cpp src/ttk/frontend_input.cpp src/ttk/level_select.cpp src/ttk/game_menu.cpp src/ttk/menu_click.cpp src/ttk/driver_notice.cpp src/ttk/sound_test_audio.cpp src/ttk/menu_latency.cpp src/ttk/live_env.cpp src/ttk/anim_override.cpp src/ttk/loading_widescreen.cpp src/ttk/water_pocket.cpp src/ttk/security_monitor.cpp src/ttk/prop_lights.cpp src/ttk/lamp_bake.cpp src/ttk/lamp_bake_map.cpp
+target_sources(psx-runtime PRIVATE src/ttk/pc_input.cpp src/ttk/modern_controls.cpp src/ttk/weapon_aim.cpp src/ttk/near_clip.cpp src/ttk/sky_widescreen.cpp src/ttk/sky_borrow.cpp src/ttk/disc_palettes.cpp src/ttk/hog_forecourt.cpp src/ttk/wall_art.cpp src/ttk/gas_widescreen.cpp src/ttk/frame_replay.cpp src/ttk/loading_logo.cpp src/ttk/native_pose.cpp src/ttk/screen_flash.cpp src/ttk/rumble.cpp src/ttk/frontend_input.cpp src/ttk/level_select.cpp src/ttk/game_menu.cpp src/ttk/menu_click.cpp src/ttk/driver_notice.cpp src/ttk/power_saver.cpp src/ttk/power_request.cpp src/ttk/switch_back.cpp src/ttk/sound_test_audio.cpp src/ttk/menu_latency.cpp src/ttk/live_env.cpp src/ttk/anim_override.cpp src/ttk/loading_widescreen.cpp src/ttk/water_pocket.cpp src/ttk/security_monitor.cpp src/ttk/prop_lights.cpp src/ttk/lamp_bake.cpp src/ttk/lamp_bake_map.cpp
     src/ttk/movie_player.cpp src/ttk/movie_codec.cpp src/ttk/movie_str.cpp src/ttk/pl_mpeg_impl.c)   # D18F
 # D41D: level light files are edited in the source tree in a dev build. The
 # release program finds both folders beside its packs (D24K).
@@ -221,7 +221,7 @@ set_property(SOURCE "${PSXRECOMP_ROOT}/runtime/src/main.cpp" src/ttk/setup_ui.cp
 
 # Explicit opt-in native input checks use the same SDL backend as the player.
 if(TARGET SDL3::SDL3)
-    add_executable(ttk-input-test EXCLUDE_FROM_ALL tests/local/pc_input_native.cpp src/ttk/pc_input.cpp src/ttk/driver_notice.cpp src/ttk/live_env.cpp src/ttk/lamp_bake.cpp)
+    add_executable(ttk-input-test EXCLUDE_FROM_ALL tests/local/pc_input_native.cpp src/ttk/pc_input.cpp src/ttk/driver_notice.cpp src/ttk/power_saver.cpp src/ttk/power_request.cpp src/ttk/live_env.cpp src/ttk/lamp_bake.cpp)
     target_include_directories(ttk-input-test PRIVATE src/ttk ${PSXRECOMP_ROOT}/runtime/include)
     target_compile_definitions(ttk-input-test PRIVATE PSX_SDL3=1)
     target_compile_features(ttk-input-test PRIVATE cxx_std_17)
@@ -241,7 +241,8 @@ endif()
 
 if(TARGET SDL3::SDL3)
     add_executable(ttk-controls-test EXCLUDE_FROM_ALL tests/local/modern_controls_native.cpp
-        src/ttk/modern_controls.cpp src/ttk/near_clip.cpp src/ttk/screen_flash.cpp src/ttk/rumble.cpp src/ttk/live_env.cpp src/ttk/lamp_bake.cpp src/ttk/lamp_bake_map.cpp ${PSXRECOMP_ROOT}/runtime/src/psx_sha256.c)
+        src/ttk/modern_controls.cpp src/ttk/power_saver.cpp src/ttk/power_request.cpp src/ttk/near_clip.cpp src/ttk/screen_flash.cpp src/ttk/rumble.cpp src/ttk/live_env.cpp src/ttk/lamp_bake.cpp src/ttk/lamp_bake_map.cpp ${PSXRECOMP_ROOT}/runtime/src/psx_sha256.c
+        ${PSXRECOMP_ROOT}/runtime/src/stall_log.c ${PSXRECOMP_ROOT}/runtime/src/host_time.c)
     target_include_directories(ttk-controls-test PRIVATE src/ttk ${PSXRECOMP_ROOT}/runtime/include)
     target_compile_definitions(ttk-controls-test PRIVATE PSX_SDL3=1 TTK_ATLAS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/atlas")
     target_compile_options(ttk-controls-test PRIVATE -UNDEBUG)
@@ -274,7 +275,9 @@ if(TARGET SDL3::SDL3)
     target_link_libraries(ttk-lock-test PRIVATE SDL3::SDL3)
     add_executable(ttk-render-queue-test EXCLUDE_FROM_ALL tests/local/render_queue_native.c)
     add_executable(ttk-sleep-test EXCLUDE_FROM_ALL tests/local/host_sleep_native.c ${PSXRECOMP_ROOT}/runtime/src/host_time.c)
-    foreach(test ttk-render-queue-test ttk-sleep-test)
+    add_executable(ttk-stall-test EXCLUDE_FROM_ALL tests/local/stall_log_native.c
+        ${PSXRECOMP_ROOT}/runtime/src/stall_log.c ${PSXRECOMP_ROOT}/runtime/src/host_time.c)   # D24W1
+    foreach(test ttk-render-queue-test ttk-sleep-test ttk-stall-test)
         target_include_directories(${test} PRIVATE ${PSXRECOMP_ROOT}/runtime/include ${PSXRECOMP_ROOT}/runtime/src)
         target_compile_definitions(${test} PRIVATE PSX_SDL3=1)
         target_compile_features(${test} PRIVATE c_std_11)

@@ -49,6 +49,18 @@ int main(void) {
     assert(present_grid_refresh_at(&g,g.blank-1)==-1 && present_grid_refresh_at(&g,g.blank-g.refresh)==-1 && present_grid_refresh_at(&g,g.blank-g.refresh-1)==-2);
     /* The first estimate starts the numbering. */
     PresentGrid z={0,0,0,0};present_grid_move(&z,f);assert(z.blank==f && z.number==0);
+    /* D24W4: a blank measured 40% of a refresh from the estimate. A quarter of the way each time takes many
+     * measurements; the first one after the window was away counts whole. The numbering stands both ways. */
+    for(int afresh=0;afresh<2;++afresh) {
+        PresentGrid b={f,0,(uint64_t)(f/240.0),0};int needed=0;
+        for(int i=1;i<=50;++i) {
+            const uint64_t end=f+b.refresh*2/5+(uint64_t)i*240*b.refresh;
+            present_grid_measured(&b,end,afresh && i==1);
+            if(b.blank+b.refresh/50>=end) {needed=i;break;}
+        }
+        assert(afresh ? needed==1 : needed>=8);
+        assert(b.number==(int64_t)needed*240);
+    }
     return 0;
 }
 '''

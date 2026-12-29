@@ -111,9 +111,9 @@ def resolve(exe, cache_path, log=None):
     return scale
 
 
-def cached_scale(cache_path=DEFAULT_CACHE):
+def cached_scale(cache_path=None):
     """The last measured AUTO scale, without probing (None when unmeasured)."""
-    cached = load_cache(cache_path)
+    cached = load_cache(cache_path or DEFAULT_CACHE)
     return cached.get('scale') if cached and isinstance(cached.get('scale'), int) else None
 
 
@@ -148,9 +148,9 @@ def resolve_grade(exe, cache_path, log=None):
     return None
 
 
-def cached_grade(exe, cache_path=DEFAULT_CACHE):
+def cached_grade(exe, cache_path=None):
     """The grade of the last matching measurement, without probing (None if none)."""
-    cached = load_cache(cache_path)
+    cached = load_cache(cache_path or DEFAULT_CACHE)
     if cached and cached.get('fingerprint') == fingerprint(exe) and isinstance(cached.get('ms'), (int, float)):
         return grade_for(float(cached['ms']))
     return None

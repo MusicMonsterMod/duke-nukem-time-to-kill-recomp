@@ -31,6 +31,8 @@ PSX_RL_COPY(wall_slide_heads) PSX_RL_COPY(wall_slide_objects) PSX_RL_COPY(wall_s
 PSX_RL_COPY(wall_slide_moves) PSX_RL_COPY(wall_slide_probes) PSX_RL_COPY(wall_slide_axis)
 static PSX_RL bool wall_slide_live;          // this update's handler slides
 PSX_RL_COPY(wall_slide_live)
+static PSX_RL int wall_slide_ahead=-1;       // the original's answer to the last plan's probe (-1: not asked)
+PSX_RL_COPY(wall_slide_ahead)
 static PSX_RL_OBJ Vec2 wall_slide_dir{0,0};      // unit tangent
 PSX_RL_COPY(wall_slide_dir)
 static PSX_RL double wall_slide_share=1;     // the requested direction's share along it
@@ -84,7 +86,7 @@ static bool wall_slide_probe(CPUState* cpu,Vec2 direction,WallProbe& out) {
 // handler of this update. `direction` is the requested movement; `use_held`
 // is E (interact) held.
 static void wall_slide_plan(CPUState* cpu,Vec2 direction,bool use_held) {
-    wall_slide_live=false;
+    wall_slide_live=false;wall_slide_ahead=-1;
     if(!wall_slide_enabled())return;
     const unsigned animation=psx_mod_read_half(player+0x60);
     if(wall_slide_trace()>1)std::fprintf(stderr,"ttk-wall-state anim=%u mode=%u/%u flags=%08x water=%08x\n",animation,
@@ -96,6 +98,7 @@ static void wall_slide_plan(CPUState* cpu,Vec2 direction,bool use_held) {
     ++wall_slide_plans;
     WallProbe ahead;
     const bool probed=wall_slide_probe(cpu,direction,ahead);
+    if(probed)wall_slide_ahead=ahead.result;
     if(wall_slide_trace()>1)std::fprintf(stderr,"ttk-wall-plan anim=%u pos=%d/%d dir=%.3f/%.3f ok=%d result=%d floor=%d object=%08x\n",animation,
         (int32_t)psx_mod_read_word(player+4),(int32_t)psx_mod_read_word(player+12),direction.x,direction.z,probed,ahead.result,ahead.floor,ahead.object);
     // 3: a wall; 1: under 880 of headroom, a wall for a standing Duke (note 617).

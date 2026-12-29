@@ -27,8 +27,9 @@ struct GrabFace {
 };
 // The room lists' solid objects near Duke, read once per scan.
 struct GrabBlock {PushBounds box;uint32_t object;bool climb;};
-static void grab_blocks(double px,double pz,double reach,std::vector<GrabBlock>& out) {
-    out.clear();
+// columns: the chains, poles and climbing walls among them (a wall panel is flat, so it is no block).
+static void grab_blocks(double px,double pz,double reach,std::vector<GrabBlock>& out,std::vector<uint32_t>& columns) {
+    out.clear();columns.clear();
     const uint32_t rooms=psx_mod_read_word(0x800da454),count=psx_mod_read_word(0x800da47c);
     if(!count || count>256 || rooms<0x80010000u || rooms>0x80200000u-count*88)return;
     for(unsigned room=0;room<count;++room) {
@@ -39,6 +40,7 @@ static void grab_blocks(double px,double pz,double reach,std::vector<GrabBlock>&
             if(other<0x80010000u || other>0x801ffff0u || (other&3) || other==player)continue;
             if(std::abs((int32_t)psx_mod_read_word(other+4)-px)>reach+2048 || std::abs((int32_t)psx_mod_read_word(other+12)-pz)>reach+2048)continue;
             const uint32_t flags=object_type_flags(other);
+            if(flags&0x500u)columns.push_back(other);
             if(!flags || (flags&8))continue;
             for(unsigned i=0,boxes=object_box_count(other);i<boxes;++i) {
                 PushBounds q;if(push_bounds(other,q,i))out.push_back({q,other,(flags&object_mantle)!=0});
@@ -51,14 +53,16 @@ struct GrabScan {
     uint32_t at=0;
     double px=0,pz=0,feet=0;
     double step=256;      // a rise up to this is walked over, not a face
+    double low=0;         // a top no higher than this over the floor before it is no face either (D08AK8)
     std::vector<GrabBlock> blocks;
+    std::vector<uint32_t> columns;
     bool open(double reach) {
         at=psx_mod_read_word(0x800da348);
         if(at<0x80010000u || at>0x801ff000u || (at&3))return false;
         mem.col=at;
         px=(int32_t)psx_mod_read_word(player+4);pz=(int32_t)psx_mod_read_word(player+12);
         feet=(int32_t)psx_mod_read_word(player+8)+stand_offset;
-        grab_blocks(px,pz,reach,blocks);
+        grab_blocks(px,pz,reach,blocks,columns);
         return true;
     }
 };
@@ -66,11 +70,11 @@ enum class GrabSpot {open,gap,face,solid};
 // What Duke's body meets at (x, z) with his feet where they are: open space, a
 // floor more than 768 below (D08L's large drop), a face with a top to grab, or
 // something with none. floor and ceiling: the open layer's.
-static GrabSpot grab_spot(const GrabScan& s,const colview::Collision<GuestCol>& col,double x,double z,double& top,const GrabBlock** crate) {
+static GrabSpot grab_spot(const GrabScan& s,const colview::Collision<GuestCol>& col,double x,double z,double& top,const GrabBlock** crate,double& floor) {
     *crate=nullptr;
     colview::Layer l[16];const int n=col.layers(int32_t(x),int32_t(z),l,16);
     if(!n)return GrabSpot::solid;
-    double floor=1e9;
+    floor=1e9;
     for(int i=0;i<n;++i)if(l[i].ceiling<=s.feet-880 && l[i].floor>=s.feet-s.step) {floor=l[i].floor;break;}
     if(floor>1e8) {
         // Lowest first: the first floor above the feet with standing room.
@@ -90,12 +94,47 @@ static GrabSpot grab_spot(const GrabScan& s,const colview::Collision<GuestCol>& 
 static bool grab_face(const GrabScan& s,Vec2 dir,double reach,bool gaps,GrabFace& out) {
     const colview::Collision<GuestCol> col(s.mem,s.at);
     if(!col.sane())return false;
+    double start=1e9;   // the floor under Duke
     // Distance along dir from a start moved sideways, -1 without a face.
     auto along=[&](double side,double limit,double& top,const GrabBlock*& crate)->double {
         const double ox=s.px+dir.z*side,oz=s.pz-dir.x*side;
-        double last=0;
+        // The floor before each place: a top hardly over it (a curb, a stair, a
+        // low box) is ground to come. What stands behind it is measured from
+        // there once it is deep enough to stand on.
+        double last=0,floor=1e9,ground=1e9,ledge=1e9,ledge_at=0;
+        auto low=[&](double t) {return s.low>0 && ground<1e8 && ground-t<=s.low;};
+        auto spot=[&](double at,double& t,const GrabBlock** c) {
+            const double x=ox+dir.x*at,z=oz+dir.z*at;
+            GrabSpot k=grab_spot(s,col,x,z,t,c,floor);
+            if(k!=GrabSpot::face || !low(t))return k;
+            // What stands on the low top is in his way as anything else is.
+            for(int again=0;again<4;++again) {
+                const GrabBlock* on=nullptr;
+                for(const GrabBlock& b:s.blocks)
+                    if(x>=b.box.x0 && x<=b.box.x1 && z>=b.box.z0 && z<=b.box.z1 && b.box.y0<t-s.step && b.box.y1>t-880 && (!on || b.box.y0>on->box.y0))on=&b;
+                if(!on)break;
+                if(!on->climb)return GrabSpot::solid;
+                t=on->box.y0;*c=on;
+                if(!low(t))return GrabSpot::face;
+            }
+            floor=t;*c=nullptr;return GrabSpot::open;
+        };
+        auto advance=[&](double d) {
+            if(ground>1e8 || floor>=ground) {ground=floor;ledge=1e9;return;}
+            if(std::abs(floor-ledge)>2) {ledge=floor;ledge_at=d;}
+            if(d-ledge_at>=160)ground=ledge;
+        };
+        if(s.low>0) {
+            // Coming down across a curb his feet are under its top for an update:
+            // he is over it already, and it is the ground here, not a face.
+            const GrabSpot k=spot(0,top,&crate);
+            if(k==GrabSpot::open || k==GrabSpot::gap)ground=floor;
+            else if(k==GrabSpot::face && s.feet-top<=s.low)ground=top;
+            else ground=start;
+            if(!side)start=ground;
+        }
         for(double d=48;d<=limit;d+=48) {
-            const GrabSpot k=grab_spot(s,col,ox+dir.x*d,oz+dir.z*d,top,&crate);
+            const GrabSpot k=spot(d,top,&crate);
             if(k==GrabSpot::solid || (k==GrabSpot::gap && gaps)) {
                 if(!side)out.stop=k==GrabSpot::gap?GrabStop::gap:GrabStop::solid,out.along=d;
                 return -1;
@@ -104,12 +143,12 @@ static bool grab_face(const GrabScan& s,Vec2 dir,double reach,bool gaps,GrabFace
                 double a=last,b=d;
                 for(int i=0;i<4;++i) {
                     const double m=(a+b)/2;double t=0;const GrabBlock* c=nullptr;
-                    const GrabSpot q=grab_spot(s,col,ox+dir.x*m,oz+dir.z*m,t,&c);
+                    const GrabSpot q=spot(m,t,&c);
                     if(q==GrabSpot::face || q==GrabSpot::solid)b=m;else a=m;
                 }
                 return b;
             }
-            last=d;
+            last=d;advance(d);
         }
         return -1;
     };
@@ -165,7 +204,8 @@ static bool grab_ladder(const GrabScan& s,Vec2 dir,double reach,GrabFace& out) {
     if(!found)ladder_far_rooms(test);
     return found;
 }
-static bool grab_auto() {return stand_setting("DNTTK_GRAB","auto");}
+static bool grab_climb() {return stand_setting("DNTTK_GRAB","climb");}   // D24W5: auto, and from the ground
+static bool grab_auto() {return stand_setting("DNTTK_GRAB","auto") || grab_climb();}
 static bool high_ledges_auto() {return stand_setting("DNTTK_HIGH_LEDGES","auto");}
 static constexpr double high_reach=1200,high_apex=1076,high_climb=0.73,high_low_walk=463,high_low_run=590,high_margin=60;
 static unsigned high_jumps,high_checks;

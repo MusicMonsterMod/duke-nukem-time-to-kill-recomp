@@ -3893,6 +3893,17 @@ follow-up if the user wants the knife presented as a viewmodel.
 **2026-12-11 - Done.** User accepted. Before/after captures (local):
 `research/before-after/D36U/`.
 
+### D36V - Forearm shakes in climbs with a weapon out
+
+**Status: Done (user-accepted 2026-12-29). Dependencies: D36H5.** Note: [718](../documentation/718-alpha-2-grab-round.md).
+
+In first person the wrist and forearm behind the gun shook during a mantle that begins part of the way up a ledge.
+
+Acceptance: the forearm is still or moves smoothly in every mode with a weapon out, and looks the same otherwise.
+
+Work log 2026-12-29: the upper body kept its running swing through the climb while the gun stood still in the view. The arm now follows the gun's own pose in every mode, not only on the ground and in flight.
+Mantle: 6 to 14 pixels rms before, 0.15 to 0.32 after; swimming up to 17 before, 0 after; crouching up to 6.5 before, under 0.5 after. User accepted.
+
 ### D65 - Left hand meets the crossbow grip
 
 **Status: Done, user-accepted 2026-11-29 (filed 2026-11-29

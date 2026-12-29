@@ -101,6 +101,13 @@ static unsigned push_mobile_axes(uint32_t object) {
 }
 static bool push_lane_allows(uint32_t object) {return push_mobile_axes(object)!=0;}
 static void push_lane_acquire(CPUState* cpu);
+// The touched object is one Grab can move from this floor (D08T14).
+static bool push_movable_here() {
+    const uint32_t object=psx_mod_read_word(player+0x174);
+    return (object_type_flags(object)&object_pushable) && (push_floor_allows() || push_lane_allows(object));
+}
+static bool push_on_top(uint32_t object);
+static bool push_only_object(uint32_t object);
 // Duke is touching a pushable object on normal ground (idle, gait or wall bump)
 // where the original grab can start.
 bool push_contact_ready() {
@@ -108,10 +115,47 @@ bool push_contact_ready() {
        psx_mod_read_byte(player+0x22c)!=0 || psx_mod_read_byte(player+0x22d)!=0)return false;
     const unsigned animation=psx_mod_read_half(player+0x60);
     if(!land_gait_anim(animation) && animation!=94 && animation!=95)return false;
-    return (object_type_flags(psx_mod_read_word(player+0x174))&object_pushable) && (push_floor_allows() || push_lane_allows(psx_mod_read_word(player+0x174)));
+    return push_movable_here() && !push_on_top(psx_mod_read_word(player+0x174));
 }
 // Original idle with the weapon stowed: a fresh Cross here reaches 0x80051890.
 bool push_idle_ready() {return interaction_ready() && psx_mod_read_half(player+0x60)==63;}
+// D08T14: Cross for a waiting grab, up and down by turns with the game's own
+// samples of it (bit 0 of the action word): a refused try is followed by another.
+bool push_cross_due() {
+    // Never at what else his Cross could use from there.
+    if(!push_idle_ready() || !push_contact_ready() || !push_only_object(psx_mod_read_word(player+0x174)))return false;
+    const uint32_t word=psx_mod_read_word(0x800d1b50+4*(psx_mod_read_byte(player+0x233)&3u));
+    return word>=0x80010000u && word<0x80200000u && !(word&3) && !(psx_mod_read_word(word)&1);
+}
+// D08T14: where a grab was given up; it is asked for again once Duke has moved
+// or the player has turned; the same object twice at most until Grab is let go.
+static PSX_RL double push_spot_x,push_spot_z,push_spot_yaw;
+PSX_RL_COPY(push_spot_x) PSX_RL_COPY(push_spot_z) PSX_RL_COPY(push_spot_yaw)
+static PSX_RL uint32_t push_spot_object; PSX_RL_COPY(push_spot_object)
+static PSX_RL unsigned push_spot_tries; PSX_RL_COPY(push_spot_tries)
+void push_spot_clear() {push_spot_object=0;push_spot_tries=0;}
+bool push_wait_grounded() {return psx_mod_read_byte(player+0x22c)==0 && psx_mod_read_byte(player+0x22d)==0;}
+void push_spot_note() {
+    const uint32_t object=psx_mod_read_word(player+0x174);
+    push_spot_tries=object==push_spot_object?push_spot_tries+1:1;push_spot_object=object;
+    push_spot_x=(int32_t)psx_mod_read_word(player+4);push_spot_z=(int32_t)psx_mod_read_word(player+12);push_spot_yaw=view_yaw();
+}
+bool push_spot_left() {
+    if(push_spot_tries>=2 && (psx_mod_read_word(player+0x174)==push_spot_object || !push_contact_ready()))return false;
+    return std::hypot((int32_t)psx_mod_read_word(player+4)-push_spot_x,(int32_t)psx_mod_read_word(player+12)-push_spot_z)>48 ||
+        std::abs(std::remainder(view_yaw()-push_spot_yaw,tau))>0.17;
+}
+// D08T14: Duke stands while a grab waits: the stride or the bump he touched the
+// object with is not played out first. True: this update's ground motion is done.
+static bool push_wait_stand(CPUState* cpu,uint32_t ra) {
+    if(cpu->gpr[4]!=player || ra!=0x8004b634 || !input_push_grab_owns_cross() || !player_identity_ready() ||
+       psx_mod_read_byte(player+0x22c)!=0 || psx_mod_read_byte(player+0x22d)!=0)return false;
+    const unsigned a=psx_mod_read_half(player+0x60);
+    if(a!=63 && (a<72 || a>79) && a!=94 && a!=95)return false;
+    if(a!=63) {psx_mod_write_half(player+0x60,63);psx_mod_write_half(player+0x68,0);psx_mod_write_half(player+0x6a,0);}
+    psx_mod_write_half(player+0xfc,0);psx_mod_write_half(player+0x100,0);
+    return true;
+}
 // Camera-relative W/A/S/D projected on Duke's facing (the push axis after the
 // original line-up): toward the object is original Up (push), away is Down.
 uint16_t push_pad(float move_x,float move_y) {
@@ -150,11 +194,12 @@ static void push_obstacle_action(CPUState* cpu,uint32_t ra) {
 // pushable object (anim 121). In captured Modernized play only Grab may do that:
 // E's Cross is masked here, so E at a pushable object does what it does at any
 // other climbable object (nothing standing still; W + E climbs).
+static void push_face_object();
 static void push_idle_action(CPUState* cpu,uint32_t ra) {
     const auto& f=input_snapshot(Context::Gameplay);
     if(cpu->gpr[4]!=player || (ra!=0x800467fc && ra!=0x80052c1c) ||
        !f.active || !player_identity_ready())return;
-    if(input_push_grab_owns_cross()) {push_lane_acquire(cpu);return;}
+    if(input_push_grab_owns_cross()) {push_face_object();push_lane_acquire(cpu);return;}
     if(!push_only_object(psx_mod_read_word(player+0x174)))return;
     if(push_mask_cross())++push_idle_masks;
 }
@@ -216,6 +261,34 @@ static bool push_bounds(uint32_t object,PushBounds& b,unsigned index=0) {
     const int32_t x=int32_t(psx_mod_read_word(object+4)),y=int32_t(psx_mod_read_word(object+8)),z=int32_t(psx_mod_read_word(object+12));
     b={x+int32_t(std::lround(x0)),x+int32_t(std::lround(x1)),y+box[1],y+box[5],z+int32_t(std::lround(z0)),z+int32_t(std::lround(z1))};
     return true;
+}
+static bool push_on_top(uint32_t object) {
+    PushBounds b;return push_bounds(object,b) && (int32_t)psx_mod_read_word(player+0x1c8)<=b.y0+8;
+}
+// D08T14: the original looks for the object and lines Duke up along his facing,
+// within 45 degrees of its face, while a contact comes from the way he moves:
+// strafing or slanting into it was refused. Grab's Cross looks square at the
+// face he stands before. The original decides as before; push_face_restore puts
+// a refused turn back.
+static PSX_RL bool push_turned; PSX_RL_COPY(push_turned)
+static PSX_RL uint16_t push_turn_to,push_turn_1c,push_turn_24; PSX_RL_COPY(push_turn_to) PSX_RL_COPY(push_turn_1c) PSX_RL_COPY(push_turn_24)
+static void push_face_object() {
+    const uint32_t object=psx_mod_read_word(player+0x174),word=psx_mod_read_word(0x800d1b50+4*(psx_mod_read_byte(player+0x233)&3u));
+    if(word<0x80010000u || word>=0x80200000u || (word&3) || (psx_mod_read_word(word)&3)!=1 || !push_contact_ready() || !push_only_object(object))return;
+    PushBounds b;if(!push_bounds(object,b))return;
+    if(std::abs(std::remainder(double(psx_mod_read_half(object+0x1c)&4095),1024.0))>32)return;
+    const int32_t x=int32_t(psx_mod_read_word(player+4)),z=int32_t(psx_mod_read_word(player+12));
+    const int32_t gx=std::max(b.x0-x,x-b.x1),gz=std::max(b.z0-z,z-b.z1);
+    if(std::max(gx,gz)<=0)return;
+    push_turn_to=gx>gz?(x<b.x0?1024:3072):(z<b.z0?0:2048);
+    push_turn_1c=psx_mod_read_half(player+0x1c);push_turn_24=psx_mod_read_half(player+0x24);
+    psx_mod_write_half(player+0x1c,push_turn_to);psx_mod_write_half(player+0x24,push_turn_to);push_turned=true;
+}
+static void push_face_restore() {
+    if(!push_turned)return;
+    push_turned=false;
+    if(push_animation(psx_mod_read_half(player+0x60)) || psx_mod_read_half(player+0x1c)!=push_turn_to || psx_mod_read_half(player+0x24)!=push_turn_to)return;
+    psx_mod_write_half(player+0x1c,push_turn_1c);psx_mod_write_half(player+0x24,push_turn_24);
 }
 // D08T5: LEVEL00 alley dumpster. The user's reference save (UI slot 7,
 // 2026-10-23) places its center at (7292,-9728,13829), yaw 2048.

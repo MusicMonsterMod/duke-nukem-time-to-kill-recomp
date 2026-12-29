@@ -120,7 +120,7 @@ def main():
     run('cmake', '--build', build / 'recompiler', '--target', 'psxrecomp-game', '--parallel', a.jobs)
 
     raw = '-fprofile-update=atomic'
-    profile = f'-fprofile-generate {raw}' if a.step == 'train' else f'-fprofile-use={counts_here(tools, build, a.deps and a.deps.resolve())} -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date'
+    profile = f'-fprofile-generate -DPSX_COUNTING_BUILD {raw}' if a.step == 'train' else f'-fprofile-use={counts_here(tools, build, a.deps and a.deps.resolve())} -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date'
     link = '-fprofile-generate' if a.step == 'train' else ''
     tree = build / PROGRAM
     configure(ROOT, tree, tools, *cross, '-DPSX_STATIC_RUNTIME=ON', '-DPSX_DEBUG_TOOLS=ON', '-DPSX_RECOMP_UI=OFF',

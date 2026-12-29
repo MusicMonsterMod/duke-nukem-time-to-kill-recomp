@@ -1,13 +1,13 @@
 # D24 - Known limits of the first alpha
 
-Date: 2026-12-28. For version 0.1.0-alpha.1, for players and testers. No download is published yet. The numbers were measured on
-candidate 8 (0.3.6), whose Linux program is the same byte for byte.
+Date: 2026-12-28. For version 0.1.0-alpha.2, for players and testers. No download is published yet. Where nothing else is said, the
+numbers were measured on candidate 8 (0.3.6), whose Linux program is the first alpha's byte for byte.
 
 ## What you need
 
 - Your own disc image of the USA game (SLUS-00583): `.cue` with `.bin`, `.img` with `.ccd`, `.bin` or `.chd`.
 - Linux: 64-bit, glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later), OpenGL, about 450 MB free.
-- Windows: 64-bit Windows 10 or 11, a graphics card with OpenGL 3.3, about 500 MB free. Windows 10 is meant to work but nobody has tried it.
+- Windows: 64-bit Windows 10 or 11, a graphics card with OpenGL 3.3, about 500 MB free. Both have been played on.
 
 ## Good to know
 
@@ -20,7 +20,28 @@ candidate 8 (0.3.6), whose Linux program is the same byte for byte.
 - The Flatpak has no network access and sees only the disc image or folder you choose. A `.cue` alone does not work there:
   choose the `.bin`, `.img` or `.chd`, or the whole folder.
 
+## New in 0.1.0-alpha.2
+
+- PLAY STYLE has SOURCE: precise starts and stops, jumps without a wind-up, and climbing by itself. MODERN stays the default.
+- GRAB has AUTO CLIMB, for any style: walking into a ledge or crate climbs it without a key.
+- POWER SAVER (OPTIONS > ADVANCED > PERFORMANCE) for a laptop on a small USB-C supply.
+- With GRAB: AUTO and AUTO CLIMB, a direction catches chains, poles and climbing walls in the air too, not only ladders and ledges.
+- The automatic grab works alike with every gun: the big ones drop out of view while Duke already climbs, and the sidearm comes up. Without sidearm ammo they must be put away first.
+- Grab takes hold of pushable objects from any approach.
+- FRAME RATE warns when a choice goes over 240 pictures a second.
+- Fixed or changed after the first reports: a freeze of some seconds after a start, the view through the ceiling in level 1's crate room, a
+  crash while the Windows program ended, and a mission item that a dead enemy did not leave.
+
 ## Known limits, all systems
+
+- FRAME RATE: UNLIMITED is only for testing and says so. It and FRAME RATE: DISPLAY on a monitor over 240 Hz (the menu warns) can stutter. Choose 240 or less.
+- A mouse that reports more than 4000 times a second: the view no longer stands still and jumps (measured here, not yet confirmed on Windows 11), but
+  so many reports take computing time outside the game. If it is not smooth, choose 1000 to 4000 for the mouse.
+- Short stalls of up to half a second with a gap in the sound: on a laptop whose power supply is too small the processor brakes hard. The game says
+  so when it sees it. Use POWER SAVER, or under Proton the system's own power-saver profile. If it stalls without that notice, send the logs folder.
+- SOURCE: Duke runs off edges more easily, and a jump pressed right after starting to run is shorter. Lifts, conveyors, water, ladders and the
+  jetpack were not tried with it, and neither was a whole level.
+- AUTO CLIMB: running along a ledge straight into another one climbs that one. He walks on after a climb while the key is held.
 
 - A disc image that was cut off is refused as "not a raw PlayStation disc image" instead of incomplete. Make the image again.
 - LEVEL SELECT (the page the level cheat opens) shows the names of the levels but no pictures.
@@ -39,6 +60,8 @@ candidate 8 (0.3.6), whose Linux program is the same byte for byte.
 - A changed setting can be gone at the next start if another program (an antivirus) holds the settings file at that
   moment. The same could happen to a new best time (read in the code, not seen). Changing any setting again writes them all.
 - In-between pictures cost more processor time than on Linux.
+- POWER SAVER has not been tried on a real Windows computer.
+- One Windows 11 player had hitches for about 20 seconds after switching back to the game. Not repeated here; some causes were removed.
 - A pause of about half a second was seen as level 1 appears, under Proton and Wine on a busy computer. On a quiet computer it did not come back.
 
 ## Known limits, Wine and Proton
@@ -48,15 +71,16 @@ candidate 8 (0.3.6), whose Linux program is the same byte for byte.
 - Wine 9.0 with an NVIDIA card reports a 240 Hz display as 50 Hz, so AUTO and 240 show 50 pictures a second.
 - Wine 9.0: exclusive fullscreen took more than two minutes to appear. Leave WINDOW alone or use F11 (borderless). The game also stands still
   for 5 to 8 seconds once at every start.
+- POWER SAVER cannot reach the system under Proton. Use the launch option in the manual.
 - Proton sometimes refuses to start a helper program (about 1 in 500 to 1000 starts). The setup tries again by itself.
 
 ## Not tested
 
 | What | State |
 |---|---|
-| Controllers | Not tested with any download, on any system |
-| Windows 10 | Not tested |
-| Windows on a real graphics card | Not tested. Windows 11 ran only in a virtual machine with software drawing |
+| Controllers | Two PlayStation controllers worked for Windows testers of the first alpha. Others: not tested |
+| Windows 10 | One tester played the first alpha on it. 0.1.0-alpha.2: not yet |
+| Windows on a real graphics card | Two testers played the first alpha, both on NVIDIA cards. 0.1.0-alpha.2 ran under Proton only |
 | Speed on Windows itself | Not measured |
 | AMD and Intel graphics cards | Not tested. All real-card runs were on one NVIDIA card |
 | AMD processors, ARM | Not tested |

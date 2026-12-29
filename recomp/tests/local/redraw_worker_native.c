@@ -16,6 +16,11 @@ static int moved_u32(const volatile void *p, uint32_t to) { moved(p, to); return
 #define atomic_compare_exchange_strong(p, e, v) \
     (atomic_compare_exchange_strong_explicit((p), (e), (v), memory_order_seq_cst, memory_order_seq_cst) && moved_u32((p), (uint32_t)(v)))
 #include "../../psxrecomp/runtime/src/render_worker.c"
+/* The stall log (stall_log.c) is not part of this test. */
+int psx_stall_enter(int part) { (void)part; return -1; }
+void psx_stall_leave(int before) { (void)before; }
+uint64_t psx_stall_work_begin(const char *what) { (void)what; return 0; }
+void psx_stall_work_end(uint64_t begun) { (void)begun; }
 
 /* ---- what render_worker.c needs from the rest of the framework ---------- */
 PSX_RL int g_psx_icache_active, g_psx_load_delay, g_psx_render_untimed, g_render_replay_active, g_render_replay_record;

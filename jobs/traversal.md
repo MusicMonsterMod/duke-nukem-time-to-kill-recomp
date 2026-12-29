@@ -3787,6 +3787,17 @@ stops at his radius instead of walking through (Z 19465 before). Native gate
 case added to the D08T3 group; 115 groups, input and aim pass. Earlier
 "probably along X" guess was wrong: the bars are on the block's Z track.
 
+### D08T14 - Grab latches on from any approach
+
+**Status: Done (user-accepted 2026-12-29). Dependencies: D08T13.** Note: [718](../documentation/718-alpha-2-grab-round.md).
+
+Holding Grab at a pushable object often did not take hold: when Duke came to it at a slant or strafing, was still in his stride, or had bumped into it, and the button had to be pressed again.
+
+Acceptance: with the button held he takes hold as soon as he touches a face he can push, without a second press; objects, axes and floors that refuse still refuse; E and Vanilla unchanged.
+
+Work log 2026-12-29: Grab's own Cross turns him square to the face he stands before, a waiting grab stands him still and asks again, and AUTO CLIMB leaves pushable objects alone while Grab is held.
+A refused turn is put back. The original still decides every grab. User accepted.
+
 ### D08U - Top-of-ladder mount: grab a ladder from a platform and climb down
 
 **Done (2026-10-01, user-accepted).** E at a ladder top lowers Duke onto it through
@@ -5325,6 +5336,117 @@ no longer lurches at a pull-up (65 units in a step, now 14). SHIMMY, FLUID or OR
 In a corner W and fire wait until he is on the nearer face, up to 0.65 s. [note 697](../documentation/697-d08aj3-shimmy-motion.md).
 
 Closed out 2026-12-25. User accepted.
+
+### D08AK - SOURCE play style (parent)
+
+**Status: Needs playtest (2026-12-28). Dependencies: D19Z14, D08AH, D24W5.** Parent of D08AK1-D08AK3.
+
+A tester finds Duke's motion floaty. DUKE 3D's motion was studied and dropped because its run is over twice as fast as the levels were built for
+([note 691](../documentation/691-d08ai-duke3d-style-scope.md)). User decision, 2026-12-28: a separate PLAY STYLE named SOURCE, after the way Half-Life 2 and CS:GO
+move, not an exact copy, with GRAB set to climb by itself. MODERN stays the default; MODERN, CLASSIC and saved settings do not change.
+
+Acceptance: D08AK1 to D08AK3 are done and the user has accepted the feel in play.
+
+Work log 2026-12-28: research, demo and build are done and in v0.1.0-alpha.2. Waits for the feel in play.
+
+### D08AK1 - How Half-Life 2 and CS:GO move
+
+**Status: Done (2026-12-28). Dependencies: D08AK.** Friction, acceleration, stopping, counter-strafing, air control, jump and view of both games
+from primary sources, measured against ours, with numbers for our scale.
+
+Acceptance: a note with sources that says what is verified, and one recommended set of numbers that keeps Duke's run speed.
+
+Work log 2026-12-28 ([note 709](../documentation/709-d08ak-source-movement-research.md)): sources, what is verified, and the recommended numbers.
+
+### D08AK2 - Playable browser demo of the SOURCE motion
+
+**Status: Done (2026-12-28). Dependencies: D08AK1.** One page to run, stop, strafe and jump in, with today's motion, SOURCE, Half-Life 2 and CS:GO on
+one key, and sliders whose values can be sent back.
+
+Acceptance: the simulation matches the numbers of D08AK1; the page can be sent to a tester.
+
+Work log 2026-12-28: the page exists and was sent out for a try; the user chose its tighter tuning for the game. Its simulation is checked against note 709.
+
+### D08AK3 - SOURCE style in the game
+
+**Status: Needs playtest (2026-12-28). Dependencies: D08AK1, D24W5.** Ground speed driven by friction and acceleration through the game's own collision, crisp
+counter-strafes, tighter air control, a heavier jump that still reaches all that the campaign needs, and the PLAY STYLE entry with its rows.
+
+Acceptance: measured stop, start and counter-strafe times meet the numbers; walls, steps, lifts, doors, saves, both views, keys and stick work; required jumps still
+reach; MODERN, CLASSIC and Vanilla unchanged; the user accepts the feel.
+
+Work log 2026-12-28 ([note 710](../documentation/710-d08ak-source-style-build.md)): PLAY STYLE has SOURCE, with rows GROUND and JUMP WEIGHT in CUSTOMIZE STYLE. Full speed in 0.17 s and a stop in 0.17 s; a jump leaves in the update that sees the key, against 4 from standing before; a press up to 0.2 s before a landing counts. MODERN and CLASSIC measured as before. AUTO CLIMB on the merged source gives the usual ground's answer at 117 of 118 spots. Known: a jump about 0.1 s into a run is about 300 units shorter and missed one gap in the third level that MODERN makes; he runs off deep edges. Not tested with it: lifts, conveyors, water, ladders, the jetpack, a whole level.
+
+### D08AK4 - Arms stay stretched out while hopping
+
+**Status: Needs playtest (2026-12-29). Dependencies: D08AK3.** Related: D08AH5, D08AH10, D36H5. Note: [715](../documentation/715-weapon-back-in-the-air.md).
+
+Found in play with SOURCE, in first person: when the player keeps jumping, Duke sometimes stretches out his arms as if for a ledge, and they stay up. The gun cannot be used until he stops
+dead. Seen at level 0 room 82 (`NAME 0 11918 -6016 40103 202`) by jumping onto a ledge, brushing it and hopping on. It was also seen with grabbing by key. Whether MODERN has it is open.
+
+Acceptance: the cause is measured and removed in every style that has it; the gun works in every update of a hop that the original's rules allow; catches work as before; Vanilla unchanged.
+
+Work log 2026-12-29: cause measured. A reach for a ledge puts the weapon away, and both ways back waited for settled walking, which a chain of hops never gives. SOURCE does it by itself; MODERN and
+CLASSIC had it after a tap of E, so the fault is older. Now the weapon comes back in the next jump, and fire draws it in the air. At the reported place the hands were empty for about 100 of 119 updates,
+now 32 to 39, and with fire pressed 2 of 53 instead of 53. No catch lost in 120 paired tries.
+
+### D08AK5 - Catch chains and poles in the air by direction alone
+
+**Status: Needs playtest (2026-12-29). Dependencies: D08AH10.** Related: D35I3, D24W5. Note: [716](../documentation/716-d08ah10-chains-and-poles.md).
+
+GRAB: AUTO and AUTO CLIMB catch ladders and ledges in the air when the player steers toward them, but not chains and poles. User decision, 2026-12-28: the same rule for all of them. In the air the
+direction is enough; from the ground a chain, pole or ladder still needs E.
+
+Acceptance: chains and poles are caught in the air as ladders are, in both views, by keyboard and stick, in MODERN with AUTO and in SOURCE; walking into one or flying past does not catch; HOLD KEY and Vanilla unchanged.
+
+Work log 2026-12-29: with AUTO and AUTO CLIMB Duke catches chains, poles and climbing walls in the air by the rules for ladders (0 of 14 before). The one just let go of is left alone until he lands
+or holds another. Also fixed: with jump still held from the catching jump he let go of a ladder at once and caught it again, up to 12 times. A leap from pole to pole is only shown by the native test.
+
+### D08AK6 - Held jumps in SOURCE go too high
+
+**Status: Needs playtest (2026-12-29). Dependencies: D08AK3.**
+
+Found by a scripted search after the first play test. With jump held, the next jump leaves before Duke has settled on the floor, from up to 146 units over it, and still got its full launch speed:
+1154 to 1292 units instead of 1076, running jumps up to 844.
+
+Work log 2026-12-29, after a review: on a crate the first version took the wrong surface (measured: 517 units off) and corrected nothing. It now uses the height of what he stands on.
+
+Work log 2026-12-29: the height left over is now part of the jump. Held jumps on flat ground reach 1085 to 1088 each time, running ones 714 to 768, and on two crate tops every jump has the same
+height. The time between jumps, the speed along the ground and single jumps are not changed.
+
+### D08AK7 - Small gun faults at landings and crates
+
+**Status: Todo (added 2026-12-29). Dependencies: D08AK3.**
+
+Two finds of the same search, causes not known:
+
+- The Gatling can pause for 15 updates at a landing with fire held: at 7 of 16 press times in SOURCE, 4 of 16 in MODERN.
+- MODERN: no shot after walking into a pushable crate (level index 1, `31229 0 -3700`) until a step back.
+
+Acceptance: both causes measured, and fixed where they are ours.
+
+### D08AK8 - Arms reach out at curbs and street lamps
+
+**Status: Done (user-accepted 2026-12-29). Dependencies: D08AK5.** Note: [718](../documentation/718-alpha-2-grab-round.md).
+
+While hopping along the first street with AUTO CLIMB, Duke put the gun away and reached out at curbs and lamp posts he only passed.
+
+Acceptance: hops along a street keep the gun out; poles, chains, ladders and ledges are still caught.
+
+Work log 2026-12-29: nothing a jump simply lands on (up to 448 units over his feet) is caught by itself, and a pole asks only when he flies at it, close and well aimed. Repeated from the reported path: 28 hops,
+4 asks, all at tall walls or ledges, none at a curb or pole. User accepted.
+
+### D08AK9 - One grab timing for every weapon
+
+**Status: Done (user-accepted 2026-12-29). Dependencies: D08AK5, D08Z8.** Related: D66E, D63. Note: [718](../documentation/718-alpha-2-grab-round.md).
+
+The automatic grab often missed with a weapon other than the sidearm: at lamp posts, late at ledges, and always when a long hop came down just short of a crate-type object.
+
+Acceptance: poles, ladders, ledges and crates are caught with every gun as with the sidearm, and the weapon is seen going down.
+
+Work log 2026-12-29: three causes, see the note. Lamp post with three big guns: 12 of 21 before, every valid jump after. Tall ledges: 0.35 s from jump to catch before, 0.31 after. Hops that come down short
+of a crate-type object with the Shotgun: 0 of 4 before, none missed after, also with three other guns. The weapon now drops out of view inside the climb, then the sidearm comes up.
+Not covered: without sidearm ammo the weapon must still be put away first; third person was not looked at; climbs begun by walking still swap at once. User accepted.
 
 ### D08AI - DUKE 3D play style, matching Duke Nukem 3D
 

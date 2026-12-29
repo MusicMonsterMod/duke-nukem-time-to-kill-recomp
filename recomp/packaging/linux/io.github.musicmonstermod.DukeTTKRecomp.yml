@@ -26,6 +26,9 @@ finish-args:
   - --metadata=Context=devices=dri;input;all;if:all:false;
   # The window's application id, for the taskbar icon.
   - --env=SDL_APP_ID=io.github.musicmonstermod.DukeTTKRecomp
+  # OPTIONS > ADVANCED > POWER SAVER asks the desktop's power service (today's name and its older one).
+  - --system-talk-name=org.freedesktop.UPower.PowerProfiles
+  - --system-talk-name=net.hadess.PowerProfiles
   # No network, no home folder, no other files: the disc comes through the file
   # dialog or lies in ~/.var/app/io.github.musicmonstermod.DukeTTKRecomp/data/duke-ttk-recomp/game
 modules:

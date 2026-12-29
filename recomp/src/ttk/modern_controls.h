@@ -5,6 +5,7 @@
 struct CPUState;
 namespace ttk {
 bool movement_ready();
+bool source_takeoffs();   // D08AK3
 // D08G9: a cheat typed on the death scene (game_menu's death hook): true for
 // dnkroz / dncornholio (god mode is now on; the caller revives Duke), other
 // cheats are refused with the dead notice.
@@ -33,7 +34,9 @@ bool duke_talk_muted();
 /* D08K4: the Modernized crouch walk owns the stance; withhold the directions. */
 bool crouch_walk_input_ready();
 bool airborne_input_ready();
+bool climb_attached(bool mounting=false);         // on a ladder, pole, chain or climbing wall
 bool air_grab_wanted();        // D08AH10: a held direction asks for a catch
+bool auto_climb_wanted();      // D24W5: a held direction asks for a climb, the weapon in the way
 bool grab_pull_offset(int32_t* out);       // D08AH5, for the savestate sidecar
 bool savestate_catch_offset(int32_t* out); // savestate_panel.cpp
 bool air_grab_hands_ready();   // and nothing is in Duke's hands
@@ -57,6 +60,8 @@ bool interaction_swim_restore_ready();
 /* D08O5: fire draws a holstered weapon in the native swim states. */
 bool swim_fire_draw_ready();
 bool swim_fire_cross_masked();
+/* Fire draws a holstered weapon in a jump or fall (air_draw.inc). */
+bool air_draw_cross_masked();
 /* D08J6A: fire draws the sidearm on ladders, chains, poles and climbing walls. */
 bool climb_weapon_ready();
 bool hang_weapon_ready();
@@ -157,6 +162,11 @@ bool ceiling_armed_drop();
 bool ceiling_weapon_ready();
 bool push_contact_ready();
 bool push_idle_ready();
+bool push_cross_due();
+void push_spot_note();
+bool push_spot_left();
+void push_spot_clear();
+bool push_wait_grounded();
 /* Original Up (16) / Down (64) for camera-relative movement along Duke's facing. */
 uint16_t push_pad(float move_x,float move_y);
 /* D08U top-of-ladder mount (ladder_top.inc): Duke stands at the top of a plain
@@ -210,6 +220,9 @@ void replay_load_bake(bool baking);
 // D17AQ: the audio ring is under a third of its target in gameplay: shed one present
 // step now. Returns 1 after a shed, else 0 (nothing to shed, shedding off).
 int replay_audio_low();
+// D24W4: the window went away or is in front again (switch_back.cpp): the
+// picture rate it had before is taken up again.
+void replay_window(bool front);
 void render_state_prepare();
 // Objects in the room they stand in (object_room.inc): 0x80031d10, 0x80032e78.
 void object_room_entry(struct CPUState* cpu,uint32_t address);
@@ -219,6 +232,9 @@ bool late_pivot(double* xyz);
 // right and down are the drawn view's rows. True when eye moved.
 bool drawn_lens_hold(const double* pivot,double* eye,const double* right,const double* down,double at_ms);
 double late_fp_blend();
+// D24W3: holds an eye drawn between two game frames in open space, on the way
+// from the game frame's own eye (first_person.inc). True when eye moved.
+bool drawn_eye_hold(const double* from,double* eye);
 bool late_heading(double& heading);   // D10I
 bool late_rigid_boom();
 void replay_body_camera(bool duke);

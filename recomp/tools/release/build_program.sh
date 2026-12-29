@@ -30,7 +30,7 @@ case $kind in
     normal) tree=program lto=OFF profile= ;;
     train) tree=program-pgo lto=ON profile="-fprofile-generate -fprofile-update=atomic" ;;
     use) tree=program-pgo lto=ON
-        profile="-fprofile-use -fprofile-partial-training -Wno-missing-profile -Wno-error=coverage-mismatch" ;;
+        profile="-fprofile-use -fprofile-partial-training -fprofile-correction -Wno-missing-profile -Wno-error=coverage-mismatch" ;;
     *) echo "unknown kind of build: $kind" >&2; exit 2 ;;
 esac
 cmake -S "$source" -B "$build/$tree" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \

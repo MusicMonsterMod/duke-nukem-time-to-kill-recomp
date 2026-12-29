@@ -34,7 +34,6 @@ NO_FLAG = {
     "game_code.py: subprocess.run(['ps'": 'POSIX only',
     'game_code.py: subprocess.Popen(command': 'the POSIX branch of Children.start; the Windows one has the flag',
     'disc_lab.py: subprocess.run([str(Path(integrity).resolve())': 'the disc import of the source tree',
-    'host_power.py: subprocess.Popen(command(os.getpid())': 'Linux only',
 }
 
 

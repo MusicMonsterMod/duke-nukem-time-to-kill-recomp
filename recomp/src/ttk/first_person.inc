@@ -352,6 +352,55 @@ static bool hang_eye_setback() {
     return fp_policy.action==PerspectiveAction::Mantle && hang_eye_owner() && (mode==6 || mode==7) && a>=147 && a<=153;
 }
 static bool mantle_flow_eye_root();   // mantle_flow.inc (D08AH6, D08AH9)
+// D24W3 (eye_clear.h): what the last camera update's eye was moved by to stay
+// in open space. DNTTK_EYE_CLEAR=0 (developer) leaves the eye.
+static PSX_RL double eye_held[3];
+PSX_RL_COPY(eye_held)
+static EyeSpace open_space_eye(const double* body,double* eye) {
+    static const bool on=[]{const char* t=std::getenv("DNTTK_EYE_CLEAR");return !t || std::strcmp(t,"0");}();
+    const uint32_t at=psx_mod_read_word(0x800da348u);
+    if(!on || at<0x80010000u || at>0x801ff000u) return EyeSpace::solid;
+    GuestCol mem;mem.col=at;
+    return eye_clear(colview::Collision<GuestCol>(mem,at),body,eye);
+}
+// The camera update's eye, from Duke's root. A catch under a lintel can take
+// the root itself through its edge for an update or two: then from the last
+// eye that was in open space, for a quarter of a second at most (a scripted
+// move through the level is not held back).
+static PSX_RL double eye_open_last[3];
+PSX_RL_COPY(eye_open_last)
+static PSX_RL uint64_t eye_open_frame;
+PSX_RL_COPY(eye_open_frame)
+static bool body_eye_hold(const double* root,double* eye) {
+    const uint64_t frame=input_host_frame();
+    EyeSpace space=open_space_eye(root,eye);
+    if(space!=EyeSpace::solid) eye_open_frame=frame;
+    else {
+        if(!eye_open_frame || frame<eye_open_frame || frame-eye_open_frame>15 ||
+           std::hypot(eye[0]-eye_open_last[0],eye[1]-eye_open_last[1],eye[2]-eye_open_last[2])>600) return false;
+        const double last[3]={eye_open_last[0],eye_open_last[1],eye_open_last[2]};
+        space=open_space_eye(last,eye);
+    }
+    if(space!=EyeSpace::solid) std::copy(eye,eye+3,eye_open_last);
+    return space==EyeSpace::held;
+}
+bool drawn_eye_hold(const double* from,double* eye) {
+    if(fp_blend<1 || !fp_policy.effective || fp_policy.action==PerspectiveAction::Death) return false;
+    if(std::hypot(eye[0]-from[0],eye[1]-from[1],eye[2]-from[2])>1024) return false;
+    EyeSpace space=open_space_eye(from,eye);
+    if(space==EyeSpace::solid) {
+        // The game frame's own eye is in a wall: the original camera had it for
+        // one update (the camera's owner changed as he let go of a ledge). From
+        // Duke's root then.
+        double root[3];
+        for(int k=0;k<3;++k) root[k]=(int32_t)psx_mod_read_word(player+4+4*k);
+        if(std::hypot(eye[0]-root[0],eye[1]-root[1],eye[2]-root[2])>600) return false;
+        space=open_space_eye(root,eye);
+    }
+    if(space!=EyeSpace::held) return false;
+    ++eye_drawn_holds;
+    return true;
+}
 // Requested anchor for the eye view; false when the neck joint is unavailable.
 static bool first_person_anchor(const double* forward,double* anchor) {
     double neck[3];
@@ -456,6 +505,11 @@ static bool first_person_anchor(const double* forward,double* anchor) {
             // Glide offset from the root: advance by the velocity, less the
             // root's own step, then pull back toward the root.
             const double pull=std::pow(0.85,frames);
+            if(source_moving()) {
+                // D08AK3: the ground speed is even already. The eye stays on
+                // the body, so it starts and stops with it.
+                for(int i=0;i<2;++i) {bob_velocity[i]=d[i]/frames;bob_glide[i]*=pull*pull;}
+            } else
             for(int i=0;i<2;++i) bob_glide[i]=(bob_glide[i]+bob_velocity[i]*frames-d[i])*pull;
             const double v=std::hypot(bob_velocity[0],bob_velocity[1]);
             if(v>1e-6) {
@@ -507,6 +561,14 @@ static bool first_person_anchor(const double* forward,double* anchor) {
             }
         }
     }
+    // D24W3: in open space whatever Duke's body does (eye_clear.h). The death
+    // eye rides to the floor on its own.
+    if(!dying) {
+        double open[3];
+        for(int i=0;i<3;++i) open[i]=eye[i]+(was_valid ? eye_clear_left(eye_held[i]) : 0);
+        if(body_eye_hold(root,open)) {++eye_holds;eye_hold_most=std::max(eye_hold_most,std::hypot(open[0]-eye[0],open[1]-eye[1],open[2]-eye[2]));}
+        for(int i=0;i<3;++i) {eye_held[i]=open[i]-eye[i];eye[i]=open[i];}
+    } else eye_held[0]=eye_held[1]=eye_held[2]=0;
     for(int i=0;i<3;++i) anchor[i]=eye[i]+forward[i]*half;
     ++fp_updates;
     return true;
@@ -555,6 +617,33 @@ static void first_person_unsolved_eye(CPUState* cpu,uint32_t ra,uint32_t sp) {
     for(int k=0;k<3;++k)view+=int16_t(psx_mod_read_half(camera+6*axis+2*k))/4096.0*hang_eye_delta[k];
     cpu->gpr[4]=uint32_t(int32_t(std::lround(view)));
     if(axis==2)hang_eye_request=false;
+}
+// D24W3: the native solve looks along the view, not at the eye itself, and
+// can take an eye that was in open space out of it. The point the camera is
+// about to be put at, `half` behind the solved anchor, is held as the
+// requested one was; the correction goes into the same three view deltas.
+static PSX_RL double eye_shift[3];
+PSX_RL_COPY(eye_shift)
+static void first_person_solved_eye(CPUState* cpu,uint32_t ra,uint32_t sp) {
+    const int axis=ra==0x8003af40?0:ra==0x8003af60?1:ra==0x8003af80?2:-1;
+    if(axis<0 || !orbit_valid || sp!=orbit_sp-0xb8 || fp_blend<1 || !fp_policy.effective || fp_policy.action==PerspectiveAction::Death) return;
+    double row[3][3];
+    for(int r=0;r<3;++r) for(int k=0;k<3;++k) row[r][k]=int16_t(psx_mod_read_half(camera+6*r+2*k))/4096.0;
+    if(axis==0) {
+        const double half=std::max(0,(int)(int16_t)psx_mod_read_half(camera+0x42))/2.0;
+        double root[3],eye[3],open[3];
+        for(int k=0;k<3;++k) {
+            double delta=hang_eye_request ? hang_eye_delta[k] : 0;
+            if(!hang_eye_request) for(int r=0;r<3;++r) delta+=row[r][k]*(int32_t)psx_mod_read_word(sp+0x18+4*r);
+            root[k]=(int32_t)psx_mod_read_word(player+4+4*k);
+            open[k]=eye[k]=(int32_t)psx_mod_read_word(sp+0x28+4*k)+delta-row[2][k]*half;
+        }
+        const bool held=body_eye_hold(root,open);
+        if(held) ++eye_solved_holds;
+        for(int k=0;k<3;++k) eye_shift[k]=held ? open[k]-eye[k] : 0;
+    }
+    const double view=row[axis][0]*eye_shift[0]+row[axis][1]*eye_shift[1]+row[axis][2]*eye_shift[2];
+    cpu->gpr[4]+=(uint32_t)(int32_t)std::lround(view);
 }
 // 0x8002a038 entry from the normal camera's follow easing (0x8003ade4 frame).
 static PSX_RL uint64_t fp_follows;
@@ -1255,15 +1344,24 @@ static void arm_bias_apply_run(const ArmBias& b,RunArms& p) {
 // fallen back to the rounded skeleton again: hovering, the Desert Eagle's
 // wrist moved 1.5-2 px rms (a quarter of the steps reversing) where standing
 // it is still, the shake the user saw flying.
+// D36V: and with the gun out in a mantle or pull-up (8), a ledge hang (6), the
+// monkey bars (7) and a climb (3). Running at a ledge the upper clip stays in
+// its run swing through the mantle: the gun stood still in the view while the
+// forearm behind it swung and shook 10-35 px rms (half the steps reversing).
+// Swimming (4, 5), crouching and the bump and slip moves of mode 2 with a gun
+// shook the same way (3-27 px).
 static bool exact_arm_mode() {
     const unsigned mode=psx_mod_read_byte(player+0x22c);
-    return mode<=1 || mode==9 || (mode==10 && jetpack_anim(psx_mod_read_half(player+0x60)));
+    return mode<=9 || (mode==10 && jetpack_anim(psx_mod_read_half(player+0x60)));
 }
+// D36V: a crouch or a swim animates the hand from its own channel (D08K10,
+// D11E). Its arms take the exact pose too, but keep their animated roll and
+// never teach the standing rest look.
+static bool arm_pose_animated() {return crouch_weapon_active() || swim_weapon_view_active();}
 static ExactArms exact_arm_pose_live() {
     static const int enabled=ttk_env_switch("DNTTK_FP_EXACT_ARMS");
     ExactArms e{};
-    if(!enabled || !input_modernized() || crouch_weapon_active() || swim_weapon_view_active() ||
-       !exact_arm_mode())return e;
+    if(!enabled || !input_modernized() || !exact_arm_mode())return e;
     const uint32_t desc=duke_model();if(!desc)return e;
     const unsigned slot=weapon_view_slot(),upper=psx_mod_read_half(player+0x74);
     // The current pose: the arm joints' records, the local rotations the game
@@ -1343,7 +1441,7 @@ static ExactArms exact_arm_pose_live() {
         if(tick!=roll_tick) {
             if(tick-roll_valid_tick>4)roll_weight[0]=roll_weight[1]=0;
             for(int s=0;s<2;++s) {
-                const bool on=slot<32 && arm_roll[bslot][2*s+1].valid;
+                const bool on=slot<32 && !arm_pose_animated() && arm_roll[bslot][2*s+1].valid;
                 if(on)for(int i=0;i<2;++i)if(arm_roll[bslot][2*s+i].valid)roll_last[2*s+i]=arm_roll[bslot][2*s+i].deg;
                 roll_weight[s]+=((on?1.0:0.0)-roll_weight[s])*0.3;
                 if(roll_weight[s]<0.001)roll_weight[s]=0;
@@ -2113,7 +2211,7 @@ static bool display_arm_matrix(uint32_t real,uint32_t desc,unsigned part) {
     // bias alone (moving between keys they can be a tick apart; a run key is
     // blended toward the ready grip, which the live pose is not).
     const bool rest_sample=exact.valid && bias_on && !render_override && arm_still_tick && !exact.run_keys && exact.held_keys &&
-       psx_mod_read_byte(player+0x22c)==0;
+       psx_mod_read_byte(player+0x22c)==0 && !arm_pose_animated();
     if(rest_sample) {
         // A still live draw: this chain's drawn live pose (posed, native) sets
         // the slot's rest bias, B = R_live E^T B_old (E carries B_old), then the
@@ -2378,7 +2476,7 @@ static bool display_arm_matrix(uint32_t real,uint32_t desc,unsigned part) {
         // twist by swing-twist of R = ref seg^T about a = ref b).
         static const int roll_on=ttk_env_switch("DNTTK_FP_WRIST_ROLL");
         const unsigned side=part<13?0:1,rslot=weapon_view_slot()<32?weapon_view_slot():32;
-        const bool sample=!render_override && arm_still_tick && !exact.run_keys && psx_mod_read_byte(player+0x22c)==0;
+        const bool sample=!render_override && arm_still_tick && !exact.run_keys && psx_mod_read_byte(player+0x22c)==0 && !arm_pose_animated();
         auto axis_of=[&](unsigned i,double* b) {
             double bn=0;for(int r=0;r<3;++r){b[r]=target[i+1][r]-target[i][r];bn+=b[r]*b[r];}
             bn=std::sqrt(bn);if(bn<=1)return false;
@@ -3190,6 +3288,10 @@ static void first_person_weapon_joint(CPUState* cpu,uint32_t ra) {
        cpu->gpr[4]==camera && cpu->gpr[20]==player) {
         const int part=duke_joint_part(duke_model(),cpu->gpr[23]);
         if(part>=int(part_arm_first) && part<=0x0f) {
+            if(switch_hides_climb_hands()) {   // D08AK9: between the two weapons, the camera's own matrix (as D42)
+                limb_claim(cpu,LimbOwner::HiddenArm,part);
+                cpu->gpr[5]=camera;++switch_empty_hides;return;
+            }
             limb_claim(cpu,LimbOwner::Interaction,part,true);
             first_person_contact_arm(cpu,duke_model(),part);
         }

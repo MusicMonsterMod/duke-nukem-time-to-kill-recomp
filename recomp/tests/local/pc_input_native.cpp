@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #define CHECK(expr) do { if (!(expr)) { std::fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #expr); return 1; } } while (0)
 static unsigned notices;
@@ -16,6 +17,13 @@ static int crosshair_forced=-1;
 static std::string toast;   // D24L: the notice that no graphics driver was found
 extern "C" void host_osd_push_centered(const char* s,int) {++notices;toast=s;}
 extern "C" void host_osd_push(const char*,int) {toast.clear();}
+extern "C" void frame_pacer_set_saving(int) {}
+#include "switch_back.h"
+static std::string window_told;   // D24W4: switch_back_native.cpp has what follows from it
+namespace ttk {
+void window_event(WindowEvent e,double) {if(e!=WindowEvent::None) window_told+="-FNHS"[int(e)];}
+void window_update(double) {}
+}
 extern "C" int host_osd_text_centered(void) {return !toast.empty();}
 extern "C" int host_osd_text_is(const char* s) {return toast==s;}
 extern "C" int gl_renderer_is_software(void) {return 1;}
@@ -59,11 +67,12 @@ static bool sidearm_ok, sidearm_air; static int sidearm_state, sidearm_asks; // 
 static const char* refusal="state";
 static bool alive=true,view_aim;
 static bool idle_release; // D53B
-static bool push_grab,push_contact,push_idle;
+static bool push_grab,push_contact,push_idle,push_cross=true,push_left,push_grounded=true;static int push_clears; // D08T14
 static bool trav_camera, roll_camera;
-static bool ledge_hang,shimmy_sides,shimmy_corner,shimmy_bars;
-static bool grab_wanted,grab_hands;static bool ladder_top,ladder_on,ladder_exit,ladder_end,pole,pole_front,pole_end,ceiling,ceiling_adv,ceiling_let_go,ceiling_armed;static int ladder_hang;
+static bool climb_on,climb_mount,ledge_hang,shimmy_sides,shimmy_corner,shimmy_bars;
+static bool grab_wanted,grab_hands,climb_wanted;static bool ladder_top,ladder_on,ladder_exit,ladder_end,pole,pole_front,pole_end,ceiling,ceiling_adv,ceiling_let_go,ceiling_armed;static int ladder_hang;
 static unsigned ladder_requests;
+static bool source_jumps;   // D08AK3
 static bool ladder_leap,leap_on;static unsigned ladder_leaps;
 static ttk::Quick last_quick;static ttk::QuickResult quick_answer;static int quick_calls;
 static ttk::QuickResult quick_handler(ttk::Quick q) {last_quick=q;++quick_calls;return quick_answer;}
@@ -73,6 +82,7 @@ static void key(SDL_Scancode code, bool down, bool repeat = false) {
     e.key.windowID = SDL_GetWindowID(win);
     e.key.scancode = code;
     e.key.repeat = repeat;
+    e.key.timestamp = SDL_GetTicksNS();
     ttk::input_event(e);
 }
 static void focus(bool gained) {
@@ -99,6 +109,88 @@ static void capture_fixture() {
     ttk::input_release_for_menu();
     for(int i=0;i<13;++i) {ttk::input_offer_gameplay_capture();tick();}
 }
+// D24W8: a mouse of 125 to 16000 reports a second. The movement is a sum of
+// binary fractions, so every total must be exact; the look at a time must be
+// that of all reports, taken and queued, however many wait.
+struct Report {double ms,x,y;};
+static double tick_ms() {return (double)SDL_GetTicksNS()/1e6;}
+static Report look_reference(const std::vector<Report>& r,double at) {   // D17B's rule, over every report
+    size_t k=r.size();while(k>0 && r[k-1].ms>at) --k;
+    if(k==r.size()) return r.back();
+    const Report b=r[k],a=k ? r[k-1] : Report{b.ms-8,0,0};
+    const double from=std::max(a.ms,b.ms-8),w=std::clamp((at-from)/(b.ms-from),0.0,1.0);
+    return {at,a.x+(b.x-a.x)*w,a.y+(b.y-a.y)*w};
+}
+static bool fast_mouse_run(int hz,int waiting,bool& exact) {
+    SDL_FlushEvents(SDL_EVENT_FIRST,SDL_EVENT_LAST);
+    ttk::input_release();ttk::input_state_loaded();capture_fixture();
+    SDL_FlushEvents(SDL_EVENT_FIRST,SDL_EVENT_LAST);
+    const int taken=std::min(500,hz/20),count=taken+waiting;   // 500: the reports the look keeps
+    const double step=1000.0/hz,start=tick_ms()-count*step;
+    std::vector<Report> all;double x=0,y=0,click_x=0;uint64_t epoch=0;double lx=0,ly=0;
+    exact=ttk::input_live_look(epoch,lx,ly) && lx==0 && ly==0;
+    for(int i=0;i<count;++i) {
+        SDL_Event e{};e.type=SDL_MOUSEMOTION;e.motion.windowID=SDL_GetWindowID(win);
+        e.motion.timestamp=(Uint64)((start+i*step)*1e6);
+        e.motion.xrel=float((i*7%13-3)*0.125);e.motion.yrel=float((i*5%11-6)*0.0625);
+        x+=e.motion.xrel;y+=e.motion.yrel;all.push_back({e.motion.timestamp/1e6,x,y});
+        if(i<taken) ttk::input_event(e); else SDL_PushEvent(&e);
+        if(i==taken+waiting/2) {   // a click, a notch and a key between two reports
+            click_x=x;
+            SDL_Event b{};b.type=SDL_MOUSEBUTTONDOWN;b.button.windowID=e.motion.windowID;b.button.button=1;SDL_PushEvent(&b);
+            SDL_Event w{};w.type=SDL_MOUSEWHEEL;w.wheel.windowID=e.motion.windowID;w.wheel.y=1;SDL_PushEvent(&w);
+            SDL_Event k{};k.type=SDL_KEYDOWN;k.key.windowID=e.motion.windowID;k.key.scancode=SDL_SCANCODE_W;SDL_PushEvent(&k);
+        }
+        if(i==taken-1) exact=exact && tick().total_x==x;
+    }
+    exact=exact && ttk::input_live_look(epoch,lx,ly) && lx==x && ly==y;   // the newest movement, all of it
+    const double clock=ttk::input_clock_ms()-tick_ms();
+    bool same=true;
+    for(double back=0;back<45;back+=0.37) {
+        const double at=all.back().ms-back;
+        const Report want=look_reference(all,at);
+        same=same && ttk::input_live_look(epoch,lx,ly,at+clock) && std::abs(lx-want.x)<0.02 && std::abs(ly-want.y)<0.02;
+    }
+    // Looking took nothing out of the queue and changed no order.
+    std::string order;double sum=all[taken-1].x;SDL_Event e;
+    while(SDL_PollEvent(&e)) {
+        if(e.type==SDL_MOUSEMOTION) sum+=e.motion.xrel;
+        else if(e.type==SDL_MOUSEBUTTONDOWN) {order+='b';exact=exact && sum==click_x;}
+        else if(e.type==SDL_MOUSEWHEEL) order+='w';
+        else if(e.type==SDL_KEYDOWN) order+='k';
+        ttk::input_event(e);
+    }
+    const auto& f=tick();
+    exact=exact && order=="bwk" && sum==x && f.total_x==x && f.total_y==y && f.held[ttk::fire] && f.move_y==1;
+    exact=exact && ttk::input_live_look(epoch,lx,ly) && lx==x && ly==y;
+    key(SDL_SCANCODE_W,false);
+    return same;
+}
+static int fast_mouse() {
+    // The rate told at the end of the session, by the reports' own times.
+    SDL_Event e{};e.type=SDL_MOUSEMOTION;e.motion.windowID=SDL_GetWindowID(win);
+    const Uint64 from=SDL_GetTicksNS();
+    for(int i=0;i<8000;++i) {e.motion.timestamp=from+(Uint64)i*125000;ttk::input_event(e);}
+    CHECK(ttk::input_mouse_rate()>=7900 && ttk::input_mouse_rate()<=8100);
+    for(int hz:{125,500,1000,2000,4000,8000,16000}) for(int waiting:{2,100,129,300,1000}) {
+        // The two clocks are read one after the other: a busy computer can part them once.
+        bool exact=false,same=false;
+        for(int go=0;go<5 && !same;++go) {same=fast_mouse_run(hz,waiting,exact);CHECK(exact);}
+        if(!same) std::fprintf(stderr,"%d reports a second, %d waiting\n",hz,waiting);
+        CHECK(same);
+    }
+    // Uncaptured, the pointer is drawn at the newest place, past any number of reports.
+    ttk::input_release_for_menu();tick();
+    const auto phase=guest[0x800ce1b0u];guest[0x800ce1b0u]=2;
+    e.motion.timestamp=0;e.motion.x=1;e.motion.y=1;e.motion.xrel=20;
+    ttk::input_event(e);
+    for(int i=0;i<=1000;++i) {e.motion.x=i*0.25f;e.motion.y=i*0.125f;e.motion.xrel=0.25f;SDL_PushEvent(&e);}
+    float x=0,y=0;bool held=false,ours=false;
+    CHECK(ttk::input_menu_cursor(x,y,held,ours) && x==250.f/320 && y==125.f/240);
+    SDL_FlushEvent(SDL_MOUSEMOTION);guest[0x800ce1b0u]=phase;
+    return 0;
+}
+namespace ttk {bool source_takeoffs() {return source_jumps;}}   // D08AK3 (source_move.inc)
 namespace ttk {bool level_select_toggle() {static bool on=false;return on=!on;}}   // D08G10 (game_menu.cpp)
 int main() {
     CHECK(SDL_Init(SDL_INIT_VIDEO) == 0);
@@ -112,6 +204,14 @@ int main() {
     CHECK(std::strcmp(ttk::input_binding_name(ttk::grab),"Mouse2")==0);
     CHECK(std::strcmp(ttk::input_binding_name(ttk::grab_alt),"Left Alt")==0);
     CHECK(std::strcmp(ttk::input_binding_name(ttk::item_use),"Unbound")==0);
+    {   // D24W4: the window's own events are told on, another window's are not
+        window_told.clear();
+        const Uint32 types[]={SDL_EVENT_WINDOW_FOCUS_LOST,SDL_EVENT_WINDOW_MINIMIZED,SDL_EVENT_WINDOW_OCCLUDED,SDL_EVENT_WINDOW_RESTORED,SDL_EVENT_WINDOW_EXPOSED,SDL_EVENT_WINDOW_MOVED,SDL_EVENT_WINDOW_FOCUS_GAINED};
+        for(int other=0;other<2;++other) for(Uint32 type:types) {
+            SDL_Event e{};e.type=type;e.window.windowID=SDL_GetWindowID(win)+other*1000;ttk::input_event(e);
+        }
+        CHECK(window_told=="NHHSSF");
+    }
     focus(true);
     key(SDL_SCANCODE_W, true);
     CHECK(tick().move_y == 0); // menu context never leaks movement
@@ -525,6 +625,32 @@ int main() {
     key(SDL_SCANCODE_SPACE,false);CHECK(!tick().held[ttk::jump]);
     key(SDL_SCANCODE_SPACE,true);CHECK(tick().held[ttk::jump] && ttk::input_jump_pending());
     key(SDL_SCANCODE_SPACE,false);ttk::input_state_loaded();
+    // D08AK3, GROUND SOURCE: a press jumps out of the C stance at once, waits 12
+    // fields in place of 8, and is read as late as the player update asks. The
+    // queued event then counts nothing more.
+    {
+        for(bool on:{false,true}) {
+            source_jumps=on;ttk::input_state_loaded();
+            key(SDL_SCANCODE_SPACE,true);key(SDL_SCANCODE_SPACE,false);int n=0;
+            for(;n<20 && (tick(),ttk::input_jump_pending());++n) {}
+            CHECK(n==(on?12:8));
+        }
+        key(SDL_SCANCODE_C,true);key(SDL_SCANCODE_C,false);CHECK(tick().held[ttk::crouch]);
+        key(SDL_SCANCODE_SPACE,true);CHECK(ttk::input_jump_pending());CHECK(!tick().held[ttk::crouch]);
+        key(SDL_SCANCODE_SPACE,false);ttk::input_state_loaded();tick();
+        SDL_FlushEvents(SDL_EVENT_KEY_DOWN,SDL_EVENT_KEY_UP);
+        SDL_Event e{};e.type=SDL_KEYDOWN;e.key.windowID=SDL_GetWindowID(win);e.key.scancode=SDL_SCANCODE_SPACE;e.key.timestamp=SDL_GetTicksNS();
+        CHECK(SDL_PushEvent(&e));CHECK(!ttk::input_jump_pending());
+        ttk::input_jump_late();CHECK(ttk::input_jump_pending());
+        CHECK(ttk::input_take_jump() && !ttk::input_jump_pending());
+        ttk::input_jump_late();CHECK(!ttk::input_jump_pending());                    // still queued, counted
+        SDL_Event q;CHECK(SDL_PeepEvents(&q,1,SDL_GETEVENT,SDL_EVENT_KEY_DOWN,SDL_EVENT_KEY_DOWN)==1);
+        ttk::input_event(q);CHECK(tick().held[ttk::jump] && !ttk::input_jump_pending());
+        key(SDL_SCANCODE_SPACE,false);tick();SDL_Delay(2);
+        key(SDL_SCANCODE_SPACE,true);CHECK(tick().held[ttk::jump]);                  // the next press is a new one
+        source_jumps=false;key(SDL_SCANCODE_SPACE,false);ttk::input_state_loaded();
+        std::puts("PASS: D08AK3 jump window, C stance and late press");
+    }
     key(SDL_SCANCODE_C,true);key(SDL_SCANCODE_C,false);CHECK(tick().held[ttk::crouch]);
     ttk::input_release();CHECK(!tick().active);capture_fixture();CHECK(tick().held[ttk::crouch]);
     ttk::input_state_loaded();CHECK(!tick().held[ttk::crouch]);
@@ -1083,7 +1209,9 @@ int main() {
     key(SDL_SCANCODE_E,false);for(int i=0;i<10;++i)tick();
     rmb(true);tick();
     CHECK((ttk::input_pad()&(16|16384))==(16|16384)); // grab request owns directions
-    push_idle=true;for(int i=0;i<3;++i){tick();CHECK((ttk::input_pad()&16384)!=0);} // released ticks first
+    push_idle=true;push_cross=false;for(int i=0;i<3;++i){tick();CHECK((ttk::input_pad()&16384)!=0);} // the game has not seen it up yet
+    push_cross=true;tick();CHECK((ttk::input_pad()&16384)==0);
+    push_cross=false;tick();CHECK((ttk::input_pad()&16384)!=0);push_cross=true; // refused: up again, then another try
     for(int i=0;i<4;++i)tick();CHECK((ttk::input_pad()&16384)==0 && (ttk::input_pad()&16)!=0);
     notices=0;push_grab=true;push_contact=false;push_idle=false;tick();CHECK(notices==1);
     key(SDL_SCANCODE_W,false);tick();
@@ -1114,11 +1242,23 @@ int main() {
     push_contact=true;push_idle=true;rmb(true);for(int i=0;i<8;++i)tick();
     push_grab=true;push_contact=push_idle=false;tick();CHECK((ttk::input_pad()&16384)==0);push_grab=false;
     for(int i=0;i<13;++i)tick();
-    push_grab=true;tick();CHECK((ttk::input_pad()&16384)!=0); // held RMB never relatches
-    rmb(false);push_grab=false;push_contact=false;tick();
+    push_grab=true;tick();CHECK((ttk::input_pad()&16384)!=0); // not from where it was lost
+    push_grab=false;push_contact=push_idle=true;for(int i=0;i<10;++i){tick();CHECK((ttk::input_pad()&16384)!=0);}
+    push_left=true;tick();tick();CHECK((ttk::input_pad()&16384)==0);push_left=false; // D08T14: he moved, RMB still held
+    rmb(false);push_contact=push_idle=false;tick();
+    // D08T14: a grab the game goes on refusing gives the directions back.
+    key(SDL_SCANCODE_W,true);push_contact=push_idle=true;rmb(true);tick();CHECK((ttk::input_pad()&16)!=0);
+    for(int i=0;i<30;++i)tick();
+    CHECK((ttk::input_pad()&(16|16384))==16384);
+    rmb(false);tick();
+    // Off the ground (a hit, a floor that went away): the same, soon.
+    push_idle=false;rmb(true);tick();CHECK((ttk::input_pad()&16)!=0);push_grounded=false;for(int i=0;i<10;++i)tick();
+    CHECK((ttk::input_pad()&16)==0);push_grounded=true;rmb(false);key(SDL_SCANCODE_W,false);push_contact=false;tick();
     // Armed: the request pulses Circle once (holster) before the grab.
     holstered=false;push_contact=true;push_idle=false;rmb(true);tick();CHECK((ttk::input_pad()&8192)==0);
     for(int i=0;i<6;++i)tick();CHECK((ttk::input_pad()&8192)!=0);
+    // Still drawn (a shot or reload took the tap): it asks again.
+    bool again=false;for(int i=0;i<12;++i){tick();again|=(ttk::input_pad()&8192)==0;}CHECK(again);
     rmb(false);holstered=true;push_contact=false;tick();
     // RMB with nothing to grab does nothing: no R1, no Cross, movement unchanged.
     key(SDL_SCANCODE_W,true);rmb(true);tick();CHECK((ttk::input_pad()&(16|2048|16384))==(2048|16384));
@@ -1230,6 +1370,22 @@ int main() {
     grab_hands=false;CHECK(ttk::input_airborne_reach_held() && (ttk::input_pad()&16384)!=0);
     grab_wanted=false;flight=false;traversal=true;tick();
     CHECK(!ttk::input_airborne_reach_held() && (ttk::input_pad()&16384)!=0);
+    // D24W5: AUTO CLIMB with a weapon out: the stow E does, no Cross with it or after
+    // it, no weapon back before the climb is over; let go halfway, it comes back.
+    for(bool climbs:{true,false}) {
+        ttk::input_release();ttk::input_init(win);focus(true);capture_fixture();
+        ready=true;flight=traversal=false;holstered=false;key(SDL_SCANCODE_W,true);tick();
+        CHECK((ttk::input_pad()&(8192|16384))==(8192|16384));
+        climb_wanted=true;bool stow=false;
+        for(int i=0;i<8;++i){tick();const unsigned pad=ttk::input_pad();stow|=(pad&8192)==0;CHECK((pad&16384)!=0);}
+        CHECK(stow);holstered=true;
+        for(int i=0;i<20;++i){tick();CHECK((ttk::input_pad()&(8192|16384))==(8192|16384));}
+        if(climbs) {ready=false;traversal=true;climb_wanted=false;for(int i=0;i<20;++i){tick();CHECK((ttk::input_pad()&(8192|16384))==(8192|16384));}ready=true;traversal=false;}
+        climb_wanted=false;key(SDL_SCANCODE_W,false);bool back=false;
+        for(int i=0;i<20;++i){tick();const unsigned pad=ttk::input_pad();back|=(pad&8192)==0;CHECK((pad&16384)!=0);}
+        CHECK(back);
+    }
+    ready=false;traversal=true;tick();(void)ttk::input_pad();
     // D08T8: Space releases a ledge through Down, overriding held W/E/A.
     ledge_hang=true;key(SDL_SCANCODE_SPACE,true);key(SDL_SCANCODE_W,true);key(SDL_SCANCODE_E,true);key(SDL_SCANCODE_A,true);tick();
     CHECK((ttk::input_pad()&(16|32|64|128|16384|32768))==(16|32|128|16384|32768));
@@ -1238,6 +1394,14 @@ int main() {
     key(SDL_SCANCODE_SPACE,false);key(SDL_SCANCODE_W,false);key(SDL_SCANCODE_E,false);key(SDL_SCANCODE_A,false);tick();(void)ttk::input_pad();
     traversal=true;key(SDL_SCANCODE_SPACE,true);tick();CHECK((ttk::input_pad()&32768)==0); // new ladder jump retains Square
     key(SDL_SCANCODE_SPACE,false);tick();
+    // Space still held from the jump that caught a ladder does not let go of it; a fresh press does.
+    key(SDL_SCANCODE_SPACE,true);tick();CHECK(!(ttk::input_pad()&32768));
+    climb_on=true;tick();CHECK(ttk::input_pad()&32768);for(int i=0;i<20;++i)tick();CHECK(ttk::input_pad()&32768);
+    key(SDL_SCANCODE_SPACE,false);tick();(void)ttk::input_pad();key(SDL_SCANCODE_SPACE,true);tick();CHECK(!(ttk::input_pad()&32768));
+    climb_on=false;tick();CHECK(!(ttk::input_pad()&32768));key(SDL_SCANCODE_SPACE,false);tick();
+    // A press during the mount from the ground is a fresh one.
+    climb_mount=true;tick();(void)ttk::input_pad();key(SDL_SCANCODE_SPACE,true);tick();(void)ttk::input_pad();climb_mount=false;climb_on=true;tick();CHECK(!(ttk::input_pad()&32768));
+    climb_on=false;key(SDL_SCANCODE_SPACE,false);tick();(void)ttk::input_pad();
     // D08J2: A/D on a ladder send Left/Right; on a pole or chain (192..195) they are swapped.
     key(SDL_SCANCODE_A,true);tick();CHECK((ttk::input_pad()&(32|128))==32);
     pole=true;tick();CHECK((ttk::input_pad()&(32|128))==128);
@@ -1544,6 +1708,7 @@ int main() {
         ttk::input_console(false);
         ready=ready_was;
     }
+    if(fast_mouse()) return 1;
     ttk::input_release();SDL_setenv_unsafe("DNTTK_INPUT_MODE", "vanilla", 1);
     ttk::input_init(win);focus(true);capture_fixture();
     key(SDL_SCANCODE_CAPSLOCK,true);key(SDL_SCANCODE_R,true);
@@ -1558,9 +1723,10 @@ namespace ttk { int prayer_pad_request() {return 0;} }   // D22H10 prayer bench 
 namespace ttk { bool wall_press_ready() {return false;} void wall_press_request(bool) {} int wall_press_state() {return 0;} void wall_press_end() {} // D71 (modern_controls.cpp)
 long level_current() {return -1;} } // D61 (level_select.cpp)
 namespace ttk { bool directional_takeoff_ready(){return preparing;} bool edge_jump_queued(){return edge_queued;}
-bool short_fall_input_ready() { return shortfall && flight; } bool fire_draw_ready() { return ready && holstered; } bool airborne_input_ready() { return flight; } bool interaction_alive() { return alive; } bool interaction_restore_ready() { return ready && holstered; } bool interaction_swim_restore_ready() { return false; } bool swim_fire_cross_masked() { return false; } bool climb_fire_hold_ready() { return climb_hold; } bool climb_stow_ready() { return climb_stow; } bool mantle_fire_cross_masked() { return mantle_masked; } bool switch_fire_masked() { return false; } bool hang_weapon_ready() { return hang_armed; } bool hang_drop_armed_ready(bool drop) { return drop && hang_armed && !holstered; } bool hang_pullup_input_ready(bool pull) { return pull && hang_sidearm; } bool trav_hang_climbing() { return trav_hang; } bool door_use_ready() { return false; } void door_use_request() {} int door_use_state() { return 0; } void door_use_end() {} bool armed_pullup_fire_masked() { return pullup_masked; } bool view_aim_input_ready(){return view_aim;}
+bool short_fall_input_ready() { return shortfall && flight; } bool fire_draw_ready() { return ready && holstered; } bool airborne_input_ready() { return flight; } bool interaction_alive() { return alive; } bool interaction_restore_ready() { return ready && holstered; } bool interaction_swim_restore_ready() { return false; } bool swim_fire_cross_masked() { return false; } bool air_draw_cross_masked() { return false; } bool climb_fire_hold_ready() { return climb_hold; } bool climb_stow_ready() { return climb_stow; } bool mantle_fire_cross_masked() { return mantle_masked; } bool switch_fire_masked() { return false; } bool hang_weapon_ready() { return hang_armed; } bool hang_drop_armed_ready(bool drop) { return drop && hang_armed && !holstered; } bool hang_pullup_input_ready(bool pull) { return pull && hang_sidearm; } bool trav_hang_climbing() { return trav_hang; } bool door_use_ready() { return false; } void door_use_request() {} int door_use_state() { return 0; } void door_use_end() {} bool armed_pullup_fire_masked() { return pullup_masked; } bool view_aim_input_ready(){return view_aim;}
 bool sidearm_in_flight() { return sidearm_air; } bool sidearm_weapon_out() { return sidearm_air; } bool sidearm_mantle_ready() { return sidearm_ok && sidearm_state==0; } void sidearm_mantle_ask() { sidearm_state=1; ++sidearm_asks; } int sidearm_mantle_state() { return sidearm_state; } void sidearm_mantle_end() { if(sidearm_state!=1) sidearm_state=0; } void sidearm_mantle_cancel() { sidearm_state=0; } bool interaction_climb_started() { return traversal; } bool weapon_drawn() { return !holstered; } bool weapon_holstered() { return holstered; } bool player_identity_ready() { return true; }
 bool crouch_walk_input_ready() { return crouch_walk; } bool movement_ready() { return ready; } bool locomotion_input_ready() { return flight; } bool traversal_input_ready() { return traversal; } bool traversal_camera_ready() { return trav_camera; } bool committed_camera_ready() { return roll_camera; } bool swim_input_ready() { return d21_swimming; } bool wade_full_speed_ready() { return wade_full_speed; } bool swim_host_owns_jump() { return false; } bool swim_dir_climb_ready() { return false; } void swim_strafe_pads(uint16_t& left,uint16_t& right) { left=0x100; right=0x200; } bool swim_thrust_input_ready() { return d21_underwater; } bool jetpack_input_ready() { return jet; } bool jetpack_classic_input_ready() { return jet && jet_classic; } bool interaction_holster_ready() { return (ready || flight) && !holstered && !switching; } bool interaction_ready() { return (ready || flight || traversal) && holstered && !switching; } bool security_view_input_ready() { return security_view; } bool push_grab_ready() { return push_grab; } bool push_contact_ready() { return push_contact; } bool push_idle_ready() { return push_idle; } uint16_t push_pad(float,float y) { return !push_grab?0:y>0?16:y<0?64:0; } const char* controls_debug_json() { return "{}"; } const char* lease_refusal_reason() { return refusal; }
 bool idle_walk_release() { return idle_release; }
-bool ladder_top_available() { return ladder_top; } void ladder_top_request() { ++ladder_requests; } bool ladder_descent_ready() { return ladder_on && traversal; } int ladder_bottom_hang() { return traversal ? ladder_hang : 0; } bool ladder_end_below() { return traversal && ladder_end; } bool ladder_mount_finishing() { return false; } bool ladder_exit_ready() { return ladder_exit && traversal; } bool object_hang_release_ready() { return false; } bool ledge_hang_ready() { return ledge_hang && traversal; } bool shimmy_owns_sides() { return shimmy_sides && traversal; } bool shimmy_between_faces() { return shimmy_corner && traversal; } bool shimmy_overhead_owns() { return shimmy_bars && traversal; } bool pole_sidestep_ready() { return pole && traversal; } bool pole_view_from_front(bool held) { static bool front; if(!held) front=pole_front; return front; } bool pole_let_go_ready() { return pole_end && pole && traversal; } bool ceiling_hang_ready() { return ceiling && traversal; } bool ceiling_hang_advance() { return ceiling_adv && ceiling && traversal; } bool ceiling_hang_drop() { return ceiling_let_go && ceiling && traversal; } bool ceiling_armed_drop() { return ceiling_armed && !traversal; } bool ceiling_weapon_ready() { return ceiling_armed; }
-bool air_grab_wanted() { return grab_wanted; } bool air_grab_hands_ready() { return grab_wanted && grab_hands; } bool ladder_leap_ready() { return ladder_leap; } bool ladder_leap_active() { return leap_on; } void ladder_leap_note() { ++ladder_leaps; } }
+bool push_cross_due() { return push_idle && push_cross; } void push_spot_note() {} bool push_spot_left() { return push_left; } void push_spot_clear() { ++push_clears; } bool push_wait_grounded() { return push_grounded; }
+bool climb_attached(bool mounting) { return climb_on || (mounting && climb_mount); } bool ladder_top_available() { return ladder_top; } void ladder_top_request() { ++ladder_requests; } bool ladder_descent_ready() { return ladder_on && traversal; } int ladder_bottom_hang() { return traversal ? ladder_hang : 0; } bool ladder_end_below() { return traversal && ladder_end; } bool ladder_mount_finishing() { return false; } bool ladder_exit_ready() { return ladder_exit && traversal; } bool object_hang_release_ready() { return false; } bool ledge_hang_ready() { return ledge_hang && traversal; } bool shimmy_owns_sides() { return shimmy_sides && traversal; } bool shimmy_between_faces() { return shimmy_corner && traversal; } bool shimmy_overhead_owns() { return shimmy_bars && traversal; } bool pole_sidestep_ready() { return pole && traversal; } bool pole_view_from_front(bool held) { static bool front; if(!held) front=pole_front; return front; } bool pole_let_go_ready() { return pole_end && pole && traversal; } bool ceiling_hang_ready() { return ceiling && traversal; } bool ceiling_hang_advance() { return ceiling_adv && ceiling && traversal; } bool ceiling_hang_drop() { return ceiling_let_go && ceiling && traversal; } bool ceiling_armed_drop() { return ceiling_armed && !traversal; } bool ceiling_weapon_ready() { return ceiling_armed; }
+bool air_grab_wanted() { return grab_wanted; } bool auto_climb_wanted() { return climb_wanted; } bool air_grab_hands_ready() { return grab_wanted && grab_hands; } bool ladder_leap_ready() { return ladder_leap; } bool ladder_leap_active() { return leap_on; } void ladder_leap_note() { ++ladder_leaps; } }

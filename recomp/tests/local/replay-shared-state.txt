@@ -208,7 +208,6 @@ psxrecomp/runtime/src/crc32.c	s_table8
 psxrecomp/runtime/src/crc32.c	s_table8_ready
 psxrecomp/runtime/src/crc32.c	s_table_ready
 psxrecomp/runtime/src/data_shards.c	g_ds_recording
-psxrecomp/runtime/src/data_shards.c	s_recording_line
 psxrecomp/runtime/src/data_shards.c	g_psx_mem_audit
 psxrecomp/runtime/src/data_shards.c	s_arm_args
 psxrecomp/runtime/src/data_shards.c	s_arm_cpu
@@ -229,6 +228,7 @@ psxrecomp/runtime/src/data_shards.c	s_pages
 psxrecomp/runtime/src/data_shards.c	s_poisoned
 psxrecomp/runtime/src/data_shards.c	s_rd_flag
 psxrecomp/runtime/src/data_shards.c	s_rd_orig
+psxrecomp/runtime/src/data_shards.c	s_recording_line
 psxrecomp/runtime/src/data_shards.c	s_st
 psxrecomp/runtime/src/data_shards.c	s_wr_flag
 psxrecomp/runtime/src/debug_server.c	buf
@@ -650,8 +650,13 @@ psxrecomp/runtime/src/fntrace.c	s_game_entry_phys
 psxrecomp/runtime/src/fntrace.c	s_game_started
 psxrecomp/runtime/src/fntrace.c	s_last_flat
 psxrecomp/runtime/src/fntrace.c	s_spdom_prev_sp
+psxrecomp/runtime/src/frame_pacing.c	override
+psxrecomp/runtime/src/frame_pacing.c	read
+psxrecomp/runtime/src/frame_pacing.c	s_saving
 psxrecomp/runtime/src/frame_pacing.c	s_slack_ms
 psxrecomp/runtime/src/frame_pacing.c	s_tick
+psxrecomp/runtime/src/frame_pacing.c	s_fine
+psxrecomp/runtime/src/frame_pacing.c	s_timer_late_us
 psxrecomp/runtime/src/freeze_heartbeat.c	cs_buf
 psxrecomp/runtime/src/freeze_heartbeat.c	io_buf
 psxrecomp/runtime/src/freeze_heartbeat.c	s_backend
@@ -1568,6 +1573,7 @@ psxrecomp/runtime/src/gpu_gl_renderer.c	s_rfp
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_rhp
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_rp_anchor_t
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_rp_base_x
+psxrecomp/runtime/src/gpu_gl_renderer.c	s_rp_blank_old
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_rp_calls
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_rp_capture_slot
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_rp_distinct
@@ -1708,6 +1714,7 @@ psxrecomp/runtime/src/gpu_gl_renderer.c	s_scratch_fbo
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_scratch_tex
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_semi_en
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_semi_mode
+psxrecomp/runtime/src/gpu_gl_renderer.c	s_set
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_sg
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_sg_defer
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_sg_direct
@@ -1801,6 +1808,8 @@ psxrecomp/runtime/src/gpu_gl_renderer.c	s_stencil_valid
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_swap_interval
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_swap_last_end
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_swap_last_wait
+psxrecomp/runtime/src/gpu_gl_renderer.c	s_swap_longest
+psxrecomp/runtime/src/gpu_gl_renderer.c	s_swap_waits
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_tb
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_tb_cls
 psxrecomp/runtime/src/gpu_gl_renderer.c	s_tb_d16
@@ -2654,6 +2663,9 @@ psxrecomp/runtime/src/memory.c	s_worker_sr (per thread, not copied)
 psxrecomp/runtime/src/memory.c	saved_mod_gpu_dma_allocs
 psxrecomp/runtime/src/memory.c	saved_mod_gpu_dma_memory
 psxrecomp/runtime/src/memory.c	saved_mod_gpu_dma_used
+psxrecomp/runtime/src/memory.c	saved_mod_memory
+psxrecomp/runtime/src/memory.c	saved_mod_memory_restored
+psxrecomp/runtime/src/memory.c	saved_mod_memory_used
 psxrecomp/runtime/src/memory.c	scratchpad_here (per thread, not copied)
 psxrecomp/runtime/src/memory.c	scratchpad_machine
 psxrecomp/runtime/src/memory.c	sr_ptr (per thread, not copied)
@@ -3212,6 +3224,7 @@ psxrecomp/runtime/src/render_worker.c	g_psx_rw_clock_last (per thread, not copie
 psxrecomp/runtime/src/render_worker.c	g_psx_rw_clock_repeat (per thread, not copied)
 psxrecomp/runtime/src/render_worker.c	g_psx_rw_pin_last (per thread, not copied)
 psxrecomp/runtime/src/render_worker.c	jobs (per thread, not copied)
+psxrecomp/runtime/src/render_worker.c	last
 psxrecomp/runtime/src/render_worker.c	last_inval
 psxrecomp/runtime/src/render_worker.c	last_loads
 psxrecomp/runtime/src/render_worker.c	lbad
@@ -3244,6 +3257,7 @@ psxrecomp/runtime/src/render_worker.c	s_every
 psxrecomp/runtime/src/render_worker.c	s_fork_us_max
 psxrecomp/runtime/src/render_worker.c	s_fork_us_total
 psxrecomp/runtime/src/render_worker.c	s_forks
+psxrecomp/runtime/src/render_worker.c	s_held
 psxrecomp/runtime/src/render_worker.c	s_ids
 psxrecomp/runtime/src/render_worker.c	s_image_bytes
 psxrecomp/runtime/src/render_worker.c	s_images
@@ -3544,6 +3558,24 @@ psxrecomp/runtime/src/spu_shadow.c	s_info
 psxrecomp/runtime/src/spu_shadow.c	s_verifier
 psxrecomp/runtime/src/spu_shadow.c	shadow_l
 psxrecomp/runtime/src/spu_shadow.c	shadow_r
+psxrecomp/runtime/src/stall_log.c	s_cpu_t0
+psxrecomp/runtime/src/stall_log.c	s_done
+psxrecomp/runtime/src/stall_log.c	s_done_n
+psxrecomp/runtime/src/stall_log.c	s_frame_t0
+psxrecomp/runtime/src/stall_log.c	s_freq
+psxrecomp/runtime/src/stall_log.c	s_in
+psxrecomp/runtime/src/stall_log.c	s_late
+psxrecomp/runtime/src/stall_log.c	s_late_n
+psxrecomp/runtime/src/stall_log.c	s_part
+psxrecomp/runtime/src/stall_log.c	s_reporter
+psxrecomp/runtime/src/stall_log.c	s_second
+psxrecomp/runtime/src/stall_log.c	s_since
+psxrecomp/runtime/src/stall_log.c	s_watch_at
+psxrecomp/runtime/src/stall_log.c	s_watching
+psxrecomp/runtime/src/stall_log.c	s_work
+psxrecomp/runtime/src/stall_log.c	s_work_n
+psxrecomp/runtime/src/stall_log.c	t_game (per thread, not copied)
+psxrecomp/runtime/src/stall_log.c	t_slot (per thread, not copied)
 psxrecomp/runtime/src/starvation_ring.c	coarse
 psxrecomp/runtime/src/starvation_ring.c	log_us
 psxrecomp/runtime/src/starvation_ring.c	resolved
@@ -4231,6 +4263,9 @@ src/ttk/frame_replay.cpp	ttk::redraw_only_switch()::v
 src/ttk/frame_replay.cpp	ttk::redraw_only_trace(char const*)::on
 src/ttk/frame_replay.cpp	ttk::render(ttk::Frame&, int, PSXModPresentInfo const*, bool)::due_free
 src/ttk/frame_replay.cpp	ttk::replay_on
+src/ttk/frame_replay.cpp	ttk::replay_window(bool)::backoff
+src/ttk/frame_replay.cpp	ttk::replay_window(bool)::div
+src/ttk/frame_replay.cpp	ttk::replay_window(bool)::steps
 src/ttk/frame_replay.cpp	ttk::response_future_evictions
 src/ttk/frame_replay.cpp	ttk::response_oldest_age
 src/ttk/frame_replay.cpp	ttk::response_pose_lag
@@ -4867,6 +4902,7 @@ src/ttk/menu_latency.cpp	presses
 src/ttk/menu_latency.cpp	rev
 src/ttk/menu_latency.cpp	steps
 src/ttk/menu_latency.cpp	ttk_menu_latency_json::buf
+src/ttk/modern_controls.cpp	ttk::EmittersFixturesOnly::start()::v
 src/ttk/modern_controls.cpp	ttk::actor_lists_reclaim(CPUState*)::seen (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::actor_lists_watch()::said
 src/ttk/modern_controls.cpp	ttk::air_grab_debug_json()::buffer
@@ -5285,6 +5321,7 @@ src/ttk/modern_controls.cpp	ttk::monitor_use_debug_json()::buffer
 src/ttk/modern_controls.cpp	ttk::monitor_use_pose(CPUState*)::native
 src/ttk/modern_controls.cpp	ttk::motion_debug_json()::buf
 src/ttk/modern_controls.cpp	ttk::motion_parts()::parts
+src/ttk/modern_controls.cpp	ttk::motion_trace(ttk::InputFrame const&)::on
 src/ttk/modern_controls.cpp	ttk::motion_update(double const (*) [3])::log
 src/ttk/modern_controls.cpp	ttk::movement_lease_miss()::why
 src/ttk/modern_controls.cpp	ttk::muzzle_settle_debug_json()::b
@@ -5304,6 +5341,7 @@ src/ttk/modern_controls.cpp	ttk::open_sky_rooms()::pieces (per thread, not copie
 src/ttk/modern_controls.cpp	ttk::open_sky_rooms()::region (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::open_sky_rooms()::roofed (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::open_sky_rooms()::walls (per thread, not copied)
+src/ttk/modern_controls.cpp	ttk::open_space_eye(double const*, double*)::on
 src/ttk/modern_controls.cpp	ttk::open_upper_portal(unsigned int)::enabled
 src/ttk/modern_controls.cpp	ttk::opened_lock_on()::on
 src/ttk/modern_controls.cpp	ttk::orbit_begin(unsigned int)::lat_trace
@@ -5471,6 +5509,7 @@ src/ttk/modern_controls.cpp	ttk::sound_log_next
 src/ttk/modern_controls.cpp	ttk::sound_nodes_check(unsigned int, unsigned int)::on
 src/ttk/modern_controls.cpp	ttk::sound_nodes_checked_bad
 src/ttk/modern_controls.cpp	ttk::sound_nodes_repaired
+src/ttk/modern_controls.cpp	ttk::source_debug_json()::out
 src/ttk/modern_controls.cpp	ttk::spawn_pending
 src/ttk/modern_controls.cpp	ttk::spawn_request
 src/ttk/modern_controls.cpp	ttk::spawn_requests
@@ -5479,6 +5518,9 @@ src/ttk/modern_controls.cpp	ttk::spike_tick()::last_cpu
 src/ttk/modern_controls.cpp	ttk::spike_tick()::last_field
 src/ttk/modern_controls.cpp	ttk::spike_tick()::last_wall
 src/ttk/modern_controls.cpp	ttk::spike_trace_ms()::v
+src/ttk/modern_controls.cpp	ttk::stall_line(double, char const*)::in_minute
+src/ttk/modern_controls.cpp	ttk::stall_line(double, char const*)::lines
+src/ttk/modern_controls.cpp	ttk::stall_line(double, char const*)::minute
 src/ttk/modern_controls.cpp	ttk::stand_in_hi
 src/ttk/modern_controls.cpp	ttk::stand_in_lo
 src/ttk/modern_controls.cpp	ttk::stand_jump_debug_json()::buffer
@@ -5773,6 +5815,7 @@ src/ttk/native_pose.cpp	ttk::viewclk::tr_which
 src/ttk/native_pose.cpp	ttk::viewclk::view_check_hist()::h
 src/ttk/native_pose.cpp	ttk::viewclk::w_ctx
 src/ttk/native_pose.cpp	ttk::viewclk::w_ep
+src/ttk/near_clip.cpp	ttk::EmittersFixturesOnly::start()::v
 src/ttk/near_clip.cpp	ttk::bake_census_count(unsigned int)::on
 src/ttk/near_clip.cpp	ttk::bake_census_count(unsigned int)::t0 (per thread, not copied)
 src/ttk/near_clip.cpp	ttk::collision_view(CPUState*)::cap
@@ -6026,6 +6069,7 @@ src/ttk/pc_input.cpp	ttk::controller_trigger_blocked
 src/ttk/pc_input.cpp	ttk::controller_turn(double, double, double, double&, double&)::boost
 src/ttk/pc_input.cpp	ttk::controller_x
 src/ttk/pc_input.cpp	ttk::controller_y
+src/ttk/pc_input.cpp	ttk::count_mouse_report(double)::since
 src/ttk/pc_input.cpp	ttk::crouch_cancel_held
 src/ttk/pc_input.cpp	ttk::crouch_jump_consumed
 src/ttk/pc_input.cpp	ttk::crouch_latched
@@ -6049,6 +6093,7 @@ src/ttk/pc_input.cpp	ttk::fire_down_seen
 src/ttk/pc_input.cpp	ttk::first_person
 src/ttk/pc_input.cpp	ttk::focused
 src/ttk/pc_input.cpp	ttk::grab_label()::text
+src/ttk/pc_input.cpp	ttk::grab_stow
 src/ttk/pc_input.cpp	ttk::hold_focus_lost
 src/ttk/pc_input.cpp	ttk::holster_pulse
 src/ttk/pc_input.cpp	ttk::hud_steps
@@ -6057,14 +6102,16 @@ src/ttk/pc_input.cpp	ttk::input_automap_pending_turn_counts()::peek
 src/ttk/pc_input.cpp	ttk::input_controller_sample(SDL_Gamepad*, SDL_Gamepad*)::blocked
 src/ttk/pc_input.cpp	ttk::input_controller_sample(SDL_Gamepad*, SDL_Gamepad*)::was
 src/ttk/pc_input.cpp	ttk::input_event(SDL_Event const&)::lat_trace
+src/ttk/pc_input.cpp	ttk::input_frame()::away_was
 src/ttk/pc_input.cpp	ttk::input_frame()::button_was
 src/ttk/pc_input.cpp	ttk::input_frame()::edges
 src/ttk/pc_input.cpp	ttk::input_frame()::esc_eaten
 src/ttk/pc_input.cpp	ttk::input_frame()::esc_was
 src/ttk/pc_input.cpp	ttk::input_frame()::f_was
-src/ttk/pc_input.cpp	ttk::input_frame()::grab_stow
 src/ttk/pc_input.cpp	ttk::input_frame()::last
 src/ttk/pc_input.cpp	ttk::input_frame()::last_phase
+src/ttk/pc_input.cpp	ttk::input_frame()::line_last
+src/ttk/pc_input.cpp	ttk::input_frame()::line_start
 src/ttk/pc_input.cpp	ttk::input_frame()::px
 src/ttk/pc_input.cpp	ttk::input_frame()::py
 src/ttk/pc_input.cpp	ttk::input_frame()::quick_last
@@ -6074,6 +6121,7 @@ src/ttk/pc_input.cpp	ttk::input_frame()::tab_was
 src/ttk/pc_input.cpp	ttk::input_frame()::test_drive
 src/ttk/pc_input.cpp	ttk::input_frame()::test_input
 src/ttk/pc_input.cpp	ttk::input_frame()::test_kick
+src/ttk/pc_input.cpp	ttk::input_frame()::test_mouse_hz
 src/ttk/pc_input.cpp	ttk::input_frame()::test_mouse_rate
 src/ttk/pc_input.cpp	ttk::input_frame()::test_mouse_thread
 src/ttk/pc_input.cpp	ttk::input_frame()::test_mouse_window
@@ -6082,13 +6130,14 @@ src/ttk/pc_input.cpp	ttk::input_frame()::wall_quiet
 src/ttk/pc_input.cpp	ttk::input_frame()::wanted
 src/ttk/pc_input.cpp	ttk::input_frame()::was
 src/ttk/pc_input.cpp	ttk::input_frame()::wheel_was
+src/ttk/pc_input.cpp	ttk::input_jump_late()::on
 src/ttk/pc_input.cpp	ttk::input_live_look(unsigned long&, double&, double&, double)::peek
-src/ttk/pc_input.cpp	ttk::input_live_look(unsigned long&, double&, double&, double)::s
 src/ttk/pc_input.cpp	ttk::input_menu_cursor(float&, float&, bool&, bool&)::last_x
 src/ttk/pc_input.cpp	ttk::input_menu_cursor(float&, float&, bool&, bool&)::last_y
 src/ttk/pc_input.cpp	ttk::input_pad()::circle_tap_done
 src/ttk/pc_input.cpp	ttk::input_pad()::circle_tap_from
 src/ttk/pc_input.cpp	ttk::input_pad()::circle_tapping
+src/ttk/pc_input.cpp	ttk::input_pad()::climb_jump_spent
 src/ttk/pc_input.cpp	ttk::input_pad()::frontend_seen
 src/ttk/pc_input.cpp	ttk::input_pad()::swim_pad_stroke
 src/ttk/pc_input.cpp	ttk::input_restore_owned()::on
@@ -6103,6 +6152,7 @@ src/ttk/pc_input.cpp	ttk::interaction_started
 src/ttk/pc_input.cpp	ttk::inventory_enter_down
 src/ttk/pc_input.cpp	ttk::jump_deadline
 src/ttk/pc_input.cpp	ttk::jump_pressed_at
+src/ttk/pc_input.cpp	ttk::jump_seen_ms
 src/ttk/pc_input.cpp	ttk::key_capture
 src/ttk/pc_input.cpp	ttk::keys
 src/ttk/pc_input.cpp	ttk::ladder_hint_at
@@ -6114,7 +6164,6 @@ src/ttk/pc_input.cpp	ttk::latch_click
 src/ttk/pc_input.cpp	ttk::latch_enter
 src/ttk/pc_input.cpp	ttk::latch_escape
 src/ttk/pc_input.cpp	ttk::ledge_dropping
-src/ttk/pc_input.cpp	ttk::live_pointer(float&, float&)::events
 src/ttk/pc_input.cpp	ttk::live_pointer(float&, float&)::on
 src/ttk/pc_input.cpp	ttk::look_cx
 src/ttk/pc_input.cpp	ttk::look_cy
@@ -6131,6 +6180,8 @@ src/ttk/pc_input.cpp	ttk::menu_wheel_pad()::dir
 src/ttk/pc_input.cpp	ttk::menu_wheel_pad()::until
 src/ttk/pc_input.cpp	ttk::modern
 src/ttk/pc_input.cpp	ttk::mouse
+src/ttk/pc_input.cpp	ttk::mouse_reports
+src/ttk/pc_input.cpp	ttk::mouse_reports_most
 src/ttk/pc_input.cpp	ttk::note_menu_down(int, int)::trace
 src/ttk/pc_input.cpp	ttk::note_menu_repeat(int)::trace
 src/ttk/pc_input.cpp	ttk::open_presses
@@ -6139,6 +6190,7 @@ src/ttk/pc_input.cpp	ttk::pad_binds
 src/ttk/pc_input.cpp	ttk::pad_capture
 src/ttk/pc_input.cpp	ttk::pad_defaults()::built
 src/ttk/pc_input.cpp	ttk::pad_defaults()::codes
+src/ttk/pc_input.cpp	ttk::pad_jump_seen
 src/ttk/pc_input.cpp	ttk::pad_look
 src/ttk/pc_input.cpp	ttk::pad_look_n
 src/ttk/pc_input.cpp	ttk::pad_run_latch
@@ -6156,13 +6208,16 @@ src/ttk/pc_input.cpp	ttk::prompt_mouse_travel
 src/ttk/pc_input.cpp	ttk::prompt_pad_sample(unsigned int, SDL_Gamepad*, unsigned int, short const*)::previous
 src/ttk/pc_input.cpp	ttk::prompt_pad_sample(unsigned int, SDL_Gamepad*, unsigned int, short const*)::pushed
 src/ttk/pc_input.cpp	ttk::prompt_pad_sample(unsigned int, SDL_Gamepad*, unsigned int, short const*)::trace
+src/ttk/pc_input.cpp	ttk::push_air_fields
 src/ttk/pc_input.cpp	ttk::push_deadline
 src/ttk/pc_input.cpp	ttk::push_hint_at
 src/ttk/pc_input.cpp	ttk::push_holster_pulse
+src/ttk/pc_input.cpp	ttk::push_idle_fields
 src/ttk/pc_input.cpp	ttk::push_latched
 src/ttk/pc_input.cpp	ttk::push_letting_go
 src/ttk/pc_input.cpp	ttk::push_lost
 src/ttk/pc_input.cpp	ttk::push_notice_at
+src/ttk/pc_input.cpp	ttk::push_refused
 src/ttk/pc_input.cpp	ttk::push_released
 src/ttk/pc_input.cpp	ttk::push_request
 src/ttk/pc_input.cpp	ttk::push_request_at
@@ -6172,6 +6227,7 @@ src/ttk/pc_input.cpp	ttk::recenter_total
 src/ttk/pc_input.cpp	ttk::restore_owned
 src/ttk/pc_input.cpp	ttk::restore_pulse
 src/ttk/pc_input.cpp	ttk::restore_settle
+src/ttk/pc_input.cpp	ttk::sampled_ms
 src/ttk/pc_input.cpp	ttk::shoulder
 src/ttk/pc_input.cpp	ttk::sidearm_flight_seen
 src/ttk/pc_input.cpp	ttk::skip_held_fn
@@ -6202,6 +6258,16 @@ src/ttk/pc_input.cpp	ttk::wheel_fraction
 src/ttk/pc_input.cpp	ttk::window
 src/ttk/pc_input.cpp	ttk_input_debug_json::binds_text
 src/ttk/pc_input.cpp	ttk_input_debug_json::buffer
+src/ttk/power_request.cpp	ttk::request_connection
+src/ttk/power_request.cpp	ttk::request_state
+src/ttk/power_request.cpp	ttk::request_turn
+src/ttk/power_request.cpp	ttk::request_wanted
+src/ttk/power_request.cpp	ttk::request_way
+src/ttk/power_request.cpp	ttk::request_worker(void*)::bus
+src/ttk/power_saver.cpp	ttk::braked_slow_seconds
+src/ttk/power_saver.cpp	ttk::braked_told
+src/ttk/power_saver.cpp	ttk::power_saver_second(bool, bool)::logged
+src/ttk/power_saver.cpp	ttk::processor_mhz()::seed
 src/ttk/piano_audio.cpp	cursor
 src/ttk/piano_audio.cpp	loads
 src/ttk/piano_audio.cpp	proximity
@@ -6522,6 +6588,17 @@ src/ttk/sound_test_audio.cpp	ttk::sound_test::pushed
 src/ttk/sound_test_audio.cpp	ttk::sound_test::sectors
 src/ttk/sound_test_audio.cpp	ttk::sound_test::started
 src/ttk/sound_test_audio.cpp	ttk::sound_test::voice
+src/ttk/switch_back.cpp	ttk::away
+src/ttk/switch_back.cpp	ttk::away_at
+src/ttk/switch_back.cpp	ttk::back_at
+src/ttk/switch_back.cpp	ttk::fields
+src/ttk/switch_back.cpp	ttk::front
+src/ttk/switch_back.cpp	ttk::hidden
+src/ttk/switch_back.cpp	ttk::last
+src/ttk/switch_back.cpp	ttk::line
+src/ttk/switch_back.cpp	ttk::returns
+src/ttk/switch_back.cpp	ttk::sound_due
+src/ttk/switch_back.cpp	ttk::told
 src/ttk/ttk_font.cpp	loaded
 src/ttk/ttk_font.cpp	loaded_path
 src/ttk/ttk_font.cpp	pack
@@ -6572,4 +6649,6 @@ psxrecomp/runtime/src/render_worker.c	last
 psxrecomp/runtime/src/render_worker.c	s_held
 psxrecomp/runtime/src/freeze_heartbeat.c	opening
 src/ttk/modern_controls.cpp	ttk::EmittersFixturesOnly::start()::v
+src/ttk/modern_controls.cpp	ttk::auto_climb_debug_json()::buffer
+src/ttk/modern_controls.cpp	ttk::auto_climb_trace()::on
 src/ttk/near_clip.cpp	ttk::EmittersFixturesOnly::start()::v

@@ -223,14 +223,17 @@ for the next launch):
   screen it shows 60 fresh pictures a second with the newest camera
   (D23AE; where a scene cannot keep that, the original presentation takes
   over, D23AD); with only 2 threads it keeps the original presentation. A fixed
-  choice below is never changed. `display` follows the same limit.
+  choice below is never changed. `display` follows it only down to the original
+  presentation; above that it is the full rate of the monitor.
   AUTO follows display changes and preserves fractional rates such as 59.94.
   Existing saved choices stay selected; choose AUTO explicitly to try it.
 - `original` (**ORIGINAL 30** in game): the original presentation, the
   game's own pictures (about 30 new ones a second, fewer in busy areas), each
   shown twice at 60 Hz. Vanilla always uses it.
 - `display`: your monitor's refresh rate (for example 180 on a 180 Hz screen).
-  It follows the window if you move it to another monitor.
+  It follows the window if you move it to another monitor. On a monitor faster
+  than 240 Hz it can stutter, and the menu says so; AUTO takes an even part of
+  the rate there, at most 240.
 - `30`: 30 new pictures a second, each new game image shown exactly once.
 - `60`: 60 new pictures a second, with the newest camera in each. On a 60 Hz
   screen this is exactly what `120` gave there before (timed on the display's
@@ -250,8 +253,9 @@ for the next launch):
   For equal times choose AUTO or an even fraction (60 or 120 on 240 Hz, 60 on
   180 Hz). This needs VERTICAL SYNC on; with it
   off, the pictures keep the rate's own clock, as before.
-- `unlimited`: the fastest paced redraw rate the scene can sustain; useful
-  for stress testing, with no promise of one new image per monitor refresh.
+- `unlimited` (UNLIMITED: TEST in the menu): the fastest paced redraw rate the
+  scene can sustain. It is only for testing and can stutter; play with AUTO, or
+  240 at most.
 
 **Modernized: the frame rate never changes (D23AO).** The rate you choose (or
 AUTO's choice at launch) stays the same all through play: there is no drop to
@@ -1605,44 +1609,71 @@ jump still fires immediately.
 
 - **MODERN** (the default) is built for mouse and keyboard: jumps you steer, a
   long reach and fast climbs.
+- **SOURCE** is MODERN with the footwork of Half-Life 2 and Counter-Strike:
+  Duke gets up to speed and stops evenly and at once, a short tap is a small step,
+  and the opposite key brakes. Jumps reach the same places but come down sooner,
+  and he climbs what you walk into. See Source ground below.
 - **CLASSIC** is the 1998 game: the original motion, and the original turning
   and aiming (**CONTROL SCHEME LEGACY**). It suits a d-pad.
 - **CUSTOM** is your own mix. It is kept while you try another style and comes
   back when you choose CUSTOM again.
 
 **CUSTOMIZE STYLE**, right under it, opens every row a style sets. Changing one
-makes the style CUSTOM; rows that match MODERN or CLASSIC again show that name.
+makes the style CUSTOM; rows that match MODERN, SOURCE or CLASSIC again show that name.
 Everything applies on CONFIRM, also while you play; CANCEL changes nothing.
 A row that needs another one is gray, and its description says which. A style never touches your keys, view, graphics or sound.
 
-| Row | MODERN | CLASSIC |
-| --- | --- | --- |
-| CONTROL SCHEME | MODERN | LEGACY |
-| JUMP | MANUAL | ASSISTED |
-| STANDING JUMP (also QUICK) | ORIGINAL | ORIGINAL |
-| AIR PUSH | STRONG | ORIGINAL |
-| HIGH LEDGES | AUTO | ORIGINAL |
-| WALLS MID-JUMP | SLIDE | ORIGINAL |
-| WALL BACKFLIP | MODERN | ORIGINAL |
-| GRAB (also AUTO) | HOLD KEY | HOLD KEY |
-| GRAB REACH | LONG | ORIGINAL |
-| MANTLE (also QUICK, FLOW, NO PAUSE) | CALM QUICK | ORIGINAL |
-| SHIMMY | FLUID | ORIGINAL |
-| LADDER CLIMBING | MODERN | CLASSIC |
-| JETPACK | EDUKE32 | CLASSIC |
-| JETPACK FALL | STEER | DROP |
-| SWIMMING | MODERN | ORIGINAL |
-| BREATH RESTORE | INSTANT | CLASSIC |
-| CROUCH | MODERN | ORIGINAL |
+| Row | MODERN | SOURCE | CLASSIC |
+| --- | --- | --- | --- |
+| CONTROL SCHEME | MODERN | MODERN | LEGACY |
+| GROUND | ORIGINAL | SOURCE | ORIGINAL |
+| JUMP | MANUAL | MANUAL | ASSISTED |
+| STANDING JUMP (also QUICK) | ORIGINAL | ORIGINAL | ORIGINAL |
+| JUMP WEIGHT | ORIGINAL | HEAVY | ORIGINAL |
+| AIR PUSH | STRONG | STRONG | ORIGINAL |
+| HIGH LEDGES | AUTO | AUTO | ORIGINAL |
+| WALLS MID-JUMP | SLIDE | SLIDE | ORIGINAL |
+| WALL BACKFLIP | MODERN | MODERN | ORIGINAL |
+| GRAB (also AUTO, AUTO CLIMB) | HOLD KEY | AUTO CLIMB | HOLD KEY |
+| GRAB REACH | LONG | LONG | ORIGINAL |
+| MANTLE (also QUICK, FLOW, NO PAUSE) | CALM QUICK | CALM QUICK | ORIGINAL |
+| SHIMMY | FLUID | FLUID | ORIGINAL |
+| LADDER CLIMBING | MODERN | MODERN | CLASSIC |
+| JETPACK | EDUKE32 | EDUKE32 | CLASSIC |
+| JETPACK FALL | STEER | STEER | DROP |
+| SWIMMING | MODERN | MODERN | ORIGINAL |
+| BREATH RESTORE | INSTANT | INSTANT | CLASSIC |
+| CROUCH | MODERN | MODERN | ORIGINAL |
 
 A profile from before this setting becomes MODERN if you had not changed any of
 the older rows. Rows you had changed stay as they were, and the style is CUSTOM.
-From the terminal: `run.py --play-style modern|classic|custom`,
+From the terminal: `run.py --play-style modern|source|classic|custom`,
+`--ground original|source`, `--jump-weight original|heavy`,
 `--standing-jump original|quick`, `--air-push strong|original`,
-`--high-ledges auto|original`, `--grab hold|auto`, `--grab-reach long|original`,
+`--high-ledges auto|original`, `--grab hold|auto|climb`, `--grab-reach long|original`,
 `--mantle calm|quick|flow|nopause|original`, `--shimmy fluid|original`,
 `--jetpack-fall steer|drop`;
 `--settings` has them under **O**. Vanilla always plays the original motion.
+
+**Source ground and heavy jumps (Modernized, D08AK, awaiting playtest).** Two
+rows of CUSTOMIZE STYLE, both on in SOURCE and usable in your own mix:
+
+- **GROUND SOURCE**. In the original, and so in MODERN, a key pressed or let go
+  while running counts only when Duke's stride ends: he runs on at full speed for up
+  to a quarter of a second and then stops dead, and the shortest tap is a whole
+  stride. With SOURCE every key counts at once. He is at full speed in 0.17 s,
+  stands 0.17 s after you let go, and stops in 0.05 s if you tap the opposite key.
+  The top speeds, walking, running, crouched and on steroids, are the same as before.
+  Let go near an edge and he stops instead of sliding off.
+  Jumps (with JUMP MANUAL) leave the ground the moment you press, from any stance:
+  standing, stopping, crouched or just landed, with no wind-up. Press up to 0.2 s
+  before you land, or keep the key held, and he jumps again on touch-down without
+  losing speed; a press during a climb counts when the climb ends. A running jump
+  is as long and high as before. The slower he is, the higher he jumps instead: from
+  a stand it is the full standing jump, which goes where you push.
+- **JUMP WEIGHT HEAVY** (needs JUMP MANUAL). The same height and the same reach, but
+  up and down sooner, with quicker steering in the air. Falls off an edge
+  are as before, and so is the damage from a high fall.
 
 **Manual jump style (Modernized default since D08Z10, 2026-11-13; D08Z, accepted
 2026-10-01).** **OPTIONS > GAMEPLAY > CUSTOMIZE STYLE > JUMP**. With `assisted`, the original
@@ -1687,10 +1718,31 @@ the Modernized default, hands the jump to you:
 
 **Grabbing in the air (Modernized, D08AH5, D08AH10).** **GRAB** is **HOLD KEY** by
 default: hold **E** in the air to catch. With **GRAB: AUTO** Duke catches a
-ladder or ledge, or climbs a crate, when you push toward it in the
-air; **E** is not needed. Let go of the keys, or push away, and he does not
-catch. **GRAB REACH: LONG** lets him catch from about half a block, drawn in over
-a moment. **ORIGINAL** puts that back. Both need JUMP MANUAL.
+ladder, chain, pole, climbing wall or ledge, or climbs a crate, when you push
+toward it in the air; **E** is not needed. Let go of the keys, or push away, and
+he does not catch. A chain or pole you only fly past is left alone, and so is the
+one he has just let go of until he lands or catches another. From the ground they
+still need **E**. Holding **Space** from the jump does not let go of what he
+caught; press it again to jump off. **GRAB REACH: LONG** lets him catch from
+about half a block, drawn in over a moment. **ORIGINAL** puts that back. Both
+need JUMP MANUAL. If he put a weapon away to catch something and did not, it
+comes back in the next jump or when he stands; fire brings it back at once, in
+the air too.
+Every gun catches alike (D08AK9): a big one drops out of view while he already
+climbs, then his sidearm comes up, and your gun is back at the top. Without sidearm
+ammo it has to be put away first. Low things a jump lands on, such as curbs, are
+not caught by themselves.
+
+**Climbing without a key (Modernized, D24W5).** **GRAB: AUTO CLIMB** does all that
+AUTO does and also works on foot: keep walking into a crate or ledge, straight
+at it, and after about 0.2 s Duke climbs it, just as with **E**. A drawn weapon
+is dealt with as for **E**. He climbs only what **E** would climb there. He does
+not when you pass by, slide along the face, push the stick only a little, fire,
+aim, crouch or hold **Grab** (to push or pull a block), nor onto an object he can
+push, nor right after a jump, a
+fall or a climb. Letting go of a ledge, a menu, a load or a new level needs a
+new push. Beside a switch, a door or a pickup, and for ladders, chains, poles
+and climbing walls from the ground, **E** is still the key. It is also `--grab climb`.
 
 **Mantling without the stop (Modernized, D08AH6, D08AH9).** **MANTLE** has five
 choices. **CALM QUICK** (the default) takes Duke up and over in one smooth pull of
@@ -2015,6 +2067,9 @@ only a sliver of them at the bottom of the view when you look straight down.
 E catches/climbs, W pulls up, A/D shimmy and
 Space or S drops from a settled ledge hang as before. CONFIRM applies and saves
 it; `--mantle-view first` or `--mantle-view legacy-third` also saves the choice.
+In first person the eye stays out of ceilings and walls (Modernized): climbing a
+crate under a doorway or jumping under a low ceiling lowers the view a little
+instead of showing the room through the ceiling.
 **WALL CLIMB VIEW** offers FIRST PERSON (default) / THIRD PERSON for climbing
 walls, including catches, mounts and exits. CONFIRM applies and saves it;
 `--wall-view first` or `--wall-view legacy-third` also saves the choice.
@@ -3024,7 +3079,7 @@ the original's style:
   COMBAT: kick (third person: quick / original), weapon feel, **auto aim**.
   ITEMS: dynamite, steroids. GRAPHICS: backend (OpenGL / software), filter,
   geometry, textures, **LA horizon**.
-  PERFORMANCE: CPU speed, CPU timing. ORIGINAL GAME: red dot.
+  PERFORMANCE: CPU speed, CPU timing, power saver. ORIGINAL GAME: red dot.
 
 **LA horizon** (**SKYLINE** by default) ends the Los Angeles night sky in a
 city skyline: dark towers lit by scattered windows, red lights on roofs and
@@ -3730,16 +3785,33 @@ the title can take minutes on some systems, and some surfaces may draw wrongly (
 
 Earlier FMV checks reached normal intro speed without audio underruns. **Stuttering audio with slowed play in Modernized mode** (Vanilla unaffected) had a measured cause — the control layer's original-code check was re-reading 81 KB of guest memory about 46 times every frame, costing 5 ms of each 16.7 ms frame and starving the audio output — and is fixed (confirmed in play; see [58-modernized-frame-budget.md](documentation/58-modernized-frame-budget.md)). If it returns, note the scene and send the session log from `recomp/build-local/logs/`. **Intro-movie stutter** had a separate cause: the compiled movie code was left behind when the control hooks changed. The build and the launcher now refresh it automatically (about a fifth of a second), and the session log says `ttk-fmv: native movie decoder active` or prints a warning with the fix ([59-fmv-shard-namespace.md](documentation/59-fmv-shard-namespace.md)). Earlier crackle notes: [46](documentation/46-turning-audio-inventory-progress.md). Keep `recomp/build-local/cache/` with the executable: it contains the compiled movie code. If it is missing, rebuild it with `python3 recomp/tools/local/build_movie_overlay.py`. Close other game instances before testing. Press Enter to skip the intro if needed. Full-campaign accuracy is still being verified.
 
-**Short slowdowns on a laptop with a small power supply (Linux, D23AQ).** Some laptops brake the whole processor for a moment when
+**Hitches after switching back to the game (D24W4).** The Modernized session log has a line `[TTK window]` each time the game's window
+goes behind another one or comes back, and one for each of the next 30 seconds of play: game updates and pictures a second, gaps between
+pictures, how long the display driver held them, how late the system's timer woke the game, and the sound buffer. Send that log with the
+report, and say how long the hitches lasted ([note 711](documentation/711-d24w4-switching-back.md)).
+
+**A very fast mouse (D24W8).** With 8000 reports a second the view used to stand still for moments and then jump; it now follows every
+report. If turning still stutters, set the mouse to 1000 to 4000 reports a second (its polling rate) and send the session log: when the
+game is closed from its menu or its window, the log ends with a line `fastest mouse movement: about N reports a second`
+([note 717](documentation/717-d24w8-fast-mice.md)).
+
+**Short slowdowns on a laptop with a small power supply (D23AQ, D24W6).** Some laptops brake the whole processor for a moment when
 their supply is smaller than the original one (USB-C, for example): the game drops to about half speed and the sound cuts out for a
-second. The session log then usually says `the computer braked its processor`. Start the game once with:
+second. When that happens three times in a session, the game says so once; the session log says `the computer braked its processor`.
+What helps is a processor held back a little all the time:
 
-```sh
-python3 recomp/tools/local/run.py --power-saver on
-```
+- **Linux:** OPTIONS > ADVANCED > **POWER SAVER** ON. The game holds the desktop's power-saver profile while it runs, and the desktop gets
+  its own profile back when the game ends, also after a crash. It needs a desktop with power profiles (Performance, Balanced, Power
+  Saver); the Modernized log says `power saver held`.
+- **Windows 11:** the same row asks Windows to run the game efficiently (EcoQoS). If that is not enough, or too slow, leave it OFF and set
+  Settings > System > Power & battery > Power mode to Best power efficiency while you play. Windows 10 does it only on battery. Not
+  tried on a real laptop yet.
+- **The Windows version under Steam with Proton:** the row cannot reach the desktop. Put this into the game's launch options in Steam
+  (Properties > General): `powerprofilesctl launch -p power-saver %command%`. Or switch the desktop to Power Saver by hand.
 
-The launcher then holds the desktop's power-saver profile while the game runs and gives the old profile back afterward. It
-remembers this for the computer; `--power-saver off` stops it. It needs `powerprofilesctl` ([note 703](documentation/703-d23aq-struggle-points.md)).
+The row is OFF by default and belongs to this computer, not to the settings profile. On a computer that does not brake, leave it OFF: it only
+makes everything slower. `python3 recomp/tools/local/run.py --power-saver on` or `off` sets it too, also for Vanilla
+([note 708](documentation/708-d24w6-small-power-supply.md)).
 
 To try the software renderer:
 
@@ -3782,7 +3854,7 @@ Boot or shooting) never starts a mantle (D08Z13).
 | Input | Result |
 | --- | --- |
 | **E** (with **W** into it) | Climb it, like any climbable object. E alone while standing does nothing |
-| **Hold right mouse** (or **Alt**) while touching it | Grab it (your weapon is stowed first if needed). Holding W into it is fine |
+| **Hold right mouse** (or **Alt**) while touching it | Grab it (your weapon is stowed first if needed). Hold it before or after you touch the object, from any side you can push (D08T14) |
 | **W / S** while holding the button | Push / pull. Relative to the camera: W pushes when you look at the object |
 | **Release** the button | Let go. Your weapon comes back |
 | **E** while holding it | Let go, then E works as usual (W + E climbs) |
@@ -4392,7 +4464,14 @@ with no crystal in hand says "THE MACHINE NEEDS A CRYSTAL".
 When you pick up a key card, crystal or other mission item, the mission
 inventory opens on it for a moment with its card, in place of the original
 text message (D22H3A, D22H3B). OPTIONS > GAMEPLAY > MISSION PICKUPS OFF brings
-the original message back instead (Comma/Period still open the list). **[ / ]** switch to the gadgets. The
+the original message back instead (Comma/Period still open the list).
+A key card an enemy carried can always be reached (D24W2, Modernized): if the
+card was lost as its carrier died, it is dropped again there within a few
+seconds, also in a save made before; if it fell far down a shaft and you do not
+go and get it, it comes to where you stand after about 20 seconds; if it lies
+where you cannot get at it, such as behind a closed door, it does so after you
+have been close to it for about 12 seconds. An item you
+have or have already used is never given again. **[ / ]** switch to the gadgets. The
 gadget switcher itself shows gadgets only; its selected frame is now orange.
 In a level without mission items (HOLY TERROR, GOLD AND GUNS and others),
 **, / .** show an empty slot with "MISSION NONE" and the card "NO MISSION ITEMS"

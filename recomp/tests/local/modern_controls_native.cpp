@@ -5,6 +5,7 @@
 static unsigned night_vision_sounds,bio_mask_sounds,piano_sounds;
 namespace ttk { void piano_sound(int,int,int) {++piano_sounds;} void piano_audio_reset() {} void night_vision_sound() {++night_vision_sounds;} void bio_mask_sound() {++bio_mask_sounds;} }
 static bool renderer_available=true;
+extern "C" void frame_pacer_set_saving(int) {}
 extern "C" int psx_mod_present_replay_available(void){return renderer_available;}
 #include <cstdint>
 #include <cstdlib>
@@ -28,6 +29,7 @@ extern "C" {PSX_RL uint64_t s_frame_count=0;void (*g_psx_mod_hook_observer)(stru
 // D17BF8A: the developer crowd draw bound registers a native body (inert here).
 extern "C" int dirty_ram_register_native_function(uint32_t,DirtyRamNativeFunction) {return 0;}
 #include "modern_controls.h"
+#include "auto_climb.h"
 #include "level_select.h"
 #include "enemy_pool.h"
 #include "hog_forecourt.h"
@@ -39,6 +41,7 @@ namespace ttk { const ForecourtCourt& forecourt_court() {static const ForecourtC
 #include "crystal_order_rules.h"
 #include "opened_lock_rules.h"
 #include "mission_used_rules.h"
+#include "mission_drop_rules.h"
 #include "rumble.h"
 #include "pc_input.h"
 #include "belfry_bells.h"
@@ -193,6 +196,9 @@ extern "C" void psx_mod_host_call_end(void){assert(host_calls_open);--host_calls
 // D08AJ3: a block to hang from, x and z ranges, its top at shim_top (y down).
 static bool shim_world;static double shim_box[4]={-900,300,0,2000};static constexpr int shim_top=-3000;
 static unsigned shim_asks;
+// D24W5: the original obstacle action: 135 onto a ledge obstacle_rise over the
+// floor for Cross and a free upper body, turned square to obstacle_yaw.
+static int32_t obstacle_rise;static unsigned obstacle_yaw,obstacle_calls;
 extern "C" void psx_dispatch_call(CPUState* cpu,uint32_t address,uint32_t) {
     if(shim_world && address==0x8007e340) {
         // As the original: from the posed right hand 275 ahead must be over the block's top.
@@ -201,6 +207,13 @@ extern "C" void psx_dispatch_call(CPUState* cpu,uint32_t address,uint32_t) {
         auto in=[&](double px,double pz){return px>shim_box[0] && px<shim_box[1] && pz>shim_box[2] && pz<shim_box[3];};
         ++shim_asks;psx_mod_write_word(p+0x174,0);
         cpu->gpr[2]=!in(x,z) && in(x+std::sin(a)*275,z+std::cos(a)*275)?0:1;cpu->pc=0;return;
+    }
+    if(address==0x80051cf0) {
+        const uint32_t p=0x800d7198,word=psx_mod_read_word(0x800d1b50+4*psx_mod_read_byte(p+0x233));
+        ++obstacle_calls;cpu->gpr[2]=0;cpu->pc=0;
+        if(!(psx_mod_read_word(word)&1) || psx_mod_read_byte(p+0x3b8) || !obstacle_rise)return;
+        psx_mod_write_word(p+0x1c4,uint32_t(-obstacle_rise));psx_mod_write_half(p+0x24,uint16_t(obstacle_yaw));
+        psx_mod_write_word(p+4,psx_mod_read_word(p+4)+50);psx_mod_write_half(p+0x60,135);cpu->gpr[2]=1;return;
     }
     if(address==0x80077f28) {++door_finds;psx_mod_write_word(0x800d7198+0x174,door_finder_object);psx_mod_write_half(0x800d7198+0x178,7);cpu->pc=0;return;}
     if(address==0x80051890) {
@@ -488,14 +501,17 @@ bool mission_open;bool mission_visible(){return mission_open;}void mission_close
 static bool modern;
 static bool running, jump_pending, auto_stow;
 bool input_auto_stow_pending(){return auto_stow;}
-bool input_restore_owned(){return false;}
-void input_restore_served(){}
+bool input_grab_stow(){return false;}
+static bool restore_lent;   // a weapon put away for a reach
+bool input_restore_owned(){return restore_lent;}
+void input_restore_served(){restore_lent=false;}
 bool input_jump_pending(){return jump_pending;}
 void input_jetpack_started(bool){}
 bool input_take_jump(){bool result=jump_pending;jump_pending=false;return result;}
 // D08Z11: the held jump counts as a press at a landing hand-over.
 static unsigned rejump_calls;
 bool input_rejump_held(){++rejump_calls;if(!modern || !input.held[jump])return false;jump_pending=true;return true;}
+void input_keep_jump(){} void input_jump_late(){} double input_sample_age_ms(){return 0;}   // D08AK3
 // D45, D74 (drill ambience, belfry bells) and D08A48: not exercised here.
 int input_shoulder_value(const char* n){return !n?0:!std::strcmp(n,"right")?1:!std::strcmp(n,"left")?-1:!std::strcmp(n,"classic")?camera_classic:0;}
 const char* input_shoulder_name(int s){return s==camera_classic?"classic":s>0?"right":s<0?"left":"center";}
@@ -656,6 +672,35 @@ static void test_mission_used_rules() {
     assert(mu::track(F,F,15,false,0,true,false)==F);                       // still held in the inventory
     std::printf("PASS: D08A19/D22H1 mission items used in hand or by a multi-item lock\n");
 }
+// D24W2: a mission item its dead carrier left behind. Lost: dropped again,
+// then laid at Duke's place; far below: brought after a while; anything Duke
+// has or had stays as it is.
+static void test_mission_drop_rules() {
+    namespace md=ttk::mission_drop_rules;using S=md::Step;
+    md::Drop lost;lost.carrier_dead=true;lost.missing=md::missing_scans;
+    assert(md::step(lost)==S::Restore);                                    // the pool was empty
+    {auto d=lost;d.restored=1;assert(md::step(d)==S::Bring);}              // lost a second time
+    {auto d=lost;d.missing=md::missing_scans-1;assert(md::step(d)==S::None);}   // may be changing lists
+    {auto d=lost;d.carrier_dead=false;assert(md::step(d)==S::None);}       // alive or not made yet
+    for(uint16_t f:{md::found_bit,md::used_bit,md::seen_bit,uint16_t(md::found_bit|md::used_bit)}) {
+        auto d=lost;d.flag=f;d.restored=1;assert(md::step(d)==S::None);    // D60: never given back
+    }
+    {auto d=lost;d.in_hand=true;assert(md::step(d)==S::None);}             // on its way into the lock
+    md::Drop there;there.carrier_dead=there.present=there.resting=true;there.death_y=-6662;
+    there.rest_y=-6204;there.sunk=255;assert(md::step(there)==S::None);    // the ordinary drop, level 0 room 25
+    there.rest_y=there.death_y+md::deep;assert(!md::sunk(there) && md::step(there)==S::None);
+    there.rest_y=4036;assert(md::sunk(there) && md::step(there)==S::Bring);   // the pit of room 31
+    {auto d=there;d.sunk=md::deep_scans-1;assert(md::step(d)==S::None);}   // time to walk down first
+    {auto d=there;d.resting=false;assert(md::step(d)==S::None);}           // still falling
+    {auto d=there;d.flag=md::found_bit;assert(md::step(d)==S::None);}
+    md::Drop behind;behind.carrier_dead=behind.present=behind.resting=true;behind.death_y=-6288;behind.rest_y=-6204;   // a closed door between
+    behind.close=md::near_scans-1;assert(md::step(behind)==S::None);
+    behind.close=md::near_scans;assert(md::step(behind)==S::Bring);
+    {auto d=behind;d.resting=false;assert(md::step(d)==S::None);}
+    {auto d=behind;d.flag=md::used_bit;assert(md::step(d)==S::None);}
+    assert(md::close_by(341,-60,290) && md::close_by(-1131,0,165) && !md::close_by(1537,0,0) && !md::close_by(0,-1537,0) && !md::close_by(0,0,0x7fffffffll+5));
+    std::printf("PASS: D24W2 a dead carrier's mission item is put back or brought, never given twice\n");
+}
 // D22H7: the crystal puzzles in any order. Holder types and states, the
 // crystal Duke puts in, every arrangement of the exit holders, PIG FACTORY's
 // extra slot, the level-0 lines by the filled count.
@@ -813,6 +858,7 @@ int main(int argc,char** argv) {
     test_crystal_state_rules();
     test_opened_lock_rules();
     test_mission_used_rules();
+    test_mission_drop_rules();
     // D14F: a clean launch really uses the new default. Keep the historical
     // fixture suite explicitly at 64 after checking this in a fresh child.
     {
@@ -1397,6 +1443,165 @@ int main(int argc,char** argv) {
         unsetenv("DNTTK_WEAPON_AIM");
         std::puts("PASS: D08Q3 flight lease, all flight animations, guards and ground handoff");
     }
+    // D24W5: GRAB AUTO CLIMB. The original is asked on a saved Duke; held long
+    // enough he gets Cross for that one call, and the Action after it does not.
+    {
+        const uint32_t word=0x800d147c;
+        const uint32_t saved[]={psx_mod_read_word(0x800d1b50),psx_mod_read_word(word),psx_mod_read_word(p+0x1c8),psx_mod_read_word(p+0x174)};
+        const auto saved_input=ttk::input;const uint32_t saved_finder=door_finder_object;
+        const unsigned saved_player=psx_mod_read_byte(p+0x233),saved_yaw=psx_mod_read_half(p+0x24),saved_equip=psx_mod_read_byte(p+0x3b8);
+        psx_mod_write_byte(p+0x233,0);psx_mod_write_word(0x800d1b50,word);psx_mod_write_half(p+0x60,63);psx_mod_write_byte(p+0x3b8,0);
+        psx_mod_write_word(p+0x174,0);door_finder_object=0;obstacle_rise=512;
+        const double view=std::atan2((int16_t)psx_mod_read_half(c+12),(int16_t)psx_mod_read_half(c+16));obstacle_yaw=unsigned(std::lround(view*4096/6.283185307179586))&4095;
+        psx_mod_write_half(p+0x24,uint16_t(obstacle_yaw));
+        auto step=[&]{++ttk::input.sequence;call(0x8003ade4,c,p,0x80025ee8);call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);};
+        // One player update: is Cross there for the obstacle action, and gone at the Action?
+        auto update=[&]{
+            step();psx_mod_write_word(word,0);
+            uint8_t before[0x8a4];for(unsigned i=0;i<sizeof before;++i)before[i]=psx_mod_read_byte(p+i);
+            call(0x80051cf0,p,0,0x80052544,0x801fff00);
+            for(unsigned i=0;i<sizeof before;++i)assert(before[i]==psx_mod_read_byte(p+i));   // every byte back
+            const bool climbs=psx_mod_read_word(word)&1;
+            call(0x80051890,p,0,0x80052c1c,0x801fff00);assert(!(psx_mod_read_word(word)&1));
+            return climbs;
+        };
+        auto within=[&](int n){for(int i=1;i<=n;++i)if(update())return i;return 0;};
+        auto rest=[&]{ttk::input.move_x=ttk::input.move_y=0;for(int i=0;i<20;++i)step();ttk::input.move_y=1;};
+        setenv("DNTTK_JUMP","manual",1);
+        // Any other GRAB: the original is not even asked.
+        for(const char* grab:{"hold","auto","other"}) {setenv("DNTTK_GRAB",grab,1);rest();obstacle_calls=0;assert(!within(30) && !obstacle_calls);}
+        unsetenv("DNTTK_GRAB");rest();obstacle_calls=0;assert(!within(30) && !obstacle_calls);
+        setenv("DNTTK_GRAB","climb",1);
+        rest();assert(within(30)==int(ttk::AutoClimb::hold)+1);
+        assert(!psx_mod_read_word(p+0x174));
+        // Vanilla and JUMP ASSISTED.
+        ttk::modern=false;rest();obstacle_calls=0;assert(!within(30) && !obstacle_calls);ttk::modern=true;
+        setenv("DNTTK_JUMP","assisted",1);rest();assert(!within(30));setenv("DNTTK_JUMP","manual",1);
+        // Not climbable: nothing, and asked every third update only.
+        obstacle_rise=0;rest();obstacle_calls=0;assert(!within(30) && obstacle_calls==10);obstacle_rise=512;
+        // Backing into it, along it, at a slant over 35 degrees; just inside, yes.
+        rest();ttk::input.move_y=-1;assert(!within(30));
+        rest();ttk::input.move_y=0;ttk::input.move_x=1;assert(!within(30));
+        rest();ttk::input.move_x=float(std::sin(0.70));ttk::input.move_y=float(std::cos(0.70));assert(!within(30));
+        rest();ttk::input.move_x=float(std::sin(0.55));ttk::input.move_y=float(std::cos(0.55));assert(within(30));ttk::input.move_x=0;
+        // A stick pushed a little; right over.
+        ttk::input.device=ttk::Device::Controller;ttk::input.push=.5f;rest();assert(!within(30));
+        ttk::input.push=1;rest();assert(within(30));ttk::input.device=saved_input.device;ttk::input.push=saved_input.push;
+        // Firing, aiming, a grab, crouch and Space keep him down, and for a while after.
+        for(int a:{ttk::fire,ttk::original_aim,ttk::grab,ttk::crouch,ttk::jump}) {
+            rest();ttk::input.held[a]=true;assert(!within(30));ttk::input.held[a]=false;assert(within(30)>=int(ttk::AutoClimb::rest_busy)-1);
+        }
+        ttk::grab_owns=true;rest();assert(!within(30));ttk::grab_owns=false;
+        // A new input epoch (menu, load, level) with the direction still down.
+        rest();++ttk::input.epoch;assert(!within(30));rest();assert(within(30));
+        // Something in front that E would use instead: a switch.
+        {
+            const uint32_t table=0x801e8000,object=0x801e9000,saved_table=psx_mod_read_word(0x800d2660);
+            psx_mod_write_word(0x800d2660,table);psx_mod_write_half(object+0x2c,165);door_finder_object=object;
+            psx_mod_write_word(table+28*165,0x004000c0);rest();assert(!within(30));
+            psx_mod_write_word(table+28*165,0x000000c2);rest();assert(within(30));   // the crate itself
+            psx_mod_write_word(0x800d2660,saved_table);door_finder_object=saved_finder;
+        }
+        // A weapon in his hands: it goes away first, Cross only then.
+        psx_mod_write_byte(p+0x3b8,2);psx_mod_write_byte(p+0x3b9,2);rest();assert(!ttk::auto_climb_wanted());
+        assert(!within(12) && ttk::auto_climb_wanted());
+        psx_mod_write_byte(p+0x3b8,0);
+        // The end of the stow keeps his arms busy: the request waits for them.
+        {
+            const unsigned upper=psx_mod_read_half(p+0x74);const uint32_t row=0x800c2824+4*21,saved_row=psx_mod_read_word(row);
+            psx_mod_write_half(p+0x74,21);psx_mod_write_word(row,saved_row|8);
+            for(int i=0;i<12;++i)assert(!update() && ttk::auto_climb_wanted());
+            psx_mod_write_half(p+0x74,63);assert(!(psx_mod_read_word(0x800c2824+4*63)&8));
+            assert(update() && !ttk::auto_climb_wanted());psx_mod_write_word(row,saved_row);psx_mod_write_half(p+0x74,upper);
+        }
+        unsetenv("DNTTK_GRAB");unsetenv("DNTTK_JUMP");obstacle_rise=0;ttk::input=saved_input;door_finder_object=saved_finder;
+        psx_mod_write_byte(p+0x233,saved_player);psx_mod_write_half(p+0x24,saved_yaw);psx_mod_write_byte(p+0x3b8,saved_equip);
+        psx_mod_write_word(0x800d1b50,saved[0]);psx_mod_write_word(word,saved[1]);psx_mod_write_word(p+0x1c8,saved[2]);psx_mod_write_word(p+0x174,saved[3]);
+        call(0x8003ade4,c,p,0x80025ee8);
+        std::puts("PASS: D24W5 AUTO CLIMB: the hold, the original's answer on a saved Duke, Cross for one call, every case that keeps him down");
+    }
+    // D08AH10 for chains, poles and climbing walls: with GRAB AUTO a direction held at
+    // one in the air asks for it and tries the original acquisition in reach.
+    {
+        constexpr uint32_t col=0x801a0000u,rooms=0x801ea500u,table=0x801e8000u,object=0x801e9100u,list=0x801e9200u,box=0x801e9300u,node=0x801e9400u,word=0x800d147c;
+        std::vector<std::pair<uint32_t,uint32_t>> kept;
+        auto put=[&](uint32_t a,uint32_t v){kept.push_back({a,psx_mod_read_word(a)});psx_mod_write_word(a,v);};
+        for(uint32_t a=col;a<col+0x700;a+=4)put(a,0);
+        for(uint32_t a=rooms;a<rooms+88;a+=4)put(a,0);
+        for(uint32_t a=0;a<0x60;a+=4)put(object+a,0);
+        for(uint32_t a=p;a<p+0x8a4;a+=4)kept.push_back({a,psx_mod_read_word(a)});
+        const auto saved_input=ttk::input;const int32_t saved_catch=lift_catch_y;const unsigned saved_mode=lift_catch_mode;const auto saved_place=lift_catch_place;
+        // One room, 4 x 4 cells, floor 4000 and ceiling 32, Duke in the middle of it.
+        const double view=std::atan2((int16_t)psx_mod_read_half(c+12),(int16_t)psx_mod_read_half(c+16)),vx=std::sin(view),vz=std::cos(view);
+        const int32_t mx=8000,mz=8000,lo[3]={5952,0,5952},hi[3]={5952+4096,4000,5952+4096};
+        for(int i=0;i<3;++i) {psx_mod_write_word(col+4*i,(uint32_t)lo[i]);psx_mod_write_word(col+0x10+4*i,(uint32_t)hi[i]);}
+        for(unsigned k=0;k<4;++k) {
+            const uint32_t cells=col+0x600+0x20*k;
+            psx_mod_write_word(col+0x2c+8*k,cells);psx_mod_write_half(col+0x2c+8*k+4,4);psx_mod_write_half(col+0x2c+8*k+6,1);
+            for(unsigned z=0;z<4;++z) psx_mod_write_byte(cells+2*z,z);
+            psx_mod_write_byte(cells+8+2,31);psx_mod_write_byte(cells+8+6,1);
+        }
+        put(0x800da348u,col);put(0x800da454u,rooms);put(0x800da47cu,1);put(rooms+0x48,node);put(node+4,0);put(node+8,object);
+        put(0x800d2660u,table);put(table+28*842,0x100412);put(table+28*756,0x108102);
+        put(object+0x44,list);put(list+8,box);for(int i=0;i<4;++i)put(box+4*i,0);
+        put(0x800d1b50,word);put(word,0);
+        psx_mod_write_byte(p+0x233,0);psx_mod_write_word(p+0x220,0);
+        auto shape=[&](unsigned type,int x0,int z0,int x1,int z1) {
+            const int16_t b[8]={int16_t(x0),-1500,int16_t(z0),0,int16_t(x1),1500,int16_t(z1),0};
+            for(int i=0;i<8;++i)psx_mod_write_half(box+2*i,uint16_t(b[i]));
+            psx_mod_write_half(object+0x2c,uint16_t(type));
+        };
+        // The object ahead of him by far and across by side (to his right), in one flight update.
+        auto fly=[&](double far,double side,unsigned mode=9,unsigned anim=97) {
+            psx_mod_write_word(object+4,uint32_t(std::lround(mx+vx*far+vz*side)));psx_mod_write_word(object+8,2000);
+            psx_mod_write_word(object+12,uint32_t(std::lround(mz+vz*far-vx*side)));
+            psx_mod_write_word(p,0);psx_mod_write_word(p+4,mx);psx_mod_write_word(p+8,2600);psx_mod_write_word(p+12,mz);
+            for(uint32_t a:{0x1f4u,0x1f8u,0x1fcu})psx_mod_write_word(p+a,0);
+            psx_mod_write_word(p+0x224,0);psx_mod_write_byte(p+0x22c,mode);psx_mod_write_byte(p+0x22d,mode);psx_mod_write_half(p+0x60,anim);
+            psx_mod_write_half(p+0x74,63);psx_mod_write_byte(p+0x3b8,0);
+            ++ttk::input.sequence;call(0x8003ade4,c,p,0x80025ee8);call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);
+            const bool caught=psx_mod_read_byte(p+0x22c)==3;
+            return (ttk::air_grab_wanted()?1:0)|(caught?2:0);
+        };
+        auto rest=[&]{psx_mod_write_word(p+0x17c,0);fly(3500,0,0,63);};           // on the ground: nothing left over
+        for(double yaw:{0.0,0.6}) {
+        psx_mod_write_half(object+0x1c,uint16_t(int(std::lround((view+yaw)*4096/6.283185307179586))&4095));
+        setenv("DNTTK_JUMP","manual",1);setenv("DNTTK_GRAB_REACH","long",1);
+        lift_catch_y=100000;lift_catch_mode=3;lift_catch_place=0;               // the original takes whatever it is asked
+        ttk::input.held[ttk::interact]=false;ttk::input.move_x=0;ttk::input.move_y=1;
+        shape(842,-69,-69,69,69);
+        for(const char* grab:{"auto","climb"}) {
+            setenv("DNTTK_GRAB",grab,1);
+            rest();assert(fly(500,0)==3);
+            rest();assert(fly(500,150)==3);                                    // brushing it with his body
+            rest();assert(!(fly(500,260)&2));rest();assert(!(fly(500,-260)&2)); // past it
+            rest();assert(!fly(-500,0) && !fly(400,400));
+            rest();ttk::input.move_y=0;assert(!fly(500,0));ttk::input.move_y=-1;assert(!fly(500,0));ttk::input.move_y=1;
+            for(int a:{ttk::fire,ttk::crouch,ttk::original_aim}) {rest();ttk::input.held[a]=true;assert(!fly(500,0));ttk::input.held[a]=false;}
+            rest();assert(!fly(500,0,0,63));                                   // on the ground
+            // Just let go of it, and of another one: only the other is caught, and at once.
+            rest();psx_mod_write_word(p+0x17c,object);fly(500,0,3,194);psx_mod_write_word(p+0x17c,0);assert(!fly(500,0));for(int i=0;i<30;++i)assert(!fly(500,0));
+            rest();psx_mod_write_word(p+0x17c,node);fly(500,0,3,194);psx_mod_write_word(p+0x17c,0);assert(fly(500,0)==3);
+        }
+        for(const char* grab:{"hold","other"}) {setenv("DNTTK_GRAB",grab,1);rest();assert(!fly(500,0));}
+        unsetenv("DNTTK_GRAB");rest();assert(!fly(500,0));
+        setenv("DNTTK_GRAB","auto",1);
+        ttk::modern=false;rest();assert(!fly(500,0));ttk::modern=true;         // Vanilla
+        }
+        // A climbing wall, square ahead: as a ladder.
+        psx_mod_write_half(object+0x1c,uint16_t(int(std::lround(view*4096/6.283185307179586))&4095));
+        shape(756,-512,0,512,0);
+        rest();assert(fly(500,0)==3);rest();assert(fly(500,560)==3);rest();assert(!(fly(500,700)&2));
+        // Let go of one of its panels with W down: none of them until the direction was let go.
+        rest();psx_mod_write_word(table+28*842,0x108102);psx_mod_write_half(node+0x100+0x2c,756);psx_mod_write_word(p+0x17c,node+0x100);
+        fly(500,0,3,198);psx_mod_write_word(p+0x17c,0);for(int i=0;i<30;++i)assert(!fly(500,0));
+        ttk::input.move_y=0;fly(500,0);ttk::input.move_y=1;assert(fly(500,0)==3);
+        for(auto k=kept.rbegin();k!=kept.rend();++k)psx_mod_write_word(k->first,k->second);
+        unsetenv("DNTTK_GRAB");unsetenv("DNTTK_GRAB_REACH");unsetenv("DNTTK_JUMP");
+        ttk::input=saved_input;lift_catch_y=saved_catch;lift_catch_mode=saved_mode;lift_catch_place=saved_place;
+        call(0x8003ade4,c,p,0x80025ee8);
+        std::puts("PASS: D08AH10 chains, poles and climbing walls: caught by the direction alone in the air, and every case that must not");
+    }
     // D08T1 0x80051cf0: only Grab's own Cross is kept from climbing a pushable
     // object; E's Cross climbs it like any climbable. 0x80051890: E's Cross never
     // reaches the original idle grab of a pushable-only object; Grab's does.
@@ -1562,7 +1767,14 @@ int main(int argc,char** argv) {
                 psx_mod_write_word(object+4,7292);psx_mod_write_word(object+8,uint32_t(-9728));
                 psx_mod_write_word(object+12,13829);psx_mod_write_half(object+0x1c,2048);
                 assert(ttk::push_contact_ready());
-                auto acquire=[&]{psx_mod_write_word(word,1);call(0x80051890,p,0,0x80052c1c,0x801fff00);};
+                // D08T14: he is turned to the object from where he stands, so he stands
+                // at its face for the way he looks.
+                auto stand=[&]{
+                    const double yaw=(psx_mod_read_half(p+0x24)&4095)*6.283185307179586/4096;
+                    psx_mod_write_word(p+4,uint32_t(int32_t(psx_mod_read_word(object+4))-int32_t(std::lround(712*std::sin(yaw)))));
+                    psx_mod_write_word(p+12,uint32_t(int32_t(psx_mod_read_word(object+12))-int32_t(std::lround(712*std::cos(yaw)))));
+                };
+                auto acquire=[&]{stand();psx_mod_write_word(word,1);call(0x80051890,p,0,0x80052c1c,0x801fff00);};
                 auto refused=[&]{acquire();assert(psx_mod_read_half(p+0x60)==63 && psx_mod_read_byte(floor+4)==0xfe);};
                 lineup_ok=0;refused();lineup_ok=1;
                 hull_ray_hit=1;refused();hull_ray_hit=0;
@@ -2608,27 +2820,29 @@ int main(int argc,char** argv) {
             // In particular LEVEL05's type-165 scenery remains fixed.
             {
                 const uint32_t object=0x801e9000,table=0x801e8000,floor=0x801ea003;
-                const uint32_t old_table=psx_mod_read_word(0x800d2660),old_contact=psx_mod_read_word(p+0x174),old_floor=psx_mod_read_word(p+0x48);
+                const uint32_t old_table=psx_mod_read_word(0x800d2660),old_contact=psx_mod_read_word(p+0x174),old_floor=psx_mod_read_word(p+0x48),old_stand=psx_mod_read_word(p+0x1c8);
+                // D08T14: beside the object, not on its top.
+                auto beside=[&]{psx_mod_write_word(p+0x1c8,psx_mod_read_word(object+8));return true;};
                 psx_mod_write_word(0x800d2660,table);psx_mod_write_word(p+0x174,object);psx_mod_write_word(p+0x48,floor);
                 psx_mod_write_byte(floor+4,0);psx_mod_write_word(table+28*165,0x081090e2);psx_mod_write_word(table+28*924,0x081890e2);
                 psx_mod_write_half(object+0x2c,165);psx_mod_write_word(object+8,uint32_t(-9728));
                 psx_mod_write_word(object+12,13829);psx_mod_write_half(object+0x1c,2048);
-                assert(ttk::push_contact_ready()==(level.number==0));
+                assert((beside() && ttk::push_contact_ready())==(level.number==0));
                 psx_mod_write_half(object+0x2c,924);psx_mod_write_word(object+8,5632);psx_mod_write_half(object+0x1c,3072);
-                for(int z:{33268,32244,30196}) {psx_mod_write_word(object+12,z);assert(ttk::push_contact_ready()==(level.number==6));}
+                for(int z:{33268,32244,30196}) {psx_mod_write_word(object+12,z);assert((beside() && ttk::push_contact_ready())==(level.number==6));}
                 psx_mod_write_word(object+12,30197);assert(!ttk::push_contact_ready());
                 psx_mod_write_half(object+0x2c,165);psx_mod_write_word(object+8,uint32_t(-9728));
                 psx_mod_write_word(object+4,uint32_t(-61959));psx_mod_write_half(object+0x1c,1023);
                 for(int z:{-15864,-14000,-11454}) {
-                    psx_mod_write_word(object+12,uint32_t(z));assert(ttk::push_contact_ready()==(level.number==5));
+                    psx_mod_write_word(object+12,uint32_t(z));assert((beside() && ttk::push_contact_ready())==(level.number==5));
                 }
                 psx_mod_write_word(object+4,uint32_t(-61958));assert(!ttk::push_contact_ready());
                 psx_mod_write_word(table+28*271,0x083090e2);psx_mod_write_half(object+0x2c,271);
                 psx_mod_write_word(object+4,31229);psx_mod_write_word(object+8,uint32_t(-510));psx_mod_write_half(object+0x1c,0);
                 for(int z:{-2552,-4202,-6000}) {
-                    psx_mod_write_word(object+12,uint32_t(z));assert(ttk::push_contact_ready()==(level.number==1));
+                    psx_mod_write_word(object+12,uint32_t(z));assert((beside() && ttk::push_contact_ready())==(level.number==1));
                 }
-                psx_mod_write_word(0x800d2660,old_table);psx_mod_write_word(p+0x174,old_contact);psx_mod_write_word(p+0x48,old_floor);
+                psx_mod_write_word(0x800d2660,old_table);psx_mod_write_word(p+0x174,old_contact);psx_mod_write_word(p+0x48,old_floor);psx_mod_write_word(p+0x1c8,old_stand);
             }
             previous_tag=tag;
             if(level.number==0) { // restore the original pair for the next level
@@ -5127,6 +5341,45 @@ int main(int argc,char** argv) {
         psx_mod_write_word(p+0x224,0);++ttk::input.sequence;call(0x8003ade4,c,p,0x80025ee8);
         assert(ttk::movement_ready() && !ttk::airborne_shot_ready());
         std::puts("PASS: D08A36 mid-air weapon groups, wheel, 2x air switch (stow, blend, draw) and refusals (items, kick, fire, draw, rolls, Vanilla)");
+    }
+    {
+        // Note 715: a weapon put away for a reach comes back while he keeps
+        // jumping, and held fire draws in the air.
+        auto update=[&](unsigned animation,unsigned mode,unsigned previous) {
+            psx_mod_write_half(p+0x60,animation);psx_mod_write_half(p+0x74,animation);
+            psx_mod_write_byte(p+0x22c,mode);psx_mod_write_byte(p+0x22d,previous);psx_mod_write_word(p+0x224,0);
+            ++ttk::input.sequence;call(0x8003ade4,c,p,0x80025ee8);call(0x8005a210,p,0x800c2754,0x80041b34,0x801ff000);
+            return (psx_mod_read_word(p+0x224)&4)!=0;
+        };
+        psx_mod_write_byte(p+0x3b8,2);psx_mod_write_byte(p+0x3b9,4);psx_mod_write_byte(p+0x3ba,4);
+        psx_mod_write_half(p+0x74,5);call(0x80058120,p,0,0x80041c44,0x801ff000);   // the last switch is over
+        assert(!update(97,9,9));
+        // The flight it was put away in keeps the hands free, to its end.
+        psx_mod_write_byte(p+0x3b8,0);ttk::restore_lent=true;
+        for(int i=0;i<30;++i)assert(!update(i<4?97:109,9,9));
+        // One update on the ground, and the next flight brings it back; not while a reach is asked for.
+        assert(!update(105,0,9));
+        ttk::reach_held=true;for(int i=0;i<8;++i)assert(!update(97,9,9));ttk::reach_held=false;
+        assert(!update(97,9,9) && !update(97,9,9) && update(97,9,9) && !ttk::restore_lent);
+        // The player's own holster stays, until fire: at once, and out of the reach's legs.
+        assert(!update(105,0,9));for(int i=0;i<8;++i)assert(!update(97,9,9));
+        assert(ttk::air_draw_cross_masked());
+        psx_mod_write_half(p+0x68,3);psx_mod_write_half(p+0x6a,7);assert(!update(104,9,9));
+        psx_mod_write_half(p+0x68,1);psx_mod_write_half(p+0x6a,2);
+        ttk::input.held[ttk::fire]=true;assert(update(109,9,9));
+        assert(psx_mod_read_half(p+0x60)==104 && psx_mod_read_half(p+0x68)==3 && psx_mod_read_half(p+0x6a)==7);
+        // E, a holster press, Boot, a drawn weapon and Vanilla: never.
+        ttk::reach_held=true;assert(!update(97,9,9) && !ttk::air_draw_cross_masked());ttk::reach_held=false;
+        ttk::input.held[ttk::holster]=true;assert(!update(97,9,9));ttk::input.held[ttk::holster]=false;
+        psx_mod_write_byte(p+0x3ba,0);assert(!update(97,9,9) && !ttk::air_draw_cross_masked());psx_mod_write_byte(p+0x3ba,4);
+        psx_mod_write_byte(p+0x3b8,2);assert(!update(97,9,9) && !ttk::air_draw_cross_masked());psx_mod_write_byte(p+0x3b8,0);
+        ttk::modern=false;assert(!update(97,9,9) && !ttk::air_draw_cross_masked());ttk::modern=true;
+        assert(update(97,9,9));
+        ttk::input.held[ttk::fire]=false;
+        psx_mod_write_byte(p+0x22c,0);psx_mod_write_byte(p+0x22d,0);psx_mod_write_half(p+0x60,63);psx_mod_write_half(p+0x74,5);
+        psx_mod_write_byte(p+0x3b8,2);psx_mod_write_word(p+0x224,0);++ttk::input.sequence;call(0x8003ade4,c,p,0x80025ee8);
+        assert(ttk::movement_ready());
+        std::puts("PASS: weapon back in the air: after a reach, on fire, and refusals (reach asked for, holster, Boot, Vanilla)");
     }
 
     // Stance request has no Triangle/turn write; original animation delta is accelerated once.

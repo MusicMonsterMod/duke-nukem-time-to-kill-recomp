@@ -87,7 +87,8 @@ static void wall_climb_dispatch(CPUState* cpu,uint32_t ra) {
     }
     if(!wall_climb_state())return;
     const auto& f=input_snapshot(Context::Gameplay);
-    if(f.held[jump] || f.held[crouch] || (psx_mod_read_word(player+0x224)&0x20200241u))return;
+    // A Space still down from the jump that caught the wall never reaches the game (pc_input.cpp).
+    if((f.held[jump] && !(input_last_pad()&32768)) || f.held[crouch] || (psx_mod_read_word(player+0x224)&0x20200241u))return;
     const unsigned upper=psx_mod_read_half(player+0x74);
     if(upper>=278 || (psx_mod_read_word(0x800c2824+4*upper)&8))return;
     WallQueryPose pose;if(!pose.count)return;

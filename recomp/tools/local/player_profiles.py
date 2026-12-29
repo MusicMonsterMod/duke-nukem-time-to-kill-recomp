@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import uuid
 import held_files
+import host_power
 import pc_input
 import pad_input
 
@@ -243,8 +244,9 @@ STANDING_JUMPS = ('original', 'quick')
 # high_ledges: auto takes the high jump when a ledge ahead needs it.
 HIGH_LEDGES_MODES = ('auto', 'original')
 # grab: auto catches a ladder or ledge Duke is pushed toward in the air; hold
-# needs the grab key.
-GRABS = ('hold', 'auto')
+# needs the grab key. climb (D24W5, schema 100) is auto and also climbs a crate or
+# ledge Duke keeps walking into.
+GRABS = ('hold', 'auto', 'climb')
 # grab_reach: long catches from a little further back.
 GRAB_REACHES = ('long', 'original')
 # mantle: calm goes up and over in one smooth pull, quick twice as fast; flow takes off before the wall and
@@ -252,25 +254,30 @@ GRAB_REACHES = ('long', 'original')
 MANTLES = ('calm', 'quick', 'flow', 'nopause', 'original')
 # shimmy (D08AJ, schema 99): fluid goes hand over hand along ledges and under bars.
 SHIMMIES = ('fluid', 'original')
-MOTION_MODES = {'jetpack_fall': JETPACK_FALLS, 'air_push': AIR_PUSHES, 'standing_jump': STANDING_JUMPS,
+# ground (D08AK3): source speeds up, brakes and stops as a Source engine game does.
+GROUNDS = ('original', 'source')
+# jump_weight: heavy plays the same jump 1.2 times faster.
+JUMP_WEIGHTS = ('original', 'heavy')
+MOTION_MODES = {'ground': GROUNDS, 'jump_weight': JUMP_WEIGHTS, 'jetpack_fall': JETPACK_FALLS, 'air_push': AIR_PUSHES, 'standing_jump': STANDING_JUMPS,
                 'high_ledges': HIGH_LEDGES_MODES, 'grab': GRABS, 'grab_reach': GRAB_REACHES, 'mantle': MANTLES,
                 'shimmy': SHIMMIES}
-# D19Z14 (Modernized only, schema 94): PLAY STYLE. modern (default) and classic
-# set every row below; custom is the player's own mix, kept in
+# D19Z14 (Modernized only, schema 94): PLAY STYLE. modern (default), source
+# (D08AK3, schema 100) and classic set every row below; custom is the player's own mix, kept in
 # play_style_custom while another style is on. game_menu.cpp's style_rows is
 # the same table (test_play_style). To leave the original controls out of
 # classic, make its scheme 'modern' here and there.
-PLAY_STYLE_MODES = ('modern', 'classic', 'custom')
+PLAY_STYLE_MODES = ('modern', 'source', 'classic', 'custom')
 PLAY_STYLES = {
-    'modern': {'scheme': 'modern', 'jump': 'manual', 'standing_jump': 'original', 'air_push': 'strong',
+    'modern': {'scheme': 'modern', 'ground': 'original', 'jump': 'manual', 'standing_jump': 'original', 'jump_weight': 'original', 'air_push': 'strong',
                'high_ledges': 'auto', 'jump_walls': 'slide', 'wall_backflip': 'modern', 'grab': 'hold',
                'grab_reach': 'long', 'mantle': 'calm', 'shimmy': 'fluid', 'ladder_climbing': 'modern', 'jetpack': 'eduke32',
                'jetpack_fall': 'steer', 'swimming': 'modern', 'breath_restore': 'instant', 'crouch': 'modern'},
-    'classic': {'scheme': 'legacy', 'jump': 'assisted', 'standing_jump': 'original', 'air_push': 'original',
+    'classic': {'scheme': 'legacy', 'ground': 'original', 'jump': 'assisted', 'standing_jump': 'original', 'jump_weight': 'original', 'air_push': 'original',
                 'high_ledges': 'original', 'jump_walls': 'original', 'wall_backflip': 'original', 'grab': 'hold',
                 'grab_reach': 'original', 'mantle': 'original', 'shimmy': 'original', 'ladder_climbing': 'classic', 'jetpack': 'classic',
                 'jetpack_fall': 'drop', 'swimming': 'original', 'breath_restore': 'classic', 'crouch': 'original'},
 }
+PLAY_STYLES['source'] = {**PLAY_STYLES['modern'], 'ground': 'source', 'jump_weight': 'heavy', 'grab': 'climb'}
 STYLE_KEYS = tuple(PLAY_STYLES['modern'])
 
 
@@ -659,6 +666,10 @@ def absorb_menu_settings(settings_path, settings):
         data = json.loads(raw)
         if data.get('version') != 1 or data['active'] not in MODES:
             raise ValueError('menu settings version or profile')
+        # D24W6: rows of this computer, not of the profile. Files from before it have none.
+        power_saver = data.get('computer', {}).get('power_saver')
+        if power_saver not in (None, 'on', 'off'):
+            raise ValueError('menu settings power saver')
         profile = settings['profiles']['modernized']
         controls = validate_controls({**profile['controls'], **data['controls']})
         presentation = validate_presentation({**profile['presentation'], **data['presentation']})
@@ -676,6 +687,8 @@ def absorb_menu_settings(settings_path, settings):
     held_files.unlink(state)
     if controls is None:
         return False
+    if power_saver and host_power.load(settings_path) != (power_saver == 'on'):
+        host_power.save(settings_path, power_saver == 'on')
     profile = settings['profiles']['modernized']
     if controls == profile['controls'] and presentation == profile['presentation'] and bindings == profile['bindings'] and pad_bindings == profile['pad_bindings']:
         return False
@@ -689,7 +702,7 @@ VANILLA_NOTICE = ('Modernized is now the default profile; your Vanilla settings 
 
 
 def defaults():
-    return {'version': 99, 'active': 'modernized',
+    return {'version': 100, 'active': 'modernized',
             'profiles': {mode: default_profile(mode) for mode in MODES}}
 
 
@@ -735,7 +748,7 @@ def load(path):
         notices.append('Unreadable profile settings; restored Modernized defaults.')
     else:
         version = data.get('version')
-        if type(version) is int and version > 99:
+        if type(version) is int and version > 100:
             raise ValueError(f'Profile settings version {version} is newer than this launcher; file left unchanged.')
         if type(version) is int and version == 0:
             mode = data.get('mode', 'modernized')
@@ -744,8 +757,8 @@ def load(path):
                 if renderer in RENDERERS:
                     result['profiles'][mode]['presentation']['renderer'] = renderer
             changed = True
-            notices.append('Migrated version 0 profile settings to version 99.')
-        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99):
+            notices.append('Migrated version 0 profile settings to version 100.')
+        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100):
             if data.get('active') == 'vanilla':
                 notices.append(VANILLA_NOTICE)
             profiles = data.get('profiles', {})
@@ -789,6 +802,9 @@ def load(path):
                         c = profile['controls']; mix = c.get('play_style_custom')
                         profile = {**profile, 'controls': {'shimmy': 'original' if c.get('play_style') == 'classic' else 'fluid', **c,
                                    **({'play_style_custom': {'shimmy': 'fluid', **mix}} if isinstance(mix, dict) and mix else {})}}
+                    if version >= 94:   # D08AK3 (schema 100): the new rows start as they were, also in a kept mix
+                        c = profile['controls']; mix = c.get('play_style_custom'); new = {'ground': 'original', 'jump_weight': 'original'}
+                        profile = {**profile, 'controls': {**new, **c, **({'play_style_custom': {**new, **mix}} if isinstance(mix, dict) and mix else {})}}
                     if version < 94:   # D19Z14, below
                         profile = {**profile, 'controls': {k: v for k, v in profile['controls'].items()
                                                            if k not in ('play_style', 'play_style_custom', *MOTION_MODES)}}
@@ -888,8 +904,8 @@ def load(path):
                 return result, notices
             changed = result != data
             if changed and result != {**data, 'active': 'modernized'}:
-                notices.append(f'Migrated version {version} profile settings to version 99; retained preferences and added control and presentation defaults.'
-                               if version < 99 else
+                notices.append(f'Migrated version {version} profile settings to version 100; retained preferences and added control and presentation defaults.'
+                               if version < 100 else
                                'Invalid or unsupported profile fields were reset; valid preferences were retained.')
         else:
             changed = True
@@ -934,7 +950,7 @@ def describe(settings):
         lines.append(f"View: {controls['view']} person ({pc_input_key(settings, 'camera_view')} toggles in game, saved; "
                      "first-person supports swimming and jetpack flight; push/pull and attached traversal use third person)")
         lines.append(f"Widescreen: {describe_widescreen(controls['widescreen'])}")
-        lines.append(f"Play style: {controls['play_style']} (modern: built for mouse and keyboard; classic: the original motion and controls; custom: your own mix)")
+        lines.append(f"Play style: {controls['play_style']} (modern: built for mouse and keyboard; source: modern with tight starts, stops and heavier jumps; classic: the original motion and controls; custom: your own mix)")
         lines.append('Style rows: ' + ', '.join(f'{key} {controls[key]}' for key in STYLE_KEYS))
         lines.append(f"Jump: {describe_jump(controls['jump'])}")
         lines.append(f"Jump wall contact: {describe_jump_walls(controls['jump_walls'])}")
@@ -1136,7 +1152,7 @@ def menu(settings, read=input, write=print):
             if edited['active'] != 'modernized':
                 write('Vanilla always plays the original motion; select Modernized for the play style.')
                 continue
-            write('modern: built for mouse and keyboard. classic: the original motion and controls. custom: your own last mix. '
+            write('modern: built for mouse and keyboard. source: modern with tight starts, stops and heavier jumps. classic: the original motion and controls. custom: your own last mix. '
                   'Or one row and its value, which makes the mix your own:\n' +
                   '\n'.join(f"  {key} {'/'.join(STYLE_CHOICES[key])}" for key in STYLE_KEYS))
             values = read('Play style, or row value (e.g. classic, or mantle nopause; blank cancels): ').split()

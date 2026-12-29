@@ -1,13 +1,11 @@
-"""D23AQ: the launcher's power-saver hold: off by default, kept per computer, ends with the launcher."""
-import contextlib, io, os, subprocess, sys, tempfile, time, unittest
+"""D23AQ, D24W6: the POWER SAVER choice: off by default, kept per computer, set by the menu and by run.py."""
+import json, sys, tempfile, unittest
 from pathlib import Path
-from unittest import mock
 
 TOOLS = Path(__file__).resolve().parents[2] / 'tools' / 'local'
 sys.path.insert(0, str(TOOLS))
 import host_power  # noqa: E402
-
-FAKE = '#!/bin/sh\n# powerprofilesctl launch --profile P --reason R --appid A COMMAND...\necho "$3" > "$HELD"\nshift 7\n"$@"\nrm -f "$HELD"\n'
+import player_profiles as profiles  # noqa: E402
 
 
 class HostPower(unittest.TestCase):
@@ -17,23 +15,8 @@ class HostPower(unittest.TestCase):
         self.dir = Path(self.tmp.name)
         self.settings = self.dir / 'player-profiles.json'
 
-    def fake_tool(self):
-        tool = self.dir / 'bin' / host_power.TOOL
-        tool.parent.mkdir()
-        tool.write_text(FAKE)
-        tool.chmod(0o755)
-        self.held = self.dir / 'held'
-        return dict(os.environ, PATH=f'{tool.parent}:{os.environ["PATH"]}', HELD=str(self.held))
-
-    def wait(self, state):
-        end = time.monotonic() + 8
-        while self.held.exists() != state and time.monotonic() < end:
-            time.sleep(0.02)
-        return self.held.exists() == state
-
     def test_off_by_default_and_for_damaged_files(self):
         self.assertFalse(host_power.load(self.settings))
-        self.assertIsNone(host_power.hold(self.settings))
         for text in ('', '[]', '{"power_saver": "on"}', '{'):
             host_power.path_for(self.settings).write_text(text)
             self.assertFalse(host_power.load(self.settings), text)
@@ -45,31 +28,25 @@ class HostPower(unittest.TestCase):
         host_power.save(self.settings, False)
         self.assertFalse(host_power.load(self.settings))
 
-    def test_missing_tool_plays_on(self):
-        host_power.save(self.settings, True)
-        with mock.patch.object(host_power.shutil, 'which', return_value=None), contextlib.redirect_stdout(io.StringIO()) as out:
-            self.assertIsNone(host_power.hold(self.settings))
-        self.assertIn('playing without it', out.getvalue())
+    def confirm(self, settings, **more):
+        """What the menu writes when its settings are confirmed."""
+        p = settings['profiles']['modernized']
+        profiles.menu_settings_path(self.settings).write_text(json.dumps(
+            {'version': 1, 'active': 'modernized', 'controls': p['controls'], 'presentation': {}, **more}))
+        return profiles.absorb_menu_settings(self.settings, settings)
 
-    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux only')
-    def test_held_then_released(self):
+    def test_the_menu_sets_the_computer_not_the_profile(self):
+        settings = profiles.defaults()
+        before = json.dumps(settings)
+        for value in ('on', 'on', 'off'):
+            self.assertFalse(self.confirm(settings, computer={'power_saver': value}))
+            self.assertEqual(host_power.load(self.settings), value == 'on')
+        self.assertEqual(json.dumps(settings), before)
         host_power.save(self.settings, True)
-        with mock.patch.dict(os.environ, self.fake_tool()), contextlib.redirect_stdout(io.StringIO()):
-            held = host_power.hold(self.settings)
-            self.assertTrue(self.wait(True))
-            self.assertEqual(self.held.read_text().strip(), 'power-saver')
-            host_power.release(held)
-        self.assertIsNotNone(held.poll())
-
-    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux only')
-    def test_ends_with_a_killed_launcher(self):
-        host_power.save(self.settings, True)
-        code = f'import sys,time;sys.path.insert(0,{str(TOOLS)!r});import host_power;host_power.hold({str(self.settings)!r});time.sleep(60)'
-        launcher = subprocess.Popen([sys.executable, '-c', code], env=self.fake_tool(), stdout=subprocess.DEVNULL)
-        self.assertTrue(self.wait(True))
-        launcher.kill()
-        launcher.wait()
-        self.assertTrue(self.wait(False), 'the hold outlived the launcher')
+        self.confirm(settings)                                   # a file from before the row
+        self.assertTrue(host_power.load(self.settings))
+        self.confirm(settings, computer={'power_saver': 'most'})  # a damaged one
+        self.assertTrue(host_power.load(self.settings))
 
 
 if __name__ == '__main__':

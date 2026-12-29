@@ -34,6 +34,7 @@ static constexpr unsigned crouch_walk_ticks=30000, crouch_walk_ramp=6, crouch_id
 // D08K12: share standing locomotion's configured speed modifier / RUN MODE.
 // Only travel changes: the crouch hull and distance-driven gait keep ownership.
 // Original swimming's forced shallow-water run must not override this stance.
+static double crouch_walk_speed() {return modern_pace(input_running(false))*300/1024;}   // units a second
 static double crouch_walk_step() {return modern_pace_step(input_running(false));}
 static std::atomic<bool> crouch_walk_owning{false};
 // Host state: which extra clip channel 0 shows (0 = none: the original's own
@@ -215,18 +216,21 @@ static void crouch_walk_update(CPUState* cpu,bool landed=false) {
     }
     double target=crouch_walk_pelvis;
     face_view();
-    if(moving) {
+    const bool drive=source_ground_on();   // D08AK3: with speed left he glides to a stop
+    if(moving || (drive && source.live && source_speed()>0)) {
         // Move through the crouch probe, sliding along a blocked axis.
         const auto dir=movement(view_yaw(),f.move_x,f.move_y);
         const double mag=std::min(1.0,double(std::hypot(f.move_x,f.move_y)));
         const double step_len=crouch_walk_step()*mag;
         int32_t dx=int32_t(std::lround(dir.x*step_len)),dz=int32_t(std::lround(dir.z*step_len));
+        if(drive) {const Vec2 go=source_crouch_step(dir,crouch_walk_speed()*mag);dx=int32_t(go.x);dz=int32_t(go.z);}
         int32_t step=0,mx=dx,mz=dz;
         HullBlock b=crouch_probe(cpu,dx,dz,step,crouch_hull,true);
         if(b!=hull_clear && dx && dz) {
             mx=dx;mz=0;b=crouch_probe(cpu,mx,mz,step,crouch_hull,true);
             if(b!=hull_clear) {mx=0;mz=dz;b=crouch_probe(cpu,mx,mz,step,crouch_hull,true);}
         }
+        if(drive)source_crouch_blocked(b!=hull_clear || !mx!=!dx,b!=hull_clear || !mz!=!dz);
         double moved=0;
         if(b==hull_clear) {
             psx_mod_write_word(player+4,psx_mod_read_word(player+4)+uint32_t(mx));

@@ -144,6 +144,10 @@ from the pool.
   -6204, about 260 below the floor Duke and the enemies stand on, out of
   sight and out of reach (`goto` cannot place Duke there), with the heap pool
   too.
+  Corrected in D24W2 (note 712): the floor there is at -6144, so the card
+  lies 60 above it like every dropped item. `goto` still places Duke 500-770
+  away there, but he walks to the card and takes it (6 of 6, measured). Duke's own
+  position is about 500 above the floor he stands on.
 - Also checked on the way: no Polymorph mesh of a held or carried item has
   pointers in the pool (developer trace at the near-clip mesh entry, removed);
   no title code hard-codes heap addresses that the smaller heap use would move.

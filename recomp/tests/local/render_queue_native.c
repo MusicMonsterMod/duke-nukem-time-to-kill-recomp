@@ -26,6 +26,11 @@ static void *test_gl(const char *name);
 #undef SDL_GL_GetProcAddress
 #define SDL_GL_GetProcAddress(n) test_gl(n)
 #include "render_thread.c"
+/* The stall log (stall_log.c) is not part of this test. */
+int psx_stall_enter(int part) { (void)part; return -1; }
+void psx_stall_leave(int before) { (void)before; }
+uint64_t psx_stall_work_begin(const char *what) { (void)what; return 0; }
+void psx_stall_work_end(uint64_t begun) { (void)begun; }
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "failed: %s (line %d)\n", #x, __LINE__); _Exit(1); } } while (0)
 #define CAMERA 15                         /* the security camera's image (feed_cache in frame_replay.cpp) */

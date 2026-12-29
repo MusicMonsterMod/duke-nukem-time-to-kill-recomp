@@ -43,7 +43,7 @@ TARGETS = ['psx-runtime', 'ttk-movie-shard', 'ttk-math-shard']
 PRESET = ['-DCMAKE_BUILD_TYPE=RelWithDebInfo', '-DPSX_DEBUG_TOOLS=ON', '-DPSX_RECOMP_UI=OFF',
           '-DPSX_ENABLE_VULKAN=OFF', '-DPSX_NETPLAY=OFF']
 PGO_GEN = '-fprofile-generate -fprofile-update=atomic'
-PGO_USE = ('-fprofile-use -fprofile-partial-training -Wno-missing-profile '
+PGO_USE = ('-fprofile-use -fprofile-partial-training -fprofile-correction -Wno-missing-profile '
            '-Wno-coverage-mismatch -Wno-error=coverage-mismatch')
 
 

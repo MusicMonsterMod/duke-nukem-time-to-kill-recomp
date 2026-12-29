@@ -1313,6 +1313,15 @@ bool apply_late(const InterpState& a,const InterpState& b,double alpha,Params& p
 // clear of walls at its own angle (clear_lens.inc).
 void hold_drawn_lens(const InterpState& a,const InterpState& b,double alpha,Params& p,double at_ms) {
     CameraState& c=p.camera;
+    static const char* path=std::getenv("DNTTK_DRAWN_LENS_LOG"); // developer: every drawn lens
+    static FILE* log=path?std::fopen(path,"w"):nullptr;
+    // D24W3: the eye view's too (last field -1), with Duke's action and animation.
+    if(log && (p.flags&1) && c.base==camera_base && late_fp_blend()!=0) {
+        constexpr uint32_t duke=0x800d7198;
+        std::fprintf(log,"%u %d %d %d %d %d %d %d %d %d %.1f -1 %u %u %.2f\n",psx_mod_read_word(0x800be570),(int32_t)psx_mod_read_word(duke+4),(int32_t)psx_mod_read_word(duke+8),(int32_t)psx_mod_read_word(duke+12),
+            c.pos[0],c.pos[1],c.pos[2],c.rot[6],c.rot[7],c.rot[8],at_ms,psx_mod_read_byte(duke+0x22c),psx_mod_read_half(duke+0x60),late_fp_blend());
+        std::fflush(log);
+    }
     if(!(p.flags&1) || c.base!=camera_base || late_fp_blend()!=0 || !a.has_pivot || !b.has_pivot) return;
     double pv[3],eye[3],right[3],down[3];
     const double w=std::clamp(alpha,0.0,1.0);
@@ -1325,9 +1334,21 @@ void hold_drawn_lens(const InterpState& a,const InterpState& b,double alpha,Para
         }
         p.flags|=2;
     }
-    static const char* path=std::getenv("DNTTK_DRAWN_LENS_LOG"); // developer: every drawn lens
-    static FILE* log=path?std::fopen(path,"w"):nullptr;
     if(log) {std::fprintf(log,"%u %.1f %.1f %.1f %d %d %d %d %d %d %.1f %d\n",psx_mod_read_word(0x800be570),pv[0],pv[1],pv[2],c.pos[0],c.pos[1],c.pos[2],c.rot[6],c.rot[7],c.rot[8],at_ms,moved?1:0);std::fflush(log);}
+}
+// D24W3: the eye as this redraw draws it, between or past two game frames'
+// eyes, held in open space on the way from the older one (eye_clear.h).
+void hold_drawn_eye(const InterpState& a,Params& p) {
+    CameraState& c=p.camera;
+    if(!(p.flags&1) || c.base!=camera_base || a.camera.base!=camera_base || late_fp_blend()<1) return;
+    double from[3],eye[3];
+    for(int i=0;i<3;++i) {from[i]=a.camera.pos[i];eye[i]=c.pos[i];}
+    if(!drawn_eye_hold(from,eye)) return;
+    for(int i=0;i<3;++i) {
+        const int32_t by=(int32_t)std::lround(eye[i])-c.pos[i];
+        c.pos[i]+=by;c.view_t[i]+=by;c.anchor[i]+=by;
+    }
+    p.flags|=2;
 }
 // D20L: the vista camera. The redraw is drawn from the vista pose in place of
 // the player's camera (as apply_late writes the late view): rotation, view
@@ -1465,6 +1486,7 @@ int submit_job(Frame& base,const Frame& next,double alpha,bool late,double look_
         if(alpha>1.0) p.flags|=2;
         if(bolt_barrel_enabled()) p.flags|=64;   // D49E
         last_late_yaw=999.0f;
+        hold_drawn_eye(base.state,p);
         if(late) {
             const bool turned=apply_late(base.state,next.state,alpha,p,look_ms);
             hold_drawn_lens(base.state,next.state,alpha,p,look_ms>=0?look_ms:input_clock_ms());
@@ -4037,6 +4059,20 @@ int replay_audio_low() {
     shed_step(feed,"audio running low");shed_audio=true;
     ++audio_sheds;
     return 1;
+}
+
+// D24W4: a slow spell while the window is away lowers UNLIMITED's rate, and it
+// comes back one step at a time, many seconds. The rate from before is taken
+// up again at once; every refresh would first be too much for the game
+// (note 711). The world's delay and the lead are kept: starting them again
+// made pictures repeat.
+void replay_window(bool front) {
+    static int div=1,backoff=1,steps=0;
+    if(!front) {div=pace_div;backoff=pace_backoff;steps=shed_steps;return;}
+    pace_clean=0;pace_presents=pace_bad=0;
+    if(pace_div<=div) return;
+    pace_div=div;pace_backoff=backoff;shed_steps=std::min(steps,div-1);
+    psx_mod_set_present_divisor(pace_div);++pace_changes;pace_log("the window came back",0,pace_backoff);
 }
 
 // D17AR3: the live frame in progress skips its drawing (host_visibility.inc).

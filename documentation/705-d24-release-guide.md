@@ -126,6 +126,12 @@ what the change needs. `--again` starts over. The finished downloads of the run 
 trained. It works as before and may be a little slower. The test `speed` shows whether that matters. After
 many such changes, or another compiler, train again (below).
 
+"Corrupted profile info" stopped the build of 0.1.0-alpha.2: a small function had changed so that its old counts no longer added up. `-fprofile-correction`
+smooths such counts and leaves the others as they are.
+
+"Does not match the source used to generate cache": the Windows build folder was made from a copy of the source in another place. Move its folders
+`recompiler`, `recompiler-host` and `program-pgo` aside; the counts lie beside them and stay.
+
 A new hook goes to the end of its registration function. The compiler numbers the unnamed functions there in order,
 so one in the middle takes the counts from all that follow, and not always with a warning.
 

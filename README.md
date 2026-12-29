@@ -36,7 +36,7 @@ European disc (SLES-01515) is a different release and will not work.
 | **Left click** | Fire |
 | **Space** / **Ctrl** | Jump / crouch |
 | **Shift** / **Caps Lock** | Hold to run / always run |
-| **E** | Use |
+| **E** | Use / mantle |
 | **Q** | Kick |
 | **1** to **0** | Weapons |
 | **P** | First person or third person |

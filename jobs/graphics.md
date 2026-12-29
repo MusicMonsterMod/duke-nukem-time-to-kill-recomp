@@ -6322,3 +6322,17 @@ user; geometry, collision, saves and Vanilla unchanged.
   turned the face to the wall; the user chose to turn it to the room, Modernized only (heading 0 to 2560).
 - 2026-12-25, Done: user accepted.
 
+### D17CN - Curb strip missing under one alley wall panel
+
+**Status: Todo (v0.1.0-alpha.4; added 2026-12-29). Dependencies: D17.**
+
+A tester saw one piece of texture that looks off in the first alley: level 0, room 7, at 13738 -9722 13994 facing 330 (`goto 13738 -9722 13994 face 330`).
+
+Reproduced in the current Linux build, 2026-12-29: right in front of that spot, about one cell of the brick wall runs down to the paving, while the gray curb strip at the foot of the wall goes on to its
+left and right. Picture in the ignored `research/alpha3-reports/`. That this is the piece meant is likely, not confirmed.
+
+- Look at the same spot in Vanilla first: is it in the original's data, or did our wall, texture or shadow work cause it?
+- If it is the original's, propose the fix by the level geometry guide ([note 617](../documentation/617-d17br-level-geometry-guide.md)): the neighbor's tile and vertex colors, on the grid.
+- Search the other levels for the same fault: one panel without the foot strip that both neighbors have. Level 4's room 7 is a copy of this alley.
+
+Acceptance: the strip runs through at this spot in first and third person; the cause is written down; other places found are listed or fixed; Vanilla unchanged.

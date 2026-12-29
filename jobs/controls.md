@@ -1364,6 +1364,25 @@ user's playtest clicking and holding fire with both weapons.
 **Accepted (2026-11-09).** User playtest; user accepted. The user's lighting observation from the same playtest (the upgraded
 flamethrower glows blue, its light stays warm) is D41J.
 
+### D10H10 - Buffalo Rifle fires late after the press
+
+**Status: Todo (v0.1.0-alpha.4; added 2026-12-29). Dependencies: D10H4, D10H9.**
+
+A tester on Windows 10 at 230 to 240 frames a second felt a clear delay between pressing fire and the Buffalo Rifle's shot in the second level, and asked whether the original has it. The user feels it
+under Proton and does not remember it from the Linux build.
+
+Read from the code, not measured: WEAPON FEEL RETRO brings the first shot forward for the Desert Eagle, Combat Shotgun, Gatling, Freezer and RPG (D10H4), and starts the Energy Weapon and
+Flamethrower sooner (D10H9). The Buffalo Rifle and the Crossbow were left at the original's timing on purpose, because Duke 3D has no weapon like them. So part of the delay may simply be the original
+raise and fire animation, which stands out now that the others answer at once ([note 390](../documentation/390-d10h4-shot-on-press.md)). Whether Windows adds to it is open.
+
+- Measure press to shot and press to picture: from rest, gun up, running, first and third person; RETRO, MODERN and Vanilla (the original's timing answers the tester's question).
+- The same script on the Linux build and on the Windows build under Proton, same settings and frame rate, with the Desert Eagle as the control: a delay that all weapons share there is not the rifle's.
+- Then all weapons in one table, as in D10H1, with any that still feels late. A short check made while writing this job read no rifle shot from the shot counter `+0x3b2`; find the right signal first.
+- Bring the rifle's first shot forward the way D10H4 does, keeping its cocking motion, repeat rate, damage and ammunition. Propose the same for the Crossbow.
+
+Acceptance: a table of every weapon on Linux and on Windows or Proton; the rifle's first shot leaves about as fast after the press as the Combat Shotgun's, with its reload as accepted; short clicks fire;
+Vanilla and MODERN unchanged; the user confirms the feel under Proton.
+
 ### D27 — Caps Lock RUN MODE quotes and Shift-run clunk silence
 
 **Done for Caps Lock quotes (user accepted). Shift-run clunk silence deferred

@@ -1,3 +1,9 @@
+## 2026-12-29 - D24Z, D10H10, D19AO and D17CN: second report on v0.1.0-alpha.3 (Todo)
+
+All eight steps passed on Windows 10 with Defender and Malwarebytes, setup in 2 minutes. New jobs: [D10H10](../jobs/controls.md#d10h10---buffalo-rifle-fires-late-after-the-press) (late Buffalo Rifle shot, then every
+weapon), [D19AO](../jobs/menus-ui.md#d19ao---left-stick-too-sensitive-in-the-menus) (menu stick) and [D17CN](../jobs/graphics.md#d17cn---curb-strip-missing-under-one-alley-wall-panel) (alley wall).
+[D24Z](../jobs/project.md#d24z---work-for-v010-alpha4) is the parent of everything for v0.1.0-alpha.4 and reviews the report point by point. Board only; nothing is started.
+
 ## 2026-12-29 - D24Y and D09G: jobs for v0.1.0-alpha.4 (Todo)
 
 First tester report on v0.1.0-alpha.3: all eight steps passed on Windows 11 with Microsoft Defender, setup in 1 min 30 s, after Smart App Control was turned off. [D24Y](../jobs/project.md#d24y---smart-app-control-on-windows-11)

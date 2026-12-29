@@ -5392,6 +5392,24 @@ changes DRAW DISTANCE at once too. Limits: the page was not drawn in a lab
 run; the user's check.
 
 
+### D19AO - Left stick too sensitive in the menus
+
+**Status: Todo (v0.1.0-alpha.4; added 2026-12-29). Dependencies: D19B, D09D.**
+
+A tester with an Xbox 360 controller on Windows found the menus very sensitive to the left stick: it changed many options, and only the d-pad was usable. In the game the stick was fine.
+
+Likely cause, read from the code: in menus the stick is turned into d-pad presses in `recomp/psxrecomp/runtime/src/main.cpp` (`controller_source_pressed_h`) as soon as one axis passes the dead zone,
+3277 of 32767 by default, or 10 percent. Both axes count separately, and there is no gap between press and release. A push down with a slight lean also presses left or right, which changes the value of
+the highlighted row, and a stick near the limit presses again and again. STICK DEADZONE of D09D belongs to our own reading for the game, not to this path.
+
+- One direction at a time, the stronger one; press at about half a push, release clearly lower (find the numbers by trying). A lean while going up or down never changes a value.
+- The stick then repeats like the held d-pad. The rebound past center after a fast flick (D09F) must not step back.
+- Ours to read, as the menu rule in AGENTS.md asks: menu pages only, both seats, the title, pause, death and statistics pages, the inventory and the setup window if they take the stick.
+- The d-pad, keys, the pointer, the game's own controls and Vanilla stay as they are.
+
+Acceptance: recorded and synthetic pushes (light, slanted, slow, a flick, a worn stick resting at 15 percent) give exactly the steps meant; no option changes while moving up or down; the user confirms
+on a real pad.
+
 ### D29 - Progression items and objectives legibility (research and design first)
 
 **Canceled 2026-10-30 (user decision): covered by D08A5/D08A18/D08A19.** The

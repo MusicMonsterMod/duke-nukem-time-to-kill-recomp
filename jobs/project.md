@@ -669,6 +669,9 @@ window and goes on by itself; after that a page explains it and TRY AGAIN contin
 51ba66e: contents checks and first starts of all four downloads, all 21 levels, CI passed. On Windows 11 in the virtual machine, with Defender scanning, the setup finished without a wait; with a library held
 before the start and the settings file held during the compile it waited and finished. Left: other antivirus programs. It stays a private alpha until that gap is closed (user decision).
 
+Tester report 2026-12-29 on v0.1.0-alpha.3: Windows 10 with Defender and Malwarebytes, unpacked with Windows; setup in 2 minutes without a wait or a stop. The first other antivirus program with this
+version. Not known: whether its background scanning was on (the free version only scans on request), so the gap is smaller, not closed.
+
 ### D24X - Training in parts for the optimized build
 
 **Status: Todo (after v0.1.0-alpha.2; added 2026-12-28). Dependencies: D24N, D62.** Guide: [note 705](../documentation/705-d24-release-guide.md).
@@ -804,6 +807,35 @@ with Smart App Control on where D24Y2 gets it on. Note for each what Windows sho
 The aim is the average: our first start should be about as easy, and our handling of Windows warnings about as good, as is usual for such projects. It does not have to beat them.
 
 Acceptance: a table of at least ten projects with links and dates, at least four of them tried on Windows beside ours (or the reason why not), what most of them do, where we are below that average, what fits our rules, and a recommendation on whether D24Y3 and D24Y4 are worth doing.
+
+### D24Z - Work for v0.1.0-alpha.4
+
+**Status: Todo (v0.1.0-alpha.4; added 2026-12-29). Dependencies: D24Y, D09G, D10H10, D19AO, D17CN.**
+
+The jobs for the next private alpha, so that they can be worked on side by side:
+
+- [D24Y](#d24y---smart-app-control-on-windows-11): Smart App Control, D24Y6 first.
+- [D09G](controls.md#d09g---always-run-option-for-the-keyboard): the always run option.
+- [D10H10](controls.md#d10h10---buffalo-rifle-fires-late-after-the-press): the Buffalo Rifle's delay, then every weapon.
+- [D19AO](menus-ui.md#d19ao---left-stick-too-sensitive-in-the-menus): the left stick in the menus.
+- [D17CN](graphics.md#d17cn---curb-strip-missing-under-one-alley-wall-panel): the alley wall.
+
+Review of the second report on v0.1.0-alpha.3 (Windows 10, RTX 3090, i9-10900K, Defender and Malwarebytes, Xbox 360 controller). All eight steps passed. Each point and where it goes:
+
+| Point | What happens with it |
+|---|---|
+| Unpacked with Windows; the warning's Run anyway worked | As described in the README; nothing to do |
+| Setup in 2 minutes, no stall and no wait, with Malwarebytes on the PC | Noted in D24W9. Whether Malwarebytes scanned in the background or only on request is not known: ask |
+| Opening movie 60 frames a second, the game 230 to 240 | Check here that 60 is what the movie is meant to show |
+| Switching windows, saves, the views | Passed |
+| Left stick too sensitive in the menus | D19AO |
+| Buffalo Rifle fires late | D10H10 |
+| A piece of texture off in the first alley | D17CN |
+
+Rules for working side by side: private copies and ports, one owner for each source file at a time (`pc_input.cpp` is shared by D09G and D10H10, the menu code by D09G and D19AO), one owner for the Windows
+virtual machine, and one merge with the full tests at the end.
+
+Acceptance: each job above has its own result, the open check in the table is answered, and v0.1.0-alpha.4 is built and checked. It stays private until the user says otherwise.
 
 ### D25 — Modernized edition release acceptance
 

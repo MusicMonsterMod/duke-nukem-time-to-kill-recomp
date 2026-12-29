@@ -37,7 +37,23 @@ Code: `game_code.Holds`, `game_code.was_held`, `setup_engine.Setup.free_files`, 
 - Stand-ins: each step held 20 times in a row, held for good, canceled while waiting, a library that cannot be read, files lost before and during a setup.
 - The Windows program under Wine, with another process holding `mingw32-common.cfg` for 35 seconds before the start and `x86_64-w64-windows-gnu.cfg` for 40 seconds during the compile, shared with nobody:
   waited both times and finished, no page.
-- Not tested: a real antivirus program on real Windows.
+- Windows 11 (virtual machine), the finished v0.1.0-alpha.3 .zip marked as a download, Microsoft Defender scanning (it blocked the standard test file): unpacked with every file in place, setup finished in
+  about 3 minutes with no wait and no detection.
+- The same machine, `libLLVM-23.dll` held before the start: the wait message, on by itself when it was free. `mingw32-common.cfg` held for 45 seconds during the compile: the tester's message word for
+  word in the log, waited 49 seconds, finished, and the game started.
+- Not tested: other antivirus programs, Windows 10 with one, a scanner that removes files.
+
+Earlier runs in this virtual machine say nothing about antivirus programs: it comes with all of drive C: excluded from Defender. That exclusion is removed now.
+
+## What Windows 11 answers (measured with clang-23.exe)
+
+| The file is | Library | Settings file (.cfg) |
+| --- | --- | --- |
+| open in another program, shared with nobody | exit 0xC0000043 | "Permission denied", exit 1 |
+| refused by its access rights | exit 0xC0000022 | not measured |
+| not there | exit 0xC0000135 | not measured |
+
+So the tester's first stop (0xC0000135) means that the libraries were really gone from the folder, not only held; waiting cannot help there, and the page names them. The second is what a held file gives.
 
 ## When a tester reports it
 

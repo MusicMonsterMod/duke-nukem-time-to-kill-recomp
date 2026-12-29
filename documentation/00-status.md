@@ -1,9 +1,16 @@
+## 2026-12-29 - D24Y and D09G: jobs for v0.1.0-alpha.4 (Todo)
+
+First tester report on v0.1.0-alpha.3: all eight steps passed on Windows 11 with Microsoft Defender, setup in 1 min 30 s, after Smart App Control was turned off. [D24Y](../jobs/project.md#d24y---smart-app-control-on-windows-11)
+investigates that, with D24Y1 to D24Y6 for separate work; what comparable projects do (D24Y6) comes first, signing only if that supports it. [D09G](../jobs/controls.md#d09g---always-run-option-for-the-keyboard): an always run option, on by default. Added to the board only; nothing is started.
+The antivirus gap of D24W9 stays open: this PC had only Defender.
+
 ## 2026-12-29 - D24W9: program files missing at the first start (Needs playtest)
 
 [D24W9](../jobs/project.md#d24w9---program-files-missing-at-the-first-start): a tester's setup of v0.1.0-alpha.2 stopped on Windows because three of the compiler's libraries were not in the unpacked
 folder, though the .zip has them. The setup now checks its own files first and names the lost ones on a page. For the next version; no download was made again.
 After unpacking again, one file was refused for a moment (Permission denied); TRY AGAIN finished the setup. The setup now expects an antivirus
-program to hold files: every step waits up to about three minutes, says so and goes on ([note 719](719-d24w9-antivirus-and-setup.md)). For v0.1.0-alpha.3.
+program to hold files: every step waits up to about three minutes, says so and goes on ([note 719](719-d24w9-antivirus-and-setup.md)). For v0.1.0-alpha.3,
+a private alpha: its four downloads passed their checks, and its setup finished on Windows 11 with Defender scanning and with compiler files held on purpose. Other antivirus programs are untested.
 
 ## 2026-12-29 - D08T14, D08AK8, D08AK9 and D36V: grabs and arms, third round for v0.1.0-alpha.2 (Done)
 

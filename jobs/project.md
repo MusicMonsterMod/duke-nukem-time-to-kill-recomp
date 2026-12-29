@@ -665,7 +665,9 @@ refusal was temporary; an antivirus program is the likely cause, not proven.
 
 Work log 2026-12-29, second part (user decision: expect an antivirus program to hold files, wait, and go on): every step of the setup now waits up to about three minutes for a held file, says so in the
 window and goes on by itself; after that a page explains it and TRY AGAIN continues. Tested with stand-ins and with the Windows program under Wine while another process held compiler files. Note:
-[719](../documentation/719-d24w9-antivirus-and-setup.md). Left: real Windows with an antivirus program, in v0.1.0-alpha.3.
+[719](../documentation/719-d24w9-antivirus-and-setup.md). v0.1.0-alpha.3 was built from
+51ba66e: contents checks and first starts of all four downloads, all 21 levels, CI passed. On Windows 11 in the virtual machine, with Defender scanning, the setup finished without a wait; with a library held
+before the start and the settings file held during the compile it waited and finished. Left: other antivirus programs. It stays a private alpha until that gap is closed (user decision).
 
 ### D24X - Training in parts for the optimized build
 
@@ -687,6 +689,121 @@ To do:
 
 Acceptance: after a change to the movement code alone, new counts for both systems in 30 minutes or less, unattended; the `speed` test is no slower than with whole
 training; the release tool says which parts are worth training.
+
+### D24Y - Smart App Control on Windows 11
+
+**Status: Todo (next, v0.1.0-alpha.4; added 2026-12-29). Dependencies: D24W, D24J.**
+
+Report, 2026-12-29: on a Windows 11 PC with only Microsoft Defender, v0.1.0-alpha.3 needed Smart App Control turned off first. After that the setup took 1 min 30 s and all eight steps of the test
+sheet passed. Not known: what was blocked first (the start of `duke-ttk.exe`, a library, the compiler, or the finished game) and the exact message.
+
+Why it matters: a player should not have to lower the protection of the whole PC to play. A web search found no way to allow a single program or folder; D24Y1 has to confirm that.
+
+Read from the code: nothing in the download is signed ([note 706](../documentation/706-d24-known-limits.md)). The setup starts a packed Python and compiler, links a game program on the player's PC and
+runs it. That program is new on every PC, so signing the download alone may not be enough. `BLOCKED` in `recomp/tools/local/setup_engine.py` knows Windows error 4551 and shows a page, but only when
+the finished game is started for its check.
+
+Boundaries: only ways Microsoft supports. No trick to slip past Smart App Control, no change to Windows settings by our program, and no registry edits as advice. Buying a certificate, opening an account,
+or sending files to Microsoft or a signing service needs the user's decision first.
+
+Direction (user decision, 2026-12-29): signing is one option, not the goal. First learn what comparable projects do (D24Y6). The players expected are used to recompilations, emulators and mods, and every
+tester so far got the game running, so clear instructions may be answer enough. A larger change has to earn its work.
+
+Order: D24Y6 first, with D24Y1 and D24Y2 beside it. Then decide with the user whether D24Y3 and D24Y4 are worth doing at all; D24Y5 in any case. One owner for the virtual machine at a time.
+
+Acceptance: one note says what is blocked and why, says what comparable projects do, compares the ways out with evidence, cost and limits, and recommends one; instructions alone are a valid result. The user then chooses what gets built for v0.1.0-alpha.4.
+
+### D24Y1 - What Smart App Control allows
+
+**Status: Todo (added 2026-12-29). Dependencies: D24Y.**
+
+Answer from Microsoft's own documents, with links and dates, and mark what only comes from forums:
+
+- What is checked: programs, libraries, scripts, packed Python modules (`.pyd`), files without the mark of a download. Which signatures count, and what reputation from the cloud does for an unsigned file.
+- How a program compiled on the PC is treated, and what Microsoft tells developers and open source projects to do.
+- The states (evaluation, on, off), which PCs have it on, and whether one program can be allowed.
+- Turning it on again: Microsoft's help page is reported to say that recent updates allow it without a new installation, while some people report a gray switch. Which Windows versions?
+- How it differs from the SmartScreen page with "Run anyway", and from Defender.
+
+Acceptance: every question answered with a source, or listed as open for D24Y2 to measure.
+
+### D24Y2 - Which of our files it blocks
+
+**Status: Todo (added 2026-12-29). Dependencies: D24Y.**
+
+Use the Windows 11 virtual machine of D24W9. Its Smart App Control state is unknown; take a snapshot before changing anything, and see whether it can be truly on there, not only evaluating.
+
+- Run the finished v0.1.0-alpha.3 .zip, marked as a download, from unpacking to the first level. Write down the first block, the exact window or error code and what our setup shows.
+- Read the code integrity events of Windows for each block: file, reason, signature level. Go on past each block where that is possible (evaluation state), to get the whole list and not only the first file.
+- Cover `duke-ttk.exe`, the packed Python and its modules, the compiler and its libraries, the linked game and its libraries.
+- Compare with it off: the same .zip has to pass, or the cause is something else.
+
+Acceptance: a list of every file with allowed or blocked, the reason and the event; or a plain statement of why it could not be reproduced and what a tester's PC would have to show.
+
+### D24Y3 - Signing the download
+
+**Status: Todo (only if D24Y6 says it is worth it; added 2026-12-29). Dependencies: D24Y, D24Y6, D24Y1.**
+
+Compare, with sources and current prices: signing services for open source projects, Microsoft's own signing service, ordinary certificates and the Microsoft Store. For each: who can get it (private
+person, country, project rules), cost a year, what identity it shows in public, whether the build has to run on their servers, and whether Smart App Control and SmartScreen accept it from the first day.
+
+Also: which of our files need it (the libraries and Python modules too?), which already carry a signature upstream, how it fits `recomp/tools/release/release.py`, and whether a game recompilation is
+accepted at all.
+
+Acceptance: a table and one recommendation. Nothing is bought, applied for or uploaded without the user's decision.
+
+### D24Y4 - A setup without a new unsigned program
+
+**Status: Todo (only if D24Y6 says it is worth it; added 2026-12-29). Dependencies: D24Y, D24Y6, D24Y1, D24Y2.**
+
+The question: can the player's own disc become a running game without a new unsigned program or library on the PC? The game's code cannot be in the download, signed or not.
+
+Look at, with evidence for each: what D24Y1 says about code made on the PC; a signed program that runs the game's code from the disc at run time, as emulators do (the framework's interpreter and its
+other backends: what works today, measured speed against the compiled game); and any way Microsoft offers for programs built locally. Say plainly if none is good enough.
+
+Rules: the design has to be one Microsoft supports, not a way around the check. Release simplicity stays as it is (download, disc image, run). The compiled game stays the normal way where it is allowed.
+
+Acceptance: each design with a small test or a reason why not, its speed, the work it needs, and a recommendation. No change to the player build in this job.
+
+### D24Y5 - What the player is told
+
+**Status: Todo (added 2026-12-29). Dependencies: D24Y, D24Y1, D24Y2.**
+
+The page WINDOWS DID NOT LET THE GAME START tells the player to allow the folder in Smart App Control, an antivirus program or a rule of the PC. For Smart App Control that advice is probably wrong. The
+Windows README, the known limits and the test sheet do not mention it.
+
+- Tell Smart App Control apart from an antivirus program where Windows lets us (error 4551, its state), and show the page at every step that can be blocked, not only the last.
+- If our own program cannot start at all, no page of ours can help: the README and the test sheet have to explain it before the first start.
+- Say honestly what turning it off means: less protection for the whole PC, and whether it can be turned on again (D24Y1). Never tell a player that it is harmless.
+
+Acceptance: each blocked step leads to text that is true and says what to do, tested with stand-ins and in the virtual machine; README, known limits and test sheet agree.
+
+### D24Y6 - What comparable projects do
+
+**Status: Todo (first of D24Y; added 2026-12-29). Dependencies: D24Y.**
+
+How do other developers who bring retro games to Windows handle Smart App Control, SmartScreen and antivirus programs? Read their repositories, release pages, READMEs, build workflows and issues:
+
+- The Duke Nukem: Zero Hour recompilation first, and any overclocked or enhanced version of it (find the exact project and author; do not assume).
+- Other N64 recompilations (Zelda 64: Recompiled and those built on the same tools), Xbox 360 ones (Unleashed Recompiled and others), and PlayStation ones, those on our own framework included.
+- Ports from decompilations (Ship of Harkinian and similar), and source ports and emulators with many Windows players (EDuke32, DuckStation and similar).
+
+For each: are the Windows files signed, and by whom; is it an installer, a .zip or a launcher; is anything compiled or generated on the player's PC, or is the game's code in the download; what the README
+or FAQ tells players about Windows warnings; what players report in the issues about Smart App Control or an antivirus program, and how the developer answered.
+
+Separate what was read from what is guessed, with links. A project whose download holds the recompiled game code avoids our problem in a way we do not use, so say where a comparison ends. Look for ideas
+for an easier first start too, which the same tester report asked for. No issues, comments or messages to other projects.
+
+Go past reading (user decision, 2026-12-29): clone the repositories and study their packaging, build workflows and first-start code, and try the released Windows downloads in the Windows 11 virtual machine,
+with Smart App Control on where D24Y2 gets it on. Note for each what Windows shows, what is blocked and how many steps a player needs to the first picture; run our own .zip the same way beside them.
+
+- Clones and downloads go in a folder outside this repository (`~/.cache/dnttk-peers/`), each in its own; nothing from them is committed or copied into our code. Note the license before an idea is taken over.
+- Programs from others run only in the virtual machine, from a snapshot that is restored afterwards, never on the desktop. Downloads come from each project's own release page.
+- No game images are downloaded. A project that needs one is tried as far as it goes without it.
+
+The aim is the average: our first start should be about as easy, and our handling of Windows warnings about as good, as is usual for such projects. It does not have to beat them.
+
+Acceptance: a table of at least ten projects with links and dates, at least four of them tried on Windows beside ours (or the reason why not), what most of them do, where we are below that average, what fits our rules, and a recommendation on whether D24Y3 and D24Y4 are worth doing.
 
 ### D25 — Modernized edition release acceptance
 

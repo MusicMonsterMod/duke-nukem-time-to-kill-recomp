@@ -634,6 +634,28 @@ and the jetpack share the path but were not run ([note 701](../documentation/701
 
 Closed out 2026-12-25 after a playtest on the real pad, the feel of reversals included. User accepted.
 
+### D09G - Always run option for the keyboard
+
+**Status: Todo (v0.1.0-alpha.4; added 2026-12-29). Dependencies: D09D.**
+
+A new player did not notice that Caps Lock turns on always run and held Shift the whole time. The user wants a menu option, on by default, that turns the meaning of Caps Lock around, as EDuke32
+has it. The keyboard then behaves much like the gamepad, which already runs by default (STICK RUN: ALWAYS).
+
+Today: `autorun` in `recomp/src/ttk/pc_input.cpp` starts off at every launch and is never saved. Caps Lock switches it (RUN MODE ON / OFF), and Shift does the opposite while held.
+
+Wanted:
+
+- An option, working name ALWAYS RUN, saved, ON by default for new and existing players. ON: Duke runs, holding Shift walks, Caps Lock switches to walking. OFF: as today.
+- The gamepad does not change. STICK RUN: HOLD reads the same `autorun` value today, so it has to be kept apart from the new default. ALWAYS and TOGGLE have their own rule already.
+- Crouching, wading and swimming follow the same speed key; check each with the new default. Vanilla and the Legacy scheme stay as they are.
+- KEY BINDINGS, the controls tables (README, GAME_MANUAL.md, test sheet) and the notice texts follow.
+
+To decide by the user before building: where it sits (GAMEPLAY is the likely place; CONTROLS has STICK RUN), and whether Caps Lock also changes the saved option, as a shortcut for it, or only the current
+session.
+
+Acceptance: a new profile runs with W alone and walks with Shift held; the option and Caps Lock work in first and third person, on land and in water, and the choice is kept after a restart; every STICK
+RUN setting measures the same as before; Vanilla unchanged.
+
 ### D10 — Third-person camera polish
 
 **Done - user accepted 2026-09-29.** Distance

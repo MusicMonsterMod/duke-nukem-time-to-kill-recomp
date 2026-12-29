@@ -64,7 +64,7 @@ numbers were measured on candidate 8 (0.3.6), whose Linux program is the first a
 - A changed setting can be gone at the next start if another program (an antivirus) holds the settings file at that
   moment. The same could happen to a new best time (read in the code, not seen). Changing any setting again writes them all.
 - An antivirus program can hold or remove files of the download while the setup works ([note 719](719-d24w9-antivirus-and-setup.md)). The setup waits up to about three minutes and goes on by itself. If it says
-  that files are missing, unpack the .zip again into a new folder; if they go missing again, look in the antivirus program's history. Not yet tried with a real antivirus program.
+  that files are missing, unpack the .zip again into a new folder; if they go missing again, look in the antivirus program's history. Tried with Microsoft Defender on Windows 11; other antivirus programs are untested.
 - In-between pictures cost more processor time than on Linux.
 - POWER SAVER has not been tried on a real Windows computer.
 - One Windows 11 player had hitches for about 20 seconds after switching back to the game. Not repeated here; some causes were removed.

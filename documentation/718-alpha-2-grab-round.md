@@ -1,6 +1,6 @@
 # D08T14, D08AK8, D08AK9, D36V - Grabs and arms, third round of 0.1.0-alpha.2
 
-Date: 2026-12-29. Four faults from play, all in Modernized. Each was recorded from the player's own game (read only), repeated in a test game, and measured before and after.
+Date: 2026-12-29, for the private alpha 0.1.0-alpha.2. Four faults from play, all in Modernized. Each was recorded from the player's own game (read only), repeated in a test game, and measured before and after.
 
 ## Pushable objects (D08T14, `push.inc`, `pc_input.cpp`)
 

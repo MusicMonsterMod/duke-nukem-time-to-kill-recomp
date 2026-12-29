@@ -1,6 +1,6 @@
 # D24 - Known limits of the first alpha
 
-Date: 2026-12-28. For version 0.1.0-alpha.2, for players and testers. No download is published yet. Where nothing else is said, the
+Date: 2026-12-29. For version 0.1.0-alpha.2. **This is a private alpha**: the downloads go to invited testers only and are not published. The source is public. Where nothing else is said, the
 numbers were measured on candidate 8 (0.3.6), whose Linux program is the first alpha's byte for byte.
 
 ## What you need

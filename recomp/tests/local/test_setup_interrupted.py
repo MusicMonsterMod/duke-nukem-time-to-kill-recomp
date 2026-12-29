@@ -339,6 +339,106 @@ class Interrupted(unittest.TestCase):
                 self.start(self.place)
                 self.assertEqual(self.result(self.place), self.whole, name)
 
+    def test_lost_program_files_are_named(self):
+        """D24W9: an incomplete unpacking, or an antivirus program, takes the compiler's libraries."""
+        names = [f'toolchain/bin/lib{i}.dll' for i in range(4)]
+        for name in names:
+            self.write(self.app / name, 'library')
+        se.write_json(self.app / se.FILES, se.file_sizes(self.app))
+        self.keys = se.part_keys(self.app)
+        self.assertEqual(se.lost_files(self.app), [])
+
+        def lose():
+            for name in names[1:]:
+                (self.app / name).unlink(missing_ok=True)
+            self.write(self.app / names[0], 'lib')      # cut off
+        lose()
+        starts, _ = self.failing('compile', 0)
+        place = self.at(self.top / 'lost')
+        pages, code = self.page_of(place)
+        self.assertEqual(([p.title for p in pages], code, starts), (['Files of this program are missing'], 1, []))
+        self.assertIn('lib0.dll, lib1.dll, lib2.dll, and 1 more', pages[0].body)
+        self.assertTrue(any(all(n in line for n in names) for line in self.log))
+        for name in names:
+            self.write(self.app / name, 'library')
+        self.start(place)
+        self.assertEqual(self.result(place), self.whole)
+        mock.patch.stopall()
+
+    def test_program_files_lost_during_the_setup(self):
+        name = 'toolchain/bin/lib.dll'
+        self.write(self.app / name, 'library')
+        se.write_json(self.app / se.FILES, se.file_sizes(self.app))
+        self.failing('compile', 9, then=lambda: (self.app / name).unlink(missing_ok=True))
+        pages, _ = self.page_of(self.at(self.top / 'lost-later'))
+        self.assertEqual([p.title for p in pages], ['Files of this program are missing'])
+
+    HELD = "clang: error: cannot not open file 'mingw32-common.cfg': Permission denied"
+
+    def test_held_files_are_waited_for(self):
+        """D24W9: the tool ran, and an antivirus program had a file of ours open, for longer than a moment."""
+        for step in ('packs', 'generate', 'compile', 'join', 'link', 'shards'):
+            with self.subTest(step):
+                notes = []
+                with mock.patch.object(NoWindow, 'send', lambda window, *fields: notes.append(fields)):
+                    starts, _ = self.failing(step, 20, self.HELD)
+                    place = self.at(self.top / f'held-{step}')
+                    self.start(place)
+                self.assertEqual(self.result(place), self.whole)
+                self.assertGreater(len(starts), 20)
+                self.assertEqual(sum('Waiting for another program' in str(n) for n in notes), 1)
+                self.assertEqual(self.log.count('setup: goes on'), 1)
+                self.assertIsNone(game_code.Holds.told)
+                mock.patch.stopall()
+                self.setUp()
+
+    def test_held_for_good_gets_a_page_and_goes_on_later(self):
+        for step in ('compile', 'link'):
+            with self.subTest(step):
+                starts, _ = self.failing(step, 400, self.HELD)
+                place = self.at(self.top / f'refused-{step}')
+                pages, _ = self.page_of(place)
+                self.assertEqual([p.title for p in pages], ['Another program blocks the setup'])
+                self.assertLess(len(starts), 130)
+                starts.extend([1] * 400)            # it lets go
+                self.start(place)
+                self.assertIn('setup: continuing', self.log)
+                self.assertEqual(self.result(place), self.whole)
+                mock.patch.stopall()
+                self.setUp()
+
+    def test_a_wait_ends_with_cancel(self):
+        self.failing('compile', 400, self.HELD, then=lambda: setattr(NoWindow, 'canceled', True))
+        self.addCleanup(setattr, NoWindow, 'canceled', False)
+        self.assertEqual(self.page_of(self.at(self.top / 'cancel-held')), ([], 0))
+
+    def test_a_program_file_that_cannot_be_read(self):
+        """Read once before the setup needs it, and waited for."""
+        self.write(self.app / 'toolchain/bin/lib.dll', 'library')
+        self.keys = se.part_keys(self.app)
+        real, left = open, [9]
+
+        def opened(name, *more, **options):
+            if str(name).endswith('lib.dll') and left[0]:
+                left[0] -= 1
+                raise PermissionError(13, 'Permission denied')
+            return real(name, *more, **options)
+        with mock.patch.object(se, 'open', opened, create=True), mock.patch.object(game_code, 'in_use', lambda e: isinstance(e, PermissionError)):
+            self.start(self.at(self.top / 'unreadable'))
+        self.assertEqual(left, [0])
+        self.assertIn('setup: goes on', self.log)
+
+    def test_library_errors_of_windows_count_as_held(self):
+        self.assertTrue(game_code.was_held('', 3221225781))
+        self.assertTrue(game_code.was_held('', -1073741515))
+        self.assertFalse(game_code.was_held('error: expected expression', 1))
+
+    def test_finished_game_starts_without_the_compiler(self):
+        self.write(self.app / 'toolchain/bin/lib.dll', 'library')
+        se.write_json(self.app / se.FILES, se.file_sizes(self.app))
+        (self.app / 'toolchain/bin/lib.dll').unlink()
+        self.start(self.place)
+
     def test_a_tool_that_always_fails_gets_a_page(self):
         place = self.at(self.top / 'bad')
         with mock.patch.dict(TOOLS, cc=lambda args, cwd: 'no'):

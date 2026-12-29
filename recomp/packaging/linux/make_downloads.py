@@ -82,7 +82,8 @@ def updated(a):
     (app / 'VERSION').write_text(later((app / 'VERSION').read_text().strip()) + '\n')
     (app / 'BUILD').write_text('trial\n')
     code = ('import sys; sys.path.insert(0, "tools/local"); import setup_engine as s; from pathlib import Path; '
-            's.write_json(Path("parts.json").resolve(), s.part_keys(Path.cwd()))')
+            's.write_json(Path("parts.json").resolve(), s.part_keys(Path.cwd())); '
+            's.write_json(Path(s.FILES).resolve(), s.file_sizes(Path.cwd()))')
     run(app / 'python/bin/python3', '-B', '-c', code, cwd=app)
     old, new = (json.loads((r / 'app/parts.json').read_text()) for r in (a.release, folder))
     if {k for k in new if new[k] != old.get(k)} != {'game'}:

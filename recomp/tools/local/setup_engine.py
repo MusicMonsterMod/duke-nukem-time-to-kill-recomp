@@ -310,6 +310,26 @@ def part_keys(app):
     return keys
 
 
+FILES = 'files.json'      # the packer's list of app/: a program file that is gone or cut off is named
+
+
+def file_sizes(app):
+    app = Path(app)
+    return {f.relative_to(app).as_posix(): f.stat().st_size for f in sorted(app.rglob('*'))
+            if f.is_file() and f.relative_to(app).as_posix() not in (FILES, 'BUILD')}
+
+
+def lost_files(app):
+    """Files of the download that are not here, or not whole: it was not unpacked
+    completely, or an antivirus program took them away."""
+    def whole(name, size):
+        try:
+            return (Path(app) / name).stat().st_size == size
+        except OSError:
+            return False
+    return [name for name, size in read_json(Path(app) / FILES).items() if not whole(name, size)]
+
+
 def file_stamp(path):
     st = Path(path).stat()
     return [st.st_size, st.st_mtime_ns]
@@ -429,7 +449,8 @@ class Setup:
         self.counts = counts if counts.is_dir() else None
         self.optimize = OPTIMIZE if self.counts else OPTIMIZE_PLAIN
         self.base = 0.0
-        self.resumed = False
+        self.resumed = self.waiting = False
+        self.note = ''
         self.attempt = f'.{os.getpid()}-{time.time_ns() // 10**6}'
         # -E -s: nothing of the player's own Python reaches the packed one.
         # Windows: not pythonw.exe, which has no console; each program a tool starts
@@ -453,8 +474,59 @@ class Setup:
         if self.window.canceled:
             raise game_code.Canceled()
 
-    def run(self, command, cwd=None, env=None, what=''):
-        """A tool, stopped at once when the player cancels."""
+    def told(self, what):
+        """Another program has a file (game_code.Holds): said in the window, not again and again."""
+        if what is None:
+            if self.waiting:
+                self.log('setup: goes on')
+                self.waiting = False
+                self.window.send('note', self.note)
+            return
+        lost = self.incomplete()        # not held but gone: no use to wait
+        if lost:
+            raise lost
+        if not self.waiting:
+            self.waiting = True
+            self.log(f'setup: waiting for another program that has a file open or blocked ({what})')
+            self.window.send('note', 'Waiting for another program, probably your antivirus, to finish checking the files. The setup goes on by itself.')
+
+    def free_files(self):
+        """Each file of the compiler and the program is read once before it is needed:
+        a program that checks new files does it now, one file after the other."""
+        for f in [self.place.recompiler, *(f for name in ('toolchain', PROGRAM) for f in sorted((self.app / name).rglob('*')))]:
+            turn = 0
+            while Path(f).is_file():
+                try:
+                    with open(f, 'rb') as data:
+                        while data.read(1 << 22):
+                            pass
+                    break
+                except OSError as e:
+                    if not game_code.in_use(e):
+                        raise
+                    if not game_code.Holds.wait(turn, Path(f).name):
+                        raise game_code.CompileFailed(Path(f).name, f'Permission denied: {e}')
+                    turn += 1
+            if turn:
+                game_code.Holds.over()
+
+    def run(self, command, cwd=None, env=None, what='', repeat=True):
+        """A tool, and again while another program keeps a file from it. `repeat`:
+        not where `built` does that, from an empty folder."""
+        turn = 0
+        while True:
+            try:
+                text = self.run_once(command, cwd, env, what)
+                if turn:
+                    game_code.Holds.over()
+                return text
+            except game_code.CompileFailed as e:
+                if not repeat or not game_code.was_held(e.detail, e.code) or not game_code.Holds.wait(turn, e.name):
+                    raise
+                turn += 1
+
+    def run_once(self, command, cwd=None, env=None, what=''):
+        """Stopped at once when the player cancels."""
         with game_code.patient(open, self.work / 'tool.log', 'w+b') as out:
             child = game_code.Children.start(list(map(str, command)), cwd=cwd, env=env or self.env, stdin=subprocess.DEVNULL,
                                              stdout=out, stderr=out)
@@ -481,15 +553,26 @@ class Setup:
         programs that start others (a compiler its linker): the refused start of such a
         one only shows as a failed step. Not for a full disk; a cancel ends it."""
         folder = self.work / 'building'
-        fresh_folder(folder)
-        try:
-            return build(folder)
-        except game_code.CompileFailed as e:
-            first = e
+        turn = 0
+        while True:         # a held file is waited for; it does not count as a failure
+            fresh_folder(folder)
+            try:
+                made = build(folder)
+                if turn:
+                    game_code.Holds.over()
+                return made
+            except game_code.CompileFailed as e:
+                first = e
+            if not game_code.was_held(first.detail, first.code):
+                break
+            if not game_code.Holds.wait(turn, what):
+                raise first
+            turn += 1
         if is_full(first.detail) or nearly_full(self.place.data):
             raise first
         self.check()
         self.log(f'setup: {what}: failed (exit {first.code}), once more. Its output:\n{first.detail}')
+        self.free_files()       # its message may be in the system's language
         fresh_folder(folder)
         try:
             return build(folder)
@@ -700,7 +783,25 @@ class Setup:
                        'The game is made on your computer, so Windows and antivirus programs do not know it. Smart App Control, '
                        f'an antivirus program or a rule of this computer stopped it.\n\nPlease allow this folder there and try again:\n{self.place.data}')
 
+    def incomplete(self):
+        """The page for lost program files, or None when all are here."""
+        lost = lost_files(self.app)
+        if not lost:
+            return None
+        self.log(f'setup: {len(lost)} program files are missing or cut off: {", ".join(lost)}')
+        names = [Path(n).name for n in lost[:3]] + ([f'and {len(lost) - 3} more'] if len(lost) > 3 else [])
+        cause = ('Unpack the whole .zip again into a new folder and wait until it is done. If files go missing again, an antivirus '
+                 'program takes them away: look in its history.' if os.name == 'nt' else 'Please unpack or download it again.')
+        return Problem('Files of this program are missing', f'{", ".join(names)}\n\n{cause}\n\nThe folder is\n{self.app}')
+
+    def held(self):
+        return Problem('Another program blocks the setup',
+                       'For three minutes the setup could not open its own files. Most likely an antivirus program is checking or blocking them.\n\n'
+                       'TRY AGAIN goes on where it stopped. If it stops here again, allow this folder in your antivirus program:\n'
+                       f'{self.app}')
+
     def send_note(self, text):
+        self.note = text
         self.window.send('note', text)
 
     def packs(self, image, exe, wanted):
@@ -737,7 +838,7 @@ class Setup:
                              '--game-toml', self.app / CONFIG, '--recompiler', self.place.recompiler,
                              '--runtime-include', self.app / game_code.INCLUDE, '--out-dir', cache,
                              '--compiler', 'gcc', '--gcc', self.place.gcc, '--flavor', '0', '--cps', '--jobs', '2'],
-                            what=f'the {name} routine')
+                            what=f'the {name} routine', repeat=False)
             result = [line for line in text.splitlines() if line.startswith('PSX_SHARD_RESULT')]
             if not result or 'failed=0' not in result[-1]:
                 raise game_code.CompileFailed(f'the {name} routine', text)
@@ -777,11 +878,14 @@ class Setup:
             self.check()
             self.part(name)
             self.window.step(text)
+            self.note = ''
             began = time.monotonic()
             value = call()
             times[name] = round(time.monotonic() - began, 1)
             self.log(f'setup: {name} {times[name]} s')
             return value
+        if {'code', 'game', 'shards'} & set(want):
+            self.free_files()
         boot = self.work / 'SLUS_005.83'
         held_files.write_bytes(boot, exe)
         timed('packs', 'Preparing pictures, sounds and letters', lambda: self.packs(image, boot, want))
@@ -895,6 +999,9 @@ def prepare(setup, again, careful, only):
     if 'game' in missing and 'code' not in missing:     # it goes into the new one: all of it has to be right
         missing.update(verify(place, marker, {'code': want['code']}, True, log))
     if missing:
+        lost = setup.incomplete()       # said now, not by a compiler that cannot start
+        if lost:
+            raise lost
         path = setup.everything(key, missing, only)
         marker = read_json(place.marker)
         left = verify(place, marker, want, True, log)
@@ -925,6 +1032,9 @@ def ensure(place, log, again=False, careful=False):
     `again`: make everything new. `careful`: check all contents."""
     window = Window(place.program, place.window_environment(), log)
     setup = Setup(place, window, log)
+    holds = game_code.Holds
+    holds.told, holds.check, held_files.LIMIT = setup.told, setup.check, 120
+    dialogs = no_error_dialogs()
     only = None
     fresh = False       # already once from the beginning
     keep = False
@@ -950,6 +1060,10 @@ def ensure(place, log, again=False, careful=False):
                 log(f'setup: {type(e).__name__}: {e} {getattr(e, "code", "")}\n{detail}\n{traceback.format_exc()}')
                 if (is_full_error(e) if isinstance(e, OSError) else is_full(detail)) or nearly_full(place.data):
                     problem = setup.no_space()
+                elif lost := setup.incomplete():        # taken away meanwhile
+                    problem = lost
+                elif isinstance(e, game_code.CompileFailed) and game_code.was_held(e.detail, e.code):
+                    problem = setup.held()          # what is finished stays
                 elif setup.resumed and not fresh:
                     # A piece of the interrupted setup may be bad: once without them.
                     log('setup: again from the beginning')
@@ -977,8 +1091,23 @@ def ensure(place, log, again=False, careful=False):
             if window.child and window.child.poll() is not None:
                 raise Stop(1)
     finally:
+        holds.told, holds.check, held_files.LIMIT = None, None, 20
+        no_error_dialogs(dialogs)
         if not keep:
             window.close()
+
+
+def no_error_dialogs(mode=None):
+    """Windows: a tool that cannot load a library ends with an error for our page, not
+    with a dialog of the system that stops the setup until someone answers it. The
+    tools inherit this. Returns the mode before; given one, sets that again."""
+    if os.name != 'nt':
+        return None
+    import ctypes
+    kernel = ctypes.WinDLL('kernel32')
+    old = kernel.GetErrorMode()
+    kernel.SetErrorMode(old | 1 if mode is None else mode)       # SEM_FAILCRITICALERRORS
+    return old
 
 
 def nearly_full(folder):

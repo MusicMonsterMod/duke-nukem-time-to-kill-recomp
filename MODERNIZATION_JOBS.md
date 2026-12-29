@@ -749,6 +749,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D24W6](jobs/project.md#d24w6---play-well-on-a-small-usb-c-supply) | Play well on a small USB-C supply, on Windows and Proton too: fewer power peaks of our own and a quieter mode | Needs playtest | D23AQ, D24W |
 | [D24W7](jobs/project.md#d24w7---windows-program-crashes-while-it-ends) | Windows program crashes while it ends, after everything is saved (three of four logged sessions of one tester) | Needs playtest | D24W |
 | [D24W8](jobs/project.md#d24w8---stutter-with-very-fast-mice) | Stutter with a mouse that reports more than 4000 times a second | Needs playtest | D24W |
+| [D24W9](jobs/project.md#d24w9---program-files-missing-at-the-first-start) | Program files missing at the first start: three compiler libraries were not in a tester's unpacked folder, and the setup only failed with Windows errors | Needs playtest | D24W, D24J |
 | [D24X](jobs/project.md#d24x---training-in-parts-for-the-optimized-build) | Training in parts for the optimized build: after a change train only the part it touched (movement, drawing, fights, menus), and keep the counts of the rest | Todo (after v0.1.0-alpha.2) | D24N, D62 |
 | [D25](jobs/project.md#d25--modernized-edition-release-acceptance) | Modernized edition release acceptance | Todo | D08, D08A, D08B, D09, D10, D14, D17, D18, D20, D21, D24 |
 | [D26](jobs/menus-ui.md#d26--backtick-debug-console-fps-and-helpers) | Backtick debug console (fps and helpers) | Done | D04 |

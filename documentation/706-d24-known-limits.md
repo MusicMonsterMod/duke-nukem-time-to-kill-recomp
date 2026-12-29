@@ -1,6 +1,6 @@
 # D24 - Known limits of the first alpha
 
-Date: 2026-12-29. For version 0.1.0-alpha.2. **This is a private alpha**: the downloads go to invited testers only and are not published. The source is public. Where nothing else is said, the
+Date: 2026-12-29. For version 0.1.0-alpha.3. **This is a private alpha**: the downloads go to invited testers only and are not published. The source is public. Where nothing else is said, the
 numbers were measured on candidate 8 (0.3.6), whose Linux program is the first alpha's byte for byte.
 
 ## What you need
@@ -19,6 +19,10 @@ numbers were measured on candidate 8 (0.3.6), whose Linux program is the first a
 - Windows may say that it protected your PC, because the program is not signed. Choose "More info", then "Run anyway".
 - The Flatpak has no network access and sees only the disc image or folder you choose. A `.cue` alone does not work there:
   choose the `.bin`, `.img` or `.chd`, or the whole folder.
+
+## New in 0.1.0-alpha.3
+
+- The Windows setup waits for an antivirus program that checks its files, and names files that are missing. The game itself is that of alpha 2.
 
 ## New in 0.1.0-alpha.2
 
@@ -59,6 +63,8 @@ numbers were measured on candidate 8 (0.3.6), whose Linux program is the first a
 
 - A changed setting can be gone at the next start if another program (an antivirus) holds the settings file at that
   moment. The same could happen to a new best time (read in the code, not seen). Changing any setting again writes them all.
+- An antivirus program can hold or remove files of the download while the setup works ([note 719](719-d24w9-antivirus-and-setup.md)). The setup waits up to about three minutes and goes on by itself. If it says
+  that files are missing, unpack the .zip again into a new folder; if they go missing again, look in the antivirus program's history. Not yet tried with a real antivirus program.
 - In-between pictures cost more processor time than on Linux.
 - POWER SAVER has not been tried on a real Windows computer.
 - One Windows 11 player had hitches for about 20 seconds after switching back to the game. Not repeated here; some causes were removed.

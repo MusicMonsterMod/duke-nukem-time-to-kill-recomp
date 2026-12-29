@@ -9,6 +9,8 @@ from pathlib import Path
 import shutil
 import time
 
+LIMIT = 20      # seconds; a setup, which shows that it is busy, waits longer
+
 
 def in_use(error):
     """Whether Windows refused a file call because of another program. open() keeps
@@ -17,9 +19,9 @@ def in_use(error):
     return code in (5, 32, 33, 1224) if code else os.name == 'nt' and error.errno == errno.EACCES
 
 
-def patient(call, *arguments, limit=20):
+def patient(call, *arguments, limit=None):
     """The call, again and again for as long as another program is in the way."""
-    end = time.monotonic() + limit
+    end = time.monotonic() + (limit or LIMIT)
     while True:
         try:
             return call(*arguments)

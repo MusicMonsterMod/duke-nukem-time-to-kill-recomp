@@ -47,6 +47,9 @@ class Failed(Exception):
 def setup_failure(log):
     """What the setup's log says when it gave up, or ''. The reason stands above the first traceback."""
     text = log.read_text(errors='replace') if log.is_file() else ''
+    for page in ('page: Files of this program are missing', 'page: Another program blocks the setup'):
+        if page in text:
+            return f'{page[6:]} ({log})'
     if 'page: The setup did not work' not in text:
         return ''
     reason = text.rpartition(' setup: ')[2].partition('Traceback')[0].split('\n')

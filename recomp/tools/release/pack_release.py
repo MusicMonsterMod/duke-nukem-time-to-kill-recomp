@@ -181,6 +181,7 @@ def main():
     (app / 'game-code-key').write_text(key + '\n')
 
     setup_engine.write_json(app / 'parts.json', setup_engine.part_keys(app))
+    setup_engine.write_json(app / setup_engine.FILES, setup_engine.file_sizes(app))
 
     # Another build of the same version still refreshes the player's copies.
     digest = hashlib.sha256()

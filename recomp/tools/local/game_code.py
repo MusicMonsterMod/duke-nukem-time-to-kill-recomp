@@ -160,17 +160,60 @@ def finished(path):
 START_AGAIN, START_PAUSES = (5, 32, 33, 731), (0.2, 0.5, 1, 2)
 
 
+# Windows ended a program before it ran: a library not found, refused, or open elsewhere.
+NOT_LOADED = (0xC0000135, 0xC0000022, 0xC0000043)
+
+
+def was_held(detail, code=0):
+    """A tool could not open a file: an antivirus program that looks at each new
+    file for a while gives the same answer as a real refusal."""
+    return (code or 0) & 0xFFFFFFFF in NOT_LOADED or any(t in detail.lower() for t in ('permission denied', 'being used by another process'))
+
+
+class Holds:
+    """Waiting until another program lets go of a file, in a setup only (it sets the
+    two hooks): about three minutes for one obstacle, then the player is asked."""
+    PAUSES = (0.2, 0.5, 1, 2, 3) + (5,) * 34
+    told = None         # called with what waits, and with None when it goes on
+    check = None        # raises when the player cancels
+
+    @classmethod
+    def wait(cls, turn, what):
+        """One pause. False: no more of them."""
+        if not cls.told or turn >= len(cls.PAUSES):
+            return False
+        cls.told(what)
+        for _ in range(round(cls.PAUSES[turn] / 0.1)):
+            cls.check()
+            time.sleep(0.1)
+        return True
+
+    @classmethod
+    def over(cls):
+        if cls.told:
+            cls.told(None)
+
+
 def start_patiently(start, what, log=None):
     """start(), again when the start itself was refused."""
-    for pause in (*START_PAUSES, None):
+    turn = 0
+    while True:
         try:
-            return start()
+            made = start()
+            if turn > len(START_PAUSES):
+                Holds.over()
+            return made
         except OSError as e:
-            if pause is None or getattr(e, 'winerror', None) not in START_AGAIN:
+            code = getattr(e, 'winerror', None)
+            if code not in START_AGAIN:
                 raise
-            if log:
-                log(f'start again: {what} (Windows error {e.winerror})')
-            time.sleep(pause)
+            if turn < len(START_PAUSES):
+                if log:
+                    log(f'start again: {what} (Windows error {code})')
+                time.sleep(START_PAUSES[turn])
+            elif code == 731 or not Holds.wait(turn - len(START_PAUSES), what):
+                raise
+            turn += 1
 
 
 class Children:
@@ -471,7 +514,7 @@ def compile_all(cc, root, generated, objects, optimize, jobs=None, progress=None
             waiting.append((source, out))
     jobs = max(1, jobs or usable_cores())
     reserve = 300e6
-    retried = set()
+    retried, said, turn = set(), 0, 0       # turn: pauses since the last finished file
 
     def stop():
         for child, _, _, _, (errors, _) in running.values():
@@ -500,6 +543,7 @@ def compile_all(cc, root, generated, objects, optimize, jobs=None, progress=None
                 child = Children.start(command, cwd=root, env=cc.env, stdin=subprocess.DEVNULL, stdout=errors, stderr=errors)
                 running[child.pid] = (child, source, out, need, (errors, time.monotonic()))
             time.sleep(0.05)
+            held, finished_one = None, False
             for pid, (child, source, out, need, (errors, began)) in list(running.items()):
                 code = child.poll()
                 if code is None:
@@ -517,6 +561,10 @@ def compile_all(cc, root, generated, objects, optimize, jobs=None, progress=None
                         waiting.insert(0, (source, out))
                         jobs = max(1, min(jobs, len(running)))
                         continue
+                    if was_held(detail, code) and Holds.told:
+                        waiting.insert(0, (source, out))
+                        held = CompileFailed(source.name, detail, code)
+                        continue
                     # Counts the compiler cannot read: this file without them.
                     if cc.profile and not cc.windows and '-fprofile-use' in child.args:
                         cc.without.add(f'{source.stem}.gcda')
@@ -528,10 +576,22 @@ def compile_all(cc, root, generated, objects, optimize, jobs=None, progress=None
                 replace(out.with_suffix(f'{attempt}.part'), out)
                 record(out)
                 unlink(out.with_suffix('.log'))
+                finished_one = True
                 done += source.stat().st_size
                 stats.append((source.name, source.stat().st_size, time.monotonic() - began))
                 if log:
                     log(f'{source.name}: {time.monotonic() - began:.1f} s')
+            if turn and finished_one:
+                turn = 0
+                if not held:
+                    Holds.over()
+            if held:        # one pause for all that met it
+                if log and said < 3:
+                    said += 1
+                    log(f'{held.name}: again, a file could not be opened (exit {held.code})\n{held.detail[-2000:]}')
+                if not Holds.wait(turn, held.name):
+                    raise held
+                turn += 1
             if progress:   # a running file counts by its time so far, against the pace of the finished ones
                 now, spent = time.monotonic(), sum(t for _, _, t in stats)
                 pace = sum(n for _, n, _ in stats) / spent if spent else 0

@@ -45,6 +45,17 @@ class StartAgain(unittest.TestCase):
         self.assertEqual((value.winerror, starts, len(log)), (731, 5, 4))
         self.assertLess(sum(pauses), 5)
 
+    def test_a_setup_waits_longer_for_a_scanner(self):
+        child = mock.Mock(pid=7)
+        with mock.patch.object(game_code.Holds, 'told', lambda what: None), mock.patch.object(game_code.Holds, 'check', lambda: None):
+            value, starts, _, pauses = self.start(*[refused(32)] * 20, child)
+            self.assertIs(value, child)
+            self.assertGreater(sum(pauses), 60)
+            value, _, _, pauses = self.start(*[refused(5)] * 99)
+            self.assertEqual(value.winerror, 5)
+            self.assertLess(sum(pauses), 200)
+            self.assertEqual(self.start(*[refused(731)] * 9)[1], 5)
+
     def test_other_errors_are_not_repeated(self):
         for error in (refused(2), refused(193), OSError(28, 'full')):
             value, starts, log, _ = self.start(error)

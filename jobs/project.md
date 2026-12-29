@@ -643,6 +643,30 @@ jumped. No report was lost and none cost much, so they are not joined: every wai
 3.7 after in the Windows program under Proton; 25.9 to 0.3 under Linux. View angles are the same as before at 125 to 1000 reports. A session's log ends with the highest report rate. Left: under Proton
 8000 reports still cost pictures (149 instead of 223 a second), in Wine and SDL's reading thread. Real Windows 11 and a real fast mouse are not tested.
 
+### D24W9 - Program files missing at the first start
+
+**Status: Needs playtest (added 2026-12-29). Dependencies: D24W, D24J.**
+
+A fourth tester could not finish the setup of v0.1.0-alpha.2 on Windows. The disc check, the packs and the recompiler ran; the first compile ended with 3221225781 (0xC0000135, DLL not
+found). Windows showed errors for `libc++.dll`, `libLLVM-23.dll` and `libclang-cpp.dll`, and our page only named a C file.
+
+Cause: the three files are in the .zip, byte for byte those of alpha 1, which set up on two Windows computers, and alpha 2 sets up under Proton. They were gone from the unpacked folder. Why is not
+known: an incomplete unpacking, or an antivirus program that took them away.
+
+Acceptance: a setup with lost or cut-off program files stops before any work with a page that names them and says what to do; the tester's setup finishes after unpacking again, or the reason is known.
+
+Work log 2026-12-29: the packer writes `app/files.json`, the name and size of every program file. The setup compares it before it starts and again after a failed step, writes all lost names to
+`setup.log` and shows the page FILES OF THIS PROGRAM ARE MISSING. A finished game still starts without its compiler. The Windows README says the same. Tests: lost, cut off, lost during a
+setup, and the alpha 2 .zip with the three files removed. Not run on real Windows. Downloads made before this change have no list and behave as before. The tester has steps for unpacking
+again; the answer is open.
+
+Second report, 2026-12-29: after unpacking again all files were there and the compiler started, but it could not open `mingw32-common.cfg` (Permission denied). TRY AGAIN finished the setup, so the
+refusal was temporary; an antivirus program is the likely cause, not proven.
+
+Work log 2026-12-29, second part (user decision: expect an antivirus program to hold files, wait, and go on): every step of the setup now waits up to about three minutes for a held file, says so in the
+window and goes on by itself; after that a page explains it and TRY AGAIN continues. Tested with stand-ins and with the Windows program under Wine while another process held compiler files. Note:
+[719](../documentation/719-d24w9-antivirus-and-setup.md). Left: real Windows with an antivirus program, in v0.1.0-alpha.3.
+
 ### D24X - Training in parts for the optimized build
 
 **Status: Todo (after v0.1.0-alpha.2; added 2026-12-28). Dependencies: D24N, D62.** Guide: [note 705](../documentation/705-d24-release-guide.md).

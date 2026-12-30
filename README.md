@@ -18,7 +18,7 @@ mouse aim or gamepad, widescreen, up to 240 frames a second, with dynamic
 lighting, a jetpack and a level map.
 
 It is not an emulator. The game is rebuilt from your own disc into a native
-program, with a renderer, controls, cameras and menus of our own on top.
+program, with a renderer, controls, cameras and menus of its own on top.
 
 **No game data is included.** You need your own USA disc, SLUS-00583. The
 European disc (SLES-01515) is a different release and will not work.
@@ -49,7 +49,7 @@ European disc (SLES-01515) is a different release and will not work.
 To see or change every key, open **OPTIONS > CONTROLS > KEY BINDINGS** in the
 game. Controllers work too, and have their own list there.
 
-## What we did to Duke
+## What I did to Duke
 
 The project started on September 27, 2026 with one goal: Time to Kill on a PC,
 built from the disc, without emulating it. The first level ran within days.
@@ -67,7 +67,7 @@ Then it got out of hand:
 - **High frame rates.** The game still thinks at its own pace, but the picture
   is redrawn for every display refresh, up to 240 a second, with the newest
   mouse look in every frame.
-- **Polymorph, our own renderer.** Every wall, prop and character goes through
+- **Polymorph, a new renderer.** Every wall, prop and character goes through
   one geometry path at every distance, the PC decides what is in view for a
   longer draw distance, and frames nobody sees are never drawn. It switches
   live with the original's renderer, mid-level, from the options.
@@ -78,12 +78,12 @@ Then it got out of hand:
 - **A level map on Tab.** A Duke 3D-style automap, new to Time to Kill: lines
   over the view, or the full textured map. It shows rooms above and below
   story by story, fills in as you explore, and zooms on - and =.
-- **Menus of our own.** Title, pause, options, death and statistics pages,
+- **New menus.** Title, pause, options, death and statistics pages,
   redrawn by the port and answering at once.
 - **Things the disc was hiding.** A level atlas mapped every room of every
   level. It turned up 132 unused audio files and two unfinished levels that
   never made the game. One of them is Commando Duke's own map; until now his
-  costume was only known from multiplayer. We may return to both levels after
+  costume was only known from multiplayer. I may return to both levels after
   release.
 - **Extras.** Duke 3D-style security monitors, the classic
   cheats, a console with level select and item spawning, and a playable saloon
@@ -118,7 +118,7 @@ mission-item and gadget icons.
 
 <p align="center"><img src=".github/readme/original-art.gif" alt="Ammo counters for the Crossbow, Desert Eagle, Shotgun, Energy Weapon, Laser Gatling, Freezer, RPG and Dynamite, above an energy crystal, three Family Jewels, the skeleton key, a keycard, the medkit and the invincibility icon"></p>
 
-## The way you remember it, or the way we play it
+## The way you remember it, or the way I play it
 
 Modernized is the default. Vanilla is the original game, for one launch: start it
 with `run.py --vanilla`.
@@ -204,7 +204,7 @@ The Windows part alone is `recomp/tools/release/build_windows.py`.
 
 The port's own source is under [recomp/](recomp/): the title code, controls,
 renderer work, patches, build tools and tests. The PSXRecomp framework and the
-shared UI are pinned submodules; our framework changes live in one tracked
+shared UI are pinned submodules; my framework changes live in one tracked
 patch that the build applies. The build generates the game code from your disc
 on your machine. No disc image, generated game code, save or extracted art is
 distributed.
@@ -213,14 +213,14 @@ distributed.
 
 - **[PSXRecomp](https://github.com/RetroPortingToolKit/psxrecomp)**, the
   PlayStation static recompiler this port is built on, by Matthew Stanley (mstan)
-  and the RetroPortingToolkit team (PolyForm Noncommercial 1.0.0). Our framework
+  and the RetroPortingToolkit team (PolyForm Noncommercial 1.0.0). My framework
   changes are in `recomp/patches/time-to-kill-accepted-source.patch`. The components it
   credits, including PCSX-Redux's OpenBIOS (MIT) and libchdr (BSD-3-Clause), are
   listed in its
   [THIRD_PARTY_ATTRIBUTION.md](https://github.com/RetroPortingToolKit/psxrecomp/blob/main/THIRD_PARTY_ATTRIBUTION.md).
 - **[Alexbeav's PS1 Recomps](https://github.com/alexbeavs-ps1-ports/psxrecomp-ports)**
   by Alexbeav: the PS1 recompilation ports and build kits
-  this project follows. Our `recomp/psxrecomp` submodule is pinned from Alexbeav's
+  this project follows. The `recomp/psxrecomp` submodule is pinned from Alexbeav's
   PSXRecomp fork ([Alexbeav/psxrecomp](https://github.com/Alexbeav/psxrecomp)).
 - **[recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui)**, the shared
   launcher and in-game UI, by RetroPortingToolkit (MIT), pinned as `recomp/recomp-ui`.
@@ -257,7 +257,7 @@ distributed.
 - **README images**: captured from this build. The banner lettering is set in
   Time to Kill's own Big and Medium Italic fonts, in the game's gold and this
   project's Console steel and Stats beige colors.
-- **Game icon** (window, taskbar, launcher and executable): our own capture
+- **Game icon** (window, taskbar, launcher and executable): my own capture
   from this build, composited by MusicMonsterMod with the public-domain
   ["KaBoom"](https://commons.wikimedia.org/wiki/File:KaBoom_(8248032542).jpg)
   photo by the U.S. Marine Corps behind Duke.

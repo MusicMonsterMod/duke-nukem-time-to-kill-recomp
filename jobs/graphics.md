@@ -6324,7 +6324,7 @@ user; geometry, collision, saves and Vanilla unchanged.
 
 ### D17CN - Curb strip missing under one alley wall panel
 
-**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D17.**
+**Status: Done (user-accepted 2026-12-30). Dependencies: D17.**
 
 A tester saw one piece of texture that looks off in the first alley: level 0, room 7, at 13738 -9722 13994 facing 330 (`goto 13738 -9722 13994 face 330`).
 

@@ -636,7 +636,7 @@ Closed out 2026-12-25 after a playtest on the real pad, the feel of reversals in
 
 ### D09G - Always run option for the keyboard
 
-**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D09D.**
+**Status: Done (user-accepted 2026-12-30). Dependencies: D09D.**
 
 A new player did not notice that Caps Lock turns on always run and held Shift the whole time. The user wants a menu option, on by default, that turns the meaning of Caps Lock around, as EDuke32
 has it. The keyboard then behaves much like the gamepad, which already runs by default (STICK RUN: ALWAYS).
@@ -1384,7 +1384,7 @@ flamethrower glows blue, its light stays warm) is D41J.
 
 ### D10H10 - Buffalo Rifle fires late after the press
 
-**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D10H4, D10H9.**
+**Status: Done (user-accepted 2026-12-30). Dependencies: D10H4, D10H9.**
 
 A tester on Windows 10 at 230 to 240 frames a second felt a clear delay between pressing fire and the Buffalo Rifle's shot in the second level, and asked whether the original has it. The user feels it
 under Proton and does not remember it from the Linux build.

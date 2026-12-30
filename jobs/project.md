@@ -257,30 +257,21 @@ a plain listing badge in the style of the existing ones). Acceptance: a
 fresh install through Quiver imports the owned disc and plays; updates
 follow our releases; the README links to the listing.
 
-### D24H - Flatpak release and Flathub
+### D24H - Flatpak on FlatPark
 
-**Status: Todo (backlog; release track, user request 2026-12-04). Dependencies: D24 (the first working build and binaries).**
-Source: user request, 2026-12-04. Release work: nothing starts before D24
-gives a working player build and release binaries.
+**Status: Todo (needs a public release). Dependencies: D24L.** User decision 2026-12-30: FlatPark in place of Flathub; no Flathub submission.
 
-A Flatpak of the Linux player build, published on Flathub. Work: a Flatpak
-manifest building from tagged source (Flathub builds from source, offline,
-with pinned dependencies including the psxrecomp and recomp-ui submodules
-and the patch); the owned-disc import inside the sandbox (portal file
-chooser or a granted folder; generated code produced on the player's
-machine, never shipped); saves, settings and caches under the app's data
-folders; OpenGL, audio and gamepad permissions kept minimal; AppStream
-metadata (description, screenshots from our own captures, releases, content
-rating) and desktop file with the D32 icon; the Flathub submission and
-review, then updates from releases. Add the Flathub badge to the GitHub
-README. Acceptance: installed from Flathub on a clean Linux machine, it
-imports the owned disc and plays with saves kept across updates; the README
-badge links to the Flathub page. Coordinate with D24F / D24G (Quiver lists
-Flatpak as a Linux format).
+The Flatpak itself exists and is one of the downloads (D24L). A FlatPark entry fetches the `.tar.gz` of a public release when it is installed; its files are ready
+in `recomp/packaging/flatpark/` and filled in by `recomp/packaging/linux/build_packages.py`.
+
+Work: read FlatPark's current rules, fill the entry from the first public release, submit it, and add its badge or link to the README.
+
+Acceptance: installed from FlatPark on a clean Linux, the game asks for the disc, sets itself up, plays and saves, and takes an update to the next release.
+Nothing is submitted without the user's word.
 
 ### D24I - Program and game code split
 
-**Status: Needs playtest (merged 2026-12-28). Dependencies: D24.** Design: [note 704](../documentation/704-d24-release-design.md).
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24.** Design: [note 704](../documentation/704-d24-release-design.md).
 
 Scope: the program ships complete, as one optimized object; the disc's own code is compiled on the player's PC and linked with it into one executable.
 
@@ -303,7 +294,7 @@ Scope: the program ships complete, as one optimized object; the disc's own code 
 
 ### D24J - First-start setup from the game folder
 
-**Status: Needs playtest (merged 2026-12-28). Dependencies: D24I.** Design: [note 704](../documentation/704-d24-release-design.md).
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24I.** Design: [note 704](../documentation/704-d24-release-design.md).
 
 Scope: find the disc in `game/` beside the download (or a picker), check it, make the game library, fonts and art with a packed compiler, show progress, survive a wrong disc, a full drive and an interruption.
 
@@ -319,7 +310,7 @@ Scope: find the disc in `game/` beside the download (or a picker), check it, mak
 
 ### D24K - Standalone paths and launcher
 
-**Status: Needs playtest (merged 2026-12-28). Dependencies: D24.** Design: [note 704](../documentation/704-d24-release-design.md).
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24.** Design: [note 704](../documentation/704-d24-release-design.md).
 
 Scope: read-only program files apart from a per-user data folder; settings, saves, cache and logs without the source tree.
 
@@ -331,7 +322,7 @@ Scope: read-only program files apart from a per-user data folder; settings, save
 
 ### D24L - Linux downloads
 
-**Status: Needs playtest (merged 2026-12-28). Dependencies: D24I, D24J, D24K.** Design: [note 704](../documentation/704-d24-release-design.md).
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24I, D24J, D24K.** Design: [note 704](../documentation/704-d24-release-design.md).
 
 Scope: AppImage, .tar.gz and Flatpak file with the Duke icon, built on an older Linux; clean-system player tests; contents check.
 
@@ -345,7 +336,7 @@ Scope: AppImage, .tar.gz and Flatpak file with the Duke icon, built on an older 
 
 ### D24M - Portable redraw workers
 
-**Status: Needs playtest (merged 2026-12-28). Dependencies: D17.** Design: [note 704](../documentation/704-d24-release-design.md).
+**Status: Done (user-accepted 2026-12-30). Dependencies: D17.** Design: [note 704](../documentation/704-d24-release-design.md).
 
 Scope: the in-between pictures without fork(): helper threads with their own machine state, for Windows and consoles; no loss of speed or picture on Linux.
 
@@ -363,7 +354,7 @@ Scope: the in-between pictures without fork(): helper threads with their own mac
 
 ### D24N - Windows build and test machine
 
-**Status: Needs playtest (merged 2026-12-28). Dependencies: D24I, D24J, D24K, D24M.** Design: [note 704](../documentation/704-d24-release-design.md).
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24I, D24J, D24K, D24M.** Design: [note 704](../documentation/704-d24-release-design.md).
 
 Scope: a portable zip with one program to start, cross-built from Linux, tested in a Windows 11 Vagrant machine.
 
@@ -463,7 +454,7 @@ off there is no connection at all.
 
 ### D24W - First Windows test reports
 
-**Status: Needs playtest (2026-12-28). Dependencies: D24N.** Parent of D24W1-D24W6.
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24N.** Parent of D24W1-D24W6.
 
 Three reports on the Windows zip of v0.1.0-alpha.1: Windows 11 (RTX 4090, Ryzen 7 9800X3D), Windows 10 (RTX 3090, i7-10700K) and Proton
 (RTX 5070, Core Ultra 7 255HX). The report sheet stays local (`research/duke-on-windows-tests.txt`), as do the Proton session's logs, settings and saves
@@ -502,7 +493,7 @@ Work log 2026-12-28: all seven children are merged and in v0.1.0-alpha.2, with t
 
 ### D24W1 - Half-second stalls on Windows and Proton
 
-**Status: Needs playtest (2026-12-28). Dependencies: D24W.** Related: D23BH, D23BG, D23AQ.
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24W.** Related: D23BH, D23BG, D23AQ.
 
 The Proton session's log has 19 seconds with a sound underrun in about 22 minutes of play. In those seconds the game ran at 24 to 51 updates
 instead of 60 and the picture at 79 to 195 instead of 240, so game, picture and sound stopped together, for up to about half a second. A Linux
@@ -556,7 +547,7 @@ Work log 2026-12-28 ([note 712](../documentation/712-d24w2-mission-drops.md)): n
 
 ### D24W3 - First-person view through the ceiling in the crate room
 
-**Status: Needs playtest (2026-12-28). Dependencies: D24W, D11B.** Related: D11D.
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24W, D11B.** Related: D11D.
 
 In first person the view went through the ceiling in level 1's crate room, on the way between the dark doorway and the boxes (Windows 11, 4K at 240). The user knows
 of something like it there but could not repeat it on Proton. The exact spot, and whether Duke stood on a box or jumped, are not known.
@@ -571,7 +562,7 @@ Work log 2026-12-28 ([note 714](../documentation/714-d24w3-first-person-eye-clea
 
 ### D24W4 - Hitches after switching back in borderless
 
-**Status: Needs playtest (2026-12-28). Dependencies: D24W, D24W1.**
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24W, D24W1.**
 
 On Windows 11 in borderless the game hitched for about 20 seconds after each switch back to it. The Windows 10 and Proton reports had no such trouble. The log of
 that session would show whether the game or only the picture falls behind.
@@ -585,7 +576,7 @@ Work log 2026-12-28 ([note 711](../documentation/711-d24w4-switching-back.md)): 
 
 ### D24W5 - Automatic mantling as an option
 
-**Status: Needs playtest (2026-12-28). Dependencies: D24W, D08AH10.** Related: D08T1, D08AH8, D08AH9.
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24W, D08AH10.** Related: D08T1, D08AH8, D08AH9.
 
 A tester asked for automatic mantling. Half of it exists since D08AH10: OPTIONS > GAMEPLAY > CUSTOMIZE STYLE > GRAB: AUTO catches a ladder
 or ledge in the air when the player pushes toward it. Mantles from the ground always need E. The user wants automatic mantling as an option, not
@@ -602,7 +593,7 @@ Work log 2026-12-28 ([note 707](../documentation/707-d24w5-automatic-mantling.md
 
 ### D24W6 - Play well on a small USB-C supply
 
-**Status: Needs playtest (2026-12-28). Dependencies: D23AQ, D24W.** Related: D24W1.
+**Status: Done (user-accepted 2026-12-30). Dependencies: D23AQ, D24W.** Related: D24W1.
 
 On a USB-C supply smaller than its own adapter a gaming laptop can brake its processor to about 400 MHz when processor and graphics chip peak
 together ([note 703](../documentation/703-d23aq-struggle-points.md)). Holding power saver cures it on Linux through `run.py` only. The Windows program, also under Proton, has nothing like it.
@@ -616,7 +607,7 @@ Work log 2026-12-28 ([note 708](../documentation/708-d24w6-small-power-supply.md
 
 ### D24W7 - Windows program crashes while it ends
 
-**Status: Needs playtest (added and fixed 2026-12-28). Dependencies: D24W.** Related: D24W1.
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24W.** Related: D24W1.
 
 One tester's setup log has three of four sessions ending in a crash (0xC0000005 twice, 0xC0000409 once), after the saves and settings were written. The player then
 reads that the game stopped by itself, and a crash dump of about 28 MB is left behind.
@@ -629,7 +620,7 @@ Acceptance: a tester quits several times, by the menu and by the window, and nev
 
 ### D24W8 - Stutter with very fast mice
 
-**Status: Needs playtest (2026-12-29). Dependencies: D24W.** Note: [717](../documentation/717-d24w8-fast-mice.md). Known limit: [note 706](../documentation/706-d24-known-limits.md).
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24W.** Note: [717](../documentation/717-d24w8-fast-mice.md). Known limit: [note 706](../documentation/706-d24-known-limits.md).
 
 The Windows 11 report has stutter with a mouse polling above 4 kHz. Cause not measured. First suspect: every report is handled as an event of its own.
 
@@ -645,7 +636,7 @@ jumped. No report was lost and none cost much, so they are not joined: every wai
 
 ### D24W9 - Program files missing at the first start
 
-**Status: Needs playtest (added 2026-12-29). Dependencies: D24W, D24J.**
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24W, D24J.**
 
 A fourth tester could not finish the setup of v0.1.0-alpha.2 on Windows. The disc check, the packs and the recompiler ran; the first compile ended with 3221225781 (0xC0000135, DLL not
 found). Windows showed errors for `libc++.dll`, `libLLVM-23.dll` and `libclang-cpp.dll`, and our page only named a C file.
@@ -695,7 +686,7 @@ training; the release tool says which parts are worth training.
 
 ### D24Y - Smart App Control on Windows 11
 
-**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D24W, D24J.**
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24W, D24J.**
 
 Report, 2026-12-29: on a Windows 11 PC with only Microsoft Defender, v0.1.0-alpha.3 needed Smart App Control turned off first. After that the setup took 1 min 30 s and all eight steps of the test
 sheet passed. Not known: what was blocked first (the start of `duke-ttk.exe`, a library, the compiler, or the finished game) and the exact message.
@@ -713,12 +704,12 @@ Direction (user decision, 2026-12-29): the main result is a friendly README that
 recompilations from GitHub, so clear steps should cover most of it. Signing is parked: it is probably out of reach, and no time goes into it unless the user asks. First learn how comparable projects word
 their README and what they do (D24Y6).
 
-Order: D24Y6, D24Y1 and D24Y2 side by side, kept short; then D24Y5, the README. D24Y3 and D24Y4 are parked and are not started with the others. One owner for the virtual machine at a time.
+Order: D24Y6, D24Y1 and D24Y2 side by side, kept short; then D24Y5, the README. D24Y4 is parked and is not started with the others; D24Y3 is canceled. One owner for the virtual machine at a time.
 
 Acceptance: one note says what is blocked and why, says what comparable projects do, compares the ways out with evidence, cost and limits, and recommends one; instructions alone are a valid result. The user then chooses what gets built for v0.1.0-alpha.4.
 
 Work log 2026-12-30: [note 724](../documentation/724-d24y-smart-app-control.md) has the findings, the measured blocks, what other projects do and the ways out. Result: clear instructions (README, the download's guide and the setup's own pages).
-Signing (D24Y3) and another setup design (D24Y4) stay parked.
+Signing (D24Y3) is canceled; another setup design (D24Y4) stays parked.
 
 ### D24Y1 - What Smart App Control allows
 
@@ -754,7 +745,7 @@ the same file changes. With it off or evaluating nothing was stopped. [Note 724]
 
 ### D24Y3 - Signing the download
 
-**Status: Todo (parked; only if the user asks; added 2026-12-29). Dependencies: D24Y, D24Y6, D24Y1.**
+**Status: Canceled (user decision 2026-12-30: the downloads stay unsigned). Dependencies: D24Y, D24Y6, D24Y1.**
 
 Compare, with sources and current prices: signing services for open source projects, Microsoft's own signing service, ordinary certificates and the Microsoft Store. For each: who can get it (private
 person, country, project rules), cost a year, what identity it shows in public, whether the build has to run on their servers, and whether Smart App Control and SmartScreen accept it from the first day.
@@ -779,7 +770,7 @@ Acceptance: each design with a small test or a reason why not, its speed, the wo
 
 ### D24Y5 - What the player is told
 
-**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D24Y, D24Y1, D24Y2.**
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24Y, D24Y1, D24Y2.**
 
 The page WINDOWS DID NOT LET THE GAME START tells the player to allow the folder in Smart App Control, an antivirus program or a rule of the PC. For Smart App Control that advice is probably wrong. The
 Windows README, the known limits and the test sheet do not mention it.
@@ -827,7 +818,7 @@ Work log 2026-12-30: 23 projects read and eight tried on Windows. None signs its
 
 ### D24Z - Work for v0.1.0-alpha.4
 
-**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D24Y, D09G, D10H10, D19AO, D17CN.**
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24Y, D09G, D10H10, D19AO, D17CN.**
 
 The jobs for the next private alpha, so that they can be worked on side by side:
 
@@ -856,6 +847,31 @@ Acceptance: each job above has its own result, the open check in the table is an
 
 Work log 2026-12-30: all four fixes and the texts of D24Y5 are in one tree. The open check: the opening movie has 15 pictures a second, shown at the game's 60, so a counter of 60 is right. Results on 2026-12-30: 627 Python tests with no failure (3 skipped) and 32 of 33 native programs pass; `ttk-scene-test` needs a crash dump that is no longer kept. The four downloads of v0.1.0-alpha.4 are built; contents checks and all starts pass (the Windows one under Wine and on Windows 11), and the tour of 21 levels passed on the build before the last setup fix. Against alpha.3: saves load both ways, eight scenes show the same pictures, and settings differ only by the new `always_run` and `version`, which that row of the long tests still reports as a failure. Not run: `drawing-loads` (its helper module `pst` is not in the repository), the freeze repeat, the one-hour run, and processor time against alpha.3. Nothing is published.
 Still open and only a tester can answer: whether Malwarebytes scanned in the background.
+
+### D24AA - Guards after a failed update
+
+**Status: Needs playtest (2026-12-30; v0.1.0-alpha.5). Dependencies: D24K, D24W.**
+
+A tester on Windows 11 updated to v0.1.0-alpha.4 and got a black screen, very slow intro movies and a page that did not react. Removing the data
+folder helped. No logs were left, nobody else had it, and it was not reproduced. The cause is unknown; what follows makes such a start safer and the next report readable.
+
+- Memory cards: a card file that was there but could not be opened was replaced by a blank one (measured with v0.1.0-alpha.4's code). A new card is
+  now made only when there is no file, in a way that cannot overwrite one. A file that is held is tried again for a second, then left alone, and the game says so.
+  A card is written beside the old one and then takes its place, so a full disk or an end in the middle keeps the old card.
+- `duke-ttk --setup-again`, and SET UP AGAIN on the page after a game that stopped by itself: everything is made again from the disc and the
+  settings start fresh. Saves, logs, the player's mods and movies stay; the old settings are in `config-before`.
+- `setup.log` names the old and new version, what an update kept and what it made. The session log starts with version, system, display and
+  graphics settings, and has the graphics card, a disc image or native routine that could not be read or loaded, and why Enter has to wait on the title page.
+
+- An update checks the contents of everything it keeps. A damaged native routine with the right size and time passed as good, made the update
+  fail and then every later start as well (measured on v0.1.0-alpha.4). A part that fails is no longer taken for good at the next start.
+- Files marked read-only in the program's folder are made writable before an update and after a bad end; before, the update stopped at them.
+
+Not reproduced on Linux: updates from v0.1.0-alpha.1 and alpha.3, setups killed at five points, damaged packs, settings, saves and 14 kinds of
+damaged memory cards all opened the title at full speed or showed a page. Movies are as fast without the native routines.
+Not tested: Windows itself, other display settings carried over, v0.1.0-alpha.2.
+
+Tests: `ttk-memcard-test`, five in `test_first_start.py`.
 
 ### D25 — Modernized edition release acceptance
 

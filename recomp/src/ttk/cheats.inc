@@ -332,6 +332,7 @@ static void cheat_run(CPUState* cpu,Cheat command,bool from_console) {
                 withheld|=1u<<i;
             }
         }
+        mission_found_mask=mission_found_now();   // D22H3C: handed over, not picked up: the mission inventory stays shut
         if(withheld || std::getenv("DNTTK_CHEAT_TRACE"))
             std::fprintf(stderr,"[TTK cheat] level %u key grant: givable %05x, withheld %05x (scan %s)\n",level,givable,withheld,known?"ready":"not ready");
     }

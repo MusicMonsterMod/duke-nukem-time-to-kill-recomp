@@ -12,6 +12,7 @@ source tree's recomp/ folder. Everything written goes to the data folder:
     home/     what the runtime keeps "beside the executable" (PSX_HOME_DIR):
               the game itself, disc packs, caches, key and pad files
     logs/     session and setup logs
+    config-before/  the settings that SET UP AGAIN put aside
     setup/    an unfinished setup, removed when done
     running   there while the game runs: left behind, the next start checks more
 """
@@ -19,6 +20,7 @@ import datetime
 import filecmp
 import os
 from pathlib import Path
+import platform
 import signal
 import subprocess
 import sys
@@ -175,6 +177,9 @@ class Release(run.Place):
     def exe(self):
         return self.home / setup_engine.GAME
 
+    def about(self):
+        return [f'version {self.version}, build {self.build}, {platform.platform()}, {platform.machine()}, {os.cpu_count()} threads']
+
     def describe(self, exe):
         return f'Duke Nukem: Time to Kill - Recompiled {self.version}'
 
@@ -312,6 +317,37 @@ def too_long(app, data):
     return app.parent if len(str(app)) + IN_APP > LONGEST else data if len(str(data)) + IN_DATA > LONGEST else None
 
 
+AGAIN = '--setup-again'
+KEPT_AT_HOME = ('mods', 'media')     # the player's own files there
+
+
+def set_up_again(place, log):
+    """D24AA: everything the program made is made again, and the settings start
+    fresh. Saves and logs are not touched. The marker goes first: stopped
+    anywhere after that, the next start makes the rest."""
+    log('setup: everything again, asked for by the player')
+    unlink(place.marker)
+    if place.home.is_dir():
+        for path in place.home.iterdir():
+            if path.name not in KEPT_AT_HOME:
+                remove_tree(path) if path.is_dir() and not path.is_symlink() else unlink(path)
+    remove_tree(place.data / 'setup')
+    old = [p for p in place.disc_file.parent.iterdir() if p != place.disc_file] if place.disc_file.parent.is_dir() else []
+    if old:
+        aside = place.data / 'config-before'
+        remove_tree(aside)
+        held_files.make_folder(aside)
+        for path in old:
+            replace(path, aside / path.name)
+
+
+def ask_again(place, log):
+    """The page before it. True: do it."""
+    return show(place, log, 'Set the game up again?', 'Everything is made again from your disc, as at the first start, and all settings go back to the '
+                'defaults. Your saves are kept.\n\nThis can help when the game stays black, stops or runs far too slowly after an update.',
+                ('again=SET UP AGAIN', 'quit=CANCEL')) == 'again'
+
+
 def show(place, log, title, body, buttons=QUIT):
     window = setup_engine.Window(place.program, place.window_environment(), log)
     try:
@@ -385,6 +421,11 @@ def play(argv, place, log):
     if left:
         log(f'setup: ended {left} compilers of a setup that was killed')
     tools.keep(place.data / 'tools.list')
+    if AGAIN in argv:
+        argv = [a for a in argv if a != AGAIN]
+        if not ask_again(place, log):
+            return 0
+        set_up_again(place, log)
     place.debug = any(a.split('=')[0] == '--debug-port' for a in argv)
     if opengl_missing(place):
         show(place, log, 'OpenGL is missing', 'The game draws with OpenGL, and this system has no libGL.so.1. Please install it and start again.\n\n'
@@ -427,7 +468,10 @@ def play(argv, place, log):
         show(place, log, 'The game could not start', f'Its code cannot be loaded on this computer. The details are in\n{place.logs}')
     elif status > 0 or (status < 0 and -status in CRASHES):
         log(f'the game ended with {status}')
-        show(place, log, 'The game stopped by itself', f'Your saves are kept. Please start it again.\n\nThe details are in\n{place.logs}')
+        page = f'Your saves are kept. Please start it again.\n\nIf this happens every time, SET UP AGAIN may help.\n\nThe details are in\n{place.logs}'
+        if show(place, log, 'The game stopped by itself', page, ('quit=CLOSE', 'again=SET UP AGAIN')) == 'again' and ask_again(place, log):
+            set_up_again(place, log)
+            return play(argv, place, log)
     return status
 
 

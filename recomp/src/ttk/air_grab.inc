@@ -227,7 +227,7 @@ static void air_grab_look(CPUState* cpu) {
     if(!may && !asked && !leap && !still)return;
     Vec2 dir;
     if(may || leap) {
-        const Vec2 wish=movement(view_yaw(),f.move_x,f.move_y);const double n=std::hypot(wish.x,wish.z);
+        const Vec2 wish=flight_wish(f);const double n=std::hypot(wish.x,wish.z);
         if(n<0.3)return;
         dir={wish.x/n,wish.z/n};
         // Moving away from where he pushes (a turn in the air): not yet.

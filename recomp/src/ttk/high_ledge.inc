@@ -244,7 +244,7 @@ static void high_ledge_takeoff(CPUState* cpu,const InputFrame& f) {
        f.held[crouch] || !(f.move_x || f.move_y) || !(f.held[interact] || grab_auto()) || walk_hold || delayed_takeoff ||
        (psx_mod_read_word(player+0x224)&0x241u))return;
     ++high_checks;
-    const Vec2 wish=movement(view_yaw(),f.move_x,f.move_y);
+    const Vec2 wish=momentum_steers(f)?takeoff_intent:movement(view_yaw(),f.move_x,f.move_y);   // D08AM: the way it left
     const double length=std::hypot(wish.x,wish.z);
     if(length<0.3)return;
     const Vec2 dir{wish.x/length,wish.z/length};

@@ -79,3 +79,5 @@ savestates (`recomp/analysis/d19k-load`, `k.py`; local). Executable
 
 - `"` is the only new character. The menu font's other gaps are unchanged.
 - Not run on the software renderer (flipped UVs on the same packets).
+
+2026-12-30 (D19AP): the pack's Medium Italic apostrophe and its quotes sat two rows low; they are now level with the capitals, as the menu font's.

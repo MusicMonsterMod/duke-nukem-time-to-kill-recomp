@@ -5,8 +5,8 @@
 # credits  names that CREDITS.txt (made from README.md) must have, so that a
 #          credit lost in README.md stops the build too
 credits = ["Matthew Stanley (mstan)", "RetroPortingToolkit", "Alexbeav", "recomp-ui", "PCSX-Redux", "OpenBIOS", "libchdr",
-    "3x5 Microfont", "nimaid", "Original UI art by MusicMonsterMod", "Custom Bio Mask first-person mesh by MusicMonsterMod",
-    "\"Grabbag\" by Lee Jackson, performed by MusicMonsterMod by ear", "Grabbag (Duke Nukem Theme) - composed by Lee Jackson",
+    "3x5 Microfont", "nimaid", "Original UI art by Music Monster", "Custom Bio Mask first-person mesh by Music Monster",
+    "\"Grabbag\" by Lee Jackson, performed by Music Monster by ear", "Grabbag (Duke Nukem Theme) - composed by Lee Jackson",
     "Copyright \u00a91995 Lee Jackson. All rights reserved.", "Gearbox Software, LLC", "Creepy Bell Fx", "IdoBerg", "Gas Decompression",
     "CreatorsHome", "Old camera flash", "MichelleGrobler", "freesound_community", "Pixabay Content License", "Big and Medium Italic fonts",
     "Game icon", "KaBoom", "U.S. Marine Corps", "not affiliated with or endorsed by Gearbox"]

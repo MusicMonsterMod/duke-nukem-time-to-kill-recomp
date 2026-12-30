@@ -293,6 +293,8 @@ distributed.
 
 ## Credits
 
+- **Made by** Music Monster.
+- **Testers**: triippiing, Lord_aetius, Lawless Les, @magnusgaming82 and cheebsontoast.
 - **[PSXRecomp](https://github.com/RetroPortingToolKit/psxrecomp)**, the
   PlayStation static recompiler this port is built on, by Matthew Stanley (mstan)
   and the RetroPortingToolkit team (PolyForm Noncommercial 1.0.0). My framework
@@ -306,6 +308,7 @@ distributed.
   PSXRecomp fork ([Alexbeav/psxrecomp](https://github.com/Alexbeav/psxrecomp)).
 - **[recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui)**, the shared
   launcher and in-game UI, by RetroPortingToolkit (MIT), pinned as `recomp/recomp-ui`.
+- **[SDL3](https://github.com/libsdl-org/SDL)** (zlib): the window, sound and controllers.
 - **Walking and running research** by C. A. Fukuchi, R. K. Fukuchi and M. Duarte
   (PeerJ, [2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5922232/) and
   [2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5426356/), CC BY 4.0): the measured
@@ -315,13 +318,13 @@ distributed.
 - **[Anton](https://github.com/googlefonts/AntonFont)** by the Anton Project
   Authors and **[Barlow Condensed](https://github.com/jpt/barlow)** by the Barlow
   Project Authors (SIL Open Font License 1.1): the letters of the setup window.
-- **Original UI art** by MusicMonsterMod, including the inventory frame,
+- **Original UI art** by Music Monster, including the inventory frame,
   crosshair, mission-item icons, medkit, steroids, invincibility,
   invisibility, Double Duke, the challenge-item icon and the used-item tick.
   [UI art inventory](recomp/assets/ui/README.md).
-- **Custom Bio Mask first-person mesh** by MusicMonsterMod.
+- **Custom Bio Mask first-person mesh** by Music Monster.
 - **Piano interpolation of "Grabbag" by Lee Jackson**, performed by
-  MusicMonsterMod by ear, for the playable saloon piano. A
+  Music Monster by ear, for the playable saloon piano. A
   free, non-commercial fan work; the composer's notices:
 
   > Grabbag (Duke Nukem Theme) - composed by Lee Jackson
@@ -344,7 +347,7 @@ distributed.
   Time to Kill's own Big and Medium Italic fonts, in the game's gold and this
   project's Console steel and Stats beige colors.
 - **Game icon** (window, taskbar, launcher and executable): my own capture
-  from this build, composited by MusicMonsterMod with the public-domain
+  from this build, composited by Music Monster with the public-domain
   ["KaBoom"](https://commons.wikimedia.org/wiki/File:KaBoom_(8248032542).jpg)
   photo by the U.S. Marine Corps behind Duke.
 

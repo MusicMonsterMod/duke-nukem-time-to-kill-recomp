@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <mutex>
 namespace ttk {
 // D39B: Duke3D palfrom-style screen flashes, drawn by Polymorph's present
 // tint (mod_plugins.h psx_mod_set_present_tint). Spec: note 370.
@@ -257,4 +258,7 @@ bool screen_fade_showing_kept(bool& kept_loading);
 // present, the game's display off, keeps the picture too).
 void screen_fade_title_hold(bool on,bool loading);
 const char* screen_fade_json();
+// D19AQ: the title's view darkened under the credits page (0.4 s each way).
+void screen_dim(bool on);
+double screen_dim_level();   // diagnostic: 0 bright, 1 dark
 }

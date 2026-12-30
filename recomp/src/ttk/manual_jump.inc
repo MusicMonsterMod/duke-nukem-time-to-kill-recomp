@@ -45,11 +45,11 @@ static double air_control_scale() {
 }
 static bool source_weight_on();   // source_move.inc (D08AK3)
 static double source_air_accel(double dt),source_air_floor();
-// Seed the cap from the flight's own horizontal speed (call once the takeoff
-// velocity is final).
+#include "jump_momentum.inc"   // D08AM
+// Seed the cap from the flight's own horizontal speed (once the takeoff velocity is final).
 static void manual_air_seed() {
     const double vx=(int32_t)psx_mod_read_word(player+0x1f4),vz=(int32_t)psx_mod_read_word(player+0x1fc);
-    air_cap=std::max(std::hypot(vx,vz),source_weight_on()?source_air_floor():air_cap_floor);
+    air_cap=std::max(std::hypot(vx,vz),source_weight_on()?source_air_floor():air_cap_floor);momentum_begin({vx,vz});
 }
 // From the owned ballistic update (0x8003ebf4 from 0x80055934), before the
 // original gravity, swept collision and integration of this update.
@@ -67,7 +67,8 @@ static void manual_air_steer(const InputFrame& f,double cap) {
     const unsigned dt=psx_mod_read_half(player+0xba);
     const double scale=dt>0 && dt<=64?dt/air_nominal_dt:1.0;
     Vec2 v{(double)(int32_t)psx_mod_read_word(player+0x1f4),(double)(int32_t)psx_mod_read_word(player+0x1fc)};
-    v=air_steer(v,wish,cap,source_weight_on()?source_air_accel(scale*air_nominal_dt)*air_control_scale():cap*air_accel_fraction*air_control_scale()*scale);
+    const double accel=source_weight_on()?source_air_accel(scale*air_nominal_dt)*air_control_scale():cap*air_accel_fraction*air_control_scale()*scale;
+    v=momentum_flight(v,wish,f,cap,accel);
     psx_mod_write_word(player+0x1f4,(int32_t)std::lround(v.x));
     psx_mod_write_word(player+0x1fc,(int32_t)std::lround(v.z));
     ++air_steers;

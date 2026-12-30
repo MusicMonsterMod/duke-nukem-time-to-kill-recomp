@@ -960,7 +960,7 @@ def switch_over(place, log):
         parts[part] = {'key': new['key'], 'files': {n: [*v, 0] for n, v in new['files'].items()}}   # time 0: check the hash once
     for folder in folders:
         flush_folder(folder)
-    write_json(place.marker, {'format': FORMAT, 'program': marker.get('program'), 'parts': parts, 'seconds': ready.get('seconds')})
+    write_json(place.marker, {'format': FORMAT, 'program': marker.get('program'), 'version': marker.get('version'), 'parts': parts, 'seconds': ready.get('seconds')})
     log('setup: in place')
     held_files.remove_tree(work, needed=False)
     return True
@@ -1002,6 +1002,21 @@ def verify(place, marker, want, careful, log):
     return missing
 
 
+def make_writable(folder, log):
+    """Files and folders somebody marked read-only: Windows replaces no such file,
+    and the game stops when it cannot write there."""
+    changed = 0
+    for path in [folder, *folder.rglob('*')] if folder.is_dir() else []:
+        try:
+            if not path.is_symlink() and not path.stat().st_mode & 0o200:
+                held_files.patient(path.chmod, path.stat().st_mode | 0o200)
+                changed += 1
+        except OSError as e:
+            log(f'setup: {path.name} stays read-only: {e.strerror}')
+    if changed:
+        log(f'setup: {changed} files were read-only')
+
+
 def remember_disc(place, path):
     write_json(place.disc_file, {'path': str(path), 'stamp': file_stamp(path)})
 
@@ -1028,8 +1043,14 @@ def prepare(setup, again, careful, only):
     careful |= switch_over(place, log)
     marker = read_json(place.marker)
     missing = dict(want) if again else verify(place, marker, want, careful, log)
-    if 'game' in missing and 'code' not in missing:     # it goes into the new one: all of it has to be right
-        missing.update(verify(place, marker, {'code': want['code']}, True, log))
+    if missing:     # what an update keeps goes into the new game: all of it has to be right (D24AA)
+        missing.update(verify(place, marker, {k: v for k, v in want.items() if k not in missing}, True, log))
+    if missing or careful or marker.get('program') != place.build:
+        make_writable(place.home, log)
+    version = getattr(place, 'version', None)
+    if missing or marker.get('version') != version:
+        log(f"setup: {marker.get('version') or 'no or an older version'} -> {version}: kept {', '.join(sorted(set(want) - set(missing))) or 'nothing'}; "
+            f"to make {', '.join(sorted(missing)) or 'nothing'}")
     if missing:
         lost = setup.incomplete()       # said now, not by a compiler that cannot start
         if lost:
@@ -1037,6 +1058,8 @@ def prepare(setup, again, careful, only):
         path = setup.everything(key, missing, only)
         marker = read_json(place.marker)
         left = verify(place, marker, want, True, log)
+        if left:        # the next start must not take them for good
+            write_json(place.marker, {**marker, 'parts': {k: v for k, v in marker.get('parts', {}).items() if k not in left}})
         if left and os.name == 'nt' and {'game', 'shards'} & set(left):
             raise blocked('virus', place)       # there a moment ago: taken away
         if left:
@@ -1050,9 +1073,9 @@ def prepare(setup, again, careful, only):
     if setup.work.is_dir():    # what a finished or given up setup left
         held_files.remove_tree(setup.work, needed=False)
     # Our own files: new with another program, and whole after a bad end.
-    if marker.get('program') != place.build or (careful and not place.resources_intact()):
+    if marker.get('program') != place.build or marker.get('version') != version or (careful and not place.resources_intact()):
         place.refresh_resources()
-        write_json(place.marker, {**marker, 'program': place.build})
+        write_json(place.marker, {**marker, 'program': place.build, 'version': version})
     game = place.home / GAME
     if game.is_file() and not os.access(game, os.X_OK):    # copied from a drive that knows no such mark
         game.chmod(0o755)

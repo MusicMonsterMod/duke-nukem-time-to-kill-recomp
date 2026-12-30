@@ -667,6 +667,8 @@ LOGO. Remaining: listening and watching on the real display and audio device
 (Needs playtest); a Modernized movie savestate is not loadable in Vanilla.
 ### D22 — Campaign fidelity and overlay coverage
 
+**Done (user-accepted 2026-12-30).** D22E-D22M and D22O are done; no known progression blocker remains.
+
 Maintain a level-by-level matrix for loading, progression items, enemies, weapons, bosses, saves, movies and end-game flow. Investigate missing native coverage according to observed correctness/performance needs. Treat extra game modes as explicit test scope, not implicitly supported features.
 
 **Acceptance:** the intended single-player campaign has recorded completion evidence and no known progression blocker; failures get reproduction steps and dedicated jobs. Record native/interpreted boundaries honestly. This long-running job must not prevent earlier prototypes.
@@ -1178,6 +1180,13 @@ there), and a Vanilla pickup (the console cannot spawn in Vanilla; the code is
 gated on Modernized).
 
 2026-12-23: user accepted.
+
+### D22H3C - The mission inventory stays shut for cheats
+
+**Status: Needs playtest (2026-12-30; v0.1.0-alpha.5). Dependencies: D22H3A.**
+
+`dnstuff` opened the mission inventory (D22H3A), as the items it hands out look newly found. The cheats that hand out keys (`dnstuff`, `dnkeys`, `dnitems`) now leave it shut.
+A real pickup opens it as before.
 
 ### D22H4 - PIG FACTORY ladder warps Duke to the top
 
@@ -1735,7 +1744,7 @@ play; no change needed.
 
 ### D22K1 - Loading a CHALLENGE STAGE 2 savestate after another level stops the game
 
-**Status: Needs playtest (merged 2026-12-28). Dependencies: D22K.** The release gate's soak test found it in the last commit (6555806), so it
+**Status: Done (user-accepted 2026-12-30). Dependencies: D22K.** The release gate's soak test found it in the last commit (6555806), so it
 is not caused by the release work: in Modernized, loading a CHALLENGE STAGE 2 savestate after playing another level
 ends with `DISPATCH FATAL: misaligned target 0x01316D97`, at every try. One Vanilla try loaded normally.
 
@@ -1756,7 +1765,7 @@ covers it; other savestate loads across levels are checked for the same cause.
 
 ### D22K2 - Flight zone lists are given back at restarts
 
-**Status: Needs playtest (merged 2026-12-28). Dependencies: D22K.**
+**Status: Done (user-accepted 2026-12-30). Dependencies: D22K.**
 
 The original's own flaw, which extended enemy reach meets at every restart. BLOOD BATHS lost 27 of 464 entries a restart. Fixed: 60 restarts at
   474 to 475 free, and old saves are repaired at the first restart or level change. Left: a save with almost nothing free can run out before that. Vanilla keeps the original's loss.
@@ -1891,7 +1900,9 @@ List the modes outside the single-player campaign (challenge stages 21-26, two-p
 
 ### D22O - Completion playthrough evidence and closeout
 
-**Status: Todo. Dependencies: D22F, D22H-D22M.** Build a short checklist of the levels, bosses and the ending that still lack completed-by-play evidence and present it to the user for playtesting, which can be done in level groups across several sessions. Record each completion with its date and executable, update the matrix, and close D22 when every campaign level has completion evidence and no known progression blocker remains.
+**Status: Done (user-accepted 2026-12-30). Dependencies: D22F, D22H-D22M.** The user has played every level and the whole campaign in order, several times, and confirmed it. The dates and builds of those runs were not recorded.
+
+The job as planned: build a short checklist of the levels, bosses and the ending that still lack completed-by-play evidence and present it to the user for playtesting, which can be done in level groups across several sessions. Record each completion with its date and executable, update the matrix, and close D22 when every campaign level has completion evidence and no known progression blocker remains.
 
 **Acceptance:** completed-by-play column filled for the whole campaign; D22 parent marked Done with the user's confirmation.
 
@@ -6764,7 +6775,7 @@ Work log, 2026-12-11 (note
 
 ### D23AW1 - Classic: pause page can break the drawing list and the menu font
 
-**Status: Needs playtest (merged 2026-12-28). Dependencies: D23AW.** Found in the D24M work on 2026-12-26; older than it, and present in the
+**Status: Done (user-accepted 2026-12-30). Dependencies: D23AW.** Found in the D24M work on 2026-12-26; older than it, and present in the
 last commit. Since D23AW the picture is composed with the emulated clock stopped, so the GPU's walk through the last
 drawing list stands still while new packets are written. In the Classic renderer two heavy pictures do not fit in the
 game's 139,744-byte packet ring, and the new one overwrites the list still being read. A stray word can then become an
@@ -6785,7 +6796,7 @@ slower walk; Vanilla unchanged; no measurable cost in Polymorph.
 
 ### D23AW2 - An interrupt while the emulated clock stands stops the game
 
-**Status: Needs playtest (merged 2026-12-28). Dependencies: D23AW.**
+**Status: Done (user-accepted 2026-12-30). Dependencies: D23AW.**
 
 The interrupted code waits for a timer that does not move. Shown on the last commit too. With the fix no freeze in 6,809 forced cases;
   without it 10 of 10 launches froze. How often it comes in ordinary play is not known.

@@ -268,7 +268,9 @@ JUMP_WEIGHTS = ('original', 'heavy', 'source')
 WALKS = ('brisk', 'source', 'original')
 # jump_look (D08AL): source shows the same jump with a jump pose in place of the leap.
 JUMP_LOOKS = ('original', 'source')
-MOTION_MODES = {'ground': GROUNDS, 'walk': WALKS, 'jump_look': JUMP_LOOKS, 'jump_weight': JUMP_WEIGHTS, 'jetpack_fall': JETPACK_FALLS, 'air_push': AIR_PUSHES, 'standing_jump': STANDING_JUMPS,
+# jump_momentum (D08AM): keep lets go of forward in a jump and steers with left and right alone.
+JUMP_MOMENTA = ('original', 'keep')
+MOTION_MODES = {'ground': GROUNDS, 'walk': WALKS, 'jump_look': JUMP_LOOKS, 'jump_weight': JUMP_WEIGHTS, 'jump_momentum': JUMP_MOMENTA, 'jetpack_fall': JETPACK_FALLS, 'air_push': AIR_PUSHES, 'standing_jump': STANDING_JUMPS,
                 'high_ledges': HIGH_LEDGES_MODES, 'grab': GRABS, 'grab_reach': GRAB_REACHES, 'mantle': MANTLES,
                 'shimmy': SHIMMIES}
 # D19Z14 (Modernized only, schema 94): PLAY STYLE. modern (default), source
@@ -278,16 +280,16 @@ MOTION_MODES = {'ground': GROUNDS, 'walk': WALKS, 'jump_look': JUMP_LOOKS, 'jump
 # classic, make its scheme 'modern' here and there.
 PLAY_STYLE_MODES = ('modern', 'source', 'classic', 'custom')
 PLAY_STYLES = {
-    'modern': {'scheme': 'modern', 'ground': 'original', 'walk': 'brisk', 'jump_look': 'original', 'jump': 'manual', 'standing_jump': 'original', 'jump_weight': 'original', 'air_push': 'strong',
+    'modern': {'scheme': 'modern', 'ground': 'original', 'walk': 'brisk', 'jump_look': 'original', 'jump': 'manual', 'standing_jump': 'original', 'jump_weight': 'original', 'jump_momentum': 'original', 'air_push': 'strong',
                'high_ledges': 'auto', 'jump_walls': 'slide', 'wall_backflip': 'modern', 'grab': 'hold',
                'grab_reach': 'long', 'mantle': 'calm', 'shimmy': 'fluid', 'ladder_climbing': 'modern', 'jetpack': 'eduke32',
                'jetpack_fall': 'steer', 'swimming': 'modern', 'breath_restore': 'instant', 'crouch': 'modern'},
-    'classic': {'scheme': 'legacy', 'ground': 'original', 'walk': 'original', 'jump_look': 'original', 'jump': 'assisted', 'standing_jump': 'original', 'jump_weight': 'original', 'air_push': 'original',
+    'classic': {'scheme': 'legacy', 'ground': 'original', 'walk': 'original', 'jump_look': 'original', 'jump': 'assisted', 'standing_jump': 'original', 'jump_weight': 'original', 'jump_momentum': 'original', 'air_push': 'original',
                 'high_ledges': 'original', 'jump_walls': 'original', 'wall_backflip': 'original', 'grab': 'hold',
                 'grab_reach': 'original', 'mantle': 'original', 'shimmy': 'original', 'ladder_climbing': 'classic', 'jetpack': 'classic',
                 'jetpack_fall': 'drop', 'swimming': 'original', 'breath_restore': 'classic', 'crouch': 'original'},
 }
-PLAY_STYLES['source'] = {**PLAY_STYLES['modern'], 'ground': 'source', 'walk': 'source', 'jump_look': 'source', 'jump_weight': 'source', 'grab': 'climb'}
+PLAY_STYLES['source'] = {**PLAY_STYLES['modern'], 'ground': 'source', 'walk': 'source', 'jump_look': 'source', 'jump_weight': 'source', 'jump_momentum': 'keep', 'grab': 'climb'}
 STYLE_KEYS = tuple(PLAY_STYLES['modern'])
 
 
@@ -821,8 +823,8 @@ def load(path):
                         c = profile['controls']
                         if c.get('play_style') == 'source' and c.get('jump_weight') == 'heavy' and 'walk' not in c:
                             profile = {**profile, 'controls': {**c, 'jump_weight': 'source'}}
-                    if version >= 94:   # D08AL: a named style brings its own walk and jump animation, a mix keeps the original's
-                        c = profile['controls']; mix = c.get('play_style_custom'); new = {'walk': 'original', 'jump_look': 'original'}
+                    if version >= 94:   # D08AL, D08AM: a named style brings its own walk, jump animation and momentum, a mix keeps the original's
+                        c = profile['controls']; mix = c.get('play_style_custom'); new = {'walk': 'original', 'jump_look': 'original', 'jump_momentum': 'original'}
                         own = PLAY_STYLES.get(c.get('play_style')) if isinstance(c.get('play_style'), str) else None
                         profile = {**profile, 'controls': {**{key: (own or new)[key] for key in new}, **c,
                                    **({'play_style_custom': {**new, **mix}} if isinstance(mix, dict) and mix else {})}}

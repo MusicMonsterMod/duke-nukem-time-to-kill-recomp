@@ -6660,3 +6660,13 @@ src/ttk/modern_controls.cpp	ttk::EmittersFixturesOnly::start()::v
 src/ttk/modern_controls.cpp	ttk::auto_climb_debug_json()::buffer
 src/ttk/modern_controls.cpp	ttk::auto_climb_trace()::on
 src/ttk/near_clip.cpp	ttk::EmittersFixturesOnly::start()::v
+src/ttk/screen_flash.cpp	ttk::dim_at
+src/ttk/screen_flash.cpp	ttk::dim_from
+src/ttk/screen_flash.cpp	ttk::dim_mutex
+src/ttk/screen_flash.cpp	ttk::dim_on
+psxrecomp/runtime/src/cdrom.c	told
+psxrecomp/runtime/src/main.cpp	savestate_menu_allowed()::on
+psxrecomp/runtime/src/memcard.c	told
+psxrecomp/runtime/src/overlay_loader.c	told
+src/ttk/game_menu.cpp	ttk::title_command(ttk::Cmd, unsigned int, int)::told
+src/ttk/pc_input.cpp	ttk::input_frame()::host_last

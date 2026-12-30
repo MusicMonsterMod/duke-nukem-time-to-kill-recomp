@@ -108,6 +108,7 @@ EXCLAMATION = {'big': (2, 3), 'medium': (1, 2)}  # D24C: period rows trimmed, st
 QUOTE_STEP = {'big': 6, 'medium': 5}  # D19T: px between the two apostrophes (as the menu font's)
 MICROFONT = ROOT / 'assets/ui/fonts/microfont/3x5-Microfont_1D.png'  # CC0, tracked
 GLYPHS = 96  # D26L: ASCII 32..126, then 127 for the opening double quote
+APOSTROPHE_RAISE = {'big': 0, 'medium': 2}  # D19AP: px; the disc's glyph table reads it from row 98, not 96
 OPEN_QUOTE = 'open"'  # D19T's opening quote (glyph 127; '`' was its slot before D26L)
 
 
@@ -255,6 +256,14 @@ def percent(glyphs, trim):
                 if v:
                     out[oy + i][ox + x] = v
     return crop(out)
+
+
+def raised(glyph, up):
+    """D19AP: a glyph moved `up` rows higher in its cell. The disc keeps the small font's apostrophe two rows down in
+    its strip and its own text call reads it from there, so it stands level with the capitals' tops."""
+    w, h, texels = glyph
+    assert not any(texels[:up * w]), 'ink in the rows a raised glyph gives up'
+    return w, h, texels[up * w:] + [0] * (up * w)
 
 
 def quotes(glyphs, step):
@@ -910,6 +919,7 @@ def build(raw, exe):
     sheet = Sheet(raw)
     fonts = {name: sheet.font(rows, height) for name, (rows, height, _) in FONT_INFO.items() if rows}
     for name, (trim, taper) in EXCLAMATION.items():
+        fonts[name]["'"] = raised(fonts[name]["'"], APOSTROPHE_RAISE[name])  # D19AP, before the quotes made from it
         fonts[name]['!'] = exclamation(fonts[name], trim, taper)
         fonts[name]['('] = parenthesis(fonts[name], False)
         fonts[name][')'] = parenthesis(fonts[name], True)

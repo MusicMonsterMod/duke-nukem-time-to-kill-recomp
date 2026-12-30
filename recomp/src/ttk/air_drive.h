@@ -1,5 +1,6 @@
 #pragma once
 #include "control_math.h"
+#include "jump_momentum.h"   // D08AM
 #include <cmath>
 namespace ttk {
 // D08AH: horizontal air control shared by the jetpack's fall (D08AH2) and the

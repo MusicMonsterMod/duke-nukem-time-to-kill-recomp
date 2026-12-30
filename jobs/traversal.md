@@ -5355,7 +5355,7 @@ Closed out 2026-12-25. User accepted.
 
 ### D08AK - SOURCE play style (parent)
 
-**Status: Needs playtest (2026-12-28). Dependencies: D19Z14, D08AH, D24W5.** Parent of D08AK1-D08AK3.
+**Status: Done (user-accepted 2026-12-30). Dependencies: D19Z14, D08AH, D24W5.** Parent of D08AK1-D08AK3.
 
 A tester finds Duke's motion floaty. DUKE 3D's motion was studied and dropped because its run is over twice as fast as the levels were built for
 ([note 691](../documentation/691-d08ai-duke3d-style-scope.md)). User decision, 2026-12-28: a separate PLAY STYLE named SOURCE, after the way Half-Life 2 and CS:GO
@@ -5385,7 +5385,7 @@ Work log 2026-12-28: the page exists and was sent out for a try; the user chose 
 
 ### D08AK3 - SOURCE style in the game
 
-**Status: Needs playtest (2026-12-28). Dependencies: D08AK1, D24W5.** Ground speed driven by friction and acceleration through the game's own collision, crisp
+**Status: Done (user-accepted 2026-12-30). Dependencies: D08AK1, D24W5.** Ground speed driven by friction and acceleration through the game's own collision, crisp
 counter-strafes, tighter air control, a heavier jump that still reaches all that the campaign needs, and the PLAY STYLE entry with its rows.
 
 Acceptance: measured stop, start and counter-strafe times meet the numbers; walls, steps, lifts, doors, saves, both views, keys and stick work; required jumps still
@@ -5395,7 +5395,7 @@ Work log 2026-12-28 ([note 710](../documentation/710-d08ak-source-style-build.md
 
 ### D08AK4 - Arms stay stretched out while hopping
 
-**Status: Needs playtest (2026-12-29). Dependencies: D08AK3.** Related: D08AH5, D08AH10, D36H5. Note: [715](../documentation/715-weapon-back-in-the-air.md).
+**Status: Done (user-accepted 2026-12-30). Dependencies: D08AK3.** Related: D08AH5, D08AH10, D36H5. Note: [715](../documentation/715-weapon-back-in-the-air.md).
 
 Found in play with SOURCE, in first person: when the player keeps jumping, Duke sometimes stretches out his arms as if for a ledge, and they stay up. The gun cannot be used until he stops
 dead. Seen at level 0 room 82 (`NAME 0 11918 -6016 40103 202`) by jumping onto a ledge, brushing it and hopping on. It was also seen with grabbing by key. Whether MODERN has it is open.
@@ -5408,7 +5408,7 @@ now 32 to 39, and with fire pressed 2 of 53 instead of 53. No catch lost in 120 
 
 ### D08AK5 - Catch chains and poles in the air by direction alone
 
-**Status: Needs playtest (2026-12-29). Dependencies: D08AH10.** Related: D35I3, D24W5. Note: [716](../documentation/716-d08ah10-chains-and-poles.md).
+**Status: Done (user-accepted 2026-12-30). Dependencies: D08AH10.** Related: D35I3, D24W5. Note: [716](../documentation/716-d08ah10-chains-and-poles.md).
 
 GRAB: AUTO and AUTO CLIMB catch ladders and ledges in the air when the player steers toward them, but not chains and poles. User decision, 2026-12-28: the same rule for all of them. In the air the
 direction is enough; from the ground a chain, pole or ladder still needs E.
@@ -5420,7 +5420,7 @@ or holds another. Also fixed: with jump still held from the catching jump he let
 
 ### D08AK6 - Held jumps in SOURCE go too high
 
-**Status: Needs playtest (2026-12-29). Dependencies: D08AK3.**
+**Status: Done (user-accepted 2026-12-30). Dependencies: D08AK3.**
 
 Found by a scripted search after the first play test. With jump held, the next jump leaves before Duke has settled on the floor, from up to 146 units over it, and still got its full launch speed:
 1154 to 1292 units instead of 1076, running jumps up to 844.
@@ -5432,14 +5432,14 @@ height. The time between jumps, the speed along the ground and single jumps are 
 
 ### D08AK7 - Small gun faults at landings and crates
 
-**Status: Todo (added 2026-12-29). Dependencies: D08AK3.**
+**Status: Todo (next; for v0.1.0-alpha.5; added 2026-12-29). Dependencies: D08AK3.** The user met the second in play, not the first.
 
 Two finds of the same search, causes not known:
 
 - The Gatling can pause for 15 updates at a landing with fire held: at 7 of 16 press times in SOURCE, 4 of 16 in MODERN.
 - MODERN: no shot after walking into a pushable crate (level index 1, `31229 0 -3700`) until a step back.
 
-Acceptance: both causes measured, and fixed where they are ours.
+Acceptance: both causes measured and both fixed in Modernized: the Gatling fires through a landing with fire held at every press time, and Duke can shoot while he stands against a pushable crate. Vanilla unchanged.
 
 ### D08AK8 - Arms reach out at curbs and street lamps
 
@@ -6423,3 +6423,24 @@ with HEAVY; height within 3 units and distance within one update's step of
 HEAVY; ledges 33 of 42 (HEAVY 31); held jumps never higher than the first. A jump
 out of the faster walk keeps the height it had (977). HEAVY and ORIGINAL: no difference.
 
+### D08AM - JUMP MOMENTUM
+
+**Status: Done (user-accepted 2026-12-30). Dependencies: D08AK3, D08AL3.** [Note 728](../documentation/728-d08am-jump-momentum.md).
+
+Before (code): in a flight `air_steer` pulls the velocity toward the keys' direction at the flight's full speed. A or D without W asks for no forward speed, so the forward speed is gone in about 0.2 s. No key at all keeps the speed.
+
+Rule: with A or D and neither W nor S, the push acts only to the side, up to a lean of 45 degrees (what W and A together give), and turns the speed he has instead of spending it. So letting go of W changes nothing. W, S and no key stay as they are. The speed never passes the takeoff's; the forward part comes back when he swaps sides, up to the takeoff's speed and only when he was going mostly forward, so a jump to the side still brakes with the other key.
+
+Parts:
+
+- `control_math.h`: the rule beside `air_steer`, with native tests.
+- `manual_air_steer` (running and walking jumps, falls) and `stand_jump_push` / `air_drive` (standing jump 97) use it.
+- `source_jump`: a held jump with A or D alone. The keys' direction is under half the run's speed along his motion, so it takes the standing jump 97 today and AIR PUSH spends the forward speed. It has to go on along the motion.
+- A stick from a little behind straight sideways up to the diagonal counts as A or D.
+- Setting `jump_momentum` (`original`, `keep`), `DNTTK_JUMP_MOMENTUM`, `--jump-momentum`, a row under JUMP WEIGHT; needs JUMP MANUAL. SOURCE `keep`; MODERN and CLASSIC `original`; a CUSTOM mix keeps `original`.
+
+Acceptance: a jump with W let go lands within one update's step of the same jump with W held; no gain of speed in chained hops with A and D; standing, side and braked jumps, MODERN, CLASSIC and Vanilla unchanged update by update; the same ledges and gaps; keys and stick, first and third person; the user accepts the feel.
+
+Work log 2026-12-30: in the page's model (300 steps a second, SOURCE's measured numbers) a running jump with W let go after 0.1 s and A held lands 804 units ahead with today's rule and 2552 with the new one, against 2536 with W and A held. Four hops on A and D alone: 804 and 10161. The most speed is 3670 with both.
+
+Work log 2026-12-30, built: the user chose the proposed lean (71 percent) and turning (100 percent). New: `jump_momentum.h` (the rule), `jump_momentum.inc` (its state), the row, `--jump-momentum`, the style tables and the profile step (SOURCE profiles get KEEP, a CUSTOM mix keeps ORIGINAL). Two things the game needed beyond the page's model: the flight remembers its way forward when a wall takes the speed, or Duke slides off along a ledge he would catch with W held; and a stick between sideways and diagonal never carries less far than either. Measured in the game: W let go 2467 ahead against 2452 with W held and 547 before; chained hops on A and D 9038 against 8628 with W held on the same obstructed path, top speed the same; the same 8 of 14 ledges caught with W let go as with W held. Standing, side, braked, backward and no-key jumps land where they did. With the row on ORIGINAL, MODERN and CLASSIC every compared update matches the build before. Keys, stick, third and first person, and the row changed during play. Remaining: the user's play test of the feel.

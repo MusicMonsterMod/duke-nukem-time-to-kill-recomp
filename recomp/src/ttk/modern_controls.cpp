@@ -2297,7 +2297,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
                     }
                     vertical_steer=true;vertical_epoch=f.epoch;
                     vertical_cap=std::max(std::hypot((double)(int32_t)psx_mod_read_word(player+0x1f4),
-                                                     (double)(int32_t)psx_mod_read_word(player+0x1fc)),air_cap_floor);
+                                                     (double)(int32_t)psx_mod_read_word(player+0x1fc)),air_cap_floor);momentum_begin(flight_velocity());
                 }
             } else if(vertical_steer && vertical_epoch==f.epoch && manual_jump() && !stand_push_owned() && !f.held[original_aim]) {
                 manual_air_steer(f,vertical_cap);

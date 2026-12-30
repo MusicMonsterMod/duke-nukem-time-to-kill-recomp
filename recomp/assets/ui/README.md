@@ -10,7 +10,7 @@ Interface art made for this project, plus openly licensed third-party art in
 
 ## Original art
 
-Interface art by **MusicMonsterMod**, made for this project. None of it is taken or derived from Duke
+Interface art by **Music Monster**, made for this project. None of it is taken or derived from Duke
 Nukem 3D or from the Time to Kill disc, so it is tracked here and distributed
 with the repository under its license (see `LICENSE`).
 

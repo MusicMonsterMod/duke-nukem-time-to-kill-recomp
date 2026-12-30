@@ -2095,6 +2095,18 @@ void input_frame() {
                         if(std::sscanf(last,"%d,%d",&type,&amount)==2 && type>0) screen_flash_test_hurt(type,amount);
                     }
                 }
+                // D19AR: hostkey=N, once per change: a real key event of that scancode, for the window's own keys.
+                else if(!std::strncmp(word,"hostkey=",8)) {
+                    static int host_last=0;const int code=std::atoi(word+8);
+#if defined(PSX_SDL3)
+                    if(code>0 && code!=host_last && window) {
+                        SDL_Event e{};e.type=SDL_KEYDOWN;e.key.windowID=SDL_GetWindowID(window);
+                        e.key.scancode=(SDL_Scancode)code;e.key.key=SDL_GetKeyFromScancode((SDL_Scancode)code,SDL_KMOD_NONE,false);
+                        SDL_PushEvent(&e);
+                    }
+#endif
+                    host_last=code;
+                }
                 // D20: quick=save|load|savemenu|loadmenu, once per change (F6 / F9 / F2 / F3).
                 else if(!std::strncmp(word,"quick=",6)) {
                     quick_seen=true;

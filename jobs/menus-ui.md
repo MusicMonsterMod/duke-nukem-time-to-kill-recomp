@@ -458,7 +458,7 @@ the real display.
 
 ### D19F3 - Real Xbox pad beta test
 
-**Todo (backlog; opened 2026-12-01, not now).** The D19F1 Xbox prompt set
+**Done 2026-12-30: testers have played with many kinds of gamepad. Opened 2026-12-01.** The D19F1 Xbox prompt set
 (A, B, X, Y and the D-pad, AUTOMATIC switching) was tested only with an
 emulated Xbox 360 pad (`recomp/tools/local/virtual_pad.py`); there is no Xbox
 controller on the project's machines. Before release, have it checked on a
@@ -5394,7 +5394,7 @@ run; the user's check.
 
 ### D19AO - Left stick too sensitive in the menus
 
-**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D19B, D09D.**
+**Status: Done (user-accepted 2026-12-30). Dependencies: D19B, D09D.**
 
 A tester with an Xbox 360 controller on Windows found the menus very sensitive to the left stick: it changed many options, and only the d-pad was usable. In the game the stick was fine.
 
@@ -5414,6 +5414,52 @@ Work log 2026-12-30: one direction at a time, pressed at half a push and release
 opens is ignored until it is let go. A stick resting at 15 percent made 26 unwanted steps and makes none; settings changed by accident went from 6.5 to 0 a run. The d-pad answers as fast as before. The setup window
 takes the stick too. Known cost: a very quick 40 ms push answers about 13 ms later, because the stick has to travel further. One title flick in six gave two steps in one run and was right 20 times
 out of 20 on a repeat. [Note 722](../documentation/722-d19ao-menu-stick.md). Open: a hand on a real pad.
+
+### D19AP - Apostrophe too low in the small letters
+
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24A, D19T.**
+
+The user saw the apostrophe sitting low, near a comma's place, in the small lettering, and asked for it to be raised everywhere.
+
+Cause: the disc keeps the small font's apostrophe two rows down in its strip, and its glyph table reads it from there (row 98, the capitals beside it from 96), so the game's own text call draws it level with
+the capitals. `build_ttk_fonts.py` cut the whole strip at row 96 and kept the gap. The large font was right in both.
+
+- `raised()` moves the Medium Italic apostrophe up two rows before the double quotes and the backquote are made from it, so they rise too.
+- Old and new pack compared: only the apostrophe, both double quotes and the backquote differ, and only in the Medium Italic sets (console, savestate slot titles, LEVEL STATS, list headings).
+- `test_ttk_fonts`: the marks start at the capitals' top in every italic set.
+- The disc's text calls and the game's memory are untouched.
+
+### D19AQ - Credits page
+
+**Status: Done (user-accepted 2026-12-30). Dependencies: D19J, D19AM, D19AP.**
+
+The design was worked out on a mock-up and chosen by the user. Modernized only; Vanilla gets no new menu line.
+
+- CREDITS is a new line in the title menu, between OPTIONS and QUIT GAME. It opens full pages turned with left and right, as in Duke Nukem 3D; Esc goes back.
+- Six pages: this version, the 1998 team at n-Space (two), GT Interactive (two) and LICENSES. The mock-up had three, with a sample of the 1998 names; the film has about 70. The film itself is not played from here: it is the game's ending (user decision, 2026-12-30).
+- The first page's title is DUKE NUKEM: TIME TO KILL in red with RECOMPILED in gold under it. The maker is credited as Music Monster.
+- One layout for every screen shape: it fits 4:3, as the other menus do, and a wide screen shows more of the view at the sides.
+- Background: the title's own live view (D19AM) goes on. The menu keeps its full brightness; the view darkens to 40 percent in about 0.4 s as the page opens and brightens again on the way back.
+- One of our own pages in `game_menu.cpp`. The names come from one list, so the game, the README and the downloads' credits cannot differ.
+
+2026-12-30, built:
+
+- `credits_text.h` is the one list of names; `credits_page.inc` draws the pages as host text in the 4:3 menu area (`overlay_average.inc` keeps the small letters even at 4/3 width). `test_credits_page.py` fails when README.md, the source of the downloads' CREDITS.txt, lacks a name of the first page, or a column is too long.
+- The darkening is `screen_dim` in `screen_flash.cpp`: black at 0.6 over the picture and under the menu layer, joined to the title's own fades.
+- A first build could play the credits film from the 1998 pages; that was removed with all its code.
+- The 1998 names were read from the film's own frames, decoded from the disc. The film's long thank-yous are only in the film.
+- The comma sits on the line in the small letters, as the disc has it; not changed.
+
+Checked in the running game: 16:9 and 4:3, keyboard, mouse and a virtual Xbox pad; all six pages and the turn past both ends; the darkening both ways. Vanilla starts a game. 642 Python tests pass (two after their version and reviewed-list entries were updated); the native programs pass except `ttk-scene-test`, whose crash dump is no longer kept.
+
+Before release: each tester agrees to be named and to the spelling. Their names are now in `credits_text.h` and README.md.
+
+### D19AR - F7 does nothing in play
+
+**Status: Done (user-accepted 2026-12-30). Dependencies: D24B.**
+
+The savestate slot browser on F7 was a quick way to the saves during development. Players have SAVE GAME, LOAD GAME, F6 and F9, on the same 12 slots.
+F7 and a controller button set for it now do nothing, in Modernized and Vanilla. `run.py --state-menu` brings the browser back for one launch.
 
 ### D29 - Progression items and objectives legibility (research and design first)
 

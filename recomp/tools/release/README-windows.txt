@@ -72,6 +72,11 @@ saves go with that folder.
 
 IF SOMETHING GOES WRONG
 
+If the game stays black, stops or runs far too slowly after an update, set it
+up again: press Windows+R, choose duke-ttk with Browse, add a space and
+--setup-again at the end, and press Enter. Saves are kept; settings go back to
+the defaults.
+
 The folder %LOCALAPPDATA%\duke-ttk-recomp\logs says what happened. Send it with
 your report, and the name of the window you saw.
 

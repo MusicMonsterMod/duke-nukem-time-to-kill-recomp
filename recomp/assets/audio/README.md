@@ -89,7 +89,7 @@ has the bells' behavior.
 ### Grabbag notices
 
 The piano performance (and any later cue built on the theme) interpolates
-"Grabbag" by Lee Jackson, played by MusicMonsterMod; no MIDI or recording of
+"Grabbag" by Lee Jackson, played by Music Monster; no MIDI or recording of
 the theme was used. This is a free, non-commercial fan work. The composer's
 requested notices:
 
@@ -103,9 +103,9 @@ requested notices:
 > license.
 
 
-Piano performance and supplied recording: **MusicMonsterMod**. The short
+Piano performance and supplied recording: **Music Monster**. The short
 performance interpolates "Grabbag" by **Lee Jackson**; this credit identifies
-MusicMonsterMod as the performer, not the composer of the underlying theme. The current source
+Music Monster as the performer, not the composer of the underlying theme. The current source
 (D38A) is the audio track of the user's MIDI-keyboard re-recording
 `research/music/pianobag-final.mp4`, replacing the D38 `pianobag.wav` take.
 

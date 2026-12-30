@@ -4,7 +4,7 @@
 # builds and runs (tests/native/CMakeLists.txt).
 # Needs TTK_SOURCE_ROOT (the recomp directory), PSXRECOMP_ROOT and
 # TTK_PORTABLE_TEST_EXCLUDE (EXCLUDE_FROM_ALL or empty).
-set(TTK_PORTABLE_TESTS ttk-flash-test ttk-automap-test ttk-console-syntax-test ttk-xa-test ttk-media-test ttk-unlock-test ttk-prop-box-test ttk-slot-picture-test ttk-rumble-test ttk-stick-test ttk-menu-stick-test ttk-power-saver-test ttk-switch-back-test)
+set(TTK_PORTABLE_TESTS ttk-flash-test ttk-automap-test ttk-console-syntax-test ttk-xa-test ttk-media-test ttk-unlock-test ttk-prop-box-test ttk-slot-picture-test ttk-rumble-test ttk-stick-test ttk-menu-stick-test ttk-power-saver-test ttk-switch-back-test ttk-memcard-test)
 
 # Screen flash rules (D23F).
 add_executable(ttk-flash-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/screen_flash_native.cpp)
@@ -22,6 +22,10 @@ target_compile_features(ttk-rumble-test PRIVATE cxx_std_17)
 add_executable(ttk-power-saver-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/power_saver_native.cpp)
 target_include_directories(ttk-power-saver-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk ${PSXRECOMP_ROOT}/runtime/include)
 target_compile_features(ttk-power-saver-test PRIVATE cxx_std_17)
+
+# D24AA: a memory card that is there is never replaced by a blank one.
+add_executable(ttk-memcard-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/card_guard_native.c ${PSXRECOMP_ROOT}/runtime/src/memcard.c)
+target_include_directories(ttk-memcard-test PRIVATE ${PSXRECOMP_ROOT}/runtime/include)
 
 # D24W4: the window goes away and comes back.
 add_executable(ttk-switch-back-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/switch_back_native.cpp)

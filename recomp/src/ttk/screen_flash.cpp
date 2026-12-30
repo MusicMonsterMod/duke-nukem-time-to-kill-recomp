@@ -386,9 +386,9 @@ int sf_under_bits(int slot,float rgbw[4]) {
     return bits;
 }
 }
-int screen_fade_under(int slot,float rgbw[4]) {
+int sf_dim(int bits,float rgbw[4]);int screen_fade_under(int slot,float rgbw[4]) {   // sf_dim: D19AQ, at the end
     sf_showing=false;
-    if(!sf_on()) return 0;
+    if(!sf_on()) return sf_dim(0,rgbw);
     int bits=sf_under_bits(slot,rgbw);
     // D19AM: a title load's blank flip shows the picture kept before it.
     // So does a present with the game's display off (slot -3) during one.
@@ -397,7 +397,7 @@ int screen_fade_under(int slot,float rgbw[4]) {
     if((sf_title_hold.load(std::memory_order_relaxed) || blank) && sf_title_under()) {bits=(bits&~1)|2;++sf_title_held_presents;}
     if(bits&1) sf_kept_loading=loading_logo_shows(slot);
     sf_showing=(bits&2)!=0;
-    return bits;
+    return sf_dim(bits,rgbw);
 }
 bool screen_fade_showing_kept(bool& kept_loading) {kept_loading=sf_kept_loading;return sf_showing;}
 void screen_fade_title_hold(bool on,bool loading) {
@@ -524,4 +524,30 @@ bool flash_console_command(const char* line,void (*say)(const char*),bool& close
     close=true;
     return true;
 }
+// D19AQ: the title's view darkened under its credits page: black at 0.6 over
+// the picture (the menu, its title and the names stay), 0.4 s in and out on the
+// host clock, turned back from wherever it is. It joins the title's own fades.
+namespace {
+constexpr double dim_ms=400,dim_black=0.6;
+std::mutex dim_mutex;bool dim_on=false;double dim_from=0,dim_at=0;
+double dim_level(double t) {
+    const double k=std::clamp((t-dim_at)/dim_ms,0.0,1.0);
+    return dim_on ? std::min(1.0,dim_from+k) : std::max(0.0,dim_from-k);
 }
+}
+void screen_dim(bool on) {
+    std::lock_guard<std::mutex> lock(dim_mutex);
+    if(on==dim_on) return;
+    const double t=now_ms();
+    dim_from=dim_level(t);dim_at=t;dim_on=on;
+}
+double screen_dim_level() {std::lock_guard<std::mutex> lock(dim_mutex);return dim_level(now_ms());}
+int sf_dim(int bits,float rgbw[4]) {
+    const double d=screen_dim_level();
+    if(d<=0 || !input_modernized() || !sf_title_under()) return bits;
+    const double w=bits&4 ? rgbw[3] : 0;
+    rgbw[0]=rgbw[1]=rgbw[2]=0;rgbw[3]=(float)(1-(1-w)*(1-dim_black*d*d*(3-2*d)));
+    return bits|4;
+}
+}
+

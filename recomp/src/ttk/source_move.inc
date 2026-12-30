@@ -197,8 +197,13 @@ static bool source_jump(CPUState* cpu,const InputFrame& f) {
     Vec2 dir=movement(view_yaw(),f.move_x,f.move_y);
     const double push=std::hypot(dir.x,dir.z);
     const Vec2 v=source.landed?source_landing():source.live?source.v:Vec2{0,0};
-    const double run=source_run_speed*source_rate();
-    source.share=source_jump_share(std::hypot(v.x,v.z));source.drift_from=v;
+    const double run=source_run_speed*source_rate(),pace=std::hypot(v.x,v.z);
+    // D08AM: with a side alone a hop goes on the way he moves; the flight does the steering.
+    if(momentum_steers(f) && pace>0.5*run) {
+        const MomentumAxes m=momentum_axes(v,view_yaw(),f.move_x);
+        if(m.a>=0 || momentum_turns(m))dir={v.x/pace*push,v.z/pace*push};
+    }
+    source.share=source_jump_share(pace);source.drift_from=v;
     unsigned next=97;
     bool steered=false;                                 // the original's directional takeoff
     if(push>0) {
@@ -376,7 +381,7 @@ static void source_air_time(CPUState* cpu,uint32_t ra) {
             const double k=1/source_fall_tempo(source.share);
             for(uint32_t at:{0x1f4u,0x1fcu})psx_mod_write_word(player+at,(uint32_t)(int32_t)std::lround((int32_t)psx_mod_read_word(player+at)*k));
             if(stand.active) {stand.vx*=k;stand.vz*=k;}
-            air_cap*=k;
+            air_cap*=k;air_carry*=k;air_way={air_way.x*k,air_way.z*k};
         }
         const double heavy=source_tempo*source_rate()*(source.falling?source_fall_tempo(source.share):1);
         const bool full=source_weight_full();

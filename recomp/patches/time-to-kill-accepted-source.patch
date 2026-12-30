@@ -939,6 +939,19 @@ index 775634b03..098bb997e 100644
  
  /* Called at real IRQ exception entry. Function-scope comparisons skip segments
   * that delivered an interrupt, keeping codegen/tooling checks separate from
+diff --git a/runtime/include/memcard.h b/runtime/include/memcard.h
+index 1275ebcf8..470a09a54 100644
+--- a/runtime/include/memcard.h
++++ b/runtime/include/memcard.h
+@@ -57,6 +57,8 @@ void memcard_flush_all(void);
+ 
+ /* Check if card is present */
+ int memcard_is_present(int card);
++/* Time to Kill D24AA: the slot's file is there but could not be read; it is left alone. */
++int memcard_unreadable(int card);
+ 
+ /* Debug accessors: file path used for slot, magic at offset 0..1, total bytes loaded.
+  * Returns 0 on success, -1 if slot index is out of range. */
 diff --git a/runtime/include/mod_memory.h b/runtime/include/mod_memory.h
 index 7406c39a6..51f2c8564 100644
 --- a/runtime/include/mod_memory.h
@@ -3714,7 +3727,7 @@ index be11b852e..04c36786b 100644
  static CardReadSummary s_ring[CARD_READ_SUMMARY_CAP];
  static uint32_t        s_count = 0;
 diff --git a/runtime/src/cdrom.c b/runtime/src/cdrom.c
-index dd5c231df..3fe55cee6 100644
+index dd5c231df..d2fe3630d 100644
 --- a/runtime/src/cdrom.c
 +++ b/runtime/src/cdrom.c
 @@ -10,6 +10,7 @@
@@ -3822,7 +3835,17 @@ index dd5c231df..3fe55cee6 100644
      spu_cd_audio_push(pcm_44100, out_frames);
      trace_cdrom('A', 0,
                  ((uint32_t)file << 24) | ((uint32_t)channel << 16) |
-@@ -2386,6 +2437,15 @@ static void exec_command(uint8_t cmd) {
+@@ -1427,6 +1478,9 @@ static int read_sector_at(int min, int sec, int sect) {
+             memcpy(user_data, raw_data + RAW_USER_DATA_OFFSET, SECTOR_SIZE);
+         } else if (!iso_read_sector(iso_handle, lba, user_data, SECTOR_SIZE)) {
+             memset(user_data, 0, sizeof(user_data));
++            /* Time to Kill D24AA: the game waits for data that never comes. */
++            static int told;
++            if (told < 4) { told++; fprintf(stderr, "psxrecomp: the disc image could not be read at sector %d\n", lba); }
+         }
+         if (subq_replacements_active) update_last_valid_subq((uint32_t)lba);
+     } else {
+@@ -2386,6 +2440,15 @@ static void exec_command(uint8_t cmd) {
              set_irq(CDIRQ_ERROR);
              break;
          }
@@ -3838,7 +3861,7 @@ index dd5c231df..3fe55cee6 100644
          xa_reset_decode();
          spu_cd_audio_reset();
          stop_cdda_playback();
-@@ -2393,7 +2453,7 @@ static void exec_command(uint8_t cmd) {
+@@ -2393,7 +2456,7 @@ static void exec_command(uint8_t cmd) {
          response_push(stat_reg);
          set_irq(CDIRQ_ACK);
          {
@@ -3847,7 +3870,7 @@ index dd5c231df..3fe55cee6 100644
              pending_arm(cmd, lat, 1); /* 0x15/0x16 — completed in process_pending */
              s_cd_probe_seek_count++;
              s_cd_probe_seek_cycles += (uint64_t)lat;
-@@ -3491,3 +3551,8 @@ void debug_force_cd_reinsert(void) {
+@@ -3491,3 +3554,8 @@ void debug_force_cd_reinsert(void) {
      trace_cdrom('O', 0, (uint32_t)CDROM_LID_CLOSE_DELAY_CYCLES,
                  (uint32_t)(CDROM_LID_CLOSE_DELAY_CYCLES >> 32));
  }
@@ -7815,7 +7838,7 @@ index aaf69df70..3851b80c5 100644
 +#undef X
 +}
 diff --git a/runtime/src/gpu_gl_renderer.c b/runtime/src/gpu_gl_renderer.c
-index d0ccc3d5e..21c96c985 100644
+index d0ccc3d5e..a8d96bd13 100644
 --- a/runtime/src/gpu_gl_renderer.c
 +++ b/runtime/src/gpu_gl_renderer.c
 @@ -1,3 +1,9 @@
@@ -12669,14 +12692,18 @@ index d0ccc3d5e..21c96c985 100644
      if (SDL_GL_MakeCurrent(win, s_ctx) != 0) { fprintf(stdout, "psxrecomp: MakeCurrent failed (%s)\n", SDL_GetError()); SDL_GL_DeleteContext(s_ctx); s_ctx=NULL; return 0; }
      /* Swap interval: 1=vsync (tear-free, default), 0=immediate (lowest display
       * latency, may tear; our wall-clock pacer still holds 59.94Hz), -1=adaptive.
-@@ -2841,9 +6177,20 @@ int gl_renderer_init_context(SDL_Window *win) {
+@@ -2841,9 +6177,23 @@ int gl_renderer_init_context(SDL_Window *win) {
          SDL_GL_SetSwapInterval(1);
          s_swap_interval = 1;
      }
 -    glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE);
 +    gs_disable(GL_DEPTH_TEST); gs_disable(GL_CULL_FACE);
      const char *ver = (const char *)glGetString(GL_VERSION);
-     fprintf(stdout, "psxrecomp: OpenGL context created (%s)\n", ver ? ver : "?");
+-    fprintf(stdout, "psxrecomp: OpenGL context created (%s)\n", ver ? ver : "?");
++    {
++        const char *card = (const char *)glGetString(GL_RENDERER);   /* D24AA: in the session log */
++        fprintf(stderr, "psxrecomp: OpenGL %s on %s\n", ver ? ver : "?", card ? card : "?");
++    }
 +    /* Time to Kill D17BG: a software OpenGL (no GPU driver) runs slowly and
 +     * draws some clipped perspective-textured faces wrongly (llvmpipe). Say
 +     * so once; nothing else changes. */
@@ -12685,13 +12712,13 @@ index d0ccc3d5e..21c96c985 100644
 +        if (rn && (strstr(rn, "llvmpipe") || strstr(rn, "softpipe") || strstr(rn, "Software Rasterizer") ||
 +                   strstr(rn, "SWR") || strstr(rn, "GDI Generic"))) {
 +            s_gl_software = 1;
-+            fprintf(stdout, "psxrecomp: software OpenGL detected (%s): the game will run slowly and some surfaces may draw wrongly; install your graphics driver for full speed\n", rn);
++            fprintf(stderr, "psxrecomp: software OpenGL detected (%s): the game will run slowly and some surfaces may draw wrongly; install your graphics driver for full speed\n", rn);
 +        }
 +    }
  
      /* All-or-nothing: any missing entry point / failed shader / bad FBO means
       * the whole GL renderer is unavailable and the runtime stays on the pure
-@@ -2873,6 +6220,22 @@ int gl_renderer_init_context(SDL_Window *win) {
+@@ -2873,6 +6223,22 @@ int gl_renderer_init_context(SDL_Window *win) {
              s_interp_uUvRect = p_glGetUniformLocation(s_interp_prog, "u_uv_rect");
              s_interp_uBlendMode =
                  p_glGetUniformLocation(s_interp_prog, "u_blend_mode");
@@ -12714,7 +12741,16 @@ index d0ccc3d5e..21c96c985 100644
              glGenTextures(3, s_interp_tex);
              for (int i = 0; i < 3; i++) {
                  glBindTexture(GL_TEXTURE_2D, s_interp_tex[i]);
-@@ -2894,21 +6257,39 @@ int gl_renderer_init_context(SDL_Window *win) {
+@@ -2883,7 +6249,7 @@ int gl_renderer_init_context(SDL_Window *win) {
+     }
+     if (ok) ok = init_gpu_raster();
+     if (!ok) {
+-        fprintf(stdout, "psxrecomp: GL pipeline init failed — falling back to software renderer\n");
++        fprintf(stderr, "psxrecomp: GL pipeline init failed — falling back to software renderer\n");
+         SDL_GL_DeleteContext(s_ctx); s_ctx = NULL;
+         s_raster_ok = 0;
+         return 0;
+@@ -2894,21 +6260,39 @@ int gl_renderer_init_context(SDL_Window *win) {
  /* Set the GL swap interval (vsync mode): 1=vsync, 0=immediate, -1=adaptive.
   * Safe to call before or after context creation; applies live when a context
   * exists. Adaptive falls back to vsync if unsupported. */
@@ -12754,7 +12790,7 @@ index d0ccc3d5e..21c96c985 100644
      free(s_conv); s_conv = NULL;
      s_raster_ok = 0;
      /* New context regenerates s_present_tex empty; a stale size makes
-@@ -2916,7 +6297,9 @@ void gl_renderer_shutdown(void) {
+@@ -2916,7 +6300,9 @@ void gl_renderer_shutdown(void) {
       * (rematch 24-bit FMV → black picture, audio still runs). */
      s_present_w = 0;
      s_present_h = 0;
@@ -12765,7 +12801,7 @@ index d0ccc3d5e..21c96c985 100644
      s_osd_tw = 0;
      s_osd_th = 0;
      s_depth24_skip_up = 0;
-@@ -2937,9 +6320,10 @@ void gl_renderer_present(const uint32_t *pixels, int src_w, int src_h, int linea
+@@ -2937,9 +6323,10 @@ void gl_renderer_present(const uint32_t *pixels, int src_w, int src_h, int linea
                           int force_4_3, int content_w) {
      if (!s_ctx) return;
      interp_reset_history();
@@ -12778,7 +12814,7 @@ index d0ccc3d5e..21c96c985 100644
      glClearColor(0.f,0.f,0.f,1.f); glClear(GL_COLOR_BUFFER_BIT);
      int lx, ly, lw, lh;
      if (force_4_3)
-@@ -2992,7 +6376,7 @@ void gl_renderer_present(const uint32_t *pixels, int src_w, int src_h, int linea
+@@ -2992,7 +6379,7 @@ void gl_renderer_present(const uint32_t *pixels, int src_w, int src_h, int linea
      glViewport(lx, ly, lw, lh);
      p_glActiveTexture(PSXGL_TEXTURE0);
      upload_present_tex(pixels, src_w, src_h, filt_mode >= 0 ? 1 : 0);
@@ -12787,7 +12823,7 @@ index d0ccc3d5e..21c96c985 100644
      present_set_sharp(filt_mode, src_w, src_h, lw, lh);
      if (crop) {
          /* Cropped present keeps left-aligned content; still inset so linear
-@@ -3010,8 +6394,8 @@ void gl_renderer_present(const uint32_t *pixels, int src_w, int src_h, int linea
+@@ -3010,8 +6397,8 @@ void gl_renderer_present(const uint32_t *pixels, int src_w, int src_h, int linea
      } else {
          p_glUniform4f(s_present_uUvRect, 0.f, 0.f, 1.f, 1.f);
      }
@@ -12798,7 +12834,7 @@ index d0ccc3d5e..21c96c985 100644
      pres_record(GL_PRES_CPU, 0, 0, src_w, src_h, lx, ly, lw, lh);
      hold_capture_drawable();
      latency_ring_mark(LAT_SWAP_BEGIN);
-@@ -3025,13 +6409,19 @@ void gl_renderer_present(const uint32_t *pixels, int src_w, int src_h, int linea
+@@ -3025,13 +6412,19 @@ void gl_renderer_present(const uint32_t *pixels, int src_w, int src_h, int linea
  void gl_renderer_present_blank(void) {
      if (!s_ctx) return;
      interp_reset_history();
@@ -12820,7 +12856,7 @@ index d0ccc3d5e..21c96c985 100644
      latency_ring_mark(LAT_SWAP_END);
      s_probe_swap++;
      present_force_consumed();
-@@ -3052,7 +6442,11 @@ void gl_renderer_invalidate_present(void) {
+@@ -3052,7 +6445,11 @@ void gl_renderer_invalidate_present(void) {
      interp_reset_history();
  }
  
@@ -12832,7 +12868,7 @@ index d0ccc3d5e..21c96c985 100644
      if (!s_raster_ok || !s_vram) return;
      /* Belt-and-suspenders after boot_state VRAM apply: force CPU mirror → FBO
       * even if a depth24 skip swallowed the restore, then re-arm scanout-band
-@@ -3123,14 +6517,41 @@ int gl_renderer_fbo_peek(int x, int y, int w, int h, uint16_t *out) {
+@@ -3123,14 +6520,41 @@ int gl_renderer_fbo_peek(int x, int y, int w, int h, uint16_t *out) {
      rect_add(&s_pack_dirty, x, y, x + w - 1, y + h - 1);
      pack_flush();
      coh_record(GL_COH_PEEK, x, y, x + w - 1, y + h - 1);
@@ -12876,7 +12912,7 @@ index d0ccc3d5e..21c96c985 100644
  /* Diagnostic (debug server "gl_vram_diff"): full-VRAM comparison of the
   * GPU-side truth (FBO via pack) against the CPU array, WITHOUT writing
   * either. Reports mismatch count + bounding box + a few sample coords.
-@@ -3148,9 +6569,9 @@ int gl_renderer_vram_diff(uint32_t *count, int bbox[4],
+@@ -3148,9 +6572,9 @@ int gl_renderer_vram_diff(uint32_t *count, int bbox[4],
      rect_add(&s_pack_dirty, 0, 0, VRAM_W - 1, VRAM_H - 1);
      pack_flush();
      coh_record(GL_COH_DIFF, 0, 0, VRAM_W - 1, VRAM_H - 1);
@@ -12888,7 +12924,7 @@ index d0ccc3d5e..21c96c985 100644
      uint32_t n = 0;
      int x0 = VRAM_W, y0 = VRAM_H, x1 = -1, y1 = -1, ns = 0;
      for (int y = 0; y < VRAM_H; y++) {
-@@ -3212,7 +6633,7 @@ void gl_renderer_diag(int *gpu_dirty, int pending[5], int pack[5]) {
+@@ -3212,7 +6636,7 @@ void gl_renderer_diag(int *gpu_dirty, int pending[5], int pack[5]) {
  
  static void wide_free_all(void) {
      for (int i = 0; i < WIDE_MAX_SURF; i++) {
@@ -12897,7 +12933,7 @@ index d0ccc3d5e..21c96c985 100644
          if (s_wide_tex[i]) { glDeleteTextures(1, &s_wide_tex[i]); s_wide_tex[i] = 0; }
          if (s_wide_rb[i])  { p_glDeleteRenderbuffers(1, &s_wide_rb[i]); s_wide_rb[i] = 0; }
          s_wide_base[i] = -1;
-@@ -3244,13 +6665,15 @@ static GLuint wide_fbo_for(int base_x) {
+@@ -3244,13 +6668,15 @@ static GLuint wide_fbo_for(int base_x) {
                  return 0;
              }
              /* Clear to black so unwritten margins are clean (not stale). */
@@ -12917,7 +12953,7 @@ index d0ccc3d5e..21c96c985 100644
              s_wide_base[i] = base_x;
              return s_wide_fbo[i];
          }
-@@ -3262,7 +6685,9 @@ static GLuint wide_fbo_for(int base_x) {
+@@ -3262,7 +6688,9 @@ static GLuint wide_fbo_for(int base_x) {
   * disable (wide_w <= 0). Re-allocates if the width changed. Mirrors
   * sw_wide_configure. */
  static void glb_wide_configure(int wide_w, int offset) {
@@ -12927,7 +12963,7 @@ index d0ccc3d5e..21c96c985 100644
      double t0 = cw_ms(); s_cw_wide_cfgs++;
      flush_tex_batch();   /* a queued batch's wide mirror targets the CURRENT surfaces */
      if (wide_w <= 0) { wide_free_all(); g_wide_w = 0; g_wide_off = 0; s_cw_wide_ms += cw_ms() - t0; return; }
-@@ -3274,7 +6699,9 @@ static void glb_wide_configure(int wide_w, int offset) {
+@@ -3274,7 +6702,9 @@ static void glb_wide_configure(int wide_w, int offset) {
  
  /* Select the wide surface to mirror into for the back buffer at base_x. */
  static void glb_wide_set_target(int base_x) {
@@ -12937,7 +12973,7 @@ index d0ccc3d5e..21c96c985 100644
      double t0 = cw_ms(); s_cw_wide_sets++;
      flush_tex_batch();   /* drain into the OLD target before switching */
      g_wide_cur = wide_fbo_for(base_x);
-@@ -3283,17 +6710,25 @@ static void glb_wide_set_target(int base_x) {
+@@ -3283,17 +6713,25 @@ static void glb_wide_set_target(int base_x) {
  }
  
  /* Stop mirroring (offscreen draws that don't target a framebuffer). */
@@ -12964,7 +13000,7 @@ index d0ccc3d5e..21c96c985 100644
      gl_perf_mirror_begin();
      int H = VRAM_H * s_scale;
      int y0 = y * s_scale, y1 = (y + h) * s_scale;
-@@ -3304,28 +6739,36 @@ static void glb_wide_clear(int base_x, int y, int h, uint16_t color) {
+@@ -3304,28 +6742,36 @@ static void glb_wide_clear(int base_x, int y, int h, uint16_t color) {
      float g = ((color >> 5) & 0x1F) / 31.0f;
      float b = ((color >> 10) & 0x1F) / 31.0f;
      float a = (color >> 15) & 1 ? 1.0f : 0.0f;
@@ -13006,7 +13042,7 @@ index d0ccc3d5e..21c96c985 100644
      gl_perf_mirror_begin();
      int H = VRAM_H * s_scale;
      int W = g_wide_w * s_scale;
-@@ -3342,9 +6785,9 @@ static void glb_wide_clear_margins(int base_x, int y, int h, uint16_t color, int
+@@ -3342,9 +6788,9 @@ static void glb_wide_clear_margins(int base_x, int y, int h, uint16_t color, int
      float g = ((color >> 5) & 0x1F) / 31.0f;
      float b = ((color >> 10) & 0x1F) / 31.0f;
      float a = (color >> 15) & 1 ? 1.0f : 0.0f;
@@ -13018,7 +13054,7 @@ index d0ccc3d5e..21c96c985 100644
      glClearColor(r, g, b, a);
      glClearStencil((color >> 15) & 1);
      glStencilMask(0xFF);
-@@ -3356,8 +6799,8 @@ static void glb_wide_clear_margins(int base_x, int y, int h, uint16_t color, int
+@@ -3356,8 +6802,8 @@ static void glb_wide_clear_margins(int base_x, int y, int h, uint16_t color, int
          glScissor(W - margin, y0, margin, y1 - y0);
          glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
      }
@@ -13029,7 +13065,7 @@ index d0ccc3d5e..21c96c985 100644
      gl_perf_mirror_end();
      s_cw_wide_ms += cw_ms() - t0;
  }
-@@ -3377,6 +6820,7 @@ static void glb_wide_clear_margins(int base_x, int y, int h, uint16_t color, int
+@@ -3377,6 +6823,7 @@ static void glb_wide_clear_margins(int base_x, int y, int h, uint16_t color, int
   * display's top scanline, as the SW path and the PRESENT_VS V-flip expect). */
  static int glb_render_wide_display(uint32_t *out, int pitch, int base_x,
                                     int disp_y, int disp_h) {
@@ -13037,7 +13073,7 @@ index d0ccc3d5e..21c96c985 100644
      if (!s_raster_ok || !s_ctx || g_wide_w <= 0) return 0;
      GLuint fbo = 0;
      for (int i = 0; i < WIDE_MAX_SURF; i++)
-@@ -3401,10 +6845,10 @@ static int glb_render_wide_display(uint32_t *out, int pitch, int base_x,
+@@ -3401,10 +6848,10 @@ static int glb_render_wide_display(uint32_t *out, int pitch, int base_x,
  
      uint32_t *tmp = (uint32_t *)malloc((size_t)W * out_h * sizeof(uint32_t));
      if (!tmp) return 0;
@@ -13050,7 +13086,7 @@ index d0ccc3d5e..21c96c985 100644
  
      /* Orientation: the wide FBO stores PS1 y inverted (geo shader maps vram_y=0
       * to NDC y=-1 = FBO BOTTOM), and glReadPixels reads bottom-up — the two
-@@ -3431,6 +6875,7 @@ static int glb_render_wide_display(uint32_t *out, int pitch, int base_x,
+@@ -3431,6 +6878,7 @@ static int glb_render_wide_display(uint32_t *out, int pitch, int base_x,
   * (matches sw_wide_dump_full / render_wide_display orientation). */
  static int glb_wide_dump_full(uint32_t *out, int cap_pixels, int *ow, int *oh,
                                int base_x) {
@@ -13058,7 +13094,7 @@ index d0ccc3d5e..21c96c985 100644
      if (!s_raster_ok || !s_ctx || g_wide_w <= 0) return 0;
      GLuint fbo = 0;
      for (int i = 0; i < WIDE_MAX_SURF; i++)
-@@ -3445,10 +6890,10 @@ static int glb_wide_dump_full(uint32_t *out, int cap_pixels, int *ow, int *oh,
+@@ -3445,10 +6893,10 @@ static int glb_wide_dump_full(uint32_t *out, int cap_pixels, int *ow, int *oh,
      if (cap_pixels > 0 && (long)W * H > cap_pixels) { H = cap_pixels / W; if (H <= 0) return 0; }
      uint32_t *tmp = (uint32_t *)malloc((size_t)W * H * sizeof(uint32_t));
      if (!tmp) return 0;
@@ -13071,7 +13107,7 @@ index d0ccc3d5e..21c96c985 100644
      /* Same orientation reasoning as glb_render_wide_display: glReadPixels row 0 =
       * PS1 top scanline, so copy straight (top-down). */
      int count = 0;
-@@ -3575,8 +7020,36 @@ static void gl_perf_mirror_end(void) {
+@@ -3575,8 +7023,36 @@ static void gl_perf_mirror_end(void) {
      s_mq_open = 0;
  }
  
@@ -13108,7 +13144,7 @@ index d0ccc3d5e..21c96c985 100644
      /* Per-frame boundary for the 2D-backdrop stretch — runs from BOTH present
       * paths (4:3 present_vram AND native-wide present_wide_fbo), before the
       * perf-on gate so native-wide frames reset too. Snapshot this frame's
-@@ -3608,6 +7081,7 @@ static void gl_perf_present_enter(void) {
+@@ -3608,6 +7084,7 @@ static void gl_perf_present_enter(void) {
  
  /* End of present (after SwapWindow). wide = native-wide path. */
  static void gl_perf_present_exit(int wide) {
@@ -13116,7 +13152,7 @@ index d0ccc3d5e..21c96c985 100644
      if (!s_pf_on) return;
      uint64_t now = SDL_GetPerformanceCounter();
      p_glEndQuery(GL_TIME_ELAPSED);   /* end present_q[b] */
-@@ -3618,7 +7092,12 @@ static void gl_perf_present_exit(int wide) {
+@@ -3618,7 +7095,12 @@ static void gl_perf_present_exit(int wide) {
      s_pf_buf_wide[s_pf_b]  = wide;
      s_pf_buf_frame[s_pf_b] = s_pf_count;
      int rd = (s_pf_b + 1) % GLPERF_NBUF;   /* oldest buffer (frame count+1-NBUF), now done */
@@ -13130,7 +13166,7 @@ index d0ccc3d5e..21c96c985 100644
          GLuint64 sc = 0, pr = 0;
          p_glGetQueryObjectui64v(s_pf_scene_q[rd],   GL_QUERY_RESULT, &sc);
          p_glGetQueryObjectui64v(s_pf_present_q[rd], GL_QUERY_RESULT, &pr);
-@@ -3782,11 +7261,11 @@ static int interp_capture(GLuint fbo, int x, int y, int w, int h,
+@@ -3782,11 +7264,11 @@ static int interp_capture(GLuint fbo, int x, int y, int w, int h,
      int dst = 0;
      if (s_interp_valid == 1) dst = s_interp_cur == 0 ? 1 : 0;
      else if (s_interp_valid >= 2) dst = s_interp_prev;
@@ -13144,7 +13180,7 @@ index d0ccc3d5e..21c96c985 100644
      if (s_interp_valid == 0) {
          s_interp_cur = dst;
          s_interp_valid = 1;
-@@ -3802,9 +7281,70 @@ static int interp_capture(GLuint fbo, int x, int y, int w, int h,
+@@ -3802,9 +7284,70 @@ static int interp_capture(GLuint fbo, int x, int y, int w, int h,
      return 1;
  }
  
@@ -13216,7 +13252,7 @@ index d0ccc3d5e..21c96c985 100644
      glViewport(lx, ly, lw, lh);
      p_glActiveTexture(PSXGL_TEXTURE0);
      glBindTexture(GL_TEXTURE_2D, s_interp_tex[prev]);
-@@ -3814,16 +7354,26 @@ static void interp_draw_quad(float alpha, int lx, int ly, int lw, int lh) {
+@@ -3814,16 +7357,26 @@ static void interp_draw_quad(float alpha, int lx, int ly, int lw, int lh) {
      glBindTexture(GL_TEXTURE_2D, s_interp_tex[curr]);
      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, s_interp_linear ? GL_LINEAR : GL_NEAREST);
      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, s_interp_linear ? GL_LINEAR : GL_NEAREST);
@@ -13247,7 +13283,7 @@ index d0ccc3d5e..21c96c985 100644
      p_glActiveTexture(PSXGL_TEXTURE0);
  }
  
-@@ -3836,8 +7386,8 @@ static int interp_present(float alpha) {
+@@ -3836,8 +7389,8 @@ static int interp_present(float alpha) {
          letterbox_rect_aspect(ww, wh, 4, 3, &lx, &ly, &lw, &lh);
      else
          letterbox_rect(ww, wh, &lx, &ly, &lw, &lh);
@@ -13258,7 +13294,7 @@ index d0ccc3d5e..21c96c985 100644
      if (lx != 0 || ly != 0 || lw != ww || lh != wh) {
          glClearColor(0.f, 0.f, 0.f, 1.f);
          glClear(GL_COLOR_BUFFER_BIT);
-@@ -3905,158 +7455,3264 @@ static void interp_present_source_interval(void) {
+@@ -3905,156 +7458,3262 @@ static void interp_present_source_interval(void) {
      }
  }
  
@@ -13545,8 +13581,6 @@ index d0ccc3d5e..21c96c985 100644
 -     * inside the rect; interior sampling is unchanged. */
 -    u0 = ((float)x + 0.5f) / (float)tex_w;
 -    v0 = ((float)y + 0.5f) / (float)tex_h;
--    u1 = ((float)(x + w) - 0.5f) / (float)tex_w;
--    v1 = ((float)(y + h) - 0.5f) / (float)tex_h;
 +static void rr_blit(GLuint src, GLuint dst, int w, int h, GLbitfield bits) {
 +    gs_bind_fb(PSXGL_READ_FRAMEBUFFER, src);
 +    gs_bind_fb(PSXGL_DRAW_FRAMEBUFFER, dst);
@@ -16660,12 +16694,10 @@ index d0ccc3d5e..21c96c985 100644
 +     * inside the rect; interior sampling is unchanged. */
 +    u0 = ((float)x + 0.5f) / (float)tex_w;
 +    v0 = ((float)y + 0.5f) / (float)tex_h;
-+    u1 = ((float)(x + w) - 0.5f) / (float)tex_w;
-+    v1 = ((float)(y + h) - 0.5f) / (float)tex_h;
+     u1 = ((float)(x + w) - 0.5f) / (float)tex_w;
+     v1 = ((float)(y + h) - 0.5f) / (float)tex_h;
      /* PRESENT_VS always samples with mix(v0,v1,1-p.y). For CPU/FBO guest
-      * bands that is the correct PSX top-down → GL mapping (v_flip=1). For a
-      * glCopyTexSubImage2D of the already-presented drawable, the texture
-@@ -4067,11 +10723,11 @@ static void present_target_quad(GLuint tex, int tex_w, int tex_h,
+@@ -4067,11 +10726,11 @@ static void present_target_quad(GLuint tex, int tex_w, int tex_h,
          v0 = v1;
          v1 = t;
      }
@@ -16681,7 +16713,7 @@ index d0ccc3d5e..21c96c985 100644
  }
  
  /* Bezel art: a still image behind the frame, filling whatever the letterbox or
-@@ -4104,19 +10760,19 @@ int gl_renderer_has_bezel(void) { return s_bezel_tex != 0; }
+@@ -4104,19 +10763,19 @@ int gl_renderer_has_bezel(void) { return s_bezel_tex != 0; }
  static void present_bezel(int ww, int wh, int lx, int ly, int lw, int lh) {
      if (!s_bezel_tex || ww <= 0 || wh <= 0) return;
      if (lx <= 0 && ly <= 0 && lw >= ww && lh >= wh) return;
@@ -16708,7 +16740,7 @@ index d0ccc3d5e..21c96c985 100644
  }
  
  int gl_renderer_present_hold_last(void) {
-@@ -4131,8 +10787,8 @@ int gl_renderer_present_hold_last(void) {
+@@ -4131,8 +10790,8 @@ int gl_renderer_present_hold_last(void) {
       * the hold texture. Still present the host overlays: otherwise save-state
       * rejection/status messages are generated but remain invisible on GL. */
      if (s_hold_kind == HOLD_NONE || !s_hold_tex) {
@@ -16719,7 +16751,7 @@ index d0ccc3d5e..21c96c985 100644
          glClearColor(0.f, 0.f, 0.f, 1.f);
          glClear(GL_COLOR_BUFFER_BIT);
          latency_ring_mark(LAT_SWAP_BEGIN);
-@@ -4141,8 +10797,8 @@ int gl_renderer_present_hold_last(void) {
+@@ -4141,8 +10800,8 @@ int gl_renderer_present_hold_last(void) {
          s_probe_swap++;
          return 1;
      }
@@ -16730,7 +16762,7 @@ index d0ccc3d5e..21c96c985 100644
      glClearColor(0.f, 0.f, 0.f, 1.f);
      glClear(GL_COLOR_BUFFER_BIT);
      if (s_hold_kind == HOLD_DRAWABLE) {
-@@ -4204,7 +10860,8 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
+@@ -4204,7 +10863,8 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
          !present_dirty_test(disp_x, disp_y, disp_x + w - 1, disp_y + h - 1) &&
          !host_osd_needs_present() &&
          !psx_present_vsync_owns_cadence() &&
@@ -16740,7 +16772,7 @@ index d0ccc3d5e..21c96c985 100644
          s_probe_skip++;
          gl_perf_present_enter();
          gl_perf_present_exit(0);
-@@ -4221,12 +10878,22 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
+@@ -4221,12 +10881,22 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
       * display mode (e.g. 216/224-line menus) must fill the rect as before.
       * The FMV band fix lives in the depth24/CPU present paths only. */
  
@@ -16765,7 +16797,7 @@ index d0ccc3d5e..21c96c985 100644
      int interp_pair = interp_capture(s_hr_fbo, disp_x, disp_y, w, h,
                                       linear, force_4_3, GL_PRES_VRAM);
      if (interp_pair) {
-@@ -4266,11 +10933,24 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
+@@ -4266,11 +10936,24 @@ void gl_renderer_present_vram(int disp_x, int disp_y, int w, int h, int linear,
   * x-translated by the reveal offset. No-op when s_wide_fast is off (then the
   * mirror drew the full surface, as before). Shared by both present paths. */
  static void wide_blit_center(GLuint wide_fbo, int base_x, int disp_y, int disp_h) {
@@ -16791,7 +16823,7 @@ index d0ccc3d5e..21c96c985 100644
      /* Copy the canonical framebuffer column into the wide surface CENTRE over the
       * FULL VRAM height, not just the current display band [disp_y, disp_y+disp_h].
       * The wide surface holds BOTH vertical double-buffer bands (Ape flips
-@@ -4279,16 +10959,22 @@ static void wide_blit_center(GLuint wide_fbo, int base_x, int disp_y, int disp_h
+@@ -4279,16 +10962,22 @@ static void wide_blit_center(GLuint wide_fbo, int base_x, int disp_y, int disp_h
       * column makes the wide CENTRE bit-identical to what the full mirror would
       * have drawn there for every band, so nothing the present reads is ever left
       * black. The margins (x outside the centre) are untouched. */
@@ -16823,7 +16855,7 @@ index d0ccc3d5e..21c96c985 100644
  }
  
  /* GPU-direct native-wide present: blit the displayed buffer's wide FBO straight
-@@ -4315,7 +11001,8 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
+@@ -4315,7 +11004,8 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
          !present_dirty_test(0, disp_y, VRAM_W - 1, disp_y + disp_h - 1) &&
          !host_osd_needs_present() &&
          !psx_present_vsync_owns_cadence() &&
@@ -16833,7 +16865,7 @@ index d0ccc3d5e..21c96c985 100644
          s_probe_skip++;
          gl_perf_present_enter();
          gl_perf_present_exit(1);
-@@ -4327,11 +11014,38 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
+@@ -4327,11 +11017,38 @@ int gl_renderer_present_wide_fbo(int disp_x, int disp_y, int disp_h, int linear)
      letterbox_rect(ww, wh, &lx, &ly, &lw, &lh);
      wide_blit_center(fbo, disp_x, disp_y, disp_h);   /* fast-path: authoritative centre */
  
@@ -16875,7 +16907,7 @@ index d0ccc3d5e..21c96c985 100644
      }
      int interp_pair = interp_capture(fbo, 0, disp_y, g_wide_w, disp_h,
                                       linear, 0, GL_PRES_WIDE);
-@@ -4390,6 +11104,555 @@ static const GpuRenderBackend GL_BACKEND = {
+@@ -4390,6 +11107,555 @@ static const GpuRenderBackend GL_BACKEND = {
      .wide_clear_margins = glb_wide_clear_margins,
      .render_wide_display = glb_render_wide_display,
      .wide_dump_full = glb_wide_dump_full,
@@ -20214,7 +20246,7 @@ index 3a43a141d..0cf6545c5 100644
              if (horizon_kind == 2) {
                  s_extra_horizon_hits++;
 diff --git a/runtime/src/main.cpp b/runtime/src/main.cpp
-index fe3175832..d6f59be1e 100644
+index fe3175832..bc740d940 100644
 --- a/runtime/src/main.cpp
 +++ b/runtime/src/main.cpp
 @@ -5,6 +5,10 @@
@@ -22404,7 +22436,23 @@ index fe3175832..d6f59be1e 100644
      } else if (std::strcmp(item->key,
                             RECOMP_RUNTIME_UI_KEY_WINDOW_SCALE) == 0) {
          if (value < 1 || value > 4) return 0;
-@@ -6568,13 +8120,17 @@ static void savestate_menu_poll_nav(uint32_t now_ms) {
+@@ -6351,7 +7903,15 @@ static void savestate_menu_close(void) {
+     host_osd_push("Save states closed", 800);
+ }
+ 
++/* Time to Kill D19AR: a tool for development, not a page for players, who have
++ * SAVE GAME and LOAD GAME. run.py --state-menu turns it on. */
++static int savestate_menu_allowed(void) {
++    static const bool on = []{ const char *v = std::getenv("PSX_STATE_MENU"); return v && *v == '1'; }();
++    return on;
++}
++
+ static void savestate_menu_toggle(SDL_Keycode opened_by_key) {
++    if (!savestate_menu_open && !savestate_menu_allowed()) return;
+     if (psx_rewind_is_open() || runtime_settings_menu_open)
+         return;
+     if (savestate_menu_open) {
+@@ -6568,13 +8128,17 @@ static void savestate_menu_poll_nav(uint32_t now_ms) {
          const Sint16 lx =
              SDL_GameControllerGetAxis(h, SDL_CONTROLLER_AXIS_LEFTX);
          const int dz = 16000;
@@ -22424,7 +22472,7 @@ index fe3175832..d6f59be1e 100644
              next = 1;
          if (SDL_GameControllerGetButton(h, SDL_CONTROLLER_BUTTON_A))
              load = 1;
-@@ -6702,17 +8258,20 @@ static void rewind_pause_present(void) {
+@@ -6702,17 +8266,20 @@ static void rewind_pause_present(void) {
  
  /* Freeze guest in vblank present while the rewind filmstrip is open. */
  static void rewind_host_pause_loop(void) {
@@ -22447,7 +22495,7 @@ index fe3175832..d6f59be1e 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6744,17 +8303,20 @@ static void rewind_host_pause_loop(void) {
+@@ -6744,17 +8311,20 @@ static void rewind_host_pause_loop(void) {
  
  /* Freeze guest in vblank present while the save-state slot menu is open. */
  static void savestate_menu_host_pause_loop(void) {
@@ -22470,7 +22518,7 @@ index fe3175832..d6f59be1e 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6792,17 +8354,20 @@ static void savestate_menu_host_pause_loop(void) {
+@@ -6792,17 +8362,20 @@ static void savestate_menu_host_pause_loop(void) {
   * Applying the routing permutation here means no guest instruction or SIO byte
   * transfer runs concurrently with the change. */
  static void runtime_settings_menu_host_pause_loop(void) {
@@ -22493,7 +22541,7 @@ index fe3175832..d6f59be1e 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6842,1178 +8407,1303 @@ struct NetplayVblankEpilogue {
+@@ -6842,1178 +8415,1303 @@ struct NetplayVblankEpilogue {
  };
  
  /* Called from gpu_vblank_tick() at each simulated vblank. */
@@ -24877,7 +24925,7 @@ index fe3175832..d6f59be1e 100644
  static void sdl_vblank_present(void) {
      NetplayVblankEpilogue ep = sdl_vblank_present_body();
      /* Selfcheck span-end rewind: after present-body C++ RAII, before any
-@@ -8037,8 +9727,10 @@ static void sdl_vblank_present(void) {
+@@ -8037,8 +9735,10 @@ static void sdl_vblank_present(void) {
      }
      uint64_t perf_start = runtime_perf_section_begin();
      present_track_video_standard();
@@ -24889,7 +24937,7 @@ index fe3175832..d6f59be1e 100644
      runtime_perf_section_end(perf_start, &g_runtime_perf.pacer_ticks);
      latency_ring_mark(LAT_PACED);
  }
-@@ -11437,7 +13129,42 @@ namespace {
+@@ -11437,7 +13137,42 @@ namespace {
  }  // namespace
  #endif
  
@@ -24932,7 +24980,7 @@ index fe3175832..d6f59be1e 100644
      /* Force line-buffered output so messages appear even if killed. */
      std::setvbuf(stdout, nullptr, _IOLBF, BUFSIZ);
      std::setvbuf(stderr, nullptr, _IOLBF, BUFSIZ);
-@@ -11460,6 +13187,22 @@ int main(int argc, char** argv) {
+@@ -11460,6 +13195,22 @@ int main(int argc, char** argv) {
      launcher_boot_timing_mark("host:crash_handlers");
  #endif
  
@@ -24955,7 +25003,7 @@ index fe3175832..d6f59be1e 100644
      const char* bios_path = PSX_DEFAULT_BIOS_PATH;
      const char* game_config_path = nullptr;
      const char* disc_override_path = nullptr;
-@@ -11481,6 +13224,12 @@ int main(int argc, char** argv) {
+@@ -11481,6 +13232,12 @@ int main(int argc, char** argv) {
      int         cli_renderer   = -1;   /* 0=software 1=opengl 2=vulkan */
      const char* cli_window_title = nullptr;  /* label windows in a fleet */
      const char* cli_memcard_dir = nullptr;   /* isolate writable state in a fleet */
@@ -24968,7 +25016,7 @@ index fe3175832..d6f59be1e 100644
      std::vector<std::string> cli_path_arg_storage;
      cli_path_arg_storage.reserve((size_t)argc);
      auto is_cli_option = [](const char* arg) {
-@@ -11551,6 +13300,33 @@ int main(int argc, char** argv) {
+@@ -11551,6 +13308,33 @@ int main(int argc, char** argv) {
              if      (std::strcmp(r, "software") == 0) cli_renderer = 0;
              else if (std::strcmp(r, "opengl")   == 0) cli_renderer = 1;
              else if (std::strcmp(r, "vulkan")   == 0) cli_renderer = 2;
@@ -25002,7 +25050,7 @@ index fe3175832..d6f59be1e 100644
          } else if (std::strcmp(argv[i], "--window-title") == 0 && i + 1 < argc) {
              cli_window_title = argv[++i];
          } else if (std::strcmp(argv[i], "--launcher") == 0) {
-@@ -12668,6 +14444,7 @@ int main(int argc, char** argv) {
+@@ -12668,6 +14452,7 @@ int main(int argc, char** argv) {
          overlay_init_thread = std::thread([&]() {
              try {
                  run_deferred_overlay_init();
@@ -25010,7 +25058,7 @@ index fe3175832..d6f59be1e 100644
              } catch (...) {
                  overlay_init_exc = std::current_exception();
              }
-@@ -13084,7 +14861,7 @@ int main(int argc, char** argv) {
+@@ -13084,7 +14869,7 @@ int main(int argc, char** argv) {
                  }
                  gi.needs_setup = (!bios_ok || !disc_ok) ? 1 : 0;
              }
@@ -25019,7 +25067,7 @@ index fe3175832..d6f59be1e 100644
              /* Local codegen: missing generated/ or MOTK_FORCE_SETUP opens the
               * generate & rebuild wizard (may also set prepare_required). */
              psx_game_codegen_setup_apply(&gi);
-@@ -13342,7 +15119,7 @@ int main(int argc, char** argv) {
+@@ -13342,7 +15127,7 @@ int main(int argc, char** argv) {
                  SDL_Quit();
                  return 0;
              }
@@ -25028,7 +25076,7 @@ index fe3175832..d6f59be1e 100644
              if (lr == RECOMP_LAUNCHER_RESULT_RELAUNCH) {
                  const char* disc_for_relaunch =
                      rui_out_disc[0] ? rui_out_disc
-@@ -13484,6 +15261,7 @@ int main(int argc, char** argv) {
+@@ -13484,6 +15269,7 @@ int main(int argc, char** argv) {
  
      if (overlay_init_thread.joinable()) {
          overlay_init_thread.join();
@@ -25036,7 +25084,7 @@ index fe3175832..d6f59be1e 100644
          if (overlay_init_exc) {
              try {
                  std::rethrow_exception(overlay_init_exc);
-@@ -13568,6 +15346,22 @@ int main(int argc, char** argv) {
+@@ -13568,6 +15354,22 @@ int main(int argc, char** argv) {
      if (cli_debug_port >= 0) debug_port      = (uint16_t)cli_debug_port;
      if (cli_renderer   >= 0) g_video_renderer = cli_renderer;
      if (cli_window_title)    window_title     = cli_window_title;
@@ -25059,7 +25107,7 @@ index fe3175832..d6f59be1e 100644
      if (cli_memcard_dir) {
          memcard_dir = std::filesystem::path(cli_memcard_dir);
          if (memcard_dir.is_relative())
-@@ -13624,11 +15418,11 @@ session_reboot:
+@@ -13624,11 +15426,11 @@ session_reboot:
       * Idempotent with BYE teardown; device *_init still runs below. */
      psx_netplay_cold_reset();
      {
@@ -25075,7 +25123,7 @@ index fe3175832..d6f59be1e 100644
          s_frame_count = 0;
          g_debug_current_func_addr = 0;
          g_debug_last_store_pc = 0;
-@@ -13764,6 +15558,13 @@ session_reboot:
+@@ -13764,6 +15566,13 @@ session_reboot:
      gpu_texture_correction_set(g_video_perspective_texturing);
      pgxp_set_cpu_mode(g_video_pgxp_cpu_mode);
      pgxp_set_tolerance(g_video_pgxp_tolerance);
@@ -25089,7 +25137,7 @@ index fe3175832..d6f59be1e 100644
      if (g_video_geometry_correction || g_video_perspective_texturing) {
          std::fprintf(stdout,
                       "psxrecomp: geometry correction %s, perspective texturing %s%s\n",
-@@ -13834,7 +15635,7 @@ session_reboot:
+@@ -13834,7 +15643,7 @@ session_reboot:
              const int mode = effective_player_mode_for_sio(g_players[s], s);
              sio_set_pad_connected(s, (g_players[s].kind != 0 || dev_p1) ? 1 : 0);
              sio_set_pad_analog(s, pad_mode_boot_analog(mode), 0x80, 0x80, 0x80, 0x80);
@@ -25098,7 +25146,7 @@ index fe3175832..d6f59be1e 100644
          }
      }
      /* SPU float-shadow gate must be set before spu_init() (which runs
-@@ -13906,6 +15707,15 @@ session_reboot:
+@@ -13906,6 +15715,15 @@ session_reboot:
      if (game_config_path)
          arm_text_image_guard(text_guard_exe_path, text_guard_load_addr,
                               disc_path_str);
@@ -25114,7 +25162,16 @@ index fe3175832..d6f59be1e 100644
      /* Executable/overlay patches from enabled mods, applied once the guard is
       * armed so a patched image is never mistaken for a divergent one. */
      mod_runtime_enable_disc_patches();
-@@ -14014,6 +15824,8 @@ session_reboot:
+@@ -13936,6 +15754,8 @@ session_reboot:
+             { mc2.empty() ? nullptr : mc2.c_str(), memcard2_enabled ? 1 : 0 },
+         };
+         memcard_init_slots(memcard_dir_str.c_str(), slots);
++        if (memcard_unreadable(0) || memcard_unreadable(1))   /* D24AA */
++            host_osd_push("Memory card could not be read. It is unchanged.", 10000);
+     }
+     if (!rematch_session) {
+         std::atexit(memcard_flush_all);
+@@ -14014,6 +15834,8 @@ session_reboot:
       * permonitorv2 makes SDL report physical pixels, so the window sizes
       * against the real panel and the drawable matches it 1:1. */
  #ifdef SDL_HINT_WINDOWS_DPI_AWARENESS
@@ -25123,7 +25180,7 @@ index fe3175832..d6f59be1e 100644
      SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
  #endif
  #ifdef SDL_HINT_WINDOWS_DPI_SCALING
-@@ -14078,6 +15890,17 @@ session_reboot:
+@@ -14078,6 +15900,17 @@ session_reboot:
  #endif
  
      Uint32 win_flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE;
@@ -25141,7 +25198,7 @@ index fe3175832..d6f59be1e 100644
      if (g_video_renderer == 1) {
          configure_core_gl_context_attributes();
          win_flags |= SDL_WINDOW_OPENGL;
-@@ -14086,7 +15909,7 @@ session_reboot:
+@@ -14086,7 +15919,7 @@ session_reboot:
      /* Fullscreen on launch (launcher's tri-state Fullscreen control): 1 =
       * borderless desktop fullscreen (keeps the desktop resolution, letterboxes
       * the image), 2 = exclusive fullscreen (real display-mode change), 0 =
@@ -25150,7 +25207,7 @@ index fe3175832..d6f59be1e 100644
      win_flags |= psx_fullscreen_flag_for_mode(g_fullscreen);
      /* Open at the user-chosen window size (default 1280 wide) instead of the
       * old hardcoded 640x480, so the game doesn't boot into a tiny window. The
-@@ -14105,7 +15928,9 @@ session_reboot:
+@@ -14105,7 +15938,9 @@ session_reboot:
          std::fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
          return 1;
      }
@@ -25160,7 +25217,7 @@ index fe3175832..d6f59be1e 100644
  
      /* Maximise instead of computing the frame size ourselves.
       *
-@@ -14122,6 +15947,9 @@ session_reboot:
+@@ -14122,6 +15957,9 @@ session_reboot:
       * deliberate choice and is left alone. */
      if (!g_fullscreen && !g_video_win_w_explicit)
          SDL_MaximizeWindow(sdl_window);
@@ -25170,7 +25227,7 @@ index fe3175832..d6f59be1e 100644
  
      /* Host refresh: if the panel matches the current guest cadence, record it
       * so driver vsync can own cadence (pacer skipped). Mismatched and unknown
-@@ -14210,6 +16038,19 @@ session_reboot:
+@@ -14210,6 +16048,19 @@ session_reboot:
                                            ? 1000.0 / g_frame_period_ms
                                            : 59.94,
                                        g_frame_interpolation_blend);
@@ -25190,7 +25247,7 @@ index fe3175832..d6f59be1e 100644
      }
      /* Vulkan backend: create the instance/device/swapchain on the
       * SDL_WINDOW_VULKAN window. On failure, fall back to software (vkb_init
-@@ -14265,8 +16106,22 @@ session_reboot:
+@@ -14265,8 +16116,22 @@ session_reboot:
      sdl_renderer = SDL_CreateRenderer(sdl_window, -1, rflags);
      if (!sdl_renderer)
          sdl_renderer = SDL_CreateRenderer(sdl_window, -1, SDL_RENDERER_ACCELERATED);
@@ -25213,7 +25270,7 @@ index fe3175832..d6f59be1e 100644
          return 1;
      }
  
-@@ -14576,6 +16431,8 @@ session_reboot:
+@@ -14576,6 +16441,8 @@ session_reboot:
      psx_selfcheck_init(&cpu, memory_get_bios_checksum(), game_entry_pc);
  
      /* Execute. */
@@ -25222,7 +25279,7 @@ index fe3175832..d6f59be1e 100644
      std::fprintf(stdout, "psxrecomp runtime: executing from PC=0x%08X\n", cpu.pc);
  
  #if defined(PSX_ORACLE_BUILD)
-@@ -14749,7 +16606,7 @@ session_reboot:
+@@ -14749,7 +16616,7 @@ session_reboot:
           * leave device_service / call_unit elevated if a path skipped the
           * longjmp fixup). */
          if (rematch_session) {
@@ -25231,7 +25288,7 @@ index fe3175832..d6f59be1e 100644
              extern int g_call_unit_depth;
              char stall[96];
              uint32_t sim = 0;
-@@ -14766,6 +16623,7 @@ session_reboot:
+@@ -14766,6 +16633,7 @@ session_reboot:
          }
      }
  
@@ -25239,7 +25296,7 @@ index fe3175832..d6f59be1e 100644
      psx_scheduler_run(&cpu);
      if (psx_return_to_lobby_requested() && g_netplay_from_lobby)
          goto soft_return_lobby;
-@@ -14805,11 +16663,28 @@ session_reboot:
+@@ -14805,11 +16673,28 @@ session_reboot:
                  std::fprintf(tf, "    {\"addr\":\"0x%08X\",\"val\":\"0x%08X\"}%s\n",
                               a, v, (w < 39) ? "," : "");
              }
@@ -25269,7 +25326,7 @@ index fe3175832..d6f59be1e 100644
      /* Diagnostic: the guest published a null PC at the top level (abnormal). With
       * PSX_EXIT_HALT set, halt-and-serve here instead of shutting down so the
       * still-loaded overlays + full guest state are live-inspectable over TCP. */
-@@ -14821,7 +16696,7 @@ session_reboot:
+@@ -14821,7 +16706,7 @@ session_reboot:
      }
  
      std::fprintf(stdout, "psxrecomp runtime: execution completed, PC=0x%08X\n", cpu.pc);
@@ -25278,7 +25335,7 @@ index fe3175832..d6f59be1e 100644
        extern uint32_t g_slice_exit_pc, g_slice_exit_reason, g_slice_exit_iter;
        extern uint32_t g_slice_exit_dispatchable, g_slice_exit_dirty, g_slice_exit_in_text, g_slice_exit_want;
        std::fprintf(stdout, "psxrecomp runtime: [slice diag] slice_fired=%llu slice_irq_taken=%llu dirty_insns=%llu exit_pc=0x%08X reason=%u iter=%u dispatchable=%u dirty=%u in_text=%u want=%u\n",
-@@ -15002,7 +16877,7 @@ soft_return_lobby:
+@@ -15002,7 +16887,7 @@ soft_return_lobby:
              /*resume_netplay_room=*/1);
          gi.discs = rui_discs.empty() ? nullptr : rui_discs.data();
          gi.num_discs = (int)rui_discs.size();
@@ -25287,7 +25344,7 @@ index fe3175832..d6f59be1e 100644
          psx_game_codegen_setup_apply(&gi);
  #endif
  
-@@ -15022,7 +16897,7 @@ soft_return_lobby:
+@@ -15022,7 +16907,7 @@ soft_return_lobby:
              SDL_Quit();
              return 0;
          }
@@ -25314,6 +25371,127 @@ index 93224103a..b7af95b24 100644
  
  /* FMV-activity detector: host display-frame stamp of the newest colour
   * (15/24-bit) MDEC decode. Used only by mdec_recently_active() for local
+diff --git a/runtime/src/memcard.c b/runtime/src/memcard.c
+index a0dfbacd2..e79130b13 100644
+--- a/runtime/src/memcard.c
++++ b/runtime/src/memcard.c
+@@ -13,6 +13,8 @@
+  */
+ 
+ #include "memcard.h"
++#include "psx_replace_file.h"
++#include <errno.h>
+ #include <stdio.h>
+ #include <string.h>
+ #include <stdlib.h>
+@@ -20,6 +22,7 @@
+ #include <time.h>
+ #ifdef _WIN32
+ #include <direct.h>
++#include <windows.h>
+ #endif
+ 
+ #define MAX_CARDS 2
+@@ -29,6 +32,7 @@ typedef struct {
+     char filepath[512];
+     int present;
+     int dirty;
++    int unreadable;   /* there, but not a card we could read: never written */
+ } MemCard;
+ 
+ static MemCard cards[MAX_CARDS];
+@@ -47,7 +51,7 @@ static void memcard_startup_diag(const char* dir, int slot, const char* outcome,
+             if ((cards[slot].data[i * 128] & 0xF0u) == 0x50u)
+                 ++occupied;
+     }
+-    fprintf(stdout,
++    fprintf(cards[slot].unreadable ? stderr : stdout,
+             "psxrecomp: card slot=%d path=\"%s\" bytes=%zu outcome=%s "
+             "magic=%02X%02X occupied_blocks=%d\n",
+             slot + 1, cards[slot].filepath, bytes, outcome,
+@@ -153,6 +157,27 @@ static void memcard_ensure_dir(const char* dir) {
+ #endif
+ }
+ 
++/* Time to Kill D24AA: only a card that is not there may be made new. One that is
++ * there but cannot be opened (another program holds it, no permission) has the
++ * player's saves in it: a second of trying again, then it is left alone. */
++static FILE* memcard_open_existing(const char* path, int* missing) {
++    for (int i = 0;; i++) {
++        errno = 0;
++        FILE* f = fopen(path, "rb");
++        *missing = !f && errno == ENOENT;
++        if (f || *missing || i == 20) return f;
++#ifdef _WIN32
++        Sleep(50);
++#else
++        nanosleep(&(struct timespec){0, 50000000}, NULL);
++#endif
++    }
++}
++
++int memcard_unreadable(int card) {
++    return card >= 0 && card < MAX_CARDS && cards[card].unreadable;
++}
++
+ void memcard_init_slots(const char* dir, const MemcardSlotConfig slots[2]) {
+     memset(cards, 0, sizeof(cards));
+     memcard_ensure_dir(dir);
+@@ -179,7 +204,8 @@ void memcard_init_slots(const char* dir, const MemcardSlotConfig slots[2]) {
+             continue;  /* no path and no dir: cannot resolve a file */
+         }
+ 
+-        FILE* f = fopen(cards[i].filepath, "rb");
++        int missing = 0;
++        FILE* f = memcard_open_existing(cards[i].filepath, &missing);
+         if (f) {
+             size_t n = fread(cards[i].data, 1, MEMCARD_SIZE, f);
+             fclose(f);
+@@ -189,10 +215,14 @@ void memcard_init_slots(const char* dir, const MemcardSlotConfig slots[2]) {
+                 outcome = "loaded_existing";
+             } else {
+                 outcome = "rejected_invalid_size";
++                cards[i].unreadable = 1;
+             }
++        } else if (!missing) {
++            outcome = "open_failed_left_alone";
++            cards[i].unreadable = 1;
+         } else {
+             memcard_format(cards[i].data);
+-            f = fopen(cards[i].filepath, "wb");
++            f = fopen(cards[i].filepath, "wbx");   /* never over a file */
+             if (f) {
+                 size_t n = fwrite(cards[i].data, 1, MEMCARD_SIZE, f);
+                 int flush_ok = (fflush(f) == 0);
+@@ -298,15 +328,26 @@ void memcard_flush(int card) {
+     if (!cards[card].dirty) return;
+     if (cards[card].filepath[0] == '\0') return;
+ 
+-    FILE* f = fopen(cards[card].filepath, "wb");
++    /* D24AA: whole beside the old one, then in its place: a full disk or an end
++     * in the middle leaves the card as it was. */
++    char part[sizeof(cards[card].filepath) + 8];
++    snprintf(part, sizeof(part), "%s.part", cards[card].filepath);
++    FILE* f = fopen(part, "wb");
+     if (f) {
+         size_t n = fwrite(cards[card].data, 1, MEMCARD_SIZE, f);
+         int flush_ok = (fflush(f) == 0);
+         int close_ok = (fclose(f) == 0);
+-        if (n == MEMCARD_SIZE && flush_ok && close_ok) {
++        if (n == MEMCARD_SIZE && flush_ok && close_ok &&
++            psx_replace_file(part, cards[card].filepath) == 0) {
+             cards[card].dirty = 0;
++            return;
+         }
++        remove(part);
+     }
++    static int told[MAX_CARDS];
++    if (!told[card]++)
++        fprintf(stderr, "psxrecomp: card slot=%d could not be written: %s\n",
++                card + 1, cards[card].filepath);
+ }
+ 
+ void memcard_flush_all(void) {
 diff --git a/runtime/src/memory.c b/runtime/src/memory.c
 index 9d55ad168..9c88a3894 100644
 --- a/runtime/src/memory.c
@@ -27774,7 +27952,7 @@ index 78ae757ac..2e5b20819 100644
      const CodeProvider *cp = code_provider_active();
  
 diff --git a/runtime/src/overlay_loader.c b/runtime/src/overlay_loader.c
-index e606b43fd..341db4e1c 100644
+index e606b43fd..8aab51c31 100644
 --- a/runtime/src/overlay_loader.c
 +++ b/runtime/src/overlay_loader.c
 @@ -1,3 +1,4 @@
@@ -27808,7 +27986,21 @@ index e606b43fd..341db4e1c 100644
  
  static OverlayFlushFn overlay_flush_enter(const Candidate *c) {
      OverlayFlushFn prev = g_overlay_flush_pending_cycles;
-@@ -1431,7 +1433,7 @@ typedef struct {
+@@ -1113,6 +1115,13 @@ static void loader_log(const char *fmt, ...) {
+ 
+ const char *overlay_loader_last_msg(void) { return s_last_msg; }
+ 
++/* Time to Kill D24AA: a native routine the system refuses to load leaves the game
++ * running slower with nothing to see. The first few go to the session log. */
++static void loader_refused(void) {
++    static int told;
++    if (told < 4) { told++; fprintf(stderr, "psxrecomp: native routine not used: %s\n", s_last_msg); }
++}
++
+ /* ---- Cache index: region_start -> dll path ----------------------------- */
+ 
+ /* 256 -> 4096 (2026-07-03): Tomba2's cache crossed 256 DLLs and the index
+@@ -1431,7 +1440,7 @@ typedef struct {
  static LazyMissEntry s_lazy_miss_cache[LAZY_MISS_CACHE_CAP];
  static uint32_t s_lazy_loader_gen = 1;
  static uint32_t s_lazy_watched_code_gen = 1;
@@ -27817,7 +28009,7 @@ index e606b43fd..341db4e1c 100644
  
  static void lazy_miss_invalidate_loader(void) {
      if (++s_lazy_loader_gen == 0) {
-@@ -1456,6 +1458,7 @@ static void lazy_miss_record(uint32_t phys) {
+@@ -1456,6 +1465,7 @@ static void lazy_miss_record(uint32_t phys) {
  }
  
  void overlay_loader_note_code_write(void) {
@@ -27825,7 +28017,7 @@ index e606b43fd..341db4e1c 100644
      if (++s_lazy_watched_code_gen == 0) {
          memset(s_lazy_miss_cache, 0, sizeof(s_lazy_miss_cache));
          s_lazy_watched_code_gen = 1;
-@@ -2017,8 +2020,8 @@ static int      s_irq_suppress_cdrom_only = 0;
+@@ -2017,8 +2027,8 @@ static int      s_irq_suppress_cdrom_only = 0;
  static int      s_irq_post_dispatch_pump = 0;
  static int      s_irq_defer_cdrom = 0;
  
@@ -27836,7 +28028,7 @@ index e606b43fd..341db4e1c 100644
  
  /* Nested call-unit depth (Ape memcard native<->interp resume-desync fix).
   *
-@@ -2213,7 +2216,7 @@ static void overlay_post_dispatch_irq_pump(CPUState *cpu) {
+@@ -2213,7 +2223,7 @@ static void overlay_post_dispatch_irq_pump(CPUState *cpu) {
   * xprobe-watched targets (before + after) so overlay-DLL call-outs are visible
   * in the xprobe `watched` dump the way interp JAL/JALR sites already are. */
  extern void dirty_ram_xprobe_call_note(CPUState *cpu, uint32_t target, uint32_t ra, uint8_t phase);
@@ -27845,7 +28037,7 @@ index e606b43fd..341db4e1c 100644
  static void overlay_dispatch_call_probed(CPUState *cpu, uint32_t addr, uint32_t ra) {
      dirty_ram_xprobe_call_note(cpu, addr, ra, 0);
      int prev_phase = g_exec_phase;
-@@ -2247,7 +2250,8 @@ static void init_callbacks(void) {
+@@ -2247,7 +2257,8 @@ static void init_callbacks(void) {
      s_callbacks.rfe_mark_escape          = psx_rfe_mark_escape;
      /* Call-contract state (ABI v2): DLL code shares the runtime's bail
       * flag and counters through these pointers. */
@@ -27855,7 +28047,24 @@ index e606b43fd..341db4e1c 100644
      s_callbacks.bail_first     = &g_psx_bail_first;
      s_callbacks.bail_resolved  = &g_psx_bail_resolved;
      /* Widescreen hooks (ABI v3): overlay-emitted psx_ws_* calls forward to
-@@ -2852,6 +2856,7 @@ void overlay_loader_resync_validation_after_restore(void)
+@@ -2397,6 +2408,7 @@ static int load_overlay_dll(const char *dll_path, ManFn *man, int man_n, int dll
+     HMODULE h = prepared ? prepared : LoadLibraryA(dll_path);
+     if (!h) {
+         loader_log("LoadLibrary(%s) failed: %lu", dll_path, GetLastError());
++        loader_refused();
+         return 0;
+     }
+     /* ABI gate: reject any DLL whose contract ABI doesn't match this runtime
+@@ -2550,7 +2562,7 @@ static int load_overlay_dll(const char *dll_path, ManFn *man, int man_n, int dll
+     void *h = prepared ? prepared
+                        : psx_overlay_posix_library_open(dll_path, error,
+                                                         sizeof(error));
+-    if (!h) { loader_log("dlopen(%s) failed: %s", dll_path, error); return 0; }
++    if (!h) { loader_log("dlopen(%s) failed: %s", dll_path, error); loader_refused(); return 0; }
+     /* ABI gate (see the _WIN32 branch). */
+     typedef int (*AbiFn)(void);
+     AbiFn abi_fn = (AbiFn)psx_overlay_posix_library_symbol(h, "overlay_abi");
+@@ -2852,6 +2864,7 @@ void overlay_loader_resync_validation_after_restore(void)
       * the gen fast-path (including ENTRY_INVALID + gen==val_gen skips, and
       * nranges==0 bodies whose gensum never moves). Static-match cache is the
       * same class for AOT game/BIOS overlays. */
@@ -27863,7 +28072,7 @@ index e606b43fd..341db4e1c 100644
      int i;
      for (i = 0; i < s_cand_n; i++)
          s_cand[i].val_gen ^= 0x80000000u;
-@@ -2923,8 +2928,15 @@ static void overlay_library_close(OverlayLibraryHandle handle) {
+@@ -2923,8 +2936,15 @@ static void overlay_library_close(OverlayLibraryHandle handle) {
  
  /* Consumes prepared on every path. A successful registration intentionally
   * retains that reference for process lifetime, matching the ordinary loader. */
@@ -27879,7 +28088,7 @@ index e606b43fd..341db4e1c 100644
      /* Fail CLOSED at the tracking cap, BEFORE registering anything: past this
       * point dll_already_loaded() would lose track of the DLL and a later
       * rescan could double-register its candidates (stale-chain execution).
-@@ -3495,6 +3507,28 @@ static int overlay_find_by_range(uint32_t phys) {
+@@ -3495,6 +3515,28 @@ static int overlay_find_by_range(uint32_t phys) {
      return best;
  }
  
@@ -27908,7 +28117,7 @@ index e606b43fd..341db4e1c 100644
  int overlay_loader_dispatch(CPUState *cpu, uint32_t addr) {
      uint32_t phys = addr & 0x1FFFFFFFu;
      /* Overlay dispatch is a no-op when the overlay loader is inactive
-@@ -3509,8 +3543,11 @@ int overlay_loader_dispatch(CPUState *cpu, uint32_t addr) {
+@@ -3509,8 +3551,11 @@ int overlay_loader_dispatch(CPUState *cpu, uint32_t addr) {
       * loop never terminates (infinite spin in range_candidate_matches). Every
       * overlay-off + CPS game hit this and wedged at boot before any game code ran
       * (found via Ape Escape, the only overlay-off title). Fail closed here. */
@@ -27922,7 +28131,7 @@ index e606b43fd..341db4e1c 100644
          s_disp_interp++;
          return 0;
      }
-@@ -3521,7 +3558,7 @@ retry_candidates:
+@@ -3521,7 +3566,7 @@ retry_candidates:
      int loaded_range_ci = -1;
      int lazy_exact = 0;
      int exact_needs_load = 0;
@@ -27931,7 +28140,7 @@ index e606b43fd..341db4e1c 100644
          lazy_exact = head < 0 && lazy_has_exact_entry(phys);
          /* A CPS continuation is normally not a registered function ENTRY. Its
           * already-loaded range owner must be checked before lazy discovery:
-@@ -3819,13 +3856,13 @@ retry_candidates:
+@@ -3819,13 +3864,13 @@ retry_candidates:
      /* Publish at most one cached DLL and retry this same dispatch once. This
       * preserves additive variant coverage without turning one guest transition
       * into an unbounded synchronous LoadLibrary loop. */
@@ -27947,7 +28156,7 @@ index e606b43fd..341db4e1c 100644
      s_disp_interp++;
      return 0;
  }
-@@ -3837,8 +3874,9 @@ retry_candidates:
+@@ -3837,8 +3882,9 @@ retry_candidates:
   * the current activation, so we permanently demote that entry to interp. Called
   * from memory.c only when the written page is watched. */
  void overlay_loader_active_write_check(uint32_t phys, uint32_t size) {
@@ -27958,7 +28167,7 @@ index e606b43fd..341db4e1c 100644
      for (int d = 0; d < s_active_depth; d++) {
          Candidate *c = &s_cand[s_active_stack[d]];
          for (int i = 0; i < c->nranges; i++) {
-@@ -3971,7 +4009,7 @@ static FpEnt    s_fp[FP_CAP];
+@@ -3971,7 +4017,7 @@ static FpEnt    s_fp[FP_CAP];
  static uint64_t s_fp_seq = 0;
  
  int overlay_loader_is_candidate(uint32_t phys) {
@@ -27967,7 +28176,7 @@ index e606b43fd..341db4e1c 100644
      return exact_entry_has(phys);
  }
  
-@@ -4275,7 +4313,7 @@ static void run_shadow_diff(CPUState *cpu, Candidate *c, uint32_t addr) {
+@@ -4275,7 +4321,7 @@ static void run_shadow_diff(CPUState *cpu, Candidate *c, uint32_t addr) {
      extern void psx_dispatch_call(CPUState *cpu, uint32_t addr, uint32_t return_addr);
      extern int gte_replay_side_effects_begin(void);
      extern void gte_replay_side_effects_end(void);
@@ -27976,7 +28185,7 @@ index e606b43fd..341db4e1c 100644
      extern uint64_t psx_exception_setjmp_epoch(void);
      extern int g_shadow_mmio_watch;
  
-@@ -4306,6 +4344,15 @@ static void run_shadow_diff(CPUState *cpu, Candidate *c, uint32_t addr) {
+@@ -4306,6 +4352,15 @@ static void run_shadow_diff(CPUState *cpu, Candidate *c, uint32_t addr) {
      if (record_ok) {
          record_owned = 1;
          dirty_ram_dispatch(cpu, addr, stop_ra);
@@ -27992,7 +28201,7 @@ index e606b43fd..341db4e1c 100644
          record_ok = ls_shadow_record_end(&record_ops, &saw_exception);
          record_owned = 0;
      } else {
-@@ -4474,7 +4521,7 @@ static void shadow_escape_cleanup(void) {
+@@ -4474,7 +4529,7 @@ static void shadow_escape_cleanup(void) {
      s_suppress_irq = s_shadow_saved_supp;
      g_exec_phase   = s_shadow_saved_exec_phase;
      g_psx_call_bail = s_shadow_saved_call_bail;
@@ -28001,7 +28210,7 @@ index e606b43fd..341db4e1c 100644
        g_debug_current_func_addr = s_shadow_saved_debug_func; }
      s_irq_callcount = s_shadow_saved_irq_calls;
      s_irq_suppressed = s_shadow_saved_irq_supp;
-@@ -4621,7 +4668,7 @@ void overlay_fp_log(uint32_t addr, const uint32_t *in_regs,
+@@ -4621,7 +4676,7 @@ void overlay_fp_log(uint32_t addr, const uint32_t *in_regs,
   * leaks (root cause of the dwarf->overworld native blue screen).
   * Returns 1 iff a native candidate ran. */
  int overlay_loader_call_native(CPUState *cpu, uint32_t addr) {

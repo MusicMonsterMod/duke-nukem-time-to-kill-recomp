@@ -51,6 +51,18 @@ class DiscFontPack(unittest.TestCase):
             self.assertEqual(rec('a')[:4], rec('A')[:4])
             self.assertEqual(pix(rec('a')), pix(rec('A')))
 
+    def test_apostrophe_level_with_the_capitals(self):
+        """D19AP: the apostrophe and the quotes made from it start at the capitals' top in every italic set."""
+        with tempfile.TemporaryDirectory() as tmp:
+            payload = self.build(tmp)[16:]
+        for s in (0, 1, 2, 3, 4, 5, 13, 14, 15, 17):
+            def top(code):
+                w, h, _, y, at = struct.unpack_from('<BBBBI', payload, 4 + s * 776 + 8 + 8 * (code - 32))
+                pixels = struct.unpack_from(f'<{w * h}I', payload, at)
+                return y + next(r for r in range(h) if any(pixels[r * w:(r + 1) * w]))
+            for code in (ord("'"), ord('"'), ord('`'), 127):
+                self.assertEqual(top(code), top(ord('D')), (s, code))
+
     def test_exclamation_from_own_font(self):
         """D24C: '!' in the italic sets is drawn from the font's own I and period,
         not the 8x8 system font; the console prompt '>' is a native glyph too."""

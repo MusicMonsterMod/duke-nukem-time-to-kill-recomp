@@ -106,7 +106,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
+#include "credits_text.h"   // D19AQ (<cstring> comes with screen_flash.h)
 #include <ctime>
 #include <deque>
 #include <fstream>
@@ -671,6 +671,8 @@ std::vector<Screen> make_screens() {
          {{"ORIGINAL","original","\"original\""},{"QUICK","quick","\"quick\""}},0},
         {"JUMP WEIGHT",Section::Controls,"jump_weight","DNTTK_JUMP_WEIGHT",true,"SAME HEIGHT AND REACH, SOONER DOWN. SOURCE: AS IN HALF-LIFE 2",
          {{"ORIGINAL","original","\"original\""},{"HEAVY","heavy","\"heavy\""},{"SOURCE","source","\"source\""}},0},
+        {"JUMP MOMENTUM",Section::Controls,"jump_momentum","DNTTK_JUMP_MOMENTUM",true,"KEEP: LET GO OF FORWARD IN A JUMP AND STEER WITH LEFT AND RIGHT",
+         {{"ORIGINAL","original","\"original\""},{"KEEP","keep","\"keep\""}},0},
         {"AIR PUSH",Section::Controls,"air_push","DNTTK_AIR_PUSH",true,"STRONG: MOVE WHERE YOU PUSH FOR THE WHOLE STANDING JUMP",
          {{"STRONG","strong","\"strong\""},{"ORIGINAL","original","\"original\""}},0},
         {"HIGH LEDGES",Section::Controls,"high_ledges","DNTTK_HIGH_LEDGES",true,"AUTO: THE HIGH JUMP WHEN A LEDGE AHEAD NEEDS IT",
@@ -746,8 +748,8 @@ bool sound_master_pending=false;
 // D19AK: Episode is SELECT AN EPISODE (from NEW GAME); D19AL: Multi is
 // MULTIPLAYER (its one mode today, TWO PLAYER, opens TWO PLAYER OPTIONS).
 // Both are ours alone: no original screen or variable stands behind them.
-enum class Page {Options, Pause, Death, Brief, Ask, Main, Difficulty, TwoPlayer, Character, Keys, Load, LoadAsk, Save, SaveAsk, DeleteAsk, Stats, GameOver, SoundTest, Episode, Multi, Press, Levels, LevelAsk};
-enum class Act {Resume, Brief, Options, Save, Load, Restart, MainMenu, Continue, Quit, QuitGame, OnePlayer, TwoPlayer, LevelSelect, RestoreKeys};
+enum class Page {Options, Pause, Death, Brief, Ask, Main, Difficulty, TwoPlayer, Character, Keys, Load, LoadAsk, Save, SaveAsk, DeleteAsk, Stats, GameOver, SoundTest, Episode, Multi, Press, Levels, LevelAsk, Credits};
+enum class Act {Resume, Brief, Options, Save, Load, Restart, MainMenu, Continue, Quit, QuitGame, OnePlayer, TwoPlayer, LevelSelect, RestoreKeys, Credits};
 struct ListItem {const char* label;Act act;};
 std::atomic<uint64_t> press_left_field{0};   // D20L: when PRESS START was left (its press is its own)
 bool title_page(Page p) {return p==Page::Press || p==Page::Main || p==Page::Difficulty || p==Page::TwoPlayer || p==Page::Character || p==Page::Episode || p==Page::Multi;}
@@ -1503,7 +1505,7 @@ void build_list(Page p) {
         list.push_back({"MULTIPLAYER",Act::TwoPlayer});
         list.push_back({"LOAD GAME",Act::Load});
         if(levels) list.push_back({"LEVEL SELECT",Act::LevelSelect});
-        list.push_back({"OPTIONS",Act::Options});
+        list.push_back({"OPTIONS",Act::Options});list.push_back({"CREDITS",Act::Credits});   // D19AQ
     } else if(p==Page::Pause) {
         list.push_back({"RESUME",Act::Resume});
         if(has_briefing()) list.push_back({"MISSION BRIEFING",Act::Brief});
@@ -2379,7 +2381,7 @@ void ask_cancel() {
     else open_list(ask_from,ask_act);
     sound(1);
 }
-
+void open_credits();void credits_back();void credits_turn(int dir);   // D19AQ (credits_page.inc)
 void act_now(Act a) {
     const bool death=page==Page::Death || (page==Page::Ask && ask_from==Page::Death);
     switch(a) {
@@ -2455,7 +2457,7 @@ void move(int dir) {
     if(page==Page::Keys) {if(!key_wait) keys_move(dir);return;}
     if(page==Page::SoundTest) {test_jump(cursor+dir);return;}   // D19AI
     if(page==Page::Stats) {stats_move(dir);return;}
-    if(page==Page::Brief || page==Page::GameOver) return;
+    if(page==Page::Brief || page==Page::GameOver || page==Page::Credits) return;
     if(page!=Page::Options) {
         const int n=page==Page::Ask ? 2 : (int)list.size();
         if(n) cursor=(cursor+dir+n)%n;
@@ -2476,7 +2478,7 @@ int row_of(int s,const char* key) {
 }
 void change(int dir,uint64_t held_ms) {
     if(title_page(page)) {title_cmds.push_back(dir<0 ? Cmd::Left : Cmd::Right);return;}
-    if(page==Page::SoundTest) {test_group(dir);return;}   // D19AI: a group
+    if(page==Page::Credits) {credits_turn(dir);return;} if(page==Page::SoundTest) {test_group(dir);return;}   // D19AQ; D19AI: a group
     if(page!=Page::Options || screen<0) return;
     Row& r=screens[screen].rows[cursor];
     if(r.sound_test || r.customize) return;   // D19AI, D19Z14: no value to change
@@ -2674,6 +2676,7 @@ const StyleRow style_rows[]={
     {"jump",{"manual","manual","assisted"}},
     {"standing_jump",{"original","original","original"}},
     {"jump_weight",{"original","source","original"}},
+    {"jump_momentum",{"original","keep","original"}},
     {"air_push",{"strong","strong","original"}},
     {"high_ledges",{"auto","auto","original"}},
     {"jump_walls",{"slide","slide","original"}},
@@ -2833,7 +2836,7 @@ void confirm() {
     case Page::GameOver: if(over_wait<=over_early) over_continue=true;return; // D19Z12; D18F: early
     case Page::Save: save_confirm();return;
     case Page::SaveAsk: if(save_choice==0) save_now(); else {page=Page::Save;sound(1);} return;
-    case Page::Levels: levels_confirm();return;   // D08G10
+    case Page::Credits: return; case Page::Levels: levels_confirm();return;   // D19AQ; D08G10
     case Page::LevelAsk: if(save_choice==0) level_go(); else {page=Page::Levels;sound(1);} return;
     case Page::DeleteAsk: if(delete_choice==0) delete_now(); else {page=delete_from;sound(1);} return;
     case Page::Options: break;
@@ -2869,7 +2872,7 @@ void back(uint16_t mode) {
         if(direct_open) {act_now(Act::Resume);return;} // D20: F2 / F6 from play: back to play
         open_list(Page::Pause,Act::Save);sound(0);return;
     case Page::SaveAsk: page=Page::Save;sound(1);return;
-    case Page::Levels: levels_back();return;   // D08G10
+    case Page::Credits: credits_back();return; case Page::Levels: levels_back();return;   // D19AQ; D08G10
     case Page::LevelAsk: page=Page::Levels;sound(1);return;
     case Page::DeleteAsk: page=delete_from;sound(1);return;
     case Page::Options: break;
@@ -4046,7 +4049,7 @@ const char* needs(const Row& r) {
     // MANUAL; pushing, grabbing and steering in the air read the modern
     // controls' input, as mantle_style() does; the steered fall is EDUKE32's.
     const bool assisted=is("jump","assisted"), legacy=is("scheme","legacy");
-    if((k=="standing_jump" || k=="jump_weight") && assisted) return "NEEDS JUMP MANUAL";
+    if((k=="standing_jump" || k=="jump_weight" || k=="jump_momentum") && assisted) return "NEEDS JUMP MANUAL";
     if(k=="walk" && !legacy && is("camera","original")) return "NEEDS CAMERA INDEPENDENT, IN ADVANCED";
     if(k=="ground") {
         if(legacy) return "NEEDS CONTROL SCHEME MODERN";
@@ -4816,8 +4819,8 @@ constexpr int canvas_w=960, canvas_h=720, steel_set=2, steel_scale=2;
 // D20L: a line may use another TTK font set and scale (the statistics title).
 // D20L: a line may use another TTK font set and its own scale across and
 // down (the titles: the level title card's size).
-struct OverlayText {std::string text;int x,y;int set=steel_set;float sx=steel_scale,sy=steel_scale;
-    bool operator==(const OverlayText& o) const {return text==o.text && x==o.x && y==o.y && set==o.set && sx==o.sx && sy==o.sy;}};
+struct OverlayText {std::string text;int x,y;int set=steel_set;float sx=steel_scale,sy=steel_scale;bool smooth=false;   // smooth (D19AQ): averaged, for scales that are not whole
+    bool operator==(const OverlayText& o) const {return text==o.text && x==o.x && y==o.y && set==o.set && sx==o.sx && sy==o.sy && smooth==o.smooth;}};
 struct Overlay {
     int slot=-1;bool dim=false;int tx=0,ty=0,tw=0,th=0; // thumbnail, canvas pixels
     int level=-1;                                        // D08G10: a level's picture instead of a slot's
@@ -4936,8 +4939,8 @@ bool overlay_heading(const Geometry& geo,const std::string& text,int x,int y) {
 // A line's size at 1x: the steel set one pixel apart (steel_width), others as the set draws.
 int overlay_line_w(const OverlayText& t) {return t.set==steel_set ? steel_width(t.text)/steel_scale+1 : ttk_font_text_width(t.set,t.text.c_str())+2;}
 int overlay_line_h(const OverlayText& t) {return ttk_font_line_height(t.set)+1;}
-// The slot's picture (bilinear) in its frame, an incompatible slot darkened.
-// Then the text lines.
+#include "overlay_average.inc"   // D19AQ
+// The slot's picture (bilinear) in its frame, an incompatible slot darkened. Then the text lines.
 void overlay_compose(const Overlay& o,OverlayImage& out) {
     static uint32_t argb[SAVESTATE_THUMB_W*SAVESTATE_THUMB_H];
     // D19Z8: each slot's picture read once per save (its stamp): the menu
@@ -5006,7 +5009,7 @@ void overlay_compose(const Overlay& o,OverlayImage& out) {
         else ttk_font_draw(t.set,t.text.c_str(),line.data(),w,h,0,0);
         const int left=t.x-cw/2-x0, top=t.y-y0;
         for(int y=0;y<ch;++y) for(int x=0;x<cw;++x) {
-            const uint32_t c=line[size_t(std::min(h-1,int(y/t.sy)))*w+std::min(w-1,int(x/t.sx))];
+            const uint32_t c=t.smooth ? overlay_average(line,w,h,x/t.sx,(x+1)/t.sx,y/t.sy,(y+1)/t.sy) : line[size_t(std::min(h-1,int(y/t.sy)))*w+std::min(w-1,int(x/t.sx))];
             const int px=left+x, py=top+y;
             if((c>>24) && px>=0 && py>=0 && px<out.w && py<out.h) out.px[size_t(py)*out.w+px]=c;
         }
@@ -5627,7 +5630,11 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
         // D18F: Escape too, as Duke 3D's title opens its menu on Escape:
         // Escape pressed through the movies arrives at the main menu, where
         // it does nothing (note 657).
-        if((cmd!=Cmd::Confirm && cmd!=Cmd::Pick && cmd!=Cmd::Back) || !press_ready()) return -1;
+        if((cmd!=Cmd::Confirm && cmd!=Cmd::Pick && cmd!=Cmd::Back) || !press_ready()) {
+            static int told=0;   // D24AA: Enter does nothing yet, and why
+            if(cmd==Cmd::Confirm && told<4) {++told;std::fprintf(stderr,"[TTK title] Enter has to wait: card state %u, delay %d\n",(unsigned)psx_mod_read_byte(press_card_state),(int)(int16_t)psx_mod_read_half(press_delay));}
+            return -1;
+        }
         if(cmd==Cmd::Pick) return -1;   // the pointer's row; its click confirms
         enter_main();press_left_field=s_frame_count;
         return 0;
@@ -5646,7 +5653,7 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
             switch(a) {
             case Act::OnePlayer: psx_mod_write_half(players_choice,1);page=Page::Episode;cursor=episode_cursor=0;break; // D19AK
             case Act::LevelSelect: open_levels(Page::Main);s=-1;break;   // D08G10; it sounds itself
-            case Act::TwoPlayer: page=Page::Multi;cursor=0;break; // D19AL
+            case Act::Credits: open_credits();break; case Act::TwoPlayer: page=Page::Multi;cursor=0;break; // D19AQ; D19AL
             case Act::Load: psx_mod_write_half(players_choice,1);open_load(Page::Main);break; // D19K
             case Act::Options:
                 // State 11: sub-screen 9, which D19 makes ours in this very tick.
@@ -6093,7 +6100,7 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
         // A savestate saved on one of our pages: the main menu again.
         enter_main();owned=true;back_label=c->back_label;title_cmds.clear();
     }
-    if(!title_page(page) && page!=Page::Ask && page!=Page::Load && page!=Page::LoadAsk && page!=Page::DeleteAsk && page!=Page::Levels) return false;
+    if(!title_page(page) && page!=Page::Ask && page!=Page::Load && page!=Page::LoadAsk && page!=Page::DeleteAsk && page!=Page::Levels && page!=Page::Credits) return false;
     busy=true;
     {
         Guest g(cpu);
@@ -6105,9 +6112,9 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
         }
         // D19K: keys queued behind the one that opened LOAD GAME (or QUIT
         // GAME?) act on that page, as they would have a moment later.
-        for(;i<title_cmds.size() && pending_state<0 && (page==Page::Load || page==Page::LoadAsk || page==Page::DeleteAsk || page==Page::Ask || page==Page::Levels);++i) {
+        for(;i<title_cmds.size() && pending_state<0 && (page==Page::Load || page==Page::LoadAsk || page==Page::DeleteAsk || page==Page::Ask || page==Page::Levels || page==Page::Credits);++i) {
             switch(title_cmds[i].cmd) {
-            case Cmd::Up: move(-1);break;
+            case Cmd::Left: change(-1,0);break; case Cmd::Right: change(1,0);break; case Cmd::Up: move(-1);break;
             case Cmd::Down: move(1);break;
             case Cmd::Confirm: confirm();break;
             case Cmd::Back: back(0);break;
@@ -6146,8 +6153,8 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
     return psx_mod_read_half(c->sub)==title_sub;
 }
 
-// D19J: the frontend tick's entry (0x80022324), before the pad read and the
-// state dispatch: the original main menu (state 6 or 7) and its pages (8, 9)
+#include "credits_page.inc"   // D19AQ
+// D19J: the frontend tick's entry (0x80022324), before the pad read and the state dispatch: the original main menu (state 6 or 7) and its pages (8, 9)
 // become ours before their handlers draw anything, and a state chosen on our
 // pages in the last tick is set.
 #include "title_vista.inc"   // D19AM
@@ -6159,7 +6166,7 @@ void title_entry(CPUState* cpu) {
     if(!authentic()) return;
     std::lock_guard<std::recursive_mutex> lock(mutex);
     savestate_check();
-    title_vista_tick();   // D19AM
+    title_vista_tick();screen_dim(owned && page==Page::Credits);   // D19AM; D19AQ
     if(handoff==Handoff::Armed) handoff=Handoff::None; // the handler never ran
     const uint16_t state=psx_mod_read_half(fe_state);
     // D19B (developer, DNTTK_MENU_TRACE): frontend state changes at tick entry.
@@ -6483,7 +6490,7 @@ void draw_switch(Guest& g,const Geometry& geo) {
     case Page::Save: draw_load(g,geo,true);break;
     case Page::SaveAsk: draw_save_ask(g,geo);break;
     case Page::DeleteAsk: draw_delete_ask(g,geo);break;
-    case Page::Levels: draw_levels(g,geo);break;        // D08G10
+    case Page::Credits: draw_credits(g,geo);break; case Page::Levels: draw_levels(g,geo);break;        // D19AQ; D08G10
     case Page::LevelAsk: draw_level_ask(g,geo);break;
     }
 }
@@ -6618,7 +6625,7 @@ void draw_page(CPUState* cpu,const MenuContext* c) {
     ttk_menu_drawn(); // D19B diagnostics
     // (D20L: the pause, briefing, main and PRESS START pages commit their title lines.)
     if(page!=Page::Load && page!=Page::LoadAsk && page!=Page::Save && page!=Page::SaveAsk && page!=Page::DeleteAsk &&
-       page!=Page::Pause && page!=Page::Brief && page!=Page::Main && page!=Page::Press && page!=Page::Levels && page!=Page::LevelAsk) thumb_hide();
+       page!=Page::Pause && page!=Page::Brief && page!=Page::Main && page!=Page::Press && page!=Page::Levels && page!=Page::LevelAsk && page!=Page::Credits) thumb_hide();
     list_refresh();   // D08G10
     busy=true;
     const bool layer=!layer_dev_off() && layer_presenter(); // D19Z8

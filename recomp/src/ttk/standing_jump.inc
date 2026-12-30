@@ -74,7 +74,7 @@ static void stand_jump_begin(double vx,double vz,bool push) {
     stand={};
     stand.push=push || air_push_strong();stand.quick=standing_jump_quick();
     if(!stand.push && !stand.quick)return;
-    stand.active=true;stand.loads=psx_mod_savestate_loads();
+    stand.active=true;stand.loads=psx_mod_savestate_loads();momentum_begin({vx,vz});
     stand.vx=vx;stand.vz=vz;stand.y0=(int32_t)psx_mod_read_word(player+8);
     const int32_t vy=(int32_t)psx_mod_read_word(player+0x1f8);
     stand.vy=stand.quick && vy<0?vy*stand_arc().rise_speed()/stand_launch:vy;
@@ -125,16 +125,25 @@ static void motion_loaded() {
     grab_loaded();air_draw_loaded();stand_jump_adopt();
 }
 static void stand_wall_note(Vec2 heading);                          // air_grab.inc
-// Without the wind-up the push starts sooner; a little less of it keeps the reach (D08AK3).
-static double stand_pace() {return source_takeoffs()?stand_push_pace*source_push:stand_push_pace;}
+static double stand_pace() {return source_takeoffs()?stand_push_pace*source_push:stand_push_pace;}   // no wind-up: the push starts sooner; less of it keeps the reach (D08AK3)
+// D08AM: one step of the push, and of the way he means to go beside it.
+static Vec2 stand_drive(Vec2 v,const InputFrame& f,bool drive,double secs,bool brake) {
+    if(momentum_keep())momentum_check(v);
+    const Vec2 way=air_way;
+    auto step=[&](Vec2 u) {
+        const Vec2 wish=!drive?Vec2{0,0}:momentum_steers(f)?momentum_wish(way,view_yaw(),f.move_x,f.move_y,stand_pace()):movement(view_yaw(),f.move_x,f.move_y);
+        return air_drive(u,wish,stand_pace(),stand_push_t90,secs,brake);
+    };
+    if(momentum_keep())air_way=step(air_way);
+    return step(v);
+}
 // D08AH11 (air_grab.inc): under a ladder that hangs over him, no farther toward it than room until his hands are there.
 static PSX_RL_OBJ struct {bool on;Vec2 toward;double room;} stand_under;
 PSX_RL_COPY(stand_under)
 // The horizontal step of one update of 97: swept, clipped, applied.
 static void stand_jump_push(CPUState* cpu,const InputFrame& f,int dt) {
     const bool drive=f.active && !f.held[original_aim] && (f.move_x || f.move_y);
-    const Vec2 wish=drive?movement(view_yaw(),f.move_x,f.move_y):Vec2{0,0};
-    Vec2 v=air_drive({stand.vx,stand.vz},wish,stand_pace(),stand_push_t90,dt/stand_ticks,stand.high || !source_weight_on());
+    Vec2 v=stand_drive({stand.vx,stand.vz},f,drive,dt/stand_ticks,stand.high || !source_weight_on());
     if(!drive && std::hypot(v.x,v.z)<120)v={0,0};
     if(stand_under.on) {
         const double into=v.x*stand_under.toward.x+v.z*stand_under.toward.z,over=into-std::max(0.0,stand_under.room*1024/dt);
@@ -216,9 +225,7 @@ static void stand_jump_entry(CPUState* cpu) {
         } else if(animation==108 && !short_fall) {
             // The fall after a long drop: the original handler sweeps it.
             const bool drive=f.active && !f.held[original_aim] && (f.move_x || f.move_y);
-            const Vec2 wish=drive?movement(view_yaw(),f.move_x,f.move_y):Vec2{0,0};
-            const Vec2 v=air_drive({(double)(int32_t)psx_mod_read_word(player+0x1f4),(double)(int32_t)psx_mod_read_word(player+0x1fc)},
-                wish,stand_pace(),stand_push_t90,dt/stand_ticks,!source_weight_on());
+            const Vec2 v=stand_drive(flight_velocity(),f,drive,dt/stand_ticks,!source_weight_on());
             psx_mod_write_word(player+0x1f4,(uint32_t)(int32_t)std::lround(v.x));
             psx_mod_write_word(player+0x1fc,(uint32_t)(int32_t)std::lround(v.z));
         }

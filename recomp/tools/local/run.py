@@ -38,6 +38,10 @@ class Place:
             return Path(os.environ['DNTTK_EXE']).resolve()
         return ROOT / 'build-local' / ('Duke_Nukem__Time_to_Kill_Recompiled' + ('.exe' if os.name == 'nt' else ''))
 
+    def about(self):
+        """First lines of the session log: what ran, and where."""
+        return []
+
     def describe(self, exe):
         import optimized_build
         return optimized_build.describe_build(exe)   # D62
@@ -130,6 +134,7 @@ def main(argv=None, place=None):
     p.add_argument('--walk', choices=profiles.WALKS, help='save Modernized walking: brisk (default; twice the original pace, with its own animation), source (three times, the walk of Half-Life 2) or original')
     p.add_argument('--jump-look', choices=profiles.JUMP_LOOKS, help='save Modernized jump animation: original (default) or source (legs tucked and level instead of the long leap; the jump itself is the same)')
     p.add_argument('--jump-weight', choices=profiles.JUMP_WEIGHTS, help='save Modernized jump weight: original (default), heavy (the same height and reach, up and down sooner) or source (the same again with the gravity of Half-Life 2)')
+    p.add_argument('--jump-momentum', choices=profiles.JUMP_MOMENTA, help='save Modernized jump momentum: original (default) or keep (let go of forward in a jump and steer with left and right alone)')
     p.add_argument('--air-push', choices=profiles.AIR_PUSHES, help='save Modernized push in a standing jump: strong (default; move where you push for the whole jump) or original')
     p.add_argument('--standing-jump', choices=profiles.STANDING_JUMPS, help='save Modernized standing jump: original (default) or quick (the same height, up and down in half the time)')
     p.add_argument('--high-ledges', choices=profiles.HIGH_LEDGES_MODES, help='save Modernized high ledges: auto (default; the high jump when a ledge ahead needs it) or original')
@@ -192,6 +197,7 @@ def main(argv=None, place=None):
     p.add_argument('--world-renderer', choices=profiles.WORLD_RENDERERS, help='save Modernized renderer: polymorph (default; one geometry path, host world visibility, redraw-only frames at high refresh) or classic (the game\'s own drawing order and visibility); Vanilla always uses classic')
     p.add_argument('--draw-distance', choices=profiles.DRAW_DISTANCES, help='save Modernized draw distance: extended (default; maximum view limit, open sky over outdoor walls, distant enemies dormant until near or hurt, no distant black seams) or original; Vanilla always uses original')
     p.add_argument('--frame-rate', choices=profiles.FRAME_RATES, help="save Modernized frame rate, in new pictures a second: auto (your display's refresh, up to 240), display (the monitor's refresh), original (the original look, about 30), 30, 60, 120, 144, 165, 180, 240 (at most your display's refresh) or unlimited; game speed is unchanged, Vanilla always uses original")
+    p.add_argument('--state-menu', action='store_true', help='developer: F7 opens the savestate slot browser (this launch only; players use SAVE GAME and LOAD GAME)')
     p.add_argument('--trace-allocations', action='store_true', help='developer (Linux): log every large allocation with its call stack to build-local/logs/alloc-*.log (D23BD; summarize with alloc_trace_report.py)')
     p.add_argument('--no-session-log', action='store_true', help='do not mirror runtime stderr into build-local/logs/session-*.log')
     p.add_argument('--power-saver', choices=('on', 'off'), help="remember POWER SAVER for this computer (default off): the game asks the system to hold the processor back while it runs (Linux power profiles, Windows 11 EcoQoS). For a laptop whose processor brakes on a small power supply (session log: the computer braked its processor)")
@@ -517,6 +523,8 @@ def main(argv=None, place=None):
         # Player sessions: keep the runtime's always-on forensic rings (per-store
         # traces, per-frame full-VRAM readback) quiet; they cost emulation time.
         env.setdefault('PSX_FORENSICS', '0')
+    if a.state_menu:
+        env['PSX_STATE_MENU'] = '1'   # D19AR
     if a.trace_allocations:
         trace_allocations(env)
     place.environment(env)
@@ -524,7 +532,9 @@ def main(argv=None, place=None):
     if a.no_session_log:
         status = place.call(command, env)
     else:
-        status = run_with_session_log(command, env, place)
+        about = [*place.about(), f"{settings['active']}: {presentation['renderer']}, scale {presentation['internal_scale'] or f'auto ({auto_scale})'}, "
+                 f"{presentation['display']}, frame rate {controls['frame_rate']}, vsync {controls['vsync']}, graphics {controls['graphics']} ({graphics_auto})"]
+        status = run_with_session_log(command, env, place, about=about)
     save_menu_settings(a.settings_file)
     save_camera_state(a.settings_file)
     save_presentation_state(a.settings_file, settings['active'])
@@ -632,7 +642,7 @@ def trace_allocations(env, keep=5):
     print(f'allocation trace: {path}', flush=True)
 
 
-def run_with_session_log(command, env, place, keep=20):
+def run_with_session_log(command, env, place, keep=20, about=()):
     """Mirror the runtime's stderr ([TTK input]/[TTK lease] diagnostics) into
     the logs folder so a playtest report can be checked afterwards. stdout stays
     on the terminal untouched; nothing under saves/ is written."""
@@ -654,6 +664,9 @@ def run_with_session_log(command, env, place, keep=20):
     try:
         try:
             log = path.open('wb')
+            for line in about:
+                log.write(f'[launch] {line}\n'.encode('utf-8', 'replace'))
+            log.flush()
         except OSError:
             pass
         # Read to the end whatever happens to the copies: a full pipe stops the game.

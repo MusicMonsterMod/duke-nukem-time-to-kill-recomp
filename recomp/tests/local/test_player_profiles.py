@@ -1372,7 +1372,7 @@ class CameraPreferencesTest(unittest.TestCase):
             subprocess.run(cmd+['--camera','original','--mouse-sensitivity','0.25','--invert-y','on'],check=True,capture_output=True)
             raw=path.read_bytes()
             result,_=profiles.load(path)
-            self.assertEqual(result['profiles']['modernized']['controls'],{**profiles.CONTROLLER_DEFAULTS, **profiles.SOUND_DEFAULTS,'status_bars':'borderless','first_person_legs':'on','first_person_fov':90,'scheme':'modern','camera':'original','mouse_sensitivity':0.25,'invert_y':True,'weapon_aim':'view','crosshair':True,'red_dot':False,'aim_assist':'hitscan','jetpack':'eduke32','camera_distance':0,'shoulder':'center','view':'third','widescreen':'16:9','cpu_overclock':150,'cpu_timing':'fast','jump':'manual','frame_rate':'auto','view_bob':'on','geometry_precision':'corrected','texture_precision':'corrected','draw_distance':'extended','world_renderer':'polymorph','steroids':'portable','jump_walls':'slide','landing':'modern','dynamite':'modern','auto_bio_mask':'on','equip_pickups':'if-new','screen_flashes':'on','level_stats':True,'fps':False,'sidearm_return':'auto','third_person_kick':'quick','weapon_feel':'retro','earthquakes':'on','dynamic_lights':'on','security_monitors':'duke3d','shadow_edges':'smooth','model_shadows':'on','glows':'on','night_vision':'modern','swimming':'modern','swim_view':'first','jetpack_view':'first','push_view':'first','ladder_view':'first','pole_view':'first','mantle_view':'first','overhead_view':'first','wall_view':'first','wall_backflip':'modern','crouch':'modern','vsync':'on','graphics':'auto','night_vision_look':'duke3d','breath_restore':'instant','idle_animations':'on','duke_talk':'on','ladder_climbing':'modern','hhg_look':'accurate','weapon_motion':'on','weapon_switch':'modern','prompt_icons':'automatic','la_horizon':'skyline','mission_pickups':'on','always_run':'on','play_style':'modern','play_style_custom':{},'scheme_aim':{},'jetpack_fall':'steer','air_push':'strong','standing_jump':'original','high_ledges':'auto','grab':'hold','grab_reach':'long','mantle':'calm','shimmy':'fluid','ground':'original','walk':'brisk','jump_look':'original','jump_weight':'original'})
+            self.assertEqual(result['profiles']['modernized']['controls'],{**profiles.CONTROLLER_DEFAULTS, **profiles.SOUND_DEFAULTS,'status_bars':'borderless','first_person_legs':'on','first_person_fov':90,'scheme':'modern','camera':'original','mouse_sensitivity':0.25,'invert_y':True,'weapon_aim':'view','crosshair':True,'red_dot':False,'aim_assist':'hitscan','jetpack':'eduke32','camera_distance':0,'shoulder':'center','view':'third','widescreen':'16:9','cpu_overclock':150,'cpu_timing':'fast','jump':'manual','frame_rate':'auto','view_bob':'on','geometry_precision':'corrected','texture_precision':'corrected','draw_distance':'extended','world_renderer':'polymorph','steroids':'portable','jump_walls':'slide','landing':'modern','dynamite':'modern','auto_bio_mask':'on','equip_pickups':'if-new','screen_flashes':'on','level_stats':True,'fps':False,'sidearm_return':'auto','third_person_kick':'quick','weapon_feel':'retro','earthquakes':'on','dynamic_lights':'on','security_monitors':'duke3d','shadow_edges':'smooth','model_shadows':'on','glows':'on','night_vision':'modern','swimming':'modern','swim_view':'first','jetpack_view':'first','push_view':'first','ladder_view':'first','pole_view':'first','mantle_view':'first','overhead_view':'first','wall_view':'first','wall_backflip':'modern','crouch':'modern','vsync':'on','graphics':'auto','night_vision_look':'duke3d','breath_restore':'instant','idle_animations':'on','duke_talk':'on','ladder_climbing':'modern','hhg_look':'accurate','weapon_motion':'on','weapon_switch':'modern','prompt_icons':'automatic','la_horizon':'skyline','mission_pickups':'on','always_run':'on','play_style':'modern','play_style_custom':{},'scheme_aim':{},'jetpack_fall':'steer','air_push':'strong','standing_jump':'original','high_ledges':'auto','grab':'hold','grab_reach':'long','mantle':'calm','shimmy':'fluid','ground':'original','walk':'brisk','jump_look':'original','jump_weight':'original','jump_momentum':'original'})
             invalid=subprocess.run(cmd+['--mouse-sensitivity','nan'],capture_output=True)
             self.assertNotEqual(invalid.returncode,0);self.assertEqual(path.read_bytes(),raw)
             subprocess.run(cmd+['--vanilla'],check=True,capture_output=True)
@@ -1382,7 +1382,7 @@ class CameraPreferencesTest(unittest.TestCase):
     def test_terminal_camera_edit(self):
         replies=iter(['7','independent 0.2 on','5'])
         edited=profiles.menu(profiles.defaults(),lambda _:next(replies),lambda _:None)
-        self.assertEqual(edited['profiles']['modernized']['controls'],{**profiles.CONTROLLER_DEFAULTS, **profiles.SOUND_DEFAULTS,'status_bars':'borderless','first_person_legs':'on','first_person_fov':90,'scheme':'modern','camera':'independent','mouse_sensitivity':0.2,'invert_y':True,'weapon_aim':'view','crosshair':True,'red_dot':False,'aim_assist':'hitscan','jetpack':'eduke32','camera_distance':0,'shoulder':'center','view':'third','widescreen':'16:9','cpu_overclock':150,'cpu_timing':'fast','jump':'manual','frame_rate':'auto','view_bob':'on','geometry_precision':'corrected','texture_precision':'corrected','draw_distance':'extended','world_renderer':'polymorph','steroids':'portable','jump_walls':'slide','landing':'modern','dynamite':'modern','auto_bio_mask':'on','equip_pickups':'if-new','screen_flashes':'on','level_stats':True,'fps':False,'sidearm_return':'auto','third_person_kick':'quick','weapon_feel':'retro','earthquakes':'on','dynamic_lights':'on','security_monitors':'duke3d','shadow_edges':'smooth','model_shadows':'on','glows':'on','night_vision':'modern','swimming':'modern','swim_view':'first','jetpack_view':'first','push_view':'first','ladder_view':'first','pole_view':'first','mantle_view':'first','overhead_view':'first','wall_view':'first','wall_backflip':'modern','crouch':'modern','vsync':'on','graphics':'auto','night_vision_look':'duke3d','breath_restore':'instant','idle_animations':'on','duke_talk':'on','ladder_climbing':'modern','hhg_look':'accurate','weapon_motion':'on','weapon_switch':'modern','prompt_icons':'automatic','la_horizon':'skyline','mission_pickups':'on','always_run':'on','play_style':'modern','play_style_custom':{},'scheme_aim':{},'jetpack_fall':'steer','air_push':'strong','standing_jump':'original','high_ledges':'auto','grab':'hold','grab_reach':'long','mantle':'calm','shimmy':'fluid','ground':'original','walk':'brisk','jump_look':'original','jump_weight':'original'})
+        self.assertEqual(edited['profiles']['modernized']['controls'],{**profiles.CONTROLLER_DEFAULTS, **profiles.SOUND_DEFAULTS,'status_bars':'borderless','first_person_legs':'on','first_person_fov':90,'scheme':'modern','camera':'independent','mouse_sensitivity':0.2,'invert_y':True,'weapon_aim':'view','crosshair':True,'red_dot':False,'aim_assist':'hitscan','jetpack':'eduke32','camera_distance':0,'shoulder':'center','view':'third','widescreen':'16:9','cpu_overclock':150,'cpu_timing':'fast','jump':'manual','frame_rate':'auto','view_bob':'on','geometry_precision':'corrected','texture_precision':'corrected','draw_distance':'extended','world_renderer':'polymorph','steroids':'portable','jump_walls':'slide','landing':'modern','dynamite':'modern','auto_bio_mask':'on','equip_pickups':'if-new','screen_flashes':'on','level_stats':True,'fps':False,'sidearm_return':'auto','third_person_kick':'quick','weapon_feel':'retro','earthquakes':'on','dynamic_lights':'on','security_monitors':'duke3d','shadow_edges':'smooth','model_shadows':'on','glows':'on','night_vision':'modern','swimming':'modern','swim_view':'first','jetpack_view':'first','push_view':'first','ladder_view':'first','pole_view':'first','mantle_view':'first','overhead_view':'first','wall_view':'first','wall_backflip':'modern','crouch':'modern','vsync':'on','graphics':'auto','night_vision_look':'duke3d','breath_restore':'instant','idle_animations':'on','duke_talk':'on','ladder_climbing':'modern','hhg_look':'accurate','weapon_motion':'on','weapon_switch':'modern','prompt_icons':'automatic','la_horizon':'skyline','mission_pickups':'on','always_run':'on','play_style':'modern','play_style_custom':{},'scheme_aim':{},'jetpack_fall':'steer','air_push':'strong','standing_jump':'original','high_ledges':'auto','grab':'hold','grab_reach':'long','mantle':'calm','shimmy':'fluid','ground':'original','walk':'brisk','jump_look':'original','jump_weight':'original','jump_momentum':'original'})
 
     def test_view_bob_menu_and_migration(self):
         replies=iter(['b','subtle','b','wobbly','5'])
@@ -2450,13 +2450,13 @@ class PlayStyleTest(unittest.TestCase):
                     self.assertEqual(c['play_style_custom'], {**old, 'ground': 'original', 'jump_weight': 'original'})
 
     def test_new_walk_and_jump_look_follow_the_style(self):
-        new = ('walk', 'jump_look')
+        new = ('walk', 'jump_look', 'jump_momentum')
         rows = {k: v for k, v in profiles.PLAY_STYLES['modern'].items() if k not in new}
         with tempfile.TemporaryDirectory() as d:
             path = Path(d)/'profiles.json'
             for version in (94, 100, 101):          # 101 without the keys: the version of alpha.3
-                for style, want in (('modern', ('brisk', 'original')), ('source', ('source', 'source')),
-                                    ('classic', ('original', 'original')), ('custom', ('original', 'original'))):
+                for style, want in (('modern', ('brisk', 'original', 'original')), ('source', ('source', 'source', 'keep')),
+                                    ('classic', ('original',)*3), ('custom', ('original',)*3)):
                     mix = {**rows, 'mantle': 'flow'}
                     data = profiles.defaults(); data['version'] = version
                     c = data['profiles']['modernized']['controls']
@@ -2464,8 +2464,8 @@ class PlayStyleTest(unittest.TestCase):
                     for key in new: c.pop(key)
                     path.write_text(json.dumps(data))
                     c = self.controls(path)
-                    self.assertEqual((c['play_style'], c['walk'], c['jump_look']), (style, *want), (version, style))
-                    self.assertEqual(c['play_style_custom'], {**mix, 'walk': 'original', 'jump_look': 'original'})
+                    self.assertEqual((c['play_style'], *(c[key] for key in new)), (style, *want), (version, style))
+                    self.assertEqual(c['play_style_custom'], {**mix, **dict.fromkeys(new, 'original')})
                     self.assertEqual(self.controls(path), c)
 
     def test_source_style_takes_the_new_jump_weight_once(self):
@@ -2474,10 +2474,10 @@ class PlayStyleTest(unittest.TestCase):
             for version in (100, 101):
                 for style, want in (('source', 'source'), ('custom', 'heavy')):
                     mix = {**profiles.PLAY_STYLES['source'], 'jump_weight': 'heavy', 'mantle': 'flow'}
-                    for key in ('walk', 'jump_look'): mix.pop(key)
+                    for key in ('walk', 'jump_look', 'jump_momentum'): mix.pop(key)
                     data = profiles.defaults(); data['version'] = version
                     c = data['profiles']['modernized']['controls']
-                    for key in ('walk', 'jump_look'): c.pop(key)
+                    for key in ('walk', 'jump_look', 'jump_momentum'): c.pop(key)
                     c.update({**mix, **({} if style == 'custom' else {'mantle': 'calm'}), 'play_style': style, 'play_style_custom': mix})
                     path.write_text(json.dumps(data))
                     c = self.controls(path)
@@ -2509,7 +2509,7 @@ class PlayStyleTest(unittest.TestCase):
             env = go()
             self.assertEqual((env['DNTTK_PLAY_STYLE'], env['DNTTK_PLAY_STYLE_CUSTOM']), ('modern', ''))
             self.assertEqual(values(env), {k: v[0] for k, v in profiles.MOTION_MODES.items()})
-            original = {'ground': 'original', 'walk': 'original', 'jump_look': 'original', 'jump_weight': 'original', 'jetpack_fall': 'drop', 'air_push': 'original', 'standing_jump': 'original', 'high_ledges': 'original',
+            original = {'ground': 'original', 'walk': 'original', 'jump_look': 'original', 'jump_weight': 'original', 'jump_momentum': 'original', 'jetpack_fall': 'drop', 'air_push': 'original', 'standing_jump': 'original', 'high_ledges': 'original',
                         'grab': 'hold', 'grab_reach': 'original', 'mantle': 'original', 'shimmy': 'original'}
             env = go('--vanilla')
             self.assertEqual((values(env), env['DNTTK_PLAY_STYLE']), (original, 'classic'))
@@ -2532,8 +2532,8 @@ class PlayStyleTest(unittest.TestCase):
             self.assertEqual(self.controls(path)['play_style'], 'modern')
             # D08AK3: SOURCE by name, and by its rows.
             env = go('--play-style', 'source')
-            self.assertEqual([env['DNTTK_' + k] for k in ('PLAY_STYLE', 'WALK', 'JUMP_LOOK', 'GROUND', 'JUMP_WEIGHT', 'GRAB', 'JUMP', 'CONTROL_SCHEME')],
-                             ['source', 'source', 'source', 'source', 'source', 'climb', 'manual', 'modern'])
+            self.assertEqual([env['DNTTK_' + k] for k in ('PLAY_STYLE', 'WALK', 'JUMP_LOOK', 'GROUND', 'JUMP_WEIGHT', 'JUMP_MOMENTUM', 'GRAB', 'JUMP', 'CONTROL_SCHEME')],
+                             ['source', 'source', 'source', 'source', 'source', 'keep', 'climb', 'manual', 'modern'])
             go('--grab', 'hold')
             self.assertEqual(self.controls(path)['play_style'], 'custom')
             go('--grab', 'climb')

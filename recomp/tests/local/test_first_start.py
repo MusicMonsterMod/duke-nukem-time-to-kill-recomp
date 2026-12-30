@@ -230,6 +230,59 @@ class FirstStart(unittest.TestCase):
             self.ensure(**kw)
         return sorted(everything.call_args.args[1]) if everything.called else []
 
+    def test_the_log_says_what_an_update_keeps(self):
+        self.ready(self.image('a.bin'))
+        self.place.version = '2'
+        self.place.part_keys = lambda: {'code': 'c1', 'game': 'g2', 'shards': 's1', 'a.py': 'p1'}
+        said = []
+        with mock.patch.object(se, 'Window', lambda *a: self.window), mock.patch.object(se.Setup, 'everything', side_effect=se.Stop(7)), \
+                contextlib.suppress(se.Stop):
+            se.ensure(self.place, said.append)
+        self.assertTrue(any('-> 2: kept a.py, code, exe, shards; to make game' in line for line in said), said)
+
+    def test_an_update_checks_what_it_keeps(self):
+        self.ready(self.image('a.bin'))
+        bad = self.place.home / 'shards.pack'
+        when = bad.stat()
+        bad.write_bytes(b'x' * when.st_size)
+        os.utime(bad, ns=(when.st_atime_ns, when.st_mtime_ns))      # the size and time say nothing
+        self.place.part_keys = lambda: {'code': 'c1', 'game': 'g2', 'shards': 's1', 'a.py': 'p1'}
+        self.assertEqual(self.made(), ['game', 'shards'])
+
+    def test_a_part_that_failed_is_not_trusted_later(self):
+        disc = self.image('a.bin')
+        self.ready(disc)
+        self.place.part_keys = lambda: {'code': 'c1', 'game': 'g2', 'shards': 's1', 'a.py': 'p1'}
+        self.window.answers = [('button', 'quit')]
+        with mock.patch.object(se.Setup, 'everything', return_value=disc), mock.patch.object(se.Setup, 'clear'), contextlib.suppress(se.Stop):
+            self.ensure()       # "made", but nothing right is there
+        self.assertNotIn('game', se.read_json(self.place.marker)['parts'])
+        self.assertIn('code', se.read_json(self.place.marker)['parts'])
+
+    def test_read_only_files_do_not_stop_an_update(self):
+        self.ready(self.image('a.bin'))
+        kept = self.place.home / 'a.py.pack'
+        kept.chmod(0o444)
+        self.place.build = 'b2'
+        self.ensure()
+        self.assertTrue(kept.stat().st_mode & 0o200)
+
+    def test_set_up_again_keeps_the_saves(self):
+        import player
+        self.ready(self.image('a.bin'))
+        p = self.place
+        for name in ('saves/card1.mcd', 'saves/openbios/s.pst', 'logs/setup.log', 'config/player-profiles.json', 'home/mods/packages/x', 'home/cache/y'):
+            (p.data / name).parent.mkdir(parents=True, exist_ok=True)
+            (p.data / name).write_text(name)
+        for _ in range(2):      # the second time with nothing left to put aside
+            player.set_up_again(p, lambda text: None)
+        for name in ('saves/card1.mcd', 'saves/openbios/s.pst', 'logs/setup.log', 'home/mods/packages/x'):
+            self.assertEqual((p.data / name).read_text(), name)
+        self.assertEqual((p.data / 'config-before/player-profiles.json').read_text(), 'config/player-profiles.json')
+        self.assertEqual([f.name for f in p.home.iterdir()], ['mods'])
+        self.assertTrue(p.disc_file.is_file())      # the disc need not be chosen again
+        self.assertEqual(self.made(), sorted(se.wanted_parts(p, 'k1')))
+
     def test_later_start_goes_straight_in(self):
         disc = self.image('a.bin')
         self.ready(disc)
@@ -361,7 +414,7 @@ class FirstStart(unittest.TestCase):
         disc = self.image('elsewhere.bin')
         self.window = Window([('file', str(disc)), ('button', 'quit')])
         with mock.patch.object(se.Setup, 'everything', side_effect=[se.Problem('x', 'y'), 'made']) as everything, \
-                mock.patch.object(se, 'verify', side_effect=[{'x': 1}, {'x': 1}, {}]):
+                mock.patch.object(se, 'verify', side_effect=[{'x': 1}, {}, {'x': 1}, {}, {}]):
             self.assertEqual(self.ensure(), 'made')
             self.assertEqual(everything.call_args.args[2], disc)
         self.window = Window([])

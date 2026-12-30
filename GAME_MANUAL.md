@@ -334,6 +334,13 @@ and Vanilla are unchanged.
 The ending movies after the last boss (and the credits) skip with **Enter**,
 a click or **Escape** (Modernized, D22M).
 
+### Credits (Modernized, D19AQ)
+
+CREDITS in the title menu names everyone behind this version, the 1998 team at
+n-Space and GT Interactive, and the licenses, on six pages over the title's
+view, which darkens while they are up. **Left** and **Right** (or a click on
+PAGE) turn the pages, **Escape** goes back.
+
 ### Movies and pictures (Modernized, D18F)
 
 In Modernized the recomp plays every movie and full-screen picture itself
@@ -1488,7 +1495,7 @@ that runs along the wall (nearly full speed at a shallow angle, about half at
 wall (within about 22 degrees) still stops him, crates and other objects still
 block or push as before, and holding **E** at a ledge still climbs it.
 **Playable piano (Modernized).** Tap **E** at the saloon piano to play
-MusicMonsterMod's piano performance. Duke keeps his native interaction animation.
+Music Monster's piano performance. Duke keeps his native interaction animation.
 The sound comes from the piano: it fades as you walk away and becomes silent
 outside its audible radius. Returning while it is still playing reveals the
 current part of the tune. Holding E or pressing repeatedly will not layer or
@@ -1632,6 +1639,7 @@ A row that needs another one is gray, and its description says which. A style ne
 | JUMP | MANUAL | MANUAL | ASSISTED |
 | STANDING JUMP (also QUICK) | ORIGINAL | ORIGINAL | ORIGINAL |
 | JUMP WEIGHT (also HEAVY) | ORIGINAL | SOURCE | ORIGINAL |
+| JUMP MOMENTUM | ORIGINAL | KEEP | ORIGINAL |
 | AIR PUSH | STRONG | STRONG | ORIGINAL |
 | HIGH LEDGES | AUTO | AUTO | ORIGINAL |
 | WALLS MID-JUMP | SLIDE | SLIDE | ORIGINAL |
@@ -1652,6 +1660,7 @@ the older rows. Rows you had changed stay as they were, and the style is CUSTOM.
 From the terminal: `run.py --play-style modern|source|classic|custom`,
 `--ground original|source`, `--walk brisk|source|original`,
 `--jump-look original|source`, `--jump-weight original|heavy|source`,
+`--jump-momentum original|keep`,
 `--standing-jump original|quick`, `--air-push strong|original`,
 `--high-ledges auto|original`, `--grab hold|auto|climb`, `--grab-reach long|original`,
 `--mantle calm|quick|flow|nopause|original`, `--shimmy fluid|original`,
@@ -1682,6 +1691,14 @@ rows of CUSTOMIZE STYLE, both part of SOURCE and usable in your own mix:
   original takes about 1.1 and 1.4. The path through the air is that of HEAVY, so
   you reach the same ledges and clear the same gaps. A profile on the SOURCE style moves to it
   once; a CUSTOM mix keeps the weight it has.
+
+**Jump momentum (Modernized, D08AM).** One more row of CUSTOMIZE STYLE, KEEP in SOURCE
+(needs JUMP MANUAL). Once you have jumped forward you can let go of **W** and steer with
+**A** and **D** alone: the jump keeps its forward speed and leans to the side you hold, just as if
+W were still down. Hop after hop, with jump held, works the same way. It adds no speed,
+and you catch the same ledges. **S** still brakes, and a jump straight up or to the
+side is as before. On a gamepad, a stick pushed sideways does the same. With ORIGINAL,
+A or D alone turns the whole jump to the side, so W has to stay held.
 
 **Faster walks and the compact jump (Modernized, D08AL, accepted 2026-12-30).** Two
 more rows of CUSTOMIZE STYLE. Running, crouching and swimming keep their speeds, and so does the
@@ -2859,7 +2876,7 @@ A click acts when you let go over the same row or prompt it was pressed on,
 so it never acts on the page it opens, and nothing of it reaches play after
 RESUME. Vanilla keeps the original menus and ignores the mouse there.
 
-- **Title main menu:** NEW GAME, MULTIPLAYER, LOAD GAME, OPTIONS and QUIT
+- **Title main menu:** NEW GAME, MULTIPLAYER, LOAD GAME, OPTIONS, CREDITS and QUIT
   GAME, in the original's look over the title's vistas (the attract demo in
   Vanilla). Arrows (or the
   pointer) choose (hold to repeat), Enter confirms. NEW GAME opens SELECT AN
@@ -4077,21 +4094,21 @@ save/load round trip is not supported. Codes are unavailable in Vanilla, menus,
 multiplayer, while dead (except `dnkroz` and `dnscotty`), or during attached
 traversal. No clipping cheat is included. See [implementation and testing notes](documentation/38-debug-cheats.md).
 
-### Savestate menu (F7)
+### Savestate menu (development only)
 
-**F7** opens the savestate slot browser (12 slots). In Modernized it uses Time to
-Kill's own look:
-- "SAVE STATES" in TTK Big Italic gold;
-- one card per slot with its thumbnail, the slot number and the level name
-  (the selected slot in blue), the save time, and the level and its era;
-- the PlayStation button prompts from the disc.
+**F7** does nothing in play. Saving and loading are SAVE GAME and LOAD GAME in
+the pause menu, and F6 / F9 for quick save and quick load; they use the same 12
+slots. For development, `run.py --state-menu` brings the old slot browser back
+on F7 for one launch: arrows pick a slot, **Enter** or **L** loads,
+**Shift+Enter** or **S** saves, **Escape** goes back.
 
-F6 / F9 quick save and quick load use the same slots (see Quick save and
-quick load). The keys are unchanged: arrows pick a slot, **Enter** or **L** loads,
-**Shift+Enter** or **S** saves, **Escape** goes back. The level is recorded when
-you save, so slots saved before this version show only their number and time
-until saved again. Vanilla, or a build without the disc-derived packs, shows the
-plain framework menu.
+### Setting the game up again (releases)
+
+`duke-ttk --setup-again` makes everything again from the disc, as at the first
+start. Saves and logs are kept; the settings go back to the defaults, and the
+old ones are put aside in the folder `config-before`. The page that comes when
+the game stopped by itself has the same choice. A memory card file that is there
+but cannot be read is never replaced: the game says so and leaves it as it is.
 
 ### Message and console fonts
 
@@ -4501,7 +4518,7 @@ THE WALL SOCKET or IN A SOCKET. **E** at an empty holder of the time machine
 with no crystal in hand says "THE MACHINE NEEDS A CRYSTAL".
 When you pick up a key card, crystal or other mission item, the mission
 inventory opens on it for a moment with its card, in place of the original
-text message (D22H3A, D22H3B). OPTIONS > GAMEPLAY > MISSION PICKUPS OFF brings
+text message (D22H3A, D22H3B). Items from a cheat (`dnstuff`) do not open it. OPTIONS > GAMEPLAY > MISSION PICKUPS OFF brings
 the original message back instead (Comma/Period still open the list).
 A key card an enemy carried can always be reached (D24W2, Modernized): if the
 card was lost as its carrier died, it is dropped again there within a few

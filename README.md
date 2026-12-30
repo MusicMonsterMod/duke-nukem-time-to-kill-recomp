@@ -49,7 +49,7 @@ European disc (SLES-01515) is a different release and will not work.
 To see or change every key, open **OPTIONS > CONTROLS > KEY BINDINGS** in the
 game. Controllers work too, and have their own list there.
 
-## What I did to Duke
+## What's new since 1998
 
 The project started on September 27, 2026 with one goal: Time to Kill on a PC,
 built from the disc, without emulating it. The first level ran within days.
@@ -59,6 +59,10 @@ Then it got out of hand:
   the camera, and aiming is independent of both. Full controller support. Run
   mode on Caps Lock, Duke 3D-style weapon and item keys, a quick kick, an
   inventory switcher.
+- **Three play styles.** Move like it's 1998, like a modern PC game, or like
+  Half-Life 2. See [Pick how Duke moves](#pick-how-duke-moves).
+- **Repaired levels.** Tears closed, wrong textures put right and missing
+  pieces filled in. See [Fixing what 1998 left broken](#fixing-what-1998-left-broken).
 - **First person.** A complete eye view with Duke's own arms and legs, weapons
   framed to the crosshair, hands that reach for switches, ladders and ledges,
   and first-person swimming, climbing and jetpack flight.
@@ -88,6 +92,55 @@ Then it got out of hand:
 - **Extras.** Duke 3D-style security monitors, the classic
   cheats, a console with level select and item spawning, and a playable saloon
   piano.
+
+### Pick how Duke moves
+
+**OPTIONS > GAMEPLAY > PLAY STYLE**, at any time, also in the middle of a level:
+
+| Style | For | How it feels |
+| --- | --- | --- |
+| **CLASSIC** | Purists | Duke moves, turns and aims as he did in 1998. Best with a controller. |
+| **MODERN** (default) | Most people | The same game brought up to date: mouse aiming, jumps you can steer, quicker climbing. |
+| **SOURCE** | Half-Life 2 and Counter-Strike players | He starts and stops at once, jumps feel heavier, and he climbs what you walk into. |
+
+CUSTOMIZE STYLE, right below it, lets you mix your own.
+
+**Why is there no Duke Nukem 3D style?** I get asked this a lot, and I did
+plan one. Then I measured it. At the same scale, Duke 3D runs 2.2 times as fast
+as Time to Kill. Even its walk is faster than Duke's full run here. These
+levels, their gaps and their enemies were built for the slower pace, and at
+Duke 3D speed they no longer fit. Half-Life 2 and Counter-Strike run at close
+to Time to Kill's own pace, so SOURCE makes Duke quick to react without
+breaking the levels. What did fit from Duke 3D is in the game: a jetpack you
+can steer, the weapon and item keys, and the automap. The numbers are in the
+[Duke 3D study](documentation/691-d08ai-duke3d-style-scope.md) and the
+[Source study](documentation/709-d08ak-source-movement-research.md).
+
+**Want to feel the difference?** Press **Esc**, open **OPTIONS > GAMEPLAY > PLAY
+STYLE**, pick **SOURCE** and choose CONFIRM. It works right where you stand, and
+you can go back the same way.
+
+### Fixing what 1998 left broken
+
+The original levels have mistakes that a blurry TV used to hide. In high
+resolution, from any angle, you see them all. To learn how the levels were
+built, I measured all 790 rooms of the campaign, and I repair them by the
+designers' own rules, so a fix looks like it was always there:
+
+- **Tears and holes.** Sky no longer shows through solid roofs, vaults and cave
+  ceilings, and the open bands where grille floors meet walls are closed.
+- **Wrong textures.** 134 wall faces in DUKE HILL and HOG HEAVEN alone line up
+  again: broken brick courses, stray pixels on parapets, a gable built from
+  the wrong tiles, a tree with its top drawn twice.
+- **Missing pieces.** Pools in PIG FACTORY have their whole water surface, and
+  the Los Angeles street lamps have tops.
+- **Models with holes.** Weapons, cars and other objects no longer lose parts
+  when you see them from a new angle.
+
+The repairs are made with the textures on your own disc, while the game sets
+itself up or runs. The disc image is never changed, and Vanilla still shows
+the levels as they shipped. If you spot one I missed, please
+[tell me](https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/issues).
 
 More than 700 jobs are finished. The [job board](MODERNIZATION_JOBS.md) has
 every one, with what was done and how it was checked.

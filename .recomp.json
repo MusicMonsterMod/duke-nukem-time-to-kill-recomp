@@ -7,7 +7,7 @@
   "original": { "region": "USA", "serial": "SLUS-00583" },
   "project": "Duke Nukem: Time to Kill Recompiled",
   "status": "in-progress",
-  "targets": ["Linux"],
+  "targets": ["Windows", "Linux"],
   "toolchain": "Psxrecomp",
   "approach": "Static recompilation of the PS1 executable and overlays; faithful Vanilla mode plus an optional Modernized profile",
   "maintainers": [{ "name": "MusicMonsterMod", "link": "https://github.com/MusicMonsterMod" }],
@@ -17,6 +17,6 @@
     { "label": "Current status", "url": "https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/blob/main/documentation/00-status.md" }
   ],
   "help": ["Full-campaign playtesting"],
-  "tags": ["modernized", "mouse-aim", "controller", "first-person", "high-refresh", "widescreen"],
-  "notes": "Native Linux build of the USA disc (bring your own; PAL SLES-01515 does not work). Vanilla keeps the original play. Modernized adds camera-relative WASD, independent mouse aim, full controller support, an optional first-person view, high refresh rates without faster simulation, widescreen and higher resolution, and EDuke32-style inventory and cheats."
+  "tags": ["modernized", "mouse-aim", "controller", "first-person", "high-refresh", "widescreen", "dynamic-lighting", "level-repairs"],
+  "notes": "Runs natively on Windows 10/11 and Linux from your own USA disc (PAL SLES-01515 does not work). The game sets itself up from the disc image on first start, with no tools to install. It is in private alpha testing; the first public build will be on the Releases page. Three play styles: Classic (as in 1998), Modern (the default) and Source (after Half-Life 2 and Counter-Strike). First or third person, mouse aim, full controller support, widescreen, up to 240 fps, dynamic lighting, a Duke 3D-style jetpack and automap, and repairs to tears and wrong textures in the original levels. A separate Vanilla mode keeps the original play."
 }

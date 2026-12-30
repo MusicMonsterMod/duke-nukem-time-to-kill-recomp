@@ -351,10 +351,6 @@ distributed.
 - **[recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui)**, the shared
   launcher and in-game UI, by RetroPortingToolkit (MIT), pinned as `recomp/recomp-ui`.
 - **[SDL3](https://github.com/libsdl-org/SDL)** (zlib): the window, sound and controllers.
-- **Walking and running research** by C. A. Fukuchi, R. K. Fukuchi and M. Duarte
-  (PeerJ, [2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5922232/) and
-  [2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5426356/), CC BY 4.0): the measured
-  averages Duke's faster walks are tuned to. None of their data is included.
 - **[3x5 Microfont](https://github.com/nimaid/microfont)** by nimaid (CC0 1.0):
   the Modernized inventory switcher digits.
 - **[Anton](https://github.com/googlefonts/AntonFont)** by the Anton Project

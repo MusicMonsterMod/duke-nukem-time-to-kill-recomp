@@ -1,7 +1,6 @@
 #pragma once
 // D19AQ: the credits page's words, the one list of them (credits_page.inc draws
-// it; tests/local/test_credits_page.py holds README.md, which the downloads'
-// CREDITS.txt is made from, to the same names).
+// it). README.md has a list of its own, on purpose not the same.
 // A column is lines of text: '*' starts a role (gold), other lines are names.
 // The 1998 names are read from the game's own CREDIT film on the disc, spelled
 // as it spells them; its long thank-yous are left to the film.

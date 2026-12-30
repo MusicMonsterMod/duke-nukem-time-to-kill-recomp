@@ -31,10 +31,6 @@ def number(name):
     return int(re.search(rf'\b{name}=(\d+)', text).group(1))
 
 
-def plain(text):
-    return re.sub(r'[^a-z0-9@]+', ' ', text.lower())
-
-
 class CreditsPage(unittest.TestCase):
     def test_every_page_is_read(self):
         text = (TTK / 'credits_text.h').read_text()
@@ -65,17 +61,6 @@ class CreditsPage(unittest.TestCase):
             for column in (left, right) if right else ():
                 self.assertTrue(column[0].startswith('*'), title)
                 self.assertFalse(column[-1].startswith('*'), title)
-
-    def test_the_readme_credits_the_same_people(self):
-        """README.md's Credits become the downloads' CREDITS.txt."""
-        readme = (ROOT.parent / 'README.md').read_text()
-        credits = plain(readme[readme.index('\n## Credits'):])
-        first = pages()[0]
-        for line in first[2] + first[3]:
-            if line.startswith('*'):
-                continue
-            for name in re.split(r', | AND ', line):
-                self.assertIn(plain(name).strip(), credits, f'{name} is on the credits page, not in README.md')
 
     def test_the_menu_line(self):
         menu = (TTK / 'game_menu.cpp').read_text()

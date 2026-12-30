@@ -34,7 +34,8 @@ extern "C" void psx_mod_host_call_end(void){}
 namespace ttk {bool vista_active(){return false;}}   // D20L level-end vista (vista_camera.cpp)
 extern "C" int psx_mod_register_function_entry_plugin(const char*,uint32_t a,PSXModFunctionEntryCallback cb){if(a==0x8003c500)callback=cb;return 1;}
 namespace ttk {bool auto_aim_console_command(const char*,void (*)(const char*),bool&);bool round_follow_console_command(const char*,void (*)(const char*),bool&);}
-namespace ttk {bool free_look_active(){return false;}bool free_look_aim(double*,double*){return false;}static InputFrame f;const InputFrame& input_snapshot(Context){return f;}uint64_t input_host_frame(){return f.sequence;}bool input_modernized(){return modern;}bool input_modern_controls(){return modern;}bool movement_ready(){return ready;}const char* movement_lease_miss(){return "test";}bool locomotion_input_ready(){return false;}bool jetpack_input_ready(){return modern && jet_ready;}bool swim_weapon_ready(){return modern && swim_ready;}bool airborne_shot_ready(){return modern && air_ready;}bool climb_shot_ready(){return modern && climb_ready;}bool player_identity_ready(){return ready;}void weapon_feel_shot(){}static bool fp_view;bool first_person_view_live(){return fp_view;}bool frame_trace_on(){return false;}void frame_trace_account(uint32_t,long){}
+static uint32_t frozen_skip;   // D77: the frozen enemy the Freezer's auto aim passes over
+namespace ttk {bool freezer_aim_skips(uint32_t a){return frozen_skip && a==frozen_skip;}bool free_look_active(){return false;}bool free_look_aim(double*,double*){return false;}static InputFrame f;const InputFrame& input_snapshot(Context){return f;}uint64_t input_host_frame(){return f.sequence;}bool input_modernized(){return modern;}bool input_modern_controls(){return modern;}bool movement_ready(){return ready;}const char* movement_lease_miss(){return "test";}bool locomotion_input_ready(){return false;}bool jetpack_input_ready(){return modern && jet_ready;}bool swim_weapon_ready(){return modern && swim_ready;}bool airborne_shot_ready(){return modern && air_ready;}bool climb_shot_ready(){return modern && climb_ready;}bool player_identity_ready(){return ready;}void weapon_feel_shot(){}static bool fp_view;bool first_person_view_live(){return fp_view;}bool frame_trace_on(){return false;}void frame_trace_account(uint32_t,long){}
 // D17BF4: no sleeping copies here.
 int far_copy_targets(uint32_t*,double (*)[3],double*,int,double*){return 0;}uint32_t far_copy_wake(CPUState*,uint32_t){return 0;}void far_note_aim_copy(){}
 // D10G3: the view the last present showed.
@@ -492,6 +493,7 @@ int main(int argc,char**argv) {
     setenv("DNTTK_AIM_ASSIST","eduke32",1);
     for(unsigned weapon:{3u,4u,5u,6u,7u,8u,11u,28u,29u})assert(aimed(fire(weapon)));
     for(unsigned weapon:{1u,12u,14u})assert(!aimed(fire(weapon)));
+    frozen_skip=0x800e0000;assert(!aimed(fire(11)));frozen_skip=0;assert(aimed(fire(11)));   // D77: a frozen enemy is passed over
     // HITSCAN: the bullet guns, Buffalo Rifle included.
     setenv("DNTTK_AIM_ASSIST","hitscan",1);
     for(unsigned weapon:{4u,5u,6u,7u,28u})assert(aimed(fire(weapon)));

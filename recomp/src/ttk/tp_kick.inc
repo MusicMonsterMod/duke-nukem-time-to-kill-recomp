@@ -83,7 +83,10 @@ PSX_RL_COPY(tp_kicks) PSX_RL_COPY(tp_chains) PSX_RL_COPY(tp_converts) PSX_RL_COP
 PSX_RL_COPY(tp_cancels) PSX_RL_COPY(tp_hit_calls) PSX_RL_COPY(tp_hits) PSX_RL_COPY(tp_walls) PSX_RL_COPY(tp_sounds)
 PSX_RL_COPY(tp_sparks) PSX_RL_COPY(tp_steps) PSX_RL_COPY(tp_step_blocks) PSX_RL_COPY(tp_pose_writes)
 PSX_RL_COPY(tp_suppressed) PSX_RL_COPY(tp_surface_points)
+static PSX_RL bool freezer_kick_live;   // D77: Duke's own kick at a frozen enemy, whatever KICK says
+PSX_RL_COPY(freezer_kick_live)
 static bool tp_kick_quick() {
+    if(freezer_kick_live && input_modernized()) return true;
     const char* v=ttk_live_env("DNTTK_TP_KICK");
     return input_modernized() && (!v || std::strcmp(v,"original"));
 }
@@ -259,6 +262,7 @@ static void tp_kick_update(CPUState* cpu) {
         for(int i=0;i<3;++i) point[i]=hit[i]-view[i]*kick_surface_backoff;
         ++tp_surface_points;
     }
+    freezer_kick_point(cpu,point);   // D77
     bool wall=false;
     if(!tp_impacted) wall=kick_wall_reached(cpu,forward);
     for(int i=0;i<3;++i) psx_mod_write_word(tp_point+4*i,(uint32_t)(int32_t)std::lround(point[i]));

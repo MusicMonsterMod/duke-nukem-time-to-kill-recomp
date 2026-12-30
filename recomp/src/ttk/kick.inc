@@ -294,6 +294,7 @@ static bool kick_wall_reached(CPUState* cpu,const double* forward) {
     return view_segment_query(cpu,from,to,hit,kind) && kind==1;
 }
 // Once per player update (0x80058120, ra 0x80041c44): sound and hits.
+static bool freezer_kick_point(CPUState* cpu,double* point);   // freezethrower.inc (D77)
 static bool boot_selected() {return !(psx_mod_read_word(player+0x3b8)&0x00ff00ffu);}
 static void kick_update(CPUState* cpu) {
     // Allocate the kick's guest scratch up front: an allocation changes the
@@ -342,6 +343,7 @@ static void kick_update(CPUState* cpu) {
         for(int i=0;i<3;++i) point[i]=hit[i]-forward[i]*kick_surface_backoff;
         ++kick_surface_points;
     }
+    freezer_kick_point(cpu,point);   // D77: a frozen enemy he faces is reached as in Duke 3D
     if(!kick_impacted) wall=kick_wall_reached(cpu,forward);
     for(int i=0;i<3;++i) psx_mod_write_word(kick_point+4*i,(uint32_t)(int32_t)std::lround(point[i]));
     psx_mod_write_word(kick_point+12,0);

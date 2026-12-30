@@ -5,7 +5,7 @@ root. The script publishes nothing; the last step is always a person's.
 
 ## The everyday release
 
-1. Put the new version into `recomp/VERSION`.
+1. Put the new version into `recomp/VERSION` and write what is new in `recomp/src/ttk/update_news.h` (WHAT'S NEW and the update page show it).
 2. Make it:
 
    ```sh
@@ -24,7 +24,18 @@ root. The script publishes nothing; the last step is always a person's.
 
    The next release is compared with this one.
 
-In short: everyday run, tour if wanted, play it, release.
+5. Last, tell the players (D24V). First `recomp/tools/release/update_test.py --old THE-VERSION-BEFORE --new THE-NEW-ONE ...` with test builds
+   of both has to say PASSED. Then make the signed file from exactly the files that were published, and upload it to the address in
+   `recomp/src/ttk/update_channel.h`. From then on every game is told:
+
+   ```sh
+   python3 recomp/tools/release/update_file.py make --page PAGE --key KEYFILE --out update.txt \
+       --download appimage FILE URL RELEASE --download tar FILE URL RELEASE
+   ```
+
+   The key files are never in this repository. `duke-ttk.exe` is one identical file in every release; the build stops if it changed.
+
+In short: everyday run, tour if wanted, play it, release, tell the players.
 
 ## What the everyday run does
 

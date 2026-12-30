@@ -416,7 +416,7 @@ static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const
     // row: a D17BF4 sleeping copy (no actor yet), aimed at its body's middle.
     struct Candidate {uint32_t actor;double depth,angle;uint32_t row;double point[3],rad;};
     Candidate found[33];int n=0;
-    if(prefer && duke_aim_enemy(prefer))found[n++]={prefer,-1,0};
+    if(prefer && duke_aim_enemy(prefer) && !freezer_aim_skips(prefer))found[n++]={prefer,-1,0};
     for(unsigned room=0;room<count && n<32;++room) {
         uint32_t node=psx_mod_read_word(rooms+0x58*room+0x4c);
         for(unsigned i=0;node && i<64 && n<32;++i,node=psx_mod_read_word(node+4)) {
@@ -424,7 +424,7 @@ static bool duke_aim(CPUState* cpu,const double* eye,const double* forward,const
             const uint32_t actor=psx_mod_read_word(node+8);
             if(!guest_actor_ok(actor) || actor==player || (psx_mod_read_word(actor)&2))continue;
             bool twice=false;for(int k=0;k<n;++k)twice|=found[k].actor==actor;
-            if(twice || !duke_aim_enemy(actor))continue;
+            if(twice || !duke_aim_enemy(actor) || freezer_aim_skips(actor))continue;   // D77: not a frozen one with the Freezer
             double point[3];read_vector(actor+0xec,point);
             for(int k=0;k<seen.n;++k) if(seen.actor[k]==actor) for(int j=0;j<3;++j)point[j]-=seen.shift[k][j];
             const double vx=point[0]-eye[0],vz=point[2]-eye[2],along=vx*fx+vz*fz;

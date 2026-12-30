@@ -1028,9 +1028,10 @@ class ThirdPersonKickOptionTest(unittest.TestCase):
 # keeps the original weapon timing.
 class WeaponFeelOptionTest(unittest.TestCase):
     def test_terminal_and_invalid_value(self):
-        answers=iter(['h','modern','h','fast','5'])
+        answers=iter(['h','modern','original','h','fast','ice','5'])
         edited=profiles.menu(profiles.defaults(),read=lambda _:next(answers),write=lambda *_:None)
         self.assertEqual(edited['profiles']['modernized']['controls']['weapon_feel'],'modern')
+        self.assertEqual(edited['profiles']['modernized']['controls']['freezethrower'],'original')   # D77, the same page
         answers=iter(['h','5'])
         vanilla=profiles.menu({**profiles.defaults(),'active':'vanilla'},read=lambda _:next(answers),write=lambda *_:None)
         self.assertEqual(vanilla['profiles']['modernized']['controls']['weapon_feel'],'retro')
@@ -1372,7 +1373,7 @@ class CameraPreferencesTest(unittest.TestCase):
             subprocess.run(cmd+['--camera','original','--mouse-sensitivity','0.25','--invert-y','on'],check=True,capture_output=True)
             raw=path.read_bytes()
             result,_=profiles.load(path)
-            self.assertEqual(result['profiles']['modernized']['controls'],{**profiles.CONTROLLER_DEFAULTS, **profiles.SOUND_DEFAULTS,'status_bars':'borderless','first_person_legs':'on','first_person_fov':90,'scheme':'modern','camera':'original','mouse_sensitivity':0.25,'invert_y':True,'weapon_aim':'view','crosshair':True,'red_dot':False,'aim_assist':'hitscan','jetpack':'eduke32','camera_distance':0,'shoulder':'center','view':'third','widescreen':'16:9','cpu_overclock':150,'cpu_timing':'fast','jump':'manual','frame_rate':'auto','view_bob':'on','geometry_precision':'corrected','texture_precision':'corrected','draw_distance':'extended','world_renderer':'polymorph','steroids':'portable','jump_walls':'slide','landing':'modern','dynamite':'modern','auto_bio_mask':'on','equip_pickups':'if-new','screen_flashes':'on','level_stats':True,'fps':False,'sidearm_return':'auto','third_person_kick':'quick','weapon_feel':'retro','earthquakes':'on','dynamic_lights':'on','security_monitors':'duke3d','shadow_edges':'smooth','model_shadows':'on','glows':'on','night_vision':'modern','swimming':'modern','swim_view':'first','jetpack_view':'first','push_view':'first','ladder_view':'first','pole_view':'first','mantle_view':'first','overhead_view':'first','wall_view':'first','wall_backflip':'modern','crouch':'modern','vsync':'on','graphics':'auto','night_vision_look':'duke3d','breath_restore':'instant','idle_animations':'on','duke_talk':'on','ladder_climbing':'modern','hhg_look':'accurate','weapon_motion':'on','weapon_switch':'modern','prompt_icons':'automatic','la_horizon':'skyline','mission_pickups':'on','always_run':'on','play_style':'modern','play_style_custom':{},'scheme_aim':{},'jetpack_fall':'steer','air_push':'strong','standing_jump':'original','high_ledges':'auto','grab':'hold','grab_reach':'long','mantle':'calm','shimmy':'fluid','ground':'original','walk':'brisk','jump_look':'original','jump_weight':'original','jump_momentum':'original'})
+            self.assertEqual(result['profiles']['modernized']['controls'],{**profiles.CONTROLLER_DEFAULTS, **profiles.SOUND_DEFAULTS,'status_bars':'borderless','freezethrower':'duke3d','first_person_legs':'on','first_person_fov':90,'scheme':'modern','camera':'original','mouse_sensitivity':0.25,'invert_y':True,'weapon_aim':'view','crosshair':True,'red_dot':False,'aim_assist':'hitscan','jetpack':'eduke32','camera_distance':0,'shoulder':'center','view':'third','widescreen':'16:9','cpu_overclock':150,'cpu_timing':'fast','jump':'manual','frame_rate':'auto','view_bob':'on','geometry_precision':'corrected','texture_precision':'corrected','draw_distance':'extended','world_renderer':'polymorph','steroids':'portable','jump_walls':'slide','landing':'modern','dynamite':'modern','auto_bio_mask':'on','equip_pickups':'if-new','screen_flashes':'on','level_stats':True,'fps':False,'sidearm_return':'auto','third_person_kick':'quick','weapon_feel':'retro','earthquakes':'on','dynamic_lights':'on','security_monitors':'duke3d','shadow_edges':'smooth','model_shadows':'on','glows':'on','night_vision':'modern','swimming':'modern','swim_view':'first','jetpack_view':'first','push_view':'first','ladder_view':'first','pole_view':'first','mantle_view':'first','overhead_view':'first','wall_view':'first','wall_backflip':'modern','crouch':'modern','vsync':'on','graphics':'auto','night_vision_look':'duke3d','breath_restore':'instant','idle_animations':'on','duke_talk':'on','streamer_mode':'off','ladder_climbing':'modern','hhg_look':'accurate','weapon_motion':'on','weapon_switch':'modern','prompt_icons':'automatic','la_horizon':'skyline','mission_pickups':'on','always_run':'on','play_style':'modern','play_style_custom':{},'scheme_aim':{},'jetpack_fall':'steer','air_push':'strong','standing_jump':'original','high_ledges':'auto','grab':'hold','grab_reach':'long','mantle':'calm','shimmy':'fluid','ground':'original','walk':'brisk','jump_look':'original','jump_weight':'original','jump_momentum':'original'})
             invalid=subprocess.run(cmd+['--mouse-sensitivity','nan'],capture_output=True)
             self.assertNotEqual(invalid.returncode,0);self.assertEqual(path.read_bytes(),raw)
             subprocess.run(cmd+['--vanilla'],check=True,capture_output=True)
@@ -1382,7 +1383,7 @@ class CameraPreferencesTest(unittest.TestCase):
     def test_terminal_camera_edit(self):
         replies=iter(['7','independent 0.2 on','5'])
         edited=profiles.menu(profiles.defaults(),lambda _:next(replies),lambda _:None)
-        self.assertEqual(edited['profiles']['modernized']['controls'],{**profiles.CONTROLLER_DEFAULTS, **profiles.SOUND_DEFAULTS,'status_bars':'borderless','first_person_legs':'on','first_person_fov':90,'scheme':'modern','camera':'independent','mouse_sensitivity':0.2,'invert_y':True,'weapon_aim':'view','crosshair':True,'red_dot':False,'aim_assist':'hitscan','jetpack':'eduke32','camera_distance':0,'shoulder':'center','view':'third','widescreen':'16:9','cpu_overclock':150,'cpu_timing':'fast','jump':'manual','frame_rate':'auto','view_bob':'on','geometry_precision':'corrected','texture_precision':'corrected','draw_distance':'extended','world_renderer':'polymorph','steroids':'portable','jump_walls':'slide','landing':'modern','dynamite':'modern','auto_bio_mask':'on','equip_pickups':'if-new','screen_flashes':'on','level_stats':True,'fps':False,'sidearm_return':'auto','third_person_kick':'quick','weapon_feel':'retro','earthquakes':'on','dynamic_lights':'on','security_monitors':'duke3d','shadow_edges':'smooth','model_shadows':'on','glows':'on','night_vision':'modern','swimming':'modern','swim_view':'first','jetpack_view':'first','push_view':'first','ladder_view':'first','pole_view':'first','mantle_view':'first','overhead_view':'first','wall_view':'first','wall_backflip':'modern','crouch':'modern','vsync':'on','graphics':'auto','night_vision_look':'duke3d','breath_restore':'instant','idle_animations':'on','duke_talk':'on','ladder_climbing':'modern','hhg_look':'accurate','weapon_motion':'on','weapon_switch':'modern','prompt_icons':'automatic','la_horizon':'skyline','mission_pickups':'on','always_run':'on','play_style':'modern','play_style_custom':{},'scheme_aim':{},'jetpack_fall':'steer','air_push':'strong','standing_jump':'original','high_ledges':'auto','grab':'hold','grab_reach':'long','mantle':'calm','shimmy':'fluid','ground':'original','walk':'brisk','jump_look':'original','jump_weight':'original','jump_momentum':'original'})
+        self.assertEqual(edited['profiles']['modernized']['controls'],{**profiles.CONTROLLER_DEFAULTS, **profiles.SOUND_DEFAULTS,'status_bars':'borderless','freezethrower':'duke3d','first_person_legs':'on','first_person_fov':90,'scheme':'modern','camera':'independent','mouse_sensitivity':0.2,'invert_y':True,'weapon_aim':'view','crosshair':True,'red_dot':False,'aim_assist':'hitscan','jetpack':'eduke32','camera_distance':0,'shoulder':'center','view':'third','widescreen':'16:9','cpu_overclock':150,'cpu_timing':'fast','jump':'manual','frame_rate':'auto','view_bob':'on','geometry_precision':'corrected','texture_precision':'corrected','draw_distance':'extended','world_renderer':'polymorph','steroids':'portable','jump_walls':'slide','landing':'modern','dynamite':'modern','auto_bio_mask':'on','equip_pickups':'if-new','screen_flashes':'on','level_stats':True,'fps':False,'sidearm_return':'auto','third_person_kick':'quick','weapon_feel':'retro','earthquakes':'on','dynamic_lights':'on','security_monitors':'duke3d','shadow_edges':'smooth','model_shadows':'on','glows':'on','night_vision':'modern','swimming':'modern','swim_view':'first','jetpack_view':'first','push_view':'first','ladder_view':'first','pole_view':'first','mantle_view':'first','overhead_view':'first','wall_view':'first','wall_backflip':'modern','crouch':'modern','vsync':'on','graphics':'auto','night_vision_look':'duke3d','breath_restore':'instant','idle_animations':'on','duke_talk':'on','streamer_mode':'off','ladder_climbing':'modern','hhg_look':'accurate','weapon_motion':'on','weapon_switch':'modern','prompt_icons':'automatic','la_horizon':'skyline','mission_pickups':'on','always_run':'on','play_style':'modern','play_style_custom':{},'scheme_aim':{},'jetpack_fall':'steer','air_push':'strong','standing_jump':'original','high_ledges':'auto','grab':'hold','grab_reach':'long','mantle':'calm','shimmy':'fluid','ground':'original','walk':'brisk','jump_look':'original','jump_weight':'original','jump_momentum':'original'})
 
     def test_view_bob_menu_and_migration(self):
         replies=iter(['b','subtle','b','wobbly','5'])
@@ -3050,6 +3051,55 @@ class IdleAndDukeTalkTest(unittest.TestCase):
             for bad in ({'idle_animations':'sometimes'},{'duke_talk':'loud'}):
                 with self.assertRaises(ValueError):
                     profiles.validate_controls({**profiles.DEFAULT_CONTROLS,**bad})
+
+
+class StreamerModeTest(unittest.TestCase):
+    """D76: OPTIONS > SOUND > STREAMER MODE. A new key without a new schema."""
+    def test_migration_cli_env_and_vanilla(self):
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'profiles.json'
+            for version in (101,80):
+                old=profiles.defaults();old['version']=version
+                for profile in old['profiles'].values():profile['controls'].pop('streamer_mode')
+                old['profiles']['modernized']['controls']['duke_talk']='off'
+                path.write_text(json.dumps(old))
+                c=profiles.load(path)[0]['profiles']['modernized']['controls']
+                self.assertEqual((c['streamer_mode'],c['duke_talk']),('off','off'),version)
+            with patch.object(Path,'is_file',return_value=True),patch.object(run.subprocess,'call',return_value=0) as launch,patch.object(run,'ensure_movie_shard'):
+                run.main(['--settings-file',str(path),'--no-session-log'])
+                self.assertEqual(launch.call_args.kwargs['env']['DNTTK_STREAMER_MODE'],'off')
+                run.main(['--settings-file',str(path),'--no-session-log','--streamer-mode','on'])
+                self.assertEqual(launch.call_args.kwargs['env']['DNTTK_STREAMER_MODE'],'on')
+                self.assertEqual(profiles.load(path)[0]['profiles']['modernized']['controls']['streamer_mode'],'on')
+                run.main(['--settings-file',str(path),'--no-session-log','--vanilla'])
+                self.assertEqual(launch.call_args.kwargs['env']['DNTTK_STREAMER_MODE'],'off')
+            with self.assertRaises(ValueError):
+                profiles.validate_controls({**profiles.DEFAULT_CONTROLS,'streamer_mode':'loud'})
+
+
+class FreezethrowerOptionTest(unittest.TestCase):
+    """D77: OPTIONS > ADVANCED > COMBAT > FREEZETHROWER. A new key without a new schema."""
+    def test_migration_cli_env_and_vanilla(self):
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'profiles.json'
+            for version in (101,80):
+                old=profiles.defaults();old['version']=version
+                for profile in old['profiles'].values():profile['controls'].pop('freezethrower')
+                old['profiles']['modernized']['controls']['weapon_feel']='modern'
+                path.write_text(json.dumps(old))
+                c=profiles.load(path)[0]['profiles']['modernized']['controls']
+                self.assertEqual((c['freezethrower'],c['weapon_feel']),('duke3d','modern'),version)
+            with patch.object(Path,'is_file',return_value=True),patch.object(run.subprocess,'call',return_value=0) as launch,patch.object(run,'ensure_movie_shard'):
+                env=lambda:launch.call_args.kwargs['env']['DNTTK_FREEZETHROWER']
+                run.main(['--settings-file',str(path),'--no-session-log'])
+                self.assertEqual(env(),'duke3d')
+                run.main(['--settings-file',str(path),'--no-session-log','--vanilla'])
+                self.assertEqual(env(),'original')
+                run.main(['--settings-file',str(path),'--no-session-log','--freezethrower','original'])
+                self.assertEqual(env(),'original')
+                self.assertEqual(profiles.load(path)[0]['profiles']['modernized']['controls']['freezethrower'],'original')
+            with self.assertRaises(ValueError):
+                profiles.validate_controls({**profiles.DEFAULT_CONTROLS,'freezethrower':'warm'})
 
 
 class LadderClimbingTest(unittest.TestCase):

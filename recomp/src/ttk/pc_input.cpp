@@ -2095,6 +2095,15 @@ void input_frame() {
                         if(std::sscanf(last,"%d,%d",&type,&amount)==2 && type>0) screen_flash_test_hurt(type,amount);
                     }
                 }
+                // D77: strike=type,amount,id sends one hit by Duke to the nearest actor of that type, once per change of word.
+                else if(!std::strncmp(word,"strike=",7)) {
+                    static char last[40];
+                    if(std::strcmp(last,word+7)) {
+                        std::snprintf(last,sizeof last,"%s",word+7);
+                        int type=0,amount=0,id=0;
+                        if(std::sscanf(last,"%d,%d,%d",&type,&amount,&id)==3 && type>0) freezer_test_strike(type,amount,id);
+                    }
+                }
                 // D19AR: hostkey=N, once per change: a real key event of that scancode, for the window's own keys.
                 else if(!std::strncmp(word,"hostkey=",8)) {
                     static int host_last=0;const int code=std::atoi(word+8);

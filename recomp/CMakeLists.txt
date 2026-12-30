@@ -88,8 +88,10 @@ if(WIN32)
     list(APPEND _ttk_version_parts 0 0 0 0)
     list(SUBLIST _ttk_version_parts 0 4 _ttk_version_parts)
     list(JOIN _ttk_version_parts "," TTK_RC_VERSION)
+    set(TTK_FILE_NAME "Duke_Nukem__Time_to_Kill_Recompiled.exe")
     configure_file(assets/windows/app.rc.in "${CMAKE_CURRENT_BINARY_DIR}/ttk_app.rc" @ONLY)
     target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/ttk_app.rc")
+    target_link_libraries(psx-runtime PRIVATE winhttp ole32)   # D24V: update_fetch.cpp, update_save.cpp
 endif()
 
 # D15: retain projection provenance through resident mesh drawing/subdivision.
@@ -197,7 +199,16 @@ endif()
 
 # D04 PC action input; framework seams are retained in patches/.
 target_sources(psx-runtime PRIVATE src/ttk/pc_input.cpp src/ttk/modern_controls.cpp src/ttk/weapon_aim.cpp src/ttk/near_clip.cpp src/ttk/sky_widescreen.cpp src/ttk/sky_borrow.cpp src/ttk/disc_palettes.cpp src/ttk/hog_forecourt.cpp src/ttk/wall_art.cpp src/ttk/gas_widescreen.cpp src/ttk/frame_replay.cpp src/ttk/loading_logo.cpp src/ttk/native_pose.cpp src/ttk/screen_flash.cpp src/ttk/rumble.cpp src/ttk/frontend_input.cpp src/ttk/level_select.cpp src/ttk/game_menu.cpp src/ttk/menu_click.cpp src/ttk/driver_notice.cpp src/ttk/power_saver.cpp src/ttk/power_request.cpp src/ttk/switch_back.cpp src/ttk/sound_test_audio.cpp src/ttk/menu_latency.cpp src/ttk/live_env.cpp src/ttk/anim_override.cpp src/ttk/loading_widescreen.cpp src/ttk/water_pocket.cpp src/ttk/security_monitor.cpp src/ttk/prop_lights.cpp src/ttk/lamp_bake.cpp src/ttk/lamp_bake_map.cpp
-    src/ttk/movie_player.cpp src/ttk/movie_codec.cpp src/ttk/movie_str.cpp src/ttk/pl_mpeg_impl.c)   # D18F
+    src/ttk/movie_player.cpp src/ttk/movie_codec.cpp src/ttk/movie_str.cpp src/ttk/pl_mpeg_impl.c   # D18F
+    src/ttk/update_check.cpp src/ttk/update_fetch.cpp src/ttk/update_install.cpp src/ttk/update_save.cpp third_party/monocypher/monocypher.c third_party/monocypher/monocypher-ed25519.c)   # D24V
+set_source_files_properties(src/ttk/update_check.cpp src/ttk/update_fetch.cpp src/ttk/update_install.cpp src/ttk/game_menu.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/monocypher")
+# D24V (developer): ask a server on this computer, believe a throwaway key.
+set(TTK_UPDATE_TEST_ADDRESS "" CACHE STRING "D24V: http://127.0.0.1:PORT/... of a test server (developer only)")
+set(TTK_UPDATE_TEST_KEY "" CACHE STRING "D24V: the public key of the test server's files (developer only)")
+if(TTK_UPDATE_TEST_ADDRESS AND TTK_UPDATE_TEST_KEY)
+    set_property(SOURCE src/ttk/update_check.cpp src/ttk/update_install.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+        TTK_UPDATE_TEST_ADDRESS="${TTK_UPDATE_TEST_ADDRESS}" TTK_UPDATE_TEST_KEY="${TTK_UPDATE_TEST_KEY}")
+endif()
 # D41D: level light files are edited in the source tree in a dev build. The
 # release program finds both folders beside its packs (D24K).
 if(TTK_SPLIT_GAME_CODE)
@@ -206,15 +217,17 @@ if(TTK_SPLIT_GAME_CODE)
 # D24N: a build for another computer reads the copies beside the executable.
 elseif(CMAKE_CROSSCOMPILING)
     target_compile_definitions(psx-runtime PRIVATE TTK_LIGHTS_DIR="" TTK_ATLAS_DIR="")
-    foreach(_ttk_dir lights atlas)
+    foreach(_ttk_dir lights atlas audio/streamer)
+        get_filename_component(_ttk_name "${_ttk_dir}" NAME)
         add_custom_command(TARGET psx-runtime POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_directory
-                "${CMAKE_CURRENT_SOURCE_DIR}/assets/${_ttk_dir}" "$<TARGET_FILE_DIR:psx-runtime>/${_ttk_dir}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/assets/${_ttk_dir}" "$<TARGET_FILE_DIR:psx-runtime>/${_ttk_name}"
             VERBATIM)
     endforeach()
 else()
     target_compile_definitions(psx-runtime PRIVATE TTK_LIGHTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/lights")
     target_compile_definitions(psx-runtime PRIVATE TTK_ATLAS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/atlas")   # D61 goto landmarks
+    set_property(SOURCE src/ttk/movie_player.cpp APPEND PROPERTY COMPILE_DEFINITIONS TTK_STREAMER_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/audio/streamer")   # D76
 endif()
 target_include_directories(psx-runtime PRIVATE src/ttk)
 set_property(SOURCE "${PSXRECOMP_ROOT}/runtime/src/main.cpp" src/ttk/setup_ui.cpp APPEND PROPERTY COMPILE_DEFINITIONS PSX_APP_ID="${TTK_APP_ID}")

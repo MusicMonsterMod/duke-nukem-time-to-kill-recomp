@@ -341,6 +341,36 @@ n-Space and GT Interactive, and the licenses, on six pages over the title's
 view, which darkens while they are up. **Left** and **Right** (or a click on
 PAGE) turn the pages, **Escape** goes back.
 
+### Updates (Modernized, D24V)
+
+Once a day, while the title screen is up, the game asks one web address whether
+a newer version exists. If there is one, a page opens on the main menu with its
+number, date and what is new:
+
+- **UPDATE** downloads the new version and starts the game again with it (AppImage and .tar.gz). **CANCEL**
+  stops the download. On Windows it opens the download page. Your old version is kept until the new one has
+  shown its title screen. If it does not get there, the old one comes back by itself. Saves, memory cards,
+  settings and the `game` folder stay. A copy of the saves from before the update is in `saves-before-update`,
+  in the folder of your settings and saves. Some versions set the game up again, which takes a few minutes; the page says so first.
+- **LATER** (or **Esc**) asks again a day later. **UPDATE GAME** stays in the main menu.
+- **SKIP THIS VERSION** hides it for good; the next version is offered again.
+
+**OPTIONS > UPDATES** on the title screen has **CHECK FOR UPDATES** (ON or OFF),
+**CHECK NOW** (also shows a skipped version) and **WHAT'S NEW** in the version you
+have. With the check OFF the game makes no connection for it, except when you
+choose CHECK NOW.
+
+The first start makes no check. It only says that there is one, so you can turn
+it off first. The request holds nothing about you, your computer or your
+version; the web server sees your internet address, as any web page does. The
+file that comes back is signed; the game ignores one that is not. Without a
+connection nothing happens and nothing waits.
+
+If you play a finished version, only finished versions are offered. In an alpha
+or a beta, newer alphas and betas are too. Vanilla has none of this, and neither
+has the Flatpak, which its store updates. On Linux the check uses the system's
+libcurl; without it the check finds no answer.
+
 ### Movies and pictures (Modernized, D18F)
 
 In Modernized the recomp plays every movie and full-screen picture itself
@@ -379,6 +409,11 @@ changes:
   -ar 44100 media/INTRO.mpg`.
 - `DNTTK_MOVIES=original` plays them the PlayStation way for one launch.
   Vanilla always does.
+- With **STREAMER MODE** on (OPTIONS > SOUND), the disc's INTRO plays without
+  its licensed song everywhere: at the start, on the title and from the console.
+  SOUND TEST does not play its sound. Your own `media/INTRO.mpg` keeps its own
+  sound. With `DNTTK_MOVIES=original` or the Classic renderer the INTRO is
+  skipped instead, because the PlayStation player would play the song.
 - **Watching a movie from the console:** `movies` lists the eight movies
   with their length, shape and where the game plays them. `movie VICTRY`
   plays one over everything at the title or with the game paused (Escape),
@@ -1861,7 +1896,7 @@ when you press nothing, but hold a direction as he lands (or press one while
 he settles) and he walks or runs off at once; press Space as he lands and he
 jumps again. Fire held with a weapon drawn ends the landing pose too, so a
 held Flamethrower or Energy Weapon keeps streaming, and sounding, through a
-landing (D49J). With CROUCH MODERN, hold Ctrl in the air to enter the kneel or
+landing (D49J); the other guns keep firing through it as well (D08AK7). With CROUCH MODERN, hold Ctrl in the air to enter the kneel or
 crouch walk directly on a soft landing. Jumps that already landed straight into a run (a direction held
 through a directional or running jump) are unchanged, and so are fall damage
 and landings in water. **On the spot (D08Z14):** a jump straight up lands
@@ -2080,8 +2115,8 @@ the shotgun pumps between shots. E works whether or not
 you are already holding left click, and holding the mouse down through the
 whole kick keeps the weapon firing. Left click never opens doors: at a door
 it just shoots. Holstered, E opens doors as before. Vanilla is unchanged.
-Point-blank rockets and Freezer shots at a closed door still hurt or freeze
-Duke, as in the original.
+Point-blank rockets at a closed door still hurt Duke, as in the original, and
+Freezer shots can bounce back at him (see Freezethrower).
 
 **Free camera while climbing (Modernized, D08J3).**
 On ladders, poles, chains and climbing walls the mouse camera stays yours: turn
@@ -3065,7 +3100,14 @@ the original's style:
   OFF and Duke says nothing (his lines play silently, so nothing else in the
   game changes); SPEECH then shows MUTED in gray and keeps its value for
   when you turn him back on. Launcher:
-  `--duke-talk on|off` (saved). Left/Right changes the highlighted value; CONFIRM
+  `--duke-talk on|off` (saved).
+  **STREAMER MODE** (Modernized, D76, off by default) is for recording and
+  streaming: the INTRO has a licensed song, and with this on a song that
+  may be shared plays in its place, "F Standard Stoner Metal Track" by
+  soundfinder7. The INTRO then goes black before the song's card and ends with
+  the new song. The first INTRO plays before the menu is reached: skip it with Enter, then turn this on. Launcher:
+  `--streamer-mode on|off` (saved).
+  Left/Right changes the highlighted value; CONFIRM
   applies and saves the page, CANCEL discards edits, and DEFAULTS resets the
   draft to full volume and stereo. Confirmed settings survive game loads.
   MASTER VOLUME uses the existing host volume, including its numpad shortcuts.
@@ -3900,6 +3942,7 @@ Being pushable never changes how you climb: **E** works on it exactly as on any
 other object you can climb.
 Only **E** climbs: walking into an object while attacking (kicking with the
 Boot or shooting) never starts a mantle (D08Z13).
+Every weapon fires while you stand against a pushable object (D08AK7).
 
 | Input | Result |
 | --- | --- |
@@ -4306,6 +4349,32 @@ timing. The launcher accepts `--weapon-feel retro|modern` (saves the
 preference); terminal `--settings` uses **H Weapon feel**. A profile saved by
 the first build (which called RETRO "EDUKE32") keeps the choice under the new
 name.
+
+### Freezethrower (D77)
+
+**OPTIONS > ADVANCED > COMBAT > FREEZETHROWER** chooses the rules of the Freezer
+(key 0):
+
+- **DUKE 3D** (the default) works as in Duke Nukem 3D:
+  - Ice hurts first. A pig cop takes four or five shots, and the last one
+    freezes it. A shot that bounced off a wall or the floor does half as much
+    after each bounce.
+  - A frozen enemy stands still for 4.6 seconds, then thaws with almost no
+    health left. More ice does nothing to it, and touching it does not break it.
+  - Walk up to it facing it and Duke kicks it to pieces by himself, with any
+    weapon in hand. With your back turned he does not. Bullets, blasts and your
+    own kick (Q) shatter it too.
+  - Flying enemies freeze in the air. Bosses, turrets and driving robots are
+    hurt by ice but never freeze.
+  - Your own ice can bounce back and hurt you. If it takes your last health you
+    freeze for 4.6 seconds and thaw with 1 health; any other hit in that time
+    kills you.
+- **ORIGINAL** keeps this game's own rules: the first shot freezes for 8 seconds
+  without hurting, and touching a frozen enemy shatters it.
+
+The change acts at once. Vanilla always uses the original rules. The launcher
+accepts `--freezethrower duke3d|original` (saves the preference); terminal
+`--settings` has it under **H Weapon feel**.
 
 ### Auto aim (D10H3)
 

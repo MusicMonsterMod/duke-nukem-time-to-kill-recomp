@@ -51,11 +51,54 @@ The first start sets the game up from your disc. It takes a few minutes, once.
 | --- | --- |
 | **Windows protected your PC** | The program is not signed, and Windows does not know it yet. If it came from this project's page: **More info**, then **Run anyway**. |
 | **Smart App Control blocked an app that may be unsafe**, or **Part of this app has been blocked** | Only some Windows 11 PCs. It has no "Run anyway", cannot allow a single program, and "Unblock" does not help. Its answer can change, so try again later. Otherwise the choice is yours: leave it on and do not play on that PC, or turn it off (**Windows Security**, **App & browser control**, **Smart App Control settings**). Off lowers the protection of the whole PC, not only for this game. An up-to-date Windows 11 can turn it on again; an older one may need a reset for that. |
+| **Avast: "Hmm... This needs a closer look"** | Avast does not know the program yet and holds it. To play right away: **More options**, **Open anyway**, and **Open anyway** once more. It asks this for more than one file of the game, and it may ask again later, also after an update. The steps are below. |
 | **Files of this program are missing** | Unpack the download again into a new folder. If they go missing again, look in your antivirus program's history. Never download single `.dll` files from a website. |
 
-`README.txt` in the download has the whole guide. Updating: replace the folder;
-saves and settings are kept outside it. More: [known limits](documentation/706-d24-known-limits.md),
+<details>
+<summary>Avast: what you see and what to click</summary>
+
+![The three Avast windows, with the buttons to click marked](.github/readme/avast-open-anyway.png)
+
+1. Before its message, Avast may try the game out in a window marked
+   "Avast CyberCapture". The game can show an error page there. Leave it alone,
+   it closes by itself.
+2. "Hmm... This needs a closer look": **More options**, then **Open anyway**.
+3. "Are you sure?": **Open anyway**.
+4. The same question comes for `psxrecomp-game.exe` during the setup, and after an
+   update for `Duke_Nukem__Time_to_Kill_Recompiled.exe`. The setup waits for your
+   answer and then goes on. A check can take a few minutes.
+5. If "Suspicious file detected" lies over the running game, it is only a check.
+   In my tests it closed by itself.
+
+Did you click **Move to Quarantine**? In Avast: **Protection**, **Quarantine**, the
+three dots beside the file, **Restore**. Or unpack the download again.
+
+Avast says this about programs that few people use. It is not the name of a virus.
+If Avast does name one, do not click it away: please report it to me with that name.
+An antivirus program may send files it does not know to its maker. Whether it does
+is a setting of that program. I tested with Avast Free 26.12, set to ask before it
+sends anything; with its original settings the windows may look different.
+
+</details>
+
+`README.txt` in the download has the whole guide. Updating by hand: replace the
+folder; saves and settings are kept outside it. More: [known limits](documentation/706-d24-known-limits.md),
 and [what I measured about Smart App Control](documentation/724-d24y-smart-app-control.md).
+
+### Updates
+
+From the beta on, the game tells you when there is a new version. Once a day, on
+the title screen, it reads one small text file from this project's page. If there
+is something new, it shows what, and you choose: update, later, or skip this version.
+
+- **On Linux**, the AppImage and the `.tar.gz` update themselves: press **UPDATE**,
+  and the game downloads the new version, checks that it really is mine, and starts
+  again with it. Your old version stays until the new one has worked.
+- **On Windows**, **UPDATE** opens the download page. The Flatpak is updated by its store.
+- Your saves, memory cards, settings and disc image stay as they are.
+- The question sends nothing about you or your computer. As with any website, the
+  server sees your internet address. The very first start does not ask, and
+  **OPTIONS**, **UPDATES** turns it off.
 
 ## Controls
 
@@ -339,6 +382,9 @@ distributed.
   by **IdoBerg**, under the Pixabay Content License.
 - **Bio Mask audio**: adapted from [Gas Decompression](https://pixabay.com/sound-effects/film-special-effects-gas-decompression-329819/)
   by **CreatorsHome**, under the Pixabay Content License.
+- **Streamer mode song**: "[F Standard Stoner Metal Track](https://freesound.org/people/soundfinder7/sounds/853609/)"
+  by **soundfinder7** (Freesound, CC0 1.0). It replaces the licensed song in the intro when
+  streamer mode is on. I edited it to fit the movie.
 - **Night-vision audio**: adapted from [Old camera flash](https://pixabay.com/sound-effects/technology-old-camera-flash-6800/)
   by **MichelleGrobler** (Freesound), distributed through **freesound_community**
   on Pixabay under the Pixabay Content License.

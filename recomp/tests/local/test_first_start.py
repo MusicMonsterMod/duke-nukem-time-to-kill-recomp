@@ -249,6 +249,17 @@ class FirstStart(unittest.TestCase):
         self.place.part_keys = lambda: {'code': 'c1', 'game': 'g2', 'shards': 's1', 'a.py': 'p1'}
         self.assertEqual(self.made(), ['game', 'shards'])
 
+    def test_a_folder_held_by_another_program_has_its_own_page(self):
+        """Avast runs an unknown program in a room of its own first; there Windows says 'already exists' for the setup folder."""
+        self.ready(self.image('a.bin'))
+        self.place.part_keys = lambda: {'code': 'c1', 'game': 'g2', 'shards': 's1', 'a.py': 'p1'}
+        for error, title in ((FileExistsError(17, 'Cannot create a file when that file already exists', 'setup'), 'This folder cannot be opened'),
+                             (PermissionError(13, 'Access is denied', 'setup'), 'A file could not be used')):
+            self.window = Window([('button', 'quit')])
+            with mock.patch.object(se.Setup, 'everything', side_effect=error), mock.patch.object(se.Setup, 'clear'), contextlib.suppress(se.Stop):
+                self.ensure()
+            self.assertEqual(self.window.pages, [title])
+
     def test_a_part_that_failed_is_not_trusted_later(self):
         disc = self.image('a.bin')
         self.ready(disc)
@@ -460,7 +471,7 @@ class RefusedLater(unittest.TestCase):
         import player
         with tempfile.TemporaryDirectory() as tmp:
             place = types.SimpleNamespace(data=Path(tmp), logs=Path(tmp), log_file=Path(tmp) / 'log', settings_file='s', running=Path(tmp) / 'running',
-                                          end_window=lambda: None)
+                                          end_window=lambda: None, update=None)
             refused = OSError(22, 'refused')
             refused.winerror = 4551
             for answers, starts, result in ((['quit'], [refused], 1), (['retry'], [refused, 0], 0)):
@@ -485,6 +496,18 @@ class Places(unittest.TestCase):
             self.assertEqual(player.data_folder({'XDG_DATA_HOME': '/x'}), Path('/x/duke-ttk-recomp'))
             self.assertEqual(player.data_folder({'XDG_DATA_HOME': 'x'}), Path.home() / '.local/share/duke-ttk-recomp')
         self.assertEqual(player.data_folder({'DNTTK_DATA_DIR': '/y'}), Path('/y'))
+
+    def test_a_folder_held_by_another_program_is_not_called_full(self):
+        """Windows says 'already exists' for a folder that it does not open: an antivirus program tests the game. Other errors keep their page."""
+        import player
+        for error, title in ((FileExistsError(17, 'Cannot create a file when that file already exists'), 'This folder cannot be opened'),
+                             (PermissionError(13, 'Access is denied'), 'Files cannot be saved here')):
+            place, shown = mock.MagicMock(), []
+            place.logs.mkdir.side_effect = error
+            with mock.patch.object(player, 'Release', lambda: place), mock.patch.object(player, 'too_long', lambda *a: None), \
+                    mock.patch.object(player, 'show', lambda place, log, *text: shown.append(text)):
+                self.assertEqual(player.main([]), 1)
+            self.assertEqual([s[0] for s in shown], [title])
 
     def test_disc_folder_is_beside_the_download(self):
         import player
@@ -530,6 +553,18 @@ class Places(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()), mock.patch.object(run.sys, 'stderr', None), \
                         mock.patch.object(Path, 'open', side_effect=OSError(28, 'full')) if broken == 'log' else contextlib.nullcontext():
                     self.assertEqual(run.run_with_session_log([sys.executable, '-c', code], os.environ.copy(), place), 5)
+
+    def test_the_update_check_knows_the_version(self):
+        """D24V: only a download asks, never a Flatpak or a developer's launch."""
+        import player
+        with tempfile.TemporaryDirectory() as tmp:
+            place = types.SimpleNamespace(window=False, home=Path(tmp) / 'home', data=Path(tmp), version='0.1.0-beta.1', debug=False)
+            for flatpak in (False, True):
+                env = {'DNTTK_GAME_VERSION': 'old', 'DNTTK_UPDATE_DIR': 'old'}
+                real = Path.is_file
+                with mock.patch.object(Path, 'is_file', lambda self: flatpak if str(self) == '/.flatpak-info' else real(self)):
+                    player.Release.environment(place, env)
+                self.assertEqual((env.get('DNTTK_GAME_VERSION'), env.get('DNTTK_UPDATE_DIR')), (None, None) if flatpak else ('0.1.0-beta.1', str(Path(tmp) / 'config')))
 
     def test_the_source_tree_stays_the_default(self):
         place = run.Place()

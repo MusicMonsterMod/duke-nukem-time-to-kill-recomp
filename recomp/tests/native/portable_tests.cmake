@@ -4,7 +4,7 @@
 # builds and runs (tests/native/CMakeLists.txt).
 # Needs TTK_SOURCE_ROOT (the recomp directory), PSXRECOMP_ROOT and
 # TTK_PORTABLE_TEST_EXCLUDE (EXCLUDE_FROM_ALL or empty).
-set(TTK_PORTABLE_TESTS ttk-flash-test ttk-automap-test ttk-console-syntax-test ttk-xa-test ttk-media-test ttk-unlock-test ttk-prop-box-test ttk-slot-picture-test ttk-rumble-test ttk-stick-test ttk-menu-stick-test ttk-power-saver-test ttk-switch-back-test ttk-memcard-test)
+set(TTK_PORTABLE_TESTS ttk-flash-test ttk-automap-test ttk-console-syntax-test ttk-xa-test ttk-media-test ttk-unlock-test ttk-prop-box-test ttk-slot-picture-test ttk-rumble-test ttk-stick-test ttk-menu-stick-test ttk-power-saver-test ttk-switch-back-test ttk-memcard-test ttk-update-rules-test)
 
 # Screen flash rules (D23F).
 add_executable(ttk-flash-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/screen_flash_native.cpp)
@@ -86,3 +86,10 @@ add_executable(ttk-slot-picture-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_R
 target_include_directories(ttk-slot-picture-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk)
 target_compile_options(ttk-slot-picture-test PRIVATE -UNDEBUG)
 target_compile_features(ttk-slot-picture-test PRIVATE cxx_std_17)
+
+# D24V: the signed update file's rules, and the fetch against a local server.
+add_executable(ttk-update-rules-test ${TTK_PORTABLE_TEST_EXCLUDE} ${TTK_SOURCE_ROOT}/tests/local/update_rules_native.cpp
+    ${TTK_SOURCE_ROOT}/third_party/monocypher/monocypher.c ${TTK_SOURCE_ROOT}/third_party/monocypher/monocypher-ed25519.c)
+target_include_directories(ttk-update-rules-test PRIVATE ${TTK_SOURCE_ROOT}/src/ttk ${TTK_SOURCE_ROOT}/third_party/monocypher)
+target_compile_options(ttk-update-rules-test PRIVATE -UNDEBUG)
+target_compile_features(ttk-update-rules-test PRIVATE cxx_std_17)

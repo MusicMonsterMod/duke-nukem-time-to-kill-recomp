@@ -1,0 +1,20 @@
+{
+  "source": "F Standard Stoner Metal Track",
+  "source_url": "https://freesound.org/people/soundfinder7/sounds/853609/",
+  "creator": "soundfinder7",
+  "title": "F Standard Stoner Metal Track",
+  "license": "CC0 1.0 Universal",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "license_checked": "2026-12-30",
+  "processing": "opening drone shortened with a crossfade in the same held note; two phrases (16 s) removed on a downbeat; slowed 1.4 percent (pitch follows, no time stretch); gentle equalizer; new ending: the last hit rings on as its own long echo with the band's crash cymbal and a low sine under it, 1.6 s fade",
+  "master_sha256": "762f257b4992a92098f02cfe368d82ccdb88302a432a0c2f36d646ce50ac95e1",
+  "conversion": "ffmpeg -i intro-song-final.wav -af apad=pad_dur=0.03 -ac 2 -ar 44100 -c:a libtwolame -b:a 224k -f mp2 -map_metadata -1 intro-song.mp2",
+  "sample_rate": 44100,
+  "channels": 2,
+  "duration_seconds": 142.0,
+  "decoder_delay_samples": 481,
+  "integrated_lufs": -10.7,
+  "last_hit_seconds": 136.4,
+  "asset_sha256": "ac0216ea3ee26404b63b61da551c4235705d5c2506541347babd1ba8e9faa56f",
+  "use": "Streamer mode's INTRO song (D76), a data file of the game."
+}

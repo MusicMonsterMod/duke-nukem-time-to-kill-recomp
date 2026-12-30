@@ -142,6 +142,18 @@ std::vector<std::string> wrap(const Font& f,const std::string& text,float room) 
     put();out.push_back(row);
     return out;
 }
+// D76: what people who record have to know before the first INTRO, beside
+// CANCEL. test_setup_window.py holds both lines to the room there is.
+constexpr const char* notice_ask="Recording or streaming? The intro has a licensed song.";
+constexpr const char* notice_how="Skip the intro with Enter, then turn on STREAMER MODE in OPTIONS, SOUND.";
+constexpr float notice_room=718;
+void notice(SDL_Renderer* r,SDL_Color ask,SDL_Color how) {
+    float y=sheet ? 456 : 444;   // SDL's own letters are wide: two rows each
+    const float step=sheet ? 28 : 18;
+    for(const auto& row:wrap(medium,notice_ask,notice_room)) {text(r,48,y,medium,ask,row);y+=step;}
+    if(!sheet) y+=4;
+    for(const auto& row:wrap(small,notice_how,notice_room)) {text(r,48,y,small,how,row);y+=step;}
+}
 void SDLCALL picked(void*,const char* const* files,int) {
     if(!files) say(std::string("nodialog\t")+SDL_GetError());
     else if(*files) say(std::string("file\t")+*files);
@@ -314,6 +326,7 @@ extern "C" int ttk_setup_ui_main(int argc,char** argv) {
             text(r,48,388,number,orange,percent);
             const auto rows=wrap(small,note,W-48-132);
             for(size_t i=0;i<rows.size() && i<2;++i) text(r,132,394+26*float(i),small,dim,rows[i]);
+            notice(r,steel,sand);
         }
         float x=W-48;
         for(size_t i=buttons.size();i-->0;) {

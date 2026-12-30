@@ -46,7 +46,7 @@ NAME = 'Duke-Nukem-Time-to-Kill-Recompiled'
 SKIP = ('appimage', 'GCC-runtime-exception.txt', 'python-libraries.txt')
 COMMON = 'CC-BY-4.0'       # of licenses/common: the others are the Linux compiler's
 SYSTEM = re.compile(r'^(kernel32|user32|gdi32|shell32|advapi32|ole32|oleaut32|imm32|winmm|version|setupapi|opengl32|comdlg32|ws2_32|iphlpapi|dbghelp'
-                    r'|dinput8|winspool|ntdll|bcrypt|propsys|rpcrt4|msvcrt|shlwapi|crypt32|pathcch|ucrtbase|wbemuuid|propsys|api-ms-win-[a-z0-9-]+)\.(dll|drv)$')
+                    r'|dinput8|winspool|ntdll|bcrypt|propsys|rpcrt4|msvcrt|shlwapi|crypt32|pathcch|ucrtbase|wbemuuid|winhttp|api-ms-win-[a-z0-9-]+)\.(dll|drv)$')
 OURS = ('duke-ttk.exe', 'app/Duke_Nukem__Time_to_Kill_Recompiled.exe')
 WINDOW = 2                 # IMAGE_SUBSYSTEM_WINDOWS_GUI
 PUBLIC = [('app/toolchain/*', rb'/(?:build|tmp|root|src)/', "llvm-mingw's public build service"),

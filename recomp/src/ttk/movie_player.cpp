@@ -32,6 +32,14 @@
 // Replacements: <exe>/media/<NAME>.mpg (MPEG-1 video, MP2 audio) for a clip,
 // <NAME>.png for a card (DNTTK_MEDIA_DIR overrides the folder); the disc's own
 // otherwise. DNTTK_MOVIES=original keeps the game's own player.
+//
+// D76, STREAMER MODE: the disc's INTRO without its licensed song. Its XA
+// sectors are never decoded; <streamer>/intro-song.mp2 plays instead (silence
+// without it), and the picture ends at streamer_frames, in the black between
+// the last scene and the card, and stays black until the song has ended. A
+// media/INTRO.mpg is the player's own movie
+// and plays as it is. Where our player cannot run (DNTTK_MOVIES=original, the
+// Classic renderer), the INTRO is skipped: the game's own would play the song.
 #include "psx_replay_local.h"
 #include "movie_player.h"
 #include "base_path.h"
@@ -46,6 +54,8 @@
 #include "psx_sdl.h"
 #include "pc_input.h"
 #include "ttk_movie_view.h"
+#include "live_env.h"
+#include "modern_controls.h"
 #include "screen_flash.h"
 #include <cstddef>
 #include <strings.h>
@@ -60,10 +70,15 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <filesystem>
+#include <fstream>
 #include <mutex>
 #include <vector>
 
 extern PSX_RL uint64_t psx_cycle_count;
+#ifndef TTK_STREAMER_DIR
+#define TTK_STREAMER_DIR ""
+#endif
 
 namespace ttk::media {
 namespace {
@@ -127,6 +142,34 @@ std::string media_file(const char* name,const char* ext) {
     const std::string path=dir+name+ext;
     if(FILE* f=std::fopen(path.c_str(),"rb")) {std::fclose(f);return path;}
     return {};
+}
+
+// ---- D76: streamer mode's song ----
+// The disc's INTRO is black in its frames 2077-2088 (138.4-139.2 s), then the
+// song's card appears. The last frame shown lies in that black, which then
+// stays until our song has ended, however long it rings on.
+constexpr int streamer_frames=2084;
+std::string streamer_file(const char* name) {
+    std::string dir;std::error_code ec;
+    if(const char* e=std::getenv("DNTTK_STREAMER_DIR"); e && *e) dir=e;
+    else if(*TTK_STREAMER_DIR && std::filesystem::is_directory(TTK_STREAMER_DIR,ec)) dir=TTK_STREAMER_DIR;
+    else if(auto base=ttk_base_path()) {
+        dir=std::string(base)+"streamer";
+#if !defined(PSX_SDL3)
+        SDL_free((void*)base);
+#endif
+    }
+    return dir+"/"+name;
+}
+plm_audio_t* open_song() {
+    const std::string path=streamer_file("intro-song.mp2");
+    plm_buffer_t* b=plm_buffer_create_with_filename(path.c_str());
+    if(!b) return nullptr;
+    plm_audio_t* a=plm_audio_create_with_buffer(b,1);
+    if(a && plm_audio_has_header(a) && plm_audio_get_samplerate(a)>0) return a;
+    std::fprintf(stderr,"[TTK movies] %s is no MP2 sound: the INTRO is silent\n",path.c_str());
+    if(a) plm_audio_destroy(a);
+    return nullptr;
 }
 
 // ---- a call into the game, on a copy of its registers (the menu's way) ----
@@ -242,6 +285,8 @@ struct Play {
     // a replacement
     plm_t* plm=nullptr;bool plm_frame_ready=false;double plm_frame_time=0;std::vector<uint32_t> plm_px;int plm_w=0,plm_h=0;
     double plm_audio_time=0;int plm_rate=out_rate;
+    // D76
+    bool streamer=false;plm_audio_t* song=nullptr;double song_time=0;
     // the card
     double hold=8.0;uint32_t units=0;
     // ending
@@ -257,13 +302,14 @@ std::atomic<int> preview_request{-1};
 std::atomic<bool> previewing{false};
 std::atomic<uint32_t> request_ms{0};
 constexpr uint32_t request_wait_ms=3000;   // a request the game never takes up is dropped
-uint64_t previews=0;
+uint64_t previews=0,streamer_plays=0,streamer_skips=0;
 std::atomic<bool> held_last{false};
 uint64_t plays=0,skips=0,completes=0,stills=0,cards=0,replacements=0,resumes=0,declines=0,decoded=0,decode_errors=0;
 std::string last_card;
 
 void close_play() {
     if(play.plm) {plm_destroy(play.plm);play.plm=nullptr;}
+    if(play.song) {plm_audio_destroy(play.song);play.song=nullptr;}
     play=Play{};
 }
 
@@ -327,6 +373,7 @@ void pump_disc(double until) {
                 if(play.demuxed>=play.count) {play.quiet=600;break;}
             }
         } else if(kind==StrSector::Audio) {
+            if(play.streamer) continue;   // D76: the licensed song is never decoded
             if(play.xa_file<0) {play.xa_file=ai.file;play.xa_channel=ai.channel;}
             if(ai.file!=play.xa_file || ai.channel!=play.xa_channel) continue;
             const int n=cdrom_host_xa_read(play.lba0+rel,ai.file,ai.channel,play.hist,pcm);
@@ -350,7 +397,35 @@ void show_disc_frame(StrFrame& f) {
     float r[4];disc_rect(f.width,f.height,r);
     publish(rgb_to_bgra(rgb,f.width,f.height),f.width,f.height,r,false,play.id>=0 && play.id<8 ? clip_aspect[play.id].load() : 0.f);
 }
+// MP2 sound (a replacement's, or streamer mode's song) into the timeline.
+void put_samples(const plm_samples_t* s,int rate,double shift=0) {
+    std::vector<int16_t> out;
+    const double step=(double)rate/out_rate;
+    const int n=(int)((double)s->count/step);
+    out.resize(2*(size_t)n);
+    for(int i=0;i<n;++i) {
+        const int k=std::min((int)(i*step),(int)s->count-1);
+        for(int c=0;c<2;++c) out[2*i+c]=(int16_t)std::clamp((int)std::lround(s->interleaved[2*k+c]*32767.f),-32768,32767);
+    }
+    sound_put((int64_t)std::llround((s->time+shift)*out_rate),out.data(),n);
+}
+void pump_song(double until) {
+    // An MP2 decodes this much later than it was recorded (the filter banks of
+    // coder and decoder), so its samples go in that much earlier.
+    constexpr int mp2_delay=481;
+    while(play.song && play.song_time<until) {
+        const plm_samples_t* s=plm_audio_decode(play.song);
+        if(!s) {plm_audio_destroy(play.song);play.song=nullptr;break;}   // a shorter song: silence after it
+        const int rate=plm_audio_get_samplerate(play.song);
+        play.song_time=s->time+(double)((int)s->count-mp2_delay)/rate;
+        put_samples(s,rate,-(double)mp2_delay/rate);
+    }
+}
 void tick_disc_movie() {
+    if(play.streamer) {
+        pump_song(play.t+0.5);
+        if(play.end_at>=0) return;   // black until the song has ended
+    }
     pump_disc(play.t+0.5);
     // The newest frame that is due (a late field shows the latest, as the
     // original shows what it has decoded).
@@ -376,15 +451,7 @@ void tick_plm_movie() {
         plm_samples_t* s=plm_decode_audio(play.plm);
         if(!s) break;
         play.plm_audio_time=s->time+(double)s->count/play.plm_rate;
-        std::vector<int16_t> out;
-        const double step=(double)play.plm_rate/out_rate;
-        const int n=(int)((double)s->count/step);
-        out.resize(2*(size_t)n);
-        for(int i=0;i<n;++i) {
-            const int k=std::min((int)(i*step),(int)s->count-1);
-            for(int c=0;c<2;++c) out[2*i+c]=(int16_t)std::clamp((int)std::lround(s->interleaved[2*k+c]*32767.f),-32768,32767);
-        }
-        sound_put((int64_t)std::llround(s->time*out_rate),out.data(),n);
+        put_samples(s,play.plm_rate);
     }
     bool showed=false;
     while(play.plm) {
@@ -430,6 +497,11 @@ bool start_movie(int id,double at) {
     if(!play.replaced) {
         uint8_t raw[raw_sector_bytes];
         if(!cdrom_host_raw_read(play.lba0,raw)) {close_play();return false;}
+        if(id==intro_clip && streamer_mode()) {   // D76
+            play.streamer=true;play.count=std::min(play.count,streamer_frames);
+            play.song=open_song();++streamer_plays;
+            std::fprintf(stderr,"[TTK movies] INTRO in streamer mode: %s\n",play.song ? "our own song" : "silent (no intro-song.mp2)");
+        }
     }
     play.start_cycles=psx_cycle_count-(uint64_t)(at*guest_hz);
     play.presses0=presses.load();
@@ -440,6 +512,7 @@ bool start_movie(int id,double at) {
         if(play.replaced) {plm_seek(play.plm,at,0);play.plm_audio_time=at;}
         else {
             pump_disc(at);
+            if(play.streamer) pump_song(at);   // sound_put keeps nothing from before at
             while(play.pending.size()>1) play.pending.pop_front();
         }
     }
@@ -453,7 +526,7 @@ void tick_movie() {
     play.t=now_t();
     if(play.replaced) tick_plm_movie(); else tick_disc_movie();
     if(play.skippable && presses.load()!=play.presses0) begin_end(0.12,true);
-    if(play.end_at>=0 && play.t>=play.end_at) begin_end(0.2,false);
+    if(play.end_at>=0 && play.t>=play.end_at && !play.song && play.t>=play.song_time) begin_end(0.2,false);
     float b=std::min(1.f,(float)(play.t/0.2));
     if(play.fade_from>=0) {
         b=std::min(b,1.f-(float)((play.t-play.fade_from)/play.fade_len));
@@ -486,6 +559,12 @@ void leave(CPUState* cpu,uint32_t v0) {
 int play_native(CPUState* cpu,uint32_t) {
     if(!our_frame(cpu,play_entry)) {
         const uint32_t id=cpu->gpr[4];
+        // D76: the game's own player would play the licensed song. The clip
+        // is skipped instead, as the original returns after a skip key.
+        if(id==(uint32_t)intro_clip && streamer_mode() && !ready() && !psx_mod_replay_active() && authentic()) {
+            ++streamer_skips;std::fprintf(stderr,"[TTK movies] INTRO skipped: streamer mode without the recomp's own player\n");
+            cpu->gpr[2]=1;cpu->pc=cpu->gpr[31];return 1;
+        }
         if(id>7 || !ready()) {++declines;return 0;}
         if(previewing.exchange(false)) {sound_stop();view_off();close_play();}
         preview_request.store(-1);
@@ -604,6 +683,28 @@ int bs_native(CPUState* cpu,uint32_t) {
 }
 }  // namespace
 
+bool streamer_mode() {
+    if(!input_modernized()) return false;
+    const char* v=ttk_live_env("DNTTK_STREAMER_MODE");
+    return v && !std::strcmp(v,"on");
+}
+std::vector<std::string> streamer_credit() {
+    static const std::vector<std::string> lines=[]{
+        std::vector<std::string> out;
+        plm_audio_t* song=open_song();
+        if(!song) return out;
+        plm_audio_destroy(song);
+        std::ifstream f(streamer_file("intro-song.txt"));
+        for(std::string s;out.size()<2 && std::getline(f,s);) {
+            while(!s.empty() && (s.back()=='\r' || s.back()==' ')) s.pop_back();
+            for(char& c:s) c=(char)std::toupper((unsigned char)c);
+            if(!s.empty() && s[0]!='#') out.push_back(s);
+        }
+        if(out.empty()) std::fprintf(stderr,"[TTK movies] intro-song.mp2 has no credit (intro-song.txt)\n");
+        return out;
+    }();
+    return lines;
+}
 void movie_skip_press() {++presses;}
 void movie_skip_held(bool held) {
     if(held && !held_last.load()) ++presses;
@@ -777,10 +878,12 @@ bool movie_console_command(const char* line,void (*say)(const char*),bool& close
     if(list || !std::strcmp(line,"movie")) {
         say("Movies (movie NAME plays one; movie NAME 8:3, 2.35, 16:9 or 4:3 sets its shape for this session):");
         for(int id:clip_order) {
-            const int count=(int)psx_mod_read_word(clip_table+8u*id);
+            int count=(int)psx_mod_read_word(clip_table+8u*id);
+            const bool streamer=id==intro_clip && streamer_mode();
+            if(streamer) count=std::min(count,streamer_frames);
             const bool rep=!media_file(clip_names[id],".mpg").empty();
             std::snprintf(row,sizeof row,"  %-8s %5.1f s  %-7s %s%s",clip_names[id],count/15.0,shape_name(clip_aspect[id].load()).c_str(),
-                clip_note(id),rep?" (your media file)":"");
+                clip_note(id),rep?" (your media file)":streamer?" (streamer mode)":"");
             say(row);
         }
         return true;
@@ -810,17 +913,23 @@ std::string movie_json() {
     {std::lock_guard<std::mutex> l(view_mutex);on=shown.on;w=shown.w;h=shown.h;br=shown.bright;asp=shown.aspect;card=shown.card;}
     std::snprintf(b,sizeof b,"{\"on\":%d,\"kind\":\"%s\",\"name\":\"%s\",\"t\":%.3f,\"frame\":%u,\"w\":%d,\"h\":%d,\"bright\":%.2f,\"aspect\":%.3f,\"card\":%d,\"preview\":%d,\"previews\":%llu,\"stale_closes\":%llu,"
         "\"replaced\":%d,\"plays\":%llu,\"stills\":%llu,\"cards\":%llu,\"last_card\":\"%s\",\"skips\":%llu,\"completes\":%llu,"
-        "\"resumes\":%llu,\"declines\":%llu,\"decoded\":%llu,\"errors\":%llu,\"replacements\":%llu,\"presses\":%u,\"asks\":%llu,\"draws\":%llu,\"mixed\":%llu,\"ready\":%d}",
+        "\"resumes\":%llu,\"declines\":%llu,\"decoded\":%llu,\"errors\":%llu,\"replacements\":%llu,\"presses\":%u,\"asks\":%llu,\"draws\":%llu,\"mixed\":%llu,\"ready\":%d,"
+        "\"streamer\":%d,\"song\":%d,\"streamer_plays\":%llu,\"streamer_skips\":%llu}",
         on,play.kind==Kind::Movie?"movie":play.kind==Kind::Still?"still":card?"card":"none",play.name,play.t,play.shown_number,w,h,br,asp,card,(int)previewing.load(),(unsigned long long)previews,(unsigned long long)stale_closes,
         play.replaced,(unsigned long long)plays,(unsigned long long)stills,(unsigned long long)cards,last_card.c_str(),
         (unsigned long long)skips,(unsigned long long)completes,(unsigned long long)resumes,(unsigned long long)declines,
         (unsigned long long)decoded,(unsigned long long)decode_errors,(unsigned long long)replacements,presses.load(),
         (unsigned long long)view_asks,(unsigned long long)view_draws,(unsigned long long)sound.mixed,
-        !movies_original() && presenter_asked.load());
+        !movies_original() && presenter_asked.load(),
+        (int)play.streamer,(int)(play.song_time>0),(unsigned long long)streamer_plays,(unsigned long long)streamer_skips);
     return b;
 }
 void movie_player_activate() {
-    if(movies_original()) {std::fprintf(stderr,"[TTK movies] DNTTK_MOVIES=original: the game's own player\n");return;}
+    if(movies_original()) {
+        // The movie entry stays ours for streamer mode's INTRO alone (D76); it declines everything else.
+        dirty_ram_register_native_function(play_entry,play_native);
+        std::fprintf(stderr,"[TTK movies] DNTTK_MOVIES=original: the game's own player\n");return;
+    }
     bool ok=dirty_ram_register_native_function(play_entry,play_native);
     ok=dirty_ram_register_native_function(still_entry,still_native) && ok;
     ok=dirty_ram_register_native_function(bs_entry,bs_native) && ok;

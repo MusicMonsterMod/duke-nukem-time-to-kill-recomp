@@ -98,6 +98,13 @@ SMART_APP_CONTROL = ('Microsoft does not know a part of the game, and Windows ha
                      'It is your choice: README.txt has the details.')
 
 
+def not_opened(folder):
+    """Windows says 'already exists' about a folder that it does not open: another program holds it or shows it
+    differently, as an antivirus program that tests the game. The page has room for eight lines."""
+    return Problem('This folder cannot be opened', f'{folder}\n\nWindows says that it exists, but does not open it. '
+                   'Is an antivirus program testing the game? Wait until it is done, then try again.')
+
+
 def blocked(kind, place):
     """The page for a program that Windows refuses to run. `kind`: game_code.refused_by."""
     if kind == 'virus':
@@ -1085,7 +1092,8 @@ def prepare(setup, again, careful, only):
 def ensure(place, log, again=False, careful=False):
     """Returns the disc to play from. Raises Stop when there is nothing to play.
     `again`: make everything new. `careful`: check all contents."""
-    window = Window(place.program, place.window_environment(), log)
+    # The page that asked for this setup may have left its window (player.show).
+    window, place.window = getattr(place, 'window', None) or Window(place.program, place.window_environment(), log), None
     setup = Setup(place, window, log)
     holds = game_code.Holds
     holds.told, holds.check, held_files.LIMIT = setup.told, setup.check, 120
@@ -1129,13 +1137,17 @@ def ensure(place, log, again=False, careful=False):
                     continue
                 else:
                     setup.clear()
-                    if isinstance(e, OSError):
+                    if isinstance(e, FileExistsError):
+                        problem = not_opened(e.filename or place.data)
+                    elif isinstance(e, OSError):
                         problem = Problem('A file could not be used', f'{e.strerror}: {e.filename or place.data}\n\nThe details are in\n{place.log_file}')
                     else:
                         at = e.name if isinstance(e, game_code.CompileFailed) else type(e).__name__
                         problem = Problem('The setup did not work', f'It stopped at: {at}.\n\nThe details are in\n{place.log_file}\n\n'
                                           'TRY AGAIN starts it from the beginning.')
             only = None
+            if getattr(place, 'update', None) and place.update.fails(problem.title, problem.body):
+                raise Stop(1)
             kind, answer = window.ask(for_sandbox(problem) if SANDBOX.is_file() else problem)
             if kind == 'file':
                 only = Path(answer)

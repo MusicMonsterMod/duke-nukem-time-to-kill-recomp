@@ -5432,7 +5432,7 @@ height. The time between jumps, the speed along the ground and single jumps are 
 
 ### D08AK7 - Small gun faults at landings and crates
 
-**Status: Todo (next; for v0.1.0-alpha.5; added 2026-12-29). Dependencies: D08AK3.** The user met the second in play, not the first.
+**Status: Done (user-accepted 2026-12-30; for the next build, not in v0.1.0-alpha.5). Dependencies: D08AK3.** User accepted. The user met the second in play, not the first.
 
 Two finds of the same search, causes not known:
 
@@ -5440,6 +5440,30 @@ Two finds of the same search, causes not known:
 - MODERN: no shot after walking into a pushable crate (level index 1, `31229 0 -3700`) until a step back.
 
 Acceptance: both causes measured and both fixed in Modernized: the Gatling fires through a landing with fire held at every press time, and Duke can shoot while he stands against a pushable crate. Vanilla unchanged.
+
+Work log 2026-12-30: both causes found and fixed. Modernized only, no setting.
+
+- **Landing.** The touch-down writes the landing pose 105 before the gun's own handler runs in the same update, and 105 is marked in the game's clip table as a pose that does not fire (bit `0x20000`).
+  When the Gatling's fire track ended in just that update (read from `0x8004f434`), the gun went down and the whole raise followed. In that one update a held fire loop now stops one unit short of its end
+  (`landing_fire_loop`, `weapon_feel.inc`) and goes on in the next. It needs a landing that takes the pose: a jump on the spot, a slow one, or one with the direction let go. A first version lifted the mark in the
+  table, as the door kick does for its own entry (D08J9); the native test refused it, because the identity check guards this part of the table and the controls would have let go for the update.
+- **Crate.** The rule that keeps **E** from grabbing a pushable object cleared the action button whenever Duke stood against one. Fire is that button too, so the round was lost. With a weapon out it now counts as
+  held since the update before: nothing is grabbed or used, and the round leaves (`push_idle_action`, `push.inc`). It was not only MODERN: SOURCE did it too wherever he stands against the crate without climbing it.
+
+| Longest gap between Gatling rounds over a landing, 16 jump times each | Before: pauses of 15 updates | After |
+| --- | --- | --- |
+| MODERN, first person: on the spot / direction let go | 5 / 2 | 0 / 0, 3 updates at most |
+| SOURCE, third person: on the spot / walking / direction let go | 6 / 7 / 6 | 0 / 0 / 0, 3 updates at most |
+
+| Fire held for 50 updates against the crate (level index 1) | Before | After | After a step back |
+| --- | --- | --- | --- |
+| Desert Eagle / Combat Shotgun / Buffalo Rifle, rounds | 0 / 0 / 0 | 10 / 2 / 2 | 10 / 2 / 2 |
+| Gatling / RPG, rounds | 0 / 0 | 17 / 4 | 17 / 4 |
+| Flamethrower / Energy Weapon, updates with a stream | 0 / 0 | 48 / 48 | 48 / 48 |
+
+Also run: the other six guns over six jumps on the spot each (MODERN, first person) keep their normal pace, streams included; with a weapon out Grab still takes the crate, pulls it and gives the weapon back;
+Vanilla starts and loads a game. A new native test group covers the landing, and the crate cases join the existing push group (`modern_controls_native.cpp`).
+The crate was measured in first person, with SOURCE for the Desert Eagle, the shotgun and the Gatling only. The Freezer and the Laser Gatling were not measured. User accepted after playing (2026-12-30).
 
 ### D08AK8 - Arms reach out at curbs and street lamps
 

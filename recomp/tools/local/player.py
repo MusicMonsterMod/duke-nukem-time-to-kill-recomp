@@ -14,6 +14,7 @@ source tree's recomp/ folder. Everything written goes to the data folder:
     logs/     session and setup logs
     config-before/  the settings that SET UP AGAIN put aside
     setup/    an unfinished setup, removed when done
+    update/, saves-before-update/  D24V, updater.py
     running   there while the game runs: left behind, the next start checks more
 """
 import datetime
@@ -31,6 +32,7 @@ sys.path.insert(0, str(HERE))
 import held_files  # noqa: E402
 import run  # noqa: E402
 import setup_engine  # noqa: E402
+import updater  # noqa: E402
 
 NAME = 'duke-ttk-recomp'
 APP = HERE.parents[1]
@@ -38,7 +40,7 @@ EXE = '.exe' if os.name == 'nt' else ''
 PROGRAM = setup_engine.GAME    # as shipped: everything but the game code (the setup's windows)
 GAME_CODE_EXIT = 78   # psx_game_code.h: the program wants a new setup
 # Our own art and files, copied beside the packs made from the disc.
-RESOURCES = ('assets', 'atlas', 'bios', 'lights', 'mods')
+RESOURCES = ('assets', 'atlas', 'bios', 'lights', 'mods', 'streamer')
 
 
 def data_folder(environ=os.environ):
@@ -57,10 +59,16 @@ def download_folder(environ=os.environ):
     beside the start program. None inside a Flatpak, which has no such folder."""
     if Path('/.flatpak-info').is_file():
         return None
+    image = own_appimage(environ)
+    return image.parent if image else APP.parent
+
+
+def own_appimage(environ=os.environ):
+    """The AppImage file we run from, or None."""
     # Another program's AppImage may have started us: ours has us inside $APPDIR.
     if environ.get('APPIMAGE') and environ.get('APPDIR') and APP.is_relative_to(Path(environ['APPDIR']).resolve()):
-        return Path(environ['APPIMAGE']).resolve().parent
-    return APP.parent
+        return Path(environ['APPIMAGE']).resolve()
+    return None
 
 
 TOOL_VARIABLES = ('HOME', 'USER', 'LANG', 'PATH', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC', 'PATHEXT', 'USERPROFILE',
@@ -94,6 +102,10 @@ class Release(run.Place):
         self.log_file = self.logs / 'setup.log'
         folder = download_folder()
         self.game_folder = folder / 'game' if folder else None
+        # A new version on trial has another name for now (updater.py).
+        self.appimage = own_appimage()
+        if self.appimage and os.environ.get(updater.OFFICIAL):
+            self.appimage = Path(os.environ[updater.OFFICIAL])
         self.program = APP / PROGRAM
         self.recompiler = APP / ('psxrecomp-game' + EXE)
         # Linux: GCC. Windows: clang from llvm-mingw, whose program carries its version.
@@ -103,6 +115,7 @@ class Release(run.Place):
         self.disc_path = None
         self.running = self.data / 'running'
         self.lock = None
+        self.update = None
         self.debug = False
         self.window = None      # the setup window, open until the game's is there (Windows)
 
@@ -170,6 +183,10 @@ class Release(run.Place):
                 return False
         return same_file(APP / setup_engine.CONFIG, self.home / setup_engine.CONFIG)
 
+    def lock_again(self):
+        self.lock = OneAtATime(self.data / 'setup.lock')
+        return self.lock.held
+
     # What run.main asks of a place.
     def begin(self):
         pass
@@ -225,6 +242,15 @@ class Release(run.Place):
         for name in ('APPIMAGE', 'APPDIR', 'ARGV0', 'PYTHONHOME', 'PYTHONPATH'):
             env.pop(name, None)
         env['PSX_HOME_DIR'] = str(self.home)
+        # D24V: which version this is, and where the update check keeps its notes.
+        # Flatpak: the shop updates it; the game never asks.
+        for name in ('DNTTK_GAME_VERSION', 'DNTTK_UPDATE_DIR'):
+            env.pop(name, None)
+        if not Path('/.flatpak-info').is_file():
+            env['DNTTK_GAME_VERSION'] = self.version
+            env['DNTTK_UPDATE_DIR'] = str(self.data / 'config')
+        if getattr(self, 'update', None):
+            self.update.environment(env)
         if not self.debug:
             env['PSX_NO_DEBUG_SERVER'] = '1'   # no open port on a player's computer
 
@@ -326,6 +352,8 @@ def set_up_again(place, log):
     fresh. Saves and logs are not touched. The marker goes first: stopped
     anywhere after that, the next start makes the rest."""
     log('setup: everything again, asked for by the player')
+    if getattr(place, 'window', None):     # the page that asked is still up
+        place.window.step('Getting ready')
     unlink(place.marker)
     if place.home.is_dir():
         for path in place.home.iterdir():
@@ -345,15 +373,25 @@ def ask_again(place, log):
     """The page before it. True: do it."""
     return show(place, log, 'Set the game up again?', 'Everything is made again from your disc, as at the first start, and all settings go back to the '
                 'defaults. Your saves are kept.\n\nThis can help when the game stays black, stops or runs far too slowly after an update.',
-                ('again=SET UP AGAIN', 'quit=CANCEL')) == 'again'
+                ('again=SET UP AGAIN', 'quit=CANCEL'), keep='again') == 'again'
 
 
-def show(place, log, title, body, buttons=QUIT):
-    window = setup_engine.Window(place.program, place.window_environment(), log)
+def show(place, log, title, body, buttons=QUIT, keep=None):
+    """Shows a page. After the answer `keep` the window stays for the page or the
+    setup that follows: Windows gives a second window of ours no keyboard once
+    the first one has closed."""
+    if place.update and place.update.fails(title, body):
+        return 'quit'
+    window, place.window = getattr(place, 'window', None) or setup_engine.Window(place.program, place.window_environment(), log), None
+    answer = None
     try:
-        return window.ask(setup_engine.Problem(title, body, buttons))[1]
+        answer = window.ask(setup_engine.Problem(title, body, buttons))[1]
+        return answer
     finally:
-        window.close()
+        if keep and answer == keep and window.child:
+            place.window = window
+        else:
+            window.close()
 
 
 def main(argv=None):
@@ -373,6 +411,10 @@ def main(argv=None):
             log = Log(place.log_file)
             place.lock = OneAtATime(place.data / 'setup.lock')
         except OSError as e:
+            if isinstance(e, FileExistsError):
+                problem = setup_engine.not_opened(place.data)
+                show(place, lambda text: None, problem.title, problem.body)
+                return 1
             show(place, lambda text: None, 'Files cannot be saved here', f'The game needs this folder:\n{place.data}\n\n{e.strerror}.\n\n'
                  'Please make it writable, or make room on its drive.')
             return 1
@@ -380,7 +422,9 @@ def main(argv=None):
             show(place, log, 'The game is already running', 'It is open, or being set up, in another window. Close that one first.')
             return 1
         try:
-            return play(argv, place, log)
+            place.update = updater.Update(place, log)
+            code = place.update.resume(argv)
+            return play(argv, place, log) if code is None else code
         finally:
             place.lock.release()
     except KeyboardInterrupt:
@@ -464,12 +508,15 @@ def play(argv, place, log):
         if status != GAME_CODE_EXIT:
             break
         log('the program asks for a new setup')
+    if status == 0 and place.update and place.update.asked():
+        code = place.update.install(argv, lambda title, body: show(place, log, title, body, ('ok=PLAY',)))
+        return play(argv, place, log) if code is None else code
     if status == GAME_CODE_EXIT:
         show(place, log, 'The game could not start', f'Its code cannot be loaded on this computer. The details are in\n{place.logs}')
     elif status > 0 or (status < 0 and -status in CRASHES):
         log(f'the game ended with {status}')
         page = f'Your saves are kept. Please start it again.\n\nIf this happens every time, SET UP AGAIN may help.\n\nThe details are in\n{place.logs}'
-        if show(place, log, 'The game stopped by itself', page, ('quit=CLOSE', 'again=SET UP AGAIN')) == 'again' and ask_again(place, log):
+        if show(place, log, 'The game stopped by itself', page, ('quit=CLOSE', 'again=SET UP AGAIN'), keep='again') == 'again' and ask_again(place, log):
             set_up_again(place, log)
             return play(argv, place, log)
     return status

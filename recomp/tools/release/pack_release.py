@@ -165,8 +165,8 @@ def main():
     # Copied into the player's home folder at setup.
     resources = app / 'resources'
     copy(ROOT / 'assets/psxrecomp.png', resources / 'assets/psxrecomp.png')
-    for name in ('atlas', 'lights'):
-        shutil.copytree(ROOT / 'assets' / name, resources / name)
+    for name, source in {'atlas': 'atlas', 'lights': 'lights', 'streamer': 'audio/streamer'}.items():
+        shutil.copytree(ROOT / 'assets' / source, resources / name)
     for name in ('bios', 'mods'):
         shutil.copytree(program / name, resources / name)
     for name in OWN_PACKS:

@@ -25,7 +25,7 @@ class Handover(unittest.TestCase):
             def close(self): said.append('close')
             def hand_over(self, process): said.append(('game', process))
         self.window = Window
-        self.place = types.SimpleNamespace(program='', window_environment=dict, window=None)
+        self.place = types.SimpleNamespace(program='', window_environment=dict, window=None, update=None)
 
     def ensure(self, hands_over, result='disc', child=True):
         def prepare(*a):
@@ -56,9 +56,30 @@ class Handover(unittest.TestCase):
             self.ensure(True, se.game_code.Canceled())
         self.assertEqual((self.said, self.place.window), (['close'], None))
 
+    def test_a_setup_asked_for_keeps_the_windows_place(self):
+        """D76: --setup-again: the page's window goes on as the setup's; a second one would open without the keyboard."""
+        said, opened, answers = self.said, [], ['again']
+
+        class Window(self.window):
+            def __init__(self, *a): opened.append(self)
+            def ask(self, problem): return 'button', answers.pop(0)
+            def step(self, text): said.append('step')
+        self.window = Window
+        with mock.patch.object(se, 'Window', Window):
+            self.assertTrue(player.ask_again(self.place, print))
+            self.assertIs(self.place.window, opened[0])
+            self.assertEqual(self.ensure(True), 'disc')
+            self.assertIs(self.place.window, opened[0])
+            self.assertEqual((len(opened), said), (1, []))
+            answers[:] = ['again', 'quit']      # "The game stopped by itself", then CANCEL
+            self.assertEqual(player.show(self.place, print, '', '', (), keep='again'), 'again')
+            self.assertFalse(player.ask_again(self.place, print))
+        self.assertEqual((len(opened), said, self.place.window), (1, ['close'], None))
+
     def release(self, window):
         place = player.Release.__new__(player.Release)
         place.window, place.home, place.debug = window, Path('home'), False
+        place.version, place.data = '0.1.0', Path('data')
         return place
 
     def test_the_game_is_told_only_then(self):

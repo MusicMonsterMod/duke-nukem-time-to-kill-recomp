@@ -25,6 +25,8 @@ static constexpr uint32_t object_pushable=0x08000000u, object_climbable=0xc0u;
 static constexpr unsigned object_type_count=0x7428u/28u;
 static PSX_RL unsigned push_masks, push_idle_masks;
 PSX_RL_COPY(push_masks) PSX_RL_COPY(push_idle_masks)
+static PSX_RL unsigned push_armed_shots;   // D08AK7
+PSX_RL_COPY(push_armed_shots)
 static uint32_t object_type_flags(uint32_t object) {
     if((object&3) || ((object<0x80010000u || object>=0x80200000u) && !enemy_pool_has(object,0x2cc)))return 0;
     const uint32_t table=psx_mod_read_word(0x800d2660);
@@ -201,6 +203,17 @@ static void push_idle_action(CPUState* cpu,uint32_t ra) {
        !f.active || !player_identity_ready())return;
     if(input_push_grab_owns_cross()) {push_face_object();push_lane_acquire(cpu);return;}
     if(!push_only_object(psx_mod_read_word(player+0x174)))return;
+    // D08AK7: with a weapon out Cross is fire (E never sends an armed one).
+    // Cleared here it never reached the fire request later in the same update:
+    // no shot against a pushable object until a step back. It counts as held
+    // since the last tick instead (bit 1), so no use starts and the round leaves.
+    if(psx_mod_read_byte(player+0x3b8)==2) {
+        const uint32_t cross=psx_mod_read_word(0x800d1b50+4*(psx_mod_read_byte(player+0x233)&3u));
+        if(cross<0x80010000u || cross>=0x80200000u || (cross&3))return;
+        const uint32_t word=psx_mod_read_word(cross);
+        if((word&3)==1) {psx_mod_write_word(cross,word|2u);++push_armed_shots;}
+        return;
+    }
     if(push_mask_cross())++push_idle_masks;
 }
 

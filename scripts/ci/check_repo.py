@@ -4,6 +4,7 @@ oversized files, invalid JSON and British spellings (check_spelling.py)."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -14,6 +15,9 @@ import check_spelling
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_BYTES = 2 * 1024 * 1024
+# The one larger file, and only as it is: streamer mode's CC0 song (D76). MP2, the
+# only music format the game decodes, is not clean at the 118 kbit/s that fit.
+LARGER = {"recomp/assets/audio/streamer/intro-song.mp2": "ac0216ea3ee26404b63b61da551c4235705d5c2506541347babd1ba8e9faa56f"}
 README_IMAGE_SUFFIXES = {".jpg", ".png", ".gif", ".svg"}
 README_IMAGE_MAX = 400 * 1024
 
@@ -187,7 +191,7 @@ def main() -> int:
             if lines:
                 shown = ", ".join(str(n) for n in lines[:5])
                 errors.append(f"user quote in {relative} (lines {shown}); write 'User accepted.' or paraphrase")
-        if size > MAX_BYTES:
+        if size > MAX_BYTES and LARGER.get(relative) != hashlib.sha256(path.read_bytes()).hexdigest():
             errors.append(f"oversized blob ({size} bytes): {relative}")
         # D31: README images are our own captures and compositions, small web
         # images only (never extracted asset files such as font sheets).

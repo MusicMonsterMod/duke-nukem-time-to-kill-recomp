@@ -129,3 +129,27 @@ The ordinary build embeds the finished WAV; it needs neither the original
 recording, NumPy, FFmpeg, a MIDI renderer nor a soundfont. Playback starts on successful
 Modernized piano use, follows effects/master volume, and fades with distance
 from the piano. See [D38/D38A](../../../documentation/315-d38-playable-piano.md).
+
+## Streamer mode's INTRO song
+
+`streamer/intro-song.mp2` plays in the INTRO in place of the disc's licensed song
+while STREAMER MODE is on (D76). It is an edit of
+[F Standard Stoner Metal Track](https://freesound.org/people/soundfinder7/sounds/853609/)
+by **soundfinder7**, CC0 1.0 (source and license checked 2026-12-30).
+
+Edits: the opening drone shortened, two phrases removed, slowed 1.4 percent, tone
+and level, and a new ending whose last hit lands on the movie's last shot (136.40 s)
+and rings on over black to 142.0 s. MP2 at 224 kbit/s, 44.1 kHz stereo, for the MPEG
+decoder the game already has. `streamer/intro-song.json` records the hashes and the
+conversion.
+
+The game reads the folder as data (it is not embedded): `intro-song.mp2` starts with
+the movie, whose picture goes black at 138.4 s and stays black until the song
+has ended (139 s without a song or with a shorter one). `intro-song.txt` is its credit
+on the last page of CREDITS, ASCII, up to two lines. Without the song file
+the INTRO is silent in streamer mode. A replacement needs a license that lets it be
+part of a free download, and the same command:
+
+```sh
+ffmpeg -i song.wav -af apad=pad_dur=0.03 -ac 2 -ar 44100 -c:a libtwolame -b:a 224k -f mp2 -map_metadata -1 intro-song.mp2
+```

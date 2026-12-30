@@ -30,7 +30,7 @@ REPORTS = ('psx_last_run_report.json', 'disc_probe.json', 'catalog_identity.json
 PROGRAM_TOOLS = {'tools/release/' + n for n in ('build_program.sh', 'build_windows.py', 'link_program.py', 'launcher.c', 'Containerfile')} | {
     'tools/local/' + n for n in ('game_code.py', 'thread_locals.py', 'embed_night_vision_audio.py', 'fix_sdl_x11_time.py')}
 # They try finished downloads: a repair of one of them does not ask for new downloads.
-CHECKS = {'tools/release/' + n for n in ('first_start.py', 'level_tour.py', 'long_tests.py', 'release.py', 'release_state.py')} | {'packaging/linux/check_flatpak.py'}
+CHECKS = {'tools/release/' + n for n in ('first_start.py', 'level_tour.py', 'long_tests.py', 'release.py', 'release_state.py', 'update_file.py')} | {'packaging/linux/check_flatpak.py'}
 # Made again for every release by release.py, so they may change without a build.
 OWN_PACKS = {'ttk-inv-digits.pack': 'build_ttk_inv_digits', 'ttk-mission-items.pack': 'build_ttk_mission_items',
              'ttk-security-monitor.pack': 'build_ttk_security_monitor'}

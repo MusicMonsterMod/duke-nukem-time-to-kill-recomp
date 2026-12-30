@@ -26,8 +26,10 @@ extern "C" int gpu_vram_copy_async(uint16_t*,int) {return 0;}
 extern "C" {PSX_RL uint64_t s_frame_count=0;void (*g_psx_mod_hook_observer)(struct CPUState*,uint32_t,int)=nullptr;}
 // Owned-data integration harness. Models call contracts, not terrain/animation.
 #include "dirty_ram_interp.h"
+#include <map>
 // D17BF8A: the developer crowd draw bound registers a native body (inert here).
-extern "C" int dirty_ram_register_native_function(uint32_t,DirtyRamNativeFunction) {return 0;}
+static std::map<uint32_t,DirtyRamNativeFunction>& natives() {static std::map<uint32_t,DirtyRamNativeFunction> value;return value;}
+extern "C" int dirty_ram_register_native_function(uint32_t a,DirtyRamNativeFunction f) {natives()[a]=f;return 1;}
 #include "modern_controls.h"
 #include "auto_climb.h"
 #include "level_select.h"
@@ -199,7 +201,36 @@ static unsigned shim_asks;
 // D24W5: the original obstacle action: 135 onto a ledge obstacle_rise over the
 // floor for Cross and a free upper body, turned square to obstacle_yaw.
 static int32_t obstacle_rise;static unsigned obstacle_yaw,obstacle_calls;
+// D77: the damage handlers as their code reads (enemies, turrets, flyers, NPCs,
+// Duke), without scripts and sounds. They count what they were asked.
+struct FreezerModel {bool on=false,refuse=false;int calls=0,deaths=0,last_type=0,last_amount=0;};
+static FreezerModel freezer_model;
+static uint32_t freezer_round_generation=1;
+namespace ttk {uint32_t round_generation(uint32_t) {return freezer_round_generation;}}
+static void freezer_model_hit(CPUState* cpu,uint32_t handler) {
+    const uint32_t a=cpu->gpr[4];const int type=int(cpu->gpr[7]);int amount=int32_t(cpu->gpr[6]);
+    ++freezer_model.calls;freezer_model.last_type=type;freezer_model.last_amount=amount;
+    cpu->pc=0;cpu->gpr[2]=0;
+    if(freezer_model.refuse) return;
+    const uint32_t flags=psx_mod_read_word(a);
+    if(handler==0x800a40a8) {
+        const int armor=psx_mod_read_half(a+0x234);
+        amount=amount*75/100;                                      // difficulty 1
+        const int taken=std::min(armor,amount*75/100);
+        psx_mod_write_half(a+0x234,uint16_t(armor-taken));amount-=taken;
+        if(type==7) {psx_mod_write_word(a,flags|0x20000);psx_mod_write_word(a+0x214,3000);return;}
+    } else if(type==7 && !(flags&0x20000)) {psx_mod_write_word(a,flags|0x20000);psx_mod_write_word(a+0x214,8000);return;}
+    else if((flags&0x20000) && type!=7) psx_mod_write_half(a+0x32,0);
+    const int health=psx_mod_read_half(a+0x32);
+    if(amount<health) {psx_mod_write_half(a+0x32,uint16_t(health-amount));return;}
+    psx_mod_write_half(a+0x32,0);psx_mod_write_word(a,psx_mod_read_word(a)|2);++freezer_model.deaths;cpu->gpr[2]=1;
+}
 extern "C" void psx_dispatch_call(CPUState* cpu,uint32_t address,uint32_t) {
+    if(freezer_model.on) {
+        const uint32_t h=address|0x80000000u;
+        if(h==0x800a39a0 || h==0x800a383c || h==0x800a47bc || h==0x800a2e30 || h==0x800a40a8) {freezer_model_hit(cpu,h);return;}
+        if(h==0x8006d6ac) {cpu->pc=0;return;}
+    }
     if(shim_world && address==0x8007e340) {
         // As the original: from the posed right hand 275 ahead must be over the block's top.
         const uint32_t p=0x800d7198,at=psx_mod_read_word(p+0x3c)+32*psx_mod_read_byte(psx_mod_read_word(p+0x40)+0x24+15)+0x14;
@@ -791,6 +822,109 @@ static void test_opened_lock_rules() {
 }
 // D24M: an actor's lists go back to the pool: its removal, its row's,
 // the level's teardown; entries lost earlier between levels.
+// D77 FREEZETHROWER, on Duke's live fixture (first person, on his feet).
+template<class Step> static void freezer_test(Step step) {
+    constexpr uint32_t p=0x800d7198,types=0x80168000,rooms=0x80167000,node=0x80167100,sp=0x801f8000,round=0x800da978+0x60*5;
+    constexpr uint32_t foe=0x80171000,cam=0x800c2754;
+    const uint32_t fixed[]={0x800d2660,0x800da454,0x800da47c,p,p+0x30,p+0x214,p+0x234,0x800c3d7c,round,round+0x30,round+0x40};
+    uint32_t was[11];for(int i=0;i<11;++i) was[i]=psx_mod_read_word(fixed[i]);
+    for(uint32_t i=0;i<28*2048;i+=4) psx_mod_write_word(types+i,0);
+    psx_mod_write_word(0x800d2660,types);psx_mod_write_half(0x800c3d7c,1);
+    auto kind=[&](unsigned id,int full,unsigned resist,unsigned cls){psx_mod_write_half(types+28*id+0xc,uint16_t(full));psx_mod_write_byte(types+28*id+0x18,uint8_t(resist));psx_mod_write_byte(types+28*id+6,uint8_t(cls));};
+    unsigned open=0;while(open<16 && !psx_mod_read_half(0x800c598c+4*(21*open+7))) ++open;
+    assert(open<16);                                               // a resistance row that ice may hurt
+    kind(57,3750,open,6);kind(61,20000,open,28);kind(123,100,open,8);kind(204,12000,open,9);kind(605,60000,open,9);kind(847,2000,open,27);
+    auto spawn=[&](unsigned id,int health,unsigned cls,unsigned damage){
+        for(uint32_t k=0;k<0x2cc;k+=4) psx_mod_write_word(foe+k,0);
+        psx_mod_write_word(foe,1);psx_mod_write_half(foe+0x2c,uint16_t(id));psx_mod_write_half(foe+0x32,uint16_t(health));
+        psx_mod_write_byte(foe+0x15,uint8_t(cls));psx_mod_write_byte(foe+0x16,uint8_t(damage));};
+    auto hit=[&](uint32_t handler,uint32_t victim,int type,int amount,uint32_t ra,uint32_t from){
+        CPUState c{};c.write_word=psx_write_word;c.gpr[4]=victim;c.gpr[5]=victim+0xec;c.gpr[6]=uint32_t(amount);c.gpr[7]=uint32_t(type);
+        c.gpr[17]=round;c.gpr[29]=sp;c.gpr[31]=ra;for(uint32_t k=0;k<0x40;k+=4) psx_mod_write_word(sp+k,0);
+        psx_mod_write_word(sp+0x10,from);
+        const int handled=natives().at(handler)(&c,handler);
+        if(handled) assert(c.pc==ra && c.gpr[29]==sp && c.gpr[31]==ra);
+        else {freezer_model_hit(&c,handler);}                      // declined: the original runs
+        return handled;};
+    auto health=[&](uint32_t a){return int(psx_mod_read_half(a+0x32));};
+    auto frozen=[&](uint32_t a){return (psx_mod_read_word(a)&0x20000)!=0;};
+    constexpr uint32_t hitscan=0x8006febc,enemies=0x800a39a0;
+    psx_mod_write_word(round,1);psx_mod_write_byte(round+0x30,13);
+    freezer_model={};freezer_model.on=true;
+    for(uint32_t h:{0x800a39a0u,0x800a383cu,0x800a47bcu,0x800a2e30u,0x800a40a8u}) assert(natives().count(h));
+
+    // ORIGINAL and Vanilla: every hit is the original's.
+    setenv("DNTTK_FREEZETHROWER","original",1);spawn(57,3750,6,3);
+    assert(!hit(enemies,foe,7,650,hitscan,p) && frozen(foe) && health(foe)==3750);
+    unsetenv("DNTTK_FREEZETHROWER");ttk::modern=false;spawn(57,3750,6,3);
+    assert(!hit(enemies,foe,7,650,hitscan,p) && frozen(foe));ttk::modern=true;
+
+    // A pig cop: 20 to 27 of 100 a shot, so four or five; frozen at 1 health for 4.6 s.
+    for(int run=0;run<20;++run) {
+        spawn(57,3750,6,3);freezer_model.deaths=0;int shots=0;
+        while(!frozen(foe)) {
+            const int before=health(foe);assert(hit(enemies,foe,7,650,hitscan,p));++shots;
+            if(!frozen(foe)) {const int lost=before-health(foe);assert(lost>=750 && lost<=1013);}
+            assert(psx_mod_read_word(sp+0x30)&0x40);               // the round ends on the body
+        }
+        assert((shots==4 || shots==5) && health(foe)==1 && psx_mod_read_word(foe+0x214)==4600 && !freezer_model.deaths);
+    }
+    // Frozen: more ice and Duke's touch do nothing, any other hit shatters once.
+    psx_mod_write_word(foe+0x214,3000);
+    assert(hit(enemies,foe,7,650,hitscan,p) && psx_mod_read_word(foe+0x214)==3000 && health(foe)==1);
+    assert(hit(enemies,foe,10,1,0x80041228,p) && hit(enemies,foe,10,1,0x80041294,p) && health(foe)==1 && !freezer_model.deaths);
+    assert(!hit(enemies,foe,10,450,0x80049098,p) && freezer_model.deaths==1 && (psx_mod_read_word(foe)&2));
+    // A hit the original refuses takes nothing.
+    spawn(57,3750,6,3);freezer_model.refuse=true;hit(enemies,foe,7,650,hitscan,p);assert(health(foe)==3750 && !frozen(foe));freezer_model.refuse=false;
+    // Each bounce halves; another life of the record starts at none.
+    auto bounce=[&](uint32_t ra){CPUState c{};c.gpr[4]=round;c.gpr[31]=ra;hooks().at(0x8006f1b8)(&c,0x8006f1b8);};
+    bounce(0x8006fa74);bounce(0x8006fbec);bounce(0x80012345);
+    spawn(57,3750,6,3);hit(enemies,foe,7,650,hitscan,p);assert(3750-health(foe)>=188 && 3750-health(foe)<=225);
+    // A round passes over its shooter until its first bounce.
+    auto sweep=[&]{CPUState c{};c.gpr[4]=round;c.gpr[29]=sp;c.gpr[31]=0x8006efc0;psx_mod_write_word(sp+0x40,p);hooks().at(0x8006dd2c)(&c,0x8006dd2c);return c.gpr[5];};
+    assert(sweep()==0);++freezer_round_generation;assert(sweep()==p);
+    setenv("DNTTK_FREEZETHROWER","original",1);assert(sweep()==0);unsetenv("DNTTK_FREEZETHROWER");
+    spawn(57,3750,6,3);hit(enemies,foe,7,650,hitscan,p);assert(3750-health(foe)>=750);
+    // A boss and a turret lose health and die in the ordinary way; the wall gun takes nothing.
+    spawn(61,20000,28,3);hit(enemies,foe,7,650,hitscan,p);assert(20000-health(foe)>=89 && 20000-health(foe)<=120);
+    psx_mod_write_half(foe+0x32,40);freezer_model.deaths=0;hit(enemies,foe,7,650,hitscan,p);assert(!frozen(foe) && freezer_model.deaths==1 && freezer_model.last_type==2);
+    spawn(204,12000,9,1);hit(0x800a2e30,foe,7,650,hitscan,p);assert(12000-health(foe)>=6000 && !frozen(foe));
+    spawn(605,60000,9,1);assert(!hit(0x800a2e30,foe,7,650,hitscan,p));
+    // A bystander: one shot, and only Duke's.
+    spawn(123,100,8,4);assert(hit(0x800a47bc,foe,7,650,hitscan,p) && frozen(foe) && health(foe)==1);
+    // A flyer hangs still while frozen: the empty class, its own again when shattered.
+    spawn(847,100,27,6);assert(hit(0x800a383c,foe,7,650,hitscan,p) && frozen(foe) && psx_mod_read_byte(foe+0x15)==0);
+    hit(0x800a383c,foe,2,350,hitscan,p);assert(psx_mod_read_byte(foe+0x15)==27);
+
+    // Duke: 20 to 27 of his 100 whatever the difficulty, armor first, then frozen at 1.
+    auto duke=[&](int h,int armor){psx_mod_write_word(p,psx_mod_read_word(p)&~0x20022002u);psx_mod_write_half(p+0x32,uint16_t(h));psx_mod_write_half(p+0x234,uint16_t(armor));};
+    duke(10000,0);assert(hit(0x800a40a8,p,7,650,hitscan,p));assert(10000-health(p)>=1995 && 10000-health(p)<=2705 && !frozen(p));
+    duke(10000,10000);hit(0x800a40a8,p,7,650,hitscan,p);assert(10000-health(p)<=700 && psx_mod_read_half(p+0x234)<10000);
+    duke(1500,0);hit(0x800a40a8,p,7,650,hitscan,p);assert(frozen(p) && health(p)==1 && psx_mod_read_word(p+0x214)==4600);
+    psx_mod_write_word(p+0x214,2000);hit(0x800a40a8,p,7,650,hitscan,p);assert(health(p)==1 && psx_mod_read_word(p+0x214)==2000);
+    psx_mod_write_half(p+0x234,10000);hit(0x800a40a8,p,2,1,hitscan,foe);assert(health(p)==0);   // any other hit, through full armor
+    duke(10000,0);
+
+    // His own kick: faced and near, once; turned away, out of reach, not frozen
+    // or on ORIGINAL there is none.
+    psx_mod_write_word(0x800da454,rooms);psx_mod_write_word(0x800da47c,1);
+    for(uint32_t k=0;k<88;k+=4) psx_mod_write_word(rooms+k,0);
+    psx_mod_write_word(rooms+0x4c,node);psx_mod_write_word(node+4,0);psx_mod_write_word(node+8,foe);
+    auto kicks=[&]{const char* s=std::strstr(ttk::controls_debug_json(),"\"freezethrower\":{");assert(s);s=std::strstr(s,"\"kicks\":");assert(s);return std::atoi(s+8);};
+    auto place=[&](double ahead,bool ice){
+        spawn(57,1,6,3);if(ice) {psx_mod_write_word(foe,0x20001);psx_mod_write_word(foe+0x214,4600);}
+        const double x=int16_t(psx_mod_read_half(cam+12)),z=int16_t(psx_mod_read_half(cam+16)),n=std::hypot(x,z);assert(n>1);
+        const int at[3]={int32_t(psx_mod_read_word(p+4))+int(std::lround(x/n*ahead)),int32_t(psx_mod_read_word(p+8))+170,int32_t(psx_mod_read_word(p+12))+int(std::lround(z/n*ahead))};
+        for(int i=0;i<3;++i) {psx_mod_write_word(foe+4+4*i,uint32_t(at[i]));psx_mod_write_word(foe+0xec+4*i,uint32_t(at[i]));}
+        const int k=kicks();for(int i=0;i<4;++i) step();const int made=kicks()-k;
+        psx_mod_write_word(foe,1);for(int i=0;i<40;++i) step();return made;};
+    assert(place(700,true)==1);assert(place(-700,true)==0);assert(place(2000,true)==0);assert(place(700,false)==0);
+    ttk::segment_hit=true;ttk::segment_kind=1;assert(place(700,true)==0);ttk::segment_hit=false;ttk::segment_kind=2;   // a wall between
+    setenv("DNTTK_FREEZETHROWER","original",1);assert(place(700,true)==0);unsetenv("DNTTK_FREEZETHROWER");
+    freezer_model={};
+    for(int i=0;i<11;++i) psx_mod_write_word(fixed[i],was[i]);
+    std::puts("PASS: D77 FREEZETHROWER: ORIGINAL and Vanilla untouched; losses, freeze, 4.6 s, ignored ice and touch, shatter, bounces, shooter passed over, bosses, turrets, bystanders, flyers, Duke, his own kick and its limits");
+}
 static void actor_lists_test() {
     constexpr uint32_t pool=0x800ce418,rows=0x80160000,types=0x80168000,world=0x800c5694;
     for(uint32_t a:{0x800964e4u,0x80096924u,0x80026f90u,0x8002b9f4u}) assert(hooks().count(a));
@@ -1649,7 +1783,18 @@ int main(int argc,char** argv) {
         ttk::modern=false;assert(cross(0x8005384c,p)==3);ttk::modern=true;
         ttk::grab_owns=false;
         auto idle=[&](uint32_t ra,uint32_t actor){psx_mod_write_word(word,1);call(0x80051890,actor,0,ra);return psx_mod_read_word(word);};
+        const unsigned saved_equipment=psx_mod_read_byte(p+0x3b8);
+        psx_mod_write_byte(p+0x3b8,0);
         assert(idle(0x800467fc,p)==0 && idle(0x80052c1c,p)==0); // E never grabs
+        // D08AK7: with a weapon out Cross is fire: it stays for the fire request
+        // and reads as held, so no use starts. Drawing or stowing it is cleared.
+        psx_mod_write_byte(p+0x3b8,2);assert(idle(0x800467fc,p)==3 && idle(0x80052c1c,p)==3);
+        psx_mod_write_word(word,3);call(0x80051890,p,0,0x80052c1c);assert(psx_mod_read_word(word)==3);
+        psx_mod_write_word(word,2);call(0x80051890,p,0,0x80052c1c);assert(psx_mod_read_word(word)==2);
+        ttk::grab_owns=true;assert(idle(0x80052c1c,p)==1);ttk::grab_owns=false;
+        ttk::modern=false;assert(idle(0x80052c1c,p)==1);ttk::modern=true;
+        psx_mod_write_byte(p+0x3b8,1);assert(idle(0x80052c1c,p)==0);
+        psx_mod_write_byte(p+0x3b8,0);
         ttk::grab_owns=true;assert(idle(0x80052c1c,p)==1);ttk::grab_owns=false; // Grab does
         assert(idle(0x80052c20,p)==1 && idle(0x80052c1c,p+0x8a4)==1);
         psx_mod_write_word(table+28*165,0x08400000);assert(idle(0x80052c1c,p)==1); // also a switch
@@ -1664,6 +1809,7 @@ int main(int argc,char** argv) {
         psx_mod_write_half(object+0x2c,1061);psx_mod_write_word(table+28*1061,0x081890e2);
         assert(idle(0x80052c1c,p)==0);
         psx_mod_write_half(object+0x2c,1062);assert(idle(0x80052c1c,p)==1); // outside the table
+        psx_mod_write_byte(p+0x3b8,saved_equipment);
         psx_mod_write_half(object+0x2c,165);
         // D08T4: touching is offered only where the original grab can start:
         // bit 0 of byte 4 of Duke's floor record (*(player+0x48), unaligned).
@@ -5071,6 +5217,38 @@ assert(std::strstr(ttk::controls_debug_json(),"\"cpu_boost\":false")); // and ne
             kicking(0);ttk::input.sequence+=1;update();assert((psx_mod_read_word(p+0x224)&0x40) && !host_calls_open && psx_mod_read_word(kick)==0x22441);
             kicking(2);psx_mod_write_word(p+0x290,other);ttk::input.sequence+=1;update();assert((psx_mod_read_word(p+0x224)&0x40) && !host_calls_open);
             kicking(2);ttk::modern=false;ttk::input.sequence+=1;update();ttk::modern=true;assert((psx_mod_read_word(p+0x224)&0x40) && !host_calls_open);
+            // D08AK7: in the update of a touch-down into 105 a held fire loop stops
+            // one unit short of its end (its end handler would lower the gun there).
+            {
+                const uint32_t pose=0x800c2824+4*105,pose_flags=psx_mod_read_word(pose);
+                const unsigned index=psx_mod_read_half(0x800c2d64+34*8+2);
+                const uint32_t range=0x800d8328+4*index,keys=0x801b4000;
+                const uint32_t saved_range=psx_mod_read_word(range),saved_keys=psx_mod_read_word(0x800d8324);
+                const bool held=ttk::input.held[ttk::fire];
+                psx_mod_write_half(range,0);psx_mod_write_half(range+2,2);psx_mod_write_word(0x800d8324,keys);
+                psx_mod_write_half(keys,8);psx_mod_write_half(keys+2,20);psx_mod_write_half(keys+8,0);psx_mod_write_half(keys+10,20);
+                // The delta the runner gets: 40 units, `left` of the loop's last key to go.
+                auto units=[&](unsigned before,unsigned lower,unsigned weapon,unsigned track,unsigned left,bool fire){
+                    idle(2);psx_mod_write_byte(p+0x3b9,weapon);psx_mod_write_byte(p+0x22c,before==97?9:0);psx_mod_write_half(p+0x60,before);
+                    psx_mod_write_half(p+0x74,track);psx_mod_write_half(p+0x7a,1);psx_mod_write_half(p+0x76,left);
+                    ttk::input.held[ttk::fire]=fire;ttk::input.sequence+=1;update();
+                    psx_mod_write_byte(p+0x22c,0);psx_mod_write_byte(p+0x22d,before==97?9:0);psx_mod_write_half(p+0x60,lower);
+                    CPUState up{};up.gpr[29]=0x801ffeb0;up.gpr[31]=0x8005a5a8;up.gpr[4]=p+0x74;up.gpr[5]=p;up.gpr[6]=0x801fff00-0x2e;up.gpr[7]=1;
+                    psx_mod_write_half(up.gpr[6],40);hooks().at(0x80059db0)(&up,0x80059db0);
+                    const unsigned given=psx_mod_read_half(up.gpr[6]);
+                    call(0x80058120,p,0,0x80041c44,0x801fff00);return given;};
+                assert(units(97,105,7,34,12,true)==11 && units(97,105,7,34,1,true)==0);
+                assert(units(97,105,7,34,12,false)==40 && units(97,63,7,34,12,true)==40);
+                assert(units(105,105,7,34,12,true)==40);        // only the touch-down's own update
+                assert(units(97,105,7,33,12,true)==40);         // the raise runs on
+                assert(units(97,105,8,34,12,true)==40);         // no looping gun
+                ttk::input.held[ttk::holster]=true;assert(units(97,105,7,34,12,true)==40);ttk::input.held[ttk::holster]=false;
+                setenv("DNTTK_LANDING","original",1);assert(units(97,105,7,34,12,true)==40);unsetenv("DNTTK_LANDING");
+                ttk::modern=false;assert(units(97,105,7,34,12,true)==40);ttk::modern=true;
+                assert(psx_mod_read_word(pose)==pose_flags);    // the guarded table is never written
+                ttk::input.held[ttk::fire]=held;psx_mod_write_word(range,saved_range);psx_mod_write_word(0x800d8324,saved_keys);idle(2);
+                std::puts("PASS: D08AK7 landing keeps a firing loop up (touch-down update, fire held, looping guns, modern landing only)");
+            }
             // Left click at a door, armed: the press sees Cross held since the last
             // tick; elsewhere, holstered or with Cross not fresh it is untouched.
             CPUState press{};press.gpr[29]=0x801ffeb0;press.gpr[31]=0x800467fc;press.gpr[4]=p;
@@ -6775,12 +6953,41 @@ assert(std::strstr(ttk::controls_debug_json(),"\"cpu_boost\":false")); // and ne
             ttk::modern=true;
             // Another actor clears the draw-local lease.
             call(0x800348d8,mirror,p,0x8003816c);native();ttk::third_person_mesh_begin(&draw);
-            call(0x800348d8,mirror,p+0x100,0x8003816c);assert(psx_mod_read_word(ctx+0x48)==0x02000000);
+            call(0x800348d8,mirror,p+0x100,0x8003816c);assert(psx_mod_read_word(ctx+0x48)==0);   // D39H: restored, then started plain
             native();ttk::third_person_mesh_begin(&draw);assert(psx_mod_read_word(ctx+0x48)==0x02000000);
             psx_mod_write_word(p,oldflags);psx_mod_write_word(p+0x224,old224);psx_mod_write_byte(p+0x1b,bright);
             for(int i=0;i<3;++i)psx_mod_write_half(p+0x89c+2*i,effects[i]);
             psx_mod_write_word(ctx+0x48,0);psx_mod_write_word(ctx+0x4c,0);
             std::puts("PASS: D35N reflected Duke fade, color/GTE restore, actor/pass isolation, powers and Vanilla");
+        }
+        // D39H: an actor drawn joint by joint sets its blend state at its root
+        // joint, which the eye view skips; it must not start with the ice, ghost
+        // or fade of whatever was drawn before it.
+        {
+            constexpr uint32_t ctx=0x800d67a8,mirror=0x801ffe58;
+            const auto oldflags=psx_mod_read_word(p),oldtint=psx_mod_read_word(ctx+0x54);
+            const uint32_t looks[]={0x00200000u,0u,0x00600000u};   // iced, ghost, close-up fade (+0x4c)
+            struct Entry {uint32_t cam,actor,ra;};
+            const Entry entries[]={{c,p,0x8003769c},{c,p,0x8003771c},{mirror,p,0x8003816c},{c,p+0x8a4,0x8003769c},{c,p,0x80012345}};
+            for(const uint32_t look:looks) for(const Entry& e:entries) for(const uint32_t flags:{0u,0x22000u}) {
+                psx_mod_write_word(p,flags);
+                psx_mod_write_word(ctx+0x48,0x02000000);psx_mod_write_word(ctx+0x4c,look);psx_mod_write_word(ctx+0x54,0x3cffed00);
+                call(0x800348d8,e.cam,e.actor,e.ra);
+                assert(psx_mod_read_word(ctx+0x48)==0);
+                assert(psx_mod_read_word(p)==flags);   // the freeze itself is not touched
+                // The look the root then sets for its own actor stays.
+                psx_mod_write_word(ctx+0x48,0x02000000);psx_mod_write_word(ctx+0x4c,0x00200000);
+                call(0x8001ca4c,0,0,0x80012345);
+                assert(psx_mod_read_word(ctx+0x48)==0x02000000 && psx_mod_read_word(ctx+0x4c)==0x00200000);
+                call(0x8001ca4c,0,0,e.ra==0x8003816c?0x80038184u:0x800376b4u);
+            }
+            // Vanilla keeps the original routine's behavior.
+            ttk::modern=false;
+            psx_mod_write_word(ctx+0x48,0x02000000);call(0x800348d8,c,p,0x8003769c);
+            assert(psx_mod_read_word(ctx+0x48)==0x02000000);
+            call(0x8001ca4c,0,0,0x800376b4);ttk::modern=true;
+            psx_mod_write_word(p,oldflags);psx_mod_write_word(ctx+0x48,0);psx_mod_write_word(ctx+0x4c,0);psx_mod_write_word(ctx+0x54,oldtint);
+            std::puts("PASS: D39H no actor starts its draw with the ice or see-through look of the one before");
         }
         // D11 first-person: the eye follows the neck joint; the anchor sits half a
         // projection distance ahead of it. The original minimum boom is relaxed
@@ -8301,6 +8508,7 @@ assert(std::strstr(ttk::controls_debug_json(),"\"cpu_boost\":false")); // and ne
                     setenv("DNTTK_KICK_IMPACT","off",1);                          // read once: still on
                     sphere_strike=true;quick(30);sphere_strike=false;assert(thuds()==1);unsetenv("DNTTK_KICK_IMPACT");
                 }
+                freezer_test([&]{frame();update();});kick_calls.clear();   // D77
                 // Third person. D12E1 KICK QUICK (the default): an original Boot
                 // request (no Q or attack held) restarts idle 63 and starts no kick.
                 ttk::input.first_person=false;for(unsigned i=0;i<40;++i)frame();

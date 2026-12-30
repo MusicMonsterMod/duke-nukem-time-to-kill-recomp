@@ -49,6 +49,9 @@ An antivirus program reports or removes a file
    setup waits while they look at its files. If files are missing, unpack the
    .zip again into a new folder. If they go missing again, look in the history
    of your antivirus program. Never download single .dll files from a website.
+   Avast says "This needs a closer look": More options, Open anyway, and
+   Open anyway once more. It may ask again for other files of the game, and
+   after an update.
 
 A computer of a company or a school
    It can have rules of its own. Ask the person who looks after it.

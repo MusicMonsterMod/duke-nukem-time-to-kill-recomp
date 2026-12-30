@@ -62,6 +62,14 @@ texts = ["pl_mpeg.txt", "stb_image.txt"]
 source = "https://github.com/phoboslab/pl_mpeg and https://github.com/nothings/stb"
 
 [[component]]
+name = "Monocypher"
+license = "BSD-2-Clause OR CC0-1.0"
+where = "release"
+files = ["app/Duke_Nukem__Time_to_Kill_Recompiled.exe", "app/program/program.o"]
+texts = ["monocypher.txt"]
+source = "https://monocypher.org"
+
+[[component]]
 name = "fmt, toml11, ELFIO and rabbitizer"
 license = "MIT"
 where = "release"

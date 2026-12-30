@@ -5,6 +5,7 @@
 // for the fields to pass. DNTTK_MOVIES=original keeps the game's own player.
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace ttk::media {
 // Registers the native entries (frame_replay activate(), Modernized only).
@@ -28,6 +29,14 @@ void movie_audio_reset();
 bool movie_console_command(const char* line,void (*say)(const char*),bool& close);
 void movie_preview_tick();
 bool movie_preview_on();
+// D76: STREAMER MODE (SOUND, Modernized): INTRO plays our own song in place of
+// the licensed one and ends in the black before the song's card, wherever the
+// game or the console plays it. The song is one file, streamer/intro-song.mp2,
+// with its credit in streamer/intro-song.txt; without it the INTRO is silent.
+bool streamer_mode();
+constexpr int intro_clip=2;
+// The song's credit: up to two lines, empty while there is no song to play.
+std::vector<std::string> streamer_credit();
 // The lab's state line (debug command ttk_media).
 std::string movie_json();
 }  // namespace ttk::media

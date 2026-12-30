@@ -4,6 +4,7 @@
 # ttk_base_path()::home: made once, guarded by the compiler. ttk::disc_palettes: filled under a once flag that every
 # drawing thread passes first; disc_palettes_loaded is stored with release and read with acquire.
 # refuse_redraw_alloc()::told: atomic, decides only whether a log line is printed again.
+# D24V: only the title's tick and page drawing touch these, and both return while a worker redraws.
 generated/	cache
 psxrecomp/runtime/src/audio_trace.c	on
 psxrecomp/runtime/src/audio_trace.c	s_event_head
@@ -4905,6 +4906,7 @@ src/ttk/menu_latency.cpp	rev
 src/ttk/menu_latency.cpp	steps
 src/ttk/menu_latency.cpp	ttk_menu_latency_json::buf
 src/ttk/modern_controls.cpp	ttk::EmittersFixturesOnly::start()::v
+src/ttk/modern_controls.cpp	ttk::actor_blend_begin()::off
 src/ttk/modern_controls.cpp	ttk::actor_lists_reclaim(CPUState*)::seen (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::actor_lists_watch()::said
 src/ttk/modern_controls.cpp	ttk::air_grab_debug_json()::buffer
@@ -5098,6 +5100,11 @@ src/ttk/modern_controls.cpp	ttk::fp_idle_starts
 src/ttk/modern_controls.cpp	ttk::fp_idle_weapon
 src/ttk/modern_controls.cpp	ttk::fp_motion_debug_json()::buf
 src/ttk/modern_controls.cpp	ttk::frame_trace_on()::on
+src/ttk/modern_controls.cpp	ttk::freezer_debug_json()::buffer
+src/ttk/modern_controls.cpp	ttk::freezer_strike
+src/ttk/modern_controls.cpp	ttk::freezer_trace()::v
+src/ttk/modern_controls.cpp	ttk::freezer_update(CPUState*)::off
+src/ttk/modern_controls.cpp	ttk::freezer_words
 src/ttk/modern_controls.cpp	ttk::frozen_holds
 src/ttk/modern_controls.cpp	ttk::frozen_tint_update()::held
 src/ttk/modern_controls.cpp	ttk::frozen_tint_update()::held_at_start
@@ -5685,6 +5692,9 @@ src/ttk/movie_player.cpp	ttk::media::skips
 src/ttk/movie_player.cpp	ttk::media::sound
 src/ttk/movie_player.cpp	ttk::media::stale_closes
 src/ttk/movie_player.cpp	ttk::media::stills
+src/ttk/movie_player.cpp	ttk::media::streamer_credit()::lines
+src/ttk/movie_player.cpp	ttk::media::streamer_plays
+src/ttk/movie_player.cpp	ttk::media::streamer_skips
 src/ttk/movie_player.cpp	ttk::media::view_asks
 src/ttk/movie_player.cpp	ttk::media::view_draws
 src/ttk/movie_player.cpp	ttk::media::view_mutex
@@ -6670,3 +6680,40 @@ psxrecomp/runtime/src/memcard.c	told
 psxrecomp/runtime/src/overlay_loader.c	told
 src/ttk/game_menu.cpp	ttk::title_command(ttk::Cmd, unsigned int, int)::told
 src/ttk/pc_input.cpp	ttk::input_frame()::host_last
+src/ttk/game_menu.cpp	ttk::list_update
+src/ttk/game_menu.cpp	ttk::update_from_options
+src/ttk/game_menu.cpp	ttk::update_opened
+src/ttk/game_menu.cpp	ttk::update_quiet_since
+src/ttk/game_menu.cpp	ttk::update_wait
+src/ttk/update_check.cpp	ttk::update::asked_count
+src/ttk/update_check.cpp	ttk::update::asked_now
+src/ttk/update_check.cpp	ttk::update::available()::v
+src/ttk/update_check.cpp	ttk::update::began
+src/ttk/update_check.cpp	ttk::update::configured()::v
+src/ttk/update_check.cpp	ttk::update::folder()::p
+src/ttk/update_check.cpp	ttk::update::found
+src/ttk/update_check.cpp	ttk::update::have_found
+src/ttk/update_check.cpp	ttk::update::last
+src/ttk/update_check.cpp	ttk::update::loaded
+src/ttk/update_check.cpp	ttk::update::memory
+src/ttk/update_check.cpp	ttk::update::mine()::v
+src/ttk/update_check.cpp	ttk::update::mutex
+src/ttk/update_check.cpp	ttk::update::running
+src/ttk/update_check.cpp	ttk::update::stop
+src/ttk/update_check.cpp	ttk::update::words_now
+src/ttk/update_check.cpp	ttk::update::worker
+src/ttk/update_fetch.cpp	ttk::update::fetch(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, int, std::atomic<bool> const&, bool, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, char const*)::library
+src/ttk/update_fetch.cpp	ttk::update::fetch(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, int, std::atomic<bool> const&, bool, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, char const*)::ready
+src/ttk/game_menu.cpp	ttk::update_tick()::first
+src/ttk/update_fetch.cpp	ttk::update::transfer(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, int, int, std::atomic<bool> const&, bool, std::function<bool (char const*, unsigned long)> const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, char const*)::library
+src/ttk/update_fetch.cpp	ttk::update::transfer(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, int, int, std::atomic<bool> const&, bool, std::function<bool (char const*, unsigned long)> const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, char const*)::ready
+src/ttk/update_install.cpp	ttk::update::all
+src/ttk/update_install.cpp	ttk::update::have
+src/ttk/update_install.cpp	ttk::update::mutex
+src/ttk/update_install.cpp	ttk::update::problem
+src/ttk/update_install.cpp	ttk::update::prove()::done
+src/ttk/update_install.cpp	ttk::update::right(std::filesystem::__cxx11::path const&, ttk::update::Download const&, bool)::part
+src/ttk/update_install.cpp	ttk::update::running
+src/ttk/update_install.cpp	ttk::update::state
+src/ttk/update_install.cpp	ttk::update::stop
+src/ttk/update_install.cpp	ttk::update::worker

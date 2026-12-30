@@ -84,6 +84,20 @@ static void landing_fire_keep(CPUState* cpu) {
     if(std::getenv("DNTTK_TRAVERSAL_TRACE"))std::fprintf(stderr,"ttk-landing fire kept\n");
     ++landing_fire_kept;
 }
+// D08AK7: a landing no longer lowers a firing gun. The touch-down writes the
+// pose 105 inside the animation runner, before the upper body's handlers of
+// the same update. 105's entry in the clip table has bit 0x20000 (the gun does
+// not fire), so a looping fire track that ended in just that update
+// (0x8004f434 for the Gatling's 34) went to the lowering, and the whole raise
+// followed: 15 updates without a round, by chance of where the track stood.
+// In that one update a held fire loop stops short of its end; the next update
+// has the stance or the gait again (above) and it loops as always. The table
+// itself is never touched: the identity check guards it.
+static PSX_RL bool landing_touch;   // the pose 105 is new in this update
+PSX_RL_COPY(landing_touch)
+static PSX_RL unsigned landing_loops_held;
+PSX_RL_COPY(landing_loops_held)
+static void landing_fire_begin() {landing_touch=psx_mod_read_half(player+0x60)!=105;}   // the runner's entry
 // D08Z11 held jump (manual jump with modern landing): a directional or running
 // flight that lands with a direction held continues through 78, the run
 // continuation, which ignores the jump input until it ends (about 18 fields at

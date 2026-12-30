@@ -1718,6 +1718,20 @@ static void fade_clear(CPUState* cpu) {
     for(int i=13;i<=15;++i) cpu->gte_ctrl[i]=(b<<4)&0xff0;
     ++fade_clears;
 }
+// D39H: every actor draw shares one blend state (render context +0x48, the
+// packet command; nonzero = see-through or iced, with the flat color at +0x54).
+// The prop and enemy draws (0x80031eb0, 0x80033048) clear it before they set
+// their own look; Duke's draw (0x800348d8) sets it at his root joint only
+// (0x80034d60..0x80034f10), and a root nearer than the projection distance is
+// skipped (0x80034c90). His arms and weapon then kept the look of whatever was
+// drawn before him: a frozen enemy's ice, an exploding or ghostly actor's
+// glow. The original camera is never that near; the eye view always is. His
+// draw starts plain, as the others do, and his root still sets his own look.
+static void actor_blend_begin() {
+    if(!input_modernized() || !identity() || !psx_mod_read_word(render_context+0x48)) return;
+    static const bool off=[]{const char* t=std::getenv("DNTTK_ACTOR_BLEND_RESET");return t && !std::strcmp(t,"0");}();
+    if(!off) psx_mod_write_word(render_context+0x48,0);
+}
 static void fade_restore(CPUState* cpu) {
     if(!fade_save.active) return;
     psx_mod_write_word(render_context+0x48,fade_save.command);psx_mod_write_word(render_context+0x4c,fade_save.tpage);

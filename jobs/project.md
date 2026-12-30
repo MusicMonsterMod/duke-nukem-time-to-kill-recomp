@@ -425,7 +425,7 @@ graphics, Xbox pads, a normal Linux desktop, sleep and wake.
 
 ### D24V - Updates from inside the game
 
-**Status: Todo (after the first alpha; added 2026-12-28). Dependencies: D24K, D24L, D24N.** Design of the downloads: [note 704](../documentation/704-d24-release-design.md).
+**Status: In progress (added 2026-12-28). Dependencies: D24K, D24L, D24N.** Design of the downloads: [note 704](../documentation/704-d24-release-design.md).
 
 The player learns of a new release in the game and installs it there, instead of fetching a file by hand. The source is this
 repository's GitHub releases, nothing else.
@@ -451,6 +451,36 @@ Scope:
 Acceptance: on Linux (AppImage, `.tar.gz`) and Windows an older release finds, installs and starts a newer one from a test release
 list, with saves and settings kept; pulled network, full disk, wrong checksum and a stop halfway all leave a working game; with the setting
 off there is no connection at all.
+
+Work log 2026-12-30: step 1, "look and tell", is built. It is off while
+`recomp/src/ttk/update_channel.h` holds no address or public key: no menu row, no connection.
+
+- The file: text, version, date, download page and up to 8 lines of what is new, with an Ed25519 signature
+  (Monocypher 4.0.2, vendored, checks it). `update_rules.h` holds the format and the version order. Words it does
+  not know are skipped, so step 2 can add the downloads for later games.
+- The fetch (`update_fetch.cpp`, the platform layer): Windows' own WinHTTP and the system's libcurl elsewhere, both opened at run time, so
+  nothing is linked, shipped or installed and the system's certificates are used. https only, 16 KiB, 12 seconds, on its own thread.
+- The choices and the last look are in `updates.txt` in the player's config folder, the last good file in `update-news.txt` beside it. The
+  profile is unchanged. Only a download's launcher (`player.py`) names the version and the folder, so developer launches never ask. A Flatpak gets neither.
+- Making the file: `recomp/tools/release/update_file.py` (new-key, public, make, check). What is new is written once, in `update_news.h`; a test fails
+  when its version is not `recomp/VERSION`, so every release has to write it.
+- Tests: `tests/local/test_update_check.py`, `tests/local/update_rules_native.cpp`, and a game lab against a local server.
+
+Work log 2026-12-30: installing with one press, for the AppImage and the .tar.gz. Windows is prepared and has a switch of its own.
+
+- Switches in `update_channel.h`: `channel_install` (Linux) and `channel_install_windows`. False: UPDATE opens the page, as in step 1.
+- The signed file has one `file` line a download: size, unpacked size, SHA-256, game code key, address (`update_file.py make --download`).
+- The game (`update_install.cpp`) downloads one new file, checks its size and SHA-256 and leaves a note. It touches nothing installed.
+- The launcher (`tools/local/updater.py`) starts the new version from beside the old one. When it has shown its title screen it gets the old
+  one's place with one rename: the AppImage itself, or `app-now.txt`, which tells `launcher.c` the program folder. Stopped at any point, the
+  next start finishes it or goes back. A new version on trial shows no error page; it ends, and the old one says why.
+- An archive unpacked by hand over an updated folder is what starts: `app-now.txt` names the BUILD it came after.
+- `duke-ttk` / `duke-ttk.exe` itself is never replaced by an update.
+- Windows: WinHTTP linked openly; the finished file goes through IAttachmentExecute (`update_save.cpp`), and its mark is copied to the
+  unpacked files. Not proven on real Windows.
+- Tests: `test_updater.py` (stopped before every change of a file, then stopped again; a full drive at every step), `test_update_check.py`, and
+  `tools/release/update_test.py` with two finished downloads.
+- The start program `duke-ttk.exe` is one identical file in every release (version 1.0, no time stamp, SHA-256 fixed in `build_windows.py`).
 
 ### D24W - First Windows test reports
 
@@ -3779,3 +3809,24 @@ real unlock, which needs a test account and the user's word to sign in. Nothing 
 
 **Acceptance:** the "Done when" list of note 727.
 No account, login or contact with the site without the user's word.
+
+### D76 - Streamer mode
+
+**Status: Done (user-accepted 2026-12-30, for the next build).** User accepted.
+
+OPTIONS > SOUND > STREAMER MODE (`streamer_mode`, `DNTTK_STREAMER_MODE`,
+`--streamer-mode`; off by default; Vanilla unchanged). The movie player never
+decodes the INTRO's XA sectors while it is on; `intro-song.mp2` from
+`recomp/assets/audio/streamer/` plays instead (silence without the file), a CC0 song
+edited to the movie (142.0 s, last hit at 136.40 s; sources and license in
+`recomp/assets/audio/README.md`). Its credit (`intro-song.txt`) is on the last CREDITS
+page. The picture ends at frame 2084: frames 2077 to 2088 are fully black and the
+licensed song's card starts at 2089. The black stays until the song has ended (139.0 s
+without the file); a key ends both. The player goes back over the 481 samples an MP2
+decodes late. The file is 4.0 MB (224 kbit/s): `check_repo.py` allows exactly this
+file, by path and SHA-256, over its 2 MiB limit.
+SOUND TEST lists the INTRO's sound as switched off.
+The setup window carries a two-line notice beside CANCEL.
+The page that asks for a new setup now keeps its window for the setup, so on
+Windows the setup and the game after `--setup-again` should open with the keyboard.
+Open: a Windows check of the keyboard focus.

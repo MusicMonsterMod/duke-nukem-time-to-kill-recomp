@@ -470,6 +470,19 @@ static int weapon_feel_delta(unsigned upper,int delta,bool fire_held) {
     return std::max(0,target-at);
 }
 
+// D08AK7 (landing.inc): the touch-down's update, a looping fire track, fire held.
+static int landing_fire_loop(unsigned upper,int delta,const InputFrame& f) {
+    if(!landing_touch || psx_mod_read_half(player+0x60)!=105 || !landing_modern() || !f.active || !f.held[fire] || f.held[holster] ||
+       f.held[interact] || f.held[crouch] || f.held[original_aim] || psx_mod_read_byte(player+0x3b8)!=2 || !player_identity_ready())return delta;
+    const unsigned weapon=psx_mod_read_byte(player+0x3b9);
+    FeelLoop loop;
+    if(!weapon_feel_repeat(weapon) || !weapon_feel_fire_on(weapon,upper) || !weapon_feel_loop(upper,loop))return delta;
+    const int rest=weapon_feel_rest(loop);
+    if(rest<1 || delta<rest)return delta;
+    ++landing_loops_held;
+    return rest-1;
+}
+
 // D08J8D: the mantles 134-139 (lower table bit 0x2000) refuse the fire
 // request every update, so the original never raises or aims a fire track
 // there; their shot still comes from the track's fire key. With the sidearm

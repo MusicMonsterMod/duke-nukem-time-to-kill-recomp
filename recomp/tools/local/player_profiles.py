@@ -96,6 +96,11 @@ IDLE_ANIMATIONS_MODES = ('on', 'voice', 'off')
 # D53B (Modernized, schema 81): DUKE TALK, as EDuke32's. off plays Duke's
 # speech silently (the game's own timing is kept).
 DUKE_TALK_MODES = ('on', 'off')
+# D76 (Modernized only): STREAMER MODE, a free song in the INTRO in place of the licensed one.
+STREAMER_MODES = ('off', 'on')
+# D77: the Freezer's rules. duke3d (default): ice takes health and freezes at 0, Duke kicks
+# the frozen; original: one hit freezes, a touch shatters.
+FREEZETHROWERS = ('duke3d', 'original')
 # D08J10 (Modernized, schema 82): LADDER CLIMBING. modern (default): Duke gets
 # onto a ladder through his own hand-over-hand climb (from the floor at once,
 # from a jump catch out of the hang); classic: the original slow start.
@@ -377,7 +382,7 @@ CAMERA_DISTANCE_RANGE = (768, 6144)
 # bullet guns; off; original-lock. Schema 70 split eduke32 from hitscan: the
 # first builds' duke3d and a schema 69 eduke32 both meant hitscan.
 AIM_ASSISTS = ('eduke32', 'hitscan', 'off', 'original-lock')
-DEFAULT_CONTROLS = {'status_bars': 'borderless', 'scheme': 'modern', 'camera': 'independent', 'mouse_sensitivity': 0.12, 'invert_y': False, 'weapon_aim': 'view', 'crosshair': True, 'red_dot': False, 'aim_assist': 'hitscan', 'jetpack': 'eduke32', 'camera_distance': 0, 'first_person_legs': 'on', 'first_person_fov': 90, 'shoulder': 'center', 'view': 'third', 'widescreen': '16:9', 'cpu_overclock': 150, 'cpu_timing': 'fast', 'jump': 'manual', 'frame_rate': 'auto', 'view_bob': 'on', 'geometry_precision': 'corrected', 'texture_precision': 'corrected', 'draw_distance': 'extended', 'world_renderer': 'polymorph', 'steroids': 'portable', 'jump_walls': 'slide', 'landing': 'modern', 'dynamite': 'modern', 'auto_bio_mask': 'on', 'equip_pickups': 'if-new', 'screen_flashes': 'on', 'sidearm_return': 'auto', 'third_person_kick': 'quick', 'weapon_feel': 'retro', 'earthquakes': 'on', 'dynamic_lights': 'on', 'vsync': 'on', 'graphics': 'auto', 'security_monitors': 'duke3d', 'shadow_edges': 'smooth', 'model_shadows': 'on', 'glows': 'on', 'level_stats': True, 'fps': False, 'night_vision': 'modern', 'swimming': 'modern', 'swim_view': 'first', 'jetpack_view': 'first', 'push_view': 'first', 'ladder_view': 'first', 'pole_view': 'first', 'mantle_view': 'first', 'overhead_view': 'first', 'wall_view': 'first', 'wall_backflip': 'modern', 'crouch': 'modern', 'night_vision_look': 'duke3d', 'breath_restore': 'instant', 'idle_animations': 'on', 'duke_talk': 'on', 'ladder_climbing': 'modern', 'hhg_look': 'accurate', 'weapon_motion': 'on', 'weapon_switch': 'modern', 'prompt_icons': 'automatic', 'la_horizon': 'skyline', 'mission_pickups': 'on', 'always_run': 'on', 'play_style': 'modern', 'play_style_custom': {}, 'scheme_aim': {}, **{key: modes[0] for key, modes in MOTION_MODES.items()}}
+DEFAULT_CONTROLS = {'status_bars': 'borderless', 'freezethrower': 'duke3d', 'scheme': 'modern', 'camera': 'independent', 'mouse_sensitivity': 0.12, 'invert_y': False, 'weapon_aim': 'view', 'crosshair': True, 'red_dot': False, 'aim_assist': 'hitscan', 'jetpack': 'eduke32', 'camera_distance': 0, 'first_person_legs': 'on', 'first_person_fov': 90, 'shoulder': 'center', 'view': 'third', 'widescreen': '16:9', 'cpu_overclock': 150, 'cpu_timing': 'fast', 'jump': 'manual', 'frame_rate': 'auto', 'view_bob': 'on', 'geometry_precision': 'corrected', 'texture_precision': 'corrected', 'draw_distance': 'extended', 'world_renderer': 'polymorph', 'steroids': 'portable', 'jump_walls': 'slide', 'landing': 'modern', 'dynamite': 'modern', 'auto_bio_mask': 'on', 'equip_pickups': 'if-new', 'screen_flashes': 'on', 'sidearm_return': 'auto', 'third_person_kick': 'quick', 'weapon_feel': 'retro', 'earthquakes': 'on', 'dynamic_lights': 'on', 'vsync': 'on', 'graphics': 'auto', 'security_monitors': 'duke3d', 'shadow_edges': 'smooth', 'model_shadows': 'on', 'glows': 'on', 'level_stats': True, 'fps': False, 'night_vision': 'modern', 'swimming': 'modern', 'swim_view': 'first', 'jetpack_view': 'first', 'push_view': 'first', 'ladder_view': 'first', 'pole_view': 'first', 'mantle_view': 'first', 'overhead_view': 'first', 'wall_view': 'first', 'wall_backflip': 'modern', 'crouch': 'modern', 'night_vision_look': 'duke3d', 'breath_restore': 'instant', 'idle_animations': 'on', 'duke_talk': 'on', 'streamer_mode': 'off', 'ladder_climbing': 'modern', 'hhg_look': 'accurate', 'weapon_motion': 'on', 'weapon_switch': 'modern', 'prompt_icons': 'automatic', 'la_horizon': 'skyline', 'mission_pickups': 'on', 'always_run': 'on', 'play_style': 'modern', 'play_style_custom': {}, 'scheme_aim': {}, **{key: modes[0] for key, modes in MOTION_MODES.items()}}
 # display is how the game opens (the runtime reports the last state at exit);
 # fullscreen_mode is what F11 enters from a window.
 SOUND_DEFAULTS = dict(sound_master=-1, sound_effects=-1, sound_music=-1, sound_speech=-1, sound_mode=-1)
@@ -459,6 +464,10 @@ def validate_controls(value):
         raise ValueError('Breath restore must be instant or classic.')
     if value.get('idle_animations') not in IDLE_ANIMATIONS_MODES or value.get('duke_talk') not in DUKE_TALK_MODES:
         raise ValueError('Idle animations must be on, voice or off; duke_talk on or off.')
+    if value.get('streamer_mode') not in STREAMER_MODES:
+        raise ValueError('Streamer mode must be on or off.')
+    if value.get('freezethrower') not in FREEZETHROWERS:
+        raise ValueError('Freezethrower must be duke3d or original.')
     if value.get('ladder_climbing') not in LADDER_CLIMBING_MODES:
         raise ValueError('Ladder climbing must be modern or classic.')
     if value.get('hhg_look') not in HHG_LOOKS:
@@ -830,6 +839,8 @@ def load(path):
                                    **({'play_style_custom': {**new, **mix}} if isinstance(mix, dict) and mix else {})}}
                     if version < 101:   # D09G: ALWAYS RUN starts on for everyone
                         profile = {**profile, 'controls': {'always_run': DEFAULT_CONTROLS['always_run'], **profile['controls']}}
+                    # D76, D77: a file from before STREAMER MODE or FREEZETHROWER has their defaults (no new schema: nothing else changed).
+                    profile = {**profile, 'controls': {**{key: DEFAULT_CONTROLS[key] for key in ('streamer_mode', 'freezethrower')}, **profile['controls']}}
                     if version < 94:   # D19Z14, below
                         profile = {**profile, 'controls': {k: v for k, v in profile['controls'].items()
                                                            if k not in ('play_style', 'play_style_custom', *MOTION_MODES)}}
@@ -987,6 +998,7 @@ def describe(settings):
         lines.append(f"Auto Bio Mask: {controls['auto_bio_mask']} (instant use; automatic gas protection)")
         lines.append(f"Equip pickups: {controls['equip_pickups']} (if-new draws a new weapon and selects a new item)")
         lines.append(f"Weapon feel: {controls['weapon_feel']} (retro: every click fires, the first shot comes sooner and held fire keeps a steady rate, close to EDuke32; modern: the original timing)")
+        lines.append(f"Freezethrower: {controls['freezethrower']} (duke3d: ice takes health and freezes at 0, Duke kicks the frozen; original: one hit freezes, a touch shatters)")
         lines.append(f"Earthquakes: {controls['earthquakes']} (on: TNT barrels and explosive vests shake the whole level, Duke Nukem 3D style)")
         lines.append(f"Lighting: {controls['dynamic_lights']} (on: Enhanced, real lights from blasts, guns, lamps and signs on the original light, the fast mode without live shadows; relit: Relit, the original light dimmed so those lights carry the scene; off: Original; Polymorph renderer only)")
         lines.append(f"Live shadows: {dict(smooth='sharp', simple='simple', off='off')[controls['shadow_edges']]} (shadows of flickering or breakable lamps, and lamp shadows on models; sharp: the exact shape of the geometry, anti-aliased; simple: faster, stepped edges; off: none, fastest; steady lamps' wall shadows are baked; Lighting Relit only)")
@@ -1003,6 +1015,7 @@ def describe(settings):
         lines.append(f"Night vision look: {controls['night_vision_look']} (duke3d: Duke 3D's green world and glowing enemies, Polymorph; original: TTK's flat green)")
         lines.append(f"Idle animations: {controls['idle_animations']} (on: the original idle, weapon gestures in first person; voice: he keeps his weapon and only talks; off: no idle)")
         lines.append(f"Duke talk: {controls['duke_talk']} (off: Duke's lines play silently, as EDuke32's Duke talk)")
+        lines.append(f"Streamer mode: {controls['streamer_mode']} (on: the INTRO plays a free song in place of the licensed one)")
         lines.append(f"Holy Hand Grenade look: {controls['hhg_look']} (accurate: held and thrown it is the gold pickup model; original: the game's own dark model)")
         lines.append(f"Weapon motion (first person): {controls['weapon_motion']} (on: the weapon and arms sway, bob with your steps, lift and dip on jumps and landings; subtle: half; off: still)")
         lines.append(f"Mission pickups: {controls['mission_pickups']} (on: picking up a key, crystal or other mission item opens the mission inventory on it; off: only Comma/Period open it)")
@@ -1272,6 +1285,11 @@ def menu(settings, read=input, write=print):
                 edited['profiles']['modernized']['controls']['weapon_feel'] = value
             elif value:
                 write('Choose retro or modern; weapon feel unchanged.')
+            value = read('Freezethrower (' + '/'.join(FREEZETHROWERS) + '; blank cancels): ').strip()
+            if value in FREEZETHROWERS:
+                edited['profiles']['modernized']['controls']['freezethrower'] = value
+            elif value:
+                write('Choose duke3d or original; Freezethrower unchanged.')
         elif choice.lower() == 'z':
             if edited['active'] != 'modernized':
                 write('Vanilla keeps the original camera jitter.')

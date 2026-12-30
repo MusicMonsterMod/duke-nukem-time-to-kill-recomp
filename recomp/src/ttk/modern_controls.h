@@ -53,6 +53,9 @@ bool fire_draw_ready();
 void weapon_feel_press();
 bool weapon_feel_latched_fire();
 void weapon_feel_shot();
+// D77 FREEZETHROWER: auto aim passes over a frozen enemy; a developer hit.
+bool freezer_aim_skips(uint32_t actor);
+void freezer_test_strike(int type,int amount,int id);
 bool hold_button_sampled();
 bool interaction_restore_ready();
 /* D08O3: the E redraw in the native swim states (surface / underwater). */

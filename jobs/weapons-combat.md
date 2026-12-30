@@ -1,6 +1,6 @@
 # Time to Kill jobs - Weapons and combat
 
-Job descriptions and work logs for D38, D39, D44, D44D, D49, D49J, D51, D63, D63A, D63B and D74. Status and
+Job descriptions and work logs for D38, D39, D44, D44D, D49, D49J, D51, D63, D63A, D63B, D74 and D77. Status and
 dependencies are on [the job board](../MODERNIZATION_JOBS.md); the dated
 session log is in the `log-YYYY-MM.md` files beside this one. Moved verbatim
 from the board on 2026-11-10 (D58), one section per job in ID order.
@@ -117,6 +117,34 @@ flash as specified; user's playtest.
 **Status: Done (user-accepted; closeout authorized 2026-11-03; [note 370](documentation/370-d39-screen-flash-framework.md), D39G section). Dependencies: D39C.** Decision (user, 2026-11-03): no god-mode flash on Classic; the D08G7 quads are removed; the D35J5 frozen quads stay. Classic is frozen (2026-11-01): decide
 between the D08G7 PS1-quad approximation and no flash, behind the same API.
 **Acceptance:** Classic shows the chosen behavior without regressions.
+
+#### D39H - Duke takes the ice look of a frozen enemy
+
+**Status: Done (user-accepted 2026-12-30; next build, not in v0.1.0-alpha.5). Dependencies: D35J5.**
+Reported: in first person, with two enemies frozen by the Freezer, Duke turns blue but can still move. A save made in that state was supplied.
+
+Acceptance: Duke never shows another actor's look; a Duke who is really frozen still looks and acts frozen in both views; his power-up looks and the enemies' ice stay; saves made while blue load normal; Vanilla unchanged.
+
+Work log 2026-12-30: cause found and fixed. Modernized only, no setting.
+
+- **What was blue.** Duke's arms and weapon in first person. He was not frozen: freeze flags (`0x22000`) and timer (+0x214) were 0 in the save.
+- **Cause.** All actors share one blend state (render context `0x800d67a8` +0x48, color at +0x54). The prop and enemy draws clear it before they set their own look (`0x80031eb0`, `0x80033048`).
+  Duke's draw (`0x800348d8`) sets it at his root joint only, and a root nearer than the projection distance is skipped. In first person it is skipped, so his arms and gun kept the look of the actor drawn just before him.
+- **The count does not matter.** One frozen enemy is enough when it is the last one drawn before Duke; two make that likelier.
+- **Whose fault.** The gap is in the original routine, but its camera is not meant to come that near (note 414); the first-person view exposes it. Vanilla was not seen to do it.
+- **Fix.** Duke's draw now starts plain, as the other draws do (`actor_blend_begin`, `first_person.inc`), and his root joint still sets his own look. This also stops the other looks that use the same state (ghostly and see-through actors).
+  Nothing wrong was stored, so such saves need no repair. Developer comparison: `DNTTK_ACTOR_BLEND_RESET=0` brings the fault back.
+
+| First person, share of strongly cyan pixels in a patch on the gun | Before | After |
+| --- | --- | --- |
+| The supplied save, right after loading (draw order: frozen lizard, Duke, lizard) | 83.1% | 0% |
+| The same scene thawed, then one real Freezer hit on the lizard drawn before Duke | 86.5% | 0% |
+| No enemy frozen | 0% | 0% |
+
+Also run, with frozen enemies set through the debug port: a lizard and a pig cop together, both frozen or one of them, in both views; Duke frozen among them (blue screen in first person, iced body in third) and thawed;
+saving and loading while an enemy is frozen; the frozen enemy shattered; the three power-up looks in third person. Every other caller of the actor mesh routine (`0x80010000`) was read: each clears the blend state first,
+except Duke's own attached weapon, which takes his look on purpose, and the original loading-screen logo, which Modernized replaces with its own (state read as plain through a level change made with two enemies frozen). The native test covers his main, death and mirror draws, a second Duke, three foreign looks, a frozen Duke and Vanilla.
+Unchanged: in first person the power-ups do not tint the gun, and a frozen Duke's gun keeps its colors under the blue screen. Not run live: mirrors, Double Duke, hostages, death, other levels' enemies. User accepted.
 
 ### D44D - MINER 69ER tremor: ends partway along the tunnel, shakes the secret room
 
@@ -1501,3 +1529,22 @@ Work log:
 **Closeout (2026-12-21, Done).** The user played the bells in game and
 accepted the toll level, the pings, the C D# F pitches and the swing as built.
 No tuning change. User accepted.
+
+### D77 - Freezethrower as in Duke Nukem 3D
+
+**Status: Done (user-accepted 2026-12-30; [note 729](../documentation/729-d77-freezethrower.md)). User accepted. Dependencies: D12E1, D39H.**
+Requested: the Freezethrower works as in EDuke32, with a setting to go back. Design approved 2026-12-30.
+
+Acceptance: ice takes health and only the last hit freezes, for enemies and for Duke; a touch never shatters; Duke kicks a frozen enemy by himself when he comes near facing it; every other way of killing works; FREEZETHROWER: ORIGINAL and Vanilla keep the old rules.
+
+Work log 2026-12-30: built and measured in the game, both settings. Modernized, default DUKE 3D.
+
+- **Rules.** A shot takes 20 to 27 of 100, half as much after each bounce. Frozen 4.6 s, then 1 health. More ice and a touch do nothing; any other hit shatters.
+- **Kick.** The quick kick, both views, weapon stays up. In third person it starts nearer (720 plus what he closes) than Duke 3D's 1326, because from there the foot would visibly miss.
+- **Bosses, turret, robots.** Ice hurts them now, and they die in the ordinary way without freezing.
+- **Vest pig and flyers.** They freeze and thaw like the rest. In the original the vest pig never thawed and flyers shattered at once.
+- **Found on the way.** At arm's length Duke's own ice hit him as it was fired, and rounds came back off bodies. With DUKE 3D a round ends on the body it hits and spares its shooter until it has bounced.
+- **Open.** No water drips before the thaw (no fitting effect found).
+- **Carried items.** A shattered enemy drops its mission card, weapon, ammo or health item once, as a shot one does, in both settings.
+
+To play: `python3 recomp/tools/local/run.py`, take the Freezer (0), shoot a pig cop until it freezes, walk at it facing it, then try again with the back turned.

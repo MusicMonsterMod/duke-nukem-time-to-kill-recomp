@@ -10,8 +10,12 @@ BEGIN
   BEGIN
     BLOCK "040904b0"
     BEGIN
+      VALUE "CompanyName", "MusicMonsterMod"
       VALUE "FileDescription", "Duke Nukem: Time to Kill - Recompiled"
       VALUE "FileVersion", "@TTK_VERSION_TEXT@"
+      VALUE "InternalName", "@TTK_FILE_NAME@"
+      VALUE "LegalCopyright", "Copyright (c) 2026 MusicMonsterMod"
+      VALUE "OriginalFilename", "@TTK_FILE_NAME@"
       VALUE "ProductName", "Duke Nukem: Time to Kill - Recompiled"
       VALUE "ProductVersion", "@TTK_VERSION_TEXT@"
     END

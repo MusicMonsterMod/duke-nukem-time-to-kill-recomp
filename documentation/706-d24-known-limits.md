@@ -72,6 +72,11 @@ numbers were measured on candidate 8 (0.3.6), whose Linux program is the first a
 - Smart App Control: tried on one virtual machine only. Its answer for a file can change from one hour to the next.
 - A changed setting can be gone at the next start if another program (an antivirus) holds the settings file at that
   moment. The same could happen to a new best time (read in the code, not seen). Changing any setting again writes them all.
+- On computers of a company or a school, a rule of Microsoft Defender can stop the
+  finished game, because it was made on that computer a moment ago and nobody else
+  has it (rule "Block executable files from running unless they meet a prevalence,
+  age, or trusted list criterion"). Only the person who looks after the computer
+  can change that.
 - An antivirus program can hold or remove files of the download while the setup works ([note 719](719-d24w9-antivirus-and-setup.md)). The setup waits up to about three minutes and goes on by itself. If it says
   that files are missing, unpack the .zip again into a new folder; if they go missing again, look in the antivirus program's history. Tried with Microsoft Defender on Windows 11; other antivirus programs are untested.
 - In-between pictures cost more processor time than on Linux.

@@ -36,3 +36,10 @@ recomp/tools/local/performance_audit.py :: 'Travelling to '
 # Texts of other people's licenses, kept as written (D24L).
 recomp/packaging/linux/licenses/appimage/musl.txt
 recomp/packaging/linux/licenses/python-libraries.txt
+recomp/packaging/linux/licenses/monocypher.txt
+# Monocypher, unmodified (D24V).
+recomp/third_party/monocypher/LICENSE
+recomp/third_party/monocypher/monocypher.c
+recomp/third_party/monocypher/monocypher.h
+recomp/third_party/monocypher/monocypher-ed25519.c
+recomp/third_party/monocypher/monocypher-ed25519.h

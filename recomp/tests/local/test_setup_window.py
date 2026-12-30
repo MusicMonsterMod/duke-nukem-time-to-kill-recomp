@@ -71,6 +71,7 @@ class SetupWindow(unittest.TestCase):
         place = types.SimpleNamespace(data=data, log_file=data / 'logs/setup.log')
         with mock.patch.object(setup_engine.game_code, 'smart_app_control', lambda: 1):
             pages = [setup_engine.blocked(kind, place) for kind in ('virus', 'group', 'policy')]
+        pages.append(setup_engine.not_opened(data / 'setup'))
         for page in pages:
             titles = self.rows(page.title, MEDIUM)
             self.assertEqual(len(titles), 1, page.title)
@@ -78,6 +79,19 @@ class SetupWindow(unittest.TestCase):
             for row in self.rows(page.body):
                 self.assertLessEqual(y, 434, f'{page.title}: {row}')
                 y += 26 if row else 14
+
+    def test_the_notice_for_recording_fits_beside_cancel(self):
+        """D76: each line in one row, left of the button (setup_ui.cpp draws CANCEL from the right)."""
+        text = (ROOT / 'src/ttk/setup_ui.cpp').read_text()
+        constant = lambda name: re.search(rf'\b{name}="([^"]*)"', text).group(1)
+        room = float(re.search(r'notice_room=(\d+)', text).group(1))
+        width = lambda line, size: sum({r[0]: r[-1] / 2 for r in dict(tables())[size]}[ord(c)] for c in line.upper())
+        self.assertEqual((constant('notice_ask').upper(), constant('notice_how').upper()),
+                         ('RECORDING OR STREAMING? THE INTRO HAS A LICENSED SONG.',
+                          'SKIP THE INTRO WITH ENTER, THEN TURN ON STREAMER MODE IN OPTIONS, SOUND.'))
+        self.assertLessEqual(width(constant('notice_ask'), MEDIUM), room)
+        self.assertLessEqual(width(constant('notice_how'), SMALL), room)
+        self.assertLessEqual(48 + room, 960 - 48 - width('CANCEL', MEDIUM) - 40)
 
     def test_background_has_the_window_size(self):
         self.assertEqual(Image.open(ART / 'background.png').size, (960, 540))

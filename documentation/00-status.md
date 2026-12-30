@@ -1,3 +1,15 @@
+## 2026-12-30 - D77: Freezethrower as in Duke Nukem 3D (Done)
+
+[D77](../jobs/weapons-combat.md#d77---freezethrower-as-in-duke-nukem-3d): ice takes health and only the last hit freezes, for enemies and for Duke; a touch no longer shatters; Duke kicks frozen enemies by himself. ADVANCED > COMBAT > FREEZETHROWER: ORIGINAL goes back; Vanilla unchanged. Measured in the game in both settings ([note 729](729-d77-freezethrower.md)).
+
+## 2026-12-30 - D39H: Duke no longer takes the ice look of a frozen enemy (Done)
+
+[D39H](../jobs/weapons-combat.md#d39h---duke-takes-the-ice-look-of-a-frozen-enemy): in first person Duke's arms and gun turned icy blue while the enemy drawn just before him was frozen. He was never frozen himself. His draw now starts with a plain look; saves made while blue load normal. For the next build; v0.1.0-alpha.5 does not have it. User accepted.
+
+## 2026-12-30 - D08AK7: guns at landings and pushable crates (Done)
+
+[D08AK7](../jobs/traversal.md#d08ak7---small-gun-faults-at-landings-and-crates): the Gatling no longer stops for 15 updates at a landing with fire held, and every weapon fires while Duke stands against a pushable crate. Both causes measured before and after. For the next build; v0.1.0-alpha.5 does not have it. User accepted.
+
 ## 2026-12-30 - D22O and D22: the campaign played through (Done)
 
 [D22O](../jobs/campaign-performance.md#d22o---completion-playthrough-evidence-and-closeout): the user has played every level and the whole campaign in order, several times. With it D22 closes: no known progression blocker remains. User accepted.

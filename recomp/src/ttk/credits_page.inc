@@ -30,8 +30,14 @@ void draw_credits(Guest& g,const Geometry& geo) {
     if(ttk_font_line_height(TTK_FONT_LEVEL_TITLE)>0) {
         credits_line(TTK_FONT_LEVEL_TITLE,p.title,canvas_w/2,p.under ? 30 : 42,1.875f,3.f,canvas_w-60,true);
         if(p.under) credits_line(TTK_FONT_PANEL_TITLE,p.under,canvas_w/2,94,1.5f,2.25f,canvas_w-60,true);
+        // D76: the last page also names streamer mode's song, when there is one.
+        std::string left=p.left;int step=license_step;
+        if(&p==&pages[page_count-1]) if(const auto song=media::streamer_credit(); !song.empty()) {
+            left+="\n*STREAMER MODE SONG\n";step-=4;   // three lines more on a full page
+            for(const std::string& line:song) left+="*"+line+"\n";
+        }
         for(int c=0;c<2;++c) {
-            const char* s=c ? p.right : p.left;
+            const char* s=c ? p.right : left.c_str();
             const bool columns=p.right!=nullptr;
             int y=p.under ? top_under : top_plain;
             bool after_role=true;
@@ -44,7 +50,7 @@ void draw_credits(Guest& g,const Geometry& geo) {
                 const int set=mark=='*' ? role : mark=='-' ? sand : name;
                 if(!columns) {
                     if(!line.empty()) credits_line(set,line,canvas_w/2,y,sx,sy,canvas_w-60,true);
-                    y+=line.empty() ? license_step/2 : license_step;
+                    y+=line.empty() ? step/2 : step;
                     continue;
                 }
                 if(mark=='*' && !after_role) y+=group_gap;

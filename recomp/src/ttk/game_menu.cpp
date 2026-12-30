@@ -58,8 +58,8 @@
 // lines, positions and prompts, drawn at the flip of its run handler, and SAVE
 // opens our SAVE GAME page instead of the memory card's. The original still
 // runs underneath (its timer is held, so it never shows its prompts or reads
-// the pad, and its text is hidden); CONFIRM hands it the result its own Cross
-// gives (documentation/179-d20b-statistics-screen.md).
+// the pad, and its text is hidden); CONFIRM hands it the result its own Cross gives (documentation/179-d20b-statistics-screen.md).
+#include "update_check.h"   // D24V
 #include "psx_replay_local.h"
 #include "game_menu.h"
 #include "base_path.h"
@@ -426,6 +426,9 @@ std::vector<Screen> make_screens() {
         // sound slots, which stay rows 0-4); OFF plays his lines silently.
         {"DUKE TALK",Section::Controls,"duke_talk","DNTTK_DUKE_TALK",true,"OFF: DUKE NEVER SPEAKS. EDUKE32 HAS THE SAME OPTION",
          {{"ON","on","\"on\""},{"OFF","off","\"off\""}},0},
+        // D76: a free song in the INTRO, for people who record (movie_player.cpp).
+        {"STREAMER MODE",Section::Controls,"streamer_mode","DNTTK_STREAMER_MODE",true,"SWAPS THE LICENSED INTRO SONG",
+         {{"OFF","off","\"off\""},{"ON","on","\"on\""}},0},
         // D19AI: SOUND TEST, the last row, its speaker icon as the value.
         sound_test_row(),
     }};
@@ -594,6 +597,9 @@ std::vector<Screen> make_screens() {
         // D10H4 / D10H6: RETRO gives the Duke 3D analog guns close to EDuke32's shot timing.
         {"WEAPON FEEL",Section::Controls,"weapon_feel","DNTTK_WEAPON_FEEL",true,"RETRO: EVERY CLICK FIRES, A STEADY FIRE RATE",
          {{"RETRO","retro","\"retro\""},{"MODERN","modern","\"modern\""}},0},
+        // D77: the Freezer's rules (freezethrower.inc).
+        {"FREEZETHROWER",Section::Controls,"freezethrower","DNTTK_FREEZETHROWER",true,"DUKE 3D: ICE HURTS, THEN FREEZES. DUKE KICKS",
+         {{"DUKE 3D","duke3d","\"duke3d\""},{"ORIGINAL","original","\"original\""}},0},
         // AUTO AIM is the profile's aim assist. D10H3: EDuke32's autoaim, never
         // NPCs (weapon_aim.cpp): EDUKE32 every weapon but throws, HITSCAN (the
         // default) the bullet guns. ORIGINAL follows the original
@@ -713,8 +719,8 @@ std::vector<Screen> make_screens() {
 
 struct Item {const char* label;int guest_sub;int screen;};
 // OPTIONS: the original SOUND (its handler's own return value), then ours.
-const Item options_items[]={{"SOUND",-1,4},{"CONTROLS",-1,0},{"DISPLAY",-1,1},{"GAMEPLAY",-1,2},{"ADVANCED",-1,3}};
-constexpr int option_count=5;
+const Item options_items[]={{"SOUND",-1,4},{"CONTROLS",-1,0},{"DISPLAY",-1,1},{"GAMEPLAY",-1,2},{"ADVANCED",-1,3},{"UPDATES",-1,-2}};
+int option_rows();   // D24V: UPDATES is a sixth row on the title (update_page.inc)
 
 // Recursive: a pad read inside one of our guest calls comes back into
 // game_menu_input on this thread; it then leaves the keys for the next read.
@@ -748,9 +754,9 @@ bool sound_master_pending=false;
 // D19AK: Episode is SELECT AN EPISODE (from NEW GAME); D19AL: Multi is
 // MULTIPLAYER (its one mode today, TWO PLAYER, opens TWO PLAYER OPTIONS).
 // Both are ours alone: no original screen or variable stands behind them.
-enum class Page {Options, Pause, Death, Brief, Ask, Main, Difficulty, TwoPlayer, Character, Keys, Load, LoadAsk, Save, SaveAsk, DeleteAsk, Stats, GameOver, SoundTest, Episode, Multi, Press, Levels, LevelAsk, Credits};
-enum class Act {Resume, Brief, Options, Save, Load, Restart, MainMenu, Continue, Quit, QuitGame, OnePlayer, TwoPlayer, LevelSelect, RestoreKeys, Credits};
-struct ListItem {const char* label;Act act;};
+enum class Page {Options, Pause, Death, Brief, Ask, Main, Difficulty, TwoPlayer, Character, Keys, Load, LoadAsk, Save, SaveAsk, DeleteAsk, Stats, GameOver, SoundTest, Episode, Multi, Press, Levels, LevelAsk, Credits, Update};
+enum class Act {Resume, Brief, Options, Save, Load, Restart, MainMenu, Continue, Quit, QuitGame, OnePlayer, TwoPlayer, LevelSelect, RestoreKeys, Credits, Update};
+struct ListItem {const char* label;Act act;}; bool update_shown();bool update_row();void update_from_main();void update_tick();bool list_update=false;   // D24V (update_page.inc)
 std::atomic<uint64_t> press_left_field{0};   // D20L: when PRESS START was left (its press is its own)
 bool title_page(Page p) {return p==Page::Press || p==Page::Main || p==Page::Difficulty || p==Page::TwoPlayer || p==Page::Character || p==Page::Episode || p==Page::Multi;}
 // D19AK: the episodes and the level index each starts at, its present-day
@@ -1505,7 +1511,7 @@ void build_list(Page p) {
         list.push_back({"MULTIPLAYER",Act::TwoPlayer});
         list.push_back({"LOAD GAME",Act::Load});
         if(levels) list.push_back({"LEVEL SELECT",Act::LevelSelect});
-        list.push_back({"OPTIONS",Act::Options});list.push_back({"CREDITS",Act::Credits});   // D19AQ
+        list.push_back({"OPTIONS",Act::Options});list.push_back({"CREDITS",Act::Credits});if((list_update=update_row())) list.push_back({"UPDATE GAME",Act::Update});   // D19AQ; D24V
     } else if(p==Page::Pause) {
         list.push_back({"RESUME",Act::Resume});
         if(has_briefing()) list.push_back({"MISSION BRIEFING",Act::Brief});
@@ -1540,7 +1546,7 @@ void open_list(Page p,Act highlight) {
 // D08G10: LEVEL SELECT switched while a list is up (the pad code, or dnlevels
 // in the console): the row comes or goes, the highlight stays on its item.
 void list_refresh() {
-    if((page!=Page::Main && page!=Page::Pause && page!=Page::Death) || list.empty() || list_levels==level_select_on.load()) return;
+    if((page!=Page::Main && page!=Page::Pause && page!=Page::Death) || list.empty() || (list_levels==level_select_on.load() && (page!=Page::Main || list_update==update_row()))) return;
     const Act at=list[std::clamp<int>(cursor,0,(int)list.size()-1)].act;
     build_list(page);cursor=item_of(at);
 }
@@ -1844,6 +1850,7 @@ void test_read_sources() {
         if(frames<=0 || frames>20000 || start<=base) continue;
         TestSound t;t.section=TestSection::Movies;t.group=0x200;t.index=k;t.id=(uint32_t)k+1;
         t.first=start;t.end=start+10*frames;t.channel=1;t.name=movie_names[k];t.timed=true;t.rate=37800;
+        t.off=k==ttk::media::intro_clip && ttk::media::streamer_mode();   // D76: its sound is the licensed song
         t.secs=frames/15.0;t.range=frames;
         test_sounds.push_back(t);
     }
@@ -2381,7 +2388,7 @@ void ask_cancel() {
     else open_list(ask_from,ask_act);
     sound(1);
 }
-void open_credits();void credits_back();void credits_turn(int dir);   // D19AQ (credits_page.inc)
+void open_credits();void credits_back();void credits_turn(int dir);void update_move(int dir);void update_change();void update_confirm();void update_back();void update_open(int view,int row);int update_rows();   // D19AQ (credits_page.inc); D24V
 void act_now(Act a) {
     const bool death=page==Page::Death || (page==Page::Ask && ask_from==Page::Death);
     switch(a) {
@@ -2451,7 +2458,7 @@ void move(int dir) {
     if(page==Page::Load) {load_move(dir);return;}
     if(page==Page::LoadAsk) return;
     if(page==Page::Save) {load_move(dir);return;}
-    if(page==Page::Levels) {levels_move(dir);return;}   // D08G10
+    if(page==Page::Levels) {levels_move(dir);return;} if(page==Page::Update) {update_move(dir);return;}   // D08G10; D24V
     if(page==Page::SaveAsk || page==Page::LevelAsk) {save_choice^=1;sound(1);return;}
     if(page==Page::DeleteAsk) {delete_choice^=1;sound(1);return;}
     if(page==Page::Keys) {if(!key_wait) keys_move(dir);return;}
@@ -2464,7 +2471,7 @@ void move(int dir) {
         sound(1);
         return;
     }
-    const int n=screen<0 ? option_count : (int)screens[screen].rows.size();
+    const int n=screen<0 ? option_rows() : (int)screens[screen].rows.size();
     cursor=(cursor+dir+n)%n;
     if(screen>=0) {
         while(screens[screen].rows[cursor].heading) cursor=(cursor+dir+n)%n;
@@ -2478,7 +2485,7 @@ int row_of(int s,const char* key) {
 }
 void change(int dir,uint64_t held_ms) {
     if(title_page(page)) {title_cmds.push_back(dir<0 ? Cmd::Left : Cmd::Right);return;}
-    if(page==Page::Credits) {credits_turn(dir);return;} if(page==Page::SoundTest) {test_group(dir);return;}   // D19AQ; D19AI: a group
+    if(page==Page::Credits) {credits_turn(dir);return;} if(page==Page::Update) {update_change();return;} if(page==Page::SoundTest) {test_group(dir);return;}   // D19AQ; D19AI: a group
     if(page!=Page::Options || screen<0) return;
     Row& r=screens[screen].rows[cursor];
     if(r.sound_test || r.customize) return;   // D19AI, D19Z14: no value to change
@@ -2795,7 +2802,7 @@ void leave_screen(bool keep) {
     }
     draft[s]=committed[s];
     screen=-1;cursor=0;top=0;sound(0);
-    for(int i=0;i<option_count;++i) if(options_items[i].screen==s) cursor=i;
+    for(int i=0;i<option_rows();++i) if(options_items[i].screen==s) cursor=i;
     if(s==style_screen) {   // D19Z14: back to GAMEPLAY, on the row that opened it
         open_screen(gameplay_screen);
         for(size_t i=0;i<screens[screen].rows.size();++i) if(screens[screen].rows[i].customize) cursor=(int)i;
@@ -2836,7 +2843,7 @@ void confirm() {
     case Page::GameOver: if(over_wait<=over_early) over_continue=true;return; // D19Z12; D18F: early
     case Page::Save: save_confirm();return;
     case Page::SaveAsk: if(save_choice==0) save_now(); else {page=Page::Save;sound(1);} return;
-    case Page::Credits: return; case Page::Levels: levels_confirm();return;   // D19AQ; D08G10
+    case Page::Credits: return; case Page::Update: update_confirm();return; case Page::Levels: levels_confirm();return;   // D19AQ; D08G10
     case Page::LevelAsk: if(save_choice==0) level_go(); else {page=Page::Levels;sound(1);} return;
     case Page::DeleteAsk: if(delete_choice==0) delete_now(); else {page=delete_from;sound(1);} return;
     case Page::Options: break;
@@ -2848,7 +2855,7 @@ void confirm() {
     }
     if(screen>=0 && screens[screen].rows[cursor].link) {open_keys(draft[screen][cursor]==1);return;}
     if(screen>=0) {leave_screen(true);return;}
-    const Item& it=options_items[cursor];
+    const Item& it=options_items[cursor];if(it.screen==-2) {update_open(1,0);sound(0);return;}   // D24V
     if(it.guest_sub>=0) {pending_cursor=cursor;pending_sub=it.guest_sub;sound(0);}
     else open_screen(it.screen);
 }
@@ -2872,7 +2879,7 @@ void back(uint16_t mode) {
         if(direct_open) {act_now(Act::Resume);return;} // D20: F2 / F6 from play: back to play
         open_list(Page::Pause,Act::Save);sound(0);return;
     case Page::SaveAsk: page=Page::Save;sound(1);return;
-    case Page::Credits: credits_back();return; case Page::Levels: levels_back();return;   // D19AQ; D08G10
+    case Page::Credits: credits_back();return; case Page::Update: update_back();return; case Page::Levels: levels_back();return;   // D19AQ; D08G10
     case Page::LevelAsk: page=Page::Levels;sound(1);return;
     case Page::DeleteAsk: page=delete_from;sound(1);return;
     case Page::Options: break;
@@ -2964,7 +2971,7 @@ void pointer_select(int i) {
     switch(page) {
     case Page::Main: case Page::Difficulty: case Page::TwoPlayer: case Page::Episode: case Page::Multi: case Page::Press: title_cmds.push_back({Cmd::Pick,i});return;
     case Page::Options:
-        if(screen<0 ? (i<0 || i>=option_count) : (i<0 || i>=(int)screens[screen].rows.size() || screens[screen].rows[i].heading)) return;
+        if(screen<0 ? (i<0 || i>=option_rows()) : (i<0 || i>=(int)screens[screen].rows.size() || screens[screen].rows[i].heading)) return;
         before=cursor;cursor=i;break;
     case Page::Pause: case Page::Death: if(i<0 || i>=(int)list.size()) return; before=cursor;cursor=i;break;
     case Page::Ask: if(i<0 || i>1) return; before=cursor;cursor=i;break;
@@ -2974,7 +2981,7 @@ void pointer_select(int i) {
         break;
     case Page::Load: case Page::Save: if(i<0 || i>=SAVESTATE_SLOTS) return; before=cursor;cursor=i;if(before!=i) load_note.clear();break;
     case Page::SoundTest: if(i<0 || i>=(int)test_view.size()) return; before=cursor;cursor=i;break;
-    case Page::Levels: if(!level_row_ok(i)) return; before=cursor;cursor=i;break;   // D08G10
+    case Page::Levels: if(!level_row_ok(i)) return; before=cursor;cursor=i;break; case Page::Update: if(i<0 || i>=update_rows()) return; before=cursor;cursor=i;break;   // D08G10; D24V
     case Page::SaveAsk: case Page::LevelAsk: before=save_choice;save_choice=i&1;break;
     case Page::DeleteAsk: before=delete_choice;delete_choice=i&1;break;
     case Page::Stats: if(stats_wait>0 || stats_items()<2 || i<0 || i>1) return; before=cursor;cursor=i;break;
@@ -3995,8 +4002,8 @@ void prompts(Guest& g,const Geometry& geo,bool settings) {
 }
 void draw_options(Guest& g,const Geometry& geo) {
     // The handler's 19-line spacing, centered where its three were.
-    const int y=(geo.h-57)/2+geo.y0-19*(option_count-3)/2;
-    for(int i=0;i<option_count;++i) {
+    const int y=(geo.h-57)/2+geo.y0-19*(option_rows()-3)/2;
+    for(int i=0;i<option_rows();++i) {
         g.say(options_items[i].label,0,y+19*i,font_menu|centre|(i==cursor?blue:0));
         const int w=g.width(options_items[i].label,font_menu);
         hot_band(Hot::Row,i,-w/2,w-w/2,y+19*i,19,menu_text_h);
@@ -4475,6 +4482,7 @@ std::vector<std::string> test_hint(const TestSound& t) {
     case TestSection::Music:
         return {"MUSIC1.IDF, CHANNEL "+std::to_string(t.channel)+", TRACK "+of,"37800 HZ STEREO. LOOPS. AT THE MUSIC LEVEL"};
     case TestSection::Movies:
+        if(t.off) return {"MOVIE "+of+", "+std::to_string(t.range)+" FRAMES","NOT PLAYED IN STREAMER MODE"};   // D76
         return {"MOVIE "+of+", "+std::to_string(t.range)+" FRAMES","37800 HZ STEREO. AT THE MOVIE PLAYER LEVEL"};
     case TestSection::Voice: {
         char f[24];std::snprintf(f,sizeof f,"DISM%02d",t.group-0x300);
@@ -4613,7 +4621,7 @@ void hot_label(Guest& g,int index,const char* label,int x,int y,uint32_t font,in
     hot_band(Hot::Row,index,x-w/2,x+w-w/2,y,spacing,font==font_menu?menu_text_h:small_text_h);
 }
 bool overlay_title(const Geometry& geo,std::string text,int x,int y);
-void overlay_commit();
+void overlay_commit();void update_main_words(Guest& g,const Geometry& geo);   // D24V
 std::string text_of(int id);
 // D20L: the level's name as the game shows it (D61B: a hidden level's own).
 std::string level_name(int n) {
@@ -4694,7 +4702,7 @@ void draw_main(Guest& g,const Geometry& geo) {
            !overlay_title(geo,text_of(text_title2),geo.x0+geo.w/2,hy-title_heading_lift+main_title_gap))
             {g.say_id(text_title1,0,hy,font_menu|centre);g.say_id(text_title2,0,hy+19,font_menu|centre);}
     }
-    overlay_commit();
+    update_main_words(g,geo);overlay_commit();   // D24V
     for(int i=0;i<(int)list.size();++i) {
         const int y=-30+15*i;
         const uint32_t f=font_small|centre|(i==cursor?blue:0);
@@ -5653,7 +5661,7 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
             switch(a) {
             case Act::OnePlayer: psx_mod_write_half(players_choice,1);page=Page::Episode;cursor=episode_cursor=0;break; // D19AK
             case Act::LevelSelect: open_levels(Page::Main);s=-1;break;   // D08G10; it sounds itself
-            case Act::Credits: open_credits();break; case Act::TwoPlayer: page=Page::Multi;cursor=0;break; // D19AQ; D19AL
+            case Act::Credits: open_credits();break; case Act::Update: update_from_main();break; case Act::TwoPlayer: page=Page::Multi;cursor=0;break; // D19AQ; D19AL
             case Act::Load: psx_mod_write_half(players_choice,1);open_load(Page::Main);break; // D19K
             case Act::Options:
                 // State 11: sub-screen 9, which D19 makes ours in this very tick.
@@ -5896,7 +5904,7 @@ void game_menu_tick(CPUState* cpu) {
         if(sub==title_sub) {
             if(title_tick(cpu,c)) return;
             sub=psx_mod_read_half(c->sub); // OPTIONS chosen: sub-screen 9, below
-        } else if(page!=Page::Keys && page!=Page::SoundTest && !(page==Page::Ask && ask_from==Page::Keys)) page=Page::Options;
+        } else if(page!=Page::Keys && page!=Page::SoundTest && page!=Page::Update && !(page==Page::Ask && ask_from==Page::Keys)) page=Page::Options;
     }
     if(sub==c->options) {
         // The original OPTIONS (entered, or back from SOUND, CONTROLLER or GAME
@@ -5907,7 +5915,7 @@ void game_menu_tick(CPUState* cpu) {
     } else if(sub==ours_sub && !owned) {
         // A savestate saved on one of our screens: start again at OPTIONS.
         cursor=0;screen=-1;top=0;owned=true;back_label=c->back_label;
-    } else if(sub!=ours_sub) owned=false;
+    } else if(sub!=ours_sub) owned=false; else if(c->mode==0 && page==Page::Update && owned) update_tick();   // D24V
 }
 
 // D19H, in gameplay (mode 1) at the pause dispatch, before the screen's
@@ -6100,7 +6108,7 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
         // A savestate saved on one of our pages: the main menu again.
         enter_main();owned=true;back_label=c->back_label;title_cmds.clear();
     }
-    if(!title_page(page) && page!=Page::Ask && page!=Page::Load && page!=Page::LoadAsk && page!=Page::DeleteAsk && page!=Page::Levels && page!=Page::Credits) return false;
+    if(!title_page(page) && page!=Page::Ask && page!=Page::Load && page!=Page::LoadAsk && page!=Page::DeleteAsk && page!=Page::Levels && page!=Page::Credits && page!=Page::Update) return false;
     busy=true;
     {
         Guest g(cpu);
@@ -6112,7 +6120,7 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
         }
         // D19K: keys queued behind the one that opened LOAD GAME (or QUIT
         // GAME?) act on that page, as they would have a moment later.
-        for(;i<title_cmds.size() && pending_state<0 && (page==Page::Load || page==Page::LoadAsk || page==Page::DeleteAsk || page==Page::Ask || page==Page::Levels || page==Page::Credits);++i) {
+        for(;i<title_cmds.size() && pending_state<0 && (page==Page::Load || page==Page::LoadAsk || page==Page::DeleteAsk || page==Page::Ask || page==Page::Levels || page==Page::Credits || page==Page::Update);++i) {
             switch(title_cmds[i].cmd) {
             case Cmd::Left: change(-1,0);break; case Cmd::Right: change(1,0);break; case Cmd::Up: move(-1);break;
             case Cmd::Down: move(1);break;
@@ -6139,7 +6147,7 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
             psx_mod_write_half(level_choice,0);
             title_enter=false;
         }
-        if(page==Page::Press && pending_state<0) press_tick();   // D20L
+        update_tick();if(page==Page::Press && pending_state<0) press_tick();   // D20L
         if(page==Page::Main && pending_state<0) {
             // State 7: back to PRESS START (state 4) after the idle time.
             if(title_activity) psx_mod_write_half(fe_timer,idle_fields);
@@ -6154,10 +6162,10 @@ bool title_tick(CPUState* cpu,const MenuContext* c) {
 }
 
 #include "credits_page.inc"   // D19AQ
-// D19J: the frontend tick's entry (0x80022324), before the pad read and the state dispatch: the original main menu (state 6 or 7) and its pages (8, 9)
-// become ours before their handlers draw anything, and a state chosen on our
+// D19J: the frontend tick's entry (0x80022324), before the pad read and the state dispatch: the original main menu (state 6 or 7) and its pages (8, 9) become ours before their handlers draw anything, and a state chosen on our
 // pages in the last tick is set.
 #include "title_vista.inc"   // D19AM
+#include "update_page.inc"
 void title_entry(CPUState* cpu) {
     (void)cpu;
     if(!enabled() || psx_mod_replay_active() || g_precise_mode || g_ls_mode || g_psx_call_bail) return;
@@ -6166,7 +6174,7 @@ void title_entry(CPUState* cpu) {
     if(!authentic()) return;
     std::lock_guard<std::recursive_mutex> lock(mutex);
     savestate_check();
-    title_vista_tick();screen_dim(owned && page==Page::Credits);   // D19AM; D19AQ
+    title_vista_tick();screen_dim(owned && (page==Page::Credits || update_dims()));   // D19AM; D19AQ; D24V
     if(handoff==Handoff::Armed) handoff=Handoff::None; // the handler never ran
     const uint16_t state=psx_mod_read_half(fe_state);
     // D19B (developer, DNTTK_MENU_TRACE): frontend state changes at tick entry.
@@ -6454,7 +6462,7 @@ int selection() {
     case Page::Difficulty: return (int16_t)psx_mod_read_half(diff_cursor);   // the original's own cursors
     case Page::TwoPlayer: return (int16_t)psx_mod_read_half(two_cursor);
     case Page::Options: case Page::Pause: case Page::Death: case Page::Ask: case Page::Keys:
-    case Page::Main: case Page::Load: case Page::Save: case Page::SoundTest: case Page::Episode: case Page::Multi: case Page::Press: case Page::Levels: return cursor;
+    case Page::Main: case Page::Load: case Page::Save: case Page::SoundTest: case Page::Episode: case Page::Multi: case Page::Press: case Page::Levels: case Page::Update: return cursor;
     default: return -1;
     }
 }
@@ -6490,7 +6498,7 @@ void draw_switch(Guest& g,const Geometry& geo) {
     case Page::Save: draw_load(g,geo,true);break;
     case Page::SaveAsk: draw_save_ask(g,geo);break;
     case Page::DeleteAsk: draw_delete_ask(g,geo);break;
-    case Page::Credits: draw_credits(g,geo);break; case Page::Levels: draw_levels(g,geo);break;        // D19AQ; D08G10
+    case Page::Credits: draw_credits(g,geo);break; case Page::Update: draw_update(g,geo);break; case Page::Levels: draw_levels(g,geo);break;        // D19AQ; D08G10
     case Page::LevelAsk: draw_level_ask(g,geo);break;
     }
 }
@@ -6513,14 +6521,14 @@ struct LayerCache {
 } layer_cache;
 int layer_variant_row_ok(int r) {
     switch(page) {
-    case Page::Options: return screen<0 ? r<option_count : r<(int)screens[screen].rows.size() && !screens[screen].rows[r].heading;
+    case Page::Options: return screen<0 ? r<option_rows() : r<(int)screens[screen].rows.size() && !screens[screen].rows[r].heading;
     case Page::Pause: case Page::Death: case Page::Main: return r<(int)list.size();
     case Page::Difficulty: case Page::TwoPlayer: return r<4;
     case Page::Episode: return r<episode_count;
     case Page::Multi: case Page::Press: return r<1;
     case Page::Load: case Page::Save: return r<SAVESTATE_SLOTS;
     case Page::Ask: case Page::SaveAsk: case Page::DeleteAsk: case Page::LevelAsk: return r<=1;
-    case Page::Levels: return level_row_ok(r);   // D08G10
+    case Page::Levels: return level_row_ok(r); case Page::Update: return r<update_rows();   // D08G10; D24V
     case Page::Keys: return r<key_row_count && key_rows[r].action>=0;
     case Page::SoundTest: return r<(int)test_view.size();
     default: return false;
@@ -6625,7 +6633,7 @@ void draw_page(CPUState* cpu,const MenuContext* c) {
     ttk_menu_drawn(); // D19B diagnostics
     // (D20L: the pause, briefing, main and PRESS START pages commit their title lines.)
     if(page!=Page::Load && page!=Page::LoadAsk && page!=Page::Save && page!=Page::SaveAsk && page!=Page::DeleteAsk &&
-       page!=Page::Pause && page!=Page::Brief && page!=Page::Main && page!=Page::Press && page!=Page::Levels && page!=Page::LevelAsk && page!=Page::Credits) thumb_hide();
+       page!=Page::Pause && page!=Page::Brief && page!=Page::Main && page!=Page::Press && page!=Page::Levels && page!=Page::LevelAsk && page!=Page::Credits && page!=Page::Update) thumb_hide();
     list_refresh();   // D08G10
     busy=true;
     const bool layer=!layer_dev_off() && layer_presenter(); // D19Z8

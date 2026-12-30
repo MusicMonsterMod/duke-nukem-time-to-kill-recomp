@@ -337,7 +337,6 @@ distributed.
 ## Credits
 
 - **Made by** Music Monster.
-- **Testers**: triippiing, Lord_aetius, Lawless Les, @magnusgaming82 and cheebsontoast.
 - **[PSXRecomp](https://github.com/RetroPortingToolKit/psxrecomp)**, the
   PlayStation static recompiler this port is built on, by Matthew Stanley (mstan)
   and the RetroPortingToolkit team (PolyForm Noncommercial 1.0.0). My framework

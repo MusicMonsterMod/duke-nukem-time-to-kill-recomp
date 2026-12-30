@@ -85,7 +85,7 @@ static bool shimmy_object_moved() {
 }
 // How fast the player asks him to go, signed along the held way.
 static double shimmy_pace(const InputFrame& f) {
-    const bool fast=f.held[walk];   // Shift
+    const bool fast=f.push>0?f.held[walk]:input_running();   // keys: ALWAYS RUN, Caps Lock and Shift (D09G)
     // Keys give the whole of the pace; a stick what it leans, and at its rim the fast one.
     double pace=shimmy_top;
     if(const double lean=f.push;lean>0) {

@@ -4,7 +4,9 @@
 // DUKE HILL and HOG HEAVEN lay some wall tiles wrongly: parapets with stray
 // texels or an opaque black background, a gable built from the wrong tiles, a
 // lintel with its logs on the slant, a tree with its top drawn twice, walls
-// whose brick courses and columns break at a cell's edge. The build step
+// whose brick courses and columns break at a cell's edge. D17CN: the first alley
+// (levels 0, 5, 9, 13) has one cell without the curb of its neighbors, a tunnel
+// of level 0 one without its rail (documentation/723-d17cn-alley-curb.md). The build step
 // tools/local/build_ttk_walls.py repairs those tiles from the owned disc and
 // lists the faces that take them (ttk-walls.pack; wall_art.cpp loads it and
 // paints the tiles into the second texture bank, x 256-447, y 256-479).

@@ -386,6 +386,7 @@ namespace ttk {bool loading_logo_shows(int){return false;}}   // D19AM (loading_
 extern "C" void audio_trace_get_stats(AudioTraceStats* out){if(out)*out=AudioTraceStats{};}   // D36P teleporter sound timing (runtime)
 // D08K9: opt-in clip availability for landing ownership fixtures.
 static bool landing_clips;
+namespace ttk {struct HostClip;const HostClip* anim_host_clip(unsigned) {return nullptr;}}   // D08AL: no walk clips here, the original gaits
 namespace ttk {bool anim_extra_clip(unsigned clip,uint32_t& first,uint32_t& count){
     if(!landing_clips)return false;first=10000+clip*10;count=3;return true;
 }}
@@ -1588,6 +1589,28 @@ int main(int argc,char** argv) {
         setenv("DNTTK_GRAB","auto",1);
         ttk::modern=false;rest();assert(!fly(500,0));ttk::modern=true;         // Vanilla
         }
+        // D08AH11: a ladder whose bottom hangs over him: the jump straight up under it asks for it too, in reach, looking at
+        // it, with GRAB AUTO; not one that comes down to him, not from off the floor, not with fire or crouch.
+        {
+            const uint32_t flags=psx_mod_read_word(table+28*842);
+            psx_mod_write_word(table+28*842,0x200);psx_mod_write_half(object+0x1c,uint16_t(int(std::lround(view*4096/6.283185307179586))&4095));
+            auto hang=[&](int low){const int16_t b[8]={-190,-1500,0,0,190,int16_t(low),0,0};for(int i=0;i<8;++i)psx_mod_write_half(box+2*i,uint16_t(b[i]));psx_mod_write_half(object+0x2c,842);};
+            ttk::input.move_y=0;hang(100);psx_mod_write_word(p+0x220,node);
+            rest();assert(fly(400,0)==3);
+            rest();assert(!fly(620,0));rest();assert(!fly(-400,0));
+            for(int a:{ttk::fire,ttk::crouch,ttk::original_aim}) {rest();ttk::input.held[a]=true;assert(!fly(400,0));ttk::input.held[a]=false;}
+            rest();fly(3500,0,10,60);assert(!fly(400,0));                      // out of something else than the floor
+            setenv("DNTTK_GRAB","hold",1);rest();assert(!fly(400,0));setenv("DNTTK_GRAB","auto",1);
+            hang(1500);rest();assert(!fly(400,0));
+            // Pushed at it from close by he waits under it.
+            auto waits=[]{const std::string t=ttk::controls_debug_json();return std::atoi(t.c_str()+t.find("\"waits\":")+8);};
+            hang(-20);ttk::input.move_y=1;int n=waits();rest();fly(310,0);assert(waits()==n+1);
+            hang(1500);n=waits();rest();fly(310,0);assert(waits()==n);          // it comes down to him
+            hang(-20);ttk::input.move_y=0;n=waits();rest();fly(310,0);assert(waits()==n);   // straight up: nothing to wait for
+            ttk::input.move_y=1;
+            psx_mod_write_word(table+28*842,flags);psx_mod_write_word(p+0x220,0);
+            std::puts("PASS: D08AH11 a ladder hanging over him: caught by the jump straight up, and waited under when pushed at");
+        }
         // A climbing wall, square ahead: as a ladder.
         psx_mod_write_half(object+0x1c,uint16_t(int(std::lround(view*4096/6.283185307179586))&4095));
         shape(756,-512,0,512,0);
@@ -1958,8 +1981,15 @@ int main(int argc,char** argv) {
         for(int i=0;i<10;++i) {last=s32(p+4);update(1);assert(std::abs(s32(p+4)-last-20)<=1 && s32(p+12)==-107);}   // 600 a second
         for(int i=0;i<4;++i)update(0);
         last=s32(p+4);update(0);assert(s32(p+4)==last && psx_mod_read_half(p+0x60)==149);   // still within 0.13 s
-        ttk::input.held[ttk::walk]=true;for(int i=0;i<8;++i)update(-1);
-        last=s32(p+4);update(-1);assert(std::abs(last-s32(p+4)-25)<=1);ttk::input.held[ttk::walk]=false;   // Shift: 750
+        ttk::running=true;for(int i=0;i<8;++i)update(-1);
+        last=s32(p+4);update(-1);assert(std::abs(last-s32(p+4)-25)<=1);   // the keys running: 750
+        // D09G: a stick keeps its own rule, whatever the keys would do: its push, or its button held.
+        for(int i=0;i<3;++i)update(0);
+        ttk::input.push=.85f;for(int i=0;i<5;++i)update(1);
+        last=s32(p+4);update(1);assert(std::abs(s32(p+4)-last-20)<=1);
+        ttk::running=false;ttk::input.held[ttk::walk]=true;update(1);update(1);
+        last=s32(p+4);update(1);assert(std::abs(s32(p+4)-last-25)<=1);
+        ttk::input.held[ttk::walk]=false;ttk::input.push=0;for(int i=0;i<3;++i)update(-1);
         update(1);update(1);update(1);last=s32(p+4);update(1);update(1);assert(s32(p+4)>last);   // turned round
         // Round the outside corner at x=300 with the key held: on the face x=300, looking at it.
         bool between=false;double step=0,x=s32(p+4),z=s32(p+12);
@@ -2968,6 +2998,86 @@ int main(int argc,char** argv) {
     psx_mod_write_half(p+0x74,6);transition.gpr[31]=0x8005a3d4;
     hooks().at(0x80059db0)(&transition,0x80059db0);assert(psx_mod_read_half(0x801effd2)==1024);
     psx_mod_write_half(p+0x74,63);psx_mod_write_byte(p+0x3ba,0);
+    // D10H10: WEAPON FEEL RETRO on the Buffalo Rifle and the Crossbow. A small
+    // model of the original's upper track (its key durations, one callback per
+    // update) runs with the real hook in front of it: a press from rest, with
+    // the gun up and while it is being lowered, held fire, and clicks in every
+    // rhythm. A quick click never beats held fire, and MODERN is untouched.
+    {
+        CPUState upper=transition;upper.gpr[31]=0x8005a5a8;
+        struct Key {unsigned flags,duration;};
+        const std::map<unsigned,std::vector<Key>> tracks={{20,{{1,150}}},{23,{{1,150}}},{24,{{0,20},{0,20},{0,20},{1,20}}},{25,{{8,30},{1,30}}},
+            {26,{{0,210}}},{27,{{0,50},{0,50},{0,40},{0,40},{0,50},{1,60}}},{28,{{0,40},{0,40},{0,40},{0,40},{0,40},{1,40}}}};
+        std::map<uint32_t,uint16_t> saved;
+        auto half=[&](uint32_t at,unsigned value){if(!saved.count(at))saved[at]=psx_mod_read_half(at);psx_mod_write_half(at,uint16_t(value));};
+        const uint32_t keys=0x801b4000;half(0x800d8324,keys&0xffff);half(0x800d8326,keys>>16);
+        std::map<unsigned,unsigned> first;unsigned next=0,row=1;
+        for(const auto& [track,list] : tracks) {
+            first[track]=next;half(0x800c2d64+8*track+2,row);half(0x800d8328+4*row,next);half(0x800d8328+4*row+2,unsigned(list.size()));++row;
+            for(const Key& key : list) {half(keys+8*next,key.flags);half(keys+8*next+2,key.duration);++next;}
+        }
+        for(uint32_t at : {p+0x74,p+0x76,p+0x7a,p+0x224,p+0x226,0x801effd2u,p+0x3b8})half(at,psx_mod_read_half(at));
+        half(0x800d21fc,10);half(0x800d21fe,0);psx_mod_write_word(p+0x224,0);
+        unsigned weapon=6,action=27,track=20,key=0;int left=150,timer=0;bool backwards=false;std::vector<int> shots;int now=0;
+        auto start=[&](unsigned to,bool back=false){track=to;backwards=back;key=back ? unsigned(tracks.at(to).size())-1 : 0;left=int(tracks.at(to)[key].duration);};
+        auto step=[&](bool held) {
+            ++now;ttk::input.sequence+=1;call(0x8003ade4,c,p,0x80025ee8);
+            ttk::input.held[ttk::fire]=held;
+            psx_mod_write_byte(p+0x3b8,2);psx_mod_write_byte(p+0x3b9,weapon);
+            psx_mod_write_half(p+0x74,track);psx_mod_write_half(p+0x76,left);psx_mod_write_half(p+0x7a,first[track]+key);
+            const bool pad=held || ttk::weapon_feel_latched_fire();
+            call(0x8005a210,p,0x800c2754,0x80041b34);
+            timer=std::max(0,timer-10);
+            for(int delta=11;delta>0;) {   // 0x8005a588: once more with what each finished key leaves over
+                psx_mod_write_half(p+0x74,track);psx_mod_write_half(p+0x76,left);psx_mod_write_half(p+0x7a,first[track]+key);
+                psx_mod_write_half(0x801effd2,delta);hooks().at(0x80059db0)(&upper,0x80059db0);
+                delta=int16_t(psx_mod_read_half(0x801effd2));
+                if(delta<left) {left-=delta;break;}
+                delta-=left;
+                const auto& list=tracks.at(track);
+                if(track==25 && (list[key].flags&8)) {shots.push_back(now);ttk::weapon_feel_shot();}
+                if(backwards ? key>0 : key+1<list.size()) {key+=backwards ? -1 : 1;left=int(list[key].duration);continue;}
+                if(track==25)start(action);
+                else if(track==action) {start(pad ? 25 : 23);timer=100;}
+                else if(track==24 && !backwards)start(25);
+                else if(track==24)start(20);
+                else start(track);
+            }
+            if(track==20 && pad)start(24);
+            else if(track==23 && pad)start(25);
+            else if(track==23 && !timer)start(24,true);
+        };
+        auto idle=[&]{for(int i=0;i<90;++i)step(false);assert(track==20);shots.clear();};
+        auto pressed=[&](int updates){ttk::weapon_feel_press();const int at=now;for(int i=0;i<updates;++i)step(true);for(int i=0;i<45 && shots.empty();++i)step(false);
+            assert(shots.size()==1);return shots[0]-at;};
+        auto gap=[&](int every,int down) {   // the shortest time between two shots of a click series (0: held)
+            idle();ttk::weapon_feel_press();
+            for(int i=0;i<400;++i) {if(every && i && i%every==0)ttk::weapon_feel_press();step(!every || i%every<down);}
+            int least=1000;for(size_t i=1;i<shots.size();++i)least=std::min(least,shots[i]-shots[i-1]);
+            assert(shots.size()>=4);return least;
+        };
+        std::map<unsigned,int> original;
+        for(const char* feel : {"modern","retro"})for(const auto& [id,work] : {std::pair<unsigned,unsigned>{6,27},{3,28}}) {
+            const bool retro=!std::strcmp(feel,"retro");
+            ttk_live_env_set("DNTTK_WEAPON_FEEL",feel);weapon=id;action=work;start(20);idle();
+            const int rest=pressed(2);assert(retro ? rest==2 : rest>=10);
+            if(retro) {idle();assert(pressed(0)==2);}                          // a click no update saw
+            idle();pressed(2);while(track!=23)step(false);shots.clear();
+            const int up=pressed(1);assert(retro ? up<=4 : up>=3);             // the gun is still up
+            idle();pressed(2);while(!(track==24 && backwards))step(false);step(false);shots.clear();
+            if(retro)assert(pressed(1)<=4);                                    // it is being lowered
+            const int held=gap(0,0);
+            if(!retro)original[id]=held;
+assert(std::strstr(ttk::controls_debug_json(),"\"cpu_boost\":false")); // and needs no CPU SPEED boost
+                        assert(held==original[id]);                                        // the repeat rate is the original's
+            for(int every=2;every<45;++every)for(int down : {1,2}) {   // nor do clicks beat it, once or on average
+                assert(gap(every,std::min(down,every-1))>=held);assert(shots.back()-shots.front()>=held*int(shots.size()-1));
+            }
+        }
+        ttk_live_env_set("DNTTK_WEAPON_FEEL",nullptr);ttk::input.held[ttk::fire]=false;
+        for(const auto& [at,value] : saved)psx_mod_write_half(at,value);
+        std::puts("PASS: D10H10 Buffalo Rifle and Crossbow press response, unchanged repeat rate, clicks no faster than held fire, MODERN untouched");
+    }
     // D08Z: the manual jump style plays the lower-body preparation 96 three
     // times faster, once per player update; assisted and other tracks unchanged.
     {
@@ -4380,6 +4490,31 @@ int main(int argc,char** argv) {
         int32_t ys[]={-10013,-10003,-9947,-9781,-9792};
         for(int k=0;k<5;++k) {put(148,3,8740,ys[k],object);update();if(k<4)assert(psx_mod_read_half(p+0x60)==148);}
         assert(psx_mod_read_half(p+0x60)==188 && entries("catch")==1);
+        // D22H11: the up question below the ladder's top is asked level with the ladder (here -11262..-9216,
+        // 13580..13958 across): from under the bottom rung or past its side. At the top, for the other
+        // directions, for other callers and in Vanilla its start stays.
+        {
+            const uint32_t map=0x801ea800,parts=0x801eb000,sp=0x801ffd00;
+            const auto old_map=psx_mod_read_word(p+0x40),old_parts=psx_mod_read_word(p+0x3c);
+            psx_mod_write_word(p+0x40,map);psx_mod_write_word(p+0x3c,parts);
+            for(int j:{12,15}) {psx_mod_write_byte(map+0x24+j,j);psx_mod_write_word(parts+32*j+0x18,uint32_t(-9126));}
+            auto ask=[&](int32_t y,int32_t z,uint32_t direction=0,uint32_t ra=0x8007dc84) {
+                psx_mod_write_word(sp+0x18,9025);psx_mod_write_word(sp+0x1c,uint32_t(y));psx_mod_write_word(sp+0x20,uint32_t(z));
+                CPUState cpu{};cpu.gpr[4]=p+0x1c;cpu.gpr[5]=sp+0x38;cpu.gpr[16]=p;cpu.gpr[19]=direction;cpu.gpr[29]=sp;cpu.gpr[31]=ra;
+                for(auto& cb:hooks().at(0x80066e34).list)cb(&cpu,0x80066e34);
+                assert(int32_t(psx_mod_read_word(sp+0x18))==9025);
+                return std::pair<int32_t,int32_t>(int32_t(psx_mod_read_word(sp+0x1c)),int32_t(psx_mod_read_word(sp+0x20)));
+            };
+            using At=std::pair<int32_t,int32_t>;
+            put(188,3,9025,-8700,object);
+            assert((ask(-9126,13769)==At{-9280,13769}) && (ask(-8000,13769)==At{-9280,13769}));
+            assert((ask(-10000,13769)==At{-10000,13769}) && (ask(-10000,14200)==At{-10000,13926}));
+            assert((ask(-11300,13769)==At{-11300,13769}) && (ask(-11300,14200)==At{-11300,14200}));
+            assert((ask(-9126,13769,1)==At{-9126,13769}) && (ask(-9126,13769,0,0x8007c000)==At{-9126,13769}));
+            ttk::modern=false;assert((ask(-9126,13769)==At{-9126,13769}));ttk::modern=true;
+            psx_mod_write_word(p+0x40,old_map);psx_mod_write_word(p+0x3c,old_parts);
+            std::puts("PASS: D22H11 the climb's up question below the top is asked level with the ladder");
+        }
         // D08J10 third candidate: after a catch the legs hang (207) until the
         // toes 188 would place reach the lowest rung (bottom - 234). Under a
         // high ladder (bottom -11276) they stay hanging; once Duke is high

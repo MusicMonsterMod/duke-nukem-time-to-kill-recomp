@@ -127,7 +127,9 @@ def main(argv=None, place=None):
     p.add_argument('--play-style', choices=profiles.PLAY_STYLE_MODES, help='save Modernized PLAY STYLE: modern (default; built for mouse and keyboard, fluid motion), source (modern with the quick starts, stops and strafes of a Source engine game, heavier jumps and automatic climbing), classic (the original motion and controls) or custom (your own last mix); a flag for one of its rows makes the mix your own')
     p.add_argument('--jetpack-fall', choices=profiles.JETPACK_FALLS, help='save Modernized fall after switching the jetpack off: steer (default; keep your speed and steer) or drop (the original); Vanilla always uses drop')
     p.add_argument('--ground', choices=profiles.GROUNDS, help='save Modernized running: original (default) or source (even acceleration, a short braked stop, the opposite key brakes)')
-    p.add_argument('--jump-weight', choices=profiles.JUMP_WEIGHTS, help='save Modernized jump weight: original (default) or heavy (the same height and reach, up and down sooner)')
+    p.add_argument('--walk', choices=profiles.WALKS, help='save Modernized walking: brisk (default; twice the original pace, with its own animation), source (three times, the walk of Half-Life 2) or original')
+    p.add_argument('--jump-look', choices=profiles.JUMP_LOOKS, help='save Modernized jump animation: original (default) or source (legs tucked and level instead of the long leap; the jump itself is the same)')
+    p.add_argument('--jump-weight', choices=profiles.JUMP_WEIGHTS, help='save Modernized jump weight: original (default), heavy (the same height and reach, up and down sooner) or source (the same again with the gravity of Half-Life 2)')
     p.add_argument('--air-push', choices=profiles.AIR_PUSHES, help='save Modernized push in a standing jump: strong (default; move where you push for the whole jump) or original')
     p.add_argument('--standing-jump', choices=profiles.STANDING_JUMPS, help='save Modernized standing jump: original (default) or quick (the same height, up and down in half the time)')
     p.add_argument('--high-ledges', choices=profiles.HIGH_LEDGES_MODES, help='save Modernized high ledges: auto (default; the high jump when a ledge ahead needs it) or original')
@@ -387,6 +389,7 @@ def main(argv=None, place=None):
     env['DNTTK_CROSSHAIR'] = '1' if controls['crosshair'] else '0'
     env['DNTTK_WEAPON_AIM'] = controls['weapon_aim'] if settings['active'] == 'modernized' else 'original'
     env['DNTTK_CAMERA_MODE'] = controls['camera'] if settings['active'] == 'modernized' else 'original'
+    env['DNTTK_ALWAYS_RUN'] = '1' if controls['always_run'] == 'on' else '0'  # D09G
     env['DNTTK_CONTROLLER_RUN'] = controls['controller_run']  # D09D
     env['DNTTK_CONTROLLER_FEEL'] = controls['controller_feel']
     env['DNTTK_VIBRATION'] = str(controls['vibration'])  # D09C

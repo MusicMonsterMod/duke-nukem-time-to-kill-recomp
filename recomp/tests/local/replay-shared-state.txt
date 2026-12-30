@@ -2252,6 +2252,7 @@ psxrecomp/runtime/src/load_accel.c	s_horizon_sites
 psxrecomp/runtime/src/main.cpp	audio_legacy_mode()::v
 psxrecomp/runtime/src/main.cpp	capture_pad_slot(int, PsxNetPad*)::mixed_before
 psxrecomp/runtime/src/main.cpp	capture_pad_slot(int, PsxNetPad*)::mixed_blocked
+psxrecomp/runtime/src/main.cpp	capture_pad_slot(int, PsxNetPad*)::mixed_blocked_menu
 psxrecomp/runtime/src/main.cpp	controller_anti_deadzone
 psxrecomp/runtime/src/main.cpp	controller_deadzone
 psxrecomp/runtime/src/main.cpp	controller_map
@@ -3651,6 +3652,7 @@ psxrecomp/runtime/src/traps.c	s_host_threads
 psxrecomp/runtime/src/traps.c	s_main_fiber
 psxrecomp/runtime/src/traps.c	s_mode
 src/ttk/anim_override.cpp	ttk::hook(CPUState*, unsigned int)::expected (per thread, not copied)
+src/ttk/anim_override.cpp	ttk::host_clips
 src/ttk/anim_override.cpp	ttk_base_path()::home
 src/ttk/automap.cpp	ttk::air
 src/ttk/automap.cpp	ttk::building
@@ -4526,7 +4528,7 @@ src/ttk/game_menu.cpp	ttk::extras_watch
 src/ttk/game_menu.cpp	ttk::fail_reload
 src/ttk/game_menu.cpp	ttk::finals
 src/ttk/game_menu.cpp	ttk::fps_seen
-src/ttk/game_menu.cpp	ttk::game_menu_controller(unsigned int, unsigned short)::previous
+src/ttk/game_menu.cpp	ttk::game_menu_controller(unsigned int, unsigned short, unsigned short, unsigned short)::previous
 src/ttk/game_menu.cpp	ttk::game_menu_input(ttk::MenuKeys const&)::armed
 src/ttk/game_menu.cpp	ttk::game_menu_input(ttk::MenuKeys const&)::carry
 src/ttk/game_menu.cpp	ttk::game_menu_input(ttk::MenuKeys const&)::press_start_field
@@ -4938,6 +4940,9 @@ src/ttk/modern_controls.cpp	ttk::blast_rebangs
 src/ttk/modern_controls.cpp	ttk::camera_air_tau()::v
 src/ttk/modern_controls.cpp	ttk::camera_drop_limit()::v
 src/ttk/modern_controls.cpp	ttk::camera_follow_modern()::on
+src/ttk/modern_controls.cpp	ttk::camera_raise_goal()::bars
+src/ttk/modern_controls.cpp	ttk::camera_raise_goal()::climb
+src/ttk/modern_controls.cpp	ttk::camera_raise_goal()::hang
 src/ttk/modern_controls.cpp	ttk::camera_raise_goal()::raise
 src/ttk/modern_controls.cpp	ttk::camera_target_near(CPUState*, unsigned int)::off
 src/ttk/modern_controls.cpp	ttk::cast_base
@@ -5230,6 +5235,7 @@ src/ttk/modern_controls.cpp	ttk::kick_freeze()::value
 src/ttk/modern_controls.cpp	ttk::kick_reach()::value
 src/ttk/modern_controls.cpp	ttk::kick_tilt()::value
 src/ttk/modern_controls.cpp	ttk::ladder_end_update(CPUState*)::last_animation
+src/ttk/modern_controls.cpp	ttk::ladder_end_update(CPUState*)::trace
 src/ttk/modern_controls.cpp	ttk::ladder_grab_debug_json()::buffer
 src/ttk/modern_controls.cpp	ttk::ladder_mount_updates()::n
 src/ttk/modern_controls.cpp	ttk::lamp_bake_d41p(unsigned char*, unsigned int, unsigned int)::mode
@@ -5588,6 +5594,7 @@ src/ttk/modern_controls.cpp	ttk::view_subunit()::k
 src/ttk/modern_controls.cpp	ttk::vista_center_point
 src/ttk/modern_controls.cpp	ttk::vista_center_ticks
 src/ttk/modern_controls.cpp	ttk::vista_spot_pick(int, ttk::VistaPose&)::seed
+src/ttk/modern_controls.cpp	ttk::walk_debug_json()::out
 src/ttk/modern_controls.cpp	ttk::wall_backflip_climb(CPUState*)::saved
 src/ttk/modern_controls.cpp	ttk::wall_backflip_climb_pending
 src/ttk/modern_controls.cpp	ttk::wall_backflip_climb_updates
@@ -5856,6 +5863,7 @@ src/ttk/near_clip.cpp	ttk::exact_origin_on()::v
 src/ttk/near_clip.cpp	ttk::far_reserve()::v
 src/ttk/near_clip.cpp	ttk::filter_missing_animation(CPUState*)::on
 src/ttk/near_clip.cpp	ttk::folded_quads_on()::v
+src/ttk/near_clip.cpp	ttk::glow_depth_on()::on
 src/ttk/near_clip.cpp	ttk::hook(CPUState*, unsigned int)::timed
 src/ttk/near_clip.cpp	ttk::host_arena()::extra
 src/ttk/near_clip.cpp	ttk::identity()::expected (per thread, not copied)
@@ -6134,6 +6142,7 @@ src/ttk/pc_input.cpp	ttk::input_jump_late()::on
 src/ttk/pc_input.cpp	ttk::input_live_look(unsigned long&, double&, double&, double)::peek
 src/ttk/pc_input.cpp	ttk::input_menu_cursor(float&, float&, bool&, bool&)::last_x
 src/ttk/pc_input.cpp	ttk::input_menu_cursor(float&, float&, bool&, bool&)::last_y
+src/ttk/pc_input.cpp	ttk::input_menu_stick(SDL_Gamepad*, ttk::MenuStickUse)::taken
 src/ttk/pc_input.cpp	ttk::input_pad()::circle_tap_done
 src/ttk/pc_input.cpp	ttk::input_pad()::circle_tap_from
 src/ttk/pc_input.cpp	ttk::input_pad()::circle_tapping
@@ -6154,6 +6163,8 @@ src/ttk/pc_input.cpp	ttk::jump_deadline
 src/ttk/pc_input.cpp	ttk::jump_pressed_at
 src/ttk/pc_input.cpp	ttk::jump_seen_ms
 src/ttk/pc_input.cpp	ttk::key_capture
+src/ttk/pc_input.cpp	ttk::key_run
+src/ttk/pc_input.cpp	ttk::key_run_option
 src/ttk/pc_input.cpp	ttk::keys
 src/ttk/pc_input.cpp	ttk::ladder_hint_at
 src/ttk/pc_input.cpp	ttk::ladder_leap_used
@@ -6173,6 +6184,7 @@ src/ttk/pc_input.cpp	ttk::look_ring
 src/ttk/pc_input.cpp	ttk::menu_downs
 src/ttk/pc_input.cpp	ttk::menu_had_keys
 src/ttk/pc_input.cpp	ttk::menu_handler
+src/ttk/pc_input.cpp	ttk::menu_pads
 src/ttk/pc_input.cpp	ttk::menu_reps
 src/ttk/pc_input.cpp	ttk::menu_select_deadline
 src/ttk/pc_input.cpp	ttk::menu_wheel
@@ -6232,13 +6244,9 @@ src/ttk/pc_input.cpp	ttk::shoulder
 src/ttk/pc_input.cpp	ttk::sidearm_flight_seen
 src/ttk/pc_input.cpp	ttk::skip_held_fn
 src/ttk/pc_input.cpp	ttk::skip_press_fn
-src/ttk/pc_input.cpp	ttk::stick_report(void*, SDL_Event*)::last
-src/ttk/pc_input.cpp	ttk::stick_report(void*, SDL_Event*)::which
-src/ttk/pc_input.cpp	ttk::stick_report(void*, SDL_Event*)::x
-src/ttk/pc_input.cpp	ttk::stick_report(void*, SDL_Event*)::y
+src/ttk/pc_input.cpp	ttk::stick_report(void*, SDL_Event*)::seen
 src/ttk/pc_input.cpp	ttk::stick_reports
 src/ttk/pc_input.cpp	ttk::stick_reports_lock
-src/ttk/pc_input.cpp	ttk::stick_reports_pad
 src/ttk/pc_input.cpp	ttk::stick_spring
 src/ttk/pc_input.cpp	ttk::stick_take(double, double&, double&)::last
 src/ttk/pc_input.cpp	ttk::stick_take(double, double&, double&)::taken

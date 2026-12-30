@@ -23,15 +23,18 @@
 // for steroids. Velocities in memory, the path, the landing speed and so fall
 // damage and savestates keep the original's values. A jump higher than the
 // running one (source_jump) falls up to 1.17 times faster still. Only jumps;
-// walking off an edge falls as before.
+// walking off an edge falls as before. DNTTK_JUMP_WEIGHT=source (D08AL3) is the
+// same with Half-Life 2's gravity, 1.36 times faster, up and down alike.
 static bool source_ground_on() {
     const char* v=ttk_live_env("DNTTK_GROUND");
     return v && !std::strcmp(v,"source") && input_modernized() && independent_camera();
 }
 // JUMP MANUAL with this ground: a jump leaves at once (pc_input keeps its press longer).
 bool source_takeoffs() {return source_ground_on() && manual_jump();}
-static bool source_weight_on() {return stand_setting("DNTTK_JUMP_WEIGHT","heavy");}
+static bool source_weight_full() {return stand_setting("DNTTK_JUMP_WEIGHT","source");}
+static bool source_weight_on() {return stand_setting("DNTTK_JUMP_WEIGHT","heavy") || source_weight_full();}
 static double crouch_walk_speed();                   // crouch_walk.inc
+static double land_walk_speed();                     // walk_pace.inc (D08AL)
 static bool crouch_walk_modern();
 static constexpr double source_stance_speed=800;    // under this a stop is shown in the stance
 static PSX_RL_OBJ struct {
@@ -45,6 +48,7 @@ static PSX_RL_OBJ struct {
     bool seen;int32_t px,pz;   // position at the last player update
     Vec2 drift;                // speed over the last update, however he moved
     double air_ratio,air_carry;
+    double over;               // the last flight's real speed over HEAVY's in the same place; 0: the same
     bool landed;               // the last update was a flight
     bool hopped;               // the last flight was a jump
     bool launched,falling;     // a takeoff to be given its speeds; past the top
@@ -65,6 +69,8 @@ static double source_rate() {   // steroids run the clip, and so Duke, faster
     return (steroid_flags()&2) && (int16_t)psx_mod_read_half(player+0x366)>0 && rate>0x1000 && rate<=0x2000?rate/4096.0:1.0;
 }
 static bool source_moving() {return source.live && source_ground_on();}
+// The speed out of a flight, as HEAVY's would be: a hop and a landing go as far with either weight.
+static Vec2 source_landing() {return source.over>0?Vec2{source.drift.x/source.over,source.drift.z/source.over}:source.drift;}
 static double source_speed() {return std::hypot(source.v.x,source.v.z);}
 // First of the player update's helpers (0x8005a210).
 static void source_update() {
@@ -125,7 +131,7 @@ static void source_enter(bool keys,double speed) {
     if(source.live)return;
     source.live=true;source.carry={0,0};
     const double n=std::hypot(source.drift.x,source.drift.z);
-    if(source.landed)source.v=source.drift;
+    if(source.landed)source.v=source_landing();
     else if(keys && n>0) {const double k=std::min(1.0,speed/n);source.v={source.drift.x*k,source.drift.z*k};}
     else source.v={0,0};
 }
@@ -163,6 +169,15 @@ static double source_hover(CPUState* cpu) {
     const double h=(int32_t)psx_mod_read_word(player+0x1c8)-stand-(int32_t)psx_mod_read_word(player+8);
     return h>0 && h<one_step?h:0;
 }
+// The share of a running jump in a takeoff at this speed. D08AL: WALK's faster
+// walks jump as high as the original walk does, or he would miss ledges he
+// reached before. Only out of the walk: a run, one slowing down to the walk and
+// a hop out of a landing go by their speed alone.
+static double source_jump_share(double speed) {
+    const double rate=source_rate(),pace=land_walk_speed()*rate;
+    if(!input_running() && !source.landed && speed<=pace*1.02)speed*=source_walk_speed*rate/pace;
+    return std::min(1.0,speed/(source_run_speed*rate));
+}
 static bool source_jump(CPUState* cpu,const InputFrame& f) {
     const unsigned a=psx_mod_read_half(player+0x60);
     if(!source_ground_on() || !manual_jump() || !f.active || psx_mod_read_byte(player+0x22c)!=0)return false;
@@ -181,9 +196,9 @@ static bool source_jump(CPUState* cpu,const InputFrame& f) {
     const double hover=again?source_hover(cpu):0;
     Vec2 dir=movement(view_yaw(),f.move_x,f.move_y);
     const double push=std::hypot(dir.x,dir.z);
-    const Vec2 v=source.landed?source.drift:source.live?source.v:Vec2{0,0};
+    const Vec2 v=source.landed?source_landing():source.live?source.v:Vec2{0,0};
     const double run=source_run_speed*source_rate();
-    source.share=std::min(1.0,std::hypot(v.x,v.z)/run);source.drift_from=v;
+    source.share=source_jump_share(std::hypot(v.x,v.z));source.drift_from=v;
     unsigned next=97;
     bool steered=false;                                 // the original's directional takeoff
     if(push>0) {
@@ -259,7 +274,7 @@ static void source_dispatch(CPUState* cpu,uint32_t ra,const InputFrame& f) {
     const double push=std::hypot(dir.x,dir.z);
     if(push>0) {dir.x/=push;dir.z/=push;}
     const int ticks=source_ticks();
-    const double speed=!keys?0:push*(a==176 || kneel?crouch_walk_speed():(input_running()?source_run_speed:source_walk_speed)*source_rate());
+    const double speed=!keys?0:push*(a==176 || kneel?crouch_walk_speed():(input_running()?source_run_speed:land_walk_speed())*source_rate());
     source_enter(keys,speed);source.landed=false;
     ++source_drives;
     // The original plays its bump for 20 fields against a wall and takes no
@@ -363,13 +378,16 @@ static void source_air_time(CPUState* cpu,uint32_t ra) {
             if(stand.active) {stand.vx*=k;stand.vz*=k;}
             air_cap*=k;
         }
-        const double pace=source_tempo*source_rate()*(source.falling?source_fall_tempo(source.share):1);
+        const double heavy=source_tempo*source_rate()*(source.falling?source_fall_tempo(source.share):1);
+        const bool full=source_weight_full();
+        const double pace=full?source_tempo_full*source_rate():heavy;
+        source.over=full?pace/heavy:0;
         // A clip that ends inside an update brings the flight round again: the
         // least step then, taken off the next update's.
         const int n=source_air_ticks(source.driven?0:source_ticks()*pace,source.air_carry);
         psx_mod_write_half(player+0xba,(uint16_t)n);++source_air_steps;
         source.air_ratio=pace;source.driven=true;
-    } else source.air_ratio=double(dt)/source_ticks();
+    } else {source.air_ratio=double(dt)/source_ticks();source.over=0;}
 }
 static const char* source_debug_json() {
     static char out[420];

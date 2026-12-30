@@ -57,8 +57,6 @@ CONFIG = 'game.toml'
 EXE = '.exe' if os.name == 'nt' else ''
 GAME = 'Duke_Nukem__Time_to_Kill_Recompiled' + EXE
 IMAGE_TYPES = ('.cue', '.ccd', '.chd', '.bin', '.img', '.iso')   # in this order of trust
-# Windows: a virus was suspected, group policy, Smart App Control.
-BLOCKED = (225, 226, 1260, 4551)
 PACKED_TYPES = ('.zip', '.7z', '.rar', '.gz', '.xz', '.tar', '.ecm', '.pbp', '.nrg', '.mdf', '.mds')
 # Builder, what it needs besides the output, the files it leaves.
 PACKS = (
@@ -92,6 +90,27 @@ class Problem(Exception):
         self.title, self.body, self.buttons = title, body, buttons
 
 
+# A choice with its price, not a step of the setup. Windows asks Microsoft about each file, and the
+# answer can change (note 724). The page has room for eight lines; README-windows.txt says more.
+SMART_APP_CONTROL = ('Microsoft does not know a part of the game, and Windows has no way to allow a single program. The answer can change: '
+                     'try again, or start the game later.\n\n'
+                     'If it stays like this, the game runs only while Smart App Control is off. That lowers the protection of the whole computer. '
+                     'It is your choice: README.txt has the details.')
+
+
+def blocked(kind, place):
+    """The page for a program that Windows refuses to run. `kind`: game_code.refused_by."""
+    if kind == 'virus':
+        return Problem('An antivirus program stopped the game',
+                       'It is made on your computer, so antivirus programs do not know it. Look in the history of yours for what it found. '
+                       f'If you decide to trust the game, allow this folder there and try again:\n{place.data}')
+    if kind == 'policy' and game_code.smart_app_control() == 1:
+        return Problem('Smart App Control stopped the game', SMART_APP_CONTROL)
+    return Problem('A rule of this computer stopped the game',
+                   'Windows says that a rule set for this computer does not let the game run. Computers of a company or a school often have such '
+                   f'rules: ask the person who looks after it.\n\nThe details are in\n{place.log_file}')
+
+
 def is_full(error_text):
     return any(t in error_text for t in ('No space left on device', 'Disk quota exceeded', 'not enough space on the disk'))
 
@@ -112,6 +131,7 @@ class Window:
         self.last = self.child = None
         self.opened = self.tried = False
         self.trouble = ''
+        self.refused = None
 
     def open(self):
         if self.tried:
@@ -128,6 +148,7 @@ class Window:
             except OSError as e:
                 self.log(f'setup window: {e}')
                 self.trouble, self.child = str(e), None
+                self.refused = e if game_code.refused_by(e) else None
                 break
             errors = threading.Thread(target=self._errors, args=(child.stderr,), daemon=True)
             errors.start()
@@ -180,6 +201,8 @@ class Window:
 
     def step(self, text):
         self.open()
+        if self.refused:        # Windows: nobody would see the setup work, and the game is refused the same way
+            raise self.refused
         self.log(text)
         if not self.child:
             print(text, flush=True)
@@ -199,7 +222,7 @@ class Window:
         self.open()
         if not self.child:
             print(f'{problem.title}\n{problem.body}', file=sys.stderr, flush=True)
-            return 'button', 'quit'
+            return 'button', self.message_box(problem)
         with self.news:
             self.answers.clear()
         self.send('page', problem.title, problem.body, *problem.buttons)
@@ -209,6 +232,20 @@ class Window:
             answer = self.answers.pop(0)
         self.log(f'answer: {answer}')
         return answer[0], answer[1] if len(answer) > 1 else ''
+
+    def message_box(self, problem):
+        """Windows shows a page of a program without a window or a terminal in a box of its own."""
+        if os.name != 'nt':
+            return 'quit'
+        import ctypes
+        again = any(b.startswith('retry=') for b in problem.buttons)
+        # MB_ICONWARNING | MB_SETFOREGROUND, with OK or RETRY and CANCEL. IDRETRY: 4.
+        answer = ctypes.windll.user32.MessageBoxW(None, f'{problem.title}\n\n{problem.body}', 'Duke Nukem: Time to Kill - Recompiled', 0x10030 | (5 if again else 0))
+        self.log(f'answer: {answer}')
+        if not (again and answer == 4):
+            return 'quit'
+        self.tried, self.refused = False, None      # the window may open this time
+        return 'retry'
 
     def hand_over(self, process):
         """The game runs: the window closes itself once the game's is there."""
@@ -773,15 +810,10 @@ class Setup:
         try:
             self.run([made, '--check-game-code'], what='starting the game')
         except OSError as e:
-            if not isinstance(e, PermissionError) and getattr(e, 'winerror', None) not in BLOCKED:
-                raise
+            if game_code.refused_by(e) or not isinstance(e, PermissionError):
+                raise               # `ensure` has the page for a refusal by Windows
             self.log(str(e))
-            raise self.blocked() if os.name == 'nt' else self.no_programs()
-
-    def blocked(self):
-        return Problem('Windows did not let the game start',
-                       'The game is made on your computer, so Windows and antivirus programs do not know it. Smart App Control, '
-                       f'an antivirus program or a rule of this computer stopped it.\n\nPlease allow this folder there and try again:\n{self.place.data}')
+            raise self.held() if os.name == 'nt' else self.no_programs()
 
     def incomplete(self):
         """The page for lost program files, or None when all are here."""
@@ -1006,7 +1038,7 @@ def prepare(setup, again, careful, only):
         marker = read_json(place.marker)
         left = verify(place, marker, want, True, log)
         if left and os.name == 'nt' and {'game', 'shards'} & set(left):
-            raise setup.blocked()      # there a moment ago: taken away
+            raise blocked('virus', place)       # there a moment ago: taken away
         if left:
             raise game_code.CompileFailed('checking the finished files', ' '.join(left))
     else:
@@ -1062,6 +1094,8 @@ def ensure(place, log, again=False, careful=False):
                     problem = setup.no_space()
                 elif lost := setup.incomplete():        # taken away meanwhile
                     problem = lost
+                elif kind := game_code.refused_by(e):
+                    problem = blocked(kind, place)      # what is finished stays
                 elif isinstance(e, game_code.CompileFailed) and game_code.was_held(e.detail, e.code):
                     problem = setup.held()          # what is finished stays
                 elif setup.resumed and not fresh:

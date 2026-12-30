@@ -5249,6 +5249,22 @@ direction held; dropping past a ledge can be done without catching it; an option
 
 **Changed 2026-12-24** after a playtest: MODERN keeps HOLD KEY; AUTO stays as a choice.
 
+### D08AH11 - Auto grab for hanging ladders
+
+**Status: Done (user-accepted 2026-12-30; v0.1.0-alpha.4). Dependencies: D08AH5, D22H11.**
+
+Request: with auto grab on, a ladder that hangs over Duke still needed E (level 0, room 7 at 4597 -9731 13799).
+Acceptance: he catches it without E, jumping straight up or pushing at it; HOLD KEY, other ladders and running jumps as before.
+
+Work log, 2026-12-30: two causes. AUTO only looked with a direction held, so a jump straight up never asked. Pushed at it from under
+500 away, he passed under it before his hands were high enough. A ladder now counts as hanging when its bottom is 640 or more over
+the floor he last stood on. The straight jump (97) under one asks for it, in reach and looked at; pushed, he waits 300 in
+front of it (`stand_under`) in the straight and directional standing jumps (97, 98). Fire, crouch, aim and a ladder just let
+go of still refuse. At the reported spot SOURCE caught it in every try up to 120 closer, and pushed from up to 300 farther
+back; from there a straight jump is out of reach. MODERN with AUTO likewise. HOLD KEY did not catch without E. A full running jump
+still goes under it to the ledge behind. A no-E pass over the game's plain ladders showed no warp. Native D08AH11 case added.
+User accepted.
+
 ### D08AJ - Fluid shimmy along ledges (parent)
 
 **Status: Done (user-accepted 2026-12-25). Dependencies: D08AH, D35I2.**
@@ -6347,3 +6363,63 @@ own wade jump re-jumps in 1-2 fields there); one tap with W held gives one
 jump and the run. Deep water, swimming and Vanilla do not reach this path.
 Probe results: `recomp/analysis/d08z11/d08z15-*.json`.
 - **2026-12-09 - closed out.** User accepted. Done.
+
+### D08AL - Faster walks and a SOURCE jump animation (parent)
+
+The original walk moves at 625 units a second, 50 Source units, a third of
+Half-Life 2's walk. MODERN gets a brisk walk at 100 and SOURCE a light jog at
+150, each with its own animation; SOURCE also gets a new jump animation. Two
+rows of CUSTOMIZE STYLE hold them (WALK, JUMP ANIMATION), so any mix is
+possible. CLASSIC, Vanilla, the run and crouching stay exactly as they are.
+Method and measurements: [note 726](../documentation/726-d08al-walks-and-jump-look.md).
+
+- **2026-12-30 - looks chosen.** Animations written from scratch on Duke's
+  skeleton and tuned to published averages of human walking and running
+  (Fukuchi and others, 2017 and 2018). Reviewed as films outside the game.
+  User accepted the three looks; the game build follows.
+- **2026-12-30 - built (Done, user-accepted).** All three parts are in the game and
+  in the player build. Tried by hand in it as well: PLAY STYLE and a single row
+  changed with CONFIRM take effect at once and are saved, death out of a walk
+  and CONTINUE, and jumps into deep water in both styles. Not tried: the slip
+  off a steep car body (D08Z5), poles and chains after a new jump; the code
+  leaves their poses to the original. All 635 Python tests (3 skipped) and 13
+  native programs pass.
+
+### D08AL1 - Walks at 100 and 150
+
+Settings key `walk`: original, brisk (1245 units a second), source (1868).
+Acceptance: the measured speed in every direction, the planted boot still on
+the floor, weapons, stick, edges, footsteps and view bob right, the run
+unchanged, CLASSIC and Vanilla identical.
+
+**2026-12-30:** measured 1245 and 1868 units a second (624 before), boot slide 1
+to 3 units an update (13 to 47 before), the same stops at 94 compared edges, runs
+and CLASSIC without a difference. Known limits: a boot sinks up to 72 units for
+one update when a fast backward walk stops, up to 65 at a 128-high curb; with
+GROUND ORIGINAL a release carries on up to 332 units.
+
+### D08AL2 - SOURCE jump animation
+
+Settings key `jump_look`: original, source. Pose only. Acceptance: height,
+distance, time in the air, catches and kicks in the air as before, no delay
+after a landing, weapons in hand look right.
+
+**2026-12-30:** position, speed and animation of the game are the same in every
+update with either value; ledges caught 32 of 42 (31 before).
+
+### D08AL3 - JUMP WEIGHT SOURCE
+
+A third value of JUMP WEIGHT beside ORIGINAL and HEAVY. The jump keeps its
+height and its distance and plays 1.36 times faster than the original, which
+gives Half-Life 2's gravity (600 Source units; the original has 325, HEAVY
+468). Target: 0.79 s for a running jump and 1.07 s for a standing one, against
+0.89 and 1.22 with HEAVY. Default of SOURCE; HEAVY stays a choice; MODERN,
+CLASSIC and Vanilla do not change. User chose it on 2026-12-30.
+Acceptance: the same ledges and gaps as before, held jumps not higher, and
+HEAVY and ORIGINAL exactly as they were.
+
+**2026-12-30:** measured 0.80 s running and 1.07 s standing, against 0.90 and 1.13
+with HEAVY; height within 3 units and distance within one update's step of
+HEAVY; ledges 33 of 42 (HEAVY 31); held jumps never higher than the first. A jump
+out of the faster walk keeps the height it had (977). HEAVY and ORIGINAL: no difference.
+

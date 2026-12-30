@@ -9,6 +9,7 @@
 //    reach, within 45 degrees of square, counts as E held, for grabbing only.
 //    Never on the ground, never without a direction or moving away, not with
 //    fire, aim or crouch held, and not right after leaving a hang or ladder.
+//    D08AH11: a ladder that hangs over him is also caught by the jump straight up under it, no direction held.
 // The host only finds the target (high_ledge.inc). The catch itself, its type,
 // its place and its refusals stay the original acquisition's (0x80055208), run
 // in isolation from a point it would accept, as the D08X retries are.
@@ -46,6 +47,13 @@ static bool grab_may_try(uint32_t key) {
     return true;
 }
 static void grab_refused() {if(++grab_retry.refused>=2)grab_retry.wait=2;}
+// D08AH11: his feet when he last stood, and a ladder whose bottom is well over them: nothing to walk up to. Pushed at it
+// from close by he would pass under it before his hands are up there, so he waits in front of it (stand_under).
+static PSX_RL_OBJ struct {bool valid;double feet;} grab_ground;
+PSX_RL_COPY(grab_ground)
+static PSX_RL unsigned grab_waits; PSX_RL_COPY(grab_waits)
+static constexpr double grab_hanging=640,grab_under=300;
+static bool grab_overhead(const GrabFace& t) {return grab_ground.valid && grab_ground.feet-t.bottom>=grab_hanging;}
 static bool ladder_settling();   // the ladder entry's own ease (ladder_grab.inc)
 static bool climb_wall_easing();   // the wall idle's (climb_catch.inc)
 static void stand_wall_note(Vec2 heading) {
@@ -145,7 +153,7 @@ bool grab_pull_offset(int32_t* out) {
     return out[0] || out[1] || out[2];
 }
 static void grab_loaded() {
-    grab_pull={};grab_flight={};grab_retry={};grab_column_kept=0;push_turned=false;grab_wanted=false;grab_left=0;grab_left_object=0;grab_wall_left=false;
+    grab_ground={};stand_under={};grab_pull={};grab_flight={};grab_retry={};grab_column_kept=0;push_turned=false;grab_wanted=false;grab_left=0;grab_left_object=0;grab_wall_left=false;
     int32_t off[3];
     const unsigned mode=psx_mod_read_byte(player+0x22c);
     if((mode==3 || mode==6 || mode==8) && savestate_catch_offset(off)) {
@@ -153,6 +161,8 @@ static void grab_loaded() {
         grab_pull_end();++grab_unpulls;
     }
 }
+// What the ease has put into his height: the climb hand-overs read the catch without it.
+static int32_t grab_pull_height() {return grab_pull.active?grab_pull.given[1]:0;}
 static void grab_pull_update(CPUState* cpu) {
     if(cpu->gpr[4]!=player || cpu->gpr[31]!=0x80042634)return;
     motion_loaded();
@@ -163,11 +173,11 @@ static void grab_pull_update(CPUState* cpu) {
     const bool held=((mode==3 || mode==6) && (a==147 || a==148 || a==149)) || (p.active && p.pole && mode==3 && a>=192 && a<=195);
     auto at=[](int k) {return (int32_t)psx_mod_read_word(player+4+4*k);};
     if(!p.active && held && grab_flight.valid && grab_reach_long() && player_identity_ready() &&
-       (mode==6 || plain_ladder(object_type_flags(psx_mod_read_word(player+0x17c))) || grab_column_object)) {
+       (mode==6 || plain_ladder(object_type_flags(psx_mod_read_word(player+0x17c))) || climb_wall_object(object_type_flags(psx_mod_read_word(player+0x17c))) || grab_column_object)) {
         // One more step of the flight, then into the hang.
         double d=0;
         for(int k=0;k<3;++k) {p.from[k]=grab_flight.at[k]+std::clamp<int32_t>(grab_flight.step[k],-90,90);p.given[k]=0;d=std::max(d,std::abs(p.from[k]-at(k)));}
-        p.height=mode==6;p.ticks=0;         // a ladder catch's height is the hands' (D22H4)
+        p.height=true;p.ticks=0;            // D22H11: a ladder's too, up to 480 at once with GRAB REACH: LONG
         p.pole=mode==3 && pole_object(object_type_flags(psx_mod_read_word(player+0x17c)));
         if(d<900) {p.active=true;grab_pull_loads=psx_mod_savestate_loads();++grab_pulls;}
     }
@@ -178,14 +188,17 @@ static void grab_pull_update(CPUState* cpu) {
     grab_flight.valid=mode==9;
     if(!p.active)return;
     // The ladder entry eases on from where he is by now.
-    if(ladder_settling() || (p.pole && !held) || climb_wall_easing()) {p={};return;}
+    if(ladder_settling() || (p.pole && !held) || climb_wall_easing()) {
+        if(p.given[1])psx_mod_write_word(player+8,psx_mod_read_word(player+8)-uint32_t(p.given[1]));
+        p={};return;
+    }
     // A climb straight out of the catch: the flow mantle (D08AH9) starts from
     // the last place drawn by itself; under the original climb the ease goes on.
     if(!held && (mode!=8 || mantle_flow_set())) {grab_pull_end();return;}
     const double u=std::min(1.0,double(p.ticks++)/grab_pull_updates),left=1-u*u*(3-2*u);
     for(int k=0;k<3;++k) {
         if(k==1 && !p.height)continue;
-        if(p.pole)p.given[k]=0;
+        if(p.pole && k!=1)p.given[k]=0;
         const int32_t want=held?(int32_t)std::lround((p.from[k]-(at(k)-p.given[k]))*left):p.given[k]*2/3;
         if(want!=p.given[k])psx_mod_write_word(player+4+4*k,uint32_t(at(k)+want-p.given[k]));
         p.given[k]=want;
@@ -209,7 +222,9 @@ static void air_grab_look(CPUState* cpu) {
     if(!pushed)grab_wall_left=false;
     const bool push=by_itself && pushed && !f.held[fire] && !f.held[crouch],may=push && !grab_left;
     const bool asked=input_airborne_reach_held(),leap=push && !may && !asked;   // from one chain to the next: no wait
-    if(!may && !asked && !leap)return;
+    const bool still=by_itself && !pushed && !asked && !grab_left && !f.held[fire] && !f.held[crouch] && grab_ground.valid &&
+        psx_mod_read_half(player+0x60)==97;
+    if(!may && !asked && !leap && !still)return;
     Vec2 dir;
     if(may || leap) {
         const Vec2 wish=movement(view_yaw(),f.move_x,f.move_y);const double n=std::hypot(wish.x,wish.z);
@@ -219,6 +234,7 @@ static void air_grab_look(CPUState* cpu) {
         const double mx=(int32_t)psx_mod_read_word(player+0x1f4),mz=(int32_t)psx_mod_read_word(player+0x1fc);
         if(mx*dir.x+mz*dir.z<-400 && !asked)return;
     }
+    else if(still)dir={std::sin(view_yaw()),std::cos(view_yaw())};
     else {
         const double heading=(psx_mod_read_half(player+0x24)&4095)*tau/4096;
         dir={std::sin(heading),std::cos(heading)};
@@ -232,7 +248,8 @@ static void air_grab_look(CPUState* cpu) {
     if(!asked || input_grab_stow())s.low=grab_low_rise;
     GrabFace face,ladder;
     bool rungs=!leap && grab_ladder(s,dir,grab_seek,ladder);
-    const bool wall=!leap && grab_face(s,dir,grab_seek,false,face);
+    if(still && (!rungs || !grab_overhead(ladder) || ladder.dist>(far?grab_ladder_reach:grab_native_reach)))return;
+    const bool wall=!leap && !still && grab_face(s,dir,grab_seek,false,face);
     // The nearer of a ladder and a chain, pole or climbing wall.
     GrabColumn column;bool pole=false;
     if(may || leap) {
@@ -277,7 +294,17 @@ static void air_grab_look(CPUState* cpu) {
     if(std::getenv("DNTTK_TRAVERSAL_TRACE"))
         std::fprintf(stderr,"ttk-air-look may=%d asked=%d dir=%.2f,%.2f ladder=%d %.0f near=%d wall=%d %.0f up=%.0f near=%d v=%.0f,%.0f\n",may,asked,dir.x,dir.z,rungs,ladder.dist,rungs_near,
             wall,face.dist,up,wall_near,(double)(int32_t)psx_mod_read_word(player+0x1f4),(double)(int32_t)psx_mod_read_word(player+0x1fc));
-    if((may || leap) && (rungs_near || (!cleared && (wall_near || over)))) {
+    // Both ways there: by itself, or with E held and a direction.
+    if(rungs_near && !pole && pushed && (may || asked) && under>reach_hands-160 && grab_overhead(ladder) &&
+       (psx_mod_read_half(player+0x60)==97 || psx_mod_read_half(player+0x60)==98)) {
+        stand_under.on=true;stand_under.toward=ladder.toward;stand_under.room=std::max(0.0,ladder.dist-grab_under);++grab_waits;
+        const double into=vx*ladder.toward.x+vz*ladder.toward.z;
+        if((!pushed_jump || psx_mod_read_half(player+0x60)==98) && into>0 && ladder.dist<=grab_under+40) {
+            psx_mod_write_word(player+0x1f4,(uint32_t)(int32_t)std::lround(vx-into*ladder.toward.x));
+            psx_mod_write_word(player+0x1fc,(uint32_t)(int32_t)std::lround(vz-into*ladder.toward.z));
+        }
+    }
+    if((may || leap || still) && (rungs_near || (!cleared && (wall_near || over)))) {
         if(rungs_near && pole)grab_column_object=grab_column_kept=ladder.object;
         grab_wanted=true;grab_wanted_epoch=f.epoch;grab_wanted_sequence=f.sequence;++grab_autos;
         // The fall 108 has no reach of its own in time: arm it as D08X does.
@@ -309,7 +336,11 @@ static void air_grab_look(CPUState* cpu) {
     }
 }
 static void air_grab_update(CPUState* cpu) {
-    if(psx_mod_read_byte(player+0x22c)!=9)grab_retry={};
+    const unsigned now=psx_mod_read_byte(player+0x22c);
+    if(now!=9)grab_retry={};
+    if(now==0)grab_ground={true,(double)(int32_t)psx_mod_read_word(player+8)+stand_offset};
+    else if(now!=9)grab_ground.valid=false;       // off a ladder, a hang or out of water: not from the floor
+    stand_under.on=false;
     const unsigned looks=grab_looks,tries=grab_tries;
     const auto t0=std::chrono::steady_clock::now();
     air_grab_look(cpu);
@@ -321,7 +352,7 @@ static void air_grab_update(CPUState* cpu) {
 static const char* auto_climb_debug_json();   // auto_climb.inc
 static const char* air_grab_debug_json() {
     static char buffer[880];
-    std::snprintf(buffer,sizeof buffer,"{\"auto\":%s,\"long\":%s,\"wanted\":%s,\"autos\":%u,\"catches\":%u,\"ladders\":%u,\"ledges\":%u,\"pulls\":%u,\"blocked\":%u,\"refused\":%u,\"tries\":%u,\"unpulls\":%u,\"looks\":%u,\"stow_ends\":%u,\"ms_look\":%.3f,\"ms_try\":%.3f,\"over_ms\":%u,\"ms_avg\":%.3f,\"climb\":%s}",
-        grab_auto()?"true":"false",grab_reach_long()?"true":"false",grab_wanted?"true":"false",grab_autos,grab_catches,grab_ladders,grab_ledges,grab_pulls,grab_blocked_ways,grab_refusals,grab_tries,grab_unpulls,grab_looks,grab_stow_ends,grab_ms_max,grab_ms_try,grab_ms_over,grab_ms_n?grab_ms_sum/grab_ms_n:0.0,auto_climb_debug_json());
+    std::snprintf(buffer,sizeof buffer,"{\"auto\":%s,\"long\":%s,\"wanted\":%s,\"autos\":%u,\"catches\":%u,\"ladders\":%u,\"ledges\":%u,\"pulls\":%u,\"blocked\":%u,\"refused\":%u,\"tries\":%u,\"unpulls\":%u,\"looks\":%u,\"waits\":%u,\"stow_ends\":%u,\"ms_look\":%.3f,\"ms_try\":%.3f,\"over_ms\":%u,\"ms_avg\":%.3f,\"climb\":%s}",
+        grab_auto()?"true":"false",grab_reach_long()?"true":"false",grab_wanted?"true":"false",grab_autos,grab_catches,grab_ladders,grab_ledges,grab_pulls,grab_blocked_ways,grab_refusals,grab_tries,grab_unpulls,grab_looks,grab_waits,grab_stow_ends,grab_ms_max,grab_ms_try,grab_ms_over,grab_ms_n?grab_ms_sum/grab_ms_n:0.0,auto_climb_debug_json());
     return buffer;
 }

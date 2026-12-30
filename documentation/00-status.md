@@ -1,3 +1,35 @@
+## 2026-12-30 - D08AH11: auto grab for hanging ladders (Done)
+
+[D08AH11](../jobs/traversal.md#d08ah11---auto-grab-for-hanging-ladders), added to v0.1.0-alpha.4: with GRAB: AUTO or AUTO CLIMB Duke catches a ladder hanging over him without E. User accepted.
+The unused captured crouch walk (data file, script, credit) is also out of the project; the built animation pack is unchanged.
+
+## 2026-12-30 - D22H11: ladder grabs no longer warp to the top (Done)
+
+[D22H11](../jobs/campaign-performance.md#d22h11---ladder-grab-warps-duke-to-the-top-again), added to v0.1.0-alpha.4: the original's up question read hands under the bottom rung as the ladder's top. It is now asked level with the ladder, and the catch eases in height.
+
+## 2026-12-30 - D10K: crosshair above the head on climbs (Done)
+
+[D10K](../jobs/controls.md#d10k---crosshair-above-the-head-on-climbs), added to v0.1.0-alpha.4: CAMERA: ABOVE keeps the crosshair over Duke's head on ladders, poles, chains, climbing walls, ledges and monkey bars.
+User accepted. The four downloads were made again on 2026-12-30 with this, D22H11 and D08AH11.
+
+## 2026-12-30 - D08AL: faster walks, SOURCE jump and jump weight (Done)
+
+[D08AL](../jobs/traversal.md#d08al---faster-walks-and-a-source-jump-animation-parent), added to v0.1.0-alpha.4: MODERN walks at 1245 units a second and SOURCE at 1868 (624 before), each with its own animation in every direction; SOURCE
+also gets a compact jump animation and Half-Life 2's jump timing (running jump 0.80 s). Rows WALK, JUMP ANIMATION and JUMP WEIGHT of CUSTOMIZE STYLE; the run, CLASSIC and Vanilla are unchanged ([note 726](726-d08al-walks-and-jump-look.md)).
+635 Python tests and 13 native programs pass. User accepted; the four downloads of v0.1.0-alpha.4 were made again with it and D41AH: contents checks and starts passed (Windows under Wine, AppImage, Flatpak, .tar.gz). Not run: the tour and the long tests (speed among them; some functions have no training counts).
+
+## 2026-12-30 - D41AH: lamp halos hidden by the floor (Done)
+
+[D41AH](../jobs/lighting.md#d41ah---lamp-halos-show-through-the-floor), added to v0.1.0-alpha.4: a lamp's halo no longer shows through the solid floor in front of it, for every lamp kind
+([note 725](725-d41ah-lamp-halo-depth.md)). The four downloads built before it are to be made again after the playtest.
+
+## 2026-12-30 - D24Z: v0.1.0-alpha.4 (Needs playtest)
+
+[D09G](../jobs/controls.md#d09g---always-run-option-for-the-keyboard): Duke runs by default on the keyboard, Shift walks. [D10H10](../jobs/controls.md#d10h10---buffalo-rifle-fires-late-after-the-press): the Buffalo Rifle and Crossbow
+fire 33 to 67 ms after the press instead of 350. [D19AO](../jobs/menus-ui.md#d19ao---left-stick-too-sensitive-in-the-menus): one push of the stick is one step in the menus. [D17CN](../jobs/graphics.md#d17cn---curb-strip-missing-under-one-alley-wall-panel):
+the alley curb and four more places. [D24Y](../jobs/project.md#d24y---smart-app-control-on-windows-11): Smart App Control measured, and true pages and guides for it. Results on 2026-12-30: 627 Python tests with no failure (3 skipped) and 32 of 33 native programs pass; `ttk-scene-test` needs a crash dump that is no longer kept. The four downloads of v0.1.0-alpha.4 are built; contents checks and all starts pass (the Windows one under Wine and on Windows 11), and the tour of 21 levels passed on the build before the last setup fix. Against alpha.3: saves load both ways, eight scenes show the same pictures, and settings differ only by the new `always_run` and `version`, which that row of the long tests still reports as a failure. Not run: `drawing-loads` (its helper module `pst` is not in the repository), the freeze repeat, the one-hour run, and processor time against alpha.3. Nothing is published.
+Notes [720](720-d09g-always-run.md) to [724](724-d24y-smart-app-control.md). The antivirus gap of D24W9 stays open.
+
 ## 2026-12-29 - D24Z, D10H10, D19AO and D17CN: second report on v0.1.0-alpha.3 (Todo)
 
 All eight steps passed on Windows 10 with Defender and Malwarebytes, setup in 2 minutes. New jobs: [D10H10](../jobs/controls.md#d10h10---buffalo-rifle-fires-late-after-the-press) (late Buffalo Rifle shot, then every

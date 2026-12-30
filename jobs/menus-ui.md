@@ -5394,7 +5394,7 @@ run; the user's check.
 
 ### D19AO - Left stick too sensitive in the menus
 
-**Status: Todo (v0.1.0-alpha.4; added 2026-12-29). Dependencies: D19B, D09D.**
+**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D19B, D09D.**
 
 A tester with an Xbox 360 controller on Windows found the menus very sensitive to the left stick: it changed many options, and only the d-pad was usable. In the game the stick was fine.
 
@@ -5409,6 +5409,11 @@ the highlighted row, and a stick near the limit presses again and again. STICK D
 
 Acceptance: recorded and synthetic pushes (light, slanted, slow, a flick, a worn stick resting at 15 percent) give exactly the steps meant; no option changes while moving up or down; the user confirms
 on a real pad.
+
+Work log 2026-12-30: one direction at a time, pressed at half a push and released at 30 percent; left and right need a clearly sideways push; the spring back past the center counts as rest; a stick held as a menu
+opens is ignored until it is let go. A stick resting at 15 percent made 26 unwanted steps and makes none; settings changed by accident went from 6.5 to 0 a run. The d-pad answers as fast as before. The setup window
+takes the stick too. Known cost: a very quick 40 ms push answers about 13 ms later, because the stick has to travel further. One title flick in six gave two steps in one run and was right 20 times
+out of 20 on a repeat. [Note 722](../documentation/722-d19ao-menu-stick.md). Open: a hand on a real pad.
 
 ### D29 - Progression items and objectives legibility (research and design first)
 

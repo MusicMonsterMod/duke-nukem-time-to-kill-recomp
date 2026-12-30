@@ -136,7 +136,7 @@ static void climb_catch_update() {
     const uint32_t flags=object_type_flags(object);
     const bool wall=climb_wall_object(flags) && climb_wall_enabled(),pole=pole_object(flags);
     if(!wall && !pole)return;
-    const int32_t y=(int32_t)psx_mod_read_word(player+8);
+    const int32_t y=(int32_t)psx_mod_read_word(player+8)-grab_pull_height();
     if(climb_catch.object!=object) {climb_catch={object,y,y,0,a};return;}
     ++climb_catch.ticks;
     // Down is +y. The swing has bottomed out once the root stops going down.

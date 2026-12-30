@@ -127,12 +127,19 @@ static void motion_loaded() {
 static void stand_wall_note(Vec2 heading);                          // air_grab.inc
 // Without the wind-up the push starts sooner; a little less of it keeps the reach (D08AK3).
 static double stand_pace() {return source_takeoffs()?stand_push_pace*source_push:stand_push_pace;}
+// D08AH11 (air_grab.inc): under a ladder that hangs over him, no farther toward it than room until his hands are there.
+static PSX_RL_OBJ struct {bool on;Vec2 toward;double room;} stand_under;
+PSX_RL_COPY(stand_under)
 // The horizontal step of one update of 97: swept, clipped, applied.
 static void stand_jump_push(CPUState* cpu,const InputFrame& f,int dt) {
     const bool drive=f.active && !f.held[original_aim] && (f.move_x || f.move_y);
     const Vec2 wish=drive?movement(view_yaw(),f.move_x,f.move_y):Vec2{0,0};
     Vec2 v=air_drive({stand.vx,stand.vz},wish,stand_pace(),stand_push_t90,dt/stand_ticks,stand.high || !source_weight_on());
     if(!drive && std::hypot(v.x,v.z)<120)v={0,0};
+    if(stand_under.on) {
+        const double into=v.x*stand_under.toward.x+v.z*stand_under.toward.z,over=into-std::max(0.0,stand_under.room*1024/dt);
+        if(into>0 && over>0) {v.x-=over*stand_under.toward.x;v.z-=over*stand_under.toward.z;}
+    }
     const Vec2 before=v;
     static uint32_t saved[0x8a4/4];
     for(unsigned i=0;i<0x8a4/4;++i)saved[i]=psx_mod_read_word(player+4*i);

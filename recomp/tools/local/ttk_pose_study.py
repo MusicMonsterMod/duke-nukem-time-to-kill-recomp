@@ -10,7 +10,7 @@ under ignored recomp/analysis/). Three commands:
   metrics OUT.json [--action "walk crouch"] [--set hip_ratio=0.62 ...]
       Posture numbers in Duke-comparable units (leg lengths, degrees) for the
       source action next to Duke's crouch walk (ttk_crouch_walk.py with the
-      given TACTICAL overrides): pelvis and hip-joint height over the ankles,
+      given REFERENCE_OVERRIDES): pelvis and hip-joint height over the ankles,
       knee flexion, thigh pitch, knee and ankle spread, torso and head pitch,
       hip yaw/roll, shoulder yaw. The numbers that found D08K4's "sitting":
       thighs level, feet four times the hips' spread, upright chest.
@@ -22,8 +22,7 @@ under ignored recomp/analysis/). Three commands:
       Blender workbench renders of the source rig's action from the same views.
 
 Axes: Blender world (forward -Y, up +Z) maps to the game's (x right, y down,
-z forward) as x = -X, y = -Z, z = -Y (a proper rotation), as in
-extract_crouch_mocap.py.
+z forward) as x = -X, y = -Z, z = -Y (a proper rotation).
 """
 import argparse
 import json
@@ -187,9 +186,7 @@ def summary(rows):
 def apply_sets(sets):
     for kv in sets:
         key, value = kv.split('=', 1)
-        if key not in cw.TACTICAL:
-            raise SystemExit(f'unknown parameter {key}; one of {", ".join(cw.TACTICAL)}')
-        cw.TACTICAL[key] = float(value)
+        cw.REFERENCE_OVERRIDES[key] = float(value)
 
 
 def main():
@@ -212,7 +209,7 @@ def main():
         rows = data[a.action][:-1] if 'walk' in a.action else data[a.action]   # a looping action repeats its first frame
         src = summary(source_posture(dict(data, **{a.action: rows}), a.action))
         group = t.Group(0)
-        duke = summary(duke_posture(group, cw.mocap_frames(group, a.direction)))
+        duke = summary(duke_posture(group, cw.gait_frames(group, a.direction)))
         fmt = lambda v: f'{v[0]:7.2f}/{v[1]:7.2f}/{v[2]:7.2f}'
         print(f"{'metric':15} {'source min/mean/max':>24} {'Duke min/mean/max':>24}")
         for k in src:
@@ -222,7 +219,7 @@ def main():
         group = t.Group(0)
         h = group.hierarchies[t.DUKE_HIERARCHY]
         up, _ = group.animation_quats(178, 0)
-        frames = cw.mocap_frames(group, a.direction)
+        frames = cw.gait_frames(group, a.direction)
         picks = [round(k * len(frames) / a.frames) % len(frames) for k in range(a.frames)]
         with tempfile.TemporaryDirectory() as tmp:
             for view, (yaw, pitch) in (('side', (-math.pi / 2, 0.05)), ('rear', (-math.pi * 0.22, 0.3))):

@@ -28,7 +28,7 @@ def main():
         for direction in cw.DIRECTIONS:
             for running in (False, True):
                 name = 'run' if running else 'walk'
-                frames = cw.mocap_frames(group, direction, running=running)
+                frames = cw.gait_frames(group, direction, running=running)
                 metrics[direction + '-' + name] = {'height': cw.pose_top(group, frames)}
                 for view, (yaw, pitch) in views.items():
                     sheet = Image.new('RGBA', (320 * 48, 360))

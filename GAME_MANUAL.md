@@ -52,7 +52,7 @@ Supported first-map climbing uses the original traversal routines with Modernize
 input. In the crystal-2 flooded turret corridor, waist-deep water uses the same
 camera-relative movement, mouse look and Shift walk/run as dry ground - it is not a swim.
 The deeper wade along the right-hand ledge (where the original slows Duke to a
-forward-only wade) also moves at the land walk or run pace toward where you look, strafes, and
+forward-only wade) also moves at the original's walk or run pace toward where you look, strafes, and
 jumps on Space. Wading straight into a wall stops Duke, as in the original:
 turn the view and he moves again. Reaching that ledge no longer switches the
 whole area to original controls (a level-script write used to fail the code
@@ -1148,7 +1148,7 @@ See [notes](documentation/138-d08a12-modern-dynamite.md).
 ### Swimming (Modernized, D08AB)
 
 **SWIMMING** in OPTIONS > ADVANCED selects water movement behavior.
-`MODERN` (the Modernized default) is the D08AA pace: walk, or run with **Shift**,
+`MODERN` (the Modernized default) is the D08AA pace: run, or walk with **Shift** held (the other way round with ALWAYS RUN off),
 at the land speeds in shallow water, wading, on the surface and underwater.
 `ORIGINAL` keeps the modern controls but restores the original water speeds:
 shallow and waist-deep water always run, the surface strokes are the original
@@ -1156,7 +1156,7 @@ fixed speeds (fast forward, slower back, a slow sideways stroke) and
 underwater thrust is the original fixed speed, whatever Shift says.
 On the surface Duke swims exactly where the left stick or the movement keys point
 (W+D is a true 45 degrees), and **E** or its pad button climbs out at a ledge in that
-direction (D09E, D09E1). The view with the crosshair above his head keeps that gap in water.
+direction (D09E, D09E1). The view with the crosshair above his head keeps that gap in water and on climbs.
 With `MODERN`, walking on the bottom uses normal land jumps, air control
 and landing, following the selected JUMPING style. `ORIGINAL` retains the
 older wade jumps and special ledge help. Deep-water diving, ascent and
@@ -1522,7 +1522,7 @@ the same way as a forward jump, in the direction you hold, also when Space is
 held through a landing, a hard landing or a bump against a wall: Duke never
 jumps forward while you hold S. When something right behind Duke refuses the
 jump, he hops straight up and drifts the way you pressed (into the obstacle),
-not forward. Running backward or sideways with **Shift** gives the same
+not forward. Running backward or sideways gives the same
 running jump as running forward. If the jump lands Duke on a slope too
 steep to stand on, a jump from the slide also follows the keys you hold:
 toward the slope he climbs it as before, any other way he jumps that way.
@@ -1551,7 +1551,7 @@ Release Space and E before asking for a fresh grab. The apartment platform
 pull-up correction (D08T8) is accepted.
 
 **Moving along a ledge (Modernized, D08AJ).** In a ledge hang, **A** and **D** (or the left stick) move Duke hand over hand at a
-steady pace, and he stops or turns round as soon as you do. A light push of the stick is slow; **Shift** or a full stick is faster.
+steady pace, and he stops or turns round as soon as you do. A light push of the stick is slow, a full stick is faster. On the keyboard he goes at the fast pace with ALWAYS RUN on, and holding **Shift** slows him.
 He goes round corners, outside and inside, while you hold the direction. **W** pulls up and **S** or **Space** lets go at
 any moment, except that in the middle of a corner **W** waits until he is on the next wall. Held **left click** stops him and draws the
 sidearm. He stops at the end of the ledge. The same pace and hand over hand apply under climbable ceilings.
@@ -1562,7 +1562,7 @@ walking on the bottom uses the same movement, jumps and landings as dry
 ground. Third-person walking and running retain their complete land animation
 cycles through grounded mid-depth water (D08AD, accepted).
 Space alone jumps vertically; W/A/S/D plus Space jumps in the held
-camera-relative direction, with Shift for a running jump. The selected
+camera-relative direction, a running jump while Duke runs. The selected
 JUMPING style controls the arc and air steering. Water effects remain.
 Use ordinary jumps to reach platforms; the older water-specific jump boost
 and ledge help remain available only with SWIMMING ORIGINAL.
@@ -1627,9 +1627,11 @@ A row that needs another one is gray, and its description says which. A style ne
 | --- | --- | --- | --- |
 | CONTROL SCHEME | MODERN | MODERN | LEGACY |
 | GROUND | ORIGINAL | SOURCE | ORIGINAL |
+| WALK | BRISK | SOURCE | ORIGINAL |
+| JUMP ANIMATION | ORIGINAL | SOURCE | ORIGINAL |
 | JUMP | MANUAL | MANUAL | ASSISTED |
 | STANDING JUMP (also QUICK) | ORIGINAL | ORIGINAL | ORIGINAL |
-| JUMP WEIGHT | ORIGINAL | HEAVY | ORIGINAL |
+| JUMP WEIGHT (also HEAVY) | ORIGINAL | SOURCE | ORIGINAL |
 | AIR PUSH | STRONG | STRONG | ORIGINAL |
 | HIGH LEDGES | AUTO | AUTO | ORIGINAL |
 | WALLS MID-JUMP | SLIDE | SLIDE | ORIGINAL |
@@ -1648,22 +1650,23 @@ A row that needs another one is gray, and its description says which. A style ne
 A profile from before this setting becomes MODERN if you had not changed any of
 the older rows. Rows you had changed stay as they were, and the style is CUSTOM.
 From the terminal: `run.py --play-style modern|source|classic|custom`,
-`--ground original|source`, `--jump-weight original|heavy`,
+`--ground original|source`, `--walk brisk|source|original`,
+`--jump-look original|source`, `--jump-weight original|heavy|source`,
 `--standing-jump original|quick`, `--air-push strong|original`,
 `--high-ledges auto|original`, `--grab hold|auto|climb`, `--grab-reach long|original`,
 `--mantle calm|quick|flow|nopause|original`, `--shimmy fluid|original`,
 `--jetpack-fall steer|drop`;
 `--settings` has them under **O**. Vanilla always plays the original motion.
 
-**Source ground and heavy jumps (Modernized, D08AK, awaiting playtest).** Two
-rows of CUSTOMIZE STYLE, both on in SOURCE and usable in your own mix:
+**Source ground and heavier jumps (Modernized, D08AK, D08AL3, accepted 2026-12-30).** Two
+rows of CUSTOMIZE STYLE, both part of SOURCE and usable in your own mix:
 
 - **GROUND SOURCE**. In the original, and so in MODERN, a key pressed or let go
   while running counts only when Duke's stride ends: he runs on at full speed for up
   to a quarter of a second and then stops dead, and the shortest tap is a whole
   stride. With SOURCE every key counts at once. He is at full speed in 0.17 s,
   stands 0.17 s after you let go, and stops in 0.05 s if you tap the opposite key.
-  The top speeds, walking, running, crouched and on steroids, are the same as before.
+  The top speeds, running, crouched and on steroids, are the same as before (walking: WALK, below).
   Let go near an edge and he stops instead of sliding off.
   Jumps (with JUMP MANUAL) leave the ground the moment you press, from any stance:
   standing, stopping, crouched or just landed, with no wind-up. Press up to 0.2 s
@@ -1674,6 +1677,31 @@ rows of CUSTOMIZE STYLE, both on in SOURCE and usable in your own mix:
 - **JUMP WEIGHT HEAVY** (needs JUMP MANUAL). The same height and the same reach, but
   up and down sooner, with quicker steering in the air. Falls off an edge
   are as before, and so is the damage from a high fall.
+- **JUMP WEIGHT SOURCE**, the SOURCE style's own, goes a step further, to the gravity of
+  Half-Life 2: a running jump takes about 0.8 seconds and a standing one about 1.1, where the
+  original takes about 1.1 and 1.4. The path through the air is that of HEAVY, so
+  you reach the same ledges and clear the same gaps. A profile on the SOURCE style moves to it
+  once; a CUSTOM mix keeps the weight it has.
+
+**Faster walks and the compact jump (Modernized, D08AL, accepted 2026-12-30).** Two
+more rows of CUSTOMIZE STYLE. Running, crouching and swimming keep their speeds, and so does the
+slow wade in deeper water; shallow water he walks through as on land.
+
+- **WALK** is how fast Duke goes when he walks (**Shift** with ALWAYS RUN on). **BRISK**, in
+  MODERN, is twice the original pace: a quick, upright walk. **SOURCE**, in SOURCE, is three
+  times that pace, as in Half-Life 2, and looks like an easy jog. **ORIGINAL** is the
+  1998 walk. Both new walks have their own animation for every direction: his hips turn the way
+  he goes, his boots stay where he puts them, and a weapon is held as before. He stops at the
+  same edges as with the original walk, and all three work with either GROUND. With GROUND
+  ORIGINAL he finishes his step after you let go, so BRISK carries him a little farther than
+  the slow walk did; choose GROUND SOURCE for short stops.
+- **JUMP ANIMATION SOURCE** replaces the long leap with a compact jump: he pushes off, pulls
+  his knees up and reaches for the ground with a short give in the legs. It is only
+  how the jump looks. Height, reach, air time and every ledge he can catch are the same,
+  and so is what you see in first person.
+
+A profile with the style MODERN or SOURCE gets that style's walk and jump. CLASSIC and a CUSTOM
+mix keep the originals until you change them.
 
 **Manual jump style (Modernized default since D08Z10, 2026-11-13; D08Z, accepted
 2026-10-01).** **OPTIONS > GAMEPLAY > CUSTOMIZE STYLE > JUMP**. With `assisted`, the original
@@ -1689,7 +1717,7 @@ the Modernized default, hands the jump to you:
   mouse and W, brake or back out with S. Steering is capped at takeoff speed;
   with no key held he keeps his momentum. This also works while
   reaching for a ledge with **E**.
-- When **Shift + W** is blocked against a dry step, keep it held and press
+- When a run (**W**, or **Shift + W** with ALWAYS RUN off) is blocked against a dry step, keep it held and press
   **Space**. Once the rising jump clears the lip, forward steering can build
   toward normal running-jump speed instead of retaining the slower standing
   jump cap. Clearance and collision still apply; jump height is unchanged.
@@ -1720,7 +1748,9 @@ the Modernized default, hands the jump to you:
 default: hold **E** in the air to catch. With **GRAB: AUTO** Duke catches a
 ladder, chain, pole, climbing wall or ledge, or climbs a crate, when you push
 toward it in the air; **E** is not needed. Let go of the keys, or push away, and
-he does not catch. A chain or pole you only fly past is left alone, and so is the
+he does not catch. A ladder that hangs over him is the exception: look at it and
+jump straight up under it, no direction needed; pushed at it from close by, he
+waits under it until his hands are there (D08AH11). A chain or pole you only fly past is left alone, and so is the
 one he has just let go of until he lands or catches another. From the ground they
 still need **E**. Holding **Space** from the jump does not let go of what he
 caught; press it again to jump off. **GRAB REACH: LONG** lets him catch from
@@ -2206,7 +2236,7 @@ python3 recomp/tools/local/run.py --hhg-look accurate --show-settings
 Upgrades stay on the base weapon's key. **Wheel up** selects the next usable
 weapon; **wheel down** selects the previous one. **Semicolon/apostrophe** still
 selects previous/next. These work while running with a two-handed
-weapon (Shift or RUN MODE), and in Modernized also in mid air (jumps and falls), where the change plays
+weapon, and in Modernized also in mid air (jumps and falls), where the change plays
 twice as fast so the new weapon can fire before you land. **X** restores the last successfully equipped weapon.
 In Modernized a weapon key, the wheel or **X** also works while you hold fire,
 in a draw, a reload or a landing: the choice waits (up to about 1.5 s) instead of
@@ -2401,12 +2431,10 @@ still need gameplay acceptance. Existing customized bindings are retained; use
 Controller layout.
 
 **W/S move forward/back relative to the camera; A/D strafe relative to it.**
-Walk is the default on each launch. Hold Left Shift to run (silently: no click on press or release); **Caps Lock** toggles
-autorun (centered `RUN MODE ON` / `RUN MODE OFF`), and Shift then temporarily walks.
-Autorun survives capture/focus/pause
-changes within that session, but resets off on relaunch; it does not follow the
-keyboard Caps Lock light. A Shift (or any bound gameplay key) that is already
-held when the mouse is recaptured - after Escape/resume, F7 load or inventory - is read from the keyboard state, so running continues without re-pressing. Your existing speed-modifier binding is preserved
+Duke runs; hold **Left Shift** to walk (silently: no click on press or release). **OPTIONS > GAMEPLAY > ALWAYS RUN** (ON by default, saved) turns this around: with OFF he walks and Shift runs.
+**Caps Lock** switches between the two (centered `RUN MODE ON` / `RUN MODE OFF`) until you quit, through saves, levels and pauses; it never changes the saved option, so the next launch starts from
+ALWAYS RUN again. Changing the option in the menu counts at once. It does not follow the keyboard's Caps Lock light. The gamepad has STICK RUN instead, and Legacy keeps the original's keys. A Shift (or any bound gameplay key) that is already
+held when the mouse is recaptured - after Escape/resume, F7 load or inventory - is read from the keyboard state, so the pace stays as held without re-pressing. Your existing speed-modifier binding is preserved
 (the binding editor calls it `walk` for compatibility). These speed controls apply
 to supported Modernized locomotion, including wading and swimming (D08AA: the same walk and
 run speeds as on land); Legacy is available only through the explicit control scheme setting. Diagonals are
@@ -2444,8 +2472,8 @@ On the surface of deep water, face the camera: **W/S** swim forward/back,
 (let go and Duke stops, unless W/A/S/D is held - D08O4). Underwater, **W/A/S/D**
 swim where the camera looks, **Space** swims up, **Ctrl** swims down, and
 Duke surfaces automatically when he reaches the top.
-**Walk and run in water (D08AA):** Duke walks by default and runs with
-**Shift** (or Caps Lock autorun) everywhere: in shallow and waist-deep water,
+**Walk and run in water (D08AA):** Duke runs, or walks with
+**Shift** held, by the same rule as on land (ALWAYS RUN and Caps Lock) everywhere: in shallow and waist-deep water,
 on the surface and underwater, at the same two speeds as on dry ground and in
 every direction (sideways and backward strokes included). Underwater, Space
 and Ctrl keep their own up/down speed. Like on land, walking stops at the edge
@@ -2487,7 +2515,7 @@ vertical movement and holds the activation height, without the ground boost.
 closing. In the air the **mouse** turns Duke and the
 camera together (so do **Left** / **Right**), **W/A/S/D** (or **Up** / **Down**) fly relative to the camera at the
 walking or running pace with a short start and stop. **Shift** reverses the
-current walk/run choice, as on land (including **Caps Lock** run mode). Active
+current walk/run choice, as on land (ALWAYS RUN and **Caps Lock** included). Active
 steroids boost horizontal flight by the same proportion as land movement.
 Releasing every key **hovers** perfectly still, **Ctrl** descends as fast as
 **Space** climbs, to a low hover at ground level. The sound and flames stay on;
@@ -3641,8 +3669,9 @@ it. Gameplay capture happens automatically; Start opens pause.
 - **STICK RUN**: ALWAYS (default) runs when you push the left stick further and
   walks on a gentle push; L3 keeps Duke walking until you click it again.
   TOGGLE: click L3 to run, again (or let the stick rest) to stop running.
-  HOLD: run only while L3 is held (walk while RUN MODE is on), as in older
-  versions. The rule also covers jumps, water, the jetpack and crouch walking.
+  HOLD: run only while L3 is held, as in older versions; the keyboard's Caps
+  Lock turns it around. ALWAYS RUN is the keyboard's and does not change the
+  stick. The rule also covers jumps, water, the jetpack and crouch walking.
 - **TURN FEEL**: how the right stick turns. BALANCED (default) is gentle near
   the center and faster at the edge; STEADY has no extra speed at the edge;
   QUICK turns fastest; LINEAR has no curve, as in older versions.
@@ -3657,6 +3686,10 @@ it. Gameplay capture happens automatically; Start opens pause.
   touch something. Low health brings a soft heartbeat. Nothing rumbles while
   you play with the keyboard and mouse. Vanilla has the original's own
   vibration instead, set in the original options.
+
+In the menus the left stick moves one step for one push, in one direction at a
+time, and repeats while held, like the d-pad. Light touches, a lean to the side
+and a worn stick do nothing there. STICK DEADZONE does not change this.
 
 The table is the default map; **OPTIONS > CONTROLS > KEY BINDINGS**, gamepad
 icon, rebinds every button action (see KEY BINDINGS above), including WALK / RUN on L3. Walking and running keep the
@@ -3939,7 +3972,7 @@ A Duke Nukem 3D style map of the level, as in EDuke32:
   Duke stands: your movement keys (and the left stick) now scroll the map
   forward, back and sideways, the turn keys, mouse and right stick turn it,
   and Duke stands still and is not drawn on the map. Fire, jump, use and the
-  other buttons still work. Running (Shift, or Caps Lock run mode) scrolls
+  other buttons still work. Running (the keyboard's default; Shift walks) scrolls
   twice as fast as walking. F again shows FOLLOW MODE OFF and the map follows
   Duke again. Escape ends it; Tab keeps it (closing the map with Tab gives
   Duke his keys back, and the next map opens where you left it). A new level
@@ -4186,7 +4219,7 @@ boot. His arms, chest and weapon stay near
 your aim, so you can keep firing while he kicks, with any weapon or holstered,
 standing, walking, running or in a jump. Tap Q repeatedly or hold it to chain
 kicks. With the Mighty Boot selected (key 1), holding the
-left mouse button kicks too. Kicking never slows Duke: run with Shift and hold the
+left mouse button kicks too. Kicking never slows Duke: run and hold the
 kick to charge at full speed, as in first person. His other boot plants under
 each strike and springs him on to the next one; running sideways or backward it
 keeps its normal run. Standing or walking, he
@@ -4208,11 +4241,12 @@ always uses the original. The launcher accepts
 `--third-person-kick quick|original` (saves the preference); terminal
 `--settings` uses **Q Third-person kick**.
 
-### Weapon feel (D10H4, D10H6, D10H9)
+### Weapon feel (D10H4, D10H6, D10H9, D10H10)
 
 **OPTIONS > ADVANCED > COMBAT > WEAPON FEEL** chooses how the guns with a Duke
 Nukem 3D counterpart answer the fire button: the Desert Eagle (key 2), Combat
-Shotgun (3), Gatling Gun (4), RPG (5) and Freezer (0).
+Shotgun (3), Gatling Gun (4), RPG (5) and Freezer (0), and with them the Buffalo
+Rifle and the Crossbow (9).
 
 - **RETRO** (the default) is a close simulation of Duke Nukem 3D (EDuke32):
   - Every click fires, even a very quick tap, and the round leaves on the
@@ -4226,6 +4260,10 @@ Shotgun (3), Gatling Gun (4), RPG (5) and Freezer (0).
     CPU SPEED 200 (or your own setting if it is higher), so busy moments do not
     make the rate uneven; your CPU SPEED returns once you let go. To try
     without it, launch with `--fire-cpu off` (this launch only).
+  - **Buffalo Rifle and Crossbow (key 9):** they fire as soon as you press,
+    about 35-70 ms after it instead of about 350 ms, and a quick click while
+    Duke lowers the gun counts. Their rate of fire is the original's: clicking
+    is never faster than holding.
   - With one of these guns up, running into a wall just stops Duke: he no
     longer stumbles and lowers the gun, so you keep firing.
   - In water the game itself slows down while you fire, so held shots there
@@ -4245,8 +4283,8 @@ Shotgun (3), Gatling Gun (4), RPG (5) and Freezer (0).
   their raise (about 300 / 450 ms) fires nothing.
 
 Ammo, damage and spread are unchanged, and so are the Energy Weapon's lock and
-reach and the Flamethrower's fireballs. The Crossbow, Buffalo Rifle and the
-throwables keep their original timing. Vanilla always uses the original
+reach and the Flamethrower's fireballs. The throwables keep their original
+timing. Vanilla always uses the original
 timing. The launcher accepts `--weapon-feel retro|modern` (saves the
 preference); terminal `--settings` uses **H Weapon feel**. A profile saved by
 the first build (which called RETRO "EDUKE32") keeps the choice under the new
@@ -4537,10 +4575,10 @@ at the top of the screen. Partial, invalid and canceled entries display nothing.
 
 With **CROUCH: MODERN** (the default; OPTIONS > GAMEPLAY > CUSTOMIZE STYLE, or
 `run.py --crouch modern|original`), **hold Left Ctrl** or **tap C** to crouch,
-then use **W/A/S/D** to move low in any direction. **Hold Left Shift** to move
-at running pace while staying crouched; release it to return to crouch-walk pace.
-These follow your configured crouch and speed bindings. Caps Lock RUN MODE works
-as it does while standing: Shift temporarily selects the opposite pace.
+then use **W/A/S/D** to move low in any direction. He moves at the running
+pace while staying crouched; **hold Left Shift** for the slower crouch walk.
+These follow your configured crouch and speed bindings. ALWAYS RUN and Caps Lock
+work as they do while standing.
 Walking and running use separate low animations. Running uses longer strides,
 a stronger arm swing and brief airborne recovery; pressing or releasing the
 speed modifier blends between the gaits. Both follow actual movement distance.
@@ -4571,8 +4609,7 @@ The gait is built from your disc when the game is built (no extra files to fetch
 Known limits: no footstep sounds while crouch walking, and diagonals use
 the nearest of the four directions' animations. The accepted walk/run poses
 were authored on Duke's skeleton after study of the supplied MGS references.
-The earlier captured walk by abdlilah ben (CC BY 4.0, see README Credits) remains
-in the authoring pipeline for comparison. Duke's retail fingers remain closed.
+Duke's retail fingers remain closed.
 See [the accepted movement record](documentation/286-d08k13-d08k14-crouch-movement.md)
 for the local animation preview and verification limits.
 

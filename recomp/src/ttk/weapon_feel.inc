@@ -26,8 +26,12 @@
 // hangs and monkey bars it is 11 (the same keys), and the shot states of
 // climbs and traversal join the pacing (they ran 200-233 ms, user UI slot 7).
 // The shotgun (pump) and RPG already repeat faster than Duke 3D: native.
-// Ammo, damage, spread, the TTK-only weapons (Crossbow, Buffalo Rifle,
-// Flamethrower), the Energy Weapon and throws stay original.
+// D10H10: the Buffalo Rifle and the Crossbow have no Duke 3D analog, but they
+// use the shotgun's raise and fire tracks (24 / 25) and fired about 350 ms
+// after the press beside its 50: they get the same press response. Their rate
+// stays the original's: see weapon_feel_cycled.
+// Ammo, damage, spread, the Flamethrower, the Energy Weapon and throws stay
+// original.
 static std::atomic<uint64_t> feel_press_serial{0}, feel_press_seen{0}, feel_updates{0}, feel_latch_until{0};
 static PSX_RL uint64_t feel_presses, feel_latches, feel_boosted_shots, feel_shots, feel_boost_updates, feel_expired;
 PSX_RL_COPY(feel_presses) PSX_RL_COPY(feel_latches) PSX_RL_COPY(feel_boosted_shots) PSX_RL_COPY(feel_shots)
@@ -68,6 +72,8 @@ static void weapon_feel_tracks(unsigned weapon,unsigned& raise,unsigned& fire) {
     switch(weapon) {
     case 4: raise=15;fire=16;break;                  // Desert Eagle: pistol
     case 5: raise=24;fire=25;break;                  // Combat Shotgun: shotgun
+    case 6: raise=24;fire=25;break;                  // Buffalo Rifle (D10H10)
+    case 3: raise=24;fire=25;break;                  // Crossbow (D10H10)
     case 7: case 28: case 11: raise=33;fire=34;break; // Gatling: chaingun; Freezer: freezethrower
     case 8: case 29: fire=37;break;                  // RPG
     }
@@ -138,6 +144,35 @@ static int weapon_feel_since_event(const FeelLoop& loop) {
     int units=loop.duration[active]-left;
     for(int i=(loop.event+1)%loop.count;i!=active;i=(i+1)%loop.count)units+=loop.duration[i];
     return active==loop.event && left==0 ? loop.total : units;
+}
+// D10H10: units a lowering (a raise played backwards) has left, or -1.
+static int weapon_feel_lower_rest(const FeelLoop& raise) {
+    const int active=(int16_t)psx_mod_read_half(player+0x7a)-raise.first,left=(int16_t)psx_mod_read_half(player+0x76);
+    if(active<0 || active>=raise.count || left<0 || left>raise.duration[active])return -1;
+    int units=left;
+    for(int i=0;i<active;++i)units+=raise.duration[i];
+    return units;
+}
+// D10H10: the track a weapon works its action on after each shot, for the
+// weapons whose clicks must not outrun held fire (0: no such limit).
+static unsigned weapon_feel_action(unsigned weapon) {
+    switch(weapon) {
+    case 6: return 27;                // Buffalo Rifle: 290 units
+    case 3: return 28;                // Crossbow: 240 units
+    }
+    return 0;
+}
+static PSX_RL int feel_cycle;             // the original's upper units since the last shot
+static PSX_RL uint64_t feel_cycle_update; // the update counted last
+PSX_RL_COPY(feel_cycle) PSX_RL_COPY(feel_cycle_update)
+// Held fire repeats after the rest of the fire track, the action and the fire
+// key (the rifle: 350 units, about 31 updates). A press is only brought
+// forward once the original's own clock has run that long since the shot, so
+// quick clicking never beats holding fire.
+static bool weapon_feel_cycled(unsigned weapon,unsigned fire) {
+    const unsigned action=weapon_feel_action(weapon);
+    FeelLoop shot,work;
+    return !action || feel_last_weapon!=weapon || !weapon_feel_keys(fire,shot) || !weapon_feel_keys(action,work) || feel_cycle>=shot.total+work.total;
 }
 static bool weapon_feel_armed() {
     if(!weapon_feel_retro() || !player_identity_ready() || psx_mod_read_byte(player+0x3b8)!=2)return false;
@@ -256,7 +291,7 @@ void weapon_feel_shot() {
     if(feel_pending) {feel_pending=false;++feel_boosted_shots;}
     const uint64_t now=feel_updates.load();
     feel_last_gap=(unsigned)std::min<uint64_t>(now-feel_last_shot,999);
-    feel_last_shot=now;feel_last_weapon=psx_mod_read_byte(player+0x3b9);
+    feel_last_shot=now;feel_last_weapon=psx_mod_read_byte(player+0x3b9);feel_cycle=0;
     // A paced shot keeps the overshoot of the update that crossed the period,
     // so the average rate holds; lateness from a slow update is not owed
     // (no catch-up burst). Any other shot starts the clock afresh.
@@ -282,7 +317,7 @@ static PSX_RL bool feel_cpu_on;
 PSX_RL_COPY(feel_cpu_on)
 static void weapon_feel_cpu(uint64_t updates,bool fire_held) {
     static const uint32_t base=g_psx_overclock_q16;   // the player's CPU SPEED
-    if(fire_held && weapon_feel_armed())feel_cpu_until=updates+3;
+    if(fire_held && weapon_feel_armed() && !weapon_feel_action(psx_mod_read_byte(player+0x3b9)))feel_cpu_until=updates+3;   // D10H10: not for an original rate
     feel_cpu_on=updates<feel_cpu_until;
     const char* v=ttk_live_env("DNTTK_WEAPON_FEEL_CPU");
     const long percent=std::clamp(v?std::strtol(v,nullptr,10):200L,100L,400L);
@@ -342,6 +377,9 @@ static void weapon_feel_update(bool fire_held) {
 }
 // Upper track (0x80059db0 from 0x8005a5a8): this update's delta (unchanged when none).
 static int weapon_feel_delta(unsigned upper,int delta,bool fire_held) {
+    // The caller (0x8005a588) calls again with what a finished key left over:
+    // only the first call of an update brings new units.
+    if(const uint64_t now=feel_updates.load();feel_cycle_update!=now) {feel_cycle_update=now;feel_cycle=std::min(feel_cycle+delta,100000);}
     if(feel_stream_pending && upper==24 && weapon_feel_stream_armed() &&
        (movement_ready() || airborne_shot_ready() || jetpack_input_ready() || swim_weapon_ready())) {
         // D10H9: the raise runs out and carries into 23; a lowering runs
@@ -352,12 +390,8 @@ static int weapon_feel_delta(unsigned upper,int delta,bool fire_held) {
         int rest=-1;
         if(feel_raise_forward)rest=weapon_feel_rest(raise);
         else {
-            const int active=(int16_t)psx_mod_read_half(player+0x7a)-raise.first,left=(int16_t)psx_mod_read_half(player+0x76);
-            if(active>=0 && active<raise.count && left>=0 && left<=raise.duration[active]) {
-                rest=left;
-                for(int i=0;i<active;++i)rest+=raise.duration[i];
-                feel_raise_turned=true;
-            }
+            rest=weapon_feel_lower_rest(raise);
+            if(rest>=0)feel_raise_turned=true;
         }
         if(rest<0)return scaled;
         ++feel_stream_raises;
@@ -374,6 +408,18 @@ static int weapon_feel_delta(unsigned upper,int delta,bool fire_held) {
     const unsigned weapon=psx_mod_read_byte(player+0x3b9);
     unsigned raise,fire;weapon_feel_tracks(weapon,raise,fire);
     if(feel_pending) {
+        if(!weapon_feel_cycled(weapon,fire))return delta;   // D10H10
+        // D10H10: a press while the gun is being lowered runs the lowering
+        // out, so the raise starts on the next update. A click the action
+        // swallowed is not wanted any more: that lowering keeps its pace.
+        if(weapon_feel_action(weapon) && upper==raise && !feel_raise_forward) {
+            FeelLoop lower;
+            if(!(fire_held || weapon_feel_latched_fire()) || !weapon_feel_keys(upper,lower))return delta;
+            const int rest=weapon_feel_lower_rest(lower);
+            if(rest<0)return delta;
+            feel_raise_turned=true;
+            return std::max(delta,rest+1);
+        }
         // The advancer carries into the next track in the same call, so the
         // first update on the raise runs it out and on through the fire key:
         // the round leaves on the update after the game saw the press, as
@@ -388,12 +434,14 @@ static int weapon_feel_delta(unsigned upper,int delta,bool fire_held) {
             int to_event=weapon_feel_to_event(shot);
             if(weapon==4 && weapon_feel_loop(10,shot))to_event=std::max(to_event,weapon_feel_to_event(shot));
             const int rest=weapon_feel_rest(track);
+            if(rest>=0 && weapon_feel_action(weapon))return rest+to_event+1;   // D10H10: no overshoot into the action
             return rest<0 ? scaled : std::max(scaled,rest+to_event+1);
         }
         if(weapon_feel_fire_on(weapon,upper)) {
             const int scaled=(int)std::lround(delta*weapon_feel_factor("DNTTK_WEAPON_FEEL_FIRE",2));
             if(!weapon_feel_loop(upper,shot))return scaled;
             const int rest=weapon_feel_rest(shot,shot.event);
+            if(weapon_feel_action(weapon))return rest<0 ? delta : rest+1;   // D10H10
             return rest<0 ? scaled : std::max(scaled,rest+1);
         }
         return delta;

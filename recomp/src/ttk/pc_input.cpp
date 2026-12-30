@@ -12,6 +12,7 @@
 #include "live_env.h"
 #include "screen_flash.h"
 #include "stick_spring.h"
+#include "menu_stick.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -213,7 +214,7 @@ static bool action_down(int action);
 // past run_at runs, a gentler push walks, and the WALK / RUN button switches
 // walking on until pressed again. toggle: that button starts a run, which ends
 // on a second press or with the stick at rest. hold: the button acts as
-// the key does (RUN MODE reversed while held), as before D09D.
+// the key does (reverses Caps Lock's `autorun` while held), as before D09D.
 enum class PadRun {Always,Toggle,Hold};
 static PadRun pad_run_mode() {
     const char* s=ttk_live_env("DNTTK_CONTROLLER_RUN");
@@ -222,6 +223,13 @@ static PadRun pad_run_mode() {
 static bool pad_running,pad_run_latch,pad_walk_on;
 static double pad_run_ms;   // the last input frame that asked for the current run
 static bool pad_run_owns();
+// D09G: whether Duke runs on the keys alone; the WALK / RUN key reverses it
+// while held. ALWAYS RUN (DNTTK_ALWAYS_RUN, saved, on unless set to 0) decides
+// it at launch and whenever its value changes, Caps Lock for this session only.
+// `autorun` is Caps Lock alone: STICK RUN HOLD walks whatever ALWAYS RUN says.
+static bool key_run=true,key_run_option=true;
+static bool always_run() {const char* s=ttk_live_env("DNTTK_ALWAYS_RUN");return !s || std::strcmp(s,"0");}
+static void key_run_follow() {if(const bool on=always_run();on!=key_run_option) key_run=key_run_option=on;}
 static double wheel_fraction, distance_total;
 // D10 camera: recenter presses are counted per epoch (clear() resets them);
 // the shoulder side survives capture changes and starts from the profile.
@@ -659,6 +667,7 @@ void input_init(SDL_Window* w) {
     window = w;inventory_enter_down=false;crouch_latched=false;crouch_cancel_held=false;crouch_jump_consumed=false;
     cancel_restore();
     autorun = false;pad_running=pad_run_latch=pad_walk_on=false;
+    key_run=key_run_option=always_run();
     initial_capture = !std::getenv("DNTTK_AUTO_CAPTURE") || std::strcmp(std::getenv("DNTTK_AUTO_CAPTURE"),"0");
     capture_offer=false;
     power_saver_start();   // D24W6
@@ -921,7 +930,7 @@ static const char* grab_label() {
     return text;
 }
 static bool pad_run_owns() {
-    if(!controller_connected || pad_run_mode()==PadRun::Hold) return false;
+    if(!controller_connected) return false;
     if(controller_x || controller_y) return true;
     // At rest (rising in water, hovering) the pad still decides while it is
     // the device in use, unless a key moves Duke.
@@ -929,11 +938,11 @@ static bool pad_run_owns() {
 }
 // D08AA: Shift (or Caps Lock) decides walk/run in water as on land; shallow
 // water no longer forces the run (D08AB: unless SWIMMING is original).
-// D09D: while the pad moves Duke its STICK RUN rule decides (controller_run_step).
+// D09D: while the pad moves Duke its STICK RUN rule decides (controller_run_step), else ALWAYS RUN (D09G).
 bool input_running(bool allow_wade_override) {
     if(allow_wade_override && wade_full_speed_ready())return true;
-    if(pad_run_owns()) return pad_running;
-    return autorun != action_down(walk);
+    if(pad_run_owns()) return pad_run_mode()==PadRun::Hold ? autorun != action_down(walk) : pad_running;
+    return key_run != action_down(walk);
 }
 bool input_grab_stow() {return grab_stow && !action_down(interact);}
 bool input_auto_stow_pending() {
@@ -1257,9 +1266,11 @@ void input_event(const SDL_Event& e) {
             }
         }
         if (pressed && captured && code == SDL_SCANCODE_CAPSLOCK) {
-            autorun = !autorun;
-            input_notice(autorun ? "RUN MODE ON" : "RUN MODE OFF");
-            std::fprintf(stderr, "[TTK input] Autorun %s\n", autorun ? "on" : "off");
+            autorun = !autorun;key_run = !key_run;
+            // The notice is about the device in use: a pad on STICK RUN HOLD has its own state.
+            const bool on = pad_run_owns() && pad_run_mode()==PadRun::Hold ? autorun : key_run;
+            input_notice(on ? "RUN MODE ON" : "RUN MODE OFF");
+            std::fprintf(stderr, "[TTK input] Autorun %s\n", on ? "on" : "off");
         }
         if(pressed && captured && !(mods&(KMOD_CTRL|KMOD_ALT|KMOD_GUI)) && !automap_visible()) hud_press(code);
         if(pressed && captured && code==binds[jump]) crouch_jump_press();
@@ -1455,21 +1466,38 @@ unsigned input_controller_connections() {return controller_connections.load();}
 struct StickReport {double ms;int16_t x,y;};
 static std::mutex stick_reports_lock;
 static std::vector<StickReport> stick_reports;
-static std::atomic<SDL_JoystickID> stick_reports_pad{0};
+// D19AO: the same reports for the menus, of each seat's pad (the gameplay pad's first).
+struct MenuPad {
+    std::atomic<SDL_JoystickID> pad{0};
+    std::vector<StickReport> reports;
+    MenuStick stick;
+    MenuStickUse use=MenuStickUse::Closed;
+    uint64_t open_field=0;   // the last field a menu read it
+};
+static MenuPad menu_pads[2];
 static double stick_deadzone();
 static StickSpring stick_spring;
 #if defined(PSX_SDL3)
 static bool SDLCALL stick_report(void*,SDL_Event* e) {
-    if(e->type!=SDL_EVENT_GAMEPAD_AXIS_MOTION || e->gaxis.which!=stick_reports_pad.load() || e->gaxis.axis>SDL_GAMEPAD_AXIS_LEFTY) return true;
+    if(e->type!=SDL_EVENT_GAMEPAD_AXIS_MOTION || e->gaxis.axis>SDL_GAMEPAD_AXIS_LEFTY) return true;
     const double ms=event_ms(*e);
     std::lock_guard<std::mutex> l(stick_reports_lock);
     // One report moves both axes in two events with one time.
-    static int16_t x=0,y=0;static Uint64 last=0;static SDL_JoystickID which=0;
-    if(which!=e->gaxis.which) {which=e->gaxis.which;x=y=0;last=0;}
-    (e->gaxis.axis==SDL_GAMEPAD_AXIS_LEFTX ? x : y)=e->gaxis.value;
-    if(e->gaxis.timestamp==last && !stick_reports.empty()) stick_reports.back()={stick_reports.back().ms,x,y};
-    else if(stick_reports.size()<512) stick_reports.push_back({ms,x,y});
-    last=e->gaxis.timestamp;
+    struct Seen {int16_t x=0,y=0;Uint64 last=0;SDL_JoystickID which=0;};
+    static Seen seen[2];
+    for(int i=0;i<2;++i) {
+        if(menu_pads[i].pad.load()!=e->gaxis.which) continue;
+        Seen& s=seen[i];
+        if(s.which!=e->gaxis.which) {s={};s.which=e->gaxis.which;}
+        (e->gaxis.axis==SDL_GAMEPAD_AXIS_LEFTX ? s.x : s.y)=e->gaxis.value;
+        auto note=[&](std::vector<StickReport>& to) {
+            if(e->gaxis.timestamp==s.last && !to.empty()) to.back()={to.back().ms,s.x,s.y};
+            else if(to.size()<512) to.push_back({ms,s.x,s.y});
+        };
+        if(i==0) note(stick_reports);
+        note(menu_pads[i].reports);
+        s.last=e->gaxis.timestamp;
+    }
     return true;
 }
 #endif
@@ -1487,6 +1515,26 @@ static void stick_take(double now,double& x,double& y) {
     else last={now,controller_axes[0],controller_axes[1]};
     stick_spring.feed(now,last.x/32768.0,last.y/32768.0,dz);
     stick_spring.read(now,x,y);
+}
+int input_menu_stick(SDL_GameController* pad,MenuStickUse use) {
+    if(use==MenuStickUse::SavestatePanel) test_controllers();   // its loop runs no input frames
+    const SDL_JoystickID id=pad ? SDL_GetJoystickID(SDL_GameControllerGetJoystick(pad)) : 0;
+    MenuPad* m=nullptr;
+    for(auto& p:menu_pads) if(id && p.pad.load()==id) m=&p;
+    if(!m) return 0;
+    static std::vector<StickReport> taken;
+    {std::lock_guard<std::mutex> l(stick_reports_lock);taken.swap(m->reports);m->reports.clear();}
+    const double now=input_clock_ms();
+    for(const auto& r:taken) m->stick.feed(std::min(r.ms,now),r.x/32768.0,r.y/32768.0);
+    // The title gives its page up for a few fields between two scenes (title_gap,
+    // game_menu.cpp); a held stick goes on after it, as the d-pad does.
+    if(use!=MenuStickUse::Closed) m->open_field=s_frame_count;
+    else if(m->use==MenuStickUse::Menu && s_frame_count-m->open_field<=12) use=m->use;
+    if(use!=m->use || use==MenuStickUse::Closed || use==MenuStickUse::Capture) m->stick.wait_for_rest();
+    m->use=use;
+    // A stick held still reports nothing: where it is now, which also ends the wait.
+    m->stick.feed(now,SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_LEFTX)/32768.0,SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_LEFTY)/32768.0);
+    return use==MenuStickUse::Closed || use==MenuStickUse::Capture ? 0 : m->stick.take();
 }
 static ControllerSample controller_samples[2];
 static uint64_t controller_samples_generation0=~0ull;
@@ -1541,8 +1589,9 @@ void input_controller_sample(SDL_GameController* pad, SDL_GameController* second
     if(controller_connected && !sample.connected && device==Device::Controller) {
         input_release();input_state_loaded();initial_capture=true;
     }
-    if(stick_reports_pad.exchange(controller_ids[0])!=controller_ids[0]) {
-        std::lock_guard<std::mutex> l(stick_reports_lock);stick_reports.clear();stick_spring.reset();
+    for(int i=0;i<2;++i) if(menu_pads[i].pad.exchange(controller_ids[i])!=controller_ids[i]) {
+        std::lock_guard<std::mutex> l(stick_reports_lock);menu_pads[i].reports.clear();menu_pads[i].stick=MenuStick{};
+        if(i==0) {stick_reports.clear();stick_spring.reset();}
     }
 #if defined(PSX_SDL3)
     static const bool watched=SDL_AddEventWatch(stick_report,nullptr);(void)watched;
@@ -1724,6 +1773,7 @@ static double sampled_ms;
 double input_sample_age_ms() {return input_clock_ms()-sampled_ms;}   // since the last pump (diagnostics)
 void input_frame() {
     sampled_ms=input_clock_ms();
+    key_run_follow();
     test_controllers();driver_notice_frame(); // D24L
     if(!modern || !focused) cursor_menu=false;
     cursor_sync(); // D19Z3: capture, focus and console changes
@@ -1938,11 +1988,11 @@ void input_frame() {
     if(command_count && sequence>command_deadline)command_count=0;
     // Performance diagnostics only (DNTTK_TEST_DRIVE=<mouse counts per frame>):
     // act focused and captured without a window (SDL offscreen on the real
-    // GPU) and hold Shift + W with a constant mouse turn, so a captured
+    // GPU) and run on W with a constant mouse turn, so a captured
     // Modernized route can be timed reproducibly. Never set by run.py.
     static const char* test_drive=std::getenv("DNTTK_TEST_DRIVE");
     if(test_drive && modern) {
-        focused=captured=true;keys[SDL_SCANCODE_W]=true;keys[SDL_SCANCODE_LSHIFT]=true;
+        focused=captured=true;keys[SDL_SCANCODE_W]=true;keys[SDL_SCANCODE_LSHIFT]=!key_run;
         dx+=std::atof(test_drive);
         // DNTTK_TEST_KICK=<frames>: also tap the quick kick that often.
         static const long test_kick=[]{const char* t=std::getenv("DNTTK_TEST_KICK");return t?std::atol(t):0L;}();
@@ -1954,7 +2004,7 @@ void input_frame() {
     // offscreen game. The file is re-read every input frame: held key names
     // (w a s d shift ctrl space e q up down enter left right x z c esc v p h backspace
     // pgup pgdn home end delete; D26J: grave opens/closes the console, 1;
-    // D39E: 0, the Freezer's key; D10H1: 2-9, the other weapon keys),
+    // D39E: 0, the Freezer's key; D10H1: 2-9, the other weapon keys; D09G: caps),
     // mouse1 (held left button, D08K6),
     // nowater (held: the camera update sees no water plane, D11E1),
     // cheat=<word>, act=<action> (D07E) and quick=<save/load/savemenu/loadmenu>
@@ -1981,7 +2031,7 @@ void input_frame() {
             {"grave",SDL_SCANCODE_GRAVE},{"1",SDL_SCANCODE_1},{"0",SDL_SCANCODE_0},
             {"2",SDL_SCANCODE_2},{"3",SDL_SCANCODE_3},{"4",SDL_SCANCODE_4},{"5",SDL_SCANCODE_5},{"6",SDL_SCANCODE_6},
             {"7",SDL_SCANCODE_7},{"8",SDL_SCANCODE_8},{"9",SDL_SCANCODE_9},{"comma",SDL_SCANCODE_COMMA},{"period",SDL_SCANCODE_PERIOD},
-            {"tab",SDL_SCANCODE_TAB},{"r",SDL_SCANCODE_R},{"j",SDL_SCANCODE_J},{"minus",SDL_SCANCODE_MINUS},{"equals",SDL_SCANCODE_EQUALS},{"f",SDL_SCANCODE_F}};
+            {"tab",SDL_SCANCODE_TAB},{"r",SDL_SCANCODE_R},{"j",SDL_SCANCODE_J},{"minus",SDL_SCANCODE_MINUS},{"equals",SDL_SCANCODE_EQUALS},{"f",SDL_SCANCODE_F},{"caps",SDL_SCANCODE_CAPSLOCK}};
         bool was[sizeof named/sizeof named[0]];
         for(size_t i=0;i<sizeof named/sizeof named[0];++i){was[i]=keys[named[i].code];keys[named[i].code]=false;}
         mouse[1]=false;mouse[2]=false;mouse[3]=false;
@@ -3026,7 +3076,7 @@ uint16_t input_pad() {
        (action_down(move_forward) || action_down(move_back) || action_down(move_left) || action_down(move_right)) &&
        climb_stow_ready()) circle_request=true;
     // Keep the persisted action ID/binding. In supported Modernized locomotion
-    // it is the speed modifier: default walk, Shift run, Caps Lock reverses it.
+    // it is the speed modifier: it reverses ALWAYS RUN and Caps Lock (input_running).
     // D53B: the held Walk bit is pad activity to the original idle routine
     // (0x8001e070 mode 2), so in walk mode Duke never idled. It is let go once
     // the player has been idle 0.5 s with Duke standing (idle_walk_release).

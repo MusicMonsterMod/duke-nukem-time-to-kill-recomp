@@ -106,39 +106,17 @@ class OwnedDisc(unittest.TestCase):
         self.assertEqual([f['events'] for f in halves[1]], [2, 0, 0, 1])
         self.assertEqual(halves[1][0]['commands'][0]['root'][1], halves[0][0]['commands'][0]['root'][1])
 
-    def test_mocap_crouch_walk(self):
-        # D08K4 revision 3: the captured crouch walk retargeted onto Duke: the
-        # planted ankle stays put once the cycle's travel is applied, the feet
-        # reach the floor, every value encodes, and the host pack has the
-        # sentinel, four walks, the idle and the padding.
+    def test_crouch_host_pack(self):
+        # The authored crouch walk encodes, and the host pack has every clip.
         import ttk_crouch_walk as cw
-        if not cw.MOCAP.exists():
-            self.skipTest('no motion asset')
-        mc = json.loads(cw.MOCAP.read_text())
-        self.assertIn('CC-BY-4.0', mc['license'])
-        h = self.g.hierarchies[t.DUKE_HIERARCHY]
-        frames = cw.captured_frames(self.g, 'forward')
-        n = len(frames)
-        heights = [next(c['root'][1] for c in f['commands'] if 'root' in c) for f in frames]
-        for f in frames:
+        for f in cw.gait_frames(self.g, 'forward'):
             for c in f['commands']:
                 t.encode_command(c)
-        ankles = {12: [], 16: []}
-        for k, f in enumerate(frames):
-            mats = t.pose(h, t.joint_quats_for_frame(f), root_position=(0, -heights[k], k * cw.CYCLE / n))
-            for r in ankles:
-                ankles[r].append(mats[r][1])
-        for pts in ankles.values():
-            low = [k for k in range(n - 1) if -pts[k][1] < 45 and -pts[k + 1][1] < 45]
-            self.assertTrue(low)
-            for k in low:
-                self.assertLess(math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][2] - pts[k][2]), 3.0)
-            self.assertLess(abs(min(-p[1] for p in pts) - cw.ANKLE_HEIGHT), 6.0)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'anim.pack'
             cw.write_host_pack(self.g, path)
             data = path.read_bytes()
-        self.assertEqual(struct.unpack_from('<I', data, 8)[0], 28)  # walk/idle, run, matching upper clips, one-hand pull-up, two quick kicks (D12E3), crouched kick (D12G), ladder step-in (D08J10), wall climb and shimmy (D35I2), pole climb (D35I4), prayer genuflect (D22H10), padding
+        self.assertEqual(struct.unpack_from('<I', data, 8)[0], 44)  # walk/idle, run, matching upper clips, one-hand pull-up, two quick kicks (D12E3), crouched kick (D12G), ladder step-in (D08J10), wall climb and shimmy (D35I2), pole climb (D35I4), prayer genuflect (D22H10), padding, eight walks and eight jump and landing clips (D08AL)
 
     def test_prayer_genuflect(self):
         # D22H10: the prayer-bench genuflect (host clip 81). Keys every
@@ -224,7 +202,7 @@ class OwnedDisc(unittest.TestCase):
         h = self.g.hierarchies[t.DUKE_HIERARCHY]
         for running in (False, True):
             for direction, ((dx, dz), _) in cw.DIRECTIONS.items():
-                frames = cw.mocap_frames(self.g, direction, running=running)
+                frames = cw.gait_frames(self.g, direction, running=running)
                 self.assertLess(cw.pose_top(self.g, frames), 0x2c0)
                 n = len(frames)
                 cycle = (cw.RUN_STRAFE_CYCLE if dx else cw.RUN_CYCLE) if running else (cw.STRAFE_CYCLE if dx else cw.CYCLE)
@@ -275,11 +253,9 @@ class OwnedDisc(unittest.TestCase):
         # hip width, chest leaning over the knees, everything under the hull,
         # and the upper body encodes and stays separate from the legs.
         import ttk_crouch_walk as cw
-        if not cw.MOCAP.exists():
-            self.skipTest('no motion asset')
         h = self.g.hierarchies[t.DUKE_HIERARCHY]
-        for name in ('forward', 'backward', 'strafe_pos_x', 'strafe_neg_x', 'idle'):
-            frames = cw.mocap_frames(self.g, name)
+        for name in ('forward', 'backward', 'strafe_pos_x', 'strafe_neg_x'):
+            frames = cw.gait_frames(self.g, name)
             self.assertLess(cw.pose_top(self.g, frames), 0x2c0, name)
             drops = []
             for f in frames:

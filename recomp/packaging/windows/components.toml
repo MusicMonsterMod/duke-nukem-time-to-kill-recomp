@@ -113,15 +113,6 @@ texts = ["Microfont.txt"]
 source = "https://github.com/nimaid/microfont"
 
 [[component]]
-name = "Crouched walk: \"Modern Army Soldier with +24 pro Animations\" by abdlilah ben"
-license = "CC-BY-4.0"
-where = "release"
-files = ["app/assets/anim/crouch-walk-mocap.json"]
-texts = ["common/CC-BY-4.0"]
-source = "https://sketchfab.com/3d-models/modern-army-soldier-with-24-pro-animations-37566d930fa7404f87847b7fca8dca97"
-note = "Changed: sampled, reduced and fitted to the game's own figure."
-
-[[component]]
 name = "Sounds built into the program: bell by IdoBerg, Bio Mask by CreatorsHome, night vision by MichelleGrobler, from Pixabay"
 license = "Pixabay Content License (https://pixabay.com/service/license-summary/)"
 where = "release"

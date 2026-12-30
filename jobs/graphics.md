@@ -6324,7 +6324,7 @@ user; geometry, collision, saves and Vanilla unchanged.
 
 ### D17CN - Curb strip missing under one alley wall panel
 
-**Status: Todo (v0.1.0-alpha.4; added 2026-12-29). Dependencies: D17.**
+**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D17.**
 
 A tester saw one piece of texture that looks off in the first alley: level 0, room 7, at 13738 -9722 13994 facing 330 (`goto 13738 -9722 13994 face 330`).
 
@@ -6336,3 +6336,7 @@ left and right. Picture in the ignored `research/alpha3-reports/`. That this is 
 - Search the other levels for the same fault: one panel without the foot strip that both neighbors have. Level 4's room 7 is a copy of this alley.
 
 Acceptance: the strip runs through at this spot in first and third person; the cause is written down; other places found are listed or fixed; Vanilla unchanged.
+
+Work log 2026-12-30: the original draws the brick without a curb there, and the wall repair of D17CK stopped one panel short. The repair now covers the panel; the same fault was fixed in the copies of the alley (levels 5, 9
+and 13; not level 4 as written above) and on a rail in level 0, room 78. Brick pixels where the curb belongs went from 12,277 to 1,219. No collision or room data changed; textures only, Modernized only. 31,863 wall
+panels were searched; six doubtful places are listed and left alone. One of nine Vanilla pictures differed slightly between two runs, unexplained. [Note 723](../documentation/723-d17cn-alley-curb.md).

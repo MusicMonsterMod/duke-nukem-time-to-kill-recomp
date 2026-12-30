@@ -3310,6 +3310,21 @@ hidden behind what stands in front; LIGHTING ORIGINAL and Vanilla unchanged.
   shafts fade out at the floor (note 688). Checked offscreen on private copies of both saves.
 - 2026-12-24, Done, with D41AG1. User accepted.
 
+### D41AH - Lamp halos show through the floor
+
+**Status: Done (user-accepted 2026-12-30, [note 725](../documentation/725-d41ah-lamp-halo-depth.md)). Dependencies: D41L, D41Z.**
+
+Request (saved view, LEVEL 0 room 31): walking to the edge of the upper grate, the halo of the
+lamp on the level below shows through the solid floor. Part of v0.1.0-alpha.4 (D24Z).
+
+Acceptance: no lamp's halo shows through what stands in front of it; every lamp in view glows as
+before; Vanilla unchanged.
+
+- 2026-12-30, Needs playtest: lamp glows test the scene's depth, taken half their size nearer so
+  the lamp itself does not cut them. The dot showed in 6 of the 16 steps with the lamp hidden,
+  now in none. Halos at shots in flight (LIVE SHADOWS OFF) are unchanged.
+- 2026-12-30, Done. User accepted.
+
 ### D57P - DUKE HILL woodburner that is not lit (room 20)
 
 **Status: Done (user-accepted 2026-12-07). Dependencies: D41L (woodburners burn, by model).**

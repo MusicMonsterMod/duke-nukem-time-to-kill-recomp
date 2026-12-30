@@ -2016,8 +2016,9 @@ void world(CPUState* cpu) {
     // D17CI: faces of this piece drawn from both sides (stray_faces.h).
     const TwoSidedBox* two_box=nullptr;int32_t two_org[3]={0,0,0};
     if(const TwoSidedBox* lb=two_sided_box(psx_mod_read_word(0x800be570u)); lb && input_modernized() && mesh_room_origin(mesh,lb->room,two_org)) two_box=lb;
-    // D17CK: this level's faces with a repaired texture (wall_art.h).
-    const WallArtLevel* art=wall_art_level_count && input_modernized() ? wall_art_level(psx_mod_read_word(0x800be570u)) : nullptr;
+    // D17CK: this level's faces with a repaired texture (wall_art.h). D17CN: not
+    // in Classic, where only near faces come here and the wall would change with distance.
+    const WallArtLevel* art=wall_art_level_count && unified() && input_modernized() ? wall_art_level(psx_mod_read_word(0x800be570u)) : nullptr;
     const uint32_t art_base=art ? psx_mod_read_word(0x800da454u) : 0;
     std::vector<Poly> polys;polys.reserve(taken.size());
     for(uint32_t tagged:taken) {
@@ -3241,6 +3242,17 @@ uint32_t scaled_rgb(uint32_t c,double k) {
     uint32_t o=0;for(int s=0;s<24;s+=8) o|=(uint32_t)std::lround(((c>>s)&0xff)*k)<<s;
     return o;
 }
+// D41AH: a glow is light in the air round its lamp, not a sheet: it is hidden
+// by what stands more than its own radius (reach) nearer the eye than its
+// middle, so the lamp's own faces and the wall behind it do not cut it. It
+// tests the depth without writing it. Developer DNTTK_GLOW_DEPTH=0: painter
+// order alone.
+bool glow_depth_on() {static const bool on=env_int("DNTTK_GLOW_DEPTH",1,0,1)!=0;return on;}
+void glow_reach(Poly& p,const Frame& f,size_t first,double reach) {
+    double z=0;for(unsigned j=0;j<4;++j) z+=f.verts[first+j].view[2]/4;
+    p.glow_depth=true;
+    p.depth_scale=z>1 ? std::max(0.25,1-reach/z) : 0.25;
+}
 void prop_glows(Frame& f,uint32_t mesh,int kind) {
     // D08A50: a halo is light, not a creature's skin: no night-vision remap.
     struct NvKeep {Frame& f;bool was;~NvKeep(){f.nv_glow=was;}} nv_keep{f,f.nv_glow};f.nv_glow=false;
@@ -3307,6 +3319,10 @@ void prop_glows(Frame& f,uint32_t mesh,int kind) {
             if(!(p.colors[0]|p.colors[1]|p.colors[2]|p.colors[3])) {f.verts.resize(first);continue;}
         }
         p.glow_depth=q.depth;
+        // D41AH: every other glow tests the scene's depth too, at its own
+        // slot. In painter order alone a halo below a large floor face was
+        // painted over it (the world sorts a face by its farthest corner).
+        if(!q.depth && glow_depth_on()) glow_reach(p,f,first,q.billboard?std::max(q.w,q.h)/2:64);
         // D56B: a power-up coin's glow is painted after every face of its
         // coin (painter order, additive). At its own slot (the coin's center)
         // the faces nearer than the center were painted after it, unglowed,

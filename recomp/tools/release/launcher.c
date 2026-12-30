@@ -29,6 +29,10 @@ int WINAPI wWinMain(HINSTANCE self, HINSTANCE before, PWSTR args, int show) {
         }
         if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND)
             wcscpy(text, L"The game's folder is incomplete. Please unpack the download again.");
+        else if (error == 1260 || error == 4551 || (error >= 4556 && error <= 4559) || (error >= 4580 && error <= 4582))     /* game_code.refused_by */
+            wcscpy(text, L"Windows does not let this program run: Smart App Control or another rule of this computer stopped it.\n\nREADME.txt says what that means.");
+        else if (error == 225 || error == 226)
+            wcscpy(text, L"An antivirus program stopped this program. Look in its history for what it found.\n\nREADME.txt says more.");
         else
             _snwprintf(text, 255, L"Windows could not start the game (error %lu).\n\nPlease start it again.", error);
         MessageBoxW(NULL, text, L"Duke Nukem: Time to Kill - Recompiled", MB_ICONERROR);

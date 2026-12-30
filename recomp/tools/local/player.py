@@ -351,6 +351,11 @@ def main(argv=None):
         return 130
     except Exception as e:
         log(traceback.format_exc())
+        kind = setup_engine.game_code.refused_by(e)
+        if kind:
+            page = setup_engine.blocked(kind, place)
+            show(place, log, page.title, page.body)
+            return 1
         show(place, log, 'Something went wrong', f'{type(e).__name__}: {e}\n\nPlease start the game again. If this page comes back, '
              f'the details are in\n{place.log_file}')
         return 1
@@ -397,6 +402,16 @@ def play(argv, place, log):
                 status = run.main(argv, place)
             finally:
                 place.end_window()
+        except OSError as e:        # allowed at the setup, refused now: Windows changed its mind or a setting was changed
+            kind = setup_engine.game_code.refused_by(e)
+            if not kind:
+                raise
+            log(f'Windows refused the game: {e}')
+            unlink(place.running)
+            page = setup_engine.blocked(kind, place)
+            if show(place, log, page.title, page.body, page.buttons) != 'retry':
+                return 1
+            return play(argv, place, log)
         except SystemExit as e:
             if e.code in (0, None):
                 unlink(place.running)

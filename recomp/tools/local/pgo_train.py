@@ -317,6 +317,7 @@ def main():
             crowd = view.endswith(' crowd')
             if not vanilla:
                 c = s['profiles']['modernized']['controls']
+                c['always_run'] = 'off'   # ROUTE walks on w and runs on w shift
                 c['view'] = 'third' if view == 'classic' else view.split()[0]
                 if view == 'classic':
                     c['world_renderer'] = 'classic'

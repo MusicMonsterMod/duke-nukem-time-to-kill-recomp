@@ -233,8 +233,10 @@ static double hop_pose(uint32_t desc,double e,double now,double fade,const Crouc
 }
 // 0x800b42ec entry: the pelvis composed under Duke's root (0x800987cc, or
 // 0x80097c04 while firing). The root's own offset is zero there.
+static PSX_RL_OBJ HopV look_shift{};   // the walk's and the landing's own (walk_look.inc, D08AL)
+PSX_RL_COPY(look_shift)
 static void hop_root(CPUState* cpu) {
-    if((hop.height==0 && hop.shift==HopV{}) || (cpu->gpr[31]!=0x800988c8u && cpu->gpr[31]!=0x80097d74u) || cpu->gpr[21]!=player || cpu->gpr[4]!=0x1f800000u) return;
-    for(unsigned i=0;i<3;++i) if(i==1 || hop.shift[i]!=0)
-        psx_mod_write_word(0x1f800014u+4*i,(uint32_t)(int32_t)std::lround(hop.shift[i]+(i==1?hop.height:0)));
+    if((hop.height==0 && hop.shift==HopV{} && look_shift==HopV{}) || (cpu->gpr[31]!=0x800988c8u && cpu->gpr[31]!=0x80097d74u) || cpu->gpr[21]!=player || cpu->gpr[4]!=0x1f800000u) return;
+    for(unsigned i=0;i<3;++i) if(i==1 || hop.shift[i]+look_shift[i]!=0)
+        psx_mod_write_word(0x1f800014u+4*i,(uint32_t)(int32_t)std::lround(hop.shift[i]+look_shift[i]+(i==1?hop.height:0)));
 }

@@ -1,4 +1,4 @@
-"""D17CK: the repaired wall tiles' pack (build_ttk_walls.py) and its lookup
+"""D17CK, D17CN: the repaired wall tiles' pack (build_ttk_walls.py) and its lookup
 (wall_art.h). The lookup and the tile helpers need no disc; the pack itself is
 checked only where the owned disc is prepared."""
 from pathlib import Path
@@ -82,10 +82,41 @@ class Pack(unittest.TestCase):
                                     f'{offset:#x}: {uv}')
 
     def test_the_measured_faces(self):
-        self.assertEqual({n: len(f) for n, f in self.pack.faces.items()}, {1: 22, 10: 112})
+        self.assertEqual({n: len(f) for n, f in self.pack.faces.items()}, {0: 3, 1: 22, 5: 1, 9: 1, 10: 112, 13: 1})
         data = self.pack.write()
         self.assertEqual(data[:8], b'TTKWALL1')
         self.assertEqual(struct.unpack_from('<I', data, 8)[0], 9)
+
+    def test_the_alley_curb_is_the_neighbor_cells(self):
+        """D17CN: only the texture changes, to the one of the cell beside it."""
+        disc = walls.Disc(DISC)
+        try:
+            files = {f['path']: f for f in disc.files()}
+            for number, offset, tex, neighbor in walls.CURB:
+                level = walls.Level(disc, files, number)
+                words, page, clut, uv, bank = self.pack.faces[number][offset]
+                self.assertEqual((words[1], bank), (tex, 0))
+                self.assertEqual((uv, clut, page), level.entry(level.record(neighbor)[1]))
+                # The two cells share an edge: corners 2 and 3 are the next cell's 0 and 1.
+                a, b = (struct.pack('<I', level.record(o)[0]) for o in (neighbor, offset))
+                self.assertEqual(a[2:], b[:2])
+        finally:
+            disc.close()
+
+    def test_the_tunnel_rail_runs_on(self):
+        """D17CN: the two triangles show what the quad under them shows."""
+        disc = walls.Disc(DISC)
+        try:
+            level = walls.Level(disc, {f['path']: f for f in disc.files()}, 0)
+        finally:
+            disc.close()
+        quad = struct.pack('<I', level.record(0x3b124)[0])
+        uv, clut, page = level.entry(level.record(0x3b124)[1])
+        for offset in (0x3b168, 0x3b198):
+            words, tpage, palette, corners, bank = self.pack.faces[0][offset]
+            self.assertEqual((tpage, palette, bank), (page, clut, 0))
+            for vertex, corner in zip(struct.pack('<I', words[0])[:3], corners):
+                self.assertEqual(corner, uv[quad.index(vertex)])
 
 
 if __name__ == '__main__':

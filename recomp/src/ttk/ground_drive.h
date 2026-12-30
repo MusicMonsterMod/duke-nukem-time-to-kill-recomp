@@ -69,6 +69,11 @@ inline double ground_kept(Vec2 asked,Vec2 got) {
 // update to update; here every update gets its even share, in whole ticks, and
 // the rest is carried to the next one.
 constexpr double source_tempo=1.2;
+// D08AL3, JUMP WEIGHT SOURCE: Half-Life 2's gravity, 600 of its units, 7467 of ours,
+// where the original's flight has 325 of them. Up and down alike, as there: no
+// faster fall for the higher jumps. Steering and the horizontal speeds stay in
+// the flight's own time, so the path is HEAVY's.
+constexpr double source_tempo_full=1.3587324409735149;   // sqrt(600/325)
 constexpr double source_air_speed=2250;          // what the keys can build up in the air
 constexpr double source_air_accelerate=26442;    // units a second, per second
 inline int source_air_ticks(double ticks,double& carry) {

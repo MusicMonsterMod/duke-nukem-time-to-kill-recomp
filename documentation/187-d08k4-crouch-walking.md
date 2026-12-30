@@ -160,3 +160,7 @@ bits, the legs animate afterwards (joint values change every sample;
 - Crouch speed is the walking pace (Shift does not run while crouched).
 - Not yet judged by the user in play: look, speed, aiming while moving, first
   person, slopes, combat.
+
+2026-12-30: the captured walk is gone from the project: its data file (`recomp/assets/anim/crouch-walk-mocap.json`), its extraction script and its
+code. The crouch gaits have been authored on Duke's skeleton since note 286 and the built clip pack is byte for byte the
+same without it, so the downloads carry nothing of it and need no credit for it.

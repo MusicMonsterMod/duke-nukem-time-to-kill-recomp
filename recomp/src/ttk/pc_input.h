@@ -248,6 +248,11 @@ void input_release_for_menu();
 void input_state_loaded();
 void input_allow_capture(bool allow);
 void input_pad_context(uint16_t pad);
+// D19AO: a controller's left stick as a menu's d-pad (menu_stick.h): 0 none,
+// 1 up, 2 down, 3 left, 4 right. Closed: no menu reads it. A reader that opens
+// or changes gets nothing from a stick still pushed until it is let go.
+enum class MenuStickUse {Closed, Menu, Capture, SavestatePanel};
+int input_menu_stick(SDL_GameController* pad, MenuStickUse use);
 // D17T (frontend_input.cpp): the player-1 pad word as the frontend should see
 // it; a short Modernized press there is held until the 10 Hz tick can read it.
 uint16_t frontend_pad_hold(uint16_t pad);

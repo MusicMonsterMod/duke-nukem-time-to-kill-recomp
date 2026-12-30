@@ -379,3 +379,7 @@ meshes through a MOD writer, as D08K1 did for animation.
 | `ttk_crouch_walk.py` | crouch-walk clips; `--host-pack`, `--set` variants |
 | `extract_crouch_mocap.py` | capture -> tracked motion description |
 | `ttk_pose_study.py` | `sample`, `metrics`, `flipbook`, `source-flipbook` |
+
+2026-12-30: the captured walk is gone from the project: its data file (`recomp/assets/anim/crouch-walk-mocap.json`), its extraction script and its
+code. The crouch gaits have been authored on Duke's skeleton since note 286 and the built clip pack is byte for byte the
+same without it, so the downloads carry nothing of it and need no credit for it.

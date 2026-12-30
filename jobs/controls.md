@@ -636,7 +636,7 @@ Closed out 2026-12-25 after a playtest on the real pad, the feel of reversals in
 
 ### D09G - Always run option for the keyboard
 
-**Status: Todo (v0.1.0-alpha.4; added 2026-12-29). Dependencies: D09D.**
+**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D09D.**
 
 A new player did not notice that Caps Lock turns on always run and held Shift the whole time. The user wants a menu option, on by default, that turns the meaning of Caps Lock around, as EDuke32
 has it. The keyboard then behaves much like the gamepad, which already runs by default (STICK RUN: ALWAYS).
@@ -650,11 +650,14 @@ Wanted:
 - Crouching, wading and swimming follow the same speed key; check each with the new default. Vanilla and the Legacy scheme stay as they are.
 - KEY BINDINGS, the controls tables (README, GAME_MANUAL.md, test sheet) and the notice texts follow.
 
-To decide by the user before building: where it sits (GAMEPLAY is the likely place; CONTROLS has STICK RUN), and whether Caps Lock also changes the saved option, as a shortcut for it, or only the current
-session.
+Decided by the user, 2026-12-29: the option sits in OPTIONS > GAMEPLAY. Caps Lock changes the current session only and never the saved option, so the next launch starts with the saved choice again.
 
-Acceptance: a new profile runs with W alone and walks with Shift held; the option and Caps Lock work in first and third person, on land and in water, and the choice is kept after a restart; every STICK
+Acceptance: a new profile runs with W alone and walks with Shift held; the option and Caps Lock work in first and third person, on land and in water, and the saved option is kept after a restart, whatever Caps Lock did before; every STICK
 RUN setting measures the same as before; Vanilla unchanged.
+
+Work log 2026-12-30: ALWAYS RUN in OPTIONS > GAMEPLAY, saved, ON for new and existing players (settings version 101). W alone moves 2940 units a second instead of 625, Shift walks, Caps Lock turns
+it around until the game closes and never changes the saved option. The same in water, crouched and with the jetpack, first and third person. All 72 STICK RUN measurements are equal to alpha.3.
+Holding Shift is now the slow way along a ledge too. Test and tour scripts turn the option off in their own profiles. [Note 720](../documentation/720-d09g-always-run.md).
 
 ### D10 — Third-person camera polish
 
@@ -1310,6 +1313,21 @@ knows (the wardrobe) is not part of the between-update check.
 
 2026-12-23: user accepted.
 
+### D10K - Crosshair above the head on climbs
+
+**Status: Done (user-accepted 2026-12-30; v0.1.0-alpha.4). Dependencies: D10I, D09E2.**
+
+Report: with CAMERA: ABOVE the crosshair sat on Duke's head on poles and ladders.
+Acceptance: above his head on every climb, as on the ground; other cameras, first person and Vanilla unchanged.
+
+Work log, 2026-12-30: D10I's look-point raise was switched off for climbs. It is now 1.2 times the land raise on ladders, poles, chains,
+climbing walls and ledge hangs (`camera_raise_goal()`). Under monkey bars it stops just under the grate and fades out over
+15 degrees of looking down, where the camera needs that room. Measured while firing at level, highest joint below the
+crosshair in 240-line pixels: ladder 38 and pole 39 (before 8 and 9), ground 37. Climbing wall, ledge hang and bars checked in pictures.
+Known limit: looking down from a ladder under a low grate, the lens is shorter than before (272 against 528); Duke is
+faded there in both. Chains share the pole's code and were not tried.
+User accepted.
+
 ### D10H9 - Press to fire on the energy weapon and flamethrower
 
 **Status: Done (user-accepted 2026-11-09; user chose proposals 1-3, the recommendation; [note 425](documentation/425-d10h9-stream-weapon-press.md); user report 2026-11-08, D49B playtest: a lag between the mouse click and the actual firing on the energy weapon and the flamethrower). Dependencies: D10H4.**
@@ -1366,7 +1384,7 @@ flamethrower glows blue, its light stays warm) is D41J.
 
 ### D10H10 - Buffalo Rifle fires late after the press
 
-**Status: Todo (v0.1.0-alpha.4; added 2026-12-29). Dependencies: D10H4, D10H9.**
+**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D10H4, D10H9.**
 
 A tester on Windows 10 at 230 to 240 frames a second felt a clear delay between pressing fire and the Buffalo Rifle's shot in the second level, and asked whether the original has it. The user feels it
 under Proton and does not remember it from the Linux build.
@@ -1382,6 +1400,11 @@ raise and fire animation, which stands out now that the others answer at once ([
 
 Acceptance: a table of every weapon on Linux and on Windows or Proton; the rifle's first shot leaves about as fast after the press as the Combat Shotgun's, with its reload as accepted; short clicks fire;
 Vanilla and MODERN unchanged; the user confirms the feel under Proton.
+
+Work log 2026-12-30: with RETRO the rifle's first shot leaves 33 to 67 ms after the press, like the Combat Shotgun's; it was 350. The delay is the original's hidden raise animation: Vanilla takes about 370 ms.
+Windows adds nothing (alpha.3 under Wine takes the same 11 updates). A one-frame click while Duke lowers the gun was lost 6 times out of 6 and is lost 0 times now. Rate of fire, cocking, damage and ammunition are the
+same, and clicking is never faster than holding. The Crossbow has the same change. `+0x3b2` does count rifle shots; the text above is wrong there. Table of all weapons: [note 721](../documentation/721-d10h10-rifle-crossbow-press.md).
+Open: the feel under Proton or Windows, and Duke's arms in third person.
 
 ### D27 — Caps Lock RUN MODE quotes and Shift-run clunk silence
 

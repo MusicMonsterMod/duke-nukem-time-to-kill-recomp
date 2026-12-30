@@ -90,12 +90,17 @@ static bool clear_lens_attached() {
     return climb_state_early() || ceiling_hang_state() || ((mode==6 || mode==7) && mantle_state_early());
 }
 static double clear_lens_attached_floor() {static const double v=clear_lens_param("DNTTK_CLIMB_CAMERA_FLOOR",clear_lens_minimum,clear_lens_minimum,1600);return v;}
+// The height just under the grate he hangs from (y grows downward).
+static bool clear_lens_grate(double& plane) {
+    const uint32_t grate=psx_mod_read_word(player+0x17c);
+    if(grate<0x80010000u || grate>0x801ffff0u) return false;
+    plane=(int32_t)psx_mod_read_word(grate+8)+clear_lens_grate_gap;return true;
+}
 // Fraction of from->to that stays below the hanging grate; 1 off the bars.
 static double clear_lens_under(const double* from,const double* to) {
     if(!ceiling_hang_state()) return 1;
-    const uint32_t grate=psx_mod_read_word(player+0x17c);
-    if(grate<0x80010000u || grate>0x801ffff0u) return 1;
-    const double plane=(int32_t)psx_mod_read_word(grate+8)+clear_lens_grate_gap; // y grows downward
+    double plane;
+    if(!clear_lens_grate(plane)) return 1;
     if(to[1]>=plane || from[1]<=plane) return 1;
     return (from[1]-plane)/(from[1]-to[1]);
 }
@@ -211,7 +216,7 @@ static double camera_soft_lead(double raw,double down,double up) {
     return raw>0 ? down*(1-std::exp(-raw/down)) : -up*(1-std::exp(raw/up));
 }
 // D10I: the look point's height over the native one (camera_raise, pivot()).
-// The above view only: the classic and shoulder views and climbs keep theirs.
+// The above view only: the classic and shoulder views keep theirs.
 // Swimming has its own share (D09E): upright on the surface his head is nearer
 // the native look point than on land, lying forward underwater it is lower. A
 // low ceiling limits it. Duke's head top is 94 above the native look point;
@@ -220,7 +225,12 @@ static double camera_soft_lead(double raw,double down,double up) {
 // not leave Duke below it.
 static double camera_raise_goal() {
     static const double raise=clear_lens_param("DNTTK_CAMERA_RAISE",200,0,400);
-    if(!camera_follow_modern() || input_snapshot(Context::Gameplay).shoulder || clear_lens_attached()) return 0;
+    if(!camera_follow_modern() || input_snapshot(Context::Gameplay).shoulder) return 0;
+    // D10L: on a ladder, pole, chain, climbing wall, a ledge or the bars too.
+    if(clear_lens_attached()) {
+        static const double climb=clear_lens_param("DNTTK_CAMERA_RAISE_CLIMB",1.2,0,3),hang=clear_lens_param("DNTTK_CAMERA_RAISE_HANG",1.2,0,3),bars=clear_lens_param("DNTTK_CAMERA_RAISE_BARS",1,0,3);
+        return raise*(climb_state_early()?climb:ceiling_hang_state()?bars:hang);
+    }
     if(native_swim_pose_early()) return raise*(psx_mod_read_byte(player+0x22c)==5 ? 0.7 : 1.25);
     return raise;
 }
@@ -233,7 +243,10 @@ static bool camera_raise_update(CPUState* cpu,const double* base,bool cut,double
     double& full=clear_lens.raise_full;
     full=cut || std::abs(goal-full)<0.5 ? goal : full+(goal-full)*ease;
     const double lens=clear_lens.valid ? clear_lens.lens : radius+193;
-    const double want=full<=head ? full : head+(full-head)*std::clamp(lens/chosen,0.1,2.0);
+    double want=full<=head ? full : head+(full-head)*std::clamp(lens/chosen,0.1,2.0);
+    // The grate is an object the roof probe below does not count: stay under it, or the lens would go over it.
+    // Looking down the lens needs that room itself: the raise is gone 15 degrees down.
+    if(double plane;ceiling_hang_state() && clear_lens_grate(plane)) want=std::min(want,std::max(0.0,base[1]-plane))*std::clamp(1-pitch*12/std::acos(-1.0),0.0,1.0);
     step=0;
     if(want<=0) {camera_raise=0;return true;}
     const int32_t key[4]={(int32_t)base[0],(int32_t)base[1],(int32_t)base[2],(int32_t)want};

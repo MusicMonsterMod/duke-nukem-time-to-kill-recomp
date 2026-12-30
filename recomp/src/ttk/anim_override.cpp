@@ -44,7 +44,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cmath>
 #include <fstream>
+#include <map>
 #include <string>
 #include <vector>
 extern "C" { extern PSX_RL int g_precise_mode,g_ls_mode,g_psx_call_bail; }
@@ -65,6 +67,9 @@ struct Frame {uint16_t events,ticks,count;};
 struct Entry {uint16_t group,clip;uint8_t digest[32];std::vector<Frame> frames;std::vector<uint32_t> words;};
 PSX_RL_OBJ std::vector<Entry> entries;
 PSX_RL_COPY(entries)
+// Written once by load_packs, before the first gameplay update; read only after that.
+std::map<unsigned,HostClip> host_clips;
+constexpr uint32_t host_group=0xfffe;
 PSX_RL bool loaded;
 PSX_RL_COPY(loaded)
 PSX_RL uint32_t buffer;          // this process's buffer (0 until the first application)
@@ -76,6 +81,27 @@ PSX_RL_COPY(invalid_saved_tables)
 PSX_RL unsigned applied,restored,adopted,refused;
 PSX_RL_COPY(applied) PSX_RL_COPY(restored) PSX_RL_COPY(adopted) PSX_RL_COPY(refused)
 
+// A host-only entry's frames; the first is the margin every clip starts with,
+// and its root the distance of a cycle and where in it the left boot lands.
+void read_host_clip(const Entry& e) {
+    HostClip c{};size_t w=0;bool first=true;
+    for(const Frame& f:e.frames) {
+        HostKey k{};
+        for(unsigned i=0;i<f.count;++i,w+=2) {
+            const uint32_t a=e.words[w],b=e.words[w+1];
+            auto sx=[](uint32_t v,int bits){v&=(1u<<bits)-1;return int32_t(v&(1u<<(bits-1))?v-(1u<<bits):v);};
+            if((a>>29)&1) {k.root={int16_t(sx(a,14)),int16_t(sx(a>>14,14)),int16_t(sx(b,14))};continue;}
+            const unsigned j=b>>27;if(j>=k.q.size())continue;
+            const double q[4]={double(sx(a,14)),double(sx(a>>14,14)),double(sx(b,14)),double(sx(b>>14,13))};
+            const double n=std::sqrt(q[0]*q[0]+q[1]*q[1]+q[2]*q[2]+q[3]*q[3]);if(n<1)continue;
+            for(int n4=0;n4<4;++n4)k.q[j][n4]=float(q[n4]/n);
+            k.mask|=1u<<j;
+        }
+        if(first) {c.cycle=k.root[0];c.lands=k.root[1]/1000.0;} else c.keys.push_back(k);
+        first=false;
+    }
+    if(!c.keys.empty())host_clips[e.clip]=std::move(c);
+}
 bool main_ram(uint32_t a) {return a>=0x80010000u && a<0x80200000u;}
 bool read_pack(const std::string& path) {
     std::ifstream file(path,std::ios::binary|std::ios::ate);
@@ -99,8 +125,10 @@ bool read_pack(const std::string& path) {
         for(size_t c=0;c<2*commands;++c,o+=4) e.words.push_back(u32(o));
         out.push_back(std::move(e));
     }
-    if(o!=p.size() || out.size()>max_entries) return false;
-    for(auto& e:out) entries.push_back(std::move(e));
+    size_t in_tables=0;
+    for(auto& e:out) in_tables+=e.group!=host_group;
+    if(o!=p.size() || in_tables>max_entries) return false;
+    for(auto& e:out) if(e.group==host_group) read_host_clip(e); else entries.push_back(std::move(e));
     std::fprintf(stderr,"[TTK anim] Loaded %u clip override(s) from %s\n",count,path.c_str());
     return true;
 }
@@ -270,6 +298,10 @@ void apply(uint32_t frm,uint32_t rot) {
     std::fprintf(stderr,"[TTK anim] Applied %zu clip override(s) (frames %u+%u, commands %u+%u)\n",use.size(),frames,add_frames,commands,add_commands);
 }
 }
+}
+const ttk::HostClip* ttk::anim_host_clip(unsigned id) {
+    const auto it=host_clips.find(id);
+    return it==host_clips.end() ? nullptr : &it->second;
 }
 bool ttk::anim_extra_clip(unsigned id,uint32_t& first,uint32_t& count) {
     const uint32_t b=header_of(psx_mod_read_word(frm_global));

@@ -86,3 +86,9 @@ height); unit tests 318 OK.
   catch path, not level-specific.
 - An original catch made without the reach retry at a height where the hands
   miss the box would still meet the original's up test; none was seen.
+
+## 2026-12-30: it came back (D22H11)
+
+The last limit above was the case: on a ladder in level 0, room 7, the catch's own swing left the hands 90 under the bottom rung, and
+the up test took the top exit. The test itself is now corrected in Modernized, whatever put the hands there: see
+[D22H11](../jobs/campaign-performance.md#d22h11---ladder-grab-warps-duke-to-the-top-again).

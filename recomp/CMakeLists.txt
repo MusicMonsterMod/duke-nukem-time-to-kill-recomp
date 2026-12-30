@@ -438,20 +438,21 @@ if(EXISTS "${TTK_DISC_IMAGE}" AND EXISTS "${TTK_DISC_EXE}" AND NOT TTK_SPLIT_GAM
         VERBATIM)
     add_custom_target(ttk-hhg-assets DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ttk-hhg.pack")
     add_dependencies(psx-runtime ttk-hhg-assets)
-    # D08K4: crouch-walk legs clips solved on Duke's skeleton from the owned disc
-    # and the captured crouch walk in assets/anim (CC-BY 4.0; ttk_crouch_walk.py);
+    # D08K4: crouch-walk legs clips authored on Duke's skeleton from the owned disc
+    # (ttk_crouch_walk.py);
     # loaded by anim_override.cpp as extra clips.
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ttk-anim.pack"
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_crouch_walk.py"
             --host-pack "${CMAKE_CURRENT_BINARY_DIR}/ttk-anim.pack"
         DEPENDS "${TTK_DISC_IMAGE}" "${TTK_DISC_EXE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_crouch_walk.py" "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/np_lite.py"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_anim.py" "${CMAKE_CURRENT_SOURCE_DIR}/assets/anim/crouch-walk-mocap.json"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_anim.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_onehand_pullup.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_quick_kick.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_ladder_entry.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_wall_climb.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_pole_climb.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_prayer_kneel.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/local/ttk_walks.py"
         VERBATIM)
     add_custom_target(ttk-anim-assets DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ttk-anim.pack")
     add_dependencies(psx-runtime ttk-anim-assets)

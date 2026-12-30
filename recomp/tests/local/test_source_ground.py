@@ -66,6 +66,10 @@ int main() {
     // Heights: the original's two jumps at the ends, never above, never below.
     assert(source_jump_height(0)==1076 && source_jump_height(1)==590 && source_jump_height(3)==590 && near(source_jump_height(0.5),833,1e-9));
     assert(source_fall_tempo(1)==1 && near(source_fall_tempo(0),std::sqrt(1.36),1e-9));
+    // JUMP WEIGHT SOURCE: Half-Life 2's 600 units, 12.45 of ours each; 0.79 s for a running jump, 1.07 s for a standing one.
+    const double g=600*12.45;
+    assert(near(source_tempo_full*source_tempo_full,600/325.0,1e-9));
+    assert(near(2*std::sqrt(2*source_low/g),0.79,0.01) && near(2*std::sqrt(2*source_high/g),1.07,0.01));
 }
 '''
 
@@ -89,11 +93,20 @@ class SourceGround(unittest.TestCase):
         ground = body(s, 'static bool source_ground_on() {')
         for part in ('ttk_live_env("DNTTK_GROUND")', '"source"', 'input_modernized()', 'independent_camera()'):
             self.assertIn(part, ground)
-        self.assertIn('static bool source_weight_on() {return stand_setting("DNTTK_JUMP_WEIGHT","heavy");}', s)
+        self.assertIn('static bool source_weight_on() {return stand_setting("DNTTK_JUMP_WEIGHT","heavy") || source_weight_full();}', s)
+        self.assertIn('static bool source_weight_full() {return stand_setting("DNTTK_JUMP_WEIGHT","source");}', s)
         self.assertIn('const bool ready=source_ground_on() &&', body(s, 'static void source_dispatch('))
         self.assertIn('if(!source.gait)return false;', body(s, 'static bool source_handler_step('))
         self.assertIn('!source_moving()', body(s, 'static void source_clip_rate('))
         self.assertIn('if(!source_ground_on() || n<1)return;', body(s, 'static void source_departure('))
+        # D08AL: out of a walk of WALK's the jump is as high as out of the original's; a run and a hop go by speed.
+        share = body(s, 'static double source_jump_share(')
+        self.assertIn('if(!input_running() && !source.landed && speed<=pace*1.02)speed*=source_walk_speed*rate/pace;', share)
+        # D08AL3: only the time of the flight is SOURCE's own; steering keeps HEAVY's numbers, so the path is the same.
+        for name in ('source_air_accel', 'source_air_floor'):
+            line = next(q for q in s.splitlines() if q.startswith(f'static double {name}('))
+            self.assertNotIn('full', line)
+        self.assertIn('source.over=full?pace/heavy:0;', s)
         # The only writes in the flight hook are behind this flight's own flag.
         air = body(s, 'static void source_air_time(')
         self.assertEqual(air.count('psx_mod_write'), 2)

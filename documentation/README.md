@@ -109,6 +109,14 @@ Statistics research (D20E): kills, the enemy total for X OF Y, shots and hits: [
 - [D10J third person sees through walls: research and fixes](685-d10j-see-through-walls-research.md) - [standalone artifact](artifacts/third-person-see-through.html).
 - [D12G third-person crouched kick: options and build](686-d12g-crouched-kick-options.md) - [standalone artifact](artifacts/third-person-crouched-kick.html)
 - [D17CL a roofed room never shows over a wall](689-d17cl-roofed-rooms.md).
+- [D75 RetroAchievements: what is possible and the plan](727-d75-retroachievements-plan.md).
+- [D08AL faster walks, the compact jump and JUMP WEIGHT SOURCE](726-d08al-walks-and-jump-look.md).
+- [D41AH lamp halos hidden by the floor in front of them](725-d41ah-lamp-halo-depth.md).
+- [D24Y Smart App Control on Windows 11: findings, tests, what the setup says](724-d24y-smart-app-control.md).
+- [D17CN the missing curb and the other wall repairs that ended short](723-d17cn-alley-curb.md).
+- [D19AO the left stick in the menus](722-d19ao-menu-stick.md).
+- [D10H10 Buffalo Rifle and Crossbow: press to shot](721-d10h10-rifle-crossbow-press.md).
+- [D09G always run for the keyboard](720-d09g-always-run.md).
 - [D08AH fluid motion: causes and plan](690-d08ah-fluid-motion-study.md).
 - [D08AI what a DUKE 3D style would take (canceled)](691-d08ai-duke3d-style-scope.md).
 - [D09C controller rumble: effects, mixer, VIBRATION](694-d09c-controller-rumble.md) - [standalone artifact](artifacts/controller-rumble.html).

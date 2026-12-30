@@ -128,6 +128,11 @@ LA_HORIZONS = ('skyline', 'original')
 # key, crystal or other mission item opens the mission inventory on it in place
 # of the original message (D22H3B, schema 93); off: the message alone. Vanilla always off.
 MISSION_PICKUPS_MODES = ('on', 'off')
+# D09G (Modernized, schema 101): ALWAYS RUN, the keyboard's walk or run. on
+# (default): Duke runs and the walk / run key walks while held; off: the other
+# way round. Caps Lock switches it in a session and is never saved. The gamepad
+# has controller_run. Vanilla and the Legacy scheme keep the original's rule.
+ALWAYS_RUN_MODES = ('on', 'off')
 # D39C Screen Flashes (Modernized only; Vanilla never flashes). on: Duke3D
 # palfrom-style colored flashes as measured; reduced: half strength, at most
 # a quarter; off: none drawn.
@@ -256,9 +261,14 @@ MANTLES = ('calm', 'quick', 'flow', 'nopause', 'original')
 SHIMMIES = ('fluid', 'original')
 # ground (D08AK3): source speeds up, brakes and stops as a Source engine game does.
 GROUNDS = ('original', 'source')
-# jump_weight: heavy plays the same jump 1.2 times faster.
-JUMP_WEIGHTS = ('original', 'heavy')
-MOTION_MODES = {'ground': GROUNDS, 'jump_weight': JUMP_WEIGHTS, 'jetpack_fall': JETPACK_FALLS, 'air_push': AIR_PUSHES, 'standing_jump': STANDING_JUMPS,
+# jump_weight: heavy plays the same jump 1.2 times faster, source (D08AL3) 1.36 times, with Half-Life 2's gravity.
+JUMP_WEIGHTS = ('original', 'heavy', 'source')
+# walk (D08AL): how fast Duke walks upright, 624, 1245 or 1868 units a second (100 and 150 of a
+# Source engine game's), the last two with their own animation; ground_drive.h.
+WALKS = ('brisk', 'source', 'original')
+# jump_look (D08AL): source shows the same jump with a jump pose in place of the leap.
+JUMP_LOOKS = ('original', 'source')
+MOTION_MODES = {'ground': GROUNDS, 'walk': WALKS, 'jump_look': JUMP_LOOKS, 'jump_weight': JUMP_WEIGHTS, 'jetpack_fall': JETPACK_FALLS, 'air_push': AIR_PUSHES, 'standing_jump': STANDING_JUMPS,
                 'high_ledges': HIGH_LEDGES_MODES, 'grab': GRABS, 'grab_reach': GRAB_REACHES, 'mantle': MANTLES,
                 'shimmy': SHIMMIES}
 # D19Z14 (Modernized only, schema 94): PLAY STYLE. modern (default), source
@@ -268,16 +278,16 @@ MOTION_MODES = {'ground': GROUNDS, 'jump_weight': JUMP_WEIGHTS, 'jetpack_fall': 
 # classic, make its scheme 'modern' here and there.
 PLAY_STYLE_MODES = ('modern', 'source', 'classic', 'custom')
 PLAY_STYLES = {
-    'modern': {'scheme': 'modern', 'ground': 'original', 'jump': 'manual', 'standing_jump': 'original', 'jump_weight': 'original', 'air_push': 'strong',
+    'modern': {'scheme': 'modern', 'ground': 'original', 'walk': 'brisk', 'jump_look': 'original', 'jump': 'manual', 'standing_jump': 'original', 'jump_weight': 'original', 'air_push': 'strong',
                'high_ledges': 'auto', 'jump_walls': 'slide', 'wall_backflip': 'modern', 'grab': 'hold',
                'grab_reach': 'long', 'mantle': 'calm', 'shimmy': 'fluid', 'ladder_climbing': 'modern', 'jetpack': 'eduke32',
                'jetpack_fall': 'steer', 'swimming': 'modern', 'breath_restore': 'instant', 'crouch': 'modern'},
-    'classic': {'scheme': 'legacy', 'ground': 'original', 'jump': 'assisted', 'standing_jump': 'original', 'jump_weight': 'original', 'air_push': 'original',
+    'classic': {'scheme': 'legacy', 'ground': 'original', 'walk': 'original', 'jump_look': 'original', 'jump': 'assisted', 'standing_jump': 'original', 'jump_weight': 'original', 'air_push': 'original',
                 'high_ledges': 'original', 'jump_walls': 'original', 'wall_backflip': 'original', 'grab': 'hold',
                 'grab_reach': 'original', 'mantle': 'original', 'shimmy': 'original', 'ladder_climbing': 'classic', 'jetpack': 'classic',
                 'jetpack_fall': 'drop', 'swimming': 'original', 'breath_restore': 'classic', 'crouch': 'original'},
 }
-PLAY_STYLES['source'] = {**PLAY_STYLES['modern'], 'ground': 'source', 'jump_weight': 'heavy', 'grab': 'climb'}
+PLAY_STYLES['source'] = {**PLAY_STYLES['modern'], 'ground': 'source', 'walk': 'source', 'jump_look': 'source', 'jump_weight': 'source', 'grab': 'climb'}
 STYLE_KEYS = tuple(PLAY_STYLES['modern'])
 
 
@@ -365,7 +375,7 @@ CAMERA_DISTANCE_RANGE = (768, 6144)
 # bullet guns; off; original-lock. Schema 70 split eduke32 from hitscan: the
 # first builds' duke3d and a schema 69 eduke32 both meant hitscan.
 AIM_ASSISTS = ('eduke32', 'hitscan', 'off', 'original-lock')
-DEFAULT_CONTROLS = {'status_bars': 'borderless', 'scheme': 'modern', 'camera': 'independent', 'mouse_sensitivity': 0.12, 'invert_y': False, 'weapon_aim': 'view', 'crosshair': True, 'red_dot': False, 'aim_assist': 'hitscan', 'jetpack': 'eduke32', 'camera_distance': 0, 'first_person_legs': 'on', 'first_person_fov': 90, 'shoulder': 'center', 'view': 'third', 'widescreen': '16:9', 'cpu_overclock': 150, 'cpu_timing': 'fast', 'jump': 'manual', 'frame_rate': 'auto', 'view_bob': 'on', 'geometry_precision': 'corrected', 'texture_precision': 'corrected', 'draw_distance': 'extended', 'world_renderer': 'polymorph', 'steroids': 'portable', 'jump_walls': 'slide', 'landing': 'modern', 'dynamite': 'modern', 'auto_bio_mask': 'on', 'equip_pickups': 'if-new', 'screen_flashes': 'on', 'sidearm_return': 'auto', 'third_person_kick': 'quick', 'weapon_feel': 'retro', 'earthquakes': 'on', 'dynamic_lights': 'on', 'vsync': 'on', 'graphics': 'auto', 'security_monitors': 'duke3d', 'shadow_edges': 'smooth', 'model_shadows': 'on', 'glows': 'on', 'level_stats': True, 'fps': False, 'night_vision': 'modern', 'swimming': 'modern', 'swim_view': 'first', 'jetpack_view': 'first', 'push_view': 'first', 'ladder_view': 'first', 'pole_view': 'first', 'mantle_view': 'first', 'overhead_view': 'first', 'wall_view': 'first', 'wall_backflip': 'modern', 'crouch': 'modern', 'night_vision_look': 'duke3d', 'breath_restore': 'instant', 'idle_animations': 'on', 'duke_talk': 'on', 'ladder_climbing': 'modern', 'hhg_look': 'accurate', 'weapon_motion': 'on', 'weapon_switch': 'modern', 'prompt_icons': 'automatic', 'la_horizon': 'skyline', 'mission_pickups': 'on', 'play_style': 'modern', 'play_style_custom': {}, 'scheme_aim': {}, **{key: modes[0] for key, modes in MOTION_MODES.items()}}
+DEFAULT_CONTROLS = {'status_bars': 'borderless', 'scheme': 'modern', 'camera': 'independent', 'mouse_sensitivity': 0.12, 'invert_y': False, 'weapon_aim': 'view', 'crosshair': True, 'red_dot': False, 'aim_assist': 'hitscan', 'jetpack': 'eduke32', 'camera_distance': 0, 'first_person_legs': 'on', 'first_person_fov': 90, 'shoulder': 'center', 'view': 'third', 'widescreen': '16:9', 'cpu_overclock': 150, 'cpu_timing': 'fast', 'jump': 'manual', 'frame_rate': 'auto', 'view_bob': 'on', 'geometry_precision': 'corrected', 'texture_precision': 'corrected', 'draw_distance': 'extended', 'world_renderer': 'polymorph', 'steroids': 'portable', 'jump_walls': 'slide', 'landing': 'modern', 'dynamite': 'modern', 'auto_bio_mask': 'on', 'equip_pickups': 'if-new', 'screen_flashes': 'on', 'sidearm_return': 'auto', 'third_person_kick': 'quick', 'weapon_feel': 'retro', 'earthquakes': 'on', 'dynamic_lights': 'on', 'vsync': 'on', 'graphics': 'auto', 'security_monitors': 'duke3d', 'shadow_edges': 'smooth', 'model_shadows': 'on', 'glows': 'on', 'level_stats': True, 'fps': False, 'night_vision': 'modern', 'swimming': 'modern', 'swim_view': 'first', 'jetpack_view': 'first', 'push_view': 'first', 'ladder_view': 'first', 'pole_view': 'first', 'mantle_view': 'first', 'overhead_view': 'first', 'wall_view': 'first', 'wall_backflip': 'modern', 'crouch': 'modern', 'night_vision_look': 'duke3d', 'breath_restore': 'instant', 'idle_animations': 'on', 'duke_talk': 'on', 'ladder_climbing': 'modern', 'hhg_look': 'accurate', 'weapon_motion': 'on', 'weapon_switch': 'modern', 'prompt_icons': 'automatic', 'la_horizon': 'skyline', 'mission_pickups': 'on', 'always_run': 'on', 'play_style': 'modern', 'play_style_custom': {}, 'scheme_aim': {}, **{key: modes[0] for key, modes in MOTION_MODES.items()}}
 # display is how the game opens (the runtime reports the last state at exit);
 # fullscreen_mode is what F11 enters from a window.
 SOUND_DEFAULTS = dict(sound_master=-1, sound_effects=-1, sound_music=-1, sound_speech=-1, sound_mode=-1)
@@ -461,6 +471,8 @@ def validate_controls(value):
         raise ValueError('LA horizon must be skyline or original.')
     if value.get('mission_pickups') not in MISSION_PICKUPS_MODES:
         raise ValueError('Mission pickups must be on or off.')
+    if not valid_enum(value.get('always_run'), ALWAYS_RUN_MODES):
+        raise ValueError('Always run must be on or off.')
     for key, modes in MOTION_MODES.items():
         if not valid_enum(value[key], modes):
             raise ValueError(f"{key} must be {', '.join(modes[:-1])} or {modes[-1]}.")
@@ -702,7 +714,7 @@ VANILLA_NOTICE = ('Modernized is now the default profile; your Vanilla settings 
 
 
 def defaults():
-    return {'version': 100, 'active': 'modernized',
+    return {'version': 101, 'active': 'modernized',
             'profiles': {mode: default_profile(mode) for mode in MODES}}
 
 
@@ -748,7 +760,7 @@ def load(path):
         notices.append('Unreadable profile settings; restored Modernized defaults.')
     else:
         version = data.get('version')
-        if type(version) is int and version > 100:
+        if type(version) is int and version > 101:
             raise ValueError(f'Profile settings version {version} is newer than this launcher; file left unchanged.')
         if type(version) is int and version == 0:
             mode = data.get('mode', 'modernized')
@@ -757,8 +769,8 @@ def load(path):
                 if renderer in RENDERERS:
                     result['profiles'][mode]['presentation']['renderer'] = renderer
             changed = True
-            notices.append('Migrated version 0 profile settings to version 100.')
-        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100):
+            notices.append('Migrated version 0 profile settings to version 101.')
+        elif type(version) is int and version in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101):
             if data.get('active') == 'vanilla':
                 notices.append(VANILLA_NOTICE)
             profiles = data.get('profiles', {})
@@ -805,6 +817,17 @@ def load(path):
                     if version >= 94:   # D08AK3 (schema 100): the new rows start as they were, also in a kept mix
                         c = profile['controls']; mix = c.get('play_style_custom'); new = {'ground': 'original', 'jump_weight': 'original'}
                         profile = {**profile, 'controls': {**new, **c, **({'play_style_custom': {**new, **mix}} if isinstance(mix, dict) and mix else {})}}
+                    if version >= 94:   # D08AL3: the SOURCE style's jump is heavier now; once, in a file from before its walk
+                        c = profile['controls']
+                        if c.get('play_style') == 'source' and c.get('jump_weight') == 'heavy' and 'walk' not in c:
+                            profile = {**profile, 'controls': {**c, 'jump_weight': 'source'}}
+                    if version >= 94:   # D08AL: a named style brings its own walk and jump animation, a mix keeps the original's
+                        c = profile['controls']; mix = c.get('play_style_custom'); new = {'walk': 'original', 'jump_look': 'original'}
+                        own = PLAY_STYLES.get(c.get('play_style')) if isinstance(c.get('play_style'), str) else None
+                        profile = {**profile, 'controls': {**{key: (own or new)[key] for key in new}, **c,
+                                   **({'play_style_custom': {**new, **mix}} if isinstance(mix, dict) and mix else {})}}
+                    if version < 101:   # D09G: ALWAYS RUN starts on for everyone
+                        profile = {**profile, 'controls': {'always_run': DEFAULT_CONTROLS['always_run'], **profile['controls']}}
                     if version < 94:   # D19Z14, below
                         profile = {**profile, 'controls': {k: v for k, v in profile['controls'].items()
                                                            if k not in ('play_style', 'play_style_custom', *MOTION_MODES)}}
@@ -904,8 +927,8 @@ def load(path):
                 return result, notices
             changed = result != data
             if changed and result != {**data, 'active': 'modernized'}:
-                notices.append(f'Migrated version {version} profile settings to version 100; retained preferences and added control and presentation defaults.'
-                               if version < 100 else
+                notices.append(f'Migrated version {version} profile settings to version 101; retained preferences and added control and presentation defaults.'
+                               if version < 101 else
                                'Invalid or unsupported profile fields were reset; valid preferences were retained.')
         else:
             changed = True
@@ -936,6 +959,7 @@ def describe(settings):
     if active == 'modernized':
         controls = settings['profiles'][active]['controls']
         lines.append(f"Mouse: {controls['mouse_sensitivity']} degrees/count; invert Y: {controls['invert_y']}")
+        lines.append(f"Always run (keyboard): {controls['always_run']} (on: Duke runs, {pc_input_key(settings, 'walk')} held walks; off: the other way round; Caps Lock switches it until you quit)")
         lines.append(f"Aim assistance: {controls['aim_assist']}; red dot: {'on' if controls['red_dot'] else 'off'}")
         lines.append(f"Crosshair: {'on' if controls['crosshair'] else 'off'}")
         lines.append(f"Jetpack: {controls['jetpack']}" + (' (modern mouse/WASD controls; original burst flight: Space boosts, gravity otherwise, Shift hover toggle)' if controls['jetpack'] == 'classic' else ' (J toggles instant flight, including midair; 61 seconds of fuel; camera-relative WASD, Space up, Ctrl down, hover on release)'))

@@ -30,6 +30,7 @@
 #include "control_math.h"
 #include "air_drive.h"   // D08AH2, D08AH3
 #include "ground_drive.h"   // D08AK3
+#include "walks.h"   // D08AL
 #include "standing_arc.h"
 #include "auto_climb.h"
 #include "pole_grab.h"
@@ -1548,6 +1549,7 @@ static void face_view() {
 }
 #include "duke_model.inc"
 #include "source_move.inc"   // D08AK3
+#include "walk_pace.inc"   // D08AL
 #include "crouch_walk.inc"
 #include "onehand_pullup.inc"
 #include "ladder_grab.inc"   // D08J10
@@ -1572,6 +1574,7 @@ static void face_view() {
 #include "clear_lens.inc"
 #include "kick.inc"
 #include "tp_kick.inc"
+#include "walk_look.inc"   // D08AL (after tp_kick_hop.inc)
 #include "weapon_feel.inc"
 #include "pole_visibility.inc"
 #include "earthquake.inc"
@@ -1984,7 +1987,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
         return;
     }
     if(address==0x80055e80) {shimmy_dispatch(cpu);jet_cutout_prestate(cpu,ra);crouch_landing_finish(cpu,ra);grounded_water_transition(cpu,ra);return;}
-    if(address==0x800411b8) {grab_pull_update(cpu);crouch_walk_pose(cpu);tp_kick_pose(cpu);shimmy_tell_pose(cpu);shimmy_pose_apply(cpu);mantle_flow_late(cpu);shimmy_pose_yield();onehand_pullup_pose(cpu);ladder_entry_pose(cpu);climb_catch_late(cpu);climb_exit_late(cpu);wall_climb_pose(cpu);pole_climb_pose(cpu);armed_hang_pose(cpu);monitor_use_pose(cpu);prayer_update(cpu);swim_dir_draw(cpu,ra);swim_aim_begin(cpu,ra);climb_aim_begin(cpu,ra);return;}
+    if(address==0x800411b8) {grab_pull_update(cpu);crouch_walk_pose(cpu);walk_look_pose(cpu);tp_kick_pose(cpu);shimmy_tell_pose(cpu);shimmy_pose_apply(cpu);mantle_flow_late(cpu);shimmy_pose_yield();onehand_pullup_pose(cpu);ladder_entry_pose(cpu);climb_catch_late(cpu);climb_exit_late(cpu);wall_climb_pose(cpu);pole_climb_pose(cpu);armed_hang_pose(cpu);monitor_use_pose(cpu);prayer_update(cpu);swim_dir_draw(cpu,ra);swim_aim_begin(cpu,ra);climb_aim_begin(cpu,ra);return;}
     if(address==0x8002b9f4) {
         // The original level teardown destroys these records. Forget host
         // ownership before their addresses can be reused by another scene.
@@ -2041,6 +2044,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
         if(cpu->gpr[4]==player && cpu->gpr[5]==0x800c2754 && ra==0x80041b34) {
             motion_trace(f); // D08AK3
             source_update(); // D08AK3
+            walk_look_restore();walk_pace_begin(); // D08AL
             steroids_gait_align(); // D08A55
             push_manual_prepare(cpu);
             // Attached cameras remain original-owned. Resume capture through
@@ -2155,7 +2159,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
         throw_quick(cpu,ra); // D08A58
         stance_advance(cpu);
         manual_quick_takeoff(cpu,ra);
-        source_clip_rate(cpu,ra); // D08AK3
+        if(!walk_clip_rate(cpu,ra))source_clip_rate(cpu,ra); // D08AL, D08AK3
         pullup_advance(cpu,ra); // D08J7B
         // Only original upper-body equip/stow tracks, with their normal event
         // runner intact. Consume the extra time once per player update: the
@@ -2259,7 +2263,8 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             // Immediate frame-0 restart (original transition). Plant-aligned delay
             // felt laggy and still clunked; soft mid-stride phase reuse froze pose.
             // Shift-run plant SFX silencing is deferred low-priority (D27).
-            psx_mod_write_half(player+0x60,run?animation+4:animation-4);
+            // D08AL: from a walk of ours, the run whose first frame has his boots.
+            psx_mod_write_half(player+0x60,run && walk_state.live?(walk_run_second(walk_step_phase())?78:76):run?animation+4:animation-4);
             psx_mod_write_half(player+0x68,0);psx_mod_write_half(player+0x6a,0);
             ++speed_changes;
         }
@@ -2322,11 +2327,11 @@ static void hook_body(CPUState* cpu, uint32_t address) {
                 auto v=redirect((int32_t)psx_mod_read_word(player+0x1f4),
                                 (int32_t)psx_mod_read_word(player+0x1fc),flight_intent);
                 const double magnitude=std::hypot(v.x,v.z);
-                double speed=fall_speed>0?fall_speed:(fall_walking?std::min(magnitude,2048.0):magnitude);
+                double speed=fall_speed>0?fall_speed:(fall_walking?std::min(magnitude,walk_off_speed()):magnitude);
                 // D08L: never above the running jump (10085) or walking's 2048.
                 // The stride estimate can spike to its 14000 clamp at a run
                 // start; a ledge departure must not outreach the original jump.
-                speed=std::min(speed,fall_walking?2048.0:10000.0);
+                speed=std::min(speed,fall_walking?walk_off_speed():10000.0);
                 if(magnitude>0) {v.x*=speed/magnitude;v.z*=speed/magnitude;}
                 psx_mod_write_word(player+0x1f4,(int32_t)std::lround(v.x));
                 psx_mod_write_word(player+0x1fc,(int32_t)std::lround(v.z));
@@ -2669,6 +2674,11 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             gait_frame=f.sequence;gait_epoch=f.epoch;gait_running=run;length=gait_length;
         }
         const unsigned dt=psx_mod_read_half(player+0xba);
+        const double paced=stopping?-1:walk_paced_step();   // D08AL: WALK's own pace, not the clip's
+        if(paced>=0) {
+            length=gait_length=paced;
+            stride_speed=land_walk_speed()*source_rate()*1024/ground_ticks;stride_epoch=f.epoch;
+        } else
         if(!stopping && (f.move_x || f.move_y) && dt>0 && dt<=64) {
             if(landing_epoch==f.epoch && f.sequence<=landing_until && fall_speed>0) {
                 // The original landing starts with a running stride even for
@@ -2680,7 +2690,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
                 stride_epoch=f.epoch;
             }
         }
-        if(step_dispatch && !input_running()) {
+        if(paced<0 && step_dispatch && !input_running()) {
             length=std::min(length,20.0);gait_length=length;
         }
         Vec2 delta{length*intent.x,length*intent.z};
@@ -2689,6 +2699,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             delta={length*wall_slide_share*wall_slide_dir.x,length*wall_slide_share*wall_slide_dir.z};
             ++wall_slide_moves;
         }
+        if(paced>=0)delta=walk_paced_round(delta);
         psx_mod_write_half(player+0xfc,(int16_t)std::lround(delta.x));
         psx_mod_write_half(player+0x100,(int16_t)std::lround(delta.z));
         walking_sp=sp; walking=true; ++moves;
@@ -3314,12 +3325,12 @@ void viewmodel_motion_test_step(const double rows[9]) {
 }
 const char* controls_debug_json() {
     static char buffer[20480];
-    std::snprintf(buffer,sizeof buffer,"{\"free_look\":{\"active\":%s,\"held\":%s,\"offset_yaw\":%.6f,\"offset_pitch\":%.6f},\"tight_camera\":{\"live\":%s,\"safe_boom\":%.2f,\"compressed\":%s,\"coverage\":%.4f},\"clear_lens\":%s,\"fp_motion\":%s,\"mouse_deg\":%.4f,\"edge_jumps\":%u,\"step_drops\":%u,\"run_offs\":%u,\"delayed_jumps\":%u,\"standing_takeoffs\":%u,\"blocked_drifts\":%u,\"swim_mantles\":%u,\"wade_jumps\":%u,\"swim_dives\":%u,\"swim_dive_stops\":%u,\"swim_pitch_eases\":%u,\"swim_paces\":%u,\"swim_dir\":[%u,%u],\"swimming\":\"%s\",\"swim_fire_masks\":%u,\"swim_fire_restores\":%u,\"swim_aims\":%u,\"swim_aim_restores\":%u,\"swim_arm_aims\":%u,\"swim_redraws\":%u,\"swim_fire_draws\":%u,\"ledge_assists\":%u,\"jet_updates\":%u,\"jet_hovers\":%u,\"jet_descents\":%u,\"jet_hold_captures\":%u,\"jet_root_nudges\":%u,\"jet\":%s,\"jet_scheme\":\"%s\",\"jet_classic\":%s,\"jet_classic_updates\":%u,\"push_masks\":%u,\"push_idle_masks\":%u,\"push_grab\":%s,\"ledge_reach_arms\":%u,\"air_mantles\":%u,\"hang_releases\":%u,\"lift_catches\":%u,\"ladder_lift_placements\":%u,\"turn_catches\":%u,\"drop_mantles\":%u,\"last_drop_rel\":%d,\"step_ups\":%u,\"mantle_upper_handoffs\":%u,\"mantle_upper_restores\":%u,\"last_step_rel\":%d,\"edge_postpones\":%u,\"jump_style\":\"%s\",\"air_steers\":%u,\"coyote_jumps\":%u,\"quick_takeoffs\":%u,\"air_cap\":%.0f,\"hang_settles\":%u,\"ceiling\":{\"ready\":%s,\"updates\":%u,\"turns\":%u,\"advances\":%u,\"drops\":%u},\"ladder_top\":{\"available\":%s,\"active\":%s,\"starts\":%u,\"mounts\":%u,\"aborts\":%u,\"leaps\":%u,\"leap_nudges\":%u,\"end_probes\":%u,\"end_hits\":%u,\"end_stops\":%u,\"mount_finishes\":%u,\"actor_exits\":%u,\"actor_exit_checks\":%u},\"pole\":{\"mount_starts\":%u,\"mounts\":%u,\"mount_aborts\":%u,\"floor_rejects\":%u,\"stall_drops\":%u,\"mounting\":%s},\"identity_calls\":%llu,\"identity_checks\":%llu,\"identity_us\":%llu,\"selections\":%llu,\"jumps\":%llu,\"speed_changes\":%llu,\"moves\":%llu,\"probes\":%llu,\"cameras\":%llu,\"frame_window\":%u,\"refusals\":%llu,\"ready\":%s,\"swim\":%s,\"looks\":%llu,\"orbits\":%llu,\"yaw\":%.6f,\"pitch\":%.6f,\"radius\":%.3f,\"preferred_radius\":%.3f,\"shoulder_offset\":%.3f,\"recentering\":%s,\"recenters\":%llu,\"rest_pitch\":%.6f,\"key_look\":{\"hold\":%d,\"lock\":%s,\"returning\":%s,\"looks\":%llu,\"returns\":%llu,\"taps\":%llu},\"key_turn\":{\"hold\":%d,\"running\":%s,\"turns\":%llu},\"selected_item\":%u,\"last_weapon\":%u,\"crouch_entries\":%u,\"crouch_exits\":%u,\"crouch_blocked\":%u,\"facings\":%llu,\"arms\":%llu,\"orientations\":%llu,\"fp\":{\"action\":\"%s\",\"effective\":%s,\"requested\":%s,\"supported\":%s,\"blend\":%.3f,\"reason\":\"%s\",\"updates\":%llu,\"fallbacks\":%llu,\"follows\":%llu,\"head_hides\":%llu,\"head_reclaims\":%llu,\"swim_plane_lapses\":%llu,\"swim_plane_lapse_checks\":%llu,\"swim_legs_hidden\":%llu,\"head_flag\":%u,\"min_boom\":%u,\"projection\":%d,\"fov\":%s,\"projections\":%llu,\"near\":%s,\"weapon\":{\"enabled\":%s,\"hands\":%llu,\"draws\":%llu,\"flashes\":%llu,\"items\":%llu,\"readies\":%llu,\"pose\":\"%s\",\"recorded\":%llu,\"arm_hides\":%llu,\"fade_clears\":%llu,\"matrix\":%u},\"kick\":%s,\"tp_kick\":%s},\"aim\":%s,\"draw_distance\":%s,\"steroids\":%s,\"steroid_beat\":%s,\"pickup_select\":%s,\"run_click\":%s,\"powerups\":%s,\"ammo_icons\":%s,\"jump_walls\":%s,\"landing\":%s,\"standing_jump\":%s,\"high_ledge\":%s,\"air_grab\":%s,\"wall_backflip\":%s,\"dynamite\":%s,\"throws\":%s,\"climb_fire\":%s,\"climb_aim\":%s,\"mantle_fire\":%s,\"ladder_grab\":%s,\"sidearm_mantle\":%s,\"weapon_feel\":%s,\"weapon_switch\":%s,\"weapon_pose\":%s,\"muzzle_settle\":%s,\"monitor_use\":%s,\"prayer\":%s,\"teleport\":%s,\"idle\":%s,\"wall_slide\":%s,\"source\":%s,\"shimmy\":%s,\"shimmy_pose\":%s,\"duke_shade\":%s}",
+    std::snprintf(buffer,sizeof buffer,"{\"free_look\":{\"active\":%s,\"held\":%s,\"offset_yaw\":%.6f,\"offset_pitch\":%.6f},\"tight_camera\":{\"live\":%s,\"safe_boom\":%.2f,\"compressed\":%s,\"coverage\":%.4f},\"clear_lens\":%s,\"fp_motion\":%s,\"mouse_deg\":%.4f,\"edge_jumps\":%u,\"step_drops\":%u,\"run_offs\":%u,\"delayed_jumps\":%u,\"standing_takeoffs\":%u,\"blocked_drifts\":%u,\"swim_mantles\":%u,\"wade_jumps\":%u,\"swim_dives\":%u,\"swim_dive_stops\":%u,\"swim_pitch_eases\":%u,\"swim_paces\":%u,\"swim_dir\":[%u,%u],\"swimming\":\"%s\",\"swim_fire_masks\":%u,\"swim_fire_restores\":%u,\"swim_aims\":%u,\"swim_aim_restores\":%u,\"swim_arm_aims\":%u,\"swim_redraws\":%u,\"swim_fire_draws\":%u,\"ledge_assists\":%u,\"jet_updates\":%u,\"jet_hovers\":%u,\"jet_descents\":%u,\"jet_hold_captures\":%u,\"jet_root_nudges\":%u,\"jet\":%s,\"jet_scheme\":\"%s\",\"jet_classic\":%s,\"jet_classic_updates\":%u,\"push_masks\":%u,\"push_idle_masks\":%u,\"push_grab\":%s,\"ledge_reach_arms\":%u,\"air_mantles\":%u,\"hang_releases\":%u,\"lift_catches\":%u,\"ladder_lift_placements\":%u,\"ladder_false_tops\":%u,\"turn_catches\":%u,\"drop_mantles\":%u,\"last_drop_rel\":%d,\"step_ups\":%u,\"mantle_upper_handoffs\":%u,\"mantle_upper_restores\":%u,\"last_step_rel\":%d,\"edge_postpones\":%u,\"jump_style\":\"%s\",\"air_steers\":%u,\"coyote_jumps\":%u,\"quick_takeoffs\":%u,\"air_cap\":%.0f,\"hang_settles\":%u,\"ceiling\":{\"ready\":%s,\"updates\":%u,\"turns\":%u,\"advances\":%u,\"drops\":%u},\"ladder_top\":{\"available\":%s,\"active\":%s,\"starts\":%u,\"mounts\":%u,\"aborts\":%u,\"leaps\":%u,\"leap_nudges\":%u,\"end_probes\":%u,\"end_hits\":%u,\"end_stops\":%u,\"mount_finishes\":%u,\"actor_exits\":%u,\"actor_exit_checks\":%u},\"pole\":{\"mount_starts\":%u,\"mounts\":%u,\"mount_aborts\":%u,\"floor_rejects\":%u,\"stall_drops\":%u,\"mounting\":%s},\"identity_calls\":%llu,\"identity_checks\":%llu,\"identity_us\":%llu,\"selections\":%llu,\"jumps\":%llu,\"speed_changes\":%llu,\"moves\":%llu,\"probes\":%llu,\"cameras\":%llu,\"frame_window\":%u,\"refusals\":%llu,\"ready\":%s,\"swim\":%s,\"looks\":%llu,\"orbits\":%llu,\"yaw\":%.6f,\"pitch\":%.6f,\"radius\":%.3f,\"preferred_radius\":%.3f,\"shoulder_offset\":%.3f,\"recentering\":%s,\"recenters\":%llu,\"rest_pitch\":%.6f,\"key_look\":{\"hold\":%d,\"lock\":%s,\"returning\":%s,\"looks\":%llu,\"returns\":%llu,\"taps\":%llu},\"key_turn\":{\"hold\":%d,\"running\":%s,\"turns\":%llu},\"selected_item\":%u,\"last_weapon\":%u,\"crouch_entries\":%u,\"crouch_exits\":%u,\"crouch_blocked\":%u,\"facings\":%llu,\"arms\":%llu,\"orientations\":%llu,\"fp\":{\"action\":\"%s\",\"effective\":%s,\"requested\":%s,\"supported\":%s,\"blend\":%.3f,\"reason\":\"%s\",\"updates\":%llu,\"fallbacks\":%llu,\"follows\":%llu,\"head_hides\":%llu,\"head_reclaims\":%llu,\"swim_plane_lapses\":%llu,\"swim_plane_lapse_checks\":%llu,\"swim_legs_hidden\":%llu,\"head_flag\":%u,\"min_boom\":%u,\"projection\":%d,\"fov\":%s,\"projections\":%llu,\"near\":%s,\"weapon\":{\"enabled\":%s,\"hands\":%llu,\"draws\":%llu,\"flashes\":%llu,\"items\":%llu,\"readies\":%llu,\"pose\":\"%s\",\"recorded\":%llu,\"arm_hides\":%llu,\"fade_clears\":%llu,\"matrix\":%u},\"kick\":%s,\"tp_kick\":%s},\"aim\":%s,\"draw_distance\":%s,\"steroids\":%s,\"steroid_beat\":%s,\"pickup_select\":%s,\"run_click\":%s,\"powerups\":%s,\"ammo_icons\":%s,\"jump_walls\":%s,\"landing\":%s,\"standing_jump\":%s,\"high_ledge\":%s,\"air_grab\":%s,\"wall_backflip\":%s,\"dynamite\":%s,\"throws\":%s,\"climb_fire\":%s,\"climb_aim\":%s,\"mantle_fire\":%s,\"ladder_grab\":%s,\"sidearm_mantle\":%s,\"weapon_feel\":%s,\"weapon_switch\":%s,\"weapon_pose\":%s,\"muzzle_settle\":%s,\"monitor_use\":%s,\"prayer\":%s,\"teleport\":%s,\"idle\":%s,\"wall_slide\":%s,\"source\":%s,\"walk\":%s,\"shimmy\":%s,\"shimmy_pose\":%s,\"duke_shade\":%s}",
         free_look.active?"true":"false",free_look.held?"true":"false",free_look.x,free_look.y,
         third_person_camera_live()?"true":"false",tight_distance,tight_compressed?"true":"false",third_person_body_coverage(),clear_lens_debug_json(),fp_motion_debug_json(),sensitivity()*360/tau,
-        edge_jumps,step_drops,run_offs,delayed_jumps,standing_takeoffs,blocked_drifts,swim_mantles,wade_jumps,swim_dives,swim_dive_stops,swim_pitch_eases,swim_paces,swim_dir_updates,swim_dir_swaps,swimming_modern()?"modern":"original",swim_fire_masks,swim_fire_restores,swim_aims,swim_aim_restores,swim_arm_aims,swim_redraws,swim_fire_draws,ledge_assists,jet_updates,jet_hover_engages,jet_descents,jet_hold_captures,jet_root_nudges,jetpack_input_ready()?"true":"false",jetpack_classic()?"classic":"eduke32",jetpack_classic_input_ready()?"true":"false",jet_classic_updates,push_masks,push_idle_masks,push_grab_ready()?"true":"false",ledge_reach_arms,air_mantles,hang_releases,lift_catches,ladder_lift_placements,turn_catches,drop_mantles,last_drop_rel,step_ups,mantle_upper_handoffs,mantle_upper_restores,last_step_rel,edge_postpones,manual_jump()?"manual":"assisted",air_steers,coyote_jumps,quick_takeoffs,air_cap,hang_settles,ceiling_hang_ready()?"true":"false",ceiling_updates,ceiling_turns,ceiling_advances,ceiling_drops,ladder_top_available()?"true":"false",mount.active?"true":"false",ladder_mount_starts,ladder_mounts,ladder_mount_aborts,ladder_leaps,ladder_leap_nudges,ladder_end_probes,ladder_end_hits,ladder_end_stops,ladder_mount_finishes,ladder_actor_exits,ladder_actor_checks,pole_mount_starts,pole_mounts,pole_mount_aborts,pole_floor_rejects,pole_stall_drops,pole_mount.active?"true":"false",(unsigned long long)identity_calls,(unsigned long long)identity_checks,(unsigned long long)(identity_ns/1000),(unsigned long long)selections,(unsigned long long)jumps,(unsigned long long)speed_changes,(unsigned long long)moves,(unsigned long long)probes,(unsigned long long)cameras,frame_window,
+        edge_jumps,step_drops,run_offs,delayed_jumps,standing_takeoffs,blocked_drifts,swim_mantles,wade_jumps,swim_dives,swim_dive_stops,swim_pitch_eases,swim_paces,swim_dir_updates,swim_dir_swaps,swimming_modern()?"modern":"original",swim_fire_masks,swim_fire_restores,swim_aims,swim_aim_restores,swim_arm_aims,swim_redraws,swim_fire_draws,ledge_assists,jet_updates,jet_hover_engages,jet_descents,jet_hold_captures,jet_root_nudges,jetpack_input_ready()?"true":"false",jetpack_classic()?"classic":"eduke32",jetpack_classic_input_ready()?"true":"false",jet_classic_updates,push_masks,push_idle_masks,push_grab_ready()?"true":"false",ledge_reach_arms,air_mantles,hang_releases,lift_catches,ladder_lift_placements,ladder_false_tops,turn_catches,drop_mantles,last_drop_rel,step_ups,mantle_upper_handoffs,mantle_upper_restores,last_step_rel,edge_postpones,manual_jump()?"manual":"assisted",air_steers,coyote_jumps,quick_takeoffs,air_cap,hang_settles,ceiling_hang_ready()?"true":"false",ceiling_updates,ceiling_turns,ceiling_advances,ceiling_drops,ladder_top_available()?"true":"false",mount.active?"true":"false",ladder_mount_starts,ladder_mounts,ladder_mount_aborts,ladder_leaps,ladder_leap_nudges,ladder_end_probes,ladder_end_hits,ladder_end_stops,ladder_mount_finishes,ladder_actor_exits,ladder_actor_checks,pole_mount_starts,pole_mounts,pole_mount_aborts,pole_floor_rejects,pole_stall_drops,pole_mount.active?"true":"false",(unsigned long long)identity_calls,(unsigned long long)identity_checks,(unsigned long long)(identity_ns/1000),(unsigned long long)selections,(unsigned long long)jumps,(unsigned long long)speed_changes,(unsigned long long)moves,(unsigned long long)probes,(unsigned long long)cameras,frame_window,
         (unsigned long long)refusals,lease_ready()?"true":"false",swim_lease_ready()?"true":"false",(unsigned long long)looks,(unsigned long long)orbits,yaw,pitch,radius,preferred_radius,shoulder_offset,recentering?"true":"false",(unsigned long long)recenters,rest_pitch,key_hold,key_lock?"true":"false",key_return?"true":"false",(unsigned long long)key_looks,(unsigned long long)key_returns,(unsigned long long)key_taps,turn_hold,turn_running?"true":"false",(unsigned long long)key_turns,selected_item,last_equipped,crouch_entries,crouch_exits,crouch_blocked,(unsigned long long)facings,(unsigned long long)arms,(unsigned long long)orientations,
-        perspective_action(fp_policy.action),fp_policy.effective?"true":"false",fp_policy.selected?"true":"false",fp_policy.capable?"true":"false",fp_blend,perspective_reason(fp_policy.reason),(unsigned long long)fp_updates,(unsigned long long)fp_fallbacks,(unsigned long long)fp_follows,(unsigned long long)head_hides,(unsigned long long)head_reclaims,(unsigned long long)swim_plane_lapses,(unsigned long long)swim_plane_lapse_checks,(unsigned long long)swim_legs_hidden,head_flag,psx_mod_read_word(min_boom_word),fp_blend>0?last_projection:(int)(int16_t)psx_mod_read_half(camera+0x42),first_person_fov_debug_json(),(unsigned long long)projections,near_clip_debug_json(),weapon_view_enabled()?"true":"false",(unsigned long long)weapon_hands,(unsigned long long)weapon_draws,(unsigned long long)weapon_flashes,(unsigned long long)weapon_items,(unsigned long long)weapon_readies,weapon_ready_pose()?"ready":"animated",(unsigned long long)poses_recorded,(unsigned long long)arm_hides,(unsigned long long)fade_clears,weapon_matrix,kick_debug_json(),tp_kick_debug_json(),aim_debug_json(),draw_distance_debug_json(),steroids_debug_json(),steroids_beat_debug_json(),pickup_select_debug_json(),run_click_debug_json(),powerups_debug_json(),ammo_hud_debug_json(),jump_walls_debug_json(),landing_debug_json(),stand_jump_debug_json(),high_ledge_debug_json(),air_grab_debug_json(),wall_backflip_debug_json(),dynamite_debug_json(),throw_quick_debug_json(),climb_fire_debug_json(),climb_aim_debug_json(),mantle_fire_debug_json(),ladder_grab_debug_json(),sidearm_mantle_debug_json(),weapon_feel_debug_json(),weapon_switch_debug_json(),weapon_pose_debug_json(),muzzle_settle_debug_json(),monitor_use_debug_json(),prayer_debug_json(),teleport_debug_json(),idle_json(),wall_slide_debug_json(),source_debug_json(),shimmy_debug_json(),shimmy_pose_debug_json(),duke_shade_debug_json());
+        perspective_action(fp_policy.action),fp_policy.effective?"true":"false",fp_policy.selected?"true":"false",fp_policy.capable?"true":"false",fp_blend,perspective_reason(fp_policy.reason),(unsigned long long)fp_updates,(unsigned long long)fp_fallbacks,(unsigned long long)fp_follows,(unsigned long long)head_hides,(unsigned long long)head_reclaims,(unsigned long long)swim_plane_lapses,(unsigned long long)swim_plane_lapse_checks,(unsigned long long)swim_legs_hidden,head_flag,psx_mod_read_word(min_boom_word),fp_blend>0?last_projection:(int)(int16_t)psx_mod_read_half(camera+0x42),first_person_fov_debug_json(),(unsigned long long)projections,near_clip_debug_json(),weapon_view_enabled()?"true":"false",(unsigned long long)weapon_hands,(unsigned long long)weapon_draws,(unsigned long long)weapon_flashes,(unsigned long long)weapon_items,(unsigned long long)weapon_readies,weapon_ready_pose()?"ready":"animated",(unsigned long long)poses_recorded,(unsigned long long)arm_hides,(unsigned long long)fade_clears,weapon_matrix,kick_debug_json(),tp_kick_debug_json(),aim_debug_json(),draw_distance_debug_json(),steroids_debug_json(),steroids_beat_debug_json(),pickup_select_debug_json(),run_click_debug_json(),powerups_debug_json(),ammo_hud_debug_json(),jump_walls_debug_json(),landing_debug_json(),stand_jump_debug_json(),high_ledge_debug_json(),air_grab_debug_json(),wall_backflip_debug_json(),dynamite_debug_json(),throw_quick_debug_json(),climb_fire_debug_json(),climb_aim_debug_json(),mantle_fire_debug_json(),ladder_grab_debug_json(),sidearm_mantle_debug_json(),weapon_feel_debug_json(),weapon_switch_debug_json(),weapon_pose_debug_json(),muzzle_settle_debug_json(),monitor_use_debug_json(),prayer_debug_json(),teleport_debug_json(),idle_json(),wall_slide_debug_json(),source_debug_json(),walk_debug_json(),shimmy_debug_json(),shimmy_pose_debug_json(),duke_shade_debug_json());
     return buffer;
 }
 }
@@ -3371,8 +3382,8 @@ TTK_REGISTER(register_ttk_controls, TTK_RANK_CONTROLS) {
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8006cefc,[](CPUState*,uint32_t){ttk::reach_restore();});
     // D08O2A: a shared matrix routine; its own hook keeps the per-joint cost to a few compares.
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x800b42ec,[](CPUState* cpu,uint32_t){ttk::hop_root(cpu);ttk::shimmy_pose_root(cpu);ttk::swim_aim_arm(cpu);ttk::climb_aim_arm(cpu);});
-    // D08AA: a shared rotation; only the swim tail's call (ra 0x80046ec8) goes further.
-    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80066e34,[](CPUState* cpu,uint32_t){if(cpu->gpr[31]==0x80046ec8u)ttk::swim_pace(cpu);});
+    // D08AA, D22H11: a shared rotation; only the swim tail's call (ra 0x80046ec8) and the climb's up question (ra 0x8007dc84) go further.
+    psx_mod_register_function_entry_plugin("ttk.modern.controls",0x80066e34,[](CPUState* cpu,uint32_t){if(cpu->gpr[31]==0x80046ec8u)ttk::swim_pace(cpu);else if(cpu->gpr[31]==0x8007dc84u)ttk::ladder_up_segment(cpu);});
     // Shared bone lookup: D08AF plunge sweep, D08J5 pole floor probe and D08AC final water-entry
     // neck query only. Other joint lookups retain the cheap caller check.
     psx_mod_register_function_entry_plugin("ttk.modern.controls",0x8003964c,[](CPUState* cpu,uint32_t){if(cpu->gpr[31]==0x8007a9f8u)ttk::swim_plunge_sweep(cpu);else if(cpu->gpr[31]==0x8007d7fcu)ttk::pole_probe_floor(cpu);else if(cpu->gpr[31]==0x8005610cu)ttk::hook(cpu,0x8003964c);});

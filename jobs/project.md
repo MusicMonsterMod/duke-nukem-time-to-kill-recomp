@@ -695,7 +695,7 @@ training; the release tool says which parts are worth training.
 
 ### D24Y - Smart App Control on Windows 11
 
-**Status: Todo (next, v0.1.0-alpha.4; added 2026-12-29). Dependencies: D24W, D24J.**
+**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D24W, D24J.**
 
 Report, 2026-12-29: on a Windows 11 PC with only Microsoft Defender, v0.1.0-alpha.3 needed Smart App Control turned off first. After that the setup took 1 min 30 s and all eight steps of the test
 sheet passed. Not known: what was blocked first (the start of `duke-ttk.exe`, a library, the compiler, or the finished game) and the exact message.
@@ -709,16 +709,20 @@ the finished game is started for its check.
 Boundaries: only ways Microsoft supports. No trick to slip past Smart App Control, no change to Windows settings by our program, and no registry edits as advice. Buying a certificate, opening an account,
 or sending files to Microsoft or a signing service needs the user's decision first.
 
-Direction (user decision, 2026-12-29): signing is one option, not the goal. First learn what comparable projects do (D24Y6). The players expected are used to recompilations, emulators and mods, and every
-tester so far got the game running, so clear instructions may be answer enough. A larger change has to earn its work.
+Direction (user decision, 2026-12-29): the main result is a friendly README that tells the player what to do (D24Y5). The players expected here already use emulators such as DuckStation and download
+recompilations from GitHub, so clear steps should cover most of it. Signing is parked: it is probably out of reach, and no time goes into it unless the user asks. First learn how comparable projects word
+their README and what they do (D24Y6).
 
-Order: D24Y6 first, with D24Y1 and D24Y2 beside it. Then decide with the user whether D24Y3 and D24Y4 are worth doing at all; D24Y5 in any case. One owner for the virtual machine at a time.
+Order: D24Y6, D24Y1 and D24Y2 side by side, kept short; then D24Y5, the README. D24Y3 and D24Y4 are parked and are not started with the others. One owner for the virtual machine at a time.
 
 Acceptance: one note says what is blocked and why, says what comparable projects do, compares the ways out with evidence, cost and limits, and recommends one; instructions alone are a valid result. The user then chooses what gets built for v0.1.0-alpha.4.
 
+Work log 2026-12-30: [note 724](../documentation/724-d24y-smart-app-control.md) has the findings, the measured blocks, what other projects do and the ways out. Result: clear instructions (README, the download's guide and the setup's own pages).
+Signing (D24Y3) and another setup design (D24Y4) stay parked.
+
 ### D24Y1 - What Smart App Control allows
 
-**Status: Todo (added 2026-12-29). Dependencies: D24Y.**
+**Status: Done 2026-12-30. Dependencies: D24Y.**
 
 Answer from Microsoft's own documents, with links and dates, and mark what only comes from forums:
 
@@ -730,9 +734,11 @@ Answer from Microsoft's own documents, with links and dates, and mark what only 
 
 Acceptance: every question answered with a source, or listed as open for D24Y2 to measure.
 
+Work log 2026-12-30: answered from Microsoft's documents, with links, in [note 724](../documentation/724-d24y-smart-app-control.md). No single program or folder can be allowed.
+
 ### D24Y2 - Which of our files it blocks
 
-**Status: Todo (added 2026-12-29). Dependencies: D24Y.**
+**Status: Done 2026-12-30. Dependencies: D24Y.**
 
 Use the Windows 11 virtual machine of D24W9. Its Smart App Control state is unknown; take a snapshot before changing anything, and see whether it can be truly on there, not only evaluating.
 
@@ -743,9 +749,12 @@ Use the Windows 11 virtual machine of D24W9. Its Smart App Control state is unkn
 
 Acceptance: a list of every file with allowed or blocked, the reason and the event; or a plain statement of why it could not be reproduced and what a tester's PC would have to show.
 
+Work log 2026-12-30: measured on Windows 11 25H2 with Smart App Control on, alpha.3: five rounds stopped 1, 0, 2, 2 and 2 of 24 files. `duke-ttk.exe` was among them four times, `libwinpthread-1.dll` three times. The answer for
+the same file changes. With it off or evaluating nothing was stopped. [Note 724](../documentation/724-d24y-smart-app-control.md).
+
 ### D24Y3 - Signing the download
 
-**Status: Todo (only if D24Y6 says it is worth it; added 2026-12-29). Dependencies: D24Y, D24Y6, D24Y1.**
+**Status: Todo (parked; only if the user asks; added 2026-12-29). Dependencies: D24Y, D24Y6, D24Y1.**
 
 Compare, with sources and current prices: signing services for open source projects, Microsoft's own signing service, ordinary certificates and the Microsoft Store. For each: who can get it (private
 person, country, project rules), cost a year, what identity it shows in public, whether the build has to run on their servers, and whether Smart App Control and SmartScreen accept it from the first day.
@@ -757,7 +766,7 @@ Acceptance: a table and one recommendation. Nothing is bought, applied for or up
 
 ### D24Y4 - A setup without a new unsigned program
 
-**Status: Todo (only if D24Y6 says it is worth it; added 2026-12-29). Dependencies: D24Y, D24Y6, D24Y1, D24Y2.**
+**Status: Todo (parked; only if the user asks; added 2026-12-29). Dependencies: D24Y, D24Y6, D24Y1, D24Y2.**
 
 The question: can the player's own disc become a running game without a new unsigned program or library on the PC? The game's code cannot be in the download, signed or not.
 
@@ -770,20 +779,26 @@ Acceptance: each design with a small test or a reason why not, its speed, the wo
 
 ### D24Y5 - What the player is told
 
-**Status: Todo (added 2026-12-29). Dependencies: D24Y, D24Y1, D24Y2.**
+**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D24Y, D24Y1, D24Y2.**
 
 The page WINDOWS DID NOT LET THE GAME START tells the player to allow the folder in Smart App Control, an antivirus program or a rule of the PC. For Smart App Control that advice is probably wrong. The
 Windows README, the known limits and the test sheet do not mention it.
 
+- The README first, written for a player who knows emulators but not this program: the steps from the download to the first picture, each Windows message with its exact words and what to press, and what to
+  do about Smart App Control. Short, with the common case first. The GitHub README, `README-windows.txt` and the test sheet say the same.
 - Tell Smart App Control apart from an antivirus program where Windows lets us (error 4551, its state), and show the page at every step that can be blocked, not only the last.
 - If our own program cannot start at all, no page of ours can help: the README and the test sheet have to explain it before the first start.
 - Say honestly what turning it off means: less protection for the whole PC, and whether it can be turned on again (D24Y1). Never tell a player that it is harmless.
 
 Acceptance: each blocked step leads to text that is true and says what to do, tested with stand-ins and in the virtual machine; README, known limits and test sheet agree.
 
+Work log 2026-12-30: README, the Windows guide in the download and the known limits say the same. The setup tells Smart App Control, an antivirus program and a rule of the computer apart at every step it runs, and keeps finished work.
+In 30 test cases the true cause was named 0 times before and 30 times now; finished work was kept 4 times before and 30 times now (stand-ins). Not covered: the two libraries for the original's movie and geometry
+routines, which the game only loads.
+
 ### D24Y6 - What comparable projects do
 
-**Status: Todo (first of D24Y; added 2026-12-29). Dependencies: D24Y.**
+**Status: Done 2026-12-30. Dependencies: D24Y.**
 
 How do other developers who bring retro games to Windows handle Smart App Control, SmartScreen and antivirus programs? Read their repositories, release pages, READMEs, build workflows and issues:
 
@@ -808,13 +823,15 @@ The aim is the average: our first start should be about as easy, and our handlin
 
 Acceptance: a table of at least ten projects with links and dates, at least four of them tried on Windows beside ours (or the reason why not), what most of them do, where we are below that average, what fits our rules, and a recommendation on whether D24Y3 and D24Y4 are worth doing.
 
+Work log 2026-12-30: 23 projects read and eight tried on Windows. None signs its main program. Their READMEs lead with a short section for players, which ours lacked and now has. Signing is not usual and not recommended now.
+
 ### D24Z - Work for v0.1.0-alpha.4
 
-**Status: Todo (v0.1.0-alpha.4; added 2026-12-29). Dependencies: D24Y, D09G, D10H10, D19AO, D17CN.**
+**Status: Needs playtest (v0.1.0-alpha.4; 2026-12-30). Dependencies: D24Y, D09G, D10H10, D19AO, D17CN.**
 
 The jobs for the next private alpha, so that they can be worked on side by side:
 
-- [D24Y](#d24y---smart-app-control-on-windows-11): Smart App Control, D24Y6 first.
+- [D24Y](#d24y---smart-app-control-on-windows-11): Smart App Control: a friendly README is the goal (D24Y5), after a look at what other projects do (D24Y6). Signing (D24Y3) and a new setup design (D24Y4) are parked.
 - [D09G](controls.md#d09g---always-run-option-for-the-keyboard): the always run option.
 - [D10H10](controls.md#d10h10---buffalo-rifle-fires-late-after-the-press): the Buffalo Rifle's delay, then every weapon.
 - [D19AO](menus-ui.md#d19ao---left-stick-too-sensitive-in-the-menus): the left stick in the menus.
@@ -836,6 +853,9 @@ Rules for working side by side: private copies and ports, one owner for each sou
 virtual machine, and one merge with the full tests at the end.
 
 Acceptance: each job above has its own result, the open check in the table is answered, and v0.1.0-alpha.4 is built and checked. It stays private until the user says otherwise.
+
+Work log 2026-12-30: all four fixes and the texts of D24Y5 are in one tree. The open check: the opening movie has 15 pictures a second, shown at the game's 60, so a counter of 60 is right. Results on 2026-12-30: 627 Python tests with no failure (3 skipped) and 32 of 33 native programs pass; `ttk-scene-test` needs a crash dump that is no longer kept. The four downloads of v0.1.0-alpha.4 are built; contents checks and all starts pass (the Windows one under Wine and on Windows 11), and the tour of 21 levels passed on the build before the last setup fix. Against alpha.3: saves load both ways, eight scenes show the same pictures, and settings differ only by the new `always_run` and `version`, which that row of the long tests still reports as a failure. Not run: `drawing-loads` (its helper module `pst` is not in the repository), the freeze repeat, the one-hour run, and processor time against alpha.3. Nothing is published.
+Still open and only a tester can answer: whether Malwarebytes scanned in the background.
 
 ### D25 — Modernized edition release acceptance
 
@@ -3726,16 +3746,20 @@ Work log 2026-12-13 (second D20L playtest): the level end's fade now starts
 as the page opens and runs 2.5 s (no 2 s hold), so DUKE HILL's lift
 machinery fades with the screen.
 
-### D75 - RetroAchievements investigation
+### D75 - RetroAchievements
 
 **Status: V2 (post-release; user request 2026-12-25; not now). Dependencies: none.**
 Reference: <https://retroachievements.org/game/11400>. Find out whether this game can support RetroAchievements.
-Nothing has been researched yet.
+**2026-12-30:** researched and planned, nothing built. The answer is yes, with conditions: casual mode with the existing set, and one
+real unlock proven first ([note 727](../documentation/727-d75-retroachievements-plan.md)). Building stays after the first release.
 
 To answer: does the site accept a recompiled PC version at all, and under which rules (client approval,
 hardcore mode, save states, cheats); can its client library read our game memory as the achievement set expects, and is
 the set made for our disc version; which Modernized features (console, cheats, save anywhere, changed movement)
 would have to be off, or make a run count as softcore; login, privacy and offline play; license fit.
 
-**Acceptance:** a short report with a yes, no or conditions, the work it would take, and follow-up jobs if it is worth doing.
+**2026-12-30, design complete:** note 727 is final and links the mock-up; its art and scripts are local. The build starts with step 1 only, one
+real unlock, which needs a test account and the user's word to sign in. Nothing about the set is hardcoded.
+
+**Acceptance:** the "Done when" list of note 727.
 No account, login or contact with the site without the user's word.

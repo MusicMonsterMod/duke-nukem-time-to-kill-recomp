@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""D17CK: repaired wall tiles for DUKE HILL and HOG HEAVEN, from the owned disc.
+"""D17CK, D17CN: repaired wall textures, from the owned disc.
 
 The original levels lay some wall textures wrongly (documentation/688):
 parapet tiles with stray texels or an opaque black background, a gable built
 from the wrong tiles, a lintel with its logs on the slant, a tree with its top
 drawn twice, and walls whose brick courses and columns break at a cell edge.
+The first alley, built into four levels, has one cell of plain brick where the
+gray curb runs along the wall's foot, and a pipe tunnel one cell without its
+rail (D17CN, documentation/723).
 This tool reads the levels' own textures (DBnnA.RAW, DBnnB.RAW: 4-bit pages and
 their CLUTs) and writes a pack with
   - the repaired tiles, composed from the level's own texels, as 15-bit texels
@@ -36,7 +39,8 @@ BANK_X, BANK_Y, BANK_W, BANK_H = 256, 256, 192, 224   # free (sky_borrow.cpp ttk
 BANK_PAGE = 0x114        # page x 256, y 256, 15-bit
 A_SIZE, B_SIZE = 448 * 256 * 2, 512 * 256 * 2
 # Per level: disc directory, the room table and texture entry table in LEVELnn.BIN.
-LEVELS = {1: ('/D0/DB01', 0x1ab4, 0x2afb4), 10: ('/D1/DB10', 0x11b4, 0x32080)}
+LEVELS = {0: ('/D0/DB00', 0x2174, 0x3fc7c), 1: ('/D0/DB01', 0x1ab4, 0x2afb4), 5: ('/D0/DB05', 0x1d0c, 0x40020),
+          9: ('/D0/DB09', 0x1b2c, 0x341f0), 10: ('/D1/DB10', 0x11b4, 0x32080), 13: ('/D1/DB13', 0xf74, 0x344f4)}
 CLEAR = None
 
 
@@ -355,6 +359,20 @@ class Pack:
         uv, _, page = level.entry(texs[0])
         self.face(level, offset, texs, [(u + du, v + dv) for u, v in uv], page, clut, 0)
 
+    def take(self, level, offset, texs, other):
+        """A face takes the texture of the face at `other`, corner for corner."""
+        uv, clut, page = level.entry(level.record(other)[1] & 0xffff)
+        self.face(level, offset, texs, uv, page, clut, 0)
+
+    def cover(self, level, offset, texs, under):
+        """A triangle takes the texture of the quad it lies on (one piece, so
+        their corners are the same vertices)."""
+        quad, tri = (struct.pack('<I', level.record(o)[0]) for o in (under, offset))
+        uv, clut, page = level.entry(level.record(under)[1] & 0xffff)
+        if not set(tri[:3]) <= set(quad):
+            raise SystemExit(f'level {level.number}: face {offset:#x} does not lie on {under:#x}')
+        self.face(level, offset, texs, [uv[quad.index(v)] for v in tri[:3]] + [(0, 0)], page, clut, 0)
+
     def write(self):
         out = bytearray(b'TTKWALL1' + struct.pack('<I', len(self.tiles)))
         for x, y, tile in self.tiles:
@@ -430,6 +448,24 @@ def hog_heaven(p, lv):
     p.retile(lv, STONE_UNDER_A78, feet, at, (64, 160), rows=(169, 191, 23))
 
 
+# D17CN: the alley's cell x 12288..13312, y -10240..-9216, z 15360 (room 7), and
+# the cell before it, which has the curb: level, face, its texture, neighbor.
+CURB = ((0, 0xa2b8, 265, 0xa230), (5, 0x9e18, 241, 0x9e70), (9, 0x9d5c, 244, 0x9d8c), (13, 0x7888, 310, 0x78a0))
+
+
+def alley_curb(p, level):
+    for number, offset, tex, neighbor in CURB:
+        if number == level.number:
+            p.take(level, offset, (tex,), neighbor)
+
+
+def tunnel_rail(p, lv):
+    # D17CN: TIME TO KILL room 78, x -3072, z 12288..13312: two left-over
+    # triangles with the pipe's texture lie on the cell's rail and hide it.
+    p.cover(lv, 0x3b168, (2075,), 0x3b124)
+    p.cover(lv, 0x3b198, (2316,), 0x3b124)
+
+
 def build(image):
     disc = Disc(Path(image))
     try:
@@ -437,6 +473,11 @@ def build(image):
         p = Pack()
         duke_hill(p, Level(disc, files, 1))
         hog_heaven(p, Level(disc, files, 10))
+        for number in (0, 5, 9, 13):
+            level = Level(disc, files, number)
+            alley_curb(p, level)
+            if number == 0:
+                tunnel_rail(p, level)
     finally:
         disc.close()
     return p

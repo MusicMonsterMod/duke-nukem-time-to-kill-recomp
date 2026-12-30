@@ -40,7 +40,7 @@ UNUSED_MODULES = ('config-', '_test', '_xxtest', '_tkinter', 'xxlimited', '_sqli
                   'nis', 'ossaudiodev', '_zoneinfo', '_xxsub', '_xxinterp', 'audioop')
 ASSETS = ('psxrecomp.png', 'ui/setup/background.png', 'ui/setup/letters.png', 'ui/fonts/microfont/3x5-Microfont_1D.png', 'ui/item-frame.png', 'ui/items/gadget-medkit.png',
           'ui/items/hud-steroids.png', 'sky/la-skyline.png', 'hidden-levels/true-grit-totem-wing.png',
-          'props/cart-skull.png', 'anim/crouch-walk-mocap.json')
+          'props/cart-skull.png')
 OWN_PACKS = ('ttk-inv-digits.pack', 'ttk-mission-items.pack', 'ttk-security-monitor.pack')
 
 

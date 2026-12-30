@@ -197,6 +197,7 @@ int main() {
     win = SDL_CreateWindow("D04 native test", 0, 0, 320, 240, 0);
     CHECK(win);
     SDL_setenv_unsafe("DNTTK_INPUT_MODE", "modernized", 1);
+    SDL_setenv_unsafe("DNTTK_ALWAYS_RUN","0",1);   // D09G: the speed key runs here; the default has its own checks below
     ttk::input_init(win);
     tick();CHECK(toast.find("NO GRAPHICS DRIVER")==0);   // D24L: up from the first pump, until a key (driver_notice_native.cpp has the rest)
     pictures=1;key(SDL_SCANCODE_F12,true);key(SDL_SCANCODE_F12,false);CHECK(toast.empty());notices=0;
@@ -320,7 +321,8 @@ int main() {
         SDL_setenv_unsafe("DNTTK_CONTROLLER_SPEED","100",1);CHECK(near(turn("balanced",2,32767,40),160));
         SDL_unsetenv_unsafe("DNTTK_CONTROLLER_SPEED");SDL_unsetenv_unsafe("DNTTK_CONTROLLER_FEEL");
     }
-    {   // D09D: STICK RUN.
+    for(const bool always : {false,true}) {   // D09D: STICK RUN, the same whatever ALWAYS RUN (D09G) is.
+        SDL_setenv_unsafe("DNTTK_ALWAYS_RUN",always?"1":"0",1);
         auto push=[&](double p){SDL_SetJoystickVirtualAxis(joystick,1,(Sint16)(-32767*p));sample();return ttk::input_running(false);};
         auto click=[&](){SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_LEFT_STICK,true);sample();
             SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_LEFT_STICK,false);sample();return ttk::input_running(false);};
@@ -333,8 +335,8 @@ int main() {
         SDL_setenv_unsafe("DNTTK_CONTROLLER_DEADZONE","50",1);push(0);CHECK(!push(0.55) && push(0.65));   // still a walk above a wide dead zone
         SDL_unsetenv_unsafe("DNTTK_CONTROLLER_DEADZONE");
         // The keyboard keeps its own rule while it moves Duke.
-        push(0);key(SDL_SCANCODE_W,true);sample();CHECK(!ttk::input_running(false));
-        key(SDL_SCANCODE_LSHIFT,true);sample();CHECK(ttk::input_running(false));key(SDL_SCANCODE_LSHIFT,false);key(SDL_SCANCODE_W,false);
+        push(0);key(SDL_SCANCODE_W,true);sample();CHECK(ttk::input_running(false)==always);
+        key(SDL_SCANCODE_LSHIFT,true);sample();CHECK(ttk::input_running(false)!=always);key(SDL_SCANCODE_LSHIFT,false);key(SDL_SCANCODE_W,false);
         // toggle: a click at any push; a second click or a rest ends it, a change of direction does not.
         SDL_setenv_unsafe("DNTTK_CONTROLLER_RUN","toggle",1);
         CHECK(!push(1) && click() && push(0.30));push(0);CHECK(push(-1));
@@ -343,8 +345,15 @@ int main() {
         SDL_setenv_unsafe("DNTTK_CONTROLLER_RUN","hold",1);
         CHECK(!push(1));SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_LEFT_STICK,true);CHECK(push(1));
         SDL_SetJoystickVirtualButton(joystick,SDL_GAMEPAD_BUTTON_LEFT_STICK,false);CHECK(!push(1));
+        // Caps Lock reverses it too, and its notice is about the pad that is in use.
+        for(const bool on : {true,false}) {
+            key(SDL_SCANCODE_CAPSLOCK,true);key(SDL_SCANCODE_CAPSLOCK,false);
+            CHECK(toast==(on?"RUN MODE ON":"RUN MODE OFF") && push(1)==on);
+        }
+        push(0);key(SDL_SCANCODE_W,true);sample();CHECK(ttk::input_running(false)==always);key(SDL_SCANCODE_W,false);   // the keys beside it
         SDL_unsetenv_unsafe("DNTTK_CONTROLLER_RUN");push(0);
     }
+    SDL_setenv_unsafe("DNTTK_ALWAYS_RUN","0",1);
     {   // D09F: a stick springing past its center is not a push the other way;
         // reports between two input frames count too.
         auto put=[&](double v){SDL_SetJoystickVirtualAxis(joystick,1,(Sint16)(-32767*v));SDL_UpdateJoysticks();};
@@ -362,6 +371,39 @@ int main() {
         put(0);sample();SDL_Delay(100);
         put(-0.3);CHECK(sample().move_y<-0.99f);put(0);sample();
         std::puts("PASS: D09F a released stick's rebound does not move Duke; a reversal does at once");
+    }
+    {   // D19AO: the menus' reading of the stick, both seats, and Duke's stays as it was.
+        using Use=ttk::MenuStickUse;
+        desc.name="TTK controller regression, seat 2";
+        const auto id2=SDL_AttachVirtualJoystick(&desc);CHECK(id2);
+        auto* joystick2=SDL_OpenJoystick(id2);auto* pad2=SDL_OpenGamepad(id2);CHECK(joystick2 && pad2);
+        auto put=[&](SDL_Joystick* j,double x,double y){SDL_SetJoystickVirtualAxis(j,0,(Sint16)(32767*x));SDL_SetJoystickVirtualAxis(j,1,(Sint16)(32767*y));};
+        auto read=[&](Use use){SDL_UpdateJoysticks();ttk::input_controller_sample(pad,pad2);++s_frame_count;SDL_Delay(12);return ttk::input_menu_stick(pad,use)*10+ttk::input_menu_stick(pad2,use);};
+        put(joystick,0,0);put(joystick2,0,0);
+        for(int i=0;i<15;++i) CHECK(read(Use::Closed)==0);
+        CHECK(read(Use::Menu)==0);
+        put(joystick,.5,.9);CHECK(read(Use::Menu)==20);          // down with a lean: down alone
+        put(joystick2,-.9,.3);CHECK(read(Use::Menu)==23);        // the second seat, by itself
+        put(joystick,.4,.4);CHECK(read(Use::Menu)==23);          // held until well back
+        put(joystick,0,.2);put(joystick2,0,0);CHECK(read(Use::Menu)==0);
+        put(joystick,0,-.45);CHECK(read(Use::Menu)==0);          // the spring back
+        put(joystick,0,0);for(int i=0;i<8;++i) CHECK(read(Use::Menu)==0);
+        put(joystick,0,1);SDL_UpdateJoysticks();SDL_Delay(5);put(joystick,0,0);CHECK(read(Use::Menu)==20 && read(Use::Menu)==0);   // between two reads
+        for(int i=0;i<8;++i) read(Use::Menu);
+        put(joystick,1,0);CHECK(read(Use::Menu)==40);
+        for(int i=0;i<10;++i) CHECK(read(Use::Closed)==40);      // the title's gap
+        for(int i=0;i<4;++i) read(Use::Closed);
+        CHECK(read(Use::Closed)==0 && read(Use::Menu)==0);       // a menu opens with it held
+        CHECK(tick().move_x>0);                                  // and Duke still has it
+        put(joystick,0,0);read(Use::Menu);put(joystick,1,0);CHECK(read(Use::Menu)==40);
+        CHECK(read(Use::Capture)==0 && read(Use::Menu)==0);      // KEY BINDINGS waited for a button
+        put(joystick,0,0);read(Use::Menu);put(joystick,1,0);CHECK(read(Use::Menu)==40);
+        CHECK(read(Use::SavestatePanel)==0);                     // F7 over a menu, and back
+        put(joystick,0,0);read(Use::SavestatePanel);put(joystick,0,1);CHECK(read(Use::SavestatePanel)==20 && read(Use::Menu)==0);
+        CHECK(ttk::input_menu_stick(nullptr,Use::Menu)==0);
+        put(joystick,0,0);SDL_CloseGamepad(pad2);SDL_CloseJoystick(joystick2);SDL_DetachVirtualJoystick(id2);
+        for(int i=0;i<10;++i) {sample();SDL_Delay(12);}
+        std::puts("PASS: D19AO the menus read the left stick as one direction, for both seats");
     }
     SDL_SetJoystickVirtualAxis(joystick,2,0);SDL_SetJoystickVirtualAxis(joystick,0,0);SDL_SetJoystickVirtualAxis(joystick,1,0);
     SDL_SetJoystickVirtualAxis(joystick,5,32767);cf=sample();CHECK(cf.held[ttk::fire]);
@@ -790,6 +832,31 @@ int main() {
     key(SDL_SCANCODE_CAPSLOCK, true);
     CHECK((ttk::input_pad() & 1024) == 0);
     CHECK(notices==2); // RUN MODE OFF
+    {   // D09G: ALWAYS RUN, on when nothing is set. Walking is the Walk bit on the guest pad.
+        auto runs=[&]() -> bool {const bool active=tick().active,run=ttk::input_running(false);
+            if(!active || run!=((ttk::input_pad()&1024)!=0)) {std::printf("FAIL D09G: active %d, run %d against the pad\n",active,run);std::exit(1);}return run;};
+        auto caps=[&]() {key(SDL_SCANCODE_CAPSLOCK,true);key(SDL_SCANCODE_CAPSLOCK,false);return toast;};
+        auto choose=[&](bool on) {SDL_setenv_unsafe("DNTTK_ALWAYS_RUN",on?"1":"0",1);};
+        SDL_unsetenv_unsafe("DNTTK_ALWAYS_RUN");CHECK(runs());
+        key(SDL_SCANCODE_LSHIFT,true);CHECK(!runs());key(SDL_SCANCODE_LSHIFT,false);CHECK(runs());
+        CHECK(caps()=="RUN MODE OFF" && !runs());
+        key(SDL_SCANCODE_LSHIFT,true);CHECK(runs());key(SDL_SCANCODE_LSHIFT,false);
+        focus(false);focus(true);capture_fixture();CHECK(!runs());   // a menu or a load keeps the session's choice
+        choose(true);CHECK(!runs());                                 // the same value: no new choice
+        choose(false);CHECK(!runs() && caps()=="RUN MODE ON" && runs());
+        choose(true);CHECK(runs());choose(false);CHECK(!runs());     // a new choice counts at once, whatever Caps Lock did
+        choose(true);CHECK(runs() && caps()=="RUN MODE OFF" && !runs());
+        ttk::input_release();ttk::input_init(win);focus(true);capture_fixture();ready=true;CHECK(runs());   // the next launch
+        // Legacy keeps the original's own rule: no Walk bit without the key.
+        SDL_setenv_unsafe("DNTTK_CONTROL_SCHEME","legacy",1);
+        for(const bool on : {true,false}) {
+            choose(on);tick();CHECK(ttk::input_pad()&1024);
+            key(SDL_SCANCODE_LSHIFT,true);CHECK(!(ttk::input_pad()&1024));key(SDL_SCANCODE_LSHIFT,false);
+        }
+        SDL_unsetenv_unsafe("DNTTK_CONTROL_SCHEME");
+        CHECK(!runs());notices=2;
+        std::puts("PASS: D09G ALWAYS RUN: the default, Shift, Caps Lock for the session only, a new choice, STICK RUN and Legacy apart");
+    }
     // D53B: walk mode holds the Walk bit (pad activity to the original idle)
     // until the idle owner lets it go; activity advances the serial: keys and
     // mouse look of 3+ counts, not a smaller nudge nor the Walk modifier alone.

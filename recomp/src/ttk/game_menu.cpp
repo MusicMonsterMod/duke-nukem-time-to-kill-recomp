@@ -527,6 +527,9 @@ std::vector<Screen> make_screens() {
         {"PLAY STYLE",Section::Controls,"play_style","DNTTK_PLAY_STYLE",true,"",
          {{"MODERN","modern","\"modern\""},{"SOURCE","source","\"source\""},{"CLASSIC","classic","\"classic\""},{"CUSTOM","custom","\"custom\""}},0},
         customize_row(),
+        // D09G: the keys' walk or run (pc_input.cpp); the pad's is STICK RUN.
+        {"ALWAYS RUN",Section::Controls,"always_run","DNTTK_ALWAYS_RUN",true,"KEYBOARD. HOLD WALK / RUN TO REVERSE IT. CAPS LOCK SWITCHES",
+         {{"ON","1","\"on\""},{"OFF","0","\"off\""}},0},
         view_row("VIEW","view","DNTTK_CAMERA_VIEW","FIRST OR THIRD PERSON. THE FIRST / THIRD PERSON KEY SWITCHES IN GAME"),
         {"CAMERA",Section::Controls,"shoulder","DNTTK_CAMERA_SHOULDER",true,"THIRD PERSON. ABOVE: CROSSHAIR OVER DUKE. CLASSIC: ORIGINAL HEIGHT. THE CAMERA KEY SWITCHES IT",
          {{"ABOVE","center","\"center\""},{"CLASSIC","classic","\"classic\""},{"LEFT","left","\"left\""},{"RIGHT","right","\"right\""}},0},
@@ -656,13 +659,18 @@ std::vector<Screen> make_screens() {
         heading("RUNNING"),
         {"GROUND",Section::Controls,"ground","DNTTK_GROUND",true,"SOURCE: QUICK, EVEN STARTS AND STOPS. A TAP IS A SMALL STEP",
          {{"ORIGINAL","original","\"original\""},{"SOURCE","source","\"source\""}},0},
+        // D08AL: read live (walk_look.inc).
+        {"WALK",Section::Controls,"walk","DNTTK_WALK",true,"BRISK: TWICE THE ORIGINAL PACE. SOURCE: THREE TIMES. RUNNING IS THE SAME",
+         {{"BRISK","brisk","\"brisk\""},{"SOURCE","source","\"source\""},{"ORIGINAL","original","\"original\""}},0},
         heading("JUMPING"),
+        {"JUMP ANIMATION",Section::Controls,"jump_look","DNTTK_JUMP_LOOK",true,"SOURCE: A COMPACT JUMP, NO LONG LEAP. HEIGHT AND REACH ARE THE SAME",
+         {{"ORIGINAL","original","\"original\""},{"SOURCE","source","\"source\""}},0},
         {"JUMP",Section::Controls,"jump","DNTTK_JUMP",true,"MANUAL: JUMP THE MOMENT YOU PRESS AND STEER IN THE AIR",
          {{"MANUAL","manual","\"manual\""},{"ASSISTED","assisted","\"assisted\""}},0},
         {"STANDING JUMP",Section::Controls,"standing_jump","DNTTK_STANDING_JUMP",true,"QUICK: THE SAME HEIGHT, UP AND DOWN IN HALF THE TIME",
          {{"ORIGINAL","original","\"original\""},{"QUICK","quick","\"quick\""}},0},
-        {"JUMP WEIGHT",Section::Controls,"jump_weight","DNTTK_JUMP_WEIGHT",true,"HEAVY: THE SAME HEIGHT AND REACH, UP AND DOWN SOONER",
-         {{"ORIGINAL","original","\"original\""},{"HEAVY","heavy","\"heavy\""}},0},
+        {"JUMP WEIGHT",Section::Controls,"jump_weight","DNTTK_JUMP_WEIGHT",true,"SAME HEIGHT AND REACH, SOONER DOWN. SOURCE: AS IN HALF-LIFE 2",
+         {{"ORIGINAL","original","\"original\""},{"HEAVY","heavy","\"heavy\""},{"SOURCE","source","\"source\""}},0},
         {"AIR PUSH",Section::Controls,"air_push","DNTTK_AIR_PUSH",true,"STRONG: MOVE WHERE YOU PUSH FOR THE WHOLE STANDING JUMP",
          {{"STRONG","strong","\"strong\""},{"ORIGINAL","original","\"original\""}},0},
         {"HIGH LEDGES",Section::Controls,"high_ledges","DNTTK_HIGH_LEDGES",true,"AUTO: THE HIGH JUMP WHEN A LEDGE AHEAD NEEDS IT",
@@ -1542,7 +1550,7 @@ void list_refresh() {
 struct KeyRow {const char* label;int action;const char* fixed=nullptr;const char* hint=nullptr;};
 const KeyRow key_rows[]={
     {"MOVEMENT",-1},{"MOVE FORWARD",move_forward},{"MOVE BACK",move_back},{"STRAFE LEFT",move_left},{"STRAFE RIGHT",move_right},
-    {"JUMP",jump},{"CROUCH",crouch},{"CROUCH TOGGLE",crouch_alt,nullptr,"PRESS TO CROUCH, AGAIN TO STAND"},{"WALK / RUN",walk},{"USE / MANTLE",interact},
+    {"JUMP",jump},{"CROUCH",crouch},{"CROUCH TOGGLE",crouch_alt,nullptr,"PRESS TO CROUCH, AGAIN TO STAND"},{"WALK / RUN",walk,nullptr,"HOLD KEY TO REVERSE ALWAYS RUN"},{"USE / MANTLE",interact},
     {"GRAB",grab,nullptr,"HOLD TO GRAB, PUSH AND PULL"},{"SECOND GRAB",grab_alt,nullptr,"ANOTHER KEY THAT GRABS"},
     // The weapon keys select a group; each is named after its first weapon.
     {"WEAPONS",-1},{"FIRE",fire},{"QUICK KICK",quick_kick},{"HOLSTER",holster},{"PREVIOUS WEAPON",weapon_previous},
@@ -2661,9 +2669,11 @@ const char* const style_names[style_count]={"modern","source","classic"};
 const StyleRow style_rows[]={
     {"scheme",{"modern","modern","legacy"}},
     {"ground",{"original","source","original"}},
+    {"walk",{"brisk","source","original"}},
+    {"jump_look",{"original","source","original"}},
     {"jump",{"manual","manual","assisted"}},
     {"standing_jump",{"original","original","original"}},
-    {"jump_weight",{"original","heavy","original"}},
+    {"jump_weight",{"original","source","original"}},
     {"air_push",{"strong","strong","original"}},
     {"high_ledges",{"auto","auto","original"}},
     {"jump_walls",{"slide","slide","original"}},
@@ -3277,10 +3287,18 @@ bool controller_input(unsigned seat,uint16_t buttons) {
 uint16_t handback_mask[2]{};
 bool handback_owned[2]{};
 }
-bool game_menu_controller(unsigned seat,uint16_t buttons) {
+MenuStickUse game_menu_stick() {
+    std::lock_guard<std::recursive_mutex> lock(mutex);
+    if(!enabled() || !owned) return MenuStickUse::Closed;
+    return key_wait ? MenuStickUse::Capture : MenuStickUse::Menu;
+}
+bool game_menu_controller(unsigned seat,uint16_t menu,uint16_t game,uint16_t plain) {
     static uint16_t previous[2]={0xffff,0xffff};
-    const bool own=controller_input(seat,buttons);
+    const bool own=controller_input(seat,menu);
     if(seat<2) {
+        // D19AO: in a level a stick still held moves Duke at once; only
+        // buttons and the d-pad wait to be let go.
+        const uint16_t buttons=psx_mod_read_half(game_mode)==1 ? plain : game;
         const uint16_t pressed=previous[seat]&~buttons;
         previous[seat]=buttons;
         if(handback_owned[seat] && !own) handback_mask[seat]=(uint16_t)~buttons;
@@ -4029,6 +4047,7 @@ const char* needs(const Row& r) {
     // controls' input, as mantle_style() does; the steered fall is EDUKE32's.
     const bool assisted=is("jump","assisted"), legacy=is("scheme","legacy");
     if((k=="standing_jump" || k=="jump_weight") && assisted) return "NEEDS JUMP MANUAL";
+    if(k=="walk" && !legacy && is("camera","original")) return "NEEDS CAMERA INDEPENDENT, IN ADVANCED";
     if(k=="ground") {
         if(legacy) return "NEEDS CONTROL SCHEME MODERN";
         if(is("camera","original")) return "NEEDS CAMERA INDEPENDENT, IN ADVANCED";
@@ -4037,7 +4056,7 @@ const char* needs(const Row& r) {
         if(legacy) return assisted ? "NEEDS CONTROL SCHEME MODERN AND JUMP MANUAL" : "NEEDS CONTROL SCHEME MODERN";
         if(assisted) return "NEEDS JUMP MANUAL";
     }
-    if((k=="mantle" || k=="shimmy") && legacy) return "NEEDS CONTROL SCHEME MODERN";
+    if((k=="mantle" || k=="shimmy" || k=="walk") && legacy) return "NEEDS CONTROL SCHEME MODERN";
     if(k=="jetpack_fall") {
         const bool classic=is("jetpack","classic");
         if(legacy) return classic ? "NEEDS CONTROL SCHEME MODERN AND JETPACK EDUKE32" : "NEEDS CONTROL SCHEME MODERN";

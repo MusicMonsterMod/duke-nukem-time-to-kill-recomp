@@ -33,6 +33,7 @@
 #include <thread>
 #include <vector>
 #include "focus_handover.h"
+#include "menu_stick.h"
 #include "psx_window_icon.h"
 
 #if defined(PSX_SDL3)
@@ -188,7 +189,8 @@ extern "C" int ttk_setup_ui_main(int argc,char** argv) {
     int shots=0;std::string shot_of;
     Uint64 shot_at=0;
     bool run=true;
-    std::vector<SDL_Gamepad*> pads;
+    struct Pad {SDL_Gamepad* pad;ttk::MenuStick stick;ttk::MenuStick::Dir was=ttk::MenuStick::none;};
+    std::vector<Pad> pads;
     auto press=[&](const Button& b) {
         if(b.id=="cancel" && !paged) {if(!canceling) {canceling=true;say("cancel");}return;}
         if(b.id=="folder") {SDL_ShowOpenFolderDialog(picked,nullptr,window,nullptr,false);return;}
@@ -245,7 +247,7 @@ extern "C" int ttk_setup_ui_main(int argc,char** argv) {
                 else if((e.key.key==SDLK_RETURN || e.key.key==SDLK_KP_ENTER || e.key.key==SDLK_SPACE) && paged && focus<buttons.size()) press(*buttons[focus]);
                 break;
             case SDL_EVENT_GAMEPAD_ADDED:
-                if(SDL_Gamepad* p=SDL_OpenGamepad(e.gdevice.which)) pads.push_back(p);
+                if(SDL_Gamepad* p=SDL_OpenGamepad(e.gdevice.which)) pads.push_back({p,{}});
                 break;
             case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
                 if(e.gbutton.button==SDL_GAMEPAD_BUTTON_DPAD_LEFT || e.gbutton.button==SDL_GAMEPAD_BUTTON_DPAD_UP) move(-1);
@@ -264,6 +266,12 @@ extern "C" int ttk_setup_ui_main(int argc,char** argv) {
             }
             default: break;
             }
+        }
+        for(auto& p:pads) {   // D19AO: the left stick steps as the d-pad does, once a push
+            p.stick.feed(double(SDL_GetTicks()),SDL_GetGamepadAxis(p.pad,SDL_GAMEPAD_AXIS_LEFTX)/32768.0,SDL_GetGamepadAxis(p.pad,SDL_GAMEPAD_AXIS_LEFTY)/32768.0);
+            const auto d=p.stick.take();
+            if(d!=p.was && d!=ttk::MenuStick::none) move(d==ttk::MenuStick::left || d==ttk::MenuStick::up ? -1 : 1);
+            p.was=d;
         }
         focus=buttons.empty() ? 0 : std::min(focus,buttons.size()-1);
         shown=progress<shown ? progress : shown+(progress-shown)*0.15f;
@@ -330,7 +338,7 @@ extern "C" int ttk_setup_ui_main(int argc,char** argv) {
         SDL_RenderPresent(r);
         SDL_Delay(paged ? 15 : 30);   // the processor is busy with the setup
     }
-    for(auto* p:pads) SDL_CloseGamepad(p);
+    for(auto& p:pads) SDL_CloseGamepad(p.pad);
     SDL_Quit();
     std::fflush(stdout);
     std::_Exit(0);   // the reader thread may still wait on stdin

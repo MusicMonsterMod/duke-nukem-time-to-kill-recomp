@@ -1478,6 +1478,32 @@ Remaining: the user's playtest in HOLY TERROR.
 
 2026-12-18 - the user's playtest: both library ladders work. User accepted. Done.
 
+### D22H11 - Ladder grab warps Duke to the top again
+
+**Status: Done (user-accepted 2026-12-30; v0.1.0-alpha.4). Dependencies: D22H4, D08J10.**
+
+Report: at level 0, room 7 (4597 -9731 13799, heading 268), a jump and E at the ladder put Duke at its top.
+Acceptance: no grab, from any height or side, leaves a ladder at the top without climbing it.
+
+Work log, 2026-12-30:
+- Reproduced with the player's settings (play style SOURCE) on nearly every catch there. The catch swung him down until his
+  hands were 90 under the bottom rung (-11186 against -11276). The original's up question (`0x8007d65c`) looks for a
+  rung in front of the hands, found none and answered "top": exit 190, about 3,000 units up in a few updates. D22H4 had
+  corrected one way of getting there, the placement of a lifted catch, not the question.
+- Fix, Modernized: below the top of what Duke holds, the question is asked level with it
+  (`ladder_up_segment`, `ladder_top.inc`), so the answer is another rung. It covers hands under the bottom rung and past the
+  ladder's side, and ladders, poles, chains and climbing walls, which share the question. Counter `ladder_false_tops`.
+- The catch itself lifted him about 400 units in one update with GRAB REACH: LONG. The catch's ease (D08AH5) now
+  covers height too; the largest step there is 125.
+- Every climbable object found in the level dumps was tried from the floor beside it, both sides, in two ways: 67 plain
+  ladders, 39 poles and chains, 24 climbing walls. About 290 attempts caught (roughly 180 on ladders); none left at the top
+  from below it. The others did not catch and are no evidence either way. The height ease was then extended to climbing walls,
+  which had steps of 385 to 471 at the catch; 15 more catches show none over 250. One pole catch still steps 316.
+- Native `ttk-controls-test` has a D22H11 case. That program had not linked since D08AL, and the native programs
+  were being run from old builds; all 13 were rebuilt and pass. The rebuilt test found that WALK: ORIGINAL left a small
+  edge 4% faster than the original (2130 against 2048); corrected.
+- User accepted.
+
 ### D22H10 - HOLY TERROR prayer bench kneel
 
 **Status: Done (user-accepted 2026-12-18). Dependencies: D36, D08K1.**

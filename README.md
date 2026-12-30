@@ -26,7 +26,36 @@ European disc (SLES-01515) is a different release and will not work.
 <p align="center"><a href="https://youtu.be/CgNDSR__zJg"><img src="https://i.ytimg.com/vi/CgNDSR__zJg/maxresdefault.jpg" alt="Watch the gameplay video on YouTube: Duke Nukem: Time to Kill in first person on PC" width="100%"></a></p>
 <p align="center"><strong>Real gameplay, unedited and unfiltered.</strong> Damn, 29,000 views in 48 hours, lookin' good! <a href="https://youtu.be/CgNDSR__zJg">&#9654; Watch it on YouTube</a></p>
 
-[Controls](#controls) | [Build it](#build-it-yourself) | [Game manual](GAME_MANUAL.md) | [Status](documentation/00-status.md) | [Job board](MODERNIZATION_JOBS.md) | [Documentation](documentation/README.md)
+[Install and play](#install-and-play) | [Controls](#controls) | [Build it](#build-it-yourself) | [Game manual](GAME_MANUAL.md) | [Status](documentation/00-status.md) | [Job board](MODERNIZATION_JOBS.md) | [Documentation](documentation/README.md)
+
+## Install and play
+
+The alphas go to invited testers for now. The first public one will be on the
+[Releases](https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/releases)
+page. Installing is the same for both: no tools and no commands.
+
+**You need** your own disc image of the USA game, SLUS-00583 (`.cue` with
+`.bin`, `.img` with `.ccd`, `.bin` or `.chd`); 64-bit Windows 10 or 11, or 64-bit
+Linux with glibc 2.35 or newer; a graphics card with OpenGL 3.3; and about 500 MB
+free.
+
+1. Download one file. On Windows, unpack the whole folder.
+2. Put your disc image in the folder `game` beside the program.
+3. Start it: `duke-ttk` on Windows, the `.AppImage` on Linux.
+
+The first start sets the game up from your disc. It takes a few minutes, once.
+
+### If Windows shows a message
+
+| What you see | What to do |
+| --- | --- |
+| **Windows protected your PC** | The program is not signed, and Windows does not know it yet. If it came from this project's page: **More info**, then **Run anyway**. |
+| **Smart App Control blocked an app that may be unsafe**, or **Part of this app has been blocked** | Only some Windows 11 PCs. It has no "Run anyway", cannot allow a single program, and "Unblock" does not help. Its answer can change, so try again later. Otherwise the choice is yours: leave it on and do not play on that PC, or turn it off (**Windows Security**, **App & browser control**, **Smart App Control settings**). Off lowers the protection of the whole PC, not only for this game. An up-to-date Windows 11 can turn it on again; an older one may need a reset for that. |
+| **Files of this program are missing** | Unpack the download again into a new folder. If they go missing again, look in your antivirus program's history. Never download single `.dll` files from a website. |
+
+`README.txt` in the download has the whole guide. Updating: replace the folder;
+saves and settings are kept outside it. More: [known limits](documentation/706-d24-known-limits.md),
+and [what I measured about Smart App Control](documentation/724-d24y-smart-app-control.md).
 
 ## Controls
 
@@ -35,7 +64,7 @@ European disc (SLES-01515) is a different release and will not work.
 | **W A S D** and mouse | Move and look |
 | **Left click** | Fire |
 | **Space** / **Ctrl** | Jump / crouch |
-| **Shift** / **Caps Lock** | Hold to run / always run |
+| **Shift** / **Caps Lock** | Hold to walk / switch between running and walking |
 | **E** | Use / mantle |
 | **Q** | Kick |
 | **1** to **0** | Weapons |
@@ -56,9 +85,9 @@ built from the disc, without emulating it. The first level ran within days.
 Then it got out of hand:
 
 - **Modern controls.** WASD moves Duke relative to the camera, the mouse turns
-  the camera, and aiming is independent of both. Full controller support. Run
-  mode on Caps Lock, Duke 3D-style weapon and item keys, a quick kick, an
-  inventory switcher.
+  the camera, and aiming is independent of both. Full controller support.
+  Duke runs by default (OPTIONS > GAMEPLAY > ALWAYS RUN), with Duke 3D-style
+  weapon and item keys, a quick kick and an inventory switcher.
 - **Three play styles.** Move like it's 1998, like a modern PC game, or like
   Half-Life 2. See [Pick how Duke moves](#pick-how-duke-moves).
 - **Repaired levels.** Tears closed, wrong textures put right and missing
@@ -100,8 +129,8 @@ Then it got out of hand:
 | Style | For | How it feels |
 | --- | --- | --- |
 | **CLASSIC** | Purists | Duke moves, turns and aims as he did in 1998. Best with a controller. |
-| **MODERN** (default) | Most people | The same game brought up to date: mouse aiming, jumps you can steer, quicker climbing. |
-| **SOURCE** | Half-Life 2 and Counter-Strike players | He starts and stops at once, jumps feel heavier, and he climbs what you walk into. |
+| **MODERN** (default) | Most people | The same game brought up to date: mouse aiming, jumps you can steer, quicker climbing, a brisk walk. |
+| **SOURCE** | Half-Life 2 and Counter-Strike players | He starts and stops at once, walks at Half-Life 2's pace, jumps with its gravity, and climbs what you walk into. |
 
 CUSTOMIZE STYLE, right below it, lets you mix your own.
 
@@ -277,6 +306,10 @@ distributed.
   PSXRecomp fork ([Alexbeav/psxrecomp](https://github.com/Alexbeav/psxrecomp)).
 - **[recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui)**, the shared
   launcher and in-game UI, by RetroPortingToolkit (MIT), pinned as `recomp/recomp-ui`.
+- **Walking and running research** by C. A. Fukuchi, R. K. Fukuchi and M. Duarte
+  (PeerJ, [2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5922232/) and
+  [2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5426356/), CC BY 4.0): the measured
+  averages Duke's faster walks are tuned to. None of their data is included.
 - **[3x5 Microfont](https://github.com/nimaid/microfont)** by nimaid (CC0 1.0):
   the Modernized inventory switcher digits.
 - **[Anton](https://github.com/googlefonts/AntonFont)** by the Anton Project

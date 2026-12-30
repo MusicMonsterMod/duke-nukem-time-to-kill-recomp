@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / 'tools/local'))
 import game_code  # noqa: E402
 import setup_engine as se  # noqa: E402
 
+WINDOW = se.Window      # the real one; the tests have a stand-in
 EXE, MOVIE = b'boot executable ' * 200, b'movie' * 20
 PACKS = (('build_a.py', ('--image', '--exe'), ('a.pack', 'a.json')), ('build_b.py', ('--image', '--exe', '--host-pack'), ('b.pack',)))
 
@@ -432,6 +433,107 @@ class Interrupted(unittest.TestCase):
         self.assertTrue(game_code.was_held('', 3221225781))
         self.assertTrue(game_code.was_held('', -1073741515))
         self.assertFalse(game_code.was_held('error: expected expression', 1))
+
+    # -- Windows refuses to run a program (D24Y5).
+
+    def refusing(self, is_step, code):
+        """The start of one step's program is refused with this Windows error."""
+        def start(args, *more, **options):
+            if is_step(Path(args[0]).name, args):
+                error = OSError(22, 'refused')
+                error.winerror = code
+                raise error
+            return Child(args, *more, **options)
+        return mock.patch.object(game_code.Children, 'start', start)
+
+    STEPS = {'pictures': lambda name, a: any('build_a.py' in str(x) for x in a), 'recompiler': lambda name, a: name == 'recompiler',
+             'compiler': lambda name, a: name == 'cc' and '-c' in a, 'linker': lambda name, a: name == 'cc' and '-c' not in a}
+
+    def test_each_refused_step_has_the_page_of_its_cause(self):
+        for step, is_step in self.STEPS.items():
+            for code, state, title in ((4551, 1, 'Smart App Control stopped the game'), (4581, 1, 'Smart App Control stopped the game'),
+                                       (4551, 0, 'A rule of this computer stopped the game'), (4551, None, 'A rule of this computer stopped the game'),
+                                       (1260, 1, 'A rule of this computer stopped the game'), (225, 1, 'An antivirus program stopped the game')):
+                with self.subTest(step=step, code=code, state=state), mock.patch.object(game_code, 'smart_app_control', lambda: state):
+                    place = self.at(self.top / f'{step}-{code}-{state}')
+                    with self.refusing(is_step, code):
+                        pages, stop = self.page_of(place)
+                    self.assertEqual(([p.title for p in pages], stop), ([title], 1))
+                    self.start(place)       # allowed now: it goes on from there
+                    self.assertIn('setup: continuing', self.log)
+                    self.assertEqual(self.result(place), self.whole)
+
+    def test_a_refused_library_is_a_refusal_too(self):
+        failed = game_code.CompileFailed
+        self.assertEqual(game_code.refused_by(failed('x', '', 0xC0E90002)), 'policy')
+        self.assertEqual(game_code.refused_by(failed('x', '', 0xC0E90002 - 2**32)), 'policy')
+        said = "clang-23: error: unable to execute command: Couldn't execute program 'C:/a (b)/ld.lld.exe': refused.  (0x%X)"
+        for number, kind in ((4551, 'policy'), (4581, 'policy'), (225, 'virus'), (1260, 'group'), (5, None), (2, None)):
+            self.assertEqual(game_code.refused_by(failed('x', said % number, 1)), kind)
+        for other in (failed('x', 'error: expected expression', 1), failed('x', 'unable to execute command: (0x11C7', 1), failed('x', '', 0xC0000135),
+                      OSError(28, 'full'), ValueError()):
+            self.assertIsNone(game_code.refused_by(other))
+
+    def test_a_refusal_inside_a_python_step(self):
+        """The packs and the movie and geometry routines run in a Python of their own: only its text comes back."""
+        failed = game_code.CompileFailed
+        with mock.patch.object(game_code, 'smart_app_control', lambda: 1):
+            for text, kind in (('ImportError: DLL load failed while importing _imaging: refused', 'policy'), ('OSError: [WinError 4551] refused', 'policy'),
+                               ('OSError: [WinError 225] refused', 'virus'), ('compile failed (exit 3236495362)', 'policy'),
+                               ('compile failed (exit -1058471934)', 'policy'), ('OSError: [WinError 5] refused', None), ('compile failed (exit 1)', None)):
+                self.assertEqual(game_code.refused_by(failed('x', text, 1)), kind, text)
+
+    def test_a_refused_compiler_leaves_no_file_open(self):
+        """On Windows the open log could not be deleted, and the setup stood still for two minutes (D24Y2)."""
+        opened, real = [], game_code.patient
+
+        def patient(call, *args, **options):
+            made = real(call, *args, **options)
+            if call is open and str(args[0]).endswith('.log'):
+                opened.append(made)
+            return made
+        with self.refusing(self.STEPS['compiler'], 4551), mock.patch.object(game_code, 'patient', patient), \
+                mock.patch.object(game_code, 'smart_app_control', lambda: 1):
+            pages, _ = self.page_of(self.at(self.top / 'open-log'))
+        self.assertEqual([p.title for p in pages], ['Smart App Control stopped the game'])
+        self.assertTrue(opened)
+        self.assertTrue(all(f.closed for f in opened))
+
+    def test_a_refused_python_module(self):
+        lost = ImportError('DLL load failed while importing _ctypes: refused')
+        for state, kind in ((1, 'policy'), (0, None), (None, None)):
+            with mock.patch.object(game_code, 'smart_app_control', lambda: state):
+                self.assertEqual(game_code.refused_by(lost), kind)
+                self.assertIsNone(game_code.refused_by(ImportError('No module named x')))
+                self.assertEqual(game_code.refused_by(ImportError('DLL load failed while importing _ctypes: An Application Control policy has blocked this file.')), 'policy')
+
+    def test_a_refused_window_stops_the_setup_with_a_message(self):
+        """Without it the setup worked on unseen (D24Y2)."""
+        refused = OSError(22, 'refused')
+        refused.winerror = 4551
+        boxes, answers = [], [4, 2]        # RETRY, then CANCEL
+
+        def box(owner, text, title, flags):
+            boxes.append((text.split('\n')[0], flags & 0xF))
+            return answers.pop(0)
+        windll = types.SimpleNamespace(user32=types.SimpleNamespace(MessageBoxW=box))
+        place = self.at(self.top / 'unseen')
+        place.program = 'program'
+        import ctypes
+        with mock.patch.object(se, 'Window', WINDOW), mock.patch.object(game_code, 'start_patiently', side_effect=refused) as starts, \
+                mock.patch.object(game_code, 'smart_app_control', lambda: 1), mock.patch.object(ctypes, 'windll', windll, create=True), \
+                mock.patch.object(se, 'no_error_dialogs', lambda *a: None), mock.patch.object(se, 'HANDS_OVER', False), \
+                mock.patch.object(WINDOW, 'message_box', lambda window, problem: self.as_windows(window, problem)):
+            with self.assertRaises(se.Stop):
+                se.ensure(place, self.log.append)
+        self.assertEqual(boxes, [('Smart App Control stopped the game', 5)] * 2)
+        self.assertEqual(starts.call_count, 2)          # RETRY tried the window again
+        self.assertFalse((place.data / 'setup/objects').exists())
+
+    @staticmethod
+    def as_windows(window, problem, real=se.Window.message_box):
+        with mock.patch.object(se, 'os', types.SimpleNamespace(name='nt')):
+            return real(window, problem)
 
     def test_finished_game_starts_without_the_compiler(self):
         self.write(self.app / 'toolchain/bin/lib.dll', 'library')

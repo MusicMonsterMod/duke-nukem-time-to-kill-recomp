@@ -98,8 +98,8 @@ class Game:
         # The private copy is migrated first, so a new setting in controls is not reset by run.py's own migration.
         (self.dir / 'profiles.json').write_text((ROOT / 'config' / 'player-profiles.json').read_text())
         settings = player_profiles.load(self.dir / 'profiles.json')[0]
-        if controls:   # the copy only, e.g. {'draw_distance': 'extended'} (D17CB)
-            settings['profiles']['modernized']['controls'].update(controls)
+        # The copy only, e.g. {'draw_distance': 'extended'} (D17CB). ALWAYS RUN is off: every script here walks on w and runs on w shift.
+        settings['profiles']['modernized']['controls'].update({'always_run': 'off', **(controls or {})})
         (self.dir / 'profiles.json').write_text(json.dumps(settings))
         self.input = self.dir / 'input'
         self.input.write_text('')

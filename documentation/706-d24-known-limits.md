@@ -1,6 +1,6 @@
 # D24 - Known limits of the first alpha
 
-Date: 2026-12-29. For version 0.1.0-alpha.3. **This is a private alpha**: the downloads go to invited testers only and are not published. The source is public. Where nothing else is said, the
+Date: 2026-12-30. For version 0.1.0-alpha.4. **This is a private alpha**: the downloads go to invited testers only and are not published. The source is public. Where nothing else is said, the
 numbers were measured on candidate 8 (0.3.6), whose Linux program is the first alpha's byte for byte.
 
 ## What you need
@@ -19,6 +19,14 @@ numbers were measured on candidate 8 (0.3.6), whose Linux program is the first a
 - Windows may say that it protected your PC, because the program is not signed. Choose "More info", then "Run anyway".
 - The Flatpak has no network access and sees only the disc image or folder you choose. A `.cue` alone does not work there:
   choose the `.bin`, `.img` or `.chd`, or the whole folder.
+
+## New in 0.1.0-alpha.4
+
+- Duke runs by default on the keyboard; Shift walks. ALWAYS RUN (OPTIONS > GAMEPLAY) turns it around, Caps Lock switches until you quit. Gamepads are as before.
+- The Buffalo Rifle and the Crossbow fire at once with WEAPON FEEL: RETRO, and a quick click while Duke lowers the gun is no longer lost.
+- The left stick moves one step for one push in the menus. A lean, a light touch or a worn stick no longer changes options.
+- The curb in the first alley (levels TIME TO KILL, OBEY OR DIE and PIG FACTORY) runs through, and so does the rail in TIME TO KILL's secret pipe tunnel.
+- When Windows refuses to run a part of the game, the setup says what stopped it and keeps what is finished.
 
 ## New in 0.1.0-alpha.3
 
@@ -61,6 +69,7 @@ numbers were measured on candidate 8 (0.3.6), whose Linux program is the first a
 
 ## Known limits, Windows
 
+- Smart App Control: tried on one virtual machine only. Its answer for a file can change from one hour to the next.
 - A changed setting can be gone at the next start if another program (an antivirus) holds the settings file at that
   moment. The same could happen to a new best time (read in the code, not seen). Changing any setting again writes them all.
 - An antivirus program can hold or remove files of the download while the setup works ([note 719](719-d24w9-antivirus-and-setup.md)). The setup waits up to about three minutes and goes on by itself. If it says

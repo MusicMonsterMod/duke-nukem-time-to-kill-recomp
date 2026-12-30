@@ -401,6 +401,30 @@ class FirstStart(unittest.TestCase):
         self.assertEqual([p.name for p in path.parent.iterdir()], ['y.json'])
 
 
+class RefusedLater(unittest.TestCase):
+    def test_a_finished_game_that_windows_refuses_has_a_page(self):
+        """Smart App Control turned on, or a rule set, after the setup (D24Y5)."""
+        import player
+        with tempfile.TemporaryDirectory() as tmp:
+            place = types.SimpleNamespace(data=Path(tmp), logs=Path(tmp), log_file=Path(tmp) / 'log', settings_file='s', running=Path(tmp) / 'running',
+                                          end_window=lambda: None)
+            refused = OSError(22, 'refused')
+            refused.winerror = 4551
+            for answers, starts, result in ((['quit'], [refused], 1), (['retry'], [refused, 0], 0)):
+                titles, left = [], list(answers)
+                with mock.patch.object(se, 'ensure', lambda *a, **k: 'disc'), mock.patch.object(player.run, 'main', side_effect=starts), \
+                        mock.patch.object(player, 'opengl_missing', lambda p: False), mock.patch.object(player.signal, 'signal'), \
+                        mock.patch.object(se.game_code, 'smart_app_control', lambda: 1), mock.patch.object(se.game_code.Children, 'keep'), \
+                        mock.patch.object(player, 'show', lambda p, log, title, *more: titles.append(title) or left.pop(0)):
+                    self.assertEqual(player.play([], place, lambda text: None), result)
+                self.assertEqual(titles, ['Smart App Control stopped the game'])
+                self.assertFalse(place.running.exists())       # not a crash of the game
+            with mock.patch.object(se, 'ensure', lambda *a, **k: 'disc'), mock.patch.object(player.run, 'main', side_effect=OSError(5, 'other')), \
+                    mock.patch.object(player, 'opengl_missing', lambda p: False), mock.patch.object(player.signal, 'signal'), \
+                    mock.patch.object(se.game_code.Children, 'keep'), self.assertRaises(OSError):
+                player.play([], place, lambda text: None)
+
+
 class Places(unittest.TestCase):
     def test_data_folder(self):
         import player

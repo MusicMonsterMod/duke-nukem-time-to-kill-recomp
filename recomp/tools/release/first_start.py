@@ -167,7 +167,7 @@ def run(a, data):
         game.settle(60)
         say(f'level {LEVEL} in play')
         before = game.place()
-        game.keys('play w')           # Modernized walks with W
+        game.keys('play w')           # Modernized moves with W
         end = time.monotonic() + a.patience
         while game.away(before) < WALK:
             if time.monotonic() > end:

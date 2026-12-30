@@ -164,6 +164,54 @@ START_AGAIN, START_PAUSES = (5, 32, 33, 731), (0.2, 0.5, 1, 2)
 NOT_LOADED = (0xC0000135, 0xC0000022, 0xC0000043)
 
 
+# Why Windows will not run a program at all; waiting does not help (winerror.h, ntstatus.h).
+VIRUS, GROUP_POLICY = (225, 226), (1260,)
+CODE_POLICY = (4551, 4556, 4557, 4558, 4559, 4580, 4581, 4582)       # Smart App Control, or App Control of an organization
+
+
+def refused_by(error):
+    """'virus', 'group' or 'policy' when a rule of Windows stopped a program or a library
+    of it; None for everything else."""
+    if isinstance(error, ImportError):
+        return 'policy' if module_refused(str(error)) else None
+    code = getattr(error, 'winerror', None)
+    if isinstance(error, CompileFailed):
+        # A program that started and then was refused a library ends with a status of that family.
+        if (error.code or 0) >> 16 & 0xFFFF == 0xC0E9:
+            return 'policy'
+        # The compiler starts its linker itself and gives Windows' number: "... (0x11C7)". A step
+        # in the packed Python (packs, movie and geometry routines) says it in its own error text.
+        told = re.search(r'unable to execute command: .*\(0x([0-9A-Fa-f]+)\)', error.detail)
+        named = re.search(r'\[WinError (\d+)\]', error.detail)
+        ended = re.search(r'\(exit (-?\d+)\)', error.detail)
+        if ended and int(ended[1]) >> 16 & 0xFFFF == 0xC0E9 or 'ImportError: ' in error.detail and module_refused(error.detail):
+            return 'policy'
+        code = int(told[1], 16) if told else int(named[1]) if named else None
+    for kind, codes in (('virus', VIRUS), ('group', GROUP_POLICY), ('policy', CODE_POLICY)):
+        if code in codes:
+            return kind
+    return None
+
+
+def module_refused(text):
+    """A module of the packed Python: the error has no number, and its text is in the player's
+    language. With Smart App Control on that is the likely cause; else only Windows' English words tell."""
+    return 'DLL load failed' in text and (smart_app_control() == 1 or 'Application Control policy' in text)
+
+
+def smart_app_control():
+    """Its state as Windows keeps it: 1 on, 2 only evaluating, 0 off; None when it is not
+    there or cannot be read. Only read, never changed."""
+    if os.name != 'nt':
+        return None
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SYSTEM\CurrentControlSet\Control\CI\Policy') as key:
+            return int(winreg.QueryValueEx(key, 'VerifiedAndReputablePolicyState')[0])
+    except (ImportError, OSError, TypeError, ValueError):
+        return None
+
+
 def was_held(detail, code=0):
     """A tool could not open a file: an antivirus program that looks at each new
     file for a while gives the same answer as a real refusal."""
@@ -540,7 +588,11 @@ def compile_all(cc, root, generated, objects, optimize, jobs=None, progress=None
                 part = out.with_suffix(f'{attempt}.part')
                 command = compile_command(cc, root, source, part, optimize)
                 errors = patient(open, out.with_suffix('.log'), 'w+b')
-                child = Children.start(command, cwd=root, env=cc.env, stdin=subprocess.DEVNULL, stdout=errors, stderr=errors)
+                try:
+                    child = Children.start(command, cwd=root, env=cc.env, stdin=subprocess.DEVNULL, stdout=errors, stderr=errors)
+                except BaseException:       # refused: Windows cannot delete the log while it is open here
+                    errors.close()
+                    raise
                 running[child.pid] = (child, source, out, need, (errors, time.monotonic()))
             time.sleep(0.05)
             held, finished_one = None, False

@@ -232,6 +232,17 @@ static PSX_RL_OBJ struct {bool on; uint32_t object; int32_t y;} ladder_last_rung
 PSX_RL_COPY(ladder_last_rung)
 static PSX_RL unsigned ladder_end_probes, ladder_end_hits, ladder_end_stops;
 PSX_RL_COPY(ladder_end_probes) PSX_RL_COPY(ladder_end_hits) PSX_RL_COPY(ladder_end_stops)
+// His higher hand (cached joints 15 and 12, as 0x8003964c reads them) and the ladder's ends. Down is +y.
+static bool ladder_hands(uint32_t object,int32_t& hand,int32_t& top,int32_t& bottom) {
+    int16_t b[8];
+    if(object<0x80010000u || object>=0x80200000u || (object&3) || !ladder_box(object,b))return false;
+    const uint32_t map=psx_mod_read_word(player+0x40),parts=psx_mod_read_word(player+0x3c);
+    if(map<0x80010000u || map>=0x801fff00u || parts<0x80010000u || parts>=0x801f0000u || (parts&3))return false;
+    hand=std::min((int32_t)psx_mod_read_word(parts+32*psx_mod_read_byte(map+0x24+15)+0x18),
+                  (int32_t)psx_mod_read_word(parts+32*psx_mod_read_byte(map+0x24+12)+0x18));
+    const int32_t y=(int32_t)psx_mod_read_word(object+8);
+    top=y+std::min(b[1],b[5]);bottom=y+std::max(b[1],b[5]);return true;
+}
 static bool ladder_climb_early() {
     const unsigned animation=psx_mod_read_half(player+0x60);
     return animation>=186 && animation<=189 && psx_mod_read_byte(player+0x22c)==3 &&
@@ -255,6 +266,12 @@ static void ladder_end_update(CPUState* cpu) {
                 (pad&16)?"U":"",(pad&64)?"D":"",(pad&16384)?"X":"",(pad&32768)?"Q":"",ladder_last_rung.on);
             last_animation=(mode==3 || mode==8)?animation:0;
         }
+    }
+    if(static const bool trace=std::getenv("DNTTK_TRAVERSAL_TRACE");trace) {
+        const unsigned mode=psx_mod_read_byte(player+0x22c);const uint32_t object=psx_mod_read_word(player+0x17c);
+        int32_t hand,top,bottom;
+        if(mode==3 && ladder_hands(object,hand,top,bottom))
+            std::fprintf(stderr,"ttk-ladder-hands anim=%u at=%u y=%d hand=%d top=%d bottom=%d\n",psx_mod_read_half(player+0x60),psx_mod_read_half(player+0x68),(int32_t)psx_mod_read_word(player+8),hand,top,bottom);
     }
     if(!input_modernized() || !input_snapshot(Context::Gameplay).active || !ladder_climb_early() ||
        !traversal_input_ready() || !gameplay_context() || !identity())return;
@@ -280,6 +297,36 @@ static void ladder_end_update(CPUState* cpu) {
         psx_mod_write_half(player+0x6a,0);++ladder_end_stops;
         ladder_last_rung={true,psx_mod_read_word(player+0x17c),(int32_t)y};
     }
+}
+// D22H11: a climb never leaves at the top from below it. The up question (0x8007d65c, direction 0) casts a short
+// segment forward from his higher hand at what he holds, and reads a miss as the top reached: the exit 190 then
+// lifts him the whole ladder in a few updates. It also misses with the hands under the bottom rung (a catch swings
+// him down there) or past its side. At the turn of that segment (0x80066e34, ra 0x8007dc84; its start is at the
+// question's sp+0x18), Modernized: below the top of what he holds, the start is brought level with it, so the original
+// answers another rung. At the top nothing changes. Ladders, poles, chains and climbing walls ask the same question.
+static PSX_RL unsigned ladder_false_tops;
+PSX_RL_COPY(ladder_false_tops)
+void ladder_up_segment(CPUState* cpu) {
+    const uint32_t sp=cpu->gpr[29];
+    if(cpu->gpr[16]!=player || cpu->gpr[19]!=0 || !input_modernized() || psx_mod_read_byte(player+0x22c)!=3 || !identity() ||
+       sp<0x80010100u || sp>0x801fff00u || (sp&3))return;
+    const uint32_t object=psx_mod_read_word(player+0x17c),at=sp+0x18;
+    int32_t hand,top,bottom;
+    if(!ladder_hands(object,hand,top,bottom))return;
+    const int32_t y=(int32_t)psx_mod_read_word(at+4);
+    if(y<=top+16)return;
+    bool moved=false;
+    if(y>bottom-64) {psx_mod_write_word(at+4,(uint32_t)std::max(top+16,bottom-64));moved=true;}
+    int16_t b[8];LadderPanel pa;
+    if(plain_ladder(object_type_flags(object)) && ladder_box(object,b) && ladder_panel(object,b,pa)) {
+        const double x=(int32_t)psx_mod_read_word(at),z=(int32_t)psx_mod_read_word(at+8);
+        const double side=(x-pa.cx)*pa.tx+(z-pa.cz)*pa.tz,in=std::max(0.0,pa.half-32),off=side-std::clamp(side,-in,in);
+        if(off!=0) {
+            psx_mod_write_word(at,(uint32_t)(int32_t)std::lround(x-off*pa.tx));psx_mod_write_word(at+8,(uint32_t)(int32_t)std::lround(z-off*pa.tz));
+            moved=true;
+        }
+    }
+    if(moved)++ladder_false_tops;
 }
 // D08U2: an enemy standing at the top of a ladder. Resting on the top rung
 // (186/187) with Up, the original ladder handler (0x80043fd0..) asks

@@ -51,6 +51,7 @@ static PSX_RL unsigned ladder_last_mode;
 PSX_RL_COPY(ladder_last_mode)
 static PSX_RL_OBJ struct {bool active;uint32_t object;double sx,sz,ax,az;int syaw,ayaw;unsigned ticks,updates;double dy,done;} ladder_settle;
 PSX_RL_COPY(ladder_settle)
+static int32_t grab_pull_height();   // air_grab.inc
 static bool ladder_settling() {return ladder_settle.active;}   // D08AH5
 static PSX_RL_OBJ struct {uint32_t object;int32_t y,y0;unsigned ticks;unsigned clip;} ladder_catch;
 PSX_RL_COPY(ladder_catch)
@@ -290,7 +291,7 @@ static void ladder_entry_update() {
         return;
     }
     if(!catching)return;
-    const int32_t y=(int32_t)psx_mod_read_word(player+8);
+    const int32_t y=(int32_t)psx_mod_read_word(player+8)-grab_pull_height();
     if(ladder_catch.object!=object) {ladder_catch={object,y,y,0,a};return;}
     ++ladder_catch.ticks;
     // Down is +y. The swing has bottomed out once the root stops going down.

@@ -1,8 +1,10 @@
 """D24: the first start's window has its pictures, and a letter for all it says."""
 import re
 import sys
+import types
 import unittest
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from unittest import mock
 
 from PIL import Image
 
@@ -11,6 +13,7 @@ sys.path[:0] = [str(ROOT / 'tools/local'), str(ROOT / 'tools/release')]
 import setup_engine  # noqa: E402
 
 ART = ROOT / 'assets/ui/setup'
+SMALL, MEDIUM = 21, 25      # setup_ui.cpp
 TABLES = (ROOT / 'src/ttk/setup_letters.inc').read_text()
 
 
@@ -39,6 +42,42 @@ class SetupWindow(unittest.TestCase):
         need = {ord(c.upper()) for c in said if c.isprintable()} | {ord(c) for c in '\u00c4\u00d6\u00dc\u00c9\u00d1\u0160\u017d'}
         for size, rows in tables():
             self.assertFalse({chr(c) for c in need - {r[0] for r in rows}}, size)
+
+    def rows(self, text, size=SMALL):
+        """How the window breaks a page's text (setup_ui.cpp wrap)."""
+        wide = {r[0]: r[-1] / 2 for r in dict(tables())[size]}
+        width = lambda word: sum(wide[ord(c)] for c in word.upper())
+        out = []
+        for line in text.split('\n'):
+            row = ''
+            for word in line.split(' '):
+                while width(word) > 628:
+                    if row:
+                        out.append(row)
+                        row = ''
+                    cut = max(i for i in range(1, len(word)) if width(word[:i]) <= 628)
+                    out.append(word[:cut])
+                    word = word[cut:]
+                if row and width(row + ' ' + word) > 628:
+                    out.append(row)
+                    row = ''
+                row += (' ' if row else '') + word
+            out.append(row)
+        return out
+
+    def test_pages_of_a_refused_program_fit(self):
+        """Nothing is drawn below the buttons' edge, so a longer text would lose its end."""
+        data = PureWindowsPath('C:/', 'Users', 'a longer first and last name', 'AppData/Local/duke-ttk-recomp')
+        place = types.SimpleNamespace(data=data, log_file=data / 'logs/setup.log')
+        with mock.patch.object(setup_engine.game_code, 'smart_app_control', lambda: 1):
+            pages = [setup_engine.blocked(kind, place) for kind in ('virus', 'group', 'policy')]
+        for page in pages:
+            titles = self.rows(page.title, MEDIUM)
+            self.assertEqual(len(titles), 1, page.title)
+            y = 196 + 30 * len(titles) + 4
+            for row in self.rows(page.body):
+                self.assertLessEqual(y, 434, f'{page.title}: {row}')
+                y += 26 if row else 14
 
     def test_background_has_the_window_size(self):
         self.assertEqual(Image.open(ART / 'background.png').size, (960, 540))

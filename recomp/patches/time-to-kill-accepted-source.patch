@@ -20214,7 +20214,7 @@ index 3a43a141d..0cf6545c5 100644
              if (horizon_kind == 2) {
                  s_extra_horizon_hits++;
 diff --git a/runtime/src/main.cpp b/runtime/src/main.cpp
-index fe3175832..4aaeb6717 100644
+index fe3175832..d6f59be1e 100644
 --- a/runtime/src/main.cpp
 +++ b/runtime/src/main.cpp
 @@ -5,6 +5,10 @@
@@ -22178,7 +22178,25 @@ index fe3175832..4aaeb6717 100644
      }
      if (!netplay)
          refresh_sio_port_routes();
-@@ -4478,6 +5942,8 @@ static bool controller_source_pressed_h(SDL_GameController* h, const ControllerS
+@@ -4451,9 +5915,16 @@ static void set_player_device(PlayerInput& p, const std::string& dev, int mode)
+  * component became a D-Pad bit. Analog stick bytes still use radial rescale
+  * in axes_to_pad_pair; this path is digital buttons only. Triggers share the
+  * same per-axis threshold. */
++/* menu_stick (D19AO): -1 reads the axes; otherwise the left stick is this one
++ * direction (ttk::input_menu_stick: 0 none, 1 up, 2 down, 3 left, 4 right). */
+ static bool controller_source_pressed_h(SDL_GameController* h, const ControllerSource& source,
+-                                        int deadzone_raw) {
++                                        int deadzone_raw, int menu_stick = -1) {
+     if (!h) return false;
++    if (menu_stick >= 0 && source.kind != ControllerSource::Kind::Button) {
++        const bool positive = source.kind == ControllerSource::Kind::AxisPositive;
++        if (source.id == SDL_CONTROLLER_AXIS_LEFTX) return menu_stick == (positive ? 4 : 3);
++        if (source.id == SDL_CONTROLLER_AXIS_LEFTY) return menu_stick == (positive ? 2 : 1);
++    }
+     const int dz = deadzone_raw > 0 ? deadzone_raw : controller_deadzone;
+ 
+     switch (source.kind) {
+@@ -4478,6 +5949,8 @@ static bool controller_source_pressed_h(SDL_GameController* h, const ControllerS
   * (arrows=d-pad, X/S/Z/A=Cross/Circle/Square/Triangle, Q/W/E/R=L1/R1/L2/R2,
   * Return=Start, RShift=Select) plus T/Y=L3/R3 stick clicks. */
  static uint16_t pad_from_keyboard(int player) {
@@ -22187,7 +22205,56 @@ index fe3175832..4aaeb6717 100644
      const Uint8* keys = SDL_GetKeyboardState(NULL);
      return psx_keybinds_pad_word(keys, player);
  }
-@@ -4575,6 +6041,7 @@ static uint16_t pad_buttons_for(const PlayerInput& p, int player, bool suppress_
+@@ -4507,13 +5980,13 @@ static bool source_is_stick_axis(const ControllerSource& s) {
+ static uint16_t controller_pad_buttons(const ControllerMap& map,
+                                        SDL_GameController* h,
+                                        bool suppress_stick_axes,
+-                                       int deadzone_raw) {
++                                       int deadzone_raw, int menu_stick = -1) {
+     uint16_t buttons = 0xFFFF;  /* all released */
+     if (!h) return buttons;
+     for (const auto& entry : map) {
+         for (const auto& source : entry.sources) {
+             if (suppress_stick_axes && source_is_stick_axis(source)) continue;
+-            if (!controller_source_pressed_h(h, source, deadzone_raw)) continue;
++            if (!controller_source_pressed_h(h, source, deadzone_raw, menu_stick)) continue;
+             if (entry.bit)
+                 buttons &= (uint16_t)~entry.bit;
+             if (entry.fold_bit && !suppress_stick_axes)
+@@ -4546,14 +6019,30 @@ static void axes_to_pad_pair(int16_t vx, int16_t vy, uint8_t* obx, uint8_t* oby,
+ 
+ /* Buttons for a player's selected device (0xFFFF = none pressed). `player` is
+  * 1..5 — selects which keybinds.ini section drives a keyboard port. */
+-static uint16_t pad_buttons_for(const PlayerInput& p, int player, bool suppress_stick_axes) {
++static uint16_t pad_buttons_for(const PlayerInput& p, int player, bool suppress_stick_axes,
++                                int menu_stick = -1) {
+     if (p.kind == 1) return pad_from_keyboard(player);
+     if (p.kind == 2)
+         return controller_pad_buttons(controller_map_for(p), p.handle,
+-                                      suppress_stick_axes, p.deadzone);
++                                      suppress_stick_axes, p.deadzone, menu_stick);
+     return 0xFFFF;
+ }
+ 
++/* D19AO: Time to Kill's own menu pages read the pad: its buttons, and the left
++ * stick as one direction. `raw` is the word the game reads; bits set in
++ * `released` read as let go. True while a page of ours owns the pad. */
++static bool menu_reads_pad(unsigned slot, const PlayerInput& p, int player,
++                           bool suppress_stick_axes, uint16_t raw, uint16_t released) {
++    if (!ttk::input_modernized()) return false;
++    const uint16_t plain =
++        pad_buttons_for(p, player, suppress_stick_axes, 0) | released;
++    const int stick = ttk::input_menu_stick(p.handle, ttk::game_menu_stick());
++    const uint16_t menu = stick
++        ? (uint16_t)(pad_buttons_for(p, player, suppress_stick_axes, stick) | released)
++        : plain;
++    return ttk::game_menu_controller(slot, menu, raw, plain);
++}
++
+ /* Analog stick bytes (lx,ly,rx,ry) for a player; centred if no live source.
+  *
+  * The host left stick maps to the LEFT analog axes (variable). The physical
+@@ -4575,6 +6064,7 @@ static uint16_t pad_buttons_for(const PlayerInput& p, int player, bool suppress_
  static void pad_sticks_for(const PlayerInput& p, int player, uint8_t out[4]) {
      out[0] = out[1] = out[2] = out[3] = 0x80;
      if (p.kind == 1) {
@@ -22195,7 +22262,7 @@ index fe3175832..4aaeb6717 100644
          /* Keyboard analog: the configurable left/right stick-direction binds
           * (default = arrow keys on the LEFT stick; RIGHT stick unbound), so the
           * old keyboard analog behaviour is preserved unless the user rebinds. */
-@@ -5033,6 +6500,33 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5033,6 +6523,40 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
      out->analog = 0;
      out->connected = 0;
  
@@ -22204,6 +22271,7 @@ index fe3175832..4aaeb6717 100644
 +    // Bypass the generic keyboard merge (including P2 keybinds) entirely.
 +    static bool mixed_before[2]={};
 +    static uint16_t mixed_blocked[2]={};
++    static uint16_t mixed_blocked_menu=0;   // D19AO: buttons only; a menu has its own rule for a held or worn stick
 +    const bool mixed=ttk::input_split_keyboard();
 +    if(s<2 && mixed) {
 +        PlayerInput& pad=g_players[host_player_for_sio_slot(0)];
@@ -22211,11 +22279,17 @@ index fe3175832..4aaeb6717 100644
 +        uint16_t buttons=s==0 ? pad_from_keyboard(1) :
 +            attached ? pad_buttons_for(pad,1,false) : 0xffff;
 +        if(!mixed_before[s]) mixed_blocked[s]=(uint16_t)~buttons;
++        if(s==1) {
++            const uint16_t plain=attached ? pad_buttons_for(pad,1,false,0) : 0xffff;
++            if(!mixed_before[1]) mixed_blocked_menu=(uint16_t)~plain;
++            mixed_blocked_menu&=(uint16_t)~plain;
++        }
 +        mixed_before[s]=true;
 +        mixed_blocked[s]&=(uint16_t)~buttons;
 +        buttons|=mixed_blocked[s];
-+        if(!host_hotkey_input_focused() || savestate_input_guard_active()) buttons=0xffff;
-+        if(s==1 && ttk::game_menu_controller(1,buttons)) buttons=0xffff;
++        const bool deaf=!host_hotkey_input_focused() || savestate_input_guard_active();
++        if(deaf) buttons=0xffff;
++        if(s==1 && menu_reads_pad(1,pad,1,false,buttons,deaf || !attached ? 0xffff : mixed_blocked_menu)) buttons=0xffff;
 +        if(s==0) {
 +            ttk::input_pad_context(buttons);
 +            buttons=ttk::frontend_pad_hold(buttons);
@@ -22229,7 +22303,7 @@ index fe3175832..4aaeb6717 100644
      const int host = host_player_for_sio_slot(s);
      PlayerInput& p = g_players[host];
      const int  player  = host + 1;          /* keybinds.ini section (1..5) */
-@@ -5086,6 +6580,9 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5086,6 +6610,9 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
                                : (uint16_t)0xFFFF;
      /* kind==1 already consumed the binds inside pad_buttons_for — ANDing the
       * same word twice is idempotent, so this stays a plain source check. */
@@ -22239,7 +22313,7 @@ index fe3175832..4aaeb6717 100644
      if (src.keybinds)
          btn &= pad_from_keyboard(player);
      if (src.all_pads)
-@@ -5100,7 +6597,7 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5100,7 +6627,7 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
       * inside pad_sticks_for; psx_keybinds_sticks only widens a deflection, so
       * applying it twice is idempotent. */
      if (eff_analog) {
@@ -22248,7 +22322,7 @@ index fe3175832..4aaeb6717 100644
              const Uint8* keys = SDL_GetKeyboardState(NULL);
              psx_keybinds_sticks(keys, player, st);
          }
-@@ -5109,6 +6606,17 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
+@@ -5109,6 +6636,20 @@ static int capture_pad_slot(int s, PsxNetPad* out) {
      }
      controller_pad_compose_physical(effective_mode, st, st); /* centred unless ANALOG; never D-pad-derived */
  
@@ -22256,9 +22330,12 @@ index fe3175832..4aaeb6717 100644
 +        btn = 0xffff;
 +        st[0] = st[1] = st[2] = st[3] = 0x80;
 +    }
-+    if (p.kind == 2 && ttk::game_menu_controller((unsigned)s,
-+            host_hotkey_input_focused() ? pad_buttons_for(p, player, suppress_stick) : 0xffff))
-+        btn = 0xffff;
++    if (p.kind == 2) {
++        const uint16_t released = host_hotkey_input_focused() ? 0 : 0xffff;
++        if (menu_reads_pad((unsigned)s, p, player, suppress_stick,
++                           pad_buttons_for(p, player, suppress_stick) | released, released))
++            btn = 0xffff;
++    }
 +    if (player == 1) {
 +        ttk::input_pad_context(btn);
 +        btn = ttk::frontend_pad_hold(btn);  /* D17T: 10 Hz frontend taps */
@@ -22266,7 +22343,7 @@ index fe3175832..4aaeb6717 100644
      out->buttons = btn;
      out->lx = st[0]; out->ly = st[1]; out->rx = st[2]; out->ry = st[3];
      out->analog = eff_analog ? 1u : 0u;
-@@ -5153,6 +6661,11 @@ static int capture_pad_slot_exclusive(int s, PsxNetPad* out, int present_sio_slo
+@@ -5153,6 +6694,11 @@ static int capture_pad_slot_exclusive(int s, PsxNetPad* out, int present_sio_slo
  
      controller_pad_compose_physical(effective_mode, st, st); /* centred unless ANALOG; never D-pad-derived */
  
@@ -22278,7 +22355,7 @@ index fe3175832..4aaeb6717 100644
      out->buttons = btn;
      out->lx = st[0]; out->ly = st[1]; out->rx = st[2]; out->ry = st[3];
      out->analog = eff_analog ? 1u : 0u;
-@@ -5550,6 +7063,7 @@ static void netplay_barrier_admit(int override) {
+@@ -5550,6 +7096,7 @@ static void netplay_barrier_admit(int override) {
          if (!g_headless) {
              SDL_Event ev;
              while (SDL_PollEvent(&ev)) {
@@ -22286,7 +22363,7 @@ index fe3175832..4aaeb6717 100644
                  if (ev.type == SDL_QUIT) {
                      netplay_soft_exit("sdl_window_close");
                      if (psx_return_to_lobby_requested()) return;
-@@ -5616,6 +7130,9 @@ static void sample_pad_into_sio(int override) {
+@@ -5616,6 +7163,9 @@ static void sample_pad_into_sio(int override) {
      for (int s = 0; s < n; s++) {
          PsxNetPad pad;
          if (!capture_pad_slot(s, &pad)) continue;  /* no device in this port */
@@ -22296,7 +22373,7 @@ index fe3175832..4aaeb6717 100644
          /* Push sticks every frame; request the pad type (digital/analog) through
           * the coherent channel so a policy switch is applied only at an idle,
           * non-config bus boundary (never mid-poll / mid-handshake). This is the
-@@ -5785,7 +7302,7 @@ static uint32_t    g_stack_frame_now   = 0;
+@@ -5785,7 +7335,7 @@ static uint32_t    g_stack_frame_now   = 0;
  static uint32_t    g_stack_used_max_kb = 0;
  
  static void stack_profile_sample(void) {
@@ -22305,7 +22382,7 @@ index fe3175832..4aaeb6717 100644
      uint32_t f  = (uint32_t)s_frame_count;
      uint32_t kb = (uint32_t)(host_stack_used() >> 10);
      g_stack_frame_now   = f;
-@@ -5879,7 +7396,7 @@ static void load_transition_note(int read_active, int load_active,
+@@ -5879,7 +7429,7 @@ static void load_transition_note(int read_active, int load_active,
      static int prev_read = -1, prev_load = -1, prev_turbo = -1;
      if (read_active == prev_read && load_active == prev_load &&
          turbo_active == prev_turbo) return;
@@ -22314,7 +22391,7 @@ index fe3175832..4aaeb6717 100644
      LoadTransitionEntry *e =
          &s_load_transitions[s_load_transition_total & (LOAD_TRANSITION_CAP - 1u)];
      s_load_transition_total++;
-@@ -6086,9 +7603,11 @@ static int runtime_ui_set_value(void*, const RecompRuntimeUiItem *item,
+@@ -6086,9 +7636,11 @@ static int runtime_ui_set_value(void*, const RecompRuntimeUiItem *item,
      if (std::strcmp(item->key, RECOMP_RUNTIME_UI_KEY_FULLSCREEN) == 0) {
          if (value < 0 || value > 2) return 0;
          g_fullscreen = value;
@@ -22327,7 +22404,27 @@ index fe3175832..4aaeb6717 100644
      } else if (std::strcmp(item->key,
                             RECOMP_RUNTIME_UI_KEY_WINDOW_SCALE) == 0) {
          if (value < 1 || value > 4) return 0;
-@@ -6702,17 +8221,20 @@ static void rewind_pause_present(void) {
+@@ -6568,13 +8120,17 @@ static void savestate_menu_poll_nav(uint32_t now_ms) {
+         const Sint16 lx =
+             SDL_GameControllerGetAxis(h, SDL_CONTROLLER_AXIS_LEFTX);
+         const int dz = 16000;
++        /* D19AO: Modernized reads the stick as its other menus do. */
++        const bool ours = ttk::input_modernized();
++        const int stick = ours
++            ? ttk::input_menu_stick(h, ttk::MenuStickUse::SavestatePanel) : 0;
+         if (SDL_GameControllerGetButton(h, SDL_CONTROLLER_BUTTON_DPAD_LEFT) ||
+             SDL_GameControllerGetButton(h, SDL_CONTROLLER_BUTTON_DPAD_UP) ||
+-            lx < -dz)
++            (ours ? stick == 1 || stick == 3 : lx < -dz))
+             prev = 1;
+         if (SDL_GameControllerGetButton(h, SDL_CONTROLLER_BUTTON_DPAD_RIGHT) ||
+             SDL_GameControllerGetButton(h, SDL_CONTROLLER_BUTTON_DPAD_DOWN) ||
+-            lx > dz)
++            (ours ? stick == 2 || stick == 4 : lx > dz))
+             next = 1;
+         if (SDL_GameControllerGetButton(h, SDL_CONTROLLER_BUTTON_A))
+             load = 1;
+@@ -6702,17 +8258,20 @@ static void rewind_pause_present(void) {
  
  /* Freeze guest in vblank present while the rewind filmstrip is open. */
  static void rewind_host_pause_loop(void) {
@@ -22350,7 +22447,7 @@ index fe3175832..4aaeb6717 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6744,17 +8266,20 @@ static void rewind_host_pause_loop(void) {
+@@ -6744,17 +8303,20 @@ static void rewind_host_pause_loop(void) {
  
  /* Freeze guest in vblank present while the save-state slot menu is open. */
  static void savestate_menu_host_pause_loop(void) {
@@ -22373,7 +22470,7 @@ index fe3175832..4aaeb6717 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6792,17 +8317,20 @@ static void savestate_menu_host_pause_loop(void) {
+@@ -6792,17 +8354,20 @@ static void savestate_menu_host_pause_loop(void) {
   * Applying the routing permutation here means no guest instruction or SIO byte
   * transfer runs concurrently with the change. */
  static void runtime_settings_menu_host_pause_loop(void) {
@@ -22396,7 +22493,7 @@ index fe3175832..4aaeb6717 100644
                  refresh_player_devices();
              } else if (ev.type == SDL_KEYDOWN) {
  #if defined(PSX_SDL3)
-@@ -6842,1178 +8370,1303 @@ struct NetplayVblankEpilogue {
+@@ -6842,1178 +8407,1303 @@ struct NetplayVblankEpilogue {
  };
  
  /* Called from gpu_vblank_tick() at each simulated vblank. */
@@ -24780,7 +24877,7 @@ index fe3175832..4aaeb6717 100644
  static void sdl_vblank_present(void) {
      NetplayVblankEpilogue ep = sdl_vblank_present_body();
      /* Selfcheck span-end rewind: after present-body C++ RAII, before any
-@@ -8037,8 +9690,10 @@ static void sdl_vblank_present(void) {
+@@ -8037,8 +9727,10 @@ static void sdl_vblank_present(void) {
      }
      uint64_t perf_start = runtime_perf_section_begin();
      present_track_video_standard();
@@ -24792,7 +24889,7 @@ index fe3175832..4aaeb6717 100644
      runtime_perf_section_end(perf_start, &g_runtime_perf.pacer_ticks);
      latency_ring_mark(LAT_PACED);
  }
-@@ -11437,7 +13092,42 @@ namespace {
+@@ -11437,7 +13129,42 @@ namespace {
  }  // namespace
  #endif
  
@@ -24835,7 +24932,7 @@ index fe3175832..4aaeb6717 100644
      /* Force line-buffered output so messages appear even if killed. */
      std::setvbuf(stdout, nullptr, _IOLBF, BUFSIZ);
      std::setvbuf(stderr, nullptr, _IOLBF, BUFSIZ);
-@@ -11460,6 +13150,22 @@ int main(int argc, char** argv) {
+@@ -11460,6 +13187,22 @@ int main(int argc, char** argv) {
      launcher_boot_timing_mark("host:crash_handlers");
  #endif
  
@@ -24858,7 +24955,7 @@ index fe3175832..4aaeb6717 100644
      const char* bios_path = PSX_DEFAULT_BIOS_PATH;
      const char* game_config_path = nullptr;
      const char* disc_override_path = nullptr;
-@@ -11481,6 +13187,12 @@ int main(int argc, char** argv) {
+@@ -11481,6 +13224,12 @@ int main(int argc, char** argv) {
      int         cli_renderer   = -1;   /* 0=software 1=opengl 2=vulkan */
      const char* cli_window_title = nullptr;  /* label windows in a fleet */
      const char* cli_memcard_dir = nullptr;   /* isolate writable state in a fleet */
@@ -24871,7 +24968,7 @@ index fe3175832..4aaeb6717 100644
      std::vector<std::string> cli_path_arg_storage;
      cli_path_arg_storage.reserve((size_t)argc);
      auto is_cli_option = [](const char* arg) {
-@@ -11551,6 +13263,33 @@ int main(int argc, char** argv) {
+@@ -11551,6 +13300,33 @@ int main(int argc, char** argv) {
              if      (std::strcmp(r, "software") == 0) cli_renderer = 0;
              else if (std::strcmp(r, "opengl")   == 0) cli_renderer = 1;
              else if (std::strcmp(r, "vulkan")   == 0) cli_renderer = 2;
@@ -24905,7 +25002,7 @@ index fe3175832..4aaeb6717 100644
          } else if (std::strcmp(argv[i], "--window-title") == 0 && i + 1 < argc) {
              cli_window_title = argv[++i];
          } else if (std::strcmp(argv[i], "--launcher") == 0) {
-@@ -12668,6 +14407,7 @@ int main(int argc, char** argv) {
+@@ -12668,6 +14444,7 @@ int main(int argc, char** argv) {
          overlay_init_thread = std::thread([&]() {
              try {
                  run_deferred_overlay_init();
@@ -24913,7 +25010,7 @@ index fe3175832..4aaeb6717 100644
              } catch (...) {
                  overlay_init_exc = std::current_exception();
              }
-@@ -13084,7 +14824,7 @@ int main(int argc, char** argv) {
+@@ -13084,7 +14861,7 @@ int main(int argc, char** argv) {
                  }
                  gi.needs_setup = (!bios_ok || !disc_ok) ? 1 : 0;
              }
@@ -24922,7 +25019,7 @@ index fe3175832..4aaeb6717 100644
              /* Local codegen: missing generated/ or MOTK_FORCE_SETUP opens the
               * generate & rebuild wizard (may also set prepare_required). */
              psx_game_codegen_setup_apply(&gi);
-@@ -13342,7 +15082,7 @@ int main(int argc, char** argv) {
+@@ -13342,7 +15119,7 @@ int main(int argc, char** argv) {
                  SDL_Quit();
                  return 0;
              }
@@ -24931,7 +25028,7 @@ index fe3175832..4aaeb6717 100644
              if (lr == RECOMP_LAUNCHER_RESULT_RELAUNCH) {
                  const char* disc_for_relaunch =
                      rui_out_disc[0] ? rui_out_disc
-@@ -13484,6 +15224,7 @@ int main(int argc, char** argv) {
+@@ -13484,6 +15261,7 @@ int main(int argc, char** argv) {
  
      if (overlay_init_thread.joinable()) {
          overlay_init_thread.join();
@@ -24939,7 +25036,7 @@ index fe3175832..4aaeb6717 100644
          if (overlay_init_exc) {
              try {
                  std::rethrow_exception(overlay_init_exc);
-@@ -13568,6 +15309,22 @@ int main(int argc, char** argv) {
+@@ -13568,6 +15346,22 @@ int main(int argc, char** argv) {
      if (cli_debug_port >= 0) debug_port      = (uint16_t)cli_debug_port;
      if (cli_renderer   >= 0) g_video_renderer = cli_renderer;
      if (cli_window_title)    window_title     = cli_window_title;
@@ -24962,7 +25059,7 @@ index fe3175832..4aaeb6717 100644
      if (cli_memcard_dir) {
          memcard_dir = std::filesystem::path(cli_memcard_dir);
          if (memcard_dir.is_relative())
-@@ -13624,11 +15381,11 @@ session_reboot:
+@@ -13624,11 +15418,11 @@ session_reboot:
       * Idempotent with BYE teardown; device *_init still runs below. */
      psx_netplay_cold_reset();
      {
@@ -24978,7 +25075,7 @@ index fe3175832..4aaeb6717 100644
          s_frame_count = 0;
          g_debug_current_func_addr = 0;
          g_debug_last_store_pc = 0;
-@@ -13764,6 +15521,13 @@ session_reboot:
+@@ -13764,6 +15558,13 @@ session_reboot:
      gpu_texture_correction_set(g_video_perspective_texturing);
      pgxp_set_cpu_mode(g_video_pgxp_cpu_mode);
      pgxp_set_tolerance(g_video_pgxp_tolerance);
@@ -24992,7 +25089,7 @@ index fe3175832..4aaeb6717 100644
      if (g_video_geometry_correction || g_video_perspective_texturing) {
          std::fprintf(stdout,
                       "psxrecomp: geometry correction %s, perspective texturing %s%s\n",
-@@ -13834,7 +15598,7 @@ session_reboot:
+@@ -13834,7 +15635,7 @@ session_reboot:
              const int mode = effective_player_mode_for_sio(g_players[s], s);
              sio_set_pad_connected(s, (g_players[s].kind != 0 || dev_p1) ? 1 : 0);
              sio_set_pad_analog(s, pad_mode_boot_analog(mode), 0x80, 0x80, 0x80, 0x80);
@@ -25001,7 +25098,7 @@ index fe3175832..4aaeb6717 100644
          }
      }
      /* SPU float-shadow gate must be set before spu_init() (which runs
-@@ -13906,6 +15670,15 @@ session_reboot:
+@@ -13906,6 +15707,15 @@ session_reboot:
      if (game_config_path)
          arm_text_image_guard(text_guard_exe_path, text_guard_load_addr,
                               disc_path_str);
@@ -25017,7 +25114,7 @@ index fe3175832..4aaeb6717 100644
      /* Executable/overlay patches from enabled mods, applied once the guard is
       * armed so a patched image is never mistaken for a divergent one. */
      mod_runtime_enable_disc_patches();
-@@ -14014,6 +15787,8 @@ session_reboot:
+@@ -14014,6 +15824,8 @@ session_reboot:
       * permonitorv2 makes SDL report physical pixels, so the window sizes
       * against the real panel and the drawable matches it 1:1. */
  #ifdef SDL_HINT_WINDOWS_DPI_AWARENESS
@@ -25026,7 +25123,7 @@ index fe3175832..4aaeb6717 100644
      SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
  #endif
  #ifdef SDL_HINT_WINDOWS_DPI_SCALING
-@@ -14078,6 +15853,17 @@ session_reboot:
+@@ -14078,6 +15890,17 @@ session_reboot:
  #endif
  
      Uint32 win_flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE;
@@ -25044,7 +25141,7 @@ index fe3175832..4aaeb6717 100644
      if (g_video_renderer == 1) {
          configure_core_gl_context_attributes();
          win_flags |= SDL_WINDOW_OPENGL;
-@@ -14086,7 +15872,7 @@ session_reboot:
+@@ -14086,7 +15909,7 @@ session_reboot:
      /* Fullscreen on launch (launcher's tri-state Fullscreen control): 1 =
       * borderless desktop fullscreen (keeps the desktop resolution, letterboxes
       * the image), 2 = exclusive fullscreen (real display-mode change), 0 =
@@ -25053,7 +25150,7 @@ index fe3175832..4aaeb6717 100644
      win_flags |= psx_fullscreen_flag_for_mode(g_fullscreen);
      /* Open at the user-chosen window size (default 1280 wide) instead of the
       * old hardcoded 640x480, so the game doesn't boot into a tiny window. The
-@@ -14105,7 +15891,9 @@ session_reboot:
+@@ -14105,7 +15928,9 @@ session_reboot:
          std::fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
          return 1;
      }
@@ -25063,7 +25160,7 @@ index fe3175832..4aaeb6717 100644
  
      /* Maximise instead of computing the frame size ourselves.
       *
-@@ -14122,6 +15910,9 @@ session_reboot:
+@@ -14122,6 +15947,9 @@ session_reboot:
       * deliberate choice and is left alone. */
      if (!g_fullscreen && !g_video_win_w_explicit)
          SDL_MaximizeWindow(sdl_window);
@@ -25073,7 +25170,7 @@ index fe3175832..4aaeb6717 100644
  
      /* Host refresh: if the panel matches the current guest cadence, record it
       * so driver vsync can own cadence (pacer skipped). Mismatched and unknown
-@@ -14210,6 +16001,19 @@ session_reboot:
+@@ -14210,6 +16038,19 @@ session_reboot:
                                            ? 1000.0 / g_frame_period_ms
                                            : 59.94,
                                        g_frame_interpolation_blend);
@@ -25093,7 +25190,7 @@ index fe3175832..4aaeb6717 100644
      }
      /* Vulkan backend: create the instance/device/swapchain on the
       * SDL_WINDOW_VULKAN window. On failure, fall back to software (vkb_init
-@@ -14265,8 +16069,22 @@ session_reboot:
+@@ -14265,8 +16106,22 @@ session_reboot:
      sdl_renderer = SDL_CreateRenderer(sdl_window, -1, rflags);
      if (!sdl_renderer)
          sdl_renderer = SDL_CreateRenderer(sdl_window, -1, SDL_RENDERER_ACCELERATED);
@@ -25116,7 +25213,7 @@ index fe3175832..4aaeb6717 100644
          return 1;
      }
  
-@@ -14576,6 +16394,8 @@ session_reboot:
+@@ -14576,6 +16431,8 @@ session_reboot:
      psx_selfcheck_init(&cpu, memory_get_bios_checksum(), game_entry_pc);
  
      /* Execute. */
@@ -25125,7 +25222,7 @@ index fe3175832..4aaeb6717 100644
      std::fprintf(stdout, "psxrecomp runtime: executing from PC=0x%08X\n", cpu.pc);
  
  #if defined(PSX_ORACLE_BUILD)
-@@ -14749,7 +16569,7 @@ session_reboot:
+@@ -14749,7 +16606,7 @@ session_reboot:
           * leave device_service / call_unit elevated if a path skipped the
           * longjmp fixup). */
          if (rematch_session) {
@@ -25134,7 +25231,7 @@ index fe3175832..4aaeb6717 100644
              extern int g_call_unit_depth;
              char stall[96];
              uint32_t sim = 0;
-@@ -14766,6 +16586,7 @@ session_reboot:
+@@ -14766,6 +16623,7 @@ session_reboot:
          }
      }
  
@@ -25142,7 +25239,7 @@ index fe3175832..4aaeb6717 100644
      psx_scheduler_run(&cpu);
      if (psx_return_to_lobby_requested() && g_netplay_from_lobby)
          goto soft_return_lobby;
-@@ -14805,11 +16626,28 @@ session_reboot:
+@@ -14805,11 +16663,28 @@ session_reboot:
                  std::fprintf(tf, "    {\"addr\":\"0x%08X\",\"val\":\"0x%08X\"}%s\n",
                               a, v, (w < 39) ? "," : "");
              }
@@ -25172,7 +25269,7 @@ index fe3175832..4aaeb6717 100644
      /* Diagnostic: the guest published a null PC at the top level (abnormal). With
       * PSX_EXIT_HALT set, halt-and-serve here instead of shutting down so the
       * still-loaded overlays + full guest state are live-inspectable over TCP. */
-@@ -14821,7 +16659,7 @@ session_reboot:
+@@ -14821,7 +16696,7 @@ session_reboot:
      }
  
      std::fprintf(stdout, "psxrecomp runtime: execution completed, PC=0x%08X\n", cpu.pc);
@@ -25181,7 +25278,7 @@ index fe3175832..4aaeb6717 100644
        extern uint32_t g_slice_exit_pc, g_slice_exit_reason, g_slice_exit_iter;
        extern uint32_t g_slice_exit_dispatchable, g_slice_exit_dirty, g_slice_exit_in_text, g_slice_exit_want;
        std::fprintf(stdout, "psxrecomp runtime: [slice diag] slice_fired=%llu slice_irq_taken=%llu dirty_insns=%llu exit_pc=0x%08X reason=%u iter=%u dispatchable=%u dirty=%u in_text=%u want=%u\n",
-@@ -15002,7 +16840,7 @@ soft_return_lobby:
+@@ -15002,7 +16877,7 @@ soft_return_lobby:
              /*resume_netplay_room=*/1);
          gi.discs = rui_discs.empty() ? nullptr : rui_discs.data();
          gi.num_discs = (int)rui_discs.size();
@@ -25190,7 +25287,7 @@ index fe3175832..4aaeb6717 100644
          psx_game_codegen_setup_apply(&gi);
  #endif
  
-@@ -15022,7 +16860,7 @@ soft_return_lobby:
+@@ -15022,7 +16897,7 @@ soft_return_lobby:
              SDL_Quit();
              return 0;
          }

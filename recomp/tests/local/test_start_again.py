@@ -99,7 +99,13 @@ class StartAgain(unittest.TestCase):
     def test_the_launcher_waits_the_same_way(self):
         """duke-ttk.exe starts pythonw.exe itself. A refused start never sends a player to download again."""
         source = (ROOT / 'tools/release/launcher.c').read_text(encoding='utf-8')
-        self.assertEqual(tuple(map(int, re.findall(r'error == (\d+)', source))), game_code.START_AGAIN)
+        again, refused = source.index('Sleep(pauses'), source.index('ERROR_FILE_NOT_FOUND')
+        self.assertEqual(tuple(map(int, re.findall(r'error == (\d+)', source[:again]))), game_code.START_AGAIN)
+        # The refusals (game_code.refused_by): single codes, and first and last of the two ranges.
+        single = set(map(int, re.findall(r'error == (\d+)', source[refused:])))
+        for first, last in re.findall(r'error >= (\d+) && error <= (\d+)', source[refused:]):
+            single |= set(range(int(first), int(last) + 1))
+        self.assertEqual(single, {*game_code.VIRUS, *game_code.GROUP_POLICY, *game_code.CODE_POLICY})
         pauses = re.search(r'pauses\[(\d)\] = \{([\d, ]+)\}', source)
         self.assertEqual([int(n) for n in pauses[2].split(',')], [round(1000 * p) for p in game_code.START_PAUSES])
         self.assertIn(f'i < {len(game_code.START_PAUSES)} &&', source)

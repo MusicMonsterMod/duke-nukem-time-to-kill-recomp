@@ -16,6 +16,7 @@ constexpr Page pages[]={
      "LAWLESS LES\n"
      "@MAGNUSGAMING82\n"
      "CHEEBSONTOAST\n"
+     "HAZE_VISI0N\n"
      "*GRABBAG, DUKE'S THEME\n"
      "LEE JACKSON\n"
      "*STREAMER MODE SONG\n"

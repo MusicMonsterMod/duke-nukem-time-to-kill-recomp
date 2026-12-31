@@ -39,7 +39,7 @@ static PSX_RL_OBJ struct {
     double off[3]={0,0,0};int yaw_off=0;     // eases to 0
     int32_t wrote[3]={0,0,0};uint32_t hold=0;int32_t hold_at[4]={0,0,0,0};
     int side=0;bool front=false;             // the held direction, as the camera saw it at the press
-    double vx=0,vz=0,travel_yaw=0;int32_t grip_y=0;   // ceiling
+    double vx=0,vz=0,travel_yaw=0;bool settling=false;   // ceiling
     uint32_t loads=0;bool loaded=false;      // from a savestate, until he is taken over or is off the ledge
     unsigned updates=0,takes=0,corners=0,refusals=0,probes=0,heals=0,stops=0;int why=0;
 } shimmy_now;
@@ -65,7 +65,13 @@ bool shimmy_owns_sides() {
     return shimmy_enabled() && input_modern_controls() && !psx_mod_replay_active() && !shimmy_now.carried &&
         psx_mod_read_byte(player+0x22c)==6 && ((a>=147 && a<=149) || a==152 || a==153) && traversal_input_ready();
 }
-bool shimmy_overhead_owns() {return shimmy_now.on && shimmy_now.ceiling && traversal_input_ready() && shimmy_overhead();}
+// From the catch's own update on (D08J4A), or a direction held through it goes to the original.
+bool shimmy_overhead_owns() {
+    if(!traversal_input_ready())return false;
+    if(psx_mod_read_byte(player+0x22c)==7 && psx_mod_read_byte(player+0x22d)==9)
+        return shimmy_enabled() && input_modern_controls() && !psx_mod_replay_active() && ceiling_hang_state();
+    return shimmy_now.on && shimmy_now.ceiling && shimmy_overhead();
+}
 bool shimmy_between_faces() {
     const auto& s=shimmy_now;
     return s.on && !s.ceiling && s.corner.on && std::abs(s.t-s.corner.t)<shimmy_round-1 && shimmy_hanging();
@@ -441,6 +447,8 @@ static bool shimmy_grate(CPUState* cpu,ShimmyHands& hands,double dx,double dz,bo
     if(!ok || !commit) {hull_restore(hull);shimmy_take_hold(hold);}
     return ok;
 }
+// Where the original's hang idle 149 settles under the bars (its hands at them).
+static constexpr int32_t k_bars_drop=427;
 static void shimmy_overhead_step(CPUState* cpu) {
     auto& s=shimmy_now;const auto& f=input_snapshot(Context::Gameplay);const double dt=shimmy_seconds();
     ++s.updates;
@@ -455,8 +463,9 @@ static void shimmy_overhead_step(CPUState* cpu) {
             const unsigned takes=s.takes,updates=s.updates,probes=s.probes;s={};s.takes=takes+1;s.updates=updates;s.probes=probes;
             s.hold=hold;std::copy(hold_at,hold_at+4,s.hold_at);
             s.on=s.ceiling=true;s.loads=psx_mod_savestate_loads();
-            // His height as the original has just hung him, before any pose of ours.
-            s.grip_y=(int32_t)psx_mod_read_word(player+0x1c8)-at[1];s.wrote[1]=at[1];
+            // A catch out of a jump starts with the jump's arms and sinks to the
+            // hang's height over the next updates (D08J4A).
+            s.settling=true;s.wrote[1]=at[1];
             s.travel_yaw=psx_mod_read_half(player+0x1c)&4095;
         }
         const bool free=traversal_input_ready() && !(psx_mod_read_word(player+0x224)&0x20200241u);
@@ -507,9 +516,12 @@ static void shimmy_overhead_step(CPUState* cpu) {
     }
     // The original hangs him from his left hand's drawn place (0x80055178), so a
     // lifted hand would throw him up and down: his height is written over it.
-    const int32_t y=(int32_t)psx_mod_read_word(player+0x1c8)-s.grip_y;
+    const int32_t y=(int32_t)psx_mod_read_word(player+0x1c8)+k_bars_drop;
     s.wrote[0]=(int32_t)psx_mod_read_word(player+4);s.wrote[2]=(int32_t)psx_mod_read_word(player+12);
-    s.wrote[1]+=std::clamp(y-s.wrote[1],-24,24);   // no jump when the grates are at two heights
+    const int32_t down=y-s.wrote[1];
+    if(std::abs(down)<=24)s.settling=false;
+    const int32_t step=s.settling?std::max(std::abs(down)/3,24):24;   // on: no jump when the grates are at two heights
+    s.wrote[1]+=std::clamp(down,-step,step);
     if(s.wrote[1]!=at[1])psx_mod_write_word(player+8,uint32_t(s.wrote[1]));
 }
 // 0x8005a210: a new player update. The hang handler can run twice in one.

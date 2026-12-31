@@ -24,7 +24,7 @@ static constexpr uint32_t drill_sound_stop=0x8006af44u;   // stops a sound by it
 static constexpr uint32_t drill_boom_id=0xd007u,drill_grind_id=0x1013u;
 static constexpr double drill_hz=30;   // player updates a second
 static PSX_RL_OBJ struct DrillRun {
-    uint32_t loads=~0u,level=~0u,tick=0;
+    uint32_t loads=~0u,level=~0u,setups=~0u,tick=0;
     uint32_t blast_at=0,surge_at=0,next_surge=0,next_spark=0;bool blasted=false,surging=false,blasting=false;
     float alarm_until=0;uint32_t alarm_end=0;
     uint32_t scratch=0;uint32_t rng=0x9e3779b9u;
@@ -188,9 +188,9 @@ static void drill_tick(CPUState* cpu) {
         return;
     }
     DrillRun& r=drill_run;
-    if(r.loads!=psx_mod_savestate_loads() || r.level!=level_lamps_level) {
-        // A load or a new level: the arrival may play again; nothing in flight.
-        r.loads=psx_mod_savestate_loads();r.level=level_lamps_level;
+    if(r.loads!=psx_mod_savestate_loads() || r.level!=level_lamps_level || r.setups!=level_setups) {
+        // A load, a new level or the same one restarted (D45C): the arrival may play again; nothing in flight.
+        r.loads=psx_mod_savestate_loads();r.level=level_lamps_level;r.setups=level_setups;
         r.blasted=r.surging=r.blasting=false;r.alarm_end=0;r.next_surge=0;r.grind=0;
     }
     ++r.tick;

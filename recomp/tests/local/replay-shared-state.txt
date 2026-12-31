@@ -5434,6 +5434,7 @@ src/ttk/modern_controls.cpp	ttk::reach_woken
 src/ttk/modern_controls.cpp	ttk::reach_yielded
 src/ttk/modern_controls.cpp	ttk::relit_level_seen
 src/ttk/modern_controls.cpp	ttk::relit_loads_seen
+src/ttk/modern_controls.cpp	ttk::relit_settle
 src/ttk/modern_controls.cpp	ttk::relit_tick()::trace
 src/ttk/modern_controls.cpp	ttk::relit_why
 src/ttk/modern_controls.cpp	ttk::render_state_blend_mask(void*, void const*, double)::tick

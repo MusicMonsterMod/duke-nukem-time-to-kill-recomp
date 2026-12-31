@@ -220,7 +220,7 @@ std::snprintf(b,sizeof b,"wave:%d:%.2f",l.phase,l.depth);return b;
 // D57J (club_lights.inc): nightclub rooms.
 static void club_reset();
 static float drill_lamp_value(const LevelLamp& l);   // D45 (drill_pit.inc)
-static bool drill_room(int room);static float drill_ambient_now();static float drill_lamp_mean(int role);
+static bool drill_room(int room);static float drill_ambient_now();static float drill_lamp_mean(int role);static float drill_approach_ambient(int room,float ambient);
 static void club_update();
 static void club_file_values(LevelLamp& l);
 static void club_write_dropped(std::ostream& f);

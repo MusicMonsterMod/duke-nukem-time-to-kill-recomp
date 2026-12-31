@@ -818,6 +818,26 @@ game-wide by state, not this room alone.
 without falling except where the player lets go or the ceiling really ends;
 jumps between sections still work; Vanilla unchanged; the user confirms.
 
+### D08J4A - Monkey bars and ledges hold while the jump is still held
+
+**Status: Done, user-accepted 2026-12-31. Dependencies: D08J4.**
+Jumping up to monkey bars with Space and E held, Duke touched the bars and fell through them (level 2, UI slot 1).
+
+**Acceptance:** with Space still down from the jump he hangs from bars and ledges; a new press of Space lets go. Vanilla unchanged.
+
+Work log, 2026-12-31: in a hang the original reads a held Square as letting go. Ladders, poles and climbing walls already told the jump's own Space from a new press
+(`climb_jump_spent`, [note 716](../documentation/716-d08ah10-chains-and-poles.md)); bars and ledges now do too (`climb_attached`, and `ledge_dropping` in `pc_input.cpp`). On bars that was not
+enough: the update that catches them runs their handler as well, before the pad is read again. `ceiling_catch_hide` hides Square between the two (0x800493a4) and puts it back in the same update.
+Not new: SHIMMY ORIGINAL did the same. Measured in the game on a copy of the save: Space held 1.5 s with E, with and without W, hangs and travels; Space late, E late, a new press and GRAB AUTO as before;
+the ledge of level 1 holds and lets go on a new press. GRAB AUTO does not take bars without E, as before.
+
+Same day, hanging height: the first test checked only that he hung. He hung too high, with the first-person eye in or above the grate. The host's travel along bars (`shimmy.inc`) kept the height of the
+catch's first update, when his arms were still in the jump's pose. The original settles 427 below the bars; the host now settles there too (`k_bars_drop`), also from a save made hanging too high.
+A direction held through the catch no longer starts the original's own travel. Measured on the save copy: y 2606 with the bars at 2179, still and after moving; first-person pictures show the eye under the grate.
+
+Same day, drill pit light after a load: the ambient started from the room before the load (80%) and faded to the pit's 10% in view. `relit_tick` now follows the camera's room without easing for the first 10 ticks after
+a load, in any level. The pit's own values are those accepted in D45; a build of 2026-12-26 looks the same.
+
 ### D08J5 - Climb down chains
 
 **Accepted (2026-10-07).** Executable

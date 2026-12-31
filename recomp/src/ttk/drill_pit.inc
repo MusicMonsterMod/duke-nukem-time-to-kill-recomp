@@ -42,6 +42,18 @@ static void drill_reset() {drill.room.clear();drill.pit=-1;drill.head=0;drill.lo
                           drill_fx.found.store(false);drill_fx.shaft.o.store(0);drill_fx.blast.o.store(0);drill_fx.lobes.store(0);}
 static bool drill_room(int room) {return room>=0 && (size_t)room<drill.room.size() && drill.room[(size_t)room] && drill_fx.on.load(std::memory_order_relaxed);}
 static float drill_ambient_now() {drill_tune_once();return drill_ambient;}
+// D45C: the way to the pit. One ambient lights the whole image, so the pit seen
+// from its bright approach went dark at once as Duke stepped in. Along the
+// approach the ambient follows his steps instead, and is the pit's before the
+// opening fills the view and the arrival blast plays (1536 out).
+static float drill_approach_ambient(int room,float ambient) {
+    if(!drill_fx.on.load(std::memory_order_relaxed) || drill.pit<0 || drill_room(room)) return ambient;
+    const double x=(int32_t)psx_mod_read_word(player+4),y=(int32_t)psx_mod_read_word(player+8),out=(int32_t)psx_mod_read_word(player+12)-drill.room_hi[2];
+    if(x<=drill.room_lo[0] || x>=drill.room_hi[0] || y<=drill.room_lo[1] || y>=drill.room_hi[1] || out>=5000) return ambient;
+    if(out<drill.room_lo[2]-drill.room_hi[2]) return ambient;   // in the pit with the camera still behind: the pit's
+    const float t=(float)std::clamp((out-1536)/(5000-1536),0.0,1.0),k=t*t*(3-2*t),pit=drill_ambient_now();
+    return pit+(ambient-pit)*k;
+}
 static void drill_add(const double p[3],float r,float g,float b,float k,float radius,int role,const char* note) {
     if(!drill_part("lamps")) return;
     LevelLamp l{};

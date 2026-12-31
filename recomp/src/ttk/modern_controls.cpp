@@ -1338,9 +1338,12 @@ static bool traversal_state_ready() {
 bool traversal_input_ready() {
     return input_snapshot(Context::Gameplay).active && traversal_state_ready();
 }
-// On a ladder, pole, chain or climbing wall, from the catch's first update.
+// On a ladder, pole, chain or climbing wall (3), or hanging from a ledge (6) or
+// monkey bars (7, D08J4A), from the catch's first update.
 bool climb_attached(bool mounting) {
-    return input_modernized() && gameplay_context() && (psx_mod_read_byte(player+0x22c)==3 || (mounting && psx_mod_read_byte(player+0x22c)==8)) && player_identity_ready();
+    if(!input_modernized() || !gameplay_context())return false;
+    const unsigned mode=psx_mod_read_byte(player+0x22c);
+    return (mode==3 || mode==6 || mode==7 || (mounting && mode==8)) && player_identity_ready();
 }
 bool interaction_alive() {
     // Retain E-owned holster intent through pause/inventory/script suspension.
@@ -1962,6 +1965,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
     // animation start or the camera update, whichever runs first. Routines
     // the swim handler calls before its fire test (0x80076330) must not.
     if(address==0x80055e80 || address==0x800493a4 || address==0x8003ade4) swim_fire_restore(address);
+    if(address==0x80055e80 || address==0x800493a4 || address==0x8003ade4) ceiling_catch_restore();
     // D09E: the surface stroke's heading lives only inside the swim handler.
     if(address==0x80055e80 || address==0x8003ade4) swim_dir_restore();
     // D08O2A: the swim arm aim lives only inside Duke's model build.
@@ -1971,6 +1975,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
     // after it, whatever the mode is by then.
     if(address==0x8001fc44 || address==0x800b4d9c) steroids_hud_restore();
     if (!input_modernized()) return;
+    if(address==0x800493a4) ceiling_catch_hide(cpu);   // D08J4A
     steroids_death_clear(); // D08A14
     dynamite_track(); // D08A12
     const auto& f=input_snapshot(Context::Gameplay);
@@ -2833,6 +2838,7 @@ struct RenderState {
     QuakeView quake;
     // D41A: this image's dynamic lights.
     LightView lights;
+    EffectLevels effects;   // D45C (prop_lights.h)
     // D08A32: the ammo box icon cell the live frame chose (-1 the game's belt).
     int ammo_view;
     // D49F: the live frame's "boltlaunch" switch (the Laser Gatling's toe-in).
@@ -2942,6 +2948,7 @@ void render_state_save(void* out) {
     r.onehand_view=onehand_view_live();
     r.quake=quake_view;
     r.lights=light_view;
+    r.effects=effect_levels_live();
     r.tumble=tumble_view;
     r.bells=bell_view();
     r.ammo_view=ammo_view;
@@ -3079,6 +3086,7 @@ void render_state_load(const void* in) {
     jet_flight_live=r.jet_flight;
     quake_view=r.quake;
     light_view=r.lights;
+    effect_levels_replay(r.effects);
     tumble_view=r.tumble;
     bell_view()=r.bells;
     if(automap_state_load) automap_state_load(r.automap_full);

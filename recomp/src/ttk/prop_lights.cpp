@@ -2211,6 +2211,17 @@ unsigned drill_glows(int kind,uint32_t ms,PropGlow* out,unsigned max) {
     }
     return n;
 }
+EffectLevels levels_now() {
+    constexpr auto x=std::memory_order_relaxed;const DrillFx& d=drill_fx;
+    return {d.heat.load(x),d.surge.load(x),d.alarm.load(x),d.flash.load(x),d.alarm_phase.load(x),d.grit.load(x),
+            train_side.load(x),train_mesh_now.load(x),train_state_now.load(x),train_start_ms.load(x),train_crash_ms.load(x),duke_tick_frame.load(x)};
+}
+void levels_set(const EffectLevels& e) {
+    constexpr auto x=std::memory_order_relaxed;DrillFx& d=drill_fx;
+    d.heat.store(e.heat,x);d.surge.store(e.surge,x);d.alarm.store(e.alarm,x);d.flash.store(e.flash,x);d.alarm_phase.store(e.alarm_phase,x);d.grit.store(e.grit,x);
+    train_side.store(e.train_side,x);train_mesh_now.store(e.train_mesh,x);train_state_now.store(e.train_state,x);
+    train_start_ms.store(e.train_start,x);train_crash_ms.store(e.train_crash,x);duke_tick_frame.store(e.duke_tick,x);
+}
 unsigned glows(uint32_t mesh,int kind,PropGlow* out,unsigned max) {
     if(!visuals()) return 0;
     const uint32_t ms=now_ms();unsigned n=0;
@@ -2501,6 +2512,8 @@ void paint(uint16_t* bank) {
     }
 }
 }  // namespace
+EffectLevels effect_levels_live() {return levels_now();}
+void effect_levels_replay(const EffectLevels& e) {levels_set(e);}
 }  // namespace ttk
 
 TTK_REGISTER(register_ttk_prop_lights, TTK_RANK_PROP_LIGHTS) {

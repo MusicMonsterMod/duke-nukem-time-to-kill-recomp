@@ -73,6 +73,16 @@ inline std::atomic<bool> nave_lights_enabled{true};
 // D57B: prop_light_delorean, the secret DeLorean (prop type 238; GOLD AND
 // GUNS room 37): its headlights left on and its rear vents aglow; halos on
 // the headlamps and the vents.
+// D45C: the event levels the glows read, set each tick. They travel with each
+// image (RenderState): a redraw thread's own copies change only at a refresh,
+// so an event in play never showed there, or stayed on for good.
+struct EffectLevels {
+    float heat,surge,alarm,flash,alarm_phase,grit;   // drill_fx
+    float train_side;uint32_t train_mesh,train_state,train_start,train_crash;
+    uint32_t duke_tick;
+};
+EffectLevels effect_levels_live();
+void effect_levels_replay(const EffectLevels& e);
 // D57M: a hanging lamp (the shaded one or the bare bulb): an apartment room's mark.
 inline bool prop_light_hanging(int kind) {return kind==prop_light_pendant || kind==prop_light_bulb;}
 inline bool prop_light_club_kind(int kind) {return kind>=prop_light_neon_bar && kind<=prop_light_club_bar;}

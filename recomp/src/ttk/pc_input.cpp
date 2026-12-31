@@ -2883,7 +2883,7 @@ uint16_t input_pad() {
     const bool push_releasing = captured && !push_owned && push_letting_go && push_grab_ready();
     // D08V: mouse camera kept through a mantle/hang/pull-up or unowned fall.
     const bool traversal_camera = captured && traversal_camera_ready();
-    // On a ladder, pole, chain or climbing wall the original's jump lets go. A Space
+    // On a ladder, pole, chain, climbing wall, ledge or monkey bars the original's jump lets go. A Space
     // still down from the jump that caught it is not that: only a fresh press is.
     static bool climb_jump_spent;
     if(!jump_down()) climb_jump_spent=false;
@@ -2956,7 +2956,7 @@ uint16_t input_pad() {
     const bool hang_drop=captured && hang_drop_armed_ready(!action_down(fire) && !action_down(holster) &&
         !action_down(interact) && !action_down(move_forward) && (action_down(move_back) || jump_down()));
     if(!captured || (!jump_down() && !action_down(interact) && !traversal_input_ready()))ledge_dropping=false;
-    if(captured && (ledge_hang_ready() || hang_drop) && jump_down())ledge_dropping=true;
+    if(captured && (ledge_hang_ready() || hang_drop) && jump_down() && !climb_jump_spent)ledge_dropping=true;
     if(!captured || !action_down(interact))climb_exit_e_spent=false;
     else if(ladder_exit_ready())climb_exit_e_spent=true;
     // D22H10: the prayer is a fixed length; E still held when it ends does

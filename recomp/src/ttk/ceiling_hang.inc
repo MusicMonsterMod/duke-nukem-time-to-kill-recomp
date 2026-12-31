@@ -61,3 +61,37 @@ bool ceiling_hang_drop() {return ceiling_drop && ceiling_hang_ready();}
 bool ceiling_armed_drop() {
     return ceiling_weapon_ready() && psx_mod_read_byte(player+0x3b8)==2 && input_snapshot(Context::Gameplay).held[crouch];
 }
+
+// D08J4A: the update that catches the bars runs their handler (0x800476e0) too,
+// before the pad is read again (input_pad and climb_attached have it from then
+// on). A held Square lets go there: the Space of the jump itself threw Duke off.
+// A held direction starts the original's own travel (150/151), which goes on as
+// long as it is held, so the host's (shimmy.inc) never began. The hang's clip
+// starts (0x800493a4) between the two: these buttons are hidden there and come
+// back at the next step of the update.
+static bool shimmy_enabled();   // shimmy.inc
+static PSX_RL uint32_t ceiling_catch_word[5],ceiling_catch_value[5];
+PSX_RL_COPY(ceiling_catch_word) PSX_RL_COPY(ceiling_catch_value)
+static void ceiling_catch_restore() {
+    for(int i=0;i<5;++i) {
+        const uint32_t word=ceiling_catch_word[i];
+        if(!word)continue;
+        // Only our own write is undone; a newer sample stays.
+        if(psx_mod_read_word(word)==(ceiling_catch_value[i]&~1u))psx_mod_write_word(word,ceiling_catch_value[i]);
+        ceiling_catch_word[i]=0;
+    }
+}
+static void ceiling_catch_hide(CPUState* cpu) {
+    if(cpu->gpr[4]!=player || cpu->gpr[31]!=0x8005a3a0u || psx_mod_read_byte(player+0x22d)!=9 || !ceiling_hang_state() ||
+       !input_modern_controls() || !player_identity_ready())return;
+    // Square; then Up, Down, Left and Right, as the handler reads them.
+    static constexpr uint32_t tables[5]={0x800d1b88u,0x800d1ce8u,0x800d14f8u,0x800d1a68u,0x800d1b80u};
+    for(int i=0;i<(shimmy_enabled()?5:1);++i) {
+        const uint32_t word=psx_mod_read_word(tables[i]+4*(psx_mod_read_byte(player+0x233)&3u));
+        if(word<0x80010000u || word>=0x80200000u || (word&3))continue;
+        const uint32_t value=psx_mod_read_word(word);
+        if(!(value&1u))continue;
+        psx_mod_write_word(word,value&~1u);
+        ceiling_catch_word[i]=word;ceiling_catch_value[i]=value;
+    }
+}

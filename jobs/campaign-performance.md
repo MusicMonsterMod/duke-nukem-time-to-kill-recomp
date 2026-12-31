@@ -213,6 +213,23 @@ room 22's lantern match.
 
 **2026-12-21 - Done.** User accepted on the real display.
 
+### D45C - Drill pit blast after a restart
+
+**Status: Done, user-accepted 2026-12-31. Dependencies: D45.**
+The blast on arrival at the drill pit did not play after the level was restarted.
+
+**Acceptance:** the blast plays once for each start of the level, a restart included, and once after a load.
+
+Work log, 2026-12-31: the event was armed again only by a savestate load or another level number, so a restart of the same level left it spent. `level_setups` (`enemy_reach.inc`) now counts
+the game's own level setup (0x800246c4), which every start passes, and `drill_tick` arms the event again when it changes. Measured with a load and two restarts: 1 blast before, 3 after.
+
+Same day, a glow left behind: the blast's flare stayed on the wall for good. The redraw threads (D24M) keep their own copy of the pit's event levels, renewed only at a refresh, which comes shortly after a load or a restart.
+A refresh during the blast froze the flare on; at any other time the drawn blast flare, alarm lights, surge heat and grit did not follow the event. The levels now travel with each image (`EffectLevels`, `prop_lights.h`, in `RenderState`),
+and with them the subway train's crash lights and the Duke 3D random lamps' clock, which used the same pattern. Pictures over 20 s after a restart and after a load: the flare rises, fades and is gone.
+
+Same day, the pit dimming on the way in: one ambient lights the whole image and follows the camera's room, 80% in room 36 and 10% in the pit, so the pit seen from the approach went dark within a second as Duke stepped in.
+`drill_approach_ambient` (`drill_pit.inc`) lets it follow his distance over the last 5000 units of the approach and reach the pit's value 1536 out, where the blast plays. Checked by walking in from room 36.
+
 ### D45B - HOG HEAVEN's ending area: remaster the bare corridor
 
 **Status: Done, user-accepted 2026-12-21 ([note 669](../documentation/669-d45b-hog-heaven-forecourt.md); filed 2026-12-13

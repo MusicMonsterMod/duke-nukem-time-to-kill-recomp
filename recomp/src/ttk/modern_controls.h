@@ -34,7 +34,7 @@ bool duke_talk_muted();
 /* D08K4: the Modernized crouch walk owns the stance; withhold the directions. */
 bool crouch_walk_input_ready();
 bool airborne_input_ready();
-bool climb_attached(bool mounting=false);         // on a ladder, pole, chain or climbing wall
+bool climb_attached(bool mounting=false);         // on a ladder, pole, chain or climbing wall, or hanging from a ledge or bars
 bool air_grab_wanted();        // D08AH10: a held direction asks for a catch
 bool auto_climb_wanted();      // D24W5: a held direction asks for a climb, the weapon in the way
 bool grab_pull_offset(int32_t* out);       // D08AH5, for the savestate sidecar

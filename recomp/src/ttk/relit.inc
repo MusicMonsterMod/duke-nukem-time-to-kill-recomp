@@ -50,7 +50,7 @@ PSX_RL_COPY(relit_room_lamps_tick)
 static PSX_RL int relit_room=-1; PSX_RL_COPY(relit_room)
 static PSX_RL float relit_target=1; PSX_RL_COPY(relit_target)
 static const char* relit_why="";
-static unsigned relit_level_seen=~0u;static uint32_t relit_loads_seen=~0u;
+static unsigned relit_level_seen=~0u;static uint32_t relit_loads_seen=~0u;static unsigned relit_settle=0;
 static bool lights_relit() {
     const char* t=ttk_live_env("DNTTK_LIGHTS");
     return lights_enabled() && t && !std::strcmp(t,"relit");
@@ -139,6 +139,7 @@ static void relit_tick() {
     if(relit) {
         if(host_vis_shown_valid && host_vis_last_order_n) relit_room=host_vis_last_order[0]&0xff;
         target=relit_room>=0?relit_room_target(relit_room,&relit_why):(relit_level.indoor>=0?relit_level.indoor:relit_default_indoor);
+        target=drill_approach_ambient(relit_room,target);   // D45C
     }
     if(static const bool trace=std::getenv("DNTTK_LAMP_TRACE")!=nullptr;trace && (target!=relit_target || (relit && light_ticks%300==0)))
         {float g=1,r=1;light_relit_lamp_gain(g,r);std::fprintf(stderr,"[TTK relit] room %d target %.2f (%s) now %.2f lamps x%.2f reach x%.2f\n",relit_room,target,relit?relit_why:"not relit",light_relit_amb,g,r);}
@@ -146,7 +147,10 @@ static void relit_tick() {
     // A level or savestate load starts at its room's value; a room change or
     // a LIGHTING change eases.
     const unsigned level=psx_mod_read_word(0x800be570);const uint32_t loads=psx_mod_savestate_loads();
-    if(level!=relit_level_seen || loads!=relit_loads_seen) {relit_level_seen=level;relit_loads_seen=loads;light_relit_amb=target;return;}
+    if(level!=relit_level_seen || loads!=relit_loads_seen) {relit_level_seen=level;relit_loads_seen=loads;relit_settle=10;}
+    // D08J4A: the camera's room is still the one from before the load for the
+    // first ticks (the drill pit started at 80% and faded to its 10% in view).
+    if(relit_settle) {--relit_settle;light_relit_amb=target;return;}
     const float d=target-light_relit_amb;
     light_relit_amb=std::fabs(d)<=relit_ease?target:light_relit_amb+(d>0?relit_ease:-relit_ease);
 }

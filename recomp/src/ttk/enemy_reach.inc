@@ -275,8 +275,11 @@ static void pool_after_load(CPUState* cpu) {
 // (DNTTK_ENEMY_SLOTS=N: the own count plus N instead). Without the pool
 // (DNTTK_ENEMY_POOL=0, guards) the D17BF3 rule: own + slots_extra (at most
 // 16) inside the heap when 100 KB stay spare. Vanilla and "original": own.
+// D45C: every level start passes here, a restart of the same level too.
+static PSX_RL uint32_t level_setups=0; PSX_RL_COPY(level_setups)
 static void reach_slots_setup(CPUState* cpu) {
     if(cpu->gpr[31]!=0x800246ccu) return;
+    ++level_setups;
     draw_distance_latch();   // D17P1: a level load takes the confirmed value
     pool_abort("new load");
     const uint32_t level=psx_mod_read_word(0x800be570);

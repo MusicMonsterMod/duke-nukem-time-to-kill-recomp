@@ -80,8 +80,8 @@ class Server(http.server.BaseHTTPRequestHandler):
         if self.path == '/hang':
             return time.sleep(6)
         self.send_response(200)
-        if self.path == '/short':
-            self.send_header('Content-Length', '500')
+        if self.path != '/drip':        # over https an end without a length is a cut connection (curl 8.18)
+            self.send_header('Content-Length', '500' if self.path == '/short' else str(len(data)))
         self.end_headers()
         try:
             if self.path == '/drip':

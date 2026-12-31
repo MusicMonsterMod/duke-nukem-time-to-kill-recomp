@@ -26,6 +26,9 @@ modern ones, DUKE HILL for the Old West True Grit):
   - every other id of groups 0-7 that is disabled in the hidden level and
     plays a sound in the donor.
 
+The challenge stages 21, 22, 24 and 25 have every gadget entry disabled too
+(23 and 26 do not): they get the gadget group alone, from a level of their era.
+
 Ids the hidden level plays with its own, different sample (its variants and
 re-encodes) are kept. Each donor sample is added once per level, at the next
 free sample index after the level's own; the entry's index is rewritten to it.
@@ -51,6 +54,10 @@ TABLE_BUFFER = 0x2000
 SAMPLE_LIMIT = 140                 # 0x8006a3ac builds 0x8c addresses
 GADGET = 0x1c
 HIDDEN = {4: 1, 13: 0, 14: 0, 30: 0, 31: 0}   # hidden level: donor
+# D08S1: challenge stages shipped with every gadget sound disabled (a silent
+# jetpack), each from a campaign level of its era. Stages 23 and 26 have theirs.
+STAGES = {21: 0, 22: 1, 24: 5, 25: 10}
+LEVELS = {**HIDDEN, **STAGES}
 
 
 def folder(level):
@@ -97,13 +104,15 @@ def disabled(entry):
     return bool(entry[4] & 0x80)
 
 
-def patch(hidden, donor):
-    """The entries to write and the samples to add for one hidden level."""
+def patch(hidden, donor, gadget_only=False):
+    """The entries to write and the samples to add for one level."""
     ids = []
     for ident, entry in sorted(donor.entries.items()):
         group = ident >> 12
-        if group == GADGET or group == 0:
+        if group == GADGET or (group == 0 and not gadget_only):
             ids.append(ident)
+        elif gadget_only:
+            continue
         elif group < 8 and not disabled(entry):
             own = hidden.entries.get(ident)
             if own is not None and disabled(own):
@@ -144,14 +153,14 @@ def main():
             if not entry:
                 raise SystemExit(f'{folder(level)} not found')
             return Bank(disc.read(entry['lba'], entry['size']))
-        banks = {level: bank(level) for level in set(HIDDEN) | set(HIDDEN.values())}
+        banks = {level: bank(level) for level in set(LEVELS) | set(LEVELS.values())}
     finally:
         disc.close()
 
-    out = bytearray(b'TTKSND1\0') + struct.pack('<II', 1, len(HIDDEN))
-    for level, donor in sorted(HIDDEN.items()):
+    out = bytearray(b'TTKSND1\0') + struct.pack('<II', 1, len(LEVELS))
+    for level, donor in sorted(LEVELS.items()):
         hidden = banks[level]
-        entries, samples = patch(hidden, banks[donor])
+        entries, samples = patch(hidden, banks[donor], level in STAGES)
         out += struct.pack('<II', level, donor) + hidden.digest()
         out += struct.pack('<IIII', hidden.table_size, hidden.vb_size, hidden.used, len(entries))
         for ident, entry in entries:

@@ -121,6 +121,7 @@ static constexpr double modern_walk_pace=2030.0, modern_run_pace=9520.0;
 // v*10.5/1024 per update (the sampled +0xba reads 9..12).
 static constexpr double pace_nominal_dt=10.5;
 static double modern_pace(bool run) {return run?modern_run_pace:modern_walk_pace;}
+static double travel_pace(bool run);   // walk_pace.inc: swimming and the jetpack
 // Distance per player update for root-driven states (walk ~21, run ~98).
 static double modern_pace_step(bool run) {return modern_pace(run)*pace_nominal_dt/1024.0;}
 // Mid-depth wade root per player tick (30 Hz): the 80/81 clip carries ~25

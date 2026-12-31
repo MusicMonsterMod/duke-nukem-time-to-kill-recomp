@@ -256,7 +256,7 @@ static void swim_rewrite_root(const InputFrame& f) {
         return;
     }
     // D08AA: the shared walk/run pace step, not a fixed 48 per update.
-    const double step=swimming_modern()?modern_pace_step(input_running()):k_swim_root_step;
+    const double step=swimming_modern()?travel_pace(input_running())*pace_nominal_dt/1024.0:k_swim_root_step;
     psx_mod_write_half(player+0xfc,(int16_t)std::lround(f.move_x*step));
     psx_mod_write_half(player+0xfe,0);
     psx_mod_write_half(player+0x100,(int16_t)std::lround(f.move_y*step));
@@ -696,7 +696,7 @@ static void swim_under_begin(CPUState* cpu,uint32_t ra) {
 // into world space, and the tail moves Duke by v*dt/1024 with the original
 // collision. Shift never reached it: the surface was ~26 units per vblank
 // forward and ~6 sideways, underwater ~28, whatever Shift said. With a WASD
-// direction held, the stroke's horizontal speed becomes modern_pace() (land
+// direction held, the stroke's horizontal speed becomes travel_pace() (land
 // walk or run) in every direction, keeping the pressure share. Underwater the
 // view-pitched thrust keeps its slope; with Space or Ctrl (explicit vertical)
 // the original vertical speed stays and only the horizontal part changes,
@@ -831,7 +831,7 @@ static void swim_pace(CPUState* cpu) {
         }
         return;
     }
-    const double pace=modern_pace(input_running());
+    const double pace=travel_pace(input_running());
     if(swim_native_surface()) {
         // One local axis carries the stroke: Z forward / back, X sideways.
         const bool sideways=animation==123 || animation==124;
@@ -911,7 +911,7 @@ static void swim_plunge_sweep(CPUState* cpu) {
     const auto dir=movement(view_yaw(),f.move_x,f.move_y);
     const double slope=f.held[jump]!=f.held[crouch]?1.0:
         std::cos((int16_t)psx_mod_read_half(player+0x1e)*tau/4096);
-    const double step=modern_pace(input_running())*slope*dt/1024.0;
+    const double step=travel_pace(input_running())*slope*dt/1024.0;
     const double desired[]={dir.x*step,dir.z*step};
     for(unsigned i=0;i<2;++i) {
         const uint32_t address=player+0xfc+4*i;

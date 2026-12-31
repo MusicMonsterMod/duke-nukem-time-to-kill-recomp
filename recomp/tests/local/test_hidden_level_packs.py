@@ -53,6 +53,17 @@ class SoundPatch(unittest.TestCase):
         self.assertTrue(snd.disabled(by_id[0x1c001]))          # a disabled donor entry stays disabled
         self.assertEqual(dict(samples)[4], s[3])
 
+    def test_challenge_stage_gets_the_gadget_group_alone(self):
+        # D08S1: every gadget entry disabled; the menu group and other disabled ids stay as shipped.
+        s = [bytes([i]) * 16 for i in range(6)]
+        donor = bank({0: [entry(0)], 1: [entry(1)], 28: [entry(3), entry(5)]}, s)
+        stage = bank({0: [entry(1)], 1: [entry(1, True)], 28: [entry(0, True), entry(0, True)]}, s[:2])
+        entries, samples = snd.patch(stage, donor, True)
+        self.assertEqual([i for i, _ in entries], [0x1c000, 0x1c001])
+        self.assertFalse(any(snd.disabled(e) for _, e in entries))
+        self.assertEqual(samples, [(2, s[3]), (3, s[5])])
+        self.assertEqual(snd.STAGES, {21: 0, 22: 1, 24: 5, 25: 10})
+
     def test_stale_sizes_past_the_sample_count(self):
         s = [bytes([i]) * 16 for i in range(3)]
         b = bank({0: [entry(0)]}, s, used=2)   # the VB holds 2 samples, the size table 3

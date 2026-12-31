@@ -1737,8 +1737,8 @@ side is as before. On a gamepad, a stick pushed sideways does the same. With ORI
 A or D alone turns the whole jump to the side, so W has to stay held.
 
 **Faster walks and the compact jump (Modernized, D08AL, accepted 2026-12-30).** Two
-more rows of CUSTOMIZE STYLE. Running, crouching and swimming keep their speeds, and so does the
-slow wade in deeper water; shallow water he walks through as on land.
+more rows of CUSTOMIZE STYLE. Running and crouching keep their speeds, and so does the
+slow wade in deeper water. Swimming and the EDUKE32 jetpack go at the WALK pace when he is not running; shallow water he walks through as on land.
 
 - **WALK** is how fast Duke goes when he walks (**Shift** with ALWAYS RUN on). **BRISK**, in
   MODERN, is twice the original pace: a quick, upright walk. **SOURCE**, in SOURCE, is three
@@ -2625,7 +2625,8 @@ applied as soon as you confirm, in flight too:
 - **EDUKE32** (the default) is the flight described above: **J** flies at once,
   letting go hovers, and a full pack lasts 61 seconds, hover included. Pausing
   uses no fuel, the HUD percentage shows the share left, and god mode keeps it
-  full. Running out switches the pack off.
+  full. Running out switches the pack off. The challenge stages have unlimited
+  ammo, but the jetpack uses fuel there too.
 - **CLASSIC** is Time to Kill's original flight with the modern camera, mouse
   and **W/A/S/D**: **J** only gets the pack ready, **Space** boosts, and gravity
   pulls Duke down whenever he is not thrusting. **Shift** toggles the original

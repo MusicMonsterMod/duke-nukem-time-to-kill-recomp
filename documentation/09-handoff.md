@@ -2,6 +2,10 @@
 
 [D77](../jobs/weapons-combat.md#d77---freezethrower-as-in-duke-nukem-3d): ice takes health and only the last hit freezes, for enemies and for Duke; a touch no longer shatters; Duke kicks frozen enemies by himself. ADVANCED > COMBAT > FREEZETHROWER: ORIGINAL goes back; Vanilla unchanged. Measured in the game in both settings ([note 729](729-d77-freezethrower.md)).
 
+## 2026-12-31 - D08S1, D08AL4, D17BW1 (Done)
+
+[D08S1](../jobs/traversal.md#d08s1---jetpack-on-the-challenge-stages-fuel-and-sound): jetpack fuel and sound on the challenge stages. [D08AL4](../jobs/traversal.md#d08al4---swimming-and-the-jetpack-at-the-walk-setting): swimming and the jetpack at the WALK setting's pace. [D17BW1](../jobs/graphics.md#d17bw1---grille-gaps-left-open-after-a-pause-at-the-start): grille gaps filled after a long pause at the start. User accepted.
+
 ## 2026-12-30 - D39H: Duke no longer takes the ice look of a frozen enemy (Done)
 
 [D39H](../jobs/weapons-combat.md#d39h---duke-takes-the-ice-look-of-a-frozen-enemy): in first person Duke's arms and gun turned icy blue while the enemy drawn just before him was frozen. He was never frozen himself. His draw now starts with a plain look; saves made while blue load normal. For the next build; v0.1.0-alpha.5 does not have it. User accepted.

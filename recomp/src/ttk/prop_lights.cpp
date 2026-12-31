@@ -1687,9 +1687,10 @@ void composition_hook(CPUState*,uint32_t) {
     if(barricades) blink_update();
     train_update();
     // D57A: lava, once a level and after each load, once the level's VRAM
-    // snapshot is there (and again while its textures load), every 30 images, up to 40 tries.
+    // snapshot is there (only taken in play: a game paused as the level began waits as long as
+    // it takes), and again while its textures load, every 30 images, up to 40 tries.
     if(level!=lava_level_seen || loads!=lava_loads_seen) {lava_level_seen=level;lava_loads_seen=loads;lava_tries=0;lava_frame=frames-60;lava_pending=true;lava.clear();}
-    if(lava_pending && lava_tries<40 && frames-lava_frame>=30) {lava_frame=frames;++lava_tries;scan_lava();}
+    if(lava_pending && lava_tries<40 && frames-lava_frame>=30) {lava_frame=frames;scan_lava();lava_tries+=lava_vram!=nullptr;}
 }
 unsigned publish(PSXModLight* out,unsigned room,bool (*shown)(uint32_t)) {
     if(!room || (emitters.empty() && pickups.empty() && crystals.empty() && lava.empty() && pads.empty() && !train.o) || !prop_lights_enabled.load(std::memory_order_relaxed) || !input_modernized()) return 0;

@@ -35,6 +35,11 @@ static double land_walk_speed() {   // units a second; the drive's walk too
     const WalkGait g=walk_gait();
     return g==WalkGait::brisk?walk_brisk_speed:g==WalkGait::source?walk_source_speed:source_walk_speed;
 }
+// D08AL4: swimming and the jetpack go at the land walk's pace, so WALK sets all three
+// (velocity units, as modern_pace, whose walk is ORIGINAL's). A run is the same with every WALK.
+static double travel_pace(bool run) {
+    return run || walk_gait()==WalkGait::original?modern_pace(run):land_walk_speed()*1024/ground_ticks;
+}
 // The most a walk leaves an edge with, in the flight's units: the original's 2048, or the pace he had.
 static double walk_off_speed() {return walk_gait()==WalkGait::original?2048:std::max(2048.0,land_walk_speed()*1024/ground_ticks);}
 static unsigned walk_clip(WalkGait g,int way) {return (g==WalkGait::source?110u:100u)+way;}

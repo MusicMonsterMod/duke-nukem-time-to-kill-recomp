@@ -49,7 +49,6 @@ struct Entry {uint32_t w0,w1,w2;uint16_t clut() const {return (uint16_t)(w0>>16)
               int u(int k) const {return (int)((k==0?w0:k==1?w1:k==2?w2:(w2>>16))&0xff);} int v(int k) const {return (int)(((k==0?w0:k==1?w1:k==2?w2:(w2>>16))>>8)&0xff);}};
 struct Tile {uint32_t room;std::array<P,4> c;unsigned nc;int16_t tex;std::array<uint32_t,4> rgb;};
 PSX_RL uint32_t done_level=~0u,done_loads=~0u,frame=0; PSX_RL_COPY(done_level) PSX_RL_COPY(done_loads) PSX_RL_COPY(frame)
-PSX_RL unsigned tries=0; PSX_RL_COPY(tries)
 PSX_RL bool pending=false;
 PSX_RL_COPY(pending)
 PSX_RL unsigned built_tiles=0,unpainted=0;
@@ -507,14 +506,17 @@ void tick(uint32_t level,bool caps) {
     ++frame;
     const uint32_t loads=psx_mod_savestate_loads();
     if(level!=done_level || loads!=done_loads) {
-        done_level=level;done_loads=loads;pending=true;tries=0;frame=0;
+        done_level=level;done_loads=loads;pending=true;frame=0;
         if(!caps) {psx_mod_write_word(roof_cap_block,~0u);psx_mod_write_word(roof_cap_block+4,0);}
         psx_mod_write_word(roof_cap_block+grille_skip_level_at,~0u);psx_mod_write_word(roof_cap_block+grille_skip_list_at,0);
     }
-    if(!pending || frame%30) return;
+    if(!pending || frame<30) return;   // half a second for the level to settle
     static const int trace=std::getenv("DNTTK_GRILLE_BAND_TRACE")?std::atoi(std::getenv("DNTTK_GRILLE_BAND_TRACE")):0;
+    // Until the snapshot is there, however long that takes: it is only taken in play, and a
+    // game paused for 20 seconds as the level began had its bands left open for good.
+    if(!near_clip_has_vram(level)) return;
     const auto vram=near_clip_vram(level);
-    if(!vram || vram->size()<1024*512) {if(++tries>=40) {pending=false;if(trace) std::fprintf(stderr,"[TTK grille] level %u: no VRAM snapshot, bands left open\n",level);}return;}
+    if(!vram || vram->size()<1024*512) return;
     pending=false;
     build(level,*vram,trace);
 }

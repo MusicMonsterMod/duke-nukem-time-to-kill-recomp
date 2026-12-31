@@ -23,6 +23,9 @@
 // plays, positions and stops the sounds itself. The hidden levels' own
 // variants are untouched.
 //
+// D08S1: the challenge stages 21, 22, 24 and 25 shipped with every gadget entry
+// disabled as well; the pack carries that group alone for them.
+//
 // Modernized only. No pack, Vanilla, another level, an unauthenticated
 // loader or a table or VH that is not the disc's: nothing changes. The patch
 // lives in guest RAM and SPU RAM, so savestates carry it. Developer:
@@ -115,7 +118,7 @@ void load_pack() {
     }
     if(o!=b.size()) return;
     pack=std::move(out);
-    std::fprintf(stderr,"[TTK sound] hidden-level sound pack %s (%zu levels)\n",path.c_str(),pack.size());
+    std::fprintf(stderr,"[TTK sound] sound pack %s (%zu levels)\n",path.c_str(),pack.size());
 }
 
 bool loader_ok() {

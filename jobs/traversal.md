@@ -3339,6 +3339,28 @@ gives 61 s of flight; J off drops Duke into a normal fall with controls live;
 fuel-out behaves like J off; Modern, Classic and Vanilla unchanged; the user
 confirms.
 
+### D08S1 - Jetpack on the challenge stages: fuel and sound
+
+**Status: Done (user-accepted 2026-12-31). Dependencies: D08S, D61B.**
+The jetpack never ran out on the challenge stages, and it was silent there.
+
+**2026-12-31:** two causes.
+
+- **Fuel.** Each stage sets the original's unlimited ammo flag (`0x800c3cc4`) for
+  its weapon, and the EDUKE32 jetpack's fuel stood still while it was set. On
+  levels 21 to 26 the flag no longer keeps the fuel; `dnkroz` does. In the
+  campaign `dnunlimited` still keeps it. Measured: 147 of 9000 a second on stage 1
+  and on level 0, which is 61 seconds. The CLASSIC jetpack is the original's and
+  was not changed.
+- **Sound.** Stages 1, 2, 4 and 5 (levels 21, 22, 24, 25) shipped with every
+  gadget sound disabled; 3 and 6 have theirs. The sound pack of D61B now carries
+  that group for the four, from a campaign level of the same era (0, 1, 5, 10).
+  Their other sounds are as shipped. The flight sound starts and stops with the
+  pack on all four. A save made on such a stage before this holds the old sounds
+  until the stage is started again.
+
+Modernized only. User accepted.
+
 ### D08T - Pushable objects: modern grab, push/pull and climb
 
 **Opened 2026-09-30 from a user bug report.** In the first map's alley the
@@ -6505,6 +6527,21 @@ HEAVY and ORIGINAL exactly as they were.
 with HEAVY; height within 3 units and distance within one update's step of
 HEAVY; ledges 33 of 42 (HEAVY 31); held jumps never higher than the first. A jump
 out of the faster walk keeps the height it had (977). HEAVY and ORIGINAL: no difference.
+
+### D08AL4 - Swimming and the jetpack at the WALK setting
+
+**Status: Done (user-accepted 2026-12-31). Dependencies: D08AL1, D08Q9.**
+Swimming and the EDUKE32 jetpack, when not running, kept the original's slow walk
+with every WALK setting. They should go at the pace Duke walks on land.
+
+**2026-12-31:** `travel_pace` (`walk_pace.inc`) gives both the land walk's pace:
+BRISK 1245 units a second, SOURCE 1868, ORIGINAL as before. Swimming keeps it on
+the surface and under water; the run paces are the same with every WALK.
+Measured in game, forward, on land / jetpack / surface: BRISK 1338 / 1325 / 1157,
+SOURCE 2180 / 2170 / 2192, ORIGINAL 674 / 646 / 626 (short samples, so they
+scatter). Under water, clear of walls: BRISK 1495, SOURCE 2234. Not changed: the
+slow wade in deeper water, crouch walking, SWIMMING ORIGINAL and the CLASSIC
+jetpack. User accepted.
 
 ### D08AM - JUMP MOMENTUM
 

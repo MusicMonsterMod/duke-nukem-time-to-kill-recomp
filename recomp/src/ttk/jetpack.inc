@@ -40,7 +40,7 @@
 // uses the unscaled global dt, so apply that gain once to its target pace.
 static float jet_horizontal_pace() {
     const bool boosted=(steroid_flags()&2) && (int16_t)psx_mod_read_half(player+0x366)>0;
-    return (float)modern_pace(input_running())*(boosted ? 5696.f/4096.f : 1.f);
+    return (float)travel_pace(input_running())*(boosted ? 5696.f/4096.f : 1.f);
 }
 static constexpr float k_jet_climb = 11800.f;
 static constexpr float k_jet_descend = k_jet_climb;
@@ -460,7 +460,11 @@ static void jetpack_update(CPUState* cpu) {
             jet_fuel_fraction=0;
         const uint64_t elapsed=jet_fuel_frame && f.epoch==jet_fuel_epoch && frame>=jet_fuel_frame ? frame-jet_fuel_frame : 0;
         jet_fuel_frame=frame;jet_fuel_epoch=f.epoch;
-        if(cap>0 && !psx_mod_read_half(0x800c3cc4) && !psx_mod_read_half(0x800c3cc6))
+        // The unlimited ammo flag 0x800c3cc4 is dnunlimited's in the campaign, and it keeps the fuel too.
+        // The challenge stages set it themselves, for their weapon: there the pack still uses fuel.
+        const uint32_t level=psx_mod_read_word(0x800be570);
+        const bool stage=level>=21 && level<=26;
+        if(cap>0 && (stage || !psx_mod_read_half(0x800c3cc4)) && !psx_mod_read_half(0x800c3cc6))
             jet_fuel_fraction+=elapsed*(unsigned)cap;
         const int drain=(int)(jet_fuel_fraction/3660);jet_fuel_fraction%=3660;
         jet_fuel_after=std::max(0,fuel-drain);jet_fuel_expected=jet_fuel_after;

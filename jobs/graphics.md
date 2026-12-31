@@ -5445,6 +5445,19 @@ place, then close them all on the grid.
   slab's grille entry (note 625, rev 4). LEVEL 7: 52 panels, 176 faces;
   shots in `research/before-after/D17BW/level7-room17-triangle-side-*`.
 
+### D17BW1 - Grille gaps left open after a pause at the start
+
+**Status: Done (user-accepted 2026-12-31). Dependencies: D17BW.**
+On Challenge Stage 1 the sky showed through a strip where a grille meets the wall.
+
+**2026-12-31:** the repair of D17BW needs the level's VRAM snapshot, which is only
+taken in play, and gave up after 40 looks (at least 20 seconds). A game paused
+for longer than that as the level began kept its gaps for the whole level. The
+repair now waits as long as it takes. The lava scan had the same limit and no
+longer counts the looks made before the snapshot is there. In a 43 second pause
+at the stage's start the old build logged that it gave up; the new one filled the
+strip afterwards. User accepted.
+
 ### D17BX - LEVEL 7: glow showing through the vats (room 17)
 
 **Status: Done (user-accepted 2026-12-08). Dependencies: none.**

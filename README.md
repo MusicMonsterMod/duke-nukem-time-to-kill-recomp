@@ -39,13 +39,16 @@ page. Installing is the same for both: no tools and no commands.
 Linux with glibc 2.35 or newer; a graphics card with OpenGL 3.3; and about 500 MB
 free.
 
-1. Download one file. On Windows, unpack the whole folder.
-2. Put your disc image in the folder `game` beside the program.
-3. Start it: `duke-ttk` on Windows, the `.AppImage` on Linux.
-
 The first start sets the game up from your disc. It takes a few minutes, once.
 
-### If Windows shows a message
+### Windows
+
+1. Download the `Windows-x64.zip` and unpack the whole folder.
+2. Put your disc image in the folder `game` inside it.
+3. Start `duke-ttk`.
+
+<details>
+<summary><b>Windows shows a warning, or a file is missing</b></summary>
 
 | What you see | What to do |
 | --- | --- |
@@ -117,6 +120,49 @@ and please report it to me with that name.
 
 </details>
 
+</details>
+
+### Linux
+
+Pick one of three. All three are the same game.
+
+| Download | How to start it |
+| --- | --- |
+| **`.AppImage`**: one file, nothing to install | Put your disc image in a folder named `game` beside it. Allow it to run (right-click, **Properties**, **Permissions**), then double-click it. |
+| **`.flatpak`**: installs like an app | Open it with your software center, or use the command below. Start the game from your applications menu and choose your disc image. |
+| **`.tar.gz`**: the plain program in a folder | Unpack it, put your disc image in the folder `game` inside it, and start `duke-ttk`. |
+
+<details>
+<summary><b>The same with commands</b></summary>
+
+**AppImage**
+
+```bash
+chmod +x Duke-Nukem-Time-to-Kill-Recompiled-*-Linux-x64.AppImage
+./Duke-Nukem-Time-to-Kill-Recompiled-*-Linux-x64.AppImage
+```
+
+**Flatpak** (it gets its runtime from Flathub, so the first time downloads more):
+
+```bash
+flatpak install --user ./Duke-Nukem-Time-to-Kill-Recompiled-*-Linux-x64.flatpak
+flatpak run io.github.musicmonstermod.DukeTTKRecomp
+```
+
+**The plain program**
+
+```bash
+tar xzf Duke-Nukem-Time-to-Kill-Recompiled-*-Linux-x64.tar.gz
+cd duke-ttk-recomp
+# put your disc image in the folder game, then:
+./duke-ttk
+```
+
+Saves and settings are in `~/.local/share/duke-ttk-recomp`, and in
+`~/.var/app/io.github.musicmonstermod.DukeTTKRecomp` for the Flatpak.
+
+</details>
+
 `README.txt` in the download has the whole guide. Updating by hand: replace the
 folder; saves and settings are kept outside it. More: [known limits](documentation/706-d24-known-limits.md),
 and [what I measured about Smart App Control](documentation/724-d24y-smart-app-control.md).
@@ -127,19 +173,31 @@ From the beta on, the game tells you when there is a new version. Once a day, on
 the title screen, it reads one small text file from this project's page. If there
 is something new, it shows what, and you choose: update, later, or skip this version.
 
+<details>
+<summary><b>How an update works, and what it sends</b></summary>
+
 Press **UPDATE**, and the game downloads the new version, checks that it really is
 mine, and starts again with it. Your old version stays until the new one has worked.
 Your saves, memory cards, settings and disc image stay as they are.
 
 - **Windows**: the game updates itself.
 - **Linux, AppImage and `.tar.gz`**: the game updates itself.
-- **Linux, Flatpak**: your software store updates it, so the game does not ask.
+- **Linux, Flatpak**: the game does not ask. Download the new `.flatpak` and install it
+  the same way; your saves stay.
 
 The question sends nothing about you or your computer. As with any website, the
 server sees your internet address. The first time you play, a page lets you
 keep this on or turn it off. **OPTIONS**, **UPDATES** changes it later.
 
+</details>
+
 ## Controls
+
+**W A S D** and the mouse, **E** to climb and use, **P** for first or third person,
+**F6** and **F9** to save and load.
+
+<details>
+<summary><b>All the main keys</b></summary>
 
 | Key | What it does |
 | --- | --- |
@@ -150,12 +208,16 @@ keep this on or turn it off. **OPTIONS**, **UPDATES** changes it later.
 | **E** | Use / mantle |
 | **Q** | Kick |
 | **1** to **0** | Weapons |
+| **[** / **]**, then **Enter** | Pick a gadget, then use it |
+| **,** / **.**, then **Enter** | Pick a mission item (keys, crystals, jewels), then use it |
 | **P** | First person or third person |
 | **H** | Change the third-person camera |
 | **J** | Jetpack |
 | **Tab** | Map |
 | **F6** / **F9** | Quick save / quick load |
 | **Esc** | Pause |
+
+</details>
 
 To see or change every key, open **OPTIONS > CONTROLS > KEY BINDINGS** in the
 game. Controllers work too, and have their own list there.
@@ -165,6 +227,15 @@ game. Controllers work too, and have their own list there.
 The project started on September 27, 2026 with one goal: Time to Kill on a PC,
 built from the disc, without emulating it. The first level ran within days.
 Then it got out of hand:
+
+- **First or third person**, with Duke's own arms and legs, and a camera that stays out of walls.
+- **Modern controls**: WASD and mouse aim, or a gamepad.
+- **Up to 240 frames a second**, in widescreen, with live lights and shadows.
+- **Climbing, swimming and a jetpack** that flies like Duke 3D's.
+- **Repaired levels**, a level map, and new menus.
+
+<details>
+<summary><b>The whole list</b></summary>
 
 - **Modern controls.** WASD moves Duke relative to the camera, the mouse turns
   the camera, and aiming is independent of both. Full controller support.
@@ -204,28 +275,35 @@ Then it got out of hand:
   cheats, a console with level select and item spawning, and a playable saloon
   piano.
 
+</details>
+
 ### Pick how Duke moves
 
 **OPTIONS > GAMEPLAY > PLAY STYLE**, at any time, also in the middle of a level:
 
 | Style | For | How it feels |
 | --- | --- | --- |
-| **CLASSIC** | Purists | Duke moves, turns and aims as he did in 1998. Best with a controller. |
+| **CLASSIC** | Purists | Third person, tank controls and the original camera: Duke moves, turns and aims as he did in 1998. Best with a controller. |
 | **MODERN** (default) | Most people | The same game brought up to date: mouse aiming, jumps you can steer, quicker climbing, a brisk walk. |
 | **SOURCE** | Half-Life 2 and Counter-Strike players | He starts and stops at once, walks at Half-Life 2's pace, jumps with its gravity, and climbs what you walk into. |
 
 CUSTOMIZE STYLE, right below it, lets you mix your own.
 
-**Why is there no Duke Nukem 3D style?** I get asked this a lot, and I did
+<details>
+<summary><b>Why is there no Duke Nukem 3D style?</b></summary>
+
+I get asked this a lot, and I did
 plan one. Then I measured it. At the same scale, Duke 3D runs 2.2 times as fast
 as Time to Kill. Even its walk is faster than Duke's full run here. These
 levels, their gaps and their enemies were built for the slower pace, and at
 Duke 3D speed they no longer fit. Half-Life 2 and Counter-Strike run at close
 to Time to Kill's own pace, so SOURCE makes Duke quick to react without
-breaking the levels. What did fit from Duke 3D is in the game: a jetpack you
-can steer, the weapon and item keys, and the automap. The numbers are in the
+breaking the levels. What did fit from Duke 3D is in the game: the jetpack
+mechanics, the weapon and item keys, and the automap. The numbers are in the
 [Duke 3D study](documentation/691-d08ai-duke3d-style-scope.md) and the
 [Source study](documentation/709-d08ak-source-movement-research.md).
+
+</details>
 
 **Want to feel the difference?** Press **Esc**, open **OPTIONS > GAMEPLAY > PLAY
 STYLE**, pick **SOURCE** and choose CONFIRM. It works right where you stand, and
@@ -236,7 +314,10 @@ you can go back the same way.
 The original levels have mistakes that a blurry TV used to hide. In high
 resolution, from any angle, you see them all. To learn how the levels were
 built, I measured all 790 rooms of the campaign, and I repair them by the
-designers' own rules, so a fix looks like it was always there:
+designers' own rules, so a fix looks like it was always there.
+
+<details>
+<summary><b>What gets repaired</b></summary>
 
 - **Tears and holes.** Sky no longer shows through solid roofs, vaults and cave
   ceilings, and the open bands where grille floors meet walls are closed.
@@ -252,6 +333,8 @@ The repairs are made with the textures on your own disc, while the game sets
 itself up or runs. The disc image is never changed, and Vanilla still shows
 the levels as they shipped. If you spot one I missed, please
 [tell me](https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/issues).
+
+</details>
 
 More than 700 jobs are finished. The [job board](MODERNIZATION_JOBS.md) has
 every one, with what was done and how it was checked.
@@ -284,8 +367,24 @@ mission-item and gadget icons.
 
 ## The way you remember it, or the way I play it
 
-Modernized is the default. Vanilla is the original game, for one launch: start it
-with `run.py --vanilla`.
+**Want it to be 1998 again?** Open **OPTIONS > GAMEPLAY > PLAY STYLE**, pick **CLASSIC**
+and choose CONFIRM. Third person with the original camera, tank controls, and the
+original aiming, jumps and climbing. You keep the sharp widescreen picture, the lights, the new menus and quick
+saves. It is the best way to play the old way, and you can switch back at any time.
+
+<details>
+<summary><b>For purists: Vanilla, the untouched original</b></summary>
+
+Vanilla also brings back the original picture, menus and memory card screens, with none
+of the extras. It is for one launch: add `--vanilla` when you start the game.
+
+| Download | Command |
+| --- | --- |
+| Windows | `duke-ttk.exe --vanilla` |
+| AppImage | the name of the file, then `--vanilla` |
+| Flatpak | `flatpak run io.github.musicmonstermod.DukeTTKRecomp --vanilla` |
+| Linux `.tar.gz` | `./duke-ttk --vanilla` |
+| Built from source | `python3 recomp/tools/local/run.py --vanilla` |
 
 | | Vanilla | Modernized |
 | --- | --- | --- |
@@ -295,11 +394,14 @@ with `run.py --vanilla`.
 | Graphics | The original look | GRAPHICS picks SIMPLE to ULTRA for your graphics card; ENHANCED or RELIT lighting; longer draw distance |
 | Extras | None | Duke 3D-style keys, mantling, quick kick, level map, console |
 
+</details>
+
 ## Build it yourself
 
 Linux is where the game is made and tested most. The Windows version is new.
 
-### Linux
+<details>
+<summary><b>Build it on Linux</b></summary>
 
 ```bash
 git clone --recurse-submodules https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp.git
@@ -345,7 +447,10 @@ which prints which build it launches. `optimized_build.py install --restore`
 puts the normal build back. Details in the
 [build notes](documentation/554-d23ah-lto-pgo-build.md).
 
-### Windows
+</details>
+
+<details>
+<summary><b>Build the Windows version</b></summary>
 
 The Windows version is built on Linux, with
 [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) as the cross-compiler.
@@ -363,6 +468,8 @@ minutes, and starts each one once:
 ```
 
 The Windows part alone is `recomp/tools/release/build_windows.py`.
+
+</details>
 
 ## What is in here, and what is not
 
@@ -390,6 +497,10 @@ distributed.
 - **[recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui)**, the shared
   launcher and in-game UI, by RetroPortingToolkit (MIT), pinned as `recomp/recomp-ui`.
 - **[SDL3](https://github.com/libsdl-org/SDL)** (zlib): the window, sound and controllers.
+
+<details>
+<summary><b>Fonts, art, sounds and music</b></summary>
+
 - **[3x5 Microfont](https://github.com/nimaid/microfont)** by nimaid (CC0 1.0):
   the Modernized inventory switcher digits.
 - **[Anton](https://github.com/googlefonts/AntonFont)** by the Anton Project
@@ -430,6 +541,8 @@ distributed.
   from this build, composited by Music Monster with the public-domain
   ["KaBoom"](https://commons.wikimedia.org/wiki/File:KaBoom_(8248032542).jpg)
   photo by the U.S. Marine Corps behind Duke.
+
+</details>
 
 Third-party licenses remain applicable: the title scaffold has its license in
 `recomp/LICENSE`; framework and UI dependencies keep their own licenses. The

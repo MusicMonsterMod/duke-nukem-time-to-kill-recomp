@@ -347,11 +347,12 @@ Once a day, while the title screen is up, the game asks one web address whether
 a newer version exists. If there is one, a page opens on the main menu with its
 number, date and what is new:
 
-- **UPDATE** downloads the new version and starts the game again with it (AppImage and .tar.gz). **CANCEL**
-  stops the download. On Windows it opens the download page. Your old version is kept until the new one has
-  shown its title screen. If it does not get there, the old one comes back by itself. Saves, memory cards,
-  settings and the `game` folder stay. A copy of the saves from before the update is in `saves-before-update`,
-  in the folder of your settings and saves. Some versions set the game up again, which takes a few minutes; the page says so first.
+- **UPDATE** downloads the new version and starts the game again with it. **CANCEL** stops it. Your old version is
+  kept until the new one has shown its title screen. If it does not get there, the old one comes back by itself.
+  Saves, memory cards, settings and the `game` folder stay. A copy of the saves from before the update is in
+  `saves-before-update`, in the folder of your settings and saves. Some versions set the game up again, which takes
+  a few minutes; the page says so first. On Windows an antivirus program may test the new version before it lets it
+  start. That can take some minutes; the page says so and goes on by itself.
 - **LATER** (or **Esc**) asks again a day later. **UPDATE GAME** stays in the main menu.
 - **SKIP THIS VERSION** hides it for good; the next version is offered again.
 
@@ -3140,7 +3141,7 @@ the original's style:
   (all 396 of Duke's lines, grouped by their disc file; NAME gives the one
   level that plays a line, or NO CALLER FOUND for lines no code plays),
   **RECOMP** (the recomp's own cues: night vision, the bio mask, the saloon
-  piano) and **OTHERS** (the sounds of every other level's bank, under each
+  piano, the belfry bell and the streamer mode song) and **OTHERS** (the sounds of every other level's bank, under each
   level's name). **Tab** (Shift+Tab back), the pad's R1 / L1 (RB / LB, R / L)
   or a click on a name changes the section. Music plays at your MUSIC level,
   Duke's lines at SPEECH, the movies at the movie player's own level, the

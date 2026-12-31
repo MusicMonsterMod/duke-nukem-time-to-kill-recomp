@@ -52,6 +52,7 @@ The first start sets the game up from your disc. It takes a few minutes, once.
 | **Windows protected your PC** | The program is not signed, and Windows does not know it yet. If it came from this project's page: **More info**, then **Run anyway**. |
 | **Smart App Control blocked an app that may be unsafe**, or **Part of this app has been blocked** | Only some Windows 11 PCs. It has no "Run anyway", cannot allow a single program, and "Unblock" does not help. Its answer can change, so try again later. Otherwise the choice is yours: leave it on and do not play on that PC, or turn it off (**Windows Security**, **App & browser control**, **Smart App Control settings**). Off lowers the protection of the whole PC, not only for this game. An up-to-date Windows 11 can turn it on again; an older one may need a reset for that. |
 | **Avast: "Hmm... This needs a closer look"** | Avast does not know the program yet and holds it. To play right away: **More options**, **Open anyway**, and **Open anyway** once more. It asks this for more than one file of the game, and it may ask again later, also after an update. The steps are below. |
+| **Microsoft Defender: "Threats found"**, or a program of the game is gone | Defender took one of the game's files for harmful. As far as I know this is a wrong guess, but do not run the game if you are unsure. Details below. |
 | **Files of this program are missing** | Unpack the download again into a new folder. If they go missing again, look in your antivirus program's history. Never download single `.dll` files from a website. |
 
 <details>
@@ -81,6 +82,41 @@ sends anything; with its original settings the windows may look different.
 
 </details>
 
+<details>
+<summary>Microsoft Defender names or removes a file of the game</summary>
+
+Some of the game's programs have been reported as `Trojan:Win32/Wacatac.B!ml`.
+As far as I know, this is a guess by a computer model about a program that is new
+and not signed, and not a known virus that was found in it. Microsoft does not
+say how it comes to this name, so I cannot prove that to you. The source code is
+here for anyone to read.
+
+**If you are unsure, do not run the game.** Leave the file where Defender put it and
+delete the game's folder. Leave your protection switched on in any case.
+
+To see what happened:
+
+1. Open **Windows Security** from the Start menu.
+2. **Virus & threat protection**, then **Protection history**.
+3. Click the newest entry and answer **Yes** when Windows asks. Under "Affected
+   items" is the file, and **Learn more** opens Microsoft's page with the name.
+   Is the file not from the game's folder? Then it is not about this game: leave it
+   to Defender.
+
+If you have decided to trust the game:
+
+1. Did you get it from this project's release page? If not, delete it and stop here.
+2. The entry says **Threat quarantined**: **Actions**, **Restore**, **Yes**. That puts
+   back this one file and nothing else. Defender goes on watching everything else.
+3. The entry says something else and has no **Actions**: the file was stopped before it
+   was saved, and there is nothing to restore. Please tell me.
+4. An update brings new files, so the question can come back.
+
+Is it a different name, or a file that is not in the download? Do not restore it,
+and please report it to me with that name.
+
+</details>
+
 `README.txt` in the download has the whole guide. Updating by hand: replace the
 folder; saves and settings are kept outside it. More: [known limits](documentation/706-d24-known-limits.md),
 and [what I measured about Smart App Control](documentation/724-d24y-smart-app-control.md).
@@ -91,10 +127,10 @@ From the beta on, the game tells you when there is a new version. Once a day, on
 the title screen, it reads one small text file from this project's page. If there
 is something new, it shows what, and you choose: update, later, or skip this version.
 
-- **On Linux**, the AppImage and the `.tar.gz` update themselves: press **UPDATE**,
-  and the game downloads the new version, checks that it really is mine, and starts
-  again with it. Your old version stays until the new one has worked.
-- **On Windows**, **UPDATE** opens the download page. The Flatpak is updated by its store.
+- **On Windows**, and with the AppImage and the `.tar.gz` on Linux, the game updates
+  itself: press **UPDATE**, and it downloads the new version, checks that it really is
+  mine, and starts again with it. Your old version stays until the new one has worked.
+- The Flatpak is updated by its store.
 - Your saves, memory cards, settings and disc image stay as they are.
 - The question sends nothing about you or your computer. As with any website, the
   server sees your internet address. The very first start does not ask, and

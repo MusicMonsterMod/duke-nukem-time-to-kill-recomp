@@ -398,7 +398,7 @@ void show_disc_frame(StrFrame& f) {
     publish(rgb_to_bgra(rgb,f.width,f.height),f.width,f.height,r,false,play.id>=0 && play.id<8 ? clip_aspect[play.id].load() : 0.f);
 }
 // MP2 sound (a replacement's, or streamer mode's song) into the timeline.
-void put_samples(const plm_samples_t* s,int rate,double shift=0) {
+std::vector<int16_t> plm_pcm(const plm_samples_t* s,int rate) {
     std::vector<int16_t> out;
     const double step=(double)rate/out_rate;
     const int n=(int)((double)s->count/step);
@@ -407,12 +407,16 @@ void put_samples(const plm_samples_t* s,int rate,double shift=0) {
         const int k=std::min((int)(i*step),(int)s->count-1);
         for(int c=0;c<2;++c) out[2*i+c]=(int16_t)std::clamp((int)std::lround(s->interleaved[2*k+c]*32767.f),-32768,32767);
     }
-    sound_put((int64_t)std::llround((s->time+shift)*out_rate),out.data(),n);
+    return out;
 }
+void put_samples(const plm_samples_t* s,int rate,double shift=0) {
+    const std::vector<int16_t> out=plm_pcm(s,rate);
+    sound_put((int64_t)std::llround((s->time+shift)*out_rate),out.data(),(int)out.size()/2);
+}
+// An MP2 decodes this much later than it was recorded (the filter banks of
+// coder and decoder), so its samples go in that much earlier.
+constexpr int mp2_delay=481;
 void pump_song(double until) {
-    // An MP2 decodes this much later than it was recorded (the filter banks of
-    // coder and decoder), so its samples go in that much earlier.
-    constexpr int mp2_delay=481;
     while(play.song && play.song_time<until) {
         const plm_samples_t* s=plm_audio_decode(play.song);
         if(!s) {plm_audio_destroy(play.song);play.song=nullptr;break;}   // a shorter song: silence after it
@@ -704,6 +708,45 @@ std::vector<std::string> streamer_credit() {
         return out;
     }();
     return lines;
+}
+struct SongFile {
+    plm_audio_t* audio=nullptr;std::vector<int16_t> pcm;size_t at=0;
+    SongFile()=default;
+    SongFile(const SongFile&)=delete;
+    SongFile& operator=(const SongFile&)=delete;
+    ~SongFile() {if(audio) plm_audio_destroy(audio);}
+};
+std::shared_ptr<SongFile> song_open() {
+    plm_audio_t* a=open_song();
+    if(!a) return nullptr;
+    auto song=std::make_shared<SongFile>();
+    song->audio=a;song->pcm.reserve(2*1152);
+    return song;
+}
+int song_read(SongFile& s,int16_t* stereo,int frames) {
+    int n=0;
+    while(n<frames) {
+        if(s.at>=s.pcm.size()) {
+            const plm_samples_t* part=plm_audio_decode(s.audio);
+            if(!part) break;
+            s.pcm=plm_pcm(part,plm_audio_get_samplerate(s.audio));
+            s.at=part->time<=0 ? std::min<size_t>(2*mp2_delay,s.pcm.size()) : 0;
+            continue;
+        }
+        const int k=std::min(frames-n,(int)((s.pcm.size()-s.at)/2));
+        std::copy_n(s.pcm.data()+s.at,2*(size_t)k,stereo+2*(size_t)n);
+        s.at+=2*(size_t)k;n+=k;
+    }
+    return n;
+}
+double song_seconds() {
+    // Layer II at one bit rate throughout, as the file's first header names it.
+    static const int kbit[16]={0,32,48,56,64,80,96,112,128,160,192,224,256,320,384,0};
+    std::ifstream f(streamer_file("intro-song.mp2"),std::ios::binary|std::ios::ate);
+    const double size=f ? (double)f.tellg() : 0;
+    unsigned char h[4]={};
+    if(!f || !f.seekg(0) || !f.read((char*)h,4) || h[0]!=0xff || (h[1]&0xfe)!=0xfc || !kbit[h[2]>>4]) return 0;
+    return size/(kbit[h[2]>>4]*125.0);
 }
 void movie_skip_press() {++presses;}
 void movie_skip_held(bool held) {

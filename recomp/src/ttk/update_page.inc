@@ -66,7 +66,7 @@ void update_tick() {
     else if(SDL_GetTicks()-first>=1000) update::prove();
     if(page==Page::Update && top==update_loading) {
         const update::Install s=update::installing();
-        if(s==update::Install::Ready && !quitting) update_quit();
+        if(s==update::Install::Ready && !quitting && update::handed_over()) update_quit();
         if(s==update::Install::Canceled) {update::install_forget();update_open(update_offer,0);}
         cursor=std::min(cursor,std::max(0,update_rows()-1));
         return;

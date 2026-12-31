@@ -26,7 +26,7 @@ NO_FLAG = {
     'run.py: subprocess.call(command': 'the game, a windowed program',
     'run.py: subprocess.Popen(command': 'the game, a windowed program',
     'player.py: subprocess.Popen(command': 'the game, a windowed program',
-    'updater.py: subprocess.Popen([*command': 'pythonw.exe or the AppImage: the new version itself, without a console',
+    'updater.py: subprocess.Popen(command': 'pythonw.exe or the AppImage: the new version itself, without a console',
     "gpu_auto.py: subprocess.run([str(exe), '--gpu-probe']": 'the game, a windowed program',
     'player.py: subprocess.run([str(place.program), \'--check-opengl\']': 'not asked on Windows, and a windowed program',
     "run.py: subprocess.run([sys.executable, str(ROOT / 'tools/local/build_math_overlay.py')": 'source tree only, started from a console',

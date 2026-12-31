@@ -18,8 +18,8 @@ constexpr Page pages[]={
      "CHEEBSONTOAST\n"
      "*GRABBAG, DUKE'S THEME\n"
      "LEE JACKSON\n"
-     "*WALK AND RUN RESEARCH\n"
-     "FUKUCHI, FUKUCHI, DUARTE\n",
+     "*STREAMER MODE SONG\n"
+     "SOUNDFINDER7\n",
      "*PSXRECOMP\n"
      "MATTHEW STANLEY\n"
      "RETROPORTINGTOOLKIT\n"

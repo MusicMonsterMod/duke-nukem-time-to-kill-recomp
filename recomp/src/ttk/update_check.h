@@ -1,6 +1,6 @@
 // D24V step 1, "look and tell": the game asks one address, at most once a day
 // and only while the title is up, whether a newer version exists. It tells
-// the player and opens the download page; it downloads and changes nothing.
+// the player; update_install.h downloads, the launcher installs.
 // Called from the game's own thread; the asking happens on another.
 #pragma once
 #include <string>

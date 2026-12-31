@@ -55,6 +55,7 @@ const int16_t* ttk::own_cue(OwnCue cue,unsigned& frames) {
     case OwnCue::NightVision: frames=sizeof(night_vision_pcm)/sizeof(int16_t);return night_vision_pcm;
     case OwnCue::BioMask: frames=sizeof(bio_mask_pcm)/sizeof(int16_t);return bio_mask_pcm;
     case OwnCue::Piano: return ttk::piano_pcm_data(frames);
+    case OwnCue::Bell: return ttk::bell_pcm_data(frames);
     }
     frames=0;return nullptr;
 }

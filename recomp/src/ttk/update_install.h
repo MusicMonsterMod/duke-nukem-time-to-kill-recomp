@@ -6,6 +6,7 @@
 //   DNTTK_UPDATE_FILE   where the download goes
 //   DNTTK_UPDATE_PLACE  the folder the new version will need to write in
 //   DNTTK_UPDATE_CODE   the game code this version has (another: a new setup)
+//   DNTTK_UPDATE_PAGE   (Windows) the file in which it names the process of its page
 //   DNTTK_UPDATE_PROOF  (a new version's first start) the file that says that
 //                       the title was reached
 #pragma once
@@ -22,5 +23,6 @@ void install_forget();                  // back to Idle
 Install installing();
 std::string install_problem();          // a line for the player
 void install_progress(uint64_t& have,uint64_t& all);
+bool handed_over();                     // Windows: the launcher's page has the keyboard, the game may close
 void prove();                           // the title is there
 }

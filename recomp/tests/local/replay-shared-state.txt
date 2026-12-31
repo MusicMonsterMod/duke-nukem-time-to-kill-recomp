@@ -362,6 +362,7 @@ psxrecomp/runtime/src/debug_server.c	s_mmio_rtrace_seq
 psxrecomp/runtime/src/debug_server.c	s_mmio_trace
 psxrecomp/runtime/src/debug_server.c	s_mmio_trace_head
 psxrecomp/runtime/src/debug_server.c	s_mmio_trace_seq
+psxrecomp/runtime/src/debug_server.c	s_no_port
 psxrecomp/runtime/src/debug_server.c	s_paused
 psxrecomp/runtime/src/debug_server.c	s_pc_probe
 psxrecomp/runtime/src/debug_server.c	s_pc_probe_armed
@@ -6708,6 +6709,9 @@ src/ttk/game_menu.cpp	ttk::update_tick()::first
 src/ttk/update_fetch.cpp	ttk::update::transfer(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, int, int, std::atomic<bool> const&, bool, std::function<bool (char const*, unsigned long)> const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, char const*)::library
 src/ttk/update_fetch.cpp	ttk::update::transfer(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, int, int, std::atomic<bool> const&, bool, std::function<bool (char const*, unsigned long)> const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, char const*)::ready
 src/ttk/update_install.cpp	ttk::update::all
+src/ttk/update_install.cpp	ttk::update::handed_over()::began
+src/ttk/update_install.cpp	ttk::update::handed_over()::file
+src/ttk/update_install.cpp	ttk::update::handed_over()::page
 src/ttk/update_install.cpp	ttk::update::have
 src/ttk/update_install.cpp	ttk::update::mutex
 src/ttk/update_install.cpp	ttk::update::problem

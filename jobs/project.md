@@ -482,6 +482,28 @@ Work log 2026-12-30: installing with one press, for the AppImage and the .tar.gz
   `tools/release/update_test.py` with two finished downloads.
 - The start program `duke-ttk.exe` is one identical file in every release (version 1.0, no time stamp, SHA-256 fixed in `build_windows.py`).
 
+Work log 2026-12-31: installing with one press, tried on real Windows 11 with Defender on and real packages.
+
+- The launcher opens its page while the game is still in front, and the game gives it the keyboard before it closes
+  (`DNTTK_UPDATE_PAGE`, `update::handed_over`). The page gives it on to the new version's first window. The page asks
+  for the keyboard again until it has it: one request can come before the permission.
+- No time limit while the new version's process lives. A temporary refusal (Windows errors 5, 32, 33, 731, a folder that
+  is not opened, exit code 75 of the new launcher) is tried again for up to 15 minutes. The page explains it and has CANCEL.
+- A new version that starts too late, after the old one went back, ends without a window and changes nothing.
+- WinHTTP calls a connection that broke in the middle a normal end. `update_fetch.cpp` now compares with Content-Length.
+- `tools/release/update_test_windows.py` runs the cases of `update_test.py` inside Windows and adds `front`, `full`,
+  `held`, `held-game` and `canceled`.
+- `duke-ttk.exe` and `launcher.c` are unchanged.
+- `channel_install_windows` is on. Passed on Windows 11 with real packages: the update itself (saves, cards and disc folder identical, the old save
+  loads), CANCEL, a lost connection, a cut-short, damaged or missing download, a wrong signature, a full disk, a read-only folder, stopped at
+  three points, a new version that crashes, a second copy, a version that needs a new setup, and both programs held back for minutes.
+  A download with the Mark of the Web, started by double-click, meets SmartScreen once at the very first start and not again after the update.
+- Not tested: a hold by a real antivirus program with this build (it was simulated), Smart App Control on, the real https address, a real graphics card.
+- Antivirus, with the download on a fresh Windows 11 and Defender's normal settings (cloud, sample submission and block at first sight on), twice:
+  no detection; only SmartScreen's page at the first start. Setup with a disc was not part of that run. The README has steps for Avast and Defender.
+- `PSX_PLAYER_BUILD` (runtime option, on for the downloads): no code of the framework's developer tools that runs command lines, and the debug port
+  opens only with `--debug-port`.
+
 ### D24W - First Windows test reports
 
 **Status: Done (user-accepted 2026-12-30). Dependencies: D24N.** Parent of D24W1-D24W6.

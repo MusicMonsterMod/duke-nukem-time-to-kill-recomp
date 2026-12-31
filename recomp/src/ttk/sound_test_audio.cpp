@@ -1,5 +1,6 @@
 // D19AI1: SOUND TEST's host voice (see sound_test_audio.h).
 #include "sound_test_audio.h"
+#include "movie_player.h"
 #include "cdrom.h"
 #include "spu.h"
 #include "spu_gauss.h"
@@ -18,7 +19,7 @@ constexpr int movie_cd_volume=0x2ccc;   // 0x8006ade8: the movie player's CD inp
 // Decoded ahead of the output: a load behind the menu (turbo, an audio
 // resync, a stall of the emulation thread) leaves this much to play.
 constexpr int lead_frames=44100*8, chunk_frames=44100/4;
-enum class Kind {None, Xa, Pcm, Adpcm};
+enum class Kind {None, Xa, Pcm, Adpcm, Song};
 struct Voice {
     Kind kind=Kind::None;
     // XA
@@ -30,6 +31,7 @@ struct Voice {
     std::vector<uint8_t> blocks;uint32_t block=0,loop_block=0;
     int16_t samples[28]={},previous[3]={},hist1=0,hist2=0;int sample_idx=28;uint8_t flags=0;
     uint32_t phase=0,pitch=0;int volume=0;
+    std::shared_ptr<ttk::media::SongFile> song;
 } voice;
 uint64_t pushed=0,started=0,sectors=0;
 bool last_kind_effects=false;   // the source plays at SOUND EFFECTS (cues, other banks)
@@ -118,6 +120,10 @@ int produce(int16_t* stereo,int n) {
             stereo[2*i]=stereo[2*i+1]=clamp16(((int32_t)s*v.volume)>>14);
         }
         break;
+    case Kind::Song:
+        i=ttk::media::song_read(*v.song,stereo,n);
+        if(i<n) {v.kind=Kind::None;v.song.reset();}
+        break;
     case Kind::None: break;
     }
     return i;
@@ -182,6 +188,11 @@ bool play_pcm(const int16_t* mono,unsigned frames) {
     voice.mono=mono;voice.frames=frames;
     return begin(Kind::Pcm,true);
 }
+bool play_song() {
+    voice=Voice{};
+    voice.song=ttk::media::song_open();voice.bus=Bus::Movie;
+    return voice.song && begin(Kind::Song,false);
+}
 static int last_pitch=0;   // D19AI2 diagnostics (voice_pitch)
 bool play_adpcm(std::vector<uint8_t> blocks,int pitch,int volume) {
     if(blocks.size()<16 || pitch<=0) return false;
@@ -193,7 +204,7 @@ bool play_adpcm(std::vector<uint8_t> blocks,int pitch,int volume) {
     return begin(Kind::Adpcm,true);
 }
 void stop() {
-    voice.kind=Kind::None;
+    voice.kind=Kind::None;voice.song.reset();
 #if defined(PSX_SDL3)
     if(out) SDL_ClearAudioStream(out);
 #endif

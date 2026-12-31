@@ -139,6 +139,9 @@ class Window:
         self.opened = self.tried = False
         self.trouble = ''
         self.refused = None
+        self.handed = False
+
+    PATIENCE, told = 60, None        # seconds until it has to be there; called with its process
 
     def open(self):
         if self.tried:
@@ -160,8 +163,10 @@ class Window:
             errors = threading.Thread(target=self._errors, args=(child.stderr,), daemon=True)
             errors.start()
             threading.Thread(target=self._listen, args=(child.stdout,), daemon=True).start()
-            self.ready.wait(60)
+            self.ready.wait(self.PATIENCE)
             if self.opened:
+                if self.told:
+                    self.told(child.pid)
                 return
             child.kill()
             self.log(f'setup window: did not open (exit {child.wait()})')

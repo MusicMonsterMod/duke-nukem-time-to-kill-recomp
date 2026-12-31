@@ -64,7 +64,7 @@ OWN_LOG = 'writable-state.log'
 
 
 def table(folder):
-    return {str(f.relative_to(folder)): digest(f) for f in sorted(folder.rglob('*')) if f.is_file() and f.name != OWN_LOG} if folder.is_dir() else {}
+    return {f.relative_to(folder).as_posix(): digest(f) for f in sorted(folder.rglob('*')) if f.is_file() and f.name != OWN_LOG} if folder.is_dir() else {}
 
 
 def fill_card(path, seed):
@@ -133,9 +133,9 @@ def still_apart(g):
 
 class Game(first_start.Start):
     """The player's own file, with its data folder."""
-    def __init__(self, a, folder, start, *more):
+    def __init__(self, a, folder, start, *more, data=None):
         self.port, self.prefix, self.name = a.port, None, None
-        self.data = folder / 'data'
+        self.data = data or folder / 'data'
         self.input = folder / 'input'
         self.input.write_text('')
         with socket.socket() as s:
@@ -147,6 +147,15 @@ class Game(first_start.Start):
         self.log = folder / 'start.log'
         with self.log.open('a') as out:
             self.p = subprocess.Popen([*start, '--debug-port', str(a.port), *more], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+
+    def kill_all(self):
+        """The launchers of both versions, the game and its tools, all at once, as a power cut does."""
+        os.killpg(self.p.pid, signal.SIGKILL)
+        self.p.wait()
+        time.sleep(2)
+
+    def kill_own(self):
+        self.kill()
 
     def screen(self):
         try:
@@ -169,6 +178,7 @@ class Game(first_start.Start):
             if self.screen() == TITLE:
                 return self
             self.tap('enter')
+        self.kill()
         raise Failed('no title')
 
     def menu(self):
@@ -235,6 +245,15 @@ class Trial:
         self.old = self.whole() if self.tar else digest(a.old)
         self.disc = sorted(f.name for f in (self.place / 'game').iterdir())
 
+    def lock_place(self):
+        self.place.chmod(0o555)
+
+    def unlock_place(self):
+        self.place.chmod(0o755)
+
+    def opened(self):
+        return (self.top / 'opened').is_file()
+
     def whole(self):
         """The program folder that starts, as one hash of all its files."""
         pointer = self.home / 'app-now.txt'
@@ -246,6 +265,12 @@ class Trial:
 
     def new_version(self):
         return hashlib.sha256(repr(sorted(table(self.release / 'app').items())).encode()).hexdigest() if self.tar else digest(self.new)
+
+    def wrong_key(self):
+        other = self.a.work / 'other.pem'
+        if not other.exists():
+            update_file.new_key(other)
+        return other
 
     def serve(self, mode='', key=None):
         version = (self.release / 'app/VERSION').read_text().strip()
@@ -383,7 +408,7 @@ def refused(mode, words):
         t = Trial(a, mode)
         t.serve(mode)
         if mode == 'readonly':
-            t.place.chmod(0o555)
+            t.lock_place()
         g = t.start().menu()
         try:
             g.install(t, 1)
@@ -393,13 +418,13 @@ def refused(mode, words):
             g.picture(a.work / f'{mode}.png')
             g.tap('down')
             g.tap('enter', 1)
-            if not (t.top / 'opened').is_file():
+            if not t.opened():
                 raise Failed('OPEN DOWNLOAD PAGE did not')
             if g.screen() != TITLE:
                 raise Failed('the game is not at its title')
             g.leave()
         finally:
-            t.place.chmod(0o755)
+            t.unlock_place()
             g.kill()
         if t.same(False):
             raise Failed('the bad download was kept')
@@ -424,10 +449,7 @@ def cancel(a):
 
 def signature(a):
     t = Trial(a, 'signature')
-    other = a.work / 'other.pem'
-    if not other.exists():
-        update_file.new_key(other)
-    t.serve(key=other)
+    t.serve(key=t.wrong_key())
     g = t.start().menu()
     try:
         t.wait_session('the signature is not ours')
@@ -466,10 +488,7 @@ def fails(how):
 
 def killed(a):
     def end(g):
-        os.killpg(g.p.pid, signal.SIGKILL)
-        g.p.wait()
-        # The new version's own session leader is ours too: all in one group.
-        time.sleep(2)
+        g.kill_all()
 
     def next_start(t, new, quiet=True):
         size = len(t.text())
@@ -534,12 +553,10 @@ def second(a):
         time.sleep(2.5)
         folder = t.top / 'other'
         folder.mkdir()
-        (folder / 'data').symlink_to(t.data)
-        (folder / 'bin').symlink_to(t.top / 'bin')
         port = argparse.Namespace(**{**vars(a), 'port': a.port + 1})
-        other = Game(port, folder, [str(t.official)])
+        other = Game(port, folder, [str(t.official)], data=t.data)
         t.wait_for('page: The game is already running', 30)
-        other.kill()
+        other.kill_own()
         press_through(g, t)
         t.wait_for('update: done')
         g.leave()
@@ -566,9 +583,7 @@ def long(a):
         if time.monotonic() > end:
             raise Failed('the new version does not build its code')
         time.sleep(0.2)
-    os.killpg(g.p.pid, signal.SIGKILL)
-    g.p.wait()
-    time.sleep(3)
+    g.kill_all()
     size = len(t.text())
     g = t.start().menu()
     try:
@@ -599,7 +614,7 @@ def set_up(a):
     """The old version's first start, a save, quit: the base of every case."""
     t = Trial(a, 'first')
     Site.news = b''
-    g = Game(a, t.top, [str(t.official)])
+    g = t.start()
     try:
         g.input.parent.mkdir(exist_ok=True)
         end = time.monotonic() + 1200
@@ -622,14 +637,14 @@ def set_up(a):
         g.leave()
     finally:
         g.kill()
-    (t.data / 'config/updates.txt').write_text('look on\ntold yes\nlooked 0\nlater 0\n')
+    (t.data / 'config/updates.txt').write_text('look on\ntold yes\nlooked 0\nlater 0\n', newline='\n')
     (t.data / 'config/update-news.txt').unlink(missing_ok=True)
     for n in (1, 2):
         fill_card(t.data / f'saves/card{n}.mcd', n)
     shutil.move(t.data, a.work / 'base')
 
 
-def main():
+def main(cases=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ('old', 'new', 'new-release', 'key', 'disc', 'work'):
         p.add_argument(f'--{name}', type=Path, required=True)
@@ -649,7 +664,7 @@ def main():
         if not (a.work / 'base').is_dir():
             print('first  the old version is set up', flush=True)
             set_up(a)
-        for name in a.case or CASES:
+        for name in a.case or cases or CASES:
             began = time.monotonic()
             try:
                 CASES[name](a)

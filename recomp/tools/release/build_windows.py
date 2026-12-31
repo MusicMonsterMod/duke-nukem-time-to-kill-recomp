@@ -48,12 +48,14 @@ def tool_version(codegen_hash):
     return f'1,0,{n >> 16},{n & 0xffff}'
 
 
-def resource(name, title, version, work, tool, file_name, numbers=None):
+def resource(name, title, version, work, tool, file_name, numbers=None, rights=None):
     """Icon, UTF-8 paths and version data of a small program of ours, as an object. Its name has its
     hash: a build that lists it by name alone would keep the program of an older version."""
     text = (ROOT / 'assets/windows/app.rc.in').read_text().replace('@CMAKE_CURRENT_SOURCE_DIR@', ROOT.as_posix())
     text = text.replace('@TTK_RC_VERSION@', numbers or file_version(version)).replace('@TTK_VERSION_TEXT@', version)
     text = text.replace('@TTK_FILE_NAME@', file_name).replace('"FileDescription", "Duke Nukem: Time to Kill - Recompiled"', f'"FileDescription", "{title}"')
+    if rights:
+        text = text.replace('Copyright (c) 2026 MusicMonsterMod', rights)
     text += f'\n1 ICON "{(ROOT / "assets/psxrecomp.ico").as_posix()}"\n'
     (work / f'{name}.rc').write_text(text)
     run(tool / 'x86_64-w64-mingw32-windres', '-O', 'coff', work / f'{name}.rc', work / f'{name}.res')
@@ -153,16 +155,17 @@ def main():
             '--force-bios', cwd=ROOT, env=dict(os.environ, PSXRECOMP_GAME=str(host / 'psxrecomp-game'), PSXRECOMP_BIOS=str(host / 'psxrecomp-bios')))
     # Its version is the recompiler's own, not the release's: an unchanged tool stays the same file in every release.
     made = subprocess.run([str(host / 'psxrecomp-game'), '--codegen-hash'], capture_output=True, text=True, check=True).stdout.strip()
-    res = resource('recompiler', 'Duke Nukem: Time to Kill - Setup', f'1.0 (code generator {made})', build, tools, 'psxrecomp-game.exe', tool_version(made))
+    res = resource('recompiler', 'Duke Nukem: Time to Kill - Code generator (PSXRecomp)', f'1.0 (code generator {made})', build, tools, 'psxrecomp-game.exe', tool_version(made),
+                   'PSXRecomp, Copyright (c) 2026 Matthew Stan. With changes by MusicMonsterMod')
     configure(ROOT / 'psxrecomp/recompiler', build / 'recompiler', tools, *cross, '-DPSXRECOMP_ENABLE_CHD=OFF',
-              f'-DCMAKE_C_FLAGS={paths}', f'-DCMAKE_CXX_FLAGS={paths}', f'-DCMAKE_EXE_LINKER_FLAGS=-static -s {res}')
+              f'-DCMAKE_C_FLAGS={paths}', f'-DCMAKE_CXX_FLAGS={paths}', f'-DCMAKE_EXE_LINKER_FLAGS=-static -s -Wl,--no-insert-timestamp {res}')
     run('cmake', '--build', build / 'recompiler', '--target', 'psxrecomp-game', '--parallel', a.jobs)
 
     raw = '-fprofile-update=atomic'
     profile = f'-fprofile-generate -DPSX_COUNTING_BUILD {raw}' if a.step == 'train' else f'-fprofile-use={counts_here(tools, build, a.deps and a.deps.resolve())} -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date'
     link = '-fprofile-generate' if a.step == 'train' else ''
     tree = build / PROGRAM
-    configure(ROOT, tree, tools, *cross, '-DPSX_STATIC_RUNTIME=ON', '-DPSX_DEBUG_TOOLS=ON', '-DPSX_RECOMP_UI=OFF',
+    configure(ROOT, tree, tools, *cross, '-DPSX_STATIC_RUNTIME=ON', '-DPSX_DEBUG_TOOLS=ON', '-DPSX_PLAYER_BUILD=ON', '-DPSX_RECOMP_UI=OFF',
               '-DPSX_ENABLE_VULKAN=OFF', '-DPSX_NETPLAY=OFF', '-DTTK_SPLIT_GAME_CODE=ON', f'-DTTK_RECOMPILER={host / "psxrecomp-game"}',
               f'-DCMAKE_C_FLAGS=-flto {paths} {profile}', f'-DCMAKE_CXX_FLAGS=-flto {paths} {profile}', f'-DCMAKE_EXE_LINKER_FLAGS={link}')
     run('cmake', '--build', tree, '--target', 'psx-runtime', '--parallel', a.jobs, env=build_env)

@@ -34,7 +34,7 @@ case $kind in
     *) echo "unknown kind of build: $kind" >&2; exit 2 ;;
 esac
 cmake -S "$source" -B "$build/$tree" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-    -DPSX_GAME_VERSION="$(cat "$source/VERSION")" -DPSX_DEBUG_TOOLS=ON -DPSX_RECOMP_UI=OFF -DPSX_ENABLE_VULKAN=OFF -DPSX_NETPLAY=OFF \
+    -DPSX_GAME_VERSION="$(cat "$source/VERSION")" -DPSX_DEBUG_TOOLS=ON -DPSX_PLAYER_BUILD=ON -DPSX_RECOMP_UI=OFF -DPSX_ENABLE_VULKAN=OFF -DPSX_NETPLAY=OFF \
     -DZLIB_LIBRARY="$(cc -print-file-name=libz.a)" -DTTK_SPLIT_GAME_CODE=ON -DTTK_RECOMPILER="$build/recompiler/psxrecomp-game" \
     -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=$lto \
     -DCMAKE_C_FLAGS="$map $profile" -DCMAKE_CXX_FLAGS="$map $profile" \

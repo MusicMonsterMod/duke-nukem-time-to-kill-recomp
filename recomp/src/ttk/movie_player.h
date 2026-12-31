@@ -4,6 +4,7 @@
 // timed, mixed and drawn by the host (movie_player.cpp); the game only waits
 // for the fields to pass. DNTTK_MOVIES=original keeps the game's own player.
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -37,6 +38,12 @@ bool streamer_mode();
 constexpr int intro_clip=2;
 // The song's credit: up to two lines, empty while there is no song to play.
 std::vector<std::string> streamer_credit();
+// The song by itself, for SOUND TEST, read from the file as it plays: 44.1 kHz
+// stereo. Null while there is none; read gives fewer frames only at its end.
+struct SongFile;
+std::shared_ptr<SongFile> song_open();
+int song_read(SongFile& song,int16_t* stereo,int frames);
+double song_seconds();
 // The lab's state line (debug command ttk_media).
 std::string movie_json();
 }  // namespace ttk::media

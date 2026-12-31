@@ -78,7 +78,7 @@ numbers were measured on candidate 8 (0.3.6), whose Linux program is the first a
   age, or trusted list criterion"). Only the person who looks after the computer
   can change that.
 - An antivirus program can hold or remove files of the download while the setup works ([note 719](719-d24w9-antivirus-and-setup.md)). The setup waits up to about three minutes and goes on by itself. If it says
-  that files are missing, unpack the .zip again into a new folder; if they go missing again, look in the antivirus program's history. Tried with Microsoft Defender on Windows 11; other antivirus programs are untested.
+  that files are missing, unpack the .zip again into a new folder; if they go missing again, look in the antivirus program's history. Tried on Windows 11 with Microsoft Defender (normal settings), Avast Free and Malwarebytes. Avast holds the unknown programs until the player allows them; the others said nothing. Some programs on VirusTotal guess that a new, unsigned program is harmful.
 - In-between pictures cost more processor time than on Linux.
 - POWER SAVER has not been tried on a real Windows computer.
 - One Windows 11 player had hitches for about 20 seconds after switching back to the game. Not repeated here; some causes were removed.
@@ -106,7 +106,7 @@ numbers were measured on candidate 8 (0.3.6), whose Linux program is the first a
 | AMD processors, ARM | Not tested |
 | macOS | No download exists and nothing was tried |
 | Sleep and wake of a laptop | Only imitated by stopping the game for a time |
-| Real antivirus programs other than Windows' own | Only a stand-in that holds files open |
+| Antivirus programs other than Microsoft Defender, Avast Free and Malwarebytes | Not tested |
 | Double-click, software center, file dialogs, taskbar icon and fullscreen on a normal Linux desktop | Not tried by a person. The Flatpak was tried in a small test desktop only |
 | Long play from start to end | Not done with the downloads. All 21 levels were loaded and walked in for ten seconds |
 

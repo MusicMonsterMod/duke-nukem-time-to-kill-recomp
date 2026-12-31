@@ -112,7 +112,7 @@ class UpdateCheck(unittest.TestCase):
         runtime = ROOT / 'psxrecomp/runtime'
         subprocess.run(['cc', '-O2', '-c', '-I', str(runtime / 'include'), str(runtime / 'src/psx_sha256.c'), '-o', str(d / 'sha.o')], check=True)
         subprocess.run(['c++', '-std=c++17', '-Wall', '-Werror', '-DTTK_UPDATE_TEST_ADDRESS="http://127.0.0.1:1/"', '-DTTK_UPDATE_TEST_KEY="x"', '-I', str(d), '-I', str(TTK),
-                        '-I', str(runtime / 'include'), '-I', str(MONO), *map(str, (ROOT / 'tests/local/update_install_native.cpp', TTK / 'update_install.cpp', TTK / 'update_fetch.cpp', d / 'save.cpp',
+                        '-I', str(runtime / 'include'), '-I', str(MONO), *map(str, (ROOT / 'tests/local/update_install_native.cpp', TTK / 'update_install.cpp', TTK / 'focus_handover.cpp', TTK / 'update_fetch.cpp', d / 'save.cpp',
                         d / 'sha.o', d / 'monocypher.o', d / 'monocypher-ed25519.o')), '-ldl', '-pthread', '-o', str(d / 'install')], check=True)
         cls.key, cls.other = d / 'key.pem', d / 'other.pem'
         cls.public = update_file.new_key(cls.key)

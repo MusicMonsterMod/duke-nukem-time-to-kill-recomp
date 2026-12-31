@@ -52,6 +52,10 @@ An antivirus program reports or removes a file
    Avast says "This needs a closer look": More options, Open anyway, and
    Open anyway once more. It may ask again for other files of the game, and
    after an update.
+   Microsoft Defender: Windows Security, Virus & threat protection,
+   Protection history shows the file; Learn more shows the name. If you are
+   unsure, do not run the game. If you trust it: Actions, Restore. That puts
+   back this one file. Leave the protection switched on.
 
 A computer of a company or a school
    It can have rules of its own. Ask the person who looks after it.
@@ -68,6 +72,9 @@ Esc                 Pause and options     Caps Lock    Walk or run, until you qu
 Every key can be changed: OPTIONS, CONTROLS, KEY BINDINGS. Controllers work too.
 
 SAVES AND UPDATES
+
+When there is a new version, the game says so on its title screen. UPDATE
+downloads it and starts the game again with it. By hand works too:
 
 Saves and settings are kept in %LOCALAPPDATA%\duke-ttk-recomp, so this folder can
 be replaced by a newer version at any time. To remove the game, delete both; your

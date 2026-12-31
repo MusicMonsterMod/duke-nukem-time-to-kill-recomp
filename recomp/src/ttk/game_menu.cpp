@@ -1718,6 +1718,7 @@ struct TestSound {
     int first=0,end=0,channel=0;   // XA sectors [first, end) and channel (music, movies, voice)
     int bank=-1;                   // sound_test::disc_bank_sounds() index (other levels)
     int cue=-1;                    // OwnCue (recomp)
+    bool song=false;               // streamer mode's song (recomp)
     int level=-1;                  // other levels: the bank's level; voice: the one level that plays it
     int caller=0;                  // voice: 0 the main code, 1 one level's code, 2 no caller found
     bool repeats=false;            // voice: may play again (flag bit 1)
@@ -1831,7 +1832,7 @@ const char voice_callers[voice_lines+1]=
     "*A**A-A-*******A------******-*****************-*****--------***-**********B*B*BB********-*-*-*------**-D***-DDDD**DC*----------------**EEEEE***----*--*-F**--**--FF---*-*---GGGG*GGG**-**-A*-H--H-----***----**----*-*-----*-*---*-*--------***F**F******GG*****-****GG***H*****-****--*******JJJ----********************--*****-*-*-***********-***********-*--------********-*---*******-*****-*********--";
 constexpr double xa_sector_secs=2016.0/37800;   // a 37.8 kHz stereo sector: 2016 frames
 struct OwnCueRow {ttk::OwnCue cue;const char* name;};
-const OwnCueRow own_cues[]={{ttk::OwnCue::NightVision,"NIGHT VISION"},{ttk::OwnCue::BioMask,"BIO MASK"},{ttk::OwnCue::Piano,"PIANO"}};
+const OwnCueRow own_cues[]={{ttk::OwnCue::NightVision,"NIGHT VISION"},{ttk::OwnCue::BioMask,"BIO MASK"},{ttk::OwnCue::Piano,"PIANO"},{ttk::OwnCue::Bell,"BELFRY BELL"}};
 void test_read_sources() {
     const int base=(int)psx_mod_read_word(xa_base);
     for(int k=0;k<music_tracks;++k) {
@@ -1882,6 +1883,11 @@ void test_read_sources() {
         if(!ttk::own_cue(o.cue,frames) || !frames) continue;
         TestSound t;t.section=TestSection::Recomp;t.group=0x400;t.index=n;t.id=(uint32_t)++n;
         t.cue=(int)o.cue;t.name=o.name;t.timed=true;t.rate=44100;t.secs=frames/44100.0;
+        test_sounds.push_back(t);
+    }
+    if(const double secs=ttk::media::song_seconds();secs>0) {   // D76: a file of the game's, not built in
+        TestSound t;t.section=TestSection::Recomp;t.group=0x400;t.index=n;t.id=(uint32_t)++n;
+        t.song=true;t.name="STREAMER MODE SONG";t.timed=true;t.rate=44100;t.secs=secs;
         test_sounds.push_back(t);
     }
     // The other levels' banks, read once from the disc; D19AI2: every sound
@@ -2148,6 +2154,7 @@ template<class G> void test_tick(G& g) {
         case TestSection::Movies: host=st::play_xa(t.first,t.end,1,t.channel,false,st::Bus::Movie);break;
         case TestSection::Voice: host=st::play_xa(t.first,t.end,1,t.channel,false,st::Bus::Speech);break;
         case TestSection::Recomp: {
+            if(t.song) {host=st::play_song();break;}
             unsigned frames=0;const int16_t* pcm=ttk::own_cue((ttk::OwnCue)t.cue,frames);
             host=st::play_pcm(pcm,frames);break;
         }
@@ -4491,6 +4498,7 @@ std::vector<std::string> test_hint(const TestSound& t) {
         return {std::string(f)+", CHANNEL "+std::to_string(t.channel)+". LINE "+of,b+". AT THE SPEECH LEVEL"};
     }
     case TestSection::Recomp:
+        if(t.song) return {"ADDED BY THE RECOMP, "+of+". REPLACES THE INTRO SONG","44100 HZ STEREO. AT THE MOVIE PLAYER LEVEL"};
         return {"ADDED BY THE RECOMP, "+of,"44100 HZ MONO. AT THE SOUND EFFECTS LEVEL"};
     case TestSection::Others: {
         std::string b=std::to_string(t.rate)+" HZ";

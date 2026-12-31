@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <mutex>
 #include <thread>
+#include "focus_handover.h"
 #include "psx_sha256.h"
 #include "update_channel.h"
 #include "update_fetch.h"
@@ -163,6 +164,23 @@ void install_forget() {if(!running.load()) state=Install::Idle;}
 Install installing() {return state.load();}
 std::string install_problem() {std::lock_guard<std::mutex> lock(mutex);return problem;}
 void install_progress(uint64_t& h,uint64_t& a) {std::lock_guard<std::mutex> lock(mutex);h=have.load();a=all;}
+bool handed_over() {
+    // Windows lets only the program in front give the keyboard to another one. So the
+    // launcher opens its page while the game is still there, and the game waits for it.
+    static const std::string file=said("DNTTK_UPDATE_PAGE");
+    static const auto began=std::chrono::steady_clock::now();
+    static unsigned long page=0;
+    if(file.empty() || std::chrono::steady_clock::now()-began>std::chrono::seconds(20)) return true;
+    if(!page) {
+        std::FILE* f=open(fs::path(file),"rb");
+        if(!f) return false;
+        const int got=std::fscanf(f,"%lu",&page);
+        std::fclose(f);
+        if(got!=1) page=0;
+        if(!page) return false;
+    }
+    return focus_handover(page);
+}
 void prove() {
     static bool done=false;
     if(done) return;

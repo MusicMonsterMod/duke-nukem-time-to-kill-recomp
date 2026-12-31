@@ -13,6 +13,6 @@ extern "C" void ttk_audio_reset();
 void ttk_audio_set_extra_mix(void (*mix)(int16_t* stereo, int frames), void (*reset)());
 namespace ttk {
 // D19AI1: the recomp's own cues, for SOUND TEST (mono 44.1 kHz).
-enum class OwnCue {NightVision, BioMask, Piano};
+enum class OwnCue {NightVision, BioMask, Piano, Bell};
 const int16_t* own_cue(OwnCue cue, unsigned& frames);
 }

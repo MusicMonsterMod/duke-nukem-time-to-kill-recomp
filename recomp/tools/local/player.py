@@ -90,6 +90,8 @@ def remove_tree(folder):
 class Release(run.Place):
     missing = 'The program is incomplete; please download it again.'
 
+    update = None      # updater.Update
+
     def __init__(self):
         self.app, self.data = APP, data_folder()
         self.home = self.data / 'home'
@@ -145,6 +147,8 @@ class Release(run.Place):
     def window_environment(self):
         env = self.clean_environment()
         env['PSX_HOME_DIR'] = str(APP)   # the icon
+        if setup_engine.HANDS_OVER and self.update and self.update.trying():
+            env['DNTTK_TAKE_FOCUS'] = '1'     # from the old version's page
         return env
 
     def refresh_resources(self):
@@ -220,6 +224,8 @@ class Release(run.Place):
     def started(self, game):
         if self.window:
             self.window.hand_over(game.pid)
+        if self.update:
+            self.update.started(game)
 
     def call(self, command, env):
         if not self.window:
@@ -237,7 +243,7 @@ class Release(run.Place):
 
     def environment(self, env):
         env.pop('DNTTK_TAKE_FOCUS', None)
-        if self.window:
+        if self.window or setup_engine.HANDS_OVER and self.update and self.update.trying():
             env['DNTTK_TAKE_FOCUS'] = '1'
         for name in ('APPIMAGE', 'APPDIR', 'ARGV0', 'PYTHONHOME', 'PYTHONPATH'):
             env.pop(name, None)
@@ -398,6 +404,9 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     place, log = Release(), lambda text: None
     try:
+        place.update = updater.Update(place, log)
+        if place.update.late():
+            return 1
         if os.name != 'nt' and any(c in str(APP) for c in ':%\\'):
             show(place, log, 'Please rename the folder', f'The compiler cannot work in a folder with : % or \\ in its name:\n{APP.parent}')
             return 1
@@ -408,9 +417,11 @@ def main(argv=None):
             return 1
         try:
             place.logs.mkdir(parents=True, exist_ok=True)
-            log = Log(place.log_file)
+            log = place.update.log = Log(place.log_file)
             place.lock = OneAtATime(place.data / 'setup.lock')
         except OSError as e:
+            if place.update.trying():       # an antivirus program is still testing this version: the old one starts it again
+                return updater.HELD if isinstance(e, (FileExistsError, PermissionError)) else 1
             if isinstance(e, FileExistsError):
                 problem = setup_engine.not_opened(place.data)
                 show(place, lambda text: None, problem.title, problem.body)
@@ -419,10 +430,11 @@ def main(argv=None):
                  'Please make it writable, or make room on its drive.')
             return 1
         if not place.lock.held:
+            if place.update.trying():
+                return updater.HELD
             show(place, log, 'The game is already running', 'It is open, or being set up, in another window. Close that one first.')
             return 1
         try:
-            place.update = updater.Update(place, log)
             code = place.update.resume(argv)
             return play(argv, place, log) if code is None else code
         finally:
@@ -484,6 +496,8 @@ def play(argv, place, log):
         held_files.patient(place.running.touch)
         try:
             try:
+                if place.update:
+                    place.update.be_patient()
                 status = run.main(argv, place)
             finally:
                 place.end_window()
@@ -508,8 +522,8 @@ def play(argv, place, log):
         if status != GAME_CODE_EXIT:
             break
         log('the program asks for a new setup')
-    if status == 0 and place.update and place.update.asked():
-        code = place.update.install(argv, lambda title, body: show(place, log, title, body, ('ok=PLAY',)))
+    if place.update and place.update.asked(status):
+        code = place.update.install(argv, lambda title, body: show(place, log, title, body, ('ok=PLAY',), keep='ok'))
         return play(argv, place, log) if code is None else code
     if status == GAME_CODE_EXIT:
         show(place, log, 'The game could not start', f'Its code cannot be loaded on this computer. The details are in\n{place.logs}')

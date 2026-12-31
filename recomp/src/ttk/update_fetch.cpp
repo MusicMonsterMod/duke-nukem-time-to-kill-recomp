@@ -1,6 +1,7 @@
 #include "update_fetch.h"
 #include <algorithm>
 #include <chrono>
+#include <cwchar>
 #include "psx_sdl.h"
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -53,14 +54,18 @@ Fetch transfer(const std::string& address,uint64_t limit,int seconds,int quiet,c
     DWORD status=0,size=sizeof status;
     if(!WinHttpQueryHeaders(request.h,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,WINHTTP_HEADER_NAME_BY_INDEX,&status,&size,WINHTTP_NO_HEADER_INDEX)) return failed("status");
     if(status!=200) {why="status "+std::to_string(status);return Fetch::Refused;}
+    // WinHTTP calls a connection that broke in the middle a normal end: the length tells.
+    wchar_t length[32]={};size=sizeof length;
+    const uint64_t whole=WinHttpQueryHeaders(request.h,WINHTTP_QUERY_CONTENT_LENGTH,WINHTTP_HEADER_NAME_BY_INDEX,length,&size,WINHTTP_NO_HEADER_INDEX) ? std::wcstoull(length,nullptr,10) : 0;
+    auto ended=[&] {if(have>=whole) return Fetch::Good;why="cut off after "+std::to_string(have)+" of "+std::to_string(whole)+" bytes";return Fetch::NoAnswer;};
     for(;;) {
         char part[65536];DWORD ready=0,got=0;
         if(over()) {why="too slow";return stop.load() ? Fetch::Stopped : Fetch::NoAnswer;}
         // What has come so far, never a wait for a full part: a slow server meets `over`.
         if(!WinHttpQueryDataAvailable(request.h,&ready)) return failed("read");
-        if(!ready) return Fetch::Good;
+        if(!ready) return ended();
         if(!WinHttpReadData(request.h,part,std::min<DWORD>(ready,sizeof part),&got)) return failed("read");
-        if(!got) return Fetch::Good;
+        if(!got) return ended();
         have+=got;
         if(have>limit) {why="more than "+std::to_string(limit)+" bytes";return Fetch::TooBig;}
         if(!sink(part,got)) {why="writing failed";return Fetch::NotKept;}

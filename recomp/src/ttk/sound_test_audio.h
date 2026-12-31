@@ -20,6 +20,8 @@ enum class Bus {Music, Speech, Movie};
 bool play_xa(int first, int end, int file, int channel, bool loop, Bus bus);
 // A mono 44.1 kHz cue at the SOUND EFFECTS slider (as the cue plays in game).
 bool play_pcm(const int16_t* mono, unsigned frames);
+// Streamer mode's song (D76), at the movies' level, as the INTRO plays it.
+bool play_song();
 // An SPU ADPCM sample (whole 16-byte blocks) at an SPU pitch (0x1000 plays
 // 44100 Hz; D19AI2: the game's pitch is linear, test_spu_pitch) and its entry's
 // volume (of 16383), with the game's flat envelope, at SOUND EFFECTS

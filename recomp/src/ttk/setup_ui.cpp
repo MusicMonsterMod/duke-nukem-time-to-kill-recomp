@@ -190,7 +190,12 @@ extern "C" int ttk_setup_ui_main(int argc,char** argv) {
     // The game's colors: Console steel, the title's red, LEVEL STATS' beige, orange.
     const SDL_Color white{255,255,255,255},steel{164,196,228,255},orange{248,152,24,255},red{188,24,24,255},
         sand{220,194,152,255},dim{204,164,122,255},ground{16,12,10,255},empty{67,40,26,255};
-    std::string step="Getting ready",note;
+    std::string step="Getting ready",note,head="Setting up the game from your disc",under="This happens once.";
+    // Another window of ours hands over to this one. Windows lets it only after that
+    // window has said yes, which may be a moment from now: asked again until it is there.
+    bool to_front=std::getenv("DNTTK_TAKE_FOCUS")!=nullptr;
+    const Uint64 opened=SDL_GetTicks();
+    Uint64 raised=0;
     float progress=0,shown=0;
     Page page;bool paged=false,canceling=false;
     size_t focus=0;
@@ -226,6 +231,7 @@ extern "C" int ttk_setup_ui_main(int argc,char** argv) {
             const std::string a=f.size()>1 ? f[1] : "";
             if(f[0]=="step") {step=a;note.clear();paged=false;}
             else if(f[0]=="note") note=a;
+            else if(f[0]=="head" && f.size()>2) {head=a;under=f[2];}   // D24V: an update, not a setup
             else if(f[0]=="progress") progress=std::clamp(float(std::atof(a.c_str())),0.0f,1.0f);
             else if(f[0]=="page" && f.size()>2) {
                 page={a,f[2],{}};paged=true;canceling=false;focus=0;
@@ -240,6 +246,11 @@ extern "C" int ttk_setup_ui_main(int argc,char** argv) {
         if(paged) for(auto& b:page.buttons) buttons.push_back(&b);
         else if(!game) buttons.push_back(&cancel);
         if(game && ttk::focus_handover(game)) run=false;
+        if(to_front) {
+            const Uint64 now=SDL_GetTicks();
+            if((SDL_GetWindowFlags(window)&SDL_WINDOW_INPUT_FOCUS) || now-opened>15000 || game) to_front=false;
+            else if(!raised || now-raised>=100) {raised=now;SDL_RaiseWindow(window);}
+        }
         SDL_Event e;
         auto move=[&](int d) {if(!buttons.empty()) focus=(focus+buttons.size()+d)%buttons.size();};
         auto back=[&] {   // Esc, B, closing the window
@@ -311,8 +322,8 @@ extern "C" int ttk_setup_ui_main(int argc,char** argv) {
                 text(r,284,y,small,dim,row);y+=row.empty() ? 14 : 26;
             }
         } else {
-            text(r,284,196,medium,sand,"Setting up the game from your disc");
-            text(r,284,226,small,dim,"This happens once.");
+            text(r,284,196,medium,sand,head);
+            text(r,284,226,small,dim,under);
             text(r,48,306,large,steel,canceling ? "Stopping" : step);
             // The block being filled breathes: a slow step still shows that something happens.
             constexpr int blocks=36;

@@ -109,7 +109,7 @@ set(_ttk_generated_mesh "")
 if(TTK_SPLIT_GAME_CODE)
     add_dependencies(psx-runtime ttk-game-code-key)
     set_property(TARGET psx-runtime APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tools/release/link_program.py")
-    target_sources(psx-runtime PRIVATE src/ttk/setup_ui.cpp src/ttk/focus_handover.cpp)
+    target_sources(psx-runtime PRIVATE src/ttk/setup_ui.cpp)
 else()
     # The same flags for the later link: tools/local/game_code.py.
     file(GLOB _ttk_generated_mesh "${CMAKE_CURRENT_SOURCE_DIR}/generated/SLUS_005.83_full_*.c")
@@ -200,7 +200,7 @@ endif()
 # D04 PC action input; framework seams are retained in patches/.
 target_sources(psx-runtime PRIVATE src/ttk/pc_input.cpp src/ttk/modern_controls.cpp src/ttk/weapon_aim.cpp src/ttk/near_clip.cpp src/ttk/sky_widescreen.cpp src/ttk/sky_borrow.cpp src/ttk/disc_palettes.cpp src/ttk/hog_forecourt.cpp src/ttk/wall_art.cpp src/ttk/gas_widescreen.cpp src/ttk/frame_replay.cpp src/ttk/loading_logo.cpp src/ttk/native_pose.cpp src/ttk/screen_flash.cpp src/ttk/rumble.cpp src/ttk/frontend_input.cpp src/ttk/level_select.cpp src/ttk/game_menu.cpp src/ttk/menu_click.cpp src/ttk/driver_notice.cpp src/ttk/power_saver.cpp src/ttk/power_request.cpp src/ttk/switch_back.cpp src/ttk/sound_test_audio.cpp src/ttk/menu_latency.cpp src/ttk/live_env.cpp src/ttk/anim_override.cpp src/ttk/loading_widescreen.cpp src/ttk/water_pocket.cpp src/ttk/security_monitor.cpp src/ttk/prop_lights.cpp src/ttk/lamp_bake.cpp src/ttk/lamp_bake_map.cpp
     src/ttk/movie_player.cpp src/ttk/movie_codec.cpp src/ttk/movie_str.cpp src/ttk/pl_mpeg_impl.c   # D18F
-    src/ttk/update_check.cpp src/ttk/update_fetch.cpp src/ttk/update_install.cpp src/ttk/update_save.cpp third_party/monocypher/monocypher.c third_party/monocypher/monocypher-ed25519.c)   # D24V
+    src/ttk/update_check.cpp src/ttk/update_fetch.cpp src/ttk/update_install.cpp src/ttk/update_save.cpp src/ttk/focus_handover.cpp third_party/monocypher/monocypher.c third_party/monocypher/monocypher-ed25519.c)   # D24V
 set_source_files_properties(src/ttk/update_check.cpp src/ttk/update_fetch.cpp src/ttk/update_install.cpp src/ttk/game_menu.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/monocypher")
 # D24V (developer): ask a server on this computer, believe a throwaway key.
 set(TTK_UPDATE_TEST_ADDRESS "" CACHE STRING "D24V: http://127.0.0.1:PORT/... of a test server (developer only)")

@@ -18,9 +18,9 @@ BOOL CALLBACK shown_window(HWND window,LPARAM data) {
 bool ttk::focus_handover(unsigned long game) {
     static HANDLE process=OpenProcess(SYNCHRONIZE,FALSE,game);
     static const ULONGLONG began=GetTickCount64();
-    static ULONGLONG seen=0;
+    static ULONGLONG seen=0;   // a game an antivirus program holds back has no window for minutes
     const ULONGLONG now=GetTickCount64();
-    if(!process || WaitForSingleObject(process,0)==WAIT_OBJECT_0 || now-began>60000)return true;
+    if(!process || WaitForSingleObject(process,0)==WAIT_OBJECT_0 || now-began>900000)return true;
     // Every frame: the player's next key or click takes the permission back. It is
     // refused when another program is in front, and the game then stays behind it.
     AllowSetForegroundWindow(game);

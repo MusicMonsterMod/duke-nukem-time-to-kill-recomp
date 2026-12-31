@@ -20,6 +20,6 @@ constexpr const char* channel_keys[2]={"61bde477adbaf0e9f2f43d03ddab4447e66e0677
 constexpr bool channel_test=false;   // a real build only ever asks an https address
 // Step 2, installing: false: UPDATE opens the download page, as in step 1.
 constexpr bool channel_install=true;           // AppImage and tar.gz
-constexpr bool channel_install_windows=false;   // on only after the proof on real Windows
+constexpr bool channel_install_windows=true;    // proven on real Windows 11 (update_test_windows.py)
 #endif
 }

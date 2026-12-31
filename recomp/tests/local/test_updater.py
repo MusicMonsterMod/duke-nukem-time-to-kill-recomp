@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 import types
 import unittest
@@ -32,6 +33,8 @@ case {mode} in
  good) echo {version} > "$d/update/proof"; sleep 0.6; exit 0;;
  crash) exit 3;;
  early) exit 0;;
+ held) echo x >> "{top}/held"; [ $(wc -l < "{top}/held") -lt 3 ] && exit 75; echo {version} > "$d/update/proof"; sleep 0.6; exit 0;;
+ stays) echo $$ > "{top}/pid"; exec sleep 60;;
  other) echo 9.9.9 > "$d/update/proof"; exit 3;;
 esac
 '''
@@ -93,7 +96,8 @@ class Updates(unittest.TestCase):
         for name in ('data', 'My Games'):
             if (self.top / name).exists():
                 subprocess.run(['rm', '-rf', self.top / name], check=True)
-        (self.top / 'starts').unlink(missing_ok=True)
+        for name in ('starts', 'held', 'pid'):
+            (self.top / name).unlink(missing_ok=True)
         p = self.place = place(self.top)
         for folder in (p.home, p.memcards / 'slots', p.settings_file.parent, p.logs, p.appimage.parent / 'game', p.data / 'update'):
             folder.mkdir(parents=True)
@@ -182,6 +186,56 @@ class Updates(unittest.TestCase):
         (p.data / 'update/proof').write_text('x')
         self.assertFalse(u.fails('A page', 'after the title'))
         self.assertFalse(updater.Update(p, log.append).fails('A page', 'of the old version'))
+
+    def test_one_that_is_held_back_is_no_failure(self):
+        """An antivirus program tests it first: it is started again until it may begin."""
+        self.make('held')
+        out, _ = self.go()
+        self.is_new(), self.untouched(), self.clean()
+        self.assertEqual((self.top / 'held').read_text().count('x'), 3)
+        self.assertNotIn('page', out.replace('/page', ''))
+
+    def test_windows_says_not_now(self):
+        self.make()
+        u, log = updater.Update(self.place, lambda text: log.append(text)), []
+
+        def refused(code):
+            e = OSError(13, 'refused')
+            e.winerror = code
+            return e
+        with mock.patch.object(updater.time, 'sleep'):
+            with mock.patch.object(updater.subprocess, 'Popen', side_effect=[refused(5), refused(32), refused(5), 'runs']):
+                self.assertEqual(u.begin(['x'], {}, updater.time.monotonic() + 99), 'runs')
+            for code, until in ((225, 99), (4551, 99), (5, 0)):        # a verdict is one at once; and not for ever
+                with mock.patch.object(updater.subprocess, 'Popen', side_effect=[refused(code)]), self.assertRaises(OSError):
+                    u.begin(['x'], {}, updater.time.monotonic() + until)
+
+    def test_one_that_starts_too_late(self):
+        """Held for so long that the old version went back, or is played by now."""
+        self.make()
+        with mock.patch.dict(os.environ, {updater.TRIAL: '1'}):
+            u = updater.Update(self.place, lambda text: None)
+        self.assertTrue(u.late())
+        (self.place.data / 'update/state.json').write_text('{"version": "0.1.0-beta.2"}')
+        self.assertFalse(u.late())
+        self.assertFalse(updater.Update(self.place, lambda text: None).late())
+
+    def test_cancel_while_the_new_version_starts(self):
+        """The page's CANCEL (Windows) ends it, also one that hangs, and goes back."""
+        self.make('stays')
+        page = types.SimpleNamespace(canceled=False, handed=False, child=None, sent=[], step=lambda text: None, progress=lambda value: None, close=lambda: page.sent.append('closed'))
+        page.send = lambda *what: page.sent.append(what)
+        u = updater.Update(self.place, lambda text: None)
+        u.page = page
+        began = updater.time.monotonic()
+        threading.Timer(1.5, lambda: setattr(page, 'canceled', True)).start()
+        self.assertEqual(u.install([], None), 0)
+        self.assertLess(updater.time.monotonic() - began, 10)
+        with self.assertRaises(ProcessLookupError):
+            os.kill(int((self.top / 'pid').read_text()), 0)
+        self.is_old(), self.untouched(), self.clean()
+        self.assertTrue(self.way.file.exists(), 'offered again without a new download')
+        self.assertIn('closed', page.sent)
 
     def test_a_full_drive_at_every_step(self):
         """Every change of a file until the new version starts fails once: the old one says so and plays on."""

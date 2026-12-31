@@ -28,12 +28,16 @@ import re
 import shutil
 import subprocess
 import tarfile
+import threading
+import time
 import zipfile
 import zlib
 
 import held_files
 import setup_engine
 
+HELD = 75            # exit code of a new version that another program did not let begin
+WAIT = 900           # seconds for that; none while its process lives
 TRIAL, OFFICIAL = 'DNTTK_UPDATE_TRIAL', 'DNTTK_UPDATE_OFFICIAL'     # to the new version's launcher
 SPARE = 30_000_000
 read_json, write_json = setup_engine.read_json, setup_engine.write_json
@@ -42,6 +46,10 @@ flush_file, flush_folder, digest = setup_engine.flush_file, setup_engine.flush_f
 
 def step(name):
     """Before every change of a file: the tests stop the program here."""
+
+
+class Canceled(Exception):
+    """CANCEL on the page of the update."""
 
 
 class NotNow(Exception):
@@ -105,7 +113,7 @@ class AppImage:
         self.place = official.parent
         self.file = official.with_name(f'.{official.name}.update')
 
-    def unpack(self, note):
+    def unpack(self, note, told=lambda done: None):
         """Ready to start. The file itself is all there is."""
         step('mark as a program')
         held_files.patient(self.file.chmod, self.official.stat().st_mode | 0o755)
@@ -185,7 +193,7 @@ class Folder:
                     elif not i.isdir():
                         raise NotNow(f'The download holds something unknown: {i.name}')
 
-    def unpack(self, state):
+    def unpack(self, state, told=lambda done: None):
         """The program folder, whole and on the disk before it gets its name."""
         part = self.new_app.with_name(self.new_app.name + '.part')
         remove_tree(part)
@@ -193,6 +201,7 @@ class Folder:
         if shutil.disk_usage(self.place).free < state['unpacked'] + SPARE:
             raise NotNow(f'There is not enough room: {(state["unpacked"] + SPARE) / 1e6:.0f} MB are needed on the drive with\n{self.place}')
         step('unpack')
+        done = 0
         came = mark_of(self.file)       # every file from a marked download has the mark too, as when Explorer unpacks it
         try:
             for name, mode, source in self.entries():
@@ -209,6 +218,8 @@ class Folder:
                         shutil.copyfileobj(source, out, 1 << 20)
                         out.flush()
                         os.fsync(out.fileno())
+                        done += out.tell()
+                    told(done / state['unpacked'])
                     if came is not None:
                         mark(target, came)
                     if mode & 0o100 and os.name != 'nt':
@@ -288,21 +299,108 @@ class Update:
         self.way = ways or find(place)
         self.folder = place.data / 'update'
         self.state, self.proof, self.before, self.problem = (self.folder / n for n in ('state.json', 'proof', 'before', 'problem'))
+        self.opened, self.handed = self.folder / 'opened', self.folder / 'page'
+        self.page = self.watcher = None
         self.saves = place.data / 'saves-before-update'
         self.trial = bool(os.environ.get(TRIAL)) and self.way is not None
+        if self.trying() and os.name == 'nt':
+            # A program nobody has seen before: its windows may take minutes to come.
+            setup_engine.Window.PATIENCE, setup_engine.Window.told = WAIT, staticmethod(self.tell_window)
+
+    def trying(self):
+        """This is a new version that has not shown its title yet."""
+        return self.trial and self.state.exists() and not self.proof.exists()
+
+    def late(self):
+        """A new version that was held back until nobody waited for it any more: the old
+        one has gone back, or is played. It ends without a word and touches nothing."""
+        return self.trial and not self.state.exists()
+
+    def tell_window(self, process):
+        """For the old version's page: here is my window, give it the keyboard."""
+        try:
+            part = self.opened.with_suffix('.part')
+            held_files.write_bytes(part, str(process).encode())
+            held_files.replace(part, self.opened)
+        except OSError:
+            pass
+
+    def started(self, game):
+        """The game runs."""
+        if os.name != 'nt':
+            return
+        if self.trying():
+            self.tell_window(game.pid)
+        elif self.way and not self.trial:
+            self.watcher = threading.Thread(target=self.watch, args=(game,), daemon=True)
+            self.watcher.start()
+
+    def watch(self, game):
+        """Windows: opens the page of the update while the game that asked for it is still
+        in front, so that the game can give it the keyboard (update_install.cpp)."""
+        while game.poll() is None:
+            if self.note().is_file():
+                page = self.make_page()
+                try:
+                    page.step('Getting the update ready')
+                    page.send('head', *self.HEAD)
+                    if page.child and game.poll() is None:
+                        held_files.write_bytes(self.handed, str(page.child.pid).encode())
+                except OSError as e:
+                    self.log(f'update: no page: {e!r}')
+                return
+            time.sleep(0.1)
+
+    def make_page(self):
+        if not self.page:
+            self.page = setup_engine.Window(self.place.program, {**self.place.window_environment(), 'DNTTK_TAKE_FOCUS': '1'}, self.log)
+        return self.page
+
+    def close_page(self):
+        page, self.page = self.page, None
+        if page:
+            page.close()
+
+    def say(self, text, progress, note=''):
+        """On the page: the update runs without a window only where nothing takes long (Linux)."""
+        if os.name != 'nt':
+            return
+        page = self.make_page()
+        if page.canceled:
+            raise Canceled
+        page.step(text)
+        page.send('head', *self.HEAD)
+        page.progress(progress)
+        if note:
+            page.send('note', note)
+
+    def be_patient(self):
+        """On trial Windows may refuse this version's own programs for minutes with a temporary error."""
+        if self.trying() and os.name == 'nt':
+            holds = setup_engine.game_code.Holds
+            holds.PAUSES = (0.2, 0.5, 1, 2, 3) + (5,) * (WAIT // 5)
+            said = set()
+
+            def told(what):
+                if what and what not in said:
+                    said.add(what)
+                    self.log(f'update: {what} is held back; waiting')
+            holds.told, holds.check = told, lambda: None
 
     def note(self):
         return self.way.file.with_name(self.way.file.name + '.install')
 
     def environment(self, env):
         """For the game: what it can fetch and where to."""
-        for name in ('KIND', 'FILE', 'PLACE', 'CODE', 'PROOF'):
+        for name in ('KIND', 'FILE', 'PLACE', 'CODE', 'PROOF', 'PAGE'):
             env.pop('DNTTK_UPDATE_' + name, None)
         env.pop(TRIAL, None)
         env.pop(OFFICIAL, None)
         if self.way and not self.trial:
             env.update(DNTTK_UPDATE_KIND=self.way.kind, DNTTK_UPDATE_FILE=str(self.way.file), DNTTK_UPDATE_PLACE=str(self.way.place),
                        DNTTK_UPDATE_CODE=setup_engine.wanted_parts(self.place, self.place.key())['code'])
+            if os.name == 'nt':
+                env['DNTTK_UPDATE_PAGE'] = str(self.handed)
         if self.trial:
             env['DNTTK_UPDATE_PROOF'] = str(self.proof)
 
@@ -372,8 +470,13 @@ class Update:
 
     # ---- after the game has closed ----
 
-    def asked(self):
-        return self.way is not None and not self.trial and self.note().is_file()
+    def asked(self, status=0):
+        if self.watcher:
+            self.watcher.join()
+        asked = status == 0 and self.way is not None and not self.trial and self.note().is_file()
+        if not asked:
+            self.close_page()
+        return asked
 
     def install(self, argv, show):
         """Returns the exit code of the new version, or None: the old one plays on."""
@@ -387,34 +490,49 @@ class Update:
         self.log(f'update: {self.place.version} -> {state["version"]}')
         self.way.meant(state['version'])
         try:
+            self.say('Checking the download', 0.05)
             if not same(self.way.file, state['size'], state['sha256']):
                 there = self.way.file.is_file()
                 self.way.drop()
                 raise NotNow('The downloaded file was damaged. It is deleted.' if there else
                              'The downloaded file is gone. If an antivirus program took it away, its history says why.')
+            self.say('Copying your saves', 0.15)
             self.keep_before()
-            self.way.unpack(state)
+            self.say(f'Unpacking version {state["version"]}', 0.2)
+            self.way.unpack(state, self.unpacked)
             unlink(self.proof)
             unlink(self.problem)
+            unlink(self.opened)
             save(self.state, state)
             unlink(self.note())
+        except Canceled:
+            self.log('update: canceled; nothing was changed')
+            self.give_up()
+            self.close_page()
+            return 0
         except (OSError, NotNow) as e:
             text = str(e) if isinstance(e, NotNow) else 'There is not enough room on the drive.' if setup_engine.is_full_error(e) else f'{e.strerror or e}.'
             self.log(f'update: not installed: {text} ({e!r})')
             self.give_up()
+            self.lend_page()
             return self.told(show('The game was not updated', f'{text}\n\nNothing was changed. You still have version {self.place.version}.'))
         # The new version needs the data folder for itself.
         self.place.lock.release()
         code, problem = None, ''
         try:
+            self.say(f'Starting version {state["version"]}', 0.95)
             code = self.run(self.way.command(), argv, state)
+        except Canceled:
+            code = 0
         except OSError as e:
             self.log(f'update: the new version cannot be started: {e!r}')
             page = self.refused(e)
             problem = page or f'The system does not start it: {e.strerror or e}.'
         if self.worked:
+            self.close_page()
             return code
         if not self.place.lock_again():
+            self.close_page()
             self.log('update: another start has the data folder; it puts things right')
             return 1
         try:
@@ -426,10 +544,26 @@ class Update:
             self.go_back(keep=quiet)
         if quiet:
             self.log('update: closed before its title; not installed')
+            self.close_page()
             return 0
         self.log(f'update: the new version did not work (exit {code}); version {self.place.version} is back')
+        self.lend_page()
         return self.told(show('The new version does not work here', f'{problem or "It stopped before its title screen."}\n\nVersion {self.place.version} is back as it was, with your saves '
              f'and settings. You can fetch the new version by hand from its page.\n\nThe details are in\n{self.place.logs}'))
+
+    def unpacked(self, done):
+        if self.page:
+            if self.page.canceled:
+                raise Canceled
+            self.page.progress(0.2 + 0.7 * min(done, 1))
+
+    def lend_page(self):
+        """The next page, and the old version's start after it, come in the same window."""
+        page, self.page = self.page, None
+        if page and page.child and page.child.poll() is None and not page.handed:
+            self.place.window = page
+        elif page:
+            page.close()
 
     @staticmethod
     def told(answer):
@@ -451,13 +585,18 @@ class Update:
         elif self.place.lock:
             self.place.lock.release()
         step('start the new version')
-        child = subprocess.Popen([*command, *argv], env=env)
+        until, asked = time.monotonic() + WAIT, time.monotonic()
+        child = self.begin([*command, *argv], env, until if state else 0)
         try:
             while True:
                 try:
                     code = child.wait(0.25)
                 except subprocess.TimeoutExpired:
                     code = None
+                if state and code == HELD and time.monotonic() < until:
+                    self.wait_a_moment('it could not begin yet')
+                    child, code = self.begin([*command, *argv], env, until), None
+                self.tend_page(child, state, asked)
                 if state and self.proven(state):
                     self.log(f'update: {state["version"]} is at its title; it takes the place of {self.place.version}')
                     self.worked, state = True, None
@@ -468,10 +607,52 @@ class Update:
                         self.log(f'update: the next start does it: {e!r}')
                 if code is not None:
                     return code
-        except KeyboardInterrupt:
+        except (KeyboardInterrupt, Canceled):
             child.terminate()
-            child.wait()
+            try:
+                child.wait(10)
+            except subprocess.TimeoutExpired:       # held by another program; should it start after all, it finds out (`late`)
+                self.log('update: the new version does not end yet')
             raise
+
+    HEAD = 'Updating the game', 'Your saves and settings stay as they are.'
+    TESTED = 'An antivirus program may be testing the new version first. That can take some minutes; it goes on by itself.'
+
+    def begin(self, command, env, until):
+        """Starts it; again while Windows says "not now", as it does when an antivirus program holds it."""
+        while True:
+            try:
+                return subprocess.Popen(command, env=env)
+            except OSError as e:
+                if getattr(e, 'winerror', None) not in setup_engine.game_code.START_AGAIN or time.monotonic() >= until:
+                    raise
+                self.wait_a_moment(f'Windows error {e.winerror}')
+
+    def wait_a_moment(self, why):
+        self.log(f'update: the new version is held back ({why}); again in a moment')
+        for _ in range(20):
+            if self.page:
+                if self.page.canceled:
+                    raise Canceled
+                self.page.send('note', self.TESTED)
+            time.sleep(0.1)
+
+    def tend_page(self, child, state, asked):
+        """Until the new version has a window of its own."""
+        if not self.page or self.page.handed:
+            return
+        try:
+            process = int(self.opened.read_text())
+        except (OSError, ValueError):
+            process = 0
+        if process:
+            self.page.hand_over(process)
+            self.page.handed = True
+        elif state and self.page.canceled:
+            self.log('update: canceled while the new version was starting')
+            raise Canceled
+        elif time.monotonic() - asked > 10:
+            self.page.send('note', self.TESTED)
 
     # ---- what the new version changes in the data folder ----
 
@@ -537,9 +718,8 @@ class Update:
         unlink(self.note())
         for folder in (self.before.with_name('before.part'), self.before, self.saves.with_name(self.saves.name + '.part')):
             remove_tree(folder)
-        unlink(self.problem)
-        unlink(self.proof)
-        unlink(self.state)
+        for f in (self.problem, self.opened, self.opened.with_suffix('.part'), self.handed, self.proof, self.state):
+            unlink(f)
 
     def finish(self):
         """The new version has the old one's place. The copy of the saves stays."""

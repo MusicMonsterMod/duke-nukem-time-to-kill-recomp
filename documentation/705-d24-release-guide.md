@@ -25,7 +25,8 @@ root. The script publishes nothing; the last step is always a person's.
    The next release is compared with this one.
 
 5. Last, tell the players (D24V). First `recomp/tools/release/update_test.py --old THE-VERSION-BEFORE --new THE-NEW-ONE ...` with test builds
-   of both has to say PASSED. Then make the signed file from exactly the files that were published, and upload it to the address in
+   of both has to say PASSED. On a Windows computer kept for tests, as a normal user, `update_test_windows.py` does the same (its first
+   lines say how; `sign` runs on the build computer). Then make the signed file from exactly the files that were published, and upload it to the address in
    `recomp/src/ttk/update_channel.h`. From then on every game is told:
 
    ```sh

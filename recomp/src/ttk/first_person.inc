@@ -224,7 +224,7 @@ static bool first_person_mantle() {
     if(mode==0 && (prev==0 || prev==9) && a>=134 && a<=142)return true;
     if(mode==8 && a>=134 && a<=142)
         return prev==0 || prev==4 || prev==5 || prev==6 || prev==7 || prev==8 || prev==9;
-    if(mode==6 && a>=147 && a<=153)
+    if(mode==6 && ((a>=147 && a<=153) || a==140))   // 140: the pull-up out of the catch's own update (D08AH13)
         return prev==0 || prev==6 || prev==7 || prev==8 || prev==9;
     if(mode==7 && a>=149 && a<=153)return prev==6 || prev==7 || prev==9;
     return mode==9 && a==108 && (prev==6 || prev==7 || prev==8);
@@ -569,6 +569,10 @@ static bool first_person_anchor(const double* forward,double* anchor) {
         if(body_eye_hold(root,open)) {++eye_holds;eye_hold_most=std::max(eye_hold_most,std::hypot(open[0]-eye[0],open[1]-eye[1],open[2]-eye[2]));}
         for(int i=0;i<3;++i) {eye_held[i]=open[i]-eye[i];eye[i]=open[i];}
     } else eye_held[0]=eye_held[1]=eye_held[2]=0;
+    if(std::getenv("DNTTK_EYE_TRACE"))
+        std::fprintf(stderr,"[TTK eye] frame %llu anim %u mode %u action %d root %.0f %.0f %.0f eye %.0f %.0f %.0f rel %.0f %.0f %.0f neck %.0f %.0f %.0f held %.0f %.0f %.0f anchored %d drawn %d %d %d pitch %.3f\n",(unsigned long long)frame,anchor_animation,
+            (unsigned)psx_mod_read_byte(player+0x22c),(int)fp_policy.action,root[0],root[1],root[2],eye[0],eye[1],eye[2],eye_rel[0],eye_rel[1],eye_rel[2],neck[0],neck[1],neck[2],eye_held[0],eye_held[1],eye_held[2],root_anchored,
+            (int32_t)psx_mod_read_word(camera+0x64),(int32_t)psx_mod_read_word(camera+0x68),(int32_t)psx_mod_read_word(camera+0x6c),std::asin(std::clamp(forward[1],-1.0,1.0))*180/3.14159265358979);
     for(int i=0;i<3;++i) anchor[i]=eye[i]+forward[i]*half;
     ++fp_updates;
     return true;

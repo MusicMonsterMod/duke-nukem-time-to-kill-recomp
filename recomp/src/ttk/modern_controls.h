@@ -40,6 +40,7 @@ bool auto_climb_wanted();      // D24W5: a held direction asks for a climb, the 
 bool grab_pull_offset(int32_t* out);       // D08AH5, for the savestate sidecar
 bool savestate_catch_offset(int32_t* out); // savestate_panel.cpp
 bool air_grab_hands_ready();   // and nothing is in Duke's hands
+bool air_grab_flying();   // a jump or fall of his own, the standing jump too (D08AH13)
 /* D07F: view-aimed shots in takeoff, jumps, falls and the landing frame. */
 bool airborne_shot_ready();
 bool short_fall_input_ready();

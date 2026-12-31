@@ -2,6 +2,10 @@
 
 [D77](../jobs/weapons-combat.md#d77---freezethrower-as-in-duke-nukem-3d): ice takes health and only the last hit freezes, for enemies and for Duke; a touch no longer shatters; Duke kicks frozen enemies by himself. ADVANCED > COMBAT > FREEZETHROWER: ORIGINAL goes back; Vanilla unchanged. Measured in the game in both settings ([note 729](729-d77-freezethrower.md)).
 
+## 2026-12-31 - D08AH13 (Done)
+
+[D08AH13](../jobs/traversal.md#d08ah13---calm-quick-plants-the-hands-on-every-climb): CALM QUICK plants the hands before every pull; E held before a standing or walking jump is never lost; the third-person camera keeps its distance in a climb; no first-person pop at the catch. [D08AH14](../jobs/traversal.md#d08ah14---ledges-just-over-the-mantles-height-limit) (ledges just over the original's height limit) waits for after the release. User accepted.
+
 ## 2026-12-31 - D08S1, D08AL4, D17BW1 (Done)
 
 [D08S1](../jobs/traversal.md#d08s1---jetpack-on-the-challenge-stages-fuel-and-sound): jetpack fuel and sound on the challenge stages. [D08AL4](../jobs/traversal.md#d08al4---swimming-and-the-jetpack-at-the-walk-setting): swimming and the jetpack at the WALK setting's pace. [D17BW1](../jobs/graphics.md#d17bw1---grille-gaps-left-open-after-a-pause-at-the-start): grille gaps filled after a long pause at the start. User accepted.

@@ -5331,6 +5331,62 @@ The shotgun comes back after the climb. 695 local tests pass (3 skipped), native
 Not covered: CLASSIC has the original controls and keeps the original's rule; a real controller was not tried; third person was not looked at.
 User accepted.
 
+### D08AH13 - CALM QUICK plants the hands on every climb
+
+**Status: Done (user-accepted 2026-12-31). Dependencies: D08AH9, D08AH12.**
+The user reported that Duke is sometimes sprung up onto a ledge instead of climbing it, and that a mantle cannot be foreseen.
+
+**Acceptance:** every climb with CALM QUICK takes hold first and then pulls; jumps at one ledge feel alike whatever height he meets
+it at; the speeds of CALM QUICK stay; QUICK, FLOW, NO PAUSE, ORIGINAL and Vanilla unchanged.
+
+Work log, 2026-12-31: a fault of D08AH9, older than D08AH12, which made it show more often by catching more ledges in the air. Two causes:
+- With 700 or less left to climb there was no reach: he rose at once (0.58 s). Over 700 he had 0.29 s of it (0.95 s). A jump at a 1024 ledge
+  meets it with about 440 to 640 left, so nearly every climb from a jump was the short one.
+- The speed he came with, up to about 1800 units a second, stopped in one update.
+
+`mantle_flow.inc`: every calm climb has a reach now, 0.18 to 0.29 s. The whole takes 0.58 s with up to 500 left and grows evenly to 0.95 s at 900. The speed he comes with runs
+out into the grip over the reach, upward at most 35 percent of the climb, downward at most 110 and never into the ground.
+
+Measured on the 1024 ledge of level 1, jumps from seven take-off points: he left the grip after about 5 to 7 frames of 60 before, about 11 to 14 after, in the same 0.58 s.
+Also run in the MODERN style and on a 960 ledge. The jumps without a climb were looked at: Duke had cleared or landed on the ledge, or stood too far back.
+
+Second part, same day. The user reported the third-person camera closing in during a mantle, and one climb that put Duke at the top at once, not repeatable.
+- **Lost E (the cause of jumps that sometimes did not catch).** E pressed on open floor with a weapon out is answered "nothing here" and dropped
+  (D71); D08AH12 brings it back for a jump. That test knew the running jumps only (`airborne_input_ready`), not the standing and walking jump 97. Whether the answer came
+  before or after the takeoff was chance: after it the weapon stayed out and he could not hang. `air_grab_flying()` covers every jump of his own.
+  From the reported save, walking jumps with E held: 12 of 31 did not catch before, 0 of 45 after. The fault is older than this job.
+- **Camera.** `clear_lens_flow_limit` looked on past the end of the move at his pace. With a wall behind the ledge that place was inside it, and the lens came
+  in to his back (107 of 2113 left). It looks only as far as he can go now: 2001 on that ledge; 1588 or more at the reported save.
+- **Climb straight out of a catch.** With a direction held he hangs for one update or none, and the climb took that as a settled hang without the reach. The reach left over is
+  played now. The speed he comes with lifts him 60 at most during it.
+
+The climb straight to the top was not reproduced. At the reported ledge, with these changes, all climbs take 52 to 56 frames and none rises more than about 400 in a tenth of a second. A
+running jump there passes about 330 below his reach and does not catch, before and after.
+`pc_input_native.cpp`: a test of the lost E (fails without the change), and two stand-ins of older tests brought up to date; they had stopped the run early. It needs `SDL_VIDEO_DRIVER=dummy`: on a desktop the pointer test reads the real mouse.
+
+Third part, same day. The user reported a small pop in first person at the start of a climb.
+- With a direction held at the catch the pull-up 140 starts in the catch's own update, while the mode is 6 yet and 8 only in the next. `mantle_state_early` and
+  `first_person_mantle` did not know that pair, so the camera lease lapsed for one update and the native camera drew it: about 220 back and 160 up of the eye,
+  and the aim could be read back from it (55 degrees off in one trace). 45 of the 48 lapses in that afternoon's session logs were this one. Both know it now.
+- A jump taken in the climb's last update (96 with mode 8 before it) lapsed the same way; `settle` covers it.
+- At the reported save, first and third person, 19 climbs: no lapse, the view at most 101 units an update, the aim unmoved. `DNTTK_EYE_TRACE=1` prints the eye of every update.
+- Seen, not changed: a jump into a low ceiling moves the first-person view back about 190 for two updates (the native solve).
+
+Not covered: a real controller, a climb with a weapon out.
+
+User accepted.
+
+### D08AH14 - Ledges just over the mantle's height limit
+
+**Status: V2 (post-release). Dependencies: D08AH13.**
+The user reported a ledge in MINER 69ER that cannot be climbed from straight ahead, but can from one step to the right.
+
+The original's obstacle action `0x80051cf0` refuses a ledge more than 1088 above the floor (`slti -1088` at `0x80051ed8` in the disc's own executable). The floor there slopes: the ledge is 1089 to
+1136 high from the left and the middle, 1088 and less from the right. MANTLE ORIGINAL refuses at the same places. It is not a fault of the newer climbs.
+
+**Acceptance:** with E held in Modernized, a ledge on sloping ground is climbed along its whole width when a part of it can be; how far over 1088 is to be chosen from a survey of
+the levels, so that no place meant to be out of reach opens up; Vanilla unchanged.
+
 ### D08AJ - Fluid shimmy along ledges (parent)
 
 **Status: Done (user-accepted 2026-12-25). Dependencies: D08AH, D35I2.**

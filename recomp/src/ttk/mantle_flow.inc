@@ -12,7 +12,11 @@
 //    no crouch. The forward part comes in the second half of the pull and leaves
 //    at his pace (the demo's Quick: 0.48 s, a low ledge 0.33 s).
 //  * calm: quick, slowed to half way between it and the original: 0.95 s, a
-//    low ledge 0.58 s, out of a hang 0.66 s.
+//    low ledge 0.58 s, out of a hang 0.66 s. Every calm climb plants the hands
+//    before it pulls (D08AH13). What is left to climb sets the time without a
+//    step in it: a jump at one ledge used to rise at once or after 0.29 s, by
+//    how high he met it. The speed he comes with runs out into his arms while
+//    they plant, up or down, instead of stopping in one update.
 //  * flow: one move from where Duke is to his stride on top. It enters at his
 //    speed and leaves at his walk or run pace; the rise takes the first part
 //    of it. Running at a ledge with E held it starts up to flow_ahead before
@@ -28,7 +32,8 @@
 // climb plays. The water exit 142 is never touched.
 enum class MantleStyle {original,nopause,flow,quick,calm};
 static constexpr double quick_reach=0.14,quick_reach_air=0.155,quick_pull=0.34,quick_low=0.33,quick_low_rise=700,quick_close=0.15;
-static constexpr double calm_reach=0.29,calm_pull=0.66,calm_low=0.58;
+static constexpr double calm_reach=0.29,calm_pull=0.66,calm_low=0.58,calm_low_reach=0.18;
+static constexpr double calm_low_rise=500,calm_full_rise=900,calm_sink=110,calm_lift=60;
 static constexpr double flow_ahead=560,flow_run_speed=1000,flow_ticks_per_s=330;
 static constexpr double flow_rise_share=0.74,flow_blend_in=0.09;
 // The pose leaves the climb for the stride over this part of the move. Past
@@ -51,11 +56,11 @@ static constexpr MantleClip mflow_clips[]={
 struct MantlePose {std::array<CrouchQuat,32> q;uint32_t mask;};
 static PSX_RL_OBJ struct {
     bool active,tail,quick,grunted,landed;const MantleClip* clip;
-    double t,T,wait,rise,D,near,m0,m1,pace;double ux,uz,sx,sz;int32_t x,y,z,top;double from_yaw,to_yaw;
+    double t,T,wait,rise,D,near,m0,m1,pace,settle;double ux,uz,sx,sz;int32_t x,y,z,top;double from_yaw,to_yaw;
     uint32_t object;unsigned type;bool lost;std::array<int32_t,3> origin,carry;uint64_t loads;MantlePose start;
 } mflow;
 PSX_RL_COPY(mflow)
-static PSX_RL_OBJ struct {bool valid;unsigned anim,mode;int32_t x,y,z;uint16_t yaw;double vx,vz;uint64_t loads;MantlePose pose;} mflow_last;
+static PSX_RL_OBJ struct {bool valid;unsigned anim,mode;int32_t x,y,z;uint16_t yaw;double vx,vy,vz;uint64_t loads;MantlePose pose;} mflow_last;
 PSX_RL_COPY(mflow_last)
 // The camera's own pivot still trails the climb for some updates after the
 // handover (it lifted the first-person eye about 75 at once): the eye takes its
@@ -75,6 +80,9 @@ PSX_RL_COPY(mflow_look)
 static double mantle_flow_look(double y) {
     return mflow_look<=0?y:y+((int32_t)psx_mod_read_word(player+8)-flow_look_above-y)*mflow_look*mflow_look*(3-2*mflow_look);
 }
+// Seconds in the ledge hang (mode 6) so far.
+static PSX_RL double mflow_hung;
+PSX_RL_COPY(mflow_hung)
 static MantleStyle mantle_style() {
     const char* v=ttk_live_env("DNTTK_MANTLE");
     if(!v || psx_mod_replay_active() || !input_modern_controls())return MantleStyle::original;
@@ -86,8 +94,8 @@ static const MantleClip* mflow_clip(unsigned anim) {
 }
 static void mflow_trace(const char* what) {
     if(std::getenv("DNTTK_TRAVERSAL_TRACE"))
-        std::fprintf(stderr,"ttk-mantle %s anim=%u t=%.3f/%.3f D=%.0f v=%.0f>%.0f xyz=%d %d %d top=%d\n",what,mflow.clip?mflow.clip->anim:0,
-            mflow.t,mflow.T,mflow.D,mflow.T>0?mflow.m0/mflow.T:0,mflow.T>0?mflow.m1/mflow.T:0,(int32_t)psx_mod_read_word(player+4),
+        std::fprintf(stderr,"ttk-mantle %s anim=%u t=%.3f/%.3f D=%.0f wait=%.2f settle=%.0f v=%.0f>%.0f xyz=%d %d %d top=%d\n",what,mflow.clip?mflow.clip->anim:0,
+            mflow.t,mflow.T,mflow.D,mflow.wait,mflow.settle,mflow.T>0?mflow.m0/mflow.T:0,mflow.T>0?mflow.m1/mflow.T:0,(int32_t)psx_mod_read_word(player+4),
             (int32_t)psx_mod_read_word(player+8),(int32_t)psx_mod_read_word(player+12),mflow.top);
 }
 // A support under the move: a crate, a lift. It may be destroyed, and its
@@ -189,7 +197,7 @@ static unsigned mflow_gait(double pace) {
     return pace<=0?63:pace>flow_run_speed?76:72;
 }
 static double mflow_key(const MantleClip& c,double below) {
-    const double scale=c.net>0?c.net/std::max(1.0,double(mflow.y-(mflow.top-stand_offset))):1;
+    const double scale=c.net>0?c.net/std::max(1.0,mflow.y+mflow.settle-(mflow.top-stand_offset)):1;
     const double d=below*scale;
     if(d>=c.keys[0].below)return c.keys[0].key;
     for(unsigned i=1;i<c.n;++i)if(d>=c.keys[i].below) {
@@ -242,6 +250,12 @@ static void mflow_finish(CPUState* cpu) {
 // fades out over it, the rest is a power curve that leaves at the pace asked for.
 // Quick: up to the wall while his hands go up, the rest in the pull's second half.
 static double mflow_rise(double t) {return mflow_smooth((t-mflow.wait)/mflow.rise);}
+// Root height at t: the settle into the grip first (settle: down is more), then the rise.
+static double mflow_height(double t) {
+    const auto& m=mflow;
+    const double left=m.wait>0?1-std::clamp(t/m.wait,0.0,1.0):0,from=m.y+m.settle*(1-left*left*left);
+    return from+(m.top-stand_offset-from)*mflow_rise(t);
+}
 static double mflow_along(double q) {
     const auto& m=mflow;
     if(m.quick) {
@@ -264,7 +278,7 @@ static void mflow_step(CPUState* cpu,double dt) {
     const double along=mflow_along(q)+std::max(0.0,m.t-m.T)*m.pace;
     const auto carry=mflow_carry();   // a moving support takes the whole move with it
     const double stand=m.top-stand_offset,h=mflow_rise(m.t),across=m.quick?mflow_smooth(m.t/quick_close):h;
-    const double y=m.y+(stand-m.y)*h;
+    const double y=mflow_height(m.t);
     psx_mod_write_word(player+4,uint32_t(m.x+carry[0]+(int32_t)std::lround(m.ux*along+m.sx*across)));
     psx_mod_write_word(player+8,uint32_t(carry[1]+(int32_t)std::lround(y)));
     psx_mod_write_word(player+12,uint32_t(m.z+carry[2]+(int32_t)std::lround(m.uz*along+m.sz*across)));
@@ -274,7 +288,7 @@ static void mflow_step(CPUState* cpu,double dt) {
     for(uint32_t v:{0x1f4u,0x1f8u,0x1fcu})psx_mod_write_word(player+v,0);
     // The pose.
     const unsigned anim=m.clip->anim;
-    const double key=m.tail?double(m.clip->leave):mflow_key(*m.clip,y-stand);
+    const double key=m.tail?double(m.clip->leave):mflow_key(*m.clip,m.t<m.wait?m.y+m.settle-stand:y-stand);
     mflow_channels(anim,anim,key,false);
     MantlePose climb,gait;
     const double in=m.tail?1:mflow_smooth(m.t/std::max(flow_blend_in,m.wait));
@@ -309,9 +323,8 @@ static bool mantle_flow_ahead(double q,double* step,double& now,double& seconds)
     if(!m.active || m.tail)return false;
     now=std::min(1.0,m.t/m.T);seconds=m.T;
     const double e=std::min(q,1.0),along=mflow_along(e)-mflow_along(now)+std::max(0.0,q-1)*m.T*m.pace;
-    const double stand=m.top-stand_offset;
     step[0]=m.ux*along;step[2]=m.uz*along;
-    step[1]=(stand-m.y)*(mflow_rise(e*m.T)-mflow_rise(m.t));
+    step[1]=mflow_height(e*m.T)-mflow_height(m.t);
     return true;
 }
 static double mflow_dt() {
@@ -413,11 +426,24 @@ static bool mflow_plan(CPUState* cpu,unsigned anim,int32_t top,double ux,double 
     m.T=0.30+0.12*std::clamp(rise/1024,0.0,1.2);m.rise=m.T*flow_rise_share;m.D=D;m.pace=pace;
     m.m0=std::clamp((l.vx*ux+l.vz*uz)*m.T,0.0,2.2*std::max(at,60.0));m.m1=std::min(pace*m.T,2.6*D);
     const bool calm=mantle_style()==MantleStyle::calm;
-    m.quick=calm || mantle_style()==MantleStyle::quick;m.wait=m.near=0;
+    m.quick=calm || mantle_style()==MantleStyle::quick;m.wait=m.near=m.settle=0;
     if(m.quick) {
         // His hands are on the lip already in a hang.
         const bool low=rise<=quick_low_rise,hung=l.mode==6;
-        m.wait=low || hung?0:calm?calm_reach:l.mode==9?quick_reach_air:quick_reach;m.rise=calm?(low?calm_low:calm_pull):low?quick_low:quick_pull;m.T=m.wait+m.rise;
+        m.wait=low || hung?0:l.mode==9?quick_reach_air:quick_reach;m.rise=low?quick_low:quick_pull;m.T=m.wait+m.rise;
+        if(calm) {
+            const double tall=std::clamp((rise-calm_low_rise)/(calm_full_rise-calm_low_rise),0.0,1.0);
+            m.T=calm_low+(calm_reach+calm_pull-calm_low)*tall;m.wait=calm_low_reach+(calm_reach-calm_low_reach)*tall;
+            m.rise=m.T-m.wait;
+            // Out of a hang only what is left of the reach: with a direction held he hangs
+            // for one update after the catch, or none, and his hands are not there yet.
+            if(hung) {m.wait*=1-std::clamp(mflow_hung/calm_reach,0.0,1.0);m.T=m.wait+m.rise;}
+            if(l.mode==9 || (hung && m.wait>0)) {
+                // Not through the ground under him, and never up to the top by it.
+                const double ground=std::max(0.0,(int32_t)psx_mod_read_word(player+0x204)-(l.y+double(stand_offset)));
+                m.settle=std::clamp(l.vy*m.wait/3,-std::min(0.35*rise,calm_lift),std::min(calm_sink,ground));
+            }
+        }
         m.near=std::max(0.0,at-(play==140?107.0:150.0));m.m0=0;m.m1=std::min(pace*m.rise/2,2.6*(D-m.near));
     }
     m.from_yaw=l.yaw;m.to_yaw=yaw;m.loads=psx_mod_savestate_loads();m.start=l.pose;
@@ -560,7 +586,7 @@ static void mflow_tail(CPUState* cpu) {
         keep.restore();
         if(!room)return;
     }
-    m.clip=clip;m.active=m.tail=true;m.quick=false;m.wait=m.near=0;m.grunted=true;m.landed=false;m.t=0;m.top=top;m.ux=ux;m.uz=uz;m.sx=m.sz=0;
+    m.clip=clip;m.active=m.tail=true;m.quick=false;m.wait=m.near=m.settle=0;m.grunted=true;m.landed=false;m.t=0;m.top=top;m.ux=ux;m.uz=uz;m.sx=m.sz=0;
     m.x=(int32_t)psx_mod_read_word(player+4);m.y=(int32_t)psx_mod_read_word(player+8);m.z=(int32_t)psx_mod_read_word(player+12);
     m.T=std::clamp(2*D/(v0+pace+1),0.066,0.16);m.rise=m.T;m.D=D;m.pace=pace;
     m.m0=0;m.m1=std::min(pace*m.T,2.6*D);
@@ -580,6 +606,7 @@ static void mantle_flow_late(CPUState* cpu) {
     if(l.loads!=loads) {l.valid=false;mflow_look=0;}
     const unsigned a=psx_mod_read_half(player+0x60),mode=psx_mod_read_byte(player+0x22c);
     const double dt=mflow_dt();
+    if(l.loads!=loads)mflow_hung=mode==6?1:0;   // loaded in a hang: his hands are there
     if(m.active) {
         if(m.loads!=loads || a!=m.clip->anim || (mode!=8 && mode!=0) || (psx_mod_read_word(player)&0x20002)) {
             m.active=false;mflow_trace("abort");
@@ -598,10 +625,11 @@ static void mantle_flow_late(CPUState* cpu) {
                mflow_begin(cpu,140,(int32_t)psx_mod_read_word(player+0x1c8),ux,uz,0))mflow_step(cpu,dt);
         } else if(style==MantleStyle::flow && mflow_runup(cpu))mflow_step(cpu,dt);
     }
+    mflow_hung=mode==6 && !m.active?mflow_hung+dt:0;
     mflow_look=std::clamp(mflow_look+(m.active && !m.tail?dt/flow_look_in:-dt/flow_look_out),0.0,1.0);
     const int32_t x=(int32_t)psx_mod_read_word(player+4),z=(int32_t)psx_mod_read_word(player+12);
     const bool near=l.valid && std::hypot(double(x-l.x),double(z-l.z))<600;
     l={true,psx_mod_read_half(player+0x60),psx_mod_read_byte(player+0x22c),x,(int32_t)psx_mod_read_word(player+8),z,psx_mod_read_half(player+0x24),
-       near?(x-l.x)/dt:0,near?(z-l.z)/dt:0,loads,l.pose};
+       near?(x-l.x)/dt:0,near?((int32_t)psx_mod_read_word(player+8)-l.y)/dt:0,near?(z-l.z)/dt:0,loads,l.pose};
     mflow_read_pose(l.pose);
 }

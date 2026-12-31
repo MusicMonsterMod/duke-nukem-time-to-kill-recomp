@@ -277,12 +277,20 @@ static double clear_lens_flow_limit(CPUState* cpu,const double* target,const dou
     if(!clear_lens.valid || !mantle_flow_ahead(1,step,now,seconds)) {e.on=false;return reach;}
     if(!e.on || now<e.last) {
         e.on=true;e.from=e.to=clear_lens.lens;e.first=now;e.by=1;
-        bool blocked=false;double before=now;
+        bool blocked=false;double before=now,end[3]={target[0],target[1],target[2]};
         for(double q:{0.25,0.35,0.45,0.55,0.7,0.85,1.0,1.4}) {
             if(q<=now)continue;
             mantle_flow_ahead(q,step,now,seconds);
             double from[3],to[3];
             for(int i=0;i<3;++i) {from[i]=target[i]+step[i];to[i]=lens[i]+step[i];}
+            if(q<=1) std::copy(from,from+3,end);
+            else {
+                // On at his pace after the move, but only as far as he can go: with a
+                // wall behind the ledge that place was inside it, and the lens came in
+                // to his back on every such climb (D08AH13).
+                const double ahead=clear_lens_fraction(cpu,end,from);
+                if(ahead<1) break;
+            }
             const double t=clear_lens_fraction(cpu,from,to);
             if(t<0)break;
             const double stand=t<1?clear_lens_stand(t*reach,floor):reach;

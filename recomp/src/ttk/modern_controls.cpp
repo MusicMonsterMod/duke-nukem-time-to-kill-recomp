@@ -1048,6 +1048,9 @@ static bool mantle_state_early() {
         (mode==8 && (animation==185 || animation==190 || animation==191 || animation==196 || animation==197 || animation==206) &&
          (previous==3 || previous==8)) ||
         (mode==6 && animation>=147 && animation<=153 && from) ||
+        // D08AH13: a direction held at the catch: the pull-up 140 starts in the catch's own
+        // update, one before mode 8. Without it the native camera drew that update.
+        (mode==6 && animation==140 && from) ||
         (mode==7 && animation>=149 && animation<=153 && (previous==6 || previous==7 || previous==9));
 }
 // D08V: an original fall that no owned jump started (107/108, mode 9: stepping
@@ -1211,7 +1214,8 @@ static bool state(bool camera_only=false,bool presentation=false) {
     const bool mantle=camera_only && (traversal_camera_early() || ladder_eye || pole_eye || mantle_eye || wall_eye);
     // D22B: also the landing poses themselves (an unleased landing frame left a
     // jump taken from it without camera continuity) and after a slide.
-    const bool settle=camera_only && (land_gait_anim(animation) || original_step_anim(animation) ||
+    // D08AH13: and a jump taken in the climb's last update (96 with 8 before it).
+    const bool settle=camera_only && (land_gait_anim(animation) || original_step_anim(animation) || (animation==96 && previous==8) ||
         landing_pose_anim(animation) || (animation==105 && previous==10 && presentation &&
         input_snapshot(Context::Gameplay).first_person)) && mode==0 && (previous==8 || previous==9 || previous==2 ||
         (previous==10 && presentation && input_snapshot(Context::Gameplay).first_person));

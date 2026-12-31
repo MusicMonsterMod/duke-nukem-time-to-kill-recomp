@@ -1928,7 +1928,10 @@ void input_frame() {
     if(!action_down(interact) || !captured || !focused || interaction_pending || !weapon_drawn())wall_quiet=false;
     // D08AH12: a jump with E still held after that answer is a jump at something: the
     // weapon goes away for the grab, whatever pressed the jump.
-    if(wall_quiet && (input_jump_pending() || airborne_input_ready()) && !action_down(fire)) {
+    // D08AH13: the standing and walking jump as well. The answer to an E pressed just before
+    // one came before or after the takeoff by chance, and after it the E was lost: the
+    // weapon stayed out and the same jump sometimes did not catch.
+    if(wall_quiet && (input_jump_pending() || airborne_input_ready() || air_grab_flying()) && !action_down(fire)) {
         wall_quiet=false;
         interaction_pending=true;interaction_deadline=sequence+120;interaction_pulse=0;interaction_started=false;holster_pulse=0;
     }
@@ -1957,6 +1960,7 @@ void input_frame() {
         // ladder contact window; grounded approach keeps a slightly longer tap.
         const bool urgent=airborne_input_ready() || (jump_deadline && sequence<=jump_deadline);
         holster_pulse=sequence+(urgent?2:4);interaction_started=true;restore_owned=true;restore_pulse=restore_settle=0;
+        if(std::getenv("DNTTK_WALL_PRESS_TRACE"))std::fprintf(stderr,"[TTK stow] seq=%u asked urgent=%d until=%u\n",(unsigned)sequence,urgent,(unsigned)holster_pulse);
     }
     // D08J1: E held (or just pressed) heading at a ladder that hangs out of
     // reach: press the original jump once, as Space would; the E reach catches.
@@ -1977,6 +1981,12 @@ void input_frame() {
     if(interaction_pending && interaction_ready()) {
         airborne_interact=airborne_input_ready();
         interaction_pulse=sequence+8;interaction_pending=false;
+    }
+    if(std::getenv("DNTTK_WALL_PRESS_TRACE")) {
+        static int last=-1;
+        const int now=interaction_pending|interaction_started<<1|wall_quiet<<2|airborne_input_ready()<<3|interaction_holster_ready()<<4|weapon_drawn()<<5;
+        if(now!=last)std::fprintf(stderr,"[TTK stow] seq=%u pending=%d started=%d quiet=%d air=%d ready=%d drawn=%d side=%d\n",(unsigned)sequence,now&1,now>>1&1,now>>2&1,now>>3&1,now>>4&1,now>>5&1,sidearm_mantle_state());
+        last=now;
     }
     if(restore_owned && !interaction_alive())cancel_restore();
     if(restore_owned && captured && focused) {

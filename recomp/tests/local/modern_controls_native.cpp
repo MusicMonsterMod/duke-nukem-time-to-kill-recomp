@@ -3069,6 +3069,11 @@ int main(int argc,char** argv) {
             camera();
             assert(ttk::traversal_camera_ready() && !ttk::locomotion_input_ready() && !ttk::movement_ready());
         }
+        // D08AH13: the pull-up 140 begins in the catch's own update (mode 6 yet, 9 before it).
+        for(unsigned prev:{9u,6u}) {
+            psx_mod_write_byte(p+0x22c,6);psx_mod_write_byte(p+0x22d,prev);psx_mod_write_half(p+0x60,140);
+            camera();assert(ttk::traversal_camera_ready());
+        }
         psx_mod_write_byte(p+0x22c,4);psx_mod_write_byte(p+0x22d,4);camera();assert(!ttk::traversal_camera_ready());
         psx_mod_write_half(p+0x60,163);psx_mod_write_byte(p+0x22c,0);psx_mod_write_byte(p+0x22d,0);camera();
         assert(!ttk::traversal_camera_ready());

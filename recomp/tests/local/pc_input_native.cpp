@@ -70,7 +70,7 @@ static bool idle_release; // D53B
 static bool push_grab,push_contact,push_idle,push_cross=true,push_left,push_grounded=true;static int push_clears; // D08T14
 static bool trav_camera, roll_camera;
 static bool climb_on,climb_mount,ledge_hang,shimmy_sides,shimmy_corner,shimmy_bars;
-static bool grab_wanted,grab_hands,climb_wanted;static bool ladder_top,ladder_on,ladder_exit,ladder_end,pole,pole_front,pole_end,ceiling,ceiling_adv,ceiling_let_go,ceiling_armed;static int ladder_hang;
+static bool grab_wanted,grab_hands,climb_wanted,own_jump;static int wall_answer;static bool ladder_top,ladder_on,ladder_exit,ladder_end,pole,pole_front,pole_end,ceiling,ceiling_adv,ceiling_let_go,ceiling_armed;static int ladder_hang;
 static unsigned ladder_requests;
 static bool source_jumps;   // D08AK3
 static bool ladder_leap,leap_on;static unsigned ladder_leaps;
@@ -1452,6 +1452,19 @@ int main() {
         for(int i=0;i<20;++i){tick();const unsigned pad=ttk::input_pad();back|=(pad&8192)==0;CHECK((pad&16384)!=0);}
         CHECK(back);
     }
+    // D08AH13: E on open floor with a weapon out is answered "nothing here" and dropped. A
+    // standing jump after it, E still held, puts the weapon away for the grab, though
+    // airborne_input_ready does not know that jump. On the ground it stays out.
+    for(bool jumps:{true,false}) {
+        ttk::input_release();ttk::input_init(win);focus(true);capture_fixture();
+        ready=true;flight=traversal=false;holstered=false;tick();
+        wall_answer=4;key(SDL_SCANCODE_E,true);tick();
+        for(int i=0;i<12;++i){tick();CHECK((ttk::input_pad()&8192)!=0);}
+        own_jump=jumps;bool stow=false;
+        for(int i=0;i<12;++i){tick();const unsigned pad=ttk::input_pad();stow|=(pad&8192)==0;CHECK((pad&16384)!=0);}
+        CHECK(stow==jumps);
+        own_jump=false;key(SDL_SCANCODE_E,false);holstered=true;tick();
+    }
     ready=false;traversal=true;tick();(void)ttk::input_pad();
     // D08T8: Space releases a ledge through Down, overriding held W/E/A.
     ledge_hang=true;key(SDL_SCANCODE_SPACE,true);key(SDL_SCANCODE_W,true);key(SDL_SCANCODE_E,true);key(SDL_SCANCODE_A,true);tick();
@@ -1475,7 +1488,7 @@ int main() {
     ceiling=false;key(SDL_SCANCODE_SPACE,false);tick();(void)ttk::input_pad();
     key(SDL_SCANCODE_SPACE,true);tick();(void)ttk::input_pad();ledge_hang=true;for(int i=0;i<20;++i) {tick();CHECK((ttk::input_pad()&32768) && !ttk::input_ledge_dropping());}
     key(SDL_SCANCODE_SPACE,false);tick();(void)ttk::input_pad();key(SDL_SCANCODE_SPACE,true);tick();(void)ttk::input_pad();CHECK(ttk::input_ledge_dropping());
-    ledge_hang=false;key(SDL_SCANCODE_SPACE,false);tick();(void)ttk::input_pad();
+    ledge_hang=traversal=false;key(SDL_SCANCODE_SPACE,false);tick();(void)ttk::input_pad();traversal=true;   // he falls: the drop is over
     // D08J2: A/D on a ladder send Left/Right; on a pole or chain (192..195) they are swapped.
     key(SDL_SCANCODE_A,true);tick();CHECK((ttk::input_pad()&(32|128))==32);
     pole=true;tick();CHECK((ttk::input_pad()&(32|128))==128);
@@ -1794,7 +1807,7 @@ int main() {
 
 namespace ttk { void screen_flash_request(int,int,int,int,bool) {} void screen_flash_test_hurt(int,int) {} }
 namespace ttk { int prayer_pad_request() {return 0;} }   // D22H10 prayer bench (modern_controls.cpp)
-namespace ttk { bool wall_press_ready() {return false;} void wall_press_request(bool) {} int wall_press_state() {return 0;} void wall_press_end() {} // D71 (modern_controls.cpp)
+namespace ttk { bool wall_press_ready() {return false;} void wall_press_request(bool) {} int wall_press_state() {return wall_answer;} void wall_press_end() {wall_answer=0;} // D71 (modern_controls.cpp)
 long level_current() {return -1;} } // D61 (level_select.cpp)
 namespace ttk { bool directional_takeoff_ready(){return preparing;} bool edge_jump_queued(){return edge_queued;}
 bool short_fall_input_ready() { return shortfall && flight; } bool fire_draw_ready() { return ready && holstered; } bool airborne_input_ready() { return flight; } bool interaction_alive() { return alive; } bool interaction_restore_ready() { return ready && holstered; } bool interaction_swim_restore_ready() { return false; } bool swim_fire_cross_masked() { return false; } bool air_draw_cross_masked() { return false; } bool climb_fire_hold_ready() { return climb_hold; } bool climb_stow_ready() { return climb_stow; } bool mantle_fire_cross_masked() { return mantle_masked; } bool switch_fire_masked() { return false; } bool hang_weapon_ready() { return hang_armed; } bool hang_drop_armed_ready(bool drop) { return drop && hang_armed && !holstered; } bool hang_pullup_input_ready(bool pull) { return pull && hang_sidearm; } bool trav_hang_climbing() { return trav_hang; } bool door_use_ready() { return false; } void door_use_request() {} int door_use_state() { return 0; } void door_use_end() {} bool armed_pullup_fire_masked() { return pullup_masked; } bool view_aim_input_ready(){return view_aim;}
@@ -1802,5 +1815,5 @@ bool sidearm_in_flight() { return sidearm_air; } bool sidearm_weapon_out() { ret
 bool crouch_walk_input_ready() { return crouch_walk; } bool movement_ready() { return ready; } bool locomotion_input_ready() { return flight; } bool traversal_input_ready() { return traversal; } bool traversal_camera_ready() { return trav_camera; } bool committed_camera_ready() { return roll_camera; } bool swim_input_ready() { return d21_swimming; } bool wade_full_speed_ready() { return wade_full_speed; } bool swim_host_owns_jump() { return false; } bool swim_dir_climb_ready() { return false; } void swim_strafe_pads(uint16_t& left,uint16_t& right) { left=0x100; right=0x200; } bool swim_thrust_input_ready() { return d21_underwater; } bool jetpack_input_ready() { return jet; } bool jetpack_classic_input_ready() { return jet && jet_classic; } bool interaction_holster_ready() { return (ready || flight) && !holstered && !switching; } bool interaction_ready() { return (ready || flight || traversal) && holstered && !switching; } bool security_view_input_ready() { return security_view; } bool push_grab_ready() { return push_grab; } bool push_contact_ready() { return push_contact; } bool push_idle_ready() { return push_idle; } uint16_t push_pad(float,float y) { return !push_grab?0:y>0?16:y<0?64:0; } const char* controls_debug_json() { return "{}"; } const char* lease_refusal_reason() { return refusal; }
 bool idle_walk_release() { return idle_release; }
 bool push_cross_due() { return push_idle && push_cross; } void push_spot_note() {} bool push_spot_left() { return push_left; } void push_spot_clear() { ++push_clears; } bool push_wait_grounded() { return push_grounded; }
-bool climb_attached(bool mounting) { return climb_on || ledge_hang || ceiling || ceiling_armed || (mounting && climb_mount); } bool ladder_top_available() { return ladder_top; } void ladder_top_request() { ++ladder_requests; } bool ladder_descent_ready() { return ladder_on && traversal; } int ladder_bottom_hang() { return traversal ? ladder_hang : 0; } bool ladder_end_below() { return traversal && ladder_end; } bool ladder_mount_finishing() { return false; } bool ladder_exit_ready() { return ladder_exit && traversal; } bool object_hang_release_ready() { return false; } bool ledge_hang_ready() { return ledge_hang && traversal; } bool shimmy_owns_sides() { return shimmy_sides && traversal; } bool shimmy_between_faces() { return shimmy_corner && traversal; } bool shimmy_overhead_owns() { return shimmy_bars && traversal; } bool pole_sidestep_ready() { return pole && traversal; } bool pole_view_from_front(bool held) { static bool front; if(!held) front=pole_front; return front; } bool pole_let_go_ready() { return pole_end && pole && traversal; } bool ceiling_hang_ready() { return ceiling && traversal; } bool ceiling_hang_advance() { return ceiling_adv && ceiling && traversal; } bool ceiling_hang_drop() { return ceiling_let_go && ceiling && traversal; } bool ceiling_armed_drop() { return ceiling_armed && !traversal; } bool ceiling_weapon_ready() { return ceiling_armed; }
-bool air_grab_wanted() { return grab_wanted; } bool auto_climb_wanted() { return climb_wanted; } bool air_grab_hands_ready() { return grab_wanted && grab_hands; } bool ladder_leap_ready() { return ladder_leap; } bool ladder_leap_active() { return leap_on; } void ladder_leap_note() { ++ladder_leaps; } }
+bool climb_attached(bool mounting) { return climb_on || ledge_hang || hang_armed || ceiling || ceiling_armed || (mounting && climb_mount); } bool ladder_top_available() { return ladder_top; } void ladder_top_request() { ++ladder_requests; } bool ladder_descent_ready() { return ladder_on && traversal; } int ladder_bottom_hang() { return traversal ? ladder_hang : 0; } bool ladder_end_below() { return traversal && ladder_end; } bool ladder_mount_finishing() { return false; } bool ladder_exit_ready() { return ladder_exit && traversal; } bool object_hang_release_ready() { return false; } bool ledge_hang_ready() { return ledge_hang && traversal; } bool shimmy_owns_sides() { return shimmy_sides && traversal; } bool shimmy_between_faces() { return shimmy_corner && traversal; } bool shimmy_overhead_owns() { return shimmy_bars && traversal; } bool pole_sidestep_ready() { return pole && traversal; } bool pole_view_from_front(bool held) { static bool front; if(!held) front=pole_front; return front; } bool pole_let_go_ready() { return pole_end && pole && traversal; } bool ceiling_hang_ready() { return ceiling && traversal; } bool ceiling_hang_advance() { return ceiling_adv && ceiling && traversal; } bool ceiling_hang_drop() { return ceiling_let_go && ceiling && traversal; } bool ceiling_armed_drop() { return ceiling_armed && !traversal; } bool ceiling_weapon_ready() { return ceiling_armed; }
+bool air_grab_wanted() { return grab_wanted; } bool air_grab_flying() { return own_jump; } bool auto_climb_wanted() { return climb_wanted; } bool air_grab_hands_ready() { return grab_wanted && grab_hands; } bool ladder_leap_ready() { return ladder_leap; } bool ladder_leap_active() { return leap_on; } void ladder_leap_note() { ++ladder_leaps; } }

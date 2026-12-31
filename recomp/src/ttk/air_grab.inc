@@ -90,6 +90,9 @@ bool air_grab_wanted() {
     const auto& f=input_snapshot(Context::Gameplay);
     return grab_wanted && f.epoch==grab_wanted_epoch && within_frame(f.sequence,grab_wanted_sequence) && f.active;
 }
+// D08AH13: any jump or fall of his own, the standing jump 97 too: pc_input's
+// airborne_input_ready knows only the flights with a lease.
+bool air_grab_flying() {return grab_flying();}
 bool air_grab_hands_ready() {return air_grab_wanted() && grab_flying() && grab_hands_free();}
 // One isolated acquisition from (x, y, z) facing toward; a catch stands.
 static bool grab_acquire(CPUState* cpu,const GrabFace& face,double shift,double side,double lift,bool ladder) {

@@ -6367,3 +6367,14 @@ Tried on 2026-12-31 with a private configuration: it works for the world, enemie
 - Faint seams between texture tiles on grass and dirt (TIME TO KILL's first street, DUKE HILL's start).
 - Compare, for the user to choose: the title's own drawings (loading logo, item picker, mission items) left crisp, or smoothed as well. They have their own textures.
 - A look through every level: fences and other cutouts, water, sprites, enemies up close, decals, the sky. Frame time on the field laptop and the TV PC.
+
+### D17CP - Painted statue out of line in LET THE GAMES BEGIN
+
+**Status: V2 (post-release). Dependencies: none.**
+
+Level 11 (LET THE GAMES BEGIN), room 44: the statue painted in the wall's niches does not line up. Its head and shoulder are on the tile left of the column, its body on the tile beside it, and the niche's edge breaks off in a diagonal over the brick.
+
+- Place: `NAME 11 27325 -501 -67392 280` (at 27325 -501 -67392, facing 280). Console: `goto 11 at 27325 -501 -67392 280`.
+- **2026-12-31:** Reported by the user and seen in the current build at that place. Not looked into yet: whether the disc's own tiles are wrong there or one of our repairs moved them (compare with Vanilla first).
+
+**To do:** follow the level geometry guide (note 617); find the wall's intended tiles, and check the level's other niches with the same statue.

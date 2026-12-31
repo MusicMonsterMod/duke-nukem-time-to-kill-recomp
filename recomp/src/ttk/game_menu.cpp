@@ -2181,6 +2181,7 @@ constexpr int load_rows_visible=9;
 Page load_from=Page::Main;   // the list LOAD GAME was chosen on
 uint32_t loading_from=0;     // psx_mod_savestate_loads() when the load was requested
 std::string load_note;       // a refused or failed load
+uint64_t stats_note_until=0; // the statistics page shows it until then (D19Z16)
 bool loadable(int slot) {return slot_info[slot].exists && slot_info[slot].compatible;}
 void read_slots() {
     for(int i=0;i<SAVESTATE_SLOTS;++i) {
@@ -2315,7 +2316,7 @@ void save_done() {
     // D50F: with the result under its list, as on SAVE GAME (no toast shows there).
     if(save_written) {
         char t[32];std::snprintf(t,sizeof t,"SAVED TO SLOT %02d",save_slot+1);load_note=t;sound(0);
-        if(stats_open) {page=Page::Stats;cursor=1;}
+        if(stats_open) {page=Page::Stats;cursor=1;stats_note_until=SDL_GetTicks()+3000;}
     }
     else {load_note="THE GAME COULD NOT BE SAVED";sound(1);}
 }
@@ -5483,7 +5484,9 @@ void draw_stats(Guest& g,const Geometry& geo) {
     hot_label(g,0,"CONTINUE",0,ly,font_menu,19); // D19Z
     if(items>1) hot_label(g,1,"SAVE GAME",0,ly+19,font_menu,19);
     const int py=prompt_y(geo);
-    if(!load_note.empty()) g.say(load_note.c_str(),0,ly-20,font_small|centre);   // the prompts' gap is the list's
+    // D19Z16: the result of a save takes the prompts' place for three seconds.
+    // Between the rows and the list there is no room for it on every level.
+    if(!load_note.empty() && SDL_GetTicks()<stats_note_until) {g.say(load_note.c_str(),0,py,font_small|centre);return;}
     if(items>1) {
         g.prompt(icon_select,"SELECT",-geo.w/8,py);
         g.prompt(icon_cross,"CONFIRM",geo.w/8,py);

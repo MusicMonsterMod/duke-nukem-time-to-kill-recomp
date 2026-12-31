@@ -4711,6 +4711,7 @@ src/ttk/game_menu.cpp	ttk::stats_hud
 src/ttk/game_menu.cpp	ttk::stats_lines
 src/ttk/game_menu.cpp	ttk::stats_mutex
 src/ttk/game_menu.cpp	ttk::stats_new_best
+src/ttk/game_menu.cpp	ttk::stats_note_until
 src/ttk/game_menu.cpp	ttk::stats_open
 src/ttk/game_menu.cpp	ttk::stats_serial
 src/ttk/game_menu.cpp	ttk::stats_shown

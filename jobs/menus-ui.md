@@ -5815,6 +5815,17 @@ On a long page such as CUSTOMIZE STYLE the wheel felt rough with the pointer ove
 once the wheel has rested 180 ms (`wheel_turning`, `game_menu.cpp`; the presenter's own hover waits too). Clicks take the row under the pointer at once, as before. Every page with a scroll bar shares it.
 Checked in game on CUSTOMIZE STYLE: eight notches, no change of row on the way, the pointer's row after the rest. User accepted.
 
+### D19Z16 - SAVED TO SLOT over the statistics
+
+**Status: Done (user-accepted 2026-12-31). Dependencies: D20D, D50F.**
+
+After SAVE GAME on the statistics page, SAVED TO SLOT NN lay over the HEALTH / ARMOR row and stayed there. Reported at the end of PIG FACTORY.
+
+- **2026-12-31:** Cause: the line stood 20 above CONTINUE, which was free until D20D added rows; on a level with seven rows the last one reaches it. Nothing took it away again. It now stands where SELECT / CONFIRM
+are, for three seconds, then they come back (`stats_note_until`, `game_menu.cpp`). SAVE GAME's own page is unchanged. Checked in game with a real save at the ends of OBEY OR DIE (seven rows) and CHALLENGE STAGE 1:
+no overlap, the prompts back after the three seconds. `level_end_lab.py --save` takes both pictures now; its log check reports the time a save's load takes ("host work; not counted"), as other runs before this change do.
+PIG FACTORY's own end was not played: the lab cannot reach it. User accepted.
+
 ### D78 - RECOMPILED on the title, the version on the main menu
 
 **Status: Done (user-accepted 2026-12-31). Dependencies: D19AQ, D24V.**

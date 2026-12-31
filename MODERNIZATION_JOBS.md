@@ -633,6 +633,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D19Z13](jobs/menus-ui.md#d19z13---true-proportions-and-an-orange-frame-for-the-save-load-and-level-pictures) | SAVE GAME, LOAD GAME and LEVEL SELECT: previews in their true proportions (Duke looked short and wide) and the mission inventory's chunky frame around the picture, in the menu orange | Done (user-accepted 2026-12-23) | D19Q, D08A60, D08G10 |
 | [D19Z14](jobs/menus-ui.md#d19z14---play-style-modern-classic-and-custom) | PLAY STYLE: MODERN, CLASSIC and CUSTOM | Done (user-accepted 2026-12-24) | D08AH7 |
 | [D19Z15](jobs/menus-ui.md#d19z15---smooth-wheel-scrolling-with-the-pointer-over-the-list) | Smooth wheel scrolling on long menu pages with the pointer over the list | Done (user-accepted 2026-12-31) | D19Z |
+| [D19Z16](jobs/menus-ui.md#d19z16---saved-to-slot-over-the-statistics) | SAVED TO SLOT lay over HEALTH / ARMOR on the statistics page and stayed | Done (user-accepted 2026-12-31) | D20D, D50F |
 | [D19U](jobs/menus-ui.md#d19u---live-minusplus-status-bar-controls) | Live minus/plus status-bar controls | Done (user-accepted) | D04, D19N |
 | [D19U1](jobs/menus-ui.md#d19u1---borderless-status-bars-and-three-level-hud-selection) | Borderless status bars and three-level HUD selection | Done (user-accepted) | D19U |
 | [D19U2](jobs/menus-ui.md#d19u2---borderless-hud-no-black-squares-behind-icons) | Borderless HUD: no black squares behind icons | Done (user-accepted) | D19U1 |
@@ -1089,6 +1090,7 @@ Jobs for the version after the first release. They are kept, not canceled: the h
 | ID | Job | Status | Depends on |
 | --- | --- | --- | --- |
 | [D17CO](jobs/graphics.md#d17co---smooth-textures-as-an-option) | Smooth (bilinear) textures as an option in DISPLAY, off by default, for the first update | **V2** (post-release) | - |
+| [D17CP](jobs/graphics.md#d17cp---painted-statue-out-of-line-in-let-the-games-begin) | Painted statue in a wall niche out of line in LET THE GAMES BEGIN (level 11, room 44): its pieces are on the wrong tiles | **V2** (post-release) | - |
 | [D08AH14](jobs/traversal.md#d08ah14---ledges-just-over-the-mantles-height-limit) | Ledges just over the mantle's height limit: on sloping ground one ledge can be climbed from one side and not from the other (the original's limit is 1088 units; the MINER 69ER one is 1089 and more) | **V2** (post-release; deferred by the user) | D08AH13 |
 | [D23BB](jobs/campaign-performance.md#d23bb---flame-sweep-on-the-host) | Flame sweep on the host: an exact native port of the projectile sweep `0x8006dd2c` (HOG HEAVEN's wall jets with the flamethrower are the one spot with slow updates), billed at the original's measure: host time, not emulated cycles | **V2** (post-release; D23AZ proposal) | D23AZ |
 | [D23BC](jobs/campaign-performance.md#d23bc---flamethrower-damage-apart-from-its-draw) | Flamethrower damage apart from its draw: after a write audit, an exact port of `0x8003cca4` that bills only its damage loop so the draw (105k-140k an update while firing) runs off the clock | **V2** (post-release; D23AZ proposal) | D23AZ |

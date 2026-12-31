@@ -3040,7 +3040,7 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
   SAVE GAME opens SAVE GAME (a savestate slot, not the memory card). Up /
   Down (or the pointer) choose, Enter (X) confirms; V is a shortcut for
   SAVE GAME. A save there returns to
-  the statistics screen, which says SAVED TO SLOT NN; Escape on SAVE GAME also returns.
+  the statistics screen, which says SAVED TO SLOT NN for three seconds; Escape on SAVE GAME also returns.
   Such a save shows the level's last picture and LEVEL COMPLETE on LOAD GAME,
   and loading it opens the statistics screen again, ready to continue. SAVE
   is not offered before the final ending (CONTINUE only). Modernized never

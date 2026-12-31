@@ -2,6 +2,10 @@
 
 [D77](../jobs/weapons-combat.md#d77---freezethrower-as-in-duke-nukem-3d): ice takes health and only the last hit freezes, for enemies and for Duke; a touch no longer shatters; Duke kicks frozen enemies by himself. ADVANCED > COMBAT > FREEZETHROWER: ORIGINAL goes back; Vanilla unchanged. Measured in the game in both settings ([note 729](729-d77-freezethrower.md)).
 
+## 2026-12-31 - D08AL5 (Done)
+
+[D08AL5](../jobs/traversal.md#d08al5---crouch-walking-at-the-walk-setting): crouch walking goes at the pace of the WALK setting, as swimming and the jetpack do. User accepted.
+
 ## 2026-12-31 - D08AH13 (Done)
 
 [D08AH13](../jobs/traversal.md#d08ah13---calm-quick-plants-the-hands-on-every-climb): CALM QUICK plants the hands before every pull; E held before a standing or walking jump is never lost; the third-person camera keeps its distance in a climb; no first-person pop at the catch. [D08AH14](../jobs/traversal.md#d08ah14---ledges-just-over-the-mantles-height-limit) (ledges just over the original's height limit) waits for after the release. User accepted.

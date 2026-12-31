@@ -34,8 +34,12 @@ static constexpr unsigned crouch_walk_ticks=30000, crouch_walk_ramp=6, crouch_id
 // D08K12: share standing locomotion's configured speed modifier / RUN MODE.
 // Only travel changes: the crouch hull and distance-driven gait keep ownership.
 // Original swimming's forced shallow-water run must not override this stance.
-static double crouch_walk_speed() {return modern_pace(input_running(false))*300/1024;}   // units a second
-static double crouch_walk_step() {return modern_pace_step(input_running(false));}
+// D08AL5: not running, at the land walk's pace, as WALK has it (travel_pace, D08AL4).
+static double crouch_walk_speed() {return travel_pace(input_running(false))*300/1024;}   // units a second
+static double crouch_walk_step() {return travel_pace(input_running(false))*pace_nominal_dt/1024.0;}
+// The walk clips' short steps suit ORIGINAL's 623 units a second. BRISK and SOURCE would
+// play them two and three times as fast; the run clips' long low strides carry those.
+static bool crouch_long_strides() {return input_running(false) || walk_gait()!=WalkGait::original;}
 static std::atomic<bool> crouch_walk_owning{false};
 // Host state: which extra clip channel 0 shows (0 = none: the original's own
 // kneel), the gait phase and the remaining pose transition.
@@ -202,7 +206,7 @@ static void crouch_walk_update(CPUState* cpu,bool landed=false) {
     uint32_t first,count;
     // Old packs keep working. Run clips have separate matching upper poses;
     // retain phase across walk/run and blend from the displayed pose below.
-    const bool running=moving && input_running(false) &&
+    const bool running=moving && crouch_long_strides() &&
         crouch_walk_frames(direction+20,first,count);
     const unsigned clip=direction+(running?20:0);
     if(!crouch_walk_frames(clip,first,count))return;
@@ -242,7 +246,7 @@ static void crouch_walk_update(CPUState* cpu,bool landed=false) {
                 crouch_walk_release();
                 if(original_call(cpu,0x8003f060,1)) {
                     const unsigned dt=psx_mod_read_half(player+0xba);
-                    const double speed=dt ? std::min(2048.0,std::hypot(double(mx),double(mz))*1024.0/dt) : 0;
+                    const double speed=dt ? std::min(walk_off_speed(),std::hypot(double(mx),double(mz))*1024.0/dt) : 0;
                     const double len=std::hypot(double(mx),double(mz));
                     psx_mod_write_word(player+0x1f4,int32_t(std::lround(mx*speed/len)));
                     psx_mod_write_word(player+0x1fc,int32_t(std::lround(mz*speed/len)));

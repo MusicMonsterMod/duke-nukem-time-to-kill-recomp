@@ -362,6 +362,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D08AL2](jobs/traversal.md#d08al2---source-jump-animation) | SOURCE jump animation: upright, knees tucked, hands ready, same flight | Done (user-accepted 2026-12-30) | D08AL |
 | [D08AL3](jobs/traversal.md#d08al3---jump-weight-source) | JUMP WEIGHT SOURCE: the same jump with Half-Life 2's gravity, the default of the SOURCE style | Done (user-accepted 2026-12-30) | D08AL2, D08AK3 |
 | [D08AL4](jobs/traversal.md#d08al4---swimming-and-the-jetpack-at-the-walk-setting) | Swimming and the jetpack go at the walking pace of the WALK setting, so it changes with the profile; running unchanged | Done (user-accepted 2026-12-31) | D08AL1, D08Q9 |
+| [D08AL5](jobs/traversal.md#d08al5---crouch-walking-at-the-walk-setting) | Crouch walking goes at the pace of the WALK setting, as swimming and the jetpack do | Done (user-accepted 2026-12-31) | D08AL4, D08K12 |
 | [D08AM](jobs/traversal.md#d08am---jump-momentum) | JUMP MOMENTUM, a new row of CUSTOMIZE STYLE: A or D alone steers a jump and no longer takes its forward speed; on in SOURCE | Done (user-accepted 2026-12-30) | D08AK3, D08AL3 |
 | [D08AI](jobs/traversal.md#d08ai---duke-3d-play-style-matching-duke-nukem-3d) | DUKE 3D play style, matching Duke Nukem 3D | Canceled (user decision 2026-12-24) | D19Z14, D08AH |
 | [D08AI1](jobs/traversal.md#d08ai1---speed-lab-for-the-duke-3d-style) | Speed lab for the DUKE 3D style | Canceled (user decision 2026-12-24) | D08AH |

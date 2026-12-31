@@ -1711,7 +1711,7 @@ rows of CUSTOMIZE STYLE, both part of SOURCE and usable in your own mix:
   to a quarter of a second and then stops dead, and the shortest tap is a whole
   stride. With SOURCE every key counts at once. He is at full speed in 0.17 s,
   stands 0.17 s after you let go, and stops in 0.05 s if you tap the opposite key.
-  The top speeds, running, crouched and on steroids, are the same as before (walking: WALK, below).
+  The top speeds, running and on steroids, are the same as before (walking and crouched: WALK, below).
   Let go near an edge and he stops instead of sliding off.
   Jumps (with JUMP MANUAL) leave the ground the moment you press, from any stance:
   standing, stopping, crouched or just landed, with no wind-up. Press up to 0.2 s
@@ -1737,8 +1737,8 @@ side is as before. On a gamepad, a stick pushed sideways does the same. With ORI
 A or D alone turns the whole jump to the side, so W has to stay held.
 
 **Faster walks and the compact jump (Modernized, D08AL, accepted 2026-12-30).** Two
-more rows of CUSTOMIZE STYLE. Running and crouching keep their speeds, and so does the
-slow wade in deeper water. Swimming and the EDUKE32 jetpack go at the WALK pace when he is not running; shallow water he walks through as on land.
+more rows of CUSTOMIZE STYLE. Running keeps its speed, and so does the
+slow wade in deeper water. Crouch walking, swimming and the EDUKE32 jetpack go at the WALK pace when he is not running; shallow water he walks through as on land.
 
 - **WALK** is how fast Duke goes when he walks (**Shift** with ALWAYS RUN on). **BRISK**, in
   MODERN, is twice the original pace: a quick, upright walk. **SOURCE**, in SOURCE, is three

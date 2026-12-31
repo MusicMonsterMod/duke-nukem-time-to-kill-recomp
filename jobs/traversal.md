@@ -6599,6 +6599,18 @@ scatter). Under water, clear of walls: BRISK 1495, SOURCE 2234. Not changed: the
 slow wade in deeper water, crouch walking, SWIMMING ORIGINAL and the CLASSIC
 jetpack. User accepted.
 
+### D08AL5 - Crouch walking at the WALK setting
+
+**Status: Done (user-accepted 2026-12-31). Dependencies: D08AL4, D08K12.**
+The user asked for the crouch walk to go at the pace of the walk, as swimming and the jetpack do since D08AL4. It kept the original's slow walk with every WALK setting.
+
+**Acceptance:** crouched and not running, Duke goes as fast as he walks with each WALK setting, in every direction; the crouched run and WALK ORIGINAL are unchanged; Vanilla unchanged.
+
+**2026-12-31:** `crouch_walk.inc` takes its pace from `travel_pace`. The walk clips' short steps would play two and three times as fast with BRISK and SOURCE, so those
+use the crouched run's long low strides, by distance as before. Off an edge he keeps the pace he had, as a walk does (`walk_off_speed`).
+Measured in game, third person, forward, walking / crouched, units a second: SOURCE about 1866 / 1700 to 1865, BRISK 1245 / 1200 to 1440, ORIGINAL 610 / 630 (short samples, so they scatter). Backward and to the
+side agree too. GROUND SOURCE and GROUND ORIGINAL were both run. User accepted.
+
 ### D08AM - JUMP MOMENTUM
 
 **Status: Done (user-accepted 2026-12-30). Dependencies: D08AK3, D08AL3.** [Note 728](../documentation/728-d08am-jump-momentum.md).

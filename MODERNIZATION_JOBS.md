@@ -343,6 +343,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D08AJ3](jobs/traversal.md#d08aj3---shimmy-motion-and-collision) | Shimmy motion and collision: steady pace, stick pace, stop and turn at any moment | Done (user-accepted 2026-12-25) | D08AJ1, D08AJ2 |
 | [D08AJ4](jobs/traversal.md#d08aj4---hand-over-hand-shimmy-animation) | Hand-over-hand shimmy animation with hands that hold the ledge | Done (user-accepted 2026-12-25) | D08AJ1, D08AJ3 |
 | [D08AJ5](jobs/traversal.md#d08aj5---shimmy-in-first-person-with-the-camera-and-weapons) | Shimmy in first person, with the camera, one-hand fire, pull-up and drop | Done (user-accepted 2026-12-25) | D08AJ4 |
+| [D08AJ6](jobs/traversal.md#d08aj6---smooth-first-person-view-round-ledge-corners) | Smooth first-person view round ledge corners: the turn is drawn on every frame, not once an update | Done (user-accepted 2026-12-31) | D08AJ5 |
 | [D08AK](jobs/traversal.md#d08ak---source-play-style-parent) | SOURCE play style: grounded, precise motion after Half-Life 2 and CS:GO, with automatic climbing (parent) | Done (user-accepted 2026-12-30) | D19Z14, D08AH, D24W5 |
 | [D08AK1](jobs/traversal.md#d08ak1---how-half-life-2-and-csgo-move) | How Half-Life 2 and CS:GO move: research and numbers for our scale | Done | D08AK |
 | [D08AK2](jobs/traversal.md#d08ak2---playable-browser-demo-of-the-source-motion) | Playable browser demo of the SOURCE motion against today's | Done | D08AK1 |

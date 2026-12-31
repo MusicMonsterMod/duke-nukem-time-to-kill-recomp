@@ -303,6 +303,7 @@ struct InterpState {
     CameraState camera{};
     bool has_pivot=false; double pivot[3]{};   // orbit pivot (late camera, third person)
     bool faces=false; double heading=0;        // D10I: Duke's heading, when the view turns him
+    double carried=0;                          // D08AJ6: view_carried_yaw at this update
     int nactors=0;
     ActorState actor[max_actors];
     int nposes=0;
@@ -356,6 +357,7 @@ void capture_state(InterpState& st) {
     read_camera(st.camera,composition_camera());
     st.has_pivot=late_pivot(st.pivot);
     st.faces=late_heading(st.heading);
+    st.carried=view_carried_yaw();
     st.nactors=0;
     auto add=[&](uint32_t actor){
         for(int i=0;i<st.nactors;++i) if(st.actor[i].actor==actor) return;
@@ -1202,6 +1204,9 @@ bool apply_late(const InterpState& a,const InterpState& b,double alpha,Params& p
     double ly=0,lp=0;
     // D52: the mouse never turns a game-owned camera (security monitors).
     if(!(p.flags&1) || p.camera.base!=camera_base || !late_view(ly,lp,look_ms)) return false;
+    // D08AJ6: a ledge corner turns the view once a player update, while the eye
+    // and the hands are drawn in between. The turn goes with them.
+    ly-=view_carried_yaw()-(a.carried+(b.carried-a.carried)*alpha);
     CameraState& c=p.camera;
     double ra[9];
     for(int r=0;r<3;++r) {
@@ -1906,7 +1911,7 @@ void capture(CPUState* cpu,int kind) {
         }
         captured_menu=f->menu;
     }
-    if(f->loading) {f->state.nactors=0;f->state.has_pivot=f->state.faces=false;read_camera(f->state.camera);}
+    if(f->loading) {f->state.nactors=0;f->state.has_pivot=f->state.faces=false;f->state.carried=view_carried_yaw();read_camera(f->state.camera);}
     else capture_state(f->state);
     static const bool pose_trace=std::getenv("DNTTK_POSE_TRACE")!=nullptr;
     if(pose_trace) std::fprintf(stderr,

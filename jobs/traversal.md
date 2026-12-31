@@ -5353,6 +5353,21 @@ In a corner W and fire wait until he is on the nearer face, up to 0.65 s. [note 
 
 Closed out 2026-12-25. User accepted.
 
+### D08AJ6 - Smooth first-person view round ledge corners
+
+**Status: Done (user-accepted 2026-12-31). Dependencies: D08AJ5.**
+In first person the view looked like it dropped to a low frame rate while Duke went round a ledge corner; third person was smooth. Presentation only.
+
+**Acceptance:** in first person the view turns on every drawn frame round outside and inside corners, and the mouse still looks freely.
+
+Work log, 2026-12-31: `shimmy_step` turns the view once a player update (30 a second), and the redraws took that angle live while they placed the
+eye and the hands between two updates. The turn is now counted (`carried_yaw`) and each redraw takes back what its moment has not reached
+(`apply_late`). Measured on a copy of the reported save, 60 frames a second, four corners each: before, 16 or 17 of 33 to 35 frames (21 of 43 at the inside
+corner) did not turn at all and the largest step was 7.7 degrees; after, none stands still and the largest step is 3.9. The path and the gameplay heading are unchanged.
+[note 697](../documentation/697-d08aj3-shimmy-motion.md). Not measured: mouse movement during a corner, and rates above 60.
+
+Closed out 2026-12-31. User accepted.
+
 ### D08AK - SOURCE play style (parent)
 
 **Status: Done (user-accepted 2026-12-30). Dependencies: D19Z14, D08AH, D24W5.** Parent of D08AK1-D08AK3.

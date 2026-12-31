@@ -231,6 +231,12 @@ static PSX_RL uint32_t presentation_vector;
 PSX_RL_COPY(presentation_vector)
 static PSX_RL double yaw,pitch,radius,preferred_radius,distance_seen;
 PSX_RL_COPY(yaw) PSX_RL_COPY(pitch) PSX_RL_COPY(radius) PSX_RL_COPY(preferred_radius) PSX_RL_COPY(distance_seen)
+// D08AJ6: all the turn a player update has given the view on its own (a ledge
+// corner, shimmy.inc), never the player's look. A redraw takes back the part
+// that its moment between two updates has not reached yet (frame_replay.cpp).
+static PSX_RL double carried_yaw;
+PSX_RL_COPY(carried_yaw)
+double view_carried_yaw() {return carried_yaw;}
 static PSX_RL uint64_t distance_epoch,distance_frame;
 PSX_RL_COPY(distance_epoch) PSX_RL_COPY(distance_frame)
 // D10: recenter swing, shoulder offset and persisted camera preferences.

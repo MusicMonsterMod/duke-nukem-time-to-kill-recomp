@@ -239,6 +239,7 @@ double late_fp_blend();
 // from the game frame's own eye (first_person.inc). True when eye moved.
 bool drawn_eye_hold(const double* from,double* eye);
 bool late_heading(double& heading);   // D10I
+double view_carried_yaw();   // D08AJ6
 bool late_rigid_boom();
 void replay_body_camera(bool duke);
 void replay_beam_roots();

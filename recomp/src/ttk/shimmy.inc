@@ -425,7 +425,7 @@ static void shimmy_step(CPUState* cpu) {
     // mouse still looks where it likes. In third person the camera stays free.
     if(first_person_seen()) {
         const double come=wrap_yaw(shimmy_yaw(heading-int(psx_mod_read_half(player+0x1c)&4095)));
-        if(come!=0 && std::abs(come)<.5)ttk::yaw=wrap_yaw(ttk::yaw+come);
+        if(come!=0 && std::abs(come)<.5) {ttk::yaw=wrap_yaw(ttk::yaw+come);carried_yaw+=come;}
     }
     psx_mod_write_half(player+0x1c,heading);psx_mod_write_half(player+0x24,heading);
 }

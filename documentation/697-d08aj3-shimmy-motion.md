@@ -59,6 +59,7 @@ ORIGINAL. Developer: `DNTTK_SHIMMY_POSE=0` (no pose). Debug port: `shimmy`, `shi
 Faults found by the testers and fixed:
 
 - The view in first person stayed behind at corners: `shimmy_step` turns it by what Duke turns.
+- That turn came once an update, so the drawn view stood still on every second frame at 60 a second (D08AJ6, 2026-12-31). `carried_yaw` counts it and `apply_late` blends it as it does the eye and the hands.
 - The hang code can run twice in an update and moved him 20 to 36 units under the bars: the host's place is written back.
 - A direction held through a catch started clip 152 or 153 at its end, and they repeat while it is held. Left and Right are now withheld from the catch on.
 - STICK RUN stretches every lean to a full one: the pace reads the raw push (`InputFrame::push`). On a ledge the stick has four ways, so a low thumb does not drop him.

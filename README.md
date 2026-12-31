@@ -127,14 +127,17 @@ From the beta on, the game tells you when there is a new version. Once a day, on
 the title screen, it reads one small text file from this project's page. If there
 is something new, it shows what, and you choose: update, later, or skip this version.
 
-- **On Windows**, and with the AppImage and the `.tar.gz` on Linux, the game updates
-  itself: press **UPDATE**, and it downloads the new version, checks that it really is
-  mine, and starts again with it. Your old version stays until the new one has worked.
-- The Flatpak is updated by its store.
-- Your saves, memory cards, settings and disc image stay as they are.
-- The question sends nothing about you or your computer. As with any website, the
-  server sees your internet address. The very first start does not ask, and
-  **OPTIONS**, **UPDATES** turns it off.
+Press **UPDATE**, and the game downloads the new version, checks that it really is
+mine, and starts again with it. Your old version stays until the new one has worked.
+Your saves, memory cards, settings and disc image stay as they are.
+
+- **Windows**: the game updates itself.
+- **Linux, AppImage and `.tar.gz`**: the game updates itself.
+- **Linux, Flatpak**: your software store updates it, so the game does not ask.
+
+The question sends nothing about you or your computer. As with any website, the
+server sees your internet address. The very first start does not ask, and
+**OPTIONS**, **UPDATES** turns it off.
 
 ## Controls
 

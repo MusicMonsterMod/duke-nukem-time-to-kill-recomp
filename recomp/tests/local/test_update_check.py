@@ -95,6 +95,14 @@ class Server(http.server.BaseHTTPRequestHandler):
             pass
 
 
+def small_drives():
+    """Ubuntu can allow the private room and still forbid to mount in it: only a mount tells."""
+    if not shutil.which('unshare'):
+        return False
+    with tempfile.TemporaryDirectory() as d:
+        return not subprocess.run(['unshare', '-rm', 'mount', '-t', 'tmpfs', '-o', 'size=1m', 'none', d], capture_output=True).returncode
+
+
 @unittest.skipUnless(os.name == 'posix' and shutil.which('c++') and shutil.which('openssl'), 'needs c++ and openssl')
 class UpdateCheck(unittest.TestCase):
     @classmethod
@@ -301,7 +309,7 @@ class UpdateCheck(unittest.TestCase):
                 self.assertEqual(self.install(save=how), 'failed|WINDOWS OR YOUR ANTIVIRUS DID NOT ACCEPT THE FILE')
                 self.assertEqual(self.left(), [])
 
-    @unittest.skipIf(subprocess.run(['unshare', '-rm', 'true'], capture_output=True).returncode if shutil.which('unshare') else True, 'no small drive can be made here')
+    @unittest.skipUnless(small_drives(), 'no small drive can be made here')
     def test_a_full_drive(self):
         out = self.install(limit='20m')
         self.assertIn('NOT ENOUGH ROOM', out)

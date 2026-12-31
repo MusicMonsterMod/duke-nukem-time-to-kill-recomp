@@ -2,6 +2,10 @@
 
 [D77](../jobs/weapons-combat.md#d77---freezethrower-as-in-duke-nukem-3d): ice takes health and only the last hit freezes, for enemies and for Duke; a touch no longer shatters; Duke kicks frozen enemies by himself. ADVANCED > COMBAT > FREEZETHROWER: ORIGINAL goes back; Vanilla unchanged. Measured in the game in both settings ([note 729](729-d77-freezethrower.md)).
 
+## 2026-12-31 - D78A (Done)
+
+[D78A](../jobs/menus-ui.md#d78a---the-update-check-asks-once-on-its-own-page): before the first main menu, one page asks whether to keep the daily update check on; the line under CONFIRM is gone. User accepted. New for the first update: [D17CO](../jobs/graphics.md#d17co---smooth-textures-as-an-option), smooth textures as an option.
+
 ## 2026-12-31 - D78, D19Z15 (Done)
 
 [D78](../jobs/menus-ui.md#d78---recompiled-on-the-title-the-version-on-the-main-menu): RECOMPILED under the title on PRESS START and the main menu; the version in the main menu's lower right corner, in the console's letters. [D19Z15](../jobs/menus-ui.md#d19z15---smooth-wheel-scrolling-with-the-pointer-over-the-list): the wheel scrolls long menu pages smoothly with the pointer over the rows. User accepted.

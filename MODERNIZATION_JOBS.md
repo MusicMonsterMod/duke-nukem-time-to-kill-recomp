@@ -767,6 +767,7 @@ All jobs start **Todo**. Dependencies are prerequisites for completion; small in
 | [D24U](jobs/project.md#d24u---test-round-on-systems-nobody-has-tried) | Test round on systems nobody has tried | Todo (with the first alpha) | D24L, D24N |
 | [D24V](jobs/project.md#d24v---updates-from-inside-the-game) | Updates from inside the game: a signed version file, looked at once a day on the title screen; a page of what is new; one press downloads, checks and installs it, with saves and settings kept | In progress (AppImage, .tar.gz and Windows proven with test builds; nothing online yet) | D24K, D24L, D24N |
 | [D78](jobs/menus-ui.md#d78---recompiled-on-the-title-the-version-on-the-main-menu) | PRESS START and the main menu say RECOMPILED under the title, and the main menu shows the version in its lower right corner | Done (user-accepted 2026-12-31) | D19AQ, D24V |
+| [D78A](jobs/menus-ui.md#d78a---the-update-check-asks-once-on-its-own-page) | The first start asks once, on its own page, whether to keep the daily update check on | Done (user-accepted 2026-12-31) | D24V, D78 |
 | [D24W](jobs/project.md#d24w---first-windows-test-reports) | First Windows test reports of the alpha (parent of D24W1-D24W7) | Done (user-accepted 2026-12-30) | D24N |
 | [D24W1](jobs/project.md#d24w1---half-second-stalls-on-windows-and-proton) | Half-second stalls on Windows and Proton: the game, picture and sound stop together, about once a minute in the logged session | Done (user-accepted 2026-12-30) | D24W |
 | [D24W2](jobs/project.md#d24w2---second-key-card-missing-in-level-1) | Second key card missing in level 1: one report, not repeated on a second run | Monitoring | D24W, D64 |
@@ -1087,6 +1088,7 @@ Jobs for the version after the first release. They are kept, not canceled: the h
 
 | ID | Job | Status | Depends on |
 | --- | --- | --- | --- |
+| [D17CO](jobs/graphics.md#d17co---smooth-textures-as-an-option) | Smooth (bilinear) textures as an option in DISPLAY, off by default, for the first update | **V2** (post-release) | - |
 | [D08AH14](jobs/traversal.md#d08ah14---ledges-just-over-the-mantles-height-limit) | Ledges just over the mantle's height limit: on sloping ground one ledge can be climbed from one side and not from the other (the original's limit is 1088 units; the MINER 69ER one is 1089 and more) | **V2** (post-release; deferred by the user) | D08AH13 |
 | [D23BB](jobs/campaign-performance.md#d23bb---flame-sweep-on-the-host) | Flame sweep on the host: an exact native port of the projectile sweep `0x8006dd2c` (HOG HEAVEN's wall jets with the flamethrower are the one spot with slow updates), billed at the original's measure: host time, not emulated cycles | **V2** (post-release; D23AZ proposal) | D23AZ |
 | [D23BC](jobs/campaign-performance.md#d23bc---flamethrower-damage-apart-from-its-draw) | Flamethrower damage apart from its draw: after a write audit, an exact port of `0x8003cca4` that bills only its damage loop so the draw (105k-140k an update while firing) runs off the clock | **V2** (post-release; D23AZ proposal) | D23AZ |

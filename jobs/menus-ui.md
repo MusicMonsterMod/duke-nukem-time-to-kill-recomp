@@ -5827,3 +5827,13 @@ image, `ttk_version_image`, drawn by the console's own text code; the presenter 
 start's line about updates moved up, above it. A developer's own launch shows the same number as a release. A first version was twice the console's size with wider spacing and did not read as
 the same lettering; it is now the console's size and spacing (1280 font pixels across the picture, in every window shape). Checked in game at 16:9 and 4:3, with the cursor moved, and OPTIONS (not there).
 Not checked in game: the SDL fallback renderer, 21:9, the first start's line over the number. User accepted.
+
+### D78A - The update check asks once, on its own page
+
+**Status: Done (user-accepted 2026-12-31). Dependencies: D24V, D78.**
+
+The first start's line about the daily check stood close under CONFIRM on the main menu, was hard to read and could not be dismissed.
+
+- **2026-12-31:** Three designs were shown (a page that asks once, a box in the corner, no notice); the user chose the page. Before the first main menu, UPDATES says what the check does and asks KEEP IT ON or
+TURN IT OFF (`update_question`, `update_page.inc`); Escape and right click keep it on. The answer is kept in `updates.txt` (`answered`, in place of `told`), so players of an earlier version are asked once too,
+unless they have turned the check off. No connection is made before the answer, nor in that session. The line on the main menu is gone. Checked in game at 16:9 and 4:3: TURN IT OFF, Escape, what is kept. User accepted.

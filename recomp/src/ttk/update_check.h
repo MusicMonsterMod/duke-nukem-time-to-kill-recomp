@@ -23,6 +23,7 @@ void asked();               // it did: not again in this session
 void later();
 void skip();
 bool open_page();           // the download page, in the player's browser
-bool first_words();         // the line that says the check exists: this session shows it
+bool question();            // the first start's question waits for its answer
+void answer(bool on);       // it: CHECK FOR UPDATES on or off, never asked again
 unsigned looks();           // diagnostics: how often this session asked the address
 }

@@ -28,11 +28,11 @@ int main(int n,char** a) {
     for(const char* s:{"","http://example.org/","https://","https:///x","https://a b.org/x","https://me@evil.org/x","file:///etc/passwd","https://x.org/\"x","https://x.org/`x`","https://-x.org/","https://x.org/$(x)"}) assert(!page_ok(s));
     assert(date_ok("2027-01-09") && !date_ok("2027-13-09") && !date_ok("2027-1-9") && !date_ok("9 January "));
     assert(day_over(0,100) && !day_over(1000000,1000000+86399) && day_over(1000000,1000000+86400) && day_over(2000000,1000000));
-    Memory m;m.look=false;m.told=true;m.looked=1798650000;m.later=5;m.skip="0.1.0-beta.1";
+    Memory m;m.look=false;m.answered=true;m.looked=1798650000;m.later=5;m.skip="0.1.0-beta.1";
     const Memory b=read_memory(write_memory(m));
-    assert(!b.look && b.told && b.looked==m.looked && b.later==5 && b.skip==m.skip);
+    assert(!b.look && b.answered && b.looked==m.looked && b.later==5 && b.skip==m.skip);
     assert(skipped(b,"0.1.0-beta.1") && skipped(b,"0.1.0-alpha.7") && !skipped(b,"0.1.0-beta.2") && !skipped(Memory{},"0.1.0"));
     const Memory junk=read_memory(std::string("look\nlooked -5\nlater 99999999999999999999\nskip me\n\0\xff",50));
-    assert(junk.look && !junk.told && junk.looked==0 && junk.later==0 && junk.skip.empty());
+    assert(junk.look && !junk.answered && junk.looked==0 && junk.later==0 && junk.skip.empty());
     std::printf("update rules pass\n");
 }

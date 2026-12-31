@@ -6707,9 +6707,9 @@ src/ttk/update_check.cpp	ttk::update::loaded
 src/ttk/update_check.cpp	ttk::update::memory
 src/ttk/update_check.cpp	ttk::update::mine()::v
 src/ttk/update_check.cpp	ttk::update::mutex
+src/ttk/update_check.cpp	ttk::update::question_now
 src/ttk/update_check.cpp	ttk::update::running
 src/ttk/update_check.cpp	ttk::update::stop
-src/ttk/update_check.cpp	ttk::update::words_now
 src/ttk/update_check.cpp	ttk::update::worker
 src/ttk/update_fetch.cpp	ttk::update::fetch(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, int, std::atomic<bool> const&, bool, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, char const*)::library
 src/ttk/update_fetch.cpp	ttk::update::fetch(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, int, std::atomic<bool> const&, bool, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, char const*)::ready

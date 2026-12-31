@@ -1,4 +1,5 @@
 // D24V: the pages of the update check (Modernized, update_check.h).
+//   UPDATES       once, before the first main menu: keep the check on, or not (D24V6)
 //   NEW VERSION   opens once by itself on the main menu, or from its UPDATE GAME
 //   UPDATES       in the title's OPTIONS: the switch, CHECK NOW, WHAT'S NEW
 //   WHAT'S NEW    this version's own lines (update_news.h)
@@ -7,7 +8,7 @@
 // they follow a list's scroll. The news are host text in the 4:3 menu area,
 // as CREDITS; rows, hints and prompts are the game's letters.
 namespace {
-enum UpdateView {update_offer,update_settings,update_whats_new,update_loading};
+enum UpdateView {update_offer,update_settings,update_whats_new,update_loading,update_question};
 bool update_from_options=false;     // NEW VERSION came from CHECK NOW
 bool update_wait=false;             // CHECK NOW: its answer opens NEW VERSION
 int update_opened=0;                // UPDATE: 1 the browser has the page, -1 it could not be opened
@@ -17,9 +18,11 @@ bool update_shown() {return update::available();}
 int option_rows() {return (int)std::size(options_items)-(psx_mod_read_half(game_mode)==0 && update_shown() ? 0 : 1);}
 bool update_row() {update::News n;return update::newer(n);}
 bool update_dims() {return page==Page::Update && top!=update_settings;}
-int update_rows() {return page!=Page::Update || top==update_whats_new ? 0 : top==update_loading && update::installing()!=update::Install::Failed ? 1 : 3;}
+int update_rows() {return page!=Page::Update || top==update_whats_new ? 0 : top==update_question ? 2 : top==update_loading && update::installing()!=update::Install::Failed ? 1 : 3;}
 void update_from_main() {update_from_options=false;update_opened=0;update_open(update_offer,0);}
 void update_to_main() {open_list(Page::Main,update_row() ? Act::Update : Act::OnePlayer);title_enter=true;}
+void update_ask_first() {if(page==Page::Main && update::question()) update_open(update_question,0);}
+void update_answer(bool on) {update::answer(on);update_to_main();}
 void update_to_options() {page=Page::Options;screen=-1;top=0;cursor=option_rows()-1;thumb_hide();}
 void update_move(int dir) {if(const int n=update_rows()) {cursor=(cursor+dir+n)%n;update_opened=0;sound(1);}}
 void update_change() {if(top==update_settings && cursor==0) {update::set_looking(!update::looking_on());sound(1);}}
@@ -30,6 +33,7 @@ void update_quit() {
 }
 void update_back() {
     sound(0);
+    if(top==update_question) {update_answer(true);return;}   // Escape leaves it as it is: on
     if(top==update_loading) {   // CANCEL, or away from the reason it failed
         if(update::installing()==update::Install::Failed) {update::install_forget();update_open(update_offer,1);}
         else update::install_cancel();
@@ -41,6 +45,7 @@ void update_back() {
     if(update_from_options) update_open(update_settings,1); else update_to_main();
 }
 void update_confirm() {
+    if(top==update_question) {sound(0);update_answer(cursor==0);return;}
     if(top==update_settings) {
         if(cursor==0) update_change();
         else if(cursor==1) {if(update::look()!=update::Look::Looking) update::look_now();update_wait=true;sound(0);}
@@ -81,20 +86,11 @@ void update_tick() {
     }
     if(page!=Page::Main && page!=Page::Press) return;
     update::title();
+    if(page==Page::Main && title_cmds.empty()) {update_ask_first();if(page!=Page::Main) return;}
     const uint64_t t=SDL_GetTicks();
     if(page!=Page::Main || title_activity || !title_cmds.empty()) {update_quiet_since=t;return;}
     // Never under a key on its way: the menu has been still for a moment.
     if(pending_state<0 && t-update_quiet_since>=700 && update::ask_due()) {update::asked();update_from_main();sound(0);}
-}
-// The first start's one line, in the title's lower right corner; the left one is STREAMER MODE ON's.
-void update_main_words(Guest& g,const Geometry& geo) {
-    if(update_shown() && update::first_words()) {
-        const char* text="LOOKS FOR UPDATES DAILY. OPTIONS TURNS IT OFF";
-        if(ttk_font_line_height(TTK_FONT_STATS_VALUE)<=0) {g.say_dim(text,0,prompt_y(geo)+17,font_small|centre);return;}
-        OverlayText t{text,0,canvas_h-66,TTK_FONT_STATS_VALUE,1.f,1.5f,true};   // over the version (D78), small and sand-colored, as the pages' hints
-        t.x=canvas_w-16-int(overlay_line_w(t)*t.sx+0.5f)/2;
-        overlay_next.lines.push_back(t);
-    }
 }
 std::string update_letters(std::string s) {for(char& c:s) c=c>='a' && c<='z' ? char(c-32) : c;return s;}
 void update_heading(Guest& g,const Geometry& geo,const char* title,const std::string& under) {
@@ -138,6 +134,20 @@ void draw_update(Guest& g,const Geometry& geo) {
         update_lines(g,geo,std::vector<std::string>(std::begin(update::news_lines),std::end(update::news_lines)),200,44);
         overlay_commit();
         g.prompt(icon_triangle,"BACK",0,py);
+        return;
+    }
+    if(top==update_question) {
+        if(ttk_font_line_height(TTK_FONT_LEVEL_TITLE)>0) credits_line(TTK_FONT_LEVEL_TITLE,"UPDATES",canvas_w/2,72,1.875f,3.f,canvas_w-60,true);
+        else g.say("UPDATES",0,heading_y(geo),font_menu|centre);
+        update_lines(g,geo,{"ONCE A DAY, THE GAME CAN LOOK FOR A NEW VERSION.","NOTHING IS DOWNLOADED UNLESS YOU SAY SO."},208,44);
+        static const char* const rows[]={"KEEP IT ON","TURN IT OFF"};
+        for(int i=0;i<2;++i) {g.say(rows[i],0,2+19*i,font_menu|centre|(i==cursor ? blue : 0));hot_label(g,i,rows[i],0,2+19*i,font_menu,19);}
+        const char* later="YOU CAN CHANGE THIS LATER IN OPTIONS > UPDATES";
+        if(ttk_font_line_height(TTK_FONT_STATS_VALUE)>0) credits_line(TTK_FONT_STATS_VALUE,later,canvas_w/2,500,4.f/3.f,2.f,canvas_w-60,true);
+        else g.say(later,0,58,font_small|centre);
+        overlay_commit();
+        g.prompt(icon_select,"SELECT",-geo.w/4,py);
+        g.prompt(icon_cross,"CONFIRM",geo.w/4,py);
         return;
     }
     update::News n;update::newest_seen(n);

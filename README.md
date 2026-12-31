@@ -136,8 +136,8 @@ Your saves, memory cards, settings and disc image stay as they are.
 - **Linux, Flatpak**: your software store updates it, so the game does not ask.
 
 The question sends nothing about you or your computer. As with any website, the
-server sees your internet address. The very first start does not ask, and
-**OPTIONS**, **UPDATES** turns it off.
+server sees your internet address. The first time you play, a page lets you
+keep this on or turn it off. **OPTIONS**, **UPDATES** changes it later.
 
 ## Controls
 

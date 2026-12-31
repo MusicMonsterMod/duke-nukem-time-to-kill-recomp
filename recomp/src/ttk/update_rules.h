@@ -166,12 +166,12 @@ inline Verdict read_file(const std::string& file,const char* const* keys,size_t 
 
 // What the player chose and when we last looked (updates.txt: "word value" lines).
 struct Memory {
-    bool look=true,told=false;      // CHECK FOR UPDATES; the first start's line was shown
+    bool look=true,answered=false;  // CHECK FOR UPDATES; the first start's question was answered
     int64_t looked=0,later=0;       // seconds since 1970
     std::string skip;               // SKIP THIS VERSION
 };
 inline std::string write_memory(const Memory& m) {
-    std::string s=std::string("look ")+(m.look ? "on" : "off")+"\ntold "+(m.told ? "yes" : "no")+"\nlooked "+std::to_string(m.looked)+"\nlater "+std::to_string(m.later)+"\n";
+    std::string s=std::string("look ")+(m.look ? "on" : "off")+"\nanswered "+(m.answered ? "yes" : "no")+"\nlooked "+std::to_string(m.looked)+"\nlater "+std::to_string(m.later)+"\n";
     if(!m.skip.empty()) s+="skip "+m.skip+"\n";
     return s;
 }
@@ -191,7 +191,7 @@ inline Memory read_memory(const std::string& s) {
         const std::string word=line.substr(0,space),rest=line.substr(space+1);
         Version v;
         if(word=="look") m.look=rest!="off";
-        else if(word=="told") m.told=rest=="yes";
+        else if(word=="answered") m.answered=rest=="yes";
         else if(word=="looked") m.looked=seconds(rest);
         else if(word=="later") m.later=seconds(rest);
         else if(word=="skip" && parse_version(rest,v)) m.skip=rest;

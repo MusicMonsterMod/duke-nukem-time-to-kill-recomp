@@ -756,7 +756,7 @@ bool sound_master_pending=false;
 // Both are ours alone: no original screen or variable stands behind them.
 enum class Page {Options, Pause, Death, Brief, Ask, Main, Difficulty, TwoPlayer, Character, Keys, Load, LoadAsk, Save, SaveAsk, DeleteAsk, Stats, GameOver, SoundTest, Episode, Multi, Press, Levels, LevelAsk, Credits, Update};
 enum class Act {Resume, Brief, Options, Save, Load, Restart, MainMenu, Continue, Quit, QuitGame, OnePlayer, TwoPlayer, LevelSelect, RestoreKeys, Credits, Update};
-struct ListItem {const char* label;Act act;}; bool update_shown();bool update_row();void update_from_main();void update_tick();bool list_update=false;   // D24V (update_page.inc)
+struct ListItem {const char* label;Act act;}; bool update_shown();bool update_row();void update_from_main();void update_ask_first();void update_tick();bool list_update=false;   // D24V (update_page.inc)
 std::atomic<uint64_t> press_left_field{0};   // D20L: when PRESS START was left (its press is its own)
 bool title_page(Page p) {return p==Page::Press || p==Page::Main || p==Page::Difficulty || p==Page::TwoPlayer || p==Page::Character || p==Page::Episode || p==Page::Multi;}
 // D19AK: the episodes and the level index each starts at, its present-day
@@ -4635,7 +4635,7 @@ void hot_label(Guest& g,int index,const char* label,int x,int y,uint32_t font,in
     hot_band(Hot::Row,index,x-w/2,x+w-w/2,y,spacing,font==font_menu?menu_text_h:small_text_h);
 }
 bool overlay_title(const Geometry& geo,std::string text,int x,int y);
-void overlay_commit();void update_main_words(Guest& g,const Geometry& geo);   // D24V
+void overlay_commit();
 void title_words(const Geometry& geo,int hy,bool version);   // D78
 std::string text_of(int id);
 // D20L: the level's name as the game shows it (D61B: a hidden level's own).
@@ -4718,7 +4718,7 @@ void draw_main(Guest& g,const Geometry& geo) {
             {g.say_id(text_title1,0,hy,font_menu|centre);g.say_id(text_title2,0,hy+19,font_menu|centre);}
     }
     title_words(geo,hy,true);   // D78
-    update_main_words(g,geo);overlay_commit();   // D24V
+    overlay_commit();
     for(int i=0;i<(int)list.size();++i) {
         const int y=-30+15*i;
         const uint32_t f=font_small|centre|(i==cursor?blue:0);
@@ -5674,7 +5674,7 @@ int title_command(Cmd cmd, unsigned seat=0, int arg=0) {
             return -1;
         }
         if(cmd==Cmd::Pick) return -1;   // the pointer's row; its click confirms
-        enter_main();press_left_field=s_frame_count;
+        enter_main();update_ask_first();press_left_field=s_frame_count;
         return 0;
     case Page::Main: {
         const int n=(int)list.size();

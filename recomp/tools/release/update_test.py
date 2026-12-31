@@ -386,7 +386,7 @@ Game.menu_again = lambda self: (time.sleep(9), self.tap('enter', 2))
 
 
 def first_line(a):
-    """A new player's first start: no look for a version yet, and the line that says so."""
+    """A new player's first start: the page that asks, and no look for a version yet."""
     t = Trial(a, 'first-line')
     t.serve()
     (t.data / 'config/updates.txt').unlink()
@@ -396,6 +396,9 @@ def first_line(a):
         g.picture(a.work / 'first-line.png')
         if Site.asked:
             raise Failed('it asked before the player could say no')
+        g.tap('enter', 2)       # KEEP IT ON
+        if 'answered yes' not in (t.data / 'config/updates.txt').read_text():
+            raise Failed('the answer was not kept')
         g.leave()
     finally:
         g.kill()
@@ -637,7 +640,7 @@ def set_up(a):
         g.leave()
     finally:
         g.kill()
-    (t.data / 'config/updates.txt').write_text('look on\ntold yes\nlooked 0\nlater 0\n', newline='\n')
+    (t.data / 'config/updates.txt').write_text('look on\nanswered yes\nlooked 0\nlater 0\n', newline='\n')
     (t.data / 'config/update-news.txt').unlink(missing_ok=True)
     for n in (1, 2):
         fill_card(t.data / f'saves/card{n}.mcd', n)

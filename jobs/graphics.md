@@ -6353,3 +6353,17 @@ Acceptance: the strip runs through at this spot in first and third person; the c
 Work log 2026-12-30: the original draws the brick without a curb there, and the wall repair of D17CK stopped one panel short. The repair now covers the panel; the same fault was fixed in the copies of the alley (levels 5, 9
 and 13; not level 4 as written above) and on a rail in level 0, room 78. Brick pixels where the curb belongs went from 12,277 to 1,219. No collision or room data changed; textures only, Modernized only. 31,863 wall
 panels were searched; six doubtful places are listed and left alone. One of nine Vanilla pictures differed slightly between two runs, unexplained. [Note 723](../documentation/723-d17cn-alley-curb.md).
+
+### D17CO - Smooth textures as an option
+
+**Status: V2 (post-release; first update). Dependencies: none.**
+
+The OpenGL renderer has a bilinear texture filter from the framework (`u_filter`, `[video] texture_filtering` in the game configuration, default `nearest`). It is not offered in the menus.
+Tried on 2026-12-31 with a private configuration: it works for the world, enemies and first-person weapons. Floors and guns look cleaner, near walls softer. What the title draws itself stays crisp.
+
+**To do:**
+
+- A row in OPTIONS > DISPLAY, TEXTURE FILTER: CRISP (default) or SMOOTH, live, saved with the profile. Vanilla stays as it is.
+- Faint seams between texture tiles on grass and dirt (TIME TO KILL's first street, DUKE HILL's start).
+- Compare, for the user to choose: the title's own drawings (loading logo, item picker, mission items) left crisp, or smoothed as well. They have their own textures.
+- A look through every level: fences and other cutouts, water, sprites, enemies up close, decals, the sky. Frame time on the field laptop and the TV PC.

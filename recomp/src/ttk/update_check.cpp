@@ -19,7 +19,7 @@ constexpr int patience=12;   // seconds for the whole fetch
 std::mutex mutex;
 Memory memory;
 News found;                  // the last good file; have_found: it names a newer version
-bool have_found=false,loaded=false,asked_now=false,words_now=false,began=false;
+bool have_found=false,loaded=false,asked_now=false,question_now=false,began=false;
 Look last=Look::Never;
 unsigned asked_count=0;
 std::atomic<bool> stop{false},running{false};
@@ -114,9 +114,8 @@ void title() {
     if(began) return;
     began=true;load();
     if(!memory.look) return;
-    // The very first start only says that the check exists (first_words); it
-    // can be turned off before the first connection is ever made.
-    if(!memory.told) {words_now=true;return;}
+    // The very first start asks the player (question) and makes no connection.
+    if(!memory.answered) {question_now=true;return;}
     if(day_over(memory.looked,now())) begin();
 }
 void look_now() {if(!available()) return;std::lock_guard<std::mutex> lock(mutex);load();begin();}
@@ -149,10 +148,7 @@ bool open_page() {
     std::fprintf(stderr,"[TTK update] the download page %s\n",ok ? "was opened" : "could not be opened");
     return ok;
 }
-bool first_words() {
-    std::lock_guard<std::mutex> lock(mutex);
-    if(words_now && !memory.told) {memory.told=true;keep();}   // it is on the screen now
-    return words_now;
-}
+bool question() {std::lock_guard<std::mutex> lock(mutex);return question_now;}
+void answer(bool on) {std::lock_guard<std::mutex> lock(mutex);question_now=false;memory.answered=true;memory.look=on;keep();}
 unsigned looks() {std::lock_guard<std::mutex> lock(mutex);return asked_count;}
 }

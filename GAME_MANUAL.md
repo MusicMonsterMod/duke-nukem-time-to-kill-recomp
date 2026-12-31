@@ -361,8 +361,8 @@ number, date and what is new:
 have. With the check OFF the game makes no connection for it, except when you
 choose CHECK NOW.
 
-The first start makes no check. It only says that there is one, so you can turn
-it off first. The request holds nothing about you, your computer or your
+The first start makes no check. Before the main menu, one page asks whether to
+**KEEP IT ON** or **TURN IT OFF**; **Esc** keeps it on. It is not asked again. The request holds nothing about you, your computer or your
 version; the web server sees your internet address, as any web page does. The
 file that comes back is signed; the game ignores one that is not. Without a
 connection nothing happens and nothing waits.

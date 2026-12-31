@@ -3051,10 +3051,16 @@ void list_set_top(int first) {
 }
 // D19Z: the wheel only scrolls. On a page with a scroll bar it scrolls the
 // list a row a notch (over a slider too: sliders take Left / Right, a click or
-// a drag), and the selection stays the row under the pointer (or
-// stays put, kept in view); elsewhere nothing (D19D's wheel moved the
+// a drag), and the selection becomes the row under the pointer once the wheel
+// rests (or stays put, kept in view); elsewhere nothing (D19D's wheel moved the
 // selection on every list; the user chose scrolling lists only).
+// D19Z15: while the wheel turns, the selection goes with its row wherever the
+// pointer is. Taking the row under the pointer at every notch moved it twice a
+// notch (with the list, then back), which read as rough scrolling.
 bool rehover=false;
+uint64_t rehover_at=0;                      // not before this (SDL_GetTicks)
+constexpr uint64_t wheel_rest_ms=180;
+bool wheel_turning() {return rehover && SDL_GetTicks()<rehover_at;}
 void wheel_input(int notches) {
     const bool shown=layout_shown.valid && layout_shown.page==page && layout_shown.screen==screen;
     bool scrollable=false;
@@ -3062,7 +3068,7 @@ void wheel_input(int notches) {
     if(scrollable) {
         const int before=top;
         list_set_top(top-notches);
-        if(top!=before && pointer_active) rehover=true; // the row now under the pointer, once drawn
+        if(pointer_active && (top!=before || rehover)) {rehover=true;rehover_at=SDL_GetTicks()+wheel_rest_ms;}
     }
     // A page with no scroll bar has nothing to scroll: the wheel does nothing
     // (the pointer selects by hovering; the keys and pad move the selection).
@@ -3118,14 +3124,14 @@ void pointer_merge(MenuKeys::Pointer& p,const MenuKeys::Pointer& older) {
 // The scroll bar's arrows: a step of the selection (D19Z); SOUND TEST
 // scrolls its list a row instead, the selection kept in view (D19AI).
 void scroll_arrow(int dir) {
-    if(page==Page::SoundTest) {const int before=top;list_set_top(top+dir);if(top!=before && pointer_active) rehover=true;return;}
+    if(page==Page::SoundTest) {const int before=top;list_set_top(top+dir);if(top!=before && pointer_active) {rehover=true;rehover_at=0;}return;}
     move(dir);
 }
 void pointer_input(const MenuKeys::Pointer& p,uint16_t mode,uint64_t now) {
     if(!p.valid) {rehover=false;return;}
     int mx=0,my=0;
-    if(rehover && layout_current()) {
-        // The list scrolled under a resting pointer: its row is the selection.
+    if(rehover && !wheel_turning() && layout_current()) {
+        // The list scrolled under the pointer: its row is the selection.
         rehover=false;
         if(pointer_units(p.x,p.y,mx,my)) {
             const Hotspot* h=hot_at(mx,my);
@@ -3164,7 +3170,7 @@ void pointer_input(const MenuKeys::Pointer& p,uint16_t mode,uint64_t now) {
         }
         if(ptr_press.hot.kind==Hot::ScrollUp || ptr_press.hot.kind==Hot::ScrollDown)
             for(int n=repeat(rep_arrow,true,0,now);n>0;--n) scroll_arrow(ptr_press.hot.kind==Hot::ScrollUp ? -1 : 1);
-    } else if(p.moved && !p.held && layout_current() && pointer_units(p.x,p.y,mx,my)) {
+    } else if(p.moved && !p.held && !wheel_turning() && layout_current() && pointer_units(p.x,p.y,mx,my)) {
         pointer_active=true;
         const Hotspot* h=hot_at(mx,my);
         const int kind=h ? (int)h->kind : -1, index=h ? h->index : -1, device=h && h->kind==Hot::Device ? h->a : -1;
@@ -4630,6 +4636,7 @@ void hot_label(Guest& g,int index,const char* label,int x,int y,uint32_t font,in
 }
 bool overlay_title(const Geometry& geo,std::string text,int x,int y);
 void overlay_commit();void update_main_words(Guest& g,const Geometry& geo);   // D24V
+void title_words(const Geometry& geo,int hy,bool version);   // D78
 std::string text_of(int id);
 // D20L: the level's name as the game shows it (D61B: a hidden level's own).
 std::string level_name(int n) {
@@ -4710,6 +4717,7 @@ void draw_main(Guest& g,const Geometry& geo) {
            !overlay_title(geo,text_of(text_title2),geo.x0+geo.w/2,hy-title_heading_lift+main_title_gap))
             {g.say_id(text_title1,0,hy,font_menu|centre);g.say_id(text_title2,0,hy+19,font_menu|centre);}
     }
+    title_words(geo,hy,true);   // D78
     update_main_words(g,geo);overlay_commit();   // D24V
     for(int i=0;i<(int)list.size();++i) {
         const int y=-30+15*i;
@@ -4841,7 +4849,8 @@ struct Overlay {
     int slot=-1;bool dim=false;int tx=0,ty=0,tw=0,th=0; // thumbnail, canvas pixels
     int level=-1;                                        // D08G10: a level's picture instead of a slot's
     std::vector<OverlayText> lines;                      // centered at x, top at y
-    bool operator==(const Overlay& o) const {return slot==o.slot && level==o.level && dim==o.dim && tx==o.tx && ty==o.ty && tw==o.tw && th==o.th && lines==o.lines;}
+    bool version=false;                                  // D78: the main menu's, with the version in the corner
+    bool operator==(const Overlay& o) const {return slot==o.slot && level==o.level && dim==o.dim && tx==o.tx && ty==o.ty && tw==o.tw && th==o.th && version==o.version && lines==o.lines;}
 };
 std::mutex thumb_mutex;
 Overlay overlay_next, overlay_shown;
@@ -5031,12 +5040,23 @@ void overlay_compose(const Overlay& o,OverlayImage& out) {
         }
     }
 }
+// D78: PRESS START and the main menu say RECOMPILED under the 1998 title, in the
+// letters of the first CREDITS page; the main menu also which version this is
+// (ttk_version_image).
+constexpr int main_title_lines=2;
+void title_words(const Geometry& geo,int hy,bool version) {
+    overlay_next.version=version;
+    if(show_headings() && ttk_font_line_height(TTK_FONT_PANEL_TITLE)>0) {
+        OverlayText t{"RECOMPILED",canvas_w/2,canvas_y(geo,hy-title_heading_lift+main_title_lines*main_title_gap)+4,TTK_FONT_PANEL_TITLE,1.5f,2.25f,true};
+        overlay_next.lines.push_back(t);
+    }
+}
 // The page drew its image: compose what changed and show it.
 void overlay_commit() {
     if(overlay_capturing) {overlay_captured=overlay_next;overlay_next=Overlay{};return;}   // D19Z8
     std::lock_guard<std::mutex> lock(thumb_mutex);
     Overlay o=overlay_next;overlay_next=Overlay{};
-    if(o.slot<0 && o.level<0 && o.lines.empty()) {overlay_on=false;overlay_valid=false;return;}
+    if(o.slot<0 && o.level<0 && o.lines.empty() && !o.version) {overlay_on=false;overlay_valid=false;return;}
     if(!overlay_valid || !(o==overlay_shown)) {overlay_compose(o,overlay_live);overlay_shown=o;overlay_valid=true;}
     overlay_mode=psx_mod_read_half(game_mode);
     overlay_on=overlay_live.w>0;overlay_until=SDL_GetTicks()+(overlay_mode==0 ? 2500 : 250);
@@ -5598,6 +5618,7 @@ bool overlay_title(const Geometry& geo,std::string text,int x,int y);
 std::string text_of(int id);
 void overlay_commit();
 bool show_headings();
+void title_words(const Geometry& geo,int hy,bool version);
 int heading_y(const Geometry& geo);
 void draw_press(Guest& g,const Geometry& geo) {
     const int hy=heading_y(geo);
@@ -5606,6 +5627,7 @@ void draw_press(Guest& g,const Geometry& geo) {
            !overlay_title(geo,text_of(text_title2),geo.x0+geo.w/2,hy-title_heading_lift+main_title_gap))
             {g.say_id(text_title1,0,hy,font_menu|centre);g.say_id(text_title2,0,hy+19,font_menu|centre);}
     }
+    title_words(geo,hy,false);   // D78
     overlay_commit();
     const int y=-geo.y0-(geo.h>>4)-60;
     const bool shown=press_draw_mode==1 || (press_draw_mode==0 && press_blink_on());
@@ -7528,7 +7550,7 @@ extern "C" int ttk_menu_layer_quads(const float** quads,const uint32_t** atlas,i
         else if(lock.owns_lock() && owned && layout_current()) {
             want=coming_selection();
             int mx=0,my=0;
-            if(pending && pointer_active && pointer_units(fx,fy,mx,my))
+            if(pending && pointer_active && !wheel_turning() && pointer_units(fx,fy,mx,my))
                 if(const Hotspot* h=hot_at(mx,my)) if(h->kind==Hot::Row || h->kind==Hot::Slider) want=h->index;
         }
     }
@@ -7655,6 +7677,24 @@ extern "C" int ttk_level_stats_image(const uint32_t** pixels,int* width,int* hei
     *pixels=stats_out;*width=stats_canvas_w;*height=h;*hud=shown_hud;return 1;
 }
 extern "C" int ttk_level_stats_pixels(const uint32_t* pixels) {return pixels==stats_out;}
+// D78: the version, in the console's letters at the console's size, for the lower right corner of the
+// picture: the presenter places it there in every window shape. Up exactly
+// while the main menu's own image is.
+namespace ttk {namespace {std::vector<uint32_t> version_px;int version_w=0,version_h=0;}}
+extern "C" int ttk_version_image(const uint32_t** pixels,int* width,int* height) {
+    using namespace ttk;
+    std::lock_guard<std::mutex> lock(thumb_mutex);
+    if(!overlay_valid || !overlay_shown.version || SDL_GetTicks()>overlay_until || psx_mod_read_half(game_mode)!=overlay_mode || !steel_text()) return 0;
+    if(version_px.empty()) {
+        const std::string text=std::string("v")+update::news_version;
+        std::vector<uint32_t> room(512*64);   // drawn by the console's own code
+        if(!ttk_font_rasterize_console(text.c_str(),3,room.data(),512,64,512,&version_w,&version_h,nullptr,0) || version_w<=0 || version_h<=0) return 0;
+        version_px.assign(room.begin(),room.begin()+size_t(version_w)*version_h);
+    }
+    *pixels=version_px.data();*width=version_w;*height=version_h;
+    return 1;
+}
+extern "C" int ttk_version_pixels(const uint32_t* pixels) {return pixels && pixels==ttk::version_px.data();}
 extern "C" int ttk_menu_thumb_pixels(const uint32_t* pixels) {
     using namespace ttk;
     return pixels && pixels==overlay_out.data();

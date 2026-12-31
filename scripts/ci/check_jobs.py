@@ -40,7 +40,7 @@ CATEGORIES = {
     "weapons-combat": ("Weapons and combat", "D38, D39, D44, D49, D51, D63, D74 and D77"),
     "graphics": ("Graphics", "D13, D15, D16, D17, D40, D46, D52 and D53"),
     "lighting": ("Lighting", "D41 and its children, D54-D57"),
-    "menus-ui": ("Menus and UI", "D19-D21, D26, D29, D42 and D43"),
+    "menus-ui": ("Menus and UI", "D19-D21, D26, D29, D42, D43 and D78"),
     "campaign-performance": ("Campaign, audio and performance", "D18, D22, D23, D37, D45 and D50"),
     "project": ("Release and project", "D01, D02, D24, D25, D30-D34, D58, D59, D61, D62, D66-D70, D72, D73, D75, D76 and later project jobs, R01, PRIV01"),
 }
@@ -53,7 +53,7 @@ for _cat, _nums in {
     "weapons-combat": [38, 39, 44, 49, 51, 63, 74, 77],
     "graphics": [13, 15, 16, 17, 40, 46, 52, 53],
     "lighting": [41, 54, 55, 56, 57],
-    "menus-ui": [19, 20, 21, 26, 29, 42, 43],
+    "menus-ui": [19, 20, 21, 26, 29, 42, 43, 78],
     "campaign-performance": [18, 22, 23, 37, 45, 50],
     "project": [1, 2, 24, 25, 30, 31, 32, 33, 34, 58, 59, 61, 62, 66, 67, 68, 69, 70, 72, 73, 75, 76],
 }.items():

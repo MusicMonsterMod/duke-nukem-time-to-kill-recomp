@@ -2114,6 +2114,9 @@ psxrecomp/runtime/src/host_osd.c	s_sdl_th
 psxrecomp/runtime/src/host_osd.c	s_sdl_thumb_tex
 psxrecomp/runtime/src/host_osd.c	s_sdl_thumb_th
 psxrecomp/runtime/src/host_osd.c	s_sdl_thumb_tw
+psxrecomp/runtime/src/host_osd.c	s_sdl_version_tex
+psxrecomp/runtime/src/host_osd.c	s_sdl_version_th
+psxrecomp/runtime/src/host_osd.c	s_sdl_version_tw
 psxrecomp/runtime/src/host_osd.c	s_sdl_tw
 psxrecomp/runtime/src/host_osd.c	s_sdl_vol_tex
 psxrecomp/runtime/src/host_osd.c	s_sdl_vol_th
@@ -4665,6 +4668,7 @@ src/ttk/game_menu.cpp	ttk::quick_slot
 src/ttk/game_menu.cpp	ttk::quiet_resume
 src/ttk/game_menu.cpp	ttk::quitting
 src/ttk/game_menu.cpp	ttk::rehover
+src/ttk/game_menu.cpp	ttk::rehover_at
 src/ttk/game_menu.cpp	ttk::rep_arrow
 src/ttk/game_menu.cpp	ttk::rep_down
 src/ttk/game_menu.cpp	ttk::rep_left
@@ -4763,6 +4767,9 @@ src/ttk/game_menu.cpp	ttk::trace()::v
 src/ttk/game_menu.cpp	ttk::travel_to
 src/ttk/game_menu.cpp	ttk::tv_seed()::seed
 src/ttk/game_menu.cpp	ttk::tvp
+src/ttk/game_menu.cpp	ttk::version_h
+src/ttk/game_menu.cpp	ttk::version_px
+src/ttk/game_menu.cpp	ttk::version_w
 src/ttk/game_menu.cpp	ttk::vista_aborts
 src/ttk/game_menu.cpp	ttk::vista_draws
 src/ttk/game_menu.cpp	ttk::vista_end

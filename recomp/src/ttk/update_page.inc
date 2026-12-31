@@ -91,7 +91,7 @@ void update_main_words(Guest& g,const Geometry& geo) {
     if(update_shown() && update::first_words()) {
         const char* text="LOOKS FOR UPDATES DAILY. OPTIONS TURNS IT OFF";
         if(ttk_font_line_height(TTK_FONT_STATS_VALUE)<=0) {g.say_dim(text,0,prompt_y(geo)+17,font_small|centre);return;}
-        OverlayText t{text,0,canvas_h-30,TTK_FONT_STATS_VALUE,1.f,1.5f,true};   // small and sand-colored, as the pages' hints
+        OverlayText t{text,0,canvas_h-66,TTK_FONT_STATS_VALUE,1.f,1.5f,true};   // over the version (D78), small and sand-colored, as the pages' hints
         t.x=canvas_w-16-int(overlay_line_w(t)*t.sx+0.5f)/2;
         overlay_next.lines.push_back(t);
     }

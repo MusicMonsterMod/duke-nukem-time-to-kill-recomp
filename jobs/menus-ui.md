@@ -1,6 +1,6 @@
 # Time to Kill jobs - Menus and UI
 
-Job descriptions and work logs for D19-D21, D26, D29, D42 and D43. Status and
+Job descriptions and work logs for D19-D21, D26, D29, D42, D43 and D78. Status and
 dependencies are on [the job board](../MODERNIZATION_JOBS.md); the dated
 session log is in the `log-YYYY-MM.md` files beside this one. Moved verbatim
 from the board on 2026-11-10 (D58), one section per job in ID order.
@@ -5803,3 +5803,27 @@ CLASSIC also selects CONTROL SCHEME LEGACY (original turning and aiming); that r
 without losing rows changed by hand; Vanilla has no such row; the pages are our own (D19Z12).
 
 **Built 2026-12-24** ([note 692](../documentation/692-d08ah-fluid-motion-build.md)): PLAY STYLE and CUSTOMIZE STYLE, profile schema 96 with migration. CLASSIC selects CONTROL SCHEME LEGACY; each scheme keeps its own aim rows.
+
+### D19Z15 - Smooth wheel scrolling with the pointer over the list
+
+**Status: Done (user-accepted 2026-12-31). Dependencies: D19Z.**
+
+On a long page such as CUSTOMIZE STYLE the wheel felt rough with the pointer over the rows, and smooth with it beside them.
+
+- **2026-12-31:** Cause: at every notch the list moved with its highlighted row, then the menu took the row under the pointer, so the highlight and the help text changed twice a notch
+(measured on CONTROLS: row 5, row 6, row 6, row 7 over two notches). Now the highlight goes with its row while the wheel turns, wherever the pointer is, and the row under the pointer is taken
+once the wheel has rested 180 ms (`wheel_turning`, `game_menu.cpp`; the presenter's own hover waits too). Clicks take the row under the pointer at once, as before. Every page with a scroll bar shares it.
+Checked in game on CUSTOMIZE STYLE: eight notches, no change of row on the way, the pointer's row after the rest. User accepted.
+
+### D78 - RECOMPILED on the title, the version on the main menu
+
+**Status: Done (user-accepted 2026-12-31). Dependencies: D19AQ, D24V.**
+The user asked for the main menu to show which version is running, and for its title to say RECOMPILED as the credits do.
+
+**Acceptance:** the version is in the lower right corner of the main menu, in the console's letters, and on no other screen; RECOMPILED stands under the title there and on PRESS START, in the credits page's letters; Vanilla unchanged.
+
+**2026-12-31:** `title_words` adds RECOMPILED on PRESS START and the main menu (gold, the first CREDITS page's set and size). The version (`news_version`, which a test keeps equal to `recomp/VERSION`) is its own small
+image, `ttk_version_image`, drawn by the console's own text code; the presenter places it in the corner of the picture itself (`host_osd_version_rect`), so it is right in every window shape. The first
+start's line about updates moved up, above it. A developer's own launch shows the same number as a release. A first version was twice the console's size with wider spacing and did not read as
+the same lettering; it is now the console's size and spacing (1280 font pixels across the picture, in every window shape). Checked in game at 16:9 and 4:3, with the cursor moved, and OPTIONS (not there).
+Not checked in game: the SDL fallback renderer, 21:9, the first start's line over the number. User accepted.

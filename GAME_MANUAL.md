@@ -2873,9 +2873,9 @@ works with the mouse alone, from the intro to play:
   view, camera distance), or click a point on it. **Drag** a scroll bar's
   thumb, click its groove, or click or hold its arrows.
 - **The wheel** does one thing at a time. On a page with a scroll bar it
-  scrolls the list a row a notch, and the highlight stays on the row under the
-  pointer (with the pointer off the list it stays on its row while that is in
-  view), also over a slider: the wheel never changes a value. On short pages
+  scrolls the list a row a notch. The highlight stays on its row while that is
+  in view, and moves to the row under the pointer once the wheel rests; also
+  over a slider: the wheel never changes a value. On short pages
   with no scroll bar it does nothing.
 - **Click a prompt** at the bottom of the screen to do what its key does:
   CONFIRM, CANCEL / RETURN / RESUME, CHANGE and DEFAULT. A prompt lights up
@@ -2916,7 +2916,8 @@ RESUME. Vanilla keeps the original menus and ignores the mouse there.
 - **Title main menu:** NEW GAME, MULTIPLAYER, LOAD GAME, OPTIONS, CREDITS and QUIT
   GAME, in the original's look over the title's vistas (the attract demo in
   Vanilla). Arrows (or the
-  pointer) choose (hold to repeat), Enter confirms. NEW GAME opens SELECT AN
+  pointer) choose (hold to repeat), Enter confirms. The version you are playing
+  is in the lower right corner. NEW GAME opens SELECT AN
   EPISODE: THE OLD WEST, MEDIEVAL or ANCIENT ROME, all open from the start.
   Each begins at its present-day level (TIME TO KILL, OBEY OR DIE, PIG
   FACTORY) and the campaign carries on from there. Then CHOOSE DIFFICULTY

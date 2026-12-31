@@ -341,9 +341,9 @@ bool first_person_drawn_muzzle(double v[3]);
 // (0x800292a0 from 0x80031900), before the frame replay records it.
 void thrown_pose(CPUState* cpu);
 void first_person_muzzle_reset();
-// D14: Modernized widescreen is presenting a wider view (any camera). Near
-// polygons the original drops or tears then sit inside the revealed margins.
-bool widescreen_near_clip_live();
+// D14, D41AI: a one-player Modernized view (any camera, any picture shape):
+// near polygons the original drops or tears are drawn by our renderer.
+bool one_player_near_clip_live();
 // Last modern camera-lease refusal: "context", "identity", "state" or "" (none yet).
 const char* lease_refusal_reason();
 // D19G: CAMERA DISTANCE from the in-game menu (0 = original boom).

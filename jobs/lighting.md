@@ -3325,6 +3325,28 @@ before; Vanilla unchanged.
   now in none. Halos at shots in flight (LIVE SHADOWS OFF) are unchanged.
 - 2026-12-30, Done. User accepted.
 
+
+### D41AI - Third person with WIDESCREEN OFF had no lamp light
+
+**Status: Done (user-accepted 2026-12-31). Dependencies: D14, D41H.**
+
+Found while taking pictures of the drill pit (MINER 69ER): in third person with WIDESCREEN OFF no
+lamp, sign or blast lit anything, at any LIGHTING setting. First person and every wide shape were
+right. The 2026-12-26 build did the same.
+
+Cause: our renderer drew third person only while the picture was wider than 4:3, a condition from
+the first widescreen work (D14). At 4:3 the whole view went to the original drawing, so its other
+corrections (near walls, model depth, water clip) were missing too, not only the lights.
+
+2026-12-31: every one-player Modernized view is now drawn by our renderer, whatever its shape
+(`one_player_near_clip_live`, before `widescreen_near_clip_live`). Split screen and Vanilla keep
+their own path; the Classic renderer still selects the original look.
+
+Checked: MINER 69ER start and drill pit, third person, 4:3 beside 16:9 at RELIT, ORIGINAL,
+ENHANCED and the Classic renderer: the same light in both shapes. DUKE HILL, LEVEL 0, HOLY TERROR
+and index 12 at 4:3 (the last three at 120 fps). Vanilla starts and loads a game. 695 tests pass
+(3 skipped); the native test now expects the 4:3 view too.
+
 ### D57P - DUKE HILL woodburner that is not lit (room 20)
 
 **Status: Done (user-accepted 2026-12-07). Dependencies: D41L (woodburners burn, by model).**

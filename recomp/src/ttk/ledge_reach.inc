@@ -227,6 +227,25 @@ static void mantle_upper_restore() {
     for(unsigned i=0;i<std::size(mantle_upper_block);++i)psx_mod_write_word(player+0x74+4*i,mantle_upper_block[i]);
     ++mantle_upper_restores;
 }
+// A climb from the air begun with a weapon out: the sidearm climbs along (D08Z8,
+// the comment above), any other weapon gives way to it.
+static void jump_mantle_armed() {
+    const bool swap=!sidearm_drawn();
+    if(swap) {
+        // Revision 5: the other weapon gives way to the sidearm; its pose is
+        // not the one to bring back after the climb.
+        const bool kept=mantle_upper_pending;
+        mantle_upper_pending=false;++armed_air_mantles;
+        if(!kept || !sidearm_lower_begin(mantle_upper_block))sidearm_swap_in();
+    } else {
+        trav_drawn=true;sidearm_climb_live=true;++armed_air_mantles;
+        // A mid-air E stow (upper 6) the mantle interrupted: the gun comes back
+        // ready (5) at the top, not the rest of the stow.
+        if(mantle_upper_pending && (mantle_upper_block[0]&0xffff)==6) {
+            mantle_upper_block[0]=(mantle_upper_block[0]&0xffff0000u)|5u;mantle_upper_block[2]=0;++armed_stow_cuts;
+        }
+    }
+}
 static void ledge_reach_mantle(CPUState* cpu) {
     const unsigned animation=psx_mod_read_half(player+0x60);
     const unsigned mode=psx_mod_read_byte(player+0x22c);
@@ -326,22 +345,8 @@ static void ledge_reach_mantle(CPUState* cpu) {
     // D08Z8: the climb sidearm stays out (D08Z2 hand-off, D08J8 fire through
     // the climb, the one-handed pull-up after a 139 that ends in a hang).
     const bool armed=psx_mod_read_byte(player+0x3b8)==2;
-    const bool swap=armed && !sidearm_drawn();
     jump_mantle_start(climb,feet,rel);
-    if(swap) {
-        // Revision 5: the other weapon gives way to the sidearm; its pose is
-        // not the one to bring back after the climb.
-        const bool kept=mantle_upper_pending;
-        mantle_upper_pending=false;++armed_air_mantles;
-        if(!kept || !sidearm_lower_begin(mantle_upper_block))sidearm_swap_in();
-    } else if(armed) {
-        trav_drawn=true;sidearm_climb_live=true;++armed_air_mantles;
-        // A mid-air E stow (upper 6) the mantle interrupted: the gun comes back
-        // ready (5) at the top, not the rest of the stow.
-        if(mantle_upper_pending && (mantle_upper_block[0]&0xffff)==6) {
-            mantle_upper_block[0]=(mantle_upper_block[0]&0xffff0000u)|5u;mantle_upper_block[2]=0;++armed_stow_cuts;
-        }
-    }
+    if(armed)jump_mantle_armed();
     bounce_updates=5;++air_mantles;
 }
 
@@ -475,16 +480,30 @@ PSX_RL_COPY(reach_session)
 static bool grab_reach_long();   // D08AH5 (air_grab.inc)
 static void grab_end_stow();     // D08AK9 (air_grab.inc)
 static bool grab_stow_tail();
+static double stand_gravity();   // standing_jump.inc
+static bool ledge_standing_room(CPUState*,double fx,double fz,double ux,double uz,int32_t top);   // mantle_flow.inc
+// D08AH12: a ledge less than 1024 over the ground below him is refused by the
+// original's acquisition (+0x204, the ground's height): too low to hang from. A run
+// jump at one slid down its face and he climbed only after landing. The ground is
+// taken as far down for the try, and such a ledge is climbed from the air instead.
+// Against its face that is tried on the way up as well, unless the jump will take his
+// feet over the top by itself. Never without room to stand on it (a window's sill).
+static constexpr int32_t hang_ground=0x400;
+static PSX_RL unsigned low_ledge_mantles;
+PSX_RL_COPY(low_ledge_mantles)
 static void ledge_reach_retry(CPUState* cpu) {
     const unsigned animation=psx_mod_read_half(player+0x60);
     const auto& f=input_snapshot(Context::Gameplay);
     const unsigned upper=psx_mod_read_half(player+0x74);
+    // With a weapon out he only climbs, as he does at a crate (ledge_reach_mantle).
+    const bool armed=psx_mod_read_byte(player+0x3b8)==2;
     const bool eligible=psx_mod_read_byte(player+0x22c)==9 &&
         (animation==109 || (animation==97 && grab_reach_long()) || (animation==107 && bounce_updates>=1 && bounce_updates<=4) ||
          ((animation==98 || animation==103 || animation==104 || animation==108) && jump_wall_recent(1,4))) &&
         f.active && !f.held[original_aim] && input_airborne_reach_held() && player_identity_ready() &&
-        psx_mod_read_byte(player+0x3b8)==0 && !(psx_mod_read_word(player)&0x20002) &&
-        !(psx_mod_read_word(player+0x224)&0x241u) && ((upper<280 && !(psx_mod_read_word(0x800c2824+4*upper)&8)) || grab_stow_tail());
+        !(psx_mod_read_word(player)&0x20002) && !(psx_mod_read_word(player+0x224)&0x241u) &&
+        (armed ? sidearm_drawn() || sidearm_swap_ready() :
+         psx_mod_read_byte(player+0x3b8)==0 && ((upper<280 && !(psx_mod_read_word(0x800c2824+4*upper)&8)) || grab_stow_tail()));
     if(!eligible) {reach_session=false;return;}
     const bool first=!reach_session;
     if(first) {reach_session=true;reach_core_cursor=reach_extra_cursor=0;}
@@ -495,8 +514,10 @@ static void ledge_reach_retry(CPUState* cpu) {
     // is past his hands before the weapon is away. Over it at once, instead of
     // a float in front of it until he comes down.
     const bool rising_push=animation==97 && !falling && (f.move_x || f.move_y);
-    const ReachTry* core=rising_push?core_pushed:falling?core_falling:core_rising;
-    const unsigned core_n=rising_push?std::size(core_pushed):falling?std::size(core_falling):std::size(core_rising);
+    const bool pressed=!falling && !rising_push && animation!=107 && jump_wall_recent(1,4);
+    const double vy=(int32_t)psx_mod_read_word(player+0x1f8),rise=falling?0:vy*vy/(2*stand_gravity()*1024);
+    const ReachTry* core=rising_push || pressed?core_pushed:falling?core_falling:core_rising;
+    const unsigned core_n=rising_push || pressed?std::size(core_pushed):falling?std::size(core_falling):std::size(core_rising);
     // D08AK9: rising past the top with his hands just free, every height at once
     // that one time: the next update would be a frame late.
     ReachTry plan[std::size(core_pushed)+reach_extra_budget];unsigned n=0;
@@ -508,6 +529,7 @@ static void ledge_reach_retry(CPUState* cpu) {
     for(unsigned i=0;i<0x8a4/4;++i)saved[i]=psx_mod_read_word(player+4*i);
     auto restore=[&]{for(unsigned i=0;i<0x8a4/4;++i)if(psx_mod_read_word(player+4*i)!=saved[i])psx_mod_write_word(player+4*i,saved[i]);};
     const int32_t y=(int32_t)psx_mod_read_word(player+8);
+    const int32_t ground=(int32_t)psx_mod_read_word(player+0x204);
     const uint16_t keep1c=psx_mod_read_half(player+0x1c),keep24=psx_mod_read_half(player+0x24);
     for(unsigned t=0;t<n;++t) {
         const ReachTry r=plan[t];
@@ -521,12 +543,17 @@ static void ledge_reach_retry(CPUState* cpu) {
         psx_mod_write_half(player+0x24,uint16_t((keep24+r.turn)&4095));
         // D08AH5: 97's own probe is straight overhead and refuses while rising.
         if(animation==97)psx_mod_write_half(player+0x60,109);
-        if(grab_stow_tail())psx_mod_write_half(player+0x74,109);   // D08AK9
+        if(armed || grab_stow_tail())psx_mod_write_half(player+0x74,109);   // D08AK9
+        psx_mod_write_word(player+0x204,uint32_t(y+0x4000));   // D08AH12
         int32_t caught=0;
         if(!original_call(cpu,0x80055208,0,&caught)) {restore();return;}
         const unsigned mode=psx_mod_read_byte(player+0x22c);
         if(!caught || mode==9) {restore();continue;}
-        if(r.dy<=0) {
+        const bool low=mode==6 && ground-(int32_t)psx_mod_read_word(player+0x1c8)<hang_ground;
+        if(!low)psx_mod_write_word(player+0x204,uint32_t(ground));
+        if(armed && mode!=6) {restore();continue;}
+        if(r.dy<=0 && !low) {
+            if(armed) {restore();continue;}
             // D08X: the original catch, its type and hang stand.
             const int32_t lift=-r.dy;
             ++lift_catches;last_lift=lift;if(r.turn)++turn_catches;
@@ -558,17 +585,24 @@ static void ledge_reach_retry(CPUState* cpu) {
         // a lower lip is left to the flight's own landing (and, should he bounce
         // off it, to ledge_step_up). Anything else is left exactly as it was.
         // Rising, only the tops the raised tries no longer reach.
-        if(mode!=6 || rel>-0x60 || rel<(rising_push?-0x240:-0x4c0)) {restore();continue;}
+        if(mode!=6 || rel>-0x60 || rel<(!low && (rising_push || pressed)?-0x240:-0x4c0) ||
+           (pressed && rise>=64-rel)) {restore();continue;}
         // Squared to the wall by the facing test; keep the catch's X/Z (at the
         // face), the real height, and start the mantle as the ground does.
         const uint16_t heading=psx_mod_read_half(player+0x24);
         const uint32_t x=psx_mod_read_word(player+4),z=psx_mod_read_word(player+12);
         restore();
+        if(low) {
+            // The catch stands him 0x1e5 off the face.
+            const double a=heading*tau/4096,ux=std::sin(a),uz=std::cos(a);
+            if(!ledge_standing_room(cpu,(int32_t)x+0x1e5*ux,(int32_t)z+0x1e5*uz,ux,uz,top))continue;
+        }
         grab_end_stow();
         mantle_glide_start(x,z);
         psx_mod_write_half(player+0x1c,heading);psx_mod_write_half(player+0x24,heading);
         jump_mantle_start(mantle_animation(rel),feet,rel);
-        bounce_updates=5;++drop_mantles;last_drop_rel=rel;
+        if(armed)jump_mantle_armed();
+        bounce_updates=5;++drop_mantles;last_drop_rel=rel;if(low)++low_ledge_mantles;
         return;
     }
 }

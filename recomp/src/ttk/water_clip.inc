@@ -18,7 +18,7 @@ bool water_render_identity() {
 bool water_live() {
     static const bool on=env_int("DNTTK_WATER_CLIP",1,0,1)!=0;
     return input_modernized() && on && enabled() &&
-        (first_person_view_live() || widescreen_near_clip_live()) &&
+        (first_person_view_live() || one_player_near_clip_live()) &&
         identity() && water_render_identity();
 }
 bool water_valid(uint32_t p,unsigned n) {return p>=0x80010000u && p<=0x80200000u-n && !(p&3);}

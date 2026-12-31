@@ -5655,7 +5655,7 @@ src/ttk/modern_controls.cpp	ttk::weapon_switch_modern()::have (per thread, not c
 src/ttk/modern_controls.cpp	ttk::weapon_switch_modern()::parsed (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::weapon_switch_modern()::v (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::weapon_view_enabled()::value
-src/ttk/modern_controls.cpp	ttk::widescreen_near_clip_live()::off
+src/ttk/modern_controls.cpp	ttk::one_player_near_clip_live()::off
 src/ttk/modern_controls.cpp	ttk::widescreen_view_rect(unsigned int)::off
 src/ttk/modern_controls.cpp	ttk_base_path()::home
 src/ttk/movie_codec.cpp	ttk::media::idct_scale

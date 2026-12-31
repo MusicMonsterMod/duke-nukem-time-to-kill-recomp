@@ -5285,6 +5285,30 @@ back; from there a straight jump is out of reach. MODERN with AUTO likewise. HOL
 still goes under it to the ledge behind. A no-E pass over the game's plain ladders showed no warp. Native D08AH11 case added.
 User accepted.
 
+### D08AH12 - Ledges too low to hang from are climbed from the air
+
+**Status: Done, user-accepted 2026-12-31. Dependencies: D08AH5, D08AH9, D08Y.**
+A run jump with E held at a ledge in MINER 69ER (UI slot 1) did not grab: Duke slid down the face, landed, and only then climbed.
+
+**Acceptance:** a jump at a ledge Duke can stand on is caught or climbed in the air from any take-off point and angle, in every
+style with modern controls; no climb without E (GRAB: HOLD KEY), away from the ledge, or where there is no room to stand; higher ledges as before.
+
+Work log, 2026-12-31: not a recent change. A build of 2026-12-26 misses at the same places. The original's catch (0x80055208) refuses a ledge
+less than 1024 over the ground below Duke (+0x204): too low to hang from. This one is 930 to 975 over a sloping floor; beside it the floor drops
+into a pit, and there it caught. The retries of D08X and D08Y met the same refusal.
+- `ledge_reach_retry`: the ground is taken as far down for each try. A ledge found that is too low to hang from is climbed at once with the height mantle,
+  if there is room to stand on it (`ledge_standing_room`); a window sill is not climbed.
+- Against the face this is tried on the way up too, not only when falling, unless the jump will take his feet over the top by itself.
+- With the sidearm out, or another weapon firing, he climbs from there as he does at a crate.
+- `pc_input.cpp`: a jump with E still down puts the weapon away whatever pressed the jump. On a controller it stayed out for the whole jump when E had been held from before.
+
+Measured in the game on a save copy. Slot 1, 24 run jumps (directions, take-off points, E early and late): 17 caught before, 24 after; straight on, none of 6 before, all after.
+SOURCE (also without E) and CUSTOM: 24 of 24. Walking, diagonal, firing, Space held and E tapped in the air catch. From touch to climb about 4 frames of 60; the climb goes up and forward without a stop.
+Ledges in levels 1, 7 and 9: those of 768 to 1000 that the previous build missed (6) are climbed; those over 1024 as before; two saloon windows are left alone.
+The shotgun comes back after the climb. 695 local tests pass (3 skipped), native control tests pass with new cases, Vanilla starts and plays.
+Not covered: CLASSIC has the original controls and keeps the original's rule; a real controller was not tried; third person was not looked at.
+User accepted.
+
 ### D08AJ - Fluid shimmy along ledges (parent)
 
 **Status: Done (user-accepted 2026-12-25). Dependencies: D08AH, D35I2.**

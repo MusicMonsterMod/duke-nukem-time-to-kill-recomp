@@ -4354,7 +4354,7 @@ void near_hook_body(CPUState* cpu,uint32_t address) {
     const bool eye=first_person_view_live();
     const bool third=third_person_camera_live();
     const bool orbit=address==0x8002ee50 && third_person_orbit_live();   // D10J
-    const bool clip_live=eye || third || orbit || widescreen_near_clip_live();
+    const bool clip_live=eye || third || orbit || one_player_near_clip_live();
     const bool object_filter=address==0x80010000 && input_modernized();
     if(!clip_live && !object_filter) return;
     if(address==0x80026164) {
@@ -4453,7 +4453,7 @@ void near_clip_set_glow_meshes(std::vector<uint32_t> meshes) {
     std::sort(meshes.begin(),meshes.end());meshes.erase(std::unique(meshes.begin(),meshes.end()),meshes.end());glow_meshes.swap(meshes);
 }
 bool near_clip_host_world_live() {
-    const bool clip_live=first_person_view_live() || third_person_camera_live() || widescreen_near_clip_live();
+    const bool clip_live=first_person_view_live() || third_person_camera_live() || one_player_near_clip_live();
     return clip_live && (renderers()&1) && unified() && identity();
 }
 bool near_clip_host_world_piece(CPUState* cpu) {

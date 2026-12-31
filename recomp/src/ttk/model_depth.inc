@@ -47,7 +47,7 @@ bool model_render_identity() {
 bool model_live() {
     static const bool on=env_int("DNTTK_MODEL_DEPTH",1,0,1)!=0;
     return on && input_modernized() && enabled() && unified() &&
-        (first_person_view_live() || third_person_camera_live() || widescreen_near_clip_live()) &&
+        (first_person_view_live() || third_person_camera_live() || one_player_near_clip_live()) &&
         identity() && model_render_identity();
 }
 // The model being drawn by 0x8002d848: its vertices in view space, and which

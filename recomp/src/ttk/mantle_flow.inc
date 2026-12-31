@@ -353,6 +353,15 @@ struct PlayerKeep {
     PlayerKeep() {for(unsigned i=0;i<std::size(w);++i)w[i]=psx_mod_read_word(player+4*i);}
     void restore() const {for(unsigned i=0;i<std::size(w);++i)if(psx_mod_read_word(player+4*i)!=w[i])psx_mod_write_word(player+4*i,w[i]);}
 };
+// D08AH12: the same for a ledge a jump met, before its climb begins (ledge_reach.inc).
+static bool ledge_standing_room(CPUState* cpu,double fx,double fz,double ux,double uz,int32_t top) {
+    const PlayerKeep keep;
+    HullScratch scratch(cpu->gpr[29]);
+    bool room=false;
+    for(double p:{200.0,140.0,90.0})if((room=mflow_room(cpu,scratch,fx,fz,ux,uz,p,top,0)))break;
+    keep.restore();
+    return room;
+}
 // Plan the move from the last pose shown to the face the original lined Duke
 // up with (0x8007eaf0, 0x8007ec4c: 275 off it, on an object also across it; a
 // jump mantle glides there). From a hang the face is looked for. Duke is put

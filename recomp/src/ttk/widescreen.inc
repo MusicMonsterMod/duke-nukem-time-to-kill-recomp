@@ -42,14 +42,17 @@ static void widescreen_view_rect(uint32_t ra) {
     psx_mod_write_half(r+4,(uint16_t)(int16_t)(w+2*m));
 }
 
-// D14: in third person the wider view shows near walls/floors the original
-// renderer drops (a corner at or behind the eye) or tears. The D11B
-// conservative near clip draws exactly those polygons; run it whenever the
-// widescreen margins are live. DNTTK_WS_NEAR=0 (developer) keeps the original.
-static bool widescreen_active() {return psx_mod_read_word(0x800c27bc)<2 && psx_mod_widescreen_x_margin()>0;}
-bool widescreen_near_clip_live() {
+// D14: in third person the view shows near walls/floors the original renderer
+// drops (a corner at or behind the eye) or tears. The D11B conservative near
+// clip draws exactly those polygons. DNTTK_WS_NEAR=0 (developer) keeps the
+// original.
+// Every one-player Modernized view is drawn by our renderer, whatever its shape
+// (D41AI). This asked for a wide picture once, so with WIDESCREEN OFF third
+// person fell back to the game's own drawing: no lamp light at any LIGHTING
+// setting, while first person kept it.
+bool one_player_near_clip_live() {
     static const bool off=[]{const char* t=std::getenv("DNTTK_WS_NEAR");return t && !std::strcmp(t,"0");}();
-    return !off && input_modernized() && widescreen_active();
+    return !off && input_modernized() && psx_mod_read_word(0x800c27bc)<2;
 }
 
 // D14 HUD anchoring. The status bar layout 0x800dd778 holds (x,y) pairs

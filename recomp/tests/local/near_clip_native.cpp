@@ -128,7 +128,7 @@ extern "C" int psx_mod_gpu_host_vertex_world_surface(uint32_t,uint32_t,float,flo
 extern "C" int psx_mod_gpu_host_vertex_world_normal_surface(uint32_t,uint32_t,float,float,float,float,float,float,uint32_t){return 1;}   // D41P
 // The cowboy hat mesh test (D08A / modern_controls.cpp) never matches here.
 namespace ttk {bool cowboy_hat_mesh(uint32_t){return false;} void cowboy_hat_mesh_begin(CPUState*){}}
-namespace ttk {void first_person_mesh_begin(CPUState*){} void third_person_mesh_begin(CPUState*){} bool input_modernized(){return modern;} bool first_person_view_live(){return live_eye;} bool third_person_camera_live(){return modern && live_third;} bool third_person_orbit_live(){return modern && live_orbit;} double third_person_body_coverage(){return body_coverage;} bool third_person_body_lightable(){return false;} double first_person_legs_coverage(){return 1.0;} bool widescreen_near_clip_live(){return false;} bool third_person_duke_drawing(){return duke;} bool first_person_duke_drawing(){return duke;} bool first_person_actor_drawing(){return duke;} LimbPresentation first_person_limb_presentation(){return test_viewmodel?limb_presentation(test_owner,test_part):lower_body?limb_presentation(LimbOwner::Body,5,true):interaction?limb_presentation(LimbOwner::Interaction,0x0f):LimbPresentation{};} bool first_person_interaction_drawing(){return interaction;} bool first_person_weapon_drawing(){return false;} uint64_t input_host_frame(){return 0;}}
+namespace ttk {void first_person_mesh_begin(CPUState*){} void third_person_mesh_begin(CPUState*){} bool input_modernized(){return modern;} bool first_person_view_live(){return live_eye;} bool third_person_camera_live(){return modern && live_third;} bool third_person_orbit_live(){return modern && live_orbit;} double third_person_body_coverage(){return body_coverage;} bool third_person_body_lightable(){return false;} double first_person_legs_coverage(){return 1.0;} bool one_player_near_clip_live(){return false;} bool third_person_duke_drawing(){return duke;} bool first_person_duke_drawing(){return duke;} bool first_person_actor_drawing(){return duke;} LimbPresentation first_person_limb_presentation(){return test_viewmodel?limb_presentation(test_owner,test_part):lower_body?limb_presentation(LimbOwner::Body,5,true):interaction?limb_presentation(LimbOwner::Interaction,0x0f):LimbPresentation{};} bool first_person_interaction_drawing(){return interaction;} bool first_person_weapon_drawing(){return false;} uint64_t input_host_frame(){return 0;}}
 static int16_t sx(uint32_t p){return (int16_t)p;} static int16_t sy(uint32_t p){return (int16_t)(p>>16);}
 // A whole-hook observation oracle: compare this digest across separate runs
 // with the diagnostic gate disabled/enabled. Covers all fixture RAM and CPU
@@ -1373,7 +1373,7 @@ static void water_clip_contracts() {
     // !modern -> guard reject.
     modern=false;host_corners.clear();observed_hook(&c,0x8002bc18);
     assert(host_corners.empty());modern=true;
-    // !live_eye (widescreen_near_clip_live is always false in test) -> reject.
+    // !live_eye (one_player_near_clip_live is always false in test) -> reject.
     live_eye=false;host_corners.clear();observed_hook(&c,0x8002bc18);
     assert(host_corners.empty());live_eye=true;
     if(old_wc)setenv("DNTTK_WATER_CLIP",saved_wc.c_str(),1);else unsetenv("DNTTK_WATER_CLIP");

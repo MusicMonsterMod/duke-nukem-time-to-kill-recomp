@@ -47,6 +47,7 @@ namespace ttk { const ForecourtCourt& forecourt_court() {static const ForecourtC
 #include "rumble.h"
 #include "pc_input.h"
 #include "belfry_bells.h"
+#include "prop_lights.h"
 #include "drill_ambience.h"
 #include "sound_test_audio.h"
 #include "cpu_state.h"
@@ -418,6 +419,7 @@ extern "C" void audio_trace_get_stats(AudioTraceStats* out){if(out)*out=AudioTra
 // D08K9: opt-in clip availability for landing ownership fixtures.
 static bool landing_clips;
 namespace ttk {struct HostClip;const HostClip* anim_host_clip(unsigned) {return nullptr;}}   // D08AL: no walk clips here, the original gaits
+namespace ttk {EffectLevels effect_levels_live(){return {};} void effect_levels_replay(const EffectLevels&){}}   // D45C (prop_lights.cpp)
 namespace ttk {bool anim_extra_clip(unsigned clip,uint32_t& first,uint32_t& count){
     if(!landing_clips)return false;first=10000+clip*10;count=3;return true;
 }}
@@ -2570,7 +2572,7 @@ int main(int argc,char** argv) {
         {
             auto reach=[&]{psx_mod_write_half(p+0x60,109);psx_mod_write_half(p+0x74,109);psx_mod_write_byte(p+0x22c,9);psx_mod_write_byte(p+0x22d,9);
                 psx_mod_write_word(p+8,uint32_t(-7000));psx_mod_write_word(p+0x174,0);psx_mod_write_word(p+0x1c4,0);
-                psx_mod_write_word(p+0x224,0);psx_mod_write_byte(p+0x3b8,0);lift_calls.clear();};
+                psx_mod_write_word(p+0x224,0);psx_mod_write_word(p+0x204,0x2000);psx_mod_write_byte(p+0x3b8,0);lift_calls.clear();};
             // A reach session restarts the retry schedule; an update without E
             // ends the session.
             auto reset=[&]{const bool h=ttk::reach_held;ttk::reach_held=false;call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);ttk::reach_held=h;lift_calls.clear();};
@@ -2624,7 +2626,7 @@ int main(int argc,char** argv) {
             auto reach=[&]{psx_mod_write_half(p+0x60,109);psx_mod_write_half(p+0x74,109);psx_mod_write_byte(p+0x22c,9);psx_mod_write_byte(p+0x22d,9);
                 psx_mod_write_word(p+4,0);psx_mod_write_word(p+12,0);psx_mod_write_half(p+0x1c,0);psx_mod_write_half(p+0x24,0);
                 psx_mod_write_word(p+8,uint32_t(-7000));psx_mod_write_word(p+0x174,0);psx_mod_write_word(p+0x1c4,0);psx_mod_write_word(p+0x1c8,0);
-                psx_mod_write_word(p+0x17c,0);psx_mod_write_word(p+0x1f8,900);
+                psx_mod_write_word(p+0x17c,0);psx_mod_write_word(p+0x1f8,900);psx_mod_write_word(p+0x204,uint32_t(-4000));
                 psx_mod_write_word(p+0x224,0);psx_mod_write_byte(p+0x3b8,0);lift_calls.clear();held_seen.clear();};
             auto update=[&]{call(0x8005a210,p,0x800c2754,0x80041b34,0x801fff00);};
             auto reset=[&]{const bool h=ttk::reach_held;ttk::reach_held=false;update();ttk::reach_held=h;lift_calls.clear();};
@@ -2662,6 +2664,17 @@ int main(int argc,char** argv) {
             reset();reach();psx_mod_write_word(p+0x1f8,uint32_t(-900));drop_top=feet-300;update();
             assert(lift_calls.size()==5 && psx_mod_read_half(p+0x60)==109);
             for(int32_t y:lift_calls)assert(y<=-7000);
+            // D08AH12: the ground less than 1024 below the ledge's top: too low to hang
+            // from, so the lowered catch climbs it too, but only with room to stand.
+            for(int32_t room:{0x400,0x300}) {
+                reset();reach();drop_top=feet-300;psx_mod_write_word(p+0x204,uint32_t(drop_top+900));
+                const auto kept=clearance_result;const int32_t kept_drop=lookahead_drop;clearance_result=room;lookahead_drop=0;
+                update();clearance_result=kept;lookahead_drop=kept_drop;
+                assert((psx_mod_read_byte(p+0x22c)==0)==(room>=0x370));
+                assert((psx_mod_read_half(p+0x60)>=134 && psx_mod_read_half(p+0x60)<=137)==(room>=0x370));
+                if(room<0x370)assert(int32_t(psx_mod_read_word(p+0x204))==drop_top+900 && int32_t(psx_mod_read_word(p+8))==-7000);
+            }
+            reset();
             // Falling, three updates cover every core try (all four lowered
             // heights and all lifts) without a catch.
             reset();drop_catch_y=100000;std::vector<int32_t> seen;
@@ -2761,8 +2774,8 @@ int main(int argc,char** argv) {
         psx_mod_write_word(0x800c27bc,1);
         ws_margin=192;set_rect();call(0x800b4d9c,386,0,0x8002e4d0);assert(rx()==-448 && rw()==896); // 21:9
         call(0x8008ba30,0,0,0x80026590);assert(hx(0)==-438 && hx(2)==361);call(0x8001fc44,2,0,0x800265ac);assert(hud_intact());
-        assert(ttk::widescreen_near_clip_live());ttk::modern=false;assert(!ttk::widescreen_near_clip_live());ttk::modern=true;
-        ws_margin=0;assert(!ttk::widescreen_near_clip_live());set_rect();
+        assert(ttk::one_player_near_clip_live());ttk::modern=false;assert(!ttk::one_player_near_clip_live());ttk::modern=true;
+        ws_margin=0;assert(ttk::one_player_near_clip_live());set_rect();   // 4:3 too
         // D19U1: exact native border record only, scoped through HUD composition.
         constexpr uint32_t box=0x800c44a4;
         const uint32_t original_box=psx_mod_read_word(box);

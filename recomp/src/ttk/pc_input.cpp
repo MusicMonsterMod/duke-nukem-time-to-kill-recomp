@@ -1926,6 +1926,12 @@ void input_frame() {
         if(sidearm_mantle_state()==1)sidearm_mantle_cancel();
     }
     if(!action_down(interact) || !captured || !focused || interaction_pending || !weapon_drawn())wall_quiet=false;
+    // D08AH12: a jump with E still held after that answer is a jump at something: the
+    // weapon goes away for the grab, whatever pressed the jump.
+    if(wall_quiet && (input_jump_pending() || airborne_input_ready()) && !action_down(fire)) {
+        wall_quiet=false;
+        interaction_pending=true;interaction_deadline=sequence+120;interaction_pulse=0;interaction_started=false;holster_pulse=0;
+    }
     if(wall_quiet && wall_now==3) {
         // Something came into reach with E still held: E starts over.
         wall_quiet=false;

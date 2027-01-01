@@ -564,8 +564,8 @@ distributed.
   on Pixabay under the Pixabay Content License.
   [Audio notes](recomp/assets/audio/README.md).
 - **README images**: captured from this build. The banner is a poster I put
-  together from captures of this build, with the title in the game's own
-  lettering, like the main menu.
+  together from captures of this build. Its title is set in Time to Kill's
+  own Big and Medium Italic fonts, like the main menu.
 - **Game icon** (window, taskbar, launcher and executable): my own capture
   from this build, composited by Music Monster with the public-domain
   ["KaBoom"](https://commons.wikimedia.org/wiki/File:KaBoom_(8248032542).jpg)
